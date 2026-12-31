@@ -2,6 +2,7 @@
   "main": {
     "failed": "Nem sikerült megnyitni az alkalmazást.",
     "opening": "Megnyitás…",
+    "readying": "Az alkalmazás előkészítése…",
     "again": "Újrapróbálás",
     "unreachable": "A Leafen nem válaszolt.",
     "app_not_found": "Ezen a címen nincs telepített alkalmazás.",
@@ -29,7 +30,13 @@
     "outAnyone": "Ami kijut: ez az alkalmazás bárhová elküldheti az interneten, amit itt lát.",
     "outSome": "Ami kijut: ez az alkalmazás a rendszergazdád által engedélyezett helyekre küldheti el, amit itt lát.",
     "outPlaces": "Ami kijut: ez az alkalmazás ezekre a helyekre küldheti el, amit itt lát.",
-    "outNone": "Ami kijut: semmi. Ez az alkalmazás nem küldi ki a szerverről, amit itt lát.",
+    "outEmails": "Az emberek e-mail-címe: ez az alkalmazás elküldetheti a Leafennel az itteni emberek e-mail-címét ezekre a helyekre, de maga az alkalmazás soha nem látja őket.",
+    "outEmailsSet": "a rendszergazdád által beállított hely",
+    "outNone": "Ami kijut: ez az alkalmazás magától semmit sem küld ki a szerverről abból, amit itt lát.",
+    "standsOpen": "Amit olyan helyre ír, amely már nyitva áll külső személyek előtt ({places}), az ott látható, és az általa írt link megnyílik, amikor valaki rákattint.",
+    "standsPages": "weben közzétett oldalak",
+    "standsDrive": "a linkkel bárki által megnyitható fájlok és mappák",
+    "standsMessenger": "vendégekkel vagy más szervezetekkel közös, illetve a Slackkel összekapcsolt csatornák",
     "button": "Mit tehet",
     "notices": "Értesítés küldése nekem",
     "location": "Tudhatja, hol vagyok",
@@ -100,8 +107,10 @@
   "address": {
     "title": "{app}: cím hozzáadása",
     "lead": "Ez a következő listára kerül: „{name}”. Az alkalmazás ott csak azt teszi, amit bejelölsz, és láthatja a nevet és a címet.",
+    "filled": "Ezt a címet a(z) {app} alkalmazás töltötte ki. Ellenőrizd, és mielőtt hozzáadod, javítsd ki, ami nem jó.",
     "name": "Név",
     "address": "Cím",
+    "goes": "Ide kapcsolódik:",
     "hint": "Ha útvonalat is megadsz, az alkalmazás csak az alatta lévő címekhez csatlakozik. Ha csak egy portot ellenőriznél, gazdagépet és portot adj meg, például nas.example.com:22.",
     "label": "Mit tehet az alkalmazás",
     "read": "Olvasás",
@@ -199,6 +208,18 @@
     "replace": "Váltás",
     "keep": "{was} megtartása"
   },
+  "server": {
+    "moved": "A szerver adatai átkerültek egy másik szerverre. Az itt végzett módosítások nem maradnak meg.",
+    "movedNoAddress": "A szerver adatai átkerültek egy másik szerverre. Az itt végzett módosítások nem maradnak meg. Nyisd meg a Leafent az adatokat átvevő szerver címén.",
+    "openMoved": "Új szerver megnyitása",
+    "paused": "Ez a szerver most nem éri el a biztonsági mentési helyét, és előfordulhat, hogy a készenléti szerver átveszi a helyét, ezért nem fogad módosításokat, amíg újra el nem éri.",
+    "handingOver": "Ez a szerver éppen átadja a szerepét a készenléti szerverének, ezért nem fogad módosításokat.",
+    "standby": "Ez egy készenléti szerver: egy másik szervert követ, és nem fogad saját módosításokat, mert amikor átveszi a feladatot, az adatait – a fiókokat és a rendszergazdákat is beleértve – a másik szerver adatai váltják fel.",
+    "standbyOf": "Ez a következő szerver készenléti szervere: {address}. Nem fogad saját módosításokat, mert amikor átveszi a feladatot, az adatait – a fiókokat és a rendszergazdákat is beleértve – annak a szervernek az adatai váltják fel.",
+    "openPrimary": "Elsődleges szerver megnyitása",
+    "another": "Ezen a címen most egy másik Leafen-szerver van. A bejelentkezésed és minden, ami még nincs mentve, ezen az eszközön marad, és amint a szervered visszatér, minden automatikusan folytatódik.",
+    "anotherGo": "Ennek a szervernek a használata"
+  },
   "guest": {
     "busy": "Most túl sokan vannak itt. Próbáld újra egy perc múlva.",
     "gone": "Ez a link már nem használható. Kérj újat attól, aki küldte.",
@@ -207,14 +228,22 @@
     "unreachable": "A Leafen nem válaszolt. Próbáld újra egy pillanat múlva.",
     "logIn": "Bejelentkezés",
     "closed": "Ezzel a linkkel most senki sem léphet be.",
+    "notOnSite": "Ez most nem nyitható meg ezen a webhelyen.",
     "host": "A(z) „{app}” alkalmazás a(z) {server} szerveren.",
     "hostUnnamed": "A(z) „{app}” alkalmazás ezen a szerveren.",
-    "contact": "Kérdések:"
+    "contact": "Kérdések:",
+    "moved": "Ez az oldal új címre költözött.",
+    "openMoved": "Megnyitás az új címen",
+    "movedNoAddress": "Ez az oldal új címre költözött. Az új címet kérd el attól, aki ezt a linket küldte.",
+    "movedLink": "Ez az oldal új címre költözött. Nyisd meg újra a linket, amelyet kaptál.",
+    "notNow": "Ez most itt nem nyitható meg. Próbáld újra egy kis idő múlva."
   },
   "guests": {
     "letTitle": "Engedélyezed a meghívólinkeket itt: {app}?",
     "letBody": "Ezután mindenki, aki a(z) {app} alkalmazást használja, készíthet olyan meghívólinket, amellyel egy fiók nélküli személy egy időre beléphet az egyik szobájába. Aki a linkkel érkezik, csak abba a szobába jut be, és a Leafen adataiból semmit sem ér el.",
     "letBack": "Bármikor kikapcsolhatod: nyisd meg ezt az alkalmazást itt: Szerverfelügyelet → Alkalmazások.",
+    "asksAgain": "Ha engedélyezed, {people} embertől újra megkérdezzük, hogy engedélyeznek-e egy alkalmazást. Amíg valamelyikük nem válaszol, az alkalmazás az ő nevében sem beállított időpontban, sem egy adatbázis változásakor nem tesz semmit.",
+    "asksAgainOne": "Ha engedélyezed, 1 embertől újra megkérdezzük, hogy engedélyez-e egy alkalmazást. Amíg nem válaszol, az alkalmazás a nevében sem beállított időpontban, sem egy adatbázis változásakor nem tesz semmit.",
     "let": "Engedélyezés és link létrehozása",
     "askTitle": "Engedélyt kérsz egy rendszergazdától a meghívólinkekhez?",
     "askBody": "A(z) {app} akkor készíthet meghívólinkeket, ha a szerver rendszergazdája engedélyezi.",
@@ -241,6 +270,10 @@
     "body": "A böngésződ nem engedte, hogy az alkalmazás ezt másolja. Másold ide.",
     "copy": "Másolás"
   },
+  "shut": {
+    "line": "Ennél az alkalmazásnál a szerver rendszergazdája nem kapcsolta be:",
+    "close": "Bezárás"
+  },
   "needs": {
     "title": "A(z) {app} működéséhez ez kell: {other}",
     "not_approved": "A szerver rendszergazdája nem engedélyezte, hogy a(z) {app} használja ezt: {other}.",
@@ -251,6 +284,8 @@
     "what": "Amit ott tenni készült: {action}",
     "let": "Engedélyezés",
     "letBody": "Ezután a(z) {app} használhatja ezt: {other}, mindenkinél, aki maga is engedélyezi.",
+    "asksAgain": "Ha engedélyezed, {people} embertől újra megkérdezzük, hogy engedélyeznek-e egy alkalmazást. Amíg valamelyikük nem válaszol, az alkalmazás az ő nevében sem beállított időpontban, sem egy adatbázis változásakor nem tesz semmit.",
+    "asksAgainOne": "Ha engedélyezed, 1 embertől újra megkérdezzük, hogy engedélyez-e egy alkalmazást. Amíg nem válaszol, az alkalmazás a nevében sem beállított időpontban, sem egy adatbázis változásakor nem tesz semmit.",
     "manage": "Szerverfelügyelet → Alkalmazások megnyitása",
     "ask": "Kérés a rendszergazdához",
     "askBack": "Értesítést kapsz, amikor megérkezik a válasz.",
@@ -275,8 +310,10 @@
     "not_declared": "A(z) {app} ezen verziója nem használja.",
     "not_approved": "A szerver rendszergazdája nem kapcsolta be.",
     "not_set": "A szerver rendszergazdája még nem állította be, amire szükség van.",
+    "other_server": "Ezek az adatok egy másik szerveren is meglehetnek, ezért ez függőben van, amíg a szerver rendszergazdája nem dönt.",
     "guests": "Ez fiók nélkül nem használható.",
     "link_room": "A meghívólinked csak a saját szobájába enged be.",
+    "embedded": "Ez nem használható, amikor az alkalmazás egy másik webhelyen jelenik meg.",
     "by_upload": "Egy alkalmazás képernyője nem kapcsolhatja be a kamerát vagy a mikrofont. A fotók és a videók feltöltéskor készülnek.",
     "no_camera": "Egy alkalmazás képernyője nem kapcsolhatja be a kamerát vagy a mikrofont.",
     "location_declined": "Úgy döntöttél, hogy ez az alkalmazás nem tudhatja, hol vagy. Ezt a kezdőképernyőn lévő alkalmazásikon menüjében, a „Mit tehet” pontban módosíthatod.",
@@ -290,6 +327,8 @@
     "other": "Most nem használható.",
     "open": "Bekapcsolás",
     "wide": "Ha be van kapcsolva, a(z) {app} alkalmazásba írt szöveg bárhová kijuthat a Leafenen kívülre, és ami kiment, azt nem lehet visszavonni.",
+    "asksAgain": "A bekapcsolás után {people} embertől újra megkérdezzük, hogy engedélyeznek-e egy alkalmazást. Amíg valamelyikük nem válaszol, az alkalmazás az ő nevében sem beállított időpontban, sem egy adatbázis változásakor nem tesz semmit.",
+    "asksAgainOne": "A bekapcsolás után 1 embertől újra megkérdezzük, hogy engedélyez-e egy alkalmazást. Amíg nem válaszol, az alkalmazás a nevében sem beállított időpontban, sem egy adatbázis változásakor nem tesz semmit.",
     "openMail": "Szerverfelügyelet → E-mail-kézbesítés megnyitása",
     "wants": "Még nincs beállítva: {names}",
     "serviceOff": "{service} ki van kapcsolva ezen a szerveren.",
@@ -305,12 +344,15 @@
     "openManage": "Alkalmazás kezelésének megnyitása",
     "endpointsShut": "Még meg nem nyitott végpontok: {names}",
     "endpoint": "{name}: ha megnyitják, bejelentkezés nélkül bárkinek válaszol. Az alkalmazás ({app}) dolga ellenőrizni, ki érkezik.",
+    "endpointImages": "A képei más webhelyeken is megjelenhetnek.",
+    "endpointFrames": "Az oldalain belül más webhelyek jelennek meg.",
     "endpointShort": "Ezt a rövid címet is megkapja: {address}.",
     "endpointOpen": "Megnyitás bárki számára"
   },
   "parts": {
     "files": "Alkalmazásfájlok",
     "units": "A Drive részlegei",
+    "people.byEmail": "Személyek keresése e-mail-cím alapján",
     "plugins": "Mások által írt kód",
     "jobs": "Később elvégzendő munkák",
     "notices": "Értesítések",
@@ -321,6 +363,7 @@
     "network.hooks": "Küldés webhookokra",
     "network.outside": "Külső oldalak megnyitása",
     "network.relay": "Külső szolgáltatások",
+    "network.emails": "Emberek e-mail-címének kiküldése",
     "network.sockets": "Külső szolgáltatások",
     "network.direct": "Külső szolgáltatások",
     "network.oauth": "Külső fiókok",
@@ -333,6 +376,9 @@
     "guests.actions": "Fiók nélküliek",
     "guests.files": "Fiók nélküliek fájljai",
     "uses.pages": "Oldalak",
+    "uses.pages.change": "Oldalak módosítása",
+    "tables": "Saját táblázatai az oldalakon",
+    "events": "Saját táblázatai változásainak figyelése",
     "uses.messenger": "Messenger",
     "uses.drive": "Drive",
     "uses.apps": "Más alkalmazások",
@@ -355,6 +401,7 @@
   "pick": {
     "title": "{app}: személyek kiválasztása",
     "titleOne": "{app}: személy kiválasztása",
+    "asks": "{app} üzenete",
     "upTo": "Legfeljebb {count} személyt választhatsz. Az alkalmazás csak a kiválasztott személyeket ismeri meg.",
     "find": "Név vagy e-mail-cím",
     "reading": "Keresés…",
@@ -369,6 +416,11 @@
     "remove": "{name} eltávolítása",
     "cancel": "Mégse",
     "failed": "Nem sikerült beolvasni a személyeket."
+  },
+  "share": {
+    "title": "Megosztás linkkel",
+    "close": "Bezárás",
+    "failed": "Ezt nem sikerült megnyitni. Ellenőrizd a kapcsolatot, és próbáld újra."
   },
   "manage": {
     "title": "{app}: kezelés",
@@ -592,12 +644,15 @@
     "file_kept": "Ez a fájl nem másolható, vagy a mappa nem fogadja be.",
     "guest_link_closed": "Ezzel a linkkel most senki sem léphet be.",
     "guest_link_needed": "Ezt csak egy neked küldött linkkel teheted meg.",
+    "embedded": "Nem tudsz bejelentkezni, amikor az alkalmazás egy másik webhelyen jelenik meg.",
     "not_pressed": "Ez csak akkor fut, ha megnyomod.",
     "too_many_files": "Több fájlt választottál ki, mint amennyit egyszerre ki lehet választani.",
     "guest_files_full": "Ebben az alkalmazásban most nem lehet több fájlt elhelyezni.",
     "guest_files_closed": "Ebbe az alkalmazásba most nem lehet fájlokat feltölteni.",
     "guest_no_files": "Ez az alkalmazás nem fogad fájlokat olyanoktól, akiknek nincs fiókjuk.",
     "oauth_closed": "A bejelentkezést befejezés előtt bezárták.",
-    "too_many_accounts": "Annyi fiókod van itt, amennyi ebben az alkalmazásban lehet. Előbb válassz le egyet."
+    "too_many_accounts": "Annyi fiókod van itt, amennyi ebben az alkalmazásban lehet. Előbb válassz le egyet.",
+    "server_moved": "A szerver új címre költözött, ezért itt semmi sem mentődik.",
+    "server_paused": "Ezen a szerveren most semmit sem lehet menteni."
   }
 }

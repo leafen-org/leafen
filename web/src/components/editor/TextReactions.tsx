@@ -2,8 +2,10 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from "re
 import { commentChangeRefusal } from "@/components/comments/commentRefusal";
 import { commentTextPlaces, hasQuotePlaces, type CommentQuotePlaces } from "@/components/comments/commentQuotePlaces";
 import { ReactionPickerLayer } from "@/components/comments/CommentReactions";
+import { reactToPageAsStep, reactToWordsAsStep } from "@/components/comments/discussionSteps";
 import { usePendingCommentMark } from "@/components/comments/pendingCommentMark";
 import type { CommentService } from "@/lib/commentService";
+import type { ProductStatusTone } from "@/lib/productStatus";
 import { useOptionalProductToast } from "@/lib/productToast";
 
 // A reaction to selected text: the emoji picked begins a thread on that
@@ -36,34 +38,32 @@ export function useTextReactionStarter() {
   return useContext(TextReactionStarter);
 }
 
-export function TextReactionProvider({ children, pageId, workspaceId, service }: {
+export function TextReactionProvider({ children, pageId, workspaceId, service, canComment }: {
   children: ReactNode;
   pageId: string;
   /** The page's workspace, whose recent and own emoji the picker offers, as a comment's does. */
   workspaceId?: string;
   service: CommentService | null;
+  /** Whether the reader may react to its words, as they may comment on them (mayComment). */
+  canComment: boolean;
 }) {
   const toast = useOptionalProductToast();
-  const [request, setRequest] = useState<TextReactionRequest | null>(null);
+  const [asked, setRequest] = useState<TextReactionRequest | null>(null);
+  // Turned to only read the page meanwhile, they pick none: the picker goes with its words' mark.
+  if (asked && !canComment) setRequest(null);
+  const request = canComment ? asked : null;
   // The words keep their mark while the emoji is picked.
   usePendingCommentMark(request && !("page" in request) ? commentTextPlaces(request.blockId, request.quoteStart, request.quoteEnd, request.places) : null);
 
   async function react(target: TextReactionRequest, emoji: string) {
     if (!service) return;
-    if ("page" in target) {
-      await service.reactToPage(pageId, emoji, true).catch((error: unknown) => toast?.notify(commentChangeRefusal(error), "error"));
-      return;
-    }
+    const where = { service, target: pageId, say: (message: string, tone?: ProductStatusTone) => toast?.notify(message, tone) }, userId = service.session.user.id;
     try {
-      const thread = await service.create(pageId, {
+      await ("page" in target ? reactToPageAsStep(where, userId, emoji, true) : reactToWordsAsStep(where, {
         blockId: target.blockId,
         body: { rich: [], quote: target.quote, quoteStart: target.quoteStart, quoteEnd: target.quoteEnd,
           ...(hasQuotePlaces(target.places) ? target.places : {}) },
-      });
-      await service.react(pageId, thread, emoji, true).catch(async (error: unknown) => {
-        await service.remove(pageId, thread).catch(() => {});
-        throw error;
-      });
+      }, userId, emoji));
     } catch (error) {
       toast?.notify(commentChangeRefusal(error), "error");
     }
@@ -71,7 +71,7 @@ export function TextReactionProvider({ children, pageId, workspaceId, service }:
 
   // The same function while the page and its comments service are: the
   // blocks that ask for it aren't drawn again each time the editor is.
-  const start = useMemo(() => service ? (next: TextReactionRequest) => { if (next.pageId === pageId) setRequest(next); } : null, [pageId, service]);
+  const start = useMemo(() => service && canComment ? (next: TextReactionRequest) => { if (next.pageId === pageId) setRequest(next); } : null, [canComment, pageId, service]);
   return (
     <TextReactionStarter.Provider value={start}>
       {children}

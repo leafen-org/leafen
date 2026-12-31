@@ -7,6 +7,7 @@ import { accessRequestErrorCodes, type AccessRequest } from "@/accessRequestWire
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session, Workspace } from "@/types";
 import { readEveryWindow } from "@/lib/listWindows";
+import { useSettingsStepTab } from "./settingsSteps";
 import { NativeTab, useNativeTabs } from "@/lib/nativeTabs";
 import styles from "./SettingsItemRows.module.css";
 import tabStyles from "./WorkspaceAnalytics.module.css";
@@ -27,12 +28,15 @@ import { useApprovedRequestToast } from "./useInvitationToast";
 import { useProductToast } from "@/lib/productToast";
 import { WorkspaceRequestReviewDialog } from "./WorkspaceRequestReviewDialog";
 import { ownWords } from "@/lib/textDirection";
+import { unknownPersonLabel } from "@/lib/peopleDirectory";
 
 type RequestsTab = "all" | "controls";
 
 // Stands in a request's sentence where the one who asks is named, to find
 // their name there in any language (a private-use letter no name holds).
 const ASKER_MARK = "\uE000";
+/** Who asks: one without a name whose address the reader isn't shown comes with none. */
+const asker = (request: AccessRequest) => request.requesterName || unknownPersonLabel();
 
 /** When a request came: "오늘, 오후 3:05", "어제, …", else the day and time. */
 function requestTime(at: number, t: (key: string, options?: Record<string, unknown>) => string) {
@@ -80,7 +84,7 @@ export function WorkspaceRequestsSection({ session, workspace, controls, touchTa
   // read it again; an approval or decline that failed is `error`.
   const [readFailed, setReadFailed] = useState("");
   const [busy, setBusy] = useState("");
-  const [tab, setTab] = useState<RequestsTab>("all");
+  const [tab, setTab] = useSettingsStepTab<RequestsTab>("requests", "all");
   const tabsRef = useRef<HTMLDivElement>(null);
   const typesRef = useRef<HTMLDivElement>(null);
   const tabs = useNativeTabs<RequestsTab>({
@@ -152,7 +156,7 @@ export function WorkspaceRequestsSection({ session, workspace, controls, touchTa
     setError("");
     try {
       const decided = await api.decideAccessRequest(session, request.id, approve,
-        approve && request.kind === "page" ? approvalRole(request) as Exclude<PublicMutationRole, "content_edit"> : undefined);
+        approve && request.kind === "page" ? approvalRole(request) : undefined);
       setReviewing("");
       // An address a member asked to add, approved, says what adding it directly says: on a server without mail, the
       // link to hand on; any other answer says what was done, the row having left the list.
@@ -169,7 +173,7 @@ export function WorkspaceRequestsSection({ session, workspace, controls, touchTa
   // In each kind's own words, naming who asks as `name`. A page closed to
   // the reader is named by no title: the sentence says a page, as its mail
   // does, not its closed mark between quotation marks as if it were a title.
-  function describe(request: AccessRequest, name = request.requesterName) {
+  function describe(request: AccessRequest, name = asker(request)) {
     const page = pageNames.listed(pages?.find(({ id }) => id === request.pageId), request.pageTitle, undefined, listedPageNameKind(request));
     if (request.kind === "membership") return t("requestMembershipText", { name });
     if (request.kind === "member") return t("requestMemberText", { name, email: request.principalLabel });
@@ -185,7 +189,7 @@ export function WorkspaceRequestsSection({ session, workspace, controls, touchTa
   function rowSentence(request: AccessRequest) {
     const [before, ...after] = describe(request, ASKER_MARK).split(ASKER_MARK);
     return <span className={requestStyles.sentence}>
-      {before}{after.length ? <span className={requestStyles.requester} {...ownWords()}>{request.requesterName}</span> : null}{after.join(request.requesterName)}
+      {before}{after.length ? <span className={requestStyles.requester} {...ownWords()}>{asker(request)}</span> : null}{after.join(asker(request))}
     </span>;
   }
 
@@ -194,12 +198,12 @@ export function WorkspaceRequestsSection({ session, workspace, controls, touchTa
   // A row opens its review (WorkspaceRequestReviewDialog), by a press or Enter; one's own waits as words.
   const rows = requests?.map((request) => {
     const body = <>
-      <PersonAvatar userId={request.requesterId} name={request.requesterName} size={36} />
+      <PersonAvatar userId={request.requesterId} name={asker(request)} size={36} />
       <span className={`${styles.text} ${requestStyles.rowText}`}>
         {rowSentence(request)}
-        {/* Why they ask, when they said (a membership request's "메시지 추가"). */}
-        {request.message ? <q className={requestStyles.message} data-access-request-message>{request.message}</q> : null}
-        <span>{requestTime(request.createdAt, t)}</span>
+        {/* When it came and why they ask, when they said (a membership request's "메시지 추가"), on one line. */}
+        <span>{requestTime(request.createdAt, t)}{request.message ? <>
+          {" · "}<q className={requestStyles.message} {...ownWords()} data-access-request-message>{request.message}</q></> : null}</span>
       </span>
     </>;
     return request.mine ? (
@@ -216,7 +220,7 @@ export function WorkspaceRequestsSection({ session, workspace, controls, touchTa
     );
   });
   const reviewWindow = reviewed && !reviewed.mine ? (
-    <WorkspaceRequestReviewDialog title={reviewed.requesterName} sentence={describe(reviewed)} message={reviewed.message || undefined}
+    <WorkspaceRequestReviewDialog title={asker(reviewed)} sentence={describe(reviewed)} message={reviewed.message || undefined}
       received={requestTime(reviewed.createdAt, t)} busy={Boolean(busy)} error={error || undefined}
       role={reviewed.kind === "page" ? (
         <span data-access-request-role={approvalRole(reviewed)}>

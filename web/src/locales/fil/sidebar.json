@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "Mag-log out sa lahat ng account",
+  "logOutAllStillIn": "Naka-log in pa rin: {{accounts}}",
   "settings": "Mga setting",
   "memberCount_one": "{{count}} miyembro",
   "memberCount_other": "{{count}} na miyembro",
@@ -267,7 +268,6 @@
   "moreMenu": "Higit pa",
   "moreMenuTip": "Library, Basurahan, higit pa…",
   "phoneTabBar": "Nabigasyon",
-  "phoneMembers": "Mga miyembro",
   "phoneSettings": "Mga notification at setting",
   "manualOrderConfirm": "Gamitin na lang ang manual na pag-sort?",
   "manualOrderConfirmDetail": "Mawawala ang manual na pagkakasunod-sunod na itinakda mo dati sa {{section}}.",

@@ -11,8 +11,13 @@ import styles from "./nativeDateCalendar.module.css";
 
 /** `nav` puts "‹ ›" in a box of their own after the month, standing on its line, as a filter's calendar has them. */
 type CalendarClasses = { root?: string; head?: string; title?: string; nav?: string; shift?: string; weekdays?: string; grid?: string; day?: string };
-type NativeCalendarProps = {
-  value: CalendarDate | null; focusedValue?: CalendarDate | null; onFocusChange?(date: CalendarDate): void;
+/** The day in focus, whose month is the one shown. The caller's own, which it moves as it is told: one given and never
+ * moved held the calendar on its month, "‹ ›" and the arrow keys doing nothing. Or the calendar's, from `startsAt`. */
+type CalendarFocus =
+  | { focusedValue: CalendarDate | null | undefined; onFocusChange(date: CalendarDate): void; startsAt?: undefined }
+  | { startsAt: CalendarDate; focusedValue?: undefined; onFocusChange?: undefined };
+type NativeCalendarProps = CalendarFocus & {
+  value: CalendarDate | null;
   onPick?(date: CalendarDate): void; label: string; previousLabel: string; nextLabel: string; weekStart: 0 | 1;
   classes: CalendarClasses; headerExtra?: ReactNode; previousFirst?: boolean;
   marker?(date: CalendarDate): Record<string, string | undefined>;
@@ -31,10 +36,10 @@ export function NativeDateCalendar(props: NativeCalendarProps) {
   return <I18nProvider locale={activeDateLocale()}><DateCalendar {...props} /></I18nProvider>;
 }
 
-function DateCalendar({ value, focusedValue, onFocusChange, onPick, label, previousLabel, nextLabel, weekStart,
+function DateCalendar({ value, focusedValue, onFocusChange, startsAt, onPick, label, previousLabel, nextLabel, weekStart,
   classes, headerExtra, previousFirst, marker, isSelected, autoFocus, min, isUnavailable }: NativeCalendarProps) {
   const firstDayOfWeek = weekStart ? "mon" : "sun";
-  const props = { value, focusedValue, onFocusChange, onChange: (date: CalendarDate) => onPick?.(date),
+  const props = { value, focusedValue, onFocusChange, defaultFocusedValue: startsAt, onChange: (date: CalendarDate) => onPick?.(date),
     isReadOnly: !onPick, isDateUnavailable: isUnavailable, firstDayOfWeek, weeksInMonth: 6, "aria-label": label, autoFocus,
     minValue: min ?? new CalendarDate(100, 1, 1), maxValue: new CalendarDate(9999, 12, 31) } as const;
   const engine = useCalendarState({ ...props, locale: activeDateLocale(), createCalendar: nativeCalendar });

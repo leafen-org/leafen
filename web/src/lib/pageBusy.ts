@@ -53,7 +53,7 @@ const HOLD_FIRST_LOOK_MS = 500;
 const HOLD_LOOK_MS = 1_000;
 const WORKSPACE_MOVED_LOOK_MS = 60_000;
 // A hold is said once it has lasted this long, and only if a look then finds it held still.
-const HOLD_SAID_AFTER_MS = 1_000;
+export const HOLD_SAID_AFTER_MS = 1_000;
 
 // For each page shown held, a look at once whether it is held still (followPageHold): its hold, or null.
 const holdLooks = new Map<string, () => Promise<string | null>>();
@@ -184,8 +184,12 @@ export const pageBusyCopyingDatabases = "copyingDatabases";
  * it refused is told and goes no more.
  */
 export function isPageBusyRefusal(error: unknown): boolean {
-  return errorField(error, "status") === 423 && errorField(error, "code") === "LEAFEN_PAGE_BUSY";
+  const code = errorField(error, "code");
+  return errorField(error, "status") === 423 && (code === "LEAFEN_PAGE_BUSY" || code === "LEAFEN_WORKSPACE_MOVING");
 }
+
+/** How soon a page held for a while is read again to open, or to open to edits. */
+export const HELD_READ_AGAIN_MS = 1_000;
 
 // A read of a page open here refused while an operation holds it — one
 // following its changes, one reading it again — holds the page as its own
@@ -265,8 +269,20 @@ export function heldBackRefusal(error: unknown): (typeof HELD_BACK)[number] | nu
   return typeof cause === "string" ? heldBackReason(cause) : null;
 }
 
+/**
+ * Whether a change was refused because its workspace moved to another server
+ * (the server's workspace_moved_answer.go), a page's or the workspace's own.
+ * It takes none here again unless its owner uses it here after all, so what it
+ * refused is told, with what was written to copy, and doesn't wait: waiting,
+ * it held every later change of this device's, in any workspace, behind it.
+ */
+export function movedAwayRefusal(error: unknown): boolean {
+  return errorField(error, "status") === 423 && (errorField(error, "code") === "LEAFEN_WORKSPACE_MOVED"
+    || isPageBusyRefusal(error) && errorField(error, "causeKey") === "workspaceMoved");
+}
+
 /** The page's notice for a reason. */
 export function pageBusyNoticeKey(reason: string): string {
   if (reason === pageBusyCopyingDatabases) return "syncStatusBadge:pageBusy.copying";
-  return ["copying", "moving", "replacing", "adding", "wiki", "deleting", "workspaceMoved", "workspaceSending", "workspaceMoving", ...HELD_BACK].includes(reason) ? `syncStatusBadge:pageBusy.${reason}` : "syncStatusBadge:pageBusy.other";
+  return ["copying", "moving", "replacing", "importing", "adding", "wiki", "deleting", "workspaceMoved", "workspaceSending", "workspaceMoving", ...HELD_BACK].includes(reason) ? `syncStatusBadge:pageBusy.${reason}` : "syncStatusBadge:pageBusy.other";
 }

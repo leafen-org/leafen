@@ -109,7 +109,7 @@ export function avatarKind(value?: string | null): "icon" | "image" | "emoji" | 
  * line icon they picked, or — for everyone else — the first letter of their
  * name, or of their email when they have no name, on a circle.
  */
-export function PersonAvatar({ userId, avatar, name, size = 20, className, title, bot }: {
+export function PersonAvatar({ userId, avatar, name, size = 20, className, title, bot, suspended }: {
   /** Reads the person's picture and name from the people directory. */
   userId?: string | null;
   /**
@@ -117,6 +117,8 @@ export function PersonAvatar({ userId, avatar, name, size = 20, className, title
    * little inside the slot.
    */
   bot?: boolean;
+  /** Whoever lists the person knows they can't sign in here now; the directory says it only of those an organization suspended. */
+  suspended?: boolean;
   /** The picture to show when the directory doesn't have it. */
   avatar?: string | null;
   name?: string | null;
@@ -132,7 +134,7 @@ export function PersonAvatar({ userId, avatar, name, size = 20, className, title
   const classes = className ? `${styles.avatar} ${className}` : styles.avatar;
   // A connection's bot a value names, from the directory, as one is drawn.
   const integration = (bot ?? personIsBot(id)) ? "" : undefined;
-  if (personSuspended(id)) {
+  if (suspended || personSuspended(id)) {
     return <span className={classes} style={style} data-avatar="suspended" title={title} aria-hidden="true"><SuspendedPersonGlyph /></span>;
   }
   const kind = avatarKind(value);

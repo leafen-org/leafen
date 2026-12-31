@@ -23,6 +23,8 @@
   "duplicating": "กำลังทำสำเนา…",
   "duplicateFailed": "ไม่สามารถทำสำเนาหน้านี้ได้",
   "duplicateBusy": "มีคนกำลังทำสำเนาหน้านี้อยู่ โปรดรอสักครู่แล้วลองอีกครั้ง",
+  "take": "รับสำเนาไป",
+  "takeElsewhere": "ไปยังเซิร์ฟเวอร์ Leafen อื่น",
   "sharePanelTitle": "แชร์ไซต์",
   "copyUrl": "คัดลอก URL",
   "siteAddress": "ที่อยู่ไซต์",

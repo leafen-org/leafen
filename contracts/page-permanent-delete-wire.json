@@ -190,6 +190,11 @@
           "goName": "trashEmptyStatusCompleted",
           "tsName": "completed",
           "value": "completed"
+        },
+        {
+          "goName": "trashEmptyStatusFailed",
+          "tsName": "failed",
+          "value": "failed"
         }
       ]
     },
@@ -494,6 +499,20 @@
           "jsonName": "duplicate",
           "goType": "bool",
           "tsType": "boolean"
+        },
+        {
+          "goName": "ErrorCode",
+          "jsonName": "errorCode",
+          "goType": "string",
+          "tsType": "string",
+          "optional": true
+        },
+        {
+          "goName": "Message",
+          "jsonName": "message",
+          "goType": "string",
+          "tsType": "string",
+          "optional": true
         }
       ]
     },

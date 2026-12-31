@@ -92,6 +92,7 @@ func importAppCatalogBundle(app core.App, name, keyText, actorID string, bundle 
 	if err != nil {
 		return err
 	}
+	takeBundledSharedList(app, archive, now)
 	return app.RunInTransaction(func(tx core.App) error {
 		// A file of a catalog already trusted here replaces it
 		// (app_platform_catalog_file_again.go).

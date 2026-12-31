@@ -1,8 +1,8 @@
-/* The new-version card (newBuildCard.ts): in the corner the early-access card
-   stands in, with its look as a service gives it (earlyAccess.css: surface,
-   ink, line, layer, offset and end), standing over that card while it shows — its
-   room (--leafen-early-access-room) holds the card's height and the gap
-   under it, a phone's bottom edge beside. */
+/* The new-version card (newBuildCard.ts), in the window's corner, with its look
+   and place as a service gives them there (--leafen-early-access-surface, -ink,
+   -line, -layer, -offset and -end), standing over the card there while one
+   shows (signedInByLink.css) — its room (--leafen-early-access-room) holds that
+   card's height and the gap under it, a phone's bottom edge beside. */
 
 .leafen-new-version-card {
   position: fixed;

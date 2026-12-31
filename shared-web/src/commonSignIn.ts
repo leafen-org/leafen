@@ -130,6 +130,16 @@ export function leaveForSignIn(pressed = false): void {
   window.location.replace(serverPath(signInAddress(`${pathname}${search}${hash}`)));
 }
 
+/**
+ * Takes the page to sign in at the server that answers at this address now,
+ * another than its sign-in's (serverHere.ts), as the person pressed for it:
+ * the sign-in side lets go of that one first (web/src/lib/anotherServer.ts).
+ */
+export function goOnWithServerHere(): void {
+  leftAs = loadSession()?.token ?? "";
+  window.location.assign(signInAddress());
+}
+
 /** The sign-up step's address that comes back to `place` once the account is made. */
 export function signUpAddress(place?: string): string {
   return withNext(SIGNUP_PATH, place);

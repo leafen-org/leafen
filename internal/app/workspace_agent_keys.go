@@ -40,6 +40,9 @@ type workspaceAgentKeyResponse struct {
 	// Where the workspace's organization's key policy refuses it now:
 	// "keysOff" or "keyDays" (key_list_policy.go).
 	KeyRefusal string `json:"keyRefusal,omitempty"`
+	// The agent that let it in, and what ends with it (mcp_connection_let_in.go).
+	ConnectedBy *mcpConnectedBy     `json:"connectedBy,omitempty"`
+	LetIn       *mcpConnectionLetIn `json:"letIn,omitempty"`
 }
 
 type workspaceAgentKeysResponse struct {
@@ -76,10 +79,9 @@ func listWorkspaceAgentKeys(event *core.RequestEvent, authorization workspaceAut
 		LEFT JOIN {{users}} [[person]] ON [[person]].[[id]] = [[connection]].[[owner_id]]
 		WHERE [[scope]].[[workspace_id]] = {:workspaceId} AND [[connection]].[[revoked_at]] = 0
 			AND [[connection]].[[app_install_id]] = ''
-			AND ([[connection]].[[oauth_client_id]] = '' OR [[connection]].[[refresh_expires_at]] > {:now})
 		ORDER BY [[connection]].[[created]] DESC, [[connection]].[[id]] DESC
 		LIMIT {:limit}
-	`).Bind(dbx.Params{"workspaceId": authorization.WorkspaceID, "now": now, "limit": workspaceAgentKeysMost}).All(&rows); err != nil {
+	`).Bind(dbx.Params{"workspaceId": authorization.WorkspaceID, "limit": workspaceAgentKeysMost}).All(&rows); err != nil {
 		return workspaceConnectionError(event, err, "agent-keys")
 	}
 	response := workspaceAgentKeysResponse{Items: make([]workspaceAgentKeyResponse, 0, len(rows))}
@@ -88,11 +90,13 @@ func listWorkspaceAgentKeys(event *core.RequestEvent, authorization workspaceAut
 			ID: row.ID, Name: row.Name, Person: workspaceConnectionPerson{ID: row.OwnerID, Name: row.OwnerName},
 			Agent: row.Agent, OAuth: row.OAuth, CreatedAt: row.Created, LastUsedAt: row.LastUsedAt, Status: "active",
 		}
+		// One past its end stays listed: what it let in goes on until it is
+		// disconnected (mcp_connection_children.go).
 		if !row.OAuth {
 			item.ExpiresAt = row.ExpiresAt
-			if row.ExpiresAt > 0 && row.ExpiresAt <= now {
-				item.Status = "expired"
-			}
+		}
+		if end := map[bool]int64{false: row.ExpiresAt, true: row.RefreshEnd}[row.OAuth]; end > 0 && end <= now {
+			item.Status = "expired"
 		}
 		if item.Status == "active" {
 			// As the person's own list judges it (mcp_connection_list_key_policy.go).
@@ -104,6 +108,21 @@ func listWorkspaceAgentKeys(event *core.RequestEvent, authorization workspaceAut
 			item.KeyRefusal = keyListRefusalWord(refused[authorization.WorkspaceID])
 		}
 		response.Items = append(response.Items, item)
+	}
+	ids := make([]string, 0, len(rows))
+	for _, row := range rows {
+		ids = append(ids, row.ID)
+	}
+	letIn, err := connectionsLetIn(event.App, ids, currentBrowserSessionID(event), authorization.WorkspaceID)
+	if err != nil {
+		return workspaceConnectionError(event, err, "agent-keys")
+	}
+	by, err := connectedByAgents(event.App, mcpConnectionsTable, ids, authorization.WorkspaceID)
+	if err != nil {
+		return workspaceConnectionError(event, err, "agent-keys")
+	}
+	for index := range response.Items {
+		response.Items[index].LetIn, response.Items[index].ConnectedBy = letIn[response.Items[index].ID], by[response.Items[index].ID]
 	}
 	event.Response.Header().Set("Cache-Control", "no-store")
 	return event.JSON(http.StatusOK, response)
@@ -120,33 +139,38 @@ func disconnectWorkspaceAgentKey(event *core.RequestEvent, userID string) error 
 			return err
 		}
 		var ownerID string
-		if err := txApp.DB().NewQuery(`SELECT [[connection]].[[owner_id]] FROM {{leafen_mcp_connections}} [[connection]]
+		var endedAt int64
+		if err := txApp.DB().NewQuery(`SELECT [[connection]].[[owner_id]], [[connection]].[[revoked_at]] FROM {{leafen_mcp_connections}} [[connection]]
 			JOIN {{leafen_mcp_connection_workspaces}} [[scope]] ON [[scope]].[[connection_id]] = [[connection]].[[id]]
 			WHERE [[connection]].[[id]] = {:id} AND [[scope]].[[workspace_id]] = {:workspaceId}
-				AND [[connection]].[[revoked_at]] = 0 AND [[connection]].[[app_install_id]] = ''`).
-			Bind(dbx.Params{"id": keyID, "workspaceId": workspaceID}).Row(&ownerID); err != nil {
+				AND [[connection]].[[app_install_id]] = ''`).
+			Bind(dbx.Params{"id": keyID, "workspaceId": workspaceID}).Row(&ownerID, &endedAt); err != nil {
 			return err
 		}
 		_, keyed := userKeyOf(event)
 		if ownerID != userID && (authorization.Role != workspaceRoleOwner || keyed) {
 			return errWorkspaceConnectionNotFound
 		}
+		// One that ended meanwhile, with the agent that let it in say, is as asked.
+		if endedAt != 0 {
+			return nil
+		}
 		now := time.Now().UnixMilli()
 		if _, found, err := revokeMCPConnectionsInTransaction(txApp,
-			mcpConnectionRevocationFilter{OwnerID: ownerID, ClientKey: keyID, WorkspaceID: workspaceID}, now); err != nil {
+			mcpConnectionRevocationFilter{OwnerID: ownerID, ClientKey: keyID, WorkspaceID: workspaceID, By: userID,
+				KeepsSession: currentBrowserSessionID(event)}, now); err != nil {
 			return err
 		} else if !found {
 			return errWorkspaceConnectionNotFound
 		}
-		return insertOrganizationAuditEvent(txApp, organizationAuditEvent{
-			OrganizationID: authorization.Organization.OrganizationID, WorkspaceID: workspaceID,
-			ActorID: userID, Action: "connection.disconnect", TargetType: "connection", TargetID: keyID,
-			Metadata: map[string]any{"kind": workspaceAgentKeyKind, "person": ownerID}, OccurredAt: now,
-		})
+		return nil
 	}
 	// Its agent is cut off at once, as the screen's confirmation says: a
 	// key's call asks its person once the key would end (user_key_acting_ask.go).
 	err := rehearseBeforeAsking(event, disconnect)
+	if err == nil {
+		_, err = sayConnectionEnds(event, keyID, workspaceID)
+	}
 	if err == nil {
 		if asked, askErr := askBeforeActing(event); asked {
 			return askErr

@@ -33,6 +33,10 @@ func checkGivenPageBodyFiles(app core.App, giver fileGiver, operations []graphOp
 	if err := validateAndCanonicalizeGraphFileReferences(app, giver.WorkspaceID, operations); err != nil {
 		return err
 	}
+	// What a screen asks elsewhere for a body an agent gives waits for its person, as a change's does (outside_goings.go).
+	if err := refuseGraphGoingOutside(app, giver.WorkspaceID, giver.PageID, graphMutationInput{Operations: operations}); err != nil {
+		return err
+	}
 	return checkGraphFileGives(app, giver.PrincipalID, giver.WorkspaceID, giver.PageID, operations)
 }
 

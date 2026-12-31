@@ -1,6 +1,6 @@
 import { type CSSProperties, type HTMLAttributes, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, useContext } from "react";
 import type { DbProperty, Page } from "@/lib/types";
-import { primaryModifier } from "@/lib/keyboardShortcuts";
+import { rowHoldsCellFocus } from "@/lib/chosenItemFocus";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import {
   caretAtEndOfPressedText, cellClears, cellOpensFromRoom, cellTyping, chooseCellByKey, clearsChosenCell, editChosenCellByKey, enterMovesDown,
@@ -20,6 +20,7 @@ import { CellCommentsContext, useCellDiscussed, useCellDiscussing, useRowComment
 import { openShownCellMark } from "./shownCellMarks";
 import { shownValueBoxes, useReadOnlyValueBox } from "./ReadOnlyValueBox";
 import { TableRowOpenButton } from "./TableRowOpenButton";
+import { cellOpensRow, opensNoneWhileWritten } from "./rowMenuByKey";
 import { rowOpenModeOfClick } from "./rowOpenClick";
 import type { TimelineRowOpenMode } from "./TimelineRows";
 import styles from "./databaseSheet";
@@ -28,7 +29,7 @@ import { DatabaseOwnValueContext, drawnOwnWay, ownValueCellPress } from "./datab
 
 /** What a timeline table's cell does with what it is asked, by the table as last drawn. */
 export type TimelineTableCellWays = {
-  /** Opens a row: its own, "new_tab" for ⌘Enter on its name. */
+  /** Opens a row: by ⌘Enter on its chosen cell as its view opens its pages, "new_tab" for ⌘⇧Enter on its name. */
   open(rowId: string, mode?: TimelineRowOpenMode): void;
   /** Its row's menu, by the menu key on a chosen cell. */
   menu(rowId: string, element: HTMLElement): void;
@@ -36,6 +37,8 @@ export type TimelineTableCellWays = {
   clear(row: Page, property: DbProperty): void;
   /** Chooses its row alone, by Escape on a chosen cell. */
   chooseRow(rowId: string): void;
+  /** Lets the rows chosen go, as the name holding the focus for them is written. */
+  letRowsGo(): void;
   /** The lines of the part of the table a line is in, a group's in a grouped timeline (tablePart). */
   part(line: number): { first: number; end: number };
   /** Its table's range of cells, a table's own (useTimelineTableRange): a key on a chosen cell goes to it first, true when it took it. */
@@ -116,7 +119,7 @@ export function TimelineTableCell({ row, property, column, title, editable, read
       }}
       onKeyDownCapture={(event) => {
         // The page's history first, as a table's cell (TableGridRow).
-        if (stepsPageHistory(event.currentTarget, event.nativeEvent) || undoneCellKey(event.currentTarget, event.nativeEvent)) {
+        if (stepsPageHistory(event.currentTarget, event.nativeEvent) || undoneCellKey(event.currentTarget, event.nativeEvent) || opensNoneWhileWritten(event.currentTarget, event.nativeEvent)) {
           event.preventDefault();
           event.stopPropagation();
           return;
@@ -141,14 +144,20 @@ export function TimelineTableCell({ row, property, column, title, editable, read
 function chosenCellKey(event: KeyboardEvent<HTMLDivElement>, row: Page, property: DbProperty, title: boolean, editable: boolean, ways: TimelineTableCellWays) {
   const cell = event.currentTarget;
   if (tabLeavesCellField(event)) return;
-  if (event.target !== cell || imeComposing(event) || ways.rangeKey?.(event, cellLine(cell), Number(cell.dataset.colIndex))) return;
   const plain = !event.shiftKey && !event.altKey && !event.metaKey && !event.ctrlKey;
   const done = () => { event.preventDefault(); event.stopPropagation(); };
+  // A name holding the focus for its row takes Enter and Space alone, its other keys the rows' (cardSelection.tsx), as a table's title.
+  if (event.target === cell && rowHoldsCellFocus(cell) && event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) {
+    if ((fieldEnter(event) || event.key === " ") && plain && editable && editChosenCellByKey(cell, event.key)) { done(); ways.letRowsGo(); }
+    return;
+  }
+  if (event.target !== cell || imeComposing(event) || ways.rangeKey?.(event, cellLine(cell), Number(cell.dataset.colIndex))) return;
   if (fieldEnter(event) && plain) {
     if (editable && editChosenCellByKey(cell, event.key)) done();
     return;
   }
-  if (title && fieldEnter(event) && primaryModifier(event)) { done(); ways.open(row.id, "new_tab"); return; }
+  const opens = cellOpensRow(event, title);
+  if (opens) { done(); if (!event.repeat) ways.open(row.id, opens); return; }
   if (event.key === "Escape" && plain) { done(); cell.blur(); ways.chooseRow(row.id); return; }
   if (clearsChosenCell(cell, event)) { done(); ways.clear(row, property); return; }
   if (typeIntoChosenCell(cell, event)) { event.stopPropagation(); return; }

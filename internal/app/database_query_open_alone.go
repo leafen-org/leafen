@@ -26,7 +26,7 @@ func databaseQueryRowsOpenAlone(app core.App, job storedDatabaseQueryJob, relate
 	open := []string{}
 	var opens relationRowOpener
 	for _, source := range related.Sources {
-		if slices.Contains(related.ReadablePages, source.PageID) {
+		if related.reads(source) {
 			continue
 		}
 		given, err := dataSourcePagesGivenAlone(app, job.PrincipalID, source.ID)

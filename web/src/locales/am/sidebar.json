@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "ከሁሉም መለያዎች ውጣ",
+  "logOutAllStillIn": "አሁንም የገቡ መለያዎች፦ {{accounts}}",
   "settings": "ቅንብሮች",
   "memberCount_one": "{{count}} አባል",
   "memberCount_other": "{{count}} አባላት",
@@ -267,7 +268,6 @@
   "moreMenu": "ተጨማሪ",
   "moreMenuTip": "ቤተ መጻሕፍት፣ መጣያ፣ ተጨማሪ…",
   "phoneTabBar": "አሰሳ",
-  "phoneMembers": "አባላት",
   "phoneSettings": "ማሳወቂያዎች እና ቅንብሮች",
   "manualOrderConfirm": "በምትኩ በእጅ ድርደራ ይጠቀሙ?",
   "manualOrderConfirmDetail": "በ{{section}} ውስጥ ቀደም ሲል ያስቀመጡት የእጅ ቅደም ተከተል ይሰረዛል።",

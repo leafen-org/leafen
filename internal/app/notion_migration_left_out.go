@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -30,6 +31,11 @@ type notionMigrationToolLoss struct {
 // move, or was deleted since, leaves the name alone.
 type notionMigrationLossPlace struct {
 	PageID, Title, BlockID, Name string
+	// A cell's column, its property and the words there before
+	// (notion_migration_overwritten.go).
+	Column, PropertyID, Was string
+	// One whose page fewer people read than the report, which names it alone.
+	Shut bool
 }
 
 // notionMigrationToolLosses finds each place of a connection's losses among
@@ -41,9 +47,21 @@ func notionMigrationToolLosses(
 	placed := false
 	for index, loss := range losses {
 		found[index].workspaceBundleLoss = loss
-		placed = placed || len(loss.Places) > 0
+		placed = placed || slices.ContainsFunc(loss.Places, func(place workspaceBundleLossPlace) bool { return place.HereID == "" })
 	}
 	if !placed {
+		for index, loss := range losses {
+			for _, place := range loss.Places {
+				here, err := notionMigrationLossHere(app, place.HereID)
+				if err != nil {
+					return nil, err
+				}
+				if here.PageID != "" {
+					here.Name = place.Name
+					found[index].Here = append(found[index].Here, here)
+				}
+			}
+		}
 		return found, nil
 	}
 	staging, err := notionBundleStagingID(app, connectionID)
@@ -74,7 +92,8 @@ func notionMigrationToolLosses(
 					return nil, err
 				}
 			}
-			if here.PageID != "" || here.Name != "" {
+			// One a run named by its page here is told while the page stands.
+			if here.PageID != "" || here.Name != "" && place.HereID == "" {
 				found[index].Here = append(found[index].Here, here)
 			}
 		}
@@ -87,6 +106,9 @@ func notionMigrationToolLosses(
 func notionMigrationLossPage(
 	names *notionBundleNames, salt string, place workspaceBundleLossPlace, pages map[string]notionMigrationLossPlace,
 ) (notionMigrationLossPlace, error) {
+	if place.HereID != "" {
+		return notionMigrationLossHere(names.app, place.HereID)
+	}
 	kind, id := workspaceExportItemPage, place.PageID
 	if place.RowID != "" {
 		kind, id = workspaceExportItemRow, place.RowID
@@ -108,19 +130,26 @@ func notionMigrationLossPage(
 	if err != nil {
 		return notionMigrationLossPlace{}, err
 	}
-	here := notionMigrationLossPlace{}
-	if native != "" {
-		stands, err := queryRow(names.app.DB().NewQuery(`SELECT [[title]] FROM {{leafen_pages}} WHERE [[id]] = {:id}`).
-			Bind(dbx.Params{"id": native}), &here.Title)
-		if err != nil {
-			return here, err
-		}
-		if stands {
-			here.PageID = native
-		}
+	here, err := notionMigrationLossHere(names.app, native)
+	if err != nil {
+		return here, err
 	}
 	pages[key] = here
 	return here, nil
+}
+
+// notionMigrationLossHere is a page here as a place, none for one no longer here.
+func notionMigrationLossHere(app core.App, pageID string) (notionMigrationLossPlace, error) {
+	here := notionMigrationLossPlace{}
+	if pageID == "" {
+		return here, nil
+	}
+	stands, err := queryRow(app.DB().NewQuery(`SELECT [[title]] FROM {{leafen_pages}} WHERE [[id]] = {:id}`).
+		Bind(dbx.Params{"id": pageID}), &here.Title)
+	if stands {
+		here.PageID = pageID
+	}
+	return here, err
 }
 
 // notionMigrationLossBlock is the block a bundle's block became, while it is
@@ -167,6 +196,10 @@ func notionMigrationToolLossGroups(text map[string]string, losses []notionMigrat
 			Say: countwords.Sprintf(text["toolLoss"], notionMigrationReportWords(loss.What), loss.Count,
 				notionMigrationReportWords(cmpOr(loss.Why, "—"))),
 		}
+		// A place a run named holds several of what it counts.
+		if len(loss.Places) > 0 && loss.Places[0].HereID != "" {
+			group.Total = len(loss.Places)
+		}
 		for _, place := range loss.Here {
 			group.Items = append(group.Items, notionMigrationLossPlaceLine(text, place))
 		}
@@ -187,6 +220,8 @@ func notionMigrationLossPlaceLine(text map[string]string, place notionMigrationL
 	said := ""
 	switch {
 	case place.PageID == "":
+	case place.Shut:
+		return notionMigrationReportPlace(place.PageID, "", "")
 	case place.BlockID != "":
 		said = fmt.Sprintf("[%s](%s%s#block-%s)", notionMigrationReportWords(cmpOr(place.Title, text["untitledPage"])),
 			pagePathPrefix, place.PageID, place.BlockID)

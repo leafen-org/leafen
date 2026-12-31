@@ -2,6 +2,7 @@ package platform
 
 import (
 	"context"
+	"maps"
 	"sync"
 	"time"
 )
@@ -17,6 +18,8 @@ type runStop struct {
 	stopped bool
 	// again says it is to stop and begin anew (renew).
 	again bool
+	// can is what the run was told it may do as it began (canOf).
+	can map[string]bool
 }
 
 func newRunStop() *runStop { return &runStop{told: make(chan struct{})} }
@@ -58,6 +61,20 @@ func (stop *runStop) renews() bool {
 	stop.mu.Lock()
 	defer stop.mu.Unlock()
 	return stop.again
+}
+
+// tells keeps what the run is told it may do as it begins.
+func (stop *runStop) tells(can map[string]bool) {
+	stop.mu.Lock()
+	defer stop.mu.Unlock()
+	stop.can = can
+}
+
+// toldOtherwise says the run was told it may do other than it may now.
+func (stop *runStop) toldOtherwise(can map[string]bool) bool {
+	stop.mu.Lock()
+	defer stop.mu.Unlock()
+	return stop.can != nil && !maps.Equal(ofWorkers(stop.can), ofWorkers(can))
 }
 
 // takeBack takes back a stop told.

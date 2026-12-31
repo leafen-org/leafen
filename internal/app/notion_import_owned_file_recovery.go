@@ -155,7 +155,7 @@ func (r *durableJobRunner) retryNotionImportOwnedFile(
 	if refreshErr != nil {
 		return apiError(event, http.StatusConflict, errorCodeNotionImportFileRefreshFailed, "Couldn't read the file from Notion again.")
 	}
-	fetched, err := fetchNotionFile(ctx, event.App, rawURL)
+	fetched, err := fetchNotionSourceFile(ctx, event.App, client, rawURL)
 	if err != nil {
 		return retryNotionFileFetchError(event, job, payload, task, err)
 	}

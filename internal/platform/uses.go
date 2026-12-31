@@ -318,6 +318,7 @@ func (service *Service) disallow(response http.ResponseWriter, request *http.Req
 	// And the databases it follows for them (follows.go).
 	// dropped write: nothing is told of one while the person lets it read no pages
 	_ = service.dropFollows(context.WithoutCancel(request.Context()), app.manifest.ID, identity.UserID)
+	cutShut(app.manifest.ID)
 	answer(response, map[string]any{"ok": true})
 }
 
@@ -353,5 +354,6 @@ func (service *Service) disallowOne(response http.ResponseWriter, request *http.
 		// dropped write: nothing is told of a database while the person lets it read no pages
 		_ = service.dropFollows(context.WithoutCancel(ctx), app.manifest.ID, identity.UserID)
 	}
+	cutShut(app.manifest.ID)
 	answer(response, map[string]any{"ok": true})
 }

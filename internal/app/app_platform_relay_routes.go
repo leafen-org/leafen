@@ -94,6 +94,10 @@ func updateAppPlatformSettingsRoute(event *core.RequestEvent) error {
 		return appPlatformFailure(event, err)
 	}
 	notePluginSettings(event, before, saved, user.Id)
+	// The apps' open screens reach outside by themselves no more, or may again (app_platform_frame_ways.go).
+	if before.StrictNetwork != saved.StrictNetwork {
+		appsChanged()
+	}
 	tellServerSet(event.App, user.Id)
 	// Turned on, the versions out by now come now rather than at the next look.
 	if !saved.AutoUpdateOff {
@@ -149,6 +153,11 @@ func setAppSecretRoute(event *core.RequestEvent) error {
 	}
 	if input.Value == "" {
 		return appPlatformFailure(event, refuse(errAppInputInvalid, "value is empty: clear the secret instead of setting it empty"))
+	}
+	if held, err := heldBeforeInstalling(event, install.PackageHash, outsideSaysAppHas); held {
+		return err
+	} else if err != nil {
+		return appPlatformFailure(event, err)
 	}
 	if err := setAppSecret(event.App, install, manifest, event.Request.PathValue("name"), input.Value, user.Id); err != nil {
 		return appPlatformFailure(event, err)
@@ -225,6 +234,10 @@ func relayAppRequestRoute(event *core.RequestEvent) error {
 		return apiError(event, http.StatusBadRequest, errorCodeAppRelayDenied,
 			refusalMessage("Send a method, an address, headers and a body.", bodyRefusalReason("relay request", err)))
 	}
+	// On the app's screen in a browser an agent logged in, no one can be asked.
+	if held, err := heldBeforeOutside(event, goesToWeb(addressAsAsked(input.URL))); held {
+		return err
+	}
 	// The outside server answers in its own time.
 	giveTurnsBack(event.Request)
 	answer, err := runAppRelay(event.Request.Context(), appRelayCall{
@@ -253,7 +266,8 @@ func relayAppRequestRoute(event *core.RequestEvent) error {
 	return event.JSON(http.StatusOK, answer)
 }
 
-// appRelayCaller is whom a relay call or an outside sign-in is made for: the
+// appRelayCaller is whom a relay call, an outside sign-in or an action
+// (appActionCaller) is made for: the
 // app's token, or the person's own sign-in for an app without data access
 // that they may use in the tenancy its frame opened in (?tenancy=). Such an
 // app's frame relays and connects accounts only through Leafen's window,
@@ -305,6 +319,9 @@ func startAppOAuthRoute(event *core.RequestEvent) error {
 	}
 	if err != nil {
 		return appPlatformFailure(event, err)
+	}
+	if held, err := heldBeforeOutside(event, goesToWeb(addressAsAsked(address))); held {
+		return err
 	}
 	markSignInStart(event, address)
 	return event.JSON(http.StatusOK, appOAuthStartResponse{AuthorizeURL: address})
@@ -377,12 +394,14 @@ func makeAppHookSecretRoute(event *core.RequestEvent) error {
 	// confirmation says: a key's call asks its person then, once the secret
 	// would be made; a first one asks no one (user_key_acting_ask.go).
 	if userKeyAsksWhereItActs(event) {
-		_, err := appHookSecretFor(event.App, install.ID, hook, input.TenancyKey)
+		_, why, err := appHookSecretFor(event.App, install.ID, hook, input.TenancyKey)
 		switch {
-		case errors.Is(err, errAppHookRefused):
-			askingNoOne(event)
 		case err != nil:
 			return appPlatformFailure(event, err)
+		case why == outbound.HookUnmade:
+			if held, err := askingNoOne(event); held {
+				return err
+			}
 		default:
 			if err := rehearseBeforeAsking(event, func(txApp core.App) error {
 				_, err := makeAppHookSecret(txApp, install, manifest, hook, input.TenancyKey, user.Id, origin)
@@ -404,18 +423,21 @@ func makeAppHookSecretRoute(event *core.RequestEvent) error {
 
 // receiveAppHookRoute is an app's hook as outside services call it.
 func receiveAppHookRoute(event *core.RequestEvent) error {
-	body, err := io.ReadAll(io.LimitReader(event.Request.Body, appHookMaxBodyBytes+1))
-	if err != nil || len(body) > appHookMaxBodyBytes {
-		return apiError(event, http.StatusRequestEntityTooLarge, errorCodeAppHookRefused, "The body is larger than the hook takes.")
-	}
-	receipt, err := receiveAppHook(event.App, event.Request.PathValue("slug"), event.Request.PathValue("hook"), event.Request, body, time.Now())
+	tooLarge := errors.New("the body is larger than the hook takes")
+	receipt, err := receiveAppHook(event.App, event.Request.PathValue("slug"), event.Request.PathValue("hook"), event.Request, func() ([]byte, error) {
+		body, err := io.ReadAll(io.LimitReader(event.Request.Body, appHookMaxBodyBytes+1))
+		if err != nil || len(body) > appHookMaxBodyBytes {
+			return nil, tooLarge
+		}
+		return body, nil
+	}, time.Now())
 	switch {
 	case err == nil:
 		return event.JSON(http.StatusAccepted, receipt)
-	case errors.Is(err, errAppInstallNotFound):
-		return apiError(event, http.StatusNotFound, errorCodeAppInstallNotFound, "No such hook.")
+	case errors.Is(err, tooLarge):
+		return apiError(event, http.StatusRequestEntityTooLarge, errorCodeAppHookRefused, "The body is larger than the hook takes.")
 	case errors.Is(err, errAppHookRefused):
-		return apiError(event, http.StatusUnauthorized, errorCodeAppHookRefused, "The hook's secret or signature doesn't match.")
+		return apiError(event, http.StatusUnauthorized, errorCodeAppHookRefused, "No hook takes this call: its address or its secret isn't right.")
 	case errors.Is(err, errAppHookStopped):
 		return apiError(event, http.StatusServiceUnavailable, errorCodeAppHookStopped, "The app is stopped; try again later.")
 	case errors.Is(err, errAppHookLimited):

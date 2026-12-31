@@ -146,19 +146,28 @@ func (manifest Manifest) checkApps() error {
 		}
 	}
 	for index, each := range manifest.ForApps {
-		reads := manifest.actionReads(each.Action)
-		switch {
-		case !slices.Contains(manifest.Actions, each.Action) ||
-			slices.ContainsFunc(manifest.ForApps[:index], func(other openedAction) bool { return other.Action == each.Action }):
+		if !slices.Contains(manifest.Actions, each.Action) ||
+			slices.ContainsFunc(manifest.ForApps[:index], func(other openedAction) bool { return other.Action == each.Action }) {
 			return fmt.Errorf("forApps %q must be one of the actions, given once", each.Action)
-		case doesWeight[each.Does] == 0:
-			return fmt.Errorf(`forApps %s does must be "read", "change" or "final" (a change that can't be undone)`, each.Action)
-		case reads != (each.Does == doesRead):
-			return fmt.Errorf(`forApps %s does "read" exactly where the action is one of reads, which Leafen holds to reading`, each.Action)
+		}
+		if err := manifest.checkDoes("forApps "+each.Action, each.Action, each.Does); err != nil {
+			return err
 		}
 		if err := checkNames("forApps "+each.Action, each.Name); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// checkDoes holds what an action is said to do, to other apps or to a
+// person's agent, to the words for it and to reads.
+func (manifest Manifest) checkDoes(where, action, does string) error {
+	if doesWeight[does] == 0 {
+		return fmt.Errorf(`%s does must be "read", "change" or "final" (a change that can't be undone)`, where)
+	}
+	if manifest.actionReads(action) != (does == doesRead) {
+		return fmt.Errorf(`%s does "read" exactly where the action is one of reads, which Leafen holds to reading`, where)
 	}
 	return nil
 }

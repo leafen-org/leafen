@@ -7,4 +7,5 @@ var routeClasses, routeClassesGivenTwice = routeClassTable(
 	routeClassesPublic, routeClassesOwnCredential, routeClassesSignedIn, routeClassesOrganization,
 	routeClassesWorkspace, routeClassesPages, routeClassesAdministrator, routeClassesSSOAdministrator,
 	routeClassesSSOConnection,
+	routeClassesTakePublic, routeClassesTakeOwnCredential, routeClassesBringIn, routeClassesSharedListAdministrator,
 )

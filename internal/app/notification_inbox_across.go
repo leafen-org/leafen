@@ -90,5 +90,6 @@ func listNotificationInboxAcrossRoute(event *core.RequestEvent) error {
 		}
 	}
 	noteAcrossWorkspacesRead(event, read)
+	noteWordsGiven(event.App, contentReaderOf(event.App, user.Id), response.Items, noticePageWords)
 	return event.JSON(http.StatusOK, response)
 }

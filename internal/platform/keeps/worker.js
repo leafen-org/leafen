@@ -14,9 +14,15 @@ self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim(
 
 const bare = (address) => address.split("#")[0];
 const keepPage = async (address, answer) => {
-  const cache = await caches.open(KEEPS);
+  const cache = await caches.open(KEEPS), opening = answer.headers.get(SAYS);
   await cache.delete(address);
   await cache.put(address, answer);
+  await cache.delete(ASIDE + scope);
+  // Those of another opening of the endpoint go, at whatever address.
+  for (const old of await pagesUnder(cache, scope)) {
+    const page = await cache.match(old);
+    if (page && page.headers.get(SAYS) !== opening) await cache.delete(old);
+  }
   const pages = await pagesUnder(cache, scope);
   for (const old of pages.slice(0, Math.max(0, pages.length - MOST_PAGES))) await cache.delete(old);
 };
@@ -25,6 +31,7 @@ const pageKept = async (address) => {
   const cache = await caches.open(KEEPS);
   return await cache.match(address) || cache.match(address, { ignoreSearch: true });
 };
+const isAside = async () => Boolean(await (await caches.open(KEEPS)).match(ASIDE + scope));
 const isPage = (answer) => answer.status === 200 && Boolean(answer.headers.get(SAYS));
 const ends = async () => { await letGo(scope); await self.registration.unregister(); };
 
@@ -38,12 +45,15 @@ const opens = async (event) => {
   const heard = asked.catch(() => null);
   event.waitUntil(heard);
   const answer = await Promise.race([heard, past()]);
-  if (!answer) return here;
+  // Shut for now, as the server said last: with the line down nothing of it is shown either.
+  if (!answer) return await isAside() ? asked : here;
   // The app's page, or somewhere the server leads on to.
   if (answer.type === "opaqueredirect" || answer.ok) return answer;
-  const stands = await standing(scope);
+  const stands = await standing(scope, here.headers.get(SAYS));
   if (stands === "shut") { await ends(); return answer; }
-  return answer.status === 429 || answer.status >= 500 ? here : answer;
+  // Shut for now: nothing of it is shown, and it stays.
+  if (stands) await putsAside(scope, stands === "aside");
+  return (answer.status === 429 || answer.status >= 500) && !await isAside() ? here : answer;
 };
 
 const leadsOn = async (event, rest) => {

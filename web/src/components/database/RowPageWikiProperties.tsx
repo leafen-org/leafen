@@ -23,6 +23,7 @@ import { WIKI_BAR_ROOMY, wikiBarProperties, wikiBarWidth } from "./wikiBar";
 import headerStyles from "../page/PageHeader.module.css";
 import styles from "./RowPageWikiProperties.module.css";
 import { ownWords } from "@/lib/textDirection";
+import { FilesLineContext } from "./filesCardStyle";
 
 /** What keeps a wiki bar's properties where they were while they are written (useRowPageWikiBar). */
 type WikiBarHold = { onMoreOpen(open: boolean): void; onWriting(propertyId: string | null): void; onBoxWriting(propertyId: string | null): void };
@@ -130,11 +131,11 @@ export function RowPageWikiProperties({ wikiBar, properties, values, valueRow, e
           )}
           <div className={`${styles.value} ${sheet.rowPinnedValue}`} data-property-value-box
             onFocusCapture={(event) => valueBox.focused(event, property, event.currentTarget)}>
-            <ValueBoxLine.Provider value>
+            <ValueBoxLine.Provider value><FilesLineContext.Provider value="line">
               <RowPagePropertyValue property={property} presentationProperty={presentationProperty} value={values[property.id]}
                 valueRow={valueRow} editableRow={editableRow} propertyValueContext={propertyValueContext}
                 onRichTextChange={onRichTextChange} propertyCellEnvironment={propertyCellEnvironment} />
-            </ValueBoxLine.Provider>
+            </FilesLineContext.Provider></ValueBoxLine.Provider>
             {editableRow ? <ValueBoxTools row={editableRow} property={presentationProperty} /> : null}
           </div>
         </div>

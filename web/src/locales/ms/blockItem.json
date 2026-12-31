@@ -28,6 +28,10 @@
   "uploadingFile": "Memuat naik {{fileName}}",
   "uploadPreparing": "Menyediakan",
   "uploadUploading": "Memuat naik",
+  "uploadWhenConnected": "Dimuat naik apabila anda kembali dalam talian",
+  "uploadLostIfClosed": "Dimuat naik apabila anda kembali dalam talian. Jika anda menutup halaman ini sebelum itu, fail akan hilang.",
+  "showsWhenConnected": "Dipaparkan apabila anda kembali dalam talian",
+  "opensWhenConnected": "Dibuka apabila anda kembali dalam talian",
   "viewDataSource": "Lihat sumber data",
   "block": {
     "aria": "Blok {{type}}",
@@ -374,13 +378,46 @@
     "createdPages_other": "{{count}} halaman dicipta.",
     "editedPages_other": "{{count}} halaman diedit.",
     "ran": "Automasi butang telah dijalankan.",
+    "leftReadOnly_other": "{{count}} halaman yang anda tidak boleh edit dibiarkan seperti sedia ada.",
+    "leftGuest_other": "Tetamu tidak boleh mengarkibkan halaman, jadi {{count}} halaman dibiarkan seperti sedia ada.",
     "open": "Buka",
     "failed": "Tidak dapat menjalankan butang.",
     "refused": "Butang ini mempunyai tindakan yang tidak dapat dijalankan. Semak tetapannya.",
+    "rulesAgain": "Butang ini tidak dijalankan: sifat yang digunakan oleh penapisnya telah bertukar jenis. Pilih semula penapis itu dalam Edit butang.",
     "targetMissing": "Pangkalan data atau halaman yang dituju oleh tindakan butang ini tiada di sini. Pilihnya semula dalam tetapan butang.",
+    "notAllowedPage": "Anda tiada kebenaran untuk menjalankan butang ini. Minta akses edit kepada halaman ini daripada orang yang mengongsinya.",
+    "notAllowedDatabase": "Anda tiada kebenaran untuk menjalankan butang ini. Minta akses edit kepada “{{name}}” daripada orang yang mengongsi halaman ini.",
+    "notAllowedUntitled": "Anda tiada kebenaran untuk menjalankan butang ini. Minta akses edit kepada pangkalan data yang digunakannya daripada orang yang mengongsi halaman ini.",
+    "notAllowedMissing": "Butang ini tidak boleh dijalankan: pangkalan data atau halaman yang digunakannya tiada di situ, atau anda tidak boleh membukanya. Beritahu orang yang mengedit halaman ini.",
+    "notAllowedTrash": "Butang pada halaman dalam Tong Sampah tidak boleh dijalankan. Pulihkan halaman itu dahulu.",
+    "notAllowedApp": "Anda bukan dalam kalangan orang yang boleh menggunakan pemalam yang dijalankan oleh butang ini. Tanya pentadbir.",
+    "notAllowedAction": "Tindakan pemalam yang dijalankan oleh butang ini tidak boleh dijalankan daripada butang sekarang. Beritahu orang yang mengedit halaman ini.",
+    "notAllowedPages": "Tiada apa-apa berubah: anda tidak boleh mengedit mana-mana halaman yang diedit oleh butang ini. Minta akses edit daripada orang yang mengongsi halaman tersebut.",
     "propertyClosed": "Butang ini menggunakan sifat yang tidak boleh anda lihat atau ubah, jadi ia tidak dijalankan. Minta seseorang yang mempunyai akses penuh kepada pangkalan data ini memberi anda akses kepada sifat itu.",
     "icon": "Ikon butang",
-    "undoFailed": "Blok yang disisipkan telah berubah. Buat asal tidak dapat membuangnya."
+    "undoRefused": "Apa yang dilakukan oleh butang ini tidak boleh dibuat asal: blok yang ditambahnya telah berubah sejak itu, atau ada halaman yang anda tidak boleh ubah sekarang.",
+    "undoUnreached": "Tidak dapat membuat asal apa yang dilakukan oleh butang ini. Cuba lagi sebentar.",
+    "redoRefused": "Apa yang dilakukan oleh butang ini tidak boleh dibuat semula: ada halaman yang anda tidak boleh ubah sekarang.",
+    "redoUnreached": "Tidak dapat membuat semula apa yang dilakukan oleh butang ini. Cuba lagi sebentar.",
+    "unsent": {
+      "atStep": "Langkah {{steps}}: {{why}}",
+      "mailOff": "Pelayan ini belum menghantar e-mel, jadi tiada e-mel dihantar. Pentadbir menyediakan e-mel pelayan dalam Pentadbir pelayan → Penghantaran e-mel.",
+      "mailSettings": "Buka tetapan e-mel",
+      "mailFailed": "Pelayan e-mel tidak menjawab atau tidak menerima e-mel, jadi e-mel itu tidak dihantar.",
+      "mailOften": "Butang yang ditekan oleh tetamu menghantar paling banyak 10 e-mel seminit, jadi e-mel ini tidak dihantar. Tekan sekali lagi selepas seminit.",
+      "mailUncertain": "Sambungan terputus semasa e-mel sedang dihantar, jadi e-mel itu mungkin sudah dihantar atau mungkin belum. E-mel itu tidak dihantar semula.",
+      "webhookOff": "Tetapan ruang kerja ini tidak membenarkan tindakan webhook dalam automasi, jadi tiada webhook dihantar.",
+      "webhookAddress": "Alamat webhook tidak dapat ditemui, jadi ia tidak dihantar.",
+      "webhookUnreachable": "Tidak dapat menyambung ke alamat webhook.",
+      "webhookTimeout": "Alamat webhook tidak menjawab dalam tempoh yang ditetapkan.",
+      "webhookRefused": "Alamat webhook tidak menerimanya (menjawab {{status}}).",
+      "webhookFailed": "Webhook tidak dapat dihantar.",
+      "slackOff": "Sambungan Slack yang digunakan oleh langkah ini tiada di pelayan ini, jadi mesej tidak dihantar.",
+      "slackFailed": "Slack tidak menerima mesej.",
+      "outsideOff": "Sambungan luar pelayan ini dimatikan, jadi tiada apa-apa dihantar. Pentadbir boleh menghidupkannya dalam Pentadbir pelayan → Akses dari luar.",
+      "failed": "Ia tidak dapat dihantar.",
+      "retrying": "Leafen akan terus cuba menghantarnya untuk seketika."
+    }
   },
   "database": {
     "fullPagePlacement": "halaman penuh",
@@ -393,6 +430,7 @@
     "duplicating": "Menduplikasi…",
     "duplicateFailed": "Tidak dapat menduplikasi blok",
     "cutPutBack": "Apa yang tidak dapat ditampal telah dikembalikan ke tempat asal ia dipotong",
+    "pagesLeftLinks": "Halaman yang tidak dapat disalin dibiarkan sebagai pautan ke halaman asal",
     "cutInTrash": "Apa yang tidak dapat ditampal berada dalam Tong sampah. Anda boleh memulihkannya dari situ",
     "turnFailed": "Tidak dapat menukar pangkalan data",
     "copying": "Memuatkan…"
@@ -518,6 +556,7 @@
     "namedEmbed": "Benaman {{name}}",
     "options": "Pilihan pautan ditampal",
     "pasteAs": "Tampal sebagai",
+    "preview": "Pratonton",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -615,6 +654,8 @@
     "loading": "Memuatkan HTML…",
     "off": "Organisasi ini telah mematikan HTML pengguna.",
     "failed": "Tidak dapat memuatkan HTML",
+    "stopped": "Skrip dalam fail ini berhenti dengan ralat.",
+    "stoppedSaying": "Skrip dalam fail ini berhenti dengan ralat: {{error}}",
     "more": "Lagi",
     "phoneTitle": "HTML",
     "phoneChoose": "Pilih fail"
@@ -633,6 +674,7 @@
   },
   "blockEmpty": {
     "missing": "“{{name}}” tidak disertakan semasa import — tambahkannya di sini",
+    "coming": "Memuat naik “{{name}}”",
     "upload": "Muat naik",
     "link": "Pautan",
     "chooseFile": "Pilih fail",
@@ -692,5 +734,10 @@
       "codepen": "Gunakan pautan ke CodePen awam",
       "replit": "Gunakan pautan ke projek Replit"
     }
+  },
+  "innerBlocks": {
+    "openInside_other": "Buka {{count}} blok di dalam",
+    "inside": "Blok di dalam",
+    "openCopy": "Buka kandungan blok disegerakkan"
   }
 }

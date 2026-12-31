@@ -1,7 +1,7 @@
 /**
  * A printable export's Mermaid diagrams, which the server writes as their
  * code, marked with what their page shows (data-mermaid-shown,
- * workspace_export_document_html_media.go): the frame it prints in runs no
+ * workspace_export_document_code.go): the frame it prints in runs no
  * script, so the app draws each with its own Mermaid in the light theme paper
  * takes, in the code's place where the page shows the diagram, alone or
  * beside its code (a diagram its page shows beside its code prints alone);

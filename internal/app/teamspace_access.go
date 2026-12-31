@@ -204,14 +204,23 @@ func archivedTeamspaceKeepsMember(decision teamspaceAccessDecisionWire) bool {
 	return decision.MembershipSource == "explicit" || decision.MembershipSource == "group"
 }
 
-// archivedTeamspacePageRole is the role an archived teamspace's member had on
-// its pages before it was archived, which they keep there: their own where
-// it was higher (memberships, their rows).
+// archivedTeamspaceStaysOpen says an archived teamspace's pages go on being
+// read by the rest of its workspace: it wasn't shut by that (shutByArchive),
+// it isn't private, and its reader isn't a restricted member, whom a
+// teamspace lets in only as its member.
+func archivedTeamspaceStaysOpen(teamspace storedTeamspace, authority teamspaceAuthority) bool {
+	return !teamspace.shutByArchive() && teamspace.Access != teamspaceAccessPrivate && !authority.Workspace.Restricted
+}
+
+// archivedTeamspacePageRole is the role someone had on an archived
+// teamspace's pages before it was archived, which they keep there: a member's
+// own where it was higher (memberships, their rows), and outside it what the
+// teamspace gives the rest of the workspace.
 func archivedTeamspacePageRole(
 	teamspace storedTeamspace, decision teamspaceAccessDecisionWire, memberships []storedTeamspaceMember,
 ) string {
 	if !archivedTeamspaceKeepsMember(decision) {
-		return ""
+		return teamspaceOutsideRole(teamspace)
 	}
 	if decision.MembershipRole == teamspaceMemberRoleOwner {
 		return teamspacePageRoleFullAccess
@@ -225,6 +234,19 @@ func authorizeTeamspace(
 	requireOwner bool,
 ) (teamspaceAuthority, storedTeamspace, teamspaceAccessDecisionWire, error) {
 	return authorizeTeamspaceInvited(app, principalID, workspaceID, teamspaceID, requireOwner, false)
+}
+
+// authorizePageTeamspace is authorizeTeamspace for the teamspace a page the
+// person opens is in, which goes on giving its groups their roles there once
+// it is archived, unless it is shut by that.
+func authorizePageTeamspace(
+	app core.App, principalID, workspaceID, teamspaceID string,
+) (teamspaceAuthority, storedTeamspace, teamspaceAccessDecisionWire, error) {
+	authority, teamspace, decision, err := authorizeTeamspaceInvited(app, principalID, workspaceID, teamspaceID, false, true)
+	if err == nil && (teamspace.ArchivedAt == 0 || teamspace.shutByArchive()) && !decision.Visible && authority.Workspace.Role != workspaceRoleOwner {
+		return teamspaceAuthority{}, storedTeamspace{}, teamspaceAccessDecisionWire{}, errTeamspaceNotFound
+	}
+	return authority, teamspace, decision, err
 }
 
 // authorizeTeamspaceInvited also reaches, for someone its open invite link
@@ -243,6 +265,20 @@ func authorizeTeamspaceInvited(
 	return found.authority, found.teamspace, found.decision, err
 }
 
+// loadStoredTeamspace is a teamspace of the workspace, not deleted.
+func loadStoredTeamspace(app core.App, workspaceID, teamspaceID string) (storedTeamspace, error) {
+	teamspace := storedTeamspace{}
+	err := app.DB().NewQuery(`
+		SELECT [[id]],[[workspace_id]],[[name]],[[icon]],[[description]],[[access]],
+			[[member_page_role]],[[open_page_role]],[[outside_access]],[[disable_publishing]],[[disable_guests]],[[disable_export]],[[members_can_invite]],
+			[[members_can_edit_sidebar]],[[archived_at]],[[archived_outside]],[[revision]],[[created_by]],
+			[[updated_by]],[[created_at]],[[updated_at]]
+		FROM {{leafen_teamspaces}}
+		WHERE [[id]]={:id} AND [[workspace_id]]={:workspaceId} AND [[deleted_at]]=0
+	`).Bind(dbx.Params{"id": teamspaceID, "workspaceId": workspaceID}).One(&teamspace)
+	return teamspace, err
+}
+
 func authorizeTeamspaceUncached(
 	app core.App,
 	principalID, workspaceID, teamspaceID string,
@@ -252,15 +288,7 @@ func authorizeTeamspaceUncached(
 	if err != nil {
 		return teamspaceAuthority{}, storedTeamspace{}, teamspaceAccessDecisionWire{}, refusedUnlessStorage(errTeamspaceNotFound, err)
 	}
-	teamspace := storedTeamspace{}
-	err = app.DB().NewQuery(`
-		SELECT [[id]],[[workspace_id]],[[name]],[[icon]],[[description]],[[access]],
-			[[member_page_role]],[[open_page_role]],[[outside_access]],[[disable_publishing]],[[disable_guests]],[[disable_export]],[[members_can_invite]],
-			[[members_can_edit_sidebar]],[[archived_at]],[[revision]],[[created_by]],
-			[[updated_by]],[[created_at]],[[updated_at]]
-		FROM {{leafen_teamspaces}}
-		WHERE [[id]]={:id} AND [[workspace_id]]={:workspaceId} AND [[deleted_at]]=0
-	`).Bind(dbx.Params{"id": teamspaceID, "workspaceId": workspaceID}).One(&teamspace)
+	teamspace, err := loadStoredTeamspace(app, workspaceID, teamspaceID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return teamspaceAuthority{}, storedTeamspace{}, teamspaceAccessDecisionWire{}, errTeamspaceNotFound
 	}
@@ -353,7 +381,7 @@ func readTeamspaceSnapshotFor(
 		err = txApp.DB().NewQuery(`
 			SELECT [[id]],[[workspace_id]],[[name]],[[icon]],[[description]],[[access]],
 				[[member_page_role]],[[open_page_role]],[[outside_access]],[[disable_publishing]],[[disable_guests]],[[disable_export]],[[members_can_invite]],
-				[[members_can_edit_sidebar]],[[archived_at]],[[revision]],[[created_by]],
+				[[members_can_edit_sidebar]],[[archived_at]],[[archived_outside]],[[revision]],[[created_by]],
 				[[updated_by]],[[created_at]],[[updated_at]]
 			FROM {{leafen_teamspaces}}
 			WHERE [[workspace_id]]={:workspaceId} AND [[deleted_at]]=0 AND [[archived_at]]=0
@@ -394,13 +422,16 @@ func readTeamspaceSnapshotFor(
 			response.Decisions = append(response.Decisions, decision)
 			visibleIDs = append(visibleIDs, row.ID)
 		}
-		response.Summaries, err = readTeamspaceSummaries(ctx, txApp, workspaceID, visibleIDs)
+		response.Summaries, err = readTeamspaceSummaries(ctx, txApp, workspaceID, authority.Workspace.PrincipalID, visibleIDs)
 		if err != nil {
 			return err
 		}
 		letStandInsJoin(authority, response.Decisions, response.Summaries)
 		if cursor.Version == 0 {
 			if response.ArchivedPlaces, err = readArchivedTeamspacePlaces(ctx, txApp, authority, settings); err != nil {
+				return err
+			}
+			if response.ArchivedAsks, err = readTeamspaceArchivedAsks(ctx, txApp, authority, settings); err != nil {
 				return err
 			}
 		}

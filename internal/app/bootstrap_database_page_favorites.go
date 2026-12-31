@@ -141,8 +141,23 @@ func databasePageFavoriteReads(app core.App, principalID, pageID string) (bool, 
 			return err == nil, err
 		}
 	}
-	// One in the trash, a template's included, is out of favorites, as the library reads it.
+	// One in the trash, a template's included, is out of favorites, as the
+	// library reads it (pageVisitWorkspace): there itself, with its database,
+	// or with the page holding that. Listed while the page holding it was
+	// there, it stayed in the lists of an open screen, which had read it, and
+	// not in those of one opened then. The page holding it is read once for
+	// all its favorites; only one there has its rows read as from the trash,
+	// which leaves a row the person reads without that page theirs.
 	authority, err := authorizeDatabaseRowOrTemplatePage(app, principalID, pageID, permissionWorkspaceRead)
+	if err == nil && authority.TrashedAt == 0 {
+		trashed, trashErr := pageInTrashPath(app, authority.ContainerPageID)
+		if trashErr != nil {
+			return false, trashErr
+		}
+		if trashed {
+			authority, _, err = readTrashedSourceRowPage(app, principalID, pageID, authority, nil)
+		}
+	}
 	if isPermissionDenied(err) || errors.Is(err, errDatabaseRowPageNotFound) {
 		return false, nil
 	}

@@ -52,7 +52,7 @@ export function InlineDatabasePeekTitle({ source: held, namedBy, workspaceId, pa
             : <span className={styles.title} data-empty="true" data-placeholder={placeholder} />
         ) : (
           <DatabaseTitleField className={styles.title} value={source.title} spans={spans} placeholder={placeholder}
-            ariaLabel={i18next.t("databaseView:databaseTitle")} onTitleChange={onChange}
+            ariaLabel={i18next.t("databaseView:databaseTitle")} onTitleChange={onChange} onTitleMade={onChange}
             steps={{ pageId, target: namedBy ? blockNameTarget(namedBy) : sourceNameTarget(held.id) }}
             onKeyDown={(event) => {
               if (!fieldEnter(event)) return undefined;

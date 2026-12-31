@@ -80,6 +80,7 @@ import { useFullPageTitleFocus } from "./useFullPageTitleFocus";
 import { usePageColumn } from "../page/usePageColumn";
 import { useFullRowWindowTitle } from "./useFullRowWindowTitle";
 import { titleWithClosedMentions } from "@/lib/closedMentions";
+import { KeptNewComment } from "@/components/comments/KeptNewComment";
 import { MarginDiscussions } from "@/components/comments/MarginDiscussions";
 import { TopBarLock } from "@/components/page/TopBarLock";
 import { untitledRowPageName, useUntitledRowName } from "./untitledRowName";
@@ -150,6 +151,8 @@ type DatabaseRowPageProps = {
   bodyReadOnly?: boolean;
   /** A published database page shows its body as its public page does. */
   body?: ReactNode;
+  /** Whether a published page's body holds anything: the line over it is drawn for one that does. */
+  bodyHolds?: boolean;
   /** A band under the top bar, as a template's "템플릿 편집 중" (DatabaseTemplateEditor). */
   banner?: ReactNode;
   /**
@@ -161,6 +164,8 @@ type DatabaseRowPageProps = {
   onCustomizeLayout?: () => void;
   /** The top bar's view options, link, favorite and last edit, where the page offers them. */
   topBar?: RowPageTopBarActions;
+  /** What Cmd/Ctrl+Shift+P opens over a page shown whole in place of the item's own move, as a wiki's page moves as a page does; null, nothing. */
+  moveByKey?: ReactNode;
   /** A visitor's page: the layout its public read carries (null for none), not one read for a member. */
   layout?: DatabasePageLayout | null;
 };
@@ -216,10 +221,11 @@ export function DatabaseRowPage({
   workspaceId,
   bodyReadOnly,
   body,
+  bodyHolds,
   banner,
   template,
   onCustomizeLayout: givenCustomizeLayout,
-  topBar, layout: givenLayout,
+  topBar, moveByKey, layout: givenLayout,
 }: DatabaseRowPageProps) {
   const { t } = useTranslation(["rowProperties", "topBar", "databaseView", "common", "pageFindBar", "editor", "pageHeader"]);
   // Drawn over the app, a phone's row page takes the phone page's look as the app's own pages do.
@@ -280,7 +286,7 @@ export function DatabaseRowPage({
   usePageVisitRecorder(session, snapshot.row.id);
   const [historyOpen, setHistoryOpen] = useState(false);
   const comments = usePageCommentSummary({ pageId: snapshot.row.id, row: true, session });
-  const trashDeletion = useRowTrashDeletion(session, snapshot.workspaceId, snapshot.row.id, snapshot.row.trashedAt, snapshot.accessRole, snapshot.restoreClosed);
+  const trashDeletion = useRowTrashDeletion(session, snapshot);
   const canEditPage = snapshot.accessRole === "edit" || snapshot.accessRole === "full_access";
   // A restored version replaces the body, which the editor then reads anew.
   const [bodyGeneration, setBodyGeneration] = useState(0);
@@ -303,7 +309,7 @@ export function DatabaseRowPage({
   // Suggesting edits needs the menu that turns it on and the discussion that shows the suggestions; meanwhile the head
   // waits as a lock holds it.
   const suggesting = useRowPageSuggesting(
-    snapshot.row.id, Boolean(onOpenActions && onOpenComments && session && workspaceId && !body) && !lockedForMe,
+    snapshot.row.id, mode === "full" ? "page" : "peek", Boolean(onOpenActions && onOpenComments && session && workspaceId && !body) && !lockedForMe,
   ), headHeld = lockedForMe || suggesting.active;
   const editableRow = headHeld ? undefined : givenEditableRow;
   // "레이아웃 사용자 지정" lays out every page of the database, for whoever may change it, the page locked or not; an inline
@@ -480,7 +486,7 @@ export function DatabaseRowPage({
     ...rowVerification, page: { ...rowVerification.page,
       // "인증됨" after its path, an ordinary database's page as a wiki's.
       verifiedAt: verificationHeld?.date?.start ?? "",
-      verifiedBy: verificationHeld ? String(verificationHeld.verified_by ?? session?.user.id ?? "") : "",
+      verifiedBy: String(verificationHeld?.verified_by ?? ""), // One brought from elsewhere may not say who.
       verificationExpiresAt: verificationHeld?.date?.end ?? (verificationHeld?.state === "expired" ? verificationHeld.date?.start ?? "" : "") },
   } : rowVerification;
   const verifiedMark = <RowPageVerifiedMark verification={shownVerification} readOnly={bodyReadOnly !== false} inTrash={inTrash}
@@ -516,6 +522,7 @@ export function DatabaseRowPage({
   const pageBody = (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events -- Enter in the title or body does the same.
     <section ref={bodyRef} className={styles.rowPeekEditor} data-row-page-body aria-label={t("editor:content.pageBody")}
+      data-shown-body={bodyHolds === undefined ? undefined : bodyHolds ? "holds" : "empty"}
       data-under-wiki-line={wiki && !pageComments && !pageLayout ? "true" : undefined} {...writeFromRoom}>
       {/* The prompt stands on the empty body's first line; the editor's room follows. */}
       {templatePrompt
@@ -653,7 +660,7 @@ export function DatabaseRowPage({
             data-row-page-row={snapshot.row.id} data-row-page-mode={mode} data-row-peek-search-root
             data-margin-discussions={marginDiscussions && showMarginDiscussions ? "true" : undefined} data-all-discussions={topBar?.discussionsDocked ? "true" : undefined}>
             <RowPageHeading row={presentation} onChange={onPresentationChange} onCustomizeLayout={customizeLayout} controls={wikiControls} backlinks={backlinks}
-              verifyControl={rowPageVerifyControl(rowVerification, bodyReadOnly !== false || suggesting.active) ?? namedControls} titleEmpty={storedTitle === ""} compact={mode === "side"}
+              verifyControl={rowPageVerifyControl(rowVerification, bodyReadOnly !== false || suggesting.active, mode !== "full") ?? namedControls} titleEmpty={storedTitle === ""} compact={mode === "side"}
               layoutHeading={!wiki && mode !== "full"}>
               <RowPageVerification verification={shownVerification} />
               {titleEditable && titleProperty ? (
@@ -708,13 +715,18 @@ export function DatabaseRowPage({
           </div>
         </div>
       </aside>
+      {session && onOpenComments && !body ? <KeptNewComment key={snapshot.row.id} on={snapshot.row.id} session={session} canComment={!snapshot.row.trashedAt} /> : null}
       {historyOpen && session && workspaceId ? (
         <RowPageHistoryDialog rowId={snapshot.row.id} title={storedTitle} workspaceId={workspaceId}
           lockedForMe={lockedForMe} properties={properties} session={session} onClose={() => setHistoryOpen(false)}
-          onRestored={() => { setBodyGeneration((current) => current + 1); onHistoryRestored?.(); }} />
+          onRestored={() => { setBodyGeneration((current) => current + 1); onHistoryRestored?.(); }}
+          onReverted={() => onHistoryRestored?.()} />
       ) : null}
       {transfer.surface}
       <CellCommentMarks threadIds={comments.wordThreads} />
+      {/* Shown whole — at its own address, or over its database's view — Cmd/Ctrl+Shift+P moves it as its "⋯ › 옮기기" does; a peek's bar holds its own. */}
+      {mode !== "full" || !session || template || bodyReadOnly !== false ? null : moveByKey !== undefined ? moveByKey
+        : <RowPeekAddTo snapshot={snapshot} session={session} addTo={false} onPage title={title} />}
     </>
   );
   return typeof document === "undefined" ? page : createPortal(page, document.body);

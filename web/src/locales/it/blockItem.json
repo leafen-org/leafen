@@ -30,6 +30,10 @@
   "uploadingFile": "Caricamento di {{fileName}}",
   "uploadPreparing": "Preparazione",
   "uploadUploading": "Caricamento",
+  "uploadWhenConnected": "Verrà caricato quando tornerai online",
+  "uploadLostIfClosed": "Verrà caricato quando tornerai online. Se chiudi questa pagina prima, andrà perso.",
+  "showsWhenConnected": "Compare quando torni online",
+  "opensWhenConnected": "Si apre quando torni online",
   "viewDataSource": "Vedi sorgente dei dati",
   "block": {
     "aria": "Blocco {{type}}",
@@ -406,13 +410,50 @@
     "editedPages_many": "{{count}} pagine modificate.",
     "editedPages_other": "{{count}} pagine modificate.",
     "ran": "L'automazione del pulsante è stata eseguita.",
+    "leftReadOnly_one": "{{count}} pagina che non puoi modificare è rimasta com'era.",
+    "leftReadOnly_many": "{{count}} pagine che non puoi modificare sono rimaste com'erano.",
+    "leftReadOnly_other": "{{count}} pagine che non puoi modificare sono rimaste com'erano.",
+    "leftGuest_one": "Gli ospiti non possono archiviare pagine, quindi {{count}} pagina è rimasta com'era.",
+    "leftGuest_many": "Gli ospiti non possono archiviare pagine, quindi {{count}} pagine sono rimaste com'erano.",
+    "leftGuest_other": "Gli ospiti non possono archiviare pagine, quindi {{count}} pagine sono rimaste com'erano.",
     "open": "Apri",
     "failed": "Impossibile eseguire il pulsante.",
     "refused": "Questo pulsante ha un'azione che non può essere eseguita. Controlla le impostazioni.",
+    "rulesAgain": "Questo pulsante non è stato eseguito: una proprietà usata dal suo filtro ha cambiato tipo. Scegli di nuovo il filtro in Modifica pulsante.",
     "targetMissing": "Un database o una pagina a cui punta l'azione di questo pulsante non è presente. Selezionalo di nuovo nelle impostazioni del pulsante.",
+    "notAllowedPage": "Non hai il permesso di eseguire questo pulsante. Chiedi a chi ha condiviso questa pagina l'accesso in modifica alla pagina.",
+    "notAllowedDatabase": "Non hai il permesso di eseguire questo pulsante. Chiedi a chi ha condiviso la pagina l'accesso in modifica a “{{name}}”.",
+    "notAllowedUntitled": "Non hai il permesso di eseguire questo pulsante. Chiedi a chi ha condiviso la pagina l'accesso in modifica al database che usa.",
+    "notAllowedMissing": "Questo pulsante non può essere eseguito: un database o una pagina che usa non c'è, oppure non puoi aprirli. Avvisa chi modifica questa pagina.",
+    "notAllowedTrash": "Un pulsante su una pagina nel cestino non può essere eseguito. Prima ripristina la pagina.",
+    "notAllowedApp": "Non fai parte delle persone che possono usare il plugin eseguito da questo pulsante. Chiedi a un amministratore.",
+    "notAllowedAction": "L'azione del plugin eseguita da questo pulsante al momento non può essere avviata da un pulsante. Avvisa chi modifica questa pagina.",
+    "notAllowedPages": "Non è cambiato nulla: non puoi modificare nessuna delle pagine che questo pulsante modifica. Chiedi l'accesso in modifica a chi le ha condivise.",
     "propertyClosed": "Questo pulsante usa una proprietà che non puoi né vedere né modificare, quindi non è stato eseguito. Chiedi a una persona con accesso completo al database di darti accesso alla proprietà.",
     "icon": "Icona del pulsante",
-    "undoFailed": "I blocchi inseriti sono cambiati. Impossibile rimuoverli con Annulla."
+    "undoRefused": "Ciò che ha fatto il pulsante non può essere annullato: un blocco che ha aggiunto è cambiato nel frattempo, oppure al momento non puoi modificare una delle pagine.",
+    "undoUnreached": "Impossibile annullare ciò che ha fatto il pulsante. Riprova tra qualche istante.",
+    "redoRefused": "Ciò che ha fatto il pulsante non può essere ripetuto: al momento non puoi modificare una delle pagine.",
+    "redoUnreached": "Impossibile ripetere ciò che ha fatto il pulsante. Riprova tra qualche istante.",
+    "unsent": {
+      "atStep": "Passaggio {{steps}}: {{why}}",
+      "mailOff": "Questo server non invia ancora email, quindi non è partita alcuna email. Un amministratore configura la posta in Amministrazione server → Consegna email.",
+      "mailSettings": "Apri impostazioni email",
+      "mailFailed": "Il server di posta non ha risposto o non ha accettato l'email, quindi non è stata inviata.",
+      "mailOften": "Un pulsante premuto dagli ospiti invia al massimo 10 email al minuto, quindi questa non è stata inviata. Premilo di nuovo tra un minuto.",
+      "mailUncertain": "La connessione si è interrotta mentre l'email era in uscita, quindi potrebbe essere partita o no. Non viene inviata di nuovo.",
+      "webhookOff": "Le impostazioni di questo spazio di lavoro non consentono azioni webhook nelle automazioni, quindi non è stato inviato alcun webhook.",
+      "webhookAddress": "Impossibile trovare l'indirizzo del webhook, quindi non è stato inviato.",
+      "webhookUnreachable": "Impossibile connettersi all'indirizzo del webhook.",
+      "webhookTimeout": "L'indirizzo del webhook non ha risposto in tempo.",
+      "webhookRefused": "L'indirizzo del webhook non l'ha accettato (ha risposto {{status}}).",
+      "webhookFailed": "Impossibile inviare il webhook.",
+      "slackOff": "La connessione Slack usata da questo passaggio non è su questo server, quindi il messaggio non è stato inviato.",
+      "slackFailed": "Slack non ha accettato il messaggio.",
+      "outsideOff": "Le connessioni di questo server verso l'esterno sono disattivate, quindi non è stato inviato nulla. Un amministratore può attivarle in Amministrazione server → Accesso dall'esterno.",
+      "failed": "Impossibile inviarlo.",
+      "retrying": "Leafen continua a provare a inviarlo per un po'."
+    }
   },
   "database": {
     "fullPagePlacement": "a pagina intera",
@@ -425,6 +466,7 @@
     "duplicating": "Duplicazione…",
     "duplicateFailed": "Impossibile duplicare i blocchi",
     "cutPutBack": "Ciò che non è stato possibile incollare è tornato dove era stato tagliato",
+    "pagesLeftLinks": "Le pagine che non è stato possibile copiare restano come link alle originali",
     "cutInTrash": "Ciò che non è stato possibile incollare è nel cestino. Puoi ripristinarlo da lì",
     "turnFailed": "Impossibile trasformare il database",
     "copying": "Caricamento in corso…"
@@ -576,6 +618,7 @@
     "namedEmbed": "Incorpora {{name}}",
     "options": "Opzioni link incollato",
     "pasteAs": "Incolla come",
+    "preview": "Anteprima",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -673,6 +716,8 @@
     "loading": "Caricamento dell'HTML in corso…",
     "off": "Questa organizzazione ha disattivato l'HTML utente.",
     "failed": "Impossibile caricare l'HTML",
+    "stopped": "Uno script in questo file si è interrotto con un errore.",
+    "stoppedSaying": "Uno script in questo file si è interrotto con un errore: {{error}}",
     "more": "Altro",
     "phoneTitle": "HTML",
     "phoneChoose": "Scegli un file"
@@ -691,6 +736,7 @@
   },
   "blockEmpty": {
     "missing": "“{{name}}” non è arrivato con l'importazione: aggiungilo qui",
+    "coming": "Caricamento di “{{name}}”",
     "upload": "Carica",
     "link": "Link",
     "chooseFile": "Scegli un file",
@@ -750,5 +796,12 @@
       "codepen": "Usa un link a un CodePen pubblico",
       "replit": "Usa un link a un progetto Replit"
     }
+  },
+  "innerBlocks": {
+    "openInside_one": "Apri {{count}} blocco all'interno",
+    "openInside_many": "Apri {{count}} blocchi all'interno",
+    "openInside_other": "Apri {{count}} blocchi all'interno",
+    "inside": "Blocchi all'interno",
+    "openCopy": "Apri il contenuto del blocco sincronizzato"
   }
 }

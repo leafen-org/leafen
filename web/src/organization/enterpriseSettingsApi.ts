@@ -13,8 +13,10 @@ import {
   enterpriseLegalHoldOperations,
   type LegalHold,
   type LegalHoldCreateInput,
+  type LegalHoldDetail,
   type LegalHoldList,
   type LegalHoldReleaseInput,
+  type LegalHoldScopeChangeInput,
 } from "@/enterpriseLegalHoldWire.generated";
 import {
   enterpriseMCPGovernanceOperations,
@@ -190,6 +192,29 @@ function createEnterpriseModuleApi(
       { organizationId, legalHoldId },
     ), {
       method: enterpriseLegalHoldOperations.release.method,
+      body: JSON.stringify(input),
+      signal,
+    }, session),
+    readOrganizationLegalHold: (
+      session: Session,
+      organizationId: string,
+      legalHoldId: string,
+      signal?: AbortSignal,
+    ) => request<LegalHoldDetail>(scopedPath(
+      enterpriseLegalHoldOperations.read.path,
+      { organizationId, legalHoldId },
+    ), { signal }, session),
+    changeOrganizationLegalHoldScope: (
+      session: Session,
+      organizationId: string,
+      legalHoldId: string,
+      input: LegalHoldScopeChangeInput,
+      signal?: AbortSignal,
+    ) => request<LegalHoldDetail>(scopedPath(
+      enterpriseLegalHoldOperations.changeScope.path,
+      { organizationId, legalHoldId },
+    ), {
+      method: enterpriseLegalHoldOperations.changeScope.method,
       body: JSON.stringify(input),
       signal,
     }, session),

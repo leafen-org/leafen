@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "ಎಲ್ಲಾ ಖಾತೆಗಳಿಂದ ಲಾಗ್ ಔಟ್ ಮಾಡಿ",
+  "logOutAllStillIn": "ಇನ್ನೂ ಲಾಗಿನ್ ಆಗಿರುವವು: {{accounts}}",
   "settings": "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
   "memberCount_one": "{{count}} ಸದಸ್ಯ",
   "memberCount_other": "{{count}} ಸದಸ್ಯರು",
@@ -267,7 +268,6 @@
   "moreMenu": "ಇನ್ನಷ್ಟು",
   "moreMenuTip": "ಲೈಬ್ರರಿ, ಟ್ರ್ಯಾಶ್, ಇನ್ನಷ್ಟು…",
   "phoneTabBar": "ನ್ಯಾವಿಗೇಶನ್",
-  "phoneMembers": "ಸದಸ್ಯರು",
   "phoneSettings": "ಅಧಿಸೂಚನೆಗಳು ಮತ್ತು ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
   "manualOrderConfirm": "ಬದಲಿಗೆ ಹಸ್ತಚಾಲಿತ ವಿಂಗಡಣೆ ಬಳಸುವುದೇ?",
   "manualOrderConfirmDetail": "{{section}} ನಲ್ಲಿ ನೀವು ಹಿಂದೆ ಹೊಂದಿಸಿದ್ದ ಹಸ್ತಚಾಲಿತ ಜೋಡಣೆ ಇನ್ನು ಉಳಿಯುವುದಿಲ್ಲ.",

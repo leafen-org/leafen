@@ -190,6 +190,12 @@
   "sortCheckedToUnchecked": "I-sort ang naka-check → hindi naka-check",
   "propertyAccess": "Access sa property",
   "propertyAccessRestricted": "Limitado ang access",
+  "propertyGivesAccess": {
+    "edit": "Maaaring i-edit ng sinumang nakapangalan sa {{property}} ang page na iyon.",
+    "comment": "Maaaring tingnan at komentuhan ng sinumang nakapangalan sa {{property}} ang page na iyon.",
+    "view": "Maaaring tingnan ng sinumang nakapangalan sa {{property}} ang page na iyon.",
+    "waits": "May ilang taong nakapangalan na ang naghihintay pa na buksan sa kanila ng isang may-ari ng workspace ang mga page kung saan sila nakapangalan."
+  },
   "propertyNoAccess": "Walang access",
   "typeTips": {
     "rich_text": "Teksto na maaari mong i-format. Mainam para sa mga buod, note at paglalarawan.",

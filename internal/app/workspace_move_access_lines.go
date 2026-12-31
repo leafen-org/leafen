@@ -19,10 +19,13 @@ import (
 // (applyWorkspaceMovePageLimits) and the shares in turns after
 // (applyWorkspaceMoveAccessTurn), a window of the file each. An older
 // server's request that carries them inline is written to such a file too.
-// The lines come in the order they go in: groups, then the people's
+// The lines come in the order they go in: the imports' records, what the
+// workspace's things are named by (workspace_move_identities.go), what each
+// person set for themselves (workspace_move_own_settings.go), groups, then the people's
 // settings — restricted members, owners, teamspace settings — teamspace
 // places, page roles, unlinked sharing, property rules, shares, who left
-// with rows open to them, what page rules open, the page rules (workspace_move_rules_out.go), links and sites.
+// with rows open to them, what page rules open, the page rules (workspace_move_rules_out.go), what
+// people wait for an answer to (workspace_move_requests.go), links, sites and forms.
 
 const (
 	workspaceMoveAccessLineBytes  = 64 << 20
@@ -41,6 +44,12 @@ type workspaceMoveAccessFile struct {
 
 // workspaceMoveAccessLine is one line of the file: one of these.
 type workspaceMoveAccessLine struct {
+	// Import is an ended import's record, and ImportItems files of the batch
+	// it names (workspace_move_imports.go).
+	Import            *workspaceMoveImport            `json:"import,omitempty"`
+	ImportItems       *workspaceMoveImport            `json:"importItems,omitempty"`
+	Identities        []workspaceMoveIdentity         `json:"identities,omitempty"`
+	OwnSettings       *workspaceMoveOwnSettings       `json:"ownSettings,omitempty"`
 	Group             *workspaceMoveGroup             `json:"group,omitempty"`
 	Restricted        string                          `json:"restricted,omitempty"`
 	Owner             string                          `json:"owner,omitempty"`
@@ -55,6 +64,7 @@ type workspaceMoveAccessLine struct {
 	PageRule          *workspaceMovePageRule          `json:"pageRule,omitempty"`
 	Link              *workspaceMoveLink              `json:"link,omitempty"`
 	Site              *workspaceMoveSite              `json:"site,omitempty"`
+	Form              *workspaceMoveForm              `json:"form,omitempty"`
 }
 
 // eachWorkspaceMoveAccessLine gives the lines of what a move carries from
@@ -151,6 +161,9 @@ func (access *workspaceMoveAccess) eachListed(yield func(workspaceMoveAccessLine
 	}
 	for index := range access.Sites {
 		lines = append(lines, workspaceMoveAccessLine{Site: &access.Sites[index]})
+	}
+	for index := range access.Forms {
+		lines = append(lines, workspaceMoveAccessLine{Form: &access.Forms[index]})
 	}
 	for _, line := range lines {
 		if more, err := yield(line); err != nil || !more {

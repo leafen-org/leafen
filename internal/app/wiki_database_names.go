@@ -21,6 +21,7 @@ import (
 // (page_history_restore_wiki.go), or that it is no one's act
 // (wiki_database_lost.go).
 type wikiDatabaseJobPayload struct {
+	jobConnection
 	Names   *wikiDatabaseNames    `json:"names,omitempty"`
 	Back    *wikiDatabaseBack     `json:"back,omitempty"`
 	Restore *pageHistoryAfterWiki `json:"restore,omitempty"`

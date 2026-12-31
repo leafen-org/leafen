@@ -7,6 +7,7 @@ import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import { filterItemCount, filterRuleCount, updateFilterGroupAt as updateGroup, viewAdvancedFilter } from "./databaseToolbarModel";
 import { PhoneAdvancedFilter } from "./DatabasePhoneAdvancedFilter";
 import { databaseViewLabels } from "./databaseViewLabels";
+import { withoutRulesNotThere } from "@/shared/database/queryGoneOptions";
 
 type ConfiguredView = { config: Record<string, unknown> };
 
@@ -18,10 +19,12 @@ type ConfiguredView = { config: Record<string, unknown> };
  * its own rules and groups, none while it holds no rule), and "고급 필터 추가", which starts it with a rule
  * waiting for its value. Each change keeps the group with the view's older flat filters.
  */
-export function advancedFilterParts<View extends ConfiguredView>({ view, properties, snapshot, onUpdateView }: {
+export function advancedFilterParts<View extends ConfiguredView>({ view, properties, snapshot, everyRule = false, onUpdateView }: {
   view: View;
   properties: DbProperty[];
   snapshot: DatabaseFilterSnapshot;
+  /** A step's filter, whose every rule is there: one its property's type hasn't stops the step (automationRulesAgain.ts). */
+  everyRule?: boolean;
   onUpdateView(view: View): void;
 }): {
   editor: ReactNode;
@@ -31,14 +34,16 @@ export function advancedFilterParts<View extends ConfiguredView>({ view, propert
   items: number;
   add(): void;
 } {
-  const root = viewAdvancedFilter(view);
+  // With none of its rules there it starts anew, as a view without one.
+  const empty: FilterGroup = { conjunction: "and", filters: [], groups: [] }, kept = viewAdvancedFilter(view);
+  const root = everyRule || filterRuleCount(viewAdvancedFilter({ config: withoutRulesNotThere({ filterGroup: kept }, properties) as Record<string, unknown> })) > 0 ? kept : empty;
   const commitTree = (next: FilterGroup) => onUpdateView({
     ...view,
     config: { ...view.config, filterGroup: next, filters: next.filters, filterConjunction: next.conjunction },
   });
   const editor = (
     <DatabaseAdvancedFilterEditor root={root} properties={properties} snapshot={snapshot} onCommit={commitTree}
-      onRemoveAll={() => commitTree({ conjunction: "and", filters: [], groups: [] })} />
+      onRemoveAll={() => commitTree(empty)} />
   );
   const add = () => {
     const property = properties[0];
@@ -49,7 +54,7 @@ export function advancedFilterParts<View extends ConfiguredView>({ view, propert
   };
   const sheetEditor = (onEmpty: () => void) => (
     <PhoneAdvancedFilter root={root} properties={properties} snapshot={snapshot} onCommit={commitTree}
-      onRemoveAll={() => { commitTree({ conjunction: "and", filters: [], groups: [] }); onEmpty(); }} />
+      onRemoveAll={() => { commitTree(empty); onEmpty(); }} />
   );
   const count = filterRuleCount(root);
   return { editor, sheetEditor, count, items: count > 0 ? filterItemCount(root) : 0, add };

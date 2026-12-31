@@ -66,7 +66,6 @@
   },
   "noRecentViewers": "Geen geïdentificeerde kijkers in deze periode.",
   "viewersHidden": "Je organisatie laat niet zien wie er heeft gekeken; weergaven worden alleen geteld.",
-  "memberFallback": "Workspacelid",
   "anonymousSummary_one": "{{count}} anoniem uniek bezoek is meegeteld zonder de identiteit van de kijker.",
   "anonymousSummary_other": "{{count}} anonieme unieke bezoeken zijn meegeteld zonder de identiteit van de kijkers.",
   "pageIdentifiedHistory": "Je weergavegeschiedenis tonen",

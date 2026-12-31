@@ -34,32 +34,35 @@ export function removeAllowedEmailDomain(session: Session, workspaceId: string, 
   return request<WorkspaceAllowedEmailDomains>(domainsPath(workspaceId, domain), { method: "DELETE" }, session);
 }
 
-/** Every workspace the person may join by their email's domain, a window at a time. */
-export async function listJoinableWorkspaces(session: Session, signal?: AbortSignal) {
-  return readEveryWindow(async (cursor) => {
-    const response = await request<{ workspaces: JoinableWorkspace[]; nextCursor?: string }>(
+/** Whether the person may make a workspace (their organization's rule), and every one they may join by their email's domain. */
+export type WorkspaceOffer = { creationRestricted: boolean; workspaces: JoinableWorkspace[] };
+
+/** Reads it, the workspaces a window at a time. */
+export async function readWorkspaceOffer(session: Session, signal?: AbortSignal): Promise<WorkspaceOffer> {
+  let creationRestricted = false;
+  const workspaces = await readEveryWindow(async (cursor) => {
+    const response = await request<{ workspaces: JoinableWorkspace[]; nextCursor?: string; creationRestricted?: boolean }>(
       cursor ? `/account/joinable-workspaces?cursor=${encodeURIComponent(cursor)}` : "/account/joinable-workspaces", { signal }, session);
+    creationRestricted = response.creationRestricted === true;
     return { items: response.workspaces, nextCursor: response.nextCursor };
   }, signal);
+  return { creationRestricted, workspaces };
 }
 
-/** What someone with no workspace is offered: whether they may make one (the server's policy), and any to join. */
-export type NoWorkspaceOffer = { creationRestricted: boolean; joinable: boolean };
+export async function listJoinableWorkspaces(session: Session, signal?: AbortSignal) {
+  return (await readWorkspaceOffer(session, signal)).workspaces;
+}
 
-/** Read while the person has no workspace; null until then and until it is known. */
-export function useNoWorkspaceOffer(session: Session, noWorkspace: boolean): NoWorkspaceOffer | null {
-  const [offer, setOffer] = useState<NoWorkspaceOffer | null>(null);
+/** What someone with no workspace is offered: read while they have none; null until then and until it is known. */
+export function useNoWorkspaceOffer(session: Session, noWorkspace: boolean): WorkspaceOffer | null {
+  const [offer, setOffer] = useState<WorkspaceOffer | null>(null);
   useEffect(() => {
     setOffer(null);
     if (!noWorkspace) return undefined;
     const controller = new AbortController();
-    void request<{ workspaces: JoinableWorkspace[]; creationRestricted?: boolean }>(
-      "/account/joinable-workspaces", { signal: controller.signal }, session,
-    ).then(
-      (read) => ({ creationRestricted: read.creationRestricted === true, joinable: read.workspaces.length > 0 }),
-      // Unread, its window opens and creating says if it is refused.
-      () => ({ creationRestricted: false, joinable: false }),
-    ).then((next) => { if (!controller.signal.aborted) setOffer(next); });
+    // Unread, its window opens and creating says if it is refused.
+    void readWorkspaceOffer(session, controller.signal).catch(() => ({ creationRestricted: false, workspaces: [] }))
+      .then((next) => { if (!controller.signal.aborted) setOffer(next); });
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `session` changes with each renewed token
   }, [noWorkspace, session.user.id]);

@@ -229,6 +229,20 @@
           "optional": true
         },
         {
+          "goName": "Icon",
+          "jsonName": "icon",
+          "goType": "string",
+          "tsType": "string",
+          "optional": true
+        },
+        {
+          "goName": "IconType",
+          "jsonName": "iconType",
+          "goType": "string",
+          "tsType": "string",
+          "optional": true
+        },
+        {
           "goName": "FromRole",
           "jsonName": "fromRole",
           "goType": "string",

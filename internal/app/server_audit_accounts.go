@@ -27,6 +27,8 @@ type administratorAccountAudit struct {
 	// Through is the agent's name where the app the line is written with
 	// doesn't know the call it is for (pageHistoryConnectionOf), as a service's.
 	Through string
+	// HandedOn is what the account owned that others take over, on the line of its deletion alone.
+	HandedOn []serverAuditHandedOn
 }
 
 func keepAdministratorAccountAudit(app core.App, line administratorAccountAudit) error {
@@ -34,7 +36,7 @@ func keepAdministratorAccountAudit(app core.App, line administratorAccountAudit)
 		"id": core.GenerateDefaultRandomId(), "actor_id": line.ActorID, "target_user_id": line.TargetID,
 		"action": line.Action, "from_status": line.From, "to_status": line.To,
 		"revision": line.Revision, "request_id": line.RequestID, "created_at": line.At, "target_email": line.TargetEmail,
-		"details": serverAuditDetails{Through: cmp.Or(line.Through, serverAuditAgent(app))}.kept(),
+		"details": serverAuditDetails{Through: cmp.Or(line.Through, serverAuditAgent(app)), HandedOn: line.HandedOn}.kept(),
 	}).Execute()
 	return err
 }

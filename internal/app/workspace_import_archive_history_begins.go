@@ -1,9 +1,6 @@
 package app
 
 import (
-	"encoding/json"
-
-	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -28,14 +25,11 @@ import (
 // begin at their next change. Their histories were cleared before, a window
 // of pages per write (prepareWorkspaceImportPublish); what the publish itself
 // may write of them goes here.
-func settleWorkspaceArchivePages(app core.App, job storedJob, kindsUnknown bool) error {
-	if err := settleWorkspaceArchivePageKinds(app, job.ID, kindsUnknown); err != nil {
+func settleWorkspaceArchivePages(app core.App, job storedJob, payload workspaceImportJobPayload) error {
+	if err := settleWorkspaceArchivePageKinds(app, job.ID, payload.ArchiveKindsUnknown); err != nil {
 		return err
 	}
-	restored := `[[page_id]] IN (SELECT [[page]].[[id]] FROM {{leafen_pages}} AS [[page]]
-		WHERE [[page]].[[workspace]] = {:workspaceId} AND ` + workspaceArchiveTargetPageSQL("[[page]]") + `)`
-	_, err := app.DB().NewQuery(workspaceArchiveImportHistoryClearSQL(restored)).Bind(dbx.Params{"workspaceId": job.WorkspaceID}).Execute()
-	return err
+	return clearWorkspaceArchiveBroughtHistory(app, job, payload)
 }
 
 // workspaceArchiveImportHistoryPageWindow is how many restored pages' history
@@ -44,9 +38,8 @@ const workspaceArchiveImportHistoryPageWindow = 100
 
 // prepareWorkspaceImportPublish checks an import's source is still there, puts
 // the table rows it brought outside a table in tables, and takes out, before a restore's publish, the history it wrote of the pages
-// and rows it brought: the workspace's every page but the server's own
-// (workspaceArchiveTargetPageSQL: a restore comes only into an empty
-// workspace), a window of pages per write. Cleared in the publish's one write,
+// and rows it brought (workspaceArchiveBroughtPages), a window of pages per
+// write. Cleared in the publish's one write,
 // a restore's whole history — its block and text spans, events and versions
 // for every block it brought — held every other write on the server back
 // until it was gone (2026-12-02). Its pages are still unpublished, so nothing
@@ -65,26 +58,15 @@ func (r *durableJobRunner) prepareWorkspaceImportPublish(job storedJob, payload 
 		}
 	}
 	for after := ""; ; {
-		window := []string{}
-		if err := r.app.DB().NewQuery(`SELECT [[page]].[[id]] FROM {{leafen_pages}} AS [[page]]
-			WHERE [[page]].[[workspace]] = {:workspaceId} AND [[page]].[[id]] > {:after} AND ` + workspaceArchiveTargetPageSQL("[[page]]") + `
-			ORDER BY [[page]].[[id]] LIMIT {:limit}`).Bind(dbx.Params{
-			"workspaceId": job.WorkspaceID, "after": after, "limit": workspaceArchiveImportHistoryPageWindow,
-		}).Column(&window); err != nil || len(window) == 0 {
+		window, err := workspaceArchiveBroughtPages(r.app, job, payload, after, workspaceArchiveImportHistoryPageWindow)
+		if err != nil || len(window) == 0 {
 			return err
 		}
-		encoded, err := json.Marshal(window)
-		if err != nil {
-			return err
-		}
-		restored := `[[page_id]] IN (SELECT [[value]] FROM json_each({:pages}))`
 		if err := r.app.RunInTransaction(func(txApp core.App) error {
 			if err := settleImportedTableRows(txApp, window); err != nil {
 				return err
 			}
-			_, err := txApp.DB().NewQuery(workspaceArchiveImportHistoryClearSQL(restored)).
-				Bind(dbx.Params{"workspaceId": job.WorkspaceID, "pages": string(encoded)}).Execute()
-			return err
+			return clearWorkspaceArchivePagesHistory(txApp, job.WorkspaceID, window)
 		}); err != nil {
 			return err
 		}

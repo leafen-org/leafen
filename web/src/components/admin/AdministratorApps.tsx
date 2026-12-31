@@ -9,17 +9,18 @@ import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
 import { confirmAction } from "../ConfirmActionDialog";
 import {
-  appDeveloperName,
+  appMaker,
   appText,
   installAppPackage,
   listInstalledApps,
+  makerText,
   readAppRemoval,
   removeInstalledApp,
   restoreInstalledApp,
   setInstalledAppGrants,
   setInstalledAppStatus,
   updateAppPlatformSettings,
-  fetchCatalogApp, listAppCatalogs,
+  fetchCatalogApp, listAppCatalogs, uploadAppPackage,
 } from "./administratorAppsApi";
 import { AppGrantPeopleDialog } from "./AppGrantPeopleDialog";
 import { AppReach } from "./AppReach";
@@ -48,9 +49,13 @@ import { administratorUserStyles as rowStyles } from "./administratorUserManagem
 import { displayDate } from "@/lib/displayDate";
 import { AppSelect } from "@/components/AppSelect";
 import { AppRowMenu } from "./AppRowMenu";
+import { AppPermissionsDialog } from "./AppPermissionsDialog";
+import { useAppRowFile } from "./useAppRowFile";
+import { formatFileSize } from "../database/files";
 import { pushRoute } from "@/lib/router";
 import { pagesAddress } from "@/lib/pagesAddressSpace.mjs";
 import { ownWords } from "@/lib/textDirection";
+import { showInScreen } from "@/lib/scrollStartBeforePaint";
 
 /**
  * The page plugins installed on the server, under the apps in "앱 관리" ›
@@ -87,7 +92,7 @@ export function AdministratorApps({ session, appInstall, appRow, market: marketA
     shownRow.current = appRow;
     window.requestAnimationFrame(() => {
       const row = document.querySelector<HTMLElement>(`[data-app-install="${CSS.escape(shown.appId)}"]`);
-      row?.scrollIntoView({ block: "center" });
+      showInScreen(row, "center");
       // A stopped app is turned on first; another is given to people.
       const first = shown.status === "active" ? "[data-app-grant]" : "[data-app-status]";
       (row?.querySelector<HTMLElement>(`${first} button`) ?? row?.querySelector<HTMLElement>(first))?.focus({ preventScroll: true });
@@ -114,6 +119,7 @@ export function AdministratorApps({ session, appInstall, appRow, market: marketA
   const [secretsFor, setSecretsFor] = useState<AppInstall | null>(null);
   const [jobsFor, setJobsFor] = useState<AppInstall | null>(null);
   const [usageFor, setUsageFor] = useState<AppInstall | null>(null);
+  const [permissionsFor, setPermissionsFor] = useState<AppInstall | null>(null);
   const [guestsFor, setGuestsFor] = useState<AppInstall | null>(null);
   const [market, setMarket] = useState(marketAsked && !appRow);
   useEffect(() => { if (marketAsked) setMarket(!appRow); }, [appRow, marketAsked]);
@@ -163,9 +169,22 @@ export function AdministratorApps({ session, appInstall, appRow, market: marketA
   function readCatalogApp(catalogId: string, appId: string, name?: Record<string, string>, version?: string) {
     setError("");
     setReviewError("");
+    setFromFile(false);
     packages.read({ source: "catalog", name: name ? appText(name, i18n.language) : undefined, detail: version ? t("apps.version", { version }) : undefined },
       (signal) => fetchCatalogApp(session, catalogId, appId, signal), (failure) => appPackageRefusal(failure, t, t("apps.browse.fetchFailed")));
   }
+  // A row's new version from its file, read for its review as a catalog's is; another plugin's file is said so, not reviewed.
+  const [fromFile, setFromFile] = useState(false);
+  const rowFile = useAppRowFile((install, file) => {
+    setError("");
+    setReviewError("");
+    setFromFile(true);
+    packages.read({ source: "file", name: file.name, detail: formatFileSize(file.size) }, async (signal) => {
+      const read = await uploadAppPackage(session, file, signal);
+      if (read.appId === install.appId) return read;
+      throw new Error(t("apps.fileOfAnother", { name: appText(install.name, i18n.language), other: appText(read.name, i18n.language) }));
+    }, (failure) => appPackageRefusal(failure, t, failure instanceof Error && !("code" in failure) ? failure.message : t("apps.uploadFailed"), "file"));
+  });
   useAppInstallLink(appInstall, (catalogId, appId) => readCatalogApp(catalogId, appId));
 
   async function install(acceptDataRemovals: boolean, personCredentials?: boolean) {
@@ -177,7 +196,7 @@ export function AdministratorApps({ session, appInstall, appRow, market: marketA
       announceAppsChanged();
       setReview(null);
       toast?.notify(t(installedLine(review.installed ? review.installed.change || "update" : undefined), { context: "plugin", name: appText(installed.name, i18n.language),
-        version: installed.version }), "success");
+        version: installed.version }), "success", { label: t("apps.openApp"), onClick: () => window.location.assign(pagesAddress(`/apps/${installed.slug}`)) });
       // What the app needs before it works — its secrets and the addresses the
       // administrator sets — right after installing; an update asks only for
       // what it newly needs (2026-10-16: every update opened the window again).
@@ -266,7 +285,8 @@ export function AdministratorApps({ session, appInstall, appRow, market: marketA
 
   function everyone(install: AppInstall, tenancy: AppTenancy, value: boolean) {
     const current = install.grants.find((grant) => grant.tenancyKey === tenancy.key);
-    const grant: AppGrant = { tenancyKey: tenancy.key, everyone: value, userIds: current?.userIds ?? [], groupIds: current?.groupIds ?? [] };
+    const named = { userIds: current?.userIds ?? [], groupIds: current?.groupIds ?? [] };
+    const grant: AppGrant = { tenancyKey: tenancy.key, on: value || named.userIds.length + named.groupIds.length > 0, everyone: value, ...named };
     void change(() => setInstalledAppGrants(session, install.installId, [grant]));
   }
 
@@ -311,7 +331,7 @@ export function AdministratorApps({ session, appInstall, appRow, market: marketA
               <AppRowIcon className={rowStyles.memberAvatar} name={name} iconUrl={install.iconUrl} />
               <span className={rowStyles.memberText}>
                 <strong {...ownWords()}>{name}</strong>
-                <span>{[t("apps.kind.page-plugin"), t("apps.version", { version: install.version }), ...(install.trust === "builtin" ? [] : [t("apps.by", { developer: appDeveloperName(install.developer.name, i18n.language) })]),
+                <span>{[t("apps.kind.page-plugin"), t("apps.version", { version: install.version }), ...(install.trust === "builtin" ? [] : [makerText(appMaker(install.developer.name, { claimed: install.developer.claimed }, i18n.language), t)]),
                   t(`apps.trust.${install.trust}`),
                   // A catalog's version is reviewed by Leafen only from the official catalog (Browse apps' words for its catalog).
                   ...(install.trust === "catalog" && updates.find((app) => app.id === install.appId)?.catalogKind === "partner"
@@ -365,6 +385,8 @@ export function AdministratorApps({ session, appInstall, appRow, market: marketA
                 <AppRowMenu label={t("apps.rowMenu", { name })} disabled={busy} items={[
                   ...(install.status === "active"
                     ? [{ key: "open", label: t("apps.openApp"), data: "data-app-open", onSelect: () => window.location.assign(pagesAddress(`/apps/${install.slug}`)) }] : []),
+                  { key: "file", label: t("apps.updateFromFile"), data: "data-app-update-file", onSelect: () => rowFile.choose(install) },
+                  { key: "permissions", label: t("apps.permissions.open"), data: "data-app-permissions-open", onSelect: () => setPermissionsFor(install) },
                   { key: "jobs", label: t("apps.jobs.open"), data: "data-app-jobs-open", onSelect: () => setJobsFor(install) },
                   { key: "usage", label: t("apps.usage.open"), data: "data-app-usage-open", onSelect: () => setUsageFor(install) },
                   ...(install.permissions.some((permission) => permission.kind === "guests")
@@ -394,6 +416,10 @@ export function AdministratorApps({ session, appInstall, appRow, market: marketA
         <AppRemovalDialog session={session} name={appText(removal.install.name, i18n.language)} preview={removal.preview} busy={busy}
           error={removalError} onRemove={(mode) => void confirmRemoval(mode)} onClose={() => setRemoval(null)} />
       ) : null}
+      {permissionsFor ? (
+        <AppPermissionsDialog install={permissionsFor} name={appText(permissionsFor.name, i18n.language)} onClose={() => setPermissionsFor(null)} />
+      ) : null}
+      {rowFile.input}
       {usageFor ? (
         <AppUsageDialog session={session} installId={usageFor.installId} name={appText(usageFor.name, i18n.language)} slug={usageFor.slug}
           onClose={() => setUsageFor(null)} />
@@ -415,7 +441,7 @@ export function AdministratorApps({ session, appInstall, appRow, market: marketA
           inTrash={Boolean(review) && installs.some((install) => install.appId === review?.appId && Boolean(install.removedAt))} error={reviewError}
           onInstall={(acceptDataRemovals, personCredentials) => void install(acceptDataRemovals, personCredentials)}
           // Another file is chosen from the file window; a catalog's app is read again.
-          onReadAgain={packages.again}
+          onReadAgain={fromFile ? rowFile.again : packages.again}
           returnFocusRef={reviewOpener} onClose={() => { packages.stop(); setReview(null); }} />
       ) : null}
       {market ? <AppMarket session={session} kind="page-plugin" back={t("apps.title")} onClose={closeMarket} open={pushRoute} onInstalledApps={() => undefined} /> : null}

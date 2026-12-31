@@ -10,6 +10,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/clockback"
 )
 
 type databaseAutomationScheduleAdmissionResult struct {
@@ -22,7 +23,7 @@ func registerDatabaseAutomationScheduleCron(app core.App, runner *durableJobRunn
 }
 
 func shouldScanDatabaseAutomationSchedules(now, nextScanAt time.Time, pending bool, activeLocalJobs int) bool {
-	return nextScanAt.IsZero() || !now.Before(nextScanAt) || pending && activeLocalJobs == 0
+	return nextScanAt.IsZero() || !now.Before(nextScanAt) || clockback.Ahead(nextScanAt, now) || pending && activeLocalJobs == 0
 }
 
 func databaseAutomationScheduleIdentity(prefix, definitionID string, revision int, scheduledFor int64) string {
@@ -86,13 +87,24 @@ func admitDueDatabaseAutomationSchedules(
 				continue
 			}
 
-			scheduledFor := definition.NextRunAt
-			next, exists, err := nextDatabaseAutomationScheduleRun(trigger, time.UnixMilli(scheduledFor).UTC())
+			waitedFor := definition.NextRunAt
+			due, next, exists, err := dueDatabaseAutomationScheduleRun(trigger, time.UnixMilli(waitedFor).UTC(), dueAt)
 			if err != nil {
 				return err
 			}
-			// This run is its last when it ends after so many runs.
-			left, err := databaseAutomationScheduleRunsLeft(txApp, definition.ID, trigger, 1)
+			scheduledFor := due.UnixMilli()
+			definition.NextRunAt = scheduledFor
+			keptBy, ran, err := databaseAutomationScheduleTime(txApp, definition, dueAt)
+			if err != nil {
+				return err
+			}
+			// This run is its last when it ends after so many runs. One that
+			// ran at this time already is counted.
+			more := 1
+			if ran {
+				more = 0
+			}
+			left, err := databaseAutomationScheduleRunsLeft(txApp, definition.ID, trigger, more)
 			if err != nil {
 				return err
 			}
@@ -107,10 +119,10 @@ func admitDueDatabaseAutomationSchedules(
 				SET [[next_run_at]] = {:nextRunAt}
 				WHERE [[id]] = {:id} AND [[revision]] = {:revision}
 					AND [[status]] = 'active' AND [[trigger_type]] = 'schedule'
-					AND [[next_run_at]] = {:scheduledFor}
+					AND [[next_run_at]] = {:waitedFor}
 			`).Bind(dbx.Params{
 				"nextRunAt": nextRunAt, "id": definition.ID,
-				"revision": definition.Revision, "scheduledFor": scheduledFor,
+				"revision": definition.Revision, "waitedFor": waitedFor,
 			}).Execute()
 			if err != nil {
 				return err
@@ -120,10 +132,13 @@ func admitDueDatabaseAutomationSchedules(
 				continue
 			}
 
-			occurrenceID := databaseAutomationScheduleIdentity("has", definition.ID, definition.Revision, scheduledFor)
-			eventID := databaseAutomationScheduleIdentity("hae", definition.ID, definition.Revision, scheduledFor)
-			jobID := databaseAutomationScheduleIdentity("haj", definition.ID, definition.Revision, scheduledFor)
-			requestHash := databaseAutomationScheduleRequestHash(definition, scheduledFor)
+			if ran {
+				continue
+			}
+			occurrenceID := databaseAutomationScheduleIdentity("has", definition.ID, definition.Revision, keptBy)
+			eventID := databaseAutomationScheduleIdentity("hae", definition.ID, definition.Revision, keptBy)
+			jobID := databaseAutomationScheduleIdentity("haj", definition.ID, definition.Revision, keptBy)
+			requestHash := databaseAutomationScheduleRequestHash(definition, keptBy)
 			inserted, err := txApp.DB().NewQuery(`
 				INSERT OR IGNORE INTO {{leafen_database_automation_schedule_occurrences}}
 					([[id]], [[owner]], [[workspace_id]], [[page_id]], [[database_id]], [[definition_id]],
@@ -135,7 +150,7 @@ func admitDueDatabaseAutomationSchedules(
 				"id": occurrenceID, "owner": definition.OwnerID,
 				"workspaceId": definition.WorkspaceID, "pageId": definition.PageID,
 				"databaseId": definition.DatabaseID, "definitionId": definition.ID,
-				"definitionRevision": definition.Revision, "scheduledFor": scheduledFor,
+				"definitionRevision": definition.Revision, "scheduledFor": keptBy,
 				"eventId": eventID, "jobId": jobID, "now": dueMillis,
 			}).Execute()
 			if err != nil {

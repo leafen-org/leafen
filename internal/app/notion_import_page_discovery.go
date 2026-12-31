@@ -156,6 +156,13 @@ func (r *durableJobRunner) discoverNotionPageChunk(
 		r.app, discovery.SourceID, parentKind, discovery.Blueprint || discovery.Kind == "template",
 		startPosition, runPlan.keep(results), staged,
 	)
+	if err == nil {
+		err = mergeNotionImportTableRows(r.app, job.ID, discovery.SourceID, sources)
+	}
+	table := (*notionImportSourceTakeover)(nil)
+	if err == nil {
+		sources, table, err = lookNotionImportTableRows(ctx, r.app, client, job.ID, discovery, !children.HasMore, sources)
+	}
 	// A wiki has no page Markdown to read them by.
 	if err == nil && !wikiHome {
 		// Childless plain headings are read as their page's Markdown says
@@ -213,7 +220,7 @@ func (r *durableJobRunner) discoverNotionPageChunk(
 		}
 		advance.NextCursor, advance.Complete = waits, waits == ""
 	}
-	return r.commitNotionDiscoveryWithPage(job, payload, sources, advance)
+	return r.commitNotionDiscoveryTakingOver(job, payload, sources, advance, table)
 }
 
 // notionImportChildrenRefusedIssue is the report of a staged block or page whose

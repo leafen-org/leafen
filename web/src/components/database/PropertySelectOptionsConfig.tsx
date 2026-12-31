@@ -33,6 +33,7 @@ import type {
 import styles from "./databaseSheet";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { ownWords } from "@/lib/textDirection";
+import { whenPressEnds } from "@/lib/whenPressEnds";
 
 /**
  * A select's, multi-select's or status's options in its settings: "정렬" (by
@@ -60,6 +61,7 @@ export function PropertySelectOptionsConfig({
   const [editing, setEditing] = useState<{ id: string; anchor: DOMRect } | null>(null);
   // Done naming a new option, focus goes back to its "+" rather than the page.
   const plusRef = useRef<HTMLButtonElement | null>(null);
+  const newRef = useRef<HTMLInputElement>(null);
   const wasAdding = useRef(false);
   useEffect(() => {
     if (wasAdding.current && adding === null && (!document.activeElement || document.activeElement === document.body)) plusRef.current?.focus();
@@ -134,6 +136,18 @@ export function PropertySelectOptionsConfig({
     if (!keepAdding) setAdding(null);
   }
 
+  // Left with no name, its field goes once the press that left it is through: the options under it stand still for it.
+  function leaveNew() {
+    if (newOptionName.trim()) return createOption();
+    whenPressEnds(() => { if (document.activeElement !== newRef.current) setAdding((now) => now === adding ? null : now); });
+  }
+  // "+" again on a field left empty goes on in it.
+  function openNew(place: string, button: HTMLButtonElement) {
+    plusRef.current = button;
+    if (adding === place) newRef.current?.focus();
+    setAdding(place);
+  }
+
   // A status option moved to another group goes to its end, taking its color where it had none chosen.
   function moveOptionToGroup(id: string, groupId: string) {
     const group = statusGroups.find((candidate) => candidate.id === groupId);
@@ -188,7 +202,7 @@ export function PropertySelectOptionsConfig({
         <span>{label}</span>
         {plus && <button type="button" className={styles.propertyOptionPlus} aria-label={t("propertyTypeConfig:addOption")}
           title={t("propertyTypeConfig:addOption")} data-option-add={place}
-          onClick={(event) => { plusRef.current = event.currentTarget; setAdding(place); }}>
+          onClick={(event) => openNew(place, event.currentTarget)}>
           {/* A 20px "+" filling its 20px button, as "옵션" and the status group heads have. */}
           <Plus size="regular" aria-hidden="true" />
         </button>}
@@ -228,10 +242,11 @@ export function PropertySelectOptionsConfig({
 
   // A list's "+" on a phone, at its section's head.
   const phoneAdd = (place: string) => ({ label: t("propertyTypeConfig:addOption"), data: { "data-option-add": place },
-    onPress: (button: HTMLButtonElement) => { plusRef.current = button; setAdding(place); } });
+    onPress: (button: HTMLButtonElement) => openNew(place, button) });
 
   const newOptionField = (
     <input
+      ref={newRef}
       className={phone ? phoneStyles.optionNew : styles.propertyOptionNew}
       value={newOptionName}
       autoFocus
@@ -239,7 +254,7 @@ export function PropertySelectOptionsConfig({
       aria-label={t("propertyTypeConfig:newOptionName")}
       data-option-new
       onChange={(e) => { dropOptionNameCommas(e.currentTarget); setNewOptionName(e.currentTarget.value); }}
-      onBlur={() => { if (newOptionName.trim()) createOption(); else setAdding(null); }}
+      onBlur={leaveNew}
       onKeyDown={(e) => {
         if (imeComposing(e)) return;
         if (fieldEnter(e)) {
@@ -303,7 +318,7 @@ export function PropertySelectOptionsConfig({
             {options.map(optionRow)}
             {options.length === 0 && adding === null && (
               <button type="button" className={styles.propertyOptionAddRow} data-option-add="options"
-                onClick={(event) => { plusRef.current = event.currentTarget; setAdding("options"); }}>
+                onClick={(event) => openNew("options", event.currentTarget)}>
                 <Plus size="regular" aria-hidden="true" /><span>{t("propertyTypeConfig:addOption")}</span>
               </button>
             )}

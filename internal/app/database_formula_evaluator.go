@@ -13,8 +13,10 @@ type databaseFormulaEnvironment struct {
 	property func(string) (any, error)
 	// related reads a property of a related page, for .prop() on it; left out, related pages read as empty.
 	related func(databaseFormulaReference, string) (any, error)
-	// listItems is the most a list read of a property held (readList).
+	// listItems is what the lists read of properties, listsRead, hold
+	// together (readList).
 	listItems int
+	listsRead map[string]bool
 	location  *time.Location
 	now       time.Time
 	// language is the language dates read as text in, "" English
@@ -99,13 +101,9 @@ func (environment *databaseFormulaEnvironment) evaluate(node *databaseFormulaNod
 		}
 		return "", nil
 	case databaseFormulaNodeList:
-		items := make([]any, 0, len(node.children))
-		for _, child := range node.children {
-			value, err := environment.evaluate(child, scope)
-			if err != nil {
-				return nil, err
-			}
-			items = append(items, value)
+		items, err := environment.evaluateAll(node.children, scope)
+		if err != nil {
+			return nil, err
 		}
 		return items, environment.budget(items)
 	case databaseFormulaNodeUnary:
@@ -118,7 +116,7 @@ func (environment *databaseFormulaEnvironment) evaluate(node *databaseFormulaNod
 		}
 		// Of an empty property it fails the formula (format(-empty) is no value).
 		if value == nil {
-			return nil, errDatabaseFormulaInvalid
+			return nil, errDatabaseFormulaEmptied
 		}
 		number, err := databaseFormulaArithmeticNumber(value)
 		return -number, err
@@ -140,7 +138,7 @@ func (environment *databaseFormulaEnvironment) evaluate(node *databaseFormulaNod
 		}
 		return value, environment.budget(value)
 	case databaseFormulaNodeMethod:
-		receiver, err := environment.evaluate(node.children[0], scope)
+		receiver, err := environment.receiver(node, scope)
 		if err != nil {
 			return nil, err
 		}
@@ -181,31 +179,30 @@ func (environment *databaseFormulaEnvironment) relatedProperty(
 	if err != nil {
 		return nil, err
 	}
-	return environment.readList(databaseFormulaPropertyValue(value)), nil
+	return environment.readList(reference.ID, name, databaseFormulaPropertyValue(value)), nil
 }
 
 func (environment *databaseFormulaEnvironment) binary(node *databaseFormulaNode, scope databaseFormulaScope) (any, error) {
-	left, err := environment.evaluate(node.children[0], scope)
-	if err != nil {
-		return nil, err
-	}
-	switch node.text {
-	case "&&":
-		if !databaseFormulaTruthy(left) {
-			return false, nil
+	if node.text == "&&" || node.text == "||" {
+		left, err := environment.evaluate(node.children[0], scope)
+		if err != nil {
+			return nil, err
 		}
-	case "||":
-		if databaseFormulaTruthy(left) {
-			return true, nil
+		if databaseFormulaTruthy(left) == (node.text == "||") {
+			return node.text == "||", nil
 		}
-	}
-	right, err := environment.evaluate(node.children[1], scope)
-	if err != nil {
-		return nil, err
-	}
-	switch node.text {
-	case "&&", "||":
+		right, err := environment.evaluate(node.children[1], scope)
+		if err != nil {
+			return nil, err
+		}
 		return databaseFormulaTruthy(right), nil
+	}
+	sides, err := environment.evaluateAll(node.children, scope)
+	if err != nil {
+		return nil, err
+	}
+	left, right := sides[0], sides[1]
+	switch node.text {
 	case "==":
 		return databaseFormulaSame(left, right), nil
 	case "!=":
@@ -422,21 +419,21 @@ func (environment *databaseFormulaEnvironment) call(
 		}
 		return environment.eachItem(name, list, expression, scope)
 	}
-	values := make([]any, count)
-	for index := range values {
-		value, err := argument(index)
-		if err != nil {
-			return nil, err
-		}
-		values[index] = value
+	values, err := environment.evaluateAll(arguments, scope)
+	if err != nil {
+		return nil, err
+	}
+	if hasReceiver {
+		values = append([]any{receiver}, values...)
 	}
 	switch name {
 	case "prop":
-		value, err := environment.property(databaseFormulaText(databaseFormulaArgument(values, 0)))
+		name := databaseFormulaText(databaseFormulaArgument(values, 0))
+		value, err := environment.property(name)
 		if err != nil {
 			return nil, err
 		}
-		return environment.readList(databaseFormulaPropertyValue(value)), nil
+		return environment.readList(environment.pageID, name, databaseFormulaPropertyValue(value)), nil
 	case "id":
 		if len(values) == 0 {
 			return databaseFormulaID(environment.pageID), nil
@@ -481,8 +478,9 @@ func (environment *databaseFormulaEnvironment) let(arguments []*databaseFormulaN
 		if name == "" {
 			return "", nil
 		}
+		// A name given what failed on an empty value holds none.
 		value, err := environment.evaluate(arguments[index+1], scope)
-		if err != nil {
+		if err != nil && !databaseFormulaEmptied(err) {
 			return nil, err
 		}
 		scope = scope.with(name, value)

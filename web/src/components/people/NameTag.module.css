@@ -1,5 +1,5 @@
 /* The small tag after a person's or a group's name — "제한됨", "게스트",
-   "그룹 멤버", "워크스페이스 소유자" — one shape wherever it stands, a
+   "그룹 멤버", "그룹 소유자", "워크스페이스 소유자" — one shape wherever it stands, a
    single tag: 11px/500 words, 1.3 line, 2px 4px in, a
    4px-round tint, 18.3 tall. Each place adds one of the tints below. */
 .tag {
@@ -10,6 +10,28 @@
   font-weight: 500;
   line-height: 1.3;
   white-space: nowrap;
+}
+
+/* A name and its tags in a row that ends with something else (a role, a
+   button): the name has the line first, 96px of it or all it is, and what it
+   needs past that where there is room; tags that would leave it less go on to
+   the next line, under it, each whole, on two lines where one is too narrow. */
+.nameLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+}
+
+.nameLine > .tag {
+  max-width: 100%;
+  white-space: normal;
+}
+
+.nameFirst {
+  flex: 1 1 96px;
+  min-width: 0;
+  max-width: max-content;
 }
 
 /* On a phone, the tag in the members' lines:
@@ -42,6 +64,12 @@
 
 :global([data-theme="dark"]) .yellow {
   background: rgba(255, 205, 75, 0.24);
+}
+
+/* The purple, for "그룹 소유자" where the reader, or a group's member, owns the group. */
+.purple {
+  background: var(--c-bg-purple);
+  color: var(--c-accent-purple);
 }
 
 /* The blue, for "그룹 멤버" where the reader is in the group. */

@@ -26,6 +26,11 @@
   scrollbar-gutter: stable both-edges;
   overscroll-behavior: contain;
 }
+/* Its ground is the page's: on a phone the body's own is the sidebar's (globals.css), which a screen with no ground of
+   its own let through — a link the server didn't answer stood on it. One that names its own keeps it. */
+:where(.window) {
+  background: var(--bg-app);
+}
 /* Focused so that a key scrolls it (lib/windowScreenKeys.ts), it shows no ring. */
 main:is(.window, .scroller):focus {
   outline: none;

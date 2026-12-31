@@ -29,6 +29,10 @@
   "uploadingFile": "{{fileName}} feltöltése",
   "uploadPreparing": "Előkészítés",
   "uploadUploading": "Feltöltés",
+  "uploadWhenConnected": "Feltöltődik, amint újra online leszel",
+  "uploadLostIfClosed": "Feltöltődik, amint újra online leszel. Ha ezt előbb bezárod, elveszik.",
+  "showsWhenConnected": "Megjelenik, amint újra online vagy",
+  "opensWhenConnected": "Megnyílik, amint újra online vagy",
   "viewDataSource": "Adatforrás megtekintése",
   "block": {
     "aria": "{{type}} blokk",
@@ -390,13 +394,48 @@
     "editedPages_one": "{{count}} oldal szerkesztve.",
     "editedPages_other": "{{count}} oldal szerkesztve.",
     "ran": "A gomb automatizálása lefutott.",
+    "leftReadOnly_one": "{{count}} oldal, amelyet nem szerkeszthetsz, változatlan maradt.",
+    "leftReadOnly_other": "{{count}} oldal, amelyet nem szerkeszthetsz, változatlan maradt.",
+    "leftGuest_one": "A vendégek nem archiválhatnak oldalakat, ezért {{count}} oldal változatlan maradt.",
+    "leftGuest_other": "A vendégek nem archiválhatnak oldalakat, ezért {{count}} oldal változatlan maradt.",
     "open": "Megnyitás",
     "failed": "Nem sikerült futtatni a gombot.",
     "refused": "A gomb egyik művelete nem futtatható. Ellenőrizd a gomb beállításait.",
+    "rulesAgain": "Ez a gomb nem futott le: a szűrőjében használt egyik tulajdonság típusa megváltozott. Válaszd ki újra a szűrőt a Gomb szerkesztése menüben.",
     "targetMissing": "A gomb egyik művelete által megcélzott adatbázis vagy oldal nem található. Válaszd ki újra a gomb beállításaiban.",
+    "notAllowedPage": "Nincs jogosultságod ennek a gombnak a futtatásához. Kérj szerkesztési hozzáférést ehhez az oldalhoz attól, aki megosztotta.",
+    "notAllowedDatabase": "Nincs jogosultságod ennek a gombnak a futtatásához. Attól, aki megosztotta az oldalt, kérj szerkesztési hozzáférést ehhez: „{{name}}”.",
+    "notAllowedUntitled": "Nincs jogosultságod ennek a gombnak a futtatásához. Attól, aki megosztotta az oldalt, kérj szerkesztési hozzáférést a gomb által használt adatbázishoz.",
+    "notAllowedMissing": "Ez a gomb nem futtatható: egy általa használt adatbázis vagy oldal nem létezik, vagy te nem nyithatod meg. Szólj valakinek, aki szerkeszti ezt az oldalt.",
+    "notAllowedTrash": "A kukában lévő oldalon a gomb nem futtatható. Előbb állítsd vissza az oldalt.",
+    "notAllowedApp": "Nem vagy azok között, akik használhatják a gomb által futtatott bővítményt. Fordulj egy rendszergazdához.",
+    "notAllowedAction": "A gomb által futtatott bővítményművelet most nem futtatható gombról. Szólj valakinek, aki szerkeszti ezt az oldalt.",
+    "notAllowedPages": "Semmi sem változott: a gomb által szerkesztett oldalak egyikét sem szerkesztheted. Kérj szerkesztési hozzáférést attól, aki megosztotta őket.",
     "propertyClosed": "Ez a gomb olyan tulajdonságot használ, amelyet nem láthatsz vagy nem módosíthatsz, ezért nem futott le. Kérj meg valakit, akinek teljes hozzáférése van az adatbázishoz, hogy nyissa meg neked a tulajdonságot.",
     "icon": "Gomb ikonja",
-    "undoFailed": "A beszúrt blokkok módosultak, ezért a visszavonás nem tudta eltávolítani őket."
+    "undoRefused": "Amit a gomb végzett, nem vonható vissza: egy általa hozzáadott blokk azóta megváltozott, vagy van olyan oldal, amelyet most nem módosíthatsz.",
+    "undoUnreached": "Nem sikerült visszavonni, amit a gomb végzett. Próbáld újra egy pillanat múlva.",
+    "redoRefused": "Amit a gomb végzett, nem végezhető el újra: van olyan oldal, amelyet most nem módosíthatsz.",
+    "redoUnreached": "Nem sikerült újra elvégezni, amit a gomb végzett. Próbáld újra egy pillanat múlva.",
+    "unsent": {
+      "atStep": "{{steps}}. lépés: {{why}}",
+      "mailOff": "Ez a szerver még nem küld e-mailt, ezért nem ment el e-mail. Egy rendszergazda itt állíthatja be a levelezést: Szerverfelügyelet → E-mail-kézbesítés.",
+      "mailSettings": "Levelezési beállítások megnyitása",
+      "mailFailed": "A levelezőszerver nem válaszolt, vagy nem fogadta el az e-mailt, ezért nem ment el.",
+      "mailOften": "A vendégek által megnyomott gomb legfeljebb 10 e-mailt küld percenként, ezért ez nem ment el. Nyomd meg újra egy perc múlva.",
+      "mailUncertain": "A kapcsolat megszakadt az e-mail kiküldése közben, ezért nem biztos, hogy elment. Nem küldjük el újra.",
+      "webhookOff": "A munkaterület beállításai nem engedélyezik a webhook-műveleteket az automatizálásokban, ezért nem ment el webhook.",
+      "webhookAddress": "A webhook címe nem található, ezért a webhook nem ment el.",
+      "webhookUnreachable": "Nem sikerült csatlakozni a webhook címéhez.",
+      "webhookTimeout": "A webhook címe nem válaszolt időben.",
+      "webhookRefused": "A webhook címe nem fogadta el (válasz: {{status}}).",
+      "webhookFailed": "Nem sikerült elküldeni a webhookot.",
+      "slackOff": "A lépés által használt Slack-kapcsolat nincs ezen a szerveren, ezért nem ment el az üzenet.",
+      "slackFailed": "A Slack nem fogadta el az üzenetet.",
+      "outsideOff": "A szerver külső kapcsolatai ki vannak kapcsolva, ezért semmi sem lett elküldve. Egy rendszergazda itt kapcsolhatja be őket: Szerverfelügyelet → Hozzáférés kívülről.",
+      "failed": "Nem sikerült elküldeni.",
+      "retrying": "A Leafen egy ideig még próbálja elküldeni."
+    }
   },
   "database": {
     "fullPagePlacement": "teljes oldalas",
@@ -409,6 +448,7 @@
     "duplicating": "Duplikálás…",
     "duplicateFailed": "Nem sikerült duplikálni a blokkokat",
     "cutPutBack": "Amit nem sikerült beilleszteni, visszakerült oda, ahonnan kivágtad",
+    "pagesLeftLinks": "A másolni nem sikerült oldalak az eredetikre mutató linkként maradnak",
     "cutInTrash": "Amit nem sikerült beilleszteni, a kukában van. Onnan visszaállíthatod",
     "turnFailed": "Nem sikerült átalakítani az adatbázist",
     "copying": "Betöltés…"
@@ -547,6 +587,7 @@
     "namedEmbed": "{{name}} beágyazás",
     "options": "Beillesztett link lehetőségei",
     "pasteAs": "Beillesztés módja",
+    "preview": "Előnézet",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -644,6 +685,8 @@
     "loading": "A HTML betöltése…",
     "off": "Ez a szervezet kikapcsolta a felhasználói HTML-t.",
     "failed": "Nem sikerült betölteni a HTML-t",
+    "stopped": "A fájlban lévő szkript hiba miatt leállt.",
+    "stoppedSaying": "A fájlban lévő szkript hiba miatt leállt: {{error}}",
     "more": "Továbbiak",
     "phoneTitle": "HTML",
     "phoneChoose": "Fájl kiválasztása"
@@ -662,6 +705,7 @@
   },
   "blockEmpty": {
     "missing": "„{{name}}” nem érkezett meg az importálással – add hozzá itt",
+    "coming": "„{{name}}” feltöltése",
     "upload": "Feltöltés",
     "link": "Link",
     "chooseFile": "Fájl kiválasztása",
@@ -721,5 +765,11 @@
       "codepen": "Használj egy nyilvános CodePenre mutató linket",
       "replit": "Használj egy Replit-projektre mutató linket"
     }
+  },
+  "innerBlocks": {
+    "openInside_one": "{{count}} belső blokk megnyitása",
+    "openInside_other": "{{count}} belső blokk megnyitása",
+    "inside": "Belső blokkok",
+    "openCopy": "Szinkronizált blokk tartalmának megnyitása"
   }
 }

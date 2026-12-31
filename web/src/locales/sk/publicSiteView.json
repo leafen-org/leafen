@@ -23,6 +23,8 @@
   "duplicating": "Duplikuje sa…",
   "duplicateFailed": "Nepodarilo sa duplikovať stránku",
   "duplicateBusy": "Niekto práve duplikuje túto stránku. Skúste to znova o chvíľu.",
+  "take": "Skopírovať si k sebe",
+  "takeElsewhere": "Na iný server Leafen",
   "sharePanelTitle": "Zdieľať web",
   "copyUrl": "Kopírovať URL",
   "siteAddress": "Adresa webu",

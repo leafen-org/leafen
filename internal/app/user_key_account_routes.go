@@ -26,7 +26,7 @@ var userKeyKeylessRules = slices.Concat(
 	},
 		"POST /account/device-codes", "DELETE /account/device-codes/{codeId}", "POST /account/device-codes/retire",
 		"POST /admin/accounts/{accountId}/device-codes",
-		"POST /account/address-handoff", "POST /account/app-sign-in",
+		"POST /account/address-handoff", "POST /account/address-handoff/apps", "POST /account/app-sign-in",
 		"POST /local-owner/settled"),
 	// The desktop app's own server started again for a restore, and the
 	// folders of the computer it runs on, are the person's own presses in
@@ -122,7 +122,7 @@ var userKeyCodeRules = userKeyEach(func(methods, path string) userKeyRule {
 	"GET HEAD PUT DELETE OPTIONS PROPFIND PROPPATCH MKCOL MOVE COPY LOCK UNLOCK /server-move/in/{id}/dav/{path...}",
 	"GET /replica/pair-check",
 	// An app's guests, rooms, hooks and outside sign-ins.
-	"POST /app-guests/sessions", "POST /app-guests/kv", "POST /app-guests/rooms/ticket", "GET /app-rooms/{room}",
+	"POST /app-guests/sessions", "POST /app-guests/kv", "POST /app-guests/rooms/ticket", "GET /app-guests/standing", "GET /app-rooms/{room}",
 	"POST /apps/{slug}/hooks/{hook}", "GET POST /apps/oauth/callback",
 	"GET /app-icon/{install}", "GET /app-home-screen/{slug}/icon", "GET /app-home-screen/{slug}/manifest",
 	// A picture a link's preview named, at the address the server signed for it.
@@ -152,9 +152,10 @@ var userKeyOwnRules = slices.Concat(
 		userKeyRoute("GET DELETE", "/person-steps/{stepId}", userKeyScopeRead, userKeyPlacePerson, "").persons()},
 	// A key checking or disconnecting its own connection, whatever its
 	// workspaces: the check reads only what it reaches, and disconnecting
-	// only ends it (mcp_connection_self_disconnect.go). Before the rule for
-	// any connection.
-	[]userKeyRule{userKeyRoute("GET DELETE", mcpOwnConnectionPath, userKeyScopeRead, userKeyPlacePerson, "").persons(),
+	// only ends it, asking its person first where what it let in ends too
+	// (mcp_connection_self_disconnect.go). Before the rule for any connection.
+	[]userKeyRule{userKeyRoute("GET", mcpOwnConnectionPath, userKeyScopeRead, userKeyPlacePerson, "").persons(),
+		userKeyRoute("DELETE", mcpOwnConnectionPath, userKeyScopeRead, userKeyPlacePerson, "").persons().askedWhereItActs().withNoHour(),
 		userKeyRoute(userKeyReads, mcpOwnWorkspacesPath, userKeyScopeRead, userKeyPlacePerson, "").persons()},
 	// An agent's request to connect and its poll, which a key's request is
 	// told it needs no more (mcp_device_connection_widen.go).
@@ -213,6 +214,7 @@ var userKeyOwnRules = slices.Concat(
 		"POST /setup/agent-start", "POST /setup/claim", "POST /setup/restore", "POST /setup/restore/place",
 		"POST /setup/restore/sign-in", "POST /setup/restore/progress", "POST /setup/restore/agent", "POST /setup/restore/agent/state",
 		"POST /setup/restore/agent/secrets", "POST /setup/restore/agent/end", "POST /setup/restore/agent/status",
+		"POST /setup/restore/upload", "PUT /setup/restore/upload/{id}/{at}", "DELETE /setup/restore/upload/{id}",
 		"POST /setup/restore/agent/find", "POST /setup/restore/agent/run", "GET POST DELETE /setup/restore/mcp",
 		"POST /first-run/steps", "POST /first-run/finish", "POST /first-run/reopen",
 		"POST /workspace-invites/read", "POST /workspace-invites/join",

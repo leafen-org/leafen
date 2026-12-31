@@ -15,7 +15,8 @@ import (
 // Public API gives it}. An automation's database page, and a database
 // button's row, carry the properties the action chose ("콘텐츠"), by name and
 // in the API's form, empty ones too; a page's button sends its page with all
-// of its properties. A button says who pressed it ("user_id").
+// of its properties. A button says who pressed it ("user_id"). The page is
+// as the version of the API saved on the action gives it.
 
 // databaseAutomationWebhookBody is the body a webhook action sends, read
 // when the automation runs; its attempt is the delivery's own, set as it
@@ -47,6 +48,12 @@ func databaseAutomationWebhookBody(
 	if data != nil {
 		// The same run sends the same request, whenever it is admitted.
 		data["request_id"] = notionWebhookUUID("automation-request\x00" + outcomeID + "\x00" + action.ID)
+	}
+	// The step's own version of the API, the first of those it takes for one
+	// saved without: they differ in the names of people who have none.
+	if data != nil && action.APIVersion == notionNewestAPIVersion {
+		newest, err := notionNewestVersionObject(data)
+		return map[string]any{"source": source, "data": newest}, err
 	}
 	return map[string]any{"source": source, "data": data}, nil
 }

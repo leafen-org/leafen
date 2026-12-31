@@ -64,7 +64,6 @@
   },
   "noRecentViewers": "이 기간에 식별된 열람자가 없습니다.",
   "viewersHidden": "조직이 조회한 사람을 표시하지 않게 정했습니다. 조회수만 셉니다.",
-  "memberFallback": "워크스페이스 멤버",
   "anonymousSummary_other": "익명 순 방문 {{count}}건이 열람자 신원 없이 포함됩니다.",
   "pageIdentifiedHistory": "내 조회 기록 표시",
   "pageIdentifiedHistoryDescription": "이 페이지를 편집할 수 있는 사람에게 내 조회 기록이 보입니다.",

@@ -17,7 +17,6 @@ package platform
 
 import (
 	"context"
-	"database/sql"
 	"leafen.org/leafen/internal/approoms"
 	"sort"
 	"sync"
@@ -61,7 +60,7 @@ type Service struct {
 	config Config
 	checks account.Checks
 	mu     sync.RWMutex
-	db     *sql.DB
+	db     *recordsFile
 	folder string
 	apps   map[string]*installed
 	// installing is held while a package is installed, an app removed or
@@ -83,6 +82,10 @@ type Service struct {
 	// came while it ran (hooks.go, hook_runs.go).
 	hookWake  chan struct{}
 	hooksCame atomic.Uint64
+	// hookEnds are what became of calls that ran, by ID, not kept in their rows yet (runHook).
+	hookEnds sync.Map
+	// hookRefusals counts the calls the webhooks refuse (hook_refused.go).
+	hookRefusals *outbound.HookRefusals
 	// longs are the apps' actions kept running (live.go).
 	longs longRuns
 	// rooms are the apps' realtime rooms, and loops each room's loop's stop
@@ -112,6 +115,8 @@ type Service struct {
 	guestTells     guestTells
 	guestBytes     guestBytes
 	ownLinksLooked atomic.Int64
+	// cardPictures are the pictures of the links to the apps open by their address (link_card.go).
+	cardPictures cardPictures
 	// guestFilesCame says a guest brought a file since what waits of theirs was last looked at (guest_files.go).
 	guestFilesCame atomic.Bool
 	// roomBook is held while platform.db is written how a room stands
@@ -120,6 +125,9 @@ type Service struct {
 	roomBook         sync.Mutex
 	roomRun          string
 	roomsForgottenAt time.Time
+	// waysMoved wakes the pages that follow what their screens reach outside, and waysHeld counts them (screen_ways.go).
+	waysMoved woken
+	waysHeld  account.Holds
 	// guestAsks is held while a request for an app's guests is made, joined or answered (guest_asks.go).
 	guestAsks sync.Mutex
 	// tabs are the tabs opened for pages outside, until they go there (internal/pressedtabs).
@@ -161,6 +169,8 @@ type Service struct {
 	// line is where the runs no one with an account waits for stand
 	// (later_line.go), with as many places as plan leaves them (memory.go).
 	line *waitingLine
+	// readying are the apps whose workers are compiled before anyone calls them (ready_apps.go).
+	readying readying
 	// memoryRuns and memoryLoops are the most memory, in MB, a run may hold
 	// here, and a room's loop (memory.go).
 	memoryRuns, memoryLoops atomic.Int64
@@ -184,10 +194,14 @@ type Service struct {
 	clocks clocks
 	// looked is the minute the schedules were last looked at (queueDue).
 	looked scheduleLook
+	// own is what stands before the apps' work on their own time (work_held.go).
+	own ownWork
 	// screenKey seals the tickets an app's files open with (screens.go).
 	screenKey []byte
 	// keptPages holds the endpoints' pages that keep things, as they go out (endpoint_keeps.go).
 	keptPages pagesMade
+	// imageAnswers holds what endpoints whose images show anywhere answered a moment ago (endpoint_images.go).
+	imageAnswers imageAnswers
 	// tries are the runs kept on a server started to try apps (try.go).
 	tries tries
 	// under counts the requests and scheduled runs under way (shutdown.go).
@@ -206,8 +220,9 @@ func New(config Config) *Service {
 	if config.Engine != nil {
 		service.line.waitedOut = config.Engine.WaitedOut
 	}
+	service.hookRefusals = outbound.NewHookRefusals(service.keepHookRefusals)
 	service.kept, service.passes = newKeptRooms(service), approoms.NewTickets[roomPassed]()
-	service.rooms.Keeper = service.kept
+	service.rooms.Keeper, service.rooms.Stopped = service.kept, service.held
 	service.roomsLook = appNow().Add(roomsLookFirst)
 	roomBytes.Store(service)
 	service.memoryRuns.Store(maxRunMB)

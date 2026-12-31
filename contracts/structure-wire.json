@@ -26,7 +26,9 @@
       "fields": [
         { "goName": "UserID", "jsonName": "userId", "goType": "string", "tsType": "string" },
         { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
-        { "goName": "CanSee", "jsonName": "canSee", "goType": "bool", "tsType": "boolean" }
+        { "goName": "CanSee", "jsonName": "canSee", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Gains", "jsonName": "gains", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "GainsNamedIn", "jsonName": "gainsNamedIn", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true }
       ]
     },
     {
@@ -55,7 +57,8 @@
       "fields": [
         { "goName": "Notified", "jsonName": "notified", "goType": "bool", "tsType": "boolean" },
         { "goName": "Shared", "jsonName": "shared", "goType": "bool", "tsType": "boolean" },
-        { "goName": "TaskID", "jsonName": "taskId", "goType": "string", "tsType": "string", "optional":  true}
+        { "goName": "TaskID", "jsonName": "taskId", "goType": "string", "tsType": "string", "optional":  true},
+        { "goName": "TaskUnseen", "jsonName": "taskUnseen", "goType": "string", "tsType": "string", "optional":  true}
       ]
     }
   ]

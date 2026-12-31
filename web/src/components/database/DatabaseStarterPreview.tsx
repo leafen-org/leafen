@@ -8,6 +8,7 @@ import { tableColumnSettings } from "./tablePropertyMenuModel";
 import { projectVisibleProperties, tableColumnWidth } from "./tableViewModel";
 import { compareTableGroups, tableGrouper } from "./tableGrouping";
 import { chipStyle } from "./colors";
+import { PersonBadge, PersonValueLookArea } from "./PersonBadge";
 import { PropertyIcon } from "./PropertyIcon";
 import { propertyDescription } from "./propertyDescription";
 import { HeadInfoMark } from "./headInfoMark";
@@ -77,7 +78,8 @@ function value(property: GraphProperty, format: (text: string) => string, small:
   }
   if (row && property.type === "formula") return model?.formula(property, row);
   if (row && property.type === "button") return <span className={styles.tag}>{format(String((property.config.button as {label?: string})?.label ?? property.name))}</span>;
-  if (row && property.type.endsWith("_by")) return <span><span className={styles.avatar} />{author?.name}</span>;
+  // Who made or last edited it is whoever makes the database, drawn as the made view draws a person (PersonBadge).
+  if (row && property.type.endsWith("_by")) return author ? <PersonBadge id={author.id} currentUserId={author.id} /> : null;
   if (row && (property.type === "created_time" || property.type === "last_edited_time")) return formatTimestampForProperty(property.type === "created_time" ? row.createdAt : row.updatedAt, property);
   if (!row) return sketchValue(property, format, small, sample);
   // A number in its property's format, as the made view shows it ("₩8,000").
@@ -179,7 +181,7 @@ export function DatabaseStarterPreview({ title, icon, mark, properties, rows, vi
             <span className={`${sheet.cardTitle} ${titleStyles.title}`} data-row-title="">{row ? <CardTitleIcon show size={18} className={sheet.cardTitleIcon}
               row={{ icon: row.icon ?? "", iconType: row.iconType, workspaceId: "", kind: "page", hasContent: false } as Parameters<typeof CardTitleIcon>[0]["row"]} /> : null}
               <span data-search-text>{name ? display(name, row, i) : null}</span></span>
-            <div className={sheet.cardMeta}>{cardProps.map(p => <div key={p.id} className={sheet.cardLine}>{display(p, row, i)}</div>)}</div>
+            <PersonValueLookArea look="card"><div className={sheet.cardMeta}>{cardProps.map(p => <div key={p.id} className={sheet.cardLine}>{display(p, row, i)}</div>)}</div></PersonValueLookArea>
           </article></div>)}</div>
       </section>)}</div>
     </div>;

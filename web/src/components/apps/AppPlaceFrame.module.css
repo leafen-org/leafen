@@ -25,6 +25,14 @@
   text-align: center;
 }
 
+/* In a place too low for both, a block's or a cell's, the button stands beside the line. */
+.state[data-app-place-state="unreachable"] {
+  flex-flow: column wrap;
+  align-content: flex-start;
+  column-gap: 12px;
+  padding-block: 4px;
+}
+
 .action {
   height: 28px;
   padding: 0 12px;
@@ -49,6 +57,14 @@
 
 .stoppedBox > * {
   padding: 16px;
+}
+
+/* Over a place whose page didn't come, which the browser shows blank. */
+.away {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  background: var(--bg-app);
 }
 
 /* Over a block's place till the app's screen is drawn: that it opens, where the block said so before the place stood. */

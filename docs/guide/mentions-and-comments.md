@@ -4,6 +4,7 @@
 web/src/components/editor/MentionMenu.tsx
 web/src/components/CommentsPanel.tsx
 web/src/components/comments/commentAttachmentDraft.ts
+web/src/components/comments/commentDraftsKept.ts
 web/src/locales/en/blockItem.json
 web/src/locales/en/commentsPanel.json
 web/src/locales/en/selectionToolbar.json
@@ -68,6 +69,15 @@ file in a preview, and any other file in a new tab, where a text or Markdown
 file shows its text and the browser shows or saves the rest (the desktop app
 saves it).
 
+A comment you leave without sending isn't lost: press elsewhere, open another
+page or load the page again, and its words and files wait where you were writing.
+On a line they are marked faintly, and the line's count has a dot: press it, or
+start a comment there again, to go on. Starting one elsewhere first asks whether to
+go back to it or delete it. One on a database's value waits at the value in the
+same way. If the line is deleted meanwhile, the words move to
+the page's own **Add a comment** field. A reply and a comment you are editing wait
+the same way. They are kept in this browser, for you alone.
+
 Hover a comment for:
 
 - **Add reaction** — an emoji reaction; choosing a reaction again takes yours
@@ -89,8 +99,13 @@ discard your changes when you changed its words or files.
 When a page has comments, a speech-bubble button in its top bar opens
 **Discussions**: every discussion on the page, under **New** and
 **Earlier**, filtered by **Type** (**Comments**, **Suggestions**), **Status**
-(**Open**, **Unread**, **Read**, **Resolved**) and **People**. A resolved
-discussion is hidden from the page and kept here.
+(**Open**, **Unread**, **Read**, **Resolved**) and **People** (**Everyone** or
+those you tick). It starts with the open ones; a resolved discussion is hidden
+from the page and kept here, shown with **Resolved** ticked.
+
+**View all** keeps them beside the page. Pressing commented words in the page
+then opens their discussion there, its replies and its reply field with it,
+and the page stays where it is.
 
 ## Suggesting
 

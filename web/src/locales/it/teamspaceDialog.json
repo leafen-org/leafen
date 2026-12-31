@@ -236,9 +236,34 @@
     "inviteLinkLoadFailed": "Impossibile caricare il link di invito.",
     "inviteLinkChangeFailed": "Impossibile modificare il link di invito. Riprova."
   },
+  "archivedAsk": {
+    "card_one": "Riaprire le pagine di {{count}} teamspace archiviato?",
+    "card_many": "Riaprire le pagine di {{count}} teamspace archiviati?",
+    "card_other": "Riaprire le pagine di {{count}} teamspace archiviati?",
+    "cardBody": "Ora sono chiuse allo spazio di lavoro. Scegli se riaprirle o lasciarle chiuse.",
+    "title": "Riaprire i teamspace archiviati allo spazio di lavoro?",
+    "body": "Ora, quando archivi un teamspace, le sue pagine restano aperte allo spazio di lavoro. Questi sono stati archiviati prima di questo cambiamento, e solo chi ne fa parte può aprirne le pagine. Restano chiusi allo spazio di lavoro, a meno che tu non scelga di riaprirli.",
+    "gives": {
+      "view": "Se lo riapri, ogni membro dello spazio di lavoro può visualizzare le pagine",
+      "comment": "Se lo riapri, ogni membro dello spazio di lavoro può visualizzare e commentare le pagine",
+      "edit": "Se lo riapri, ogni membro dello spazio di lavoro può modificare le pagine",
+      "full_access": "Se lo riapri, ogni membro dello spazio di lavoro ha accesso completo alle pagine"
+    },
+    "open": "Riapri",
+    "openNamed": "Riapri {{name}}",
+    "keepShut": "Non riaprire",
+    "keepShutNamed": "Non riaprire {{name}}",
+    "keepAllShut": "Non riaprirne nessuno",
+    "later": "Più tardi",
+    "opened": "Le pagine di {{name}} sono di nuovo aperte allo spazio di lavoro.",
+    "keptShut": "{{name}} resta chiuso allo spazio di lavoro.",
+    "keptAllShut_one": "{{count}} teamspace resta chiuso allo spazio di lavoro.",
+    "keptAllShut_many": "{{count}} teamspace restano chiusi allo spazio di lavoro.",
+    "keptAllShut_other": "{{count}} teamspace restano chiusi allo spazio di lavoro."
+  },
   "archiveConfirm": {
     "title": "Archiviare questo teamspace?",
-    "body": "Ogni membro perde l'accesso e il teamspace scompare dalle rispettive barre laterali. Per continuare, digita il suo nome.",
+    "body": "Il teamspace scompare dalla barra laterale di ogni membro. Chi può aprire le sue pagine adesso potrà continuare ad aprirle, da un link o dalla ricerca. Per continuare, digita il nome del teamspace.",
     "nameLabel": "Nome del teamspace",
     "mismatch": "Digita “{{name}}” per continuare",
     "confirm": "Archivia teamspace"

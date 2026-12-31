@@ -32,6 +32,12 @@ const (
 	serverAuditAgentAllowed  = "agent_request_allowed"
 	serverAuditAgentDeclined = "agent_request_declined"
 	serverAuditAgentAdded    = "agent_connection"
+	// What came of an agent connected so, a server administrator's too: disconnected, its key made again or run out,
+	// what it may do changed (recordConnectionLine).
+	serverAuditAgentEnded     = "agent_connection_ended"
+	serverAuditAgentRefreshed = "agent_connection_refreshed"
+	serverAuditAgentExpired   = "agent_connection_expired"
+	serverAuditAgentChanged   = "agent_connection_changed"
 	// The request's own mark that it changed nothing (administratorRequestChangedNothing).
 	administratorChangedNothingKey = "leafenAdministratorChangedNothing"
 )
@@ -58,7 +64,9 @@ func init() {
 		"before it); " +
 		serverAuditAdministratorAgent + " an agent a server administrator connected (toValue its name); of someone in no workspace, whose " +
 		"agents no organization's log has, " + serverAuditAgentAllowed + " and " + serverAuditAgentDeclined + " their answer to an agent that asked to " +
-		"connect (fromValue the address it asked from), and " + serverAuditAgentAdded + " one connected (toValue its name); and through on any account or settings line the agent it came through; " +
+		"connect (fromValue the address it asked from), and " + serverAuditAgentAdded + " one connected (toValue its name); " +
+		serverAuditAgentEnded + ", " + serverAuditAgentRefreshed + ", " + serverAuditAgentExpired + " and " + serverAuditAgentChanged + " what came of either's (toValue its name): " +
+		"disconnected, its key made again or run out, and what it may do changed; and through on any account or settings line the agent it came through; " +
 		"app_<what> what was done to an installed app or page plugin, and apps_<what> what was set for every app: app names it (name, version, plugin) and says " +
 		"of the part it is about, from and to how that stood before and after — a version, on or off, running or why it was stopped, or for who may use or " +
 		"manages it everyone, guests too or how many people and groups, never who —, and opened and shut the parts of its manifest turned on and left off; no " +

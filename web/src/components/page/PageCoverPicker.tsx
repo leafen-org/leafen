@@ -26,7 +26,7 @@ import { validateCoverImageLink } from "./validateCoverImageLink";
 import { safeExternalPresentationImage } from "./pagePresentation";
 import styles from "./PageCover.module.css";
 import { uploadRefusalReason } from "@/lib/uploadRefusal";
-import { waitingNoteText } from "@/lib/pendingChoice";
+import { uploadInTabWaitsText } from "@/lib/uploadsInTab";
 import { TouchPickerHead, touchPickerCard, usePhonePickerCard, useTouchPickerCard } from "@/components/shell/TouchPickerCard";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { ownWords } from "@/lib/textDirection";
@@ -198,7 +198,7 @@ export function PageCoverPicker({
   }
 
   function uploadProgressLabel(progress: CoverUploadProgress) {
-    if (progress.waiting) return waitingNoteText();
+    if (progress.waiting) return uploadInTabWaitsText();
     if (progress.phase === "preparing") return t("pageCover:progress.preparing");
     if (progress.phase === "finalizing") return t("pageCover:progress.finalizing");
     if (progress.phase === "complete") return t("pageCover:progress.complete");

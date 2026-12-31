@@ -21,6 +21,7 @@ export function AuthenticatedSettingsWindow({
   onSession,
   onWorkspaceChange,
   onWorkspaceDeleted,
+  onWorkspaceLeft,
   refresh,
   session,
   settingsWindow,
@@ -33,6 +34,7 @@ export function AuthenticatedSettingsWindow({
   onSession: (session: Session | null) => void;
   onWorkspaceChange: (workspace: Workspace) => void;
   onWorkspaceDeleted: (workspaceId: string) => Promise<void>;
+  onWorkspaceLeft: () => Promise<void>;
   refresh: () => Promise<unknown>;
   session: Session;
   settingsWindow: ReturnType<typeof useSettingsWindow>;
@@ -48,7 +50,9 @@ export function AuthenticatedSettingsWindow({
       <SettingsWindow
         state={state}
         onSelect={settingsWindow.select}
+        onEmail={settingsWindow.email}
         onClose={settingsWindow.close}
+        onLeave={settingsWindow.leave}
         opener={settingsWindow.opener}
         session={session}
         onSession={onSession}
@@ -59,6 +63,7 @@ export function AuthenticatedSettingsWindow({
         onImported={() => void refresh()}
         onWorkspaceChange={onWorkspaceChange}
         onWorkspaceDeleted={onWorkspaceDeleted}
+        onWorkspaceLeft={onWorkspaceLeft}
         onWorkspaceRefresh={async () => { await refresh(); }}
         administratorSettings={administrator.settings}
         administratorKnown={administrator.known}

@@ -16,7 +16,7 @@
   "columns": {
     "name": "Sidenavn",
     "creator": "Opprettet av",
-    "source": "Kilde",
+    "source": "Plassering",
     "edited": "Sist redigert",
     "visited": "Sist besøkt",
     "created": "Opprettet",

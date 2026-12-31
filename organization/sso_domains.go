@@ -133,6 +133,10 @@ func verifyServerDomainRoute(event *core.RequestEvent) error {
 		leafen.AdministratorRequestChangedNothing(event)
 		return event.JSON(http.StatusOK, serverDomainResponse(stored))
 	}
+	// Whoever keeps the domain's name servers reads the name asked for.
+	if held, err := leafen.HeldBeforeServerUses(event, domain); held {
+		return err
+	}
 	now := time.Now().UTC().UnixMilli()
 	// The domain's name servers answer in their own time; kept after it is the one domain.
 	leafen.GiveTurnsBack(event.Request)

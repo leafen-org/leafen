@@ -37,9 +37,10 @@ export function dropTargetForFiles(args: TargetArgs) {
  * another such place, the innermost place takes the drop and is the one
  * shown as over, so the place around it doesn't take the same file again
  * (otherwise a file let go on the image window's upload button made
- * two images).
+ * two images). A folder is among the files, as the browser gives it — a file
+ * that can't be read —, and with it the folder itself, to read what it holds.
  */
-export function useFileDrop(take: (files: File[]) => void, { canDrop, onOver }: {
+export function useFileDrop(take: (files: File[], folders: FileSystemDirectoryEntry[]) => void, { canDrop, onOver }: {
   /** Whether it takes this drag, by the kinds of data it carries; files at all by default. */
   canDrop?: (types: readonly string[]) => boolean;
   onOver?: (over: boolean) => void;
@@ -56,11 +57,17 @@ export function useFileDrop(take: (files: File[]) => void, { canDrop, onOver }: 
     onDrop: ({ source, location, self }) => {
       latest.current.onOver?.(false);
       if (!innermostPlace(location.current, self)) return;
-      const files = getFiles({ source });
-      if (files.length > 0) latest.current.take(files);
+      const files = getFiles({ source }), folders = foldersOf(source.items);
+      if (files.length > 0 || folders.length > 0) latest.current.take(files, folders);
     },
   }) : undefined, []);
 }
+
+/** The folders dropped, asked for while the drop lasts: it lets go of what it holds as it ends. */
+const foldersOf = (items: readonly DataTransferItem[]) => items.flatMap((item) => {
+  const entry = item.kind === "file" ? item.webkitGetAsEntry?.() : null;
+  return entry?.isDirectory ? [entry as FileSystemDirectoryEntry] : [];
+});
 
 const innermostPlace = (location: Location, self: TargetRecord) => location.dropTargets[0]?.element === self.element;
 

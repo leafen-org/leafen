@@ -28,11 +28,9 @@ func (run *Sockets) connect(ctx context.Context, opened *socket, entry *SocketEn
 			opened.held.release()
 		}
 	}()
-	if run.Closed != nil {
-		if err := run.Closed(); err != nil {
-			opened.Outcome = "not approved"
-			return WhyClosed, err.Error()
-		}
+	if err := run.carries(opened, "", login); err != nil {
+		opened.Outcome, opened.cause = "not approved", causeOf(err)
+		return whyOf(err, WhyClosed), err.Error()
 	}
 	if run.Logins.keepsHost(entry.Host) {
 		opened.Outcome = "refused"
@@ -52,6 +50,25 @@ func (run *Sockets) connect(ctx context.Context, opened *socket, entry *SocketEn
 		return WhyClosed, "apps' connections were turned off as it opened"
 	}
 	return "", ""
+}
+
+// carries has a socket stay open only while each credential named, "" for its
+// address alone, stands as it does now (Sockets.Stands), and answers why it may
+// not carry one, nil where it may.
+func (run *Sockets) carries(opened *socket, credentials ...string) error {
+	if run.Stands == nil {
+		return nil
+	}
+	for _, each := range credentials {
+		if slices.Contains(opened.carried, each) {
+			continue
+		}
+		opened.carried = append(opened.carried, each)
+		if err := opened.held.also(run.Stands(opened.to, each)); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // unopened is why an address wasn't connected to, "" where it was.
@@ -110,6 +127,7 @@ func (run *Sockets) loggedIn(ctx context.Context, opened *socket, entry *SocketE
 	}
 	user, password, err := run.Credentials.login(login)
 	if err != nil {
+		opened.cause = causeOf(err)
 		return whyOf(err, WhyNotSet), err.Error()
 	}
 	conn, rest, err := logIn(ctx, entry, opened.Address, user, password)
@@ -139,7 +157,7 @@ func (filler *Credentials) login(key string) (user, password string, err error) 
 	}
 	filler.mu.Lock()
 	defer filler.mu.Unlock()
-	values, err := filler.open(key)
+	values, err := filler.Open(key)
 	if err != nil {
 		return "", "", err
 	}

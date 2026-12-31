@@ -10,23 +10,31 @@ import type { DashboardWidgetMove } from "@/lib/dashboardWidgetMoves";
 import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
 import { placeAround, placeBeside, popoverPlacementStyle, popoverRectOf, type PopoverRect, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { readsRightToLeft } from "@/lib/readingDirection";
+import { pageHref } from "@/lib/navigation";
 import { useRouter } from "@/lib/router";
 import { DatabaseDataSourcesContext } from "./databaseDataSourcesContext";
-import { useDatabaseFullPageLink } from "./databaseFullPageLink";
+import { useDatabaseFullPageLink, useDatabaseOwnPage } from "./databaseFullPageLink";
 import { databaseViewLabels } from "./databaseViewLabels";
+import { databaseViewLinkId } from "./databaseViewShared";
 import styles from "./DatabaseDashboardWidgets.module.css";
 
 type Action = "source" | "edit" | "left" | "right" | "rows" | "sidebar" | "duplicate" | "remove";
 
 /**
  * Where a widget's "데이터 소스 보기" goes: a linked source's own database, or
- * this database alone at its view; null where neither has an address.
+ * this database's own page at its first view of the source that is no
+ * dashboard, on that page already too. With no such view an inline database
+ * opens alone at the dashboard, and one on its own page is open already: null
+ * then, and where neither has an address, as a source its reader may not open.
  */
 export function useDashboardSourceLinks() {
-  const sources = useContext(DatabaseDataSourcesContext), ownHref = useDatabaseFullPageLink();
+  const sources = useContext(DatabaseDataSourcesContext), ownHref = useDatabaseFullPageLink(), ownPage = useDatabaseOwnPage();
   return (widget: GraphView) => {
     const linked = sources?.linked.find(({ dataSourceId }) => dataSourceId === widget.dataSourceId);
-    return linked ? linked.href ?? null : ownHref;
+    if (linked) return linked.href ?? null;
+    const view = sources?.views?.find(({ dataSourceId, type }) => dataSourceId === widget.dataSourceId && type !== "dashboard");
+    if (!sources?.session || !view || !(ownHref || ownPage)) return ownHref;
+    return pageHref(databaseViewLinkId({ pageId: sources.pageId, blockId: sources.databaseId, ownPage }), new URLSearchParams({ v: view.id }));
   };
 }
 
@@ -36,8 +44,7 @@ const LINE_OF: Record<Action, MenuLine> = { source: "full", sidebar: "to-sidebar
 
 /**
  * A widget's options under its name: "데이터 소스 보기" first, opening its
- * source's database — a linked one's own, else this database alone at
- * its view — then, in Edit mode, "보기 편집"; "왼쪽으로 이동" / "오른쪽으로 이동" while a
+ * source's database (useDashboardSourceLinks), then, in Edit mode, "보기 편집"; "왼쪽으로 이동" / "오른쪽으로 이동" while a
  * neighbour stands that side and "행으로 이동"
  * opening the rows it can join and a new row of its own above or below while
  * its row holds another (dashboardWidgetMoves); "사이드바에 보기 추가"; and

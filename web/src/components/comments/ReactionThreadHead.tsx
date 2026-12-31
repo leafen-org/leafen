@@ -4,6 +4,7 @@ import type { CommentActorProfile } from "@/commentWire.generated";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import type { NativeComment } from "@/lib/commentService";
 import { koreanActorSubject } from "@/lib/koreanParticles";
+import { followed } from "../../../../shared-web/src/koreanParticles";
 import { personIsBot, personLabel, unknownPersonLabel } from "@/lib/peopleDirectory";
 import styles from "./ReactedHead.module.css";
 import { listed } from "@/lib/sentenceGap";
@@ -49,7 +50,7 @@ export function ReactionThreadFaces({ people, actorProfiles, className }: {
 type Named = { id: string; name: string; kind: "reader" | "person" | "unnamed" | "service" };
 
 // Korean's "and" after each: "나와", "〈name〉님과", "알 수 없는 사용자와",
-// and the pair after a connection's name, as its particles go (koreanParticles).
+// and the one that fits after a connection's name, as its particles go (koreanParticles).
 const KOREAN_AND = { reader: "와", person: "과", unnamed: "와", service: "와(과)" } as const;
 
 /** Names with what goes between them: Korean's "and" between two and commas between more, else the language's own. */
@@ -60,7 +61,7 @@ function joinedNames(items: readonly Named[], language: string): ReactNode[] {
       const last = index === items.length - 1;
       // The last one's "님" is in the subject after the names.
       const honorific = item.kind === "person" && !last ? "님" : "";
-      const joiner = last ? "" : items.length === 2 ? `${KOREAN_AND[item.kind]} ` : ", ";
+      const joiner = last ? "" : items.length === 2 ? `${followed(KOREAN_AND[item.kind], item.name)} ` : ", ";
       return <Fragment key={item.id || "reader"}>{name(item)}{honorific}{joiner}</Fragment>;
     });
   }
@@ -89,7 +90,7 @@ export function ReactionThreadWords({ people, userId, actorProfiles }: {
     return <Trans t={t} i18nKey="commentsPanel:card.reactedSelf" components={{ name: <b /> }} />;
   }
   const items: Named[] = self ? [{ id: "", name: t("peopleDirectory:you"), kind: "reader" }, ...others] : others;
-  const subject = i18n.language.startsWith("ko") ? koreanActorSubject(items[items.length - 1].kind) : "";
+  const subject = i18n.language.startsWith("ko") ? koreanActorSubject(items[items.length - 1].kind, items[items.length - 1].name) : "";
   return <Trans t={t} i18nKey="commentsPanel:card.reactedBy" count={items.length} values={{ subject }} components={{ names: items.length === 1
     ? <b data-person-card={items[0].id}>{items[0].name}</b>
     : <b>{joinedNames(items, i18n.language)}</b> }} />;

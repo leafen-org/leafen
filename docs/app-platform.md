@@ -51,7 +51,12 @@ names the people and groups who may use it, in the organization's settings ›
 Page plugins (`GET /organizations/{organizationId}/apps`, `PUT …/apps/{installId}/grant`),
 where they also set its strict mode and its oversight of every plugin action
 (`PUT …/apps/settings`);
-turned off, its data in the organization stays for when it is turned on again.
+turned off, its data in the organization stays for when it is turned on again,
+and so do the people and groups it is for. The plugin's row in Server admin ›
+Apps names the organizations that chose otherwise than everyone, and how many
+people and groups each chose. A plugin installed again after it was
+removed takes up each organization's choice, which its review says
+(`narrowBefore`, in how many organizations not everyone may use it).
 A plugin installed before new installs opened by default keeps each
 organization's choice as it was, closed where none was made: its answers
 (`POST /admin/apps/installs`, `grants`, `GET /admin/apps`) carry `next`, how to
@@ -137,9 +142,13 @@ connected to Leafen. See [Agents](apps.md#agents).
 
 ## 14. HTML in a page
 
-An uploaded HTML file shows in a page in the same sealed frame, with no
-channel and no access to Leafen, under a "User HTML" mark that an organization
-can turn off. See [Embed](guide/editor-blocks.md#embed-embed).
+An uploaded HTML file shows in a page in the same sealed frame, with no SDK
+and no access to Leafen, under a "User HTML" mark that an organization
+can turn off. The frame has no origin, so a browser gives it no storage: a
+script Leafen puts before the file stands in for `localStorage` and
+`sessionStorage`, up to 5 MB each, the first kept for the person, block and
+file on their device. It has no cookies, databases, caches or service workers.
+See [Embed](guide/editor-blocks.md#embed-embed).
 
 ## 15. Budgets and running plugins
 

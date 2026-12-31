@@ -20,7 +20,9 @@ import (
 // is checked after asking. No route asks before its handler runs any more
 // (2026-11-24: a guest link for another workspace's page asked its person
 // first and was refused only after their yes): a route that asks is marked
-// askedWhereItActs, and its handler asks once it has checked the request.
+// askedWhereItActs, or opensToMore where only an installed app's person is
+// asked (2026-12-30: such an app's person said yes to a guest the app was
+// refused then), and its handler asks once it has checked the request.
 
 // userKeyPendingAsk is a call's confirmation still to ask where its handler
 // acts.
@@ -35,6 +37,20 @@ type userKeyPendingAsk struct {
 	// publicOpened is how many pages and forms the change opens to the web
 	// again, said as it asks (sayPublicContentOpened).
 	publicOpened int
+	// connectionEnds is a connection the call disconnects and what ends with
+	// it, said as it asks (sayConnectionEnds).
+	connectionEnds connectionEndingSaid
+	// heldOpens are the places outside that what the call turns on sends to
+	// or shows, said as it asks (sayHeldOpens).
+	heldOpens []string
+	// way is what the call came by where that isn't a key but something an
+	// agent made, whose own would be asked: it is refused there (madeLoginKinds).
+	way madeWayKind
+	// more is what it says besides, of a link things go or come by (share_by_link_asks.go).
+	more askedMore
+	// goes are where what the call turns on goes by itself, which its request
+	// doesn't name, said as it asks (sayGoesTo).
+	goes []outsideGoing
 }
 
 type userKeyPendingAskKey struct{}
@@ -55,17 +71,10 @@ func askBeforeActing(event *core.RequestEvent) (bool, error) {
 		return false, nil
 	}
 	pending.asked = true
-	return requireUserKeyConfirmation(event, pending.authority, pending.rule, pending.body)
-}
-
-// askingNoOne is where a handler that checked its request found nothing in
-// it that can't be taken back — a hook's first secret, which only a second
-// making ends, as the screen asks only for that one — so a key's call goes
-// on without its person's yes, and nothing acted unasked.
-func askingNoOne(event *core.RequestEvent) {
-	if pending, ok := event.Request.Context().Value(userKeyPendingAskKey{}).(*userKeyPendingAsk); ok {
-		pending.asked = true
+	if pending.way != "" {
+		return true, refuseMadeWay(event, pending.way)
 	}
+	return requireUserKeyConfirmation(event, pending.authority, pending.rule, pending.body)
 }
 
 // userKeyAsksWhereItActs says the call is a key's still to ask its person
@@ -107,9 +116,28 @@ func rehearseBeforeAsking(event *core.RequestEvent, act func(txApp core.App) err
 	return err
 }
 
+// askAsMade asks a key's person about a change of one transaction once
+// rehearsing it refused nothing, for a function that makes it under locks of
+// its own: errUserKeyAsked where the call was answered here.
+func askAsMade(event *core.RequestEvent) func(change func(txApp core.App) error) error {
+	return func(change func(txApp core.App) error) error {
+		if err := rehearseBeforeAsking(event, change); err != nil {
+			return err
+		}
+		if asked, err := askBeforeActing(event); asked {
+			return errors.Join(errUserKeyAsked, err)
+		}
+		return nil
+	}
+}
+
+// askedOfNoOne is that for a change of the server's own, or asked about before.
+func askedOfNoOne(func(txApp core.App) error) error { return nil }
+
 // noteUserKeyActedUnasked logs a confirmed call that went through without
 // its handler asking: a route marked askedWhereItActs whose handler never
-// calls askBeforeActing.
+// calls askBeforeActing. The web build's checks find such a handler before
+// it runs (scripts/native-operation-inputs, asked_routes.go).
 func noteUserKeyActedUnasked(event *core.RequestEvent, pending *userKeyPendingAsk) {
 	if pending == nil || pending.asked || pending.opening || event.Status() >= http.StatusBadRequest {
 		return

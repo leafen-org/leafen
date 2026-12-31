@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { onCommentRevision } from "@/lib/commentRevisionEvents";
-import { announceUnreadCountChange, onNoticeArrival } from "@/lib/noticeArrivals";
+import { announceUnreadCountChange, onNoticeArrival, onOwnUnreadChange } from "@/lib/noticeArrivals";
 import { onWindowReturn } from "@/lib/windowReturn";
 import { afterOwnWrites } from "@/lib/ownWritesInFlight";
 import type {
@@ -72,20 +72,17 @@ export function createSidebarUnreadRefreshCoordinator({
   let currentWorkspaceId: string | undefined;
   let inboxOpen: boolean | undefined;
   let mounted = false;
-  // A switch made while the workspace being left still reads: the new
-  // workspace reads once that read settles, within the lane bound.
+  // A read asked for while the workspace just left still reads — by the switch
+  // itself, or by anything after it (the inbox closing, a notice, a comment,
+  // the window coming back, the clock): the workspace shown reads once that
+  // read settles, within the lane bound.
   let owedRefresh = false;
 
-  const laneFor = (workspaceId: string, replaceableWorkspaceId?: string) => {
+  /** The workspace's lane, or none while the bound's lanes all belong to workspaces left that still read. */
+  const laneFor = (workspaceId: string): UnreadRefreshLane | null => {
     const existing = lanes.get(workspaceId);
     if (existing) return existing;
-    if (replaceableWorkspaceId) {
-      const replaceable = lanes.get(replaceableWorkspaceId);
-      if (replaceable && !replaceable.active) lanes.delete(replaceableWorkspaceId);
-    }
-    if (lanes.size >= bounds.maxLanes) {
-      throw new RangeError("Unread refresh lane capacity exceeded.");
-    }
+    if (lanes.size >= bounds.maxLanes) return null;
     const lane: UnreadRefreshLane = { retryAfterFailure: false };
     lanes.set(workspaceId, lane);
     return lane;
@@ -156,6 +153,10 @@ export function createSidebarUnreadRefreshCoordinator({
     const workspaceId = currentWorkspaceId;
     if (!mounted || !workspaceId) return;
     const lane = laneFor(workspaceId);
+    if (!lane) {
+      owedRefresh = true;
+      return;
+    }
     if (lane.active) {
       if (mode === "fresh") lane.trailingGeneration = currentGeneration;
       return;
@@ -181,15 +182,6 @@ export function createSidebarUnreadRefreshCoordinator({
     setWorkspace(workspaceId: string | undefined, refreshWhenVisible: boolean) {
       const changed = currentWorkspaceId !== workspaceId;
       const previousWorkspaceId = currentWorkspaceId;
-      let admitted = true;
-      if (changed && workspaceId && refreshWhenVisible) {
-        try {
-          laneFor(workspaceId, previousWorkspaceId);
-        } catch (error) {
-          if (!(error instanceof RangeError)) throw error;
-          admitted = false;
-        }
-      }
       if (changed) {
         currentWorkspaceId = workspaceId;
         currentGeneration += 1;
@@ -199,16 +191,11 @@ export function createSidebarUnreadRefreshCoordinator({
         }
       }
       if (!workspaceId || !refreshWhenVisible) return;
-      if (!admitted) {
-        owedRefresh = true;
-        return;
-      }
       owedRefresh = false;
 
       // Re-entering a workspace whose older generation is still active requires
       // one post-settlement read; a normal StrictMode replay simply joins it.
-      const lane = laneFor(workspaceId);
-      refresh(changed && lane.active ? "fresh" : "normal");
+      refresh(changed && laneFor(workspaceId)?.active ? "fresh" : "normal");
     },
     setInboxOpen(open: boolean) {
       if (inboxOpen === undefined) {
@@ -225,8 +212,23 @@ export function createSidebarUnreadRefreshCoordinator({
     refreshNormal() {
       refresh("normal");
     },
-    markAllReadOptimistically() {
-      if (mounted && currentWorkspaceId) show(currentWorkspaceId, 0);
+    /**
+     * What the person just did in this tab's inbox to the unread count: by how
+     * many it changes, or none left. The badge shows it with the line itself,
+     * and is read again once the server has it — or has refused it, the count
+     * coming back with the line. Only a count the server gave goes to the other
+     * tabs, whose open inboxes read their list again on it, and tells this
+     * tab's: its list is what changed the count.
+     */
+    changeByOwnHand(workspaceId: string, by: number | "none") {
+      if (!mounted || currentWorkspaceId !== workspaceId) return;
+      const unread = by === "none" ? 0 : Math.max(0, (shown.get(workspaceId) ?? 0) + by);
+      if (shown.has(workspaceId) || by === "none") {
+        shown.set(workspaceId, unread);
+        shownAt.set(workspaceId, Date.now());
+        onUnreadChange(unread);
+      }
+      refresh("fresh");
     },
     /** A count the person's other tab knew, shown here when it is newer. */
     adopt(workspaceId: string, unread: number, at: number) {
@@ -344,19 +346,6 @@ export function useSidebarUnreadRefresh({
     };
   }, [coordinator, workspaceId]);
 
-  useEffect(() => {
-    if (!workspaceId) return;
-    let timer: number | undefined;
-    const onReadChanged = (event: Event) => {
-      const detail = (event as CustomEvent<{ allRead?: boolean }>).detail;
-      if (detail?.allRead) coordinator.markAllReadOptimistically();
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => coordinator.refreshFresh(), 2000);
-    };
-    window.addEventListener("leafen:updates-read-changed", onReadChanged);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("leafen:updates-read-changed", onReadChanged);
-    };
-  }, [coordinator, workspaceId]);
+  // The person's own change in the inbox: with its line, not once the server has answered.
+  useEffect(() => onOwnUnreadChange(({ workspaceId: changedIn, by }) => coordinator.changeByOwnHand(changedIn, by)), [coordinator]);
 }

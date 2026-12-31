@@ -168,7 +168,8 @@ func readReadLog(event *core.RequestEvent) error {
 	recording := readLogRecording(event.App)
 	// Reading the log is itself recorded, before it is read.
 	if recording && scope.OrganizationID != "" {
-		if err := recordReadLogEvent(event.App, scope.OrganizationID, workspaceID, user.Id, readLogViewedAction, key, nil, now); err != nil {
+		if err := recordReadLogEvent(event.App, scope.OrganizationID, workspaceID, user.Id, readLogViewedAction, key,
+			map[string]any{"name": scope.Name}, now); err != nil {
 			return readLogRouteError(event, err, "record")
 		}
 	}
@@ -192,12 +193,13 @@ func readReadLog(event *core.RequestEvent) error {
 		Created  int64  `db:"created"`
 		Metadata string `db:"metadata_json"`
 		Name     string `db:"name"`
+		Email    string `db:"email"`
 		App      bool   `db:"reader_app"`
 	}{}
 	if err := event.App.DB().NewQuery(`
 		SELECT [[event]].[[id]], [[event]].[[actor_id]], [[event]].[[action]], [[event]].[[subject_type]], [[event]].[[subject_id]],
 			[[event]].[[created]], [[event]].[[metadata_json]],
-			COALESCE(NULLIF(trim([[user]].[[name]]), ''), [[user]].[[email]], '') AS [[name]],
+			COALESCE(` + accountNameSQL("user") + `, '') AS [[name]], COALESCE(` + accountEmailSQL("user") + `, '') AS [[email]],
 			` + integrationAccountSQL("[[event]].[[actor_id]]") + ` AS [[reader_app]]
 		FROM {{leafen_read_log_places}} [[place]]
 		JOIN {{leafen_organization_audit_events}} [[event]] ON [[event]].[[id]] = [[place]].[[event_id]]
@@ -218,7 +220,12 @@ func readReadLog(event *core.RequestEvent) error {
 		next := base64.RawURLEncoding.EncodeToString(encoded)
 		response.NextCursor = next
 	}
+	// A reader without a name goes by their address to whom it is shown: who keeps the organization's audit log, or as readerEmails says.
+	emailed := readerEmails(event.App, true, user.Id, workspaceID, nil)
 	for _, row := range rows {
+		if row.Name == "" && row.Email != "" && (scope.Compliance || emailed(row.ActorID)) {
+			row.Name = row.Email
+		}
 		metadata := struct {
 			Via    string `json:"via"`
 			How    string `json:"how"`

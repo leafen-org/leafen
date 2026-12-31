@@ -217,12 +217,13 @@ func notificationInboxWindowAfter(
 // undone, it comes back as it was, read or not, without being sent again.
 // A comment's notification shows while its comment is there, and a
 // comment's mention while the comment still names the person (2026-10-28: a
-// deleted comment's mention stayed in the inbox).
+// deleted comment's mention stayed in the inbox). A person property's shows
+// while the property still names the person (database_row_notification_named.go).
 func notificationShownSQL(notification string) string {
 	return "((" + notification + "[[actor_id]] != {:userId} OR " + notification + "[[kind]] = 'reminder' OR " +
 		notification + "[[activity_key]] LIKE 'automation-notification:%' OR " +
 		notification + "[[activity_key]] LIKE 'automation-paused:%') AND " + pageMentionShownSQL(notification) +
-		" AND " + commentShownSQL(notification) + ")"
+		" AND " + commentShownSQL(notification) + " AND " + personPropertyShownSQL(notification) + ")"
 }
 
 // commentShownSQL holds a comment's notification to its comment (by the
@@ -248,7 +249,7 @@ func pageMentionShownSQL(notification string) string {
 		outer = "{{leafen_notifications}}."
 	}
 	// Only a page text mention's key reads "mention:block:" (commentNotificationActivityKey);
-	// a person property's "mention" (database-person:) holds to no text.
+	// a person property's "mention" (database-person:) holds to its value (personPropertyShownSQL).
 	return "(" + outer + "[[activity_key]] NOT LIKE 'mention:block:%' OR EXISTS (" +
 		"SELECT 1 FROM {{leafen_page_person_mentions}} [[shown_mention]] " +
 		"WHERE [[shown_mention]].[[page_id]] IN (" + outer + "[[page_id]], " +
@@ -375,7 +376,7 @@ func readNotificationInboxFilteredSnapshotInTransaction(
 	if err := markResolvedNotificationThreads(app, workspaceID, response.Items); err != nil {
 		return notificationInboxResponse{}, err
 	}
-	markSuggestionNotices(app, response.Items)
+	markSuggestionNotices(app, principalID, response.Items)
 	return response, nil
 }
 
@@ -409,7 +410,8 @@ func markResolvedNotificationThreads(app core.App, workspaceID string, items []n
 		resolved[row.ID] = true
 	}
 	for index := range items {
-		items[index].Resolved = resolved[items[index].CommentID]
+		// A line with others still open says those instead (markNotificationGroups).
+		items[index].Resolved = resolved[items[index].CommentID] && items[index].Discussions == 0
 	}
 	return nil
 }

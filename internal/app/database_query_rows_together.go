@@ -4,6 +4,7 @@ import (
 	"errors"
 	"runtime"
 	"sync"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
@@ -50,8 +51,51 @@ func (together *databaseRowsTogether) compute(
 // from there (a formula's value may be 10,000,000 characters).
 const databaseQueryTurnComputedBytes = 64 << 20
 
+// databaseQueryStop is where rows worked out one after another end, always
+// with one: at a time, once `least` of them are, or at an amount of computed
+// text. Without a time they end after the formulas a turn evaluates
+// (databaseQueryTurnRows) and the text it holds.
+type databaseQueryStop struct {
+	at    time.Time
+	least int
+	bytes int
+}
+
+// past reports rows worked out, holding so much text, end there.
+func (stop databaseQueryStop) past(rows, held int) bool {
+	if stop.at.IsZero() {
+		return rows > 0 && held >= databaseQueryTurnComputedBytes
+	}
+	return rows > 0 && (held >= stop.bytes || rows >= stop.least && !time.Now().Before(stop.at))
+}
+
+// after is where the rows after count of them end, evaluated those the query
+// keeps.
+func (stop databaseQueryStop) after(count int, evaluated []databaseQueryEvaluatedRow) databaseQueryStop {
+	stop.least -= count
+	for _, row := range evaluated {
+		stop.bytes -= databaseQueryRowBytes(row.Row)
+	}
+	return stop
+}
+
+// next is how many rows after those walked since started to read for at once,
+// with the rows they relate to: as many as the time left is enough for at the
+// pace of those, none where the rows end. Read for a window of a hundred at
+// first, rows of slow formulas had theirs read again by each turn for some
+// ten of them: 400 rows of ten formulas over ten long related texts each took
+// 4.1 s to sort, not 2.7 s, and another person's change waited 0.38 s beside
+// four such queries, not 0.25 s.
+func (stop databaseQueryStop) next(walked int, started time.Time) int {
+	if stop.at.IsZero() || stop.past(1, 0) {
+		return 0
+	}
+	left, took := time.Until(stop.at), max(time.Since(started), 1)
+	return max(1, stop.least, int(float64(walked)*float64(left)/float64(took)))
+}
+
 // evaluateDatabaseQueryRows evaluates the rows in order and says how many it
-// did.
+// did, up to where the context has them stop.
 func evaluateDatabaseQueryRows(
 	rows []storedDatabaseQueryRow,
 	dependencyValues map[string]storedDatabaseQueryRow,
@@ -63,7 +107,7 @@ func evaluateDatabaseQueryRows(
 	context.Together = &databaseRowsTogether{}
 	context.primeRelationCells(databaseQueryWindowCells(rows, nil))
 	for index, stored := range rows {
-		if held >= databaseQueryTurnComputedBytes {
+		if context.Stop.past(index, held) {
 			return result, index, nil
 		}
 		evaluated, accepted, err := evaluateDatabaseQueryRow(

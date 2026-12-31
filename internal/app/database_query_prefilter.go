@@ -61,8 +61,10 @@ func planDatabaseQueryPrefilter(
 	for _, filter := range group.Filters {
 		property, ok := context.PropertiesByID[filter.PropertyID]
 		// One whose values are closed to the person is read as none by the evaluator (rowAsCompared).
+		// One whose type is changing has cells of the type it had, which the
+		// evaluator reads as the new one (database_property_conversion_ahead.go).
 		if !ok || (filter.Operator != "equals" && filter.Operator != "contains") ||
-			context.Access.restricted(context.DataSourceID, filter.PropertyID) {
+			context.Access.restricted(context.DataSourceID, filter.PropertyID) || context.Converting[filter.PropertyID] {
 			prefilter.exact = false
 			continue
 		}
@@ -167,15 +169,23 @@ func (prefilter databaseQueryPrefilter) kept(propertyID string, targets []string
 
 // databaseQuerySourceScope is the rows a query reads after its cursor: its
 // data source's rows in its subitem and archive scope, outside the trash.
-func databaseQuerySourceScope(job storedDatabaseQueryJob, input databaseQueryRequest) (string, dbx.Params) {
+func databaseQuerySourceScope(app core.App, job storedDatabaseQueryJob, input databaseQueryRequest) (string, dbx.Params, error) {
 	params := dbx.Params{
 		"owner": job.ContentOwnerID, "pageId": job.PageID,
 		"dataSourceId": job.DataSourceID, "position": job.SourcePosition, "rowId": job.SourceID,
+	}
+	pages, err := databasePartPagesSQL(app, params, "pageId")
+	if err != nil {
+		return "", nil, err
 	}
 	scope := ""
 	switch input.SubitemScope {
 	case databaseSubitemScopeParents:
 		scope = " AND [[row]].[[subitem_parent_id]] = ''"
+		if job.onlyRows != nil {
+			// One under an item closed to its reader stands among the first.
+			scope = " AND ([[row]].[[subitem_parent_id]] = '' OR [[row]].[[subitem_parent_id]] NOT IN (SELECT [[value]] FROM json_each({:onlyRows})))"
+		}
 	case databaseSubitemScopeChildren:
 		scope = " AND [[row]].[[subitem_parent_id]] = {:subitemParentId}"
 		params["subitemParentId"] = *input.SubitemParentID
@@ -183,27 +193,58 @@ func databaseQuerySourceScope(job storedDatabaseQueryJob, input databaseQueryReq
 	// A database page's archive state is on its page record.
 	scope += databaseRowArchiveScopeSQL(input.ArchiveScope, "[[row_record]]")
 	scope += " AND " + databaseRowNotTrashedSQL("[[row]].[[id]]")
-	params["hiddenRows"] = "[]"
+	if err := job.bindRowSight(app, params); err != nil {
+		return "", nil, err
+	}
 	if len(job.hiddenRows) > 0 {
-		encoded, _ := json.Marshal(job.hiddenRows)
 		scope += " AND [[row]].[[id]] NOT IN (SELECT [[value]] FROM json_each({:hiddenRows}))"
-		params["hiddenRows"] = string(encoded)
+	}
+	if job.onlyRows != nil {
+		scope += " AND [[row]].[[id]] IN (SELECT [[value]] FROM json_each({:onlyRows}))"
 	}
 	return databaseQueryRowsFromSQL + `
-		WHERE [[row]].[[owner]] = {:owner} AND [[row]].[[page_id]] = {:pageId}
+		WHERE [[row]].[[owner]] = {:owner} AND [[row]].[[page_id]] IN (` + pages + `)
 			AND [[row]].[[data_source_id]] = {:dataSourceId}` + scope + `
-			AND ([[row]].[[position]] > {:position} OR ([[row]].[[position]] = {:position} AND [[row]].[[id]] > {:rowId}))`, params
+			AND ([[row]].[[position]] > {:position} OR ([[row]].[[position]] = {:position} AND [[row]].[[id]] > {:rowId}))`, params, nil
 }
 
 // databaseQueryReaderChildCountSQL is how many sub-items [[row]] has to the
 // query's reader: not those in the trash or hidden from them
-// ({:hiddenRows}). Every row a query answers counts them so, however it is
+// ({:hiddenRows}), and of a source closed to them, those they open alone
+// ({:onlyRows}). Every row a query answers counts them so, however it is
 // worked out (databaseQuerySourceHeadersSQL, loadDatabaseQuerySourceRowsByID).
-var databaseQueryReaderChildCountSQL = `[[row]].[[subitem_child_count]] - ` + databaseRowTrashedChildrenSQL("[[row]]") + ` - (
-				SELECT COUNT(*) FROM json_each({:hiddenRows}) AS [[hidden]]
-				JOIN {{leafen_database_rows}} AS [[hidden_child]] ON [[hidden_child]].[[id]] = [[hidden]].[[value]]
-				WHERE [[hidden_child]].[[subitem_parent_id]] = [[row]].[[id]] AND ` + databaseRowNotTrashedSQL("[[hidden_child]].[[id]]") + `
+var databaseQueryReaderChildCountSQL = `CASE WHEN {:readsOnly} THEN ` + databaseQueryChildrenAmongSQL("{:onlyRows}") + ` ELSE
+				[[row]].[[subitem_child_count]] - ` + databaseRowTrashedChildrenSQL("[[row]]") + ` - ` + databaseQueryChildrenAmongSQL("{:hiddenRows}") + ` END`
+
+// databaseQueryChildrenAmongSQL is how many sub-items of [[row]] out of the
+// trash are of the items the list binds. They are found by the item they are
+// under (+ keeps the list from leading): a list of thousands was gone
+// through for every item read.
+func databaseQueryChildrenAmongSQL(list string) string {
+	return `(
+				SELECT COUNT(*) FROM {{leafen_database_rows}} AS [[child]]
+				WHERE [[child]].[[owner]] = [[row]].[[owner]] AND [[child]].[[page_id]] IN ({:pageId}, {:otherPage})
+					AND [[child]].[[data_source_id]] = [[row]].[[data_source_id]] AND [[child]].[[subitem_parent_id]] = [[row]].[[id]]
+					AND +[[child]].[[id]] IN (SELECT [[value]] FROM json_each(` + list + `)) AND ` + databaseRowNotTrashedSQL("[[child]].[[id]]") + `
 			)`
+}
+
+// bindRowSight binds which rows of its source the job's principal reads: all
+// but the hidden ones, or those they open alone; and the page its sub-items
+// stand on beside {:pageId}, where the source is held apart (undo_hold_apart.go).
+func (job storedDatabaseQueryJob) bindRowSight(app core.App, params dbx.Params) error {
+	stands, err := heldDatabaseStands(app)
+	if err != nil {
+		return err
+	}
+	list := func(ids []string) string {
+		encoded, _ := json.Marshal(append([]string{}, ids...))
+		return string(encoded)
+	}
+	params["hiddenRows"], params["onlyRows"], params["readsOnly"] = list(job.hiddenRows), list(job.onlyRows), job.onlyRows != nil
+	params["otherPage"] = stands[job.DataSourceID].Other
+	return nil
+}
 
 // databaseQueryRowsFromSQL is the rows a query reads, each with its page and
 // its page's record, where databaseQueryRowRecordSQL finds them.
@@ -238,7 +279,10 @@ func countDatabaseQuerySourceWindow(
 	input databaseQueryRequest,
 	prefilter databaseQueryPrefilter,
 ) (databaseQueryWalk, error) {
-	from, params := databaseQuerySourceScope(job, input)
+	from, params, err := databaseQuerySourceScope(app, job, input)
+	if err != nil {
+		return databaseQueryWalk{}, err
+	}
 	for key, value := range prefilter.params {
 		params[key] = value
 	}
@@ -301,7 +345,10 @@ func loadDatabaseQuerySourceWindow(
 		rows, err := loadDatabaseQuerySourceRowHeaders(app, job, input)
 		return rows, databaseQueryWalk{end: len(rows) < databaseQuerySourceRowsPerTurn}, err
 	}
-	from, params := databaseQuerySourceScope(job, input)
+	from, params, err := databaseQuerySourceScope(app, job, input)
+	if err != nil {
+		return nil, databaseQueryWalk{}, err
+	}
 	for key, value := range prefilter.params {
 		params[key] = value
 	}

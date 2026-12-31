@@ -147,8 +147,8 @@ const SETTINGS_SEARCH_ROWS: Record<SettingsSection, readonly SearchRow[]> = {
   analytics: [["workspaceAnalytics:title"]],
   // The workspace's usage, and the organization's with its limit for those
   // who manage its billing (WorkspaceUsageReport).
-  usage: [["usageStorage"], ["filesTile"], ["pendingTile", "usagePendingDescription"], ["workspacesTile", undefined, billing],
-    ["storageLimitField", "usageLimitDescription", billing], ["workspaceContentTitle", "serverConsole:workspaceContent.notice"]],
+  usage: [["usageStorage"], ["filesTile"], ["pendingTile", "usagePendingDescription", owner], ["workspacesTile", undefined, billing],
+    ["storageLimitField", "usageLimitDescription", billing], ["workspaceContentTitle", "serverConsole:workspaceContent.notice", owner]],
   integrations: [
     ...onTab("connectionsInstalledTab", [["connectionsInstalledTitle", "connectionsInstalledDescription"]]),
     ...onTab("connectionsManageTab", [["allConnectionsTitle", "allConnectionsDescription"],
@@ -168,7 +168,7 @@ const SETTINGS_SEARCH_ROWS: Record<SettingsSection, readonly SearchRow[]> = {
   developer: [["personalAccessTokenCreateTitle", "personalAccessTokenCreateDescription"], ["developerModeField", "developerModeDescription"]],
   teamspaces: [["teamspacesOwnersOnly"]],
   "sharing-security": [
-    ...onTab("securityTabGeneral", [["disablePublicSharing", "disablePublicSharingDescription"], ["disableCrossWorkspaceCopies"], ["disableExports"],
+    ...onTab("securityTabGeneral", [["disablePublicSharing"], ["disableCrossWorkspaceCopies"], ["disableExports"],
       ["viewLinksTitle"], ["viewLinksLabel"], ["viewLinkSingleUseOnlyLabel"], ["viewLinkWithoutSecretLabel"], ["viewLinkMaxSecondsLabel"],
       ["userHtmlTitle"], ["userHtmlLabel"]]),
     ["membersGuestsTitle"],
@@ -291,7 +291,7 @@ const SETTINGS_SEARCH_ROWS: Record<SettingsSection, readonly SearchRow[]> = {
 // Other names people look for a section or a row by, which only the search
 // reads: what it was called before, or what others call it.
 const ALSO_SECTIONS: Partial<Record<SettingsSection, string>> = { preferences: "preferences", analytics: "analytics", identity: "identity" };
-const ALSO_ROWS = new Set<SearchKey>(["preferredName", "startPageField", "peopleDirectoryField", "peopleHoverCardsField", "sidebarPresetsTitle", "usageStorage"]);
+const ALSO_ROWS = new Set<SearchKey>(["disablePublicSharing", "preferredName", "startPageField", "peopleDirectoryField", "peopleHoverCardsField", "sidebarPresetsTitle", "usageStorage", "enterpriseExportDiscovery", "enterpriseLegalHoldsRow"]);
 
 export type SettingsSearchResult = {
   section: SettingsSection;

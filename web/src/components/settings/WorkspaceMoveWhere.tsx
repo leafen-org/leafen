@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { displayDateTime } from "@/lib/displayDate";
 import { countText } from "@/lib/i18n";
 import { pageHref } from "@/lib/navigation";
-import { openMovedServer } from "@/lib/profileSwitch";
+import { openMovedWorkspace } from "@/lib/movedWorkspace";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import type { WorkspaceMoveChanged, WorkspaceMoveOut } from "@/workspaceMoveApi";
 import { styles } from "./workspaceSettingsOverviewStyles";
@@ -39,7 +39,7 @@ export function WorkspaceMoveWhere({ move, busy, onSay, children }: {
     </button>
   );
   const open = (
-    <button type="button" className={styles.primaryButton} onClick={() => openMovedServer(address)} data-workspace-move-open>{t("move.openNew")}</button>
+    <button type="button" className={styles.primaryButton} onClick={() => openMovedWorkspace(address)} data-workspace-move-open>{t("move.openNew")}</button>
   );
   if (where === "said-there") return <>
     <p>{t("move.saidThere", { address })}</p>

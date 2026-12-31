@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { i18next } from "@/i18n";
-import { DotsHorizontal, X } from "@/icons/leafen";
+import { DotsHorizontal, RoundCloseIcon } from "@/icons/leafen";
+import { useEdgeFadeAsSized } from "@/lib/edgeFade";
 import { placeAround, placeBeside, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { PopoverLayer } from "@/lib/popoverLayer";
 import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
@@ -86,7 +87,8 @@ export function FormAddQuestionMenu({
   const { t } = useTranslation(["formView", "common"]);
   // A form's title question is "제목".
   const kindName = (type: PropertyType) => type === "title" ? t("formView:titleKind") : localizedPropertyTypeLabel(type);
-  const menu = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLDivElement>(null), list = useRef<HTMLDivElement>(null);
+  useEdgeFadeAsSized(list, 1.7);
   // Five of the properties, then "N개 더 보기" for the rest.
   const [allShown, setAllShown] = useState(false);
   const shown = allShown ? properties : properties.slice(0, EXISTING_SHOWN);
@@ -150,10 +152,10 @@ export function FormAddQuestionMenu({
     <PopoverLayer><div {...picker.menuProps} ref={menu} className={styles.addMenu} data-ringless="true" style={popoverPlacementStyle(place)}>
       <div className={styles.addMenuHeader}>
         <span>{t("formView:chooseType")}</span>
-        <button type="button" aria-label={t("common:actions.close")} onClick={onClose}><X size="tiny" aria-hidden="true" /></button>
+        <button type="button" aria-label={t("common:actions.close")} onClick={onClose}><RoundCloseIcon size="tiny" aria-hidden="true" /></button>
       </div>
-      {/* The head stays while the rows under it scroll. */}
-      <div className={styles.addMenuList}>
+      {/* The head stays while the rows under it scroll, fading out at an end they run on past. */}
+      <div ref={list} className={styles.addMenuList} data-edge-fade="">
         {questions.length > 0 ? head(t("formView:existingQuestions")) : null}
         {rows.filter((row) => row.kind === "question").map(item)}
         {properties.length > 0 ? head(t("formView:existingProperties")) : null}

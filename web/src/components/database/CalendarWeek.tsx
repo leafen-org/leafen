@@ -21,6 +21,7 @@ import { RowCommentCount } from "./RowCommentCount";
 import { RowTitleText } from "./RichTextCellText";
 import { rowOpenModeOfClick } from "./rowOpenClick";
 import { useRowDisplayTitle } from "./untitledRowName";
+import { RowOpener } from "./RowOpener";
 import { ownWords } from "@/lib/textDirection";
 
 // Each formatter made once a language (dateShapes.ts).
@@ -39,12 +40,16 @@ export type CalendarCardLook = {
   cardColor(row: Page): ConditionalColorMatch | null;
   pageIcons: boolean;
   cardTime(row: Page, continuesBefore: boolean, continuesAfter: boolean): string;
+  /** Whether its cards' ends drag to other days (useCalendarStretch). */
+  stretches: boolean;
 };
 
 /** What a week's days and cards do, the same functions for the calendar's life (they read its latest state). */
 export type CalendarWeekActions = {
   dayRef(key: string): RefCallback<HTMLElement>;
   cardRef(rowId: string): RefCallback<HTMLElement>;
+  /** An end of a row's card, "start:<row>" or "end:<row>". */
+  edgeRef(key: string): RefCallback<HTMLElement>;
   addOn(day: Date): void;
   openRow(rowId: string, mode: ReturnType<typeof rowOpenModeOfClick>): void;
   cardKey(row: Page, event: ReactKeyboardEvent<HTMLElement>): void;
@@ -82,7 +87,7 @@ type CalendarWeekProps = {
 export const CalendarWeek = memo(function CalendarWeek({ weekIndex, days, cards, heights, cardLine, shownMonth, todayKey, adds, dragOverKey, draggingRowId, look, act }: CalendarWeekProps) {
   const { t } = useTranslation(["calendarView", "common"]);
   const displayTitle = useRowDisplayTitle();
-  const { metaProps, presentation, pagesById, propertyValueContext, cardColor, pageIcons, cardTime } = look;
+  const { metaProps, presentation, pagesById, propertyValueContext, cardColor, pageIcons, cardTime, stretches } = look;
   const laneTop = (lane: number) => Array.from({ length: lane }, (_, index) => heights?.[index])
     .reduce<number>((sum, height) => sum + (height || cardLine) + 6, 0);
   // A week grows with its cards, however many a day has.
@@ -114,8 +119,10 @@ export const CalendarWeek = memo(function CalendarWeek({ weekIndex, days, cards,
                 const tint = cardColor(row);
                 const shownProps = rowCardProperties(row, metaProps, presentation);
                 const time = cardTime(row, Boolean(continuesBefore), Boolean(continuesAfter));
+                // The ends its date has in this week, each taken by its own edge.
+                const edges = !stretches || row.isLocked ? [] : [...(continuesBefore ? [] : ["start"]), ...(continuesAfter ? [] : ["end"])];
                 return (
-                  <button type="button" key={row.id} ref={act.cardRef(row.id)} className={styles.calendarCard} data-row-id={row.id}
+                  <RowOpener key={row.id} ref={act.cardRef(row.id)} className={styles.calendarCard} data-row-id={row.id}
                     data-card-choice={row.id} data-card-title={rowTitle}
                     data-calendar-week={weekIndex} data-calendar-lane={lane} data-calendar-span={span}
                     data-continues-before={continuesBefore ? "true" : undefined} data-continues-after={continuesAfter ? "true" : undefined}
@@ -138,7 +145,7 @@ export const CalendarWeek = memo(function CalendarWeek({ weekIndex, days, cards,
                     <span className={styles.calendarCardMeta}>
                       <PersonValueLookArea look="calendar">
                       {shownProps.map((property) =>
-                        <CardValueTip key={property.id} name={property.name}>
+                        <CardValueTip key={property.id} property={property}>
                         <span className={styles.calendarCardProp} data-prop-type={property.type}>
                         <PropValue context={propertyValueContext} row={row} prop={property} interactive={false} checkboxName />
                         </span>
@@ -147,7 +154,8 @@ export const CalendarWeek = memo(function CalendarWeek({ weekIndex, days, cards,
                       <CardSubitemMeta row={row} presentation={presentation} />
                     </span>
                     {shownProps.length ? <RowCommentCount rowId={row.id} line inset={0} insideButton /> : null}
-                  </button>
+                    {edges.map((side) => <span key={side} ref={act.edgeRef(`${side}:${row.id}`)} className={styles.calendarCardEdge} data-calendar-edge={side} aria-hidden="true" />)}
+                  </RowOpener>
                 );
               })}
             </div>

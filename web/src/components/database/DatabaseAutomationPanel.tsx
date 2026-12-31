@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
+import { StaysOffError } from "@/lib/heldThings";
 import { userErrorText } from "@/lib/settingsErrors";
 import { useShownChanges } from "@/lib/shownChanges";
 import { useMadeWithoutAnswer } from "@/lib/uncertainWrites";
@@ -387,7 +388,12 @@ export function DatabaseAutomationPanel({
     const done = () => { if (turning.current.get(automation.id) === sent) turning.current.delete(automation.id); };
     void sent.then(done, done);
     void sent.catch((reason: unknown) => {
-      if (operation.isCurrent()) setError(userErrorText(reason, t("databaseView:automationSaveFailed"), true));
+      if (!operation.isCurrent()) return;
+      if (reason instanceof StaysOffError) {
+        if (reason.settings) setEditing((open) => open ?? latestOf(automation));
+        return;
+      }
+      setError(userErrorText(reason, t("databaseView:automationSaveFailed"), true));
     });
   }
 

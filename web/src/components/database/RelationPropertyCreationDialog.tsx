@@ -1,28 +1,11 @@
 "use client";
-import { pagesByIdOf } from "@/lib/pageIndex";
-
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { createPortal, flushSync } from "react-dom";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { distinctPropertyName, type GraphProperty } from "@/contentGraph";
-import { useProductPages } from "@/components/product/productPagesContext";
 import { useSidebarLayout } from "@/components/shell/AppShell";
-import { newId } from "@/lib/ids";
-import { databaseSourcePlace } from "@/lib/pagePath";
-import { usePageNames } from "@/lib/pageNames";
-import { dataSourceDisplayTitle } from "../editor/databaseTitles";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { popoverPlacementStyle, usePopoverPlacement } from "@/lib/popoverPlacement";
-import {
-  createRelationPropertyOperationOwner,
-  createRelationPropertyCommand,
-  filterRelationDatabases,
-  prepareRelationDatabases,
-  type RelationDatabaseOption,
-  type RelationPropertyCommand,
-  type RelationPropertyCreationBounds,
-} from "@/lib/relationPropertyCreationModel";
 import { SwitchMark } from "@/components/Switch";
 import { SettingInfoTip } from "../IconTipButton";
 import { ArrowUpRightIcon, LinkedViewIcon } from "@/icons/leafen";
@@ -38,80 +21,38 @@ import { relationCreationPlace } from "./relationCreationPlace";
 import { databaseToolbarOf } from "./useDatabaseToolbarController";
 import { useDockedPanelTop } from "./useDockedPanelTop";
 import { useSettingsPlaceWindow } from "./relationSettingsPlace";
-import { EXISTING_COUNTED, useSourceListLimit } from "./linkableSources";
 import { SearchClearButton } from "../PageActionSearch";
+import { useRelationCreation, type RelationCreationAsk } from "./useRelationCreation";
 import styles from "./RelationPropertyCreationDialog.module.css";
 import dockColumn from "./dockedPanelColumn.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { PanelGuideLink } from "@/components/GuideHelp";
 
-export type RelationPropertyCreationSnapshot = {
-  databases: RelationDatabaseOption[];
-  snapshotIdentity: string;
-};
+export type { RelationPropertyCreationContext, RelationPropertyCreationSnapshot } from "./useRelationCreation";
 
-export type RelationPropertyCreationContext = {
-  bounds: RelationPropertyCreationBounds;
-  commit: (command: RelationPropertyCommand, signal: AbortSignal) => Promise<GraphProperty | null>;
-  identity: string;
-  notifyFailure: () => void;
-  // Finds databases on other pages the viewer can read, up to `upTo`
-  // searched or not; the snapshot holds the ones this page already shows.
-  searchDatabases?: (query: string, signal: AbortSignal, upTo?: number) => Promise<RelationDatabaseOption[]>;
-};
-
-const relationDatabaseSearchDelay = 150;
-
-export function RelationPropertyCreationDialog({
-  anchor,
-  context,
-  databaseId,
-  existingProperty,
-  initialName,
-  initialTarget,
-  onBack,
-  onCancel,
-  onCreated,
-  snapshot,
-  takenNames,
-}: {
+/** Which database a new relation is to, then its name, limit and related property, in a computer's window (useRelationCreation). */
+export function RelationPropertyCreationDialog({ anchor, onBack, onCancel, ...ask }: RelationCreationAsk & {
   /** What it was opened from, inside the database or its settings: where it opens follows (relationCreationPlace). */
   anchor?: HTMLElement | null;
-  context: RelationPropertyCreationContext;
-  databaseId: string;
-  existingProperty?: GraphProperty;
-  /** The name typed in the property menu before choosing "관계형". */
-  initialName?: string;
-  /** The database the relation is to, already chosen (a layout tab's "새 관계형 추가"). */
-  initialTarget?: RelationDatabaseOption;
   /** Opened from a screen of the view settings: the head's "←", back to that screen. */
   onBack?: () => void;
   /** Put away: by the keys, or by a press. */
   onCancel: (byKeys: boolean) => void;
-  onCreated?: (property: GraphProperty) => void;
-  snapshot: RelationPropertyCreationSnapshot;
-  /** The names its database's properties have, which a new one's is told apart from (proposedName). */
-  takenNames?: readonly string[];
 }) {
-  const { t } = useTranslation(["propertyTypeConfig", "rowProperties", "databaseView"]), pageNames = usePageNames();
+  const { t } = useTranslation(["propertyTypeConfig", "rowProperties", "databaseView"]);
   const { phone } = useSidebarLayout(true);
   const ownPage = useDatabaseOwnPage();
   const [where] = useState(() => relationCreationPlace(anchor, phone, ownPage));
-  const [targetDatabaseId, setTargetDatabaseId] = useState<string | null>(initialTarget?.id ?? null);
-  const [returnTarget, setReturnTarget] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
-  const { limit: shownCount, more: showMore, reset: showFirst } = useSourceListLimit(search);
-  const [propertyName, setPropertyName] = useState(initialTarget ? proposedName(relatedName(initialTarget)) : "");
-  const [twoWay, setTwoWay] = useState(false);
-  const [reciprocalName, setReciprocalName] = useState("");
-  const [limitOne, setLimitOne] = useState(existingProperty?.config?.limit === 1);
-  const [busy, setBusy] = useState(false);
+  const {
+    busy, create, search, setSearch, shownDatabases, more, showMore, none, targetDatabase, targetDatabaseId, self, targetName, returnTarget, chooseTarget,
+    returnToTargets, propertyName, setPropertyName, limitOne, setLimitOne, twoWay, setTwoWay, reciprocalName, setReciprocalName, reciprocalDefault,
+  } = useRelationCreation(ask);
+  const { context, databaseId } = ask;
   const busyRef = useRef(false);
   busyRef.current = busy;
   const searchRef = useRef<HTMLInputElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const relatedRef = useRef<HTMLInputElement>(null);
-  const operationOwner = useRef(createRelationPropertyOperationOwner());
   const dialogRef = useRef<HTMLDivElement>(null);
   const cancel = (byKeys = false) => { if (!busyRef.current) onCancel(byKeys); };
   // Over the screen it is a modal layer over the property menu: Escape
@@ -137,7 +78,7 @@ export function RelationPropertyCreationDialog({
   });
   const { zIndex } = useOverlayLayer(!popover, { kind: "dialog", ref: dialogRef, modal: where.kind === "modal",
     modalOwned: () => [dialogRef.current?.parentElement], onEscape: () => cancel(true) });
-  const dockTop = useDockedPanelTop(where.kind === "docked" ? where.dock : undefined, where.kind === "docked" && Boolean(where.dock), dialogRef, true);
+  const dockTop = useDockedPanelTop(where.kind === "docked" ? where.dock : undefined, where.kind === "docked" && Boolean(where.dock), dialogRef, "once");
   // In the settings' place the settings wait under it; a database's own page
   // narrows beside it, as beside its settings panel.
   useEffect(() => {
@@ -151,83 +92,7 @@ export function RelationPropertyCreationDialog({
     root.dataset.databaseViewSettingsOpen = "true";
     return () => { delete root.dataset.databaseViewSettingsOpen; };
   }, [where]);
-  // What the window makes its relation in. Not the database's snapshot: the
-  // relation made shows as a column before the server answers, which changes
-  // it, and the window then waited on.
-  const currentContext = useRef({ contextIdentity: context.identity, databaseId });
-  currentContext.current = { contextIdentity: context.identity, databaseId };
-
-  // What the workspace's search found, and for which search.
-  const [found, setFound] = useState<{ search: string; databases: RelationDatabaseOption[] }>({ search: "", databases: [] });
-  const foundDatabases = found.databases;
-  const pages = useProductPages()?.pages;
-  const pagesById = pagesByIdOf(pages ?? []);
-  const searchDatabases = context.searchDatabases;
-  useEffect(() => {
-    if (!searchDatabases) return;
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => {
-      searchDatabases(search.trim(), controller.signal, EXISTING_COUNTED)
-        .then((databases) => { if (!controller.signal.aborted) setFound({ search: search.trim(), databases }); })
-        .catch(() => { if (!controller.signal.aborted) setFound({ search: "", databases: [] }); });
-    }, relationDatabaseSearchDelay);
-    return () => {
-      controller.abort();
-      window.clearTimeout(timer);
-    };
-  }, [search, searchDatabases]);
-
-  const databases = useMemo(() => {
-    // The database itself first, then the others this page shows, then the ones found elsewhere, each with where it sits —
-    // the page's own named as the server names them, "… / A 및 B" while their database holds several.
-    const named = new Map(foundDatabases.map((found) => [found.id, found]));
-    const own = [...snapshot.databases].sort((left, right) => Number(right.id === databaseId) - Number(left.id === databaseId))
-      .map((database, position) => ({ ...database, sourceTitles: named.get(database.id)?.sourceTitles, databaseTitle: named.get(database.id)?.databaseTitle, position }));
-    const known = new Set(own.map(({ id }) => id));
-    const chosen = initialTarget && !known.has(initialTarget.id) ? [{ ...initialTarget, position: own.length }] : [];
-    if (initialTarget) known.add(initialTarget.id);
-    const merged = [
-      ...own,
-      ...chosen,
-      ...foundDatabases.filter(({ id }) => {
-        if (known.has(id)) return false;
-        known.add(id);
-        return true;
-      }),
-    ].slice(0, context.bounds.maxDatabases);
-    return prepareRelationDatabases(
-      merged.map((database) => ({ ...database, title: dataSourceDisplayTitle(database, database.sourceTitles?.length ?? 1), // untitled: relationDatabaseSearch
-        place: databaseSourcePlace(database.pageId, pagesById, database.sourceTitles, database.databaseTitle) ?? (database.where ? [database.where] : []) })),
-      context.bounds,
-    );
-  }, [context.bounds, databaseId, foundDatabases, initialTarget, pagesById, snapshot.databases]);
-  const targetDatabase = targetDatabaseId
-    ? databases.find((database) => database.id === targetDatabaseId)
-    : undefined;
-  const self = targetDatabase?.id === databaseId;
-  const filteredDatabases = useMemo(
-    () => filterRelationDatabases(databases, search, context.bounds,
-      searchDatabases && search.trim() && found.search === search.trim() ? found.databases.map(({ id }) => id) : undefined),
-    [context.bounds, databases, found, search, searchDatabases],
-  );
-  // Five listed before "N개 더 보기" (useSourceListLimit), which counts the rest of the hundred it holds or found and shows twenty more
-  // a press, a search the first twenty, the reach kept through searches, each source by its mark (DataSourceMark).
-  const listedDatabases = filteredDatabases.slice(0, EXISTING_COUNTED), shownDatabases = listedDatabases.slice(0, shownCount);
-  // The related property is named "{database}에 다시 관계됨" on its own database;
-  // on another database the server names it after this one.
-  const sourceDatabase = databases.find((database) => database.id === databaseId);
   const pairTip = t(self ? "propertyTypeConfig:relatedPropertyTip" : "propertyTypeConfig:twoWayRelationTip");
-  const reciprocalDefault = targetDatabase?.id === databaseId && sourceDatabase
-    ? t("propertyTypeConfig:relatedBackName", { name: pageNames.title(sourceDatabase), copied: true })
-    : sourceDatabase ? pageNames.title(sourceDatabase) : "";
-
-  useEffect(() => {
-    operationOwner.current.retire();
-    setBusy(false);
-  }, [context.identity, databaseId]);
-
-  useEffect(() => () => operationOwner.current.retire(), []);
-
   // What is typed as the window opens or its database is picked goes into the field it brings (focusOpenedField).
   useEffect(() => focusOpenedField(() => targetDatabaseId && targetDatabase ? nameRef.current : searchRef.current),
     [targetDatabase, targetDatabaseId]);
@@ -235,91 +100,12 @@ export function RelationPropertyCreationDialog({
   // what is typed goes into the related property's name.
   useEffect(() => { if (twoWay) relatedRef.current?.focus(); }, [twoWay]);
 
-  // A new relation is named after the database it is to, its source's emoji first where it has one; one to its own database is
-  // "관계된 {database}".
-  function relatedName(target: RelationDatabaseOption) {
-    const name = pageNames.title({ title: target.title, kind: "database" });
-    if (target.id === databaseId) return t("propertyTypeConfig:relatedName", { name, copied: true });
-    return target.mark?.iconType === "emoji" ? `${target.mark.icon} ${name}` : name;
-  }
-
-  // A new relation's name, told apart from one its database has with " 1", "
-  // 2" …, as it shows before it is added and as the server keeps
-  // it.
-  function proposedName(name: string) {
-    return existingProperty ? name : distinctPropertyName(name, new Set(takenNames?.map((taken) => taken.trim())));
-  }
-
-  // `back`: by the head's "←", to the database left and the name as it was.
-  function chooseTarget(id: string, back = false) {
-    const target = databases.find((database) => database.id === id);
-    if (!target) return;
-    setTargetDatabaseId(id);
-    setReturnTarget(null);
-    // A new relation keeps the name typed for it.
-    if (!back) setPropertyName(existingProperty?.name ?? proposedName(initialName?.trim() || relatedName(target)));
-    setTwoWay(false);
-    setReciprocalName("");
-  }
-
-  // Back to the databases, their search empty and their list from its start, the one left kept for the head's "←".
-  function returnToTargets() {
-    setReturnTarget(targetDatabaseId);
-    setTargetDatabaseId(null);
-    setSearch("");
-    showFirst();
-  }
-
-  function isCurrentOperation(operation: { isCurrent: () => boolean }) {
-    return operation.isCurrent()
-      && currentContext.current.contextIdentity === context.identity
-      && currentContext.current.databaseId === databaseId;
-  }
-
-  async function createRelation() {
-    if (!targetDatabase) return;
-    const operation = operationOwner.current.begin();
-    if (!operation) return;
-    const name = propertyName.trim() || initialName?.trim() || relatedName(targetDatabase);
-    setBusy(true);
-    try {
-      const command = createRelationPropertyCommand({
-        bounds: context.bounds,
-        contextIdentity: context.identity,
-        databaseId,
-        existingProperty,
-        limitOne,
-        mutationId: newId(),
-        name,
-        reciprocalName: twoWay ? reciprocalName.trim() || reciprocalDefault : undefined,
-        reciprocalPropertyId: twoWay ? newId() : undefined,
-        snapshotIdentity: snapshot.snapshotIdentity,
-        targetDatabaseId: targetDatabase.id,
-        twoWay,
-      });
-      const property = await context.commit(command, operation.signal);
-      if (!isCurrentOperation(operation)) return;
-      if (!property) {
-        context.notifyFailure();
-        return;
-      }
-      flushSync(() => onCreated?.(property)); // what it opens has the focus before the next key
-    } catch {
-      if (isCurrentOperation(operation)) context.notifyFailure();
-    } finally {
-      if (isCurrentOperation(operation)) {
-        operation.complete();
-        setBusy(false);
-      }
-    }
-  }
-
   if (typeof document === "undefined") return null;
 
   const enterCreates = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (!fieldEnter(event)) return;
     event.preventDefault();
-    void createRelation();
+    void create();
   };
   const style: CSSProperties | undefined = where.kind === "popover" ? popoverPlacementStyle(placement)
     : where.kind === "docked" ? { zIndex, ...(dockTop === null ? {} : { top: `max(var(--page-panel-top, var(--topbar-height)), ${dockTop}px)` }) }
@@ -357,13 +143,13 @@ export function RelationPropertyCreationDialog({
             {shownDatabases.map((database) => (
               <RelationCreateTargetRow key={database.id} database={database} own={database.id === databaseId} onChoose={chooseTarget} />
             ))}
-            {shownDatabases.length < listedDatabases.length && (
+            {more > 0 && (
               <button type="button" className={styles.relationCreateMore} onClick={showMore}>
                 <DotsHorizontal size="regular" aria-hidden="true" />
-                <span>{t("databaseView:showMoreDataSources", { count: listedDatabases.length - shownDatabases.length })}</span>
+                <span>{t("databaseView:showMoreDataSources", { count: more })}</span>
               </button>
             )}
-            {filteredDatabases.length === 0 && (
+            {none && (
               <div className={styles.relationCreateEmpty}>
                 {t("propertyTypeConfig:noDatabasesFound")}
               </div>
@@ -395,9 +181,9 @@ export function RelationPropertyCreationDialog({
               label={t("propertyTypeConfig:relationTarget")}
               icon={<LinkedViewIcon size="small" />}
               valueIcon={self || !targetDatabase ? undefined : <DataSourceMark source={targetDatabase.mark ?? {}} />}
-              value={self ? t("propertyTypeConfig:thisDatabaseSuffix") : pageNames.title(targetDatabase)}
+              value={targetName}
               disabled={busy}
-              onClick={returnToTargets}
+              onClick={() => returnToTargets()}
             />
             <MenuSelect
               ariaLabel={t("propertyTypeConfig:relationLimit")}
@@ -450,7 +236,7 @@ export function RelationPropertyCreationDialog({
             </label>
           )}
           <div className={styles.relationCreateActions}>
-            <button type="button" className={styles.relationCreateSubmit} disabled={busy || !propertyName.trim()} onClick={() => void createRelation()}>
+            <button type="button" className={styles.relationCreateSubmit} disabled={busy || !propertyName.trim()} onClick={() => void create()}>
               {t("propertyTypeConfig:addRelation")}
             </button>
           </div>

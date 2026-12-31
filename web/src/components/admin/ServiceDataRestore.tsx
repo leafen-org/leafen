@@ -76,12 +76,14 @@ export function useServiceDataName(session: Session, services: readonly Pick<Dat
  * how its last restore alone went, and "백업에서 복원", which picks a backup
  * that holds the service's data and hands it to the restore's confirmation.
  */
-export function ServiceDataRestore({ services, snapshots, locked, serviceName, nameOf, onChoose }: {
+export function ServiceDataRestore({ services, snapshots, unread, locked, serviceName, nameOf, onChoose }: {
   services: readonly DataService[];
   /** A service as the page names it (useServiceDataName). */
   serviceName: (service: string) => string;
-  /** The backups the restore lists, each naming the services it holds. */
-  snapshots: readonly Snapshot[];
+  /** The backups the restore lists, each naming the services it holds; null until they are read. */
+  snapshots: readonly Snapshot[] | null;
+  /** They couldn't be read, which the restore above says why: whether one holds a service isn't known. */
+  unread: boolean;
   /** While a restore runs or waits, no other is chosen. */
   locked: boolean;
   /** A backup as the restore's lines name it. */
@@ -91,7 +93,8 @@ export function ServiceDataRestore({ services, snapshots, locked, serviceName, n
   const { t } = useTranslation("serverConsole");
   const [picking, setPicking] = useState<string | null>(null);
   if (services.length === 0) return null;
-  const holding = (service: string) => snapshots.filter((snapshot) => snapshot.services?.includes(service));
+  const holding = (service: string) => (snapshots ?? []).filter((snapshot) => snapshot.services?.includes(service));
+  const held = (service: string) => (unread && !snapshots?.length ? "unread" : !snapshots || holding(service).length > 0 ? "" : "none");
   return (
     <section className={styles.section} aria-labelledby="administrator-service-data-title" data-service-data>
       <div id="administrator-service-data-title" className={styles.sectionTitle}>{t("serviceData.title")}</div>
@@ -99,7 +102,7 @@ export function ServiceDataRestore({ services, snapshots, locked, serviceName, n
       <div className={styles.settingRows}>
         {services.map((service) => (
           <SettingRow key={service.service} title={serviceName(service.service)} data-service-data-row={service.service}
-            data-service-maintenance={service.maintenance || undefined} description={<ServiceState service={service} nameOf={nameOf} held={holding(service.service).length > 0} />}>
+            data-service-maintenance={service.maintenance || undefined} description={<ServiceState service={service} nameOf={nameOf} without={held(service.service)} />}>
             <button type="button" className={styles.secondaryButton} disabled={locked || holding(service.service).length === 0}
               onClick={() => setPicking(service.service)} data-service-data-restore={service.service}>
               {t("serviceData.restore")}
@@ -132,7 +135,12 @@ export function AppsGoingBack({ session, service }: { session: Session; service:
 
 // Whether its file opened at this start, and why not, or was found damaged after; then its last restore alone, and
 // why it can't be restored now — said in the line, as a turned-off button shows no hint.
-function ServiceState({ service, nameOf, held }: { service: DataService; nameOf: (snapshot: string) => string; held: boolean }) {
+function ServiceState({ service, nameOf, without }: {
+  service: DataService;
+  nameOf: (snapshot: string) => string;
+  /** Why no backup is there to restore it from: none holds it, or they couldn't be read; "" where one is, or while they are read. */
+  without: "" | "none" | "unread";
+}) {
   const { t } = useTranslation("serverConsole");
   const restoredAt = service.lastRestoreAt ? displayDateTime(service.lastRestoreAt) || service.lastRestoreAt : "";
   return (
@@ -149,7 +157,7 @@ function ServiceState({ service, nameOf, held }: { service: DataService; nameOf:
         : <>{t("restore.restored", { time: restoredAt, name: nameOf(service.lastRestoreSnapshot ?? "") })} {t("serviceData.keptAside")}</>}</> : null}
       {restoredAt && service.lastRestoreFailed && service.lastRestoreError
         ? <><br />{service.lastRestoreCause === "held" ? t("restore.held") : t("schedule.failureReason", { reason: service.lastRestoreError })}</> : null}
-      {held ? null : <><br />{t("serviceData.noBackup")}</>}
+      {without ? <><br />{t(without === "none" ? "serviceData.noBackup" : "serviceData.backupsUnread")}</> : null}
     </>
   );
 }

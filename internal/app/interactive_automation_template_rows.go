@@ -28,8 +28,13 @@ type interactiveAutomationTemplateRowJobPayload struct {
 
 func queueInteractiveAutomationTemplateRows(app core.App, authorization pageAuthorization, plan interactiveAutomationPlan) error {
 	now := time.Now().UTC()
+	if len(plan.TemplateRows) > 0 {
+		if err := settleWriting(app, authorization.Workspace.WorkspaceID, authorization.Page.Id, "", nil); err != nil {
+			return err
+		}
+	}
 	for _, row := range plan.TemplateRows {
-		payload, err := json.Marshal(interactiveAutomationTemplateRowJobPayload{PrincipalID: authorization.Workspace.PrincipalID, Row: row, SystemAuthored: plan.SystemAuthored})
+		payload, err := jobPayload(app, interactiveAutomationTemplateRowJobPayload{PrincipalID: authorization.Workspace.PrincipalID, Row: row, SystemAuthored: plan.SystemAuthored})
 		if err != nil {
 			return err
 		}

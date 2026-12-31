@@ -3,11 +3,20 @@
     "label": "Auf Seite suchen"
   },
   "input": {
-    "placeholder": "Suchen/ersetzen …"
+    "placeholder": "Suchen/ersetzen …",
+    "replacement": "Ersetzen durch …"
   },
   "actions": {
     "previous": "Vorheriger Treffer",
     "next": "Nächster Treffer",
+    "replace": "Ersetzen",
+    "replaceOne": "Ersetzen",
+    "replaceAll": "Alle ersetzen",
     "close": "Suche schließen"
-  }
+  },
+  "replaced_one": "{{count}} Treffer ersetzt.",
+  "replaced_other": "{{count}} Treffer ersetzt.",
+  "replacedLeft_one": "{{count}} Treffer, der hier nicht ersetzt werden kann, etwa im Titel oder in einer Datenbank, bleibt unverändert.",
+  "replacedLeft_other": "{{count}} Treffer, die hier nicht ersetzt werden können, etwa im Titel oder in einer Datenbank, bleiben unverändert.",
+  "replaceNone": "Hier kann nichts ersetzt werden."
 }

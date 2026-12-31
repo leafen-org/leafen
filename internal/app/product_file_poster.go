@@ -86,12 +86,25 @@ func saveProductFilePoster(event *core.RequestEvent) error {
 	if !productFileIsVideo(record) {
 		return apiError(event, http.StatusBadRequest, errorCodeFilePosterInvalid, "Only a video has a still.")
 	}
+	readers, err := goesToFileReaders(event.App, record.GetString("workspace"), record.Id)
+	if err != nil {
+		return err
+	}
+	if held, err := heldBeforeOutside(event, readers...); held {
+		return err
+	}
 	fsys, err := event.App.NewFilesystem()
 	if err != nil {
 		return err
 	}
 	defer fsys.Close()
 	key := productFilePosterKey(record)
+	// Two people the video opens for at once each send its still.
+	giveBack, err := takeStoredFileTurn(event.Request.Context(), key)
+	if err != nil {
+		return err
+	}
+	defer giveBack()
 	if exists, err := fsys.Exists(key); err == nil && exists {
 		return event.NoContent(http.StatusNoContent)
 	}

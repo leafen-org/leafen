@@ -19,7 +19,7 @@ export function databaseRowCommentTransport(transport: CommentApi): CommentApi {
       transport.setDatabaseRowCommentReaction(session, rowId, commentId, input, signal)
     ),
     setPageReaction: (session, rowId, input, signal) => transport.setDatabaseRowPageReaction(session, rowId, input, signal),
-    resolvePageReactions: (session, rowId, signal) => transport.resolveDatabaseRowPageReactions(session, rowId, signal),
+    resolvePageReactions: (session, rowId, input, signal) => transport.resolveDatabaseRowPageReactions(session, rowId, input, signal),
     updateComment: (session, rowId, commentId, input, signal) => (
       transport.updateDatabaseRowComment(session, rowId, commentId, input, signal)
     ),
@@ -32,6 +32,9 @@ export function databaseRowCommentTransport(transport: CommentApi): CommentApi {
       deletionPages.set(response.deletion.id, response.deletion.pageId);
       return response;
     },
+    restoreComment: (session, rowId, commentId, input, signal) => (
+      transport.restoreDatabaseRowComment(session, rowId, commentId, input, signal)
+    ),
     readCommentDeletion: (session, rowId, jobId, signal) => (
       transport.readCommentDeletion(session, deletionPage(rowId, jobId), jobId, signal)
     ),

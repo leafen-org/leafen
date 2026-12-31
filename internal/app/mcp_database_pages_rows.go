@@ -18,10 +18,11 @@ import (
 // Notion's (createNotionDatabaseRowPages).
 
 // mcpDatabaseRowsPlan is what a call's checks found for its pages, by their
-// place in it: templates, icons and covers, the pages their bodies move in,
+// place in it: templates and what their pages are made without, icons and covers, the pages their bodies move in,
 // and what reading their values said.
 type mcpDatabaseRowsPlan struct {
 	templates     []notionPageTemplateRequest
+	leftOut       [][]mcpMarkdownWarning
 	presentations []notionPagePresentationRequest
 	moved         []mcpCreatePageMoves
 	sent          mcpSentReferences
@@ -38,13 +39,14 @@ func makeMCPDatabaseRows(
 	output := notionMCPCreatePagesOutput{Pages: make([]notionMCPCreatedPage, 0, len(definitions))}
 	creations := make([]notionDatabaseRowPageCreation, 0, len(definitions))
 	rowIDs := make([]string, 0, len(definitions))
+	ids := mcpCreatedRowIDs(ctx, dataSourceID, len(definitions))
 	for index, definition := range definitions {
 		// Sent again with its key, the call answers with the pages it made (mcp_tool_idempotency.go).
-		rowID, made, err := mcpCreatedRow(ctx, app, dataSourceID, index)
+		rowID, made, err := mcpCreatedRow(ctx, app, dataSourceID, ids[index])
 		if err != nil {
 			return notionMCPCreatePagesOutput{}, failedBecause(errMCPToolFailed, err)
 		}
-		output.said(index, plan.said[index].answer())
+		output.said(index, append(plan.said[index].answer(), plan.leftOut[index]...))
 		output.Pages = append(output.Pages, notionMCPCreatedPage{ID: rowID, URL: mcpPageURL(authority, rowID), Duplicate: made})
 		if made {
 			continue

@@ -1,0 +1,24 @@
+/* A row of a name and the choice made of it, read as words at the row's end
+   (AppSelect's "value"): an export's format, a connection's sign-in, who
+   reads a log. The choice shows whole in every language. The name has the
+   room it leaves and wraps between its words there; where even its longest
+   word finds no room, the choice stands at the end of a line of its own.
+   Only a choice longer than the whole row ends in "…". */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 12px;
+}
+
+.row > :first-child {
+  flex: 1 1 0;
+  min-width: min-content;
+}
+
+.row > :last-child {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-inline-start: auto;
+}

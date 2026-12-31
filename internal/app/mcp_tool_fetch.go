@@ -163,6 +163,12 @@ func fetchMCPNotionObject(
 	if err != nil {
 		return nil, notionMCPFetchOutput{}, failedBecause(errMCPToolFailed, err)
 	}
+	archived := ""
+	if !trash.Deleted && !trash.NoAncestors {
+		if archived, err = mcpArchivedSaid(app, authority, "page", record.Id); err != nil {
+			return nil, notionMCPFetchOutput{}, failedBecause(errMCPToolFailed, err)
+		}
+	}
 	shownAncestors := ancestors
 	if trash.NoAncestors {
 		shownAncestors = nil
@@ -171,7 +177,7 @@ func fetchMCPNotionObject(
 	// by their words (mcp_fetch_ancestor_blocks.go).
 	if !isDatabaseRowPageRecord(record) {
 		shownAncestors = mcpAncestorsShownForPage(shownAncestors)
-	} else if err := mcpAncestorBlockTitles(app, shownAncestors); err != nil {
+	} else if err := mcpAncestorBlockTitles(app, authority, shownAncestors); err != nil {
 		return nil, notionMCPFetchOutput{}, failedBecause(errMCPToolFailed, err)
 	}
 	if trash.Blank {
@@ -215,13 +221,17 @@ func fetchMCPNotionObject(
 	text, err := mcpPageFetchText(mcpFetchedPage{
 		URL: url, AsOf: personClockMillisOf(facts.LastEditedAt, authority.clock()), Emoji: emoji, Icon: icon, Deleted: trash.Deleted,
 		Discussions: discussions.text(), Ancestors: shownAncestors, Properties: properties, Content: page.Content, Schema: schema,
-		ValueNote: mcpFetchTextValueNote(properties),
+		ValueNote: mcpFetchTextValueNote(properties), Archived: archived,
 	})
 	if err != nil {
 		return nil, notionMCPFetchOutput{}, failedBecause(errMCPToolFailed, err)
 	}
+	notice, err := outsideNotice(app, record.Id)
+	if err != nil {
+		return nil, notionMCPFetchOutput{}, failedBecause(errMCPToolFailed, err)
+	}
 	return nil, notionMCPFetchOutput{
-		Metadata: notionMCPFetchMetadata{Type: "page"}, Title: title, URL: url, Text: text,
+		Metadata: notionMCPFetchMetadata{Type: "page"}, Title: title, URL: url, Text: text, Notice: notice,
 		Icon: icon, Cover: cover, Path: mcpAncestorPath(app, ancestors), FullWidth: &fullWidth,
 		SmallText: mcpPageSmallText(record), Font: mcpPageFont(record),
 		Verification: &facts.Verification, PageLastEditedAt: personClockMillisOf(facts.LastEditedAt, authority.clock()), Truncated: page.Truncated,

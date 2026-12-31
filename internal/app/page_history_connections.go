@@ -35,6 +35,20 @@ type pageHistoryConnection struct {
 	// App marks an app's connection — one registered with Leafen, granted the
 	// native API or installed here — rather than an agent's or a token's.
 	App bool
+	// agent is the agent's connection the call answers to for what it reads
+	// from outside and sends there (mcp_outside_words.go): its own, or the one
+	// that made what it came by, which way says (outside_made_ways.go); "" for
+	// a person's call and an app's.
+	agent string
+	way   madeWayKind
+	// outside is the call's, for what it would send outside.
+	outside *outsideTurn
+	// job marks a job's, and settled one whose call was asked already, or
+	// had nothing to be asked for (jobConnection.ConnectionSettled).
+	job, settled bool
+	// after says of a job's that its agent had read what came from outside
+	// within a day of the call (jobConnection.ConnectionAfter).
+	after bool
 }
 
 // pageHistoryConnectionName is the connection a request writes through: its
@@ -47,11 +61,24 @@ func pageHistoryConnectionName(app core.App, ctx context.Context) pageHistoryCon
 	if ctx == nil {
 		return pageHistoryConnection{}
 	}
+	connection := connectionWritingThrough(app, ctx)
+	if way, made := ctx.Value(madeWayKey{}).(madeWay); made && connection.agent == "" && !connection.job {
+		connection.agent, connection.way, connection.outside = way.Agent, way.Kind, outsideTurnOf(ctx)
+	}
+	return connection
+}
+
+func connectionWritingThrough(app core.App, ctx context.Context) pageHistoryConnection {
 	if authority, ok := ctx.Value(mcpAuthorityContextKey{}).(mcpAuthority); ok {
-		return pageHistoryConnection{Name: pageHistoryConnectionLabel(authority.ClientName, "MCP"), ID: "mcp:" + authority.ConnectionID}
+		return agentPageHistoryConnection(authority.ClientName, "MCP", authority.ConnectionID, outsideTurnOf(ctx))
 	}
 	if key, ok := ctx.Value(userKeyContextKey{}).(userKeyAuthority); ok {
-		return pageHistoryConnection{Name: pageHistoryConnectionLabel(key.Name, "API"), ID: "mcp:" + key.ConnectionID, AppRun: appRunIDOf(ctx), App: key.ofApp()}
+		connection := userKeyPageHistoryConnection(key, outsideTurnOf(ctx))
+		connection.AppRun = appRunIDOf(ctx)
+		return connection
+	}
+	if connection, ok := ctx.Value(jobConnectionContextKey{}).(pageHistoryConnection); ok {
+		return connection
 	}
 	if token, ok := ctx.Value(personalAccessTokenContextKey{}).(notionOAuthBearerIdentity); ok {
 		var name string
@@ -74,6 +101,20 @@ func pageHistoryConnectionName(app core.App, ctx context.Context) pageHistoryCon
 		return pageHistoryConnection{}
 	}
 	return pageHistoryConnection{Name: pageHistoryConnectionLabel(grant.ClientName, "API"), ID: "notion:" + grant.ID}
+}
+
+// agentPageHistoryConnection is an agent's own connection, by the name it has.
+func agentPageHistoryConnection(name, fallback, id string, outside *outsideTurn) pageHistoryConnection {
+	return pageHistoryConnection{Name: pageHistoryConnectionLabel(name, fallback), ID: "mcp:" + id, agent: id, outside: outside}
+}
+
+// userKeyPageHistoryConnection is a key's connection: an agent's, or an app's.
+func userKeyPageHistoryConnection(key userKeyAuthority, outside *outsideTurn) pageHistoryConnection {
+	connection := agentPageHistoryConnection(key.Name, "API", key.ConnectionID, outside)
+	if connection.App = key.ofApp(); connection.App {
+		connection.agent = ""
+	}
+	return connection
 }
 
 // pageHistoryConnectionKind is what kind of connection made a version: an
@@ -115,33 +156,36 @@ func namePageHistoryConnection(txApp core.App, ctx context.Context) func() {
 		releaseCall()
 	}
 	connection := pageHistoryConnectionName(txApp, ctx)
-	if connection.Name == "" {
+	held, _ := pageHistoryConnections.Load(txApp)
+	named, _ := held.(pageHistoryConnection)
+	if named.Name != "" || connection.Name == "" && (connection.agent == "" || named.agent != "") {
 		return release
 	}
-	if _, held := pageHistoryConnections.LoadOrStore(txApp, connection); held {
-		return release
-	}
+	pageHistoryConnections.Store(txApp, connection)
 	return func() {
-		pageHistoryConnections.Delete(txApp)
+		restorePageHistoryConnection(txApp, held)
 		release()
 	}
+}
+
+// restorePageHistoryConnection has txApp name what it named before, or nothing.
+func restorePageHistoryConnection(txApp core.App, before any) {
+	if before == nil {
+		pageHistoryConnections.Delete(txApp)
+		return
+	}
+	pageHistoryConnections.Store(txApp, before)
 }
 
 // withPageHistoryConnection makes the versions fn records in txApp name the
 // connection, for one socket's update in a batch of several.
 func withPageHistoryConnection(txApp core.App, connection pageHistoryConnection, fn func() error) error {
-	if connection.Name == "" {
+	if connection.Name == "" && connection.agent == "" {
 		return fn()
 	}
-	previous, held := pageHistoryConnections.Load(txApp)
+	previous, _ := pageHistoryConnections.Load(txApp)
 	pageHistoryConnections.Store(txApp, connection)
-	defer func() {
-		if held {
-			pageHistoryConnections.Store(txApp, previous)
-		} else {
-			pageHistoryConnections.Delete(txApp)
-		}
-	}()
+	defer restorePageHistoryConnection(txApp, previous)
 	return fn()
 }
 

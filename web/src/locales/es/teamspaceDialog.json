@@ -236,9 +236,34 @@
     "inviteLinkLoadFailed": "No se pudo cargar el enlace de invitación.",
     "inviteLinkChangeFailed": "No se pudo cambiar el enlace de invitación. Inténtalo de nuevo."
   },
+  "archivedAsk": {
+    "card_one": "¿Volver a abrir las páginas de {{count}} espacio de equipo archivado?",
+    "card_many": "¿Volver a abrir las páginas de {{count}} espacios de equipo archivados?",
+    "card_other": "¿Volver a abrir las páginas de {{count}} espacios de equipo archivados?",
+    "cardBody": "Ahora están cerradas al espacio de trabajo. Elige si se abren o siguen cerradas.",
+    "title": "¿Volver a abrir los espacios de equipo archivados al espacio de trabajo?",
+    "body": "Ahora, cuando archivas un espacio de equipo, sus páginas siguen abiertas al espacio de trabajo. Estos se archivaron antes de ese cambio, y solo las personas que forman parte de ellos pueden abrir sus páginas. Seguirán cerrados al espacio de trabajo, a menos que elijas abrirlos.",
+    "gives": {
+      "view": "Si se abre, todos los miembros del espacio de trabajo pueden ver las páginas",
+      "comment": "Si se abre, todos los miembros del espacio de trabajo pueden ver y comentar las páginas",
+      "edit": "Si se abre, todos los miembros del espacio de trabajo pueden editar las páginas",
+      "full_access": "Si se abre, todos los miembros del espacio de trabajo tienen acceso completo a las páginas"
+    },
+    "open": "Volver a abrir",
+    "openNamed": "Volver a abrir {{name}}",
+    "keepShut": "Dejar sin abrir",
+    "keepShutNamed": "Dejar {{name}} sin abrir",
+    "keepAllShut": "Dejar todos sin abrir",
+    "later": "Más tarde",
+    "opened": "Las páginas de {{name}} vuelven a estar abiertas al espacio de trabajo.",
+    "keptShut": "{{name}} sigue cerrado al espacio de trabajo.",
+    "keptAllShut_one": "{{count}} espacio de equipo sigue cerrado al espacio de trabajo.",
+    "keptAllShut_many": "{{count}} espacios de equipo siguen cerrados al espacio de trabajo.",
+    "keptAllShut_other": "{{count}} espacios de equipo siguen cerrados al espacio de trabajo."
+  },
   "archiveConfirm": {
     "title": "¿Archivar este espacio de equipo?",
-    "body": "Todos los miembros pierden el acceso y el espacio de equipo desaparece de su barra lateral. Para continuar, escribe su nombre.",
+    "body": "El espacio de equipo desaparece de la barra lateral de todos los miembros. Quienes ahora pueden abrir sus páginas podrán seguir abriéndolas, con un enlace o desde la búsqueda. Para continuar, escribe el nombre del espacio de equipo.",
     "nameLabel": "Nombre del espacio de equipo",
     "mismatch": "Escribe “{{name}}” para continuar",
     "confirm": "Archivar espacio de equipo"

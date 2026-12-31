@@ -17,5 +17,12 @@
   "toast": {
     "locked": "Página bloqueada",
     "moveFailed": "Não foi possível mover o bloco"
+  },
+  "underWay": {
+    "moving": "Movendo blocos",
+    "copying": "Duplicando blocos",
+    "moved": "Blocos movidos",
+    "copied": "Blocos duplicados",
+    "dismiss": "Dispensar"
   }
 }

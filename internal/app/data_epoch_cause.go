@@ -34,6 +34,9 @@ type dataEpochChangeResponse struct {
 	// Cause is why: restore, undo, takeover, move or reset; "" for one noted
 	// before causes were, or a new server's first.
 	Cause string `json:"cause"`
+	// Page is what the page asked about is to the person since then: open,
+	// taken or closed (data_epoch_page.go).
+	Page string `json:"page,omitempty"`
 }
 
 // dataEpochCauseOf is why a start renews the epoch: the restore it applied,
@@ -59,7 +62,8 @@ func dataEpochCauseOf(dataDir string, applied bool, waiting *pendingRestore, mad
 }
 
 func readDataEpochChange(event *core.RequestEvent) error {
-	if _, ok := authenticatedUser(event); !ok {
+	user, ok := authenticatedUser(event)
+	if !ok {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
 	response := dataEpochChangeResponse{}
@@ -67,6 +71,17 @@ func readDataEpochChange(event *core.RequestEvent) error {
 		&response.Epoch, &response.ChangedAt, &response.Cause)
 	if err == nil && !found {
 		err = errors.New("the data epoch's row is missing")
+	}
+	if pageID := event.Request.URL.Query().Get("page"); err == nil && pageID != "" {
+		if len(pageID) > maxWorkspacePermissionIdentifierLength {
+			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "The page ID is invalid.")
+		}
+		// It is asked for the copies a person's device keeps. A key has none,
+		// and may be limited to workspaces the page isn't in.
+		if _, key := userKeyOf(event); key {
+			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Only Leafen’s own screen asks about a page here. Read the page itself instead.")
+		}
+		response.Page, err = dataEpochPageFor(event.App, user.Id, pageID, response.ChangedAt)
 	}
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeDataEpochChangeFailed, "Couldn't read when the server's data changed.", err)

@@ -138,7 +138,7 @@ func createViewLink(event *core.RequestEvent) error {
 	if viewID != "" {
 		var found int
 		if _, err := queryRow(event.App.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_database_views}}
-			WHERE [[id]] = {:view} AND [[page_id]] = {:page} AND [[workspace_id]] = {:workspace}`).Bind(dbx.Params{
+			WHERE [[id]] = {:view} AND `+databaseViewReadPageSQL("{{leafen_database_views}}")+` = {:page} AND [[workspace_id]] = {:workspace}`).Bind(dbx.Params{
 			"view": viewID, "page": pageID, "workspace": authorization.Workspace.WorkspaceID,
 		}), &found); err != nil {
 			return err

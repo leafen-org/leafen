@@ -9,8 +9,9 @@
 }
 
 /* Where who may invite guests is set, 35 under the tabs whether or not there
-   are guests: 44 tall and 8 round, its 16px mark 12 in and its grey words
-   cut short on one line, a 28px lined button 8 from its end. */
+   are guests: 44 tall and 8 round, its 16px mark 12 in, a 28px lined button
+   8 from its end; its grey words are said whole, on more lines and taller
+   where one is too narrow for them. */
 .securityNote {
   display: flex;
   align-items: center;
@@ -34,12 +35,10 @@
 .securityNote > span {
   flex: 1 1 0;
   min-width: 0;
-  overflow: hidden;
+  overflow-wrap: anywhere;
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .securityNote > button {

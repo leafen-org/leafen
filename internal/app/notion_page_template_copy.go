@@ -153,9 +153,13 @@ func loadNotionPageTemplateLook(app core.App, pageID string) (notionPageTemplate
 
 // applyNotionPageTemplateRowLook gives a database page its template page's
 // look: its icon and cover where it has none, its style.
-func applyNotionPageTemplateRowLook(app core.App, source notionPageTemplateSource, rowID string) error {
+func applyNotionPageTemplateRowLook(app core.App, actorID string, source notionPageTemplateSource, rowID string) error {
 	if !source.copies() {
 		return nil
+	}
+	// The values it gave are its words, a body copied after them or not (outside_carried.go).
+	if err := carryBroughtIn(app, source.PageID, rowID); err != nil {
+		return err
 	}
 	look, err := loadNotionPageTemplateLook(app, source.PageID)
 	if err != nil {
@@ -177,6 +181,9 @@ func applyNotionPageTemplateRowLook(app core.App, source notionPageTemplateSourc
 	}
 	if !found {
 		return errDatabaseRowPageConflict
+	}
+	if err := copyHeldFieldsOfPage(app, actorID, source.PageID, rowID); err != nil {
+		return err
 	}
 	// The icon's and cover's files are the page's too: its icon's under the
 	// row's own reference, its cover's as a page's.
@@ -218,6 +225,9 @@ func applyNotionPageTemplatePageLook(
 		)
 		if err == nil && status != pageMetadataApplied {
 			return graphConflictError(errorCodeGraphPageCursorConflict, "The page changed before its template's look was applied.")
+		}
+		if err == nil {
+			err = copyHeldFieldsOfPage(txApp, actorID, source.PageID, pageID)
 		}
 		return err
 	})

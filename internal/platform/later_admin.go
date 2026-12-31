@@ -11,13 +11,14 @@ import (
 
 // What the apps do later, as the server's administrator sees it: at an app's
 // line how much of each kind waits, was missed or failed, and why; and, where
-// the data came from another server's backup, the one question whether this
-// server does what the apps had planned there. Until it is answered that work
-// is held and what the apps set anew runs; told to leave it, it stays held,
-// and may be taken up at any time.
+// another server may have the data too, the one question whether this server
+// does what the apps had planned there, and what they do at set times and keep
+// running (work_held.go). Until it is answered that work is held and what the
+// apps set anew runs; told to leave it, it stays held, and may be taken up at
+// any time.
 
 // settingLaterHeld is "stopped" once the administrator said to leave held
-// what another server's apps had planned (platform_settings.go).
+// what another server may do too (platform_settings.go).
 const settingLaterHeld = "later.held"
 
 // heldLines is how many of an app's lines wait for the administrator's word,
@@ -82,30 +83,60 @@ func (service *Service) laterOfApp(ctx context.Context, app *installed, language
 	return views
 }
 
-// laterHeldOn says whether anything of the apps waits for the administrator's
-// word, and whether they were asked and said to leave it.
-func (service *Service) laterHeldOn(ctx context.Context) (held int, stopped bool) {
-	service.eachLater(func(app *installed) {
-		if app.data.take(ctx) != nil {
-			return
-		}
-		defer app.data.give()
-		count := 0
-		// dropped read: the next look has it
-		_ = app.data.conn.QueryRowContext(ctx, `SELECT `+heldLines+` FROM _leafen_later`).Scan(&count)
-		held += count
-	})
-	if held == 0 {
-		return 0, false
+// heldHere is what of the apps waits for the administrator's word: how much,
+// whether any of it is work at set times, kept running or a webhook's call
+// (Work) — a server whose data came before that was held has only what was
+// planned waiting, and does the rest —, and whether they were asked and said
+// to leave it.
+type heldHere struct {
+	Count   int  `json:"laterHeld"`
+	Work    bool `json:"workHeld"`
+	Stopped bool `json:"laterStopped"`
+}
+
+func (service *Service) laterHeldOn(ctx context.Context) (held heldHere) {
+	for _, app := range service.installedApps() {
+		count, work := service.heldOf(ctx, app)
+		held.Count, held.Work = held.Count+count, held.Work || work
+	}
+	if held.Count == 0 {
+		return heldHere{}
 	}
 	// dropped read: unread, they are asked again
 	said, _ := service.platformSetting(ctx, settingLaterHeld)
-	return held, said != ""
+	held.Stopped = said != ""
+	return held
+}
+
+// heldOf is how much of an app waits for the administrator's word, its own work
+// (work) with what it set for later. A moment it is to hear of counts where
+// nothing else of it does.
+func (service *Service) heldOf(ctx context.Context, app *installed) (count int, work bool) {
+	count = service.heldWork(ctx, app)
+	if app.data == nil || !app.data.keepsLater.Load() || app.data.take(ctx) != nil {
+		return count, count > 0
+	}
+	defer app.data.give()
+	lines, planned := 0, 0
+	// dropped read: the next look has it
+	_ = app.data.conn.QueryRowContext(ctx, `SELECT `+heldLines+`, coalesce(sum(state = 'held' AND moment = ''), 0) FROM _leafen_later`).Scan(&lines, &planned)
+	if count > 0 {
+		return count + planned, true
+	}
+	return lines, false
+}
+
+// adminLaterHeld says how the question stands by itself, for the band that asks
+// it wherever an administrator first comes (useHeldAppWorkNotice.tsx).
+func (service *Service) adminLaterHeld(response http.ResponseWriter, request *http.Request) {
+	if _, ok := service.administrator(response, request); ok {
+		answer(response, service.laterHeldOn(request.Context()))
+	}
 }
 
 // adminLater answers the question for the whole server: {"run": true} has it
 // do what the apps had planned on the server the data came from, what came due
-// meanwhile first; false leaves it held.
+// meanwhile first, and their own work from here; false leaves it all held.
 func (service *Service) adminLater(response http.ResponseWriter, request *http.Request) {
 	identity, ok := service.administratorThemself(response, request)
 	if !ok {
@@ -115,11 +146,11 @@ func (service *Service) adminLater(response http.ResponseWriter, request *http.R
 		Run *bool `json:"run"`
 	}{}
 	if err := readJSON(request, &asked); err != nil || asked.Run == nil {
-		refuse(response, http.StatusBadRequest, "later_invalid", `This takes {"run": true} for this server to do what its apps had planned, or false to leave it.`)
+		refuse(response, http.StatusBadRequest, "later_invalid", `This takes {"run": true} for this server to do what its apps do on their own, or false to leave it.`)
 		return
 	}
 	ctx, said, failed := request.Context(), "stopped", error(nil)
-	waited, left := service.laterHeldOn(ctx)
+	before := service.laterHeldOn(ctx)
 	if *asked.Run {
 		said = ""
 		service.eachLater(func(app *installed) {
@@ -130,6 +161,9 @@ func (service *Service) adminLater(response http.ResponseWriter, request *http.R
 				failed = err
 			}
 		})
+		if failed == nil {
+			failed = service.takeUpWork(ctx)
+		}
 	}
 	if failed == nil {
 		failed = service.setPlatformSetting(ctx, settingLaterHeld, said, identity.UserID)
@@ -138,11 +172,15 @@ func (service *Service) adminLater(response http.ResponseWriter, request *http.R
 		refuse(response, http.StatusInternalServerError, "later_failed", "It wasn't kept.")
 		return
 	}
-	if waited == 0 || left && !*asked.Run {
+	if before.Count == 0 || before.Stopped && !*asked.Run {
 		nothingChanged(ctx)
 	} else {
 		service.noted(ctx, identity.UserID, account.Administered{What: account.AppsLater, From: "held", To: map[bool]string{true: "on", false: "held"}[*asked.Run]})
+		// Asked of every administrator, it is answered for all of them.
+		service.appsChanged()
 	}
-	held, stopped := service.laterHeldOn(ctx)
-	answer(response, map[string]any{"ok": true, "laterHeld": held, "laterStopped": stopped})
+	answer(response, struct {
+		OK bool `json:"ok"`
+		heldHere
+	}{true, service.laterHeldOn(ctx)})
 }

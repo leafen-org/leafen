@@ -2,7 +2,7 @@ import { api } from "@/api";
 import { waitForDurableJob } from "@/lib/durableJobPolling";
 import { newId } from "@/lib/ids";
 import { createNotionImportActionIdentityOwner } from "@/lib/notionImportActionIdentity";
-import { notionRequestFailureText, notionTokenRejected } from "@/lib/notionImportFailure";
+import { notionRequestFailureText, notionTokenRejected, UNNAMED_NOTION_CONNECTION } from "@/lib/notionImportFailure";
 import { useReadGeneration } from "@/lib/useReadGeneration";
 import { forgetRememberedWorkspaceImportJob, readRememberedWorkspaceImportJob } from "@/lib/workspaceImportMemory";
 import {
@@ -250,7 +250,7 @@ export function useNotionImportController({
       const next = await api.createNotionImportConnection(session, workspaceId, {
         requestId: connectionAction.requestId,
         token: token.trim(),
-        label: t("importDialog:notionConnectionDefault"),
+        label: UNNAMED_NOTION_CONNECTION,
       }, { signal: connectionAction.signal });
       if (!connectionAction.isCurrent()) return;
       scope.resetScope();

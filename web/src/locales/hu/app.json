@@ -60,12 +60,17 @@
     "textNoAddress": "A szerver adatai átkerültek egy másik szerverre. Az itt végzett módosítások nem maradnak meg. Nyisd meg a Leafent az adatokat átvevő szerver címén.",
     "open": "Új szerver megnyitása",
     "paused": "Ez a szerver most nem éri el a biztonsági mentési helyét, és előfordulhat, hogy a készenléti szerver átveszi a helyét, ezért nem fogad módosításokat, amíg újra el nem éri.",
+    "handingOver": "Ez a szerver éppen átadja a szerepét a készenléti szerverének, ezért nem fogad módosításokat.",
     "standby": "Ez egy készenléti szerver: egy másik szervert követ, és nem fogad saját módosításokat, mert amikor átveszi a feladatot, az adatait – a fiókokat és a rendszergazdákat is beleértve – a másik szerver adatai váltják fel.",
     "standbyOf": "Ez a készenléti szervere ennek: {{address}}. Nem fogad saját módosításokat, mert amikor átveszi a szerepet, adatait – a fiókokat és a rendszergazdákat is beleértve – annak a szervernek az adatai váltják fel.",
     "openPrimary": "Elsődleges szerver megnyitása",
     "tookOver": "Ez a szerver nem válaszol, és a készenléti szervere, {{address}}, átvette a szerepét.",
     "openPair": "Folytatás ott",
+    "another": "Ezen a címen most egy másik Leafen-szerver van. A bejelentkezésed és minden, ami még nincs mentve, ezen az eszközön marad, és amint a szervered visszatér, minden automatikusan folytatódik.",
+    "anotherGo": "Ennek a szervernek a használata",
     "workspace": "Ez a munkaterület átkerült egy másik szerverre, és itt már nem fogad módosításokat.",
+    "workspaceAt": "Ez a munkaterület átkerült egy másik szerverre ({{address}}), és itt már nem fogad módosításokat.",
+    "startScreen": "Átkerült egy másik szerverre ({{address}}): {{workspaces}}.",
     "workspaceSending": "Ez a munkaterület éppen egy másik szerverre költözik, és itt nem fogad módosításokat."
   },
   "properAddress": {
@@ -110,6 +115,7 @@
     "formHome": "Ez a szerver egyelőre csak a saját hálózatán (ugyanabban az irodában vagy otthon) nyílik meg. Ha elküldöd a linket, akkor sem nyithatja meg kívülről senki ezt az űrlapot.",
     "appLoopback": "Ez a szerver egyelőre csak azon a számítógépen nyílik meg, amelyen a Leafen fut. Linkkel sem nyithatja meg más ezt az alkalmazást.",
     "appHome": "Ez a szerver egyelőre csak a saját hálózatán (ugyanabban az irodában vagy otthon) nyílik meg. A hálózaton kívülről linkkel sem nyithatja meg senki ezt az alkalmazást.",
+    "devicesFirst": "A telefonok és más számítógépek akkor tudják megnyitni ezt a szervert, ha a külső hozzáférés be van kapcsolva.",
     "askAdministrator": "Kérd meg a szerver rendszergazdáját, hogy kapcsolja be a külső hozzáférést.",
     "turnOn": "Külső hozzáférés bekapcsolása",
     "keepAddress": "Állandó cím beállítása"

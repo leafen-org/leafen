@@ -41,16 +41,6 @@ func verifyNotionMigrationRun(app core.App, jobID, migrationID string) (notionMi
 	})
 }
 
-// notionMigrationReportCheck tells one check of a run's report from another,
-// so a report written again after a check goes through even when its words
-// are those of a version before (a view changed and changed back).
-func notionMigrationReportCheck(report notionMigrationRunReport) string {
-	if report.Verify == nil {
-		return ""
-	}
-	return strconv.FormatInt(report.Verify.CheckedAt, 10) + "\x00"
-}
-
 // loadNotionMigrationVerify is what a migration's last check found, in its
 // owner's language, for its report page.
 func loadNotionMigrationVerify(app core.App, migrationID string) (*notionMigrationVerify, string, error) {
@@ -80,17 +70,19 @@ var notionMigrationVerifyText = map[string]map[string]string{
 		"differ":   "다른 점 %d개:", "more": "그 밖에 %d개가 더 있습니다.",
 		"line":  "%s · %s · %s: Notion %s · 리펜 %s — %s",
 		"group": "%s · %s — %s: %d개", "item": "%s: Notion %s · 리펜 %s",
+		"closed": "%s · %s · %s — %s", "closedNote": "값 없이 페이지만 적은 것은 일부 사람에게 닫힌 속성이나 페이지에 있습니다. 그 페이지를 열어 확인하세요.",
 		"unchecked": "Notion이 연결에 주지 않아 견주지 못한 것(리펜 기본값으로 둠): %s.",
 		"kind:rows": "행", "kind:templates": "템플릿", "kind:view": "보기", "kind:linked_view": "연결된 보기", "kind:relation": "관계",
-		"kind:cell": "칸", "kind:column": "나눈 대상의 열", "setting:empty_in_notion": "Notion에서는 빈 칸",
+		"kind:cell": "칸", "kind:column": "나눈 대상의 열", "kind:subitem": "하위 항목", "setting:parent": "상위 항목", "setting:related": "이어진 행", "setting:empty_in_notion": "Notion에서는 빈 칸",
 		"setting:one_way": "한쪽만 이어짐", "setting:computed": "계산된 값(수식·롤업)", "setting:count": "개수", "setting:missing": "만들어지지 않음", "setting:columns": "보이는 열", "setting:widths": "열 너비",
-		"setting:sorts": "정렬", "setting:filter": "필터 조건", "setting:group": "그룹", "setting:other": "그 밖의 보기 설정",
+		"setting:sorts": "정렬", "setting:row_order": "행 순서", "setting:filter": "필터 조건", "setting:group": "그룹", "setting:other": "그 밖의 보기 설정",
 		"reason:changed_meanwhile":    "리펜에서 휴지통으로 옮겨지거나 지워졌습니다",
 		"reason:not_made":             "만들어지지 않았습니다",
 		"reason:property_not_brought": "옮기지 않은 속성을 가리킵니다(계획에서 보고서로 보냈거나 리펜에 없는 유형)",
 		"reason:unexplained":          "까닭을 아직 모릅니다",
 		"reason:plan_changed":         "계획이 바꾼 것입니다 — 계획이 바꾼 속성(유형, 옵션 이름, 글로 남김, 보고서로 보냄, 다른 관계로 모음, 다른 관계를 모아 받는 관계, 합친 대상과 같이 쓰는 열)을 읽거나, 계획이 다른 속성의 행을 함께 담게 한 양방향 관계의 반대편입니다",
 		"reason:kept_as_changed":      "그 뒤 리펜에서 이 설정을 편집하셔서 그대로 두었습니다",
+		"reason:kept_unsure":          "앞선 실행이 무엇을 이었는지 남은 기록이 없어 어느 쪽이 바꾼 것인지 알 수 없습니다. 리펜의 것을 그대로 두었습니다",
 		"reason:leafen_only":          "리펜에만 값이 있습니다(리펜에서 넣은 값이거나, Notion에서 비운 칸을 따라 비우지 않던 이전 버전의 실행이 남긴 값)",
 		"left:page":                   "페이지 너비·글꼴 %d", "left:database_page": "전체 페이지 데이터베이스 너비·글꼴 %d", "left:rows": "행 페이지 너비·글꼴 %d", "left:database": "행 페이지 레이아웃 %d",
 		"left:board": "보드 열 %d", "left:form": "폼 질문·응답 받기 %d", "left:row_order": "손으로 정한 행 순서 %d",
@@ -111,17 +103,19 @@ var notionMigrationVerifyText = map[string]map[string]string{
 		"differ":   "%d differences:", "more": "And %d more.",
 		"line":  "%s · %s · %s: Notion %s · Leafen %s — %s",
 		"group": "%s · %s — %s: %d", "item": "%s: Notion %s · Leafen %s",
+		"closed": "%s · %s · %s — %s", "closedNote": "Where only a page is named, what differs is in a property or a page closed to some people. Open that page to look.",
 		"unchecked": "Not compared, as Notion doesn’t give it to a connection (left at Leafen’s defaults): %s.",
 		"kind:rows": "rows", "kind:templates": "templates", "kind:view": "view", "kind:linked_view": "linked view", "kind:relation": "relation",
-		"kind:cell": "cell", "kind:column": "column in a split’s target", "setting:empty_in_notion": "empty in Notion",
+		"kind:cell": "cell", "kind:column": "column in a split’s target", "kind:subitem": "sub-item", "setting:parent": "its parent", "setting:related": "related rows", "setting:empty_in_notion": "empty in Notion",
 		"setting:one_way": "one way only", "setting:computed": "computed value (formula or rollup)", "setting:count": "count", "setting:missing": "not made", "setting:columns": "shown columns", "setting:widths": "column widths",
-		"setting:sorts": "sorts", "setting:filter": "filter conditions", "setting:group": "group", "setting:other": "other view settings",
+		"setting:sorts": "sorts", "setting:row_order": "order of rows", "setting:filter": "filter conditions", "setting:group": "group", "setting:other": "other view settings",
 		"reason:changed_meanwhile":    "moved to the trash or deleted in Leafen",
 		"reason:not_made":             "not made",
 		"reason:property_not_brought": "names a property that didn’t come (sent to the report by the plan, or of a type Leafen has none for)",
 		"reason:unexplained":          "no known reason yet",
 		"reason:plan_changed":         "the plan’s doing — it reads a property the plan changes (its type, option names, kept as text, sent to the report, a relation gathered into another or one others are gathered into, or a column shared with the merge target), or it is the other side of a two-way relation the plan has also hold another property’s rows",
 		"reason:kept_as_changed":      "this setting was changed in Leafen since, so it was left as it is",
+		"reason:kept_unsure":          "nothing says what the run before linked, so which side changed it isn’t known: what Leafen has was left as it is",
 		"reason:leafen_only":          "only Leafen holds a value (put there in Leafen, or left by a run of an earlier version that didn’t empty what Notion emptied)",
 		"left:page":                   "pages’ width and font %d", "left:database_page": "full-page databases’ width and font %d", "left:rows": "row pages’ width and font %d", "left:database": "row page layouts %d",
 		"left:board": "board columns %d", "left:form": "form questions and who may answer %d", "left:row_order": "rows’ hand order %d",
@@ -171,11 +165,27 @@ func notionMigrationVerifyGroupsWith(verify *notionMigrationVerify, language, to
 		}
 		notion, leafen := words(cmpOr(difference.Notion, "-")), words(cmpOr(difference.Leafen, "-"))
 		key := notionMigrationVerifyGroupKey(difference.Kind, difference.Setting, difference.Reason)
+		if difference.Closed {
+			page, named := "", words(difference.Title)
+			if difference.About != nil {
+				page = difference.About.Page
+			}
+			if named != "" {
+				grouping.add(key, named, 1)
+			} else {
+				named = grouping.addClosed(key, page, 1)
+			}
+			lines[key] = countwords.Sprintf(text["closed"], named, text["kind:"+difference.Kind], text["setting:"+difference.Setting], why(difference.Reason))
+			continue
+		}
 		// What of Notion's setting didn't come, in the person's words
 		// (notion_import_view_dropped_words.go), its first part followed by …
 		// where it was shortened. What Notion gave, as JSON, is the agent's.
 		dropped := []string{}
 		for _, part := range difference.Dropped {
+			if part.Closed {
+				continue
+			}
 			say := words(part.Say)
 			if part.Cut {
 				say += " …"
@@ -278,6 +288,9 @@ func renderNotionMigrationVerify(
 		}
 		if slices.ContainsFunc(verify.Remaining, func(difference notionMigrationVerifyDifference) bool { return len(difference.Dropped) > 0 }) {
 			line("- %s", text["again"])
+		}
+		if slices.ContainsFunc(verify.Remaining, notionMigrationVerifyDifference.pointed) {
+			line("- %s", text["closedNote"])
 		}
 	}
 	if verify.NotGiven > 0 {

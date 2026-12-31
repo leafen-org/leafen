@@ -141,7 +141,7 @@ func pagePathAbove(app core.App, principalID string, page *core.Record) ([]pageP
 // pagePathAboveFor is pagePathAbove for the reader whose own request ctx
 // carries, its untitled rows named in its language.
 func pagePathAboveFor(ctx context.Context, app core.App, principalID string, page *core.Record) ([]pagePathPieceWire, error) {
-	ancestors, err := mcpPageAncestors(app, mcpAuthority{PrincipalID: principalID}, page)
+	ancestors, err := mcpPageAncestors(app, mcpAuthority{PrincipalID: principalID, asPerson: true}, page)
 	if err != nil {
 		return nil, err
 	}

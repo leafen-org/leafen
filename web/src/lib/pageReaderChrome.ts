@@ -1,5 +1,4 @@
 import { useProductPagesSelect } from "@/components/product/productPagesStore";
-import type { Page } from "@/types";
 
 /**
  * What a page's bar and "⋯" offer one who may only read it or comment on it,
@@ -109,18 +108,6 @@ export function movesFromPage(fullAccess: boolean): boolean {
  */
 export function duplicatesToPrivate(guest: boolean, aboveClosed: boolean, sharedHead = false): boolean {
   return !guest && (aboveClosed || sharedHead);
-}
-
-/**
- * Whether a page's menus — its "⋯", its sidebar row's, a phone's sheets, the
- * library's chosen rows' — have "휴지통으로 이동": none for a member on a page
- * at the top of a teamspace they may not edit in, however the page itself is
- * shared with them, which the server keeps from their trash
- * (page_move_access.go). Under a page closed to them the row stays, dimmed,
- * its tip saying why (usePageMenuDimmedTips), as a guest's does.
- */
-export function offersPageTrash(page: Pick<Page, "parentId">, guest: boolean, aboveClosed: boolean): boolean {
-  return guest || !aboveClosed || Boolean(page.parentId);
 }
 
 /**

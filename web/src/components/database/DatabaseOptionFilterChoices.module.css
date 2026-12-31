@@ -19,3 +19,14 @@
   align-items: center;
   gap: 8px;
 }
+
+/* A status's list, which holds the keys with no search over it, wears no ring itself: the line they light does. */
+.statusList:focus,
+.statusList:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.statusList [data-lit-by-keys] {
+  position: relative;
+  box-shadow: var(--keyboard-focus-ring);
+}

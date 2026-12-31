@@ -53,10 +53,16 @@ func (session *standbySession) endBefore(transactions map[string]uint64) []strin
 	return before
 }
 
-// askHandover asks the primary to hand over and waits for its answer: none
-// where it doesn't answer in time, to be taken over as it stands, unless it has
-// changes of a database that aren't here. Then it goes on, and the takeover is
-// asked for still.
+// errHandoverUnsaid is a primary that ran as it was asked to hand over, and
+// didn't say in time that all it took is in the replica.
+var errHandoverUnsaid = errors.New("the primary didn't say all it took is in the replica")
+
+// askHandover asks the primary to hand over and waits for its answer. One that
+// doesn't come in time leaves the primary as it is, taking changes again: a
+// takeover without it would lose, without a word, what the primary answered as
+// kept a moment before. It is said to who asked for it (errHandoverUnsaid), who
+// may ask again; where the primary has changes of a database that aren't here
+// it is asked for still. A primary that stopped isn't asked at all (takeOver).
 func (session *standbySession) askHandover(ctx context.Context) (replicaHandoverReady, error) {
 	nonce, err := randomHex(16)
 	if err != nil {
@@ -70,6 +76,10 @@ func (session *standbySession) askHandover(ctx context.Context) (replicaHandover
 	}
 	if err := writeReplicaJSON(session.store, replicaHandoverName, replicaHandover{Holder: session.holder, Nonce: nonce}); err != nil {
 		return replicaHandoverReady{}, err
+	}
+	// Its beat has the primary look there.
+	if err := session.beatNow(session.followed, true, time.Now()); err != nil {
+		return replicaHandoverReady{}, errors.Join(err, forgetHandover(session.store))
 	}
 	for asked := time.Now(); ; {
 		// Let go while it asks, it takes nothing over.
@@ -93,8 +103,14 @@ func (session *standbySession) askHandover(ctx context.Context) (replicaHandover
 		sending := session.endBefore(session.primary.Behind)
 		busy := session.watch.still(time.Now()) < replicaPauseAfter && (len(sending) > 0 || session.primary.Waiting.Files == 0)
 		if waited := time.Since(asked); waited >= 2*replicaHandoverWait || waited >= replicaHandoverWait && !busy {
-			if len(sending) == 0 || session.lacks != nil {
+			// Gone on with knowingly without what the replica lacks, or already
+			// this server's, it is taken over as it stands.
+			if session.lacks != nil || session.owned {
 				return replicaHandoverReady{}, nil
+			}
+			if len(sending) == 0 {
+				session.runner.app.Logger().Warn("standby: the primary didn't say all it took is here; it goes on, and isn't taken over")
+				return replicaHandoverReady{}, errors.Join(errHandoverUnsaid, forgetHandover(session.store))
 			}
 			session.runner.app.Logger().Warn("standby: the primary still sends changes; it goes on, and is taken over once they are here", "databases", sending)
 			session.runner.askTakeover(false, "")
@@ -127,6 +143,11 @@ func (session *standbySession) followToLast(ctx context.Context, ready replicaHa
 	if ready.TXID == 0 {
 		if !waited(ctx, standbyFinalWait) {
 			return ctx.Err()
+		}
+		// One first used as its primary stopped is there, and neither a beat nor
+		// a look since may have told of it (replica_quiet.go).
+		if err := session.followServices(ctx, app); err != nil {
+			return err
 		}
 		for _, name := range append(session.followedServices(), dataDatabaseFile) {
 			_, txid, err := replicaLatestChange(ctx, session.databaseClient(name))

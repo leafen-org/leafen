@@ -25,7 +25,7 @@ func databaseQuerySourcePage(app core.App, principalID, pageID string, input dat
 	}
 	sourcePage := ""
 	if err := app.DB().NewQuery(`
-		SELECT [[page_id]] FROM {{leafen_data_sources}}
+		SELECT ` + dataSourceReadPageSQL + ` FROM {{leafen_data_sources}}
 		WHERE [[id]] = {:id} AND ` + databaseSourceNotTrashedSQL("{:id}") + `
 	`).Bind(dbx.Params{"id": dataSourceID}).Row(&sourcePage); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -36,7 +36,7 @@ func databaseQuerySourcePage(app core.App, principalID, pageID string, input dat
 	viewPage := ""
 	if input.ViewID != nil && strings.TrimSpace(*input.ViewID) != "" {
 		if err := app.DB().NewQuery(`
-			SELECT [[page_id]] FROM {{leafen_database_views}}
+			SELECT ` + databaseViewReadPageSQL("{{leafen_database_views}}") + ` FROM {{leafen_database_views}}
 			WHERE [[id]] = {:id} AND [[data_source_id]] = {:dataSourceId}
 		`).Bind(dbx.Params{"id": strings.TrimSpace(*input.ViewID), "dataSourceId": dataSourceID}).Row(&viewPage); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
@@ -270,14 +270,17 @@ func loadDatabaseNaturalOrder(app core.App, job storedDatabaseQueryJob, viewConf
 	if job.ViewID != "" {
 		return parseDatabaseNaturalOrder(viewConfig), nil
 	}
+	params := dbx.Params{"owner": job.ContentOwnerID, "pageId": job.PageID, "dataSourceId": job.DataSourceID}
+	pages, err := databasePartPagesSQL(app, params, "pageId")
+	if err != nil {
+		return databaseNaturalOrder{}, err
+	}
 	config := ""
 	if err := app.DB().NewQuery(`
 		SELECT [[config]] FROM {{leafen_database_views}}
-		WHERE [[owner]] = {:owner} AND [[page_id]] = {:pageId} AND [[data_source_id]] = {:dataSourceId}
+		WHERE [[owner]] = {:owner} AND [[page_id]] IN (` + pages + `) AND [[data_source_id]] = {:dataSourceId}
 		ORDER BY [[position]], [[id]] LIMIT 1
-	`).Bind(dbx.Params{
-		"owner": job.ContentOwnerID, "pageId": job.PageID, "dataSourceId": job.DataSourceID,
-	}).Row(&config); err != nil {
+	`).Bind(params).Row(&config); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return databaseNaturalOrder{}, nil
 		}

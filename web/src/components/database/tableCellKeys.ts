@@ -16,6 +16,7 @@ import { liveCellField } from "./RichTextCellShown";
 import { CELL_CONTROL, keepCellChosen } from "./tableCellKeptChosen";
 import { carryChoiceWithRow } from "./tableChoiceCarried";
 import { showFieldEnd } from "@/lib/fieldEnd";
+import { fieldAsleep } from "@/lib/sleepingFields";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
 import { keepPhoneCellBoxInSight } from "./phoneCellBoxInSight";
 import { cellBoxIntoWindow } from "./cellBoxInWindow";
@@ -236,6 +237,17 @@ function cellText(cell: HTMLElement) {
 
 /** A cell's text field, its editor made now when its words were drawn asleep; null for a value edited otherwise. */
 export const cellTextField = (cell: HTMLElement): HTMLElement | null => cellText(cell);
+
+/**
+ * A cell's text field where its editor is made already; null for one drawn
+ * asleep, which nothing was typed in or over. Read as a cell is left: made as
+ * the button went down, the editor took the place of the words pressed, and
+ * the browser gave the focus to nothing.
+ */
+export function cellTextFieldAwake(cell: HTMLElement): HTMLElement | null {
+  const text = cell.querySelector<HTMLElement>(CELL_TEXT);
+  return text && !fieldAsleep(text) ? text : null;
+}
 
 /**
  * Enter on a chosen cell opens its editor or picker and does nothing more:

@@ -37,7 +37,7 @@ before them they do the same.
 `leafen-desktop`. `leafen app init` writes an app for the app platform from
 Leafen 0.10 on (`leafen --version`); an older program's writes a page plugin.
 With none at hand, or an older one, take the SDK's files — the worker's
-`host.go` and the four `host_*.go`, the screen's `leafen.js` and `leafen-doc.js`, and `AGENTS.md` — from
+`host.go` and the four `host_*.go`, the screen's `leafen.js`, `leafen-room.js` and `leafen-doc.js`, and `AGENTS.md` — from
 a Leafen server at `/a/_platform/sdk/`, which lists them, or from this repository's `sdk/platform`, and build the
 worker as [below](#the-worker). A server serves this guide too, as its
 version has it, at `/a/_platform/guide`.
@@ -98,7 +98,9 @@ leafen app try run book '{"day":"mon"}' --as guest   # run an action as someone 
 `leafen app dev` starts a Leafen on this computer with two made-up people — a
 developer, who set it up, and a colleague — and prints how to log in as each.
 It installs your app with everything its manifest asks for open, and people
-with no account let in where it takes them, and as the app goes it prints each
+with no account let in where it takes them. To see it as someone has it who left
+a part closed, turn that part off in the app's details in Server admin › Apps
+there: it stays off as your files change, until you turn it on. As the app goes it prints each
 run: when, what set it going, for whom, what it printed, and why one failed. Its
 data is gone when you stop it; `--data <folder>` keeps it there, clock and all,
 for the next time, and `--port` names the port. `leafen app try` finds that
@@ -200,7 +202,7 @@ workers/main.wasm
 | `name` | The app's name by language; `en` is used where a language is missing. |
 | `description` | A line on what the app is for, by language, up to 200 characters: where it is listed with others, such as the drive's apps. |
 | `developer` | Who makes it: `{ "name", "url" }`, with `keyFingerprint` for a package they sign ([below](#signing)). |
-| `icon` | Its picture, a file under `ui/`. |
+| `icon` | Its picture, a file under `ui/`: a square PNG of 512×512, which every place draws. A drawing (SVG) has no picture in [the card of a link](#what-a-link-to-your-app-says-leafen_place_card). |
 | `screen` | The page of its screen, a file under `ui/`. |
 | `worker` | Its worker, a file under `workers/`. |
 | `actions` | The worker's functions the screen may run, 1–200, each a lowercase name. |
@@ -208,6 +210,7 @@ workers/main.wasm
 | `agent` | What a person's agent may do in the app: `{ "about", "actions" }` ([below](#for-a-persons-agent)). An action it doesn't name is the person's own, at your screen. |
 | `uses` | The server's other services the app uses as the person at it, each `"read"` or `"change"`: `{"pages": "read", "drive": "change"}`. Leave it out when it uses none. `apps` in it names other apps' actions ([below](#leafen_call-another-apps-actions)): `{"apps": {"com.example.stock": ["levels"]}}`; and `"invitations": "change"` has it send invitations in their name ([below](#an-invitation-from-one-of-your-people)). Each person allows them as they first open the app, and may revoke that on the app's page or in Settings › Agents › Apps working as you; the app asks again the next time they open it. |
 | `forApps` | The actions other apps may run, each `{ "action", "does", "name" }` ([below](#leafen_call-another-apps-actions)). An action it doesn't name is closed to them. |
+| `share` | What people set up in the app that another Leafen may have by a link, a form or a board's columns: `{ "setups": [{ "key", "name", "version", "reads", "out", "in", "shape" }] }` ([below](#sharing-with-other-leafens-by-a-link)). |
 | `why` | Why the app uses each service in `uses`, and each other app by its id, and how, by service and language: `{"pages": {"en": "Reads the tasks assigned to you, for your briefing."}}`, up to 300 characters. The administrator reads it in the details of the app's review, under **In its maker's words**, and each person before they allow it. |
 | `devices` | What the app is made for: `["mobile"]`, `["desktop"]` or both. |
 | `license` | Your source's license, as an SPDX expression such as `MIT`, or `LicenseRef-<name>` for a license of your own. |
@@ -216,22 +219,23 @@ workers/main.wasm
 | `drive` | The kinds of file it opens from the drive, by type and by ending (`primaryMimeTypes`, `primaryFileExtensions`, `secondaryMimeTypes`, `secondaryFileExtensions`), the page they `open` at, those it `makes` there, and whether from shared drives too (`sharedDrives`; [below](#opening-files-in-the-drive)). |
 | `files` | `{}` for an app that keeps files of its own in the drive ([below](#leafen_call-the-apps-own-files)). The administrator isn't asked about it, nor are people. |
 | `units` | `"read"` when the app reads the drive's departments ([below](#leafen_units-the-drives-departments)). |
+| `people` | `{ "byEmail": true }` when the app asks whose an email address it already has is ([below](#leafen_people_by_email-whose-an-address-your-app-has-is)). |
 | `plugins` | `true` when the app runs code others wrote for it, on the server ([below](#leafen_run-code-others-wrote)). |
 | `notices` | `true` when the app sends people notices. |
-| `schedules` | What the app does at set times: `{ "key", "name", "cron", "action", "perPerson", "timeZone" }` ([below](#at-set-times)). |
+| `schedules` | What the app does at set times: `{ "key", "name", "cron", "action", "perPerson", "timeZone", "repeatable" }` ([below](#at-set-times)). |
 | `jobs` | The actions the app runs later, each `{ "action", "name", "on" }`, up to 50 ([below](#leafen_later-doing-something-later)). |
-| `network` | The outside addresses its worker reaches through Leafen, and the secrets each carries (`relay`, [below](#leafen_relay-reaching-outside)); whether it reads the web (`web`, [below](#reading-the-web)), and addresses of `http` too (`webHttp`, [below](#addresses-of-http)); the TCP and TLS addresses it opens (`sockets`, [below](#leafen_socket-tcp-and-tls)); the outside logins people connect (`oauth`, [below](#outside-logins)); the addresses its screen reaches by itself (`direct`, [below](#the-screens-own-addresses)); the pages its screen opens in a new tab (`outside`, [below](#opening-a-page-outside)); the webhooks of other services it asks people for, to send to (`hooks`, [below](#webhooks-people-give-the-app)); and whom it sends mail to (`mail`, [below](#leafen_mail-sending-mail)). |
+| `network` | The outside addresses its worker reaches through Leafen, and the secrets each carries (`relay`, [below](#leafen_relay-reaching-outside)); which of those people's email addresses may go to (`emails`, [below](#peoples-email-addresses-in-what-you-send)); whether it reads the web (`web`, [below](#reading-the-web)), and addresses of `http` too (`webHttp`, [below](#addresses-of-http)); the TCP and TLS addresses it opens (`sockets`, [below](#leafen_socket-tcp-and-tls)); the outside logins people connect (`oauth`, [below](#outside-logins)); the addresses its screen reaches by itself (`direct`, [below](#the-screens-own-addresses)); the pages its screen opens in a new tab (`outside`, [below](#opening-a-page-outside)); the webhooks of other services it asks people for, to send to (`hooks`, [below](#webhooks-people-give-the-app)); and whom it sends mail to (`mail`, [below](#leafen_mail-sending-mail)). |
 | `settings` | Addresses the administrator sets, which a socket or a relay entry names as `{{setting:KEY}}`: `{ "key", "type", "name", "help", "defaultPort" }` ([below](#addresses-the-administrator-sets)); or a list of addresses they add to, with what may be let at each: `"type": "addresses", "allow": […]` ([below](#a-list-of-addresses)). |
 | `credentials` | What the app asks each person, or its administrator, to give it — an account's user name and password — which it never sees: `{ "key", "name", "help", "owner", "fields" }` ([below](#credentials)). |
 | `timeoutSeconds` | How long a run of the worker may take, 1–60 seconds; 10 if not given. |
 | `memoryMb` | How much memory a run of the worker may hold, up to 256 MB; 64 if not given ([below](#how-much-runs-at-once-and-how-much-each-may-hold)). |
 | `webhooks` | The calls outside services make to the app: `{ "key", "action", "verify", "name" }` ([below](#webhooks)). |
-| `endpoints` | Where programs outside Leafen reach the app with an app password, or anyone once an administrator opens a public one: `{ "key", "name", "action", "methods", "public", "pages", "fileBodies", "reaches", "short" }` ([below](#endpoints)). |
+| `endpoints` | Where programs outside Leafen reach the app with an app password, or anyone once an administrator opens a public one: `{ "key", "name", "action", "methods", "public", "pages", "images", "frames", "fileBodies", "reaches", "short" }` ([below](#endpoints)). |
 | `tables` | Its own tables in each organization's pages: `{ "key", "file", "locked", "hidden", "perPerson" }` ([below](#tables-and-events)). |
 | `events` | The changes there it hears of: `{ "key", "types", "action", "dataSource", "properties", "where" }` ([below](#tables-and-events)); and with `{ "key", "action", "perPerson": true }` changes to the databases its people pick ([below](#leafen_follow-a-persons-own-databases)). |
 | `kv` | The app's in-memory store: `{ "maxBytes", "maxTtlSeconds" }` ([below](#the-store)). |
 | `realtime` | Its rooms: `{ "maxParticipants", "maxRooms", "action", "loop", "webrtc", "keep", "reaches" }`, `action` one of `actions` ([below](#rooms)), `keep` how long what people make in a room stays ([below](#a-document-the-room-keeps)), `reaches` which of `network.relay`'s addresses a run may call that a guest's message set going, or a loop guests are in ([below](#what-people-without-an-account-do-guestsactions)). |
-| `guests` | Who comes to it with no account, by a link, and with `byAddress` by the app's own address: `{ "maxPerRoom", "names", "byAddress" }` for its rooms ([below](#guests)), `places` for the places in it that are theirs too ([below](#places-that-are-your-guests-too-guestsplaces)), and `actions` and `files` for what they do in it ([below](#what-people-without-an-account-do-guestsactions)). |
+| `guests` | Who comes to it with no account, by a link, and with `byAddress` by the app's own address: `{ "maxPerRoom", "names", "byAddress" }` for its rooms ([below](#guests)), `embed` for its screen on another website's page ([below](#on-another-websites-page-guestsembed)), `places` for the places in it that are theirs too ([below](#places-that-are-your-guests-too-guestsplaces)), and `actions` and `files` for what they do in it ([below](#what-people-without-an-account-do-guestsactions)). |
 | `device` | What its screen may ask for: `"geolocation"` ([below](#where-the-person-is)), `"fullscreen"`, `"clipboard-write"`, `"screen-wake-lock"` ([below](#keeping-the-screen-on)), and `"compute"`, web workers and WebAssembly ([below](#computing-in-the-screen)). The frame lets it ask for these alone, and the administrator sees them before installing the app — but for writing the clipboard, which Firefox and Safari let any screen do as its person presses something in it. |
 | `longRunning` | An action the platform keeps running: `{ "action" }` ([below](#an-action-kept-running)). |
 | `optional` | Parts of the manifest the app goes without where they can't be had: `["network.relay"]` ([below](#parts-an-app-can-go-without)). |
@@ -251,6 +255,17 @@ apart from the manifest and runs the app by it: a version that comes by itself
 opens nothing more, and waits for them where it asks more; a part they closed
 stays closed in every version after, until they open it.
 
+An app that Leafen's list didn't review and that sends something out may start
+with every access of its closed ([what an administrator
+reads](#what-an-administrator-reads-before-they-install-it)). So let it run with
+less than it asks: go by `can`, dim what needs the part that is closed, and call
+`explain` as it is pressed. Changing pages is a part within reading them:
+`can["uses.pages"]` is `true` and `can["uses.pages.change"]` `false` where they let
+it only read. `leafen_call` answers 403 `not_approved` for what is closed so, which no
+one's letting the app changes; `not_allowed` is the person not having let it. Over your
+app's screen Leafen says in one line what isn't turned on, each part with the window of
+`explain`, until the person closes it.
+
 Name in `optional` what your app is of use without:
 
 ```json
@@ -263,7 +278,7 @@ opened the part, or this Leafen doesn't know it or what your manifest says in
 it — it is read without that part then. `leafen app build` still refuses a part
 it can't read: build with the Leafen you write for. `optional` takes the parts
 that open something, by their names as the manifest nests them: `uses.pages`,
-`network.relay`, `guests.byAddress`, `device.geolocation` and so on.
+`uses.pages.change`, `network.relay`, `guests.byAddress`, `device.geolocation` and so on.
 
 Your screen and your worker are told what the app may do here now, by those
 names, in `can`: `can["network.relay"]` is `true` where this Leafen does it, the
@@ -296,7 +311,8 @@ administrator turns it on, enters its addresses, lets people give their
 accounts or opens a public endpoint there, or goes to where the rest is set; anyone else can ask them, and
 hears their answer as a notice: that it is allowed, once, as the last of what it
 needs is given, not as the part is turned on with something still missing. Call it too as a call is refused with `not_set`:
-where only the person's own account is missing, it says which. Someone with
+where only the person's own account is missing, it says which, and where your screen was told
+that the part is off, to open the app anew first: that is where they connect it. Someone with
 no account is told that it takes an account, that your app's guests have no such
 thing, or that it can't be used now, and nothing of the server or who runs it. It takes
 `"rooms"` and `"invite"` too, which `can` has [beside the parts](#guests). Your screen hears that the
@@ -327,11 +343,12 @@ The input is JSON:
 `by` says what set the run going: `person` (at the app's screen), `agent` (a
 person's agent, or a program with their key), `guest` (someone with no account),
 `schedule`, `job` (what was set to be done [later](#leafen_later-doing-something-later)),
-`hook`, `event`, `endpoint`, `caller` (another app), `room` (a message there, or its loop)
-or `longRunning`. Where a guest did, `guest` is `{ "id" }`, the ID `from` and
+`hook`, `event`, `endpoint`, `caller` (another app), `room` (a message there, or its loop),
+`longRunning`, or `sharing` (someone [shares by a link](#sharing-with-other-leafens-by-a-link), or imports, what is set up in the app). Where a guest did, `guest` is `{ "id" }`, the ID `from` and
 `senders` have. It says who started the run, never who wrote what it reads: a
 guest's words your app kept are a guest's words whoever's run reads them later.
-A Leafen before 0.10.3 tells no `by`.
+A Leafen before 0.10.3 tells no `by`. The other runs of an app that
+[keeps an action running](#an-action-kept-running) are told how that stands, as `longRun`.
 
 An action that webhooks, endpoints, events, rooms or schedules name is one of
 the app's actions, so the app's screen may run it too: it is told `hook`,
@@ -378,7 +395,7 @@ one is called from any other as it is:
 | `host_net.go` | calls outside, and sockets |
 | `host_rooms.go` | rooms, the documents they keep, passes and links |
 | `host_mail.go` | the app's people, notices and mail, what is done later, and the databases it follows |
-| `host_drive.go` | the app's files, and running code others wrote |
+| `host_drive.go` | the app's files, what people share by a link, and running code others wrote |
 
 They go together: take all five, or none. To take a newer Leafen's, put its five
 over your own — from a server at `/a/_platform/sdk/`, or from the folder a new
@@ -537,6 +554,12 @@ slower. On a server that runs on Windows, a run that computes for more than
 two and a half seconds of any ten comes after everything else on the computer
 until it ends.
 
+Your worker is compiled for the server's processor as the app is installed or updated, behind
+the answer that it is, and what comes of it is kept: about a second for one of 4 MB, long
+seconds on a small server. An action called meanwhile waits for it, which isn't counted in its
+own time, and the page around your screen says over it that the app is being made ready. You
+need do nothing for it; a smaller worker is ready sooner.
+
 Two runs of one app go at once, and beside them three more of the actions in
 `reads`; another waits up to 10 seconds and is then answered that the app is
 busy (503 `app_busy`). What no one waits for at a screen — a run at a set time,
@@ -582,8 +605,8 @@ sentence alone. The screen module's errors have the same names as their `code`, 
 |---|---|
 | `not_here` | This Leafen doesn't have it. A worker that calls a function made for a later Leafen starts all the same, from 0.10.3 on, and hears this. |
 | `not_declared` | The manifest doesn't ask for it. |
-| `not_approved` | The administrator hasn't opened it. |
-| `asks_again` | The run is a person's, and your app could send further now than they were told as they let it. It goes once they [let it again](#when-the-app-could-send-further-than-they-were-told). |
+| `not_approved` | The administrator hasn't opened it, or closed it [while the run went on](#what-changes-while-a-run-goes-on). |
+| `asks_again` | The run is a person's, and your app could send further now than they were told as they let it, or they took back what they let it while the run went on. It goes once they [let it again](#when-the-app-could-send-further-than-they-were-told). |
 | `not_set` | What it needs isn't given yet: by the administrator, such as an address or a secret, or by the person, such as a login they connect. Or the administrator has it turned off, as the drive for an app's files. |
 | `guests` | Someone with no account set the run going, and can't have it done. |
 | `changes_something` | The action only reads (`reads`), and this changes something. |
@@ -592,12 +615,30 @@ sentence alone. The screen module's errors have the same names as their `code`, 
 | `busy` | No slot for it came free in time. |
 | `too_many` | More than is let in a while, or in one run. Where waiting helps, `retryAfter` says in how many seconds to ask again. |
 | `disk_low` | The server is short of disk space, so nothing new is kept. |
+| `not_found` | Someone it names isn't one the run's person finds on this server. |
 | `gone` | The link, the file, the room, the socket or the webhook a person gave is over. |
+| `sharing` | The run gives out, or imports, what someone shares, and has the app's own data and files alone ([below](#sharing-with-other-leafens-by-a-link)). |
 | `certificate` | The server a call or a socket goes to has a certificate that isn't one to trust, and it stays so until that server's, or the one the administrator [gave for its address](#addresses-the-administrator-sets), changes. The sentence says which: it ran out, it is for another address, or no one known signed it. |
 | `failed` | Leafen couldn't, and it may go another time. Or the run ended meanwhile, and the sentence says how: its own time was up, or it was cut off, as when its person closes the screen. |
 
-`ask` in the SDK's `worker/host.go` answers it as a `*hostRefusal`, with `Reason`
-and `RetryAfter`.
+`ask` in the SDK's `worker/host.go` answers it as a `*hostRefusal`, with `Reason`,
+`Cause` and `RetryAfter`.
+
+**Who closed it.** Several things close a way out of Leafen, and whom to ask
+differs. The `reason` is the same for them, and from Leafen 1.0.2 on `cause` says
+which it is:
+
+| `cause` | With | Who closed it, and what your app may say |
+|---|---|---|
+| `outside_closed` | `not_approved` | The administrator closed the ways out of every app on the server. Nothing in your app opens them. |
+| `part_closed` | `not_approved` | The administrator keeps this part of your app closed. They turn it on among the app's details, in Server admin › Apps. |
+| `data_rules` | `not_approved` | A data rule (DLP) of the person's organization keeps what this very call takes along: other words may go. Which rule, and what it met, your app isn't told. Say that the organization's rules kept it from being sent. |
+| `mail_off` | `not_set` | The server has no mail settings, so it sends no mail for any app. |
+
+A call, a mail, a webhook and a socket have it, and at the screen `openOutside` and
+`connectAccount`, as the `cause` of their error. There is none where Leafen has nothing more to say, and
+none from an earlier Leafen, so go by `reason` first and take a `cause` you don't
+know as none.
 
 A call that names a field the function doesn't take, a misspelled one or another
 function's, is refused with `request` and nothing of it is done; the sentence says
@@ -611,7 +652,31 @@ so that no app takes the last of it. Until there is room again, SQL that puts
 rows in, changes them or makes a table is refused with it, and so are new files,
 what adds to a kept room's document and what is set to be done later; a webhook
 is answered `503` with `Retry-After`. Everything still reads, and rows, files and
-shapes can be deleted: let people do that.
+shapes can be deleted: let people do that. A file's room doesn't come back as it
+is deleted, though. It is in the trash for 30 days, or until that is emptied, and
+the server keeps it for 25 days more, for an administrator to restore. They can
+erase such files at once in Drive's admin console, under Storage.
+
+### What changes while a run goes on
+
+A run is held to what your app may do as it asks, not as the run began. Once the
+administrator closes a part, the next call by it is refused with `not_approved`, in
+every run under way; what was on its way outside is cut off, and a socket open by it
+closes. Once they open it, the next call goes. So it is with what else is given or
+taken back:
+
+- Another address given for a [setting](#addresses-the-administrator-sets), or an
+  account given anew or taken back ([Credentials](#credentials)): the next call goes by
+  the new one, and a socket open to the old address, or logged in by the old account, closes.
+- The app taken back from someone, their account turned off, or what they let the app
+  do taken back: nothing more goes out in a run of theirs.
+- The app stopped: nothing more goes out. What runs may still leave what it holds in
+  the app's data.
+
+What goes by nothing that was closed goes on as it was. So a call may be refused that
+went a moment ago: say so, or go on without it, as where it was closed from the start.
+`can` in the input is as the run began; an
+[action kept running](#an-action-kept-running), and a room's loop, begin anew to hear it.
 
 ### `leafen_sql`: the app's own data
 
@@ -792,6 +857,26 @@ calls outside, as `PICTURE`. A picture that was in a canvas already may stay as
 you write it back, and links stay links: the messenger reads none of your app's
 to show what they lead to.
 
+What it writes in a page is held so too. A picture, a video, a sound, a PDF, an
+embed, a bookmark, an icon or a cover at an address outside is read as someone
+opens the page, so yours stands only where your app may go itself, as above.
+Written with other blocks, one that may not is put in as a line with a link to
+its address and the rest as you sent it, and the call's answer says so:
+`"leftOut": [{"address": "https://…", "now": "link", "why": "…"}]`, `now`
+being `words` for an address no link can lead to and `as it was` where a block
+of the page keeps what it showed. Asked for alone, it is refused with `403` and
+why. Name an address whole, with its `https://`: one a browser would have to
+guess at isn't taken. An HTML file your app uploads goes in
+as a file to open (`"now": "file"`), never as a frame that runs it, and a
+button it makes sends nothing outside (`403`) where the app may not. Put a
+picture on the server and name its file, or name the address in
+`network.relay` in a new version. A link stays a link, and what was in the page
+already stays as you write it back. A link's own picture in a comment is left
+out so too, and a file a row names outside: the row keeps the files it has. A
+row template with an embed, a bookmark or an icon outside is refused whole. A
+packed file (`…/imports/archive`) may name pictures anywhere: it is taken from
+an app with `network.web` alone.
+
 Pages are asked by workspace. Where the person let the app use them, each
 action is given the workspaces it reaches: `"workspaces": [{"id", "name",
 "member"}]` beside `action`, `input` and `person`. `member` is true where the
@@ -799,6 +884,19 @@ person is one of the workspace's own people (an owner, or a member kept to
 none of its pages) and false for a guest or a member kept to some pages:
 what the workspace shares with all its people is theirs to see only where it
 is true. A server older than it gives no `member`.
+
+To let them pick one of their databases, ask each of those workspaces for them:
+`GET /api/leafen/v1/workspaces/{workspaceId}/database-containers?limit=100`
+answers `{ "items": [{ "title", "pageTitle", "pageId", "dataSourceId", "viewId" … }],
+"nextCursor" }`, the ones they may open and no more: `q` searches their names and
+the pages they are in, and `cursor` takes `nextCursor` for the rest. Read the rows of
+one with `POST /api/leafen/v1/pages/{pageId}/database-query`
+(`{"dataSourceId": "…", "limit": 100}`). Ask where `member` is false too: a guest's
+are those someone shared with them, and one taken back is out of the list, and out
+of what you read, at once. One shared on its own, whose page stays closed to them,
+has `"sharedAlone": true` and an empty `pageTitle`; its rows are read the same way.
+Both are from Leafen 1.0.2 on: an earlier one answers 404 for a guest's workspace,
+which says nothing of the others, and leaves those shared on their own out.
 
 What the person does in a service through your app carries their name, with the
 app's beside it where the service shows one.
@@ -823,19 +921,31 @@ meant for one the call reads — `filter` or `conditions` for a query's
 —, before anything is done or the person is asked: passed over, it would have
 answered every row, or changed more than you meant. `error.fields` says which
 name, and what the call reads. A name that asks nothing of the call is passed
-over, and so is one held empty (`null`, `""`, `[]`, `{}`). A database query is
-looked at whatever its size, any other call in a body up to 64 KB.
+over, and so is one held empty (`null`, `""`, `[]`, `{}`). A body is looked at
+whatever its size.
+
+Who someone is, your app is told by name and ID, never by address: a person's
+email, but the one it runs for, is empty in what the pages', the messenger's and
+the drive's answers say of people, and named in `withheld` beside it
+(`leafenWithheld` in the drive). Nor does a search for people, or a drive query
+such as `'…' in owners`, find anyone by the letters of an address: look for them
+by name. What people wrote — a page, a cell, a message, a file and its properties
+— is as they wrote it. Where a request takes an address, such as a permission's
+`emailAddress` or an approval's `reviewerEmails`, give the person's ID.
 
 #### When the app could send further than they were told
 
 As they let your app, each person reads where what it sees could go from the
 server: nowhere, to the places the manifest names, to places the administrator
-allowed, or anywhere. What they let it holds while that line stays true. Once
-your app could send further — the administrator opens a way out it asks for
-(`network`, `endpoints`), lets guests in, or lets it work with an app that sends
-anywhere; or a version names another place — it does nothing as them until they
-let it again. They are asked as they next open it, by the same card, which says
-what is new first.
+allowed, or anywhere. An app it works with counts, whichever of the two calls
+the other: where that one sends is named as your app's own places are. What they
+let it holds while that line stays true. Once your app could send further — the
+administrator opens a way out it asks for (`network`, `endpoints`), lets guests
+in, or lets it work with an app that sends further; or a version of either names
+another place — it does nothing as them until they let it again. They are asked
+as they next open it, by the same card, which says what is new first. The
+administrator reads how many people a press or an install asks again, never who,
+before they make it.
 
 Until then, for that person alone:
 
@@ -900,7 +1010,9 @@ the person's own files, ask for the drive in `uses` and leave out `as`.
   whole or in parts (`/upload/drive/v3/files`), and who sees them
   (`permissions.create`, `list`, `delete`). Anything else is `not_declared`,
   deleting for good too: put a file in the trash (`"trashed": true`), where it
-  stays 30 days.
+  stays 30 days. What someone sent your app stays 30 days too once you write over
+  it, beside the hundred newest of what you wrote there since, and counts among
+  what the app keeps until then.
 - A request carries up to 1 MB. Send a larger file in parts: start with
   `uploadType=resumable`, then `PUT` each part to the `location` you are
   given, as it stands, with its `Content-Range`. A part cut short is asked for
@@ -1166,7 +1278,8 @@ With `"notices": true` in the manifest, the worker can send a notice:
 Without `people` it goes to the person the action runs for, and so does an empty
 list with a `title`: where whoever it is for is missing, don't call. A call that names someone
 in `to`, as a mail does, is refused (`request`) and tells no one. It shows under the
-app's name, is counted on the app's card until they open the app, and goes by
+app's name, is counted on the app's card until they open the app — or, where it stands
+open, press in it, come back to it or leave it —, and goes by
 push to the browsers they turned push on in, to the desktop app, and on a phone
 to the Leafen app, the one with the pages: apps have no phone app of their own,
 and the messenger's and the drive's show only what is theirs. When they press
@@ -1184,6 +1297,15 @@ action runs for, and `tell(person, title, text, open)` one by their ID, refused
 so that you reach whoever was left out another way, such as [by mail](#leafen_mail-sending-mail);
 `noticeSend` to an empty list tells no one.
 
+**What someone with no account sets going** may have your app tell the same people a
+hundred times in an hour. Those notices take none of the 30, up to 300 in an hour, and
+stand as one until the person opens the app: the first is pushed at once, and those after
+it together, at least ten minutes apart. It says how many there are ("8 notices", in the
+person's language) and then what each says, its title and its text on a line, the latest
+first and up to seven. It opens where all of them do, or else your app's page with no
+`open`. A Leafen before 1.0.2 said the latest alone, with a number. So have each title
+say by itself what happened.
+
 A worker rarely knows which language someone reads. In place of `title` and
 `text`, name words of the app's own (`ui/locales`, [below](#the-screens-words-in-each-language)),
 and Leafen says them to each person in theirs:
@@ -1198,11 +1320,51 @@ and Leafen says them to each person in theirs:
 
 `say` is the name of a table with a `title` and a `text` — `new` within
 `requests` in `ui/locales/en.json`, as above. `values` are texts and
-numbers, put in as they are, and `count` chooses the plural. A language without
+numbers, put in as they are, and `count` chooses the plural; and
+[dates](#a-date-in-your-words), which Leafen writes for each person. A language without
 the words reads English's, so `en.json` has them all: words it lacks are refused
 (`request`) before anyone is told. What a value makes too long is cut. With `say`
 an empty `people` tells no one. In the SDK: `notifySay`, and `noticeSay`, which
 answers `Told` and `Left`.
+
+#### A date in your words
+
+Give a date as a date, not as text you made of it. A value may say when:
+
+```json
+{ "people": ["…"], "say": "requests.new",
+  "values": { "who": "Dana", "count": 2, "when": { "from": "2027-01-12T10:00:00+09:00", "to": "2027-01-12T10:30:00+09:00" } } }
+```
+
+and `{{when}}` reads `January 12, 2027, 10:00 – 10:30 AM` to one person, `2027년 1월 12일 오전
+10:00~10:30` to another and `January 11, 2027, 8:00 – 8:30 PM` to someone in New York: in the
+language of the words it stands in, on that person's clock, in the format they have their days in.
+A worker is told none of that of anyone but the person it runs for, and what they said the last time
+they opened your app may have changed.
+
+| Field | What it is |
+|---|---|
+| `from` | A time in RFC 3339 with its zone, or a day, `"2027-01-12"`, which is the same wherever it is read. |
+| `to` | Till when, if any: a time after a time, or for days the last day, which is in it. |
+| `style` | How much is written, by the names of `dateStyle` in `Intl.DateTimeFormat`: `"full"` with the day of the week, `"long"` if not given, `"medium"`, or `"short"` in figures. |
+| `timeZone` | The clock of someone with no account, such as `"Asia/Seoul"`: send along the one your screen has (`Intl.DateTimeFormat().resolvedOptions().timeZone`) as they book. Without it they read the time as you gave it, with its distance from UTC: `10:00 AM (GMT+9)`. Someone with an account reads their own clock whatever it says. |
+| `timeZoneName` | Has the clock named after the time, whoever reads it, by the names of `timeZoneName` in `Intl.DateTimeFormat`: `"long"` for what the language calls it, `10:00 AM (Korean Standard Time)`, and `"shortOffset"` for its distance from UTC, `10:00 AM (GMT+9)`. Without it no clock is named but where one has to be, as above. Say it where the two of a booking may be far apart. |
+
+It reads as your screen's own does, where that writes a date as Leafen's screens do, in Western digits
+and on the Gregorian months:
+
+```js
+const locale = new Intl.Locale(language, { numberingSystem: "latn", ...(language === "th" ? {} : { calendar: "gregory" }) });
+new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short" }).formatRange(from, to);  // or format(from)
+```
+
+Someone who chose a format for their days in Leafen's settings, such as `12/01/2027`, has the day in it
+in place of `style` (`dateFormat` in your screen's [context](#the-screen)). A date fills a mail's words
+the same way ([below](#leafen_mail-sending-mail)), and the [question](#for-a-persons-agent) before an
+agent's action. A value that isn't a date as above is refused, `request`, before anyone is told.
+
+It is there from Leafen 1.0.2 on, and an earlier one refuses the whole call (`request`), so name
+`"minLeafen": "1.0.2"` with it. In the SDK a value is a `sayDate`.
 
 ### `leafen_mail`: sending mail
 
@@ -1228,12 +1390,12 @@ first (`leafen_notify`), and mail only what they need as mail.
 | Field | What it is |
 |---|---|
 | `to` | One of them: `{"person"}`, someone who uses the app, whose address your app never learns; or `{"email", "language"}`, one address and the language its reader has (English if not given). |
-| `say`, `values` | Words of your app's own by their name: `mail.booked` is a table in `ui/locales/<language>.json` ([below](#the-screens-words-in-each-language)) with a `subject` and a `text`, read in the language of whom it goes to. Their `{{name}}` are filled from `values`, text and numbers, a number named `count` choosing the plural form (`text_one`, `text_other` …); a language that lacks a word reads English's, and a `subject` that values make longer than 200 characters is cut. |
+| `say`, `values` | Words of your app's own by their name: `mail.booked` is a table in `ui/locales/<language>.json` ([below](#the-screens-words-in-each-language)) with a `subject` and a `text`, read in the language of whom it goes to. Their `{{name}}` are filled from `values`, text, numbers and [dates](#a-date-in-your-words), a number named `count` choosing the plural form (`text_one`, `text_other` …); a language that lacks a word reads English's, and a `subject` that values make longer than 200 characters is cut. |
 | `kept` | Fills the words of `say` too, each `{{name}}` with a text one of your app's people wrote, by the ID it is kept under: `{ "place": "place:seoul" }` ([below](#what-your-people-wrote-in-a-guests-mail-leafen_mail_text)). |
 | `subject`, `text` | Or words as they are: up to 200 characters on one line, and 20,000. |
 | `open` | Has the mail carry a button that opens your app there (`context.open`), up to 200 bytes. To an address it is a link of their own, by which they come in without an account ([links your app makes](#links-your-app-makes-leafen_guest_link)). |
 | `days` | For how many days that link stands, 1 to 366: given with `open` to an address, and only then. |
-| `ics` | A date for their calendar: `{"id", "title", "start", "end", "place", "cancelled"}`, the times in RFC 3339 with their zones. `"placeKept"` in place of `place` is the ID of a text kept, as in `kept`. The same `id` sent later changes it, and with `"cancelled": true` takes it off. `"organizer"`, the ID of one of your people, makes it an invitation from them ([below](#an-invitation-from-one-of-your-people)). |
+| `ics` | A date for their calendar: `{"id", "title", "start", "end", "place", "cancelled"}`, the times in RFC 3339 with their zones. `"text"` is what else there is to know of it, such as what to bring and how to come: up to 2,000 characters on as many lines as you like, which their calendar shows as the date's description or notes. `"placeKept"` in place of `place`, and `"textKept"` in place of `text`, are the ID of a text kept, as in `kept`. The same `id` sent later changes it, and with `"cancelled": true` takes it off. `"organizer"`, the ID of one of your people, makes it an invitation from them ([below](#an-invitation-from-one-of-your-people)). The same date at your screen: [below](#the-same-date-at-your-screen-leafen_calendar_file). `text` and `textKept` are there from Leafen 1.0.2 on, and an earlier one refuses the whole call (`request`): name `"minLeafen": "1.0.2"` with them. |
 | `files` | Files the app keeps, by their IDs, up to ten and 10 MB together ([the app's own files](#leafen_call-the-apps-own-files)). Each goes as it stood when you asked, so you may change it, or put it in the trash, as soon as `leafen_mail` answered; the server keeps no copy for the mail. One deleted for good before the mail went has the mail not go. A file that runs as it is opened isn't taken (`request`): the kinds [`save`](#saving-a-file) doesn't keep. Leafen doesn't ask whom of your people you gave the file to: whom it is sent to is your app's to decide. |
 
 The words of the first of those, `mail.booked`, stand in `ui/locales/en.json`
@@ -1252,7 +1414,8 @@ where nothing was sent though nothing was wrong with it, so that your app can
 reach them another way — the person can't use the app (`not_given`), or no mail
 of your app's goes to them (`no_mail`): they have no address, or stopped your
 app's mails, and which of the two is theirs to say. Whether a mail arrived no
-one says.
+one says. Before your screen says that a mail comes, ask whether one would, with
+`"mail": true` of [`leafen_people`](#leafen_people-who-may-use-the-app-now-and-their-names).
 
 What you write is words alone: no HTML. Leafen writes the rest — whom it is
 from (the server, as its mail settings name it), where an answer goes (the
@@ -1274,7 +1437,7 @@ sent in a day, the mail server down all along, isn't sent any more.
 **What someone with no account sets going** sends only the words `guestsSay`
 names, so the administrator could read before what strangers have your app
 write. Their `en.json` has both, with no `{{…}}` in the `subject`. Each value,
-and the date's `title` and `place`, is up to 80 characters on one line with no
+and the date's `title`, `place` and `text`, is up to 80 characters on one line with no
 link in it, no file goes along, and one address is sent five a day. Such a run
 isn't told `left`. A program at an endpoint that [answers anyone](#endpoints) has no
 account either: an app with one may name `guestsSay` though it takes no guests.
@@ -1322,6 +1485,39 @@ back too. Where the server sends no mail nobody is asked.
 
 In the SDK: `mailDate`'s `Organizer`.
 
+#### The same date at your screen: `leafen_calendar_file`
+
+A screen that says "Booked" may give the date for a calendar too, as a file.
+Ask Leafen for it, with the very object a mail takes as `ics`:
+
+```json
+{ "id": "booking-812", "title": "Consultation", "start": "2026-12-24T10:00:00+09:00", "end": "2026-12-24T10:30:00+09:00" }
+```
+
+is answered `{ "text": "BEGIN:VCALENDAR…" }`, which your screen hands over as they press for it:
+`await save("booking.ics", text)` ([Saving a file](#saving-a-file)).
+
+A calendar tells dates apart by a name written in the file, which Leafen makes from
+your `id`, for your app and this server alone. A file you write yourself has another:
+whoever takes the date from your screen and from your mail has it twice then, and one
+stays behind as you move it. With this one they have one date, and a later mail with
+the same `id` moves it or takes it off, wherever they took it from.
+
+- **Give it the date as your data has it now**, not as the screen that asks was
+  told it, with `"cancelled": true` for one that is off. A calendar goes by whichever was
+  asked for last: from a screen left open since before the booking was cancelled, a
+  file without it puts the date back.
+- It sends nothing, so it needs nothing in the manifest and works on a server that
+  sends no mail; a guest's run may ask for it, and an action in `reads`.
+- `place`, `text`, `placeKept` and `textKept` are read as in a mail. With an `organizer` the file is a date all the same,
+  not an invitation: the question whether they come, and the way their answer goes back, are a mail's.
+- A link that opens a web calendar with the date filled in carries no such name: a date added by
+  one is on its own, and no mail changes it.
+- `leafen_calendar_file` is there from Leafen 1.0.2 on. An earlier one refuses it as `not_here`: leave
+  the button out there, or name `"minLeafen": "1.0.2"` if your app is no use without.
+
+`calendarFile` in `worker/host_mail.go` does it.
+
 #### What your people wrote in a guest's mail: `leafen_mail_text`
 
 A booking's mail says where to come, and a meeting's has its address. One of your
@@ -1354,13 +1550,15 @@ last written.
   characters, and an app keeps up to 10,000. It goes with your app's data — its
   backup, its restore, its emptying —, and your SQL neither reads nor changes it,
   so keep your own copy for your screen.
-- A mail that names one that isn't kept is refused with `gone`. In a date, a text
-  stands on one line, cut at 200 characters.
+- A mail that names one that isn't kept is refused with `gone`. As a date's place
+  (`placeKept`) a text stands on one line, cut at 200 characters; as what else there
+  is to know of it (`textKept`) it stands whole.
 - Name `"minLeafen": "1.0.0"` with it. `mailTextKeep` and `mailTextDrop` in
   `worker/host_mail.go` do it, and `Kept` in `mailLetter` names them.
 
 **A run that comes again sends a mail once.** A webhook's call, an event and
-what is done later are tried again where they fail, and the very same mail in
+what is done later are tried again where they fail, a [`repeatable`](#a-run-the-server-stopped-in-the-middle-of) set time
+where the server stopped in the middle of it, and the very same mail in
 the next try — whom it is to, its words and values, everything — isn't sent
 twice. So put nothing in it that is new at each try: not the time now, but the
 time the run was due.
@@ -1368,10 +1566,10 @@ time the run was due.
 | `reason` | Why |
 |---|---|
 | `not_declared` | The manifest doesn't ask for mail, or asks for `"people"` alone. |
-| `not_approved` | The administrator hasn't let it, or closed every app's ways out; or an organization's data rules keep the words or a file from leaving, or downloading a file is turned off (`copyRequiresWriterPermission`). |
+| `not_approved` | The administrator hasn't let it, or closed every app's ways out; or an organization's data rules keep the words or a file from leaving, or downloading a file is turned off (`copyRequiresWriterPermission`). The first three have [a `cause` each](#when-leafen-says-no). |
 | `asks_again` | The run is a person's, who is to [let it again](#when-the-app-could-send-further-than-they-were-told) first. |
 | `gone` | A file isn't there for this run: not one of your app's, in the trash, or sent by someone else and not in a folder yet. Or a text it names isn't kept. |
-| `not_set` | The server has no mail settings. Your app goes on without: say it on the screen. |
+| `not_set` | The server has no mail settings (`cause`: `mail_off`), which is its administrator's to change. Your app goes on without: say it on the screen. |
 | `guests` | A run someone with no account set going can't send this. |
 | `changes_something` | An action in `reads` sends none. |
 | `too_many`, `size`, `request` | Past a day's number; too long, or files past ten or 10 MB; not as `leafen_mail` takes it — a field it doesn't know, and a file that runs as it is opened, are refused too. |
@@ -1465,11 +1663,15 @@ run has the manifest's `timeoutSeconds`.
 done between the backup and then, and the restored data no longer says so. What
 is due later goes on. So a long work's next piece is lost: name an action with
 `on: ["restored"]` that looks at your data and sets again what is missing. The
-administrator is told how many weren't run. A backup unpacked on another server
+administrator is told how many weren't run. A webhook's call that waited as the backup
+was made does run, once more if it ran since: what it did isn't in the data that came
+back. A backup unpacked on another server
 keeps all it had on hold until its administrator says that this server runs it,
-as the first may still be running. A standby that takes over, and a server that
-moved, go on as if nothing had happened; the last few seconds' runs may come
-twice there. The server it moved from runs nothing of its apps' own any more.
+as the first may still be running, and so with what your app does
+[at set times](#at-set-times) and keeps running. A standby that takes over, and
+a server that moved, go on as if nothing had happened; the last few seconds'
+runs may come twice there. The server it moved from runs nothing of its apps'
+own any more.
 
 It is refused with a `reason`: `not_declared` for an action `jobs` doesn't name,
 `request` for a call it can't read, `size` for a larger input, `too_many` once
@@ -1493,6 +1695,44 @@ administrator hid. Someone who left, whose account is turned off or who isn't
 found has no name there. A run someone with no account set going is refused
 (`guests`), and what your own runs read here stays
 [out of what guests are sent](#your-peoples-names-and-guests). In the SDK: `mayUse` and `peopleNames`.
+
+With `"mail": true` the answer has `mail` too: `{ "<person>": true }` for each a mail of
+your app's goes to now, as one you sent this moment would. Ask before your screen
+says that one comes, and where it is `false` say only that none does. Of someone who
+may use the app (`may`) it means that they have no address or stopped your app's mails,
+and which of the two is theirs to say, so your app isn't told. The mail itself may still find no room in the day. An app whose
+manifest doesn't ask for `network.mail`, or that the administrator let send none, is
+refused as [`leafen_mail`](#leafen_mail-sending-mail) refuses it, with `mail_off` as the
+`cause` where the server sends no mail at all; so is a run someone with no account
+set going (`guests`). It is there from Leafen 1.0.2 on, and an earlier one refuses
+the whole call (`request`), so name `"minLeafen": "1.0.2"` with it. In the SDK: `mayMail`.
+
+### `leafen_people_by_email`: whose an address your app has is
+
+A calendar outside knows the people at a meeting by their email addresses, and your
+app knows people here by their ids alone. With `"people": { "byEmail": true }` in the
+manifest, which the administrator reads before installing the app, give the
+addresses your app got from there, up to 100 a call:
+
+```json
+{ "emails": ["dana@example.com", "someone@elsewhere.example"] }
+```
+
+is answered `{ "people": { "dana@example.com": "<person>" } }`: the ids of those the
+run's person finds on the server, by the same rule as the drive's share dialog,
+each by the address as you gave it. Capitals and spaces around an address don't
+matter. Everyone else is left out alike, whether no one here has that address or
+someone your person doesn't find: your app can't tell, so say no more than "not
+in Leafen". An address counts once the server has proven it is that person's.
+
+Keep the ids, and ask once for each address. An app may ask of 1,000 different
+addresses a day for one person, 10,000 for all its people, and one person's apps
+of 2,000 together; past that the call is refused with `too_many`. The run is for a person:
+the app's own runs are refused with `request`, and what someone with no account
+set going with `guests`. It never gives an address: to write to people your app
+knows by their ids, use [`leafen_mail`](#leafen_mail-sending-mail), or have Leafen
+write theirs [into what you send](#peoples-email-addresses-in-what-you-send).
+In the SDK: `peopleByEmail`, with `"minLeafen": "1.0.2"`.
 
 ### `leafen_units`: the drive's departments
 
@@ -1690,7 +1930,7 @@ and `cause` where it is known what stood in the way:
 | `port` | The address is at another port than the app may ask there: its entry's, or for the web 443, and 80 for one of `http`. |
 | `redirects` | It was redirected more often than Leafen follows, or to no address. |
 
-The first five come with `failed` (`tls` with `certificate` for an address of your
+With `not_approved` it says who closed the way ([above](#when-leafen-says-no)). The first five here come with `failed` (`tls` with `certificate` for an address of your
 entries), `http` and `port` with `not_declared`; `http` also with `failed`, where
 the server's proxy lets [none of http](#addresses-of-http) through. There is no `cause` where Leafen
 doesn't know: this server's network has no way there, or the server goes out by its
@@ -1773,6 +2013,49 @@ or that a data protection rule keeps from people outside. The
 manifest has `files` for it, and it goes by itself, not in `all`. In
 `worker/host_net.go` these are `relayToFile(relayAsk{URL: …}, "report.pdf", folder)` and
 `relayFile(relayAsk{Method: "POST", URL: …}, id)`.
+
+#### People's email addresses in what you send
+
+A service outside that invites people wants their email addresses, which your app
+never has. Name the addresses of `network.relay` they may go to, each as it is written there:
+
+```json
+"network": {
+  "relay": [{ "url": "https://www.googleapis.com/calendar/v3/", "oauth": ["google"] }],
+  "emails": ["https://www.googleapis.com/calendar/v3/"]
+}
+```
+
+Then name in a call the people it is about, in `people`, and mention each in the
+body as `{{person:<id>.email}}`. Leafen writes their addresses there as the call leaves:
+
+```json
+{ "method": "POST", "url": "https://www.googleapis.com/calendar/v3/calendars/primary/events",
+  "headers": { "authorization": "Bearer {{oauth:google}}", "content-type": "application/json" },
+  "people": ["<id>", "<another id>"],
+  "body": "{\"attendees\": [{\"email\": \"{{person:<id>.email}}\"}, {\"email\": \"{{person:<another id>.email}}\"}]}" }
+```
+
+- **Only those in `people` are written in**, up to 100 a call. A mention of anyone
+  else stays as it is: it is text someone wrote, in a title say.
+- **They are people the run's person finds** here, as in `leafen_people`, by the
+  address that person is shown. If one of them isn't, nothing is sent, and the call is refused with
+  `not_found`: the same for someone who isn't there. The app's own runs and what
+  someone with no account set going send no one's address.
+- **In the body alone**, as text: an address in the `url` or a header is refused,
+  and so are a body in base64 and a call with a file. An address is written as a
+  body of its `content-type` writes text: JSON, a form, XML, or as it is in any other.
+- **Nowhere else.** A call to an address that isn't in `emails` is refused, a redirect is your answer
+  and isn't followed, and a call that comes back to this Leafen is answered 403. `*.`
+  hosts and lists of addresses can't be in `emails`.
+
+Your app sees none of the addresses, and Leafen's record of the call has none. What the
+service answers is its own: if it repeats them, they are in the answer.
+Each call of an `all` is judged by itself. The organization's data rules see the
+body as it leaves. The administrator reads where the addresses may go before they
+install the app, and your people as they let it; add an address in a new version, and both are
+asked again. In the SDK: `relayOne(relayAsk{…, People: ids, Body: …})` with
+`emailOf(id)` in the body, and `"minLeafen": "1.0.2"`.
 
 ### Reading the web
 
@@ -2011,15 +2294,38 @@ them. The new tab has no hold on the app or on Leafen, and isn't told where it
 was opened from. Each is kept among the app's calls outside, as an address may
 carry what the app knows, and the organization's data rules are asked of it. A
 refusal is an error with its `code` (`not_declared`, `not_approved`, `asks_again`,
-`request`, or `outside_not_pressed` where nobody pressed for it).
+`request`, or `outside_not_pressed` where nobody pressed for it), and with
+`not_approved` [who closed it](#when-leafen-says-no) as `cause`.
 
 ### When apps' ways out are shut
 
 An administrator can shut every app's ways out at once (Server admin › Apps):
 the relay and the web, sockets, mail, the webhooks people gave, outside logins, pages
 opened outside, the screen's own addresses and WebRTC. What is open ends then, and each answers
-`not_approved` until it is opened again, when the app has what it had. Say that
+`not_approved` until it is opened again, when the app has what it had, with the
+`cause` [`outside_closed`](#when-leafen-says-no). Say that
 it can't be reached now, and go on with what the app does by itself.
+
+A screen that stands open keeps neither its own addresses (`network.direct`) nor
+its peer connections: within seconds of either being shut — for your app or for
+every app, as the app is stopped, or as its person may no longer use it —,
+requests under way there fail, streams and connections close, and the pages it
+frames are opened anew, blank where their address is shut. What else the screen
+holds stays, what its person wrote among it. It hears its context again, with
+`can["network.direct"]` or `can["realtime.webrtc"]` `false`, and has the way
+back once the screen is opened again after it was. A screen that has neither, or
+whose ways stay open, notices nothing.
+
+A screen that runs a web worker, or whose code keeps Leafen's own out of its page
+(`document.open()` does), is opened anew instead, and what it holds that is kept
+nowhere is gone. Three seconds before, its context says `reopens: true`: leave
+what matters there, for [its next opening](#what-the-screen-leaves-for-its-next-opening).
+
+```js
+on("context", ({ reopens }) => { if (reopens) void remember("draft", draft.value, { unsent: true }); });
+```
+
+A guest's screen hears it too, and can leave nothing.
 
 ### Webhooks
 
@@ -2043,12 +2349,22 @@ week, for the action the hook names, which runs as the app's own, with no
 person: its input has `hook` — `{ "id", "key", "contentType", "body",
 "bodyBase64", "receivedAt" }`. An action that fails runs again a minute later,
 then later each time, five times in all. An app's calls run one after another,
-oldest first, beside every other app's: a slow app's hold back its own alone. A
+oldest first, beside every other app's: a slow app's hold back its own alone. One
+that finds the server's apps too busy is tried again in a second, then a little later
+each time, up to half a minute; that is no try of it, and those after it wait behind it. A
 stopped app's calls wait until it is turned on again and then run; when it has
 been stopped a week since its last one came they are cleared, and the
 administrators are told how many. The administrator sees, at the webhook's line,
 how many wait, how many failed for good in the last week and why the last one
 did — the words the action refused with, or that it ran past its time.
+
+A call that doesn't carry the hook's secret is answered 401 `hook_refused`, whatever is
+wrong with it, and so is one to an address that isn't there: whoever tries addresses
+learns nothing of the apps behind them. The administrator reads at the webhook's line how
+many calls it refused in the last 7 days, when the last one came and why it wasn't taken —
+the secret doesn't match, there was none, the call was signed too long ago, no secret was
+made yet, or it was more than the 600 calls a hook takes in a minute (429 `hook_limited`,
+to a caller with the secret). Calls refused for their secret don't count towards that 600.
 
 ### Endpoints
 
@@ -2075,6 +2391,15 @@ it takes HTTP's and WebDAV's, CalDAV's and CardDAV's. A person's programs may
 ask as often as they like, and the app answers four requests at once, one
 person holding at most two.
 
+One more waits its turn for up to ten seconds, and is then answered `503`; where
+so many wait already that its turn wouldn't come by then, at once. `Retry-After`
+says in how many seconds to come again: the more there are, the later, up to a
+minute, and not the same to everyone, so that a crowd turned away together
+doesn't come back together. An endpoint's own page can read it as well
+(`response.headers.get("Retry-After")`). Where many devices ask one app at the
+same time — the screens of a shop as it opens — have each rest that long, and
+longer each time it is turned away again.
+
 A body past 1 MB — or any body of a method `fileBodies` names, a file
 server's uploads — comes as a file kept for the run, up to 32 MB: the input
 has `bodyFile` (`{ "size" }`) in place of `body`, and the action reads it in
@@ -2092,7 +2417,8 @@ comes without one is asked to log in: before you hand out its address, look at
 `can["endpoints.<key>"]` ([above](#parts-an-app-can-go-without)). Opened, its
 callers' `Authorization` header reaches the action, which signs them in
 itself; the run is the app's own, with no person (`public` is true in the
-input); and each address may ask 600 times a minute — behind an address every
+input), and `address` is where this server knows it is open, whatever name the
+caller asked by — left out while it knows none; and each address may ask 600 times a minute — behind an address every
 visitor shares, each browser there, and all of them together up to ten times
 that, as the server's other limits count them. A public endpoint with
 `"pages": true` may answer `{ "packageFile": "<name>", "status" }` for one of
@@ -2104,6 +2430,78 @@ from the endpoint's address, its storage kept in memory
 open, what the action answers there goes into its pages as it is —
 `<img src="…">`, `<video src="…">` — and into any other site's; an older Leafen
 shows it only with `crossorigin="anonymous"` on the element.
+
+#### Images other websites show
+
+A browser shows what an endpoint answers only in Leafen and in the endpoint's
+own pages. A public endpoint with `"images": "anywhere"` has its images show on
+any website too — a badge, a counter, a chart in someone's blog: once it is
+open, each answer to a `GET` or `HEAD` that is `200` with a `Content-Type` of
+`image/…`, be it a body or [one of the app's files](#handing-out-one-of-the-apps-files).
+Whatever else it answers stays as it was. The administrator reads it where they install the app
+and where they open the endpoint, and an update that adds it to an endpoint
+open already waits for them.
+
+A busy website asks for its image as often as it is looked at, and an app
+answers four requests at once. So say how long an image stays good —
+`"Cache-Control": "max-age=30"` — and Leafen gives the same answer again for
+that long, up to a minute, without running the app:
+
+- The whole address counts, with all after its `?`. Each app has up to 200
+  answers held, 8 MB together, and the oldest go first.
+- Asked for by many at once, an image is drawn once: whoever asks the same
+  while the app draws it waits for that answer.
+- What is held goes to anyone who asks the same. An answer that is one
+  caller's own says `private` or `no-store`, and one that is another by a
+  header the app reads — a language, say — says so in `Vary`: neither is held,
+  nor is one with no `max-age`, nor any to a request with an `Authorization`
+  or a `Range`.
+- Shutting the endpoint ends it at once.
+
+An image in a README on GitHub needs none of this: GitHub's server fetches it
+and hands it out itself. It keeps it for hours, unless the app answers with
+`"Cache-Control": "no-cache"`.
+
+The headers a browser asks with reach the app, `Referer` among them: mostly the
+address of the website that shows the image.
+
+#### Other websites in an endpoint's pages
+
+A shop's television shows the weather, or the shop's own homepage, among its
+films. `"frames": true` beside `"pages": true` lets the endpoint's pages hold any
+`https` page in an `<iframe>`. The administrator reads so where they install the
+app and where they open the endpoint, and an update that adds it to an endpoint
+open already waits for them. While every app's ways out are shut, or "Apps
+connect only through this server" is on (Server admin › Apps), its frames stay
+empty. A page open already goes by what held as it was opened, till it is
+opened again: a screen on a wall is loaded anew for that, or the endpoint shut.
+
+**Many websites don't show in a frame, and nothing Leafen does changes that.**
+
+- A site may refuse it: `X-Frame-Options` in its answer, or a
+  `Content-Security-Policy` with `frame-ancestors`.
+- One that lets itself be framed is held as your page is: with no origin, so no
+  cookies, storage or login. One that needs them stays blank or shows an error.
+
+So find out before someone saves an address, and say it there. Have an action
+read it with [the web](#reading-the-web) and look at the headers: with `x-frame-options`
+at all, or `frame-ancestors` in `content-security-policy` that isn't `*`, it won't
+show. Then show it once in your own screen, for the person to see for themselves:
+what only their eyes can tell is a page that comes and stays blank.
+
+- **Hold only addresses people of the app chose**, never one a visitor typed or
+  that came in the page's own address. The browser of whoever looks asks for the
+  page from where they are — inside a company, inside its network.
+- A page there can't move yours, open Leafen as anyone or read what your page
+  shows. What you put in its address you give to that website.
+- The action isn't told the `Authorization` of who calls such an endpoint, so
+  it has no login of its own: keep one whose callers log in apart, with
+  a `key` of its own.
+- With the line down a frame shows the browser's own error, in
+  [a page that keeps](#a-page-that-opens-with-the-line-down-keeps) too: leave frames out while
+  `navigator.onLine` is `false`.
+- For its words or numbers alone — the weather, a notice — read them in the
+  action and draw them yourself: that shows always.
 
 #### Handing out one of the app's files
 
@@ -2128,6 +2526,11 @@ itself — `methods` has to take `HEAD` where a player asks by it.
   only ever saved.
 - It stops part way once the endpoint is shut, your app is stopped, or the person may
   use it no more.
+- Where no one has to sign in, one caller has 1,200 files on their way at once, from
+  every endpoint and shared link together, and everyone without a sign-in 4,000. Past
+  that, one whose reader took nothing for 20 seconds is let go for the next: a player
+  paused that long asks for the rest as it goes on. With every one of them being read,
+  the next is answered 503 with `Retry-After`.
 - Name `"minLeafen": "1.0.0"` with it: an older Leafen answers with nothing in it.
 
 #### A page that opens with the line down: `keeps`
@@ -2160,9 +2563,14 @@ script names — a picture it draws later, a film — comes from the server unle
 One whose scripts and sheets come to some 40 MB goes as without `keeps`.
 So that it is all found, name your files by relative addresses, as they lie in `site/`.
 
-- `remember`, `recall` and `forget` are the ones of
+Around it, while it isn't drawn yet, the screen has the color your page's
+`<meta name="theme-color">` names, or is dark: name your ground there, and a television
+doesn't flash as it opens again. The pointer goes when nobody has moved it for three seconds.
+
+- `remember`, `recall`, `recallWith`, `unsent` and `forget` are the ones of
   [an app's screen](#what-the-screen-leaves-for-its-next-opening), up to 1,000 values and 5
-  million characters.
+  million characters. What is [marked as unsent](#what-the-person-did-that-isnt-sent-yet) —
+  an order typed at a shop's screen — another version of the app has too.
 - `keepFiles(addresses)` has the browser keep what your endpoint answers at up to 200 of its
   own addresses, 1 GB in all, and answers those that are kept. The list is the whole of it:
   what isn't on it goes. Call it again whenever the list may have changed: what is here is
@@ -2184,10 +2592,16 @@ By messages they are these, beside [the screen's three](#what-the-screen-leaves-
 
 The server is always asked first. The page kept opens where nothing answers within 5
 seconds, where something in front of Leafen says it is gone, or while your app fails, up to
-the last five addresses it was opened at. It all goes, the next time the page or its address
-reaches Leafen — an open page looks every ten minutes —, once the administrator shut the
-endpoint or paused the app, the app is removed, or the endpoint was shut and opened again. A
-new version of the app starts with no values, and its files stay.
+the last five addresses it was opened at. An app the server stopped by itself, refused too
+often, is waited for as one that fails.
+
+Once the administrator shuts the endpoint or pauses the app, nothing of it is shown or handed to
+your page any more, from the next time the page or its address reaches Leafen — an open page
+looks every ten minutes — and with the line down after that neither. What is there waits:
+opened again within 30 days, or the app turned on again, the page goes on with what it left,
+at the short address it had, and a television needs no pairing anew. Shut for longer, or the app removed, all of it goes, and the endpoint opened
+after that starts with nothing. (Before 1.0.2, all of it went as the endpoint was shut.) A new
+version of the app starts with no values but the unsent ones, and its files stay.
 
 - **It is the browser's, not a person's:** whoever opens the endpoint there has what was left.
   Leave nothing of one person's in it. Another endpoint, of your app or another's, reads none.
@@ -2218,13 +2632,19 @@ another or none; the window `explain` shows says it, and opens the endpoint with
 - 2 to 30 small letters and digits, a hyphen between words. Needs `"minLeafen": "1.0.0"`.
 - **The name is a wish.** Another app may have it, or the administrator may choose another, so
   never write the address into your screens. Ask for it: `leafen_link` with `{ "endpoint": "screen" }`
-  is answered `{ "url", "public", "short" }`, `short` left out while there is none. In the SDK:
-  `linkEndpoint`.
+  is answered `{ "url", "public", "short", "path", "shortPath" }`, `short` and `shortPath` left out
+  while there is none. In the SDK: `linkEndpoint`.
+- **`path` and `shortPath`**, such as `/tv`, are the same two after the server's own address. On a
+  server whose administrator set no address the call is refused, `not_set`, and the refusal has
+  `path`, `shortPath` and `public` beside its reason (`linkEndpoint` gives them with its error): say
+  to type them after the address Leafen opens at there. Your screen knows the one its person is at,
+  `new URL(shortPath, location.href).href`; one at the server's own computer, `localhost`, opens on
+  no other. They are there from Leafen 1.0.2 on; an earlier one leaves them out.
 - It only leads on, with a redirect a browser doesn't keep. Your action sees the endpoint's own
   address in `address`, and links in your pages are to that. Programs that send anything but `GET`
   use the endpoint's own.
-- It ends as the administrator shuts the endpoint or removes your app. A new version of your app
-  changes nothing of it.
+- It ends as the administrator shuts the endpoint or removes your app. An endpoint opened again
+  within 30 days is offered the name it had. A new version of your app changes nothing of it.
 - Leafen keeps the names of its own screens and services, and words that sound as if Leafen itself
   asks for something: `login`, `admin`, `leafen-…`, spelt with hyphens or digits too. A later release
   of Leafen may need a name an app has. It is Leafen's from then on, the endpoint opens on at its own
@@ -2351,7 +2771,8 @@ a database they chose changes. A run for a person then names each database:
 - `{ "event": "changed", "dataSourceId": "…" }` follows it for that person,
   `"drop": true` beside them follows it no more, and `{}` changes nothing. Each is
   answered `{ "follows": [{ "event", "dataSourceId" }] }`, all the app follows for
-  that person now. Let the person pick the database at your screen, and follow it
+  that person now. Let the person pick the database at your screen, from
+  [the list of theirs](#leafen_call-the-servers-other-services), and follow it
   once: it stands until it is dropped.
 - A database that isn't there, and one the person or the app as them can't open,
   are both refused as `gone`. More than 20 for one person is `too_many`. An action
@@ -2392,7 +2813,9 @@ them. `room(name)` in the screen module answers a ticket —
 (`new WebsocketProvider(serverUrl, roomName, doc, { params: { ticket } })`), and
 `joinRoom(name)` joins for the room's messages alone (`send`, `onMessage`,
 `onClose`, `close`), stays while it only listens, and comes back by itself when
-its connection drops ([below](#a-room-comes-back-by-itself)). The server closes a socket
+its connection drops ([below](#a-room-comes-back-by-itself)). From Leafen 1.0.2 on what
+keeps the connection is in `ui/leafen-room.js`, which `leafen.js` reads in an app with
+rooms: one that takes the newer `leafen.js` puts it beside. The server closes a socket
 that sends nothing in its first 30 seconds, so `joinRoom` answers the server's
 opening sync at once — a socket of your own does the same with a sync step 2
 holding an empty update (the bytes 0, 1, 2, 0, 0). A socket the room's server
@@ -2429,7 +2852,8 @@ sent each, as in `from` —, and `leafen_room_send` (`{ "message" }`) tells ever
   `stop` turns true before they are taken, and the loop begins again at once as the new
   version, by the action that one names. Nobody's connection drops, and what they send
   meanwhile waits, the first 256 of it: a loop that leaves its game in the app's file
-  as it is told to stop goes on from there.
+  as it is told to stop goes on from there. It begins again so, too, as the administrator
+  closes or opens a part your worker goes by ([below](#an-action-kept-running)).
 - Rest between steps, in `roomNext` or a sleep. A loop is given its turn as promptly as
   the server itself, but one that takes more than a quarter of a core over ten seconds
   comes after everything else on a server that runs on Windows until it comes back.
@@ -2638,8 +3062,8 @@ changes goes to the others a few times a second, and theirs comes in; after a
 connection that dropped, what each side did goes to the other. `room.may` is
 `"write"` or `"read"` — draw no tools for someone who may only read, as what
 their screen changes stays with them alone. `onAway`, `onBack`, `onClose` and
-`close` are `joinRoom`'s. `joinDoc` is in `ui/leafen-doc.js`, beside the module:
-an app from before copies both files from the SDK.
+`close` are `joinRoom`'s. `joinDoc` is in `ui/leafen-doc.js`, beside the module,
+and the connection in `ui/leafen-room.js`: an app from before copies the three files from the SDK.
 
 **Saved.** The server writes changes within five seconds, and what it said is
 saved is there however it stops. `onSaved` hears how things stand now and each
@@ -2772,7 +3196,8 @@ board with them on it is read by everyone in the room. And no app is
 stopped from putting a name in words of its own: it has them from `person`, `leafen_people`,
 `leafen_units` and `pickPeople` too. So look at all a guest hears and leave the names out of
 it: what is said in a room, the document they share and the states in it, the word in the
-list of rooms, the answer of an action you give them, a mail to an address.
+list of rooms, the answer of an action you give them, a mail to an address, what
+[a link to a place](#what-a-link-to-your-app-says-leafen_place_card) says.
 
 Give everyone a number instead, by the ID `from` and `senders` have:
 
@@ -2863,10 +3288,42 @@ the number for one address.
 An app is not open by its address while it is stopped, or while everyone without
 an account is kept out of every app; its address then shows the login
 screen, the same as an address where no app is. An app given to some people alone
-is shut to the outside as it is given so, until the administrator says again that
-it is open. Turned off, every guest who came by it leaves at once. Version by version it stays the administrator's to say: the
+is shut to the outside as it is given so, or given to anyone more, until the
+administrator says again that it is open; someone going from among them, or
+their account deleted, leaves it open. Turned off, every guest who came by it leaves at once. Version by version it stays the administrator's to say: the
 first version with `byAddress` waits for their review, and until they allow it
 there guests come by invite links alone.
+
+#### On another website's page: `guests.embed`
+
+`"guests": { "byAddress": true, "embed": true, … }` says your screen can be used
+on a page of another website: a booking on a shop's homepage. It opens nothing by
+itself. In Server admin › Apps, at **On other websites** where the app's own line
+opens, the administrator names the websites one by one, up to ten, each by its
+`https` address alone, and finds the code for their pages there: an `<iframe>` of
+`/a/<slug>/_/embed`. No other website shows it, and none does while the app isn't
+open by its address, or where this server has no `https` address that opens from
+outside. Update by update the websites stay as they are named; a version without
+`embed` shows on none of them.
+
+Whoever opens it there is a guest who came by the app's address, someone logged in
+to this server too, so what is true of [such a guest](#open-to-anyone-with-the-address)
+is true here, but for this:
+
+- `context.embedded` is `true`. Leave out your button that logs in: `logIn()` is
+  refused with `embedded`, as the website's page could have its visitor press it
+  unseen.
+- What a browser asks its person for is off, whatever the website's page hands on:
+  each `can["device.…"]` is `false` but `device.compute`, and `location` answers no one.
+- Your screen is as wide and as high as the website's page makes its frame, 640 px
+  high in the code they are given. Leafen tells that page nothing of yours, its height
+  neither: have your screen scroll, and work from 320 px wide.
+- A visit is kept for that website's page, in that tab. It is never one with the visit
+  at the app's own address or by an invite link; an invite link opens in a tab of its
+  own.
+
+As the administrator takes a website away, whoever is there leaves at once, and the
+invite links they made end.
 
 #### What people without an account do: `guests.actions`
 
@@ -2973,6 +3430,53 @@ that begins so, `book/` for `book/alice`. At most 20, and `"minLeafen": "1.0.0"`
   `leafen_link` make that one, and `/a/booking/?open=book%2Falice` opens the same place.
 - While the administrator keeps the address shut, people with an account are asked as they
   are at any other place.
+
+#### What a link to your app says: `leafen_place_card`
+
+Someone pastes your page's address in a messenger or on a page of links. Once your app is open to
+anyone with its address, the card there has its `name`, its `description` and its `icon`, in the
+language of whoever set the server up, and the tab is called so from the first moment. You do
+nothing for it. A place that is your guests' too can say what it is itself:
+
+```go
+err := placeCardKeep(placeCard{Place: "book/" + page, Title: name, Text: "Pick a time for a visit"})
+err = placeCardDrop("book/" + page)
+```
+
+| Ask | Answer |
+|---|---|
+| `{ "place": "book/alice", "title": "Dr. Lee's clinic", "text": "Pick a time for a visit", "search": false }` | `{}`; `title`, `text` and `search` are each yours to leave out |
+| `{ "place": "book/alice", "drop": true }` | `{}` |
+
+- **`place`** is one that `guests.places` holds. With `/` at its end, `"book/"`, it is what every place
+  that begins so says where it doesn't say it itself.
+- **`title`** is one line of up to 80 characters. Your app's name always stands after it, `Dr. Lee's clinic |
+  Booking`, so that no page passes for another's. **`text`** is one line of up to 200. Both are shown as text,
+  whatever is in them.
+- **`"search": false`** keeps the place out of search engines (`X-Robots-Tag: noindex`), and
+  `"search": true` lets them list it, where `"book/"` says no of every other: a page its owner asked to have
+  found. In the SDK they are `NoSearch` and `Search`.
+
+Leafen keeps it with your app's data and reads it from there as the address is opened: a messenger that
+looks at a link runs nothing of your app. So keep it as what it says changes, not as someone looks.
+
+**To say something of a place is to say that it is there**, to anyone who has the address or tries it:
+
+- Drop it as the place is closed, deleted or takes a password. A place you say nothing of answers the same as one
+  that isn't there, with your app's own name.
+- What is true of every such place, say once of them all: `{ "place": "status/", "search": false }` keeps every status page out of
+  search engines without telling which there are, as saying it of `status/acme` alone would tell.
+- It is read by strangers, so [no one's name](#your-peoples-names-and-guests) goes in it but as they wrote it for this.
+
+It is kept while the administrator has your app's address shut too, and says nothing then: a link to an app that
+isn't open to anyone with its address says "Leafen" and no more, as one to an app that isn't there. A run someone
+with no account set going is refused (`guests`), as the card stands under your server's address, and so is an
+action that only reads (`changes_something`); a place the manifest doesn't name is `request`, and an app with no
+`guests.places` hears `not_declared`. An app says something of up to 10,000 places (`too_many`).
+
+It is there from Leafen 1.0.2 on. An earlier one refuses it as `not_here`, and your app goes on without. A link of
+your app's own ([below](#links-your-app-makes-leafen_guest_link)) says your app's name alone: what it opens stands after `#`, which
+no messenger sends.
 
 #### Links your app makes: `leafen_guest_link`
 
@@ -3110,7 +3614,8 @@ places for it:
 - **Server admin › Apps**, at **People without an account** where the app's own line opens:
   **Anyone with the app's address** for an app with `guests.byAddress`,
   **Only with a link** — an invite link, or one the app made —, or **Not let in**, with what
-  they may do under it. The other places let people in with a link alone.
+  they may do under it, and the websites that may show an app with `guests.embed`. The other
+  places let people in with a link alone.
 
 An update leaves it as it is set. Where the new version isn't one whose line
 would stand ticked, the update's review has the line, and asks again. The first
@@ -3157,6 +3662,17 @@ own, four at once on a server (fewer on one planned for less than 8 GiB of
 memory, one at fewest); rooms' loops have children of their own and take
 none of those.
 
+Where more apps keep an action running than that, they take turns: the one that
+has waited longest begins as another's run ends, and yours, once its hour is up,
+comes behind those that wait. Your turn may so come hours apart: do in it what
+can't wait, keep in the data where you were, and don't count on being there for
+each moment. The app's other runs are told how it stands, as `longRun`:
+`"running"`, `"waiting"` while others have every place, or `"resting"` between two
+runs, when it begins by itself — after the minute, or the pause for its failures.
+Say on your screen that what it brings comes later while it is `"waiting"`; the
+administrator reads that it waits in the list of apps. A Leafen before 1.0.2 tells
+no `longRun`: there an app that had a place kept it.
+
 Another version installed tells it to stop too, and it begins at once as that
 version. Where the version brings steps of the app's data, they wait for it to
 return, ten seconds at most: leave what you hold in memory in the data as `stop`
@@ -3166,6 +3682,14 @@ your `timeoutSeconds` lets a run take. One that began meanwhile and still goes o
 after that changes nothing in the data any more: its `leafen_sql` is refused, with
 the reason `time`. So keep what you sent outside as you sent it, not at the end of
 a long run.
+
+What the administrator closes or opens [holds for a run at once](#what-changes-while-a-run-goes-on),
+but `can` is told as a run begins. So where `can` has changed for your worker, the run is
+told to stop as well, and the next begins at once and hears it: as a part is closed or
+opened, right away; as something it waited for is given — an address, an account, the
+server's mail settings —, within half a minute. A room's loop is told to stop as a part is
+closed or opened, and runs again for those in the room, who stay in it: leave the game
+in the data as `stop` turns true, there too.
 
 ### `leafen_socket`: TCP and TLS
 
@@ -3231,7 +3755,8 @@ as `{{setting:KEY}}`, and the manifest declares the setting:
 The administrator gives the address — a host name or IP address, and a port
 after a colon when it isn't the default — in Server admin › Apps, and only then
 does the socket open, there alone, through the same checks. Until then the
-worker is told the administrator hasn't set it (`not_set`).
+worker is told the administrator hasn't set it (`not_set`). Where they give another
+address, or clear it, a socket open at the one before closes.
 
 A site each company has its own of — its GitLab, its wiki — is a setting of the
 type `url`, which a relay entry names:
@@ -3298,8 +3823,26 @@ add.onclick = async () => { if ((await askAddress("targets")) !== null) draw(); 
 ```
 
 It answers the number of the address they added, `null` where the window closed without one.
-The window is empty as it opens and names your list as the manifest does: an app can't fill
-an address in, so tell people in your own screen what to add. Anyone but an administrator
+What your app knows of it already, because someone wrote it in your screen, stands in the
+window as it opens:
+
+```js
+const number = await askAddress("targets", { name: "Backup NAS", address: "https://nas.example.com/backup/" });
+```
+
+Give either or both. The window says that your app filled them in and, in large
+letters, which host the address goes to, and the administrator changes them or adds
+them as they are; nothing is let before that press. What the app may do
+there isn't yours to fill in, and neither is an address for anything but a list your manifest
+has. Go by the number alone: what they added may be another address than you gave. That is
+from Leafen 1.0.2 on; an earlier one opens the window empty, so say in your screen too what
+to add.
+
+Where the part is off, as it may start in an app Leafen's list didn't review, the window
+that turns it on comes first and this one right after; anyone but an administrator can ask
+them for it there. `can` says `false` of a part that is off and of a list still empty alike,
+so call `askAddress` either way. As it answers, `can` is told again (on `"context"`), with
+the part open once the first address is there. Anyone but an administrator
 reads there that an administrator adds it. It needs [their press just now](#what-takes-a-press)
 and is refused without (`not_pressed`). An address is changed or deleted in Server admin › Apps.
 
@@ -3460,7 +4003,8 @@ person, the path and the status. The latest 10,000 calls of each app are kept.
 
 `screen` opens in a sealed frame that has the app's whole browser tab, as a
 service's screens have theirs: Leafen draws nothing over it, and names the tab
-after the app (`<name> | Leafen`) with its `icon`. It loads its own files —
+after the app (`<name> | Leafen`, and `<name>` alone for a guest) with its `icon`, or after
+[what your screen says it shows](#a-place-in-the-app-and-its-address). It loads its own files —
 scripts, styles, pictures, fonts and sounds from the package — and pictures,
 fonts and sounds at a `data:` address, or at a `blob:` one it made. Its
 scripts make no requests, not even for the package's own files or a `blob:`
@@ -3485,6 +4029,22 @@ Link files to each other by relative addresses (`app.js`, not
 
 Until the screen has something to see, the page says the app is opening. Draw
 what you can before you ask an action for the rest, and people are in sooner.
+
+Where the line drops as it opens, that page opens it again by itself once your
+screen's page, the scripts and styles written in it, the files those import and
+its first words can all be had, and says meanwhile that Leafen doesn't answer,
+with a button to try again. You do nothing for it. Where a file of yours alone
+never comes, as one an ad blocker on the device keeps back, the screen opens
+without it after some seconds. A screen that has opened is never opened anew: what your person is writing in it stays, and what you ask for
+from then on — an action, a file, an `import()` of your own — is yours to ask
+for again.
+
+A screen of several pages, each an `.html` file of its own, opens at each of
+them the same way: the one your person leaves is gone with what was in it, and
+one that doesn't come is opened again there. Go to it by a link
+(`<a href="second.html">`) rather than from your code (`location.href = …`),
+which tells no one where it goes: that page is opened again only while Leafen
+doesn't answer, and at the page before it.
 
 The screen runs actions by messages to the page around it:
 
@@ -3538,6 +4098,23 @@ the person's language, from Leafen's own words in every language it has, so
 the screen shows `message` as it is and acts on `error`
 ([the names](#when-the-screen-hears-no)): every answer that
 isn't `ok` has both, and the screen module needs no sentence of its own.
+
+### Where the keys go as the app opens
+
+One who opens your app by a press in Leafen — its icon on the start screen, a line of a menu, a
+link, a tab they go to for the first time — can type at once. Give the field your app opens with
+`autofocus`, or `focus()` it, as in a page of its own, however late you draw it: the caret is
+there, with no press in the screen first. With no such field the keys are your screen's, so its
+shortcuts answer.
+
+Your app takes the keys from nothing else. Opened by its address, loaded again or gone back to, it
+opens with no focus, and in Chrome your `focus()` does nothing till they press in the screen. So it
+is on a touch screen, where a field with the focus would raise the keyboard, and under a window of
+Leafen's. A field they pressed before yours was drawn keeps the caret. A block, a panel and a cell
+never have it as they open ([In Leafen's pages](#in-leafens-pages)).
+
+There is nothing to ask for. It is so from Leafen 1.0.2 on; an earlier one waits for a press in
+the screen.
 
 ### Leafen's windows over it
 
@@ -3633,15 +4210,15 @@ the value, or `undefined` for nothing. `forget(name)` lets go of one, and
 
 ```js
 { leafen: "remember", id, key: "list", text: "…" }   // { leafen: "result", id, ok: true, kept }: whether it is kept
-{ leafen: "recall", id, key: "list" }                // { leafen: "result", id, ok: true, text }: no text for nothing
+{ leafen: "recall", id, key: "list" }                // { leafen: "result", id, ok: true, text, version }: no text for nothing
 { leafen: "forget", id, key: "list" }                // { leafen: "result", id, ok: true }: without a key, all of it
 ```
 
 The app's data on the server stays the original. What is left may be gone at
-any opening, so an app works the same with none of it, and nothing goes there
-alone: not a setting, not what the person just wrote. It is there to be drawn
-from until the action answers, and what the action no longer gives isn't drawn
-on.
+any opening, so an app works the same with none of it, and no setting goes
+there alone. It is there to be drawn from until the action answers, and what
+the action no longer gives isn't drawn on. What the person just did and your
+action hasn't answered yet is [marked as unsent](#what-the-person-did-that-isnt-sent-yet).
 
 - It is the person's, the app's and the place's. Another person in the same
   browser, another app, a page of another workspace: none reads it. The app's
@@ -3652,15 +4229,73 @@ on.
   stopped, removed, revoked or no longer given to them, when the person lets
   the app do something more or takes something back, with a new version of the
   app, and when the workspace's organization turns the app off in its pages.
+  Only what is unsent outlasts some of these.
 - One place holds up to 1,000 values and 5 million characters, names and texts
   together; one more isn't kept, and `remember` answers `false`. Past 50
   million characters for all the apps in the browser, those of the app opened
-  longest ago go first.
+  longest ago go first, but never what is unsent for it.
 - A guest has none ([above](#guests)), and neither has a browser that keeps
   nothing for a site, nor a place in a page of the phone app: `remember`
   answers `false`, `recall` `undefined`. The same holds on a Leafen before
   0.10.3 with the screen module, so an app needs no `minLeafen` for this; the
   messages themselves get no answer there.
+
+#### What the person did that isn't sent yet
+
+A move in a game, a line in a form, a choice made with the line down: until your action has
+answered it is nowhere but in the screen. Leave it marked as `unsent`, and forget it once the
+action has it:
+
+```js
+import { forget, remember, run, unsent } from "./leafen.js";
+
+async function move(which) {
+  const name = `move:${crypto.randomUUID()}`;
+  await remember(name, which, { unsent: true });
+  await run("move", which);
+  await forget(name);
+}
+// As the screen opens: what an earlier opening couldn't send, whichever version of yours it was.
+for (const { name, value, version } of await unsent() ?? []) {
+  await run("move", version === "1.0.0" ? { ...value, board: 1 } : value);
+  await forget(name);
+}
+```
+
+- It is kept where the rest goes: **another version of your app** has it, an earlier one an
+  administrator went back to as well, and so has the same person as they let the app do more.
+  `version` is the version that left it: read a form you changed since, and leave alone one
+  you don't know. The rest is emptied then, as always.
+- **When the server ends their login**, as it runs out or an administrator ends it, it stays in
+  the browser, handed to no one, till the same person logs in and opens the app. When they log
+  out themselves they are told how many things weren't sent, yours among them, and it goes with
+  the rest. So one name for each thing not sent, and none for a list of them: `unsent()` finds
+  them all.
+- **When the server moves to another address**, it comes along as their login does, and
+  `unsent()` has it there, marked with the version that left it. What isn't sent isn't kept in
+  two places, so nothing is run twice for the move. The rest stays behind.
+- It goes as the rest does when the app is stopped, removed or no longer given to them, when
+  they take back something your app still asks for, and when the workspace's organization turns
+  the app off in its pages.
+- Once it is sent, `forget` it, or `remember` the name without the mark: it is as any other
+  value then.
+- It counts to the same 1,000 values and 5 million characters. `remember` answers `false` where
+  it isn't kept: say so to the person then, as it is only in the screen.
+- Your action may have had it, its answer lost: give each a name of its own, as above, and have
+  the action do one name once.
+- `unsent()` answers `undefined`, not an empty list, where that isn't known: the browser didn't
+  say in time, or keeps nothing. `recallWith(name)` is `recall` with the version, `{ value,
+  version }`.
+
+By messages, `unsent: true` goes with the first, and the second asks for all of them:
+
+```js
+{ leafen: "remember", id, key: "move:1", text: "…", unsent: true }
+{ leafen: "recall", id, unsent: true }   // { leafen: "result", id, ok: true, left: [{ key, text, version }] }
+```
+
+It is so from Leafen 1.0.2 on. An earlier one keeps it as any other value, `unsent()` answers
+`undefined` there and `recallWith` no version, so an app needs no `minLeafen` for it.
 
 ### Where it is drawn, and opening pages
 
@@ -3684,6 +4319,16 @@ const look = ({ theme }) => { document.documentElement.dataset.theme = theme ?? 
 context.then(look);
 on("context", look);
 ```
+
+`allowed`, in an app that uses other services, is what the person lets it do now, as your
+worker is [told it with each action](#the-worker): `{ "pages": "read" }`, `{}` for nothing —
+not yet, no more, or [asked again](#when-the-app-could-send-further-than-they-were-told).
+`notices`, in one that sends them, is whether they have your app's notices on. Both come
+again as the person changes them with your screen open: at once from another of Leafen's
+screens in the same browser, and within a minute from elsewhere, as your screen is in
+sight. Draw what needs their leave by `allowed`, not by an action that was refused. They
+are this person's own word on your app: a screen isn't told what anyone else let it, and
+a guest's has neither. A Leafen before 1.0.2 tells neither (`undefined`).
 
 A guest's screen hears `theme` from 1.0.0 on; before it they had none.
 `dateFormat` is how they have days
@@ -3739,8 +4384,22 @@ change because of it alone: opening `request/42` shows the request, and its
 **Approve** button approves it. What the person may see there is still your
 worker's to check.
 
+**Name the tab after what is there**, so that two of your pages open side by side, or among someone's
+bookmarks, are told apart:
+
+```js
+import { on, title } from "./leafen.js";
+on("open", async ({ open }) => { const page = await run("page", { open }); draw(page); title(page.name); });
+```
+
+`title("Dr. Lee's clinic")` has the tab say `Dr. Lee's clinic | <your app's name>`, for your people and for guests
+alike: one line, cut at 80 letters. It is that place's: as its person goes to another the tab is called after
+your app again, so say it as you draw each. `title("")` takes it back. In a page's block or side panel it does nothing, as the tab
+is the page's, and on a Leafen before 1.0.2 neither. What a link to the page says where it is pasted is
+[another thing](#what-a-link-to-your-app-says-leafen_place_card), kept beforehand; a place that has it is called so without `title`.
+
 Without the module: `{ leafen: "go", open }`, `{ leafen: "link", id, open }`
-answered with `url`, and `{ leafen: "open", open }` when the place changes.
+answered with `url`, `{ leafen: "title", title }`, and `{ leafen: "open", open }` when the place changes.
 
 ### Copying, new IDs, and the Enter of Korean, Japanese and Chinese
 
@@ -3855,6 +4514,7 @@ reasons: `not_here`, `not_declared`, `not_approved`, `asks_again`, `not_set`, `g
 | `app_busy`, `app_unread` | Nothing was done: too much ran at once, or what the person let the app use couldn't be read. Another try may go. |
 | `unreachable` | Leafen didn't answer. It may have been done or not, so read before you do it again. |
 | `app_too_slow`, `app_failed` | The run ended before it was done. What it had written may stay, so read before you do it again. |
+| `server_moved`, `server_paused`, `server_standby` | Nothing was done: the server moved to another address, or saves nothing just now. Leafen says so over your screen, with the way to the new address, so don't try it again by yourself. |
 | `action_not_found` | The version installed has no such action: a screen left open over an update, or a misspelled name. |
 | `input_too_large`, `input_invalid` | An action takes up to 1 MB of JSON, a guest's 64 KB. |
 | `unauthorized`, `account_off`, `not_given`, `person_held`, `app_paused`, `app_unavailable`, `app_not_found` | The person can't use the app now: they are logged out, their account is off, the app isn't given to them any more, no app may act as them, or the app is paused, can't use its data or was removed. No try of yours helps, so keep on the screen what they typed and show the message. |
@@ -3913,13 +4573,16 @@ the page didn't keep them.
 ```js
 import { pickPeople } from "./leafen.js";
 button.onclick = async () => {
-  const people = await pickPeople({ most: 5 });   // [{ id, name }], or null when they closed it
+  const people = await pickPeople({ most: 5, title: "Who sees the patient?" });   // [{ id, name }], or null when they closed it
 };
 ```
 
 `pickPeople` asks in a window of Leafen's, right after the person pressed something, for up to
-`most` people, one if you don't say. It lists whom that person finds on the server,
-as the drive's share dialog does, and dims those who may not use your app. The app
+`most` people, one if you don't say. `title` says what for, in the person's language: one
+line of up to 80 characters, which stands under Leafen's own heading as your app's words, by its name
+(`size` past them; from Leafen 1.0.2 on, an earlier one shows the window without it). It
+lists whom that person finds on the server, as the drive's share dialog does, and dims
+those who may not use your app. The app
 hears of the people chosen and of no one else: not who was listed, nor what was
 typed. Keep the `id`; `leafen_people` gives the name later, and
 [no guest is shown it](#your-peoples-names-and-guests). For someone with no
@@ -4118,7 +4781,9 @@ on the screen: `"status.done"` written as a key is found by nothing, and
 `words()` reads the person's language (`words("ja")` another), through the
 page around the screen: the frame reads none of its own files itself
 (`{ leafen: "words", id, language? }`, answered `{ leafen: "result", id, ok,
-language, dir, words, english }`). A key no file has reads as itself. The
+language, dir, words, english }`). A file your app has that doesn't come, the
+line down, is asked for again till it does, and `words()` answers then: never in
+English for a language you have. A key no file has reads as itself. The
 screen's page takes the language its words are in and its direction —
 `<html lang="ar" dir="rtl">` for Arabic, Hebrew, Persian and Urdu — so lay it
 out with `margin-inline-start` and the like rather than left and right.
@@ -4154,6 +4819,20 @@ A block is one of your screens inside a page, and `sidePanel` one beside it.
 `slashItems` are lines in the "/" menu, each putting in a block or running an
 action. `menuActions` are lines in a page's or a row's "…" menu. Up to 20 of
 each. Keep a block's `key` for good: the pages that have the block remember it.
+
+An action run from a line is given where it was chosen in `from`, and the person is
+told that it ran. One that leaves them something to finish — a draft it made, say —
+answers where in your app that is, as `open`:
+
+```json
+{ "open": "new?draft=812" }
+```
+
+Leafen then opens your app there at once, in place of the word that it ran. One who moved
+elsewhere while it ran stays there, and gets a notice with an **Open** button instead.
+`open` is your own words for a place, up to 200 bytes, as a notice's is and as
+[your screen hears it](#a-place-in-the-app-and-its-address): whatever they say, they lead into your app and
+nowhere else. It is read from Leafen 1.0.2 on; an earlier one says only that the action ran.
 
 A block, a panel and a cell's value stand beside what the person writes, so
 their code moves the focus only once the person pressed in the screen: a
@@ -4225,12 +4904,47 @@ app's page. Another app they haven't allowed it is refused to that run alone, an
 invitation they haven't allowed goes as the date alone. Nobody is at the screen, so
 what Leafen would ask the person each time is refused instead (status 403,
 `asks_person`).
-If the server was down, a run up to an hour late still goes, once. No run goes
-twice, and one that fails isn't tried again; the administrator sees the
-failure. One that finds the app, or the server's apps, too busy waits its turn
-and goes once there is room, unless the schedule comes due again first. A run still
-waiting as the app is stopped, or as the person takes back what they allowed,
-doesn't go. An app has up to 10 schedules, each due at most 12 times an hour.
+If the server was down, or its disk had no room left at all, a run up to an hour late
+still goes, once; the administrators are told where it was the disk. Set times go on
+under `disk_low`, so an app that watches the server can still say so outside it, though
+it keeps nothing new meanwhile. No run goes
+twice, but where the server's clock ran ahead and was set back by more than two
+minutes: what ran early runs once more at its real time, so an app that must
+not do a thing twice keeps what it did for each `due`. After a server is
+restored from its own backup, each schedule goes on from its next time: those that came
+before then [ran as like as not](#leafen_later-doing-something-later). Where another server may
+have the same data — it came from that one's backup — no run goes until the
+administrator says that this server takes it on, and then from the next time:
+meanwhile `can["schedules"]` is `false`, as `can["longRunning"]` is, and
+[`explain`](#parts-an-app-can-go-without) says why. One that fails isn't
+tried again; the administrator sees the failure. Nor is one the server stopped in
+the middle of, as it may have done part of it, [unless you say so](#a-run-the-server-stopped-in-the-middle-of). One that finds the app, or the
+server's apps, too busy waits its turn and goes once there is room, unless the
+schedule comes due again first. A run still waiting as the app is stopped, or
+as the person takes back what they allowed, doesn't go. An app has up to 10
+schedules, each due at most 12 times an hour.
+
+### A run the server stopped in the middle of
+
+A server that is updated, or loses its power, may stop in the middle of a run. Leafen
+doesn't know how far your action came, so by itself it leaves it there: the run is
+failed, `the server stopped`. Where done twice is the same as done once, say so:
+
+```json
+{ "key": "reminders", "name": { "en": "Reminders" }, "cron": "0 9 * * *", "action": "remind", "repeatable": true }
+```
+
+and it runs once more as the server is back, with the same `due`, under the same rules as one the
+server was down for: up to an hour late, and not where a later one of the schedule came
+due since. Stopped again in the middle, it is failed. One that failed by itself
+isn't tried again all the same, and what a restored backup says was under way isn't run.
+
+- **Say it only of an action that finds what it already did.** Write down whom you
+  reminded, in the same step as you do it, and go on from there; a call to an outside
+  service may have gone through though its answer never came.
+- **The very same mail isn't sent twice** in the second run ([what comes
+  again](#leafen_mail-sending-mail)), nor in the first. A notice is.
+- Name `"minLeafen": "1.0.2"` with it: an earlier Leafen doesn't install a manifest that has it.
 
 ## What an administrator reads before they install it
 
@@ -4248,16 +4962,33 @@ where the version has them do more. What those people's own acts may set going �
 
 Installing the app opens what it asks for, but for what has a box of its own:
 
+- **Each access**, in an app [Leafen's list](#listing-your-app) didn't review —
+  reading pages, changing them, the messenger, the drive, other apps, `tables`, `events`, `units`,
+  `people.byEmail`, and what it reaches outside at addresses it names (`network.relay`, `network.emails`, `network.direct`,
+  `network.sockets`, `network.oauth`, `network.outside`, `network.mail` to its people). Changing
+  pages has a box apart from reading them: ticking it ticks the reading, and clearing the
+  reading clears it. Sending people's
+  addresses (`network.emails`) has one apart from the relay it goes by, in the same way. Where the app sends nothing out by itself, or by an app it works with, the
+  boxes are ticked and one press installs it whole. Where it could, they start empty, and
+  the administrator ticks what it is for. An update has a box only for what it asks anew; one that sends
+  something out for the first time has them all again, empty. Once what it may read and where it may send are both
+  ticked, the review says it in one line: what the app can send, and where to. An app that sends nothing out but writes where a
+  place may stand open to people outside — a page published to the web, a folder open by
+  its link, a channel guests are in — is said to do that.
 - **A way out that reaches anyone** — `network.web` (with `webHttp`), `network.hooks`,
   `network.outside: true`, `network.mail` to `"anyone"`, a socket to a server that sends mail on (`login:
   "smtp"`, or port 25, 465 or 587) and `realtime.webrtc`, and an address the
   administrator is to give (`{{setting:…}}` in `network.relay` or
-  `network.sockets`, or [a list of them](#a-list-of-addresses)) — in an app [Leafen's list](#listing-your-app) didn't
-  review that also reads what is in Leafen (`uses`, `units`, `tables`, `events`).
-  Links between such an app and another that can send anywhere have one box, in the
-  review of whichever is installed last. A box starts empty. Left so, that part
-  alone stays closed, and the app is installed all the same. An install that says nothing of it, as an agent's does,
-  leaves it closed too, waiting for the administrator.
+  `network.sockets`, or [a list of them](#a-list-of-addresses)) — in such an app, in
+  a box that always starts empty.
+  Links between such an app and another that can send outside have one box, in the
+  review of whichever is installed last, or first gets a way out by a new version.
+
+  A box left empty keeps that part alone closed, and the app is installed all the same. An
+  install that says nothing of it, as an agent's does, leaves it closed too, waiting for the
+  administrator. Told to, their agent opens an access as it installs the app (`open`) or later
+  (`platform-admin-set-access`), its question naming what it opens, what it leaves off and what the app could then send where; a
+  way out that reaches anyone it can't.
 - **A part named in `optional`**, whose box is ticked: they may install the app
   without it.
 - **What people give it of theirs** ([Credentials](#credentials)), whose box is
@@ -4275,9 +5006,9 @@ A closed part answers `not_approved`, and is false in `can`
 ([above](#parts-an-app-can-go-without)). The app's details in Server admin ›
 Apps have each such part, to turn on, to turn off again or to keep off. One kept
 off isn't asked about again as the app is updated. A part within another —
-`realtime.webrtc`, `guests.actions`, or `network.webHttp`, which goes with
-`network.web` — has its own: with `realtime` turned on it stays as it was, and with
-`realtime` off it is off too.
+`realtime.webrtc`, `guests.actions`, `network.webHttp`, which goes with
+`network.web`, or `network.emails`, which goes with `network.relay` — has its own: with
+`realtime` turned on it stays as it was, and with `realtime` off it is off too.
 
 ## Who uses it
 
@@ -4388,9 +5119,117 @@ and asks them what it answers:
 { "does": "Add a note for the team", "details": ["Lunch moved to noon"] }
 ```
 
-Say whom it reaches and what it does, with names rather than ids. Their yes holds
-for that input and those words, once. Refuse in it what the action would refuse:
-the agent hears why, and nobody is asked. An action without `asks` runs at once.
+To say when, give the date beside the lines, in `values` as [in a notice's words](#a-date-in-your-words), and
+name its place in them:
+
+```json
+{ "does": "Book {{when}} with Dana", "details": ["Room 3"],
+  "values": { "when": { "from": "2027-01-12T10:00:00+09:00", "to": "2027-01-12T10:30:00+09:00" } } }
+```
+
+It is written in the person's language if your app has it in `ui/locales`, else in English, as your
+lines are to be. Texts and numbers may go in `values` too; lines with no `values` beside them are shown
+as they are, whatever braces are in them. This needs `"minLeafen": "1.0.2"`: an earlier Leafen shows
+the person `{{when}}` itself.
+
+Say whom it reaches and what it does, with names rather than ids. Refuse in it what
+the action would refuse: the agent hears why, and nobody is asked. An action without
+`asks` runs at once.
+
+Their yes holds for that input and those words, once. They may also say yes for an
+hour: until it is over, that agent runs that action of your app without asking them,
+with any other input too. An action whose every input they should hear of is better
+left out of `agent`.
+
+An action that can't be undone says so in the words `forApps` has for it:
+
+```json
+{ "action": "erase", "about": "Deletes a note for good.", "asks": "erase_question", "does": "final" }
+```
+
+Its question then says that it can't be undone, the administrator reads which actions
+those are before installing your app, and an agent is given it with the action. One that
+`forApps` says is `final` is so for agents too, and needs nothing here. `does` may be left
+out, or be `read` or `change`. It is there from Leafen 1.0.2 on, and an earlier one doesn't
+install an app that says it: name `"minLeafen": "1.0.2"` with it.
+
+## Sharing with other Leafens by a link
+
+What someone set up in your app — a form, a checklist, a board's columns — can
+go to another Leafen by a link, as pages do. Name it in the manifest, with two of
+your actions: one gives it out, and one takes it in.
+
+```json
+"actions": ["lists", "give", "take"],
+"reads": ["lists", "give"],
+"share": {
+  "setups": [{ "key": "checklist", "name": { "en": "Checklist" }, "version": 1, "out": "give", "in": "take" }]
+}
+```
+
+`version` is the shape of what `out` gives. Raise it when that changes, and name
+in `reads` the earlier ones `in` still takes. `shape` is `true` where `out` can
+leave the content out and give the empty shape. Up to 20 setups. An earlier Leafen
+doesn't know `share`, which is there from Leafen 1.0.2 on: put it in `optional` for
+an app that installs there too.
+
+Your screen opens Leafen's own window for it, as the person presses a button of
+yours: `share("checklist", id)` in `leafen.js`. Those who [manage the
+app](#who-manages-it) share what is set up in it, no one else: your worker is told
+who does (`person.manages`), so have an action answer it, and draw the button for
+them where `can.share` is true. The app hears nothing of the link. The link gives
+what the setup was when the link was made, until its maker makes it again there.
+
+**`out`** is one of the actions that only read. It is given `{ "key", "id",
+"shapeOnly" }`, the `id` your screen named, and answers up to 1 MB:
+
+```json
+{ "title": "Club trip", "data": { "items": [{ "text": "Tents", "who": "<a person's id>" }], "picture": "<a file's id>" }, "files": ["<a file's id>"] }
+```
+
+- Leave out what is the people's: who ticked what, the answers a form got.
+- Name people by their IDs, wherever in `data` you do. Leafen finds each and puts
+  a role in its place (`role:r1`), so no one's ID leaves the server. It can't tell
+  a name you wrote as words: leave those out.
+- `files` are files of [the app's own](#leafen_call-the-apps-own-files), up to 200
+  and 1 GB. They go along, and `data` names them by the same IDs. One that may not
+  be downloaded keeps the whole from being shared.
+- Answer the same for the same setup: no time, nothing at random.
+
+**`in`** is an action that changes something. It is given what `out` gave there
+and answers where it opens and a name to find it by:
+
+| Field of its input | What it is |
+|---|---|
+| `key`, `version`, `data` | as `out` gave them |
+| `files` | the ID here of each file, by the one `data` names it by |
+| `people` | the person here who was given each role, by the role's ID (`r1`), `""` for none |
+
+It answers `{ "opens": "<a place in the app>", "ref": "<your name for it>" }`,
+`opens` as `go(open)` takes it. Whoever imports it uses the app already, or waits
+till an administrator installs it. Asked with `{ "undo": "<ref>" }` alone, it takes
+away what it made, and answers the same when that is gone already. The files that
+came with it Leafen moves to the app's trash itself. A file that could run on
+someone's computer stays out unless they chose it: its ID in `files` is `""` then. `shareRead` in the SDK's
+`worker/host_drive.go` reads `data` with the people and files already the ones here.
+
+**While either runs, the app has its own data and nothing else**: `leafen_sql`,
+`leafen_kv`, and its own files to read. Every other function answers `sharing`,
+whatever the administrator opened, and `can` says so. `by` is `"sharing"`.
+
+**An address outside in what comes in is shut at first.** Someone elsewhere wrote
+it, and it may be where they had the app send. Where your app could send to it —
+it is under an address of `network.relay` or `network.direct`, or a mail address
+and the app mails —, a call there answers `not_approved` till someone who manages
+the app turns it on, in the window that follows the import. What the app reads
+from the web alone isn't held, nor what it reached before.
+
+Leafen knows an address by finding it whole in `data`, and by where a call goes. So
+have `out` give it whole, never its host and its key apart; and where your app names
+who gets something inside a call — a recipient given to a mail service — have `in`
+keep that off until someone here turns it on.
+
+`examples/shared-checklists` in Leafen's source is an app that does all of it.
 
 ## Opening files in the drive
 
@@ -4497,7 +5336,9 @@ each thing it asks that isn't open to the app yet, or asks more of.
 So keep a version that only mends what you have free of new permissions, and it
 reaches every server by itself. One whose migrations fail leaves the version
 before as it was, is told to the administrator once, and isn't tried again:
-your next version is. Once a version's migrations changed the file, the version
+your next version is. A server that stops in the middle of an install finishes
+it as it starts, or, where the file hadn't changed yet, goes on with the version
+before. Once a version's migrations changed the file, the version
 before no longer reads it: going back takes the file from before too, from a
 backup.
 
@@ -4660,6 +5501,12 @@ new version only when the administrator installs one: for an app from
 GitHub, they read its repository's newest release and what it would change
 first. What Leafen's list revokes reaches it only by a key or a package the
 list names.
+
+From Leafen 1.0.2 on one can come by a link too, which another server's
+administrator made of the app there. An app on Leafen's list goes by its name
+and version, and is installed from the list; any other as its package, with your
+signature on it. It waits till the administrator here reads what it asks, in the
+same window, and installs it.
 
 ## An app that runs elsewhere
 

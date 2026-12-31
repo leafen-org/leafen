@@ -364,7 +364,7 @@ func callAsPlatformApp(ctx context.Context, app core.App, appID, organizationID 
 		ConnectionID: place.Connection, OwnerID: place.Account, Scope: userKeyScopeStructure, WorkspaceIDs: []string{place.Workspace},
 		Created: time.Now().UnixMilli(), AppInstallID: installID, TenancyKey: tenancy, AppAccount: true,
 	}
-	return servePersonAppRequest(ctx, key, Service{}, false, account.AppCall{
+	return servePersonAppRequest(ctx, app, key, Service{}, false, account.AppCall{
 		App: account.App{ID: appID}, For: request.For, Method: method, Target: request.Target, Header: request.Header, Body: request.Body,
 	})
 }

@@ -25,9 +25,9 @@ type ViewTabTipHandlers = {
 
 /**
  * A view tab's dark tip under it while the pointer rests there, or at once
- * while the keyboard holds the tab (its ring showing): the source the view
- * shows, its icon and name, and under it the view's own; the view's alone
- * where it shows no one source (a dashboard). A press puts it away; the
+ * while the keyboard holds the tab (its ring showing): the view's icon and
+ * name, and over them its source's in a database of several (viewTabSource),
+ * none for a view that shows no one source (a dashboard). A press puts it away; the
  * pointer's goes as the app's other tips go (lib/tipTiming.ts): off its tab
  * or with a press anywhere.
  */

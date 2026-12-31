@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import styles from "./TunnelFailureDetails.module.css";
+import { FailureDetails } from "../FailureDetails";
 
 /**
  * A way in from outside that hasn't opened (a one-time link, Tailscale) is
@@ -11,10 +11,5 @@ import styles from "./TunnelFailureDetails.module.css";
  */
 export function TunnelFailureDetails({ failure }: { failure: string }) {
   const { t } = useTranslation("serverConsole");
-  return (
-    <details className={styles.details} data-tunnel-failure-details>
-      <summary>{t("remoteChoice.details")}</summary>
-      <code lang="en" dir="ltr">{failure}</code>
-    </details>
-  );
+  return <FailureDetails failure={failure} label={t("remoteChoice.details")} data-tunnel-failure-details="" />;
 }

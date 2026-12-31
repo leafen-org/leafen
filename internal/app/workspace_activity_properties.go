@@ -48,7 +48,8 @@ var (
 
 func workspaceActivityPropertyChanges(app core.App, readerID, pageID string, row storedWorkspaceActivity) ([]workspaceActivityChange, error) {
 	var container string
-	err := app.DB().NewQuery(`SELECT [[page_id]] FROM {{leafen_database_rows}} WHERE [[id]] = {:row}`).Bind(dbx.Params{"row": pageID}).Row(&container)
+	err := app.DB().NewQuery(`SELECT ` + databaseReadPageSQL("[[data_source_id]]", "[[page_id]]") + `
+		FROM {{leafen_database_rows}} WHERE [[id]] = {:row}`).Bind(dbx.Params{"row": pageID}).Row(&container)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -177,7 +178,10 @@ func workspaceActivityPropertyChanges(app core.App, readerID, pageID string, row
 				change.PreviousValue = workspaceActivityValue(before.Values[id].Value)
 			}
 			if workspaceActivityFormattedTypes[properties[id].Type] && json.Valid([]byte(properties[id].Config)) {
-				change.PropertyConfig = workspaceActivityValue(properties[id].Config)
+				if change.PropertyConfig, err = newSettingsSight(app, readerID).changedPropertyConfig(id, kind, workspaceActivityValue(properties[id].Config),
+					before.Values[id].Value, after.Values[id].Value); err != nil {
+					return nil, err
+				}
 			}
 		}
 		if spans := databaseStoredSpans(string(values[id].Spans)); len(spans) > 0 && spelledName(spans) == shown &&

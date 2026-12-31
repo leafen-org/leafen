@@ -60,20 +60,49 @@
   background: var(--bg-elevated);
   box-shadow: var(--shadow-menu);
 }
-.menuTitle {
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-}
-/* 265Px, 4px in, a 12px 500 grey head (the "인증됨" menu's own,
-   .configTitle), rows a pixel apart. The page header's button reset doesn't
-   reach these rows. */
+/* "페이지 인증", 265px: its list (VerifyPageList) 4px in, a 12px 500 grey head
+   (the "인증됨" menu's own, .configTitle), rows a pixel apart. The page
+   header's button reset doesn't reach these rows. */
 .verifyMenu {
   width: 265px;
-  gap: 1px;
-  padding: 4px;
+  gap: 0;
+  padding: 0;
 }
-.verifyMenu .menuTitle,
+/* Until when it is verified: a strip 36px tall across the menu's top, a
+   little lighter than it and over a line, its mark in a 20px box 8px in, its
+   words 2px after. */
+.verifyNow {
+  display: flex;
+  box-sizing: border-box;
+  height: 36px;
+  align-items: center;
+  gap: 2px;
+  padding: 0 8px;
+  border-block-end: 1px solid var(--menu-divider);
+  border-radius: var(--radius-menu) var(--radius-menu) 0 0;
+  background: var(--picker-field-bg);
+  color: var(--text-default);
+  font-size: 14px;
+  line-height: 20px;
+}
+.verifyNow svg {
+  flex: none;
+  color: var(--accent-blue);
+}
+.verifyNow[data-verification-now="expired"] svg {
+  color: var(--icon-tertiary);
+}
+/* The line over "인증 해제", 12px in from the menu's sides and 4px from the rows on either side. */
+.verifyRule {
+  height: 1px;
+  margin: 3px 8px;
+  background: var(--menu-divider);
+}
+/* Who verified it last, under a line across the menu. */
+.verifyFoot {
+  border-block-start: 1px solid var(--menu-divider);
+}
+.menuTitle,
 .configTitle {
   /* The head row is as tall as the loading mark it keeps at its end. */
   min-height: 15.4px;
@@ -88,11 +117,7 @@
    it is 45px, its icon at the top a pixel down, the day 2px under the name
    in 12px on 16.8px; a choice alone 28px — the same rows in the "인증됨"
    menu's "만료일". */
-.periodList {
-  display: grid;
-  gap: 1px;
-}
-.verifyMenu .periodItem,
+.verifyList .periodItem,
 .configPeriods .periodItem {
   display: flex;
   width: 100%;
@@ -106,7 +131,7 @@
   line-height: 16.8px;
   text-align: start;
 }
-.verifyMenu .periodItem[data-verify-period],
+.verifyList .periodItem[data-verify-period],
 .configPeriods .periodItem[data-verify-period] {
   min-height: 45px;
   padding-block: 4px;
@@ -140,7 +165,10 @@
   line-height: 16.8px;
 }
 .verifyMenu .untilRow {
-  padding: 4px 8px 8px;
+  padding: 0 12px 12px;
+}
+.verifyMenu .error {
+  padding: 0 12px 8px;
 }
 .primary:disabled {
   opacity: 0.5;
@@ -184,7 +212,8 @@
   width: 350px;
 }
 .configList,
-.configPeriods {
+.configPeriods,
+.verifyList {
   display: grid;
   gap: 1px;
   padding: 4px;
@@ -239,6 +268,7 @@
   margin-inline-start: -6px;
   color: var(--text-secondary);
 }
+.verifyList .configDanger,
 .configDanger,
 .configDanger .configIcon {
   color: var(--menu-danger);

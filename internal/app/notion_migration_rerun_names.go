@@ -15,7 +15,7 @@ import (
 // database's and a property's name, while nobody changed them in Leafen. What
 // a person named stays, and so does what the plan names.
 
-func notionMigrationNameFollows(app core.App, payload notionImportJobPayload, sourceID, kind, current, name string) (bool, error) {
+func notionMigrationNameFollows(app core.App, payload notionImportJobPayload, jobID, sourceID, kind, current, name string) (bool, error) {
 	if payload.MigrationRerunSince <= 0 {
 		return false, nil
 	}
@@ -25,6 +25,11 @@ func notionMigrationNameFollows(app core.App, payload notionImportJobPayload, so
 		WHERE [[migration_id]]={:migrationId} AND [[source_id]]={:sourceId} AND [[kind]]={:kind}
 	`).Bind(dbx.Params{"migrationId": payload.MigrationID, "sourceId": sourceID, "kind": kind}).Row(&known); err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return false, err
+	}
+	if known != "" && comparedText(strings.TrimSpace(known)) != comparedText(strings.TrimSpace(name)) &&
+		comparedText(strings.TrimSpace(current)) == comparedText(strings.TrimSpace(name)) {
+		// A run that stopped gave it, or a person did: the source's either way.
+		return false, takeNotionMigrationSource(app, payload, jobID, sourceID, kind)
 	}
 	return notionMigrationGivenNameFollows(current, name, map[string]bool{strings.TrimSpace(known): known != ""}), nil
 }
@@ -75,7 +80,7 @@ func syncNotionMigrationDatabaseTitle(
 		}
 		return syncNotionMigrationOwnName(app, job, payload, source, title, block, structuralDocuments, mappings, dataSourcePages)
 	}
-	follows, err := notionMigrationNameFollows(app, payload, source.SourceID, "data_source", current, title)
+	follows, err := notionMigrationNameFollows(app, payload, job.ID, source.SourceID, "data_source", current, title)
 	if err != nil || !follows {
 		return err
 	}
@@ -100,11 +105,18 @@ func syncNotionMigrationDatabaseTitle(
 	}, dataSourcePages); err != nil {
 		return err
 	}
-	holder, found := mappings.nativeID(notionDatabaseRootPageSourceID(source.SourceID), "page")
+	if err := takeNotionMigrationSource(app, payload, job.ID, source.SourceID, "data_source"); err != nil {
+		return err
+	}
+	root := notionDatabaseRootPageSourceID(source.SourceID)
+	holder, found := mappings.nativeID(root, "page")
 	if !found {
 		return nil
 	}
-	return renameNotionMigrationPage(app, job, holder, current, title, nil)
+	if err := renameNotionMigrationPage(app, job, holder, current, title, nil); err != nil {
+		return err
+	}
+	return takeNotionMigrationSource(app, payload, job.ID, root, "page")
 }
 
 // notionMigrationDatabaseOfSeveral is the block of a database a run made
@@ -149,7 +161,7 @@ func syncNotionMigrationOwnName(
 		return err
 	}
 	current := spelledName(blockPageNameSpans([]byte(block.Content), "pageTitleSpans"))
-	follows, err := notionMigrationNameFollows(app, payload, source.SourceID, "data_source", current, title)
+	follows, err := notionMigrationNameFollows(app, payload, job.ID, source.SourceID, "data_source", current, title)
 	if err != nil || !follows {
 		return err
 	}
@@ -165,11 +177,14 @@ func syncNotionMigrationOwnName(
 	if err != nil {
 		return err
 	}
-	return applyNotionGraphOperationsWithDataSourcePages(app, batch, payload.AuthorityOwnerID, job.WorkspaceID, block.PageID, job.Owner, []graphOperation{
+	if err := applyNotionGraphOperationsWithDataSourcePages(app, batch, payload.AuthorityOwnerID, job.WorkspaceID, block.PageID, job.Owner, []graphOperation{
 		{Kind: graphOperationKindUpsertBlock, Block: &graphBlock{
 			ID: block.ID, ParentID: parentID, Position: block.Position, Type: block.Type, Content: notionImportJSON(content),
 		}},
-	}, dataSourcePages)
+	}, dataSourcePages); err != nil {
+		return err
+	}
+	return takeNotionMigrationSource(app, payload, job.ID, source.SourceID, "data_source")
 }
 
 // syncNotionMigrationSourceName gives a data source of a database of
@@ -195,7 +210,7 @@ func syncNotionMigrationSourceName(
 	if err != nil {
 		return err
 	}
-	follows, err := notionMigrationNameFollows(app, payload, source.SourceID, "data_source", stored.Title, title)
+	follows, err := notionMigrationNameFollows(app, payload, job.ID, source.SourceID, "data_source", stored.Title, title)
 	if err != nil || !follows {
 		return err
 	}
@@ -206,9 +221,12 @@ func syncNotionMigrationSourceName(
 	if err != nil {
 		return err
 	}
-	return applyNotionGraphOperationsWithDataSourcePages(app, batch, payload.AuthorityOwnerID, job.WorkspaceID, stored.PageID, job.Owner, []graphOperation{
+	if err := applyNotionGraphOperationsWithDataSourcePages(app, batch, payload.AuthorityOwnerID, job.WorkspaceID, stored.PageID, job.Owner, []graphOperation{
 		{Kind: graphOperationKindUpsertDataSource, DataSource: &graphDataSource{ID: dataSourceID, Title: title, TitleSpans: []graphTextSpan{}}},
-	}, dataSourcePages)
+	}, dataSourcePages); err != nil {
+		return err
+	}
+	return takeNotionMigrationSource(app, payload, job.ID, source.SourceID, "data_source")
 }
 
 // syncNotionMigrationPropertyName gives a property made before Notion's new
@@ -238,7 +256,7 @@ func syncNotionMigrationPropertyName(
 	if err != nil {
 		return err
 	}
-	follows, err := notionMigrationNameFollows(app, payload, source.SourceID, "property", stored.Name, source.Title)
+	follows, err := notionMigrationNameFollows(app, payload, job.ID, source.SourceID, "property", stored.Name, source.Title)
 	if err != nil {
 		return err
 	}
@@ -265,8 +283,11 @@ func syncNotionMigrationPropertyName(
 	if err != nil {
 		return err
 	}
-	return applyNotionGraphOperationsWithReferences(app, batch, payload.AuthorityOwnerID, job.WorkspaceID, stored.PageID, job.Owner, operations,
-		dataSourcePages, propertyReferences, nil)
+	if err := applyNotionGraphOperationsWithReferences(app, batch, payload.AuthorityOwnerID, job.WorkspaceID, stored.PageID, job.Owner, operations,
+		dataSourcePages, propertyReferences, nil); err != nil || !follows {
+		return err
+	}
+	return takeNotionMigrationSource(app, payload, job.ID, source.SourceID, "property")
 }
 
 // notionMigrationRenamesWithFormulas gives a move's property changes on a

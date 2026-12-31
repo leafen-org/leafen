@@ -307,7 +307,7 @@ func loadPageBacklinkRows(
 			[[block]].[[parent_id]], [[reference]].[[source_position]], [[block]].[[type]],
 			[[block]].[[content]], [[block]].[[created]] AS [[created_at]],
 			[[block]].[[updated]] AS [[updated_at]],
-			[[row_page]].[[container_page_id]] AS [[row_container_page_id]],
+			` + databaseReadPageSQL("[[row_page]].[[data_source_id]]", "[[row_page]].[[container_page_id]]") + ` AS [[row_container_page_id]],
 			[[row_page]].[[data_source_id]] AS [[row_data_source_id]]
 		FROM {{leafen_block_page_references}} [[reference]]
 			INDEXED BY [[idx_leafen_block_page_references_target]]

@@ -2,6 +2,8 @@ import { focusForLastPress } from "./lastPress";
 
 // An item's own control its menu may come from: a card's tool ("⋯"), a timeline bar's button.
 const ITEM_OWN_CONTROL = "[data-row-card-tools] button, [data-card-own-control]";
+// A table's chosen row, and a timeline's table's, which wears its bar's choice (CardChoiceHalo).
+const CHOSEN_ROW = '[data-row-selected="true"], :has(> [data-card-chosen])';
 
 /**
  * An item its menu chose takes the focus back as the menu closes, on the
@@ -13,7 +15,7 @@ const ITEM_OWN_CONTROL = "[data-row-card-tools] button, [data-card-own-control]"
  * leave the focus there (cardSelection.tsx) — every view's right press and a
  * card's "⋯" alike, closed by Escape or a press outside. Any other control
  * of an item leaves it on the page (overlayLayer.ts focusGoesToPage).
- * A chosen row's title cell is that row's control too, as the focus ⌘/
+ * A chosen row's title cell, a timeline's table's too, is that row's control, as the focus ⌘/
  * opened the row's menu from (useRowContextMenu): it is given back held for
  * the row, ringed after Escape, the row still chosen, a letter landing
  * nowhere (closed by a press outside, unringed).
@@ -23,7 +25,7 @@ export function chosenItemControl(opener: Element | null | undefined): HTMLEleme
   const item = opener.closest<HTMLElement>("[data-card-choice]");
   if (item?.querySelector(":scope > [data-card-chosen]") && (opener === item || opener.matches(ITEM_OWN_CONTROL))) return opener;
   if (opener.matches('[role="row"][data-row-selected="true"]')) return opener.querySelector<HTMLElement>('[role="gridcell"][data-title="true"]');
-  if (opener.matches('[role="gridcell"][data-title="true"]') && opener.closest('[role="row"][data-row-selected="true"]')) return opener;
+  if (opener.matches('[role="gridcell"][data-title="true"]') && opener.closest('[role="row"]')?.matches(CHOSEN_ROW)) return opener;
   return null;
 }
 
@@ -41,14 +43,29 @@ export function chosenItemControl(opener: Element | null | undefined): HTMLEleme
  */
 export function focusChosenItem(opener: HTMLElement, options?: FocusOptions) {
   const control = chosenItemControl(opener);
-  if (control?.matches('[role="gridcell"]')) holdForRow(control);
+  holdForChosenRow(control ?? opener);
   if (control) focusForLastPress(control, options);
   else opener.focus(options);
 }
 
+/**
+ * Marks a title cell as holding the focus for its table's chosen rows, before
+ * the focus is given back to it; any other control is left as it is. Whatever
+ * closes and gives the focus back asks this first (focusWhenFree,
+ * giveFocusBack): the cell taking it unmarked is a cell chosen, which lets the
+ * rows go (rowsOrCells.ts), and Delete then emptied the row's title. ↑ ↓ move
+ * the choice to another row and leave the focus on this cell, so any row
+ * chosen in its table will do: one that chooses rows chooses no cell.
+ */
+export function holdForChosenRow(control: HTMLElement) {
+  if (control.matches('[role="gridcell"][data-title="true"]') && control.closest('[role="grid"]')?.querySelector(`[role="row"]:is(${CHOSEN_ROW})`)) holdForRow(control);
+}
+
 function holdForRow(cell: HTMLElement) {
   cell.dataset.rowFocus = "true";
-  const release = () => {
+  const release = (event: Event) => {
+    // The window left for another keeps the focus on the cell, which hears it again as the window comes back.
+    if (event.type === "blur" && document.activeElement === cell) return;
     delete cell.dataset.rowFocus;
     cell.removeEventListener("blur", release);
     cell.removeEventListener("pointerdown", release, true);

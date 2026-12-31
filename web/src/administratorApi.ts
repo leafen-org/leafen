@@ -4,6 +4,7 @@ import type {
   AdministratorAccountCleanupCommitInput,
   AdministratorAccountCleanupStartInput,
   AdministratorAccountDevices,
+  AdministratorAccountLeftBehind,
   AdministratorAccountBelongingInput,
   AdministratorAccountBelongings,
   AdministratorAccountDirectory,
@@ -55,7 +56,7 @@ import type { ServerVersion } from "@/components/admin/AdministratorServerBuild"
 import type { CommercialLicense } from "@/lib/commercialLicense";
 import type {
   SetupRestoreAgentBegun, SetupRestoreAgentOutside, SetupRestoreAgentSecrets, SetupRestoreAgentState,
-  SetupRestoreChoice, SetupRestorePlace, SetupRestorePlaceInput, SetupRestoreProgress, SetupRestoreResult,
+  SetupRestoreChoice, SetupRestorePlace, SetupRestorePlaceInput, SetupRestoreUploaded, SetupRestoreProgress, SetupRestoreResult,
 } from "./lib/setupRestore";
 import type { AccountDeviceCode } from "./authWire.generated";
 import { organizationOperations } from "./organizationWire.generated";
@@ -99,6 +100,16 @@ export function createAdministratorApi(request: JsonRequest, requestBinaryRespon
     ),
     setupRestore: (input: SetupRestorePlaceInput & { choice: SetupRestoreChoice; takeOver?: boolean }) => request<SetupRestoreResult>(
       "/setup/restore", { method: "POST", body: JSON.stringify(input) },
+    ),
+    setupRestoreUpload: (input: { setupCode: string; name: string; bytes: number; modified: number }, signal?: AbortSignal) => request<SetupRestoreUploaded>(
+      "/setup/restore/upload", { method: "POST", body: JSON.stringify(input), signal },
+    ),
+    setupRestoreUploadPart: (id: string, at: number, part: Blob, setupCode: string, signal?: AbortSignal) => request<SetupRestoreUploaded>(
+      `/setup/restore/upload/${encodeURIComponent(id)}/${at}`,
+      { method: "PUT", headers: { "content-type": "application/octet-stream", ...(setupCode ? { "leafen-setup-code": setupCode } : {}) }, body: part, signal },
+    ),
+    setupRestoreUploadEnd: (id: string, setupCode: string) => request<void>(
+      `/setup/restore/upload/${encodeURIComponent(id)}`, { method: "DELETE", headers: setupCode ? { "leafen-setup-code": setupCode } : {} },
     ),
     setupRestoreProgress: (watch: string, signal?: AbortSignal) => request<SetupRestoreProgress>(
       "/setup/restore/progress", { method: "POST", body: JSON.stringify({ watch }), signal },
@@ -250,6 +261,9 @@ export function createAdministratorApi(request: JsonRequest, requestBinaryRespon
     // How an account came in and its devices (account_joins.go).
     readAdministratorAccountDevices: (session: Session, accountId: string, signal?: AbortSignal) =>
       request<AdministratorAccountDevices>(`${administratorAccountsPath}/${encodeURIComponent(accountId)}/devices`, { signal }, session),
+    /** How many private pages nobody but this account opens, wherever they are. */
+    readAdministratorAccountLeftBehind: (session: Session, accountId: string, signal?: AbortSignal) =>
+      request<AdministratorAccountLeftBehind>(`${administratorAccountsPath}/${encodeURIComponent(accountId)}/left-behind`, { signal }, session),
     revokeAdministratorAccountSession: (
       session: Session, accountId: string, sessionId: string, input: AdministratorAccountMutationInput, signal?: AbortSignal,
     ) => request<AdministratorAccountMutation>(
@@ -280,6 +294,13 @@ export function createAdministratorApi(request: JsonRequest, requestBinaryRespon
       input: AdministratorAccountCleanupCommitInput, signal?: AbortSignal,
     ) => request<AdministratorAccountCleanup>(
       `${administratorAccountsPath}/${encodeURIComponent(accountId)}/cleanup/${encodeURIComponent(jobId)}/commit`,
+      { method: "POST", body: JSON.stringify(input), signal }, session,
+    ),
+    cancelAdministratorAccountCleanup: (
+      session: Session, accountId: string, jobId: string,
+      input: AdministratorAccountCleanupCommitInput, signal?: AbortSignal,
+    ) => request<AdministratorAccountCleanup>(
+      `${administratorAccountsPath}/${encodeURIComponent(accountId)}/cleanup/${encodeURIComponent(jobId)}/cancel`,
       { method: "POST", body: JSON.stringify(input), signal }, session,
     ),
     retryAdministratorAccountCleanup: (
@@ -400,8 +421,15 @@ export function createAdministratorApi(request: JsonRequest, requestBinaryRespon
       ),
     backupReplica: (session: Session, signal?: AbortSignal) =>
       request<AdministratorReplicaResult>(`${administratorBackupPath}/replica`, { signal }, session),
+    /** A new recovery code, which opens nothing until keepBackupRecoveryCode says it is kept. */
     createBackupRecoveryCode: (session: Session, signal?: AbortSignal) =>
-      request<AdministratorBackupRecoveryCode>(`${administratorBackupPath}/protection/code`, { method: "POST", body: "{}", signal }, session),
+      request<AdministratorBackupRecoveryCode>(
+        `${administratorBackupPath}/protection/code`, { method: "POST", body: JSON.stringify({ whenKept: true }), signal }, session,
+      ),
+    keepBackupRecoveryCode: (session: Session, codeReceipt: string, signal?: AbortSignal) =>
+      request<AdministratorScheduledBackupResult>(
+        `${administratorBackupPath}/protection/code/keep`, { method: "POST", body: JSON.stringify({ codeReceipt }), signal }, session,
+      ),
     setBackupPassword: (session: Session, password: string, signal?: AbortSignal) =>
       request<AdministratorScheduledBackupResult>(
         `${administratorBackupPath}/protection/password`, { method: "PUT", body: JSON.stringify({ password }), signal }, session,
@@ -441,6 +469,8 @@ export function createAdministratorApi(request: JsonRequest, requestBinaryRespon
       request<AdministratorServerMoveOut>("/admin/server-move/out", { method: "GET", signal }, session),
     startServerMoveOut: (session: Session, code: string) =>
       request<AdministratorServerMoveOut>("/admin/server-move/out", { method: "POST", body: JSON.stringify({ code }) }, session),
+    cancelServerMoveOut: (session: Session) =>
+      request<AdministratorServerMoveOut>("/admin/server-move/out", { method: "DELETE" }, session),
     restoreReplica: (session: Session, input: AdministratorReplicaRestoreInput = {}, signal?: AbortSignal) =>
       request<AdministratorScheduledBackupResult>(`${administratorBackupPath}/replica/restore`,
         { method: "POST", body: JSON.stringify(input), signal }, session),

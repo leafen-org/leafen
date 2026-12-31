@@ -20,8 +20,9 @@ let ended: { rowId: string } | null = null;
 let listening = false;
 const listeners = new Set<() => void>();
 
+// A field with the caret, or a table's chosen cell taking an input method's letters itself (chosenCellText.ts).
 function editable(element: Element | null): element is HTMLElement {
-  return element instanceof HTMLElement && (element.isContentEditable || element.matches("input, textarea"));
+  return element instanceof HTMLElement && (element.isContentEditable || element.matches("input, textarea, [data-cell-takes-text]"));
 }
 
 function letGo() {
@@ -37,8 +38,9 @@ function listen() {
   listening = true;
   // A field moved with its row — sorted by the name typed — has the caret
   // again by the end of that drawing. Its own saving, as it is left, comes first.
+  // A chosen cell's typing goes on in the cell's own field.
   const left = () => queueMicrotask(() => {
-    if (held && (!held.field.isConnected || document.activeElement !== held.field)) letGo();
+    if (held && (!held.field.isConnected || !held.field.contains(document.activeElement))) letGo();
   });
   for (const type of ["focusout", "focusin", "pointerdown"]) document.addEventListener(type, left);
 }

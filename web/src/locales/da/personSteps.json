@@ -11,6 +11,7 @@
   "codeTitle": "Gem denne gendannelseskode",
   "codeLoading": "Opretter gendannelseskoden …",
   "codeKept": "Jeg har gemt denne kode et andet sted end på denne server",
+  "codeRemade": "Gendannelseskoden blev i mellemtiden ændret et andet sted, så der er oprettet en ny. Smid den kode ud, du så før, og gem den, der vises nu.",
   "show": "Vis den",
   "showNote": "Den vises kun for dig denne ene gang. Din agent ser den aldrig.",
   "ended": "Dette er afsluttet. Bed din agent om at forberede det igen.",

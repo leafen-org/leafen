@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -247,6 +248,12 @@ func authorizeMCPFileUploadCapability(
 		return err
 	}
 	if scoped != 1 {
+		return errMCPFileUploadCapabilityInvalid
+	}
+	// Nor into a page plugin's workspace since closed to it.
+	if _, closed, err := connectionPluginPlaces(app, payload.ConnectionID, payload.PrincipalID); err != nil {
+		return err
+	} else if slices.Contains(closed, payload.WorkspaceID) {
 		return errMCPFileUploadCapabilityInvalid
 	}
 	if _, err := authorizeWorkspace(app, payload.PrincipalID, payload.WorkspaceID, permissionWorkspaceWrite); err != nil {

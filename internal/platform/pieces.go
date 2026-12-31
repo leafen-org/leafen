@@ -2,7 +2,6 @@ package platform
 
 import (
 	"context"
-	"database/sql"
 	"time"
 )
 
@@ -21,7 +20,7 @@ const deletePiece = 1000
 // deleteInPieces deletes the rows of table where holds, a piece at a time;
 // table is a table of platform.db with row ids, where and args the
 // statement's own.
-func deleteInPieces(ctx context.Context, db *sql.DB, table, where string, args ...any) error {
+func deleteInPieces(ctx context.Context, db *recordsFile, table, where string, args ...any) error {
 	statement := `DELETE FROM ` + table + ` WHERE rowid IN (SELECT rowid FROM ` + table + ` WHERE ` + where + ` LIMIT ?)`
 	for {
 		began := time.Now()
@@ -43,7 +42,7 @@ func deleteInPieces(ctx context.Context, db *sql.DB, table, where string, args .
 
 // deleteOnePiece deletes at most a piece of the rows of table where holds,
 // for a clearing that goes on at its next turn.
-func deleteOnePiece(ctx context.Context, db *sql.DB, table, where string, args ...any) error {
+func deleteOnePiece(ctx context.Context, db *recordsFile, table, where string, args ...any) error {
 	_, err := db.ExecContext(ctx, `DELETE FROM `+table+` WHERE rowid IN (SELECT rowid FROM `+table+` WHERE `+where+` LIMIT ?)`,
 		append(append([]any{}, args...), deletePiece)...)
 	return err

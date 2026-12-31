@@ -17,6 +17,10 @@ func readPageActionAccess(event *core.RequestEvent, principalID, pageID string) 
 			// Held by an operation under way, a member hears which.
 			if busy := pageBusyForMember(txApp, principalID, pageID); isPermissionDenied(err) && busy != "" {
 				response.Busy = busy
+				if busy == pageBusyMoving {
+					response.BlocksMoving, err = pageBlocksMovingOn(txApp, pageID)
+					return err
+				}
 				return nil
 			}
 			return err
@@ -28,6 +32,9 @@ func readPageActionAccess(event *core.RequestEvent, principalID, pageID string) 
 			return err
 		}
 		response.CanEdit, err = pageAcceptsContentEdits(txApp, principalID, pageID)
+		if err == nil && response.CanEdit {
+			response.CanEdit, err = madeLoginWrites(txApp, authorization.Workspace.WorkspaceID, pageID)
+		}
 		if err != nil {
 			return err
 		}
@@ -36,7 +43,9 @@ func readPageActionAccess(event *core.RequestEvent, principalID, pageID string) 
 			return err
 		}
 		if response.Busy = pageHoldForMember(txApp, principalID, pageID, response.CanEdit); !response.CanEdit {
-			return nil
+			// Its databases may take what the page doesn't, by shares of their own.
+			response.Databases, err = pageDatabasesOpenToReader(txApp, principalID, pageID)
+			return err
 		}
 		// Whether the page above is closed to them, which dims its move and its trash (pageAboveClosedTo).
 		if response.AboveClosed, err = pageAboveClosedTo(txApp, principalID, authorization.Page); err != nil {
@@ -58,4 +67,18 @@ func readPageActionAccess(event *core.RequestEvent, principalID, pageID string) 
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodePageCreateFailed, "Couldn't read the page access.", err)
 	}
 	return event.JSON(http.StatusOK, response)
+}
+
+// pageDatabasesOpenToReader is databasesOpenToReader of every database
+// standing on a page, none where the page is in the trash: an open page asks
+// it when the reader's access may have changed, as its content's read marked them.
+func pageDatabasesOpenToReader(app core.App, principalID, pageID string) (map[string]string, error) {
+	if trashed, err := pageInTrashPath(app, pageID); err != nil || trashed {
+		return nil, err
+	}
+	standing, err := databasesStandingOnPage(app, pageID)
+	if err != nil {
+		return nil, err
+	}
+	return databasesOpenToReader(app, principalID, pageID, standing)
 }

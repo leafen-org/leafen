@@ -5,6 +5,7 @@ import { pageOpenBehindPeeks } from "@/components/editor/nativeTiptapFocus";
 import { listenForPageHistoryStep, listenForPageUndo } from "@/components/editor/pageUndo";
 import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
 import { imeComposing } from "./fieldKeyBoundary";
+import { modalWindows } from "./modalWindows";
 import { FRAME_SURFACE, holdSurface, makeFrameHistoryBy } from "./openSurfaces";
 import { ROUTE_CHANGE_EVENT } from "./router";
 
@@ -46,8 +47,8 @@ function surfaceHistory() {
     if (key !== "z" && key !== "y") return;
     const target = event.target instanceof HTMLElement ? event.target : null;
     if (target && (target.isContentEditable || target.matches("input:not([type=\"checkbox\"]), textarea, select")
-      || target.closest("[role=\"dialog\"], [role=\"menu\"], [role=\"listbox\"]"))) return;
-    if (document.querySelector("[data-row-peek-panel], [data-page-peek]") || pageOpenBehindPeeks()) return;
+      || target.closest("[role=\"dialog\"], [role=\"alertdialog\"], [role=\"menu\"], [role=\"listbox\"]"))) return;
+    if (modalWindows().length || document.querySelector("[data-row-peek-panel], [data-page-peek]") || pageOpenBehindPeeks()) return;
     if (step(event.shiftKey || key === "y")) event.preventDefault();
   };
   /** Hears the screen's keys, and the steps and asks that name it by its key, until what it gives is called. */

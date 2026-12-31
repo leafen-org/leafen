@@ -173,6 +173,7 @@
     }
   },
   "logOutAll": "모든 계정에서 로그아웃",
+  "logOutAllStillIn": "아직 로그인되어 있는 계정: {{accounts}}",
   "settings": "설정",
   "memberCount_other": "{{count}}명의 멤버",
   "workspaceExportPhase_scope": "내보낼 범위 확인 중",
@@ -259,7 +260,6 @@
   "moreMenu": "더 보기",
   "moreMenuTip": "라이브러리, 휴지통, 더 보기…",
   "phoneTabBar": "탐색",
-  "phoneMembers": "멤버",
   "phoneSettings": "알림 및 설정",
   "manualOrderConfirm": "수동 정렬로 바꿀까요?",
   "manualOrderConfirmDetail": "{{section}}에서 수동 정렬한 내용이 삭제됩니다.",

@@ -108,7 +108,7 @@ func (told *pageUpdatesTold) announce(app core.App) {
 			holders := []string{}
 			// dropped read: whose room hears a database's update only; unread, its panel reads it when opened again
 			if err := base.DB().NewQuery(`
-				SELECT DISTINCT [[page_id]] FROM {{leafen_data_sources}}
+				SELECT DISTINCT ` + dataSourceReadPageSQL + ` FROM {{leafen_data_sources}}
 				WHERE [[id]] IN (SELECT [[value]] FROM json_each({:sources}))
 			`).Bind(dbx.Params{"sources": string(encoded)}).Column(&holders); err == nil {
 				for _, page := range holders {

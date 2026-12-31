@@ -12,5 +12,7 @@
   "sendFailed": "Nu s-a putut trimite. Încearcă din nou.",
   "cantSee": "Nu are acces",
   "willShare": "Trimiterea partajează elementul cu {{name}}",
+  "willLetComment": "Prin trimitere, {{name}} îl va putea comenta",
+  "willLetEdit": "Prin trimitere, {{name}} îl va putea edita",
   "cantShare": "{{name}} nu poate deschide acest element, iar numai o persoană cu acces complet îl poate partaja. Roagă pe cineva cu acces complet să îl partajeze."
 }

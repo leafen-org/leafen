@@ -247,6 +247,14 @@ func (ids notionBundleIDs) outbound(answer []byte) ([]byte, error) {
 	if err := ids.exactTimes(value); err != nil {
 		return nil, err
 	}
+	// Its pictures and files are the size it draws them (notion_bundle_frame_sizes.go).
+	if err := ids.frameSizes(value); err != nil {
+		return nil, err
+	}
+	// What came in shut is named as it is each time (notion_bundle_held.go).
+	if err := ids.heldNamed(value); err != nil {
+		return nil, err
+	}
 	// Its people kept by name, with their emails (notion_bundle_kept_emails.go).
 	if err := ids.keptEmails(value); err != nil {
 		return nil, err
@@ -273,6 +281,7 @@ func (ids notionBundleIDs) outbound(answer []byte) ([]byte, error) {
 	if err := ids.versions(value); err != nil {
 		return nil, err
 	}
+	notionBundleVerifiersApart(value)
 	return json.Marshal(value)
 }
 
@@ -395,6 +404,14 @@ func notionSourceClient(app core.App, connectionID, token string) notionProvider
 // fetched through the router rather than the network.
 func notionBundleOwnURL(raw string) bool {
 	return strings.HasPrefix(raw, notionBundleOrigin+"/") || strings.HasPrefix(raw, notionBundleFormerOrigin+"/")
+}
+
+// notionBundleFileURL says whether a link is to a file the bundle holds. Unlike
+// a file's address, a link is what someone wrote: only one that opens a file by
+// itself is fetched, never another of the server's own addresses.
+func notionBundleFileURL(raw string) bool {
+	raw = strings.TrimSpace(raw)
+	return notionBundleOwnURL(raw) && notionHostedFileURL(raw)
 }
 
 // notionBundleFetch fetches a file at the bundle's own address, and the

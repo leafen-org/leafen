@@ -18,9 +18,11 @@ import (
 // (settings_as_written.go), and for an automation as they save it
 // (database_automation_closed_values.go).
 type settingsSight struct {
-	// pageID is the page whose settings are written (settings_as_written.go).
-	pageID string
-	values *databaseValueSight
+	// pageID is the page whose settings are written (settings_as_written.go),
+	// and imported the import of a Leafen file they are written by, nil for none.
+	pageID   string
+	imported *importedSettings
+	values   *databaseValueSight
 	// ruled is whether any property of the server has a rule, once asked: with
 	// none, only what a formula reads of another database may be closed.
 	ruled *bool
@@ -32,12 +34,30 @@ type settingsSight struct {
 	// properties are the properties a formula of each data source may name: its
 	// own and those of the databases its relations lead to.
 	properties map[string][]databasePropertyAccessComputedSource
+	// writers are the sights of those who typed names into formulas
+	// (formula_typed_names.go).
+	writers map[string]*settingsSight
+	// rows are the rows of each data source that don't open to the reader
+	// (settings_row_order.go).
+	rows map[string]rowsHidden
+	// changes are the places whose steps the reader was found to change, or not
+	// to (settings_sending_steps.go).
+	changes map[stepsPlace]bool
+	// options are the options of the properties asked about that the reader
+	// sees (settings_options_shown.go).
+	options map[string]optionsSeen
+	// scope is the scope of the key it reads for where no call says it — an
+	// export made later for one —, the whole for its person alone; whole reads
+	// every step as it is kept, for what goes to another server of theirs.
+	scope userKeyScope
+	whole bool
 }
 
 func newSettingsSight(app core.App, readerID string) *settingsSight {
 	return &settingsSight{
 		values: newDatabaseValueSight(app, readerID), opens: tablesOpenTo(app, readerID),
 		open: map[string]bool{}, reached: map[string][]formulaTable{}, properties: map[string][]databasePropertyAccessComputedSource{},
+		writers: map[string]*settingsSight{}, rows: map[string]rowsHidden{}, changes: map[stepsPlace]bool{}, scope: userKeyScopeAdmin,
 	}
 }
 
@@ -244,49 +264,87 @@ func (sight *settingsSight) formulaClosed(expression string, databases []string,
 // closedNamed is the closed property a formula's prop() call reads, "" where
 // what it may read is open.
 func (sight *settingsSight) closedNamed(call databaseFormulaPropCall, databases []string, closed func(databasePropertySight) bool) (string, error) {
-	return sight.closedCall(call, databases, func(property databasePropertyAccessComputedSource) (bool, error) {
+	found, err := sight.closedCall(call, databases, func(property databasePropertyAccessComputedSource) (bool, error) {
 		return sight.propertyClosed(property.ID, closed)
 	})
+	return found.closed, err
 }
 
-// closedCall is the property a formula's prop() call reads that closed closes,
-// "" where what it may read is open. A name read of a page the formula holds
+// formulaCallFound is what a formula's prop() call names.
+type formulaCallFound struct {
+	// closed is the closed property it reads, "" where it may read an open one.
+	closed string
+	// closedSo is whether a closed one is called so, though an open one is too.
+	closedSo bool
+	// nothing is whether no property is called so.
+	nothing bool
+}
+
+// closedCall is what a formula's prop() call names, by which properties closed
+// closes. A name read of a page the formula holds
 // may be a property of any database it could be of: it is closed when none it
 // may be is open. One no property has now is read as the name one had
 // (database_formula_former_names.go).
 func (sight *settingsSight) closedCall(
 	call databaseFormulaPropCall, databases []string, closed func(databasePropertyAccessComputedSource) (bool, error),
-) (string, error) {
+) (formulaCallFound, error) {
 	for _, isNamed := range []func(databasePropertyAccessComputedSource) bool{
 		func(property databasePropertyAccessComputedSource) bool {
 			return property.Name == call.Name || property.ID == call.Name
 		},
 		func(property databasePropertyAccessComputedSource) bool { return property.formerlyNamed(call.Name) },
 	} {
-		found := ""
-		for index, databaseID := range databases {
-			if databaseID == "" || !call.Related && index > 0 {
-				continue
+		found, open := formulaCallFound{}, false
+		if err := sight.eachCallMayName(call, databases, func(property databasePropertyAccessComputedSource) (bool, error) {
+			if !isNamed(property) {
+				return true, nil
 			}
-			properties, err := sight.formulaProperties(databaseID)
-			if err != nil {
-				return "", err
+			is, err := closed(property)
+			if !is {
+				open = true
+				return err == nil, err
 			}
-			for _, property := range properties {
-				if !call.Related && property.DataSourceID != databaseID || !isNamed(property) {
-					continue
-				}
-				if is, err := closed(property); err != nil || !is {
-					return "", err
-				}
-				found = firstNonempty(found, property.ID)
-			}
+			found.closed, found.closedSo = firstNonempty(found.closed, property.ID), found.closedSo || property.ID != call.Name
+			return true, err
+		}); err != nil {
+			return formulaCallFound{}, err
 		}
-		if found != "" {
+		if open {
+			found.closed = ""
+		}
+		if open || found.closed != "" {
 			return found, nil
 		}
 	}
-	return "", nil
+	// A page's own fields and its name are read where no property has them.
+	_, field := databaseFormulaPageFields[call.Name]
+	return formulaCallFound{nothing: !field && !(call.Related && call.Name == interactiveAutomationButtonPageName)}, nil
+}
+
+// eachCallMayName goes through the properties a formula's prop() call may name
+// until next is done: its own database's, and for one read of a page the
+// formula holds those of every database it reaches.
+func (sight *settingsSight) eachCallMayName(
+	call databaseFormulaPropCall, databases []string, next func(databasePropertyAccessComputedSource) (bool, error),
+) error {
+	for index, databaseID := range databases {
+		if databaseID == "" || !call.Related && index > 0 {
+			continue
+		}
+		properties, err := sight.formulaProperties(databaseID)
+		if err != nil {
+			return err
+		}
+		for _, property := range properties {
+			if !call.Related && property.DataSourceID != databaseID {
+				continue
+			}
+			if goOn, err := next(property); err != nil || !goOn {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // formerlyNamed is whether a property had a name before.

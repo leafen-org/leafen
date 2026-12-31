@@ -188,26 +188,15 @@ func pageDuplicationBodyAsShown(job storedPageDuplicationJob) func([]newRowPageB
 	return standingRowPageBody
 }
 
-// siteCopyUnlinkedRows are the database items among rowIDs whose sharing is
-// unlinked from their database: a site's views don't list them
-// (database_row_unlinked_access.go).
-func siteCopyUnlinkedRows(app core.App, rowIDs []string) (map[string]struct{}, error) {
+// siteCopyRowsApart are the database items among rowIDs that don't open as
+// their database does (database_rows_apart.go): a site's views don't list them.
+func siteCopyRowsApart(app core.App, rowIDs []string) (map[string]struct{}, error) {
 	left := map[string]struct{}{}
-	if len(rowIDs) == 0 {
-		return left, nil
-	}
-	encodedIDs, err := json.Marshal(rowIDs)
+	apart, err := databaseRowsApart(app, rowIDs)
 	if err != nil {
 		return nil, err
 	}
-	unlinked := []string{}
-	if err := app.DB().NewQuery(`
-		SELECT [[page_id]] FROM {{leafen_page_share_unlinks}}
-		WHERE [[page_id]] IN (SELECT [[value]] FROM json_each({:ids}))
-	`).Bind(dbx.Params{"ids": string(encodedIDs)}).Column(&unlinked); err != nil {
-		return nil, err
-	}
-	for _, id := range unlinked {
+	for _, id := range apart {
 		left[id] = struct{}{}
 	}
 	return left, nil
@@ -404,7 +393,7 @@ func siteCopyRowFileShown(app core.App, reference pageDuplicationFileReference) 
 		SELECT [[row]].[[data_source_id]] FROM {{leafen_database_rows}} [[row]]
 		WHERE [[row]].[[id]] = {:id} AND ` + databaseRowNotTrashedSQL("[[row]].[[id]]") + `
 			AND ` + databaseSourceShownSQL("[[row]].[[data_source_id]]") + `
-			AND NOT EXISTS (SELECT 1 FROM {{leafen_page_share_unlinks}} [[unlink]] WHERE [[unlink]].[[page_id]] = [[row]].[[id]])
+			AND NOT ` + databaseRowApartSQL("[[row]].[[id]]") + `
 	`).Bind(dbx.Params{"id": reference.OwnerID}).Row(&sourceID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil

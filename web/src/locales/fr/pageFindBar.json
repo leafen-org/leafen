@@ -3,11 +3,22 @@
     "label": "Rechercher dans la page"
   },
   "input": {
-    "placeholder": "Rechercher / remplacer…"
+    "placeholder": "Rechercher / remplacer…",
+    "replacement": "Remplacer par…"
   },
   "actions": {
     "previous": "Résultat précédent",
     "next": "Résultat suivant",
+    "replace": "Remplacer",
+    "replaceOne": "Remplacer",
+    "replaceAll": "Remplacer tout",
     "close": "Fermer la recherche"
-  }
+  },
+  "replaced_one": "{{count}} correspondance remplacée.",
+  "replaced_many": "{{count}} correspondances remplacées.",
+  "replaced_other": "{{count}} correspondances remplacées.",
+  "replacedLeft_one": "{{count}} correspondance qui ne peut pas être remplacée ici, par exemple dans le titre ou une base de données, reste telle quelle.",
+  "replacedLeft_many": "{{count}} correspondances qui ne peuvent pas être remplacées ici, par exemple dans le titre ou une base de données, restent telles quelles.",
+  "replacedLeft_other": "{{count}} correspondances qui ne peuvent pas être remplacées ici, par exemple dans le titre ou une base de données, restent telles quelles.",
+  "replaceNone": "Rien ne peut être remplacé ici."
 }

@@ -53,7 +53,7 @@ const mcpTokenLifetimeProblem = "expiresIn is 7d, 30d, 90d, 180d, 1y or " + mcpT
 // mcpConnectionProblem is why a token can't be made as asked.
 func mcpConnectionProblem(input mcpConnectionInput, workspaceIDs []string) string {
 	switch {
-	case agentConnectionRequest(input.RequestID):
+	case reservedConnectionRequest(input.RequestID):
 		return "requestId starts with a word the server keeps for its own: give another"
 	case len(workspaceIDs) == 0:
 		return "workspaceIds is empty: the ID of the workspace the token is for"

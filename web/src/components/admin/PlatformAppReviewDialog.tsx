@@ -3,14 +3,15 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { AppCatalogNewer } from "@/appPlatformWire.generated";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
-import { appDeveloperName } from "./administratorAppsApi";
+import { appMaker, makerText } from "./administratorAppsApi";
 import { AppOutsideNote } from "@/components/appMarket/AppOutsideNote";
-import { changeWords, type AppChange } from "./appInstallWords";
+import { changeWords, platformSourceText, type AppChange } from "./appInstallWords";
 import { AppPackageReadingBody } from "./AppPackageReading";
 import { AppRowIcon } from "./AppRowIcon";
 import { administratorUserStyles as rowStyles } from "./administratorUserManagementStyles";
 import { PlatformAppAsks } from "./PlatformAppAsks";
-import { PlatformAppBoxes } from "./PlatformAppBoxes";
+import { PlatformAppBoxes, pressedBoxes } from "./PlatformAppBoxes";
+import { PlatformAppSends, readsOfDoors } from "./PlatformAppSends";
 import { PlatformAppFinalBoxes } from "./PlatformAppLinks";
 import { Named, sentenceWith } from "./PlatformAppNamed";
 import { PlatformAppSummary } from "./PlatformAppSummary";
@@ -18,8 +19,9 @@ import { PlatformAppUnready } from "./PlatformAppUnready";
 import { PlatformAppWho, type PlatformWhoChoice } from "./PlatformAppWho";
 import { PlatformReviewCredentials } from "./PlatformReviewCredentials";
 import { PlatformReviewGuests } from "./PlatformReviewGuests";
-import type { PlatformGuestsLine, PlatformReviewedLink, PlatformUseNamed } from "./platformAppsApi";
+import type { PlatformGuestsLine, PlatformReviewedLink, PlatformSource, PlatformUseNamed } from "./platformAppsApi";
 import type { PlatformInstallAnswers } from "./platformAppsInstall";
+import { askedAgainBy, asksAgainText, type PlatformAskedAgain } from "./platformAsksAgain";
 import type { PlatformAskedBox, PlatformAskedLine, PlatformDriveFor, PlatformToGive, PlatformUnready, PlatformWho } from "./platformAskedApi";
 import { ChevronRight } from "@/icons/leafen";
 import type { Session } from "@/types";
@@ -38,6 +40,9 @@ export type PlatformReview = {
   version: string;
   iconUrl?: string;
   developer?: string;
+  /** Its name, and its maker's, read as Leafen's own while Leafen didn't review it. */
+  nameClaimed?: boolean;
+  developerClaimed?: boolean;
   /** The fingerprint of the key its package is signed by, "" for an unsigned one. */
   signedBy: string;
   /** Its source's license, as its manifest names it; none where it names none. */
@@ -68,9 +73,13 @@ export type PlatformReview = {
   guestLinks?: PlatformGuestsLine;
   /** Whether people may give it accounts of theirs, a line to tick; none where it asks for none anew. */
   peopleGive?: { ticked: boolean };
+  /** Whom installing it asks again, by its boxes. */
+  asksAgain?: readonly PlatformAskedAgain[];
   revoked?: string;
   /** Its catalog's newest version, where this server is too old for that one. */
   newer?: AppCatalogNewer;
+  /** Whose link or repository it came by, for one a link brought: whoever reads it chose neither. */
+  source?: PlatformSource;
   /** Read from outside the lists — a package's file, a GitHub release — and so not reviewed by Leafen. */
   outside?: "file" | "github";
 };
@@ -101,7 +110,8 @@ type ReviewProps = {
  * invite links — or opens it to anyone with its address, which the line then
  * says in full, whether ticked or not —, ticked as the server says it may
  * start; an update has it only where it asks again. One that asks people for
- * accounts of theirs has a line that lets them give those, ticked. Until its package is
+ * accounts of theirs has a line that lets them give those, ticked. Over its
+ * buttons, how many people it asks again, as its boxes stand. Until its package is
  * read the same window says what is being read (AppPackageReading.tsx).
  */
 export function PlatformAppReviewDialog({ review, reading, onReadAgain, ...props }: Omit<ReviewProps, "review"> & {
@@ -161,16 +171,27 @@ function PlatformAppReviewBody({ session, review, busy, error, onInstall, onClos
   const off = unsigned || Boolean(review.revoked);
   const asks = !unchanged && !review.revoked;
   const tick = (set: typeof setTicked) => (name: string, on: boolean) => set((current) => new Set(on ? [...current, name] : [...current].filter((each) => each !== name)));
+  const press = (door: string, on: boolean) => setTicked((current) => pressedBoxes(current, door, on));
   const why = review.uses.filter((use) => use.why);
   const guestBox = guestLinks && asks ? guestLinks : undefined;
   // An app that goes without them has a box for the part itself, which is this one too.
   const partBox = boxes.some((box) => box.door === "credentials"), credentialsOn = partBox ? ticked.has("credentials") : credentials;
   // What a box leaves off needs nothing set up, and comes of nothing people with no account do.
   const left = new Set(boxes.filter((box) => !ticked.has(box.door)).map((box) => box.door));
+  // What it reads and the ways out it has with what is ticked, or open to it already.
+  const itself = (review.reads ?? []).filter((what) => !readsOfDoors([...left]).includes(what));
+  // What another app tells it goes out as what it reads itself does.
+  const reads = ticked.has("links") && !itself.includes("apps") ? [...itself, "apps"] : itself;
+  const out = review.asks.filter((line) => (line.head === "out" || line.kind === "publicEndpoints")
+    && !boxes.some((box) => left.has(box.door) && (box.door === "links" ? line.kind === "through" : box.lines.some((of) => of.kind === line.kind))));
   const guestAlso = review.asks.map((line) => (line.kind !== "guestReaches" ? line
     : { ...line, items: line.items.filter((item) => !left.has(item.key === "hooks" ? "network.hooks" : "network.relay")) }))
     .filter((line) => line.items.some((item) => item.stands !== "shut")
       && (line.kind === "guestFiles" || line.kind === "guestMail" && !left.has("network.mail") || line.kind === "guestReaches"));
+  const cameFrom = platformSourceText(review.source, t);
+  const maker = review.developer ? appMaker(review.developer, { claimed: review.developerClaimed, outside: Boolean(review.outside) }, i18n.language) : null;
+  const askedAgain = asks ? askedAgainBy(review.asksAgain ?? [],
+    new Set([...[...ticked].map((door) => `let=${door}`), ...[...opened].map((link) => `open=${link}`), ...(guestBox && guests ? ["guests"] : [])])) : 0;
   const said = change ? review.changes : review.description;
   const chosen = choice.of === "some" ? { people: choice.people.map((person) => person.userId), groups: choice.groups.map((group) => group.ID) } : undefined;
   const nobody = Boolean(who && chosen && !chosen.people.length && !chosen.groups.length);
@@ -179,7 +200,7 @@ function PlatformAppReviewBody({ session, review, busy, error, onInstall, onClos
     if (nobody) return;
     onInstall({
       trust: unsigned && trusted, ...(guestLinks ? { guests: guests ? guestLinks.yes : guestLinks.no } : {}), ...(opened.size ? { open: [...opened] } : {}),
-      let: boxes.filter((box) => box.kind === "wide" && ticked.has(box.door)).map((box) => box.door),
+      let: boxes.filter((box) => box.kind !== "spare" && ticked.has(box.door)).map((box) => box.door),
       // An app's links with others are cut and let there, apart from its parts.
       close: boxes.filter((box) => !ticked.has(box.door) && box.door !== "links").map((box) => box.door),
       ...(who && choice.of !== "kept" ? { who: chosen ? "me" as const : choice.of === "me" ? "me" as const : "everyone" as const } : {}),
@@ -195,11 +216,14 @@ function PlatformAppReviewBody({ session, review, busy, error, onInstall, onClos
       </div>
       <div className={styles.reviewMeta}>
         {review.reviewed === undefined || review.outside ? null : <span data-platform-app-review-reviewed={review.reviewed ? "true" : "false"}>{t(review.reviewed ? "apps.market.detail.reviewed" : "apps.market.detail.notReviewed")}</span>}
-        {review.developer ? <span>{sentenceWith((developer) => t("apps.by", { developer }), [<Named key="maker">{appDeveloperName(review.developer, i18n.language)}</Named>])}</span> : null}
+        {maker && !maker.builtin ? <span data-platform-app-review-by>{sentenceWith((developer) => makerText({ ...maker, developer }, t), [<Named key="maker">{maker.developer}</Named>])}</span> : null}
         <span>{t("apps.version", { version: review.version })}</span>
+        {cameFrom ? <span dir="auto" data-platform-app-review-from>{seen(cameFrom)}</span> : null}
         {unsigned ? <span data-platform-app-signed="false">{t("apps.platform.unsigned")}</span> : null}
       </div>
       {review.outside ? <AppOutsideNote className={styles.note} /> : null}
+      {review.nameClaimed ? <p className={styles.nameWarning} data-platform-app-review-name-claimed>{t("apps.review.nameLooksLike", { name: t("apps.review.leafen"), context: "app" })}</p> : null}
+      {review.developerClaimed ? <p className={styles.nameWarning} data-platform-app-review-maker-claimed>{t("apps.review.makerLooksLike", { name: t("apps.review.leafen"), context: "app" })}</p> : null}
       {review.revoked ? <p className={styles.note} role="alert" data-platform-app-review-revoked>{t("apps.platform.revoked", { reason: review.revoked })}</p> : null}
       {change ? (
         <p className={styles.note}>{t(changeWords[change].from, { current: review.installedVersion, next: review.version, version: review.version })}</p>
@@ -235,9 +259,12 @@ function PlatformAppReviewBody({ session, review, busy, error, onInstall, onClos
           <p className={own.maker} dir="auto">{seen(said)}</p>
         </section>
       ) : null}
-      {asks ? <PlatformAppBoxes kind="wide" boxes={boxes} reads={review.reads ?? []} reviewed={review.reviewed} ticked={ticked} busy={busy} onTick={tick(setTicked)} /> : null}
+      {asks ? <PlatformAppBoxes kind="access" boxes={boxes} reads={review.reads ?? []} ticked={ticked} busy={busy} onTick={press} /> : null}
+      {asks ? <PlatformAppBoxes kind="wide" boxes={boxes} reads={review.reads ?? []} reviewed={review.reviewed} ticked={ticked} busy={busy} onTick={press} /> : null}
+      {asks && !review.reviewed ? <PlatformAppSends reads={reads} lines={out}
+        besides={guestBox !== undefined && guests || boxes.some((box) => (box.sends === true || box.door === "links") && ticked.has(box.door))} /> : null}
       {asks ? <PlatformAppFinalBoxes appId={review.id ?? ""} links={review.links ?? []} ticked={opened} busy={busy} onTick={tick(setOpened)} /> : null}
-      {asks ? <PlatformAppBoxes kind="spare" boxes={boxes} reads={[]} ticked={ticked} busy={busy} onTick={tick(setTicked)} /> : null}
+      {asks ? <PlatformAppBoxes kind="spare" boxes={boxes} reads={[]} ticked={ticked} busy={busy} onTick={press} /> : null}
       {change || !asks ? null : who ? (
         <>
           <PlatformAppWho session={session} name={seen(review.name)} before={who} choice={choice} busy={busy} onChoose={(next) => { setUnchosen(false); setChoice(next); }} />
@@ -258,6 +285,7 @@ function PlatformAppReviewBody({ session, review, busy, error, onInstall, onClos
           toGive={(review.toGive ?? []).filter((each) => each.doors.some((door) => !left.has(door))).map((each) => each.name)}
           takesGuests={review.asks.some((line) => line.kind === "guests" || line.kind === "guestActions")} onLeave={onClose} />
       ) : null}
+      {askedAgain ? <p className={styles.note} role="note" data-platform-asks-again={askedAgain}>{asksAgainText("install", askedAgain, t)}</p> : null}
       {error ? <div className={styles.error} role="alert">{error}</div> : null}
       <div className={styles.dialogActions}>
         {unsigned && !review.revoked && !unchanged ? (

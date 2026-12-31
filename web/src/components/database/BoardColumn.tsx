@@ -5,6 +5,7 @@ import { Fragment, memo, useEffect, useLayoutEffect, useRef, useState } from "re
 import { drawArrivalsWhole } from "@/lib/arrivingWhole";
 import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
 import { draggableByPointer, dropTargetByPointer } from "@/lib/pointerDrag";
+import type { DragReorder } from "@/lib/useDragReorder";
 import { attachClosestEdge, extractClosestEdge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge";
 import { useTranslation } from "react-i18next";
 import type { GraphRow } from "../../contentGraph";
@@ -19,6 +20,7 @@ import { CardValueTip } from "./CardValueTip";
 import { PropValue, type PropertyValueReadContext } from "./PropValue";
 import { chipStyle } from "./colors";
 import { GroupPageGlyph } from "./GroupPageGlyph";
+import { groupPageId, GroupPageName } from "./GroupPageName";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { PersonBadge } from "./PersonBadge";
 import { GroupWords, statusGroupTitle } from "./StatusGroupLabel";
@@ -41,7 +43,7 @@ import { CardTitleIcon } from "./CardTitleIcon";
 import { useNearScrollEnd } from "@/lib/useNearScrollEnd";
 import { CardsLoadMore, type CardsLoadMoreControl } from "./CardsLoadMore";
 import { BOARD_NEAR_END_DISTANCE, type CardViewSubitemPresentation } from "./queryProjection";
-import { useViewOffersNewRows } from "./databaseArchivedRowsContext";
+import { useViewTakesNewRows } from "./databaseArchivedRowsContext";
 import { PeekHalo } from "./PeekHalo";
 import { CardChoiceHalo } from "./cardSelection";
 import { RowCommentCount } from "./RowCommentCount";
@@ -51,6 +53,7 @@ import { arrowAlongRow } from "@/lib/readingDirection";
 import { useNewPageExtra } from "./tableNewRowExtra";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { BoardGroupCountButton, type BoardGroupCount } from "./boardGroupCalculation";
+import { useRowCardPress } from "./RowOpener";
 
 type SubitemPresentation = Pick<CardViewSubitemPresentation, "childCountByParent" | "childrenPropertyId" | "mode" | "scope">;
 
@@ -77,7 +80,6 @@ export type BoardColumnProps = {
   dragScope: string;
   draggingId: string | null;
   fitImage: boolean;
-  groupEditable: boolean;
   countHidden?: boolean; groupCount?: BoardGroupCount;
   /** Its groups are people: each named after their avatar, with no chip. */
   personGroups?: boolean;
@@ -110,8 +112,10 @@ export type BoardColumnProps = {
   /** Whether the card dragged now lands in this column (or a sub-group's cell): one that won't take it shows no drop line (boardCellTakesCard). */
   canTakeCard?: (groupKey: string, laneKey?: string) => boolean;
   onDropAt: (groupKey: string, index: number, subgroupKey?: string) => void;
-  onDropGroup: (targetGroupId: string) => void;
-  onGroupDragStart: (groupId: string) => void;
+  /** Its head's drag among the columns' (BoardView). */
+  headReorder: DragReorder;
+  /** Whether it moves among the board's columns, by its head and the keys, and another may take its place. */
+  movesColumn: boolean;
   onGroupKeyDown: (groupId: string, direction: -1 | 1) => void;
   /** Its "⋯", or its name chip (`naming`): an option's group renamed in place (BoardView). */ onGroupMenu: (option: BoardOption, element: HTMLElement, naming?: boolean) => void;
   onMoveCardByKeyboard: (rowId: string, groupKey: string, index: number, direction: "up" | "down" | "left" | "right", laneKey?: string) => void;
@@ -152,7 +156,8 @@ function BoardCard({
   // Its name being typed, it shows its property slots; one's editor open, the name stays typed.
   const [titleEditing, setTitleEditing] = useState(false);
   const slotHold = useRef(false);
-  const hasPage = Boolean(pagesById[row.id]);
+  const page = pagesById[row.id], hasPage = Boolean(page), title = page ? rowTitle(page) : "";
+  const press = useRowCardPress(t("openRow", { title }));
   const latest = useRef({ index, onCardDragEnd, onCardDragStart, onDropAt, canTake });
   latest.current = { index, onCardDragEnd, onCardDragStart, onDropAt, canTake };
   // A card lands above or below the card it is dropped on, in a column that takes it (canTake) — the card right after it takes it after itself (boardCardSide); on itself it stays. A mouse drags it by the pointer's events (pointerDrag), a chosen card the other chosen ones along (boardCardsCarried), which wear no chosen look while they go (carriedChoice.ts).
@@ -186,9 +191,7 @@ function BoardCard({
       onDrop: () => { carryChosen([]); latest.current.onCardDragEnd(); },
     }, { carry: () => carriedCardCopies(element) }));
   }, [dragScope, hasPage, surfaceReadOnly, row.id]);
-  const page = pagesById[row.id];
   if (!page) return null;
-  const title = rowTitle(page);
   const tint = cardColor?.(page);
   // A rollup's page on the card opens as the board opens its cards (RollupPageLinks).
   const openPage = (pageId: string) => onOpenRow(pageId, "default");
@@ -220,9 +223,7 @@ function BoardCard({
         data-card-choice={row.id}
         data-card-title={title}
         className={styles.card}
-        role="button"
-        tabIndex={0}
-        aria-label={t("openRow", { title })}
+        {...press}
         aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight"
         data-size={cardSize}
         data-wrap={wrap ? "true" : undefined}
@@ -268,12 +269,12 @@ function BoardCard({
           page={page} rowId={page.id} environment={cellEnvironment} holdRef={slotHold} onClosed={() => undefined} />
         : <div className={styles.cardMeta}>
           {rowCardProperties(page, cardProps, presentation).map((property) => fullLine.has(property.id) ? (
-            <CardValueTip key={property.id} name={property.name}><CardValuePress className={styles.cardFullLine} data-card-full-line="true" line
+            <CardValueTip key={property.id} property={property}><CardValuePress className={styles.cardFullLine} data-card-full-line="true" line
               property={property} page={page} environment={rowBusy ? undefined : cellEnvironment} readOnly={surfaceReadOnly}>
               <PropValue context={context} row={page} prop={property} interactive={false} linksOpen checkboxName onOpenPage={openPage} presentation="card" />
             </CardValuePress></CardValueTip>
           ) : (
-            <CardValueTip key={property.id} name={property.name}><CardValuePress className={styles.cardLine} line property={property} page={page}
+            <CardValueTip key={property.id} property={property}><CardValuePress className={styles.cardLine} line property={property} page={page}
               environment={rowBusy ? undefined : cellEnvironment} readOnly={surfaceReadOnly}>
             <PropValue context={context} row={page} prop={property} interactive={false} linksOpen checkboxName
               onOpenPage={openPage} presentation="card" />
@@ -293,7 +294,6 @@ export function BoardColumn(props: BoardColumnProps) {
   const {
     column,
     dragScope,
-    groupEditable,
     readOnly,
     rowBusy,
     part,
@@ -301,8 +301,6 @@ export function BoardColumn(props: BoardColumnProps) {
     draft,
     onAddRow,
     onDropAt,
-    onDropGroup,
-    onGroupDragStart,
     onGroupKeyDown,
     onGroupMenu,
   } = props;
@@ -310,7 +308,7 @@ export function BoardColumn(props: BoardColumnProps) {
   const newPageLabel = useUntitledRowName();
   // Under each column's "+ 새 페이지", a relation tab's "↗ 기존 항목 연결".
   const newPageExtra = useNewPageExtra(props.viewConfig);
-  const offersNewRows = useViewOffersNewRows();
+  const addsRows = useViewTakesNewRows(props.readOnly);
   // A checkbox has no editable option or option order; its group actions still apply.
   const option = column.key === "__none" || column.key.startsWith("unknown:") || column.checked !== undefined
     ? null
@@ -353,25 +351,20 @@ export function BoardColumn(props: BoardColumnProps) {
   const columnRef = useRef<HTMLElement>(null);
   // A card new to the drawn column paints in its first frame (lib/arrivingWhole.ts).
   useLayoutEffect(() => drawArrivalsWhole(columnRef.current, columnRef.current?.querySelectorAll<HTMLElement>("[data-row-card]") ?? []));
-  const headRef = useRef<HTMLElement>(null);
   // A card over the column's own part, not over one of its cards, lands beside the nearer card, or last: "end" draws the line there (boardColumnDrop.ts).
-  const over = useBoardColumnDrop(columnRef, column.key, dragScope, { count: column.rows.length, rowIds: shownRows.map(({ id }) => id), laneKey, onDropAt, onDropGroup,
+  const over = useBoardColumnDrop(columnRef, column.key, dragScope, { count: column.rows.length, rowIds: shownRows.map(({ id }) => id), laneKey, onDropAt,
     canTakeCard: props.canTakeCard });
-  const [groupDragging, setGroupDragging] = useState(false);
-  const latest = useRef({ onGroupDragStart });
-  latest.current = { onGroupDragStart };
-  const groupDraggable = !readOnly && groupEditable && !!option && part !== "cell";
-  useEffect(() => {
-    const element = headRef.current;
-    if (!element || !groupDraggable) return;
-    return draggableByPointer({
-      element,
-      getInitialData: () => ({ kind: `board-group:${dragScope}`, id: column.key }),
-      onDragStart: () => { setGroupDragging(true); latest.current.onGroupDragStart(column.key); },
-      onDrop: () => setGroupDragging(false),
-    });
-  }, [column.key, dragScope, groupDraggable]);
+  // A column is dragged by its head, which any other that moves makes way for.
+  const headDrag = part === "cell" ? undefined : props.headReorder.row(column.key, () => props.movesColumn, props.movesColumn);
+  // ⌥← ⌥→ on whatever of its head holds the focus: its name, or its "⋯" where the name takes none (a box's, no value's).
+  const moveByKeys = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (!props.movesColumn || !event.altKey || event.metaKey || event.ctrlKey || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+    event.preventDefault();
+    onGroupKeyDown(column.key, arrowAlongRow(event.key, event.currentTarget) === "ArrowLeft" ? -1 : 1);
+  };
+  const moveKeys = props.movesColumn ? "Alt+ArrowLeft Alt+ArrowRight" : undefined;
 
+  const pageId = groupPageId(column);
   function card(row: GraphRow) {
     const index = renderedIndex;
     renderedIndex += 1;
@@ -390,33 +383,29 @@ export function BoardColumn(props: BoardColumnProps) {
       ref={columnRef}
       className={styles.boardCol}
       data-group-color={column.colorFromGroup ? "default" : column.color}
-      data-drag-over={over && over !== "group" ? "true" : undefined}
-      data-column-drag-over={over === "group" ? "true" : undefined}
+      data-drag-over={over ? "true" : undefined}
       data-board-part={part} data-card-group={column.key}
       data-subgroup-id={laneKey}
     >
       {part !== "cell" && <header
-        ref={headRef}
+        {...headDrag}
         className={styles.boardColHead}
         data-sticky-head=""
-        data-group-dragging={groupDragging ? "true" : undefined}
+        onKeyDown={moveByKeys}
       >
-        {option ? (
+        {option && pageId ? (
+          // A relation's group is its page, which its name opens.
+          <GroupPageName pageId={pageId} page={column.page} name={option.name} />
+        ) : option ? (
           <button
             type="button"
             className={styles.boardGroupBtn}
-            aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
+            aria-keyshortcuts={moveKeys}
             disabled={readOnly}
             onClick={(event) => onGroupMenu(option, event.currentTarget, true)}
-            onKeyDown={(event) => {
-              if (!event.altKey || event.metaKey || event.ctrlKey) return;
-              if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-              event.preventDefault();
-              onGroupKeyDown(option.id, arrowAlongRow(event.key, event.currentTarget) === "ArrowLeft" ? -1 : 1);
-            }}
           >
-            {/* A group of what cards hold has no color: a title's text, a related page's with its glyph, its name on one line, cut
-                with "…" before the head's "⋯ +". */}
+            {/* A group of what cards hold has no color: a title's text, a page out of the reader's sight with its glyph, its name on
+                one line, cut with "…" before the head's "⋯ +". */}
             {props.personGroups ?
               <span className={styles.boardValueGroup}>
                 <PersonAvatar className={styles.personAvatar} userId={option.id} name={option.name} size={20} />
@@ -439,12 +428,12 @@ export function BoardColumn(props: BoardColumnProps) {
         {/* At the head's end "⋯" and then "+". */}
         {!readOnly && (
           <button type="button" className={styles.boardGroupMore} data-board-group-actions
-            aria-label={t("groupActions", { groupName: column.label })}
+            aria-label={t("groupActions", { groupName: column.label })} aria-keyshortcuts={moveKeys}
             onClick={(event) => onGroupMenu({ id: column.key, name: column.label, color: column.color }, event.currentTarget)}>
           <DotsHorizontal size="small" aria-hidden="true" />
           </button>
         )}
-        {!readOnly && offersNewRows && <button type="button" className={styles.boardGroupMore} data-edit-control data-types-next="" aria-label={newPageLabel} disabled={rowBusy}
+        {addsRows && <button type="button" className={styles.boardGroupMore} data-edit-control data-types-next="" aria-label={newPageLabel} disabled={rowBusy}
           onClick={() => props.onAddOpenRow(column.key)}><Plus size="small" aria-hidden="true" /></button>}
       </header>}
       {part !== "head" && <div className={styles.boardCards}>
@@ -454,12 +443,12 @@ export function BoardColumn(props: BoardColumnProps) {
         {hasMore && props.onNearEnd ? <span ref={endRef} className={styles.boardCardsEnd} aria-hidden="true" /> : null}
         {draft && draftBefore === null && !readOnly ? <BoardDraftCard key={draft.serial} draft={draft} cardSize={props.cardSize} slots={draftSlots} /> : null}
         {over === "end" ? <div className={styles.boardDropEnd} aria-hidden="true"><div className={styles.boardDropLine} data-side="after" /></div> : null}
-        {!readOnly && offersNewRows && (
+        {addsRows && (
           <button type="button" className={styles.boardAdd} data-edit-control data-types-next="" disabled={rowBusy} onClick={() => onAddRow(column.key, laneKey)}>
             <Plus size="small" aria-hidden="true" /> {newPageLabel}
           </button>
         )}
-        {!readOnly && offersNewRows && newPageExtra ? <div className={styles.boardAddLink}>{newPageExtra}</div> : null}
+        {addsRows && newPageExtra ? <div className={styles.boardAddLink}>{newPageExtra}</div> : null}
       </div>}
     </section>
   );

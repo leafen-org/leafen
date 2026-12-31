@@ -15,6 +15,7 @@ web/src/components/page/topBarShareModel.ts
 web/src/components/product/LocalAddressHint.tsx
 web/src/components/auth/AuthGateScreen.tsx
 web/src/components/PublicSiteSharePanel.tsx
+web/src/components/page/TopBarSiteFromAbove.tsx
 web/src/locales/en/topBar.json
 web/src/locales/en/siteBuilder.json
 internal/app/page_access_policy.go
@@ -41,7 +42,7 @@ menu. Its **Share** tab holds, under **People and agents**:
 
 under **Who can open the link**:
 
-- **General access**: who else may open the page;
+- who else may open the page;
 - **Copy link**;
 
 and at its foot **Advanced** and **Learn about sharing**, which opens this
@@ -63,6 +64,21 @@ same menu.
 | **Can edit** | Edit, suggest, and comment |
 | **Can comment** | Suggest and comment |
 | **Can view** | Read the page |
+
+A database on a page of its own has one more, **Can edit content**, between
+**Can edit** and **Can comment**: they add, change, duplicate and remove its
+rows and their values, while its views, properties, name, icon, cover and
+description stay as they are. Every row of its share menu offers it, as do
+the field that invites someone and **Who can open the link**.
+
+Someone who may only view or comment on a database can still be let add to it:
+in their row's level menu, and in that of everyone at the workspace, **Also
+allow creating pages** stands under the level they have, which then reads
+**Can view and create** or **Can comment and create**. They get **New** in the
+database, and what they make is theirs to edit; the other rows stay as their
+level leaves them. Turned off, nothing more is made, and they keep what they
+made until its own share menu takes it from them. A database with a page-level
+rule by who made each page gives its makers what the rule says instead.
 
 A row's level menu also has **Remove**, which takes that person's access
 away (they may still reach the page another way, which the menu says).
@@ -162,9 +178,9 @@ only ask, **Share** asks the owners instead in the same press ("Requested
 access for …"); the note written with the invite goes with the request, to
 the person invited once an owner approves.
 
-## General access
+## Who can open the link
 
-**General access** sets who else may open the page:
+**Who can open the link** sets who else may open the page:
 
 - **Only people invited** — only the rows above;
 - **Everyone at** the workspace — every member, at the level you choose
@@ -197,7 +213,9 @@ The web link is an address with a secret token of its own, not the page's own
 address. **Copy link** in the share menu copies the right one: the page's
 address, or with the web link on, the web link. Turning the web link off, or
 letting it expire, ends it: a visitor's open tab says the page is not found
-within 30 seconds.
+within 30 seconds. Once it has expired, the share menu shows the page as open
+to only the people invited, with a line saying when the link closed; choosing
+**Anyone on the web with link** again opens it with no end.
 
 ## Sub-pages and inherited access
 
@@ -207,7 +225,9 @@ access and stop following the parent page’s sharing?** and, once done, the
 menu says "This page has its own share settings, unlinked from the parent page …",
 with **Restore settings** to link them again (on a phone, **Restore** at the
 note's end). A teamspace's pages take the
-teamspace's defaults the same way.
+teamspace's defaults the same way: a page at its top that gives everyone at
+the workspace more than the teamspace does says so, with **Restore settings**
+to go back to the teamspace's.
 
 Giving someone more on a sub-page than a page above gives them keeps it
 following the parent: the menu says "This page changes the share settings it
@@ -277,7 +297,9 @@ A database's **Advanced** also holds **Page-level access** — **Add new rule**
 gives everyone set in a person property, or the person who made each page,
 a level on those pages — and **Property access**, with the count of its rules
 beside **Advanced**; the **?** at the end of **Page-level access** opens this
-section in a new tab. A rule doesn't widen a level someone gave a person on
+section in a new tab. A property a rule goes by has a key after its name, in
+the table's head and on a row's page, and pointing at it says what naming
+someone there gives them. A rule doesn't widen a level someone gave a person on
 a page by hand, by their account or by an email of theirs. An inline database
 keeps these in its own share menu:
 use **Open as full page** on it, then **Share**. The share menu of the page
@@ -312,6 +334,19 @@ record of when or how they left, keeps the pages until the owner chooses
 **Close pages**, which leaves what was shared with them by hand, or **Leave as
 is**. The person isn't told. The organization's audit log keeps each of these.
 
+An inline database moved to another page takes its rules along, and the same
+people open the same rows there. Up to version 1.0.0 it left them behind: the
+share menu where it went showed no rule, and a row stopped being open to whom
+it names once it was next changed. The update puts the rules back, and by the
+same promise opens nothing: who still opened a row by them keeps it, and where
+they would open a row to someone, or let them do more there, the owner sees
+whom, in which database and how many pages in the same band and in Settings →
+**People** → **Members** → **Page-level rules put back**. **Open** opens those
+pages, and **Leave as is** keeps them closed, to be opened later in the same
+place. Until then the property's key says that someone it names still waits.
+Whoever is named on a row after the update opens it as by any rule, and
+someone who had left the workspace isn't asked about: those rows stay closed.
+
 A row moved to another database, or out of any, leaves the rules of the one it
 was in and follows those of where it goes. Up to version 0.10.2 it also kept
 what the old rules had given. No update takes that away: the owner sees whom
@@ -325,15 +360,21 @@ A database moved to another workspace of the same server takes its rules along,
 and they open its rows there at once to the people of that workspace they name.
 Where you had given someone less than a rule by hand, they keep that level; what
 was closed to someone as they left the old workspace stays closed to them there
-unless they are a member. Everything else shared in the old workspace ends with
-the move.
+unless they are a member. Pages waiting under **Page-level rules put back**, or
+left as is there, stay closed too, and the new workspace's owner finds them in
+the same place. Everything else shared in the old workspace ends with the move.
 
 That share menu also shares the inline database alone. Someone you invite
 there opens the database and its rows by its address, the database's name
 alone in their path; the page holding it, and everything else on that page,
 stays closed to them. The page's own people are one row there, **People
-invited to** the page, with the widest of their roles; they change in the
-page's share menu, as does how the page is open. The database is listed under
+invited to** the page, with the widest of their roles; what the page gives
+them is lowered or taken away in the page's share menu, where how the page is
+open changes too, and giving one of them more here shares the database with
+them alone. Everyone is listed once: who is invited to the page with as much
+as the database gives them is in that row alone, and their share of the
+database comes back to a row of its own if the page gives them less. The
+database is listed under
 **Shared** in their sidebar, and its **Notify me** and favorite are theirs.
 Someone shared the database to edit edits its rows, properties and views, also
 where they only read the page holding it: the database takes their edits
@@ -359,7 +400,9 @@ full access, and not a page in the trash. Once it is published:
 - **Customize site styling** sets the **Theme** (**System**, **Light mode**,
   **Dark mode**), the **Header** (**Default** or **Breadcrumbs**),
   **Navigation** (up to 12 pages in the header), the **Favicon**, **Search**,
-  **Share** and **Leafen branding**;
+  **Share** and **Leafen branding**. A page of the header that leaves the site
+  — in the trash, moved out or unlinked — is left out of the header, with a
+  line saying so at its row here, and is in it again once it is back;
 - **Search engine indexing** (**Searchable on the web**), the **SEO preview**
   and **Google Analytics**;
 - **Duplicate as template** lets visitors copy the page into a workspace of
@@ -367,6 +410,24 @@ full access, and not a page in the trash. Once it is published:
 - **Embed this page** gives code that shows the page on another website;
 - **Publish changes** sends later edits to the site, and **Unpublish** takes
   it down.
+
+The pages under a published page, and the pages of its databases' rows, are
+published with it. Each says so where any published page does: the bar over
+it, naming its own address on the site; **Published to the web** on its
+**Share** button; the line under **Who can open the link**; and its **Publish** tab,
+**Published along with** the page above, with **Embed this page**, **Share via
+social** and **View site** for that page alone, and the site's styling,
+indexing and duplicating for whoever has full access to the published page.
+**Unpublish** there takes that page and the pages under it out of the site at
+once, the rest staying up. It asks **Change access and stop following the
+parent page’s sharing?** first, as the page then has share settings of its
+own: everyone keeps the access they had, and **Restore settings** puts the
+page back on the site with the parent's. Where the page above is also open to
+anyone with its web link, the page keeps that link, which its **Share** tab
+turns off. Someone who can't open the published page itself is told that the
+page they have is on the web, but not at which address, as the address opens the
+rest of the site: they see no bar over it, and with full access can still
+unpublish it from its **Publish** tab.
 
 An inline database opened alone (**Open as full page**, then **Share**) has
 the same **Publish** tab: it publishes the database alone. Its visitors see the
@@ -382,7 +443,9 @@ published, a database's site by the database's name. An organization can turn pu
 (**Disable publishing sites, forms, and public links**). What was published
 before is offline meanwhile and opens again, at the same addresses, once
 publishing is allowed; whoever allows it is first asked, with how many pages
-and forms open again. The server must be
+and forms open again. Till then the share window, a form's share menu and
+**Public pages** say that no one can open it for now and whose switch it is,
+and give whoever changes that switch a button to it. The server must be
 reachable from outside for a site to be seen by others
 ([Outside address](outside-address.md)). While it opens only on its own
 computer or network, the **Publish** tab says so in a yellow box at its top,
@@ -390,6 +453,11 @@ before and after publishing, and so does a form's share menu once **Anyone on
 the web with link** is chosen; the bar over a published page adds a line
 saying no one else can see it yet. An administrator gets **Turn on outside
 access** in the box; anyone else is told to ask the server's administrator.
+
+Publishing lets people read. To let them take the page into a Leafen of their
+own on another server, turn on **Let other Leafens take this** in the same tab
+([Sharing by a link](sharing-by-a-link.md)). It is off until you do, for a page
+that is on the web too.
 
 ## Link previews
 
@@ -447,6 +515,7 @@ press **캐시 초기화**.
 
 ## Related chapters
 
+- [Sharing by a link](sharing-by-a-link.md)
 - [Concepts](concepts.md)
 - [Workspaces and members](workspaces-and-members.md)
 - [Pages](pages.md)

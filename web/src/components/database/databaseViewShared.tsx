@@ -188,7 +188,7 @@ export function databaseViewLink(databaseId: string, viewId: string) {
  */
 export function publicDatabaseViewLink(publicHref: PublicPageHref, pageId: string, viewId: string, firstPageId?: string) {
   const href = publicHref(pageId);
-  if (href.startsWith("#")) return null;
+  if (!href) return null;
   const url = new URL(serverUrl(href));
   for (const shownIn of ["embed", "title", "preview"]) url.searchParams.delete(shownIn);
   if (pageId === firstPageId) url.searchParams.delete("page");

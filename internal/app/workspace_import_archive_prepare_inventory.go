@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash"
 	"io"
 	"os"
 	"path/filepath"
@@ -102,6 +103,11 @@ func (r *durableJobRunner) inventoryWorkspaceArchiveFilesTurn(
 	if err != nil {
 		return workspaceImportAt(err, place)
 	}
+	if payload.Gate == broughtGateShared {
+		if entry, err = entry.broughtAs(); err != nil {
+			return workspaceImportAt(err, place)
+		}
+	}
 	fileHasher, err := workspaceImportArchivePreparationHasher(state.FileHashState)
 	if err != nil {
 		return err
@@ -161,6 +167,75 @@ func (r *durableJobRunner) inventoryWorkspaceArchiveFilesTurn(
 	if err != nil {
 		return err
 	}
+	// One that could run on someone's computer, which nobody chose, is let by:
+	// it isn't kept on this server at all (pages_bring_in_risky.go).
+	letBy, err := letBroughtFileBy(payload, entry, func() (io.ReaderAt, func() error, error) {
+		file, offset, err := openWorkspaceImportArchiveStoredEntry(archivePath, dataEntry)
+		if err != nil {
+			return nil, nil, err
+		}
+		return io.NewSectionReader(file, offset+state.FileDataOffset, entry.Bytes), file.Close, nil
+	})
+	if err != nil {
+		return err
+	}
+	if letBy != "" {
+		state.FileLeft++
+		state.FileLeftBytes += entry.Bytes
+	} else if err := r.keepWorkspaceArchiveFileLine(job, &state, outputHasher, entry); err != nil {
+		return err
+	}
+	state.FileIndexOffset += int64(len(line))
+	state.FileDataOffset += entry.Bytes
+	state.FilePartOffset = 0
+	state.FileHashState = ""
+	state.FileCount++
+	tx, err := db.Begin()
+	if err != nil {
+		return workspaceImportStorageErrorAt(err, "archive-file-map-begin")
+	}
+	defer tx.Rollback()
+	if letBy != "" {
+		if err := noteBroughtFileLeft(tx, entry, letBy); err != nil {
+			return err
+		}
+	} else if err := storeWorkspaceImportArchiveFileTx(tx, entry); err != nil {
+		return err
+	}
+	if state.FileCount == count {
+		if state.FileIndexOffset != state.Descriptor.Streams["fileIndex"].Bytes ||
+			state.FileDataOffset != int64(bytesCount) ||
+			hex.EncodeToString(indexHasher.Sum(nil)) != state.Descriptor.Streams["fileIndex"].SHA256 ||
+			hex.EncodeToString(dataHasher.Sum(nil)) != state.Descriptor.Streams["fileData"].SHA256 {
+			return workspaceImportInvalid(fmt.Sprintf("%s and %s aren't the bytes and SHA-256 %s gives for them",
+				workspaceExportFilesIndexPath, workspaceExportFilesDataPath, workspaceExportDescriptorPath))
+		}
+		state.Files = storedWorkspaceImportSource{
+			FileIndexStorageKey: job.ID + ".files.ndjson",
+			FileIndexSHA256:     hex.EncodeToString(outputHasher.Sum(nil)),
+			FileCount:           state.FileCount - state.FileLeft, FileBytes: state.FileDataOffset - state.FileLeftBytes,
+		}
+		state.Phase = workspaceImportArchivePreparePhaseFileFinalize
+		if state.Files.FileCount == 0 {
+			// All of them were let by: as a file with none.
+			state.Files = storedWorkspaceImportSource{}
+			state.Phase = workspaceImportArchivePreparePhaseEntityInventory
+		}
+	}
+	if err := saveWorkspaceImportArchivePreparationState(tx, state); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return workspaceImportStorageErrorAt(err, "archive-file-map-commit")
+	}
+	return r.advanceWorkspaceArchivePreparationJob(job, payload)
+}
+
+// keepWorkspaceArchiveFileLine writes a file's line to the list the import
+// takes its files by.
+func (r *durableJobRunner) keepWorkspaceArchiveFileLine(
+	job storedJob, state *workspaceImportArchivePreparationState, outputHasher hash.Hash, entry workspaceImportArchiveFile,
+) error {
 	canonical, err := json.Marshal(entry)
 	if err != nil {
 		return workspaceImportInputError()
@@ -185,41 +260,7 @@ func (r *durableJobRunner) inventoryWorkspaceArchiveFilesTurn(
 	if err != nil {
 		return err
 	}
-	state.FileIndexOffset += int64(len(line))
-	state.FileDataOffset += entry.Bytes
-	state.FilePartOffset = 0
-	state.FileHashState = ""
-	state.FileCount++
-	tx, err := db.Begin()
-	if err != nil {
-		return workspaceImportStorageErrorAt(err, "archive-file-map-begin")
-	}
-	defer tx.Rollback()
-	if err := storeWorkspaceImportArchiveFileTx(tx, entry); err != nil {
-		return err
-	}
-	if state.FileCount == count {
-		if state.FileIndexOffset != state.Descriptor.Streams["fileIndex"].Bytes ||
-			state.FileDataOffset != int64(bytesCount) ||
-			hex.EncodeToString(indexHasher.Sum(nil)) != state.Descriptor.Streams["fileIndex"].SHA256 ||
-			hex.EncodeToString(dataHasher.Sum(nil)) != state.Descriptor.Streams["fileData"].SHA256 {
-			return workspaceImportInvalid(fmt.Sprintf("%s and %s aren't the bytes and SHA-256 %s gives for them",
-				workspaceExportFilesIndexPath, workspaceExportFilesDataPath, workspaceExportDescriptorPath))
-		}
-		state.Files = storedWorkspaceImportSource{
-			FileIndexStorageKey: job.ID + ".files.ndjson",
-			FileIndexSHA256:     hex.EncodeToString(outputHasher.Sum(nil)),
-			FileCount:           state.FileCount, FileBytes: state.FileDataOffset,
-		}
-		state.Phase = workspaceImportArchivePreparePhaseFileFinalize
-	}
-	if err := saveWorkspaceImportArchivePreparationState(tx, state); err != nil {
-		return err
-	}
-	if err := tx.Commit(); err != nil {
-		return workspaceImportStorageErrorAt(err, "archive-file-map-commit")
-	}
-	return r.advanceWorkspaceArchivePreparationJob(job, payload)
+	return nil
 }
 
 func storeWorkspaceImportArchiveFileTx(tx *sql.Tx, file workspaceImportArchiveFile) error {
@@ -290,7 +331,7 @@ func (r *durableJobRunner) inventoryWorkspaceArchiveEntitiesTurn(
 	defer tx.Rollback()
 	turnItems := 0
 	turnBytes := int64(0)
-	kept := []map[string]any{}
+	noted := workspaceImportArchiveNoted{}
 	for state.EntityOffset < int64(entry.UncompressedSize64) &&
 		turnItems < workspaceImportMutationTurnItems && turnBytes < workspaceImportArchiveDirectBytes {
 		place := fmt.Sprintf("%s line %d", workspaceExportEntitiesPath, state.EntitySequence+1)
@@ -320,22 +361,33 @@ func (r *durableJobRunner) inventoryWorkspaceArchiveEntitiesTurn(
 		entity := workspaceImportArchiveEntity{}
 		if streamed != nil {
 			entity = *streamed
-		} else if json.Unmarshal(line[:len(line)-1], &entity) != nil || entity.Value == nil {
-			return workspaceImportAt(workspaceImportInvalid("not an object with kind and value"), place)
+		} else if entity, err = readWorkspaceImportArchiveEntity(line[:len(line)-1]); err != nil {
+			return workspaceImportAt(err, place)
 		}
 		if _, ok := state.EntityCounts[entity.Kind]; !ok {
 			return workspaceImportAt(workspaceImportInvalid("its kind isn't one a bundle holds"), place)
 		}
 		place += " (" + entity.Kind + ")"
-		kept = append(kept, workspaceImportArchiveKeptPeopleOf(entity.Value)...)
-		if whole, err := takeWorkspaceImportArchiveFiles(tx, entity.Kind, entity.Value); err != nil {
-			return workspaceImportAt(err, place)
-		} else if whole {
-			if err := storeWorkspaceImportArchiveEntity(
-				tx, workspaceImportArchiveIDSalt(job.ID, payload), state.EntitySequence, state.Descriptor.FormatVersion, entity,
-			); err != nil {
-				return workspaceImportAt(err, place)
+		// The workspace's it came from, not a page's.
+		comes, lost := payload.ArchivePlace == nil || apartWorkspaceImportArchiveLine(entity), []string(nil)
+		if comes {
+			comes, err = takeWorkspaceImportArchiveFiles(tx, entity.Kind, entity.Value)
+		}
+		if err == nil && comes {
+			// Before anything else has read what it says (pages_bring_in_said.go).
+			comes, lost, err = gateBroughtLine(tx, state.EntitySequence, entity)
+		}
+		if err == nil && comes {
+			if len(lost) > 0 {
+				state.LeftOut.add(broughtLost(entity, workspaceImportArchiveIDSalt(job.ID, payload), lost))
 			}
+			noted.note(entity.Value)
+			err = storeWorkspaceImportArchiveEntity(
+				tx, workspaceImportArchiveIDSalt(job.ID, payload), state.EntitySequence, state.Descriptor.FormatVersion, entity,
+			)
+		}
+		if err != nil {
+			return workspaceImportAt(err, place)
 		}
 		if streamed != nil {
 			_, err = io.Copy(hasher, io.NewSectionReader(file, dataOffset+state.EntityOffset, length))
@@ -356,7 +408,10 @@ func (r *durableJobRunner) inventoryWorkspaceArchiveEntitiesTurn(
 		return err
 	}
 	// The names its lines carry of the people kept by name, before the turn is kept.
-	if err := keepWorkspaceImportArchiveKeptPeople(r.app, job.WorkspaceID, kept); err != nil {
+	if err := keepWorkspaceImportArchiveKeptPeople(r.app, job.WorkspaceID, noted.kept); err != nil {
+		return err
+	}
+	if err := noted.keep(tx); err != nil {
 		return err
 	}
 	if state.EntityOffset == int64(entry.UncompressedSize64) {
@@ -370,6 +425,10 @@ func (r *durableJobRunner) inventoryWorkspaceArchiveEntitiesTurn(
 				workspaceExportEntitiesPath, workspaceExportDescriptorPath))
 		}
 		if state.MissingFiles, err = workspaceImportArchiveMissing(tx); err != nil {
+			return err
+		}
+		// Who the people they name are here, before anything they wrote is.
+		if err := settleWorkspaceImportArchiveWriters(r.app, tx, job.WorkspaceID, job.Owner); err != nil {
 			return err
 		}
 		state.Phase = workspaceImportArchivePreparePhaseTextMaterialize

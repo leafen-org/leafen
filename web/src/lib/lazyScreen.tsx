@@ -53,8 +53,14 @@ export function lazyScreen<T extends ComponentType<any>>(factory: () => Promise<
   const came = new Promise<void>((resolve) => { markCame = resolve; });
   // A screen's code that came cut short is found and fetched anew (failedAppFiles.ts);
   // one cut off by the page's going is no failure (codeAsPageStands).
-  const load = () => codeAsPageStands(factory).then((module) => { loaded = module; markCame(); return module; }, (error: unknown) => {
-    noteModuleFailure(error);
+  const load = () => codeAsPageStands(factory).then((module) => {
+    // Code that came empty is a module with nothing in it.
+    if (!module.default) throw new SyntaxError("A screen's code came without the screen.");
+    loaded = module;
+    markCame();
+    return module;
+  }).catch((error: unknown) => {
+    noteModuleFailure();
     throw screenLoadFailure(error);
   });
   const opened = () => holdStartFor(watchScreenLoad(load()));

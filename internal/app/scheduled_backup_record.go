@@ -1,7 +1,6 @@
 package app
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -46,17 +45,4 @@ func scheduledBackupStoreReadAll(store scheduledBackupStore, source string) ([]b
 		return nil, backupPlaceReadError{err: fmt.Errorf("%s at the backup location is %w, so it wasn't read", source, errScheduledBackupRecordTooLong)}
 	}
 	return raw, nil
-}
-
-// writeScheduledBackupKeyRecords writes a place's keys whole, never at more
-// than would be read back.
-func writeScheduledBackupKeyRecords(store scheduledBackupStore, path string, records []scheduledBackupKeyRecord) error {
-	encoded, err := json.MarshalIndent(records, "", " ")
-	if err != nil {
-		return err
-	}
-	if len(encoded) > scheduledBackupRecordMost {
-		return fmt.Errorf("%s at the backup location would be %w: it holds %d keys", path, errScheduledBackupRecordTooLong, len(records))
-	}
-	return store.Replace(path, encoded)
 }

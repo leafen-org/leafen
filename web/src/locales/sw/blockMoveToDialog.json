@@ -17,5 +17,12 @@
   "toast": {
     "locked": "Ukurasa umefungwa kwa kufuli",
     "moveFailed": "Imeshindwa kuhamisha bloku"
+  },
+  "underWay": {
+    "moving": "Inahamisha bloku",
+    "copying": "Inarudufisha bloku",
+    "moved": "Bloku zimehamishwa",
+    "copied": "Bloku zimerudufishwa",
+    "dismiss": "Puuza"
   }
 }

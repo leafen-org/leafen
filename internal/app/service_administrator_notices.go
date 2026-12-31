@@ -19,7 +19,7 @@ import (
 // of apps nearly gone, or a member's
 // request to let it take guests; for those who made one, what was answered
 // (TellPeople) — is Leafen's own system notice, worded as the page plugins'
-// are ("app-stopped:", "app-revoked:", "app-calls-lost:", "app-later-…:", "app-mail-low:", "app-guests-…:", "app-link-…:", "app-use-…:", "app-manage-…:",
+// are ("app-stopped:", "app-revoked:", "app-calls-lost:", "app-later-…:", "app-mail-low:", "app-clock-back:", "app-times-held:", "app-guests-…:", "app-link-…:", "app-use-…:", "app-manage-…:",
 // system_notice_words.go) with the app's name in each reader's language. It
 // is about the server, not a page, so it always shows
 // (agentNoticePagePrefix), and pressing it opens where the service says.
@@ -34,7 +34,7 @@ var serviceAppRevocations = func(core.App) (account.AppRevocations, error) { ret
 func tellServiceAdministrators(ctx context.Context, app core.App, notice account.AppNotice) error {
 	if !slices.Contains([]string{account.AppStopped, account.AppRevoked, account.AppCallsLost, account.AppLaterMissed, account.AppLaterHeld,
 		account.AppGuestsAsked, account.AppLinkAsked, account.AppUseAsked, account.AppLinkLost, account.AppDoorAsked,
-		account.AppMailLow, account.AppManageNobody, account.AppManageReturned}, notice.Kind) || notice.Key == "" {
+		account.AppMailLow, account.AppsClockBack, account.AppTimesHeld, account.AppManageNobody, account.AppManageReturned}, notice.Kind) || notice.Key == "" {
 		return errors.New("a notice for the administrators names what happened and its key")
 	}
 	administrators, err := serverAdministrators(app)

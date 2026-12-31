@@ -38,6 +38,8 @@ const web = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const buildChecks = [
   ["scripts/check-translation-keys.mjs"],
   ["scripts/check-korean-catalog.mjs"],
+  // Each event of the audit logs says what it did, and a new one is told so here.
+  ["scripts/check-audit-lines.mjs"],
   ["scripts/check-korean-copy.mjs"],
   ["scripts/check-english-copy.mjs"],
   ["scripts/check-number-plurals.mjs"],
@@ -133,6 +135,7 @@ export const buildChecks = [
   ["../scripts/generate-zone-city-names.mjs", "--check"],
   ["../scripts/generate-pdf-letters.mjs", "--check"],
   ["../scripts/generate-language-writing.mjs", "--check"],
+  ["../scripts/generate-date-words.mjs", "--check"],
   ["../scripts/generate-native-icon-catalog.mjs", "--check"],
   ["../scripts/generate-avatar-icons.mjs", "--check"],
   ["../scripts/generate-database-property-conversion-wire.mjs", "--check"],
@@ -191,6 +194,14 @@ export const buildChecks = [
   ["../scripts/generate-app-asks.mjs", "--check"],
   // What a person is asked for their yes says one thing in the server's sentence and on the screen, in words the screens have.
   ["../scripts/generate-asked-words.mjs", "--check"],
+  // What the messenger's settings are called, in its audit log and where an agent asks to change one.
+  ["../scripts/generate-messenger-setting-words.mjs", "--check"],
+  // And the drive's, of its console's own list of them.
+  ["../scripts/generate-drive-setting-words.mjs", "--check"],
+  // A person is named from the one place that knows a deleted account, whose address is no one's to read.
+  ["../scripts/check-account-names.mjs"],
+  // A person's yes for an hour is to what the question names, so a name says one thing and every action has one.
+  ["../scripts/check-asked-names.mjs"],
   // Leafen's own notices say one thing in a push and in the inbox, whose screen says it in its language.
   ["../scripts/generate-notice-words.mjs", "--check"],
   ["../scripts/generate-app-store-commands.mjs", "--check"],
@@ -198,6 +209,7 @@ export const buildChecks = [
   ["../scripts/generate-database-starter-wire.mjs", "--check"],
   ["../scripts/generate-workspace-activity-wire.mjs", "--check"],
   ["../scripts/generate-view-link-wire.mjs", "--check"],
+  ["../scripts/generate-bring-in-wire.mjs", "--check"],
   ["../scripts/generate-deadline-wire.mjs", "--check"],
   ["../scripts/generate-read-log-wire.mjs", "--check"],
   ["../scripts/generate-structure-wire.mjs", "--check"],
@@ -205,7 +217,7 @@ export const buildChecks = [
   // The messenger's, the drive's and the office's calls, from the <service>-*-wire.json in their repositories' contracts/.
   ["../scripts/generate-service-wire.mjs", "--check"],
   ["../scripts/generate-native-operation-catalog.mjs", "--check"],
-  // What each native route without a contract reads, from its Go source.
+  // What each native route without a contract reads, from its Go source, and that every route said to ask an agent's person asks on every way through its handler.
   { command: "go", args: ["run", "./scripts/native-operation-inputs", "--check"], cwd: ".." },
   ["../scripts/generate-business-calendar.mjs", "--check"],
   ["../scripts/generate-code-languages.mjs", "--check"],
@@ -213,6 +225,7 @@ export const buildChecks = [
   // The release and packaging scripts run as far as they go without compiling, signing or publishing.
   ["../scripts/check-release-scripts.mjs"],
   ["../scripts/generate-export-katex.mjs", "--check"],
+  ["../scripts/generate-code-colors.mjs", "--check"],
   // Leafen's own apps' workers are built again with the Go release each one's go.mod names
   // (Go fetches it when the machine has another) and must come out as committed.
   ["../scripts/build-builtin-apps.mjs", "--check"],

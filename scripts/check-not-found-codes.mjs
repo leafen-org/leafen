@@ -33,6 +33,7 @@ const allowed = new Set([
   'LEAFEN_PAGE_ANALYTICS_NOT_FOUND The workspace was not found.',
   'LEAFEN_FILE_POSTER_NOT_FOUND The video has no still yet.',
   'LEAFEN_JOB_NOT_FOUND Import not found.',
+  'LEAFEN_BRING_IN_NOT_FOUND Import not found.',
   'LEAFEN_JOB_NOT_FOUND Wiki change not found.',
   'LEAFEN_JOB_NOT_FOUND Comment deletion not found.',
   'LEAFEN_WORKSPACE_ACTIVITY_MISSING This update is no longer in the list.',

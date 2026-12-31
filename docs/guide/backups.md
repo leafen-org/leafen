@@ -69,11 +69,13 @@ Three of its sections are about backups:
      a WebDAV server, S3-compatible storage or a backup file keeps them.
    - **A WebDAV server**: the **WebDAV address** of a folder on a server such
      as Nextcloud or Synology, its **User name** and **WebDAV password** (an
-     app password, where the server offers one).
+     app password, where the server offers one). A folder that isn't there
+     yet is made.
    - **S3-compatible storage**: **Endpoint**, **Region**, **Bucket**,
      **Prefix (optional)**, **Access key** and **Secret key**, and **Use
-     path-style addresses** for storage such as MinIO. Give the keys access to
-     that bucket only.
+     path-style addresses** for storage such as MinIO. Where only path-style
+     addresses can work, as with a number for an address, Leafen turns that on
+     itself. Give the keys access to that bucket only.
 4. Choose **How often** (**Every 6 hours**, **Every 12 hours**, **Every day**
    or **Every week**) and **Backups to keep** (1 to 365).
 5. Press **Save**.
@@ -167,9 +169,17 @@ the **Backups** page:
 From then on every backup is encrypted, and either the code or the password
 opens it on any server. Backups made before are encrypted too, in place, by
 the next backup, and its line under **Last backup** says how many. Without
-both, no one can open the backups. **Make a new recovery code** and **Change
-password** keep earlier backups readable with the new one; the old code stops
-working. One of the two always stays.
+both, no one can open the backups. One of the two always stays.
+
+**Make a new recovery code** shows the new code and changes nothing yet: the
+old one goes on opening the backups until you press **I've saved it**, so
+**Cancel**, or a closed window, leaves everything as it was. From then on
+every backup at the backup location, earlier ones too, opens with the new code
+and no longer with the old one. **Change password** does the same for the
+password. A copy of the backups you keep somewhere else opens with the code or
+password it had when you made it. If the backup location can't be reached,
+nothing changes and the page says so. The page also says when the recovery
+code was made.
 
 A folder on this computer may stay unencrypted. A WebDAV server, S3 storage or
 a cloud drive's synced folder takes no backup until a recovery code or a
@@ -181,7 +191,9 @@ password exists.
 server, login data and files included: press **Make**, wait for
 **Completed**, then **Download**. The page shows the file's SHA-256; keep it
 with the file. A backup file stays on the server for 7 days. A backup file is
-restored only with the `leafen restore` command, into an empty data folder
+restored into a new, empty server: on its first-run page
+([below](#start-a-new-server-from-a-lost-servers-backups)), or with the
+`leafen restore` command
 ([Self-hosting: Restore](../self-hosting.md#restore)).
 
 ## Go back to a backup on the same server
@@ -205,6 +217,22 @@ rather than restarting the app itself. **Don't restore** cancels a
 restore that is still waiting for that start. A backup folder that answers
 nothing for 20 seconds, such as a network drive whose server went, ends the
 restore: the page says so, and the server goes on as it was.
+
+What comes again at set times — a scheduled automation, a repeating template, a
+plugin's or an app's schedule, a repeating reminder, a workflow a schedule
+starts, an email digest — isn't done again for the times since the backup was
+made: the server did it then. Each goes on from its next time. A message or a
+reminder set for one time that passed meanwhile comes once more, late.
+
+What was waiting to go out of the server as the backup was made isn't sent
+again: a mail the mail server put off, a webhook its address didn't take, a
+message to Slack, an app's event, a notification on its way to a phone. It went
+then, as like as not. A webhook's **Deliveries** list it as failed, **Not sent:
+the data came from a backup**, with **Retry**, and the restore's line in
+the server's audit log says how many of the pages' there were. An invitation
+says its mail wasn't sent: hand on its link. A standby that takes over, a server
+moved to another computer, and one whose restore is undone go on sending what
+waits.
 
 What the server held just before is kept. Until the next scheduled backup
 succeeds, or for 7 days, **Undo the restore (until …)** then **Undo restore**
@@ -238,10 +266,14 @@ When a server is lost, set up a new Leafen and fill it from the backups:
 1. Install Leafen and open its first-run page (see [Installing Leafen](../install.md)).
 2. On **Welcome to Leafen**, press **Restore it from a backup** in the dim
    line under **Continue** ("Used Leafen before?").
-3. Choose the **Backup place** — **A folder on this computer**, **WebDAV** or
-   **S3-compatible storage** — and fill in its path or address and login
-   details. For a folder, give the folder that holds `Leafen backups`, or
-   `Leafen backups` itself. A server in a container offers **A folder in the
+3. Choose the **Backup place** — **A folder on this computer**, **A backup
+   file**, **WebDAV** or **S3-compatible storage** — and fill in its path or
+   address and login details. For a folder, give the folder that holds
+   `Leafen backups`, `Leafen backups` itself, or a backup file (zip) or the
+   folder it's in. **A backup file** sends one from the device you're on:
+   choose it or drop it there. A large file goes in parts; if the connection
+   breaks off or the server starts again, it goes on from what arrived, also
+   when you choose the same file again within a day. A server in a container offers **A folder in the
    container** instead, since it can't read a path of the computer it runs
    on: give `/backups`, the place mounted for backups, or the folder in it
    that holds `Leafen backups`. Put the lost server's backups there first,
@@ -249,12 +281,16 @@ When a server is lost, set up a new Leafen and fill it from the backups:
    ([Self-hosting: Backup](../self-hosting.md#backup)).
 4. Press **Find backups**. The continuous replica, if there is one, is listed
    first, then each backup. Encrypted backups show **Can't be opened yet**:
-   type the **Backup password or recovery code** and press **Open**.
+   type the **Backup password or recovery code** and press **Open**. One
+   that opens none of them says so; the eye shows what you typed.
    One that says **Damaged** can't be opened or restored.
 5. Choose one and press **Restore**.
 
 The server starts again on the restored data, and this browser comes in as the
-restored server's owner account. Everyone else logs in as before. The
+restored server's owner account. Everyone else logs in as before. If the
+owner has left and nobody can get into that account, name another account the
+owner with `leafen account set-owner --email=<their email>`
+([Self-hosting](../self-hosting.md)). The
 restored server keeps the lost server's backup settings and goes on backing
 up to the place you restored from; a folder place takes the path you typed
 here.
@@ -427,7 +463,9 @@ An agent connected with an administrator's key can read and change backups
 through the API, as the screen does: `leafen_operations` finds the
 operations, such as `/api/leafen/v1/admin/backups/schedule` for the schedule
 and `/api/leafen/v1/admin/backups/schedule/restore` for a restore, and
-`leafen_call` runs them. A restore asks the person to confirm first.
+`leafen_call` runs them. A restore asks the person to confirm first, and so
+does replacing or removing the recovery code or password that opens the
+backups.
 
 `leafen_standby` reads how backups, the replica and a standby pair stand and
 what is left to do, and `leafen_server_move` follows a whole-server move —

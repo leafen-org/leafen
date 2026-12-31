@@ -1,4 +1,5 @@
 import { i18next } from "@/i18n";
+import { heldIdOf } from "@/lib/heldThings";
 import { newId } from "@/lib/ids";
 import { isDatabaseAutomationListedProperty } from "@/components/database/automationPropertyKinds";
 import { validAutomationRecipientFormula } from "./automationRecipientFormula";
@@ -12,6 +13,7 @@ import { admitAutomationDocument, admitAutomationEditorInputs, type AutomationEd
 import { addedPageStepDropped } from "./automationStepResults";
 import { automationStepsRead } from "@/lib/automationStepsRead";
 import { automationNumberUnread, automationStepUnset } from "./automationStepUnset";
+import { interactiveAutomationWebhookApiVersions } from "@/interactiveAutomationWire.generated";
 
 export type AutomationEditorSurface =
   | "database_button"
@@ -25,6 +27,9 @@ export type AutomationActionType = AutomationAction["type"];
 // picked by name to notify.
 export const MAX_WEBHOOK_ACTIONS = 5;
 export const MAX_RECIPIENTS = 20;
+// A new webhook sends its page as the public API's newest version gives it; one saved before it could say, as the oldest here.
+export const NEWEST_WEBHOOK_API_VERSION = interactiveAutomationWebhookApiVersions.at(-1);
+export const webhookApiVersion = (action: { apiVersion?: string }) => action.apiVersion ?? interactiveAutomationWebhookApiVersions[0];
 const WEBHOOK_HEADER_NAME = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 const WEBHOOK_RESERVED_HEADERS = new Set([
   "connection",
@@ -193,7 +198,7 @@ export function newAutomationEditorAction(
     return { id: newId(), type, recipientEmail: "", subject: "", message: "" };
   }
   if (type === "send_webhook") {
-    return { id: newId(), type, url: "", propertyIds: [], headers: [] };
+    return { id: newId(), type, url: "", propertyIds: [], headers: [], apiVersion: NEWEST_WEBHOOK_API_VERSION };
   }
   if (type === "send_slack") {
     return { id: newId(), type, connectionId: "", channelId: "", message: "" };
@@ -341,6 +346,8 @@ export function automationActionProblem(
 ): string | null {
   // One closed to its reader isn't theirs to mend: a run of it says so (buttonPropertyClosed).
   if (action.closed) return null;
+  // Nor is one that came in turned off, which a press asks about (heldSteps.ts).
+  if (heldIdOf(action)) return null;
   // A formula its editor names a problem in: "속성 편집"'s says it can't be read or has a
   // type error, a variable's, a page line's or a message's says so where it stands, its card red once asked for.
   const fault = properties && names ? automationActionFormulaFault(action, properties, names) : null;
@@ -431,14 +438,6 @@ function webhookHeadersValid(headers: readonly { name: string; value: string }[]
     names.add(normalizedName);
   }
   return true;
-}
-
-/**
- * Whether a webhook's field takes an address: an http or https one that the server sends to — not this
- * computer or a private network. The field says so by the same rule its action is checked by.
- */
-export function webhookUrlValid(value: string) {
-  return publicWebAddress(value);
 }
 
 export function publicHttpUrl(value: string) {

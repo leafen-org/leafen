@@ -167,6 +167,9 @@ func forwardBlockMoveItem(
 	}).Execute(); err != nil {
 		return err
 	}
+	if err := moveHeldThingsPage(app, job.SourcePageID, job.DestinationPageID, item.BlockID); err != nil {
+		return err
+	}
 	if err := moveDatabaseContainerProjection(
 		app, job.OwnerID, job.SourcePageID, job.DestinationPageID, item.BlockID, parentID,
 	); err != nil {
@@ -248,6 +251,9 @@ func rollbackBlockMoveItem(
 		"actorId": job.ActorID, "updated": now, "ownerId": job.OwnerID,
 		"destinationPageId": job.DestinationPageID, "blockId": item.BlockID,
 	}).Execute(); err != nil {
+		return err
+	}
+	if err := moveHeldThingsPage(app, job.DestinationPageID, job.SourcePageID, item.BlockID); err != nil {
 		return err
 	}
 	if err := moveDatabaseContainerProjection(

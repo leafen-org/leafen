@@ -88,6 +88,10 @@
 .laneName {
   margin-inline: 0 3px;
 }
+/* A relation's page keeps its press area's 3px as a chip does. */
+.lanePage {
+  margin-inline: 0 3px;
+}
 .laneChip {
   display: inline-flex;
   padding: 3px;

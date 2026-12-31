@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
+	"leafen.org/leafen/internal/datafiles"
 	"leafen.org/leafen/internal/meant"
 )
 
@@ -71,6 +72,48 @@ func mcpAccessRequestGives(namer *mcpActionNamer, body []byte, values [][2]strin
 	return []mcpActionChange{{Key: "role", Named: true, Sent: response.Role, Field: mcpActionFieldLines["role"], After: meant.Said(line)}}
 }
 
+// mcpAccountHandsOn is who takes over each thing an account owns as it is
+// deleted, as an administrator chose: choosing asks no one, so the question
+// that hands them on says to whom.
+func mcpAccountHandsOn(namer *mcpActionNamer, values [][2]string) []mcpActionChange {
+	if namer.operation != "POST /admin/accounts/{accountId}/cleanup/{jobId}/commit" || !namer.admin {
+		return nil
+	}
+	rows := []struct {
+		Resource string `db:"resource"`
+		Name     string `db:"name"`
+		Email    string `db:"email"`
+	}{}
+	// dropped read: names in the approval's words only; unread, the question says the account alone
+	if err := namer.app.DB().NewQuery(`SELECT COALESCE([[workspace]].[[name]], [[organization]].[[name]]) AS [[resource]],
+			` + accountNameOrEmailSQL("person") + ` AS [[name]], ` + accountEmailSQL("person") + ` AS [[email]]
+		FROM {{leafen_administrator_account_cleanup_assignments}} [[assignment]]
+		JOIN {{users}} [[person]] ON [[person]].[[id]] = [[assignment]].[[successor_user_id]]
+		LEFT JOIN {{leafen_workspaces}} [[workspace]] ON [[assignment]].[[resource_type]] = 'workspace'
+			AND [[workspace]].[[id]] = [[assignment]].[[resource_id]] AND [[workspace]].[[workspace_owner]] = {:account}
+		LEFT JOIN {{leafen_organizations}} [[organization]] ON [[assignment]].[[resource_type]] = 'organization'
+			AND [[organization]].[[id]] = [[assignment]].[[resource_id]] AND [[organization]].[[owner]] = {:account}
+		WHERE [[assignment]].[[job_id]] = {:job} AND [[assignment]].[[status]] = 'assigned'
+			AND COALESCE([[workspace]].[[id]], [[organization]].[[id]]) IS NOT NULL
+		ORDER BY [[assignment]].[[resource_type]] DESC, [[assignment]].[[resource_id]]`).
+		Bind(dbx.Params{"job": mcpPathValue(values, "jobId"), "account": mcpPathValue(values, "accountId")}).All(&rows); err != nil || len(rows) == 0 {
+		return nil
+	}
+	handed := make([]meant.Value, 0, len(rows))
+	for _, row := range rows {
+		// Two of one name are told apart by their address, as the administrator's list tells them.
+		person := meant.OneLine(row.Name, mcpHeldNameMost)
+		if row.Email != "" && row.Email != row.Name {
+			person += " (" + row.Email + ")"
+		}
+		handed = append(handed, meant.Text(meant.OneLine(row.Resource, mcpHeldNameMost)+" → "+person, 3*mcpHeldNameMost))
+	}
+	return []mcpActionChange{{Key: "assignments", Named: true, Field: mcpWordsNewOwners.line(namer.language), After: meant.List(handed)}}
+}
+
+// mcpWordsNewOwners names who takes over what a deleted account owned.
+var mcpWordsNewOwners = mcpWords{"새 소유자", "New owners"}
+
 // mcpTeamspaceHeld is a teamspace the person sees in its workspace.
 func mcpTeamspaceHeld(namer *mcpActionNamer, id string, _ [][2]string) (string, bool) {
 	workspaceID, _ := namer.column(`SELECT [[workspace_id]] FROM {{leafen_teamspaces}} WHERE [[id]] = {:id}`, id)
@@ -88,10 +131,13 @@ func mcpTeamspaceJoinRequestHeld(namer *mcpActionNamer, id string, _ [][2]string
 	row := struct {
 		WorkspaceID string `db:"workspace_id"`
 		TeamspaceID string `db:"teamspace_id"`
+		UserID      string `db:"user_id"`
 		Name        string `db:"name"`
+		Email       string `db:"email"`
 	}{}
 	// dropped read: names in the approval's words only; unread, the request goes unnamed
-	if err := namer.app.DB().NewQuery(`SELECT [[request]].[[workspace_id]], [[request]].[[teamspace_id]], ` + accountNameSQL("person") + ` AS [[name]]
+	if err := namer.app.DB().NewQuery(`SELECT [[request]].[[workspace_id]], [[request]].[[teamspace_id]], [[request]].[[user_id]], ` + accountNameSQL("person") + ` AS [[name]],
+			` + accountEmailSQL("person") + ` AS [[email]]
 		FROM {{leafen_teamspace_join_requests}} [[request]] JOIN {{users}} [[person]] ON [[person]].[[id]] = [[request]].[[user_id]]
 		WHERE [[request]].[[id]] = {:id}`).Bind(dbx.Params{"id": id}).One(&row); err != nil {
 		return "", false
@@ -99,6 +145,9 @@ func mcpTeamspaceJoinRequestHeld(namer *mcpActionNamer, id string, _ [][2]string
 	_, _, decision, manages, err := authorizeTeamspacePeople(namer.app, namer.personID, row.WorkspaceID, row.TeamspaceID)
 	if err != nil || !manages || decision.MembersLocked { // dropped read: fails closed, as the namer's reads do
 		return "", false
+	}
+	if row.Name == "" && readerEmails(namer.app, true, namer.personID, row.WorkspaceID, nil)(row.UserID) {
+		row.Name = row.Email
 	}
 	name := meant.OneLine(row.Name, mcpHeldNameMost)
 	return name, name != ""
@@ -116,7 +165,7 @@ func mcpWorkspaceGuestHeld(namer *mcpActionNamer, key string, values [][2]string
 	name := ""
 	// dropped read: names in the approval's words only; unread, the guest goes unnamed
 	if err := namer.app.DB().NewQuery(workspaceGuestSharesSQL + `
-		SELECT ` + accountNameSQL("person") + ` FROM {{users}} [[person]]
+		SELECT ` + accountNameOrEmailSQL("person") + ` FROM {{users}} [[person]]
 		WHERE [[person]].[[id]] = {:key} AND EXISTS (SELECT 1 FROM [[guest_share]] WHERE [[guest_key]] = {:key})`).
 		Bind(dbx.Params{"workspaceId": workspaceID, "key": key}).Row(&name); err != nil {
 		return "", false
@@ -150,7 +199,7 @@ func mcpOrganizationTargetHeld(namer *mcpActionNamer, id string, values [][2]str
 	name := ""
 	// dropped read: names in the approval's words only; unread, the target goes unnamed
 	if err := namer.app.DB().NewQuery(`SELECT [[name]] FROM {{` + organizationGroupsTable + `}} WHERE [[id]] = {:id} AND [[organization_id]] = {:organization}
-		UNION ALL SELECT ` + accountNameSQL("person") + ` FROM {{leafen_organization_memberships}} [[member]]
+		UNION ALL SELECT ` + accountNameOrEmailSQL("person") + ` FROM {{leafen_organization_memberships}} [[member]]
 			JOIN {{users}} [[person]] ON [[person]].[[id]] = [[member]].[[user]]
 			WHERE [[member]].[[id]] = {:id} AND [[member]].[[organization]] = {:organization} LIMIT 1`).
 		Bind(dbx.Params{"id": id, "organization": organizationID}).Row(&name); err != nil {
@@ -209,7 +258,9 @@ func mcpAsideFolderHeld(namer *mcpActionNamer, folder string, _ [][2]string) (st
 	asides, _ := readRestoreAsides(restoreWorkDir(namer.app.DataDir()))
 	at := slices.IndexFunc(asides, func(aside restoreAside) bool { return aside.Folder == folder })
 	if at < 0 {
-		return "", false
+		// What a service's restore set aside alone is named by its folder.
+		_, made, named := datafiles.AsideOf(folder)
+		return namer.at(mcpWordsSetAsideAt, made.UnixMilli()), named
 	}
 	return namer.at(mcpWordsSetAsideAt, asides[at].At), true
 }

@@ -8,6 +8,7 @@ import { NativePickerOption, useNativeAutocomplete } from "@/lib/nativeAutocompl
 import type { PublicMutationPrincipalOption, PublicMutationRole } from "@/publicMutationWire.generated";
 import { TopBarSharePermissionPicker, type ShareRoleChoice } from "./TopBarSharePermissionPicker";
 import { SharePersonMark } from "./SharePersonMark";
+import type { InvitedAbove } from "./shareInvitedAbove";
 import { sharePrincipalNote, type SelectedPrincipal } from "./topBarShareModel";
 import { styles } from "./topBarStyles";
 import access from "./TopBarShareAccess.module.css";
@@ -21,7 +22,9 @@ import { dimmedRowTip } from "@/lib/dimmedRowTips";
 import { ownWords } from "@/lib/textDirection";
 import { pasteAsValues } from "../../../../shared-web/src/typedValues";
 
-export type ShareAlreadyShared = { key: string; label: string; email: string; roleLabel: string; isYou: boolean; userId?: string; guest?: boolean; restricted?: boolean };
+export type ShareAlreadyShared = { key: string; label: string; email: string; roleLabel: string; isYou: boolean; userId?: string; guest?: boolean; restricted?: boolean;
+  /** They have it from a page above, or its teamspace: which, said where the row has no menu to say it. */
+  above?: InvitedAbove; from?: string };
 
 const keyOf = (item: { principalType: string; principalId: string }) => `${item.principalType}:${item.principalId}`;
 
@@ -94,6 +97,7 @@ export function TopBarShareInviteField({ inputRef, dialogRef, query, onQuery, ch
   const composing = useRef(false);
   const chosen = new Set(chips.map(keyOf));
   const open = inviting && !disabled && candidates.length > 0;
+  const hint = t("topBar:invitePlaceholder");
   // The message box shows for any chip. The invite step asks no "페이지에 액세스하면 알림 받기" for
   // any chip — a member, a restricted member, a guest or an address, alone or together.
   const askMessage = inviting && !addressRows && (chips.length > 0 || Boolean(message.trim()));
@@ -126,7 +130,7 @@ export function TopBarShareInviteField({ inputRef, dialogRef, query, onQuery, ch
               stays though the last chip went (TopBarShare). */}
           <span className={access.chips}>{chips.map(chip => <InviteChip key={keyOf(chip)} chip={chip} disabled={disabled}
             onRemove={() => onRemoveChip(chip)} />)}</span>
-          <input {...picker.inputProps} ref={inputRef} placeholder={chips.length ? "" : t("topBar:invitePlaceholder")} disabled={disabled}
+          <input {...picker.inputProps} ref={inputRef} className={access.inviteField} placeholder={chips.length ? "" : hint} disabled={disabled}
             onChange={event => { composing.current = imeComposing(event.nativeEvent as InputEvent); picker.inputProps.onChange?.(event); }}
             onCompositionEnd={event => { composing.current = false; onQuery(event.currentTarget.value, false); }}
             onPaste={pasteAsValues}
@@ -139,6 +143,7 @@ export function TopBarShareInviteField({ inputRef, dialogRef, query, onQuery, ch
               if (open) picker.inputProps.onKeyDown?.(event);
               if (fieldEnter(event) && !event.defaultPrevented) { event.preventDefault(); onSubmit(); }
             }} />
+          {chips.length ? null : <span className={access.inviteHint} aria-hidden="true">{hint}</span>}
         </span>
         {inviting ? <span className={access.inviteRole}>
           <TopBarSharePermissionPicker invite layout="inline" disabled={disabled} value={role} roles={roles} onChange={onRole} />
@@ -188,7 +193,7 @@ export function TopBarShareInviteField({ inputRef, dialogRef, query, onQuery, ch
                 {/* Who keeps a group, then how many of the workspace's people are in it. */}
                 {option.principalType === "group" ? <span className={inherited.ownerTag} data-share-group-kind>
                   {t(option.company ? "topBar:groupCompany" : "topBar:groupAdminManaged")}</span> : null}</span>
-                <span {...descriptionProps}>{option.principalType === "group" && option.members !== undefined
+                <span {...descriptionProps} {...ownWords()}>{option.principalType === "group" && option.members !== undefined
                   ? t("topBar:groupMembers", { count: option.members })
                   : sharePrincipalNote({ principalType: option.principalType, label: option.label, email: option.email, principalId: option.principalId }, t)}</span></span>
               <span className={access.check} data-checked={chosen.has(keyOf(option)) ? "true" : undefined} aria-hidden="true">

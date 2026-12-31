@@ -44,7 +44,10 @@ turning the trust rules off — where an account with none of those ways logs in
 again with Google or its company account, or, without one, types the server's
 name instead; what can be brought back, such as a shared drive or a
 matter deleted, isn't asked. An agent does these only with your yes, asked each
-time. An app passed on to other people keeps its files out of the
+time. A matter's export has the comments on its files too, in a list of its
+own (`…-comments.json`): each thread with its replies, and where a hold or a
+retention rule keeps the file, what a comment said before someone edited or
+deleted it. An app passed on to other people keeps its files out of the
 console's searches and exports, and its logs don't name them ([Who manages an
 app](apps.md#who-manages-an-app)). The server's administrator also
 has **Server admin** beside it in **Settings** (the gear), and at the foot of
@@ -62,19 +65,14 @@ with it: what it keeps waits, as it was, until it is turned on again.
 The drive and the office, like the messenger, call their organization by the
 server's name — the one the start screen and the server admin page show, the
 friendly name the server was made with until its administrator names it — in
-the admin console, on **General access** and when warning about sharing
+the admin console, under **Who can open the link** and when warning about sharing
 outside it. Renaming the organization in the admin console renames the
 server.
 
 **Settings** (the gear) → **Start page** decides whether `/drive/` opens
 **Home** or **My Drive**.
 
-The drive is in early access: on the start screen a small orange dot before its
-name says so (**Early access** when you point at it), and the first time you open it each day a card in the corner says what that
-means. Close the card with its × and it stays closed on all your devices for the
-rest of the day — your day, in the time zone of your account's settings (or the
-server's, if you set none); what you make in the drive stays as it is in later
-versions.
+What you make in the drive stays as it is in later versions.
 
 ## Making and uploading
 
@@ -280,19 +278,26 @@ without chapters has none.
 
 **Share** (Option+⌘A, or the button on a row) opens **Share "…"**. Add people
 or groups by address and give each a role: **Viewer**, **Commenter** or
-**Editor**. **General access** decides who else may open it with the link:
+**Editor**. **Who can open the link** decides who else may open it:
 **Restricted**, your organization, or **Anyone with the link**, who reads
 and downloads it without signing in (a folder as one ZIP file of up to 10,000
 items) and reads its comments beside it, without who wrote them or whom they
 name (**View › Comments** hides them or shows the resolved too); changing it or commenting
 on it takes a sign-in, whatever role the link gives. Someone whose sign-in
 ended reads it so too, and the address an office file has in its editor opens
-it to read. Opened to your organization, its role
+it to read. Your organization stands there by the server's name, and is every
+account on this server except guests, whichever workspace they are in; the list
+says so. Opened to it, its role
 menu also says whether the organization's people find it in their searches
 (**Can find in search results**) or open it with its link alone (**Need link to
 access**, as it starts). **Copy link** under it copies its address, and the gear at the foot of the
 window has its settings.
 Items others share with you are in **Shared with me**.
+
+**Let other Leafens take this**, at the foot of the window, makes a link that
+puts a copy of the file or the folder into the drive of a Leafen on another
+server ([Sharing by a link](sharing-by-a-link.md)). It is off until you turn it
+on, whatever **Who can open the link** says.
 
 What someone else puts in your folder is theirs. Take them out of the folder and
 they still open it, change it and can put it in the trash, so it keeps the two
@@ -310,7 +315,7 @@ An item is shared directly with up to 600 people and groups, a group counting as
 one however many are in it. People who have it through a folder above it or a
 shared drive don't count. Adding more than it has room for adds no one, and the
 window says how many it takes; share with a group, or with your organization
-under **General access**, to reach more people. An item shared with more before
+under **Who can open the link**, to reach more people. An item shared with more before
 this limit keeps them all.
 
 What someone has through a folder above an item can be lowered or taken away in

@@ -54,7 +54,9 @@ type appWorkerHost struct {
 	ctx context.Context
 	// waits is when what the run waits for from outside is over, zero where
 	// that isn't known (answerBy).
-	waits    time.Time
+	waits time.Time
+	// ends is done once the run is ended while a host call of it goes on.
+	ends     context.Context
 	app      core.App
 	install  storedAppInstall
 	manifest appManifest
@@ -98,6 +100,11 @@ type appRun struct {
 	Input                 []byte
 	Tenancy               string
 	Person                *userKeyAuthority
+	// actsFor is the agent it runs for, none for a person's (outside_app_acts.go).
+	actsFor madeWay
+	// Undoes is the run this one takes back, "" for any other
+	// (app_run_undos.go).
+	Undoes string
 }
 
 // appRunBoundError is a run's bound passed: it ends the run, as its time and
@@ -132,7 +139,7 @@ func (host *appWorkerHost) answer(name string, payload []byte) ([]byte, error) {
 		host.logs.write(payload)
 		return []byte("{}"), nil
 	case "leafen_tenancies":
-		workspaces, err := loadAppWorkspaces(host.app, host.install.ID)
+		workspaces, err := loadAppWorkspacesOn(host.app, host.install.ID)
 		if err != nil {
 			return nil, err
 		}
@@ -196,15 +203,21 @@ func (host *appWorkerHost) answer(name string, payload []byte) ([]byte, error) {
 // answerBy answers a host call by the engine's ctx of it, which knows when the run ends.
 func (host *appWorkerHost) answerBy(ctx context.Context, name string, payload []byte) ([]byte, error) {
 	host.waits, _ = appengine.WaitsUntil(ctx)
+	host.ends = ctx
 	return host.answer(name, payload)
 }
 
 // waiting is the ctx the run waits for an answer from outside by.
 func (host *appWorkerHost) waiting() (context.Context, context.CancelFunc) {
-	if host.waits.IsZero() {
-		return context.WithCancel(host.ctx)
+	ctx, done := context.WithCancel(host.ctx)
+	if host.ends != nil {
+		context.AfterFunc(host.ends, done)
 	}
-	return context.WithDeadline(host.ctx, host.waits)
+	if host.waits.IsZero() {
+		return ctx, done
+	}
+	until, over := context.WithDeadline(ctx, host.waits)
+	return until, func() { over(); done() }
 }
 
 // api calls the native API as the app's account, in its workspace of the
@@ -221,6 +234,7 @@ func (host *appWorkerHost) api(payload []byte) ([]byte, error) {
 		return nil, errors.New("leafen_api takes a tenancy, a method and a path")
 	}
 	call := func(authority userKeyAuthority) ([]byte, error) {
+		authority.actsFor = host.run.actsFor
 		result, err := callNativeOperation(host.ctx, authority, request.Method, request.Path, request.Query, request.Body, "")
 		if err != nil {
 			return nil, err
@@ -243,6 +257,9 @@ func (host *appWorkerHost) api(payload []byte) ([]byte, error) {
 	for _, workspace := range workspaces {
 		if workspace.TenancyKey != request.Tenancy {
 			continue
+		}
+		if err := appRunsIn(host.app, host.install.ID, workspace.TenancyKey); err != nil {
+			return nil, err
 		}
 		connectionID, err := appAccountConnection(host.app, host.install, host.manifest, workspace)
 		if err != nil {
@@ -268,7 +285,7 @@ func runAppWorker(ctx context.Context, app core.App, install storedAppInstall, m
 // goes: not one of an app stopped, revoked or removed meanwhile, as none
 // begins for it any more. Where that can't be read it doesn't run, and is
 // answered as busy: nothing of it ran, and it may be made again.
-func appStillRuns(app core.App, installID string) error {
+func appStillRuns(app core.App, installID, tenancyKey string) error {
 	now, err := loadAppInstall(app, installID)
 	switch {
 	case errors.Is(err, errAppInstallNotFound), err == nil && (now.Status != "active" || now.RemovedAt != 0):
@@ -276,12 +293,20 @@ func appStillRuns(app core.App, installID string) error {
 	case err != nil:
 		return errAppWorkerBusy
 	}
+	if err := appRunsIn(app, installID, tenancyKey); err != nil && !errors.Is(err, errAppTurnedOff) {
+		return errAppWorkerBusy
+	} else if err != nil {
+		return err
+	}
 	return nil
 }
 
 // runAppWorkerWith runs it as a room's loop too when roomLoop is given.
 func runAppWorkerWith(ctx context.Context, app core.App, install storedAppInstall, manifest appManifest, run appRun, long *appLongRun,
 	roomLoop *appRoomLoop) ([]byte, string, error) {
+	if err := appRunsIn(app, install.ID, run.Tenancy); err != nil {
+		return nil, "", err
+	}
 	module, resident := "", ""
 	timeout, pages := appRunTimeout, appWorkerLimits.memoryPages
 	for _, worker := range manifest.Workers {
@@ -304,26 +329,25 @@ func runAppWorkerWith(ctx context.Context, app core.App, install storedAppInstal
 	if err != nil {
 		return nil, "", err
 	}
-	// Sockets that name an address the administrator sets open there.
-	if values, err := loadAppSettingValues(app, install.ID); storageFailure(err) {
-		return nil, "", err
-	} else if err == nil {
-		manifest = appManifestWithSettings(manifest, values)
-	}
 	started := time.Now()
-	if _, err := app.DB().Insert(appRunsTable, dbx.Params{
+	record := dbx.Params{
 		"id": runID, "install_id": install.ID, "trigger": run.Trigger, "trigger_ref": run.Ref, "subject": run.Subject, "worker": run.Worker,
 		"function": run.Function, "input_hash": hex.EncodeToString(inputDigest[:]), "status": "running", "created": started.UnixMilli(),
 		"tenancy": run.Tenancy, "connection_id": connection, "undo_input": appRunUndoInput(manifest, run),
 		"place": appRunPlace(run), "pages_recorded": 1,
-	}).Execute(); err != nil {
+	}
+	keepsOutput := appRunHasUndo(manifest, run)
+	if keepsOutput {
+		record["undo_output"] = ""
+	}
+	if err := insertAppRun(app, run, runID, record); err != nil {
 		return nil, "", err
 	}
 	host := &appWorkerHost{ctx: withAppRunID(ctx, runID), app: app, install: install, manifest: manifest, run: run, long: long, roomLoop: roomLoop}
 	call := appWorkerCall{
-		InstallID: install.ID, Wasm: wasm, Function: run.Function, Input: run.Input,
+		InstallID: install.ID, Tenancy: run.Tenancy, Wasm: wasm, Function: run.Function, Input: run.Input,
 		Timeout: timeout, MemoryPages: pages, Resident: resident, CompiledIn: appCompiledCodeIn(app.DataDir(), install.ID, install.PackageHash),
-		Ready: func() error { return appStillRuns(app, install.ID) },
+		Ready: func() error { return appStillRuns(app, install.ID, run.Tenancy) },
 	}
 	// An endpoint's answer is a whole response, such as a vault's sync.
 	if run.Trigger == "endpoint" {
@@ -337,6 +361,9 @@ func runAppWorkerWith(ctx context.Context, app core.App, install storedAppInstal
 	case long != nil:
 		call.Timeout, call.Long = appLongRunLifetime, true
 		output, runErr = runAppLongWorker(ctx, call, host.answerBy)
+		if long.turnedOff.Load() {
+			runErr = errAppTurnedOff
+		}
 	default:
 		output, runErr = appWorkers.call(ctx, call, host.answerBy)
 	}
@@ -346,15 +373,36 @@ func runAppWorkerWith(ctx context.Context, app core.App, install storedAppInstal
 		status, message = "failed", appRunFailure(runErr)
 		if errors.Is(runErr, errAppWorkerHalted) {
 			status = "halted"
+		} else if errors.Is(runErr, errAppTurnedOff) {
+			status, message = appTurnedOff, ""
 		}
 		if len(message) > 2000 {
 			message = message[:2000]
 		}
 	}
-	noteAppOutcome(app, appOutcomeOfRun, runID, dbx.Params{
+	outcome := dbx.Params{
 		"status": status, "error": message, "logs": host.logs.String(), "log_cut": host.logs.cut, "host_calls": host.calls,
 		"duration_ms": time.Since(started).Milliseconds(), "finished": time.Now().UnixMilli(),
 		"effects": host.effects.encoded(), "writes": host.effects.writes,
-	})
+	}
+	if keepsOutput && runErr == nil {
+		outcome["undo_output"] = appRunUndoOutput(output)
+	}
+	noteAppOutcome(app, appOutcomeOfRun, runID, outcome)
 	return output, runID, runErr
+}
+
+// insertAppRun begins a run's record. A run that undoes another takes it in
+// the same write, or is refused and never runs.
+func insertAppRun(app core.App, run appRun, runID string, record dbx.Params) error {
+	if run.Undoes == "" {
+		_, err := app.DB().Insert(appRunsTable, record).Execute()
+		return err
+	}
+	return app.RunInTransaction(func(tx core.App) error {
+		if _, err := tx.DB().Insert(appRunsTable, record).Execute(); err != nil {
+			return err
+		}
+		return claimAppRunUndo(tx, run.Undoes, runID)
+	})
 }

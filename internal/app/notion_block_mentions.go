@@ -94,6 +94,15 @@ type notionMentionPreparation struct {
 	markdown bool
 	// held is whom the page written mentions already (notion_mention_held.go).
 	held *notionHeldMentions
+	// closes is the mentions closed to the connection, made as first asked of.
+	closes searchMentionCloser
+}
+
+func (preparation *notionMentionPreparation) closer() searchMentionCloser {
+	if preparation.closes == nil {
+		preparation.closes = notionIdentityCloses(preparation.app, preparation.identity)
+	}
+	return preparation.closes
 }
 
 func newNotionMentionPreparation(
@@ -241,11 +250,10 @@ func (preparation *notionMentionPreparation) prepare(spans []graphTextSpan) erro
 }
 
 // pageMention names a page mention by its page, as Notion keeps each kind
-// (seen 2026-11-09): one the writer may read by its title; one in the
-// workspace the writer may not read linked to it all the same, with its
-// title, which a reader who may not open it reads unnamed
-// (mcp_reader_mentions.go), so whoever may open it reads it; one nothing
-// here answers to by the ID written, "Untitled".
+// (seen 2026-11-09): one the writer may read by its title, as they read it;
+// one in the workspace the writer may not read linked to it all the same,
+// kept "Untitled", as whoever may open it reads its title now; one nothing
+// here answers to by the ID written, "Untitled" too.
 func (preparation *notionMentionPreparation) pageMention(span *graphTextSpan) error {
 	written := span.PageID
 	pageID, resolved := resolveNotionPageMentionID(preparation.app, span.PageID)
@@ -265,9 +273,11 @@ func (preparation *notionMentionPreparation) pageMention(span *graphTextSpan) er
 		if err != nil {
 			return err
 		}
-		title = target.Title
-		if !allowed {
-			now, workspaceID, there := pageMentionTargetNow(preparation.app, pageID)
+		title = notionUnresolvedMentionTitle
+		if allowed {
+			title = target.titleFor(preparation.app, preparation.closer)
+		} else {
+			_, workspaceID, there := pageMentionTargetNow(preparation.app, pageID)
 			if !there || workspaceID != preparation.current.Workspace.WorkspaceID {
 				if public, err := notionCompatiblePageID(pageID); err == nil && written != public &&
 					!strings.HasPrefix(written, notionPageMentionRowPrefix) {
@@ -278,7 +288,6 @@ func (preparation *notionMentionPreparation) pageMention(span *graphTextSpan) er
 				}
 				return invalidNotionRichTextMention()
 			}
-			title = now
 		}
 		// A page with no title is named as Notion's API names one, whatever
 		// its writer's language (seen 2026-11-14: "New page").
@@ -311,7 +320,7 @@ func (preparation *notionMentionPreparation) blockMention(span *graphTextSpan, b
 }
 
 // databaseMention names a database mention by its database as pageMention names a page's: one the writer may not
-// read is linked with its name; one nothing in the workspace answers to is an "Untitled" page mention by the ID
+// read is linked "Untitled"; one nothing in the workspace answers to is an "Untitled" page mention by the ID
 // written, as Notion's API reads either back; one by a data source's address, as an MCP value carries one, the source's.
 func (preparation *notionMentionPreparation) databaseMention(span *graphTextSpan) error {
 	written := span.DatabaseID
@@ -326,6 +335,9 @@ func (preparation *notionMentionPreparation) databaseMention(span *graphTextSpan
 		return invalidNotionRichTextMention()
 	}
 	if named, err := dataSourceAddressMention(preparation.app, span, containerID); named || err != nil {
+		if named && !preparation.closer()(span.Mention, span.DatabaseID).opens() {
+			span.Text = notionUnresolvedMentionTitle
+		}
 		return err
 	}
 	span.DatabaseID = containerID
@@ -337,13 +349,11 @@ func (preparation *notionMentionPreparation) databaseMention(span *graphTextSpan
 		); err != nil {
 			return err
 		}
-		if !allowed {
-			if title, _, err = databaseContainerTitle(preparation.app, containerID); err != nil {
-				return err
-			}
-			if strings.TrimSpace(title) == "" {
-				title = notionUnresolvedMentionTitle
-			}
+		if allowed = allowed && preparation.closer()("database", containerID).opens(); !allowed {
+			title = notionUnresolvedMentionTitle
+		} else {
+			title = mentionedNameFor(preparation.app, preparation.closer, "database", containerID,
+				mentionHolderPageID(preparation.app, "database", containerID), title)
 		}
 		preparation.databaseTitles[containerID] = title
 	}
@@ -372,7 +382,7 @@ func (preparation *notionMentionPreparation) databasePageMention(span *graphText
 	if err != nil || !found {
 		return err
 	}
-	span.Mention, span.PageID, span.DatabaseID = "database", "", containerID
+	span.Mention, span.PageID, span.BlockID, span.DatabaseID = "database", "", "", containerID
 	return nil
 }
 

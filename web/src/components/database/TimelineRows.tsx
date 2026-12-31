@@ -1,10 +1,10 @@
 "use client";
 
 import {
-  Fragment, memo, useContext, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent,
-  type ReactNode
+  Fragment, memo, useContext, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode
 } from "react";
 import { onceHeldRests } from "@/lib/heldInPlace";
+import { ownWords } from "@/lib/textDirection";
 import type { DbProperty, Page } from "@/lib/types";
 import { ChevronDown, ChevronRight, DragHandleIcon, Plus } from "../icons";
 import { AddHereTip, HandleTip, IconTipButton } from "../IconTipButton";
@@ -21,6 +21,7 @@ import { TimelineGroupAddLane, TimelineGroupLaneHeader, TimelineNewGroupLane, ty
 import type { TimelineAddLane, TimelineGroupLane, TimelineLaneKind, TimelineSubitemAddLane, TimelineTableLane } from "./timelineLaneProjection";
 import { PropertyTypeIcon } from "./PropertyTypeIcon";
 import { rowOpenModeOfClick } from "./rowOpenClick";
+import { menuPressLeavesWords } from "./rowMenuByKey";
 import { ArchivedRowTitle } from "./DatabaseArchivedRowsMode";
 import { PeekHalo } from "./PeekHalo";
 import { CardChoiceHalo, useChooseCard, useChooseCards, useChosenCards } from "./cardSelection";
@@ -43,6 +44,7 @@ import { tablePart } from "./tableInteractionModel";
 import { useTimelineTableRange, type TimelineTableCells } from "./useTimelineTableRange";
 import { rowValuesReadOnly } from "./rowValuesLocked";
 import { useTimelineTableNoResults } from "./TimelineTableNoResults";
+import { RowOpener } from "./RowOpener";
 
 export type TimelineHierarchyRow = {
   row: Page;
@@ -99,6 +101,7 @@ export function TimelineSubitemControls({
         <button
           type="button"
           className={styles.subitemToggle}
+          data-subitem-toggle
           data-visible="true"
           style={{ alignSelf: "center" }}
           aria-expanded={expanded}
@@ -120,7 +123,9 @@ export function TimelineSubitemControls({
  * In the table's pane (`inPane`), which scrolls only sideways, it takes the caret without rolling anything and the page
  * brings its line into view as an opened cell's (rollPageToOpenedCell): left to the caret's own roll, a row made while
  * the pane was still as short as the view it replaced (a search's empty view's "+ 새 페이지" over many rows) rolled the
- * pane down its own rows instead of the page, the table's head with them, out of its place over the rows.
+ * pane down its own rows instead of the page, the table's head with them, out of its place over the rows. There it
+ * takes the row's name line whole, its icon coming once it is named; in a bar it stands as the bar's title, as wide as its
+ * words, the bar's values after it.
  */
 export function NewRowTitle({ row, label, onCommit, inPane = false }: { row: Page; label: string; inPane?: boolean; onCommit(value: string, byKey: boolean, escaped: boolean): void }) {
   const [value, setValue] = useState(row.title), finished = useRef(false), typed = useRef(false), name = useRowNameTyped(row.id);
@@ -133,10 +138,19 @@ export function NewRowTitle({ row, label, onCommit, inPane = false }: { row: Pag
   // Until typed into it shows the title as it is: opened again by ⌘Z, the title taken back arrives after it opens.
   if (!typed.current && value !== row.title) setValue(row.title);
   function finish(byKey: boolean, escaped = false) { if (!finished.current) { finished.current = true; name.flush(); onCommit(value, byKey, escaped); } }
-  return <input ref={field} className={styles.timelineNewRowTitle} value={value} aria-label={label} placeholder={label}
+  const input = <input ref={field} className={styles.timelineNewRowTitle} value={value} aria-label={label} placeholder={label} {...inPane ? {} : ownWords()}
     onChange={event => { typed.current = true; setValue(event.currentTarget.value); name.typed(event.currentTarget.value, imeComposing(event.nativeEvent as InputEvent)); }}
     onCompositionEnd={event => name.typed(event.currentTarget.value)} onBlur={() => finish(false)} onPointerDown={event => event.stopPropagation()}
     onKeyDown={event => { event.stopPropagation(); if (fieldEnter(event) || fieldEscape(event)) { event.preventDefault(); finish(true, event.key === "Escape"); } }} />;
+  return inPane ? input : <span className={`${styles.timelineBarTitle} ${styles.timelineBarNaming}`} data-words={value || label}>{input}</span>;
+}
+
+/** A table row's page icon, before its name. */
+function TableRowIcon({ row }: { row: Page }) {
+  return <span className={`${mark.row} ${styles.timelineTableRowIcon}`} aria-hidden="true">
+    <PageIconGlyph page={{ icon: row.icon ?? "", iconType: row.iconType, workspaceId: row.workspaceId,
+      kind: row.kind, notionIcon: row.notionIcon, hasContent: row.hasContent }} size={18} emojiBox={20} />
+  </span>;
 }
 
 function openKey(
@@ -248,7 +262,7 @@ export function TimelineTableRows({
   const rowWays = useLiveWays<TimelineTableRowWays>({
     open: (rowId, mode) => props.openRow(rowId, mode),
     openKey: (rowId, event) => openKey(rowId, event, props.openRowContextMenuFromElement),
-    contextMenu: (rowId, event) => props.openRowContextMenu(rowId, event),
+    contextMenu: (rowId, event) => { if (menuPressLeavesWords(event)) props.openRowContextMenu(rowId, event); },
     commitTitle: (row, value, escaped) => props.onCommitTitle?.(row, value, escaped),
     add: (rowId, above) => props.onAddBeside?.(rowId, above),
     subitemControls: (item) => <TimelineSubitemControls {...props} item={item} />,
@@ -257,7 +271,7 @@ export function TimelineTableRows({
     handleMenu: (rowId, element) => { choose?.(rowId); props.openRowContextMenuFromElement(rowId, element); },
     menu: (rowId, element) => props.openRowContextMenuFromElement(rowId, element),
     clear: (row, property) => { const now = environmentNow.current; if (now) void now.operations.setValue(row.id, property, null, now.context); },
-    chooseRow: (rowId) => choose?.(rowId), part, rangeKey: range.keyDown, rangeChosen: range.chosen,
+    chooseRow: (rowId) => choose?.(rowId), letRowsGo: () => chooseLines?.([]), part, rangeKey: range.keyDown, rangeChosen: range.chosen,
     close: () => onCloseRow?.(),
     toolsShown: () => cellTools,
     reading: (row, property) => ({ valueContext: propertyValueContext, text: () => shownValueText(row, property, propertyValueContext) }),
@@ -431,7 +445,7 @@ const TimelineTableRow = memo(function TimelineTableRow({ item, heldOut, title, 
   // A value its page draws its own way ("내 작업"'s source) is shown so, never written here, its link pressed and a press
   // beside it doing nothing, as a table's (DatabaseOwnValueContext).
   const ownValue = useContext(DatabaseOwnValueContext), owned = (property: DbProperty) => Boolean(ownValue?.(item.row.id, property.id));
-  const written = (property: DbProperty) => !item.row.isLocked && !owned(property);
+  const written = (property: DbProperty) => (!item.row.isLocked || property.type === "button") && !owned(property);
   return (
     // The row stands for its item among the view's chosen ones (cardSelection), its bar being the item: Shift and a
     // press on its name or a cell chooses it as on its bar, as a table's row.
@@ -452,9 +466,11 @@ const TimelineTableRow = memo(function TimelineTableRow({ item, heldOut, title, 
         {/* Written in place as a table's title cell, opened from its "열기" (TimelineTableNameCell); it only opens where nothing is written here. */}
         {cellSnapshot && !editingNew ? <TimelineTableNameCell row={item.row} property={column.property} column={index} snapshot={cellSnapshot}
           cellWays={cellWays} readOnly={shownOnly()} context={context} ways={ways} openIn={openIn} closes={closes}
-          before={<>{ways.subitemControls(item)}<PeekHalo itemId={item.row.id} style={{ borderRadius: 6 }} /></>} /> : <>{ways.subitemControls(item)}{editingNew ? <NewRowTitle row={item.row} label={ways.t("timelineView:bar.newTitle")}
-          inPane onCommit={(value, _byKey, escaped) => ways.commitTitle(item.row, value, escaped)} /> : <button
-          type="button"
+          before={<>{ways.subitemControls(item)}<PeekHalo itemId={item.row.id} style={{ borderRadius: 6 }} /></>} /> : <>
+          {ways.subitemControls(item)}
+          {editingNew ? <div className={`${styles.timelineTableRow} ${styles.timelineTableNaming}`}>
+          <NewRowTitle row={item.row} label={ways.t("timelineView:bar.newTitle")} inPane onCommit={(value, _byKey, escaped) => ways.commitTitle(item.row, value, escaped)} />
+        </div> : <RowOpener
           className={styles.timelineTableRow}
           data-row-id={item.row.id}
           title={title}
@@ -469,14 +485,11 @@ const TimelineTableRow = memo(function TimelineTableRow({ item, heldOut, title, 
           onContextMenu={(event) => ways.contextMenu(item.row.id, event)}
         >
           <PeekHalo itemId={item.row.id} style={{ borderRadius: 6 }} />
-          <span className={`${mark.row} ${styles.timelineTableRowIcon}`} aria-hidden="true">
-            <PageIconGlyph page={{ icon: item.row.icon ?? "", iconType: item.row.iconType, workspaceId: item.row.workspaceId,
-              kind: item.row.kind, notionIcon: item.row.notionIcon, hasContent: item.row.hasContent }} size={18} emojiBox={20} />
-          </span>
+          <TableRowIcon row={item.row} />
           <span><ArchivedRowTitle archived={Boolean(item.row.archivedAt)}>{title}</ArchivedRowTitle></span>
           {/* Its open discussions after its name, as a table's title. */}
           <RowCommentCount rowId={item.row.id} insideButton />
-        </button>}</>}
+        </RowOpener>}</>}
       </Fragment> : cellSnapshot ? (
         // Written in place as a table's cell (TimelineTableCell).
         <TimelineTableCell key={column.property.id} row={item.row} property={column.property} column={index} width={column.width} wrap={column.wrap}

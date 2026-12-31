@@ -18,13 +18,14 @@ import (
 )
 
 // A person's place in the company as the directory sends it: the core
-// User's title and RFC 7643's enterprise extension (4.3) — employee number,
+// User's title and userType and RFC 7643's enterprise extension (4.3) — employee number,
 // cost center, organization, division, department and manager, the manager
 // by the SCIM id of their own user here. Each is kept with the person of the
 // connection (leafen_sso_people) and given back as the directory sent it;
 // the company's org chart and the drive's directory read them. How a
-// create, a replace and a patch read them, and how they are kept, is here;
-// the person beside them is enterprise_scim_users.go's.
+// create, a replace and a patch read them, and how they are kept, is here,
+// with how the person is reached (enterprise_scim_contact.go); the person
+// beside them is enterprise_scim_users.go's.
 
 const scimEnterpriseUserSchema = "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
 
@@ -40,6 +41,9 @@ type scimProfile struct {
 	CostCenter     string `db:"cost_center"`
 	EmployeeNumber string `db:"employee_number"`
 	ManagerID      string `db:"manager_id"`
+	// UserType is what kind of employee they are.
+	UserType string `db:"user_type"`
+	scimContact
 }
 
 // field is the attribute an extension's name names, nil for none.
@@ -75,6 +79,15 @@ func (profile *scimProfile) put(target *string, name string, value interface{}) 
 			return nil
 		}
 	}
+	return putSCIMText(target, name, value)
+}
+
+// putSCIMText sets what is kept of an attribute that is text; nil clears it.
+func putSCIMText(target *string, name string, value interface{}) error {
+	if value == nil {
+		*target = ""
+		return nil
+	}
 	text, ok := value.(string)
 	if !ok {
 		return scimRefusal(scimErrors.ScimErrorInvalidValue, name+" must be a string.")
@@ -95,6 +108,12 @@ func readSCIMProfile(attributes scim.ResourceAttributes) (scimProfile, error) {
 		if err := profile.put(&profile.Title, "title", value); err != nil {
 			return profile, err
 		}
+	}
+	if err := putSCIMText(&profile.UserType, "userType", attributes["userType"]); err != nil {
+		return profile, err
+	}
+	if err := profile.putPhones(attributes["phoneNumbers"], true); err != nil {
+		return profile, err
 	}
 	if extension, present := attributes[scimEnterpriseUserSchema]; present && extension != nil {
 		values, ok := extension.(map[string]interface{})
@@ -133,6 +152,9 @@ func (profile *scimProfile) patch(operation scim.PatchOperation) (bool, error) {
 	}
 	path := operation.Path.AttributePath
 	name := path.AttributeName
+	if strings.EqualFold(name, "phoneNumbers") {
+		return true, profile.patchPhones(operation)
+	}
 	if path.URIPrefix != nil {
 		if *path.URIPrefix != scimEnterpriseUserSchema {
 			return false, nil
@@ -145,8 +167,8 @@ func (profile *scimProfile) patch(operation scim.PatchOperation) (bool, error) {
 	return profile.patchNamed(name, operation.Value, remove)
 }
 
-// patchNamed sets the attribute a patch names: "title", the extension's
-// object, or one of its attributes by its full name.
+// patchNamed sets the attribute a patch names: "title", "userType", the
+// extension's object, or one of its attributes by its full name.
 func (profile *scimProfile) patchNamed(name string, value interface{}, remove bool) (bool, error) {
 	if remove {
 		value = nil
@@ -154,9 +176,11 @@ func (profile *scimProfile) patchNamed(name string, value interface{}, remove bo
 	switch {
 	case name == "title":
 		return true, profile.put(&profile.Title, "title", value)
+	case strings.EqualFold(name, "userType"):
+		return true, putSCIMText(&profile.UserType, "userType", value)
 	case name == scimEnterpriseUserSchema:
 		if value == nil {
-			*profile = scimProfile{Title: profile.Title}
+			*profile = scimProfile{Title: profile.Title, UserType: profile.UserType, scimContact: profile.scimContact}
 			return true, nil
 		}
 		values, ok := value.(map[string]interface{})
@@ -188,6 +212,10 @@ func (profile scimProfile) into(attributes scim.ResourceAttributes) {
 	if profile.Title != "" {
 		attributes["title"] = profile.Title
 	}
+	if profile.UserType != "" {
+		attributes["userType"] = profile.UserType
+	}
+	profile.scimContact.into(attributes)
 	extension := map[string]interface{}{}
 	for name, value := range map[string]string{"employeeNumber": profile.EmployeeNumber, "costCenter": profile.CostCenter,
 		"organization": profile.Organization, "division": profile.Division, "department": profile.Department} {
@@ -207,7 +235,8 @@ func (profile scimProfile) into(attributes scim.ResourceAttributes) {
 func (profile scimProfile) columns() map[string]any {
 	return map[string]any{"title": profile.Title, "department": profile.Department, "division": profile.Division,
 		"organization": profile.Organization, "cost_center": profile.CostCenter, "employee_number": profile.EmployeeNumber,
-		"manager_id": profile.ManagerID}
+		"manager_id": profile.ManagerID, "user_type": profile.UserType, "work_phone": profile.WorkPhone, "mobile_phone": profile.MobilePhone,
+		"email_type": profile.EmailType, "alternate_email": profile.AlternateEmail, "alternate_email_type": profile.AlternateEmailType}
 }
 
 // profilePatch applies the operations of a patch that name a person's place
@@ -225,6 +254,9 @@ func profilePatch(profile *scimProfile, operations []scim.PatchOperation) ([]sci
 			left := map[string]interface{}{}
 			for key, value := range values {
 				handled, err := profile.patchNamed(key, value, false)
+				if strings.EqualFold(key, "phoneNumbers") {
+					handled, err = true, profile.putPhones(value, operation.Op == scim.PatchOperationReplace)
+				}
 				if err != nil {
 					return nil, err
 				}

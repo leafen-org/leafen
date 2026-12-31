@@ -48,6 +48,10 @@ type WindowPlace struct {
 	// Pressed: the path is the sign-out's, and a press of "Log out" in one of the window's tabs leads to it
 	// (window_tab_signs_out.go), so it isn't asked whether to.
 	Pressed bool `json:"pressed,omitempty"`
+	// SignsOut: that account signs out, everyone on the profile with none named, everyone in the app with no profile
+	// either, as pressed in one of the window's tabs, Tab, which shows the path (Tabs.SignOut).
+	SignsOut bool   `json:"signsOut,omitempty"`
+	Tab      string `json:"tab,omitempty"`
 }
 
 // Links is what the window takes the app's links from.

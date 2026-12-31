@@ -19,7 +19,7 @@ func pageAncestryParentSQL(alias string) string {
 	return `(CASE WHEN ` + alias + `.[[data_source_id]] = '' THEN ` + alias + `.[[parent_id]]
 		ELSE COALESCE((SELECT CASE WHEN [[ancestry_source]].[[wiki]] = 1
 				AND COALESCE([[ancestry_row]].[[subitem_parent_id]], '') != ''
-				THEN [[ancestry_row]].[[subitem_parent_id]] ELSE [[ancestry_source]].[[page_id]] END
+				THEN [[ancestry_row]].[[subitem_parent_id]] ELSE ` + databaseReadPageSQL("[[ancestry_source]].[[id]]", "[[ancestry_source]].[[page_id]]") + ` END
 			FROM {{leafen_data_sources}} AS [[ancestry_source]]
 			LEFT JOIN {{leafen_database_rows}} AS [[ancestry_row]] ON [[ancestry_row]].[[id]] = ` + alias + `.[[id]]
 			WHERE [[ancestry_source]].[[id]] = ` + alias + `.[[data_source_id]]), '') END)`

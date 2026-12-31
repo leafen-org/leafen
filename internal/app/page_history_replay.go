@@ -267,7 +267,7 @@ func applyPageHistoryEvent(state *pageHistoryMaterializedState, event storedPage
 			return err
 		}
 	case pageHistoryEventPage, pageHistoryEventMetadata:
-		if err := json.Unmarshal(event.Payload, &state.Page); err != nil {
+		if err := readPageHistoryPageEvent(event.Payload, &state.Page); err != nil {
 			return err
 		}
 	case pageHistoryEventRestore, pageHistoryEventRewrite:
@@ -278,6 +278,20 @@ func applyPageHistoryEvent(state *pageHistoryMaterializedState, event storedPage
 	default:
 		return errors.New(errorCodePageHistoryFailed)
 	}
+	return nil
+}
+
+// readPageHistoryPageEvent reads a page's state from its event over the one
+// before. The values and the title's spans an event leaves out the page had
+// none of: read over the one before, a value cleared stayed in every version
+// after it (2026-12-29).
+func readPageHistoryPageEvent(payload []byte, page *pageHistoryPageState) error {
+	next := *page
+	next.Values, next.TitleSpans = nil, ""
+	if err := json.Unmarshal(payload, &next); err != nil {
+		return err
+	}
+	*page = next
 	return nil
 }
 

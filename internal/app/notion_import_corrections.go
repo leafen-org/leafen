@@ -38,7 +38,10 @@ import (
 //	   rollup per status group counts its group.
 //	2: sub-items nest by a relation told apart by more than its one-page side
 //	   (notion_import_subitem_pair.go).
-const notionImportConversion = 2
+//	3: sub-items no view could say are on nest by the relation turning them on
+//	   makes, and where that isn't sure a view says so
+//	   (notion_import_subitems_unsaid.go).
+const notionImportConversion = 3
 
 // notionMigrationVerifyKeptAsChanged is why a view lacks a setting an earlier
 // version didn't bring and a run again would, had nobody changed it in Leafen.
@@ -211,7 +214,8 @@ func (linker *notionImportLinker) correctView(source storedNotionSource, plan no
 		linker.corrected++
 	}
 	// What it sets aside may be told more exactly since, too.
-	if corrected || len(kept) > 0 || !slices.Equal(lost.dropped(), reasons.dropped()) {
+	_, unsaid := reasons[notionImportIssueViewSubitemsNotSaid]
+	if corrected || unsaid || len(kept) > 0 || !slices.EqualFunc(lost.dropped(), reasons.dropped(), notionMigrationVerifyDropped.same) {
 		if err := linker.settleCorrectedView(source, viewID, reasons, notionImportStillLost(lost, reasons, kept, config, converter)); err != nil {
 			return err
 		}

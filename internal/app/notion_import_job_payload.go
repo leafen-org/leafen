@@ -66,6 +66,8 @@ type notionImportJobPayload struct {
 	notionImportUnmentionedSweep
 	// Then the copies whose original it has nothing of (notion_import_not_given_copies.go).
 	notionImportCopySweep
+	// Then the related rows Notion left out of their data source (notion_import_not_given_rows.go).
+	notionImportRowSweep
 	// The second apply pass, over what merged databases hold whose target
 	// was made after them (notion_migration_merge.go).
 	ApplyingMerges bool `json:"applyingMerges,omitzero"`
@@ -147,9 +149,15 @@ type notionImportJobPayload struct {
 	// (notion_migration_block_place.go).
 	ReorderCursor string `json:"reorderCursor,omitempty"`
 	PlaceCursor   string `json:"placeCursor,omitempty"`
+	// A tool's blocks, known again by how the bundle before gave them
+	// (notion_migration_successors.go).
+	notionMigrationFollowing
 	// Where a run again made, changed, moved or took away something
 	// (notion_migration_touched.go).
 	Touched notionMigrationTouched `json:"touched,omitzero"`
+	// Its Overwritten while a run again makes a window, for what writes there
+	// to note (notion_migration_overwritten.go).
+	overwrote *notionMigrationTouches
 }
 
 type storedNotionImportReport struct {

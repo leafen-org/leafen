@@ -1,0 +1,32 @@
+/* The bands' own colours with their outlined button — a light blue for
+   backups that are off, the failing one's red (BackupFailureNotice) — as a
+   rounded line in a screen rather than across the app (inScreen: on a phone
+   its words stay whole). */
+.line {
+  composes: suggestion inScreen from "./BackupFailureNotice.module.css";
+  padding-inline: 12px 8px;
+  margin-block: 0 12px;
+}
+
+.trouble {
+  composes: notice inScreen from "./BackupFailureNotice.module.css";
+  padding-inline: 12px 8px;
+  margin-block: 0 12px;
+}
+
+/* Over the settings' sections it stands as far from the first as they do from each other. */
+.overSections.overSections {
+  margin-block-end: 42px;
+}
+
+.text {
+  composes: text from "./BackupFailureNotice.module.css";
+}
+
+.action {
+  composes: suggestionAction from "./BackupFailureNotice.module.css";
+}
+
+.troubleAction {
+  composes: action from "./BackupFailureNotice.module.css";
+}

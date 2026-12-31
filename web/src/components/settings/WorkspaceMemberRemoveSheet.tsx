@@ -12,13 +12,15 @@ import styles from "./WorkspaceMemberRemoveSheet.module.css";
  * The words are Leafen's own, as its computer's question has them; a touch
  * screen wider than a phone keeps that question in the middle.
  */
-export function WorkspaceMemberRemoveSheet({ userId, name, avatar, own = false, workspaceName = "", onConfirm, onClose }: {
+export function WorkspaceMemberRemoveSheet({ userId, name, avatar, own = false, workspaceName = "", detail, onConfirm, onClose }: {
   userId: string;
   name: string;
   avatar?: string | null;
   /** Their own row: they leave, asked in the words of leaving, which name the workspace. */
   own?: boolean;
   workspaceName?: string;
+  /** What it does, and what they leave behind (memberRemovalWords). */
+  detail: string;
   onConfirm(): void;
   onClose(): void;
 }) {
@@ -33,7 +35,7 @@ export function WorkspaceMemberRemoveSheet({ userId, name, avatar, own = false, 
       </button>
       <PersonAvatar className={styles.face} userId={userId} avatar={avatar} name={name} size={46} />
       <h2 className={styles.question}>{question}</h2>
-      <p className={styles.detail}>{t(own ? "memberLeaveDetail" : "memberRemoveConfirmDetail")}</p>
+      <p className={styles.detail}>{detail}</p>
       <button type="button" className={styles.remove} data-member-remove-confirm onClick={() => { onClose(); onConfirm(); }}>
         {t(own ? "memberLeaveAction" : "memberRemoveFromWorkspace")}
       </button>

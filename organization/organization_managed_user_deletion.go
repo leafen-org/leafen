@@ -13,6 +13,7 @@ import (
 	"time"
 
 	leafen "leafen.org/leafen/internal/app"
+	"leafen.org/leafen/internal/keptroom"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -219,6 +220,9 @@ func scheduleOrganizationManagedUserDeletion(event *core.RequestEvent) error {
 			if _, err := leafen.EndAccountAccess(txApp, userID); err != nil {
 				return err
 			}
+			if err := leafen.AccountStandingChanged(txApp, userID, authorization.PrincipalID, now.UnixMilli()); err != nil {
+				return err
+			}
 		}
 		return recordManagedUserAudit(txApp, authorization, "managed_user.delete_schedule", userID,
 			map[string]any{"dueAt": due, "transferred": len(preview.Transferred), "deleted": len(preview.Deleted)}, now.UnixMilli())
@@ -296,6 +300,11 @@ func restoreOrganizationManagedUser(event *core.RequestEvent) error {
 		}).Execute(); err != nil {
 			return err
 		}
+		if !scheduled.KeptSuspension {
+			if err := leafen.AccountStandingChanged(txApp, userID, authorization.PrincipalID, now); err != nil {
+				return err
+			}
+		}
 		return recordManagedUserAudit(txApp, authorization, "managed_user.delete_cancel", userID, nil, now)
 	}
 	// A key's call asks its person only for a restore that would be made
@@ -317,6 +326,7 @@ func restoreOrganizationManagedUser(event *core.RequestEvent) error {
 // over. Anything that can't finish now is tried again later; a person whose
 // organization came to hold other people's workspaces stays suspended.
 func advanceManagedUserDeletion(r *leafen.DurableJobRunner, ctx context.Context, jobID string) error {
+	defer keptroom.MakingRoom()()
 	job, err := leafen.LoadStoredJob(r.App(), jobID, "")
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && job.Status != leafen.DurableJobStatusQueued) {
 		return nil

@@ -1,0 +1,92 @@
+{
+  "understood": "Tamam",
+  "open": "Aç",
+  "turnOn": "Aç",
+  "others": "Kapalı gelen diğerlerini gör",
+  "openSettings": "Ayarları aç",
+  "reading": "Yükleniyor…",
+  "readFailed": "Bu yüklenemedi.",
+  "readAgain": "Tekrar dene",
+  "pressToOpen": "Görüntülemek için basın",
+  "pressToTurnOn": "Açmak için basın",
+  "off": {
+    "screen": "{{site}} adresindeki bu gömülü dış site kapalı",
+    "screenAlone": "Bu gömülü dış site kapalı",
+    "picture": "{{site}} adresinden gelen bu görsel kapalı",
+    "pictureAlone": "Bu görsel kapalı",
+    "video": "{{site}} adresinden gelen bu video kapalı",
+    "videoAlone": "Bu video kapalı",
+    "audio": "{{site}} adresinden gelen bu ses dosyası kapalı",
+    "audioAlone": "Bu ses dosyası kapalı",
+    "pdf": "{{site}} adresinden gelen bu PDF kapalı",
+    "pdfAlone": "Bu PDF kapalı",
+    "file": "{{site}} adresinden gelen bu dosya kapalı",
+    "fileAlone": "Bu dosya kapalı",
+    "htmlAlone": "Bu HTML kapalı",
+    "htmlNamed": "“{{name}}” adlı HTML kapalı",
+    "appNamed": "“{{name}}” uygulama bloğu kapalı",
+    "appAlone": "Bu uygulama bloğu kapalı"
+  },
+  "gone": "Burada olan şey artık bulunamıyor.",
+  "barred": "Kuruluşunuzun ayarları bunu kapalı tutuyor.",
+  "stillOff": "Hâlâ kapalı.",
+  "whoTurnsOn": "Bunu, bu sayfayı düzenleyebilen biri açabilir.",
+  "whoTurnsOnHtml": "Bunu, bulunduğu sayfayı düzenleyebilen biri açabilir.",
+  "blank": "Nereye göndersin?",
+  "blankDetail": "Adres veya alıcı olmadan geldi. Birini eklediğiniz anda açılır.",
+  "failed": "Açılamadı. Tekrar deneyin.",
+  "button": {
+    "title": "Bu düğme açılsın mı?",
+    "titleNamed": "“{{name}}” açılsın mı?",
+    "detail": "Bu düğme bir içe aktarmayla geldi ve Leafen dışındaki bir yere gönderiyor. Açıldığında herkes için çalışır."
+  },
+  "automation": {
+    "title": "Bu otomasyon açılsın mı?",
+    "titleNamed": "“{{name}}” açılsın mı?",
+    "detail": "Bu otomasyon bir içe aktarmayla geldi. Açıldığında kendiliğinden çalışır.",
+    "blankDetail": "Adres veya alıcı olmadan geldi. Önce birini ekleyin, sonra otomasyonu açın."
+  },
+  "frame": {
+    "screen": {
+      "title": "Bu gömülü dış site açılsın mı?",
+      "detail": "Bir içe aktarmayla geldi. Açıldığında, bu sayfayı gören herkes için açık olur ve bu kişiler o siteye bağlanır."
+    },
+    "picture": {
+      "title": "Başka bir siteden gelen bu görsel açılsın mı?",
+      "detail": "Bir içe aktarmayla geldi. Açıldığında, bu sayfayı gören herkes için açık olur ve bu kişiler o siteye bağlanır."
+    },
+    "video": {
+      "title": "Başka bir siteden gelen bu video açılsın mı?",
+      "detail": "Bir içe aktarmayla geldi. Açıldığında, bu sayfayı gören herkes için açık olur ve bu kişiler o siteye bağlanır."
+    },
+    "audio": {
+      "title": "Başka bir siteden gelen bu ses dosyası açılsın mı?",
+      "detail": "Bir içe aktarmayla geldi. Açıldığında, bu sayfayı gören herkes için açık olur ve bu kişiler o siteye bağlanır."
+    },
+    "pdf": {
+      "title": "Başka bir siteden gelen bu PDF açılsın mı?",
+      "detail": "Bir içe aktarmayla geldi. Açıldığında, bu sayfayı gören herkes için açık olur ve bu kişiler o siteye bağlanır."
+    },
+    "file": {
+      "title": "Başka bir siteden gelen bu dosya açılsın mı?",
+      "detail": "Bu dosya bağlantısı bir içe aktarmayla geldi. Açıldığında, bu sayfayı gören herkes onu kullanabilir."
+    }
+  },
+  "html": {
+    "title": "Bu HTML açılsın mı?",
+    "titleNamed": "“{{name}}” açılsın mı?",
+    "detail": "Bu HTML bir içe aktarmayla geldi. Leafen'deki hiçbir şeyi okuyamaz ama başka sitelere bağlanabilir. İçine asla şifre yazmayın."
+  },
+  "app": {
+    "title": "Bu uygulama bloğu açılsın mı?",
+    "titleNamed": "“{{name}}” uygulama bloğu açılsın mı?",
+    "detail": "Bir içe aktarmayla geldi. Açıldığında uygulama, onunla birlikte gelen ayarlarla çalışır."
+  },
+  "step": {
+    "off": "Kapalı: {{type}}",
+    "offTo": "Kapalı: {{type}} (adres: {{site}})",
+    "blank": "Henüz alıcı yok: {{type}}",
+    "fill": "Alıcı ekle",
+    "replace": "Kendiminkiyle değiştir"
+  }
+}

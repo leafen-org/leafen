@@ -154,10 +154,12 @@ func sendNotionMigrationBlocksAway(app core.App, job storedJob, payload *notionI
 	if !admitted {
 		return 0, nil
 	}
+	changed := []string{}
 	for _, away := range returns {
 		payload.Touched.Moved.addBlocks(away.DestinationPageID, []string{away.BlockID})
+		changed = append(changed, away.SourcePageID, away.DestinationPageID)
 	}
-	return len(returns), nil
+	return len(returns), noteNotionMigrationPagesChanged(app, payload.MigrationID, job.ID, changed, false)
 }
 
 func setNotionMigrationBlockPlace(app core.App, migrationID, sourceID string, place notionMigrationBlockPlace) error {

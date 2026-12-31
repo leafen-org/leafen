@@ -81,6 +81,8 @@ func (r *durableJobRunner) applyWorkspaceArchiveImportChunkKind(job storedJob, p
 		return r.applyWorkspaceArchiveAutomations(job, payload, chunk, nextOffset)
 	case "teamspaces":
 		return r.applyWorkspaceArchiveTeamspaces(job, payload, chunk, nextOffset)
+	case "held":
+		return r.applyWorkspaceArchiveHeld(job, payload, chunk, nextOffset)
 	}
 	return r.applyWorkspaceArchiveOperations(job, payload, chunk, nextOffset)
 }
@@ -118,11 +120,11 @@ func (r *durableJobRunner) createWorkspaceArchivePages(
 		`).Bind(dbx.Params{"jobId": current.ID}).Row(&tracked); err != nil {
 			return err
 		}
-		workspacePages, err := workspaceArchiveTargetPages(txApp, current.WorkspaceID, true)
+		alone, err := workspaceArchiveTargetHolds(txApp, current.WorkspaceID, currentPayload, true, tracked)
 		if err != nil {
 			return err
 		}
-		if tracked != current.Processed || workspacePages != tracked {
+		if tracked != current.Processed || !alone {
 			return &workspaceImportFailureError{code: errorCodeWorkspaceImportTargetNotFresh}
 		}
 		state, err := workspaceUserState(txApp, authorization.OwnerID)
@@ -147,7 +149,7 @@ func (r *durableJobRunner) createWorkspaceArchivePages(
 			page.Set("owner", authorization.OwnerID)
 			page.Set("workspace", authorization.WorkspaceID)
 			parentID := definition.ParentID
-			teamspaceID, err := workspaceImportArchivePagePlace(txApp, current.Owner, authorization.WorkspaceID, definition, teamspaces)
+			teamspaceID, err := workspaceImportArchivePagePlace(txApp, current.Owner, authorization.WorkspaceID, currentPayload.ArchivePlace, definition, teamspaces)
 			if err != nil {
 				return err
 			}
@@ -204,6 +206,14 @@ func (r *durableJobRunner) createWorkspaceArchivePages(
 				return err
 			}
 			if err := keepWorkspaceImportPageTimes(txApp, page.Id, definition); err != nil {
+				return err
+			}
+			if err := keepWorkspaceImportVerification(
+				txApp, verificationTarget{PageID: page.Id}, current.Owner, definition.Verification, time.Now().UTC(),
+			); err != nil {
+				return err
+			}
+			if err := definition.archiveBroughtIn.keep(txApp, page.Id); err != nil {
 				return err
 			}
 			if definition.MovedDatabase != "" {
@@ -383,13 +393,13 @@ func (r *durableJobRunner) publishWorkspaceArchiveImport(
 	}).Row(&staged); err != nil {
 		return err
 	}
-	workspacePages, err := workspaceArchiveTargetPages(txApp, current.WorkspaceID, true)
+	alone, err := workspaceArchiveTargetHolds(txApp, current.WorkspaceID, *payload, true, tracked)
 	if err != nil {
 		return err
 	}
 	// A moved workspace without pages brings none in.
 	empty := tracked == 0 && payload.KeepIDs && current.Total == 0
-	if (tracked == 0 && !empty) || staged != tracked || workspacePages != tracked || current.Processed != current.Total {
+	if (tracked == 0 && !empty) || staged != tracked || !alone || current.Processed != current.Total {
 		return workspaceImportStateErrorAt("archive-publish-counts")
 	}
 	roots, err := loadWorkspaceArchiveImportPageIDs(txApp, current.ID, true)
@@ -425,7 +435,7 @@ func (r *durableJobRunner) publishWorkspaceArchiveImport(
 		`).Bind(dbx.Params{"jobId": current.ID}).Execute(); err != nil {
 		return err
 	}
-	if err := settleWorkspaceArchivePages(txApp, current, payload.ArchiveKindsUnknown); err != nil {
+	if err := settleWorkspaceArchivePages(txApp, current, *payload); err != nil {
 		return err
 	}
 	// The imported pages show in their parents' bodies, their sub-pages in
@@ -443,6 +453,13 @@ func (r *durableJobRunner) publishWorkspaceArchiveImport(
 		return err
 	}
 	notifyWorkspaceArchiveImportBackfills(txApp)
+	if err := placeWorkspaceArchiveRoots(txApp, current, authorization, payload, roots); err != nil {
+		return err
+	}
+	// Which of them came from outside, and what of them is shut.
+	if err := recordBroughtImport(txApp, current, *payload, now); err != nil {
+		return err
+	}
 	if _, err := txApp.DB().NewQuery(`
 			UPDATE {{leafen_custom_emojis}} SET [[workspace_import_job_id]]=''
 			WHERE [[workspace_import_job_id]]={:jobId} AND [[workspace_id]]={:workspaceId}

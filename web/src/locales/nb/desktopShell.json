@@ -126,6 +126,7 @@
   },
   "page": {
     "leaveAsk": "Er du sikker på at du ønsker å forlate denne siden?",
+    "leaveUnsaved": "Endringer du har gjort, blir kanskje ikke lagret.",
     "leave": "Forlat siden",
     "stay": "Bli på siden",
     "useCamera": "Vil du tillate at {{site}} bruker kameraet ditt?",

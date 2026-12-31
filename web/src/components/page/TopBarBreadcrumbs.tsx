@@ -100,7 +100,7 @@ export type TopBarTrailingCrumb = {
 
 /**
  * The bar's path, marked while a side peek lies over the bar's end, when its
- * pieces keep the widths they have in the whole bar (AppShell.module.css).
+ * pieces keep the widths they have in the whole bar (pageArea.module.css).
  * The mark is the path's own, so a peek opening styles only the path again
  * (pageBarUnderPeek.ts).
  */

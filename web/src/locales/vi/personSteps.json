@@ -11,6 +11,7 @@
   "codeTitle": "Hãy giữ mã khôi phục này",
   "codeLoading": "Đang tạo mã khôi phục…",
   "codeKept": "Tôi đã lưu mã này ở nơi khác ngoài máy chủ này",
+  "codeRemade": "Trong lúc đó, mã khôi phục đã được thay đổi ở nơi khác nên một mã mới đã được tạo. Hãy bỏ mã bạn đã thấy trước đó và giữ mã đang hiển thị bây giờ.",
   "show": "Hiển thị",
   "showNote": "Chỉ bạn thấy nó, một lần này thôi. Trợ lý của bạn không bao giờ thấy nó.",
   "ended": "Mục này đã kết thúc. Hãy yêu cầu trợ lý của bạn chuẩn bị lại.",

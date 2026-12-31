@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { PersonIcon, PersonKeyIcon, PersonSlashIcon } from "@/icons/leafen";
+import { PersonIcon, PersonKeyIcon, PersonSlashIcon, ShieldCheckIcon } from "@/icons/leafen";
 import { SettingsTouchMenuWindow } from "./SettingsTouchMenuWindow";
 import { SettingsChevron } from "./SettingsChevron";
 import { workspaceMemberRoleName, type WorkspaceMemberRole } from "./WorkspaceMemberRoleMenu";
@@ -15,9 +15,9 @@ import styles from "./WorkspaceMemberRoleMenu.module.css";
  * 나가기" ("워크스페이스에서 제거" on another's line). A pressed row closes
  * it and does what the computer's menu does.
  */
-export function WorkspaceMemberRoleTouchWindow({ value, label, disabled, restrictable, own, roles, onChange, onRemove }: {
+export function WorkspaceMemberRoleTouchWindow({ value, label, disabled, restrictable, own, roles, onChange, onRemove, onOpenAdminRoles }: {
   value: WorkspaceMemberRole; label: string; disabled: boolean; restrictable: boolean; own: boolean;
-  roles: WorkspaceMemberRole[]; onChange(role: WorkspaceMemberRole): void; onRemove(): void;
+  roles: WorkspaceMemberRole[]; onChange(role: WorkspaceMemberRole): void; onRemove(): void; onOpenAdminRoles?: () => void;
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const [open, setOpen] = useState(false);
@@ -34,6 +34,8 @@ export function WorkspaceMemberRoleTouchWindow({ value, label, disabled, restric
           description: t(role === "owner" ? "memberRoleOwnerDescription" : role === "member" ? "memberRoleMemberDescription" : "memberRoleRestrictedDescription"),
           disabled: role === "restricted" && !restrictable, data: { "data-member-role-option": role },
           run: () => { if (role !== value) onChange(role); } })),
+        ...(onOpenAdminRoles ? [{ key: "admin-roles", label: t("memberRoleAdminRoles"), description: t("memberRoleAdminRolesDescription"),
+          icon: <ShieldCheckIcon size="regular" aria-hidden="true" />, data: { "data-member-admin-roles": "" }, run: onOpenAdminRoles }] : []),
         { key: "remove", label: t(own ? "memberLeaveWorkspace" : "memberRemoveFromWorkspace"), danger: true,
           icon: <PersonSlashIcon size="regular" aria-hidden="true" />, data: { "data-member-role-remove": "" }, run: onRemove }]} />
     ) : null}

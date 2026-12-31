@@ -83,6 +83,9 @@ func (service *Service) personFile(response http.ResponseWriter, request *http.R
 		Method: http.MethodGet, Target: target, Header: header})
 	status := read.Status
 	switch {
+	case errors.Is(err, account.ErrAppNotAllowed) && app.keptShut("uses.pages") != nil:
+		status = http.StatusForbidden
+		refuse(response, status, reasonNotApproved, "The administrator hasn't opened the pages to this app, where the file is.")
 	case errors.Is(err, account.ErrAppNotAllowed):
 		status = http.StatusForbidden
 		refuse(response, status, "not_allowed", "You haven't let this app use the pages, where the file is.")

@@ -1,0 +1,50 @@
+/* The workspaces open to the person's email domain, each with its button. */
+.list {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius);
+  text-align: start;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.text strong {
+  overflow: hidden;
+  color: var(--text-default);
+  font-size: 14px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.text span {
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+
+.join {
+  composes: secondary from "./WorkspaceCreateDialog.module.css";
+  flex: none;
+}
+
+.lead {
+  composes: primary from "./WorkspaceCreateDialog.module.css";
+  flex: none;
+}

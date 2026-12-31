@@ -77,20 +77,23 @@ func notionViewQueryPageSize(raw string, fallback int) (int, bool) {
 // derives it: the stored group or older flat filters, and the quick filters
 // whose properties still exist.
 func notionViewQueryFilterGroup(app core.App, location notionViewLocation) (*databaseQueryFilterGroup, []databaseQuerySort, *string, error) {
-	properties := []struct {
-		ID   string `db:"id"`
-		Type string `db:"type"`
-	}{}
-	if err := app.DB().NewQuery(`
-		SELECT [[id]], [[type]] FROM {{leafen_database_properties}}
-		WHERE [[data_source_id]] = {:dataSourceId} AND [[page_id]] = {:pageId}
-			AND ` + databasePropertyNotTrashedSQL("[[id]]") + `
-	`).Bind(dbx.Params{"dataSourceId": location.DataSourceID, "pageId": location.SourcePageID}).All(&properties); err != nil {
+	params := dbx.Params{"dataSourceId": location.DataSourceID, "pageId": location.SourcePageID}
+	pages, err := databasePartPagesSQL(app, params, "pageId")
+	if err != nil {
 		return nil, nil, nil, err
 	}
-	known, checkboxes := make([]string, 0, len(properties)), map[string]bool{}
+	properties := []storedDatabaseQueryProperty{}
+	if err := app.DB().NewQuery(`
+		SELECT [[id]], [[type]], [[config]] FROM {{leafen_database_properties}}
+		WHERE [[data_source_id]] = {:dataSourceId} AND [[page_id]] IN (` + pages + `)
+			AND ` + databasePropertyNotTrashedSQL("[[id]]") + `
+	`).Bind(params).All(&properties); err != nil {
+		return nil, nil, nil, err
+	}
+	known, checkboxes, byID := make([]string, 0, len(properties)), map[string]bool{}, map[string]storedDatabaseQueryProperty{}
 	for _, property := range properties {
 		known = append(known, property.ID)
+		byID[property.ID] = property
 		checkboxes[property.ID] = property.Type == "checkbox"
 	}
 	// A linked view's "현재 페이지" is the page it sits in, not its source's.
@@ -98,7 +101,9 @@ func notionViewQueryFilterGroup(app core.App, location notionViewLocation) (*dat
 	if err != nil {
 		return nil, nil, nil, errNotionDatabaseRowPageProjectionInvalid
 	}
-	return filterGroup, sorts, search, nil
+	return pruneDatabaseQueryFilterGroup(filterGroup, func(filter databaseQueryFilter) bool {
+		return databaseViewRuleThere(filter, byID[filter.PropertyID])
+	}), sorts, search, nil
 }
 
 func notionViewQueryGroupNamesProperty(group databaseQueryFilterGroup, known []string) bool {

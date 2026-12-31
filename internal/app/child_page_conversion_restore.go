@@ -17,6 +17,9 @@ func prepareChildPageConversionRestore(
 	app core.App, actorID string, parent pageAuthorization, doc *crdt.Doc, pageID string,
 ) error {
 	page, err := authorizePageBody(app, actorID, pageID, permissionWorkspaceWrite)
+	if isPermissionDenied(err) {
+		return childPageChangeRefusal(app, actorID, pageID, pageMetadataPageMissing)
+	}
 	if err != nil {
 		return err
 	}
@@ -127,7 +130,7 @@ func (plan childPageBlockPlan) trashPages(app core.App, actorID string, authoriz
 // bypassing the new authority or holding both pages' fences indefinitely.
 func recoverChildPageConversion(app core.App, job storedBlockMoveJob) error {
 	if err := setChildPageTrash(app, job.ActorID, job.SourcePageID, false, "page-block-return-failed:"+job.ID); err != nil {
-		if isPermissionDenied(err) {
+		if refused, _ := childPageRefusalOf(err); refused != nil || isPermissionDenied(err) {
 			return nil
 		}
 		return err

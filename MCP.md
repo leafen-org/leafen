@@ -541,7 +541,10 @@ is refused with the workspaces it reaches and the instructions' rule for
 choosing: where the request's pages are, else ask the person (Connection
 lifecycle above).
 `leafen_list_workspaces` lists them, with when each was made, and says in
-`note` when a call takes `workspace_id`. A connection text pasted to an agent
+`note` when a call takes `workspace_id`. One that moved to another server has
+`moved_to`, that server's address, and one on its way there `moving`: it is
+read as before and takes no changes, and every tool that would make or change
+something in it says where it went. A connection text pasted to an agent
 that holds a working agent connection already keeps that connection: the
 text's commands send its code with that connection's own key to
 `POST /api/leafen/v1/mcp/connections/current/code` `{"code": "…"}`, and the
@@ -669,10 +672,11 @@ API form `{"files": [...]}` and one file alone are taken too) or, as
 `notion-download-attachment` reads only an at-most-200-KiB text upload
 created by the same MCP connection, its letters in UTF-8, UTF-16,
 Korean CP949, Japanese Shift_JIS or Chinese GBK as the screens read them (`charset` names any but
-UTF-8; a text in other letters is left to its link, with why); a file in a page (its
-`notion-file-block://` address) or a larger or binary one is downloaded by the
-link `notion-get-file-download-urls` gives, and either tool given such an
-address where it takes none says so. Direct URL attachments use public HTTPS,
+UTF-8; a text in other letters is left to its link, with why). A file in a page (its
+`notion-file-block://` address) is read with `notion-get-file-content`: text
+as text, a picture as an image, any other file as its bytes, up to 5 MiB, for
+as long as the person can open the page. A tool given such an address where it
+takes none says which takes it. Direct URL attachments use public HTTPS,
 do not follow redirects, send no caller headers or cookies, and are capped at
 5 MiB. Leafen's product-wide active-web-file policy still rejects HTML, XML,
 SVG, CSS, and executable script types even where Notion accepts a sandboxed
@@ -887,9 +891,12 @@ inside the `{{ }}` fetch's text puts around an address too, as every tool
 that takes one reads it. An uploaded
 file is named by a stable `notion-file-block://<block>/<file>?space_id=…&name=…`
 address, alike in every read, as Notion's: `include_file_urls` adds
-`references`, each mapped to a download address, and
-`notion-get-file-download-urls` takes the address exactly as written. Written
-on another page of the same workspace, the address places the same file
+`references`, each mapped to a download address that ends after a while, for an
+agent that downloads the file itself, and `notion-get-file-download-urls` takes
+the address exactly as written and gives a link for the person: the page at the
+file, the same each time and without an end, which opens for whoever may read
+the page. A file on no page, a comment's or an upload named by its ID, gets a
+download address there too. Written on another page of the same workspace, the address places the same file
 there, as its ID does.
 
 - `more_ids` reads up to 50 others in the same call, such as a database's
@@ -953,7 +960,9 @@ a private one at the workspace's top without it, as Notion's does, or, with
 `parent.teamspace_id`, one at a teamspace's top, as `notion-create-pages` puts
 a page there; a
 `<database inline="true">` tag in page content makes an inline one. `title` is
-optional: a database without one shows its reader's words for it. The schema is
+optional: a database without one shows its reader's words for it. `description`
+gives the words under the title, in inline Markdown, which a fetch of the
+database or its data source gives back in the source's state. The schema is
 a `CREATE TABLE (...)` with quoted property names, and without a `TITLE` column
 "Name" is added. The parser accepts Notion's DDL types: `TITLE`, `RICH_TEXT`,
 `NUMBER` (with `FORMAT`), `SELECT` and `MULTI_SELECT` (with colored options),
@@ -972,8 +981,8 @@ another, `warnings` gives the `notion-update-view` change (`SHOW …`) that sets
 the order written.
 
 `notion-update-data-source` accepts a `collection://ID` or bare native source
-ID plus an optional non-empty `title` and/or up to 100 semicolon-separated
-simple DDL statements. The bounded statement surface is `ADD COLUMN` with a
+ID plus an optional non-empty `title`, a `description` (`""` takes the one
+there away) and/or up to 100 semicolon-separated simple DDL statements. The bounded statement surface is `ADD COLUMN` with a
 quoted name and type as create writes one (a name a column already has changes
 that column, as `ALTER COLUMN SET` does), `RENAME COLUMN "Old" TO "New"`, and
 `ALTER COLUMN "Name" SET <type>`, which may name options, all a select or status
@@ -1144,7 +1153,8 @@ took the life chosen for that). Its page's "Content access" has
 turned off, it reaches only the pages chosen there and those under them (none
 chosen: no page), the rows of a database under them too — notion-query-data-sources
 reads such a database, each source checked —, and tools and API calls that can't
-be held to pages are closed. Send the `lmc_…`
+be held to pages are closed; the instructions its agent is given name only the
+tools it has. Send the `lmc_…`
 value from the connection URI as `Authorization: Bearer lmc_…` to
 `/api/leafen/v1/…`, and the call acts as the person who made the key:
 
@@ -1161,6 +1171,28 @@ value from the connection URI as `Authorization: Bearer lmc_…` to
   them, and in its person's own and the server's operations; a call that
   `workspace_id` holds to one workspace, to that workspace's organization's
   policy alone. The same holds for MCP tools.
+- What lets someone in, or reaches outside, is read by the scope that makes
+  it: an invitation's token and link, a page's link on the web, the code a
+  workspace is moved by, a webhook's address and a connected service's. A key
+  with a narrower scope reads the rest of the answer, and `withheld` beside
+  it names the fields left out; a link or a list of invitations alone
+  (`invite-link`, `invitations`, `name-invitations`: `admin`; a teamspace's
+  `invite-link`: `structure`) is refused. The messenger and the drive do the
+  same with a key that only reads: an app's `client_secret` and
+  `signing_secret`, an invite link's `code`, a workflow's `webhook`, a file's
+  `permalink_public` come back empty with `withheld`, a published file's
+  `publishedLink` is left out with `leafenWithheld`. What a key keeps open —
+  a page's socket, an MCP stream, a canvas, the messenger's live connection,
+  an editor — does what the key may do, and ends as the key does or as it may
+  do less. What a step of a button or an
+  automation sends, to whom and where — a webhook's address and headers, a
+  mail, a message, a notification, an app's action — is read by whoever may
+  change the step: `content` for a button on a page, `structure` for a
+  database's button or automation, and never by a person who may only view or
+  comment. Everyone else reads it as `{"id", "type", "closed": true,
+  "closedWithoutEdit": true}`; sent back so, it stays as it is kept, and
+  pressing the button runs it as it is kept. An archive a wider key or the
+  person made is refused to a key that wouldn't read what it holds.
 - The key reaches only its workspaces; anything else reads as not found —
   also where a call copies or moves something to, and the pages or sources
   it names besides the one it acts on. A route no rule names can't say
@@ -1271,6 +1303,35 @@ value from the connection URI as `Authorization: Bearer lmc_…` to
   the top of a team or of the person's own pages, and any move of a token
   with "Hand it all over" on go ahead unasked; a page made under a page on
   the web is new writing there and asks nothing.
+- For a day after an agent read something imported from outside — a page
+  another Leafen shared by a link, a file on one, an export with one in it or a
+  copy of one; its answers say so where they give one — what would send outside
+  waits for its person, "Hand it all over" on or not: a web address the server
+  reads (a link's preview, a picture or an attachment by its address, a link in a
+  message, a link to import by), a picture, embed or cover elsewhere put on a
+  page, by an import too, a tool of an external service, a webhook or another
+  address told of changes, a messenger app's, an automation or a button that
+  sends, a message or a comment that reaches a guest, and writing or suggesting
+  on a page published to the web or shared outside the workspace. The question
+  names each place whole; a yes, passed back as any other, is to those places
+  alone, for a day and for that connection. Publishing, sharing, invitations and
+  moving a workspace are then asked every time. A page's live room is read only
+  for the agent where writing on it would be asked about: write by a request. An
+  agent that read nothing from outside is asked as before.
+- Sharing with another Leafen by a link, and importing by one, are in
+  `leafen_operations`' `sharing` and `imports` groups. `POST /take-links/offer`
+  says what would go and what stays; `POST /take-links` makes the link and
+  `POST /take-links/{linkId}/renew` gives it what is there now (`follow` has it
+  give later changes at once), each asked as sharing is. `POST /bring-ins` reads
+  what a link holds and imports nothing; follow `GET /bring-ins/{bringInId}` with
+  `wait_seconds`, tell the person what it says, and `POST
+  /bring-ins/{bringInId}/start` with what they chose. What runs by itself or
+  sends outside comes in turned off: `GET /bring-ins/{bringInId}/held` lists it
+  with where it sends, and `POST /bring-ins/{bringInId}/held/open` turns on what
+  they chose. Starting an import and turning on what came with it ask every
+  time, whatever the token's switch, and never for an hour. A link whose content
+  changed since it was read goes back to `asking`, with what it was in `before`:
+  say what changed and ask again.
 - An administrator's safeguards ask the person every time, whatever the
   token's switch ("Hand it all over" too) and never for an hour: the apps'
   oversight and whose answer their tools take, the app policies
@@ -1365,7 +1426,13 @@ value from the connection URI as `Authorization: Bearer lmc_…` to
   before, unless someone else changed it afterwards; the answer names what
   it `kept` and why (`changedLater`, `holdsLaterBlocks`, and `page` or
   `database` for sub-pages, databases and database values, which their own
-  pages and databases undo).
+  pages and databases undo, or `notAllowed` for a row or a value the person
+  may only read). A row the connection added goes to the trash
+  unless someone else wrote in it or under it. With `"dryRun": true` nothing
+  changes and the answer says what would (`counts`, `kept`); `items` takes
+  back only the blocks, rows and values it names; and `undoes`, with the
+  `requestId` of a revert, undoes that revert, keeping what was changed
+  after it.
 
 OAuth tokens issued to MCP clients stay bound to the MCP resource they were
 granted for and don't reach the native API.
@@ -1444,9 +1511,9 @@ do whatever a person saves on screen:
   person; a refusal that passes has
   `retry_after`, the seconds to wait before running it again. A body field
   the operation doesn't read — one `leafen_operations` doesn't list for it, a
-  misspelt name, in any entry of a list — is refused `400` naming it before
-  anything is done, and so is a query name plainly meant for one it reads
-  (`?actorId` for `?actor`). A page, database,
+  misspelt name, in any entry of a list, however long the body — is refused
+  `400` naming it before anything is done, and so is a query name plainly
+  meant for one it reads (`?actorId` for `?actor`). A page, database,
   data source or view goes by the ID the tools gave for it (with or without
   dashes, `collection://…`, `view://…`) in the path as in the body and query
   — the same API over HTTP takes a path's `collection://…` percent-encoded, as
@@ -1724,14 +1791,15 @@ true`), its `id`, `expiresAt`, and the screen's `width` and `height`
 
 Source: <https://developers.notion.com/guides/mcp/mcp-supported-tools>.
 Inventory reviewed against the official Notion MCP supported-tools pages on 2026-11-13.
-The table names every Notion tool Leafen's `tools/list` can carry, 82 in all:
-the 71 on those pages; 10 more that Notion's own connector served that day
+The table names every Notion tool Leafen answers, 83 in all: the 71 on those
+pages; `notion-get-file-content`, which they have had since December 2026; 10
+more that Notion's own connector served that day
 (`notion-page-view`, `notion-get-sidebar-tabs`, `notion-update-sidebar-tabs`,
 `notion-update-page-favorites`, `notion-create-meeting-note`,
 `notion-convert-to-meetings-database`,
 `notion-link-meeting-note-to-calendar-event`, `notion-update-skill-settings`,
 `notion-complete-mcp-setup` and `notion-get-setup-guide`); and
-`notion-list-agents`, which the 2026-10-02 page had. 49 execute native
+`notion-list-agents`, which the 2026-10-02 page had. 50 execute native
 behavior and 33 are explicit refusals. `unsupported` means the official name
 takes any arguments only to return a stable `unsupported_feature` error with
 a reason, an alternative, and retryability; it never claims a product
@@ -1787,7 +1855,7 @@ answers do; the structured content holds the same values.
 | `notion-get-suggested-edit` | implemented | Reads a suggested edit's block text before and after it, whether it is pending, accepted, rejected or withdrawn, and the actions the person may take on it now. |
 | `notion-resolve-suggested-edit` | implemented | Accepts or rejects one pending suggested edit: someone who can edit the page accepts or rejects, and the one who suggested it may reject it. |
 | `notion-create-pages` | implemented | Creates 1–100 titled pages with optional Markdown under one authorized page, database, data source or teamspace, or as private pages at the workspace's top, through the ordinary page transaction and durable receipts; content opening with its only first-level heading takes that line as the title, as Notion's does. Pages under a page are made together or not at all; a database's are made one by one, in order, and a call the server's stop cuts part way answers which were made, the last one without its body if that was where it stopped, and which to send in another call. A page given `as_template` (a database or data source parent, not with `template_id`) is made one of the database's templates, its properties and content the template's, or none is made when they can't be written, with why; `full_width` sets a page's width as it is made. Parent `"memory"` saves the pages as the person's memories, rows of their private Memories database (each with a `Type` of Profile, Preference, Work, People or Notes), making it and a private About page on their first save in the workspace; `notion-fetch` with id `"memory"` reads both without making them. |
-| `notion-update-page` | implemented | Applies one durable page update through the ordinary page transaction and mutation receipt: `replace_content`, `insert_content`, `update_content`, `update_properties`, `apply_template` or `update_verification`, with the icon and cover alongside any; `is_skill: true` returns `unsupported_feature`. `page_id` may be the ID of a database on a page of its own: its icon, cover, title, width, small text, font and verification are that page's. A database in a page's content has none, and the refusal names the page it is in. |
+| `notion-update-page` | implemented | Applies one durable page update through the ordinary page transaction and mutation receipt: `replace_content`, `insert_content`, `update_content`, `update_properties`, `apply_template` or `update_verification`, with the icon and cover alongside any; with a database page's properties, `expected` holds the values the write was made from, as `notion-fetch` or a query gave them, and it is refused with `LEAFEN_DATABASE_ROW_PAGE_VALUE_CHANGED`, naming the value now, when any has changed since, and `idempotency_key` makes the same call sent again the one change it was and refuses another call given it (both Leafen's own; docs/developers.md, "Write only over what you read"); `is_skill: true` returns `unsupported_feature`. `page_id` may be the ID of a database on a page of its own: its icon, cover, title, width, small text, font and verification are that page's. A database in a page's content has none, and the refusal names the page it is in. |
 | `notion-move-pages` | implemented | Atomically moves 1–100 authorized pages under one authorized page, into one database's data source, or to the top of a team or of the person's private pages, through the ordinary metadata transaction and durable receipts; a database's item moved into another data source moves as a row into another database, as the row move operation does, and one that would leave values behind is refused naming them unless the call gives Notion's `missing_properties` (`add`, or `omit` to make no property for them there) or the native call gives `drop_values`; database objects are not moved by it. |
 | `notion-duplicate-page` | implemented | Starts the ordinary durable page-duplication job at the source page's current parent and returns an honest asynchronous task plus preallocated target ID; a database page is copied at once as the app's duplicate copies it. |
 | `notion-delete-pages` | implemented | Moves pages to the trash with their sub-pages and databases only with `user_confirmed: true` (without it, lists what would move); `notion-restore-pages` or the trash brings them back. |
@@ -1797,12 +1865,13 @@ answers do; the structured content holds the same values.
 | `notion-create-view` | implemented | Adds one view to a database as a tab, as an inline linked view at the end of a page, or to a dashboard as a widget in a new row, after authorizing the container and source pages; `configure` sets its filters, sorts, grouping and display in the view language. |
 | `notion-update-view` | implemented | Changes a view's name, filters, sorts, grouping or display — only what is given — preserving its ID, source and rows; `CLEAR` removes settings. |
 | `notion-query-data-sources` | implemented | Reads one authorized `collection://` source's rows with property filters and sorts, a saved view's rows under its filters and sorts, or runs durable bounded read-only logical SQL across explicitly authorized sources. SQL never exposes physical storage schema and fails rather than truncating over its snapshot, execution, or result budgets. |
-| `notion-query-multiple-data-sources` | implemented | Runs read-only logical SQL across 2 to 10 authorized data sources — joins, unions, comparisons and aggregations — as `notion-query-data-sources` runs SQL. |
+| `notion-query-multiple-data-sources` | implemented | What `notion-query-data-sources` does now, SQL across several data sources included: left out of `tools/list`, it still answers by its name and says in `warnings` which tool took its place. |
 | `notion-delete-databases` | implemented | Moves databases that own their data to the trash with all their rows only with `user_confirmed: true` (without it, lists what would move); a linked view on a page of its own goes with its page, the database it shows keeping its rows; `notion-restore-pages` or the trash brings them back. |
 | `notion-create-file-upload` | implemented | Issues a five-minute connection-bound multipart capability and publishes at most one 20-MiB file through the ordinary upload lifecycle. |
 | `notion-create-attachment` | implemented | Creates a centrally authorized product file from at most 200 KiB of safe inline UTF-8, a non-redirecting public HTTPS source capped at 5 MiB, or a completed upload from the same MCP connection. |
 | `notion-download-attachment` | implemented | Reads at most 200 KiB of text in UTF-8, UTF-16, Korean CP949, Japanese Shift_JIS or Chinese GBK (`charset` names any but UTF-8) from a supported safe text attachment created by the same MCP connection through the ordinary file read and DLP owner. |
-| `notion-get-file-download-urls` | implemented | Gives fresh download addresses for up to 25 files a fetch or `notion-get-comments` names, each resolved on its own, with why for those that are not. |
+| `notion-get-file-content` | implemented | Reads a page's file by the address a fetch wrote for it, up to 5 MiB: text as text, a picture as an image, any other file as its bytes, each time as the block that holds it may be read. |
+| `notion-get-file-download-urls` | implemented | Gives links for the person to up to 25 files a fetch or `notion-get-comments` names, each resolved on its own, with why for those that are not: a page's file by its place there, without an end, and one on no page by a download address that ends. |
 | `notion-create-folder` | unsupported | Returns `unsupported_feature` because Leafen has no distinct Folder identity or lifecycle; use the page hierarchy instead. |
 | `notion-update-folder` | unsupported | Returns `unsupported_feature` because Leafen has no distinct Folder identity or lifecycle; organize files with pages, sub-pages and `notion-move-pages` instead. |
 | `notion-convert-page-to-skill` | unsupported | Returns `unsupported_feature` because Leafen has no persistent page-to-Skill identity, artifact, or lifecycle authority; keep the content as an ordinary page instead. |
@@ -1935,18 +2004,27 @@ make them a task "Look at: \<title>" in, naming them in its first person
 property). It adds them to that
 property, so they hear of it as a person property tells anyone it names,
 leaves the message as a comment on the item ("→ name: message"), and leaves
-the role relations as they are. Sent from the screen, someone the item doesn't
-open to is given it by a share of their own — to edit an item whose database
-has a status, else to comment — and the task likewise, which takes full access
-to it. `leafen_send` and a key's send don't share: for someone the item
-doesn't open to they are refused with `LEAFEN_ROW_SEND_UNSEEN`, as a send by
+the role relations as they are. It changes that property as the sender's own
+edit of it would, and is refused where that edit is. Someone who can read the
+item is sent it whatever else they may do with it. Sent from the screen by
+someone with full access to it, someone the item doesn't open to, or who can
+only read it, is given a share of their own — to edit an item whose database
+has a status, else to comment — and the task likewise. Where a page-level rule
+of the property already gives whoever it names as much, naming them is enough
+and nothing is shared, whoever sends it. `leafen_send` and a key's send don't
+share: for someone the item doesn't open to they are refused with
+`LEAFEN_ROW_SEND_UNSEEN`, as a send by
 someone without full access is: share it first (a share asks its own scope and
 confirmation), put it where they can open it, or ask someone who can share it. The send answers `notified`,
-`shared` and the task's `taskId`. The app's routes are `GET
+`shared`, the task's `taskId`, and `taskUnseen` where the person can't open the
+new task yet, with how to share it. The app's routes are `GET
 /api/leafen/v1/database-rows/{rowId}/send-targets` (the database's person
-properties, the members with whether each can open the item, and whether the
-person may share it) and `POST .../database-rows/{rowId}/send` with `{to,
-property, message, confirmTaskIn}`.
+properties, the members with whether each can open the item (`canSee`) and what
+sending would let them do besides — `gains`: `view`, `comment` or `edit`, and
+`gainsNamedIn` by the ID of a property whose rule makes it otherwise —, and
+whether the person may share it; answered to whoever may change the item, as the send
+is) and `POST .../database-rows/{rowId}/send` with
+`{to, property, message, confirmTaskIn}`.
 
 **Deadlines not to miss.** Any database date can be marked as a deadline that
 can't be undone once missed (a legal or contract deadline): in MCP,

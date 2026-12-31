@@ -72,14 +72,19 @@ func administratorAccountLink(event *core.RequestEvent, account *core.Record, ad
 	}
 	answer.FirstLink, answer.FirstLinkCode, answer.FirstLinkExpiresAt = code.URL, code.Code, code.ExpiresAt
 	if code.URL != "" {
-		answer.LinkMailed = mailAdministratorAccountLink(event, account, administrator, reset, code.URL)
+		answer.LinkMailed = mailAdministratorAccountLink(event, account, administrator, reset, code.Code)
 	}
 }
 
 // mailAdministratorAccountLink sends the link to the account's email, in the
 // language the account will read (the asking administrator's, for an
-// account that has none yet); it says whether the mail server took it.
-func mailAdministratorAccountLink(event *core.RequestEvent, account *core.Record, administrator *core.Record, reset bool, link string) bool {
+// account that has none yet), at the server's address as any mail's link is
+// (mailServerOrigin); it says whether the mail server took it.
+func mailAdministratorAccountLink(event *core.RequestEvent, account *core.Record, administrator *core.Record, reset bool, code string) bool {
+	origin := strings.TrimRight(mailServerOrigin(event.App, event.Request), "/")
+	if origin == "" {
+		return false
+	}
 	recipient := normalizePageShareEmail(account.Email())
 	settings, err := loadAdministratorSettings(event.App)
 	if err != nil {
@@ -99,11 +104,10 @@ func mailAdministratorAccountLink(event *core.RequestEvent, account *core.Record
 	if err != nil {
 		language = requestTextLanguageIn(event.App, event.Request)
 	}
-	subject, body := administratorAccountLinkWords(language, reset, accountLabel(administrator),
-		strings.TrimRight(mailServerOrigin(event.App, event.Request), "/"))
+	subject, body := administratorAccountLinkWords(language, reset, accountLabel(administrator), origin)
 	// The mail server answers in its own time; the account and its link are kept already.
 	giveTurnsBack(event.Request)
-	outcome, _ := sendConfiguredSMTP(settings, password, recipient, buildAuthEmail(settings, recipient, subject, body+"\r\n\r\n"+link))
+	outcome, _ := sendConfiguredSMTP(settings, password, recipient, buildAuthEmail(settings, recipient, subject, body+"\r\n\r\n"+origin+deviceCodePagePath+code))
 	return outcome == smtpDeliveryAccepted
 }
 

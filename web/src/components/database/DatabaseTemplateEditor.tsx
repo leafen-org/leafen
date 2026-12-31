@@ -27,10 +27,10 @@ import { sendTemplateDraftNow } from "@/lib/templateDraftSend";
 import { templateMadeHere, templateTitleAskedAtPress } from "@/lib/templatesMadeHere";
 import { useRowTemplateChangedHere } from "@/lib/rowTemplateHere";
 import { keptIconPicture } from "../teamspace/KeptIconGlyph";
-import { RowPageCommentsPanel } from "./RowPageCommentsPanel";
+import { RowPageCommentsPanels } from "./RowPageCommentsPanels";
 import { PageAnalyticsObserver } from "../page/PageAnalyticsObserver";
 import { openWholeWithUpdates } from "../page/usePageSidePanel";
-import type { OpenCommentsDetail } from "../comments/commentPanelEvents";
+import { useOpenedDiscussions } from "../comments/openedDiscussions";
 import type { PagePresentationChange } from "../page/pagePresentation";
 import { storedCustomEmojiIcon, storedIconPresentation } from "../page/nativeIcons";
 import { rowPageActionsAnchor, type RowPageMenuExtras } from "./DatabaseRowMenu";
@@ -118,6 +118,7 @@ export function DatabaseTemplateEditor({
   template,
   databaseTitle,
   databaseIcon,
+  databasePlace,
   properties,
   propertyCells,
   writable,
@@ -143,6 +144,8 @@ export function DatabaseTemplateEditor({
   /** The database's icon, of any kind, beside its name in the banner; its
    * database glyph and an underlined name without one. */
   databaseIcon?: ComponentProps<typeof PageIconGlyph>["page"];
+  /** Where the banner's name goes: shown here (`show`) where the template's window stands over the database. */
+  databasePlace: { href: string; here: boolean };
   /** The database's properties, whose values the template holds. */
   properties: readonly GraphProperty[];
   propertyCells: DatabaseTemplatePropertyCells;
@@ -200,7 +203,7 @@ export function DatabaseTemplateEditor({
   const addProperty = editable && onCommitProperties ? (type: PropertyType, name?: string, icon?: string) =>
     writeNewRowPageProperty(newRowPageProperty(type, dataSourceId, properties, name, icon), onCommitProperties) : undefined;
   // Its comments, as a database page's (comment_policy.go takes a template's).
-  const [comments, setComments] = useState<{ detail?: OpenCommentsDetail } | null>(null);
+  const discussions = useOpenedDiscussions();
   // Its window opens as the address names it, beside or in the middle; ⤢ and its view menu's "전체 페이지 보기" open it whole at its
   // own address (useTemplateAddress), where it opens whole (`whole`), and "새로운 탭" there in a new tab. A touch screen opens it
   // full, a phone's as a tablet's, however it was opened, under its phone band
@@ -221,8 +224,7 @@ export function DatabaseTemplateEditor({
   // visits until closed there; in its window either opens it full with that one docked (openWholeWith).
   const sidePanel = useRowPageDockedPanel({ rowId: template.id, whole: mode === "full", read: Boolean(read), keep: true,
     updates: { open: analyticsOpen, show: analyticsService ? () => setAnalyticsOpen(true) : undefined, close: () => setAnalyticsOpen(false) },
-    all: { open: Boolean(comments?.detail?.all), show: () => setComments({ detail: { pageId: template.id, all: true } }),
-      close: () => setComments((open) => open?.detail?.all ? null : open) } }), analyticsDocked = sidePanel.docked;
+    all: { open: Boolean(discussions.all), show: () => discussions.open({ pageId: template.id, all: true }), close: discussions.closeAll } }), analyticsDocked = sidePanel.docked;
   const setProperty = useCallback((propertyId: string, value: unknown, spans?: TextSpan[]) => setDraft((current) => {
     const next = { ...current.properties };
     const nextSpans = { ...current.propertySpans };
@@ -373,7 +375,7 @@ export function DatabaseTemplateEditor({
         requestPageLayoutBuilder({ pageId: snapshot.row.containerPageId, dataSourceId: snapshot.row.dataSourceId, rowId: template.id,
           preview: { ...valueRow, ...look, hasContent: snapshot.body.length > 0 } });
       } : undefined}
-      onOpenComments={(detail) => setComments({ detail })}
+      onOpenComments={(detail) => discussions.open(detail)}
       onOpenActions={(trigger, extras) => setActions({ anchor: rowPageActionsAnchor(trigger), extras })}
       topBar={{ lock, onOpenUpdates: analyticsService ? () => setAnalyticsOpen(true) : undefined, onClosePanel: sidePanel.onClosePanel, discussionsDocked: sidePanel.discussionsDocked,
         // ☆ keeps the template's page among favorites; the library opens it over its database.
@@ -397,6 +399,7 @@ export function DatabaseTemplateEditor({
       } : undefined}
       // A template in the trash keeps its repeat button.
       banner={<TemplateEditingBanner databaseTitle={databaseTitle} databaseIcon={databaseIcon} viewing={!writable}
+        databasePlace={{ href: databasePlace.href, ...(databasePlace.here ? { show: close } : {}) }}
         repeat={writable ? { template, onSave: onSetRepeat } : undefined} />}
       template />
     {actions ? (
@@ -424,11 +427,9 @@ export function DatabaseTemplateEditor({
             titleLabel: properties.find((property) => property.type === "title")?.name, properties }} />
       </Suspense>
     ) : null}
-    {comments ? (
-      <RowPageCommentsPanel detail={comments.detail} pageId={snapshot.row.containerPageId} rowId={template.id}
-        docked={sidePanel.discussionsDocked} workspaceId={workspaceId} session={session} canEditPage={editable} canComment={snapshot.accessRole !== "view" && !snapshot.row.trashedAt}
-        onClose={() => setComments(null)} onStatus={(message) => notify(message, "error")} />
-    ) : null}
+    <RowPageCommentsPanels discussions={discussions} pageId={snapshot.row.containerPageId} rowId={template.id}
+      docked={sidePanel.discussionsDocked} workspaceId={workspaceId} session={session} canEditPage={editable} canComment={snapshot.accessRole !== "view" && !snapshot.row.trashedAt}
+      onStatus={(message) => notify(message, "error")} />
   </>);
   // Its layout's tabs show their views as a database page's do, read from the page holding its database where
   // no view around gives them theirs — a template opened from the database's "새로 만들기" — with filter, sort,

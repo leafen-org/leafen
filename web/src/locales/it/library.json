@@ -17,7 +17,7 @@
   "columns": {
     "name": "Nome pagina",
     "creator": "Creato da",
-    "source": "Origine",
+    "source": "Posizione",
     "edited": "Ultima modifica",
     "visited": "Ultima visita",
     "created": "Data di creazione",

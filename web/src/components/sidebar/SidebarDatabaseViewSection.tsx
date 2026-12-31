@@ -30,7 +30,7 @@ import {
   sidebarViewRowNameChange, type SidebarViewRowName, useSidebarViewTemplateAhead, viewWithRowsPlaced,
 } from "./sidebarViewNewRow";
 import { useOpenPageGraphStore } from "@/lib/pageGraphStore";
-import { graphEditsDatabase } from "@/lib/databaseEditableAlone";
+import { graphEditsDatabase, graphTakesNewRows } from "@/lib/databaseEditableAlone";
 import { renameShowing, type ShownChange } from "@/lib/renameShownAtPress";
 import type { TextSpan } from "@/lib/types";
 import { noteSavedChange, renameStep } from "@/components/editor/pageChangeSteps";
@@ -139,8 +139,10 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
   const graph = useRowsShownBeside(read.status === "ready" ? read.graph : null);
   // Its rows take this reader's edits: the page's content does, or the database is shared with them to edit on its own.
   const edits = read.status === "ready" && graphEditsDatabase(read, view.dataSourceId);
+  // Its reader may still make pages in it, theirs to edit.
+  const adds = read.status === "ready" && graphTakesNewRows(read, view.dataSourceId);
   // Its template is read ahead, so "새 페이지" opens with it at once.
-  useSidebarViewTemplateAhead(session, view, edits);
+  useSidebarViewTemplateAhead(session, view, adds);
   const shownView = sidebarSectionShownView(view, graph);
   // A row made here shows first in the section at once, until the section
   // reads the server's own rows (a press answers on the next frame).
@@ -219,7 +221,7 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
   const openRow = (rowId: string) => openSidebarPageIn(rowId, sidebarViewOpenMode(view), { pages: [], openPage: () => {} });
 
   async function addRow() {
-    if (!graph || creating || !edits) return;
+    if (!graph || creating || !adds) return;
     setCreating(true);
     try {
       // What is typed before its page opens goes into its title.
@@ -238,8 +240,9 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
         // One kept for a server out of reach shows here until it is sent:
         // its page is read from the server, and can't open meanwhile.
         if (kept) return false;
-        // Closed untouched it goes; one from the section's template stays (freshRows.ts).
-        if (!view.templateId) markFreshRow(rowId, view.pageId, values);
+        // Closed untouched it goes; one from the section's template stays (freshRows.ts), and one its reader made, a row's going
+        // for good being the database's editors' to say.
+        if (!view.templateId && edits) markFreshRow(rowId, view.pageId, values);
         openRow(rowId);
         // Its title takes the caret; a template's not on a touch screen (templateRowTakesTitleFocus).
         if (!view.templateId || templateRowTakesTitleFocus()) focusNewRowTitle(rowId);
@@ -328,7 +331,7 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
             <OpenInNew size="small" aria-hidden="true" />
           </a>
           <button type="button" className={`${styles.sectionAction} ${styles.sectionAdd}`} aria-label={t("newPage")} title={t("newPage")}
-            data-sidebar-view-new-row data-types-next="" disabled={!graph || !shownView || creating || !edits} onClick={() => void addRow()}>
+            data-sidebar-view-new-row data-types-next="" disabled={!graph || !shownView || creating || !adds} onClick={() => void addRow()}>
             <Plus size="small" aria-hidden="true" />
           </button>
           {menu(graph)}

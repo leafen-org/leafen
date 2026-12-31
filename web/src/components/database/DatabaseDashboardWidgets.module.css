@@ -113,12 +113,19 @@
   opacity: 0.5;
 }
 
-.widget[data-drop-side="before"] {
-  box-shadow: inset calc(3px * var(--inline-sign, 1)) 0 0 var(--accent-blue);
+/* Where a dragged widget lands: a straight line as tall as the widget it goes beside, 4 past that side, in the middle of the 12 between two. */
+.widget[data-drop-side]::after {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: -8px;
+  width: 4px;
+  background: var(--accent-blue);
+  content: "";
+  pointer-events: none;
 }
 
-.widget[data-drop-side="after"] {
-  box-shadow: inset calc(-3px * var(--inline-sign, 1)) 0 0 var(--accent-blue);
+.widget[data-drop-side="before"]::after {
+  inset-inline: -8px auto;
 }
 
 .head {
@@ -200,6 +207,12 @@ button.title[aria-expanded="true"] {
    list's and gallery's are kept. */
 [data-dashboard-mode="edit"] .card :global([data-table-new-row-rail]) {
   display: none;
+}
+
+/* Its chart answers neither the pointer nor a press there: no tip over a
+   group, and its rows don't open. */
+[data-dashboard-mode="edit"] .card :global([data-chart-picture]) {
+  pointer-events: none;
 }
 
 .embedded {
@@ -617,7 +630,8 @@ button.title[aria-expanded="true"] {
 }
 
 /* A widget's own tools at the end of its head:
-   24px buttons, shown under the pointer outside Edit mode, always and blue in it, on the head's own ground over an inline database's sticky toolbar ground. */
+   24px buttons, shown under the pointer outside Edit mode, always and blue in it, on the head's own ground over an inline database's sticky toolbar ground.
+   They end 8 before its card does, in a page and on the database's own page alike. */
 .headTools {
   display: flex;
   align-items: center;
@@ -630,8 +644,11 @@ button.title[aria-expanded="true"] {
   background: transparent;
   box-shadow: none;
 }
-.headTools.headTools.headTools [role="toolbar"] button,
-.headTools.headTools.headTools [role="toolbar"] a {
+.headTools.headTools.headTools.headTools:not(:global([data-phone="true"]) *) [role="toolbar"] {
+  margin-inline-end: 8px;
+}
+/* Its tools themselves: what one opens in the bar ("⌄"'s templates) keeps its own rows. */
+.headTools.headTools.headTools [role="toolbar"] :is(button, a):not(:where([role="toolbar"] :is([role="dialog"], [role="menu"]) *)) {
   width: 24px;
   height: 24px;
   min-width: 24px;
@@ -646,7 +663,7 @@ button.title[aria-expanded="true"] {
 [data-dashboard-mode="view"] .headTools:focus-within {
   opacity: 1;
 }
-[data-dashboard-mode="edit"] .headTools button {
+[data-dashboard-mode="edit"] .headTools button:not(:where([role="toolbar"] :is([role="dialog"], [role="menu"]) *)) {
   color: var(--accent-blue);
 }
 /* Its New is a 24px "+" and "⌄", the words kept for screen readers only. */

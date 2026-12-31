@@ -127,8 +127,10 @@ type Call struct {
 	// caller whose call may have waited long says whether it still stands.
 	// Its error is the call's, the function never called.
 	Ready func(ctx context.Context) error
-	// load has the child take the module in and run nothing (spare.go).
+	// load has the child take the module in and run nothing (spare.go, making.go).
 	load bool
+	// up is told, once or more, that the module runs, compiled (Engine.run).
+	up func()
 }
 
 // Engine runs calls in a few children. One starts as a call needs it and
@@ -232,40 +234,75 @@ func (engine *Engine) placesFor(call Call) (places, others chan struct{}) {
 // its host calls too: each gets a context that ends with it, counted from the
 // first, as compiling the module comes before and isn't the call's time.
 func (engine *Engine) Run(ctx context.Context, call Call) ([]byte, error) {
-	leave, err := engine.takePlace(ctx, call)
-	if err != nil {
+	output, others, err := engine.run(ctx, call, true)
+	if others == nil {
+		return output, err
+	}
+	// Once: where the code isn't there then after all — the disk is full — it compiles it itself.
+	if err := awaits(ctx, others, call.Until); err != nil {
 		return nil, err
 	}
+	output, _, err = engine.run(ctx, call, false)
+	return output, err
+}
+
+// run is Run, but for a call that may wait (waits) and whose module another
+// child compiles now: it runs nothing then, and answers what closes as that is
+// done (making.go).
+func (engine *Engine) run(ctx context.Context, call Call, waits bool) (output []byte, others <-chan struct{}, err error) {
+	leave, err := engine.takePlace(ctx, call)
+	if err != nil {
+		return nil, nil, err
+	}
 	defer leave()
+	key := moduleKey(callFrame(call))
+	child, err := engine.take(key)
+	if err != nil {
+		return nil, nil, err
+	}
+	call.up = func() {}
+	if !child.loaded[key] {
+		// Where it needn't compile, none is waited for.
+		made, others := makes(call)
+		if others != nil && waits {
+			engine.rest(child)
+			return nil, others, nil
+		}
+		up := engine.compiles()
+		call.up = func() {
+			up()
+			if made != nil {
+				made(true)
+			}
+		}
+		defer func() {
+			up()
+			if made != nil {
+				made(err == nil)
+			}
+		}()
+	}
 	if call.Ready != nil {
 		if err := call.Ready(ctx); err != nil {
-			return nil, err
+			engine.rest(child)
+			return nil, nil, err
 		}
 	}
 	if !call.Until.IsZero() {
 		left := time.Until(call.Until)
 		if left <= 0 {
-			return nil, ErrBusy
+			engine.rest(child)
+			return nil, nil, ErrBusy
 		}
 		if call.Timeout <= 0 {
 			call.Timeout = 10 * time.Second
 		}
 		call.Timeout = min(call.Timeout, left)
 	}
-	key := moduleKey(callFrame(call))
-	child, err := engine.take(key)
-	if err != nil {
-		return nil, err
-	}
-	up := func() {}
-	if !child.loaded[key] {
-		up = engine.compiles()
-		defer up()
-	}
-	call.Hosts = hostsWithin(call, up)
-	output, err := child.Run(ctx, call)
+	call.Hosts = hostsWithin(call, call.up)
+	output, err = child.Run(ctx, call)
 	engine.rest(child)
-	return output, err
+	return output, nil, err
 }
 
 // Take takes one of some places — the engine's children, or those an app

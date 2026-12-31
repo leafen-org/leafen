@@ -141,7 +141,7 @@ func pagesReadableBy(app core.App, principalID string, pageIDs []string, forSear
 		}
 	}
 	// A database inside a page shared on its own, and its items (database_share_search.go).
-	if err := readDatabasesSharedAlone(app, principalID, pageIDs, rows, entries, func(index int) bool {
+	if err := readDatabasesSharedAlone(app, principalID, pageIDs, rows, wikiParents, entries, func(index int) bool {
 		_, inTrash := trashed[trashThrough[index]]
 		return (inTrash || trashedDatabases[pageIDs[index]]) && forSearch
 	}, readable); err != nil {
@@ -256,7 +256,7 @@ func loadWorkspaceSearchRowSources(app core.App, ids []string) (map[string]datab
 	// every road by its page's id does (authorizeRowPageRecord).
 	if err := app.DB().NewQuery(`
 		SELECT [[row_page]].[[row_id]], [[row_page]].[[owner]], [[row_page]].[[workspace_id]],
-			[[row_page]].[[container_page_id]], [[row_page]].[[data_source_id]]
+			` + databaseReadPageSQL("[[row_page]].[[data_source_id]]", "[[row_page]].[[container_page_id]]") + ` AS [[container_page_id]], [[row_page]].[[data_source_id]]
 		FROM {{leafen_database_row_pages}} AS [[row_page]]
 		WHERE [[row_page]].[[row_id]] IN (SELECT [[value]] FROM json_each({:ids}))
 			AND NOT EXISTS (SELECT 1 FROM {{leafen_pages}} AS [[fenced]]

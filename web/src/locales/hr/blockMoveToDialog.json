@@ -17,5 +17,12 @@
   "toast": {
     "locked": "Stranica je zaključana",
     "moveFailed": "Nije moguće premjestiti blok"
+  },
+  "underWay": {
+    "moving": "Premještanje blokova…",
+    "copying": "Dupliciranje blokova…",
+    "moved": "Blokovi su premješteni",
+    "copied": "Blokovi su duplicirani",
+    "dismiss": "Odbaci"
   }
 }

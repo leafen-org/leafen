@@ -233,7 +233,7 @@ func formResponseCopyContent(app core.App, source formSource, rowID, language st
 		if label == "" {
 			label = property.Name
 		}
-		answer := formResponseCopyAnswer(app, rowID, property)
+		answer := formResponseCopyAnswer(app, rowID, language, property)
 		// A question its condition left out was not asked.
 		if answer == "" && question.ConditionGroupID != "" {
 			continue
@@ -247,8 +247,9 @@ func formResponseCopyContent(app core.App, source formSource, rowID, language st
 }
 
 // formResponseCopyAnswer reads an answer as its person or page names, or as
-// the row's value reads.
-func formResponseCopyAnswer(app core.App, rowID string, property storedFormProperty) string {
+// the row's value reads. Anyone the form reaches may have answered it: a
+// person without a name isn't told them by their address.
+func formResponseCopyAnswer(app core.App, rowID, language string, property storedFormProperty) string {
 	if property.Type != graphValueTypePerson && property.Type != graphValueTypeRelation {
 		return appEventRowValueText(app, rowID, property.ID, property.Type, property.Config)
 	}
@@ -273,9 +274,9 @@ func formResponseCopyAnswer(app core.App, rowID string, property storedFormPrope
 		// one unread is left out of it.
 		query := app.DB().NewQuery(`SELECT [[title]] FROM {{leafen_pages}} WHERE [[id]] = {:id}`)
 		if property.Type == graphValueTypePerson {
-			query = app.DB().NewQuery(`SELECT COALESCE(NULLIF(trim([[name]]), ''), [[email]]) FROM {{users}} WHERE [[id]] = {:id}`)
+			query = app.DB().NewQuery(`SELECT COALESCE(NULLIF(` + accountNameSQL("users") + `, ''), {:unnamed}) FROM {{users}} WHERE [[id]] = {:id}`)
 		}
-		_, _ = queryRow(query.Bind(dbx.Params{"id": id}), &name) // dropped read: as above
+		_, _ = queryRow(query.Bind(dbx.Params{"id": id, "unnamed": personWithoutName(id, language)}), &name) // dropped read: as above
 		if name = strings.TrimSpace(name); name != "" {
 			names = append(names, name)
 		}

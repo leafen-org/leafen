@@ -37,7 +37,12 @@ export function ScheduledBackupStatus({ schedule, running, canRun, busy, ranHere
       <div id="administrator-schedule-state-title" className={styles.sectionTitle}>{t("schedule.stateTitle")}</div>
       <div className={styles.settingRows}>
         <SettingRow title={t("schedule.lastSuccess")}
-          description={run?.step === "done" && schedule.lastSuccessAt ? <span data-scheduled-backup-last-run>{backupRunText(run, t)}</span> : undefined}>
+          description={run?.step === "done" && schedule.lastSuccessAt ? <>
+            <span data-scheduled-backup-last-run>{backupRunText(run, t)}</span>
+            {/* The place's keys were damaged: said by the backup that first came after (scheduled_backup_keys_damaged.go). */}
+            {run.keysKeptAside ? <><br /><span data-scheduled-backup-keys-aside>
+              {t("schedule.keysKeptAside", { name: run.keysKeptAside, interpolation: { escapeValue: false } })}</span></> : null}
+          </> : undefined}>
           <span className={styles.settingValue}>{schedule.lastSuccessAt ? <Time value={schedule.lastSuccessAt} /> : t("schedule.never")}</span>
         </SettingRow>
         {schedule.protection.opened ? (

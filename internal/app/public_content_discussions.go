@@ -70,8 +70,8 @@ func readPublicContentDiscussions(app core.App, input publicContentDiscussionsRe
 		}
 		records = append(records, record)
 	}
-	// A quote reads to the visitor as the page's mentions do: one they may
-	// not open without its page's name (comment_quote_readers.go).
+	// A quote and a comment's words read to the visitor as the page's mentions
+	// do: one they may not open without its page's name (comment_quote_readers.go).
 	originals, err := commentListOriginals(app, rows, records)
 	if err != nil {
 		return publicContentDiscussionsResponse{}, err
@@ -80,11 +80,16 @@ func readPublicContentDiscussions(app core.App, input publicContentDiscussionsRe
 	if err := originals.quotesAsReadBy(app, records, func([]mentionTarget) searchMentionCloser { return closer() }, ""); err != nil {
 		return publicContentDiscussionsResponse{}, err
 	}
+	commentsAsReadBy(app, records, closer)
+	if err := attachCommentWriters(app, records); err != nil {
+		return publicContentDiscussionsResponse{}, err
+	}
 	authors := make([]string, 0, len(rows))
 	for _, record := range records {
 		response.Items = append(response.Items, publicDiscussionComment{
 			ID: record.ID, BlockID: record.BlockID, ParentID: record.ParentID, AuthorID: record.AuthorID,
 			Body: record.Body, Resolved: record.Resolved, CreatedAt: record.CreatedAt, EditedAt: record.EditedAt,
+			WriterName: record.WriterName,
 		})
 		authors = append(authors, record.AuthorID)
 	}

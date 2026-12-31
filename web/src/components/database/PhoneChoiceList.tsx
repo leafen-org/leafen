@@ -56,7 +56,7 @@ export function PhoneChoiceList({ label, placeholder, leads = NONE, choices, oth
   pages?: boolean;
   /** Where pages are made when a search finds none (useFilterPageMaker); none, "결과 없음". */
   maker?: FilterPageMaker | null;
-  /** Choices before the rest: people's "나", a relation's "이 페이지" or a sprint relation's places (useFilterPages); bare where without an icon. */
+  /** Choices before the rest: people's "나", a sprint relation's places and a relation's "이 페이지" (useFilterPages); bare where without an icon. */
   leads?: readonly FilterPick[];
   choices: readonly FilterPick[];
   /** Chosen pages the list doesn't offer (useFilterPages). */

@@ -18,11 +18,12 @@
     "legalHoldError": "Pegangan undang-undang yang aktif melindungi halaman ini, jadi ia tidak boleh dipadam. Ia boleh dipadam selepas pegangan itu dilepaskan.",
     "legalHoldErrorDatabase": "Pegangan undang-undang yang aktif melindungi pangkalan data ini, jadi ia tidak boleh dipadam. Ia boleh dipadam setelah pegangan itu dilepaskan.",
     "deletePage": "Padam halaman ini selamanya?",
+    "deletePageDetail": "Halaman disimpan selama 30 hari, kemudian hilang terus dan tidak boleh dipulihkan lagi. Sehingga itu, failnya masih menggunakan storan. Anda boleh memulihkan halaman ini atau memadamnya serta-merta dalam Tetapan → Keselamatan → Pengekalan data.",
     "restoreToPrivate": "Pulihkan halaman ini?",
     "restoreToPrivateDetail": "Halaman induknya telah dipadam, jadi halaman ini akan dipindahkan ke halaman peribadi anda dan kebenaran lamanya akan digugurkan."
   },
   "toast": {
-    "deletedForever": "Dipadam selamanya",
+    "deletedForever": "Dipadam selamanya. Halaman disimpan selama 30 hari, kemudian hilang terus dan tidak boleh dipulihkan lagi.",
     "couldntDelete": "Tidak dapat memadam halaman",
     "couldntRestore": "Tidak dapat memulihkan halaman",
     "deletingAlready": "Halaman ini sedang dipadam secara kekal. Halaman ini akan hilang daripada Tong Sampah apabila selesai.",
@@ -66,5 +67,6 @@
     "removeChoice": "Buang {{name}}"
   },
   "deleteForeverNotAllowed": "Memadam halaman ini secara kekal memerlukan kebenaran yang tidak anda miliki.",
-  "restoreNotAllowed": "Memulihkan halaman ini memerlukan akses edit. Minta seseorang yang boleh mengeditnya untuk memulihkannya."
+  "restoreNotAllowed": "Memulihkan halaman ini memerlukan akses edit. Minta seseorang yang boleh mengeditnya untuk memulihkannya.",
+  "restorePlaceNotAllowed": "Memulihkan halaman ini memerlukan akses edit kepada ruang pasukannya. Minta seseorang yang boleh mengedit ruang pasukan itu memulihkannya."
 }

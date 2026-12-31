@@ -38,7 +38,9 @@ pub struct Query {
     /// "greater_than", "before", …) and an option's name, a person's or row's
     /// ID, text, a number, true or false, a date.
     pub filters: Vec<(String, String, Value)>,
-    /// `(column, descending)`; without any, rows keep the table's own order.
+    /// `(column, descending)`; without any, rows come in the order of the
+    /// table's first view: those someone placed there by hand, then the rest,
+    /// newest first.
     pub sorts: Vec<(String, bool)>,
     /// Keeps the rows whose text contains it.
     pub search: String,
@@ -241,8 +243,9 @@ impl Table {
         Ok(Some(Row::read(&found, values)))
     }
 
-    /// Makes a row after the ones the app added before, with values by
-    /// column name (see `update`), and returns its ID.
+    /// Makes a row, with values by column name (see `update`), and returns
+    /// its ID. Read without a sort, it comes before the ones added earlier
+    /// (`Query`).
     pub fn add(&self, values: &[(&str, Value)]) -> Result<String, String> {
         let encoded = self.encode(values)?;
         let id = random_hex();

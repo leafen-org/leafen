@@ -12,5 +12,7 @@
   "sendFailed": "An kasa aika shi. Ku sake gwadawa.",
   "cantSee": "Babu damar buɗewa",
   "willShare": "Idan kuka aika, za a raba shi da {{name}}",
+  "willLetComment": "Idan kuka aika, za a ba {{name}} damar yin sharhi a kansa",
+  "willLetEdit": "Idan kuka aika, za a ba {{name}} damar gyara shi",
   "cantShare": "Babu damar buɗe wannan ga {{name}}, kuma mai cikakken izini ne kawai zai iya raba shi. Ku nemi mai cikakken izini ya raba shi."
 }

@@ -10,6 +10,7 @@ import { PhoneSheetTick } from "./TablePropertyPhoneSheet";
 import type { Choice, FormShareChoices, FormShareMenuProps } from "./FormShareMenu";
 import styles from "./FormView.module.css";
 import menuStyles from "./FormShareMenu.module.css";
+import { TurnedOffNote } from "@/components/page/TurnedOffNote";
 import own from "./FormSharePhoneSheet.module.css";
 
 /**
@@ -28,7 +29,7 @@ export function FormSharePhoneSheet({
   onAudience, onAnonymous, onSubmitterAccess, onCopy, onClose, choices,
 }: FormShareMenuProps & { choices: FormShareChoices }) {
   const { t } = useTranslation("formView");
-  const { session, publishing, audienceShown, audienceTag, audiences, accesses } = choices;
+  const { session, publishing, publishingOff, audienceShown, audienceTag, audiences, accesses } = choices;
   const [open, setOpen] = useState<"audience" | "access" | null>(null);
   const [embedding, setEmbedding] = useState(false);
   const shownAccess = anonymous ? formSubmitterAccesses.none : submitterAccess;
@@ -75,13 +76,14 @@ export function FormSharePhoneSheet({
           </>}
         </PhoneSheetGroup>
         <div className={`${menuStyles.shareLink} ${own.link}`}>
-          <input readOnly value={link} aria-label={t("formLink")} onFocus={(event) => event.currentTarget.select()} data-form-link />
+          <span className={menuStyles.shareAddress}><input readOnly value={link} aria-label={t("formLink")} onFocus={(event) => event.currentTarget.select()} data-form-link /></span>
           <button type="button" disabled={!canCopy || saving || audience === "none"} onClick={onCopy} data-form-copy-link>
             <LinkIcon size="regular" aria-hidden="true" />{t("copyLink")}
           </button>
         </div>
         {webDisabled && audience === "web" ? <p className={styles.error} role="alert">{t("referenceAudienceRequired")}</p> : null}
-        {publishing ? null : <p className={menuStyles.publishingOff} data-form-publishing-off>{t("topBar:publishingTurnedOff")}</p>}
+        {publishingOff ? <TurnedOffNote what="publishing" off={publishingOff} shut={audience === "web" ? t("topBar:webShutForm") : ""} onOpen={onClose}
+          className={menuStyles.publishingOff} data-form-publishing-off="" /> : null}
         {audience === "web" ? <LocalAddressHint session={session} address={link || undefined} purpose="form" /> : null}
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
       </PhoneSheet>

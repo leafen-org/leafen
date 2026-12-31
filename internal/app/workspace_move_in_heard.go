@@ -19,6 +19,8 @@ const (
 	// The marks the old server puts on its question how a move goes.
 	workspaceMoveHeardMark   = "heard"
 	workspaceMoveKeptMark    = "kept"
+	workspaceMoveShortMark   = "short"
+	workspaceMoveWaitMark    = "wait"
 	workspaceMoveChangesMark = "changes"
 
 	// workspaceMoveChangedTitles is how many changed pages are named.
@@ -31,6 +33,10 @@ var workspaceMoveHeardWithin = 2 * time.Minute
 
 // marked takes what the old server says with its question, under in.mu.
 func (in *workspaceMoveIn) marked(slot *workspaceMoveInSlot, marks url.Values) {
+	if marks.Has(workspaceMoveWaitMark) {
+		in.keepOpen(slot)
+		return
+	}
 	heard, kept := marks.Has(workspaceMoveHeardMark), marks.Has(workspaceMoveKeptMark)
 	if (!heard || slot.heard.Load()) && (!kept || slot.kept.Load()) {
 		return
@@ -38,9 +44,43 @@ func (in *workspaceMoveIn) marked(slot *workspaceMoveInSlot, marks url.Values) {
 	// The last word stands: its owner may give it another way later.
 	slot.heard.Store(heard || slot.heard.Load() && !kept)
 	slot.kept.Store(kept || slot.kept.Load() && !heard)
+	slot.short.Store(kept && marks.Has(workspaceMoveShortMark) || slot.short.Load() && slot.kept.Load())
 	if err := keepWorkspaceMoveInSlot(in.app, slot); err != nil {
 		in.app.Logger().Warn("workspace move: couldn't keep what the old server knows", "workspaceId", slot.workspaceID, "error", err)
 	}
+}
+
+// keepOpen keeps a code open while the workspace it is for finishes what goes
+// on in it on the old server (workspace_move_wait.go), an hour at a time and
+// no longer than a move waits after the code was made.
+func (in *workspaceMoveIn) keepOpen(slot *workspaceMoveInSlot) {
+	if slot.state != workspaceMoveInWaiting {
+		return
+	}
+	now := time.Now()
+	slot.comesAt.Store(now.UnixMilli())
+	code := slot.code
+	if code.Made == 0 {
+		code.Made = code.Expires - serverMoveCodeFor.Milliseconds()
+	}
+	until := min(now.Add(serverMoveCodeFor).UnixMilli(), code.Made+(workspaceMoveWaitsAtMost+serverMoveCodeFor).Milliseconds())
+	// Kept again only every half of its hour.
+	if until-slot.expires() < (serverMoveCodeFor / 2).Milliseconds() {
+		return
+	}
+	slot.openUntil.Store(until)
+	code.Expires = until
+	if code.Secret == "" {
+		return
+	}
+	if err := keepMoveCode(in.app, workspaceMoveCodeKept+slot.workspaceID, encodeMoveCode(workspaceMoveCodePrefix, code), slot.ownerID); err != nil {
+		in.app.Logger().Warn("workspace move: the code couldn't be kept while the workspace is coming", "workspaceId", slot.workspaceID, "error", err)
+	}
+}
+
+// expires is when a code no one used runs out.
+func (slot *workspaceMoveInSlot) expires() int64 {
+	return max(slot.code.Expires, slot.openUntil.Load())
 }
 
 // heardThere says whether the old server knows the workspace is here, or
@@ -53,7 +93,7 @@ func (slot *workspaceMoveInSlot) heardThere() bool {
 // sayHeard adds to a move's status what its workspace's owner here should
 // know of the old server.
 func (slot *workspaceMoveInSlot) sayHeard(status *workspaceMoveInStatus, job storedJob) {
-	status.From, status.KeptThere = slot.from, slot.kept.Load()
+	status.From, status.KeptThere, status.Short = slot.from, slot.kept.Load(), slot.short.Load()
 	if job.Status == durableJobStatusQueued {
 		payload, err := decodeWorkspaceImportPayload(job)
 		status.Shown = err == nil && payload.Phase == workspaceImportPhasePublishCleanup

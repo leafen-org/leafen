@@ -189,7 +189,7 @@ func settleDatabaseAutomationDeliveries(
 			// email on a server whose mail isn't set up in the server's.
 			reason := databaseAutomationPausedReasonDelivery
 			switch errorCode {
-			case "webhook_disabled_by_workspace":
+			case databaseAutomationWebhookByWorkspace:
 				reason = databaseAutomationPausedReasonWebhooksOff
 			case databaseAutomationPausedReasonEmailOff:
 				reason = databaseAutomationPausedReasonEmailOff

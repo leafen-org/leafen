@@ -17,7 +17,8 @@ import (
 // account no longer able to act); a connection's key as anything the
 // connection made finds it again (findUserKeyByID — removed, expired, its
 // person no longer able to act or held by their organization's login rule),
-// while each organization it reaches takes it (serviceKeyPolicyRefusal);
+// while each organization it reaches takes it (serviceKeyPolicyRefusal), and
+// while it may still do what the identity's Grade says;
 // an app password while it is the person's and they may act. A request with
 // none of them carried no sign-in.
 func serviceSignInAlive(app core.App, identity account.Identity) (bool, error) {
@@ -35,8 +36,15 @@ func serviceSignInAlive(app core.App, identity account.Identity) (bool, error) {
 		if err != nil || !found || key.OwnerID != identity.UserID {
 			return false, err
 		}
-		refusal, err := serviceKeyPolicyRefusal(app, key)
-		return err == nil && refusal == "", err
+		if refusal, err := serviceKeyPolicyRefusal(app, key); err != nil || refusal != "" {
+			return false, err
+		}
+		if identity.Grade == "" {
+			return true, nil
+		}
+		needs, _ := parseUserKeyScope(string(identity.Grade))
+		held, err := userKeyEffectiveScope(app, key, nil)
+		return err == nil && held >= needs, err
 	case identity.PasswordID != "":
 		owner := ""
 		err := app.DB().NewQuery(`SELECT [[user_id]] FROM {{` + serviceAppPasswordsTable + `}} WHERE [[id]] = {:id}`).

@@ -187,8 +187,9 @@ func pageHistoryViewsOfLinkedSource(
 
 // pageHistoryKeptSourceNames names the sources a restore left as they are
 // now, belonging to another database since, by name, as the restore lists
-// the databases it left unchanged once it is done.
-func pageHistoryKeptSourceNames(app core.App, scopes map[string]pageHistoryDatabaseScope) ([]string, error) {
+// the databases it left unchanged once it is done: those the person restoring
+// may read where they are now, as they read their names.
+func pageHistoryKeptSourceNames(app core.App, actorID, pageID string, scopes map[string]pageHistoryDatabaseScope) ([]string, error) {
 	kept := []string{}
 	for sourceID, scope := range scopes {
 		if scope.LinkedBy != "" {
@@ -198,14 +199,37 @@ func pageHistoryKeptSourceNames(app core.App, scopes map[string]pageHistoryDatab
 	if len(kept) == 0 {
 		return nil, nil
 	}
-	encoded, err := json.Marshal(kept)
+	reader, err := newPageHistorySourceReader(app, actorID, pageID, kept)
 	if err != nil {
 		return nil, err
 	}
-	names := []string{}
-	err = app.DB().NewQuery(`
-		SELECT [[title]] FROM {{leafen_data_sources}} WHERE [[id]] IN (SELECT [[value]] FROM json_each({:ids}))
+	open := []string{}
+	for _, sourceID := range kept {
+		if closed, err := reader.closed(sourceID); err != nil {
+			return nil, err
+		} else if !closed {
+			open = append(open, sourceID)
+		}
+	}
+	encoded, err := json.Marshal(open)
+	if err != nil {
+		return nil, err
+	}
+	stored := []struct {
+		ID    string `db:"id"`
+		Title string `db:"title"`
+	}{}
+	if err := app.DB().NewQuery(`
+		SELECT [[id]], [[title]] FROM {{leafen_data_sources}} WHERE [[id]] IN (SELECT [[value]] FROM json_each({:ids}))
 		ORDER BY [[title]], [[id]]
-	`).Bind(dbx.Params{"ids": string(encoded)}).Column(&names)
-	return names, err
+	`).Bind(dbx.Params{"ids": string(encoded)}).All(&stored); err != nil {
+		return nil, err
+	}
+	names, read := make([]string, len(stored)), newListedNames()
+	for index, source := range stored {
+		names[index] = source.Title
+		read.source(source.ID, &names[index])
+	}
+	read.asRead(app, actorID)
+	return names, nil
 }

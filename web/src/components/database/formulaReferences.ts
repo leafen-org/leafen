@@ -63,13 +63,13 @@ export function formulaPropWarning(
   return { code: "unknownProperty", name: ref, start: tokens[index].start, end: closed ? close.end : reference.end };
 }
 
-/** The names a formula reads on its own page; with `onPages`, those it reads on other pages too, as page.prop("Name"). */
+/** The names a formula reads on its own page; with `onPages`, those it reads on the pages it holds instead, as page.prop("Name"). */
 export function formulaPropertyReferences(input: string | FormulaToken[], onPages = false) {
   const tokens = typeof input === "string" ? tokenizeFormula(input) : input;
   const refs = new Set<string>();
   tokens.forEach((token, index) => {
     if (token.type !== "identifier" || token.value !== "prop") return;
-    if (!onPages && tokens[index - 1]?.type === "dot") return;
+    if (onPages !== (tokens[index - 1]?.type === "dot")) return;
     if (tokens[index + 1]?.type !== "paren" || tokens[index + 1]?.value !== "(") return;
     const property = tokens[index + 2];
     if (property?.type === "string" && property.value) refs.add(property.value);

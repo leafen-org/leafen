@@ -179,7 +179,7 @@ func (p *nativeDatabaseAutomationDeliveryProvider) deliverWebhook(
 		return databaseAutomationDeliveryProviderResult{State: databaseAutomationDeliveryResultFailed, ErrorCode: "webhook_target_invalid"}
 	}
 	if err != nil {
-		return databaseAutomationDeliveryProviderResult{State: databaseAutomationDeliveryResultRetryable, ErrorCode: "webhook_provider_retryable"}
+		return databaseAutomationDeliveryProviderResult{State: databaseAutomationDeliveryResultRetryable, ErrorCode: databaseAutomationWebhookUnreached(err)}
 	}
 	defer response.Body.Close()
 	if !databaseAutomationResponseWithinLimit(response.Body) {
@@ -189,9 +189,11 @@ func (p *nativeDatabaseAutomationDeliveryProvider) deliverWebhook(
 		return databaseAutomationDeliveryProviderResult{State: databaseAutomationDeliveryResultSucceeded, ProviderID: request.ID}
 	}
 	if response.StatusCode == http.StatusTooManyRequests || response.StatusCode >= 500 {
-		return databaseAutomationDeliveryProviderResult{State: databaseAutomationDeliveryResultRetryable, ErrorCode: "webhook_provider_retryable"}
+		return databaseAutomationDeliveryProviderResult{State: databaseAutomationDeliveryResultRetryable,
+			ErrorCode: databaseAutomationWebhookAnswered("webhook_provider_retryable", response.StatusCode)}
 	}
-	return databaseAutomationDeliveryProviderResult{State: databaseAutomationDeliveryResultFailed, ErrorCode: "webhook_provider_rejected"}
+	return databaseAutomationDeliveryProviderResult{State: databaseAutomationDeliveryResultFailed,
+		ErrorCode: databaseAutomationWebhookAnswered("webhook_provider_rejected", response.StatusCode)}
 }
 
 type databaseAutomationSlackPayload struct {

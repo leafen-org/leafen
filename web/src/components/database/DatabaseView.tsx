@@ -22,7 +22,7 @@ import { viewDisplayName } from "./databaseViewShared";
 import styles from "./databaseSheet";
 import { holdsHoverStill } from "@/lib/pointerHover";
 import { DatabaseArchivedBanner, useDatabaseArchived } from "./databaseArchive";
-import { WikiViewsContext } from "./wikiViewsContext";
+import { DatabaseSearchAskedContext, WikiViewsContext } from "./wikiViewsContext";
 import { useDatabaseChromeMarks } from "./databaseBlockRowMarks";
 import { useSidebarRowDrop } from "./useSidebarRowDrop";
 
@@ -155,7 +155,7 @@ export function DatabaseView({
         <DatabaseViewTabs snapshot={snapshot} operations={operations} panelId={panelId} onNewViewSettings={onNewViewSettings}
           onViewSettings={onViewSettings} onCopyViewLink={onCopyViewLink} titleRow={titleRow}
           titleActionsSlot={!titleRow && (touch || titleMenu) ? titleSlot : null} wiki={wiki ?? undefined} />
-        {databaseToolbar}
+        <DatabaseSearchAskedContext.Provider value={wiki?.searching === true}>{databaseToolbar}</DatabaseSearchAskedContext.Provider>
       </div>
       <div className={styles.filterRow} data-filter-row>
         {filterBar}

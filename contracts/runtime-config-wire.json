@@ -208,6 +208,13 @@
           "optional": true
         },
         {
+          "goName": "ServerHandingOver",
+          "jsonName": "serverHandingOver",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
+        },
+        {
           "goName": "StandbyOf",
           "jsonName": "standbyOf",
           "goType": "string",
@@ -219,6 +226,13 @@
           "jsonName": "pairAddress",
           "goType": "string",
           "tsType": "string",
+          "optional": true
+        },
+        {
+          "goName": "StandbyFollows",
+          "jsonName": "standbyFollows",
+          "goType": "bool",
+          "tsType": "boolean",
           "optional": true
         },
         {
@@ -294,6 +308,13 @@
         {
           "goName": "PagesAddressSpace",
           "jsonName": "pagesAddressSpace",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
+        },
+        {
+          "goName": "PagesToCome",
+          "jsonName": "pagesToCome",
           "goType": "bool",
           "tsType": "boolean",
           "optional": true

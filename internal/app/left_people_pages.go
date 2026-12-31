@@ -120,7 +120,7 @@ func readLeftPeoplePages(app core.App, workspaceID string) ([]leftPersonPagesWir
 			return nil, err
 		}
 		lines = append(lines, leftPersonPagesWire{
-			UserID: person.UserID, Name: strings.TrimSpace(account.GetString("name")), Email: account.GetString("email"),
+			UserID: person.UserID, Name: strings.TrimSpace(account.GetString("name")), Email: visibleAccountEmail(account.GetString("email")),
 			Avatar: account.GetString("profile_avatar"), Way: person.Way, Closed: person.Asks == workspaceLeftAsksClosed,
 			Pages: pages, Chosen: person.ChosenAt > 0, brought: person.Brought,
 		})
@@ -136,7 +136,7 @@ func readLeftPeoplePages(app core.App, workspaceID string) ([]leftPersonPagesWir
 		}
 		if found {
 			lines = append(lines, leftPersonPagesWire{
-				UserID: person.UserID, Name: strings.TrimSpace(account.GetString("name")), Email: account.GetString("email"),
+				UserID: person.UserID, Name: strings.TrimSpace(account.GetString("name")), Email: visibleAccountEmail(account.GetString("email")),
 				Avatar: account.GetString("profile_avatar"), Way: leftPersonRowsMoved, Pages: person.Pages,
 			})
 		}
@@ -272,6 +272,6 @@ func auditLeftPersonPages(app core.App, organizationID, workspaceID, actorID, ac
 	return recordOrganizationAuditEvent(app, organizationAuditEvent{
 		ID: core.GenerateDefaultRandomId(), OrganizationID: organizationID, WorkspaceID: workspaceID, ActorID: actorID,
 		Action: action, TargetType: "workspace_member", TargetID: userID, OccurredAt: time.Now().UTC().UnixMilli(),
-		Metadata: map[string]any{"member": firstNonempty(strings.TrimSpace(account.GetString("name")), account.GetString("email")), "userId": userID, "pages": pages},
+		Metadata: map[string]any{"member": accountNameFor(account, true), "userId": userID, "pages": pages},
 	})
 }

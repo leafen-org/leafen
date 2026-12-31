@@ -144,7 +144,7 @@ func pageHistoryRestoreSeen(app core.App, readerID string, version pageHistoryVe
 		if child.GetBool("in_trash") || isFullPageDatabase(child) {
 			continue
 		}
-		if goes, err := laterPageHistorySubPageGoes(app, readerID, version.State, shape, pageID); err != nil || goes {
+		if goes, err := laterPageHistorySubPageGoes(app, readerID, pageHistoryRestoreBy{LeavesHeld: true}, version.State, shape, pageID); err != nil || goes {
 			return turns, goes, err
 		}
 	}

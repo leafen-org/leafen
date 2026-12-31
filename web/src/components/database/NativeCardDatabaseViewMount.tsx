@@ -5,7 +5,7 @@ import { viewKeepsOwnRowOrder, viewRowOrderPlacing, type CopiesPlace } from "./v
 import { moveShownRows, movedRowsValues } from "./viewRowMove";
 import { firstViewDateSource } from "./viewDateSource";
 
-import { useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { useContext, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import type { GraphProperty, GraphRow, GraphView } from "@/contentGraph";
 import { createFeedPostService } from "@/lib/feedPostService";
 import { useWorkspaceFile } from "@/lib/fileUrls";
@@ -34,7 +34,10 @@ import { FEED_INITIAL_LOAD_LIMIT, firstLoadLimit, loadMoreStep, tableRowWindow, 
 import type { CardsLoadMoreControl } from "./CardsLoadMore";
 import type { PropertyValueReadContext } from "./PropValue";
 import type { DatabaseViewOpenMode, DatabaseViewSnapshot } from "./DatabaseView";
+import { DatabaseCommentAccessContext } from "./cellCommentsContext";
+import { useDatabaseRowsPreview } from "./databaseRowsPreview";
 import { useDatabaseStructureLocked } from "./databaseStructureLock";
+import { DatabaseReadersMakePagesContext } from "./databaseNewRowControl";
 import { makeRowThatOpens } from "./newViewRow";
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import type { ViewRowsTrash } from "./cardSelection";
@@ -168,6 +171,7 @@ export function NativeCardDatabaseViewMount({
   // as they are.
   const structureLocked = useDatabaseStructureLocked();
   const lifecycle = useCommittedOperationScope([snapshot.contextIdentity]);
+  const readersMakePages = useContext(DatabaseReadersMakePagesContext);
   // How many it first shows, chosen at the "⋯" of its "더 불러오기" or of a group's.
   const setCardLoadLimit = snapshot.readOnly || structureLocked || !tableAdapter ? undefined : (limit: number) => {
     void tableAdapter.updateView({ ...view, config: { ...view.config, initialLoadLimit: limit } }, () => !lifecycle.signal.aborted, true)
@@ -178,6 +182,7 @@ export function NativeCardDatabaseViewMount({
     onLoadMore: () => setCardWindow({ ...windowRef.current, count: windowRef.current.count + loadMoreStep(view) }),
     onLimit: setCardLoadLimit,
   } : undefined;
+  const rowsPreview = useDatabaseRowsPreview(), commentAccess = useContext(DatabaseCommentAccessContext);
   const feedPostService = useMemo(() => session ? createFeedPostService(session) : null, [session]);
   const current = useRef(snapshot);
   current.current = snapshot;
@@ -244,7 +249,8 @@ export function NativeCardDatabaseViewMount({
         setCardWindow({ ...windowRef.current, made: new Set([...windowRef.current.made, row.id]) });
       }
       let asking = false;
-      if (tableAdapter && viewKeepsOwnRowOrder(view.config)) {
+      // Its place in the view's own order is the view's editors' to write.
+      if (tableAdapter && !snapshot.readOnly && viewKeepsOwnRowOrder(view.config)) {
         const target = place?.afterRowId ? { id: place.afterRowId, side: "after" as const } : place?.beforeRowId ? { id: place.beforeRowId, side: "before" as const } : null;
         const placed = { ...view, config: { ...view.config, rowOrder: viewRowOrderPlacing(view.config, allRows.map(({ id }) => id), [row.id], target) } };
         void tableAdapter.updateView(placed, () => isCurrent(context as GalleryViewOperationContext)).catch(() => undefined);
@@ -442,11 +448,13 @@ export function NativeCardDatabaseViewMount({
     // Its "+ 새 페이지" opens the page it makes.
     const context = { contextIdentity: snapshot.contextIdentity, requestGeneration: snapshot.requestGeneration,
       snapshotIdentity: snapshot.snapshotIdentity, signal: lifecycle.signal, viewId: view.id };
-    const addPost = snapshot.readOnly || !tableAdapter ? undefined
+    const addPost = snapshot.readOnly && !readersMakePages || !tableAdapter ? undefined
       : () => void makeRowThatOpens(() => createRow(filterSeeds(), context), openDefault).catch(onError);
     return <FeedView {...currentProps} loadMore={loadMoreCards} onAddRow={addPost}
       rowMenu={{ open: openRowContextMenuFromElement, menu: rowContextMenu }} posts={{
       service: feedPostService, readOnly: snapshot.readOnly || !session,
+      // As its cells do (cellComments in NativeDatabaseViewMount): one who may only comment has a view read only to them.
+      takesComments: Boolean(session) && !rowsPreview && (!snapshot.readOnly || commentAccess),
       analytics: session ? { workspaceId, pageId: dataSource.pageId ?? pageId } : undefined, session: session ?? undefined,
     }} />;
   }
@@ -461,7 +469,7 @@ export function NativeCardDatabaseViewMount({
       snapshotIdentity: snapshot.snapshotIdentity, signal: lifecycle.signal, viewId: view.id };
     // The page a pin makes takes the point's name, title and place, where the
     // server can name it.
-    const addPin = snapshot.readOnly || !tableAdapter ? undefined : (propertyId: string, place: { lat: number; lon: number }) => {
+    const addPin = snapshot.readOnly && !readersMakePages || !tableAdapter ? undefined : (propertyId: string, place: { lat: number; lon: number }) => {
       const titleProperty = dbProperties.find((property) => property.type === "title");
       const named = session ? api.reversePlace(session, dataSource.pageId ?? pageId, place).catch(() => null) : Promise.resolve(null);
       void named.then((found) => createRow({

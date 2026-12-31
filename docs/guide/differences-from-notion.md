@@ -27,12 +27,12 @@ and [Differences from Google Workspace](differences-from-google-workspace.md).
   ([Outside address](outside-address.md)). Its administrators can open what
   is on it.
 - **The server's address opens a start screen** of what the server runs:
-  **Pages**, **Messenger**, **Drive** and **Office** (the last three in early
-  access), with the server's settings for its administrators. **Pages** opens your start page, at the
-  server's address followed by `/pages`, in a new tab of a computer's browser. Each person puts the icons in an order of their own and hides those they don't use; Notion opens its start
-  page at once.
-  Links to pages and Home open directly as before
-  ([Getting started](getting-started.md)).
+  **Pages**, **Messenger**, **Drive** and **Office**, with the server's settings
+  for its administrators. **Pages** opens your start page, at the server's
+  address followed by `/pages`, in a new tab of a computer's browser. Each
+  person puts the icons in an order of their own and hides those they don't use;
+  Notion opens its start page at once. Links to pages and Home open directly as
+  before ([Getting started](getting-started.md)).
 - **The first run asks for an internet address for the server** and offers
   to connect your own AI agents ([Getting started](getting-started.md)).
 - **No plans or billing.** Every feature, the enterprise ones included, is in

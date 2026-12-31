@@ -12,6 +12,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"strings"
+	"time"
 	"unicode"
 )
 
@@ -47,6 +48,9 @@ type scheduledBackupKeyWrap struct {
 	Salt       string `json:"salt"`
 	Iterations int    `json:"iterations,omitempty"`
 	Wrapped    string `json:"wrapped"`
+	// MadeAt is when the code was made or the password given, in
+	// milliseconds; none in one from before it was kept.
+	MadeAt int64 `json:"madeAt,omitempty"`
 }
 
 // scheduledBackupSecret is what opens a backup place: the server's own
@@ -60,6 +64,9 @@ type scheduledBackupSecret struct {
 	// Opened is a key taken from another server's place to read its backups:
 	// this server writes nothing there until a person chooses it does.
 	Opened bool
+	// look keeps what it opened, through one look at a place
+	// (scheduled_backup_opened_records.go).
+	look *openedBackupRecords
 }
 
 func (secret scheduledBackupSecret) empty() bool {
@@ -143,7 +150,7 @@ func wrapScheduledBackupKey(master []byte, id, by, secret string) (scheduledBack
 	if _, err := rand.Read(salt); err != nil {
 		return scheduledBackupKeyWrap{}, err
 	}
-	wrap := scheduledBackupKeyWrap{By: by, Salt: hex.EncodeToString(salt)}
+	wrap := scheduledBackupKeyWrap{By: by, Salt: hex.EncodeToString(salt), MadeAt: time.Now().UnixMilli()}
 	if by == scheduledBackupWrapPassword {
 		wrap.Iterations = scheduledBackupKeyIterations
 	}
@@ -224,6 +231,10 @@ func newScheduledBackupMaster() ([]byte, scheduledBackupKeyRecord, error) {
 // by the server's backup key, or by any of its wraps the code or the
 // password opens.
 func openScheduledBackupRecord(record scheduledBackupKeyRecord, secret scheduledBackupSecret) (*scheduledBackupKey, []byte) {
+	if look := secret.look; look != nil {
+		secret.look = nil
+		return look.open(record, func() (*scheduledBackupKey, []byte) { return openScheduledBackupRecord(record, secret) })
+	}
 	checked := func(key *scheduledBackupKey, err error) *scheduledBackupKey {
 		if err == nil && key != nil && hmac.Equal([]byte(key.check()), []byte(record.Check)) {
 			return key

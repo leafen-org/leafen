@@ -30,6 +30,14 @@
   width: 100%;
   overflow-x: auto;
 }
+/* In a dashboard's widget the picture fills its card, 20 in from either side:
+   the 12 its views stand in and 8. */
+.wrap[data-chart-widget] {
+  width: calc(100% - 16px);
+  margin-inline: 8px;
+  padding: 0;
+}
+
 /* A database block's own chart ends with its picture, the next line or the
    page's end right under it (at 1303px, in a page's text and on a
    database's page). */

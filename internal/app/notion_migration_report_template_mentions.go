@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 // A migration's report names a database template as the template, in words:
@@ -17,8 +16,9 @@ import (
 
 // notionMigrationReportTemplateMentions writes each of markdown's mentions of
 // a database template's page as the template by its name, written as words
-// (notionMigrationReportWords).
-func notionMigrationReportTemplateMentions(app core.App, language, markdown string) (string, error) {
+// (notionMigrationReportWords), or as a template where it is closed to some who
+// hear it.
+func notionMigrationReportTemplateMentions(hearing *notionMigrationHearing, language, markdown string) (string, error) {
 	found := notionMigrationReportWrittenMention.FindAllStringSubmatch(markdown, -1)
 	if len(found) == 0 {
 		return markdown, nil
@@ -35,7 +35,7 @@ func notionMigrationReportTemplateMentions(app core.App, language, markdown stri
 		ID    string `db:"id"`
 		Title string `db:"title"`
 	}{}
-	if err := app.DB().NewQuery(`
+	if err := hearing.app.DB().NewQuery(`
 		SELECT [[id]], [[title]] FROM {{leafen_pages}}
 		WHERE [[id]] IN (SELECT [[value]] FROM json_each({:ids})) AND [[database_template]]
 	`).Bind(dbx.Params{"ids": string(encoded)}).All(&templates); err != nil || len(templates) == 0 {
@@ -47,7 +47,11 @@ func notionMigrationReportTemplateMentions(app core.App, language, markdown stri
 	}
 	said := make(map[string]string, len(templates))
 	for _, template := range templates {
-		said[template.ID] = notionImportIssuePlaceTitle(text, notionMigrationReportWords(template.Title), true)
+		title := template.Title
+		if !hearing.page(template.ID) {
+			title = ""
+		}
+		said[template.ID] = notionImportIssuePlaceTitle(text, notionMigrationReportWords(title), true)
 	}
 	return notionMigrationReportWrittenMention.ReplaceAllStringFunc(markdown, func(mention string) string {
 		if words, isTemplate := said[notionMigrationReportWrittenMention.FindStringSubmatch(mention)[1]]; isTemplate {

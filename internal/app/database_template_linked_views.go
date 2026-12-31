@@ -187,13 +187,17 @@ func replacedPageID(value any, from string, to any) any {
 func writeCopiedLinkedDatabaseViews(
 	app core.App, owner, workspaceID, pageID string, body []newRowPageBlock, copies map[string][]graphDatabaseView,
 ) error {
-	now := time.Now().UTC().UnixMilli()
+	now, orders := time.Now().UTC().UnixMilli(), viewOrdersAsPlaced{}
 	for _, block := range body {
 		views := copies[block.ID]
 		if len(views) == 0 {
 			continue
 		}
 		for _, view := range views {
+			var err error
+			if view.Config, err = orders.config(app, view.DataSourceID, view.Config); err != nil {
+				return err
+			}
 			if err := writeDatabaseViewRecord(app, nil, owner, workspaceID, pageID, "", view, now); err != nil {
 				return err
 			}

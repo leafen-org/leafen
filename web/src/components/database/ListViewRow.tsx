@@ -27,6 +27,7 @@ import { optionKeyName } from "@/lib/keyboardShortcuts";
 import { statusAfterCheckboxClick, statusCheckboxState } from "./propertyStatusPolicy";
 import { readsOtherRows } from "./otherRowsRead";
 import type { ListRowOpenMode } from "./ListView";
+import { useRowCardPress } from "./RowOpener";
 import type { useDragReorder } from "@/lib/useDragReorder";
 import { labelled } from "@/lib/sentenceGap";
 
@@ -121,7 +122,7 @@ export const ListViewRow = memo(function ListViewRow({ row, index, depth, hasChi
   const pressedAt = useRef<number | undefined>(undefined);
   const { readOnly, completion } = frame;
   const listCell = (property: DbProperty, key?: string) => (
-    <CardValueTip key={key} name={property.name}><CardValuePress className={styles.listField} property={property} page={row}
+    <CardValueTip key={key} property={property}><CardValuePress className={styles.listField} property={property} page={row}
       environment={locked ? undefined : frame.environment} readOnly={readOnly} shown={locked}>
       <PropValue context={context} row={row} prop={property} interactive={false} onOpenPage={(pageId) => ways.openRow(pageId)} />
     </CardValuePress></CardValueTip>
@@ -137,6 +138,7 @@ export const ListViewRow = memo(function ListViewRow({ row, index, depth, hasChi
     ? <span key={property.id} className={styles.listFilesSlot}>{listCell(property)}</span> : listCell(property, property.id);
   const isStructuralPlaceholder = row.__structuralPlaceholder === true;
   const title = isStructuralPlaceholder ? t("tableView:restrictedParent") : rowTitle(row);
+  const press = useRowCardPress(t("listView:openRow", { title }));
   const statusValue = completion ? valueAsRead(row, completion.property) : null;
   // Checked when finished, a dash while in progress, as a status shown as a checkbox.
   const checkState = completion ? statusCheckboxState(completion.property.config, statusValue) : "unchecked";
@@ -203,8 +205,8 @@ export const ListViewRow = memo(function ListViewRow({ row, index, depth, hasChi
         </div>
       ) : (
         // What its values' pickers, drawn over the page, send here through React isn't the row's (CardValuePress).
-        <div ref={moves ? ways.grip(line ?? row.id).ref : undefined} className={styles.listRow} role="button" tabIndex={0} data-row-card data-card-choice={line ?? row.id} data-card-title={title}
-          aria-label={t("listView:openRow", { title })} style={valueShare(frame.leading.length, frame.others.length, Boolean(completion))}
+        <div ref={moves ? ways.grip(line ?? row.id).ref : undefined} className={styles.listRow} {...press} data-row-card data-card-choice={line ?? row.id} data-card-title={title}
+          style={valueShare(frame.leading.length, frame.others.length, Boolean(completion))}
           onPointerDown={(e) => { pressedAt.current = frame.directEdit ? titleCaretAt(e.currentTarget, e.clientX, e.clientY) : undefined; }}
           onPointerMove={(e) => { if (e.buttons === 1 && pressedAt.current !== undefined) pickTitleLetters(e.currentTarget, pressedAt.current, titleCaretAt(e.currentTarget, e.clientX, e.clientY)); }}
           onDragStart={(e) => { if (pressedAt.current !== undefined) e.preventDefault(); }}

@@ -9,6 +9,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/outbound"
 )
 
 // A hook's address for one organization (docs/app-platform.md 11): besides
@@ -21,8 +23,8 @@ func appHookOrgAddress(origin string, install storedAppInstall, key, tenancy str
 	return appHookAddress(origin, install, key) + "?org=" + url.QueryEscape(strings.TrimPrefix(tenancy, "org:"))
 }
 
-// appHookOrganizations are the addresses made for organizations.
-func appHookOrganizations(app core.App, install storedAppInstall, key, origin string) ([]appHookOrgWire, error) {
+// appHookOrganizations are the addresses made for organizations, with what each refused.
+func appHookOrganizations(app core.App, install storedAppInstall, key, origin string, refused map[appHookPlace]appHookRefusedCalls) ([]appHookOrgWire, error) {
 	rows := []struct {
 		Tenancy string `db:"tenancy_key"`
 		Sealed  string `db:"sealed"`
@@ -45,6 +47,8 @@ func appHookOrganizations(app core.App, install storedAppInstall, key, origin st
 		}
 		organization.Waiting, organization.Failed, organization.LastError, organization.LastReceivedAt = calls.waiting, calls.failed, calls.lastError,
 			calls.lastReceivedAt
+		not := refused[appHookPlace{key, row.Tenancy}]
+		organization.Refused, organization.RefusedAt, organization.RefusedWhy = not.Count, not.Last, not.Why
 		earlier, err := appHookEarlierAddress(app, install.ID, key, row.Tenancy)
 		if err != nil {
 			return nil, err
@@ -101,11 +105,11 @@ func removeAppHookOrg(app core.App, install storedAppInstall, manifest appManife
 	})
 }
 
-// appHookSecretFor is the sealed secret a call to the hook proves itself
-// with: the organization's when the address names one, else the hook's.
-func appHookSecretFor(app core.App, installID, key, tenancy string) (string, error) {
+// appHookSecretFor is the secret a call to the hook proves itself with, the
+// organization's when the address names one, else the hook's; or why there is
+// none (outbound.HookUnmade, HookUnread).
+func appHookSecretFor(app core.App, installID, key, tenancy string) (secret, why string, err error) {
 	var sealed string
-	var err error
 	if tenancy != "" {
 		err = app.DB().NewQuery(`SELECT [[sealed]] FROM {{leafen_app_hook_org_secrets}} WHERE [[install_id]] = {:install} AND [[hook]] = {:hook} AND [[tenancy_key]] = {:tenancy}`).
 			Bind(dbx.Params{"install": installID, "hook": key, "tenancy": tenancy}).Row(&sealed)
@@ -114,7 +118,15 @@ func appHookSecretFor(app core.App, installID, key, tenancy string) (string, err
 			Bind(dbx.Params{"install": installID, "hook": key}).Row(&sealed)
 	}
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", errAppHookRefused
+		return "", outbound.HookUnmade, nil
 	}
-	return sealed, err
+	if err != nil {
+		return "", "", err
+	}
+	// A secret sealed under another key can't check a call; the
+	// administrator makes it anew.
+	if secret, err = decryptAdministratorSetting(app, sealed); err != nil || secret == "" {
+		return "", outbound.HookUnread, nil
+	}
+	return secret, "", nil
 }

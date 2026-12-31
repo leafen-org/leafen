@@ -17,5 +17,12 @@
   "toast": {
     "locked": "頁面已鎖定",
     "moveFailed": "無法移動區塊"
+  },
+  "underWay": {
+    "moving": "正在移動區塊",
+    "copying": "正在建立區塊副本",
+    "moved": "已移動區塊",
+    "copied": "已建立區塊副本",
+    "dismiss": "關閉"
   }
 }

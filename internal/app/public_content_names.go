@@ -45,28 +45,6 @@ func publicVisitorCloser(app core.App, authorization publicVisibilityAuthorizati
 	return publicReaderCloser(app, newPublicLinkedReach(app, authorization, now, shownPageIDs...))
 }
 
-// oneMarkPerMention is words with each run of a closed mention's marks one
-// mark.
-func oneMarkPerMention(words string) string {
-	if !holdsMentionMarks(words) {
-		return words
-	}
-	var out strings.Builder
-	var run rune
-	for _, character := range words {
-		if character == closedMentionMark || character == missingMentionMark {
-			if character == run {
-				continue
-			}
-			run = character
-		} else {
-			run = 0
-		}
-		out.WriteRune(character)
-	}
-	return out.String()
-}
-
 // publicTitleAsRead is a page's title, as written, as a visitor reads it: a
 // linked database's page with no name of its own by its source's name now,
 // none where that database is closed to them (madeNamesAsRead).
@@ -78,26 +56,11 @@ func publicTitleAsRead(app core.App, closer func() searchMentionCloser, pageID, 
 	if !mentions {
 		return title
 	}
-	read, marked := publicSpansAsRead(spans, closer)
+	read, marked := nameSpansAsRead(spans, closer)
 	if !marked {
 		return title
 	}
 	return spelledName(read)
-}
-
-// publicSpansAsRead is spans as a visitor reads them: each page or database
-// mention they can't open in one mark, and whether any was.
-func publicSpansAsRead(spans []graphTextSpan, closer func() searchMentionCloser) ([]graphTextSpan, bool) {
-	read, marked := typedSpansAsRead(spans, closer)
-	if !marked {
-		return spans, false
-	}
-	for index := range read {
-		if read[index].Text != spans[index].Text {
-			read[index].Text = oneMarkPerMention(read[index].Text)
-		}
-	}
-	return read, true
 }
 
 // publicPageAsRead puts a public page's own title, and an ordinary page's
@@ -119,15 +82,12 @@ func publicPageAsRead(app core.App, closer func() searchMentionCloser, page *pag
 	if len(page.TitleSpans) == 0 {
 		return
 	}
-	for index := range page.TitleSpans {
-		page.TitleSpans[index].Text = oneMarkPerMention(page.TitleSpans[index].Text)
-	}
 	page.Title = spelledName(page.TitleSpans)
 }
 
 // publicTitlesSpansAsRead is, of the pages, each whose title is spelled by
 // a name holding a mention of any kind — a custom emoji's too — that name's
-// spans as their visitor reads them (publicSpansAsRead): their screen draws
+// spans as their visitor reads them (nameSpansAsRead): their screen draws
 // its emoji and says its mentions by them, as a member's does
 // (TitleWithCustomEmoji.tsx).
 func publicTitlesSpansAsRead(app core.App, closer func() searchMentionCloser, pageIDs []string) map[string][]graphTextSpan {
@@ -140,7 +100,7 @@ func publicTitlesSpansAsRead(app core.App, closer func() searchMentionCloser, pa
 	for _, id := range named {
 		spans, _ := pageNameSpans(app, id)
 		if len(spans) > 0 {
-			titles[id], _ = publicSpansAsRead(spans, closer)
+			titles[id], _ = nameSpansAsRead(spans, closer)
 		}
 	}
 	return titles
@@ -157,7 +117,7 @@ func publicNameSpansAsRead(closer func() searchMentionCloser, title string, span
 	if !held || spelledName(spans) != title {
 		return nil
 	}
-	read, _ := publicSpansAsRead(spans, closer)
+	read, _ := nameSpansAsRead(spans, closer)
 	return read
 }
 
@@ -168,12 +128,6 @@ func publicSpanValues(spans []graphTextSpan) []any {
 		values[index] = publicTextSpanValue(span)
 	}
 	return values
-}
-
-// publicNameAsRead is a database's name, as written with its spans, as a
-// visitor reads it.
-func publicNameAsRead(closer func() searchMentionCloser, title string, spans []graphTextSpan) string {
-	return oneMarkPerMention(databaseNameAsRead(closer, title, spans))
 }
 
 // publicSummariesAsRead puts the titles of the pages a public page lists —
@@ -193,7 +147,6 @@ func publicSummariesAsRead(app core.App, closer func() searchMentionCloser, summ
 	pageTitlesAsReadBy(app, closer, titles, true)
 	spans := publicTitlesSpansAsRead(app, closer, ids)
 	for index := range summaries {
-		summaries[index].Title = oneMarkPerMention(summaries[index].Title)
 		if read := spans[summaries[index].ID]; len(read) > 0 {
 			summaries[index].TitleSpans = read
 			summaries[index].Title = spelledName(read)
@@ -267,12 +220,13 @@ func publicGraphNamesAsRead(items []graphReadItem, closer func() searchMentionCl
 	for _, item := range items {
 		switch item.Kind {
 		case graphReadKindDataSource:
-			publicGraphNameAsRead(item.Value, "title", "titleSpans", closer)
-			publicGraphNameAsRead(item.Value, "description", "descriptionSpans", closer)
+			graphNameAsRead(item.Value, "title", "titleSpans", closer)
+			graphNameAsRead(item.Value, "description", "descriptionSpans", closer)
 		case graphReadKindBlock:
 			if content, ok := item.Value["content"].(map[string]any); ok {
-				publicGraphNameAsRead(content, "linkedTitle", "linkedTitleSpans", closer)
-				publicGraphNameAsRead(content, "", "pageTitleSpans", closer)
+				graphNameAsRead(content, "linkedTitle", "linkedTitleSpans", closer)
+				graphNameAsRead(content, "", "pageTitleSpans", closer)
+				databaseKeptNamesAsRead(content, closer)
 				publicStepsAsRead(content[buttonBlockStepsKey], closer)
 			}
 		case graphReadKindProperty:
@@ -280,26 +234,6 @@ func publicGraphNamesAsRead(items []graphReadItem, closer func() searchMentionCl
 				publicStepsAsRead(config[buttonPropertyStepsKey], closer)
 			}
 		}
-	}
-}
-
-// publicGraphNameAsRead is graphNameAsRead, each closed mention in one mark.
-func publicGraphNameAsRead(value map[string]any, wordsKey, spansKey string, closer func() searchMentionCloser) {
-	spans, ok := value[spansKey].([]any)
-	if !ok {
-		return
-	}
-	spelled := graphSpansWords(spans)
-	if !graphSpansAsRead(spans, closer) {
-		return
-	}
-	for _, raw := range spans {
-		if span, ok := raw.(map[string]any); ok && span[publicMentionUnavailableKey] == true {
-			span["text"] = oneMarkPerMention(stringField(span, "text"))
-		}
-	}
-	if words, plain := value[wordsKey].(string); plain && words == spelled {
-		value[wordsKey] = graphSpansWords(spans)
 	}
 }
 
@@ -328,7 +262,7 @@ func publicLinkedPagesAsRead(app core.App, closer func() searchMentionCloser, pa
 	pageTitlesAsReadBy(app, closer, titles, true)
 	for id, title := range titles {
 		if page := pages[id]; *title != page.Title {
-			page.Title = oneMarkPerMention(*title)
+			page.Title = *title
 			pages[id] = page
 		}
 	}

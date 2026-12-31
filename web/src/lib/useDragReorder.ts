@@ -55,10 +55,12 @@ const sideOf = (data: Record<string | symbol, unknown>): Side => {
  * row of another group that happens to be nearer.
  */
 export function useDragReorder(kind: string, move: (sourceId: string, targetId: string, side: Side, carried: readonly string[]) => void,
-  { axis = "vertical", live = false, gaps = false, within, band = false, reach, next, carry, placeOf, onDragStart, onMove }: {
+  { axis = "vertical", live = false, byMiddle = false, gaps = false, within, band = false, reach, next, carry, placeOf, onDragStart, onMove }: {
     axis?: "vertical" | "horizontal";
     /** The rows move live under the drag, as a menu's lists and a table's heads do. */
     live?: boolean;
+    /** A live line's rows are passed by the dragged row's own middle, not by the pointer (a board's column heads, dragReorderLive). */
+    byMiddle?: boolean;
     /** Rows laid out apart in lines (a gallery's cards): a mouse's drag lands
      * beside them too, in a line of them (landingAmongCards); a finger's, over
      * the gap beside a row inside their list, keeps the side of the row the
@@ -86,9 +88,10 @@ export function useDragReorder(kind: string, move: (sourceId: string, targetId: 
   const [over, setOver] = useState<{ id: string; side: Side } | null>(null);
   // Bindings live as long as their row element; they read the list's latest
   // rules here rather than rebinding on each render.
-  const latest = useRef({ move, next, carry, placeOf, onDragStart, onMove, live, gaps, within, band, reach, axis,
+  const latest = useRef({ move, next, carry, placeOf, onDragStart, onMove, live, byMiddle, gaps, within, band, reach, axis,
     accepts: new Map<string, (sourceId: string) => boolean>(), enabled: new Map<string, boolean>(), heads: new Set<string>() });
-  latest.current.move = move; latest.current.onDragStart = onDragStart; latest.current.onMove = onMove; latest.current.live = live; latest.current.gaps = gaps; latest.current.within = within;
+  latest.current.move = move; latest.current.onDragStart = onDragStart; latest.current.onMove = onMove; latest.current.live = live;
+  latest.current.byMiddle = byMiddle; latest.current.gaps = gaps; latest.current.within = within;
   latest.current.band = band; latest.current.reach = reach; latest.current.axis = axis; latest.current.next = next; latest.current.carry = carry; latest.current.placeOf = placeOf;
   // The rows a drag carries and the rows right after them, asked once a drag (its run doesn't change under it).
   const following = useRef<{ source: string; ids: readonly string[]; carried: ReadonlySet<string>; next: ReadonlySet<string> } | null>(null);
@@ -153,7 +156,7 @@ export function useDragReorder(kind: string, move: (sourceId: string, targetId: 
           following.current = null; carriedBy(id);
           setDragging(id); latest.current.onDragStart?.(id);
           if (!latest.current.live) return;
-          moving.current = startLiveReorder(id, liveRows(id), location.initial.input, axis);
+          moving.current = startLiveReorder(id, liveRows(id), location.initial.input, axis, latest.current.byMiddle);
         },
       }),
       dropTargetForElements({
@@ -185,10 +188,12 @@ export function useDragReorder(kind: string, move: (sourceId: string, targetId: 
     return registered;
   });
 
-  // A zone under a finger's drag lands as under a mouse's, by its group (lineLanding).
+  // A zone under a finger's drag lands as under a mouse's, by its group (lineLanding); a live list's, what its rows stand
+  // on (a board under its heads), lands where they made way.
   const zoneRef = useKeyedRefs<string>((id, element) => {
     zones.current.set(id, element);
     const land = (source: string, input: { clientX: number; clientY: number }) => {
+      if (latest.current.live) return moving.current?.landing() ?? null;
       const landing = lineLanding(source, input);
       drop.current.shown = landing ? { id: landing.target, side: landing.side } : null;
       setOver((current) => !landing ? null : current?.id === landing.target && current.side === landing.side ? current : { id: landing.target, side: landing.side });
@@ -204,6 +209,8 @@ export function useDragReorder(kind: string, move: (sourceId: string, targetId: 
         onDrag: ({ source, location }) => { land(String(source.data.id), location.current.input); },
         onDragLeave: () => { drop.current.shown = null; setOver(null); },
         onDrop: ({ source, location }) => {
+          // A live list's row standing on it has taken the drop.
+          if (latest.current.live && drop.current.taken) return;
           const sourceId = String(source.data.id), landing = land(sourceId, location.current.input);
           setOver(null);
           drop.current.taken = true;
@@ -276,7 +283,7 @@ export function useDragReorder(kind: string, move: (sourceId: string, targetId: 
         following.current = null;
         const { ids } = carriedBy(source);
         if (latest.current.live) {
-          const move = startLiveReorder(source, liveRows(source), start, latest.current.axis);
+          const move = startLiveReorder(source, liveRows(source), start, latest.current.axis, latest.current.byMiddle);
           return move ? { move, row } : null;
         }
         const others = ids.flatMap((id) => { const other = id === source ? undefined : rows.current.get(id); return other ? [other] : []; });

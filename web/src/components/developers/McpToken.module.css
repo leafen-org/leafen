@@ -98,6 +98,11 @@
   color: var(--text-default);
   cursor: pointer;
 }
+/* A tool the token can't use while it is held to pages. */
+.toolRow[data-closed] {
+  opacity: 0.45;
+  cursor: default;
+}
 .toolRow > .check {
   margin-top: 2px;
 }

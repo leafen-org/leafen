@@ -68,6 +68,8 @@ func init() {
 		"appGuestLinkId":         mcpAppGuestLinkHeld,
 		"appHookKey":             mcpAppHookHeld,
 		"appSecretName":          mcpAppSecretHeld,
+		"takeLinkId":             mcpTakeLinkHeld,
+		"bringInId":              mcpBringInHeld,
 	}
 }
 
@@ -99,6 +101,7 @@ var mcpActionPathCalled = []struct{ under, name, called string }{
 	{"/restore/kept/", "folder", "asideFolder"},
 	{"/backups/protection/", "way", "backupProtectionWay"},
 	{"/guests/links/", "linkId", "appGuestLinkId"},
+	{"/take-links/", "linkId", "takeLinkId"},
 	{"/hooks/", "hook", "appHookKey"},
 	{"/admin/apps/installs/{installId}/secrets/", "name", "appSecretName"},
 }
@@ -106,7 +109,8 @@ var mcpActionPathCalled = []struct{ under, name, called string }{
 // mcpActionPathUnsaid are the path values a question doesn't name, each with
 // what says what it is about instead.
 var mcpActionPathUnsaid = map[string]string{
-	"POST /admin/accounts/{accountId}/cleanup/{jobId}/commit {jobId}": "the account, which has one cleanup at a time, is named",
+	"POST /admin/accounts/{accountId}/cleanup/{jobId}/commit {jobId}": "the account, which has one cleanup at a time, is named, and who takes over what it owns (mcpAccountHandsOn)",
+	"POST /admin/accounts/{accountId}/cleanup/{jobId}/cancel {jobId}": "the account, which has one cleanup at a time, is named",
 }
 
 // mcpActionPathSays says a question names a route's path value, or needs not.

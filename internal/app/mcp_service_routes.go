@@ -280,6 +280,9 @@ func addMCPServiceRoute(event *core.RequestEvent) error {
 		return mcpServiceFailure(event, err)
 	}
 	input.Client = mcpServiceClient{ID: input.ClientID, Secret: input.ClientSecret}
+	if held, err := heldBeforeOutside(event, goesToWeb(addressAsAsked(input.URL))); held {
+		return err
+	}
 	// The service answers in its own time; kept after it is the one service.
 	giveTurnsBack(event.Request)
 	answer, err := AddMCPService(event.Request.Context(), event.App, userID, origin, input.mcpServiceAddition)
@@ -299,7 +302,8 @@ func mcpServiceClientMetadataRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return mcpServiceFailure(event, err)
 	}
-	event.Response.Header().Set("Cache-Control", "public, max-age=3600")
+	// It names the address it was asked at, so no cache in between keeps it for others.
+	event.Response.Header().Set("Cache-Control", "private, max-age=3600")
 	return event.JSON(http.StatusOK, mcpServiceClientMetadata(origin))
 }
 

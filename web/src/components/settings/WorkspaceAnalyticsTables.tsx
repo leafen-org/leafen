@@ -89,7 +89,7 @@ export function WorkspaceAnalyticsMembersTable({ data, busy }: { data: Workspace
             <tr key={member.userId} data-analytics-member={member.userId}>
               <td>
                 <span className={analyticsStyles.memberName} {...ownWords()}>{member.name || member.email}</span>
-                {member.name && member.email ? <span className={analyticsStyles.memberEmail}>{member.email}</span> : null}
+                {member.name && member.email ? <span className={analyticsStyles.memberEmail} {...ownWords("ltr")}>{member.email}</span> : null}
                 {member.viewHistoryHidden ? (
                   <span
                     className={analyticsStyles.hiddenMark}

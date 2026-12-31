@@ -317,7 +317,7 @@ export function useAuthenticatedBootstrap({
           // A page read ahead while they were compared stays too, and a database's name typed here (databaseNamesKept.ts).
           applySnapshot(withDatabaseNamesKept(source === "network" ? withPagesReadAhead(shownNext) : shownNext));
           // The open one of those is asked again, as the list was (pagesOutsideList.ts).
-          if (source === "network") { madeHere.listed(); recheckPageOutsideList(activeSession, requestedPageIdFromLocation(), setData); }
+          if (source === "network") { madeHere.listed(); follow.listedWhole(next); recheckPageOutsideList(activeSession, requestedPageIdFromLocation(), setData); }
           setListSettled(source === "network");
           shownPrincipalId.current = activeSession.user.id;
           onStatus(source === "cache" ? i18next.t("syncStatusBadge:status.openingFromCache") : i18next.t("syncStatusBadge:status.synced"));

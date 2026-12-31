@@ -112,6 +112,10 @@ export function writeServiceWorkerPrecache(dist) {
     ...Object.keys(viteManifest).filter((key) => /(?:^|\/)src\/emojiNames\/[^/]+\.json$/.test(key)),
   ]);
   includeManifestEntry(entryKey, assets, true, new Set(), deferredLanguageEntries);
+  // What draws a diagram is built apart (vite.config.ts), so the manifest names none of it.
+  const diagramAssets = readdirSync(resolve(dist, 'assets')).filter((name) => /^diagram-.*\.js$/.test(name)).map((name) => `/assets/${name}`);
+  if (diagramAssets.length === 0) throw new Error('The build wrote no code that draws a diagram; name its files as vite.config.ts does now.');
+  for (const asset of diagramAssets) assets.add(asset);
   const fontFormatSelection = planOfflineFontFormatSelection(viteManifest, assets, bootAssets);
   for (const asset of fontFormatSelection.removedAssets) assets.delete(asset);
 

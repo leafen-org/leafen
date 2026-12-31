@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 
 import { api } from "../../api";
 import { LeafenApiError } from "../../apiTransport";
+import { WayTrans } from "@/lib/WayTrans";
 import { errorField } from "@/lib/errorField";
 import { newId } from "../../lib/ids";
 import { usePageNames } from "@/lib/pageNames";
@@ -168,7 +169,7 @@ export function NotionAuthorizationPage({ authorizationRequest, session }: { aut
         {request ? (
           <>
             <p className={styles.intro}>
-              <Trans t={t} i18nKey="notionConsent.intro" values={{ client: request.clientName }}
+              <WayTrans t={t} i18nKey="notionConsent.intro" values={{ client: request.clientName }}
                 components={{ client: <span className={styles.clientName} /> }} />
             </p>
             {workspaces.length > 1 ? (

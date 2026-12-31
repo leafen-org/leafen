@@ -1,44 +1,5 @@
+import { hoverOnHoverDevices } from "../shared-web/build/hoverOnHoverDevices.mjs";
 import { composedCopiesDropped } from "./scripts/composed-sheets-once.mjs";
-
-// Hover styles apply where the pointer hovers: under (hover: none) a phone's
-// tap counts as a hover, and iOS keeps a tap from pressing anything when the
-// hover shows something new — a row's tools, a block's handle — so the first
-// tap on an inbox row only showed its tools. Every rule's :hover selectors go
-// under @media (hover: hover), next to the rule they came from; what a touch
-// screen shows of such tools is the [data-touch="true"] rules'
-// (src/lib/screenKind.ts). A rule already written under (hover: none) stays
-// where it is: it is a touch screen's own, the grey cell a few controls keep
-// after a tap (src/app/touchHoverCells.css) — a colour only,
-// which iOS does not hold the tap for.
-function hoverOnHoverDevices() {
-  const moved = new WeakSet();
-  const move = (rule, AtRule) => {
-    if (moved.has(rule) || !rule.selector.includes(":hover")) return;
-    for (let parent = rule.parent; parent; parent = parent.parent) {
-      if (parent.type === "atrule" && /(?:^|[\s(])hover:\s*(?:hover|none)/u.test(parent.params)) return;
-    }
-    // ":not(:hover)" is what is not hovered, a touch screen's every element too.
-    const hovering = rule.selectors.filter((selector) => selector.replace(/:not\([^()]*:hover[^()]*\)/gu, "").includes(":hover"));
-    if (!hovering.length) return;
-    const copy = rule.clone({ selectors: hovering });
-    moved.add(copy);
-    const media = new AtRule({ name: "media", params: "(hover: hover)" });
-    media.append(copy);
-    rule.after(media);
-    const rest = rule.selectors.filter((selector) => !hovering.includes(selector));
-    if (rest.length) rule.selectors = rest;
-    else rule.remove();
-  };
-  return {
-    postcssPlugin: "leafen-hover-on-hover-devices",
-    // The whole sheet as it leaves, after the CSS modules step has made its
-    // own changes, so nothing that step brings in ships untransformed.
-    OnceExit(root, { AtRule }) {
-      root.walkRules((rule) => move(rule, AtRule));
-    },
-  };
-}
-hoverOnHoverDevices.postcss = true;
 
 // Heights follow the window a person sees: an iPhone home screen app measures
 // 100vh as the whole screen, status bar too (874px for an 812px window),
@@ -117,5 +78,6 @@ function keysRingAsFocusVisible() {
 }
 keysRingAsFocusVisible.postcss = true;
 
-// First the copies of composed files leave the sheet (composed-sheets-once.mjs).
+// First the copies of composed files leave the sheet (composed-sheets-once.mjs). Hover styles go where the pointer hovers
+// (shared-web/build/hoverOnHoverDevices.mjs), as every service's do.
 export default { plugins: [composedCopiesDropped(), keysRingAsFocusVisible(), hoverOnHoverDevices(), heightsOfTheWindow()] };

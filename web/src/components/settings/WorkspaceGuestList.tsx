@@ -6,21 +6,26 @@ import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { ReadFailed } from "@/components/ReadFailed";
 import { SidebarActionMenu, type SidebarMenuRow } from "@/components/sidebar/SidebarActionMenu";
 import { ArrowDown, ArrowUp, DotsHorizontal, HandPalmIcon, UpgradeCircleIcon, UserCirclePlusIcon } from "@/icons/leafen";
+import { readGuestLeftOpen } from "@/lib/guestLeftOpen";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import { useAccessRevision } from "@/lib/workspaceChangeCheck";
 import { workspaceGuestKey } from "@/lib/workspaceGuestKey";
+import { unknownPersonLabel } from "@/lib/peopleDirectory";
 import type { Session, Workspace } from "@/types";
 import type { WorkspaceGuestDirectoryItem, WorkspaceGuestDirectoryResponse } from "@/workspaceMembershipWire.generated";
 import { useSidebarLayout } from "@/components/shell/AppShell";
+import { GuestLeftOpenLine, GuestLeftOpenLinks } from "./GuestLeftOpen";
+import { SettingsSectionIcon } from "./settingsWindowLabels";
 import { WorkspaceGuestPagesButton } from "./WorkspaceGuestPagesMenu";
 import { WorkspaceGuestPhoneList } from "./WorkspaceGuestPhoneList";
 import guestStyles from "./WorkspaceGuestList.module.css";
 import tableStyles from "./WorkspaceMemberTable.module.css";
 import { styles } from "./workspaceSettingsOverviewStyles";
+import { LinePieces } from "@/components/LinePieces";
 import { ownWords } from "@/lib/textDirection";
 
 function guestLabel(guest: WorkspaceGuestDirectoryItem) {
-  return guest.displayName.trim() || guest.email.trim() || guest.userId;
+  return guest.displayName.trim() || guest.email.trim() || unknownPersonLabel();
 }
 
 /**
@@ -32,7 +37,7 @@ function guestLabel(guest: WorkspaceGuestDirectoryItem) {
  * workspace shared with them. A phone lists them as its members
  * (WorkspaceGuestPhoneList).
  */
-export function WorkspaceGuestList({ session, workspace, query, canManage, onCount, onUpgrade }: {
+export function WorkspaceGuestList({ session, workspace, query, canManage, onCount, onUpgrade, onOpenApp }: {
   session: Session;
   workspace: Workspace;
   query: string;
@@ -41,6 +46,8 @@ export function WorkspaceGuestList({ session, workspace, query, canManage, onCou
   onCount(count: number | null): void;
   /** Makes these guests members; missing while members can't be added. */
   onUpgrade?(guests: WorkspaceGuestDirectoryItem[]): void;
+  /** Opens an app's row in 연결, for one who may change it there. */
+  onOpenApp?(userId: string): void;
 }) {
   const { t, i18n } = useTranslation(["workspaceSettingsDialog", "common"]);
   const { phone } = useSidebarLayout(true);
@@ -53,6 +60,7 @@ export function WorkspaceGuestList({ session, workspace, query, canManage, onCou
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
   const menuTrigger = useRef<HTMLButtonElement>(null);
+  const asking = useRef(false);
   const key = `${session.user.id}:${session.sessionId ?? ""}:${workspace.id}`;
   // Every window of the guests, each shown as it comes, read again when who
   // is here changes (the workspace's change check).
@@ -95,11 +103,20 @@ export function WorkspaceGuestList({ session, workspace, query, canManage, onCou
   }, [descending, guests, i18n.language, normalized]);
 
   async function remove(chosen: WorkspaceGuestDirectoryItem[]) {
-    if (chosen.length === 0 || !await confirmAction({
+    if (chosen.length === 0 || asking.current) return;
+    asking.current = true;
+    // What stays open to them is read first, so the question says it as it is.
+    const left = await readGuestLeftOpen(session, workspace.id, chosen.map(workspaceGuestKey));
+    const { webLinks, guestLinks } = left.get();
+    const links = webLinks.length + guestLinks.length > 0;
+    const answer = await confirmAction({
       message: chosen.length === 1 ? t("guestRemoveConfirmOne", { name: guestLabel(chosen[0]) })
         : t("guestRemoveConfirmMany", { count: chosen.length }),
-      detail: t("guestRemoveConfirmDetail"), confirmLabel: t("guestRemoveAction"), danger: true,
-    })) return;
+      detail: <GuestLeftOpenLine store={left} />, box: links ? <GuestLeftOpenLinks store={left} /> : undefined, roomy: links,
+      confirmLabel: t("guestRemoveAction"), danger: true,
+    });
+    asking.current = false;
+    if (!answer) return;
     setBusy(true);
     setActionError("");
     try {
@@ -131,8 +148,8 @@ export function WorkspaceGuestList({ session, workspace, query, canManage, onCou
     );
   }
   // An app's account installed as a guest is named as the app it is and
-  // managed with the workspace's connections, not as a person: no tick, no
-  // actions of its own.
+  // managed with the workspace's connections, not as a person: no tick, and
+  // its one action opens its row there.
   const labelOf = (guest: WorkspaceGuestDirectoryItem) => guest.app ? t("appAccountName", { name: guestLabel(guest) }) : guestLabel(guest);
   const people = shown.filter((guest) => !guest.app);
   const ticked = people.filter((guest) => selected.has(workspaceGuestKey(guest)));
@@ -146,7 +163,10 @@ export function WorkspaceGuestList({ session, workspace, query, canManage, onCou
     return next;
   });
   const menuGuest = menuFor ? guests.find((guest) => workspaceGuestKey(guest) === menuFor) : undefined;
-  const guestActions = (guest: WorkspaceGuestDirectoryItem): SidebarMenuRow[] => [
+  const guestActions = (guest: WorkspaceGuestDirectoryItem): SidebarMenuRow[] => guest.app ? onOpenApp ? [
+    { key: "manage", label: t("appAccountManage"), icon: <SettingsSectionIcon section="integrations" />, next: true,
+      run: () => { setMenuFor(null); onOpenApp(guest.userId); } },
+  ] : [] : [
     ...(onUpgrade ? [{ key: "upgrade", label: t("guestUpgradeToMember"), title: t("guestUpgradeTooltip"),
       icon: <UpgradeCircleIcon size="regular" aria-hidden="true" />, run: () => { setMenuFor(null); onUpgrade([guest]); } }] : []),
     { key: "remove", label: t("memberRemoveFromWorkspace"), danger: true, separatorBefore: Boolean(onUpgrade),
@@ -204,7 +224,7 @@ export function WorkspaceGuestList({ session, workspace, query, canManage, onCou
             const dimmed = busy || isTicked;
             return (
               <div key={guestKey} role="row" className={guestStyles.row} data-manage={canManage ? "true" : "false"}
-                data-workspace-guest={guestKey}>
+                data-workspace-guest={guestKey} data-muted={guest.suspended ? "true" : undefined}>
                 {canManage ? (
                   <div role="cell" className={guestStyles.checkCell}>
                     {guest.app ? null : <input type="checkbox" className={guestStyles.checkbox} checked={isTicked} aria-label={t("guestSelect", { name: label })}
@@ -212,10 +232,10 @@ export function WorkspaceGuestList({ session, workspace, query, canManage, onCou
                   </div>
                 ) : null}
                 <div role="cell" className={tableStyles.userCell}>
-                  <PersonAvatar className={tableStyles.avatar} userId={guest.userId || undefined} name={label} size={28} />
+                  <PersonAvatar className={tableStyles.avatar} userId={guest.userId || undefined} name={label} size={28} suspended={guest.suspended} />
                   <span className={styles.memberText}>
                     <strong {...ownWords()}>{label}</strong>
-                    <span className={tableStyles.userSub}>{guest.app ? t("appAccountGuest") : guest.userId ? guest.email : t("guestEmailInvite")}</span>
+                    <span className={tableStyles.userSub}><LinePieces pieces={[guest.suspended ? t("managedUsersSuspended") : "", guest.app ? t("appAccountGuest") : guest.userId ? guest.email : t("guestEmailInvite")]} /></span>
                   </span>
                 </div>
                 <div role="cell" className={tableStyles.cell}>
@@ -224,7 +244,7 @@ export function WorkspaceGuestList({ session, workspace, query, canManage, onCou
                 </div>
                 {canManage ? (
                   <div role="cell" className={guestStyles.endCell}>
-                    {guest.app ? null : <button type="button" className={guestStyles.moreButton} aria-label={t("guestActions", { name: label })}
+                    {guest.app && !onOpenApp ? null : <button type="button" className={guestStyles.moreButton} aria-label={t("guestActions", { name: label })}
                       aria-haspopup="menu" aria-expanded={menuFor === guestKey} disabled={dimmed} data-workspace-guest-actions
                       onClick={(event) => { menuTrigger.current = event.currentTarget; setMenuFor(menuFor === guestKey ? null : guestKey); }}>
                       <DotsHorizontal size="regular" aria-hidden="true" />
@@ -238,7 +258,7 @@ export function WorkspaceGuestList({ session, workspace, query, canManage, onCou
       </div>
       {menuGuest ? (
         <SidebarActionMenu button={menuTrigger} rows={menuRows} width={320}
-          label={t("guestActions", { name: guestLabel(menuGuest) })} close={() => setMenuFor(null)}
+          label={t("guestActions", { name: labelOf(menuGuest) })} close={() => setMenuFor(null)}
           data={{ "data-workspace-guest-menu": "" }} />
       ) : null}
     </div>

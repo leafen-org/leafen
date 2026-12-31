@@ -219,7 +219,7 @@ func mcpVersionSourceOf(
 				continue
 			}
 		}
-		shown, err := sight.rawPropertyConfig(sourceID, property.Type, property.Config)
+		shown, err := sight.rawPropertyConfig(sourceID, property.ID, property.Type, property.Config)
 		if err != nil {
 			return mcpVersionSource{}, err
 		}

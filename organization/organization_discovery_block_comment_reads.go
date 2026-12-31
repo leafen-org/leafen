@@ -2,40 +2,88 @@ package organization
 
 import (
 	"encoding/json"
-	"errors"
+	"maps"
+	"strings"
 
 	leafen "leafen.org/leafen/internal/app"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"github.com/reearth/ygo/crdt"
 )
 
-// A block window and a comment window read the workspace's next blocks
-// (comments) after the cursor in ID order, along the workspace's index of
-// them, and then leave out those not on one of its pages or, unless the trash
-// is asked for, on a page in the trash. The trash is read once for each page
+// A comment window reads the workspace's next comments after the cursor in ID
+// order, along the workspace's index of them, and a block window its next
+// blocks page by page (nextOrganizationDiscoveryBlocks); both then leave out
+// those not on one of its pages or, unless the trash is asked for, on a page in
+// the trash. The trash is read once for each page
 // the window's items are on, not for each item nor for the items after the
 // window, so a window's work follows what it reads however much the workspace
-// holds, and the write it is taken in stays short. A window's count is the
+// holds. A window's count is the
 // items it read, kept or not, as the page window's is, so a window of items
 // all left out still moves the cursor on.
 
+// organizationDiscoveryBlockPagesPerTurn bounds how many pages one turn reads
+// blocks of: each has its document and its history read.
+const organizationDiscoveryBlockPagesPerTurn = 20
+
+// organizationDiscoveryDocumentMostBytes is the largest document of a page a
+// turn reads the words of; those of a larger one are told as unread.
+const organizationDiscoveryDocumentMostBytes = 8 << 20
+
+// nextOrganizationDiscoveryBlocks are the workspace's next blocks after the
+// cursor, "page|type|block" of the last one read, and the cursor after them;
+// more says whether any may be left. They come page by page, along the page's
+// index of them: in the order of their IDs, which are made at random, a window
+// had a block of each of as many pages, and every page's document was read
+// again for almost each of its blocks.
+func nextOrganizationDiscoveryBlocks(app core.App, workspaceID, cursor string, doing organizationDiscoveryNow) (read []organizationDiscoveryBlockCandidate, after string, more bool, err error) {
+	page, rest, _ := strings.Cut(cursor, "|")
+	blockType, block, _ := strings.Cut(rest, "|")
+	for range organizationDiscoveryBlockPagesPerTurn {
+		room := leafen.OrganizationDiscoveryItemsPerTurn - len(read)
+		if page != "" {
+			rows := []organizationDiscoveryBlockCandidate{}
+			if err := app.DB().NewQuery(`
+				SELECT [[id]],[[page_id]],[[type]],[[content]],[[parent_id]],[[position]],[[created_by]],[[created]],[[updated]]
+				FROM {{leafen_blocks}} INDEXED BY [[idx_leafen_blocks_search_projection]]
+				WHERE [[page_id]]={:page} AND ([[type]],[[id]])>({:type},{:block}) AND [[workspace_id]]={:workspaceId}
+				ORDER BY [[type]],[[id]] LIMIT {:limit}
+			`).Bind(dbx.Params{"page": page, "type": blockType, "block": block, "workspaceId": workspaceID, "limit": room}).All(&rows); err != nil {
+				return nil, "", false, err
+			}
+			if read = append(read, rows...); len(rows) == room {
+				last := rows[len(rows)-1]
+				return read, page + "|" + last.Type + "|" + last.ID, true, nil
+			}
+		}
+		next, found, err := doing.nextPage(app, workspaceID, page, `EXISTS (
+			SELECT 1 FROM {{leafen_blocks}} [[held]] INDEXED BY [[idx_leafen_blocks_search_projection]] WHERE [[held]].[[page_id]]=[[page]].[[id]])`,
+			dbx.Params{}, false)
+		if err != nil {
+			return nil, "", false, err
+		}
+		if !found {
+			return read, "", false, nil
+		}
+		page, blockType, block = next, "", ""
+	}
+	// The page found last waits for the next window, whole.
+	return read, page + "||", true, nil
+}
+
 // readOrganizationDiscoveryBlocks reads the workspace's next blocks after the
 // cursor and keeps those on its pages out of the trash, or on any of its
-// pages when the trash is asked for.
+// pages when the trash is asked for, each with what it says whatever its type
+// (leafen.BlocksWords) and who last changed it (leafen.BlocksAuthors). Its
+// count is ItemsPerTurn while blocks may be left, else 0, as the window reads
+// them. Last are those asked for, or on a page taken whole, whose words
+// couldn't be read, which the file says the number of (organizationDiscoveryUnread).
 func readOrganizationDiscoveryBlocks(
-	app core.App, payload organizationDiscoveryExportJobPayload, workspace organizationDiscoveryWorkspace,
-) ([]discoveryItem, int, string, error) {
-	read := []organizationDiscoveryBlockCandidate{}
-	err := app.DB().NewQuery(`
-		SELECT [[id]],[[page_id]],[[type]],[[content]],[[created_by]],[[created]],[[updated]]
-		FROM {{leafen_blocks}}
-		WHERE [[workspace_id]]={:workspaceId} AND [[id]]>{:after}
-		ORDER BY [[id]] LIMIT {:limit}
-	`).Bind(discoveryCandidateParams(payload, workspace)).All(&read)
+	app core.App, payload organizationDiscoveryExportJobPayload, workspace organizationDiscoveryWorkspace, doing organizationDiscoveryNow,
+) ([]discoveryItem, int, string, []discoveryItem, error) {
+	read, after, more, err := nextOrganizationDiscoveryBlocks(app, workspace.ID, payload.EntityCursor, doing)
 	if err != nil {
-		return nil, 0, "", err
+		return nil, 0, "", nil, err
 	}
 	onPages := make([]string, 0, len(read))
 	for _, row := range read {
@@ -43,7 +91,7 @@ func readOrganizationDiscoveryBlocks(
 	}
 	pages, err := organizationDiscoveryPagesOf(app, onPages, payload.Filter.IncludeTrashed)
 	if err != nil {
-		return nil, 0, "", err
+		return nil, 0, "", nil, err
 	}
 	rows := make([]organizationDiscoveryBlockCandidate, 0, len(read))
 	for _, row := range read {
@@ -51,105 +99,64 @@ func readOrganizationDiscoveryBlocks(
 			rows = append(rows, row)
 		}
 	}
-	pageIDs := make([]string, 0, len(rows))
+	onPage, madeBy := map[string][]leafen.WordedBlock{}, map[string]map[string]string{}
 	for _, row := range rows {
-		if row.Type == "paragraph" {
-			pageIDs = append(pageIDs, row.PageID)
+		if madeBy[row.PageID] == nil {
+			madeBy[row.PageID] = map[string]string{}
+		}
+		madeBy[row.PageID][row.ID] = row.CreatedBy
+		onPage[row.PageID] = append(onPage[row.PageID], leafen.WordedBlock{ID: row.ID, Type: row.Type, Content: row.Content})
+	}
+	// A page's document is read by itself, and let go before the next one's.
+	words, unread, authors := map[string]leafen.BlockSaid{}, map[string]bool{}, map[string]leafen.ItemAuthors{}
+	for pageID, blocks := range onPage {
+		said, missed, err := leafen.BlocksWords(app, pageID, blocks, organizationDiscoveryDocumentMostBytes)
+		if err != nil {
+			return nil, 0, "", nil, err
+		}
+		maps.Copy(words, said)
+		people, err := leafen.BlocksAuthors(app, pageID, madeBy[pageID])
+		if err != nil {
+			return nil, 0, "", nil, err
+		}
+		maps.Copy(authors, people)
+		for _, id := range missed {
+			unread[id] = true
 		}
 	}
-	storedDocuments, err := leafen.LoadMaterializedYgoDocumentsBounded(
-		app, pageIDs, leafen.OrganizationDiscoveryItemsPerTurn, leafen.OrganizationDiscoveryMaximumBytes,
-	)
-	if errors.Is(err, leafen.ErrYgoMaterializedBatchLimit) {
-		return nil, 0, "", errOrganizationDiscoveryTooLarge
-	}
-	if err != nil {
-		return nil, 0, "", err
-	}
-	documents := make(map[string]*crdt.Doc, len(storedDocuments))
-	for pageID, stored := range storedDocuments {
-		document := crdt.New()
-		if err := crdt.ApplyUpdateV1(document, stored.State, nil); err != nil {
-			return nil, 0, "", err
-		}
-		documents[pageID] = document
-	}
-	items := make([]discoveryItem, 0, len(rows))
+	items, missed := make([]discoveryItem, 0, len(rows)), []discoveryItem{}
 	for _, row := range rows {
-		content := map[string]any{"plainText": "", "block": discoveryJSONValue(row.Content)}
-		if document := documents[row.PageID]; row.Type == "paragraph" && document != nil {
-			content["plainText"] = document.GetText(leafen.YgoBlockTextRootPrefix + row.ID).ToString()
+		content := map[string]any{"plainText": words[row.ID].Words, "block": discoveryJSONValue(row.Content), "blockType": row.Type, "position": row.Position}
+		if row.ParentID != "" {
+			content["parentBlockId"] = row.ParentID
+		}
+		if links := words[row.ID].Links; len(links) > 0 {
+			content[discoveryLinksKey] = links
+		}
+		if unread[row.ID] {
+			content["textUnread"] = true
 		}
 		item := discoveryItem{
 			Type: "block", ID: row.ID, OrganizationID: payload.OrganizationID,
 			WorkspaceID: workspace.ID, WorkspaceName: workspace.Name, PageID: row.PageID,
 			CustodianUserIDs: discoveryCustodians(row.CreatedBy),
 			CreatedAt:        discoveryMillis(row.Created), UpdatedAt: discoveryMillis(row.Updated),
-			Content: content,
+			discoveryAuthors: discoveryAuthorsOf(authors[row.ID], discoveryMillis(authors[row.ID].EditedAt)),
+			Content:          content,
 		}
-		if organizationDiscoveryMatches(item, payload.Filter) {
+		if doing.takes(&item, payload.Filter) {
 			items = append(items, item)
 		}
-	}
-	return items, len(read), discoveryLastBlockID(read), nil
-}
-
-// readOrganizationDiscoveryComments reads the workspace's next comments after
-// the cursor and keeps those on its pages out of the trash, a database item's
-// with its item out of it too, or those on any of its pages when the trash is
-// asked for.
-func readOrganizationDiscoveryComments(
-	app core.App, payload organizationDiscoveryExportJobPayload, workspace organizationDiscoveryWorkspace,
-) ([]discoveryItem, int, string, error) {
-	read := []organizationDiscoveryCommentCandidate{}
-	err := app.DB().NewQuery(`
-		SELECT [[id]],[[page_id]],[[target_kind]],[[target_id]],[[block_id]],[[author_id]],
-			[[body_json]],[[created_at]],[[updated_at]]
-		FROM {{leafen_comments}}
-		WHERE [[workspace_id]]={:workspaceId} AND [[id]]>{:after}
-		ORDER BY [[id]] LIMIT {:limit}
-	`).Bind(discoveryCandidateParams(payload, workspace)).All(&read)
-	if err != nil {
-		return nil, 0, "", err
-	}
-	onPages := make([]string, 0, 2*len(read))
-	for _, row := range read {
-		onPages = append(onPages, row.PageID)
-		if row.TargetKind == leafen.CommentTargetDatabaseRow {
-			onPages = append(onPages, row.TargetID)
+		// Of a page taken whole those asked for were counted as it was found.
+		if unread[row.ID] && organizationDiscoveryAskedOf(item, payload.Filter) != doing.whole {
+			missed = append(missed, item)
 		}
 	}
-	pages, err := organizationDiscoveryPagesOf(app, onPages, payload.Filter.IncludeTrashed)
-	if err != nil {
-		return nil, 0, "", err
+	count := 0
+	if more {
+		count = leafen.OrganizationDiscoveryItemsPerTurn
 	}
-	rows := make([]organizationDiscoveryCommentCandidate, 0, len(read))
-	for _, row := range read {
-		if pages.holdsComment(row, workspace.ID) {
-			rows = append(rows, row)
-		}
-	}
-	items := make([]discoveryItem, 0, len(rows))
-	for _, row := range rows {
-		logicalPageID := row.PageID
-		if row.TargetKind == leafen.CommentTargetDatabaseRow {
-			logicalPageID = row.TargetID
-		}
-		item := discoveryItem{
-			Type: "comment", ID: row.ID, OrganizationID: payload.OrganizationID,
-			WorkspaceID: workspace.ID, WorkspaceName: workspace.Name, PageID: logicalPageID,
-			CustodianUserIDs: discoveryCustodians(row.AuthorID),
-			CreatedAt:        discoveryDateTime(row.CreatedAt), UpdatedAt: discoveryDateTime(row.UpdatedAt),
-			Content: map[string]any{
-				"body": discoveryJSONValue(row.BodyJSON), "targetKind": row.TargetKind,
-				"blockId": row.BlockID,
-			},
-		}
-		if organizationDiscoveryMatches(item, payload.Filter) {
-			items = append(items, item)
-		}
-	}
-	return items, len(read), discoveryLastCommentID(read), nil
+	return items, count, after, missed, nil
 }
 
 // organizationDiscoveryWindowPage is a page a window's items are on: its

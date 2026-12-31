@@ -9,7 +9,11 @@ import { usePageSharingRevision } from "./pageSharingEvents";
 import { keepRowPageReads, readKeptRowPage } from "./keptRowPage";
 import type { KeptRowPage } from "./localFirstProductCache";
 import { afterNextPaint } from "./afterPress";
-import type { Session } from "@/types";
+import { pageMapOf } from "./pageIndex";
+import { parentChain } from "./parentChain";
+import { useProductPagesSelect } from "@/components/product/productPagesStore";
+import type { Page, Session } from "@/types";
+import { webLinkOpens } from "./pageTurnedOff";
 
 /** How far a page reaches, for its share button: only its reader, people it is shared with, everyone in its workspace, anyone with a web link, or a published site. */
 export type PageReach = "private" | "people" | "workspace" | "web" | "site";
@@ -26,13 +30,36 @@ const lastKnown = new Map<string, PageReach>();
 // (heldByAnotherNow).
 const anothersPrivate = new Map<string, boolean>();
 
-function noteHolder(state: PublicMutationState) {
+// Each page's address on the site it is on the web by, its own or that of a page above it, "" for none, as its
+// summary last said, for each person: the bar over the page reads it here (usePageSiteHeard).
+const sitesHeard = new Map<string, string>();
+const siteListeners = new Set<() => void>();
+const siteKey = (session: Session, pageId: string) => `${session.user.id}\u0000${pageId}`;
+
+function noteSummary(session: Session, state: PublicMutationState) {
   anothersPrivate.set(state.pageId, Boolean(state.accessOwner?.privatePage && !state.accessOwner.isCurrent));
+  const key = siteKey(session, state.pageId), path = state.sitePath ?? "";
+  if (sitesHeard.get(key) === path) return;
+  sitesHeard.set(key, path);
+  for (const listener of siteListeners) listener();
 }
 
-/** A page's reach as its sharing summary says. */
+const followSites = (listener: () => void) => {
+  siteListeners.add(listener);
+  return () => { siteListeners.delete(listener); };
+};
+
+/**
+ * A page's address on the site it is on the web by, as the summary its share
+ * button reads last said it: undefined until it has, "" for a page on none.
+ */
+export function usePageSiteHeard(session: Session, pageId: string): string | undefined {
+  return useSyncExternalStore(followSites, () => sitesHeard.get(siteKey(session, pageId)), () => undefined);
+}
+
+/** A page's reach as its sharing summary says: how far it opens now, a web link kept shut by the organization or its teamspace opening it to no one. */
 function reachOf(state: PublicMutationState): PageReach {
-  return state.site?.published ? "site" : state.webSharingEnabled || state.inheritedWebLink ? "web"
+  return state.published ?? state.site?.published ? "site" : webLinkOpens(state) ? "web"
     : state.workspacePermission || state.workspaceInheritedRole ? "workspace" : state.onlyReaderOpens === true ? "private" : "people";
 }
 
@@ -101,8 +128,8 @@ export function usePageReach(session: Session | undefined | null, pageId: string
   // Read only as the page opened, a page shared with everyone by an agent kept "개인 페이지" and the lock over it
   // until the tab was reloaded (2026-12-02), while its open share window already followed the change.
   const sharedElsewhere = usePageSharingRevision();
-  // And once a page moved from this tab (notePageMovedHere).
-  const moved = useSyncExternalStore(followMoves, () => movedHere, () => 0);
+  // And once a page moved from this tab (notePageMovedHere), or it, or one above it, from anywhere else.
+  const moved = useSyncExternalStore(followMoves, () => movedHere, () => 0), place = usePlaceMoves(pageId);
   const [changes, setChanges] = useState(0);
   useEffect(() => {
     const changed = () => setChanges(count => count + 1);
@@ -129,7 +156,7 @@ export function usePageReach(session: Session | undefined | null, pageId: string
       ({ state }) => {
         if (controller.signal.aborted) return;
         answered = true;
-        noteHolder(state);
+        noteSummary(session, state);
         heard(session, { pageId, value: reachOf(state) }, asked);
       },
       (error: unknown) => {
@@ -140,8 +167,41 @@ export function usePageReach(session: Session | undefined | null, pageId: string
       },
     );
     return () => controller.abort();
-  }, [session, pageId, revision, changes, sharedElsewhere, moved]);
+  }, [session, pageId, revision, changes, sharedElsewhere, moved, place]);
   return onlyReader && onlyReader.pageId === pageId ? onlyReader.value : pageId ? lastKnown.get(pageId) : undefined;
+}
+
+/**
+ * A page and the pages above it, nearest first, as the page list has them, "/"
+ * after the one at the top; it stops short at one the list hasn't brought yet,
+ * and is "" for a page it doesn't list.
+ */
+function placeOf(pages: readonly Page[] | undefined, pageId: string | undefined) {
+  if (!pages || !pageId) return "";
+  const byId = pageMapOf(pages), climb = parentChain(pageId), place: string[] = [];
+  for (let at = byId.get(pageId); at; at = byId.get(at.parentId ?? "")) {
+    place.push(at.id);
+    if (!at.parentId) place.push("/");
+    else if (!climb(at.parentId)) break;
+    else if (!byId.has(at.parentId)) place.push(at.parentId);
+  }
+  return place.join(" ");
+}
+
+/**
+ * How many times a page, or a page above it, was put elsewhere while it was
+ * shown: a page put under a published one, or one open to its workspace, by
+ * an agent or on another device reaches as far as that one from then on. The
+ * pages above it coming with the rest of the list are no move of it.
+ */
+function usePlaceMoves(pageId: string | undefined) {
+  const place = useProductPagesSelect((pages) => placeOf(pages?.pages, pageId));
+  const [seen, setSeen] = useState({ pageId, place, moves: 0 });
+  if (seen.pageId !== pageId || (place && seen.place !== place)) {
+    const more = seen.pageId !== pageId || !seen.place || place.startsWith(seen.place) || seen.place.startsWith(place);
+    setSeen({ pageId, place, moves: more ? seen.moves : seen.moves + 1 });
+  }
+  return seen.moves;
 }
 
 // What this device kept of a page, read once for the readers of its reach
@@ -189,7 +249,7 @@ async function readReach(session: Session, pageId: string, asked: number, known:
   try {
     const { state } = await answeredUnlessAway(publicMutationService.summary(session, pageId, serverAskSignal(), true));
     const reach = reachOf(state);
-    noteHolder(state);
+    noteSummary(session, state);
     lastKnown.set(pageId, reach);
     heardAt.set(pageId, asked);
     return reach;

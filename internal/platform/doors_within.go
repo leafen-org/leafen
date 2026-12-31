@@ -18,7 +18,7 @@ import (
 // doorsBeside are the parts that open something only while another is open, and
 // stand beside that one in the manifest: written in it they would change its
 // shape, and an app that had it would lose it till the administrator came.
-var doorsBeside = map[string]string{"network.webHttp": "network.web"}
+var doorsBeside = map[string]string{"network.webHttp": "network.web", emailsDoor: "network.relay"}
 
 // errAroundShut is a part that can't be opened while the one it is in is shut.
 var errAroundShut = errors.New("the part it is in is shut")

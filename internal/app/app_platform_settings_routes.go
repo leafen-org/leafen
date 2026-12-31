@@ -102,5 +102,6 @@ func setAppSettingRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return appPlatformFailure(event, err)
 	}
+	cutAppSockets(install.ID)
 	return listAppSettingsRoute(event)
 }

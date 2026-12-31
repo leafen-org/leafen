@@ -9,7 +9,6 @@ import type { NativePageMetadataChange } from "@/lib/nativePageMetadata";
 import { pageChangeLanded } from "@/lib/pageChangeFailureWords";
 import { sendRowTrash } from "@/lib/rowTrashKept";
 import { asPartOfStep } from "@/components/editor/pageUndo";
-import { canManageNativeWorkspace } from "@/lib/nativeWorkspaceRolePolicy";
 import { drainPagePermanentDelete, sendUntilAnswered } from "@/lib/nativeTrashLifecycle";
 import { databasePagePlace, placeUnder } from "@/lib/pagePath";
 import { deleteClosedFor, pageTrashRoot, restoreClosedFor, restoresToPrivatePages } from "@/lib/pageTrash";
@@ -42,11 +41,12 @@ function aborted(signal: AbortSignal) {
 // went there with what holds it is.
 function trashedRowPage(item: DatabaseRowTrashItem, workspaceId: string): Page {
   return {
-    id: item.rowId, workspaceId, teamspaceId: "", title: item.title, untitledName: item.untitledName, content: "", revision: 0, cursor: 0,
+    id: item.rowId, workspaceId, teamspaceId: item.teamspaceId ?? "", title: item.title, untitledName: item.untitledName, content: "", revision: 0, cursor: 0,
     parentId: item.containerPageId, position: 0, isLocked: false, inTrash: true, trashedAt: item.editedAt || item.trashedAt,
     icon: item.icon, iconType: item.iconType, cover: "", coverPosition: 50, font: "default", smallText: false,
     fullWidth: false, tableOfContentsDisplay: "default", inlineCommentsDisplay: "default", backlinksDisplay: "default", pageCommentsDisplay: "default",
     createdAt: item.trashedAt, updatedAt: item.trashedAt, createdBy: "", lastEditedBy: item.trashedBy,
+    deleteClosed: item.deleteClosed,
   };
 }
 
@@ -105,15 +105,18 @@ export function AuthenticatedTrashView({
       const root = pageTrashRoot(page, (id) => byId.get(id));
       // One the trash holds with a database's page above it (a path piece, pageTrash.ts) lists as it did;
       // one its reader may not bring back isn't theirs to list.
-      if (root && byId.has(root.id) && !restoreClosedFor(page, root)) nested.set(page.id, { ...page, inTrash: true, trashedAt: page.updatedAt || root.trashedAt, deleteClosed: deleteClosedFor(page, root) });
+      if (root && byId.has(root.id) && restoreClosedFor(page, root) !== "access") {
+        nested.set(page.id, { ...page, inTrash: true, trashedAt: page.updatedAt || root.trashedAt, deleteClosed: deleteClosedFor(page, root) });
+      }
     }
     return nested;
   }, [pages, workspace.id]);
   const pagesById = pageMapOf(pages);
   // A wiki's page trashed from the sidebar is listed once, as its database's row; one in the
-  // trash its reader may not bring back isn't theirs to list (page_trash_restore_access.go).
+  // trash its reader may not edit isn't theirs to list, and one they may not put back at its
+  // teamspace's top is, its restore dim (page_trash_restore_access.go).
   const listedPages = useMemo(
-    () => [...pages.filter((page) => !rowsById.has(page.id) && !(page.inTrash && page.restoreClosed)).map((page) => nestedPages.get(page.id) ?? page),
+    () => [...pages.filter((page) => !rowsById.has(page.id) && !(page.inTrash && restoreClosedFor(page, page) === "access")).map((page) => nestedPages.get(page.id) ?? page),
       ...rowItems.map((item) => trashedRowPage(item, workspace.id))],
     [nestedPages, pages, rowItems, rowsById, workspace.id],
   );
@@ -164,7 +167,6 @@ export function AuthenticatedTrashView({
     <Suspense fallback={null}>
       <TrashView
         initialQuery={initialQuery}
-        canPermanentlyDelete={canManageNativeWorkspace(workspace)}
         pages={listedPages}
         locationOf={(page, pagesById) => {
           const row = rowsById.get(page.id);

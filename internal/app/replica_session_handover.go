@@ -13,7 +13,8 @@ import (
 // (replica_standby_handover.go), and an asking given up or made again meanwhile
 // gets no answer, which would keep this server from taking changes.
 func (session *replicationSession) handOverIfAsked(ctx context.Context, now time.Time) error {
-	if session.handingOver.IsZero() && now.Sub(session.askedAt) < replicaBeatEvery {
+	standby, _, _ := session.runner.lease.snapshot(now)
+	if session.handingOver.IsZero() && (!standby.asked() || now.Sub(session.askedAt) < replicaBeatEvery) {
 		return nil
 	}
 	session.askedAt = now
@@ -22,7 +23,6 @@ func (session *replicationSession) handOverIfAsked(ctx context.Context, now time
 	if err != nil {
 		return err
 	}
-	standby, _, _ := session.runner.lease.snapshot(now)
 	switch {
 	case session.handedOver && now.Sub(session.handingOver) <= 2*replicaHandoverWait && (!present || asked.Nonce == session.handoverNonce):
 		// Handed over: the standby takes the replica; this server waits for
@@ -35,7 +35,7 @@ func (session *replicationSession) handOverIfAsked(ctx context.Context, now time
 		return nil
 	}
 	if session.handingOver.IsZero() || asked.Nonce != session.handoverNonce {
-		session.handingOver, session.handoverNonce, session.handedOver = now, asked.Nonce, false
+		session.handingOver, session.handoverNonce, session.handedOver, session.takenAt = now, asked.Nonce, false, time.Time{}
 		session.runner.app.Logger().Warn("replica: the standby asks to take over; taking no more changes")
 	}
 	if now.Sub(session.handingOver) > 2*replicaHandoverWait {
@@ -47,19 +47,21 @@ func (session *replicationSession) handOverIfAsked(ctx context.Context, now time
 		_ = session.store.RemoveAll(scheduledBackupStoreJoin(replicaRoot(), replicaHandoverReadyName))
 		return nil
 	}
+	// Every place that takes changes hears of the pause now, not as this turn ends.
 	session.handoverPaused.Store(true)
-	// Requests that began before the pause finish first; then the
-	// databases' last changes and the files go out at once, and only once
-	// every file of then is there is the answer ready, but built-in apps',
-	// which the standby puts back itself: until then each turn looks again.
-	paused := session.handingOver.Add(time.Second)
-	if now.Before(paused) {
-		return nil
+	session.runner.notePause(session)
+	// What was let through a moment before finishes first, and all the server
+	// took goes into its databases (takenStored); then the databases' last
+	// changes and the files go out at once, and only once every file of then is
+	// there is the answer ready, but built-in apps', which the standby puts back
+	// itself: until then each turn looks again.
+	if now.Before(session.handingOver.Add(time.Second)) || !session.takenStored(ctx, now) {
+		return ctx.Err()
 	}
 	if sent, err := session.sendLastChanges(ctx); err != nil || !sent {
 		return err
 	}
-	if session.files.sending.state(now).handedAt.Before(paused) {
+	if session.files.sending.state(now).handedAt.Before(session.takenAt) {
 		session.files.sending.lookSoon()
 		return nil
 	}

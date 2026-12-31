@@ -85,15 +85,16 @@ func workspaceImportBatchLogPlaces(
 }
 
 // writeWorkspaceImportBatchLog makes the page and, for several files, opens
-// the batch on it. What stops it leaves the batch as it ended, without one.
-func (r *durableJobRunner) writeWorkspaceImportBatchLog(job storedJob, payload workspaceImportJobPayload) error {
+// the batch on it, and answers with the page's ID, "" for a batch that needs
+// none. What stops it leaves the batch as it ended, without one.
+func (r *durableJobRunner) writeWorkspaceImportBatchLog(job storedJob, payload workspaceImportJobPayload) (string, error) {
 	items := []workspaceImportBatchLogItem{}
 	if err := r.app.DB().NewQuery(`
 		SELECT [[position]],[[parent_position]],[[kind]],[[name]],[[title]],[[page_id]],[[state]],[[error_code]],[[message]],[[details]],[[file_id]]
 		FROM {{leafen_workspace_import_batch_items}}
 		WHERE [[job_id]]={:jobId} ORDER BY [[position]]
 	`).Bind(dbx.Params{"jobId": job.ID}).All(&items); err != nil {
-		return err
+		return "", err
 	}
 	zipName, files, imported, failed := "", 0, 0, 0
 	for _, item := range items {
@@ -112,7 +113,7 @@ func (r *durableJobRunner) writeWorkspaceImportBatchLog(job storedJob, payload w
 		}
 	}
 	if files < 2 && zipName == "" {
-		return nil
+		return "", nil
 	}
 	language := payload.Locale
 	text := workspaceImportBatchLogText[language]
@@ -144,7 +145,7 @@ func (r *durableJobRunner) writeWorkspaceImportBatchLog(job storedJob, payload w
 	if zipName != "" {
 		var err error
 		if zipLog, err = readWorkspaceImportZipLog(r.app, job.ID, zipName, language, items); err != nil {
-			return err
+			return "", err
 		}
 		body.WriteString(workspaceImportZipLogBody(text, zipLog, job.WorkspaceID, job.ID, leftOut))
 	} else {
@@ -163,12 +164,12 @@ func (r *durableJobRunner) writeWorkspaceImportBatchLog(job storedJob, payload w
 		}
 		return nil
 	}); err != nil || pageID == "" {
-		return err
+		return "", err
 	}
 	// Under a wiki's page it is the wiki's, as a page made there is.
 	if inside {
 		if _, err := r.ygo.adoptPageTreeIntoWiki(context.Background(), job.Owner, pageID); err != nil {
-			return err
+			return "", err
 		}
 	}
 	markdown := body.String()
@@ -182,12 +183,12 @@ func (r *durableJobRunner) writeWorkspaceImportBatchLog(job storedJob, payload w
 			return authorizePageBody(tx, job.Owner, pageID, permissionWorkspaceWrite)
 		},
 	}, markdown); err != nil {
-		return err
+		return "", err
 	}
 	if zipName != "" {
-		return r.addWorkspaceImportZipLogParts(job, payload.PageIDs, pageID, zipName, text, zipLog)
+		return pageID, r.addWorkspaceImportZipLogParts(job, payload.PageIDs, pageID, zipName, text, zipLog)
 	}
-	return r.scheduleWorkspaceImportBatch(job, 0, func(_ core.App, current *workspaceImportJobPayload) error {
+	return pageID, r.scheduleWorkspaceImportBatch(job, 0, func(_ core.App, current *workspaceImportJobPayload) error {
 		current.RootPageID, current.RootPageIDs = pageID, []string{pageID}
 		return nil
 	})

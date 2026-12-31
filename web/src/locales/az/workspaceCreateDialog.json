@@ -27,12 +27,15 @@
   "creating": "Yaradılır…",
   "restricted": "Təşkilatınız e-poçtunuzun domeni ilə yeni iş sahələrini yalnız öz sahiblərinə və administratorlarına yaratmağa icazə verir. Sizi iş sahəsinə dəvət etməsi üçün administratora müraciət edin.",
   "join": {
+    "windowTitle": "İş sahəsinə qoşul",
+    "creationKept": "Yeni iş sahələrini yalnız təşkilatınızın sahibləri və administratorları yarada bilər.",
     "title": "Qoşula biləcəyiniz iş sahələri",
     "members_one": "{{count}} üzv",
     "members_other": "{{count}} üzv",
     "join": "Qoşul",
     "joining": "Qoşulur…",
     "disabled": "Bu serverin siyasətinə görə iş sahələrinə üzv əlavə etmək mümkün deyil.",
+    "closed": "Bu iş sahəsinə artıq e-poçtunuzun domeni ilə qoşulmaq mümkün deyil.",
     "failed": "İş sahəsinə qoşulmaq alınmadı. Yenidən cəhd edin.",
     "loadFailed": "Qoşula biləcəyiniz iş sahələri yüklənmədi"
   }

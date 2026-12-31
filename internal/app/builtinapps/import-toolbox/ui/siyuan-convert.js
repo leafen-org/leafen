@@ -10,8 +10,10 @@
 // Ids come from SiYuan's own block ids, so the next ZIP carries the same
 // migration on.
 
-import { cellSpans, codeLanguage, createBundle, isPicture } from "./bundle.js";
+import { cellSpans, codeLanguage, createBundle, drawnWidth, isPicture } from "./bundle.js";
+import { LineRuns, writeLines } from "./line-runs.js";
 import { Losses } from "./losses.js";
+import { nameKey } from "./markdown.js";
 import { readAttributeView, writeAttributeView } from "./siyuan-database.js";
 import { readZip } from "./zip.js";
 
@@ -77,7 +79,7 @@ export async function siyuanBundle(file, { labels, progress = () => undefined })
   const losses = new Losses();
   const { lose } = losses;
   // Pictures and files, by the path a document gives ("assets/…").
-  const assets = new Map(zip.names.filter((name) => /(^|\/)assets\/[^/]+$/u.test(name)).map((name) => [basename(name), name]));
+  const assets = new Map(zip.names.filter((name) => /(^|\/)assets\/[^/]+$/u.test(name)).map((name) => [nameKey(basename(name)), name]));
   // Every document and block, for references to them.
   const trees = new Map();
   const blocks = new Map();
@@ -138,24 +140,40 @@ class DocumentConverter {
     return this.losses.made(this.bundle.block({ id, pageId: this.pageId, parentId, type, content, text }));
   }
 
+  /** Lines as paragraphs, what each shows right after it; the first is the node's own when it `leads`. */
+  lines(parts, parentId, node, leads = false) {
+    let count = leads ? 0 : 1;
+    const paragraph = (runs) => {
+      const id = this.block(parentId, { ID: node.ID && count ? `${node.ID}-${count}` : node.ID }, "paragraph", {}, runs);
+      count += 1;
+      return id;
+    };
+    return writeLines(parts, this.losses, paragraph, (shown) => this.shown(shown, parentId));
+  }
+
   async convert(tree) {
     for (const child of tree.Children ?? []) await this.node(child, null);
   }
 
   async node(node, parentId) {
     switch (node.Type) {
-      case "NodeParagraph": return this.paragraph(node, parentId, "paragraph");
-      case "NodeHeading":
-        this.block(parentId, node, `heading_${Math.min(node.HeadingLevel ?? 1, 4)}`, {}, this.runs(node));
-        return this.shown(node, parentId);
+      case "NodeParagraph": return this.lines(this.read(node).parts(), parentId, node, true);
+      case "NodeHeading": {
+        const own = this.read(node).held();
+        this.block(parentId, node, `heading_${Math.min(node.HeadingLevel ?? 1, 4)}`, {}, own.runs);
+        await this.shown(own.shown, parentId);
+        return this.lines(own.rest, parentId, node);
+      }
       case "NodeList": {
         for (const item of node.Children ?? []) if (item.Type === "NodeListItem") await this.listItem(item, node.ListData?.Typ ?? 0, parentId);
         return undefined;
       }
       case "NodeBlockquote": {
         const [first, ...rest] = (node.Children ?? []).filter((child) => child.Type !== "NodeBlockquoteMarker");
-        const id = this.block(parentId, node, "quote", {}, first?.Type === "NodeParagraph" ? this.runs(first) : []);
-        if (first?.Type === "NodeParagraph") await this.shown(first, id);
+        const own = this.read(first?.Type === "NodeParagraph" ? first : {}).held();
+        const id = this.block(parentId, node, "quote", {}, own.runs);
+        await this.shown(own.shown, id);
+        await this.lines(own.rest, id, node);
         for (const child of first?.Type === "NodeParagraph" ? rest : [first, ...rest].filter(Boolean)) await this.node(child, id);
         return undefined;
       }
@@ -193,7 +211,7 @@ class DocumentConverter {
       case "NodeIFrame": case "NodeVideo": case "NodeAudio": case "NodeWidget": case "NodeHTMLBlock": {
         const source = /src="([^"]+)"/u.exec(node.Data ?? "")?.[1] ?? "";
         if (/^https?:/iu.test(source)) this.block(parentId, node, "bookmark", { url: source });
-        else if (source && this.assets.has(basename(source))) await this.fileBlock(parentId, node, source);
+        else if (source && this.assets.has(nameKey(basename(source)))) await this.fileBlock(parentId, node, source);
         return this.lose(this.labels.lossHtml, this.labels.lossHtmlWhy, 1, source ? basename(source) : [], "last");
       }
       default:
@@ -203,21 +221,15 @@ class DocumentConverter {
     }
   }
 
-  async paragraph(node, parentId, type) {
-    const text = this.runs(node);
-    const id = text.length ? this.block(parentId, node, type, {}, text) : null;
-    await this.shown(node, id && type !== "paragraph" ? id : parentId);
-    return id;
-  }
-
   async listItem(item, kind, parentId) {
     const children = (item.Children ?? []).filter((child) => child.Type !== "NodeTaskListItemMarker");
     const marker = (item.Children ?? []).find((child) => child.Type === "NodeTaskListItemMarker");
     const [first, ...rest] = children;
-    const runs = first?.Type === "NodeParagraph" ? this.runs(first) : [];
+    const own = this.read(first?.Type === "NodeParagraph" ? first : {}).held();
     const type = kind === 3 || marker ? "to_do" : kind === 1 ? "numbered_list_item" : "bulleted_list_item";
-    const id = this.block(parentId, item, type, type === "to_do" ? { checked: Boolean(marker?.TaskListItemChecked) } : {}, runs);
-    if (first?.Type === "NodeParagraph") await this.shown(first, id);
+    const id = this.block(parentId, item, type, type === "to_do" ? { checked: Boolean(marker?.TaskListItemChecked) } : {}, own.runs);
+    await this.shown(own.shown, id);
+    await this.lines(own.rest, id, item);
     for (const child of first?.Type === "NodeParagraph" ? rest : children) await this.node(child, id);
   }
 
@@ -234,45 +246,34 @@ class DocumentConverter {
     const width = Math.max(...rows.map((row) => (row.Children ?? []).length));
     const head = (node.Children ?? []).some((child) => child.Type === "NodeTableHead");
     const id = this.block(parentId, node, "table", { tableWidth: width, hasColumnHeader: head, hasRowHeader: false });
+    const pictures = [];
     rows.forEach((row, index) => {
-      const cells = (row.Children ?? []).map((cell) => cellSpans(this.runs(cell)));
+      const cells = (row.Children ?? []).map((cell) => {
+        const lines = this.read(cell);
+        pictures.push(...lines.shown());
+        return cellSpans(lines.runs());
+      });
       while (cells.length < width) cells.push([]);
       this.losses.made(this.bundle.block({ id: `${id}-row-${row.ID ?? index}`, pageId: this.pageId, parentId: id, type: "table_row", content: { cells } }));
     });
     // A cell holds words alone: what it showed stands right after the table.
-    const pictures = this.images({ Children: rows });
     if (pictures.length) {
       this.lose(this.labels.lossCellFiles, this.labels.lossCellFilesWhy, pictures.length, pictures.map((picture) => basename(picture.path)), id);
     }
-    await this.shown({ Children: rows }, parentId);
+    await this.shown(pictures, parentId);
   }
 
   /** What a line's words can't hold, its pictures, under `parentId`. */
-  async shown(node, parentId) {
-    for (const image of this.images(node)) await this.fileBlock(parentId, image.node, image.path);
+  async shown(pictures, parentId) {
+    for (const { node, path, size } of pictures) await this.fileBlock(parentId, node, path, size);
   }
 
-  /** The pictures a node shows, by their asset paths. */
-  images(node) {
-    const found = [];
-    const walk = (child) => {
-      if (child.Type === "NodeImage") {
-        const path = (child.Children ?? []).find((part) => part.Type === "NodeLinkDest")?.Data ?? "";
-        found.push({ node: child, path });
-        return;
-      }
-      for (const part of child.Children ?? []) walk(part);
-    };
-    for (const child of node.Children ?? []) walk(child);
-    return found;
-  }
-
-  async fileBlock(parentId, node, path) {
+  async fileBlock(parentId, node, path, size = {}) {
     if (/^https?:/iu.test(path)) {
       this.block(parentId, node, "bookmark", { url: path });
       return;
     }
-    const asset = this.assets.get(basename(decodeURIComponent(path)));
+    const asset = this.assets.get(nameKey(basename(decodeURIComponent(path))));
     if (!asset) {
       this.lose(this.labels.lossMissingMedia, this.labels.lossMissingMediaWhy, 1, basename(path), "last");
       return;
@@ -283,23 +284,23 @@ class DocumentConverter {
       this.lose(this.labels.lossKept, this.labels.lossKeptWhy, 1, name, "last");
       return;
     }
-    this.block(parentId, node, isPicture(name) ? "image" : "file", content);
+    this.block(parentId, node, ...(isPicture(name) ? ["image", { ...content, ...size }] : ["file", content]));
   }
 
-  /** A node's inline children as runs. */
-  runs(node) {
-    const runs = [];
-    const add = (insert, attributes) => {
-      if (!insert) return;
-      const last = runs.at(-1);
-      if (last && JSON.stringify(last.attributes ?? {}) === JSON.stringify(attributes ?? {})) last.insert += insert;
-      else runs.push(attributes && Object.keys(attributes).length ? { insert, attributes } : { insert });
-    };
+  /** A node's words, and the pictures its lines show, by their asset paths (line-runs.js). */
+  read(node) {
+    const lines = new LineRuns(this.losses);
+    const add = (insert, attributes) => lines.add(insert, attributes);
     const walk = (child) => {
       switch (child.Type) {
         case "NodeText": add(child.Data ?? "", {}); return;
         case "NodeBr": case "NodeHardBreak": case "NodeSoftBreak": add("\n", {}); return;
-        case "NodeImage": case "NodeKramdownSpanIAL": return;
+        case "NodeKramdownSpanIAL": return;
+        case "NodeImage": {
+          const path = (child.Children ?? []).find((part) => part.Type === "NodeLinkDest")?.Data ?? "";
+          lines.show({ node: child, path, size: drawnWidth(/(?:^|;)\s*width:\s*([^;]+)/u.exec(child.Properties?.style ?? "")?.[1]) });
+          return;
+        }
         case "NodeTextMark": {
           const types = (child.TextMarkType ?? "").split(/\s+/u);
           const marks = {};
@@ -345,10 +346,6 @@ class DocumentConverter {
       }
     };
     for (const child of node.Children ?? []) walk(child);
-    if (runs.length) {
-      runs[0].insert = runs[0].insert.replace(/^\s+/u, "");
-      runs[runs.length - 1].insert = runs[runs.length - 1].insert.replace(/\s+$/u, "");
-    }
-    return runs.filter((run) => run.insert.length > 0);
+    return lines;
   }
 }

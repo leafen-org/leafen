@@ -23,6 +23,8 @@
   "duplicating": "Duplikowanie…",
   "duplicateFailed": "Nie udało się zduplikować strony",
   "duplicateBusy": "Ktoś duplikuje tę stronę. Spróbuj ponownie za chwilę.",
+  "take": "Skopiuj do siebie",
+  "takeElsewhere": "Na inny serwer Leafen",
   "sharePanelTitle": "Udostępnij witrynę",
   "copyUrl": "Kopiuj URL",
   "siteAddress": "Adres witryny",

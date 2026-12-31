@@ -98,6 +98,10 @@ func readMCPConnectionList(event *core.RequestEvent) error {
 		event.Response.Header().Set("Cache-Control", "no-store")
 		event.Response.Header().Set("Pragma", "no-cache")
 		response.Apps = personAppsNamedIn(event.Request.Context(), user.Id, response.Apps)
+		if err := tellConnectionsLetIn(event, response.Connections); err != nil {
+			return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeMCPConnectionListFailed,
+				"Couldn't load the MCP connection.", "mcp_connection_list", "let-in", errorCodeMCPConnectionListFailed, err)
+		}
 		return event.JSON(http.StatusOK, response)
 	}
 }
@@ -185,7 +189,7 @@ func loadMCPConnectionListPage(
 			}
 			// A token or an app's grant whose every workspace is lost works
 			// nowhere, and stays till its person disconnects it.
-			if len(workspaces) == 0 && item.Status != "active" {
+			if len(workspaces) == 0 && item.Status == "revoked" {
 				continue
 			}
 			// Held to chosen pages, it says how many its page shows, so it reads
@@ -360,7 +364,10 @@ func mcpConnectionListWireItem(
 		revokedAt = &value
 		status = "revoked"
 	} else if ends > 0 && ends <= now {
-		status = "revoked"
+		// Its key ran out, and it is still there: it takes a place among its
+		// person's connections, and what it let in goes on until it is
+		// disconnected (mcp_connection_children.go).
+		status = "expired"
 	}
 	return mcpConnectionListItem{
 		ID: row.ID, ClientID: clientID, ClientName: row.ClientName, Description: row.Description, Icon: row.Icon,

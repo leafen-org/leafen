@@ -126,6 +126,7 @@
   },
   "page": {
     "leaveAsk": "Naozaj chcete opustiť túto stránku?",
+    "leaveUnsaved": "Vykonané zmeny sa nemusia uložiť.",
     "leave": "Opustiť stránku",
     "stay": "Zostať na stránke",
     "useCamera": "Povoliť lokalite {{site}} používať vašu kameru?",

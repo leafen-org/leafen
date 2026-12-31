@@ -80,15 +80,15 @@ func failurePageAddress(event *core.RequestEvent) string {
 	if strings.HasPrefix(request.URL.Path, apiRoot+"/pages/") {
 		return strings.TrimSpace(request.PathValue("id"))
 	}
-	for _, holder := range []struct{ name, table string }{
-		{"dataSourceId", "leafen_data_sources"}, {"containerId", "leafen_database_containers"},
+	for _, holder := range []struct{ name, table, page string }{
+		{"dataSourceId", "leafen_data_sources", dataSourceReadPageSQL}, {"containerId", "leafen_database_containers", "[[page_id]]"},
 	} {
 		id := strings.TrimSpace(request.PathValue(holder.name))
 		if id == "" {
 			continue
 		}
 		pageID := ""
-		err := event.App.DB().NewQuery(`SELECT [[page_id]] FROM {{` + holder.table + `}} WHERE [[id]] = {:id}`).
+		err := event.App.DB().NewQuery(`SELECT ` + holder.page + ` FROM {{` + holder.table + `}} WHERE [[id]] = {:id}`).
 			Bind(dbx.Params{"id": id}).Row(&pageID)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return ""

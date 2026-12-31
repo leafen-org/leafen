@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "എല്ലാ അക്കൗണ്ടുകളിൽ നിന്നും ലോഗ് ഔട്ട് ചെയ്യുക",
+  "logOutAllStillIn": "ഇപ്പോഴും ലോഗിൻ ചെയ്തിരിക്കുന്നവ: {{accounts}}",
   "settings": "ക്രമീകരണങ്ങൾ",
   "memberCount_one": "{{count}} അംഗം",
   "memberCount_other": "{{count}} അംഗങ്ങൾ",
@@ -267,7 +268,6 @@
   "moreMenu": "കൂടുതൽ",
   "moreMenuTip": "ലൈബ്രറി, ട്രാഷ്, കൂടുതൽ…",
   "phoneTabBar": "നാവിഗേഷൻ",
-  "phoneMembers": "അംഗങ്ങൾ",
   "phoneSettings": "അറിയിപ്പുകളും ക്രമീകരണങ്ങളും",
   "manualOrderConfirm": "പകരം മാനുവൽ ക്രമം ഉപയോഗിക്കണോ?",
   "manualOrderConfirmDetail": "{{section}}-ൽ മുമ്പ് നിങ്ങൾ സെറ്റ് ചെയ്ത മാനുവൽ ക്രമം നഷ്ടമാകും.",

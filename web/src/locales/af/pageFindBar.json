@@ -3,11 +3,20 @@
     "label": "Soek in bladsy"
   },
   "input": {
-    "placeholder": "Soek of vervang…"
+    "placeholder": "Soek of vervang…",
+    "replacement": "Vervang met…"
   },
   "actions": {
     "previous": "Vorige treffer",
     "next": "Volgende treffer",
+    "replace": "Vervang",
+    "replaceOne": "Vervang",
+    "replaceAll": "Vervang alles",
     "close": "Sluit soektog"
-  }
+  },
+  "replaced_one": "{{count}} treffer vervang.",
+  "replaced_other": "{{count}} treffers vervang.",
+  "replacedLeft_one": "{{count}} treffer wat nie hier vervang kan word nie, soos in die titel of ’n databasis, bly soos dit is.",
+  "replacedLeft_other": "{{count}} treffers wat nie hier vervang kan word nie, soos in die titel of ’n databasis, bly soos hulle is.",
+  "replaceNone": "Niks hier kan vervang word nie."
 }

@@ -7,8 +7,10 @@ import own from "./AdministratorSettingRows.module.css";
  * The server's settings in 설정's own rows: a name and its line on the left,
  * the control on the right.
  */
-export function SettingRow({ title, description, error = "", children, ...data }: {
+export function SettingRow({ title, controlId, description, error = "", children, ...data }: {
   title: string;
+  /** The control its name is the label of: a press on the name presses it. */
+  controlId?: string;
   description?: ReactNode;
   /** A refusal of the row's control, said under its name as a field's is (SettingField). */
   error?: string;
@@ -21,7 +23,7 @@ export function SettingRow({ title, description, error = "", children, ...data }
   return (
     <div className={rows.securityRow} data-invalid={error ? "true" : undefined} {...data}>
       <div className={rows.securityInstruction}>
-        <strong>{title}</strong>
+        <strong>{controlId ? <label htmlFor={controlId}>{title}</label> : title}</strong>
         {description ? <span>{description}</span> : null}
         {error ? <small id={errorId} className={own.error} role="alert">{error}</small> : null}
       </div>
@@ -39,9 +41,10 @@ export function SettingSwitch({ title, description, on, disabled, onChange, cont
   /** Marks for finding the switch itself, such as a data attribute. */
   control?: Record<string, string>;
 } & Record<`data-${string}`, string | undefined>) {
+  const id = useId();
   return (
-    <SettingRow title={title} description={description} {...data}>
-      <button type="button" role="switch" aria-checked={on} aria-label={title} disabled={disabled} onClick={() => onChange(!on)} {...control}>
+    <SettingRow title={title} controlId={id} description={description} {...data}>
+      <button id={id} type="button" role="switch" aria-checked={on} aria-label={title} disabled={disabled} onClick={() => onChange(!on)} {...control}>
         <SwitchMark on={on} />
       </button>
     </SettingRow>

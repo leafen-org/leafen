@@ -20,6 +20,8 @@ import { duplicatedProperty } from "./propertyEditModel";
 import { localizedPropertyTypeLabel, propertyTypeLabel } from "./propertyTypes";
 import { canDuplicateProperty } from "./rowPropertiesModel";
 import { TablePropertyMenuHead } from "./TablePropertyMenuHead";
+import { watchEdgeFadeAsSized } from "@/lib/edgeFade";
+import scrollStyles from "./DatabasePropertyEditScroll.module.css";
 import { usePropertyHeadChange } from "./propertyHeadChange";
 import { MenuSelect } from "./MenuSelect";
 import { StatusShowAsIcon } from "./TableStatusDisplay";
@@ -31,6 +33,9 @@ import styles from "./databaseSheet";
 import { MenuGuideRow } from "@/components/GuideHelp";
 import { propertyGuidePlace } from "@/lib/guideSections";
 import { deletedWithVerification } from "@/lib/databaseDeletedProperties";
+
+// Grows 1.7px a pixel scrolled, as the properties list's beside it (DatabasePropertiesMenu).
+const fadeEdges = (list: HTMLDivElement | null) => (list ? watchEdgeFadeAsSized(list, 1.7) : undefined);
 
 /**
  * One property's settings in the view settings
@@ -121,8 +126,11 @@ export function DatabasePropertyEditScreen({
   const duplicate = Boolean(onDuplicate && !fixedType && canDuplicateProperty(presentation));
   const guide = propertyGuidePlace(property.type);
   const lastGroup = Boolean(wrap || statusDisplay || pageStatusDisplay || duplicate || (onDelete && (taskRole || !fixedType)));
+  // Its last rows stay at the window's foot, the rest scrolling over them (DatabasePropertyEditScroll.module.css).
+  const scrolls = typeHead && !choosingType, footShown = !choosingType && Boolean(lastGroup || guide);
   return (
     <div ref={screenRef} className={styles.sourcePropertiesMenu} data-property-edit={property.id}>
+      <div ref={scrolls ? fadeEdges : undefined} className={scrollStyles.scroll} data-edge-fade={scrolls ? "" : undefined}>
       {choosingType && typeHead ? null : (
         <TablePropertyMenuHead property={property} properties={properties} readOnly={!writable} nameRef={nameRef} descriptionRef={descriptionRef}
           onChange={changeHead} onUpdate={onUpdate} />
@@ -136,7 +144,7 @@ export function DatabasePropertyEditScreen({
       ) : (
         // The type, its access and the type's own settings, then over a line the table's
         // wrap and status display, duplicate and delete, every row 28px a pixel apart.
-        <div className={styles.propertyEditRows}>
+        <div className={styles.propertyEditRows} data-rows-go-on={footShown ? "" : undefined}>
           {typeRow ? (
             <button type="button" className={`${styles.layoutRow} ${styles.layoutChoiceRow}`} data-property-type-row
               data-locked={typeFixed || undefined}
@@ -162,6 +170,11 @@ export function DatabasePropertyEditScreen({
           ) : null}
           {typeSettingsShown ? <div data-property-type-settings="">{typeSettings}</div> : null}
           <PropertyAppEditorChoice property={property} writable={writable} onUpdate={onUpdate} />
+        </div>
+      )}
+      </div>
+      {!footShown ? null : (
+        <div className={`${styles.propertyEditRows} ${scrollStyles.foot}`}>
           {lastGroup && (typeRow || access || fullUrl || typeSettingsShown) ? <div className={styles.layoutDivider} role="separator" /> : null}
           {/* "↩ 콘텐츠 줄바꿈하기", its arrow as the column menu's, on or off. */}
           {wrap ? (

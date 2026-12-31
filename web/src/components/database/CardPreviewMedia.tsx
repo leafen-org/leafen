@@ -9,12 +9,13 @@ export type WorkspaceFileHook = (
   value: string | undefined,
   dataPrefixes?: string[],
   options?: { width?: FilePreviewWidth },
-) => { url: string; failedStatus: number };
+) => { url: string; failedStatus: number; away?: boolean };
 import type { DatabaseRowPageBodyBlock } from "@/databaseRowPageWire.generated";
 import { filePreviewWidth, type FilePreviewWidth } from "@/lib/fileUrls";
 import { cardPreviewLine, cardPreviewOfPage, useCardPageContent, type CardPageContent } from "@/lib/cardPageContent";
 import { useBackgroundImageFailure } from "@/lib/imageLoadFailure";
 import type { DbProperty, Page } from "@/lib/types";
+import { ShowsWhenConnected } from "../ShowsWhenConnected";
 import { CoverCredit } from "../page/CoverCredit";
 import { PageIconGlyph } from "../page/PageIcon";
 import { FeedPostBlocks } from "./FeedPostBlocks";
@@ -140,8 +141,8 @@ export function CardPreviewMedia({
   const resolvedCover = coverFile.url;
   // A cover that couldn't be loaded, or whose file the server no longer
   // gives, leaves the card's own colour — no grey, no icon.
-  const failed = useBackgroundImageFailure(gradientCover ? undefined : resolvedCover, coverFile.failedStatus);
-  const drawn = failed ? "" : gradientCover || resolvedCover;
+  const { failed, away } = useBackgroundImageFailure(gradientCover ? undefined : resolvedCover, coverFile.failedStatus, coverFile.away);
+  const drawn = failed || away ? "" : gradientCover || resolvedCover;
   // One on its way keeps the card's picture place, no icon standing in for it meanwhile.
   const cover = drawn || rawCover;
 
@@ -160,6 +161,7 @@ export function CardPreviewMedia({
           data-image-failed={failed ? "true" : undefined}
           style={{ backgroundImage: coverBackground(drawn) }}>
           {failed ? null : <CoverCredit cover={lineImage} />}
+          {away ? <ShowsWhenConnected small /> : null}
         </div>
       );
     }
@@ -186,6 +188,7 @@ export function CardPreviewMedia({
       style={{ backgroundImage: coverBackground(drawn) }}
     >
       {failed ? null : <CoverCredit cover={rawCover} />}
+      {away ? <ShowsWhenConnected small /> : null}
       {!cover && (
         <span className={iconClassName}>
           <PageIconGlyph

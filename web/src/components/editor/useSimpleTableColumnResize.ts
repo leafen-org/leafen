@@ -88,6 +88,12 @@ export function useSimpleTableColumnResize({ canvasRef, enabled, onResize }: {
     if (done.width !== simpleTableColumnWidth(done.startWidth)) onResize(done.index, done.width);
   }
 
+  // Taken by the browser, a finger's press on an edge was the table's or the page's scroll: the column keeps its width.
+  function giveUp() {
+    move(null);
+    setHover(null);
+  }
+
   const edge = drag ?? hover;
   return {
     /** The columns went where `to` says (useSimpleTableLinesMoved): the width goes to the column whose edge is held, none once that one is gone. */
@@ -103,6 +109,7 @@ export function useSimpleTableColumnResize({ canvasRef, enabled, onResize }: {
       onPointerMove,
       onPointerDownCapture,
       onPointerUp: finish,
+      onPointerCancel: giveUp,
       onLostPointerCapture: finish,
       onPointerLeave: () => { if (!live.current) setHover(null); },
     } : {},

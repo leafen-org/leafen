@@ -10,6 +10,8 @@
   "unreachableCreatePage": "Səhifəni yaratmaq mümkün olmadı: serverə çatmaq mümkün deyil.",
   "unreachableSave": "Dəyişikliyi yadda saxlamaq mümkün olmadı: serverə çatmaq mümkün deyil.",
   "backend": {
+    "changedElsewhere": "Bu arada parametrlər başqa yerdə dəyişdirildi, ona görə bu yadda saxlanmadı. Parametrlərin indiki vəziyyətinə baxıb yenidən cəhd edin.",
+    "changedElsewhereFirst": "Bu arada bu, başqa yerdə artıq dəyişdirilib.",
     "groupNameTaken": "Bu adı artıq başqa qrup istifadə edir.",
     "groupCompanyKept": "Bu, şirkət kataloqu və ya server administratoru tərəfindən idarə olunan şirkət qrupudur. İş sahəsində dəyişdirilə bilməz.",
     "workspaceAdminRequired": "İş sahəsi administratorunun icazəsi tələb olunur.",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "Kimlik provayderinin giriş URL-i https:// ilə başlamalıdır.",
     "samlCertificateInvalid": "İmzalama sertifikatı PEM formatında bir X.509 sertifikatı olmalıdır və -----BEGIN CERTIFICATE----- ilə başlamalıdır.",
     "samlEnforcementNeedsSso": "SAML SSO-nu məcburi etməzdən əvvəl aktivləşdirin.",
+    "agentWayOutside": "Bu brauzerdə hesaba agent daxil olub və həmin agent son bir gün ərzində kənardan məzmun oxuyub. Həmin bir gün bitənə qədər buradan kənara heç nə göndərmək və heç nəyi daha çox insana açmaq olmaz. Bunu etməyi agentə deyin, Leafen əvvəlcə sizdən soruşacaq. Və ya hesabdan çıxıb özünüz daxil olun.",
     "legalHoldKeeps": "Bunu hüquqi saxlama qoruyur, ona görə silinə bilməz. Saxlama götürüldükdən sonra silə bilərsiniz.",
     "memberDeactivated": "Bu hesab təşkilatda deaktiv edilib, ona görə əlavə edilə bilməz. Əvvəlcə təşkilat administratoru onu yenidən aktivləşdirməlidir.",
     "samlLinkedWorkspaceInvalid": "Əlaqələndirilmiş iş sahəsi təşkilatın iş sahələrindən biri olmalıdır.",

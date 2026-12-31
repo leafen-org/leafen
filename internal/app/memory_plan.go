@@ -141,3 +141,12 @@ func sqlitePageCacheKiB() int64 {
 func sqliteMemoryMap() int64 {
 	return sqliteMemoryMapMax
 }
+
+// sendRoomPlanned is what the server's connections may have waiting for
+// their readers together (internal/sendroom): a part of the memory a small
+// machine's system can spare, and at most a quarter of the gigabyte some
+// systems have for all their connections, those of every program.
+func sendRoomPlanned() int64 {
+	limit, _ := serverMemoryLimit()
+	return min(max(limit/32, 32*memoryMiB), 256*memoryMiB)
+}

@@ -41,6 +41,24 @@ func socketToken(request *http.Request) string {
 	return request.URL.Query().Get("token")
 }
 
+// socketRoute says whether a path is one of the sockets' that take a sign-in
+// so (socketToken).
+func socketRoute(path string) bool {
+	return strings.HasPrefix(path, apiRoot+"/collaboration/") || path == apiRoot+personOpenSocketPath ||
+		strings.HasPrefix(path, apiRoot+"/workspaces/") && strings.HasSuffix(path, "/change-socket")
+}
+
+// requestToken is the sign-in or the key a request carries, however it says
+// it: a key is judged by one rule of its route whichever way it comes
+// (authenticateUserKey). Judged only in a header, one said in a socket's
+// subprotocol or address opened pages its own page keeps it from.
+func requestToken(request *http.Request) string {
+	if socketRoute(request.URL.Path) {
+		return socketToken(request)
+	}
+	return bearerToken(request)
+}
+
 // closeSocketLoggedOut closes a socket whose sign-in ended, which every
 // socket the screens open says one way, whenever the server finds it: as a
 // policy violation, "logged out" (shared-web/src/socketSignIn.ts

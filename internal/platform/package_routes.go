@@ -16,7 +16,7 @@ import (
 // never replaces a signed app, nor takes the data a signed app left. It
 // answers the refusal itself.
 func (service *Service) sentPackage(response http.ResponseWriter, request *http.Request) (Package, bool) {
-	body, err := io.ReadAll(io.LimitReader(request.Body, maxPackageBytes+1))
+	body, err := io.ReadAll(io.LimitReader(request.Body, MaxPackageBytes+1))
 	if err != nil {
 		refuse(response, http.StatusBadRequest, "package_unread", "The package didn't arrive whole.")
 		return Package{}, false
@@ -70,12 +70,23 @@ func (service *Service) packageAbout(ctx context.Context, pack Package, from sou
 	if line := service.guestsLineOf(ctx, pack, from, language); line != nil {
 		about["guestLinks"] = line
 	}
+	// How many people it asks again, by the boxes that do (asks_again.go).
+	// dropped read: unread, the review says nothing of them; each hears it on their own page of the app
+	if people, err := service.countsAgain(ctx).byInstall(pack, from, language); err == nil && len(people) > 0 {
+		about["asksAgain"] = people
+	}
 	// Whether people may give it the accounts of theirs it asks for, the box as it opens (people_give.go); "credentials" is a field of an older window's.
 	if box := service.peopleGiveOf(ctx, manifest); box != nil {
 		about["peopleGive"] = box
 	}
 	if manifest.Developer != nil {
 		about["developer"] = manifest.Developer.Name
+	}
+	if service.nameClaimed(manifest, from) {
+		about["nameClaimed"] = true
+	}
+	if service.developerClaimed(manifest, from) {
+		about["developerClaimed"] = true
 	}
 	if why := service.revocations(ctx).Revoked(pack.SignedBy, pack.Digest); why != "" {
 		about["revoked"] = why

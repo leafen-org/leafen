@@ -119,27 +119,36 @@ func (service *Service) has(ctx context.Context, userID string) func(app *instal
 		return service.checks.InCompanyGroups(ctx, userID)
 	})
 	return func(app *installed) (bool, error) {
-		if app.audience.narrowed() {
-			chosen, unread := false, error(nil)
-			// Whoever an app was passed on to uses it, whoever else it is given to (managers.go).
-			if slices.Contains(app.audience.People, userID) || service.managesHanded(ctx, app.manifest.ID, userID) {
-				chosen, unread = ours()
-			}
-			if chosen || len(app.audience.Groups) == 0 {
-				return chosen, unread
-			}
+		return service.takes(ctx, app, userID, ours, func() (bool, error) {
 			in, err := groups()
-			by := err == nil && slices.ContainsFunc(app.audience.Groups, func(group string) bool { return slices.Contains(in, group) })
-			if by {
-				return true, nil
-			}
-			return false, errors.Join(unread, err)
+			return err == nil && slices.ContainsFunc(app.audience.Groups, func(group string) bool { return slices.Contains(in, group) }), err
+		})
+	}
+}
+
+// takes says an app is given to a person: ours says they are one of the
+// server's own people, no guest, and grouped that they are in a group it is
+// given to, each asked only where the app's audience turns on it.
+func (service *Service) takes(ctx context.Context, app *installed, userID string, ours, grouped func() (bool, error)) (bool, error) {
+	if app.audience.narrowed() {
+		chosen, unread := false, error(nil)
+		// Whoever an app was passed on to uses it, whoever else it is given to (managers.go).
+		if slices.Contains(app.audience.People, userID) || service.managesHanded(ctx, app.manifest.ID, userID) {
+			chosen, unread = ours()
 		}
-		if app.audience.Guests {
+		if chosen || len(app.audience.Groups) == 0 {
+			return chosen, unread
+		}
+		by, err := grouped()
+		if by {
 			return true, nil
 		}
-		return ours()
+		return false, errors.Join(unread, err)
 	}
+	if app.audience.Guests {
+		return true, nil
+	}
+	return ours()
 }
 
 // mayStay says whether a person may use an app and act at all now (MayAct), for
@@ -155,11 +164,12 @@ func (service *Service) mayStay(ctx context.Context, app *installed, userID stri
 }
 
 // endTakenBack ends what the people each app was taken back from still have
-// open in it: their places in its rooms, and the sessions and places of the
-// guests who came by links they made. Those who may still use it stay, with
-// their guests.
+// open in it: what a run of theirs has outside, their places in its rooms, and
+// the sessions and places of the guests who came by links they made. Those who
+// may still use it stay, with their guests.
 func (service *Service) endTakenBack(ctx context.Context, apps ...*installed) {
 	for _, app := range apps {
+		cutShut(app.manifest.ID)
 		if app.manifest.Realtime == nil {
 			continue
 		}

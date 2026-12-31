@@ -206,6 +206,7 @@
     }
   },
   "logOutAll": "تسجيل الخروج من جميع الحسابات",
+  "logOutAllStillIn": "حسابات لا تزال مسجّلة الدخول: {{accounts}}",
   "settings": "الإعدادات",
   "memberCount_zero": "{{count}} عضو",
   "memberCount_one": "{{count}} عضو",
@@ -307,7 +308,6 @@
   "moreMenu": "المزيد",
   "moreMenuTip": "المكتبة، سلة المهملات، المزيد…",
   "phoneTabBar": "التنقل",
-  "phoneMembers": "الأعضاء",
   "phoneSettings": "الإشعارات والإعدادات",
   "manualOrderConfirm": "هل تريد استخدام الفرز اليدوي بدلاً من ذلك؟",
   "manualOrderConfirmDetail": "سيُلغى الترتيب اليدوي الذي حددته سابقاً في {{section}}.",

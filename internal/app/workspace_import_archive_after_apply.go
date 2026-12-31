@@ -1,6 +1,9 @@
 package app
 
 import (
+	"time"
+
+	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/reearth/ygo/crdt"
 )
@@ -29,7 +32,7 @@ func workspaceImportArchiveAfterApply(
 				hasBodyOrder = true
 			}
 			if item.PropertyDeletedAt != nil || item.WikiSource != nil || item.TaskSettings != nil ||
-				item.SourceTimes != nil || len(item.DatabaseTimes) > 0 || len(item.BlockAuthors) > 0 {
+				item.SourceTimes != nil || item.SourceVerification != nil || len(item.DatabaseTimes) > 0 || len(item.BlockAuthors) > 0 {
 				hasItemState = true
 			}
 		}
@@ -118,6 +121,11 @@ func workspaceImportArchiveAfterApply(
 				); err != nil {
 					return err
 				}
+				if err := keepWorkspaceImportVerification(txApp, verificationTarget{
+					PageID: pageID, DataSourceID: item.Operation.DataSource.ID,
+				}, job.Owner, item.SourceVerification, time.Now().UTC()); err != nil {
+					return err
+				}
 			}
 			if err := keepWorkspaceImportDatabaseTimes(txApp, job.WorkspaceID, item.DatabaseTimes); err != nil {
 				return err
@@ -146,6 +154,12 @@ func workspaceImportArchiveAfterApply(
 			); err != nil {
 				return err
 			}
+			if presentation.IsLocked {
+				if _, err := txApp.DB().NewQuery(`UPDATE {{leafen_pages}} SET [[is_locked]] = TRUE WHERE [[id]] = {:id}`).
+					Bind(dbx.Params{"id": presentation.RowID}).Execute(); err != nil {
+					return err
+				}
+			}
 			if err := insertWorkspaceImportPageReactions(
 				txApp, job.WorkspaceID, pageID, commentTargetDatabaseRow, presentation.RowID, presentation.Reactions,
 			); err != nil {
@@ -168,6 +182,14 @@ func workspaceImportArchiveAfterApply(
 			// The row page's sub-pages, made under the page holding its
 			// database, move under it.
 			if err := moveWorkspaceImportSubPages(txApp, job.WorkspaceID, presentation.RowID, presentation.SubPageIDs); err != nil {
+				return err
+			}
+			if err := keepWorkspaceImportVerification(
+				txApp, verificationTarget{PageID: presentation.RowID}, job.Owner, presentation.Verification, time.Now().UTC(),
+			); err != nil {
+				return err
+			}
+			if err := presentation.archiveBroughtIn.keep(txApp, presentation.RowID); err != nil {
 				return err
 			}
 			// Who made and last changed it, and when, last of all

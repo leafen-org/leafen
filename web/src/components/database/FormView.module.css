@@ -171,14 +171,16 @@
 
 .formDescription::placeholder { color: var(--text-disabled); opacity: 1; }
 
-/* 48 high, its words 22 in at 14px in the second text colour, its lock 16 from 20 in. */
+/* 48 high, its words 22 in at 14px in the second text colour, its lock 16 from 20 in. In a narrow window's card, too
+   narrow for its words and "변경" side by side, "변경" goes under them at the box's end. */
 .audienceNotice {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   box-sizing: border-box;
   min-height: 48px;
-  padding: 10px 22px;
+  padding: 10px min(22px, 10%);
   border-radius: 6px;
   background: color-mix(in srgb, var(--text-default) 3%, transparent);
   color: var(--text-secondary);
@@ -192,12 +194,12 @@
 .audienceNotice:is([data-form-audience-notice="none"], [data-form-audience-notice="web"]) > svg { display: none; }
 .audienceNotice[data-form-audience-notice="web"] { background: var(--c-notice-yellow-bg); color: var(--c-notice-yellow-text); }
 
-.audienceNotice span { flex: 1; }
+.audienceNotice span { flex: 1 1 min(100px, 100% - 20px); min-width: 0; overflow-wrap: break-word; }
 
 .audienceNotice button {
   flex: none;
   height: 28px;
-  margin-inline-end: 6px;
+  margin-inline: auto min(6px, 3%);
   padding: 0 8px;
   border-radius: 6px;
   color: inherit;

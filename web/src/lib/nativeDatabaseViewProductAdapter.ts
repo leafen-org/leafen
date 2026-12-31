@@ -14,6 +14,8 @@ import { graphPositionBetween } from "@/lib/nativeBoardProductAdapter";
 import { databaseBlockMembers, databaseBlockTabs, databaseLinksSource, databasesNamedBy, databaseTabAfter, databaseTakesViewOf, withDatabaseBlockMembers } from "@/lib/nativeDataSourceManagement";
 import { withDatabaseTitleFollowed } from "@/lib/databaseTitleShown";
 import { typeDatabaseName, typeSourceName } from "@/lib/pageNames";
+import { keepingMade } from "@/lib/keepingMade";
+import { keptAsMade } from "@/lib/typedGraphChanges";
 import { descriptionBase, nameBase } from "@/lib/sourceWordsOver";
 import type { TitleValue } from "@/lib/titleMerge";
 import { createNativeDataSourceManager, type NativeDataSourceManager } from "@/lib/nativeDataSourceManager";
@@ -186,11 +188,10 @@ export function createNativeDatabaseViewProductAdapter({
     const authorityPageId = source.pageId ?? pageId;
     if (!authorityPageId) return;
     const written: GraphDataSourceWrite = { id: source.id, ...(source.pageId ? { pageId: source.pageId } : {}), ...change };
-    setGraph((current) => ({
-      ...current,
-      dataSources: current.dataSources.map((item) => item.id === source.id ? withDataSourceChange(item, written) : item),
-    }));
     const operations: GraphOperation[] = [{ kind: "upsertDataSource", dataSource: written }];
+    if (keptAsMade(authorityPageId, operations)) return;
+    setGraph((current) => ({ ...current,
+      dataSources: current.dataSources.map((item) => item.id === source.id ? withDataSourceChange(item, written) : item) }));
     if (typed && queueGraphOperations) return queueGraphOperations(authorityPageId, operations);
     void persistGraphOperations(authorityPageId, operations);
   }
@@ -201,6 +202,7 @@ export function createNativeDatabaseViewProductAdapter({
   function writeBlockName(block: GraphBlock, next: GraphBlock, typedOn?: TitleValue): void | Promise<boolean> {
     if (!pageId) return;
     const operations: GraphOperation[] = [{ kind: "upsertBlock", block: { ...blockInPlace(next), baseContent: blockNameBase(block, typedOn) } }];
+    if (keptAsMade(pageId, operations)) return;
     if (queueGraphOperations) return queueGraphOperations(pageId, operations);
     void persistGraphOperations(pageId, operations);
   }
@@ -214,7 +216,7 @@ export function createNativeDatabaseViewProductAdapter({
     if (!pageId) return;
     const content = { ...block.content, pageTitleSpans: spans ?? [] };
     const next = { ...block, content };
-    setGraph((current) => ({ ...current, blocks: current.blocks.map((item) => item.id === block.id ? next : item) }));
+    if (!keepingMade()) setGraph((current) => ({ ...current, blocks: current.blocks.map((item) => item.id === block.id ? next : item) }));
     return typeDatabaseName(block, spans, () => writeBlockName(block, next, typedOn));
   }
 
@@ -244,10 +246,7 @@ export function createNativeDatabaseViewProductAdapter({
       }
     }
     const next = { ...block, content };
-    setGraph((current) => ({
-      ...current,
-      blocks: current.blocks.map((item) => item.id === block.id ? next : item),
-    }));
+    if (!keepingMade()) setGraph((current) => ({ ...current, blocks: current.blocks.map((item) => item.id === block.id ? next : item) }));
     if (change.title !== undefined && !change.icon) writeBlockName(block, next, typedOn);
     else void persistGraphOperations(pageId, [{ kind: "upsertBlock", block: blockInPlace(next) }]);
   }
@@ -318,7 +317,7 @@ export function createNativeDatabaseViewProductAdapter({
   // makes a status "상태" (its rows "시작 전") and groups by it. A new board or gallery starts with the
   // title alone, a list with one property beside it, a gallery previewing
   // its pages' content.
-  function newViewParts(dataSourceId: string, type: GraphViewType, context?: Parameters<typeof newViewDefaults>[2]) {
+  function newViewParts(dataSourceId: string, type: GraphViewType, made?: Parameters<typeof newViewDefaults>[2]) {
     const sourceProperties = graph.properties.filter((property) => property.dataSourceId === dataSourceId);
     const placing = viewPlacingProperty(type);
     const place = placing && !sourceProperties.some((property) => property.type === placing.type)
@@ -328,7 +327,7 @@ export function createNativeDatabaseViewProductAdapter({
     const grouping = groupBy ? createGraphProperty(sourceProperties, dataSourceId, groupBy.type, groupBy.name, groupBy.config) : null;
     return {
       config: {
-        ...newViewDefaults(type, sourceProperties, context),
+        ...newViewDefaults(type, sourceProperties, made),
         ...(place && placing ? { [placing.configKey]: place.property.id } : {}),
         ...(grouping ? { groupBy: grouping.property.id } : {}),
       } as Record<string, unknown>,
@@ -460,7 +459,7 @@ export function createNativeDatabaseViewProductAdapter({
     // names its dashboard; the dashboard's rows place it.
     // A widget starts with a new view's settings of its kind, a chart as the kind after the last one made, never named as a new view.
     async addDashboardWidget(block, dashboard, dataSourceId, type, placement, isCurrent) {
-      const parts = newViewParts(dataSourceId, type);
+      const parts = newViewParts(dataSourceId, type, "widget");
       const widget: GraphView = {
         ...widgetOwner(block, dataSourceId), type, name: "", config: { ...parts.config, ...newDashboardWidgetConfig(type), dashboardViewId: dashboard.id },
       };
@@ -472,7 +471,7 @@ export function createNativeDatabaseViewProductAdapter({
     // source's properties and rows.
     async addLinkedDashboardWidget(block, dashboard, candidate, type, placement, isCurrent) {
       const { own, linked } = databaseBlockMembers(block);
-      const parts = newViewParts(candidate.dataSourceId, type);
+      const parts = newViewParts(candidate.dataSourceId, type, "widget");
       const widget: GraphView = {
         ...widgetOwner(block, candidate.dataSourceId, true), type, name: "",
         config: { ...parts.config, ...newDashboardWidgetConfig(type), dashboardViewId: dashboard.id },
@@ -482,9 +481,10 @@ export function createNativeDatabaseViewProductAdapter({
       if (added && pageId && rereadGraph) await rereadGraph(pageId);
       return added;
     },
-    // A new widget turned to another kind starts over as a new view of it.
+    // A new widget turned to another kind starts over as a new view of it; its own kind chosen again leaves it as it is.
     async retypeDashboardWidget(widget, type, isCurrent) {
-      const parts = newViewParts(widget.dataSourceId, type);
+      if (widget.type === type) return;
+      const parts = newViewParts(widget.dataSourceId, type, "widget");
       const next: GraphView = { ...widget, type, name: "", config: { ...parts.config, dashboardViewId: widget.config.dashboardViewId } };
       if (!await saveShownAtOnce(graph, pageId, [...parts.operations, { kind: "upsertView", view: next }], persistStep, isCurrent, () => setGraph((current) => ({
         ...current,

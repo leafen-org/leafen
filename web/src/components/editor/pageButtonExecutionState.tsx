@@ -1,14 +1,19 @@
 import { createContext, useContext, useLayoutEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { GraphBlock } from "@/contentGraph";
-import type { ButtonClientOutcome, ButtonConfirmationChallenge } from "@/lib/buttonExecutionContract";
+import type { InteractiveAutomationUnsentStep } from "@/interactiveAutomationWire.generated";
+import type { ButtonClientOutcome, ButtonLeftPages } from "@/lib/buttonExecutionContract";
+import type { ButtonRunStep } from "./buttonRunSteps";
 
 type Run = { current: string | null;
+  /** The run as a step of the page's ⌘Z, and what it did so far, the questions it stopped for between (buttonRunSteps.ts). */
+  step?: ButtonRunStep; did?: { inserted: string[]; others: boolean; canUndo: boolean; opened: boolean };
   phase?: { inserted: string[]; created: number; edited: number; tasks: boolean; unchanged: boolean; first: string; canUndo: boolean;
     lastWindow: string; outcomes: ButtonClientOutcome[];
-    /** A webhook of it didn't go through (the run's answer `failed`). */
-    failed: boolean } };
-type State = { running: boolean; challenge: ButtonConfirmationChallenge | null };
-const empty: State = { running: false, challenge: null };
+    /** Its steps that sent nothing, and why (lib/buttonUnsent.ts). */
+    unsent: InteractiveAutomationUnsentStep[];
+    left: ButtonLeftPages } };
+type State = { running: boolean };
+const empty: State = { running: false };
 function createStore() {
  const entries = new Map<string, State>();
  const runs = new Map<string, Run>();
@@ -26,7 +31,7 @@ function createStore() {
     },
   patch(id: string, next: Partial<State>) {
    const previous = this.read(id);
-   if (!alive.has(id) && !previous.running && !previous.challenge) return;
+   if (!alive.has(id) && !previous.running) return;
    entries.set(id,{...previous,...next});listeners.get(id)?.forEach(callback => callback());
   },
   prune(blocks: readonly GraphBlock[]) {
@@ -35,7 +40,7 @@ function createStore() {
    // survives that projection gap until the completed reread restores it.
    for (const id of new Set([...entries.keys(),...runs.keys()])) {
     const state = entries.get(id);
-    if (!alive.has(id) && !state?.running && (blocks.length > 0 || !state?.challenge)) { entries.delete(id);runs.delete(id); }
+    if (!alive.has(id) && !state?.running && (blocks.length > 0 || !runs.get(id)?.current)) { entries.delete(id);runs.delete(id); }
    }
   },
  };
@@ -61,5 +66,5 @@ export function usePageButtonExecutionState(id: string) {
  if (!scope) throw new Error("Page buttons require their editor execution scope.");
  const { store } = scope;
  const state = useSyncExternalStore(callback => store.subscribe(id,callback),() => store.read(id),() => empty);
- return { ...state, run: store.run(id), setRunning: (running: boolean) => store.patch(id,{running}), setChallenge: (challenge: ButtonConfirmationChallenge | null) => store.patch(id,{challenge}) };
+ return { ...state, run: store.run(id), setRunning: (running: boolean) => store.patch(id,{running}) };
 }

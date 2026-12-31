@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type MutableRefObject } from "react";
 import type { Editor } from "@tiptap/core";
+import { closedForFault } from "../../../../shared-web/src/boxApart";
 import { focusEditable, focusTitleStartInPlace, getEditable } from "./focus";
 import { useNativeTiptapUi } from "./nativeTiptapReactContext";
 
@@ -121,7 +122,8 @@ export function useBlockMenuCaretReturn({ editor, pageId, block, open, caretHeld
     });
   }, [open, editor, pageId, codeBlockId, caretHeld]);
   return () => {
-    dismissed.current = true;
+    // Gone for a fault in it, it wasn't put away: the caret is back in the line that was being written.
+    dismissed.current = !closedForFault();
     latest.current.close();
   };
 }

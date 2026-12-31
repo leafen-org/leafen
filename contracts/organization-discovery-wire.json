@@ -5,12 +5,13 @@
     { "goName": "organizationDiscoveryExportList", "tsName": "listExports", "method": "GET", "path": "/organizations/{organizationId}/discovery-exports" },
     { "goName": "organizationDiscoveryExportCreate", "tsName": "createExport", "method": "POST", "path": "/organizations/{organizationId}/discovery-exports" },
     { "goName": "organizationDiscoveryExportGet", "tsName": "getExport", "method": "GET", "path": "/organizations/{organizationId}/discovery-exports/{exportId}" },
-    { "goName": "organizationDiscoveryExportDownload", "tsName": "downloadExport", "method": "GET", "path": "/organizations/{organizationId}/discovery-exports/{exportId}/download" }
+    { "goName": "organizationDiscoveryExportDownload", "tsName": "downloadExport", "method": "GET", "path": "/organizations/{organizationId}/discovery-exports/{exportId}/download" },
+    { "goName": "organizationDiscoveryExportBundle", "tsName": "downloadBundle", "method": "GET", "path": "/organizations/{organizationId}/discovery-exports/{exportId}/bundle" }
   ],
   "bounds": [
     { "goName": "organizationDiscoveryItemsPerTurn", "tsName": "itemsPerTurn", "value": 100 },
     { "goName": "organizationDiscoveryMaximumItems", "tsName": "maximumItems", "value": 20000 },
-    { "goName": "organizationDiscoveryMaximumBytes", "tsName": "maximumBytes", "value": 8388608 },
+    { "goName": "organizationDiscoveryMaximumBytes", "tsName": "maximumBytes", "value": 16777216 },
     { "goName": "organizationDiscoveryChunkMaxBytes", "tsName": "chunkBytes", "value": 262144 },
     { "goName": "organizationDiscoveryDownloadChunkWindow", "tsName": "downloadChunkWindow", "value": 4 },
     { "goName": "organizationDiscoveryExportsPerPage", "tsName": "exportsPerPage", "value": 20 },
@@ -27,6 +28,15 @@
     { "goName": "errorCodeOrganizationDiscoverySourceChanged", "tsName": "sourceChanged", "value": "LEAFEN_ORGANIZATION_DISCOVERY_SOURCE_CHANGED" }
   ],
   "enums": [
+    {
+      "goName": "organizationDiscoveryExtent",
+      "tsName": "OrganizationDiscoveryExtent",
+      "tsValuesName": "organizationDiscoveryExtents",
+      "values": [
+        { "goName": "organizationDiscoveryExtentPage", "tsName": "page", "value": "page" },
+        { "goName": "organizationDiscoveryExtentMatch", "tsName": "match", "value": "match" }
+      ]
+    },
     {
       "goName": "organizationDiscoveryExportFormat",
       "tsName": "OrganizationDiscoveryExportFormat",
@@ -69,7 +79,9 @@
         { "goName": "WorkspaceIDs", "jsonName": "workspaceIds", "goType": "[]string", "tsType": "string[]" },
         { "goName": "Since", "jsonName": "since", "goType": "string", "tsType": "string" },
         { "goName": "Until", "jsonName": "until", "goType": "string", "tsType": "string" },
-        { "goName": "IncludeTrashed", "jsonName": "includeTrashed", "goType": "bool", "tsType": "boolean" }
+        { "goName": "IncludeTrashed", "jsonName": "includeTrashed", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Extent", "jsonName": "extent", "goType": "string", "tsType": "OrganizationDiscoveryExtent", "optional": true },
+        { "goName": "LegalHoldID", "jsonName": "legalHoldId", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {
@@ -83,7 +95,9 @@
         { "goName": "Since", "jsonName": "since", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Until", "jsonName": "until", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "IncludeTrashed", "jsonName": "includeTrashed", "goType": "*bool", "tsType": "boolean", "optional": true },
-        { "goName": "Format", "jsonName": "format", "goType": "string", "tsType": "OrganizationDiscoveryExportFormat", "optional": true }
+        { "goName": "LegalHoldID", "jsonName": "legalHoldId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Format", "jsonName": "format", "goType": "string", "tsType": "OrganizationDiscoveryExportFormat", "optional": true },
+        { "goName": "Extent", "jsonName": "extent", "goType": "string", "tsType": "OrganizationDiscoveryExtent", "optional": true }
       ]
     },
     {
@@ -104,6 +118,7 @@
         { "goName": "CreatedAt", "jsonName": "createdAt", "goType": "int64", "tsType": "number" },
         { "goName": "CompletedAt", "jsonName": "completedAt", "goType": "int64", "tsType": "number" },
         { "goName": "ContentSHA256", "jsonName": "contentSha256", "goType": "string", "tsType": "string" },
+        { "goName": "UnreadBlocks", "jsonName": "unreadBlocks", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "ErrorCode", "jsonName": "errorCode", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "DiagnosticReference", "jsonName": "diagnosticReference", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Duplicate", "jsonName": "duplicate", "goType": "bool", "tsType": "boolean", "optional": true }

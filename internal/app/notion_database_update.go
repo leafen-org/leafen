@@ -134,7 +134,8 @@ func updateNotionDatabase(
 	title, titleSpans := "", []graphTextSpan(nil)
 	if input.Title != nil {
 		var err error
-		if title, titleSpans, err = notionDataSourceName(input.Title, mentions); err != nil {
+		if title, titleSpans, err = notionDataSourceName(input.Title, keepingMentionWords(event.App, mentions,
+			storedDatabaseNameSpansSQL, dbx.Params{"id": container.ID, "block": container.BlockID})); err != nil {
 			if requestError := (&notionDatabaseRowPageRequestError{}); errors.As(err, &requestError) {
 				err = notionDatabaseRowPageRequestInvalid("%s", strings.Replace(err.Error(), "data source", "database", 1))
 			}
@@ -144,7 +145,8 @@ func updateNotionDatabase(
 	var description *string
 	var descriptionSpans []graphTextSpan
 	if input.Description != nil {
-		text, spans, err := notionDatabaseDescription(input.Description, mentions)
+		text, spans, err := notionDatabaseDescription(input.Description, keepingMentionWords(event.App, mentions,
+			storedDatabaseDescriptionSpansSQL, dbx.Params{"id": container.ID}))
 		if err != nil {
 			return err
 		}

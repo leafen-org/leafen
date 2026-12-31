@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -22,6 +23,7 @@ type notionMigrationVerifySplitColumn struct {
 	Title    string `db:"title"`
 	Text     string `db:"text"`
 	NativeID string `db:"native_id"`
+	OwnID    string `db:"own_id"`
 	Held     bool   `db:"held"`
 	Issues   string `db:"issues"`
 }
@@ -55,6 +57,8 @@ func (v *notionMigrationVerifier) splitColumns() error {
 		)
 		SELECT [[split]].[[database]], [[split]].[[target]], [[property]].[[source_id]], [[property]].[[title]], [[property]].[[text]],
 			COALESCE([[column]].[[native_id]], '') AS [[native_id]],
+			COALESCE((SELECT [[own]].[[native_id]] FROM {{leafen_notion_import_mappings}} AS [[own]] WHERE [[own]].[[job_id]]={:jobId}
+				AND [[own]].[[kind]]='property' AND [[own]].[[source_id]]=[[property]].[[source_id]]), '') AS [[own_id]],
 			([[made]].[[id]] IS NOT NULL AND [[trash]].[[property_id]] IS NULL) AS [[held]],
 			COALESCE((SELECT group_concat([[issue]].[[text]], ',') FROM {{leafen_notion_import_sources}} AS [[issue]]
 				WHERE [[issue]].[[job_id]]={:jobId} AND [[issue]].[[kind]]='issue'
@@ -72,7 +76,7 @@ func (v *notionMigrationVerifier) splitColumns() error {
 	}
 	targets := map[string]string{}
 	for key, nativeID := range v.sources {
-		if !v.merged[notionMigrationVerifyDatabase(key)] {
+		if v.merged[notionMigrationVerifyDatabase(key)] == "" {
 			targets[nativeID] = v.titles[notionMigrationSourceKey(key)]
 		}
 	}
@@ -90,10 +94,18 @@ func (v *notionMigrationVerifier) splitColumns() error {
 		if column.NativeID != "" {
 			reason = notionMigrationVerifyTrashed
 		}
+		page, err := v.sourcePage(column.Target)
+		if err != nil {
+			return err
+		}
+		about := notionMigrationVerifyPageNamed(page)
+		if about != nil {
+			about.Names = slices.DeleteFunc([]string{column.NativeID, column.OwnID}, func(id string) bool { return id == "" })
+		}
 		v.differ(notionMigrationVerifyDifference{
 			Kind: notionMigrationVerifyKindColumn, Setting: notionMigrationVerifySettingMissing, NotionID: notionMigrationVerifyDatabase(column.Database), ID: column.Target,
 			Title:  cmpOr(targets[column.Target], v.titles[notionMigrationVerifyDatabase(column.Database)]) + " · " + planned.Name,
-			Notion: notionMigrationTypeName(v.language, planned.Source), Reason: reason,
+			Notion: notionMigrationTypeName(v.language, planned.Source), Reason: reason, About: about,
 		})
 	}
 	return nil

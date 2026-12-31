@@ -58,17 +58,7 @@ func pagePermissionNoticeShown(pageID string) bool {
 
 // pageShareRoleRank orders a share's roles, the widest last; 0 for none.
 func pageShareRoleRank(role string) int {
-	switch role {
-	case "view":
-		return 1
-	case "comment":
-		return 2
-	case "edit":
-		return 3
-	case "full_access":
-		return 4
-	}
-	return 0
+	return int(pageAccessRoleFromTeamspaceRole(role))
 }
 
 // updateSharedPermissionTelling changes a share's role and tells its person

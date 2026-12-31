@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { platformRefusalText } from "./platformRefusals";
 import { setPlatformLink, type PlatformApp, type PlatformDoes, type PlatformLink, type PlatformReviewedLink } from "./platformAppsApi";
 import type { PlatformAskedItem } from "./platformAskedApi";
+import { asksAgainText } from "./platformAsksAgain";
 import type { Session } from "@/types";
 import styles from "./AdministratorApps.module.css";
 import reviewStyles from "./AppPackageReviewDialog.module.css";
@@ -108,7 +109,8 @@ export function PlatformAppFinalBoxes({ appId, links, ticked, busy, onTick }: {
 /**
  * An installed app's connections with other apps, in its details: each app
  * it works in, and each that works in it, with what for and why any of it
- * doesn't work, and a button that cuts it off at once or lets it again.
+ * doesn't work, and a button that cuts it off at once or lets it again — with
+ * how many people letting it asks again.
  */
 export function PlatformAppLinks({ session, app, disabled, onChanged }: { session: Session; app: PlatformApp; disabled: boolean; onChanged(): void }) {
   const { t } = useTranslation("serverConsole");
@@ -133,7 +135,7 @@ export function PlatformAppLinks({ session, app, disabled, onChanged }: { sessio
         const on = pair.some((link) => link.on), key = `${caller.id}>${callee.id}`;
         const names = (which: PlatformLink[]) => listed(which.map((link) => actionText(link.name, link.does, t)));
         const works = pair.filter((link) => !link.state), off = pair.filter((link) => link.state);
-        const why = off[0]?.state;
+        const why = off[0]?.state, asks = on || why === "missing" ? undefined : pair[0]!.asksAgain, again = asksAgainText("let", asks, t);
         return (
           <span key={key} className={own.link} data-platform-app-link={other.id} data-platform-app-link-calls={calls ? "true" : "false"}>
             <span>
@@ -145,6 +147,7 @@ export function PlatformAppLinks({ session, app, disabled, onChanged }: { sessio
               <button type="button" className={styles.inlineLink} disabled={disabled || busy !== ""} data-platform-app-link-switch={on ? "cut" : "let"}
                 onClick={() => void change(caller, callee.id, !on)}>{t(on ? "apps.platform.links.cutOff" : "apps.platform.links.let")}</button>
             )}
+            {again ? <span className={own.linkSays} data-platform-asks-again={asks}>{again}</span> : null}
           </span>
         );
       })}

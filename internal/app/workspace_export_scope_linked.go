@@ -66,6 +66,11 @@ const (
 		` [[items]].[[position]], 'config', json([[items]].[[config]]))`
 )
 
+// workspaceExportDataSourceLineSQL is a data source as an export carries it,
+// with the verification of its database (workspace_archive_verification.go).
+var workspaceExportDataSourceLineSQL = `json_patch(` + workspaceExportDataSourceItemSQL + `, ` +
+	workspaceExportVerificationPatch("[[items]]", "[[items]].[[page_id]]", "[[items]].[[id]]", "TRUE") + `)`
+
 // workspaceExportPropertyItemSQL is a property as an export carries it, from
 // a workspace or a page alike. One whose making was undone says so, as
 // Deleted properties doesn't list it (database_property_undone.go).
@@ -79,7 +84,7 @@ var workspaceExportPropertyItemSQL = `json_patch(json_object('id', [[items]].[[i
 // workspaceExportRowItemSQL is a database page as an export carries it, from
 // a workspace or a page alike: its row, its page's icon and style — cover,
 // font, small text, full width, table of contents and inline comment
-// display — its archive and trash marks, its reactions
+// display — its lock, its archive and trash marks, its reactions
 // (page_reaction_archive.go), and who made and last changed it and when
 // (workspace_import_archive_row_stamps.go), by its place among the rows made,
 // which orders them there (database_row_made_order.go) — among the people its workspace
@@ -94,11 +99,14 @@ var workspaceExportRowItemSQL = withWorkspaceExportPageReactions(`json_patch(jso
 		'createdAt', [[items]].[[created]],
 		'updatedAt', COALESCE((SELECT [[row_body]].[[updated]] FROM {{leafen_database_row_pages}} AS [[row_body]]
 			WHERE [[row_body]].[[row_id]]=[[items]].[[id]]), [[items]].[[updated]])),
-	COALESCE((SELECT json_patch(json_object('icon', [[row_page]].[[icon]], 'iconType', [[row_page]].[[icon_type]],
+	COALESCE((SELECT json_patch(json_patch(json_object('icon', [[row_page]].[[icon]], 'iconType', [[row_page]].[[icon_type]],
 			`+workspaceExportPageLookSQL("[[row_page]]")+`,
 			'archivedAt', NULLIF([[row_page]].[[archived_at]], ''),
+			'isLocked', json(CASE WHEN [[row_page]].[[is_locked]] THEN 'true' ELSE 'false' END),
 			'createdBy', [[row_page]].[[created_by]], 'lastEditedBy', [[row_page]].[[last_edited_by]]),
-			`+workspaceExportKeptAuthorsPatch("[[row_page]].[[id]]")+`)
+			`+workspaceExportKeptAuthorsPatch("[[row_page]].[[id]]")+`),
+			json_patch(`+workspaceExportBroughtPatch("[[row_page]].[[id]]")+`, `+workspaceExportVerificationPatch("[[row_page]]", "[[row_page]].[[id]]", "''", `NOT EXISTS (SELECT 1 FROM {{leafen_data_sources}} AS [[verifying]]
+				WHERE [[verifying]].[[id]] = [[items]].[[data_source_id]] AND [[verifying]].[[wiki_verification_property_id]] != '')`)+`))
 		FROM {{leafen_pages}} AS [[row_page]] WHERE [[row_page]].[[id]]=[[items]].[[id]]),
 		json_object('icon', '', 'iconType', 'none')))`, commentTargetDatabaseRow, "[[items]].[[id]]")
 

@@ -2,7 +2,10 @@ package store
 
 import (
 	"context"
-	"strings"
+	"fmt"
+
+	"leafen.org/leafen/internal/directory/conditions"
+	"leafen.org/leafen/internal/nothingdone"
 )
 
 // AdminEvent is one thing an administrator did: its acts as JSON, who did
@@ -39,36 +42,67 @@ func (event AdminEvent) kept() statement {
 func (store *Store) Record(ctx context.Context, event AdminEvent) error {
 	each := event.kept()
 	_, err := store.db.ExecContext(ctx, each.query, each.args...)
-	return err
+	if err == nil {
+		nothingdone.Did(ctx)
+	}
+	return nothingdone.Held(ctx, err, false)
 }
 
 // EventsWanted narrows the events read: before one (its ID, 0 for the
-// newest), by one who did them, from an address, with an act of a name,
-// between times, and with a text in what they name.
+// newest), and by conditions of the fields of EventFields.
 type EventsWanted struct {
-	Before                                   int64
-	Actor, Address, Name, Since, Until, Text string
-	Most                                     int
+	Before     int64
+	Conditions conditions.Conditions
+	Most       int
+}
+
+// The fields an event may be asked for by, by the names the drive's log has
+// them by where it has the same: whom it is told of by their ID, and the acts'
+// names and the texts in what they name as those of any of its acts.
+const (
+	EventName        = "event_name"
+	EventDescription = "description"
+	EventActor       = "actor"
+	EventCaller      = "caller"
+	EventAddress     = "ip_address"
+	EventTime        = "time"
+)
+
+// EventFields are the fields, and how each may be asked for.
+var EventFields = map[string]conditions.Asked{EventName: conditions.Whole, EventDescription: conditions.Partly, EventActor: conditions.Whole,
+	EventCaller: conditions.Whole, EventAddress: conditions.Whole, EventTime: conditions.Timed}
+
+// eventMet is a condition of an event as SQL with what it binds.
+func eventMet(test conditions.Test) (string, []any, error) {
+	var condition string
+	var value any
+	switch test.Field {
+	case EventName:
+		condition, value = test.Any(`EXISTS (SELECT 1 FROM json_each(admin_events.events) act WHERE %s)`, `json_extract(act.value, '$.name')`)
+	case EventDescription:
+		condition, value = test.Any(`EXISTS (SELECT 1 FROM json_tree(admin_events.events) part WHERE part.type = 'text' AND part.key = 'value' AND %s)`, `part.value`)
+	case EventActor:
+		condition, value = test.Of("actor_id")
+	default:
+		if _, known := EventFields[test.Field]; !known {
+			return "", nil, fmt.Errorf("the administrators' log has no field %q", test.Field)
+		}
+		condition, value = test.Of(test.Field)
+	}
+	return condition, []any{value}, nil
 }
 
 // AdminEvents reads events, the newest first.
 func (store *Store) AdminEvents(ctx context.Context, wanted EventsWanted) ([]AdminEvent, error) {
-	where, args := []string{`1 = 1`}, []any{}
-	narrow := func(condition string, value any, given bool) {
-		if given {
-			where, args = append(where, condition), append(args, value)
-		}
+	where, args, err := wanted.Conditions.SQL(eventMet)
+	if err != nil {
+		return nil, err
 	}
-	narrow(`id < ?`, wanted.Before, wanted.Before > 0)
-	narrow(`actor_id = ?`, wanted.Actor, wanted.Actor != "")
-	narrow(`ip_address = ?`, wanted.Address, wanted.Address != "")
-	narrow(`time >= ?`, wanted.Since, wanted.Since != "")
-	narrow(`time <= ?`, wanted.Until, wanted.Until != "")
-	narrow(`EXISTS (SELECT 1 FROM json_each(admin_events.events) act WHERE json_extract(act.value, '$.name') = ?)`, wanted.Name, wanted.Name != "")
-	narrow(`EXISTS (SELECT 1 FROM json_tree(admin_events.events) part WHERE part.type = 'text' AND part.key = 'value' AND instr(lower(part.value), lower(?)) > 0)`,
-		wanted.Text, wanted.Text != "")
+	if wanted.Before > 0 {
+		where, args = where+` AND id < ?`, append(args, wanted.Before)
+	}
 	rows, err := store.db.QueryContext(ctx, `SELECT id, time, actor_id, actor_name, actor_email, caller, events, ip_address FROM admin_events
-		WHERE `+strings.Join(where, ` AND `)+` ORDER BY id DESC LIMIT ?`, append(args, wanted.Most)...)
+		WHERE `+where+` ORDER BY id DESC LIMIT ?`, append(args, wanted.Most)...)
 	if err != nil {
 		return nil, err
 	}

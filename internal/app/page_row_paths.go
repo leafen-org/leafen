@@ -173,7 +173,7 @@ func runOnItsRowRoute(event *core.RequestEvent, rowID string, request rowRouteRe
 		return request.run(event)
 	}
 	answer, err := askItsRowRoute(event, rowID, request)
-	if answer.status == 0 {
+	if err != nil || answer.status == 0 {
 		return err
 	}
 	if answer.status >= http.StatusBadRequest || request.answer == nil {

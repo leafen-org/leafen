@@ -2,6 +2,7 @@ import { FormEvent, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
+import { AppSelect } from "@/components/AppSelect";
 import { confirmAction } from "@/components/ConfirmActionDialog";
 import dialogs from "@/components/settings/DeveloperSettings.module.css";
 import { styles } from "@/components/settings/workspaceSettingsOverviewStyles";
@@ -14,6 +15,11 @@ import local from "@/components/settings/SettingsRows.module.css";
 import { SettingsRowMenu } from "@/components/settings/SettingsRowMenu";
 import own from "./WorkspaceOrganizationDomains.module.css";
 import { joinSentences } from "@/lib/sentenceGap";
+
+/** A connection a domain may sign in by, or "" for none. */
+type ConnectionChoice = { value: string; label: string };
+/** Adds a domain, for the connection chosen where the window asked. */
+type AddDomain = (domain: string, onRefused: (reason: string) => void, chosen?: string) => Promise<void>;
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -40,12 +46,17 @@ function domainCheckText(item: VerifiedDomainRow, t: Translate) {
 }
 
 /** "새 도메인 추가": what it is for, the domain, and only "다음". It closes once the domain is
- *  added; a domain refused — one the organization has already, or no domain
- *  name — keeps the window and what was typed, with the reason under the
- *  field (2026-12-09: the window closed at once, a verified domain added
- *  again went back to pending, and a bad one vanished behind a toast). */
-function DomainAddDialog({ onAdd, onClose }: {
-  onAdd: (domain: string, onRefused: (reason: string) => void) => Promise<void>;
+ *  added; a domain refused — one on the list already, or no domain name —
+ *  keeps the window and what was typed, with the reason under the field,
+ *  and nothing typed is asked for there, "다음" faint until there is
+ *  (2026-12-09: the window closed at once, a verified domain added
+ *  again went back to pending, and a bad one vanished behind a toast).
+ *  Where the server has two connections or more, it says which one the
+ *  domain is to sign in by, none until one is chosen (2026-12-31: it went to
+ *  the first without a word, another company's). */
+function DomainAddDialog({ connection, onAdd, onClose }: {
+  connection?: { title: string; choices?: readonly ConnectionChoice[] };
+  onAdd: AddDomain;
   onClose: () => void;
 }) {
   const { t } = useTranslation(["workspaceSettingsDialog", "common"]);
@@ -55,6 +66,7 @@ function DomainAddDialog({ onAdd, onClose }: {
   const dialogRef = useRef<HTMLElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [domain, setDomain] = useState("");
+  const [chosen, setChosen] = useState(connection?.choices?.[0]?.value);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState("");
   const { zIndex } = useOverlayLayer(true, {
@@ -62,14 +74,21 @@ function DomainAddDialog({ onAdd, onClose }: {
   });
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!domain.trim() || adding) return;
+    if (adding) return;
+    // An address's "@example.com" is its domain, as the allowed domains take it.
+    const typed = domain.trim().replace(/^@/u, "");
+    if (!typed) {
+      setError(t("allowedEmailDomainInvalid"));
+      inputRef.current?.focus();
+      return;
+    }
     setAdding(true);
     setError("");
     let refused = false;
-    await onAdd(domain.trim(), (reason) => {
+    await onAdd(typed, (reason) => {
       refused = true;
       setError(reason);
-    });
+    }, chosen);
     setAdding(false);
     if (!refused) onClose();
     else inputRef.current?.focus();
@@ -86,8 +105,16 @@ function DomainAddDialog({ onAdd, onClose }: {
               autoComplete="off" aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined}
               onChange={(event) => { setDomain(event.target.value); setError(""); }} />
           </label>
+          {connection?.choices ? (
+            <label className={own.connection}>
+              <span>{connection.title}</span>
+              <AppSelect aria-label={connection.title} value={chosen} data-domain-add-connection onChange={(event) => { setChosen(event.target.value); setError(""); }}>
+                {connection.choices.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+              </AppSelect>
+            </label>
+          ) : null}
           {error ? <p id={errorId} className={own.error} role="alert" data-error>{error}</p> : null}
-          <button type="submit" className={own.next} disabled={!domain.trim() || adding} aria-busy={adding || undefined}>
+          <button type="submit" className={own.next} disabled={adding} aria-disabled={!domain.trim() || undefined} aria-busy={adding || undefined}>
             {t("domainAddNext")}
           </button>
         </form>
@@ -117,11 +144,11 @@ export function WorkspaceOrganizationDomains<Row extends VerifiedDomainRow>({
   domains: Row[];
   canManage: boolean;
   disabled: boolean;
-  onAdd?: (domain: string, onRefused: (reason: string) => void) => Promise<void>;
+  onAdd?: AddDomain;
   onVerify?: (row: Row) => void;
   onRemove?: (row: Row) => void;
-  /** The connection a domain signs in by, as a column; none without it. */
-  connection?: { title: string; of: (row: Row) => string };
+  /** The connection a domain signs in by, as a column; none without it. `choices` are those asked for a new one, where it is asked. */
+  connection?: { title: string; of: (row: Row) => string; choices?: readonly ConnectionChoice[] };
   /** More of a row's menu, before its removal. */
   menu?: (row: Row) => SidebarMenuRow[];
 }) {
@@ -193,7 +220,7 @@ export function WorkspaceOrganizationDomains<Row extends VerifiedDomainRow>({
           }) : <tr><td colSpan={columns} className={local.empty}>{t("noDomains")}</td></tr>}
         </tbody>
       </table>
-      {adding && onAdd ? <DomainAddDialog onClose={() => setAdding(false)} onAdd={onAdd} /> : null}
+      {adding && onAdd ? <DomainAddDialog connection={connection} onClose={() => setAdding(false)} onAdd={onAdd} /> : null}
     </div>
   );
 }

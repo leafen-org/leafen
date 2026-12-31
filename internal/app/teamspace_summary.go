@@ -28,12 +28,18 @@ func readTeamspaceSummaries(
 	ctx context.Context,
 	app core.App,
 	workspaceID string,
+	readerID string,
 	teamspaceIDs []string,
 ) ([]teamspaceSummaryWire, error) {
 	if len(teamspaceIDs) == 0 {
 		return []teamspaceSummaryWire{}, nil
 	}
-	params := dbx.Params{"workspaceId": workspaceID}
+	// An owner without a name goes by their address to a reader shown it (readerEmails).
+	var failed error
+	params := dbx.Params{"workspaceId": workspaceID, "addressed": readerEmails(app, true, readerID, workspaceID, &failed)("")}
+	if failed != nil {
+		return nil, failed
+	}
 	placeholders := make([]string, 0, len(teamspaceIDs))
 	for index, id := range teamspaceIDs {
 		key := fmt.Sprintf("summaryTeamspace%d", index)
@@ -61,8 +67,7 @@ func readTeamspaceSummaries(
 		WITH [[owner_labels]] AS (
 			SELECT [[member]].[[teamspace_id]],
 				CASE [[member]].[[principal_type]]
-					WHEN 'user' THEN COALESCE(NULLIF(trim([[user]].[[name]]),''),
-						NULLIF(trim([[user]].[[email]]),''),[[member]].[[principal_id]])
+					WHEN 'user' THEN COALESCE(` + accountNameShownSQL("user", "{:addressed}") + `, '')
 					ELSE COALESCE(NULLIF(trim(` + workspaceGroupNameSQL("{:workspaceId}", "[[member]].[[principal_id]]") + `),''),[[member]].[[principal_id]])
 				END AS [[label]],
 				CASE [[member]].[[principal_type]] WHEN 'user' THEN [[member]].[[principal_id]] ELSE '' END AS [[user_id]],

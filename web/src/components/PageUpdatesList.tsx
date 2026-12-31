@@ -1,3 +1,4 @@
+import type { PagePlaceLink } from "@/lib/pagePath";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { ClockIcon } from "@/icons/leafen";
 import { Fragment, type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
@@ -57,7 +58,7 @@ export type PageUpdatesLockTarget = {
   blockId: string;
   title: string;
   href: string;
-  pathLinks?: ReadonlyArray<{ id: string; title: string; href?: string }>;
+  pathLinks?: readonly PagePlaceLink[];
   /** Its source and workspace, whose updates of its rows, views, properties and itself it lists. */
   sourceId?: string;
   workspaceId?: string;
@@ -116,7 +117,7 @@ export function PageUpdatesList({ pageId, row = false, rowOf, pageTitle, path, p
   pageTitle: string;
   /** Where the page is, as its path names it. */
   path: string;
-  pathLinks?: ReadonlyArray<{ id: string; title: string; href?: string }>;
+  pathLinks?: readonly PagePlaceLink[];
   /** What names a title change: a database row's title property's name. */
   titleLabel?: string;
   /** A database row's properties, whose values its record's updates show (pageUpdateRecord.ts). */
@@ -333,7 +334,7 @@ export function PageUpdatesList({ pageId, row = false, rowOf, pageTitle, path, p
     return reading ? <p>{t("updates.loading")}</p>
       : <div className={styles.updatesEmpty} data-page-updates-empty><span>{t("updates.empty")}</span></div>;
   }
-  // When, and where the page is: its top page and its parent by name, "..."
+  // When, and where the page is: its teamspace or top page and its parent by name, "..."
   // for those between, each name cut short while the line is too narrow
   // (the trash's and the search's places alike, PlaceLine).
   const meta = (at: number, links = pathLinks) => {
@@ -345,7 +346,8 @@ export function PageUpdatesList({ pageId, row = false, rowOf, pageTitle, path, p
           <span className={styles.updatePlaceGap}>{" · "}</span>
           {shown.length ? shown.map((link, index) => <Fragment key={link?.id ?? "between"}>
             {index ? <span className={styles.updatePlaceGap}>{" / "}</span> : null}
-            {link ? <a className={styles.updatePlacePiece} href={link.href ?? pageHref(link.id)} onClick={followLink}>{link.title}</a>
+            {link?.plain ? <span className={styles.updatePlacePiece}>{link.title}</span>
+              : link ? <a className={styles.updatePlacePiece} href={link.href ?? pageHref(link.id)} onClick={followLink}>{link.title}</a>
               : <span className={styles.updatePlaceWhole}>...</span>}
           </Fragment>) : <span className={styles.updatePlacePiece}>{path}</span>}
         </span> : null}

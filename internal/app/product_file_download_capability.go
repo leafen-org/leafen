@@ -68,6 +68,7 @@ func issueFileDownloadCapability(event *core.RequestEvent) error {
 			errorCodeFileDownloadCapabilityUnavailable, err,
 		)
 	}
+	noteRequestGiven(event, user.Id, "file", read.Record.Id)
 	path := strings.Replace(fileTransferDownloadCapabilityPath, "{token}", url.PathEscape(token), 1)
 	return event.JSON(http.StatusOK, fileDownloadCapabilityResponse{
 		URL: apiRoot + path, ExpiresAt: expiresAt,
@@ -108,6 +109,7 @@ func serveAuthorizedProductFile(
 	fileID string,
 	capability bool,
 ) error {
+	countFileReader(event)
 	read, err := authorizeProductFileRead(event.App, principalID, fileID)
 	if err != nil {
 		return writeProductFileReadError(event, err, capability)
@@ -150,6 +152,8 @@ func serveAuthorizedProductFile(
 	via := contentReadViaApp
 	if capability {
 		via = contentReadViaFileLink
+	} else {
+		noteRequestGiven(event, principalID, "file", record.Id)
 	}
 	recordContentReads(event.App, record.GetString("workspace"), contentReader{UserID: principalID, Via: via},
 		[]contentRead{{Kind: "file", ID: record.Id, How: contentReadOpen}})

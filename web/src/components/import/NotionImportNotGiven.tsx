@@ -19,7 +19,7 @@ import own from "./NotionImportNotWhole.module.css";
 // Notion, where the person adds the connection. The report, the agent's status
 // and the notice count and name the same (notion_import_not_given_words.go).
 
-type Unit = "page" | "page_or_database" | "moved" | "database" | "linked_database" | "synced_block" | "page_link" | "database_template";
+type Unit = "page" | "page_or_database" | "moved" | "database" | "linked_database" | "synced_block" | "page_link" | "database_template" | "row";
 
 /** What an item of the tally counts, as the report says it. */
 function unitOf(reason: string): Unit {
@@ -31,6 +31,7 @@ function unitOf(reason: string): Unit {
     case reasons.syncedNotGiven: return "synced_block";
     case reasons.linkNotGiven: return "page_link";
     case reasons.templateNotGiven: return "database_template";
+    case reasons.rowNotGiven: return "row";
   }
   return "page_or_database";
 }

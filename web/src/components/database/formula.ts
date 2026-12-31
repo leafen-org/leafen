@@ -49,6 +49,7 @@ import { FormulaRunError } from "./formulaRunError";
 import { formatDate, instantOnViewerClock, storedTimeZone } from "./dateUtils";
 import { cellWordsNow } from "./textCellValueNow";
 import { databaseClosed, rollupClosed } from "@/lib/closedDatabase";
+import { valueLeftEmpty } from "@/lib/propertyAccess";
 export type { FormulaBounds } from "./formulaBudget";
 
 type FormulaRollupOptions = Omit<EvaluateRollupOptions, "bounds"> & {
@@ -257,6 +258,7 @@ export function evaluateFormula(
   existingState?: FormulaEvaluationState,
 ): FormulaValue {
   const { row, prop, props, pagesById, propsByDb, bounds } = options;
+  if (valueLeftEmpty(row, prop.id)) return ""; // It reads what the rules hide from the reader, wherever it is asked.
   const state = existingState ?? newFormulaEvaluationState(bounds);
   admitProperties(props, state);
   const key = `${row.id}\u0000${prop.id}`;
@@ -312,7 +314,7 @@ export function evaluateFormula(
           admitPageLookup(id, state);
           relationIds.push(id);
         }
-        if (rollupClosed(target, propsByDb, sourceProps)) return rollupShowsValues(target.config) ? [] : "";
+        if (rollupClosed(target, propsByDb, sourceProps, page)) return rollupShowsValues(target.config) ? [] : "";
         if (relationIds.some((id) => !pagesById[id])) return "";
         const targetDbId = relationProp.config?.relationDatabaseId ?? relationProp.databaseId;
         const targetProps = propsByDb?.[targetDbId];

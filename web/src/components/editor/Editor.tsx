@@ -1,4 +1,5 @@
 import { startTransition, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type SetStateAction } from "react";
+import { useLocale } from "react-aria";
 import { afterNextPaint } from "@/lib/afterPress";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { createNativeTiptapController } from "./nativeTiptapController";
@@ -6,6 +7,7 @@ import { nativeTiptapNodeViews } from "./nativeTiptapNodeViews";
 import { createAdapterDrawn, createLatestGraph, NativeTiptapAdapterContext, nativeTiptapGraphIndex, NativeTiptapReactContext } from "./nativeTiptapReactContext";
 import { adapterDrawnFieldsBesideGraph, createAdapterStore, createNativeTiptapUiStore, liveAdapter, liveSelection } from "./nativeTiptapLiveState";
 import { editorGoing, NativeEditorContent } from "./NativeEditorContent";
+import { keepChosenWordsUnderWindows } from "./chosenWordsUnderWindow";
 import { registerNativeTiptapFocus } from "./nativeTiptapFocus";
 import { NativeTiptapLinkPill } from "./NativeTiptapLinkPill";
 import { NativeTiptapLinkMentionTurn } from "./NativeTiptapLinkMentionTurn";
@@ -19,7 +21,7 @@ import { EditorSurface } from "./EditorSurface";
 import { SyncedEmptyContent } from "./SyncedEmptyContent";
 import { PageStarter } from "./PageStarter";
 import { linkedBlockShown, openTogglesAround, useBlockAnchorScroll } from "./useBlockAnchorScroll";
-import { keepFolds } from "./foldedBlocks";
+import { keepFolds, notePageBlocks } from "./foldedBlocks";
 import { useBlockSelectionKeys } from "./useBlockSelectionKeys";
 import { showChosenWash } from "./chosenBlockShown";
 import { watchBlockHolderMarks } from "./blockHolderMarks";
@@ -30,13 +32,14 @@ import { trackPagePresenceCaret } from "@/lib/pagePresenceCaret";
 import { useKeptChoice } from "@/lib/selectionMemory";
 import { useBlocksWrittenInAtReload } from "./blocksWrittenInAtReload";
 import { listenForBlockSelection } from "./editorCommands";
-import { besideEditor, dropTextRangeIn, editorOwnsKeyboard, editorRootOf, editorsUndoing, notePointedEditor } from "./editorScope";
+import { besideEditor, dropTextRangeIn, editorOwnsKeyboard, editorRootOf, editorsUndoing, notePointedEditor, windowOpenOver } from "./editorScope";
 import type { EditorProps, EditorSelection } from "./editorRuntimeTypes";
 import styles from "./NativeTiptap.module.css";
 import { PageButtonExecutionScope } from "./pageButtonExecutionState";
 import { chordLetter, matchesKeyboardShortcut, primaryModifier } from "@/lib/keyboardShortcuts";
 import { isTextField } from "@/lib/menuKeyboard";
 import { useSuggestingMode } from "./suggestingMode";
+import { useReadPageBlockKeys } from "./useReadPageBlockKeys";
 import { useSuggestedRemovalKeys } from "./useSuggestedRemovalKeys";
 import { usePublicRichtextLinks } from "./publicRichtext";
 import { richtextLinkHref } from "./richtextPageLinks";
@@ -44,9 +47,9 @@ import { textLinkHref } from "./richtextUrlPolicy";
 import { recordCommittedNativeEditorCommand, recordShownNativeEditorCommand } from "./nativeEditorUndoOwner";
 import { nativeEditorScope, nativeEditorScopeKey, nativeEditorScopeUndoable, nativeEditorStepsBegun, pageUndoingNext } from "./nativeEditorUndoScopes";
 import { listenForPageChoose, listenForPageGraphChange, listenForPageHistoryStep, listenForPageUndo } from "./pageUndo";
-import { holdReaderPageHistory, stepReaderPageHistory } from "./readerPageHistory";
+import { holdReaderPageHistory, readerPageHistoryLastAt, readersUndoPress, stepReaderPageHistory } from "./readerPageHistory";
 import { listenForBodyStartPaste, listenForBodyStartSplit } from "./pageBodyStart";
-import { withFilesBroughtTo } from "./pastedFileCopies";
+import { pastedHere } from "./cutBlocksBack";
 import { selectAfterHistoryStep } from "./editorBlockDuplicate";
 import { usePeekSetsChoiceAside } from "@/lib/peekSetsChoiceAside";
 import { pageBodyReady } from "@/lib/pageTitleFocus";
@@ -58,7 +61,11 @@ import { inlineDatabaseDrawable } from "@/lib/inlineDatabaseFullPage";
 import { blocksById, keepChoicePlaces, placeChoice } from "./blockOccurrences";
 import { togglesBlockChoice } from "./blockChoiceTogglePress";
 import { useDatabaseLinesTrashAhead } from "./databaseBlockRemoval";
+import { usePageWordsReplaced } from "./pageWordsReplace";
+import { useKeptLinesLeft, usePagesKept } from "./pagesKeptHere";
 import { pasteRefusal } from "./pasteSizeLimit";
+import { InnerBlocksWindow } from "./InnerBlocksWindow";
+import { openInnerBlocksAround } from "./innerBlockWindows";
 
 /** The same Tiptap surface serves pages, row bodies and synced originals. */
 function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, onlyBlockId = null, staticReadOnlySemantics, showPageStarter, starter }: EditorProps) {
@@ -80,7 +87,10 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
   adapterStore.keep(adapter);
   useLayoutEffect(() => adapterStore.tell(), [adapter, adapterStore]);
   const drawn = useRef<{ fields: readonly unknown[]; revision: number }>({ fields: [], revision: 0 });
-  const fields = adapterDrawnFieldsBesideGraph(adapter);
+  // A block's own words — its spoken name, an empty one's line — are read as it is drawn (blockItemText): the
+  // language changed while the page is open (AppLocale) draws each again. They stayed in the one before.
+  const { locale } = useLocale();
+  const fields = [...adapterDrawnFieldsBesideGraph(adapter), locale];
   if (fields.length !== drawn.current.fields.length || fields.some((field, index) => !Object.is(field, drawn.current.fields[index]))) {
     drawn.current = { fields, revision: drawn.current.revision + 1 };
   }
@@ -165,6 +175,9 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
     return () => { current = false; };
   }, [adapter, controller, suggesting.active]);
   useLayoutEffect(() => rootRef.current && controller ? registerNativeTiptapFocus(rootRef.current, controller) : undefined, [controller]);
+  // Words chosen are the person's again once a window opened over them from the text closes (chosenWordsUnderWindow.ts).
+  useLayoutEffect(() => controller && !adapter.readOnly ? keepChosenWordsUnderWindows(controller.editor.view, () => ui.get().selection) : undefined,
+    [adapter.readOnly, controller, ui]);
   // What its blocks hold, for the rules that raise a row or leave a top block as it is (blockHolderMarks.ts).
   useLayoutEffect(() => rootRef.current && controller ? watchBlockHolderMarks(rootRef.current) : undefined, [controller]);
   // A page's body that can take the caret says so before the frame it first
@@ -188,7 +201,7 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
   useEffect(() => controller && !nested && !onlyBlockId && !adapter.fixedBody
     ? listenForBodyStartPaste(adapter.pageId, () => rootRef.current, (blocks, titleStep) => {
       if (loadingRef.current) return false;
-      const made = controller.pasteAtStart(withFilesBroughtTo(blocks, adapter.workspaceId), titleStep);
+      const made = controller.pasteAtStart(pastedHere(blocks, adapter), titleStep);
       if (!made) return false;
       // Chosen with no caret, and this editor's
       // keys act on them, whichever other editor shows.
@@ -215,17 +228,23 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
   useEffect(() => !nested && !onlyBlockId ? keepPageGraphForCutRows(adapter.pageId, pageGraph) : undefined, [adapter.pageId, nested, onlyBlockId, pageGraph]);
   // A closed toggle's lines aren't drawn: what finds a block by its element asks which toggles hide it here.
   useEffect(() => !nested && !onlyBlockId
-    ? keepFolds(() => latest.current.graph.blocks, (toggle) => latest.current.setToggleCollapsed([toggle], false)) : undefined, [nested, onlyBlockId]);
+    ? keepFolds(adapter.pageId, () => latest.current.graph.blocks, (toggle) => latest.current.setToggleCollapsed([toggle], false)) : undefined, [adapter.pageId, nested, onlyBlockId]);
+  useEffect(() => { if (!nested && !onlyBlockId) notePageBlocks(); }, [adapter.graph.blocks, nested, onlyBlockId]);
   useBlockAnchorScroll(adapter.pageId, adapter.graph.blocks.length, !nested,
     (blockId) => openTogglesAround(adapter.graph.blocks, blockId, (toggle) => adapter.setToggleCollapsed([toggle], false)),
     // The block a fixed body is — a full-page database's, a database opened alone — is the page (BlockFrame's `fixed`).
     (blockId) => blockId === onlyBlockId || latest.current.fixedBody === true
       && latest.current.graph.blocks.some((block) => block.id === blockId && !block.parentId),
-    (blockId) => linkedBlockShown(latest.current.graph.blocks, blockId));
-  useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, selectionRef, setSelection, engine: controller ?? undefined, openTabs: () => ui.get().activeTabs });
+    (blockId) => linkedBlockShown(latest.current.graph.blocks, blockId),
+    (blockId) => openInnerBlocksAround(blocksById(latest.current.graph.blocks), blockId));
+  useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, selectionRef, setSelection, engine: controller ?? undefined, openTabs: () => ui.get().activeTabs,
+    keepsPages: usePagesKept(adapter, selection, toast) });
+  useKeptLinesLeft(adapter, selection, setSelection);
   useDatabaseLinesTrashAhead(adapter, selection);
+  usePageWordsReplaced(nested ? "" : adapter.pageId, controller, !adapter.readOnly);
   // A choice kept unseen (searchDismissFocus.ts) shows again as it changes.
   useEffect(() => showChosenWash(rootRef.current), [selection]);
+  useReadPageBlockKeys({ adapter, rootRef, nested, rootBlockId, selectionRef, setSelection });
   useSuggestedRemovalKeys({ adapter, rootRef, nested, rootBlockId, selectionRef, setSelection, engine: controller ?? undefined, suggesting: suggesting.active });
   const chosenNow = useCallback(() => ui.get().selection, [ui]);
   usePeekSetsChoiceAside(rootRef, chosenNow, setSelection, id => blocksById(latest.current.graph.blocks).has(id));
@@ -304,22 +323,30 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
       if (target instanceof HTMLElement && (target.isContentEditable || target.matches("input, textarea"))
         && besideEditor(target, rootRef.current)) setSelection(current => current.size ? new Set() : current);
     }
+    // What they suggested on it goes in turn with that, the last done first.
+    function stepRead(forward: boolean) {
+      const scope = nativeEditorScopeKey(latest.current);
+      return controller?.stepSuggestions(forward, readerPageHistoryLastAt(scope, forward)) || stepReaderPageHistory(scope, forward);
+    }
     function undo(event: KeyboardEvent) {
-      if (event.defaultPrevented || latest.current.readOnly && (nested || !latest.current.session) || !primaryModifier(event)) return;
+      const reading = latest.current.readOnly;
+      if (event.defaultPrevented && !(reading && readersUndoPress(event)) || reading && (nested || !latest.current.session) || !primaryModifier(event)) return;
       // A field typed in keeps its own; a checkbox just pressed does not —
       // its change is the page's step.
       const active = document.activeElement;
       if (active instanceof HTMLElement && (active.isContentEditable || isTextField(active)
-        || active.closest('select,[role="dialog"]:not([data-page-peek],[data-row-peek-panel]),[role="menu"],[role="textbox"]:not([data-native-editor-content])'))) return;
+        || active.closest('select,[role="dialog"]:not([data-page-peek],[data-row-peek-panel]),[role="alertdialog"],[role="menu"],[role="textbox"]:not([data-native-editor-content])'))) return;
       const key = chordLetter(event);
       if (key !== "z" && key !== "y") return;
+      // A question asked over the page keeps the keys, pressed on its words too: the page under it is as it was once it is answered.
+      if (windowOpenOver(rootRef.current)) return;
       const forward = event.shiftKey || key === "y";
       // The latest step of the pages open here is the one taken, whichever of them was pressed since; with none, the keys are where they were.
       const next = nested ? null : pageUndoingNext(editorsUndoing().map((root) => root.getAttribute("data-editor-page") ?? ""), forward);
       if (next ? next !== latest.current.pageId || !editorsUndoing().includes(rootRef.current!) : !editorOwnsKeyboard(rootRef.current, nested)) return;
       // A page they read takes back what they changed on it that is theirs to change (readerPageHistory.ts).
       if (latest.current.readOnly) {
-        if (stepReaderPageHistory(nativeEditorScopeKey(latest.current), forward)) event.preventDefault();
+        if (stepRead(forward)) event.preventDefault();
         return;
       }
       event.preventDefault();
@@ -332,7 +359,7 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
     // The page menu's "실행 취소" reaches the page's own editor, not a synced block's.
     // Taken, it says when the step began: at once, or once those pressed before it have gone (nativeEditorUndoOwner).
     const stopPageUndo = !nested ? listenForPageUndo(adapter.pageId, (forward) => {
-      if (latest.current.readOnly) return stepReaderPageHistory(nativeEditorScopeKey(latest.current), forward);
+      if (latest.current.readOnly) return stepRead(forward);
       if (!controller) return false;
       if (forward) controller.editor.commands.redo(); else controller.editor.commands.undo();
       const { session, workspaceId, pageId } = latest.current;
@@ -391,6 +418,7 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
       <NativeTiptapMenus /><NativeTiptapInlineUi /><NativeTiptapCommentMarkPress /><NativeTiptapSelectionToolbar /><NativeTiptapLinkPill /><NativeTiptapLinkMentionTurn />
       {/* The page's own tools stand under its title's caret too; a phone's empty page of its own keeps its title for
           its starter, the template bar there (NativePhoneToolbar). */}
+      <InnerBlocksWindow adapter={adapter} />
       <NativePhoneToolbar title={!nested && !onlyBlockId} starter={Boolean(showPageStarter && starter)} />
     </div>
   </NativeTiptapReactContext.Provider></NativeTiptapAdapterContext.Provider>;

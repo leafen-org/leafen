@@ -1,10 +1,10 @@
-import { ArrowLeft, ArrowRight, CheckIcon, FileText, X } from "@/icons/leafen";
+import { ArrowLeft, RoundCloseIcon } from "@/icons/leafen";
 import {
   csvColumnNames,
   csvFileTitle,
   csvNewPreviewColumns,
   csvOptionSampleRecords,
-  csvPreviewDayOrders,
+  csvPreviewReadings,
   defaultCSVNewDatabaseChoices,
   readCSVRecords,
   type CSVNewDatabaseChoice,
@@ -22,7 +22,9 @@ import { dayOrderOf } from "@/lib/dayOrder";
 import { activeDateLocale, isKoreanLocale } from "@/lib/i18n";
 import { databaseViewLabels } from "@/components/database/databaseViewLabels";
 import { newId } from "@/lib/ids";
+import { inlineDatabaseFullPageHref } from "@/lib/inlineDatabaseFullPage";
 import { pageHref } from "@/lib/navigation";
+import { notCsvKind } from "@/lib/csvFileKind";
 import { readBoundedMarkdownImportText, utf8ByteLength } from "@/lib/pageMarkdownImportModel";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import { usePageNames } from "@/lib/pageNames";
@@ -47,16 +49,15 @@ import {
   type WorkspaceImportUnreadColumn,
 } from "../../workspaceImportWire.generated";
 import { configForType } from "../database/propertyTypes";
-import { writesDecimalComma } from "../database/numberFormat";
+import { writtenNumberMarks } from "../database/numberFormat";
 import { useProductPages } from "../product/productPagesContext";
 import { CsvImportColumnsStep } from "./CsvImportColumnsStep";
+import { CsvImportOutcome } from "./CsvImportOutcome";
 import { CsvDatabasePicker, CsvLocationPicker, importDatabaseLabel, type CsvImportPlace } from "./CsvImportPlacePicker";
 import { CsvImportPreview } from "./CsvImportPreview";
 import { CsvImportSourceStep, type CsvImportMethod } from "./CsvImportSourceStep";
 import { useImportTeamspaces } from "./useImportTeamspaces";
 import styles from "./CsvImportDialog.module.css";
-import outcomeStyles from "./ImportOutcome.module.css";
-import { listed } from "@/lib/sentenceGap";
 
 /** The rows the preview shows; the import takes them all. */
 const PREVIEW_ROWS = 50;
@@ -69,10 +70,12 @@ type ParsedCSV = { text: string; records: string[][]; width: number };
  * new database where the reader puts it, or adds its rows to a database,
  * once each column's property type is set. A new database is named by the
  * file, ".csv" and all, and opens once made; rows added to a database end in
- * "가져오기를 완료했습니다", whose "가져오기로 이동하기" opens that database.
+ * "가져오기를 완료했습니다", whose "가져오기로 이동하기" opens that database. A
+ * database just made fills from its start panel the same way, as the new one
+ * it is: no place to choose, and its options in colors.
  */
 export function CsvImportDialog({
-  session, workspaceId, page, merge = false, mergeDataSourceId, mergeDataSourceIds, mergeSourceName, methodChoice = false, initialFile = null, onImported, onNavigate,
+  session, workspaceId, page, merge = false, mergeDataSourceId, mergeDataSourceIds, mergeSourceName, startsDatabase, methodChoice = false, initialFile = null, onImported, onNavigate,
   onClose,
 }: {
   session: Session;
@@ -86,6 +89,8 @@ export function CsvImportDialog({
   mergeDataSourceIds?: readonly string[];
   /** The name the screen gives the source it merges into first, which "위치 가져오기" names it by from its first frame. */
   mergeSourceName?: string;
+  /** For a database just made, which its start panel fills: its block, which "가져오기로 이동하기" opens alone. */
+  startsDatabase?: string;
   methodChoice?: boolean;
   initialFile?: File | null;
   onImported?: () => void;
@@ -190,6 +195,12 @@ export function CsvImportDialog({
     if (!next) return;
     // A file that can't be read says so on the window's line, not only in the console.
     try {
+      // A workbook, a PDF or a picture is no table to match: it says so, and what to do.
+      const other = await notCsvKind(next, next.name);
+      if (other) {
+        setError(t(`importDialog:csvWindow.notCsv.${other}`));
+        return;
+      }
       const read = await readBoundedMarkdownImportText(next, workspaceImportBounds.rawTextBytes);
       if (!read.ok) {
         setError(t("importDialog:job.fileTooLarge", { kind: "CSV" }));
@@ -224,8 +235,8 @@ export function CsvImportDialog({
   // A date column whose days of two numbers fit either order reads them as
   // the screen writes a day, and the server is told so (csvColumnDayOrder).
   const screenDayFirst = dayOrderOf(activeDateLocale()) === "dmy";
-  // Its numbers read in the person's decimal mark, the server told so too (csvNumbers.ts).
-  const decimalComma = writesDecimalComma();
+  // A number column whose cells could be written either way reads as the person writes numbers, the server told so too (csvNumbers.ts).
+  const { decimalComma, pointGroups } = writtenNumberMarks();
   // A merge of more rows than this sets off none of the database's
   // automations, whose window says so over its button.
   const rowsAdded = csv ? csv.records.length - (header ? 1 : 0) : 0;
@@ -297,7 +308,8 @@ export function CsvImportDialog({
           }),
           ...(header ? {} : { keepFirstRow: true }),
           ...(screenDayFirst ? { dayFirst: true } : {}),
-          ...(decimalComma ? { decimalComma: true } : {}),
+          ...(decimalComma ? { decimalComma: true, ...(pointGroups ? {} : { spacedThousands: true }) } : {}),
+          ...(startsDatabase ? { startsDatabase: true } : {}),
         };
         if (utf8ByteLength(JSON.stringify(input)) > workspaceImportBounds.requestBytes) {
           throw new LocalizedError(t("importDialog:job.requestTooLarge", { kind: "CSV" }));
@@ -316,7 +328,7 @@ export function CsvImportDialog({
           csvViewName: databaseViewLabels().viewTypes.table,
           ...(header ? {} : { csvKeepFirstRow: true }),
           ...(screenDayFirst ? { csvDayFirst: true } : {}),
-          ...(decimalComma ? { csvDecimalComma: true } : {}),
+          ...(decimalComma ? { csvDecimalComma: true, ...(pointGroups ? {} : { csvSpacedThousands: true }) } : {}),
           ...(place.kind === "page" ? { parentPageId: place.pageId } : {}),
           ...(place.kind === "teamspace" ? { teamspaceId: place.teamspaceId } : {}),
         };
@@ -362,15 +374,15 @@ export function CsvImportDialog({
   const previewTitle = file ? csvFileTitle(file.name) : "";
   // The preview leaves the first row out whatever the switch says.
   const rows = csv ? csv.records.slice(1, 1 + PREVIEW_ROWS) : [];
-  // A date column's days read in one order and the cells their columns can't
-  // read are counted from every row the import takes.
+  // How a column's days and numbers read, and the cells their columns can't
+  // read, are told from every row the import takes.
   const preview = useMemo(() => {
     if (step !== "columns" || !csv) return { columns: undefined, unread: [] };
     const taken = csv.records.slice(header ? 1 : 0);
-    const columns = csvPreviewDayOrders(merging && target ? csvMergePreviewColumns(names, mergeChoices, target.properties) : csvNewPreviewColumns(names, newChoices),
-      taken, screenDayFirst);
-    return { columns, unread: csvUnreadCells(columns, taken, decimalComma) };
-  }, [step, csv, header, merging, target, names, mergeChoices, newChoices, screenDayFirst, decimalComma]);
+    const columns = csvPreviewReadings(merging && target ? csvMergePreviewColumns(names, mergeChoices, target.properties) : csvNewPreviewColumns(names, newChoices),
+      taken, { dayFirst: screenDayFirst, marks: { decimalComma, pointGroups } });
+    return { columns, unread: csvUnreadCells(columns, taken) };
+  }, [step, csv, header, merging, target, names, mergeChoices, newChoices, screenDayFirst, decimalComma, pointGroups]);
 
   return (
     <div className={styles.overlay} style={{ zIndex }}>
@@ -383,49 +395,16 @@ export function CsvImportDialog({
           </button>
         ) : (
           <button type="button" className={styles.close} aria-label={t("importDialog:close")} onClick={onClose}>
-            <X size="small" aria-hidden="true" />
+            <RoundCloseIcon size="small" aria-hidden="true" />
           </button>
         )}
-        {adding && !merged ? (
-          // The window says the rows are coming and may close
-          // meanwhile, the import going on, its end in Completed.
-          <div className={outcomeStyles.done} data-csv-adding="true">
-            <div className={outcomeStyles.progressMarks} aria-hidden="true">
-              <span className={outcomeStyles.progressTile}><FileText size="regular" /></span>
-              <ArrowRight size="small" className={outcomeStyles.progressArrow} />
-              <img src="/mark-128.png" alt="" width={32} height={32} />
-            </div>
-            <h2 id={titleId} className={outcomeStyles.doneTitle}>{t("importDialog:migration.running")}</h2>
-            <p className={`${outcomeStyles.doneHint} ${outcomeStyles.progressHint}`}>{t("importDialog:migration.closeAnytime")}</p>
-            <button type="button" className={outcomeStyles.doneOpen} onClick={onClose}>{t("importDialog:batch.backToApp")}</button>
-          </div>
-        ) : merged ? (
-          <div className={outcomeStyles.done} data-csv-done="true">
-            <div className={outcomeStyles.doneMarks} aria-hidden="true">
-              <span className={outcomeStyles.doneTile}><FileText size="regular" /></span>
-              <span className={outcomeStyles.doneCheck}><CheckIcon size="small" /></span>
-              <img src="/mark-128.png" alt="" width={48} height={48} />
-            </div>
-            <h2 id={titleId} className={outcomeStyles.doneTitle}>{t("importDialog:csvWindow.doneTitle")}</h2>
-            <p className={outcomeStyles.doneHint}>{t("importDialog:csvWindow.doneHint")}</p>
-            {unread.length ? (
-              <p className={outcomeStyles.doneHint} data-csv-unread="true">
-                {t("importDialog:csvWindow.doneUnread", {
-                  count: unread.reduce((cells, column) => cells + column.cells, 0),
-                  columns: unread.map((column) => t("importDialog:csvWindow.unreadColumn", {
-                    count: column.lines.length, column: column.column,
-                    lines: `${listed(column.lines)}${column.cells > column.lines.length ? ", …" : ""}`,
-                  })).join("; "),
-                })}
-              </p>
-            ) : null}
-            <button type="button" className={outcomeStyles.doneOpen} data-csv-open-import="true" onClick={() => {
-              onClose();
-              (onNavigate ?? pushRoute)(pageHref(merged));
-            }}>
-              {t("importDialog:csvWindow.openImport")}
-            </button>
-          </div>
+        {merged || adding ? (
+          <CsvImportOutcome titleId={titleId} done={Boolean(merged)} unread={unread} onClose={onClose} onOpen={() => {
+            onClose();
+            if (!merged) return;
+            const inline = startsDatabase && pages.find((candidate) => candidate.id === merged)?.kind !== "database";
+            (onNavigate ?? pushRoute)(inline ? inlineDatabaseFullPageHref(merged, startsDatabase) : pageHref(merged));
+          }} />
         ) : (
           <>
             <div className={styles.side} data-step={step}>
@@ -442,7 +421,7 @@ export function CsvImportDialog({
                   }}
                   place={{ label: placeLabel, isPrivate: place.kind === "private" && !needsPlace, emoji: placePage?.iconType === "emoji" ? placePage.icon : null,
                     teamspace: place.kind === "teamspace" ? place : undefined, onOpen: (field) => setPicker({ kind: "location", field }) }}
-                  database={{
+                  database={startsDatabase ? undefined : {
                     label: fieldLabel,
                     holder: severalOwn && page ? importDatabaseLabel(page.title) : undefined,
                     onOpen: merge && !severalOwn ? undefined : (field) => setPicker({ kind: "database", field }),
@@ -467,7 +446,7 @@ export function CsvImportDialog({
               )}
               {step === "source" && error ? <p className={styles.error} role="alert">{error}</p> : null}
             </div>
-            <CsvImportPreview title={previewTitle} columns={preview.columns} unread={preview.unread} rows={rows} decimalComma={decimalComma} />
+            <CsvImportPreview title={previewTitle} columns={preview.columns} unread={preview.unread} rows={rows} />
           </>
         )}
         {picker?.kind === "location" ? (

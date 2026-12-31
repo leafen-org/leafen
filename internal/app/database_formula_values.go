@@ -514,14 +514,17 @@ func databaseFormulaInput(value any) any {
 	return value
 }
 
-// databaseFormulaHoldsNonFinite is whether a value is, or a list holds, a
-// number that is not finite.
-func databaseFormulaHoldsNonFinite(value any) bool {
+// databaseFormulaHoldsUnstored is whether a value is, or a list holds, what
+// its stored value doesn't keep whole: a number that is not finite, or a page,
+// stored without its database.
+func databaseFormulaHoldsUnstored(value any) bool {
 	switch typed := value.(type) {
 	case float64:
 		return math.IsNaN(typed) || math.IsInf(typed, 0)
+	case databaseFormulaReference:
+		return typed.DataSourceID != ""
 	case []any:
-		return slices.ContainsFunc(typed, databaseFormulaHoldsNonFinite)
+		return slices.ContainsFunc(typed, databaseFormulaHoldsUnstored)
 	}
 	return false
 }

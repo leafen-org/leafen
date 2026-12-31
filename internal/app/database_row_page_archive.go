@@ -36,7 +36,23 @@ func applyDatabaseRowPageArchiveState(
 	if err := notePageStateChange(app, rowID, pageStateArchive, pageStateChangeNow("")); err != nil {
 		return false, err
 	}
+	// A list naming it on its own lets it go, or takes it back.
+	if err := noteRowsListedAloneChanged(app, []string{rowID}); err != nil {
+		return false, err
+	}
 	return true, touchDatabaseRowPageAuthority(app, rowID, time.Now().UTC().UnixMilli())
+}
+
+// authorizeDatabaseRowPageArchive is who may archive a row's page, or bring it
+// back, whatever asks it for them — the page's menu, an agent, a button or an
+// automation: whoever may write the row, but no guest. A lock keeps what the
+// page says, not whether it is archived.
+func authorizeDatabaseRowPageArchive(app core.App, principalID, rowID string, archived bool) (databaseRowPageAuthority, error) {
+	authority, err := authorizeDatabaseRowPage(app, principalID, rowID, permissionWorkspaceWrite)
+	if err == nil {
+		err = refuseDatabaseRowPageGuestArchive(app, principalID, authority, archived)
+	}
+	return authority, err
 }
 
 // copyDatabaseRowPageArchiveState keeps a copied row archived, by whom and

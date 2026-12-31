@@ -15,12 +15,30 @@ var errWorkspaceRefreshTokenInvalid = errors.New(errorCodeWorkspaceChangeProbeIn
 type workspaceRefreshTokenPayload struct {
 	FormatVersion int                     `json:"formatVersion"`
 	Snapshot      workspaceChangeSnapshot `json:"snapshot"`
+	// DataEpoch is the history of the server's data the list was read in, ""
+	// in a token sealed before 1.0.2.
+	DataEpoch string `json:"dataEpoch,omitempty"`
 }
 
-func sealWorkspaceRefreshToken(user *core.Record, snapshot workspaceChangeSnapshot) (string, error) {
+// listedSnapshotOf is the workspace's change state a list read with token
+// was read at, false for a token that isn't the person's of this workspace,
+// or that is of another history of the server's data: a restored server
+// counts its changes on from the backup's, so as many made after it as had
+// been before would read as nothing changed.
+func listedSnapshotOf(app core.App, user *core.Record, workspaceID, token string) (workspaceChangeSnapshot, bool) {
+	payload, err := openWorkspaceRefreshToken(user, token)
+	if err != nil || payload.Snapshot.WorkspaceID != workspaceID || payload.Snapshot.PrincipalID != user.Id ||
+		payload.DataEpoch != "" && payload.DataEpoch != currentDataEpoch(app) {
+		return workspaceChangeSnapshot{}, false
+	}
+	return payload.Snapshot, true
+}
+
+func sealWorkspaceRefreshToken(app core.App, user *core.Record, snapshot workspaceChangeSnapshot) (string, error) {
 	data, err := json.Marshal(workspaceRefreshTokenPayload{
 		FormatVersion: workspaceRefreshTokenFormatVersion,
 		Snapshot:      snapshot,
+		DataEpoch:     currentDataEpoch(app),
 	})
 	if err != nil {
 		return "", err

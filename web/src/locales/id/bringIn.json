@@ -1,0 +1,305 @@
+{
+  "entry": "Impor dari tautan",
+  "entryAbout": "Tautan yang dibagikan dari Leafen lain",
+  "close": "Tutup",
+  "cancel": "Batalkan",
+  "paste": {
+    "lead": "Tempel tautan yang dibagikan kepada Anda. Halaman, saluran, file, dan aplikasi masing-masing masuk ke tempatnya.",
+    "field": "Tautan yang dibagikan",
+    "placeholder": "https://…/take/…",
+    "look": "Lihat isinya",
+    "orFile": "Menerimanya sebagai file? Lepaskan di sini atau {{choose}}.",
+    "choose": "pilih file",
+    "dropHere": "Lepaskan di sini",
+    "sending": "Mengirim file… {{percent}}%",
+    "openedWith": "Periksa tautannya, lalu lihat isinya. Belum ada yang dibaca.",
+    "orFileHere": "Menerimanya sebagai file? Kalau begitu, {{choose}}."
+  },
+  "refused": {
+    "here": "Halaman ini sudah ada di server ini.",
+    "openHere": "Buka halaman",
+    "app": "Ini adalah aplikasi di GitHub. Administrator server dapat menginstalnya dari Kelola aplikasi.",
+    "appHere": "Ini adalah aplikasi di GitHub. Anda dapat menginstalnya dari Kelola aplikasi.",
+    "openApps": "Buka Kelola aplikasi",
+    "otherTool": "Ini bukan tautan Leafen. Untuk memindahkan data yang disimpan alat lain, gunakan Impor di Pengaturan.",
+    "openImport": "Buka Impor",
+    "notSecure": "File hanya dapat diunduh dari alamat https.",
+    "noLink": "Tempel tautan yang dibagikan dari Leafen. Di dalamnya ada /take/.",
+    "notShare": "Pilih file yang dibagikan dari Leafen (.leafenshare).",
+    "tooMany": "Anda sedang mengimpor dari beberapa tempat sekaligus. Coba lagi satu menit lagi.",
+    "notReady": "Server ini belum dapat mengimpor dari tautan. Perbarui server.",
+    "noWorkspace": "Untuk mengimpor file, Anda perlu berada di ruang kerja. Tautan dapat diimpor tanpa ruang kerja.",
+    "failed": "Tidak dapat mengimpor ini. Coba lagi."
+  },
+  "reading": {
+    "title": "Membaca isinya…",
+    "from": "Membaca dari {{host}}.",
+    "fromFile": "Membaca file.",
+    "packing": "Server yang membagikannya sedang membuat file dari isi yang ada di sana saat ini. Proses ini berlanjut sendiri setelah filenya siap."
+  },
+  "from": {
+    "host": "Dibagikan dari {{host}}",
+    "file": "Dari file",
+    "listed": "Dari daftar Leafen",
+    "notSecure": "Alamat ini tidak terenkripsi",
+    "made": "Dibuat pada {{date}}",
+    "shapeOnly": "Hanya struktur, tanpa konten",
+    "sharers": "Keterangan dari orang yang membagikannya"
+  },
+  "ask": {
+    "title": "Impor",
+    "contains": "Isinya",
+    "choose": "Yang akan diimpor",
+    "place": "Diimpor ke mana?",
+    "placeLabel": "Tujuan impor",
+    "placeSearch": "Cari tujuan impor…",
+    "placeNone": "Tidak ada tujuan yang cocok.",
+    "placeFailed": "Tidak dapat memuat daftar tujuan.",
+    "placeNowhere": "Tidak ada tujuan untuk impor ini",
+    "roles": "Siapa yang mengisi setiap peran?",
+    "rolesAbout": "Nama orang yang membagikannya tidak ikut diimpor, hanya perannya. Anda dapat mengosongkan satu peran dan memilihnya nanti.",
+    "roleEmpty": "Kosongkan",
+    "roleMine": "Saya yang mengisi semuanya",
+    "roleMe": "{{name}} (Anda)",
+    "roleSearch": "Cari orang…",
+    "roleNone": "Tidak ada orang yang cocok.",
+    "risky_other": "{{count}} file yang dapat menjalankan program di komputer tidak disertakan.",
+    "riskyTaken_other": "{{count}} file yang dapat menjalankan program di komputer ikut diimpor.",
+    "riskyChoose": "Pilih file",
+    "riskyHide": "Sembunyikan",
+    "shut_other": "Diimpor dalam keadaan nonaktif: {{list}}. Setelah itu, Anda memilih apa yang ingin diaktifkan.",
+    "noPassword": "Proses impor tidak pernah meminta kata sandi. Jika ada layar yang memintanya, jangan masukkan.",
+    "earlier": "Anda sudah mengimpor ini pada {{date}}. Jika diimpor lagi, akan ada satu tambahan dan yang sebelumnya tetap seperti semula.",
+    "openEarlier": "Buka yang sebelumnya",
+    "partly": "Ini dibuat dengan Leafen versi lebih baru, jadi sebagian isinya mungkin tidak dapat diimpor.",
+    "bring": "Impor",
+    "bringSome_other": "Impor {{count}} item",
+    "updateServer": "Buka pembaruan server",
+    "comesOn_other": "Diimpor dalam keadaan aktif: {{list}}. Leafen sudah meninjaunya, jadi siap digunakan."
+  },
+  "reviewed": {
+    "mark": "Ditinjau oleh Leafen",
+    "unmarked": "Belum ditinjau",
+    "none": "Leafen belum meninjau ini.",
+    "about": "Agen AI Leafen sudah menelusuri isinya. Itu tidak menjamin bahwa isinya aman.",
+    "by": "{{maker}}, {{version}}",
+    "some_other": "{{count}} dari {{total}} ditinjau oleh Leafen",
+    "revoked": "Leafen mencabut ini.",
+    "instead": "Yang dibagikan tautan ini bukan yang ditinjau Leafen. Di daftar Leafen ada yang sudah ditinjau dengan nomor yang sama:",
+    "bringInstead": "Impor yang sudah ditinjau"
+  },
+  "kinds": {
+    "page": "Halaman",
+    "workspace": "Ruang kerja",
+    "channel": "Saluran Messenger",
+    "files": "File",
+    "app": "Aplikasi",
+    "setup": "Yang dibuat di aplikasi",
+    "other": "Jenis baru"
+  },
+  "counts": {
+    "pages_other": "{{count}} halaman",
+    "databases_other": "{{count}} database",
+    "rows_other": "{{count}} baris",
+    "files_other": "{{count}} file",
+    "folders_other": "{{count}} folder",
+    "canvases_other": "{{count}} kanvas",
+    "lists_other": "{{count}} daftar",
+    "workflows_other": "{{count}} alur kerja",
+    "tabs_other": "{{count}} tab",
+    "channels_other": "{{count}} saluran",
+    "documents_other": "{{count}} dokumen",
+    "sheets_other": "{{count}} spreadsheet",
+    "slides_other": "{{count}} presentasi",
+    "other_other": "{{count}} item lainnya",
+    "items_other": "{{count}} item",
+    "links_other": "{{count}} tautan",
+    "templates_other": "{{count}} templat",
+    "automations_other": "{{count}} automasi",
+    "teamspaces_other": "{{count}} ruang tim",
+    "apps_other": "{{count}} aplikasi",
+    "setups_other": "{{count}} hal yang dibuat di aplikasi"
+  },
+  "what": {
+    "automation_other": "{{count}} automasi",
+    "sends_other": "{{count}} tombol yang mengirim",
+    "frame_other": "{{count}} sematan dari situs web lain",
+    "risky_other": "{{count}} file yang dapat menjalankan program"
+  },
+  "risk": {
+    "program": "Program",
+    "macro": "Dokumen dengan makro",
+    "packed": "File terkompresi yang isinya tidak dapat diperiksa"
+  },
+  "needs": {
+    "app": "Ini memerlukan aplikasi {{name}}.",
+    "turnOn": "Aktifkan dan lanjutkan",
+    "turnOnFirst": "Aktifkan sekarang",
+    "install": "Instal aplikasi",
+    "comesAfter": "Bagian ini akan diimpor setelah yang diperlukan diaktifkan atau diinstal.",
+    "ask": "Minta administrator server",
+    "asked": "Anda sudah meminta administrator server. Impor akan berlanjut setelah siap.",
+    "administrator": "Administrator server harus menyetujui ini.",
+    "byAdministrator": "Bagian ini akan diimpor setelah administrator server mengaktifkan atau menginstal yang diperlukan.",
+    "off": {
+      "messenger": "Messenger dinonaktifkan.",
+      "drive": "Drive dinonaktifkan.",
+      "office": "Office dinonaktifkan.",
+      "other": "{{name}} dinonaktifkan di server ini."
+    },
+    "nowhere": {
+      "pages": "Anda belum berada di ruang kerja mana pun di Halaman. Buat ruang kerja, lalu bagian ini akan diimpor.",
+      "messenger": "Anda belum berada di ruang kerja mana pun di Messenger. Buat ruang kerja, lalu bagian ini akan diimpor."
+    },
+    "open": {
+      "pages": "Buka Halaman",
+      "messenger": "Buka Messenger"
+    },
+    "readApp": "Aplikasi {{name}} sudah diterima. Periksa apa yang digunakannya dan instal, lalu impor akan berlanjut."
+  },
+  "progress": {
+    "title": "Mengimpor…",
+    "waiting": "Menunggu",
+    "file": "Mengunduh file: {{got}} dari {{size}}",
+    "goesOn": "Anda dapat menutup jendela ini. Impor tetap berlanjut, dan kotak masuk akan memberi tahu Anda setelah selesai.",
+    "stop": "Hentikan",
+    "stopAbout": "Jika dihentikan, yang sudah diimpor sejauh ini juga akan dihapus.",
+    "closeOnly": "Tutup dan lanjutkan",
+    "undoing": "Mengurungkan…",
+    "state": {
+      "chosen": "Berikutnya",
+      "running": "Mengimpor",
+      "waiting": "Menunggu",
+      "in": "Selesai",
+      "left": "Tidak diimpor",
+      "undone": "Diurungkan"
+    },
+    "done": "{{done}} dari {{total}}"
+  },
+  "failed": {
+    "title": "Tidak dapat mengimpor ini",
+    "goOn": "Lanjutkan unduhan",
+    "again": "Coba lagi",
+    "another": "Tempel tautan lain",
+    "canceled": "Dihentikan",
+    "canceledAbout": "Tidak ada yang diimpor.",
+    "undone": "Diurungkan",
+    "undoneAbout": "Yang sudah diimpor dipindahkan ke Tempat Sampah atau arsip. Anda dapat memulihkannya dari sana.",
+    "undoneSome": "Yang dapat Anda pindahkan sudah masuk ke Tempat Sampah atau arsip. Anda dapat memulihkannya dari sana.",
+    "stays": "Yang tetap ada"
+  },
+  "brought": {
+    "title": "Diimpor",
+    "titlePartly": "Diimpor sebagian",
+    "allIn": "Semuanya sudah diimpor.",
+    "open": "Buka",
+    "leftOut": "Yang tidak diimpor",
+    "unsaid": "Isinya lebih banyak daripada yang disebutkan oleh orang yang membagikannya.",
+    "unsaidOff": "Diimpor dalam keadaan nonaktif: {{list}}",
+    "unsaidIn": "Ikut diimpor: {{list}}",
+    "unsaidOut": "Tidak diimpor: {{list}}",
+    "leftCount_other": "{{count}} item",
+    "again": "Coba lagi yang ini",
+    "undo": "Urungkan impor",
+    "undoAbout": "Perubahan yang dibuat sejak itu ikut dipindahkan ke Tempat Sampah.",
+    "undoFailed": "Tidak dapat mengurungkan ini. Coba lagi.",
+    "done": "Selesai"
+  },
+  "held": {
+    "title": "Yang diimpor dalam keadaan nonaktif",
+    "lead": "Lihat apa yang dikirim masing-masing dan ke mana, lalu pilih yang ingin diaktifkan. Yang diaktifkan berlaku untuk semua orang.",
+    "own": "Jika Anda membuat file ini di Leafen lain milik Anda sendiri, Anda dapat mengaktifkan semuanya.",
+    "ownOn": "Aktifkan semuanya",
+    "groups": {
+      "automation": "Berjalan sendiri",
+      "sends": "Tombol yang mengirim",
+      "frame": "Sematan dari situs web lain",
+      "blank": "Perlu alamat terlebih dahulu"
+    },
+    "about": {
+      "automation": "Berjalan pada waktu yang ditentukan atau saat sesuatu terjadi.",
+      "sends": "Mengirim ke luar saat seseorang menekannya.",
+      "frame": "Setelah diaktifkan, membuka halaman akan terhubung ke situs tersebut.",
+      "blank": "Aktif setelah Anda menentukan tujuan pengirimannya. Sampai saat itu, item ini tidak berjalan dan tidak memberi tahu siapa pun."
+    },
+    "to": {
+      "automation_other": "{{count}} automasi yang mengirim ke {{place}}",
+      "sends_other": "{{count}} tombol yang mengirim ke {{place}}",
+      "frame_other": "{{count}} sematan dari {{place}}"
+    },
+    "stays": {
+      "automation_other": "{{count}} automasi yang tidak mengirim apa pun ke luar",
+      "sends_other": "{{count}} tombol yang tidak mengirim apa pun ke luar",
+      "frame_other": "{{count}} sematan tanpa alamat",
+      "blank_other": "{{count}} belum memiliki tujuan pengiriman"
+    },
+    "unsaid": "Tujuan pengirimannya tidak dapat diketahui sebelumnya",
+    "unsaidOf_other": "{{count}} automasi yang tujuan pengirimannya tidak dapat diketahui sebelumnya",
+    "same_other": "Digunakan di {{count}} tempat",
+    "toAddress": "Mengirim ke",
+    "fromAddress": "Terhubung ke",
+    "spelled": "Alamat sebenarnya: {{host}}",
+    "openPlace": "Buka {{where}}",
+    "write": "Tambahkan alamat",
+    "chooseAll": "Pilih semua di {{group}}",
+    "barred": "Pengaturan organisasi Anda membuat ini tetap nonaktif",
+    "isOn": "Aktif",
+    "turnOn_other": "Aktifkan {{count}} item",
+    "turnOnNone": "Aktifkan",
+    "turning": "Mengaktifkan…",
+    "later": "Nanti",
+    "laterAbout": "Untuk mengaktifkannya nanti, tekan itemnya atau buka Impor di Pengaturan.",
+    "turned_other": "{{count}} diaktifkan.",
+    "someLeft_other": "{{count}} belum diaktifkan. Coba lagi.",
+    "failed": "Tidak dapat mengaktifkan item ini. Coba lagi.",
+    "readFailed": "Tidak dapat memuat yang diimpor dalam keadaan nonaktif."
+  },
+  "history": {
+    "kind": "Diimpor dari tautan",
+    "kindFile": "Diimpor dari file yang dibagikan",
+    "ended": {
+      "done": "{{kind}}, {{time}}",
+      "failed": "Tidak diimpor, {{time}}",
+      "canceled": "Dihentikan, {{time}}",
+      "undone": "Diurungkan, {{time}}"
+    },
+    "off_other": "{{count}} nonaktif",
+    "follow": "Lihat progres",
+    "answer": "Lanjutkan",
+    "plain": {
+      "failed": "Tidak diimpor",
+      "canceled": "Dihentikan",
+      "undone": "Diurungkan"
+    },
+    "file": "File yang dibagikan",
+    "link": "Tautan yang dibagikan"
+  },
+  "settings": {
+    "title": "Impor dari tautan",
+    "about": "Impor tautan atau file (.leafenshare) yang dibagikan dari Leafen lain."
+  },
+  "changed": {
+    "title": "Yang dibagikan ini diubah setelah Anda membuka jendela.",
+    "partNew": "Baru di dalamnya: {{name}}",
+    "partGone": "Tidak lagi di dalamnya: {{name}}",
+    "roleNew": "Peran baru: {{name}}",
+    "again": "Periksa, lalu klik Impor sekali lagi."
+  },
+  "revoked": {
+    "title": "Dicabut oleh Leafen",
+    "by": "Diimpor oleh {{name}} pada {{date}}.",
+    "byGone": "Diimpor pada {{date}} oleh seseorang yang akunnya sudah tidak ada.",
+    "on": "Sedang aktif",
+    "lead": "Leafen tidak menonaktifkan apa pun untuk Anda. Lihat apa yang dikirim masing-masing dan ke mana, lalu pilih yang ingin dinonaktifkan.",
+    "noneOn": "Di sini tidak ada yang dapat Anda nonaktifkan.",
+    "noMore": "Di sini tidak ada lagi yang dicabut. Impornya sudah diurungkan, atau isinya sudah ditinjau ulang.",
+    "turnOff_other": "Nonaktifkan {{count}} item",
+    "turnOffNone": "Nonaktifkan",
+    "turnedOff_other": "{{count}} dinonaktifkan.",
+    "someOn_other": "{{count}} masih aktif. Coba lagi.",
+    "offFailed": "Tidak dapat menonaktifkan item ini. Coba lagi.",
+    "undone": "Mengurungkan impor. Yang sudah diimpor dipindahkan ke Tempat Sampah atau arsip.",
+    "readFailed": "Tidak dapat memuat apa yang dicabut Leafen.",
+    "all": "Lihat semua yang diimpor"
+  }
+}

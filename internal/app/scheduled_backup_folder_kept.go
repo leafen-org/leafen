@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 )
 
 // Whether a backup folder outlives the container it is written in. A
@@ -143,7 +144,7 @@ func countFolderSnapshots(folder string) *int {
 	store, count := newFolderBackupStore(folder), 0
 	snapshots := scheduledBackupStoreJoin(scheduledBackupRootName, scheduledBackupSnapshotsName)
 	entries, err := store.List(snapshots)
-	if errors.Is(err, fs.ErrNotExist) {
+	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
 		return &count
 	}
 	if err != nil {

@@ -161,6 +161,26 @@ func RewriteValuesV1(update []byte, rewrite func(value any) (any, bool)) ([]byte
 	return encodeStructStoreV1(perClient, ds, StateVector{}), nil
 }
 
+// FormatsV1 passes each format a V1 update puts in a text — its key and its
+// value — to each, one whose own update deletes it again left out. The structs
+// are decoded without integrating, so a format that waits for what comes
+// before it is told as well (Leafen: a server asks before it takes an address
+// a reader's screen would ask by itself).
+func FormatsV1(update []byte, each func(key string, value any)) error {
+	perClient, deleted, err := buildMergeStore([][]byte{update}, decodeStructsV1)
+	if err != nil {
+		return err
+	}
+	for _, client := range clientsSorted(perClient) {
+		for _, item := range perClient[client] {
+			if format, ok := item.Content.(*ContentFormat); ok && !deleted.IsDeleted(item.ID) {
+				each(format.Key, format.Val)
+			}
+		}
+	}
+	return nil
+}
+
 func rewriteValue(value any, rewrite func(string) (string, bool)) any {
 	switch typed := value.(type) {
 	case string:

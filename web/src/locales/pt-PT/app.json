@@ -60,12 +60,17 @@
     "textNoAddress": "Os dados deste servidor foram movidos para outro servidor. As alterações feitas aqui não são guardadas. Abra o Leafen no endereço do servidor que recebeu os dados.",
     "open": "Abrir o novo servidor",
     "paused": "Neste momento, este servidor não consegue aceder ao local das cópias de segurança e o servidor de reserva pode assumir o controlo, por isso não aceita alterações até voltar a conseguir.",
+    "handingOver": "Neste momento, este servidor está a passar o controlo para o servidor de reserva, por isso não aceita alterações.",
     "standby": "Este é um servidor de reserva: segue outro servidor e não aceita alterações próprias, pois os seus dados, incluindo contas e administradores, são substituídos quando assume o controlo.",
     "standbyOf": "Este é o servidor de reserva de {{address}}: não aceita alterações próprias, pois os seus dados, incluindo contas e administradores, são substituídos pelos desse servidor quando assume o controlo.",
     "openPrimary": "Abrir servidor principal",
     "tookOver": "Este servidor não está a responder e o servidor de reserva {{address}} assumiu o controlo.",
     "openPair": "Continuar aí",
+    "another": "Há agora outro servidor Leafen neste endereço. A sua sessão e tudo o que ainda não foi guardado ficam neste dispositivo, e tudo continua automaticamente quando o seu servidor voltar.",
+    "anotherGo": "Usar este servidor",
     "workspace": "Este espaço de trabalho foi movido para outro servidor e já não aceita alterações aqui.",
+    "workspaceAt": "Este espaço de trabalho foi movido para outro servidor ({{address}}) e já não aceita alterações aqui.",
+    "startScreen": "Mudança de {{workspaces}} para outro servidor ({{address}}) concluída.",
     "workspaceSending": "Este espaço de trabalho está a ser movido para outro servidor e não aceita alterações aqui."
   },
   "properAddress": {
@@ -110,6 +115,7 @@
     "formHome": "Por agora, este servidor só abre na sua própria rede (o mesmo escritório ou casa). Mesmo que envie o link, ninguém fora dela consegue abrir este formulário.",
     "appLoopback": "Por agora, este servidor só abre no computador onde o Leafen é executado. Mesmo com um link, mais ninguém consegue abrir esta aplicação.",
     "appHome": "Por agora, este servidor só abre na mesma rede (o seu escritório ou a sua casa). Mesmo com um link, ninguém fora dela consegue abrir esta aplicação.",
+    "devicesFirst": "Os telemóveis e outros computadores poderão abrir este servidor quando o acesso externo estiver ativado.",
     "askAdministrator": "Peça ao administrador do servidor para ativar o acesso externo.",
     "turnOn": "Ativar o acesso externo",
     "keepAddress": "Definir um endereço fixo"

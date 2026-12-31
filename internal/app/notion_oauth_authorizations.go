@@ -167,6 +167,9 @@ func issueNotionOAuthAuthorizationCode(event *core.RequestEvent) error {
 		return apiError(event, http.StatusBadRequest, "LEAFEN_NOTION_OAUTH_REQUEST_INVALID", refusalMessage("Check the Notion permission scope.",
 			"scopes lists one or more of "+graphNamesList(notionOAuthScopeSet)+", or is left out for all"))
 	}
+	if held, answer := heldBeforeKey(event, keySaysApp, client.ID+"/"+input.WorkspaceID, client.Name); held {
+		return answer
+	}
 	sort.Strings(resources)
 	requestHash := notionOAuthAuthorizationRequestHash(input, scopes, resources)
 	newCodeID := security.RandomString(24)

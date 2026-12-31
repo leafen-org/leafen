@@ -1,5 +1,4 @@
 import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
-import { reorderBoardOptionsById, type BoardOption } from "./boardViewModel";
 import {
   listedViewGroups, manualAddedLast, tableConfigAfterAllGroupsShown, tableConfigAfterGroupEye, tableConfigAfterGroupMoved, tableKeptGroupKeys, viewGroupOrderIndex,
 } from "./tableGroupSettingsModel";
@@ -71,15 +70,6 @@ export function boardStatusSort(viewConfig: object) {
 }
 
 /**
- * Whether a status board by hand keeps an order of its own, as one made by
- * the API by hand does (by name): its columns move in it, as an option
- * board's do, not by reordering the status's options.
- */
-export function boardStatusKeepsViewOrder(viewConfig: object) {
-  return boardStatusSort(viewConfig) === "manual" && Array.isArray((viewConfig as Config).groupOrder);
-}
-
-/**
  * A board's columns as its grouping settings order and show them: the group
  * for no value first while they sort by value (noValueGroupLeads) — by name
  * either way, a status's in its order or the reverse; by hand where the
@@ -148,53 +138,52 @@ export function boardHidesEmptyGroups(viewConfig: object, valueGroups: boolean) 
 type Config = Readonly<Record<string, unknown>>;
 
 /**
- * The surface a board gives its settings: moving a group by hand keeps the
- * view's own order, as dragging its column does (a sort by name gives way),
- * the group for no value too, a status's reorders its options; hiding one
- * is its column's "숨기기"; pinning one lists it beside the board.
+ * A board's settings with a column moved beside another, by its head, the
+ * keys or the list in the grouping settings alike: the view keeps its own
+ * order by hand from then on, a sort by name or by the status's order giving
+ * way, the group for no value in it too, and the property's options keep
+ * theirs. A group that comes later — a person first given a card, a text
+ * first typed — follows those the order names. Null for a value its property
+ * no longer has, and where nothing moves.
  */
-export function boardGroupsSurface({ viewId, columns, hidden, valueGroups, propertyType, options, config: viewConfig, readOnly, writeOptions,
-  replaceConfig }: {
+export function boardConfigAfterColumnMoved<C extends Column>(viewConfig: object, columns: readonly C[], valueGroups: boolean, propertyType: string,
+  sourceKey: string, targetKey: string, side: "before" | "after") {
+  if (!valueGroups && sourceKey.startsWith("unknown:")) return null;
+  const config = viewConfig as Config, keys = arrangeBoardColumns(columns, { ...config, hideEmptyGroups: false }, valueGroups, propertyType).map(({ key }) => key);
+  return tableConfigAfterGroupMoved({ ...config, groupSort: valueGroups || propertyType === "status" ? "manual" : undefined }, keys, sourceKey, targetKey, side);
+}
+
+/**
+ * The surface a board gives its settings: moving a group is moving its
+ * column (boardConfigAfterColumnMoved); hiding one is its column's "숨기기"; pinning one lists it beside the board.
+ */
+export function boardGroupsSurface({ viewId, columns, hidden, valueGroups, propertyType, config: viewConfig, readOnly, replaceConfig }: {
   viewId: string;
   columns: readonly (BoardSettingsGroup & { rows: readonly unknown[] })[];
   hidden: ReadonlySet<string>;
   valueGroups: boolean;
   /** The kind of property it groups by: a status's sort in its order at first. */
   propertyType: string;
-  options: readonly BoardOption[];
   config: object;
   readOnly: boolean;
-  writeOptions(options: BoardOption[]): void;
   replaceConfig(config: Record<string, unknown>): void;
 }): BoardGroupsSurface {
   const config = viewConfig as Config;
-  const status = !valueGroups && propertyType === "status" && !boardStatusKeepsViewOrder(viewConfig);
   const ordered = arrangeBoardColumns(columns, { ...config, hideEmptyGroups: false }, valueGroups, propertyType);
   const keys = ordered.map(({ key }) => key);
   const kept = tableKeptGroupKeys(config);
   const hiddenAsEmpty = new Set(boardHidesEmptyGroups(config, valueGroups) ? ordered.filter(({ key, rows }) => !rows.length && !kept.has(key)).map(({ key }) => key) : []);
   const listed = listedViewGroups(ordered, ({ key }) => !hidden.has(key) && !hiddenAsEmpty.has(key));
-  const fixed = (key: string) => key === NO_BOARD_GROUP || key.startsWith("unknown:");
   const pinned = boardPinnedGroupKeys(config);
   return {
     viewId, hidden, hiddenAsEmpty, pinned, movable: !readOnly,
     groups: listed.map(({ key, label, color, checked, page, statusStage, statusOption }) => ({ key, label, color, checked, page, statusStage, statusOption })),
     move(sourceKey, targetKey, side) {
-      if (readOnly || sourceKey === targetKey) return;
-      if (!status) {
-        if (!valueGroups && sourceKey.startsWith("unknown:")) return;
-        const next = tableConfigAfterGroupMoved({ ...config, groupSort: valueGroups || propertyType === "status" ? "manual" : undefined }, keys, sourceKey, targetKey, side);
-        if (next) replaceConfig(next);
-        return;
-      }
-      if (fixed(sourceKey) || fixed(targetKey)) return;
-      const after = keys[keys.indexOf(targetKey) + 1];
-      writeOptions(reorderBoardOptionsById(options, sourceKey, side === "before" ? targetKey : after && !fixed(after) ? after : null));
-      // Moved by hand, a status's sorts by hand.
-      if (config.groupSort !== "manual") replaceConfig({ ...config, groupSort: "manual" });
+      const next = readOnly ? null : boardConfigAfterColumnMoved(config, columns, valueGroups, propertyType, sourceKey, targetKey, side);
+      if (next) replaceConfig(next);
     },
     // An eye shows or hides its group, an empty one shown too; the first keeps every group, and their order by hand, as the list shows them
-    // (tableConfigAfterGroupEye). A status's order stays its options'.
+    // (tableConfigAfterGroupEye). A status's stays the status's order till one is moved.
     setHidden: (key, isHidden) => {
       if (!readOnly) replaceConfig(tableConfigAfterGroupEye(config, listed.map((group) => ({ key: group.key, shown: !hidden.has(group.key) && !hiddenAsEmpty.has(group.key) })), key, !isHidden,
         valueGroups ? tableGroupsFollowHandOrder(config, propertyType) : propertyType !== "status" && config.groupSort !== "ascending" && config.groupSort !== "descending"));

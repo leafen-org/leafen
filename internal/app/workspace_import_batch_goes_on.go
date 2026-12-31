@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -24,7 +25,9 @@ import (
 // into is neither in the trash, itself or under a page that is, nor deleted
 // for good. A batch still taking its files goes on by the same rule.
 func workspaceImportBatchGoesOn(app core.App, job storedJob) (bool, error) {
-	if job.Status == durableJobStatusCompleted && job.Processed >= job.Total {
+	// One that moved here with its workspace is a record alone
+	// (workspace_move_imports.go).
+	if job.Status == durableJobStatusCompleted && job.Processed >= job.Total || strings.HasPrefix(job.RequestID, workspaceMoveImportRequest) {
 		return false, nil
 	}
 	places := []string{}

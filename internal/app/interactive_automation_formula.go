@@ -4,6 +4,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -11,9 +12,8 @@ import (
 )
 
 // A formula value in an automation or button is computed when its action
-// runs. prop() reads the page that triggered it: its stored
-// values, with an automation's values as they were when it was triggered,
-// and its formulas and rollups as they read now. The automation's variables
+// runs. prop() reads the page that triggered it as it is then, its formulas
+// and rollups among it (interactiveAutomationTriggerRowValues). The automation's variables
 // are names the formula can use, and so is each page its earlier add steps
 // made (bindAddedPages). A page button has no triggering page, so
 // prop() finds nothing there; a People automation's reads the person's row,
@@ -31,12 +31,19 @@ type interactiveAutomationFormulas struct {
 	err      error
 	resolver *databaseComputedResolver
 	row      storedDatabaseQueryRow
+	// past are the formulas whose reading past the pages the row's relations
+	// hold is read (readPast).
+	past []string
 	// addedPages and rows are the pages the run's add steps made and the rows
 	// it writes, which its formulas name (interactive_automation_step_results.go).
 	addedPages map[string]string
 	rows       map[string]*plannedInteractiveAutomationRow
 	// writtenPages are those an earlier turn of the run added, as read once.
 	writtenPages map[string]*plannedInteractiveAutomationRow
+	// mentions and addedTo are how whoever it runs as reads the words it was
+	// set up with and the databases it adds pages to (interactive_automation_words_as_read.go).
+	mentions *databaseQueryMentionReading
+	addedTo  map[string]databaseQueryContext
 }
 
 func newInteractiveAutomationFormulas(
@@ -98,15 +105,11 @@ func (formulas *interactiveAutomationFormulas) load() error {
 		return nil
 	}
 	owner, pageID := formulas.authorization.Workspace.OwnerID, formulas.authorization.Page.Id
-	context, err := loadDatabaseQueryContext(formulas.app, storedDatabaseQueryJob{
-		PrincipalID: formulas.authorization.Workspace.PrincipalID, WorkspaceID: formulas.authorization.Workspace.WorkspaceID,
-		ContentOwnerID: owner, PageID: pageID, DataSourceID: formulas.source.TriggerDatabaseID,
-	})
+	context, err := formulas.readContext()
 	if err != nil {
 		formulas.err = err
 		return err
 	}
-	context.FormulaTime.Location = formulas.clock()
 	rows, err := loadDatabaseQueryRowsByID(formulas.app, owner, []string{pageID}, []string{formulas.source.TriggerRowID})
 	if err != nil {
 		formulas.err = err
@@ -117,14 +120,9 @@ func (formulas *interactiveAutomationFormulas) load() error {
 		formulas.err = errAutomationTriggerPageGone
 		return formulas.err
 	}
-	if formulas.source.TriggerSnapshotJSON != "" {
-		snapshot := map[string]graphRowValue{}
-		if json.Unmarshal([]byte(formulas.source.TriggerSnapshotJSON), &snapshot) != nil {
-			formulas.err = errAutomationTriggerValues
-			return formulas.err
-		}
-		// An absent value at the event is absent, even if it was set later.
-		row.Values = snapshot
+	if row.Values, err = interactiveAutomationTriggerRowValues(formulas.app, formulas.authorization, formulas.source); err != nil {
+		formulas.err = err
+		return err
 	}
 	// Its formulas read every page the row's relations hold and the rows its
 	// own formulas and rollups read, however many, as its page reads them
@@ -135,16 +133,65 @@ func (formulas *interactiveAutomationFormulas) load() error {
 		formulas.err = err
 		return err
 	}
-	// Its formulas read the row and its related rows as the person running
-	// it reads them, so what it writes names no page they can't open
-	// (database_query_reader_mentions.go).
-	row = context.rowAsRead(row)
-	dependencies[row.ID] = row
-	formulas.row = row
+	formulas.resolve(row, context, dependencies)
+	return nil
+}
+
+// readContext is the triggering row's data source, and those its values and
+// the formulas read past its relations reach, as the run reads them.
+func (formulas *interactiveAutomationFormulas) readContext() (databaseQueryContext, error) {
+	context, err := loadDatabaseQueryContext(formulas.app, storedDatabaseQueryJob{
+		PrincipalID: formulas.authorization.Workspace.PrincipalID, WorkspaceID: formulas.authorization.Workspace.WorkspaceID,
+		ContentOwnerID: formulas.authorization.Workspace.OwnerID, PageID: formulas.authorization.Page.Id,
+		DataSourceID: formulas.source.TriggerDatabaseID, formulas: formulas.past,
+	})
+	context.FormulaTime.Location = formulas.clock()
+	return context, err
+}
+
+// resolve works the run's formulas out on row from related. They read the
+// row and its related rows as the person running it reads them, so what it
+// writes names no page they can't open (database_query_reader_mentions.go).
+func (formulas *interactiveAutomationFormulas) resolve(
+	row storedDatabaseQueryRow, context databaseQueryContext, related map[string]storedDatabaseQueryRow,
+) {
+	formulas.row = context.rowAsRead(row)
+	related[row.ID] = formulas.row
 	formulas.resolver = &databaseComputedResolver{
-		context: context, rows: dependencies, computed: map[string]map[string]databaseComputedValue{},
-		visiting: map[string]bool{}, cyclic: map[string]bool{}, now: formulas.now, sight: formulas.sight,
+		context: context, rows: map[string]storedDatabaseQueryRow{}, base: related,
+		computed: map[string]map[string]databaseComputedValue{},
+		visiting: map[string]bool{}, cyclic: map[string]bool{}, now: formulas.now, sight: formulas.sight, keepsMentions: true,
 	}
+}
+
+// readPast reads what expression reads past the pages the row's relations
+// hold: the computed values of those pages, and the pages of their own
+// relations, however many over (databaseFormulaNamings). Unread, a sum of the
+// payments of the row's contracts wrote 0.
+func (formulas *interactiveAutomationFormulas) readPast(expression string) error {
+	if formulas.resolver == nil || slices.Contains(formulas.past, expression) {
+		return nil
+	}
+	context := formulas.resolver.context
+	namings := newDatabaseFormulaNamings(context)
+	past := slices.ContainsFunc(namings.own(context.DataSourceID, namings.naming(databaseFormulaNames(expression), nil)),
+		func(step databaseRowDependencyStep) bool { return step.naming != nil && len(namings.over(step)) > 0 })
+	if !past {
+		return nil
+	}
+	formulas.past = append(formulas.past, expression)
+	context, err := formulas.readContext()
+	if err != nil {
+		return err
+	}
+	related, err := loadDatabaseRowNamedDependencyClosure(
+		formulas.app, formulas.authorization.Workspace.OwnerID, formulas.authorization.Page.Id,
+		formulas.row, context, expression, formulas.resolver.base,
+	)
+	if err != nil {
+		return err
+	}
+	formulas.resolve(formulas.row, context, related)
 	return nil
 }
 
@@ -172,6 +219,9 @@ func (formulas *interactiveAutomationFormulas) evaluateValue(
 	if err := formulas.load(); err != nil {
 		return nil, err
 	}
+	if err := formulas.readPast(expression); err != nil {
+		return nil, err
+	}
 	environment := &databaseFormulaEnvironment{
 		now: formulas.now, location: formulas.clock(), property: func(string) (any, error) { return "", nil },
 		related:  formulas.buttonPageField,
@@ -187,16 +237,21 @@ func (formulas *interactiveAutomationFormulas) evaluateValue(
 		return nil, err
 	}
 	for name, value := range variables {
-		scope[name] = databaseFormulaInput(databaseQueryRawValue(value))
+		scope[name] = formulas.wordsAsRead(databaseFormulaInput(databaseQueryRawValue(value)))
 		scope[automationVariableFormulaName(name)] = scope[name]
 	}
 	if err := formulas.bindAddedPages(scope); err != nil {
 		return nil, err
 	}
 	environment.related = formulas.addedPageField(environment.related, scope[interactiveAutomationFormulaExecutionActorName])
+	unread := formulas.sight.unread
+	formulas.sight.variablesRead(expression)
 	result, err := evaluateDatabaseFormulaInScope(expression, environment, scope)
 	if formulas.sight.refused != nil {
 		return nil, formulas.sight.refused
+	}
+	if formulas.sight.unread != unread {
+		return "", nil // It read a value closed to whoever runs it (interactive_automation_closed_values.go).
 	}
 	if err != nil {
 		return nil, automationFormulaRefused(err)

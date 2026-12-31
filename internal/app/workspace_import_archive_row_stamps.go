@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"database/sql"
 	"errors"
 	"time"
@@ -29,6 +30,10 @@ type workspaceImportStagedRowStamps struct {
 	workspaceImportArchiveAuthors
 	CreatedAt int64 `json:"createdAt,omitempty"`
 	UpdatedAt int64 `json:"updatedAt,omitempty"`
+	// Place is where it stands among its database's rows in the order they
+	// were made, where that isn't when it was
+	// (workspace_import_archive_row_places.go).
+	Place int64 `json:"place,omitempty"`
 }
 
 // workspaceImportArchiveRowRecord reads a row line's page record: its
@@ -51,6 +56,9 @@ func workspaceImportArchiveRowRecord(db *sql.DB, value archiveRowValue) (workspa
 	stamps := &workspaceImportStagedRowStamps{workspaceImportArchiveAuthors: authors}
 	if value.CreatedAt > 0 && value.CreatedAt <= latest {
 		stamps.CreatedAt = value.CreatedAt
+		if stamps.Place, err = workspaceImportArchiveRowPlace(db, value.ID); err != nil {
+			return workspaceImportStagedPageLook{}, nil, err
+		}
 	}
 	if value.UpdatedAt > 0 && value.UpdatedAt <= latest {
 		stamps.UpdatedAt = max(value.UpdatedAt, stamps.CreatedAt)
@@ -79,7 +87,7 @@ func applyWorkspaceImportRowStamps(app core.App, workspaceID, rowID string, stam
 	if stamps.CreatedAt > 0 {
 		if _, err := app.DB().NewQuery(`
 			UPDATE {{leafen_database_rows}} SET [[created]] = {:created} WHERE [[id]] = {:rowId} AND [[workspace_id]] = {:workspaceId}
-		`).Bind(dbx.Params{"created": stamps.CreatedAt, "rowId": rowID, "workspaceId": workspaceID}).Execute(); err != nil {
+		`).Bind(dbx.Params{"created": cmp.Or(stamps.Place, stamps.CreatedAt), "rowId": rowID, "workspaceId": workspaceID}).Execute(); err != nil {
 			return err
 		}
 	}

@@ -195,6 +195,12 @@
   "sortCheckedToUnchecked": "Trier de coché à décoché",
   "propertyAccess": "Accès à la propriété",
   "propertyAccessRestricted": "Accès restreint",
+  "propertyGivesAccess": {
+    "edit": "Toute personne indiquée dans {{property}} peut modifier la page concernée.",
+    "comment": "Toute personne indiquée dans {{property}} peut consulter la page concernée et la commenter.",
+    "view": "Toute personne indiquée dans {{property}} peut consulter la page concernée.",
+    "waits": "Certaines personnes déjà indiquées attendent encore qu’un propriétaire de l’espace de travail leur ouvre leurs pages."
+  },
   "propertyNoAccess": "Aucun accès",
   "typeTips": {
     "rich_text": "Du texte que vous pouvez mettre en forme. Idéal pour les résumés, les notes et les descriptions.",

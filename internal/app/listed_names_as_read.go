@@ -83,12 +83,12 @@ func titleThenAsRead(app core.App, closer func() searchMentionCloser, pageID, ti
 // (historyChangesAsRead).
 func closedNameWords(closer func() searchMentionCloser, spans []graphTextSpan, names ...*string) {
 	for _, span := range spans {
-		reach := searchMentionReach(closer(), span.Mention, span.PageID, span.DatabaseID)
+		reach := spanMentionReach(closer(), span)
 		if span.Text == "" || reach == mentionOpens {
 			continue
 		}
 		for _, name := range names {
-			*name = strings.ReplaceAll(*name, span.Text, unnamedMentionWords(reach, span.Text, true))
+			*name = strings.ReplaceAll(*name, span.Text, unnamedMentionWords(reach, true))
 		}
 	}
 }

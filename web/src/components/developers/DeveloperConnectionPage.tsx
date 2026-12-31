@@ -14,6 +14,7 @@ import { ConnectionMark } from "./ConnectionIcon";
 import { InternalConnectionPage } from "./InternalConnectionPage";
 import { askDeveloperDelete } from "./DeveloperQuestions";
 import { DeveloperDangerZone } from "./DeveloperDangerZone";
+import { SavedField } from "./SavedField";
 import styles from "./DeveloperTools.module.css";
 import pageTabs from "./DeveloperPageTabs.module.css";
 import { ownWords } from "@/lib/textDirection";
@@ -84,8 +85,7 @@ export function DeveloperConnectionPage({ session, connectionId }: { session: Se
                 <ConnectionMark name={app.name} size="display" />
                 <label className={styles.cardField}>
                   <span>{t("developerTools.connection.name")}</span>
-                  <input defaultValue={app.name} maxLength={200} data-connection-name
-                    onBlur={(event) => { const value = event.currentTarget.value.trim(); if (value && value !== app.name) void save({ name: value }); }} />
+                  <SavedField value={app.name} maxLength={200} required data-connection-name onSave={(name) => void save({ name })} />
                 </label>
               </div>
             </div>
@@ -103,11 +103,8 @@ export function DeveloperConnectionPage({ session, connectionId }: { session: Se
             </label>
             <label className={styles.cardField}>
               <span>{t("appRedirects")}</span>
-              <input defaultValue={app.redirectUris.join(" ")} placeholder="https://example.com/callback" data-connection-redirects
-                onBlur={(event) => {
-                  const redirectUris = event.currentTarget.value.split(/\s+/u).filter(Boolean);
-                  if (redirectUris.length && redirectUris.join(" ") !== app.redirectUris.join(" ")) void save({ redirectUris });
-                }} />
+              <SavedField value={app.redirectUris.join(" ")} placeholder="https://example.com/callback" required data-connection-redirects
+                onSave={(typed) => void save({ redirectUris: typed.split(/\s+/u) })} />
             </label>
             {/* How it acts is chosen when it is registered and stays, shown as a value in the 32px box
                 its client ID has: the connections people made with it act so, and the

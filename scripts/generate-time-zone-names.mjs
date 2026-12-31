@@ -1,7 +1,8 @@
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gofmt } from './gofmt.mjs'
+import { zoneNames } from './zoneNames.mjs'
 
 // Writes the short names Intl gives time zones in each language formulas
 // write dates in, a date's own zone as it is shown ("EDT" in English,
@@ -15,25 +16,8 @@ import { gofmt } from './gofmt.mjs'
 const productRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const goOutput = resolve(productRoot, 'internal/app/time_zone_names.generated.go')
 const tsOutput = resolve(productRoot, 'web/src/lib/timeZoneNames.generated.ts')
-const zoneRoot = '/usr/share/zoneinfo'
 const check = process.argv.includes('--check')
 const languages = [['en', 'en-US'], ['ko', 'ko-KR']]
-
-function zoneNames() {
-  return readdirSync(zoneRoot, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile() || entry.isSymbolicLink())
-    .map((entry) => `${entry.parentPath.slice(zoneRoot.length + 1)}/${entry.name}`.replace(/^\//, ''))
-    .filter((name) => /^[A-Z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+)*$/.test(name) && !/^(posix|right)\//.test(name) && name !== 'Factory')
-    .filter((name) => {
-      try {
-        new Intl.DateTimeFormat('en-US', { timeZone: name })
-        return true
-      } catch {
-        return false
-      }
-    })
-    .sort()
-}
 
 function part(locale, zone, when, style) {
   return new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: style })

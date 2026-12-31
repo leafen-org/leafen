@@ -72,11 +72,15 @@ func newYgoAccessRecheck() *ygoAccessRecheck {
 // token for a room.
 func (a *ygoRoomAuthorization) evaluateRoomAccess(userID, token, room string) (ygoRoomAccess, bool) {
 	// A person's key opens the room too, within its workspaces and what its
-	// scope allows; the
-	// socket is checked again by the key as by a session.
+	// scope allows, while its own page and their organizations let it use the
+	// API (authenticateUserKey, which judged it as it came); the socket is
+	// checked again by the key as by a session.
 	if strings.HasPrefix(token, userKeyPrefix) {
 		key, found, err := findUserKey(a.app, token)
 		if err != nil || !found || key.OwnerID != userID {
+			return ygoRoomAccess{}, false
+		}
+		if !key.takesAPI() {
 			return ygoRoomAccess{}, false
 		}
 		access, ok := a.evaluateRoomAccessAs(userID, "key:"+key.ConnectionID, room)
@@ -88,7 +92,22 @@ func (a *ygoRoomAuthorization) evaluateRoomAccess(userID, token, room string) (y
 		if err != nil || scope < userKeyScopeRead {
 			return ygoRoomAccess{}, false
 		}
+		denial, err := userKeyPolicyDenial(a.app, key, scope, []string{access.WorkspaceID})
+		// dropped read: unread, the room is refused, the narrower side; the socket asks again
+		if err != nil || denial != "" {
+			return ygoRoomAccess{}, false
+		}
 		access.ReadOnly = access.ReadOnly || scope < userKeyScopeContent
+		if !access.ReadOnly && !key.ofApp() {
+			// A socket has no one to ask: what an agent writes where people from
+			// outside read, after it read what came from there, goes by a request
+			// (outside_readers.go), and the room is for reading.
+			access.ReadOnly, err = roomWritesOutside(a.app, key.ConnectionID, access.WorkspaceID, room)
+			// dropped read: unread, the room is refused, the narrower side; the socket asks again
+			if err != nil {
+				return ygoRoomAccess{}, false
+			}
+		}
 		return access, true
 	}
 	sessionID, state, err := admittedBrowserSession(a.app, token, userID)
@@ -101,7 +120,20 @@ func (a *ygoRoomAuthorization) evaluateRoomAccess(userID, token, room string) (y
 		return ygoRoomAccess{}, false
 	}
 	countPreviousSessionToken(a.app, sessionID, state)
-	return a.evaluateRoomAccessAs(userID, sessionID, room)
+	return a.evaluateRoomAccessOnLogin(userID, sessionID, state.MadeBy, room)
+}
+
+// evaluateRoomAccessOnLogin is evaluateRoomAccessAs on a login: one an agent
+// allowed only reads where that agent would be asked before it writes.
+func (a *ygoRoomAuthorization) evaluateRoomAccessOnLogin(userID, sessionID, madeBy, room string) (ygoRoomAccess, bool) {
+	access, ok := a.evaluateRoomAccessAs(userID, sessionID, room)
+	if !ok || access.ReadOnly || madeBy == "" {
+		return access, ok
+	}
+	var err error
+	access.ReadOnly, err = roomWritesOutside(a.app, madeBy, access.WorkspaceID, room)
+	// dropped read: unread, the room is refused, the narrower side; the socket asks again
+	return access, err == nil
 }
 
 // recheckRoomAccess applies the admission rules again to an admitted socket:
@@ -112,10 +144,12 @@ func (a *ygoRoomAuthorization) recheckRoomAccess(admitted ygoRoomAccess, token, 
 	if strings.HasPrefix(token, userKeyPrefix) {
 		return a.evaluateRoomAccess(admitted.UserID, token, room)
 	}
-	if openAuthSession(a.app, admitted.SessionID, admitted.UserID) != nil {
+	state, err := openAuthSessionState(a.app, admitted.SessionID, admitted.UserID)
+	// dropped read: unread, the room is refused, the narrower side; the socket asks again
+	if err != nil {
 		return ygoRoomAccess{}, false
 	}
-	return a.evaluateRoomAccessAs(admitted.UserID, admitted.SessionID, room)
+	return a.evaluateRoomAccessOnLogin(admitted.UserID, admitted.SessionID, state.MadeBy, room)
 }
 
 // evaluateRoomAccessAs is what a sign-in, a session or a key, may do in the room.
@@ -240,7 +274,7 @@ func (a *ygoRoomAuthorization) writeGate(request *http.Request) func() bool {
 			return false
 		}
 		// Nor one whose workspace is moving or moved to another server.
-		if _, moved := workspaceMovedTo(a.app, workspaceID); moved {
+		if _, moved := workspaceMovedTo(a.app, workspaceID); moved && !workspaceMoveGathering(workspaceID) {
 			return false
 		}
 		fenced, fenceErr := roomWritesHeld(a.app, room)

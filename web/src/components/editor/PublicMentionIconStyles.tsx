@@ -14,7 +14,8 @@ import { databaseMentionIconCss, databaseMentionSelector, MENTION_ICON_LIMIT, pa
 // one scrolled (2026-11-25).
 const PUBLIC_MENTION_ICON_LIMIT = MENTION_ICON_LIMIT;
 const PUBLIC_MENTION_PICTURE_LIMIT = 200;
-const MENTION_WITH_ICON = 'a[data-mention="page"][data-page-id]:is([data-mention-icon-type][data-mention-icon], [data-mention-has-content])';
+const MENTION_WITH_ICON = 'a[data-mention="page"][data-page-id]:is([data-mention-icon-type][data-mention-icon], [data-mention-has-content], '
+  + "[data-mention-wiki], [data-mention-verified-at])";
 const DATABASE_MENTION_WITH_ICON = 'a[data-mention="database"][data-database-id][data-mention-icon-type][data-mention-icon]';
 
 /** The icons the page or database mentions on screen carry, every one, read again as the screen changes (mentionWatch.ts). */
@@ -28,12 +29,15 @@ function usePublicMentionIcons(workspaceId: string, selector: string, idOf: (ele
       found.set(id, {
         id, icon: element.dataset.mentionIcon ?? "", iconType: (element.dataset.mentionIconType ?? "none") as Page["iconType"],
         hasContent: element.dataset.mentionHasContent === "true", inTrash: false, workspaceId,
+        ...(element.dataset.mentionWiki === "true" ? { kind: "database" as const } : {}),
+        verifiedAt: element.dataset.mentionVerifiedAt, verificationExpiresAt: element.dataset.mentionVerificationExpiresAt,
       });
     }
     const next = [...found.values()];
     setPages((current) => current.length === next.length && current.every((page, index) => (
       page.id === next[index].id && page.icon === next[index].icon && page.iconType === next[index].iconType
-      && page.hasContent === next[index].hasContent
+      && page.hasContent === next[index].hasContent && page.kind === next[index].kind && page.verifiedAt === next[index].verifiedAt
+      && page.verificationExpiresAt === next[index].verificationExpiresAt
     )) ? current : next);
   }), [idOf, selector, workspaceId]);
   return pages;
@@ -56,8 +60,8 @@ const hasImageIcon = (page: MentionIconPage) => (
  * The icons of the pages a published page mentions, as the server read them
  * for the visitor, drawn as the app draws a mentioned page's icon: a
  * mention with its page's own icon, and without one an empty document or,
- * for a page holding anything, a lined one, as a member's mention
- * (pageMentionIconCss). A mentioned database draws its own icon too, as a
+ * for a page holding anything, a lined one, a wiki's its table, and a verified
+ * page's mark after it, as a member's mention (pageMentionIconCss). A mentioned database draws its own icon too, as a
  * member's mention of it does.
  */
 export function PublicMentionIconStyles({ workspaceId, listed = [] }: {

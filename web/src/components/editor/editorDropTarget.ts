@@ -4,7 +4,7 @@ import { blockLine, takesDroppedChildren, type BlockDrop } from "./blockDropMode
 import { editorBlockChildren, editorSelectionRoots } from "./editorGraphModel";
 import { syncedBlockKeepingOut } from "./syncedBlockModel";
 import { readsRightToLeft } from "@/lib/readingDirection";
-import { columnRoomDrop } from "./columnRoomDrop";
+import { columnGap, columnRoomDrop, gapColumnDrop } from "./columnRoomDrop";
 
 // Where the blocks land, the line or tint that shows it, and the block they
 // land inside, which tints faintly.
@@ -65,6 +65,15 @@ function blockBeside(root: HTMLElement, x: number, y: number) {
   return nearest;
 }
 
+/**
+ * Left of the block pointed at, in its gutter, the pointer is as out in the margin: a block's handles stand there, in the
+ * gap between two columns too, and the block dragged keeps its own shown.
+ */
+function inGutterOf(block: HTMLElement, x: number) {
+  const side = sides(block);
+  return side.before(x, side.start(block.getBoundingClientRect()));
+}
+
 /** A block's own line: its text, without the blocks inside it. */
 function ownLine(block: HTMLElement) {
   return [...block.querySelectorAll<HTMLElement>(".node-nativeText")].find((node) => node.closest("[data-block-id]") === block) ?? null;
@@ -93,23 +102,34 @@ function insideLine(line: HTMLElement, rect: DOMRect, top: number) {
   return { left: Math.min(at, short), right: Math.max(at, short), top };
 }
 
+// Blocks whose inside ends with their box: under it, a drop goes after them however far in the pointer is.
+const ENDS_WITH_ITS_BOX = new Set<string>([...TOGGLE_BLOCK_TYPES, "callout", "quote"]);
+
+/** The last block inside a block, where the pointer is under it, in the block's own foot: a callout's padding, an open toggle's last pixels. */
+function lastOverFoot(block: HTMLElement, y: number) {
+  const last = takesDroppedChildren(block.dataset.blockType ?? "") ? ownChildBlocks(block).at(-1) : undefined;
+  return last && y >= last.getBoundingClientRect().bottom ? last : null;
+}
+
 /**
  * The place right after a block, as deep as the pointer reaches: right of
  * the start of the text of a block that
  * takes blocks, the place is inside it — its first block when it holds none
  * (a line of text only when it already holds some), else after its last one,
- * looked at the same way; left of it, after the block.
+ * looked at the same way; left of it, or under a box (ENDS_WITH_ITS_BOX),
+ * after the block.
  */
-function placeAfter(root: HTMLElement, graph: ContentGraph, block: HTMLElement, x: number): DropTarget | null {
+function placeAfter(root: HTMLElement, graph: ContentGraph, block: HTMLElement, x: number, y: number): DropTarget | null {
   const id = block.dataset.blockId;
   if (!id) return null;
   const rect = block.getBoundingClientRect(), type = block.dataset.blockType ?? "";
   const after: DropTarget = { id, mode: "after", rect, parent: holderOf(root, block) };
+  if (ENDS_WITH_ITS_BOX.has(type) && y >= rect.bottom) return after;
   const line = ownLine(block);
   const collapsed = TOGGLE_BLOCK_TYPES.has(type as never) && graph.blocks.find((candidate) => candidate.id === id)?.content.collapsed === true;
   if (!line || collapsed || !takesDroppedChildren(type) || sides(root).before(x, textStart(line))) return after;
   const last = ownChildBlocks(block).at(-1);
-  if (last) return placeAfter(root, graph, last, x) ?? after;
+  if (last) return placeAfter(root, graph, last, x, y) ?? after;
   if (!TAKES_FIRST_CHILD_BLOCK_TYPES.has(type as never)) return after;
   const own = line.getBoundingClientRect();
   return { id, mode: "start", rect, line: insideLine(line, rect, own.bottom - 2), parent: rect };
@@ -137,7 +157,8 @@ const OWN_PLACE_SIDE = 200;
  * Before the block right after the blocks dragged is where they already
  * stand, so another place is offered there: beside a
  * picture, within 200px of its sides, columns with it, and none between; a
- * block that takes blocks (a list item) takes them as its first.
+ * block that takes blocks (a list item) takes them as its first, a callout
+ * with no words of its own before the first it holds.
  */
 function besideOwnPlace(root: HTMLElement, graph: ContentGraph, drop: DropTarget, blockIds: readonly string[], x: number): DropTarget | null {
   if (drop.mode !== "before") return drop;
@@ -155,7 +176,8 @@ function besideOwnPlace(root: HTMLElement, graph: ContentGraph, drop: DropTarget
     if (Math.abs(side.end(rect) - x) <= reach) return { id: block.id, mode: side.endMode, rect };
     return null;
   }
-  const line = ownLine(element);
+  const line = ownLine(element), first = !line && block.type === "callout" ? ownChildBlocks(element)[0] : undefined;
+  if (first?.dataset.blockId) return { id: first.dataset.blockId, mode: "before", rect: first.getBoundingClientRect(), parent: rect };
   const collapsed = TOGGLE_BLOCK_TYPES.has(block.type as never) && block.content.collapsed === true;
   if (!line || collapsed || !TAKES_FIRST_CHILD_BLOCK_TYPES.has(block.type as never)) return drop;
   return { id: block.id, mode: "start", rect, line: insideLine(line, rect, line.getBoundingClientRect().bottom - 2), parent: rect };
@@ -225,18 +247,38 @@ function frameDropTarget(
 }
 
 /**
+ * What a drag over a column list, and no block in it, is over: a place of the
+ * list's own — in a column's room (columnRoomDrop), or a new column in the
+ * gap between two (gapColumnDrop) — or, in the gap by the column after it,
+ * the block at that height there. Null where it is over neither.
+ */
+function overColumnList(list: HTMLElement, x: number, y: number, moving: ReadonlySet<string>): { drop: DropTarget | null } | { over: HTMLElement } | null {
+  const room = columnRoomDrop(list, x, y, moving);
+  if (room !== undefined) return { drop: room };
+  const gap = columnGap(list, x);
+  if (!gap) return null;
+  if (!gap.by) return { drop: gapColumnDrop(list, gap, moving) };
+  const beside = columnRoomDrop(list, gap.inside, y, moving);
+  if (beside !== undefined) return { drop: beside };
+  const over = blockBeside(gap.column, x, y);
+  return over ? { over } : null;
+}
+
+/**
  * Where blocks dragged over this element land: more than 30px left of a
  * block, or anywhere
  * right of it, makes columns with it, out to the page's edges, whatever the
  * block; nearer its left edge goes before or after the whole block, by which
  * half it is beside. Over a column's empty space, down to the end of its list,
- * goes at the column's end (columnRoomDrop.ts); over a
+ * goes at the column's end, and between two columns in one of its own
+ * (overColumnList); over a
  * block's own line, its upper half goes in the place after the block before
  * it (placeAfter: inside that block when the pointer is right of its text's
  * start) or else before the block, and its lower half into it first, when it
  * takes blocks even empty (TAKES_FIRST_CHILD_BLOCK_TYPES) or, a line of text,
  * already holds some, and the pointer is right of its text's start, or else
- * after it; over the middle of a closed toggle goes in it last; over a PDF's
+ * after it; in the foot of a block under the blocks it holds goes after the
+ * last of them (lastOverFoot); over the middle of a closed toggle goes in it last; over a PDF's
  * or an embed's frame, as its frame takes it (frameDropTarget); anywhere else
  * goes before or after the block, by which half it is over, its middle
  * before. Inside a block that takes blocks, that block tints faintly. A
@@ -247,13 +289,13 @@ function pointedDropTarget(
   root: HTMLElement, graph: ContentGraph, target: EventTarget | null, x: number, y: number, moving: readonly string[],
 ): DropTarget | null {
   if (!(target instanceof Element)) return null;
-  // Left of the block pointed at, in its gutter, the pointer is as out in the margin.
   const side = sides(root);
-  const pointed = blockDraggedOver(target);
-  const blockElement = pointed && !side.before(x, side.start(pointed.getBoundingClientRect())) ? pointed : blockBeside(root, x, y);
-  if (pointed && blockElement === pointed && pointed.dataset.blockType === "column_list") {
-    const room = columnRoomDrop(pointed, x, y, new Set(editorSelectionRoots(graph, moving).map((block) => block.id)));
-    if (room !== undefined) return room;
+  let blockElement = blockDraggedOver(target);
+  if (!blockElement || inGutterOf(blockElement, x)) blockElement = blockBeside(root, x, y);
+  if (blockElement?.dataset.blockType === "column_list") {
+    const found = overColumnList(blockElement, x, y, new Set(editorSelectionRoots(graph, moving).map((block) => block.id)));
+    if (found && "drop" in found) return found.drop;
+    if (found) blockElement = found.over;
   }
   const columnElement = target.closest<HTMLElement>("[data-column-id]");
   if (columnElement?.dataset.columnId && (!blockElement || blockElement.contains(columnElement))) {
@@ -284,6 +326,8 @@ function pointedDropTarget(
     if (offset >= rect.height * 0.28 && offset <= rect.height * 0.72) return { id, mode: "inside", rect };
     return halves();
   }
+  const last = lastOverFoot(blockElement, y);
+  if (last) return placeAfter(root, graph, last, x, y);
   const line = ownLine(blockElement);
   if (!line) return halves();
   const own = line.getBoundingClientRect();
@@ -293,7 +337,7 @@ function pointedDropTarget(
       const siblings = editorBlockChildren(graph, graph.blocks.find((block) => block.id === id)?.parentId ?? null);
       const before = siblings[siblings.findIndex((block) => block.id === id) - 1];
       const beforeElement = before ? root.querySelector<HTMLElement>(`[data-block-id="${CSS.escape(before.id)}"]`) : null;
-      const placed = beforeElement ? placeAfter(root, graph, beforeElement, x) : null;
+      const placed = beforeElement ? placeAfter(root, graph, beforeElement, x, y) : null;
       // Reaching inside the block before, it goes there; else before this one.
       if (placed && !(placed.mode === "after" && placed.id === before?.id)) return placed;
       return { id, mode: "before", rect, parent };
@@ -323,10 +367,23 @@ function pointedDropTarget(
  * it from its middle down (on a 40px line of text, 1–19px down before, 20–39
  * after). A block holding blocks is halved over its own line alone.
  */
-export function fileDropMode(block: HTMLElement, y: number): "before" | "after" {
+function fileDropMode(block: HTMLElement, y: number): "before" | "after" {
   const rect = block.getBoundingClientRect(), line = ownChildBlocks(block).length ? ownLine(block) : null;
   const bottom = line ? line.getBoundingClientRect().bottom : rect.bottom;
   return y < (rect.top + bottom) / 2 ? "before" : "after";
+}
+
+/**
+ * Where files dragged over a block land: before or after it (fileDropMode);
+ * where dragged blocks do in a column's room, between two columns and in the
+ * foot of a block that holds blocks.
+ */
+export function fileDropTarget(root: HTMLElement, pointed: HTMLElement, x: number, y: number): DropTarget | null {
+  const element = inGutterOf(pointed, x) ? blockBeside(root, x, y) ?? pointed : pointed;
+  const found = element.dataset.blockType === "column_list" ? overColumnList(element, x, y, new Set()) : null;
+  if (found && "drop" in found) return found.drop;
+  const over = found?.over ?? element, last = lastOverFoot(over, y), block = last ?? over, id = block.dataset.blockId;
+  return id ? { id, mode: last ? "after" : fileDropMode(over, y), rect: block.getBoundingClientRect() } : null;
 }
 
 // A 4px line across the block, or down beside it; a block taking blocks inside tints whole.

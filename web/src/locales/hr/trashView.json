@@ -18,11 +18,12 @@
     "legalHoldError": "Aktivno pravno zadržavanje štiti ovu stranicu pa se ne može izbrisati. Može se izbrisati kada se zadržavanje ukine.",
     "legalHoldErrorDatabase": "Aktivno pravno zadržavanje štiti ovu bazu podataka pa je nije moguće izbrisati. Može se izbrisati kada se zadržavanje ukine.",
     "deletePage": "Trajno izbrisati ovu stranicu?",
+    "deletePageDetail": "Stranica se čuva još 30 dana, a zatim zauvijek nestaje. Dotad njezine datoteke i dalje zauzimaju prostor za pohranu. U odjeljku Postavke → Sigurnost → Zadržavanje podataka možete je vratiti ili odmah izbrisati.",
     "restoreToPrivate": "Vratiti ovu stranicu?",
     "restoreToPrivateDetail": "Njezina je nadređena stranica izbrisana pa ova stranica prelazi u vaše privatne stranice, a njezina se stara dopuštenja uklanjaju."
   },
   "toast": {
-    "deletedForever": "Trajno izbrisano",
+    "deletedForever": "Trajno izbrisano. Stranica se čuva još 30 dana, a zatim zauvijek nestaje.",
     "couldntDelete": "Nije moguće izbrisati stranicu",
     "couldntRestore": "Nije moguće vratiti stranicu",
     "deletingAlready": "Ova se stranica već trajno briše. Kad brisanje završi, uklonit će se iz smeća.",
@@ -76,5 +77,6 @@
     "removeChoice": "Ukloni {{name}}"
   },
   "deleteForeverNotAllowed": "Za trajno brisanje ove stranice potrebno je dopuštenje koje nemate.",
-  "restoreNotAllowed": "Za vraćanje ove stranice potrebno je dopuštenje za uređivanje. Zamolite nekoga tko je može uređivati da je vrati."
+  "restoreNotAllowed": "Za vraćanje ove stranice potrebno je dopuštenje za uređivanje. Zamolite nekoga tko je može uređivati da je vrati.",
+  "restorePlaceNotAllowed": "Za vraćanje ove stranice potreban je pristup za uređivanje njezina timskog prostora. Zamolite nekoga tko može uređivati taj timski prostor da je vrati."
 }

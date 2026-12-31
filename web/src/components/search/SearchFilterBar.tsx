@@ -275,7 +275,9 @@ export function SearchFilterBar({ session, workspace, pages, pagesById, teamspac
   const picker = useNativeMenu({ items: choices, open: Boolean(menu), menuRef,
     label: !menu ? "" : menu.kind === "contentState" ? t("searchDialog:contentState.label")
       : menu.kind === "add" ? t("searchDialog:filters.add") : t(`searchDialog:filters.${menu.kind}`),
-    keyOf: (choice) => choice.key, textOf: (choice) => choice.text, onAction: (choice) => choice.run(),
+    keyOf: (choice) => choice.key, textOf: (choice) => choice.text,
+    // One chosen, the letters that found it go, and the list is whole again for the next.
+    onAction: (choice) => { choice.run(); setMenuQuery(""); },
     // The content state's keys start at its first row whatever is chosen;
     // "검색 범위" opens lighting its first row, the page on screen.
     firstKey: menu?.kind === "contentState" || menu?.kind === "in" ? choices[0]?.key : choices.find((choice) => choice.checked)?.key,

@@ -126,6 +126,7 @@
   },
   "page": {
     "leaveAsk": "Una uhakika unataka kuondoka kwenye ukurasa huu?",
+    "leaveUnsaved": "Mabadiliko uliyofanya huenda yasihifadhiwe.",
     "leave": "Ondoka kwenye ukurasa",
     "stay": "Baki kwenye ukurasa",
     "useCamera": "Ruhusu {{site}} kutumia kamera yako?",

@@ -5,7 +5,7 @@ import type { DbProperty } from "@/lib/types";
 import { confirmAction } from "@/components/ConfirmActionDialog";
 import { useHoverTip } from "@/components/IconTipButton";
 import { automationCardWords } from "@/components/automation/AutomationActionCard";
-import { GonePropertyMark, GonePropertyMenu, GonePropertyWords } from "@/components/automation/AutomationGoneProperty";
+import { AgainPropertyMark, GonePropertyMark, GonePropertyMenu, GonePropertyWords } from "@/components/automation/AutomationGoneProperty";
 import { AutomationChoicePopover, AutomationPropertyMark, type AutomationChoice } from "@/components/automation/AutomationChoicePopover";
 import { automationPropertyOrder } from "@/components/automation/automationActionModel";
 import { PropertyIcon } from "./PropertyIcon";
@@ -44,6 +44,8 @@ const cardWords = (card: HTMLElement) => automationCardWords(card.querySelector(
  * join (triggerSaysMode).
  * A condition on a deleted property is a red card, its tip saying to restore
  * or delete it, pressed for "속성 복원" and "조건 삭제" (AutomationGoneProperty).
+ * One whose property changed type and has no words for it is red too, and
+ * its press asks what the edit leaves anew.
  */
 export function AutomationDialogConditions({ draftTrigger, setDraftTrigger, properties, offered = properties, triggerPropertyLabels, readOnly, selectSchedule }: {
   draftTrigger: AutomationTriggerDraft;
@@ -64,6 +66,7 @@ export function AutomationDialogConditions({ draftTrigger, setDraftTrigger, prop
   const chipRef = useRef<HTMLButtonElement>(null);
   const cardTip = useHoverTip();
   const goneTip = t("databaseView:automationGonePropertyTip");
+  const againTip = (name: string) => t("databaseView:automationConditionAgainTip", { name });
   const conditions = triggerConditions(draftTrigger);
   const modeKey = draftTrigger.type === "events" && draftTrigger.mode === "all" ? "databaseView:automationModeIn.all" : "databaseView:automationModeIn.any";
   const [modeBefore, modeAfter] = modeHeadWords(t);
@@ -118,21 +121,21 @@ export function AutomationDialogConditions({ draftTrigger, setDraftTrigger, prop
   // A property's sentence sets its own weights and lines (TriggerConditionSentence); a deleted property's words are 400.
   // A deleted property's card tips what to do instead of its words.
   // A card deleted from its "⋯" leaves the keys on the page, nothing ringed.
-  const card = (key: string, icon: ReactNode, label: ReactNode, onPress?: (element: HTMLElement) => void, gone = false,
+  const card = (key: string, icon: ReactNode, label: ReactNode, onPress?: (element: HTMLElement) => void, gone = "",
     sentence = false) => (
-    <div key={key} className={styles.card} data-automation-condition={key} data-gone={gone || undefined} data-focus-leaves
-      onMouseEnter={(event) => cardTip.enter(event.currentTarget, gone ? goneTip : cardWords(event.currentTarget))}
+    <div key={key} className={styles.card} data-automation-condition={key} data-gone={gone ? true : undefined} data-focus-leaves
+      onMouseEnter={(event) => cardTip.enter(event.currentTarget, gone || cardWords(event.currentTarget))}
       onMouseLeave={cardTip.leave} onPointerDown={cardTip.leave}>
       <span className={styles.cardIcon} aria-hidden="true">{icon}</span>
       {onPress && !readOnly
-        ? <button type="button" className={styles.cardLabel} data-card-label data-sentence={sentence || undefined} data-gone={gone || undefined}
+        ? <button type="button" className={styles.cardLabel} data-card-label data-sentence={sentence || undefined} data-gone={gone ? true : undefined}
           onClick={(event) => onPress(event.currentTarget)}>{label}</button>
-        : <span className={styles.cardLabel} data-card-label data-sentence={sentence || undefined} data-gone={gone || undefined}>{label}</span>}
+        : <span className={styles.cardLabel} data-card-label data-sentence={sentence || undefined} data-gone={gone ? true : undefined}>{label}</span>}
       {readOnly ? null : (
         // Its tip hides while the pointer is on "⋯" and comes back off it.
         <span className={styles.cardTools} onMouseEnter={cardTip.leave} onMouseLeave={(event) => {
           const at = event.currentTarget.closest<HTMLElement>("[data-automation-condition]");
-          if (at) cardTip.enter(at, at.dataset.gone ? goneTip : cardWords(at));
+          if (at) cardTip.enter(at, gone || cardWords(at));
         }}>
           <button type="button" className={styles.cardDots} aria-label={t("databaseView:automationConditionMenu")} aria-haspopup="menu"
             onClick={(event) => openFrom({ kind: "menu", id: key }, event.currentTarget)}>
@@ -189,13 +192,19 @@ export function AutomationDialogConditions({ draftTrigger, setDraftTrigger, prop
             return card(condition.id, <GonePropertyMark propertyId={condition.propertyId} fallback={<LightningIcon size="small" />} />,
               <GonePropertyWords propertyId={condition.propertyId} />,
               (element) => openFrom({ kind: "gone", id: condition.id, propertyId: condition.propertyId, opener: element },
-                element.closest<HTMLElement>("[data-automation-condition]") ?? element), true, true);
+                element.closest<HTMLElement>("[data-automation-condition]") ?? element), goneTip, true);
+          }
+          if (condition.again) {
+            const name = labelOf(condition.propertyId);
+            return card(condition.id, <AgainPropertyMark property={property} />, t("databaseView:automationConditionAgain", { name }),
+              asks ? (element) => openFrom({ kind: "condition", id: condition.id, propertyId: condition.propertyId, draft: defaultTriggerCondition(property) },
+                element.closest<HTMLElement>("[data-automation-condition]") ?? element) : undefined, againTip(name), true);
           }
           return card(condition.id, <span className={styles.propertyMark}><PropertyIcon property={property} size="small" /></span>,
             <TriggerConditionSentence property={property} condition={{ operator: condition.operator, value: condition.value }} />,
             asks ? (element) => openFrom({ kind: "condition", id: condition.id, propertyId: condition.propertyId,
               draft: { operator: condition.operator, value: condition.value } }, element.closest<HTMLElement>("[data-automation-condition]") ?? element)
-              : undefined, false, true);
+              : undefined, "", true);
         })())}
       {cardTip.tip}
       {!readOnly && events && (canAdd || !conditions.length) ? (
@@ -214,8 +223,11 @@ export function AutomationDialogConditions({ draftTrigger, setDraftTrigger, prop
         // The window edits its condition as it goes: "완료", Escape and a press outside all keep it (a new one made then),
         // "←" goes back to the list with a new one unmade.
         const keep = () => { setDraftTrigger((current) => withConditionValue(current, open.id, open.propertyId, settledTriggerCondition(property, open.draft))); close(); };
+        // One to be chosen again that was only looked at waits on.
+        const waits = conditions.some((condition) => condition.id === open.id && condition.type === "property_edited" && condition.again)
+          && JSON.stringify(open.draft) === JSON.stringify(defaultTriggerCondition(property));
         return property ? (
-          <AutomationConditionValuePopover property={property} condition={open.draft} trigger={anchor} onClose={keep}
+          <AutomationConditionValuePopover property={property} condition={open.draft} trigger={anchor} onClose={waits ? close : keep}
             onBack={open.id ? undefined : () => setOpen({ kind: "add" })}
             onChange={(draft) => setOpen({ ...open, draft })} onDone={keep} />
         ) : null;

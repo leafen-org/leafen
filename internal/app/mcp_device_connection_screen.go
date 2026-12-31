@@ -14,7 +14,8 @@ import (
 // desktop app, where a person with no agent connected yet is — with the code the agent showed:
 // signed in themselves, never with a key, the screen's confirm is their
 // yes, as for what they do there. The connection reaches all their
-// workspaces with everything they may do, as `leafen connect` makes one, and
+// workspaces with everything they may do, as `leafen connect` makes one — or,
+// with pages chosen (pageIds), those alone —, and
 // its key lives as long as the screen's key life says (expiresIn, as a
 // connection code's) — or doesn't end, chosen so —, within its
 // organizations' days.
@@ -28,6 +29,9 @@ type mcpDeviceConnectionScreenInput struct {
 	Code      string `json:"code"`
 	Allow     bool   `json:"allow"`
 	ExpiresIn string `json:"expiresIn"`
+	// PageIDs are the pages the person keeps it to, left out for every page
+	// (mcp_connection_given_pages.go).
+	PageIDs []string `json:"pageIds"`
 }
 
 // The screen words its confirm itself, in the language it reads in, from
@@ -58,7 +62,10 @@ func mcpDeviceConnectionOnScreen(event *core.RequestEvent, input *mcpDeviceConne
 	if !ok {
 		return mcpDeviceConnection{}, mcpDevicePlan{}, personAsk{}, true, err
 	}
-	_ = event.BindBody(input)
+	if err := event.BindBody(input); err != nil {
+		return mcpDeviceConnection{}, mcpDevicePlan{}, personAsk{}, true, apiError(event, http.StatusBadRequest,
+			errorCodeMCPDeviceConnectionInvalid, refusalMessage("Check the request to connect.", bodyRefusalReason("request", err)))
+	}
 	if !mcpTokenLifetimeKnown(input.ExpiresIn) {
 		return mcpDeviceConnection{}, mcpDevicePlan{}, personAsk{}, true, apiError(event, http.StatusBadRequest, errorCodeMCPDeviceConnectionInvalid,
 			"expiresIn is 7d, 30d, 90d, 180d, 1y or never (no expiry), or left out for a year.")
@@ -102,6 +109,14 @@ func mcpDeviceConnectionOnScreen(event *core.RequestEvent, input *mcpDeviceConne
 	for _, row := range connect.Workspaces {
 		plan.WorkspaceIDs = append(plan.WorkspaceIDs, row.ID)
 	}
+	if input.PageIDs != nil {
+		given, err := connectionKeptToPages(event.App, user.Id, "", input.PageIDs)
+		if err != nil {
+			return request, mcpDevicePlan{}, personAsk{}, true, apiErrorFrom(event, http.StatusInternalServerError, errorCodeMCPDeviceConnectionFailed,
+				"Couldn't read the pages an agent would reach.", err)
+		}
+		plan.WorkspaceIDs, plan.PageIDs = given.WorkspaceIDs, given.PageIDs
+	}
 	return request, plan, mcpDeviceAsk(event.Request.Context(), event.App, request, plan), false, nil
 }
 
@@ -142,7 +157,15 @@ func decideMCPDeviceConnectionOnScreen(event *core.RequestEvent) error {
 			return mcpDeviceScreenRefusal(event, err)
 		}
 	}
-	err = decideMCPDeviceConnection(event.App, request, input.Allow, plan, "", "screen")
+	by, err := letInByOf(event)
+	if err == nil {
+		err = event.App.RunInTransaction(func(txApp core.App) error {
+			if err := decideMCPDeviceConnection(txApp, request, input.Allow, plan, "", "screen"); err != nil || !input.Allow {
+				return err
+			}
+			return by.noteLogin(txApp, request.ID, plan.OwnerID)
+		})
+	}
 	if errors.Is(err, errMCPDeviceConnectionMissing) {
 		return mcpDeviceScreenRefused(event, http.StatusNotFound, mcpDeviceRefusedDecidedMeanwhile, "The request ran out or was decided meanwhile.")
 	}

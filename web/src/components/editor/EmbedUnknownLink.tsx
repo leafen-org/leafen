@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ChevronDown, LinkIcon, ReplaceIcon, Trash, WarningTriangleIcon } from "@/icons/leafen";
 import { copyText } from "@/lib/copyText";
 import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
-import { useOverlayLayer } from "@/lib/overlayLayer";
-import { usePopoverAppear } from "@/lib/popoverAppear";
+import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import menuStyles from "@/components/RowMenu.module.css";
 import { blockItemText } from "./blockItemLabels";
 import { requestBlockSetup } from "./blockSetup";
@@ -23,11 +23,14 @@ export function EmbedUnknownLink({ adapter, blockId, url }: { adapter: NativeEdi
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  usePopoverAppear(open, menuRef, () => buttonRef.current);
-  const { zIndex, onKeyDown } = useOverlayLayer(open, { kind: "menu", ref: menuRef, onEscape: () => setOpen(false),
-    onOutsidePress: () => setOpen(false), inside: () => [buttonRef.current] });
+  // Under its notice, from 18px before it, and moved into the window where that leaves it no room.
+  const place = usePopoverPlacement(menuRef, open ? (size, viewport) => {
+    const notice = popoverRectOf(buttonRef.current)!;
+    return placeAround({ top: notice.top, bottom: notice.bottom, left: notice.left - 18, right: notice.right + 18, contextElement: notice.contextElement },
+      size, viewport, { gap: 6 });
+  } : null, [open], undefined, { kind: "menu", onEscape: () => setOpen(false), onOutsidePress: () => setOpen(false), inside: () => [buttonRef.current] });
   const text = (option: Option) => blockItemText(option === "copy" ? "embed.copyLink" : option === "change" ? "embed.changeLink" : "embed.remove");
-  const menu = useNativeMenu({ items: OPTIONS, open, menuRef, label: blockItemText("embed.unknownLinkOptions"),
+  const menu = useNativeMenu({ items: OPTIONS, open: place !== null, menuRef, label: blockItemText("embed.unknownLinkOptions"),
     keyOf: option => option, textOf: text,
     onAction: (option) => {
       setOpen(false);
@@ -49,9 +52,8 @@ export function EmbedUnknownLink({ adapter, blockId, url }: { adapter: NativeEdi
         {blockItemText("embed.unknownLink")}
         <ChevronDown size="tiny" aria-hidden="true" />
       </button>
-      {open ? (
-        <div {...menu.menuProps} ref={menuRef} className={`${menuStyles.menu} ${styles.menu}`} style={{ zIndex }}
-          onKeyDown={event => { menu.menuProps.onKeyDown?.(event); onKeyDown(event); }}>
+      {open ? createPortal(
+        <div {...menu.menuProps} ref={menuRef} className={`${menuStyles.menu} ${styles.menu}`} style={popoverPlacementStyle(place)} data-embed-unknown-link-menu>
           <div className={menuStyles.sectionLabel}>{blockItemText("embed.unknownLinkOptions")}</div>
           {OPTIONS.map(option => (
             <NativeMenuItem key={option} itemKey={option} state={menu.state}
@@ -60,7 +62,7 @@ export function EmbedUnknownLink({ adapter, blockId, url }: { adapter: NativeEdi
               <span {...labelProps}>{text(option)}</span>
             </>}</NativeMenuItem>
           ))}
-        </div>
+        </div>, document.body,
       ) : null}
     </span>
   );

@@ -69,7 +69,16 @@
     "moveTeamspace": "Memindahkan halaman ini memerlukan akses edit kepada ruang pasukannya.",
     "moveSome": "Sebahagian daripada ini memerlukan lebih banyak akses untuk dipindahkan: {{names}}",
     "moveSomeMore_other": "Sebahagian daripada ini memerlukan lebih banyak akses untuk dipindahkan: {{names}} dan {{count}} lagi",
-    "trash": "Memindahkan halaman ini ke tong sampah memerlukan akses edit pada halaman di atasnya."
+    "locked": "Halaman ini dikunci. Buka halaman ini dan buka kuncinya daripada “Dikunci” di bahagian atas dahulu.",
+    "lockedAbove": "Halaman di atasnya dikunci. Buka halaman itu dan buka kuncinya daripada “Dikunci” di bahagian atas dahulu.",
+    "lockedSome": "Sebahagian daripada ini perlu dibuka kuncinya dahulu: {{names}}",
+    "lockedSomeMore_other": "Sebahagian daripada ini perlu dibuka kuncinya dahulu: {{names}} dan {{count}} lagi",
+    "trash": "Memindahkan halaman ini ke tong sampah memerlukan akses edit pada halaman di atasnya.",
+    "trashTeamspace": "Memindahkan halaman ini ke tong sampah memerlukan akses edit kepada ruang pasukannya.",
+    "trashSome": "Sebahagian daripada ini memerlukan lebih banyak akses untuk dipindahkan ke tong sampah: {{names}}",
+    "trashSomeMore_other": "Sebahagian daripada ini memerlukan lebih banyak akses untuk dipindahkan ke tong sampah: {{names}} dan {{count}} lagi",
+    "editPage": "Anda tiada kebenaran untuk mengedit halaman ini.",
+    "editSomePage": "Salah satu daripadanya ialah halaman yang anda tiada kebenaran untuk edit."
   },
   "customize": {
     "pageComments": "Perbincangan halaman",
@@ -92,6 +101,8 @@
     "cannotEdit": "Halaman ini terhad, jadi anda tidak boleh mengeditnya."
   },
   "toast": {
+    "subscribedAllUpdates": "Anda telah melanggan semua kemas kini",
+    "subscribedImportantUpdates": "Anda telah melanggan kemas kini penting",
     "subscribedAllComments": "Anda telah melanggan semua komen",
     "subscribedRepliesAndMentions": "Anda telah melanggan balasan dan @sebutan",
     "copiedLink": "Pautan halaman disalin ke papan keratan",
@@ -110,7 +121,7 @@
     "couldntArchivePage": "Tidak dapat mengarkibkan halaman",
     "couldntUnarchivePage": "Tidak dapat menyaharkibkan halaman",
     "couldntUpdateNotifications": "Tidak dapat mengemas kini pemberitahuan",
-    "deletedPageForever": "Dipadam selamanya",
+    "deletedPageForever": "Dipadam selamanya. Halaman disimpan selama 30 hari, kemudian hilang terus dan tidak boleh dipulihkan lagi.",
     "legalHoldKeepsPage": "Pegangan undang-undang yang aktif melindungi halaman ini, jadi ia tidak boleh dipadam. Ia boleh dipadam selepas pegangan itu dilepaskan.",
     "couldntDeletePageForever": "Tidak dapat memadam halaman",
     "pageGoneMeanwhile": "Sementara itu, di tempat lain halaman ini telah dipadamkan selama-lamanya, atau anda tidak lagi boleh membukanya.",
@@ -209,8 +220,12 @@
   },
   "trashDatabase": {
     "title": "Pindahkan pangkalan data ke Tong Sampah?",
-    "detail": "Semua halaman akan dipindahkan ke Tong Sampah",
-    "detailSources_other": "{{count}} sumber data dipindahkan ke Tong Sampah bersama setiap halaman di dalamnya",
+    "titleNamed_other": "Pindahkan pangkalan data {{names}} ke Tong Sampah?",
+    "namesMore_other": "{{names}} dan {{count}} lagi",
+    "detail": "Setiap item di dalamnya turut dipindahkan ke Tong Sampah.",
+    "itemsSeen_other": "Anda boleh melihat {{count}} daripadanya sekarang.",
+    "beside_other": "{{count}} halaman lain yang dipilih turut dipindahkan.",
+    "detailSources_other": "{{count}} sumber datanya dan setiap item di dalamnya turut dipindahkan ke Tong Sampah.",
     "restore": "Pulihkan",
     "sprintsTitle": "Padam {{name}}?",
     "sprintsDetail": "Sprint {{name}} disambungkan. Meninggalkannya mungkin menyebabkan masalah selepas ia dipisahkan.",

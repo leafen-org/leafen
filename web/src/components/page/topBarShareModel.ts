@@ -19,6 +19,8 @@ import {
 } from "@/publicMutationWire.generated";
 import { outOfTrashIn, pageMapOf } from "@/lib/pageIndex";
 import { pageHref } from "@/lib/navigation";
+import { pagesAddress } from "@/lib/pagesAddressSpace.mjs";
+import { serverUrl } from "@/lib/serverOrigin";
 import { pagePathPlaceHref } from "@/lib/pagePathPieces";
 import { parentChain } from "@/lib/parentChain";
 import { endsValue, valuesSoFar } from "../../../../shared-web/src/typedValues";
@@ -55,6 +57,13 @@ export function topOfPagesAbove(page: SharePage, pages: readonly SharePage[]): S
     at = above;
   }
   return top;
+}
+
+/** The address of a page's web link, "" where it has none that opens it. */
+export function webLinkHref(state: PublicMutationState | null) {
+  const link = state?.shareLink;
+  if (!state?.webSharingEnabled || !link?.enabled || !link.token) return "";
+  return serverUrl(pagesAddress(`/share/${encodeURIComponent(link.token)}`));
 }
 
 /** How a change the share window sent ended: done, refused and read back, or neither. */
@@ -223,8 +232,8 @@ const SITE_SLUG_LETTERS: Readonly<Record<string, string>> = {
   "ß": "ss", "đ": "d", "ð": "d", "ı": "i", "ø": "o", "æ": "ae", "œ": "oe", "ł": "l", "þ": "th", "ħ": "h", "ŧ": "t",
 };
 
-/** Words as a site's address takes them: small letters and digits, a "-"
- * between, at most `limit` letters (the server's rule, public_visibility.go).
+/** A title's words as a new site's address takes them: small letters and digits, a "-"
+ * between, the letters it can't take left out, at most `limit` letters (the server's rule, public_visibility.go).
  * A letter with an accent keeps its base letter in the word ("Bến" "ben",
  * "São" "sao"); its accent, split off, no longer splits the word in two
  * (2026-12-03: "Bến Gió Labs" made "be-n-gio-labs"). */
@@ -240,15 +249,29 @@ function siteSlugWords(value: string, limit: number) {
     .replace(/-+$/g, "");
 }
 
-/** An address someone typed, as the site will have it ("AB07 Slug" → "ab07-slug"). */
-export function normalizeSiteSlug(value: string) {
-  return siteSlugWords(value, 60);
+/** An address someone typed, as it is asked for: its letters small, a "-" for its spaces and "_" ("AB07 Slug" →
+ * "ab07-slug"). A letter an address can't take, or one past its 60, stays in it, and the server refuses it and says what an
+ * address takes (public_visibility.go): left out here, "s303 새 길" was saved as "s303" with nothing said. */
+export function typedSiteSlug(value: string) {
+  return value.normalize("NFKC").toLowerCase().replace(/[\s_-]+/gu, "-").replace(/^-+|-+$/g, "");
 }
 
 export function expiryAt(choice: ExpiryChoice, now = Date.now()) {
   if (choice === "never") return "";
   const hours = choice === "1h" ? 1 : choice === "1d" ? 24 : 7 * 24;
   return new Date(now + hours * 60 * 60 * 1000).toISOString();
+}
+
+/** When a link that is to stop on a day picked on the calendar stops: as the day begins. Null for a day that has begun,
+ * today's: the link would be closed from the press on, with nothing said of it. */
+export function expiryOnDay({ year, month, day }: { year: number; month: number; day: number }, now = Date.now()) {
+  const at = new Date(year, month - 1, day);
+  return at.getTime() > now ? at.toISOString() : null;
+}
+
+/** The end a link keeps as it is turned on again: none once that has gone by, or the link would open the page to no one. */
+export function expiryYetToCome(expiresAt: string | undefined, now = Date.now()) {
+  return expiresAt && Date.parse(expiresAt) > now ? expiresAt : "";
 }
 
 /** People and groups to invite: by name or email, not already shared with,

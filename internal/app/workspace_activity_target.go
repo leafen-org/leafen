@@ -96,7 +96,7 @@ func loadWorkspaceActivityTargets(app core.App, actor string, rows []storedWorks
 			return result, err
 		}
 		targets := []workspaceActivityTarget{}
-		if err = app.DB().NewQuery(`SELECT [[id]],[[page_id]],[[title]],COALESCE([[title_spans]],'') AS [[title_spans]] FROM {{leafen_data_sources}}` +
+		if err = app.DB().NewQuery(`SELECT [[id]],` + dataSourceReadPageSQL + `,[[title]],COALESCE([[title_spans]],'') AS [[title_spans]] FROM {{leafen_data_sources}}` +
 			` WHERE [[id]] IN (SELECT [[value]] FROM json_each({:ids}))`).Bind(dbx.Params{"ids": string(encoded)}).All(&targets); err != nil {
 			return result, err
 		}

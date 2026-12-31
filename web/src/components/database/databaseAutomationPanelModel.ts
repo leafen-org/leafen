@@ -64,6 +64,8 @@ export type EventTriggerConditionDraft = {
   propertyId: string;
   /** A property closed to the reader, who isn't told which. */
   closed?: true;
+  /** The property changed type and has no words for it: chosen again, it is a condition as any. */
+  again?: true;
   /** What the edit leaves in it (automationTriggerConditions.ts); none for any edit. */
   operator?: TriggerOperator;
   value?: unknown;
@@ -230,6 +232,7 @@ export function triggerDraftFromAutomation(
       const operator = (databaseAutomationTriggerConditionOperators as readonly string[]).includes(String(condition.operator))
         ? condition.operator as TriggerOperator : undefined;
       return [{ id: newId(), type: "property_edited", propertyId: condition.propertyId,
+        ...(condition.again === true ? { again: true as const } : {}),
         ...(operator ? { operator } : {}), ...(operator && condition.value !== undefined && condition.value !== null ? { value: condition.value } : {}) }];
     }
     return [];
@@ -330,6 +333,7 @@ export function storedTrigger(
       conditionKeys.has(key)
       || (condition.type === "property_edited" && condition.propertyId !== "" && !propertyIds.has(condition.propertyId))
       || (condition.type === "property_edited" && condition.propertyId === "" && condition.operator)
+      || (condition.type === "property_edited" && condition.again)
       || (condition.type === "property_edited" && triggerConditionIncomplete(condition.operator, condition.value))
     ) return null;
     conditionKeys.add(key);

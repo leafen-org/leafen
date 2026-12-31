@@ -214,6 +214,10 @@ func readDatabaseRowPageAuthorityWhere(app core.App, rowID, sourceCondition stri
 	if errors.Is(err, sql.ErrNoRows) {
 		return databaseRowPageAuthority{}, databaseRowPageNotFoundError()
 	}
+	if err != nil {
+		return authority, err
+	}
+	authority.ContainerPageID, err = databaseReadPage(app, authority.DataSourceID, authority.ContainerPageID)
 	return authority, err
 }
 
@@ -229,6 +233,10 @@ func readDatabaseRowPageAuthorities(app core.App, rowIDs []string, sourceConditi
 	err = app.DB().NewQuery(databaseRowPageAuthoritySQL + `
 		WHERE [[page]].[[row_id]] IN (SELECT [[value]] FROM json_each({:rowIds})) AND ` + sourceCondition + `
 	`).Bind(dbx.Params{"rowIds": string(encoded)}).All(&authorities)
+	for index := 0; err == nil && index < len(authorities); index++ {
+		authority := &authorities[index]
+		authority.ContainerPageID, err = databaseReadPage(app, authority.DataSourceID, authority.ContainerPageID)
+	}
 	return authorities, err
 }
 
@@ -275,6 +283,8 @@ func readDatabaseRowPage(event *core.RequestEvent) error {
 	// 콘텐츠" draws (database_row_page_preview.go); they have no next window.
 	body := query.Get("body")
 	cardRead := body == "first" || body == "preview"
+	// "under=moving" opens it as it stands while its database's page has blocks on their way (block_move_reading.go).
+	under := query.Get("under")
 	problem := ""
 	switch {
 	case err != nil:
@@ -285,12 +295,14 @@ func readDatabaseRowPage(event *core.RequestEvent) error {
 		problem = queryChoiceProblem("body", "first, preview", body)
 	case body != "" && query.Get("cursor") != "":
 		problem = "body goes without cursor: what a card shows is read at once"
+	case under != "" && under != "moving":
+		problem = queryChoiceProblem("under", "moving", under)
 	}
 	if problem != "" {
 		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, refusalMessage("Check the database row query.", problem))
 	}
-	response, err := loadDatabaseRowPageWindowFor(
-		event.Request.Context(), event.App, user.Id, rowID, query.Get("cursor"), limit, body,
+	response, err := loadDatabaseRowPageWindowAsAsked(
+		event.Request.Context(), event.App, user.Id, rowID, query.Get("cursor"), limit, body, under == "moving",
 	)
 	switch {
 	case errors.Is(err, errDatabaseRowPageNotFound):
@@ -310,12 +322,17 @@ func readDatabaseRowPage(event *core.RequestEvent) error {
 	default:
 		// What names a page closed to this reader (content_graph_reader_mentions.go).
 		rowPageAsRead(event.App, user.Id, &response)
+		if err := heldRowPageAsRead(event.App, user.Id, rowID, &response); err != nil {
+			return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeDatabaseRowPageFailed,
+				"Couldn't load the database rows.", "database_row_page", "held", errorCodeDatabaseRowPageFailed, err)
+		}
 		// An agent's read takes a column's options short (database_row_page_agent_options.go).
 		databaseRowPageOptionsForAgent(event, rowID, query.Get("options") == "all", &response)
 		// Its page given from the start is the item opened, for the read log (read_log_requests.go).
 		if query.Get("cursor") == "" {
 			recordRequestReads(event, response.WorkspaceID, user.Id, contentRead{Kind: "row", ID: rowID, How: contentReadOpen})
 		}
+		noteRelatedGiven(event, user.Id, response.RelatedPages)
 		return event.JSON(http.StatusOK, response)
 	}
 }
@@ -356,7 +373,7 @@ func updateDatabaseRowPageFavorite(
 	stripe := pageFavoriteStripe(principalID, rowID)
 	stripe.Lock()
 	defer stripe.Unlock()
-	response := databaseRowPageActionResponse{}
+	response, changedIn := databaseRowPageActionResponse{}, ""
 	err := app.RunInTransaction(func(txApp core.App) error {
 		authority, err := authorizeDatabaseRowOrTemplatePage(
 			txApp, principalID, rowID, permissionWorkspaceRead,
@@ -373,6 +390,7 @@ func updateDatabaseRowPageFavorite(
 			return err
 		}
 		if state.Revision == 0 || state.Favorite != input.Favorite {
+			changedIn = authority.WorkspaceID
 			requestID := "row-page-favorite:" + security.RandomString(24)
 			err = storePageFavorite(
 				txApp, rowID, authority.WorkspaceID, principalID, input.Favorite, state.Revision+1, requestID,
@@ -389,6 +407,10 @@ func updateDatabaseRowPageFavorite(
 		}
 		return err
 	})
+	// The person's other screens take it, as they take a page's (updatePageFavorite).
+	if err == nil && changedIn != "" {
+		noteFavoriteChanges(changedIn, principalID)
+	}
 	return response, err
 }
 
@@ -428,8 +450,26 @@ func loadDatabaseRowPageWindowFor(
 	limit int,
 	body string,
 ) (databaseRowPageSnapshot, error) {
+	return loadDatabaseRowPageWindowAsAsked(ctx, app, principalID, rowID, rawCursor, limit, body, false)
+}
+
+// loadDatabaseRowPageWindowAsAsked is loadDatabaseRowPageWindowFor, read as it
+// stands while blocks are on their way where asked (block_move_reading.go).
+func loadDatabaseRowPageWindowAsAsked(
+	ctx context.Context,
+	app core.App,
+	principalID string,
+	rowID string,
+	rawCursor string,
+	limit int,
+	body string,
+	underMove bool,
+) (databaseRowPageSnapshot, error) {
 	response := databaseRowPageSnapshot{}
 	err := runReadSnapshot(context.Background(), app, func(txApp core.App) error {
+		if underMove {
+			readUnderBlockMove(txApp)
+		}
 		var err error
 		response, err = loadDatabaseRowPageWindowInTransactionFor(
 			ctx, txApp, principalID, rowID, rawCursor, limit, body,

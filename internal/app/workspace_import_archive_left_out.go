@@ -21,14 +21,17 @@ import (
 // What stays a refusal, with nothing written: a file cut short or changed
 // (its sizes, counts and SHA-256), a name that points out of it, someone who
 // may not import here, a workspace that isn't empty, and pages and databases
-// themselves that don't read. A storage error is none of these and is tried
-// again as before.
+// themselves that don't read, but for what they wear
+// (workspace_import_archive_ornaments.go). A storage error is none of these
+// and is tried again as before.
 
 // workspaceImportGraphRefusal is why the content graph refused a change, ""
-// for an error that isn't a refusal of what the change holds.
+// for an error that isn't a refusal of what the change holds. One for a
+// property closed to the importer is: they may import here, and what else came
+// with it is theirs.
 func workspaceImportGraphRefusal(err error) string {
 	refusal := &graphRequestError{}
-	if !errors.As(err, &refusal) || refusal.status != http.StatusBadRequest {
+	if !errors.As(err, &refusal) || refusal.status != http.StatusBadRequest && refusal.code != errorCodeGraphPropertyAccessDenied {
 		return ""
 	}
 	return refusalMessage(refusal.message, refusal.reason)
@@ -50,8 +53,27 @@ func workspaceImportArchiveItemsOrNearest(
 	if pageID, pageErr := workspaceImportArchiveHostReference(db, row.pageID); pageErr == nil {
 		left.PageID = pageID
 	}
-	expected, shapes := 1, []string{}
+	expected, shapes, lost := 1, []string{}, map[string][]string{}
 	switch pass.kind {
+	case workspaceExportItemPage, workspaceExportItemDataSource:
+		shape, without, plainErr := workspaceImportArchiveUnadorned(db, pass, row)
+		if plainErr != nil {
+			return nil, "", nil, 0, plainErr
+		}
+		if shape == "" {
+			return nil, "", nil, 0, err
+		}
+		shapes, lost[shape] = append(shapes, shape), without
+		if pass.kind == workspaceExportItemPage {
+			left.PageID = ""
+		} else {
+			// By its own name beside its page's.
+			named := struct {
+				Title string `json:"title"`
+			}{}
+			_ = json.Unmarshal([]byte(shape), &named)
+			left.Name = strings.TrimSpace(named.Title)
+		}
 	case workspaceExportItemBlock, workspaceExportItemRowPageBlock:
 		block := struct {
 			Type  string `json:"type"`
@@ -94,11 +116,30 @@ func workspaceImportArchiveItemsOrNearest(
 		shapes = append(shapes, workspaceImportArchiveReshaped(row.encoded, map[string]any{"config": kept}),
 			workspaceImportArchiveReshaped(row.encoded, map[string]any{"config": map[string]any{}}))
 	case workspaceExportItemRow:
+		// What it wears first: a line with one that doesn't read reads none of
+		// its values either.
+		plain, line, worn := row, struct {
+			Values any `json:"values"`
+		}{}, []string(nil)
+		_ = json.Unmarshal([]byte(row.encoded), &line)
+		for _, apart := range []map[string]any{{"values": map[string]any{}}, {"values": map[string]any{}, "subitemParentId": nil}} {
+			plain.encoded = workspaceImportArchiveReshaped(row.encoded, apart)
+			shape, without, plainErr := workspaceImportArchiveUnadorned(db, pass, plain)
+			if plainErr != nil {
+				return nil, "", nil, 0, plainErr
+			}
+			if shape != "" {
+				row.encoded, worn = workspaceImportArchiveReshaped(shape, map[string]any{"values": line.Values}), without
+				break
+			}
+		}
 		kept, keptErr := workspaceImportArchiveRowValuesThatRead(db, pass.mode, row)
 		if keptErr != nil {
 			return nil, "", nil, 0, keptErr
 		}
-		shapes = append(shapes, workspaceImportArchiveReshaped(row.encoded, map[string]any{"values": kept}),
+		valued := workspaceImportArchiveReshaped(row.encoded, map[string]any{"values": kept})
+		lost[valued] = worn
+		shapes = append(shapes, valued,
 			workspaceImportArchiveReshaped(row.encoded, map[string]any{
 				"values": kept, "subitemParentId": nil, "icon": "", "iconType": "", "cover": "", "reactions": []any{}, "customEmoji": nil,
 			}))
@@ -118,6 +159,10 @@ func workspaceImportArchiveItemsOrNearest(
 		nearest := row
 		nearest.encoded = shape
 		if items, title, err := workspaceImportArchiveTransformItems(db, pass, nearest); err == nil {
+			left.Lost = lost[shape]
+			if pass.kind == workspaceExportItemPage || pass.kind == workspaceExportItemRow && len(left.Lost) > 0 {
+				left.PageID = left.ID
+			}
 			return items, title, left, expected - len(items), nil
 		} else if workspaceImportRefusal(err) == nil {
 			return nil, "", nil, 0, err
@@ -282,7 +327,7 @@ func (r *durableJobRunner) applyWorkspaceArchiveOperationsApart(
 	left := []workspaceImportLeftOut{}
 	missing := map[string]bool{}
 	apply := func(name string, shape []graphOperation) (string, error) {
-		_, err := r.ygo.applyStoredContentGraphMutation(job.Owner, pageID, graphMutationInput{
+		_, err := r.ygo.applyImportedContentGraphMutation(r.writes(), job.Owner, pageID, graphMutationInput{
 			MutationID: mutationID + name, Operations: shape,
 		}, hooks)
 		if err == nil {

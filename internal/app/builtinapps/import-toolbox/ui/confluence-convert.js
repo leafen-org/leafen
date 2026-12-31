@@ -5,11 +5,14 @@
 // Ids come from Confluence's page ids and attachment paths, so the next
 // export of the same space makes the same ones.
 
-import { cellSpans, codeLanguage, createBundle, isPicture } from "./bundle.js";
+import { cellSpans, codeLanguage, createBundle, drawnWidth, isPicture, namedContent } from "./bundle.js";
 import { cellLines, cellParts } from "./html-cells.js";
+import { LineRuns, writeLines } from "./line-runs.js";
 import { Losses } from "./losses.js";
 import { readZip } from "./zip.js";
 
+/** A link's path in the export, its letters composed: an export packed again on a Mac has them in parts (nameKey, markdown.js). */
+const linkedPath = (href) => decodeURIComponent(href).normalize("NFC");
 
 const PANELS = {
   information: { icon: "ℹ️", color: "blue_background" },
@@ -55,8 +58,8 @@ export async function confluenceBundle(file, { labels, progress = () => undefine
     return `page-${match ? match[1] : stableId(fileName)}`;
   };
   for (const path of pageFiles) {
-    const fileName = path.slice(root.length);
-    pages.set(fileName, { path, fileName, id: idOf(fileName), parent: "space", title: "" });
+    const fileName = path.slice(root.length).normalize("NFC");
+    pages.set(fileName, { path, fileName, id: idOf(path.slice(root.length)), parent: "space", title: "" });
   }
   // The pages in the tree's order, as the space lists them: the archive's
   // own order is its files' (2026-11-18: a next export's new "Changelog",
@@ -64,11 +67,11 @@ export async function confluenceBundle(file, { labels, progress = () => undefine
   // standing before Design's in the ZIP). Pages the tree doesn't name follow.
   const treeOrder = new Set();
   for (const link of indexDoc.querySelectorAll("li > a[href$='.html']")) {
-    const page = pages.get(decodeURIComponent(link.getAttribute("href") ?? ""));
+    const page = pages.get(linkedPath(link.getAttribute("href") ?? ""));
     if (!page) continue;
     page.title = link.textContent?.trim() ?? "";
     const parentLink = link.parentElement?.parentElement?.closest("li")?.querySelector(":scope > a[href$='.html']");
-    const parent = parentLink ? pages.get(decodeURIComponent(parentLink.getAttribute("href") ?? "")) : null;
+    const parent = parentLink ? pages.get(linkedPath(parentLink.getAttribute("href") ?? "")) : null;
     if (parent) page.parent = parent.id;
     treeOrder.add(page);
   }
@@ -77,8 +80,9 @@ export async function confluenceBundle(file, { labels, progress = () => undefine
   // The space's key, which a renamed space keeps, names the source.
   const keyCell = [...indexDoc.querySelectorAll("th")].find((cell) => cell.textContent?.trim() === "Key")?.nextElementSibling;
   const spaceKey = keyCell?.textContent?.trim() || root.replace(/\/$/u, "") || spaceName;
+  const named = new Map(zip.names.map((name) => [name.normalize("NFC"), name]));
   return spaceBundle({
-    spaceKey, spaceName, files: zip, root, labels, losses, progress,
+    spaceKey, spaceName, files: { has: (path) => named.has(path), bytes: (path) => zip.bytes(named.get(path)) }, root: root.normalize("NFC"), labels, losses, progress,
     pages: [...treeOrder].map((page) => ({
       ...page,
       html: () => zip.text(page.path),
@@ -146,7 +150,7 @@ class PageConverter {
   // how many like it came before on the page, not from where it stands: a
   // line added above in the next export leaves the others' ids as they were.
   idFor(type, content, text) {
-    const key = `${type}\u0000${(text ?? []).map((run) => run.insert).join("")}\u0000${JSON.stringify(content)}`;
+    const key = `${type}\u0000${(text ?? []).map((run) => run.insert).join("")}\u0000${JSON.stringify(namedContent(content))}`;
     const count = this.seen.get(key) ?? 0;
     this.seen.set(key, count + 1);
     return `${this.page.id}-${stableId(key)}${stableId(`${key}\u0000`)}-${count}`;
@@ -169,11 +173,11 @@ class PageConverter {
 
   resolve(href) {
     if (!href || /^[a-z]+:/iu.test(href) || href.startsWith("#")) return "";
-    const path = `${this.root}${decodeURIComponent(href.split(/[?#]/u)[0])}`.replace(/\/\.\//gu, "/");
+    const path = `${this.root}${linkedPath(href.split(/[?#]/u)[0])}`.replace(/\/\.\//gu, "/");
     return this.zip.has(path) ? path : `missing:${path}`;
   }
 
-  async fileBlock(parentId, type, path, name) {
+  async fileBlock(parentId, type, path, name, size = {}) {
     if (path.startsWith("missing:")) {
       this.usedFiles.add(path.slice("missing:".length));
       this.lose(this.labels.lossMissingFile, this.labels.lossMissingFileWhy, 1, name, "last");
@@ -192,7 +196,12 @@ class PageConverter {
       this.lose(this.labels.lossKept, this.labels.lossKeptWhy, 1, name, "last");
       return;
     }
-    this.block(parentId, type, content);
+    this.block(parentId, type, { ...content, ...size });
+  }
+
+  /** Lines as paragraphs, what each shows right after it. */
+  lines(parts, parentId) {
+    return writeLines(parts, this.losses, (runs) => this.block(parentId, "paragraph", {}, runs), (shown) => this.images(shown, parentId));
   }
 
   async nodes(list, parentId) {
@@ -211,11 +220,13 @@ class PageConverter {
     const classes = element.className && typeof element.className === "string" ? element.className : "";
     if (/^h[1-6]$/u.test(tag)) {
       const level = Number(tag[1]);
-      this.block(parentId, `heading_${Math.min(level, 4)}`, {}, this.runs(element));
-      return this.images(element, parentId);
+      const own = this.read(element).held();
+      this.block(parentId, `heading_${Math.min(level, 4)}`, {}, own.runs);
+      await this.images(own.shown, parentId);
+      return this.lines(own.rest, parentId);
     }
     switch (tag) {
-      case "p": return this.paragraph(element, parentId);
+      case "p": return this.lines(this.read(element).parts(), parentId);
       case "ul": case "ol": return this.list(element, parentId, tag === "ol");
       case "pre": return this.code(element, parentId);
       case "blockquote": return this.box(element, parentId, "quote", {});
@@ -240,20 +251,11 @@ class PageConverter {
       return this.nodes(element.childNodes, parentId);
     }
     // Inline content outside a paragraph is a paragraph of its own.
-    const text = this.runs(element);
-    if (text.length) this.block(parentId, "paragraph", {}, text);
-    await this.images(element, parentId);
+    return this.lines(this.read(element).parts(), parentId);
   }
 
-  async paragraph(element, parentId) {
-    const text = this.runs(element);
-    if (text.length) this.block(parentId, "paragraph", {}, text);
-    await this.images(element, parentId);
-  }
-
-  /** Pictures inside a paragraph or a cell's text, as picture blocks after it. */
-  async images(element, parentId) {
-    for (const image of element.querySelectorAll("img")) await this.image(image, parentId);
+  async images(shown, parentId) {
+    for (const image of shown) await this.image(image, parentId);
   }
 
   /** Whether a picture is Confluence's own small sign rather than the page's. */
@@ -274,23 +276,25 @@ class PageConverter {
     const name = element.getAttribute("data-linked-resource-default-alias") ?? element.getAttribute("alt") ?? path.split("/").pop();
     // An attachment Leafen can't show as a picture comes as a file.
     const shown = /\.[^./]+$/u.test(name) ? name : `${name || "image"}${/\.[^./]+$/u.exec(path)?.[0] ?? ""}`;
-    await this.fileBlock(parentId, isPicture(shown) ? "image" : "file", path, shown);
+    await this.fileBlock(parentId, ...(isPicture(shown) ? ["image", path, shown, drawnWidth(element.getAttribute("width"))] : ["file", path, shown]));
   }
 
   async list(element, parentId, numbered) {
     const tasks = /(^|\s)inline-task-list(\s|$)/u.test(element.className || "");
     for (const item of element.children) {
       if (item.tagName.toLowerCase() !== "li") continue;
-      const own = document.createElement("div");
+      const own = element.ownerDocument.createElement("div");
       const nested = [];
       for (const child of item.childNodes) {
         if (child.nodeType === Node.ELEMENT_NODE && /^(ul|ol|div|table|pre|p)$/u.test(child.tagName.toLowerCase()) && child.tagName.toLowerCase() !== "p") nested.push(child);
         else own.appendChild(child.cloneNode(true));
       }
+      const { runs, shown, rest } = this.read(own).held();
       const id = tasks
-        ? this.block(parentId, "to_do", { checked: /(^|\s)checked(\s|$)/u.test(item.className || "") }, this.runs(own))
-        : this.block(parentId, numbered ? "numbered_list_item" : "bulleted_list_item", {}, this.runs(own));
-      await this.images(own, id);
+        ? this.block(parentId, "to_do", { checked: /(^|\s)checked(\s|$)/u.test(item.className || "") }, runs)
+        : this.block(parentId, numbered ? "numbered_list_item" : "bulleted_list_item", {}, runs);
+      await this.images(shown, id);
+      await this.lines(rest, id);
       for (const child of nested) await this.node(child, id);
     }
   }
@@ -317,8 +321,10 @@ class PageConverter {
 
   async box(element, parentId, type, content) {
     const { line, rest } = this.opening(element);
-    const id = this.block(parentId, type, content, this.runs(line));
-    await this.images(line, id);
+    const own = this.read(line).held();
+    const id = this.block(parentId, type, content, own.runs);
+    await this.images(own.shown, id);
+    await this.lines(own.rest, id);
     await this.nodes(rest, id);
   }
 
@@ -355,7 +361,7 @@ class PageConverter {
         const parts = cellParts(cell, "img");
         shown.push(...parts.shown);
         blocks += parts.blocks;
-        return cellSpans(this.runs(cellLines(cell)));
+        return cellSpans(this.read(cellLines(cell)).runs());
       });
       while (cells.length < width) cells.push([]);
       this.block(id, "table_row", { cells });
@@ -370,15 +376,11 @@ class PageConverter {
     await this.nodes(shown, parentId);
   }
 
-  /** An element's text as runs, each with its formatting. */
-  runs(element) {
-    const runs = [];
-    const add = (insert, attributes) => {
-      if (!insert) return;
-      const last = runs.at(-1);
-      if (last && JSON.stringify(last.attributes ?? {}) === JSON.stringify(attributes ?? {})) last.insert += insert;
-      else runs.push(attributes && Object.keys(attributes).length ? { insert, attributes } : { insert });
-    };
+  /** An element's words, each with its formatting, and the pictures its lines show (line-runs.js). */
+  read(element) {
+    const lines = new LineRuns(this.losses);
+    const add = (insert, attributes) => lines.add(insert, attributes);
+    const show = (pictures) => { for (const picture of pictures) if (!this.ornament(picture)) lines.show(picture); };
     const walk = (node, marks) => {
       if (node.nodeType === Node.TEXT_NODE) {
         add((node.textContent ?? "").replace(/\s+/gu, " "), marks);
@@ -388,10 +390,14 @@ class PageConverter {
       const tag = node.tagName.toLowerCase();
       const classes = node.className && typeof node.className === "string" ? node.className : "";
       if (tag === "br") { add("\n", marks); return; }
-      if (tag === "img" || tag === "style" || tag === "script" || /^(ul|ol|table|pre)$/u.test(tag)) return;
+      if (tag === "img") { show([node]); return; }
+      if (tag === "style" || tag === "script") return;
+      // What is read as one thing, or not here, still shows its pictures.
+      if (/^(ul|ol|table|pre)$/u.test(tag)) { show(node.querySelectorAll("img")); return; }
       if (/(^|\s)(user-mention|confluence-userlink)(\s|$)/u.test(classes)) {
         add(`@${(node.textContent ?? "").trim().replace(/^@/u, "")}`, marks);
         this.lose(this.labels.lossMention, this.labels.lossMentionWhy, 1, node.textContent ?? "");
+        show(node.querySelectorAll("img"));
         return;
       }
       // A macro inside text — the API's storage format puts some there — keeps its words.
@@ -404,6 +410,7 @@ class PageConverter {
       if (/(^|\s)status-macro(\s|$)/u.test(classes)) {
         add(`[${(node.textContent ?? "").trim()}]`, { ...marks, bold: true });
         this.lose(this.labels.lossStatus, this.labels.lossStatusWhy, 1, node.textContent ?? "");
+        show(node.querySelectorAll("img"));
         return;
       }
       const next = { ...marks };
@@ -414,7 +421,7 @@ class PageConverter {
       if (tag === "code" || tag === "tt" || tag === "kbd") next.code = true;
       if (tag === "a") {
         const href = node.getAttribute("href") ?? "";
-        const target = this.pages.get(decodeURIComponent(href.split("#")[0]));
+        const target = this.pages.get(linkedPath(href.split("#")[0]));
         if (target) {
           const words = (node.textContent ?? "").trim();
           // A link shown by words of its own keeps them, the page's mention
@@ -425,6 +432,7 @@ class PageConverter {
             add(target.title, { mention: "page", pageId: target.id });
             add(")", marks);
           } else add(words || target.title, { mention: "page", pageId: target.id });
+          show(node.querySelectorAll("img"));
           return;
         }
         if (/(^|\s)createlink(\s|$)/u.test(classes)) this.lose(this.labels.lossMissingPage, this.labels.lossMissingPageWhy, 1, node.textContent ?? "");
@@ -433,10 +441,6 @@ class PageConverter {
       for (const child of node.childNodes) walk(child, next);
     };
     walk(element, {});
-    if (runs.length) {
-      runs[0].insert = runs[0].insert.replace(/^\s+/u, "");
-      runs[runs.length - 1].insert = runs[runs.length - 1].insert.replace(/\s+$/u, "");
-    }
-    return runs.filter((run) => run.insert.length > 0);
+    return lines;
   }
 }

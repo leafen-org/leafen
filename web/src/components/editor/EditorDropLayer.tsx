@@ -10,8 +10,7 @@ import { dragCopies } from "@/lib/dragCopyKey";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { blockItemLabels, blockItemText } from "./blockItemLabels";
 import { blockLine, placeDroppedBlocks, type BlockDrop } from "./blockDropModel";
-import { columnRoomDrop } from "./columnRoomDrop";
-import { blockDraggedOver, dropTargetAt, fileDropMode, type DropTarget } from "./editorDropTarget";
+import { blockDraggedOver, dropTargetAt, fileDropTarget, type DropTarget } from "./editorDropTarget";
 import { EditorDropMarks } from "./EditorDropMarks";
 import { dropOnFileBlock, takesDroppedFile, useEditorFileInsertion, type FileInsertionHistory } from "./mediaBlockUpload";
 import { droppedFiles, externalDragHasFiles, FILE_DROP_BOUNDS } from "./fileDrop";
@@ -185,14 +184,11 @@ export function EditorDropLayer({
       if (current.readOnly || !payload || !target || payload.pageId !== current.pageId || payload.generation !== current.generation) return;
       (copies ? copy : move)(payload.blockIds, target);
     };
-    // Dropped files become blocks before or after the block they land on (fileDropMode), or the file of one holding a file (dropOnFileBlock);
-    // in a column's room under its blocks they go at its end, as dragged blocks do.
+    // Dropped files become blocks where they land (fileDropTarget), or the file of a block holding a file (dropOnFileBlock).
     const fileTarget = (args: Pick<ElementDropTargetEventBasePayload, "location">): DropTarget | null => {
       const element = innermost(args) ? blockDraggedOver(pointed(args)) : null;
-      const room = element?.dataset.blockType === "column_list" ? columnRoomDrop(element, args.location.current.input.clientX, args.location.current.input.clientY) : null;
-      if (room) return room;
-      const id = element?.dataset.blockId, mode = element ? fileDropMode(element, args.location.current.input.clientY) : "after";
-      return element && id && !takesDroppedFile(latest.current.adapter.graph.blocks.find((block) => block.id === id)) ? { id, mode, rect: element.getBoundingClientRect() } : null;
+      if (!element || takesDroppedFile(latest.current.adapter.graph.blocks.find((block) => block.id === element.dataset.blockId))) return null;
+      return fileDropTarget(root, element, args.location.current.input.clientX, args.location.current.input.clientY);
     };
     // A file let go anywhere else in the page's pane lands there too: over the
     // first block above them, at the end below them (on a new page or under
@@ -399,7 +395,7 @@ export function EditorDropLayer({
       // A page only read lets go of its chosen blocks wherever it is pressed, and
       // has no caret to put down (2026-11-06: a block chosen from its handle on a
       // locked page stayed chosen until the page was left).
-      // On a tool or a to-do's box its lock holds, the press is the block's (heldControlPress).
+      // On a to-do's box, or a tool its lock holds, the press is the block's (heldControlPress).
       if (!onBlock || typeof place === "object" || adapter.readOnly && !pressesHeldControl(target, start.x, start.y)) setSelection(new Set());
       // A finger's caret put down here keeps its place through the browser's own tap (keepTapCaret); a table's and a column's room have their own.
       const placed = !adapter.readOnly && (typeof place === "object" ? "column" in place ? pressColumnRoom(adapter, place, up.pointerType === "touch")

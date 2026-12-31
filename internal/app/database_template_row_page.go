@@ -37,7 +37,7 @@ func authorizeDatabaseTemplatePage(
 	authority := databaseRowPageAuthority{}
 	err := app.DB().NewQuery(`
 		SELECT [[template]].[[id]] AS [[row_id]], [[template]].[[owner]], [[template]].[[workspace_id]],
-			[[template]].[[page_id]] AS [[container_page_id]], [[template]].[[data_source_id]],
+			` + databaseReadPageSQL("[[template]].[[data_source_id]]", "[[template]].[[page_id]]") + ` AS [[container_page_id]], [[template]].[[data_source_id]],
 			[[template]].[[position]], '' AS [[subitem_parent_id]],
 			COALESCE([[state]].[[authority_revision]], 1) AS [[authority_revision]],
 			[[record]].[[icon]], [[record]].[[icon_type]], [[record]].[[cover]], [[record]].[[cover_position]],
@@ -71,7 +71,12 @@ func authorizeDatabaseRowOrTemplatePage(
 	authority, err := authorizeDatabaseRowPage(app, principalID, pageID, requirement)
 	// A row held for a while is a row, and its refusal keeps saying so.
 	if errors.Is(err, errDatabaseRowPageNotFound) && pageAccessHeld(err) == "" {
+		asRow := err
 		authority, err = authorizeDatabaseTemplatePage(app, principalID, pageID, pageAccessRoleForWorkspaceRequirement(requirement))
+		// A row one may only read is no template: its refusal keeps saying that.
+		if errors.Is(err, errDatabaseRowPageNotFound) && errors.Is(asRow, errDatabaseRowPageReadOnly) {
+			err = asRow
+		}
 	}
 	if err == nil && requirement != permissionWorkspaceRead {
 		err = refuseItemUnderTrash(app, authority)

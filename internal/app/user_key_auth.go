@@ -12,9 +12,7 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
 )
 
 const (
@@ -52,6 +50,8 @@ type userKeyAuthority struct {
 	// organization it was opened for, and AppOpenedBy the connection whose
 	// key opened it, "" for the screen (app_platform_session_opener.go).
 	AppInstallID, TenancyKey, AppOpenedBy string
+	// actsFor is the agent an installed app's call is made for (outside_app_acts.go).
+	actsFor madeWay
 	// AppAccount marks the app's own account acting in its app workspace,
 	// rather than a person through the app.
 	AppAccount bool
@@ -87,9 +87,12 @@ func appTokenCall(event *core.RequestEvent) bool {
 	return keyed && authority.AppInstallID != ""
 }
 
-// registerUserKeyAuthentication lets a connection's key act on the native
-// API as its owner, after the session loader has found no session in the
-// call.
+// appCalls is appTokenCall of the request a context is of.
+func appCalls(ctx context.Context) bool {
+	authority, keyed := ctx.Value(userKeyContextKey{}).(userKeyAuthority)
+	return keyed && authority.AppInstallID != ""
+}
+
 // appBudgetGate admits an app's call within its budget and returns what
 // ends its turn, or admitted false with the refusal it answered; a build
 // without the app platform admits everything.
@@ -99,15 +102,9 @@ var appBudgetGate = func(*core.RequestEvent, userKeyAuthority) (func(), bool, er
 // app platform has no apps to count.
 var appReadRecorder = func(userKeyAuthority, userKeyPlace, string, time.Time) {}
 
-func registerUserKeyAuthentication(event *core.ServeEvent) {
-	event.Router.Bind(&hook.Handler[*core.RequestEvent]{
-		Id: "leafenUserKey", Priority: apis.DefaultLoadAuthTokenMiddlewarePriority + 1, Func: authenticateUserKey,
-	})
-}
-
 func authenticateUserKey(event *core.RequestEvent) error {
 	path := event.Request.URL.Path
-	token := bearerToken(event.Request)
+	token := requestToken(event.Request)
 	// An MCP operation call runs inside the server with its connection's
 	// authority already checked; nothing outside the process can set it.
 	internal, isInternal := event.Request.Context().Value(userKeyInternalContextKey{}).(userKeyAuthority)
@@ -147,9 +144,10 @@ func authenticateUserKey(event *core.RequestEvent) error {
 	}
 	// The API is what leafen_call runs: a token whose page turned that off,
 	// or narrowed it to chosen pages the API can't be held to, doesn't reach it.
-	if !isInternal && (slices.Contains(authority.DisabledTools, "leafen_call") || authority.PagesNarrowed) {
+	if !isInternal && !authority.takesAPI() {
 		return refuseUserKey(event, http.StatusForbidden, errorCodeUserKeyClosed,
-			"This token's page doesn't let it use the API: turn on leafen_call and \"모든 페이지\" there.")
+			"This token's page doesn't let it use the API: turn on leafen_call and "+
+				mcpScreen(mcpScreenLanguage(event.App, authority.OwnerID), "tokenAllPages")+" there.")
 	}
 	noteKeyUse(event.App, event.Request, authority, isInternal)
 	rule, found := userKeyRuleOfCall(event.Request)
@@ -257,7 +255,7 @@ func authenticateUserKey(event *core.RequestEvent) error {
 	// A name an app's request got wrong is told before its person is asked
 	// about it (api_misnamed_request.go).
 	if authority.AppInstallID != "" || authority.AppAccount {
-		if misnamed := apiMisnamedFields(event); len(misnamed) > 0 {
+		if misnamed := apiMisnamedFields(event, body); len(misnamed) > 0 {
 			return refuseUnknownFields(event, misnamed)
 		}
 	}
@@ -274,6 +272,14 @@ func authenticateUserKey(event *core.RequestEvent) error {
 		if handled, err := requireUserKeyConfirmation(event, authority, rule, body); handled || err != nil {
 			return err
 		}
+		// An app's person, asked each time, was told what the call opens.
+		if !rule.confirm {
+			pending = nil
+		}
+	}
+	outside, err := beginOutsideTurn(event, authority)
+	if err != nil {
+		return refuseUserKeyUnchecked(event, err)
 	}
 	// An app's calls draw on its budget (docs/app-platform.md 15).
 	if authority.AppInstallID != "" {
@@ -294,11 +300,39 @@ func authenticateUserKey(event *core.RequestEvent) error {
 	if pending != nil {
 		ctx = context.WithValue(ctx, userKeyPendingAskKey{}, pending)
 	}
+	if authority.AppInstallID != "" {
+		// Its writing is held to where it may go (app_pictures_outside.go).
+		ctx = holdAppCall(ctx, event.Response.Header(), strings.TrimPrefix(path, apiRoot))
+	}
+	if outside != nil {
+		ctx = context.WithValue(ctx, outsideTurnKey{}, outside)
+	}
+	if authority.actsFor.Agent != "" {
+		if ctx, outside, err = authority.actsFor.on(ctx, event.App); err != nil {
+			return refuseUserKeyUnchecked(event, err)
+		}
+	}
 	event.Request = event.Request.WithContext(ctx)
 	event.App = userKeyApp{App: event.App, ctx: event.Request.Context()}
-	if err := nextKeepingUserKeySecrets(event, authority); err != nil {
+	if err := holdAppBrought(event, strings.TrimPrefix(path, apiRoot)); err != nil {
+		status, code, message := refusalAnswer(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn’t check the request.", err)
+		return refuseUserKey(event, status, code, message)
+	}
+	noteRequestReads(event)
+	// A service's request is held once the service asked (serveService).
+	if way, changes := requestDoorWay(event.Request); outside != nil && changes && !serviceRoute(path) {
+		if persons, err := personAskedOf(event, authority, rule, asks); err != nil {
+			return refuseUserKeyUnchecked(event, err)
+		} else if !persons {
+			if held, err := heldAtLastDoor(event, event.Request, outside, way); held {
+				return err
+			}
+		}
+	}
+	if err := event.Next(); err != nil {
 		return err
 	}
+	noteRequestWrote(event)
 	noteUserKeyActedUnasked(event, pending)
 	noteUserKeyWorkedIn(event, authority, workspaces, reached)
 	// A change, not a read sent as a POST (a query, a search): its route needs more than reading (the audit log's "연결로 변경", 2026-11-06).
@@ -408,6 +442,11 @@ func findUserKeyBy(app core.App, column, value, resource string) (userKeyAuthori
 	`).Bind(dbx.Params{"connectionId": stored.ID}).All(&rows); err != nil {
 		return userKeyAuthority{}, false, err
 	}
+	// A page plugin's workspace it can't use now is none it was given.
+	rows, _, err = connectionOpenWorkspaces(app, stored.ID, stored.OwnerID, rows)
+	if err != nil {
+		return userKeyAuthority{}, false, err
+	}
 	scoped := make([]mcpGovernanceWorkspace, 0, len(rows))
 	ids := make([]string, 0, len(rows))
 	for _, row := range rows {
@@ -511,6 +550,10 @@ func userKeyWorkspacesOf(event *core.RequestEvent, rule userKeyRule, body userKe
 		return userKeyWorkspaceIn(event.App, value, authority)
 	case userKeyPlaceForm:
 		return userKeyFormWorkspaces(event, body, authority)
+	case userKeyPlaceAskedAddress:
+		if value, err = pageNamedByAddress(event.App, value); err == nil {
+			workspaceID, err = lookup(userKeyPlaceLookups[userKeyPlacePageParam])
+		}
 	case userKeyPlaceBodyWorkspace:
 		// Two spellings with different values can't tell which the handler takes.
 		var single bool

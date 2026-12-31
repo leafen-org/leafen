@@ -5,6 +5,7 @@ import { DotsHorizontal, Plus, ResetIcon, SaveForEveryoneIcon, Settings, SortIco
 import type { DbProperty, FilterGroup, ViewFilter } from "@/lib/types";
 import { activeDateLocale } from "@/lib/i18n";
 import { filterAwaitsValue } from "@/shared/database/queryFilterPolicy";
+import { quickFiltersThere } from "@/shared/database/queryGoneOptions";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetRow, PhoneSheetWideMore, phoneSheetStyles as sheetStyles, usePhoneSheetHead } from "../shell/PhoneSheet";
 import { DatabasePropertyPicker, type SheetRowMark } from "./DatabasePropertyPicker";
 import { DashboardFilterPropertyPicker } from "./DashboardFilterPropertyPicker";
@@ -22,6 +23,7 @@ import { sameViewQuery, viewQuery, type PersonalQuery } from "./databasePersonal
 import { databaseViewLabels } from "./databaseViewLabels";
 import { useFilterPageNames } from "./filterPickLists";
 import { viewWithQuickFilterInAdvanced } from "./databaseToolbarModel";
+import { useEndsWithItsPill } from "./useFilterBarWindow";
 import styles from "./DatabasePhoneFilterList.module.css";
 import { ownWords } from "@/lib/textDirection";
 
@@ -86,7 +88,7 @@ export function PhoneFilterList({ view, properties, snapshot, editable, advanced
 }) {
   const labels = databaseViewLabels();
   const { t } = useTranslation("databaseView");
-  const quick = quickFiltersOf(view);
+  const { quick, saved: withGone } = quickFiltersThere(quickFiltersOf(view), properties);
   const [open, setOpen] = useState<string | null>(null);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [more, setMore] = useState(false);
@@ -96,8 +98,11 @@ export function PhoneFilterList({ view, properties, snapshot, editable, advanced
   const dashboardSources = groupedSources(useDashboardFilterSources());
   const editorRef = useRef<HTMLDivElement>(null);
   usePhoneSheetHead(advancedOpen ? { title: labels.sheetAdvancedFilter, onBack: () => setAdvancedOpen(false) } : null);
-  const commit = (next: QuickFilter[]) => onUpdateView({ ...view, config: { ...view.config, quickFilters: next.length ? next : undefined } });
+  const commit = (next: QuickFilter[]) => { const quickFilters = withGone(next); onUpdateView({ ...view, config: { ...view.config, quickFilters: quickFilters.length ? quickFilters : undefined } }); };
   const filterOf = (propertyId: string) => quick.find((filter): filter is ViewFilter => isSingleFilter(filter) && filter.propertyId === propertyId);
+  useEndsWithItsPill(open, open !== null && Boolean(filterOf(open)), () => setOpen(null));
+  useEndsWithItsPill(multiEdit === null ? null : String(multiEdit), multiEdit !== null && multiEdit < quick.length, () => setMultiEdit(null));
+  useEndsWithItsPill(more ? "more" : null, Boolean(ownQuery), () => setMore(false));
   // A property without a filter gets one at once, heading the list.
   const openProperty = (propertyId: string) => {
     const property = properties.find(({ id }) => id === propertyId);

@@ -7,12 +7,48 @@
 
 const vendor = new URL("./vendor/", import.meta.url);
 
+// JSZip reads a file a step at a time, hundreds of them for a document, and lets the page have its turn after each: by
+// setImmediate, which it gives a page that has none as one message a step. Beside an editor that draws all the while on a
+// computer without a graphics processor each of those turns waited for a picture, and a document drawn in a second took
+// forty. So the page has one first, which does what is asked for meanwhile in the same turn, for this many milliseconds.
+const turn = 12;
+function giveTurns() {
+  if (globalThis.setImmediate) return;
+  const asked = new Map(), { port1, port2 } = new MessageChannel();
+  let last = 0, coming = false;
+  const come = () => {
+    coming = true;
+    port2.postMessage(null);
+  };
+  port1.onmessage = () => {
+    const until = performance.now() + turn;
+    try {
+      // What is asked for as these are done is among them.
+      for (const [id, run] of asked) {
+        asked.delete(id);
+        run();
+        if (performance.now() >= until) break;
+      }
+    } finally {
+      coming = false;
+      if (asked.size) come();
+    }
+  };
+  globalThis.setImmediate = (run, ...given) => {
+    asked.set(++last, () => run(...given));
+    if (!coming) come();
+    return last;
+  };
+  globalThis.clearImmediate = (id) => void asked.delete(id);
+}
+
 // script loads an engine that sets a global, as a classic script: once, and
 // anew after a load that failed. Those asked for together come together and
 // run in the order they were asked for, as one may need the one before.
 const scripts = new Map();
 export function script(path) {
   if (!scripts.has(path)) {
+    giveTurns();
     scripts.set(path, new Promise((resolve, reject) => {
       const element = document.createElement("script");
       element.src = new URL(path, vendor).href;
@@ -44,11 +80,13 @@ export async function bytesKept(href) {
 // light.js imports for a sheet only, comes for a sheet, and what cuts a document's pages for a document, and what
 // opens and prints a deck for a deck.
 const modules = ["light.js", "light-hangul.js", "light-fonts.js", "light-serif.js", "light-linked.js"];
-const pageModules = ["light-pages.js", "light-page-heads.js", "light-latin.js", "light-direction.js", "light-letters.js", "light-lines.js", "light-notes.js", "light-tables.js", "light-table-look.js", "light-cell-looks.js"];
-const sheetModules = ["light-sheet.js", "light-sheet-grid.js", "light-sheet-rows.js", "light-looks.js", "light-number-words.js", "light-sheet-book.js", "light-sheet-tools.js", "light-words.js",
+const pageModules = ["light-pages.js", "light-page-heads.js", "light-latin.js", "light-direction.js", "light-letters.js", "light-lines.js", "light-notes.js", "light-tables.js", "light-table-look.js", "light-cell-looks.js", "light-doc-charts.js", "light-doc-floats.js", "light-sheet-parts.js"];
+const sheetModules = ["light-sheet.js", "light-sheet-grid.js", "light-sheet-rows.js", "light-looks.js", "light-number-words.js", "light-numbered-formats.js", "light-sheet-book.js", "light-sheet-tools.js", "light-words.js",
   "light-sheet-cell.js", "light-sheet-parts.js"];
 const moreModules = ["light-sheet-more.js", "light-sheet-drawing.js", "light-sheet-rules.js", "light-sheet-notes.js", "light-sheet-icons.js", "light-sheet-sparks.js", "light-sheet-chart.js", "light-formula-refs.js"];
-const deckModules = ["light-deck.js", "light-deck-boxes.js", "light-deck-faces.js", "light-deck-words.js", "light-crops.js", "light-deck-paper.js"];
+const deckModules = ["light-deck.js", "light-deck-boxes.js", "light-deck-faces.js", "light-deck-words.js", "light-crops.js", "light-deck-paper.js", "light-chart-said.js", "light-sheet-parts.js"];
+// What draws a document's charts and shapes, or a sheet's (light-sheet-pieces.js): asked for by the file that has one.
+const chartModules = ["light-doc-charts-drawn.js", "light-doc-boxes.js", "light-doc-shapes.js", "light-doc-words.js", "light-sheet-pieces.js"];
 const preloaded = new Set();
 const preload = (href) => document.head.append(Object.assign(document.createElement("link"), { rel: "modulepreload", href, fetchPriority: "high" }));
 function preloadModules(names) {
@@ -89,7 +127,7 @@ const drawers = {
 // an answer up to), and one it has comes from there, the server asked nothing.
 export function readAheadFor(kinds = Object.keys(drawers)) {
   const files = [[new URL("light.css", import.meta.url).href, false]];
-  for (const name of ["light-ready.js", ...modules, ...pageModules, ...sheetModules, ...moreModules, ...deckModules]) files.push([new URL(name, import.meta.url).href, true]);
+  for (const name of ["light-ready.js", ...modules, ...pageModules, ...sheetModules, ...moreModules, ...deckModules, ...chartModules]) files.push([new URL(name, import.meta.url).href, true]);
   for (const kind of kinds) for (const path of drawers[kind] ?? []) files.push([new URL(path, vendor).href, path.endsWith(".es.js")]);
   if (document.createElement("link").relList?.supports?.("prefetch")) {
     for (const [href, cors] of files) document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href, ...(cors ? { crossOrigin: "anonymous" } : {}) }));
@@ -120,4 +158,10 @@ export function readyFor(ext) {
     : ext === "pptx" ? deck() : Promise.resolve();
   preloadModules([...modules, ...(ext === "xlsx" || ext === "csv" ? sheetModules : ext === "docx" ? pageModules : ext === "pptx" ? deckModules : [])]);
   return ready.then(() => undefined, () => undefined);
+}
+
+/** Once all that draws a kind has come: what readyFor loads, and the light view's modules for it. */
+export async function allCome(ext) {
+  const module = { docx: "light-pages.js", xlsx: "light-sheet.js", csv: "light-sheet.js", pptx: "light-deck.js" }[ext];
+  await Promise.all([readyFor(ext), module && import(new URL(module, import.meta.url).href)]);
 }

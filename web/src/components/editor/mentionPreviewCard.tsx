@@ -37,7 +37,7 @@ export type ShownMention = {
 };
 
 export type MentionCard = {
-  icon: Pick<Page, "icon" | "iconType" | "workspaceId"> & Partial<Pick<Page, "kind" | "hasContent">>;
+  icon: Pick<Page, "icon" | "iconType" | "workspaceId"> & Partial<Pick<Page, "kind" | "hasContent" | "isWiki" | "wikiDataSourceId">>;
   /** What stands for an icon it has none of: a page's, a database's table, a data source's cylinder. */
   fallback: "file" | "database" | "dataSource";
   location: Place;

@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"maps"
+	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -105,7 +107,7 @@ func pagePeopleReachWith(pages, owner, answer string) string {
 			WHERE [[shared]].[[principal_type]] = 'workspace' AND [[shared]].[[principal_id]] = {:workspaceId}
 			UNION SELECT [[decided]].[[anchor]] FROM [[decided]]
 			JOIN {{leafen_teamspaces}} [[teamspace]] ON [[teamspace]].[[id]] = [[decided]].[[teamspace_id]]
-			WHERE [[teamspace]].[[workspace_id]] = {:workspaceId} AND [[teamspace]].[[deleted_at]] = 0 AND [[teamspace]].[[archived_at]] = 0
+			WHERE [[teamspace]].[[workspace_id]] = {:workspaceId} AND [[teamspace]].[[deleted_at]] = 0 AND ` + teamspaceKeepsOutsideSQL("[[teamspace]]") + `
 				AND (([[teamspace]].[[access]] != '` + teamspaceAccessPrivate + `' AND [[teamspace]].[[outside_access]])
 					OR [[teamspace]].[[id]] IN (SELECT [[default_id]].[[value]]
 						FROM {{leafen_teamspace_settings}} [[settings]], json_each([[settings]].[[default_teamspace_ids]]) [[default_id]]
@@ -115,7 +117,7 @@ func pagePeopleReachWith(pages, owner, answer string) string {
 		)
 	` + strings.Replace(answer, "%NAMED%", `
 			SELECT [[shared]].[[anchor]], [[shared]].[[principal_id]] AS [[user_id]] FROM [[shared]]
-			WHERE [[shared]].[[principal_type]] IN ('user', 'integration')
+			WHERE [[shared]].[[principal_type]] = 'user'
 			UNION SELECT [[shared]].[[anchor]], [[address]].[[user_id]] FROM [[shared]]
 			JOIN {{leafen_account_emails}} [[address]] ON [[address]].[[email]] = lower(trim([[shared]].[[principal_id]]))
 			WHERE [[shared]].[[principal_type]] = 'email' AND `+provenAccountEmailInSQL("[[address]].", "{:workspaceId}")+`
@@ -149,9 +151,9 @@ func pagePeopleReachWith(pages, owner, answer string) string {
 		`, 1)
 }
 
-// guestSharedPages lists the organization's pages out of the trash, with
-// every page above them (pageOutOfTrashPathSQL), shared with the guest by
-// their account or a verified email, newest share first, by workspace.
+// guestSharedPages lists the organization's pages that make the guest one
+// (guestShareStandsSQL), shared with them by their account or a verified
+// email, newest share first, by workspace.
 func guestSharedPages(app core.App, guestID, organizationID string) ([]string, map[string][]string, error) {
 	rows := []struct {
 		PageID    string `db:"page_id"`
@@ -161,7 +163,7 @@ func guestSharedPages(app core.App, guestID, organizationID string) ([]string, m
 		SELECT [[permission]].[[page_id]], [[page]].[[workspace]] FROM {{leafen_page_permissions}} [[permission]]
 		JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]]=[[permission]].[[workspace_id]]
 		JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]]=[[permission]].[[page_id]]
-		WHERE [[workspace]].[[organization]]={:organizationId} AND ` + pageOutOfTrashPathSQL("[[page]].[[id]]") + `
+		WHERE [[workspace]].[[organization]]={:organizationId} AND ` + guestShareStandsSQL("[[page]]") + `
 			AND (([[permission]].[[principal_type]]='user' AND [[permission]].[[principal_id]]={:guest})
 				OR ([[permission]].[[principal_type]]='email' AND ` + accountShareEmailSQL("[[permission]]", "guest") + `))
 		GROUP BY [[permission]].[[page_id]]
@@ -254,6 +256,26 @@ func readGuestPageReach(app core.App, order []string, byWorkspace map[string][]s
 	return reach, nil
 }
 
+// guestReachWithin is whom the pages shared with a guest may open to, and
+// the guest, each still to be asked of guestSharesWith; within, when given,
+// keeps to those people. What a guest is shown of people is this reach,
+// searched (searchGuestOrganizationPeople) or listed (workspacePeopleShown).
+func guestReachWithin(app core.App, guestID, organizationID string, within []string) (guestPageReach, error) {
+	order, byWorkspace, err := guestSharedPages(app, guestID, organizationID)
+	if err != nil {
+		return nil, err
+	}
+	reach, err := readGuestPageReach(app, order, byWorkspace)
+	if err != nil {
+		return nil, err
+	}
+	reach[guestID] = nil
+	if within != nil {
+		maps.DeleteFunc(reach, func(userID string, _ []string) bool { return !slices.Contains(within, userID) })
+	}
+	return reach, nil
+}
+
 // searchGuestOrganizationPeople finds, for a guest of the organization, the
 // people who share access with them: the guest, and whoever may open a page
 // shared with the guest, in the order a reader of locale reads their names
@@ -262,27 +284,16 @@ func readGuestPageReach(app core.App, order []string, byWorkspace map[string][]s
 func searchGuestOrganizationPeople(
 	app core.App, guest *core.Record, organizationID, query string, limit int, within []string, peopleOnly bool, locale string,
 ) ([]storedOrganizationPerson, error) {
-	order, byWorkspace, err := guestSharedPages(app, guest.Id, organizationID)
+	reach, err := guestReachWithin(app, guest.Id, organizationID, within)
 	if err != nil {
 		return nil, err
-	}
-	reach, err := readGuestPageReach(app, order, byWorkspace)
-	if err != nil {
-		return nil, err
-	}
-	reach[guest.Id] = nil
-	kept := map[string]bool{}
-	for _, id := range within {
-		kept[id] = true
 	}
 	ids := make([]string, 0, len(reach))
 	for userID := range reach {
-		if within == nil || kept[userID] {
-			ids = append(ids, userID)
-		}
+		ids = append(ids, userID)
 	}
-	// A guest sees others' names but not their addresses (peopleEmailShown).
-	candidates, err := readOrganizationPeopleInNameOrder(app, organizationID, query, ids, peopleOnly, organizationPeopleOrder{Locale: locale})
+	// A guest sees others' names but not their addresses (peopleEmailShown), nor finds them by those.
+	candidates, err := readOrganizationPeopleInNameOrder(app, organizationID, query, ids, peopleOnly, organizationPeopleOrder{Locale: locale, ReaderID: guest.Id})
 	if err != nil {
 		return nil, err
 	}

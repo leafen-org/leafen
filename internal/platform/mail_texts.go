@@ -153,8 +153,10 @@ func (asked mailAsked) checkKept() error {
 // mailTexts are the texts a mail names, by their IDs: it doesn't go without one of them.
 func (service *Service) mailTexts(ctx context.Context, app *installed, asked mailAsked) (map[string]keptText, error) {
 	ids := slices.Collect(maps.Values(asked.Kept))
-	if place := partOf(asked.ICS).PlaceKept; place != "" {
-		ids = append(ids, place)
+	for _, id := range []string{partOf(asked.ICS).PlaceKept, partOf(asked.ICS).TextKept} {
+		if id != "" {
+			ids = append(ids, id)
+		}
 	}
 	if len(ids) == 0 {
 		return nil, nil

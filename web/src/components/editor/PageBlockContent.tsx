@@ -1,10 +1,10 @@
 import { useDatabasePageTurning } from "@/lib/turningDatabasePages";
 import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import type { GraphBlock } from "@/contentGraph";
-import { openComments } from "@/components/comments/commentPanelEvents";
 import { AnchoredIconPicker, leftByHandle } from "@/components/page/AnchoredEmojiPicker";
 import { EmojiGlyph, PageIconGlyph } from "@/components/page/PageIcon";
 import { TitleWithCustomEmoji } from "@/components/page/TitleWithCustomEmoji";
+import { ArchivedPageName } from "@/components/page/PageNameArchivedMark";
 import { PageNameVerifiedMark, verifiedNameStyles } from "@/components/page/PageNameVerifiedMark";
 import { isPageVerified } from "@/lib/pageVerification";
 import i18next from "i18next";
@@ -12,15 +12,16 @@ import { DotsHorizontal, EyeSlashIcon } from "@/icons/leafen";
 import { TRASH_MARK, TRASH_MARK_BACKGROUND, TRASH_MARK_COLOR } from "./trashMark";
 import { useInlineDatabaseRequests } from "@/lib/inlineDatabaseRequests";
 import { titleWithClosedMentions } from "@/lib/closedMentions";
-import { blockAnchor, blockIsPageItself } from "@/lib/blockAddress";
+import { blockAnchor, blockIsPageItself, commentAddress } from "@/lib/blockAddress";
 import { inlineDatabaseFullPageHref } from "@/lib/inlineDatabaseFullPage";
 import { databasePageHref, databasePageViewUnknown, readDatabasePageViews, useDatabasePageViewsRead } from "@/lib/databasePageLink";
 import { readDatabaseViewChoice, useDatabaseViewChoices } from "@/lib/databaseViewChoice";
 import { pageHref } from "@/lib/navigation";
+import { usePageArchived } from "@/lib/pageArchive";
 import { usePageTrashRoot } from "@/lib/pageTrash";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import { useNamedPage, usePageNames } from "@/lib/pageNames";
-import { usePageLinkTarget, type PageLinkTargetKind } from "@/lib/pageLinkTargets";
+import { usePageLinkTarget } from "@/lib/pageLinkTargets";
 import { usePageCopyUnderWay } from "@/lib/pageCopyProgress";
 import { usePublicPageHref } from "@/lib/publicPageLinks";
 import { openInSidePeek, openPagePeek } from "@/lib/pagePeek";
@@ -30,6 +31,7 @@ import type { Page } from "@/lib/types";
 import type { Page as WorkspacePage } from "@/types";
 import { takeIconCompanions } from "./blockIconCompanions";
 import { blockItemText } from "./blockItemLabels";
+import { CommentLinkBlock } from "./commentLink";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { PageLinkPicker } from "./PageLinkPicker";
 import { removeEditorBlockLettingLinesGo } from "./blockLinesLeft";
@@ -39,36 +41,13 @@ import type { PageLinkChoice } from "./pageLinkChoices";
 import { staticProjectionSpans } from "./nativeTiptapGraph";
 import { BreadcrumbBlock, TableOfContentsBlock } from "./PageOutlineBlocks";
 import { selectBlockWithoutCaret } from "./slashBlockPlacement";
-import { childPageBlockPageId } from "./pageBlock";
+import { childPageBlockPageId, linkedTarget } from "./pageBlock";
 import { asOneStep } from "./pageUndo";
 import styles from "./editorStyles.generated.module.css";
 import { fieldEnter, fieldEscape } from "@/lib/fieldKeyBoundary";
 import { pageChangeLanded, sayPageChangeFailure } from "@/lib/pageChangeFailureWords";
 
 type LinkedPages = Readonly<Record<string, Pick<Page, "title" | "icon" | "iconType">>>;
-
-type LinkedTarget = { kind: PageLinkTargetKind; id: string; publicPageId?: string; publicBlockId?: string };
-
-// Link blocks name a page with childPageId (older content used pageId), a
-// database with databaseContainerId, or a comment with commentId. A public
-// page's projection names instead the page that holds a database or comment
-// it can open, and the database's place on it.
-function linkedTarget(content: GraphBlock["content"]): LinkedTarget {
-  const projected = content.publicLinkKind;
-  if ((projected === "database" || projected === "comment") && typeof content.publicLinkPageId === "string") {
-    return {
-      kind: projected, id: "", publicPageId: content.publicLinkPageId,
-      publicBlockId: typeof content.publicLinkBlockId === "string" ? content.publicLinkBlockId : undefined,
-    };
-  }
-  for (const [kind, value] of [
-    ["page", content.childPageId], ["page", content.pageId],
-    ["database", content.databaseContainerId], ["comment", content.commentId],
-  ] as const) {
-    if (typeof value === "string" && value.trim()) return { kind, id: value.trim() };
-  }
-  return { kind: "page", id: "" };
-}
 
 // The page each link block last opened where it isn't the one it names: a
 // database's or comment's page, or where a page turned database went.
@@ -143,6 +122,8 @@ function useLinkedPage(block: GraphBlock, adapter?: NativeEditorGraphAdapter, pa
     iconType: (typeof iconType === "string" ? iconType : "none") as Page["iconType"],
     // A database's, with no page of the reader's list for it, by the database's mark.
     kind: target.kind === "database" || moved ? "database"
+      // A public page's link to a wiki, a database, says so too.
+      : publicHref && block.content.childPageWiki === true ? "database"
       : typeof block.content.childPageKind === "string" ? block.content.childPageKind : undefined,
     ...(typeof holds === "boolean" ? { hasContent: holds } : {}),
   };
@@ -151,11 +132,12 @@ function useLinkedPage(block: GraphBlock, adapter?: NativeEditorGraphAdapter, pa
   // turned inline, opens the database by its own address — alone where it is
   // in a page — as its mention does (/p/<database>?v=, nothing chosen); a
   // public page's at its place on the page holding it. A comment's opens its
-  // page at its block; a public page shows no comments, so there its page.
+  // page at the comment; a public page shows no comments, so there its page.
   // None names the page itself (blockAddress.ts).
   const database = (target.kind === "database" || moved) && !publicHref && pageId && blockId ? blockId : "";
   const fullPage = Boolean(database) && (blockIsPageItself(pageId, database) || workspacePage?.kind === "database");
-  const anchor = target.kind === "page" && !moved || database || publicHref && target.kind === "comment" ? "" : blockAnchor(pageId, blockId);
+  const anchor = target.kind === "page" && !moved || database || publicHref && target.kind === "comment" ? ""
+    : blockAnchor(pageId, target.kind === "comment" ? commentAddress(target.id) : blockId);
   // A database's address names the view it opens at (databasePageHref), a
   // ⌘-click opening a new tab at it: a full-page one's, the person's choice there, else its
   // saved or first view once read — read as the pointer or the focus comes to
@@ -168,9 +150,11 @@ function useLinkedPage(block: GraphBlock, adapter?: NativeEditorGraphAdapter, pa
   useDatabaseViewChoices(Boolean(database || databasePage));
   useDatabasePageViewsRead(Boolean(databasePage));
   const inlineView = database && !fullPage ? readDatabaseViewChoice(userId, database) : null;
+  // Empty at a view link, whose links open nothing (opensNoPage).
+  const shownAt = publicHref ? publicHref(pageId) : pageHref(pageId);
   const href = !pageId ? "" : databasePage ? databasePageHref(databasePage, userId)
     : database ? inlineDatabaseFullPageHref(pageId, database, inlineView ?? undefined)
-    : (publicHref ? publicHref(pageId) : pageHref(pageId)) + anchor;
+    : shownAt && shownAt + anchor;
   const readView = databasePage && databasePageViewUnknown(databasePage, userId)
     ? () => { void readDatabasePageViews(adapter?.session, databasePage); } : undefined;
   // A page the reader can open opens in a side peek on ⌥Click: one of their own list, or
@@ -184,14 +168,11 @@ function useLinkedPage(block: GraphBlock, adapter?: NativeEditorGraphAdapter, pa
       openPagePeek(pageId);
       return;
     }
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!href || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     // Pressed in a side peek, a page the reader can open opens in it (openInSidePeek).
     if (peekable && pageId && !anchor && openInSidePeek(pageId, event.currentTarget)) return;
     pushRoute(href);
-    if (target.kind === "comment" && pageId && !publicHref) {
-      window.requestAnimationFrame(() => openComments({ pageId, activeCommentId: target.id, blockId: resolved?.blockId ?? null }));
-    }
   };
   // A database or comment has a page to open only once the server says so;
   // on a public page, only when its projection names that page. A page in
@@ -217,12 +198,22 @@ function useLinkedPage(block: GraphBlock, adapter?: NativeEditorGraphAdapter, pa
   const namesTarget = Boolean(target.id || target.publicPageId);
   // Its title's custom emoji are drawn by the page's own spans (TitleWithCustomEmoji).
   const titled = target.kind === "comment" ? undefined : named;
-  // Its verification, for the mark after its name: the reader's list's, else the server's for a page it lacks, a database's.
-  const verification = workspacePage ?? (target.kind === "page" && !moved && !publicHref ? resolved : undefined);
-  return { pageId, namesTarget, title, titled, emoji, iconSource, workspacePage, verification, href, onClick, readView, unavailable, copying, inTrash };
+  // Its verification, for the mark after its name: the reader's list's, else the server's for a page it lacks, a database's; a
+  // public page's link carries its target's.
+  const verification = workspacePage ?? (target.kind !== "page" || moved ? undefined : publicHref ? projectedVerification(block.content) : resolved);
+  // Archived, itself or with a page above it: by the reader's list as it changes, else as the server says of a page the
+  // list lacks. One in the trash says that alone.
+  const listArchived = usePageArchived(workspacePage, adapter?.moveContext?.pages ?? NO_PAGES);
+  const archived = !inTrash && (workspacePage ? listArchived : resolved?.archived === true);
+  return { pageId, namesTarget, title, titled, emoji, iconSource, workspacePage, verification, href, onClick, readView, unavailable, copying, inTrash, archived };
 }
 
 const NO_PAGES: readonly WorkspacePage[] = [];
+
+/** How a public page's link says its target is verified (public_content_page_link_projection.go). */
+function projectedVerification({ childPageVerifiedAt: at, childPageVerificationExpiresAt: until }: GraphBlock["content"]) {
+  return typeof at === "string" && at ? { verifiedAt: at, verificationExpiresAt: typeof until === "string" ? until : "" } : undefined;
+}
 
 function NoAccess() {
   return <div className={styles.childPageMissing} data-page-link-no-access="true">
@@ -302,7 +293,7 @@ function ChildPageBlock({ adapter, block, pagesById }: { adapter?: NativeEditorG
   const database = block.type === "child_database" || link.iconSource.kind === "database";
 
   return <span className={styles.childPageWrap} contentEditable={false}>
-    <a ref={linkRef} className={styles.childPageLink} href={link.href} data-page-card="" data-page-id={link.pageId}
+    <a ref={linkRef} className={styles.childPageLink} href={link.href || undefined} data-page-card="" data-page-id={link.pageId}
       onClick={(event) => { if (renaming === null) link.onClick(event); else event.preventDefault(); }}
       onPointerEnter={link.readView} onFocus={link.readView}>
       <span className={styles.childPageIcon}>
@@ -316,7 +307,7 @@ function ChildPageBlock({ adapter, block, pagesById }: { adapter?: NativeEditorG
             if (fieldEnter(event)) event.currentTarget.blur();
             if (fieldEscape(event)) rename(null);
           }} />
-      ) : <NamedWithMark page={link.inTrash ? undefined : link.workspacePage}>
+      ) : <NamedWithMark page={link.inTrash ? undefined : link.verification} archived={link.archived}>
         <span className={styles.childPageTitle} {...ownWords()}><TitleWithCustomEmoji text={link.title} named={link.titled} workspaceId={adapter?.workspaceId} /></span>
       </NamedWithMark>}
       {/* A sub-page in the trash says so after its name, as a link to a page
@@ -401,6 +392,9 @@ export function LinkToPageBlock({ adapter, block, pagesById }: { adapter?: Nativ
     <button type="button" aria-haspopup="dialog" aria-expanded={pickerOpen} aria-label={blockItemText("pageLink.change")}
       title={blockItemText("common.change")} onClick={() => setPickerOpen(true)}><DotsHorizontal size="tiny" aria-hidden="true" /></button>
   ) : null;
+  // Its page is on its way there (lib/pagesToCome.ts).
+  if (block.pageToCome) return <div className={styles.linkToPageWrap} contentEditable={false} data-page-to-come="">
+    <span className={styles.pageToCome}>{blockItemText("database.copying")}</span></div>;
   if (picker) return <div className={styles.linkToPageWrap} contentEditable={false}>{picker}</div>;
   // One its reader may not open shows
   // the crossed-out eye with the link's arrow, and "사용 권한 없음".
@@ -414,7 +408,7 @@ export function LinkToPageBlock({ adapter, block, pagesById }: { adapter?: Nativ
   }
   return <div className={styles.linkToPageWrap} contentEditable={false}>
     {link.pageId ? <div className={styles.linkToPageRow}>
-      <a className={styles.linkToPage} href={link.href} data-page-card="" data-page-id={link.pageId} onClick={link.onClick}
+      <a className={styles.linkToPage} href={link.href || undefined} data-page-card="" data-page-id={link.pageId} onClick={link.onClick}
         onPointerEnter={link.readView} onFocus={link.readView}>
         {/* A page the reader's list doesn't hold, a database's, draws its
             icon or the document as any page's (a row with no icon, the
@@ -422,7 +416,7 @@ export function LinkToPageBlock({ adapter, block, pagesById }: { adapter?: Nativ
         <span className={styles.childPageIcon} data-link-arrow={wikiPage ? undefined : ""}>
           {linked ? <PageIconGlyph page={linked} size={20} /> : link.emoji ? <EmojiGlyph emoji={link.emoji} />
             : <PageIconGlyph page={link.iconSource} size={20} />}</span>
-        <span className={styles.linkToPageText}><NamedWithMark page={link.inTrash ? undefined : link.verification}>
+        <span className={styles.linkToPageText}><NamedWithMark page={link.inTrash ? undefined : link.verification} archived={link.archived}>
           <span {...ownWords()}><TitleWithCustomEmoji text={link.title} named={link.titled} workspaceId={adapter?.workspaceId} /></span>
         </NamedWithMark></span>
         {link.inTrash ? <TrashPill /> : null}
@@ -437,16 +431,23 @@ export function PageBlockContent({ adapter, block, pagesById }: {
   pagesById?: LinkedPages;
 }) {
   if (block.type === "child_page" || block.type === "child_database") return <ChildPageBlock adapter={adapter} block={block} pagesById={pagesById} />;
-  if (block.type === "link_to_page") return <LinkToPageBlock adapter={adapter} block={block} pagesById={pagesById} />;
+  if (block.type === "link_to_page") {
+    const link = <LinkToPageBlock adapter={adapter} block={block} pagesById={pagesById} />, target = linkedTarget(block.content);
+    // One to a comment is its card, where the reader can read it (commentLink.tsx).
+    return adapter?.session && target.kind === "comment" && target.id
+      ? <CommentLinkBlock adapter={adapter} block={block} commentId={target.id} instead={link} /> : link;
+  }
   if (block.type === "breadcrumb") return <BreadcrumbBlock adapter={adapter} block={block} />;
   return adapter ? <TableOfContentsBlock adapter={adapter} color={typeof block.content.color === "string" ? block.content.color : undefined} /> : null;
 }
 
 /**
  * A sub-page's or a linked page's name, a verified page's blue mark 4px after
- * it on its baseline (PageNameVerifiedMark).
+ * it on its baseline (PageNameVerifiedMark), or an archived page's box in its
+ * place, the name faint (ArchivedPageName).
  */
-function NamedWithMark({ page, children }: { page?: Parameters<typeof isPageVerified>[0]; children: ReactNode }) {
+function NamedWithMark({ page, archived, children }: { page?: Parameters<typeof isPageVerified>[0]; archived: boolean; children: ReactNode }) {
+  if (archived) return <ArchivedPageName>{children}</ArchivedPageName>;
   if (!isPageVerified(page)) return <>{children}</>;
   return <span className={verifiedNameStyles.line}>{children}<PageNameVerifiedMark page={page} place="line" /></span>;
 }

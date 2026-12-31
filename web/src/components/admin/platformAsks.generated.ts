@@ -7,6 +7,7 @@ export type PlatformAskedKind =
   | "uses"
   | "links"
   | "units"
+  | "peopleByEmail"
   | "tables"
   | "events"
   | "follows"
@@ -22,6 +23,7 @@ export type PlatformAskedKind =
   | "outsidePages"
   | "privateNetwork"
   | "relay"
+  | "emails"
   | "addresses"
   | "sockets"
   | "direct"
@@ -33,6 +35,7 @@ export type PlatformAskedKind =
   | "endpoints"
   | "through"
   | "carries"
+  | "standsOpen"
   | "noGuests"
   | "guestActions"
   | "guestFiles"
@@ -40,6 +43,8 @@ export type PlatformAskedKind =
   | "guestReaches"
   | "guests"
   | "publicEndpoints"
+  | "imagesAnywhere"
+  | "frames"
   | "files"
   | "plugins"
   | "device"
@@ -74,6 +79,7 @@ export const askedHeads: Record<PlatformAskedKind, PlatformAskedHead> = {
   uses: "data",
   links: "data",
   units: "data",
+  peopleByEmail: "data",
   tables: "data",
   events: "data",
   follows: "data",
@@ -89,6 +95,7 @@ export const askedHeads: Record<PlatformAskedKind, PlatformAskedHead> = {
   outsidePages: "out",
   privateNetwork: "out",
   relay: "out",
+  emails: "out",
   addresses: "out",
   sockets: "out",
   direct: "out",
@@ -100,6 +107,7 @@ export const askedHeads: Record<PlatformAskedKind, PlatformAskedHead> = {
   endpoints: "out",
   through: "out",
   carries: "out",
+  standsOpen: "out",
   noGuests: "guests",
   guestActions: "guests",
   guestFiles: "guests",
@@ -107,6 +115,8 @@ export const askedHeads: Record<PlatformAskedKind, PlatformAskedHead> = {
   guestReaches: "guests",
   guests: "guests",
   publicEndpoints: "guests",
+  imagesAnywhere: "guests",
+  frames: "guests",
   files: "files",
   plugins: "more",
   device: "more",
@@ -162,6 +172,7 @@ export type AppChange =
   | "app_endpoint"
   | "app_schedule"
   | "app_endpoint_short"
+  | "app_embed_site"
   | "app_endpoint_limits"
   | "app_guest_link_revoked"
   | "app_ask_declined"
@@ -182,15 +193,18 @@ export type AppChange =
 /** The parts of an app an administrator opens or leaves shut, by their names in its manifest (internal/platform/doors.go). */
 export type AppPart =
   | "uses.pages"
+  | "uses.pages.change"
   | "uses.messenger"
   | "uses.drive"
   | "uses.apps"
   | "forApps"
+  | "share"
   | "agent"
   | "pages"
   | "drive"
   | "files"
   | "units"
+  | "people.byEmail"
   | "plugins"
   | "notices"
   | "schedules"
@@ -200,6 +214,7 @@ export type AppPart =
   | "tables"
   | "events"
   | "network.relay"
+  | "network.emails"
   | "network.sockets"
   | "network.oauth"
   | "network.direct"

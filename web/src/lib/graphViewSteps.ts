@@ -3,6 +3,7 @@ import { dashboardLayoutOf, withDashboardLayout } from "@/lib/dashboardLayout";
 import { dashboardLayoutWithChange } from "@/lib/dashboardLayoutStep";
 import { leftLinkedView } from "@/lib/databaseStarterLinked";
 import { graphOperationRuns } from "@/lib/nativeGraphAuthority";
+import { viewSettingWithChange } from "@/lib/viewSettingChange";
 
 /**
  * A person's change to a database's views as one step of the page's ⌘Z:
@@ -177,7 +178,8 @@ export function graphViewStepAsShown(step: GraphViewStep, graph: ContentGraph): 
     if (!after) return { before: shown ?? before! };
     if (!shown) return { before, after };
     if (!before) return { before, after: shown };
-    return { before: viewWithChange(shown, after, before), after: viewWithChange(shown, before, after) };
+    const properties = graph.properties.filter(({ dataSourceId }) => dataSourceId === shown.dataSourceId);
+    return { before: viewWithChange(shown, after, before, properties), after: viewWithChange(shown, before, after, properties) };
   });
   // A dashboard it made goes with the widgets on it, those another person added too, and comes back with them.
   const made = new Set(views.flatMap(({ before, after }) => !before && after?.type === "dashboard" ? [after.id] : []));
@@ -207,21 +209,27 @@ function graphViewStepStanding(step: GraphViewStep, graph: ContentGraph, forward
 
 /**
  * The view as shown, with each of its fields and settings that differ from `from` to `to` as `to` has them; a
- * dashboard's layout takes the change alone, the widgets others placed since staying (dashboardLayoutWithChange).
+ * setting naming many things, as its columns' order does, takes the change alone (viewSettingWithChange), and so
+ * does a dashboard's layout, the widgets others placed since staying (dashboardLayoutWithChange). A view back from a
+ * dashboard leaves its layout whole, the sizes others gave it with it.
  */
-function viewWithChange(shown: GraphView, from: GraphView, to: GraphView): GraphView {
-  const changed = (base: Record<string, unknown>, a: Record<string, unknown>, b: Record<string, unknown>, skip?: string) => {
+function viewWithChange(shown: GraphView, from: GraphView, to: GraphView, properties: readonly GraphProperty[]): GraphView {
+  const changed = (base: Record<string, unknown>, a: Record<string, unknown>, b: Record<string, unknown>, value: (key: string) => unknown = (key) => b[key]) => {
     const next = { ...base };
     for (const key of changedKeys(a, b)) {
-      if (key === skip) continue;
-      if (b[key] === undefined) delete next[key];
-      else next[key] = b[key];
+      const changedTo = value(key);
+      if (changedTo === undefined) delete next[key];
+      else next[key] = changedTo;
     }
     return next;
   };
-  const fields = changed(shown as unknown as Record<string, unknown>, from as unknown as Record<string, unknown>, to as unknown as Record<string, unknown>, "config");
-  const next = { ...fields, config: changed(shown.config, from.config, to.config) } as unknown as GraphView;
-  return [shown, from, to].every(({ type }) => type === "dashboard")
+  const { config, ...rest } = shown, { config: was, ...restWas } = from, { config: will, ...restWill } = to;
+  const next = {
+    ...changed(rest, restWas, restWill),
+    config: changed(config, was, will, (key) => viewSettingWithChange(key, config[key], was[key], will[key], properties)),
+  } as unknown as GraphView;
+  if (to.type !== "dashboard") return withDashboardLayout(next, []);
+  return shown.type === "dashboard"
     ? withDashboardLayout(next, dashboardLayoutWithChange(dashboardLayoutOf(shown), dashboardLayoutOf(from), dashboardLayoutOf(to))) : next;
 }
 

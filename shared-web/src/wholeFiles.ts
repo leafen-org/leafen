@@ -78,6 +78,11 @@ export function watchFolder(where: WholeFolder): void {
   }
 }
 
+/** Notes the files a frame of the page's own read, which only the frame's window is told of. */
+export function noteReadsIn(frame: Window): void {
+  noteRead(frame.performance.getEntriesByType("resource"));
+}
+
 /** Whether the page read a file of a folder — one whose path `which` takes — from a copy kept on the device: the browser's, or — `worker` — an offline worker's. */
 export function readKept(folder: string, { worker = false, which = () => true }: { worker?: boolean; which?: (path: string) => boolean } = {}): boolean {
   readNow();
@@ -93,7 +98,7 @@ export function readKept(folder: string, { worker = false, which = () => true }:
  * found only where the file is answered alike whatever Origin a request
  * carries (internal/webscreens AnswerEveryOrigin).
  */
-async function bytesKept(address: string): Promise<number | null> {
+export async function bytesKept(address: string): Promise<number | null> {
   const answer = await fetch(address, { cache: "only-if-cached", mode: "same-origin", credentials: "same-origin" }).catch(() => null);
   if (!answer?.ok) return null;
   // One that breaks off as it is read isn't whole.

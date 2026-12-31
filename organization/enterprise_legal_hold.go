@@ -16,6 +16,9 @@ func registerEnterpriseLegalHoldRoutes(event *core.ServeEvent) {
 		Bind(leafen.RouteBodyLimit(leafen.LegalHoldMaxBodyBytes))
 	event.Router.POST(leafen.APIRoot+leafen.LegalHoldReleasePath, releaseOrganizationLegalHoldRoute).
 		Bind(leafen.RouteBodyLimit(leafen.LegalHoldMaxBodyBytes))
+	event.Router.GET(leafen.APIRoot+leafen.LegalHoldReadPath, readOrganizationLegalHoldRoute)
+	event.Router.POST(leafen.APIRoot+leafen.LegalHoldScopeChangePath, changeOrganizationLegalHoldScopeRoute).
+		Bind(leafen.RouteBodyLimit(leafen.LegalHoldMaxBodyBytes))
 }
 
 func listOrganizationLegalHolds(event *core.RequestEvent) error {

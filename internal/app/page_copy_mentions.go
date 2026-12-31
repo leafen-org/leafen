@@ -19,8 +19,10 @@ import (
 // as they come on screen and at each change of the reader's access — a
 // share, a group, a teamspace or a place taken from them changes no page
 // mentioning what it closes — and draws each closed or gone so
-// (useMentionReach.ts). A mention's target is any page or database: the
-// answer is the reader's, whichever page they ask on.
+// (useMentionReach.ts). It asks then of the pages its sub-page and page link
+// blocks name too ("pageBlock"), and reads the page again where one stands
+// otherwise than they show (pageBlocksOpenAsShown.ts). A mention's target is
+// any page or database: the answer is the reader's, whichever page they ask on.
 
 const maxPageCopyMentions = 256
 
@@ -58,9 +60,9 @@ func readPageCopyMentions(event *core.RequestEvent) error {
 	for index, mention := range input.Mentions {
 		mention.ID = strings.TrimSpace(mention.ID)
 		if mention.ID == "" || len(mention.ID) > maxWorkspacePermissionIdentifierLength ||
-			(mention.Kind != "page" && mention.Kind != "database") {
+			(mention.Kind != "page" && mention.Kind != "database" && mention.Kind != pageBlockMention) {
 			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the mentions.",
-				fmt.Sprintf(`mentions[%d] is {"kind": page or database, "id": its ID, up to %d bytes}`, index, maxWorkspacePermissionIdentifierLength)))
+				fmt.Sprintf(`mentions[%d] is {"kind": page, pageBlock or database, "id": its ID, up to %d bytes}`, index, maxWorkspacePermissionIdentifierLength)))
 		}
 		input.Mentions[index].ID = mention.ID
 		targets = append(targets, mentionTarget{mention: mention.Kind, id: mention.ID})
@@ -69,11 +71,8 @@ func readPageCopyMentions(event *core.RequestEvent) error {
 	closes := pageReader(user.Id).closesKnowing(event.App, targets)
 	mentions := make([]pageCopyMention, 0, len(input.Mentions))
 	for _, mention := range input.Mentions {
-		pageTarget, databaseTarget := mention.ID, ""
-		if mention.Kind == "database" {
-			pageTarget, databaseTarget = "", mention.ID
-		}
-		switch searchMentionReach(closes, mention.Kind, pageTarget, databaseTarget) {
+		// As the page's own read asks it of each (graphBlockAsRead, graphSpansAsRead).
+		switch closes(mention.Kind, mention.ID) {
 		case mentionMissing:
 			mention.Reach = "missing"
 		case mentionClosed:

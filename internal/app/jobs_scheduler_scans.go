@@ -3,21 +3,29 @@ package app
 import (
 	"context"
 	"time"
+
+	"leafen.org/leafen/internal/clockback"
 )
 
 // durableJobScans are the looks the runner takes before each dispatch, with
 // their pacing: the automation schedules, sub-item and dependency pairs,
 // the bodies waiting for their sub-pages' blocks, the databases an older
-// archive brought with no block, the history's packing and the sync
-// journals' trimming. They share the loop's wake-ups.
+// archive brought with no block, the databases whose pages are to be as
+// verified as their cells say, the history's packing, the sync journals'
+// trimming and the Admin API's reports past their time. They share the
+// loop's wake-ups.
 type durableJobScans struct {
 	nextScheduleScanAt time.Time
-	schedulePending    bool
-	subitemPairs       databaseSubitemPairScan
-	childPageBlocks    childPageBlockBackfillScan
-	databaseBlocks     databaseBlockBackfillScan
-	historyPacking     pageHistoryPackingScan
-	graphJournals      graphJournalScan
+	// scheduleClock finds the clock put back, for what waits by it (clock_back.go).
+	scheduleClock   clockback.Watch
+	schedulePending bool
+	subitemPairs    databaseSubitemPairScan
+	childPageBlocks childPageBlockBackfillScan
+	databaseBlocks  databaseBlockBackfillScan
+	verifications   verificationFollowScan
+	historyPacking  pageHistoryPackingScan
+	graphJournals   graphJournalScan
+	adminReports    notionAdminAnalyticsReportScan
 	// rests are the looks a defect stopped, each resting until its time.
 	rests map[string]time.Time
 }
@@ -27,6 +35,7 @@ func (r *durableJobRunner) newDurableJobScans() *durableJobScans {
 		subitemPairs:    databaseSubitemPairScan{pending: r.ygo != nil},
 		childPageBlocks: childPageBlockBackfillScan{pending: true},
 		databaseBlocks:  databaseBlockBackfillScan{failed: map[string]struct{}{}},
+		verifications:   verificationFollowScan{pending: true},
 		historyPacking:  pageHistoryPackingScan{pending: true},
 	}
 }
@@ -51,6 +60,12 @@ func (r *durableJobRunner) runScans(ctx context.Context, now time.Time, localAct
 		// A defect in the admission is its error, and next minute's scan
 		// tries again (panic_guard.go).
 		scheduleErr = guardedError(r.app, "database automation schedules", func() (err error) {
+			if from, goes := scans.scheduleClock.Look(now, serverProgramMadeAt()); goes {
+				if err = goOnByClockPutBack(r.app, from, now); err != nil {
+					scans.scheduleClock = clockback.Watch{}
+					return err
+				}
+			}
 			scheduleResult, err = admitDueDatabaseAutomationSchedules(r.app, r.clock.now())
 			if err == nil {
 				// Repeating database templates share the schedules' scan.
@@ -84,8 +99,10 @@ func (r *durableJobRunner) runScans(ctx context.Context, now time.Time, localAct
 		{"sub-item pairs look", func() { r.scanDatabaseSubitemPairs(ctx, now, &scans.subitemPairs) }},
 		{"child page blocks look", func() { r.scanChildPageBlockBackfill(ctx, now, &scans.childPageBlocks) }},
 		{"database blocks look", func() { r.scanDatabaseBlockBackfill(ctx, &scans.databaseBlocks) }},
+		{"verifications look", func() { r.scanVerificationFollow(ctx, now, &scans.verifications) }},
 		{"history packing look", func() { r.scanPageHistoryPacking(ctx, now, &scans.historyPacking) }},
 		{"graph journals look", func() { r.scanGraphJournals(ctx, now, &scans.graphJournals) }},
+		{"analytics reports look", func() { r.scanNotionAdminAnalyticsReports(now, &scans.adminReports) }},
 	} {
 		if ctx.Err() != nil {
 			return false, false

@@ -37,7 +37,9 @@ import { plainTitleWords, registerPhoneTitleTools } from "../editor/phoneTitleTo
 import { holdsOnlyCopiedDatabases } from "@/components/editor/blockClipboard";
 import { pastedFieldSpans } from "@/components/editor/pastedLine";
 import { pastesTextOverHtml } from "@/components/editor/pastedHtmlChoice";
+import { spansTaken } from "@/lib/pasteBound";
 import { titleHtmlSpans } from "@/components/editor/pastedHtmlLine";
+import { fewerPieces, titleCopyWords } from "@/components/database/richTextCellLines";
 import { EDITOR_PASTE_BOUNDS } from "@/components/editor/editorClipboardPolicy";
 import { PageIconPicker } from "./PageIconPicker";
 import { AnchoredIconPicker, usePageIconPickerAnchor } from "./AnchoredEmojiPicker";
@@ -75,6 +77,7 @@ function PageHeaderBody({
   onPresentationChange,
   onFocusBody,
   readOnly = false,
+  lockHeld = false,
   staticReadOnlySemantics = false,
   onOpenComments,
   onStartComment,
@@ -96,6 +99,8 @@ function PageHeaderBody({
   onPresentationChange: (change: PagePresentationChange) => void;
   onFocusBody: (selection: BodyFocus) => void;
   readOnly?: boolean;
+  /** Read only by the page's lock alone: the options it takes away leave their row's place, so the page stays where it was. */
+  lockHeld?: boolean;
   staticReadOnlySemantics?: boolean;
   onOpenComments?: () => void;
   /** A new comment on the page from a phone's tools in its title, written in a sheet (CommentsPanel); else theirs is `onOpenComments`'. */
@@ -115,7 +120,7 @@ function PageHeaderBody({
   /** A full-page database named by its one source: its title is that name, rich text (DatabasePageName). */
   databaseName?: DatabasePageName;
 }) {
-  const { t } = useTranslation("pageHeader");
+  const { t } = useTranslation(["pageHeader", "editor"]);
   const { phone, touch } = useSidebarLayout(true);
   const marks = touch ? TOUCH_HEAD_MARKS : undefined;
   // An untitled full-page database is named as its path names it (untitledPageDisplayTitle);
@@ -129,8 +134,8 @@ function PageHeaderBody({
   const latest = useRef({ readOnly, staticReadOnlySemantics, untitled, label: t("pageTitle"), onTitleTyped });
   latest.current = { readOnly, staticReadOnlySemantics, untitled, label: t("pageTitle"), onTitleTyped };
   const comment = onStartComment ?? onOpenComments;
-  const callbacks = useRef({ keyDown: onTitleKeyDown, paste: onTitlePaste, commit: commitTitle, typed: typedTitle, shown: shownTitle, menus: titleMentions, links: titleLinks, comment });
-  callbacks.current = { keyDown: onTitleKeyDown, paste: onTitlePaste, commit: commitTitle, typed: typedTitle, shown: shownTitle, menus: titleMentions, links: titleLinks, comment };
+  const callbacks = useRef({ keyDown: onTitleKeyDown, paste: onTitlePaste, commit: commitTitle, typed: typedTitle, menus: titleMentions, links: titleLinks, comment });
+  callbacks.current = { keyDown: onTitleKeyDown, paste: onTitlePaste, commit: commitTitle, typed: typedTitle, menus: titleMentions, links: titleLinks, comment };
   const focusBody = useRef(onFocusBody);
   focusBody.current = onFocusBody;
   const toast = useOptionalProductToast();
@@ -180,7 +185,7 @@ function PageHeaderBody({
   function normalizedTitle() { return normalizedTitleText(); }
   const [titleSteps] = useState(() => createPageTitleSteps(() => coreRef.current, () => titleSaving.save()));
   function shownTitle() { const typed = coreRef.current?.read(); if (typed !== undefined) latest.current.onTitleTyped?.(typed); }
-  function typedTitle() { titleSaving.typed(); shownTitle(); titleSteps.typed(page.id); }
+  function typedTitle(composing = false) { if (composing) titleSaving.composed(); else titleSaving.typed(); shownTitle(); if (!composing) titleSteps.typed(page.id); }
   useLayoutEffect(() => {
     const element = titleRef.current;
     if (!element) return;
@@ -192,7 +197,7 @@ function PageHeaderBody({
         ...(latest.current.staticReadOnlySemantics ? {} : { role: "textbox", tabindex: "0", "aria-label": latest.current.label,
           "aria-multiline": "false", "aria-placeholder": latest.current.untitled }) }),
       editable: () => lease.active && !latest.current.readOnly,
-      changed: () => callbacks.current.typed(), composed: () => callbacks.current.shown(), blurred: () => callbacks.current.commit(),
+      changed: () => callbacks.current.typed(), composed: () => callbacks.current.typed(true), blurred: () => callbacks.current.commit(),
       keyDown: event => callbacks.current.keyDown(event), paste: event => callbacks.current.paste(event),
       updated: (remap) => callbacks.current.menus.updated(remap),
       datePressed: mention => callbacks.current.menus.datePressed(mention, titleRef.current ?? mention),
@@ -366,14 +371,18 @@ function PageHeaderBody({
     const paste = titlePaste(event.clipboardData.getData("text/plain"), around, page.kind !== "database");
     // Its Markdown is read, as a title reads a pasted line (beside
     // HTML its text loses nothing of too, pastedHtmlChoice.ts), another app's
-    // HTML as a line of the body reads it (titleHtmlSpans), and a plain one
-    // ends as typing it would ("a--" is "a—").
-    if (paste.into === "title") {
-      const html = pastesTextOverHtml(event.clipboardData) ? "" : event.clipboardData.getData("text/html");
-      const spans = html ? titleHtmlSpans(event.clipboardData, paste.text) : pastedFieldSpans(paste.text, EDITOR_PASTE_BOUNDS);
-      core.insert(spans ?? paste.text, !html && !spans);
+    // HTML as a line of the body reads it (titleHtmlSpans), a copy made here
+    // with its mentions (titleCopyWords), and a plain one ends as typing it
+    // would ("a--" is "a—").
+    const copied = paste.into === "title" ? titleCopyWords(event.clipboardData, paste.text, core.editor.schema) : null;
+    const html = copied || paste.into !== "title" || pastesTextOverHtml(event.clipboardData) ? "" : event.clipboardData.getData("text/html");
+    const spans = copied ?? (paste.into !== "title" ? null : html ? titleHtmlSpans(event.clipboardData, paste.text) : pastedFieldSpans(paste.text, EDITOR_PASTE_BOUNDS));
+    // Past the spans a title is saved in (spansTaken) it goes to the body as a line too long for a title does, and in fewer in a database's, which has none.
+    const over = spans !== null && !spansTaken([...(core.value().spans ?? []), ...spans]);
+    if (paste.into === "title" && !(over && page.kind !== "database")) {
+      if (!core.insert(over ? fewerPieces(spans) : spans ?? paste.text, !html && !spans)) toast?.notify(t("editor:pasteRefused"), "error");
     } else if (paste.into === "refused") toast?.notify(t("titlePasteTooLong", { count: graphWireBounds.titleRunes, max: countText(graphWireBounds.titleRunes) }), "error");
-    else if (paste.into === "body") pasteAtBodyStart(page.id, event.clipboardData, element, (message, action) => toast?.notify(message, "error", action));
+    else if (paste.into !== "nowhere") pasteAtBodyStart(page.id, event.clipboardData, element, (message, action) => toast?.notify(message, "error", action));
   }
 
   function addCover() {
@@ -409,6 +418,7 @@ function PageHeaderBody({
     description: databaseDescription?.sheet, comment: onOpenComments ?? onStartComment,
   });
   const rowOptions = !sheet.inSheet;
+  const heldPlace = lockHeld && rowOptions && (!hasIcon || !page.cover || Boolean(databaseDescription?.offered));
 
   // A picture heads the page in a 140px box, an emoji in 78.
   const picture = !compact && !databaseHead && isPagePictureIcon(page);
@@ -457,8 +467,9 @@ function PageHeaderBody({
       {/* The options sit under the icon, over the title (a phone's head
           without a cover leads with them — PageHeader.module.css). A page the person can't edit — locked, or theirs only to comment on —
           keeps the comment entry above its title, and a locked one its verification, a locked database its description's showing (useDatabaseDescription); the icon and cover ones go.
+          Under a lock their row keeps its place with none of them in it, as a guest's has: it moved the page up under who was reading it.
           A phone's are rows of the page's "…" sheet instead (usePageHeadSheet). */}
-      {(backlinks || verifyControl || rowOptions && (readOnly ? Boolean(onOpenComments || databaseDescription?.control) :
+      {(backlinks || verifyControl || heldPlace || rowOptions && (readOnly ? Boolean(onOpenComments || databaseDescription?.control) :
         (!hasIcon || !page.cover || onOpenComments || databaseDescription?.control))) && (
         <div ref={fadesWhileTyping}
           className={styles.controls}
@@ -515,6 +526,7 @@ function PageHeaderBody({
             </button>
           )}
           {rowOptions && databaseDescription?.control}
+          {heldPlace && <span aria-hidden="true" data-page-header-held-place />}
         </div>
       )}
       {sheet.pickers}

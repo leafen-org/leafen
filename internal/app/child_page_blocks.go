@@ -146,6 +146,9 @@ type childPageBlockPlan struct {
 	// block's copy of its sub-page's block, which link to the page until the
 	// page's own copy takes their place.
 	copies []childPageBlockCopy
+	// coming holds the new blocks keeping the places of pages still to come,
+	// which a job of theirs makes (pages_to_come.go).
+	coming []pageToComeItem
 	// lines holds the blocks the change deletes or writes again and
 	// newLines those it makes, which pages made from a line's mention may
 	// hang on, or from a table row's cell or a caption
@@ -207,6 +210,9 @@ func prepareChildPageBlocks(
 				return plan, err
 			}
 			if block.Type != graphBlockTypeChildPage {
+				if item, comes := pageToComeOf(block, exists); comes {
+					plan.coming = append(plan.coming, item)
+				}
 				if !exists {
 					plan.newLines, plan.wikiLinks = append(plan.newLines, block.ID), noteWikiPageLink(plan.wikiLinks, block.Type, block.Content, false)
 				} else {
@@ -349,6 +355,10 @@ func createChildPageForBlock(
 		if !valid {
 			return graphInputError(errorCodeGraphInvalid, "Provide a text title for the page.")
 		}
+		var err error
+		if title, spans, err = lineTitleAsStored(app, actorID, title, spans, content["childPageTitleWithout"]); err != nil {
+			return err
+		}
 	}
 	// Its title is kept as written, the spaces at its ends too (page_creation.go).
 	if runes := []rune(title); len(runes) > maxGraphTitleRunes {
@@ -373,8 +383,17 @@ func createChildPageForBlock(
 	if err := takeNewPageLineComments(app, block.ID, pageID); err != nil {
 		return err
 	}
+	if exists {
+		// Its title is the line's words (outside_carried.go).
+		if err := carryBroughtIn(app, pageID, block.ID); err != nil {
+			return err
+		}
+	}
 	if exists && previousType == graphBlockTypeCallout {
 		if err := giveChildPageCalloutIcon(app, actorID, authorization.Workspace.WorkspaceID, block.ID, previous.Content); err != nil {
+			return err
+		}
+		if err := keepHeldCalloutIcon(app, pageID, block.ID); err != nil {
 			return err
 		}
 	}
@@ -407,9 +426,13 @@ func (plan childPageBlockPlan) finish(
 	}
 	jobs.moves = append(jobs.moves, returns...)
 	ownerID, workspaceID := authorization.Workspace.OwnerID, authorization.Workspace.WorkspaceID
+	if err := leavePagesToCome(app, actorID, workspaceID, authorization.Page.Id, plan.coming); err != nil {
+		return jobs, err
+	}
+	jobs.copies = len(plan.coming) > 0
 	for _, copied := range plan.copies {
 		admitted, err := admitChildPageBlockCopy(app, actorID, authorization.Page.Id, copied.placeholderID, copied.pageID,
-			"page-block-copy:"+childPageBlockDigest(mutationID, copied.placeholderID), "", false, false)
+			"page-block-copy:"+childPageBlockDigest(mutationID, copied.placeholderID), "", false, false, 0)
 		if err != nil {
 			return jobs, err
 		}
@@ -492,8 +515,5 @@ func setChildPageParent(app core.App, actorID, pageID, parentID, mutationID stri
 	if err != nil {
 		return err
 	}
-	if status != pageMetadataApplied {
-		return errChildPageBlockPageChange
-	}
-	return nil
+	return childPageChangeRefusal(app, actorID, pageID, status)
 }

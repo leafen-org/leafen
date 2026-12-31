@@ -24,6 +24,12 @@ type notionAdminLegalHoldExportItem struct {
 	Payload      json.RawMessage `json:"payload"`
 }
 
+// A hold's export reads the workspace at one moment, as an evidence export
+// does (organization_discovery_moment.go): it used to stop at the first letter
+// anyone wrote in the workspace as it was made. Its turns read without the
+// write connection, and one taken up again after the server started starts
+// over at a new moment.
+
 func applyNotionAdminLegalHoldExportChunk(r *leafen.DurableJobRunner,
 	ctx context.Context,
 	job leafen.StoredJob,
@@ -40,28 +46,103 @@ func applyNotionAdminLegalHoldExportChunk(r *leafen.DurableJobRunner,
 	if payload.Phase != notionAdminLegalHoldExportPhaseCapture {
 		return nil
 	}
-	err = captureNotionAdminLegalHoldExportChunk(r, job)
+	if payload.FormatVersion != notionAdminLegalHoldExportPayloadFormat {
+		return failNotionAdminLegalHoldExportJob(
+			r.App(), job, leafen.ErrorCodeWorkspaceExportSourceChanged, errNotionAdminLegalHoldExportEarlierForm,
+		)
+	}
+	moment, err := leafen.ExportMomentAt(r.App(), job.ID)
+	// As many exports reading as may, or the server stopping.
+	if errors.Is(err, leafen.ErrExportMomentsTaken) || errors.Is(err, context.Canceled) {
+		return r.WaitForExportMoment(job)
+	}
+	done := false
+	// Read as it went on, an export would be of no one time.
+	if err == nil && moment == nil {
+		err = leafen.ErrLegalHoldUnavailable
+	}
 	if err == nil {
+		done, err = captureNotionAdminLegalHoldExportChunk(r, job, payload, moment)
+	}
+	if err == nil {
+		if done {
+			leafen.LetExportMomentGo(r.App(), job.ID)
+		}
 		return nil
+	}
+	// The moment went as it was read, the server stopping: the export starts
+	// over at another.
+	if moment != nil && moment.Over() {
+		return r.WaitForExportMoment(job)
 	}
 	// A store busy or unavailable is the job runner's to try again from where the export was, never counted
 	// (jobs_settle.go): one such turn failed the export.
 	if leafen.StorePassing(err) {
 		return err
 	}
-	code := leafen.ErrorCodeLegalHoldUnavailable
-	if errors.Is(err, errNotionAdminLegalHoldExportSourceChanged) {
-		code = leafen.ErrorCodeWorkspaceExportSourceChanged
+	if err := failNotionAdminLegalHoldExportJob(r.App(), job, leafen.ErrorCodeLegalHoldUnavailable, err); err != nil {
+		return err
 	}
-	return failNotionAdminLegalHoldExportJob(r.App(), job, code, err)
+	leafen.LetExportMomentGo(r.App(), job.ID)
+	return nil
 }
 
-var errNotionAdminLegalHoldExportSourceChanged = errors.New(
-	"Notion Admin legal-hold export source changed",
+var errNotionAdminLegalHoldExportEarlierForm = errors.New(
+	"Notion Admin legal-hold export was begun in an earlier form",
 )
 
-func captureNotionAdminLegalHoldExportChunk(r *leafen.DurableJobRunner, job leafen.StoredJob) error {
-	return r.App().RunInTransaction(func(txApp core.App) error {
+// notionAdminLegalHoldExportBegan marks a moment the parts an export has were
+// read at (leafen.ExportMoment.Kept).
+type notionAdminLegalHoldExportBegan struct{}
+
+// captureNotionAdminLegalHoldExportChunk reads the export's next window at its
+// moment, holding no write, and then keeps it in a short one: whether it was
+// the last.
+func captureNotionAdminLegalHoldExportChunk(
+	r *leafen.DurableJobRunner, job leafen.StoredJob, payload notionAdminLegalHoldExportJobPayload, moment *leafen.ExportMoment,
+) (bool, error) {
+	_, began := moment.Kept.(notionAdminLegalHoldExportBegan)
+	processed, chunkCount, capturedBytes, cursor := job.Processed, job.ChunkCount, job.CapturedBytes, job.Cursor
+	if !began {
+		processed, chunkCount, capturedBytes, cursor = 0, 0, 0, ""
+		payload.AfterKind, payload.AfterID, payload.AfterPageID = "", "", ""
+	}
+	items, hasMore, err := notionAdminLegalHoldExportWindow(moment.App(), payload)
+	if err != nil {
+		return false, err
+	}
+	if len(items) > leafen.ContentCustodianWindowLimit {
+		return false, leafen.ErrLegalHoldUnavailable
+	}
+	wireItems, err := notionAdminLegalHoldExportItems(moment.App(), items)
+	if err != nil {
+		return false, err
+	}
+	encoded, err := json.Marshal(wireItems)
+	if err != nil {
+		return false, errors.Join(leafen.ErrLegalHoldUnavailable, err)
+	}
+	if len(items) > 0 {
+		last := items[len(items)-1]
+		// A page's own item names it as its page.
+		payload.AfterKind, payload.AfterID, payload.AfterPageID = last.Kind, last.ID, last.PageID
+		cursor = last.Kind + ":" + last.ID
+		chunkCount++
+		capturedBytes += int64(len(encoded))
+	}
+	processed += len(items)
+	now := leafen.DurableJobClockNow(r.Clock()).UTC()
+	status, notBefore := leafen.DurableJobStatusQueued, now.Add(leafen.DurableJobReadyDelay).UnixMilli()
+	if !hasMore {
+		payload.Phase = notionAdminLegalHoldExportPhaseComplete
+		status, notBefore = leafen.DurableJobStatusCompleted, now.UnixMilli()
+	}
+	payloadJSON, err := json.Marshal(payload)
+	if err != nil {
+		return false, errors.Join(leafen.ErrLegalHoldUnavailable, err)
+	}
+	kept := false
+	err = r.App().RunInTransaction(func(txApp core.App) error {
 		current, err := leafen.LoadStoredJob(txApp, job.ID, "")
 		if errors.Is(err, sql.ErrNoRows) ||
 			(err == nil && current.Status != leafen.DurableJobStatusQueued) {
@@ -70,59 +151,16 @@ func captureNotionAdminLegalHoldExportChunk(r *leafen.DurableJobRunner, job leaf
 		if err != nil {
 			return err
 		}
-		payload, err := validNotionAdminLegalHoldExportJob(current)
-		if err != nil || payload.Phase != notionAdminLegalHoldExportPhaseCapture {
+		if current.PayloadJSON != job.PayloadJSON {
 			return leafen.ErrLegalHoldUnavailable
 		}
-		if payload.FormatVersion != notionAdminLegalHoldExportPayloadFormat {
-			return errNotionAdminLegalHoldExportSourceChanged
+		if !began {
+			if _, err := txApp.DB().NewQuery(`DELETE FROM {{leafen_job_chunks}} WHERE [[job_id]] = {:jobId}`).
+				Bind(dbx.Params{"jobId": current.ID}).Execute(); err != nil {
+				return err
+			}
 		}
-		revision, _, err := leafen.WorkspaceExportRevision(txApp, payload.WorkspaceID)
-		if err != nil || revision != payload.WorkspaceRevision {
-			return errNotionAdminLegalHoldExportSourceChanged
-		}
-
-		items := []leafen.ContentCustodianItem{}
-		hasMore := false
-		var pages legalHoldPageIDsAfter
-		switch {
-		case payload.Whole:
-			pages = legalHoldWholeWorkspacePageIDs(txApp, payload.WorkspaceID)
-		case len(payload.CustodianIDs)+len(payload.PageIDs) > 0:
-			pages, err = legalHoldKeptPageIDs(
-				txApp, payload.OrganizationID, payload.LegalHoldID, payload.WorkspaceID,
-				payload.CustodianIDs, payload.PageIDs,
-			)
-		}
-		if err == nil && pages != nil {
-			items, hasMore, err = listLegalHoldHeldPagesWindow(
-				txApp, payload.WorkspaceID, pages, payload.AfterKind, payload.AfterID, payload.AfterPageID,
-			)
-		}
-		if err != nil {
-			return err
-		}
-		if len(items) > leafen.ContentCustodianWindowLimit {
-			return leafen.ErrLegalHoldUnavailable
-		}
-		wireItems, err := notionAdminLegalHoldExportItems(txApp, items)
-		if err != nil {
-			return err
-		}
-		encoded, err := json.Marshal(wireItems)
-		if err != nil {
-			return errors.Join(leafen.ErrLegalHoldUnavailable, err)
-		}
-		now := leafen.DurableJobClockNow(r.Clock()).UTC()
-		chunkCount := current.ChunkCount
-		capturedBytes := current.CapturedBytes
-		cursor := current.Cursor
 		if len(items) > 0 {
-			last := items[len(items)-1]
-			// A page's own item names it as its page.
-			payload.AfterKind, payload.AfterID, payload.AfterPageID = last.Kind, last.ID, last.PageID
-			cursor = last.Kind + ":" + last.ID
-			chunkCount++
 			digest := sha256.Sum256(encoded)
 			result, err := txApp.DB().NewQuery(`
 				INSERT INTO {{leafen_job_chunks}}
@@ -139,23 +177,9 @@ func captureNotionAdminLegalHoldExportChunk(r *leafen.DurableJobRunner, job leaf
 			if err != nil {
 				return err
 			}
-			inserted, err := result.RowsAffected()
-			if err != nil || inserted != 1 {
+			if inserted, err := result.RowsAffected(); err != nil || inserted != 1 {
 				return errors.Join(leafen.ErrLegalHoldUnavailable, err)
 			}
-			capturedBytes += int64(len(encoded))
-		}
-		processed := current.Processed + len(items)
-		status := leafen.DurableJobStatusQueued
-		notBefore := now.Add(leafen.DurableJobReadyDelay).UnixMilli()
-		if !hasMore {
-			payload.Phase = notionAdminLegalHoldExportPhaseComplete
-			status = leafen.DurableJobStatusCompleted
-			notBefore = now.UnixMilli()
-		}
-		payloadJSON, err := json.Marshal(payload)
-		if err != nil {
-			return errors.Join(leafen.ErrLegalHoldUnavailable, err)
 		}
 		result, err := txApp.DB().NewQuery(`
 			UPDATE {{leafen_jobs}}
@@ -178,8 +202,41 @@ func captureNotionAdminLegalHoldExportChunk(r *leafen.DurableJobRunner, job leaf
 		if err != nil || updated != 1 {
 			return errors.Join(leafen.ErrLegalHoldUnavailable, err)
 		}
+		kept = true
 		return nil
 	})
+	if err != nil {
+		return false, err
+	}
+	if kept {
+		moment.Kept = notionAdminLegalHoldExportBegan{}
+	}
+	// One ended another way meanwhile reads no more either.
+	return !kept || !hasMore, nil
+}
+
+// notionAdminLegalHoldExportWindow is the next items of what the hold keeps
+// after the payload's cursor, and whether there are more.
+func notionAdminLegalHoldExportWindow(app core.App, payload notionAdminLegalHoldExportJobPayload) ([]leafen.ContentCustodianItem, bool, error) {
+	var pages legalHoldPageIDsAfter
+	switch {
+	case payload.Whole:
+		pages = legalHoldWholeWorkspacePageIDs(app, payload.WorkspaceID)
+	case len(payload.CustodianIDs)+len(payload.PageIDs) > 0 || payload.Moved:
+		var err error
+		if pages, err = legalHoldKeptPageIDs(
+			app, payload.OrganizationID, payload.LegalHoldID, payload.WorkspaceID,
+			payload.CustodianIDs, payload.PageIDs, payload.Moved,
+		); err != nil {
+			return nil, false, err
+		}
+	}
+	if pages == nil {
+		return []leafen.ContentCustodianItem{}, false, nil
+	}
+	return listLegalHoldHeldPagesWindow(
+		app, payload.WorkspaceID, pages, payload.AfterKind, payload.AfterID, payload.AfterPageID,
+	)
 }
 
 func notionAdminLegalHoldExportItems(
@@ -196,6 +253,10 @@ func notionAdminLegalHoldExportItems(
 	if err != nil {
 		return nil, errors.Join(leafen.ErrLegalHoldUnavailable, err)
 	}
+	words, err := notionAdminLegalHoldExportWords(app, items)
+	if err != nil {
+		return nil, errors.Join(leafen.ErrLegalHoldUnavailable, err)
+	}
 	result := make([]notionAdminLegalHoldExportItem, 0, len(items))
 	for _, item := range items {
 		payload := json.RawMessage(item.Payload)
@@ -204,13 +265,21 @@ func notionAdminLegalHoldExportItems(
 		if item.Kind == "" || item.ID == "" || item.PageID == "" || !json.Valid(payload) {
 			return nil, leafen.ErrLegalHoldUnavailable
 		}
+		more := map[string]any{}
 		if values, row := rowValues[item.ID]; row && item.Kind == "page" {
+			more["properties"] = values
+		} else if item.Kind == "block" {
+			more = words[item.ID]
+		}
+		if len(more) > 0 {
 			fields := map[string]json.RawMessage{}
 			if err := json.Unmarshal(payload, &fields); err != nil {
 				return nil, errors.Join(leafen.ErrLegalHoldUnavailable, err)
 			}
-			if fields["properties"], err = json.Marshal(values); err != nil {
-				return nil, errors.Join(leafen.ErrLegalHoldUnavailable, err)
+			for field, value := range more {
+				if fields[field], err = json.Marshal(value); err != nil {
+					return nil, errors.Join(leafen.ErrLegalHoldUnavailable, err)
+				}
 			}
 			if payload, err = json.Marshal(fields); err != nil {
 				return nil, errors.Join(leafen.ErrLegalHoldUnavailable, err)
@@ -223,6 +292,43 @@ func notionAdminLegalHoldExportItems(
 		})
 	}
 	return result, nil
+}
+
+// notionAdminLegalHoldExportWords is what each block among the items says and
+// where its links go, by its ID, as an evidence export has them: a line's text
+// is in its page's document, and its content alone says nothing of it.
+func notionAdminLegalHoldExportWords(app core.App, items []leafen.ContentCustodianItem) (map[string]map[string]any, error) {
+	onPage := map[string][]leafen.WordedBlock{}
+	for _, item := range items {
+		if item.Kind != "block" {
+			continue
+		}
+		block := struct {
+			Type    string          `json:"type"`
+			Content json.RawMessage `json:"content"`
+		}{}
+		if err := json.Unmarshal([]byte(item.Payload), &block); err != nil {
+			return nil, err
+		}
+		onPage[item.PageID] = append(onPage[item.PageID], leafen.WordedBlock{ID: item.ID, Type: block.Type, Content: string(block.Content)})
+	}
+	words := map[string]map[string]any{}
+	for pageID, blocks := range onPage {
+		said, missed, err := leafen.BlocksWords(app, pageID, blocks, organizationDiscoveryDocumentMostBytes)
+		if err != nil {
+			return nil, err
+		}
+		for id, block := range said {
+			words[id] = map[string]any{"plainText": block.Words}
+			if len(block.Links) > 0 {
+				words[id][discoveryLinksKey] = block.Links
+			}
+		}
+		for _, id := range missed {
+			words[id]["textUnread"] = true
+		}
+	}
+	return words, nil
 }
 
 func failNotionAdminLegalHoldExportJob(

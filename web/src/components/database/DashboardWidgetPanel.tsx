@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { GraphView, GraphViewType } from "@/contentGraph";
-import { ChevronLeft, X } from "@/icons/leafen";
+import { ChevronLeft, RoundCloseIcon } from "@/icons/leafen";
 import { isDashboardWidget } from "@/lib/dashboardLayout";
 import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
 import { placeInWindow, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
@@ -177,7 +177,7 @@ export function DashboardWidgetPanel({ editing, widget, onBack, onDone, onRetype
             data-dashboard-widget-back onClick={onBack}><ChevronLeft size="small" /></button> : null}
           <span>{t("newView")}</span>
         </span>
-        <button type="button" aria-label={t("close")} onClick={onDone}><X size="tiny" /></button>
+        <button type="button" aria-label={t("close")} onClick={onDone}><RoundCloseIcon size="tiny" /></button>
       </div>
       {views.length > SHOWN_VIEWS && (
         <input ref={searchRef} className={styles.panelSearch} type="search" value={query} placeholder={labels.searchDashboardViews}

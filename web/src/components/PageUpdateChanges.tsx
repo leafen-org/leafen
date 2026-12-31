@@ -91,7 +91,7 @@ export function PageUpdateChanges({ diff, pageId, titleLabel, onFollow }: {
       </span>
       <a href={pageHref(pageId)} onClick={onFollow} data-change={cleared ? "cleared" : undefined}>
         {blank ? null : <UpdatePropertyValue property={property} value={cleared ? before : after} was={cleared ? undefined : before} words={words}
-          spans={spans} relation={relation} />}
+          spans={spans} relation={relation} firstAlone />}
       </a>
     </div>
   );

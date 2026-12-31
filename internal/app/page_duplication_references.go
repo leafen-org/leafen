@@ -18,7 +18,7 @@ type pageDuplicationReferenceSet struct {
 
 func remapPageDuplicationBlockContents(
 	app core.App,
-	jobID string,
+	jobID, sourcePageID string,
 	blocks []pageDuplicationSourceBlock,
 ) error {
 	contents := make([]map[string]any, len(blocks))
@@ -76,7 +76,7 @@ func remapPageDuplicationBlockContents(
 	if err != nil {
 		return err
 	}
-	if err := nameCopiedButtonSteps(app, jobID, contents); err != nil {
+	if err := nameCopiedButtonSteps(app, jobID, sourcePageID, contents); err != nil {
 		return err
 	}
 	for index, content := range contents {

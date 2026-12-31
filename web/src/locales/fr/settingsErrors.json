@@ -10,6 +10,8 @@
   "unreachableCreatePage": "Impossible de créer la page : le serveur est injoignable.",
   "unreachableSave": "Impossible d’enregistrer la modification : le serveur est injoignable.",
   "backend": {
+    "changedElsewhere": "Les paramètres ont été modifiés ailleurs entre-temps, votre modification n’a donc pas été enregistrée. Vérifiez les paramètres actuels et réessayez.",
+    "changedElsewhereFirst": "Cela a déjà été modifié ailleurs entre-temps.",
     "groupNameTaken": "Ce nom est déjà utilisé par un autre groupe.",
     "groupCompanyKept": "Il s’agit d’un groupe d’entreprise, géré par l’annuaire de l’entreprise ou un administrateur du serveur. Il ne peut pas être modifié dans un espace de travail.",
     "workspaceAdminRequired": "Vous devez être administrateur de l’espace de travail.",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "L’URL de connexion du fournisseur d’identité doit commencer par https://.",
     "samlCertificateInvalid": "Le certificat de signature doit être un seul certificat X.509 au format PEM, commençant par -----BEGIN CERTIFICATE-----.",
     "samlEnforcementNeedsSso": "Activez l’authentification unique SAML (SSO) avant de l’exiger.",
+    "agentWayOutside": "Un agent a ouvert la session de ce navigateur et a lu du contenu venant de l’extérieur au cours des dernières 24 heures. Tant que ce délai n’est pas écoulé, rien ne peut être envoyé à l’extérieur ni ouvert à davantage de personnes depuis ici. Demandez à l’agent de le faire, et Leafen vous demandera d’abord votre accord. Ou déconnectez-vous, puis connectez-vous vous-même.",
     "legalHoldKeeps": "Une conservation légale protège cet élément, il ne peut donc pas être supprimé. Vous pourrez le supprimer une fois la conservation levée.",
     "memberDeactivated": "Ce compte est désactivé dans l’organisation et ne peut donc pas être ajouté. Un administrateur de l’organisation doit d’abord le réactiver.",
     "samlLinkedWorkspaceInvalid": "L’espace de travail lié doit être l’un des espaces de travail de l’organisation.",

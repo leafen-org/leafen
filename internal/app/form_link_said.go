@@ -2,6 +2,7 @@ package app
 
 import (
 	"cmp"
+	"context"
 	"encoding/json"
 	"time"
 
@@ -166,7 +167,7 @@ func savedFormLink(app core.App, principalID string, link storedFormLink, form f
 	}
 	var err error
 	for _, writer := range []string{link.CreatedBy, principalID} {
-		if _, err = configureForm(persistence, app, writer, formConfigureRequest{
+		if _, err = configureForm(context.Background(), persistence, app, writer, formConfigureRequest{
 			Action: formActionConfigure, MutationID: core.GenerateDefaultRandomId(), PageID: link.PageID,
 			DataSourceID: link.DataSourceID, ViewID: link.ViewID, Audience: link.Audience,
 			SubmitterAccess: link.SubmitterAccess, Form: form,

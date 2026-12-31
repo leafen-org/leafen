@@ -20,8 +20,9 @@ import (
 //
 //   - It is held so only where every move holding it is a held way back
 //     (blockMoveHoldOn, pageWorkspaceMoveHoldOn). Any other move under way
-//     closes it as before, for the moment it lasts. A database's items are
-//     held with the page above them, by either (heldAbove).
+//     closes it as before, for the moment it lasts, but to who opens it to
+//     show its blocks on their way (block_move_reading.go). A database's items
+//     are held with the page above them, by either (heldAbove).
 //   - A decision for reading gives the page, as one for viewing alone: its
 //     role is no wider than that (readUnderHold), so what goes by the role a
 //     read gave — a database item's change through the page above it, a
@@ -31,8 +32,9 @@ import (
 //     change made on a read — a favorite, a visit, a copy taken of it, a move
 //     asked for — is a write, and none opens with the reading. What only
 //     reads though its request is kept in one says so (pageAccessToRead): an
-//     export being asked for. The few changes that decide on reading outside
-//     one ask answerChangeUnderHold.
+//     export being asked for. So does what reads a step at a time and keeps
+//     in one how far it came (readInTransaction): a query of many rows. The few
+//     changes that decide on reading outside one ask answerChangeUnderHold.
 //   - A decision for commenting, editing or managing is refused as held
 //     everywhere, with the operation, which each road says in full
 //     (pageBusyMessage; the app, lib/pageBusy.ts and PageHeldBackBand.tsx) —
@@ -186,13 +188,39 @@ func heldBackToldTo(app core.App, principalID, pageID, busy string) bool {
 	})
 }
 
+// readingTransactions are the transactions that keep how far a reading came
+// and nothing else.
+var readingTransactions transactionKept[struct{}]
+
+// readInTransaction runs fn, which reads and at most keeps how far it came,
+// in a transaction open to the pages a held way back leaves open to read. In
+// a caller's transaction fn is part of what that one does.
+func readInTransaction(app core.App, fn func(core.App) error) error {
+	return app.RunInTransaction(func(txApp core.App) error {
+		if transaction := txApp.TxInfo(); transaction != nil && app.TxInfo() == nil {
+			readingTransactions.keep(transaction, struct{}{})
+		}
+		return fn(txApp)
+	})
+}
+
+// writesNothing says app is in no change's transaction.
+func writesNothing(app core.App) bool {
+	transaction := app.TxInfo()
+	if transaction == nil {
+		return true
+	}
+	_, reading := readingTransactions.find(transaction)
+	return reading
+}
+
 // blockMoveHoldsClose says the block moves holding pages close them for the
 // requirement: always for a change, and for reading too, unless each page
 // held is so by a held way back alone and app writes nothing, or by a
 // database's alone and app changes what stands beside it.
 func blockMoveHoldsClose(app core.App, pageIDs []string, requirement permissionRequirement) (bool, error) {
 	beside := changesBesideHeldDatabase(app)
-	if !beside && (requirement != permissionWorkspaceRead || app.TxInfo() != nil) {
+	if !beside && (requirement != permissionWorkspaceRead || !writesNothing(app)) {
 		return blockMoveSetFenceActive(app, pageIDs)
 	}
 	for _, pageID := range pageIDs {
@@ -202,7 +230,7 @@ func blockMoveHoldsClose(app core.App, pageIDs []string, requirement permissionR
 			continue
 		}
 		busy, err := blockMoveHoldOn(app, pageID)
-		if err != nil || !pageHoldLeavesReading(busy) || beside && busy != pageBusyDatabaseMovingBack {
+		if err != nil || !holdOpenToRead(app, busy) || beside && busy != pageBusyDatabaseMovingBack {
 			return true, err
 		}
 	}
@@ -219,10 +247,10 @@ func decisionUnderHold(
 	if err == nil && busy == pageBusyDatabaseMovingBack && minimum <= pageAccessRoleEdit && changesBesideHeldDatabase(app) {
 		return authorization, nil
 	}
-	if err != nil || minimum > pageAccessRoleView || !pageHoldLeavesReading(busy) {
+	if err != nil || minimum > pageAccessRoleView || !holdOpenToRead(app, busy) {
 		return heldDecision(busy, authorization, err)
 	}
-	if app.TxInfo() == nil {
+	if writesNothing(app) {
 		return authorization.readUnderHold(busy), nil
 	}
 	return pageAuthorization{}, &pageHoldDenial{

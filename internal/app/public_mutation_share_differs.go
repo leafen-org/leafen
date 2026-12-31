@@ -87,9 +87,11 @@ func pageShareNamingSQL(share, scope, other string) string {
 // full-access holder's row and a database rule's share are listed as before.
 
 // ownShareCoveredSQL is true when the page's own share bound as own gives no
-// more than a share above it (sharesAboveSQL: the pages bound as the JSON
-// list {:pages}, and a database item's database) gives the same one — the full-access holder bound as {:ownerId} and a database rule's
-// share aside. The same share, not only the same person: a person's account
+// more than a share above it — nor lets its readers make pages in it, which
+// is of the page alone — (sharesAboveSQL: the pages bound as the JSON
+// list {:pages}, and a database item's database) gives the same one — the full-access holder bound as {:ownerId}, a database rule's
+// share and one kept for a connection, which no page's window lists as from
+// above (inheritedShareFilterSQL), aside. The same share, not only the same person: a person's account
 // shared here under their address above keeps its row, as taking the address
 // away from the group above would leave the account's share opening the page.
 //
@@ -99,24 +101,35 @@ func pageShareNamingSQL(share, scope, other string) string {
 // thousand shares under one with a thousand read a million rows each time
 // its share window opened).
 func ownShareCoveredSQL(own string) string {
-	same := func(covering string) string {
-		return `+` + covering + `.[[workspace_id]]=` + own + `.[[workspace_id]]
-				AND ` + covering + `.[[principal_type]]=` + own + `.[[principal_type]] AND ` + covering + `.[[principal_id]]=` + own + `.[[principal_id]]`
-	}
-	return `(` + own + `.[[rule_id]]='' AND NOT (` + own + `.[[principal_type]]='user' AND ` + own + `.[[principal_id]]={:ownerId})
-		AND (EXISTS (SELECT 1 FROM {{leafen_page_permissions}} [[covering]]
-			WHERE [[covering]].[[page_id]] IN (SELECT [[value]] FROM json_each({:pages})) AND ` + same("[[covering]]") + `
-				AND ` + pageShareRankSQL("[[covering]]") + ` >= ` + pageShareRankSQL(own) + `)
+	return `(` + own + `.[[rule_id]]='' AND ` + own + `.[[makes_pages]]=0 AND ` + own + `.[[principal_type]]!='integration'
+		AND NOT (` + own + `.[[principal_type]]='user' AND ` + own + `.[[principal_id]]={:ownerId})
+		AND (` + coveringPageShareSQL(own, pageShareRankSQL(own)) + `
 		OR EXISTS (SELECT 1 FROM {{leafen_database_shares}} [[covering_share]] INDEXED BY [[idx_leafen_database_shares_page]]
 			WHERE [[covering_share]].[[page_id]]={:aboveDatabasePage} AND [[covering_share]].[[container_id]]={:aboveDatabase}
-				AND ` + databaseSharedHereSQL("[[covering_share]]") + ` AND ` + same("[[covering_share]]") + `
-				AND (CASE [[covering_share]].[[role]] WHEN 'content_edit' THEN 3 ELSE ` + pageShareRankSQL("[[covering_share]]") + ` END) >= ` + pageShareRankSQL(own) + `)))`
+				AND ` + databaseSharedHereSQL("[[covering_share]]") + ` AND ` + sameShareSQL("[[covering_share]]", own) + `
+				AND ` + pageShareRoleRankSQL(databaseShareRoleBelowSQL("[[covering_share]]")) + ` >= ` + pageShareRankSQL(own) + `)))`
+}
+
+// coveringPageShareSQL is true when a share of one of the pages bound as the
+// JSON list {:pages} gives the same one as the share bound as own a role of
+// the rank least, an SQL expression, or a wider one.
+func coveringPageShareSQL(own, least string) string {
+	return `EXISTS (SELECT 1 FROM {{leafen_page_permissions}} [[covering]]
+			WHERE [[covering]].[[page_id]] IN (SELECT [[value]] FROM json_each({:pages})) AND ` + sameShareSQL("[[covering]]", own) + `
+				AND ` + pageShareRoleRankSQL(roleGivenBelowSQL("[[covering]].[[role]]", "[[covering]].[[page_id]]")) + ` >= ` + least + `)`
+}
+
+// sameShareSQL is true when the shares bound as covering and own are given to
+// the same principal in one workspace.
+func sameShareSQL(covering, own string) string {
+	return `+` + covering + `.[[workspace_id]]=` + own + `.[[workspace_id]]
+				AND ` + covering + `.[[principal_type]]=` + own + `.[[principal_type]] AND ` + covering + `.[[principal_id]]=` + own + `.[[principal_id]]`
 }
 
 // pageShareRankSQL ranks the share bound as share by its role, as
 // pageShareRoleRank does.
 func pageShareRankSQL(share string) string {
-	return `CASE ` + share + `.[[role]] WHEN 'view' THEN 1 WHEN 'comment' THEN 2 WHEN 'edit' THEN 3 WHEN 'full_access' THEN 4 ELSE 0 END`
+	return pageShareRoleRankSQL(share + `.[[role]]`)
 }
 
 // publicMutationSharesAbove is the pages above a page whose shares its share
@@ -154,7 +167,7 @@ func populatePublicMutationShareDiffers(
 		SELECT EXISTS (
 			SELECT 1 FROM {{leafen_page_permissions}} [[own]]
 			WHERE +[[own]].[[workspace_id]]={:workspaceId} AND [[own]].[[page_id]]={:pageId}
-				AND [[own]].[[principal_type]]!='workspace'
+				AND [[own]].[[principal_type]] NOT IN ('workspace','integration')
 				AND NOT ([[own]].[[principal_type]]='user' AND [[own]].[[principal_id]]={:ownerId})
 				AND NOT ` + ownShareCoveredSQL("[[own]]") + `
 				AND (` + pageShareNamingSQL("[[above]]",

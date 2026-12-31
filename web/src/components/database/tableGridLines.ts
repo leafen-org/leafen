@@ -38,7 +38,6 @@ export function tableGridLines(input: {
   shown: ReadonlyMap<string, readonly Line[]>;
   collapsedGroups: ReadonlySet<string>;
   expandedRows: ReadonlySet<string>;
-  openLeaves?: ReadonlySet<string>;
   grouped: boolean;
   subitemAdds: boolean;
   readOnly: boolean;
@@ -53,7 +52,7 @@ export function tableGridLines(input: {
   if (only && !grouped && !subitemAdds && shown.get(only.key) === only.rows) {
     return { visibleItems: only.rows, entries: mapItems(only.rows, rowEntries, (item) => ({ kind: "row", key: `row:${item.row.row.id}`, item })) };
   }
-  const settings = [collapsedGroups, input.expandedRows, input.openLeaves, grouped, subitemAdds, input.readOnly, input.addGroup, input.addGroupRow,
+  const settings = [collapsedGroups, input.expandedRows, grouped, subitemAdds, input.readOnly, input.addGroup, input.addGroupRow,
     input.editEmptyGroupFilters, Boolean(input.groupSummary)];
   const lines = (last.current && changedLines(last.current, groups, shown, settings)) ?? allLines(input);
   last.current = { groups, shown, settings, ...lines };
@@ -73,7 +72,7 @@ export function groupFirstLines(groups: readonly TableGroup<TableProjectedRow>[]
 }
 
 function allLines(input: Parameters<typeof tableGridLines>[0]) {
-  const { groups, shown: shownRows, collapsedGroups, expandedRows, openLeaves, grouped, subitemAdds, readOnly } = input;
+  const { groups, shown: shownRows, collapsedGroups, expandedRows, grouped, subitemAdds, readOnly } = input;
   const visibleItems = groups.length === 1 && !collapsedGroups.has(groups[0].key) ? shownRows.get(groups[0].key) ?? []
     : groups.flatMap((group) => collapsedGroups.has(group.key) ? [] : shownRows.get(group.key) ?? []);
   const entries: GridEntry[] = [];
@@ -83,8 +82,7 @@ function allLines(input: Parameters<typeof tableGridLines>[0]) {
     if (collapsedGroups.has(group.key)) continue;
     if (grouped) entries.push({ kind: "head", key: `head:${group.key}`, group });
     const shown = shownRows.get(group.key) ?? [];
-    const open = (item: Line) => subitemAdds
-      && (item.hasChildren ? expandedRows.has(item.row.row.id) : Boolean(openLeaves?.has(item.row.row.id)));
+    const open = (item: Line) => subitemAdds && expandedRows.has(item.row.row.id);
     // A row under several groups (a relation's pages) shows in each.
     const at = grouped ? `${group.key}:` : "";
     for (const entry of withSubitemAdds(shown, open, (row) => row.row.id)) {
@@ -92,7 +90,7 @@ function allLines(input: Parameters<typeof tableGridLines>[0]) {
       else entries.push({ kind: "subitemAdd", key: `subitem-add:${at}${entry.parentId}`, parentId: entry.parentId, depth: entry.depth });
     }
     if (shown.length < group.rows.length) entries.push({ kind: "more", key: `more:${group.key}`, group });
-    if (grouped && (!readOnly ? input.addGroupRow : input.editEmptyGroupFilters && !group.rows.length)) entries.push({ kind: "add", key: `add:${group.key}`, group });
+    if (grouped && (input.addGroupRow || readOnly && input.editEmptyGroupFilters && !group.rows.length)) entries.push({ kind: "add", key: `add:${group.key}`, group });
     // A grouped table counts each group under its own rows, and has no foot for them all.
     if (grouped && input.groupSummary) entries.push({ kind: "summary", key: `summary:${group.key}`, group });
   }
@@ -107,8 +105,8 @@ function changedLines(
   settings: readonly unknown[],
 ) {
   // "+ 새 하위 항목" places follow the rows' parents, which aren't followed here.
-  if (settings[4] || groups.length !== last.groups.length || settings.some((value, index) => value !== last.settings[index])) return undefined;
-  const collapsed = settings[0] as ReadonlySet<string>, grouped = settings[3] === true;
+  if (settings[3] || groups.length !== last.groups.length || settings.some((value, index) => value !== last.settings[index])) return undefined;
+  const collapsed = settings[0] as ReadonlySet<string>, grouped = settings[2] === true;
   // The lines and rows shown taken out of those drawn last (their places
   // there) and put in (their places now), as the groups walk them in order.
   const linesOut: number[] = [], linesIn: [number, GridEntry][] = [], rowsOut: number[] = [], rowsIn: [number, Line][] = [];
@@ -160,8 +158,8 @@ function changedLines(
     wasShown += was.length;
     shownNow += list.length;
     if (list.length < group.rows.length) line(header("more"));
-    if (grouped && (!settings[5] ? settings[7] : settings[8] && !group.rows.length)) line(header("add"));
-    if (grouped && settings[9]) line(header("summary"));
+    if (grouped && (!settings[4] ? settings[6] : settings[7] && !group.rows.length)) line(header("add"));
+    if (grouped && settings[8]) line(header("summary"));
   }
   const byPlace = <Item>(left: readonly [number, Item], right: readonly [number, Item]) => left[0] - right[0];
   if (!spliced) return { visibleItems: replaceItems(last.visibleItems, new Map(rowsIn)), entries: replaceItems(last.entries, new Map(linesIn)) };

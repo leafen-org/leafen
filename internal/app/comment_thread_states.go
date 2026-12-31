@@ -321,8 +321,8 @@ func commentNoticesFor(app core.App, actorID string, records []commentRecord) (m
 }
 
 // attachCommentDetails sets what comment records carry besides the comment:
-// its attachments' files, everyone's reactions and the actor's own state of
-// each thread.
+// its attachments' files, everyone's reactions, who wrote one an import
+// brought, and the actor's own state of each thread.
 func attachCommentDetails(app core.App, actorID string, records []commentRecord) error {
 	if len(records) == 0 {
 		return nil
@@ -331,6 +331,9 @@ func attachCommentDetails(app core.App, actorID string, records []commentRecord)
 		return err
 	}
 	if err := attachCommentReactions(app, records); err != nil {
+		return err
+	}
+	if err := attachCommentWriters(app, records); err != nil {
 		return err
 	}
 	return attachCommentThreadStates(app, actorID, records)

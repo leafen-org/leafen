@@ -1,0 +1,16 @@
+/* The way to the switch a note names, on the note's own line after its words. */
+.open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.open:hover {
+  color: var(--text-default);
+}

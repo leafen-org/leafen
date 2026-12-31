@@ -50,18 +50,18 @@ type storedPageInviteEmail struct {
 // pageInviteMailFailedSQL is a page invitation whose mail its share window
 // says didn't go (populatePublicMutationOwnPermissions), of the row whose
 // columns are named: failed, every try or the last one so far, or not tried
-// as the server sends no mail. One waiting its turn is told apart before it
+// as the server sends no mail or its data came back from a backup. One waiting its turn is told apart before it
 // (inviteMailWaitingSQL), and one on its way hasn't failed.
 // pageInviteMailFailed says the same of a row's values.
 func pageInviteMailFailedSQL(status, code string) string {
 	status, code = "[["+status+"]]", "[["+code+"]]"
 	return "(" + status + " = 'failed' OR (" + status + " = 'pending' AND " + code + " NOT IN ('', '" + delivery.MailEnding + "'))" +
-		" OR (" + status + " = 'skipped' AND " + code + " = 'email_unavailable'))"
+		" OR (" + status + " = 'skipped' AND " + code + " IN ('email_unavailable', '" + restoredUnsent + "')))"
 }
 
 func pageInviteMailFailed(status, code string) bool {
 	return status == "failed" || status == "pending" && code != "" && code != delivery.MailEnding ||
-		status == "skipped" && code == "email_unavailable"
+		status == "skipped" && inviteMailUntried(code)
 }
 
 // queuePageInviteEmail queues the invitation email for an address no

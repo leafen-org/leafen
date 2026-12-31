@@ -1,4 +1,4 @@
-import { graphTextBlockTypes, type ContentGraph, type GraphBlock, type GraphBlockType, type GraphOperation } from "@/contentGraph";
+import { graphTextBlockTypes, type ContentGraph, type GraphBlock, type GraphBlockType, type GraphOperation, type GraphPageToCome } from "@/contentGraph";
 import { newId } from "@/lib/ids";
 import type { TextSpan } from "@/lib/types";
 import { withPastedViewCopies } from "./blockViewCopies";
@@ -15,7 +15,7 @@ function pastedType(pasted: PastedBlock): GraphBlockType {
 }
 
 function pastedContent(pasted: PastedBlock): Record<string, unknown> {
-  const { rich: _rich, text: _text, cutPage: _cut, copiedPage: _copied, ...content } = (pasted.content ?? {}) as Record<string, unknown>;
+  const { rich: _rich, text: _text, cutPage: _cut, cutItem: _item, copiedPage: _copied, ...content } = (pasted.content ?? {}) as Record<string, unknown>;
   return content;
 }
 
@@ -37,10 +37,12 @@ export type PastedBlocksPlan = { graph: ContentGraph; operations: GraphOperation
  * its views (blockViewCopies.ts); a pasted file waits to be brought
  * (queueBroughtFile). `first` puts them above everything on the page; those
  * that come `later`, at the top or inside another, are left out with what
- * they hold.
+ * they hold. A page the server is to make in its block's place has it say so
+ * (`toCome`, by the blocks put in), without what it holds.
  */
 export function planPastedBlocks(graph: ContentGraph, afterId: string | null, pasted: readonly PastedBlock[],
-  { first = false, later = () => false }: { first?: boolean; later?: (block: PastedBlock) => boolean } = {}): PastedBlocksPlan {
+  { first = false, later = () => false, toCome }: { first?: boolean; later?: (block: PastedBlock) => boolean;
+    toCome?: ReadonlyMap<PastedBlock, (placed: ReadonlyMap<PastedBlock, string>) => GraphPageToCome> } = {}): PastedBlocksPlan {
   const made: GraphBlock[] = [], texts: PastedBlocksPlan["texts"] = [], moved = new Map<string, string>(), placed: PastedBlocksPlan["placed"] = new Map();
   const top = pasted.filter((block) => !later(block));
   const after = afterId ? editorBlockById(graph, afterId) : undefined;
@@ -53,7 +55,7 @@ export function planPastedBlocks(graph: ContentGraph, afterId: string | null, pa
     const places = newBlockPlaces(low, high, items.length);
     const blocks = items.map((item, index): GraphBlock => {
       const type = pastedType(item);
-      return { id: newId(), parentId: holder, afterId: null, position: places?.[index] ?? "", type, content: pastedContent(item) };
+      return { id: item.id ?? newId(), parentId: holder, afterId: null, position: places?.[index] ?? "", type, content: pastedContent(item) };
     });
     blocks.forEach((block, index) => { block.afterId = index ? blocks[index - 1]!.id : follows; });
     return { blocks, fit: places !== null };
@@ -78,13 +80,17 @@ export function planPastedBlocks(graph: ContentGraph, afterId: string | null, pa
     placed.set(item, block.id);
     if (textBlockTypes.has(block.type)) texts.push({ blockId: block.id, spans: pastedBlockTextSpans(item) ?? [] });
     queueBroughtFile(block.id, item);
-    const children = (item.children ?? []).filter((child) => !later(child));
+    const children = toCome?.has(item) ? [] : (item.children ?? []).filter((child) => !later(child));
     if (!children.length) return;
     const inside = put(children, block.id, null);
     if (!inside.fit) inside.blocks.forEach((child, place) => { child.position = siblingPlace(place, child.id); });
     walk(children, inside.blocks);
   });
   walk(top, lines.blocks);
+  if (toCome?.size) {
+    const asked = new Map([...toCome].map(([item, ask]) => [placed.get(item), ask]));
+    for (const block of made) block.pageToCome = asked.get(block.id)?.(placed);
+  }
   const kept = moved.size ? graph.blocks.map((block) => moved.has(block.id) ? { ...block, position: moved.get(block.id)! } : block) : graph.blocks;
   const change = withPastedViewCopies({
     graph: { ...graph, blocks: [...kept, ...made] },

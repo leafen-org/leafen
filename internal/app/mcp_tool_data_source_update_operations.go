@@ -61,7 +61,7 @@ func mcpDataSourceUpdateOperations(
 		return nil, nil, errMCPToolFailed
 	}
 	// One closed to the agent isn't there to it, but its name is taken (database_property_names_written.go).
-	named, closed, err := propertiesNamedTo(app, principalID, stored, func(property storedMCPDataSourceProperty) string { return property.ID })
+	named, closed, err := propertiesNamedTo(app, principalID, "", stored, func(property storedMCPDataSourceProperty) string { return property.ID })
 	if err != nil {
 		return nil, nil, err
 	}

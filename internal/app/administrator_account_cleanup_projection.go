@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -37,10 +38,14 @@ func administratorAccountCleanupSnapshot(app core.App, job storedJob, cursor str
 		WHERE [[job_id]]={:jobId} AND [[status]]='unassigned'`).Bind(dbx.Params{"jobId": job.ID}).Row(&unassigned); err != nil {
 		return administratorAccountCleanup{}, err
 	}
+	refused := administratorCleanupCancelRefusal(app, job, payload)
+	if refused != nil && !errors.Is(refused, errAdministratorCleanupRevision) {
+		return administratorAccountCleanup{}, refused
+	}
 	return administratorAccountCleanup{
 		JobID: job.ID, TargetUserID: payload.TargetUserID, Status: administratorCleanupStatus(job), Phase: payload.Phase,
 		Revision: payload.Revision, ProcessedItems: job.Processed, TotalItems: job.Total,
-		UnassignedCount: unassigned, Assignments: rows, NextCursor: next, ErrorCode: job.ErrorCode,
+		UnassignedCount: unassigned, Assignments: rows, NextCursor: next, ErrorCode: job.ErrorCode, Cancelable: refused == nil,
 	}, nil
 }
 
@@ -53,6 +58,8 @@ func administratorCleanupStatus(job storedJob) string {
 		return administratorAccountCleanupCompleted
 	case durableJobStatusFailed:
 		return administratorAccountCleanupFailed
+	case durableJobStatusCanceled:
+		return administratorAccountCleanupCanceled
 	}
 	return administratorAccountCleanupPending
 }

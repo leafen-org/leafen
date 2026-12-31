@@ -108,6 +108,9 @@
 .blockRow[data-type="callout"] > .blockBody > * > * > :global(.node-nativeWidget):has(> * > .callout[data-icon-only="true"]) ~ :global(.node-nativeChildren) > .calloutChildren {
   margin-inline-start: 30px;
 }
+.calloutChildren[data-deep] {
+  margin-inline-start: min(30px, max(0px, 100% - 140px));
+}
 /* Its first line, beside its icon, shows no handle of its own; hovered, the
    callout's shows (here it covered the icon, whose press then chose the
    line instead of opening the icon picker). */
@@ -301,30 +304,25 @@
   color: var(--text-default);
 }
 /* Where the page can't be changed, a tool that does nothing is faint and the
-   language its name alone. Held by the page's lock, a press on one is the
-   block's (heldControlPress.ts). */
+   language its name alone. */
 .codeToolbar .codeLanguageButton:disabled,
 .codeToolbar .codeOption:disabled {
   opacity: 0.46;
   cursor: default;
 }
-.codeToolbar[data-held-by-lock] .codeLanguageButton:disabled,
-.codeToolbar[data-held-by-lock] .codeOption:disabled {
-  pointer-events: none;
-}
 .codeToolbar .codeLanguageButton:disabled svg {
   display: none;
 }
 /* The box's room stands around what scrolls, not in it: 22px each side that
-   a long line never comes into, and 24px under its bar, so the bar is 30px
-   over the box's foot. The 36px over the code and the 12 between its last
-   line and the bar are the code's own. Where a press in the room goes:
-   codeBoxPress.ts. */
+   a long line never comes into, 24px over it, and 24px under its bar, so the
+   bar is 30px over the box's foot. The 12 over the code, 36 in from the box's
+   top, and the 12 between its last line and the bar are the code's own. Where
+   a press in the room goes: codeBoxPress.ts. */
 .codeBody {
   position: relative;
   display: flex;
   align-items: stretch;
-  padding: 0 22px 24px;
+  padding: 24px 22px;
 }
 .codeStack {
   position: relative;
@@ -336,7 +334,7 @@
    in too, and the next Backspace took the whole block). */
 .code {
   width: 100%;
-  min-height: 48px;
+  min-height: 24px;
   margin: 0;
   padding: 0;
   font-family: var(--font-mono);
@@ -349,10 +347,10 @@
 .code .editable {
   display: block;
   box-sizing: border-box;
-  min-height: 48px;
+  min-height: 24px;
   font-family: var(--font-mono);
   white-space: inherit;
-  padding: 36px 0 12px;
+  padding: 12px 0;
 }
 /* The editor's own `code` holding the text takes the block's font, not the browser's. */
 .code .editable code {
@@ -396,15 +394,15 @@
   opacity: 1;
   pointer-events: auto;
 }
-/* Its language is a touch screen's 15px, its chevron 16px tall (9.88 across,
-   a computer's 10px box draws 6.2). */
+/* Its language is a touch screen's 15px, its chevron 18px tall (11.1 across,
+   a computer's 10px box draws 6.2), a phone's and a tablet's. */
 :global([data-touch="true"]) .codeToolbar .codeLanguageButton {
   font-size: 15px;
   line-height: 20px;
 }
 :global([data-touch="true"]) .codeToolbar .codeLanguageButton svg {
-  width: 9.88px;
-  height: 16px;
+  width: 11.12px;
+  height: 18px;
 }
 /* A tablet's tools are drawn at 18px in the same 24px buttons, their lines
    with them: the wrap's arrow 13.57 by 18, the copy's two squares 14.9 across
@@ -466,9 +464,9 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  min-height: 48px;
+  min-height: 24px;
   margin: 0;
-  padding: 36px 0 12px;
+  padding: 12px 0;
   font-family: var(--font-mono);
   font-size: var(--code-block-font-size);
   line-height: var(--page-line-height, 1.5);
@@ -476,6 +474,11 @@
   white-space: pre;
   overflow-x: auto;
   cursor: text;
+}
+/* Where the page is only read there is no caret for a press on it to put down: the press, a drag and the bar are the
+   code's own words' under it, which are chosen and copied as any words. */
+.codeHighlighted[data-read] {
+  pointer-events: none;
 }
 /* Laid out as the editable text under it, so the two stay on top of each
    other. */

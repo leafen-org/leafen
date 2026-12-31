@@ -10,6 +10,7 @@
 // "1.234"), in Western digits, as the documents' screens write a count.
 
 import { documentDirectionForLanguage } from "./languages";
+import { hasArrow, waysIn } from "./waysWhole/ways";
 
 type Form = Intl.LDMLPluralRule;
 
@@ -69,7 +70,10 @@ export function readAsSaid(line: string, language: string): string {
  * form, from before it counted, says it so until it is translated again.
  */
 export function lineWords(words: Bundle, english: Bundle, language: string, line: string, count?: unknown): string {
-  return readAsSaid(formIn(words, line, count, language) ?? formIn(english, line, count, "en") ?? line, language);
+  const said = formIn(words, line, count, language) ?? formIn(english, line, count, "en") ?? line;
+  // A way through the screens in it is drawn whole (waysWhole).
+  if (hasArrow(said)) for (const bundle of [words, english]) waysIn(bundle);
+  return readAsSaid(said, language);
 }
 
 const formats = new Map<string, Intl.NumberFormat>();

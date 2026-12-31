@@ -153,7 +153,7 @@ func listDesktopNoticesRoute(event *core.RequestEvent) error {
 func readDesktopNoticesAsked(
 	ctx context.Context, app core.App, userID, language string, inboxes []string, services bool, after int64, now time.Time,
 ) (desktopNoticesResponse, error) {
-	response, err := readDesktopNotices(app, userID, language, inboxes, after, now)
+	response, err := readDesktopNotices(ctx, app, userID, language, inboxes, after, now)
 	if err != nil || !services {
 		return response, err
 	}
@@ -171,6 +171,7 @@ func readDesktopNoticesAsked(
 }
 
 func readDesktopNotices(
+	ctx context.Context,
 	app core.App,
 	userID string,
 	language string,
@@ -229,12 +230,12 @@ func readDesktopNotices(
 	if err != nil {
 		return response, err
 	}
-	location := accountLocation(app, userID)
+	screens, location := personLanguageCodeIn(ctx, app, userID), accountLocation(app, userID)
 	for _, item := range shown {
 		notice := desktopNotice{
 			ID:          item.ID,
 			Title:       notificationEmailHeadline(language, item, notificationEmailItemActor(language, actors, item)),
-			Body:        noticeBody(item, language, location, now),
+			Body:        noticeBody(item, language, screens, location, now),
 			URL:         pagesAddressForApps(item.Target),
 			OccurredAt:  item.OccurredAt,
 			WorkspaceID: workspaceOf[item.ID],
@@ -246,6 +247,7 @@ func readDesktopNotices(
 		response.Notices = append(response.Notices, notice)
 	}
 	response.Notices = append(response.Notices, more...)
+	noteWordsGiven(app, contentReaderOf(app, userID), shown, func(item storedNotificationEmailItem) (string, string) { return item.PageID, item.Preview })
 	return response, nil
 }
 

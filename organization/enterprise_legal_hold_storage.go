@@ -292,6 +292,8 @@ func findContainedActiveLegalHoldScope(
 				))
 				OR ([[scope]].[[kind]] = {:custodianKind} AND `+
 		leafen.LegalHoldCustodianKeepsWorkspaceSQL("[[hold]]", "[[scope]].[[target_id]]", "{:workspaceId}")+`)
+				OR ([[scope]].[[kind]] IN ({:pageKind}, {:custodianKind}) AND `+
+		leafen.HeldCommentsKeepWorkspaceSQL("[[scope]]", "{:workspaceId}")+`)
 			)
 		ORDER BY [[hold]].[[created_at]], [[hold]].[[id]], [[scope]].[[kind]], [[scope]].[[target_id]]
 		LIMIT 1

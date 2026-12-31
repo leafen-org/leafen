@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import { ReadFailed } from "@/components/ReadFailed";
-import { usePageBusy } from "@/lib/pageBusy";
+import { isPageBusyRefusal, usePageBusy } from "@/lib/pageBusy";
 import { usePageFilling } from "@/lib/pageCopyProgress";
 import { keepRowPageReads, readKeptRowPage } from "@/lib/keptRowPage";
 import { isServerUnreachable } from "@/lib/serverReach";
@@ -106,10 +106,12 @@ export function useRowPageVerification(session: Session | null | undefined, rowI
       })
       .catch(async (error: unknown) => {
         if (controller.signal.aborted) return;
-        const status = errorField(error, "status");
-        if ((status === 403 || status === 404) && heldNow.current) { refusedHeld.current = true; return; }
-        if ((status === 403 || status === 404) && refusals.current.count < VERIFICATION_REFUSED_WAITS_MS.length) {
-          const wait = VERIFICATION_REFUSED_WAITS_MS[refusals.current.count]!;
+        const status = errorField(error, "status"), refusedForHold = isPageBusyRefusal(error);
+        const refused = refusedForHold || status === 403 || status === 404;
+        if (refused && heldNow.current) { refusedHeld.current = true; return; }
+        // One refused as held, the hold not known here yet, is asked for as long as it says so.
+        if (refused && (refusedForHold || refusals.current.count < VERIFICATION_REFUSED_WAITS_MS.length)) {
+          const wait = VERIFICATION_REFUSED_WAITS_MS[Math.min(refusals.current.count, VERIFICATION_REFUSED_WAITS_MS.length - 1)]!;
           refusals.current.count += 1;
           again = window.setTimeout(() => setAttempt((current) => current + 1), wait);
           return;
@@ -143,10 +145,10 @@ export function useRowPageVerification(session: Session | null | undefined, rowI
 
 type RowPageVerificationState = ReturnType<typeof useRowPageVerification>;
 
-/** The database page's "인증 추가" among its head's options, for one who may verify it. */
-export function rowPageVerifyControl(verification: RowPageVerificationState, readOnly: boolean) {
+/** The database page's "인증 추가" among its head's options, for one who may verify it; `peek` where it opens over another page. */
+export function rowPageVerifyControl(verification: RowPageVerificationState, readOnly: boolean, peek: boolean) {
   return verification && !verification.failed && !readOnly && !verification.byProperty ? (
-    <PageVerifyControl page={verification.page} session={verification.session} onChange={verification.onChange} />
+    <PageVerifyControl page={verification.page} session={verification.session} unmarked={peek} onChange={verification.onChange} />
   ) : null;
 }
 

@@ -39,6 +39,9 @@ func beginServerResetPasskey(event *core.RequestEvent) error {
 	if !ok {
 		return err
 	}
+	if refused, err := refuseWhileServerHeld(event, serverResetErases, true); refused {
+		return err
+	}
 	ticket, options, err := beginPersonCheckPasskey(event.App, owner, serverResetPurpose)
 	if errors.Is(err, errPersonCheckMissing) {
 		return apiError(event, http.StatusConflict, errorCodeServerResetConfirmMissing,
@@ -47,6 +50,8 @@ func beginServerResetPasskey(event *core.RequestEvent) error {
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeAdministratorReadFailed, "Couldn't start the passkey prompt.", err)
 	}
+	// Asked for a passkey, nothing is reset yet.
+	administratorRequestChangedNothing(event)
 	return event.JSON(http.StatusOK, administratorServerResetPasskey{Ticket: ticket, Options: options})
 }
 

@@ -18,11 +18,12 @@
     "legalHoldError": "Ett aktivt bevarandekrav skyddar den här sidan, så den kan inte raderas. Den kan raderas när bevarandekravet har hävts.",
     "legalHoldErrorDatabase": "Ett aktivt bevarandekrav skyddar den här databasen, så den kan inte raderas. Den kan raderas när bevarandekravet har hävts.",
     "deletePage": "Vill du radera den här sidan permanent?",
+    "deletePageDetail": "Den behålls i 30 dagar och är sedan borta för gott. Till dess tar dess filer fortfarande upp lagringsutrymme. Du kan återställa sidan eller radera den direkt i Inställningar → Säkerhet → Lagringstid.",
     "restoreToPrivate": "Vill du återställa sidan?",
     "restoreToPrivateDetail": "Den överordnade sidan har raderats, så sidan hamnar bland dina privata sidor och de gamla behörigheterna tas bort."
   },
   "toast": {
-    "deletedForever": "Raderad permanent",
+    "deletedForever": "Raderad permanent. Den behålls i 30 dagar och är sedan borta för gott.",
     "couldntDelete": "Det gick inte att radera sidan",
     "couldntRestore": "Det gick inte att återställa sidan",
     "deletingAlready": "Den här sidan håller redan på att raderas permanent. Den lämnar papperskorgen när det är klart.",
@@ -71,5 +72,6 @@
     "removeChoice": "Ta bort {{name}}"
   },
   "deleteForeverNotAllowed": "För att radera den här sidan permanent krävs en behörighet som du inte har.",
-  "restoreNotAllowed": "Det krävs redigeringsåtkomst för att återställa den här sidan. Be någon som kan redigera den att återställa den."
+  "restoreNotAllowed": "Det krävs redigeringsåtkomst för att återställa den här sidan. Be någon som kan redigera den att återställa den.",
+  "restorePlaceNotAllowed": "För att återställa den här sidan krävs redigeringsåtkomst till dess teamutrymme. Be någon som kan redigera teamutrymmet att återställa den."
 }

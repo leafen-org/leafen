@@ -1,5 +1,6 @@
 import { request } from "@/apiTransport";
 import type { KeyRefusal } from "@/lib/keyRefusal";
+import type { MCPConnectedBy, MCPConnectionLetIn } from "@/mcpConnectionListWire.generated";
 import type { Session } from "@/types";
 
 /** An agent key that reaches a workspace, for its owner: never its value. */
@@ -17,6 +18,9 @@ export type WorkspaceAgentKey = {
   status: "active" | "expired";
   /** Where the workspace's organization's key policy refuses it now (internal/app/key_list_policy.go). */
   keyRefusal?: KeyRefusal;
+  /** The agent that let it in, and what ends with it (internal/app/mcp_connection_let_in.go). */
+  connectedBy?: MCPConnectedBy;
+  letIn?: MCPConnectionLetIn;
 };
 
 function connectionsPath(workspaceId: string) {

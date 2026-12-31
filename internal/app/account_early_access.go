@@ -10,21 +10,22 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The services beside the pages that are in early access — the messenger,
-// the drive and the office — say so on their screens: the first time a
-// person opens one on a day of theirs, a small card saying what early access
-// means there (shared-web/src/earlyAccess.tsx). Its "×" puts that service's
-// card away for the rest of the person's day, on all their devices; the next
-// day of theirs it shows again the first time they open the service, so
-// whoever opens it knows each day what they are using. Their account keeps
-// when they last closed each service's card, beside its display preferences
-// (account_display_preferences.go answers the ones closed today as
-// earlyAccessCardsClosed). The person's day is on their account's clock: the
-// time zone they chose, or their device's kept while it is automatic, else
-// the server's (personZoneLocation). The office's introduction, the window
-// its editors show the first time a person opens an Office file there
-// (office-web EditorDialogs.tsx), is put away the same way, as "officeIntro",
-// but for good. A name that is none of them is read as none.
+// What a person put away for good, or for their day, of what the services
+// beside the pages — the messenger, the drive and the office — say as they
+// open, kept by their account so that all their devices know. Today that is
+// the office's introduction, the window its editors show the first time a
+// person opens an Office file there (office-web EditorDialogs.tsx), kept as
+// "officeIntro" and put away for good.
+//
+// Earlier releases showed a small card besides, saying that a service is in
+// early access, the first time a person opened it on a day of theirs, until
+// its "×" put it away for the rest of that day. No screen shows one any more.
+// An app or a page of such a release may still be open, so a card's closing is
+// taken and answered as it was: the display preferences answer the ones closed
+// today as earlyAccessCardsClosed (account_display_preferences.go). The
+// person's day is on their account's clock: the time zone they chose, or their
+// device's kept while it is automatic, else the server's (personZoneLocation).
+// A name that is none of them is read as none.
 //
 // The account keeps them as a JSON object, each name with the moment it was
 // last closed in Unix milliseconds. A list of names alone is what an account
@@ -33,8 +34,9 @@ import (
 // closing is kept with its moment. Nothing rewrites a list that isn't closed
 // again.
 
-// earlyAccessServices are the services whose card a person closes, and the
-// office's introduction, in the order an account's list answers them.
+// earlyAccessServices are the services whose card an earlier release's screen
+// closes, and the office's introduction, in the order an account's list
+// answers them.
 var earlyAccessServices = []string{"messenger", "drive", "office", earlyAccessOfficeIntro}
 
 // earlyAccessOfficeIntro is the office's introduction, closed for good

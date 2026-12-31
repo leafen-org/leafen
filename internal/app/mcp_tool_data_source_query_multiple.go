@@ -8,9 +8,14 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// Notion's query across data sources (seen 2026-11-13) is the SQL that
-// notion-query-data-sources runs over the data sources it names, which
-// Leafen's runs for one or many alike (queryMCPDataSourceSQL).
+// A query across data sources is the SQL that notion-query-data-sources runs
+// over the data sources it names, for one or many alike
+// (queryMCPDataSourceSQL): this tool, on no list (mcpFormerTools), runs it as
+// before for a client that knows its name, and says which to call.
+
+// mcpQueryMultipleMoved is what its answers say.
+const mcpQueryMultipleMoved = "notion-query-multiple-data-sources is notion-query-data-sources now, which ran this: " +
+	`call it with {"data": {"mode": "sql", "data_source_urls": […], "query": "…", "params": […]}}`
 
 type notionMCPQueryMultipleDataSourcesInput struct {
 	DataSourceURLs []string `json:"data_source_urls" jsonschema:"2 to 10 collection:// data source URLs from notion-fetch, each a table the query names by its URL"`
@@ -37,6 +42,7 @@ func registerMCPDataSourceQueryMultipleTool(server *mcp.Server, app core.App, re
 		if result != nil || err != nil {
 			return result, output, err
 		}
+		output.Warnings = append(output.Warnings, mcpQueryMultipleMoved)
 		text, err := mcpFetchJSON(output)
 		if err != nil {
 			return nil, notionMCPQueryDataSourcesOutput{}, failedBecause(errMCPToolFailed, err)

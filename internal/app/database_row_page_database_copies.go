@@ -48,6 +48,7 @@ const (
 )
 
 type rowPageDatabaseCopyPayload struct {
+	jobConnection
 	ActorID      string               `json:"actorId"`
 	SourcePageID string               `json:"sourcePageId"`
 	Databases    []rowPageOwnDatabase `json:"databases"`

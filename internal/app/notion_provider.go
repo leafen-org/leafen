@@ -48,6 +48,7 @@ type notionProviderObject struct {
 	Type        string `json:"type"`
 	HasChildren bool   `json:"has_children"`
 	IsArchived  bool   `json:"is_archived"`
+	IsLocked    bool   `json:"is_locked"`
 	IsInline    *bool  `json:"is_inline,omitempty"`
 	// "wiki" for a wiki (notion_import_wiki.go).
 	DatabaseType string `json:"database_type,omitempty"`
@@ -65,6 +66,12 @@ type notionProviderObject struct {
 	Cover        json.RawMessage                   `json:"cover"`
 	Properties   map[string]notionProviderProperty `json:"properties"`
 	Payload      json.RawMessage                   `json:"-"`
+	// A bundle's block's size, which Notion's API doesn't tell (notion_bundle_frame_sizes.go).
+	Size *notionBlockSize `json:"leafen_size,omitempty"`
+	// And what else its workspace keeps of it (notion_bundle_block_settings.go);
+	// told is the answer where a bundle tells anything Notion's form doesn't.
+	Kept *notionBundleBlock `json:"leafen_block,omitempty"`
+	told json.RawMessage
 	// A block in a shape the import can't read, reported where it stood.
 	Unreadable bool `json:"-"`
 	Paragraph  struct {
@@ -77,6 +84,8 @@ type notionProviderObject struct {
 		TableWidth      int  `json:"table_width"`
 		HasColumnHeader bool `json:"has_column_header"`
 		HasRowHeader    bool `json:"has_row_header"`
+		// Its merged cells, which its rows take (notion_import_table_merged_cells.go).
+		MergedCells []notionProviderMergedCell `json:"merged_cells"`
 	} `json:"table"`
 	TableRow struct {
 		Cells [][]notionProviderRichText `json:"cells"`
@@ -200,6 +209,26 @@ func (client notionProviderClient) databaseRows(ctx context.Context, id string, 
 	var page notionProviderPage
 	err := client.request(ctx, http.MethodPost, "/v1/databases/"+url.PathEscape(id)+"/query", payload, &page)
 	return page, err
+}
+
+// answersNow says whether what the client reads answers at all just now,
+// whatever it says: that this server's own line out isn't down. It is called
+// anew, its name asked for too, not over a connection kept from before.
+func (client notionProviderClient) answersNow(ctx context.Context) bool {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.DisableKeepAlives = true
+	ctx, cancel := context.WithTimeout(ctx, notionFileConnectTimeout)
+	defer cancel()
+	request, err := http.NewRequestWithContext(ctx, http.MethodHead, client.baseURL+"/", nil)
+	if err != nil {
+		return false
+	}
+	response, err := transport.RoundTrip(request)
+	if err != nil {
+		return false
+	}
+	_ = response.Body.Close()
+	return true
 }
 
 func (client notionProviderClient) request(ctx context.Context, method string, path string, payload any, target any) error {

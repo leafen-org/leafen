@@ -41,7 +41,6 @@ export function createNativeTeamspaceBrowser({ getContext }: TeamspaceBrowserOpt
   let snapshotLane: ReadLane<TeamspaceSnapshotResponse> | null = null;
   let archivedLane: ReadLane<TeamspaceSnapshotResponse> | null = null;
   let managementLane: ReadLane<TeamspaceManagementResponse> | null = null;
-  const mutationControllers = new Set<AbortController>();
 
   function current(context: TeamspaceBrowserContext, controller: AbortController) {
     return !disposed && !controller.signal.aborted && sameContext(context, getContext());
@@ -126,37 +125,31 @@ export function createNativeTeamspaceBrowser({ getContext }: TeamspaceBrowserOpt
       managementLane?.controller.abort();
       managementLane = null;
     },
+    /** A write pressed outlives the window it was pressed in: its answer comes back after `dispose` too. */
     mutate(input: Omit<TeamspaceMutationInput, "requestId">): Promise<TeamspaceMutationResponse | null> {
       const context = getContext();
-      const controller = new AbortController();
       const request = Object.assign(
         Object.create(Object.getPrototypeOf(input)) as TeamspaceMutationInput,
         input,
         { requestId: newId() },
       );
-      mutationControllers.add(controller);
       return api.mutateTeamspace(
         context.session,
         context.workspaceId,
         request,
-        controller.signal,
       ).then(
-        (value) => current(context, controller) ? value : null,
+        (value) => sameContext(context, getContext()) ? value : null,
         (cause) => {
-          if (controller.signal.aborted || !current(context, controller)) return null;
+          if (!sameContext(context, getContext())) return null;
           throw cause;
         },
-      ).finally(() => {
-        controller.abort();
-        mutationControllers.delete(controller);
-      });
+      );
     },
     dispose() {
       disposed = true;
       snapshotLane?.controller.abort();
       archivedLane?.controller.abort();
       managementLane?.controller.abort();
-      for (const controller of mutationControllers) controller.abort();
     },
   };
 }

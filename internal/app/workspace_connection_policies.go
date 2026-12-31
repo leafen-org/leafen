@@ -173,6 +173,7 @@ func changeWorkspaceConnectionPolicies(event *core.RequestEvent) error {
 		if err != nil {
 			return err
 		}
+		was := policies
 		before, err := json.Marshal(policies)
 		if err != nil {
 			return err
@@ -247,6 +248,10 @@ func changeWorkspaceConnectionPolicies(event *core.RequestEvent) error {
 		}).Execute(); err != nil {
 			return err
 		}
+		changes, err := workspaceConnectionPolicyAuditChanges(txApp, workspaceID, was, policies)
+		if err != nil {
+			return err
+		}
 		// Each change is its own event.
 		changeID := workspaceID + "@" + strconv.FormatInt(now, 10)
 		return insertOrganizationAuditEvent(txApp, organizationAuditEvent{
@@ -258,7 +263,7 @@ func changeWorkspaceConnectionPolicies(event *core.RequestEvent) error {
 				"personalAccessTokens": policies.PersonalAccessTokens, "automationWebhooks": policies.AutomationWebhooks,
 				"customEmojiOwnersOnly": policies.CustomEmojiOwnersOnly, "siteBanner": policies.SiteBanner,
 				"customMcpServers": policies.CustomMCPServers, "customMcpAllowlist": policies.CustomMCPAllowlist,
-				"changedAt": now,
+				"changedAt": now, "changes": changes,
 			},
 			OccurredAt: now,
 		})

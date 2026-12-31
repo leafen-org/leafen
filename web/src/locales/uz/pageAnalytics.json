@@ -66,7 +66,6 @@
   },
   "noRecentViewers": "Bu davrda aniqlangan ko‘ruvchilar yo‘q.",
   "viewersHidden": "Tashkilotingiz kim ko‘rganini ko‘rsatmaydi; faqat ko‘rishlar soni hisoblanadi.",
-  "memberFallback": "Ish maydoni a’zosi",
   "anonymousSummary_one": "{{count}} ta anonim noyob tashrif ko‘ruvchi shaxsi ko‘rsatilmagan holda kiritilgan.",
   "anonymousSummary_other": "{{count}} ta anonim noyob tashrif ko‘ruvchi shaxsi ko‘rsatilmagan holda kiritilgan.",
   "pageIdentifiedHistory": "Ko‘rish tarixingizni ko‘rsatish",

@@ -145,7 +145,8 @@ func storedFilesBackend(app core.App) storedfiles.Backend {
 		List: func(ctx context.Context, prefix string) ([]storedfiles.Info, error) {
 			return listStoredFiles(ctx, app, prefix)
 		},
-		Room: func(size int64) error { return requireStoredFilesDiskRoom(app, size) },
+		Room:     func(size int64) error { return requireStoredFilesDiskRoom(app, size) },
+		Clearing: func() (func(), bool, error) { return tryStoredFilesClearLease(app.DataDir()) },
 	}
 }
 

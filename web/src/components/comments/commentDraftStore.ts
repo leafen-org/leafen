@@ -10,6 +10,8 @@ import type { TextSpan } from "@/lib/types";
 export type CommentDraftSource = {
   get(): TextSpan[];
   subscribe(listener: () => void): () => void;
+  /** Letters an input method still makes in the field, the rest of its words with them: kept on this device alone, where its words are (commentDraftsKept.ts). */
+  made?(next: TextSpan[]): void;
 };
 
 export type CommentDraftStore = CommentDraftSource & {

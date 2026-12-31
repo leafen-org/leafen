@@ -24,16 +24,18 @@ type childPageBlockCopy struct {
 // as its database without its pages, as its menu's "콘텐츠 제외 복제" makes
 // it, and a sub-page's databases come without theirs, as the copy's inline
 // ones do (block_copy_database.go). numbered names the copy as a duplicate
-// of its page (pageDuplicationCopyTitle).
+// of its page (pageDuplicationCopyTitle), and askedAt says when a
+// block copy under way was asked for, 0 for a person asking now
+// (admitPageDuplicationInPlace).
 func admitChildPageBlockCopy(
-	app core.App, actorID, parentPageID, placeholderID, sourcePageID, requestID, plannedID string, withoutContent, numbered bool,
+	app core.App, actorID, parentPageID, placeholderID, sourcePageID, requestID, plannedID string, withoutContent, numbered bool, askedAt int64,
 ) (bool, error) {
 	if copies, err := blockCopyCopiesSubPages(app, parentPageID); err != nil || !copies {
 		return false, err
 	}
 	_, err := admitPageDuplicationInPlace(app, actorID, sourcePageID, pageDuplicationInput{
 		RequestID: requestID, DestinationParentID: parentPageID, WithoutContent: withoutContent,
-	}, placeholderID, plannedID, numbered)
+	}, placeholderID, plannedID, numbered, askedAt)
 	// Refused its place by name (destinationParentRefused: a page the person
 	// can't add pages under, one in another workspace), it is one that can't
 	// be copied there now too, and keeps the link rather than failing the copy.
@@ -113,7 +115,7 @@ func copyBlockCopySubPages(app core.App, job storedBlockMoveJob) error {
 		started, err := admitChildPageBlockCopy(
 			app, job.ActorID, job.DestinationPageID, placeholder.Target, placeholder.Source,
 			"block-copy-page:"+childPageBlockDigest(job.ID, placeholder.Source), planned[placeholder.Source], withoutContent,
-			duplicates && line,
+			duplicates && line, job.CreatedAt,
 		)
 		if err != nil {
 			return err

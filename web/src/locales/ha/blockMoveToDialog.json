@@ -17,5 +17,12 @@
   "toast": {
     "locked": "An kulle shafin",
     "moveFailed": "An kasa matsar da tubalin"
+  },
+  "underWay": {
+    "moving": "Ana matsar da tubalan",
+    "copying": "Ana yin kwafin tubalan",
+    "moved": "An matsar da tubalan",
+    "copied": "An yi kwafin tubalan",
+    "dismiss": "Rufe"
   }
 }

@@ -190,6 +190,12 @@
   "sortCheckedToUnchecked": "Lajittele valitut ensin",
   "propertyAccess": "Ominaisuuden käyttöoikeus",
   "propertyAccessRestricted": "Käyttöoikeus rajoitettu",
+  "propertyGivesAccess": {
+    "edit": "Kaikki, jotka on nimetty ominaisuudessa {{property}}, voivat muokata kyseistä sivua.",
+    "comment": "Kaikki, jotka on nimetty ominaisuudessa {{property}}, voivat tarkastella kyseistä sivua ja kommentoida sitä.",
+    "view": "Kaikki, jotka on nimetty ominaisuudessa {{property}}, voivat tarkastella kyseistä sivua.",
+    "waits": "Jotkin jo nimetyt henkilöt odottavat yhä, että työtilan omistaja avaa heidän sivunsa heille."
+  },
   "propertyNoAccess": "Ei käyttöoikeutta",
   "typeTips": {
     "rich_text": "Tekstiä, jota voi muotoilla. Sopii yhteenvetoihin, muistiinpanoihin ja kuvauksiin.",

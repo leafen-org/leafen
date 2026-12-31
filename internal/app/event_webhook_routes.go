@@ -177,6 +177,9 @@ func createEventWebhook(event *core.RequestEvent) error {
 		return apiError(event, http.StatusBadRequest, errorCodeEventWebhookInvalid,
 			"Choose at least one event type, and keep the description short.")
 	}
+	if held, err := heldBeforeOutside(event, goesToWebhook(target)); held {
+		return err
+	}
 	connectionID := ""
 	if key, keyed := userKeyOf(event); keyed {
 		connectionID = key.ConnectionID
@@ -285,6 +288,11 @@ func updateEventWebhook(event *core.RequestEvent) error {
 	}
 	if input.Active != nil {
 		subscription.Active = *input.Active
+	}
+	if subscription.Active {
+		if held, err := heldBeforeOutside(event, goesToWebhook(subscription.URL)); held {
+			return err
+		}
 	}
 	subscription.Updated = time.Now().UTC().UnixMilli()
 	active := 0

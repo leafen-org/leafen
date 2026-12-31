@@ -38,7 +38,10 @@ func updateDatabaseAutomationDefinition(
 		return databaseAutomationMutationResponse{}, err
 	}
 	response := databaseAutomationMutationResponse{}
-	if input.ActionDocument, err = automationStepsAsStored(app, input.ActionDocument); err != nil {
+	if input.ActionDocument, err = heldAutomationStepsAsStored(app, actorID, pageID, automationID, input.ActionDocument); err != nil {
+		return databaseAutomationMutationResponse{}, err
+	}
+	if input.ActionDocument, err = automationStepsAsStored(app, automationID, input.ActionDocument); err != nil {
 		return databaseAutomationMutationResponse{}, err
 	}
 	slack := databaseAutomationSlackStepRefusals(input.ActionDocument) // read from Slack, before the write
@@ -74,7 +77,19 @@ func updateDatabaseAutomationDefinition(
 				return err
 			}
 		}
+		// One off is asked about as it is turned on, by an agent or not.
+		if err := refuseStepsGoingOutside(txApp, authorization.Workspace.WorkspaceID, normalized.ActionJSON); err != nil {
+			return err
+		}
+		// One that came in with nowhere to send goes on once someone here says where (held_things_open.go).
+		turnsOn, err := heldAutomationFilled(txApp, row, normalized.ActionJSON)
+		if err != nil {
+			return err
+		}
 		activeDelta := 0
+		if turnsOn && normalized.TriggerType == databaseAutomationTriggerEvents {
+			activeDelta = 1
+		}
 		if row.Status == databaseAutomationStatusActive {
 			if row.TriggerType == databaseAutomationTriggerEvents && normalized.TriggerType != databaseAutomationTriggerEvents {
 				activeDelta = -1
@@ -90,6 +105,11 @@ func updateDatabaseAutomationDefinition(
 		row.TriggerType = normalized.TriggerType
 		row.TriggerJSON, row.ActionJSON = normalized.TriggerJSON, normalized.ActionJSON
 		row.NextRunAt = normalized.NextRunAt
+		if turnsOn {
+			row.Status = databaseAutomationStatusActive
+		} else if row.Status == databaseAutomationStatusDisabled {
+			row.NextRunAt = 0
+		}
 		// One that has run as many times as it ends after stays done through an edit.
 		if row.NextRunAt > 0 {
 			trigger := databaseAutomationTrigger{}
@@ -112,10 +132,10 @@ func updateDatabaseAutomationDefinition(
 			SET [[name]] = {:name}, [[scope_type]] = {:scopeType}, [[view_id]] = {:viewId},
 				[[trigger_type]] = {:triggerType}, [[trigger_json]] = {:trigger},
 				[[action_json]] = {:action}, [[next_run_at]] = {:nextRunAt}, [[revision]] = {:revision},
-				[[updated_frontier]] = {:frontier}, [[updated_by]] = {:actorId}, [[updated]] = {:updated}
+				[[updated_frontier]] = {:frontier}, [[updated_by]] = {:actorId}, [[updated]] = {:updated}, [[status]] = {:status}
 			WHERE [[id]] = {:id} AND [[revision]] = {:expectedRevision}
 		`).Bind(dbx.Params{
-			"name": row.Name, "scopeType": row.ScopeType, "viewId": row.ViewID,
+			"status": row.Status, "name": row.Name, "scopeType": row.ScopeType, "viewId": row.ViewID,
 			"triggerType": row.TriggerType, "trigger": row.TriggerJSON, "action": row.ActionJSON,
 			"nextRunAt": row.NextRunAt, "revision": row.Revision,
 			"frontier": frontier, "actorId": actorID, "updated": row.UpdatedAt,
@@ -177,11 +197,17 @@ func setDatabaseAutomationDefinitionState(
 		nextStatus, activeDelta := row.Status, 0
 		// Turned on or resumed, an email step needs the server's mail (database_automation_email.go).
 		if (operation == "enabled" && input.Enabled) || operation == "resume" {
+			if _, err := openedStepsToRun(txApp, row.WorkspaceID, json.RawMessage(row.ActionJSON)); err != nil {
+				return err
+			}
 			if err := refuseDatabaseAutomationEmailWithoutMail(txApp, row.ActionJSON); err != nil {
 				return err
 			}
 			// It runs as whoever turns it on (database_automation_closed_values.go).
 			if err := refuseClosedDatabaseAutomation(txApp, actorID, row); err != nil {
+				return err
+			}
+			if err := refuseStepsGoingOutside(txApp, authorization.Workspace.WorkspaceID, row.ActionJSON); err != nil {
 				return err
 			}
 		}

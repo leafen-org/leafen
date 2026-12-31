@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"maps"
 	"slices"
 	"strings"
 	"unicode/utf16"
@@ -58,11 +59,11 @@ func suggestionTextRuns(text *crdt.YText) []suggestionTextRun {
 
 // suggestionTexts are the text each suggestion holds in a block, the text it
 // shares suggested away too.
-func suggestionTexts(text *crdt.YText) map[string]string {
-	texts := map[string]string{}
+func suggestionTexts(text *crdt.YText) map[string]suggestionWords {
+	texts := map[string]suggestionWords{}
 	for _, run := range suggestionTextRuns(text) {
 		for _, id := range run.suggestionIDsOf() {
-			texts[id] += run.Text
+			texts[id] = texts[id].with(suggestionRunWords(run.Text, run.Attributes))
 		}
 	}
 	return texts
@@ -70,12 +71,12 @@ func suggestionTexts(text *crdt.YText) map[string]string {
 
 // suggestionWordsOfKind are the words each suggestion holds in a block in
 // its runs of one kind.
-func suggestionWordsOfKind(text *crdt.YText, kind string) map[string]string {
-	words := map[string]string{}
+func suggestionWordsOfKind(text *crdt.YText, kind string) map[string]suggestionWords {
+	words := map[string]suggestionWords{}
 	for _, run := range suggestionTextRuns(text) {
 		if runKind, _ := run.suggestion(); runKind == kind {
 			for _, id := range run.suggestionIDsOf() {
-				words[id] += run.Text
+				words[id] = words[id].with(suggestionRunWords(run.Text, run.Attributes))
 			}
 		}
 	}
@@ -123,8 +124,9 @@ func suggestionMarkAttributes(marks map[string]any, inserting bool) (crdt.Attrib
 				mark == "link" && !validGraphTextLink(setting)) {
 				return nil, false
 			}
+			// The text's own color, asked for by name, is none of its own.
 			attributes[mark] = nil
-			if setting != "" {
+			if setting != "" && setting != "default" {
 				attributes[mark] = setting
 			}
 		default:
@@ -372,8 +374,77 @@ func suggestDelete(
 	return edit
 }
 
+// suggestionReformatted is a run whose formatting the author already
+// suggests as their next formatting (marks) leaves it, and whether that
+// changes it: the suggestion takes the formatting in, keeping how the text
+// was before any of it, and what comes back to that is suggested no more.
+// Bold asked for again over words suggested bold takes the suggestion off
+// them, and italic over them is suggested with it; both were refused as
+// changing nothing.
+func suggestionReformatted(run, marks crdt.Attributes) (crdt.Attributes, bool) {
+	now, changes := suggestionMarksBefore(run, marks)
+	if !changes {
+		return nil, false
+	}
+	raw, _ := run["suggestionBefore"].(string)
+	before := textSuggestionBefore(raw)
+	for mark, value := range now {
+		if _, held := before[mark]; !held {
+			before[mark] = value
+		}
+	}
+	next := make(crdt.Attributes, len(before))
+	for mark := range before {
+		next[mark] = run[mark]
+	}
+	maps.Copy(next, marks)
+	for mark, value := range before {
+		if _, changed := suggestionMarksBefore(next, crdt.Attributes{mark: value}); !changed {
+			delete(before, mark)
+		}
+	}
+	attributes := maps.Clone(marks)
+	if len(before) == 0 {
+		attributes["suggestion"], attributes["suggestionId"], attributes["suggestionBefore"] = nil, nil, nil
+		return attributes, true
+	}
+	encoded, _ := json.Marshal(before)
+	attributes["suggestionBefore"] = string(encoded)
+	return attributes, true
+}
+
+// suggestedMarksIn is the formatting each formatting suggestion in a block
+// suggests, all of what its words take.
+func suggestedMarksIn(text *crdt.YText) map[string]map[string]any {
+	marks := map[string]map[string]any{}
+	for _, run := range suggestionTextRuns(text) {
+		kind, id := run.suggestion()
+		if kind != textSuggestionFormat {
+			continue
+		}
+		raw, _ := run.Attributes["suggestionBefore"].(string)
+		for mark, was := range textSuggestionBefore(raw) {
+			if marks[id] == nil {
+				marks[id] = map[string]any{}
+			}
+			switch value := run.Attributes[mark]; {
+			case value != nil:
+				marks[id][mark] = value
+			case marks[id][mark] != nil:
+			default:
+				marks[id][mark] = false
+				if _, setting := was.(string); setting {
+					marks[id][mark] = ""
+				}
+			}
+		}
+	}
+	return marks
+}
+
 // suggestFormat suggests formatting over a range; the author's own
-// suggested text in it takes the formatting as it is.
+// suggested text in it takes the formatting as it is, and their own
+// suggested formatting takes it in (suggestionReformatted).
 func suggestFormat(
 	transaction *crdt.Transaction, text *crdt.YText, runs []suggestionTextRun,
 	start, end int, marks crdt.Attributes, newID string, own suggestionOwner,
@@ -400,8 +471,16 @@ func suggestFormat(
 			}
 			text.Format(transaction, from, to-from, attributes)
 			edit.Changed = true
-		case kind == textSuggestionInsert && own(id, kind):
-			text.Format(transaction, from, to-from, marks)
+		case (kind == textSuggestionInsert || kind == textSuggestionFormat) && own(id, kind):
+			attributes := marks
+			if kind == textSuggestionFormat {
+				reformatted, changes := suggestionReformatted(run.Attributes, marks)
+				if !changes {
+					continue
+				}
+				attributes = reformatted
+			}
+			text.Format(transaction, from, to-from, attributes)
 			if !slices.Contains(edit.Revised, id) {
 				edit.Revised = append(edit.Revised, id)
 			}

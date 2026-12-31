@@ -3,6 +3,7 @@ import { script } from "./light.js";
 import { bookLooks, looksFromRight, markFormats, partText } from "./light-looks.js";
 import { bookOf, digitWidth, sheetFormats, sheetParts, showUnreadable } from "./light-sheet-book.js";
 import { afterFrame, sheetGrid } from "./light-sheet-grid.js";
+import { copiesCells } from "./light-sheet-copied.js";
 import { linkOf } from "./light-sheet-links.js";
 import { saysMore } from "./light-sheet-parts.js";
 import { readyMore } from "./light-ready.js";
@@ -67,6 +68,7 @@ export async function showXLSX(data, say, root, tabs, csvName = null, office = f
     columnWidth: formats.get(name)?.columnWidth ?? charsWide(root.dataset.extent === "used" ? USED_COLUMN_CHARS : DEFAULT_COLUMN_CHARS, digit),
     rowPoints: formats.get(name)?.rowPoints ?? DEFAULT_ROW_POINTS,
     rowsFixed: formats.get(name)?.rowsFixed ?? false,
+    stays: formats.get(name)?.stays,
   });
   root.classList.add("xlsx");
   const cellName = Object.assign(document.createElement("input"), { className: "cellName", readOnly: true, tabIndex: -1 });
@@ -143,13 +145,13 @@ export async function showXLSX(data, say, root, tabs, csvName = null, office = f
     onIt?.over(view);
     // What a page asks of the sheet shown: the sheet is drawn only as far as it was scrolled, so the page looks in
     // what it holds (find, and holds: whether any cell has words), has a cell drawn to show it (reach), and shows
-    // where a cell links (link).
+    // where a cell links (link). The cells chosen are told by the one chosen first, the range they are and their words.
     const [mine, over] = [view, onIt];
     const drawUsed = async (atOnce) => {
       await mine.drawUsed(atOnce);
       await over?.drawAll?.();
     };
-    root.sheetRead = { find: view.find, cell: view.cell, reach: view.reach, holds: view.holds, drawUsed, drawOver: () => over?.drawAll?.(), chosen: view.chosen,
+    root.sheetRead = { find: view.find, cell: view.cell, reach: view.reach, holds: view.holds, drawUsed, drawOver: () => over?.drawAll?.(), chosen: view.chosen, range: view.range, copied: view.copied,
       link: (r, c) => linkOf(XLSX, book, sheetShown(), shown, r, c) };
     view.zoom(zoom);
     choose(null);
@@ -189,6 +191,7 @@ export async function showXLSX(data, say, root, tabs, csvName = null, office = f
   };
   // A workbook that can't be read keeps the sheet's frame and its bar with no sheets, round its notice.
   if (!book) showUnreadable(grid, say);
+  if (office) copiesCells(root, () => view?.copied());
   open(names[0]);
   void afterFrame().then(drawnFirst);
   void worked.then((given) => given.size && view?.redraw?.((r) => sheetShown()?.["!data"]?.[r]?.some((cell) => given.has(cell))));

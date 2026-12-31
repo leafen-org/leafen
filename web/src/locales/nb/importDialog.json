@@ -52,7 +52,7 @@
     "items": [
       "Åpne app.notion.com/developers/connections («Utviklertilkoblinger» i Notions utviklerverktøy), og logg inn på Notion hvis den spør. Bare en eier av det Notion-arbeidsområdet kan opprette en tilkobling (i Business og Enterprise kan eiere også la medlemmer gjøre det), så hvis du ikke er eier, ber du en eier om å opprette den.",
       "Hvis listen allerede har en tilkobling du har laget for Leafen tidligere, åpner du den i stedet for å opprette en ny (en du ikke lenger bruker, kan slettes i «Faresonen» på tilkoblingens side). Hvis ikke, klikker du på «Ny tilkobling», skriver inn et navn som Leafen i «Tilkoblingsnavn», passer på at «Utviklingsarbeidsområde» er arbeidsområdet som skal flyttes (det kan ikke endres senere), lar «API-token» stå under «Autentiseringsmetode», lar «Utløp for token» stå på «Ingen utløpsdato» og klikker på «Opprett tilkobling». Et token som utløper, stopper «Importer endringene på nytt» senere. Å opprette en tilkobling innebærer at du godtar Notions utviklervilkår.",
-      "På tilkoblingens side åpner du «Innholdstilgang» og klikker på «Rediger tilgang». I vinduet som åpnes, ligger sider i grupper (teamområdene dine, sider som er delt med deg, dine private sider): åpne hver gruppe, merk av de øverste sidene som skal flyttes, og klikk på «Lagre». Sider under dem blir med.",
+      "På tilkoblingens side åpner du «Innholdstilgang» og klikker på «Rediger tilgang». I vinduet som åpnes, ligger sider i grupper (teamområdene dine, sider som er delt med deg, dine private sider): åpne hver gruppe, merk av de øverste sidene som skal flyttes, og klikk på «Lagre». Sider under dem blir med. En side som er fjernet for seg selv fra denne tilkoblingen, blir ikke med, og hvis den er en rad i en database, sier ikke Notion fra om det, og da kan Leafen kanskje ikke fortelle deg at den mangler.",
       "Tilbake i «Konfigurasjon» merker du av for «Les innhold» og «Les kommentarer» under «Funksjoner» (uten «Les kommentarer» kommer ingen kommentarer). Leafen leser bare, så «Oppdater innhold», «Sett inn innhold» og «Sett inn kommentarer» kan være slått av. Under «Brukerfunksjoner» velger du «Les brukerinformasjon, inkludert e-postadresser» (slik at personer i Notion kobles til Leafen-medlemmer via e-post og kan inviteres). Kopier deretter tokenet (ntn_…) med kopieringsknappen ved siden av «API-token». Hvis det står «Utløper …» under tokenet, setter du først «Utløp for nytt token» til «Ingen utløpsdato» og lager et nytt token med oppdateringsknappen ved siden av."
     ],
     "token": "Legg deretter tokenet i feltet «Notion API-token» nedenfor."
@@ -145,12 +145,18 @@
     "filesAllIn": "Filene som ikke kom inn, er på plassene sine nå.",
     "someFailed_one": "{{failed}} av {{total}} kom ikke inn.",
     "someFailed_other": "{{failed}} av {{total}} kom ikke inn.",
+    "someIn_one": "{{count}} kom inn.",
+    "someIn_other": "{{count}} kom inn.",
     "unfinished": "Importen av «{{names}}» ble ikke fullført – {{imported}} av {{total}} er importert. Velg de samme filene til samme sted på nytt for å importere de resterende {{remaining}}.",
     "unfinishedSending": "Importen av «{{names}}» ble ikke fullført – sendingen stoppet ved {{imported}} av {{total}}, så ingenting er importert ennå. Velg de samme filene til samme sted på nytt for å sende de resterende {{remaining}} og importere dem.",
     "endedShort": "{{imported}} av {{total}} er importert. Velg de samme filene til samme sted på nytt for å importere de resterende {{remaining}}.",
     "title_one": "{{count}} fil å importere",
     "title_other": "{{count}} filer å importere",
     "lossNote": "Hver fil blir en egen side (en CSV blir en egen database), og en ZIP beholder mappene som sider. Formatering, lenker, tabeller og bilder beholdes; farger, kommentarer og sideoppsett beholdes ikke.",
+    "reading": "Leser filene …",
+    "nothingInZip": "Denne ZIP-filen har ingen filer å importere.",
+    "noPages": "Ingen av disse filene kan bli en side, så ingenting ble importert.",
+    "pdfOnItsOwn": "Ta en PDF ut av ZIP-filen og importer den for seg selv for å gjøre den til en side.",
     "start": "Importer alle",
     "pending": "Venter",
     "converting": "Konverterer",
@@ -263,6 +269,8 @@
       "page_link_other": "{{count}} sidelenker – {{why}}",
       "database_template_one": "{{count}} databasemal – {{why}}",
       "database_template_other": "{{count}} databasemaler – {{why}}",
+      "row_one": "{{count}} rad – {{why}}",
+      "row_other": "{{count}} rader – {{why}}",
       "what": {
         "page": "Side",
         "page_or_database": "Side eller database",
@@ -271,6 +279,7 @@
         "synced_block": "Synkronisert blokk",
         "page_link": "Sidelenke",
         "database_template": "Databasemal",
+        "row": "Rad",
         "block": "Blokk"
       },
       "why": {
@@ -304,13 +313,14 @@
         "database_unavailable": "en database som Notion ikke ga, eller der kilden ikke kom med",
         "linked_source_outside": "viser en database som denne importen ikke tok med – importer med den databasen inkludert, så følger den med",
         "linked_source_outside_named": "viser «{{source}}», en database som denne importen ikke tok med – importer med den databasen inkludert, så følger den med",
-        "linked_source_unavailable": "Notion ga ikke denne tilkoblingen databasen den viser",
+        "linked_source_unavailable": "Notion ga ikke denne tilkoblingen den opprinnelige databasen for denne visningen",
         "view_type_unsupported": "et visningsoppsett Leafen ikke har",
         "object_name_ambiguous": "flere rader har samme navn, så den ble ikke koblet",
         "view_setting_omitted": "enkelte visningsinnstillinger kom ikke med",
         "view_property_unresolved": "en visning som peker på en egenskap som ikke kom med",
         "stale_hidden_view_property_setting_ignored": "utelot en skjult innstilling for en egenskap som er borte",
         "view_row_order_unavailable": "Notion gir ikke en rekkefølge som er satt for hånd",
+        "view_subitems_not_said": "det finnes en relasjon som ligner den for underelementer, men Notion sier ikke om underelementer er slått på – hvis du brukte dem, slår du på Underelementer i Flere innstillinger for databasen i Leafen og velger relasjonen",
         "view_subitems_relation_unknown": "Notion oppgir ikke hvilken relasjon som styrer underelementene – slå på Underelementer under Flere innstillinger for databasen i Leafen, og velg den",
         "property_values_preserved": "beholdt som tekst slik Notion viste det, etter valget i planen",
         "page_not_given": "utelatt, fordi Notion ikke ga denne tilkoblingen tilgang",
@@ -318,7 +328,8 @@
         "moved_not_given": "Notion ga ikke denne tilkoblingen tilgang denne gangen; står slik det ble flyttet",
         "synced_block_not_given": "utelatt, fordi Notion ikke ga denne tilkoblingen originalen",
         "link_target_not_given": "utelatt, fordi Notion ikke ga denne tilkoblingen siden lenken går til",
-        "template_not_given": "utelatt, fordi Notion ikke ga denne tilkoblingen tilgang"
+        "template_not_given": "utelatt, fordi Notion ikke ga denne tilkoblingen tilgang",
+        "row_not_given": "andre rader har relasjoner til dem, men de er utelatt, fordi Notion ikke ga denne tilkoblingen tilgang til dem"
       }
     },
     "notGiven_one": "Ikke gitt til denne tilkoblingen av Notion: {{count}} – se på det før du avslutter Notion.",
@@ -370,7 +381,18 @@
     "formValues_one": "{{count}} verdi skrevet inn i et skjemafelt ble ikke importert",
     "formValues_other": "{{count}} verdier skrevet inn i skjemafelt ble ikke importert",
     "pdfParts_one": "{{count}} del av en PDF kunne ikke leses",
-    "pdfParts_other": "{{count}} deler av en PDF kunne ikke leses"
+    "pdfParts_other": "{{count}} deler av en PDF kunne ikke leses",
+    "otherFiles_one": "{{count}} fil ble ikke en side",
+    "otherFiles_other": "{{count}} filer ble ikke sider",
+    "automationsToChoose_one": "{{count}} automatisering kom med på pause: velg følgende på nytt, og slå den deretter på",
+    "automationsToChoose_other": "{{count}} automatiseringer kom med på pause: velg følgende på nytt, og slå dem deretter på",
+    "buttonsToChoose_one": "{{count}} knapp har handlinger som må velges på nytt",
+    "buttonsToChoose_other": "{{count}} knapper har handlinger som må velges på nytt"
+  },
+  "chooseAgain": {
+    "actions_one": "handling {{numbers}}",
+    "actions_other": "handlinger {{numbers}}",
+    "trigger": "utløseren eller visningen den gjelder for"
   },
   "archive": {
     "targetNotFresh": "En Leafen-fil kan bare importeres til et tomt arbeidsområde. I arbeidsområdemenyen velger du «Nytt arbeidsområde» og deretter «Importer fra en annen Leafen», så importeres den dit.",
@@ -392,6 +414,17 @@
     "copied": "Innholdet i arbeidsområdet er trygt kopiert",
     "leftOut_one": "Alt kom inn bortsett fra {{count}} sted, som er tomt eller enklere enn det var: {{pages}}",
     "leftOut_other": "Alt kom inn bortsett fra {{count}} steder, som er tomme eller enklere enn de var: {{pages}}",
+    "lost": {
+      "icon": "ikon",
+      "cover": "forsidebilde",
+      "style": "stil",
+      "reactions": "reaksjoner",
+      "verification": "bekreftelse",
+      "wiki": "wikiinnstillinger",
+      "times": "datoer",
+      "people": "hvem som opprettet den",
+      "formatting": "tekstformatering"
+    },
     "openFirstPage": "Åpne første side",
     "diagnosticId": "Diagnose-ID: {{id}}",
     "errorDetail": "Teknisk detalj: {{detail}}",
@@ -406,10 +439,14 @@
     "intoWorkspaceBody": "Dette arbeidsområdet har allerede sider, så {{name}} kommer inn som en flytting: velg siden det skal ligge under, og kontroller hva som flyttes – det tar med seg relasjoner og filer. Vil du gjenopprette det i sin helhet som et eget arbeidsområde, oppretter du et nytt arbeidsområde.",
     "intoWorkspaceBodyChoose": "Dette arbeidsområdet har allerede sider, så en Leafen-fil kommer inn som en flytting, under en side du velger, med relasjoner og filer. Vil du gjenopprette den i sin helhet som et eget arbeidsområde, oppretter du et nytt arbeidsområde.",
     "intoWorkspace": "Ta det inn",
+    "againTitle": "Hent inn en Leafen-fil på nytt",
+    "againBody": "Innholdet i {{name}} er hentet inn i <place>{{place}}</place> i dette arbeidsområdet før. Henter du det inn på nytt, legges det som er nytt, til der, og det som er endret i filen, oppdateres. Det du bare har endret her, blir stående. Der filen også er endret, tar filens versjon over, og du får se hvor det skjedde.",
+    "again": "Hent den inn på nytt",
     "moveTitle": "Ta inn en Leafen-fil",
     "moveRefused": "Kunne ikke lese Leafen-filen. Eksporter den på nytt fra Leafen og prøv på nytt.",
     "moveRefusedWhy": "Kunne ikke lese Leafen-filen – {{detail}}. Eksporter den på nytt fra Leafen og prøv på nytt.",
     "notLeafenFile": "Denne ZIP-filen er ikke en Leafen-fil. Hvis en annen app eksporterte den, legger du den i «{{box}}» ovenfor i Importer.",
+    "fileNewer": "Denne filen er laget med en nyere versjon av Leafen, så den kan ikke leses her ennå. Oppdater Leafen på denne serveren, så kan den importeres.",
     "fileDamaged": "Leafen-filen er skadet eller pakket på nytt av et annet program, så den kunne ikke leses. Velg filen slik Leafen eksporterte den, eller eksporter den fra Leafen på nytt.",
     "fileStopped": "Leafen stoppet mens den hentet inn denne filen. Prøv på nytt.",
     "moveEarlierFailed": "Kunne ikke laste inn det som ble importert fra Leafen-filer tidligere",
@@ -420,6 +457,11 @@
     "moveAgain": "Vil du importere på nytt, eksporterer du de samme sidene fra Leafen igjen og velger den filen på Leafen-kortet i Importer."
   },
   "csvWindow": {
+    "notCsv": {
+      "excel": "Dette er en Excel-fil. Lagre den som CSV i Excel og velg den filen.",
+      "spreadsheet": "Dette er et regneark. Eksporter det som CSV fra programmet som laget det, og velg den filen.",
+      "other": "Dette er ikke en CSV-fil. Velg en tabell som er lagret som CSV."
+    },
     "location": "Importsted",
     "searchPages": "Søk etter sider …",
     "searchPagesOrDatabases": "Søk etter sider eller databaser …",
@@ -537,7 +579,16 @@
     "tooMany_other": "Du kan velge opptil {{count}} filer om gangen.",
     "tooLarge": "Hver fil kan være opptil {{size}} MiB.",
     "remove": "Fjern {{name}}",
-    "continue": "Fortsett"
+    "continue": "Fortsett",
+    "linkedNotes": {
+      "markdown": "Disse notatene lenker til hverandre. Flytt dem med Markdown-verktøyene i utvidelsen Importverktøy for å beholde lenkene og bildene. Hvis du fortsetter her, blir [[lenker]] stående som tekst.",
+      "logseq": "Disse notatene lenker til hverandre. Flytt dem med Logseq-verktøyet i utvidelsen Importverktøy for å beholde lenkene og bildene. Hvis du fortsetter her, blir [[lenker]] stående som tekst."
+    },
+    "linkedNotesMove": {
+      "markdown": "Flytt med Markdown-verktøy",
+      "logseq": "Flytt med Logseq-verktøyet"
+    },
+    "linkedNotesInstall": "Installer Importverktøy"
   },
   "history": {
     "planChanged": "Planen er endret. Importerer du på nytt, flyttes tingene slik den nye planen sier.",
@@ -711,7 +762,7 @@
     "phaseStill": "uendret i {{time}} – den fortsetter av seg selv",
     "phaseReadMadeLater": "{{read}}. Leafen lager alt sammen når lesingen er ferdig.",
     "phaseReadChangesLater": "{{read}}. Alt fra den siste fullførte flyttingen ({{time}}) er her allerede; når lesingen er ferdig, endres bare det som er endret i Notion.",
-    "tally": "{{made}} opprettet · {{changed}} endret · {{kept}} uendret",
+    "tally": "Når hver blokk også telles med: {{made}} opprettet · {{changed}} endret · {{kept}} uendret",
     "openReport": "Åpne importrapporten",
     "closeAnytime": "Du kan lukke dette vinduet. Importen fortsetter, og innboksen din får beskjed når den avsluttes eller stopper.",
     "stopped": "Importen stoppet.",
@@ -742,6 +793,12 @@
     "draftFailed": "Kunne ikke klargjøre importen. Prøv på nytt.",
     "done": "Import fullført",
     "moved": "Flyttet sider {{pages}} · databaser {{databases}} · rader {{rows}}",
+    "overwritten_one": "{{shown}} sted som også var endret her, ble erstattet av endringen fra kilden",
+    "overwritten_other": "{{shown}} steder som også var endret her, ble erstattet av endringene fra kilden",
+    "overwrittenWas": "Før:",
+    "overwrittenWasEmpty": "tomt",
+    "overwrittenMore_one": "{{shown}} til finnes i importrapporten.",
+    "overwrittenMore_other": "{{shown}} til finnes i importrapporten.",
     "movedPlanned": "Planen hadde sider {{pages}} · databaser {{databases}} · rader {{rows}}.",
     "movedFewer": "Det som er færre enn planen, er det Notion ikke ga kjøringen: slettet eller flyttet i Notion etter skanningen, eller en kilde som ikke er delt med denne tilkoblingen.",
     "movedMore": "Det som er mer enn planen, fant kjøringen i tillegg til skanningen: Den leser inne i radenes innhold, der den fant sider og databaser som skanningen ikke fant, eller så er de laget i Notion eller lagt til i denne tilkoblingen etter skanningen.",
@@ -865,14 +922,17 @@
     "stagingName": "Flytting fra {{name}}",
     "bundleRefused": "Kunne ikke importere pakken. Prøv å lage den på nytt i utvidelsen.",
     "bundleRefusedWhy": "Kunne ikke importere pakken – {{detail}}. Fiks det i utvidelsen og lag den på nytt.",
+    "refusalDetails": "Detaljer",
     "bundleUnreadable": "Kunne ikke lese pakkefilen som utvidelsen laget. Prøv å lage den på nytt i utvidelsen.",
     "bundleNotFitting": "Leafen kan ikke importere noen deler av pakken som utvidelsen laget. Lag den på nytt i utvidelsen, og hvis det ikke hjelper, si fra til den som laget utvidelsen.",
     "bundleStopped": "Leafen stoppet mens pakken ble importert. Prøv på nytt.",
     "allRoots": "Velg alle",
     "moreRoots": "Disse ligger også øverst i filen, men ble ikke importert forrige gang. Velg hvilke du vil importere nå.",
     "again": "Importerer på nytt fra den nye pakken",
-    "againLead": "Kjører den forrige planen på nytt: det nye tas inn, det som er endret i {{name}}, oppdateres, og det du har endret i dette arbeidsområdet, beholdes.",
-    "earlier": "Du har flyttet fra dette verktøyet til dette arbeidsområdet før. Hvis du flytter det samme innholdet igjen, fortsetter du den importen; alt annet flyttes separat.",
+    "renamed_one": "{{count}} notat ser ut til å ha fått nytt navn eller blitt flyttet, så det er her to ganger: én gang slik det var, og én gang slik det er nå. Hvis du har lagt til noe i det tidligere notatet, tar du det med over i det senere og flytter det tidligere til papirkurven.",
+    "renamed_other": "{{count}} notater ser ut til å ha fått nytt navn eller blitt flyttet, så hvert av dem er her to ganger: én gang slik det var, og én gang slik det er nå. Hvis du har lagt til noe i et tidligere notat, tar du det med over i det senere og flytter det tidligere til papirkurven.",
+    "againLead": "Kjører den forrige planen på nytt: det nye tas inn, og det som er endret i {{name}}, oppdateres. Det du bare har endret i dette arbeidsområdet, blir stående. Der {{name}} også er endret, tar versjonen derfra over, og du får se hvor det skjedde.",
+    "earlier": "Du har flyttet fra dette verktøyet til dette arbeidsområdet før. Hvis du flytter det samme innholdet igjen, fortsetter du den importen; alt annet flyttes separat. Når importen fortsetter, erstattes det du har endret her, der verktøyets versjon også er endret.",
     "earlierFailed": "Kunne ikke laste inn det som tidligere ble flyttet fra dette verktøyet",
     "driveVaults": "Obsidian-hvelv i Disk",
     "driveVaultsFailed": "Kunne ikke laste inn hvelvene i Disk",
@@ -886,6 +946,7 @@
       "import": "Sjekker og importerer pakken"
     },
     "stagingLead": "Når det er ferdig, vises et utkast over det som flyttes. Dette stedet slettes når importen er fullført.",
+    "stagingLeadAgain": "Når pakken er inne, fortsetter den forrige importen med planen sin. Det midlertidige arbeidsområdet som inneholder pakken, slettes når importen er ferdig.",
     "findTitle": "Finn flere utvidelser",
     "findMore": "Utvidelser som flytter innhold fra andre verktøy",
     "findFirst": "Utvidelser som flytter innhold fra verktøy som Obsidian",

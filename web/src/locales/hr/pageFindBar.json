@@ -3,11 +3,22 @@
     "label": "Pronađi na stranici"
   },
   "input": {
-    "placeholder": "Pronađi ili zamijeni…"
+    "placeholder": "Pronađi ili zamijeni…",
+    "replacement": "Zamijeni s…"
   },
   "actions": {
     "previous": "Prethodno podudaranje",
     "next": "Sljedeće podudaranje",
+    "replace": "Zamijeni",
+    "replaceOne": "Zamijeni",
+    "replaceAll": "Zamijeni sve",
     "close": "Zatvori pretragu"
-  }
+  },
+  "replaced_one": "Zamijenjeno je {{count}} podudaranje.",
+  "replaced_few": "Zamijenjena su {{count}} podudaranja.",
+  "replaced_other": "Zamijenjeno je {{count}} podudaranja.",
+  "replacedLeft_one": "{{count}} podudaranje koje se ovdje ne može zamijeniti, npr. u naslovu ili bazi podataka, ostaje kakvo jest.",
+  "replacedLeft_few": "{{count}} podudaranja koja se ovdje ne mogu zamijeniti, npr. u naslovu ili bazi podataka, ostaju kakva jesu.",
+  "replacedLeft_other": "{{count}} podudaranja koja se ovdje ne mogu zamijeniti, npr. u naslovu ili bazi podataka, ostaju kakva jesu.",
+  "replaceNone": "Ovdje se ništa ne može zamijeniti."
 }

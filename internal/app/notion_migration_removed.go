@@ -7,14 +7,11 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/reearth/ygo/crdt"
-
-	"leafen.org/leafen/internal/countwords"
 )
 
 // What the source deleted, when the same plan runs again (what changed in
@@ -62,12 +59,12 @@ func notionMigrationBlockState(block storedNotionBlock, document *notionYgoDocum
 // recordNotionMigrationBlockStates keeps in the ledger what the run made,
 // then how it left each block it made or changed, with the block's source as
 // it took it (notion_migration_source_change.go), a window a turn, then
-// where it left them (notion_migration_block_place.go); true while more
-// remain.
+// where it left them (notion_migration_block_place.go) and how the source
+// gave them (notion_migration_block_marks.go); true while more remain.
 func recordNotionMigrationBlockStates(app core.App, job storedJob, payload *notionImportJobPayload) (bool, error) {
 	if !payload.LedgerRecorded {
 		payload.LedgerRecorded = true
-		return true, recordNotionMigrationLedger(app, payload.MigrationID, job.ID)
+		return true, recordNotionMigrationLedger(app, payload.MigrationID, job.ID, notionMigrationLedgerRecording{LeftOut: payload.LeftOut})
 	}
 	entries := []struct {
 		SourceID string `db:"source_id"`
@@ -121,7 +118,10 @@ func recordNotionMigrationBlockStates(app core.App, job storedJob, payload *noti
 	if more {
 		return true, nil
 	}
-	return recordNotionMigrationBlockPlaces(app, job, payload)
+	if more, err := recordNotionMigrationBlockPlaces(app, job, payload); err != nil || more {
+		return more, err
+	}
+	return keepNotionMigrationBlockMarks(app, job, payload)
 }
 
 // notionMigrationBlockPresentSQL is whether this run's source still has a
@@ -177,7 +177,7 @@ func (r *durableJobRunner) removeNotionMigrationDeletedBlocks(
 		kept++
 		payload.Touched.Kept.addBlocks(block.PageID, []string{block.ID})
 	}
-	say := pageMentionBlockSayer(r.app, job.Owner, job.WorkspaceID)
+	say := notionMigrationTouchSayer(r.app, job.WorkspaceID)
 	for _, entry := range entries {
 		payload.RemoveCursor = entry.SourceID
 		// The line left where Notion didn't give something is Leafen's own: it
@@ -263,6 +263,9 @@ func (r *durableJobRunner) removeNotionMigrationDeletedBlocks(
 		if !ours {
 			removed += len(taken)
 			payload.Touched.Removed.add(gone)
+			if err := noteNotionMigrationPagesChanged(r.app, payload.MigrationID, job.ID, []string{block.PageID}, false); err != nil {
+				return false, err
+			}
 		}
 	}
 	if removed > 0 || kept > 0 {
@@ -326,8 +329,8 @@ func notionMigrationRemovable(
 	if err != nil {
 		return nil, false, err
 	}
-	state, err := notionMigrationBlockState(block, document)
-	if err != nil || state != entry.State {
+	untouched, err := notionMigrationBlockAsLeft(block, document, entry.State)
+	if err != nil || !untouched {
 		return nil, false, err
 	}
 	taken := []string{entry.SourceID}
@@ -364,15 +367,17 @@ func notionMigrationRemovable(
 	return taken, true, nil
 }
 
-// forgetNotionMigrationBlocks takes blocks out of a migration's ledger, and
-// out of the run's job, which started from the ledger and gives it back what
-// it holds at the run's end.
+// forgetNotionMigrationBlocks takes blocks out of a migration's ledger, with
+// how their source gave them, and out of the run's job, which started from
+// the ledger and gives it back what it holds at the run's end.
 func forgetNotionMigrationBlocks(app core.App, jobID, migrationID string, sourceIDs []string) error {
 	encoded, err := json.Marshal(sourceIDs)
 	if err != nil {
 		return err
 	}
-	params := dbx.Params{"jobId": jobID, "migrationId": migrationID, "sourceIds": string(encoded)}
+	params := dbx.Params{
+		"jobId": jobID, "migrationId": migrationID, "sourceIds": string(encoded), "given": notionMigrationLedgerBlockSource,
+	}
 	if _, err := app.DB().NewQuery(`
 		DELETE FROM {{leafen_notion_import_mappings}}
 		WHERE [[job_id]]={:jobId} AND [[kind]]='block'
@@ -382,95 +387,10 @@ func forgetNotionMigrationBlocks(app core.App, jobID, migrationID string, source
 	}
 	_, err = app.DB().NewQuery(`
 		DELETE FROM {{leafen_notion_migration_ledger}}
-		WHERE [[migration_id]]={:migrationId} AND [[kind]]='block'
+		WHERE [[migration_id]]={:migrationId} AND [[kind]] IN ('block',{:given})
 			AND [[source_id]] IN (SELECT [[value]] FROM json_each({:sourceIds}))
 	`).Bind(params).Execute()
 	return err
-}
-
-// notionMigrationNotGiven is a page, row, database or database template an
-// earlier run moved that a run's source didn't give. A template is named with
-// its database: a mention of a template's page shows no name. A database
-// stands for its rows, by its name and how many they are.
-type notionMigrationNotGiven struct {
-	Rows     int    `db:"rows"`
-	Whole    bool   `db:"whole"`
-	PageID   string `db:"page_id"`
-	Template bool   `db:"template"`
-	Name     string `db:"name"`
-	Database string `db:"database"`
-}
-
-var notionMigrationNotGivenTemplateText = map[string]string{
-	accountLanguageKo: "%s — %s의 템플릿",
-	accountLanguageEn: "%s — a template of %s",
-}
-
-var notionMigrationNotGivenDatabaseText = map[string]map[string]string{
-	accountLanguageKo: {"one": "%s — 행 %d개", "other": "%s — 행 %d개"},
-	accountLanguageEn: {"one": "%s — %d row", "other": "%s — %d rows"},
-}
-
-// mention names it in a report in the person's language.
-func (item notionMigrationNotGiven) mention(language string) string {
-	if item.Whole {
-		words := notionMigrationNotGivenDatabaseText[language]
-		if words == nil {
-			words, language = notionMigrationNotGivenDatabaseText[accountLanguageEn], accountLanguageEn
-		}
-		name := notionMigrationReportWords(strings.TrimSpace(item.Name))
-		if name == "" {
-			name = notionMigrationFormatsReportText[language]["untitled"]
-		}
-		return countwords.Sprintf(words[cmpOr(map[bool]string{true: "one"}[item.Rows == 1], "other")], name, item.Rows)
-	}
-	if !item.Template {
-		return fmt.Sprintf(`<mention-page url="%s"/>`, item.PageID)
-	}
-	words, known := notionMigrationNotGivenTemplateText[language]
-	if !known {
-		words, language = notionMigrationNotGivenTemplateText[accountLanguageEn], accountLanguageEn
-	}
-	// Its name as the source's words (notionMigrationReportWords).
-	name := notionMigrationReportWords(strings.TrimSpace(item.Name))
-	if name == "" {
-		name = notionMigrationFormatsReportText[language]["untitled"]
-	}
-	if item.Database == "" {
-		return name
-	}
-	return countwords.Sprintf(words, name, fmt.Sprintf(`<mention-page url="%s"/>`, item.Database))
-}
-
-// notionMigrationNotGivenGroupText says many of them at once: the databases,
-// the pages and rows, and the templates.
-var notionMigrationNotGivenGroupText = map[string]map[string]string{
-	accountLanguageKo: {"databases": "데이터베이스 %d개", "pages": "페이지·행 %d개", "templates": "데이터베이스 템플릿 %d개"},
-	accountLanguageEn: {"databases": "%d databases", "pages": "%d pages and rows", "templates": "%d database templates"},
-}
-
-// notionMigrationNotGivenGroups are them as the report names them: the
-// databases, the pages and rows, then the templates, each kind folded under
-// its count.
-func notionMigrationNotGivenGroups(language string, notGiven []notionMigrationNotGiven) []notionMigrationReportGroup {
-	text := notionMigrationNotGivenGroupText[language]
-	if text == nil {
-		text = notionMigrationNotGivenGroupText[accountLanguageEn]
-	}
-	grouping := newNotionMigrationReportGrouping()
-	for _, item := range notGiven {
-		kind := map[bool]string{true: "templates", false: "pages"}[item.Template]
-		if item.Whole {
-			kind = "databases"
-		}
-		grouping.add(kind, item.mention(language), 1)
-	}
-	return grouping.list([]string{"databases", "pages", "templates"}, func(group *notionMigrationReportGroup) {
-		group.Say = countwords.Sprintf(text[group.Key], group.Count)
-		if group.Total == 1 {
-			group.One = group.Items[0]
-		}
-	})
 }
 
 // notionMigrationPagesNotGiven lists the pages, rows and database templates

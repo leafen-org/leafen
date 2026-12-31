@@ -10,6 +10,8 @@
   "unreachableCreatePage": "无法创建页面：无法连接服务器。",
   "unreachableSave": "无法保存更改：无法连接服务器。",
   "backend": {
+    "changedElsewhere": "设置在此期间已在别处被更改，因此本次未保存。请查看当前的设置后再试一次。",
+    "changedElsewhereFirst": "此项在此期间已在别处更改过了。",
     "groupNameTaken": "同名群组已存在。",
     "groupCompanyKept": "这是一个公司群组，由公司目录或服务器管理员维护，无法在工作空间中更改。",
     "workspaceAdminRequired": "需要工作空间管理员权限。",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "身份验证服务商的登录 URL 必须以 https:// 开头。",
     "samlCertificateInvalid": "签名证书必须是一个 PEM 格式的 X.509 证书，以 -----BEGIN CERTIFICATE----- 开头。",
     "samlEnforcementNeedsSso": "在要求使用 SAML 单点登录之前，请先启用它。",
+    "agentWayOutside": "此浏览器是由 AI 智能体登录的，而该智能体在过去一天内读取过外部内容。在这一天结束之前，无法从这里向外发送任何内容，也无法将内容向更多人开放。你可以让智能体来执行此操作，Leafen 会先询问你。或者，退出登录，然后由你自己登录。",
     "legalHoldKeeps": "此项受依法保留保护，因此无法删除。解除保留后即可删除。",
     "memberDeactivated": "此账号在组织中已停用，因此无法添加。需先由组织管理员重新激活。",
     "samlLinkedWorkspaceInvalid": "链接的工作空间必须是该组织的工作空间之一。",

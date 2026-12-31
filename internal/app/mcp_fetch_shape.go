@@ -39,6 +39,8 @@ type notionMCPFetchOutput struct {
 	Title    string                 `json:"title"`
 	URL      string                 `json:"url"`
 	Text     string                 `json:"text"`
+	// Notice says words on the page were imported from outside (outside_reads.go).
+	Notice string `json:"notice,omitempty"`
 	// WorkspaceID is a data source's workspace (mcp_tool_data_source_fetch.go).
 	WorkspaceID string `json:"workspace_id,omitempty" jsonschema:"The workspace holding the data source, to name as workspace_id"`
 	// Icon and Cover are a page's, as the Public API gives them; null when
@@ -123,6 +125,8 @@ type mcpFetchedPage struct {
 	// Deleted marks a page in the trash, as Notion's fetch does
 	// (mcp_fetch_trash.go).
 	Deleted bool
+	// Archived says a page is archived, before it (mcp_fetch_archived.go).
+	Archived string
 }
 
 // mcpFetchedDatabase is what a database's fetch text holds: its data sources'
@@ -144,7 +148,8 @@ type mcpFetchedDatabase struct {
 	// 2026-11-14: "Created database: <database …>…</data-sources>\n</database>").
 	SourcesOnly bool
 	// LeftOut says what of it the reader can't open isn't here, nothing for
-	// one all open (mcp_database_closed_sources.go).
+	// one all open (mcp_database_closed_sources.go), and that it is archived
+	// (mcp_fetch_archived.go).
 	LeftOut []string
 }
 
@@ -380,7 +385,11 @@ func mcpPageFetchText(page mcpFetchedPage) (string, error) {
 	if strings.TrimSpace(page.Content) == "" {
 		content = mcpFetchBlankPage
 	}
-	return mcpFetchPageHead(page.URL, page.AsOf) + fmt.Sprintf(
+	archived := ""
+	if page.Archived != "" {
+		archived = page.Archived + "\n"
+	}
+	return mcpFetchPageHead(page.URL, page.AsOf) + archived + fmt.Sprintf(
 		"<page url=\"%s\"%s%s>\n%s%s\n<properties>\n%s\n</properties>\n<iconMetadata>%s</iconMetadata>\n"+
 			"%s\n</page>%s%s",
 		mcpFetchAttribute(page.URL), emoji, mcpDeletedAttribute(page.Deleted),

@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { PageLayoutTab } from "@/lib/databasePageLayout";
-import { pageHref } from "@/lib/navigation";
-import { usePublicPageHref } from "@/lib/publicPageLinks";
+import { usePageLinkHref } from "@/lib/publicPageLinks";
 import { useRouter } from "@/lib/router";
 import type { DbProperty, Page } from "@/lib/types";
 import { PropertyIcon } from "./PropertyIcon";
@@ -36,8 +35,7 @@ export function RowPageDataTab({ tab, row, context, unloaded }: {
 }) {
   const { t } = useTranslation("rowProperties");
   const router = useRouter();
-  const publicHref = usePublicPageHref();
-  const href = (pageId: string) => publicHref ? publicHref(pageId) : pageHref(pageId);
+  const href = usePageLinkHref();
   const columns: readonly DbProperty[] = [...(context.propsByDatabaseId[tab.dataSourceId] ?? [])]
     .sort((left, right) => Number(right.type === "title") - Number(left.type === "title"));
   const rows = pageLayoutTabRows(tab, row, context);
@@ -57,7 +55,7 @@ export function RowPageDataTab({ tab, row, context, unloaded }: {
         <div key={page.id} className={styles.tabTableRow} role="row" data-row-layout-tab-row={page.id}>
           {columns.map((column) => (
             <span key={column.id} className={styles.tabTableCell} role="cell">
-              {column.type === "title" ? (
+              {column.type === "title" ? !href(page.id) ? plainTitleOf(page) || untitledPageDisplayTitle(page) : (
                 <a href={href(page.id)} onClick={(event) => {
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
                   event.preventDefault();

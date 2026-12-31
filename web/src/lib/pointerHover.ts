@@ -13,6 +13,8 @@ let last: { x: number; y: number } | null = null;
 let movedEvent: Event | null = null;
 // Where the pointer was before its last real move.
 let movedFrom: { x: number; y: number } | null = null;
+// What it moved onto since the last press or key, null while it has not moved since.
+let movedOnto: Element | null = null;
 let watching = false;
 
 // A wheel rolls the page under a still pointer, and the hover tools go with
@@ -87,11 +89,13 @@ function wheel(event: WheelEvent) {
 function remember(event: globalThis.PointerEvent) {
   const moved = event.type === "pointermove" && last !== null && (last.x !== event.clientX || last.y !== event.clientY);
   if (moved) { movedEvent = event; movedFrom = last; }
+  if (moved || event.type !== "pointermove") movedOnto = moved && event.target instanceof Element ? event.target : null;
   if (moved || event.type === "pointerdown") {
     rollerAt = wheeledAt = -Infinity;
     if (still || rolled) { rolled = false; holdStill(null); }
   }
   if (event.type === "pointerdown" && held.size) letHeldRegionsGo();
+  if (event.type === "pointerup") return;
   last = { x: event.clientX, y: event.clientY };
   lastKind = event.pointerType;
 }
@@ -112,9 +116,14 @@ function remember(event: globalThis.PointerEvent) {
  * press (a cover just added): its tools wait for the pointer to move, the
  * head's buttons it stands in staying as they were. A key pressed after a
  * close lets the focus show its tips and the head its buttons again ("keys").
+ * A side peek still sliding out as the pointer went on to a sidebar row, or to
+ * another part whose tools wait, was not over it: `closing`, the layers that
+ * went, tell the parts in them apart, and nothing waits then.
  */
-export function holdHoverUntilPointerMoves(why: "closed" | "came" = "closed") {
+export function holdHoverUntilPointerMoves(why: "closed" | "came" = "closed", closing: ReadonlyArray<Element | null | undefined> = []) {
   if (typeof document === "undefined" || !last || lastKind === "touch") return;
+  if (why === "closed" && movedOnto?.isConnected && !closing.some((layer) => layer?.contains(movedOnto))
+    && (movedOnto.closest(HELD_UNTIL_LEFT) || [...stillParts].some((part) => part.contains(movedOnto)))) return;
   holdStill(why);
   if (why === "closed") holdRegionsUntilLeft(last);
 }
@@ -175,11 +184,13 @@ export function watchPointerMoves() {
   watching = true;
   // On the window, before anything below it reads the event.
   window.addEventListener("pointerdown", remember, { capture: true, passive: true });
+  window.addEventListener("pointerup", remember, { capture: true, passive: true });
   window.addEventListener("pointermove", remember, { capture: true, passive: true });
   window.addEventListener("wheel", wheel, { capture: true, passive: true });
   window.addEventListener("keydown", (event) => {
     rollerAt = event.timeStamp;
     wheeledAt = -Infinity;
+    movedOnto = null;
     if (still === "closed") holdStill("keys");
   }, { capture: true, passive: true });
   document.addEventListener("scroll", pageRolled, { capture: true, passive: true });

@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type { GraphRow } from "../../contentGraph";
+import { whenPressEnds } from "@/lib/whenPressEnds";
 import type { BoardDraft } from "./BoardDraftCard";
 
 /**
@@ -48,6 +49,8 @@ export function useBoardCardDrafts({ addRow, laneRows, draftTitle, titleProperty
   // card before it chosen if it is left empty.
   const draftPlace = useRef<{ before?: string; after?: string; chained: boolean; serial: number }>({ chained: false, serial: 0 });
   const previousDraft = useRef<Promise<GraphRow | null> | null>(null);
+  // The card a press left, drawn till that press is through (endDraft), by the serial it was started with.
+  const leftSerial = useRef<number | null>(null);
   // Cards made one after another with Enter are written in turn, none dropped.
   const draftWrites = useRef<Promise<unknown>>(Promise.resolve());
   const latestAddRow = useRef(addRow);
@@ -90,11 +93,21 @@ export function useBoardCardDrafts({ addRow, laneRows, draftTitle, titleProperty
     draftPlace.current = { before: atTop ? shown[0]?.id : undefined, after: !atTop && whileSearched ? shown.at(-1)?.id : undefined,
       chained: false, serial: draftPlace.current.serial + 1 };
     previousDraft.current = null;
+    // A fresh card, the one the press left still drawn (endDraft).
+    setDraftSerial((serial) => serial + 1);
     startDraftRow(groupKey, laneKey);
   }
+  function closeDraft() { setDraftGroup(null); setDraftRowId(null); }
+  // A press that turned into a drag — a card's, or a box's from the board's empty room — is no press on what stood under
+  // the card it left: that card goes as the drag begins, its row back among the cards a drop counts its place by and a
+  // box chooses. Drawn on, it put a card dropped in its column one place early. A card still being named stays.
+  function letGoLeftDraft() { if (leftSerial.current === draftPlace.current.serial) closeDraft(); }
   // Whatever ends the card, its row keeps the name typed.
-  // `keepEmpty`: an empty card Enter started is made anyway, to be opened.
-  function endDraft(groupKey: string, laneKey: string | undefined, title: string, next = false, keepEmpty = false) {
+  // `keepEmpty`: an empty card Enter started is made anyway, to be opened. `left`: by a press elsewhere or the focus going
+  // on — its name is written at once, while the card stays drawn till that press is through: gone as the button went
+  // down, what stood under it came up, and the first press on "+ 새 페이지" or on a card there reached nothing. One
+  // opened by that press takes its place.
+  function endDraft(groupKey: string, laneKey: string | undefined, title: string, next = false, keepEmpty = false, left = false) {
     const named = title !== (draftTitle(groupKey) ?? "");
     const lazy = !draftRow.current && draftPlace.current.chained;
     const made = draftRow.current ?? (lazy && (named || keepEmpty) ? makeDraftRow(groupKey, named ? title : draftTitle(groupKey) ?? "", laneKey) : Promise.resolve(null));
@@ -108,7 +121,14 @@ export function useBoardCardDrafts({ addRow, laneRows, draftTitle, titleProperty
       };
       if (draftRowId) follows(draftRowId); else void made.then((row) => follows(row?.id), () => undefined);
       draftRow.current = null; setDraftRowId(null); setDraftMadeTitle("");
-    } else { setDraftGroup(null); draftRow.current = null; setDraftRowId(null); previousDraft.current = null; }
+    } else {
+      draftRow.current = null; previousDraft.current = null;
+      const { serial } = draftPlace.current;
+      if (left) {
+        leftSerial.current = serial;
+        whenPressEnds(() => { if (draftPlace.current.serial === serial) closeDraft(); });
+      } else closeDraft();
+    }
     return made.then(async (row) => {
       if (!row) return lazy && previous ? previous.catch(() => null) : null;
       if (named && !lazy) {
@@ -135,10 +155,10 @@ export function useBoardCardDrafts({ addRow, laneRows, draftTitle, titleProperty
       title: draftTitle(groupKey),
       madeTitle: draftMadeTitle,
       templateIcon,
-      onDone: (title, next, escaped) => void endDraft(groupKey, laneKey, title, next).then((row) => { if (row && escaped) choose(row.id); }),
+      onDone: (title, next, escaped) => void endDraft(groupKey, laneKey, title, next, false, !next && !escaped).then((row) => { if (row && escaped) choose(row.id); }),
       onOpen: (title) => void endDraft(groupKey, laneKey, title, false, true).then((row) => { if (row) openRow(row.id); }),
       onMenu: (title, element) => void endDraft(groupKey, laneKey, title, false, true).then((row) => { if (row) openRowMenu(row.id, element); }),
     };
   }
-  return { draftGroup, draftRowId, draftKey, startDraft, draftFor };
+  return { draftGroup, draftRowId, draftKey, startDraft, draftFor, letGoLeftDraft };
 }

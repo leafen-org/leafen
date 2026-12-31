@@ -89,7 +89,7 @@ func peopleAutomationSnapshotEmails(app core.App, snapshots map[string]map[strin
 		Email      string `db:"email"`
 	}{}
 	if err := app.DB().NewQuery(`
-		SELECT [[person]].[[row_id]], [[database]].[[email_property_id]], [[user]].[[email]]
+		SELECT [[person]].[[row_id]], [[database]].[[email_property_id]], ` + accountEmailSQL("user") + ` AS [[email]]
 		FROM {{leafen_workspace_people_rows}} [[person]]
 		JOIN {{leafen_workspace_people_databases}} [[database]] ON [[database]].[[workspace_id]] = [[person]].[[workspace_id]]
 		JOIN {{users}} [[user]] ON [[user]].[[id]] = [[person]].[[user_id]]
@@ -114,12 +114,12 @@ func peopleWebhookEmail(
 	if err != nil || !people {
 		return err
 	}
-	values := map[string]graphRowValue{}
-	if json.Unmarshal([]byte(candidate.runSnapshotJSON()), &values) != nil {
-		return errDatabaseAutomationUnavailable
+	rows := map[string]map[string]graphRowValue{candidate.RowID: {}}
+	if err := peopleAutomationSnapshotEmails(app, rows); err != nil {
+		return err
 	}
 	var email string
-	_ = json.Unmarshal(values[database.EmailPropertyID].Value, &email)
+	_ = json.Unmarshal(rows[candidate.RowID][database.EmailPropertyID].Value, &email)
 	for _, property := range selected {
 		if property.ID == database.EmailPropertyID && email != "" && property.PageValue != nil {
 			property.PageValue["email"] = email

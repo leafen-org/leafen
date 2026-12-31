@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, type ComponentProps, memo, type ReactNode, type RefObject, useEffect, useMemo, useSyncExternalStore } from "react";
+import { Activity, type ComponentProps, memo, type ReactNode, type RefObject, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { popoverRectOf, type PopoverRect } from "@/lib/popoverPlacement";
@@ -35,9 +35,11 @@ import type { RowContextMenuOptions, SelectedRowsMenu } from "./useRowContextMen
 import { useRowDisplayTitle } from "./untitledRowName";
 import { listed } from "@/lib/sentenceGap";
 import { wordAndCharacterCounts } from "@/lib/wordAndCharacterCounts";
-import { useMoveDimmedTip, usePageMoveTip } from "@/lib/dimmedRowTips";
+import { useMoveDimmedTip, usePageMoveTip, useSayDimmed } from "@/lib/dimmedRowTips";
 import { usePageAccessHold } from "@/lib/pageActionAccessContext";
 import { useAheadMenuKey } from "@/lib/aheadMenuKey";
+import { keepsViewChoice } from "./viewChoiceSteps";
+import { escapeForWindowOver } from "./viewWindowEscape";
 
 /** A row's menu as opened: by its row or card, by several rows, or by its open page's "…". */
 export type RowMenuState = {
@@ -105,12 +107,13 @@ const ROW_ITEMS = "[data-row-card], [data-table-row-id], [data-list-row-id], [da
 /**
  * Where ⌘/'s page item menu stands under the row or card, and its "이름 바꾸기"
  * opens: from a card's start, or 8 before a row's first cell as several rows'
- * (TableView); the menu turns over to its `top` (DatabaseRowMenu).
+ * (TableView); the menu turns over to its `top` (DatabaseRowMenu). The move ⌘⇧P opens
+ * stands at the row's own start, none before it.
  */
-export function underItem(element: HTMLElement) {
+export function underItem(element: HTMLElement, beforeRow = 8) {
   const item = element.closest<HTMLElement>(`${ROW_ITEMS}, [data-card-choice]`) ?? element;
   const start = item.querySelector<HTMLElement>("[data-table-cell]");
-  const from = (start ?? item).getBoundingClientRect(), before = start ? 8 : 0;
+  const from = (start ?? item).getBoundingClientRect(), before = start ? beforeRow : 0;
   const { top, bottom } = item.getBoundingClientRect();
   return { left: from.left - before, right: from.right + before, top, bottom };
 }
@@ -134,15 +137,13 @@ const AHEAD_AT = { x: 0, y: 0 };
  * The row menu and what its lines open by the row (in its view), or the
  * menu an open row page's "…" opened (`page`), drawn from the store alone.
  */
-export function RowContextMenuSurface({ store, options, close, onAnalytics, suggesting, returnToRef, analyticsPanel, page = false }: {
+export function RowContextMenuSurface({ store, options, close, onAnalytics, suggesting, returnToRef, page = false }: {
   store: RowMenuStore;
   options: RowContextMenuOptions;
   close: () => void;
   onAnalytics?: (rowId: string) => void;
   suggesting: SuggestingMode;
   returnToRef: RefObject<HTMLElement | null>;
-  /** The view's updates and analytics, shown while no row's own menu is. */
-  analyticsPanel?: ReactNode;
   page?: boolean;
 }) {
   const { t } = useTranslation(["blockHandle", "rowMenu"]);
@@ -180,9 +181,13 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
   // By its key it waits for that access as a menu does (usePageAccessHold): its window stood 59 ms, then went, for one without it.
   const moveHeld = usePageAccessHold(moveByKey?.rowId);
   const moveTip = usePageMoveTip(moveByKey ? [moveByKey.rowId] : menu && !menu.rowPage ? [menu.rowId] : []);
-  const moveRefused = Boolean(moveByKey && moveTip);
-  // Refused, it is let go of: the menu opened next asks about its own row.
-  useEffect(() => { if (moveRefused) store.set({ byRow: null }); }, [moveRefused, store]);
+  const refusedTip = moveByKey ? moveTip : undefined, sayDimmed = useSayDimmed();
+  // Refused, it says why and is let go of: the menu opened next asks about its own row.
+  useEffect(() => {
+    if (!refusedTip) return;
+    sayDimmed(refusedTip);
+    store.set({ byRow: null });
+  }, [refusedTip, sayDimmed, store]);
   // A row's menu is called by the row it was opened on, as its view names it
   // ("새 페이지", a task tracker's "새 작업" when untitled), not by the row open
   // beside the view: every row's read "새 페이지의 데이터베이스 행 작업". The open row's page
@@ -280,11 +285,11 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
     ? cells.properties.find(({ id }) => id === byRow.propertyId) : undefined;
   const renamed = byRow?.kind === "rename" && renameRow ? cells?.row(byRow.rowId) : undefined;
   // "옮기기" by its key: the rows chosen together, or the row, as their menus move them; dimmed there, nothing opens.
-  const keyMoved = !moveByKey || !options.onMove || moveHeld || moveRefused ? undefined
+  const keyMoved = !moveByKey || !options.onMove || moveHeld || refusedTip ? undefined
     : moveByKey.rows ? databaseViewRowsMoveSubject(moveByKey.rows.rowIds, options.viewRow, options.rowPlace, workspaceId)
       : rowMoved(options, moveByKey.rowId, options.viewRowPage?.(moveByKey.rowId)?.title);
   const byRowSurface = !byRow ? null : moveByKey ? (
-    keyMoved ? <DatabaseRowMovePopover subject={{ ...keyMoved, chosen: true }} anchor={{ ...moveByKey.anchor, whole: true }} onClose={closeByRow} /> : null
+    keyMoved ? <DatabaseRowMovePopover subject={{ ...keyMoved, chosen: true }} anchor={{ ...moveByKey.anchor, under: true }} anchorGap={0} onClose={closeByRow} /> : null
   ) : renamed && byRow.kind === "rename" ? (
     // Under the row or card, from its start.
     <PageRenamePopover page={{ ...renamed, icon: renamed.icon ?? "", iconType: renamed.iconType ?? "none" }} title={renamed.title}
@@ -414,14 +419,38 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
     ) : null;
   }
   if (page) return menuSurface;
-  // The view's updates and analytics give way to a row's own menu.
-  return <>{menuSurface}{open ? <PostMenuHalo element={open.element} /> : analyticsPanel}{byRowSurface}</>;
+  return <>{menuSurface}<PostMenuHalo element={open?.element} open={Boolean(open)} />{byRowSurface}</>;
 }
 
-/** A feed chooses none of its posts: the one a menu is open on wears a chosen card's halo until the menu closes (none on a phone, as rowMenuChoosesRow). */
-function PostMenuHalo({ element }: { element: HTMLElement | null | undefined }) {
-  const post = rowMenuChoosesRow() ? element?.closest("[data-feed-post]") : null;
-  return post ? createPortal(<span className={haloStyles.chosen} style={{ inset: 2, borderRadius: 10 }} data-feed-post-menu-halo aria-hidden="true" />, post) : null;
+/**
+ * The updates and analytics of a row's page, which give way to a row's own menu. What holds the view draws them, not the
+ * view with its rows' menu: a chart or a form draws no rows, and a row's page opens over it all the same.
+ */
+export function RowUpdatesPanel({ store, children }: { store: RowMenuStore; children: ReactNode }) {
+  const { menu } = useSyncExternalStore(store.subscribe, store.get, store.get);
+  return menu && !menu.rowPage ? null : children;
+}
+
+/**
+ * The feed post a menu was opened on wears a chosen card's halo, and keeps it as the menu closes, until a press elsewhere or
+ * Escape lets it go as a view's chosen card's does (cardSelection.tsx); none on a phone, as rowMenuChoosesRow.
+ */
+function PostMenuHalo({ element, open }: { element: HTMLElement | null | undefined; open: boolean }) {
+  const [post, setPost] = useState<Element | null>(null);
+  const opened = open ? rowMenuChoosesRow() ? element?.closest("[data-feed-post]") ?? null : null : post;
+  if (opened !== post) setPost(opened);
+  useEffect(() => {
+    if (!post || open) return undefined;
+    const press = (event: PointerEvent) => { if (!(event.target instanceof Element && keepsViewChoice(event.target))) setPost(null); };
+    const key = (event: KeyboardEvent) => { if (event.key === "Escape" && !escapeForWindowOver(post, event)) setPost(null); };
+    document.addEventListener("pointerdown", press, true);
+    document.addEventListener("keydown", key, true);
+    return () => {
+      document.removeEventListener("pointerdown", press, true);
+      document.removeEventListener("keydown", key, true);
+    };
+  }, [post, open]);
+  return post ? createPortal(<span className={haloStyles.chosen} style={{ inset: 2, borderRadius: 12 }} data-feed-post-menu-halo aria-hidden="true" />, post) : null;
 }
 
 /** A row's page to move. Read or not, "옮기기" opens the pages' move: until the row's page is read, with the row as its view holds it. */

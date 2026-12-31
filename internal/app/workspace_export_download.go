@@ -35,6 +35,17 @@ func (r *durableJobRunner) downloadWorkspaceExport(event *core.RequestEvent) err
 	} else if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeWorkspaceExportReadFailed, "Couldn't read the export.", err)
 	}
+	stored, err := loadStoredJob(event.App, jobID, user.Id)
+	refusal := ""
+	if err == nil {
+		refusal, err = widerExportRefusal(event.App, stored)
+	}
+	if err != nil {
+		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeWorkspaceExportReadFailed, "Couldn't read the export.", err)
+	}
+	if refusal != "" {
+		return apiError(event, http.StatusForbidden, errorCodeUserKeyScope, refusal)
+	}
 	artifact, file, err := openWorkspaceExportArtifact(event.App, jobID, user.Id, workspaceID)
 	if err != nil {
 		return apiError(event, http.StatusConflict, errorCodeWorkspaceExportArtifactInvalid, "Couldn't check the export file.")

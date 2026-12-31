@@ -82,7 +82,7 @@ func untitledFullPageDatabaseSourceTitlesAsRead(
 	titles := make(map[string][]databaseSourceTitle, len(sources))
 	for id, names := range sources {
 		for _, name := range names {
-			titles[id] = append(titles[id], databaseSourceTitle{Title: publicNameAsRead(closer, name.Title, name.Spans), Linked: name.Linked})
+			titles[id] = append(titles[id], databaseSourceTitle{Title: databaseNameAsRead(closer, name.Title, name.Spans), Linked: name.Linked})
 		}
 	}
 	return titles, err

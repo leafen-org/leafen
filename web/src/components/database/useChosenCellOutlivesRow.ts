@@ -8,8 +8,10 @@ import { carriedChoiceOf, carriedLine, dropCarriedChoice, tableCarriesChoice } f
 import { groupLineKept } from "./groupLineKept";
 import { useViewSwitchLetsGo } from "./viewPanel";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { holdForChosenRow, rowHoldsCellFocus } from "@/lib/chosenItemFocus";
 
-type Place = { line: string; row: number; column: number; cell: HTMLElement };
+// `forRow`: the cell holds the focus for its table's chosen rows, itself not chosen (chosenItemFocus.ts).
+type Place = { line: string; row: number; column: number; cell: HTMLElement; forRow: boolean };
 
 // How long a choice handed back by a closing picker may still be put back on
 // its line: the picker gives the focus back within a frame or two.
@@ -22,7 +24,8 @@ function chooseLine(focus: { readonly current: (row: number, column: number) => 
 }
 
 // The cell of a place whose row was drawn anew takes the focus again without rolling the page to it, kept drawn
-// (`keep`) where a long table would leave its line undrawn.
+// (`keep`) where a long table would leave its line undrawn. A chosen row's title cell takes it for its row still
+// (holdForChosenRow): a row someone else sent to another group let its choice go, and Delete emptied its title.
 function chooseAgain(gridRef: RefObject<HTMLElement | null>, place: Place, keep: (line: string) => void) {
   const { line, column } = place;
   let frames = 0;
@@ -30,6 +33,9 @@ function chooseAgain(gridRef: RefObject<HTMLElement | null>, place: Place, keep:
     const focused = document.activeElement;
     if (focused && focused !== document.body && focused.isConnected) return;
     const cell = cellOnNamedLine(gridRef.current, line, column);
+    if (cell) holdForChosenRow(cell);
+    // The rows it held the focus for let go meanwhile, it isn't chosen in their place.
+    if (cell && place.forRow && !rowHoldsCellFocus(cell)) return;
     if (cell) cell.focus({ preventScroll: true });
     else if ((frames += 1) < 10) {
       if (frames === 1) keep(line);
@@ -59,7 +65,11 @@ function chooseAgain(gridRef: RefObject<HTMLElement | null>, place: Place, keep:
  * cell whose editor or picker closed with the cell's row instead, on the line
  * under it after Enter (tableChoiceCarried.ts); a value cleared on the chosen
  * cell or a step back keeps the line there too. A cell left by a press or a
- * key elsewhere hands nothing on.
+ * key elsewhere hands nothing on. Nor does a title cell holding the focus for
+ * its table's chosen rows, itself not chosen: the focus stays on its own row
+ * wherever that now stands, and goes with it — a row chosen from its menu and
+ * trashed handed the choice to the row that came onto its line, and the next
+ * letter was written over that one's title.
  * `lines` are the rows' lines shown, in order (viewGroupLines.ts): a row
  * under two groups stands on two.
  *
@@ -102,15 +112,15 @@ export function useChosenCellOutlivesRow(
       // check below compares, as it does for a row sent up past the others.
       if (cell && event.target === cell && chosen.current?.cell === cell) return;
       const line = cell?.closest("[data-table-line]")?.getAttribute("data-table-line");
-      const at = cell && line ? { line, row: cellLine(cell), column: Number(cell.dataset.colIndex), cell } : null;
-      if (at) last.current = at;
+      const at = cell && line ? { line, row: cellLine(cell), column: Number(cell.dataset.colIndex), cell, forRow: event.target === cell && rowHoldsCellFocus(cell) } : null;
+      if (at) last.current = at.forRow ? null : at;
       const place = at && event.target === cell ? at : null;
       chosen.current = place;
       const pin = pinned.current;
       pinned.current = null;
       // A table carrying the choice with its row gives it back where the row stands. The focus comes back to the
       // row's cell, or, its row drawn anew under another group, to the cell on the line it stood on.
-      if (!place || !pin || pin.until < performance.now() || pin.place.column !== place.column
+      if (!place || place.forRow || !pin || pin.until < performance.now() || pin.place.column !== place.column
         || (pin.place.line !== place.line && pin.place.row !== place.row) || pin.to === place.row || carriedChoiceOf(grid)) return;
       // A group its row left empty went with it: none is chosen.
       if (pin.to < 0) place.cell.blur();
@@ -127,6 +137,9 @@ export function useChosenCellOutlivesRow(
     };
     // A press, or a key that moves on, is the person's own choice.
     const unpin = (event: Event) => {
+      // Pressed, a cell holding the focus for its row is chosen as any other (holdForRow).
+      const held = chosen.current;
+      if (held?.forRow && event.type === "pointerdown" && event.target instanceof Node && held.cell.contains(event.target)) held.forRow = false;
       if (event instanceof KeyboardEvent && (event.key === "Escape" || fieldEnter(event))) return;
       pinned.current = null;
       dropCarriedChoice(grid);
@@ -192,7 +205,7 @@ export function useChosenCellOutlivesRow(
       // Read by its row's line: the rows' places are written later in this drawing (chooseLine).
       const line = lines[carriedTo], column = Number(carry.column);
       const cell = grid.querySelector<HTMLElement>(`[data-table-line="${CSS.escape(line)}"] [data-table-cell][data-col-index="${column}"]`);
-      if (cell && document.activeElement === cell) chosen.current = last.current = { line, row: carriedTo, column, cell };
+      if (cell && document.activeElement === cell) chosen.current = last.current = { line, row: carriedTo, column, cell, forRow: false };
       else chooseLine(focus, carriedTo, column);
       return;
     }
@@ -200,6 +213,15 @@ export function useChosenCellOutlivesRow(
     if (left && (!left.cell.isConnected || lines[left.row] !== left.line)) {
       chosen.current = null;
       const focused = document.activeElement;
+      if (left.forRow) {
+        const to = lineNow(left.line, lines);
+        if (to < 0) { if (focused === left.cell) left.cell.blur(); return; }
+        left.row = to;
+        left.line = lines[to];
+        if (focused === left.cell) chosen.current = left;
+        else if (!focused || focused === document.body || !focused.isConnected) chooseAgain(gridRef, left, keep.current);
+        return;
+      }
       // The focus gone with its row, or the cell holding it moved off its line.
       if ((focused === left.cell || !focused || focused === document.body || !focused.isConnected) && lines.length) {
         const to = groupLineKept(left, before, lines);

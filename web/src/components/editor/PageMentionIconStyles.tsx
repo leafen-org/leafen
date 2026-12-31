@@ -14,6 +14,7 @@ import {
 import { keptFurther, MentionImageIconRule, mentionedNow, useMentionedIds, useMentionWindow } from "./mentionedOnScreen";
 import { DataSourceMentionStyles, SHOWN_DATA_SOURCES, shownDataSourceIdOf } from "./DataSourceMentionStyles";
 import { dataSourceMentionAddress } from "@/lib/dataSourceMentionNames";
+import { archivedPageIds } from "@/lib/pageArchive";
 import { listEditsOf, pageMapOf } from "@/lib/pageIndex";
 import { i18next } from "@/i18n";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
@@ -260,7 +261,7 @@ function keep(pages: readonly MentionIconPage[], next: TitleMaps) {
  * and how those the list lacks stand to their reader, asked on the open page (`pageId`, useMentionReach.ts).
  */
 export function PageMentionIconStyles({ pages, trashedPages = [], session, workspaceId, pageId }: {
-  pages: readonly MentionIconPage[];
+  pages: readonly Page[];
   /** The workspace's pages in the trash, whose mentions say so. */
   trashedPages?: readonly MentionIconPage[];
   session?: Session;
@@ -284,7 +285,7 @@ export function PageMentionIconStyles({ pages, trashedPages = [], session, works
   const { t } = useTranslation("pageView");
   const trashedLabel = t("inTrashTopBarTitle");
   const ruled = useMentionedFirst(iconPages, mentioned);
-  const css = useMemo(() => pageMentionIconCss(ruled, trashedLabel), [ruled, trashedLabel]);
+  const css = useMemo(() => pageMentionIconCss(ruled, trashedLabel, archivedPageIds(pages)), [pages, ruled, trashedLabel]);
   const pictured = useMemo(() => iconPages.filter((page) => !page.inTrash && mentioned.has(page.id) && hasImageIcon(page)), [iconPages, mentioned]);
   const picturedNear = useMentionWindow(useMemo(() => pictured.map((page) => page.id), [pictured]), MENTIONED_PAGES, pageIdOf, MENTION_IMAGE_ICON_LIMIT);
   const imagePages = useMemo(() => pictured.filter((page) => picturedNear.has(page.id)), [pictured, picturedNear]);

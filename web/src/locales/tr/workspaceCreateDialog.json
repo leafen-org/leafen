@@ -27,12 +27,15 @@
   "creating": "Oluşturuluyor…",
   "restricted": "Kuruluşunuz, e-posta adresinizin alan adıyla yeni çalışma alanlarını yalnızca sahiplerinin ve yöneticilerinin oluşturmasına izin veriyor. Bir yöneticiden sizi bir çalışma alanına davet etmesini isteyin.",
   "join": {
+    "windowTitle": "Çalışma alanına katıl",
+    "creationKept": "Yalnızca kuruluşunuzun sahipleri ve yöneticileri yeni çalışma alanları oluşturabilir.",
     "title": "Katılabileceğiniz çalışma alanları",
     "members_one": "{{count}} üye",
     "members_other": "{{count}} üye",
     "join": "Katıl",
     "joining": "Katılınıyor…",
     "disabled": "Bu sunucunun ilkesi, çalışma alanlarına üye eklenmesine izin vermiyor.",
+    "closed": "Bu çalışma alanına artık e-postanızın alan adıyla katılınamıyor.",
     "failed": "Çalışma alanına katılınamadı. Tekrar deneyin.",
     "loadFailed": "Katılabileceğiniz çalışma alanları yüklenemedi"
   }

@@ -4,6 +4,7 @@ import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
 import { escapeClosing } from "@/lib/overlayLayer";
 import { SIDE_PEEK } from "@/lib/peekBesideEscape";
 import { holdsPlaced } from "@/lib/popoverLayer";
+import { rowHoldsCellFocus } from "@/lib/chosenItemFocus";
 import { lineRowId } from "./viewGroupLines";
 import { keysReachSurfaceOf } from "../editor/editorScope";
 
@@ -60,6 +61,11 @@ export function choiceStep(all: readonly string[], chosen: ReadonlySet<string>, 
   if (!at.length) return null;
   const next = all[down ? Math.max(...at) + 1 : Math.min(...at) - 1];
   return next ? { ends: { anchor: next, head: next }, ids: [next] } : "out";
+}
+
+/** The item over the first chosen one, or, that one the view's first, the first left once they are gone: where ↑ and ↓ go on from. */
+export function itemOver(all: readonly string[], chosen: ReadonlySet<string>) {
+  return all[all.findIndex((id) => chosen.has(id)) - 1] ?? all.find((id) => !chosen.has(id));
 }
 
 /**
@@ -182,6 +188,12 @@ export function chooseAllInView(root: HTMLElement | null, ownPage: boolean, choo
 /** An item's own parts ⌘A with none chosen goes from as from a chosen one: a row's box or handle, a card or list row, a list row's handle. */
 const VIEW_ITEM_PART = "[data-table-row-select], [data-row-menu-handle], [data-card-choice], [data-card-handle-for]";
 
+/** Whether an item of the view's has the focus, or a part of it, none of it being written in: a chosen cell keeps its own arrows. */
+function heldByItem(target: HTMLElement, root: HTMLElement | null) {
+  return Boolean(root?.contains(target)) && !target.isContentEditable && !target.closest("input:not([type=checkbox]), textarea, select")
+    && (Boolean(target.closest(VIEW_ITEM_PART)) || rowHoldsCellFocus(target));
+}
+
 /**
  * A link that keeps the focus of the press that opened it elsewhere — a cell's
  * address, a bookmark — as the person comes back: ⌘A there is its view's or
@@ -205,7 +217,9 @@ export function chooseInView(holder: Element | null, edge: ViewChoiceIn["edge"])
  * How ↑ and ↓ start a view's choice with nothing chosen: from the page
  * itself, ↓ chooses the first item and ↑ the last on a database that is its
  * page's, a press on its empty room included; after Escape let a choice go,
- * either chooses again the item it ended on (행 3 let go, ↓ chooses 행 3);
+ * either chooses again the item it ended on (행 3 let go, ↓ chooses 행 3), and
+ * after a key sent the chosen to the trash, the one over them (`itemOver`),
+ * the focus still on an item its menu gave it back to as well;
  * and, where `afterBox` says so, ↓ chooses the first item after a box drawn
  * from the view's empty room chose nothing, inline too (a board). An inline
  * view leaves the rest to its page, whose blocks
@@ -262,8 +276,9 @@ export function useViewChoiceStart({ root, order, empty, choose, chooseAll, head
       }
       if ((!down && event.key !== "ArrowUp") || event.shiftKey || event.altKey || event.metaKey || event.ctrlKey
         || event.defaultPrevented || imeComposing(event)) return;
-      if (!onPage) return;
-      const all = latest.current.order(), again = escaped.current;
+      const again = escaped.current;
+      if (!onPage && !(again && target && heldByItem(target, root.current))) return;
+      const all = latest.current.order();
       const next = again && all.includes(again) ? again
         : ownPage || (afterBox && boxed.current && down) ? (down ? all[0] : all[all.length - 1]) : undefined;
       if (!next) return;
@@ -311,7 +326,7 @@ export function useViewChoiceStart({ root, order, empty, choose, chooseAll, head
   return {
     /** A box began in the view's empty room. */
     boxed: () => { boxed.current = true; },
-    /** Escape let the choice go, ending on this item. */
+    /** Escape let the choice go, ending on this item, or a key sent it to the trash, this one over it. */
     escaped: (head: string | undefined) => { escaped.current = head ?? null; },
   };
 }

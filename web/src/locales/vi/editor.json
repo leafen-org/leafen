@@ -1,7 +1,8 @@
 {
   "couldntCreateDatabase": "Không thể tạo cơ sở dữ liệu",
+  "copyRefused": "Không có gì được sao chép: các khối đã chọn quá nhiều hoặc lồng quá sâu. Hãy sao chép từng phần.",
   "pasteRefused": "Nội dung trong khay nhớ tạm quá lớn, lồng quá sâu hoặc không được hỗ trợ. Không có gì được dán. Hãy sao chép một phần nhỏ hơn và thử lại.",
-  "pasteOnDatabasePage": "Chỉ có thể dán những mục được sao chép từ cơ sở dữ liệu này. Để dán nội dung khác, hãy mở một trang và dán vào bên trong.",
+  "pasteOnDatabasePage": "Không thể dán ở đây. Mở một trang và dán vào bên trong.",
   "pasteTooLarge": "Không có nội dung nào được dán: mỗi lần dán được tối đa {{lines}} dòng. Hãy dán thành từng phần hoặc nhập dưới dạng tệp.",
   "pasteLimits": "Xem giới hạn",
   "starter": {

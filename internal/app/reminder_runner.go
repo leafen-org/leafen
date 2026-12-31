@@ -293,6 +293,12 @@ func deliverReminder(ctx context.Context, app core.App, reminder storedDueRemind
 		} else if trashed {
 			return settle()
 		}
+		// Nor does a page of a bundle on its way in (workspace_move_schedules.go).
+		if waits, err := workspaceHoldsBundle(txApp, reminder.WorkspaceID); err != nil {
+			return err
+		} else if waits {
+			return settle()
+		}
 		recipients := []string{}
 		if err := json.Unmarshal([]byte(reminder.RecipientIDsJSON), &recipients); err != nil {
 			return err

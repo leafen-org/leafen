@@ -190,6 +190,12 @@
   "sortCheckedToUnchecked": "İşaretliden işaretsize sırala",
   "propertyAccess": "Özellik erişimi",
   "propertyAccessRestricted": "Erişim kısıtlı",
+  "propertyGivesAccess": {
+    "edit": "{{property}} özelliğinde adı geçen herkes o sayfayı düzenleyebilir.",
+    "comment": "{{property}} özelliğinde adı geçen herkes o sayfayı görüntüleyebilir ve sayfaya yorum yapabilir.",
+    "view": "{{property}} özelliğinde adı geçen herkes o sayfayı görüntüleyebilir.",
+    "waits": "Adı zaten geçen bazı kişiler, bir çalışma alanı sahibinin kendi sayfalarını onlara açmasını hâlâ bekliyor."
+  },
   "propertyNoAccess": "Erişim yok",
   "typeTips": {
     "rich_text": "Biçimlendirebileceğiniz metin. Özetler, notlar ve açıklamalar için idealdir.",

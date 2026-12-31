@@ -24,7 +24,7 @@ func wikiStateRefused(format string, args ...any) error {
 // was told only to load it again).
 var (
 	errWikiRevisionMoved = refuse(errWikiRevisionChanged, "expectedRevision is the page's wikiRevision as GET /pages/{pageId} reads it now "+
-		"(left out while it is 0, before the page was ever a wiki), not its revision or cursor")
+		"(send 0 where it isn't there, before the page was ever a wiki), not its revision or cursor")
 	errVerificationRevisionMoved = refuse(errWikiRevisionChanged, "expectedRevision is the verification's revision as "+
 		"GET /pages/{pageId}/verification reads it now (/pages/{pageId}/databases/{blockId}/verification for a database)")
 )

@@ -26,6 +26,9 @@ func (out *workspaceMoveOut) check(event *core.RequestEvent) error {
 	if !ok {
 		return nil
 	}
+	if held, err := heldBeforeMove(event, code); held {
+		return err
+	}
 	check, _, err := workspaceMoveCheckOf(event.Request.Context(), event.App, authorization, code)
 	if err != nil {
 		return workspaceMoveCheckRefused(event, err)
@@ -52,8 +55,11 @@ func workspaceMoveCheckOf(ctx context.Context, app core.App, authorization works
 			break
 		}
 	}
+	if reached == "" && code.PublicOnly {
+		lastErr = errors.Join(errWorkspaceMoveNotPublic, lastErr)
+	}
 	if reached == "" {
-		return workspaceMoveCheck{}, "", errors.Join(errors.New("no answer"), lastErr, outbound.ToldLater(ctx, asked))
+		return workspaceMoveCheck{}, "", errors.Join(errWorkspaceMoveNoAnswer, lastErr, outbound.ToldLater(ctx, asked))
 	}
 	schema, err := dataSchemaVersion(app)
 	if err != nil {
@@ -72,10 +78,22 @@ func workspaceMoveCheckOf(ctx context.Context, app core.App, authorization works
 			byEmail[strings.ToLower(account.Email)] = account.ID
 		}
 	}
+	suggested := map[string]bool{}
 	for index := range people {
 		people[index].Suggestion = byEmail[strings.ToLower(people[index].Email)]
+		people[index].Self = people[index].ID == authorization.PrincipalID
+		suggested[people[index].Suggestion] = true
 	}
-	pages, _, _, err := countWorkspaceMoveContents(app, authorization.WorkspaceID)
+	// Whoever moves the workspace is most often who made the code, whatever
+	// address they have there: offered that account when no one has it by email.
+	for _, account := range answer.Accounts {
+		for index := range people {
+			if account.Maker && people[index].Self && people[index].Suggestion == "" && !suggested[account.ID] {
+				people[index].Suggestion = account.ID
+			}
+		}
+	}
+	counts, err := countWorkspaceMoveContents(app, authorization.WorkspaceID, nil)
 	if err != nil {
 		return workspaceMoveCheck{}, "", err
 	}
@@ -83,7 +101,20 @@ func workspaceMoveCheckOf(ctx context.Context, app core.App, authorization works
 	if err != nil {
 		return workspaceMoveCheck{}, "", err
 	}
-	return workspaceMoveCheck{To: reached, Release: answer.Release, People: people, Accounts: answer.Accounts, PagesHere: pages, Stays: stays}, reached, nil
+	own, err := workspaceMoveOwnPagesOf(app, authorization)
+	if err != nil {
+		return workspaceMoveCheck{}, "", err
+	}
+	waits, err := workspaceMoveWaitsOf(app, authorization.WorkspaceID)
+	if err != nil {
+		return workspaceMoveCheck{}, "", err
+	}
+	public, err := workspaceMovePublicOf(app, authorization.WorkspaceID)
+	if err != nil {
+		return workspaceMoveCheck{}, "", err
+	}
+	return workspaceMoveCheck{To: reached, Release: answer.Release, People: people, Accounts: answer.Accounts,
+		PagesHere: counts.Pages, Stays: stays, OwnPages: own, Waits: waits, Public: public}, reached, nil
 }
 
 type workspaceMoveAccountsAnswer struct {

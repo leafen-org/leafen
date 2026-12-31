@@ -71,11 +71,7 @@ func authorizeDatabaseRowCommentTarget(
 	if pending {
 		return commentAuthorization{}, databaseRowPageAuthority{}, errDatabaseRowPageNotFound
 	}
-	page, err := authorizeCommentPage(app, actorID, row.ContainerPageID, requirement, "")
-	if isPermissionDenied(err) {
-		// A database page shared on its own takes comments by its share.
-		page, err = authorizeDatabaseRowCommentGrant(app, actorID, row, requirement)
-	}
+	page, err := authorizeDatabaseRowComments(app, actorID, row, sourceInTrash, requirement)
 	if err != nil {
 		return commentAuthorization{}, databaseRowPageAuthority{}, err
 	}
@@ -89,6 +85,31 @@ func authorizeDatabaseRowCommentTarget(
 			Kind: commentTargetDatabaseRow, ID: row.RowID, StoragePageID: row.ContainerPageID,
 		},
 	}, row, nil
+}
+
+// authorizeDatabaseRowComments authorizes comment work on a database page: by
+// the page holding its database, or by a share of its own. One that opens
+// apart from its database (database_rows_apart.go) takes comments by its own
+// role alone, whatever the database gives; in the trash with its data source
+// it opens by the page holding the database, as any item there.
+func authorizeDatabaseRowComments(
+	app core.App, actorID string, row databaseRowPageAuthority, sourceInTrash bool, requirement permissionRequirement,
+) (commentAuthorization, error) {
+	if !sourceInTrash {
+		apart, err := databaseRowsApart(app, []string{row.RowID})
+		if err != nil {
+			return commentAuthorization{}, err
+		}
+		if len(apart) > 0 {
+			return authorizeDatabaseRowCommentGrant(app, actorID, row, requirement)
+		}
+	}
+	page, err := authorizeCommentPage(app, actorID, row.ContainerPageID, requirement, "")
+	if isPermissionDenied(err) {
+		// A database page shared on its own takes comments by its share.
+		return authorizeDatabaseRowCommentGrant(app, actorID, row, requirement)
+	}
+	return page, err
 }
 
 // unreadableCommentRow is why the person can't read a database page whose

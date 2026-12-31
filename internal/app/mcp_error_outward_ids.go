@@ -29,11 +29,13 @@ func mcpOutwardIDs(app core.App, text string) string {
 	text = mcpOutwardDataSourcePattern.ReplaceAllStringFunc(text, func(address string) string {
 		id := address[len(mcpDataSourceURLPrefix):]
 		publicID := ""
+		// One moved from another workspace goes by the ID it had there first (movedNotionObjectIdentity).
 		err := app.DB().NewQuery(`
 			SELECT [[identity]].[[public_id]] FROM {{leafen_data_sources}} [[source]]
 			JOIN {{leafen_notion_object_identities}} [[identity]] ON [[identity]].[[object_kind]] = {:kind}
-				AND [[identity]].[[workspace_id]] = [[source]].[[workspace_id]] AND [[identity]].[[internal_id]] = [[source]].[[id]]
-			WHERE [[source]].[[id]] = {:id} LIMIT 1
+				AND [[identity]].[[internal_id]] = [[source]].[[id]]
+			WHERE [[source]].[[id]] = {:id}
+			ORDER BY [[identity]].[[workspace_id]] = [[source]].[[workspace_id]], [[identity]].[[created]], [[identity]].[[public_id]] LIMIT 1
 		`).Bind(dbx.Params{"id": id, "kind": notionObjectIdentityDataSource}).Row(&publicID)
 		// dropped read: words of an error only; unread, the address stays as written
 		if err != nil || publicID == "" {

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"io/fs"
 	"net/http"
@@ -173,6 +172,24 @@ func webdavBackupStatusError(method string, response *http.Response) error {
 	return webdavBackupAnswered(method, response, nil)
 }
 
+// webdavAnswer is what the server answered a request with, where it isn't
+// what was asked.
+type webdavAnswer struct {
+	method, answered string
+	status           int
+	named            error
+}
+
+func (answer webdavAnswer) Error() string {
+	said := "WebDAV " + answer.method + " answered " + answer.answered
+	if answer.named != nil {
+		said += ": " + answer.named.Error()
+	}
+	return said
+}
+
+func (answer webdavAnswer) Unwrap() error { return answer.named }
+
 func webdavBackupAnswered(method string, response *http.Response, named error) error {
 	_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, 64<<10))
 	response.Body.Close()
@@ -180,10 +197,7 @@ func webdavBackupAnswered(method string, response *http.Response, named error) e
 	if answered == "" {
 		answered = strconv.Itoa(response.StatusCode)
 	}
-	if named == nil {
-		return fmt.Errorf("WebDAV %s answered %s", method, answered)
-	}
-	return fmt.Errorf("WebDAV %s answered %s: %w", method, answered, named)
+	return webdavAnswer{method, answered, response.StatusCode, named}
 }
 
 func (store *webdavBackupStore) MakeDir(relative string) error {

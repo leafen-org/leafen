@@ -35,8 +35,12 @@ func resolvePageReactionsRoute(event *core.RequestEvent) error {
 	if !ok {
 		return err
 	}
+	input := pageReactionResolveInput{}
+	if err := event.BindBody(&input); err != nil {
+		return commentAPIError(event, commentBodyRefused("resolving of reactions", err), persistentWriteComment)
+	}
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
-	response, err := resolvePageReactionsForTarget(event.App, nativePageCommentTarget(pageID),
+	response, err := resolvePageReactionsForTarget(event.App, nativePageCommentTarget(pageID), input,
 		func(txApp core.App) (commentAuthorization, error) {
 			return authorizeCommentPage(txApp, user.Id, pageID, permissionWorkspaceWrite, "")
 		})
@@ -51,11 +55,15 @@ func resolveDatabaseRowPageReactionsRoute(event *core.RequestEvent) error {
 	if !ok {
 		return err
 	}
+	input := pageReactionResolveInput{}
+	if err := event.BindBody(&input); err != nil {
+		return databaseRowCommentAPIError(event, commentBodyRefused("resolving of reactions", err), persistentWriteComment)
+	}
 	target, authorize, ok, err := databaseRowCommentMutationTarget(event, user.Id, strings.TrimSpace(event.Request.PathValue("rowId")))
 	if !ok {
 		return err
 	}
-	response, err := resolvePageReactionsForTarget(event.App, target, authorize)
+	response, err := resolvePageReactionsForTarget(event.App, target, input, authorize)
 	if err != nil {
 		return databaseRowCommentAPIError(event, err, persistentWriteComment)
 	}
@@ -63,10 +71,19 @@ func resolveDatabaseRowPageReactionsRoute(event *core.RequestEvent) error {
 }
 
 // resolvePageReactionsForTarget resolves a page's reactions together, for
-// whoever may react there, and answers with what is left: none.
+// whoever may react there, and answers with what is left, none, and the time
+// they carry. With that time as `undoes` it brings back those alone, beside
+// any given since; one its person has given anew stays as they gave it.
 func resolvePageReactionsForTarget(
-	app core.App, target nativeCommentTarget, authorize func(core.App) (commentAuthorization, error),
+	app core.App, target nativeCommentTarget, input pageReactionResolveInput, authorize func(core.App) (commentAuthorization, error),
 ) (pageReactionResponse, error) {
+	from, to := "", time.Now().UTC().Format(time.RFC3339Nano)
+	if input.Undoes != "" {
+		if _, err := time.Parse(time.RFC3339Nano, input.Undoes); err != nil {
+			return pageReactionResponse{}, commentInvalid("undoes is the resolvedAt a resolving of these reactions answered")
+		}
+		from, to = input.Undoes, ""
+	}
 	if !validCommentIdentifier(target.ID) || !validCommentIdentifier(target.StoragePageID) {
 		return pageReactionResponse{}, commentInvalid("%s", commentIdentifierProblem("the page ID in the path", target.ID))
 	}
@@ -80,19 +97,17 @@ func resolvePageReactionsForTarget(
 			return permissionDenied()
 		}
 		result, err := txApp.DB().NewQuery(`
-			UPDATE {{leafen_page_reactions}} SET [[resolved_at]]={:now}
-			WHERE [[target_kind]]={:kind} AND [[target_id]]={:targetId} AND [[resolved_at]]=''
-		`).Bind(dbx.Params{
-			"now": time.Now().UTC().Format(time.RFC3339Nano), "kind": target.Kind, "targetId": target.ID,
-		}).Execute()
+			UPDATE {{leafen_page_reactions}} SET [[resolved_at]]={:to}
+			WHERE [[target_kind]]={:kind} AND [[target_id]]={:targetId} AND [[resolved_at]]={:from}
+		`).Bind(dbx.Params{"from": from, "to": to, "kind": target.Kind, "targetId": target.ID}).Execute()
 		if err != nil {
 			return err
 		}
-		resolved, err := result.RowsAffected()
+		changed, err := result.RowsAffected()
 		if err != nil {
 			return err
 		}
-		if resolved > 0 {
+		if changed > 0 {
 			if err := advanceCommentPageRevision(txApp, target.StoragePageID); err != nil {
 				return err
 			}
@@ -101,7 +116,10 @@ func resolvePageReactionsForTarget(
 		if err != nil {
 			return err
 		}
-		response = pageReactionResponse{Reactions: reactions, ReactionPlaces: places, Duplicate: resolved == 0}
+		response = pageReactionResponse{Reactions: reactions, ReactionPlaces: places, Duplicate: changed == 0}
+		if changed > 0 {
+			response.ResolvedAt = to
+		}
 		return nil
 	})
 	return response, err

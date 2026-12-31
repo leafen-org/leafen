@@ -11,6 +11,8 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
+
+	"leafen.org/leafen/internal/keptroom"
 )
 
 type administratorOwnedResource struct {
@@ -19,6 +21,7 @@ type administratorOwnedResource struct {
 }
 
 func (r *durableJobRunner) advanceAdministratorAccountCleanup(ctx context.Context, jobID string) error {
+	defer keptroom.MakingRoom()()
 	job, err := loadStoredJob(r.app, jobID, "")
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && job.Status != durableJobStatusQueued) {
 		return nil
@@ -57,6 +60,13 @@ func (r *durableJobRunner) advanceAdministratorAccountCleanup(ctx context.Contex
 		if err := validateAccountDeletionInventory(r.app); err != nil {
 			return r.deferAdministratorAccountCleanup(ctx, job, err)
 		}
+		// Their take links give nothing from here on, and the links' files go
+		// before the rows that name them.
+		if payload.CleanupIndex == 0 {
+			if err := endPersonTakeLinks(r.app, payload.TargetUserID); err != nil {
+				return r.deferAdministratorAccountCleanup(ctx, job, err)
+			}
+		}
 		// The services keep the name and photo the last step clears (service_account_deletion.go).
 		if payload.CleanupIndex >= len(administratorAccountCleanupTables) {
 			if err := tellServicesAccountLeaves(ctx, r.app, payload.TargetUserID); err != nil {
@@ -81,13 +91,7 @@ func inventoryAdministratorAccountOwnership(app core.App, job storedJob, payload
 		if err != nil || payload.Phase != administratorAccountCleanupPhaseInventory {
 			return err
 		}
-		if _, err := txApp.DB().NewQuery(`DELETE FROM {{leafen_administrator_account_cleanup_assignments}}
-			AS [[assignment]] WHERE [[assignment]].[[job_id]]={:jobId} AND [[assignment]].[[status]]<>'completed' AND NOT EXISTS (
-				SELECT 1 FROM {{leafen_workspaces}} [[workspace]] WHERE [[assignment]].[[resource_type]]='workspace'
-					AND [[workspace]].[[id]]=[[assignment]].[[resource_id]] AND [[workspace]].[[workspace_owner]]={:targetId}
-				UNION ALL SELECT 1 FROM {{leafen_organizations}} [[organization]] WHERE [[assignment]].[[resource_type]]='organization'
-					AND [[organization]].[[id]]=[[assignment]].[[resource_id]] AND [[organization]].[[owner]]={:targetId}
-			)`).Bind(dbx.Params{"jobId": current.ID, "targetId": payload.TargetUserID}).Execute(); err != nil {
+		if err := dropAssignmentsGoneElsewhere(txApp, current.ID, payload.TargetUserID); err != nil {
 			return err
 		}
 		resources := []administratorOwnedResource{}
@@ -142,7 +146,14 @@ func inventoryAdministratorAccountOwnership(app core.App, job storedJob, payload
 			if err != nil || changed != 1 {
 				return refusedUnlessStorage(errAdministratorAccountRevision, err)
 			}
-			if total > 0 {
+			// Nor does one go on by itself whose account isn't being deleted
+			// yet: it was to wait for successors, and what it owned went
+			// elsewhere meanwhile.
+			state, err := loadAdministratorAccountState(txApp, payload.TargetUserID)
+			if err != nil {
+				return err
+			}
+			if total > 0 || state.Status != administratorAccountStatusDeleting {
 				payload.Phase = administratorAccountCleanupPhaseAssignments
 				return updateAdministratorAccountCleanupPayload(txApp, current, payload, payload.Revision+1, administratorAccountCleanupWaitingStatus)
 			}
@@ -150,6 +161,19 @@ func inventoryAdministratorAccountOwnership(app core.App, job storedJob, payload
 		}
 		return updateAdministratorAccountCleanupPayload(txApp, current, payload, payload.Revision+1, durableJobStatusQueued)
 	})
+}
+
+// dropAssignmentsGoneElsewhere forgets what a cleanup listed to be handed on
+// that the account owns no more.
+func dropAssignmentsGoneElsewhere(app core.App, jobID, targetUserID string) error {
+	_, err := app.DB().NewQuery(`DELETE FROM {{leafen_administrator_account_cleanup_assignments}}
+		AS [[assignment]] WHERE [[assignment]].[[job_id]]={:jobId} AND [[assignment]].[[status]]<>'completed' AND NOT EXISTS (
+			SELECT 1 FROM {{leafen_workspaces}} [[workspace]] WHERE [[assignment]].[[resource_type]]='workspace'
+				AND [[workspace]].[[id]]=[[assignment]].[[resource_id]] AND [[workspace]].[[workspace_owner]]={:targetId}
+			UNION ALL SELECT 1 FROM {{leafen_organizations}} [[organization]] WHERE [[assignment]].[[resource_type]]='organization'
+				AND [[organization]].[[id]]=[[assignment]].[[resource_id]] AND [[organization]].[[owner]]={:targetId}
+		)`).Bind(dbx.Params{"jobId": jobID, "targetId": targetUserID}).Execute()
+	return err
 }
 
 func (r *durableJobRunner) transferAdministratorAccountWorkspace(ctx context.Context, job storedJob, payload administratorAccountCleanupPayload) error {
@@ -178,7 +202,7 @@ func (r *durableJobRunner) transferAdministratorAccountWorkspace(ctx context.Con
 			return err
 		}
 		if _, err := transferWorkspaceOwnershipInTransaction(txApp, administratorWorkspaceOwnershipTransfer{
-			ActorID: job.Owner, PreviousOwnerID: payload.TargetUserID,
+			ActorID: payload.actor(job), PreviousOwnerID: payload.TargetUserID,
 			OwnerID: assignment.SuccessorUserID.String, WorkspaceID: assignment.ResourceID,
 			RequestID: job.RequestID + ":" + assignment.ResourceID, AdmitSuccessor: true,
 		}); err != nil {
@@ -202,7 +226,7 @@ func transferAdministratorAccountOrganization(app core.App, job storedJob, paylo
 			return err
 		}
 		if err := transferOrganizationOwnershipInTransaction(txApp, administratorOrganizationOwnershipTransfer{
-			ActorID: job.Owner, PreviousOwnerID: payload.TargetUserID,
+			ActorID: payload.actor(job), PreviousOwnerID: payload.TargetUserID,
 			OwnerID: assignment.SuccessorUserID.String, OrganizationID: assignment.ResourceID,
 		}); err != nil {
 			return err
@@ -275,6 +299,17 @@ func cleanupAdministratorAccountData(app core.App, job storedJob, payload admini
 				return err
 			}
 		}
+		for _, item := range administratorAccountUnnamedTables {
+			if _, err := txApp.DB().NewQuery(`UPDATE {{` + item.Table + `}} SET [[` + item.Key + `]] = '' WHERE [[` + item.Key + `]] = {:userId}`).
+				Bind(dbx.Params{"userId": user.Id}).Execute(); err != nil {
+				return err
+			}
+		}
+		// What they opened of what came in shut stays open, by no one named.
+		if _, err := txApp.DB().NewQuery(`UPDATE {{` + heldThingsTable + `}} SET [[opened_by]] = '' WHERE [[opened_by]] = {:userId} AND [[opened_by]] != ''`).
+			Bind(dbx.Params{"userId": user.Id}).Execute(); err != nil {
+			return err
+		}
 		// Nor do the workspaces that kept who they were as a former guest.
 		if _, err := txApp.DB().NewQuery(`UPDATE {{leafen_people_guests}} SET [[name]] = '', [[avatar]] = '', [[email]] = '' WHERE [[user_id]] = {:userId}`).
 			Bind(dbx.Params{"userId": user.Id}).Execute(); err != nil {
@@ -304,7 +339,7 @@ func cleanupAdministratorAccountData(app core.App, job storedJob, payload admini
 		stateResult, err := txApp.DB().NewQuery(`UPDATE {{leafen_administrator_account_states}}
 			SET [[status]]='deleted',[[revision]]=[[revision]]+1,[[updated_by]]={:actorId},[[updated_at]]={:updated}
 			WHERE [[user_id]]={:targetId} AND [[status]]='deleting' AND [[cleanup_job_id]]={:jobId}`).Bind(dbx.Params{
-			"actorId": job.Owner, "updated": now, "targetId": payload.TargetUserID, "jobId": job.ID,
+			"actorId": payload.actor(job), "updated": now, "targetId": payload.TargetUserID, "jobId": job.ID,
 		}).Execute()
 		if err != nil {
 			return err

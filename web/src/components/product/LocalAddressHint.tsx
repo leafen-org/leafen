@@ -5,6 +5,7 @@ import { openServerAdmin } from "@/components/serverAdmin/serverAdminModel";
 import { unreachedIsStartAddress, unreachedPublishedAddress } from "@/lib/serverOrigin";
 import { onServerComputer, serverComputerContext } from "@/lib/serverComputer";
 import type { Session } from "@/types";
+import settings from "@/components/WorkspaceSettingsChrome.module.css";
 import styles from "./LocalAddressHint.module.css";
 import { sentenceGap } from "@/lib/sentenceGap";
 import { WarningIcon } from "@/icons/leafen/automationIcons";
@@ -69,6 +70,23 @@ export function LocalAddressHint({ session, address, className, onLeave, purpose
 function openRemoteAccess(onLeave?: () => void) {
   onLeave?.();
   openServerAdmin({ section: "server-tunnel" });
+}
+
+/**
+ * In place of a QR for another device whose address is this computer's alone,
+ * which no device could open: that outside access comes first, and the button
+ * that goes there — for anyone but the server's administrator, whom to ask.
+ */
+export function OutsideAccessFirst({ session, onLeave }: { session: Session; onLeave?: () => void }) {
+  const { t } = useTranslation("app");
+  const administrator = useServerAdministrator(session);
+  return (
+    <div className={styles.first} data-outside-access-first>
+      <p>{t("localReach.devicesFirst")}</p>
+      {administrator ? <button type="button" className={settings.primaryButton} data-local-address-turn-on onClick={() => openRemoteAccess(onLeave)}>
+        {t("localReach.turnOn")}</button> : <span>{t("localReach.askAdministrator")}</span>}
+    </div>
+  );
 }
 
 type Purpose = "publish" | "form" | "app";

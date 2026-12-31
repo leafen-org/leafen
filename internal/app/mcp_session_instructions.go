@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"strings"
 	"unicode/utf16"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -53,9 +54,7 @@ func mcpPersonalInstructions(app core.App) mcp.Middleware {
 			if authorityErr != nil {
 				return result, err
 			}
-			// The endpoint's rules, with the screens they name in the person's words.
-			base := mcpNativeInstructionsIn(mcpScreenLanguage(app, authority.owner()), serviceToolWords(ctx, app, authority))
-			*instructions = mcpPersonalizedInstructions(ctx, app, authority, base, mcpInstructionsLimit)
+			*instructions = mcpPersonalizedInstructions(ctx, app, authority, mcpInstructionsOf(ctx, app, authority), mcpInstructionsLimit)
 			if isDiscovery {
 				// They name this person's services: only their client keeps them.
 				discovered.CacheScope = "private"
@@ -82,8 +81,14 @@ func mcpPersonalInstructions(app core.App) mcp.Middleware {
 // person asks. A limit of 0 keeps every list whole.
 func mcpPersonalizedInstructions(ctx context.Context, app core.App, authority mcpAuthority, base string, limit int) string {
 	text := base
-	services, servicesShort := mcpServicesNotice(app, authority)
-	apps, appsShort := appAgentInstructions(app, authority)
+	tools := mcpInstructionsTools{&authority}
+	services, servicesShort, apps, appsShort := "", "", "", ""
+	if tools.have("leafen_services", "leafen_service_call") {
+		services, servicesShort = mcpServicesNotice(app, authority)
+	}
+	if tools.have("leafen_app_tools", "leafen_app_call") {
+		apps, appsShort = appAgentInstructions(app, authority)
+	}
 	room := func(parts ...string) int {
 		used := utf16Length(text)
 		for _, part := range parts {
@@ -95,16 +100,20 @@ func mcpPersonalizedInstructions(ctx context.Context, app core.App, authority mc
 	}
 	// Where the connection reaches comes before the rules, by name where the
 	// names fit beside the lists' short lines (mcp_instructions_reach.go).
-	head := mcpServerNameLine(app, authority)
+	move := ""
+	if tools.have("leafen_notion_migration_guide") {
+		move = mcpNotionMoveRule
+	}
+	head := mcpServerNameLine(app, authority, move)
 	if head == "" {
 		// The first line still says where a Notion move starts.
-		head = mcpNotionMoveRule
+		head = move
 	}
 	reach, reachShort := mcpReachLines(authority)
 	if limit > 0 && room(head, reach, servicesShort, appsShort) < 0 {
 		reach = reachShort
 	}
-	text = head + "\n\n" + reach + "\n\n" + base
+	text = strings.TrimSpace(head + "\n\n" + reach + "\n\n" + base)
 	if limit > 0 && room(servicesShort, apps) < 0 {
 		apps = appsShort
 	}
@@ -139,26 +148,31 @@ func utf16Length(text string) int {
 // code and its address, so an agent connected to more than one tells them
 // apart (server_name.go) and knows which one a code it approves is for
 // (server_code.go), and that it is at that address now where the agent
-// reaches it at another (agentAddressNow); and where a Notion move starts.
-func mcpServerNameLine(app core.App, authority mcpAuthority) string {
+// reaches it at another (agentAddressNow); and where a Notion move starts,
+// move, "" for a connection without its tool.
+func mcpServerNameLine(app core.App, authority mcpAuthority, move string) string {
 	settings, err := loadAdministratorSettings(app)
 	// dropped read: words only; unread, the server goes unnamed
 	if err != nil {
 		return ""
 	}
 	// Its name is bounded, so the rules and the lists' short lines still fit.
-	name := []rune(serverDisplayName(settings.ServerName, settings.ServerAlias))
+	// It is the name its person's screens show, or what the agent calls the
+	// server is one they never saw: "서향", not "Daphne", to someone reading Korean.
+	// dropped read: words only; unread, the name reads in English
+	language, _ := accountLanguageCodeIn(context.Background(), app, authority.PrincipalID)
+	name := []rune(serverDisplayNameIn(language, settings.ServerName, settings.ServerAlias))
 	if len(name) > mcpServerNameRunes {
 		name = append(name[:mcpServerNameRunes-1], '…')
 	}
 	code, _ := loadServerCode(app) // dropped read: the line's words only; unread, it names no code
 	origin, _ := mcpServerURL(authority.Resource, "")
-	return mcpServerNameLineFor(string(name), code, origin, agentReachedOrigin(authority.Resource))
+	return mcpServerNameLineFor(string(name), code, origin, agentReachedOrigin(authority.Resource), move)
 }
 
 // mcpServerNameLineFor is that line for a name, a code, an address and the
 // one the agent reaches it at, "" leaving each out.
-func mcpServerNameLineFor(name, code, origin, reached string) string {
+func mcpServerNameLineFor(name, code, origin, reached, move string) string {
 	line := fmt.Sprintf("This Leafen server is named %q", name)
 	if code != "" {
 		line += " (server code " + code + ")"
@@ -169,5 +183,8 @@ func mcpServerNameLineFor(name, code, origin, reached string) string {
 	// Where a Notion move starts follows the address, within the first line's
 	// first 250 or so characters, which Codex alone shows up front
 	// (mcpNotionMoveRule).
-	return line + ". " + mcpNotionMoveRule + " Connected to more than one Leafen server, call it so to the person."
+	if move != "" {
+		move += " "
+	}
+	return line + ". " + move + "Connected to more than one Leafen server, call it so to the person."
 }

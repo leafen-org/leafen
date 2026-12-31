@@ -136,7 +136,8 @@ func readMyTaskCandidates(app core.App, principalID string, workspace workspaceA
 	// a page holding several is judged once (access_memo.go). One whose
 	// tasks' assignees they don't see has no task for them (myTaskSight).
 	app = withAccessMemo(app)
-	sight := newDatabaseValueSight(app, principalID)
+	settings := newSettingsSight(app, principalID)
+	sight := settings.values
 	candidates := []databaseMyTaskSourceWire{}
 	for _, database := range databases {
 		roles := databaseTaskRoles{}
@@ -179,33 +180,30 @@ func readMyTaskCandidates(app core.App, principalID string, workspace workspaceA
 				firstToDo = status.first[0]
 			}
 		}
-		// A status the person doesn't see tells nothing of its options.
-		options := status.wire()
-		if shown, err := sight.property(roles.StatusPropertyID); err != nil {
+		seen, err := settings.optionsOf(roles.StatusPropertyID)
+		if err != nil {
 			return nil, err
-		} else if !shown.Named {
-			options = []databaseMyTaskStatusOptionWire{}
 		}
 		candidates = append(candidates, databaseMyTaskSourceWire{
 			DataSourceID: database.DataSourceID, PageID: database.PageID, Title: database.Title, Icon: database.Icon, IconType: database.IconType,
 			CanEdit: canEdit, Path: path, TitlePropertyID: titleID, AssigneePropertyID: roles.AssigneePropertyID,
 			StatusPropertyID: roles.StatusPropertyID, FirstToDoOptionID: firstToDo, DueDatePropertyID: roles.DueDatePropertyID,
-			StatusOptions: options, CreatedAt: database.Created,
+			StatusOptions: status.wire(seen), CreatedAt: database.Created,
 		})
 	}
 	return candidates, nil
 }
 
-// wire is a status's options as My tasks gathers them into its own status:
+// wire is a status's options the person sees as My tasks gathers them into its own status:
 // each group's in its database's order, the groups in their fixed order (none for a
 // checkbox). The page puts its sources' together, the oldest database's
 // first and an option named alike once (MyTasksDatabaseView statusConfig),
 // whatever order its sources were picked in.
-func (status myTaskStatus) wire() []databaseMyTaskStatusOptionWire {
+func (status myTaskStatus) wire(seen optionsSeen) []databaseMyTaskStatusOptionWire {
 	options := []databaseMyTaskStatusOptionWire{}
 	for group, ids := range status.inGroup {
 		for _, id := range ids {
-			if option, ok := status.options[id]; ok {
+			if option, ok := status.options[id]; ok && seen.sees(id) {
 				options = append(options, databaseMyTaskStatusOptionWire{Name: option[0], Color: option[1], Group: myTaskStatusGroups[group]})
 			}
 		}

@@ -16,6 +16,7 @@ import { discussionLine } from "./discussionListModel";
 import { suggestionFacts } from "./suggestionModel";
 import { SuggestionSummary, wrapSuggestionFace } from "./SuggestionSummary";
 import type { useCommentsPanelController } from "./useCommentsPanelController";
+import { useKeptCommentEdit } from "./useKeptCommentEdit";
 import styles from "./MarginDiscussions.module.css";
 
 type CommentsController = ReturnType<typeof useCommentsPanelController>;
@@ -53,23 +54,22 @@ export function MarginRestingEntry({ comment, thread, controller, userId, canCom
   onStatus?: ProductStatusSink;
 }) {
   const { t } = useTranslation(["commentsPanel", "common"]);
-  const [editDraft, setEditDraft] = useState<TextSpan[] | null>(null);
   const actions = useThreadMenuActions(controller, thread, linkTarget, onStatus);
   const first = comment.id === thread.id;
   const suggestion = suggestionFacts(comment);
   const isOwn = comment.authorId === userId;
   const powers = useCommentPowers(comment, { userId, canComment, openSuggestion: suggestion?.state === null });
   const spans = richTextSpans(comment.body);
-  const edit = () => setEditDraft(spans);
+  const edit = useKeptCommentEdit(userId, comment, spans, powers.edit), editDraft = edit.draft;
   const remove = () => controller.remove(comment);
-  const menu = first
+  const menu = !powers.keep ? [] : first
     ? threadMenuItems(t, {
       comment,
       canEdit: powers.edit && !suggestion && !isReactionThread(comment), canDelete: powers.remove,
-      onEdit: edit, onCopyLink: () => void actions.copyThreadLink(), onThreadState: (change) => void actions.changeThreadState(change), onDelete: remove,
+      onEdit: edit.start, onCopyLink: () => void actions.copyThreadLink(), onThreadState: (change) => void actions.changeThreadState(change), onDelete: remove,
     })
     : replyMenuItems(t, {
-      canManage: powers.edit, canDelete: powers.remove, repliesMuted: !!thread.repliesMuted, onEdit: edit,
+      canManage: powers.edit, canDelete: powers.remove, repliesMuted: !!thread.repliesMuted, onEdit: edit.start,
       onCopyThreadLink: () => void actions.copyThreadLink(), onMuteReplies: (muted) => void actions.changeThreadState({ repliesMuted: muted }), onDelete: remove,
     });
   const canResolve = first && canComment && (canEditPage || isOwn) && !suggestion;
@@ -79,7 +79,7 @@ export function MarginRestingEntry({ comment, thread, controller, userId, canCom
     const next = editedCommentSpans(editDraft, spans, Boolean(files?.changed));
     if (next === null) return;
     if (next) controller.edit(comment, next, files?.changed ? files : undefined);
-    setEditDraft(null);
+    edit.end();
   }
 
   const author = authorLabel(comment, userId, controller.actorProfiles);
@@ -106,7 +106,7 @@ export function MarginRestingEntry({ comment, thread, controller, userId, canCom
       <span className={styles.textIndent} data-files-only={filesOnly || undefined}>{editDraft ? (
         <CommentEditComposer boxed draft={editDraft} workspaceId={comment.workspaceId} pageId={comment.pageId} held={comment.attachments}
           onAttachError={(message) => actions.say(message, "error")}
-          onDraft={setEditDraft} onCancel={() => setEditDraft(null)} onSave={save} />
+          files={edit.files} caret={edit.started} onDraft={edit.change} onCancel={edit.end} onSave={save} />
       ) : <>
         {suggestion ? <span className={styles.text} dir="auto" data-suggestion-summary=""><SuggestionSummary facts={suggestion} /></span>
           : filesOnly ? null : <RestingWords words={words} more={more}>

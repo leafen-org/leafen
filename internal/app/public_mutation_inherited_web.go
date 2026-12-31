@@ -135,10 +135,17 @@ func startPublicShareGraph(app core.App, linkID, rootPageID string, revision int
 }
 
 // leavePublicShareGraphsAbove takes a page whose sharing was just unlinked
-// out of the graphs of the links above it at once, so nothing opens it by
-// them from now; the pages under it follow through the upkeep queue.
+// out of the graphs of the links above it, with the pages under it, in the
+// change's own transaction: from the moment it is made nothing opens any of
+// them by a link or a site above. A page put under it so lately that its
+// position isn't worked out follows through the upkeep queue.
 func leavePublicShareGraphsAbove(app core.App, pageID string) error {
 	params := dbx.Params{"pageId": pageID, "queuedAt": time.Now().UnixMilli()}
+	links := []string{}
+	if err := app.DB().NewQuery(`SELECT [[share_link_id]] FROM {{leafen_public_share_graph_memberships}}
+		WHERE [[page_id]] = {:pageId} AND [[root_page_id]] != {:pageId}`).Bind(params).Column(&links); err != nil {
+		return err
+	}
 	if _, err := app.DB().NewQuery(`
 		INSERT INTO {{leafen_public_share_graph_jobs}} ([[share_link_id]], [[page_id]], [[queued_at]])
 		SELECT [[member]].[[share_link_id]], [[member]].[[page_id]], {:queuedAt}
@@ -150,10 +157,12 @@ func leavePublicShareGraphsAbove(app core.App, pageID string) error {
 	`).Bind(params).Execute(); err != nil {
 		return err
 	}
-	_, err := app.DB().NewQuery(`
-		DELETE FROM {{leafen_public_share_graph_memberships}} WHERE [[page_id]] = {:pageId} AND [[root_page_id]] != {:pageId}
-	`).Bind(params).Execute()
-	return err
+	for _, linkID := range links {
+		if err := dropPublicShareGraphSubtree(context.Background(), app, linkID, pageID); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // joinPublicShareGraphsAbove puts a page whose sharing was just linked again

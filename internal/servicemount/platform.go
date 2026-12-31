@@ -28,13 +28,14 @@ func mountPlatform() {
 	// Each of its apps is installed and removed by itself: the platform isn't turned off as a whole (app.Service's Always).
 	app.RegisterService(app.Service{Name: service.Name, Title: service.Title, Always: true, Prefix: service.Prefix, Routes: service.Routes,
 		Answers: service.Answers, Changes: service.Changes, Delivery: service.Delivery, Departure: service.Departure,
-		AgentAsks: service.AgentAsks, AppQuestion: service.AppQuestion, ToolGroups: service.ToolGroups, AppsInstalled: service.AppsInstalled, UpdateApp: service.UpdateApp,
+		AgentAsks: service.AgentAsks, AgentNames: service.AgentNames, AgentSends: service.AgentSends, AppQuestion: service.AppQuestion,
+		ToolGroups: service.ToolGroups, AppsInstalled: service.AppsInstalled, UpdateApp: service.UpdateApp,
 		Standings:   account.Standings{Opens: service.OpenToCompany},
 		UpdateWaits: service.UpdateWaits, ServerSet: service.ServerSet,
 		AddressAtOutside: service.AddressAtOutside, CalledFromOutside: service.CalledFromOutside,
-		Shutdown: service.Shutdown, AppNames: service.AppNames, AppsReported: service.AppsReported,
+		Shutdown: service.Shutdown, StoreTaken: service.StoreTaken, AppNames: service.AppNames, AppsReported: service.AppsReported,
 		AppOutgrown: service.AppOutgrown, AppPictures: service.AppPictures, AppSlugs: service.AppSlugs, Methods: service.Methods,
-		OpenToAnyone: service.OpenToAnyone, ShortAddress: service.ShortAddress,
+		OpenToAnyone: service.OpenToAnyone, ShortAddress: service.ShortAddress, BringIn: service.BringIn,
 		FrameRoutes: service.FrameRoutes, BuildFiles: service.BuildFiles, Guest: service.Guest,
 		BodyLimits: func() []app.BodyLimit {
 			limits := []app.BodyLimit{}
@@ -46,7 +47,7 @@ func mountPlatform() {
 		AppPasswordPaths: func() []app.AppPasswordPath {
 			paths := []app.AppPasswordPath{}
 			for _, path := range service.AppPasswordPaths {
-				paths = append(paths, app.AppPasswordPath{Path: path.Path, Name: path.Name})
+				paths = append(paths, app.AppPasswordPath{Path: path.Path, Name: path.Name, Wanted: path.Wanted})
 			}
 			return paths
 		}(),

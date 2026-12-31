@@ -11,6 +11,7 @@ import type { Session } from "@/types";
 import { AccountAddDevice } from "./AccountAddDevice";
 import { AccountAgentSignInSwitch } from "./AccountAgentSignInSwitch";
 import { styles } from "./accountSettingsStyles";
+import { connectedByWords } from "@/components/settings/connectionLetIn";
 import { EmptyLineReadFailed } from "@/components/settings/SettingsRowNotice";
 import devices from "./AccountDevices.module.css";
 import type { useAccountSecurity } from "./useAccountSecurity";
@@ -129,6 +130,7 @@ export function AccountDevicesSection({ session, security, notices, onClickCaptu
                       <span>{device?.name ?? t("unknownDevice")}</span>
                       {item.current ? <span className={devices.thisDevice}>{t("thisDevice")}</span> : null}
                       {item.registered ? <span className={devices.registered}>{t("deviceRegistered")}</span> : null}
+                      {item.connectedBy ? <span className={devices.registered} data-account-session-by>{connectedByWords(item.connectedBy, t)}</span> : null}
                     </span>
                   </span>
                 </td>

@@ -12,5 +12,7 @@
   "sendFailed": "无法发送。请再试一次。",
   "cantSee": "无法打开",
   "willShare": "发送后会将其分享给 {{name}}",
+  "willLetComment": "发送后，{{name}} 将可以评论",
+  "willLetEdit": "发送后，{{name}} 将可以编辑",
   "cantShare": "{{name}} 无法打开此内容，且只有拥有全部权限的人才能分享。请让拥有全部权限的人进行分享。"
 }

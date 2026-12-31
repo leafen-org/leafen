@@ -22,6 +22,7 @@ func registerInteractiveAutomationRoutes(event *core.ServeEvent, ygo *pocketBase
 		func(request *core.RequestEvent) error { return executeDatabaseButton(request, ygo) },
 	).Bind(requestBodyLimit(interactiveAutomationMaxBodyBytes))
 	event.Router.GET(apiRoot+interactiveAutomationTargetDatabaseReadPath, readInteractiveAutomationTargetDatabase)
+	event.Router.GET(apiRoot+interactiveAutomationPageButtonsRefusedPath, readPageButtonsRefused)
 }
 
 func executeLegacyTemplate(event *core.RequestEvent, ygo *pocketBaseYgoPersistence) error {

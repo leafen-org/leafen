@@ -3,11 +3,20 @@
     "label": "Zoeken in pagina"
   },
   "input": {
-    "placeholder": "Zoeken of vervangen…"
+    "placeholder": "Zoeken of vervangen…",
+    "replacement": "Vervangen door…"
   },
   "actions": {
     "previous": "Vorige treffer",
     "next": "Volgende treffer",
+    "replace": "Vervangen",
+    "replaceOne": "Vervangen",
+    "replaceAll": "Alles vervangen",
     "close": "Zoeken sluiten"
-  }
+  },
+  "replaced_one": "{{count}} overeenkomst vervangen.",
+  "replaced_other": "{{count}} overeenkomsten vervangen.",
+  "replacedLeft_one": "{{count}} overeenkomst die hier niet kan worden vervangen, bijvoorbeeld in de titel of een database, blijft zoals die is.",
+  "replacedLeft_other": "{{count}} overeenkomsten die hier niet kunnen worden vervangen, bijvoorbeeld in de titel of een database, blijven zoals ze zijn.",
+  "replaceNone": "Hier kan niets worden vervangen."
 }

@@ -90,19 +90,17 @@ func notionMigrationCleanupKey(name string) string {
 	return key.String()
 }
 
-// notionMigrationCleanupLines reads the run's databases for suggestions:
-// each kind a line of the report, the databases it is in folded under it when
-// there are several (notion_migration_report_groups.go).
+// notionMigrationCleanupLines are the suggestions of the run's databases: each
+// kind a line of the report, the databases it is in folded under it when there
+// are several (notion_migration_report_groups.go). Being suggestions, one that
+// would name what is closed to some who read the report is left out (hearing,
+// notion_migration_told.go).
 func notionMigrationCleanupLines(
-	app core.App, jobID, language string, plan notionMigrationPlan, summary notionMigrationSummary, now time.Time,
-) ([]notionMigrationReportGroup, error) {
+	language string, databases []notionMigrationCleanupDatabase, zone *time.Location, hearing *notionMigrationHearing,
+) []notionMigrationReportGroup {
 	text := notionMigrationCleanupText[language]
 	if text == nil {
 		text = notionMigrationCleanupText[accountLanguageEn]
-	}
-	titles := map[string]string{}
-	for _, database := range summary.Databases {
-		titles[notionMigrationSourceKey(database.ID)] = database.Title
 	}
 	list := func(names []string) string {
 		shown := names
@@ -120,28 +118,16 @@ func notionMigrationCleanupLines(
 		grouping.add(kind, countwords.Sprintf(text["item"], place, found), 1)
 		lines[kind] = line
 	}
-	for _, planned := range plan.Databases {
-		if planned.Action != "import" {
-			continue
-		}
-		dataSourceID, err := notionImportMappedID(app, jobID, planned.SourceID, "data_source")
-		if err != nil {
-			return nil, err
-		}
-		if dataSourceID == "" {
+	for _, database := range databases {
+		if !hearing.source(database.DataSourceID) {
 			continue
 		}
 		// Names, titles and options as the source's words (notionMigrationReportWords).
-		name := cmpOr(strings.TrimSpace(planned.Title), titles[notionMigrationSourceKey(planned.SourceID)])
-		if name = strings.TrimSpace(name); name == "" {
+		name := notionMigrationReportWords(database.Name)
+		if name == "" {
 			name = notionMigrationReportText[language]["untitled"]
-		} else {
-			name = notionMigrationReportWords(name)
 		}
-		found, err := notionMigrationCleanupOf(app, jobID, dataSourceID, now)
-		if err != nil {
-			return nil, err
-		}
+		found := database.told(hearing)
 		if len(found.same) > 0 {
 			shown := list(notionMigrationReportWordsEach(found.sameShown(text["times"])))
 			add("same", countwords.Sprintf(text["same"], name, shown), name, shown)
@@ -158,7 +144,7 @@ func notionMigrationCleanupLines(
 		}
 		if found.lastChanged > 0 {
 			// The day on the person's clock, as the report's other times.
-			day := time.UnixMilli(found.lastChanged).In(now.Location()).Format("2006-01-02")
+			day := time.UnixMilli(found.lastChanged).In(zone).Format("2006-01-02")
 			add("stale", countwords.Sprintf(text["stale"], name, day), name, day)
 		}
 	}
@@ -167,7 +153,40 @@ func notionMigrationCleanupLines(
 		if group.Total == 1 {
 			group.One = lines[group.Key]
 		}
-	}), nil
+	})
+}
+
+// loadNotionMigrationCleanup reads what the run's databases have that may be
+// worth tidying, each database that has any.
+func loadNotionMigrationCleanup(
+	app core.App, jobID string, plan notionMigrationPlan, summary notionMigrationSummary, now time.Time,
+) ([]notionMigrationCleanupDatabase, error) {
+	titles := map[string]string{}
+	for _, database := range summary.Databases {
+		titles[notionMigrationSourceKey(database.ID)] = database.Title
+	}
+	databases := []notionMigrationCleanupDatabase{}
+	for _, planned := range plan.Databases {
+		if planned.Action != "import" {
+			continue
+		}
+		dataSourceID, err := notionImportMappedID(app, jobID, planned.SourceID, "data_source")
+		if err != nil {
+			return nil, err
+		}
+		if dataSourceID == "" {
+			continue
+		}
+		database, err := notionMigrationCleanupOf(app, jobID, dataSourceID, now)
+		if err != nil {
+			return nil, err
+		}
+		database.Name = strings.TrimSpace(cmpOr(strings.TrimSpace(planned.Title), titles[notionMigrationSourceKey(planned.SourceID)]))
+		if len(database.Same) > 0 || len(database.Tests) > 0 || len(database.Properties) > 0 || database.LastChanged > 0 {
+			databases = append(databases, database)
+		}
+	}
+	return databases, nil
 }
 
 // renderNotionMigrationCleanup is the report's section of suggestions, or
@@ -189,6 +208,79 @@ func renderNotionMigrationCleanup(language string, groups []notionMigrationRepor
 type notionMigrationCleanupOptions struct {
 	property string
 	names    []string
+}
+
+// notionMigrationCleanupDatabase is what one database has: rows that share a
+// title, and those whose title reads as a test, each by its page; a property no
+// row fills, or whose options differ only in spaces or case; and when its rows
+// last changed in Notion, when that's over a year before the run, 0 otherwise.
+type notionMigrationCleanupDatabase struct {
+	DataSourceID, Name string
+	Same               []notionMigrationCleanupTitle
+	Tests              []notionMigrationCleanupRow
+	Properties         []notionMigrationCleanupProperty
+	LastChanged        int64
+}
+
+type notionMigrationCleanupTitle struct {
+	Title string
+	Rows  []notionMigrationCleanupRow
+}
+
+// notionMigrationCleanupRow is a row and its title, "" where it is as its
+// group's.
+type notionMigrationCleanupRow struct {
+	ID    string
+	Title string `json:",omitempty"`
+}
+
+type notionMigrationCleanupProperty struct {
+	ID, Name string
+	Empty    bool
+	Alike    [][]string
+}
+
+// told are the suggestions of the rows and properties open to those who hear
+// them.
+func (database notionMigrationCleanupDatabase) told(hearing *notionMigrationHearing) notionMigrationCleanupFound {
+	found, closed := notionMigrationCleanupFound{same: map[string]int{}, lastChanged: database.LastChanged}, map[string]bool{}
+	if len(database.Same) > 0 || len(database.Tests) > 0 {
+		for _, rowID := range hearing.rowsApart(database.DataSourceID) {
+			closed[rowID] = !hearing.page(rowID)
+		}
+	}
+	for _, shared := range database.Same {
+		title, count := "", 0
+		for _, row := range shared.Rows {
+			if !closed[row.ID] {
+				if count++; count == 1 {
+					title = cmpOr(row.Title, shared.Title)
+				}
+			}
+		}
+		if count > 1 {
+			found.same[title] = count
+			found.order = append(found.order, title)
+		}
+	}
+	sort.Strings(found.order)
+	for _, row := range database.Tests {
+		if !closed[row.ID] {
+			found.tests = append(found.tests, row.Title)
+		}
+	}
+	for _, property := range database.Properties {
+		if _, values := hearing.property(property.ID); !values {
+			continue
+		}
+		if property.Empty {
+			found.empty = append(found.empty, property.Name)
+		}
+		for _, alike := range property.Alike {
+			found.options = append(found.options, notionMigrationCleanupOptions{property: property.Name, names: alike})
+		}
+	}
+	return found
 }
 
 type notionMigrationCleanupFound struct {
@@ -245,19 +337,19 @@ func notionMigrationReportRowsSQL(columns, dataSource string) string {
 // properties and the last change are (2026-11-24: the first 5,000 rows were
 // read as if they were all, a 6,000-row database's later rows of a same
 // title and test rows left out).
-func notionMigrationCleanupOf(app core.App, jobID, dataSourceID string, now time.Time) (notionMigrationCleanupFound, error) {
-	found := notionMigrationCleanupFound{same: map[string]int{}}
-	titles, err := app.DB().NewQuery(notionMigrationReportRowsSQL("[[report_page]].[[title]]", "{:dataSourceId}") + `
+func notionMigrationCleanupOf(app core.App, jobID, dataSourceID string, now time.Time) (notionMigrationCleanupDatabase, error) {
+	found := notionMigrationCleanupDatabase{DataSourceID: dataSourceID}
+	titles, err := app.DB().NewQuery(notionMigrationReportRowsSQL("[[report_page]].[[id]], [[report_page]].[[title]]", "{:dataSourceId}") + `
 		ORDER BY [[report_row]].[[position]], [[report_row]].[[id]]
 	`).Bind(dbx.Params{"jobId": jobID, "dataSourceId": dataSourceID}).Rows()
 	if err != nil {
 		return found, err
 	}
 	defer titles.Close()
-	rowCount, byKey, first := 0, map[string]int{}, map[string]string{}
+	rowCount, byKey, keys := 0, map[string]*notionMigrationCleanupTitle{}, []string{}
 	for titles.Next() {
-		var title string
-		if err := titles.Scan(&title); err != nil {
+		var rowID, title string
+		if err := titles.Scan(&rowID, &title); err != nil {
 			return found, err
 		}
 		rowCount++
@@ -266,24 +358,28 @@ func notionMigrationCleanupOf(app core.App, jobID, dataSourceID string, now time
 		}
 		key := notionMigrationCleanupKey(title)
 		if notionMigrationTestTitles[key] {
-			found.tests = append(found.tests, title)
+			found.Tests = append(found.Tests, notionMigrationCleanupRow{ID: rowID, Title: title})
 		}
-		byKey[key]++
-		if _, seen := first[key]; !seen {
-			first[key] = title
+		shared := byKey[key]
+		if shared == nil {
+			shared = &notionMigrationCleanupTitle{Title: title}
+			byKey[key], keys = shared, append(keys, key)
 		}
+		row := notionMigrationCleanupRow{ID: rowID}
+		if title != shared.Title {
+			row.Title = title
+		}
+		shared.Rows = append(shared.Rows, row)
 	}
 	if err := titles.Err(); err != nil {
 		return found, err
 	}
 	titles.Close()
-	for key, count := range byKey {
-		if count > 1 {
-			found.same[first[key]] = count
-			found.order = append(found.order, first[key])
+	for _, key := range keys {
+		if shared := byKey[key]; len(shared.Rows) > 1 {
+			found.Same = append(found.Same, *shared)
 		}
 	}
-	sort.Strings(found.order)
 	properties := []struct {
 		ID     string `db:"id"`
 		Name   string `db:"name"`
@@ -306,15 +402,15 @@ func notionMigrationCleanupOf(app core.App, jobID, dataSourceID string, now time
 	}
 	for _, property := range properties {
 		_, stored := databasePropertyConversionStoredTypes[property.Type]
-		if stored && property.Type != graphValueTypeTitle && property.Filled == 0 && rowCount > 1 {
-			found.empty = append(found.empty, property.Name)
+		kept := notionMigrationCleanupProperty{
+			ID: property.ID, Name: property.Name,
+			Empty: stored && property.Type != graphValueTypeTitle && property.Filled == 0 && rowCount > 1,
 		}
 		if notionMigrationOptionTypes[property.Type] {
-			if names := notionMigrationCleanupAlikeOptions(property.Config); len(names) > 0 {
-				for _, alike := range names {
-					found.options = append(found.options, notionMigrationCleanupOptions{property: property.Name, names: alike})
-				}
-			}
+			kept.Alike = notionMigrationCleanupAlikeOptions(property.Config)
+		}
+		if kept.Empty || len(kept.Alike) > 0 {
+			found.Properties = append(found.Properties, kept)
 		}
 	}
 	var lastChanged int64
@@ -325,7 +421,7 @@ func notionMigrationCleanupOf(app core.App, jobID, dataSourceID string, now time
 		return found, err
 	}
 	if lastChanged > 0 && now.Sub(time.UnixMilli(lastChanged)) > notionMigrationCleanupStale {
-		found.lastChanged = lastChanged
+		found.LastChanged = lastChanged
 	}
 	return found, nil
 }

@@ -1,4 +1,5 @@
 import type { Block } from "@/lib/types";
+import { MENTION_SERVER_ATTRIBUTE } from "@/lib/clipboardServer";
 import { activePersistentGeneratedLabels } from "@/lib/persistentGeneratedLabels";
 import { escapeHtml, safeUrl } from "./richtext";
 import { calloutCopyIcon } from "./blockIconModel";
@@ -204,13 +205,13 @@ const COPY_PAGE_LINE_TYPES = new Set<Block["type"]>(["link_to_page", "child_page
 // per page, whichever comes first, inside a toggle too, from ⌘C and
 // "페이지 내용 복사하기" alike (a link after the sub-page it names, a sub-page
 // after a link to it and a second link to one page all gone); a mention
-// isn't a line and doesn't count.
+// isn't a line and doesn't count, nor does a link to a comment on the page.
 function namedAgain(roots: Block[], childrenByParent: ReadonlyMap<string, Block[]>) {
   const named = new Set<string>(), again = new Set<string>();
   const walk = (blocks: readonly Block[]) => {
     for (const block of blocks) {
       const content = block.content as Record<string, unknown> | undefined;
-      const page = COPY_PAGE_LINE_TYPES.has(block.type)
+      const page = COPY_PAGE_LINE_TYPES.has(block.type) && !content?.commentId
         ? [content?.childPageId, content?.pageId].find((value): value is string => typeof value === "string" && value.trim() !== "") : undefined;
       if (page && named.has(page)) again.add(block.id);
       else if (page) named.add(page);
@@ -428,17 +429,20 @@ export function blockTreeHtml(root: Block, blocks: Block[], bounds: BlockMarkdow
   return blocksTreeHtml([root], blocks, bounds);
 }
 
+/** A copy's HTML; `server` is the one the pages, people and databases its mentions name are on (readCopiedMentions). */
 export function blocksClipboardHtml(
   innerHtml: string,
   bounds: BlockMarkdownBounds,
   copyId?: string,
+  server?: string,
 ) {
   const budget = createBlockMarkdownBudget(bounds);
   consumeBlockMarkdownInput(innerHtml, bounds, budget);
   if (copyId) consumeBlockMarkdownInput(copyId, bounds, budget);
   const generation = copyId ? ` data-leafen-copy-id="${escapeHtml(copyId)}"` : "";
+  const from = server ? ` ${MENTION_SERVER_ATTRIBUTE}="${escapeHtml(server)}"` : "";
   return consumeBlockMarkdownOutput(
-    `<html><body><!--StartFragment--><div data-leafen-copy="true"${generation}>${innerHtml}</div><!--EndFragment--></body></html>`,
+    `<html><body><!--StartFragment--><div data-leafen-copy="true"${generation}${from}>${innerHtml}</div><!--EndFragment--></body></html>`,
     bounds,
     budget,
   );

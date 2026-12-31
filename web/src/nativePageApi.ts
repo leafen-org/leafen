@@ -9,9 +9,11 @@ export function createNativePageApi(request: typeof apiRequest) {
   return {
     /** Current page metadata from the native page authority. */
     // Asked for a database of it shared on its own, a page closed to its reader reads as that database's place (database_share_access.go).
-    readPage: (session: Session, pageId: string, signal?: AbortSignal, database?: string) => request<Page>(
-      `/pages/${encodeURIComponent(pageId)}${database ? `?database=${encodeURIComponent(database)}` : ""}`, { signal }, session,
-    ),
+    // To open it, `underMove`, it reads while its blocks are on their way too (lib/blocksMoving.ts).
+    readPage: (session: Session, pageId: string, signal?: AbortSignal, database?: string, underMove = false) => {
+      const asked = new URLSearchParams({ ...(database ? { database } : {}), ...(underMove ? { under: "moving" } : {}) });
+      return request<Page>(`/pages/${encodeURIComponent(pageId)}${asked.size ? `?${asked}` : ""}`, { signal }, session);
+    },
     createPage: (
       session: Session,
       input: PageCreateInput,

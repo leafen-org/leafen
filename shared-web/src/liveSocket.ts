@@ -8,6 +8,7 @@
 // opens its own is had to open this (standForWebSockets).
 import { NO_WORD, openLine, type Line } from "./liveLine";
 import { BrowserSocket, findStopped, goesByRequests } from "./liveWay";
+import { liveServer } from "./liveServer";
 
 // One not opened after this long may be left waiting by a proxy: it is found
 // out beside it, and a WebSocket that opens meanwhile is it all the same.
@@ -56,8 +57,18 @@ export class LiveSocket extends EventTarget implements WebSocket {
     this.url = address.href;
     this.offers = typeof protocols === "string" ? [protocols] : [...protocols];
     this.server = address.origin.replace(/^ws/u, "http");
-    if (goesByRequests(this.server)) this.byRequests();
-    else this.bySocket();
+    const begin = () => {
+      if (goesByRequests(this.server)) this.byRequests();
+      else this.bySocket();
+    };
+    // One that opens with a sign-in opens at that sign-in's own server alone (serverHere.ts).
+    const told = liveServer.opens(this.offers, this.server);
+    if (!told) begin();
+    else void told.then((its) => {
+      if (this.state !== 0) return;
+      if (its) begin();
+      else this.cut();
+    });
   }
 
   // The WebSocket's own while it is one: closing, as the server closes it, before it tells.
@@ -129,14 +140,14 @@ export class LiveSocket extends EventTarget implements WebSocket {
     };
     socket.onclose = ({ code, reason, wasClean }) => {
       window.clearTimeout(this.late);
-      if (this.state !== 0) return this.closed(code, reason, wasClean);
+      if (this.state !== 0) return this.closedByServer(code, reason, wasClean);
       // It never opened: the server refused it, is away, or a proxy stops them all.
       this.socket = null;
       void findStopped(this.server).then((stopped) => {
         if (this.state !== 0) return;
         if (stopped && performance.now() - this.began < SAME_OPENING_MS) return this.byRequests();
         if (failed) this.dispatchEvent(new Event("error"));
-        this.closed(code, reason, wasClean);
+        this.closedByServer(code, reason, wasClean);
       });
     };
   }
@@ -158,7 +169,7 @@ export class LiveSocket extends EventTarget implements WebSocket {
         const said = typeof data === "string" ? data : this.kind === "arraybuffer" ? data.buffer : new Blob([data]);
         this.dispatchEvent(new MessageEvent("message", { data: said, origin: this.server }));
       },
-      closed: (code, reason) => (code === NO_WORD ? this.cut() : this.closed(code, reason, true)),
+      closed: (code, reason) => (code === NO_WORD ? this.cut() : this.closedByServer(code, reason, true)),
     });
   }
 
@@ -166,6 +177,14 @@ export class LiveSocket extends EventTarget implements WebSocket {
     this.protocol = protocol;
     this.state = 1;
     this.dispatchEvent(new Event("open"));
+  }
+
+  // A close doesn't say which server gave it. One that says the sign-in ended is asked about: another server's, at the
+  // same address for now, is a connection lost.
+  private closedByServer(code: number, reason: string, wasClean: boolean): void {
+    const told = liveServer.closed(code, this.offers, this.server);
+    if (!told) return this.closed(code, reason, wasClean);
+    void told.then((its) => (its ? this.closed(code, reason, wasClean) : this.cut()));
   }
 
   private closed(code: number, reason: string, wasClean: boolean): void {

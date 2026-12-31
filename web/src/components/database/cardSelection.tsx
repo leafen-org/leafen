@@ -10,12 +10,12 @@ import { useDatabaseOwnPage } from "./databaseFullPageLink";
 import { rowPagesClipboard } from "./rowPagesClipboard";
 import { LEAFEN_BLOCKS_MIME, copyTextWithBlocks } from "@/lib/clipboard";
 import { EDITOR_CLIPBOARD_BOUNDS } from "@/components/editor/editorClipboardPolicy";
-import { VIEW_CHOICE_ROOT, chooseAllInView, chooseAllKey, choiceKeyFromControl, choiceStep, keepsViewChoice, useViewChoiceStart } from "./viewChoiceSteps";
+import { VIEW_CHOICE_ROOT, chooseAllInView, chooseAllKey, choiceKeyFromControl, choiceStep, itemOver, keepsViewChoice, useViewChoiceStart } from "./viewChoiceSteps";
 import { useViewChoiceJoin } from "./viewChoiceJoin";
 import { windowedLines } from "@/lib/useWindowedRows";
 import { useKeptChoice } from "@/lib/selectionMemory";
 import { usePeekSetsChoiceAside } from "@/lib/peekSetsChoiceAside";
-import { doRowMenuLineByKey, newTabEnter, openRowMenuByKey, rowMenuChoosesRow, rowMenuLineKey } from "./rowMenuByKey";
+import { doRowMenuLineByKey, openRowMenuByKey, opensByKey, rowMenuChoosesRow, rowMenuLineKey } from "./rowMenuByKey";
 import { useChosenRowsAnswered } from "./chosenRowsMenu";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { escapeForWindowOver } from "./viewWindowEscape";
@@ -23,6 +23,7 @@ import { useCarried, useChoiceLetGo } from "@/lib/carriedChoice";
 import { chosenAsLines, chosenRowsOf, groupLine, lineRowId } from "./viewGroupLines";
 import { pageTookPress } from "@/components/editor/caretShiftPress";
 import { useViewChoicePaste } from "./viewChoicePaste";
+import { rowHoldsCellFocus } from "@/lib/chosenItemFocus";
 import { closesCellWritten, stopWritingElsewhere } from "./cellShiftPress";
 import { chosenBeside, useOneViewChosen } from "./oneViewChosen";
 
@@ -46,8 +47,8 @@ import { chosenBeside, useOneViewChosen } from "./oneViewChosen";
  * the view's empty room choosing its first item. Within the view they move the
  * choice alone: the focus stays where it was, on the item or "⋯" a menu gave
  * it back to (chosenItemFocus.ts) or a view's control. Enter opens the item
- * and leaves it chosen, ⌘Enter in a new tab, and the keys its menu's lines show
- * do those lines on it (rowMenuLineKey), whichever item holds the focus; ⌘D copies the chosen ones and chooses the copies; ⌘A
+ * and leaves it chosen, ⌘Enter the first of those chosen, and the keys its menu's lines show do those lines on it
+ * (rowMenuLineKey), whichever item holds the focus; ⌘D copies the chosen ones and chooses the copies; ⌘A
  * chooses every item the view shows, or hands the key to the page around an
  * inline view (chooseAllInView).
  * ← → do nothing. A card's "⋯" or a list row's handle opens its menu with the
@@ -94,18 +95,16 @@ export function cardLine(element: Element | null | undefined): string | undefine
 const ITEM_CONTROL = "button, a[href], summary, [tabindex]:not([tabindex^='-'])";
 
 /**
- * Whether a key is a control's own inside an item: Enter or Space on a
- * button the item holds — its title's pencil or "⋯", reached with Tab — which
- * presses it, as a focused button's keys do, so the pencil types the title
- * and does not open the item. On the item itself, on a value that only a
- * press focuses, and on the handle beside a list row its menu gives the
- * focus back to, Enter opens the item as before.
+ * Whether a key is a control's own inside an item: Enter or Space on a button the item holds — its title's pencil or
+ * "⋯", reached with Tab — which presses it, as a focused button's keys do, so the pencil types the title and does not open the item. On the item itself, on a value that only a
+ * press focuses, and on the handle beside a list row its menu gives the focus back to, Enter opens the item as before. A
+ * timeline's table's name holding the focus for its row takes both, writing it.
  */
 function itemControlKey(event: KeyboardEvent): boolean {
   if (!fieldEnter(event) && event.key !== " ") return false;
   const target = event.target instanceof Element ? event.target : null;
   const item = target?.closest("[data-card-choice]"), control = target?.closest(ITEM_CONTROL);
-  return Boolean(item && control && control !== item && item.contains(control));
+  return rowHoldsCellFocus(target) || Boolean(item && control && control !== item && item.contains(control));
 }
 
 /** An item's menu opener, given what its "복제" does instead of the page menu's (useRowContextMenu). */
@@ -122,13 +121,15 @@ const CardSelectionContext = createContext<CardSelection | null>(null);
  */
 export type ViewRowsTrash = (rowIds: readonly string[], going?: () => void) => Promise<void>;
 
-export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, marqueeIn, keep }: {
+export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, marqueeIn, onBox, keep }: {
   /** The view whose choice comes back with the way back or forward (selectionMemory.ts). */
   keep?: string;
   /** Its own parts a drag from its empty room starts from though they are a grid's (viewMarquee.tsx). */
   room?: string;
   /** The part of the view a drag from its empty room starts in, where not all of it (a timeline's canvas, not its table). */
   marqueeIn?: string;
+  /** Hears of each such drag's box as it starts, before what it touches is read. */
+  onBox?: () => void;
   /** Moves the chosen rows to the trash, `going` letting them go from the choice as they do (ViewRowsTrash). */
   onTrash?: (rowIds: string[], going: () => void) => void;
   onMenu?: ItemMenu;
@@ -204,7 +205,7 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
     take: (ids, next, own) => { ends.current = next; setChosen(new Set(ids)); if (own) reach(next.head); else itemOf(next.head)?.scrollIntoView({ block: "nearest", inline: "nearest" }); } });
   // Kept after all, at the question about their sub-items, the rows stay chosen; what was chosen meanwhile stays too.
   const trashChosen = (rowIds: string[]) => {
-    const gone = new Set(rowIds);
+    const gone = new Set(rowIds); start.escaped(itemOver(order(), chosenNow.current));
     onTrash?.(rowIds, () => setChosen((now) => new Set([...now].filter((line) => !gone.has(lineRowId(line))))));
   };
   // A box's choice stretches from the item nearest where it began (viewMarquee.tsx).
@@ -268,7 +269,7 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
     const rows = chosenRowsOf(chosen), onChosen = (target: HTMLElement) => rows.has(lineRowId(target.closest<HTMLElement>("[data-card-choice]")?.dataset.cardChoice
       ?? target.closest<HTMLElement>("[data-card-handle-for]")?.dataset.cardHandleFor ?? ""));
     // Or on any of this view's items or their controls, not a field in one, where ↑ ↓ left it as they moved the choice on.
-    const inView = (target: HTMLElement) => !target.isContentEditable && !target.closest("input, textarea, select") && (onChosen(target)
+    const inView = (target: HTMLElement) => !target.isContentEditable && !target.closest("input, textarea, select") && (onChosen(target) || rowHoldsCellFocus(target)
       || Boolean(target.closest("[data-card-choice], [data-card-handle-for]") && root.current?.contains(target)));
     // What copying them gives: each row once, though a calendar draws a card going on into the next week twice, a grouped view a row under each of its groups.
     const chosenPages = (cut = false) => {
@@ -279,7 +280,7 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
     };
     const keys = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (itemControlKey(event)) return;
+      if (itemControlKey(event) && !opensByKey(event)) return;
       // Only with focus on the page, a chosen item or a control of the view's that keeps them
       // chosen (choiceKeyFromControl, as a table's rows): a field, a menu or a peek keeps its keys.
       const typing = Boolean(target?.isContentEditable || target?.closest("input, textarea, select"));
@@ -295,21 +296,21 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
       // ⌘/ opens its menu, as a chosen row's does: one chosen, its page
       // item menu (rowMenuByKey.ts); several, theirs (chosenRowsMenu.ts).
       if (primaryModifier(event) && event.key === "/" && onMenu) {
-        const rowId = [...chosen][0];
-        const item = itemOf(rowId);
+        const rowId = [...chosen][0], item = itemOf(rowId);
         if (item) {
           event.preventDefault();
           openRowMenuByKey(() => onMenu(lineRowId(rowId), item, copyHere(item, lineRowId(rowId))));
         }
         return;
       }
-      // The keys of that menu's lines, and ⌘Enter: on the chosen item, not on the one the focus was left on, nor the page.
-      const line = onMenu && (rowMenuLineKey(event, chosen.size) ?? (chosen.size === 1 && !event.repeat && newTabEnter(event) ? "new_tab" : null));
+      // The keys of that menu's lines, and ⌘Enter: on the chosen, the topmost first, not on the one the focus was left on, nor the page.
+      const line = onMenu && rowMenuLineKey(event, chosen.size);
       if (onMenu && line) {
-        const item = [...chosen].map(itemOf).find(Boolean) ?? (line === "new_tab" ? root.current : null);
         event.preventDefault();
         event.stopPropagation();
-        if (item) doRowMenuLineByKey(line, () => onMenu(lineRowId([...chosen][0]), item));
+        const first = order().find((one) => rows.has(lineRowId(one))) ?? [...chosen][0];
+        const item = [first, ...chosen].map(itemOf).find(Boolean) ?? (line === "new_tab" || line === "open" ? root.current : null);
+        if (item && !event.repeat) doRowMenuLineByKey(line, () => onMenu(lineRowId(first), item));
         return;
       }
       // ⌘X copies them as cut and moves them to the trash, one ⌘Z bringing them back chosen; pasted on a page, they leave the trash and their
@@ -328,7 +329,8 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
         void Promise.resolve(onDuplicate([...chosen])).then((copies) => { if (copies?.length) chooseMany(copies); });
         return;
       }
-      if (event.metaKey || event.ctrlKey) return;
+      // ⌘⇧Enter opens none of several, nor the one the focus was left on.
+      if (event.metaKey || event.ctrlKey) { if (fieldEnter(event)) { event.preventDefault(); event.stopPropagation(); } return; }
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         const step = choiceStep(order(), chosen, ends.current, event.key === "ArrowDown", event.shiftKey);
         event.preventDefault();
@@ -350,8 +352,7 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
       if (fieldEnter(event) && onOpen) {
         event.preventDefault();
         event.stopPropagation();
-        onOpen(lineRowId(ends.current?.head ?? [...chosen][0]));
-        return;
+        return onOpen(lineRowId(ends.current?.head ?? [...chosen][0]));
       }
       // Escape lets them go and goes on to whatever else it closes; a window open over the view takes it alone (viewWindowEscape.ts).
       if (event.key === "Escape") { if (!escapeForWindowOver(root.current, event)) letGo(); }
@@ -369,8 +370,9 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
     const press = (event: PointerEvent) => {
       const target = event.target instanceof Element ? event.target : null;
       if (event.shiftKey || (target && keepsViewChoice(target) && (chosen.size > 1 || !target.closest("[data-row-menu-variant]")))) return;
-      // On a chosen item, or on the handle beside a chosen list row, which drags them all (useDragReorder's `carry`), they stay.
-      if (!target || !onChosen(target as HTMLElement)) setChosen(new Set());
+      // On a chosen item, on the handle beside a chosen list row, which drags them all (useDragReorder's `carry`), or for the menu on one's row in a timeline's table, they stay.
+      const part = event.button === 2 || event.ctrlKey ? target?.closest<HTMLElement>("[data-card-choice-for]") : null;
+      if (!target || !onChosen(target as HTMLElement) && !rows.has(lineRowId(part?.dataset.cardChoiceFor ?? ""))) setChosen(new Set());
     };
     // ⌘C on the page while they're chosen: the browser's own copy, written here.
     const copy = (event: ClipboardEvent) => {
@@ -438,7 +440,7 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
   const marqueeRoot = useMemo(() => marqueeIn ? { get current() { return root.current?.querySelector<HTMLElement>(marqueeIn) ?? null; } } : root, [marqueeIn]);
   const marquee = useViewMarquee({ root: marqueeRoot, item: "[data-card-choice]", room, idOf: (item) => cardLine(item),
     chosen: () => chosenNow.current, choose: (rowIds) => { if (rowIds.length) chooseMany(rowIds); else setChosen(new Set()); },
-    onBox: start.boxed });
+    onBox: () => { start.boxed(); onBox?.(); } });
   const chooseNow = useRef({ one: chooseOne, many: chooseMany });
   chooseNow.current = { one: chooseOne, many: chooseMany };
   // An item's menu's "복제" copies the item from the line it was opened on —
@@ -458,7 +460,7 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
   }
   // A right press's item menu: its item chosen alone, unless its row was chosen with others; none on a phone (rowMenuChoosesRow).
   function menuChoose(element: Element) {
-    const line = cardLine(element);
+    const line = cardLine(element) ?? element.closest<HTMLElement>("[data-card-choice-for]")?.dataset.cardChoiceFor;
     if (line && !chosenRowsOf(chosenNow.current).has(lineRowId(line)) && rowMenuChoosesRow()) chooseOne(line);
   }
   // A menu opened on one of several is theirs together (chosenRowsMenu.ts), copying each from its own line.

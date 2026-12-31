@@ -8,8 +8,8 @@ export function nativeTiptapInstance(node: Node | null) {
     ? id.slice(0, -sourceId.length) : "";
 }
 
-export function newNativeTiptapAttrs(kind: string, props: Record<string, unknown> = {}, instance = "") {
-  const id = newId();
+/** A new block's attributes, by a new ID or one it had (a cut block back on its page, cutBlocksBack.ts). */
+export function newNativeTiptapAttrs(kind: string, props: Record<string, unknown> = {}, instance = "", id = newId()) {
   return { id: instance + id, sourceId: instance ? id : null, kind, props };
 }
 

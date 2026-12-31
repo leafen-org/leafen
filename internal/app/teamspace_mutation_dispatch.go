@@ -23,6 +23,9 @@ type teamspaceMutationTurn struct {
 func applyTeamspaceMutation(
 	app core.App, authority teamspaceAuthority, input teamspaceMutationInput, now int64,
 ) (teamspaceMutationResponse, error) {
+	if err := workspaceMoveFence(app, authority.Workspace.WorkspaceID, pageAccessRoleEdit); err != nil {
+		return teamspaceMutationResponse{}, err
+	}
 	if input.Action == teamspaceActionCreate {
 		return createTeamspace(app, authority, input, now)
 	}
@@ -32,6 +35,20 @@ func applyTeamspaceMutation(
 	if input.Action == teamspaceActionSetDefaults {
 		return setDefaultTeamspaces(app, authority, input, now)
 	}
+	if input.Action == teamspaceActionOpenArchived || input.Action == teamspaceActionKeepArchivedShut {
+		authority, teamspace, decision, err := authorizeTeamspaceInvited(
+			app, authority.Workspace.PrincipalID, authority.Workspace.WorkspaceID, input.TeamspaceID, false, true)
+		if err == nil && !answersArchivedOutside(teamspace, decision, authority) {
+			err = errTeamspaceNotFound
+		}
+		if err == nil && teamspace.Revision != input.ExpectedRevision {
+			err = errTeamspaceConflict
+		}
+		if err != nil {
+			return teamspaceMutationResponse{}, err
+		}
+		return sayArchivedOutside(app, teamspace, input.Action)
+	}
 	// Joining, asking, leaving and — where the teamspace lets its members —
 	// inviting or removing members are not only its owners'. The rest is
 	// those who manage it (managesTeamspace), not a workspace owner who is
@@ -40,17 +57,17 @@ func applyTeamspaceMutation(
 		input.Action == teamspaceActionLeave || input.Action == teamspaceActionAddMember ||
 		input.Action == teamspaceActionRemoveMember
 	// A join through the teamspace's open invite link reaches even an
-	// invite-only teamspace (teamspace_invite_links.go).
-	invited := false
-	if input.Action == teamspaceActionJoin && input.InviteToken != "" {
-		admitted, err := teamspaceInviteAdmits(app, input.TeamspaceID, input.InviteToken)
-		if err != nil {
+	// invite-only teamspace (teamspace_invite_links.go), and so does asking
+	// to join by it, for whom the link lets only ask.
+	invited, linkMadeAt := false, int64(0)
+	if input.InviteToken != "" {
+		var err error
+		if invited, linkMadeAt, err = teamspaceInviteAdmits(app, input.TeamspaceID, input.InviteToken); err != nil {
 			return teamspaceMutationResponse{}, err
 		}
-		if !admitted {
+		if !invited {
 			return teamspaceMutationResponse{}, errTeamspaceNotFound
 		}
-		invited = true
 	}
 	authority, teamspace, decision, err := authorizeTeamspaceInvited(
 		app, authority.Workspace.PrincipalID, authority.Workspace.WorkspaceID, input.TeamspaceID, !memberMayAct, invited,
@@ -60,6 +77,15 @@ func applyTeamspaceMutation(
 	}
 	if err := authorizeTeamspaceMemberAction(app, authority, teamspace, decision, input); err != nil {
 		return teamspaceMutationResponse{}, err
+	}
+	asks := false
+	if invited {
+		if asks, err = teamspaceLinkAsks(app, teamspace, decision, authority.Workspace.PrincipalID, linkMadeAt); err != nil {
+			return teamspaceMutationResponse{}, err
+		}
+		if asks && input.Action == teamspaceActionJoin {
+			return teamspaceMutationResponse{}, teamspaceStateRefused(teamspaceLinkAsksReason)
+		}
 	}
 	if teamspace.Revision != input.ExpectedRevision {
 		return teamspaceMutationResponse{}, errTeamspaceConflict
@@ -98,7 +124,10 @@ func applyTeamspaceMutation(
 		)
 		return memberMutationResponse(teamspace, member), err
 	case teamspaceActionRequest:
-		if !decision.CanRequest {
+		if asks && decision.RequestPending {
+			return teamspaceMutationResponse{}, teamspaceStateRefused(teamspaceRequestWaitsReason)
+		}
+		if !decision.CanRequest && !asks {
 			return teamspaceMutationResponse{}, errTeamspaceNotFound
 		}
 		message, _ := teamspaceJoinMessage(input.JoinMessage)

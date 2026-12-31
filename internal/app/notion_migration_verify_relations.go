@@ -14,7 +14,10 @@ import (
 // how an agent puts it back as Notion has it (2026-11-24: a run again left a
 // row Notion had trashed naming its customer one way, and the check said
 // nothing differed). A row in either trash still counts, as a relation keeps
-// one (database_row_trash_relations.go); a row deleted for good doesn't.
+// one (database_row_trash_relations.go); a row deleted for good doesn't,
+// from when it is, on either side: its values and what names it go after it
+// in turns of their own (database_mutation_deletion.go), and a check between
+// two of them would list what the rest of them take away.
 //
 // Only rows are compared: a row that stands for a template the run makes
 // (notionMigrationVerifyTemplateRows) is left out on either side. Notion
@@ -22,8 +25,9 @@ import (
 // 2026-11-24 on a synthetic source, by the API (상대 하나's
 // "Related to 장부 표" lists 장부 하나 and 장부 넷, not the template 새 항목
 // naming it) and on its page in Notion alike — and such a row is taken away
-// only once the databases of its body are copied into the template, after
-// the check: the check had listed 새 항목 → 상대 하나 as one way only.
+// only once the databases of its body are copied into the template, which
+// may end before the check or after it: the check had listed 새 항목 → 상대
+// 하나 as one way only. From then on it is a row deleted for good.
 
 // A two-way relation's link only one side holds has the setting
 // notionMigrationVerifyOneWay (contracts/notion-import-wire.json).
@@ -123,12 +127,14 @@ func (v *notionMigrationVerifier) oneWay(
 	relation notionMigrationVerifyRelation, pair *databaseRelationPair, other databaseRelationPairTargetProperty, templates string,
 ) error {
 	links := []struct {
-		RowID  string `db:"row_id"`
-		Row    string `db:"row_title"`
-		Target string `db:"target_title"`
+		RowID    string `db:"row_id"`
+		Row      string `db:"row_title"`
+		TargetID string `db:"target_row_id"`
+		Target   string `db:"target_title"`
 	}{}
 	if err := v.app.DB().NewQuery(`
-		SELECT [[item]].[[row_id]], COALESCE([[row]].[[title]], '') AS [[row_title]], COALESCE([[target]].[[title]], '') AS [[target_title]]
+		SELECT [[item]].[[row_id]], COALESCE([[row]].[[title]], '') AS [[row_title]],
+			[[item]].[[target_row_id]], COALESCE([[target]].[[title]], '') AS [[target_title]]
 		FROM {{leafen_database_relation_items}} AS [[item]]
 		INDEXED BY [[idx_leafen_database_relation_items_property]]
 		JOIN {{leafen_database_rows}} AS [[held]] ON [[held]].[[id]]=[[item]].[[target_row_id]] AND [[held]].[[data_source_id]]={:target}
@@ -137,6 +143,10 @@ func (v *notionMigrationVerifier) oneWay(
 		WHERE [[item]].[[owner]]={:owner} AND [[item]].[[page_id]]={:page} AND [[item]].[[property_id]]={:property}
 			AND [[item]].[[row_id]] NOT IN (SELECT [[value]] FROM json_each({:templates}))
 			AND [[item]].[[target_row_id]] NOT IN (SELECT [[value]] FROM json_each({:templates}))
+			AND NOT EXISTS (
+				SELECT 1 FROM {{leafen_database_row_trash}} AS [[leaving]]
+				WHERE [[leaving]].[[row_id]] IN ([[item]].[[row_id]], [[item]].[[target_row_id]]) AND [[leaving]].[[deleting]]=1
+			)
 			AND NOT EXISTS (
 				SELECT 1 FROM {{leafen_database_relation_items}} AS [[back]]
 				WHERE [[back]].[[owner]]={:owner} AND [[back]].[[property_id]]={:pair}
@@ -161,12 +171,14 @@ func (v *notionMigrationVerifier) oneWay(
 		return value
 	}
 	for _, link := range links {
+		about := notionMigrationVerifyRowNamed(link.RowID, relation.ID, link.TargetID)
+		about.Cells = append(about.Cells, notionMigrationVerifyCellAbout{RowID: link.TargetID, PropertyID: pair.PairPropertyID})
 		v.differ(notionMigrationVerifyDifference{
 			Kind: notionMigrationVerifyKindRelation, Setting: notionMigrationVerifyOneWay, NotionID: database, ID: link.RowID,
 			Title:  title(link.Row) + " → " + title(link.Target),
 			Notion: relation.Name + " ↔ " + other.Name, Leafen: relation.Name + " → " + other.Name,
-			Reason: notionMigrationVerifyUnexplained,
-			Fix:    "notion-update-page: set the relation on either row as Notion has it; the other side follows",
+			Reason: notionMigrationVerifyUnexplained, About: about,
+			Fix: "notion-update-page: set the relation on either row as Notion has it; the other side follows",
 		})
 	}
 	return nil

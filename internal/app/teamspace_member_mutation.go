@@ -91,11 +91,21 @@ func changeTeamspaceMember(
 		return response, err
 	}
 	// Everyone in the workspace stays in its default teamspaces; taking a
-	// row out would only look like it.
+	// row out would only look like it. A restricted member is in one by
+	// their row alone (lowerWorkspaceMember), and goes with it.
 	if settings, err := loadTeamspaceSettings(app, authority); err != nil {
 		return response, err
 	} else if settings.isDefault(teamspace.ID) {
-		return response, errTeamspaceDefaultMember
+		alone, err := false, error(nil)
+		if input.PrincipalType == "user" {
+			alone, err = workspaceMemberRestricted(app, authority.Workspace.WorkspaceID, input.PrincipalID)
+		}
+		if err != nil {
+			return response, err
+		}
+		if !alone {
+			return response, errTeamspaceDefaultMember
+		}
 	}
 	owners, err := countTeamspaceOwners(app, teamspace.ID)
 	if err != nil {
@@ -107,13 +117,20 @@ func changeTeamspaceMember(
 	} else if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return response, err
 	}
+	if input.PrincipalType == "group" {
+		if err := noteTakenOutWithGroups(app, teamspace.WorkspaceID, teamspace.ID, authority.Workspace.PrincipalID,
+			[]string{input.PrincipalID}, nil, now); err != nil {
+			return response, err
+		}
+	}
 	result, err := app.DB().NewQuery(`
-		UPDATE {{leafen_teamspace_members}} SET [[deleted_at]]={:now},[[revision]]=[[revision]]+1,[[updated_at]]={:now}
+		UPDATE {{leafen_teamspace_members}} SET [[deleted_at]]={:now},[[revision]]=[[revision]]+1,[[updated_at]]={:now},
+			[[taken_out_at]]=CASE WHEN {:kind}='group' OR {:id}={:actor} THEN [[taken_out_at]] ELSE {:now} END
 		WHERE [[teamspace_id]]={:teamspaceId} AND [[principal_type]]={:kind} AND [[principal_id]]={:id}
 			AND [[deleted_at]]=0 AND ([[role]]!='owner' OR {:owners}>1)
 	`).Bind(dbx.Params{
 		"now": now, "teamspaceId": teamspace.ID, "kind": input.PrincipalType,
-		"id": input.PrincipalID, "owners": owners,
+		"id": input.PrincipalID, "owners": owners, "actor": authority.Workspace.PrincipalID,
 	}).Execute()
 	if err != nil {
 		return response, err

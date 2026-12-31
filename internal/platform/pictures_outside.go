@@ -16,6 +16,8 @@ import (
 // app wrote into it. So it is a way out like leafen_relay's, and goes to the
 // same places: those of the manifest's network.relay and, for an app that
 // reads the web (network.web), any on it, as the administrator lets each now.
+// What it writes in a page is held so too, wherever an address there is read
+// as someone opens it (internal/app/app_pictures_outside.go).
 
 // pictureShown is how a picture is in the record of an app's calls outside.
 const pictureShown = "PICTURE"
@@ -40,10 +42,17 @@ func (service *Service) PicturesOutside(ctx context.Context, person account.Iden
 			return "A picture outside Leafen is named by a whole http or https address.", nil
 		}
 		record := outbound.Record{Method: pictureShown, Outcome: "ok", RequestBytes: len(address), Host: target.Host, Path: outbound.KeptPath(target.EscapedPath())}
+		if address == account.AnywhereOutside {
+			record.Host, record.Path = "*", ""
+		}
 		if no := service.pictureOutside(ctx, app, person.UserID, target, settings); no != nil {
 			record.Outcome = "denied"
 			service.recordRelay(context.WithoutCancel(ctx), app.manifest.ID, person, record)
-			return "A picture at " + record.Host + " isn't read for this app: " + relayNo(no, "").Message, nil
+			at := "What is at " + record.Host
+			if address == account.AnywhereOutside {
+				at = "An address of its own choosing"
+			}
+			return at + " isn't read for this app: " + relayNo(no, "").Message, nil
 		}
 		records = append(records, record)
 	}
@@ -55,13 +64,22 @@ func (service *Service) PicturesOutside(ctx context.Context, person account.Iden
 
 // pictureOutside is why an app may not have a picture outside read, nil where it may.
 func (service *Service) pictureOutside(ctx context.Context, app *installed, userID string, target *url.URL, settings map[string]string) error {
-	if err := service.waysOut(ctx)(); err != nil {
+	if service.outsideClosed(ctx) {
+		return errOutsideClosed
+	}
+	if err := service.broughtShut(ctx, app.manifest.ID, sentToURL(target)); err != nil {
 		return err
 	}
 	if err := service.carriesOut(ctx, app, userID); err != nil {
 		return err
 	}
 	network := partOf(app.manifest.Network)
+	if target.String() == account.AnywhereOutside && !network.Web {
+		if no := app.keptShut("network.web"); no != nil {
+			return no
+		}
+		return saysNo(reasonNotDeclared, "The app may not reach just any address (network.web).")
+	}
 	if _, listed := outbound.EntryFor(app.manifest.relayedAt(network.Relay, settings), target); !listed {
 		if no := app.keptShutAt(target, http.MethodGet, settings); no != nil {
 			return no

@@ -308,6 +308,10 @@
 .day[data-picked="true"][data-lone="true"] {
   color: #fff;
 }
+/* An end in the months either side keeps their gray there. */
+.day[data-picked="true"][data-outside="true"]:not([data-lone]) {
+  color: var(--date-outside-text);
+}
 .day[data-unavailable="true"] {
   pointer-events: none;
 }
@@ -415,6 +419,9 @@
 }
 .filterDays .day.phoneDay[data-picked]:not([data-today="true"], [data-lone]) {
   color: var(--text-default);
+}
+.filterDays .day.phoneDay[data-picked][data-outside="true"]:not([data-today="true"], [data-lone]) {
+  color: var(--date-outside-text);
 }
 .filterDays .day.phoneDay:is([data-mark], [data-today="true"], :focus)::before,
 .filterDays .day.phoneDay:is([data-mark], [data-today="true"], :focus)::after {

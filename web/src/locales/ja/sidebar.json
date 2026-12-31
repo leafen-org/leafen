@@ -171,6 +171,7 @@
     }
   },
   "logOutAll": "すべてのアカウントからログアウト",
+  "logOutAllStillIn": "まだログイン中：{{accounts}}",
   "settings": "設定",
   "memberCount_other": "メンバー{{count}}人",
   "workspaceExportPhase_scope": "エクスポート対象を確認中",
@@ -257,7 +258,6 @@
   "moreMenu": "その他",
   "moreMenuTip": "ライブラリ、ゴミ箱、その他…",
   "phoneTabBar": "ナビゲーション",
-  "phoneMembers": "メンバー",
   "phoneSettings": "通知と設定",
   "manualOrderConfirm": "代わりに手動の並べ替えを使用しますか？",
   "manualOrderConfirmDetail": "{{section}}で以前に設定した手動の並び順は失われます。",

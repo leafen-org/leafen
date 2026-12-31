@@ -87,6 +87,9 @@ func keepUndoSplit(app core.App, jobID, kind, administratorID string, split undo
 	}).Execute(); err != nil {
 		return err
 	}
+	if err := resettleHeldDatabaseShares(app, jobID); err != nil {
+		return err
+	}
 	return nameUndoSplitPages(app, jobID, kind)
 }
 
@@ -135,25 +138,8 @@ func letGoBlockMoveSteps(app core.App, jobID string) {
 // each of its pages is listed and indexed for search again in the workspace
 // it is in now, and the move fails, its pages let go.
 func letGoPageWorkspaceMove(app core.App, move storedPageWorkspaceMove) error {
-	targets := []searchDirtyTarget{}
-	if err := app.DB().NewQuery(`
-		SELECT [[page]].[[id]] AS [[page_id]], [[page]].[[workspace]] AS [[workspace_id]]
-		FROM {{leafen_page_workspace_move_items}} [[item]]
-		JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]]=[[item]].[[item_id]]
-		WHERE [[item]].[[job_id]]={:jobId} AND [[item]].[[kind]]='page'
-		ORDER BY [[page]].[[id]]
-	`).Bind(dbx.Params{"jobId": move.JobID}).All(&targets); err != nil {
+	if err := listPageWorkspaceMovePagesWhereTheyAre(app, move); err != nil {
 		return err
-	}
-	for start := 0; start < len(targets); start += 500 {
-		if err := markSearchDirtyTargets(context.Background(), app, targets[start:min(start+500, len(targets))]); err != nil {
-			return err
-		}
-	}
-	for _, workspaceID := range []string{move.SourceWorkspaceID, move.TargetWorkspaceID} {
-		if err := notePageWorkspaceMoveListed(app, move, workspaceID); err != nil {
-			return err
-		}
 	}
 	now := time.Now().UTC().UnixMilli()
 	errorCode := move.ErrorCode
@@ -176,6 +162,32 @@ func letGoPageWorkspaceMove(app core.App, move storedPageWorkspaceMove) error {
 		return err
 	}
 	recheckCollaborationAccessAfterCommit(app)
+	return nil
+}
+
+// listPageWorkspaceMovePagesWhereTheyAre has a move's pages listed and indexed
+// for search again, each in the workspace it is in now.
+func listPageWorkspaceMovePagesWhereTheyAre(app core.App, move storedPageWorkspaceMove) error {
+	targets := []searchDirtyTarget{}
+	if err := app.DB().NewQuery(`
+		SELECT [[page]].[[id]] AS [[page_id]], [[page]].[[workspace]] AS [[workspace_id]]
+		FROM {{leafen_page_workspace_move_items}} [[item]]
+		JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]]=[[item]].[[item_id]]
+		WHERE [[item]].[[job_id]]={:jobId} AND [[item]].[[kind]]='page'
+		ORDER BY [[page]].[[id]]
+	`).Bind(dbx.Params{"jobId": move.JobID}).All(&targets); err != nil {
+		return err
+	}
+	for start := 0; start < len(targets); start += 500 {
+		if err := markSearchDirtyTargets(context.Background(), app, targets[start:min(start+500, len(targets))]); err != nil {
+			return err
+		}
+	}
+	for _, workspaceID := range []string{move.SourceWorkspaceID, move.TargetWorkspaceID} {
+		if err := notePageWorkspaceMoveListed(app, move, workspaceID); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 

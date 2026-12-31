@@ -193,8 +193,8 @@
   white-space: nowrap;
 }
 
-.pickRow > svg:last-child {
-  color: var(--icon-tertiary);
+.pickRow > svg:last-child, .formulaRow > svg:last-child {
+  color: var(--icon-secondary);
 }
 
 /* The value's window under its card or line, a menu: 4px in, its head across it — 36px, "←" 20px 8px in, the

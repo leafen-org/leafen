@@ -182,7 +182,7 @@ func (renderer *workspaceExportRenderer) blockMarkdown(block *workspaceExportDoc
 		if page := syncedCopyPage(block.Content); page != "" {
 			return renderer.syncedPageLinkMarkdown(block, page)
 		}
-		return renderer.synced(block, func(blocks []*workspaceExportDocBlock) string { return renderer.blocksMarkdown(blocks, "") })
+		return renderer.synced(block, func(blocks []*workspaceExportDocBlock) string { return renderer.blocksMarkdown(blocks, "") }, workspaceExportMarkdownWords)
 	case graphBlockTypeButton, graphBlockTypeTableOfContents, graphBlockTypeBreadcrumb:
 		return ""
 	default:

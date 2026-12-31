@@ -78,8 +78,8 @@ export function backupRunText(run: Progress, t: Translate) {
   // How long a finished one took; one that stopped says where instead.
   const took = Date.parse(run.finishedAt) - Date.parse(run.startedAt);
   if (run.step === "done" && Number.isFinite(took) && took >= 0) {
-    const minutes = Math.round(took / 60_000);
-    parts.push(minutes < 1 ? t("backupProgress.tookUnderMinute") : t("backupProgress.took", { count: minutes }));
+    const seconds = Math.max(1, Math.round(took / 1000));
+    parts.push(seconds < 60 ? t("backupProgress.tookSeconds", { count: seconds }) : t("backupProgress.took", { count: Math.round(seconds / 60) }));
   }
   return parts.join(" · ");
 }

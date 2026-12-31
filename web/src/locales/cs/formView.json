@@ -203,6 +203,10 @@
   "heldFormTitle": "Tento formulář teď nemůže přijímat odpovědi.",
   "heldFormBody": "Otevře se automaticky, až skončí změna, která právě probíhá v jeho databázi.",
   "heldNotSent": "Odpověď se teď nepodařilo odeslat. Vše, co jste napsali, tu zůstalo, takže ji za chvíli odešlete znovu.",
+  "movedFormTitle": "Tento formulář byl přesunut na jiný server.",
+  "movedFormBody": "Odpovědi teď přijímá na adrese {{host}}.",
+  "movedFormAsk": "O novou adresu formuláře požádejte toho, kdo ho vytvořil.",
+  "movedFormOpen": "Otevřít na novém serveru",
   "closedFormTitle": "Formulář už není otevřený, nebo byl smazán.",
   "closedFormBody": "Pokud se to zdá nesprávné, zeptejte se vlastníka formuláře.",
   "invalidAnswer": {

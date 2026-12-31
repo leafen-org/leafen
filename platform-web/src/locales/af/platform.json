@@ -2,6 +2,7 @@
   "main": {
     "failed": "Hierdie app het nie oopgemaak nie.",
     "opening": "Maak tans oop…",
+    "readying": "Hierdie app word gereed gemaak…",
     "again": "Probeer weer",
     "unreachable": "Leafen het nie geantwoord nie.",
     "app_not_found": "Geen app is by hierdie adres geïnstalleer nie.",
@@ -29,7 +30,13 @@
     "outAnyone": "Wat na buite gaan: hierdie app kan wat dit hier sien, na enige plek op die internet stuur.",
     "outSome": "Wat na buite gaan: hierdie app kan wat dit hier sien, stuur na plekke wat jou administrateur toegelaat het.",
     "outPlaces": "Wat na buite gaan: hierdie app kan wat dit hier sien, na hierdie plekke stuur.",
-    "outNone": "Wat na buite gaan: niks. Hierdie app stuur niks wat dit hier sien, uit die bediener uit nie.",
+    "outEmails": "Mense se e-posadresse: hierdie app kan Leafen die e-posadresse van mense hier na hierdie plekke laat stuur, en sien dit self nooit nie.",
+    "outEmailsSet": "’n plek wat jou administrateur gestel het",
+    "outNone": "Wat na buite gaan: uit sy eie stuur hierdie app niks wat dit hier sien, uit die bediener uit nie.",
+    "standsOpen": "Wat dit skryf op plekke wat reeds vir mense van buite oop is ({places}), kan daar gesien word, en ’n skakel wat dit skryf, gaan oop wanneer iemand daarop klik.",
+    "standsPages": "bladsye wat op die web gepubliseer is",
+    "standsDrive": "lêers en vouers wat met hul skakel oopgemaak kan word",
+    "standsMessenger": "kanale met gaste of ander organisasies of wat aan Slack gekoppel is",
     "button": "Wat dit mag doen",
     "notices": "Laat my weet",
     "location": "Laat dit weet waar ek is",
@@ -100,8 +107,10 @@
   "address": {
     "title": "{app}: voeg ’n adres by",
     "lead": "Dit gaan in die lys “{name}”. Die app doen slegs wat jy daar merk, en kan die naam en die adres sien.",
+    "filled": "{app} het hierdie adres ingevul. Kontroleer dit, en verander wat nie reg is nie voordat jy dit byvoeg.",
     "name": "Naam",
     "address": "Adres",
+    "goes": "Word gekoppel aan",
     "hint": "Met ’n pad verbind die app slegs daaronder. Om net ’n poort na te gaan, voer ’n gasheer en poort in, soos nas.example.com:22.",
     "label": "Wat die app mag doen",
     "read": "Lees",
@@ -199,6 +208,18 @@
     "replace": "Skakel oor",
     "keep": "Hou {was}"
   },
+  "server": {
+    "moved": "Hierdie bediener se data het na 'n ander bediener verskuif. Veranderings wat hier gemaak word, word nie bewaar nie.",
+    "movedNoAddress": "Hierdie bediener se data het na 'n ander bediener verskuif. Veranderings wat hier gemaak word, word nie bewaar nie. Maak Leafen oop by die adres van die bediener wat die data oorgeneem het.",
+    "openMoved": "Maak die nuwe bediener oop",
+    "paused": "Hierdie bediener kan tans nie sy rugsteunligging bereik nie, en sy reserwebediener kan moontlik oorneem; daarom aanvaar dit geen veranderinge totdat dit weer sy rugsteunligging kan bereik nie.",
+    "handingOver": "Hierdie bediener dra tans sy werk aan sy reserwebediener oor, daarom aanvaar dit nie veranderinge nie.",
+    "standby": "Dit is ’n reserwebediener: dit volg ’n ander bediener en aanvaar geen eie veranderinge nie, want sy data, insluitend rekeninge en administrateurs, word vervang wanneer dit oorneem.",
+    "standbyOf": "Dit is die reserwebediener van {address}: dit aanvaar geen eie veranderinge nie, want sy data, insluitend rekeninge en administrateurs, word deur dié bediener se data vervang wanneer dit oorneem.",
+    "openPrimary": "Maak die primêre bediener oop",
+    "another": "’n Ander Leafen-bediener is nou by hierdie adres. Jou aanmelding en enigiets wat nog nie gestoor is nie, bly op hierdie toestel, en alles gaan vanself voort sodra jou bediener terug is.",
+    "anotherGo": "Gebruik hierdie bediener"
+  },
   "guest": {
     "busy": "Daar is op die oomblik te veel mense hier. Probeer oor ’n minuut weer.",
     "gone": "Hierdie skakel kan nie meer gebruik word nie. Vra die persoon wat dit gestuur het, vir ’n nuwe een.",
@@ -207,14 +228,22 @@
     "unreachable": "Leafen het nie geantwoord nie. Probeer oor ’n oomblik weer.",
     "logIn": "Meld aan",
     "closed": "Niemand kan op die oomblik met hierdie skakel inkom nie.",
+    "notOnSite": "Dit kan nie nou op hierdie webwerf oopgemaak word nie.",
     "host": "Die app “{app}” op die bediener {server}.",
     "hostUnnamed": "Die app “{app}” op hierdie bediener.",
-    "contact": "Vrae:"
+    "contact": "Vrae:",
+    "moved": "Hierdie bladsy het na ’n nuwe adres geskuif.",
+    "openMoved": "Maak by die nuwe adres oop",
+    "movedNoAddress": "Hierdie bladsy het na ’n nuwe adres geskuif. Vra die persoon wat hierdie skakel vir jou gestuur het vir die nuwe adres.",
+    "movedLink": "Hierdie bladsy het na ’n nuwe adres geskuif. Maak die skakel wat vir jou gestuur is weer oop.",
+    "notNow": "Dit kan nie nou hier oopgemaak word nie. Probeer oor ’n rukkie weer."
   },
   "guests": {
     "letTitle": "Laat uitnodigingskakels in {app} toe?",
     "letBody": "Almal wat {app} gebruik, kan dan ’n uitnodigingskakel skep wat iemand sonder ’n rekening vir ’n ruk in een van die app se kamers inlaat. Wie met die skakel kom, bereik net daardie kamer, en niks van Leafen se data nie.",
     "letBack": "Jy kan dit enige tyd afskakel: maak hierdie app oop by Bedieneradministrasie → Apps.",
+    "asksAgain": "As jy dit toelaat, word {people} mense weer gevra of hulle ’n app toelaat. Totdat elkeen antwoord, doen die app niks namens daardie persoon nie, nie op ’n vasgestelde tyd nie en ook nie wanneer ’n databasis verander nie.",
+    "asksAgainOne": "As jy dit toelaat, word 1 persoon weer gevra of die persoon ’n app toelaat. Totdat die persoon antwoord, doen die app niks namens daardie persoon nie, nie op ’n vasgestelde tyd nie en ook nie wanneer ’n databasis verander nie.",
     "let": "Laat toe en skep die skakel",
     "askTitle": "Vra ’n administrateur vir uitnodigingskakels?",
     "askBody": "{app} kan uitnodigingskakels skep sodra hierdie bediener se administrateur dit toelaat.",
@@ -241,6 +270,10 @@
     "body": "Jou blaaier het nie die app toegelaat om dit te kopieer nie. Kopieer dit hier.",
     "copy": "Kopieer"
   },
+  "shut": {
+    "line": "Nie deur die bediener se administrateur vir hierdie app aangeskakel nie:",
+    "close": "Sluit"
+  },
   "needs": {
     "title": "{app} het {other} nodig",
     "not_approved": "Die bediener se administrateur het nie toegelaat dat {app} {other} gebruik nie.",
@@ -251,6 +284,8 @@
     "what": "Wat dit daar wou doen: {action}",
     "let": "Laat toe",
     "letBody": "{app} kan dan {other} gebruik, vir elke persoon wat dit self toelaat.",
+    "asksAgain": "As jy dit toelaat, word {people} mense weer gevra of hulle ’n app toelaat. Totdat elkeen antwoord, doen die app niks namens daardie persoon nie, nie op ’n vasgestelde tyd nie en ook nie wanneer ’n databasis verander nie.",
+    "asksAgainOne": "As jy dit toelaat, word 1 persoon weer gevra of die persoon ’n app toelaat. Totdat die persoon antwoord, doen die app niks namens daardie persoon nie, nie op ’n vasgestelde tyd nie en ook nie wanneer ’n databasis verander nie.",
     "manage": "Maak Bedieneradministrasie → Apps oop",
     "ask": "Vra die administrateur",
     "askBack": "Jy sal ’n kennisgewing kry wanneer daar geantwoord is.",
@@ -275,8 +310,10 @@
     "not_declared": "Hierdie weergawe van {app} gebruik dit nie.",
     "not_approved": "Die bediener se administrateur het dit nie aangeskakel nie.",
     "not_set": "Die bedieneradministrateur het nog nie opgestel wat dit nodig het nie.",
+    "other_server": "’n Ander bediener het dalk ook hierdie data, so dit word teruggehou totdat die bediener se administrateur besluit.",
     "guests": "Dit kan nie sonder ’n rekening gebruik word nie.",
     "link_room": "Jou uitnodigingskakel laat jou slegs in sy eie kamer toe.",
+    "embedded": "Dit kan nie gebruik word wanneer die app op ’n ander webwerf gewys word nie.",
     "by_upload": "’n App se skerm kan nie die kamera of die mikrofoon aanskakel nie. Foto's en video's word geneem terwyl jy dit oplaai.",
     "no_camera": "’n App se skerm kan nie die kamera of die mikrofoon aanskakel nie.",
     "location_declined": "Jy het gekies om hierdie app nie te laat weet waar jy is nie. Jy kan dit verander in “Wat dit mag doen”, in die kieslys van die app se ikoon op die beginskerm.",
@@ -290,6 +327,8 @@
     "other": "Dit kan nie nou gebruik word nie.",
     "open": "Skakel aan",
     "wide": "Sodra dit aan is, kan wat mense in {app} skryf, na enige plek buite Leafen gaan, en wat eers weg is, kan nie teruggeroep word nie.",
+    "asksAgain": "As jy dit aanskakel, word {people} mense weer gevra of hulle ’n app toelaat. Totdat elkeen antwoord, doen die app niks namens daardie persoon nie, nie op ’n vasgestelde tyd nie en ook nie wanneer ’n databasis verander nie.",
+    "asksAgainOne": "As jy dit aanskakel, word 1 persoon weer gevra of die persoon ’n app toelaat. Totdat die persoon antwoord, doen die app niks namens daardie persoon nie, nie op ’n vasgestelde tyd nie en ook nie wanneer ’n databasis verander nie.",
     "openMail": "Maak Bedieneradministrasie → E-posaflewering oop",
     "wants": "Nog nie ingestel nie: {names}",
     "serviceOff": "{service} is op hierdie bediener afgeskakel.",
@@ -305,12 +344,15 @@
     "openManage": "Maak die app se bestuur oop",
     "endpointsShut": "Eindpunte wat nog nie oopgestel is nie: {names}",
     "endpoint": "{name}: sodra dit oop is, antwoord dit enigiemand, sonder aanmelding. Dit is {app} se taak om na te gaan wie daar aankom.",
+    "endpointImages": "Die beelde daarvan kan ook op ander webwerwe gewys word.",
+    "endpointFrames": "Die bladsye daarvan wys ander webwerwe binne-in hulle.",
     "endpointShort": "Dit kry ook die kort adres {address}.",
     "endpointOpen": "Stel oop vir enigiemand"
   },
   "parts": {
     "files": "App-lêers",
     "units": "Drive se afdelings",
+    "people.byEmail": "Mense volgens e-posadres vind",
     "plugins": "Kode wat ander geskryf het",
     "jobs": "Werk wat later gedoen word",
     "notices": "Kennisgewings",
@@ -321,6 +363,7 @@
     "network.hooks": "Stuur na webhooks",
     "network.outside": "Oopmaak van eksterne bladsye",
     "network.relay": "Eksterne dienste",
+    "network.emails": "Mense se e-posadresse na buite stuur",
     "network.sockets": "Eksterne dienste",
     "network.direct": "Eksterne dienste",
     "network.oauth": "Eksterne rekeninge",
@@ -333,6 +376,9 @@
     "guests.actions": "Mense sonder ’n rekening",
     "guests.files": "Lêers van mense sonder ’n rekening",
     "uses.pages": "Bladsye",
+    "uses.pages.change": "Wysiging van bladsye",
+    "tables": "Die app se tabelle in die bladsye",
+    "events": "Hoor van veranderinge in die app se tabelle",
     "uses.messenger": "Boodskapper",
     "uses.drive": "Drive",
     "uses.apps": "Ander apps",
@@ -355,6 +401,7 @@
   "pick": {
     "title": "{app}: kies mense",
     "titleOne": "{app}: kies ’n persoon",
+    "asks": "In {app} se woorde",
     "upTo": "Jy kan tot {count} mense kies. Net die mense wat jy kies, word aan die app bekendgemaak.",
     "find": "Naam of e-posadres",
     "reading": "Soek tans…",
@@ -369,6 +416,11 @@
     "remove": "Verwyder {name}",
     "cancel": "Kanselleer",
     "failed": "Kon nie die mense laai nie."
+  },
+  "share": {
+    "title": "Deel per skakel",
+    "close": "Sluit",
+    "failed": "Kon dit nie oopmaak nie. Kontroleer jou verbinding en probeer weer."
   },
   "manage": {
     "title": "{app}: bestuur",
@@ -592,12 +644,15 @@
     "file_kept": "Hierdie lêer kan nie gekopieer word nie, of die vouer aanvaar dit nie.",
     "guest_link_closed": "Niemand kan op die oomblik met hierdie skakel inkom nie.",
     "guest_link_needed": "Jy kan dit net doen met ’n skakel wat aan jou gestuur is.",
+    "embedded": "Jy kan nie aanmeld wanneer die app op ’n ander webwerf gewys word nie.",
     "not_pressed": "Dit loop net wanneer jy daarop druk.",
     "too_many_files": "Jy het meer lêers gekies as wat op een slag gekies kan word.",
     "guest_files_full": "Daar kan nie nou meer lêers in hierdie app gesit word nie.",
     "guest_files_closed": "Op die oomblik kan geen lêers na hierdie app opgelaai word nie.",
     "guest_no_files": "Hierdie app aanvaar geen lêers van mense sonder ’n rekening nie.",
     "oauth_closed": "Die aanmelding is gesluit voordat dit klaar was.",
-    "too_many_accounts": "Jy het hier soveel rekeninge as wat hierdie app kan hê. Ontkoppel eers een."
+    "too_many_accounts": "Jy het hier soveel rekeninge as wat hierdie app kan hê. Ontkoppel eers een.",
+    "server_moved": "Die bediener het na ’n nuwe adres geskuif, so niks word hier gestoor nie.",
+    "server_paused": "Niks kan nou op hierdie bediener gestoor word nie."
   }
 }

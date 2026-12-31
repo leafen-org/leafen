@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"strings"
@@ -124,11 +125,11 @@ type searchMentionCloser func(mention, targetID string) mentionReach
 // searchMentionWords are a page or database mention's words for a reader
 // through an API or MCP: "Untitled" for a target they can't open
 // (unnamedMentionWords).
-func searchMentionWords(closed searchMentionCloser, mention, pageID, databaseID, written string) string {
-	if reach := searchMentionReach(closed, mention, pageID, databaseID); reach != mentionOpens {
-		return unnamedMentionWords(reach, written, false)
+func searchMentionWords(closed searchMentionCloser, span graphTextSpan) string {
+	if reach := spanMentionReach(closed, span); reach != mentionOpens {
+		return unnamedMentionWords(reach, false)
 	}
-	return written
+	return cmp.Or(mentionNameNow(closed, span.Mention, span.PageID, span.DatabaseID, span.Text, false), span.Text)
 }
 
 // spansAsRead is spans' words as a reader reads them, and whether a mention
@@ -137,7 +138,7 @@ func spansAsRead(closed searchMentionCloser, spans []graphTextSpan) (string, boo
 	hid := false
 	var words strings.Builder
 	for _, span := range spans {
-		read := searchMentionWords(closed, span.Mention, span.PageID, span.DatabaseID, span.Text)
+		read := searchMentionWords(closed, span)
 		hid = hid || read != span.Text
 		words.WriteString(read)
 	}
@@ -147,21 +148,39 @@ func spansAsRead(closed searchMentionCloser, spans []graphTextSpan) (string, boo
 // searchMentionClosed reports a page or database mention its reader can't
 // open: closed to them, or missing.
 func searchMentionClosed(closed searchMentionCloser, mention, pageID, databaseID string) bool {
-	return searchMentionReach(closed, mention, pageID, databaseID) != mentionOpens
+	return !searchMentionReach(closed, mention, pageID, databaseID, "").opens()
 }
 
 // searchMentionReach is how what a page or database mention names stands to
-// a reader; any other mention opens.
-func searchMentionReach(closed searchMentionCloser, mention, pageID, databaseID string) mentionReach {
+// a reader; any other mention opens. One of a block (blockID, "" for none)
+// that opens stands by the block's words (mention_names_inside.go).
+func searchMentionReach(closed searchMentionCloser, mention, pageID, databaseID, blockID string) mentionReach {
 	switch {
 	case closed == nil:
 		return mentionOpens
 	case mention == "page" && pageID != "":
-		return closed(mention, pageID)
+		reach := closed(mention, pageID)
+		// One of a comment keeps its page's title (comment_page_links.go).
+		if _, comment := mentionedCommentID(blockID); blockID != "" && !comment && reach.opens() {
+			return closed(blockWordsMention, pageID+"#"+blockID)
+		}
+		return reach
 	case mention == "database" && databaseID != "":
 		return closed(mention, databaseID)
 	}
 	return mentionOpens
+}
+
+// spanMentionReach is searchMentionReach of a span's mention.
+func spanMentionReach(closed searchMentionCloser, span graphTextSpan) mentionReach {
+	return searchMentionReach(closed, span.Mention, span.PageID, span.DatabaseID, span.BlockID)
+}
+
+// attributesMentionReach is searchMentionReach of the mention a run of a text
+// is formatted as.
+func attributesMentionReach(closed searchMentionCloser, attributes map[string]any) mentionReach {
+	mention, pageID, databaseID := textAttributesMention(attributes)
+	return searchMentionReach(closed, mention, pageID, databaseID, mapString(attributes, "blockId"))
 }
 
 // searchTextReader reads a block's text as search keeps it: as it stands, a
@@ -251,7 +270,9 @@ func searchSpansText(
 		if span.Mention == "person" {
 			text = personMentionText(names, span.UserID, text)
 		}
-		read.WriteString(searchMentionWords(closed, span.Mention, span.PageID, span.DatabaseID, text))
+		said := span
+		said.Text = text
+		read.WriteString(searchMentionWords(closed, said))
 		if !searchMentionHasNoWords(span.Mention) && !customEmojiSpanNeverHad(span) {
 			words.WriteString(searchDateMentionSpanWords(span, text))
 		}

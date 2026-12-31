@@ -12,7 +12,7 @@ import { placeAround, placeBeside, popoverPlacementStyle, popoverRectOf, usePopo
 import cellStyles from "@/components/database/databaseSheet";
 import editorStyles from "@/components/database/PropertyDateEditor.module.css";
 import { sharePermissionDescription, sharePermissionLabel } from "./TopBarSharePermissionPicker";
-import { expiryAt, expiryChoices, type ExpiryChoice } from "./topBarShareModel";
+import { expiryAt, expiryChoices, expiryOnDay, type ExpiryChoice } from "./topBarShareModel";
 import { styles } from "./topBarStyles";
 import access from "./TopBarShareAccess.module.css";
 import inherited from "./TopBarShareInherited.module.css";
@@ -167,7 +167,7 @@ function ExpiryMenu({ menuRef, menuOptions, expiresAt, focusOnOpen, style, onPic
   const weekStart = useWeekStartDay();
   const now = today(getLocalTimeZone());
   // The link's expiry stands chosen on the calendar, which opens at its
-  // month; none, and today is only marked.
+  // month; none, and today is. Today pressed closes the calendar alone.
   const expiry = expiresAt ? new Date(expiresAt) : null;
   const current = expiry && !Number.isNaN(expiry.getTime())
     ? new CalendarDate(expiry.getFullYear(), expiry.getMonth() + 1, expiry.getDate()) : null;
@@ -187,10 +187,10 @@ function ExpiryMenu({ menuRef, menuOptions, expiresAt, focusOnOpen, style, onPic
     </div>
     {picking ? <div ref={calendarRef} className={`${styles.sharePermissionMenu} ${expiryStyles.calendar}`} data-share-web-expiry-calendar
       style={{ ...popoverPlacementStyle(calendarPlace), position: "fixed", right: "auto", bottom: "auto" }}>
-      <NativeDateCalendar value={current} focusedValue={current ?? now} weekStart={weekStart} min={now} autoFocus
+      <NativeDateCalendar value={current ?? now} startsAt={current ?? now} weekStart={weekStart} min={now} autoFocus
         label={t("pickExpiryDate")} previousLabel={t("propertyCell:prevMonth")} nextLabel={t("propertyCell:nextMonth")}
         classes={{ head: `${editorStyles.calendarHead} ${expiryStyles.head}`, weekdays: cellStyles.dateWeekdays, grid: cellStyles.dateGrid }}
-        onPick={(day: CalendarDate) => onPick(new Date(day.year, day.month - 1, day.day).toISOString())} />
+        onPick={(day: CalendarDate) => { const at = expiryOnDay(day); if (at) onPick(at); else setPicking(false); }} />
     </div> : null}
   </>;
 }

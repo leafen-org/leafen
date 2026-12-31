@@ -24,13 +24,16 @@ type AgentConnectionTextInput = {
   canTurnOnPublic?: boolean;
   /** The person is a guest in the workspace: the key line says what a guest's agent reaches there. */
   guest?: boolean;
+  /** The pages the person keeps the agent to (lib/agentReach.ts); left out, everything they reach. */
+  pageIds?: string[];
   signal?: AbortSignal;
 };
 
 /**
  * Makes the one text an agent connects with (lib/agentConnection.ts): a new
  * one-time code for an agent connection — the person's own rights in all
- * their workspaces (internal/app/connection_person_rights.go) —, the address this page reaches Leafen at
+ * their workspaces (internal/app/connection_person_rights.go) — or one kept
+ * to pages they chose, the address this page reaches Leafen at
  * and, when the server has one agents on the internet reach over HTTPS, that
  * address too — and whether it asks how to start, as the server judged it
  * for the workspace with the code (offerStart).
@@ -43,6 +46,7 @@ export async function makeAgentConnectionText(session: Session, input: AgentConn
   const code = await api.createMCPConnectionCode(session, {
     clientName: `${input.clientName} · ${made}`,
     ...(input.expiresIn ? { expiresIn: input.expiresIn } : {}),
+    ...(input.pageIds ? { pageIds: input.pageIds } : {}),
   }, input.signal);
   // The day its key ends, as the person reads it; the server counts it from
   // the trade. A key of no expiry has none.
@@ -59,5 +63,6 @@ export async function makeAgentConnectionText(session: Session, input: AgentConn
   return agentConnectionPrompt({
     localOrigin: serverOrigin(), publicOrigin, code: code.code, expiresAt: code.expiresAt, startWith: input.startWith,
     canTurnOnPublic: input.canTurnOnPublic, keyEnds, keyNeverEnds, offerStart, guest: input.guest,
+    keptPages: input.pageIds?.length,
   });
 }

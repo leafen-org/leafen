@@ -23,11 +23,14 @@ import { fieldEnter, fieldEscape } from "@/lib/fieldKeyBoundary";
 import { keysFromNothing } from "@/lib/lastPress";
 import { useSelectMenuWordsWidth } from "./selectMenuWordsWidth";
 import { listed } from "@/lib/sentenceGap";
+import { choiceLabel } from "@/components/LinePieces";
 import { choiceWords } from "@/lib/textDirection";
 import { asName } from "../../../../shared-web/src/countedWords";
 
 export type MenuSelectOption = {
   value: string; label: string; description?: string; note?: string; triggerLabel?: string; icon?: ReactNode; disabled?: boolean;
+  /** Its label's parts, where it is more than a name: a person's name, then their email (LinePieces). */
+  pieces?: readonly string[];
   /** The heading it falls under in the list, shown above the first option showing with it. */
   group?: string;
   /** A line above it, setting it and those after apart from those before, with no heading. */
@@ -83,7 +86,7 @@ function SelectMenuItem({ option, index, state, showCheck, className, multiple, 
     <span className={styles.menuSelectIcon} aria-hidden="true">{option.icon}</span>
     {/* The item is named by its name alone, its sentence describing it apart. */}
     <span className={styles.menuSelectLabel} data-described={option.description ? "true" : undefined}>
-      <span {...labelProps} {...choiceWords(option.label)}>{option.label}</span>
+      <span {...labelProps} {...(option.pieces ? undefined : choiceWords(option.label))}>{choiceLabel(option)}</span>
       {option.description && <small {...descriptionProps} className={styles.menuSelectDescription}>{option.description}</small>}
       {option.note ? <small className={styles.menuSelectNote}>{option.note}</small> : null}
     </span>
@@ -449,7 +452,7 @@ function DesktopMenuSelect({ ariaLabel, value, options, onChange, disabled = fal
       {buttonContent && !placeheld ? buttonContent : <>
         {selected?.icon && !rowChoice && <span className={styles.menuSelectIcon} aria-hidden="true" data-notion-select-icon="">{selected.icon}</span>}
         <span className={styles.menuSelectLabel} data-placeholder={placeheld ? "true" : undefined}
-          {...choiceWords(placeheld ? "" : shown)}>{placeheld ? placeholder : shown}</span>
+          {...(selected?.pieces && !placeheld ? undefined : choiceWords(placeheld ? "" : shown))}>{placeheld ? placeholder : choiceLabel(selected, shown)}</span>
       </>}{settingsRow ? <SettingsChevron /> : caret ?? placeCaret ?? <SettingsChevron />}
     </button>}
     {menu && (typeof document === "undefined" ? menu : createPortal(menu, document.body))}

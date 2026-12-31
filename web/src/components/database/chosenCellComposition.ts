@@ -1,16 +1,20 @@
-import { imeComposing } from "@/lib/fieldKeyBoundary";
+import { imeComposing, makesWordsApart, wordEndedApart } from "@/lib/fieldKeyBoundary";
 import { joinHangul } from "@/lib/hangulJoin";
 import { pointersDown } from "@/lib/openingPress";
 import { chordLetter, primaryModifier, shortcutModifierHeld } from "@/lib/keyboardShortcuts";
 import { rowHoldsCellFocus } from "@/lib/chosenItemFocus";
+import { composedWordsGo } from "@/lib/composedWordsGo";
+import { TYPING_PAUSE_MS } from "@/lib/typedWrites";
+import { requestPageUndo } from "../editor/pageUndo";
 import { waitsHere } from "../../../../shared-web/src/waitingWords";
 import { type CellFilledPicker, openFilledPicker } from "./cellFilledPicker";
 import { cellTakesComposition, holdCellComposition, releaseCellComposition, takeCompositionOncePainted } from "./cellCompositionRelease";
 import { chosenCellTakesPaste } from "./chosenCellPaste";
 import { CELL_HAS_CONTEXT, takeChosenCellText, wordsWidth } from "./chosenCellText";
 import { chosenCellTakesTextWithoutKey } from "./chosenCellTextWithoutKey";
-import { holdWordsOver, writeFieldWords } from "./cellFieldWords";
-import { cellTextField, fitCellEditor, noteCellHeight, typeTextIntoChosenCell } from "./tableCellKeys";
+import { cellWordsWriter, holdWordsOver, sayWordsOver, undoFieldWords, writeFieldWords } from "./cellFieldWords";
+import { cellTextField, cellTextFieldAwake, fitCellEditor, noteCellHeight, typeTextIntoChosenCell } from "./tableCellKeys";
+import { noteTypedOver } from "./tableCellUndoneChoice";
 import { growForDrawn } from "./wrappedCellGrowth";
 import styles from "./chosenCellComposition.module.css";
 
@@ -28,7 +32,13 @@ import styles from "./chosenCellComposition.module.css";
  * composed, and hands it to its editor at the first key the input method does
  * not take — that key then goes on there — or as the focus leaves it. A value
  * edited in a picker opens it at the first letter, its search filled as it is
- * composed (cellFilledPicker.ts). Text that
+ * composed (cellFilledPicker.ts). A title's or a text's is saved meanwhile as
+ * its editor saves what is typed there, written into it under the drawn text,
+ * and a link's, an address's or a number's as its editor would write it:
+ * once the typing pauses, letters still being made waiting for their end, and
+ * whole as the page goes or is hidden — left on the cell alone until the next
+ * key, a word nobody pressed Enter after was on this screen only, and gone with
+ * its tab. Text that
  * comes whole starts the editing at once, as a letter does: the emoji window's,
  * a voice's, and what macOS's Korean input method writes in WebKit, each letter
  * over the last with no composition, which goes on in the editor. A cell that
@@ -85,6 +95,8 @@ function takeComposition(cell: HTMLElement) {
   let kept = "", composed = "", letter = "";
   // Text that came whole is opening the cell's editor; what is composed goes nowhere once its composition ends.
   let opens = false, takenBack = false;
+  // What of it the cell's editor was given already, the typing going on; the pause it is given after.
+  let given = "", pause = 0;
   // The value's picker, open and filled as it is composed; null for a value edited in the cell.
   let picker: CellFilledPicker | null = null;
   const context = takeChosenCellText(cell, {
@@ -98,6 +110,7 @@ function takeComposition(cell: HTMLElement) {
       composed = composedFrom === null ? "" : context!.text.slice(composedFrom);
       letter = "";
       draw();
+      goOn();
     },
     composes() { composedFrom = context!.text.length; composed = ""; },
     composed() {
@@ -105,14 +118,49 @@ function takeComposition(cell: HTMLElement) {
       composed = "";
       if (takenBack) window.setTimeout(letGoTyped);
       draw();
+      goOn();
+      wordEndedApart();
     },
   });
   if (!context) return false;
+  makesWordsApart(cell, () => composedFrom !== null);
   // What was typed, still told once the cell took no more of it: a picker's search may take the focus after another field.
   let ended: string | null = null;
   const typed = () => ended ?? (kept ? joinHangul(kept + context.text) : context.text);
 
+  // How much of `text` the input method is done with.
+  const doneIn = (text: string) => composedFrom === null ? text.length : Math.max(0, text.length - (context.text.length - composedFrom));
+  // Whether its value is written as it is typed: any but one picked in a list.
+  const written = () => words || cellWordsWriter(cell) !== undefined;
+  // What was typed so far goes into the cell's editor, which saves it, the focus and the letters staying on the cell.
+  const save = (text: string) => {
+    window.clearTimeout(pause);
+    // Saved whole as its window was hidden, it isn't cut back to what the input method is done with.
+    if (!written() || !text || text === given || composedFrom !== null && given.startsWith(text) || rowHoldsCellFocus(cell)) return;
+    if (!given) noteTypedOver(cell);
+    if (!words) cellWordsWriter(cell)?.(text);
+    else if (!writeFieldWords(cellTextField(cell), text)) return;
+    given = text;
+    if (words) sayWordsOver(cellTextField(cell), typed());
+  };
+  const going = composedWordsGo(() => save(typed()));
+  const goOn = () => {
+    window.clearTimeout(pause);
+    const text = typed();
+    if (!text || !written()) going.ended(); else going.made();
+    if (!text) takeBackGiven();
+    else if (written()) pause = window.setTimeout(() => save(typed().slice(0, doneIn(typed()))), TYPING_PAUSE_MS);
+  };
+  // What the editor was given goes back out of it, as ⌘Z in it would: a step of its page's history, or its own.
+  const takeBackGiven = () => {
+    if (!given) return;
+    given = "";
+    const pageId = cell.closest<HTMLElement>("[data-page-id]")?.dataset.pageId;
+    if (!pageId || !requestPageUndo(pageId)) undoFieldWords(cellTextField(cell));
+  };
+
   const undraw = () => {
+    if (words) sayWordsOver(cellTextFieldAwake(cell), null);
     if (shown) { shown.classList.remove(styles.composed, styles.composedValue); delete shown.dataset.cellComposed; delete shown.dataset.cellComposing; }
     closeField?.();
     closeField = null;
@@ -127,7 +175,8 @@ function takeComposition(cell: HTMLElement) {
     if (picker) { undraw(); context.drawnAt(picker.search, getComputedStyle(picker.search, "::before"), picker.fill(text)); return; }
     if (!shown || !text || rowHoldsCellFocus(cell)) { undraw(); return; }
     if (words && !closeField) closeField = holdFieldOpen(cell);
-    const from = composedFrom === null ? text.length : Math.max(0, text.length - (context.text.length - composedFrom));
+    if (words) sayWordsOver(cellTextField(cell), text);
+    const from = doneIn(text);
     shown.dataset.cellComposed = text.slice(0, from);
     shown.dataset.cellComposing = text.slice(from);
     shown.classList.add(styles.composed);
@@ -144,6 +193,7 @@ function takeComposition(cell: HTMLElement) {
     undraw();
     picker?.close();
     picker = null;
+    goOn();
   };
   // What was typed goes into the cell's editor, or its open picker's search, the focus with it; then `after`.
   const give = (text: string, after?: () => void) => {
@@ -206,11 +256,11 @@ function takeComposition(cell: HTMLElement) {
     window.addEventListener("pointerup", again, true);
     window.addEventListener("pointercancel", again, true);
   };
-  // What was typed in a title or a text goes into its editor as the cell is
+  // What was typed goes into its editor, or its value, as the cell is
   // left, the focus going on where it goes, as leaving its editor would; a
   // picker's search typed into is let go, as a picker closed with nothing chosen.
   const writeLeft = (text: string) => {
-    if (words && !rowHoldsCellFocus(cell)) writeFieldWords(cellTextField(cell), text);
+    save(text);
   };
   // The focus leaving the cell by a key or the page's own move (another
   // window): it lets the text go once its blur is over, as above. A picker
@@ -231,6 +281,9 @@ function takeComposition(cell: HTMLElement) {
   window.addEventListener("pointerdown", press, true);
   cell.addEventListener("blur", left);
   holdCellComposition(cell, () => {
+    window.clearTimeout(pause);
+    going.ended();
+    makesWordsApart(cell, null);
     ended = typed();
     context.end();
     cell.removeEventListener("keydown", keyDown, true);

@@ -25,11 +25,14 @@ type workspaceMoveRulesIn struct {
 	// the workspace names them by.
 	here     map[string]string
 	accounts map[string]bool
-	now      int64
+	// guests are the emails of those not paired, as their shares go by.
+	guests map[string]string
+	now    int64
 }
 
 func newWorkspaceMoveRulesIn(app core.App, workspaceID, ownerID string, people []workspaceImportPerson, now int64) *workspaceMoveRulesIn {
-	rules := &workspaceMoveRulesIn{app: app, workspaceID: workspaceID, ownerID: ownerID, here: map[string]string{}, accounts: map[string]bool{}, now: now}
+	rules := &workspaceMoveRulesIn{app: app, workspaceID: workspaceID, ownerID: ownerID, here: map[string]string{}, accounts: map[string]bool{},
+		guests: workspaceMoveGuestAddresses(people), now: now}
 	for _, person := range people {
 		if person.PairOf != "" {
 			continue
@@ -125,33 +128,53 @@ func (rules *workspaceMoveRulesIn) rule(rule workspaceMovePageRule) error {
 }
 
 // finish closes what the rules would open here beyond that, once all of it
-// is in: a row made by someone the move brought by name reads as made by
-// whoever moved the workspace, whom its rule didn't name.
+// is in, or open wider: a row made by someone the move brought by name reads
+// as made by whoever moved the workspace, whom its rule didn't name; and an
+// older server's rule left behind by its moved database
+// (page_rules_put_back.go) gave nothing there and is on the database here.
+// The new workspace's owner is asked about whom that names.
 func (rules *workspaceMoveRulesIn) finish() error {
 	databases, err := ruledDatabases(rules.app, rules.workspaceID)
 	if err != nil || len(databases) == 0 {
 		return err
 	}
-	said, known := []databasePageRuleGrant{}, map[databasePageRuleGrant]bool{}
+	said, open, known := []struct {
+		databasePageRuleGrant
+		Role   string `db:"role"`
+		Closed bool   `db:"closed"`
+	}{}, map[databasePageRuleGrant]pageAccessRole{}, map[databasePageRuleGrant]bool{}
 	if err := rules.app.DB().NewQuery(`
-		SELECT [[page_id]], [[principal_id]] FROM {{leafen_page_permissions}}
+		SELECT [[page_id]], [[principal_id]], [[role]], 0 AS [[closed]] FROM {{leafen_page_permissions}}
 		WHERE [[workspace_id]] = {:workspace} AND [[principal_type]] = 'user' AND [[rule_id]] != ''
-		UNION ALL SELECT [[page_id]], [[person_id]] FROM {{leafen_page_rule_closings}} WHERE [[workspace_id]] = {:workspace}
+		UNION ALL SELECT [[page_id]], [[person_id]], '', 1 FROM {{leafen_page_rule_closings}} WHERE [[workspace_id]] = {:workspace}
 	`).Bind(dbx.Params{"workspace": rules.workspaceID}).All(&said); err != nil {
 		return err
 	}
 	for _, one := range said {
-		known[one] = true
+		if one.Closed {
+			known[one.databasePageRuleGrant] = true
+		} else {
+			open[one.databasePageRuleGrant] = pageAccessRoleFromTeamspaceRole(one.Role)
+		}
 	}
 	for _, database := range databases {
 		wanted, _, err := databasePageRuleGrantsWanted(rules.app, database.id, databasePageRuleScope{}, nil)
 		if err != nil {
 			return err
 		}
+		for key, want := range wanted {
+			if role, has := open[key]; has && role >= pageAccessRoleFromTeamspaceRole(want.role) {
+				known[key] = true
+			}
+		}
 		beyond := []pageRuleClosing{}
 		if err := eachPageRuleNotOpening(rules.app, rules.workspaceID, wanted, known, func(key databasePageRuleGrant, byHand bool) {
 			if !byHand {
-				beyond = append(beyond, pageRuleClosing{PageID: key.PageID, PersonID: key.PrincipalID})
+				closing := pageRuleClosing{PageID: key.PageID, PersonID: key.PrincipalID}
+				if key.PrincipalID != rules.ownerID {
+					closing.Role = wanted[key].role
+				}
+				beyond = append(beyond, closing)
 			}
 		}); err != nil {
 			return err

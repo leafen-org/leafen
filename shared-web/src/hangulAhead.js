@@ -86,6 +86,11 @@ export function studioTakes(frame, root, onePlace, stands = async () => undefine
       do {
         if (typeof kept[0] === "object" && "command" in kept[0]) {
           const one = kept.shift();
+          // What is cut (keptKeys.js) is on the clipboard already, where a script in the studio's frame couldn't put it.
+          if (one.command.cut) {
+            if (there) await write(null, [{ key: "Delete", shiftKey: false }]);
+            continue;
+          }
           // Where the last press is isn't known here, nor what it picked: it would be done to something else.
           if (there || looks.test(one.command.key)) kept.toBox = await command(one);
           continue;

@@ -10,9 +10,9 @@ import { sharePhoneStyles as phoneCss } from "./TopBarSharePhone";
 import { publicMutationRoles, type PublicMutationRole, type PublicMutationState } from "@/publicMutationWire.generated";
 import { NativeActionMenu, NativeActionMenuItem } from "@/lib/nativeActionMenu";
 import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
-import { sharePermissionLabel, TopBarSharePermissionPicker } from "./TopBarSharePermissionPicker";
+import { PAGE_SHARE_ROLES, sharePermissionLabel, shareRoleRank, TopBarSharePermissionPicker, type ShareRoleChoice } from "./TopBarSharePermissionPicker";
 import { TopBarShareWebExpiryPhone } from "./TopBarShareWebExpiryPhone";
-import { TopBarShareWebRole, type WebLinkRole } from "./TopBarShareWebRole";
+import { expiryValue, TopBarShareWebRole, type WebLinkRole } from "./TopBarShareWebRole";
 import { styles } from "./topBarStyles";
 import access from "./TopBarShareAccess.module.css";
 import choiceCss from "./TopBarShareGeneralChoices.module.css";
@@ -66,11 +66,15 @@ function choicesOf(row: GeneralRow, held: Held): { choice: GeneralRow; checked: 
  * a row's role menu "제거" takes that row alone off. The web link's expiry
  * is in its role's menu.
  */
-export function TopBarShareGeneralAccess({ state, disabled, readOnly: viewerReadOnly, onAccess, note, onRole, onHideFromSearch, onWebRole, expiresAt, onExpiry }: {
+export function TopBarShareGeneralAccess({ state, roles, disabled, readOnly: viewerReadOnly, onAccess, note, onRole, onPages, onHideFromSearch, onWebRole, expiresAt, onExpiry }: {
   state: PublicMutationState | null; disabled: boolean; note?: string;
+  /** What everyone in the workspace may be given here; a page's roles, or a database's (DATABASE_SHARE_ROLES). */
+  roles?: ShareRoleChoice[];
   /** Someone who can't change sharing reads it as words. */
   readOnly: boolean;
   onAccess(change: GeneralAccessChange): Promise<boolean>; onRole(role: PublicMutationRole): void; onHideFromSearch(hide: boolean): void;
+  /** Lets everyone in the workspace make pages in the database, or no longer; none on a page that is no database. */
+  onPages?(makes: boolean): void;
   onWebRole(role: WebLinkRole): void; expiresAt: string; onExpiry(expiresAt: string): void;
 }) {
   const { t } = useTranslation(["topBar", "peopleProfiles"]);
@@ -91,11 +95,10 @@ export function TopBarShareGeneralAccess({ state, disabled, readOnly: viewerRead
   // unlinks the page's sharing from its parent's (TopBarShare).
   const inheritedWeb = !ownWeb ? state?.inheritedWebLink ?? null : null;
   const web = ownWeb || Boolean(inheritedWeb);
-  const roles: PublicMutationRole[] = [publicMutationRoles.view, publicMutationRoles.comment, publicMutationRoles.edit, publicMutationRoles.fullAccess];
   const inherited = [state?.teamspace?.openRole, state?.workspaceInheritedRole].filter(Boolean) as PublicMutationRole[];
-  const inheritedRole = inherited.sort((a, b) => roles.indexOf(b) - roles.indexOf(a))[0];
-  const openRole = [...inherited, state?.workspacePermission?.role].filter(Boolean)
-    .sort((a, b) => roles.indexOf(b as PublicMutationRole) - roles.indexOf(a as PublicMutationRole))[0] as PublicMutationRole | undefined;
+  const inheritedRole = inherited.sort((a, b) => shareRoleRank(b) - shareRoleRank(a))[0];
+  const openRole = ([...inherited, state?.workspacePermission?.role].filter(Boolean) as PublicMutationRole[])
+    .sort((a, b) => shareRoleRank(b) - shareRoleRank(a)).at(0);
   const workspaceLabel = t("everyoneInWorkspace", { name: state?.workspaceName ?? "" });
   const workspaceInitial = nameInitial(state?.workspaceName);
   const held = heldOf(Boolean(openRole), web);
@@ -112,7 +115,7 @@ export function TopBarShareGeneralAccess({ state, disabled, readOnly: viewerRead
     pending.pick(after);
     void onAccess(next);
   };
-  const webAllowed = web || state?.publishingAllowed !== false;
+  const shut = state?.publishingAllowed === false, webAllowed = web || !shut;
   const labelOf = (row: GeneralRow) => row === "web" ? t("anyoneOnWeb") : row === "workspace" ? workspaceLabel : t("invitedOnly");
   // An open teamspace lets everyone in the workspace in at its role, which
   // here can't be lowered but can be taken off, unlinking the page from the
@@ -120,11 +123,17 @@ export function TopBarShareGeneralAccess({ state, disabled, readOnly: viewerRead
   // or takes it off, unlinking too (TopBarShareInheritanceActions).
   const lowers = inheritedWorkspaceLowers(state);
   const takesOff = Boolean(state?.teamspace?.openRole) && !state?.generalAccessFixed;
-  // Everyone's role menu hides the page from their search, the workspace's own row or the one from a page above,
-  // whose change unlinks the page (TopBarShare).
-  const searchToggle = state?.workspacePermission || lowers ? { label: t("hideFromSearch"),
+  // Everyone's role menu hides the page from their search: the workspace's own row, the one an open teamspace gives, or
+  // the one from a page above, whose change unlinks the page (TopBarShare).
+  const searchToggle = state?.workspacePermission || lowers || takesOff ? { label: t("hideFromSearch"),
     checked: state?.workspacePermission?.hideFromSearch === true, onChange: onHideFromSearch } : undefined;
+  const pages = { makes: state?.workspacePermission?.createPages === true, onChange: onPages };
   const keptRole = lowers ? undefined : inheritedRole;
+  // What a teamspace gives them can be taken off by the menu's "사용 권한 없음" as by "제거", and its menu says what a
+  // change of it does while the page follows the teamspace's default.
+  const workspaceRoles = takesOff ? [...roles ?? PAGE_SHARE_ROLES, "none" as const] : roles;
+  const workspaceNote = lowers || takesOff && !state?.shareUnlink ? t("teamspaceRoleNote") : undefined;
+  const pickWorkspaceRole = (role: ShareRoleChoice) => { if (role === "none") change("noWorkspace"); else onRole(role); };
   const offOf = (choice: GeneralRow) => choice === "invited" ? Boolean(keptRole) && !takesOff
     : choice === "workspace" ? !state?.workspaceSharingAllowed : !webAllowed;
   // Why a choice is dimmed, in the dark tip beside it (dimmedRowTip): what keeps everyone in
@@ -141,10 +150,10 @@ export function TopBarShareGeneralAccess({ state, disabled, readOnly: viewerRead
     : <TopBarShareWebRole role={state?.shareLink?.role ?? "view"} expiresAt={expiresAt} disabled={disabled} onRole={onWebRole}
       onExpiry={onExpiry} onRemove={() => change("noWeb")} />;
   const workspacePicker = !openRole || !hasWorkspace(held) ? null
-    : readOnly ? <TopBarSharePermissionPicker readOnly value={openRole} disabled onChange={onRole} />
-    : <TopBarSharePermissionPicker value={openRole} disabled={disabled || !state?.workspaceSharingAllowed}
-      onChange={onRole} onRemove={!keptRole || takesOff ? () => change("noWorkspace") : undefined}
-      toggle={searchToggle} minimumRole={keptRole} note={lowers ? t("teamspaceRoleNote") : undefined} />;
+    : readOnly ? <TopBarSharePermissionPicker readOnly value={openRole} pages={pages} disabled onChange={onRole} />
+    : <TopBarSharePermissionPicker value={openRole} roles={workspaceRoles} pages={pages} disabled={disabled || !state?.workspaceSharingAllowed}
+      onChange={pickWorkspaceRole} onRemove={!keptRole || takesOff ? () => change("noWorkspace") : undefined}
+      toggle={searchToggle} minimumRole={keptRole} note={workspaceNote} />;
   const pickerOf = (row: GeneralRow) => row === "web" ? webPicker : row === "workspace" ? workspacePicker : null;
   // A touch screen's rows, as a person's: the role under the choice and "⋯" opening "사용 권한 변경",
   // the web link's with its expiry and "제거".
@@ -154,17 +163,17 @@ export function TopBarShareGeneralAccess({ state, disabled, readOnly: viewerRead
   // The workspace's row shows as soon as it is chosen, with the role its grant asks for (TopBarShare) until the answer.
   const workspaceRole = openRole ?? publicMutationRoles.fullAccess;
   const roleOf = (row: GeneralRow) => row === "web" ? (hasWeb(held) ? sharePermissionLabel(webRole.shown, t) : "")
-    : row === "workspace" && hasWorkspace(shown) ? sharePermissionLabel(workspaceRole, t) : "";
+    : row === "workspace" && hasWorkspace(shown) ? sharePermissionLabel(workspaceRole, t, pages.makes) : "";
   const touchPickerOf = (row: GeneralRow) => readOnly ? null : row === "web" ? (hasWeb(held) ? <TopBarSharePermissionPicker more
       value={webRole.shown} roles={WEB_LINK_ROLES} disabled={disabled} note={inheritedWeb ? t("teamspaceRoleNote") : undefined}
       onChange={next => { const role = next as WebLinkRole; if (role !== webLink.role) webRole.pick(role); onWebRole(role); }}
       onRemove={() => change("noWeb")}
       removeHead={<TopBarShareWebExpiryPhone expiresAt={webLink.expiresAt} disabled={disabled} onExpiry={onExpiry} />} /> : null)
-    : row === "workspace" && hasWorkspace(shown) ? <TopBarSharePermissionPicker more value={workspaceRole}
-      disabled={disabled || !state?.workspaceSharingAllowed} onChange={onRole} onRemove={!keptRole || takesOff ? () => change("noWorkspace") : undefined}
+    : row === "workspace" && hasWorkspace(shown) ? <TopBarSharePermissionPicker more value={workspaceRole} roles={workspaceRoles} pages={pages}
+      disabled={disabled || !state?.workspaceSharingAllowed} onChange={pickWorkspaceRole} onRemove={!keptRole || takesOff ? () => change("noWorkspace") : undefined}
       toggle={searchToggle} target={<><span className={phoneCss.generalTile}>{workspaceInitial}</span><span>{workspaceLabel}</span></>} removeMark
       sheetOpen={workspaceSheet} onSheetOpen={setWorkspaceSheet}
-      minimumRole={keptRole} note={lowers ? t("teamspaceRoleNote") : undefined} /> : null;
+      minimumRole={keptRole} note={workspaceNote} /> : null;
   // A choice goes back to the share window; a touch screen's choice of the workspace opens its role sheet over it.
   const pick = (row: GeneralRow, choice: GeneralRow) => {
     if (choice !== row || choice === "invited") change(choice);
@@ -182,6 +191,9 @@ export function TopBarShareGeneralAccess({ state, disabled, readOnly: viewerRead
   // A teamspace page's everyone row says its access comes from the teamspace while the page follows it (useTeamspaceRowTips).
   const teamspaceTips = useTeamspaceRowTips(state?.teamspace ?? { name: "", icon: "" }, !state?.shareUnlink);
   const workspaceTip = peopleTip ?? (state?.teamspace ? teamspaceTips.workspace : undefined);
+  // A web link past its end opens nothing: it is no row of its own, and says when it closed.
+  const expired = state?.webLinkExpiredAt && !web ? <p className={phone ? phoneCss.webNote : access.webNote} data-share-web-expired>
+    <InfoIcon size="small" aria-hidden="true" /><span>{t("webLinkExpired", { when: expiryValue(state.webLinkExpiredAt, t) })}</span></p> : null;
   // A phone's: a 40px tile and the choice with "›", which opens the choices
   // as a sheet of their own.
   if (phone) {
@@ -195,7 +207,6 @@ export function TopBarShareGeneralAccess({ state, disabled, readOnly: viewerRead
       {roleOf(row) ? <span className={phoneCss.personRole} data-share-general-role>{roleOf(row)}</span> : null}
     </span>;
     return <>
-      <div className={phoneCss.sectionLabel}>{t("generalAccess")}</div>
       {owners ? <div className={phoneCss.general} data-share-general-access="owners">
         <span className={phoneCss.generalButton}><span className={phoneCss.generalTile}>{workspaceInitial}</span>
           <span className={phoneCss.generalText}><span className={phoneCss.generalChoice}><span className={phoneCss.generalLabel}>{owners}</span></span>
@@ -209,6 +220,7 @@ export function TopBarShareGeneralAccess({ state, disabled, readOnly: viewerRead
           </button>}
         {touchPickerOf(row)}
       </div>)}
+      {expired}
       {choosing ? <PhoneSheet headEven title={t("generalAccess")} onClose={() => { setChoosing(null); setLit(null); }} data={{ "data-share-general-sheet": "" }}>
         <div className={choiceCss.choices}>
           {choicesOf(choosing, held).map(({ choice, checked }) => <button key={choice} type="button" className={choiceCss.choice} disabled={offOf(choice)}
@@ -223,7 +235,6 @@ export function TopBarShareGeneralAccess({ state, disabled, readOnly: viewerRead
     </>;
   }
   return <>
-    <div className={access.generalLabel}>{t("generalAccess")}</div>
     {owners ? <div className={access.generalRow} data-share-general-access="owners">
       <span className={access.generalIcon}>{workspaceInitial}</span>
       <span className={access.generalPlain}>{owners}</span>
@@ -242,8 +253,10 @@ export function TopBarShareGeneralAccess({ state, disabled, readOnly: viewerRead
       onPick={choice => pick(row, choice)} picker={pickerOf(row)} />)}
     {/* A change of it not saved, or not known to be, is told under its rows. */}
     <ShareErrorLine text={note ?? ""} className={styles.shareError} data-share-general-note />
-    {/* What a web link or a published site lets anyone see, under the rows. */}
-    {web || state?.site?.published ? <p className={access.webNote} data-share-web-note><InfoIcon size="small" aria-hidden="true" /><span>{t("webLinkNote")}</span></p> : null}
+    {expired}
+    {/* What a web link or a published site, the page's own or a page above's, lets anyone see, under the rows — or that it opens for no one now. */}
+    {web || state?.published ? <p className={access.webNote} data-share-web-note={shut ? "shut" : "open"}>
+      <InfoIcon size="small" aria-hidden="true" /><span>{t(shut ? "webShutPage" : "webLinkNote")}</span></p> : null}
   </>;
 }
 

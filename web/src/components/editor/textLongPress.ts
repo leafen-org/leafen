@@ -5,7 +5,7 @@ import { takeDomSelection } from "@/lib/tiptapDomSelection";
 import { ringPressedLink } from "./pressedLinkRing";
 
 // A link of the text's own: not a mention's, a page card's or a picture's (NativeTiptapLinkPill).
-const OWN_LINK = "a[href]:not([data-mention], [data-page-card] a, [data-image-link], [data-image-link-label])";
+const OWN_LINK = "a[href]:not([data-mention], [data-page-card] a, [data-comment-link-card], [data-image-link], [data-image-link-label])";
 
 /**
  * A finger's long press on a page's text that is not being written (the

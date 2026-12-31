@@ -7,7 +7,8 @@ import type { OrganizationSettingsAuditEvent } from "@/organizationWire.generate
 import { activeDateLocale, shortTimeFields } from "@/lib/i18n";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { OPEN_ACCOUNT_HISTORY_EVENT, readAccountHistory, type OpenAccountHistoryDetail } from "@/lib/accountHistory";
-import { organizationAuditLabel } from "@/components/settings/organizationAuditModel";
+import { organizationAuditAskedBy, organizationAuditLabel, organizationAuditSaid, organizationAuditSettingTaken } from "@/components/settings/organizationAuditModel";
+import { withoutRepeatedReads } from "@/components/settings/organizationAuditReads";
 import { sessionDevice } from "@/components/account/AccountDevicesSection";
 import { authAuditMethodText, authAuditReasonText, authAuditSignInText } from "@/lib/authAuditText";
 import styles from "./ReadLogDialog.module.css";
@@ -28,16 +29,23 @@ function historyAuditEvent(item: AccountHistoryItem): OrganizationSettingsAuditE
 }
 
 function ItemLine({ item }: { item: AccountHistoryItem }) {
-  const { t } = useTranslation("workspaceSettingsDialog");
+  const { t } = useTranslation(["workspaceSettingsDialog", "serverConsole", "teamspaceDialog", "readLog", "topBar", "propertyAccess"]);
   let what = "";
   let detail = "";
   if (item.kind === "sign_in") {
     what = `${authAuditSignInText(t, item.outcome ?? "", item.phase, item.reason)} · ${authAuditMethodText(t, item.method ?? "")}`;
     detail = [item.reason ? t("accountHistory.reason", { reason: authAuditReasonText(t, item.method ?? "", item.reason, item.reasonStatus) }) : "", sessionDevice(item.device ?? "")?.name ?? ""].filter(Boolean).join(" · ");
   } else {
-    what = organizationAuditLabel(historyAuditEvent(item), t);
-    detail = item.masked ? t("accountHistory.masked") : item.targetName || "";
+    const event = historyAuditEvent(item);
+    what = organizationAuditLabel(event, t);
+    // A setting's value in this screen's words, as the audit log says it: the server's name for it is English.
+    detail = item.masked ? t("accountHistory.masked") : organizationAuditSettingTaken(event, t) || item.targetName
+      // A page with no title says so, as the audit log does.
+      || (item.targetName === "" ? t("auditUntitled") : "");
     if (item.kind === "to_me") detail = [t("accountHistory.by", { name: item.actorName || t("auditUnknownPerson") }), detail].filter(Boolean).join(" · ");
+    // What it changed, as the audit log says it: the group or the teamspace, and what they were before and after.
+    // Of a page closed to them since, one's own history says no more than who asked for it.
+    detail = [detail, item.masked ? organizationAuditAskedBy(event, t) : organizationAuditSaid(event, t)].filter(Boolean).join(" · ");
   }
   return (
     <li className={styles.event} data-account-history-item={item.kind} data-action={item.action}>
@@ -96,7 +104,7 @@ function AccountHistoryDialog({ detail, onClose }: { detail: OpenAccountHistoryD
           <>
             <p className={styles.since} data-account-history-scope={history.scope}>{t(`accountHistory.scope.${history.scope}`)}</p>
             <ul className={styles.events} aria-label={t("accountHistory.title")}>
-              {items.map((item) => <ItemLine key={item.id} item={item} />)}
+              {withoutRepeatedReads(items, (item) => item.at).map((item) => <ItemLine key={item.id} item={item} />)}
               {items.length === 0 ? <li className={styles.empty}>{t("accountHistory.empty")}</li> : null}
             </ul>
             {history.nextCursor ? (

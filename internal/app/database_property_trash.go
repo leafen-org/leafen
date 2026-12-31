@@ -112,7 +112,8 @@ func trashDatabaseProperty(app core.App, target databasePropertyTrashTarget, act
 	if target.Undone {
 		deletedBy = databasePropertyDeletedByNoOne
 	}
-	for _, propertyID := range append([]string{target.ID}, along.ids()...) {
+	going := append([]string{target.ID}, along.ids()...)
+	for _, propertyID := range going {
 		if _, err := app.DB().NewQuery(`
 			INSERT INTO {{leafen_database_property_trash}}
 				([[property_id]], [[owner]], [[workspace_id]], [[deleted_by]], [[deleted_at]], [[deleting]])
@@ -124,6 +125,10 @@ func trashDatabaseProperty(app core.App, target databasePropertyTrashTarget, act
 		}).Execute(); err != nil {
 			return err
 		}
+	}
+	// Its values leave search with it (database_property_rows_search.go).
+	if err := markDatabasePropertyRowsSearchDirty(app, going...); err != nil {
+		return err
 	}
 	if along.selfRelation != "" {
 		if err := turnDatabaseSubitemsOffForPair(app, target); err != nil {
@@ -197,7 +202,9 @@ func restoreDatabasePropertyWith(app core.App, target databasePropertyTrashTarge
 			restored = append(restored, databaseRelationPartner{ID: other, DataSourceID: target.DataSourceID, PageID: target.PageID})
 		}
 	}
+	ids := make([]string, 0, len(restored))
 	for _, property := range restored {
+		ids = append(ids, property.ID)
 		if _, err := app.DB().NewQuery(`
 			DELETE FROM {{leafen_database_property_trash}} WHERE [[property_id]] = {:propertyId} AND [[deleting]] = 0
 		`).Bind(dbx.Params{"propertyId": property.ID}).Execute(); err != nil {
@@ -206,6 +213,9 @@ func restoreDatabasePropertyWith(app core.App, target databasePropertyTrashTarge
 		if err := distinguishDatabaseSourcePropertyNames(app, property.DataSourceID, property.ID); err != nil {
 			return err
 		}
+	}
+	if err := markDatabasePropertyRowsSearchDirty(app, ids...); err != nil {
+		return err
 	}
 	// The other database's page records its side coming back.
 	if paired && partner.PageID != target.PageID {
@@ -259,21 +269,26 @@ func listDatabaseDeletedProperties(app core.App, pageID, dataSourceID, cursor st
 		// Among those of one moment, the order they went in.
 		Turn int64 `db:"turn"`
 	}{}
+	params := dbx.Params{
+		"pageId": pageID, "sourceId": dataSourceID, "afterAt": after.At, "afterId": after.ID,
+		"limit": databaseDeletedPropertiesWindow + 1, "noOne": databasePropertyDeletedByNoOne,
+	}
+	pages, err := databaseSourcePartPagesSQL(app, params, "pageId", dataSourceID)
+	if err != nil {
+		return nil, "", err
+	}
 	if err := app.DB().NewQuery(`
 		SELECT [[property]].[[id]], [[property]].[[name]], [[property]].[[type]],
 			[[trash]].[[deleted_at]], [[trash]].[[deleted_by]], [[trash]].rowid AS [[turn]]
 		FROM {{leafen_database_property_trash}} AS [[trash]]
 		JOIN {{leafen_database_properties}} AS [[property]] ON [[property]].[[id]] = [[trash]].[[property_id]]
-		WHERE [[property]].[[page_id]] = {:pageId} AND [[property]].[[data_source_id]] = {:sourceId}
+		WHERE [[property]].[[page_id]] IN (` + pages + `) AND [[property]].[[data_source_id]] = {:sourceId}
 			AND [[trash]].[[deleting]] = 0 AND [[trash]].[[deleted_by]] != {:noOne}
 			AND ({:afterId} = '' OR [[trash]].[[deleted_at]] > {:afterAt}
 				OR ([[trash]].[[deleted_at]] = {:afterAt} AND [[trash]].rowid > CAST({:afterId} AS INTEGER)))
 		ORDER BY [[trash]].[[deleted_at]], [[trash]].rowid
 		LIMIT {:limit}
-	`).Bind(dbx.Params{
-		"pageId": pageID, "sourceId": dataSourceID, "afterAt": after.At, "afterId": after.ID,
-		"limit": databaseDeletedPropertiesWindow + 1, "noOne": databasePropertyDeletedByNoOne,
-	}).All(&stored); err != nil {
+	`).Bind(params).All(&stored); err != nil {
 		return nil, "", err
 	}
 	next := ""

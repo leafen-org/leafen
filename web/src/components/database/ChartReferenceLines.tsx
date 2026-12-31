@@ -5,7 +5,7 @@ import { randomUUID } from "@/lib/browserCrypto";
 import { asciiDigitsText } from "@/lib/typedDigits";
 import { HoverTip } from "../IconTipButton";
 import type { PopoverRect } from "@/lib/popoverPlacement";
-import { useTypedOver } from "../../../../shared-web/src/typedOver";
+import { useSavedAsItGoes, useTypedOver } from "../../../../shared-web/src/typedOver";
 import { ChartChoiceList, ChartKeptInput, ChartPopover } from "./ChartPanelMenus";
 import { chartReferenceLineColor } from "./chartViewPalette";
 import { CHART_LINE_COLORS, CHART_LINE_DASHES, CHART_LINE_LIMIT, type ChartReferenceLine } from "./chartViewSettings";
@@ -31,20 +31,16 @@ export function ChartRangeMenu({ min, max, onChange }: { min?: number; max?: num
   const text = (value?: number) => value === undefined ? "" : String(value);
   const [low, setLow, lowGiven] = useTypedOver(text(min));
   const [high, setHigh, highGiven] = useTypedOver(text(max));
-  const latest = useRef({ min, max, low, high, onChange });
-  latest.current = { min, max, low, high, onChange };
   // What is typed is kept as a field is left, and as the menu closes.
   const commit = () => {
-    const now = latest.current, next = { min: numberOrNone(now.low), max: numberOrNone(now.high) };
-    if (next.min === now.min && next.max === now.max) return;
+    const next = { min: numberOrNone(low), max: numberOrNone(high) };
+    if (next.min === min && next.max === max) return;
     lowGiven();
     highGiven();
-    now.onChange(next.min, next.max);
+    onChange(next.min, next.max);
   };
-  useEffect(() => {
-    ref.current?.querySelector<HTMLElement>("button, input")?.focus({ preventScroll: true });
-    return () => commit();
-  }, []);
+  useSavedAsItGoes(commit);
+  useEffect(() => { ref.current?.querySelector<HTMLElement>("button, input")?.focus({ preventScroll: true }); }, []);
   const field = (which: "min" | "max") => (
     <input className={styles.input} inputMode="decimal" value={which === "min" ? low : high}
       placeholder={t(which === "min" ? "rangeMin" : "rangeMax")} aria-label={t(which === "min" ? "rangeMin" : "rangeMax")}

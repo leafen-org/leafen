@@ -42,7 +42,7 @@ var (
 
 // notionWebhookAPIVersions are the versions Notion's dialog offers, the
 // newest its default (seen 2026-10-31).
-var notionWebhookAPIVersions = []string{"2022-06-28", "2025-09-03", "2026-03-11"}
+var notionWebhookAPIVersions = []string{notionDatabaseAPIVersion, notionPreviousAPIVersion, notionCurrentAPIVersion, notionNewestAPIVersion}
 
 // notionWebhookEventTypes are Notion's events in its dialog's order (seen
 // 2026-10-31; "page.permissions_updated", added since, by its name among the
@@ -261,6 +261,9 @@ func createInternalConnectionWebhook(event *core.RequestEvent) error {
 	if !found {
 		return internalConnectionError(event, errInternalConnectionNotFound, "webhook-create-grant")
 	}
+	if held, err := heldBeforeOutside(event, goesToWebhook(address)); held {
+		return err
+	}
 	typesJSON, _ := json.Marshal(types)
 	now, id := time.Now().UTC(), "nw"+eventWebhookID()
 	err = event.App.RunInTransaction(func(txApp core.App) error {
@@ -383,6 +386,9 @@ func updateInternalConnectionWebhook(event *core.RequestEvent) error {
 			newAddress = address
 			changes["url"] = address
 		}
+	}
+	if held, err := heldBeforeOutside(event, goesToWebhook(firstNonempty(newAddress, stored.URL))); held {
+		return err
 	}
 	now := time.Now().UTC()
 	err = event.App.RunInTransaction(func(txApp core.App) error {

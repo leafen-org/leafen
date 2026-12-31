@@ -5,6 +5,7 @@ import { useProductPages } from "@/components/product/productPagesContext";
 import type { GraphBlock } from "@/contentGraph";
 import { copyPageLink } from "./pageLinkClipboard";
 import { usePageNames } from "@/lib/pageNames";
+import { usePageEditRefused } from "@/lib/pageActionAccessContext";
 import { archivesPages, pageMenuForPointer, useWorkspaceGuest } from "@/lib/pageReaderChrome";
 import { touchScreen } from "@/lib/screenKind";
 import { requestInlineDatabase } from "@/lib/inlineDatabaseRequests";
@@ -55,7 +56,8 @@ export function useLinkedPageOpens(adapter: NativeEditorGraphAdapter, pageId: st
  * tab (⌘⇧↵) or the side peek (⌥Click); its link, duplicate, move, "보관"
  * and "휴지통으로 이동"; a computer's app opens it in a new window too, under
  * the new tab. Its icon and name change on the block itself. A
- * locked page's keeps the favorite, the opens and its link only. A
+ * locked page's keeps the favorite, the opens and its link only; one the
+ * reader may only view keeps the same, why under them (pagesKeptHere.ts). A
  * full-page database's link, and the new tab or window
  * it opens, name its view (databasePageLink.ts), read as its menu opens.
  * In a side peek it opens the page full too, between the new tab and the side
@@ -79,12 +81,13 @@ export function useBlockPageMenu(adapter: NativeEditorGraphAdapter, block: Graph
   // A guest archives no page (archivesPages).
   const archives = archivesPages(useWorkspaceGuest(adapter.workspaceId));
   const inSidePeek = useContext(SidePeekContext);
+  const editRefused = usePageEditRefused(page && !adapter.readOnly ? [page.id] : []);
   useEffect(() => {
     if (open && page) void readDatabasePageViews(session, page);
   }, [open, page?.id, page?.kind, session]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!page || !pageMenu || !context || adapter.fixedBody) return undefined;
   // A page locked for the reader (lockedForMeHere) keeps its own rows from its block's menu.
-  const editable = !adapter.readOnly && !lockedForMeHere(page);
+  const refused = !adapter.readOnly && editRefused(page.id), changes = !adapter.readOnly && !refused, editable = changes && !lockedForMeHere(page);
   const favorite = pageMenu.favoritePageIds.includes(page.id);
   const archived = Boolean(page.archivedAt);
   const ask = (request: "icon" | "rename") => () => { onDone(); requestInlineDatabase(block.id, request); };
@@ -102,7 +105,7 @@ export function useBlockPageMenu(adapter: NativeEditorGraphAdapter, block: Graph
   const database = page.kind === "database";
   const viewBlock = database && page.viewBlock === true;
   const folded = database && !favorite && !viewBlock ? "more" as const : "top" as const;
-  const lockable = database && !adapter.readOnly;
+  const lockable = database && changes;
   // A touch screen's has no rename, CSV merge nor opens elsewhere (pageMenuForPointer).
   const pointer = pageMenuForPointer(touchScreen());
   const lockRow = (label: "lockDatabase" | "lockViews", en: string): BlockMenuDatabaseRow => ({ id: "lock", label: t(`databaseView:${label}`), en,
@@ -143,7 +146,7 @@ export function useBlockPageMenu(adapter: NativeEditorGraphAdapter, block: Graph
     guide: database ? "databases" : undefined,
     // A view block's copy is one press (BlockMenuDatabase.copiesWithoutContent).
     copiesWithoutContent: database && !viewBlock,
-    structureLocked: lockedForMeHere(page),
+    structureLocked: lockedForMeHere(page) || refused,
     // "전환" lists a line's choices but "페이지 위치", "페이지" checked, and
     // turns the page back into a line holding its blocks.
     turnChoices: editable && !database ? blockTurnChoices(1, syncedBlockMayGoIn(adapter.graph, block.parentId)).filter((choice) => !choice.placeIn) : undefined,

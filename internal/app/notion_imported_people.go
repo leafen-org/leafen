@@ -97,9 +97,11 @@ func (person keptImportedPerson) bot() bool { return person.Kind == notionMigrat
 // keeps who made and changed what only among them (stampNotionImportedAuthors,
 // keepImportedBlockAuthors), a Leafen source's stand-in too (2026-12-11:
 // through a Leafen file into a workspace with pages, a stand-in's pages read
-// as made by the person bringing them).
+// as made by the person bringing them). A stand-in no name is known of is
+// kept too: someone unknown made the page, not the person bringing it.
 func keptNameSQL(param string) string {
-	return `(EXISTS (SELECT 1 FROM {{leafen_notion_imported_people}}
+	return `(instr({:` + param + `}, '` + workspaceImportPersonPrefix + `') = 1
+		OR EXISTS (SELECT 1 FROM {{leafen_notion_imported_people}}
 			WHERE [[workspace_id]] = {:workspaceId} AND [[source_id]] = {:` + param + `})
 		OR EXISTS (SELECT 1 FROM {{leafen_workspace_moved_people}}
 			WHERE [[workspace_id]] = {:workspaceId} AND [[person_id]] = {:` + param + `} AND [[name]] != ''))`

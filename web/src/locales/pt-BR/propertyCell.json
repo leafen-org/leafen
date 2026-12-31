@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "Não foi possível executar o botão",
   "buttonExecutionPropertyClosed": "Este botão usa uma propriedade que você não pode ver nem alterar, então ele não foi executado. Peça a alguém com acesso completo à base de dados que dê a você acesso à propriedade.",
   "buttonExecutionRefused": "Esta propriedade de botão tem uma ação que não pode ser executada. Verifique em Editar propriedade.",
+  "buttonExecutionRulesAgain": "Este botão não foi executado: uma propriedade que o filtro dele usa mudou de tipo. Escolha o filtro do botão novamente em Editar propriedade.",
   "buttonExecutionTargetMissing": "Uma base de dados ou página para a qual a ação desta propriedade de botão aponta não está aqui. Escolha novamente em Editar propriedade.",
   "calendarWeekdays": {
     "sun": "Dom",
@@ -207,7 +208,6 @@
       "sentDone_other": "Enviado {{count}} vezes · encerrado"
     },
     "acknowledgedBy": "{{name}} confirmou · {{at}}",
-    "someone": "Alguém",
     "acknowledge": "Confirmar",
     "acknowledgeFailed": "Não foi possível confirmar. Tente novamente."
   },
@@ -237,7 +237,6 @@
   "linkPage": "Vincular página",
   "unlinkPage": "Desvincular página",
   "movePage": "Arraste para reordenar",
-  "buttonUndoFailed": "Não foi possível desfazer",
   "linkExisting": "Vincular existente",
   "addNewPage": "Adicionar página",
   "newRelatedPage": "Criar uma nova página relacionada",

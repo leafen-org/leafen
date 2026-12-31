@@ -3,14 +3,12 @@
 package app
 
 import (
-	"bufio"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
 	"io"
 	"net/http"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -18,6 +16,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
 	"leafen.org/leafen/internal/appframe"
+	"leafen.org/leafen/internal/bringin"
 )
 
 // User HTML (docs/app-platform.md 14): an uploaded HTML file — an
@@ -25,7 +24,8 @@ import (
 // in a frame with no origin (a CSP sandbox without same-origin), with no
 // bridge and none of Leafen's data. Its own scripts and outside images,
 // fonts, media and connections run, as it has nothing to send out; forms and
-// the top window stay out of reach. A person who may read the file, or a
+// the top window stay out of reach. What it keeps in localStorage is its own
+// (app_platform_html_page.go). A person who may read the file, or a
 // public page that shows it, gets a ticket for an hour; an organization that
 // turned user HTML off gets none, and its frames stop at their next load.
 
@@ -123,6 +123,9 @@ func issueHTMLFrameRoute(event *core.RequestEvent) error {
 	} else if !allowed {
 		return htmlOff(event)
 	}
+	if refused, err := heldHTMLRefused(event, workspace.Id, read.Record.Id, read.Record.GetString("sha256")); refused || err != nil {
+		return err
+	}
 	return respondHTMLFrame(event, read.Record.Id)
 }
 
@@ -153,6 +156,9 @@ func issuePublicHTMLFrameRoute(event *core.RequestEvent) error {
 		return appPlatformFailure(event, err)
 	} else if !allowed {
 		return htmlOff(event)
+	}
+	if refused, err := heldHTMLRefused(event, workspace.Id, fileID, files[fileID].SHA256); refused || err != nil {
+		return err
 	}
 	return respondHTMLFrame(event, fileID)
 }
@@ -188,6 +194,12 @@ func serveHTMLFrameRoute(event *core.RequestEvent) error {
 	} else if !allowed {
 		return event.NoContent(http.StatusForbidden)
 	}
+	// Shut again since its ticket, it isn't drawn (held_things_html.go).
+	if thing, found, err := heldHTMLState(event.App, workspace.Id, record.Id, record.GetString("sha256")); err != nil {
+		return err
+	} else if found && thing.State != bringin.HeldOpen {
+		return event.NoContent(http.StatusForbidden)
+	}
 	fsys, err := event.App.NewFilesystem()
 	if err != nil {
 		return event.NoContent(failedStatus(event, http.StatusInternalServerError, errorCodeAppPlatformFailed, err))
@@ -205,14 +217,7 @@ func serveHTMLFrameRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return event.NoContent(failedStatus(event, http.StatusInternalServerError, errorCodeAppPlatformFailed, err))
 	}
-	// A file that doesn't say its encoding reads as UTF-8, not as the browser's
-	// default for its language (a Korean page came out garbled, 2026-11-04).
-	body := bufio.NewReader(reader)
-	head, _ := body.Peek(htmlFrameCharsetWindow)
-	contentType := sandboxedHTMLContentType
-	if !htmlFrameDeclaresCharset.Match(head) {
-		contentType += "; charset=utf-8"
-	}
+	body, contentType := htmlFramePage(reader)
 	header := event.Response.Header()
 	header.Set("Content-Type", contentType)
 	header.Set("Content-Security-Policy", htmlFramePolicy(origins))
@@ -228,11 +233,6 @@ func serveHTMLFrameRoute(event *core.RequestEvent) error {
 	_, err = io.Copy(event.Response, body)
 	return err
 }
-
-// Browsers look for a page's encoding in its first kilobyte.
-const htmlFrameCharsetWindow = 1024
-
-var htmlFrameDeclaresCharset = regexp.MustCompile(`(?i)<meta[^>]*charset`)
 
 // htmlFramePolicy keeps user HTML without an origin and away from forms and
 // the top window, and lets it reach outside images, fonts, media, scripts

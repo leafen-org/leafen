@@ -124,6 +124,10 @@ func workspaceImportArchivePageItem(
 	if err != nil {
 		return workspaceImportStagedItem{}, "", err
 	}
+	verification, err := workspaceImportArchiveVerification(db, value.Verification)
+	if err != nil {
+		return workspaceImportStagedItem{}, "", err
+	}
 	movedDatabase := ""
 	if value.MovedDatabase != nil && *value.MovedDatabase != "" && value.InTrash {
 		if block, err := workspaceImportArchiveReference(db, *value.MovedDatabase, workspaceExportItemBlock); err == nil { // dropped read: a read of the archive's own file: one that fails is the archive's, read as no moved database
@@ -145,6 +149,7 @@ func workspaceImportArchivePageItem(
 		IsLocked: value.IsLocked != nil && *value.IsLocked,
 		Root:     value.ParentID == "", HasYgo: hasYgo, Teamspace: teamspace,
 		Reactions: value.Reactions, workspaceImportArchiveAuthors: authors, EditedAt: workspaceImportArchiveEditedAt(value.UpdatedAt), MadeAt: workspaceImportArchiveEditedAt(value.CreatedAt),
+		Verification: verification, archiveBroughtIn: value.archiveBroughtIn,
 	}}, strings.TrimSpace(value.Title), nil
 }
 
@@ -393,15 +398,20 @@ func workspaceImportArchiveOperation(
 			return workspaceImportStagedItem{}, err
 		}
 		description, descriptionHidden := value.Description, value.DescriptionHidden
+		verification, err := workspaceImportArchiveVerification(db, value.Verification)
+		if err != nil {
+			return workspaceImportStagedItem{}, err
+		}
 		identity, times := importedDataSourceStarterIdentity(value.StarterIdentity), workspaceImportArchiveTimesOf(value.CreatedAt, value.UpdatedAt)
-		return workspaceImportStagedItem{PageID: pageID, WikiSource: wiki, TaskSettings: taskSettings, StarterIdentity: identity, SourceTimes: times, Operation: &graphOperation{
-			Kind: graphOperationKindUpsertDataSource,
-			DataSource: &graphDataSource{
-				ID: id, Title: value.Title, TitleSpans: value.TitleSpans, Icon: &icon, IconType: &iconType,
-				Description: &description, DescriptionSpans: value.DescriptionSpans, DescriptionHidden: &descriptionHidden,
-				Cover: &cover, CoverPosition: &coverPosition,
-			},
-		}}, nil
+		return workspaceImportStagedItem{PageID: pageID, WikiSource: wiki, TaskSettings: taskSettings, StarterIdentity: identity,
+			SourceTimes: times, SourceVerification: verification, Operation: &graphOperation{
+				Kind: graphOperationKindUpsertDataSource,
+				DataSource: &graphDataSource{
+					ID: id, Title: value.Title, TitleSpans: value.TitleSpans, Icon: &icon, IconType: &iconType,
+					Description: &description, DescriptionSpans: value.DescriptionSpans, DescriptionHidden: &descriptionHidden,
+					Cover: &cover, CoverPosition: &coverPosition,
+				},
+			}}, nil
 	case workspaceExportItemProperty:
 		value := archivePropertyValue{}
 		if json.Unmarshal([]byte(encoded), &value) != nil {

@@ -441,14 +441,15 @@ func loadMCPViewLocationWhere(app core.App, viewID, sourceShown string) (mcpView
 	location := mcpViewLocation{}
 	err := app.DB().NewQuery(`
 		SELECT [[view]].[[id]], [[view]].[[owner]], [[view]].[[workspace_id]],
-			[[view]].[[page_id]], [[view]].[[data_source_id]], [[view]].[[container_id]], [[view]].[[type]],
+			` + databaseViewReadPageSQL("[[view]]") + ` AS [[page_id]], [[view]].[[data_source_id]], [[view]].[[container_id]], [[view]].[[type]],
 			[[view]].[[name]], [[view]].[[position]], [[view]].[[config]]
 		FROM {{leafen_database_views}} AS [[view]]
 		JOIN {{leafen_data_sources}} AS [[source]]
 			ON [[source]].[[id]] = [[view]].[[data_source_id]]
 			AND [[source]].[[owner]] = [[view]].[[owner]]
 			AND [[source]].[[workspace_id]] = [[view]].[[workspace_id]]
-			AND ([[source]].[[page_id]] = [[view]].[[page_id]] OR [[view]].[[container_id]] != '')
+			AND (` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + ` = ` + databaseViewReadPageSQL("[[view]]") + `
+				OR [[view]].[[container_id]] != '')
 		WHERE [[view]].[[id]] = {:id} AND ` + sourceShown + `
 	`).Bind(dbx.Params{"id": viewID}).One(&location)
 	if errors.Is(err, sql.ErrNoRows) {

@@ -13,13 +13,17 @@
    at once, and a sidebar folding beside it styled them all again (240 ms, 30
    after). Kept whole while it holds the focus, or a cell of it is drawn open —
    its written cell's box and
-   its chosen cell's fill dot stand over the rows around it — while someone
-   else is in it (their mark stands above the cell), and in a table whose
-   rows take their values' height, which it can't know unlaid.
+   its chosen cell's fill dot stand over the rows around it — while it is
+   pressed, while someone else is in it (their mark stands above the cell),
+   and in a table whose rows take their values' height, which it can't know
+   unlaid. Pressed: a press on its "+" takes the focus out of a row that held
+   it, and a row given back to the browser is skipped, nothing in it to be
+   hit, till the next frame — the release of a quick tap landed on the row
+   and the "+" made nothing.
    A row new to a table already drawn is painted whole in its first frame
    (data-arriving, lib/arrivingWhole.ts): skipped there, its cells showed
    empty for a frame. */
-.tableRow:not([data-wraps="true"], [data-row-remote="true"], :focus-within, :has([data-cell-held], [data-field-held]), [data-arriving]) {
+.tableRow:not([data-wraps="true"], [data-row-remote="true"], :focus-within, :active, :has([data-cell-held], [data-field-held]), [data-arriving]) {
   content-visibility: auto;
   contain-intrinsic-block-size: auto 37px;
 }
@@ -98,7 +102,7 @@
    over its value and any colour (chosenCellHeld.ts holds it apart from the focus); a timeline table's too. A title cell holding the focus for
    its row (data-row-focus, chosenItemFocus.ts): the keys' ring over and under the row alone, inside its end line. */
 :is(.cell, .timelineTableCell):is(:focus, [data-cell-held="true"]) { z-index: 1; }
-.tableRow > .cell[data-row-focus="true"]:focus-visible::before {
+:is(.tableRow > .cell, .timelineTableCell)[data-row-focus="true"]:focus-visible::before {
   content: ""; position: absolute; inset: 0; box-shadow: var(--keyboard-focus-ring); clip-path: inset(-6px 0); pointer-events: none; }
 /* A range's other cells take the chosen cell's ground alone (useTableCellRange), a timeline table's too (useTimelineTableRange). */
 :is(.cell, .timelineTableCell)[data-cell-range="true"]::before {
@@ -201,10 +205,12 @@
   top: -1px;
   /* Where it opened, its row moved away since (useHeldCellEditor). */
   translate: var(--cell-editor-hold-x, 0px) var(--cell-editor-hold-y, 0px);
-  inset-inline-start: calc(-1px - var(--cell-editor-shift, 0px));
+  /* After a nested row's toggle and indent, and then ending 4px before its cell does (nestedBoxStyle). */
+  inset-inline-start: calc(var(--cell-editor-nest, 0px) - 1px - var(--cell-editor-shift, 0px));
   z-index: 4;
   align-items: flex-start;
-  width: max(calc(100% + 1px), 240px);
+  width: max(calc(100% + 1px - var(--cell-editor-nest, 0px) - var(--cell-editor-end, 0px)),
+    calc(240px - var(--cell-editor-nest, 0px) - var(--cell-editor-end, 0px)), 120px);
   min-height: calc(100% + 2px);
   padding: 8px 9px;
   border-radius: 6px;
@@ -263,12 +269,14 @@
 /* A cell that only shows its value (a locked page's) draws the cell it draws
    when it may be edited, its editing parts asleep: a press is its cell's,
    choosing it, as it was over the value shown read-only — but on what the
-   value names, a link, a related page or a rollup's, which opens it
-   (cellReadOnly.ts). */
+   value names, which opens it: any link it draws (an address, a file, a
+   rollup's page, a formula's link) and a related page (cellReadOnly.ts). A
+   text's own links are its cell's, whose press opens the box they open from
+   (ReadOnlyValueBox). */
 .cellEditor[data-cell-read-only="true"] {
   pointer-events: none;
 }
-.cellEditor[data-cell-read-only="true"] :is(a.linkText, [data-related-page-link], [data-rollup-page-link]) {
+.cellEditor[data-cell-read-only="true"] :is(a[href]:not([data-rich-cell-shown] a), [data-related-page-link], [data-database-button]) {
   pointer-events: auto;
 }
 /* The title's page icon sits 8px into its cell and its text 32px, after the
@@ -292,6 +300,10 @@
 .cell[data-title="true"] [data-table-typed-value] > span > span:last-child {
   padding-inline-start: 4px;
 }
+:global([data-phone="true"]) .cell[data-title="true"] [data-table-typed-value] > span > span:last-child {
+  padding-inline-start: 7px;
+  line-height: 23px;
+}
 /* A value shown without editing, as in a read-only table or a locked row,
    reads as the editable cell's text; chips keep their own look. */
 .cellEditor [data-table-typed-value] {
@@ -301,8 +313,10 @@
   padding: 4px 6px;
 }
 .cellEditor [data-table-typed-value] > span:not([style]) {
-  color: var(--text-default);
   font-size: 14px;
+}
+.cellEditor [data-table-typed-value] > span:not([style], .uniqueIdValue) {
+  color: var(--text-default);
 }
 /* Table cells stay single-line for uniform row height; the column's Wrap toggle
    lets multi-value/long content flow onto multiple lines. */
@@ -497,7 +511,8 @@
 /* A key pressed in the table puts away what the row under a still pointer
    shows — its "+", handle and box, its "열기" — until the mouse moves
    (useKeysHideRowTools). A chosen or dragged row keeps its box, a frozen
-   margin its ground. Only that row's margin is restyled, a frozen one's
+   margin its ground, and so does every row while the boxes are a strip down
+   the table, only its "+" and handle going (DatabaseTableBoxBand). Only that row's margin is restyled, a frozen one's
    only where its controls read it: said on every row's margin, the mark had
    each of their controls worked out again as it came and went (900 to 1,300
    elements of a table of 60 rows, a number cell's press among them). */
@@ -505,7 +520,7 @@
   [data-table-row-id]:hover:not([data-row-selected="true"], [data-row-dragging="true"]) > [data-table-row-gutter-cell]:not(:focus-within) {
   --row-gutter-shown: 0;
 }
-[data-table-scroll][data-keys-pressed="true"] [role="grid"]:not([data-frozen-columns])
+[data-table-scroll][data-keys-pressed="true"] [role="grid"]:not([data-frozen-columns], [data-scrolled-under="true"] > [data-rows-chosen="true"])
   [data-table-row-id]:hover:not([data-row-selected="true"], [data-row-dragging="true"])
   > [data-table-row-gutter-cell]:not(:focus-within) {
   opacity: 0;

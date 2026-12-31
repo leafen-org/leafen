@@ -65,7 +65,7 @@ func loadNotionDataSourceTrashState(
 			ON [[container]].[[id]]=[[membership]].[[container_id]]
 			AND [[container]].[[owner]]=[[source]].[[owner]]
 			AND [[container]].[[workspace_id]]=[[source]].[[workspace_id]]
-			AND [[container]].[[page_id]]=[[source]].[[page_id]]
+			AND [[container]].[[page_id]]=` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + `
 			AND [[container]].[[kind]]='source'
 		LEFT JOIN {{leafen_database_container_trash}} AS [[trash]]
 			ON [[trash]].[[container_id]]=[[container]].[[id]]

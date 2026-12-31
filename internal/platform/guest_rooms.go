@@ -70,7 +70,7 @@ func (service *Service) guestRoom(response http.ResponseWriter, request *http.Re
 	if asked.Room == "" {
 		asked.Room = visit.room
 	}
-	grant := approoms.Grant{App: app.manifest.ID, Room: asked.Room, GuestLink: visit.link, SessionEnds: visit.ends, Again: asked.Again,
+	grant := approoms.Grant{App: app.manifest.ID, Room: asked.Room, GuestLink: visit.link, Site: visit.site, SessionEnds: visit.ends, Again: asked.Again,
 		Strange: visit.byAddress() || visit.ownLink() != "",
 		Sender:  approoms.Sender{Guest: strings.TrimPrefix(visit.guest, "guest:")}, Counted: service.countedGuest(request)}
 	// One only a pass opens is by the pass their action was answered.

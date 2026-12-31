@@ -121,5 +121,16 @@ var hiddenSteps = []string{`
 		id TEXT PRIMARY KEY,
 		text TEXT NOT NULL,
 		at INTEGER NOT NULL
-	);`,
+	);`, `
+	-- What the app says of its guests' places to whoever is sent a link to one
+	-- (place_cards.go): of a place, or of every place that begins so, "/" at its end.
+	CREATE TABLE _leafen_place_cards (
+		place TEXT PRIMARY KEY,
+		title TEXT NOT NULL,
+		text TEXT NOT NULL,
+		-- 0 keeps it out of what search engines list, 1 says it may be there,
+		-- null says neither
+		search INTEGER,
+		at INTEGER NOT NULL
+	) WITHOUT ROWID;`,
 }

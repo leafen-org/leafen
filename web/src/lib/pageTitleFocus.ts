@@ -409,12 +409,14 @@ export function dropHeldFromPress() {
  * a syllable is being made in it and since when it is as it is, and how many keys and pastes it has that are no typing. */
 export function heldTyping() { return held && { field: held, hold, composing, composedAt, keys: heldPastes.length }; }
 
-/** The words held are where they go already: what was pressed or pasted after them alone is left. Says whether it is so,
- * nothing pressed or pasted having come among them. */
+/** The words held are where they go already: what was pressed or pasted after them alone is left, an Enter and what came
+ * after it too. Says whether it is so, nothing pressed or pasted having come among them. */
 export function letGoHeldWords() {
-  if (!held || heldPastes.some(({ at }) => at < held!.value.length)) return false;
-  held.value = "";
-  heldPastes = heldPastes.map((paste) => ({ ...paste, at: 0 }));
+  if (!held) return false;
+  const words = held.value.split("\n", 1)[0].length;
+  if (heldPastes.some(({ at }) => at < words)) return false;
+  held.value = held.value.slice(words);
+  heldPastes = heldPastes.map((paste) => ({ ...paste, at: paste.at - words }));
   return true;
 }
 
@@ -510,7 +512,7 @@ function holdTypingUntilFocus(start = "", from: HTMLElement | null = null, retry
     if (askAgain === ask) askAgain = null;
   };
   const deliver = (event: FocusEvent) => {
-    if (event.target === field) return;
+    if (event.target === field || heldKeptInPlace()) return;
     const pieces = takeHeldTyping();
     if (pieces.length) playHeldTypingOnceReady(pieces);
   };

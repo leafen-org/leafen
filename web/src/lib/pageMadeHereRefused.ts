@@ -1,4 +1,5 @@
 import { pageHref } from "@/lib/navigation";
+import { movedAwayRefusal } from "@/lib/pageBusy";
 import { replaceRoute, ROUTE_CHANGE_EVENT, type RouteMove } from "@/lib/router";
 
 /**
@@ -21,6 +22,15 @@ const openings = new Map<string, Opening>();
 const toldOfRefusal = new Map<string, Set<() => void>>();
 // Pages refused lately, for whoever asks to be told after the refusal came.
 const refused: string[] = [];
+
+// Those refused as their workspace moved to another server: what else is refused of them is told as the page's own
+// making is, not as a deleted page's (keptChangeRefusalSaid.ts).
+const refusedAsMoved = new Set<string>();
+
+/** Whether the server refused to make this page, its workspace moved to another server. */
+export function madeInMovedWorkspace(pageId: string) {
+  return refusedAsMoved.has(pageId);
+}
 
 const currentAddress = () => `${window.location.pathname}${window.location.search}`;
 const pagePath = (pageId: string) => pageHref(pageId);
@@ -51,7 +61,8 @@ export function forgetPageMadeHereOpening(pageId: string) {
  * they were — back in the history when its address went on top, or that
  * address in its place — and whoever asked is told.
  */
-export function leaveRefusedPageMadeHere(pageId: string) {
+export function leaveRefusedPageMadeHere(pageId: string, error: unknown) {
+  if (movedAwayRefusal(error)) refusedAsMoved.add(pageId);
   const opening = openings.get(pageId);
   openings.delete(pageId);
   if (opening && window.location.pathname === pagePath(pageId)) {

@@ -2,6 +2,7 @@
 // one it can't, and what SheetJS doesn't keep: the widest digit of its face, each sheet's part in the file and its own
 // default sizes.
 import { partText } from "./light-looks.js";
+import { staysOf } from "./light-sheet-stays.js";
 
 // digitWidth is the widest digit of a font from the file's styles, in whole pixels. Calibri's digits are
 // 1038/2048 of an em, as Carlito's, its stand-in; a face the computer lacks falls back to
@@ -43,7 +44,8 @@ export function sheetParts(book) {
 // sheetFormats reads each sheet's own default column width and row height (its sheetFormatPr), which SheetJS
 // doesn't keep, from the head of its part: sheetFormatPr comes before the sheet's cells; and whether that height was
 // set (customHeight), which keeps a page's embed from growing rows to their words (light-sheet-rows.js). A sheet whose view
-// the file has from the right (its sheetView's rightToLeft, which SheetJS keeps for a workbook as a whole) says so too.
+// the file has from the right (its sheetView's rightToLeft, which SheetJS keeps for a workbook as a whole) says so too,
+// and the rows and columns that view freezes (light-sheet-stays.js).
 export function sheetFormats(book, parts) {
   const formats = new Map();
   for (const [name, part] of parts) {
@@ -54,7 +56,7 @@ export function sheetFormats(book, parts) {
       return Number.isFinite(said) && said >= 0 ? said : otherwise;
     };
     formats.set(name, { columnWidth: number("defaultColWidth", null), rowPoints: number("defaultRowHeight", null), rowsFixed: /\scustomHeight="(?:1|true)"/.test(format),
-      fromRight: /<(?:\w+:)?sheetView\b[^>]*\srightToLeft="(?:1|true)"/.test(start) });
+      fromRight: /<(?:\w+:)?sheetView\b[^>]*\srightToLeft="(?:1|true)"/.test(start), stays: staysOf(start) });
   }
   return formats;
 }

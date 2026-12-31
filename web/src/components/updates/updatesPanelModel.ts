@@ -157,6 +157,23 @@ export function guestAskIdOf(notification: NotificationInboxRecord) {
   return notification.kind === "system" && asked ? notification.activityKey.slice(asked.length) : "";
 }
 
+const TEAMSPACE_JOIN_ASKED = "teamspace-join-request:";
+
+/** The request to join a teamspace an owner's notice is about ("teamspace-join-request:<request>"), "" for any other. */
+export function teamspaceJoinRequestIdOf(notification: NotificationInboxRecord) {
+  return notification.kind === "system" && notification.activityKey.startsWith(TEAMSPACE_JOIN_ASKED)
+    ? notification.activityKey.slice(TEAMSPACE_JOIN_ASKED.length) : "";
+}
+
+/** The key of the notice of an organization admin role given to the person: "organization-role-given:<role>:<when>" (organization_role_notices.go). */
+const ORGANIZATION_ROLE_GIVEN = "organization-role-given:";
+
+/** The admin role such a notice tells of, "" for any other. */
+export function organizationRoleOf(notification: Pick<NotificationInboxRecord, "activityKey">) {
+  return notification.activityKey.startsWith(ORGANIZATION_ROLE_GIVEN)
+    ? notification.activityKey.slice(ORGANIZATION_ROLE_GIVEN.length).split(":")[0] : "";
+}
+
 /** Which of the filter's types a notification counts as. */
 export function inboxTypeOf(notification: NotificationInboxRecord): InboxType {
   switch (notification.kind) {
@@ -175,9 +192,10 @@ export function inboxTypeOf(notification: NotificationInboxRecord): InboxType {
       // A deadline not to miss is Leafen's own reminder.
       if (notification.activityKey.startsWith("deadline:")) return "mentions";
       // Requests asked of the person — a page's access, an app someone asks for, a teamspace to join — are permission
-      // requests, and being added to a workspace is an invitation, as a page's is.
+      // requests, as are the answers to the person's own, and being added to a workspace, or given an organization's
+      // role, is an invitation, as a page's is.
       if (["page-share-access:", "app-request:", GUESTS_ASKED, LINK_ASKED, USE_ASKED, DOOR_ASKED, "teamspace-join-", "workspace-member-added:", MESSENGER_ADDED, MESSENGER_GROUPED,
-        PAGE_PERMISSION_NOTICE]
+        PAGE_PERMISSION_NOTICE, ORGANIZATION_ROLE_GIVEN, "member-request-", "guest-request-"]
         .some((kind) => notification.activityKey.startsWith(kind))) return "permissions";
       return notification.activityKey.startsWith("automation-notification:") || notification.activityKey.startsWith("automation-paused:")
         ? "automations" : "workspace";
@@ -240,10 +258,14 @@ export function inboxSentenceKey(notification: NotificationInboxRecord) {
     if (notification.activityKey.startsWith("automation-paused:")) return "automationPaused";
     if (notification.activityKey.startsWith("app-revoked:")) return "appRevoked";
     if (notification.activityKey.startsWith("app-stopped:")) return "appStopped";
+    // What was brought in by a link and Leafen's list took back since (shared_list_revoked.go).
+    if (notification.activityKey.startsWith("bring-in-revoked:")) return "sharedRevoked";
     if (notification.activityKey.startsWith("app-calls-lost:")) return "appCallsLost";
     if (notification.activityKey.startsWith("app-later-missed:")) return "appLaterMissed";
     if (notification.activityKey.startsWith("app-later-held:")) return "appLaterHeld";
     // The day's mail of one app, or, naming none, of them all.
+    if (notification.activityKey.startsWith("app-clock-back:")) return "appsClockBack";
+    if (notification.activityKey.startsWith("app-times-held:")) return "appsTimesHeld";
     if (notification.activityKey.startsWith("app-mail-low:")) return notification.title ? "appMailLow" : "appsMailLow";
     if (notification.activityKey.startsWith("app-data-ready:")) return "appDataReady";
     if (notification.activityKey.startsWith("app-data-failed:")) return "appDataFailed";
@@ -269,9 +291,14 @@ export function inboxSentenceKey(notification: NotificationInboxRecord) {
     if (notification.activityKey.startsWith("app-request-approved:")) return "appRequestApproved";
     if (notification.activityKey.startsWith("app-request-declined:")) return "appRequestDeclined";
     if (notification.activityKey.startsWith("deadline:")) return "deadline";
-    if (notification.activityKey.startsWith("teamspace-join-request:")) return "teamspaceJoinRequest";
+    if (notification.activityKey.startsWith(TEAMSPACE_JOIN_ASKED)) return "teamspaceJoinRequest";
     if (notification.activityKey.startsWith("teamspace-join-approved:")) return "teamspaceJoinApproved";
     if (notification.activityKey.startsWith("workspace-member-added:")) return "workspaceAdded";
+    if (notification.activityKey.startsWith(ORGANIZATION_ROLE_GIVEN)) return "organizationRoleGiven";
+    if (notification.activityKey.startsWith("member-request-approved:")) return "memberRequestApproved";
+    if (notification.activityKey.startsWith("member-request-declined:")) return "memberRequestDeclined";
+    if (notification.activityKey.startsWith("guest-request-approved:")) return "guestRequestApproved";
+    if (notification.activityKey.startsWith("guest-request-declined:")) return "guestRequestDeclined";
     if (notification.activityKey.startsWith(MESSENGER_ADDED)) return "messengerAdded";
     if (notification.activityKey.startsWith(MESSENGER_GROUPED)) return "messengerAddedByGroup";
     if (notification.activityKey.startsWith("agent-reconnect:")) return "agentReconnect";
@@ -279,10 +306,13 @@ export function inboxSentenceKey(notification: NotificationInboxRecord) {
     if (notification.activityKey.startsWith("address-cut:")) return "addressCut";
     if (notification.activityKey.startsWith("address-start-unreached:")) return "startAddressUnreached";
     if (notification.activityKey.startsWith("address-changed:")) return "addressChanged";
+    // A take link that stopped for what came to be in what it shares (take_links_told.go).
+    if (notification.activityKey.startsWith("take-link-stopped:")) return "takeLinkStopped";
     if (notification.activityKey.startsWith("address-move-soon:")) return "addressMoveSoon";
     if (notification.activityKey.startsWith("address-move-ended:")) return "addressMoveEnded";
     if (notification.activityKey.startsWith("address-certificate:")) return "addressCertificate";
     if (notification.activityKey.startsWith("takeover-without:")) return "takeoverWithout";
+    if (notification.activityKey.startsWith("takeover-changes-left:")) return "takeoverChangesLeft";
     if (notification.activityKey.startsWith("takeover-untold:")) return "takeoverUntold";
     if (notification.activityKey.startsWith("standby-held:")) return "standbyHeld";
     if (notification.activityKey.startsWith("replica-refilled:")) return "replicaRefilled";
@@ -291,6 +321,9 @@ export function inboxSentenceKey(notification: NotificationInboxRecord) {
     if (notification.activityKey.startsWith("server-files-disk:")) return "serverFilesDisk";
     if (notification.activityKey.startsWith("undo-held:")) return "undoHeld";
     if (notification.activityKey.startsWith("accounts-unplaced:")) return "accountsUnplaced";
+    // Made a server administrator, or handed the server's ownership (server_role_notices.go).
+    if (notification.activityKey.startsWith("server-administrator:")) return "serverAdministrator";
+    if (notification.activityKey.startsWith("server-owner:")) return "serverOwner";
     if (notification.activityKey.startsWith("sign-in-return:")) return "signInReturn";
     if (notification.activityKey.startsWith(PAGE_PERMISSION_NOTICE)) return "permission";
     return "system";

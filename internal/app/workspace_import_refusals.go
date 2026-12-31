@@ -71,8 +71,8 @@ func workspaceImportInputProblem(input workspaceImportInput) string {
 		switch {
 		case input.CSV != "":
 			return "csv goes with format \"csv\"; a Markdown import sends markdown"
-		case len(input.CSVColumnTypes) != 0 || input.CSVKeepFirstRow || input.CSVViewName != "" || input.CSVDayFirst || input.CSVDecimalComma:
-			return "csvColumnTypes, csvKeepFirstRow, csvViewName, csvDayFirst and csvDecimalComma go with format \"csv\""
+		case len(input.CSVColumnTypes) != 0 || input.CSVKeepFirstRow || input.CSVViewName != "" || input.CSVDayFirst || input.CSVDecimalComma || input.CSVSpacedThousands:
+			return "csvColumnTypes, csvKeepFirstRow, csvViewName, csvDayFirst, csvDecimalComma and csvSpacedThousands go with format \"csv\""
 		}
 		return workspaceImportTextProblem("markdown", input.Markdown)
 	case workspaceImportFormatCSV:

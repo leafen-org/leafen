@@ -54,7 +54,8 @@
 /* The list: its parts 2px apart; a group's name a 24px
    line 10px in, 2px under it ("기본 탭" at 247, its first preset at 275), the next group 12px and 2px further down; its
    "none yet" 8px in, 4px over and under; each preset a 52px row 4px in (8px at its end), round 8px, its parts 8px apart:
-   the 44px button with its 22px icon 6px in and the name 8px on (412 in a list from 372), then "기본 ▾" and "⋯". */
+   the 44px button with its 22px icon 6px in and the name 8px on (412 in a list from 372), then "기본 ▾" and "⋯", which go
+   under the name where they would leave its words less than 72px. */
 .list {
   display: flex;
   flex-direction: column;
@@ -91,8 +92,9 @@
 
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
   min-width: 0;
   min-height: 52px;
   padding-block: 4px;
@@ -105,7 +107,7 @@
 
 .rowMain {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 114px;
   align-self: stretch;
   align-items: center;
   gap: 8px;
@@ -128,6 +130,13 @@
 
 .rowText > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* Leafen's own words — who made it, and the name of its own preset — are said
+   whole, on more lines where one is too narrow. */
+.rowText > :is(.rowMeta, .rowHome) {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .rowMeta {
   padding-inline-end: 8px;
   color: var(--text-secondary);
@@ -135,6 +144,8 @@
   font-weight: 400;
   line-height: 16px;
 }
+
+.rowEnd { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
 
 .menuWrap { position: relative; display: inline-flex; }
 

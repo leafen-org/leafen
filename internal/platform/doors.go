@@ -4,6 +4,8 @@ import (
 	"context"
 	"slices"
 	"strings"
+
+	"leafen.org/leafen/internal/account"
 )
 
 // The parts of a manifest that open something to an app, by the names they
@@ -26,6 +28,9 @@ type door struct {
 	// a name of refusals.go: reasonNotSet with no mail server set, say. Nil
 	// where nothing else has to stand.
 	ready func(ctx context.Context, service *Service, app *installed) string
+	// causes are who closed it by why ready says it doesn't, of those an app is
+	// told (causeOutsideClosed and those beside it).
+	causes map[string]string
 	// given says what it waits for that the administrator gives the app itself
 	// (doors_given.go), nil for a part that takes nothing.
 	given func(ctx context.Context, service *Service, app *installed) (awaiting, error)
@@ -33,13 +38,21 @@ type door struct {
 	goesOn bool
 }
 
+// outsideShut are the causes of a way out (outOpen), and mailShut an app's mail's (mailReady).
+var (
+	outsideShut = map[string]string{reasonNotApproved: causeOutsideClosed}
+	mailShut    = map[string]string{reasonNotApproved: causeOutsideClosed, reasonNotSet: causeMailOff}
+)
+
 // doors are the parts, in the manifest's order.
 var doors = []door{
 	{name: "uses.pages", built: true, given: serviceGiven("pages"), has: func(manifest Manifest) bool { return manifest.Uses.Services["pages"] != "" }},
+	{name: pagesChangeDoor, built: true, given: serviceGiven("pages"), has: func(manifest Manifest) bool { return manifest.Uses.Services["pages"] == account.AppChanges }},
 	{name: "uses.messenger", built: true, given: serviceGiven("messenger"), has: func(manifest Manifest) bool { return manifest.Uses.Services["messenger"] != "" }},
 	{name: "uses.drive", built: true, given: serviceGiven(driveService), has: func(manifest Manifest) bool { return manifest.Uses.Services["drive"] != "" }},
 	{name: "uses.apps", built: true, has: func(manifest Manifest) bool { return len(manifest.Uses.Apps) > 0 }},
 	{name: "forApps", built: true, has: func(manifest Manifest) bool { return len(manifest.ForApps) > 0 }},
+	{name: "share", built: true, has: func(manifest Manifest) bool { return manifest.Share != nil }},
 	{name: "agent", built: true, has: func(manifest Manifest) bool { return manifest.Agent != nil }},
 	{name: "pages", built: true, has: func(manifest Manifest) bool { return manifest.Pages != nil }},
 	{name: "drive", built: true, given: serviceGiven(driveService), has: func(manifest Manifest) bool { return manifest.Drive != nil }},
@@ -47,28 +60,30 @@ var doors = []door{
 		ready: func(ctx context.Context, service *Service, app *installed) string { return service.filesOff(ctx, app) }},
 	{name: "units", built: true, given: serviceGiven(driveService), has: func(manifest Manifest) bool { return manifest.Units != "" },
 		ready: func(ctx context.Context, service *Service, _ *installed) string { return service.unitsReady(ctx) }},
+	{name: "people.byEmail", built: true, has: func(manifest Manifest) bool { return partOf(manifest.People).ByEmail }},
 	{name: "plugins", built: true, has: func(manifest Manifest) bool { return manifest.Plugins }},
 	{name: "notices", built: true, has: func(manifest Manifest) bool { return manifest.Notices }},
-	{name: "schedules", built: true, has: func(manifest Manifest) bool { return len(manifest.Schedules) > 0 }},
+	{name: "schedules", built: true, ready: leftToOther, has: func(manifest Manifest) bool { return len(manifest.Schedules) > 0 }},
 	{name: "jobs", built: true, has: func(manifest Manifest) bool { return len(manifest.Jobs) > 0 }},
-	{name: "longRunning", built: true, has: func(manifest Manifest) bool { return manifest.LongRunning != nil }},
+	{name: "longRunning", built: true, ready: leftToOther, has: func(manifest Manifest) bool { return manifest.LongRunning != nil }},
 	{name: "kv", built: true, has: func(manifest Manifest) bool { return manifest.KV != nil }},
 	{name: "tables", built: true, has: func(manifest Manifest) bool { return len(manifest.Tables) > 0 }},
 	{name: "events", built: true, has: func(manifest Manifest) bool { return len(manifest.Events) > 0 }},
-	{name: "network.relay", built: true, ready: outOpen, given: relayGiven, has: func(manifest Manifest) bool { return len(partOf(manifest.Network).Relay) > 0 }},
-	{name: "network.sockets", built: true, ready: outOpen, given: socketsGiven, has: func(manifest Manifest) bool { return len(partOf(manifest.Network).Sockets) > 0 }},
-	{name: "network.oauth", built: true, ready: outOpen, given: oauthGiven, has: func(manifest Manifest) bool { return len(partOf(manifest.Network).OAuth) > 0 }},
+	{name: "network.relay", built: true, ready: outOpen, causes: outsideShut, given: relayGiven, has: func(manifest Manifest) bool { return len(partOf(manifest.Network).Relay) > 0 }},
+	{name: "network.emails", built: true, ready: outOpen, causes: outsideShut, has: func(manifest Manifest) bool { return len(partOf(manifest.Network).Emails) > 0 }},
+	{name: "network.sockets", built: true, ready: outOpen, causes: outsideShut, given: socketsGiven, has: func(manifest Manifest) bool { return len(partOf(manifest.Network).Sockets) > 0 }},
+	{name: "network.oauth", built: true, ready: outOpen, causes: outsideShut, given: oauthGiven, has: func(manifest Manifest) bool { return len(partOf(manifest.Network).OAuth) > 0 }},
 	{name: "network.direct", built: true, ready: outDirect, has: func(manifest Manifest) bool { return len(partOf(manifest.Network).Direct) > 0 }},
-	{name: "network.web", built: true, ready: outOpen, has: func(manifest Manifest) bool { return partOf(manifest.Network).Web }},
-	{name: "network.webHttp", built: true, ready: outOpen, has: func(manifest Manifest) bool { return partOf(manifest.Network).readsHTTP() }},
-	{name: "network.outside", built: true, ready: outOpen, has: func(manifest Manifest) bool { return !partOf(manifest.Network).Outside.IsZero() }},
-	{name: "network.mail", built: true, ready: mailReady, has: func(manifest Manifest) bool { return partOf(manifest.Network).Mail != nil }},
-	{name: "network.hooks", built: true, ready: outOpen, has: func(manifest Manifest) bool { return len(partOf(manifest.Network).Hooks) > 0 }},
+	{name: "network.web", built: true, ready: outOpen, causes: outsideShut, has: func(manifest Manifest) bool { return partOf(manifest.Network).Web }},
+	{name: "network.webHttp", built: true, ready: outOpen, causes: outsideShut, has: func(manifest Manifest) bool { return partOf(manifest.Network).readsHTTP() }},
+	{name: "network.outside", built: true, ready: outOpen, causes: outsideShut, has: func(manifest Manifest) bool { return !partOf(manifest.Network).Outside.IsZero() }},
+	{name: "network.mail", built: true, ready: mailReady, causes: mailShut, has: func(manifest Manifest) bool { return partOf(manifest.Network).Mail != nil }},
+	{name: "network.hooks", built: true, ready: outOpen, causes: outsideShut, has: func(manifest Manifest) bool { return len(partOf(manifest.Network).Hooks) > 0 }},
 	{name: "webhooks", built: true, has: func(manifest Manifest) bool { return len(manifest.Webhooks) > 0 }},
 	{name: "endpoints", built: true, given: endpointsGiven, goesOn: true, has: func(manifest Manifest) bool { return len(manifest.Endpoints) > 0 }},
 	{name: "credentials", built: true, given: credentialGiven, has: func(manifest Manifest) bool { return len(manifest.Credentials) > 0 }},
 	{name: "realtime", built: true, has: func(manifest Manifest) bool { return manifest.Realtime != nil }},
-	{name: "realtime.webrtc", built: true, ready: outOpen, has: Manifest.keepsWebRTC},
+	{name: "realtime.webrtc", built: true, ready: outOpen, causes: outsideShut, has: Manifest.keepsWebRTC},
 	{name: "realtime.keep", built: true, has: func(manifest Manifest) bool { return partOf(manifest.Realtime).Keep != "" }},
 	{name: "guests", built: true, ready: guestsIn, has: func(manifest Manifest) bool { return manifest.Guests != nil }},
 	{name: "guests.byAddress", built: true, ready: guestsByAddress, has: func(manifest Manifest) bool { return partOf(manifest.Guests).ByAddress }},
@@ -122,7 +137,7 @@ func (service *Service) partOpen(ctx context.Context, app *installed, part door)
 		return app.keptShut(name)
 	case part.ready != nil:
 		if why := part.ready(ctx, service, app); why != "" {
-			return saysNo(why, "It doesn't work on this server now (%s).", name)
+			return saysNo(why, "It doesn't work on this server now (%s).", name).by(part.causes[why])
 		}
 	}
 	if part.goesOn {
@@ -130,7 +145,8 @@ func (service *Service) partOpen(ctx context.Context, app *installed, part door)
 	}
 	waits, err := service.awaits(ctx, app, part)
 	if err == nil && waits.shut {
-		return saysNo(waits.why(), "The administrator hasn't given the app what it needs for it yet (%s).", name)
+		why := waits.why()
+		return saysNo(why, "The administrator hasn't given the app what it needs for it yet (%s).", name).by(map[string]string{reasonNotApproved: causePartClosed}[why])
 	}
 	return err
 }
@@ -140,7 +156,10 @@ func (service *Service) partOpen(ctx context.Context, app *installed, part door)
 // says of one that isn't there.
 func (app *installed) keptShut(name string) error {
 	if part, known := partCalled(name); known && part.has(app.whole) && !part.has(app.manifest) {
-		return saysNo(reasonNotApproved, "The administrator hasn't opened it (%s).", name)
+		if !app.runs() {
+			return saysNo(reasonNotApproved, "The app was stopped (%s).", name)
+		}
+		return saysNo(reasonNotApproved, "The administrator hasn't opened it (%s).", name).by(causePartClosed)
 	}
 	return nil
 }
@@ -149,8 +168,9 @@ func (app *installed) keptShut(name string) error {
 const maxOptional = 50
 
 // takePart takes a part out of a manifest as JSON reads it, by its name: a
-// field of an object of its, or in a list of names one of them. put gives it
-// back, nil where the manifest has no such part.
+// field of an object of its, in a list of names one of them, or of what it asks
+// of a service the changing, leaving it to read. put gives it back, nil where
+// the manifest has no such part.
 func takePart(tree map[string]any, name string) (put func()) {
 	field, rest, nested := strings.Cut(name, ".")
 	held, had := tree[field]
@@ -164,6 +184,12 @@ func takePart(tree map[string]any, name string) (put func()) {
 	switch held := held.(type) {
 	case map[string]any:
 		return takePart(held, rest)
+	case string:
+		if held != string(account.AppChanges) || rest != held {
+			return nil
+		}
+		tree[field] = string(account.AppReads)
+		return func() { tree[field] = held }
 	case []any:
 		left := slices.DeleteFunc(slices.Clone(held), func(each any) bool { return each == rest })
 		if len(left) == len(held) {

@@ -143,6 +143,6 @@ func mcpTrashAnswer(ctx context.Context, app core.App, authority mcpAuthority, o
 	if err != nil {
 		return nil, mcpPageMutationOutput{}, failedBecause(errMCPPageUpdateFailed, err)
 	}
-	output.Page.Content, output.Truncated = content, truncated
+	output.Page.Content, output.Truncated = &content, truncated
 	return nil, output, nil
 }

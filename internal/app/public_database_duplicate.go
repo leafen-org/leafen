@@ -65,21 +65,6 @@ func authorizePublicSiteDuplicate(app core.App, slug, pageID string, now time.Ti
 	return authorizePublicSitePages(app, slug, []string{pageID}, now)
 }
 
-// publicDatabaseAloneCopyOpen fails a copy at the page holding a database
-// its link publishes alone once the page no longer holds it, out of the
-// trash, as its site then shows nothing (publicDatabaseRootLive).
-func publicDatabaseAloneCopyOpen(app core.App, linkID, pageID string) error {
-	container, err := publicLinkDatabaseAlone(app, linkID, pageID)
-	if err != nil || container == "" {
-		return err
-	}
-	live, err := publicDatabaseRootLive(app, pageID, container)
-	if err == nil && !live {
-		return errPageDuplicationNotFound
-	}
-	return err
-}
-
 // leaveDatabaseAloneHolder takes out of a copy's page mappings the page
 // holding a database the copy takes alone: the copy's top stands for the
 // database, not for that page, so a mention of or a link to the page in what

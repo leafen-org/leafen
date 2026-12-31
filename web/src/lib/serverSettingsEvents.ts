@@ -1,5 +1,6 @@
 import { administratorErrorCodes } from "@/administratorWire.generated";
 import { useEffect, useRef } from "react";
+import { readAfterOwnWrites } from "./ownWritesInFlight";
 import { endSharedReads } from "./sameTaskReads";
 
 // The server's settings changed elsewhere — by an agent, in another tab or
@@ -70,6 +71,16 @@ export function onServerSettingsChanged(listener: (missed: boolean) => void, tol
   };
   window.addEventListener(SERVER_SETTINGS_CHANGED_EVENT, heard);
   return () => window.removeEventListener(SERVER_SETTINGS_CHANGED_EVENT, heard);
+}
+
+/**
+ * Calls `listener` as the server says the settings changed, once this tab's
+ * writes on their way have landed: not for the echo of a change it made
+ * itself, which its screen shows, nor for what it missed.
+ */
+export function onServerSettingsChangedElsewhere(listener: () => void): () => void {
+  const heard = readAfterOwnWrites(() => { if (!ownServerSettingsChangeJustMade()) listener(); });
+  return onServerSettingsChanged((missed) => { if (!missed) heard(); });
 }
 
 /** Calls the latest `follow` whenever the server's settings changed elsewhere. */

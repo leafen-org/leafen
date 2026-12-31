@@ -22,11 +22,11 @@ func (name linkedPageName) asRead(closer func() searchMentionCloser, screen bool
 		return name
 	}
 	for _, span := range spans {
-		reach := searchMentionReach(closer(), span.Mention, span.PageID, span.DatabaseID)
+		reach := spanMentionReach(closer(), span)
 		if span.Text == "" || reach == mentionOpens {
 			continue
 		}
-		words := unnamedMentionWords(reach, span.Text, screen)
+		words := unnamedMentionWords(reach, screen)
 		name.Made = strings.ReplaceAll(name.Made, span.Text, words)
 		name.Source.String = strings.ReplaceAll(name.Source.String, span.Text, words)
 	}
@@ -105,7 +105,7 @@ func madeNameInBlockAsRead(app core.App, block map[string]any, closer func() sea
 	if name.Made == "" {
 		return
 	}
-	if container := mapString(content, "sourceContainerId"); container != "" && closer()("database", container) != mentionOpens {
+	if container := mapString(content, "sourceContainerId"); container != "" && !closer()("database", container).opens() {
 		delete(content, "generatedPageTitle")
 		return
 	}
@@ -127,7 +127,11 @@ func madeNameAsStored(app core.App, names *restoredNames, sourceID, made string)
 		Bind(dbx.Params{"id": sourceID}), &source.Title, &source.Spans)
 	names.fail(err)
 	if spans := decodeStoredTextSpans(source.Spans); len(spans) > 0 && spelledName(spans) == source.Title {
-		made = strings.Replace(made, spelledName(mentionsMarkedIn(made, spans)), source.Title, 1)
+		if read := spelledName(names.mentionsMarkedIn(made, spans)); mentionMarksIn(made) > mentionMarksIn(read) {
+			made = strings.Replace(oneMarkPerMention(made), oneMarkPerMention(read), source.Title, 1) // Read by an app opened before (readAs).
+		} else {
+			made = strings.Replace(made, read, source.Title, 1)
+		}
 	}
 	return strings.TrimSpace(withoutMentionMarks(made))
 }

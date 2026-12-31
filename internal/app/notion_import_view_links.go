@@ -95,6 +95,11 @@ func (linker *notionImportLinker) viewConverter(dataSourceID, dataSourceKey, pag
 			converter.subitemsFormer = linker.subitemUnread(*converter.subitemsUnread.subitems) // notion_migration_formats_subitems.go
 		}
 	}
+	staging, err := notionBundleStagingID(linker.app, linker.payload.ConnectionID)
+	if err != nil {
+		return nil, err
+	}
+	converter.ordersLater = staging != ""
 	linker.converters[dataSourceID] = converter
 	return converter, nil
 }
@@ -298,6 +303,9 @@ func (linker *notionImportLinker) view(source storedNotionSource) error {
 		return err
 	}
 	if existing != "" {
+		if err := takeNotionMigrationSource(linker.app, linker.payload, linker.job.ID, source.SourceID, "view"); err != nil {
+			return err
+		}
 		// Made again, it answers for this run's problems alone (notion_import_late.go).
 		return forgetNotionMigrationViewIssues(linker.app, linker.payload.MigrationID, source.SourceID)
 	}

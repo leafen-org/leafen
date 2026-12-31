@@ -13,7 +13,9 @@ import (
 	"slices"
 )
 
-const workspaceImportDirectory = "workspace-imports"
+// workspaceImportDirectory is the folder of what imports take in, in the data
+// folder; a backup carries it for those under way (import_files_carried.go).
+const workspaceImportDirectory = "import-files"
 
 type workspaceImportStagedChunk struct {
 	SchemaVersion int                         `json:"schemaVersion"`
@@ -114,8 +116,10 @@ func stageWorkspaceImportSource(appDir, jobID, format string, items workspaceImp
 
 // workspaceImportChunkWriter writes staged items as chunk lines as they
 // come: each item encoded once, a chunk as many as a turn applies and fit
-// its bytes. A full chunk waits for the next to begin, which tells whether
-// it is the last. A table its chunk ends with goes to the next one with its
+// its bytes (workspaceImportStagedChunkBytes); an item larger than those by
+// itself, a row of long texts, goes in a chunk of its own. A full chunk
+// waits for the next to begin, which tells whether it is the last. A table
+// its chunk ends with goes to the next one with its
 // first row, as a turn's table without rows is refused (2026-11-13: a table
 // just before a turn's end failed the whole document's import); so does a
 // document's inline database's data source, properties and view, with its
@@ -140,11 +144,8 @@ func (writer *workspaceImportChunkWriter) add(item workspaceImportStagedItem) er
 	if err != nil {
 		return err
 	}
-	if workspaceImportChunkOverhead+len(encoded)+1 > workspaceImportStagedChunkBytes {
-		return workspaceImportInputError()
-	}
 	if len(writer.open) == min(workspaceImportStagedRecordsPerChunk, workspaceImportMutationTurnItems) ||
-		workspaceImportChunkOverhead+writer.openBytes+len(writer.open)+len(encoded)+1 > workspaceImportStagedChunkBytes {
+		len(writer.open) > 0 && workspaceImportChunkOverhead+writer.openBytes+len(writer.open)+len(encoded)+1 > workspaceImportStagedChunkBytes {
 		if writer.held != nil {
 			if err := writer.write(writer.held, false); err != nil {
 				return err
@@ -216,9 +217,6 @@ func (writer *workspaceImportChunkWriter) write(items []json.RawMessage, last bo
 		line = append(line, item...)
 	}
 	line = append(line, "]}\n"...)
-	if len(line) > workspaceImportStagedChunkBytes {
-		return workspaceImportInputError()
-	}
 	digest := sha256.Sum256(line)
 	writer.hashes = append(writer.hashes, hex.EncodeToString(digest[:]))
 	count, err := writer.out.Write(line)
@@ -236,15 +234,18 @@ func loadWorkspaceImportStagedChunk(appDir string, source storedWorkspaceImportS
 	}
 	file, err := os.Open(filepath.Join(appDir, workspaceImportDirectory, source.StorageKey))
 	if err != nil {
-		return workspaceImportStagedChunk{}, 0, workspaceImportStorageError(err)
+		return workspaceImportStagedChunk{}, 0, workspaceImportFileUnread(err)
 	}
 	defer file.Close()
 	if _, err := file.Seek(offset, io.SeekStart); err != nil {
 		return workspaceImportStagedChunk{}, 0, workspaceImportStorageError(err)
 	}
-	reader := bufio.NewReader(io.LimitReader(file, workspaceImportStagedChunkBytes+1))
+	// As long as it was written: a chunk of one large item is past
+	// workspaceImportStagedChunkBytes, and an archive's no longer than the
+	// longest line one is read from (workspaceImportArchiveLineBytes).
+	reader := bufio.NewReader(io.LimitReader(file, source.SourceBytes-offset))
 	line, err := reader.ReadBytes('\n')
-	if err != nil || len(line) < 2 || len(line) > workspaceImportStagedChunkBytes || line[len(line)-1] != '\n' {
+	if err != nil || len(line) < 2 {
 		return workspaceImportStagedChunk{}, 0, workspaceImportStateError()
 	}
 	chunkHashes := []string{}
@@ -281,7 +282,7 @@ func verifyWorkspaceImportSource(appDir string, source storedWorkspaceImportSour
 	}
 	digest, bytes, err := fileSHA256(filepath.Join(appDir, workspaceImportDirectory, source.StorageKey))
 	if err != nil {
-		return workspaceImportStorageError(err)
+		return workspaceImportFileUnread(err)
 	}
 	if digest != source.SHA256 || bytes != source.SourceBytes {
 		return workspaceImportStateError()
@@ -292,7 +293,7 @@ func verifyWorkspaceImportSource(appDir string, source storedWorkspaceImportSour
 		}
 		archiveDigest, archiveBytes, err := fileSHA256(filepath.Join(appDir, workspaceImportDirectory, source.ArchiveStorageKey))
 		if err != nil {
-			return workspaceImportStorageError(err)
+			return workspaceImportFileUnread(err)
 		}
 		if archiveDigest != source.ArchiveSHA256 || archiveBytes != source.ArchiveBytes {
 			return workspaceImportStateError()
@@ -310,7 +311,7 @@ func verifyWorkspaceImportSource(appDir string, source storedWorkspaceImportSour
 				appDir, workspaceImportDirectory, source.FileIndexStorageKey,
 			))
 			if err != nil {
-				return workspaceImportStorageError(err)
+				return workspaceImportFileUnread(err)
 			}
 			if indexDigest != source.FileIndexSHA256 {
 				return workspaceImportStateError()
@@ -342,7 +343,10 @@ func removeWorkspaceImportSourceFile(appDir, storageKey string) error {
 		return nil
 	}
 	path := filepath.Join(appDir, workspaceImportDirectory, storageKey)
-	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+	// Not there, nor its folder on a server the data was brought to, it is gone.
+	if err := os.Remove(path); errors.Is(err, os.ErrNotExist) {
+		return nil
+	} else if err != nil {
 		return workspaceImportStorageError(err)
 	}
 	return syncDirectory(filepath.Dir(path))

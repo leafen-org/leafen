@@ -29,6 +29,10 @@
   "uploadingFile": "{{fileName}} yuklanmoqda",
   "uploadPreparing": "Tayyorlanmoqda",
   "uploadUploading": "Yuklanmoqda",
+  "uploadWhenConnected": "Qayta onlayn bo‘lganingizda yuklanadi",
+  "uploadLostIfClosed": "Qayta onlayn bo‘lganingizda yuklanadi. Bu sahifani undan oldin yopsangiz, yo‘qoladi.",
+  "showsWhenConnected": "Siz qayta onlayn bo‘lganingizda ko‘rinadi",
+  "opensWhenConnected": "Siz qayta onlayn bo‘lganingizda ochiladi",
   "viewDataSource": "Ma’lumotlar manbasini ko‘rish",
   "block": {
     "aria": "Blok: {{type}}",
@@ -390,13 +394,48 @@
     "editedPages_one": "{{count}} ta sahifa tahrirlandi.",
     "editedPages_other": "{{count}} ta sahifa tahrirlandi.",
     "ran": "Tugmaning avtomatlashtirishi ishga tushdi.",
+    "leftReadOnly_one": "Siz tahrirlay olmaydigan {{count}} ta sahifa o‘z holicha qoldirildi.",
+    "leftReadOnly_other": "Siz tahrirlay olmaydigan {{count}} ta sahifa o‘z holicha qoldirildi.",
+    "leftGuest_one": "Mehmonlar sahifalarni arxivlay olmaydi, shuning uchun {{count}} ta sahifa o‘z holicha qoldirildi.",
+    "leftGuest_other": "Mehmonlar sahifalarni arxivlay olmaydi, shuning uchun {{count}} ta sahifa o‘z holicha qoldirildi.",
     "open": "Ochish",
     "failed": "Tugmani ishga tushirib bo‘lmadi.",
     "refused": "Bu tugmada bajarib bo‘lmaydigan amal bor. Tugma sozlamalarini tekshiring.",
+    "rulesAgain": "Bu tugma ishga tushirilmadi: filtri foydalanadigan xususiyatning turi o‘zgargan. Filtrni Tugmani tahrirlash bo‘limida qayta tanlang.",
     "targetMissing": "Bu tugma amali ko‘rsatgan ma’lumotlar bazasi yoki sahifa bu yerda yo‘q. Uni tugma sozlamalarida qaytadan tanlang.",
+    "notAllowedPage": "Bu tugmani ishga tushirishga ruxsatingiz yo‘q. Bu sahifani ulashgan odamdan uni tahrirlash ruxsatini so‘rang.",
+    "notAllowedDatabase": "Bu tugmani ishga tushirishga ruxsatingiz yo‘q. Sahifani ulashgan odamdan “{{name}}” uchun tahrirlash ruxsatini so‘rang.",
+    "notAllowedUntitled": "Bu tugmani ishga tushirishga ruxsatingiz yo‘q. Sahifani ulashgan odamdan tugma foydalanadigan ma’lumotlar bazasini tahrirlash ruxsatini so‘rang.",
+    "notAllowedMissing": "Bu tugmani ishga tushirib bo‘lmaydi: u foydalanadigan ma’lumotlar bazasi yoki sahifa bu yerda yo‘q yoki siz uni ocha olmaysiz. Bu sahifani tahrirlaydigan odamga xabar bering.",
+    "notAllowedTrash": "Savatda turgan sahifadagi tugmani ishga tushirib bo‘lmaydi. Avval sahifani tiklang.",
+    "notAllowedApp": "Siz bu tugma ishga tushiradigan plagindan foydalanishi mumkin bo‘lganlar qatorida emassiz. Administratordan so‘rang.",
+    "notAllowedAction": "Bu tugma ishga tushiradigan plagin amalini hozir tugma orqali bajarib bo‘lmaydi. Bu sahifani tahrirlaydigan odamga xabar bering.",
+    "notAllowedPages": "Hech narsa o‘zgarmadi: bu tugma tahrirlaydigan sahifalarning hech birini tahrirlay olmaysiz. Ularni ulashgan odamdan tahrirlash ruxsatini so‘rang.",
     "propertyClosed": "Bu tugma siz ko‘ra olmaydigan yoki o‘zgartira olmaydigan xususiyatdan foydalanadi, shuning uchun u ishlamadi. Ma’lumotlar bazasiga to‘liq ruxsati bor odamdan xususiyatni sizga ochishni so‘rang.",
     "icon": "Tugma belgisi",
-    "undoFailed": "Kiritilgan bloklar o‘zgargan. Bekor qilish ularni olib tashlay olmadi."
+    "undoRefused": "Tugma qilgan ishni bekor qilib bo‘lmaydi: u qo‘shgan blok o‘shandan beri o‘zgargan yoki sahifalardan birini hozir o‘zgartira olmaysiz.",
+    "undoUnreached": "Tugma qilgan ishni bekor qilib bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.",
+    "redoRefused": "Tugma qilgan ishni qayta bajarib bo‘lmaydi: sahifalardan birini hozir o‘zgartira olmaysiz.",
+    "redoUnreached": "Tugma qilgan ishni qayta bajarib bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.",
+    "unsent": {
+      "atStep": "Qadam {{steps}}: {{why}}",
+      "mailOff": "Bu server hali email yubormaydi, shuning uchun hech qanday email ketmadi. Administrator uni Server boshqaruvi → Email yuborish bo‘limida sozlaydi.",
+      "mailSettings": "Email sozlamalarini ochish",
+      "mailFailed": "Pochta serveri javob bermadi yoki emailni qabul qilmadi, shuning uchun u yuborilmadi.",
+      "mailOften": "Mehmonlar bosadigan tugma daqiqada ko‘pi bilan 10 ta email yuboradi, shuning uchun bu email yuborilmadi. Bir daqiqadan so‘ng tugmani yana bosing.",
+      "mailUncertain": "Email yuborilayotganda ulanish uzildi, shuning uchun u ketgan-ketmagani noma’lum. U qayta yuborilmaydi.",
+      "webhookOff": "Bu ish maydonining sozlamalari avtomatlashtirishlarda webhook amallariga ruxsat bermaydi, shuning uchun webhook yuborilmadi.",
+      "webhookAddress": "Webhook manzili topilmadi, shuning uchun u yuborilmadi.",
+      "webhookUnreachable": "Webhook manziliga ulanib bo‘lmadi.",
+      "webhookTimeout": "Webhook manzili o‘z vaqtida javob bermadi.",
+      "webhookRefused": "Webhook manzili uni qabul qilmadi ({{status}} javobini qaytardi).",
+      "webhookFailed": "Webhookni yuborib bo‘lmadi.",
+      "slackOff": "Bu qadam foydalanadigan Slack ulanishi bu serverda yo‘q, shuning uchun xabar yuborilmadi.",
+      "slackFailed": "Slack xabarni qabul qilmadi.",
+      "outsideOff": "Bu serverning tashqi ulanishlari o‘chirib qo‘yilgan, shuning uchun hech narsa yuborilmadi. Administrator ularni Server boshqaruvi → Tashqaridan kirish bo‘limida yoqishi mumkin.",
+      "failed": "Uni yuborib bo‘lmadi.",
+      "retrying": "Leafen uni yuborishga bir muddat urinishda davom etadi."
+    }
   },
   "database": {
     "fullPagePlacement": "to‘liq sahifali",
@@ -409,6 +448,7 @@
     "duplicating": "Nusxa yaratilmoqda…",
     "duplicateFailed": "Bloklardan nusxa yaratib bo‘lmadi",
     "cutPutBack": "Qo‘yib bo‘lmagan narsa kesib olingan joyiga qaytarildi",
+    "pagesLeftLinks": "Nusxalab bo‘lmagan sahifalar asl sahifalarga havola sifatida qoladi",
     "cutInTrash": "Qo‘yib bo‘lmagan narsa Savatda. Uni o‘sha yerdan tiklashingiz mumkin",
     "turnFailed": "Ma’lumotlar bazasini o‘zgartirib bo‘lmadi",
     "copying": "Yuklanmoqda…"
@@ -547,6 +587,7 @@
     "namedEmbed": "Joylashtirilgan {{name}}",
     "options": "Qo‘yilgan havola parametrlari",
     "pasteAs": "Qo‘yish turi",
+    "preview": "Oldindan ko‘rish",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -644,6 +685,8 @@
     "loading": "HTML yuklanmoqda…",
     "off": "Bu tashkilot foydalanuvchi HTMLini o‘chirib qo‘ygan.",
     "failed": "HTMLni yuklab bo‘lmadi",
+    "stopped": "Bu fayldagi skript xato bilan to‘xtadi.",
+    "stoppedSaying": "Bu fayldagi skript xato bilan to‘xtadi: {{error}}",
     "more": "Ko‘proq",
     "phoneTitle": "HTML",
     "phoneChoose": "Fayl tanlash"
@@ -662,6 +705,7 @@
   },
   "blockEmpty": {
     "missing": "“{{name}}” import paytida kelmadi — uni shu yerga qo‘shing",
+    "coming": "“{{name}}” yuklanmoqda",
     "upload": "Yuklash",
     "link": "Havola",
     "chooseFile": "Fayl tanlash",
@@ -721,5 +765,11 @@
       "codepen": "Ochiq CodePen havolasidan foydalaning",
       "replit": "Replit loyihasi havolasidan foydalaning"
     }
+  },
+  "innerBlocks": {
+    "openInside_one": "Ichidagi {{count}} ta blokni ochish",
+    "openInside_other": "Ichidagi {{count}} ta blokni ochish",
+    "inside": "Ichidagi bloklar",
+    "openCopy": "Sinxronlangan blok kontentini ochish"
   }
 }

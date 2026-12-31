@@ -343,9 +343,10 @@ function findAnchoredStart(currentText: string, operation: TextSpanOperation): n
   }
 
   if (operation.suffixContext) {
+    // What it takes stands before the text after it: looked for after, a word said twice went for its twin.
     const index = currentText.indexOf(operation.suffixContext);
-    if (index >= 0 && currentText.indexOf(operation.suffixContext, index + 1) < 0) {
-      return index;
+    if (index >= operation.deleteCount && currentText.indexOf(operation.suffixContext, index + 1) < 0) {
+      return index - operation.deleteCount;
     }
   }
 

@@ -64,8 +64,11 @@ func convertPageToTeamspace(event *core.RequestEvent, roomInvalidator workspaceR
 	}
 	response, fresh, err := executeTeamspacePageConversion(
 		withRequestLanguage(event.Request.Context(), event.Request), event.App, roomInvalidator, user.Id,
-		strings.TrimSpace(event.Request.PathValue("pageId")), input,
+		strings.TrimSpace(event.Request.PathValue("pageId")), input, askAsMade(event),
 	)
+	if errors.Is(err, errUserKeyAsked) {
+		return nil
+	}
 	var refusal *refusedForReason
 	if errors.As(err, &refusal) {
 		return apiErrorFrom(event, http.StatusConflict, errorCodeTeamspaceConflict, "The page can't be turned into a teamspace.", err)
@@ -108,9 +111,11 @@ func validateTeamspacePageConversion(input teamspacePageConversionInput) error {
 	return nil
 }
 
+// executeTeamspacePageConversion turns the page into a teamspace once ask,
+// which is given the change to rehearse, lets it go on (askAsMade).
 func executeTeamspacePageConversion(
 	ctx context.Context, app core.App, roomInvalidator workspaceRoomInvalidator,
-	actorID, pageID string, input teamspacePageConversionInput,
+	actorID, pageID string, input teamspacePageConversionInput, ask func(change func(txApp core.App) error) error,
 ) (teamspacePageConversionResponse, bool, error) {
 	input.RequestID, input.Name = strings.TrimSpace(input.RequestID), strings.TrimSpace(input.Name)
 	if err := validateTeamspacePageConversion(input); err != nil {
@@ -132,7 +137,8 @@ func executeTeamspacePageConversion(
 	release := acquireProductOperationLock(teamspaceMutationLockNamespace, workspaceID)
 	defer release()
 	turn, response := teamspaceMutationTurn{}, teamspacePageConversionResponse{}
-	err = app.RunInTransaction(func(txApp core.App) error {
+	change := func(txApp core.App) error {
+		turn, response = teamspaceMutationTurn{}, teamspacePageConversionResponse{}
 		existing, readErr := loadTeamspaceReceipt(txApp, actorID, input.RequestID)
 		if readErr == nil {
 			if existing.WorkspaceID != workspaceID || existing.RequestHash != requestHash {
@@ -161,7 +167,10 @@ func executeTeamspacePageConversion(
 			map[string]any{"requestId": input.RequestID, "revision": made.Revision, "pageId": pageID}, now)
 		turn.Response, turn.Created = made, err == nil
 		return err
-	})
+	}
+	if err = ask(change); err == nil {
+		err = app.RunInTransaction(change)
+	}
 	if err != nil {
 		return teamspacePageConversionResponse{}, false, err
 	}

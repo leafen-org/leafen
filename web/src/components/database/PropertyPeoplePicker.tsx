@@ -7,6 +7,7 @@ import { TouchSheetLayout, useSidebarLayout } from "@/components/shell/AppShell"
 import { fieldEnter, fieldEscape } from "@/lib/fieldKeyBoundary";
 import { NativePickerOption, useNativeAutocomplete } from "@/lib/nativeAutocomplete";
 import { personDistinction } from "@/lib/peopleDirectory";
+import { ownWords } from "@/lib/textDirection";
 import type { DbProperty } from "@/lib/types";
 import { CheckIcon, XMarkIcon } from "../icons";
 import { PhoneSheet, PhoneSheetGroup } from "../shell/PhoneSheet";
@@ -126,10 +127,10 @@ export function PropertyPeoplePicker({ prop, ids, selected, options, readerId, c
           <PersonAvatar className={styles.personAvatar} userId={person.id} name={person.label} size={rowFace} />
           {/* The reader's own row reads "〈이름〉(나)", a name alone otherwise. */}
           <span className={styles.peopleOptionText}>
-            <span {...labelProps}>{person.label}{person.id === currentId ? <SelfMark className={styles.peopleOptionMe} text={t("propertyCell:youMark")} /> : null}</span>
+            <span {...labelProps} {...ownWords()}>{person.label}{person.id === currentId ? <SelfMark className={styles.peopleOptionMe} text={t("propertyCell:youMark")} /> : null}</span>
             {person.id === templateMe ? <span>{person.description}</span> : null}
             {person.id !== templateMe && person.id !== currentId && personDistinction(person.id)
-              ? <span>{personDistinction(person.id)}</span> : null}
+              ? <span {...ownWords()}>{personDistinction(person.id)}</span> : null}
           </span>
           {selected.has(person.id) && <span className={styles.check}><CheckIcon size="small" aria-hidden="true" /></span>}
           </>}

@@ -242,10 +242,10 @@ func catalogServiceEntry(ctx context.Context, app core.App, catalogID, appID str
 // catalogServicePackage is an app on the app platform a trusted catalog
 // lists, its package downloaded and checked against the entry's SHA-256
 // (account.Checks.CatalogPackage); without download, what the entry says of
-// it alone (CatalogListed).
+// it alone (CatalogListed), beside why it can't be installed here where so.
 func catalogServicePackage(ctx context.Context, app core.App, catalogID, appID string, download bool) (account.CatalogPackage, error) {
 	catalog, entry, err := catalogServiceEntry(ctx, app, catalogID, appID)
-	if err != nil {
+	if err != nil && (download || entry.ID == "") {
 		return account.CatalogPackage{}, err
 	}
 	listed := account.CatalogPackage{ID: entry.ID, Version: entry.Version, KeyFingerprint: entry.KeyFingerprint, Digest: entry.Digest,
@@ -254,7 +254,7 @@ func catalogServicePackage(ctx context.Context, app core.App, catalogID, appID s
 		listed.NewerVersion, listed.NewerNeeds = entry.newest.Version, entry.newest.MinLeafen
 	}
 	if !download {
-		return listed, nil
+		return listed, err
 	}
 	if listed.Data, err = downloadCatalogServicePackage(ctx, app, catalog, entry); err != nil {
 		return account.CatalogPackage{}, err

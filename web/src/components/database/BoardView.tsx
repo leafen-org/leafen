@@ -1,13 +1,15 @@
 import { popoverAnchorOf, type PopoverRect } from "@/lib/popoverPlacement";
 "use client";
 import { copiesPlace, viewKeepsOwnRowOrder, viewRowOrderPlacing, type CopiesPlace } from "./viewRowOrder";
-import { groupLine, lineRowId } from "./viewGroupLines";
+import { useChosenRowsPlace } from "./chosenRowsPlace";
+import { groupsLines } from "./viewGroupLines";
 import { useCommittedOperationScope } from "../product/useCommittedOperationScope";
 import { boardCellTakesCard } from "./boardCellTakesCard";
 import { newId } from "@/lib/ids";
 import { dataSourcePage } from "@/lib/dataSourcePage";
 import { OwnPageViewBar } from "./OwnPageViewBar";
 import { useOptionalProductToast } from "@/lib/productToast";
+import { useDragReorder } from "@/lib/useDragReorder";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { usePageWideTable } from "./usePageWideTable";
 import { useStickyViewHeads } from "./useStickyViewHeads";
@@ -47,7 +49,6 @@ import { boardBlockNeighbours } from "./boardCardOwnPlace";
 import { boardListSwap, type ViewRowsWrite } from "./viewGroupMove";
 import {
   boardMoveGroupValue,
-  reorderBoardOptionsById,
   type BoardBucket,
   type BoardOption,
 } from "./boardViewModel";
@@ -65,6 +66,7 @@ import { isStatusDefaultOption } from "./propertyStatusPolicy";
 import { tellDefaultOptionKept } from "./PropertySelectCellView";
 import styles from "./databaseSheet";
 import { useDatabaseStructureLocked } from "./databaseStructureLock";
+import { useViewTakesNewRows } from "./databaseArchivedRowsContext";
 import { useDatabaseOwnPage } from "./databaseFullPageLink";
 import { useDatabaseIcon } from "./databaseOpenIcon";
 import { useDatabaseOpenHref } from "./databaseOpenHref";
@@ -72,14 +74,13 @@ import { useNewRowTemplate } from "./useDefaultTemplateRows";
 import { boardCardLoads, tableInitialLoadLimit } from "./queryProjection";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import type { BoardCardDrop } from "./boardColumnDrop";
-import { boardSubgroupMode } from "./boardSubgroupModel";
+import { boardSubgroupMode, boardSubgroupOrderType, boardSubgroupsByValueAlone } from "./boardSubgroupModel";
 import { chosenOptionColor } from "./colors";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
-import { tableConfigAfterGroupKept, tableConfigAfterGroupMoved, tableConfigAfterGroupShown, tableHiddenGroupKeys } from "./tableGroupSettingsModel";
+import { tableConfigAfterGroupKept, tableConfigAfterGroupShown, tableHiddenGroupKeys } from "./tableGroupSettingsModel";
 import { boardGroupPropertyId } from "./viewLayoutDefaults";
 import { useBoardGroupCounts } from "./boardGroupCalculation";
-import { arrangeBoardColumns, boardConfigAfterGroupPinned, BoardGroupsPublisher, boardGroupsSurface, boardPinnedGroupKeys,
-  boardStatusKeepsViewOrder } from "./boardGroupSettings";
+import { arrangeBoardColumns, boardConfigAfterColumnMoved, boardConfigAfterGroupPinned, BoardGroupsPublisher, boardGroupsSurface, boardPinnedGroupKeys } from "./boardGroupSettings";
 import { BoardSideGroups } from "./BoardSideGroups";
 import { boardGroupPreviewFilters } from "./boardGroupPreviewModel";
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
@@ -188,9 +189,10 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
   const toast = useOptionalProductToast();
   // A locked database keeps its cards movable but not its groups and view.
   const structureLocked = useDatabaseStructureLocked();
+  const addsRows = useViewTakesNewRows(readOnly);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   // The card (and its column) or column being dragged, read as it drops: a drag let go before the board draws again still lands.
-  const dragged = useRef<{ card?: string; from?: string; group?: string; carried?: readonly string[] }>({});
+  const dragged = useRef<{ card?: string; from?: string; carried?: readonly string[] }>({});
   const moveQueue = useRef<Promise<void> | null>(null);
   // The move a queued card makes is this render's, read when its turn comes.
   const moveCardRef = useRef(moveCard);
@@ -214,7 +216,11 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
   // Where the view can't be changed, sub-groups fold for this viewer alone.
   const [ownFolds, setOwnFolds] = useState<ReadonlySet<string> | null>(null);
 
-  useEffect(() => { setMenu(null); setDraggingId(null); dragged.current = {}; }, [lifecycleController]);
+  // Asked only where there is something to let go: a name typed in a card brings this at every letter.
+  useEffect(() => { if (menu) setMenu(null); }, [lifecycleController]); // eslint-disable-line react-hooks/exhaustive-deps -- as the board's own turn changes
+  // A card in the hand stays in it through whatever else changes meanwhile — another person's edit, the name of the
+  // card made before it being saved — till another view takes the board's place.
+  useEffect(() => { setDraggingId(null); dragged.current = {}; }, [snapshot.contextIdentity]);
 
   const baseContext = useMemo(() => ({
     contextIdentity: snapshot.contextIdentity,
@@ -229,7 +235,7 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
     onError: (error: unknown, context: BoardViewOperationContext) => operations.onError(error, context), publish: () => {} };
   // A press that makes something (the group property, a card) runs once, its buttons showing it is making it.
   async function runMaking<Result>(requestKey: string, perform: (context: BoardViewOperationContext) => Promise<Result>) {
-    if (readOnly || pendingMutationKeysRef.current.has(requestKey)) return false;
+    if (readOnly && !addsRows || pendingMutationKeysRef.current.has(requestKey)) return false;
     pendingMutationKeysRef.current.add(requestKey);
     setPendingMutationKeys(new Set(pendingMutationKeysRef.current));
     try {
@@ -297,7 +303,6 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
   const columns = groupColumns.map((column) => checkboxGroups ? { ...column, checked: column.key === "true" } : column);
   // Hidden groups leave the board, in the order and with the empty ones its settings say; pinned ones, hidden or empty too, wait after it.
   const hiddenGroupKeys = tableHiddenGroupKeys({ ...view.config });
-  const statusColumns = activeGroupProperty.type === "status" && !boardStatusKeepsViewOrder(view.config ?? {});
   const arranged = arrangeBoardColumns(columns, view.config ?? {}, Boolean(valueGroups), activeGroupProperty.type);
   const shownColumns = arranged.filter((column) => !hiddenGroupKeys.has(column.key));
   // Ten groups at first and ten more at a time, by "⋯ 그룹 더 불러오기" after the last.
@@ -308,6 +313,15 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
   // Wider than the page's text, an inline board scrolls across the page's
   // margins to the window's edge, as its table does.
   const boardRef = useRef<HTMLDivElement>(null);
+  // A column goes by its head, along the heads alone: it goes with the pointer, the heads it passes the middle of slide over into its place, and the
+  // columns under them stay till it is let go (dragReorderLive); a finger may let it go anywhere on the board.
+  const headReorder = useDragReorder(`board-group:${dragScope}`, (source, target, side) => void moveInView(source, target, side), { axis: "horizontal", live: true, byMiddle: true });
+  const headsGround = headReorder.zoneElementRef("board");
+  const boardElement = useCallback((element: HTMLDivElement) => {
+    boardRef.current = element;
+    const leave = headsGround(element);
+    return () => { boardRef.current = null; leave?.(); };
+  }, [headsGround]);
   usePageWideTable(boardRef, shownColumns.length * ((BOARD_COLUMN_WIDTH_OF_SIZE[String(view.config?.cardSize)] ?? BOARD_COLUMN_WIDTH) + BOARD_COLUMN_GAP) + BOARD_ADD_GROUP_WIDTH);
   useOwnPageViewFill(boardRef);
   useBoardSpan(boardRef);
@@ -448,16 +462,18 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
     const fromOf = (id: string) => id === rowId ? sourceGroupKey : columns.find((candidate) => candidate.rows.some((row) => row.id === id))?.key ?? null;
     const moving = carried.flatMap((id) => {
       const row = snapshot.rows.find((candidate) => candidate.id === id), from = fromOf(id);
-      const value = boardMoveGroupValue({ currentValue: row?.values[activeGroupProperty.id]?.value, replacementValue: valueFor(id, from, groupKey), sourceGroupId: from, targetGroupId: groupKey });
+      // One gone while it was in the hand (put in the trash by another person) moves nowhere.
+      if (!row) return [];
+      const value = boardMoveGroupValue({ currentValue: row.values[activeGroupProperty.id]?.value, replacementValue: valueFor(id, from, groupKey), sourceGroupId: from, targetGroupId: groupKey });
       // A sub-group of a value its property no longer has can't be given.
       const subgroupValue = subgroupProperty && !ownSubgroup && subgroupKey !== undefined && !subgroupKey.startsWith("unknown:")
-        && !laneMembership(row ?? { values: {} } as GraphRow).includes(subgroupKey)
+        && !laneMembership(row).includes(subgroupKey)
         ? subValues ? subValues.valueFor(subgroupKey === "__none" ? null : subgroupKey, row, null)
           : boardGroupReplacementValue(subgroupProperty, subgroupKey === "__none" ? null : subgroupKey, snapshot.groupingBounds, boardSubgroupMode(subgroup))
         : undefined;
       // A card whose database page is locked, or that the reader may only view, keeps its values: it moves only within its group, and not across sub-groups.
       if (!rowValuesLocked(row) || (from === groupKey && subgroupValue === undefined)) return [{ id, value, subgroupValue }];
-      announce(t(row?.lockedForMe ? "boardView:lockedCardStays" : "boardView:readOnlyCardStays", { title: pagesById[id] ? pageNames.title(pagesById[id]) : "" }));
+      announce(t(row.lockedForMe ? "boardView:lockedCardStays" : "boardView:readOnlyCardStays", { title: pagesById[id] ? pageNames.title(pagesById[id]) : "" }));
       return [];
     });
     if (!moving.length) return;
@@ -492,37 +508,23 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
     selection.chooseMany(carried?.length ? carried : [rowId]);
     await queueMove(rowId, sourceGroup, groupKey, index, subgroupKey, carried);
   }
-  // An option board's columns move in the view's own order, not its
-  // property's options; a status's reorder them.
+  // A board's columns move in the view's own order, not its property's options: a status's too, by hand from then on, as a table's groups by
+  // it do (its options keep to their stage, so a column moved past another stage's went back).
   const orderKeys = () => arrangeBoardColumns(columns, { ...view.config, hideEmptyGroups: false }, false, activeGroupProperty.type).map((column) => column.key);
+  // Every column moves, whatever its cards hold and the one for no value too — whether its options can be changed is another matter — but
+  // those that go by value alone (dates, numbers), as the list in the grouping settings has it, and a value no longer there.
+  const columnsMove = !readOnly && !structureLocked && !boardSubgroupsByValueAlone(boardSubgroupOrderType(activeGroupProperty, snapshot.properties, snapshot.propertyValueContext.propsByDatabaseId));
+  const movesColumn = (key: string) => columnsMove && (Boolean(valueGroups) || !key.startsWith("unknown:"));
   async function moveInView(sourceId: string, targetId: string, side: "before" | "after") {
-    const next = tableConfigAfterGroupMoved({ ...view.config, groupSort: activeGroupProperty.type === "status" ? "manual" : undefined }, orderKeys(), sourceId, targetId, side);
+    const next = boardConfigAfterColumnMoved(view.config ?? {}, columns, Boolean(valueGroups), activeGroupProperty.type, sourceId, targetId, side);
     if (next) await writeView(next);
   }
-  async function dropGroup(targetId: string) {
-    const groupId = dragged.current.group;
-    dragged.current = {};
-    if (!groupId || valueGroups || targetId.startsWith("unknown:")) return;
-    if (!statusColumns) { await moveInView(groupId, targetId, "before"); return; }
-    if (targetId === "__none") return;
-    await writeOptions(reorderBoardOptionsById(allGroupOptions, groupId, targetId), `group-order:${activeGroupProperty.id}`);
-  }
   async function moveGroupByKeyboard(sourceId: string, direction: -1 | 1) {
-    if (valueGroups) return;
-    if (!statusColumns) {
-      const keys = shownColumns.map((column) => column.key), at = keys.indexOf(sourceId), target = keys[at + direction];
-      if (at < 0 || !target) return;
-      await moveInView(sourceId, target, direction < 0 ? "before" : "after");
-      announce(t("boardView:groupMoved", { groupName: shownColumns[at]?.label, position: at + direction + 1 }));
-      return;
-    }
-    const sourceIndex = allGroupOptions.findIndex((option) => option.id === sourceId);
-    const targetIndex = sourceIndex + direction;
-    if (sourceIndex < 0 || targetIndex < 0 || targetIndex >= allGroupOptions.length) return;
-    const next = allGroupOptions.map((option) => ({ ...option }));
-    [next[sourceIndex], next[targetIndex]] = [next[targetIndex], next[sourceIndex]];
-    await writeOptions(next, `group-order:${activeGroupProperty.id}`);
-    announce(t("boardView:groupMoved", { groupName: next[targetIndex]?.name, position: targetIndex + 1 }));
+    if (!movesColumn(sourceId)) return;
+    const keys = shownColumns.map((column) => column.key), at = keys.indexOf(sourceId), target = keys[at + direction];
+    if (at < 0 || !target) return;
+    await moveInView(sourceId, target, direction < 0 ? "before" : "after");
+    announce(t("boardView:groupMoved", { groupName: shownColumns[at]?.label, position: at + direction + 1 }));
   }
   async function moveCardByKeyboard(rowId: string, groupKey: string, index: number, direction: "up" | "down" | "left" | "right", laneKey?: string) {
     const columnIndex = shownColumns.findIndex((candidate) => candidate.key === groupKey);
@@ -550,20 +552,19 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
     onLoadMore: () => setCardWindow({ ...currentCardWindow, count: currentCardWindow.count + moreCards }),
     onLimit: readOnly || structureLocked ? undefined : (limit: number) => void writeView({ ...snapshot.view.config, initialLoadLimit: limit }),
   };
+  // A chosen card copies from its column's line (cardLine), a row chosen whole from each column it shows in.
+  const copiesAt = (ids: readonly string[]) => copiesPlace(groupsLines(shownColumns, [], ids), ids, shownRows.map(({ id }) => id));
   // A card made and left with Escape is chosen; Delete moves the chosen ones to the trash.
-  const selection = useCardSelection({ keep: snapshot.view.id, onMenu: operations.openRowContextMenuFromElement, onOpen: openRow, onTrash: readOnly || !operations.trashRows ? undefined
-    : (ids, going) => void runMutation("cards-trash", (context) => operations.trashRows!(ids, context, going)),
+  const selection = useCardSelection({ keep: snapshot.view.id, onMenu: operations.openRowContextMenuFromElement, onOpen: openRow, onBox: () => letGoLeftDraft(),
+    onTrash: readOnly || !operations.trashRows ? undefined : (ids, going) => void runMutation("cards-trash", (context) => operations.trashRows!(ids, context, going)),
     onDuplicate: readOnly || !operations.duplicateRows ? undefined : (ids) => {
-      // A board's columns are its groups (viewRowOrder.ts copiesPlace): a chosen card or its menu copies it from its column's line (cardLine), a row chosen whole from each column it shows in.
-      const lines = ids.some((id) => lineRowId(id) !== id),
-        { rowIds, place } = copiesPlace(shownColumns.map((column) =>
-          column.rows.map(({ id }) => lines ? groupLine(column.key, id) : id)),
-          ids, shownRows.map(({ id }) => id));
+      const { rowIds, place } = copiesAt(ids);
       let copies: readonly string[] | void;
       return runMutation("cards-duplicate", async (context) => { copies = await operations.duplicateRows!(rowIds, context, place); }).then(() => copies);
     } });
+  useChosenRowsPlace(selection.value.chosen, copiesAt);
   // Cards being made in place, named in them (useBoardCardDrafts).
-  const { draftGroup, draftRowId, draftKey, startDraft, draftFor } = useBoardCardDrafts({ addRow, laneRows, titlePropertyId: titleProperty?.id,
+  const { draftGroup, draftRowId, draftKey, startDraft, draftFor, letGoLeftDraft } = useBoardCardDrafts({ addRow, laneRows, titlePropertyId: titleProperty?.id,
     draftTitle: (groupKey) => titleGroups ? String(valueGroups?.valueFor(groupKey === "__none" ? null : groupKey) ?? "") : undefined,
     writeTitle: (rowId, title) => { if (titleProperty) void runMutation(`row-title:${rowId}`, (context) => operations.setRowProperty(rowId, titleProperty.id, title, context)); },
     templateIcon: newRowTemplate?.icon, choose: (rowId) => selection.choose(rowId), openRow: (rowId) => openRow(rowId), clearSearch: operations.clearSearch,
@@ -573,12 +574,12 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
   // empty — a plain board's head "+" makes its card in place there instead
   // (startDraft), but on a touch screen opens its page as well, and so does a
   // column's "+ 새 페이지" at the column's end (newRowOpensItsPage), one whose
-  // card the view would leave out, and the "+ 새 페이지" of a board showing
-  // nothing (newViewRow.ts). A sub-group's "+" gives only its value, the
+  // card the view would leave out, one made on a board read only to its maker,
+  // and the "+ 새 페이지" of a board showing nothing (newViewRow.ts). A sub-group's "+" gives only its value, the
   // column's being the property's default.
   const cardSeeds = (laneKey?: string) => viewFilterSeedValues(props, view, laneKey !== undefined && subgroupProperty ? [activeGroupProperty.id, subgroupProperty.id] : [activeGroupProperty.id],
     { currentPageId: snapshot.contextPageId, currentUserId: snapshot.currentUserId }, snapshot.queryBounds);
-  const opensCard = (laneKey?: string) => newRowOpensItsPage() || !newRowSeedsShow(cardSeeds(laneKey), snapshot);
+  const opensCard = (laneKey?: string) => readOnly || newRowOpensItsPage() || !newRowSeedsShow(cardSeeds(laneKey), snapshot);
   function addOpenRow(groupKey: string, laneKey?: string, atTop = true) {
     void makeRowThatOpens(() => addRow(groupKey, "", laneKey, atTop), (rowId) => operations.openRow(rowId, contextForOpen()));
   }
@@ -597,7 +598,7 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
         countHidden={countHidden(column.key)} groupCount={groupCounts.shown} cardLimit={currentCardWindow.count} madeRowIds={currentCardWindow.made}
         loadMore={loadMore} onNearEnd={nearEnd} nearEndDistance={nearEndDistance} cardColor={cardColor} cardProps={cardProps}
         cardSize={cardSize} context={propertyValueContext} dragScope={dragScope} draggingId={draggingId}
-        fitImage={!!view.config?.fitImage} groupEditable={groupEditable} pagesById={pagesById} presentation={presentation}
+        fitImage={!!view.config?.fitImage} pagesById={pagesById} presentation={presentation}
         previewTransport={previewTransport} props={props} readOnly={readOnly}
         rowBusy={pendingMutationKeys.has(`row-write:${snapshot.dataSource.id}`)} showPreview={showPreview}
         useWorkspaceFile={snapshot.useWorkspaceFile} wrap={!!view.config?.wrap} pageIcons={viewShowsPageIcons(view.config ?? {})}
@@ -610,10 +611,9 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
         draft={draftGroup === draftKey(column.key, laneKey) ? draftFor(column.key, laneKey) : undefined}
         onCardDragEnd={() => { setDraggingId(null); dragged.current = {}; }}
         onCardDragStart={(rowId, key,
-          carried) => { dragged.current = { card: rowId, from: key, carried }; setDraggingId(rowId); }}
+          carried) => { letGoLeftDraft(); dragged.current = { card: rowId, from: key, carried }; setDraggingId(rowId); }}
         onDropAt={cardDrop.onDropAt}
-        onDropGroup={(targetId) => void dropGroup(targetId)}
-        onGroupDragStart={(groupId) => { dragged.current = { group: groupId }; }}
+        headReorder={headReorder} movesColumn={movesColumn(column.key)}
         onGroupKeyDown={(groupId, direction) => void moveGroupByKeyboard(groupId, direction)} onGroupMenu={openGroupMenu}
         onMoveCardByKeyboard={(rowId, groupKey, index, direction,
           lane) => void moveCardByKeyboard(rowId, groupKey, index, direction, lane)}
@@ -636,18 +636,18 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
       <DatabaseNoResults searching={searching} onEditFilters={operations.openFilterSettings}
         onEditGroups={queried || lanes?.length === 0 ? undefined : operations.openGroupSettings}
         onClearSearch={operations.clearSearch} onAddWhileSearched={operations.closeSearch}
-        onAddRow={readOnly ? undefined : () => addOpenRow("__none", undefined, false)} />
+        onAddRow={!addsRows ? undefined : () => addOpenRow("__none", undefined, false)} />
       {operations.rowContextMenu}
     </div>
   ) : (
     // A person's columns have no wash.
-    <div ref={boardRef} className={styles.board} data-board-scroll data-cards-carry={operations.moveCards ? "" : undefined}
+    <div ref={boardElement} className={styles.board} data-board-scroll data-head-dragging={headReorder.dragging ? "" : undefined} data-cards-carry={operations.moveCards ? "" : undefined}
       data-column-colors={valueGroups || activeGroupProperty.type === "person" ? undefined :
         String(view.config?.boardColumnColors !== false)}
       data-size={cardSize} data-card-layout={view.config?.cardLayout === "compact" ? "compact" : undefined}>
       {lanes && subLanes ? <BoardLanes columns={windowColumns} lanes={lanes} laneKeysOf={subLanes.keysOf} folded={laneFolds} onFold={foldLane} counted={laneCounts} people={subgroupProperty?.type === "person"}
         onLaneMenu={readOnly ? undefined : openLaneMenu}
-        onLaneAdd={readOnly ? undefined : (laneKey) => addOpenRow(ownSubgroup ? laneKey : "__none", laneKey)}
+        onLaneAdd={!addsRows ? undefined : (laneKey) => addOpenRow(ownSubgroup ? laneKey : "__none", laneKey)}
         addLane={laneAdd && ((className) => <ViewGroupAdd kind={laneAdd} property={subgroupProperty!} environment={snapshot.propertyCellEnvironment} className={className} marker="board-add-lane"
           taken={laneOptions?.map((option) => option.name) ?? subLanes.lanes.map((lane) => lane.label)}
           has={(value) => subLanes.lanes.some((lane) => lane.key === laneKeyOf(value))} onAdd={addLane} />)}
@@ -702,7 +702,6 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
     <CardSelectionProvider value={selection.value}>{board}<OwnPageViewBar scrollRef={boardRef} /></CardSelectionProvider>
     <BoardGroupsPublisher surface={boardGroupsSurface({ viewId: view.id, columns, hidden: hiddenGroupKeys,
       valueGroups: Boolean(valueGroups),
-    propertyType: activeGroupProperty.type, options: allGroupOptions, config: view.config ?? {}, readOnly: readOnly || structureLocked,
-    writeOptions: (next) => void writeOptions(next, `group-order:${activeGroupProperty.id}`),
+    propertyType: activeGroupProperty.type, config: view.config ?? {}, readOnly: readOnly || structureLocked,
     replaceConfig: (config) => void writeView(config) })} /></>;
 }

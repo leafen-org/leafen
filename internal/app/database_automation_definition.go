@@ -198,7 +198,10 @@ func createDatabaseAutomationDefinition(
 		return databaseAutomationMutationResponse{}, err
 	}
 	response := databaseAutomationMutationResponse{}
-	if input.ActionDocument, err = automationStepsAsStored(app, input.ActionDocument); err != nil {
+	if input.ActionDocument, err = heldAutomationStepsAsStored(app, actorID, pageID, "", input.ActionDocument); err != nil {
+		return databaseAutomationMutationResponse{}, err
+	}
+	if input.ActionDocument, err = automationStepsAsStored(app, "", input.ActionDocument); err != nil {
 		return databaseAutomationMutationResponse{}, err
 	}
 	slack := databaseAutomationSlackStepRefusals(input.ActionDocument) // read from Slack, before the write
@@ -215,8 +218,15 @@ func createDatabaseAutomationDefinition(
 		if err != nil {
 			return err
 		}
-		// A new one is on at once: an email step needs the server's mail (database_automation_email.go).
+		// A new one is on at once: what came in shut is opened first (held_things_open.go), and an email step needs the
+		// server's mail (database_automation_email.go).
+		if _, err := openedStepsToRun(txApp, authorization.Workspace.WorkspaceID, json.RawMessage(normalized.ActionJSON)); err != nil {
+			return err
+		}
 		if err := refuseDatabaseAutomationEmailWithoutMail(txApp, normalized.ActionJSON); err != nil {
+			return err
+		}
+		if err := refuseStepsGoingOutside(txApp, authorization.Workspace.WorkspaceID, normalized.ActionJSON); err != nil {
 			return err
 		}
 		activeDelta := 0

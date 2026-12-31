@@ -22,6 +22,8 @@ func publicMutationRoleFor(role pageAccessRole) string {
 		return publicMutationRoleFullAccess
 	case pageAccessRoleEdit:
 		return publicMutationRoleEdit
+	case pageAccessRoleContentEdit:
+		return publicMutationRoleContentEdit
 	case pageAccessRoleComment:
 		return publicMutationRoleComment
 	case pageAccessRoleView:
@@ -52,7 +54,7 @@ func populatePublicMutationAccessSources(
 		err := app.DB().NewQuery(`
 			SELECT [[id]],[[workspace_id]],[[name]],[[icon]],[[description]],[[access]],
 				[[member_page_role]],[[open_page_role]],[[outside_access]],[[disable_publishing]],[[disable_guests]],[[disable_export]],[[members_can_invite]],
-				[[members_can_edit_sidebar]],[[archived_at]],[[revision]],[[created_by]],
+				[[members_can_edit_sidebar]],[[archived_at]],[[archived_outside]],[[revision]],[[created_by]],
 				[[updated_by]],[[created_at]],[[updated_at]]
 			FROM {{leafen_teamspaces}}
 			WHERE [[id]]={:id} AND [[workspace_id]]={:workspaceId} AND [[deleted_at]]=0
@@ -60,7 +62,8 @@ func populatePublicMutationAccessSources(
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
-		if err == nil && stored.ArchivedAt == 0 {
+		// An archived one's groups keep their roles here, and show them, unless it is shut by that.
+		if err == nil && !stored.shutByArchive() {
 			// Named, with its icon, to who sees it in the workspace.
 			if named, err := teamspaceNamedTo(app, authorization.Workspace.PrincipalID, state.WorkspaceID, stored.ID); err != nil {
 				return err
@@ -68,7 +71,7 @@ func populatePublicMutationAccessSources(
 				stored.Name, stored.Icon = closedNameAbove, ""
 			}
 			teamspace = &stored
-			summaries, err := readTeamspaceSummaries(ctx, app, state.WorkspaceID, []string{stored.ID})
+			summaries, err := readTeamspaceSummaries(ctx, app, state.WorkspaceID, authorization.Workspace.PrincipalID, []string{stored.ID})
 			if err != nil {
 				return err
 			}
@@ -122,10 +125,11 @@ func populatePublicMutationAccessSources(
 		place.OpenRole = state.Teamspace.OpenRole
 	}
 	for index, permission := range state.Permissions {
-		if permission.PrincipalType != publicMutationPrincipalUser {
+		// The account a share names, or its address opens to.
+		if permission.PrincipalUserID == "" {
 			continue
 		}
-		other, err := publicMutationOtherAccessFor(app, state.WorkspaceID, authorization.Page.Id, place, permission.PrincipalID)
+		other, err := publicMutationOtherAccessFor(app, state.WorkspaceID, authorization.Page.Id, place, permission.PrincipalUserID)
 		if err != nil {
 			return err
 		}

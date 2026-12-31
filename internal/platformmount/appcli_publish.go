@@ -87,7 +87,7 @@ func publishApp(program Program, args []string, stdout io.Writer) error {
 	if address, err := url.Parse(*packageURL); *packageURL != "" && (err != nil || address.Scheme != "https" || address.Host == "") {
 		return errors.New("--package-url takes the https address the release will serve the package at")
 	}
-	data, err := os.ReadFile(file)
+	data, err := readPackage(file)
 	if err != nil {
 		return err
 	}

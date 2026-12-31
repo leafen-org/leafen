@@ -26,17 +26,21 @@ import (
 // nothing of (appframe.Language), the one that tells the page around it an Escape the
 // app's page left unused (appframe.EscapeOut), the one that leaves the focus
 // where the person writes beside it (appframe.FocusBeside), the one that
-// tells of the person's presses in it (appframe.Presses) and the one that has
+// tells of the person's presses in it (appframe.Presses), the one that tells
+// what of it came (appframe.Came) and the one that has
 // it read what the browser kept of it (appframe.Kept), with appFrameKeptPath
 // where there is something and appFrameWaitPath while it waits for that. An
 // app with rooms has appFrameLivePath after it, which keeps its rooms'
-// connections where a proxy stops WebSockets (appframe.Live).
+// connections where a proxy stops WebSockets (appframe.Live), and one that
+// goes out by itself has appFrameNarrowPath, by which it does no more once
+// that is shut (app_platform_frame_ways.go).
 const (
 	appFrameNoWebRTCPath = "ui/.leafen/no-webrtc.js"
 	appFrameWholePath    = "ui/.leafen/whole.js"
 	appFrameKeptPath     = "ui/.leafen/kept.js"
 	appFrameWaitPath     = "ui/.leafen/wait.js"
 	appFrameLivePath     = "ui/.leafen/live.js"
+	appFrameNarrowPath   = "ui/.leafen/narrow.js"
 )
 
 // appFrameFirstScriptPath is where the script that runs first in each of an
@@ -53,15 +57,18 @@ func appFrameFirstScriptPath(webrtc bool) string {
 func appFrameOwnScript(filePath string) []byte {
 	switch filePath {
 	case appFrameNoWebRTCPath:
-		return slices.Concat(appframe.NoWebRTC, appframe.Kept, appframe.KeepWhole, appframe.Look, appframe.Language, appframe.Location, appframe.Presses, appframe.EscapeOut, appframe.FocusBeside)
+		return slices.Concat(appframe.NoWebRTC, appFrameOwnScript(appFrameWholePath))
 	case appFrameWholePath:
-		return slices.Concat(appframe.Kept, appframe.KeepWhole, appframe.Look, appframe.Language, appframe.Location, appframe.Presses, appframe.EscapeOut, appframe.FocusBeside)
+		return slices.Concat(appframe.Came, appframe.Kept, appframe.KeepWhole, appframe.Look, appframe.Language, appframe.Location, appframe.Presses, appframe.EscapeOut,
+			appframe.FocusBeside, appframe.Typed)
 	case appFrameKeptPath:
 		return appframe.Handed
 	case appFrameWaitPath:
 		return appframe.Wait
 	case appFrameLivePath:
 		return appframe.Live
+	case appFrameNarrowPath:
+		return appframe.Narrow
 	}
 	return nil
 }

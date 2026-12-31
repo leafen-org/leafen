@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { X } from "@/icons/leafen";
+import { RoundCloseIcon } from "@/icons/leafen";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 import styles from "./AccountEmailManagement.module.css";
@@ -66,7 +66,7 @@ export function AccountSecurityDialog({ title, busy, wide = false, card, onClose
         return !root || root.getAttribute("aria-busy") === "true" ? null : root.querySelector<HTMLElement>("[aria-invalid=true]:not([disabled])");
       })}>
       {card?.closable ? <button type="button" className={cardStyles.close} aria-label={t("actions.close")} disabled={busy} onClick={onClose}>
-        <X size="tiny" aria-hidden="true" /></button> : null}
+        <RoundCloseIcon size="tiny" aria-hidden="true" /></button> : null}
       {card ? <span className={cardStyles.mark} data-tone={card.tone} aria-hidden="true">{card.mark}</span> : null}
       <h2 id={titleId} className={card ? cardStyles.title : undefined}>{title}</h2>
       {card?.words ? <p className={cardStyles.words}>{card.words}</p> : null}

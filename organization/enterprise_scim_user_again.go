@@ -68,10 +68,11 @@ func (handler *enterpriseSCIMUserHandler) sendAgain(email string, sent scimUserS
 		person.UserName = sent.UserName
 		var emailPlan *scimEmailPlan
 		if value, present := attributes["emails"]; present {
-			if emailPlan, err = inside.emailPlan(user, value); err != nil {
+			if emailPlan, err = inside.emailPlan(user, attributes["userName"], value); err != nil {
 				return err
 			}
 		}
+		sent.Profile.keepEmails(person.scimSentEmails, emailPlan)
 		if _, err := inside.updatePerson(&person, user, sent.Active, sent.Name, sent.ExternalID, emailPlan); err != nil {
 			return err
 		}

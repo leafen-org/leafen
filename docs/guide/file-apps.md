@@ -80,7 +80,10 @@ They are page plugins: the server's administrator installs them with
 plugins**, and every organization's members — not its guests — can use
 them at once. An organization's owner or IT admin turns a plugin off there, or
 chooses the people and groups who may use it, in Settings → **Organization**
-→ **Page plugins**, where they also choose whether the organization's plugins connect
+→ **Page plugins**; turned on again, it is for the people and groups it was for.
+While it is off it does nothing for the organization: what it was doing there
+stops at once, and its schedules and webhooks with it.
+There they also choose whether the organization's plugins connect
 only through this server and whether a person approves every plugin action. An app an administrator moved to the trash stays under
 **Installed apps**, marked **In Trash**, with **Restore**: it comes back
 stopped, to turn on again in Server admin → **Apps** → **Installed**. This one comes with

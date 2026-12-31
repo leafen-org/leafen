@@ -1,7 +1,8 @@
 {
   "couldntCreateDatabase": "Databázi se nepodařilo vytvořit",
+  "copyRefused": "Nic se nezkopírovalo: vybraných bloků je příliš mnoho nebo jsou příliš hluboko vnořené. Kopírujte je po částech.",
   "pasteRefused": "Obsah schránky je příliš velký, příliš hluboce vnořený nebo nepodporovaný. Nic nebylo vloženo. Zkopírujte menší část a zkuste to znovu.",
-  "pasteOnDatabasePage": "Sem lze vložit jen položky zkopírované z této databáze. Chcete-li vložit něco jiného, otevřete stránku a vložte to dovnitř.",
+  "pasteOnDatabasePage": "Toto sem nelze vložit. Otevřete stránku a vložte to do ní.",
   "pasteTooLarge": "Nic se nevložilo: jedno vložení pojme nejvýše {{lines}} řádků. Vložte obsah po částech, nebo ho importujte jako soubor.",
   "pasteLimits": "Zobrazit limity",
   "starter": {

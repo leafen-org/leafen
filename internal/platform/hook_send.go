@@ -122,7 +122,7 @@ func (service *Service) hookStands(ctx context.Context, app *installed, id strin
 // hookCall is what a call to a webhook goes by, for a run.
 func (service *Service) hookCall(ctx context.Context, run performance, id string) outbound.Call {
 	app := run.app
-	return outbound.Call{Errors: relayErrors, Agent: app.agent(), Owner: outsideOwner(app.manifest.ID), Closed: service.waysOut(ctx), Leaving: service.leaving(ctx, run),
+	return outbound.Call{Errors: relayErrors, Agent: app.agent(), Owner: outsideOwner(app.manifest.ID), Closed: service.hookNow(ctx, run), Leaving: service.leaving(ctx, run),
 		Admit: func() (func(), bool) {
 			now := appNow()
 			release, admitted := relayLimits.Admit(app.manifest.ID, run.person.UserID, now)

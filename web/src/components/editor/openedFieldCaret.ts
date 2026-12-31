@@ -1,3 +1,4 @@
+import { takesHeld } from "@/lib/heldFocus";
 import { fieldAsleep } from "@/lib/sleepingFields";
 import { touchScreen } from "@/lib/screenKind";
 import { holdingTyping } from "@/lib/pageTitleFocus";
@@ -32,19 +33,23 @@ export function focusOpenedField(target: () => HTMLElement | null | undefined,
   { select = false, scroll = true, place, from = 1, frames = 1 }:
   { select?: boolean; scroll?: boolean; place?: () => void; from?: number; frames?: number } = {}): () => void {
   const land = touchScreen() ? null : caretOnceAnswered();
-  let waits = from, looks = frames;
+  let waits = from, looks = frames, off = () => {};
   const look = () => {
     frame = 0;
     if (--waits > 0) { frame = window.requestAnimationFrame(look); return; }
     const field = target() ?? null;
     if (!field?.isConnected && --looks > 0) { frame = window.requestAnimationFrame(look); return; }
+    off();
     if (!land) { if (field?.isConnected) placeOwn(field, select, scroll, place); return; }
     // A field that puts its caret itself (a formula's, at a character) does, the held keys going in as it takes the focus.
     if (place && field?.isConnected) { place(); land(field.contains(document.activeElement) ? "kept" : null); return; }
     landInField(land, field, select, scroll);
   };
   let frame = window.requestAnimationFrame(look);
+  // Drawn already, it has what is typed for it before a window opens over it.
+  if (land) off = takesHeld(target, () => { window.cancelAnimationFrame(frame); waits = 0; look(); }, () => () => {});
   return () => {
+    off();
     if (!frame) return;
     window.cancelAnimationFrame(frame);
     frame = 0;

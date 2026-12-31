@@ -7,6 +7,10 @@ import "../../shared-web/src/tabKeyNamed";
 import "../../shared-web/src/searchWordsKept";
 // What is typed goes where it is written, never into a frame that takes the focus (shared-web typingKept.ts).
 import "../../shared-web/src/typingKept";
+// ⌘Z takes back what is typed where the person is, never in the page behind (shared-web undoKeptInPlace.ts).
+import "../../shared-web/src/undoKeptInPlace";
+// A double click answers no window it opens (shared-web pressTwice.ts): the first press is seen from the start.
+import "../../shared-web/src/pressTwice";
 import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { announce } from "react-aria/private/live-announcer/LiveAnnouncer";
@@ -67,6 +71,8 @@ import { applyTheme, followThemeChanges, getThemePref } from "@/lib/theme";
 import { markScreenKind } from "@/lib/screenKind";
 import { markScrollbarRoom } from "@/lib/scrollbarRoom";
 import { fetchRuntimeConfig } from "@/lib/runtimeConfigService";
+import { letGoOfAnothersSignIns } from "@/lib/anotherServer";
+import { opensSignInSide } from "@/components/auth/initialAuthEntry";
 import { startPublicEntry } from "@/components/publicEntryScreens";
 import App, { preloadSignedIn } from "./App";
 import "./app/typography.css";
@@ -198,7 +204,10 @@ function boot() {
   // server's page asked this one to open in, or to sign out of, becomes the
   // one used here.
   // A page that comes up to sign out waits for the disk's whole answer.
-  void signInsRead(signOutAhead()).then(openHandedAccount).then(checkRemoteSignOutRequest).then(() => {
+  // An address that signs in, sets up or invites is the server's that is here, and so is the app's own server as its
+  // window opens to set it up: a sign-in another one gave, left from before a new install there, goes first (anotherServer.ts).
+  void signInsRead(signOutAhead()).then(openHandedAccount).then(checkRemoteSignOutRequest)
+    .then(() => (opensSignInSide() ? letGoOfAnothersSignIns() : undefined)).then(() => {
     const initialSession = loadSession();
     // Another server's page asking this one to sign out finds nobody signed
     // in here: nothing to end, so it goes straight back (a signed-in page

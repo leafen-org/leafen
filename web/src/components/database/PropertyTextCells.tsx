@@ -6,6 +6,7 @@ import { hasExplicitPageIcon, PageIconGlyph } from "../page/PageIcon";
 import type { PropertyCellPresentation, TitleIconMode } from "./propertyCellTypes";
 import { cardShowsPageIcon } from "./CardTitleIcon";
 import { ArchivedRowMark } from "./DatabaseArchivedRowsMode";
+import { useArchivedTeamspaceRows } from "./archivedTeamspaceRows";
 import { shortUrlParts, useUrlDisplay } from "./urlDisplay";
 import archivedStyles from "./DatabaseArchivedRows.module.css";
 import { CellCommentsContext, useCellCommentPending } from "./cellCommentsContext";
@@ -17,6 +18,8 @@ import { readOnlyStop, useCellReadOnly } from "./cellReadOnly";
 import styles from "./databaseSheet";
 import { showFieldEnd } from "@/lib/fieldEnd";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { composedWordsGo } from "@/lib/composedWordsGo";
+import { writesCellWords } from "./cellFieldWords";
 import { touchScreen } from "@/lib/screenKind";
 import type { TitleValue } from "@/lib/titleMerge";
 import { ownWords } from "@/lib/textDirection";
@@ -30,6 +33,7 @@ export function PropertyTextCell({
   value,
   autoFocus,
   onInput,
+  onMade,
   presentation = "default",
   titleIcon = "own",
 }: {
@@ -39,11 +43,14 @@ export function PropertyTextCell({
   autoFocus?: boolean;
   /** The value as typed; a title's or a text's with its marks and the value it was typed on, another's words that came to its field among it. */
   onInput: (value: string, spans?: TextSpan[], typedOn?: TitleValue) => void;
+  /** The value with letters an input method still makes in it, for this device to keep (RichTextCellEditor). */
+  onMade?: (value: string, spans?: TextSpan[], typedOn?: TitleValue) => void;
   presentation?: PropertyCellPresentation;
   titleIcon?: TitleIconMode;
 }) {
   const t = useCellText();
   const readOnly = useCellReadOnly();
+  const archivedWithTeamspace = useArchivedTeamspaceRows(), archived = Boolean(row.archivedAt) || archivedWithTeamspace && presentation === "default";
   const cellComments = useContext(CellCommentsContext);
   const boxLine = useContext(ValueBoxLine);
   const pending = useCellCommentPending(row.id, prop.id);
@@ -52,6 +59,9 @@ export function PropertyTextCell({
   const [editing, setEditing] = useState(!!autoFocus);
   // A table's title or text sleeps until it is edited; a row page's values and a value opened to edit are awake.
   const [awake, setAwake] = useState(Boolean(autoFocus) || presentation !== "default");
+  // Its editor marks the words a comment is written on or kept for, one kept from before among them.
+  const marked = pending !== null;
+  useEffect(() => { if (marked) setAwake(true); }, [marked]);
   const inputRef = useRef<HTMLInputElement>(null);
   const isLink = prop.type === "url" || prop.type === "email" || prop.type === "phone";
   const urlDisplay = useUrlDisplay(prop);
@@ -68,6 +78,15 @@ export function PropertyTextCell({
   const dirtyRef = useRef(false);
   const deferredInitialRef = useRef<string | undefined>(undefined);
   const composingRef = useRef(false);
+  // Letters still being made in it go with the page as it goes, or with its cell (composedWordsGo.ts).
+  const makingRef = useRef<string | null>(null), giveRef = useRef(onInput);
+  giveRef.current = onInput;
+  const [making] = useState(() => composedWordsGo(() => {
+    const words = makingRef.current;
+    makingRef.current = null;
+    if (words !== null) giveRef.current(words);
+  }));
+  useEffect(() => () => { making.give(); making.ended(); }, [making]);
   const trailingCompositionValueRef = useRef<string | null>(null);
 
   // The field's copy follows the value written elsewhere. A title or a text
@@ -88,7 +107,9 @@ export function PropertyTextCell({
   function handleInput(next: string) {
     dirtyRef.current = true;
     setText(next);
-    if (composingRef.current) return;
+    makingRef.current = composingRef.current ? next : null;
+    if (composingRef.current) { making.made(); onMade?.(next); return; }
+    making.ended();
     const trailingCompositionValue = trailingCompositionValueRef.current;
     if (trailingCompositionValue !== null) {
       trailingCompositionValueRef.current = null;
@@ -104,6 +125,8 @@ export function PropertyTextCell({
 
   function finishComposition(next: string) {
     composingRef.current = false;
+    makingRef.current = null;
+    making.ended();
     dirtyRef.current = true;
     setText(next);
     onInput(next);
@@ -126,6 +149,8 @@ export function PropertyTextCell({
   }, [autoFocus, editing]);
 
   function finishEditing() {
+    making.give();
+    making.ended();
     composingRef.current = false;
     dirtyRef.current = false;
     const deferredInitial = deferredInitialRef.current;
@@ -138,9 +163,10 @@ export function PropertyTextCell({
     const link = propertyLink(prop.type, initial);
     const edit = () => { if (readOnly) return; setText(initial); setEditing(true); };
     const editLabel = t("propertyCell:edit", { name: prop.name });
+    const writtenInCell = (shown: HTMLDivElement | null) => writesCellWords(shown, (typed) => giveRef.current(typed));
     if (!initial.trim()) {
       return (
-        <div className={styles.linkCell}>
+        <div className={styles.linkCell} ref={readOnly ? undefined : writtenInCell}>
           <button type="button" className={styles.numberDisplay} aria-label={editLabel} {...readOnlyStop(readOnly)} onClick={edit}>
             <span className={styles.cellEmpty}>&nbsp;</span>
           </button>
@@ -158,7 +184,7 @@ export function PropertyTextCell({
     // opening its box, its link one of its tools (ValueBoxLine).
     const linked = link && !(boxLine && !readOnly && !touchScreen());
     return (
-      <div className={`${styles.numberDisplay} ${styles.linkCell}`} onClick={edit}>
+      <div className={`${styles.numberDisplay} ${styles.linkCell}`} onClick={edit} ref={readOnly ? undefined : writtenInCell}>
         <span className={styles.linkValue} data-url-short={short ? "" : undefined} title={short && !link ? initial : undefined}
           {...ownWords(presentation === "default" ? "ltrCell" : "ltr")}>
           {link && linked ? (
@@ -217,6 +243,7 @@ export function PropertyTextCell({
         // Another person's words, or another window's, show in it as they are saved, caret in it or not (richTextCellEngine.ts `follows`).
         follows
         onChange={({ value: typed, spans, typedOn }) => onInput(typed, spans, typedOn && { title: typedOn.value, spans: typedOn.spans })}
+        onMade={onMade && (({ value: typed, spans, typedOn }) => onMade(typed, spans, typedOn && { title: typedOn.value, spans: typedOn.spans }))}
         onComment={cellComments?.canComment && prop.type === "rich_text" ?
           (at) => cellComments.start({ rowId: row.id,
             property: { id: prop.id, name: prop.name, type: prop.type, config: prop.config }, ...at }) :
@@ -226,14 +253,14 @@ export function PropertyTextCell({
       />
     );
     return prop.type === "title" ? (
-      <span className={`${styles.titleCell} ${row.archivedAt ? archivedStyles.title : ""}`} data-archived-row-title={row.archivedAt ? "" : undefined} data-search-text>
+      <span className={`${styles.titleCell} ${archived ? archivedStyles.title : ""}`} data-archived-row-title={archived ? "" : undefined} data-search-text>
         {showsIcon && (
           <span className={styles.titleCellIcon} aria-hidden="true" data-title-icon={titleIcon}>
             <PageIconGlyph page={iconSource} size={18} fallback={titleIcon === "page" ? "file" : "none"} />
           </span>
         )}
         {editor}
-        {row.archivedAt ? <ArchivedRowMark /> : null}
+        {archived ? <ArchivedRowMark label={Boolean(row.archivedAt)} /> : null}
       </span>
     ) : editor;
   }

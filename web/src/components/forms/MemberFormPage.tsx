@@ -11,12 +11,11 @@ import { useProductPages } from "@/components/product/productPagesContext";
 import { CopyTipButton } from "@/components/CopyTipButton";
 import { IconTipButton } from "@/components/IconTipButton";
 import type { FormDefinitionResult } from "@/lib/types";
-import { LinkIcon, Pencil, Star, StarFilled } from "@/icons/leafen";
+import { LinkIcon, Star, StarFilled } from "@/icons/leafen";
 import { useFormFavorites } from "@/lib/formFavorites";
-import { formEditHref, formHref } from "@/lib/formViewModel";
+import { formHref } from "@/lib/formViewModel";
 import { createNativeFormService, nativeFormSurfaceBounds } from "@/lib/nativeFormService";
 import { resetDocumentChrome, setDocumentChrome } from "@/lib/documentChrome";
-import { pushRoute } from "@/lib/router";
 import { serverUrl } from "@/lib/serverOrigin";
 import styles from "./MemberFormPage.module.css";
 import { useFormVisitRecorder } from "./useFormVisitRecorder";
@@ -25,10 +24,9 @@ import { useFormVisitRecorder } from "./useFormVisitRecorder";
  * A form's link opened by someone signed in: a page of the app, beside the
  * sidebar under a bar with no path — its title alone at the bar's start;
  * signed out, the same link opens the form on its own (App).
- * The bar holds "양식 편집", which goes to its builder, "양식 링크 복사" and
- * 즐겨찾기, the form itself atop the favorites.
- * On a phone, where no form is edited, the bar's end holds the title, the
- * link and the favorite, no "양식 편집" (MemberFormPage.module.css).
+ * The bar holds "양식 링크 복사" and 즐겨찾기, the form itself atop the
+ * favorites; a form is edited in its builder alone, not from here.
+ * On a phone the bar's end holds the title before them (MemberFormPage.module.css).
  * The form scrolls under the bar, the bar the window's whole width beside
  * the sidebar, as a page's does.
  */
@@ -50,12 +48,6 @@ export default function MemberFormPage({ token }: { token: string }) {
   const { phone } = useSidebarLayout();
   const actions = (
     <>
-      {place?.canEdit && !phone ? (
-        <IconTipButton className={topBarStyles.iconAction} label={t("editForm")} placement="bottom" data-member-form-edit
-          onClick={() => pushRoute(formEditHref(place))}>
-          <Pencil size="regular" aria-hidden="true" />
-        </IconTipButton>
-      ) : null}
       {/* Each named in a dark tip under it, the link's saying "복사됨" once copied, no toast. */}
       <CopyTipButton className={topBarStyles.iconAction} label={t("copyFormLink")} placement="bottom" data-member-form-link
         text={() => serverUrl(formHref(token))} copied={t("linkCopiedTip")} failed={t("copyLinkFailed")}>

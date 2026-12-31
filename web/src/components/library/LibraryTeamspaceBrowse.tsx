@@ -17,7 +17,7 @@ import panelStyles from "./LibraryPanel.module.css";
 import styles from "./LibraryView.module.css";
 import browseStyles from "./LibraryTeamspaces.module.css";
 
-const GROUP_GUTTER = 24;
+const GROUP_GUTTER = 20;
 
 /**
  * The teamspaces table's head: name, description, kind and members, each
@@ -58,8 +58,8 @@ export function LibraryTeamspaceGroup({ group, open, onToggle }: { group: "mine"
   const { t } = useTranslation("library");
   const label = t(group === "mine" ? "myTeamspaces" : "moreTeamspaces");
   return (
-    <div className={`${styles.row} ${panelStyles.groupRow}`} role="row" data-library-teamspace-group={group}>
-      {/* Laid out as the other views' groups (LibraryGroupRow), without their count. */}
+    <div className={`${styles.row} ${panelStyles.groupRow} ${browseStyles.group}`} role="row" data-library-teamspace-group={group}>
+      {/* Laid out as the other views' groups (LibraryGroupRow), its name 4 nearer its "▶", without their count. */}
       <span className={styles.nameColumn} role="cell" style={{ paddingInlineStart: GROUP_GUTTER }}>
         <button type="button" className={panelStyles.rowToggle} style={{ insetInlineStart: 0 }} aria-expanded={open}
           aria-label={t("openRow", { title: label })} data-library-teamspace-group-toggle={group} onClick={onToggle}>
@@ -71,9 +71,7 @@ export function LibraryTeamspaceGroup({ group, open, onToggle }: { group: "mine"
   );
 }
 
-/**
- * An open group's head and rows, 8px in from the group's name.
- */
+/** An open group's head and rows. */
 export function LibraryTeamspaceGroupBody({ group, children }: { group: "mine" | "more"; children: ReactNode }) {
   return <div className={browseStyles.groupBody} role="rowgroup" data-library-teamspace-group-body={group}>{children}</div>;
 }
@@ -147,6 +145,7 @@ export function LibraryTeamspaceBrowseRow({ teamspace, canCreate, expanded, touc
             {teamspace.name}
           </button>
         ) : <span className={browseStyles.name} {...ownWords()}>{teamspace.name}</span>}
+        <LibraryTeamspaceNameKind teamspace={teamspace} />
         {touch ? null : (
           <button ref={button} type="button" className={`${browseStyles.more} ${menu ? browseStyles.moreOpen : ""}`}
             aria-haspopup="menu" aria-expanded={menu}
@@ -169,6 +168,13 @@ export function LibraryTeamspaceBrowseRow({ teamspace, canCreate, expanded, touc
         onManage={onManage} onClose={() => setJoinWindow(false)} /> : null}
     </div>
   );
+}
+
+/** What stands after a teamspace's name in its row: a private one's lock, a closed one's two people; the kind's own column says it in words. */
+export function LibraryTeamspaceNameKind({ teamspace }: { teamspace: DialogTeamspace }) {
+  const security = teamspaceSecurity(teamspace);
+  return security === "private" || security === "closed"
+    ? <span className={browseStyles.nameKind} aria-hidden="true" data-library-teamspace-kind={security}><TeamspaceKindIcon security={security} size="tiny" /></span> : null;
 }
 
 /** A teamspace's description in its row of the table. */

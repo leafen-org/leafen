@@ -113,7 +113,7 @@ func (service *Service) startOAuth(response http.ResponseWriter, request *http.R
 	}
 	ctx := request.Context()
 	if service.outsideClosed(ctx) {
-		refuse(response, http.StatusForbidden, errOutsideClosed.Reason, errOutsideClosed.Message)
+		refuseNo(response, http.StatusForbidden, errOutsideClosed)
 		return
 	}
 	client, err := service.registration(ctx, app, provider)

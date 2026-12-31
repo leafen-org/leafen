@@ -87,6 +87,7 @@ func pageDuplicationInputRefusal(input pageDuplicationInput) error {
 	if input.ToPrivatePages && input.DestinationTeamspaceID != "" {
 		add("destinationTeamspaceId", "not with toPrivatePages, which puts the copy at the top of your private pages; leave out one of them")
 	}
+	fields = append(fields, pageDuplicationDatabaseInputProblems(input)...)
 	// A page's copy checks no revision: a database row's page copied beside
 	// it, in its database, is its row's copy (itemCopiedBeside).
 	fields = append(fields, rowPageOnlyFields("a database row's page copied beside it, in its own database",

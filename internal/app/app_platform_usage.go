@@ -86,7 +86,7 @@ func loadAppUsage(app core.App, install storedAppInstall, manifest appManifest, 
 	// (app_platform_run_log_retention.go), in the one read: a cut moves them
 	// from one to the other.
 	if err := app.DB().NewQuery(`SELECT COALESCE(SUM([[runs]]), 0), COALESCE(SUM([[failures]]), 0), COALESCE(SUM([[ms]]), 0), COALESCE(SUM([[calls]]), 0) FROM (
-			SELECT COUNT(*) AS [[runs]], SUM([[status]] NOT IN ('ok', 'running')) AS [[failures]], SUM([[duration_ms]]) AS [[ms]], SUM([[host_calls]]) AS [[calls]]
+			SELECT COUNT(*) AS [[runs]], SUM([[status]] NOT IN ('ok', 'running', '`+appTurnedOff+`')) AS [[failures]], SUM([[duration_ms]]) AS [[ms]], SUM([[host_calls]]) AS [[calls]]
 			FROM {{leafen_app_runs}} WHERE [[install_id]] = {:install} AND [[created]] >= {:first}
 			UNION ALL SELECT SUM([[cut_runs]]), SUM([[cut_failures]]), SUM([[cut_run_ms]]), SUM([[cut_host_calls]])
 			FROM {{leafen_app_endpoint_usage}} WHERE [[install_id]] = {:install} AND [[hour]] >= {:first})`).Bind(since).

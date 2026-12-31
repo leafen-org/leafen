@@ -14,6 +14,7 @@
 import { documentDirectionForLanguage } from "./languages";
 import { heldAsSaid, lineWords, numberText } from "./countedWords";
 import { fromTo } from "./fromTo";
+import { followed } from "./koreanParticles";
 import { joinSentences, labelled, listed, noted } from "./sentenceGap";
 
 export type AskedValue = { name?: string; user?: string; count?: number; at?: string; words?: AskedLine; list?: AskedValue[] };
@@ -82,7 +83,10 @@ function said(line: AskedLine, words: AskedWords, names: Named[]): string {
   if (!known(text)) throw new Unknown(line.means);
   const filled = values();
   const right = documentDirectionForLanguage(language) === "rtl";
-  const whole = text.replace(/\{(\w+)\}/gu, (_, place: string) => (right ? heldAsSaid(filled[place]!) : filled[place]!));
+  // A name stands in the line by its number till it is drawn, and the particle after it goes by the name.
+  const sounded = (value: string) => value.replace(/\u0000(\d+)\u0000$/, (_, at: string) => names[Number(at)]!.user ? "" : names[Number(at)]!.name);
+  const whole = text.replace(/\{(\w+)\}([^{]*)/gu, (_, place: string, after: string) =>
+    (right ? heldAsSaid(filled[place]!) : filled[place]!) + followed(after, sounded(filled[place]!)));
   // English in a line read from the right keeps its own way, its full stop at its end.
   return right && text !== own ? `\u2066${whole}\u2069` : whole;
 }

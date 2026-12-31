@@ -110,8 +110,8 @@ func companyGroupChangesWindow(app core.App, groupID, cursor string) (companyGro
 		CreatedAt  int64  `db:"created_at"`
 	}{}
 	if err := app.DB().NewQuery(`SELECT [[each]].[[id]], [[each]].[[change]], [[each]].[[source]], [[each]].[[user_id]],
-			COALESCE([[person]].[[name]], '') AS [[user_name]], COALESCE([[person]].[[email]], '') AS [[user_email]],
-			[[each]].[[actor_id]], COALESCE([[actor]].[[name]], '') AS [[actor_name]], COALESCE([[actor]].[[email]], '') AS [[actor_email]],
+			COALESCE([[person]].[[name]], '') AS [[user_name]], COALESCE(` + accountEmailSQL("person") + `, '') AS [[user_email]],
+			[[each]].[[actor_id]], COALESCE([[actor]].[[name]], '') AS [[actor_name]], COALESCE(` + accountEmailSQL("actor") + `, '') AS [[actor_email]],
 			[[each]].[[detail]], [[each]].[[created_at]]
 		FROM {{leafen_company_group_changes}} [[each]]
 		LEFT JOIN {{users}} [[person]] ON [[person]].[[id]] = [[each]].[[user_id]]
@@ -130,8 +130,8 @@ func companyGroupChangesWindow(app core.App, groupID, cursor string) (companyGro
 	for _, row := range rows {
 		response.Changes = append(response.Changes, companyGroupChangeResponse{
 			ID: strconv.FormatInt(row.ID, 10), Change: row.Change, Source: row.Source,
-			UserID: row.UserID, UserName: row.UserName, UserEmail: visibleAccountEmail(row.UserEmail),
-			ActorID: row.ActorID, ActorName: row.ActorName, ActorEmail: visibleAccountEmail(row.ActorEmail),
+			UserID: row.UserID, UserName: row.UserName, UserEmail: row.UserEmail,
+			ActorID: row.ActorID, ActorName: row.ActorName, ActorEmail: row.ActorEmail,
 			Detail: row.Detail, CreatedAt: row.CreatedAt,
 		})
 	}

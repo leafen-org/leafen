@@ -61,7 +61,7 @@ func moveBlockToOwnPageEnd(
 			return storedBlockMoveJob{}, err
 		}
 		// A change to its blocks, which edits the page (block_move_page_edits.go).
-		if err := notePageContentEdited(context.Background(), app, pageID, actorID); err != nil {
+		if err := notePageEditedBeside(context.Background(), app, pageID, actorID); err != nil {
 			return storedBlockMoveJob{}, err
 		}
 	}

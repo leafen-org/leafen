@@ -71,19 +71,24 @@ type hostRule struct {
 var hostRules = map[string]hostRule{
 	"leafen_pass":        {built: true, guests: true, reads: true},
 	"leafen_link":        {built: true, guests: true, reads: true},
-	"leafen_people":      {built: true, guests: true, reads: true}, // its names say themselves whose run may ask (finds.go)
+	"leafen_people":      {built: true, guests: true, reads: true}, // its names, and whom a mail reaches, say themselves whose run may ask (finds.go, mail_reach.go)
 	"leafen_room_tell":   {door: "realtime", guests: true},
 	"leafen_room_remove": {door: "realtime", guests: true},
 	"leafen_room_doc":    {door: "realtime.keep", reads: true}, // to read; what sets says so itself
 	"leafen_units":       {door: "units", reads: true},
 	"leafen_later":       {door: "jobs", guests: true},
 	"leafen_guest_link":  {built: true, guests: true},          // asks for its part itself: a link is taken back though that is shut (guest_links.go)
+	"leafen_place_card":  {built: true},                        // asks for its part itself: it is kept while the address is shut too (place_cards.go)
 	"leafen_mail":        {door: "network.mail", guests: true}, // the words guestsSay names (readMail)
 	"leafen_mail_text":   {built: true},                        // whose text it takes is its own to say (mail_texts.go)
 	"leafen_run":         {door: "plugins", guests: true, reads: true},
 	"leafen_follow":      {door: "events", reads: true},   // to list; what sets says so itself
 	"leafen_addresses":   {built: true, reads: true},      // asks for its part itself: a list with none in it is read all the same (addresses.go)
 	"leafen_hook":        {door: hooksDoor, guests: true}, // a guest's where reaches names it (hook_send.go); never what only reads, which agents run unasked
+	// It sends nothing, so it needs neither the mail nor a word in the manifest.
+	"leafen_calendar_file": {built: true, guests: true, reads: true},
+	// For a person alone, which it says itself.
+	"leafen_people_by_email": {door: "people.byEmail", reads: true},
 }
 
 // opens says whether a run may use a function, before the function is asked:
@@ -91,6 +96,9 @@ var hostRules = map[string]hostRule{
 // opened it and it works now, and then whose run it is and whether it only reads.
 func (service *Service) opens(ctx context.Context, run performance, name string, reads bool) error {
 	rule := hostRules[name]
+	if run.sealed && !slices.Contains(sealedHosts, name) {
+		return saysSealed(name)
+	}
 	if rule.door == "" && !rule.built {
 		return saysNo(reasonNotHere, "This Leafen has no %s.", name)
 	}
@@ -109,13 +117,15 @@ func (service *Service) opens(ctx context.Context, run performance, name string,
 }
 
 // heldTo has each of a run's functions answer only where the run may use it.
-func (service *Service) heldTo(run performance, reads bool, hosts map[string]appengine.HostFunc) map[string]appengine.HostFunc {
-	for name, host := range hosts {
-		hosts[name] = func(ctx context.Context, payload []byte) ([]byte, error) {
-			if err := service.opens(ctx, run, name, reads); err != nil {
-				return nil, err
+func (service *Service) heldTo(reads bool, hosts map[string]hostMaker) map[string]hostMaker {
+	for name, of := range hosts {
+		hosts[name] = func(run performance) appengine.HostFunc {
+			return func(ctx context.Context, payload []byte) ([]byte, error) {
+				if err := service.opens(ctx, run, name, reads); err != nil {
+					return nil, err
+				}
+				return of(run)(ctx, payload)
 			}
-			return host(ctx, payload)
 		}
 	}
 	return hosts

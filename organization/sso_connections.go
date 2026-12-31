@@ -308,7 +308,14 @@ func deleteSSOConnectionRoute(event *core.RequestEvent) error {
 			return leafen.ErrSSOConnectionNotHeld
 		}
 		// Its groups went with it.
-		return leafen.CompanyPeopleChanged(txApp, people, groups, time.Now().UTC().UnixMilli())
+		now := time.Now().UTC().UnixMilli()
+		for _, group := range groups {
+			if err := leafen.RecordCompanyGroupChange(txApp, leafen.CompanyGroupChange{GroupID: group, ConnectionID: connectionID,
+				Change: leafen.CompanyGroupDeleted, Source: leafen.CompanyGroupChangeByAdmin, ActorID: user.Id}, now); err != nil {
+				return err
+			}
+		}
+		return leafen.CompanyPeopleChanged(txApp, people, groups, now)
 	}
 	// A company's people log in by it: a key's call asks its person
 	// (internal/app/user_key_acting_ask.go).
@@ -388,8 +395,14 @@ func setSSOConnectionAdministratorsRoute(event *core.RequestEvent) error {
 			Bind(dbx.Params{"id": connectionID}).All(&administrators)
 	}
 	// Whom a connection's logins and people are in the hands of: a key's call
-	// asks its person every time (internal/app/user_key_acting_ask.go).
-	if err := leafen.RehearseBeforeAsking(event, change); err != nil {
+	// asks its person every time (internal/app/user_key_acting_ask.go), but
+	// to take off someone who isn't on it, which is refused.
+	if err := leafen.RehearseBeforeAsking(event, func(txApp core.App) error {
+		if err := refuseNotSSOAdministrators(txApp, connectionID, input.Remove); err != nil {
+			return err
+		}
+		return change(txApp)
+	}); err != nil {
 		return ssoAPIError(event, err, "administrators-write")
 	}
 	if asked, err := leafen.AskBeforeActing(event); asked {

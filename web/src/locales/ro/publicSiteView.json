@@ -23,6 +23,8 @@
   "duplicating": "Se duplică…",
   "duplicateFailed": "Nu s-a putut duplica pagina",
   "duplicateBusy": "Cineva duplică această pagină. Încearcă din nou peste puțin timp.",
+  "take": "Ia o copie",
+  "takeElsewhere": "Pe alt server Leafen",
   "sharePanelTitle": "Partajare site",
   "copyUrl": "Copiază URL-ul",
   "siteAddress": "Adresa site-ului",

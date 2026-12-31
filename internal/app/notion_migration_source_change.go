@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"maps"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -39,6 +40,9 @@ type notionMigrationRowChange struct {
 	// Of those, the ones the source emptied, as the run that last took them
 	// was given them (notion_migration_rerun_emptied.go).
 	Emptied map[string]notionDatabaseRowValuePlan
+	// The cells as that run was given them, by property source; nil when the
+	// ledger doesn't keep them (notion_migration_overwritten.go).
+	Before map[string]notionDatabaseRowValuePlan
 }
 
 // notionMigrationRowChanged says which of a row's cells the source changed
@@ -62,9 +66,16 @@ func notionMigrationRowChanged(
 	}
 	run.keepRowShownAsText(before)
 	run.keepRowShownAsText(now)
-	cells, emptied := map[string]bool{}, map[string]notionDatabaseRowValuePlan{}
+	cells, emptied, taken := map[string]bool{}, map[string]notionDatabaseRowValuePlan{}, map[string]notionDatabaseRowValuePlan{}
+	for property, value := range before {
+		plan := notionDatabaseRowValuePlan{}
+		if !notionImportRowSpecialKey(property) && json.Unmarshal(value, &plan) == nil {
+			taken[property] = plan
+		}
+	}
 	for property, value := range now {
-		if !notionImportRowSpecialKey(property) && comparedText(string(before[property])) != comparedText(string(value)) {
+		if !notionImportRowSpecialKey(property) && comparedText(string(before[property])) != comparedText(string(value)) &&
+			!notionVerificationStagedBefore(before[property], value) {
 			cells[property] = true
 		}
 	}
@@ -77,7 +88,7 @@ func notionMigrationRowChanged(
 		}
 		cells[property], emptied[property] = true, plan
 	}
-	return notionMigrationRowChange{Changed: len(cells) > 0, Cells: cells, Emptied: emptied}, nil
+	return notionMigrationRowChange{Changed: len(cells) > 0, Cells: cells, Emptied: emptied, Before: taken}, nil
 }
 
 // notionMigrationBlockChanged says whether the source changed a block since
@@ -96,14 +107,30 @@ func notionMigrationBlockChanged(app core.App, payload notionImportJobPayload, s
 
 // notionMigrationBlockSourceDigest is a block's source as a run took it,
 // without the time it was changed.
+//
+// Nor is a toggle opened or shut a change of the block: each is as one shut.
 func notionMigrationBlockSourceDigest(plan notionParagraphSourcePlan) (string, error) {
 	plan.EditedAt = ""
+	if _, toggles := plan.Content["collapsed"]; toggles {
+		plan.Content = maps.Clone(plan.Content)
+		plan.Content["collapsed"] = true
+	}
 	encoded, err := json.Marshal(plan)
 	if err != nil {
 		return "", err
 	}
 	digest := sha256.Sum256([]byte(comparedText(string(encoded))))
 	return hex.EncodeToString(digest[:]), nil
+}
+
+// notionMigrationStagedDigest is notionMigrationBlockSourceDigest of a block's
+// staged text.
+func notionMigrationStagedDigest(text string) (string, error) {
+	plan, err := decodeNotionParagraphSourceText(text)
+	if err != nil {
+		return "", err
+	}
+	return notionMigrationBlockSourceDigest(plan)
 }
 
 // keepNotionMigrationBlockSource keeps in the ledger the block's source as

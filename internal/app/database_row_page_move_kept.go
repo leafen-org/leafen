@@ -182,5 +182,8 @@ func keepDatabaseRowPageMoveValues(
 			}
 		}
 	}
+	if err := moveHeldCells(app, rowIDs, leavingDataSourceID, targetDataSourceID); err != nil {
+		return err
+	}
 	return releaseDatabaseRowKeptFiles(app, forgotten)
 }

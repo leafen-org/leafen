@@ -5,11 +5,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"slices"
+	"strconv"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/directions"
 	"leafen.org/leafen/internal/meant"
 )
 
@@ -19,7 +22,8 @@ import (
 // does, what it does it to by name, each value it sets beside what it is now
 // where the same path reads it — only those it changes, the rest counted
 // (an object's fields one by one, a secret hidden: mcp_action_body_fields.go)
-// — and whether it can't be undone. A name is
+// — and whether it can't be undone, by what it does or as things are now (a
+// period made shorter: mcp_action_shorter_period.go). A name is
 // told only of what the person reaches themselves (a server's
 // administrator, on its administration, everything); anything else stays in
 // the request as sent, which follows the words (2026-11-13: a request line
@@ -48,12 +52,15 @@ type mcpActionChange struct {
 	Field  meant.Line
 	Before *meant.Value
 	After  meant.Value
+	// Said are the lines of a list or a text it changes, told by what changes
+	// in it (mcpActionChanged); none where Before and After say it.
+	Said []meant.Line
 }
 
 // Routes whose effect stays once done, beside deleting for good: a session
 // ended, a token, an internal connection, a group, an app's secret or the
-// credentials given it deleted, the server's data replaced or sent away, an account's cleanup
-// finished or the person's own account deleted, a workspace moved out, a
+// credentials given it deleted, the server's data replaced or sent away, an account
+// deleted, the person's own too, a workspace moved out, a
 // private page opened to its workspace's owner, a password reset or taken
 // away, 2-step verification turned off or its recovery codes made again, a
 // way backups are protected taken away, a key, connection, webhook or guest
@@ -64,8 +71,10 @@ var mcpActionsFinal = map[string]bool{
 	"POST /admin/accounts/{accountId}/sessions/revoke": true, "POST /admin/accounts/{accountId}/sessions/{sessionId}/revoke": true,
 	"DELETE /admin/accounts/{accountId}/two-step":             true,
 	"PUT /admin/accounts/{accountId}/owner":                   true,
+	"POST /admin/accounts/{accountId}/cleanup":                true,
 	"POST /admin/accounts/{accountId}/cleanup/{jobId}/commit": true, "POST /admin/backups/replica/restore": true,
-	"PUT /admin/backups/standby/join": true, "POST /admin/backups/standby/takeover": true, "POST /admin/server-move/out": true,
+	"PUT /admin/backups/standby/join": true, "POST /admin/backups/standby/takeover": true, "POST /admin/backups/replication/apart": true,
+	"POST /admin/server-move/out":                                     true,
 	"POST /workspaces/{workspaceId}/content/pages/{pageId}/take-over": true, "POST /workspaces/{workspaceId}/move-out": true,
 	"POST /admin/sso/managed-users/logout": true, "POST /admin/sso/managed-users/{userId}/logout": true,
 	"POST /account/deletion":                              true,
@@ -73,14 +82,15 @@ var mcpActionsFinal = map[string]bool{
 	"POST /workspaces/{workspaceId}/personal-access-tokens/{tokenId}/revoke": true, "POST /organizations/{organizationId}/notion-admin-tokens/{tokenId}/revoke": true,
 	"DELETE /workspaces/{workspaceId}/groups/{groupId}": true, "DELETE /workspaces/{workspaceId}/internal-connections/{connectionId}": true,
 	"PUT /admin/accounts/{accountId}/password": true, "DELETE /account/password": true, "DELETE /account/app-passwords/{passwordId}": true,
-	"DELETE /mcp/connections/{id}": true, "POST /mcp/connections/{id}/token": true, "DELETE /mcp-services/{serviceId}": true,
+	"DELETE /mcp/connections/{id}": true, "DELETE /mcp/connections/current": true, "POST /mcp/connections/{id}/token": true, "DELETE /mcp-services/{serviceId}": true,
 	"POST /admin/apps/installs/{installId}/guests/links/{linkId}/revoke": true, "POST /admin/apps/installs/{installId}/hooks/{hook}/secret": true,
 	"DELETE /admin/apps/installs/{installId}/hooks/{hook}/orgs/{organizationId}": true, "DELETE /apps/{appId}": true,
 	"POST /workspaces/{workspaceId}/connections/{grantId}/disconnect": true, "DELETE /admin/sso/connections/{connectionId}/scim/tokens/{tokenId}": true,
 	"POST /workspaces/{workspaceId}/internal-connections/{connectionId}/token": true, "DELETE /workspaces/{workspaceId}/apps/{appId}": true,
 	"DELETE /workspaces/{workspaceId}/webhooks/{webhookId}": true, "DELETE /workspaces/{workspaceId}/internal-connections/{connectionId}/webhooks/{webhookId}": true,
 	"DELETE /workspaces/{workspaceId}/internal-connections/{connectionId}/signing-keys/{keyId}": true,
-	"DELETE /admin/backups/protection/{way}":                                                    true, "POST /admin/server-move/in": true, "DELETE /account/mfa/totp": true, "POST /account/mfa/recovery-codes": true,
+	"PUT /admin/backups/protection/password":                                                    true, "PUT /admin/backups/schedule": true,
+	"POST /admin/backups/protection/code/keep": true, "DELETE /admin/backups/protection/{way}": true, "POST /admin/server-move/in": true, "DELETE /account/mfa/totp": true, "POST /account/mfa/recovery-codes": true,
 	"POST /admin/sso/managed-users/password-reset": true, "POST /admin/sso/managed-users/{userId}/password-reset": true,
 	"DELETE /admin/sso/connections/{connectionId}": true, "DELETE /admin/sso/company-groups/{groupId}": true,
 }
@@ -100,9 +110,7 @@ var mcpActionFamilyNames = map[string]mcpWords{
 // Fields a body carries for the request itself, not for what it changes.
 var mcpActionQuietFields = map[string]bool{"action": true, "expectedRevision": true, "requestId": true, "revision": true,
 	"baseRevision": true, "version": true, "expectedPolicyVersion": true, "policyVersion": true, "baseCursor": true, "mutationId": true,
-	"expectedAuthorityRevision": true, "basePermissionCursor": true}
-
-const mcpActionChangesMax = 12
+	"expectedAuthorityRevision": true, "basePermissionCursor": true, "codeReceipt": true}
 
 // mcpActionBodyAction is the action a body picks, or "".
 func mcpActionBodyAction(body []byte) string {
@@ -131,24 +139,19 @@ func mcpActionRequestParts(preview string) (string, []byte) {
 // describeMCPAction words a request waiting for the person in the
 // language; current, when there is one, reads a path as the asking token
 // does, for what a change replaces (mcp_action_current_values.go).
-func describeMCPAction(app core.App, current func(path string) map[string]any, authority mcpAuthority, operation, preview, language string) mcpActionWords {
+func describeMCPAction(app core.App, current func(path string) map[string]any, authority mcpAuthority, operation, preview string, opened pageOpening,
+	language string) mcpActionWords {
 	personID := authority.owner()
 	path, body := mcpActionRequestParts(preview)
-	words := mcpActionWords{Action: mcpActionCalled(operation, body, language), Final: mcpActionFinal(operation, body)}
+	words := mcpActionWords{Final: mcpActionFinalNow(app, operation, preview)}
+	words.Action, _ = mcpRequestCalled(app, personID, operation, preview, opened, language)
 	namer := newMCPActionNamer(app, personID, operation, language)
 	namer.connectionID = authority.ConnectionID
-	values := mcpActionPathValues(operation, path)
+	values := mcpActionTargetValues(operation, path, authority)
 	if databaseID := mcpActionSharedDatabase(operation, preview); databaseID != "" {
 		values, words.Database = append(values, [2]string{"sharedDatabaseId", databaseID}), true
-		if mcpActionBodyAction(body) == publicMutationActionGrantPermission {
-			words.Action = meant.PagesSharesDatabase
-		}
 	}
-	// Done to the person themself, the action is what that does.
-	if self, named := mcpActionSelfNames[operation]; named && slices.Contains(values, [2]string{"userId", personID}) {
-		words.Action = self.line(language)
-	}
-	words.Targets, words.Changes = namer.targets(values), mcpAccessRequestGives(namer, body, values)
+	words.Targets, words.Changes = namer.targets(values), append(mcpAccessRequestGives(namer, body, values), mcpAccountHandsOn(namer, values)...)
 	fields := map[string]any{}
 	decoder := json.NewDecoder(bytes.NewReader(body))
 	decoder.UseNumber()
@@ -160,10 +163,20 @@ func describeMCPAction(app core.App, current func(path string) map[string]any, a
 			words.Changes = append(words.Changes, taken.change())
 		}
 	}
+	words = namer.changes(words, current, path, body, fields, values)
+	words.Changes = withWhatComesToBe(operation, body, words.Changes)
+	return appPeopleWords(namer, operation, body, values, words)
+}
+
+// changes adds what each field of the body changes, beside what it holds now
+// where that reads, to the words.
+func (namer *mcpActionNamer) changes(words mcpActionWords, current func(path string) map[string]any, path string, body []byte, fields map[string]any,
+	values [][2]string) mcpActionWords {
+	operation, language := namer.operation, namer.language
 	now := mcpActionFlatten("", mcpActionNow(current, operation, path, values, fields), map[string]any{})
 	for _, field := range mcpActionBodyFields(body) {
 		key := field.Key
-		if mcpActionQuietFields[key] {
+		if mcpActionQuietFields[key] || shareByLinkSaid[operation][strings.SplitN(key, ".", 2)[0]] {
 			continue
 		}
 		if name, found := namer.bodyTarget(key, field.Value, values); found {
@@ -189,18 +202,13 @@ func describeMCPAction(app core.App, current func(path string) map[string]any, a
 		if mcpActionSecret(key) {
 			change.After = meant.Said(meant.Hidden)
 		} else if before, found := now[key]; found {
-			was := namer.value(named, before, now, values, language)
-			if was.In(language) == change.After.In(language) {
+			if !namer.changed(&change, named, before, now, fields, values) {
 				words.Unchanged++
 				continue
 			}
-			change.Before = &was
 		}
-		if words.Changes = append(words.Changes, change); len(words.Changes) == mcpActionChangesMax {
-			break
-		}
+		words.Changes = append(words.Changes, change)
 	}
-	words.Changes = withWhatComesToBe(operation, body, words.Changes)
 	return words
 }
 
@@ -261,7 +269,7 @@ func (namer *mcpActionNamer) named(field, id string, values [][2]string) (string
 		return namer.remembered(field, id, func() (string, bool) { return namer.serviceNamed(field, id, values) })
 	case "workspaceId", "workspaceIds":
 		return namer.remembered("workspace", id, func() (string, bool) {
-			if role, _ := workspaceRoleOf(app, person, id); role == "" && !namer.admin { // dropped read: fails closed
+			if role, _ := workspaceRoleOf(app, person, id); role == "" && !namer.admin && !namer.overHolds(id, values) { // dropped read: fails closed
 				return "", false
 			}
 			return namer.column(`SELECT [[name]] FROM {{leafen_workspaces}} WHERE [[id]] = {:id}`, id)
@@ -270,7 +278,7 @@ func (namer *mcpActionNamer) named(field, id string, values [][2]string) (string
 		return namer.remembered("page", id, func() (string, bool) {
 			page, err := app.FindRecordById(pagesCollection, id)
 			// dropped read: names in the approval's words only; unread, the id goes unnamed
-			if err != nil || !namer.admin && !namer.opens(id) {
+			if err != nil || !namer.admin && !namer.overHolds(page.GetString("workspace"), values) && !namer.opens(id) {
 				return "", false
 			}
 			// One without a title as fetch calls it, in the person's language (mcp_untitled_names.go).
@@ -281,7 +289,7 @@ func (namer *mcpActionNamer) named(field, id string, values [][2]string) (string
 		})
 	case "rowId":
 		return namer.remembered("row", id, func() (string, bool) {
-			pageID, found := namer.column(`SELECT [[source]].[[page_id]] FROM {{leafen_database_rows}} [[row]]
+			pageID, found := namer.column(`SELECT `+databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]")+` FROM {{leafen_database_rows}} [[row]]
 				JOIN {{leafen_data_sources}} [[source]] ON [[source]].[[id]] = [[row]].[[data_source_id]] WHERE [[row]].[[id]] = {:id}`, id)
 			if !found || !namer.opens(pageID) {
 				return "", false
@@ -293,7 +301,7 @@ func (namer *mcpActionNamer) named(field, id string, values [][2]string) (string
 		})
 	case "dataSourceId", "blockId":
 		return namer.remembered("database", id, func() (string, bool) {
-			pageID, found := namer.column(`SELECT [[page_id]] FROM {{leafen_data_sources}} WHERE [[id]] = {:id}`, id)
+			pageID, found := namer.column(`SELECT `+dataSourceReadPageSQL+` FROM {{leafen_data_sources}} WHERE [[id]] = {:id}`, id)
 			if !found || !namer.opens(pageID) {
 				return "", false
 			}
@@ -339,13 +347,21 @@ func (namer *mcpActionNamer) named(field, id string, values [][2]string) (string
 				}
 				return "", false
 			}
-			var name, email string
+			name := ""
+			// One without a name goes by their address to a person shown it (readerEmails): the server's
+			// administrator, themself, or an owner or full member of a workspace the two are in.
 			// dropped read: names in the approval's words only; unread, the person goes unnamed
-			if err := app.DB().NewQuery(`SELECT [[name]], [[email]] FROM {{users}} WHERE [[id]] = {:id}`).
-				Bind(dbx.Params{"id": id}).Row(&name, &email); err != nil {
+			if err := app.DB().NewQuery(`SELECT ` + accountNameShownSQL("users", `({:admin} OR [[users]].[[id]] = {:person} OR EXISTS (
+				SELECT 1 FROM {{leafen_workspaces}} [[place]]
+				WHERE ([[place]].[[workspace_owner]] = {:id} OR EXISTS (SELECT 1 FROM {{leafen_workspace_memberships}} [[them]]
+						WHERE [[them]].[[workspace_id]] = [[place]].[[id]] AND [[them]].[[user_id]] = {:id}))
+					AND ([[place]].[[workspace_owner]] = {:person} OR EXISTS (SELECT 1 FROM {{leafen_workspace_memberships}} [[me]]
+						WHERE [[me]].[[workspace_id]] = [[place]].[[id]] AND [[me]].[[user_id]] = {:person}
+							AND NOT `+workspaceRestrictedMemberSQL("[[place]].[[id]]", "{:person}")+`))))`) + ` FROM {{users}} WHERE [[id]] = {:id}`).
+				Bind(dbx.Params{"id": id, "person": person, "admin": namer.admin}).Row(&name); err != nil {
 				return "", false
 			}
-			return firstNonempty(strings.TrimSpace(name), email), true
+			return name, name != ""
 		})
 	case "groupId":
 		return namer.remembered("group", id, func() (string, bool) {
@@ -395,8 +411,8 @@ func (namer *mcpActionNamer) named(field, id string, values [][2]string) (string
 			return namer.column(`SELECT [[email]] FROM {{leafen_workspace_invitations}} WHERE [[id]] = {:id}`, id)
 		})
 	case "installId":
-		// An app installed on the server, by its address name, for its administrator or user.
-		if !namer.admin && !appUsedBy(namer.app, namer.personID, id) {
+		// An app installed on the server, by its address name, for its administrator or user, or who chooses its people.
+		if !namer.admin && !namer.toldOfApp(id) {
 			return "", false
 		}
 		return namer.remembered("app", id, func() (string, bool) {
@@ -429,6 +445,20 @@ func (namer *mcpActionNamer) opens(pageID string) bool {
 	return err == nil
 }
 
+// overHolds says the question is about what a legal hold covers, asked only
+// once the call was found to be theirs to make, and the workspace is of the
+// hold's organization: whoever is over the holds reads its workspaces and
+// pages by name in the hold, those they can't open too. What a change takes
+// out is let through unchecked where the hold hasn't it, so one of another
+// organization's stays the ID it was sent as.
+func (namer *mcpActionNamer) overHolds(workspaceID string, values [][2]string) bool {
+	if namer.operation != "POST "+LegalHoldScopeChangePath {
+		return false
+	}
+	organizationID, found := namer.column(`SELECT [[organization]] FROM {{leafen_workspaces}} WHERE [[id]] = {:id}`, workspaceID)
+	return found && organizationID != "" && organizationID == mcpPathValue(values, "organizationId")
+}
+
 func (namer *mcpActionNamer) memberOfOrganization(organizationID string) bool {
 	count := 0
 	// dropped read: fails closed, as the namer's reads do.
@@ -453,12 +483,28 @@ func (namer *mcpActionNamer) value(field string, value any, fields map[string]an
 	case nil:
 		return meant.Said(meant.Nothing)
 	case bool:
+		if words, found := mcpActionValueNames[field][strconv.FormatBool(typed)]; found {
+			return meant.Said(words.line(language))
+		}
 		if typed {
 			return meant.Said(meant.Yes)
 		}
 		return meant.Said(meant.No)
 	case json.Number:
+		if words, found := mcpActionValueNames[field][typed.String()]; found {
+			return meant.Said(words.line(language))
+		}
+		if measured, found := mcpActionMeasured[field]; found {
+			if number, err := typed.Int64(); err == nil {
+				return meant.PlainWords(measured(number, language))
+			}
+		}
 		return meant.Name(typed.String())
+	// As what the route reads now has its numbers.
+	case float64:
+		if typed == math.Trunc(typed) {
+			return namer.value(field, json.Number(strconv.FormatFloat(typed, 'f', -1, 64)), fields, values, language)
+		}
 	case string:
 		if strings.TrimSpace(typed) == "" {
 			return meant.Said(meant.Nothing)
@@ -478,16 +524,16 @@ func (namer *mcpActionNamer) value(field string, value any, fields map[string]an
 			lookup = alias
 		}
 		if field == "principalId" {
-			// A share's principal is named as its kind says; an email or a
-			// connection reads as sent.
+			// A share's principal is named as its kind says; an email reads as
+			// sent.
 			kind, _ := fields["principalType"].(string)
 			lookup = map[string]string{"": field, publicMutationPrincipalUser: field, publicMutationPrincipalGroup: "groupId",
-				publicMutationPrincipalWorkspace: "workspaceId"}[kind]
+				publicMutationPrincipalWorkspace: "workspaceId", publicMutationPrincipalIntegration: "pageConnectionId"}[kind]
 		}
 		if name, found := namer.named(lookup, typed, values); found {
 			return meant.Name(name)
 		}
-		return meant.Name(typed)
+		return meantAsSent(typed)
 	case []any:
 		if len(typed) == 0 {
 			return meant.Said(meant.Nothing)
@@ -495,15 +541,25 @@ func (namer *mcpActionNamer) value(field string, value any, fields map[string]an
 		said := []meant.Value{}
 		for _, item := range typed {
 			if _, object := item.(map[string]any); object {
-				return meant.PlainWords(fmt.Sprintf(mcpWordsCount.in(language), len(typed)))
-			}
-			if len(said) == 5 {
-				return meant.Said(meant.AndMore(len(typed)-len(said), meant.List(said)))
+				count := fmt.Sprintf(mcpWordsCount.in(language), len(typed))
+				// Whom they are for, where they say.
+				encoded, _ := json.Marshal(typed)
+				if places := directions.Written(string(encoded)); len(places) > 0 {
+					count += " (" + strings.Join(places, ", ") + ")"
+				}
+				return meant.PlainWords(count)
 			}
 			said = append(said, namer.value(field, item, fields, values, language))
 		}
 		return meant.List(said)
 	}
 	encoded, _ := json.Marshal(value)
-	return meant.Name(string(encoded))
+	return meantAsSent(string(encoded))
 }
+
+// meantAsSent is a value as it was sent, a long one's beginning with every
+// place it leads to (saidButPlaces).
+func meantAsSent(text string) meant.Value { return meant.Whole(saidButPlaces(text, mcpSentMost)) }
+
+// mcpSentMost is how much of a value sent a question says, in letters.
+const mcpSentMost = 120

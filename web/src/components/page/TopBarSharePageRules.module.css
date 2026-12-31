@@ -1,6 +1,7 @@
 /* "페이지 수준 사용 권한": a rule's line (48px) and "새 규칙 추가" (44px, an
    example under it while there is none), 8px around inside: "새 규칙 추가"
-   is as wide as its words with a blue 32px tile, its words 10px after it. */
+   is as wide as its words with a blue 32px tile, its words 10px after it; a
+   rule's mark is 16px in a grey tile as large, so the names stand in line. */
 .ruleRow,
 .ruleAdd {
   display: flex;
@@ -18,10 +19,8 @@
   min-height: 48px;
 }
 
-.ruleRow > svg,
-.ruleAdd > svg {
+.ruleRow > svg {
   flex: none;
-  color: var(--icon-secondary);
 }
 
 .ruleName {
@@ -40,7 +39,8 @@
   line-height: 16.8px;
 }
 
-.ruleTile {
+.ruleTile,
+.ruleMark {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -48,8 +48,16 @@
   width: 32px;
   height: 32px;
   border-radius: 6px;
+}
+
+.ruleTile {
   background: var(--action-mark-blue-bg);
   color: var(--accent-blue);
+}
+
+.ruleMark {
+  background: var(--bg-subtle);
+  color: var(--icon-secondary);
 }
 
 .ruleText {
@@ -75,33 +83,58 @@
   opacity: 0.55;
 }
 
+/* The window "새 규칙 추가" opens: 320px, 6px in — the person properties, 28px
+   rows a pixel apart under their name, then under a line across it the words,
+   the role and "규칙 만들기", 10px further in. In a window too low for them all
+   the properties scroll and what follows them stays; lower still, it scrolls whole. */
 .ruleCreator {
-  width: 308px;
+  width: 320px;
   max-width: calc(100vw - 2 * var(--popover-edge));
-  padding: 6px 0;
+  padding: 6px;
+  overflow-y: auto;
 }
 
 /* The window holds the focus itself while no property is lit, edged by nothing. */
 .ruleCreator:focus { outline: none; }
 
-.ruleCreatorHeading {
-  padding: 6px 14px 4px;
-  color: var(--text-secondary);
-  font-size: 12px;
+.ruleProperties {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 60px;
+  padding: 4px 4px 8px;
+  overflow-y: auto;
 }
 
-.ruleProperty {
+.ruleCreatorHeading {
+  flex: none;
+  margin: 6px 0 4px;
+  padding: 0 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 14.9px;
+}
+
+.ruleProperty,
+.ruleNone {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
-  width: calc(100% - 8px);
+  box-sizing: border-box;
+  width: 100%;
   height: 28px;
-  margin: 0 4px;
-  padding: 0 10px;
+  padding: 0 8px;
   border-radius: 6px;
   color: var(--text-default);
   font-size: 14px;
   text-align: start;
+}
+
+.ruleNone {
+  color: var(--text-tertiary);
 }
 
 .ruleProperty > span {
@@ -119,22 +152,38 @@
   outline: none;
 }
 
+.ruleGrant {
+  position: relative;
+  flex: none;
+  margin-top: 6px;
+  padding: 20px 10px 10px;
+}
+
+.ruleGrant::before {
+  position: absolute;
+  inset-block-start: -1px;
+  inset-inline: 0;
+  height: 1px;
+  background: var(--menu-divider);
+  content: "";
+}
+
 .ruleCreatorText {
-  margin: 8px 14px 6px;
+  margin: 0;
   color: var(--text-secondary);
   font-size: 12px;
-  line-height: 1.35;
+  font-weight: 500;
+  line-height: 16px;
 }
 
 .ruleCreatorRole {
-  margin: 0 10px 6px;
+  margin: 17px 0 11px;
 }
 
 .ruleCreate {
   display: block;
-  width: calc(100% - 20px);
+  width: 100%;
   height: 28px;
-  margin: 0 10px 4px;
   border-radius: 6px;
   background: var(--accent-blue-ground);
   color: var(--accent-blue-text);

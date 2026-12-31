@@ -126,6 +126,7 @@
   },
   "page": {
     "leaveAsk": "Jeste li sigurni da želite napustiti ovu stranicu?",
+    "leaveUnsaved": "Promjene koje ste napravili možda neće biti spremljene.",
     "leave": "Napusti stranicu",
     "stay": "Ostani na stranici",
     "useCamera": "Dopustiti da {{site}} koristi vašu kameru?",

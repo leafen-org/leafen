@@ -113,7 +113,8 @@ function sourceShifts(settings: DependencyShiftSettings, stored: ReadonlyMap<str
     for (const row of rows) {
       if (!stored.has(row.id)) continue; // A row the change makes links as it is made, moving nothing.
       for (const [propertyId, otherPrecedes] of [[settings.predecessorPropertyId, true], [settings.successorPropertyId, false]] as const) {
-        if (!propertyId || !(propertyId in row.values)) continue;
+        // One a step back gives again moves nothing: the dates it moved come back with the step.
+        if (!propertyId || !(propertyId in row.values) || row.values[propertyId]?.restored) continue;
         const already = otherPrecedes ? predecessors(row.id) : successors(row.id);
         for (const id of ids(row.values[propertyId])) if (id !== row.id && !already.has(id) && !edited.has(id)) added.push({ from: row.id, other: id, otherPrecedes });
       }
@@ -173,6 +174,18 @@ function sourceShifts(settings: DependencyShiftSettings, stored: ReadonlyMap<str
 const writesTaskValues = (settings: DependencyShiftSettings, row: GraphRow) => [
   settings.datePropertyId, settings.startDatePropertyId, settings.endDatePropertyId, settings.predecessorPropertyId, settings.successorPropertyId,
 ].some((propertyId) => propertyId !== "" && propertyId in row.values);
+
+/**
+ * The rows whose links a change writes where a link may move dates: a row
+ * whose Blocked by or Blocking it sets, and the task a link drawn on a
+ * timeline goes to.
+ */
+export const rowsLinkedAnew = (operations: readonly GraphOperation[]) => operations.flatMap((operation) => {
+  if (operation.kind === "upsertDependencyEdge") return [operation.dependencyEdge.successorRowId];
+  const settings = operation.kind === "upsertRow" ? settingsBySource.get(operation.row.dataSourceId) : undefined;
+  return operation.kind === "upsertRow" && settings && [settings.predecessorPropertyId, settings.successorPropertyId]
+    .some((propertyId) => propertyId !== "" && propertyId in operation.row.values) ? [operation.row.id] : [];
+});
 
 /** The values of the rows a change (`operations`, made on `graph`) moves along their dependencies, by row. */
 export function dependencyShiftsOf(graph: ContentGraph, operations: readonly GraphOperation[]) {

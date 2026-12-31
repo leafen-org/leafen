@@ -89,8 +89,9 @@ func everyTableOpens(tables []formulaTable) (map[string]bool, error) {
 }
 
 // reachedTables are a data source and the databases a formula of it reaches
-// through relations. A relation deleted from its database leads on, for the
-// formulas that go on naming it.
+// through relations. A relation deleted from its database leads on, and so do
+// one that led elsewhere before and one deleted for good, for the formulas that
+// go on naming what they read there (database_relation_former_targets.go).
 func (sight *settingsSight) reachedTables(dataSourceID string) ([]formulaTable, error) {
 	if tables, read := sight.reached[dataSourceID]; read {
 		return tables, nil
@@ -103,11 +104,16 @@ func (sight *settingsSight) reachedTables(dataSourceID string) ([]formulaTable, 
 			SELECT [[target]].[[target_source_id]] FROM [[reached]]
 			JOIN {{leafen_database_relation_property_targets}} [[target]] ON [[target]].[[source_id]] = [[reached]].[[id]]
 			WHERE [[target]].[[target_source_id]] != ''
+			UNION
+			SELECT [[former]].[[value]] FROM [[reached]]
+			JOIN {{leafen_database_properties}} [[property]] ON [[property]].[[data_source_id]] = [[reached]].[[id]]
+				AND instr([[property]].[[config]], {:former}) > 0
+			JOIN json_each([[property]].[[config]], '$.' || {:former}) [[former]]
 		)
-		SELECT [[source]].[[id]], [[source]].[[page_id]] FROM [[reached]]
+		SELECT [[source]].[[id]], ` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + ` AS [[page_id]] FROM [[reached]]
 		JOIN {{leafen_data_sources}} [[source]] ON [[source]].[[id]] = [[reached]].[[id]]
 		ORDER BY [[source]].[[id]]
-	`).Bind(dbx.Params{"source": dataSourceID}).All(&tables)
+	`).Bind(dbx.Params{"source": dataSourceID, "former": databaseRelationFormerTargetsKey}).All(&tables)
 	if err == nil {
 		sight.reached[dataSourceID] = tables
 	}
@@ -174,9 +180,43 @@ type formulaClosedRead struct {
 	PropertyID string
 }
 
+// callClosed is what a formula's prop() call names, by what shows the reader
+// nothing, by its rule or by the database it is in.
+func (sight *settingsSight) callClosed(call databaseFormulaPropCall, databases []string) (formulaCallFound, error) {
+	if call.Related {
+		if _, err := sight.closesTables(databases); err != nil {
+			return formulaCallFound{}, err
+		}
+	}
+	return sight.closedCall(call, databases, func(property databasePropertyAccessComputedSource) (bool, error) {
+		if property.DataSourceID != databases[0] && sight.tableClosed(property.DataSourceID) {
+			return true, nil
+		}
+		return sight.propertyClosed(property.ID, unnamed)
+	})
+}
+
+// callMayBeClosed is whether some property a prop() call may name shows the
+// reader nothing, whatever the call names.
+func (sight *settingsSight) callMayBeClosed(call databaseFormulaPropCall, databases []string) (bool, error) {
+	if call.Related {
+		if closes, err := sight.closesTables(databases); err != nil || closes {
+			return closes, err
+		}
+	}
+	found := false
+	return found, sight.eachCallMayName(call, databases, func(property databasePropertyAccessComputedSource) (bool, error) {
+		closed, err := sight.propertyClosed(property.ID, unnamed)
+		found = closed
+		return !closed, err
+	})
+}
+
 // closedReads are the calls of a formula of the first of databases that read a
 // property that shows the reader nothing, by its rule or by the database it is
-// in. The others are those the step that holds it names (settingDatabases).
+// in, and with no PropertyID those that name nothing where some property is
+// closed to them: told apart, they would tell what a closed one is called. The
+// others are those the step that holds it names (settingDatabases).
 func (sight *settingsSight) closedReads(expression string, databases ...string) ([]formulaClosedRead, error) {
 	ruled, err := sight.hasRules()
 	if err != nil {
@@ -193,26 +233,49 @@ func (sight *settingsSight) closedReads(expression string, databases ...string) 
 		if !ruled && !closes {
 			continue
 		}
-		propertyID, err := sight.closedCall(call, databases, func(property databasePropertyAccessComputedSource) (bool, error) {
-			if property.DataSourceID != databases[0] && sight.tableClosed(property.DataSourceID) {
-				return true, nil
-			}
-			return sight.propertyClosed(property.ID, unnamed)
-		})
+		found, err := sight.callClosed(call, databases)
 		if err != nil {
 			return nil, err
 		}
-		if propertyID != "" {
-			reads = append(reads, formulaClosedRead{databaseFormulaPropCall: call, PropertyID: propertyID})
+		if found.nothing {
+			if found.nothing, err = sight.callMayBeClosed(call, databases); err != nil {
+				return nil, err
+			}
+		}
+		if found.closed != "" || found.nothing {
+			reads = append(reads, formulaClosedRead{databaseFormulaPropCall: call, PropertyID: found.closed})
 		}
 	}
 	return reads, nil
 }
 
+// toldReads are the calls of a kept formula that name a property closed to the
+// reader, but for the names someone who sees none by them typed
+// (formula_typed_names.go).
+func (sight *settingsSight) toldReads(formula keptFormula, dataSourceID string) ([]formulaClosedRead, error) {
+	reads, err := sight.closedReads(formula.text, dataSourceID)
+	if err != nil {
+		return nil, err
+	}
+	told := reads[:0]
+	for _, read := range reads {
+		if read.PropertyID == "" {
+			continue
+		}
+		if unseen, err := sight.typedUnseen(read.databaseFormulaPropCall, []string{dataSourceID}, formula.typed); err != nil {
+			return nil, err
+		} else if !unseen {
+			told = append(told, read)
+		}
+	}
+	return told, nil
+}
+
 // formulaShown is a formula of a data source as its reader reads it, each
 // closed property it reads named by its ID, and those IDs.
-func (sight *settingsSight) formulaShown(expression, dataSourceID string) (string, []string, error) {
-	reads, err := sight.closedReads(expression, dataSourceID)
+func (sight *settingsSight) formulaShown(formula keptFormula, dataSourceID string) (string, []string, error) {
+	expression := formula.text
+	reads, err := sight.toldReads(formula, dataSourceID)
 	if err != nil || len(reads) == 0 {
 		return expression, nil, err
 	}
@@ -229,8 +292,9 @@ func (sight *settingsSight) formulaShown(expression, dataSourceID string) (strin
 // formulaKept is a formula as someone who read the kept one writes it, the
 // closed properties they read there by their IDs named as the kept one names
 // them. One it doesn't name, put back by an undo or in a copy of a property, is
-// named as it is called, for who opens it to read.
-func (sight *settingsSight) formulaKept(written, kept, dataSourceID string) (string, error) {
+// named as it is called, for who opens it to read. By a name typed into it
+// beside that told of no property (typed), one is left named by its ID.
+func (sight *settingsSight) formulaKept(written string, typed typedNames, kept keptFormula, dataSourceID string) (string, error) {
 	names, err := sight.closedNames(kept, dataSourceID)
 	if err != nil {
 		return written, err
@@ -240,10 +304,15 @@ func (sight *settingsSight) formulaKept(written, kept, dataSourceID string) (str
 		return written, err
 	}
 	for _, read := range reads {
-		if read.Name == read.PropertyID && names[read.PropertyID] == "" {
+		if read.PropertyID != "" && read.Name == read.PropertyID && names[read.PropertyID] == "" {
 			if names[read.PropertyID], err = sight.calledAlone(read.PropertyID, dataSourceID); err != nil {
 				return written, err
 			}
+		}
+	}
+	for id, name := range names {
+		if _, beside := typed[name]; beside {
+			delete(names, id)
 		}
 	}
 	if len(names) == 0 {
@@ -275,11 +344,11 @@ func (sight *settingsSight) calledAlone(propertyID, dataSourceID string) (string
 
 // closedNames is what a kept formula calls each closed property it reads, by
 // the ID its reader reads it by.
-func (sight *settingsSight) closedNames(kept, dataSourceID string) (map[string]string, error) {
-	reads, err := sight.closedReads(kept, dataSourceID)
+func (sight *settingsSight) closedNames(kept keptFormula, dataSourceID string) (map[string]string, error) {
+	reads, err := sight.toldReads(kept, dataSourceID)
 	names := make(map[string]string, len(reads))
 	for _, read := range reads {
-		if names[read.PropertyID] == "" {
+		if names[read.PropertyID] == "" && read.Name != read.PropertyID {
 			names[read.PropertyID] = read.Name
 		}
 	}
@@ -287,7 +356,8 @@ func (sight *settingsSight) closedNames(kept, dataSourceID string) (map[string]s
 }
 
 // stepReadsClosed is whether a formula in a step of a data source ("" for a
-// button on a page) reads what is closed to the reader.
+// button on a page) reads what is closed to the reader, or names nothing where
+// something is (closedReads).
 func (sight *settingsSight) stepReadsClosed(step map[string]any, dataSourceID string) (bool, error) {
 	formulas := stepFormulas(step, nil)
 	if len(formulas) == 0 {

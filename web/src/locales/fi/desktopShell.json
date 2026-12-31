@@ -126,6 +126,7 @@
   },
   "page": {
     "leaveAsk": "Haluatko varmasti poistua tältä sivulta?",
+    "leaveUnsaved": "Tekemiäsi muutoksia ei ehkä tallenneta.",
     "leave": "Poistu sivulta",
     "stay": "Pysy sivulla",
     "useCamera": "Sallitaanko sivuston {{site}} käyttää kameraasi?",

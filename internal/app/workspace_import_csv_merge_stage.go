@@ -2,9 +2,7 @@ package app
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
-	"io"
 	"slices"
 	"strings"
 
@@ -33,9 +31,12 @@ func parseWorkspaceCSVMerge(
 	admission *workspaceImportAdmission,
 	reading *workspaceImportCSVReading,
 ) (workspaceImportItemSource, int, error) {
-	records, err := readWorkspaceCSVMergeRecords(admission.Input.CSV)
+	records, numbers, err := readWorkspaceImportCSVRows(admission.Input.CSV)
 	if err != nil {
 		return nil, 0, err
+	}
+	if len(records) < 2 {
+		return nil, 0, workspaceImportInputError()
 	}
 	dataSourceID := admission.MergeDataSourceID
 	stored, err := loadWorkspaceCSVMergeProperties(app, dataSourceID)
@@ -43,7 +44,7 @@ func parseWorkspaceCSVMerge(
 		return nil, 0, err
 	}
 	// One closed to who brings the CSV takes no column of it (database_property_names_written.go).
-	named, _, err := propertiesNamedTo(app, ownerID, stored, func(property workspaceCSVMergeProperty) string { return property.ID })
+	named, _, err := propertiesNamedTo(app, ownerID, "", stored, func(property workspaceCSVMergeProperty) string { return property.ID })
 	if err != nil {
 		return nil, 0, err
 	}
@@ -62,11 +63,6 @@ func parseWorkspaceCSVMerge(
 	properties := make(map[string]workspaceCSVMergeProperty, len(named)+len(created))
 	for _, property := range append(slices.Clone(named), created...) {
 		properties[property.ID] = property
-	}
-	// The first row names the columns, and is a row too when it is kept.
-	firstLine := 2
-	if admission.Input.CSVKeepFirstRow {
-		firstLine = 1
 	}
 	var workspaceID string
 	if err := app.DB().NewQuery(`SELECT [[workspace]] FROM {{leafen_pages}} WHERE [[id]] = {:id}`).
@@ -89,26 +85,35 @@ func parseWorkspaceCSVMerge(
 		if err != nil {
 			return nil, 0, err
 		}
-		column.clock, column.decimalComma = reading.importerClock(), reading.decimalCommas()
+		column.clock = reading.importerClock()
+		column.newDatabase = admission.MergeStartsDatabase
 		mapped[index], columns[propertyID] = column, column
 	}
 	if len(columns) == 0 {
 		return nil, 0, workspaceImportInvalid(`columnPropertyIds names no property: give, for each of the CSV's columns in order, the property it goes into ("" leaves that column out), or leave columnPropertyIds out to pair the columns with properties by their headers`)
 	}
-	if firstLine == 2 {
-		records = records[1:]
+	// The first row names the columns, and is a row too when it is kept.
+	if !admission.Input.CSVKeepFirstRow {
+		records, numbers = records[1:], numbers[1:]
 	}
 	// A date column reads its days of two numbers in one order, its
-	// property's format breaking a tie (workspace_import_csv_day_order.go).
+	// property's format breaking a tie (workspace_import_csv_day_order.go), a
+	// number column its cells in one decimal mark (workspace_import_csv_numbers.go).
 	for index, column := range mapped {
-		if column != nil && column.property.Type == graphValueTypeDate {
+		if column == nil {
+			continue
+		}
+		switch column.property.Type {
+		case graphValueTypeDate:
 			column.dayOrder = reading.dayOrder(column.property.Name, workspaceImportCSVColumnCells(records, index), workspaceCSVMergeDateFormat(column.property))
+		case graphValueTypeNumber:
+			column.marks = reading.numberMarks(workspaceImportCSVColumnCells(records, index))
 		}
 	}
 	// A first pass over the rows finds the options and related rows they
 	// name, what refuses the merge and the cells their properties can't
 	// read; the rows are made again as they are staged.
-	if err := stageWorkspaceCSVMergeRows(app, dataSourceID, records, mapped, reading.from(firstLine), nil); err != nil {
+	if err := stageWorkspaceCSVMergeRows(app, dataSourceID, records, mapped, reading.of(numbers), nil); err != nil {
 		return nil, 0, err
 	}
 	// The related rows a relation cell names that its database didn't have
@@ -181,7 +186,7 @@ func parseWorkspaceCSVMerge(
 		}
 		// The import's rows take its own IDs, in order.
 		next := 0
-		return stageWorkspaceCSVMergeRows(app, dataSourceID, records, mapped, &workspaceImportCSVReading{firstLine: firstLine}, func(item workspaceImportStagedItem) error {
+		return stageWorkspaceCSVMergeRows(app, dataSourceID, records, mapped, &workspaceImportCSVReading{numbers: numbers}, func(item workspaceImportStagedItem) error {
 			operation, row := *item.Operation, *item.Operation.Row
 			row.ID = workspaceCSVMergeRowID(jobID, next)
 			operation.Row = &row
@@ -190,27 +195,6 @@ func parseWorkspaceCSVMerge(
 			return emit(item)
 		})
 	}, len(records), nil
-}
-
-func readWorkspaceCSVMergeRecords(value string) ([][]string, error) {
-	reader := newWorkspaceImportCSVReader(value)
-	records := [][]string{}
-	for {
-		record, err := reader.Read()
-		if errors.Is(err, io.EOF) {
-			break
-		}
-		if err != nil {
-			return nil, workspaceImportInputError()
-		}
-		if workspaceImportCSVRowHasValue(record) {
-			records = append(records, record)
-		}
-	}
-	if len(records) < 2 {
-		return nil, workspaceImportInputError()
-	}
-	return records, nil
 }
 
 // workspaceCSVMergeNewProperties are the properties the import makes for
@@ -337,7 +321,6 @@ func stageWorkspaceCSVMergeRows(
 	reading *workspaceImportCSVReading,
 	emit func(workspaceImportStagedItem) error,
 ) error {
-	firstLine := reading.firstLine
 	var tail string
 	if err := app.DB().NewQuery(`
 		SELECT COALESCE(MAX([[row]].[[position]]), '') FROM {{leafen_database_rows}} AS [[row]] WHERE ` + databaseSourceRowsSQL("[[row]]", "{:dataSourceId}") + `
@@ -362,8 +345,8 @@ func stageWorkspaceCSVMergeRows(
 			// A new option longer than an option's name may be refuses the
 			// merge, as Notion's fails (seen 2026-10-14).
 			if target.tooLong {
-				return workspaceImportInvalid(fmt.Sprintf("line %d: a new option for %q is longer than %d characters",
-					firstLine+index, target.property.Name, workspaceCSVMergeNewOptionNameRunes))
+				return workspaceImportInvalid(fmt.Sprintf("row %d: a new option for %q is longer than %d characters",
+					reading.numbers[index], target.property.Name, workspaceCSVMergeNewOptionNameRunes))
 			}
 		}
 		row := &graphDatabaseRow{

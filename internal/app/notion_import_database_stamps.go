@@ -1,9 +1,7 @@
 package app
 
 import (
-	"database/sql"
 	"encoding/json"
-	"errors"
 	"slices"
 	"strings"
 	"time"
@@ -139,7 +137,8 @@ func stampNotionImportDatabaseSource(
 	if created.IsZero() && edited.IsZero() {
 		return nil
 	}
-	if kept, err := notionMigrationKeepsDatabaseStamp(app, payload, item.DataSourceID, edited); err != nil || kept {
+	created, give, err := notionMigrationHistoryToGive(app, job, payload, notionMigrationDatabaseHistory, item.DataSourceID, created, edited)
+	if err != nil || !give {
 		return err
 	}
 	targets := []struct{ table, id string }{{"leafen_data_sources", item.DataSourceID}}
@@ -182,21 +181,4 @@ func stampNotionImportDatabaseSource(
 		}
 	}
 	return nil
-}
-
-// notionMigrationKeepsDatabaseStamp says whether a run again leaves a data
-// source's times as they are, as notionMigrationKeepsStamp does a page's: an
-// earlier run gave them, and Notion didn't change it since that run began.
-func notionMigrationKeepsDatabaseStamp(app core.App, payload notionImportJobPayload, dataSourceID string, edited time.Time) (bool, error) {
-	before := payload.lastDone()
-	if payload.MigrationRerunSince <= 0 || before <= 0 || notionMigrationEditedSince(edited, before) {
-		return false, nil
-	}
-	var made int64
-	err := app.DB().NewQuery(`SELECT [[created]] FROM {{leafen_data_sources}} WHERE [[id]] = {:id}`).
-		Bind(dbx.Params{"id": dataSourceID}).Row(&made)
-	if errors.Is(err, sql.ErrNoRows) {
-		return true, nil
-	}
-	return err == nil && made < before, err
 }

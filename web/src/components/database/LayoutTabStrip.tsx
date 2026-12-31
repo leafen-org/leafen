@@ -8,7 +8,8 @@ import { useTextWidthsVersion } from "@/lib/textWidth";
 import { useDragReorder } from "@/lib/useDragReorder";
 import { DatabaseViewActionChoices, DatabaseViewActionsBeside, type DatabaseViewAction } from "./DatabaseTabMenus";
 import { databaseViewLabels } from "./databaseViewLabels";
-import { useDrawnViewTabWidths } from "./drawnViewTabWidths";
+import { sameViewTabLine, useDrawnViewTabWidths, viewTabLine } from "./drawnViewTabWidths";
+import type { ViewTabLine } from "./databaseViewModel";
 import sheet from "./databaseSheet";
 import listStyles from "./DatabaseViewList.module.css";
 import { ownWords } from "@/lib/textDirection";
@@ -59,7 +60,7 @@ export function LayoutTabStrip({ tabs, activeId, renderTab, after, onPick, onAdd
   const { t } = useTranslation("databaseView"), labels = databaseViewLabels();
   const ref = useRef<HTMLDivElement>(null), trigger = useRef<HTMLButtonElement>(null), menuRef = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null), itemsRef = useRef<HTMLDivElement>(null);
-  const [room, setRoom] = useState(Number.POSITIVE_INFINITY);
+  const [line, setLine] = useState<ViewTabLine | null>(null);
   const [ownOpen, setOwnOpen] = useState(false);
   const open = listOpen ?? ownOpen, setOpen = (next: boolean) => { setOwnOpen(next); onListOpen?.(next); };
   const [query, setQuery] = useState("");
@@ -68,10 +69,12 @@ export function LayoutTabStrip({ tabs, activeId, renderTab, after, onPick, onAdd
   const close = () => { setBeside(null); setOpen(false); };
   const reorder = useDragReorder("layout-tab-list", (source, target, side) => onMove?.(source, target, side), { live: true });
   useTextWidthsVersion();
-  // The room is the line's own box, which ends where the tools' share begins, whatever stands in that share.
+  // The room is the line's own box, which ends where the tools' share begins, and what of that share stands empty.
   const measure = () => {
-    const width = ref.current?.getBoundingClientRect().width;
-    if (width !== undefined) setRoom((current) => Math.abs(current - width) > 0.5 ? width : current);
+    const strip = ref.current;
+    if (!strip) return;
+    const next = viewTabLine(strip, strip.parentElement?.querySelector<HTMLElement>(":scope > [data-database-toolbar]"), strip.getBoundingClientRect().width);
+    setLine((current) => current && sameViewTabLine(current, next) ? current : next);
   };
   useLayoutEffect(() => {
     const strip = ref.current;
@@ -86,7 +89,7 @@ export function LayoutTabStrip({ tabs, activeId, renderTab, after, onPick, onAdd
   // Whether every tab showed when last drawn: once some fold, they all show again only with more room (VIEW_TAB_ROOM).
   const allShown = useRef(true);
   const views = tabs.map((tab) => ({ id: tab.id, name: tab.name, type: "table" })), drawnTabs = useDrawnViewTabWidths("both");
-  const projected = Number.isFinite(room) ? drawnTabs.tabs(views, activeId, room, (view) => view.name, allShown.current)
+  const projected = line ? drawnTabs.tabs(views, activeId, line, (view) => view.name, allShown.current)
     : { visible: tabs.map(({ id }) => id), overflow: [], collapsed: false };
   useLayoutEffect(() => { allShown.current = !projected.collapsed && projected.overflow.length === 0; });
   const shown = tabs.filter((tab) => projected.visible.includes(tab.id));
@@ -97,11 +100,11 @@ export function LayoutTabStrip({ tabs, activeId, renderTab, after, onPick, onAdd
     if (!strip || projected.collapsed || set === drawnSet.current) return;
     drawnSet.current = set;
     drawnTabs.note(shown.flatMap((tab, at) => strip.children[at] ? [[tab.id, strip.children[at]] as const] : []),
-      strip.querySelector(':scope > [data-layout-tabs-more="more"]'), parseFloat(getComputedStyle(strip).columnGap) || 0);
+      strip.querySelector<HTMLElement>(':scope > [data-layout-tabs-more="more"]'), parseFloat(getComputedStyle(strip).columnGap) || 0);
   });
   // Kept open while no tab is folded any more, it closes.
   const folds = projected.overflow.length > 0 || projected.collapsed;
-  useLayoutEffect(() => { if (open && Number.isFinite(room) && !folds) close(); });
+  useLayoutEffect(() => { if (open && line && !folds) close(); });
   const active = tabs.find((tab) => tab.id === activeId) ?? tabs[0];
   const place = usePopoverPlacement(menuRef, open ? (size, viewport) => placeAround(
     popoverRectOf(trigger.current) ?? { top: 0, bottom: 0, left: 0, right: 0 }, size, viewport, { gap: 4 },
@@ -147,7 +150,7 @@ export function LayoutTabStrip({ tabs, activeId, renderTab, after, onPick, onAdd
   );
   const opener = (body: ReactNode, picker: boolean) => (
     <button ref={trigger} type="button" className={`${sheet.viewTab} ${sheet.viewOverflowButton}`} aria-haspopup="menu" aria-expanded={open}
-      data-layout-tabs-more={picker ? "picker" : "more"} data-press-keeps-focus
+      data-layout-tabs-more={picker ? "picker" : "more"} data-folded-tabs={picker ? undefined : projected.overflow.length} data-press-keeps-focus
       onClick={() => { setQuery(""); setBeside(null); setOpen(!open); }}>{body}</button>
   );
   return (

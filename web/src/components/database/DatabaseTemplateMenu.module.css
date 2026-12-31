@@ -31,11 +31,7 @@
 .groupMenu {
   width: 320px;
 }
-/* Its top 4px under the "새로 만들기 ▾" it opens from. */
 .templateMenu {
-  top: calc(100% + 4px);
-  inset-inline-end: 0;
-  inset-inline-start: auto;
   width: 360px;
 }
 /* A template's mark in a 20px box, its name 8px after. */
@@ -90,7 +86,19 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
+  max-height: none;
   padding: 4px;
+}
+/* The templates and "비어 있음", as wide as the menu so its scroll bar stands at the menu's edge; never under a
+   row high: where not even one has room the whole menu scrolls. */
+.templateMenu .templateMenuList {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 28px;
+  margin-inline: -4px;
+  padding: 0 4px;
 }
 /* "템플릿 〈database〉" one space apart, 16px into the menu. */
 /* Its name 2 lower than its 30 alone would set it: the row is 28 under

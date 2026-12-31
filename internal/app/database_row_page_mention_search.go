@@ -209,7 +209,7 @@ func readDatabaseRowMentionWindow(
 	// Each row's title is read once, below, whatever the words asked of it.
 	err := app.DB().NewQuery(`
 		SELECT * FROM (
-			SELECT [[page]].[[row_id]], [[page]].[[container_page_id]], [[page]].[[data_source_id]], [[page]].[[updated]],
+			SELECT [[page]].[[row_id]], ` + databaseReadPageSQL("[[page]].[[data_source_id]]", "[[page]].[[container_page_id]]") + ` AS [[container_page_id]], [[page]].[[data_source_id]], [[page]].[[updated]],
 				[[row_record]].[[icon]], [[row_record]].[[icon_type]],
 				[[row_record]].[[verified_at]], [[row_record]].[[verification_expires_at]],
 				COALESCE((SELECT json_extract([[value]].[[value]], '$') FROM {{leafen_database_row_values}} AS [[value]]

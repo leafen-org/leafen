@@ -2,6 +2,7 @@ import { fileNameInLine } from "../../../../shared-web/src/fileNames";
 import { listed } from "@/lib/sentenceGap";
 import type { TFunction } from "i18next";
 import { BookReadError } from "@/lib/bookImport";
+import { NotCsvError } from "@/lib/csvFileKind";
 import { FileImportTooLargeError, type FileImportConversion } from "@/lib/fileImportSources";
 import { PdfReadError } from "@/lib/pdfDocument";
 import { productErrorMessage } from "@/lib/productErrorPresentation";
@@ -66,6 +67,7 @@ function namesWithin(names: readonly string[]) {
 /** Why a file couldn't be converted or imported, in the reader's words. */
 export function fileImportFailure(caught: unknown, t: TFunction) {
   if (caught instanceof FileImportTooLargeError || caught instanceof ZipEntryTooLargeError) return t("importDialog:batch.tooLarge");
+  if (caught instanceof NotCsvError) return t(`importDialog:csvWindow.notCsv.${caught.kind}`);
   // A PDF that can't be opened is said as any file that can't be read; one
   // that opens with no text on its pages, as a scan.
   if (caught instanceof PdfReadError) {

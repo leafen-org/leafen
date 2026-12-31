@@ -46,7 +46,15 @@ func RunAppCommand(program string, args []string) int {
 }
 
 func appCommand() *cobra.Command {
-	command := &cobra.Command{Use: "app", Short: "Make, check, sign and try Leafen apps"}
+	command := &cobra.Command{Use: "app", Short: "Make, check, sign and try Leafen apps",
+		// Reached only by a word no command under it has, or by none, which asks for what there is.
+		RunE: func(command *cobra.Command, args []string) error {
+			if len(args) > 0 {
+				return fmt.Errorf("there's no command %s: `%s` lists what there is", appTypedCommand(args[0]), leafenCommand("app --help"))
+			}
+			return command.Help()
+		},
+	}
 	command.AddCommand(appInitCommand(), appValidateCommand(), appBuildCommand(), appKeyCommand(), appSignCommand(), appDevCommand(),
 		appTryCommand(), appPublishCommand(), appCatalogCommand())
 	return command
@@ -144,11 +152,17 @@ func describeAppPackage(out io.Writer, pkg appPackage) {
 		fmt.Fprintf(out, "note: it needs Leafen %s or later; this Leafen is %s\n", needs, leafenReleaseVersion)
 	}
 	// A license in another form still installs, as plugins made before the rule do; Leafen's list waits for the form.
-	if problem := applisting.LicenseProblem(pkg.Manifest.License); problem != "" {
+	if problem := applisting.LicenseDoubt(pkg.Manifest.License); problem != "" {
 		fmt.Fprintf(out, "warning: %s (it says %q); Leafen still installs the plugin, but its list of apps takes it only with a license in that form\n", problem, pkg.Manifest.License)
 	}
 	for _, notice := range appDeprecationNotices(pkg) {
 		fmt.Fprintln(out, "warning: "+notice)
+	}
+	for _, action := range pkg.Manifest.Actions {
+		if action.RunAs == "person" && pkg.Manifest.PersonAccess == "" {
+			fmt.Fprintf(out, "warning: action %s runs as the person (\"runAs\": \"person\"), and is refused: the plugin has no personAccess; "+
+				"give it one, or have the action run as the plugin (\"runAs\": \"app\")\n", action.Key)
+		}
 	}
 	// What a person does on the screen their agent does too: every action is
 	// an agent tool unless it says "tool": false (docs/apps.md "Agents").

@@ -29,7 +29,9 @@ export function PlatformAppEndpoints({ session, app, busy, onBusy, onFailed, onC
     onFailed("");
     void setPlatformEndpointOpen(session, app.id, endpoint.key, open, short).then((answer) => {
       const after = endpoints.map((each) => (each.key === endpoint.key
-        ? { ...each, open, short: answer.short || undefined, shortHeld: Boolean(answer.short) && answer.short === each.short && each.shortHeld } : each));
+        ? { ...each, open, short: answer.short || undefined, shortHeld: Boolean(answer.short) && answer.short === each.short && each.shortHeld,
+          // Shut, the name it had stands ready to open it at again (internal/platform/endpoint_aside.go).
+          wish: !open && each.short && !each.shortHeld ? each.short : each.wish } : each));
       setEndpoints(after);
       onChanged({ endpoints: after });
       kept();
@@ -51,7 +53,7 @@ function Endpoint({ endpoint, busy, onSet }: { endpoint: PlatformEndpoint; busy:
   const noteId = useId();
   const [written, setWritten] = useState<string>();
   const open = endpoint.open === true, short = endpoint.short ?? "";
-  // Shut, the one the app asks for stands ready; open, the one it has.
+  // Shut, the one it had or the app asks for stands ready; open, the one it has.
   const name = written ?? (open ? short : endpoint.wish ?? "");
   const named = endpoint.wish !== undefined || Boolean(short);
   // Once kept, the field says the name as the server has it; refused, what was written stays.
@@ -66,6 +68,8 @@ function Endpoint({ endpoint, busy, onSet }: { endpoint: PlatformEndpoint; busy:
           description={t("apps.platform.endpointOpenNote")} on={open} disabled={busy}
           control={{ "data-platform-app-endpoint-open": endpoint.key }} onChange={(on) => onSet(on, on && named ? name : undefined, kept)} />
       ) : null}
+      {endpoint.public && endpoint.images ? <p className={styles.note} data-platform-app-endpoint-images>{t("apps.platform.endpointImages")}</p> : null}
+      {endpoint.public && endpoint.frames ? <p className={styles.note} data-platform-app-endpoint-frames>{t("apps.platform.endpointFrames")}</p> : null}
       {endpoint.public && named ? (
         <form className={own.short} data-platform-app-endpoint-short={endpoint.key} onSubmit={(event) => {
           event.preventDefault();

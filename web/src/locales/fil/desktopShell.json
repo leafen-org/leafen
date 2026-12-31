@@ -126,6 +126,7 @@
   },
   "page": {
     "leaveAsk": "Sigurado ka bang gusto mong umalis sa page na ito?",
+    "leaveUnsaved": "Maaaring hindi ma-save ang mga pagbabagong ginawa mo.",
     "leave": "Umalis sa page",
     "stay": "Manatili sa page",
     "useCamera": "Payagan ang {{site}} na gamitin ang iyong camera?",

@@ -38,10 +38,7 @@ func setChildPageTrash(app core.App, actorID, pageID string, trash bool, mutatio
 	if err != nil {
 		return err
 	}
-	if status != pageMetadataApplied {
-		return errChildPageBlockPageChange
-	}
-	return nil
+	return childPageChangeRefusal(app, actorID, pageID, status)
 }
 
 // wikiPageLinkChange is a link standing for a wiki's page that a person's

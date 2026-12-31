@@ -14,12 +14,12 @@ leafen-messenger/messenger/rtm.go
 
 Leafen's messenger, at `/messenger/` on your server, keeps the way of working
 someone moving from Slack already knows: channels, threads, direct messages,
-search and keyboard shortcuts. It is in early access. This chapter lists where it
-works differently on purpose, and why, so someone moving from Slack knows what to
-expect. Small differences in wording or help links are left out. The drive's and
-the office's differences are in [Differences from Google
-Workspace](differences-from-google-workspace.md), the pages' in [Differences from
-Notion](differences-from-notion.md).
+search and keyboard shortcuts. This chapter lists where it works differently on
+purpose, and why, so someone moving from Slack knows what to expect. Small
+differences in wording or help links are left out. The drive's and the office's
+differences are in [Differences from Google
+Workspace](differences-from-google-workspace.md), the pages' in [Differences
+from Notion](differences-from-notion.md).
 
 ## Where it runs
 

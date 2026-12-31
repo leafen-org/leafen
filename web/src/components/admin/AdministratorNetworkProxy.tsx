@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api";
+import { LeafenApiError } from "../../apiTransport";
 import type { AdministratorNetworkProxy as NetworkProxy } from "../../administratorWire.generated";
 import { productErrorMessage } from "../../lib/productErrorPresentation";
 import type { Session } from "../../types";
@@ -56,7 +57,10 @@ export function AdministratorNetworkProxy({ session }: { session: Session }) {
                 setMessage(t("saved"));
                 return true;
               } catch (cause) {
-                if (mounted.current) setError(productErrorMessage(cause, "administratorNetworkProxy.save"));
+                // Changed by another administrator since it was read: the form shows what is saved now, which the next save goes by.
+                const now = cause instanceof LeafenApiError && cause.status === 409 ? await api.networkProxy(session).catch(() => null) : null;
+                if (now && mounted.current) setSaved(now);
+                if (mounted.current) setError(now && !now.managedByApp ? t("settingsErrors:backend.changedElsewhere") : productErrorMessage(cause, "administratorNetworkProxy.save"));
                 return false;
               } finally {
                 if (mounted.current) setBusy(false);

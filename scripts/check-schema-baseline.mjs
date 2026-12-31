@@ -90,6 +90,13 @@ if (fresh.format !== format || fresh.version !== last || fresh.migrations !== di
 if (!Array.isArray(fresh.create) || fresh.create.length === 0 || !Array.isArray(fresh.replaced) || !Array.isArray(fresh.rows)) {
   fail(`internal/app/schema_baseline_fresh.json lacks what it creates: ${stampAgain}`)
 }
+// A table checks no time the server's clock gives against another: what was made while a clock ran ahead
+// couldn't be changed once it was put right (internal/app/time_order_checks_schema.go).
+const timeOrder = /[`"]?\b(?:updated|revoked|restored|settled|completed|deleted|ended|last(?:_\w+)?)_at\b[`"]?\s*>=?\s*[`"]?\b(?:created|started|first|trashed|requested|begun)_at\b/u
+for (const statement of fresh.create) {
+  const held = statement.startsWith('CREATE TABLE') && statement.match(timeOrder)
+  if (held) fail(`${statement.slice(0, 80).split('(')[0].trim()} checks one time against another (${held[0]}): hold it to 0 or more alone`)
+}
 // The smoke test that opens a folder from before the office's editors undoes
 // every migration since, by name (internal/smoke/office_engines_undo_test.go):
 // a new one it doesn't know stops it, minutes into the public checks.

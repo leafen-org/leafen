@@ -60,7 +60,6 @@ export function useBoardGroupCounts({ config, properties, columns, workspaceId, 
   fixed: boolean;
   write(config: Record<string, unknown>): void;
 }): { shown: BoardGroupCount; hidden(key: string): boolean; toggle(key: string): void; menu: ReactNode } {
-  const { t } = useTranslation("tableView");
   const chosen = groupCalculationKey(config, properties), whole = config.groupCountsWhole === true;
   // Worked out behind the press that changed what it counts, as the table's foot is (TableSummaryRow).
   const coming = useDatabasesComing();
@@ -86,28 +85,8 @@ export function useBoardGroupCounts({ config, properties, columns, workspaceId, 
     return byKey;
   }, [counting, workspaceId]);
   const [open, setOpen] = useState<{ key: string; element: HTMLElement } | null>(null);
-  const menuRef = useRef<HTMLDivElement>(null), opener = useRef<HTMLElement | null>(null);
-  opener.current = open?.element ?? null;
-  // Right under the count, touching it, from its start; Escape or a press beside it closes it.
-  const place = usePopoverPlacement(menuRef, open ? (size, viewport) => placeAround(popoverRectOf(open.element)
-    ?? { top: 0, bottom: 0, left: 0, right: 0 }, size, viewport, { align: "start", gap: 0 }) : null, [open], undefined,
-  { kind: "menu", onEscape: () => setOpen(null), onOutsidePress: () => setOpen(null), returnFocusRef: opener, inside: () => [opener.current] });
-  const groups = useMemo(() => groupCalculationGroups(properties), [properties]);
-  const choices = useMemo(() => Object.fromEntries(groups.flatMap((group) => group.items).filter((item) => item !== "count_all")
-    .map((item) => [item, properties.filter((property) => tableCalculationGroups(property.type).some((group) => group.items.includes(item)))
-      .map((property) => ({ key: `${item}:${property.id}`, label: property.name }))])), [groups, properties]);
-  function pick(key: string) {
-    setOpen(null);
-    const at = key.indexOf(":");
-    write({ ...config, groupCalculation: at < 0 ? undefined : { calculation: key.slice(0, at), propertyId: key.slice(at + 1) } });
-  }
-  const menu = open ? (
-    createPortal(<div ref={menuRef} className={sheet.summaryMenu} style={{ position: "fixed", ...popoverPlacementStyle(place) }} data-board-group-calculation-menu>
-      <CalculationMenu label={t("calculate")} leading={[]} groups={groups} choices={choices} litOnOpen
-        picked={chosen ? chosen.slice(0, chosen.indexOf(":")) : "count_all"} pickedChoice={chosen || undefined}
-        largeCounts={{ on: !whole, set: (limit) => write({ ...config, groupCountsWhole: limit ? undefined : true }) }} onPick={pick} />
-    </div>, document.body)
-  ) : null;
+  const menu = open ? <BoardGroupCalculationMenu opener={open.element} config={config} properties={properties} chosen={chosen} whole={whole}
+    write={write} onClose={() => setOpen(null)} /> : null;
   return {
     shown: {
       text: (key, count) => chosen ? values.get(key) ?? "" : whole ? String(count) : cappedCount(count),
@@ -118,6 +97,39 @@ export function useBoardGroupCounts({ config, properties, columns, workspaceId, 
     toggle: (key) => { if (!fixed) write(boardConfigWithGroupCounts(config, boardGroupCountHidden(config, key))); },
     menu,
   };
+}
+
+/** The menu a pressed count opens. */
+function BoardGroupCalculationMenu({ opener, config, properties, chosen, whole, write, onClose }: {
+  opener: HTMLElement;
+  config: Readonly<Record<string, unknown>>;
+  properties: readonly GraphProperty[];
+  chosen: string;
+  whole: boolean;
+  write(config: Record<string, unknown>): void;
+  onClose(): void;
+}) {
+  const { t } = useTranslation("tableView");
+  const menuRef = useRef<HTMLDivElement>(null), openerRef = useRef<HTMLElement | null>(null);
+  openerRef.current = opener;
+  // Right under the count, touching it, from its start; Escape or a press beside it closes it.
+  const place = usePopoverPlacement(menuRef, (size, viewport) => placeAround(popoverRectOf(opener)
+    ?? { top: 0, bottom: 0, left: 0, right: 0 }, size, viewport, { align: "start", gap: 0 }), [opener], undefined,
+  { kind: "menu", onEscape: onClose, onOutsidePress: onClose, returnFocusRef: openerRef, inside: () => [opener] });
+  const groups = useMemo(() => groupCalculationGroups(properties), [properties]);
+  const choices = useMemo(() => Object.fromEntries(groups.flatMap((group) => group.items).filter((item) => item !== "count_all")
+    .map((item) => [item, properties.filter((property) => tableCalculationGroups(property.type).some((group) => group.items.includes(item)))
+      .map((property) => ({ key: `${item}:${property.id}`, label: property.name }))])), [groups, properties]);
+  function pick(key: string) {
+    onClose();
+    const at = key.indexOf(":");
+    write({ ...config, groupCalculation: at < 0 ? undefined : { calculation: key.slice(0, at), propertyId: key.slice(at + 1) } });
+  }
+  return createPortal(<div ref={menuRef} className={sheet.summaryMenu} style={{ position: "fixed", ...popoverPlacementStyle(place) }} data-board-group-calculation-menu>
+    <CalculationMenu label={t("calculate")} leading={[]} groups={groups} choices={choices} litOnOpen
+      picked={chosen ? chosen.slice(0, chosen.indexOf(":")) : "count_all"} pickedChoice={chosen || undefined}
+      largeCounts={{ on: !whole, set: (limit) => write({ ...config, groupCountsWhole: limit ? undefined : true }) }} onPick={pick} />
+  </div>, document.body);
 }
 
 /** A group head's count, or the calculation picked in its place; pressed, the menu to pick one. */

@@ -12,6 +12,7 @@ import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import { filterValueText } from "./databaseFilterValueText";
 import { groupFilterValues, useFilterPageNames } from "./filterPickLists";
 import { databaseViewLabels } from "./databaseViewLabels";
+import { ruleAsShown } from "@/shared/database/queryRuleOfType";
 import { filterGroupAt, filterRuleCount, updateFilterGroupAt } from "./databaseToolbarModel";
 import {
   FILTER_GROUP_MAX_DEPTH, filterGroupDepth,
@@ -61,7 +62,7 @@ function groupSummary(group: FilterGroup, properties: DbProperty[], words: { and
     if (!selected) return "";
     const property = filterPropertyForComparison(selected, properties);
     const operator = effectiveFilterOperator(property, term.filter.operator);
-    return [selected.name, filterOperatorLabel(operator, property), summaryValue(term.filter, property, operator, pageName)].filter(Boolean).join(" ");
+    return [selected.name, filterOperatorLabel(operator, property), summaryValue(ruleAsShown(term.filter, selected), property, operator, pageName)].filter(Boolean).join(" ");
   }).filter(Boolean).join(` ${group.conjunction === "or" ? words.or : words.and} `);
 }
 

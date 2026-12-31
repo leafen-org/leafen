@@ -50,6 +50,12 @@ func (said *mcpMarkdownSaid) dateSecondsDropped(name, part, given string, clock 
 		"date:%s:%s keeps its time to the minute: %s was kept as %s, its seconds dropped.", name, part, strings.TrimSpace(given),
 		personClockMillisOf(personClockWritten(kept, clock), clock),
 	)}
+	said.keptOtherwise(warning)
+}
+
+// keptOtherwise tells the answer, once, that a value was kept otherwise than
+// it was given.
+func (said *mcpMarkdownSaid) keptOtherwise(warning notionMarkdownWarning) {
 	if !slices.Contains(said.kept, warning) {
 		said.kept = append(said.kept, warning)
 	}

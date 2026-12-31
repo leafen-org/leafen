@@ -18,11 +18,12 @@
     "legalHoldError": "Egy aktív jogi visszatartás védi ezt az oldalt, ezért nem törölhető. A visszatartás feloldása után törölhető.",
     "legalHoldErrorDatabase": "Aktív jogi visszatartás védi ezt az adatbázist, ezért nem törölhető. A visszatartás feloldása után törölhető.",
     "deletePage": "Véglegesen törlöd ezt az oldalt?",
+    "deletePageDetail": "30 napig még megmarad, utána örökre eltűnik. Addig a fájljai továbbra is foglalják a tárhelyet. A Beállítások → Biztonság → Adatmegőrzés menüben visszaállíthatod vagy azonnal törölheted.",
     "restoreToPrivate": "Visszaállítod ezt az oldalt?",
     "restoreToPrivateDetail": "A szülőoldalát törölték, ezért az oldal a privát oldalaid közé kerül, és a korábbi jogosultságai megszűnnek."
   },
   "toast": {
-    "deletedForever": "Véglegesen törölve",
+    "deletedForever": "Véglegesen törölve. 30 napig még megmarad, utána örökre eltűnik.",
     "couldntDelete": "Nem sikerült törölni az oldalt",
     "couldntRestore": "Nem sikerült visszaállítani az oldalt",
     "deletingAlready": "Ez az oldal már végleges törlés alatt áll. Ha befejeződik, eltűnik a kukából.",
@@ -71,5 +72,6 @@
     "removeChoice": "{{name}} eltávolítása"
   },
   "deleteForeverNotAllowed": "Az oldal végleges törléséhez olyan jogosultság szükséges, amellyel nem rendelkezel.",
-  "restoreNotAllowed": "Az oldal visszaállításához szerkesztési hozzáférés kell. Kérd meg valakit, aki szerkesztheti, hogy állítsa vissza."
+  "restoreNotAllowed": "Az oldal visszaállításához szerkesztési hozzáférés kell. Kérd meg valakit, aki szerkesztheti, hogy állítsa vissza.",
+  "restorePlaceNotAllowed": "Az oldal visszaállításához szerkesztési hozzáférés kell a csapatteréhez. Kérj meg valakit, aki szerkesztheti a csapatteret, hogy állítsa vissza."
 }

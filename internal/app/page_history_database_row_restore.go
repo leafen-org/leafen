@@ -71,28 +71,55 @@ func planPageHistoryRowRestore(
 		}
 	}
 	backRoots := map[string]struct{}{}
+	// A row the person may not change by hand — its own sharing closes it to
+	// them, or gives it to read — stays as it is: a closed one made since used
+	// to go to the trash with the others, and one whose values were to come
+	// back stopped the restore. One they read is told where the version would
+	// have changed it (page_history_restore_stays.go), as are the values.
+	access, err := loadDatabaseRowAccess(app, actorID, []string{plan.sourceID})
+	if err != nil {
+		return err
+	}
 	// The page as the person restoring it reaches it, read once a relation
 	// has rows to ready.
-	var holder *pageAuthorization
-	for _, row := range rows {
-		if !row.MadeThen {
-			if row.TrashedAt == 0 {
-				plan.rowsAway = append(plan.rowsAway, row.databaseRowPageAuthority)
+	var reached *pageAuthorization
+	holder := func() (pageAuthorization, error) {
+		if reached == nil {
+			authorization, err := authorizePageBody(app, actorID, pageID, permissionWorkspaceWrite)
+			if err != nil {
+				return pageAuthorization{}, err
 			}
+			reached = &authorization
+		}
+		return *reached, nil
+	}
+	sight := newDatabaseValueSight(app, actorID)
+	stays := func(rowID string) {
+		plan.kept = append(plan.kept, pageHistoryRevertKept{Field: rowID, Reason: pageHistoryRevertNotAllowed})
+	}
+	for _, row := range rows {
+		if access.hides(row.RowID) {
 			continue
 		}
-		if row.TrashThen {
+		closed := access.readOnly(row.RowID)
+		if row.MadeThen && row.TrashThen {
 			continue
 		}
-		// In trash at the version and back since: the version had it away.
-		if row.AwayThen {
-			if row.TrashedAt == 0 {
+		// Made since, or in trash at the version and back since: the version had it away.
+		if !row.MadeThen || row.AwayThen {
+			if row.TrashedAt == 0 && closed {
+				stays(row.RowID)
+			} else if row.TrashedAt == 0 {
 				plan.rowsAway = append(plan.rowsAway, row.databaseRowPageAuthority)
 			}
 			continue
 		}
 		if row.TrashedAt != 0 {
 			if row.Deleting != 0 {
+				continue
+			}
+			if closed || access.readOnly(row.Root) {
+				stays(row.RowID)
 				continue
 			}
 			if _, listed := backRoots[row.Root]; !listed {
@@ -108,18 +135,19 @@ func planPageHistoryRowRestore(
 		if err != nil {
 			return err
 		}
-		if pageHistoryRelationsDiffer(values, current[row.RowID]) {
-			if holder == nil {
-				authorization, err := authorizePageBody(app, actorID, pageID, permissionWorkspaceWrite)
-				if err != nil {
-					return err
-				}
-				holder = &authorization
-			}
-			if _, err := leavePageHistoryUnreachableRelations(app, actorID, *holder, values, current[row.RowID]); err != nil {
+		if closed {
+			if differs, err := pageHistoryRowValuesSeenDiffer(sight, row.RowID, values, current[row.RowID]); err != nil {
 				return err
+			} else if differs {
+				stays(row.RowID)
 			}
+			continue
 		}
+		kept, err := leavePageHistoryRestoredValues(app, sight, holder, row.RowID, values, current[row.RowID])
+		if err != nil {
+			return err
+		}
+		plan.kept = append(plan.kept, kept...)
 		if pageHistoryRowValuesDiffer(values, current[row.RowID]) {
 			plan.rows = append(plan.rows, graphOperation{Kind: graphOperationKindUpsertRow, Row: &graphDatabaseRow{
 				ID: row.RowID, DataSourceID: plan.sourceID, SubitemParentID: optionalDatabaseRowParent(row.SubitemParentID),

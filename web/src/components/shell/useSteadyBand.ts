@@ -24,9 +24,11 @@ const BAND_GOES_STILL_MS = 1500;
  * been still for a moment rather than waiting for the next page: one saying
  * replication had stopped stayed up long after it went on again, asking for
  * what there was no need to do. A band saying changes aren't
- * kept is not one of these: it comes at once.
+ * kept is not one of these: it comes at once. `noNextPage`: a screen that is
+ * left open with no page after it, as the start screen, has the band come in
+ * as it goes, once the screen has been still for a moment.
  */
-export function useSteadyBand(notice: ReactNode, pathname: string): ReactNode {
+export function useSteadyBand(notice: ReactNode, pathname: string, { noNextPage = false }: { noNextPage?: boolean } = {}): ReactNode {
   const wanted = Boolean(notice);
   const [shown, setShown] = useState(wanted);
   const wantedRef = useRef(wanted);
@@ -71,18 +73,18 @@ export function useSteadyBand(notice: ReactNode, pathname: string): ReactNode {
       setShown(wanted);
       return undefined;
     }
-    if (wanted) return undefined;
+    if (wanted && !noNextPage) return undefined;
     // Going: once nothing on the page has been pressed or moved for a moment,
     // so no press lands where the page moved up.
     let timer = 0;
     const look = () => {
       const still = Date.now() - activeAt.current;
-      if (still >= BAND_GOES_STILL_MS) setShown(false);
+      if (still >= BAND_GOES_STILL_MS) setShown(wanted);
       else timer = window.setTimeout(look, BAND_GOES_STILL_MS - still);
     };
     look();
     return () => window.clearTimeout(timer);
-  }, [wanted, shown]);
+  }, [wanted, shown, noNextPage]);
 
   // A new page is drawn anew, band and all, before it is painted: the band
   // doesn't come a frame after the page it moves down.

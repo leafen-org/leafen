@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -24,7 +25,8 @@ import (
 // mcpUsersAcrossWorkspaces says whether a get-users call reads every
 // workspace the connection reaches.
 func mcpUsersAcrossWorkspaces(authority mcpAuthority, input notionMCPGetUsersInput) bool {
-	return strings.TrimSpace(input.TeamspaceID) == "" && len(authority.WorkspaceIDs) > 1
+	return strings.TrimSpace(input.TeamspaceID) == "" && len(authority.WorkspaceIDs) > 1 &&
+		(strings.TrimSpace(input.UserID) != "" || len(authority.ownWorkspaceIDs()) > 1)
 }
 
 func getMCPUsersAcrossWorkspaces(
@@ -64,7 +66,9 @@ func getMCPUsersAcrossWorkspaces(
 	}
 	listable := []string{}
 	var refused error
-	for _, workspaceID := range authority.WorkspaceIDs {
+	// A page plugin's workspace holds people of these, and its own account.
+	own := authority.ownWorkspaceIDs()
+	for _, workspaceID := range own {
 		if _, err := selectMCPWorkspace(app, authority, mcpWorkspaceInput{WorkspaceID: workspaceID}, permissionWorkspaceRead); err != nil {
 			if !errors.Is(err, errMCPScopeDenied) {
 				return nil, notionMCPGetUsersOutput{}, err
@@ -86,15 +90,15 @@ func getMCPUsersAcrossWorkspaces(
 	emailedIn := map[string]bool{}
 	permissionCursor := 0
 	for _, workspaceID := range listable {
-		rows, err := loadMCPUserDirectoryMatches(ctx, app, authority.PrincipalID, workspaceID, cursor.AfterUserID, limit+1, query)
-		if err != nil {
+		var failed error
+		emailed := readerEmails(app, true, authority.PrincipalID, workspaceID, &failed)
+		rows, err := loadMCPUserDirectoryMatches(ctx, app, authority.PrincipalID, workspaceID, cursor.AfterUserID, limit+1, query, emailed)
+		if err = cmp.Or(err, failed); err != nil {
 			return nil, notionMCPGetUsersOutput{}, failedBecause(errMCPToolFailed, err)
 		}
 		if len(rows) > 0 {
 			permissionCursor += rows[0].PermissionCursor
 		}
-		var failed error
-		emailed := readerEmails(app, true, authority.PrincipalID, workspaceID, &failed)
 		for _, row := range rows {
 			if !row.ID.Valid || !row.Email.Valid || !row.EmailVerified.Valid {
 				continue
@@ -130,7 +134,7 @@ func getMCPUsersAcrossWorkspaces(
 		results = append(results, user)
 	}
 	output := notionMCPGetUsersOutput{Object: "list", Results: results, HasMore: len(ids) > limit, Type: "user", User: map[string]any{}}
-	guests, guestsErr := mcpDirectoryGuestsNoted(app, authority.WorkspaceIDs...)
+	guests, guestsErr := mcpDirectoryGuestsNoted(app, own...)
 	if guestsErr != nil {
 		return nil, notionMCPGetUsersOutput{}, failedBecause(errMCPToolFailed, guestsErr)
 	}

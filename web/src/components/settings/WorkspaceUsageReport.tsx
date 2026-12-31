@@ -4,6 +4,7 @@ import { useTypedOver } from "../../../../shared-web/src/typedOver";
 import type { FileUsageReportMaintenanceRun, FileUsageReportResponse } from "@/fileUsageReportWire.generated";
 import { countText } from "@/lib/i18n";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
+import type { Organization } from "@/organizationWire.generated";
 import type { Session, Workspace } from "@/types";
 import { displayDateTime } from "@/lib/displayDate";
 import rows from "./SettingsRows.module.css";
@@ -34,14 +35,22 @@ function latestMaintenanceRun(runs: FileUsageReportMaintenanceRun[]) {
 export function WorkspaceUsageReport({
   session,
   workspace,
+  workspaceOwner,
+  seen,
 }: {
   session: Session;
   workspace: Workspace;
+  /** The person owns the workspace, whose own usage is its owners'; a billing admin who doesn't sees the organization's alone. */
+  workspaceOwner: boolean;
+  /** The organization as the settings window last asked about it. */
+  seen: Organization | null;
 }) {
   const { t } = useTranslation(["workspaceSettingsDialog", "common", "productErrors"]);
   const usage = useWorkspaceUsageReport({
     session,
     workspace,
+    workspaceOwner,
+    seen,
     errorFallback: t("errLoadStorageReport"),
   });
   const canManageOrganizationBilling = usage.organization?.capabilities?.canManageBilling === true;
@@ -73,7 +82,7 @@ export function WorkspaceUsageReport({
     : null;
   const organizationBusy = usage.storageLimitBusy ? "policy:storageLimit" : "";
 
-  useEffect(() => setStorageLimitError(""), [usage.organization?.id, usage.organization?.storageLimitBytes]);
+  useEffect(() => setStorageLimitError(""), [usage.organization?.id]);
 
   // A cleanup that failed says so under its own button, which the press
   // keeps in view, with what to do next: try again, and if it fails still,
@@ -109,9 +118,9 @@ export function WorkspaceUsageReport({
       return;
     }
     const sent = storageLimitDraft;
-    limitGiven();
     try {
-      const organization = await usage.updateStorageLimit(storageLimitBytes);
+      // What was typed gives way to the limit read again once the server took it: refused for another's limit, it stays to send again.
+      const organization = await usage.updateStorageLimit(storageLimitBytes, limitGiven);
       if (organization) setStorageLimitDraft((now) => (now === sent ? formatStorageLimitDraft(organization.storageLimitBytes) : now));
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
@@ -130,7 +139,7 @@ export function WorkspaceUsageReport({
         ) : null}
         {/* A failed read of the report, with a way to read it again. */}
         {usage.error ? <ListNotice role="alert" onRetry={usage.refresh} data-usage-read-failed>{usage.error}</ListNotice> : null}
-        {!report && !usage.error ? <p className={rows.lead} role="status">{t("loadingUsage")}</p> : null}
+        {!report && !organizationReport && !usage.error ? <p className={rows.lead} role="status">{t("loadingUsage")}</p> : null}
       </section>
 
       {organizationReport ? (

@@ -92,7 +92,7 @@ func planDatabaseRowPageValues(
 		return nil, err
 	}
 	// By its property's ID or name (database_row_values_named.go).
-	keys, err := newDatabaseRowPropertyKeys(app, writerID, authority.DataSourceID, properties)
+	keys, err := newDatabaseRowPropertyKeys(app, writerID, authority, properties)
 	if err != nil {
 		return nil, err
 	}
@@ -103,8 +103,15 @@ func planDatabaseRowPageValues(
 	for _, property := range properties {
 		types[property.ID], names[property.ID] = property.Type, property.Name
 	}
-	planned := make(map[string]graphRowValue, len(values))
+	planned, sight := make(map[string]graphRowValue, len(values)), newDatabaseValueSight(app, writerID)
 	for propertyID, value := range values {
+		// One whose value the writer doesn't see is refused before what is wrong
+		// with theirs, which would tell its name and type, or its options.
+		if shown, err := sight.shows(authority.RowID, propertyID); err != nil {
+			return nil, err
+		} else if !shown {
+			return nil, propertyAccessDeniedError()
+		}
 		propertyType := types[propertyID]
 		value = databaseRowValueTyped(value, propertyType)
 		switch {
@@ -244,7 +251,7 @@ func databaseRowValuesChange(
 	// rename box or heading, a mention they can't open in marks —
 	// keeps the mention as stored, as a graph write does
 	// (content_graph_writer_mentions.go).
-	if err := restoreGraphWriteAsStored(txApp, &written); err != nil {
+	if err := restoreGraphWriteAsStored(txApp, userID, &written); err != nil {
 		return contentGraphMutationPreparation{}, err
 	}
 	return contentGraphMutationPreparation{Operations: written.Operations}, nil

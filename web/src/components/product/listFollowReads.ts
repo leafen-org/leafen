@@ -1,6 +1,6 @@
 import { startTransition, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import { api } from "@/api";
-import { newestListedMoment, sameChangedPages, withChangedPages, withNewPages } from "@/lib/bootstrapNewPages";
+import { newestListedMoment, rowsListedAloneIds, sameChangedPages, withChangedPages, withNewPages } from "@/lib/bootstrapNewPages";
 import { noteFullPageDatabases } from "@/lib/inlineDatabaseAddress";
 import type { NativeMetadataMutation } from "@/lib/nativePageMutationOutbox";
 import { optimisticPageMetadata } from "@/lib/nativePageMetadata";
@@ -13,6 +13,7 @@ import { readPathsAgainThrough } from "@/lib/usePagePathsAbove";
 import { requestWorkspaceChangeCheck } from "@/lib/workspaceChangeCheck";
 import { followListToken } from "@/lib/workspaceListToken";
 import { withDatabaseNamesKept } from "@/lib/databaseNamesKept";
+import { noteRowsNamedAlone } from "@/lib/rowsNamedAlone";
 import type { Bootstrap, Page, Session } from "@/types";
 
 // The page changes kept for a whole read under way to take, the last ones
@@ -118,6 +119,8 @@ export function createListFollowReads(state: ListFollowState) {
     }
     const next = withChangedPages(listed, read, workspaceId, token);
     followListToken(workspaceId, token);
+    // A row they name on its own may have been in the trash since it was last read, though the list shows it already.
+    noteRowsNamedAlone(rowsListedAloneIds(read));
     // Nothing the list shows changed (another page's body did): it takes
     // the new number and token without being drawn again.
     if (!read.removedPageIds?.length && sameChangedPages(listed, read)) {
@@ -172,7 +175,10 @@ export function createListFollowReads(state: ListFollowState) {
     startTransition(() => setData(withRead));
   }
 
-  return { readNewPages, takePageChanges, withPagesReadAhead, readWorkspaces };
+  /** A whole read's list, once shown: the rows it names on their own are as a change naming them. */
+  const listedWhole = (list: Bootstrap) => noteRowsNamedAlone(rowsListedAloneIds(list));
+
+  return { readNewPages, takePageChanges, withPagesReadAhead, readWorkspaces, listedWhole };
 }
 
 /**

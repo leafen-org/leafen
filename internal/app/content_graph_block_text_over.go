@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"slices"
 	"unicode/utf16"
+	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/reearth/ygo/crdt"
@@ -38,6 +39,9 @@ type graphLiftedText struct {
 	// it was told by what the writer read.
 	key  string
 	next []graphTextSpan
+	// updated says the words are the change's text update's, whole, written by
+	// the ones read: page Markdown's (graph_text_in_place.go).
+	updated bool
 }
 
 // graphLiftedWords are the words a field of a block's content holds.
@@ -139,16 +143,22 @@ func graphPlainSpans(spans []graphTextSpan) []graphTextSpan {
 
 // graphTextEdit is a change of a block's words as they are stored: the runs
 // taken, in UTF-16 units, first to last, and the spans put in at one place,
-// counted before any is taken.
+// counted before any is taken; or, for a text written whole, what changes in
+// it, in turn (graph_text_in_place.go), and the spans written.
 type graphTextEdit struct {
 	blockID string
 	taken   [][2]int
 	at      int
 	spans   []graphTextSpan
+	changes []crdt.Delta
 }
 
 func (edit graphTextEdit) apply(transaction *crdt.Transaction, people map[string]crdt.Attributes) {
 	text := transaction.GetText(ygoBlockTextRootPrefix + edit.blockID)
+	if len(edit.changes) > 0 {
+		text.ApplyDelta(transaction, edit.changes)
+		return
+	}
 	at := edit.at
 	for _, run := range slices.Backward(edit.taken) {
 		text.Delete(transaction, run[0], run[1])
@@ -160,11 +170,12 @@ func (edit graphTextEdit) apply(transaction *crdt.Transaction, people map[string
 }
 
 // graphStandingLetter is a letter of a block's text as it stands: the
-// formatting it reads with, and where it is stored.
+// formatting it reads with, and where it is stored, in how many UTF-16 units:
+// a closed mention's one mark stands for its whole name.
 type graphStandingLetter struct {
-	letter rune
-	marks  graphTextSpan
-	at     int
+	letter    rune
+	marks     graphTextSpan
+	at, units int
 }
 
 // graphStandingText is a block's text as it stands and its writer reads it:
@@ -177,12 +188,18 @@ func graphStandingText(deltas []crdt.Delta, writer *graphTextWriter) (spans []gr
 			if span.Text == "" {
 				continue
 			}
+			kept := span.Text
 			span.Text = writer.reads(span)
 			spans = appendGraphRich(spans, []graphTextSpan{span})
 			marks, at := span, end
 			marks.Text = ""
+			if span.Text != kept {
+				mark, _ := utf8.DecodeRuneInString(span.Text)
+				letters = append(letters, graphStandingLetter{letter: mark, marks: marks, at: at, units: len(utf16.Encode([]rune(kept)))})
+				continue
+			}
 			for _, letter := range span.Text {
-				letters = append(letters, graphStandingLetter{letter: letter, marks: marks, at: at})
+				letters = append(letters, graphStandingLetter{letter: letter, marks: marks, at: at, units: utf16.RuneLen(letter)})
 				at += utf16.RuneLen(letter)
 			}
 		}
@@ -205,6 +222,13 @@ func graphLiftedTextOverWords(
 	for _, blockID := range slices.SortedFunc(maps.Keys(lifted), func(left, right string) int { return cmp.Compare(lifted[left].at, lifted[right].at) }) {
 		words := lifted[blockID]
 		deltas := document.GetText(ygoBlockTextRootPrefix + blockID).ToDelta()
+		if words.updated {
+			var err error
+			if updates, err = words.overTyped(deltas, updates, blockID); err != nil {
+				return nil, nil, err
+			}
+			continue
+		}
 		if len(deltas) == 0 && (!words.told || graphRichString(words.read) == "") {
 			continue
 		}
@@ -230,9 +254,13 @@ func graphLiftedTextOverWords(
 // over is the edit that writes the words over the block's as they are stored.
 func (text graphLiftedText) over(deltas []crdt.Delta, writer *graphTextWriter) (graphTextEdit, bool, error) {
 	standing, letters, end := graphStandingText(deltas, writer)
+	text.read, text.next, text.said = graphSpansInOneMark(text.read), graphSpansInOneMark(text.next), slices.Clone(text.said)
+	for index := range text.said {
+		text.said[index].spans = graphSpansInOneMark(text.said[index].spans)
+	}
 	// Told apart as the page keeps words, unless these were kept in parts.
 	if words := graphRichString(standing); composedText(words) == words {
-		text.read, text.next, text.said = graphComposedSpans(text.read), graphComposedSpans(text.next), slices.Clone(text.said)
+		text.read, text.next = graphComposedSpans(text.read), graphComposedSpans(text.next)
 		for index := range text.said {
 			text.said[index].spans = graphComposedSpans(text.said[index].spans)
 		}
@@ -303,10 +331,10 @@ func (text graphLiftedText) over(deltas []crdt.Delta, writer *graphTextWriter) (
 	if from < len(letters) {
 		edit.at = letters[from].at
 	} else if from > 0 {
-		edit.at = letters[from-1].at + utf16.RuneLen(letters[from-1].letter)
+		edit.at = letters[from-1].at + letters[from-1].units
 	}
 	for _, letter := range letters[from:to] {
-		units, last := utf16.RuneLen(letter.letter), len(edit.taken)-1
+		units, last := letter.units, len(edit.taken)-1
 		if last >= 0 && edit.taken[last][0]+edit.taken[last][1] == letter.at {
 			edit.taken[last][1] += units
 			continue

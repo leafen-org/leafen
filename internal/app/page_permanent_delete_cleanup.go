@@ -253,6 +253,12 @@ func cleanPagePermanentDeleteItem(
 ) error {
 	if item.CleanupLane < pagePermanentDeleteCleanupLaneCount {
 		if item.CleanupLane == pagePermanentDeleteRowsLane {
+			// The rows this turn deletes, as admitPagePermanentDeleteGoneRows takes them.
+			if err := keepHeldCommentsOfRows(app, job.WorkspaceID, `SELECT [[id]] FROM {{leafen_database_rows}}
+				WHERE [[page_id]] = {:goingPage} ORDER BY [[rowid]] LIMIT {:goingLimit}`,
+				dbx.Params{"goingPage": item.PageID, "goingLimit": maxPagePermanentDeleteItemsPerRequest}); err != nil {
+				return err
+			}
 			if err := admitPagePermanentDeleteGoneRows(app, job, item.PageID); err != nil {
 				return err
 			}
@@ -302,6 +308,9 @@ func cleanPagePermanentDeleteItem(
 		); err != nil {
 			return err
 		} else if err := forgetDatabaseRowPageValues(app, page.Id); err != nil {
+			return err
+		}
+		if err := keepHeldCommentsOfPage(app, job.WorkspaceID, page.Id); err != nil {
 			return err
 		}
 		if err := letGoOfPagesFiles(app, job.WorkspaceID, `SELECT {:goingPage} AS [[id]]`, dbx.Params{"goingPage": page.Id}); err != nil {

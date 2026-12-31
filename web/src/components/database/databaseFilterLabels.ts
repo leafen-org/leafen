@@ -5,6 +5,9 @@ import { FIXED_RELATIVE_DATE_FILTER_VALUES, type RelativeFilterDay } from "@/sha
 // Filter labels and the rollup function sets filters read, apart from the
 // database view label facade.
 
+/** How wide a rule's own lists are, right under their button: its condition's, a date's part ("시작일 ⌄") and which of a rollup's values it asks. */
+export const RULE_LIST_WIDTH = 190;
+
 export function filterOperatorLabels(): Record<FilterOperator, string> {
   const tr = (key: string) => i18next.t(`databaseView:operators.${key}`);
   // A fixed relative operator ("past_month") reads as the relative date it

@@ -87,10 +87,10 @@ func authorizeDatabaseToolbarConfig(
 ) (databaseToolbarConfigAuthority, error) {
 	authority := databaseToolbarConfigAuthority{}
 	err := app.DB().NewQuery(`
-		SELECT [[source]].[[owner]], [[source]].[[workspace_id]], [[source]].[[page_id]],
+		SELECT [[source]].[[owner]], [[source]].[[workspace_id]], {:pageId} AS [[page_id]],
 			[[source]].[[id]] AS [[data_source_id]]
 		FROM {{leafen_data_sources}} AS [[source]]
-		WHERE [[source]].[[id]]={:dataSourceId} AND [[source]].[[page_id]]={:pageId}
+		WHERE [[source]].[[id]]={:dataSourceId} AND ` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + `={:pageId}
 			AND ` + databaseSourceNotTrashedSQL("[[source]].[[id]]") + `
 	`).Bind(dbx.Params{"dataSourceId": dataSourceID, "pageId": pageID}).One(&authority)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -253,6 +253,10 @@ func loadDatabaseToolbarConfigMetadata(
 		if err := showTemplatePresets(txApp, principalID, dataSourceID, templates); err != nil {
 			return err
 		}
+		leftOut, err := databaseTemplatesLeftOut(txApp, authority, principalID, templates)
+		if err != nil {
+			return err
+		}
 		databaseTemplatesAsRead(txApp, principalID, templates)
 		SnapshotIdentity := databaseToolbarSnapshotIdentity(
 			authority, WorkspaceContentRevision, task.Revision,
@@ -265,7 +269,7 @@ func loadDatabaseToolbarConfigMetadata(
 				Revision: task.Revision, Subitems: json.RawMessage(task.Subitems),
 				Dependencies: json.RawMessage(task.Dependencies), Tasks: json.RawMessage(task.Tasks),
 			},
-			Templates: databaseToolbarTemplateMetadataWires(templates), HasMore: hasMore,
+			Templates: databaseToolbarTemplateMetadataWires(templates, leftOut), HasMore: hasMore,
 		}
 		if hasMore && len(templates) > 0 {
 			last := templates[len(templates)-1]
@@ -292,7 +296,13 @@ func loadDatabaseToolbarTaskFeatures(
 	task := storedDatabaseToolbarTaskFeatures{Subitems: "null", Dependencies: "null", Tasks: "null"}
 	// Dependencies name the relation pair they are bound to, which turning
 	// them off removes or keeps; the binding owns the pair, not the settings.
-	err := app.DB().NewQuery(`SELECT [[features]].[[authority_revision]], [[features]].[[subitems_json]],
+	params := dbx.Params{"dataSourceId": authority.DataSourceID, "owner": authority.OwnerID,
+		"workspaceId": authority.WorkspaceID, "pageId": authority.PageID}
+	pages, err := databasePartPagesSQL(app, params, "pageId")
+	if err != nil {
+		return task, err
+	}
+	err = app.DB().NewQuery(`SELECT [[features]].[[authority_revision]], [[features]].[[subitems_json]],
 			CASE WHEN json_type([[features]].[[dependencies_json]]) = 'object' AND [[binding]].[[data_source_id]] IS NOT NULL
 				THEN json_set([[features]].[[dependencies_json]],
 					'$.successorPropertyId', [[binding]].[[successor_property_id]],
@@ -304,9 +314,7 @@ func loadDatabaseToolbarTaskFeatures(
 			ON [[binding]].[[data_source_id]] = [[features]].[[data_source_id]]
 		WHERE [[features]].[[data_source_id]]={:dataSourceId}
 			AND [[features]].[[owner]]={:owner} AND [[features]].[[workspace_id]]={:workspaceId}
-			AND [[features]].[[page_id]]={:pageId}`).
-		Bind(dbx.Params{"dataSourceId": authority.DataSourceID, "owner": authority.OwnerID,
-			"workspaceId": authority.WorkspaceID, "pageId": authority.PageID}).One(&task)
+			AND [[features]].[[page_id]] IN (` + pages + `)`).Bind(params).One(&task)
 	if errors.Is(err, sql.ErrNoRows) {
 		return task, nil
 	}
@@ -319,8 +327,18 @@ func loadDatabaseToolbarTemplateMetadata(
 	cursor databaseToolbarConfigCursor,
 	limit int,
 ) ([]storedDatabaseToolbarTemplate, error) {
+	params := dbx.Params{
+		"owner": authority.OwnerID, "workspaceId": authority.WorkspaceID,
+		"pageId": authority.PageID, "dataSourceId": authority.DataSourceID,
+		"position": cursor.Position, "templateId": cursor.TemplateID,
+		"limit": limit + 1,
+	}
+	pages, err := databasePartPagesSQL(app, params, "pageId")
+	if err != nil {
+		return nil, err
+	}
 	templates := []storedDatabaseToolbarTemplate{}
-	err := app.DB().NewQuery(`SELECT [[template]].[[id]], [[template]].[[name]], [[template]].[[icon]],
+	err = app.DB().NewQuery(`SELECT [[template]].[[id]], [[template]].[[name]], [[template]].[[icon]],
 		[[template]].[[title]], [[template]].[[properties_json]], [[template]].[[property_spans_json]],
 		[[template]].[[is_default]],
 		[[template]].[[position]], COALESCE([[state]].[[authority_revision]],1) AS [[authority_revision]],
@@ -336,20 +354,16 @@ func loadDatabaseToolbarTemplateMetadata(
 		LEFT JOIN {{leafen_database_toolbar_template_state}} [[state]]
 			ON [[state]].[[template_id]]=[[template]].[[id]]
 		WHERE [[template]].[[owner]]={:owner} AND [[template]].[[workspace_id]]={:workspaceId}
-			AND [[template]].[[page_id]]={:pageId} AND [[template]].[[data_source_id]]={:dataSourceId}
+			AND [[template]].[[page_id]] IN (` + pages + `) AND [[template]].[[data_source_id]]={:dataSourceId}
 			AND ([[template]].[[position]]>{:position}
 				OR ([[template]].[[position]]={:position} AND [[template]].[[id]]>{:templateId}))
-		ORDER BY [[template]].[[position]], [[template]].[[id]] LIMIT {:limit}`).Bind(dbx.Params{
-		"owner": authority.OwnerID, "workspaceId": authority.WorkspaceID,
-		"pageId": authority.PageID, "dataSourceId": authority.DataSourceID,
-		"position": cursor.Position, "templateId": cursor.TemplateID,
-		"limit": limit + 1,
-	}).All(&templates)
+		ORDER BY [[template]].[[position]], [[template]].[[id]] LIMIT {:limit}`).Bind(params).All(&templates)
 	return templates, err
 }
 
 func databaseToolbarTemplateMetadataWires(
 	templates []storedDatabaseToolbarTemplate,
+	leftOut map[string][]databaseToolbarTemplateLeftOutWire,
 ) []databaseToolbarTemplateMetadataWire {
 	wires := make([]databaseToolbarTemplateMetadataWire, 0, len(templates))
 	for _, template := range templates {
@@ -364,7 +378,7 @@ func databaseToolbarTemplateMetadataWires(
 			Position: template.Position, AuthorityRevision: template.AuthorityRevision,
 			Deleted: template.DeletedAt != "", UpdatedAt: template.UpdatedAt,
 			Repeat: repeat, RepeatNextRunAt: repeatNextRunAt, RepeatPausedReason: repeatPausedReason,
-			HasContent: template.HasContent,
+			HasContent: template.HasContent, LeftOut: leftOut[template.ID],
 		})
 	}
 	return wires
@@ -450,6 +464,14 @@ func loadDatabaseToolbarTemplateBody(
 		if err != nil {
 			return err
 		}
+		params := dbx.Params{
+			"templateId": templateID, "owner": authority.OwnerID,
+			"workspaceId": authority.WorkspaceID, "pageId": pageID, "dataSourceId": dataSourceID,
+		}
+		pages, err := databasePartPagesSQL(txApp, params, "pageId")
+		if err != nil {
+			return err
+		}
 		template := storedDatabaseToolbarTemplate{}
 		err = txApp.DB().NewQuery(`SELECT [[template]].[[id]],
 			COALESCE([[state]].[[authority_revision]],1) AS [[authority_revision]],
@@ -458,11 +480,8 @@ func loadDatabaseToolbarTemplateBody(
 			LEFT JOIN {{leafen_database_toolbar_template_state}} [[state]]
 				ON [[state]].[[template_id]]=[[template]].[[id]]
 			WHERE [[template]].[[id]]={:templateId} AND [[template]].[[owner]]={:owner}
-				AND [[template]].[[workspace_id]]={:workspaceId} AND [[template]].[[page_id]]={:pageId}
-				AND [[template]].[[data_source_id]]={:dataSourceId}`).Bind(dbx.Params{
-			"templateId": templateID, "owner": authority.OwnerID,
-			"workspaceId": authority.WorkspaceID, "pageId": pageID, "dataSourceId": dataSourceID,
-		}).One(&template)
+				AND [[template]].[[workspace_id]]={:workspaceId} AND [[template]].[[page_id]] IN (` + pages + `)
+				AND [[template]].[[data_source_id]]={:dataSourceId}`).Bind(params).One(&template)
 		if errors.Is(err, sql.ErrNoRows) || template.DeletedAt != "" {
 			return errDatabaseToolbarConfigNotFound
 		}

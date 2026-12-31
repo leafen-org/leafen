@@ -1,18 +1,21 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { Suspense, useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import { workspaceMembershipBounds } from "@/workspaceMembershipWire.generated";
-import { Copy, DotsHorizontal, HamburgerIcon, Search, ShareSiteIcon, SignInIcon } from "@/icons/leafen";
+import { Copy, DotsHorizontal, Download, HamburgerIcon, Search, ShareSiteIcon, SignInIcon } from "@/icons/leafen";
 import { loadSession } from "@/lib/authSessionStore";
+import { lazyScreen } from "@/lib/lazyScreen";
 import { duplicatePublicPage } from "@/lib/publicPageDuplicate";
 import { TitleWithCustomEmoji, type NamedTitle } from "./page/TitleWithCustomEmoji";
-import { PublicSiteSharePanel } from "./PublicSiteSharePanel";
+import { PublicSiteSharePanel, type PicturedSitePage } from "./PublicSiteSharePanel";
 import styles from "./PublicSiteActions.module.css";
 import { errorField } from "@/lib/errorField";
 import { Backdrop } from "@/lib/overlayBackdrop";
 import { pagesPagePath } from "@/lib/pagesAddressSpace.mjs";
 
-type OpenMenu = "share" | "more" | "duplicate" | "sheet" | "sheet-more" | null;
+const TakeGuideWindow = lazyScreen(() => import("./take/TakeGuideWindow").then((module) => ({ default: module.TakeGuideWindow })));
+
+type OpenMenu = "share" | "more" | "duplicate" | "sheet" | "sheet-more" | "take" | "take-elsewhere" | null;
 
 /**
  * A published site's own buttons at the right of its top bar: "소셜 미디어에
@@ -24,20 +27,27 @@ type OpenMenu = "share" | "more" | "duplicate" | "sheet" | "sheet-more" | null;
  * workspace the visitor picks, after they sign in to this server. A form's
  * page signs in where it stands (onSignIn), its form then opened as a member's.
  *
+ * Where the site lets other Leafens take it (`take`, its link's token), "가져오기" stands in that button's place: someone
+ * signed in here where it may be duplicated chooses a workspace as ever, "다른 리펜으로" under them; anyone else is
+ * shown how to take it to theirs (TakeGuideWindow).
+ *
  * On a phone the bar keeps its title, the share button and "추가 작업" as
  * three lines (☰), at 390 and 640px: ☰ opens a sheet from the bottom over a
  * dimmed page with the bar's page links, then 검색, 복제 and 더 보기 (the
  * "⋯" menu's items) — at 768px the links and buttons sit in the bar.
  */
-export function PublicSiteActions({ title, titleNamed, share = true, shareLabel, duplicate, navigation = [], onOpenPage, onSearch, onSignIn, menuToggleRef }: {
+export function PublicSiteActions({ title, titleNamed, pictured, share = true, shareLabel, duplicate, take = "", navigation = [], onOpenPage, onSearch, onSignIn, menuToggleRef }: {
   title: string;
   /** What names the title, for its custom emoji to be drawn where it is shown (TitleWithCustomEmoji). */
   titleNamed?: NamedTitle;
+  /** The page its share panel draws small. */
+  pictured?: PicturedSitePage;
   /** False when the site's editor turned its share button off. */
   share?: boolean;
   /** What its share button and panel say they share, a site unless given (a form's page). */
   shareLabel?: string;
   duplicate?: { slug: string; pageId: string };
+  take?: string;
   navigation?: { id: string; label: string; named?: NamedTitle; active: boolean }[];
   onOpenPage?: (pageId: string) => void;
   onSearch?: () => void;
@@ -58,6 +68,7 @@ export function PublicSiteActions({ title, titleNamed, share = true, shareLabel,
 
   async function openDuplicate() {
     const session = loadSession();
+    if (take && (!session || !duplicate)) { setOpen("take"); return; }
     // A visitor signs in to this server first.
     if (!session) { window.location.assign("/"); return; }
     setFailure("");
@@ -97,10 +108,10 @@ export function PublicSiteActions({ title, titleNamed, share = true, shareLabel,
   useEffect(() => {
     if (!open) return undefined;
     const onPointer = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(null);
+      if (!taking && !rootRef.current?.contains(event.target as Node)) setOpen(null);
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || taking) return;
       setOpen(null);
       if (open === "sheet" || open === "sheet-more") toggleRef.current?.focus();
     };
@@ -116,6 +127,8 @@ export function PublicSiteActions({ title, titleNamed, share = true, shareLabel,
   }, [open]);
 
   const link = typeof window === "undefined" ? "" : window.location.href;
+  const copies = t(take ? "take" : "duplicate");
+  const taking = open === "take" || open === "take-elsewhere";
   const toggle = (menu: OpenMenu) => setOpen((current) => current === menu ? null : menu);
   const closeSheet = () => {
     setOpen(null);
@@ -131,11 +144,11 @@ export function PublicSiteActions({ title, titleNamed, share = true, shareLabel,
         </button>
       ) : null}
       {/* Share, then "복제". */}
-      {duplicate ? (
-        <button type="button" className={`${styles.textButton} ${styles.wide}`} aria-label={t("duplicate")} title={t("duplicate")}
+      {duplicate || take ? (
+        <button type="button" className={`${styles.textButton} ${styles.wide}`} aria-label={copies} title={copies} data-worded={take ? "" : undefined}
           aria-haspopup="menu" aria-expanded={open === "duplicate"}
-          onClick={() => (open === "duplicate" ? setOpen(null) : void openDuplicate())} data-site-duplicate>
-          <Copy size="small" aria-hidden="true" /><span className={styles.textLabel}>{t("duplicate")}</span>
+          onClick={() => (open === "duplicate" ? setOpen(null) : void openDuplicate())} data-site-duplicate data-site-take={take ? "" : undefined}>
+          {take ? <Download size="regular" aria-hidden="true" /> : <Copy size="regular" aria-hidden="true" />}<span className={styles.textLabel}>{copies}</span>
         </button>
       ) : null}
       <button type="button" className={`${styles.button} ${styles.wide} ${styles.more}`} aria-label={t("moreActions")} title={t("moreActions")}
@@ -147,7 +160,7 @@ export function PublicSiteActions({ title, titleNamed, share = true, shareLabel,
         onClick={() => (sheetOpen ? closeSheet() : setOpen("sheet"))} data-site-sheet-toggle>
         <HamburgerIcon size="regular" aria-hidden="true" />
       </button>
-      {open === "share" ? <PublicSiteSharePanel link={link} title={title} titleNamed={titleNamed} heading={shareLabel} /> : null}
+      {open === "share" ? <PublicSiteSharePanel link={link} title={title} titleNamed={titleNamed} pictured={pictured} heading={shareLabel} /> : null}
       {open === "duplicate" ? (
         <div className={styles.menu} role="menu" aria-label={t("duplicateTo")} data-site-menu="duplicate">
           <div className={styles.menuLabel}>{t("duplicateTo")}</div>
@@ -159,6 +172,8 @@ export function PublicSiteActions({ title, titleNamed, share = true, shareLabel,
                   {workspace.name}
                 </button>
               ))}
+          {take ? <button type="button" role="menuitem" className={styles.item} disabled={duplicating} onClick={() => setOpen("take-elsewhere")} data-site-take-elsewhere>
+            <Download size="small" aria-hidden="true" />{t("takeElsewhere")}</button> : null}
           {duplicating ? <div className={styles.menuNote} role="status">{t("duplicating")}</div> : null}
           {failure ? <div className={styles.menuNote} role="alert" data-error>{failure}</div> : null}
         </div>
@@ -193,9 +208,9 @@ export function PublicSiteActions({ title, titleNamed, share = true, shareLabel,
                     <Search size="regular" aria-hidden="true" /><span>{t("searchShort")}</span>
                   </button>
                 ) : null}
-                {duplicate ? (
+                {duplicate || take ? (
                   <button type="button" role="menuitem" className={styles.sheetItem} onClick={() => void openDuplicate()}>
-                    <Copy size="regular" aria-hidden="true" /><span>{t("duplicate")}</span>
+                    {take ? <Download size="regular" aria-hidden="true" /> : <Copy size="regular" aria-hidden="true" />}<span>{copies}</span>
                   </button>
                 ) : null}
                 <button type="button" role="menuitem" className={styles.sheetItem} onClick={() => setOpen("sheet-more")}>
@@ -214,6 +229,7 @@ export function PublicSiteActions({ title, titleNamed, share = true, shareLabel,
           </div>
         </>
       ) : null}
+      {taking ? <Suspense fallback={null}><TakeGuideWindow token={take} elsewhere={open === "take-elsewhere"} onClose={() => setOpen(null)} /></Suspense> : null}
     </div>
   );
 }

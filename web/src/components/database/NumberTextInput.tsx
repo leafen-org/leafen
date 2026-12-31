@@ -2,11 +2,16 @@
 
 import { useState } from "react";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
-import { readTypedNumber } from "./numberFormat";
+import { plainDigitsText, readTypedNumber } from "./numberFormat";
 
 // Read as a number cell reads what is typed (readTypedNumber): "19,500", "₩19,500", "1 234,5".
 function parseNumberDraft(value: string): number | null | undefined {
   return readTypedNumber(value);
+}
+
+// With the person's decimal mark, so what the field opens with reads back as the number it holds.
+function shownNumber(value: unknown) {
+  return value == null || value === "" ? "" : plainDigitsText(String(value));
 }
 
 export function NumberTextInput({
@@ -27,7 +32,7 @@ export function NumberTextInput({
   /** Takes each number as it is typed, as a filter's field does, keeping what was typed ("1."). */
   live?: boolean;
 }) {
-  const source = value == null || value === "" ? "" : String(value);
+  const source = shownNumber(value);
   const [draftState, setDraftState] = useState({ source, draft: source });
   const draft = draftState.source === source ? draftState.draft : source;
 
@@ -44,7 +49,7 @@ export function NumberTextInput({
       return;
     }
     onChange(next);
-    const nextSource = next == null ? "" : String(next);
+    const nextSource = shownNumber(next);
     setDraftState({ source: nextSource, draft: nextSource });
   }
 
@@ -63,7 +68,7 @@ export function NumberTextInput({
         const next = live ? parseNumberDraft(raw) : undefined;
         if (next === undefined) return setDraft(raw);
         onChange(next);
-        setDraftState({ source: next == null ? "" : String(next), draft: raw });
+        setDraftState({ source: shownNumber(next), draft: raw });
       }}
       onBlur={() => commit()}
       onKeyDown={(e) => {

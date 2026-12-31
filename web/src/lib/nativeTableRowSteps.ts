@@ -5,19 +5,22 @@ import type { ContentGraph, GraphDataSource, GraphOperation, GraphRow } from "@/
 import { newId } from "@/lib/ids";
 import { graphChangeParts } from "@/lib/graphChangeParts";
 import { graphPositionBetween } from "@/lib/graphPosition";
-import { rowsWithinLimits } from "@/lib/nativeGraphAuthority";
+import { rowsWithinLimits, saveRowsShownAtOnce } from "@/lib/nativeGraphAuthority";
 import type { NativeTableProductAdapter, ValueChange } from "@/lib/nativeTableProductAdapter";
 import type { Session } from "@/types";
 import { newRowStart } from "@/lib/newRowStart";
 import { holdRowsGone, rowsDrawn, rowsHolderPage, withoutRows, withRowsAsDrawn } from "@/lib/rowsShownAtPress";
 import { sendRowTrash } from "@/lib/rowTrashKept";
 import type { PageGraphStore } from "@/lib/pageGraphStore";
-import { makeRowHere, makeRowsHere } from "@/lib/rowMadeHere";
+import { makeRowHere, makeRowsHere, rowFilledWith } from "@/lib/rowMadeHere";
+import { madeByReader } from "@/lib/databaseEditableAlone";
 import { sameHeld } from "@/lib/datesShownAhead";
 import { rowPlace } from "@/lib/rowPlaceKept";
 import { replaceItems, spliceItems } from "@/lib/rowsReplaced";
 import { saveViewShown, viewOrderStepWrite, type ViewOrderStep } from "@/lib/nativeRowMoveSteps";
 import { createTableRowCopies } from "@/lib/nativeTableRowCopies";
+import { createTableRowsPasted } from "@/lib/nativeTableRowsPasted";
+import { cutHere, cutRowAt, keepRowsAsTrashed, stepCutRowIn, type CutRowIn } from "@/lib/nativeTableCutRows";
 import { chooseAsAtUndo, chooseStepRows, keepChoiceForRedo } from "@/lib/stepRowChoice";
 
 /**
@@ -36,11 +39,13 @@ export type RowStep = { key: string; kind: "made" | "trashed" | "copied" | "disc
   /** Rows made, as they were made. */ made?: readonly GraphRow[];
   from?: readonly string[]; drawn?: readonly GraphRow[]; view?: ViewOrderStep; values?: readonly ValueChange[]; /** A row made's values its making may move (dates by its link). */ moves?: readonly string[];
   /** Rows a press keeps hidden until the server has them in the trash (useDatabaseRowActions): a step of them taken meanwhile lets them go first. */
-  letGo?: () => void };
+  letGo?: () => void;
+  /** What a paste brought in beside the rows it made (nativeTableRowsPasted.ts): those cut, each going back where it was, the database they came into, and what settles once all came. */
+  cut?: readonly CutRowIn[]; dataSourceId?: string; settled?: Promise<void> };
 
 /** A table's row steps: rows made, trashed and brought back, taken away as made, and duplicated. */
 export type TableRowSteps = Pick<NativeTableProductAdapter, "createRow" | "publishCreatedRow" | "fillCreatedRow" | "deleteRows" | "discardRow" | "rowsTrashed"
-  | "stepRows" | "duplicateRows"> & { makeRows: MakeRows };
+  | "stepRows" | "duplicateRows" | "putRowsIn"> & { makeRows: MakeRows };
 
 /**
  * Rows made after a row among its parent's, in order — each with the values
@@ -67,6 +72,8 @@ export type RowStepOptions = {
   recordRows?: RecordRows;
   /** The open page's graph store, where a step's rows show ahead of the server (holdRowsGone). */
   store?: PageGraphStore | null;
+  /** The workspace the page is in, which a page copied in from another goes to. */
+  workspaceId?: string | null;
 };
 
 /**
@@ -137,11 +144,13 @@ function withRowPlaced(shown: readonly GraphRow[], row: GraphRow) {
 // The rows a step last took to the trash with their sub-items, as drawn
 // then: the next step back brings them back so, at the press.
 const drawnWhenTrashed = new WeakMap<RowStep, readonly GraphRow[]>();
+// The rows a paste's cut brought in, as drawn when they were taken back out.
+const cutRowsDrawn = new Map<string, GraphRow>();
 // The hold a step's rows are shown by while its server half is on its way: the step taken again meanwhile (⌘Z
 // then ⌘⇧Z at once, the step landing as it is taken) lets it go, the rows shown one way at a time.
 const stepHolds = new WeakMap<RowStep, () => void>();
 
-export function createTableRowSteps({ graph, pageId, persist, rereadGraph, session, setGraph, setMessage, recordRows, store }: RowStepOptions): TableRowSteps {
+export function createTableRowSteps({ graph, pageId, persist, rereadGraph, session, setGraph, setMessage, recordRows, store, workspaceId }: RowStepOptions): TableRowSteps {
   // A step's rows leave for the trash, or come back as drawn, at the press,
   // shown so over every read of the page meanwhile (holdRowsGone); their
   // row pages are written behind, each read first — one already where the
@@ -174,7 +183,9 @@ export function createTableRowSteps({ graph, pageId, persist, rereadGraph, sessi
     const { drawn, shown, release } = showMoved(step, rowIds, trash);
     const chooseBack = () => choose?.();
     if (shown && !trash) chooseBack();
-    const sent = await sendRowTrash(session, rowIds, trash, { pageId: rowsHolderPage(graph, drawn, pageId), drawn }).catch(() => null);
+    // A paste taken back before all it brings came takes back all that did.
+    if (step.settled) { await step.settled; rowIds = step.rowIds; }
+    const sent = !rowIds.length ? "sent" : await sendRowTrash(session, rowIds, trash, { pageId: rowsHolderPage(graph, drawn, pageId), drawn }).catch(() => null);
     const reading = pageId && rereadGraph ? rereadGraph(pageId).catch(() => false) : null;
     if (sent === "kept") {
       release("kept");
@@ -188,6 +199,34 @@ export function createTableRowSteps({ graph, pageId, persist, rereadGraph, sessi
     return true;
   }
 
+  // The rows a paste brought in by a cut go back where they were cut from, or come in again (nativeTableCutRows.ts):
+  // another of this database's to its place in it, where its view keeps no order of its own.
+  async function stepCut({ cut = [], dataSourceId = "", view, settled }: RowStep, forward: boolean) {
+    if (!session || !cut.length && !settled) return true;
+    const show = () => {
+      const elsewhere = cut.filter((one) => !cutHere(one, dataSourceId)).map(({ rowId }) => rowId);
+      if (!store || !elsewhere.length) return null;
+      const drawn = forward ? elsewhere.flatMap((id) => cutRowsDrawn.get(id) ?? []) : rowsDrawn(store, elsewhere);
+      if (!forward) for (const row of drawn) cutRowsDrawn.set(row.id, row);
+      return holdRowsGone(store, drawn, forward, true);
+    };
+    let release = show();
+    await settled;
+    release ??= show();
+    let refused = false;
+    for (const one of forward ? cut : [...cut].reverse()) {
+      if (!cutHere(one, dataSourceId)) await stepCutRowIn(session, one, dataSourceId, forward).catch(() => { refused = true; });
+      else if (!view && "dataSourceId" in one.from) {
+        const next = { ...graph.rows.find(({ id }) => id === one.rowId), ...cutRowAt(one, forward ? one.position : one.from.position) };
+        if (!await saveRowsShownAtOnce(graph, pageId, [next], persist, () => true, setGraph, session.user.id)) refused = true;
+      }
+    }
+    if (refused) setMessage(i18next.t("databaseView:status.undoChanged"), "default");
+    if (cut.length && pageId && rereadGraph) await rereadGraph(pageId).catch(() => false);
+    release?.(refused);
+    return true;
+  }
+
   // The title cell of a row drawn again, chosen once the table shows it: a
   // table's chosen cell is the one holding the focus.
   function chooseTitleOnceDrawn(rowId: string) {
@@ -196,8 +235,8 @@ export function createTableRowSteps({ graph, pageId, persist, rereadGraph, sessi
       `[data-table-row-id="${CSS.escape(rowId)}"] > [data-table-cell][data-title="true"]`)?.focus({ preventScroll: true }));
   }
 
-  // ⌘Z takes a row made here to the trash only as it was left: one changed
-  // since by someone else stays, the table saying so, and a paste's others go.
+  // ⌘Z takes a row made here to the trash only as it was left, or as the server filled it from its template
+  // (rowFilledWith): one changed since by someone else stays, the table saying so, and a paste's others go.
   async function stepRows(step: RowStep, forward: boolean) {
     // ⌘Z brings trashed rows back chosen; ⌘⇧Z gives back what was chosen at that ⌘Z (stepRowChoice.ts).
     if (step.kind === "trashed") {
@@ -227,18 +266,21 @@ export function createTableRowSteps({ graph, pageId, persist, rereadGraph, sessi
     if (step.kind === "copied") {
       const view = step.view && viewOrderStepWrite(graph, step.view, forward);
       if (view) void saveViewShown({ graph, pageId, persist, setGraph }, view).catch(() => false);
+      const cuts = stepCut(step, forward), both = (moved: Promise<boolean>) => Promise.all([moved, cuts]).then((done) => done.every(Boolean));
       if (!forward) keepChoiceForRedo(step);
-      else if (chooseAsAtUndo(step)) return moveRows(step, step.rowIds, false);
+      else if (chooseAsAtUndo(step)) return both(moveRows(step, step.rowIds, false));
       const moved = moveRows(step, step.rowIds, !forward, () => chooseStepRows(step.rowIds));
       if (!forward && step.from?.length) chooseStepRows(step.from);
-      return moved;
+      return both(moved);
     }
     // A row made again with ⌘⇧Z is chosen as it shows.
     if (forward) return moveRows(step, step.rowIds, false, () => chooseStepRows(step.rowIds));
     const people = new Set(graph.properties.filter(({ id, type }) => VALUES_SET_BY_PEOPLE.has(type) && !step.moves?.includes(id)).map(({ id }) => id));
     const asMade = (step.made ?? []).filter(({ id, values }) => {
-      const shown = graph.rows[rowPlace(graph.rows, id)];
-      return shown && Object.keys({ ...values, ...shown.values }).every((propertyId) => !people.has(propertyId) || sameHeld(shown.values[propertyId], values[propertyId]));
+      const shown = graph.rows[rowPlace(graph.rows, id)], filled = rowFilledWith(id);
+      const asMadeWith = (propertyId: string) => sameHeld(shown.values[propertyId], values[propertyId])
+        || Boolean(filled?.[propertyId]) && sameHeld(shown.values[propertyId], filled?.[propertyId]);
+      return shown && Object.keys({ ...values, ...shown.values }).every((propertyId) => !people.has(propertyId) || asMadeWith(propertyId));
     }).map(({ id }) => id);
     if (asMade.length < step.rowIds.length) setMessage(i18next.t("databaseView:status.undoChanged"), "default");
     return !asMade.length || moveRows(step, asMade, true);
@@ -270,7 +312,7 @@ export function createTableRowSteps({ graph, pageId, persist, rereadGraph, sessi
       const [row] = rowsWithinLimits(graph, [{ id: newId(), dataSourceId: source.id, subitemParentId: parentId, position: before,
         values: { [title.id]: { type: "title", value: "" }, ...start?.values, ...seeded, ...values } as GraphRow["values"] }]);
       const parent = parentId && subitemPair ? { [subitemPair.parentPropertyId]: { type: "relation" as const, value: [parentId] } } : {};
-      return { row, shown: { ...row, values: { ...row.values, ...parent }, hasContent: false, ...(start ? { icon: start.icon, iconType: start.iconType } : {}) } as GraphRow };
+      return { row, shown: { ...row, values: { ...row.values, ...parent }, hasContent: false, ...start?.look } as GraphRow };
     });
     const ids = made.map(({ shown }) => shown.id);
     return { rows: made.map(({ shown }) => shown), make() {
@@ -334,12 +376,14 @@ export function createTableRowSteps({ graph, pageId, persist, rereadGraph, sessi
       // keeps the row, and takes a row typed in under the table away).
       // A sub-item is made naming its parent, which its page shows it with: told without, ⌘Z took the name for someone else's change and left the row.
       const nested: GraphRow["values"] = parentId && subitemPair ? { [subitemPair.parentPropertyId]: { type: "relation", value: [parentId] } } : {};
-      if (!opensPage) recordRowMade(recordRows, { ...row, values: { ...row.values, ...nested } }, saved);
+      // One its database's reader makes is none: taking it back is a change of the database.
+      const theirs = madeByReader(graph, source.id);
+      if (!opensPage && !theirs.editableForMe) recordRowMade(recordRows, { ...row, values: { ...row.values, ...nested } }, saved);
       // A page opening next opens from what is kept here.
       if (opensPage) await pageReady;
       if (!isCurrent()) return null;
       // An empty page, under its parent in the sub-item relations, which name it in theirs too.
-      const shown: GraphRow = { ...row, hasContent: false, ...(start ? { icon: start.icon, iconType: start.iconType } : {}) };
+      const shown: GraphRow = { ...row, ...theirs, hasContent: false, ...start?.look };
       if (parentId && subitemPair) {
         shown.values = { ...row.values, ...nested };
         setGraph((current) => ({ ...current, rows: current.rows.map((candidate) => {
@@ -357,8 +401,10 @@ export function createTableRowSteps({ graph, pageId, persist, rereadGraph, sessi
       if (published) alongside?.(published);
       return published;
     },
-    rowsTrashed: recordRows ? (rowIds, drawn, letGo) => recordRows({ key: `rows/trashed/${newId()}`, kind: "trashed", rowIds: [...rowIds],
-      ...(drawn?.length ? { drawn } : {}), ...(letGo ? { letGo } : {}) }) : undefined,
+    rowsTrashed: recordRows ? (rowIds, drawn, letGo) => {
+      keepRowsAsTrashed(drawn ?? []);
+      return recordRows({ key: `rows/trashed/${newId()}`, kind: "trashed", rowIds: [...rowIds], ...(drawn?.length ? { drawn } : {}), ...(letGo ? { letGo } : {}) });
+    } : undefined,
     stepRows,
     // The rows leave the table at the press (a
     // press answers on the next frame — they stayed until the server had
@@ -388,5 +434,6 @@ export function createTableRowSteps({ graph, pageId, persist, rereadGraph, sessi
       if (!await persist([{ kind: "deleteRow", rowDeletion: { id: rowId } }])) { setGraph(withRowsAsDrawn(drawn)); drop?.(); }
     },
     ...createTableRowCopies({ graph, pageId, persist, rereadGraph, session, setGraph, setMessage, recordRows }),
+    ...createTableRowsPasted({ graph, pageId, persist, rereadGraph, session, setGraph, setMessage, recordRows, workspaceId }),
   };
 }

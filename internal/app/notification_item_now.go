@@ -133,17 +133,28 @@ func databasePersonLinesNow(app core.App, notices []noticeNow) {
 	// The people the lines name are read once for all of them, not a
 	// statement a notice (2026-12-14: an inbox window of 50 notices naming
 	// the same person read their name 50 times).
-	everyone := []string{}
-	for _, line := range stored {
-		everyone = append(everyone, peopleInValue([]byte(line.Value.String))...)
+	// The people the lines name are read once for all of a workspace's.
+	people := map[string][]string{}
+	workspaceOf := func(row, property string) string {
+		if indexes := wanted[wantedLine{row: row, property: property}]; len(indexes) > 0 {
+			return notices[indexes[0]].WorkspaceID
+		}
+		return ""
 	}
-	names := databasePersonNames(app, everyone)
+	for _, line := range stored {
+		workspaceID := workspaceOf(line.RowID, line.PropertyID)
+		people[workspaceID] = append(people[workspaceID], peopleInValue([]byte(line.Value.String))...)
+	}
+	names := make(map[string]map[string]string, len(people))
+	for workspaceID, everyone := range people {
+		names[workspaceID] = databasePersonNames(app, workspaceID, everyone)
+	}
 	for _, line := range stored {
 		indexes := wanted[wantedLine{row: line.RowID, property: line.PropertyID}]
 		if len(indexes) == 0 {
 			continue
 		}
-		words, spans := databasePersonLineNamed(line.Name, peopleInValue([]byte(line.Value.String)), names)
+		words, spans := databasePersonLineNamed(line.Name, peopleInValue([]byte(line.Value.String)), names[workspaceOf(line.RowID, line.PropertyID)])
 		for _, index := range indexes {
 			*notices[index].Preview, *notices[index].Spans = words, spans
 		}
@@ -151,25 +162,19 @@ func databasePersonLinesNow(app core.App, notices []noticeNow) {
 }
 
 // databasePersonLine is a person property's line in a notice: its name,
-// then each person it names as a mention, "Owner: @Ada, @Grace", in
-// words and in spans.
-func databasePersonLine(app core.App, propertyName string, people []string) (string, string) {
-	return databasePersonLineNamed(propertyName, people, databasePersonNames(app, people))
+// then each of the workspace's people it names as a mention, "Owner: @Ada,
+// @Grace", in words and in spans.
+func databasePersonLine(app core.App, workspaceID, propertyName string, people []string) (string, string) {
+	return databasePersonLineNamed(propertyName, people, databasePersonNames(app, workspaceID, people))
 }
 
-// databasePersonNames names the people, by their IDs.
-func databasePersonNames(app core.App, people []string) map[string]string {
-	names := map[string]string{}
-	if ids := personIDsAsAny(uniqueStrings(people)); len(ids) > 0 {
-		found := []struct {
-			ID   string `db:"id"`
-			Name string `db:"name"`
-		}{}
-		// dropped read: the notice's words only; unread, its people go unnamed.
-		_ = queryAll(app.DB().Select("id", accountNameSQL("users")+" AS name").From("users").Where(dbx.In("id", ids...)).Build(), &found)
-		for _, person := range found {
-			names[person.ID] = person.Name
-		}
+// databasePersonNames names, by their IDs, those of the people a value holds
+// who are the workspace's, as a mention names them.
+func databasePersonNames(app core.App, workspaceID string, people []string) map[string]string {
+	names, err := personMentionNames(app, workspaceID, people)
+	// dropped read: the notice's words only; unread, its people go unnamed.
+	if err != nil {
+		return nil
 	}
 	return names
 }
@@ -177,10 +182,16 @@ func databasePersonNames(app core.App, people []string) map[string]string {
 // databasePersonLineNamed is databasePersonLine of people already named.
 func databasePersonLineNamed(propertyName string, people []string, names map[string]string) (string, string) {
 	spans := []graphTextSpan{{Text: strings.TrimSpace(propertyName) + ": "}}
-	for index, userID := range people {
-		if index > 0 {
+	named := false
+	for _, userID := range people {
+		// Someone the workspace has no name for has none to say.
+		if names[userID] == "" {
+			continue
+		}
+		if named {
 			spans = append(spans, graphTextSpan{Text: ", "})
 		}
+		named = true
 		spans = append(spans, graphTextSpan{Text: "@" + names[userID], Mention: "person", UserID: userID})
 	}
 	words := strings.Builder{}
@@ -188,16 +199,6 @@ func databasePersonLineNamed(propertyName string, people []string, names map[str
 		words.WriteString(span.Text)
 	}
 	return notificationLinePlain(words.String()), encodeNotificationLineSpans(spans)
-}
-
-func personIDsAsAny(people []string) []any {
-	ids := make([]any, 0, len(people))
-	for _, id := range people {
-		if strings.TrimSpace(id) != "" {
-			ids = append(ids, id)
-		}
-	}
-	return ids
 }
 
 // automationNoticeItemsNow names, under an automation's message in the app's

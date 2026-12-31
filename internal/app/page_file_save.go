@@ -85,6 +85,7 @@ func registerPageFileSaveRoutes(event *core.ServeEvent) {
 	limit := requestBodyLimit(4096)
 	event.Router.PUT(apiRoot+"/pages/{pageId}/blocks/{blockId}/file", savePageBlockFileRoute).Bind(limit)
 	event.Router.PUT(apiRoot+"/pages/{pageId}/blocks/{blockId}/file-attach", attachPageBlockFileRoute).Bind(limit)
+	event.Router.DELETE(apiRoot+"/pages/{pageId}/blocks/{blockId}/file-attach", letGoOfPageBlockFileRoute).Bind(limit)
 	event.Router.POST(apiRoot+"/pages/{pageId}/blocks/{blockId}/file-copy", copyPageBlockFileRoute).Bind(limit)
 	event.Router.PUT(apiRoot+"/pages/{pageId}/blocks/{blockId}/file-open", openPageBlockFileRoute).Bind(limit)
 	event.Router.DELETE(apiRoot+"/pages/{pageId}/blocks/{blockId}/file-open", closePageBlockFileRoute).Bind(limit)
@@ -446,7 +447,8 @@ func savePageBlockFileRoute(event *core.RequestEvent) error {
 		return answer
 	}
 	if err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodePageFileSaveInvalid, "The file couldn't be saved here.")
+		status, code, message := refusalAnswer(event, http.StatusBadRequest, errorCodePageFileSaveInvalid, "The file couldn't be saved here.", err)
+		return apiError(event, status, code, message)
 	}
 	return event.JSON(http.StatusOK, pageFileVersionOf(block.ID, saved))
 }

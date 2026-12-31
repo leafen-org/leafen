@@ -18,11 +18,12 @@
     "legalHoldError": "Riƙon doka mai aiki yana kare wannan shafin, don haka ba za a iya goge shi ba. Za a iya goge shi da zarar an saki riƙon.",
     "legalHoldErrorDatabase": "Wani riƙon doka mai aiki yana kare wannan rumbun bayanai, don haka ba za a iya goge shi ba. Za a iya goge shi da zarar an saki riƙon.",
     "deletePage": "A goge wannan shafin har abada?",
+    "deletePageDetail": "Za a riƙe shi na kwanaki 30, bayan haka ba za a taɓa iya dawo da shi ba. Kafin lokacin, fayilolinsa za su ci gaba da ɗaukar sararin ajiya. Kuna iya maido da shi ko goge shi nan take a Saituna → Tsaro → Riƙe bayanai.",
     "restoreToPrivate": "A maido da wannan shafin?",
     "restoreToPrivateDetail": "An goge babban shafinsa, don haka shafin zai koma cikin shafukanku na sirri, kuma za a cire tsoffin izininsa."
   },
   "toast": {
-    "deletedForever": "An goge har abada",
+    "deletedForever": "An goge har abada. Za a riƙe shafin na kwanaki 30, bayan haka ba za a taɓa iya dawo da shi ba.",
     "couldntDelete": "An kasa goge shafin",
     "couldntRestore": "An kasa maido da shafin",
     "deletingAlready": "An riga an fara goge wannan shafin har abada. Zai bar Kwandon shara da zarar an gama.",
@@ -71,5 +72,6 @@
     "removeChoice": "Cire {{name}}"
   },
   "deleteForeverNotAllowed": "Goge wannan shafin har abada yana buƙatar izinin da ba ku da shi.",
-  "restoreNotAllowed": "Maido da wannan shafi yana buƙatar izinin gyara. Ku roƙi wanda zai iya gyara shi ya maido da shi."
+  "restoreNotAllowed": "Maido da wannan shafi yana buƙatar izinin gyara. Ku roƙi wanda zai iya gyara shi ya maido da shi.",
+  "restorePlaceNotAllowed": "Maido da wannan shafin yana buƙatar izinin gyara a sararin ƙungiyarsa. Ku nemi wanda zai iya gyara sararin ƙungiyar ya maido da shi."
 }

@@ -1,4 +1,5 @@
 import { formatFileSize } from "@/components/database/files";
+import { spansWordsAsRead } from "@/lib/closedMentions";
 import type { TextSpan } from "@/lib/types";
 import type { PageHistoryBlock } from "@/pageHistoryWire.generated";
 
@@ -12,9 +13,7 @@ function contentValue(content: Record<string, unknown>, key: string) {
 export const FILE_BLOCK_TYPES = new Set(["file", "image", "pdf", "video", "audio"]);
 
 function spansText(value: unknown) {
-  return Array.isArray(value)
-    ? value.map((span) => typeof span === "object" && span !== null && "text" in span ? String(span.text ?? "") : "").join("").trim()
-    : "";
+  return Array.isArray(value) ? spansWordsAsRead(value).trim() : "";
 }
 
 /** A simple table row's cells, each as its text. */

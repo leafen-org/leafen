@@ -23,21 +23,25 @@ type databaseRowPropertyKeys struct {
 	dataSourceID string
 	byID         map[string]databaseRowPageProperty
 	byName       map[string][]databaseRowPageProperty
+	closed       map[string]bool
 	public       *notionPropertyIDs
 }
 
-func newDatabaseRowPropertyKeys(app core.App, writerID, dataSourceID string, properties []databaseRowPageProperty) (*databaseRowPropertyKeys, error) {
+func newDatabaseRowPropertyKeys(app core.App, writerID string, authority databaseRowPageAuthority, properties []databaseRowPageProperty) (*databaseRowPropertyKeys, error) {
 	keys := &databaseRowPropertyKeys{
-		app: app, dataSourceID: dataSourceID,
+		app: app, dataSourceID: authority.DataSourceID,
 		byID:   make(map[string]databaseRowPageProperty, len(properties)),
-		byName: make(map[string][]databaseRowPageProperty, len(properties)),
+		byName: make(map[string][]databaseRowPageProperty, len(properties)), closed: map[string]bool{},
 	}
 	for _, property := range properties {
 		keys.byID[property.ID] = property
 	}
-	named, _, err := propertiesNamedTo(app, writerID, properties, func(property databaseRowPageProperty) string { return property.ID })
+	named, closed, err := propertiesNamedTo(app, writerID, authority.RowID, properties, func(property databaseRowPageProperty) string { return property.ID })
 	for _, property := range named {
 		keys.byName[property.Name] = append(keys.byName[property.Name], property)
+	}
+	for _, property := range closed {
+		keys.closed[property.ID] = true
 	}
 	return keys, err
 }
@@ -48,7 +52,7 @@ func loadDatabaseRowPropertyKeys(app core.App, writerID string, authority databa
 	if err != nil {
 		return nil, err
 	}
-	return newDatabaseRowPropertyKeys(app, writerID, authority.DataSourceID, properties)
+	return newDatabaseRowPropertyKeys(app, writerID, authority, properties)
 }
 
 // property is the one a key names, by its own ID, its public ID, or its name.
@@ -93,7 +97,9 @@ func databaseRowValuesByID[V any](keys *databaseRowPropertyKeys, field string, g
 		if err != nil {
 			return nil, err
 		}
-		if first, twice := keyed[property.ID]; twice {
+		if first, twice := keyed[property.ID]; twice && keys.closed[property.ID] {
+			return nil, propertyAccessDeniedError()
+		} else if twice {
 			return nil, refuse(errDatabaseRowPageValuesInvalid, "%s.%s and %s.%s name the same property, %q: give it once",
 				field, first, field, key, property.Name)
 		}

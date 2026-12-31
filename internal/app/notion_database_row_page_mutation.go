@@ -282,7 +282,7 @@ func updateNotionDatabaseRowPageRest(
 	}
 	err := writeNotionDatabaseRowPageValues(
 		event.Request.Context(), ygo, admission.Identity, admission.Authority,
-		"notion-public-row-update:"+newDiagnosticReference(), false,
+		"notion-public-row-update:"+newDiagnosticReference(), "", false,
 		func(txApp core.App, current notionDatabaseRowPageAuthorization) (notionRequestProperties, error) {
 			return notionRowRequestValues(txApp, current, input.Properties)
 		},

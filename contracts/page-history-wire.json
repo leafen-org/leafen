@@ -133,6 +133,7 @@
         { "goName": "DataSourceID", "jsonName": "dataSourceId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Sources", "jsonName": "sources", "goType": "[]pageHistoryDatabaseWire", "tsType": "PageHistoryDatabase[]", "optional": true },
         { "goName": "VersionTitle", "jsonName": "versionTitle", "goType": "string", "tsType": "string", "optional": true, "description": "An inline database's name as the version had it, where that differs from its name now (title), which its preview shows and compares." },
+        { "goName": "Closed", "jsonName": "closed", "goType": "bool", "tsType": "boolean", "optional": true, "description": "The database this one links is closed to the reader: it has no name, properties, rows or views." },
         { "goName": "RowOrders", "jsonName": "rowOrders", "goType": "map[string][]string", "tsType": "Record<string, string[]>", "optional": true, "description": "The rows, by their ids, in the order each view shows them, by the view's id, where that isn't the order they come in." }
       ]
     },
@@ -193,7 +194,7 @@
         { "goName": "ConnectionName", "jsonName": "connectionName", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "ConnectionKind", "jsonName": "connectionKind", "goType": "string", "tsType": "\"integration\" | \"agent\"", "optional": true },
         { "goName": "CreatedAt", "jsonName": "createdAt", "goType": "int64", "tsType": "number" },
-        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"edited\" | \"moved\" | \"typeChanged\" | \"renamed\" | \"pageEdited\" | \"databaseEdited\" | \"propertyChanged\" | \"viewCreated\" | \"rowAdded\" | \"rowEdited\" | \"rowRemoved\"" },
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"edited\" | \"moved\" | \"typeChanged\" | \"commented\" | \"renamed\" | \"pageEdited\" | \"databaseEdited\" | \"propertyChanged\" | \"viewCreated\" | \"rowAdded\" | \"rowEdited\" | \"rowRemoved\"" },
         { "goName": "BlockID", "jsonName": "blockId", "goType": "string", "tsType": "string" },
         { "goName": "BlockType", "jsonName": "blockType", "goType": "string", "tsType": "string" },
         { "goName": "FromType", "jsonName": "fromType", "goType": "string", "tsType": "string" },
@@ -266,6 +267,8 @@
         { "goName": "Receipt", "jsonName": "receipt", "goType": "pageHistoryRestoreReceipt", "tsType": "PageHistoryRestoreReceipt" },
         { "goName": "KeptDatabases", "jsonName": "keptDatabases", "goType": "[]string", "tsType": "string[]", "optional": true, "description": "Names of the data sources the restore left as they are now: a database of the version owned each then and links it now, as it belongs to another database since." },
         { "goName": "TrashedSubPages", "jsonName": "trashedSubPages", "goType": "[]string", "tsType": "string[]", "optional": true, "description": "The sub-pages made after the version, by id, which the restore moved to the trash: each comes back from there, and all of them with the page's version from before this restore." },
+        { "goName": "MovedSubPages", "jsonName": "movedSubPages", "goType": "[]string", "tsType": "string[]", "optional": true, "description": "The sub-pages the version held, by id, that have moved elsewhere since and that the person restoring couldn't move back: each stays where it is, and the restored page has no line of it." },
+        { "goName": "Kept", "jsonName": "kept", "goType": "[]pageHistoryRevertKept", "tsType": "PageHistoryRevertKept[]", "optional": true, "description": "What the restore left as it is, each beside its reason: notAllowed for what the person restoring may not change, and held for a sub-page another operation held. A sub-page is told by blockId; in field, a row by its id, a value by its row's id, /values. and its property's id, and a property of a database by properties. and its id. What the person may not even see is told nowhere." },
         { "goName": "Turning", "jsonName": "turning", "goType": "bool", "tsType": "boolean", "optional": true, "description": "Set while the page is still turning into what the version was, a wiki or a page, which goes on by itself: the page takes no edits until it is done, and reads as the version then." }
       ]
     },
@@ -276,7 +279,24 @@
         { "goName": "RequestID", "jsonName": "requestId", "goType": "string", "tsType": "string" },
         { "goName": "BaseRevision", "jsonName": "baseRevision", "goType": "int", "tsType": "number" },
         { "goName": "Connection", "jsonName": "connection", "goType": "bool", "tsType": "boolean", "optional": true },
-        { "goName": "Through", "jsonName": "through", "goType": "int64", "tsType": "number", "optional": true }
+        { "goName": "Through", "jsonName": "through", "goType": "int64", "tsType": "number", "optional": true },
+        { "goName": "Items", "jsonName": "items", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "Undoes", "jsonName": "undoes", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "DryRun", "jsonName": "dryRun", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "pageHistoryRevertCounts",
+      "tsName": "PageHistoryRevertCounts",
+      "fields": [
+        { "goName": "Values", "jsonName": "values", "goType": "int", "tsType": "number" },
+        { "goName": "Fields", "jsonName": "fields", "goType": "int", "tsType": "number" },
+        { "goName": "BlocksChanged", "jsonName": "blocksChanged", "goType": "int", "tsType": "number" },
+        { "goName": "BlocksRemoved", "jsonName": "blocksRemoved", "goType": "int", "tsType": "number" },
+        { "goName": "BlocksReturned", "jsonName": "blocksReturned", "goType": "int", "tsType": "number" },
+        { "goName": "RowsRemoved", "jsonName": "rowsRemoved", "goType": "int", "tsType": "number" },
+        { "goName": "RowsReturned", "jsonName": "rowsReturned", "goType": "int", "tsType": "number" },
+        { "goName": "RowNames", "jsonName": "rowNames", "goType": "[]string", "tsType": "string[]" }
       ]
     },
     {
@@ -285,7 +305,7 @@
       "fields": [
         { "goName": "BlockID", "jsonName": "blockId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Field", "jsonName": "field", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "Reason", "jsonName": "reason", "goType": "string", "tsType": "\"changedLater\" | \"holdsLaterBlocks\" | \"database\" | \"page\"" }
+        { "goName": "Reason", "jsonName": "reason", "goType": "string", "tsType": "\"changedLater\" | \"holdsLaterBlocks\" | \"database\" | \"notAllowed\" | \"page\" | \"held\"" }
       ]
     },
     {
@@ -295,7 +315,8 @@
         { "goName": "Page", "jsonName": "page", "goType": "pageResponse", "tsType": "Page" },
         { "goName": "Receipt", "jsonName": "receipt", "goType": "pageHistoryRestoreReceipt", "tsType": "PageHistoryRestoreReceipt" },
         { "goName": "Reverted", "jsonName": "reverted", "goType": "int", "tsType": "number" },
-        { "goName": "Kept", "jsonName": "kept", "goType": "[]pageHistoryRevertKept", "tsType": "PageHistoryRevertKept[]" }
+        { "goName": "Kept", "jsonName": "kept", "goType": "[]pageHistoryRevertKept", "tsType": "PageHistoryRevertKept[]" },
+        { "goName": "Counts", "jsonName": "counts", "goType": "pageHistoryRevertCounts", "tsType": "PageHistoryRevertCounts" }
       ]
     },
     {

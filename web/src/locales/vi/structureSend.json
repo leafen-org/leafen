@@ -12,5 +12,7 @@
   "sendFailed": "Không thể gửi. Vui lòng thử lại.",
   "cantSee": "Không thể mở",
   "willShare": "Khi gửi, nội dung này sẽ được chia sẻ với {{name}}",
+  "willLetComment": "Khi gửi, {{name}} sẽ có thể bình luận trên trang này",
+  "willLetEdit": "Khi gửi, {{name}} sẽ có thể chỉnh sửa trang này",
   "cantShare": "{{name}} không thể mở nội dung này và chỉ người có toàn quyền truy cập mới có thể chia sẻ. Hãy nhờ người có toàn quyền truy cập chia sẻ nội dung này."
 }

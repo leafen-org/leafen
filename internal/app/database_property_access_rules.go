@@ -58,7 +58,8 @@ type databasePropertyAccessTarget struct {
 func authorizeDatabasePropertyAccessEditor(app core.App, actorID, dataSourceID, propertyID string) (databasePropertyAccessTarget, error) {
 	target := databasePropertyAccessTarget{}
 	err := app.DB().NewQuery(`
-		SELECT [[source]].[[owner]], [[source]].[[workspace_id]], [[source]].[[page_id]], [[source]].[[wiki]], [[property]].[[type]]
+		SELECT [[source]].[[owner]], [[source]].[[workspace_id]], ` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + ` AS [[page_id]],
+			[[source]].[[wiki]], [[property]].[[type]]
 		FROM {{leafen_data_sources}} [[source]]
 		JOIN {{leafen_database_properties}} [[property]]
 			ON [[property]].[[data_source_id]] = [[source]].[[id]] AND [[property]].[[id]] = {:propertyId}
@@ -88,7 +89,7 @@ func loadDatabasePropertyAccessRule(app core.App, actorID, dataSourceID, propert
 	if err != nil {
 		return rule, err
 	}
-	if rule.FullAccess, err = loadDatabasePropertyAccessHolders(app, actorID, target.PageID); err != nil {
+	if rule.FullAccess, err = loadDatabasePropertyAccessHolders(app, actorID, target.PageID, dataSourceID); err != nil {
 		return rule, err
 	}
 	rules, err := loadDatabasePropertyAccessRules(app, []string{dataSourceID})
@@ -134,14 +135,12 @@ func setDatabasePropertyAccessRule(app core.App, actorID string, rule DatabasePr
 	if err := writeDatabasePropertyAccessRule(app, target, actorID, rule, empty, now); err != nil {
 		return "", false, err
 	}
+	if err := settleTypedFormulaNames(app, target.WorkspaceID); err != nil {
+		return "", false, err
+	}
 	// Search keeps a property's values only while no rule covers it.
-	if had == empty && databaseRowSearchIndexesType(target.PropertyType) {
-		if _, err := app.DB().NewQuery(`
-			INSERT INTO {{leafen_search_dirty}} ([[page_id]], [[workspace_id]], [[version]], [[enqueued_at]])
-			SELECT [[row_id]], [[workspace_id]], 1, {:now} FROM {{leafen_database_row_pages}} WHERE [[data_source_id]] = {:dataSourceId}
-			ON CONFLICT ([[page_id]]) DO UPDATE SET [[workspace_id]] = excluded.[[workspace_id]],
-				[[version]] = [[leafen_search_dirty]].[[version]] + 1, [[enqueued_at]] = excluded.[[enqueued_at]]
-		`).Bind(dbx.Params{"dataSourceId": rule.DataSourceID, "now": now}).Execute(); err != nil {
+	if had == empty {
+		if err := markDatabasePropertyRowsSearchDirty(app, rule.PropertyID); err != nil {
 			return "", false, err
 		}
 	}
@@ -295,8 +294,7 @@ func previewDatabasePropertyAccess(app core.App, actorID, dataSourceID, property
 		reader.setReads(reads)
 	}
 	if reader == nil || !reader.restricted(dataSourceID, propertyID) {
-		role, err := (&databasePropertyAccessReader{app: app, readerID: personID, pages: map[string]string{},
-			roles: map[string]pageAccessRole{}}).role(dataSourceID, "")
+		role, err := databaseSourceRoleOf(app, personID, dataSourceID)
 		if err != nil {
 			return DatabasePropertyAccessPreview{}, err
 		}
@@ -313,11 +311,13 @@ func previewDatabasePropertyAccess(app core.App, actorID, dataSourceID, property
 	return explainPropertyAccessPreview(app, target, dataSourceID, personID, reader, reader.rules[dataSourceID][propertyID], role, level)
 }
 
-func inheritedPropertyAccess(role pageAccessRole) string {
+func inheritedPropertyAccess(role databaseSourceRole) string {
 	switch {
-	case role >= pageAccessRoleEdit:
+	case role.ContentOnly:
+		return propertyAccessEditValues
+	case role.Role >= pageAccessRoleEdit:
 		return propertyAccessEdit
-	case role >= pageAccessRoleView:
+	case role.Role >= pageAccessRoleView:
 		return propertyAccessView
 	}
 	return propertyAccessNone

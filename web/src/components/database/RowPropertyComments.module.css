@@ -45,6 +45,15 @@
   border-block-end: 0;
 }
 
+/* A new comment kept while a discussion began there: its field under the
+   threads, its face and its words under theirs. */
+.popover:not([data-starting="true"], [data-row-discussions]) [data-comments-composer] {
+  margin-block-start: 12px;
+  margin-inline-start: 7px;
+  padding-block-end: 6px;
+  border-block-end: 0;
+}
+
 /* "💬 N" stands 4px past its line's end, 6px under its top, as a block's marks
    past its text; on a phone it ends its line (DatabaseRowPage .rowProperty). */
 .chipPlace {

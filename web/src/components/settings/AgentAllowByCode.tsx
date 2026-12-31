@@ -6,9 +6,11 @@ import { LeafenApiError, request } from "@/apiTransport";
 import { ConfirmCard } from "@/components/ConfirmActionDialog";
 import { joinSentences } from "@/lib/sentenceGap";
 import { useAgentMessengerLine } from "@/lib/agentMessengerLine";
+import { type AgentReach, reachPageIds, reachUndecided } from "@/lib/agentReach";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { AgentKeyLifetime } from "@/lib/heldKeyDays";
 import type { Session } from "@/types";
+import { AgentReachChoice, AgentReachPages } from "./AgentReachChoice";
 import { styles } from "./workspaceSettingsOverviewStyles";
 import { fromTo } from "../../../../shared-web/src/fromTo";
 
@@ -44,25 +46,26 @@ const MINUTE = 60_000;
  * with it, as the server judges it — and
  * until when — the day its key ends, the key life chosen above, or sooner
  * where they disconnect it; with no expiry, until they do —, then, where the messenger answers,
- * what it does there unasked (agentMessengerLine.ts), and to allow only a connection they started
+ * what it does there unasked (agentMessengerLine.ts; one kept to chosen pages has no way there), and to allow only a connection they started
  * themselves — the server's own sentences are Korean or English only
  * (2026-11-29: a Vietnamese screen's confirm read in English below its own
  * buttons).
  */
-function askWords(asked: Waiting, keyEnds: string, messengerLine: string, t: TFunction, now = Date.now()) {
+function askWords(asked: Waiting, reach: AgentReach, keyEnds: string, messengerLine: string, t: TFunction, now = Date.now()) {
   const address = asked.from;
   const place = !address ? t("agents.allowCodeAsk.placeUnknown")
     : asked.fromHidden ? t("agents.allowCodeAsk.placeHidden", { address })
       : asked.fromCountry ? t("agents.allowCodeAsk.placeCountry", { address, country: asked.fromCountry }) : address;
   const minutes = Math.floor(Math.max(0, now - asked.askedAt) / MINUTE);
   const screen = fromTo(t("sidebar:settings"), t("navAiConnections"), t("agents.connectedTitle"));
+  const lasts = keyEnds ? t("agents.allowCodeAsk.lasts", { screen, date: keyEnds }) : t("agents.allowCodeAsk.lastsNoExpiry", { screen });
   return {
     title: t("agents.allowCodeAsk.title", { name: asked.name, account: asked.account }),
     body: joinSentences([
       minutes < 1 ? t("agents.allowCodeAsk.fromJustNow", { place }) : t("agents.allowCodeAsk.fromMinutes", { place, count: minutes }),
-      keyEnds ? t(asked.guestOnly ? "agents.allowCodeAsk.effectGuest" : "agents.allowCodeAsk.effect", { screen, date: keyEnds })
-        : t(asked.guestOnly ? "agents.allowCodeAsk.effectGuestNoExpiry" : "agents.allowCodeAsk.effectNoExpiry", { screen }),
-      messengerLine,
+      ...(reach.chosen ? [t("agents.allowCodeAsk.effectKept"), lasts]
+        : [keyEnds ? t(asked.guestOnly ? "agents.allowCodeAsk.effectGuest" : "agents.allowCodeAsk.effect", { screen, date: keyEnds })
+          : t(asked.guestOnly ? "agents.allowCodeAsk.effectGuestNoExpiry" : "agents.allowCodeAsk.effectNoExpiry", { screen }), messengerLine]),
       t("agents.allowCodeAsk.own"),
     ]),
   };
@@ -84,10 +87,16 @@ export function agentRefusalText(failure: unknown, t: TFunction, fallback = "age
  * and what it would reach, and the confirm is their yes. The server decides
  * before it shows done, as for any permission; the press shows at once. The
  * key it gets lives as long as the key life chosen above says, as a text's
- * code's key does (2026-12-02: one allowed here for 30 days got a year).
+ * code's key does (2026-12-02: one allowed here for 30 days got a year), and
+ * it reaches what is chosen there, which the confirm shows and changes too.
  */
-export function AgentAllowByCode({ session, lifetime, keyEnds, onAllowed }: {
+export function AgentAllowByCode({ session, workspaceId, reach, onReach, lifetime, keyEnds, onAllowed }: {
   session: Session;
+  /** Null for someone in no workspace, who has no pages to choose. */
+  workspaceId: string | null;
+  /** What the agent reaches, chosen above. */
+  reach: AgentReach;
+  onReach(reach: AgentReach): void;
   /** Allowed: its agent connects at its next poll, which the screen showing it waits for. */
   onAllowed?: () => void;
   /** The key life chosen above, within the organization's days. */
@@ -99,6 +108,7 @@ export function AgentAllowByCode({ session, lifetime, keyEnds, onAllowed }: {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [waiting, setWaiting] = useState<Waiting | null>(null);
+  const [picking, setPicking] = useState(false);
   const [said, setSaid] = useState("");
   const [error, setError] = useState("");
   const messengerLine = useAgentMessengerLine();
@@ -121,11 +131,13 @@ export function AgentAllowByCode({ session, lifetime, keyEnds, onAllowed }: {
   }
 
   async function answer(asked: Waiting, allow: boolean) {
+    // Kept to chosen pages with none chosen, "허용" chooses them first.
+    if (allow && reachUndecided(reach)) return setPicking(true);
     setWaiting(null);
     setBusy(true);
     try {
       await request<void>("/mcp/device-connections/decide",
-        { method: "POST", body: JSON.stringify({ code: asked.code, allow, expiresIn: lifetime }) }, session);
+        { method: "POST", body: JSON.stringify({ code: asked.code, allow, expiresIn: lifetime, ...(allow ? { pageIds: reachPageIds(reach) } : {}) }) }, session);
       setCode("");
       setSaid(t(!allow ? "agents.allowCodeDeclined" : "agents.allowCodeAllowed",
         { name: asked.name }));
@@ -137,7 +149,7 @@ export function AgentAllowByCode({ session, lifetime, keyEnds, onAllowed }: {
     }
   }
 
-  const ask = waiting ? askWords(waiting, keyEnds, messengerLine, t) : null;
+  const ask = waiting ? askWords(waiting, reach, keyEnds, messengerLine, t) : null;
   return (
     <div className={styles.securityRow} data-agent-allow-code>
       <div className={styles.securityInstruction}>
@@ -155,9 +167,14 @@ export function AgentAllowByCode({ session, lifetime, keyEnds, onAllowed }: {
         {said ? <span role="status" data-agent-allow-code-said>{said}</span> : null}
         {error ? <div className={styles.errorText} role="alert">{error}</div> : null}
       </div>
-      {waiting && ask ? createPortal((
+      {/* The window that chooses the pages opens over no question: the question goes while it is open, and comes back with what was chosen. */}
+      {waiting && picking && reach.chosen ? <AgentReachPages session={session} reach={reach} listed={false} onChange={onReach}
+        picking onPicking={setPicking} /> : null}
+      {waiting && ask && !picking ? createPortal((
         // Only an answer closes it: "거절" declines, so the waiting agent hears so.
         <ConfirmCard required message={ask.title} detail={ask.body}
+          box={workspaceId === null ? undefined : <AgentReachChoice session={session} workspaceId={workspaceId} asked
+            reach={reach} onChange={onReach} picking={false} onPicking={setPicking} />}
           confirmLabel={t("agents.allowCodeAllow")} cancelLabel={t("agents.allowCodeDecline")}
           markers={{ dialog: { "data-agent-allow-code-ask": "" }, confirm: { "data-agent-allow-code-allow": "" } }}
           onAnswer={(choice) => void answer(waiting, choice !== null)} />

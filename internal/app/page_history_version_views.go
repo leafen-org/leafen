@@ -65,3 +65,30 @@ func pageHistoryVersionViews(
 	}
 	return views, len(views) > 0
 }
+
+// pageHistoryGoneSources are the sources of its own a version's database
+// had in the trash with their views (databaseTrashedWithViewsField), which
+// it showed no tab of then: the version draws none, nor names or counts
+// them, as the database does while they are there, though its block holds
+// them and their views with it. A version from before they went lists none
+// and shows them. A database left with no other keeps its first, whose
+// table it draws.
+func pageHistoryGoneSources(entry structuralBlockMetadata) []string {
+	gone := storedDatabaseListedSources(entry.Content, databaseTrashedWithViewsField)
+	if len(gone) == 0 {
+		return nil
+	}
+	content, read := pageHistoryDatabaseContent(entry)
+	own := content.ownDataSourceIDs()
+	if !read || len(own) == 0 || !slices.ContainsFunc(own, func(id string) bool { return !slices.Contains(gone, id) }) {
+		return nil
+	}
+	return gone
+}
+
+// pageHistoryShownSources are the sources of its own a version's database
+// showed then, in its order (pageHistoryGoneSources).
+func pageHistoryShownSources(entry structuralBlockMetadata, content databaseContainerBlockContent) []string {
+	gone := pageHistoryGoneSources(entry)
+	return slices.DeleteFunc(content.ownDataSourceIDs(), func(id string) bool { return slices.Contains(gone, id) })
+}

@@ -31,6 +31,8 @@ export const recordCacheMeta = {
   rowPage: (pageId: string) => `rowPage:${pageId}`,
   /** The database template changes written here that the server may not have yet (templateDraftSend.ts). */
   templateDrafts: () => "templateDrafts",
+  /** The changes the server answered in one minute, kept a while in turns (answeredLately.ts). */
+  answeredLately: (slot: number) => `answeredLately:${slot}`,
 } as const;
 
 export interface DatabaseRowCacheKeys {

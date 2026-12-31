@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"slices"
 )
 
 // The lists a migration's answers to its agent would carry grow with the
@@ -63,11 +64,15 @@ func notionMigrationFormatsLeftGroupsSaid(groups []notionMigrationReportGroup) [
 	return said
 }
 
+// notionMigrationDifferenceClosedNote says what a closed difference is.
+const notionMigrationDifferenceClosedNote = " One with closed true speaks of a property or page closed to this person, or was kept by a check from before checks kept that: " +
+	"its title and values are left out, not empty. leafen_notion_migration_verify checks again."
+
 // notionMigrationVerifyFixable reports whether the check's next asks the
 // agent to set a difference as Notion has it: one with no reason Leafen
-// knows, and a fix a tool makes.
+// knows, and a fix a tool makes, that its person may see.
 func notionMigrationVerifyFixable(difference notionMigrationVerifyDifference) bool {
-	return difference.Fix != "" && difference.Reason == notionMigrationVerifyUnexplained
+	return difference.Fix != "" && difference.Reason == notionMigrationVerifyUnexplained && !difference.Closed
 }
 
 // notionMigrationVerifyAnswered is a check as an answer carries it: of what
@@ -143,6 +148,9 @@ func fillNotionMigrationStatusList(
 			note = " The run checks itself against Notion at its end."
 		} else if remaining = verify.Remaining; verify.RemainingTotal > len(remaining) {
 			note = fmt.Sprintf(" The check keeps %d of the %d it found, those to fix first; check_groups counts them all.", len(remaining), verify.RemainingTotal)
+		}
+		if slices.ContainsFunc(remaining, func(difference notionMigrationVerifyDifference) bool { return difference.Closed }) {
+			note += notionMigrationDifferenceClosedNote
 		}
 		page := mcpAnswerWindowOf(listing, listing.List, remaining)
 		output.Differences, output.NextCursor, said = page.Items, page.NextCursor, page.said()

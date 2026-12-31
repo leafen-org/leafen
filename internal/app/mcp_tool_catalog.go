@@ -128,7 +128,7 @@ func readMCPCatalog(
 	}
 	err := app.DB().NewQuery(`
 		SELECT [[source]].[[id]], [[source]].[[owner]], [[source]].[[workspace_id]],
-			[[source]].[[page_id]], [[source]].[[title]]
+			` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + ` AS [[page_id]], [[source]].[[title]]
 		FROM {{leafen_data_sources}} AS [[source]]
 		WHERE [[source]].[[workspace_id]] = {:workspaceId} AND ` + databaseSourceNotTrashedSQL("[[source]].[[id]]") + where + `
 		ORDER BY [[source]].[[title]], [[source]].[[id]] LIMIT {:limit} OFFSET {:offset}

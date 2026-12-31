@@ -110,12 +110,25 @@ func (r *durableJobRunner) admitWorkspaceArchivePreprocessing(
 
 var errWorkspaceImportArchiveNotFresh = errors.New(errorCodeWorkspaceImportTargetNotFresh)
 
+// workspaceArchiveTargetNotFreshMessage says where an archive goes: a new
+// workspace has its welcome page already, unless made without it.
+const workspaceArchiveTargetNotFreshMessage = "A Leafen archive can only be imported into an empty workspace, " +
+	"and a new one has its welcome page: make one with skipDefaultPages true (POST /workspaces) and import it there."
+
+func init() {
+	for _, id := range []string{"POST /workspaces/{workspaceId}/imports/archive", "POST /workspaces/{workspaceId}/imports/archive/uploads"} {
+		nativeOperationNotes[nativeOperationShape(id)] = "The workspace is an empty one: a new one has its welcome page already, " +
+			"so make it with skipDefaultPages true (POST /workspaces). Pages and tables of other kinds go into any workspace by " +
+			"POST /workspaces/{workspaceId}/imports/batches."
+	}
+}
+
 // workspaceArchiveAdmissionAPIError answers an archive admission's refusal as
 // the archive routes always have.
 func workspaceArchiveAdmissionAPIError(event *core.RequestEvent, err error) error {
 	switch {
 	case errors.Is(err, errWorkspaceImportArchiveNotFresh):
-		return apiError(event, http.StatusConflict, errorCodeWorkspaceImportTargetNotFresh, "A Leafen archive can only be imported into an empty workspace.")
+		return apiError(event, http.StatusConflict, errorCodeWorkspaceImportTargetNotFresh, workspaceArchiveTargetNotFreshMessage)
 	case errors.Is(err, errWorkspaceImportRequestReused):
 		return apiError(event, http.StatusConflict, errorCodeWorkspaceImportRequestIDReused, "This request ID was used for a different import.")
 	}
@@ -143,8 +156,40 @@ func (r *durableJobRunner) startWorkspaceArchiveImport(
 	prepareUpload bool,
 	removeArchiveOnFailure bool,
 ) (string, bool, error) {
-	return r.startWorkspaceArchiveImportWithPeople(app, ownerID, workspaceID, requestID, jobID, upload, dlpScanner,
-		prepareUpload, removeArchiveOnFailure, nil, false, nil, nil)
+	return r.startWorkspaceArchiveImportOf(app, workspaceArchiveAdmission{
+		OwnerID: ownerID, WorkspaceID: workspaceID, RequestID: requestID, JobID: jobID,
+		Upload: upload, Scanner: dlpScanner, PrepareUpload: prepareUpload, RemoveOnFailure: removeArchiveOnFailure,
+	})
+}
+
+// workspaceArchiveAdmission is an archive to be imported: who by, where to,
+// and what comes with it.
+type workspaceArchiveAdmission struct {
+	OwnerID, WorkspaceID, RequestID, JobID string
+
+	Upload  workspaceImportArchiveUpload
+	Scanner organizationDLPContentScanner
+	// PrepareUpload says the archive is still in the parts it was uploaded in,
+	// and RemoveOnFailure that it goes with a refusal.
+	PrepareUpload, RemoveOnFailure bool
+	// Place is where it goes in a workspace that has pages, nil for an empty
+	// workspace (workspace_import_archive_place.go).
+	Place *workspaceImportArchivePlace
+	// Gate says when what it brings comes in shut: unless this server made it,
+	// where nothing is said. BringIn is what it is known by there, the job where
+	// nothing is said (pages_bring_in_gate.go).
+	Gate, BringIn string
+	// Part, Roles and Take come with a part of what someone shared
+	// (pages_bring_in_bring.go).
+	Part  int
+	Roles map[string]string
+	Take  []string
+	// People, KeepIDs, History and Access come with a workspace moved from
+	// another Leafen server (startWorkspaceArchiveImportWithPeople).
+	People  []workspaceImportPerson
+	KeepIDs bool
+	History *workspaceMoveHistorySource
+	Access  *workspaceMoveAccess
 }
 
 // startWorkspaceArchiveImportWithPeople is startWorkspaceArchiveImport for a
@@ -167,7 +212,19 @@ func (r *durableJobRunner) startWorkspaceArchiveImportWithPeople(
 	history *workspaceMoveHistorySource,
 	access *workspaceMoveAccess,
 ) (string, bool, error) {
-	removeArchive := removeArchiveOnFailure
+	return r.startWorkspaceArchiveImportOf(app, workspaceArchiveAdmission{
+		OwnerID: ownerID, WorkspaceID: workspaceID, RequestID: requestID, JobID: jobID,
+		Upload: upload, Scanner: dlpScanner, PrepareUpload: prepareUpload, RemoveOnFailure: removeArchiveOnFailure,
+		People: people, KeepIDs: keepIDs, History: history, Access: access, Gate: broughtGateOwn,
+	})
+}
+
+// startWorkspaceArchiveImportOf admits an archive as a job, or finds the one
+// its request made before (duplicate).
+func (r *durableJobRunner) startWorkspaceArchiveImportOf(app core.App, admission workspaceArchiveAdmission) (string, bool, error) {
+	ownerID, workspaceID, requestID, jobID := admission.OwnerID, admission.WorkspaceID, admission.RequestID, admission.JobID
+	upload, history, access := admission.Upload, admission.History, admission.Access
+	removeArchive := admission.RemoveOnFailure
 	defer func() {
 		if removeArchive {
 			_ = removeWorkspaceImportSourceFile(app.DataDir(), upload.StorageKey)
@@ -179,7 +236,7 @@ func (r *durableJobRunner) startWorkspaceArchiveImportWithPeople(
 			}
 		}
 	}()
-	requestHash := workspaceImportArchiveRequestHash(workspaceID, upload.SHA256)
+	requestHash := workspaceImportArchiveRequestHash(workspaceID, upload.SHA256, admission.Place)
 	if existing, loadErr := loadStoredJobByRequest(app, ownerID, requestID); loadErr == nil {
 		if existing.Kind != workspaceImportJobKind || existing.WorkspaceID != workspaceID || existing.RequestHash != requestHash {
 			return "", false, errWorkspaceImportRequestReused
@@ -188,7 +245,11 @@ func (r *durableJobRunner) startWorkspaceArchiveImportWithPeople(
 	} else if !errors.Is(loadErr, sql.ErrNoRows) {
 		return "", false, &workspaceImportAdmitError{stage: "archive-reconnect", err: loadErr}
 	}
-	if fresh, freshErr := workspaceImportArchiveTargetFresh(app, workspaceID); freshErr != nil {
+	if admission.Place != nil {
+		if err := authorizeWorkspaceImportArchivePlace(app, ownerID, workspaceID, *admission.Place); err != nil {
+			return "", false, err
+		}
+	} else if fresh, freshErr := workspaceImportArchiveTargetFresh(app, workspaceID); freshErr != nil {
 		return "", false, &workspaceImportAdmitError{stage: "archive-freshness-preflight", err: freshErr}
 	} else if !fresh {
 		return "", false, errWorkspaceImportArchiveNotFresh
@@ -197,36 +258,49 @@ func (r *durableJobRunner) startWorkspaceArchiveImportWithPeople(
 	identityReused := false
 	duplicate := false
 	chunkHashes, _ := json.Marshal([]string{upload.SHA256})
-	jobPayload := workspaceImportJobPayload{
+	admitted := workspaceImportJobPayload{
 		SchemaVersion: 1, Format: workspaceImportFormatNativeArchiveV2,
 		Title: "Leafen archive", Phase: workspaceImportPhaseArchivePrepare,
-		ArchivePrepareUpload: prepareUpload, People: people, PeopleNamed: len(people) > 0, KeepIDs: keepIDs, History: history, MoveAccess: access,
+		ArchivePrepareUpload: admission.PrepareUpload, ArchivePlace: admission.Place,
+		Gate: firstNonempty(admission.Gate, broughtGateUnlessSealed), BringIn: firstNonempty(admission.BringIn, jobID),
+		Part: admission.Part, Roles: admission.Roles, Take: admission.Take,
+		People: admission.People, PeopleNamed: len(admission.People) > 0, KeepIDs: admission.KeepIDs, History: history, MoveAccess: access,
 	}
 	err := app.RunInTransaction(func(txApp core.App) error {
 		currentAuthorization, authErr := authorizeWorkspace(txApp, ownerID, workspaceID, permissionWorkspaceWrite)
 		if authErr != nil {
 			return authErr
 		}
-		pageCount, err := workspaceArchiveTargetPages(txApp, workspaceID, false)
-		if err != nil {
+		if empty, err := workspaceArchiveTargetHolds(txApp, workspaceID, admitted, false, 0); err != nil {
 			return err
-		}
-		if pageCount != 0 {
+		} else if !empty {
 			targetNotFresh = true
 			return nil
 		}
-		if err := dlpScanner.requireCurrentPolicy(
+		if admission.Place != nil {
+			if err := authorizeWorkspaceImportArchivePlace(txApp, ownerID, workspaceID, *admission.Place); err != nil {
+				return err
+			}
+		}
+		if err := admission.Scanner.requireCurrentPolicy(
 			txApp,
 			currentAuthorization.Organization.OrganizationID,
 		); err != nil {
 			return err
 		}
-		bundleConnectionID, bundlePageIDs, err := workspaceBundleStagingConnection(txApp, ownerID, workspaceID)
-		if err != nil {
-			return err
+		bundleConnectionID, bundlePageIDs := "", false
+		if admission.Place == nil {
+			var err error
+			if bundleConnectionID, bundlePageIDs, err = workspaceBundleStagingConnection(txApp, ownerID, workspaceID); err != nil {
+				return err
+			}
 		}
-		jobPayload.BundleConnectionID, jobPayload.PageIDs = bundleConnectionID, bundlePageIDs
-		payload, err := json.Marshal(jobPayload)
+		admitted.BundleConnectionID, admitted.PageIDs = bundleConnectionID, bundlePageIDs
+		var gateErr error
+		if admitted.Gate, gateErr = admitBroughtGate(txApp, admitted.Gate, bundleConnectionID); gateErr != nil {
+			return gateErr
+		}
+		payload, err := jobPayload(txApp, admitted)
 		if err != nil {
 			return err
 		}
@@ -270,12 +344,15 @@ func (r *durableJobRunner) startWorkspaceArchiveImportWithPeople(
 				return err
 			}
 		}
-		if _, err := txApp.DB().NewQuery(`
-			INSERT INTO {{leafen_workspace_archive_import_targets}} ([[workspace_id]], [[job_id]], [[created]])
-			VALUES ({:workspaceId}, {:jobId}, {:created})
-		`).Bind(dbx.Params{"workspaceId": workspaceID, "jobId": jobID, "created": now.UnixMilli()}).Execute(); err != nil {
-			targetNotFresh = true
-			return refusedUnlessStorage(errWorkspaceImportArchiveTargetLease, err)
+		// An empty workspace waits for the one import it was given.
+		if admission.Place == nil {
+			if _, err := txApp.DB().NewQuery(`
+				INSERT INTO {{leafen_workspace_archive_import_targets}} ([[workspace_id]], [[job_id]], [[created]])
+				VALUES ({:workspaceId}, {:jobId}, {:created})
+			`).Bind(dbx.Params{"workspaceId": workspaceID, "jobId": jobID, "created": now.UnixMilli()}).Execute(); err != nil {
+				targetNotFresh = true
+				return refusedUnlessStorage(errWorkspaceImportArchiveTargetLease, err)
+			}
 		}
 		_, insertErr = txApp.DB().NewQuery(`
 			INSERT INTO {{leafen_workspace_import_sources}}
@@ -312,13 +389,18 @@ func (r *durableJobRunner) startWorkspaceArchiveImportWithPeople(
 	}
 	if !duplicate {
 		removeArchive = false
+		tellReplicaImportCame(app, append([]string{upload.StorageKey}, workspaceMoveSourceKeys(admitted, true)...)...)
 	}
 	r.notify()
 	return jobID, duplicate, nil
 }
 
-func workspaceImportArchiveRequestHash(workspaceID, archiveSHA string) string {
-	digest := sha256.Sum256([]byte(workspaceID + "\x00" + workspaceImportFormatNativeArchiveV2 + "\x00" + archiveSHA))
+func workspaceImportArchiveRequestHash(workspaceID, archiveSHA string, place *workspaceImportArchivePlace) string {
+	asked := workspaceID + "\x00" + workspaceImportFormatNativeArchiveV2 + "\x00" + archiveSHA
+	if place != nil {
+		asked += "\x00" + place.ParentPageID + "\x00" + place.TeamspaceID
+	}
+	digest := sha256.Sum256([]byte(asked))
 	return hex.EncodeToString(digest[:])
 }
 

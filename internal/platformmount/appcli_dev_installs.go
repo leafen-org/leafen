@@ -12,6 +12,7 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -98,11 +99,33 @@ func (state *devState) install(program Program, stderr io.Writer, said *bytes.Bu
 			path = strings.TrimSuffix(path, "on") + "address"
 		}
 	}
-	if err := state.call(devMaker, http.MethodPost, path, pack, nil); err != nil {
+	lets, err := state.letsAll(pack)
+	if err != nil {
+		return err
+	}
+	if err := state.call(devMaker, http.MethodPost, path+lets, pack, nil); err != nil {
 		return err
 	}
 	state.Slug, state.Installed, state.InstalledAt = manifest.Slug, manifest.Version, time.Now().UTC().Format(time.RFC3339)
 	return nil
+}
+
+// letsAll ticks every box the app's review has, as its maker tries it with all
+// it asks for. One of its details closed since has no box, and stays closed.
+func (state *devState) letsAll(pack []byte) (string, error) {
+	review := struct {
+		Boxes []struct {
+			Door string `json:"door"`
+		} `json:"boxes"`
+	}{}
+	if err := state.call(devMaker, http.MethodPost, "/a/_platform/api/apps/check", pack, &review); err != nil {
+		return "", err
+	}
+	lets := ""
+	for _, box := range review.Boxes {
+		lets += "&let=" + url.QueryEscape(box.Door)
+	}
+	return lets, nil
 }
 
 const (

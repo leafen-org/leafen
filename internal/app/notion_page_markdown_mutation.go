@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -69,6 +70,9 @@ func serveNotionPageMarkdownUpdate(
 	if err := bindNotionStrictJSON(event, &input); err != nil {
 		return notionBindRefused(event, err)
 	}
+	reading := notionAPIReadingOf(event.Request)
+	input.MarkdownVersion = reading.markdownVersion(input.MarkdownVersion)
+	reading.placedInsert(input.InsertContent)
 	if refused, err := refuseNotionTrashedEdit(event, authorization.Page.Page.Id, true, false, notionTrashedMarkdownEdit); refused {
 		return err
 	}
@@ -222,11 +226,21 @@ type pageMarkdownReplacement struct {
 	// BaseGraphRevision, when set, is the body's revision the writer read,
 	// which the write must still find; nil takes the body as it reads now.
 	BaseGraphRevision *int
+	// TextsRead, when set, are blocks' texts as the change was planned on
+	// them, read before the body is: an original's, changed through a copy
+	// on another page. What was typed in them since stays.
+	TextsRead map[string][]graphTextSpan
 	// SkipUnchanged leaves a body whose Markdown the change would not alter,
 	// and AfterUnread the body unread after the change, for a writer whose
 	// answer doesn't give it (on a long page a whole reading of its own).
 	SkipUnchanged, AfterUnread bool
-	Authorize                  func(core.App) (pageAuthorization, error)
+	// Upkeep writes the body as Leafen's own change, no one's edit
+	// (contentGraphMutationHooks.LeafenOwn).
+	Upkeep    bool
+	Authorize func(core.App) (pageAuthorization, error)
+	// Within, when set, goes with the change: it is done as the change is,
+	// or neither is. A write that changes nothing leaves it undone.
+	Within func(core.App) error
 	// SyncedOriginal, when set, lets a synced block reference holding blocks
 	// write them into its original on another page: that page's public ID
 	// and the admission its write takes (notion_page_markdown_synced_content.go).
@@ -243,6 +257,7 @@ type pageMarkdownReplacement struct {
 // tags hold and its inline code over lines on one (notionMarkdownVersion2Before),
 // so that the lines it writes read back as the blocks they came from.
 func (request pageMarkdownReplacement) readBefore(app core.App, before notionPageMarkdownProjection) notionPageMarkdownProjection {
+	before.Markdown, before.Lines = notionMarkdownDatesBefore(before.Markdown), notionMarkdownDatesBefore(before.Lines)
 	if markdown, lines := before.Markdown, before.Lines; request.Version2 {
 		// A body's "v2" lines are most often its Markdown, then read once.
 		if before.Markdown = notionMarkdownVersion2Before(markdown); lines == markdown {
@@ -260,7 +275,12 @@ func (request pageMarkdownReplacement) readBefore(app core.App, before notionPag
 	// The addresses of this server's pages the writer writes alone are their
 	// mentions, named as its reader names them; its paths read by what is here.
 	before.SitePages, before.Version1 = request.Reader.sitePages().knowingHere(app), !request.Version2 && request.Reader.APIForm
+	before.KeepsPages = request.Reader.KeepsPages
 	before.readings = newNotionMarkdownReadings()
+	if request.TextsRead != nil {
+		before.texts = maps.Clone(before.texts)
+		maps.Copy(before.texts, request.TextsRead)
+	}
 	return before
 }
 
@@ -348,7 +368,9 @@ func (p *pocketBaseYgoPersistence) replacePageMarkdownAsRead(
 	// What it makes before its blocks — the originals its references change,
 	// the full-page databases its tags ask for — waits for them to pass.
 	if len(synced) > 0 || len(plan.FullPageDatabases) > 0 {
-		if err := request.checkBeforeMaking(app, before, markdown, allowDeleting); err != nil {
+		// By the call's connection, which is asked now about what they send outside.
+		called := connectionNamedApp{App: app, connection: pageHistoryConnectionName(app, ctx)}
+		if err := request.checkBeforeMaking(called, before, markdown, allowDeleting); err != nil {
 			return result, err
 		}
 	}
@@ -394,18 +416,24 @@ func (p *pocketBaseYgoPersistence) replacePageMarkdownAsRead(
 		ExplicitStartBlockIDs: plan.StartBlockIDs,
 		// A changed line takes its block's text, its open suggestions kept;
 		// one left as it is, the pieces its line was read in.
-		ReplaceExistingText: true, KeepSuggestedText: true,
+		ReplaceExistingText: true, KeepSuggestedText: true, LiftedTexts: before.textsRead(plan.Operations),
 		TextPieces: plan.TextPieces, PagesAhead: notionMarkdownRenamedPages(plan.Renames),
 		// Its other steps place files in its operations and read the page
 		// back: search and the page's readers take what its operations named.
-		SearchFromNamedBlocks: true, StepsKeepGraph: true, RowsPassFence: request.BaseGraphRevision == nil,
+		SearchFromNamedBlocks: true, StepsKeepGraph: true, RowsPassFence: request.BaseGraphRevision == nil || request.TextsRead != nil,
 		PrepareInput: func(txApp core.App, current pageAuthorization, doc *crdt.Doc, input graphMutationInput) (graphMutationInput, error) {
 			return request.preparedBlocks(txApp, plan, current, doc, input)
 		},
-		Authorize: request.Authorize,
+		Authorize: request.Authorize, LeafenOwn: request.Upkeep, KeepsEditTime: request.Upkeep,
+		SuppressNotifications: request.Upkeep, SuppressAutomationEvents: request.Upkeep,
 		// The titles its tags give pages go with it (notion_page_markdown_sub_page_titles.go).
 		AfterApply: func(txApp core.App, current pageAuthorization, _ *crdt.Doc) error {
 			var err error
+			if request.Within != nil {
+				if err = request.Within(txApp); err != nil {
+					return err
+				}
+			}
 			if left, err = titleNotionMarkdownTagPages(txApp, request.PrincipalID, plan.Renames); err != nil || request.AfterUnread {
 				return err
 			}
@@ -542,6 +570,9 @@ func notionMarkdownJoinVersion2Blocks(first, second string) string {
 func notionPageMarkdownMutationError(event *core.RequestEvent, err error) error {
 	if isDLPPolicyDecisionError(err) {
 		return notionDLPPolicyError(event, err)
+	}
+	if refused, _ := childPageRefusalOf(err); refused != nil {
+		return notionCompatibilityError(event, refused.status, notionErrorRestrictedResource, refused.message)
 	}
 	requestError := &graphRequestError{}
 	if errors.As(err, &requestError) {

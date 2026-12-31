@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"leafen.org/leafen/internal/account"
+	"leafen.org/leafen/internal/nothingdone"
 )
 
 // A member who wanted to make a guest link in an app that takes no guests
@@ -169,6 +170,8 @@ func (service *Service) answerAsks(ctx context.Context, app *installed, about, s
 		said, by, stamp(appNow()), app.manifest.ID, about).Scan(&id); err != nil {
 		return
 	}
+	// Changed by what answers a row, which the file doesn't note (records.go).
+	nothingdone.Did(ctx)
 	asked, err := service.askerIDs(ctx, id)
 	if err != nil {
 		return
@@ -225,15 +228,19 @@ type guestAskView struct {
 	// Opens is what allowing it opens, told as an install's review tells it,
 	// for a part of the app's manifest that is opened there.
 	Opens []askedLine `json:"opens,omitempty"`
+	// Sends is what the app could send then, and where to (sendsOnceOpen).
+	Sends string `json:"sends,omitempty"`
 	// People are those who asked to use the app, whom allowing it gives it to.
 	People []chosenView `json:"people,omitempty"`
+	// AsksAgain is how many people allowing it here asks again (asks_again.go).
+	AsksAgain int `json:"asksAgain,omitempty"`
 }
 
 // guestAsksNamed are the requests named that are still there: one goes with
 // its app as that is removed. What each opens is told in the language given.
 func (service *Service) guestAsksNamed(ctx context.Context, ids []string, language string) ([]guestAskView, error) {
 	asks, blocked := []guestAskView{}, service.guestsBlocked(ctx)
-	answerers := map[string]string{}
+	answerers, again := map[string]string{}, service.countsAgain(ctx)
 	for _, id := range ids {
 		view, appID, about := guestAskView{ID: id}, "", ""
 		err := service.records().QueryRowContext(ctx, `SELECT answer, answered_by, answered_at, app_id, about FROM guest_asks WHERE id = ?`, id).
@@ -262,11 +269,22 @@ func (service *Service) guestAsksNamed(ctx context.Context, ids []string, langua
 					}
 				} else if view.Answer == "" {
 					view.Opens = service.toldOfDoor(ctx, app.openedBy(door), door, language)
+					view.Sends = service.sendsOnceOpen(ctx, app, door, language)
 				}
 			case about == askToUse:
 				view.Manage = app == nil
 			default:
 				view.Manage = app == nil || !service.letsAny(ctx, app, about)
+			}
+		}
+		if app := again.now.byID(appID); app != nil && view.Answer == "" && !view.Manage && !view.Blocked {
+			switch door, ofDoor := strings.CutPrefix(about, aboutDoor); {
+			case ofDoor:
+				view.AsksAgain = again.byDoor(app, door)
+			case about == "":
+				view.AsksAgain = again.byGuests(app)
+			case about != askToUse:
+				view.AsksAgain = again.byLink(app, about)
 			}
 		}
 		if about == askToUse {
@@ -293,7 +311,7 @@ func (service *Service) guestAsksNamed(ctx context.Context, ids []string, langua
 			asks[index].AnsweredByName = answerers[asks[index].AnsweredBy]
 		}
 	}
-	return asks, nil
+	return asks, again.unread
 }
 
 // adminGuestAsks answers how the requests an administrator's notices are of
@@ -404,10 +422,13 @@ func (service *Service) openAsked(ctx context.Context, app *installed, door, by 
 	case !endpoint.Public:
 		return nil
 	}
-	// One open already keeps the short address it has.
+	// One open already keeps the short address it has, and one shut lately has it back.
 	service.endpointDoor.Lock()
 	defer service.endpointDoor.Unlock()
-	_, short, err := service.endpointStanding(ctx, app.manifest.ID, endpoint.Key)
+	opened, short, err := service.endpointStanding(ctx, app.manifest.ID, endpoint.Key)
+	if err == nil && !opened {
+		short, err = service.shortBefore(ctx, app, endpoint.Key)
+	}
 	if err != nil {
 		return err
 	}

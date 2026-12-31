@@ -38,3 +38,21 @@
   margin-block-start: 2px;
   color: var(--text-secondary);
 }
+
+/* Where a QR would be, but no other device opens this server yet
+   (OutsideAccessFirst): read before anything else in its window. */
+.first {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.first p {
+  margin: 0;
+  color: var(--text-default);
+  font-size: 14px;
+  font-weight: 600;
+}

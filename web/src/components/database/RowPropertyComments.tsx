@@ -5,7 +5,6 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { CommentSmallIcon } from "@/icons/leafen";
 import { useProductToast } from "@/lib/productToast";
-import type { TextSpan } from "@/lib/types";
 import { placeAtPoint, placeInWindow, popoverPlacementStyle, usePopoverPlacement } from "@/lib/popoverPlacement";
 import type { Session } from "@/types";
 import { CommentComposer } from "../comments/CommentComposer";
@@ -13,7 +12,7 @@ import { commentDraftEmpty } from "../comments/commentModel";
 import { setActiveCommentThreads } from "../comments/commentPanelEvents";
 import { CommentThreadCard } from "../comments/CommentThreadCard";
 import { useCommentsPanelController } from "../comments/useCommentsPanelController";
-import { focusReplyBox } from "../comments/replyRowCaret";
+import { focusReplyBox, REPLY_BOX_FRAMES } from "../comments/replyRowCaret";
 import panelStyles from "../CommentsPanel.module.css";
 import titleStyles from "../comments/TitleDiscussion.module.css";
 import { PropertyIcon } from "./PropertyIcon";
@@ -25,11 +24,6 @@ import { caretMayComeBack } from "../editor/focus";
 import { askCaretForNewComment, giveNewCommentCaret } from "../editor/openedFieldCaret";
 
 const GAP = 6;
-// A row's own discussion's words not sent, kept as its window goes and given
-// back as it opens again, by row (RowPropertyCommentsPopover).
-const rowDrafts = new Map<string, readonly TextSpan[]>();
-// How many frames a thread's reply box is looked for while its thread is read, about a second.
-const REPLY_BOX_FRAMES = 60;
 
 /** What a database page's property discussions need: the row, where it is, and who comments. */
 export type RowPropertyComments = {
@@ -82,7 +76,7 @@ export function RowPropertyCommentsChip({ count, open, drafting, onOpen }: {
  * (MarginCommentDraft).
  */
 export function RowPropertyCommentsPopover({ comments, property, quote, anchor, onClose, threadId, fromWords = false, resolvedToo = false, range, centered,
-  initialDraft, onKeepDraft, onSent, onStarting, replyCaret = true, fresh = false, staysFor }: {
+  escapeLeaves = false, onSent, onStarting, replyCaret = true, fresh = false, staysFor }: {
   comments: RowPropertyComments;
   /**
    * The value's property — its type and settings give its icon where the
@@ -108,10 +102,8 @@ export function RowPropertyCommentsPopover({ comments, property, quote, anchor, 
   range?: { start: number; end: number };
   /** Its middle under the anchor, as a cell's comment opens under its words. */
   centered?: boolean;
-  /** A new thread's draft put away before, back in its field. */
-  initialDraft?: readonly TextSpan[];
-  /** Escape in a new thread's field holding a draft, or a press elsewhere: the window goes and the draft is kept (CellComments, useRowPropertyDiscussion). */
-  onKeepDraft?(draft: TextSpan[]): void;
+  /** Escape in a new thread's field holding a draft puts it away, as a press elsewhere does, its words kept (commentDraftsKept.ts). */
+  escapeLeaves?: boolean;
   /** Whether it is a new thread's field alone, once its threads are read. */
   onStarting?(starting: boolean): void;
   /** A new thread was sent, the window closing. */
@@ -134,8 +126,8 @@ export function RowPropertyCommentsPopover({ comments, property, quote, anchor, 
   // each answered from the box its "↩" opens, and under them the field that
   // starts another, which takes the caret as the window opens — a letter
   // typed at once lands there. Sent, the window stays with the new thread in
-  // it; left by Escape or a press beside it, the field's words are kept and
-  // are back in it as the window opens again.
+  // it; left by Escape or a press beside it, the field's words are kept, as
+  // its page's own are, and are back in it as the window opens again.
   const rowOwn = !property;
   const controller = useCommentsPanelController({
     pageId: comments.containerPageId, rowId: comments.rowId, property, initialQuote: quote,
@@ -144,9 +136,9 @@ export function RowPropertyCommentsPopover({ comments, property, quote, anchor, 
     // A discussion the server refused says so, rather than sitting in its field.
     onStatus: (message, tone) => notify(message, tone === "error" ? "error" : "default"),
   });
-  const { panelRef, draftRef, setDraft } = controller;
-  const firstDraft = useRef(initialDraft ?? (rowOwn ? rowDrafts.get(comments.rowId) : undefined));
-  useEffect(() => { if (firstDraft.current?.length) setDraft([...firstDraft.current]); }, [setDraft]);
+  const { panelRef, draftRef } = controller;
+  // A draft left before is back in its field as the window opens.
+  const [cameBack] = useState(() => !threadId && (!commentDraftEmpty(controller.draftStore.get()) || controller.draftAttachments.items.length > 0));
   // A new thread on its way: the window is gone and still its field, the
   // thread it shows at once not turning it into that thread's.
   const [sending, setSending] = useState(false);
@@ -189,14 +181,6 @@ export function RowPropertyCommentsPopover({ comments, property, quote, anchor, 
     else if (hadThreads.current && !controller.loading) onClose();
   }, [controller.loading, onClose, threads.length]);
 
-  // A new thread's field holding words, left by a press elsewhere, goes and
-  // keeps its draft as its Escape does.
-  const leave = () => {
-    const draft = controller.draftStore.get();
-    if (rowOwn) keepRowDraft(comments.rowId, draft);
-    if (starting && onKeepDraft && !commentDraftEmpty(draft)) onKeepDraft(draft);
-    else onClose();
-  };
   // Just under the property, moved in and up as far as the window needs:
   // from its start, or centred under it by its top left.
   // Reading the value's threads, it leaves the page under it as it was: the
@@ -211,14 +195,14 @@ export function RowPropertyCommentsPopover({ comments, property, quote, anchor, 
   const place = usePopoverPlacement(panelRef, (size, viewport) => centered
     ? placeInWindow({ left: anchor.left - size.width / 2, top: anchor.top }, size, viewport, rowOwn ? { cap: viewport.height / 2 } : undefined)
     : placeAtPoint({ x: anchor.left, y: anchor.top + GAP }, size, viewport),
-  [anchor.left, anchor.top, centered, rowOwn], undefined, { kind: "picker", onEscape: leave, onOutsidePress: () => { if (!stays.keeps()) leave(); }, pressGoesOn: !starting,
+  [anchor.left, anchor.top, centered, rowOwn], undefined, { kind: "picker", onEscape: onClose, onOutsidePress: () => { if (!stays.keeps()) onClose(); }, pressGoesOn: !starting,
     inside: () => fromWords && threadId ? [...document.querySelectorAll(
       `:is([data-rich-cell-text], [data-rich-cell-editor]) [data-comment-id~="${CSS.escape(threadId)}"]`)] : [],
     // Escape with the caret left in the words closes the window first, the
     // field staying in its editing.
     onCaretKeyDown: (event) => {
       if (!fromWords || event.key !== "Escape" || (event.target instanceof Node && panelRef.current?.contains(event.target))) return;
-      event.preventDefault(); event.stopPropagation(); leave();
+      event.preventDefault(); event.stopPropagation(); onClose();
     } });
   const style: CSSProperties = place && !sending ? popoverPlacementStyle(place)
     : place ? { ...popoverPlacementStyle(place), visibility: "hidden" } : { visibility: "hidden" };
@@ -229,22 +213,23 @@ export function RowPropertyCommentsPopover({ comments, property, quote, anchor, 
   // What is typed as a new thread's box or the reply box opens waits for it
   // (openedFieldCaret, replyRowCaret), the reply box until its thread is read.
   const repliable = replyCaret && !fromWords && comments.canComment !== false;
-  const ownField = starting || rowOwn && comments.canComment !== false;
+  // So has a value's its draft, under a thread another began there meanwhile.
+  const ownField = starting || (rowOwn || cameBack && !sending) && comments.canComment !== false;
   const rowListRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!ownField) return repliable ? focusReplyBox(() => panelRef.current, { frames: REPLY_BOX_FRAMES }) : undefined;
     askCaretForNewComment();
     const frame = window.requestAnimationFrame(() => {
       // A row's own field given its words back has the caret before them.
-      const start = rowOwn && Boolean(firstDraft.current?.length);
+      const start = rowOwn && cameBack;
       giveNewCommentCaret(panelRef.current, () => {
-        if (!firstDraft.current?.length) draftRef.current?.focus();
+        if (!cameBack) draftRef.current?.focus();
         else if (start) draftRef.current?.caretAt(0);
         else draftRef.current?.focusEnd();
       }, { start });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [draftRef, ownField, panelRef, repliable, rowOwn]);
+  }, [cameBack, draftRef, ownField, panelRef, repliable, rowOwn]);
 
   const popover = (
     <section ref={panelRef} className={styles.popover} style={style} role="dialog" data-starting={starting && threads.length === 0 ? "true" : undefined}
@@ -273,7 +258,6 @@ export function RowPropertyCommentsPopover({ comments, property, quote, anchor, 
           onSubmit={rowOwn ? () => {
             // The new thread shows at the foot of the threads, scrolled to with the field under it.
             const toFoot = () => window.requestAnimationFrame(() => { const list = rowListRef.current; if (list) list.scrollTop = list.scrollHeight; });
-            rowDrafts.delete(comments.rowId);
             toFoot();
             void controller.submit().then(toFoot);
           } : () => {
@@ -287,7 +271,7 @@ export function RowPropertyCommentsPopover({ comments, property, quote, anchor, 
               setSending(false);
             });
           }}
-          onEscapeDraft={rowOwn ? leave : onKeepDraft ? () => onKeepDraft(controller.draftStore.get()) : undefined}
+          onEscapeDraft={rowOwn || escapeLeaves ? onClose : undefined}
           onUpdate={controller.setDraft}
         />
       ) : null}
@@ -295,9 +279,4 @@ export function RowPropertyCommentsPopover({ comments, property, quote, anchor, 
     </section>
   );
   return typeof document === "undefined" ? popover : createPortal(popover, document.body);
-}
-
-function keepRowDraft(rowId: string, draft: readonly TextSpan[]) {
-  if (commentDraftEmpty(draft)) rowDrafts.delete(rowId);
-  else rowDrafts.set(rowId, draft);
 }

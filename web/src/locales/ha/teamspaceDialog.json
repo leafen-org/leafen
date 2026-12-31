@@ -234,9 +234,32 @@
     "inviteLinkLoadFailed": "An kasa loda hanyar haɗin gayyata.",
     "inviteLinkChangeFailed": "An kasa canza hanyar haɗin gayyata. Ku sake gwadawa."
   },
+  "archivedAsk": {
+    "card_one": "A sake buɗe shafukan sararin ƙungiya {{count}} da aka taskance?",
+    "card_other": "A sake buɗe shafukan sararin ƙungiyoyi {{count}} da aka taskance?",
+    "cardBody": "Shafukan a rufe suke ga wurin aiki yanzu. Ku zaɓi ko a buɗe su ko a bar su a rufe.",
+    "title": "A sake buɗe wa wurin aiki shafukan sararin ƙungiyoyin da aka taskance?",
+    "body": "Idan kuka taskance sararin ƙungiya yanzu, shafukansa za su ci gaba da kasancewa a buɗe ga wurin aiki. Waɗannan an taskance su kafin hakan, kuma mutanen da ke cikinsu ne kawai za su iya buɗe shafukansu. Shafukan za su ci gaba da kasancewa a rufe har sai kun zaɓa.",
+    "gives": {
+      "view": "Idan an buɗe, kowane mamba na wurin aiki zai iya dubawa",
+      "comment": "Idan an buɗe, kowane mamba na wurin aiki zai iya dubawa da yin sharhi",
+      "edit": "Idan an buɗe, kowane mamba na wurin aiki zai iya gyarawa",
+      "full_access": "Idan an buɗe, kowane mamba na wurin aiki zai sami cikakken izini"
+    },
+    "open": "Sake buɗe shafuka",
+    "openNamed": "Sake buɗe shafukan {{name}}",
+    "keepShut": "Bar shafuka a rufe",
+    "keepShutNamed": "Bar shafukan {{name}} a rufe",
+    "keepAllShut": "Bar duk shafukan a rufe",
+    "later": "Daga baya",
+    "opened": "An sake buɗe wa wurin aiki shafukan da ke {{name}}.",
+    "keptShut": "Shafukan {{name}} za su ci gaba da kasancewa a rufe ga wurin aiki.",
+    "keptAllShut_one": "Shafukan sararin ƙungiya {{count}} za su ci gaba da kasancewa a rufe ga wurin aiki.",
+    "keptAllShut_other": "Shafukan sararin ƙungiyoyi {{count}} za su ci gaba da kasancewa a rufe ga wurin aiki."
+  },
   "archiveConfirm": {
     "title": "A taskance wannan sararin ƙungiya?",
-    "body": "Kowane mamba zai rasa damar shiga, kuma sararin ƙungiyar zai ɓace daga sandunan gefensu. Don ci gaba, ku rubuta sunansa.",
+    "body": "Sararin ƙungiyar zai ɓace daga sandar gefen kowane mamba. Masu iya buɗe shafukansa yanzu za su ci gaba da iya buɗe su, da hanyar haɗi ko ta bincike. Don ci gaba, ku rubuta sunan sararin ƙungiyar.",
     "nameLabel": "Sunan sararin ƙungiya",
     "mismatch": "Ku rubuta “{{name}}” don ci gaba",
     "confirm": "Taskance sararin ƙungiya"

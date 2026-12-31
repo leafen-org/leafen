@@ -108,8 +108,9 @@ func reconcileDatabasePageRuleGrantsWithin(app core.App, dataSourceID string, sc
 	if err := takePageRuleShares(app, gone); err != nil {
 		return err
 	}
+	opened := []string{}
 	for key, want := range desired {
-		if _, err := app.DB().NewQuery(`
+		result, err := app.DB().NewQuery(`
 			INSERT INTO {{leafen_page_permissions}}
 				([[id]],[[workspace_id]],[[page_id]],[[principal_type]],[[principal_id]],[[role]],
 				 [[created_by]],[[created_at]],[[updated_at]],[[rule_id]])
@@ -120,11 +121,17 @@ func reconcileDatabasePageRuleGrantsWithin(app core.App, dataSourceID string, sc
 		`).Bind(dbx.Params{
 			"id": securityRandomID(), "workspaceId": workspaceID, "pageId": key.PageID, "principalId": key.PrincipalID,
 			"role": want.role, "createdBy": want.createdBy, "now": now, "ruleId": want.ruleID,
-		}).Execute(); err != nil {
+		}).Execute()
+		if err != nil {
 			return err
 		}
+		if given, err := result.RowsAffected(); err != nil {
+			return err
+		} else if given > 0 {
+			opened = append(opened, key.PrincipalID)
+		}
 	}
-	return nil
+	return refuseRuleOpeningOutside(app, workspaceID, opened)
 }
 
 // leavePageRules takes from rows' pages what the page rules of the database
@@ -160,6 +167,9 @@ type peopleTurnedHere struct {
 	makers map[string]string
 	// asked is whether there is anything to open, not how much of it.
 	asked bool
+	// waiting are accounts databases wait over, named there as who they are
+	// already or not (page_rules_put_back.go).
+	waiting []string
 }
 
 // databasePageRuleGrantsWanted is what the rules of a data source give on
@@ -176,11 +186,9 @@ func databasePageRuleGrantsWanted(
 		// A rule taken away took its shares with it.
 		return nil, "", err
 	}
-	desired, workspaceID := map[databasePageRuleGrant]databasePageRuleWanted{}, ""
-	if err := app.DB().NewQuery(`SELECT [[workspace_id]] FROM {{leafen_data_sources}} WHERE [[id]]={:sourceId}`).
-		Bind(dbx.Params{"sourceId": dataSourceID}).Row(&workspaceID); errors.Is(err, sql.ErrNoRows) {
-		return nil, "", nil
-	} else if err != nil {
+	desired := map[databasePageRuleGrant]databasePageRuleWanted{}
+	source, found, err := loadDatabasePageRuleSource(app, dataSourceID)
+	if err != nil || !found {
 		return nil, "", err
 	}
 	for _, rule := range rules {
@@ -193,7 +201,7 @@ func databasePageRuleGrantsWanted(
 				return nil, "", err
 			}
 		}
-		named, err := databasePageRuleNames(app, rule, propertyType, dataSourceID, scope, turned)
+		named, err := databasePageRuleNames(app, rule, propertyType, source, scope, turned)
 		if err != nil {
 			return nil, "", err
 		}
@@ -203,18 +211,46 @@ func databasePageRuleGrantsWanted(
 			}
 		}
 	}
-	return desired, workspaceID, nil
+	return desired, source.WorkspaceID, nil
 }
+
+// databasePageRuleSource is a data source as its rules give on its rows,
+// where it is now.
+type databasePageRuleSource struct{ ID, Owner, WorkspaceID, PageID string }
+
+func loadDatabasePageRuleSource(app core.App, dataSourceID string) (databasePageRuleSource, bool, error) {
+	source := databasePageRuleSource{ID: dataSourceID}
+	found, err := queryRow(app.DB().NewQuery(`SELECT [[owner]],[[workspace_id]],[[page_id]] FROM {{leafen_data_sources}} WHERE [[id]]={:sourceId}`).
+		Bind(dbx.Params{"sourceId": dataSourceID}), &source.Owner, &source.WorkspaceID, &source.PageID)
+	return source, found, err
+}
+
+// databasePageRuleRowsSQL are the rows of the data source within the scope.
+// They are on its page, and while a move takes the database from one page to
+// another over several turns (block_move_database_transfer.go) on either:
+// read by its page alone, the rows still on their way were no one's, and
+// their people lost them.
+const databasePageRuleRowsSQL = `[[row]].[[owner]]={:owner} AND [[row]].[[data_source_id]]={:sourceId}
+	AND [[row]].[[page_id]] IN (SELECT {:pageId}
+		UNION SELECT [[source_page_id]] FROM {{leafen_block_move_jobs}}
+			WHERE [[destination_page_id]]={:pageId} AND [[phase]] IN ('moving','rolling_back') AND [[operation]]='move'
+		UNION SELECT [[destination_page_id]] FROM {{leafen_block_move_jobs}}
+			WHERE [[source_page_id]]={:pageId} AND [[phase]] IN ('moving','rolling_back') AND [[operation]]='move')`
+
+// databasePageRuleRowSQL is the one row of a scope that names one.
+const databasePageRuleRowSQL = `[[row]].[[id]]={:rowId} AND [[row]].[[data_source_id]]={:sourceId}`
 
 // databasePageRuleNames are whom a rule's property names on the rows' pages,
 // or, with turned, whom it would name besides.
 func databasePageRuleNames(
-	app core.App, rule storedDatabasePageRule, propertyType, dataSourceID string, scope databasePageRuleScope, turned *peopleTurnedHere,
+	app core.App, rule storedDatabasePageRule, propertyType string, source databasePageRuleSource, scope databasePageRuleScope, turned *peopleTurnedHere,
 ) ([]databasePageRuleGrant, error) {
 	named := []databasePageRuleGrant{}
-	params := scope.params(dbx.Params{"owner": rule.Owner, "pageId": rule.PageID, "sourceId": dataSourceID, "propertyId": rule.PropertyID})
-	rows := `[[row]].[[owner]]={:owner} AND [[row]].[[page_id]]={:pageId} AND [[row]].[[data_source_id]]={:sourceId}
-			AND ({:rowId}='' OR [[row]].[[id]]={:rowId})`
+	params := scope.params(dbx.Params{"owner": source.Owner, "pageId": source.PageID, "sourceId": source.ID, "propertyId": rule.PropertyID})
+	rows := databasePageRuleRowsSQL
+	if scope.rowID != "" {
+		rows = databasePageRuleRowSQL
+	}
 	made := propertyType == "created_by" || propertyType == "last_edited_by"
 	switch {
 	case made && turned == nil:

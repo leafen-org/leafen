@@ -9,6 +9,7 @@
   max-width: calc(100vw - 2 * var(--popover-edge));
   max-height: 70vh;
   overflow-y: auto;
+  outline: none;
   border-radius: 10px;
   background: var(--bg-elevated, var(--bg-app));
   box-shadow: var(--shadow-menu);

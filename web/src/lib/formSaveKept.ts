@@ -3,6 +3,8 @@ import { formErrorCodes, type FormConfigureRequest, type FormConfigureResponse }
 import type { Session } from "@/types";
 import { contentGraphOutboxOf } from "./contentGraphSend";
 import { formSaveTaken } from "./formDraftsRefused";
+import { formWordsOver } from "./formWordsOver";
+import { newId } from "./ids";
 import type { NativeFormSave } from "./formSaveEntry";
 import { keptChangeRoutes } from "./keptChangeRoutes";
 import { whenKeptChangeWent } from "./keptChangeWent";
@@ -39,6 +41,12 @@ export async function sendFormSave(session: Session, input: Omit<FormConfigureRe
   return answer ?? null;
 }
 
+/** The form as it stands: asked for by saving it as it is, which writes nothing on its page (form_save_unchanged.go). */
+async function formHeld(session: Session, pageId: string, { overSent: _overSent, ...save }: NativeFormSave, signal?: AbortSignal) {
+  const { audience, submitterAccess, form } = save;
+  return (await api.configureForm(session, { ...save, pageId, mutationId: newId(), base: { audience, submitterAccess, form } }, signal)).form;
+}
+
 // How many times a form met changed between the server's read of it and its write is sent again.
 const FORM_CHANGED_TRIES = 3;
 
@@ -46,22 +54,27 @@ const FORM_CHANGED_TRIES = 3;
  * Sends a form's kept saving by the form route (the outbox's route for it),
  * under the kept change's ID. The server writes it over the view as it reads
  * it, and refuses one that kept changing between its read and its write: it
- * goes again. One it took already it answers as taken, whatever the form
+ * goes again, and one whose words another wrote in since goes again with both
+ * ones' (formWordsOver.ts). One it took already it answers as taken, whatever the form
  * became since (form_save_known.go); taken by a server of an earlier release,
  * known by the view it made, it comes as another change under the same ID: the
  * server has it, with nothing to answer.
  */
 export async function sendKeptFormSave(session: Session, { mutationId, pageId, formSave }: { mutationId: string; pageId: string; formSave: NativeFormSave },
   signal?: AbortSignal): Promise<FormConfigureResponse | null> {
+  let going = formSave;
   for (let tries = 1; ; tries += 1) {
     try {
-      const taken = await api.configureForm(session, { ...formSave, mutationId, pageId }, signal);
+      const { overSent: _overSent, ...save } = going;
+      const taken = await api.configureForm(session, { ...save, mutationId, pageId }, signal);
       formSaveTaken(formSave.viewId);
       return taken;
     } catch (error) {
       const code = errorField(error, "code");
       if (code === formErrorCodes.mutationIdReused) return null;
-      if (code !== formErrorCodes.conflict || errorField(error, "status") !== 409 || tries >= FORM_CHANGED_TRIES || signal?.aborted || pageLeaving()) throw error;
+      const reworded = code === formErrorCodes.wordsChanged;
+      if (!reworded && code !== formErrorCodes.conflict || errorField(error, "status") !== 409 || tries >= FORM_CHANGED_TRIES || signal?.aborted || pageLeaving()) throw error;
+      if (reworded) going = formWordsOver(going, await formHeld(session, pageId, going, signal));
     }
   }
 }

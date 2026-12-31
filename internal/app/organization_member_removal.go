@@ -27,6 +27,10 @@ func clearOrganizationPlaces(txApp core.App, authorization organizationAuthoriza
 	if err != nil {
 		return nil, err
 	}
+	// Out of the workspaces they were no member of as well (workspace_taken_out.go).
+	if err := noteTakenOutOfOrganization(txApp, authorization.OrganizationID, userID); err != nil {
+		return nil, err
+	}
 	now := time.Now().UnixMilli()
 	params := dbx.Params{"organization": authorization.OrganizationID, "user": userID, "now": now, "account": userID}
 	if err := takeSharesFromAccount(txApp, `+`+organizationWorkspacesSQL, params, false); err != nil {
@@ -43,7 +47,8 @@ func clearOrganizationPlaces(txApp core.App, authorization organizationAuthoriza
 		`DELETE FROM {{leafen_access_requests}} WHERE ` + organizationWorkspacesSQL + ` AND [[requester_id]] = {:user} AND [[status]] = 'pending'`,
 		`DELETE FROM {{leafen_workspace_permission_group_members}} WHERE [[user_id]] = {:user}
 			AND [[group_id]] IN (SELECT [[id]] FROM {{leafen_workspace_permission_groups}} WHERE ` + organizationWorkspacesSQL + `)`,
-		`UPDATE {{leafen_teamspace_members}} AS [[member]] SET [[deleted_at]] = {:now}, [[revision]] = [[revision]] + 1, [[updated_at]] = {:now}
+		`UPDATE {{leafen_teamspace_members}} AS [[member]] SET [[deleted_at]] = {:now}, [[revision]] = [[revision]] + 1, [[updated_at]] = {:now},
+				[[taken_out_at]] = {:now}
 			WHERE [[member]].` + organizationWorkspacesSQL + ` AND [[member]].[[principal_type]] = 'user'
 				AND [[member]].[[principal_id]] = {:user} AND [[member]].[[deleted_at]] = 0
 				AND ([[member]].[[role]] != 'owner' OR (SELECT COUNT(*) FROM {{leafen_teamspace_members}} [[owner]]

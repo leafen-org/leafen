@@ -226,8 +226,11 @@ func loadMyTasksDue(ctx context.Context, app core.App, principalID string, windo
 		reading, owner := held.reading, held.reading.workspace.OwnerID
 		params := dbx.Params{"kept": string(encoded)}
 		rows := []myTaskRow{}
-		if err := app.DB().NewQuery(myTaskRowsSelect + myTaskRowsFrom(principalID, owner, held.database, held.sight.roles, reading.whose,
-			myTasksCursor{}, "", params) + `
+		from, err := myTaskRowsFrom(app, principalID, owner, held.database, held.sight.roles, reading.whose, myTasksCursor{}, noMyTaskJoins, params)
+		if err != nil {
+			return nil, err
+		}
+		if err := app.DB().NewQuery(myTaskRowsSelect + from + `
 				AND [[row]].[[id]] IN (SELECT [[value]] FROM json_each({:kept}))
 		`).Bind(params).All(&rows); err != nil {
 			return nil, err

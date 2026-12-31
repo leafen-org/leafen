@@ -65,7 +65,15 @@ var leafenCallLongJobReads = []*regexp.Regexp{
 	regexp.MustCompile(`^/(jobs|block-moves|page-duplications|page-workspace-moves|wiki-mutations)/[^/]+$`),
 	regexp.MustCompile(`^/pages/[^/]+/database-mutations/[^/]+$`),
 	regexp.MustCompile(`^` + serverTunnelPath + `$`),
+	shareByLinkJobRead,
 }
+
+// shareByLinkJobRead reads a link whose file is being made, or an import by
+// one: each says where it is as its state, and one waiting for its person or
+// for what it needs goes on by itself no more.
+var shareByLinkJobRead = regexp.MustCompile(`^/(take-links|bring-ins)/[^/]+$`)
+
+var shareByLinkGoingStates = map[string]bool{string(takeLinkPacking): true, string(bringInReading): true, string(bringInRunning): true, string(bringInUndoing): true}
 
 // Reads beside them that answer at once: settings and what a place holds.
 var leafenCallNotLongJobRead = regexp.MustCompile(`^/admin/backups/(replica|protection|replication|standby)$|/(policy|bundle-sources)$`)
@@ -107,6 +115,10 @@ func leafenCallJobGoing(path string, result nativeOperationResult) bool {
 		due, err := time.Parse(time.RFC3339, next)
 		return schedule["enabled"] == true && err == nil && !due.After(time.Now()) &&
 			schedule["lastErrorCode"] != errorCodeBackupProtectionRequired
+	}
+	if shareByLinkJobRead.MatchString(path) {
+		state, _ := body["state"].(string)
+		return shareByLinkGoingStates[state]
 	}
 	status, _ := body["status"].(string)
 	if job, ok := body["job"].(map[string]any); ok {

@@ -1,7 +1,9 @@
 import type { TFunction } from "i18next";
 import type { DbProperty, TextSpan } from "@/lib/types";
 import type { FormulaScopeName } from "@/components/database/formulaEditorModel";
+import { formulaPageField } from "@/components/database/formulaReferences";
 import { tokenizeFormula, type FormulaToken } from "@/components/database/formulaSyntax";
+import { automationPageFieldLabel } from "./automationFormulaNames";
 
 /** A run of a formula as words take it: text as written, or a name "@" puts in words as a chip. */
 type Piece = { start: number; end: number; chip?: TextSpan; text?: string };
@@ -25,9 +27,11 @@ function chipsOf(tokens: readonly FormulaToken[], names: readonly FormulaScopeNa
       && isToken(close, "paren", ")")) {
       const field = name.fields?.find(({ property }) => property.name === reference!.value);
       const property = field?.property ?? properties.find((candidate) => candidate.name === reference!.value);
+      const pageField = name.fields ? undefined : formulaPageField(properties, reference!.value);
+      const label = field?.label ?? (pageField ? automationPageFieldLabel(t, pageField) : reference!.value);
       chips.push({ start: token.start ?? 0, end: close!.end ?? 0, chip: {
-        text: t(name.fields ? "databaseView:thisPageProperty" : "databaseView:triggerPageProperty", { name: field?.label ?? reference!.value, copied: true }),
-        mention: "automation", automation: `${name.name}.prop(${JSON.stringify(reference!.value)})`, automationType: property?.type ?? "" } });
+        text: t(name.fields ? "databaseView:thisPageProperty" : "databaseView:triggerPageProperty", { name: label, copied: true }),
+        mention: "automation", automation: `${name.name}.prop(${JSON.stringify(reference!.value)})`, automationType: property?.type ?? pageField?.type ?? "" } });
       index += 5;
       continue;
     }

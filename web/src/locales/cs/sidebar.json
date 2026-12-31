@@ -192,6 +192,7 @@
     }
   },
   "logOutAll": "Odhlásit se ze všech účtů",
+  "logOutAllStillIn": "Stále přihlášeno: {{accounts}}",
   "settings": "Nastavení",
   "memberCount_one": "{{count}} člen",
   "memberCount_few": "{{count}} členové",
@@ -287,7 +288,6 @@
   "moreMenu": "Více",
   "moreMenuTip": "Knihovna, koš a další…",
   "phoneTabBar": "Navigace",
-  "phoneMembers": "Členové",
   "phoneSettings": "Oznámení a nastavení",
   "manualOrderConfirm": "Použít místo toho ruční řazení?",
   "manualOrderConfirmDetail": "Ruční pořadí, které jste dříve v sekci {{section}} nastavili, zmizí.",

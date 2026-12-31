@@ -64,7 +64,6 @@
   },
   "noRecentViewers": "この期間に特定された閲覧者はいません。",
   "viewersHidden": "組織の設定により、閲覧した人は表示されません。閲覧数のみカウントされます。",
-  "memberFallback": "ワークスペースのメンバー",
   "anonymousSummary_other": "{{count}}件の匿名ユニーク訪問が閲覧者の身元なしで含まれています。",
   "pageIdentifiedHistory": "自分の閲覧履歴を表示",
   "pageIdentifiedHistoryDescription": "このページを編集できる人には、あなたがいつ閲覧したかが表示されます。",

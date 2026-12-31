@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"encoding/json"
 	"net/url"
 	"regexp"
 	"slices"
@@ -252,6 +251,8 @@ type mcpSuggestedEdit struct {
 	settled map[string][]suggestionSettledBlock
 	// cell is the table cell (from 1) its threads are in, 0 for its block's text.
 	cell int
+	// reading is how the agent reads its words.
+	reading suggestionReading
 }
 
 func readMCPSuggestedEdit(app core.App, authority mcpAuthority, raw string) (mcpSuggestedEdit, error) {
@@ -273,15 +274,20 @@ func readMCPSuggestedEdit(app core.App, authority mcpAuthority, raw string) (mcp
 	if err != nil {
 		return mcpSuggestedEdit{}, mcpCommentError(err)
 	}
-	edit := mcpSuggestedEdit{pageID: pageID, blockID: blockID, kinds: map[string]string{}, states: map[string]string{}, settled: map[string][]suggestionSettledBlock{}}
+	reader := newSuggestionReader(app, mcpReaderCloser(app, authority), false)
+	edit := mcpSuggestedEdit{pageID: pageID, blockID: blockID, kinds: map[string]string{}, states: map[string]string{},
+		settled: map[string][]suggestionSettledBlock{}, reading: reader.suggestionReading}
 	for _, id := range threads {
 		index := slices.IndexFunc(records, func(record commentRecord) bool { return record.ID == id && record.ParentID == "" })
-		body := suggestionThreadBody{}
-		if index < 0 || json.Unmarshal(records[index].Body, &body) != nil || body.Suggestion.Kind == "" {
+		facts, suggested := suggestionThreadFacts{}, false
+		if index >= 0 {
+			facts, suggested = reader.facts(records[index])
+		}
+		if !suggested {
 			return mcpSuggestedEdit{}, mcpDenied("no suggested edit has the address %s: notion-get-comments lists the page's", raw)
 		}
 		edit.threads = append(edit.threads, records[index])
-		edit.kinds[id], edit.states[id], edit.settled[id] = body.Suggestion.Kind, body.Suggestion.State, body.Suggestion.Settled
+		edit.kinds[id], edit.states[id], edit.settled[id] = facts.Kind, facts.State, facts.Settled
 		if edit.blockID == "" {
 			edit.blockID = records[index].BlockID
 		}

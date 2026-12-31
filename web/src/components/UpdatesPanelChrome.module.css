@@ -392,7 +392,8 @@
   font-size: 12px;
 }
 
-/* The right edge, 12px wide, drags the inbox wider or narrower. */
+/* The right edge, 12px wide, drags the inbox wider or narrower; a finger too,
+   and one going up or down scrolls (followPress). */
 .resizeHandle {
   position: absolute;
   top: 0;
@@ -401,6 +402,7 @@
   z-index: 1;
   width: 12px;
   cursor: col-resize;
+  touch-action: pan-y pinch-zoom;
 }
 
 /* Its line, the inbox's last pixel, lying over the page or pinned beside it;

@@ -9,13 +9,11 @@ import css from "./StartScreen.module.css";
  * icon over its name, the same size however many there are. Its line naming
  * tools of its kind is its tip (lib/iconTips.ts) and its description to the
  * screen's readers. Over the icon's corner stands how much waits unread
- * there, at its foot a dot while a newer version of an app waits. A service
- * in early access has a small orange dot before its name, said in words in
- * its tip and to the screen's readers. What a press did is said over the room under
- * the name, so saying it moves nothing. With a `link` it is that link itself:
+ * there, at its foot a dot while a newer version of an app waits. What a press
+ * did is said over the room under the name, so saying it moves nothing. With a `link` it is that link itself:
  * the browser opens it, in a tab of its own, and nothing here waits on it.
  */
-export function StartCell({ id, name, icon, about, unread = 0, updates = false, building, early, line = "", failed = false, busy = false, chosen = false,
+export function StartCell({ id, name, icon, about, unread = 0, asks = false, updates = false, building, line = "", failed = false, busy = false, chosen = false,
   quiet = false, fixed = false, order, lit, link, onPress, describedBy, cellRef, attributes }: {
   /** The place's id, by which it is moved and its menu opens; none for one that is neither ("앱 더하기"). */
   id?: string;
@@ -23,14 +21,13 @@ export function StartCell({ id, name, icon, about, unread = 0, updates = false, 
   icon: ReactNode;
   /** The line naming tools of its kind. */
   about?: string;
-  /** How many notices wait unread there. */
+  /** How many notices wait unread there, or, with `asks`, requests for an answer. */
   unread?: number;
+  asks?: boolean;
   /** A newer version of the app waits for the server's administrator. */
   updates?: boolean;
   /** A service still being built: drawn quieter, with these words over its icon. */
   building?: string;
-  /** The words of the dot before the name: a service in early access. */
-  early?: string;
   /** What a press did, "" for nothing. */
   line?: string;
   failed?: boolean;
@@ -58,7 +55,9 @@ export function StartCell({ id, name, icon, about, unread = 0, updates = false, 
 }) {
   const { t } = useTranslation("desktopLanding");
   const own = useId();
-  const described = [building ? `${own}-building` : "", early ? `${own}-early` : "", about ? `${own}-about` : "", unread ? `${own}-unread` : "",
+  // A service's name, a word of Leafen's own: read whole, however long it is in the language shown.
+  const ours = id !== undefined && !id.startsWith("app:");
+  const described = [building ? `${own}-building` : "", about ? `${own}-about` : "", unread ? `${own}-unread` : "",
     updates ? `${own}-updates` : "", describedBy ?? ""].filter(Boolean).join(" ") || undefined;
   const inside = (
     <>
@@ -68,21 +67,20 @@ export function StartCell({ id, name, icon, about, unread = 0, updates = false, 
         {unread > 0 ? <span className={css.unread} aria-hidden="true" data-start-unread={unread}>{cappedCount(unread)}</span> : null}
         {updates ? <span className={css.updates} aria-hidden="true" data-start-updates /> : null}
       </span>
-      <span className={css.name}>{early ? <span className={css.early} aria-hidden="true" data-early-access-mark="" /> : null}{name}</span>
+      <span className={ours ? `${css.name} ${css.ours}` : css.name}>{name}</span>
     </>
   );
   const pressed = {
     className: css.press, id: lit?.id, tabIndex: lit ? -1 : undefined, "data-start-press": "", "data-lit": lit?.now ? "" : undefined, "data-chosen": chosen ? "" : undefined, "data-quiet": quiet ? "" : undefined, "data-building": building ? "" : undefined,
     "aria-label": name, "aria-describedby": described, "aria-keyshortcuts": id ? "Shift+F10 Alt+Shift+ArrowLeft Alt+Shift+ArrowRight" : undefined,
-    "data-icon-tip": early && about ? `${early}\n${about}` : early || about, "data-tip-side": about || early ? "top" as const : undefined, ...attributes,
+    "data-icon-tip": about, "data-tip-side": about ? "top" as const : undefined, ...attributes,
   };
   return (
     <div ref={cellRef} className={css.cell} style={order === undefined ? undefined : { order }} role="listitem" data-start-cell="" data-start-place={fixed ? undefined : id} data-start-key={lit?.key}>
       {link ? <a {...link} {...pressed} draggable={false}>{inside}</a>
         : <button type="button" {...pressed} aria-busy={busy || undefined} disabled={busy} onClick={onPress}>{inside}</button>}
-      {early ? <span id={`${own}-early`} hidden>{early}</span> : null}
       {about ? <span id={`${own}-about`} hidden>{about}</span> : null}
-      {unread ? <span id={`${own}-unread`} hidden>{t("start.unread", { count: unread })}</span> : null}
+      {unread ? <span id={`${own}-unread`} hidden>{t(asks ? "start.requests" : "start.unread", { count: unread })}</span> : null}
       {updates ? <span id={`${own}-updates`} hidden>{t("start.updateWaits")}</span> : null}
       <span className={failed ? `${css.line} ${css.failed}` : css.line} role={failed ? "alert" : "status"} title={line || undefined}>{line}</span>
     </div>

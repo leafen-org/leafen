@@ -14,6 +14,7 @@ import { publicSummariesWithEmoji, type PublicContentPageDocument } from "@/lib/
 import {
   publicContentFailure, publicContentFailurePresentation, type PublicContentFailure,
 } from "@/lib/usePublicContentDocument";
+import { PageNameVerifiedMark } from "@/components/page/PageNameVerifiedMark";
 import { PageTitleText, PlaceWithCustomEmoji, useCustomEmojiTitles } from "@/components/page/TitleWithCustomEmoji";
 import { publicPagesById } from "@/components/editor/publicMentionCards";
 import { HighlightedText, READ_ON_DISTANCE } from "@/components/search/SearchResults";
@@ -245,6 +246,7 @@ export function PublicSiteSearch({ siteTitle, pages, currentPageId, workspaceId,
                             {icon}
                             <span className={styles.compactLine}>
                               <span {...labelProps} className={styles.compactTitle}><PageTitleText page={page} /></span>
+                              <PageNameVerifiedMark page={page} />
                               {current}
                               {place.length ? <>
                                 <span className={styles.compactDash} aria-hidden="true">—</span>
@@ -268,6 +270,7 @@ export function PublicSiteSearch({ siteTitle, pages, currentPageId, workspaceId,
                             <span {...labelProps} className={styles.resultTitle}>
                               <span className={styles.resultTitleText}><PageTitleText page={page} drawText={(text) =>
                                 <HighlightedText text={text} query={trimmed} strong starts={{ typedStart: searchTitleTypedStart(trimmed, text) }} />} /></span>
+                              <PageNameVerifiedMark page={page} />
                               {current}
                             </span>
                             <span {...descriptionProps} className={styles.resultMeta}>

@@ -126,7 +126,7 @@ export function DatabasePropertiesMenu({
   // to it.
   const [openedAtDetail, setOpenedAtDetail] = useState(Boolean(initialDetailId));
   // A new relation opens in the settings' place, from its "새 속성".
-  const [relationOpen, setRelationOpen] = useState<{ anchor: HTMLElement | null; name?: string } | null>(null);
+  const [relationOpen, setRelationOpen] = useState<{ anchor: HTMLElement | null; name?: string; icon?: string } | null>(null);
   // In the view settings panel "새 속성" turns the panel into its own screen, "←
   // 〈database〉의 새 속성" (DatabaseNewPropertyScreen); the property made there
   // opens its settings, whose "←" comes back to a fresh one. Elsewhere (a
@@ -170,7 +170,7 @@ export function DatabasePropertiesMenu({
   // From the panel's screen: named as typed or for its type, with the icon picked and its type's settings.
   function makeNew({ type, name, icon }: NewPropertyChoice) {
     if (!onCreateProperty) return;
-    if (type === "relation") { setRelationOpen({ anchor: screenRef.current, name }); return; }
+    if (type === "relation") { setRelationOpen({ anchor: screenRef.current, name, icon }); return; }
     const made = make(type, name.trim() || localizedPropertyTypeLabel(type),
       { ...(configForType(type, undefined, dataSource.id) ?? {}), ...(icon ? { icon } : {}) });
     setNewOpen(false);
@@ -302,8 +302,8 @@ export function DatabasePropertiesMenu({
       searchDatabases: searchRelationDatabases,
     },
   };
-  const relationDialog = (open: { anchor: HTMLElement | null; name?: string }) => onCreateProperty ? (
-    <RelationPropertyCreationDialog anchor={open.anchor} initialName={open.name} databaseId={dataSource.id}
+  const relationDialog = (open: { anchor: HTMLElement | null; name?: string; icon?: string }) => onCreateProperty ? (
+    <RelationPropertyCreationDialog anchor={open.anchor} initialName={open.name} initialIcon={open.icon} databaseId={dataSource.id}
       snapshot={relationCreation.snapshot} context={relationCreation.context}
       onBack={newOpen ? backToNew : undefined}
       onCancel={(byKeys) => { setRelationOpen(null); if (newOpen) onDone?.(byKeys); }}

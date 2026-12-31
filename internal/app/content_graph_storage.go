@@ -146,7 +146,11 @@ func loadGraphRowValuesWithPageFilter(
 	ownerTerm, pageClause := "+[[owner]] = {:owner}", ""
 	if pageID != "" {
 		params["pageId"] = pageID
-		ownerTerm, pageClause = "[[owner]] = {:owner}", " AND [[page_id]] = {:pageId}"
+		pages, err := databasePartPagesSQL(app, params, "pageId")
+		if err != nil {
+			return nil, err
+		}
+		ownerTerm, pageClause = "[[owner]] = {:owner}", " AND [[page_id]] IN ("+pages+")"
 	}
 	query := fmt.Sprintf(`
 		SELECT [[row_id]], [[property_id]], [[type]], [[value]], [[spans]]

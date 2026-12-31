@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { withEmptyModules } from "../../shared-web/build/appFiles.mjs";
+
 // What the page's own loading screen needs comes in the page itself, not as
 // files asked of the server beside the app's code: asked for, a request that
 // failed or stalled left the screen with a broken picture and no word
@@ -51,7 +53,7 @@ export function bootScreenWords(webRoot) {
 export function firstScriptText(webRoot, source = readFileSync(resolve(webRoot, "public/theme-init.js"), "utf8")) {
   const places = source.match(BOOT_WORDS)?.length ?? 0;
   if (places !== 1) throw new Error(`page-own-parts: theme-init.js should hold its words' place, /*__LEAFEN_BOOT_WORDS__*/ {}, once; found ${places}`);
-  const script = source.replace(BOOT_WORDS, () => `/*__LEAFEN_BOOT_WORDS__*/ ${JSON.stringify(bootScreenWords(webRoot))}`);
+  const script = withEmptyModules(source).replace(BOOT_WORDS, () => `/*__LEAFEN_BOOT_WORDS__*/ ${JSON.stringify(bootScreenWords(webRoot))}`);
   if (script.includes("</script")) throw new Error("page-own-parts: theme-init.js can't hold </script");
   return script;
 }

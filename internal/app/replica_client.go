@@ -65,6 +65,10 @@ type replicaStoreClient struct {
 	// how much of them has gone, and changeAt is when one of them last moved.
 	going                           atomic.Int32
 	goingBytes, goneBytes, changeAt atomic.Int64
+	// last is the last change's transaction that went there, and changed, where
+	// there is one, hears that one did (replica_quiet.go).
+	last    atomic.Uint64
+	changed chan struct{}
 }
 
 // onItsWay is whether a file is on its way and moves, however long it takes:
@@ -214,6 +218,9 @@ func (client *replicaStoreClient) OpenLTXFile(_ context.Context, level int, minT
 // one a cut-off attempt left, gives way.
 func (client *replicaStoreClient) WriteLTXFile(ctx context.Context, level int, minTXID, maxTXID ltx.TXID, source io.Reader) (*ltx.FileInfo, error) {
 	info, err := client.writeLTXFile(ctx, level, minTXID, maxTXID, source)
+	if err == nil {
+		client.wentThere(level, maxTXID)
+	}
 	return info, client.noteWrite(err)
 }
 

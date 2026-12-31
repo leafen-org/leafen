@@ -72,6 +72,14 @@ function assertContract(contract) {
       if (!allowed.has(value)) throw new Error(`${classification.tsName} contains unknown value ${value}`)
     }
   }
+  const blockTypes = new Set(contract.enums.find(({ tsName }) => tsName === 'GraphBlockType').values.map(({ value }) => value))
+  const formed = []
+  for (const { form, types, keys } of contract.contentForms) {
+    if (!['text', 'number', 'switch', 'object', 'spans'].includes(form)) throw new Error(`unknown content form ${form}`)
+    for (const type of types) if (!blockTypes.has(type)) throw new Error(`contentForms names an unknown block type ${type}`)
+    for (const key of keys) formed.push(...(types.length ? types : ['any block']).map((type) => `${type} ${key}`))
+  }
+  uniqueValues(formed, 'content forms')
 }
 
 // A Go-only field is what the server reads of a record's JSON beyond its
@@ -114,6 +122,11 @@ function renderGo(contract, digest) {
     for (const value of classification.values) lines.push(`\t${values.get(value)}: {},`)
     lines.push('}', '')
   }
+  // The form each key of a block's content is read in, by block type; no type is any block's.
+  const strings = (values) => `[]string{${values.map((value) => JSON.stringify(value)).join(', ')}}`
+  lines.push('var graphContentForms = []struct {', '\tForm string', '\tTypes []string', '\tKeys []string', '}{')
+  for (const { form, types, keys } of contract.contentForms) lines.push(`\t{${JSON.stringify(form)}, ${types.length ? strings(types) : 'nil'}, ${strings(keys)}},`)
+  lines.push('}', '')
   for (const alias of contract.valueAliases) {
     lines.push(`type ${alias.goName} = ${alias.goType}`, '')
   }
@@ -162,6 +175,10 @@ function renderTypeScript(contract, digest) {
     const values = classification.values.map((value) => JSON.stringify(value)).join(', ')
     lines.push(`export const ${classification.tsName} = [${values}] as const;`, '')
   }
+  lines.push('/** The form each key of a block\'s content is read in, by block type; no type is any block\'s. */')
+  lines.push('export const graphContentForms: ReadonlyArray<{ form: "text" | "number" | "switch" | "object" | "spans"; types: readonly string[]; keys: readonly string[] }> = [')
+  for (const { form, types, keys } of contract.contentForms) lines.push(`  { form: "${form}", types: ${JSON.stringify(types)}, keys: ${JSON.stringify(keys)} },`)
+  lines.push('];', '')
   for (const record of contract.records) {
     lines.push(`export type ${record.tsName} = {`)
     for (const field of record.fields) {

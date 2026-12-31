@@ -28,6 +28,9 @@ func evaluateInteractiveAutomationValue(
 		if !ok {
 			return nil, automationRefused("name %q isn't a variable an earlier step sets", expression.Name)
 		}
+		if formulas != nil {
+			formulas.sight.variableRead(expression.Name)
+		}
 		return append(json.RawMessage(nil), value...), nil
 	case "trigger_property":
 		return formulas.triggerPropertyValue(expression.PropertyID, triggerValues)
@@ -66,7 +69,7 @@ func interactiveAutomationValueForType(value json.RawMessage, propertyType strin
 	var words string
 	if propertyType == graphValueTypeNumber && json.Unmarshal(value, &words) == nil {
 		value = graphRowValueCleared
-		if number, ok := databasePropertyConversionNumber(words); ok {
+		if number, ok := writtenNumber(words); ok {
 			value, _ = json.Marshal(number)
 		}
 	}

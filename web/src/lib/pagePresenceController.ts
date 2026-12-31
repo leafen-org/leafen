@@ -120,7 +120,7 @@ export function createPagePresenceController({
   const lastMutationSequenceByClient = new Map<number, number>();
   const identity: PagePresenceIdentity = {
     color: pagePresenceColor(user.id),
-    label: user.name.trim() || user.email.trim() || "Guest",
+    label: user.name.trim(),
     memberId: `ygo:${awareness.clientID}`,
     userId: user.id,
   };

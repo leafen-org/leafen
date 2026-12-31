@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CalendarDate } from "@internationalized/date";
-import { ArrowLeft, ChevronRight, UserIcon, X } from "@/icons/leafen";
+import { ArrowLeft, ChevronRight, RoundCloseIcon, UserIcon, X } from "@/icons/leafen";
 import { useWeekStartDay } from "@/lib/displayPreferences";
 import { readCivilDate } from "@/lib/nativeDate";
 import { NativeDateCalendar } from "@/lib/nativeDateCalendar";
@@ -9,6 +9,7 @@ import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
 import cellStyles from "@/components/database/databaseSheet";
 import editorStyles from "@/components/database/PropertyDateEditor.module.css";
 import type { PageVerification } from "@/wikiWire.generated";
+import { ownerName } from "./PageVerificationOwners";
 import styles from "./PageVerification.module.css";
 import {
   formatDate, formatMenuDay, localDayAfter, localDayOf, MenuGlyph, periodOf, periodText, verifiedUntilDay, VERIFY_PERIODS, VerifyPeriodRows,
@@ -30,7 +31,7 @@ export function VerifiedViewHead({ title, onBack, onClose }: { title: string; on
       </button>
       <strong className={styles.viewTitle}>{title}</strong>
       <button type="button" className={styles.viewClose} aria-label={t("actions.close")} onClick={onClose}>
-        <X size="tiny" aria-hidden="true" />
+        <RoundCloseIcon size="tiny" aria-hidden="true" />
       </button>
     </div>
   );
@@ -61,7 +62,7 @@ export function VerifiedMainView({ expiresAt, verifiedAt, verifierName, owners, 
     disabledKeys: editable ? [] : ["expiry"], keyOf: (key) => key, textOf: text,
     onAction: (key) => { if (key === "remove") onRemove(); else onView(key as "expiry" | "owners"); } });
   // The first owner, and how many more.
-  const first = owners[0] ? owners[0].name || owners[0].email || owners[0].userId : "";
+  const first = owners[0] ? ownerName(owners[0]) : "";
   const ownerNames = owners.length > 1 ? t("verify.ownersMore", { name: first, count: owners.length - 1 }) : first;
   return (
     <>

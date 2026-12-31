@@ -28,6 +28,16 @@ type notionImportPageHistory struct {
 	Edited       string `json:"edited,omitempty"`
 	CreatedBy    string `json:"createdBy,omitempty"`
 	LastEditedBy string `json:"lastEditedBy,omitempty"`
+	// Of a bundle's block (notion_bundle_block_settings.go): that it is one, its
+	// source's digest as a Leafen told only what Notion's form says took it,
+	// where it is told more now, and the settings it is told.
+	Bundle bool     `json:"bundle,omitempty"`
+	Untold string   `json:"untold,omitempty"`
+	Told   []string `json:"told,omitempty"`
+	// A table's merged cells, for its rows (notion_import_table_merged_cells.go).
+	Merged []notionProviderMergedCell `json:"merged,omitempty"`
+	// A table or a row whose look couldn't be read (notion_import_table_looks.go).
+	Unlooked bool `json:"unlooked,omitempty"`
 }
 
 // The page stamp walk goes over the pages, then the rows' page records, each
@@ -60,7 +70,7 @@ func notionImportObjectHistory(object notionProviderObject) *notionImportPageHis
 	if edited, err := time.Parse(time.RFC3339, strings.TrimSpace(object.LastEditedTime)); err == nil {
 		history.Edited = edited.UTC().Format(time.RFC3339Nano)
 	}
-	if history == (notionImportPageHistory{}) {
+	if history.Created+history.Edited+history.CreatedBy+history.LastEditedBy == "" {
 		return nil
 	}
 	return &history
@@ -127,6 +137,7 @@ func (r *durableJobRunner) stampNotionImportPagesChunk(job storedJob, payload no
 		if hasMore {
 			items = items[:notionImportApplyItems]
 		}
+		keptTimes := []string{}
 		for _, item := range items {
 			// A row that stands for a template becomes one with the rows' stamps.
 			if kind == "row" {
@@ -136,16 +147,32 @@ func (r *durableJobRunner) stampNotionImportPagesChunk(job storedJob, payload no
 			}
 			created, stamp := notionImportPageStampOf(kind, item.Text)
 			// A run again keeps what has happened here since to the pages
-			// Notion didn't change (notion_migration_run_again.go).
-			if kept, err := notionMigrationKeepsStamp(txApp, payload, item.RowID, stamp.Edited); err != nil || kept {
-				if err != nil {
+			// Notion didn't change (notion_migration_history_again.go).
+			created, give, err := notionMigrationHistoryToGive(txApp, job, payload, notionMigrationPageHistory, item.RowID, created, stamp.Edited)
+			if err != nil {
+				return notionImportAt(kind, item.RowID, err)
+			}
+			if !give {
+				keptTimes = append(keptTimes, item.RowID)
+				continue
+			}
+			came := false
+			if kind == "row" {
+				if came, err = notionMigrationCameSince(txApp, payload, item.RowID); err != nil {
 					return notionImportAt(kind, item.RowID, err)
 				}
-				continue
 			}
 			if err := stampNotionImportPage(txApp, current.WorkspaceID, item.RowID, kind, created, stamp, runPlan); err != nil {
 				return notionImportAt(kind, item.RowID, err)
 			}
+			if came {
+				if err := stampNotionImportRow(txApp, current.WorkspaceID, item.RowID, current.Owner, stamp, runPlan); err != nil {
+					return notionImportAt(kind, item.RowID, err)
+				}
+			}
+		}
+		if err := editNotionMigrationPagesChanged(txApp, job, payload, notionMigrationPageHistory, keptTimes); err != nil {
+			return err
 		}
 		switch {
 		case hasMore && kind == "page":

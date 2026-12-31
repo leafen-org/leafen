@@ -157,15 +157,33 @@ func runAppKVRoute(event *core.RequestEvent) error {
 	return appPlatformFailure(event, err)
 }
 
+// appActionCaller is whom an action is run for: the app's token — one a key
+// opened too, held as that connection's app tools are — or, for an app
+// without data access, which holds none, Leafen's window around its frame
+// with the person's sign-in, as it relays (appRelayCaller). Such an app's
+// action runs as the app's own account alone.
+func appActionCaller(event *core.RequestEvent) (storedAppInstall, appManifest, string, string, bool, error) {
+	if authority, held := userKeyOf(event); held {
+		install, manifest, personID, ok, failure := appCallerInstall(event)
+		return install, manifest, personID, authority.TenancyKey, ok, failure
+	}
+	return appRelayCaller(event)
+}
+
 func runAppActionRoute(event *core.RequestEvent) error {
-	install, manifest, personID, ok, failure := appCallerInstall(event)
+	install, manifest, personID, tenancy, ok, failure := appActionCaller(event)
 	if !ok {
 		return failure
 	}
-	authority, _ := userKeyOf(event)
+	// The app's token; none for an app that reaches none of the person's data.
+	authority, held := userKeyOf(event)
 	action, found := appManifestActionByKey(manifest, event.Request.PathValue("action"))
 	if !found {
 		return apiError(event, http.StatusNotFound, errorCodeAppActionInvalid, "The app has no such action.")
+	}
+	if !held && action.RunAs == "person" {
+		return apiError(event, http.StatusForbidden, errorCodeAppActionInvalid,
+			"This action runs as the person, and the plugin reaches none of the person's data: give its manifest personAccess, or have the action run as the plugin (runAs: app).")
 	}
 	// An action's input is one request body, as large as the platform's
 	// others (2026-10-13: it was 64 KB, so a long mail or note was refused).
@@ -189,7 +207,15 @@ func runAppActionRoute(event *core.RequestEvent) error {
 	canonical, _ := json.Marshal(body.Input)
 	digest := sha256.Sum256(canonical)
 	inputHash := hex.EncodeToString(digest[:])
-	call := map[string]any{"action": action.Key, "input": body.Input, "person": personID, "tenancy": authority.TenancyKey}
+	if err := refuseAppRunUndo(event.App, install, manifest, action, personID, body.Input); err != nil {
+		return refusedAppRunUndo(event, err)
+	}
+	call := map[string]any{"action": action.Key, "input": body.Input, "tenancy": tenancy}
+	// An app that reaches none of the person's data isn't told who they are.
+	if held {
+		call["person"] = personID
+		call = withAppActionCaller(event.App, call, personID, tenancy)
+	}
 	// A session a key opened is that connection's, held as its app tools are;
 	// any other is the person at the app's screen.
 	var opener *mcpAuthority
@@ -200,12 +226,15 @@ func runAppActionRoute(event *core.RequestEvent) error {
 		}
 		opener = &connection
 		call["via"] = map[string]string{"kind": "agent", "connection": connection.ConnectionID, "name": connection.ClientName}
-	} else if handled, failure := gateScreenAppAction(event, install, action, personID, inputHash, canonical, authority.TenancyKey); handled {
+	} else if handled, failure := heldBeforeAppAction(event, install, manifest, action, canonical); handled {
+		return failure
+	} else if handled, failure := gateScreenAppAction(event, install, action, personID, inputHash, canonical, tenancy); handled {
 		return failure
 	}
-	input, _ := json.Marshal(withAppActionCaller(event.App, call, personID, authority.TenancyKey))
+	input, _ := json.Marshal(call)
+	actsFor, _ := event.Request.Context().Value(madeWayKey{}).(madeWay)
 	run := appRun{Trigger: "action", Ref: action.Key, Subject: personID, Worker: action.Worker, Function: action.Function, Input: input,
-		Tenancy: authority.TenancyKey}
+		Tenancy: tenancy, actsFor: actsFor}
 	if action.RunAs == "person" {
 		// The call passed the checks above; its worker runs the app's code as a
 		// tool's does (appAgentPersonAuthority), not as a session a key opened.
@@ -228,8 +257,11 @@ func runAppActionRoute(event *core.RequestEvent) error {
 		if errors.Is(err, errAppWorkerHalted) {
 			return apiError(event, http.StatusForbidden, errorCodeAppStopped, appStoppedMessage)
 		}
-		if errors.Is(err, errAppRunNotUndoable) {
-			return apiError(event, http.StatusConflict, errorCodeAppActionInvalid, "That run didn't finish, so the app can't undo it.")
+		if errors.Is(err, errAppTurnedOff) {
+			return apiError(event, http.StatusForbidden, errorCodeAppStopped, appTurnedOffMessage)
+		}
+		if appRunUndoRefused(err) {
+			return refusedAppRunUndo(event, err)
 		}
 		if errors.As(err, new(appWorkerPastLimit)) {
 			return apiError(event, http.StatusGatewayTimeout, errorCodeAppActionTimedOut, "The action ran past its time limit.")

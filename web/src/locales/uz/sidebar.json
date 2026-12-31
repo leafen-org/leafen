@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "Barcha hisoblardan chiqish",
+  "logOutAllStillIn": "Hali ham kirilgan hisoblar: {{accounts}}",
   "settings": "Sozlamalar",
   "memberCount_one": "{{count}} ta a’zo",
   "memberCount_other": "{{count}} ta a’zo",
@@ -267,7 +268,6 @@
   "moreMenu": "Ko‘proq",
   "moreMenuTip": "Kutubxona, Savat va boshqalar…",
   "phoneTabBar": "Navigatsiya",
-  "phoneMembers": "A’zolar",
   "phoneSettings": "Bildirishnomalar va sozlamalar",
   "manualOrderConfirm": "Buning o‘rniga qo‘lda saralashdan foydalanasizmi?",
   "manualOrderConfirmDetail": "{{section}} bo‘limida avval o‘rnatgan qo‘lda tartibingiz bekor qilinadi.",

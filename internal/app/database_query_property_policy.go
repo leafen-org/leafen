@@ -23,6 +23,7 @@ type databaseQueryStatusGroup struct {
 
 type databaseQueryPropertyConfig struct {
 	Options        []databaseQueryPropertyOption `json:"options"`
+	GoneOptions    []databaseGoneOption          `json:"goneOptions"`
 	StatusGroups   []databaseQueryStatusGroup    `json:"statusGroups"`
 	RollupFunction string                        `json:"rollupFunction"`
 	Function       string                        `json:"function"`
@@ -270,41 +271,62 @@ func databaseQueryOptionFilter(actual, expected any, operator string, property s
 	return false
 }
 
+// databaseQueryOptionTargets are the options a filter's values name, by
+// their IDs. A value kept as an option's or a status's group's ID is that
+// one's, so the group "complete" isn't an option named "Complete"; any other
+// is read in any case, as an option by its ID or name, then as a group by
+// either.
 func databaseQueryOptionTargets(property storedDatabaseQueryProperty, expected any) map[string]struct{} {
 	config := databaseQueryParsedPropertyConfig(property)
 	targets := map[string]struct{}{}
 	for _, raw := range databaseQueryValueStrings(expected) {
+		if databaseQueryOptionTarget(property.Type, config, targets, func(id, _ string) bool { return id == raw }) {
+			continue
+		}
+		// One that is gone is the option of its name there is now.
+		if name, gone := config.goneName(raw); gone {
+			databaseQueryOptionTarget(property.Type, config, targets, namedAs(name))
+			continue
+		}
 		folded := foldDatabaseNaturalText(raw)
-		matched := false
-		for _, option := range config.Options {
-			if folded == foldDatabaseNaturalText(option.ID) || folded == foldDatabaseNaturalText(option.Name) {
-				targets[option.ID] = struct{}{}
-				matched = true
-				break
-			}
-		}
-		if property.Type == graphValueTypeStatus && !matched {
-			for _, group := range config.StatusGroups {
-				if folded != foldDatabaseNaturalText(group.ID) && folded != foldDatabaseNaturalText(group.Name) {
-					continue
-				}
-				for _, optionID := range group.OptionIDs {
-					targets[optionID] = struct{}{}
-				}
-				for _, option := range config.Options {
-					if option.Group == group.Name {
-						targets[option.ID] = struct{}{}
-					}
-				}
-				matched = true
-				break
-			}
-		}
-		if !matched {
+		if !databaseQueryOptionTarget(property.Type, config, targets, func(id, name string) bool {
+			return folded == foldDatabaseNaturalText(id) || folded == foldDatabaseNaturalText(name)
+		}) {
 			targets[raw] = struct{}{}
 		}
 	}
 	return targets
+}
+
+// databaseQueryOptionTarget adds the first option named, or the options of
+// the first of a status's groups named, and reports whether there is one.
+func databaseQueryOptionTarget(
+	propertyType string, config databaseQueryPropertyConfig, targets map[string]struct{}, named func(id, name string) bool,
+) bool {
+	for _, option := range config.Options {
+		if named(option.ID, option.Name) {
+			targets[option.ID] = struct{}{}
+			return true
+		}
+	}
+	if propertyType != graphValueTypeStatus {
+		return false
+	}
+	for _, group := range config.StatusGroups {
+		if !named(group.ID, group.Name) {
+			continue
+		}
+		for _, optionID := range group.OptionIDs {
+			targets[optionID] = struct{}{}
+		}
+		for _, option := range config.Options {
+			if option.Group == group.Name {
+				targets[option.ID] = struct{}{}
+			}
+		}
+		return true
+	}
+	return false
 }
 
 func databaseQueryIdentityFilter(actual, expected any, operator string) bool {

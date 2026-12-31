@@ -157,7 +157,7 @@ func copyDatabaseTemplates(
 			pageDuplicationBodyRewrite(app, storedPageDuplicationJob{
 				ID: jobID, OwnerID: ownerID, WorkspaceID: workspaceID,
 				SourceOwnerID: sourceOwnerID, SourceWorkspaceID: sourceWorkspaceID,
-			}),
+			}, template.ID),
 		); err != nil {
 			return err
 		}

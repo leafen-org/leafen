@@ -8,6 +8,7 @@ import type {
   TeamspaceSnapshotResponse,
   TeamspaceSummary,
 } from "@/teamspaceWire.generated";
+import { personLabel, unknownPersonLabel } from "@/lib/peopleDirectory";
 import { listed } from "@/lib/sentenceGap";
 
 export type DialogView = "browse" | "create" | "manage" | "archived";
@@ -114,7 +115,7 @@ export function isDefaultTeamspace(settings: Pick<TeamspaceSettings, "defaultTea
   return settings?.defaultTeamspaceIds?.includes(teamspaceId) === true;
 }
 
-export function teamspaceSecurity(teamspace: DialogTeamspace): TeamspaceSecurity {
+export function teamspaceSecurity(teamspace: Pick<DialogTeamspace, "isDefault" | "access">): TeamspaceSecurity {
   return teamspace.isDefault ? "default" : teamspace.access;
 }
 
@@ -188,7 +189,9 @@ export function principalKey(type: "user" | "group", id: string) {
 
 export function projectTeamspaceSnapshot(result: TeamspaceSnapshotResponse): DialogTeamspace[] {
   const decisions = new Map(result.decisions.map((decision) => [decision.teamspaceId, decision]));
-  const summaries = new Map(result.summaries.map((summary) => [summary.teamspaceId, summary]));
+  // An owner whose account is gone stays one, with no name.
+  const summaries = new Map(result.summaries.map((summary) => [summary.teamspaceId,
+    { ...summary, ownerLabels: summary.ownerLabels.map((label) => label || unknownPersonLabel()) }]));
   return result.teamspaces.map((teamspace) => {
     const decision = decisions.get(teamspace.id) ?? {
       teamspaceId: teamspace.id,
@@ -221,7 +224,8 @@ export function mergeById<T extends { id: string }>(current: T[], incoming: T[])
 }
 
 export function optionLabel(options: TeamspacePrincipalOption[], type: "user" | "group", id: string) {
-  return options.find((option) => option.principalType === type && option.principalId === id)?.label ?? id;
+  return options.find((option) => option.principalType === type && option.principalId === id)?.label
+    ?? (type === "user" ? personLabel(id, undefined, false) : id);
 }
 
 /** Teamspaces in the reader's own order: those

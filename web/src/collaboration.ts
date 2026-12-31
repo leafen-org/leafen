@@ -37,7 +37,7 @@ import {
   type PagePresenceConnectionStatus,
   type PagePresenceSnapshot,
 } from "./lib/pagePresenceView";
-import { checkServerDataEpochSoon, onServerRestored, serverWasRestored } from "./lib/dataEpoch";
+import { checkServerDataEpochSoon, dataEpochFor, learnedDataEpoch, onServerRestored, onServerWentOn, serverWasRestored } from "./lib/dataEpoch";
 import { roomSignIn } from "./lib/roomParams";
 import { ownLockFlip, takeOwnLockFlip } from "./lib/ownLockFlips";
 import { isLeavingPage } from "./lib/workspaceLeaving";
@@ -46,6 +46,7 @@ import { DLP_REFUSED_CLOSE_CODE, dlpRefusedLine, holdDLPRefusedText } from "./li
 import { holdTextBehindBlockChanges } from "./lib/textBehindBlockChanges";
 import { followRoomOwnText } from "./lib/roomOwnTextUnsynced";
 import { serverLacks } from "./lib/serverTextLacks";
+import { useMovedTextTold } from "./lib/movedTextTold";
 import { useRefusedTextLetGo, type RefusedEditsHeard } from "./lib/refusedTextLetGo";
 import { subscribeSessionGenerationReset } from "./lib/sessionGeneration";
 import { replaceText } from "./lib/collaborativeText";
@@ -55,6 +56,8 @@ import { createGraphCursorWord, type GraphCursorWord } from "./lib/graphCursorWo
 import { holdRoomTextOnJoin } from "./lib/roomTextOnJoin";
 import { applyHeardText } from "./lib/heardTextApply";
 import { pageTextAhead, takePageTextAhead } from "./lib/pageTextAhead";
+import { openPageText, takeCopyLater, type PageTextOpening } from "./lib/pageTextOpening";
+import { answeredUnlessAway } from "./lib/serverReach";
 import { serverAway } from "./lib/serverAnswers";
 
 const recoveryOrigin = Symbol("leafen-local-recovery");
@@ -150,6 +153,8 @@ export function usePageCollaboration(
      * written here is kept, and reaches the page once it takes edits again.
      */
     held?: boolean;
+    /** Held for good, its workspace moved to another server: what the server hasn't of what was written here is told of, to copy (lib/movedTextTold.ts). */
+    movedAway?: boolean;
     /**
      * Asked before what was written here is let go: whether an operation
      * holds the page (and says so), so it is kept instead.
@@ -188,6 +193,8 @@ export function usePageCollaboration(
   // A page whose copy here was let go opens again from the server's.
   const [generation, setGeneration] = useState(0);
   const forgetBeforeOpen = useRef(false);
+  // Its copy holds text that was let go, till that is off this device: nothing of it is taken into the page, or asked about again.
+  const letGoStays = useRef(false);
   const closing = useRef<Promise<unknown>>(Promise.resolve());
   const [openedDocument, setDocument] = useState<Y.Doc | null>(() => session && pageId ? pageTextAhead(session.user.id, pageId) : null); // ahead: drawn at once
   const [collaborationState, setCollaborationState] = useState<CollaborationState>(
@@ -262,7 +269,7 @@ export function usePageCollaboration(
       if (!disposed) setCollaborationState(failure);
     };
     const { recovery, scheduleCompaction, stop: stopCompaction, held: textHeld, letTextGo } = keepPageCopy(session.user.id, pageId, reportRecoveryFailure, {
-      signIn, room: () => provider, signal: roomWait.signal, writer: ydoc.clientID, take: (update) => { if (!disposed) Y.applyUpdate(ydoc, update, recoveryOrigin); } });
+      signIn, room: () => provider, signal: roomWait.signal, writer: ydoc.clientID, take: (update) => takeIn(update) });
     setCollaborationState(nextCollaborationState("loading"));
 
     // The room's updates are kept as they come, this tab's own text as it goes (lib/collaborationRecovery.ts).
@@ -270,17 +277,14 @@ export function usePageCollaboration(
     // What another tab here wrote while away, or wrote down as it closed, is in the page's copy: a return, or that tab's going, reads it
     // in behind the page's changes kept here, and the room takes it (2026-11-13: a line written in a tab closed offline came back
     // empty, here and on the server, until the page was opened again; lib/pageTextBehindKeptChanges.ts, pageTextLeaving.ts).
-    const takeKeptText = () => void afterKeptChangesWent(pageId, roomWait.signal).then(() => replayYgoRecoveryUpdates(session.user.id, pageId, (update) => {
-      if (!disposed) Y.applyUpdate(ydoc, update, recoveryOrigin);
-    })).catch(() => undefined);
+    const takeIn = (update: Uint8Array) => { if (!disposed && !letGoStays.current) Y.applyUpdate(ydoc, update, recoveryOrigin); };
+    const takeCopy = () => afterKeptChangesWent(pageId, roomWait.signal).then(() => replayYgoRecoveryUpdates(session.user.id, pageId, takeIn));
+    const takeKeptText = () => void takeCopy().catch(() => undefined);
     const flushForPageHide = () => { const own = recovery.ownNotKept(); if (own) writeDownPageText(session.user.id, pageId, own); void recovery.flush(); };
 
-    // A copy being let go is gone before the page opens from the server's.
-    const forget = forgetBeforeOpen.current;
+    // A copy being let go is gone before the page opens from the server's; one that can't be is read no more, now or later.
+    const forget = letGoStays.current = forgetBeforeOpen.current;
     forgetBeforeOpen.current = false;
-    const opened = forget
-      ? closing.current.catch(() => undefined).then(() => forgetYgoRecoveryPage(session.user.id, pageId))
-      : Promise.resolve();
     let fromCopy = ahead?.fromCopy ?? false;
     // The page's words are read once over the connection its other reads
     // use, as its copy here is read: its room's new connection takes two
@@ -288,16 +292,47 @@ export function usePageCollaboration(
     // 150 ms after its discussion, a NAS-class server 100 ms away).
     const wordsAhead = new AbortController();
     roomWait.signal.addEventListener("abort", () => wordsAhead.abort(), { once: true });
-    const words = afterPageMade(pageId, roomWait.signal).then(async () => (serverWasRestored(session.user.id) || wordsAhead.signal.aborted || await wordsCameWithBlocks(pageId) ? null
-      : requestBinaryResponse(`/collaboration-state/${encodeURIComponent(pageId)}/missing`, signIn(), {
+    // "with blocks" where they come with the page's blocks, which aren't waited for where they are asked again; null where the
+    // server gives none.
+    const askWords = async (again: boolean) => {
+      await afterPageMade(pageId, roomWait.signal);
+      if (serverWasRestored(session.user.id) || wordsAhead.signal.aborted) return null;
+      if (!again && await wordsCameWithBlocks(pageId)) return "with blocks" as const;
+      // As they stand while its blocks are on their way (block_move_reading.go).
+      const response = await requestBinaryResponse(`/collaboration-state/${encodeURIComponent(pageId)}/missing?under=moving`, signIn(), {
         // An empty state vector: the whole document.
         method: "POST", body: new Uint8Array([0]) as BodyInit,
         headers: { "content-type": "application/octet-stream" }, signal: wordsAhead.signal,
-      }).then(async (response) => new Uint8Array(await response.arrayBuffer())))).catch(() => null);
-    void opened.then(() => ahead ? ahead.compactable : tryingRecoveryAgain(() => replayYgoRecoveryUpdates(session.user.id, pageId, (update) => {
-      fromCopy = true;
-      Y.applyUpdate(ydoc, update, recoveryOrigin);
-    }), (delayMs) => new Promise((resolve) => { window.setTimeout(resolve, delayMs); }))).then((compactable) => {
+      });
+      return new Uint8Array(await response.arrayBuffer());
+    };
+    const readWords = (again = false) => askWords(again).catch(() => null);
+    let words = readWords(), opensWithout = false;
+    const readCopyIn = (came: () => void) => tryingRecoveryAgain(async () => {
+      if (opensWithout) return false; // What was written since is in it by now.
+      if (forget) {
+        await closing.current.catch(() => undefined);
+        if (opensWithout) return false;
+        await forgetYgoRecoveryPage(session.user.id, pageId);
+        if (!disposed) letGoStays.current = false;
+      }
+      return replayYgoRecoveryUpdates(session.user.id, pageId, (update) => {
+        came();
+        if (opensWithout) return;
+        fromCopy = true;
+        Y.applyUpdate(ydoc, update, recoveryOrigin);
+      });
+    }, (delayMs) => new Promise((resolve) => { window.setTimeout(resolve, delayMs); }));
+    void (ahead ? Promise.resolve<PageTextOpening>({ from: "copy", compactable: ahead.compactable }) : openPageText({
+      userId: session.user.id, readCopy: readCopyIn, signal: roomWait.signal,
+      serverHas: async (again) => { if (again) words = readWords(true); return await answeredUnlessAway(words) !== null; },
+      unopened: () => { if (!disposed) setCollaborationState(nextCollaborationState("unavailable")); },
+    })).then(async (opening) => {
+      if (!dataEpochFor(session.user.id)) await learnedDataEpoch(session.user.id); // The connection below names it (lib/dataEpoch.ts).
+      return opening;
+    }).then((opening) => {
+      opensWithout = opening.from === "server";
+      if (!opensWithout) letGoStays.current = false;
       if (disposed) return;
       // A copy whose mentions stand otherwise to the reader now is let go and
       // the page opens again from the server's, unless it holds edits the
@@ -512,8 +547,9 @@ export function usePageCollaboration(
       forgetTextDocument = notePageTextDocument(pageId, ydoc, session.user.id);
       setDocument(ydoc);
       // Its words read ahead come as the room's own update, as they came: neither sent back nor kept as an edit made here. A copy here holds them already.
-      if (fromCopy) wordsAhead.abort();
-      else void words.then((update) => { if (update && !disposed && provider) applyHeardText(ydoc, update, provider); });
+      if (opening.from === "copy" && fromCopy) wordsAhead.abort();
+      else void words.then((update) => { if (update instanceof Uint8Array && !disposed && provider) applyHeardText(ydoc, update, provider); });
+      if (opensWithout && !letGoStays.current) void takeCopyLater(takeCopy, roomWait.signal).then(() => { if (!disposed) (textHeld.took(), scheduleCompaction()); });
       setCollaborationState(nextCollaborationState("connecting"));
       // Once the server is known to be restored, the copy stays here,
       // unsent, until it is let go. A page made on this device has its room
@@ -521,17 +557,21 @@ export function usePageCollaboration(
       void afterPageMade(pageId, roomWait.signal).then(() => {
         if (!disposed && !serverWasRestored(session.user.id)) provider?.connect();
       });
-      stopOnRestore = onServerRestored(session.user.id, () => provider?.disconnect());
-      if (compactable !== false) scheduleCompaction(); // A copy read as compact as it gets isn't read again for that.
+      const stops = [onServerRestored(session.user.id, () => provider?.disconnect()),
+        // Gone on with the server that took over, its next connection names that one's history.
+        onServerWentOn(session.user.id, () => { if (provider) Object.assign(provider.params, roomSignIn(signIn()).params); })];
+      stopOnRestore = () => { for (const stop of stops) stop(); };
+      if (opening.from === "copy" && opening.compactable !== false) scheduleCompaction(); // A copy read as compact as it gets isn't read again for that.
     }).catch((error) => {
-      const failure = collaborationRecoveryFailure(error, "browser_recovery_replay");
+      collaborationRecoveryFailure(error, "browser_recovery_replay");
       if (!disposed) {
         setPresence({
           ...EMPTY_PAGE_PRESENCE_SNAPSHOT,
           recoveryFailed: true,
           status: "disconnected",
         });
-        setCollaborationState(failure);
+        // With no text to show it says so: a page that shows nothing reads as an empty one.
+        setCollaborationState(nextCollaborationState("unavailable"));
       }
     });
 
@@ -567,13 +607,13 @@ export function usePageCollaboration(
     if (session) followSignIn.current?.(session);
   }, [session, session?.token]);
 
-  useRefusedTextLetGo({
-    session, pageId, document, editable, held, heldRef, isHeld, onRefusedEdits, onTurnedReadOnly,
-    letGo: () => {
-      forgetBeforeOpen.current = true;
-      setGeneration((current) => current + 1);
-    },
-  });
+  const letGo = () => {
+    forgetBeforeOpen.current = true;
+    setGeneration((current) => current + 1);
+  };
+  const keptDocument = letGoStays.current ? null : document;
+  useRefusedTextLetGo({ session, pageId, document: keptDocument, editable, held, heldRef, isHeld, onRefusedEdits, onTurnedReadOnly, letGo });
+  useMovedTextTold({ session, pageId, document: keptDocument, moved: options.movedAway === true, onRefusedEdits, letGo });
 
   const changeText = useCallback((blockId: string, nextText: string) => {
     if (document) replaceText(document, blockId, nextText);

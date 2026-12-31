@@ -2,6 +2,7 @@ package directory
 
 import (
 	"context"
+	"math"
 	"slices"
 	"strings"
 
@@ -28,13 +29,14 @@ func (sight Sight) List(ctx context.Context, after string, most int) ([]Person, 
 
 // Find is the people they find by the beginning of a word of their name, or
 // of an address they are found by — for a field that completes as they type
-// —, or anyone with no text.
+// —, or anyone with no text: whoever's whole name the text is first, however
+// many it begins, and the rest by address.
 func (sight Sight) Find(ctx context.Context, text string, most int) ([]Person, error) {
 	text = strings.ToLower(strings.TrimSpace(text))
 	if sight.off {
 		return nil, nil
 	}
-	found, err := sight.read(ctx, sight.wanted(account.AccountsWanted{Find: text}), most, func(each account.Account) bool {
+	finds := func(each account.Account) bool {
 		if !sight.lists(each) {
 			return false
 		}
@@ -44,11 +46,54 @@ func (sight Sight) Find(ctx context.Context, text string, most int) ([]Person, e
 			slices.ContainsFunc(append([]string{seen.Email}, seen.Addresses...), func(address string) bool {
 				return strings.HasPrefix(strings.ToLower(address), text)
 			})
-	})
+	}
+	found, err := sight.read(ctx, sight.wanted(account.AccountsWanted{Find: text}), most, finds)
+	if err == nil && text != "" && len(found) == most {
+		// There may be more: whoever is so named may stand past them.
+		var named []account.Account
+		named, err = sight.read(ctx, sight.wanted(account.AccountsWanted{Named: text}), most, finds)
+		found = append(named, slices.DeleteFunc(found, func(each account.Account) bool {
+			return slices.ContainsFunc(named, func(one account.Account) bool { return one.UserID == each.UserID })
+		})...)
+	}
 	if err != nil {
 		return nil, err
 	}
-	return sight.people(ctx, found)
+	found = wholeFirst(found, text, func(each account.Account) string { return each.Name })
+	return sight.people(ctx, found[:min(len(found), max(most, 0))])
+}
+
+// Addressed is whom they find by the whole of an address, as Find lists
+// people and shows them by it, whether or not the server has proven it theirs;
+// false for no one.
+func (sight Sight) Addressed(ctx context.Context, address string) (Person, bool, error) {
+	if address = strings.TrimSpace(address); sight.off || address == "" {
+		return Person{}, false, nil
+	}
+	found, err := sight.read(ctx, sight.wanted(account.AccountsWanted{Address: address}), 1, func(each account.Account) bool {
+		return sight.lists(each) && strings.EqualFold(sight.see(each).Email, address)
+	})
+	if err != nil || len(found) == 0 {
+		return Person{}, false, err
+	}
+	people, err := sight.people(ctx, found)
+	if err != nil {
+		return Person{}, false, err
+	}
+	return people[0], true, nil
+}
+
+// wholeFirst puts those whose whole name a text is before the rest, each as they stood.
+func wholeFirst[Named any](found []Named, text string, nameOf func(Named) string) []Named {
+	whole, rest := []Named{}, []Named{}
+	for _, each := range found {
+		if text != "" && strings.EqualFold(strings.TrimSpace(nameOf(each)), text) {
+			whole = append(whole, each)
+		} else {
+			rest = append(rest, each)
+		}
+	}
+	return append(whole, rest...)
 }
 
 // ByID are those of the people IDs name whom they find, by ID. One they
@@ -164,17 +209,22 @@ func (sight Sight) Birthdays(ctx context.Context) ([]Person, error) {
 // Group is one of the company's groups as a person finds it.
 type Group struct {
 	ID, Name string
+	// Own is its own name, which another may have too (account.CompanyGroup.Own).
+	Own string
 	// Members is how many people are in it.
 	Members int
 }
 
 // Groups are the groups they find: those the beginning of a word of whose
-// name is text, or all with none, most of them by name.
+// name is text, or all with none, most of them: the one so named first, and
+// the rest by name.
 func (sight Sight) Groups(ctx context.Context, text string, most int) ([]Group, error) {
 	text = strings.ToLower(strings.TrimSpace(text))
-	return sight.groupsWhere(ctx, most, func(group Group) bool {
+	found, err := sight.groupsWhere(ctx, math.MaxInt, func(group Group) bool {
 		return text == "" || strings.Contains(" "+strings.ToLower(group.Name), " "+text)
 	})
+	found = wholeFirst(found, text, func(group Group) string { return group.Own })
+	return found[:min(len(found), max(most, 0))], err
 }
 
 // GroupsByID are those of the groups IDs name that they find, by name. One
@@ -198,7 +248,7 @@ func (sight Sight) groupsWhere(ctx context.Context, most int, keep func(Group) b
 		if len(found) == most {
 			break
 		}
-		if group := (Group{ID: each.ID, Name: each.Name, Members: each.Members}); sight.findsGroup(group.ID) && keep(group) {
+		if group := (Group{ID: each.ID, Name: each.Name, Own: each.Own, Members: each.Members}); sight.findsGroup(group.ID) && keep(group) {
 			found = append(found, group)
 		}
 	}

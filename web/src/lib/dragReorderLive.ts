@@ -28,7 +28,9 @@ const MAKE_WAY = "transform 200ms ease";
  * crosses into it; a column head goes to the head whose middle is nearest the
  * pointer, wherever it was grabbed, so a wide head reaches a narrow one's
  * place only past halfway between their middles and no sooner for being
- * held near its far end. Where the rows stood at the start stays the measure, so a
+ * held near its far end; a board's heads, all as wide, are passed by the
+ * dragged one's own middle instead (`byMiddle`): 140px on it stays, 180 it is
+ * past the next, 288 on. Where the rows stood at the start stays the measure, so a
  * row sliding away doesn't change where the dragged one lands; a list
  * scrolled during the drag counts its scroll. Along a line read from the
  * right, the row passed toward the left lands after it. A `head`, the name of
@@ -37,7 +39,7 @@ const MAKE_WAY = "transform 200ms ease";
  * too, and the name the list starts with stays first.
  */
 export function startLiveReorder(source: string, rows: { id: string; element: HTMLElement; head?: boolean }[], start: Input,
-  axis: "vertical" | "horizontal" = "vertical") {
+  axis: "vertical" | "horizontal" = "vertical", byMiddle = false) {
   const along = axis === "vertical" ? VERTICAL : HORIZONTAL;
   const placed = rows.filter(({ element }) => element.isConnected)
     .map(({ id, element, head }) => ({ id, element, head, home: span(element.getBoundingClientRect(), along) }))
@@ -48,6 +50,8 @@ export function startLiveReorder(source: string, rows: { id: string; element: HT
   const scroller = scrollingAncestor(placed[from].element, along);
   const scrolled = () => (scroller?.[along.scroll] ?? 0);
   const scrollStart = scrolled();
+  // How far its list scrolls as it stands: a row carried past the list's end would draw it on for as long as it is held there.
+  const room = scroller ? scroller[along.scrollSize] - scroller[along.clientSize] : undefined;
   // Read from the right, a row further left comes later in the list.
   const reversed = axis === "horizontal" && getComputedStyle(placed[from].element).direction === "rtl";
   const saved = new Map<HTMLElement, Saved>(placed.map(({ element }) => [element, {
@@ -56,7 +60,8 @@ export function startLiveReorder(source: string, rows: { id: string; element: HT
   }]));
   const dragged = placed[from].element;
   if (getComputedStyle(dragged).position === "static") dragged.style.position = "relative";
-  dragged.style.zIndex = "1";
+  // Over the rows it passes, wherever it stands itself (heads kept at the page's top, over what goes under them).
+  dragged.style.zIndex = String((Number.parseInt(getComputedStyle(dragged).zIndex, 10) || 0) + 1);
   dragged.style.transition = "none";
   // The dragged row's place: what the rows after it slide back by, or the
   // rows before it on by, gaps between rows included.
@@ -69,12 +74,13 @@ export function startLiveReorder(source: string, rows: { id: string; element: HT
   let at = from;
 
   return {
+    room,
     place(input: Input) {
       const moved = input[along.client] - start[along.client] + (scrolled() - scrollStart);
       at = from;
       if (axis === "horizontal") {
-        const pointer = start[along.client] + moved;
-        const off = (index: number) => Math.abs((placed[index].home.start + placed[index].home.end) / 2 - pointer);
+        const passes = (byMiddle ? (placed[from].home.start + placed[from].home.end) / 2 : start[along.client]) + moved;
+        const off = (index: number) => Math.abs((placed[index].home.start + placed[index].home.end) / 2 - passes);
         placed.forEach((_, index) => { if (off(index) < off(at)) at = index; });
       } else {
         const middle = (placed[from].home.start + placed[from].home.end) / 2 + moved;

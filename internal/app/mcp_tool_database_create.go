@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -23,10 +22,12 @@ const (
 )
 
 type notionMCPCreateDatabaseInput struct {
-	Parent       notionMCPCreateDatabaseParent `json:"parent,omitempty" jsonschema:"Where the database goes: under a page, or at the top of a teamspace; left out, a private database at the top of the workspace (workspace_id's, where this connection reaches several)"`
-	Title        string                        `json:"title,omitempty" jsonschema:"Database title; left out, the table's name in the schema, or no title, which screens show in their reader's language"`
-	DatabaseType string                        `json:"database_type,omitempty" jsonschema:"tasks or projects: the database with the properties Notion gives that type, instead of a schema; skills isn't one Leafen has"`
-	Schema       string                        `json:"schema,omitempty" jsonschema:"CREATE TABLE schema with double-quoted property names and their types, a type's options and other text in single quotes; without a TITLE column, \"Name\" is added. SELECT('opt':color, ...) and MULTI_SELECT('opt':color, ...) take options, STATUS('opt':color:group, ...) a status's (groups to_do, in_progress, complete), NUMBER FORMAT 'dollar' a format (FORMAT 'dollar' after a FORMULA(…) or ROLLUP(…) too), FORMULA('expression') a formula, RELATION('ds') a relation (RELATION('ds', DUAL) or RELATION('ds', DUAL 'Name') two-way), ROLLUP('relation', 'property', 'function') a rollup, UNIQUE_ID PREFIX 'PR' a prefix (2-10 characters: a letter, then letters, digits or hyphens), and any column COMMENT 'description text'. Colors: default, gray, brown, orange, yellow, green, blue, purple, pink, red; an option without one is default."`
+	Parent notionMCPCreateDatabaseParent `json:"parent,omitempty" jsonschema:"Where the database goes: under a page, or at the top of a teamspace; left out, a private database at the top of the workspace (workspace_id's, where this connection reaches several)"`
+	Title  string                        `json:"title,omitempty" jsonschema:"Database title; left out, the table's name in the schema, or no title, which screens show in their reader's language"`
+	// Description is the words under its title (mcp_data_source_description.go).
+	Description  *string `json:"description,omitempty" jsonschema:"Words under the title, inline Markdown: what the database is for, how to fill it in"`
+	DatabaseType string  `json:"database_type,omitempty" jsonschema:"tasks or projects: the database with the properties Notion gives that type, instead of a schema; skills isn't one Leafen has"`
+	Schema       string  `json:"schema,omitempty" jsonschema:"CREATE TABLE schema with double-quoted property names and their types, a type's options and other text in single quotes; without a TITLE column, \"Name\" is added. SELECT('opt':color, ...) and MULTI_SELECT('opt':color, ...) take options, STATUS('opt':color:group, ...) a status's (groups to_do, in_progress, complete), NUMBER FORMAT 'dollar' a format (FORMAT 'dollar' after a FORMULA(…) or ROLLUP(…) too), FORMULA('expression') a formula, RELATION('ds') a relation (RELATION('ds', DUAL) or RELATION('ds', DUAL 'Name') two-way), ROLLUP('relation', 'property', 'function') a rollup, UNIQUE_ID PREFIX 'PR' a prefix (2-10 characters: a letter, then letters, digits or hyphens), and any column COMMENT 'description text'. Colors: default, gray, brown, orange, yellow, green, blue, purple, pink, red; an option without one is default."`
 }
 
 // notionMCPCreatedDatabaseProperty is a property as an MCP answer names
@@ -194,6 +195,9 @@ func createMCPDatabase(
 	if utf8.RuneCountInString(title) > maxGraphTitleRunes {
 		return nil, notionMCPCreateDatabaseOutput{}, mcpInvalid("a database's title is at most %d characters", maxGraphTitleRunes)
 	}
+	if err := mcpDescriptionFits(input.Description); err != nil {
+		return nil, notionMCPCreateDatabaseOutput{}, err
+	}
 	place, err := mcpDatabaseCreatePlace(app, authority, input.Parent)
 	if err != nil {
 		return nil, notionMCPCreateDatabaseOutput{}, err
@@ -205,7 +209,7 @@ func createMCPDatabase(
 	}
 	seed, keyed := mcpKeyedCallSeed(ctx, "notion-create-database")
 	ids := mcpDatabaseCreateIdentity(authority.ConnectionID, seed, len(properties))
-	requestHash, err := mcpDatabaseCreateRequestHash(place.named(), title, properties)
+	requestHash, err := mcpDatabaseCreateRequestHash(place.named(), title, input.Description, properties)
 	if err != nil {
 		return nil, notionMCPCreateDatabaseOutput{}, failedBecause(errMCPToolFailed, err)
 	}
@@ -231,6 +235,9 @@ func createMCPDatabase(
 					return pageAuthorization{}, err
 				}
 				if status != pageCreationApplied && !created.Duplicate {
+					if moved := mcpWorkspaceMoved(txApp, authority.PrincipalID, workspace.WorkspaceID); moved != nil {
+						return pageAuthorization{}, moved
+					}
 					return pageAuthorization{}, mcpPageCreationError(nil, status)
 				}
 				return authorizePage(txApp, authority.PrincipalID, pageID, permissionWorkspaceWrite)
@@ -238,7 +245,7 @@ func createMCPDatabase(
 			ResolveRequestHash: func(core.App, pageAuthorization, *crdt.Doc) (string, error) {
 				return requestHash, nil
 			},
-			Prepare: func(txApp core.App, _ pageAuthorization, doc *crdt.Doc) (contentGraphMutationPreparation, error) {
+			Prepare: func(txApp core.App, authorized pageAuthorization, doc *crdt.Doc) (contentGraphMutationPreparation, error) {
 				writer := notionFormulaAgentWriter(txApp, authority)
 				if err := resolveMCPDatabaseSchemaReferences(txApp, writer, workspace.WorkspaceID, ids.DataSourceID,
 					properties, ids.PropertyIDs, nil); err != nil {
@@ -247,6 +254,9 @@ func createMCPDatabase(
 				operations, err := mcpDatabaseCreateOperations(doc, ids, title, mcpDatabaseFirstViewName(authority), properties)
 				if err == nil && isTyped {
 					err = typed.shape(operations, translate, false)
+				}
+				if err == nil {
+					operations, err = describeMCPDataSource(txApp, authority, authorized, ids.DataSourceID, input.Description, operations)
 				}
 				return contentGraphMutationPreparation{Operations: operations}, keepMCPNewSourceFormulas(writer, ids.DataSourceID, operations, err)
 			},
@@ -455,69 +465,6 @@ func mcpDatabaseCreateIdentity(connectionID, seed string, propertyCount int) mcp
 		DataSourceID: entity("source", 0), ViewID: entity("view", 0),
 		PropertyIDs: properties,
 	}
-}
-
-func mcpDatabaseCreateRequestHash(
-	parentID, title string,
-	properties []mcpDatabaseSchemaProperty,
-) (string, error) {
-	payload, err := json.Marshal(struct {
-		ParentID   string                      `json:"parent_id"`
-		Title      string                      `json:"title"`
-		Properties []mcpDatabaseSchemaProperty `json:"properties"`
-	}{ParentID: parentID, Title: title, Properties: properties})
-	if err != nil {
-		return "", err
-	}
-	digest := sha256.Sum256(payload)
-	return hex.EncodeToString(digest[:]), nil
-}
-
-func mcpDatabaseCreateOperations(
-	doc *crdt.Doc,
-	ids mcpDatabaseCreateIDs,
-	title, viewName string,
-	properties []mcpDatabaseSchemaProperty,
-) ([]graphOperation, error) {
-	order := doc.GetArray(blockOrderRoot(""))
-	var afterID *string
-	if order.Len() > 0 {
-		tail, ok := order.Get(order.Len() - 1).(string)
-		if !ok || tail == "" {
-			return nil, graphStructureAuthorityError()
-		}
-		afterID = &tail
-	}
-	content, err := json.Marshal(map[string]any{
-		"dataSourceId": ids.DataSourceID, "viewId": ids.ViewID,
-	})
-	if err != nil {
-		return nil, err
-	}
-	operations := []graphOperation{
-		{Kind: graphOperationKindUpsertBlock, Block: &graphBlock{
-			ID: ids.BlockID, AfterID: afterID, Position: "p0000000000",
-			Type: graphBlockTypeInlineDatabase, Content: content,
-		}},
-		{Kind: graphOperationKindUpsertDataSource, DataSource: &graphDataSource{
-			ID: ids.DataSourceID, Title: title,
-		}},
-		{Kind: graphOperationKindUpsertView, View: &graphDatabaseView{
-			ID: ids.ViewID, DataSourceID: ids.DataSourceID, Type: graphViewTypeTable,
-			Name: viewName, Position: "p0000000000", Config: notionCreatedViewConfig(),
-		}},
-	}
-	for index, property := range properties {
-		operations = append(operations, graphOperation{
-			Kind: graphOperationKindUpsertProperty,
-			Property: &graphProperty{
-				ID: ids.PropertyIDs[index], DataSourceID: ids.DataSourceID,
-				Type: property.Type, Name: property.Name,
-				Position: fmt.Sprintf("p%010d", index), Config: mcpDatabaseSchemaConfig(ids.PropertyIDs[index], property),
-			},
-		})
-	}
-	return operations, nil
 }
 
 func mcpDatabaseCreateError(err error) error {

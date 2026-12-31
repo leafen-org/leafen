@@ -254,7 +254,7 @@ func (api *API) listUsers(response http.ResponseWriter, request *http.Request) {
 	}
 	organization, err := api.directory.Organization(ctx)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if customer := query.Get("customer"); customer != "" && customer != "my_customer" && customer != organization.ID {
@@ -268,7 +268,7 @@ func (api *API) listUsers(response http.ResponseWriter, request *http.Request) {
 	}
 	units, err := api.directory.Units(ctx)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if err := readable(units, clauses); err != nil {
@@ -287,12 +287,12 @@ func (api *API) listUsers(response http.ResponseWriter, request *http.Request) {
 	}
 	people, next, err := api.found(ctx, account.AccountsWanted{After: after}, size, meets)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	users, err := api.personResources(ctx, people)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeJSON(response, http.StatusOK, usersWire{Kind: "admin#directory#users", NextPageToken: next, Users: users})
@@ -301,7 +301,7 @@ func (api *API) listUsers(response http.ResponseWriter, request *http.Request) {
 func (api *API) answerPerson(response http.ResponseWriter, request *http.Request, person account.Account) {
 	resources, err := api.personResources(request.Context(), []account.Account{person})
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeJSON(response, http.StatusOK, resources[0])
@@ -330,7 +330,7 @@ func (api *API) patchUser(response http.ResponseWriter, request *http.Request) {
 	ctx := request.Context()
 	units, err := api.directory.Units(ctx)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	unit := directory.Unit{}

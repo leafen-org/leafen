@@ -80,7 +80,7 @@ func showAppInstallNotes(app core.App, install storedAppInstall, wire *appInstal
 		return
 	}
 	for _, grant := range wire.Grants {
-		if grant.Everyone || len(grant.UserIDs) > 0 || len(grant.GroupIDs) > 0 {
+		if appGrantOn(grant) {
 			return
 		}
 	}
@@ -99,8 +99,8 @@ func appInstallNobodyNext(installID string, tenancies []appTenancyWire) string {
 	}
 	return strings.Join([]string{
 		"No one can use this app yet: it was installed before a new install opened to every organization at first.",
-		fmt.Sprintf(`An organization's owner or IT admin turns it on with PUT /organizations/{organizationId}/apps/%s/grant and {"everyone": true};`, installID),
-		fmt.Sprintf(`the server's administrator may PUT /admin/apps/installs/%s/grants with {"grants": [{"tenancyKey": "<key>", "everyone": true, "userIds": []}]}, <key> being %s.`, installID, keys),
+		fmt.Sprintf(`An organization's owner or IT admin turns it on with PUT /organizations/{organizationId}/apps/%s/grant and {"on": true};`, installID),
+		fmt.Sprintf(`the server's administrator may PUT /admin/apps/installs/%s/grants with {"grants": [{"tenancyKey": "<key>", "on": true}]}, <key> being %s.`, installID, keys),
 		"An organization's apps are for the owners and members of its workspaces: its guests use none.",
 	}, " ")
 }

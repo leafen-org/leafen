@@ -56,3 +56,40 @@ func workspacePickPeople(app core.App, readerID, organizationID, workspaceID str
 		Bind(params).Column(&ids)
 	return ids, err
 }
+
+// organizationPeopleOfRestricted is whom an organization's member finds
+// across it where every workspace of it they are a member of has them as a
+// restricted member: the people those workspaces' pickers show them, by name
+// alone, as each does asked for itself. False for anyone else, who finds the
+// organization's people — its owners and admins, and a full member of one of
+// its workspaces.
+func organizationPeopleOfRestricted(app core.App, readerID, organizationID, role string) ([]string, bool, error) {
+	if role != organizationRoleMember {
+		return nil, false, nil
+	}
+	seats := []struct {
+		WorkspaceID string `db:"workspace_id"`
+		Restricted  bool   `db:"restricted"`
+	}{}
+	if err := app.DB().NewQuery(`
+		SELECT [[workspace]].[[id]] AS [[workspace_id]],
+			[[workspace]].[[workspace_owner]] != {:readerId} AND ` + workspaceRestrictedMemberSQL("[[workspace]].[[id]]", "{:readerId}") + ` AS [[restricted]]
+		FROM {{leafen_workspaces}} [[workspace]]
+		WHERE [[workspace]].[[organization]] = {:organizationId} AND ([[workspace]].[[workspace_owner]] = {:readerId} OR [[workspace]].[[id]] IN (
+			SELECT [[workspace_id]] FROM {{leafen_workspace_memberships}} WHERE [[user_id]] = {:readerId}))
+	`).Bind(dbx.Params{"readerId": readerID, "organizationId": organizationID}).All(&seats); err != nil {
+		return nil, false, err
+	}
+	people := []string{}
+	for _, seat := range seats {
+		if !seat.Restricted {
+			return nil, false, nil
+		}
+		shown, err := workspacePickPeople(app, readerID, organizationID, seat.WorkspaceID)
+		if err != nil {
+			return nil, false, err
+		}
+		people = append(people, shown...)
+	}
+	return people, len(seats) > 0, nil
+}

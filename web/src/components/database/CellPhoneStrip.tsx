@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { TextSelection } from "@tiptap/pm/state";
 import type { TextSpan } from "@/lib/types";
 import { useSidebarLayout } from "@/components/shell/AppShell";
+import type { PopoverRect } from "@/lib/popoverPlacement";
 import { placePhoneTools } from "@/lib/phoneTools";
 import { softKeyboardShown } from "@/lib/softKeyboard";
 import { bringLineOver } from "@/lib/phoneLineInSight";
@@ -17,6 +18,7 @@ import { PhoneLinkSheet, type PhoneLinkEdit } from "../editor/PhoneLinkSheet";
 import { PhoneLinkPreview, useLongPressChoice } from "../editor/PhoneLinkPreview";
 import { StripToolsRow } from "../editor/StripToolsRow";
 import type { SelectionLinkPages } from "../editor/SelectionToolbarLinkPicker";
+import type { PressedEquation } from "./cellEquationPress";
 import type { RichTextCellEngine } from "./richTextCellEngine";
 import { cellRangeFormat, equationCellRange, linkCellRange, replaceCellRange, toggleCellMark, unlinkCellRange, type CellMark } from "./richTextCellModel";
 import styles from "../editor/NativePhoneToolbar.module.css";
@@ -27,7 +29,7 @@ const ENGINE_MARKS: Record<CellMark, string> = { bold: "bold", italic: "italic",
 
 type Tool = { key: string; icon: ComponentType<LeafenIconProps>; name: string; disabled?: boolean; pressed?: boolean; run?(): void };
 /** The link sheet or the equation's window open for the words from `start` to `end`. */
-type Opened = { kind: "link" | "equation"; start: number; end: number; href: string; words: string; anchor: DOMRect };
+type Opened = { kind: "link" | "equation"; start: number; end: number; href: string; words: string; anchor: PopoverRect };
 type Change = { spans: TextSpan[]; start: number; end: number };
 type VirtualKeyboard = { show(): void; hide(): void };
 const keyboardApi = () => (navigator as Navigator & { virtualKeyboard?: VirtualKeyboard }).virtualKeyboard;
@@ -51,7 +53,7 @@ const keyboardApi = () => (navigator as Navigator & { virtualKeyboard?: VirtualK
  * edit. The app's title and number cells take no strip, nor does Leafen's
  * (RichTextCellEditor's `phoneStrip`). Undo is the cell's own.
  */
-export function CellPhoneStrip({ core, label, mention, onComment, linkPages }: {
+export function CellPhoneStrip({ core, label, mention, onComment, linkPages, equation }: {
   core: RichTextCellEngine;
   /** The strip's name: the cell's own. */
   label: string;
@@ -60,6 +62,8 @@ export function CellPhoneStrip({ core, label, mention, onComment, linkPages }: {
   /** "댓글" on the chosen words (CellComments). */
   onComment?: (at: { start: number; end: number; quote: string; rect: DOMRect }) => void;
   linkPages?: SelectionLinkPages;
+  /** The equation pressed last, whose window opens (usePressedEquation). */
+  equation?: PressedEquation | null;
 }) {
   const { phone } = useSidebarLayout(true);
   const { t } = useTranslation(["editor", "selectionToolbar", "blockHandle"]);
@@ -68,6 +72,9 @@ export function CellPhoneStrip({ core, label, mention, onComment, linkPages }: {
   const [top, setTop] = useState<number | null>(null);
   const [, redraw] = useState(0);
   const [opened, setOpened] = useState<Opened | null>(null);
+  useEffect(() => {
+    if (equation) setOpened({ kind: "equation", start: equation.start, end: equation.end, href: "", words: equation.tex, anchor: equation.anchor });
+  }, [equation]);
   // A link's words a finger's long press chose show the link's bar under them (PhoneLinkPreview), as the app's.
   const [chosenLink, setChosenLink] = useState<Omit<Opened, "kind"> | null>(null);
   useLongPressChoice(editor, () => {

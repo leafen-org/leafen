@@ -25,6 +25,11 @@ export type WikiViews = {
   onTrigger?(): boolean;
   /** The Home's request that brought the views up, once. */
   takeRequest(): WikiViewsRequest | null;
+  /** The Home's "검색" brought the views up, the shown one's search open: a visitor's, who has no search window of the app. */
+  searching: boolean;
 };
 
 export const WikiViewsContext = createContext<WikiViews | null>(null);
+
+/** Whether a database's toolbar first shows with its search open (WikiViews.searching). */
+export const DatabaseSearchAskedContext = createContext(false);

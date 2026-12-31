@@ -73,7 +73,9 @@
 // do, and has their paths to put its values in. A reader that answers in the
 // same shape itself, as the service's beside it (the directory, whose
 // administrators' log and refusals are the drive's in shape), says so
-// (answers), and gets the routes of the methods it answers in the same way. What
+// (answers), and gets the routes of the methods it answers in the same way; one
+// that reads in that shape what the service is asked, for the service and
+// others beside it (the logs' conditions), says that (takes). What
 // is written names its contract, and the folder it is read in, by the path from
 // the top of the repository it is written in. --check says which written file
 // is not what its contract makes, and which a contract no longer there left
@@ -231,6 +233,7 @@ function readContract({ name, folder, path }) {
     }
     const wanted = Array.isArray(reader.records) ? reader.records : []
     if ('answers' in reader && reader.answers !== true) fail(name, `a reader in ${reader.goDir} answers, or says nothing of it`)
+    if ('takes' in reader && (reader.takes !== true || reader.answers)) fail(name, `a reader in ${reader.goDir} takes, or says nothing of it`)
     const routes = reader.methods ?? []
     if ('methods' in reader && (!Array.isArray(routes) || routes.length === 0
       || routes.some((one) => !methods.some((method) => method.name === one && method.http)))) {
@@ -242,7 +245,7 @@ function readContract({ name, folder, path }) {
     }
     // A reader that names only what methods ask with sends those.
     const asks = wanted.every((one) => methods.some((method) => method.request === one))
-    return { goDir: readerDir, goPackage: reader.goPackage, records: held(records, wanted), answers: reader.answers === true, asks,
+    return { goDir: readerDir, goPackage: reader.goPackage, records: held(records, wanted), answers: reader.answers === true, takes: reader.takes === true, asks,
       methods: methods.filter((method) => routes.includes(method.name)),
       goPath: posix.join(readerDir, `${service}_${resource.replaceAll('-', '_')}_wire.generated.go`) }
   })
@@ -298,6 +301,7 @@ function renderGo(read, reader) {
     const readIn = namedFrom(written, reader.goDir)
     const client = reader.records.length === 0 ? '' : reader.asks ? 'the records it asks with' : 'the records it reads of its answers'
     lines.splice(3, 0, reader.answers ? `// The records ${readIn} answers in too, in the service's shape.`
+      : reader.takes ? `// The records ${readIn} reads what is asked in, in the service's shape.`
       : reader.methods.length > 0 ? `// The routes ${readIn} asks the service at${client ? `, and ${client}` : ''}, as a client.`
         : reader.asks ? `// The records ${readIn} asks the service with, as a client.`
           : `// The records ${readIn} reads of the service's answers, as a client.`)

@@ -286,19 +286,19 @@
       "sha256": "4b589652a397473034c72376d125a7e441123a774e4bb1284754860bdda66dd3"
     },
     {
-      "folder": "leafen-office/hwp-viewer/ui/vendor/rhwp-core-0.9.2",
+      "folder": "leafen-office/hwp-viewer/ui/vendor/rhwp-core-0.9.3",
       "name": "@rhwp/core",
-      "version": "0.9.2",
+      "version": "0.9.3",
       "usedBy": [
         "the office's Hangul editor"
       ],
-      "from": "https://registry.npmjs.org/@rhwp/core/-/core-0.9.2.tgz",
-      "fromSha256": "607faece75f24926e4264573a1507969e49991759a8a644801cdf211e221712b",
-      "kept": "rhwp.js and the notices of what its WebAssembly holds (notices/, its serde_json row naming the version built); its WebAssembly, built from rhwp's tag v0.9.2 with this glue, is rhwp-studio-0.9.2/assets/rhwp_bg.wasm, kept zstd-compressed (rhwp_bg.wasm.zst), which the reader and the editor share (leafen-office/hwp-viewer/build-rhwp.mjs)",
+      "from": "https://registry.npmjs.org/@rhwp/core/-/core-0.9.3.tgz",
+      "fromSha256": "6e4d77579599fedbe753af95303a3114b8e1126f20bb7aae6f2f891237334d8d",
+      "kept": "rhwp.js and the notices of what its WebAssembly holds (notices/); its WebAssembly, built from rhwp's tag v0.9.3 with this glue, is rhwp-studio-0.9.3/assets/rhwp_bg.wasm, kept zstd-compressed (rhwp_bg.wasm.zst), which the reader and the editor share (leafen-office/hwp-viewer/build-rhwp.mjs)",
       "npm": [
         {
           "name": "@rhwp/core",
-          "version": "0.9.2"
+          "version": "0.9.3"
         }
       ],
       "advisories": {
@@ -308,22 +308,22 @@
           "@rhwp/core"
         ]
       },
-      "sha256": "c4fe9c56a1653f1614c9a6900c17a1d604713723a4ead10a17fd11bd9013a76e"
+      "sha256": "660c58971a071da7b98649b2f2b787771c5c33db96fe41455e3b5c3fd17b80a1"
     },
     {
-      "folder": "leafen-office/hwp-viewer/ui/vendor/rhwp-editor-0.9.2",
+      "folder": "leafen-office/hwp-viewer/ui/vendor/rhwp-editor-0.9.3",
       "name": "@rhwp/editor",
-      "version": "0.9.2",
+      "version": "0.9.3",
       "usedBy": [
         "the office's Hangul editor"
       ],
-      "from": "https://registry.npmjs.org/@rhwp/editor/-/editor-0.9.2.tgz",
-      "fromSha256": "1f3a7fc71c0e4aaa078377cf45468274dcab6e79239bff762d95e1fd9245032a",
+      "from": "https://registry.npmjs.org/@rhwp/editor/-/editor-0.9.3.tgz",
+      "fromSha256": "fb9c08e0e0a8b66aa0f77444c50fbb1d5f7094791a7d480d5a58969744a87505",
       "kept": "the package as published",
       "npm": [
         {
           "name": "@rhwp/editor",
-          "version": "0.9.2"
+          "version": "0.9.3"
         }
       ],
       "advisories": {
@@ -332,22 +332,22 @@
           "@rhwp/editor"
         ]
       },
-      "sha256": "eee71f5400ce3bf52906fdf98394dbc477de305089c59438396e2551fa4e4665"
+      "sha256": "b8effbb150f3cdc56a0e611d6466f428bb0312f3a9a57e1b6b6f6dc932f7f220"
     },
     {
-      "folder": "leafen-office/hwp-viewer/ui/vendor/rhwp-studio-0.9.2",
+      "folder": "leafen-office/hwp-viewer/ui/vendor/rhwp-studio-0.9.3",
       "name": "rhwp-studio",
-      "version": "0.9.2",
+      "version": "0.9.3",
       "usedBy": [
         "the office's Hangul editor"
       ],
-      "from": "https://github.com/edwardkim/rhwp/tree/v0.9.2 (commit c5208776a4d6c53eb228ad240a5253f79934eb19), built by leafen-office/hwp-viewer/build-rhwp.mjs, its WebAssembly with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins (build-rhwp-wasm.mjs)",
+      "from": "https://github.com/edwardkim/rhwp/tree/v0.9.3 (commit d29161a12171a8dab4982089752b25414fd2bd4f), built by leafen-office/hwp-viewer/build-rhwp.mjs",
       "fromSha256": "",
-      "kept": "rhwp-studio built from that tag with the WebAssembly built there as @rhwp/core's is (kept zstd-compressed) and @rhwp/core's glue, as leafen-office/hwp-viewer/README.md says, with Leafen's scripts and formula font (fonts/LeafenFormula.woff2, cut from the tag's Latin Modern Math 1.959 by leafen-office/hwp-viewer/formula-font/build-formula-font.py; the GUST Font License as fonts/LICENSE-GUST.txt); THIRD_PARTY_LICENSES.md names its direct Rust crates, and crates those the WebAssembly names",
+      "kept": "rhwp-studio built from that tag with the WebAssembly built there as @rhwp/core's is but for one change taken back (kept zstd-compressed) and @rhwp/core's glue, as leafen-office/hwp-viewer/README.md says, with Leafen's scripts and formula font (fonts/LeafenFormula.woff2 and fonts/LeafenFormula-letters.otf, cut from the tag's Latin Modern Math 1.959 by leafen-office/hwp-viewer/formula-font/build-formula-font.py; the GUST Font License as fonts/LICENSE-GUST.txt); THIRD_PARTY_LICENSES.md names its direct Rust crates, and crates those the WebAssembly names",
       "npm": [
         {
           "name": "@rhwp/core",
-          "version": "0.9.2"
+          "version": "0.9.3"
         }
       ],
       "advisories": {
@@ -405,11 +405,11 @@
         },
         {
           "name": "cfb",
-          "version": "0.16.0"
+          "version": "0.17.0"
         },
         {
           "name": "chrono",
-          "version": "0.4.45"
+          "version": "0.4.46"
         },
         {
           "name": "console_error_panic_hook",
@@ -537,11 +537,11 @@
         },
         {
           "name": "serde",
-          "version": "1.0.229"
+          "version": "1.0.230"
         },
         {
           "name": "serde_core",
-          "version": "1.0.229"
+          "version": "1.0.230"
         },
         {
           "name": "serde_json",
@@ -609,7 +609,7 @@
         },
         {
           "name": "unicode-segmentation",
-          "version": "1.13.3"
+          "version": "1.14.0"
         },
         {
           "name": "unicode-width",
@@ -637,7 +637,7 @@
         },
         {
           "name": "zip",
-          "version": "9.8.2"
+          "version": "9.9.0"
         },
         {
           "name": "zlib-rs",
@@ -656,18 +656,18 @@
           "version": "0.5.15"
         }
       ],
-      "sha256": "a0cfc8172241977848bb1c0accec0188cfee9643315e95c51b9c71648611f2cf"
+      "sha256": "fa90cd7cacb2eeeb9d6988866a46b62a738097cef72ea97d71042eb8c6bd82ea"
     },
     {
-      "folder": "leafen-office/office-editor/ui/vendor/wordcraft-web-0.21.0",
+      "folder": "leafen-office/office-editor/ui/vendor/wordcraft-web-0.22.0",
       "name": "wordcraft-web",
-      "version": "0.21.0",
+      "version": "0.22.0",
       "usedBy": [
         "the office's Word, Excel and PowerPoint editors"
       ],
-      "from": "https://github.com/storytold/wordcraft/tree/v0.21.0 (commit 261c6192c03d90fe6de6ca2ccd4beae37f865159), with craft-i18n 02f5956811881daad9ea25c87501671b1e140a97 and craft-fonts b076417b5880bd4154bd22f00695b1d28c6bea83 as its release took them, built by leafen-office/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins and Leafen's patches leafen-office/office-editor/craft-patches/wordcraft/0001 to 0029 applied, craft-patches/craft-i18n/0001 to 0005 on craft-i18n, and craft-patches/craft-libs/0001 to 0008 on craft-libs 21804e1e7e523b7d17d6ad6b80d401eee3e14320",
+      "from": "https://github.com/storytold/wordcraft/tree/v0.22.0 (commit e059dd7ec2d5477a367195d7789ad085a39a8368), with craft-i18n 02f5956811881daad9ea25c87501671b1e140a97 and craft-fonts b076417b5880bd4154bd22f00695b1d28c6bea83 as its release took them, built by leafen-office/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins and Leafen's patches leafen-office/office-editor/craft-patches/wordcraft/0001 to 0029 but 0023 applied, craft-patches/craft-i18n/0001 to 0005 on craft-i18n, and craft-patches/craft-libs/0002 to 0005, 0007 and 0008 on craft-libs c09cc994ba803972cbf7ae7f0c911035a6f43ce4",
       "fromSha256": "",
-      "kept": "wordcraft-web-5655c4ed318eee5e.js and snippets/ as built, the WebAssembly zstd-compressed (wordcraft-web-5655c4ed318eee5e_bg.wasm.zst), LICENSE-APACHE, LICENSE-MIT, NOTICE, ATTRIBUTION.md, the fonts' licenses (licenses/OFL-*.txt) and the patches it was built with (leafen-changes/) (leafen-office/office-editor/build-craft.mjs)",
+      "kept": "wordcraft-web-d87111a43820759f.js and snippets/ as built, the WebAssembly zstd-compressed (wordcraft-web-d87111a43820759f_bg.wasm.zst), LICENSE-APACHE, LICENSE-MIT, NOTICE, ATTRIBUTION.md, the fonts' licenses (licenses/OFL-*.txt) and the patches it was built with (leafen-changes/) (leafen-office/office-editor/build-craft.mjs)",
       "npm": [],
       "advisories": {
         "repository": "storytold/wordcraft",
@@ -1074,6 +1074,10 @@
           "version": "1.2.0+spec-1.1.0"
         },
         {
+          "name": "typed-path",
+          "version": "0.13.0"
+        },
+        {
           "name": "unicode-bidi",
           "version": "0.3.18"
         },
@@ -1163,7 +1167,7 @@
         },
         {
           "name": "zip",
-          "version": "9.1.0"
+          "version": "9.8.2"
         },
         {
           "name": "zlib-rs",
@@ -1186,7 +1190,7 @@
           "version": "0.5.2"
         }
       ],
-      "sha256": "7c9dc36bacbaec2b45a4eb13551b96e9aa4cfa0542bc18ba2b8a130232be2e61"
+      "sha256": "75e0d67b80e20acf57520daa4db09f5224b40082dcd7dffe5cce8d4b481b055d"
     },
     {
       "folder": "leafen-office/office-editor/ui/vendor/gridcraft-web-0.20.0",
@@ -2109,9 +2113,9 @@
       ],
       "from": "https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF/KR (NotoSansKR-Regular.otf 69975a0ac8472717870aefeab0a4d52739308d90856b9955313b2ad5e0148d68, NotoSansKR-Bold.otf 5a6ceb287ed2fc6cfc6213144ebea68cbd94b20fc9eb873d8486493bf02d9bda)",
       "fromSha256": "",
-      "kept": "NotoSansKR-Regular.otf and NotoSansKR-Bold.otf zstd-compressed, with the SIL OFL 1.1 as LICENSE, for the Hangul and Chinese characters of documents and presentations and for the spreadsheet's print (leafen-office/office-editor/build-craft.mjs)",
+      "kept": "NotoSansKR-Regular.otf and NotoSansKR-Bold.otf zstd-compressed, with the SIL OFL 1.1 as LICENSE, for the Hangul and Chinese characters of documents and presentations and for the spreadsheet's print (leafen-office/office-editor/build-craft.mjs); and in common/ both with their most used letters alone, made of them by leafen-office/office-editor/build-common-fonts.mjs with fontTools 4.69.1 under their own name, which the license reserves none of",
       "npm": [],
-      "sha256": "9f64a22b8b9256d6de6ea04cd689e708eee8703d5219f8b75b0010d6fb3a2053"
+      "sha256": "690f895dcce5c41e9febcce8b8d68b33147f0b5859777229a2e1aa2506a86a4b"
     },
     {
       "folder": "leafen-office/office-editor/ui/vendor/noto-serif-kr-2.003",
@@ -2122,9 +2126,9 @@
       ],
       "from": "https://github.com/notofonts/noto-cjk/tree/Serif2.003/Serif/SubsetOTF/KR (NotoSerifKR-Regular.otf 5ea012e15cb7eacc1f680aee1703f3b164791b1443ea3e52b65080cca5d179cf, NotoSerifKR-Bold.otf 263408609ef416d597718ea91055379867d3e7086fa32f049996995d4e715e55)",
       "fromSha256": "",
-      "kept": "NotoSerifKR-Regular.otf and NotoSerifKR-Bold.otf as published, only zstd-compressed, with the SIL OFL 1.1 as LICENSE, for files written mostly in a Korean face with serifs (leafen-office/office-editor/ui/fonts.js)",
+      "kept": "NotoSerifKR-Regular.otf and NotoSerifKR-Bold.otf as published, only zstd-compressed, with the SIL OFL 1.1 as LICENSE, for files written mostly in a Korean face with serifs (leafen-office/office-editor/ui/fonts.js); and in common/ both with their most used letters alone, made of them by leafen-office/office-editor/build-common-fonts.mjs with fontTools 4.69.1 under their own name, which the license reserves none of",
       "npm": [],
-      "sha256": "29d07a8a1116d21f4a7159bf4d3dc72b48936cb49bb0057d5a7bb7453c11e44e"
+      "sha256": "f2a791f98b0801bcd5e07cff0b3d1e8bb6af2d3b4ca6be8a9a0e9f0c8724398f"
     },
     {
       "folder": "leafen-office/office-editor/ui/vendor/carlito-1.104",
@@ -2213,9 +2217,9 @@
       ],
       "from": "https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF/JP (NotoSansJP-Regular.otf dff723ba59d57d136764a04b9b2d03205544f7cd785a711442d6d2d085ac5073, NotoSansJP-Bold.otf 1b0edfb500b73a4fa8a4fcaae1bbbd403994e08e73e3e0da37e70d3853f42c5f)",
       "fromSha256": "",
-      "kept": "NotoSansJP-Regular.otf and NotoSansJP-Bold.otf as published, only zstd-compressed, with the SIL OFL 1.1 as LICENSE, for Japanese in documents and presentations",
+      "kept": "NotoSansJP-Regular.otf and NotoSansJP-Bold.otf as published, only zstd-compressed, with the SIL OFL 1.1 as LICENSE, for Japanese in documents and presentations; and in common/ both with their most used letters alone, made of them by leafen-office/office-editor/build-common-fonts.mjs with fontTools 4.69.1 under their own name, which the license reserves none of",
       "npm": [],
-      "sha256": "11b05d060a6874863a217dbd4b87828f82d4135c649dc0056ed25b46ec7a3f77"
+      "sha256": "bc85605f51e8e88b6ed7b05b51c72b4c53f82db1e405950a56510f173f37eb07"
     },
     {
       "folder": "leafen-office/office-editor/ui/vendor/noto-sans-sc-2.004",
@@ -2226,9 +2230,9 @@
       ],
       "from": "https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF/SC (NotoSansSC-Regular.otf faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9, NotoSansSC-Bold.otf c6cb5a93abaa9edc8ee7463b7ebb7f42d618d40e6ed2f7a5371c97b0b64767c0)",
       "fromSha256": "",
-      "kept": "NotoSansSC-Regular.otf and NotoSansSC-Bold.otf as published, only zstd-compressed, with the SIL OFL 1.1 as LICENSE, for Chinese in documents and presentations",
+      "kept": "NotoSansSC-Regular.otf and NotoSansSC-Bold.otf as published, only zstd-compressed, with the SIL OFL 1.1 as LICENSE, for Chinese in documents and presentations; and in common/ both with their most used letters alone, made of them by leafen-office/office-editor/build-common-fonts.mjs with fontTools 4.69.1 under their own name, which the license reserves none of",
       "npm": [],
-      "sha256": "11f562a9a3481c5c551d83c4bb062a83914dcb723a0c7198ad2e2d6a4da76c2d"
+      "sha256": "9a91f06e16d725773b441b1ab51b000083ca6fde97550b6bda6464e37da62228"
     },
     {
       "folder": "leafen-office/office-editor/ui/vendor/noto-sans-tc-2.004",
@@ -2239,9 +2243,9 @@
       ],
       "from": "https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF/TC (NotoSansTC-Regular.otf 5bab0cb3c1cf89dde07c4a95a4054b195afbcfe784d69d75c340780712237537, NotoSansTC-Bold.otf 55420b259eb119bf5f2a0aadba10cf9d736c12d64ab93e78546d69ef5f43558b)",
       "fromSha256": "",
-      "kept": "NotoSansTC-Regular.otf and NotoSansTC-Bold.otf as published, only zstd-compressed, with the SIL OFL 1.1 as LICENSE, for Taiwan's, Hong Kong's and Macao's Chinese in documents and presentations",
+      "kept": "NotoSansTC-Regular.otf and NotoSansTC-Bold.otf as published, only zstd-compressed, with the SIL OFL 1.1 as LICENSE, for Taiwan's, Hong Kong's and Macao's Chinese in documents and presentations; and in common/ both with their most used letters alone, made of them by leafen-office/office-editor/build-common-fonts.mjs with fontTools 4.69.1 under their own name, which the license reserves none of",
       "npm": [],
-      "sha256": "c34f6b78e5d6c6e6f3ebb560cc725fefff22d1df88e1723658a949846226356b"
+      "sha256": "81a3b629e020defbc405dbcdbd3961e6d8990c4d91498e1d27d4c0440a0360d5"
     },
     {
       "folder": "leafen-office/office-editor/ui/vendor/noto-naskh-arabic-2.021",

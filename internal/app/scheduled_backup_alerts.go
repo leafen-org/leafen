@@ -14,7 +14,8 @@ import (
 // When scheduled backups keep failing: from the second failure in a row the
 // server's administrators hear of it by mail, when the server sends mail, at
 // most once a day while it goes on, and see a band at the top of the app
-// until a backup succeeds again.
+// until a backup succeeds again. Their open screens hear of both as they
+// happen (server_settings_follow.go), rather than at their next read.
 
 const (
 	scheduledBackupAlertFailures = 2
@@ -40,6 +41,7 @@ func recordScheduledBackupRunFailure(app core.App, run administratorBackupProgre
 		Row(&failures, &alertedAt); err != nil {
 		return err
 	}
+	noteServerSettingsChangedSoon(app)
 	if failures < scheduledBackupAlertFailures || (alertedAt > 0 && now.Sub(time.UnixMilli(alertedAt)) < scheduledBackupAlertEvery) {
 		return nil
 	}
@@ -90,11 +92,18 @@ func mailServerAdministrators(app core.App, settings storedAdministratorSettings
 	return errors.Join(failed...)
 }
 
-// clearScheduledBackupFailures ends the count once a backup succeeds.
+// clearScheduledBackupFailures ends the count once a backup succeeds, and
+// tells the screens that say it.
 func clearScheduledBackupFailures(app core.App) error {
-	_, err := app.DB().NewQuery(`UPDATE {{leafen_scheduled_backups}} SET [[failure_count]] = 0, [[alerted_at]] = 0
-		WHERE [[id]] = 'default'`).Execute()
-	return err
+	cleared, err := app.DB().NewQuery(`UPDATE {{leafen_scheduled_backups}} SET [[failure_count]] = 0, [[alerted_at]] = 0
+		WHERE [[id]] = 'default' AND ([[failure_count]] != 0 OR [[alerted_at]] != 0)`).Execute()
+	if err != nil {
+		return err
+	}
+	if count, err := cleared.RowsAffected(); err == nil && count > 0 {
+		noteServerSettingsChangedSoon(app)
+	}
+	return nil
 }
 
 // buildScheduledBackupAlert writes the mail in the administrator's language.
@@ -110,8 +119,8 @@ func buildScheduledBackupRunAlert(settings storedAdministratorSettings, recipien
 	var subject string
 	var body strings.Builder
 	if korean {
-		subject = "리펜 예약 백업이 계속 실패하고 있습니다"
-		body.WriteString("리펜 예약 백업이 " + count + "번 연속 실패했습니다(" + scheduledBackupAlertReason(run.ErrorCode, true) + ").\r\n")
+		subject = "리펜 정기 백업이 계속 실패하고 있습니다"
+		body.WriteString("리펜 정기 백업이 " + count + "번 연속 실패했습니다(" + scheduledBackupAlertReason(run.ErrorCode, true) + ").\r\n")
 	} else {
 		subject = "Leafen’s scheduled backups keep failing"
 		body.WriteString("Leafen’s scheduled backup failed " + count + " times in a row (" + scheduledBackupAlertReason(run.ErrorCode, false) + ").\r\n")

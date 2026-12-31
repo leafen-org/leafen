@@ -36,6 +36,9 @@ export function admitPasteLines(data: DataTransfer) {
   if (pasteLinesOver(data.getData("text/plain"))) throw new PasteTooLarge();
 }
 
+/** How a refused copy is told: blocks more, or nested deeper, than one copy takes, nothing of them copied. */
+export const copyRefusal = () => String(i18next.t("editor:copyRefused"));
+
 /**
  * How a refused paste is told: why nothing was pasted and what to try
  * instead; for one too large, with the guide's limits a press away.

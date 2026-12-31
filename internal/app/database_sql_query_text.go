@@ -56,6 +56,28 @@ func databaseSQLTextValue(property storedNotionDatabaseRowPageProperty, words an
 	return words
 }
 
+// databaseSQLPartValue is a part of a property's value as the SQL rows give
+// it, from what fetch reads (mcpDatabasePropertyParts): a text by its
+// mentions' names, where they are given, a time in SQL's form, and who made
+// or edited the page as SQL names them (notionPersonSQLPrefix).
+func databaseSQLPartValue(
+	authority mcpAuthority, property storedNotionDatabaseRowPageProperty, value any, named ...notionMarkdownMentions,
+) any {
+	switch normalizeNotionDatabaseRowPagePropertyType(property.Type) {
+	case graphValueTypeTitle, graphValueTypeRichText:
+		if len(named) > 0 {
+			return databaseSQLTextValue(property, value, named[0])
+		}
+	case graphValueTypeDate, graphValueTypeCreatedTime, graphValueTypeLastEditedTime:
+		return databaseSQLTimeText(value, authority.clock())
+	case graphValueTypeCreatedBy, graphValueTypeLastEditedBy:
+		if address, isText := value.(string); isText {
+			return notionPersonSQLPrefix + notionPersonReferenceID(address)
+		}
+	}
+	return value
+}
+
 // databaseSQLTextHoldsMore says spans hold what words alone lose: a
 // mention, a link or an equation.
 func databaseSQLTextHoldsMore(spans []graphTextSpan) bool {

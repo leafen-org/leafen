@@ -8,7 +8,7 @@ import badge from "../CountBadge.module.css";
 import { PhonePageFoot } from "../shell/PhoneFoot";
 import { cappedCount } from "@/lib/countCap";
 
-/** A phone's list ends with the places as its rows: the library, the apps, the members, the settings and the trash. */
+/** A phone's list ends with the places as its rows: the library, the apps, the people, the settings and the trash. */
 export function SidebarPhoneNavigation(places: SidebarFootPlaces & { onOpenMembers?: () => void }) {
   const { t } = useTranslation("sidebar");
   return <nav className={styles.phoneNavigation} data-sidebar-phone-navigation>

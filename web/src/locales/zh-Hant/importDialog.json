@@ -52,7 +52,7 @@
     "items": [
       "開啟 app.notion.com/developers/connections（Notion 開發人員工具中的「開發人員連接」），如果 Notion 要求登入，請先登入。只有該 Notion 工作空間的擁有者可以建立連接（在 Business 和 Enterprise 方案中，擁有者也可以允許成員建立），因此如果你不是擁有者，請要求擁有者建立。",
       "如果清單中已經有你先前為 Leafen 建立的連接，請直接開啟它，不要再建立新的（不再使用的連接可以在其頁面的「危險區域」中刪除）。否則請點擊「新增連接」，在「連接名稱」中輸入名稱（例如 Leafen），確認「開發工作空間」是要移動的工作空間（之後無法變更），「驗證方式」保留「API 權杖」，「權杖到期時間」保留「無到期日」，然後點擊「建立連接」。如果權杖會到期，之後的「再次匯入變更」就會因此中斷。建立連接即表示你同意 Notion 的開發人員條款。",
-      "在該連接的頁面中開啟「內容存取權限」，點擊「編輯存取權限」。在開啟的視窗中，頁面會分組列出（你的團隊協作區、與你分享的頁面、你的私人頁面）：展開各個群組，勾選要移動的頂層頁面，然後點擊「儲存」。其下的頁面會一併帶入。",
+      "在該連接的頁面中開啟「內容存取權限」，點擊「編輯存取權限」。在開啟的視窗中，頁面會分組列出（你的團隊協作區、與你分享的頁面、你的私人頁面）：展開各個群組，勾選要移動的頂層頁面，然後點擊「儲存」。其下的頁面會一併帶入。但單獨從此連接移除的頁面不會一併帶入；如果它是資料庫中的一列，Notion 不會說明這一點，Leafen 也可能無法告訴你少了它。",
       "回到「設定」，在「功能」中勾選「讀取內容」和「讀取留言」（若沒有勾選「讀取留言」，留言不會一併匯入）。Leafen 只會讀取，因此「更新內容」、「插入內容」和「插入留言」可以保持關閉。在「使用者功能」中選擇「讀取使用者資訊（包括電子郵件地址）」（這樣 Notion 人員就能透過電子郵件對應到 Leafen 成員，也能收到邀請）。然後用「API 權杖」旁的複製按鈕複製權杖（ntn_…）。如果權杖下方顯示「…到期」，請先將「新權杖的到期時間」設為「無到期日」，再用旁邊的重新整理按鈕建立新權杖。"
     ],
     "token": "接著把權杖填入下方的「Notion API 權杖」欄位。"
@@ -139,11 +139,16 @@
     "filesRetrying": "重新傳送中…",
     "filesAllIn": "先前未能匯入的檔案，現在都已放回原位。",
     "someFailed_other": "{{total}} 個項目中有 {{failed}} 個未能匯入。",
+    "someIn_other": "已匯入 {{count}} 個。",
     "unfinished": "「{{names}}」的匯入未完成：已匯入 {{total}} 個中的 {{imported}} 個。請在相同位置再次選擇相同的檔案，以匯入剩餘的 {{remaining}} 個。",
     "unfinishedSending": "「{{names}}」的匯入未完成：傳送在 {{total}} 個中的第 {{imported}} 個停止，因此尚未匯入任何內容。請在相同位置再次選擇相同的檔案，以傳送剩餘的 {{remaining}} 個並匯入。",
     "endedShort": "已匯入 {{total}} 個中的 {{imported}} 個。請在相同位置再次選擇相同的檔案，以匯入剩餘的 {{remaining}} 個。",
     "title_other": "{{count}} 個待匯入檔案",
     "lossNote": "每個檔案都會變成獨立頁面（CSV 會變成獨立資料庫），ZIP 則會將資料夾保留為頁面。格式、連結、表格和圖片會保留；顏色、留言和頁面版面配置則不會保留。",
+    "reading": "正在讀取檔案…",
+    "nothingInZip": "這個 ZIP 沒有可匯入的檔案。",
+    "noPages": "這些檔案都無法變成頁面，所以沒有匯入任何內容。",
+    "pdfOnItsOwn": "將 PDF 從 ZIP 中取出，單獨匯入，就能把它變成頁面。",
     "start": "全部匯入",
     "pending": "等待中",
     "converting": "轉換中",
@@ -235,6 +240,7 @@
       "synced_block_other": "{{count}} 個同步區塊：{{why}}",
       "page_link_other": "{{count}} 個頁面連結：{{why}}",
       "database_template_other": "{{count}} 個資料庫範本：{{why}}",
+      "row_other": "{{count}} 列：{{why}}",
       "what": {
         "page": "頁面",
         "page_or_database": "頁面或資料庫",
@@ -243,6 +249,7 @@
         "synced_block": "同步區塊",
         "page_link": "頁面連結",
         "database_template": "資料庫範本",
+        "row": "列",
         "block": "區塊"
       },
       "why": {
@@ -276,13 +283,14 @@
         "database_unavailable": "Notion 未提供的資料庫，或其資料來源未一併匯入",
         "linked_source_outside": "顯示的是本次匯入未包含的資料庫，匯入時將該資料庫一併納入，就會一起帶過來",
         "linked_source_outside_named": "顯示的是本次匯入未包含的資料庫「{{source}}」，匯入時將該資料庫一併納入，就會一起帶過來",
-        "linked_source_unavailable": "Notion 未將其所顯示的資料庫提供給此連接",
+        "linked_source_unavailable": "Notion 未將此瀏覽模式的原始資料庫提供給此連接",
         "view_type_unsupported": "Leafen 沒有的瀏覽模式版面配置",
         "object_name_ambiguous": "有多列使用相同名稱，因此未建立關聯",
         "view_setting_omitted": "部分瀏覽模式設定未一併匯入",
         "view_property_unresolved": "瀏覽模式所參照的屬性未一併匯入",
         "stale_hidden_view_property_setting_ignored": "已略過不存在屬性的隱藏設定",
         "view_row_order_unavailable": "Notion 未提供手動設定的順序",
+        "view_subitems_not_said": "它有一項關聯看起來像是子項目的關聯，但 Notion 未說明子項目是否已開啟；若你用過子項目，請在 Leafen 資料庫的「更多設定」中開啟「子項目」並選取該關聯",
         "view_subitems_relation_unknown": "Notion 沒有說明哪個關聯會將子項目歸入其下；請在 Leafen 中該資料庫的「更多設定」開啟「子項目」，並選擇該關聯",
         "property_values_preserved": "依計畫的選擇，以 Notion 顯示的文字形式保留",
         "page_not_given": "Notion 未將其提供給此連接，因此未納入",
@@ -290,7 +298,8 @@
         "moved_not_given": "這次 Notion 未將其提供給此連接，因此維持先前移動後的狀態",
         "synced_block_not_given": "Notion 未將其原始區塊提供給此連接，因此未納入",
         "link_target_not_given": "Notion 未將其指向的頁面提供給此連接，因此未納入",
-        "template_not_given": "Notion 未將其提供給此連接，因此未納入"
+        "template_not_given": "Notion 未將其提供給此連接，因此未納入",
+        "row_not_given": "有其他列關聯到它們，但 Notion 未提供給此連接，因此已略過"
       }
     },
     "notGiven_other": "Notion 未提供給此連接的內容：{{count}} 項。請在停用 Notion 之前查看。",
@@ -326,7 +335,14 @@
     "media_other": "{{count}} 個影片、音訊和嵌入內容未匯入",
     "drawings_other": "{{count}} 個繪圖未匯入",
     "formValues_other": "{{count}} 個表單欄位中輸入的值未匯入",
-    "pdfParts_other": "{{count}} 個 PDF 的部分內容無法讀取"
+    "pdfParts_other": "{{count}} 個 PDF 的部分內容無法讀取",
+    "otherFiles_other": "{{count}} 個檔案未成為頁面",
+    "automationsToChoose_other": "{{count}} 個自動化以暫停狀態匯入：請重新選擇以下項目，然後開啟",
+    "buttonsToChoose_other": "{{count}} 個按鈕有需要重新選擇的動作"
+  },
+  "chooseAgain": {
+    "actions_other": "動作 {{numbers}}",
+    "trigger": "其觸發條件或套用的瀏覽模式"
   },
   "archive": {
     "targetNotFresh": "Leafen 檔案只能匯入空白的工作空間。請在工作空間選單中選擇「新增工作空間」，再選擇「從其他 Leafen 匯入」，檔案就會匯入該工作空間。",
@@ -347,6 +363,17 @@
     "progress": "Leafen 工作空間匯入進度",
     "copied": "已安全複製工作空間內容",
     "leftOut_other": "除了 {{count}} 處之外，所有內容都已匯入。這些地方是空白的，或比原本簡化：{{pages}}",
+    "lost": {
+      "icon": "圖示",
+      "cover": "封面",
+      "style": "樣式",
+      "reactions": "表情回應",
+      "verification": "驗證",
+      "wiki": "Wiki 設定",
+      "times": "日期",
+      "people": "建立者",
+      "formatting": "文字格式"
+    },
     "openFirstPage": "開啟第一個頁面",
     "diagnosticId": "診斷 ID：{{id}}",
     "errorDetail": "技術詳細資訊：{{detail}}",
@@ -360,10 +387,14 @@
     "intoWorkspaceBody": "此工作空間已有頁面，因此 {{name}} 會以移動的方式匯入：選擇要放在哪個頁面之下並確認要移動的內容，關聯和檔案也會一併匯入。如要完整還原成獨立的工作空間，請建立新的工作空間。",
     "intoWorkspaceBodyChoose": "此工作空間已有頁面，因此 Leafen 檔案會以移動的方式匯入你選擇的頁面之下，關聯和檔案也會一併匯入。如要完整還原成獨立的工作空間，請建立新的工作空間。",
     "intoWorkspace": "匯入",
+    "againTitle": "再次匯入 Leafen 檔案",
+    "againBody": "{{name}} 中的內容先前已匯入此工作空間的 <place>{{place}}</place>。再次匯入會將新增的內容加到那裡，並更新檔案中有變更的內容。只在這裡變更的內容會保留；如果檔案中的同一處也有變更，則會以檔案的版本取代，之後你會看到是哪些地方。",
+    "again": "再次匯入",
     "moveTitle": "匯入 Leafen 檔案",
     "moveRefused": "無法讀取 Leafen 檔案。請從 Leafen 重新匯出後再試一次。",
     "moveRefusedWhy": "無法讀取 Leafen 檔案：{{detail}}。請從 Leafen 重新匯出後再試一次。",
     "notLeafenFile": "此 ZIP 不是 Leafen 檔案。如果這是其他應用程式匯出的檔案，請將它放到「匯入」上方的「{{box}}」中。",
+    "fileNewer": "此檔案由版本較新的 Leafen 建立，因此目前還無法在此讀取。更新此伺服器上的 Leafen 後，就可以匯入。",
     "fileDamaged": "此 Leafen 檔案已損毀，或曾被其他程式重新壓縮，因此無法讀取。請選擇 Leafen 匯出時的原檔，或從 Leafen 重新匯出。",
     "fileStopped": "Leafen 在匯入此檔案時停止。請重新嘗試。",
     "moveEarlierFailed": "無法載入先前從 Leafen 檔案匯入的內容",
@@ -374,6 +405,11 @@
     "moveAgain": "如要再次匯入，請從 Leafen 重新匯出相同的頁面，並在「匯入」中的 Leafen 卡片選擇該檔案。"
   },
   "csvWindow": {
+    "notCsv": {
+      "excel": "這是 Excel 檔案。請在 Excel 中另存為 CSV，然後選擇該檔案。",
+      "spreadsheet": "這是試算表。請從建立它的程式匯出為 CSV，然後選擇該檔案。",
+      "other": "這不是 CSV 檔案。請選擇儲存為 CSV 的表格。"
+    },
     "location": "匯入位置",
     "searchPages": "搜尋頁面…",
     "searchPagesOrDatabases": "搜尋頁面或資料庫…",
@@ -482,7 +518,16 @@
     "tooMany_other": "一次最多只能選擇 {{count}} 個檔案。",
     "tooLarge": "每個檔案大小上限為 {{size}} MiB。",
     "remove": "移除 {{name}}",
-    "continue": "繼續"
+    "continue": "繼續",
+    "linkedNotes": {
+      "markdown": "這些筆記互相連結。若要保留連結和圖片，請使用「匯入工具箱」外掛程式中的 Markdown 工具移動。如果在這裡繼續，[[連結]] 會維持為文字。",
+      "logseq": "這些筆記互相連結。若要保留連結和圖片，請使用「匯入工具箱」外掛程式中的 Logseq 工具移動。如果在這裡繼續，[[連結]] 會維持為文字。"
+    },
+    "linkedNotesMove": {
+      "markdown": "使用 Markdown 工具移動",
+      "logseq": "使用 Logseq 工具移動"
+    },
+    "linkedNotesInstall": "安裝匯入工具箱"
   },
   "history": {
     "planChanged": "計畫已變更。再次匯入時，會依新計畫移動內容。",
@@ -614,7 +659,7 @@
     "phaseStill": "已維持 {{time}} 不變，會自行繼續進行",
     "phaseReadMadeLater": "{{read}}。讀取完成後，Leafen 會一次建立全部內容。",
     "phaseReadChangesLater": "{{read}}。截至上次完成的移動（{{time}}）的所有內容都已在這裡；讀取完成後，只有在 Notion 中變更過的內容才會改變。",
-    "tally": "新建 {{made}} 個 · 已變更 {{changed}} 個 · 維持原樣 {{kept}} 個",
+    "tally": "每個區塊也計算在內：新建 {{made}} 個 · 已變更 {{changed}} 個 · 維持原樣 {{kept}} 個",
     "openReport": "開啟匯入報告",
     "closeAnytime": "你可以關閉此視窗。匯入作業會繼續執行，結束或停止時會通知你的收件匣。",
     "stopped": "匯入已停止。",
@@ -645,6 +690,10 @@
     "draftFailed": "無法準備匯入，請重新嘗試。",
     "done": "匯入完成",
     "moved": "已移動頁面 {{pages}} · 資料庫 {{databases}} · 列 {{rows}}",
+    "overwritten_other": "有 {{shown}} 處內容在這裡也變更過，已由來源的變更取代",
+    "overwrittenWas": "先前：",
+    "overwrittenWasEmpty": "空白",
+    "overwrittenMore_other": "其他 {{shown}} 處請見匯入報告。",
     "movedPlanned": "計畫包含頁面 {{pages}} · 資料庫 {{databases}} · 列 {{rows}}。",
     "movedFewer": "比計畫少的部分，是 Notion 沒有提供給此次執行的內容：掃描後在 Notion 中遭刪除或移動，或是未與此連接分享的來源。",
     "movedMore": "比計畫多的部分，是此次執行在掃描之外找到的內容：它會讀取列的內文，從中找到了掃描沒找到的頁面和資料庫，或是掃描後才在 Notion 中建立或新增至此連接的。",
@@ -751,14 +800,16 @@
     "stagingName": "正在從 {{name}} 移動",
     "bundleRefused": "無法匯入套件包。請在外掛程式中重新建立。",
     "bundleRefusedWhy": "無法匯入套件包：{{detail}}。請在外掛程式中修正後重新建立。",
+    "refusalDetails": "詳細資訊",
     "bundleUnreadable": "無法讀取外掛程式製作的套件包檔案。請在外掛程式中重新建立。",
     "bundleNotFitting": "Leafen 無法匯入外掛程式製作的套件包中的部分內容。請在外掛程式中重新建立；如果還是不行，請告知外掛程式的製作者。",
     "bundleStopped": "Leafen 在匯入套件包時停止。請重新嘗試。",
     "allRoots": "全選",
     "moreRoots": "這些也位於檔案最上層，但上次並未匯入。選擇任何項目即可立即匯入。",
     "again": "正在從新的套件包再次匯入",
-    "againLead": "再次執行上次的計畫：新增的內容會匯入，{{name}} 中變更的內容會更新，而你在這個工作空間所做的變更則會保留。",
-    "earlier": "你曾從這個工具將內容移至此工作空間。再次移動相同內容會接續該次匯入；其他內容則會另行移動。",
+    "renamed_other": "有 {{count}} 則筆記似乎已重新命名或移動，因此每則在這裡都有兩份：一份是原本的，一份是現在的。如果你在較早的那份中新增過內容，請移到較新的那份，再將較早的那份移至垃圾桶。",
+    "againLead": "再次執行上次的計畫：新增的內容會匯入，{{name}} 中有變更的內容會更新。只在此工作空間變更的內容會保留；如果 {{name}} 中的同一處也有變更，則會以其版本取代，之後你會看到是哪些地方。",
+    "earlier": "你曾從這個工具將內容移至此工作空間。再次移動相同內容會接續該次匯入；其他內容則會另行移動。接續匯入時，如果你在這裡變更過的內容在該工具中也有變更，則會被取代。",
     "earlierFailed": "無法載入先前從此工具移動的內容",
     "driveVaults": "雲端硬碟中的 Obsidian 儲存庫",
     "driveVaultsFailed": "無法載入雲端硬碟中的儲存庫",
@@ -771,6 +822,7 @@
       "import": "正在檢查並匯入套件包"
     },
     "stagingLead": "完成後會顯示將移動內容的草稿。匯入完成後即會刪除此位置。",
+    "stagingLeadAgain": "上傳完成後，會依上次匯入的計畫繼續匯入。存放套件包的暫時工作空間會在匯入完成後刪除。",
     "findTitle": "尋找更多外掛程式",
     "findMore": "可從其他工具移動內容的外掛程式",
     "findFirst": "可從 Obsidian 等工具移動內容的外掛程式",

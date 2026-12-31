@@ -6,7 +6,7 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { filePreviewWidth, useWorkspaceFileUrl } from "@/lib/fileUrls";
+import { filePreviewWidth, useWorkspaceFile } from "@/lib/fileUrls";
 import { usePageNames } from "@/lib/pageNames";
 import { ArrowLineDownIcon } from "@/icons/leafen";
 import { useProductToast } from "@/lib/productToast";
@@ -14,6 +14,7 @@ import type { Page } from "@/types";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { usePopoverAppear } from "@/lib/popoverAppear";
 import { trapModalTab } from "@/lib/modalFocus";
+import { ShowsWhenConnected } from "../ShowsWhenConnected";
 import { CoverCredit } from "./CoverCredit";
 import { PageCoverPicker } from "./PageCoverPicker";
 import { usePageHeadOptionsInSheet } from "./PageHeadSheetPickers";
@@ -78,8 +79,8 @@ export function PageCover({
   // A phone changes it from the page's "…" sheet: a tap on it shows nothing (usePageHeadOptionsInSheet).
   const inSheet = usePageHeadOptionsInSheet(), ownActions = !readOnly && !inSheet;
   // A cover spans the window.
-  const resolvedCoverUrl = useWorkspaceFileUrl(page.cover, ["data:image/"], { width: filePreviewWidth(window.innerWidth) });
-
+  const coverFile = useWorkspaceFile(page.cover, ["data:image/"], { width: filePreviewWidth(window.innerWidth) });
+  const resolvedCoverUrl = coverFile.url;
 
   useEffect(() => {
     if (!readOnly) return;
@@ -227,6 +228,7 @@ export function PageCover({
       className={styles.cover}
       data-native-page-cover
       data-compact={compact ? "true" : undefined}
+      data-away={coverFile.away ? "true" : undefined}
       data-database={database && !compact ? "true" : undefined}
       data-menu-open={menuOpen ? "true" : undefined}
       data-presentation-pending={presentationPending ? "true" : undefined}
@@ -251,6 +253,7 @@ export function PageCover({
       onPointerCancel={() => { drag.current = null; }}
     >
       {repositioning ? null : <CoverCredit cover={page.cover} />}
+      {coverFile.away ? <ShowsWhenConnected /> : null}
       {menuOpen && (
         <button
           type="button"

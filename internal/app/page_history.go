@@ -128,7 +128,7 @@ func listPageHistoryVersions(event *core.RequestEvent) error {
 				INDEXED BY [[idx_leafen_page_history_versions_page_frontier]]
 			WHERE [[page_id]]={:pageId} AND [[version_cursor]]<={:frontier}
 				AND [[version_cursor]]<{:beforeCursor} AND [[version_cursor]]>={:start}
-				AND ` + pageHistoryEditVersion("") + `
+				AND ` + pageHistoryListedVersion(pageHistoryAsksComments(event)) + `
 			ORDER BY [[version_cursor]] DESC,[[id]] DESC LIMIT {:limit}
 		`).Bind(dbx.Params{
 			"pageId": pageID, "frontier": cursor.SnapshotFrontier,
@@ -352,6 +352,11 @@ func readPageHistorySnapshot(event *core.RequestEvent) error {
 		}
 		// What names a page closed to this reader (content_graph_reader_mentions.go).
 		pageHistoryAsRead(txApp, user.Id, &response)
+		if pageHistoryAsksComments(event) {
+			if err := pageHistoryCommentsThen(txApp, version.CreatedAt, &response); err != nil {
+				return err
+			}
+		}
 		if hasMore && len(blocks) > 0 {
 			last := blocks[len(blocks)-1]
 			next, err := encodePageHistoryCursor(pageHistoryCursor{

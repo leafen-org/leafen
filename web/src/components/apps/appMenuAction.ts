@@ -4,6 +4,7 @@ import { appPlatformErrorCodes, type AppSession, type UsableApp } from "@/appPla
 import { appText } from "@/components/admin/administratorAppsApi";
 import { pushRoute } from "@/lib/router";
 import type { Session } from "@/types";
+import { goesOnInApp, pluginAddress } from "./actionGoesOn";
 import { appCallAnswerer } from "./appCalls";
 import { openAppSession } from "./appSessions";
 import { withAppInstalledAgain } from "./useUsableApps";
@@ -64,19 +65,9 @@ export async function runAppMenuAction({ session, usable, action, label, input, 
   // Where the person chose the line, to tell whether they are still there when it ends.
   const chosenAt = window.location.href;
   try {
-    const result = await answer("action", { name: action, input }) as { output?: { open?: unknown } } | null;
+    const result = await answer("action", { name: action, input }) as { output?: unknown } | null;
     finished();
-    // An action that leaves something to finish in its app — a request a menu line started, which still needs its
-    // approver — names where in its screen ("open"), and the line goes on there at once. A "finished" notice with an
-    // Open button beside it read as done: the requests stayed drafts and their approvers never heard of them.
-    const place = typeof result?.output?.open === "string" ? result.output.open.replace(/^\/+/u, "") : "";
-    if (place && !place.includes("//") && !/^[a-z][a-z0-9+.-]*:/iu.test(place)) {
-      const go = () => pushRoute(`/apps/${app.slug}/${place}`);
-      // One who moved elsewhere while it ran stays there, told where it goes on.
-      if (window.location.href === chosenAt) go();
-      else notice(t("appPlace.actionGoesOn", { name: label, app: name }), "default", { label: t("appPeople.open"), onClick: go });
-      return true;
-    }
+    if (goesOnInApp({ output: result?.output, address: (open) => pluginAddress(app.slug, open), chosenAt, name: label, app: name, t, notice })) return true;
     notice(t("appPlace.actionDone", { name: label, app: name }), "success");
     return true;
   } catch (failure) {
@@ -90,6 +81,10 @@ export async function runAppMenuAction({ session, usable, action, label, input, 
     }
     if (failure instanceof Error && failure.message.startsWith(`${appPlatformErrorCodes.actionTimedOut}: `)) {
       notice(t("appPlace.actionTimedOut", { name: label, app: name }), "error");
+      return false;
+    }
+    if (failure instanceof Error && failure.message.startsWith(`${appPlatformErrorCodes.runTakenBack}: `)) {
+      notice(t("appHost.did.takenBack"), "error");
       return false;
     }
     // What the answer says is in the person's words already (appCalls.ts).

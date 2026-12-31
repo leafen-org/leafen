@@ -20,6 +20,7 @@ import { persistGraphOperationRuns, saveShownAtOnce } from "@/lib/nativeGraphAut
 import { rowMoveStep, saveRowMove, stepRowMove, type RowMoveStep } from "@/lib/nativeRowMoveSteps";
 import { newRowStart } from "@/lib/newRowStart";
 import { makeRowHere } from "@/lib/rowMadeHere";
+import { madeByReader } from "@/lib/databaseEditableAlone";
 import { recordRowMade, type RecordRows } from "@/lib/nativeTableRowSteps";
 import { viewWriteFollowingTitle } from "@/lib/databaseTitleShown";
 import { peopleOwnValue } from "@/components/database/peopleSourceCells";
@@ -148,17 +149,19 @@ export function createNativeBoardProductAdapter({
     const given = { ...start?.values, ...seededValues, ...(seeds.title || !start ? { [title.id]: rowValue("title", seeds.title ?? "") } : {}),
       ...(value === undefined ? {} : { [property.id]: rowValue(property.type, value) }) };
     row.values = given;
-    if (start) { row.icon = start.icon; row.iconType = start.iconType; }
+    Object.assign(row, start?.look);
     // Made on this device first, its page ready to open, and sent behind (rowMadeHere.ts).
     const { saved, pageReady } = makeRowHere(row, editedBy, () => persist([{ kind: "upsertRow", row }]),
       () => setGraph((current) => ({ ...current, rows: current.rows.filter((candidate) => candidate.id !== row.id) })));
     // A card made in its group is a step of the page's ⌘Z from its press,
     // left empty with Escape or not: ⌘Z takes it away, ⌘⇧Z brings it back
-    // (a board, list and gallery alike; recordRowMade).
-    recordRowMade(recordRows, row, saved);
+    // (a board, list and gallery alike; recordRowMade) — but one its
+    // database's reader makes, whose taking back is a change of the database.
+    const theirs = madeByReader(graph, source.id);
+    if (!theirs.editableForMe) recordRowMade(recordRows, row, saved);
     await pageReady;
     if (!isCurrent()) return null;
-    setGraph((current) => ({ ...current, rows: rowsWithMade(current.rows, row) }));
+    setGraph((current) => ({ ...current, rows: rowsWithMade(current.rows, { ...row, ...theirs }) }));
     setMessage(i18next.t("databaseView:status.saved"));
     return row;
   }

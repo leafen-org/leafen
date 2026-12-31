@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "Der Button konnte nicht ausgeführt werden",
   "buttonExecutionPropertyClosed": "Dieser Button verwendet eine Eigenschaft, die du weder sehen noch ändern kannst, und wurde daher nicht ausgeführt. Bitte eine Person mit Vollzugriff auf die Datenbank, dir Zugriff auf die Eigenschaft zu geben.",
   "buttonExecutionRefused": "Diese Button-Eigenschaft enthält eine Aktion, die nicht ausgeführt werden kann. Überprüfe sie unter „Eigenschaft bearbeiten“.",
+  "buttonExecutionRulesAgain": "Dieser Button wurde nicht ausgeführt: Eine Eigenschaft, die sein Filter verwendet, hat jetzt einen anderen Typ. Wähle den Filter beim Button unter „Eigenschaft bearbeiten“ erneut aus.",
   "buttonExecutionTargetMissing": "Eine Datenbank oder Seite, auf die die Aktion dieser Button-Eigenschaft verweist, ist nicht vorhanden. Wähle sie unter „Eigenschaft bearbeiten“ erneut aus.",
   "calendarWeekdays": {
     "sun": "So",
@@ -199,7 +200,6 @@
       "sentDone_other": "{{count}}-mal gesendet · beendet"
     },
     "acknowledgedBy": "{{name}} hat bestätigt · {{at}}",
-    "someone": "Jemand",
     "acknowledge": "Bestätigen",
     "acknowledgeFailed": "Bestätigung fehlgeschlagen. Versuche es erneut."
   },
@@ -228,7 +228,6 @@
   "linkPage": "Seite verknüpfen",
   "unlinkPage": "Verknüpfung aufheben",
   "movePage": "Zum Sortieren ziehen",
-  "buttonUndoFailed": "Rückgängig machen fehlgeschlagen",
   "linkExisting": "Bestehende verknüpfen",
   "addNewPage": "Neu hinzufügen",
   "newRelatedPage": "Neue verknüpfte Seite erstellen",

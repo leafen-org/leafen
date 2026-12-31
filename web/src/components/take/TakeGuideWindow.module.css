@@ -1,0 +1,47 @@
+/* The guide to taking a published page, over it; along the bottom of a phone's screen. */
+.shade { position: fixed; inset: 0; background: var(--modal-shade); }
+.window {
+  position: fixed;
+  top: 50%;
+  inset-inline: 0;
+  box-sizing: border-box;
+  width: min(520px, calc(100vw - 40px));
+  max-height: calc(100dvh - 48px);
+  margin-inline: auto;
+  padding: 28px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 12px;
+  outline: none;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-menu);
+  transform: translateY(-50%);
+}
+.close {
+  position: absolute;
+  top: 14px;
+  inset-inline-end: 14px;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+}
+.close:hover { background: var(--bg-hover); }
+
+@media (max-width: 480px) {
+  .window {
+    top: auto;
+    bottom: 0;
+    width: 100%;
+    max-height: 92dvh;
+    padding: 24px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    transform: none;
+  }
+}

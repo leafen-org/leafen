@@ -5,6 +5,7 @@ import type { DeadlineNotice } from "@/deadlineWire.generated";
 import { FlagIcon } from "@/icons/leafen";
 import { acknowledgeDeadlineNotice, canonicalDeadlineDays, DEFAULT_DEADLINE_DAYS, readDeadlineNotices } from "@/lib/deadlines";
 import { activeDateLocale, shortTimeFields } from "@/lib/i18n";
+import { unknownPersonLabel } from "@/lib/peopleDirectory";
 import { DateSwitchRow } from "./PropertyDateEditorOptions";
 import editorStyles from "./PropertyDateEditor.module.css";
 import styles from "./PropertyDateDeadline.module.css";
@@ -46,7 +47,7 @@ export function PropertyDateDeadline({ deadline, disabled, rowId, propertyId, va
   onChange: (next: string) => void;
 }) {
   const { t } = useTranslation("propertyCell");
-  const [draft, setDraft, given] = useTypedOver(shownDays(deadline));
+  const [draft, setDraft, given] = useTypedOver(shownDays(deadline), undefined, () => { commitDraft(); });
   const [notices, setNotices] = useState<DeadlineNotice[] | null>(null);
   const [busy, setBusy] = useState("");
   const [failed, setFailed] = useState("");
@@ -122,7 +123,7 @@ export function PropertyDateDeadline({ deadline, disabled, rowId, propertyId, va
               </span>
               {notice.acknowledgements.map((acknowledgement) => (
                 <span key={acknowledgement.userId} className={styles.acknowledgement}>
-                  {t("deadline.acknowledgedBy", { name: acknowledgement.name || t("deadline.someone"), at: moment(acknowledgement.at) })}
+                  {t("deadline.acknowledgedBy", { name: acknowledgement.name || unknownPersonLabel(), at: moment(acknowledgement.at) })}
                 </span>
               ))}
               {notice.recipient && !notice.acknowledgedAt && notice.rounds > 0 ? (

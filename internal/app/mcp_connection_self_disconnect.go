@@ -35,10 +35,12 @@ func registerMCPOwnConnectionRoutes(event *core.ServeEvent) {
 // answers 204 when the key is a live connection that reaches all its
 // person's workspaces (?all=1, as an agent connection does), every
 // workspace named (?workspace=, again for each, as a check before 2026-11-26
-// asked) and at least the scope named (?scope=), and works as the person
+// asked), exactly the pages named (?page=, again for each, for a key its
+// person keeps to pages they chose: mcp_connection_given_pages.go) and at
+// least the scope named (?scope=), and works as the person
 // named (?person=, the one connecting now: 2026-11-27, another person's
 // entry in the same agent settings was kept, and the agent worked as them);
-// 403 when it reaches less or is another person's, which the command goes in
+// 403 when it reaches less, or pages beyond those named, or is another person's, which the command goes in
 // beside and never asks to remove; and, as every call with a key Leafen
 // refuses, 401 — a key its workspaces' organizations' key policy refuses
 // too, which Leafen's MCP no longer takes (organization_key_policy_reach.go),
@@ -78,6 +80,10 @@ func checkOwnMCPConnection(event *core.RequestEvent) error {
 			return apiError(event, http.StatusForbidden, errorCodeMCPScopeDenied, "This connection doesn't reach that workspace.")
 		}
 	}
+	if pages := query["page"]; len(pages) > 0 &&
+		!connectionReachesAsGiven(key, key.WorkspaceIDs, connectionGiven{WorkspaceIDs: query["workspace"], PageIDs: pages}) {
+		return apiError(event, http.StatusForbidden, errorCodeMCPScopeDenied, "This connection isn't kept to just those pages.")
+	}
 	event.Response.WriteHeader(http.StatusNoContent)
 	return nil
 }
@@ -87,6 +93,18 @@ func disconnectOwnMCPConnection(event *core.RequestEvent) error {
 	if !keyed || key.AppInstallID != "" || key.ConnectionID == "" {
 		return apiError(event, http.StatusNotFound, errorCodeMCPConnectionMissing,
 			"No MCP token sends this: an agent sends it with its own token to disconnect that connection. Logged in, its person disconnects one in Settings.")
+	}
+	// Alone it goes at once. What it let in for its person — other agents,
+	// logins, tokens, app passwords — ends with it, and a login may be how
+	// they are here at all: they are asked first, told what ends.
+	if ends, err := sayConnectionEnds(event, key.ConnectionID, ""); err != nil {
+		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeMCPConnectionFailed, "Couldn't disconnect the MCP connection.", err)
+	} else if !ends {
+		if held, err := askingNoOne(event); held {
+			return err
+		}
+	} else if asked, err := askBeforeActing(event); asked {
+		return err
 	}
 	found := false
 	err := event.App.RunInTransaction(func(txApp core.App) error {

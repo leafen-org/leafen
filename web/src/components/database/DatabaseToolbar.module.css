@@ -252,8 +252,6 @@
   border-bottom: 1px solid var(--border-default);
   opacity: 1;
   pointer-events: auto;
-  /* Cut at its end, not scrolled (DatabaseViewTabs.module.css). */
-  overflow: hidden;
 }
 /* A touch screen's row of views is 40 high (DatabaseViewTabs.module.css). */
 :global([data-touch="true"]) .db[data-placement="inline"] .viewTabs {
@@ -314,10 +312,6 @@
   margin-inline-start: auto;
   background: var(--table-surface, var(--bg-app));
   overflow: visible;
-}
-
-.db[data-placement="inline"]:not(:global([data-phone="true"]) *) .dbToolbar:has(.toolbarMenu) {
-  z-index: 1002;
 }
 
 /* The tools are 28px and edge to edge, the search right after the others

@@ -74,7 +74,7 @@ func (r *durableJobRunner) applyWorkspaceImportItems(job storedJob, payload work
 	if payload.Format == workspaceImportFormatMarkdown {
 		hooks.AfterApply = workspaceImportMarkdownTextApply(rootPageID, items)
 	}
-	hooks.SuppressNotifications = true
+	hooks.SuppressNotifications, hooks.RowsFollow = true, true
 	// A CSV merge of more rows than this sets off none of the databases'
 	// automations, the rows it adds to a related database's neither, as
 	// Notion's; its CSV window says so before it starts. One of that many
@@ -86,7 +86,7 @@ func (r *durableJobRunner) applyWorkspaceImportItems(job storedJob, payload work
 			return err
 		}
 	}
-	_, err = r.ygo.applyContentGraphMutation(job.Owner, targetPageID, input, hooks)
+	_, err = r.ygo.applyContentGraphMutationContext(r.writes(), job.Owner, targetPageID, input, hooks)
 	if err != nil {
 		return err
 	}

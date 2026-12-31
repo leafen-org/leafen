@@ -340,7 +340,7 @@ function FavoriteRowPage({ page, template, href, link, person, session, sharedFa
 
 type RowName = { title: string; titleSpans: readonly TextSpan[] };
 
-const GUEST_ROW_PAGE_ROWS: GuestSidebarRows = { duplicate: false, trash: false, restrictedFoot: false };
+const GUEST_ROW_PAGE_ROWS: GuestSidebarRows = { duplicate: false, restrictedFoot: false };
 // A guest's database page moves in no list of theirs: its "옮기기" dimmed, with no tip.
 const GUEST_ROW_PAGE_MOVE: PageMoveRow = { moves: false };
 

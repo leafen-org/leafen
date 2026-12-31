@@ -3,11 +3,22 @@
     "label": "Buscar na página"
   },
   "input": {
-    "placeholder": "Localizar/substituir…"
+    "placeholder": "Localizar/substituir…",
+    "replacement": "Substituir por…"
   },
   "actions": {
     "previous": "Ocorrência anterior",
     "next": "Próxima ocorrência",
+    "replace": "Substituir",
+    "replaceOne": "Substituir",
+    "replaceAll": "Substituir tudo",
     "close": "Fechar busca"
-  }
+  },
+  "replaced_one": "{{count}} ocorrência substituída.",
+  "replaced_many": "{{count}} ocorrências substituídas.",
+  "replaced_other": "{{count}} ocorrências substituídas.",
+  "replacedLeft_one": "{{count}} ocorrência que não pode ser substituída aqui, como no título ou em uma base de dados, fica como está.",
+  "replacedLeft_many": "{{count}} ocorrências que não podem ser substituídas aqui, como no título ou em uma base de dados, ficam como estão.",
+  "replacedLeft_other": "{{count}} ocorrências que não podem ser substituídas aqui, como no título ou em uma base de dados, ficam como estão.",
+  "replaceNone": "Nada aqui pode ser substituído."
 }

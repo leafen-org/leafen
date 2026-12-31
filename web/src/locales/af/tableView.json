@@ -190,6 +190,12 @@
   "sortCheckedToUnchecked": "Sorteer gemerk → ongemerk",
   "propertyAccess": "Eienskapstoegang",
   "propertyAccessRestricted": "Toegang beperk",
+  "propertyGivesAccess": {
+    "edit": "Enigiemand wat in {{property}} genoem word, kan daardie bladsy wysig.",
+    "comment": "Enigiemand wat in {{property}} genoem word, kan daardie bladsy sien en kommentaar daarop lewer.",
+    "view": "Enigiemand wat in {{property}} genoem word, kan daardie bladsy sien.",
+    "waits": "Sommige mense wat reeds genoem word, wag nog dat ’n werkruimte-eienaar hul bladsye vir hulle oopmaak."
+  },
   "propertyNoAccess": "Geen toegang",
   "typeTips": {
     "rich_text": "Teks wat jy kan formateer. Goed vir opsommings, notas en beskrywings.",

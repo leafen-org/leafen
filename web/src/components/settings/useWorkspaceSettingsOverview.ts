@@ -12,11 +12,17 @@ import { startLeavingWorkspace, stopLeavingWorkspace } from "@/lib/workspaceLeav
 import { normalizeWorkspaceSlug, workspaceSettingsRevision } from "./workspaceSettingsOverviewModel";
 import { createWorkspaceSettingsMutationDriver } from "./workspaceSettingsMutationDriver";
 import { errorField } from "@/lib/errorField";
+import { useOptionalProductToast } from "@/lib/productToast";
+import { requestWorkspaceChangeCheck } from "@/lib/workspaceChangeCheck";
 import { typedNameMatches } from "../../../../shared-web/src/typedName";
+import { useTypedOver } from "../../../../shared-web/src/typedOver";
 
 const settingsMutationDriver = createWorkspaceSettingsMutationDriver({
   updateWorkspaceSettings: api.updateWorkspaceSettings,
 });
+
+// How many times a change goes again over another's that came first.
+const PATCH_TURNS = 3;
 
 type DeletionView = {
   workspaceId: string;
@@ -27,6 +33,9 @@ type DeletionView = {
   error?: string;
 };
 
+/** Whether a change was refused as another's of the same came before it. */
+const cameSecond = (error: unknown) => errorField(error, "code") === workspaceMembershipErrorCodes.settingsRevisionConflict;
+
 export type WorkspaceSettingsOverviewInput = {
   session: Session;
   workspace: Workspace;
@@ -34,11 +43,14 @@ export type WorkspaceSettingsOverviewInput = {
   canManageWorkspace: boolean;
   onWorkspaceChange: (workspace: Workspace) => void;
   onWorkspaceDeleted: (workspaceId: string) => void | Promise<void>;
+  /** Reads the workspaces again: what another administrator changed meanwhile. */
+  onWorkspaceRefresh: () => Promise<void>;
   message: (key: string) => string;
 };
 
 export function useWorkspaceSettingsOverview(input: WorkspaceSettingsOverviewInput) {
   const { session, workspace, workspaces, canManageWorkspace } = input;
+  const toast = useOptionalProductToast();
   const sessionIdentity = session.user.id;
   const contextKey = `${sessionIdentity}\u0000${workspace.id}`;
   const contextKeyRef = useRef(contextKey);
@@ -53,8 +65,10 @@ export function useWorkspaceSettingsOverview(input: WorkspaceSettingsOverviewInp
   const sessionIdentityRef = useRef(sessionIdentity);
   sessionIdentityRef.current = sessionIdentity;
 
-  const [name, setName] = useState(workspace.name);
-  const [domain, setDomain] = useState(workspace.domain ?? "");
+  // One another administrator gave comes into the field, but over what is typed: the old one left in it stood as if typed,
+  // to be saved over the new.
+  const [name, setName] = useTypedOver(workspace.name, workspace.id);
+  const [domain, setDomain] = useTypedOver(workspace.domain ?? "", workspace.id);
   const [workspaceError, setWorkspaceError] = useState("");
   // Which control the failure is told under: its own, as the address's is.
   const [workspaceErrorAt, setWorkspaceErrorAt] = useState<"name" | "icon" | "landing">("name");
@@ -99,17 +113,34 @@ export function useWorkspaceSettingsOverview(input: WorkspaceSettingsOverviewInp
       && generationRef.current === generation
       && !signal?.aborted
     );
-    const response = await settingsMutationDriver.mutate({
-      session,
-      sessionIdentity,
-      workspaceId: currentWorkspace.id,
-      settingsRevision: workspaceSettingsRevision(currentWorkspace.settingsRevision),
-      patch,
-      signal,
-      isCurrent,
-    });
-    if (isCurrent()) input.onWorkspaceChange(response.workspace);
-    return response.workspace;
+    // Its name, icon, address and landing page go by one revision: refused as another administrator changed one of them
+    // meanwhile, a change of the others goes again on the workspace read again. One of the same is told what came first.
+    for (let on = currentWorkspace, turn = 1; ; turn += 1) {
+      try {
+        const response = await settingsMutationDriver.mutate({
+          session,
+          sessionIdentity,
+          workspaceId: on.id,
+          settingsRevision: workspaceSettingsRevision(on.settingsRevision),
+          patch,
+          signal,
+          isCurrent,
+        });
+        if (isCurrent()) input.onWorkspaceChange(response.workspace);
+        return response.workspace;
+      } catch (error) {
+        if (!cameSecond(error) || !isCurrent()) throw error;
+        await input.onWorkspaceRefresh().catch(() => undefined);
+        // What was read shows in the next drawing.
+        await new Promise((resolve) => window.setTimeout(resolve));
+        const now = workspaceRef.current;
+        if (!isCurrent()) throw error;
+        settingsMutationDriver.seed(sessionIdentity, now);
+        const untouched = (Object.keys(patch) as (keyof WorkspaceSettingsPatch)[]).every((key) => (now[key] ?? "") === (currentWorkspace[key] ?? ""));
+        if (!untouched || turn === PATCH_TURNS || workspaceSettingsRevision(now.settingsRevision) <= workspaceSettingsRevision(on.settingsRevision)) throw error;
+        on = now;
+      }
+    }
   }, [contextKey, input, session, sessionIdentity]);
 
   // True once the name is the workspace's, false where the server refused it.
@@ -125,8 +156,8 @@ export function useWorkspaceSettingsOverview(input: WorkspaceSettingsOverviewInp
         setWorkspaceErrorAt("name");
         setWorkspaceError(settingsErrorMessage(error, input.message("errUpdateWorkspace")));
         // Typed words a change the server didn't answer stay, as the account's
-        // name keeps them; the settings read again once it answers.
-        if (!isUncertainWrite(error)) setName(workspaceRef.current.name);
+        // name keeps them; the settings read again once it answers. So do those another's name came before.
+        if (!isUncertainWrite(error) && !cameSecond(error)) setName(workspaceRef.current.name);
         return false;
       }
     }
@@ -148,7 +179,7 @@ export function useWorkspaceSettingsOverview(input: WorkspaceSettingsOverviewInp
       return true;
     } catch (error) {
       if (contextKeyRef.current !== contextKey) return false;
-      if (!isUncertainWrite(error)) setDomain(workspaceRef.current.domain ?? "");
+      if (!isUncertainWrite(error) && !cameSecond(error)) setDomain(workspaceRef.current.domain ?? "");
       setDomainError(settingsErrorMessage(error, input.message("errUpdateWorkspaceUrl")));
       return false;
     } finally {
@@ -259,7 +290,11 @@ export function useWorkspaceSettingsOverview(input: WorkspaceSettingsOverviewInp
       const message = settingsErrorMessage(error, input.message("deleteWorkspaceFailed"));
       // A legal hold refuses before anything goes: nothing is paused, and the
       // confirmation stays open saying why.
-      const refused = isLegalHoldPermanentDeleteError(error);
+      // So does the server where they own it no longer — another owner lowered
+      // them while the name was typed: their settings turn to a member's, which
+      // hold neither this window nor its error, so the words outlast them.
+      const ownsNoLonger = [403, 404].includes(errorField(error, "status") as number);
+      const refused = ownsNoLonger || isLegalHoldPermanentDeleteError(error);
       setWorkspaceDeletion((current) => (refused && !current?.result ? undefined : {
         workspaceId: currentWorkspace.id,
         name: currentWorkspace.name,
@@ -267,13 +302,16 @@ export function useWorkspaceSettingsOverview(input: WorkspaceSettingsOverviewInp
         result: current?.result,
         error: message,
       }));
-      if (shown()) setDeleteWorkspaceError(message);
       setDeleteWorkspaceBusy(false);
+      if (ownsNoLonger) {
+        toast?.notify(`${input.message("deleteWorkspaceFailed")} ${input.message("onlyAdminsDelete")}`, "error");
+        requestWorkspaceChangeCheck();
+      } else if (shown()) setDeleteWorkspaceError(message);
       return;
     }
     if (!isCurrent() || result.status !== "completed") return;
     await leave();
-  }, [contextKey, input, session, sessionIdentity]);
+  }, [contextKey, input, session, sessionIdentity, toast]);
 
   const submitDeleteWorkspace = useCallback(async () => {
     setDeleteWorkspaceError("");

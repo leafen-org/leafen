@@ -75,14 +75,14 @@ func (api *API) listGroups(response http.ResponseWriter, request *http.Request) 
 	}
 	groups, err := api.groups(ctx)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	for _, clause := range clauses {
 		keep := func(account.CompanyGroup) bool { return false }
 		switch clause.field {
 		case "", "name":
-			keep = func(group account.CompanyGroup) bool { return clause.meets(group.Name) }
+			keep = func(group account.CompanyGroup) bool { return clause.meets(group.Name) || clause.meets(group.Own) }
 		case "email":
 			// They have none.
 		case "memberkey":
@@ -93,7 +93,7 @@ func (api *API) listGroups(response http.ResponseWriter, request *http.Request) 
 			}
 			in, err := api.groupsOf(ctx, person.UserID)
 			if err != nil {
-				writeBackendError(response)
+				writeBackendError(response, err)
 				return
 			}
 			keep = func(group account.CompanyGroup) bool { return slices.Contains(in, group.ID) }
@@ -108,7 +108,7 @@ func (api *API) listGroups(response http.ResponseWriter, request *http.Request) 
 	for _, group := range groups {
 		resource, err := api.groupResource(ctx, group)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		listed = append(listed, resource)
@@ -120,7 +120,7 @@ func (api *API) listGroups(response http.ResponseWriter, request *http.Request) 
 func (api *API) group(response http.ResponseWriter, request *http.Request) (account.CompanyGroup, bool) {
 	groups, err := api.groups(request.Context())
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return account.CompanyGroup{}, false
 	}
 	at := slices.IndexFunc(groups, func(group account.CompanyGroup) bool { return group.ID == request.PathValue("groupKey") })
@@ -140,7 +140,7 @@ func (api *API) getGroup(response http.ResponseWriter, request *http.Request) {
 func (api *API) answerGroup(response http.ResponseWriter, request *http.Request, group account.CompanyGroup) {
 	resource, err := api.groupResource(request.Context(), group)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeJSON(response, http.StatusOK, resource)
@@ -202,7 +202,7 @@ func (api *API) listMembers(response http.ResponseWriter, request *http.Request)
 	if roles := request.URL.Query().Get("roles"); roles == "" || slices.Contains(strings.Split(strings.ToUpper(roles), ","), "MEMBER") {
 		var err error
 		if members, next, err = api.found(request.Context(), account.AccountsWanted{Groups: []string{group.ID}, After: after}, size, nil); err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 	}
@@ -230,7 +230,7 @@ func (api *API) memberOf(response http.ResponseWriter, request *http.Request) (a
 		in, err = api.groupsOf(request.Context(), person.UserID)
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return person, false, false
 	}
 	return person, slices.Contains(in, group.ID), true

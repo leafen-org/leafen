@@ -2,6 +2,8 @@
 
 <!-- guide-sources:
 web/src/components/editor/pasteSizeLimit.ts
+web/src/components/editor/blockOccurrences.ts
+web/src/components/editor/editorClipboardPolicy.ts
 web/src/lib/pasteBound.ts
 web/src/lib/fileImportSources.ts
 web/src/locales/en/editor.json
@@ -38,7 +40,19 @@ To bring in more:
   doing the work ([Moving from Notion](moving-from-notion.md#import-files)).
 
 A paste into a title, a database's text cell or a caption keeps its first
-100,000 characters and leaves the rest out.
+100,000 characters and leaves the rest out. Each of them also holds up to
+10,000 pieces — a change of formatting, a mention, a date and an equation each
+begin one — and about 400,000 characters of links, mentions and formatting
+beside its words. A paste past that is refused whole, with a notice, and the
+clipboard keeps what it held.
+
+## Blocks one inside another
+
+A page draws 32 blocks one inside another. Where more are nested, a row such as
+"Open 168 blocks inside" stands in their place and opens them in a window,
+where they are read and written as on the page. A copy or a paste takes blocks
+nested up to 400 deep; a deeper one is refused whole, with a notice, and the
+clipboard keeps what it held.
 
 ## Files
 

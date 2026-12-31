@@ -2,7 +2,7 @@ import { formatFormulaDate, isoWeek, wallMilliseconds, weekday, type FormulaCloc
 import type { FormulaViewer } from "./formulaLocales";
 import { FormulaDate, type FormulaValue } from "./formulaSyntax";
 import { finiteNumber, toText } from "./formulaValues";
-import { FormulaRunError } from "./formulaRunError";
+import { FormulaEmptiedError, FormulaRunError } from "./formulaRunError";
 import { BUSINESS_CALENDARS, workdayCalendar } from "./formulaWorkdays";
 
 // Formula dates are read in the viewer's time zone: a day without a time is
@@ -403,7 +403,7 @@ const DATES_ONLY: Readonly<Record<string, readonly number[]>> = {
 
 export function dateFunction(name: string, args: FormulaValue[], now: Date, viewer: FormulaViewer): { value: FormulaValue } | undefined {
   const { timeZone } = viewer;
-  if (DATES_ONLY[name]?.some((index) => index < args.length && args[index] == null)) throw new Error(`${name}() takes only dates`);
+  if (DATES_ONLY[name]?.some((index) => index < args.length && args[index] == null)) throw new FormulaEmptiedError(`${name}() takes only dates`);
   const parsed = () => parseFormulaDate(args[0], timeZone);
   const part = (read: (moment: FormulaMoment) => number) => {
     const moment = parsed();

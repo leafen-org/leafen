@@ -195,6 +195,10 @@
   "heldFormTitle": "Questo modulo non può ricevere risposte in questo momento.",
   "heldFormBody": "Si aprirà automaticamente al termine di una modifica in corso nel suo database.",
   "heldNotSent": "Impossibile inviare la tua risposta in questo momento. Tutto ciò che hai scritto è ancora qui: inviala di nuovo tra poco.",
+  "movedFormTitle": "Questo modulo è stato spostato su un altro server.",
+  "movedFormBody": "Ora riceve le risposte su {{host}}.",
+  "movedFormAsk": "Chiedi a chi ha creato il modulo il nuovo indirizzo.",
+  "movedFormOpen": "Apri sul nuovo server",
   "closedFormTitle": "Il modulo non è più aperto o è stato eliminato.",
   "closedFormBody": "Se pensi che sia un errore, chiedi a chi possiede il modulo.",
   "invalidAnswer": {

@@ -32,6 +32,17 @@ type storedPageTrashEmptyJob struct {
 	CreatedAt           int64  `db:"created_at"`
 	UpdatedAt           int64  `db:"updated_at"`
 	CompletedAt         int64  `db:"completed_at"`
+	// Refused is the code of what refused it once it had been accepted.
+	Refused string `db:"-"`
+}
+
+// storedPageTrashEmptyCounts is what an emptying keeps in counts_json. The
+// table knows pending and completed alone: one refused behind the answer it
+// was accepted with is ended there as completed, with what refused it, and
+// is read as failed (loadPageTrashEmptyJob).
+type storedPageTrashEmptyCounts struct {
+	Roots   int    `json:"roots"`
+	Refused string `json:"refused,omitempty"`
 }
 
 type storedPageTrashEmptyItem struct {
@@ -69,6 +80,13 @@ func admitPageTrashEmpty(
 	requestHash := pageTrashEmptyRequestHash(workspaceID)
 	err := app.RunInTransaction(func(txApp core.App) error {
 		existing, err := loadPageTrashEmptyByRequest(txApp, actorID, requestID)
+		// Asked again, one that was refused starts anew.
+		if err == nil && existing.Status == trashEmptyStatusFailed {
+			if _, err := txApp.DB().Delete(pageTrashEmptyJobsTable, dbx.HashExp{"id": existing.ID}).Execute(); err != nil {
+				return err
+			}
+			err = sql.ErrNoRows
+		}
 		if err == nil {
 			if existing.WorkspaceID != workspaceID || existing.RequestHash != requestHash {
 				return errTrashEmptyRequestIDReused
@@ -140,7 +158,7 @@ func admitPageTrashEmpty(
 		}
 		// Rows in trash leave with the pages: their retention ends now and
 		// the trash retention runner deletes them.
-		if err := expireDatabaseRowTrash(txApp, authorization.WorkspaceID, now); err != nil {
+		if err := expireDatabaseRowTrash(txApp, actorID, authorization.WorkspaceID, now); err != nil {
 			return err
 		}
 		result = pageTrashEmptyAdmission{Job: job, Admitted: true}
@@ -203,7 +221,17 @@ func loadPageTrashEmptyJob(
 			[[counts_json]], [[created_at]], [[updated_at]], [[completed_at]]
 		FROM {{leafen_trash_empty_jobs}} WHERE ` + where + `
 	`).Bind(params).One(&job)
-	return job, err
+	if err != nil {
+		return job, err
+	}
+	counts := storedPageTrashEmptyCounts{}
+	if err := json.Unmarshal([]byte(job.CountsJSON), &counts); err != nil {
+		return job, err
+	}
+	if counts.Refused != "" {
+		job.Status, job.Refused = trashEmptyStatusFailed, counts.Refused
+	}
+	return job, nil
 }
 
 func pageTrashEmptySnapshotFenceActive(app core.App, workspaceID string) (bool, error) {
@@ -300,14 +328,18 @@ func pageTrashEmptyResponseForJob(
 	`).Bind(dbx.Params{"jobId": job.ID}).One(&progress); err != nil {
 		return trashEmptyResponse{}, err
 	}
-	return trashEmptyResponse{
+	response := trashEmptyResponse{
 		JobID: job.ID, WorkspaceID: job.WorkspaceID, Status: job.Status, Phase: job.Phase,
 		Progress: trashEmptyProgress{
 			Revision: job.Revision, Discovered: progress.Discovered,
 			Admitted: progress.Admitted, Completed: progress.Completed,
 		},
-		Counts: trashEmptyCounts{Roots: progress.Discovered}, Duplicate: duplicate,
-	}, nil
+		Counts: trashEmptyCounts{Roots: progress.Discovered}, Duplicate: duplicate, ErrorCode: job.Refused,
+	}
+	if job.Refused != "" {
+		response.Message = pageTrashEmptyLegalHoldMessage
+	}
+	return response, nil
 }
 
 func updatePageTrashEmptyDiscovery(

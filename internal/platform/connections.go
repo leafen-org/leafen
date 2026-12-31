@@ -8,7 +8,6 @@ import (
 	"slices"
 	"time"
 
-	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/appengine"
 	"leafen.org/leafen/internal/outbound"
 )
@@ -33,7 +32,7 @@ const (
 )
 
 var (
-	errCredentialsOff     = outbound.Named(reasonNotApproved, errors.New("the administrator hasn't let people give this app credentials"))
+	errCredentialsOff     = outbound.NamedBy(reasonNotApproved, causePartClosed, errors.New("the administrator hasn't let people give this app credentials"))
 	errCredentialNotGiven = outbound.Named(reasonNotSet, errors.New("the person hasn't given this credential"))
 )
 
@@ -257,13 +256,17 @@ func (service *Service) credentialsOn(ctx context.Context, appID string) (bool, 
 
 // credentials fills a run's credentials — its person's, and the app's own a
 // socket is logged in with —, nil for a run for no one of an app that has none.
-func (service *Service) credentials(app *installed, person account.Identity) *outbound.Credentials {
-	if person.UserID == "" && len(app.manifest.accounts()) == 0 || len(app.manifest.Credentials) == 0 {
+func (service *Service) credentials(run performance) *outbound.Credentials {
+	app, person := run.app, run.person
+	if person.UserID == "" && len(app.whole.accounts()) == 0 || len(app.whole.Credentials) == 0 {
 		return nil
 	}
 	return &outbound.Credentials{
 		Open: func(key string) (map[string]string, error) {
-			ctx := context.Background()
+			ctx, app := context.Background(), service.openTo(run).app
+			if no := app.keptShut("credentials"); no != nil {
+				return nil, outbound.NamedBy(reasonNotApproved, causePartClosed, no)
+			}
 			credential, declared := app.manifest.credentialNamed(key)
 			if !declared {
 				return nil, fmt.Errorf("%w: the app doesn't declare the %s credential", outbound.ErrCredentialRefused, key)
@@ -291,7 +294,7 @@ func (service *Service) credentials(app *installed, person account.Identity) *ou
 			return values, nil
 		},
 		Secret: func(key, field string) bool {
-			credential, _ := app.manifest.credential(key)
+			credential, _ := app.whole.credential(key)
 			for _, each := range credential.Fields {
 				if each.Key == field {
 					return each.Secret
@@ -303,7 +306,7 @@ func (service *Service) credentials(app *installed, person account.Identity) *ou
 		// from whom it is —, unless the manifest marks its user secret. Whom a
 		// person logs in as is theirs.
 		Told: func(key string) bool {
-			credential, _ := app.manifest.credential(key)
+			credential, _ := app.whole.credential(key)
 			return credential.Owner == ownerApp && slices.ContainsFunc(credential.Fields, func(each credentialField) bool { return each.Key == "user" && !each.Secret })
 		},
 	}
@@ -311,38 +314,41 @@ func (service *Service) credentials(app *installed, person account.Identity) *ou
 
 // sockets are a run's sockets, closed with it; an action that only reads
 // opens none, as a socket's writes can change what is there.
-func (service *Service) sockets(ctx context.Context, run performance, filler *outbound.Credentials,
-	reads bool) (*outbound.Sockets, map[string]appengine.HostFunc) {
+func (service *Service) sockets(ctx context.Context, run performance, filler *outbound.Credentials, reads bool) (*outbound.Sockets, map[string]hostMaker) {
 	app, person, held := run.app, run.person, run.heldAsGuests()
 	opened := &outbound.Sockets{Entries: service.socketEntries(ctx, app), Credentials: filler,
-		SettingName: func(key string) string { return app.manifest.setting(key).Name["en"] },
-		Owner:       outsideOwner(app.manifest.ID), Closed: service.waysOut(ctx), Logins: app.whole.loginsKept(),
+		SettingName: func(key string) string { return app.whole.setting(key).Name["en"] },
+		Owner:       outsideOwner(app.manifest.ID), Stands: service.socketNow(ctx, run), Logins: app.whole.loginsKept(),
 		Record: func(record outbound.SocketRecord) {
 			service.recordRelay(context.WithoutCancel(ctx), app.manifest.ID, person, outbound.Record{Method: "SOCKET", Host: record.Address,
 				Outcome: socketOutcome(record.Outcome), RequestBytes: int(record.Sent), ResponseBytes: int(record.Received), Took: time.Since(record.Opened)})
 		}}
-	hosts := map[string]appengine.HostFunc{}
+	hosts := map[string]hostMaker{}
 	for _, name := range []string{"leafen_socket_open", "leafen_socket_write", "leafen_socket_read", "leafen_socket_close"} {
-		hosts[name] = func(ctx context.Context, payload []byte) ([]byte, error) {
-			if reads {
-				return nil, saysNo(reasonChanges, "the manifest says this action only reads (reads): it opens no sockets")
-			}
-			// A socket Leafen logs in is held to whose run it is in every version, as anything new is.
-			if held || name == "leafen_socket_open" && run.kind() == runOfGuest && namesLogin(payload) {
-				return nil, saysNo(reasonGuests, "What someone with no account sets going opens no sockets.")
-			}
-			if no := app.keptShut("network.sockets"); no != nil {
-				return nil, no
-			}
-			// One open already went where its person was told.
-			if name == "leafen_socket_open" {
-				if err := service.goesOut(ctx, run); err != nil {
+		hosts[name] = func(run performance) appengine.HostFunc {
+			return func(ctx context.Context, payload []byte) ([]byte, error) {
+				if reads {
+					return nil, saysNo(reasonChanges, "the manifest says this action only reads (reads): it opens no sockets")
+				}
+				// A socket Leafen logs in is held to whose run it is in every version, as anything new is.
+				if held || name == "leafen_socket_open" && run.kind() == runOfGuest && namesLogin(payload) {
+					return nil, saysNo(reasonGuests, "What someone with no account sets going opens no sockets.")
+				}
+				if no := run.app.keptShut("network.sockets"); no != nil {
+					return nil, no
+				}
+				// One open already went where its person was told, and goes on while they may use the app.
+				goes := service.personOut
+				if name == "leafen_socket_open" {
+					goes, opened.Entries = service.goesOut, service.socketEntries(ctx, run.app)
+				}
+				if err := goes(ctx, run); err != nil {
 					return nil, err
 				}
+				ctx, done := appengine.Waiting(ctx)
+				defer done()
+				return opened.Call(ctx, name, payload)
 			}
-			ctx, done := appengine.Waiting(ctx)
-			defer done()
-			return opened.Call(ctx, name, payload)
 		}
 	}
 	return opened, hosts

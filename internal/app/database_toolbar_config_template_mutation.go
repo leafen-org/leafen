@@ -113,9 +113,20 @@ func createDatabaseToolbarTemplate(
 		return err
 	}
 	operation = given
+	if operation.Blocks, err = heldTemplateBlocksAsStored(app, state.ActorID, authority.WorkspaceID, *operation.TemplateID, operation.Blocks); err != nil {
+		return err
+	}
 	properties := "{}"
 	if len(operation.Properties) > 0 {
 		properties = string(operation.Properties)
+	}
+	if !state.CopiesTemplate {
+		if err := refuseTemplateValuesRowsRefuse(app, authority, state.ValuesFrom, state.ActorID, "", operation.Properties); err != nil {
+			return err
+		}
+		if properties, err = databaseSprintTemplateValues(app, authority.DataSourceID, properties); err != nil {
+			return err
+		}
 	}
 	properties, givenSpans, err := keepDatabaseToolbarTemplateValues(app, authority, properties, operation.PropertySpans)
 	if err != nil {
@@ -218,6 +229,9 @@ func updateDatabaseToolbarTemplate(
 	}
 	operation, closed, err := keepClosedTemplatePresets(app, state.ActorID, authority.DataSourceID, template, operation)
 	if err != nil {
+		return err
+	}
+	if err := refuseTemplateValuesRowsRefuse(app, authority, state.ValuesFrom, state.ActorID, template.Properties, operation.Properties); err != nil {
 		return err
 	}
 	if len(operation.Properties) > 0 {

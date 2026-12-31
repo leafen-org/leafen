@@ -42,8 +42,11 @@ type workspaceImportArchivePreparationState struct {
 	FileHashState       string `json:"fileHashState"`
 	FileOutputHashState string `json:"fileOutputHashState"`
 	FileOutputBytes     int64  `json:"fileOutputBytes"`
-	FileChain           string `json:"fileChain"`
-	FileCount           int    `json:"fileCount"`
+	// FileLeft and FileLeftBytes are of the files let by (pages_bring_in_risky.go).
+	FileLeft      int    `json:"fileLeft,omitempty"`
+	FileLeftBytes int64  `json:"fileLeftBytes,omitempty"`
+	FileChain     string `json:"fileChain"`
+	FileCount     int    `json:"fileCount"`
 
 	EntityOffset    int64          `json:"entityOffset"`
 	EntitySequence  int            `json:"entitySequence"`
@@ -109,6 +112,7 @@ func createWorkspaceImportArchivePreparationMap(
 	people []workspaceImportPerson,
 	keepIDs bool,
 	clockZone string,
+	settle func(*sql.DB, workspaceExportArchiveDescriptor) error,
 ) error {
 	reader, entries, descriptor, err := openWorkspaceImportArchiveEnvelope(archivePath)
 	if reader != nil {
@@ -141,6 +145,9 @@ func createWorkspaceImportArchivePreparationMap(
 	}
 	if err := createWorkspaceImportArchiveMap(db, keepIDs); err != nil {
 		return workspaceImportStorageErrorAt(err, "archive-prepare-map-create")
+	}
+	if err := settle(db, descriptor); err != nil {
+		return err
 	}
 	if err := fillWorkspaceImportArchivePeople(db, people); err != nil {
 		return workspaceImportFailureAt(err, "archive-prepare-map-people")
@@ -201,6 +208,17 @@ func openWorkspaceImportArchiveEnvelope(
 	if err != nil {
 		return nil, nil, workspaceExportArchiveDescriptor{}, workspaceImportInvalid("the bundle isn't a ZIP file")
 	}
+	entries, descriptor, err := readWorkspaceImportArchiveEnvelope(&archive.Reader)
+	if err != nil {
+		archive.Close()
+		return nil, nil, workspaceExportArchiveDescriptor{}, err
+	}
+	return archive, entries, descriptor, nil
+}
+
+// readWorkspaceImportArchiveEnvelope is a bundle's entries, by their names, and
+// its descriptor.
+func readWorkspaceImportArchiveEnvelope(archive *zip.Reader) (map[string]*zip.File, workspaceExportArchiveDescriptor, error) {
 	expected := []string{
 		workspaceExportEntitiesPath, workspaceExportFilesIndexPath,
 		workspaceExportFilesDataPath, workspaceExportDescriptorPath,
@@ -208,24 +226,21 @@ func openWorkspaceImportArchiveEnvelope(
 	layout := workspaceImportInvalid("the bundle holds exactly " + strings.Join(expected, ", ") +
 		", in that order, each stored (not compressed) and not encrypted")
 	if len(archive.File) != len(expected) {
-		archive.Close()
-		return nil, nil, workspaceExportArchiveDescriptor{}, layout
+		return nil, workspaceExportArchiveDescriptor{}, layout
 	}
 	entries := make(map[string]*zip.File, len(expected))
 	for index, entry := range archive.File {
 		if entry.Name != expected[index] || entry.Method != zip.Store ||
 			entry.FileInfo().IsDir() || entry.Flags&1 != 0 {
-			archive.Close()
-			return nil, nil, workspaceExportArchiveDescriptor{}, layout
+			return nil, workspaceExportArchiveDescriptor{}, layout
 		}
 		entries[entry.Name] = entry
 	}
 	descriptor, err := readWorkspaceImportArchiveDescriptor(entries)
 	if err != nil {
-		archive.Close()
-		return nil, nil, workspaceExportArchiveDescriptor{}, err
+		return nil, workspaceExportArchiveDescriptor{}, err
 	}
-	return archive, entries, descriptor, nil
+	return entries, descriptor, nil
 }
 
 func openWorkspaceImportArchivePreparationMap(
@@ -237,10 +252,11 @@ func openWorkspaceImportArchivePreparationMap(
 		return nil, workspaceImportArchivePreparationState{}, workspaceImportStorageErrorAt(err, "archive-prepare-map-open")
 	}
 	db.SetMaxOpenConns(1)
-	// A map created before text deltas were staged gains the table here, and
-	// one created before views were found by their container the index.
+	// A map created before text deltas were staged gains the table here, one
+	// created before views were found by their container the index, and one
+	// created before there was a door its tables, which say nothing.
 	if _, err := db.Exec(`PRAGMA busy_timeout = 5000; PRAGMA synchronous = FULL;` + workspaceImportArchiveTextDeltaTable +
-		workspaceImportArchiveViewContainerIndex); err != nil {
+		workspaceImportArchiveViewContainerIndex + broughtGateTable); err != nil {
 		_ = db.Close()
 		return nil, workspaceImportArchivePreparationState{}, workspaceImportStorageErrorAt(err, "archive-prepare-map-options")
 	}

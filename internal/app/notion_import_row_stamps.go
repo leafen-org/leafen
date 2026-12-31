@@ -111,7 +111,7 @@ func (r *durableJobRunner) stampNotionImportRowsChunk(job storedJob, payload not
 		if hasMore {
 			rows = rows[:notionImportApplyItems]
 		}
-		passed := 0
+		passed, keptTimes := 0, []string{}
 		for _, row := range rows {
 			if template, standsFor := notionImportRowTemplateOf(row.Text); standsFor {
 				// The run made its templates before its last steps, and passed
@@ -131,16 +131,22 @@ func (r *durableJobRunner) stampNotionImportRowsChunk(job storedJob, payload not
 			}
 			stamp := notionImportRowStampOf(row.Text)
 			// A run again keeps what has happened here since to the rows Notion
-			// didn't change (notion_migration_run_again.go).
-			if kept, err := notionMigrationKeepsStamp(txApp, payload, row.RowID, stamp.Edited); err != nil || kept {
-				if err != nil {
-					return notionImportAt("row", row.RowID, err)
-				}
+			// didn't change (notion_migration_history_again.go).
+			made, give, err := notionMigrationHistoryToGive(txApp, job, payload, notionMigrationRowHistory, row.RowID, stamp.Created, stamp.Edited)
+			if err != nil {
+				return notionImportAt("row", row.RowID, err)
+			}
+			if !give {
+				keptTimes = append(keptTimes, row.RowID)
 				continue
 			}
+			stamp.Created = made
 			if err := stampNotionImportRow(txApp, current.WorkspaceID, row.RowID, current.Owner, stamp, runPlan); err != nil {
 				return notionImportAt("row", row.RowID, err)
 			}
+		}
+		if err := editNotionMigrationPagesChanged(txApp, job, payload, notionMigrationRowHistory, keptTimes); err != nil {
+			return err
 		}
 		if err := countNotionMigrationChangedMeanwhile(txApp, payload.MigrationID, passed); err != nil {
 			return err
@@ -255,8 +261,12 @@ func stampNotionImportRow(app core.App, workspaceID, rowID, importer string, sta
 // notionImportRowsAuthoredByImporter counts the pages and rows a run read
 // (notionImportAuthoredSQL) that a Notion person or integration the plan
 // doesn't map made or last changed, which keep the person importing (a
-// page's are its source's history, notion_import_page_stamps.go).
-func notionImportRowsAuthoredByImporter(app core.App, jobID, migrationID string, people []notionMigrationPlanPerson) (int, error) {
+// page's are its source's history, notion_import_page_stamps.go). Of a
+// tool's bundle it counts those that read as the person importing: one made
+// and changed by someone kept there and here (keptNameSQL) reads as theirs.
+func notionImportRowsAuthoredByImporter(
+	app core.App, workspaceID, jobID, migrationID, tool string, people []notionMigrationPlanPerson,
+) (int, error) {
 	mapped := make(map[string]bool, len(people))
 	for _, person := range people {
 		if strings.TrimSpace(person.MemberID) != "" {
@@ -270,6 +280,24 @@ func notionImportRowsAuthoredByImporter(app core.App, jobID, migrationID string,
 	if err := app.DB().NewQuery(notionImportAuthoredSQL).
 		Bind(notionImportCountedParams(dbx.Params{"jobId": jobID, "migrationId": migrationID})).All(&authors); err != nil {
 		return 0, err
+	}
+	if tool != "" {
+		ids := make([]string, 0, 2*len(authors))
+		for _, row := range authors {
+			ids = append(ids, notionMigrationKeptID(row.CreatedBy), notionMigrationKeptID(row.LastEditedBy))
+			for _, id := range []string{row.CreatedBy, row.LastEditedBy} {
+				mapped[id] = mapped[id] || notionMigrationStandIn(id)
+			}
+		}
+		kept, err := keptImportedPeople(app, workspaceID, ids)
+		if err != nil {
+			return 0, err
+		}
+		for _, person := range kept {
+			if id, keeps := notionMigrationKeptPersonID(person.ID); keeps {
+				mapped[id] = true
+			}
+		}
 	}
 	count := 0
 	for _, row := range authors {

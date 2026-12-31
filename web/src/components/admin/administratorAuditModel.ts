@@ -25,6 +25,10 @@ const accountActions: Record<string, string> = {
   "device-code-server-log": "auditInstanceUserDeviceCodeServerLog",
   "device-code-own-window": "auditInstanceUserDeviceCodeOwnWindow",
   "delete-start": "auditInstanceUserDelete",
+  // Before anything it owned was handed on (administrator_account_cleanup_begin.go).
+  "delete-cancel": "auditInstanceUserDeleteCancel",
+  // One that had stopped goes on, with who takes over what is left.
+  "delete-continue": "auditInstanceUserDeleteContinue",
   "administrator-grant": "auditInstanceAdminGrant",
   "administrator-revoke": "auditInstanceAdminRevoke",
   // The server's ownership handed to the target by its owner, or set from the server's command line (administrator_account_role.go).
@@ -36,6 +40,8 @@ const accountActions: Record<string, string> = {
   "belongs-undecided": "auditInstanceUserBelongsUndecided",
   // An update found only someone from outside had made them a member (company_word_accounts.go).
   "belongs-outside-word": "auditInstanceUserBelongsOutsideWord",
+  // An update took them for someone from outside, as they had been made a guest of the organization (guest_words.go).
+  "belongs-made-guest": "auditInstanceUserBelongsMadeGuest",
 };
 
 const settingsFields: Record<string, string> = {
@@ -66,6 +72,11 @@ const settingsFields: Record<string, string> = {
   agent_request_allowed: "auditEvents.agent.connection.request_allowed",
   agent_request_declined: "auditEvents.agent.connection.request_declined",
   agent_connection: "auditEvents.connection.create",
+  // What came of such an agent's connection (organization_audit_connection_ended.go).
+  agent_connection_ended: "auditEvents.connection.disconnect",
+  agent_connection_refreshed: "auditEvents.connection.refresh",
+  agent_connection_expired: "auditEvents.connection.expire",
+  agent_connection_changed: "auditEvents.connection.change",
   // A restore and its undoing, kept in the data they brought back; one of a service's data alone names the service (server_audit_restore.go).
   restore: "auditChangeRestore",
   restore_undo: "auditRestoreUndo",
@@ -137,6 +148,14 @@ const administratorChanges: ReadonlyArray<readonly [route: RegExp, key: string]>
   [/^POST \/admin\/workspaces\/[^/]+\/public\/[^/]+\/[^/]+\/disable$/u, "auditWorkspaceDisablePublic"],
   [/^\S+ \/admin\/workspaces\//u, "auditChangeWorkspaceContent"],
   [/^\S+ \/admin\/sso\b/u, "auditChangeSSO"],
+  // Kept before the deletion's own line said who took over what.
+  [/^\S+ \/admin\/accounts\/[^/]+\/cleanup\//u, "auditInstanceUserDeleteContinue"],
+  [/^DELETE \/admin\/backups\/schedule\/restore\/kept\//u, "auditChangeKeptDataRemoved"],
+  [/^POST \/admin\/backups\/schedule\/suggestion\/dismiss$/u, "auditChangeBackupSuggestion"],
+  [/^POST \/admin\/held-undos\//u, "auditChangeHeldUndo"],
+  [/^POST \/admin\/services\/restart$/u, "auditChangeRestart"],
+  [/^POST \/admin\/server-version\/update$/u, "auditChangeServerUpdate"],
+  [/^POST \/admin\/server-reset$/u, "auditChangeServerReset"],
 ];
 
 function administratorChangeKey(route: string) {
@@ -219,6 +238,8 @@ function person(name: string, email: string, id: string, t: TFunction) {
   return name || email || (id ? t("auditUnknownPerson") : "");
 }
 
+const UNSENT = ["mail", "webhook", "slack", "push"] as const;
+
 /** The detail lines an audit event shows under its label (a sign-in's way,
  * step, result and reason in words, as the sign-in history says them). */
 export function administratorAuditDetails(event: AdministratorAuditEvent, t: TFunction): AdministratorAuditDetail[] {
@@ -264,7 +285,7 @@ export function administratorAuditDetails(event: AdministratorAuditEvent, t: TFu
     details.push(...ssoChangeDetails(event, target, t));
     return details;
   }
-  if (event.kind === "settings" && /^(administrator_agent_connection|agent_connection|agent_request_(allowed|declined))$/u.test(event.action)) {
+  if (event.kind === "settings" && /^(administrator_agent_connection|agent_connection(_(ended|refreshed|expired|changed))?|agent_request_(allowed|declined))$/u.test(event.action)) {
     if (event.toValue) details.push(["auditDetailTarget", { names: [event.toValue] }]);
     // Where the agent asked from, on the answer to it.
     if (event.fromValue) details.push(["auditDetailPrincipal", shownAddress(t, event.fromValue, event.addressHidden)]);
@@ -275,6 +296,9 @@ export function administratorAuditDetails(event: AdministratorAuditEvent, t: TFu
     else if (event.fromValue) details.push(["auditDetailService", serviceDataName(event.fromValue, t)]);
     const backup = event.app ? event.app.to : event.toValue;
     if (backup) details.push(["auditDetailBackup", backup]);
+    // What waited to go outside in the backup, and stays unsent (internal/app/restored_unsent.go).
+    const unsent = UNSENT.flatMap((kind) => event.unsent?.[kind] ? [t(`auditUnsent.${kind}`, { number: event.unsent[kind] })] : []);
+    if (unsent.length) details.push(["auditDetailUnsent", unsent.join(" · ")]);
     return details;
   }
   if (event.kind === "settings") {
@@ -289,5 +313,9 @@ export function administratorAuditDetails(event: AdministratorAuditEvent, t: TFu
     return details;
   }
   if (target && event.targetId !== event.actorId) details.push(["auditDetailTarget", target]);
+  // What a deleted account owned, and who took each over.
+  if (event.handedOn?.length) {
+    details.push(["auditDetailHandedOn", { names: event.handedOn.map(({ name, toName }) => fromTo(name, toName || t("auditUnknownPerson"))) }]);
+  }
   return details;
 }

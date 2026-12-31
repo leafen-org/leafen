@@ -52,7 +52,7 @@
     "items": [
       "Nyisd meg az app.notion.com/developers/connections oldalt (a Notion fejlesztői eszközei között a „Developer connections” oldal), és ha bejelentkezést kér, jelentkezz be a Notionba. Kapcsolatot csak az adott Notion-munkaterület tulajdonosa hozhat létre (Business és Enterprise csomagban a tulajdonosok a tagoknak is megengedhetik), ezért ha nem te vagy a tulajdonos, kérj meg egy tulajdonost, hogy hozza létre.",
       "Ha a listában már van egy korábban a Leafenhez készített kapcsolat, nyisd meg azt, ne hozz létre újat (a már nem használt kapcsolat törölhető a hozzá tartozó oldal „Danger zone” részében). Egyébként kattints a „New connection” gombra, írj be egy nevet, például Leafent a „Connection name” mezőbe, győződj meg róla, hogy a „Development workspace” a mozgatni kívánt munkaterület (ez később nem módosítható), az „Authentication method” alatt hagyd az „API token” lehetőséget, hagyd a „Token expiration” értékét „No expiration” értéken, majd kattints a „Create connection” gombra. A lejáró token később megakadályozza a „Változások újraimportálása” használatát. A kapcsolat létrehozása azt jelenti, hogy elfogadod a Notion fejlesztői feltételeit.",
-      "A kapcsolat oldalán nyisd meg a „Content access” részt, és kattints az „Edit access” gombra. A megnyíló ablakban az oldalak csoportokban vannak (a csapattérjeid, a veled megosztott oldalak, a privát oldalaid): nyisd meg az egyes csoportokat, pipáld ki az átmozgatni kívánt legfelső oldalakat, majd kattints a „Save” gombra. Az alattuk lévő oldalak is velük együtt jönnek.",
+      "A kapcsolat oldalán nyisd meg a „Content access” részt, és kattints az „Edit access” gombra. A megnyíló ablakban az oldalak csoportokban vannak (a csapattérjeid, a veled megosztott oldalak, a privát oldalaid): nyisd meg az egyes csoportokat, pipáld ki az átmozgatni kívánt legfelső oldalakat, majd kattints a „Save” gombra. Az alattuk lévő oldalak is velük együtt jönnek. Az az oldal, amelyet külön levettek erről a kapcsolatról, nem jön velük, és ha egy adatbázis sora, a Notion ezt nem jelzi, így lehet, hogy a Leafen sem tudja megmondani, hogy hiányzik.",
       "Visszatérve a „Configuration” részhez pipáld ki a „Read content” és a „Read comments” lehetőséget a „Capabilities” alatt (a „Read comments” nélkül nem jönnek megjegyzések). A Leafen csak olvas, ezért az „Update content”, az „Insert content” és az „Insert comments” kikapcsolva maradhat. A „User capabilities” alatt válaszd a „Read user information including email addresses” lehetőséget (így a Notion-felhasználók e-mail-cím alapján megfeleltethetők a Leafen tagjainak, és meghívhatók). Ezután másold ki a tokent (ntn_…) az „API token” melletti másolás gombbal. Ha a token alatt az „Expires …” látható, előbb állítsd a „New token expiration” értékét „No expiration” értékre, majd a mellette lévő frissítés gombbal készíts új tokent."
     ],
     "token": "Ezután illeszd be a tokent az alábbi „Notion API-token” mezőbe."
@@ -145,12 +145,18 @@
     "filesAllIn": "A korábban meg nem érkezett fájlok most a helyükön vannak.",
     "someFailed_one": "{{total}} elemből {{failed}} nem érkezett meg.",
     "someFailed_other": "{{total}} elemből {{failed}} nem érkezett meg.",
+    "someIn_one": "{{count}} fájl bekerült.",
+    "someIn_other": "{{count}} fájl bekerült.",
     "unfinished": "Nem fejeződött be a(z) „{{names}}” importálása – {{total}} elemből {{imported}} importálva. Válaszd ki újra ugyanazokat a fájlokat ugyanarra a helyre a maradék {{remaining}} elem importálásához.",
     "unfinishedSending": "Nem fejeződött be a(z) „{{names}}” importálása – a küldés {{total}} elemből {{imported}} elemnél leállt, ezért még semmi nem lett importálva. Válaszd ki újra ugyanazokat a fájlokat ugyanarra a helyre a maradék {{remaining}} elem elküldéséhez és importálásához.",
     "endedShort": "{{total}} elemből {{imported}} importálva. Válaszd ki újra ugyanazokat a fájlokat ugyanarra a helyre a maradék {{remaining}} elem importálásához.",
     "title_one": "{{count}} importálandó fájl",
     "title_other": "{{count}} importálandó fájl",
     "lossNote": "Minden fájlból saját oldal lesz (a CSV-ből saját adatbázis), a ZIP pedig a mappáit oldalakként őrzi meg. A formázás, a linkek, a táblázatok és a képek megmaradnak; a színek, a megjegyzések és az oldalelrendezés nem.",
+    "reading": "Fájlok beolvasása…",
+    "nothingInZip": "Ebben a ZIP-ben nincs importálható fájl.",
+    "noPages": "Ezek közül a fájlok közül egyikből sem lehet oldal, ezért semmi sem lett importálva.",
+    "pdfOnItsOwn": "Vedd ki a PDF-et a ZIP-ből, és importáld külön, hogy oldal legyen belőle.",
     "start": "Összes importálása",
     "pending": "Várakozik",
     "converting": "Konvertálás",
@@ -263,6 +269,8 @@
       "page_link_other": "{{count}} oldallink – {{why}}",
       "database_template_one": "{{count}} adatbázissablon – {{why}}",
       "database_template_other": "{{count}} adatbázissablon – {{why}}",
+      "row_one": "{{count}} sor – {{why}}",
+      "row_other": "{{count}} sor – {{why}}",
       "what": {
         "page": "Oldal",
         "page_or_database": "Oldal vagy adatbázis",
@@ -271,6 +279,7 @@
         "synced_block": "Szinkronizált blokk",
         "page_link": "Oldallink",
         "database_template": "Adatbázissablon",
+        "row": "Sor",
         "block": "Blokk"
       },
       "why": {
@@ -311,6 +320,7 @@
         "view_property_unresolved": "egy nézet, amely olyan tulajdonságra hivatkozik, amely nem érkezett meg",
         "stale_hidden_view_property_setting_ignored": "kihagytuk egy már nem létező tulajdonság rejtett beállítását",
         "view_row_order_unavailable": "a Notion nem adja át a kézzel beállított sorrendet",
+        "view_subitems_not_said": "van egy kapcsolata, amely az alelemek kapcsolatának tűnik, de a Notion nem közli, hogy be vannak-e kapcsolva – ha használtad őket, kapcsold be az Alelemek beállítást az adatbázis További beállítások részében a Leafenben, és válaszd ki ezt a kapcsolatot",
         "view_subitems_relation_unknown": "a Notion nem mondja meg, melyik kapcsolat rendeli alá az alelemeket – kapcsold be az Alelemeket a Leafenben az adatbázis További beállításai között, és válaszd ki",
         "property_values_preserved": "a tervben választott módon szövegként őriztük meg, ahogy a Notion mutatta",
         "page_not_given": "kimaradt, mert a Notion nem adta át ennek a kapcsolatnak",
@@ -318,7 +328,8 @@
         "moved_not_given": "a Notion ezúttal nem adta át ennek a kapcsolatnak; úgy maradt, ahogy korábban át lett telepítve",
         "synced_block_not_given": "kimaradt, mert a Notion nem adta át az eredetijét ennek a kapcsolatnak",
         "link_target_not_given": "kimaradt, mert a Notion nem adta át ennek a kapcsolatnak azt az oldalt, amelyre mutat",
-        "template_not_given": "kimaradt, mert a Notion nem adta át ennek a kapcsolatnak"
+        "template_not_given": "kimaradt, mert a Notion nem adta át ennek a kapcsolatnak",
+        "row_not_given": "más sorok kapcsolódnak hozzá, de kimaradt, mert a Notion nem adta át ennek a kapcsolatnak"
       }
     },
     "notGiven_one": "A Notion nem adta át ennek a kapcsolatnak: {{count}} – nézd meg, mielőtt végleg elhagyod a Notiont.",
@@ -370,7 +381,18 @@
     "formValues_one": "{{count}} űrlapmezőbe beírt érték nem lett importálva",
     "formValues_other": "{{count}} űrlapmezőbe beírt érték nem lett importálva",
     "pdfParts_one": "{{count}} PDF-rész nem volt beolvasható",
-    "pdfParts_other": "{{count}} PDF-rész nem volt beolvasható"
+    "pdfParts_other": "{{count}} PDF-rész nem volt beolvasható",
+    "otherFiles_one": "{{count}} fájl nem lett oldal",
+    "otherFiles_other": "{{count}} fájl nem lett oldal",
+    "automationsToChoose_one": "{{count}} automatizálás szüneteltetve érkezett: válaszd ki újra az alábbiakat, majd kapcsold be",
+    "automationsToChoose_other": "{{count}} automatizálás szüneteltetve érkezett: válaszd ki újra az alábbiakat, majd kapcsold be őket",
+    "buttonsToChoose_one": "{{count}} gomb egyes műveleteit újra ki kell választani",
+    "buttonsToChoose_other": "{{count}} gomb egyes műveleteit újra ki kell választani"
+  },
+  "chooseAgain": {
+    "actions_one": "művelet: {{numbers}}",
+    "actions_other": "műveletek: {{numbers}}",
+    "trigger": "az eseményindítója vagy a nézet, amelyre vonatkozik"
   },
   "archive": {
     "targetNotFresh": "Leafen-fájlt csak üres munkaterületre lehet importálni. A munkaterület menüjében válaszd az „Új munkaterület” lehetőséget, majd az „Importálás egy másik Leafenből” parancsot, és az importálás ott megy végbe.",
@@ -392,6 +414,17 @@
     "copied": "A munkaterület tartalma biztonságosan átmásolva",
     "leftOut_one": "Minden megérkezett, kivéve {{count}} helyet, amely üres vagy egyszerűbb, mint volt: {{pages}}",
     "leftOut_other": "Minden megérkezett, kivéve {{count}} helyet, amelyek üresek vagy egyszerűbbek, mint voltak: {{pages}}",
+    "lost": {
+      "icon": "ikon",
+      "cover": "borító",
+      "style": "stílus",
+      "reactions": "reakciók",
+      "verification": "ellenőrzés",
+      "wiki": "wikibeállítások",
+      "times": "dátumok",
+      "people": "ki hozta létre",
+      "formatting": "szövegformázás"
+    },
     "openFirstPage": "Első oldal megnyitása",
     "diagnosticId": "Diagnosztikai azonosító: {{id}}",
     "errorDetail": "Technikai részletek: {{detail}}",
@@ -406,10 +439,14 @@
     "intoWorkspaceBody": "Ezen a munkaterületen már vannak oldalak, ezért a(z) {{name}} áthelyezésként kerül be: válaszd ki, melyik oldal alá kerüljön, és ellenőrizd, mi kerül át; a kapcsolatai és a fájljai is vele jönnek. Ha egyben, saját munkaterületként szeretnéd visszaállítani, hozz létre egy új munkaterületet.",
     "intoWorkspaceBodyChoose": "Ezen a munkaterületen már vannak oldalak, ezért egy Leafen-fájl áthelyezésként kerül be az általad választott oldal alá, a kapcsolataival és fájljaival együtt. Ha egyben, saját munkaterületként szeretnéd visszaállítani, hozz létre egy új munkaterületet.",
     "intoWorkspace": "Behozás",
+    "againTitle": "Leafen-fájl ismételt importálása",
+    "againBody": "A(z) {{name}} tartalmát korábban már importálták ezen a munkaterületen ide: <place>{{place}}</place>. Az ismételt importálás ott hozzáadja, ami új, és frissíti, ami a fájlban változott. Amit csak itt módosítottál, megmarad; ahol a fájl is változott, ott a fájl verziója lép a helyébe, és utána látni fogod, hol történt ez.",
+    "again": "Ismételt importálás",
     "moveTitle": "Leafen-fájl behozása",
     "moveRefused": "Nem sikerült beolvasni a Leafen-fájlt. Exportáld újra a Leafenből, és próbáld meg még egyszer.",
     "moveRefusedWhy": "Nem sikerült beolvasni a Leafen-fájlt – {{detail}}. Exportáld újra a Leafenből, és próbáld meg még egyszer.",
     "notLeafenFile": "Ez a ZIP nem Leafen-fájl. Ha egy másik alkalmazás exportálta, tedd az Importálásban fent lévő „{{box}}” mezőbe.",
+    "fileNewer": "Ez a fájl egy újabb Leafen-verzióval készült, ezért itt még nem olvasható be. Frissítsd a Leafent ezen a szerveren, és importálható lesz.",
     "fileDamaged": "A Leafen-fájl megsérült, vagy egy másik program újra tömörítette, ezért nem lehetett beolvasni. Válaszd ki a fájlt úgy, ahogy a Leafen exportálta, vagy exportáld újra a Leafenből.",
     "fileStopped": "A Leafen leállt, miközben behozta ezt a fájlt. Próbáld újra.",
     "moveEarlierFailed": "Nem sikerült betölteni a korábban Leafen-fájlokból importált elemeket",
@@ -420,6 +457,11 @@
     "moveAgain": "Az ismételt importáláshoz exportáld újra ugyanazokat az oldalakat a Leafenből, majd az Importálásban a Leafen kártyáján válaszd ki azt a fájlt."
   },
   "csvWindow": {
+    "notCsv": {
+      "excel": "Ez egy Excel-fájl. Mentsd el CSV-ként az Excelben, majd válaszd ki a mentett fájlt.",
+      "spreadsheet": "Ez egy táblázat. Exportáld CSV-ként abból a programból, amelyben készült, majd válaszd ki az exportált fájlt.",
+      "other": "Ez nem CSV-fájl. Válassz egy CSV-ként mentett táblázatot."
+    },
     "location": "Importálás helye",
     "searchPages": "Oldalak keresése…",
     "searchPagesOrDatabases": "Oldalak vagy adatbázisok keresése…",
@@ -537,7 +579,16 @@
     "tooMany_other": "Egyszerre legfeljebb {{count}} fájlt választhatsz.",
     "tooLarge": "Egy fájl legfeljebb {{size}} MiB lehet.",
     "remove": "{{name}} eltávolítása",
-    "continue": "Folytatás"
+    "continue": "Folytatás",
+    "linkedNotes": {
+      "markdown": "Ezek a jegyzetek linkekkel kapcsolódnak egymáshoz. A linkek és a képek megőrzéséhez helyezd át őket a Markdown-eszközökkel, az Importáló eszköztár bővítményben. Ha itt folytatod, a [[linkek]] szövegként maradnak.",
+      "logseq": "Ezek a jegyzetek linkekkel kapcsolódnak egymáshoz. A linkek és a képek megőrzéséhez helyezd át őket a Logseq-eszközzel, az Importáló eszköztár bővítményben. Ha itt folytatod, a [[linkek]] szövegként maradnak."
+    },
+    "linkedNotesMove": {
+      "markdown": "Áthelyezés Markdown-eszközökkel",
+      "logseq": "Áthelyezés a Logseq-eszközzel"
+    },
+    "linkedNotesInstall": "Importáló eszköztár telepítése"
   },
   "history": {
     "planChanged": "A terv megváltozott. Az újbóli importálás az új terv szerint helyezi át az elemeket.",
@@ -711,7 +762,7 @@
     "phaseStill": "{{time}} óta változatlan – magától folytatódik",
     "phaseReadMadeLater": "{{read}}. A beolvasás végén a Leafen mindent egyszerre hoz létre.",
     "phaseReadChangesLater": "{{read}}. A legutóbb befejezett áttelepítésből ({{time}}) minden itt van; a beolvasás végén csak az változik, ami a Notionban is megváltozott.",
-    "tally": "{{made}} létrehozva · {{changed}} módosítva · {{kept}} változatlanul hagyva",
+    "tally": "Minden blokkot is beleszámolva: {{made}} létrehozva · {{changed}} módosítva · {{kept}} változatlanul hagyva",
     "openReport": "Az importálási jelentés megnyitása",
     "closeAnytime": "Bezárhatod ezt az ablakot. Az importálás tovább fut, és a Beérkezőben értesítést kapsz, amikor befejeződik vagy leáll.",
     "stopped": "Az importálás leállt.",
@@ -742,6 +793,12 @@
     "draftFailed": "Nem sikerült előkészíteni az importálást. Próbáld újra.",
     "done": "Importálás kész",
     "moved": "Áthelyezve: {{pages}} oldal · {{databases}} adatbázis · {{rows}} sor",
+    "overwritten_one": "{{shown}} itt is módosított hely helyébe a forrás módosítása lépett",
+    "overwritten_other": "{{shown}} itt is módosított hely helyébe a forrás módosításai léptek",
+    "overwrittenWas": "Korábban:",
+    "overwrittenWasEmpty": "üres",
+    "overwrittenMore_one": "További {{shown}} az importálási jelentésben található.",
+    "overwrittenMore_other": "További {{shown}} az importálási jelentésben található.",
     "movedPlanned": "A terv: {{pages}} oldal · {{databases}} adatbázis · {{rows}} sor.",
     "movedFewer": "Ami kevesebb a tervezettnél, azt a Notion nem adta át a futtatáskor: a beolvasás óta törölték vagy áthelyezték a Notionban, vagy a forrása nincs megosztva ezzel a kapcsolattal.",
     "movedMore": "Ami több a tervezettnél, azt a futtatás a beolvasáson túl találta: a sorok tartalmát is olvassa, és ott olyan oldalakat és adatbázisokat talált, amelyeket a beolvasás nem, vagy ezek a beolvasás óta készültek a Notionban, illetve azóta lettek hozzáadva ehhez a kapcsolathoz.",
@@ -865,14 +922,17 @@
     "stagingName": "Áthelyezés innen: {{name}}",
     "bundleRefused": "Nem sikerült importálni a csomagot. Próbáld meg újra létrehozni a bővítményben.",
     "bundleRefusedWhy": "Nem sikerült importálni a csomagot – {{detail}}. Javítsd a bővítményben, és hozd létre újra.",
+    "refusalDetails": "Részletek",
     "bundleUnreadable": "Nem sikerült beolvasni a bővítmény által készített csomagfájlt. Próbáld meg újra létrehozni a bővítményben.",
     "bundleNotFitting": "A Leafen nem tudja importálni a bővítmény által készített csomag bizonyos részeit. Hozd létre újra a bővítményben, és ha az sem segít, szólj a bővítmény készítőjének.",
     "bundleStopped": "A Leafen leállt a csomag importálása közben. Próbáld újra.",
     "allRoots": "Összes kijelölése",
     "moreRoots": "Ezek szintén a fájl legfelső szintjén vannak, de legutóbb nem lettek importálva. Válaszd ki, melyeket importálnád most.",
     "again": "Újraimportálás az új csomagból",
-    "againLead": "Újra lefuttatja az utolsó tervet: az új elemek bekerülnek, a(z) {{name}} forrásban történt változások frissülnek, a munkaterületen végzett módosítások pedig megmaradnak.",
-    "earlier": "Korábban már helyeztél át tartalmat ebből az eszközből erre a munkaterületre. Ha ugyanazt a tartalmat ismét áthelyezed, a korábbi importálás folytatódik; minden mást külön helyezünk át.",
+    "renamed_one": "{{count}} jegyzetet valószínűleg átneveztek vagy áthelyeztek, ezért kétszer van itt: egyszer úgy, ahogy volt, és egyszer úgy, ahogy most van. Ha a korábbihoz hozzáadtál valamit, vidd át a későbbibe, a korábbit pedig helyezd a kukába.",
+    "renamed_other": "{{count}} jegyzetet valószínűleg átneveztek vagy áthelyeztek, ezért mindegyik kétszer van itt: egyszer úgy, ahogy volt, és egyszer úgy, ahogy most van. Ha valamelyik korábbihoz hozzáadtál valamit, vidd át a későbbibe, a korábbit pedig helyezd a kukába.",
+    "againLead": "Újra lefuttatja az utolsó tervet: ami új, bekerül, és ami a(z) {{name}} forrásban változott, frissül. Amit csak ezen a munkaterületen módosítottál, megmarad; ahol a(z) {{name}} is változott, ott annak a verziója lép a helyébe, és utána látni fogod, hol történt ez.",
+    "earlier": "Korábban már helyeztél át tartalmat ebből az eszközből erre a munkaterületre. Ha ugyanazt a tartalmat ismét áthelyezed, a korábbi importálás folytatódik; minden mást külön helyezünk át. Folytatáskor az itteni módosításaid helyébe az eszköz verziója lép ott, ahol az is változott.",
     "earlierFailed": "Nem sikerült betölteni a korábban ebből az eszközből áthelyezett elemeket",
     "driveVaults": "Obsidian-tárolók a meghajtódon",
     "driveVaultsFailed": "Nem sikerült betölteni a meghajtódon lévő tárolókat",
@@ -886,6 +946,7 @@
       "import": "A csomag ellenőrzése és importálása"
     },
     "stagingLead": "Amikor befejeződik, megjelenik az áthelyezendő tartalom tervezete. Ez a hely az importálás befejezése után törlődik.",
+    "stagingLeadAgain": "Feltöltés után a csomag a legutóbbi importálást folytatja, annak terve szerint. A csomagot tartalmazó ideiglenes munkaterület az importálás befejezése után törlődik.",
     "findTitle": "További bővítmények keresése",
     "findMore": "Bővítmények más eszközökből származó tartalom átmozgatásához",
     "findFirst": "Bővítmények olyan eszközökből, mint az Obsidian",

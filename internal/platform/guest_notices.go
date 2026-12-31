@@ -5,7 +5,6 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"errors"
-	"fmt"
 	"strings"
 	"sync"
 	"time"
@@ -17,8 +16,8 @@ import (
 // may have an app tell them so, and a hundred bookings in an hour are one thing
 // to look at: such notices are counted apart, so they take nothing of what the
 // app tells its people itself, and stand as one until its person opens the app
-// — the latest, with how many came before it. The first is pushed at once, and
-// those after it together, guestPushRest later.
+// — how many there are, and what each says (withFolded). The first is pushed at
+// once, and those after it together, guestPushRest later.
 
 const (
 	// maxGuestNoticesHour is how many of these an app sends a person in an hour.
@@ -61,8 +60,8 @@ func (service *Service) tellOfGuest(ctx context.Context, appID, userID string, a
 	service.guestTells.Lock()
 	defer service.guestTells.Unlock()
 	db, sent := service.records(), 0
-	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM notices WHERE app_id = ? AND user_id = ? AND at >= ? AND substr(id, 1, ?) = ?`,
-		appID, userID, stamp(now.Add(-time.Hour)), len(guestNotice), guestNotice).Scan(&sent); err != nil {
+	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM notices WHERE app_id = ? AND user_id = ? AND at >= ? AND at <= ? AND substr(id, 1, ?) = ?`,
+		appID, userID, stamp(now.Add(-time.Hour)), yetToCome(now), len(guestNotice), guestNotice).Scan(&sent); err != nil {
 		return "", err
 	}
 	if sent >= maxGuestNoticesHour {
@@ -96,18 +95,61 @@ func (service *Service) tellOfGuest(ctx context.Context, appID, userID string, a
 	return "", nil
 }
 
-// withFolded is a notice's title with how many before it stand in it, where some do.
-func (service *Service) withFolded(ctx context.Context, appID, userID, notice, title string) string {
+// noticeSaid is a notice as its person is shown it: its words, and the place in
+// the app it opens.
+type noticeSaid struct{ title, text, open string }
+
+const (
+	// foldedShown is how many of the notices that stand as one are said each on
+	// a line, the latest first, and foldedLine how long a line is: together no
+	// longer than one notice's text.
+	foldedShown = 7
+	foldedLine  = 70
+)
+
+var foldedSays, foldedMore = worded{"%d notices", "알림 %d개"}, worded{"%d more", "외 %d개"}
+
+// withFolded is a notice as it reads with those before it that stand in it. One
+// that stands for others says how many there are, and what each says on a line
+// of its own: the latest's title over them all read as if every one had been
+// that, seven bookings and a cancellation as eight cancelled. It opens where
+// they all do, or else the app's own page.
+func (service *Service) withFolded(ctx context.Context, appID, userID, language, notice string, said noticeSaid) noticeSaid {
 	if !strings.HasPrefix(notice, guestNotice) {
-		return title
+		return said
 	}
-	folded := 0
+	in, count, opens := []any{appID, userID, foldedIn + foldsOf(notice), notice}, 0, 0
+	const which = ` FROM notices WHERE app_id = ? AND user_id = ? AND (seen_at = ? OR id = ?)`
 	// dropped read: unread, the notice is told alone
-	if service.records().QueryRowContext(ctx, `SELECT COUNT(*) FROM notices WHERE app_id = ? AND user_id = ? AND seen_at = ?`,
-		appID, userID, foldedIn+foldsOf(notice)).Scan(&folded) != nil || folded == 0 {
-		return title
+	if service.records().QueryRowContext(ctx, `SELECT COUNT(*), COUNT(DISTINCT open)`+which, in...).Scan(&count, &opens) != nil || count < 2 {
+		return said
 	}
-	return fmt.Sprintf("%s (+%d)", title, folded)
+	rows, err := service.records().QueryContext(ctx, `SELECT title, text`+which+` ORDER BY rowid DESC LIMIT ?`, append(in, foldedShown)...)
+	if err != nil {
+		return said
+	}
+	defer rows.Close()
+	lines := []string{}
+	for rows.Next() {
+		title, text := "", ""
+		if rows.Scan(&title, &text) != nil {
+			return said
+		}
+		if text = oneLine(text); text != "" {
+			title += ": " + text
+		}
+		lines = append(lines, cutTo(title, foldedLine))
+	}
+	if rows.Err() != nil {
+		return said
+	}
+	if count > len(lines) {
+		lines = append(lines, foldedMore.with(language, count-len(lines)))
+	}
+	if opens > 1 {
+		said.open = ""
+	}
+	return noticeSaid{title: foldedSays.with(language, count), text: strings.Join(lines, "\n"), open: said.open}
 }
 
 // guestTells holds the guests' notices to one at a time, and when each person's

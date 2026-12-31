@@ -54,7 +54,7 @@ func newWorkspaceMoveNamed(app core.App, workspaceID string, people []workspaceI
 		Email string `db:"email"`
 	}{}
 	// An app's own account is its installation's, which doesn't move.
-	if err := app.DB().NewQuery(`SELECT [[user]].[[id]], [[user]].[[name]], lower([[user]].[[email]]) AS [[email]] FROM {{users}} [[user]]
+	if err := app.DB().NewQuery(`SELECT [[user]].[[id]], [[user]].[[name]], lower(` + accountEmailSQL("user") + `) AS [[email]] FROM {{users}} [[user]]
 		WHERE NOT ` + integrationAccountSQL("[[user]].[[id]]")).All(&accounts); err != nil {
 		return nil, err
 	}

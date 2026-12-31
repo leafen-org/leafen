@@ -132,14 +132,13 @@ func updateOrganizationSignInPolicy(event *core.RequestEvent) error {
 		if changed, err := result.RowsAffected(); err != nil || changed == 0 {
 			return err
 		}
-		state := "off"
-		if input.PasswordTwoStep {
-			state = "on"
-		}
-		return leafen.RecordOrganizationAudit(
-			txApp, authorization.OrganizationID, authorization.PrincipalID,
-			"organization.sign_in_policy.update", "organization", organizationSignInPasswordTwoStep+":"+state,
-		)
+		return leafen.RecordOrganizationAuditEvent(txApp, leafen.OrganizationAuditEvent{
+			OrganizationID: authorization.OrganizationID, ActorID: authorization.PrincipalID,
+			Action: "organization.sign_in_policy.update", TargetType: "organization", TargetID: authorization.OrganizationID,
+			Metadata: map[string]any{"changes": []map[string]any{
+				{"setting": organizationSignInPasswordTwoStep, "from": !input.PasswordTwoStep, "to": input.PasswordTwoStep},
+			}}, OccurredAt: now,
+		})
 	}
 	// A key's call asks its person only for a change that would be made
 	// (internal/app/user_key_acting_ask.go).

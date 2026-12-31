@@ -34,6 +34,18 @@ type serverAuditDetails struct {
 	// screen's restore code.
 	FirstSetup string          `json:"firstSetup,omitempty"`
 	App        *serverAuditApp `json:"app,omitempty"`
+	// Unsent is how much of each kind waited to go outside in the backup a
+	// restore brought back, and stays unsent (settleUnsent).
+	Unsent map[string]int `json:"unsent,omitempty"`
+	// HandedOn is what a deleted account owned and who took each over.
+	HandedOn []serverAuditHandedOn `json:"handedOn,omitempty"`
+}
+
+// serverAuditHandedOn is a workspace or an organization by the name it had,
+// and the account that took it over, named as the line is read.
+type serverAuditHandedOn struct {
+	Name string `json:"name"`
+	ToID string `json:"toId"`
 }
 
 type serverAuditApp struct {
@@ -106,7 +118,7 @@ func serverAuditThings(things []map[string]string) []map[string]string {
 
 // kept is the details as the column has them, "" for a line that has none.
 func (details serverAuditDetails) kept() string {
-	if details.Through == "" && details.App == nil && !details.CommandLine && details.FirstSetup == "" {
+	if details.Through == "" && details.App == nil && !details.CommandLine && details.FirstSetup == "" && len(details.Unsent) == 0 && len(details.HandedOn) == 0 {
 		return ""
 	}
 	raw, _ := json.Marshal(details)
@@ -196,7 +208,10 @@ func readAdministered(app core.App, item *administratorAuditEvent, kept, languag
 	if kept == "" || json.Unmarshal([]byte(kept), &details) != nil {
 		return
 	}
-	item.Through, item.CommandLine, item.FirstSetup = details.Through, details.CommandLine, details.FirstSetup
+	item.Through, item.CommandLine, item.FirstSetup, item.Unsent = details.Through, details.CommandLine, details.FirstSetup, details.Unsent
+	for _, each := range details.HandedOn {
+		item.HandedOn = append(item.HandedOn, administratorAuditHandedOn{Name: each.Name, ToID: each.ToID, ToName: userDisplayName(app, each.ToID, true)})
+	}
 	if details.App == nil {
 		return
 	}

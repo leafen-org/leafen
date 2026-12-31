@@ -4,9 +4,12 @@ import { useTranslation } from "react-i18next";
 import type { PlaceSearchResponse } from "@/administratorWire.generated";
 import type { PlacePropertyValue } from "@/lib/types";
 import styles from "./PlacePicker.module.css";
-import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { fieldEnter, fieldEscape } from "@/lib/fieldKeyBoundary";
 import { LOCATION_REFUSAL_WORDS, locationRefusalPlace } from "./placeLocationRefusal";
 import { currentPosition, type PositionFailure } from "./placeCurrentPosition";
+import { focusOpenedField } from "@/components/editor/openedFieldCaret";
+import { keepKeyboardUpInTap } from "@/lib/keyboardInTap";
+import { escapeLayerOver } from "@/lib/overlayLayer";
 
 /** Text leaves the instance only after an explicit search. A closed picker
  * or changed page/session cannot accept a late search or location result.
@@ -16,7 +19,10 @@ import { currentPosition, type PositionFailure } from "./placeCurrentPosition";
  * until one is chosen, and the line about where the words go closes the
  * window. With no search, the picker's
  * own fields come first and "현재 위치" after them, then the offer to turn
- * search on (`offer`). */
+ * search on (`offer`). Turned on by the offer pressed here, the search field
+ * takes the caret as it comes, with what was typed since the press
+ * (focusOpenedField), as it has it where search was on already; turned on by
+ * someone else, it leaves the caret in the field being written. */
 export function PlaceSearchControls({ search, enabled, isCurrent, located, onPick, offer, children }: {
  enabled: boolean;
  search?: (query: string, signal: AbortSignal) => Promise<PlaceSearchResponse>;
@@ -24,7 +30,7 @@ export function PlaceSearchControls({ search, enabled, isCurrent, located, onPic
  /** Whether the value has a place; "현재 위치" is offered only before it does. */
  located: boolean;
  onPick: (value: PlacePropertyValue) => void;
- offer?: ReactNode;
+ offer?: (onAsk: () => () => void) => ReactNode;
  children: ReactNode;
 }) {
  const {t}=useTranslation("propertyCell");
@@ -32,9 +38,27 @@ export function PlaceSearchControls({ search, enabled, isCurrent, located, onPic
  const [result,setResult]=useState<PlaceSearchResponse|null>(null),[error,setError]=useState("");
  const [busy,setBusy]=useState(false);
  const lease=useRef({alive:true,sequence:0,controller:null as AbortController|null});
+ const field=useRef<HTMLInputElement>(null),callOff=useRef(()=>{});
  useEffect(()=>{const held=lease.current;held.alive=true;
-  return()=>{held.alive=false;held.sequence++;held.controller?.abort();};
+  return()=>{held.alive=false;held.sequence++;held.controller?.abort();callOff.current();};
  },[]);
+ function awaitField(){
+  callOff.current();
+  const keyboard=keepKeyboardUpInTap();
+  const place=()=>{field.current?.focus({preventScroll:true});end();};
+  const stop=focusOpenedField(()=>field.current,{place,frames:Infinity});
+  const end=()=>{document.removeEventListener("pointerdown",leave,true);document.removeEventListener("keydown",leave,true);stop();keyboard();};
+  // A press meanwhile puts the caret where it is made; Escape closes the window at once, not held for the field.
+  const leave=(event:PointerEvent|KeyboardEvent)=>{
+   if(!(event instanceof KeyboardEvent)){end();return;}
+   if(!fieldEscape(event))return;
+   event.preventDefault();event.stopImmediatePropagation();
+   end();escapeLayerOver(document.body,event);
+  };
+  document.addEventListener("pointerdown",leave,true);document.addEventListener("keydown",leave,true);
+  callOff.current=end;
+  return end;
+ }
  function current(sequence:number){return lease.current.alive&&lease.current.sequence===sequence&&isCurrent();}
  async function find(){
   if(!search||!enabled||!query.trim()||busy||!isCurrent())return;
@@ -66,14 +90,14 @@ export function PlaceSearchControls({ search, enabled, isCurrent, located, onPic
    <button type="button" className={styles.row} onClick={locate} disabled={busy}>
     <span className={styles.rowIcon} aria-hidden="true"><LocationArrowIcon size="small" /></span>{t("placeCurrentLocation")}</button>
   </div>;
+ // Its own fields keep their place here as search comes and goes, the caret staying in the one being written.
  return <>
-  {searching?<>
-   <div className={styles.band}><input className={styles.bandInput} aria-label={t("placeSearch")} placeholder={t("placeSearch")} value={query} maxLength={200}
+  {searching?<div className={styles.band}><input ref={field} className={styles.bandInput} aria-label={t("placeSearch")} placeholder={t("placeSearch")} value={query} maxLength={200}
     onChange={event=>{lease.current.sequence++;lease.current.controller?.abort();setBusy(false);setQuery(event.target.value);setResult(null);setError("");}}
     onKeyDown={event=>{if(fieldEnter(event)){event.preventDefault();void find();}}}/>
-    <button type="button" className={styles.searchButton} onClick={()=>void find()} disabled={busy||!query.trim()}>{t("placeSearchButton")}</button></div>
-   {here}
-   {result?<div className={styles.rows} aria-label={t("placeSearchResults")}>
+    <button type="button" className={styles.searchButton} onClick={()=>void find()} disabled={busy||!query.trim()}>{t("placeSearchButton")}</button></div>:null}
+  {searching?here:null}
+  {searching&&result?<div className={styles.rows} aria-label={t("placeSearchResults")}>
     {result.items.map((item,
       index)=><button type="button" key={index} className={styles.result}
         onClick={()=>{if(isCurrent())onPick(item);setResult(null);}}>
@@ -82,9 +106,9 @@ export function PlaceSearchControls({ search, enabled, isCurrent, located, onPic
       </button>)}
     {!result.items.length?<p className={styles.hint}>{t("placeSearchEmpty")}</p>:null}
    </div>:children}
-  </>:<>{children}{here}</>}
+  {searching?null:here}
   {busy?<p className={styles.hint} role="status">{t("placeSearching")}</p>:null}
   {error?<p className={styles.hint} role="alert" data-error>{error}</p>:null}
-  {searching?<p className={styles.note}>{t("placeSearchPrivacy")}{result?<> <a href={result.attributionUrl} target="_blank" rel="noopener noreferrer">{result.attribution}</a></>:null}</p>:offer}
+  {searching?<p className={styles.note}>{t("placeSearchPrivacy")}{result?<> <a href={result.attributionUrl} target="_blank" rel="noopener noreferrer">{result.attribution}</a></>:null}</p>:offer?.(awaitField)}
  </>;
 }

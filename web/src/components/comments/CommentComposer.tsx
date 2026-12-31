@@ -91,6 +91,7 @@ export function CommentComposer({
           placeholder={blockId ? t("commentsPanel:composer.blockPlaceholder")
             : inline ? t("commentsPanel:composer.pageInlinePlaceholder") : t("commentsPanel:composer.pagePlaceholder")}
           onChange={onUpdate}
+          onMade={draftSource.made}
           onSubmit={onSubmit}
           onEscape={() => {
             // A field holding a draft keeps it, its caret and its composer.

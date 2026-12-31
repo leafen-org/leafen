@@ -48,11 +48,39 @@ func workspaceRestrictedMembers(app core.App, workspaceID string) (map[string]bo
 	return restricted, err
 }
 
+// lowerWorkspaceMember is setWorkspaceMemberRestricted for someone who has
+// been a member until now: made restricted, they stay in the default
+// teamspaces that held them as everyone in the workspace, where most of its
+// pages may be, until someone takes them out. One who joins as a restricted
+// member (restrictJoinedWorkspaceMember) is in none of them. An owner made
+// restricted is an owner no longer, in the same change: an owner lowering
+// themselves may do nothing more once they aren't one, so a second change
+// asked for after the first is refused. The workspace's last owner stays
+// (errWorkspaceKeepsAnOwner).
+func lowerWorkspaceMember(app core.App, authorization workspaceAuthorization, userID string, restricted bool, now int64) (bool, error) {
+	workspaceID, actorID := authorization.WorkspaceID, authorization.PrincipalID
+	if restricted {
+		if err := lowerWorkspaceOwner(app, authorization, userID, now); err != nil {
+			return false, err
+		}
+		already, err := workspaceMemberRestricted(app, workspaceID, userID)
+		if err != nil {
+			return false, err
+		}
+		if !already {
+			if err := keepDefaultTeamspacesOf(app, workspaceID, userID, actorID, now); err != nil {
+				return false, err
+			}
+		}
+	}
+	return setWorkspaceMemberRestricted(app, workspaceID, userID, actorID, restricted, now)
+}
+
 // setWorkspaceMemberRestricted makes a member of the workspace restricted, or
 // a member again, and moves the workspace's permission cursor when that
 // changes anything; the caller runs it in its transaction and closes the
-// workspace's rooms after. The workspace owner is no member and can't be
-// restricted.
+// workspace's rooms after. The owner the workspace names is no member and
+// can't be restricted before they are lowered (lowerWorkspaceMember).
 func setWorkspaceMemberRestricted(app core.App, workspaceID, userID, actorID string, restricted bool, now int64) (bool, error) {
 	var member int
 	if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_workspace_memberships}}

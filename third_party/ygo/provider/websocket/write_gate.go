@@ -16,7 +16,7 @@ func (p *peer) closeWhenGateOpens() {
 		case <-p.done:
 			return
 		case <-tick.C:
-			if p.writeGate() {
+			if (p.writeStopped == nil || !p.writeStopped()) && (p.writeGate == nil || p.writeGate()) {
 				p.enqueueCloseOutside(wsCodeResetConnection, wsReasonResetConnection)
 				return
 			}

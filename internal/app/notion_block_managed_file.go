@@ -132,13 +132,13 @@ func (issuer *notionBlockFileCapabilityIssuer) payload(
 	if err != nil {
 		return nil, err
 	}
-	if blockType == graphBlockTypeEmbed {
-		// An uploaded embed reads as an expiring embed url.
-		return map[string]any{"url": capabilityURL}, nil
-	}
 	caption, err := notionManagedFileCaption(content.Caption)
 	if err != nil {
 		return nil, err
+	}
+	if blockType == graphBlockTypeEmbed {
+		// An uploaded embed reads as an expiring embed url, with its caption as a link's.
+		return map[string]any{"url": capabilityURL, "caption": caption}, nil
 	}
 	payload := map[string]any{
 		"type": "file",

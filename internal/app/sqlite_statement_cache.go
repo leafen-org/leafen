@@ -96,7 +96,7 @@ func pocketBaseDSN(dbPath string, cacheKiB int64) string {
 	return dbPath + "?_pragma=busy_timeout(" + strconv.FormatInt(sqliteBusyTimeout.Milliseconds(), 10) + ")" +
 		"&_pragma=journal_mode(WAL)&_pragma=journal_size_limit(200000000)" +
 		"&_pragma=synchronous(NORMAL)&_pragma=foreign_keys(ON)&_pragma=temp_store(MEMORY)" +
-		"&_pragma=cache_size(-" + strconv.FormatInt(cacheKiB, 10) + ")&_defensive=1"
+		"&_pragma=cache_size(-" + strconv.FormatInt(cacheKiB, 10) + ")" + sqliteDefenseOn
 }
 
 // leafenDBConnect opens the data database with PocketBase's pragmas and
@@ -117,11 +117,10 @@ func leafenDBConnectBeginning(dbPath string, size int, begin string, pragmas ...
 	if begin != "" {
 		dsn += "&_txlock=" + begin
 	}
-	connector, err := datafiles.NewConnector(dsn)
+	caching, err := newStatementCachingConnector(dsn, size)
 	if err != nil {
 		return nil, err
 	}
-	caching := &statementCachingConnector{connector: connector, size: size}
 	if begin == "immediate" {
 		// Its transactions take the write lock as they begin: the one write
 		// connection, lent to one writer at a time (sqlite_write_gate.go).
@@ -133,6 +132,15 @@ func leafenDBConnectBeginning(dbPath string, size int, begin string, pragmas ...
 type statementCachingConnector struct {
 	connector driver.Connector
 	size      int
+	dsn       string
+}
+
+func newStatementCachingConnector(dsn string, size int) (*statementCachingConnector, error) {
+	connector, err := datafiles.NewConnector(dsn)
+	if err != nil {
+		return nil, err
+	}
+	return &statementCachingConnector{connector: connector, size: size, dsn: dsn}, nil
 }
 
 func (connector *statementCachingConnector) Connect(context.Context) (driver.Conn, error) {

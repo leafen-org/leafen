@@ -114,7 +114,7 @@ func resolveGraphBlockContentUpdates(doc *crdt.Doc, operations []graphOperation)
 			return nil, graphContentRefused("Check the block content.", "block.content and block.baseContent are each a JSON object")
 		}
 		merged, err := mergeGraphBlockContentAsKept(graphBlockContentAsKept(block.Type, base), next,
-			graphBlockContentAsKept(block.Type, next), current.Content)
+			graphBlockContentAsKept(block.Type, next), graphBlockContentAsRead(block.Type, current.Content, base))
 		if err != nil {
 			return nil, graphRefusalAt(err, fmt.Sprintf("operations[%d].block.baseContent.", index))
 		}

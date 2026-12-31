@@ -17,5 +17,12 @@
   "toast": {
     "locked": "Sivu on lukittu",
     "moveFailed": "Lohkon siirtäminen epäonnistui"
+  },
+  "underWay": {
+    "moving": "Siirretään lohkoja",
+    "copying": "Monistetaan lohkoja",
+    "moved": "Lohkot siirretty",
+    "copied": "Lohkot monistettu",
+    "dismiss": "Sulje"
   }
 }

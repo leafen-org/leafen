@@ -114,7 +114,17 @@ func keepAppHomeScreenDrawnRoute(event *core.RequestEvent) error {
 		return appPlatformFailure(event, err)
 	}
 	defer fsys.Close()
-	if err := fsys.Upload(data, appHomeScreenDrawnKey(svg)); err != nil {
+	key := appHomeScreenDrawnKey(svg)
+	giveBack, err := takeStoredFileTurn(event.Request.Context(), key)
+	if err != nil {
+		return appPlatformFailure(event, err)
+	}
+	defer giveBack()
+	// Drawn by another administrator's browser meanwhile, it is kept already.
+	if _, kept := loadAppHomeScreenDrawn(event.App, install, manifest); kept {
+		return event.NoContent(http.StatusNoContent)
+	}
+	if err := fsys.Upload(data, key); err != nil {
 		return appPlatformFailure(event, err)
 	}
 	return event.NoContent(http.StatusNoContent)

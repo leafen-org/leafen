@@ -135,7 +135,7 @@ func pageTitlesAsReadKnowing(app core.App, knowing closerKnowing, titles map[str
 		switch {
 		case title == nil:
 		case screen && together && !goesByMade:
-			if read, marked := typedSpansAsRead(name, closer); marked {
+			if read, marked := nameSpansAsRead(name, closer); marked {
 				*title = spelledName(read)
 			}
 		case screen:
@@ -198,7 +198,7 @@ func pageTitleAsReadBy(app core.App, closer func() searchMentionCloser, pageID, 
 	if !mentions {
 		return title
 	}
-	read, marked := typedSpansAsRead(spans, closer)
+	read, marked := nameSpansAsRead(spans, closer)
 	if !marked {
 		return title
 	}
@@ -212,7 +212,7 @@ func databaseNameAsRead(closer func() searchMentionCloser, title string, spans [
 	if len(spans) == 0 || spelledName(spans) != title {
 		return title
 	}
-	read, marked := typedSpansAsRead(spans, closer)
+	read, marked := nameSpansAsRead(spans, closer)
 	if !marked {
 		return title
 	}
@@ -268,7 +268,7 @@ func databaseNameSpansAsRead(closer func() searchMentionCloser, title string, sp
 	if len(spans) == 0 || spelledName(spans) != title {
 		return databaseNameRead{Title: title}
 	}
-	read, _ := typedSpansAsRead(spans, closer)
+	read, _ := nameSpansAsRead(spans, closer)
 	return databaseNameRead{Title: spelledName(read), Spans: read}
 }
 
@@ -363,6 +363,45 @@ func holdsMentionMarks(words string) bool {
 	return strings.ContainsRune(words, closedMentionMark) || strings.ContainsRune(words, missingMentionMark)
 }
 
+// mentionMarksIn is how many such marks words hold.
+func mentionMarksIn(words string) int {
+	return strings.Count(words, string(closedMentionMark)) + strings.Count(words, string(missingMentionMark))
+}
+
+// readAs reports words sent back as they were read (read, as they read now),
+// whichever mark a mention has: one closed then may name nothing by now. An
+// app opened before every answer gave a mention one mark sends one for each
+// character of its name.
+func readAs(words, read string) bool {
+	plain := func(text string) string {
+		return strings.ReplaceAll(text, string(missingMentionMark), string(closedMentionMark))
+	}
+	words, read = plain(words), plain(read)
+	return words == read || mentionMarksIn(words) > mentionMarksIn(read) && oneMarkPerMention(words) == oneMarkPerMention(read)
+}
+
+// oneMarkPerMention is words with each run of such marks one mark, as they read
+// now where an app opened before sent one for each character.
+func oneMarkPerMention(words string) string {
+	if !holdsMentionMarks(words) {
+		return words
+	}
+	var out strings.Builder
+	var run rune
+	for _, character := range words {
+		if character == closedMentionMark || character == missingMentionMark {
+			if character == run {
+				continue
+			}
+			run = character
+		} else {
+			run = 0
+		}
+		out.WriteRune(character)
+	}
+	return out.String()
+}
+
 // withoutMentionMarks is words without such marks.
 func withoutMentionMarks(words string) string {
 	return strings.Map(func(character rune) rune {
@@ -392,7 +431,7 @@ func pageTitleWrittenAsStored(app core.App, writerID, pageID, written string) (s
 		return "", err
 	}
 	// Sent as read, the spaces at its ends too, or (from an older app) without them.
-	if read := rowTitleAsRead(app, writerID, pageID, stored); (stored != "" || made) && (read == written || strings.TrimSpace(read) == written) {
+	if read := rowTitleAsRead(app, writerID, pageID, stored); (stored != "" || made) && (readAs(written, read) || readAs(written, strings.TrimSpace(read))) {
 		return stored, nil
 	}
 	return strings.TrimSpace(withoutMentionMarks(written)), nil

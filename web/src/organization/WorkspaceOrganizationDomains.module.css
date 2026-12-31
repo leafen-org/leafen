@@ -33,6 +33,17 @@
   margin: 22px 0 14px;
 }
 
+/* Which connection it signs in by, where the server has more than one: its name over the choice, both at their start. */
+.connection {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 14px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: start;
+}
+
 /* Why the domain wasn't added, under the field it is about. */
 .error {
   margin: -8px 0 14px;
@@ -71,12 +82,12 @@
   font-weight: 500;
 }
 
-.next:hover:not(:disabled),
+.next:hover:not(:disabled, [aria-disabled="true"]),
 .next:focus-visible {
   background: var(--accent-blue-hover);
 }
 
-.next:disabled {
+.next:is(:disabled, [aria-disabled="true"]) {
   cursor: default;
   opacity: 0.5;
 }

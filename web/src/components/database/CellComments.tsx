@@ -4,16 +4,17 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { api } from "@/api";
 import { onCommentRevision } from "@/lib/commentRevisionEvents";
 import { keyCameLast } from "@/lib/lastPress";
-import type { TextSpan } from "@/lib/types";
 import type { Session } from "@/types";
 import { commentPropertyId, quoteRange } from "../comments/commentModel";
+import { dropNewValueCommentKept, type NewValueCommentPlace } from "../comments/commentDraftsKept";
 import { keepCommentDraft, startNewComment } from "../comments/keptDraftQuestion";
-import { marginShowsThread, openComments } from "../comments/commentPanelEvents";
+import { dockedDiscussionsShow, marginShowsThread, openComments } from "../comments/commentPanelEvents";
 import { usePageCommentSummary } from "../page/usePageCommentSummary";
 import { CellCommentsContext, cellCommentsShownStore, type CellComments, type CellCommentsShown } from "./cellCommentsContext";
 import { CellCommentMarks } from "./CellCommentMarks";
 import { useCellThreadReadAhead } from "./cellThreadReadAhead";
 import { RowPropertyCommentsPopover } from "./RowPropertyComments";
+import { onSameValue, useValueCommentKept } from "./useValueCommentKept";
 import { pageReadAlone } from "@/lib/pageReadAlone";
 
 type CellProperty = { id: string; name: string; type?: string; config?: unknown };
@@ -31,9 +32,17 @@ function ownRoom(cell: HTMLElement) {
   return new DOMRect(box.left + cell.clientLeft, box.top + cell.clientTop, cell.clientWidth, cell.clientHeight);
 }
 
-type NewThread = { kind: "new"; rowId: string; property: CellProperty; quote: string; range: { start: number; end: number }; rect: DOMRect;
-  /** Its draft put away before, back in its field. */
-  draft?: readonly TextSpan[] };
+/** Under what a kept draft's window opens: the words or the cell marked for it, else — its row out of sight — the middle of the window. */
+function keptRect(kept: NewValueCommentPlace) {
+  if (kept.start !== undefined) {
+    const words = document.querySelector('[data-comment-pending="kept"]')?.getBoundingClientRect();
+    if (words) return words;
+  }
+  const cell = document.querySelector<HTMLElement>('[data-table-cell][data-cell-discussing="kept"]');
+  return cell ? ownRoom(cell) : new DOMRect(window.innerWidth / 2, window.innerHeight / 3, 0, 0);
+}
+
+type NewThread = { kind: "new"; rowId: string; property: CellProperty; quote: string; range: { start: number; end: number }; rect: DOMRect };
 
 type Active =
   | NewThread
@@ -64,20 +73,29 @@ export function CellCommentsProvider({ session, containerPageId, workspaceId, ca
   children: ReactNode;
 }) {
   const [active, setActive] = useState<Active | null>(null);
-  // A new thread's draft put away by Escape: starting another asks first
-  // whether to go back to it or delete it; deleted, nothing new opens.
-  // Its words stay marked, fainter, until it is taken back up or deleted.
-  // It is the one draft a new comment anywhere asks about (keptDraftQuestion.tsx).
-  const owner = useId();
-  const [keptAt, setKeptAt] = useState<NewThread | null>(null);
-  const keep = useCallback((next: { at: NewThread; draft: TextSpan[] } | null) => {
-    setKeptAt(next?.at ?? null);
-    keepCommentDraft(owner, next ? {
-      back: () => { keep(null); setActive({ ...next.at, draft: next.draft }); },
-      drop: () => keep(null),
-    } : null);
-  }, [owner]);
-  useEffect(() => () => keepCommentDraft(owner, null), [owner]);
+  // A new thread's field left with words in it — by Escape, a press
+  // elsewhere, the page left or loaded again — keeps them (commentDraftsKept.ts):
+  // started again on the same value or words it is that draft, and anywhere
+  // else it asks first whether to go back to it or delete it
+  // (keptDraftQuestion.tsx); deleted, nothing new opens. Its words, or its
+  // value's cell, stay marked, fainter, until it is taken back up or deleted.
+  // On one row's page its list keeps those of whole values (rowPropertyDiscussion.ts).
+  const owner = useId(), userId = canComment ? session?.user.id : undefined;
+  const lastKept = useValueCommentKept(userId, rowId ? { rowId, on: "words" } : { containerPageId });
+  const kept = lastKept && !((active?.kind === "new" || active?.kind === "property") && onSameValue(lastKept, { range: undefined, ...active })) ? lastKept : null;
+  const latestKept = useRef(kept); latestKept.current = kept;
+  useEffect(() => {
+    if (!kept || !userId) return undefined;
+    keepCommentDraft(owner, {
+      back: () => {
+        const at = { rowId: kept.rowId, property: kept.property, quote: kept.quote, rect: keptRect(kept) };
+        setActive(kept.start === undefined || kept.end === undefined ? { kind: "property", ...at, replyCaret: true, fresh: true }
+          : { kind: "new", ...at, range: { start: kept.start, end: kept.end } });
+      },
+      drop: () => dropNewValueCommentKept(userId, kept),
+    });
+    return () => keepCommentDraft(owner, null);
+  }, [kept, owner, userId]);
   // The words of the comment last sent from here stay marked until the
   // value they are in brings the thread's own mark.
   const [sentAt, setSentAt] = useState<NewThread | null>(null);
@@ -95,9 +113,10 @@ export function CellCommentsProvider({ session, containerPageId, workspaceId, ca
     document.addEventListener("pointerdown", note, true);
     return () => document.removeEventListener("pointerdown", note, true);
   }, []);
-  const begin = useCallback((next: Active) => {
+  const begin = useCallback((next: Extract<Active, { kind: "new" | "property" }>) => {
     setSentAt(null);
-    startNewComment(() => setActive(next));
+    if (latestKept.current && onSameValue(latestKept.current, { range: undefined, ...next })) setActive(next);
+    else startNewComment(() => setActive(next));
   }, []);
   // The open value discussions of the page's rows, read at once; again when
   // the page's comments move on and when a discussion here closes.
@@ -131,7 +150,9 @@ export function CellCommentsProvider({ session, containerPageId, workspaceId, ca
   const [draftedBeside, setDraftedBeside] = useState<{ rowId: string; propertyId: string; kept: boolean } | null>(null);
   // The words a new comment is being written on, or its kept draft's.
   const writing = active?.kind === "new" ? active : null;
-  const pendingAt = writing ?? keptAt ?? sentAt;
+  const keptOn = kept?.start !== undefined && kept.end !== undefined ? { rowId: kept.rowId, property: kept.property, range: { start: kept.start, end: kept.end } } : null;
+  const pendingAt = writing ?? keptOn ?? sentAt;
+  const keptValue = kept && !keptOn ? kept : null;
   // What the cells show, each cell reading its own (cellCommentsContext.ts):
   // a press that opens a value's discussion redraws that cell and the window,
   // not the table.
@@ -144,14 +165,16 @@ export function CellCommentsProvider({ session, containerPageId, workspaceId, ca
       discussedIn.set(rowId, before ? `${before}\n${propertyId}` : propertyId);
     }
     return {
-      active: active?.kind === "property" ? { rowId: active.rowId, propertyId: active.property.id } : draftedBeside,
+      active: active?.kind === "property" ? { rowId: active.rowId, propertyId: active.property.id }
+        : draftedBeside ?? (keptValue && { rowId: keptValue.rowId, propertyId: keptValue.property.id, kept: true }),
       pending: pendingAt ? { rowId: pendingAt.rowId, propertyId: pendingAt.property.id, start: pendingAt.range.start, end: pendingAt.range.end,
-        kept: !writing && pendingAt === keptAt, sent: pendingAt === sentAt } : null,
+        kept: pendingAt === keptOn, sent: pendingAt === sentAt } : null,
       marks: shownMarks,
       discussedIn,
       rowCounts,
     };
-  }, [active, draftedBeside, keptAt, pendingAt, rowCounts, sentAt, shownMarks, writing]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- kept says keptOn and keptValue
+  }, [active, draftedBeside, kept, rowCounts, sentAt, shownMarks]);
   const [store] = useState(() => cellCommentsShownStore(shown));
   useLayoutEffect(() => store.set(shown), [shown, store]);
   // The ways in stay the same while discussions open and close, reading what they need as it is now.
@@ -172,9 +195,10 @@ export function CellCommentsProvider({ session, containerPageId, workspaceId, ca
     // A resolved or deleted thread's words keep its mark unseen: pressed, they
     // open the open thread they share, or nothing.
     // On a wide database page the thread's card beside it is marked instead
-    // of a window opening under the words.
+    // of a window opening under the words; "모든 토론" docked there opens it.
     open: ({ commentIds, ...at }) => {
       const commentId = commentIds.find((id) => now.current.shownWordThreads.includes(id));
+      if (commentId && dockedDiscussionsShow({ pageId: at.rowId, threadIds: [commentId] })) return;
       if (commentId && marginShowsThread(commentId)) openComments({ pageId: at.rowId, threadIds: [commentId], pressedOnly: true });
       else if (commentId) setActive({ kind: "thread", ...at, commentId });
     },
@@ -195,12 +219,7 @@ export function CellCommentsProvider({ session, containerPageId, workspaceId, ca
           anchor={{ left: active.rect.left + active.rect.width / 2, top: active.rect.bottom + WINDOW_GAP }} centered
           range={active.kind === "new" ? active.range : undefined} threadId={active.kind === "thread" ? active.commentId : undefined}
           fromWords={active.kind === "thread"} replyCaret={active.kind !== "property" || active.replyCaret} fresh={active.kind === "property" && active.fresh}
-          initialDraft={active.kind === "new" ? active.draft : undefined}
-          onSent={active.kind === "new" ? () => setSentAt({ ...active, draft: undefined }) : undefined}
-          onKeepDraft={active.kind === "new" ? (draft) => {
-            keep({ at: { ...active, draft: undefined }, draft });
-            setActive(null);
-          } : undefined}
+          escapeLeaves={active.kind === "new"} onSent={active.kind === "new" ? () => setSentAt(active) : undefined}
           onClose={() => { setActive(null); setMarksTurn((turn) => turn + 1); }} />
       ) : null}
     </CellCommentsContext.Provider>

@@ -8,7 +8,7 @@ import { useWeekStartDay } from "@/lib/displayPreferences";
 import { NativeDateCalendar } from "@/lib/nativeDateCalendar";
 import { phoneScreen } from "@/lib/screenKind";
 import calendarStyles from "@/components/database/DateFilterEditor.module.css";
-import { expiryAt, expiryChoices } from "./topBarShareModel";
+import { expiryAt, expiryChoices, expiryOnDay } from "./topBarShareModel";
 import { choiceLabel, choiceWhen, expiryValue } from "./TopBarShareWebRole";
 import css from "./TopBarSharePhone.module.css";
 import expiryStyles from "./TopBarShareWebExpiry.module.css";
@@ -33,7 +33,7 @@ export function TopBarShareWebExpiryPhone({ expiresAt, disabled, onExpiry }: {
   const [open, setOpen] = useState<"list" | "date" | null>(null);
   const wide = !phoneScreen();
   const pick = (next: string) => { setOpen(null); onExpiry(next); };
-  const calendar = <ExpiryCalendar expiresAt={expiresAt} onPick={pick} />;
+  const calendar = <ExpiryCalendar expiresAt={expiresAt} onPick={(at) => { if (at) pick(at); else setOpen("list"); }} />;
   return <>
     <div className={expiryStyles.phoneSection}>
       <button type="button" className={css.expiryRow} disabled={disabled} aria-haspopup="dialog" aria-expanded={open !== null}
@@ -60,8 +60,9 @@ export function TopBarShareWebExpiryPhone({ expiresAt, disabled, onExpiry }: {
  * The month to pick the link's last day on: the month and "‹ ›" over the
  * weekdays, 44pt days with a 36pt blue box on the day chosen — the link's
  * expiry, else today — the days before today faint and taking no press.
+ * Today pressed sets no expiry: the list comes back.
  */
-function ExpiryCalendar({ expiresAt, onPick }: { expiresAt: string; onPick(expiresAt: string): void }) {
+function ExpiryCalendar({ expiresAt, onPick }: { expiresAt: string; onPick(expiresAt: string | null): void }) {
   const { t } = useTranslation(["topBar", "propertyCell"]);
   const weekStart = useWeekStartDay();
   const now = today(getLocalTimeZone());
@@ -69,12 +70,12 @@ function ExpiryCalendar({ expiresAt, onPick }: { expiresAt: string; onPick(expir
   const expiry = expiresAt ? new Date(expiresAt) : null;
   const chosen = (expiry && !Number.isNaN(expiry.getTime())
     ? new CalendarDate(expiry.getFullYear(), expiry.getMonth() + 1, expiry.getDate()) : null) ?? now;
-  return <NativeDateCalendar value={chosen} focusedValue={chosen} weekStart={weekStart} min={now}
+  return <NativeDateCalendar value={chosen} startsAt={chosen} weekStart={weekStart} min={now}
     label={t("topBar:pickExpiryDate")} previousLabel={t("propertyCell:prevMonth")} nextLabel={t("propertyCell:nextMonth")}
     classes={{ root: `${calendarStyles.phoneCalendar} ${expiryStyles.touchCalendar}`,
       head: `${calendarStyles.phoneCalendarHead} ${calendarStyles.filterHead} ${expiryStyles.touchHead}`, title: calendarStyles.phoneMonth,
       shift: calendarStyles.shift, weekdays: `${calendarStyles.phoneWeekdays} ${calendarStyles.filterWeekdays}`,
       grid: `${calendarStyles.phoneDays} ${calendarStyles.filterDays} ${expiryStyles.touchDays}`, day: `${calendarStyles.day} ${calendarStyles.phoneDay}` }}
     marker={date => date.compare(chosen) === 0 ? { "data-mark": "start", "data-single": "true" } : {}}
-    onPick={(day: CalendarDate) => onPick(new Date(day.year, day.month - 1, day.day).toISOString())} />;
+    onPick={(day: CalendarDate) => onPick(expiryOnDay(day))} />;
 }

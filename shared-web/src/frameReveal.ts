@@ -71,8 +71,9 @@ export function frameReveal(show: () => void, most = 0): FrameReveal {
     if (!done) timer = window.setTimeout(finish, wait);
   };
   const settle = () => {
-    window.clearTimeout(timer);
+    // Nothing is told a screen that opens no channel, and what it draws puts nothing off: it shows by its load.
     if (!told) return;
+    window.clearTimeout(timer);
     if (undrawn) {
       if (whole && asking === 0 && waiting === 0) after(NOTHING_TOLD_MS);
       return;

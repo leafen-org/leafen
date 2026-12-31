@@ -167,6 +167,31 @@
     "contentType": "image/svg+xml",
     "extensions": [
       "svg"
+    ],
+    "leftOut": [
+      "audio",
+      "embed",
+      "foreignobject",
+      "handler",
+      "iframe",
+      "listener",
+      "object",
+      "script",
+      "set",
+      "video"
+    ],
+    "heldPictures": [
+      "gif",
+      "jpeg",
+      "jpg",
+      "png",
+      "webp"
+    ],
+    "styleAddressFunctions": [
+      "-webkit-image-set",
+      "image",
+      "image-set",
+      "src"
     ]
   }
 }

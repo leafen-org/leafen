@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
-	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -110,7 +109,7 @@ func getMCPPageFile(ctx context.Context, app core.App, input leafenMCPGetFileInp
 	if err != nil {
 		return nil, leafenMCPFileOutput{}, failedBecause(errMCPToolFailed, err)
 	}
-	token, expiresAt, err := sealFileDownloadCapabilityToken(secret, authority.PrincipalID, content.FileID, time.Now().UTC())
+	token, expiresAt, err := sealToolFileToken(app, secret, authority, content.FileID)
 	if err != nil {
 		return nil, leafenMCPFileOutput{}, failedBecause(errMCPToolFailed, err)
 	}

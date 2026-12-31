@@ -54,6 +54,9 @@ type serverMoveInSlot struct {
 	// for the old server to send again, and the screen says why and offers
 	// to cancel.
 	failed string
+	// comesAt is when the old server last said it comes once what goes on
+	// there is done.
+	comesAt time.Time
 }
 
 func serverMoveInOf(app core.App) *serverMoveIn {
@@ -122,12 +125,13 @@ func (in *serverMoveIn) projectHeld() administratorServerMoveIn {
 	}
 	// dropped read: shown only; unread, no one is said to use it, and opening it asks again.
 	people, _ := serverPeople(in.app)
-	projected := administratorServerMoveIn{State: serverMoveInNone, People: people, ErrorCode: in.refused}
+	projected := administratorServerMoveIn{State: serverMoveInNone, People: people, ErrorCode: in.refused,
+		LegalHold: errors.As(assertNoLegalHoldInFolder(context.Background(), in.app.DataDir()), new(serverHeldError))}
 	if slot := in.current(); slot != nil {
 		projected.State, projected.Restart, projected.ErrorCode = slot.state, slot.restart, slot.failed
 		projected.ExpiresAt = time.UnixMilli(slot.code.Expires).UTC().Format(time.RFC3339)
 		if slot.state == serverMoveInWaiting {
-			projected.Code = slot.encoded
+			projected.Code, projected.Comes = slot.encoded, time.Since(slot.comesAt) < 3*workspaceMoveWaitSaid
 		}
 	}
 	return projected
@@ -153,6 +157,9 @@ func (in *serverMoveIn) open(event *core.RequestEvent) error {
 	} else if people > 1 {
 		return apiError(event, http.StatusConflict, errorCodeServerMoveNotEmpty,
 			"Other people use this server; a whole server moves only to one no one else uses yet.")
+	}
+	if refused, err := refuseWhileServerHeld(event, "Moving another server here would replace", false); refused {
+		return err
 	}
 	if pending, _, err := readRestoreStatus(event.App.DataDir()); err != nil || pending != nil || dataMovedAway(event.App) ||
 		serverMoveOutOf(event.App).busy() {
@@ -240,6 +247,9 @@ func serverMoveRefused(event *core.RequestEvent) error {
 func (in *serverMoveIn) info(event *core.RequestEvent) error {
 	in.mu.Lock()
 	slot := in.held(event)
+	if slot != nil && event.Request.URL.Query().Has(workspaceMoveWaitMark) {
+		in.keepOpen(slot)
+	}
 	in.mu.Unlock()
 	if slot == nil {
 		return serverMoveRefused(event)
@@ -249,6 +259,29 @@ func (in *serverMoveIn) info(event *core.RequestEvent) error {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeServerMoveFailed, "Couldn't read this server's version.", err)
 	}
 	return event.JSON(http.StatusOK, map[string]any{"release": ReleaseVersion(), "schemaVersion": schema, "state": slot.state})
+}
+
+// keepOpen keeps a code open while the old server finishes what goes on in it
+// (server_move_wait.go), an hour at a time and no longer than a move waits
+// after the code was made.
+func (in *serverMoveIn) keepOpen(slot *serverMoveInSlot) {
+	if slot.state != serverMoveInWaiting {
+		return
+	}
+	now := time.Now()
+	slot.comesAt = now
+	if slot.code.Made == 0 {
+		slot.code.Made = slot.code.Expires - serverMoveCodeFor.Milliseconds()
+	}
+	until := min(now.Add(serverMoveCodeFor).UnixMilli(), slot.code.Made+(workspaceMoveWaitsAtMost+serverMoveCodeFor).Milliseconds())
+	// Kept again only every half of its hour.
+	if until-slot.code.Expires < (serverMoveCodeFor / 2).Milliseconds() {
+		return
+	}
+	slot.code.Expires = until
+	if err := keepMoveCode(in.app, serverMoveCodeKept, encodeServerMoveCode(slot.code), ""); err != nil {
+		in.app.Logger().Warn("server move: the code couldn't be kept while the server is coming", "error", err)
+	}
 }
 
 // dav is the receiving place itself.
@@ -302,6 +335,14 @@ func (in *serverMoveIn) finish(event *core.RequestEvent) error {
 	input := serverMoveFinishInput{}
 	if err := event.BindBody(&input); err != nil || !restoreSnapshotNameValid(strings.TrimSpace(input.Snapshot)) {
 		return fail(http.StatusBadRequest, errorCodeServerMoveFailed, "Name the snapshot that was sent.", nil)
+	}
+	// A legal hold put in force here since the code was made.
+	if err := assertNoLegalHoldInFolder(event.Request.Context(), event.App.DataDir()); errors.Is(err, errLegalHoldUnavailable) {
+		return fail(http.StatusServiceUnavailable, errorCodeLegalHoldUnavailable,
+			"Couldn't read whether a legal hold is in force on the new server, so nothing was moved there.", err)
+	} else if err != nil {
+		return fail(http.StatusPreconditionFailed, errorCodeLegalHoldPreventsPermanentDelete,
+			"A legal hold in force on the new server keeps what it holds, so nothing was moved there.", err)
 	}
 	if event.App.Store().Has(core.StoreKeyActiveBackup) {
 		return fail(http.StatusConflict, errorCodeServerMoveBusy, "A backup or restore is running.", nil)

@@ -20,6 +20,7 @@ import { lastRead } from "./contentGraphCollection";
 import { readGraphAhead } from "./graphReadAhead";
 import { keepRowPage } from "./keptRowPage";
 import { keptSentFor } from "./keptSentFor";
+import { itemHeldForNow, whenItemLetGo } from "./itemHeld";
 import { lockForMeShownFirst, withUnlockedForMe } from "./lockForMeShownFirst";
 import { rowLockShownFirst, withRowLockPressed } from "./rowPageLockShownFirst";
 import { sendTypedPageTitles } from "./pageKindChange";
@@ -137,14 +138,16 @@ export function createDatabaseRowPageService(
     isCurrent: () => boolean,
   ) {
     // A row page's body is read window by window to its end, however long
-    // (2026-10-13: past 1 MiB together it failed to open).
-    let snapshot = await readDatabaseRowPage(session, rowId, { signal });
+    // (2026-10-13: past 1 MiB together it failed to open). One not drawn yet
+    // opens as it stands while its database's page has blocks on their way.
+    const underMove = lastShown?.row.id !== rowId;
+    let snapshot = await readDatabaseRowPage(session, rowId, { signal, underMove });
     if (!isCurrent()) return null;
     while (snapshot.hasMore) {
       if (!snapshot.nextCursor) throw new Error("Database row page continuation is missing.");
       const next = await readDatabaseRowPage(session, rowId, {
         cursor: snapshot.nextCursor,
-        signal,
+        signal, underMove,
       });
       if (!isCurrent()) return null;
       snapshot = appendSnapshot(snapshot, next);
@@ -169,7 +172,7 @@ export function createDatabaseRowPageService(
         if (!isCurrent()) return null;
         currentSnapshot = snapshot;
         show(snapshot);
-        keepRowPage(session, read);
+        if (!itemHeldForNow(read)) keepRowPage(session, read);
         return snapshot;
       }, async (error: unknown) => {
         // Without the server the page shows as kept here, and the read still
@@ -363,6 +366,8 @@ export function createDatabaseRowPageService(
     identity: ownerSessionIdentity,
     currentGeneration,
     refresh,
+    /** Calls back once nothing holds the row's page (itemHeld.ts). */
+    whenLetGo: (rowId: string, letGo: () => void) => whenItemLetGo(session, rowId, letGo),
     /** Starts reading the row page's body as its page is read (graphReadAhead.ts). */
     readBodyAhead: (rowId: string) => readGraphAhead(session, rowId),
     setFavorite,

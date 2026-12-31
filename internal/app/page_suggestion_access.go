@@ -109,6 +109,19 @@ func refuseSuggestionBody(app core.App, authorization commentAuthorization, acto
 // checkSuggestionBlock checks that a suggestion's block is a text block on
 // its page, and reads the suggestion that suggested the block itself.
 func checkSuggestionBlock(app core.App, authorization commentAuthorization, blockID string) (string, error) {
+	blockType, suggested, err := suggestionPageBlock(app, authorization, blockID)
+	if err != nil {
+		return "", err
+	}
+	if _, ok := suggestionBlockTypes[blockType]; !ok {
+		return "", commentInvalid("blockId names a %s block, whose text takes no suggestion", blockType)
+	}
+	return suggested, nil
+}
+
+// suggestionPageBlock reads the kind of a block on a suggestion's page, and
+// the suggestion that suggested it.
+func suggestionPageBlock(app core.App, authorization commentAuthorization, blockID string) (string, string, error) {
 	var block struct {
 		Type    string `db:"type"`
 		Content string `db:"content"`
@@ -121,13 +134,10 @@ func checkSuggestionBlock(app core.App, authorization commentAuthorization, bloc
 		"pageId": authorization.Target.ID,
 	}).One(&block)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", errCommentBlockScope
+		return "", "", errCommentBlockScope
 	}
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
-	if _, ok := suggestionBlockTypes[block.Type]; !ok {
-		return "", commentInvalid("blockId names a %s block, whose text takes no suggestion", block.Type)
-	}
-	return graphBlockSuggestion(block.Content), nil
+	return block.Type, graphBlockSuggestion(block.Content), nil
 }

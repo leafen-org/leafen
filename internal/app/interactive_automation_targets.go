@@ -45,8 +45,8 @@ type interactiveAutomationTargetTemplate struct {
 // action may add to or edit, wherever its page is — one that takes added
 // rows (database_added_rows.go), so "페이지 추가 위치" and "페이지 편집 위치"
 // find no People: its page, its name and its properties, for
-// someone setting the action up who may change that page, as running it
-// needs. Anything else reads as not found.
+// someone setting the action up who may change that page, or that database by
+// its own share, as running it needs. Anything else reads as not found.
 func readInteractiveAutomationTargetDatabase(event *core.RequestEvent) error {
 	user, ok := authenticatedUser(event)
 	if !ok {
@@ -87,6 +87,7 @@ func readInteractiveAutomationTargetDatabase(event *core.RequestEvent) error {
 		return failed(err)
 	}
 	authorization, err := authorizePageBody(event.App, user.Id, stored.PageID, permissionWorkspaceWrite)
+	authorization, err = authorizeSourceItemMaking(event.App, user.Id, stored.PageID, dataSourceID, authorization, err)
 	if isPermissionDenied(err) {
 		return notFound()
 	}
@@ -143,7 +144,7 @@ func readInteractiveAutomationTargetDatabase(event *core.RequestEvent) error {
 		} else if closed {
 			continue
 		}
-		config, err := settings.rawPropertyConfig(dataSourceID, property.Type, json.RawMessage(property.Config))
+		config, err := settings.rawPropertyConfig(dataSourceID, property.ID, property.Type, json.RawMessage(property.Config))
 		if err != nil {
 			return failed(err)
 		}
@@ -195,7 +196,7 @@ func interactiveAutomationDatabasePage(app core.App, authorization pageAuthoriza
 		return "", err
 	}
 	if pageID != authorization.Page.Id {
-		if err := authorizeInteractiveAutomationTargetPage(app, authorization, pageID); errors.Is(err, errInteractiveAutomationNotFound) {
+		if err := authorizeInteractiveAutomationTargetDatabase(app, authorization, pageID, databaseID, false); errors.Is(err, errInteractiveAutomationNotFound) {
 			words := automationDatabaseClosedWords(app, authorization.Workspace.PrincipalID, pageID)
 			return "", refusalKeepingHold(err, refusalOnPage(automationNotFound("target.databaseId %s", words), pageID))
 		} else if err != nil {
@@ -203,34 +204,4 @@ func interactiveAutomationDatabasePage(app core.App, authorization pageAuthoriza
 		}
 	}
 	return pageID, nil
-}
-
-// authorizeInteractiveAutomationTargetPage lets a run write a database on
-// another page: one in the same workspace, not in the trash, whose body the
-// person running may change. Anything else reads as not found; one an
-// operation holds for a while says so with it (refusedAsHeld).
-func authorizeInteractiveAutomationTargetPage(app core.App, authorization pageAuthorization, pageID string) error {
-	target, err := authorizePageBody(app, authorization.Workspace.PrincipalID, pageID, permissionWorkspaceWrite)
-	if isPermissionDenied(err) {
-		busy, heldErr := pageHeldForNow(app, pageID)
-		if heldErr != nil {
-			return heldErr
-		}
-		if busy != "" {
-			return heldRefusal{busy: busy, cause: errInteractiveAutomationNotFound}
-		}
-		return errInteractiveAutomationNotFound
-	}
-	if err != nil {
-		return err
-	}
-	if target.Workspace.WorkspaceID != authorization.Workspace.WorkspaceID || target.Workspace.OwnerID != authorization.Workspace.OwnerID {
-		return errInteractiveAutomationNotFound
-	}
-	if trashed, err := pageInTrashPath(app, pageID); err != nil {
-		return err
-	} else if trashed {
-		return errInteractiveAutomationNotFound
-	}
-	return nil
 }

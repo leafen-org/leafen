@@ -17,5 +17,12 @@
   "toast": {
     "locked": "Pagina este blocată",
     "moveFailed": "Nu s-a putut muta blocul"
+  },
+  "underWay": {
+    "moving": "Se mută blocurile",
+    "copying": "Se duplică blocurile",
+    "moved": "Blocuri mutate",
+    "copied": "Blocuri duplicate",
+    "dismiss": "Închide"
   }
 }

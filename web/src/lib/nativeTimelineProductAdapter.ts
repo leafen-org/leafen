@@ -26,10 +26,13 @@ import {
   rowsWithinLimits,
   saveRowsShownAtOnce,
   saveShownAtOnce,
+  showRowsChanged,
 } from "@/lib/nativeGraphAuthority";
+import { rowPlaceAsWritten } from "@/lib/rowPlaceKept";
 import type { Session } from "@/types";
 import { newRowStart } from "@/lib/newRowStart";
 import { makeRowHere } from "@/lib/rowMadeHere";
+import { madeByReader } from "@/lib/databaseEditableAlone";
 import { spliceItems } from "@/lib/rowsReplaced";
 import { recordRowMade, type RecordRows } from "@/lib/nativeTableRowSteps";
 import { valueChangesOf, type ValueChange } from "@/lib/nativeTableProductAdapter";
@@ -53,10 +56,14 @@ export type NativeTimelineProductAdapter = {
   createDatedRow(source: GraphDataSource, view: GraphView, dayKey: string, seeds: ViewFilterSeedValues, isCurrent: () => boolean,
     alongside?: (row: GraphRow) => void, after?: { predecessorRowId: string; revision: number }): Promise<GraphRow | null>;
   createDatePropertyAndSelect(source: GraphDataSource, view: GraphView, name: string, isCurrent: () => boolean): Promise<void>;
-  /** id: the link's, which the caller shows before the server has it (timelineDependencyEdits); says whether the server took it. */
-  createDependency(source: GraphDataSource, successorRowId: string, predecessorRowId: string, revision: number, isCurrent: () => boolean, id?: string): Promise<boolean>;
-  /** Takes the links away by their IDs, saying whether the server took it. */
-  deleteDependency(source: GraphDataSource, edgeIds: readonly string[], revision: number, isCurrent: () => boolean): Promise<boolean>;
+  /**
+   * id: the link's, which the caller shows before the server has it (timelineDependencyEdits); `propertyId`: the database's
+   * Blocked by, whose value the link is, a step of the page's ⌘Z. Says whether the server took it.
+   */
+  createDependency(source: GraphDataSource, successorRowId: string, predecessorRowId: string, revision: number, isCurrent: () => boolean, id?: string, propertyId?: string): Promise<boolean>;
+  /** Takes the links between two rows (`link`, in the Blocked by `propertyId`) away by their IDs, or, none known yet, by that value; saying whether the server took it. */
+  deleteDependency(source: GraphDataSource, edgeIds: readonly string[], revision: number, isCurrent: () => boolean,
+    link?: { successorRowId: string; predecessorRowId: string; propertyId: string }): Promise<boolean>;
   loadDependencies(input: NativeTimelineDependencyRead): Promise<DatabaseDependencyGraphResponse>;
   /** Writes a row's values, and those of the rows that move with it (`alongside`, by row: chosen bars carried along the days), in one write. */
   moveOrResizeRow(rowId: string, values: Readonly<Record<string, unknown>>, isCurrent: () => boolean, alongside?: Readonly<Record<string, Readonly<Record<string, unknown>>>>): Promise<void>;
@@ -76,7 +83,7 @@ type AdapterOptions = {
   /** A bar made here joins the page's ⌘Z, as a table's row (nativeTableRowSteps.ts). */
   recordRows?: RecordRows;
   /** A value written here other than a date joins it too, as a table's (nativeTableProductAdapter.ts). */
-  recordValues?(changes: readonly ValueChange[], withDates?: boolean): ((refused?: (change: ValueChange) => boolean) => void) | void;
+  recordValues?(changes: readonly ValueChange[], withDates?: boolean, apart?: boolean): ((refused?: (change: ValueChange) => boolean) => void) | void;
   /** Its dates moved, a step of it as they show, the server's date command taking them back (useDatabaseDateCommandHistory). */
   recordDates?: RecordDatesShown;
 };
@@ -109,6 +116,37 @@ export function createNativeTimelineProductAdapter({
       ...current, views: write.apply(current.views),
     })))) return;
     setMessage(i18next.t("databaseView:status.saved"));
+  }
+
+  /**
+   * A link drawn or taken away is its later task's Blocked by (`propertyId` of `rowId`, `linked` what it names after), which
+   * the server writes along (database_dependency_relations.go): it shows there as it is made, the task it moves with it, and is
+   * a step of the page's ⌘Z as any value a row holds (valueSteps.ts), the dates it moved the same step. A link whose ID isn't
+   * known yet, given back a moment before, goes by that value.
+   */
+  async function saveLink(sent: GraphOperation[], isCurrent: () => boolean, propertyId: string | undefined, rowId: string | undefined,
+    linked: (held: readonly string[]) => string[]) {
+    const row = propertyId ? graph.rows.find((candidate) => candidate.id === rowId) : undefined, before = propertyId ? row?.values[propertyId] : undefined;
+    const after: GraphRowValue = { type: "relation", value: linked(Array.isArray(before?.value) ? before.value.filter((id): id is string => typeof id === "string") : []) };
+    const next = row && propertyId ? { ...row, values: { [propertyId]: after } } : undefined;
+    const operations: GraphOperation[] = sent.length || !next ? sent : [{ kind: "upsertRow", row: rowPlaceAsWritten(graph, next) }];
+    if (!operations.length) return false;
+    const datesAnswered = next && recordDates?.(datesMovedBy(graph, [next], setGraph, operations));
+    const withdraw = next && propertyId ? recordValues?.([{ rowId: next.id, propertyId, type: "relation", before, after }], Boolean(datesAnswered), true) : undefined;
+    const saved = persist(operations);
+    if (next) showRowsChanged(graph, [next], operations, setGraph, session?.user.id);
+    else if (isCurrent()) showDependencyShifts(graph, operations, setGraph);
+    const written = await saved;
+    datesAnswered?.();
+    if (!written) {
+      withdraw?.();
+      // Refused, it goes as it is answered; what else it changed as the page is read again.
+      if (next && propertyId) setGraph((current) => ({ ...current, rows: current.rows.map((shown) => shown.id === next.id && sameCell(shown.values[propertyId], after)
+        ? { ...shown, values: { ...shown.values, [propertyId]: before ?? { ...after, value: null } } } : shown) }));
+      return false;
+    }
+    if (isCurrent()) setMessage(i18next.t("databaseView:status.saved"));
+    return true;
   }
 
   return {
@@ -145,7 +183,7 @@ export function createNativeTimelineProductAdapter({
         values: { ...start?.values, ...seeded, ...(seeds.title || !start ? { [title.id]: rowValue(title, seeds.title ?? "") } : {}), ...dates },
         // A page made here has nothing in it yet.
         hasContent: false,
-        ...(start ? { icon: start.icon, iconType: start.iconType } : {}),
+        ...start?.look,
       });
       // Made on this device first and sent behind (rowMadeHere.ts), its bar
       // drawn in the press with its title's editor (alongside), as a table's
@@ -162,11 +200,13 @@ export function createNativeTimelineProductAdapter({
       // empty with Escape or not: a title typed at once is taken back first,
       // then the bar, and ⌘⇧Z brings it back, as a table's row
       // (recordRowMade) — one moved by its link with it, its move and all.
-      recordRowMade(recordRows, row, saved, link ? Object.keys(dates) : undefined);
+      // One its database's reader makes is none: taking it back is a change of the database.
+      const theirs = madeByReader(graph, source.id);
+      if (!theirs.editableForMe) recordRowMade(recordRows, row, saved, link ? Object.keys(dates) : undefined);
       if (!isCurrent()) return null;
       // Put in as a splice of the rows shown (lib/rowsReplaced.ts): what the views work out of their rows is worked out for it alone;
       // moved by its link where they would overlap in the same frame (dependencyShiftShown.ts).
-      setGraph((current) => ({ ...current, rows: spliceItems(current.rows, [], [[current.rows.length, row]]) }));
+      setGraph((current) => ({ ...current, rows: spliceItems(current.rows, [], [[current.rows.length, { ...row, ...theirs }]]) }));
       if (link) showDependencyShifts(graph, [{ kind: "upsertRow", row }, link], setGraph);
       setMessage(i18next.t("databaseView:status.saved"));
       alongside?.(row);
@@ -192,20 +232,13 @@ export function createNativeTimelineProductAdapter({
       })))) return;
       setMessage(i18next.t("databaseView:status.saved"));
     },
-    // The task the link moves shows moved as it is drawn (dependencyShiftShown.ts); the server's answer stays the last word.
-    async createDependency(source, successorRowId, predecessorRowId, revision, isCurrent, id = newId()) {
-      const drawn: GraphOperation[] = [{ kind: "upsertDependencyEdge", dependencyEdge: { id, dataSourceId: source.id, predecessorRowId, successorRowId, expectedRevision: revision } }];
-      const saved = persist(drawn);
-      if (isCurrent()) showDependencyShifts(graph, drawn, setGraph);
-      if (!await saved) return false;
-      if (isCurrent()) setMessage(i18next.t("databaseView:status.saved"));
-      return true;
+    createDependency(source, successorRowId, predecessorRowId, revision, isCurrent, id = newId(), propertyId) {
+      return saveLink([{ kind: "upsertDependencyEdge", dependencyEdge: { id, dataSourceId: source.id, predecessorRowId, successorRowId, expectedRevision: revision } }],
+        isCurrent, propertyId, successorRowId, (held) => [...held.filter((rowId) => rowId !== predecessorRowId).sort(), predecessorRowId]);
     },
-    // The server writes the rows' Blocked by along (database_dependency_relations.go).
-    async deleteDependency(source, edgeIds, revision, isCurrent) {
-      if (!await persist(edgeIds.map((id) => ({ kind: "deleteDependencyEdge", dependencyEdgeDeletion: { id, dataSourceId: source.id, expectedRevision: revision } })))) return false;
-      if (isCurrent()) setMessage(i18next.t("databaseView:status.saved"));
-      return true;
+    deleteDependency(source, edgeIds, revision, isCurrent, link) {
+      return saveLink(edgeIds.map((id) => ({ kind: "deleteDependencyEdge", dependencyEdgeDeletion: { id, dataSourceId: source.id, expectedRevision: revision } })),
+        isCurrent, link?.propertyId, link?.successorRowId, (held) => held.filter((rowId) => rowId !== link?.predecessorRowId).sort());
     },
     loadDependencies({ cursor, dataSourceId, expectedRevision, signal, visibleRowIds }) {
 		const authorityPageId = graphDataSourceAuthorityPageId(graph, pageId, dataSourceId);

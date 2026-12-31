@@ -6,6 +6,8 @@
   "notOpening": "Odkazy se vytvářejí s adresou {{address}}, ale při kontrole ze serveru se na ní Leafen neotevřel. Začnou se otevírat, jakmile správce adresu opraví.",
   "quick": "Toto je dočasná adresa: mění se pokaždé, když se Leafen znovu spustí (po aktualizaci nebo po restartu tohoto počítače či Dockeru) a když se tunel vypne a zapne, a tehdy agenti, telefony a odkazy, které ji používají, přestanou fungovat. Pokud chcete adresu, která zůstane stejná, použijte vlastní doménu, vlastní tunel Cloudflare nebo Tailscale v části Správa serveru → Přístup zvenčí.",
   "quickAway": "Toto je dočasná adresa: mění se při každém spuštění Leafenu (po aktualizaci nebo po restartu počítače, na kterém Leafen běží, či Dockeru) a při vypnutí a zapnutí tunelu, a pak agenti, telefony a odkazy, které ji používají, přestanou fungovat. Pro adresu, která zůstane, použijte vlastní doménu, vlastní tunel Cloudflare nebo Tailscale ve Správě serveru → Přístup zvenčí.",
+  "devicesFirst": "Telefony a další počítače budou moci tento server otevřít, jakmile bude zapnutý přístup zvenčí.",
+  "askAdministrator": "Požádejte správce serveru o zapnutí přístupu zvenčí.",
   "turnOn": "Zapnout přístup zvenčí",
   "fixAddress": "Změnit adresu",
   "keepAddress": "Nastavit trvalou adresu"

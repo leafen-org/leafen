@@ -15,7 +15,8 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--site-muted);
+  /* The marks of a site's bar are the app's bar's, in its dark icon colour. */
+  color: var(--icon-primary);
 }
 
 .button:hover,
@@ -192,6 +193,16 @@
 
   .textLabel {
     display: none;
+  }
+
+  /* "가져오기" says itself in words. */
+  .textButton[data-worded] {
+    width: auto;
+    padding: 0 10px;
+  }
+
+  .textButton[data-worded] > .textLabel {
+    display: inline;
   }
 }
 

@@ -3,6 +3,7 @@ package app
 import (
 	"database/sql"
 	"errors"
+	"maps"
 	"net/http"
 	"strings"
 
@@ -69,7 +70,7 @@ func readPagePreview(event *core.RequestEvent) error {
 	closes := reader.closes(event.App)
 	var lines map[string]bool
 	if !isDatabaseRowPageRecord(page) {
-		closed, err := workspaceSearchClosedLines(event.App, reader, page.GetString("workspace"), []string{pageID})
+		closed, unnamed, err := workspaceSearchSubPageLines(event.App, reader, page.GetString("workspace"), []string{pageID})
 		if err != nil {
 			return workspaceSearchInternalError(
 				event, err, persistentReadWorkspaceSearch, "preview-lines",
@@ -80,7 +81,10 @@ func readPagePreview(event *core.RequestEvent) error {
 		if lines == nil {
 			lines = map[string]bool{}
 		}
-		closes = subPageLinesCloser(lines)
+		// One that opens and has no name to the reader is drawn, and no line.
+		unread := maps.Clone(lines)
+		maps.Copy(unread, unnamed[pageID])
+		closes = subPageLinesCloser(unread)
 	}
 	projection, err := buildSearchPageAs(event.App, storedSearchDirty{
 		PageID: pageID, WorkspaceID: page.GetString("workspace"), Version: 1,
@@ -103,7 +107,8 @@ func readPagePreview(event *core.RequestEvent) error {
 		Spans           string `db:"title_spans"`
 	}{}
 	err = event.App.DB().NewQuery(`
-		SELECT [[row_page]].[[container_page_id]], [[row_page]].[[data_source_id]], COALESCE([[source]].[[title]], '') AS [[title]],
+		SELECT ` + databaseReadPageSQL("[[row_page]].[[data_source_id]]", "[[row_page]].[[container_page_id]]") + ` AS [[container_page_id]],
+			[[row_page]].[[data_source_id]], COALESCE([[source]].[[title]], '') AS [[title]],
 			COALESCE([[source]].[[title_spans]], '') AS [[title_spans]]
 		FROM {{leafen_database_row_pages}} [[row_page]]
 		LEFT JOIN {{leafen_data_sources}} [[source]] ON [[source]].[[id]] = [[row_page]].[[data_source_id]]
@@ -134,12 +139,22 @@ func readPagePreview(event *core.RequestEvent) error {
 	// Its verification, for the mark after a mention of a page the reader's
 	// list doesn't hold, a database's (page_name_verification.go).
 	verification := pageNameVerificationOf(page)
+	// And whether it is archived, for that mention's faint title and box
+	// (page_name_archive.go).
+	archived, err := pagesArchivedAsRead(event.App, user.Id, []string{pageID})
+	if err != nil {
+		return workspaceSearchInternalError(
+			event, err, persistentReadWorkspaceSearch, "preview-archive",
+			errorCodeWorkspaceSearchFailed, "Couldn't read the page.",
+		)
+	}
 	response := pagePreviewResponse{
 		Title: projection.Title, Icon: page.GetString("icon"), IconType: page.GetString("icon_type"),
 		Lines: pagePreviewLines(projection.Body), ContainerPageID: database.ContainerPageID,
 		DatabaseTitle: nameSaidNow(event.App, page.GetString("workspace"), databaseNameSpansAsRead(named, database.Title, decodeStoredTextSpans(database.Spans))),
 		InTrash:       inTrash, TrashedAt: trashMark.At, TrashedBy: trashMark.By,
 		VerifiedAt: verification.VerifiedAt, VerificationExpiresAt: verification.VerificationExpiresAt,
+		Archived: !inTrash && archived[pageID],
 	}
 	if isFullPageDatabase(page) {
 		response.Title = pageTitleAsReadBy(event.App, named, pageID, page.GetString("title"))
@@ -375,6 +390,16 @@ func readDatabaseMentionPreview(event *core.RequestEvent) error {
 			)
 		}
 		preview.TrashedAt, preview.TrashedBy = mark.At, mark.By
+	}
+	// Opened alone in the trash, it says before the press whether they may delete it for good.
+	if preview.TrashedAlone {
+		preview.DeleteClosed, err = deletionForGoodClosedBy(refuseDatabaseDeletionForGood(event.App, user.Id, database.PageID))
+		if err != nil {
+			return workspaceSearchInternalError(
+				event, err, persistentReadWorkspaceSearch, "database-mention-delete",
+				errorCodeWorkspaceSearchFailed, "Couldn't read the database.",
+			)
+		}
 	}
 	return event.JSON(http.StatusOK, preview)
 }

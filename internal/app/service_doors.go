@@ -8,6 +8,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/datafiles"
+	"leafen.org/leafen/internal/nothingdone"
 )
 
 // registerServiceRoutes mounts a door for each service under its prefix, for
@@ -49,7 +50,7 @@ func registerServiceRoutes(event *core.ServeEvent) {
 // makeServiceRoutes makes a service's handler. While its file couldn't be
 // upgraded, it says it is under maintenance (datafiles.Upgrade).
 func makeServiceRoutes(app core.App, checks account.Checks, service Service) http.Handler {
-	return datafiles.Guard(service.Name, service.Routes(serviceWindows(app, checks, service.Name)))
+	return datafiles.Guard(service.Name, service.Routes(notingDeeds(serviceWindows(app, checks, service.Name))))
 }
 
 // serviceDoor answers a request under a service's prefix by serve, given the
@@ -57,6 +58,8 @@ func makeServiceRoutes(app core.App, checks account.Checks, service Service) htt
 // what it missed while it was off (serviceCaughtUp). Off, a page of its is
 // led to where another service shows it (Service.WhenOff), and any other
 // request is answered as on a server without the service (answerNoService).
+// Whether it does anything is noted from here (nothingdone), so that one the
+// service finds its file held for is told to come again.
 func serviceDoor(service Service, serve func(routes http.Handler) func(*core.RequestEvent) error) func(*core.RequestEvent) error {
 	return func(event *core.RequestEvent) error {
 		if ServiceOn(service.Name) {
@@ -64,6 +67,7 @@ func serviceDoor(service Service, serve func(routes http.Handler) func(*core.Req
 				return serverBusy(event)
 			}
 			if routes, kept := keptServiceRoutes(event.App, service.Prefix); kept {
+				event.Request = nothingdone.Watch(event.Request)
 				return serve(routes)(event)
 			}
 		} else if service.WhenOff != nil && ServiceOn(service.Needs) && webDocumentRequest(event.Request) {

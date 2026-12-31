@@ -3,12 +3,17 @@ import { mcpOAuthOperations } from "@/mcpOAuthWire.generated";
 import type { Session } from "@/types";
 import type { DatabaseSourceTitle } from "@/components/editor/databaseTitles";
 import type { KeyRefusal } from "@/lib/keyRefusal";
+import type { MCPConnectionLetIn } from "@/mcpConnectionListWire.generated";
 
 /** Notion's six groups of an MCP token's tools (mcp_token_tools.go). */
 const MCP_TOOL_GROUPS = ["readContent", "updateContent", "insertContent", "comments", "users", "tasks"] as const;
 export type McpToolGroupId = typeof MCP_TOOL_GROUPS[number];
 
-export type McpTokenTool = { name: string; title: string; enabled: boolean };
+export type McpTokenTool = {
+  name: string; title: string; enabled: boolean;
+  /** Out of its reach while it is held to pages, on or not (mcp_token_tools.go mcpToolClosedToPages). */
+  closed?: boolean;
+};
 
 export type McpTokenPage = { id: string; title: string; icon: string; iconType: string; pageKind?: string; viewBlock?: boolean; sourceTitles?: DatabaseSourceTitle[] };
 
@@ -40,9 +45,13 @@ export type McpTokenSettings = {
   /** "모든 페이지": every page its person reads, later ones too; off, only `pages` and what is under them. */
   allPages: boolean;
   pages: McpTokenPage[];
+  /** How many pages it goes back to once "모든 페이지" is off again, where they were chosen before it was on. */
+  keptPages?: number;
   /** Whether its key is kept to be shown again — not for one made before keys were kept, until it is refreshed. */
   keyKept: boolean;
   key?: string;
+  /** What ends with it (internal/app/mcp_connection_let_in.go). */
+  letIn?: MCPConnectionLetIn;
 };
 
 const path = (id: string, end: string) => `/mcp/connections/${encodeURIComponent(id)}/${end}`;
@@ -68,8 +77,8 @@ export function refreshMcpToken(session: Session, id: string, revokeOld: "now" |
   return request<McpTokenSettings>(path(id, "token"), { method: "POST", body: JSON.stringify({ revokeOld }) }, session);
 }
 
-/** Turns "모든 페이지" on, or holds the token to these pages — none, no page. */
-export function chooseMcpTokenPages(session: Session, id: string, reach: { allPages: true } | { allPages: false; pageIds: string[] }) {
+/** Turns "모든 페이지" on or, with no pages named, off again, back to the pages chosen before; or holds the token to these pages — none, no page. */
+export function chooseMcpTokenPages(session: Session, id: string, reach: { allPages: true } | { allPages: false; pageIds?: string[] }) {
   return request<McpTokenSettings>(path(id, "pages"), { method: "PUT", body: JSON.stringify(reach) }, session);
 }
 

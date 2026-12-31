@@ -39,35 +39,11 @@ func stepsAsRead(value any, closer func() searchMentionCloser) {
 	}, func(block map[string]any) { graphBlockAsRead(block, closer) })
 }
 
-// publicStepsAsRead is stepsAsRead for a public page's visitor, each closed
-// mention in one mark (publicGraphNameAsRead).
+// publicStepsAsRead is stepsAsRead for a public page's visitor, a step that
+// sends something by its kind alone (settings_sending_steps.go).
 func publicStepsAsRead(value any, closer func() searchMentionCloser) {
+	closeSendingSteps(value)
 	stepsAsRead(value, closer)
-	var oneMark func(fields map[string]any, wordsKey string, spans []any)
-	oneMark = func(fields map[string]any, wordsKey string, spans []any) {
-		spelled := graphSpansWords(spans)
-		for _, raw := range spans {
-			if span, ok := raw.(map[string]any); ok && span[publicMentionUnavailableKey] == true {
-				span["text"] = oneMarkPerMention(stringField(span, "text"))
-			}
-		}
-		respellStepWords(fields, wordsKey, spelled, spans)
-	}
-	walkSteps(value, func(step map[string]any, wordsKey string, spans []any) { oneMark(step, wordsKey, spans) }, func(block map[string]any) {
-		content, _ := block["content"].(map[string]any)
-		for _, field := range graphReaderSpanFields {
-			if spans, ok := content[field].([]any); ok {
-				oneMark(content, "text", spans)
-			}
-		}
-		if cells, ok := content["cells"].([]any); ok {
-			for _, cell := range cells {
-				if spans, ok := cell.([]any); ok {
-					oneMark(map[string]any{}, "", spans)
-				}
-			}
-		}
-	})
 }
 
 // stepsAsStored puts back, in steps written through the app, what their
@@ -75,7 +51,7 @@ func publicStepsAsRead(value any, closer func() searchMentionCloser) {
 func stepsAsStored(app core.App, names *restoredNames, value any) {
 	walkSteps(value, func(step map[string]any, wordsKey string, spans []any) {
 		spelled := graphSpansWords(spans)
-		restoreContentSpans(app, names, spans)
+		restoreContentSpans(names, spans)
 		respellStepWords(step, wordsKey, spelled, spans)
 	}, func(block map[string]any) {
 		content, _ := block["content"].(map[string]any)
@@ -121,6 +97,9 @@ func automationsAsRead(app core.App, readerID string, automations []databaseAuto
 	settings := newSettingsSight(app, readerID)
 	for index := range automations {
 		if err := settings.automation(&automations[index]); err != nil {
+			return err
+		}
+		if err := heldAutomationAsRead(app, settings, &automations[index]); err != nil {
 			return err
 		}
 		automations[index].ActionDocument = rawStepsAsRead(automations[index].ActionDocument, closer)
@@ -201,14 +180,25 @@ func rawStepsAsRead(raw json.RawMessage, closer func() searchMentionCloser) json
 }
 
 // rawStepsAsStored is a steps document as its writer sent it, its titles put
-// back. One whose titles weren't read isn't saved: names says so.
-func rawStepsAsStored(app core.App, names *restoredNames, raw json.RawMessage) json.RawMessage {
+// back, over the one stored ("" for none). One whose titles weren't read isn't
+// saved: names says so.
+func rawStepsAsStored(app core.App, names *restoredNames, stored string, raw json.RawMessage) json.RawMessage {
 	if !holdsReadersMarks(string(raw)) {
 		return raw
 	}
 	var document any
 	if json.Unmarshal(raw, &document) != nil {
 		return raw
+	}
+	if config, ok := document.(map[string]any); ok {
+		names.takeFieldsAsKept(config, stored, []string{buttonPropertyStepsKey}, func(kept map[string]any) map[string]any {
+			read := map[string]any{}
+			if encoded, err := json.Marshal(kept); err != nil || json.Unmarshal(encoded, &read) != nil {
+				return nil
+			}
+			stepsAsRead(read, names.closer)
+			return read
+		})
 	}
 	stepsAsStored(app, names, document)
 	encoded, err := json.Marshal(document)
@@ -217,11 +207,18 @@ func rawStepsAsStored(app core.App, names *restoredNames, raw json.RawMessage) j
 }
 
 // automationStepsAsStored is an automation's steps as its writer sent them,
-// their titles put back.
-func automationStepsAsStored(app core.App, steps json.RawMessage) (json.RawMessage, error) {
-	names := newRestoredNames()
-	restored := rawStepsAsStored(app, names, steps)
-	return restored, names.failed
+// the titles and the steps closed to who read them that it keeps
+// (automationID, "" for a new one) put back.
+func automationStepsAsStored(app core.App, automationID string, steps json.RawMessage) (json.RawMessage, error) {
+	names, stored := newRestoredNames(nil), ""
+	if automationID != "" && holdsReadersMarks(string(steps)) {
+		stored = names.readWritten(app, `SELECT [[action_json]] FROM {{leafen_database_automation_definitions}} WHERE [[id]] = {:id}`, automationID)
+	}
+	restored := rawStepsAsStored(app, names, stored, steps)
+	if names.failed != nil {
+		return restored, names.failed
+	}
+	return automationClosedStepsAsStored(app, automationID, restored)
 }
 
 // restorePropertyAsStored puts back the titles in a button property's
@@ -234,11 +231,11 @@ func restorePropertyAsStored(app core.App, names *restoredNames, property *graph
 	if !holdsReadersMarks(string(property.Config)) && !holdsReadersMarks(string(base)) {
 		return
 	}
-	names.readWritten(app, `SELECT [[config]] FROM {{leafen_database_properties}} WHERE [[id]] = {:id} LIMIT 1`, property.ID)
-	property.Config = rawStepsAsStored(app, names, property.Config)
+	stored := names.readWritten(app, `SELECT [[config]] FROM {{leafen_database_properties}} WHERE [[id]] = {:id} LIMIT 1`, property.ID)
+	property.Config = rawStepsAsStored(app, names, stored, property.Config)
 	if property.Base != nil {
 		read := *property.Base
-		read.Config = rawStepsAsStored(app, names, base)
+		read.Config = rawStepsAsStored(app, names, stored, base)
 		property.Base = &read
 	}
 }
@@ -255,8 +252,8 @@ func confirmationAsRead(app core.App, readerID string, asked *interactiveAutomat
 	spelled, words := "", ""
 	for index, span := range read.MessageSpans {
 		spelled += span.Text
-		if reach := searchMentionReach(closer(), span.Mention, span.PageID, ""); reach != mentionOpens {
-			read.MessageSpans[index].Text = unnamedMentionWords(reach, span.Text, true)
+		if reach := searchMentionReach(closer(), span.Mention, span.PageID, "", ""); reach != mentionOpens {
+			read.MessageSpans[index].Text = unnamedMentionWords(reach, true)
 		}
 		words += read.MessageSpans[index].Text
 	}

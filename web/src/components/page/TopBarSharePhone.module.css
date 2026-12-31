@@ -131,6 +131,40 @@
   white-space: nowrap;
 }
 
+/* The row of those given the page from above it, or by its teamspace
+   (SharePhoneGroupRow): a person's, its 40px circle holding a mark. */
+.group {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.groupMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--share-tint);
+  color: var(--icon-secondary);
+  font-size: 18px;
+}
+
+.group svg,
+.groupMark svg {
+  flex: none;
+}
+
+/* How many more there are, under the names of an opened row. */
+.groupMore {
+  margin-block: 0 8px;
+  margin-inline: calc(72px + var(--phone-safe-start, 0px)) calc(20px + var(--phone-safe-end, 0px));
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
 /* "⋯", 26px grey in a 30×28 button. */
 .more {
   display: inline-flex;
@@ -226,6 +260,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Only a workspace's name is cut short; who the link or an invite lets in
+   takes a second line, as on a computer (TopBarShareAccess .generalRow). */
+.general:is([data-share-general-access="web"], [data-share-general-access="invited"]) .generalLabel {
+  white-space: normal;
 }
 
 .generalMore {

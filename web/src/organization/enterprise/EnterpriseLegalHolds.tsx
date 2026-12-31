@@ -18,8 +18,11 @@ import type {
   EnterpriseSettingsSnapshot,
 } from "@/lib/enterpriseSettingsAdapter";
 import { EnterpriseActionFeedback, type EnterpriseActionResult } from "./EnterpriseActionFeedback";
+import { EnterpriseLegalHoldWindow } from "./EnterpriseLegalHoldWindow";
 import own from "./EnterpriseLegalHolds.module.css";
+import type { EvidenceExport } from "./evidenceExport";
 import { EnterpriseScopePicker, type EnterpriseScopeChoice } from "./EnterpriseScopePicker";
+import { displayDate } from "@/lib/displayDate";
 import { joinSentences, listed } from "@/lib/sentenceGap";
 
 // What a hold of each scope keeps from being deleted for good, said as it is made.
@@ -29,8 +32,10 @@ const HOLD_COVERS: Record<LegalHoldScopeKind, string> = {
 };
 
 /** "법적 보존": what is held, and making and ending a hold. */
-export function EnterpriseLegalHolds({ organizationId, busy, result, runAction, service, snapshot }: {
+export function EnterpriseLegalHolds({ organizationId, busy, result, runAction, service, snapshot, evidence }: {
   organizationId: string;
+  /** Making evidence of what a hold keeps, for whoever may search the content. */
+  evidence: EvidenceExport | null;
   busy: string;
   result: EnterpriseActionResult;
   runAction: EnterpriseActionRunner;
@@ -53,10 +58,12 @@ export function EnterpriseLegalHolds({ organizationId, busy, result, runAction, 
     scope.pageIds.length ? t("enterpriseHoldScopePages", { count: scope.pageIds.length }) : "",
   ].filter(Boolean).join(" · ");
   const [creating, setCreating] = useState(false);
+  const [opened, setOpened] = useState("");
+  const openedHold = holds.find((hold) => hold.id === opened);
   useEffect(() => setHolds(snapshot.legalHolds), [snapshot.legalHolds]);
   const release = async (hold: LegalHold) => {
     if (!await confirmAction({
-      message: t("enterpriseHoldReleaseConfirm", { name: hold.name }), detail: t("enterpriseHoldReleaseConfirmDetail"),
+      message: t("enterpriseHoldReleaseConfirm", { name: hold.name }), detail: joinSentences([t("enterpriseHoldReleaseConfirmDetail"), t("enterpriseHoldReleaseComments")]),
       confirmLabel: t("enterpriseRelease"), danger: true,
     })) return;
     const next = await runAction(`hold:${hold.id}`, (context) => service.releaseLegalHold(context, hold.id));
@@ -84,12 +91,18 @@ export function EnterpriseLegalHolds({ organizationId, busy, result, runAction, 
               <td>
                 {/* No status column: a hold in force is what a hold is and says nothing, as a default
                     needs no word; only a released one says so, by its name, as an exception is marked. */}
-                <span className={own.nameLine}>
-                  <strong>{hold.name}</strong>
-                  {hold.status === "active" ? null : <span className={own.releasedTag} data-legal-hold-released>{t("enterpriseHoldStatusReleased")}</span>}
-                </span>
-                {hold.reason ? <span className={local.cellNote}>{hold.reason}</span> : null}
-                <span className={local.cellNote} data-legal-hold-scope>{scopeText(hold)}</span>
+                <button type="button" className={own.open} aria-haspopup="dialog" data-legal-hold-open={hold.id} onClick={() => setOpened(hold.id)}>
+                  <span className={own.nameLine}>
+                    <strong className={own.openName}>{hold.name}</strong>
+                    {hold.status === "active" ? null : <span className={own.releasedTag} data-legal-hold-released>{t("enterpriseHoldStatusReleased")}</span>}
+                  </span>
+                  {hold.reason ? <span className={local.cellNote}>{hold.reason}</span> : null}
+                  <span className={local.cellNote} data-legal-hold-scope>{scopeText(hold)}</span>
+                  <span className={local.cellNote} data-legal-hold-days>{[
+                    t("enterpriseHoldStartedOn", { date: displayDate(hold.createdAt) }),
+                    hold.releasedAt ? t("enterpriseHoldReleasedOn", { date: displayDate(hold.releasedAt) }) : "",
+                  ].filter(Boolean).join(" · ")}</span>
+                </button>
               </td>
               <td className={local.actions}>
                 {hold.status === "active" ? (
@@ -102,7 +115,12 @@ export function EnterpriseLegalHolds({ organizationId, busy, result, runAction, 
           )) : <tr><td colSpan={2} className={local.empty}>{t("enterpriseNoHolds")}</td></tr>}
         </tbody>
       </table>
-      <EnterpriseActionFeedback result={creating ? { ...result, action: "" } : result} actions={["hold:"]} />
+      <EnterpriseActionFeedback result={creating || openedHold ? { ...result, action: "" } : result} actions={["hold:"]} />
+      {openedHold ? (
+        <EnterpriseLegalHoldWindow key={openedHold.id} hold={openedHold} organizationId={organizationId} workspaces={snapshot.workspaces}
+          busy={busy} result={result} runAction={runAction} service={service} evidence={evidence} onClose={() => setOpened("")}
+          onChanged={(changed) => setHolds((current) => current.map((hold) => (hold.id === changed.id ? changed : hold)))} />
+      ) : null}
       {creating ? (
         <HoldDialog organizationId={organizationId} workspaces={snapshot.workspaces} busy={busy === "hold:create"} result={result}
           onClose={() => setCreating(false)}
@@ -163,7 +181,8 @@ function HoldDialog({ organizationId, workspaces, busy, result, onCreate, onClos
           </AppSelect>
         </div>
         <p className={dialogs.dialogNote} data-hold-covers={kind}>{joinSentences([
-          t(HOLD_COVERS[kind]), ...(kind === "page" ? [t("enterpriseHoldCoversMoved")] : []), t("enterpriseHoldCoversNot"),
+          t(HOLD_COVERS[kind]), ...(kind === "page" || kind === "workspace" ? [t("enterpriseHoldCoversMoved")] : []), t("enterpriseHoldCoversNot"),
+          t(kind === "custodian" ? "enterpriseHoldKeepsCommentsPeople" : "enterpriseHoldKeepsComments"), t("enterpriseHoldNotBefore"),
         ])}</p>
         {kind !== "all" ? (
           <EnterpriseScopePicker kind={kind} organizationId={organizationId} workspaces={workspaces} label={t(scopeLabel)}

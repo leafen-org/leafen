@@ -64,7 +64,6 @@
   },
   "noRecentViewers": "Không có người xem nào được xác định trong khoảng thời gian này.",
   "viewersHidden": "Tổ chức của bạn không hiển thị người đã xem; chỉ đếm số lượt xem.",
-  "memberFallback": "Thành viên không gian làm việc",
   "anonymousSummary_other": "Bao gồm {{count}} lượt xem duy nhất ẩn danh mà không có danh tính người xem.",
   "pageIdentifiedHistory": "Hiển thị lịch sử xem của bạn",
   "pageIdentifiedHistoryDescription": "Những người có thể chỉnh sửa trang này sẽ thấy thời điểm bạn xem trang.",

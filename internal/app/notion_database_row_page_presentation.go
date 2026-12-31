@@ -41,6 +41,16 @@ func writeNotionDatabaseRowPagePresentation(
 	if err := enforceDatabaseRowPageLookDLP(app, workspaceID, rowID, presentation.Icon, presentation.Cover); err != nil {
 		return err
 	}
+	looks := []any{}
+	for _, look := range []*string{presentation.Icon, presentation.Cover} {
+		if look != nil {
+			looks = append(looks, *look)
+		}
+	}
+	// A picture elsewhere an agent gives waits for its person, as a page's does (look_picture_files.go).
+	if err := refuseLookGoingOutside(app, rowID, looks...); err != nil {
+		return err
+	}
 	if presentation.Cover != nil {
 		// A database page's cover is its page record's, as a page's is.
 		if utf8.RuneCountInString(*presentation.Cover) > maxPageCoverRunes {

@@ -215,7 +215,8 @@ func authorizeDatabasePageLayout(app core.App, principalID, pageID, dataSourceID
 		return "", err
 	}
 	var workspaceID string
-	err = app.DB().NewQuery(`SELECT [[workspace_id]] FROM {{leafen_data_sources}} WHERE [[id]] = {:id} AND [[page_id]] = {:page}`).
+	err = app.DB().NewQuery(`SELECT [[workspace_id]] FROM {{leafen_data_sources}} AS [[source]]
+		WHERE [[id]] = {:id} AND ` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + ` = {:page}`).
 		Bind(dbx.Params{"id": dataSourceID, "page": pageID}).Row(&workspaceID)
 	if errors.Is(err, sql.ErrNoRows) || err == nil && workspaceID != authorization.Page.GetString("workspace") {
 		return "", errDatabasePageLayoutNotFound

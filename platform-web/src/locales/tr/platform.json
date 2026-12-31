@@ -2,6 +2,7 @@
   "main": {
     "failed": "Bu uygulama açılamadı.",
     "opening": "Açılıyor…",
+    "readying": "Bu uygulama hazırlanıyor…",
     "again": "Tekrar dene",
     "unreachable": "Leafen yanıt vermedi.",
     "app_not_found": "Bu adreste kurulu bir uygulama yok.",
@@ -29,7 +30,13 @@
     "outAnyone": "Dışarı gidenler: bu uygulama, burada gördüklerini internette herhangi bir yere gönderebilir.",
     "outSome": "Dışarı gidenler: bu uygulama, burada gördüklerini yöneticinizin izin verdiği yerlere gönderebilir.",
     "outPlaces": "Dışarı gidenler: bu uygulama, burada gördüklerini şu yerlere gönderebilir.",
-    "outNone": "Dışarı gidenler: hiçbir şey. Bu uygulama, burada gördüklerini sunucunun dışına göndermez.",
+    "outEmails": "Kişilerin e-posta adresleri: bu uygulama, buradaki kişilerin e-posta adreslerini Leafen aracılığıyla şu yerlere göndertebilir; kendisi onları hiç görmez.",
+    "outEmailsSet": "yöneticinizin belirlediği bir yer",
+    "outNone": "Dışarı gidenler: bu uygulama burada gördüklerinin hiçbirini kendiliğinden sunucunun dışına göndermez.",
+    "standsOpen": "Dışarıdaki kişilere zaten açık olan yerlere ({places}) yazdıkları oralarda görülebilir; yazdığı bir bağlantı da biri ona bastığında açılır.",
+    "standsPages": "web'de yayınlanan sayfalar",
+    "standsDrive": "bağlantısı olan herkese açık dosya ve klasörler",
+    "standsMessenger": "konukların veya başka kuruluşların bulunduğu ya da Slack'e bağlı kanallar",
     "button": "Yapabilecekleri",
     "notices": "Bana bildir",
     "location": "Nerede olduğumu bilmesine izin ver",
@@ -100,8 +107,10 @@
   "address": {
     "title": "{app}: adres ekle",
     "lead": "Bu, “{name}” listesine eklenir. Uygulama orada yalnızca işaretlediklerinizi yapar; adı ve adresi görebilir.",
+    "filled": "Bu adresi {app} doldurdu. Kontrol edin ve eklemeden önce doğru olmayanları düzeltin.",
     "name": "Ad",
     "address": "Adres",
+    "goes": "Bağlandığı adres:",
     "hint": "Adres bir yol içeriyorsa uygulama yalnızca onun altına bağlanır. Yalnızca bir portu denetlemek için nas.example.com:22 gibi bir ana makine ve port girin.",
     "label": "Uygulamanın yapabilecekleri",
     "read": "Okuma",
@@ -199,6 +208,18 @@
     "replace": "Geç",
     "keep": "{was} hesabını koru"
   },
+  "server": {
+    "moved": "Bu sunucunun verileri başka bir sunucuya taşındı. Burada yapılan değişiklikler kaydedilmez.",
+    "movedNoAddress": "Bu sunucunun verileri başka bir sunucuya taşındı. Burada yapılan değişiklikler kaydedilmez. Leafen'i verileri devralan sunucunun adresinden açın.",
+    "openMoved": "Yeni sunucuyu aç",
+    "paused": "Bu sunucu şu anda yedekleme konumuna ulaşamıyor ve bekleme sunucusu yerini alabilir; bu nedenle konuma yeniden ulaşana kadar değişiklik kabul etmiyor.",
+    "handingOver": "Bu sunucu şu anda görevini bekleme sunucusuna devrediyor, bu yüzden değişiklik kabul etmiyor.",
+    "standby": "Bu bir bekleme sunucusudur: başka bir sunucuyu izler ve kendi başına değişiklik kabul etmez; çünkü devraldığında hesaplar ve yöneticiler dahil tüm verileri değiştirilir.",
+    "standbyOf": "Bu, {address} sunucusunun bekleme sunucusudur: kendi başına değişiklik kabul etmez; çünkü devraldığında hesaplar ve yöneticiler dahil tüm verileri o sunucununkilerle değiştirilir.",
+    "openPrimary": "Ana sunucuyu aç",
+    "another": "Bu adreste artık başka bir Leafen sunucusu var. Oturumunuz ve henüz kaydedilmemiş olanlar bu cihazda kalır; kendi sunucunuz geri geldiğinde her şey otomatik olarak devam eder.",
+    "anotherGo": "Bu sunucuyu kullan"
+  },
   "guest": {
     "busy": "Şu anda burada çok fazla kişi var. Bir dakika sonra tekrar deneyin.",
     "gone": "Bu bağlantı artık kullanılamıyor. Gönderen kişiden yenisini isteyin.",
@@ -207,14 +228,22 @@
     "unreachable": "Leafen yanıt vermedi. Birazdan tekrar deneyin.",
     "logIn": "Oturum aç",
     "closed": "Şu anda hiç kimse bu bağlantıyla giremez.",
+    "notOnSite": "Bu, şu anda bu web sitesinde açılamıyor.",
     "host": "“{app}” uygulaması, {server} sunucusunda.",
     "hostUnnamed": "“{app}” uygulaması, bu sunucuda.",
-    "contact": "Sorular:"
+    "contact": "Sorular:",
+    "moved": "Bu sayfa yeni bir adrese taşındı.",
+    "openMoved": "Yeni adreste aç",
+    "movedNoAddress": "Bu sayfa yeni bir adrese taşındı. Yeni adresi, size bu bağlantıyı gönderen kişiden isteyin.",
+    "movedLink": "Bu sayfa yeni bir adrese taşındı. Size gönderilen bağlantıyı yeniden açın.",
+    "notNow": "Bu, şu anda burada açılamıyor. Bir süre sonra tekrar deneyin."
   },
   "guests": {
     "letTitle": "{app} uygulamasında davet bağlantılarına izin verilsin mi?",
     "letBody": "Böylece {app} uygulamasını kullanan herkes, hesabı olmayan birinin bir süreliğine uygulamanın odalarından birine girmesini sağlayan bir davet bağlantısı oluşturabilir. Bağlantıyla gelen kişi yalnızca o odaya erişir, Leafen'in hiçbir verisine erişemez.",
     "letBack": "Bunu Sunucu yönetimi → Uygulamalar bölümünden istediğiniz zaman kapatabilirsiniz.",
+    "asksAgain": "Buna izin verirseniz {people} kişiye bir uygulamaya izin verip vermedikleri yeniden sorulur. Her biri yanıt verene kadar uygulama, belirlenen bir saatte veya bir veritabanı değiştiğinde o kişinin adına hiçbir şey yapmaz.",
+    "asksAgainOne": "Buna izin verirseniz 1 kişiye bir uygulamaya izin verip vermediği yeniden sorulur. Yanıt verene kadar uygulama, belirlenen bir saatte veya bir veritabanı değiştiğinde onun adına hiçbir şey yapmaz.",
     "let": "İzin ver ve bağlantıyı oluştur",
     "askTitle": "Davet bağlantıları için yöneticiden izin istensin mi?",
     "askBody": "Bu sunucunun yöneticisi izin verdiğinde {app} davet bağlantıları oluşturabilir.",
@@ -241,6 +270,10 @@
     "body": "Tarayıcınız uygulamanın bunu kopyalamasına izin vermedi. Buradan kopyalayın.",
     "copy": "Kopyala"
   },
+  "shut": {
+    "line": "Sunucu yöneticisi bu uygulama için şunları açmadı:",
+    "close": "Kapat"
+  },
   "needs": {
     "title": "{app} için {other} gerekiyor",
     "not_approved": "Sunucu yöneticisi {app} uygulamasının {other} uygulamasını kullanmasına izin vermedi.",
@@ -251,6 +284,8 @@
     "what": "Orada yapmak üzere olduğu işlem: {action}",
     "let": "İzin ver",
     "letBody": "Böylece {app}, buna kendisi izin veren her kişi için {other} uygulamasını kullanabilir.",
+    "asksAgain": "Buna izin verirseniz {people} kişiye bir uygulamaya izin verip vermedikleri yeniden sorulur. Her biri yanıt verene kadar uygulama, belirlenen bir saatte veya bir veritabanı değiştiğinde o kişinin adına hiçbir şey yapmaz.",
+    "asksAgainOne": "Buna izin verirseniz 1 kişiye bir uygulamaya izin verip vermediği yeniden sorulur. Yanıt verene kadar uygulama, belirlenen bir saatte veya bir veritabanı değiştiğinde onun adına hiçbir şey yapmaz.",
     "manage": "Sunucu yönetimi → Uygulamalar bölümünü aç",
     "ask": "Yöneticiden iste",
     "askBack": "Yönetici yanıt verdiğinde bildirim alırsınız.",
@@ -275,8 +310,10 @@
     "not_declared": "{app} uygulamasının bu sürümü bunu kullanmıyor.",
     "not_approved": "Sunucu yöneticisi bunu açmadı.",
     "not_set": "Sunucu yöneticisi bunun için gerekenleri henüz ayarlamadı.",
+    "other_server": "Bu veriler başka bir sunucuda da bulunabilir, bu yüzden sunucunun yöneticisi karar verene kadar bu iş askıda.",
     "guests": "Bu, hesap olmadan kullanılamaz.",
     "link_room": "Davet bağlantınız sizi yalnızca kendi odasına alır.",
+    "embedded": "Bu, uygulamanın başka bir web sitesinde gösterildiği yerde kullanılamaz.",
     "by_upload": "Bir uygulamanın ekranı kamerayı veya mikrofonu açamaz. Fotoğraf ve videolar siz yüklerken çekilir.",
     "no_camera": "Uygulama ekranı kamerayı veya mikrofonu açamaz.",
     "location_declined": "Bu uygulamanın nerede olduğunuzu bilmemesini seçtiniz. Bunu, başlangıç ekranındaki uygulama simgesinin menüsünde, Yapabilecekleri bölümünden değiştirebilirsiniz.",
@@ -290,6 +327,8 @@
     "other": "Şu anda kullanılamıyor.",
     "open": "Aç",
     "wide": "Bu açıldığında, kişilerin {app} uygulamasına yazdıkları Leafen dışında herhangi bir yere gidebilir ve dışarı giden geri alınamaz.",
+    "asksAgain": "Bunu açarsanız {people} kişiye bir uygulamaya izin verip vermedikleri yeniden sorulur. Her biri yanıt verene kadar uygulama, belirlenen bir saatte veya bir veritabanı değiştiğinde o kişinin adına hiçbir şey yapmaz.",
+    "asksAgainOne": "Bunu açarsanız 1 kişiye bir uygulamaya izin verip vermediği yeniden sorulur. Yanıt verene kadar uygulama, belirlenen bir saatte veya bir veritabanı değiştiğinde onun adına hiçbir şey yapmaz.",
     "openMail": "Sunucu yönetimi → E-posta gönderimi bölümünü aç",
     "wants": "Henüz ayarlanmadı: {names}",
     "serviceOff": "{service} bu sunucuda kapalı.",
@@ -305,12 +344,15 @@
     "openManage": "Uygulamanın yönetimini aç",
     "endpointsShut": "Henüz açılmamış uç noktalar: {names}",
     "endpoint": "{name}: açıldıktan sonra oturum açma gerektirmeden herkese yanıt verir. Gelenleri denetlemek {app} uygulamasına düşer.",
+    "endpointImages": "Görselleri başka web sitelerinde de gösterilebilir.",
+    "endpointFrames": "Sayfaları, içlerinde başka web sitelerini gösterir.",
     "endpointShort": "Ayrıca {address} kısa adresini alır.",
     "endpointOpen": "Herkese aç"
   },
   "parts": {
     "files": "Uygulama dosyaları",
     "units": "Drive'ın departmanları",
+    "people.byEmail": "Kişileri e-postayla bulma",
     "plugins": "Başkalarının yazdığı kod",
     "jobs": "Sonradan yapılan işler",
     "notices": "Bildirimler",
@@ -321,6 +363,7 @@
     "network.hooks": "Webhook'lara gönderme",
     "network.outside": "Harici sayfaları açma",
     "network.relay": "Harici hizmetler",
+    "network.emails": "Kişilerin e-posta adreslerini dışarı gönderme",
     "network.sockets": "Harici hizmetler",
     "network.direct": "Harici hizmetler",
     "network.oauth": "Harici hesaplar",
@@ -333,6 +376,9 @@
     "guests.actions": "Hesabı olmayan kişiler",
     "guests.files": "Hesabı olmayan kişilerin dosyaları",
     "uses.pages": "Sayfalar",
+    "uses.pages.change": "Sayfaları değiştirme",
+    "tables": "Sayfalardaki kendi tabloları",
+    "events": "Kendi tablolarındaki değişikliklerden haberdar olma",
     "uses.messenger": "Mesajlaşma",
     "uses.drive": "Drive",
     "uses.apps": "Diğer uygulamalar",
@@ -355,6 +401,7 @@
   "pick": {
     "title": "{app}: kişileri seç",
     "titleOne": "{app}: kişi seç",
+    "asks": "{app} uygulamasının sözleri",
     "upTo": "En fazla {count} kişi seçebilirsiniz. Uygulamaya yalnızca seçtiğiniz kişiler bildirilir.",
     "find": "Ad veya e-posta adresi",
     "reading": "Aranıyor…",
@@ -369,6 +416,11 @@
     "remove": "Kaldır: {name}",
     "cancel": "İptal",
     "failed": "Kişiler okunamadı."
+  },
+  "share": {
+    "title": "Bağlantıyla paylaş",
+    "close": "Kapat",
+    "failed": "Bu açılamadı. Ağ bağlantınızı kontrol edip tekrar deneyin."
   },
   "manage": {
     "title": "{app}: yönetim",
@@ -592,12 +644,15 @@
     "file_kept": "Bu dosya kopyalanamıyor ya da klasör onu kabul etmiyor.",
     "guest_link_closed": "Şu anda hiç kimse bu bağlantıyla giremez.",
     "guest_link_needed": "Bunu yalnızca size gönderilmiş bir bağlantıyla yapabilirsiniz.",
+    "embedded": "Uygulamanın başka bir web sitesinde gösterildiği yerde oturum açamazsınız.",
     "not_pressed": "Bu yalnızca siz bastıktan sonra çalışır.",
     "too_many_files": "Bir seferde seçilebileceğinden daha fazla dosya seçtiniz.",
     "guest_files_full": "Bu uygulamaya şu anda daha fazla dosya eklenemez.",
     "guest_files_closed": "Şu anda bu uygulamaya dosya yüklenemez.",
     "guest_no_files": "Bu uygulama, hesabı olmayan kişilerden dosya kabul etmiyor.",
     "oauth_closed": "Oturum açma tamamlanmadan kapatıldı.",
-    "too_many_accounts": "Bu uygulamanın alabileceği kadar hesabınız var. Önce birinin bağlantısını kesin."
+    "too_many_accounts": "Bu uygulamanın alabileceği kadar hesabınız var. Önce birinin bağlantısını kesin.",
+    "server_moved": "Sunucu yeni bir adrese taşındı, bu yüzden burada hiçbir şey kaydedilmez.",
+    "server_paused": "Şu anda bu sunucuda hiçbir şey kaydedilemiyor."
   }
 }

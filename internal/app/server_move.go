@@ -57,6 +57,12 @@ type serverMoveCode struct {
 	Secret  string `json:"secret"`
 	Release string `json:"release"`
 	Expires int64  `json:"expires"`
+	// Made is when a code kept open past its hour was made
+	// (workspace_move_in_heard.go).
+	Made int64 `json:"made,omitzero"`
+	// PublicOnly is this server's own word on a code it was given, kept with
+	// it: it is followed to public addresses alone (workspace_move_reach.go).
+	PublicOnly bool `json:"publicOnly,omitzero"`
 }
 
 func encodeServerMoveCode(code serverMoveCode) string {
@@ -275,4 +281,6 @@ func registerServerMoveRoutes(event *core.ServeEvent) {
 	out := serverMoveOutOf(event.App)
 	event.Router.GET(apiRoot+"/admin/server-move/out", out.read)
 	event.Router.POST(apiRoot+"/admin/server-move/out", out.start)
+	event.Router.DELETE(apiRoot+"/admin/server-move/out", out.cancel)
+	out.waitOn()
 }

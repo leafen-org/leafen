@@ -26,6 +26,8 @@ export type PageDuplicationOptions = {
   besideCopies?: readonly string[];
   /** It goes inside a block it is copied with, a toggle pasted say: the copy keeps its name. */
   carried?: boolean;
+  /** It goes into a database as its row, at a place among its rows; what the item copied keeps to itself comes with the answer (leftProperties). */
+  database?: { dataSourceId: string; position: string };
   withoutContent?: boolean; parentId?: string; workspaceId?: string; teamspaceId?: string; toPrivatePages?: boolean;
 };
 
@@ -131,10 +133,11 @@ export async function duplicateNativePage(
     requestId, destinationParentId: "", title: page.title, withoutContent: false, toPrivatePages: true,
   } : {
     requestId,
-    destinationParentId: options.parentId ?? page.parentId,
+    destinationParentId: options.database ? "" : options.parentId ?? page.parentId,
     title: "",
     withoutContent: options.withoutContent === true,
     ...(options.besideCopies?.length ? { besideCopyJobIds: options.besideCopies.slice(0, pageDuplicationBounds.besideCopies) } : {}), ...(options.carried ? { carried: true } : {}),
+    ...(options.database ? { destinationDataSourceId: options.database.dataSourceId, destinationPosition: options.database.position } : {}),
     ...(options.workspaceId && options.workspaceId !== page.workspaceId ? {
       destinationWorkspaceId: options.workspaceId,
       ...(options.teamspaceId ? { destinationTeamspaceId: options.teamspaceId } : {}),

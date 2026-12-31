@@ -187,6 +187,10 @@
   "heldFormTitle": "This form can’t take responses right now.",
   "heldFormBody": "It opens automatically once a change under way in its database is done.",
   "heldNotSent": "Your response couldn’t be sent just now. Everything you wrote is still here, so submit it again in a moment.",
+  "movedFormTitle": "This form moved to another server.",
+  "movedFormBody": "It takes responses at {{host}} now.",
+  "movedFormAsk": "Ask whoever made the form for its new address.",
+  "movedFormOpen": "Open on the new server",
   "closedFormTitle": "The form is no longer open, or it was deleted.",
   "closedFormBody": "If this seems wrong, ask the person who owns the form.",
   "invalidAnswer": {

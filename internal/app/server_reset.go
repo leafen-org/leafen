@@ -23,7 +23,10 @@ import (
 // Before anything goes the server backs itself up whole, through the same
 // snapshot a scheduled backup writes, into a folder of its own beside the
 // data that the reset leaves alone (serverResetBackupRoot); one kept, the
-// newest reset's, which "restore" on the same page brings back. The reset
+// newest reset's, which "restore" on the same page brings back. While a legal
+// hold is in force in it, its organizations' or a service's, a server isn't
+// reset, as asked for and as the start that would do it (server_legal_holds.go).
+// The reset
 // itself is a restore's next start (backup_restore_in_app.go): the server
 // starts again, the reset's part of the data folder goes aside, the data
 // starts afresh, and what stays is carried over from what went aside
@@ -35,6 +38,8 @@ const (
 	// the backup made before the last reset.
 	serverResetBackupFolder = "server-reset"
 	serverResetPath         = "/admin/server-reset"
+	// serverResetErases begins the refusal of one while a legal hold is in force.
+	serverResetErases = "Resetting this server would erase"
 )
 
 func registerServerResetRoutes(event *core.ServeEvent) {
@@ -71,6 +76,14 @@ func readServerReset(event *core.RequestEvent) error {
 			return apiErrorFrom(event, http.StatusInternalServerError, errorCodeAdministratorReadFailed, "Couldn't read the account's login.", err)
 		}
 		state.Password, state.Passkey, state.NameOnly, state.PasskeyElsewhere = ways.password, ways.passkey, ways.signedInAlone(), ways.passkeyElsewhere()
+	}
+	holds, err := legalHoldsIn(event.Request.Context(), event.App.DataDir())
+	if err != nil {
+		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeAdministratorReadFailed, "Couldn't read this server's legal holds.", err)
+	}
+	// Which they are is the owner's to know, whom they keep from resetting it.
+	if state.HoldCount = len(holds); state.Owner {
+		state.Holds = legalHoldsListed(holds)
 	}
 	settings, err := loadAdministratorSettings(event.App)
 	if err != nil {
@@ -110,6 +123,9 @@ func serverResetBackupOf(dataDir string) (administratorScheduledBackupSnapshot, 
 func requestServerReset(event *core.RequestEvent) error {
 	owner, ok, err := serverResetOwner(event)
 	if !ok {
+		return err
+	}
+	if refused, err := refuseWhileServerHeld(event, serverResetErases, true); refused {
 		return err
 	}
 	input := administratorServerResetInput{}

@@ -1,7 +1,7 @@
 /* A phone's "멤버 추가": a whole screen on the sheet ground under a 44px head —
    blue "취소" at its start, the title (16/600) in the middle, blue "초대" at
-   its end, a line under it — then the search across, its words 17px on the
-   raised ground 10px down and 9px in, a line under it; 28px on, "사용 권한
+   its end — then the search, the line whole between its own two
+   (TouchInviteField); 28px on, "사용 권한
    수준" (15/500 grey, 16px in, 8px over) over a 45px raised row of the role,
    16px words 16px in, lines over and under it. Leafen's own "이름으로 초대"
    stands 28px under that as a row of its own. */
@@ -56,30 +56,6 @@
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.search {
-  position: relative;
-  flex: none;
-  box-sizing: border-box;
-  min-height: 44px;
-  padding-block: 10px 4px; padding-inline: calc(9px + var(--phone-safe-start, 0px)) calc(9px + var(--phone-safe-end, 0px));
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--bg-elevated);
-}
-
-.search [data-add-members-field] {
-  min-height: 24px;
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.search [data-add-members-field] input {
-  height: 24px;
-  font-size: 17px;
-  line-height: 20px;
 }
 
 .part {

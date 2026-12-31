@@ -74,8 +74,7 @@ export function AccountSecurityNotices({ share, at }: { share: AccountSecuritySh
 
 /**
  * A wider touch screen's 기본 설정 shares the account's security for its own
- * password and passkey rows under its theme's head, which keeps them under
- * 계정 too; a phone's long screen shares its one already.
+ * password and passkey rows; a phone's long screen shares its one already.
  */
 export function AccountTouchSignInShare({ session, onSession, children }: {
   session: Session;
@@ -88,15 +87,15 @@ export function AccountTouchSignInShare({ session, onSession, children }: {
   return <AccountSecurityShareProvider session={session} onSession={onSession} phonePlaces>{children}</AccountSecurityShareProvider>;
 }
 
-/** A touch screen's password and passkey rows, at the top of its preferences. */
+/** A touch screen's password and passkey rows, at the top of its preferences under the head a desktop's account has them under. */
 export function AccountPhoneSignInRows({ session }: { session: Session }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const share = useAccountSecurityShare();
   if (!share?.phonePlaces) return null;
   return (
-    <section className={styles.section} role="region" aria-label={t("backupSignInTitle")} data-account-sign-in
+    <section className={styles.section} role="region" aria-label={t("navAccountSecurity")} data-account-sign-in
       onClickCapture={() => share.setNoticesAt("sign-in")}>
-      <div className={styles.sectionTitle}>{t("backupSignInTitle")}</div>
+      <div className={styles.sectionTitle}>{t("navAccountSecurity")}</div>
       <AccountSecurityNotices share={share} at="sign-in" />
       <AccountPasswordSection session={session} security={share.security} onOpenChange={share.setActionOpen} addPasskey={share.passkeyAdd}
         emailBelow />

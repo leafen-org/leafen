@@ -11,6 +11,7 @@
   "codeTitle": "Itabi ang recovery code na ito",
   "codeLoading": "Ginagawa ang recovery code…",
   "codeKept": "Ini-save ko ang code na ito sa ibang lugar, hindi sa server na ito",
+  "codeRemade": "Samantala, pinalitan sa ibang lugar ang recovery code, kaya gumawa ng bago. Itapon ang nauna mong nakita, at itabi ang ipinapakita ngayon.",
   "show": "Ipakita",
   "showNote": "Sa iyo lang ito ipapakita, ngayon lang. Hindi ito nakikita ng agent mo.",
   "ended": "Tapos na ito. Hilingin sa agent mo na ihanda itong muli.",

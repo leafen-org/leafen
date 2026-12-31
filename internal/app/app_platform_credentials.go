@@ -65,8 +65,8 @@ type appManifestCredentialField struct {
 func appCredentialProblems(manifest appManifest, add func(string, ...any)) {
 	declared := map[string]bool{}
 	for _, credential := range manifest.Credentials {
-		if !appKeyPattern.MatchString(credential.Key) || declared[credential.Key] {
-			add("credentials key %q is invalid or repeated", credential.Key)
+		if problem := appKeyProblem(credential.Key, declared[credential.Key]); problem != "" {
+			add("credentials key %q %s", credential.Key, problem)
 		}
 		declared[credential.Key] = true
 		if len(credential.Name) == 0 {
@@ -77,8 +77,11 @@ func appCredentialProblems(manifest appManifest, add func(string, ...any)) {
 		}
 		fields := map[string]bool{}
 		for _, field := range credential.Fields {
-			if !appKeyPattern.MatchString(field.Key) || fields[field.Key] || len(field.Name) == 0 {
-				add("credentials %q field %q is invalid, repeated or unnamed", credential.Key, field.Key)
+			if problem := appKeyProblem(field.Key, fields[field.Key]); problem != "" {
+				add("credentials %q field key %q %s", credential.Key, field.Key, problem)
+			}
+			if len(field.Name) == 0 {
+				add("credentials %q field %q needs a name", credential.Key, field.Key)
 			}
 			fields[field.Key] = true
 		}

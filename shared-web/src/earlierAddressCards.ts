@@ -4,6 +4,7 @@
 // keeps there hasn't gone, so it stays there (sendsFirst.ts); at the new one,
 // that something was left at the earlier one (leftAtEarlier.ts). They ask
 // nothing and stop nothing: no cover, no focus taken.
+import { makeRoomOver } from "./cardRoom";
 import { closeMark } from "./closeMark";
 import { standCard } from "./languageKnown";
 import { wordsFrom } from "./sharedWords";
@@ -61,7 +62,7 @@ export function saysWhatStays<Part extends "pages" | "messenger" | "drive" | "of
       ...parts.map((part) => ({ said: words("opens").replace("{{part}}", words(part)), press: () => window.location.assign(opens[part]) })),
       { said: words("goOn"), press: goOn },
     ], { said: words("dismiss"), press: () => { putAway = true; away(); } });
-  });
+  }, makeRoomOver);
   return away;
 }
 
@@ -73,5 +74,5 @@ export function saysWhatWasLeftAt(address: string, open: (() => void) | null, fo
   return standCard((language) => {
     const words = wordsIn(language), line = words(open ? "left" : "leftInApp").replace("{{address}}", new URL(address).host);
     return card(language, line, open ? [{ said: words("openEarlier"), press: open }] : [], { said: words("dismiss"), press: forget });
-  });
+  }, makeRoomOver);
 }

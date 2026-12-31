@@ -185,6 +185,12 @@
   "sortCheckedToUnchecked": "Isih ditanda → tidak ditanda",
   "propertyAccess": "Akses sifat",
   "propertyAccessRestricted": "Akses terhad",
+  "propertyGivesAccess": {
+    "edit": "Sesiapa yang dinamakan dalam {{property}} boleh mengedit halaman itu.",
+    "comment": "Sesiapa yang dinamakan dalam {{property}} boleh melihat halaman itu dan memberi komen padanya.",
+    "view": "Sesiapa yang dinamakan dalam {{property}} boleh melihat halaman itu.",
+    "waits": "Sesetengah orang yang sudah dinamakan masih menunggu pemilik ruang kerja membuka halaman mereka."
+  },
   "propertyNoAccess": "Tiada akses",
   "typeTips": {
     "rich_text": "Teks yang boleh diformatkan. Baik untuk ringkasan, nota dan penerangan.",

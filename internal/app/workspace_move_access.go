@@ -27,6 +27,7 @@ type workspaceMoveAccess struct {
 	Teamspaces  []workspaceMoveTeamspaceMember `json:"teamspaces,omitempty"`
 	Links       []workspaceMoveLink            `json:"links,omitempty"`
 	Sites       []workspaceMoveSite            `json:"sites,omitempty"`
+	Forms       []workspaceMoveForm            `json:"forms,omitempty"`
 	// What keeps people from pages and values (workspace_move_page_limits.go).
 	PageRoles      []workspaceMovePlaceRoles     `json:"pageRoles,omitempty"`
 	Unlinks        []string                      `json:"unlinks,omitempty"`
@@ -38,7 +39,7 @@ type workspaceMoveAccess struct {
 	Owners            []string                        `json:"owners,omitempty"`
 	// Applied is set once the shares went in, so a job run again skips them.
 	Applied bool `json:"applied,omitempty"`
-	// File holds all of it but Links and Sites, which the moved workspace's
+	// File holds all of it but Links, Sites and Forms, which the moved workspace's
 	// summary reads, where the old server sent it apart; the lists above
 	// are an older job's or an older server's.
 	File *workspaceMoveAccessFile `json:"file,omitempty"`
@@ -51,6 +52,8 @@ type workspaceMovePermission struct {
 	PrincipalType string `db:"principal_type" json:"principalType"`
 	PrincipalID   string `db:"principal_id" json:"principalId,omitempty"`
 	Role          string `db:"role" json:"role"`
+	// MakesPages lets a database's readers make pages in it (share_page_making.go).
+	MakesPages bool `db:"makes_pages" json:"makesPages,omitempty"`
 }
 
 type workspaceMoveTeamspaceMember struct {
@@ -104,6 +107,8 @@ func collectWorkspaceMoveAccess(app core.App, workspaceID string) (workspaceMove
 			access.Links = append(access.Links, *line.Link)
 		case line.Site != nil:
 			access.Sites = append(access.Sites, *line.Site)
+		case line.Form != nil:
+			access.Forms = append(access.Forms, *line.Form)
 		}
 		return nil
 	}); err != nil {
@@ -112,12 +117,19 @@ func collectWorkspaceMoveAccess(app core.App, workspaceID string) (workspaceMove
 	return access, nil
 }
 
-// collectWorkspaceMovePublicPages reads the pages public on the old server.
+// collectWorkspaceMovePublicPages reads the pages public on the old server,
+// and the forms open to the web there.
 func collectWorkspaceMovePublicPages(app core.App, workspaceID string, access *workspaceMoveAccess) error {
 	if err := app.DB().NewQuery(`
 		SELECT [[root_page_id]] AS page_id, [[expires_at]] AS expires_at FROM {{leafen_public_share_links}}
 		WHERE [[workspace_id]] = {:workspace} AND [[web_enabled]] = 1 ORDER BY [[root_page_id]]`).
 		Bind(dbx.Params{"workspace": workspaceID}).All(&access.Links); err != nil {
+		return err
+	}
+	if err := app.DB().NewQuery(`
+		SELECT [[page_id]], [[view_id]] FROM {{leafen_form_links}}
+		WHERE [[workspace_id]] = {:workspace} AND [[enabled]] = 1 AND [[audience]] = {:web} ORDER BY [[page_id]], [[view_id]]`).
+		Bind(dbx.Params{"workspace": workspaceID, "web": formAudienceWeb}).All(&access.Forms); err != nil {
 		return err
 	}
 	return app.DB().NewQuery(`
@@ -149,12 +161,31 @@ func applyWorkspaceMoveAccess(app core.App, workspaceID, ownerID string, access 
 	now := time.Now().UTC().UnixMilli()
 	rules := newWorkspaceMoveRulesIn(app, workspaceID, ownerID, people, now)
 	from, shares, read, ruled, done := int64(0), 0, int64(0), false, true
+	waiting := []workspaceMoveOwnSettings{}
 	if access.File != nil {
 		from = access.File.Offset
 	}
 	err = eachWorkspaceMoveAccessLine(app.DataDir(), access, from, func(line workspaceMoveAccessLine, next int64) (bool, error) {
 		if access.File != nil {
 			read, access.File.Offset = next-from, next
+		}
+		if err := applyWorkspaceMoveImport(app, workspaceID, line, paired); err != nil {
+			return false, err
+		}
+		if len(line.Identities) > 0 {
+			shares += len(line.Identities) / 10
+			if err := rules.identities(line.Identities); err != nil {
+				return false, err
+			}
+		}
+		if line.OwnSettings != nil {
+			// A line's places go in at once, each far cheaper than a share.
+			shares += 1 + len(line.OwnSettings.Places)/10 + len(line.OwnSettings.Requests)
+			if len(line.OwnSettings.Requests) > 0 {
+				waiting = append(waiting, *line.OwnSettings)
+			} else if err := rules.ownSettings(*line.OwnSettings); err != nil {
+				return false, err
+			}
 		}
 		if line.Permission != nil {
 			shares++
@@ -189,6 +220,12 @@ func applyWorkspaceMoveAccess(app core.App, workspaceID, ownerID string, access 
 	if err == nil && done {
 		err = rules.finish()
 	}
+	// What people wait for is asked once all that opens the pages is in.
+	for _, settings := range waiting {
+		if err == nil {
+			err = rules.ownSettings(settings)
+		}
+	}
 	return done, err
 }
 
@@ -218,14 +255,15 @@ func applyWorkspaceMoveShare(app core.App, workspaceID, ownerID string, share wo
 	// person's private page, and the share is what opens it to them.
 	result, err := app.DB().NewQuery(`
 		INSERT INTO {{leafen_page_permissions}}
-			([[id]],[[workspace_id]],[[page_id]],[[principal_type]],[[principal_id]],[[role]],[[created_by]],[[created_at]],[[updated_at]])
-		SELECT {:id},{:workspace},[[id]],{:type},{:principal},{:role},{:owner},{:now},{:now}
+			([[id]],[[workspace_id]],[[page_id]],[[principal_type]],[[principal_id]],[[role]],[[makes_pages]],[[created_by]],[[created_at]],[[updated_at]])
+		SELECT {:id},{:workspace},[[id]],{:type},{:principal},{:role},{:makesPages},{:owner},{:now},{:now}
 		FROM {{leafen_pages}} WHERE [[id]] = {:page} AND [[workspace]] = {:workspace}
 			AND NOT ({:type} = 'user' AND ([[private_owner_id]] = {:principal} OR ({:principal} = {:owner} AND [[teamspace_id]] != '')))
 			AND ({:type} != 'group' OR ` + workspaceMoveGroupHere("{:principal}") + `)
 		ON CONFLICT ([[page_id]],[[principal_type]],[[principal_id]]) DO NOTHING`).
 		Bind(dbx.Params{"id": security.RandomString(15), "workspace": workspaceID, "page": share.PageID,
-			"type": share.PrincipalType, "principal": principal, "role": share.Role, "owner": ownerID, "now": now}).
+			"type": share.PrincipalType, "principal": principal, "role": share.Role, "owner": ownerID, "now": now,
+			"makesPages": share.MakesPages && sharePageMakingRole(share.Role)}).
 		Execute()
 	if err != nil || share.PrincipalType != "email" {
 		return err
@@ -273,11 +311,13 @@ func (r *durableJobRunner) applyWorkspaceMoveAccessTurn(job storedJob, payload w
 
 // workspaceMovedSummary is what the new server offers once a moved workspace
 // is in: the people who weren't paired with an account here, to invite, and
-// the pages that were public there, to turn on again here.
+// the pages that were public there and the forms open to the web there, to
+// turn on again here.
 type workspaceMovedSummary struct {
 	People []workspaceMovedPerson `json:"people"`
 	Links  []workspaceMovedPage   `json:"links"`
 	Sites  []workspaceMovedPage   `json:"sites"`
+	Forms  []workspaceMovedForm   `json:"forms"`
 }
 
 type workspaceMovedPerson struct {
@@ -294,7 +334,7 @@ type workspaceMovedPage struct {
 // last move's finished job, its pages named as its reader reads them; nil
 // when the workspace didn't move here.
 func readWorkspaceMovedSummary(app core.App, readerID, workspaceID string) *workspaceMovedSummary {
-	summary := workspaceMovedSummary{People: []workspaceMovedPerson{}, Links: []workspaceMovedPage{}, Sites: []workspaceMovedPage{}}
+	summary := workspaceMovedSummary{People: []workspaceMovedPerson{}, Links: []workspaceMovedPage{}, Sites: []workspaceMovedPage{}, Forms: []workspaceMovedForm{}}
 	// dropped read: what a moved workspace's screen shows only; unread, it
 	// lists none of the people left to invite. Each one's account is found by
 	// the accounts' lowered-address index (the kept address lowered already,
@@ -347,8 +387,9 @@ func readWorkspaceMovedSummary(app core.App, readerID, workspaceID string) *work
 				summary.Sites = append(summary.Sites, workspaceMovedPage{PageID: site.PageID, Title: value})
 			}
 		}
+		summary.Forms = workspaceMovedForms(app, workspaceID, payload.MoveAccess.Forms)
 	}
-	if len(summary.People)+len(summary.Links)+len(summary.Sites) == 0 {
+	if len(summary.People)+len(summary.Links)+len(summary.Sites)+len(summary.Forms) == 0 {
 		return nil
 	}
 	names := newListedNames()

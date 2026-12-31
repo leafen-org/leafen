@@ -65,8 +65,8 @@ func answeredAsListed(
 // answerCommentAsListed sets on a comment answered for a change (record, on
 // target), once the change is committed, what the list reads of it from its
 // page's text as attachCommentListDetails does: whether its discussion lost
-// what it was left on, the block its words stand in now, and its quote as
-// the reader (actorID) reads it. The app puts it in its list in place of
+// what it was left on, the block its words stand in now, and its quote and
+// its words as the reader (actorID) reads them. The app puts it in its list in place of
 // the one listed. The change sets within its write what it wrote
 // (attachCommentDetail: reactions, the reader's state of the thread); the
 // page's text is read here, in a read snapshot of its own, so the write
@@ -87,6 +87,7 @@ func answerCommentAsListed(app core.App, actorID string, target nativeCommentTar
 		}
 		return originals.quotesAsRead(txApp, actorID, records)
 	})
+	commentsAsRead(app, actorID, records)
 	if err == nil {
 		*record = records[0]
 	}
@@ -99,6 +100,14 @@ func answerCommentAsListed(app core.App, actorID string, target nativeCommentTar
 // block is listed there, its replies with it.
 func commentListOriginals(app core.App, rows []storedComment, records []commentRecord) (*notionCommentOriginals, error) {
 	originals := &notionCommentOriginals{}
+	if err := originals.list(app, rows, records); err != nil {
+		return nil, err
+	}
+	return originals, nil
+}
+
+// list is commentListOriginals with the pages' texts read so far.
+func (originals *notionCommentOriginals) list(app core.App, rows []storedComment, records []commentRecord) error {
 	lost := map[string]int{}
 	for index, row := range rows {
 		if row.ParentID != "" || index >= len(records) {
@@ -110,7 +119,7 @@ func commentListOriginals(app core.App, rows []storedComment, records []commentR
 		}
 		gone, err := originals.deleted(app, row)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		records[index].OriginalGone = gone
 		if gone {
@@ -119,7 +128,7 @@ func commentListOriginals(app core.App, rows []storedComment, records []commentR
 	}
 	moved, err := originals.wordsStandingElsewhere(app, rows, records, lost)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if len(moved) > 0 {
 		for index, row := range rows {
@@ -130,7 +139,7 @@ func commentListOriginals(app core.App, rows []storedComment, records []commentR
 			}
 		}
 	}
-	return originals, nil
+	return nil
 }
 
 // wordsStandingElsewhere are the first blocks, in the page's order, holding

@@ -21,8 +21,9 @@ import type { DatabaseStarterCreationChoice, AddRootPageDetails } from "@/lib/da
 import { authenticatedProductErrorMessage } from "@/lib/authenticatedProductErrors";
 import { useClosedForLink } from "@/lib/productWindows";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
-import { onceHeldRests } from "@/lib/heldInPlace";
+import { onceHeldRests, ownsHeldWords } from "@/lib/heldInPlace";
 import { makesPrivatePages } from "@/lib/privatePlaces";
+import { movedNow, refusedAsMoved } from "@/lib/movedWorkspace";
 
 import { AddPageSearchList, type AddPageKind as Kind, type AddPageSearchListKeys } from "./AddPageSearchList";
 import { AddPagePlaceButton, AddPagePlaceChooser } from "./AddPagePlace";
@@ -46,7 +47,9 @@ export function AddPageWindowHost({ teamspaces, workspace, onCreateRootPage, onO
   previewAuthor?: DatabaseStarterAuthor;
 }) {
   const request = useAddPageWindowRequest();
-  if (!request) return null;
+  // Nothing is added to a workspace moved to another server: said, the window doesn't open.
+  useLayoutEffect(() => { if (request && refusedAsMoved(workspace?.id)) closeAddPageWindow(); }, [request, workspace?.id]);
+  if (!request || movedNow(workspace?.id)) return null;
   return (
     <AddPageWindow request={request} teamspaces={teamspaces} canAddPrivate={makesPrivatePages(workspace)} onClose={closeAddPageWindow}
       loadDatabaseSources={workspace?.guest ? undefined : loadDatabaseSources} previewAuthor={previewAuthor} onCreate={(place, database, title, databaseChoice) => {
@@ -128,7 +131,11 @@ export function AddPageWindow({ request, teamspaces, canAddPrivate, onCreate, on
     onEscape: () => { if (!busy) onClose(); },
   });
   // What is typed from the press that opened it on finds as it is typed, and the field takes the focus as it rests (heldInPlace.ts).
-  useLayoutEffect(() => { if (holdingTyping()) onceHeldRests(() => searchRef.current, () => searchRef.current?.focus({ preventScroll: true }), setQuery); }, []);
+  useLayoutEffect(() => {
+    if (!holdingTyping() || !searchRef.current) return;
+    ownsHeldWords(searchRef.current, { names: setQuery, stay: true });
+    onceHeldRests(() => searchRef.current, () => searchRef.current?.focus({ preventScroll: true }));
+  }, []);
   // A link going to a place here closes it as Escape does (closeWindowsForLink), unless it is making a page.
   useClosedForLink(() => { if (!createWork.current) onClose(); });
   const title = query.trim();

@@ -6,6 +6,8 @@ import { giveFocusBack } from "@/lib/focusGiveBack";
 import type { PropertyType } from "@/lib/types";
 import type { NewPropertySource } from "./tableAddPropertyModel";
 import { DotsHorizontal, Plus } from "../icons";
+import { useSidebarLayout } from "@/components/shell/AppShell";
+import { TableNewPropertySheet } from "./TableNewPropertySheet";
 import { TablePropertyTypeList, useTablePropertyTypeChoice } from "./TablePropertyTypeChoices";
 import styles from "./TableAddProperty.module.css";
 import { PropertyIcon } from "./PropertyIcon";
@@ -25,7 +27,8 @@ import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 // goes back to "+", with the keyboard's ring only when keys closed it: a
 // press leaves none, and the next key draws one with no tip. "+ 속성 추가" in
 // words gives way to "+ ⋯" as the property is made, and the focus stays on
-// the page then, with no ring on "+".
+// the page then, with no ring on "+". On a touch screen wider than a phone it
+// opens a sheet instead (TableNewPropertySheet), "+" and "⋯" staying as they are.
 
 // The new cell scrolls into sight within the table's own sideways scroll,
 // leaving the page where it is: its end 20px in from the table's, its left
@@ -52,13 +55,14 @@ export function TableAddProperty({ onAdd, omit, idSource, onMore, labeled = fals
 }) {
   const { t } = useTranslation("tableView");
   const [open, setOpen] = useState(false);
+  const sheet = useNewColumnSheet(), boxed = open && !sheet;
   const cellRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!boxed) return;
     revealInTable(cellRef.current);
-  }, [open]);
+  }, [boxed]);
 
   // Once the property made shows as a column, the table rolls on to its end,
   // showing it and "+" after it. "+" takes the focus back where it has come
@@ -96,14 +100,14 @@ export function TableAddProperty({ onAdd, omit, idSource, onMore, labeled = fals
   });
   useEffect(() => () => { window.clearTimeout(focusAfterAdd.current); window.cancelAnimationFrame(revealWait.current); }, []);
 
-  function finish(chosen: TableNewPropertyChoice | null) {
+  function finish(chosen: TableNewPropertyFinish) {
     setOpen(false);
     if (!chosen) {
       giveFocusBack({ to: buttonRef.current });
       return;
     }
     revealAfterAdd.current = cellRef.current?.offsetLeft ?? null;
-    onAdd(chosen.type, chosen.name, chosen.icon);
+    if (chosen !== "made") onAdd(chosen.type, chosen.name, chosen.icon);
     if (labeled) return;
     // Where no column comes (a relation's database still to choose, the
     // change refused), "+" takes it back all the same.
@@ -117,12 +121,12 @@ export function TableAddProperty({ onAdd, omit, idSource, onMore, labeled = fals
   // was a second "속성 추가" whose middle is its "⋯", so pressing it by that
   // name opened "속성 표시 또는 숨기기".
   return (
-    <div ref={cellRef} className={styles.cell} role="columnheader" data-table-add-property data-open={open || undefined} data-labeled={labeled || undefined}>
-      {open ? null : (
+    <div ref={cellRef} className={styles.cell} role="columnheader" data-table-add-property data-open={boxed || undefined} data-labeled={labeled || undefined}>
+      {boxed ? null : (
         <>
           {/* Their tips go above them. */}
           <button ref={buttonRef} type="button" className={styles.add} aria-label={t("addProperty")} title={labeled ? undefined : t("addProperty")}
-            aria-haspopup="dialog" aria-expanded={false} data-labeled={labeled || undefined} data-tip-side="top" onClick={() => setOpen(true)}>
+            aria-haspopup="dialog" aria-expanded={open} data-labeled={labeled || undefined} data-tip-side="top" onClick={() => setOpen(true)}>
             <Plus size="small" aria-hidden="true" />{labeled ? <span>{t("addProperty")}</span> : null}
           </button>
           {onMore && !labeled ? (
@@ -147,6 +151,15 @@ const NAME_BOX_HEIGHT = 32;
 
 export type TableNewPropertyChoice = { type: PropertyType; name: string; icon?: string };
 
+/** How a new column's box or sheet closes: with a type chosen, with a relation its sheet made ("made"), or with nothing. */
+export type TableNewPropertyFinish = TableNewPropertyChoice | "made" | null;
+
+/** Whether a new column is asked for in a sheet: on a touch screen wider than a phone (TableNewPropertySheet). */
+function useNewColumnSheet() {
+  const { phone, touch } = useSidebarLayout(true);
+  return touch && !phone;
+}
+
 /**
  * A new column's box (at 1280px): over the new column's head from its
  * start, 4px into the header line, the icon button and the name field,
@@ -159,9 +172,14 @@ export type TableNewPropertyChoice = { type: PropertyType; name: string; icon?: 
  * column (tableNewColumn.ts). Choosing a type finishes it
  * with the name typed and the icon chosen; Enter chooses the one marked,
  * which the arrow keys move; the search finds a type by name. Escape or a
- * press elsewhere finishes it with nothing.
+ * press elsewhere finishes it with nothing. On a touch screen wider than a
+ * phone the sheet takes its place (TableNewPropertySheet).
  */
-export function TableNewPropertyBox({ at, element, omit, idSource, marker, onFinish }: {
+export function TableNewPropertyBox({ at, element, ...props }: TableNewPropertyBoxProps) {
+  return useNewColumnSheet() ? <TableNewPropertySheet {...props} /> : <TableNewPropertyWindow at={at} element={element} {...props} />;
+}
+
+type TableNewPropertyBoxProps = {
   /** The new column's start, its far side and the header's top, where it opens. */
   at(): { left: number; right: number; top: number } | null;
   /** What it opens from, which a press on stays inside and whose reading direction it follows. */
@@ -169,8 +187,10 @@ export function TableNewPropertyBox({ at, element, omit, idSource, marker, onFin
   omit?: readonly PropertyType[];
   idSource?: NewPropertySource;
   marker: "data-table-add-property-menu" | "data-table-insert-property";
-  onFinish(chosen: TableNewPropertyChoice | null): void;
-}) {
+  onFinish(chosen: TableNewPropertyFinish): void;
+};
+
+function TableNewPropertyWindow({ at, element, omit, idSource, marker, onFinish }: TableNewPropertyBoxProps) {
   const { t } = useTranslation(["tableView", "emojiPicker"]);
   const [name, setName] = useState("");
   const [icon, setIcon] = useState<string | null>(null);

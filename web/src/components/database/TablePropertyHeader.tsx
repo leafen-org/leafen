@@ -6,7 +6,7 @@ import type { DragReorder } from "@/lib/useDragReorder";
 import { POINTER_REORDER_END } from "@/lib/dragReorderPointer";
 import { HeadInfoMark } from "./headInfoMark";
 import { usePropertyDescriptionTip } from "./PropertyDescriptionTip";
-import { PropertyAccessLock } from "./PropertyAccessMarks";
+import { PropertyAccessKey, PropertyAccessLock } from "./PropertyAccessMarks";
 import { ButtonPropertyHeadMark, buttonPropertyUnfinished } from "./ButtonPropertyHeadMark";
 import { PropertyWarningMark, usePropertyWarningTip } from "./RollupTargetWarning";
 import { propertyWarning, type PropertiesBySource, type PropertyWarning } from "./propertyWarnings";
@@ -15,6 +15,7 @@ import { useDatabaseStructureLocked } from "./databaseStructureLock";
 import { stickyPad, tableColumnMinWidth } from "./tableInteractionModel";
 import { cellLineName, cellOnNamedLine } from "./tableCellLine";
 import styles from "./databaseSheet";
+import { followPress } from "../../../../shared-web/src/followPress";
 import { inlineSign } from "@/lib/readingDirection";
 import { columnWidthAfterKey } from "./columnWidthKeys";
 import { tableColumnWidth } from "./tableViewModel";
@@ -98,7 +99,7 @@ const KeptPropertyHeader = memo(function KeptPropertyHeader({
   const resizeWidth = useRef(width);
   const [previewWidth, setPreviewWidth] = useState<number | null>(null);
   const displayedWidth = previewWidth ?? width;
-  const { description, handlers: tipHandlers, tip } = usePropertyDescriptionTip(property, "above", { warning });
+  const { description, said, handlers: tipHandlers, tip } = usePropertyDescriptionTip(property, "above", { warning });
 
   function beginResize(event: PointerEvent<HTMLDivElement>) {
     if (readOnly) return;
@@ -112,14 +113,14 @@ const KeptPropertyHeader = memo(function KeptPropertyHeader({
       resizeWidth.current = Math.max(tableColumnMinWidth(property.type, startWidth), startWidth + (next.clientX - startX) * sign);
       setPreviewWidth(resizeWidth.current);
     };
-    const finish = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", finish);
-      setPreviewWidth(null);
-      if (resizeWidth.current !== width) onResize(property.id, resizeWidth.current);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", finish, { once: true });
+    followPress({
+      moved: move,
+      released: () => {
+        setPreviewWidth(null);
+        if (resizeWidth.current !== width) onResize(property.id, resizeWidth.current);
+      },
+      givenUp: () => setPreviewWidth(null),
+    });
   }
 
   // A chosen cell stays chosen through a column's move, in its place in the
@@ -167,7 +168,7 @@ const KeptPropertyHeader = memo(function KeptPropertyHeader({
         className={styles.headCellBtn}
         disabled={menuOff}
         aria-label={t("propertyOptionsFor", { name: property.name })}
-        aria-description={[warning, description].filter(Boolean).join(" ") || undefined}
+        aria-description={said}
         onClick={(event) => onOpenMenu(property, event.currentTarget)}
       >
         {/* Its type's icon stays under the pointer, the head only lit, drawn as large as a property
@@ -176,6 +177,7 @@ const KeptPropertyHeader = memo(function KeptPropertyHeader({
           <span className={styles.headGlyphIcon}><PropertyIcon property={property} size="regular" /></span>
         </span>
         <span className={styles.headName} {...ownWords("frame")}>{property.name}</span>
+        <PropertyAccessKey property={property} place="head" />
         <PropertyWarningMark warning={marked === "formulaClosed" ? undefined : marked} place="head" />
         {unfinished ? <ButtonPropertyHeadMark /> : null}
         {property.access?.restricted ? <PropertyAccessLock /> : null}

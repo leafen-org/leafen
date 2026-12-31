@@ -252,6 +252,10 @@ func notionCompatibilityErrorAt(
 		status, code, message, data = notionStopAnswer(event, status, code, message, data)
 		return writeNotionError(event, status, code, message, data, "response", code, cause, position)
 	}
+	// So is a change in a workspace that moved to another server (workspace_moved_answer.go).
+	if answer, answerCode, words := notionWorkspaceMovedSaid(event, status, cause); words != "" {
+		return writeNotionError(event, answer, answerCode, words, nil, "response", code, cause, position)
+	}
 	// So is a page an operation holds for a while (notion_held_page.go).
 	if words := notionHeldBack(event, status, cause); words != "" {
 		// For long, it says why and what frees it (undo_hold_refusals.go); its

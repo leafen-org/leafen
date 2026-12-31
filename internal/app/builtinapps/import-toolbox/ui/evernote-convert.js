@@ -7,8 +7,9 @@
 // note's title and when it was made, so a notebook's next export carries the
 // same migration on.
 
-import { cellSpans, codeLanguage, createBundle, isPicture } from "./bundle.js";
+import { cellSpans, codeLanguage, createBundle, drawnWidth, isPicture, namedContent } from "./bundle.js";
 import { cellLines, cellParts } from "./html-cells.js";
+import { LineRuns, writeLines } from "./line-runs.js";
 import { Losses } from "./losses.js";
 import { md5 } from "./md5.js";
 import { readZip } from "./zip.js";
@@ -126,7 +127,7 @@ class NoteConverter {
   }
 
   idFor(type, content, text) {
-    const key = `${type}\u0000${(text ?? []).map((run) => run.insert).join("")}\u0000${JSON.stringify(content)}`;
+    const key = `${type}\u0000${(text ?? []).map((run) => run.insert).join("")}\u0000${JSON.stringify(namedContent(content))}`;
     const count = this.seen.get(key) ?? 0;
     this.seen.set(key, count + 1);
     return `${this.rowId}-${key15(key)}-${count}`;
@@ -165,6 +166,11 @@ class NoteConverter {
     if (this.styled) this.lose(this.labels.lossTextStyle, this.labels.lossTextStyleWhy, 1, [], "page");
   }
 
+  /** Lines as paragraphs, what each shows right after it. */
+  lines(parts, parentId) {
+    return writeLines(parts, this.losses, (runs) => this.block(parentId, "paragraph", {}, runs), (shown) => this.nodes(shown, parentId));
+  }
+
   async nodes(list, parentId) {
     for (const node of [...list]) await this.node(node, parentId);
   }
@@ -179,8 +185,10 @@ class NoteConverter {
     const tag = node.tagName.toLowerCase();
     const style = node.getAttribute("style") ?? "";
     if (/^h[1-6]$/u.test(tag)) {
-      this.block(parentId, `heading_${Math.min(Number(tag[1]), 4)}`, {}, this.runs(node));
-      return this.nodes(node.querySelectorAll("en-media"), parentId);
+      const own = this.read(node).held();
+      this.block(parentId, `heading_${Math.min(Number(tag[1]), 4)}`, {}, own.runs);
+      await this.nodes(own.shown, parentId);
+      return this.lines(own.rest, parentId);
     }
     switch (tag) {
       case "ul": case "ol": return this.list(node, parentId, tag === "ol", /--en-todo:\s*true/u.test(style));
@@ -189,15 +197,17 @@ class NoteConverter {
         // The first line is the quote's own text; what follows sits in it.
         const lines = [...node.childNodes].filter((child) => child.nodeType === Node.ELEMENT_NODE || child.textContent?.trim());
         const first = lines[0]?.nodeType === Node.ELEMENT_NODE && /^(div|p)$/u.test(lines[0].tagName.toLowerCase()) ? lines[0] : null;
-        const id = this.block(parentId, "quote", {}, first ? this.runs(first) : this.runs(node));
-        await this.nodes((first ?? node).querySelectorAll("en-media"), id);
+        const own = this.read(first ?? node).held();
+        const id = this.block(parentId, "quote", {}, own.runs);
+        await this.nodes(own.shown, id);
+        await this.lines(own.rest, id);
         return first ? this.nodes(lines.slice(1), id) : undefined;
       }
       case "pre": return void this.block(parentId, "code", { language: codeLanguage("") }, [{ insert: node.textContent ?? "" }]);
       case "hr": return void this.block(parentId, "divider", {});
       case "en-media": {
         const hash = node.getAttribute("hash") ?? "";
-        return this.media.has(hash) ? this.mediaBlock(parentId, hash) : this.lose(this.labels.lossMissingMedia, this.labels.lossMissingMediaWhy, 1, [], "last");
+        return this.media.has(hash) ? this.mediaBlock(parentId, hash, drawnWidth(node.getAttribute("width"))) : this.lose(this.labels.lossMissingMedia, this.labels.lossMissingMediaWhy, 1, [], "last");
       }
       case "en-crypt":
         this.lose(this.labels.lossCrypt, this.labels.lossCryptWhy);
@@ -211,24 +221,27 @@ class NoteConverter {
     // A line: a div or p whose content is text; one holding blocks is gone through.
     if (node.querySelector("div, p, ul, ol, table, blockquote, pre, hr, h1, h2, h3, h4, h5, h6, en-crypt")) return this.nodes(node.childNodes, parentId);
     const todo = node.querySelector("en-todo");
-    const text = this.runs(node);
-    if (todo) this.block(parentId, "to_do", { checked: todo.getAttribute("checked") === "true" }, text);
-    else if (text.length) this.block(parentId, "paragraph", {}, text);
-    await this.nodes(node.querySelectorAll("en-media"), parentId);
+    if (!todo) return this.lines(this.read(node).parts(), parentId);
+    const own = this.read(node).held();
+    this.block(parentId, "to_do", { checked: todo.getAttribute("checked") === "true" }, own.runs);
+    await this.nodes(own.shown, parentId);
+    return this.lines(own.rest, parentId);
   }
 
   async list(element, parentId, numbered, todo) {
     for (const item of [...element.children].filter((child) => child.tagName.toLowerCase() === "li")) {
-      const own = document.createElement("div");
+      const own = element.ownerDocument.createElement("div");
       const nested = [];
       for (const child of item.childNodes) {
         if (child.nodeType === Node.ELEMENT_NODE && /^(ul|ol|table)$/u.test(child.tagName.toLowerCase())) nested.push(child);
         else own.appendChild(child.cloneNode(true));
       }
       const checked = /--en-checked:\s*true/u.test(item.getAttribute("style") ?? "");
-      const id = todo ? this.block(parentId, "to_do", { checked }, this.runs(own))
-        : this.block(parentId, numbered ? "numbered_list_item" : "bulleted_list_item", {}, this.runs(own));
-      await this.nodes(own.querySelectorAll("en-media"), id);
+      const { runs, shown, rest } = this.read(own).held();
+      const id = todo ? this.block(parentId, "to_do", { checked }, runs)
+        : this.block(parentId, numbered ? "numbered_list_item" : "bulleted_list_item", {}, runs);
+      await this.nodes(shown, id);
+      await this.lines(rest, id);
       for (const child of nested) await this.node(child, id);
     }
   }
@@ -245,7 +258,7 @@ class NoteConverter {
         const parts = cellParts(cell, "en-media");
         shown.push(...parts.shown);
         blocks += parts.blocks;
-        return cellSpans(this.runs(cellLines(cell)));
+        return cellSpans(this.read(cellLines(cell)).runs());
       });
       while (cells.length < width) cells.push([]);
       this.block(id, "table_row", { cells });
@@ -260,7 +273,7 @@ class NoteConverter {
     await this.nodes(shown, parentId);
   }
 
-  async mediaBlock(parentId, hash) {
+  async mediaBlock(parentId, hash, size = {}) {
     const media = this.media.get(hash);
     this.used.add(hash);
     const content = await this.bundle.file({ id: key15(`media:${hash}`), name: media.name, contentType: media.mime, data: new Blob([media.bytes]) });
@@ -268,18 +281,13 @@ class NoteConverter {
       this.lose(this.labels.lossKept, this.labels.lossKeptWhy, 1, media.name, "last");
       return;
     }
-    this.block(parentId, isPicture(media.name, media.mime) ? "image" : "file", content);
+    this.block(parentId, ...(isPicture(media.name, media.mime) ? ["image", { ...content, ...size }] : ["file", content]));
   }
 
-  /** An element's text as runs, each with its formatting. */
-  runs(element) {
-    const runs = [];
-    const add = (insert, attributes) => {
-      if (!insert) return;
-      const last = runs.at(-1);
-      if (last && JSON.stringify(last.attributes ?? {}) === JSON.stringify(attributes ?? {})) last.insert += insert;
-      else runs.push(attributes && Object.keys(attributes).length ? { insert, attributes } : { insert });
-    };
+  /** An element's words, each with its formatting, and the files its lines show (line-runs.js). */
+  read(element) {
+    const lines = new LineRuns(this.losses);
+    const add = (insert, attributes) => lines.add(insert, attributes);
     const walk = (node, marks) => {
       if (node.nodeType === Node.TEXT_NODE) {
         add((node.textContent ?? "").replace(/\s+/gu, " "), marks);
@@ -288,7 +296,9 @@ class NoteConverter {
       if (node.nodeType !== Node.ELEMENT_NODE) return;
       const tag = node.tagName.toLowerCase();
       if (tag === "br") { add("\n", marks); return; }
-      if (/^(en-media|en-todo|ul|ol|table|style|script)$/u.test(tag)) return;
+      if (tag === "en-media") { lines.show(node); return; }
+      if (/^(ul|ol|table)$/u.test(tag)) { node.querySelectorAll("en-media").forEach((media) => lines.show(media)); return; }
+      if (/^(en-todo|style|script)$/u.test(tag)) return;
       if (tag === "en-crypt") {
         this.lose(this.labels.lossCrypt, this.labels.lossCryptWhy);
         add(this.labels.encrypted, { ...marks, italic: true });
@@ -312,10 +322,6 @@ class NoteConverter {
       for (const child of node.childNodes) walk(child, next);
     };
     walk(element, {});
-    if (runs.length) {
-      runs[0].insert = runs[0].insert.replace(/^\s+/u, "");
-      runs[runs.length - 1].insert = runs[runs.length - 1].insert.replace(/\s+$/u, "");
-    }
-    return runs.filter((run) => run.insert.length > 0);
+    return lines;
   }
 }

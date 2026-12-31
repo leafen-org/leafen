@@ -4,6 +4,7 @@
 // tab being closed asked of its databases, and no more, and what was typed last was in neither. What is put here is
 // taken into the writing before any of that is next read or changed: it is later than what is there of the same entry.
 import type { LetGo } from "./changesLetGo";
+import { asideOf, leftNone } from "./keptAside";
 import { cutOff, freesStores } from "./storesFreed";
 
 export const LEFT_DATABASE = "leafen-written-as-left";
@@ -146,20 +147,22 @@ function quickUnder(begins: string): Left[] {
   return found;
 }
 
+/** Puts these in the database in place of what is there of the same entries, in one go that waits for no answer. */
+export function putBeside(into: IDBDatabase, left: Left[], durability: IDBTransactionDurability = "strict"): IDBTransaction {
+  const writing = into.transaction(LEFT_STORE, "readwrite", { durability }), store = writing.objectStore(LEFT_STORE);
+  for (const one of left) {
+    store.delete(IDBKeyRange.bound(`${one.key}\n`, `${one.key}\n\uffff`));
+    store.put(settled(one), placeOf(one));
+  }
+  writing.commit();
+  return writing;
+}
 /**
  * Puts these in place of what is here of the same entries, in one go that waits for no answer: whether they are here. It
  * throws where the database doesn't take them; without one they go in the quick place alone.
  */
 export function putAsLeft(into: IDBDatabase | null, left: Left[]): boolean {
-  const writing = into?.transaction(LEFT_STORE, "readwrite", { durability: "strict" });
-  if (writing) {
-    const store = writing.objectStore(LEFT_STORE);
-    for (const one of left) {
-      store.delete(IDBKeyRange.bound(`${one.key}\n`, `${one.key}\n\uffff`));
-      store.put(settled(one), placeOf(one));
-    }
-    writing.commit();
-  }
+  const writing = into && putBeside(into, left);
   const quick = putQuick(left, !into);
   if (writing && !quick) untilLanded(writing, left, (one) => putQuickly(settled(one)));
   sayPut(left);
@@ -248,16 +251,31 @@ async function takenIn(left: Left[], opens: Opens, storeName: string): Promise<b
       before.onsuccess = () => {
         // Another page found it too, took it in, and may have changed it since.
         const taken = (before.result ?? []) as string[], fresh = left.filter(({ mark }) => !taken.includes(mark));
-        for (const one of fresh) {
+        // One after another, as two may be of the same entry.
+        const put = ([one, ...others]: Left[]): void => {
+          if (!one) {
+            if (fresh.length) store.put([...taken, ...fresh.map(({ mark }) => mark)].slice(-mostTaken), TAKEN);
+            return transaction.commit?.();
+          }
           // In its place already, and changed there since maybe.
           const there = among[left.indexOf(one)]?.result === one.mark, value = "without" in one ? one.without : one.value;
           if ("without" in one) store.delete(AMONG + one.key);
-          if (there) continue;
-          if (value === undefined) store.delete(one.key);
-          else store.put(value, one.key);
-        }
-        if (fresh.length) store.put([...taken, ...fresh.map(({ mark }) => mark)].slice(-mostTaken), TAKEN);
-        transaction.commit?.();
+          if (there) return put(others);
+          if (value === undefined) {
+            store.delete(one.key);
+            return put(others);
+          }
+          const place = store.get(one.key);
+          place.onsuccess = () => {
+            const at = one.key.lastIndexOf(":") + 1, name = one.key.slice(0, one.key.indexOf(":"));
+            const aside = asideOf(name, one.key.slice(at), place.result, value);
+            if (aside) store.put(place.result, one.key.slice(0, at) + aside);
+            if (leftNone(name, value)) store.delete(one.key);
+            else store.put(value, one.key);
+            put(others);
+          };
+        };
+        put(fresh);
       };
     } catch {
       resolve(false);

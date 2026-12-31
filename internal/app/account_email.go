@@ -110,6 +110,9 @@ func requestAccountEmail(event *core.RequestEvent) error {
 	if !valid {
 		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the email.", accountEmailProblem))
 	}
+	if held, err := heldBeforeOutside(event, goesToMail(email)); held {
+		return err
+	}
 	settings, err := loadAdministratorSettings(event.App)
 	if err != nil {
 		return authEmailDeliveryAPIError(event, "Couldn't send the verification email.", err)

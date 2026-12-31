@@ -31,6 +31,8 @@ func init() {
 	nativeOperationNotes[nativeOperationShape("POST "+appPlatformMyGuestReportPath)] = "Reports one of those guests, as someone " +
 		"using the app does at its screen, for the administrator (reason up to 500 characters); block also ends that guest's " +
 		"session and keeps its address out of the link."
+	nativeOperationNotes[nativeOperationShape("GET "+dataEpochChangePath)] = "Leave page out: only Leafen’s own screen asks about a page here, " +
+		"for the copies a person's device keeps. Read a page itself to know whether you can."
 	upload := fmt.Sprintf("From an MCP connection a file goes up without the connection's key: notion-create-file-upload gives an address "+
 		"for one file of up to %s, to begin sending within %d minutes (curl -F 'file=@<path>' '<upload_url>'), whose file_upload_id is the file's fileId — "+
 		"in a files property by the property's name (notion-update-page, POST /database-rows/{rowId}/page/values) or in a page's file block.",
@@ -45,7 +47,20 @@ func init() {
 	const guestLinks = "stopped is why a link lets no one in right now though it isn't turned off, and is left out of one that does: guestsOff, " +
 		"the organization's settings keep guests out; makerCannotInvite, the account that made it is turned off or may share none of its pages " +
 		"with a guest; noPages, its pages are in the trash. It works again once that is over."
+	const appGrants = "on false turns the app off there and keeps whom it is for; on true turns it on for them again, for everyone where no one was " +
+		"chosen. everyone true gives it to everyone there; userIds and groupIds to them alone."
+	const groupKept = "A workspace owner keeps every group of it; a member keeps the groups they own, those they make among them, " +
+		"and the rest are refused with 403 (GET answers canManage). A company group is changed by no one here."
 	for id, note := range map[string]string{
+		"PUT " + organizationAppGrantSetPath:  appGrants,
+		"PUT " + appPlatformInstallGrantsPath: appGrants,
+
+		"POST /workspaces/{workspaceId}/groups": "Any member but a restricted one makes a group, and is its owner and in it from the first; " +
+			"one a workspace owner makes has no owner, and only workspace owners keep it.",
+		"PATCH /workspaces/{workspaceId}/groups/{groupId}": groupKept + " addOwners and removeOwners, a workspace owner's alone, " +
+			"make people of the group its owners and members again.",
+		"DELETE /workspaces/{workspaceId}/groups/{groupId}": groupKept,
+
 		"PUT /admin/sso/company-groups/{groupId}/members": groupPeople,
 		"DELETE /admin/sso/company-groups/{groupId}":      groupDeleted,
 

@@ -10,7 +10,10 @@ import type { useOptionalProductToast } from "@/lib/productToast";
 import { accessRequestMessage } from "@/lib/accessRequestMessage";
 import { publicMutationService, subjectOf } from "@/lib/publicMutationService";
 import { userErrorText } from "@/lib/settingsErrors";
-import { publicMutationErrorCodes, type PublicMutationInput, type PublicMutationPrincipalOption, type PublicMutationRole, type PublicMutationState } from "@/publicMutationWire.generated";
+import {
+  publicMutationErrorCodes, type PublicMutationInheritedPerson, type PublicMutationInput, type PublicMutationOtherAccess, type PublicMutationPrincipalOption,
+  type PublicMutationRole, type PublicMutationState,
+} from "@/publicMutationWire.generated";
 import type { Session } from "@/types";
 import { inviteStartRole, sharePermissionLabel } from "./TopBarSharePermissionPicker";
 import type { ShareAlreadyShared } from "./TopBarShareInviteField";
@@ -22,6 +25,8 @@ import { readShareLinkedClosed, shareLinkedPagesToRead } from "@/lib/shareLinked
 import { ShareLinkedClosedDialog, useShareLinkedClosedState } from "./ShareLinkedClosedDialog";
 import { typedValues } from "../../../../shared-web/src/typedValues";
 import { listed } from "@/lib/sentenceGap";
+import { alreadyHasWords, useInvitedAbove } from "./shareInvitedAbove";
+import { sharedAboveTitle } from "./TopBarShareInherited";
 
 type Grant = Omit<PublicMutationInput, "requestId" | "expectedRevision">;
 
@@ -34,7 +39,7 @@ const SHARE_MAIL_FOLLOW_MS = 15_000;
  * owns the page's sharing and every change's fence (runMutation); this owns
  * only the invite being written, which a fresh window starts empty again.
  */
-export function useShareInviteDraft({ session, pageId, subject, pageTop, initialInvite, state, stateRef, setBusy, setErrorCode, runMutation,
+export function useShareInviteDraft({ session, pageId, subject, pageTop, initialInvite, state, stateRef, setBusy, setErrorCode, runMutation, alreadyHas, loadInheritedPeople,
   onStatus, toast, phone, inputRef, t }: {
   session: Session; pageId: string; initialInvite: string;
   /** What the window shares: the page, or a database in it (databaseShareSubject). */
@@ -44,6 +49,10 @@ export function useShareInviteDraft({ session, pageId, subject, pageTop, initial
   state: PublicMutationState | null; stateRef: MutableRefObject<PublicMutationState | null>;
   setBusy(next: boolean): void; setErrorCode(next: string): void;
   runMutation(input: Grant): Promise<ShareMutationOutcome>;
+  /** What the last change's one has another way, where that is as much as the share gives or more. */
+  alreadyHas: { readonly current: PublicMutationOtherAccess | undefined };
+  /** Everyone a row of the people from above has, past the ones it was read with. */
+  loadInheritedPeople(pageAboveId: string): Promise<PublicMutationInheritedPerson[]>;
   onStatus: ProductStatusSink; toast: ReturnType<typeof useOptionalProductToast>; phone: boolean;
   inputRef: RefObject<HTMLInputElement | null>; t: ReturnType<typeof useTranslation>["t"];
 }) {
@@ -140,7 +149,8 @@ export function useShareInviteDraft({ session, pageId, subject, pageTop, initial
     // The window went meanwhile.
     if (lookup.current?.signal.aborted) return;
     if (!principals.length) { if (chips.length) { setChips([]); setMessage(""); setOpened(false); } return; }
-    const shared: SelectedPrincipal[] = [], asked: SelectedPrincipal[] = [];
+    const shared: SelectedPrincipal[] = [], asked: SelectedPrincipal[] = [], kept: { label: string; has: PublicMutationOtherAccess }[] = [];
+    const given: SelectedPrincipal[] = [];
     for (const principal of principals) {
       pending.current = principal;
       approval.current = null;
@@ -150,7 +160,12 @@ export function useShareInviteDraft({ session, pageId, subject, pageTop, initial
         principalId: principal.principalId,
         role, inviteMessage: message,
       });
-      if (outcome === "succeeded") { shared.push(principal); continue; }
+      if (outcome === "succeeded") {
+        shared.push(principal);
+        if (alreadyHas.current) kept.push({ label: principal.label || principal.principalId, has: alreadyHas.current });
+        else given.push(principal);
+        continue;
+      }
       // One only an owner may let in is asked of them, the same press going on to the rest.
       const ask = approvalAsked();
       if (!ask || !await askOwners(ask.principal, ask.role)) break;
@@ -164,11 +179,16 @@ export function useShareInviteDraft({ session, pageId, subject, pageTop, initial
     if (asked.length) onStatus(t("topBar:guestInviteRequested", { name: listed(asked.map(({ label, principalId }) => label || principalId)) }), "default");
     if (shared.length) {
       void askLinkedClosed(shared);
+    }
+    // The share gave these nothing they didn't have: that is said, not that it was shared with them.
+    const keptWords = alreadyHasWords(kept, t);
+    if (!given.length && keptWords) onStatus(keptWords, "default");
+    if (given.length) {
       // An invitation whose mail didn't go, or went without its link, says so under it (shareDoneNotice).
-      const notice = shareDoneNotice(shared, stateRef.current, t);
-      if (notice.detail && toast) toast.notify(notice.message, "default", undefined, undefined, notice.detail);
-      else onStatus(notice.detail ? `${notice.message}. ${notice.detail}` : notice.message, "default");
-      said.current = { shared, message: notice.message, detail: notice.detail, until: Date.now() + SHARE_MAIL_FOLLOW_MS };
+      const notice = shareDoneNotice(given, stateRef.current, t), detail = [notice.detail, keptWords].filter(Boolean).join(" ");
+      if (detail && toast) toast.notify(notice.message, "default", undefined, undefined, detail);
+      else onStatus(detail ? `${notice.message}. ${detail}` : notice.message, "default");
+      said.current = { shared: given, message: notice.message, detail: notice.detail, until: Date.now() + SHARE_MAIL_FOLLOW_MS };
     }
     if (shared.length || asked.length) {
       const left = principals.slice(shared.length + asked.length);
@@ -247,7 +267,7 @@ export function useShareInviteDraft({ session, pageId, subject, pageTop, initial
     const { database } = subjectOf(subject);
     try {
       await api.requestGuestInvite(session, pageId, {
-        principalType: principal.principalType, principalId: principal.principalId, role: requested as Exclude<PublicMutationRole, "content_edit">,
+        principalType: principal.principalType, principalId: principal.principalId, role: requested,
         // The note goes to them with the share once an owner approves it.
         ...(message.trim() ? { message: accessRequestMessage(message) } : {}),
         ...(database ? { databaseId: database } : {}),
@@ -275,8 +295,10 @@ export function useShareInviteDraft({ session, pageId, subject, pageTop, initial
   const holderOut = holder && (holder.principalId !== session.user.id || holdsHere) ? holder.principalId : "";
   // Someone from the person's other workspaces comes in as a guest from outside: not offered where those are kept out.
   const outsideKept = state?.guestsAllowed === false || state?.externalEmailAllowed === false;
+  // Whom a page above, or the teamspace's own, gives the page has it already: found, they are listed so with their role.
+  const above = useInvitedAbove(state, Boolean(draft.trim()), loadInheritedPeople);
   const suggestions = matchingPrincipalOptions(offered.filter(option => !(outsideKept && option.colleague && option.guest)),
-    state?.permissions ?? [], draft,
+    [...state?.permissions ?? [], ...above.map(({ person }) => ({ principalType: person.principalType, principalId: person.principalId, principalUserId: person.userId }))], draft,
     phone ? [holderOut] : [session.user.id, holder?.principalId ?? ""], phone ? session.user.id : "", past.holds);
   const query = draft.trim().toLocaleLowerCase();
   // The full access row's person once, as the access list draws them (TopBarShareAccessPanel), where someone holds it.
@@ -292,6 +314,12 @@ export function useShareInviteDraft({ session, pageId, subject, pageTop, initial
       // An address someone joined by is that person, with their face, as the access list's row (principalUserId).
       userId: permission.principalUserId || (permission.principalType === "user" ? permission.principalId : undefined),
       guest: permission.guest, restricted: permission.restricted,
+    })),
+    ...above.filter(({ person }) => !holderId || (person.userId || person.principalId) !== holderId).map(({ group, person }) => ({
+      key: `above:${group.pageId}:${person.principalType}:${person.principalId}`, label: person.label, email: person.email,
+      roleLabel: sharePermissionLabel(person.role, t), isYou: (person.userId || person.principalId) === session.user.id,
+      userId: person.userId || (person.principalType === "user" ? person.principalId : undefined),
+      guest: person.guest, restricted: person.restricted, above: { group, person }, from: t("topBar:inheritedGroup", { title: sharedAboveTitle(group, person) }),
     })),
   ].filter(row => `${row.label} ${row.email}`.toLocaleLowerCase().includes(query));
   // Words that match no one, and no one here already, offer addresses, unless addresses can't be invited at all —

@@ -52,6 +52,10 @@ const (
 
 var errMCPDeviceConnectionMissing = errors.New(errorCodeMCPDeviceConnectionInvalid)
 
+// errMCPDeviceConnectionEnded is one allowed by an agent disconnected before
+// its key was picked up.
+var errMCPDeviceConnectionEnded = errors.New("The agent that allowed this connection was disconnected before its key was picked up. Ask to connect again.")
+
 // asks are counted by their holders (request_limit_holders.go); the tries at a
 // device code or a code, by the bare address.
 type mcpDeviceConnectionLimiter struct {
@@ -95,10 +99,13 @@ type mcpDeviceConnection struct {
 	// The days its person chose for the key as they allowed it; 0 for the
 	// default life (mcp_token_lifetime.go).
 	KeyDays int `db:"key_days"`
+	// The connection whose agent asked its person and allowed it; "" for one
+	// allowed on Leafen's screen.
+	DecidedBy string `db:"decided_by_connection"`
 }
 
 const mcpDeviceConnectionColumns = `[[id]], [[client_name]], [[request_ip]], [[status]], [[created_at]], [[expires_at]], [[polled_at]],
-	[[owner_id]], [[workspace_ids]], [[scope]], [[connection_id]], [[key_days]]`
+	[[owner_id]], [[workspace_ids]], [[scope]], [[connection_id]], [[key_days]], [[decided_by_connection]]`
 
 type mcpDeviceConnectionAskInput struct {
 	Name       string `json:"name" form:"name"`
@@ -308,9 +315,14 @@ func connectAllowedMCPDevice(event *core.RequestEvent, stored mcpDeviceConnectio
 			"Couldn't create the MCP connection.", err)
 	}
 	// An agent connection, for all its person's workspaces (connection_person_rights.go),
-	// whose key lives as long as its person chose as they allowed it.
-	connection := mcpConnectionInput{RequestID: "device:" + stored.ID, ClientName: stored.ClientName,
-		ExpiresIn: mcpTokenLifetimeOfDays(stored.KeyDays)}
+	// or a key kept to the pages they chose (mcp_connection_given_pages.go), which
+	// lives as long as they chose as they allowed it. What can't be read gives nothing.
+	given, err := connectionGivenOf(stored.WorkspaceID)
+	if err != nil {
+		return oauthProtocolErrorFrom(event, http.StatusInternalServerError, "server_error", errorCodeMCPDeviceConnectionFailed,
+			"Couldn't create the MCP connection.", err)
+	}
+	connection := given.connection("device:"+stored.ID, stored.ClientName, mcpTokenLifetimeOfDays(stored.KeyDays))
 	var response mcpDeviceConnectionToken
 	err = event.App.RunInTransaction(func(txApp core.App) error {
 		now := time.Now().UnixMilli()
@@ -328,10 +340,24 @@ func connectAllowedMCPDevice(event *core.RequestEvent, stored mcpDeviceConnectio
 		if err != nil {
 			return err
 		}
+		// One its agent allowed holds only while that agent is connected, however
+		// late this comes (mcp_connection_children.go).
+		if holds, err := connectionLineageHolds(txApp, stored.DecidedBy); err != nil {
+			return err
+		} else if !holds {
+			return errMCPDeviceConnectionEnded
+		}
 		result := completeManualMCPConnection(txApp, stored.OwnerID, connection, requestHash, origin+mcpRoutePath, secret)
 		if result.err != nil {
 			return result.err
 		}
+		if err := noteLetInBy(txApp, mcpConnectionsTable, result.response.ID, stored.DecidedBy); err != nil {
+			return err
+		}
+		if err := passMadeInLogin(txApp, stored.ID, result.response.ID); err != nil {
+			return err
+		}
+		noteMCPConnectionsChanged(txApp, stored.OwnerID)
 		claimed, err := txApp.DB().NewQuery(`UPDATE {{leafen_mcp_device_connections}}
 			SET [[status]] = 'used', [[connection_id]] = {:connection}, [[used_at]] = {:now}, [[used_ip]] = {:ip}
 			WHERE [[id]] = {:id} AND [[status]] = {:status} AND [[connection_id]] = {:previous} AND [[expires_at]] > {:now}`).Bind(dbx.Params{
@@ -353,6 +379,9 @@ func connectAllowedMCPDevice(event *core.RequestEvent, stored mcpDeviceConnectio
 				stored.ClientName)}, mcpAddLinesNamingKey(agentEntryNamesHere(txApp, stored.OwnerID), address, "access_token")...), "\n")}
 		return nil
 	})
+	if errors.Is(err, errMCPDeviceConnectionEnded) {
+		return oauthProtocolError(event, http.StatusBadRequest, "access_denied", errMCPDeviceConnectionEnded.Error())
+	}
 	if errors.Is(err, errMCPDeviceConnectionMissing) {
 		return oauthProtocolError(event, http.StatusBadRequest, "invalid_grant", "This request already gave its key. Ask to connect again for another.")
 	}

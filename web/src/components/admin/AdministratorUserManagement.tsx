@@ -10,11 +10,11 @@ import { DotsHorizontal, Search } from "@/icons/leafen";
 import { SidebarActionMenu } from "@/components/sidebar/SidebarActionMenu";
 import { administratorUserMenuRows } from "./administratorUserMenuRows";
 import { askNextManagers } from "./askNextManagers";
+import { joinSentences } from "@/lib/sentenceGap";
 import { administratorRoleActions } from "./administratorRoleActions";
 import { api } from "../../api";
 import { LeafenApiError } from "../../apiTransport";
-import type { AdministratorAccountCleanup, AdministratorAccountMutation, AdministratorAccountTransferAssignment, AdministratorManagedAccount,
-} from "../../administratorWire.generated";
+import type { AdministratorAccountCleanup, AdministratorAccountMutation, AdministratorManagedAccount } from "../../administratorWire.generated";
 import { waitForDurableJob } from "../../lib/durableJobPolling";
 import type { Session } from "../../types";
 import styles from "./AdministratorSettingsPage.module.css";
@@ -23,15 +23,16 @@ import { confirmAction } from "../ConfirmActionDialog";
 import { useProductToast } from "@/lib/productToast";
 import type { AccountDeviceCode } from "@/authWire.generated";
 import { SettingsSectionTitle } from "@/components/settings/SettingsSectionTitle";
-import { AppSelect } from "@/components/AppSelect";
 import { EmptyLineReadFailed } from "@/components/settings/SettingsRowNotice";
 import { administratorErrorCodes } from "../../administratorWire.generated";
 import { AdministratorAccountDevices } from "./AdministratorAccountDevices";
 import { AdministratorDeviceCode } from "./AdministratorDeviceCode";
 import { AdministratorAccountCreate } from "./AdministratorAccountCreate";
+import { AdministratorAccountCleanupPanel, assignmentKey, mergeAssignments } from "./AdministratorAccountCleanupPanel";
 import { accountPlaces } from "./administratorAccountPlaces";
 import { accountChangedMeanwhile, accountError, noticeKeptAccount, serverOwnerRefusal } from "./administratorAccountFailures";
 import { useAccessRevision } from "@/lib/workspaceChangeCheck";
+import { onServerSettingsChangedElsewhere } from "@/lib/serverSettingsEvents";
 import { ownWords } from "@/lib/textDirection";
 
 type DirectoryLoad = {
@@ -96,7 +97,7 @@ export function AdministratorUserManagement({ session, asked }: { session: Sessi
   // What an action said goes in a toast: a line
   // above the list pushed it down 38px and stayed. A taken email
   // says so under its own field.
-  const { notify } = useProductToast();
+  const toast = useProductToast(), { notify } = toast;
   const [newEmail, setNewEmail] = useState("");
   const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState(false);
@@ -123,9 +124,13 @@ export function AdministratorUserManagement({ session, asked }: { session: Sessi
   const actionGenerationRef = useRef(0);
   const readAbortRef = useRef<AbortController | null>(null);
   const actionAbortRef = useRef<AbortController | null>(null);
+  // The search the list is being read for now, null while it isn't read; and whether it was read once.
+  const readingRef = useRef<string | null>(null);
+  const readOnceRef = useRef(false);
 
+  const openList = () => (asked ? openAsked(asked) : refreshDirectory(""));
   useEffect(() => {
-    void (asked ? openAsked(asked) : refreshDirectory(""));
+    void openList();
     return () => {
       generationRef.current += 1;
       actionGenerationRef.current += 1;
@@ -140,21 +145,36 @@ export function AdministratorUserManagement({ session, asked }: { session: Sessi
   useEffect(() => {
     if (seenAccessRevision.current === accessRevision) return;
     seenAccessRevision.current = accessRevision;
-    void refreshDirectory();
+    void followDirectory();
   }, [accessRevision]);
+  // So it is as an account changes elsewhere, by another administrator or an
+  // agent, in its place: a menu, a question or an action begun on it stays, and
+  // says how it went (drawn anew instead, the list dropped the answer to what
+  // was pressed as the word came).
+  const followRef = useRef(followDirectory);
+  followRef.current = followDirectory;
+  useEffect(() => onServerSettingsChangedElsewhere(() => void followRef.current()), []);
 
   const activeSuccessors = useMemo(
     () => accounts.filter((account) => account.status === "active" && account.id !== cleanup?.targetUserId),
     [accounts, cleanup?.targetUserId],
   );
 
-  async function refreshDirectory(nextQuery = appliedQuery) {
+  // What is searched for as it reads goes on being so, and what an action said
+  // stays. A read on its way may have been answered before the change.
+  function followDirectory() {
+    directoryLoads.clear();
+    return readOnceRef.current ? refreshDirectory(readingRef.current ?? appliedQuery, true) : openList();
+  }
+
+  async function refreshDirectory(nextQuery = appliedQuery, following = false) {
     const generation = ++generationRef.current;
     const controller = new AbortController();
     readAbortRef.current?.abort();
     readAbortRef.current = controller;
-    setLoading(true);
-    setError(""); setReadFailed({ text: "", query: "" });
+    readingRef.current = nextQuery;
+    if (!following) { setLoading(true); setError(""); }
+    setReadFailed({ text: "", query: "" });
     try {
       const result = await listAccountsSingleFlight(session, { query: nextQuery || undefined }, controller.signal);
       if (generationRef.current !== generation) return;
@@ -163,10 +183,11 @@ export function AdministratorUserManagement({ session, asked }: { session: Sessi
       setOwnerId(result.serverOwnerId);
       setNextCursor(result.nextCursor);
       setAppliedQuery(nextQuery);
+      readOnceRef.current = true;
     } catch (cause) {
       if (generationRef.current === generation && !controller.signal.aborted) { setReadFailed({ text: accountError(cause, tc("users.readFailed"), t("common:labels.reference")), query: nextQuery }); setAccounts([]); setNextCursor(null); }
     } finally {
-      if (generationRef.current === generation) setLoading(false);
+      if (generationRef.current === generation) { readingRef.current = null; setLoading(false); }
     }
   }
 
@@ -243,11 +264,18 @@ export function AdministratorUserManagement({ session, asked }: { session: Sessi
   }
 
   // Disabling someone or ending their sessions signs them out at once, so it
-  // asks first; restoring does not.
+  // asks first; restoring does not. It says how many pages nobody opens
+  // meanwhile, and an administrator's that they are one still once restored.
   async function setAccountDisabled(account: AdministratorManagedAccount) {
     const status = account.status === "disabled" ? "active" : "disabled";
-    if (status === "disabled" && !await confirmAction({ message: tc("users.confirmDisable", { email: account.email || account.name }),
-      detail: tc(account.email ? "users.confirmDisableDetail" : "users.confirmDisableNoEmail"), confirmLabel: tc("users.disable"), danger: true })) return;
+    if (status === "disabled") {
+      // The window opens without the number where it isn't read, or not in time.
+      const left = await api.readAdministratorAccountLeftBehind(session, account.id, AbortSignal.timeout(3000)).catch(() => null);
+      if (!await confirmAction({ message: tc("users.confirmDisable", { email: account.email || account.name }),
+        detail: [joinSentences([tc(account.email ? "users.confirmDisableDetail" : "users.confirmDisableNoEmail"),
+          account.administrator && tc("users.confirmDisableAdministrator")]),
+          left && left.privatePages > 0 && tc("users.confirmDisablePrivatePages", { count: left.privatePages })].filter(Boolean).join("\n"), confirmLabel: tc("users.disable"), danger: true })) return;
+    }
     if (status === "disabled" && !await askNextManagers(session, { id: account.id, name: account.name || account.email })) return;
     await runAction(account.id, async (signal) => {
       const result = await api.setAdministratorAccountState(session, account.id, {
@@ -306,7 +334,8 @@ export function AdministratorUserManagement({ session, asked }: { session: Sessi
   }
 
   async function startCleanup(account: AdministratorManagedAccount) {
-    if (account.status === "deleting" && account.cleanupJobId) {
+    // Its deletion waits for who takes over what it owns, or goes on: followed, not begun again.
+    if (account.cleanupJobId) {
       await runAction(account.id, async (signal) => {
         const current = await api.administratorAccountCleanup(session, account.id, account.cleanupJobId, undefined, signal);
         await observeCleanup(current, signal);
@@ -314,7 +343,9 @@ export function AdministratorUserManagement({ session, asked }: { session: Sessi
       return;
     }
     if (!await confirmAction({ message: tc("users.confirmDelete", { email: account.email || account.name }), detail: tc("users.confirmDeleteDetail"), confirmLabel: tc("users.delete"), danger: true })) return;
-    if (!await askNextManagers(session, { id: account.id, name: account.name || account.email })) return;
+    // One that owns something goes on as it is until its new owners are chosen, and its apps are asked about only then.
+    const waits = account.ownedWorkspaceCount + account.ownedOrganizationCount > 0;
+    if (!waits && !await askNextManagers(session, { id: account.id, name: account.name || account.email })) return;
     await runAction(account.id, async (signal) => {
       const initial = await api.startAdministratorAccountCleanup(session, account.id, {
         requestId: newId(), expectedRevision: account.revision,
@@ -333,7 +364,7 @@ export function AdministratorUserManagement({ session, asked }: { session: Sessi
       initial,
       signal,
       isSameJob: (next) => next.jobId === initial.jobId && next.targetUserId === initial.targetUserId,
-      isTerminal: (next) => next.status === "waiting" || next.status === "completed" || next.status === "failed",
+      isTerminal: (next) => next.status !== "pending",
       read: () => api.administratorAccountCleanup(session, initial.targetUserId, initial.jobId, undefined, signal),
       onProgress: (next) => setCleanup(next),
     });
@@ -346,6 +377,8 @@ export function AdministratorUserManagement({ session, asked }: { session: Sessi
     } else if (result.status === "failed") {
       setError(result.errorCode ? `${tc("users.deleteFailed")} (${result.errorCode})` : tc("users.deleteFailed"));
     }
+    // Its row says what its deletion waits for, or that it is on its way.
+    if (result.status !== "completed") await refreshDirectory(appliedQuery, true);
   }
 
   async function loadMoreCleanupAssignments() {
@@ -361,8 +394,21 @@ export function AdministratorUserManagement({ session, asked }: { session: Sessi
   // The owners chosen and the deletion go together: a separate save between
   // them only asked for another press.
   async function commitCleanup() {
-    if (!cleanup) return;
+    if (!cleanup || !await askNextManagers(session, { id: cleanup.targetUserId, name: accountLabel(cleanup.targetUserId) })) return;
     await runAction(cleanup.targetUserId, (signal) => assignAndCommit(cleanup, signal));
+  }
+
+  // Until something it owned is handed on: a person the deletion had locked out logs in again.
+  async function cancelCleanup() {
+    if (!cleanup) return;
+    const { targetUserId, jobId, revision } = cleanup, name = accountLabel(targetUserId);
+    await runAction(targetUserId, async (signal) => {
+      await api.cancelAdministratorAccountCleanup(session, targetUserId, jobId, { expectedRevision: revision }, signal);
+      setCleanup(null);
+      setSuccessors({});
+      setNotice(tc("users.deletionCanceled", { name }));
+      await refreshDirectory(appliedQuery, true);
+    });
   }
 
   async function assignAndCommit(current: AdministratorAccountCleanup, signal: AbortSignal) {
@@ -401,6 +447,7 @@ export function AdministratorUserManagement({ session, asked }: { session: Sessi
     const generation = ++actionGenerationRef.current;
     generationRef.current += 1;
     readAbortRef.current?.abort();
+    setLoading(false);
     const controller = new AbortController();
     actionAbortRef.current?.abort();
     actionAbortRef.current = controller;
@@ -419,12 +466,20 @@ export function AdministratorUserManagement({ session, asked }: { session: Sessi
         else if (!noticeKeptAccount(cause, notify)) { if (serverOwnerRefusal(cause)) await refreshDirectory(appliedQuery); setError(accountError(cause, tc("users.actionFailed"), t("common:labels.reference"))); }
       }
     } finally {
-      if (actionGenerationRef.current === generation) setBusyAccount("");
+      if (actionGenerationRef.current === generation) {
+        setBusyAccount("");
+        // The read the action cut off, and none has followed, is made after it.
+        if (readingRef.current !== null && readAbortRef.current?.signal.aborted) void followDirectory();
+      }
     }
   }
 
-  // Changed elsewhere meanwhile: the list is read again, and says so.
-  async function staleAccounts() { await refreshDirectory(appliedQuery); setError(tc("users.changedMeanwhile")); }
+  // Changed elsewhere meanwhile: the list is read again, and a deletion open beside it, and says so.
+  async function staleAccounts() {
+    await refreshDirectory(appliedQuery);
+    if (cleanup) setCleanup(await api.administratorAccountCleanup(session, cleanup.targetUserId, cleanup.jobId).catch(() => null));
+    setError(tc("users.changedMeanwhile"));
+  }
 
   function applyAccount(account: AdministratorManagedAccount) {
     setAccounts((current) => current.map((item) => item.id === account.id ? account : item));
@@ -439,7 +494,7 @@ export function AdministratorUserManagement({ session, asked }: { session: Sessi
   }
   const userMenuRows = (account: AdministratorManagedAccount) => administratorUserMenuRows(account, { t, tc, close: () => setMenuFor(null),
     toggleDevices: (target) => setDevicesFor((current) => current === target.id ? "" : target.id),
-    owner: ownerId === session.user.id, actions: { ...administratorRoleActions({ session, t, tc, runAction, applyAccount, refresh: () => refreshDirectory(), said: setNotice }),
+    owner: ownerId === session.user.id, actions: { ...administratorRoleActions({ session, t, tc, runAction, applyAccount, refresh: () => refreshDirectory(), toast }),
       revokeSessions, resetPassword, turnOffTwoStep, makeDeviceCode, setAccountDisabled, startCleanup } });
 
   return (
@@ -461,11 +516,12 @@ export function AdministratorUserManagement({ session, asked }: { session: Sessi
       {deviceCode ? <AdministratorDeviceCode key={deviceCode.code.id} session={session} accountId={deviceCode.accountId}
         label={deviceCode.label} code={deviceCode.code} link={deviceCode.link} mailed={deviceCode.mailed} /> : null}
 
-      {cleanup && cleanup.status !== "completed" ?
-        <CleanupPanel cleanup={cleanup} label={accountLabel(cleanup.targetUserId)} accounts={activeSuccessors}
+      {cleanup && cleanup.status !== "completed" && cleanup.status !== "canceled" ?
+        <AdministratorAccountCleanupPanel cleanup={cleanup} label={accountLabel(cleanup.targetUserId)} accounts={activeSuccessors}
+          locked={accounts.find((account) => account.id === cleanup.targetUserId)?.status === "deleting"}
           successors={successors} busy={Boolean(busyAccount)}
           onSuccessor={(key, value) => setSuccessors((current) => ({ ...current, [key]: value }))}
-          onLoadMore={() => void loadMoreCleanupAssignments()} onCommit={() => void commitCleanup()}
+          onLoadMore={() => void loadMoreCleanupAssignments()} onCommit={() => void commitCleanup()} onCancel={() => void cancelCleanup()}
           onRetry={() => void retryCleanup()} /> :
         null}
 
@@ -479,6 +535,7 @@ export function AdministratorUserManagement({ session, asked }: { session: Sessi
             <span className={userStyles.memberText}><strong {...ownWords()}>{account.name || account.email}</strong><span className={userStyles.memberMetaWrap}>{[
               // An account may have no email (one that came in by name, 2026-10-20). Active goes without saying.
               account.email || personDistinction(account.id), account.status === "active" ? "" : tc(accountStatusKey(account.status)),
+              account.cleanupJobId && account.status !== "deleting" ? tc("users.statusDeletionWaits") : "",
               account.organizationSuspended ? tc("users.organizationSuspended") : "", account.owner ? tc("users.ownerBadge") : account.administrator ? t("instanceAdminBadge") : "", account.twoStep ? t("mfaOn") : "",
               ...accountPlaces(account, tc), account.ownedOrganizationCount ? tc("users.organizationCount", { count: account.ownedOrganizationCount }) : "",
             ].filter(Boolean).join(" · ")}</span></span>
@@ -514,53 +571,6 @@ export function AdministratorUserManagement({ session, asked }: { session: Sessi
   );
 }
 
-function CleanupPanel({ cleanup, label, accounts, successors, busy, onSuccessor, onLoadMore, onCommit, onRetry }: {
-  cleanup: AdministratorAccountCleanup;
-  /** The account being deleted, named beside the panel's title. */
-  label: string;
-  accounts: AdministratorManagedAccount[];
-  successors: Record<string, string>;
-  busy: boolean;
-  onSuccessor: (key: string, value: string) => void;
-  onLoadMore: () => void;
-  onCommit: () => void;
-  onRetry: () => void;
-}) {
-  const { t: tc } = useTranslation("serverConsole");
-  const waiting = cleanup.status === "waiting";
-  // Every owner chosen, none of them left on a page not yet read.
-  const chosen = !cleanup.nextCursor && cleanup.assignments.every((assignment) => (
-    assignment.status === "completed" || successors[assignmentKey(assignment)] || assignment.successorUserId
-  ));
-  return <div className={userStyles.cleanup} aria-label={tc("users.cleanupLabel")}>
-    <div className={userStyles.cleanupHeader}>
-      <strong>{`${tc(waiting ? "users.cleanupTitle" : "users.delete")}${label ? ` · ${label}` : ""}`}</strong>
-      <span>{waiting ? tc("users.cleanupChooseNote") : `${tc(`users.cleanupPhase_${cleanup.phase}`, { defaultValue: cleanup.phase })} · ${cleanup.processedItems}/${cleanup.totalItems}`}</span>
-    </div>
-    {cleanup.assignments.map((assignment) => <label key={assignmentKey(assignment)} className={userStyles.assignment}>
-      <span><strong {...ownWords()}>{assignment.resourceName}</strong><small>{assignment.resourceType === "workspace" ? tc("users.resourceWorkspace") : tc("users.resourceOrganization")}</small></span>
-      <AppSelect aria-label={assignment.resourceName} className={userStyles.memberSelect}
-        value={successors[assignmentKey(assignment)] ?? assignment.successorUserId ?? ""}
-        disabled={busy || assignment.status === "completed"}
-        onChange={(event) => onSuccessor(assignmentKey(assignment), event.target.value)}>
-        <option value="">{tc("users.chooseOwner")}</option>
-        {accounts.map((account) => {
-          // Name and email, each once: email is optional, so a person without
-          // one shows the name alone and one without a name the email alone.
-          // Anyone may take an organization, one who owns others too.
-          const words = [account.name || account.email, account.name && account.email];
-          return <option key={account.id} value={account.id}>{words.filter(Boolean).join(" · ")}</option>;
-        })}
-      </AppSelect>
-    </label>)}
-    <div className={userStyles.cleanupActions}>
-      {cleanup.nextCursor ? <button type="button" className={styles.secondaryButton} onClick={onLoadMore} disabled={busy}>{tc("users.moreResources")}</button> : null}
-      {waiting ? <button type="button" className={styles.primaryButton} onClick={onCommit} disabled={busy || !chosen}>{tc("users.transferAndDelete")}</button> : null}
-      {cleanup.status === "failed" ? <button type="button" className={styles.primaryButton} onClick={onRetry} disabled={busy}>{tc("users.retryCleanup")}</button> : null}
-    </div>
-  </div>;
-}
-
 function mergeAccounts(current: AdministratorManagedAccount[], incoming: AdministratorManagedAccount[]) {
   const values = new Map(current.map((account) => [account.id, account]));
   for (const account of incoming) values.set(account.id, account);
@@ -571,14 +581,4 @@ function accountStatusKey(status: AdministratorManagedAccount["status"]) {
   if (status === "disabled") return "users.statusDisabled";
   if (status === "deleting") return "users.statusDeleting";
   return "users.statusActive";
-}
-
-function assignmentKey(assignment: Pick<AdministratorAccountTransferAssignment, "resourceType" | "resourceId">) {
-  return `${assignment.resourceType}:${assignment.resourceId}`;
-}
-
-function mergeAssignments(current: AdministratorAccountTransferAssignment[], incoming: AdministratorAccountTransferAssignment[]) {
-  const values = new Map(current.map((assignment) => [assignmentKey(assignment), assignment]));
-  for (const assignment of incoming) values.set(assignmentKey(assignment), assignment);
-  return Array.from(values.values());
 }

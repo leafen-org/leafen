@@ -8,7 +8,7 @@ import {
   type NotificationReadSettlement,
 } from "@/commentWire.generated";
 import { newId } from "@/lib/ids";
-import { onNoticeArrival, onUnreadCountChange } from "@/lib/noticeArrivals";
+import { announceNoticeArrival, announceOwnUnreadChange, onNoticeArrival, onUnreadCountChange } from "@/lib/noticeArrivals";
 import { holdOwnWrite, readAfterOwnWrites } from "@/lib/ownWritesInFlight";
 import { useListHoldUnderPointer } from "@/lib/listHoldUnderPointer";
 import { isServerUnreachable } from "@/lib/serverReach";
@@ -117,10 +117,6 @@ export function keepLinesUnder(shown: NotificationInboxResponse, read: Notificat
     ...read, items: [...read.items, ...under], hasMore: shown.hasMore, nextCursor: shown.nextCursor,
     actorProfiles: [...read.actorProfiles, ...shown.actorProfiles.filter((profile) => senders.has(profile.userId) && !named.has(profile.userId))],
   };
-}
-
-function announceReadChange(allRead: boolean) {
-  window.dispatchEvent(new CustomEvent("leafen:updates-read-changed", { detail: { allRead } }));
 }
 
 export function useUpdatesPanelController({
@@ -258,7 +254,6 @@ export function useUpdatesPanelController({
           signal: controller.signal,
           workspaceId,
         });
-        announceReadChange(input.mode === "all");
       } catch {
         if (generationRef.current === generation) await reconcile(generation);
       } finally {
@@ -270,19 +265,23 @@ export function useUpdatesPanelController({
     return queued;
   }, [reconcile, session, workspaceId]);
 
+  // An archived notification isn't in the inbox's count, read or not.
+  const counted = state === "archived" ? 0 : 1;
   const markRead = useCallback((notificationId: string) => {
     const current = snapshotRef.current;
     if (current.items.find((item) => item.id === notificationId)?.readAt) return Promise.resolve();
     const readAt = new Date().toISOString();
     const next = {
       ...current,
-      unreadCount: Math.max(0, current.unreadCount - 1),
+      unreadCount: Math.max(0, current.unreadCount - counted),
       items: current.items.map((item) => item.id === notificationId ? { ...item, readAt } : item),
     };
     snapshotRef.current = next;
     setSnapshot(next);
-    return enqueueRead({ requestId: newId(), mode: "selected", notificationIds: [notificationId] });
-  }, [enqueueRead]);
+    const queued = enqueueRead({ requestId: newId(), mode: "selected", notificationIds: [notificationId] });
+    announceOwnUnreadChange({ workspaceId, by: -counted });
+    return queued;
+  }, [counted, enqueueRead, workspaceId]);
 
   const markAllRead = useCallback(() => {
     const current = snapshotRef.current;
@@ -295,14 +294,15 @@ export function useUpdatesPanelController({
     };
     snapshotRef.current = next;
     setSnapshot(next);
-    // Queued first, so the badge's change this announces doesn't read the list back before it lands.
     const queued = enqueueRead({ requestId: newId(), mode: "all", through: current.through });
-    announceReadChange(true);
+    announceOwnUnreadChange({ workspaceId, by: "none" });
     return queued;
-  }, [enqueueRead]);
+  }, [enqueueRead, workspaceId]);
 
   // Runs one change after the ones before it; when it fails, the list is
-  // read again so it shows what the server kept.
+  // read again so it shows what the server kept. The badge hears of each
+  // change (announceOwnUnreadChange) after it is queued here: it reads its
+  // count again once what is held as on its way has landed.
   const enqueueChange = useCallback((change: (signal: AbortSignal) => Promise<unknown>) => {
     const generation = generationRef.current;
     const controller = new AbortController();
@@ -310,7 +310,6 @@ export function useUpdatesPanelController({
     const run = async () => {
       try {
         await change(controller.signal);
-        announceReadChange(snapshotRef.current.unreadCount === 0);
       } catch {
         if (generationRef.current === generation) await reconcile(generation);
       } finally {
@@ -322,30 +321,34 @@ export function useUpdatesPanelController({
     return queued;
   }, [reconcile]);
 
-  // Takes notifications off the list now; the inbox's unread count drops by
-  // the unread ones among them while they leave the inbox.
+  // Takes notifications off the list now, and answers how many of them were
+  // unread, null where none was listed: the inbox's unread count drops by
+  // those as they leave the inbox, and rises by them as they come back to it.
   const takeOff = useCallback((ids: ReadonlySet<string>, leavingInbox: boolean) => {
     const current = snapshotRef.current;
     const taken = current.items.filter((item) => ids.has(item.id));
-    if (taken.length === 0) return false;
-    const unread = leavingInbox ? taken.filter((item) => !item.readAt).length : 0;
+    if (taken.length === 0) return null;
+    const unread = taken.filter((item) => !item.readAt).length;
     const next = {
       ...current,
       items: current.items.filter((item) => !ids.has(item.id)),
       total: Math.max(0, current.total - taken.length),
-      unreadCount: Math.max(0, current.unreadCount - unread),
+      unreadCount: Math.max(0, current.unreadCount + (leavingInbox ? -unread : unread)),
     };
     snapshotRef.current = next;
     setSnapshot(next);
-    return true;
+    return unread;
   }, []);
 
   const archiveNotifications = useCallback((notificationIds: string[]) => {
     const ids = new Set(notificationIds.slice(0, commentBounds.notificationArchiveSelected));
-    if (!takeOff(ids, true)) return Promise.resolve();
-    return enqueueChange((signal) => api.archiveNotifications(
+    const unread = takeOff(ids, true);
+    if (unread === null) return Promise.resolve();
+    const queued = enqueueChange((signal) => api.archiveNotifications(
       session, workspaceId, { requestId: newId(), notificationIds: [...ids] }, signal,
     ));
+    announceOwnUnreadChange({ workspaceId, by: -unread });
+    return queued;
   }, [enqueueChange, session, takeOff, workspaceId]);
 
   const archiveNotification = useCallback(
@@ -358,11 +361,43 @@ export function useUpdatesPanelController({
     [archiveNotifications],
   );
 
+  // Every read line of the inbox, those past the ones listed too; the unread
+  // ones stay, and with them the count.
+  const canArchiveRead = state !== "archived" && snapshot.items.some((item) => item.readAt);
+  const archiveRead = useCallback(() => {
+    // The list as it is now, or, closed meanwhile, the one opened since.
+    const readAgain = (generation: number) => {
+      if (generationRef.current === generation) return reconcile(generation);
+      announceNoticeArrival(workspaceId);
+    };
+    let archived = "", landed = true;
+    const archive = (): Promise<boolean> => {
+      const generation = generationRef.current, requestId = newId();
+      takeOff(new Set(snapshotRef.current.items.filter((item) => item.readAt).map((item) => item.id)), true);
+      archived = requestId;
+      landed = false;
+      return enqueueChange((signal) => api.archiveNotifications(session, workspaceId, { requestId, mode: "read" }, signal).then(() => { landed = true; }))
+        // The next page's cursor may be past lines that went: the list is read on from what is left.
+        .then(() => (snapshotRef.current.hasMore ? readAgain(generation) : undefined)).then(() => landed);
+    };
+    // What that request archived comes back, and nothing archived before or since.
+    const undo = (): Promise<boolean> => {
+      const generation = generationRef.current;
+      let back = false;
+      return enqueueChange((signal) => api.archiveNotifications(session, workspaceId, { requestId: newId(), mode: "undo", undoes: archived }, signal)
+        .then(() => { back = true; })).then(() => readAgain(generation)).then(() => back);
+    };
+    return { saving: archive(), step: (forward: boolean) => (forward ? archive() : undo()) };
+  }, [enqueueChange, reconcile, session, takeOff, workspaceId]);
+
   const unarchiveNotification = useCallback((notificationId: string) => {
-    if (!takeOff(new Set([notificationId]), false)) return Promise.resolve();
-    return enqueueChange((signal) => api.changeNotificationState(
+    const unread = takeOff(new Set([notificationId]), false);
+    if (unread === null) return Promise.resolve();
+    const queued = enqueueChange((signal) => api.changeNotificationState(
       session, workspaceId, { notificationIds: [notificationId], change: "unarchive" }, signal,
     ));
+    announceOwnUnreadChange({ workspaceId, by: unread });
+    return queued;
   }, [enqueueChange, session, takeOff, workspaceId]);
 
   const markUnread = useCallback((notificationId: string) => {
@@ -371,15 +406,17 @@ export function useUpdatesPanelController({
     if (!item?.readAt) return Promise.resolve();
     const next = {
       ...current,
-      unreadCount: current.unreadCount + 1,
+      unreadCount: current.unreadCount + counted,
       items: current.items.map((entry) => entry.id === notificationId ? { ...entry, readAt: "" } : entry),
     };
     snapshotRef.current = next;
     setSnapshot(next);
-    return enqueueChange((signal) => api.changeNotificationState(
+    const queued = enqueueChange((signal) => api.changeNotificationState(
       session, workspaceId, { notificationIds: [notificationId], change: "unread" }, signal,
     ));
-  }, [enqueueChange, session, workspaceId]);
+    announceOwnUnreadChange({ workspaceId, by: counted });
+    return queued;
+  }, [counted, enqueueChange, session, workspaceId]);
 
   // The next page of the tab, read on from where the list ends.
   const loadMore = useCallback(async () => {
@@ -410,7 +447,7 @@ export function useUpdatesPanelController({
   }, [loadingMore, session, state, workspaceId]);
 
   return {
-    archiveAll, archiveNotification, loading, loadingMore, loadMore, markAllRead, markRead, markUnread, snapshot, unarchiveNotification,
+    archiveAll, archiveNotification, archiveRead, canArchiveRead, loading, loadingMore, loadMore, markAllRead, markRead, markUnread, snapshot, unarchiveNotification,
     unanswered,
     /** For the list's element: what comes from outside waits while a pointer rests on it. */
     listHold: hold.bind,

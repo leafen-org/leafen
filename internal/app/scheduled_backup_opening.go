@@ -18,12 +18,14 @@ import (
 // backupOpening is what a place holds that a code or a password is given
 // for: its keys' records, those of them this server opens already (held),
 // whether none of them opens anything there (foreign: another server's
-// backups alone), and the key another server's replica there is sealed with.
+// backups alone), the key another server's replica there is sealed with, and
+// what is wrong with the keys there where only some of them read (damage).
 type backupOpening struct {
 	records       []scheduledBackupKeyRecord
 	held          []*scheduledBackupKey
 	foreign       bool
 	othersReplica string
+	damage        error
 }
 
 // backupOpeningAt reads it at a place, for what this server, the replica's
@@ -31,8 +33,12 @@ type backupOpening struct {
 func backupOpeningAt(store scheduledBackupStore, current scheduledBackupSecret, holder string) (backupOpening, error) {
 	opening := backupOpening{}
 	var err error
-	if opening.records, err = readScheduledBackupKeyRecords(store, scheduledBackupStoreJoin(scheduledBackupRootName, scheduledBackupKeysName)); err != nil {
+	if opening.records, opening.damage, err = readWholeScheduledBackupKeyRecords(store,
+		scheduledBackupStoreJoin(scheduledBackupRootName, scheduledBackupKeysName)); err != nil {
 		return opening, err
+	}
+	if opening.damage != nil && len(opening.records) == 0 {
+		return opening, opening.damage
 	}
 	if len(opening.records) == 0 {
 		// No keys, for want of the whole place — a disk taken out — isn't a
@@ -41,7 +47,7 @@ func backupOpeningAt(store scheduledBackupStore, current scheduledBackupSecret, 
 			return opening, err
 		}
 	}
-	if opening.held, err = scheduledBackupKeysIn(store, scheduledBackupRootName, current); err != nil {
+	if opening.held, err = scheduledBackupKeysIn(store, scheduledBackupRootName, current); err != nil && !errors.Is(err, errBackupKeysDamaged) {
 		return opening, err
 	}
 	opening.foreign = len(opening.records) > 0 && len(opening.held) == 0
@@ -170,6 +176,10 @@ func openBackupsWith(event *core.RequestEvent) error {
 	if errors.Is(err, errBackupOpenerWrong) {
 		// A password with spaces at its ends is tried as given.
 		err = adoptBackupKey(event.App, input.Secret, opening)
+	}
+	if errors.Is(err, errBackupOpenerWrong) && opening.damage != nil {
+		// Its key may be one of those that don't read.
+		return answerBackupsUnread(event, stored, opening.damage)
 	}
 	if err != nil {
 		return backupProtectionError(event, err)

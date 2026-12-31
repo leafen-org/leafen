@@ -1,0 +1,92 @@
+{
+  "understood": "OK",
+  "open": "Openen",
+  "turnOn": "Inschakelen",
+  "others": "Bekijken wat nog meer uitstaat",
+  "openSettings": "Instellingen openen",
+  "reading": "Laden…",
+  "readFailed": "Kan dit niet laden.",
+  "readAgain": "Opnieuw proberen",
+  "pressToOpen": "Klik om te openen",
+  "pressToTurnOn": "Klik om in te schakelen",
+  "off": {
+    "screen": "Deze insluiting van {{site}} is uitgeschakeld",
+    "screenAlone": "Deze insluiting is uitgeschakeld",
+    "picture": "Deze afbeelding van {{site}} is uitgeschakeld",
+    "pictureAlone": "Deze afbeelding is uitgeschakeld",
+    "video": "Deze video van {{site}} is uitgeschakeld",
+    "videoAlone": "Deze video is uitgeschakeld",
+    "audio": "Deze audio van {{site}} is uitgeschakeld",
+    "audioAlone": "Deze audio is uitgeschakeld",
+    "pdf": "Deze pdf van {{site}} is uitgeschakeld",
+    "pdfAlone": "Deze pdf is uitgeschakeld",
+    "file": "Dit bestand van {{site}} is uitgeschakeld",
+    "fileAlone": "Dit bestand is uitgeschakeld",
+    "htmlAlone": "Deze HTML is uitgeschakeld",
+    "htmlNamed": "De HTML “{{name}}” is uitgeschakeld",
+    "appNamed": "Het app-blok “{{name}}” is uitgeschakeld",
+    "appAlone": "Dit app-blok is uitgeschakeld"
+  },
+  "gone": "Wat hier stond, is niet meer te vinden.",
+  "barred": "Blijft uitgeschakeld door de instellingen van je organisatie.",
+  "stillOff": "Dit is nog uitgeschakeld.",
+  "whoTurnsOn": "Iemand die deze pagina kan bewerken, kan dit inschakelen.",
+  "whoTurnsOnHtml": "Iemand die de pagina kan bewerken waarop dit staat, kan het inschakelen.",
+  "blank": "Waar moet het naartoe worden verzonden?",
+  "blankDetail": "Dit is binnengekomen zonder adres of ontvanger. Zodra je er een toevoegt, is het ingeschakeld.",
+  "failed": "Inschakelen is niet gelukt. Probeer het opnieuw.",
+  "button": {
+    "title": "Deze knop inschakelen?",
+    "titleNamed": "“{{name}}” inschakelen?",
+    "detail": "Deze knop is met een import binnengekomen en verzendt naar een plek buiten Leafen. Zodra die is ingeschakeld, werkt die voor iedereen."
+  },
+  "automation": {
+    "title": "Deze automatisering inschakelen?",
+    "titleNamed": "“{{name}}” inschakelen?",
+    "detail": "Deze automatisering is met een import binnengekomen. Zodra die is ingeschakeld, wordt die vanzelf uitgevoerd.",
+    "blankDetail": "Deze is binnengekomen zonder adres of ontvanger. Voeg er een toe en schakel de automatisering dan in."
+  },
+  "frame": {
+    "screen": {
+      "title": "Deze insluiting van een andere website openen?",
+      "detail": "Dit is met een import binnengekomen. Zodra het is geopend, is het zichtbaar voor iedereen die deze pagina ziet en maken zij verbinding met die website."
+    },
+    "picture": {
+      "title": "Deze afbeelding van een andere website openen?",
+      "detail": "Dit is met een import binnengekomen. Zodra het is geopend, is het zichtbaar voor iedereen die deze pagina ziet en maken zij verbinding met die website."
+    },
+    "video": {
+      "title": "Deze video van een andere website openen?",
+      "detail": "Dit is met een import binnengekomen. Zodra het is geopend, is het zichtbaar voor iedereen die deze pagina ziet en maken zij verbinding met die website."
+    },
+    "audio": {
+      "title": "Deze audio van een andere website openen?",
+      "detail": "Dit is met een import binnengekomen. Zodra het is geopend, is het zichtbaar voor iedereen die deze pagina ziet en maken zij verbinding met die website."
+    },
+    "pdf": {
+      "title": "Deze pdf van een andere website openen?",
+      "detail": "Dit is met een import binnengekomen. Zodra het is geopend, is het zichtbaar voor iedereen die deze pagina ziet en maken zij verbinding met die website."
+    },
+    "file": {
+      "title": "Dit bestand van een andere website openen?",
+      "detail": "Deze bestandslink is met een import binnengekomen. Zodra die is geopend, kan iedereen die deze pagina ziet de link gebruiken."
+    }
+  },
+  "html": {
+    "title": "Deze HTML openen?",
+    "titleNamed": "“{{name}}” openen?",
+    "detail": "Deze HTML is met een import binnengekomen. Die kan niets in Leafen lezen, maar wel verbinding maken met andere websites. Typ er nooit een wachtwoord in."
+  },
+  "app": {
+    "title": "Dit app-blok inschakelen?",
+    "titleNamed": "App-blok “{{name}}” inschakelen?",
+    "detail": "Dit is met een import binnengekomen. Zodra het is ingeschakeld, werkt de app met de instellingen die mee zijn binnengekomen."
+  },
+  "step": {
+    "off": "Uitgeschakeld: {{type}}",
+    "offTo": "Uitgeschakeld: {{type}} naar {{site}}",
+    "blank": "Nog geen ontvanger: {{type}}",
+    "fill": "Ontvanger toevoegen",
+    "replace": "Vervangen door eigen gegevens"
+  }
+}

@@ -40,6 +40,10 @@ type pageHistoryRowChange struct {
 	// revert takes them back as it does the others. A revert used to leave
 	// them as the change made them, and name them nowhere.
 	Unspelled map[string]string `json:"unspelled,omitempty"`
+	// KeepsEdit is a row written only as the other end of a relation the
+	// change set on another, which keeps when and by whom it was last edited
+	// (relationMirrorRows).
+	KeepsEdit bool `json:"keepsEdit,omitempty"`
 }
 
 type pageHistoryCapturedRowValue struct {
@@ -60,6 +64,9 @@ type pageHistoryRowCapture struct {
 	// one hear of them (noteFollowedRows).
 	sources map[string]string
 	touched map[string]map[string][]string
+	// mirrored are the rows the change writes only as the other ends of
+	// another's relations (relationMirrorRows).
+	mirrored map[string]struct{}
 }
 
 // touch notes that a row's change is one of a data source it was or is in.
@@ -74,6 +81,15 @@ func (capture *pageHistoryRowCapture) touch(source, id string, properties []stri
 		capture.touched[source] = map[string][]string{}
 	}
 	capture.touched[source][id] = properties
+}
+
+// writesAsMirrors notes, and gives back, the rows the change writes only as
+// the other ends of another's relations (relationMirrorRows).
+func (capture *pageHistoryRowCapture) writesAsMirrors(rows map[string]struct{}) map[string]struct{} {
+	if capture != nil {
+		capture.mirrored = rows
+	}
+	return rows
 }
 
 // tellFollowers tells the apps that follow a data source of the rows the
@@ -154,7 +170,8 @@ func (capture *pageHistoryRowCapture) finish(app core.App) ([]pageHistoryRowChan
 				if capture.sources[id] == sources[id] {
 					capture.touch(sources[id], id, properties)
 				}
-				changes = append(changes, pageHistoryRowChange{ID: id, Change: pageHistoryChangeRowEdited})
+				_, mirrored := capture.mirrored[id]
+				changes = append(changes, pageHistoryRowChange{ID: id, Change: pageHistoryChangeRowEdited, KeepsEdit: mirrored})
 			}
 		}
 	}

@@ -21,7 +21,10 @@ Leafen also keeps Notion's public API (`/pages/v1/*`), its admin API (`/pages/ad
 and Notion's MCP (`/pages/mcp`) for programs written for Notion, under the address of
 Pages; `/v1/*`, `/admin/v1/*` and `/mcp`, their earlier addresses, keep working the same. This guide is about the native surface. That
 Notion-compatible surface stays at the Notion API versions it supports now and
-does not follow newer ones: `Notion-Version: 2026-03-11`, `2025-09-03` (the
+does not follow newer ones: `Notion-Version: 2026-12-01` (a search and a data
+source query answer each page's title alone unless `filter_properties` names
+more, a status filter names a group by `group_equals`, Markdown is `v2` alone,
+and a person without a name has the name `null`), `2026-03-11`, `2025-09-03` (the
 official SDK's default, answered in that version's names) and `2022-06-28` (the
 version before data sources, which the JavaScript SDK 4.x and older, the Python SDK
 (`notion_client`) 2.4 and older and the LlamaIndex and LangChain Notion readers
@@ -31,7 +34,10 @@ for the admin API; any other version is refused with the versions it takes.
 Like Notion's, it takes only an integration's token — a personal access token,
 an API token connection's or a Notion-compatible app's OAuth token; a login's
 token, an MCP key or an app's Leafen token is refused `401` with what it is for
-and which token to make instead.
+and which token to make instead. A page's, database's, data source's or
+database row's `public_url` is its address on the published site that shows it.
+It is `null` when none does, and when the page the site was published from is
+one the token can't open.
 New programs should use the native API and MCP.
 It counts requests in windows of a minute: 600 public API requests for each
 connection, and 600 MCP tool calls for each person (`notion-search` and
@@ -236,7 +242,8 @@ curl -H "Authorization: Bearer $LEAFEN_TOKEN" https://leafen.example.com/api/lea
 
 What stands beside the text reads with the same scope: the workspaces the key
 or app was let into (`GET /mcp/connections/current/workspaces`), a workspace's
-search (`GET /workspaces/{workspaceId}/search`), a database's columns and views
+search (`GET /workspaces/{workspaceId}/search`), the databases its person may
+open there (`GET /workspaces/{workspaceId}/database-containers`), a database's columns and views
 (`GET /pages/{pageId}/content-graph`), its rows (`POST
 /pages/{pageId}/database-query`), comments (`GET /pages/{pageId}/comments`) and
 past versions (`GET /pages/{pageId}/history`).
@@ -322,6 +329,57 @@ app's key read them whole. A config read so and written back
 (`upsertProperty`) keeps the options it didn't show; one is deleted only with
 `"delete": true`.
 
+## Write only over what you read
+
+A program that reads a value, works out another and writes it back — a till
+taking one from the stock — can write over a change made in between. A write
+of a database page's values can name the values it was made from, and is then
+made only while the page still holds them; and it can be named itself, so
+that sent again after its answer was lost it is still one change. The two
+together let several programs change one number and lose none of it.
+
+With an agent connection, or an MCP token that reaches every page and has its
+`leafen_call` tool on, send `expected` and `mutationId` to the API:
+
+```http
+POST /api/leafen/v1/database-rows/{rowId}/page/values
+{
+  "mutationId": "till-3:sale-1042",
+  "values":   { "Stock": { "type": "number", "value": 4 } },
+  "expected": { "Stock": { "type": "number", "value": 5 } }
+}
+```
+
+A token held to chosen pages, which is the one to give a program that needs a
+single table, reaches no API: its `notion-update-page` takes the same, with
+the values as `notion-fetch` and the queries give them, and `idempotency_key`
+for the write's name.
+
+```json
+{ "name": "notion-update-page", "arguments": {
+  "page_id": "<row id>", "command": "update_properties",
+  "properties": { "Stock": 4 }, "expected": { "Stock": 5 },
+  "idempotency_key": "till-3:sale-1042" } }
+```
+
+- **A value that changed refuses the write**, and nothing of it is made: 409
+  `LEAFEN_DATABASE_ROW_PAGE_VALUE_CHANGED` from the API, and the same code as
+  the tool's error, with the value the page holds now. Work the new value out
+  from that one, and send it with that one as `expected`.
+- **Name only the values yours depends on.** The others may change meanwhile,
+  and `expected` left out checks nothing. An empty value is `null`.
+- **The same name with the same request is one change**, however often it is
+  sent and whatever has changed since; it answers as it did. Give each sale
+  its own.
+- **The same name with another request is refused**, and nothing of it is
+  made: 409 `LEAFEN_GRAPH_MUTATION_ID_REUSED` from the API, and a tool error
+  that names the page the first one changed. So when an answer is lost, send
+  the request again as it was, before reading the page anew: refused so, the
+  sale was already made. A write refused as a value changed used no name.
+- A row's last edited time reads to the minute in the Notion-compatible API
+  (`/pages/v1`), so it can't tell two edits apart, and that API has no such
+  check, as Notion's has none.
+
 ## Comment
 
 A comment's body has one shape, `CommentBody` in
@@ -331,10 +389,14 @@ also hold (`attachmentIds`, a `quote`). A thread on a block's words names them
 by `quoteStart` and `quoteEnd` in its block's text — in its caption with
 `quoteField: "caption"` — and words chosen across blocks list the further
 blocks in `quoteBlocks`; the words are marked as the thread's while it is
-open. Leafen adds `quoteMentions` to such a thread's first comment: where the
+open. A thread on a whole callout or code block, or on a database page's value
+(`propertyId`), has a `quote` with no place. Leafen adds `quoteMentions` to the
+first comment of a thread with a quote: where the
 page and database mentions in its `quote` lie (`start` and `end` in UTF-16
-units, with `pageId` or `databaseId`), and each reader gets the quote as they
-may read it — a page closed to them without its name. One you send is left
+units, with `pageId` or `databaseId`, `blockId` for a mention of a line, and
+`related` for a row a relation's value named),
+and each reader gets the quote as they may read it — a page closed to them
+without its name, inside another page's name too. One you send is left
 out, and an edit keeps the quote the thread was left on. You choose the
 comment's `id` and the request's `requestId`:
 

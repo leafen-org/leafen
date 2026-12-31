@@ -5,6 +5,7 @@ import type { Page } from "@/lib/types";
 import { ChevronLeft, ChevronRight, Plus } from "../icons";
 import { useSheetLayer } from "../shell/PhoneSheet";
 import { addDays, dateKey } from "./dateUtils";
+import { RowOpener } from "./RowOpener";
 import styles from "./PhoneCalendarMonth.module.css";
 import { ownWords } from "@/lib/textDirection";
 
@@ -111,10 +112,10 @@ function PhoneCalendarDay({ day, rows, rowTitle, rowDate, label, onDay, onClose,
           {rows.map((row) => {
             const date = rowDate(row);
             return (
-              <button key={row.id} type="button" className={styles.dayItem} data-dated={date ? "true" : undefined} onClick={() => onOpenRow(row.id)}>
+              <RowOpener key={row.id} className={styles.dayItem} data-dated={date ? "true" : undefined} onClick={() => onOpenRow(row.id)}>
                 {date ? <span className={styles.dayItemDate}>{date}</span> : null}
                 <span className={styles.dayItemTitle} {...ownWords()}>{rowTitle(row)}</span>
-              </button>
+              </RowOpener>
             );
           })}
         </div>

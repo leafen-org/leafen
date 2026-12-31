@@ -232,9 +232,30 @@
     "inviteLinkLoadFailed": "Tidak dapat memuatkan pautan jemputan.",
     "inviteLinkChangeFailed": "Tidak dapat menukar pautan jemputan. Cuba lagi."
   },
+  "archivedAsk": {
+    "card_other": "Buka semula akses ruang kerja kepada halaman {{count}} ruang pasukan yang diarkibkan?",
+    "cardBody": "Halamannya kini tidak dibuka kepada ruang kerja. Pilih sama ada aksesnya dibuka semula atau dibiarkan tidak dibuka.",
+    "title": "Buka semula akses ruang kerja kepada halaman ruang pasukan yang diarkibkan?",
+    "body": "Kini, apabila anda mengarkibkan ruang pasukan, halamannya kekal dibuka kepada ruang kerja. Ruang pasukan berikut diarkibkan sebelum perubahan itu, dan hanya orang di dalamnya boleh membuka halamannya. Halaman itu kekal tidak dibuka kepada ruang kerja melainkan anda memilih untuk membukanya.",
+    "gives": {
+      "view": "Jika dibuka, setiap ahli ruang kerja boleh lihat",
+      "comment": "Jika dibuka, setiap ahli ruang kerja boleh lihat dan komen",
+      "edit": "Jika dibuka, setiap ahli ruang kerja boleh edit",
+      "full_access": "Jika dibuka, setiap ahli ruang kerja mempunyai akses penuh"
+    },
+    "open": "Buka semula akses",
+    "openNamed": "Buka semula akses kepada {{name}}",
+    "keepShut": "Biarkan tidak dibuka",
+    "keepShutNamed": "Biarkan {{name}} tidak dibuka",
+    "keepAllShut": "Biarkan semua tidak dibuka",
+    "later": "Nanti",
+    "opened": "Halaman dalam {{name}} dibuka semula kepada ruang kerja.",
+    "keptShut": "Halaman dalam {{name}} kekal tidak dibuka kepada ruang kerja.",
+    "keptAllShut_other": "Halaman dalam {{count}} ruang pasukan kekal tidak dibuka kepada ruang kerja."
+  },
   "archiveConfirm": {
     "title": "Arkibkan ruang pasukan ini?",
-    "body": "Semua ahli kehilangan akses dan ruang pasukan hilang daripada bar sisi mereka. Untuk meneruskan, taip namanya.",
+    "body": "Ruang pasukan ini hilang daripada bar sisi setiap ahli. Sesiapa yang boleh membuka halamannya sekarang masih boleh membukanya, melalui pautan atau carian. Untuk meneruskan, taip nama ruang pasukan ini.",
     "nameLabel": "Nama ruang pasukan",
     "mismatch": "Sila taip “{{name}}” untuk meneruskan",
     "confirm": "Arkibkan ruang pasukan"

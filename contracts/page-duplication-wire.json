@@ -58,6 +58,8 @@
         { "goName": "ToPrivatePages", "jsonName": "toPrivatePages", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Carried", "jsonName": "carried", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "BesideCopyJobIDs", "jsonName": "besideCopyJobIds", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "DestinationDataSourceID", "jsonName": "destinationDataSourceId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "DestinationPosition", "jsonName": "destinationPosition", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "ExpectedAuthorityRevision", "jsonName": "expectedAuthorityRevision", "goType": "int", "tsType": "number", "optional": true }
       ]
     },
@@ -71,6 +73,14 @@
       ]
     },
     {
+      "goName": "pageDuplicationLeftProperty",
+      "tsName": "PageDuplicationLeftProperty",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
       "goName": "pageDuplicationResponse",
       "tsName": "PageDuplicationResponse",
       "fields": [
@@ -81,7 +91,8 @@
         { "goName": "Phase", "jsonName": "phase", "goType": "string", "tsType": "PageDuplicationPhase" },
         { "goName": "Progress", "jsonName": "progress", "goType": "pageDuplicationProgress", "tsType": "PageDuplicationProgress" },
         { "goName": "ErrorCode", "jsonName": "errorCode", "goType": "string", "tsType": "string" },
-        { "goName": "Duplicate", "jsonName": "duplicate", "goType": "bool", "tsType": "boolean" }
+        { "goName": "Duplicate", "jsonName": "duplicate", "goType": "bool", "tsType": "boolean" },
+        { "goName": "LeftProperties", "jsonName": "leftProperties", "goType": "[]pageDuplicationLeftProperty", "tsType": "PageDuplicationLeftProperty[]", "optional": true }
       ]
     }
   ]

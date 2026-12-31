@@ -1,0 +1,693 @@
+/* The window an import by a link goes through (BringInFrame.tsx): 560px, its title and its foot in sight while its
+   middle scrolls; the list of what came in off is wider. A narrow screen gives it the whole screen. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: var(--modal-shade);
+  cursor: default;
+}
+
+.dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: 100%;
+  border-radius: var(--modal-radius);
+  background: var(--bg-default);
+  box-shadow: var(--shadow-modal);
+  color: var(--text-default);
+  font-size: 14px;
+  line-height: 20px;
+  outline: none;
+}
+
+.dialog[data-wide] {
+  width: min(680px, 100%);
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding-block: 20px 8px;
+  padding-inline: 24px 16px;
+}
+
+.head h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--icon-secondary);
+}
+
+.middle {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 24px 24px;
+}
+
+.foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 24px 16px;
+  border-top: 1px solid var(--border-default);
+}
+
+.foot > p {
+  flex: 1 1 200px;
+  margin: 0;
+}
+
+/* Its buttons: the one thing to do next in blue, the way out beside it outlined, and the small ones in its middle. */
+.primary,
+.secondary,
+.quiet {
+  flex: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.primary,
+.secondary {
+  min-height: 32px;
+  padding: 0 14px;
+}
+
+.primary {
+  background: var(--accent-blue-ground);
+  color: var(--accent-blue-text);
+}
+
+.secondary,
+.quiet {
+  border: 1px solid var(--button-outline);
+  color: var(--text-default);
+}
+
+.quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 26px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+
+/* As wide as its words, under an import's lines. */
+.byFile {
+  align-self: flex-start;
+}
+
+.primary:disabled,
+.secondary:disabled,
+.quiet:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.inline {
+  color: var(--accent-blue);
+  font: inherit;
+  text-align: start;
+}
+
+.lead,
+.note,
+.warn,
+.failed,
+.said,
+.words {
+  margin: 0;
+}
+
+.note,
+.partWords small,
+.steps small,
+.undo small {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.warn {
+  color: var(--icon-c-orange);
+  font-weight: 500;
+}
+
+.failed {
+  color: var(--danger);
+}
+
+/* What is pasted. The whole middle takes a file let go on it. */
+.paste {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fieldRow {
+  display: flex;
+  gap: 8px;
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--name-field-bg);
+  box-shadow: var(--name-field-ring);
+  color: var(--text-default);
+  font-size: 14px;
+}
+
+.field:focus {
+  box-shadow: var(--name-field-ring-focus);
+  outline: none;
+}
+
+.fieldRow .primary {
+  height: 36px;
+}
+
+.refused {
+  color: var(--danger);
+}
+
+.drop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  border: 1px dashed var(--button-outline);
+  border-radius: 6px;
+  color: var(--text-secondary);
+}
+
+.drop[data-over] {
+  border-color: var(--accent-blue);
+  background: color-mix(in srgb, var(--accent-blue-ground) 6%, var(--bg-default));
+}
+
+.drop > svg {
+  flex: none;
+}
+
+/* The way to what Leafen reviewed, for whoever has no link. */
+.browseLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-secondary);
+}
+
+/* What was shared, whose address it is over its name. */
+.what {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.what h3 {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 26px;
+}
+
+.reviewLine {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* The sharer's own words, in a box of their own: no larger than what the window says itself. */
+.sharers {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+}
+
+.sharers > small {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.what .sharers h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.fromHost {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.words {
+  max-height: 100px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* What has to be heard before the rest: it changed since, Leafen took it back, Leafen's list has one it reviewed. */
+.toldFirst {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--bg-soft);
+  color: var(--text-default);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.toldFirst[role="alert"] > strong {
+  color: var(--icon-c-orange);
+}
+
+.toldFirst p,
+.toldFirst ul {
+  margin: 0;
+}
+
+.toldFirst ul {
+  padding-inline-start: 18px;
+  list-style: disc;
+}
+
+.earlier,
+.told,
+.own {
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--bg-soft);
+}
+
+.told {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 20px;
+  list-style: none;
+}
+
+.section {
+  margin-top: 20px;
+}
+
+.sectionTitle {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.section > .note {
+  margin-bottom: 8px;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.parts,
+.roles,
+.steps,
+.brought,
+.leftOut,
+.risky ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.part,
+.steps li,
+.brought li,
+.leftOut li {
+  padding: 10px 0;
+  border-top: 1px solid var(--border-default);
+}
+
+.parts > :first-child,
+.steps > :first-child,
+.brought > :first-child,
+.leftOut > :first-child {
+  border-top: 0;
+}
+
+.partLine {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+label.partLine {
+  cursor: pointer;
+}
+
+.partLine > input {
+  flex: none;
+  width: 16px;
+  margin: 2px 0 0;
+}
+
+.part[data-off] .partLine {
+  color: var(--text-secondary);
+}
+
+.partMark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--icon-secondary);
+}
+
+.partWords {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.partWords strong {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.partBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 6px;
+  padding-inline-start: 30px;
+}
+
+.partBody[data-under-box] {
+  padding-inline-start: 58px;
+}
+
+.partBody:empty {
+  display: none;
+}
+
+.reviewed {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent-blue);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.reviewed small {
+  color: var(--text-secondary);
+}
+
+.placeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 180px;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--button-outline);
+  border-radius: 6px;
+  text-align: start;
+}
+
+.pick > span,
+.pick > small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pick > small,
+.pick[data-empty] > span {
+  color: var(--text-secondary);
+}
+
+.pick > svg {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--icon-secondary);
+}
+
+.risky p {
+  margin: 0;
+}
+
+.risky label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.risky label span {
+  overflow-wrap: anywhere;
+}
+
+.risky small {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.needs,
+.need {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.needs {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.roles li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.roles li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* How far it is. */
+.fileWay {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.dialog progress {
+  width: 100%;
+  height: 4px;
+  accent-color: var(--accent-blue);
+}
+
+.bar {
+  margin: 16px 0;
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+}
+
+.steps li > progress,
+.steps li > .failed {
+  grid-column: 1 / -1;
+}
+
+.brought li,
+.leftOut li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.brought strong,
+.leftOut span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.undo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.sectionTitle.heldTitle {
+  font-size: 16px;
+}
+
+@media (hover: hover) {
+  .close:hover,
+  .secondary:hover:not(:disabled),
+  .quiet:hover:not(:disabled),
+  .pick:hover {
+    background: var(--bg-hover);
+  }
+
+  .inline:hover {
+    text-decoration: underline;
+  }
+}
+
+@media (max-width: 599px) {
+  .overlay {
+    align-items: stretch;
+    padding: 0;
+  }
+
+  .dialog,
+  .dialog[data-wide] {
+    width: 100%;
+    border-radius: 0;
+  }
+
+  .head {
+    padding-block: calc(12px + env(safe-area-inset-top, 0px)) 8px;
+    padding-inline: 20px 12px;
+  }
+
+  .middle {
+    padding: 4px 20px 20px;
+  }
+
+  .foot {
+    padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .foot > .primary,
+  .foot > .secondary {
+    flex: 1 1 0;
+    min-height: 44px;
+  }
+
+  .foot > p {
+    flex-basis: 100%;
+  }
+
+  .fieldRow {
+    flex-direction: column;
+  }
+
+  .field,
+  .fieldRow .primary {
+    flex: none;
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .partBody,
+  .partBody[data-under-box] {
+    padding-inline-start: 0;
+  }
+
+  .placeRow,
+  .roles li {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    gap: 4px;
+  }
+
+  .pick {
+    min-height: 44px;
+  }
+}
+
+.offered {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 12px;
+  padding: 0 14px;
+  border: 1px solid var(--button-outline);
+  border-radius: 8px;
+  color: var(--text-default);
+  font-size: 14px;
+  font-weight: 500;
+}

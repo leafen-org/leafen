@@ -22,12 +22,13 @@ type mcpActionField struct {
 }
 
 // mcpActionSecretFields are the fields holding a secret, by their own name;
-// "code" is the authentication code that proves the person, beside their password.
-var mcpActionSecretFields = map[string]bool{"password": true, "clientSecret": true, "apiKey": true, "secret": true, "code": true,
-	"currentPassword": true, "newPassword": true, "newPasswordConfirm": true, "s3SecretKey": true, "webdavPassword": true, "token": true}
+// "code" is the authentication code that proves the person, beside their password,
+// and "codeReceipt" holds a recovery code, sealed (scheduled_backup_recovery_code.go).
+var mcpActionSecretFields = map[string]bool{"password": true, "clientSecret": true, "apiKey": true, "secret": true, "code": true, "codeReceipt": true,
+	"currentPassword": true, "newPassword": true, "newPasswordConfirm": true, "s3SecretKey": true, "webdavPassword": true, "token": true, "inviteToken": true}
 
 var mcpActionSecretValues = regexp.MustCompile(
-	`"(password|clientSecret|apiKey|secret|code|currentPassword|newPassword|newPasswordConfirm|s3SecretKey|webdavPassword|token)"(\s*:\s*)"(?:[^"\\]|\\.)*"`)
+	`"(password|clientSecret|apiKey|secret|code|codeReceipt|currentPassword|newPassword|newPasswordConfirm|s3SecretKey|webdavPassword|token|inviteToken)"(\s*:\s*)"(?:[^"\\]|\\.)*"`)
 
 // mcpActionSecret says the field, by its dotted path, holds a secret.
 func mcpActionSecret(key string) bool {

@@ -5,11 +5,13 @@ import type { Session } from "@/types";
 import { SettingSwitch } from "./AdministratorSettingRows";
 import { readServerPlatformApps, SERVER_PLATFORM_APPS as LIST, setPlatformGuestBlock, type PlatformOverview } from "./platformAppsApi";
 import { platformRefusalText } from "./platformRefusals";
+import { asksAgainText } from "./platformAsksAgain";
 
 /**
  * "모든 앱에서 계정 없는 사람 막기" among the server's rules for apps: while it is on no
  * app on the app platform lets anyone in with no account, whatever each app is set
- * to, which stays for when it is off again. A press shows at once; the
+ * to, which stays for when it is off again, which says how many people that
+ * asks again. A press shows at once; the
  * server decides, and a refusal puts the switch back with the reason. A
  * server without the platform has no such rule.
  */
@@ -36,9 +38,11 @@ export function PlatformGuestLinksPolicy({ session, disabled }: { session: Sessi
     }
   }
 
+  const on = pressed ?? overview.guestsBlocked, again = on ? asksAgainText("off", overview.guestBlockAsksAgain, t) : undefined;
   return (
-    <SettingSwitch title={t("apps.platform.guestBlockTitle")} description={<>{t("apps.platform.guestBlockNote")}{error ? <><br /><span role="alert">{error}</span></> : null}</>}
-      on={pressed ?? overview.guestsBlocked} disabled={disabled || pressed !== null} onChange={(on) => void block(on)}
+    <SettingSwitch title={t("apps.platform.guestBlockTitle")} description={<>{t("apps.platform.guestBlockNote")}{again ? <><br /><span data-platform-asks-again={overview.guestBlockAsksAgain}>{again}</span></> : null}
+      {error ? <><br /><span role="alert">{error}</span></> : null}</>}
+      on={on} disabled={disabled || pressed !== null} onChange={(next) => void block(next)}
       control={{ "data-platform-guest-block": "" }} />
   );
 }

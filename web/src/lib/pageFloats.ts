@@ -2,7 +2,7 @@ import { type RefObject, useLayoutEffect } from "react";
 import { holdHoverUntilPointerMoves } from "./pointerHover";
 
 /**
- * The page area (AppShell's .main) stacks on its own, so the browser keeps
+ * The page area (pageArea.module.css) stacks on its own, so the browser keeps
  * its painting as one piece while something outside it changes: each block
  * of a page is a piece of the stacking of its own (position: relative, some
  * 120,000 on a page of 30,000 lines), and in the window's own stacking the
@@ -39,11 +39,13 @@ function sync() {
  * page of 30,000 lines: some 130 ms more at each open and 100 at each close,
  * on a modest laptop's processor). The band above the page (--topbar-height) is the
  * window's own, set on the root and the body, so a box there stands under it
- * as it did in the page area. Null, in its place, for a page drawn elsewhere
- * (a peek's, a published site's), whose stacking and colours it keeps.
+ * as it did in the page area. A published site's stands in the site's own
+ * frame, whose colours it keeps (its light or dark is the site's). Null, in
+ * its place, for a page drawn elsewhere (a peek's).
  */
 export function floatHost(inPage: Element | null | undefined): HTMLElement | null {
-  return inPage?.closest(PAGE) ? document.body : null;
+  const area = inPage?.closest(PAGE);
+  return area ? area.closest<HTMLElement>("[data-site-slug]") ?? document.body : null;
 }
 
 /** Holds the page area in the window's own stacking until the returned call. */
@@ -103,6 +105,7 @@ export function pageBox(element: Element | null | undefined): DOMRect | null {
 const LAYERS = {};
 let chosenOpen = false;
 let layerOpen = false;
+let layersDrawn: ReadonlyArray<Element | null | undefined> = [];
 // The parts whose styles stand over an open layer (overOpenLayers).
 const overParts = new Set<Element>();
 
@@ -131,8 +134,9 @@ export function overOpenLayers(part: Element | null) {
  * out under it waits for the pointer to move (holdHoverUntilPointerMoves).
  */
 export function markOpenLayers(drawn: ReadonlyArray<Element | null | undefined>, chosen = drawn.length > 0) {
-  if (chosenOpen && !chosen) holdHoverUntilPointerMoves();
+  if (chosenOpen && !chosen) holdHoverUntilPointerMoves("closed", layersDrawn);
   chosenOpen = chosen;
+  layersDrawn = drawn;
   if (layerOpen !== drawn.length > 0) {
     layerOpen = drawn.length > 0;
     for (const part of overParts) part.toggleAttribute("data-over-layer", layerOpen);

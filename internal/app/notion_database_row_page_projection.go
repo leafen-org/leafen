@@ -9,7 +9,6 @@ import (
 	"strings"
 	"time"
 
-	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -127,40 +126,6 @@ func loadNotionDatabaseRowPagePropertyWith(
 		func() (*notionRowPropertyAccess, error) {
 			return newNotionRowPropertyAccess(app, authorization.Identity.PrincipalID, authorization.Authority, rows)
 		})
-}
-
-func loadStoredNotionDatabaseRowPageProperties(
-	app core.App,
-	authority databaseRowPageAuthority,
-) ([]storedNotionDatabaseRowPageProperty, error) {
-	rows := []storedNotionDatabaseRowPageProperty{}
-	err := app.DB().NewQuery(`
-		SELECT [[property]].[[id]], [[property]].[[type]], [[property]].[[name]],
-			[[property]].[[config]],
-			[[value]].[[type]] AS [[value_type]], [[value]].[[value]], [[value]].[[spans]]
-		FROM {{leafen_database_properties}} AS [[property]]
-		LEFT JOIN {{leafen_database_row_values}} AS [[value]]
-			ON [[value]].[[row_id]]={:rowId}
-			AND [[value]].[[property_id]]=[[property]].[[id]]
-			AND [[value]].[[owner]]=[[property]].[[owner]]
-			AND [[value]].[[workspace_id]]=[[property]].[[workspace_id]]
-			AND [[value]].[[page_id]]=[[property]].[[page_id]]
-		WHERE [[property]].[[owner]]={:ownerId}
-			AND [[property]].[[workspace_id]]={:workspaceId}
-			AND [[property]].[[page_id]]={:pageId}
-			AND [[property]].[[data_source_id]]={:dataSourceId}
-			AND ` + databasePropertyNotTrashedSQL("[[property]].[[id]]") + `
-		ORDER BY [[property]].[[position]], [[property]].[[id]]
-		LIMIT {:limit}
-	`).Bind(dbx.Params{
-		"rowId": authority.RowID, "ownerId": authority.OwnerID,
-		"workspaceId": authority.WorkspaceID, "pageId": authority.ContainerPageID,
-		"dataSourceId": authority.DataSourceID, "limit": maxDatabaseQueryProperties + 1,
-	}).All(&rows)
-	if err != nil {
-		return nil, err
-	}
-	return storedNotionDatabaseRowPagePropertiesRead(app, authority, rows)
 }
 
 // storedNotionDatabaseRowPagePropertiesRead checks a row's properties as
@@ -303,7 +268,11 @@ func projectNotionDatabaseRowPageProperty(
 			start, _ := date["start"].(string)
 			end, _ := date["end"].(string)
 			zone, _ := date["timeZone"].(string)
-			value = notionDatePropertyObject(start, end, zone, notionReaderClock(app, authorization.Identity.PrincipalID))
+			shown := notionDatePropertyObject(start, end, zone, notionReaderClock(app, authorization.Identity.PrincipalID))
+			if authorization.Identity.Bundle {
+				shown[notionBundleDateKey] = date
+			}
+			value = shown
 		}
 	case graphValueTypeSelect, graphValueTypeStatus:
 		optionID, err := notionDatabaseRowPageOptionValue(stored)
@@ -498,7 +467,12 @@ func projectNotionDatabaseRowPageProperty(
 	return result, nil
 }
 
+// notionDatabaseRowPagePropertyUser is whoever a value names by ID alone:
+// someone the workspace keeps by name reads by that ID, as in a person value.
 func notionDatabaseRowPagePropertyUser(internalID string) (map[string]any, error) {
+	if validImportedPeopleSourceID(internalID) {
+		return map[string]any{"object": "user", "id": internalID}, nil
+	}
 	publicID, err := notionCompatibleUserID(internalID)
 	if err != nil {
 		return nil, err

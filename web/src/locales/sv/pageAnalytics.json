@@ -66,7 +66,6 @@
   },
   "noRecentViewers": "Inga identifierade tittare under den här perioden.",
   "viewersHidden": "Din organisation visar inte vilka som har tittat; endast visningar räknas.",
-  "memberFallback": "Arbetsytemedlem",
   "anonymousSummary_one": "{{count}} anonymt unikt besök ingår utan tittaridentitet.",
   "anonymousSummary_other": "{{count}} anonyma unika besök ingår utan tittaridentiteter.",
   "pageIdentifiedHistory": "Visa din visningshistorik",

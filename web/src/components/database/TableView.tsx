@@ -21,6 +21,7 @@ import type { FormulaBounds } from "./formulaBudget";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
 import type { PropertyValueReadContext } from "./PropValue";
 import { RelationPropertyCreationDialog } from "./RelationPropertyCreationDialog";
+import { TableNewRelationContext } from "./TableNewPropertySheet";
 import { useDatabasePropertySettings } from "./databasePropertySettings";
 import type { SelectedRowsMenu } from "./useRowContextMenu";
 import { configForType, newPropertyTypeName } from "./propertyTypes";
@@ -70,7 +71,7 @@ import { graphViewFilterSeeds } from "./graphViewFilterSeeds";
 import { useDatabaseStructureLocked } from "./databaseStructureLock";
 import { useColumnHeadsReadOnly } from "./databaseRowsPreview";
 import { subitemFilterScope } from "./subitemFilterScope";
-import { useViewOffersNewRows } from "./databaseArchivedRowsContext";
+import { useViewTakesNewRows } from "./databaseArchivedRowsContext";
 import { effectiveOpenPageIn } from "./databaseViewShared";
 import { RowsOpenInContext } from "./databaseRowOpeners";
 import { useCollapsedGroups } from "./useCollapsedGroups";
@@ -156,9 +157,9 @@ export interface TableViewOperations extends ViewNoResultsCommands {
   createRow(parentId: string | null, afterRowId: string | null, context: TableViewOperationContext, seeds?: Readonly<Record<string, unknown>>, beforeRowId?: string, atOnce?: boolean,
     alongside?: (row: GraphRow, drawn?: boolean) => void): Promise<GraphRow | null>;
   commitRows(rows: readonly GraphRow[], context: TableViewOperationContext, typed?: boolean, typedOn?: TitleValue | null): Promise<void>;
-  /** A paste's rows filled and rows made past them, one step of ⌘Z (nativeTableProductAdapter pasteRows); gives the rows made. */
+  /** A paste's rows filled and rows made past them, one step of ⌘Z (nativeTableProductAdapter pasteRows); gives the rows made. alongside: run as they show, as createRow's. */
   pasteRows?(changed: readonly GraphRow[], made: { parentId: string | null; afterRowId: string | null; seeds: Readonly<Record<string, unknown>>;
-    rows: readonly GraphRow["values"][] }, context: TableViewOperationContext): Promise<readonly string[]>;
+    rows: readonly GraphRow["values"][] }, context: TableViewOperationContext, alongside?: (rowIds: readonly string[]) => void): Promise<readonly string[]>;
   /** A row a row's "+" made, placed so in the view: a sorted view asks whether its sort goes, true when it asks (sortedViewDrop.ts). */
   rowMadeBeside?(view: GraphView): boolean;
   /** Rows dragged to new places, or the view with `rowIds` in its own order, with the values by row the move sets (another group's): one step of ⌘Z. */
@@ -216,11 +217,13 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
   // "+ 새 페이지" says what a new row of the database is called, as the other views' do (untitledRowName.ts).
   const newPageLabel = useUntitledRowName();
   const newRowExtra = useNewPageExtra(snapshot.view.config);
-  const offersNewRows = useViewOffersNewRows();
+  const addsRows = useViewTakesNewRows(readOnly);
   const structureLocked = useDatabaseStructureLocked();
   // Its head ends with no "+ ⋯" in a dashboard widget being viewed or in a page's
   // layout tab (its builder's keeps it).
   const widgetViewing = useDashboardWidgetViewing(), headAddsNone = usePageLayoutTabMode() === "page" || widgetViewing;
+  // The rows opened, whether they hold sub-items or not: one opened to add its first stays open as it
+  // gets one, from here or anywhere, and as its last goes.
   const [expandedRows, setExpandedRows] = useState<ReadonlySet<string>>(new Set());
   // A row shown for a sub-item the filter keeps opens onto it.
   useEffect(() => {
@@ -229,8 +232,6 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
       new Set([...current, ...faded]));
   },
     [snapshot.fadedRowIds, snapshot.view.config]);
-  // Rows without sub-items opened to add one.
-  const [openLeaves, setOpenLeaves] = useState<ReadonlySet<string>>(new Set());
   const [collapsedGroups, setCollapsedGroups] = useCollapsedGroups(snapshot.view.id);
   const [groupMenu, setGroupMenu] = useState<ViewGroupMenuAt | null>(null);
   const [loaded, setLoaded] = useState<{ scope: object | null; rows: readonly GraphRow[] }>({ scope: null, rows: NO_ROWS });
@@ -285,7 +286,7 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
   const subitemsWereOn = useRef(snapshot.subitemsEnabled === undefined ? undefined : Boolean(snapshot.subitemsEnabled));
   useEffect(() => {
     const known = snapshot.subitemsEnabled !== undefined, on = Boolean(snapshot.subitemsEnabled), first = allRows.find((row) => !row.subitemParentId)?.id;
-    if (on && subitemsWereOn.current === false && first) setOpenLeaves((current) => new Set(current).add(first));
+    if (on && subitemsWereOn.current === false && first) setExpandedRows((current) => new Set(current).add(first));
     if (known) subitemsWereOn.current = on;
   }, [allRows, snapshot.subitemsEnabled]);
   const properties = useMemo(() => projectVisibleProperties({ properties: snapshot.properties, ...tableColumnSettings(snapshot.view.config) }), [snapshot.properties, snapshot.view.config]);
@@ -370,7 +371,7 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
   }
   // A new row opens its page where the table would leave it out (newViewRow.ts), from its no-results state too only then, and on a touch screen (newRowOpensItsPage).
   async function addRow(parentId: string | null, afterRowId: string | null, groupKey?: string, open = false, beforeRowId?: string, emptied = false) {
-    if (readOnly) return;
+    if (!addsRows) return;
     // A row made under a group, or by the "+" of a row in it, starts with that
     // group's value, and with what the view's filters ask for.
     const seed = groupKey && groupProperty ? tableGroupSeedValue(groupProperty, groupKey, snapshot.view.config) : undefined;
@@ -378,7 +379,8 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
     const seeds = { ...graphViewFilterSeeds(snapshot.properties, snapshot.view, {
       currentUserId: snapshot.currentUserId, currentPageId: snapshot.contextPageId, omitPropertyIds: Object.keys(grouped),
     }, nativeBoardQueryBounds), ...grouped };
-    open ||= !parentId && !newRowShows(seeds, snapshot);
+    // One made in a table read only to its maker opens too: no title is typed in its rows.
+    open ||= readOnly || !parentId && !newRowShows(seeds, snapshot);
     const beside = !open && !parentId && Boolean(afterRowId || beforeRowId);
     if (!open) afterRowId = tableRowAfterSearch(snapshot.view.config.search, operations.clearSearch, projection, parentId,
       afterRowId, beforeRowId, groupKey);
@@ -562,16 +564,17 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
     openPropertyMenu(property, header, true);
   }, [editCreated, openPropertySettings, properties, snapshot.properties]);
   function relationCreated(property: GraphProperty) {
-    if (relationDraft?.existing) { setRelationDraft(null); return; }
-    const beside = relationDraft?.beside;
-    const icon = relationDraft?.icon;
+    // Asked for in its own window, or in the sheet of a column's "왼쪽에 삽입" (TableNewPropertySheet).
+    const beside = relationDraft ? relationDraft.beside : insertion ?? undefined;
     setRelationDraft(null);
-    if (icon) void mutate(`property-icon:${property.id}`, (context) => operations.commitProperties([{ ...property, config: { ...property.config, icon } }], context));
+    if (relationDraft?.existing) return;
     setEditCreated(property.id);
     const withNew = [...snapshot.properties, property];
     replaceViewConfig(beside ? tableConfigAfterInsert(snapshot.view.config, withNew, property.id, beside.targetId, beside.side)
       : tableConfigAfterAdd(snapshot.view.config, withNew, property.id), `view-property-order:${snapshot.dataSource.id}`, false);
   }
+  const relationAsk = snapshot.relationCreation && { ...snapshot.relationCreation, databaseId: snapshot.dataSource.id, onCreated: relationCreated,
+    takenNames: snapshot.properties.filter((property) => property.dataSourceId === snapshot.dataSource.id).map((property) => property.name) };
   // A closed column menu first takes a name still being typed (its field
   // loses focus to the header), then leaves the focus on the page with no
   // ring on the header.
@@ -610,7 +613,7 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
 
   const barProperties = useSelectionBarProperties(properties, selectedList);
   // A search or filter leaving no row, or no group, shows two actions under the header; no row at all for one who may not add one, why (DatabaseNoResults).
-  const noResults = (snapshot.query?.queried === true || readOnly) && projection.rows.length === 0 && (!groupProperty || projection.groups.length === 0);
+  const noResults = (snapshot.query?.queried === true || readOnly && !addsRows) && projection.rows.length === 0 && (!groupProperty || projection.groups.length === 0);
   const inWidget = useContext(DashboardWidgetHeightContext) !== null;
   const summaryOf = (counted: readonly GraphRow[]) => <TableSummaryRow properties={properties} allProperties={snapshot.properties} rows={counted} widths={widths} newColumnAt={newColumnAt}
     calculations={calculations} viewConfig={snapshot.view.config} pagesById={snapshot.propertyValueContext?.pagesById} workspaceId={snapshot.workspaceId} readOnly={readOnly}
@@ -618,8 +621,8 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
       id, limit), `view-limit-large-counts:${id}`)} onChange={(id, value) => replaceViewConfig(tableConfigAfterCalculation(snapshot.view.config, id, value), `view-calculation:${id}`)} />;
   const groupSummary = useGroupSummaries(groupProperty && projection.groups.length > 0 ? projection.groups : null, snapshot.viewRows ?? allRows, nested, properties, calculations, summaryOf);
   const noResultsBox = noResults ? <DatabaseNoResults searching={snapshot.query?.searching === true} nothingToAdd={snapshot.query?.queried !== true} onEditFilters={operations.openFilterSettings}
-    onClearSearch={operations.clearSearch} onAddRow={readOnly ? undefined : () => void addRow(null, null, undefined, newRowOpensItsPage(), undefined, snapshot.query?.searching === true)} /> : null;
-  return <div ref={rootRef} onKeyDown={selectionKeyDown} {...{ [VIEW_CHOICE_ROOT]: snapshot.view.id }}>
+    onClearSearch={operations.clearSearch} onAddRow={!addsRows ? undefined : () => void addRow(null, null, undefined, newRowOpensItsPage(), undefined, snapshot.query?.searching === true)} /> : null;
+  return <TableNewRelationContext.Provider value={relationAsk}><div ref={rootRef} onKeyDown={selectionKeyDown} {...{ [VIEW_CHOICE_ROOT]: snapshot.view.id }}>
     {!readOnly && <TableSelectionToolbar count={rowsJoined ? 0 : selectedRows.size} onClear={() => setSelectedRows(new Set())}
       onDelete={deleteSelected} onDuplicate={duplicateSelected}
       onRowMenu={(trigger, point) => {
@@ -633,9 +636,10 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
         onValue={setSelectedValue} />} />}
     <TableGrid openRowIn={placeOpensIn ?? effectiveOpenPageIn(snapshot.view)} onCloseRow={operations.closeRow} collapsedGroups={collapsedGroups} expandedRows={expandedRows}
       groups={projection.groups} grouped={Boolean(groupProperty)} hasMore={snapshot.rowHasMore} onClearEmptyGroupSearch={snapshot.query?.searching ? operations.clearSearch : undefined}
-      onAddGroupRow={readOnly ? undefined : (groupKey) => void addRow(null, null, groupKey, newRowOpensItsPage())}
-      onEditEmptyGroupFilters={tableViewFiltered(snapshot.view.config) && (!readOnly || snapshot.dataSource?.sourcePageInTrash) ? operations.openFilterSettings : undefined}
-      onAddGroupRowFirst={readOnly ? undefined : (groupKey, beforeRowId) => void addRow(null, null, groupKey, true, beforeRowId ?? undefined)}
+      onAddGroupRow={!addsRows ? undefined : (groupKey) => void addRow(null, null, groupKey, newRowOpensItsPage())}
+      onEditEmptyGroupFilters={tableViewFiltered(snapshot.view.config)
+        && (!readOnly || snapshot.dataSource?.sourcePageInTrash || snapshot.dataSource?.openRowsAlone) ? operations.openFilterSettings : undefined}
+      onAddGroupRowFirst={!addsRows ? undefined : (groupKey, beforeRowId) => void addRow(null, null, groupKey, true, beforeRowId ?? undefined)}
       onGroupMenu={readOnly || !groupProperty ? undefined :
         (group, element, naming) =>
           setGroupMenu({ group: { ...group, rows: group.rows.map(({ row }) => ({ row: row.row })) },
@@ -694,15 +698,14 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
       onToggleRow={(id) => setExpandedRows((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; })}
       subitems={nested && (Boolean(snapshot.subitemsEnabled) || rowsUnderParents(allRows).length > 0) &&
         (snapshot.subitemsEnabled === "first" ? "first" : true)}
-      openLeaves={openLeaves} fadedRowIds={snapshot.fadedRowIds}
+      fadedRowIds={snapshot.fadedRowIds}
       subitemMeta={snapshot.flatSubitems ? (row) => tableSubitemMetaShown(row, snapshot.flatSubitems!)
         ? <TableSubitemMeta row={row} flat={snapshot.flatSubitems!} onOpenParent={(id) => openRow(id)} /> : null : undefined}
-      onToggleLeaf={(id) => setOpenLeaves((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; })}
       // Under the head inside the table's sideways scroll, its bar under it; a widget's over its card (DashboardWidgets).
       footer={noResults ? inWidget ? null : <div className={styles.tableNoResults} data-table-no-results>{noResultsBox}</div> : <>
         {/* "New page" and the calculations sit in the table under its first column and scroll with it. */}
         {/* Grouped, each group has its own; with no group to show, the table's stays. */}
-        {!readOnly && offersNewRows && !(groupProperty && projection.groups.length > 0) && (allRows.length === 0 && !groupProperty
+        {addsRows && !(groupProperty && projection.groups.length > 0) && (allRows.length === 0 && !groupProperty
           ? <TableEmptyRows widths={widths} newColumnAt={newColumnAt} newRow={<>{newRowButton}{newRowExtra}</>} />
           : <div className={styles.newRowRail} role="row" data-table-new-row-rail style={{ gridTemplateColumns: "var(--table-gutter-width) minmax(0, 1fr)" }}>
             <div className={styles.newRowGutterCell} role="gridcell" aria-hidden="true" />
@@ -758,15 +761,12 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
     {insertion && <TableInsertProperty anchor={insertion} omit={addOmits} idSource={idSource}
       onClose={() => setInsertion(null)}
       onAdd={(type, name, icon) => addProperty(type, name, { targetId: insertion.targetId, side: insertion.side }, icon)} />}
-    {relationDraft && snapshot.relationCreation &&
-      <RelationPropertyCreationDialog anchor={relationDraft.anchor} context={snapshot.relationCreation.context}
-        databaseId={snapshot.dataSource.id} existingProperty={relationDraft.existing} initialName={relationDraft.name}
-        takenNames={snapshot.properties.filter((property) => property.dataSourceId === snapshot.dataSource.id).map((property) =>
-          property.name)}
-        snapshot={snapshot.relationCreation.snapshot} onCancel={() => setRelationDraft(null)} onCreated={relationCreated} />}
+    {relationDraft && relationAsk &&
+      <RelationPropertyCreationDialog {...relationAsk} anchor={relationDraft.anchor} existingProperty={relationDraft.existing} initialName={relationDraft.name}
+        initialIcon={relationDraft.icon} onCancel={() => setRelationDraft(null)} />}
     {operations.rowContextMenu}
     {marquee}
-  </div>;
+  </div></TableNewRelationContext.Provider>;
 }
 
 export function TableView(props: NativeProps) {

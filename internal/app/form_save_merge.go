@@ -2,6 +2,8 @@ package app
 
 import (
 	"encoding/json"
+	"errors"
+	"maps"
 	"slices"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -14,9 +16,23 @@ import (
 // what changed between the two is written, over the form as it is now: each
 // setting and each field of a question on its own, the questions added, taken
 // out and moved, who may answer and what they see after. What two people
-// changed both is the later save's. Saved whole, the later took every
+// changed both is the later save's, but for words: a title, a description or
+// a question two wrote at once is refused to a builder that puts both's words
+// together (its base's joinsWords, web/src/lib/formWordsOver.ts), and nothing
+// of the save is written until it has. Saved whole, the later took every
 // question, setting and audience the other had changed back to what it was.
 // A save without a base, as an app from before sends it, is written whole.
+
+// errFormWordsChanged refuses a save whose words were typed on others than
+// the form holds by now.
+var errFormWordsChanged = errors.New(errorCodeFormWordsChanged)
+
+// formWordsFields are the fields of a form, a question and what it says once
+// answered that hold what someone wrote.
+var formWordsFields = map[string]bool{
+	"title": true, "description": true, "label": true, "checkboxLabel": true,
+	"buttonLabel": true, "confirmationTitle": true, "confirmationBody": true,
+}
 
 // formSaveOverCurrent is a save with a base made one of the whole form: the
 // form as it is now with what the save changed.
@@ -51,7 +67,7 @@ func formSaveOverCurrent(app core.App, owner string, input formConfigureRequest)
 	if err != nil {
 		return input, err
 	}
-	input.Form, err = mergeForm(input.Base.Form, input.Form, current, properties)
+	input.Form, err = mergeForm(input.Base.Form, input.Form, current, properties, input.Base.JoinsWords)
 	return input, err
 }
 
@@ -67,8 +83,9 @@ var formFieldsTaken = map[string][]string{
 }
 
 // mergeFormFields is a form's part as it is now with each of its fields that
-// differs between base and next as next has it.
-func mergeFormFields[T any](base, next, current T) (T, error) {
+// differs between base and next as next has it; words the form holds others
+// of by now are refused where the save joins them (joins).
+func mergeFormFields[T any](base, next, current T, joins bool) (T, error) {
 	var merged T
 	values := [3]map[string]any{}
 	for index, part := range [3]T{base, next, current} {
@@ -80,6 +97,7 @@ func mergeFormFields[T any](base, next, current T) (T, error) {
 			return merged, err
 		}
 	}
+	stored := maps.Clone(values[2])
 	take := func(key string) {
 		if value, has := values[1][key]; has {
 			values[2][key] = value
@@ -89,8 +107,12 @@ func mergeFormFields[T any](base, next, current T) (T, error) {
 	}
 	for _, side := range values[:2] {
 		for key := range side {
-			if graphViewValuesEqual(graphViewMergeValue(values[0], key), graphViewMergeValue(values[1], key)) {
+			before, wanted, held := graphViewMergeValue(values[0], key), graphViewMergeValue(values[1], key), graphViewMergeValue(stored, key)
+			if graphViewValuesEqual(before, wanted) {
 				continue
+			}
+			if joins && formWordsFields[key] && !graphViewValuesEqual(held, before) && !graphViewValuesEqual(held, wanted) {
+				return merged, errFormWordsChanged
 			}
 			take(key)
 			for _, other := range formFieldsTaken[key] {
@@ -107,23 +129,25 @@ func mergeFormFields[T any](base, next, current T) (T, error) {
 
 // mergeForm is the form as it is now with what differs between base and
 // next.
-func mergeForm(base, next, current formViewConfiguration, properties map[string]databasePropertyAuthority) (formViewConfiguration, error) {
+func mergeForm(
+	base, next, current formViewConfiguration, properties map[string]databasePropertyAuthority, joins bool,
+) (formViewConfiguration, error) {
 	alone := func(form formViewConfiguration) formViewConfiguration {
 		form.Questions, form.ConditionGroups, form.Submit = nil, nil, formSubmitConfiguration{}
 		return form
 	}
-	merged, err := mergeFormFields(alone(base), alone(next), alone(current))
+	merged, err := mergeFormFields(alone(base), alone(next), alone(current), joins)
 	if err != nil {
 		return current, err
 	}
-	if merged.Submit, err = mergeFormFields(base.Submit, next.Submit, current.Submit); err != nil {
+	if merged.Submit, err = mergeFormFields(base.Submit, next.Submit, current.Submit, joins); err != nil {
 		return current, err
 	}
 	for _, questions := range []*[]formQuestion{&next.Questions, &current.Questions} {
 		*questions = slices.Clone(*questions)
 		slices.SortStableFunc(*questions, func(left, right formQuestion) int { return left.Position - right.Position })
 	}
-	questions, err := mergeFormQuestions(base.Questions, next.Questions, current.Questions, properties)
+	questions, err := mergeFormQuestions(base.Questions, next.Questions, current.Questions, properties, joins)
 	if err != nil {
 		return current, err
 	}
@@ -142,7 +166,9 @@ func formQuestionAt(questions []formQuestion, id string) int {
 // mergeFormQuestions is each question now with what the save changed in it,
 // without those it took out, and with those it added, last. One taken out
 // meanwhile stays out, changed here or not.
-func mergeFormQuestions(base, next, current []formQuestion, properties map[string]databasePropertyAuthority) ([]formQuestion, error) {
+func mergeFormQuestions(
+	base, next, current []formQuestion, properties map[string]databasePropertyAuthority, joins bool,
+) ([]formQuestion, error) {
 	merged, asksHere := []formQuestion{}, map[string]string{}
 	for _, question := range current {
 		was, is := formQuestionAt(base, question.ID), formQuestionAt(next, question.ID)
@@ -156,7 +182,7 @@ func mergeFormQuestions(base, next, current []formQuestion, properties map[strin
 				before = base[was]
 			}
 			var err error
-			if question, err = mergeFormFields(before, next[is], question); err != nil {
+			if question, err = mergeFormFields(before, next[is], question, joins && was >= 0); err != nil {
 				return nil, err
 			}
 		}
@@ -235,7 +261,7 @@ func mergeFormConditionGroups(
 		}
 		if is >= 0 && was >= 0 {
 			var err error
-			if group, err = mergeFormFields(base[was], next[is], group); err != nil {
+			if group, err = mergeFormFields(base[was], next[is], group, false); err != nil {
 				return nil, err
 			}
 		}

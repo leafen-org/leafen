@@ -87,6 +87,6 @@ export function PublicDatabaseRowPage({
     <DatabaseRowPage mode={mode} properties={properties} snapshot={snapshot} containerTitle={containerTitle}
       propertyValueContext={propertyValueContext}
       valueRow={valueRow} onClose={onClose} onOpenMode={onOpenMode}
-      workspaceId={workspaceId} body={body} layout={document?.pageLayout ?? null} />
+      workspaceId={workspaceId} body={body} bodyHolds={failed || Boolean(graph?.blocks.length)} layout={document?.pageLayout ?? null} />
   );
 }

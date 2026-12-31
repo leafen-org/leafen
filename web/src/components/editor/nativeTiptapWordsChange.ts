@@ -1,4 +1,5 @@
 import type { Node } from "@tiptap/pm/model";
+import type { Selection } from "@tiptap/pm/state";
 import type * as Y from "yjs";
 import { BLOCK_TEXT_ROOT_PREFIX } from "@/lib/blockTextEditing";
 import { typeIntoTextAhead } from "@/lib/blockTextAhead";
@@ -41,21 +42,29 @@ export function nativeWordsChange(before: Node, after: Node, nativeId: (id: stri
   return same(before, after) ? changed : null;
 }
 
+/** Where the caret is in a line's words as its text counts them, or undefined where it isn't in the line. */
+function caretInWords({ $head, empty }: Selection, line: Node) {
+  if (!empty || $head.parent !== line) return undefined;
+  return fragmentToNativeRichText(line.content.cut(0, $head.parentOffset)).reduce((count, span) => count + (span.emptyPiece ? 1 : span.text.length), 0);
+}
+
 /**
  * Writes a line's words to its text: the composing line's through its
  * composition, and a line a move's ⌘Z is bringing back takes what is typed as
- * the words it shows till its own are back.
+ * the words it shows till its own are back. The caret of the `selection` the
+ * change left says where it was made.
  */
 export function writeNativeWords(
   document: Y.Doc, composition: { id: string; text: Pick<ReturnType<typeof createNativeCompositionText>, "write"> } | null,
-  id: string, nativeId: string, before: Node | undefined, after: Node,
+  id: string, nativeId: string, before: Node | undefined, after: Node, selection: Selection,
 ) {
+  const caret = caretInWords(selection, after);
   if (composition?.id === id && before) {
-    composition.text.write(fragmentToNativeRichText(before.content), fragmentToNativeRichText(after.content));
+    composition.text.write(fragmentToNativeRichText(before.content), fragmentToNativeRichText(after.content), caret);
     return;
   }
   const rich = fragmentToNativeRichText(after.content);
-  if (!typeIntoTextAhead(document, nativeId, rich)) writeRichTextToYText(document.getText(BLOCK_TEXT_ROOT_PREFIX + nativeId), rich);
+  if (!typeIntoTextAhead(document, nativeId, rich)) writeRichTextToYText(document.getText(BLOCK_TEXT_ROOT_PREFIX + nativeId), rich, caret);
 }
 
 /**

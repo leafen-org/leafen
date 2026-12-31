@@ -18,27 +18,34 @@ plugins already made keep running; new apps are built here.
   `screen`, `worker`, `actions` (the worker's functions the screen runs),
   `reads` (those that change nothing), and what it reaches: `uses`
   (`{"pages": "read", "drive": "change"}` — each person lets it the first time
-  they open it — and other apps' actions, below), `forApps`, `agent`, `pages`, `drive`, `notices`, `schedules`, `jobs`.
+  they open it — and other apps' actions, below), `forApps`, `share`, `agent`, `pages`, `drive`, `notices`, `schedules`, `jobs`.
   `minLeafen` names the oldest Leafen the version installs on, for one that uses
   what that Leafen added; an older server refuses it, saying so. `optional`
   names the parts it goes without where the administrator doesn't open them;
   `can` tells the screen (`context`) and the worker (`readTold()`) which it has,
   and of each endpoint by its key (`can["endpoints.tv"]`) whether it works: a
   public one, whether an administrator opened it to anyone.
+  A set time the server stopped in the middle of isn't run again, unless its line in
+  `schedules` says `"repeatable": true` (`"minLeafen": "1.0.2"`): only for an action that
+  finds what it already did.
 - `ui/` — the screen, drawn in a sealed frame with no origin. `ui/leafen.js`
   is the SDK's module: `run(action, input)`, `context` (place, language,
   theme), `words()` (the screen's words, below), `openPage(id)`,
-  `remember(name, value)` and `recall(name)` (what it leaves for its next opening),
+  `remember(name, value)` and `recall(name)` (what it leaves for its next opening;
+  `{ unsent: true }` and `unsent()` for what isn't sent yet),
   `fileURL(fileId, {width})` (a person's file, as an address an `<img>`
   shows; the app's own as its action answered it with its pass),
   `upload({most})` (files from the person's device or drive into the app's own),
   `save(name, …)` (a file kept on their device, or `{to: "drive"}`),
-  `joinRoom(name)` (a room's messages) and `joinDoc(enter, {Y, doc,
-  awareness})` (a document several people change at once, kept by the server;
-  in `ui/leafen-doc.js`, and the guide's "A document the room keeps"),
-  `pickPeople({most})` (people its person chooses, in Leafen's window),
+  `joinRoom(name)` (a room's messages; `ui/leafen-room.js` goes with it) and
+  `joinDoc(enter, {Y, doc, awareness})` (a document several people change at
+  once, kept by the server; in `ui/leafen-doc.js`, and the guide's "A document
+  the room keeps"),
+  `pickPeople({most, title})` (people its person chooses, in Leafen's window),
+  `share(setup, id)` (Leafen's window that makes a link to something set up in
+  the app, for other Leafens; the guide's "Sharing with other Leafens by a link"),
   `go(open)`, `link(open)` and `on("open", …)` (a place in the app, in its
-  address), `printOut(html, {title})` (a page of your making, as they press for
+  address), `title("…")` (what the tab is called at that place, the app's name after it), `printOut(html, {title})` (a page of your making, as they press for
   it), `asset(name)` (a file of `ui/` as bytes, for WebAssembly and web workers,
   which `device` `"compute"` opens), `copyText(text)` (onto the clipboard as they
   press, with `"device": ["clipboard-write"]`; `true` once it is there), `newId()` and
@@ -62,7 +69,9 @@ plugins already made keep running; new apps are built here.
   and give the manifest's `name`, `description`, `why` and `changes` the same
   languages. A mail's and a notice's words stand there too: `say: "mail.booked"`
   is `{"mail": {"booked": {"subject": "…", "text": "…"}}}`, a dot being a table
-  and never a part of a key (a notice's has a `title` and a `text`). An app for
+  and never a part of a key (a notice's has a `title` and a `text`). A date in them is given as a
+  date (`sayDate{From, To}` among the values, `"minLeafen": "1.0.2"`), never as text you made: Leafen
+  writes it in each reader's language and on their clock. An app for
   Leafen's list of apps speaks all 58; `leafen app build` says what is missing.
   What the worker refuses with is read in the person's language too, from
   `worker/words/<language>.json` in an app `leafen app init` wrote.
@@ -75,6 +84,8 @@ plugins already made keep running; new apps are built here.
   `get`/`call` (the server's services as the person), `notify`, `notifySay`
   (the app's words, each person told in their language), `noticeSend` (whom a
   notice reached, and of the rest why not), `peopleNames`,
+  `mayMail` (to whom a mail of yours goes, yes or no: ask before your screen says that
+  one comes, `"minLeafen": "1.0.2"`),
   `linkOpen`, `roomTell` (a word to some of those in a room alone;
   `roomTellAll` to all),
   `passRoom(room, "read" or "write")` (lets the action's person into a room with
@@ -87,8 +98,12 @@ plugins already made keep running; new apps are built here.
   `mailSend` (mail, with `network.mail` in the manifest). A mail that someone with no
   account sets going says the words `guestsSay` names; what your people wrote for it, such
   as where to come, is kept with `mailTextKeep` as they save it, and named in `Kept`.
-  A date in a mail is an invitation from one of your people, which the reader accepts
+  A date in a mail has its `Place`, and in `Text` what else there is to know of it, such as
+  what to bring (`"minLeafen": "1.0.2"`). It is an invitation from one of your people, which the reader accepts
   or declines, with `Organizer` and `"uses": {"invitations": "change"}`.
+  The same date for a calendar button on your screen is `calendarFile(date)`: hand its text
+  to `save("booking.ics", text)`, and don't write such a file yourself, or a mail of yours
+  that moves the date leaves that one where it was.
   `jobLater`/`jobDrop` and, in a batch, `sqlLater` (an action of the manifest's
   `jobs` run at a time or behind what people wait for: ten seconds each at most
   and at least once, so written to be run twice; `run.Job` says which and which try).
@@ -157,7 +172,10 @@ reminder and schedule, and read each mail whole. The guide's "Trying it" has the
   app with `byAddress` or `guests.actions` is told no name in `from` and `senders`.
   Places that are guests' too, a booking page say, go in `"places": ["book/"]`: someone
   with an account opens them as a guest till they press your `logIn()` button, and
-  their address is short: `/a/<slug>/book/alice`.
+  their address is short: `/a/<slug>/book/alice`. What a link to one says in a messenger is
+  the app's name, or what `placeCardKeep(placeCard{Place: "book/alice", Title: …, Text: …})` kept
+  (`placeCardDrop` lets go of it, `NoSearch` keeps it out of search engines, `Search` lists it where its beginning says no). It tells anyone who
+  tries the address that the place is there: drop it as the place closes or takes a password.
   The guide's "Guests" has the rest.
 - A public endpoint people type into a television or read off a wall may wish for a
   short address, `"short": "tv"`. The administrator decides it: ask with
@@ -166,7 +184,7 @@ reminder and schedule, and read each mail whole. The guide's "Trying it" has the
   Leafen sends it, parts of it too: don't read a film with the worker to answer it.
 - A page of an endpoint that has to open with the line down, a television's in a shop,
   is answered `{ "packageFile": "index.html", "keeps": true }`: it has `remember`,
-  `recall`, `keepFiles` and `keptFile`. The guide's "A page that opens with the line down".
+  `recall`, `unsent`, `keepFiles` and `keptFile`. The guide's "A page that opens with the line down".
 - Fields people type in have letters of 16 px or more: an iPhone zooms the page
   in for a smaller one.
 - Opening a page, printing, saving a file and bringing a window of Leafen's take
@@ -209,8 +227,16 @@ reminder and schedule, and read each mail whole. The guide's "Trying it" has the
   the browser and draws from it at the next opening: `remember("list", value)`
   after the action, `await recall("list")` while the next one runs. It is that
   person's alone and may be gone at any opening — the app's data on the server
-  is the original —, so no setting and nothing the person wrote goes only
-  there. The guide's "What the screen leaves for its next opening" has the rest.
+  is the original —, so no setting goes only there. The guide's "What the
+  screen leaves for its next opening" has the rest.
+- What the person did and your action hasn't answered yet is nowhere but in the
+  screen: `remember(name, value, { unsent: true })` before you send it, a name
+  for each thing, and `forget(name)` once the action has it. A new version of
+  your app, and the same person after the server ended their login, find it with
+  `await unsent()`: `[{ name, value, version }]`, `version` being the one that
+  left it, whose form may be an older one. Where `remember` answers `false` it
+  isn't kept: tell the person. The guide's "What the person did that isn't sent
+  yet" has the rest.
 - One app runs another's actions, never reads its data: the app called names in
   `forApps` what others may run and whether it reads, changes, or changes what
   can't be undone; the app that calls names the other's `id` and those actions
@@ -225,7 +251,12 @@ reminder and schedule, and read each mail whole. The guide's "Trying it" has the
   button all come there. It says where to look and changes nothing by itself.
 - Keep people by their `id`, and read names as you draw (`peopleNames`). People
   come into the app by `pickPeople`; its own organization stays in its data, begun
-  from the drive's departments if you like (`"units": "read"`, `unitsRead`).
+  from the drive's departments if you like (`"units": "read"`, `unitsRead`). You never
+  have their email addresses. For a service outside that goes by them, such as a
+  calendar: `peopleByEmail(…)` says who has an address you got from there
+  (`"people": {"byEmail": true}`), and Leafen writes the addresses of those you name into a
+  call's body, `relayAsk`'s `People` and `emailOf(id)`, to the places in
+  `network.emails` (both with `"minLeafen": "1.0.2"`, in a run for a person).
 - What is outside Leafen is named in the manifest's `network`, and the
   administrator reads it before installing: `relay` for services you call
   (`relay(…)`, or `relayAll(…)` for several at once; CalDAV's and CardDAV's methods
@@ -242,14 +273,16 @@ reminder and schedule, and read each mail whole. The guide's "Trying it" has the
   of theirs is `example:work` in both, from `"minLeafen": "1.0.0"`). A server each company has its own of is a
   `settings` address, `{{setting:key}}`; servers you can't count beforehand are a
   `settings` list the administrator adds to (`"type": "addresses"`, `"minLeafen": "1.0.0"`),
-  called by number: `listedIn(…)`, `listedAt(…)`, `askAddress(…)`. To tell a team's
+  called by number: `listedIn(…)`, `listedAt(…)`, `askAddress(…, { name, address })`. To tell a team's
   chat, ask people for its webhook with `hooks` (`askHook(…)`, `sendHook(…)`, the same
   `minLeafen`): the address is a secret you never see. Ask for the narrowest that works, go by a
   refusal's `reason`, and never put one person's data in an address. The guide's
   "`leafen_relay`: reaching outside" and what follows it has the rest.
 - Name an action in `agent.actions` for a person's agent to run it; an action
   that reaches other people names a reading action in `asks`, which words the
-  question the person says yes to. Leave out what only the person should do. A
-  person in its `input` is `"format": "leafen-person"`: the agent gives a name.
+  question the person says yes to; they may say yes for an hour, to any input. One
+  that can't be undone says `"does": "final"` too, and the question says so. Leave
+  out what only the person should do. A person in its `input` is
+  `"format": "leafen-person"`: the agent gives a name.
 - What the app writes reaches people as the app's words: keep names and ids
   apart, and never put a person's secrets in the app's data.

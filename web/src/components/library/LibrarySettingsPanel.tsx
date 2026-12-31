@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { GraphProperty } from "@/contentGraph";
 import { DatabasePropertyPicker } from "@/components/database/DatabasePropertyPicker";
 import { databaseViewLabels } from "@/components/database/databaseViewLabels";
-import { ArchiveIcon, ArrowLeft, CheckIcon, ChevronRight, DragHandleIcon, EyeIcon, EyeSlashIcon, FilterIcon, GroupIcon, Search, SortIcon, X } from "@/icons/leafen";
+import { ArchiveIcon, ArrowLeft, CheckIcon, ChevronRight, DragHandleIcon, EyeIcon, EyeSlashIcon, FilterIcon, GroupIcon, RoundCloseIcon, Search, SortIcon } from "@/icons/leafen";
 import { isLibraryGroupColumn, type LibraryGroupColumn } from "./libraryGrouping";
 import { LibraryColumnIcon } from "./LibraryColumnIcon";
 import { libraryColumnsAll, libraryColumnsWith, moveLibraryColumn, type LibraryColumn, type LibraryColumns, type LibrarySettingsItem } from "./libraryModel";
@@ -90,7 +90,7 @@ export function LibrarySettingsPanel({
       <span className={styles.panelTitle}>{title}</span>
       <button type="button" className={styles.panelClose} aria-label={t("closeSettings")} data-library-settings-close
         onClick={onClose}>
-        <X size="small" aria-hidden="true" />
+        <RoundCloseIcon size="small" aria-hidden="true" />
       </button>
     </div>
   );

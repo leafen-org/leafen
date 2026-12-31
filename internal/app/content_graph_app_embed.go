@@ -23,6 +23,8 @@ type graphAppEmbedContent struct {
 	Block   string          `json:"block"`
 	Name    string          `json:"name,omitempty"`
 	Props   json.RawMessage `json:"props,omitempty"`
+	// Held names the settings the block came in with, kept apart until someone opens it (held_things.go).
+	Held    string          `json:"held,omitempty"`
 	Caption []graphTextSpan `json:"caption,omitempty"`
 }
 

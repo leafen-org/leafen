@@ -15,6 +15,7 @@ import { runFailure } from "./appRunWords";
 import { outsideHost } from "./outsideAddress";
 import styles from "./AdministratorApps.module.css";
 import credentialStyles from "./AppCredentialsSection.module.css";
+import { AppHookRefused } from "./AppHookRefused";
 import hookStyles from "./AppHookOrganizations.module.css";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { displayDateTime } from "@/lib/displayDate";
@@ -265,6 +266,7 @@ export function AppSecretsDialog({ session, installId, name, tenancies = [], onC
                 ...(hook.lastReceivedAt ? [t("apps.hooks.last", { date: displayDateTime(hook.lastReceivedAt) })] : []),
               ].join(" · ")}</span>
               {hook.failed ? <span className={hookStyles.failed} data-app-hook-failed>{t("apps.hooks.failed", { count: hook.failed, reason: runFailure(hook.lastError ?? "", t, "plugin") })}</span> : null}
+              <AppHookRefused count={hook.refused} last={hook.refusedAt} why={hook.refusedWhy} />
               {hook.needsNewSecret ? <span className={styles.unreadable} data-app-hook-unreadable>{t("apps.hooks.needsNewSecret")}</span> : null}
               <code className={styles.callback}>{hook.url}</code>
               {hook.earlierAddress ? <span className={styles.note} data-app-hook-earlier>{t("apps.hooks.earlier", { earlier: hook.earlierAddress })}</span> : null}

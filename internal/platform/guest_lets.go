@@ -53,10 +53,17 @@ func letGuestsIn(links, address bool, to audience) guestsAllowed {
 
 // opensTo says the app's address is open while the app is given to those named:
 // to everyone, once the administrator opened it; and to some of the server's
-// people alone, only where they opened it with the app given to those very ones.
-// An app kept to some is so closed outside until they say it is open all the same.
+// people alone, only where they opened it with the app given to those very ones,
+// or to them and others who are gone since (keepAudience). An app kept to some
+// is so closed outside until they say it is open all the same.
 func (let guestsAllowed) opensTo(to audience) bool {
 	return let.Links && let.Address && (!to.narrowed() || let.whose == to.mark())
+}
+
+// shutSince says the administrator opened the app's address and it is shut now
+// for whom the app is given to since: they are told so where they open it again.
+func (let guestsAllowed) shutSince(to audience) bool {
+	return let.Links && let.Address && !let.opensTo(to)
 }
 
 // everyoneMark is the mark of an app given to every account of the server.
@@ -166,8 +173,10 @@ func (service *Service) guestsChanged(ctx context.Context, app *installed, let g
 	service.appsChanged()
 }
 
-// appsChanged tells everyone's open screens that how the apps stand changed.
+// appsChanged tells everyone's open screens that how the apps stand changed,
+// and the pages around the apps' to look at what those reach (screen_ways.go).
 func (service *Service) appsChanged() {
+	service.waysMoved.all()
 	if changed := service.checks.Apps.Changed; changed != nil {
 		changed()
 	}
@@ -266,19 +275,26 @@ func (service *Service) linksToo(ctx context.Context, app *installed) guestsAllo
 	return let
 }
 
-// openGuestParts opens to an app what its version gives people with no account
-// to do, as the administrator lets them in and reads it beside the choice; nil
-// where nothing of it was shut. What they said to keep off stays so, for its
-// own press: but for the app's address, where that is the very choice.
-func (service *Service) openGuestParts(ctx context.Context, app *installed, let guestsAllowed, by string) (*installed, error) {
-	asks := asksOf(app.whole)
-	said := func(is opened) []string {
-		return slices.DeleteFunc(append([]string{"guests"}, guestDoorNames...), func(name string) bool {
-			kept := name != "guests" && slices.Contains(is.closed, name) && !(name == guestsAddress && let.Address)
-			return kept || !hasPart(asks, name) || is.opens(asks, name)
-		})
+// guestParts are the parts of an app its version gives people with no account
+// something to do by, that stand shut and that letting them in opens: the
+// administrator reads what those are beside the choice. What they said to keep
+// off stays so, for its own press: but for the app's address, where that is
+// the very choice.
+func (app *installed) guestParts(let guestsAllowed) []string {
+	if !let.Links {
+		return nil
 	}
-	if !let.Links || len(said(app.opened)) == 0 {
+	asks := asksOf(app.whole)
+	return slices.DeleteFunc(append([]string{"guests"}, guestDoorNames...), func(name string) bool {
+		kept := name != "guests" && slices.Contains(app.opened.closed, name) && !(name == guestsAddress && let.Address)
+		return kept || !hasPart(asks, name) || app.opened.opens(asks, name)
+	})
+}
+
+// openGuestParts opens those to an app as the administrator lets them in, nil
+// where nothing of it was shut.
+func (service *Service) openGuestParts(ctx context.Context, app *installed, let guestsAllowed, by string) (*installed, error) {
+	if len(app.guestParts(let)) == 0 {
 		return nil, nil
 	}
 	service.installing.Lock()
@@ -287,15 +303,11 @@ func (service *Service) openGuestParts(ctx context.Context, app *installed, let 
 		if now == nil || now.digest != app.digest {
 			return nil, errOtherwise
 		}
-		is := opened{parts: copyParts(now.opened.parts), closed: now.opened.closed}
-		for _, name := range said(now.opened) {
-			if err := is.open(asks, name); err != nil {
-				return nil, err
-			}
+		changed, err := now.withDoors(true, now.guestParts(let)...)
+		if err != nil {
+			return nil, err
 		}
-		changed := *now
-		changed.opened, changed.manifest = is, is.lets(now.whole)
-		return &changed, keepOpened(ctx, service.db, now.whole.ID, is, by)
+		return changed, keepOpened(ctx, service.db, now.whole.ID, changed.opened, by)
 	})
 }
 
@@ -369,6 +381,10 @@ func (service *Service) refuseGuestLink(response http.ResponseWriter, request *h
 		}
 	case administrator:
 		body["may"] = "let"
+		// dropped read: unread, the window says nothing of who is asked again; each hears it on their own page of the app
+		if people := service.countsAgain(ctx).byGuests(app); people > 0 {
+			body["asksAgain"] = people
+		}
 	default:
 		body["may"] = service.mayAsk(ctx, app, "", identity.UserID)
 	}

@@ -120,8 +120,20 @@ type AdminEvent struct {
 	Acts    []Act
 }
 
-// EventsWanted narrows the events read (store.EventsWanted).
+// EventsWanted narrows the events read (store.EventsWanted), by fields of
+// theirs (store.EventFields).
 type EventsWanted = store.EventsWanted
+
+const (
+	EventName        = store.EventName
+	EventDescription = store.EventDescription
+	EventActor       = store.EventActor
+	EventAddress     = store.EventAddress
+	EventTime        = store.EventTime
+)
+
+// EventFields are the fields, and how each may be asked for.
+var EventFields = store.EventFields
 
 // AdminEvents reads the administrators' log, the newest first.
 func (directory *Directory) AdminEvents(ctx context.Context, wanted EventsWanted) ([]AdminEvent, error) {

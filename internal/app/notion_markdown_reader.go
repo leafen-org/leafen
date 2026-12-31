@@ -84,10 +84,20 @@ type notionMarkdownReader struct {
 	// workspace's pages and databases their mentions after reading
 	// (notionMarkdownSitePages.LinksMentioned).
 	LinksMentioned bool
+	// originals, when set, takes down what the read sees of the originals its
+	// page's synced references show, for a write planned on it
+	// (notion_page_markdown_synced_content.go).
+	originals *notionMarkdownOriginalsRead
 	// NamesUntitled names a mention of a page without a title as an
 	// agent's answers call it (mcp_untitled_names.go), as an MCP tool's
 	// reader does; any other leaves its words empty.
 	NamesUntitled bool
+	// KeepsPages is a writer whose Markdown takes no sub-page or database of
+	// the page with it, allow_deleting_content or not: an MCP token held to
+	// pages, which the tools that delete and restore pages are closed to
+	// (mcpPageScopedTools; 2026-12-30: one put a sub-page in the trash by
+	// writing its page over, and no tool of its brought it back).
+	KeepsPages bool
 }
 
 // pageText is a page's text as the reader reads it, and whether it has any.

@@ -36,3 +36,13 @@
 .secretWrong {
   color: var(--danger);
 }
+
+/* Its rows and the pages its words name open nothing (opensNoPage): the
+   pointer over them says so. */
+.shown :is([data-row-card], [data-row-opener="none"], a[data-page-card]:not([href]), a[data-mention]:not([href]), span[data-group-page-name]) {
+  cursor: default;
+}
+
+.shown :is(a[data-page-card], a[data-mention], span[data-group-page-name]):not([href]):hover {
+  background: none;
+}

@@ -19,8 +19,10 @@ import {
   type NativePageMutationReplayTurn,
 } from "./nativePageMutationOutbox";
 import type { Page } from "@/workspaceMembershipWire.generated";
+import { createAnsweredLately } from "./answeredLately";
 import { pageLeaving } from "./pageLeaving";
 import { BOOTSTRAP_CACHE, markCacheBehind } from "./cacheStaleness";
+import { refuseCopiesLetGoElsewhere } from "./dataEpoch";
 import { serverScopedName } from "./serverOrigin";
 import { asStoreWorkNobodyAwaits, isDeviceStoreOut } from "./deviceStoreLock";
 import { createNativePageLeavingChanges, type LeavingChangesStore, type LeavingPageChange } from "./nativePageMutationLeaving";
@@ -161,12 +163,18 @@ export function createNativePageMutationOutboxBrowser<TResult>(options: {
   const texts = createNativePageTextChains<TResult>(options.answeredCursor, options.waitsForServer), sendText = sendsOnce(options.send);
   // What the lane answered outlives an owner too, so no writer sends it twice; a change out or answered goes no more (leavingSendsOnce.ts).
   const answers = createNativeLaneAnswers();
-  const graphTransport = options.sendGraph ?? (() => Promise.reject(new Error("Graph mutations have no transport.")));
+  // Each is kept a while once answered, for a standby that takes the server's data over (answeredLately.ts).
+  const lately = createAnsweredLately({ userId: options.userId, onGraphLane: (event) => onGraphLane(event), sends: {
+    graph: options.sendGraph ?? (() => Promise.reject(new Error("Graph mutations have no transport."))),
+    metadata: options.sendMetadata ?? (() => Promise.reject(new Error("Page settings changes have no transport."))),
+    creation: options.sendPageCreation ?? (() => Promise.reject(new Error("Page creations have no transport."))),
+  } });
+  const graphTransport = lately.keeping("graph");
   // Refused for what it names, a change is made again within its one request, whose answer is its own (graphMadeAgain.ts).
-  const sendGraph = (input: NativeGraphMutation, signal?: AbortSignal, goesBehind?: () => boolean) => (
+  const sendGraph = (input: NativeGraphMutation, signal?: AbortSignal, goesBehind?: () => boolean | Promise<boolean>) => (
     sendsOnce(madeAgainWhenRefused(graphTransport, options.remakeGraph, (event) => onGraphLane(event), goesBehind))(input, signal));
-  const sendMetadata = sendsOnce(options.sendMetadata ?? (() => Promise.reject(new Error("Page settings changes have no transport."))));
-  const sendPageCreation = sendsOnce(options.sendPageCreation ?? (() => Promise.reject(new Error("Page creations have no transport."))));
+  const sendMetadata = sendsOnce(lately.keeping("metadata"));
+  const sendPageCreation = sendsOnce(lately.keeping("creation"));
   const tracker = createNativeGraphPagesTracker({
     answers,
     readKept: () => store.run(async (result) => (result.kind === "ready"
@@ -204,8 +212,12 @@ export function createNativePageMutationOutboxBrowser<TResult>(options: {
       if (result.kind !== "ready") return result;
       const legacy = createNativePageMutationLegacySource(NATIVE_PAGE_MUTATION_BOUNDS, options.factory);
       // What was written down of a change as it was made goes once the store has it (nativeLeavingAtOnce.ts).
-      const set: OutboxBrowserRuntime["set"] = (entryKey, operation) => result.runtime.set(entryKey, operation)
-        .then((receipt) => { leaving.inStore(entryKey.slice(entryKey.indexOf(":") + 1)); return receipt; });
+      const set: OutboxBrowserRuntime["set"] = async (entryKey, operation) => {
+        refuseCopiesLetGoElsewhere(options.userId);
+        const receipt = await result.runtime.set(entryKey, operation);
+        leaving.inStore(entryKey.slice(entryKey.indexOf(":") + 1));
+        return receipt;
+      };
       const owner = createNativePageMutationOutbox({
         bounds: NATIVE_PAGE_MUTATION_BOUNDS,
         onGraphLane,
@@ -315,7 +327,7 @@ export function createNativePageMutationOutboxBrowser<TResult>(options: {
   const unopened = unopenedOutbox({ bounds: NATIVE_PAGE_MUTATION_RUNTIME_BOUNDS.database, ...(options.factory === undefined ? {} : { factory: options.factory }),
     scope: serverScopedName(""), userId: options.userId });
   // What this device keeps, in the store and past it, read for the screen (nativePageMutationKeptReads.ts).
-  const keptReads = createNativeKeptChangeReads({ store, leaving, maxEntriesPerStep: NATIVE_PAGE_MUTATION_BOUNDS.maxEntriesPerStep });
+  const keptReads = createNativeKeptChangeReads({ store, leaving, answers, maxEntriesPerStep: NATIVE_PAGE_MUTATION_BOUNDS.maxEntriesPerStep });
 
   return {
     // A store this browser can't keep (no IndexedDB, or its key couldn't be made) keeps nothing, as the online-only
@@ -439,6 +451,7 @@ export function createNativePageMutationOutboxBrowser<TResult>(options: {
       tracker.dispose();
       pastStore.dispose();
       leaving.dispose();
+      lately.dispose();
       for (const subscription of [...runtimeSubscriptions]) subscription.dispose();
       const result = await store.had();
       if (result?.kind === "ready") await result.runtime.dispose();

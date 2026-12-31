@@ -190,6 +190,12 @@
   "sortCheckedToUnchecked": "Sort checked → unchecked",
   "propertyAccess": "Property access",
   "propertyAccessRestricted": "Access restricted",
+  "propertyGivesAccess": {
+    "edit": "Anyone named in {{property}} can edit that page.",
+    "comment": "Anyone named in {{property}} can view that page and comment on it.",
+    "view": "Anyone named in {{property}} can view that page.",
+    "waits": "Some people already named are still waiting for a workspace owner to open theirs."
+  },
   "propertyNoAccess": "No access",
   "typeTips": {
     "rich_text": "Text you can format. Good for summaries, notes and descriptions.",

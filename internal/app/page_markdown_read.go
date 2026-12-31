@@ -100,11 +100,17 @@ func readPageMarkdownBody(ctx context.Context, app core.App, door pageMarkdownDo
 	// Its title's mention of a page closed to the reader reads "Untitled"
 	// (mcp_reader_mentions.go), a database page's and any other page's alike.
 	page.Title = mcpRowTitleAsRead(app, mcpReaderCloses(app, authority), page.ID, page.Title)
+	archived := ""
+	if !page.InTrash {
+		if archived, err = mcpArchivedPage(app, authority, page.ID); err != nil {
+			return pageMarkdownResponse{}, failedBecause(errMCPToolFailed, err)
+		}
+	}
 	door.opened(workspace.WorkspaceID, contentRead{Kind: kind, ID: page.ID, How: contentReadOpen})
 	return pageMarkdownResponse{
 		ID: page.ID, WorkspaceID: page.WorkspaceID, Title: page.Title,
 		Content: content, URL: mcpPageAddress(app, authority, page.ID),
-		Revision: page.Revision, Version: version, Truncated: truncated, InTrash: page.InTrash,
+		Revision: page.Revision, Version: version, Truncated: truncated, InTrash: page.InTrash, Archived: archived != "",
 	}, nil
 }
 
@@ -174,6 +180,7 @@ func nativePageReader(event *core.RequestEvent, userID, pageID string) (mcpAutho
 		if err == nil {
 			// Whether they may open it there is decided as it is read.
 			reader.WorkspaceIDs = []string{page.GetString("workspace")}
+			reader.asPerson = true
 		}
 	}
 	for _, workspaceID := range reader.WorkspaceIDs {

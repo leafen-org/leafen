@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { notionImportFailure, notionImportFailureText, notionRequestFailureText } from "@/lib/notionImportFailure";
 import { errorField } from "@/lib/errorField";
+import { moveSourceName } from "@/lib/moveSourceName";
 import { durableJobUnreachable } from "@/lib/durableJobPolling";
 import { userErrorText } from "@/lib/settingsErrors";
 
@@ -14,7 +15,9 @@ import type { Session } from "../../types";
 import { MigrationReconnecting, NotionMigrationApprove, NotionMigrationDraftView } from "./NotionMigrationDraftView";
 import { NotionImportBlockIssues } from "./NotionImportBlockIssues";
 import { ImportEnded } from "./ImportLeftOutKinds";
+import { MigrationOverwritten } from "./MigrationOverwritten";
 import { NotionMigrationMoved } from "./NotionMigrationMoved";
+import { NotionMigrationRenamed } from "./NotionMigrationRenamed";
 import { notionMigrationTallyAgain, notionMigrationTallyText } from "@/lib/notionMigrationProgress";
 import { UploadProgressBar } from "./UploadProgressBar";
 import { bundleRootsNotMoved, readBundleRoots, ToolBundleRoots } from "./ToolBundleRoots";
@@ -191,7 +194,7 @@ function ToolMigrationAgain({ migration: initial, added, session, workspaceId, o
         setRan(current.runState === "done");
         // A run whose import failed says why; running again goes on from what moved.
         if (current.runState === "failed") {
-          const failure = notionImportFailure(t, ended, current.source ?? "", current.sourceTool);
+          const failure = notionImportFailure(t, ended, moveSourceName(current), current.sourceTool);
           setError(joinSentences([t("importDialog:migration.stopped"), failure.text, failure.reference]));
         }
       }
@@ -202,7 +205,7 @@ function ToolMigrationAgain({ migration: initial, added, session, workspaceId, o
       // does; only a read that failed says the state didn't read.
       const code = String(errorField(caught, "code") ?? "");
       setError(code.startsWith("LEAFEN_NOTION_MIGRATION_")
-        ? joinSentences([t("importDialog:migration.stopped"), notionImportFailureText(t, code, initial.source ?? "", initial.sourceTool)])
+        ? joinSentences([t("importDialog:migration.stopped"), notionImportFailureText(t, code, moveSourceName(initial), initial.sourceTool)])
         : userErrorText(caught, t("importDialog:migration.readFailed")));
     });
     return () => controller.abort();
@@ -212,7 +215,7 @@ function ToolMigrationAgain({ migration: initial, added, session, workspaceId, o
   const done = ran;
   useEffect(() => { if (done) onDone(); }, [done, onDone]);
   const percent = useMemo(() => (migration.status === "scanning" ? 0 : done ? 100 : 50), [done, migration.status]);
-  const tool = migration.source ?? "";
+  const tool = moveSourceName(migration);
   const report = migration.runReport;
   // Ended, it says what it brought, as a first run's window does: what moved,
   // what it made new, changed and left as it was, and its report; what it was
@@ -228,6 +231,8 @@ function ToolMigrationAgain({ migration: initial, added, session, workspaceId, o
       {done && job ? <NotionMigrationMoved report={report} job={job} source={tool} /> : null}
       {done ? <ImportEnded ended={migration.ended} tool={tool} /> : null}
       {done && notionMigrationTallyAgain(report.tally) ? <small data-notion-migration-tally>{notionMigrationTallyText(t, report.tally)}</small> : null}
+      {done ? <MigrationOverwritten report={report} /> : null}
+      {done ? <NotionMigrationRenamed report={report} /> : null}
       {done && report.filesSkipped > 0 ? <p>{t("importDialog:tools.filesSkipped", { count: report.filesSkipped })}</p> : null}
       {done && report.reportPageId ? (
         <a className={styles.secondary} href={pageHref(report.reportPageId)} data-notion-migration-report>

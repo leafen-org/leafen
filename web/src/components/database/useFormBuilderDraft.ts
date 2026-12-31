@@ -127,7 +127,8 @@ export function useFormBuilderDraft(input: {
     return under ? formSaveBase(under.base, under.sent, now.current) : read.current;
   };
   const placeNow = () => ({ pageId: latest.current.pageId, dataSourceId: latest.current.view.dataSourceId, viewId: latest.current.view.id });
-  const inputOf = (draft: FormDraft, base: FormDraft) => formSaveFrom(placeNow(), draft, base);
+  // Made over one on its way, what the form holds by then may be that one's words, the start of these.
+  const inputOf = (draft: FormDraft, base: FormDraft) => formSaveFrom(placeNow(), draft, base, going.current.length > 0);
 
   // Kept to go once the changing pauses, or, refused or not to be sent (`held`, why), for the builder alone.
   function keepTyped(held?: string) {
@@ -169,7 +170,7 @@ export function useFormBuilderDraft(input: {
   function send(): Promise<FormSaved> | null {
     const { view, pageId, service, onConfiguredView } = latest.current;
     if (!service || !onConfiguredView) return null;
-    const sending = now.current, base = baseNow(), turn = made.current;
+    const sending = now.current, base = baseNow(), turn = made.current, formSave = inputOf(sending, base);
     sent.current = turn;
     more.current = false;
     untilPageGoes.current?.();
@@ -183,7 +184,7 @@ export function useFormBuilderDraft(input: {
     // On a server of an earlier release a link's read writes the form as it stood (readLink): what is sent goes after it.
     const answer = field.send(async (mutationId = newId()) => {
       if (reading.current && !pageLeaving()) await reading.current;
-      return (service.save ?? service.configure)({ mutationId, pageId, ...inputOf(sending, base) }, onKept);
+      return (service.save ?? service.configure)({ mutationId, pageId, ...formSave }, onKept);
     });
     const ended = answer.then((result) => { took(turn, sending, result); return "saved" as const; },
       (cause: unknown) => { refused(turn, sending, cause, save.kept); return "refused" as const; });

@@ -195,6 +195,10 @@
   "heldFormTitle": "Acest formular nu poate primi răspunsuri acum.",
   "heldFormBody": "Se deschide automat după ce se termină o modificare în curs din baza lui de date.",
   "heldNotSent": "Răspunsul nu a putut fi trimis chiar acum. Tot ce ai scris este încă aici, așa că trimite-l din nou peste câteva momente.",
+  "movedFormTitle": "Acest formular s-a mutat pe alt server.",
+  "movedFormBody": "Acum primește răspunsuri la {{host}}.",
+  "movedFormAsk": "Cere noua adresă celui care a creat formularul.",
+  "movedFormOpen": "Deschide pe noul server",
   "closedFormTitle": "Formularul nu mai este deschis sau a fost șters.",
   "closedFormBody": "Dacă ți se pare o eroare, întreabă persoana care deține formularul.",
   "invalidAnswer": {

@@ -41,17 +41,24 @@ func recordDatabaseOptionTypeChange(
 	if found {
 		restoreOf = sql.NullString{String: returned.ID, Valid: true}
 	}
+	// Its steps' options are the same ones, by the same IDs, but a select has
+	// no group a step may name, and a status made again has those it had.
+	state := conversionButtonsDone
+	if stored.Type == graphValueTypeStatus || found {
+		state = conversionButtonsLeft
+	}
 	now := time.Now().UTC()
 	if _, err := app.DB().NewQuery(`INSERT INTO {{leafen_database_property_conversions}}
 		([[id]],[[owner]],[[workspace_id]],[[page_id]],[[data_source_id]],[[property_id]],[[actor_id]],
-		 [[from_type]],[[from_config]],[[to_type]],[[status]],[[created_at]],[[completed_at]],[[expires_at]],[[restore_of]])
+		 [[from_type]],[[from_config]],[[to_type]],[[status]],[[created_at]],[[completed_at]],[[expires_at]],[[restore_of]],[[buttons]])
 		VALUES ({:id},{:owner},{:workspaceId},{:pageId},{:dataSourceId},{:propertyId},{:actorId},
-		 {:fromType},{:fromConfig},{:toType},'completed',{:now},{:now},{:expires},{:restoreOf})`,
+		 {:fromType},{:fromConfig},{:toType},'completed',{:now},{:now},{:expires},{:restoreOf},{:buttons})`,
 	).Bind(dbx.Params{
 		"id": uuid.NewString(), "owner": owner, "workspaceId": workspaceID, "pageId": pageID,
 		"dataSourceId": property.DataSourceID, "propertyId": property.ID, "actorId": actorID,
 		"fromType": stored.Type, "fromConfig": string(fromConfig), "toType": property.Type,
 		"now": now.UnixMilli(), "expires": now.Add(recoverableBlockTrashRetention).UnixMilli(), "restoreOf": restoreOf,
+		"buttons": state,
 	}).Execute(); err != nil {
 		return nil, err
 	}

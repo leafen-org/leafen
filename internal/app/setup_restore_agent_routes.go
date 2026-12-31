@@ -156,6 +156,12 @@ func typeSetupRestoreAgentSecrets(event *core.RequestEvent) error {
 		keep(&session.secrets.S3AccessKey, strings.TrimSpace(typed.S3AccessKey))
 		keep(&session.secrets.S3SecretKey, typed.S3SecretKey)
 		keep(&session.secrets.Secret, typed.Secret)
+		// Typed again, whether it opens them shows at the agent's next look.
+		if typed.Secret != "" && session.found != nil {
+			found := *session.found
+			found.WrongSecret = false
+			session.found = &found
+		}
 	}
 	keeper.mu.Unlock()
 	event.Response.Header().Set("Cache-Control", "no-store")

@@ -68,12 +68,17 @@ func registerReplicaFilesCame(app core.App) {
 // tellReplicaFileCame tells the replica, where one goes, of a file kept in the
 // large-file folder under a key.
 func tellReplicaFileCame(app core.App, key string) {
+	tellReplicaCame(app, storedfiles.Folder+"/"+key)
+}
+
+// tellReplicaCame tells it of a file just put in, by its place in the data folder.
+func tellReplicaCame(app core.App, path string) {
 	runner, ok := app.Store().Get(replicationRunnerStoreKey).(*replicationRunner)
 	if !ok {
 		return
 	}
 	if sending := runner.sending.Load(); sending != nil {
-		sending.came.add(storedfiles.Folder + "/" + key)
+		sending.came.add(path)
 		sending.comeNow()
 	}
 }

@@ -218,10 +218,8 @@ func titleWorkspaceImportPage(app core.App, actorID string, page *core.Record, t
 	if !validPageMetadataMutationInput(page.Id, input) {
 		return false, nil
 	}
-	if _, _, err := applyPageMetadataTransaction(app, actorID, page.Id, input, pageMetadataRequestHash(page.Id, input)); err != nil {
-		return false, err
-	}
-	return true, nil
+	_, status, err := applyPageMetadataTransaction(app, actorID, page.Id, input, pageMetadataRequestHash(page.Id, input))
+	return err == nil && status == pageMetadataApplied, err
 }
 
 // hangWorkspaceImportSubPage hangs a sub-page made already on a field of

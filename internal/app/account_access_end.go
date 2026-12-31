@@ -72,7 +72,7 @@ func endAccountsAccess(app core.App, userIDs []string) (int64, error) {
 			`DELETE FROM {{leafen_account_device_codes}} WHERE [[owner_id]] IN (SELECT [[value]] FROM json_each({:owners})) AND [[used_at]] = 0`,
 			`DELETE FROM {{leafen_mcp_connection_codes}} WHERE [[owner_id]] IN (SELECT [[value]] FROM json_each({:owners})) AND [[used_at]] = 0`,
 			`DELETE FROM {{leafen_mcp_oauth_authorizations}} WHERE [[owner_id]] IN (SELECT [[value]] FROM json_each({:owners}))`,
-			`UPDATE {{leafen_mcp_device_connections}} SET [[status]] = 'declined', [[decided_at]] = {:now}
+			`UPDATE {{leafen_mcp_device_connections}} SET [[status]] = 'declined', [[scope]] = '', [[decided_at]] = {:now}
 				WHERE [[owner_id]] IN (SELECT [[value]] FROM json_each({:owners})) AND [[status]] = 'approved'`,
 			`UPDATE {{leafen_agent_sign_in_requests}} SET [[status]] = 'declined', [[decided_at]] = {:now}
 				WHERE [[owner_id]] IN (SELECT [[value]] FROM json_each({:owners})) AND [[status]] = 'approved'`,
@@ -100,23 +100,7 @@ func endAccountsAccess(app core.App, userIDs []string) (int64, error) {
 // endAccountsConnections ends every AI connection the window's accounts
 // (`owners`) hold, and what each made, and says whether there were any.
 func endAccountsConnections(app core.App, params dbx.Params) (bool, error) {
-	connections := []string{}
-	if err := app.DB().NewQuery(`SELECT [[id]] FROM {{leafen_mcp_connections}}
-		WHERE [[owner_id]] IN (SELECT [[value]] FROM json_each({:owners})) AND [[revoked_at]] = 0`).
-		Bind(params).Column(&connections); err != nil {
-		return false, err
-	}
-	if len(connections) == 0 {
-		return false, nil
-	}
-	now := params["now"].(int64)
-	if _, err := app.DB().NewQuery(`
-		UPDATE {{leafen_mcp_connections}} SET [[revoked_at]] = {:now}, [[retire_after]] = {:retireAfter}
-		WHERE [[owner_id]] IN (SELECT [[value]] FROM json_each({:owners})) AND [[revoked_at]] = 0
-	`).Bind(dbx.Params{
-		"owners": params["owners"], "now": now, "retireAfter": now + int64(mcpCredentialRetentionMilliseconds),
-	}).Execute(); err != nil {
-		return false, err
-	}
-	return true, revokeConnectionChildren(app, connections, now)
+	ended, err := endConnections(app, `[[owner_id]] IN (SELECT [[value]] FROM json_each({:owners}))`, dbx.Params{"owners": params["owners"]},
+		connectionsEnding{At: params["now"].(int64), Unsaid: true})
+	return ended > 0, err
 }

@@ -48,7 +48,7 @@ func loadNotionDataSourceProperties(
 		if !notionDatabaseRowPagePropertyVisible(row.Type) {
 			continue
 		}
-		config, err := settings.rawPropertyConfig(authorization.Container.DataSource, row.Type, json.RawMessage(row.Config))
+		config, err := settings.rawPropertyConfig(authorization.Container.DataSource, row.ID, row.Type, json.RawMessage(row.Config))
 		if err != nil {
 			return nil, err
 		}
@@ -77,19 +77,24 @@ func loadStoredNotionDataSourceProperties(
 	app core.App,
 	container notionDataSourceParentAuthority,
 ) ([]storedNotionDataSourceProperty, error) {
-	rows := []storedNotionDataSourceProperty{}
-	err := app.DB().NewQuery(`
-		SELECT [[id]], [[type]], [[name]], [[position]], [[config]]
-		FROM {{leafen_database_properties}}
-		WHERE [[owner]]={:owner} AND [[workspace_id]]={:workspaceId}
-			AND [[page_id]]={:pageId} AND [[data_source_id]]={:dataSourceId}
-			AND ` + databasePropertyNotTrashedSQL("[[id]]") + `
-		ORDER BY [[position]], [[id]] LIMIT {:limit}
-	`).Bind(dbx.Params{
+	params := dbx.Params{
 		"owner": container.OwnerID, "workspaceId": container.WorkspaceID,
 		"pageId": container.PageID, "dataSourceId": container.DataSource,
 		"limit": maxDatabaseQueryProperties + 1,
-	}).All(&rows)
+	}
+	pages, err := databasePartPagesSQL(app, params, "pageId")
+	if err != nil {
+		return nil, err
+	}
+	rows := []storedNotionDataSourceProperty{}
+	err = app.DB().NewQuery(`
+		SELECT [[id]], [[type]], [[name]], [[position]], [[config]]
+		FROM {{leafen_database_properties}}
+		WHERE [[owner]]={:owner} AND [[workspace_id]]={:workspaceId}
+			AND [[page_id]] IN (` + pages + `) AND [[data_source_id]]={:dataSourceId}
+			AND ` + databasePropertyNotTrashedSQL("[[id]]") + `
+		ORDER BY [[position]], [[id]] LIMIT {:limit}
+	`).Bind(params).All(&rows)
 	if err != nil {
 		return nil, err
 	}

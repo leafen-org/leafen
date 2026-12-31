@@ -118,7 +118,7 @@ func reportNotionMigrationProperty(app core.App, job storedJob, payload notionIm
 	conversion, convertible := (*databasePropertyConversion)(nil), false
 	if _, isStored := databasePropertyConversionStoredTypes[stored.Type]; isStored {
 		conversion, err = newDatabasePropertyConversion(reported.Type, graphValueTypeRichText, stored.Config, nil,
-			databasePropertyConversionNames{Person: databasePropertyConversionPersonName(app, nil)})
+			databasePropertyConversionNames{Person: databasePropertyConversionPersonName(app, func() string { return accountLanguageEn }, nil)})
 		convertible = err == nil
 	}
 	if convertible && len(rows) > 0 {

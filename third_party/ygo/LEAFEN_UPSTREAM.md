@@ -143,6 +143,15 @@ How these keep upstream's rules for a room:
   goes out; a room not resident, or still loading, is left alone.
 - `FlushRoom` also waits for what `CloseRoom` left a removed room's worker to
   store (upstream's `retiring`, v1.62.1), which a load of the room waits for.
+- What a room's persistence refused (`provider/websocket/unsaved.go`,
+  2026-12-29) stays with its worker, which tries it again until it is stored, in
+  waits that double up to `PersistCoalesceMaxWait`, after an on-demand flush
+  that failed and with nobody in the room too; an idle room is swept only once
+  it is stored, one of a server that evicts at once goes then. Meanwhile the room takes
+  edits: a full batch has each writer's updates made one, and only one still
+  too large holds the next back. The first failure is logged, and the store
+  that ends them. `UnsavedTag` names a server's frame that tells the peers, and
+  who comes meanwhile, that something isn't stored, and that all of it is.
 - `SendServerFrame`, `BroadcastStateless` and `SendStatelessTo`
   (`provider/websocket/server_frames.go`) go through the peer's queue, in
   turn and within `PeerWriteQueueBytes`, as upstream's own frames do.
@@ -199,6 +208,11 @@ What stays has no upstream counterpart:
 - `Server.BroadcastStateless`: upstream only receives stateless messages.
 - `FlushRoom`: upstream flushes a room's batch on demand only as it evicts
   the room (`CloseRoom`, an idle sweep, the last peer leaving).
+- Trying again what was refused, and `UnsavedTag`: upstream tries a batch again
+  as the next update comes or the next peer leaves, so what the last peer out
+  wrote was in memory alone for as long as nobody came, and a room whose store
+  failed held its updates back from every peer once its batch and queue were
+  full. No upstream hook tells of a store that failed.
 - `OutboundUpdate`: upstream sends every peer of a room the same bytes.
 - `StatelessInfo.Identity`: upstream hands the connection's identity to
   `OnPeerUpdate` only.
@@ -290,11 +304,17 @@ each whole value of an update — what a map's entry or an array's place holds
 — and gives the update itself back when none changed: a page's blocks, kept as
 a map's values, go to each reader as they may read them.
 
+`FormatsV1` (`crdt/rewrite.go`, Leafen, 2026-12-30) tells each format an
+update puts in a text, decoded without integrating, one the update deletes
+again left out: a server asks before it takes an address a reader's screen
+would ask by itself.
+
 What the fork adds is tested through its public API in
 `crdt/leafen_fork_api_test.go` and `provider/websocket/leafen_fork_api_test.go`,
 beside the fork's own earlier tests (`provider/websocket/persistence_metadata_test.go`,
 `provider/websocket/leafen_room_rules_test.go`,
-`provider/websocket/leafen_join_gap_test.go`, `crdt/leafen_kept_state_test.go`,
+`provider/websocket/leafen_join_gap_test.go`,
+`provider/websocket/leafen_unsaved_test.go`, `crdt/leafen_kept_state_test.go`,
 `crdt/update_details_test.go` and the others upstream doesn't have). The public CI
 runs the module's tests with Node and the Yjs packages of
 `testutil/package-lock.json`, so the tests that hold this copy to Yjs run there
@@ -308,6 +328,10 @@ insert itself.
 `crdt/root_kinds.go` adds `Doc.RootKinds` (Leafen, 2026-12-23): the names of a
 document's root types with the kind of each, told from what is in it, for a
 document written as JSON by someone who doesn't know what it holds.
+
+`Server.QuietPing` (`provider/websocket/quiet_ping.go`, Leafen, 2026-12-30)
+pings a peer sent nothing for 25 seconds, so a proxy that closes connections
+quiet for a minute leaves a room's open.
 
 `go.mod` names Leafen's Go release and newer releases of
 `github.com/gorilla/websocket`, `golang.org/x/net` and `golang.org/x/sys` than

@@ -45,15 +45,21 @@ func formAnswerAuthority(app core.App, link storedFormLink) (pageAuthorization, 
 	if workspace.GetString("owner") != link.Owner {
 		return pageAuthorization{}, errFormNotFound
 	}
+	// One whose workspace is on another server by now says so (form_moved.go),
+	// with the authority to read it, for what else keeps it from who asked.
+	permission, moved := permissionWorkspaceWrite, error(nil)
 	if err := workspaceMoveFence(app, link.WorkspaceID, pageAccessRoleEdit); err != nil {
-		return pageAuthorization{}, refusedUnlessStorage(errFormNotFound, err)
+		if moved = refuseMovedForm(app, link); moved == nil {
+			return pageAuthorization{}, refusedUnlessStorage(errFormNotFound, err)
+		}
+		permission = permissionWorkspaceRead
 	}
-	authorization, err := systemJobSubjectFor(workspace).authorizePageBody(app, link.PageID, permissionWorkspaceWrite)
+	authorization, err := systemJobSubjectFor(workspace).authorizePageBody(app, link.PageID, permission)
 	if err != nil {
 		return pageAuthorization{}, refusedUnlessStorage(errFormNotFound, err)
 	}
 	if authorization.Workspace.OwnerID != link.Owner || authorization.Workspace.WorkspaceID != link.WorkspaceID {
 		return pageAuthorization{}, errFormNotFound
 	}
-	return authorization, nil
+	return authorization, moved
 }

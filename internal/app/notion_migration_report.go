@@ -215,7 +215,6 @@ func renderNotionMigrationReport(
 	}
 	// What didn't move comes first, then the check against Notion
 	// (notion_migration_report_not_moved.go).
-	line("")
 	left := renderNotionMigrationReportNotMoved(line, language, text, plan, summary, report, job, origin, importerAuthored, details)
 	renderNotionMigrationVerify(details.Verify, details.Issues, details.VerifyLanguage, text, origin.Tool, left, line)
 	line("")
@@ -223,6 +222,10 @@ func renderNotionMigrationReport(
 	for _, counted := range notionMigrationReportCountLines(language, text, summary, job, details, origin) {
 		line("- %s", counted)
 	}
+	for _, comments := range notionMigrationReportCommentsMoved(language, text, report, origin.Tool, details.UnknownWriters) {
+		line("- %s", comments)
+	}
+	writeNotionMigrationReportGroups(line, language, 0, details.Renamed.groups(language))
 	writeNotionMigrationReportGroups(line, language, 0, notionMigrationTouchedGroups(language, text, report, details.Touched))
 	if len(notGiven) > 0 {
 		line("")
@@ -231,96 +234,9 @@ func renderNotionMigrationReport(
 		writeNotionMigrationReportGroups(line, language, 0, notionMigrationNotGivenGroups(language, notGiven))
 	}
 
-	databases, properties, plannedDatabases := notionMigrationReportSources(summary, plan)
-	structure, preserved := []string{}, []string{}
-	skippedPages, skippedDatabases, moved := 0, 0, 0
-	for _, page := range plan.Pages {
-		if page.Action == "skip" {
-			skippedPages++
-		}
-		if strings.TrimSpace(page.ParentSourceID) != "" {
-			moved++
-		}
-	}
-	for _, planned := range plannedDatabases {
-		key := notionMigrationSourceKey(planned.SourceID)
-		source := databases[key]
-		switch planned.Action {
-		case "skip":
-			skippedDatabases++
-			continue
-		case "merge":
-			structure = append(structure, countwords.Sprintf(text["merged"], name(source.Title), name(databases[notionMigrationSourceKey(planned.Into)].Title)))
-		}
-		if title := strings.TrimSpace(planned.Title); title != "" && title != source.Title {
-			structure = append(structure, countwords.Sprintf(text["renamed"], name(source.Title), name(title)))
-		}
-		if strings.TrimSpace(planned.ParentSourceID) != "" {
-			moved++
-		}
-		for _, entry := range planned.Properties {
-			property := properties[key+"/"+notionMigrationPropertyKey(entry.SourceID)]
-			words := notionMigrationReportWords
-			switch entry.Action {
-			case "preserve":
-				preserved = append(preserved, countwords.Sprintf(text["preservedRow"], name(source.Title), words(property.Name), words(notionMigrationPlannedName(entry.Name, property.Name))))
-			case "map":
-				target := notionMigrationPlannedName(entry.Name, property.Name)
-				kind := cmpOr(strings.TrimSpace(entry.Type), property.LeafenType)
-				if target != property.Name || kind != property.LeafenType {
-					structure = append(structure, countwords.Sprintf(text["property"], name(source.Title),
-						words(property.Name)+" ("+notionMigrationTypeName(language, property.LeafenType)+")", words(target)+" ("+notionMigrationTypeName(language, kind)+")"))
-				}
-			}
-		}
-	}
-	structure = append(structure, notionMigrationOptionMergeLines(language, plan, summary, name)...)
-	structure = append(structure, notionMigrationComputedBesideLines(language, summary, name)...)
-	if skippedPages > 0 {
-		structure = append([]string{countwords.Sprintf(text["skippedPages"], skippedPages)}, structure...)
-	}
-	if skippedDatabases > 0 {
-		structure = append([]string{countwords.Sprintf(text["skippedDbs"], skippedDatabases)}, structure...)
-	}
-	if moved > 0 {
-		structure = append(structure, countwords.Sprintf(text["movedItems"], moved))
-	}
-	// Each list cut, the rest counted (notion_migration_report_budget.go).
-	if len(structure) > 0 {
-		line("")
-		line("## %s", text["structure"])
-		writeNotionMigrationReportList(line, text["more"], structure)
-	}
-	if len(preserved) > 0 {
-		line("")
-		line("## %s", text["preserved"])
-		writeNotionMigrationReportList(line, text["more"], preserved)
-	}
+	databases := renderNotionMigrationReportStructure(line, language, text, plan, summary, details.Told, name)
 	renderNotionMigrationReportReported(line, language, text, report, databases, name)
-	viewsUnavailable := map[string]bool{}
-	for _, issue := range summary.Issues {
-		if issue.Code == notionImportIssueViewsUnavailable {
-			viewsUnavailable[notionMigrationSourceKey(issue.SourceID)] = true
-		}
-	}
-	views := newNotionMigrationReportGrouping()
-	for _, planned := range plan.Databases {
-		if key := notionMigrationSourceKey(planned.SourceID); planned.Action == "import" && viewsUnavailable[key] {
-			views.add("unknown", name(databases[key].Title), 1)
-		}
-	}
-	if len(views.order) > 0 {
-		line("")
-		line("## %s", text["views"])
-		writeNotionMigrationReportGroups(line, language, 0, views.list(nil, func(group *notionMigrationReportGroup) {
-			group.Say = countwords.Sprintf(text["viewUnknownGroup"], group.Count)
-			if group.Total == 1 {
-				group.One = countwords.Sprintf(text["viewUnknown"], group.Items[0])
-			}
-		}))
-		line("")
-		line("%s", text["viewNote"])
-	}
+	renderNotionMigrationReportViews(line, language, text, plan, summary, details.Told, databases, name)
 	line("")
 	// A move from Notion ends saying what comes after it: Notion written on
 	// runs again, or left read-only (notionMigrationAfterNext).
@@ -391,58 +307,14 @@ func (r *durableJobRunner) writeNotionMigrationReport(ctx context.Context, app c
 			top = ""
 		}
 	}
-	plan, report := notionMigrationPlan{}, emptyNotionMigrationRunReport()
-	if err := json.Unmarshal([]byte(stored.PlanJSON), &plan); err != nil {
-		return err
-	}
-	summary, err := loadNotionMigrationSummary(r.app, stored)
-	if err != nil {
-		return err
-	}
-	// What Notion can't give is reported where the plan brings it, as the
-	// plan's agenda lists it.
-	check, err := checkNotionMigrationPlan(r.app, stored, summary, plan)
-	if err != nil {
-		return err
-	}
-	summary.Issues = check.Agenda
-	if err := json.Unmarshal([]byte(stored.RunReport), &report); err != nil {
-		return err
-	}
-	importJob, err := notionImportResponse(r.app, job.ID, job.Owner, job.WorkspaceID)
-	if err != nil {
-		return err
-	}
-	language, err := serverTextLanguage(r.app, job.Owner, nil)
-	if err != nil {
-		return err
-	}
-	origin := notionMigrationOrigin{}
-	if source, err := loadBundleSource(r.app, job.Owner, job.WorkspaceID, stored.ConnectionID); err == nil {
-		origin.Tool = source.Label
-		losses := []workspaceBundleLoss{}
-		_ = json.Unmarshal([]byte(source.Losses), &losses)
-		if origin.Losses, err = notionMigrationToolLosses(r.app, job, payload, stored.ConnectionID, losses); err != nil {
-			return err
-		}
-	} else if !errors.Is(err, errBundleSourceNotFound) {
-		return err
-	}
-	origin.RunAgain = payload.MigrationRerunSince > 0
-	notGiven := []notionMigrationNotGiven{}
-	if payload.MigrationRerunSince > 0 {
-		if notGiven, err = notionMigrationPagesNotGiven(r.app, job.ID, stored.ID); err != nil {
-			return err
-		}
-	}
-	details, err := loadNotionMigrationReportDetails(r.app, job.ID, stored.ID)
+	makings, err := readNotionMigrationReportMakings(r.app, job, payload, stored, roots, time.Now())
 	if err != nil {
 		return err
 	}
 	// The check came before the migration's problems settled, with an earlier
 	// run's among them (settleNotionMigrationIssues): it says what still is.
-	if verify := details.Verify; verify != nil && verify.NotGiven != importJob.Report.NotGivenIssues {
-		verify.NotGiven = importJob.Report.NotGivenIssues
+	if verify := makings.Details.Verify; verify != nil && verify.NotGiven != makings.Job.Report.NotGivenIssues {
+		verify.NotGiven = makings.Job.Report.NotGivenIssues
 		if err := updateNotionMigrationRunReport(r.app, stored.ID, func(kept *notionMigrationRunReport) {
 			if kept.Verify != nil {
 				kept.Verify.NotGiven = verify.NotGiven
@@ -451,43 +323,41 @@ func (r *durableJobRunner) writeNotionMigrationReport(ctx context.Context, app c
 			return err
 		}
 	}
-	importerAuthored, err := notionImportRowsAuthoredByImporter(r.app, job.ID, stored.ID, plan.People)
+	// As they are kept, so that what the keeping would lose is lost from the
+	// report at once and not when it is told again.
+	held, err := makings.packed()
 	if err != nil {
 		return err
 	}
-	if details.Touched, err = loadNotionMigrationTouchedPlaces(r.app, job.Owner, job.WorkspaceID, payload.Touched); err != nil {
+	if makings, err = unpackNotionMigrationReportMakings(held); err != nil {
 		return err
 	}
-	details.Expected, details.AfterScan, details.NotInvited = &check.Expected, payload.AfterScan, payload.notionMigrationPeoplePassed
-	details.Place = personLocation(r.app, job.Owner)
-	if details.InviteMail, err = notionMigrationInviteMailOf(r.app, job.WorkspaceID, plan, summary); err != nil {
+	report := makings.Report
+	readAt := report.ReportPageID
+	if away, err := notionImportPageTakenAway(r.app, readAt); err != nil {
+		return err
+	} else if readAt == "" || away {
+		readAt = top
+	}
+	// It says what those who read the page may hear (notion_migration_told.go).
+	told, err := makings.tell(newNotionMigrationReportHearing(r.app, job.Owner, job.WorkspaceID, readAt))
+	if err != nil {
 		return err
 	}
 	// What moved, as the report counts it, and how much couldn't as it was,
 	// are what Leafen's import window says at the end and an agent's status
 	// carries (runReport.moved, runReport.leftOut).
-	_, planned := notionMigrationPlannedCounts(summary, details.Expected)
-	if details.BeyondScan, err = notionMigrationBeyondScan(r.app, stored.ID, roots); err != nil {
-		return err
-	}
-	moved := notionMigrationMovedOf(details.Counts, &planned, details.BeyondScan)
-	cleanup, err := notionMigrationCleanupLines(r.app, job.ID, language, plan, summary, time.Now().In(personLocation(r.app, job.Owner)))
-	if err != nil {
-		return err
-	}
-	// How much couldn't move as it was is counted by the lines that say it.
-	left := renderNotionMigrationReportNotMoved(func(string, ...any) {}, language, notionMigrationReportText[language], plan, summary,
-		report, importJob, origin, importerAuthored, details)
-	report.LeftOut = &left
-	markdown := renderNotionMigrationReport(language, stored.PlanRevision, plan, summary, report, importJob, origin,
-		time.Now().In(personLocation(r.app, job.Owner)), notGiven, importerAuthored, details) +
-		renderNotionMigrationCleanup(language, cleanup)
+	_, planned := notionMigrationPlannedCounts(makings.Summary, makings.Details.Expected)
+	moved := notionMigrationMovedOf(makings.Details.Counts, &planned, makings.Details.BeyondScan)
+	makings.Report.Reported = notionMigrationReportedAsTold(report.Reported, told.Reported)
 	if err := updateNotionMigrationRunReport(r.app, stored.ID, func(kept *notionMigrationRunReport) {
-		kept.Moved, kept.LeftOut = &moved, &left
+		kept.Moved, kept.LeftOut = &moved, &told.Left
+		kept.Renamed, kept.RenamedCount = told.Renamed.Pages, told.Renamed.All
+		kept.Reported = notionMigrationReportedAsTold(kept.Reported, told.Reported)
+		if count := payload.Touched.Overwritten.Count; count > 0 {
+			kept.Overwritten = notionMigrationOverwrittenOf(count, told.Touched.Overwritten)
+		}
 	}); err != nil {
-		return err
-	}
-	if markdown, err = notionMigrationReportTemplateMentions(r.app, language, markdown); err != nil {
 		return err
 	}
 	pageID := report.ReportPageID
@@ -496,14 +366,14 @@ func (r *durableJobRunner) writeNotionMigrationReport(ctx context.Context, app c
 	}
 	made := pageID == ""
 	if made {
-		text := notionMigrationReportText[language]
+		text := notionMigrationReportText[makings.Language]
 		if text == nil {
 			text = notionMigrationReportText[accountLanguageEn]
 		}
 		err := app.RunInTransaction(func(tx core.App) error {
 			response, status, err := admitPageCreationTransactionWithLock(tx, job.Owner, normalizePageCreationAdmissionInput(pageCreationAdmissionInput{
 				RequestID:   "notion-migration-report:" + stored.ID + ":" + job.ID,
-				WorkspaceID: job.WorkspaceID, ParentID: top, Title: text["title"], Content: markdown, ContentInBody: true,
+				WorkspaceID: job.WorkspaceID, ParentID: top, Title: text["title"], Content: told.Markdown, ContentInBody: true,
 			}), pageLockIgnored)
 			if err != nil {
 				return err
@@ -520,5 +390,39 @@ func (r *durableJobRunner) writeNotionMigrationReport(ctx context.Context, app c
 			return err
 		}
 	}
-	return r.writeNotionMigrationReportPage(ctx, job, stored.ID, pageID, made, markdown, report)
+	notionMigrationReportWrites.Lock()
+	defer notionMigrationReportWrites.Unlock()
+	// Something may have been closed since it was asked of: it is asked of once
+	// more (notion_migration_report_told_again.go).
+	defer r.reportsWritten.Add(1)
+	if err := keepNotionMigrationReportMakings(r.app, makings, pageID, ""); err != nil {
+		return err
+	}
+	if err := r.writeNotionMigrationReportPage(ctx, notionMigrationReportPageWrite{
+		JobID: job.ID, MigrationID: stored.ID, PageID: pageID, Writer: job.Owner, Reader: job.Owner, Made: made, Markdown: told.Markdown,
+		Authorize: func(tx core.App) (pageAuthorization, error) {
+			return authorizePageBody(tx, job.Owner, pageID, permissionWorkspaceWrite)
+		},
+	}); err != nil {
+		return err
+	}
+	return heardNotionMigrationReport(r.app, stored.ID, told.Heard)
+}
+
+// readNotionMigrationOrigin is the tool a run's bundle came from, and where
+// what it couldn't carry was.
+func readNotionMigrationOrigin(app core.App, job storedJob, payload notionImportJobPayload, connectionID, language string) (notionMigrationOrigin, error) {
+	origin := notionMigrationOrigin{RunAgain: payload.MigrationRerunSince > 0}
+	source, err := loadBundleSource(app, job.Owner, job.WorkspaceID, connectionID)
+	if errors.Is(err, errBundleSourceNotFound) {
+		return origin, nil
+	}
+	if err != nil {
+		return origin, err
+	}
+	losses := []workspaceBundleLoss{}
+	_ = json.Unmarshal([]byte(source.Losses), &losses)
+	origin.Tool = moveSourceHere(app, source.Label, source.Tool).in(language)
+	origin.Losses, err = notionMigrationToolLosses(app, job, payload, connectionID, losses)
+	return origin, err
 }

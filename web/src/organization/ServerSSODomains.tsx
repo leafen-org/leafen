@@ -24,11 +24,12 @@ export function ServerSSODomains({ session, snapshot, busy, run }: {
   const { t } = useTranslation("workspaceSettingsDialog");
   const names = new Map(snapshot.connections.map((connection) => [connection.id, connection.name]));
   const rows = snapshot.domains.map((domain) => ({ ...domain, id: domain.domain }));
+  const choices = [{ value: "", label: t("serverSSO.domainNoConnection") },
+    ...snapshot.connections.map((connection) => ({ value: connection.id, label: connection.name }))];
   const move = async (row: ServerDomain) => {
     const chosen = await confirmChoice({
       message: t("serverSSO.domainMoveTitle", { domain: row.domain }), confirmLabel: t("serverSSO.domainMove"),
-      choices: [{ value: "", label: t("serverSSO.domainNoConnection") },
-        ...snapshot.connections.map((connection) => ({ value: connection.id, label: connection.name }))],
+      choices, current: row.connectionId,
     });
     if (chosen === null || chosen === row.connectionId) return;
     await run(`domain:${row.domain}`, () => ssoConnectionsApi.moveDomain(session, row.domain, chosen));
@@ -38,14 +39,22 @@ export function ServerSSODomains({ session, snapshot, busy, run }: {
     <section className={styles.section} role="region" aria-label={t("identityDomainsTitle")} data-server-sso-domains data-settings-part="domains">
       <div className={styles.sectionTitle}>{t("identityDomainsTitle")}</div>
       <WorkspaceOrganizationDomains domains={rows} canManage={snapshot.administrator} disabled={busy.startsWith("domain:")}
-        connection={{ title: t("serverSSO.domainsConnectionColumn"), of: (row) => names.get(row.connectionId) ?? t("serverSSO.domainNoConnection") }}
-        onAdd={async (domain, onRefused) => {
+        connection={{ title: t("serverSSO.domainsConnectionColumn"), of: (row) => names.get(row.connectionId) ?? t("serverSSO.domainNoConnection"),
+          // Which company's people sign in by it is asked where there are two to tell apart, and stays none until it is said.
+          choices: snapshot.connections.length > 1 ? choices : undefined }}
+        onAdd={async (domain, onRefused, chosen) => {
           try {
-            await ssoConnectionsApi.addDomain(session, domain, snapshot.connections[0]?.id ?? "");
-            await run("domain:add", async () => undefined);
+            const listed = await ssoConnectionsApi.addDomain(session, domain, chosen ?? snapshot.connections[0]?.id ?? "");
+            // One the same connection holds already is answered as it stands, where another's is refused: said alike.
+            // One just added is never verified, and is given a record of its own.
+            if (listed.status === "verified" || snapshot.domains.some((held) => held.recordValue === listed.recordValue)) {
+              onRefused(t("serverSSO.domainListed"));
+            }
           } catch (error) {
             onRefused(settingsErrorMessage(error, t("serverSSO.changeFailed")));
           }
+          // The list as it is now: with the domain added, or with one said to be there that this window hadn't read.
+          await run("domain:add", async () => undefined);
         }}
         onVerify={(row) => void run(`domain:${row.domain}`, () => ssoConnectionsApi.verifyDomain(session, row.domain))}
         onRemove={(row) => void run(`domain:${row.domain}`, () => ssoConnectionsApi.removeDomain(session, row.domain))}

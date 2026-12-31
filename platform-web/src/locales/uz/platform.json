@@ -2,6 +2,7 @@
   "main": {
     "failed": "Bu ilova ochilmadi.",
     "opening": "Ochilmoqda…",
+    "readying": "Bu ilova tayyorlanmoqda…",
     "again": "Qayta urinish",
     "unreachable": "Leafen javob bermadi.",
     "app_not_found": "Bu manzilda hech qanday ilova o‘rnatilmagan.",
@@ -29,7 +30,13 @@
     "outAnyone": "Tashqariga chiqadiganlar: bu ilova bu yerda ko‘rganlarini internetning istalgan joyiga yubora oladi.",
     "outSome": "Tashqariga chiqadiganlar: bu ilova bu yerda ko‘rganlarini administratoringiz ruxsat bergan joylarga yubora oladi.",
     "outPlaces": "Tashqariga chiqadiganlar: bu ilova bu yerda ko‘rganlarini shu joylarga yubora oladi.",
-    "outNone": "Tashqariga chiqadiganlar: hech narsa. Bu ilova bu yerda ko‘rganlarini serverdan tashqariga yubormaydi.",
+    "outEmails": "Odamlarning email manzillari: bu ilova bu yerdagi odamlarning email manzillarini Leafen orqali shu joylarga jo‘nata oladi, o‘zi esa ularni hech qachon ko‘rmaydi.",
+    "outEmailsSet": "administratoringiz belgilagan joy",
+    "outNone": "Tashqariga chiqadiganlar: bu ilova bu yerda ko‘rganlarining hech birini o‘z-o‘zidan serverdan tashqariga yubormaydi.",
+    "standsOpen": "Ilovaning tashqaridagi odamlarga allaqachon ochiq joylarga ({places}) yozganlari o‘sha yerda ko‘rinishi mumkin, u yozgan havola esa kimdir bosganda ochiladi.",
+    "standsPages": "vebda nashr qilingan sahifalar",
+    "standsDrive": "havolasi bor har kimga ochiq fayllar va papkalar",
+    "standsMessenger": "mehmonlar yoki boshqa tashkilotlar ishtirok etgan yoxud Slack’ga ulangan kanallar",
     "button": "U nima qila oladi",
     "notices": "Menga xabar berish",
     "location": "Qayerdaligimni bilishiga ruxsat berish",
@@ -100,8 +107,10 @@
   "address": {
     "title": "{app}: manzil qo‘shish",
     "lead": "Bu “{name}” ro‘yxatiga qo‘shiladi. Ilova u yerda faqat siz belgilagan amallarni bajaradi, nomi va manzilini ko‘ra oladi.",
+    "filled": "Buni {app} to‘ldirdi. Qo‘shishdan oldin tekshirib, noto‘g‘ri joyini o‘zgartiring.",
     "name": "Nom",
     "address": "Manzil",
+    "goes": "Ulanadigan manzili:",
     "hint": "Yo‘l ko‘rsatilsa, ilova faqat uning ostiga ulanadi. Faqat portni tekshirish uchun xost va portni kiriting, masalan, nas.example.com:22.",
     "label": "Ilova nima qila oladi",
     "read": "O‘qish",
@@ -199,6 +208,18 @@
     "replace": "O‘tish",
     "keep": "{was} qolsin"
   },
+  "server": {
+    "moved": "Bu serverning ma’lumotlari boshqa serverga ko‘chirildi. Bu yerda qilingan o‘zgarishlar saqlanmaydi.",
+    "movedNoAddress": "Bu serverning ma’lumotlari boshqa serverga ko‘chirildi. Bu yerda qilingan o‘zgarishlar saqlanmaydi. Leafen’ni ma’lumotlarni qabul qilgan server manzilida oching.",
+    "openMoved": "Yangi serverni ochish",
+    "paused": "Bu server hozir zaxira nusxalar joyiga ulana olmayapti va uning o‘rnini zaxira server egallashi mumkin, shuning uchun aloqa tiklanmaguncha o‘zgarishlarni qabul qilmaydi.",
+    "handingOver": "Bu server hozir o‘z ishini zaxira serverga topshirmoqda, shuning uchun o‘zgarishlarni qabul qilmaydi.",
+    "standby": "Bu zaxira server: u boshqa serverga ergashadi va o‘zida o‘zgartirishlarni qabul qilmaydi, chunki u o‘sha serverning o‘rnini egallaganda undagi ma’lumotlar, jumladan hisoblar va administratorlar ham almashtiriladi.",
+    "standbyOf": "Bu {address} serverining zaxira serveri: u o‘zida o‘zgartirishlarni qabul qilmaydi, chunki u o‘sha serverning o‘rnini egallaganda undagi ma’lumotlar, jumladan hisoblar va administratorlar ham o‘sha serverniki bilan almashtiriladi.",
+    "openPrimary": "Asosiy serverni ochish",
+    "another": "Bu manzilda endi boshqa Leafen serveri turibdi. Hisobga kirganingiz va hali saqlanmagan narsalar shu qurilmada qoladi, o‘z serveringiz qaytgach, hammasi o‘zi davom etadi.",
+    "anotherGo": "Shu serverdan foydalanish"
+  },
   "guest": {
     "busy": "Hozir bu yerda odam juda ko‘p. Bir daqiqadan so‘ng qayta urinib ko‘ring.",
     "gone": "Bu havoladan endi foydalanib bo‘lmaydi. Uni yuborgan odamdan yangisini so‘rang.",
@@ -207,14 +228,22 @@
     "unreachable": "Leafen javob bermadi. Birozdan so‘ng qayta urinib ko‘ring.",
     "logIn": "Kirish",
     "closed": "Hozir bu havola orqali hech kim kira olmaydi.",
+    "notOnSite": "Buni hozir bu veb-saytda ochib bo‘lmaydi.",
     "host": "“{app}” ilovasi {server} serverida.",
     "hostUnnamed": "“{app}” ilovasi shu serverda.",
-    "contact": "Savollar:"
+    "contact": "Savollar:",
+    "moved": "Bu sahifa yangi manzilga ko‘chgan.",
+    "openMoved": "Yangi manzilda ochish",
+    "movedNoAddress": "Bu sahifa yangi manzilga ko‘chgan. Yangi manzilni sizga bu havolani yuborgan odamdan so‘rang.",
+    "movedLink": "Bu sahifa yangi manzilga ko‘chgan. Sizga yuborilgan havolani yana oching.",
+    "notNow": "Buni hozir bu yerda ochib bo‘lmaydi. Birozdan so‘ng qayta urinib ko‘ring."
   },
   "guests": {
     "letTitle": "{app} ilovasida taklif havolalariga ruxsat berilsinmi?",
     "letBody": "Shunda {app} ilovasidan foydalanadigan har kim hisobi yo‘q odamni uning xonalaridan biriga vaqtincha kiritadigan taklif havolasini yarata oladi. Havola orqali kelgan odam faqat o‘sha xonaga kiradi va Leafen’ning hech qanday ma’lumotiga yeta olmaydi.",
     "letBack": "Buni istalgan vaqtda o‘chirib qo‘yishingiz mumkin: bu ilovani Server boshqaruvi → Ilovalar bo‘limida oching.",
+    "asksAgain": "Ruxsat berilsa, {people} kishidan ilovaga ruxsat berish-bermasligi qayta so‘raladi. Har biri javob bermaguncha ilova belgilangan vaqtda yoki ma’lumotlar bazasi o‘zgarganda uning nomidan hech narsa qilmaydi.",
+    "asksAgainOne": "Ruxsat berilsa, 1 kishidan ilovaga ruxsat berish-bermasligi qayta so‘raladi. Bu kishi javob bermaguncha ilova belgilangan vaqtda yoki ma’lumotlar bazasi o‘zgarganda uning nomidan hech narsa qilmaydi.",
     "let": "Ruxsat berib, havola yaratish",
     "askTitle": "Administratordan taklif havolalari so‘ralsinmi?",
     "askBody": "Bu server administratori ruxsat bergach, {app} taklif havolalarini yarata oladi.",
@@ -241,6 +270,10 @@
     "body": "Brauzeringiz ilovaga buni nusxalashga ruxsat bermadi. Bu yerdan nusxalab oling.",
     "copy": "Nusxalash"
   },
+  "shut": {
+    "line": "Server administratori bu ilova uchun quyidagilarni yoqmagan:",
+    "close": "Yopish"
+  },
   "needs": {
     "title": "{app} uchun {other} kerak",
     "not_approved": "Server administratori {app} ilovasiga {other} ilovasidan foydalanishga ruxsat bermagan.",
@@ -251,6 +284,8 @@
     "what": "U yerda qilmoqchi bo‘lgan ishi: {action}",
     "let": "Ruxsat berish",
     "letBody": "Shunda {app} bunga o‘zi ruxsat bergan har bir odam uchun {other} ilovasidan foydalana oladi.",
+    "asksAgain": "Ruxsat berilsa, {people} kishidan ilovaga ruxsat berish-bermasligi qayta so‘raladi. Har biri javob bermaguncha ilova belgilangan vaqtda yoki ma’lumotlar bazasi o‘zgarganda uning nomidan hech narsa qilmaydi.",
+    "asksAgainOne": "Ruxsat berilsa, 1 kishidan ilovaga ruxsat berish-bermasligi qayta so‘raladi. Bu kishi javob bermaguncha ilova belgilangan vaqtda yoki ma’lumotlar bazasi o‘zgarganda uning nomidan hech narsa qilmaydi.",
     "manage": "Server boshqaruvi → Ilovalarni ochish",
     "ask": "Administratordan so‘rash",
     "askBack": "Javob berilganda sizga bildirishnoma keladi.",
@@ -275,8 +310,10 @@
     "not_declared": "Bu {app} versiyasi undan foydalanmaydi.",
     "not_approved": "Server administratori uni yoqmagan.",
     "not_set": "Server administratori unga kerak bo‘ladigan narsani hali sozlamagan.",
+    "other_server": "Bu ma’lumotlar boshqa serverda ham bo‘lishi mumkin, shuning uchun server administratori qaror qilmaguncha bu ish kutishda turadi.",
     "guests": "Bundan hisobsiz foydalanib bo‘lmaydi.",
     "link_room": "Taklif havolangiz sizni faqat o‘z xonasiga kiritadi.",
+    "embedded": "Ilova boshqa veb-saytda ko‘rsatilgan joyda bundan foydalanib bo‘lmaydi.",
     "by_upload": "Ilova ekrani kamerani yoki mikrofonni yoqa olmaydi. Rasmlar va videolar yuklayotganingizda olinadi.",
     "no_camera": "Ilova ekrani kamera yoki mikrofonni yoqa olmaydi.",
     "location_declined": "Bu ilovaga qayerdaligingizni bildirmaslikni tanlagansiz. Buni boshlang‘ich ekrandagi ilova belgisi menyusidagi “U nima qila oladi” bo‘limida o‘zgartirishingiz mumkin.",
@@ -290,6 +327,8 @@
     "other": "Hozir undan foydalanib bo‘lmaydi.",
     "open": "Yoqish",
     "wide": "Yoqilgach, odamlar {app} ilovasida yozgan narsalar Leafen’dan tashqaridagi istalgan joyga ketishi mumkin, ketgan narsani esa qaytarib olib bo‘lmaydi.",
+    "asksAgain": "Yoqilsa, {people} kishidan ilovaga ruxsat berish-bermasligi qayta so‘raladi. Har biri javob bermaguncha ilova belgilangan vaqtda yoki ma’lumotlar bazasi o‘zgarganda uning nomidan hech narsa qilmaydi.",
+    "asksAgainOne": "Yoqilsa, 1 kishidan ilovaga ruxsat berish-bermasligi qayta so‘raladi. Bu kishi javob bermaguncha ilova belgilangan vaqtda yoki ma’lumotlar bazasi o‘zgarganda uning nomidan hech narsa qilmaydi.",
     "openMail": "Ochish: Server boshqaruvi → Email yuborish",
     "wants": "Hali belgilanmagan: {names}",
     "serviceOff": "{service} bu serverda o‘chirib qo‘yilgan.",
@@ -305,12 +344,15 @@
     "openManage": "Ilova boshqaruvini ochish",
     "endpointsShut": "Hali ochilmagan endpointlar: {names}",
     "endpoint": "{name}: ochilgach, kirishsiz hammaga javob beradi. Kim kelayotganini tekshirish {app} ilovasining o‘z ishi.",
+    "endpointImages": "Uning rasmlari boshqa veb-saytlarda ham ko‘rsatilishi mumkin.",
+    "endpointFrames": "Uning sahifalari o‘z ichida boshqa veb-saytlarni ko‘rsatadi.",
     "endpointShort": "Unga {address} qisqa manzili ham beriladi.",
     "endpointOpen": "Hammaga ochish"
   },
   "parts": {
     "files": "Ilova fayllari",
     "units": "Disk bo‘linmalari",
+    "people.byEmail": "Odamlarni email orqali topish",
     "plugins": "Boshqalar yozgan kod",
     "jobs": "Keyinroq bajariladigan ishlar",
     "notices": "Bildirishnomalar",
@@ -321,6 +363,7 @@
     "network.hooks": "Webhooklarga yuborish",
     "network.outside": "Tashqi sahifalarni ochish",
     "network.relay": "Tashqi xizmatlar",
+    "network.emails": "Odamlarning email manzillarini tashqariga yuborish",
     "network.sockets": "Tashqi xizmatlar",
     "network.direct": "Tashqi xizmatlar",
     "network.oauth": "Tashqi hisoblar",
@@ -333,6 +376,9 @@
     "guests.actions": "Hisobi yo‘q odamlar",
     "guests.files": "Hisobi yo‘q odamlar yuklagan fayllar",
     "uses.pages": "Sahifalar",
+    "uses.pages.change": "Sahifalarni o‘zgartirish",
+    "tables": "Sahifalardagi o‘z jadvallari",
+    "events": "O‘z jadvallaridagi o‘zgarishlardan xabar olish",
     "uses.messenger": "Messenjer",
     "uses.drive": "Disk",
     "uses.apps": "Boshqa ilovalar",
@@ -355,6 +401,7 @@
   "pick": {
     "title": "{app}: odamlarni tanlash",
     "titleOne": "{app}: shaxsni tanlash",
+    "asks": "{app} ilovasining so‘zlari bilan",
     "upTo": "Ko‘pi bilan {count} kishini tanlashingiz mumkin. Ilovaga faqat siz tanlagan odamlar ma’lum qilinadi.",
     "find": "Ism yoki email manzili",
     "reading": "Qidirilmoqda…",
@@ -369,6 +416,11 @@
     "remove": "{name}ni olib tashlash",
     "cancel": "Bekor qilish",
     "failed": "Odamlarni o‘qib bo‘lmadi."
+  },
+  "share": {
+    "title": "Havola orqali ulashish",
+    "close": "Yopish",
+    "failed": "Buni ochib bo‘lmadi. Ulanishingizni tekshirib, qayta urinib ko‘ring."
   },
   "manage": {
     "title": "{app}: boshqarish",
@@ -592,12 +644,15 @@
     "file_kept": "Bu fayldan nusxa olib bo‘lmaydi yoki papka uni qabul qilmaydi.",
     "guest_link_closed": "Hozir bu havola orqali hech kim kira olmaydi.",
     "guest_link_needed": "Buni faqat sizga yuborilgan havola orqali qila olasiz.",
+    "embedded": "Ilova boshqa veb-saytda ko‘rsatilgan joyda hisobga kirib bo‘lmaydi.",
     "not_pressed": "Bu faqat siz buni bosganingizdan keyin ishlaydi.",
     "too_many_files": "Siz bir paytda tanlash mumkin bo‘lganidan ko‘proq fayl tanladingiz.",
     "guest_files_full": "Hozirda bu ilovaga boshqa fayl qo‘shib bo‘lmaydi.",
     "guest_files_closed": "Hozir bu ilovaga fayl qo‘shib bo‘lmaydi.",
     "guest_no_files": "Bu ilova hisobi yo‘q odamlardan fayl qabul qilmaydi.",
     "oauth_closed": "Kirish tugallanmasdan yopildi.",
-    "too_many_accounts": "Bu yerda bu ilovaga ruxsat etilgan miqdorda hisobingiz bor. Avval bittasini uzing."
+    "too_many_accounts": "Bu yerda bu ilovaga ruxsat etilgan miqdorda hisobingiz bor. Avval bittasini uzing.",
+    "server_moved": "Server yangi manzilga ko‘chgan, shuning uchun bu yerda hech narsa saqlanmaydi.",
+    "server_paused": "Hozir bu serverda hech narsani saqlab bo‘lmaydi."
   }
 }

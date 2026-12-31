@@ -50,7 +50,7 @@ type Option struct {
 type Query struct {
 	// Where keeps the rows every condition holds for.
 	Where []Where
-	// Sort orders them; without it they keep the table's own order.
+	// Sort orders them; without it, those placed by hand in the table's first view come first, then the rest, newest first.
 	Sort []Sort
 	// Search keeps the rows whose text contains it.
 	Search string
@@ -317,8 +317,8 @@ func (table *Table) Row(id string) (Row, error) {
 	}, nil
 }
 
-// Add makes a row after the ones the app added before, with values by
-// column name (see Update), and returns its ID.
+// Add makes a row, with values by column name (see Update), and returns its
+// ID. Read without a sort, it comes before the ones added earlier (Query).
 func (table *Table) Add(values map[string]any) (string, error) {
 	encoded, err := table.encode(values)
 	if err != nil {

@@ -63,9 +63,9 @@ func readWorkspaceGuestDirectory(event *core.RequestEvent) error {
 }
 
 // workspaceGuestSharesSQL is a common table of the shares naming someone
-// outside the workspace bound as workspaceId, on pages out of the trash with
-// every page above them (pageOutOfTrashPathSQL, the one trash rule: a share
-// on a page under one in the trash makes no guest until it is restored): an
+// outside the workspace bound as workspaceId, on pages out of the trash
+// (guestShareStandsSQL: a share on a page under one in the trash makes no
+// guest until it is restored, but a database's page opened alone does): an
 // account that is neither its owner nor a member, by its own share or an
 // email address it verified and proved (account_email_identity.go: an
 // unproven one opens nothing it names) or that the share's workspace trusts
@@ -97,7 +97,7 @@ func guestSharesSQL(filter string) string {
 			JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = [[permission]].[[workspace_id]]
 			WHERE ` + filter + `
 				AND [[permission]].[[principal_type]] IN ('user','email')
-				AND ` + guestSharePageStandsSQL("[[page]].") + `
+				AND ` + guestSharePageStandsSQL("[[page]]") + `
 		) AS [[share]]
 		WHERE ` + guestAccountOutsideSQL("[[share]].[[account_id]]", "[[share]].[[share_workspace_id]]", "[[share]].[[workspace_owner]]") + `
 	)`
@@ -132,14 +132,14 @@ func workspaceGuestAccountSQL(account string) string {
 		AND (EXISTS (SELECT 1 FROM {{leafen_page_permissions}} [[guest_own_share]] INDEXED BY [[idx_leafen_page_permissions_actor_page]]
 				JOIN {{leafen_pages}} [[guest_own_page]] ON [[guest_own_page]].[[id]] = [[guest_own_share]].[[page_id]]
 				WHERE [[guest_own_share]].[[workspace_id]] = {:workspaceId} AND [[guest_own_share]].[[principal_type]] = 'user'
-					AND [[guest_own_share]].[[principal_id]] = ` + account + ` AND ` + guestSharePageStandsSQL("[[guest_own_page]].") + `)
+					AND [[guest_own_share]].[[principal_id]] = ` + account + ` AND ` + guestSharePageStandsSQL("[[guest_own_page]]") + `)
 			OR EXISTS (SELECT 1 FROM {{leafen_account_emails}} [[guest_address]]
 				WHERE [[guest_address]].[[user_id]] = ` + account + ` AND ` + provenAccountEmailInSQL("[[guest_address]].", "{:workspaceId}") + `
 					AND EXISTS (SELECT 1 FROM {{leafen_page_permissions}} [[guest_address_share]] INDEXED BY [[idx_leafen_page_permissions_email_address]]
 						JOIN {{leafen_pages}} [[guest_address_page]] ON [[guest_address_page]].[[id]] = [[guest_address_share]].[[page_id]]
 						WHERE [[guest_address_share]].[[principal_type]] = 'email'
 							AND lower(trim([[guest_address_share]].[[principal_id]])) = +[[guest_address]].[[email]]
-							AND [[guest_address_share]].[[workspace_id]] = {:workspaceId} AND ` + guestSharePageStandsSQL("[[guest_address_page]].") + `))))`
+							AND [[guest_address_share]].[[workspace_id]] = {:workspaceId} AND ` + guestSharePageStandsSQL("[[guest_address_page]]") + `))))`
 }
 
 // guestAccountOutsideSQL is whether the account a share names (account, NULL
@@ -157,11 +157,11 @@ func guestAccountOutsideSQL(account, workspaceID, owner string) string {
 				AND [[standing]].[[status]] = 'active')))`
 }
 
-// guestSharePageStandsSQL is whether the page a share is on (page, an alias
-// with its dot) makes a guest: not one an import is still staging, and out of
-// the trash with every page above it.
+// guestSharePageStandsSQL is whether the page a share is on (an alias of
+// leafen_pages) makes a guest: not one an import is still staging, and
+// standing as a guest's page does (guestShareStandsSQL).
 func guestSharePageStandsSQL(page string) string {
-	return page + `[[notion_import_staging]] = 0 AND ` + pageOutOfTrashPathSQL(page+"[[id]]")
+	return page + `.[[notion_import_staging]] = 0 AND ` + guestShareStandsSQL(page)
 }
 
 // workspaceHasGuestSQL is whether the workspace bound as workspaceId has a
@@ -196,7 +196,7 @@ var workspaceHasGuestSQL = `
 				WHERE [[permission]].[[workspace_id]] = {:workspaceId}
 					AND [[permission]].[[principal_type]] = [[person]].[[principal_type]]
 					AND [[permission]].[[principal_id]] = [[person]].[[principal_id]]
-					AND ` + guestSharePageStandsSQL("[[page]].") + `))`
+					AND ` + guestSharePageStandsSQL("[[page]]") + `))`
 
 type storedWorkspaceGuest struct {
 	GuestKey    string  `db:"guest_key"`
@@ -230,8 +230,8 @@ func decodeWorkspaceGuestCursor(raw string) (*workspaceGuestCursor, bool) {
 // loadWorkspaceGuestDirectory reads a window of the workspace's guests in the
 // order they were first shared with, from the cursor on, each with how many
 // pages they can open, and how many guests there are; nextCursor goes on
-// while more follow. A restricted reader sees the guests they share a place with
-// (restricted_member_people.go).
+// while more follow. A restricted reader sees the guests they share a place with,
+// and no address of theirs (restricted_member_people.go).
 func loadWorkspaceGuestDirectory(app core.App, workspaceID, readerID string, restricted bool, cursor *workspaceGuestCursor) (workspaceGuestDirectoryResponse, error) {
 	params := dbx.Params{"workspaceId": workspaceID, "readerId": readerID, "limit": maxWorkspaceGuestDirectoryGuests + 1}
 	visible, err := restrictedPeopleKept(app, params, restricted, "[[guest_share]].[[account_id]]")
@@ -249,8 +249,8 @@ func loadWorkspaceGuestDirectory(app core.App, workspaceID, readerID string, res
 	guests := []storedWorkspaceGuest{}
 	if err := app.DB().NewQuery(workspaceGuestSharesSQL + `
 		SELECT [[guest_share]].[[guest_key]], MAX([[guest_share]].[[account_id]]) AS [[account_id]],
-			COALESCE(NULLIF(trim(MAX([[user]].[[name]])),''), MAX([[user]].[[email]]), MAX([[guest_share]].[[principal_id]])) AS [[display_name]],
-			COALESCE(MAX([[user]].[[email]]), MAX([[guest_share]].[[principal_id]])) AS [[email]],
+			COALESCE(MAX(` + accountNameSQL("user") + `), '') AS [[display_name]],
+			COALESCE(MAX(` + accountEmailSQL("user") + `), MAX([[guest_share]].[[principal_id]])) AS [[email]],
 			NULLIF(MAX([[user]].[[profile_avatar]]),'') AS [[avatar]],
 			COUNT(DISTINCT [[guest_share]].[[page_id]]) AS [[page_count]],
 			MIN([[guest_share]].[[created_at]]) AS [[first_shared]]
@@ -294,6 +294,10 @@ func loadWorkspaceGuestDirectory(app core.App, workspaceID, readerID string, res
 	if err != nil {
 		return workspaceGuestDirectoryResponse{}, err
 	}
+	stopped, err := accountsStopped(app, accounts)
+	if err != nil {
+		return workspaceGuestDirectoryResponse{}, err
+	}
 	for _, guest := range guests {
 		item := workspaceGuestDirectoryItem{
 			DisplayName: guest.DisplayName, Email: guest.Email, Avatar: guest.Avatar, PageCount: guest.PageCount,
@@ -305,6 +309,9 @@ func loadWorkspaceGuestDirectory(app core.App, workspaceID, readerID string, res
 		if item.App = apps[item.UserID]; item.App {
 			item.Email = ""
 		}
+		item.Suspended = stopped[item.UserID] && !item.App
+		item.Email = peopleEmailShown(restricted, readerID, item.UserID, item.Email)
+		item.DisplayName = firstNonEmptyString(item.DisplayName, item.Email)
 		response.Guests = append(response.Guests, item)
 	}
 	return response, nil

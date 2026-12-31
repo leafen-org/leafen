@@ -10,6 +10,8 @@
   "unreachableCreatePage": "Hindi makagawa ng page: hindi maabot ang server.",
   "unreachableSave": "Hindi mai-save ang pagbabago: hindi maabot ang server.",
   "backend": {
+    "changedElsewhere": "Samantala, nagbago ang mga setting sa ibang lugar, kaya hindi ito na-save. Tingnan kung ano na ang mga ito ngayon at subukan muli.",
+    "changedElsewhereFirst": "Nabago na ito sa ibang lugar.",
     "groupNameTaken": "May ibang grupo nang gumagamit ng pangalang ito.",
     "groupCompanyKept": "Grupo ito ng kumpanya na pinapanatili ng directory ng kumpanya o ng isang administrator ng server. Hindi ito mababago sa isang workspace.",
     "workspaceAdminRequired": "Kailangan ang access bilang admin ng workspace.",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "Dapat magsimula sa https:// ang login URL ng identity provider.",
     "samlCertificateInvalid": "Dapat na isang X.509 certificate sa anyong PEM ang signing certificate, na nagsisimula sa -----BEGIN CERTIFICATE-----.",
     "samlEnforcementNeedsSso": "I-on muna ang SAML SSO bago ito gawing kinakailangan.",
+    "agentWayOutside": "AI agent ang nag-log in sa browser na ito, at nagbasa ito ng nilalaman mula sa labas sa nakalipas na isang araw. Hangga’t hindi natatapos ang araw na iyon, walang maipapadala sa labas o mabubuksan sa mas maraming tao mula rito. Hilingin sa agent na gawin ito, at tatanungin ka muna ng Leafen. O mag-log out, at ikaw mismo ang mag-log in.",
     "legalHoldKeeps": "Pinoprotektahan ito ng isang legal hold, kaya hindi ito made-delete. Maaari mo itong i-delete kapag na-release na ang hold.",
     "memberDeactivated": "Naka-deactivate ang account na ito sa organisasyon, kaya hindi ito maidaragdag. Dapat muna itong i-reactivate ng isang admin ng organisasyon.",
     "samlLinkedWorkspaceInvalid": "Dapat isa sa mga workspace ng organisasyon ang naka-link na workspace.",

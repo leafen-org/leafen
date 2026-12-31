@@ -1,4 +1,5 @@
-import { useEffect, useId, useState, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useState, type RefObject } from "react";
+import { shutUnderQuestion } from "@/lib/overlayLayer";
 
 type MainContentRect = { left: number; top: number; width: number; height: number };
 
@@ -15,6 +16,8 @@ type MainContentRect = { left: number; top: number; width: number; height: numbe
 export function useMainContentRect(active: boolean, cover?: RefObject<HTMLElement | null>) {
   const [rect, setRect] = useState<MainContentRect | null>(null);
   const coverId = `row-page-over-${useId().replace(/[^\w-]/g, "")}`;
+  // Before anything in it takes the focus.
+  useLayoutEffect(() => { if (active) shutUnderQuestion(); }, [active]);
   useEffect(() => {
     if (!active || typeof document === "undefined") {
       setRect(null);

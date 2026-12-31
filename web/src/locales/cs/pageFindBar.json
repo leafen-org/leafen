@@ -3,11 +3,24 @@
     "label": "Hledat na stránce"
   },
   "input": {
-    "placeholder": "Hledat nebo nahradit…"
+    "placeholder": "Hledat nebo nahradit…",
+    "replacement": "Nahradit za…"
   },
   "actions": {
     "previous": "Předchozí shoda",
     "next": "Další shoda",
+    "replace": "Nahradit",
+    "replaceOne": "Nahradit",
+    "replaceAll": "Nahradit vše",
     "close": "Zavřít hledání"
-  }
+  },
+  "replaced_one": "Nahrazena {{count}} shoda.",
+  "replaced_few": "Nahrazeny {{count}} shody.",
+  "replaced_many": "Nahrazeno {{count}} shody.",
+  "replaced_other": "Nahrazeno {{count}} shod.",
+  "replacedLeft_one": "{{count}} shoda, kterou zde nelze nahradit, například v názvu nebo databázi, zůstává beze změny.",
+  "replacedLeft_few": "{{count}} shody, které zde nelze nahradit, například v názvu nebo databázi, zůstávají beze změny.",
+  "replacedLeft_many": "{{count}} shody, které zde nelze nahradit, například v názvu nebo databázi, zůstává beze změny.",
+  "replacedLeft_other": "{{count}} shod, které zde nelze nahradit, například v názvu nebo databázi, zůstává beze změny.",
+  "replaceNone": "Zde nelze nic nahradit."
 }

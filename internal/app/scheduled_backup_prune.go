@@ -3,17 +3,21 @@ package app
 import (
 	"errors"
 	"io/fs"
+	"slices"
 	"sort"
 	"strings"
 	"time"
+
+	"leafen.org/leafen/internal/clockback"
 )
 
 // pruneScheduledBackups keeps the newest `keep` whole snapshots of this
 // server's (scheduled_backup_writer.go), clears the parts runs left when
 // they stopped, and removes the contents no snapshot in the place names. It
 // answers what stays, this server's snapshots and those whose writer can't
-// be read, which it leaves as another server's.
-func pruneScheduledBackups(store scheduledBackupStore, root, dataDir string, keep int, key *scheduledBackupKey, ownership scheduledBackupOwnership,
+// be read, which it leaves as another server's. made is the one just made,
+// which always stays.
+func pruneScheduledBackups(store scheduledBackupStore, root, dataDir, made string, keep int, key *scheduledBackupKey, ownership scheduledBackupOwnership,
 	now time.Time) (scheduledBackupSnapshotsParted, error) {
 	snapshotsRoot := scheduledBackupStoreJoin(root, scheduledBackupSnapshotsName)
 	all, err := wholeScheduledBackupSnapshots(store, root, now)
@@ -21,6 +25,7 @@ func pruneScheduledBackups(store scheduledBackupStore, root, dataDir string, kee
 		return scheduledBackupSnapshotsParted{}, err
 	}
 	kept := scheduledBackupSnapshotsOf(store, root, all, ownership, true)
+	kept.own = scheduledBackupSnapshotsAsMade(kept.own, made, now)
 	removed := map[string]bool{}
 	for len(kept.own) > keep {
 		if err := store.RemoveAll(scheduledBackupStoreJoin(snapshotsRoot, kept.own[0])); err != nil {
@@ -138,6 +143,35 @@ func pruneScheduledBackupContents(store scheduledBackupStore, root, dataDir stri
 		}
 	}
 	return nil
+}
+
+// scheduledBackupSnapshotsAsMade puts snapshots named by when they were made,
+// oldest first, in the order they were made in: one named for a time still to
+// come was made by a clock that ran ahead, before it was put back, and so before
+// those named for a time that has been. Where the clock may be the one that is
+// wrong they stay in the order of their names: the latest of all aren't taken
+// for the oldest. The one just made is the last either way. By their names
+// alone it was the oldest, and went as soon as it was whole.
+func scheduledBackupSnapshotsAsMade(names []string, made string, now time.Time) []string {
+	from, unsure := scheduledBackupNameAhead(now), scheduledBackupClockUnsure(now)
+	early, since, last := []string{}, []string{}, []string{}
+	for _, name := range names {
+		switch {
+		case name == made:
+			last = append(last, name)
+		case name > from && !unsure:
+			early = append(early, name)
+		default:
+			since = append(since, name)
+		}
+	}
+	return slices.Concat(early, since, last)
+}
+
+// scheduledBackupNameAhead is the name past which a snapshot was named for a
+// time still to come.
+func scheduledBackupNameAhead(now time.Time) string {
+	return now.Add(clockback.Slack).UTC().Format(scheduledBackupSnapshotLayout)
 }
 
 // wholeScheduledBackupSnapshots names a place's whole snapshots, the oldest

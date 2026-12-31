@@ -1,13 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import { ConfirmCard } from "@/components/ConfirmActionDialog";
 import { authErrorLine, sayAuthLine } from "@/lib/authErrorPresentation";
 import { copyText } from "@/lib/copyText";
+import { askInPlaceOfLink } from "@/lib/linkTakenOut";
 import { useProductToast } from "@/lib/productToast";
 import { serverUrl } from "@/lib/serverOrigin";
-import { dropSignupInvitationFromAddress, guestLinkHeldText, invitationEndedText, invitationServiceAwayText, invitedAddressSaid } from "@/lib/signupInvitation";
+import {
+  dropSignupInvitationFromAddress, guestLinkHeldText, guestLinkTakenOutPage, invitationEndedText, invitationServiceAwayText,
+  invitedAddressSaid, nameInvitationTakenOutText,
+} from "@/lib/signupInvitation";
 import { thisWindowKey } from "@/lib/thisWindowWords";
 import { useAfterTyping } from "@/lib/typingHold";
 import { useWindowBesideProduct } from "@/lib/windowsBesideProduct";
@@ -30,7 +34,9 @@ import { openTakenInvitation, takeSignupInvitation } from "./takeSignupInvitatio
  * the service's place once taken; one it doesn't say waits or not, the
  * service away, is kept to open again. One whose address another account only
  * says is its own asks first: an account with no address may take it here,
- * once its person says that account isn't theirs. In Leafen's own app the card says
+ * once its person says that account isn't theirs. A guest invite link made
+ * before this account's access was taken away shows no card: its page's own
+ * screen says so, where access is asked for (PageNoAccess.tsx). In Leafen's own app the card says
  * the app stays signed in, not "this browser".
  */
 export function SignedInLinkNotice({ session, link, onClose }: {
@@ -51,6 +57,8 @@ export function SignedInLinkNotice({ session, link, onClose }: {
   // Its address is one another account uses, which the person is asked about before it is taken here.
   const [used, setUsed] = useState(false);
   const [taking, setTaking] = useState(false);
+  const closeCard = useRef(onClose);
+  closeCard.current = onClose;
   // What the product opens by itself meanwhile, as the window asking someone
   // without a workspace to make one, waits for it, so it isn't hidden under it.
   useWindowBesideProduct(true);
@@ -63,9 +71,11 @@ export function SignedInLinkNotice({ session, link, onClose }: {
     // again where it leads, with what it let the account into.
     // A guest invite link one of whose pages is held a while isn't taken, and says so (lib/signupInvitation.ts),
     // nor one whose service doesn't answer.
-    let held = "", said = false;
+    let held = "", said = false, takenOutOf = "", outText = "";
     void takeSignupInvitation(session, link.token, (caught) => {
       held = guestLinkHeldText(caught, t) || invitationServiceAwayText(caught, t);
+      takenOutOf = guestLinkTakenOutPage(caught);
+      outText = nameInvitationTakenOutText(caught, t);
       said = invitedAddressSaid(caught);
     }).then((taken) => {
       if (!current) return;
@@ -74,8 +84,14 @@ export function SignedInLinkNotice({ session, link, onClose }: {
         openTakenInvitation(taken);
         return;
       }
-      if (held) {
-        setEnded(held);
+      if (takenOutOf) {
+        askInPlaceOfLink(takenOutOf);
+        closeCard.current();
+        return;
+      }
+      if (held || outText) {
+        setEnded(held || outText);
+        setOver(Boolean(outText));
         setInvited(null);
         return;
       }

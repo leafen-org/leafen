@@ -122,6 +122,7 @@ func notionMarkdownIDMention(address, text, id, page string, database bool) (gra
 		span.Mention, span.DatabaseID, span.Link = "database", id, notionMarkdownNotionWebAddress(address)
 	default:
 		span.Mention, span.PageID, span.Link = "page", page, notionMarkdownNotionWebAddress(address)
+		span.BlockID = notionMarkdownCommentAnchor(address)
 	}
 	if span.Text == "" {
 		// A tag without text keeps its place until the writer gives it

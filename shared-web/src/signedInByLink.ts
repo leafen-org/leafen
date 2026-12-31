@@ -9,11 +9,13 @@
 // (commonSignIn.ts openSignOut), which ends the sign-in there and takes what
 // this browser kept of the account.
 //
-// It asks nothing and stops nothing: a small card in the corner the
-// early-access card stands in (earlyAccess.css: its look, layer and offset),
-// which waits while this one shows; no cover, no focus taken. It stands until
-// it is closed — in every tab at once, and never again for that sign-in — or
-// the sign-in ends, and no longer than an hour after it. A browser already
+// It asks nothing and stops nothing: a small card in the window's corner
+// (signedInByLink.css); no cover, no focus taken. It waits for someone to be
+// there to read it: a minute after their first press or key on the screen it
+// is gone, not to stand over what they work on in that corner — but not while
+// it is under the pointer or holds the keys. It goes sooner when it is closed —
+// in every tab at once, and never again for that sign-in — or the sign-in
+// ends, and in any case an hour after it. A browser already
 // signed in doesn't use a device link, and has none. Nor has a tab of the
 // Leafen app's window: the app signs each of its tabs in by a code of its own,
 // as the account the tab is under, and a link pressed in a tab opens in a tab
@@ -33,6 +35,9 @@ const wordsIn = wordsFrom(import.meta.glob<{ default: Partial<typeof en> }>("./l
 
 const NOTE_KEY = "leafen:signed-in-by-link";
 const SAID_FOR_MS = 60 * 60_000;
+const READ_FOR_MS = 60_000;
+/** How soon it is looked at again whether a card in use at its time's end is still so. */
+const IN_USE_MS = 5_000;
 
 /** The sign-in a device link made here, not yet closed. */
 type Note = { userId: string; sessionId: string; at: number };
@@ -83,20 +88,40 @@ function sessionToSay(): Session | null {
 export function sayWhoseSignIn(): () => void {
   // A screen framed in another leaves it to the one around it.
   if (typeof window === "undefined" || window.parent !== window) return () => undefined;
-  let takeAway: (() => void) | null = null, ends = 0;
-  const away = () => { window.clearTimeout(ends); takeAway?.(); takeAway = null; };
+  let takeAway: (() => void) | null = null, ends = 0, read = 0;
+  const away = () => {
+    window.clearTimeout(ends);
+    window.clearTimeout(read);
+    read = 0;
+    takeAway?.();
+    takeAway = null;
+  };
+  const close = () => { forget(); away(); };
+  const wasRead = () => {
+    const card = document.querySelector("[data-signed-in-by-link]");
+    if (card?.matches(":hover, :focus-within")) read = window.setTimeout(wasRead, IN_USE_MS);
+    else close();
+  };
+  const someoneIsHere = () => { if (takeAway && !read) read = window.setTimeout(wasRead, READ_FOR_MS); };
   const follow = () => {
     const session = sessionToSay();
     if (!session) return away();
     if (takeAway) return;
-    takeAway = standCard((language) => drawCard(session, language, () => { forget(); away(); }), makeRoom);
+    takeAway = standCard((language) => drawCard(session, language, close), makeRoom);
     ends = window.setTimeout(follow, SAID_FOR_MS);
   };
   // Closed, or signed out, in another tab.
   const heard = () => follow();
   follow();
   window.addEventListener("storage", heard);
-  return () => { window.removeEventListener("storage", heard); away(); };
+  window.addEventListener("pointerdown", someoneIsHere, true);
+  window.addEventListener("keydown", someoneIsHere, true);
+  return () => {
+    window.removeEventListener("storage", heard);
+    window.removeEventListener("pointerdown", someoneIsHere, true);
+    window.removeEventListener("keydown", someoneIsHere, true);
+    away();
+  };
 }
 
 function drawCard(session: Session, language: string, close: () => void): HTMLElement {

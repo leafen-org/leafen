@@ -106,6 +106,9 @@ export function personValue(
   return null;
 }
 
+/** Whether what another tab of this browser changed (a `storage` event's key) is that value of a person. */
+export const isPersonValue = (key: string | null, name: string, options: PersonValueOptions) => key !== null && key === personKey(name, options);
+
 /** Keeps a value for a person on this browser; null takes it out. */
 export function storePersonValue(name: string, value: string | null, options: PersonValueOptions = {}): void {
   const key = personKey(name, options);

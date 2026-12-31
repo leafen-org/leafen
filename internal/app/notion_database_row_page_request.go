@@ -182,7 +182,11 @@ func notionDatabaseRowPageRequestValue(
 		preparation.markdown = markdown
 		// What the row holds stays (notion_mention_held.go); a new row holds nothing.
 		preparation.held = newNotionHeldMentions(app, authorization.Page.Workspace.OwnerID, authorization.Authority.RowID)
-		if err := notionSpansHere(app, authorization.Page, preparation.prepare)(spans); err != nil {
+		if err := keepingMentionWords(app, notionSpansHere(app, authorization.Page, preparation.prepare), storedRowValueSpansSQL,
+			dbx.Params{"row": authorization.Authority.RowID, "property": property.ID})(spans); err != nil {
+			if storageFailure(err) {
+				return graphRowValue{}, err
+			}
 			if alone, refused := notionMentionRefusedAlone(err); refused {
 				return graphRowValue{}, alone
 			}
@@ -395,6 +399,9 @@ func notionDatabaseRowPageRequestValue(
 			if _, found := known[internalID]; !found {
 				return graphRowValue{}, &notionDatabaseRowPageUserMissing{id: peopleNamed[index]}
 			}
+		}
+		if values, err = notionPeopleValueWithinLimit(app, authorization, property, values, seen); err != nil {
+			return graphRowValue{}, err
 		}
 		value = values
 	case graphValueTypeRelation:

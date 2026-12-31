@@ -202,6 +202,42 @@ func notionMarkdownSyncedOriginals(
 	return markdown, writes, nil
 }
 
+// notionMarkdownOriginalsRead is what a read of a page saw of the originals
+// its synced references show: the revision each one's page was at, and the
+// texts of the blocks they hold. The lines a write gives an original are the
+// ones its copy's page read as, changed: by these, the letters someone types
+// in the original meanwhile stay, as in a page's own blocks
+// (graphLiftedText.overTyped), and a block added to it meanwhile has the
+// write planned again. Until 2026-12-30 both went.
+type notionMarkdownOriginalsRead struct {
+	revisions map[string]int
+	texts     map[string][]graphTextSpan
+}
+
+func (read *notionMarkdownOriginalsRead) notePage(app core.App, ownerID, pageID string) {
+	if read == nil {
+		return
+	}
+	// dropped read: unread, the original is written over what it holds then
+	if revision, err := databaseQuerySourceRevision(app, ownerID, pageID); err == nil {
+		read.revisions[pageID] = revision
+	}
+}
+
+func (read *notionMarkdownOriginalsRead) noteText(blockID string, spans []graphTextSpan) {
+	if read != nil {
+		read.texts[blockID] = spans
+	}
+}
+
+func (read *notionMarkdownOriginalsRead) revision(pageID string) (int, bool) {
+	if read == nil {
+		return 0, false
+	}
+	revision, noted := read.revisions[pageID]
+	return revision, noted
+}
+
 // writeNotionMarkdownSyncedOriginals writes each original the lines its
 // reference gives it, by its page's own Markdown, deleting there what the
 // write may delete, and says whether one changed; the page written is then
@@ -210,13 +246,13 @@ func (p *pocketBaseYgoPersistence) writeNotionMarkdownSyncedOriginals(
 	ctx context.Context, app core.App, request pageMarkdownReplacement, writes []notionMarkdownSyncedWrite,
 	allowDeleting bool, result *pageMarkdownReplaced,
 ) (bool, error) {
-	changed := false
+	changed, read := false, result.Before.originals
 	for _, write := range writes {
 		publicPageID, authorize, err := request.SyncedOriginal(app, write.pageID)
 		if err != nil {
 			return changed, err
 		}
-		written, err := p.replacePageMarkdown(ctx, app, pageMarkdownReplacement{
+		original := pageMarkdownReplacement{
 			PrincipalID: request.PrincipalID, PublicPageID: publicPageID,
 			MutationID: "notion-synced-original:" + newDiagnosticReference(),
 			Reader:     request.Reader, Version2: request.Version2, PrepareInput: request.PrepareInput,
@@ -224,11 +260,26 @@ func (p *pocketBaseYgoPersistence) writeNotionMarkdownSyncedOriginals(
 			Next: func(current string) (string, bool, error) {
 				return notionMarkdownSyncedSplice(app, current, write.blockID, write.content), allowDeleting, nil
 			},
-		})
+		}
+		revision, noted := read.revision(write.pageID)
+		if noted {
+			original.BaseGraphRevision, original.TextsRead = &revision, read.texts
+		}
+		written, err := p.replacePageMarkdown(ctx, app, original)
+		if noted && changed && pageMarkdownMovedUnder(err) {
+			// Planned again, the whole write would look for words an original it has written no longer has.
+			original.BaseGraphRevision, original.TextsRead = nil, nil
+			written, err = p.replacePageMarkdown(ctx, app, original)
+		}
 		if err != nil {
 			return changed, err
 		}
-		changed = changed || !written.Receipt.Duplicate
+		if !written.Receipt.Duplicate {
+			changed = true
+			if noted {
+				read.revisions[write.pageID] = written.Receipt.Cursor
+			}
+		}
 	}
 	if !changed {
 		return false, nil

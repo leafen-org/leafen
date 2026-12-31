@@ -17,5 +17,12 @@
   "toast": {
     "locked": "Pagina is vergrendeld",
     "moveFailed": "Kan blok niet verplaatsen"
+  },
+  "underWay": {
+    "moving": "Blokken worden verplaatst",
+    "copying": "Blokken worden gedupliceerd",
+    "moved": "Blokken verplaatst",
+    "copied": "Blokken gedupliceerd",
+    "dismiss": "Sluiten"
   }
 }

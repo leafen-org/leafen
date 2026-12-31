@@ -17,6 +17,7 @@ import { InternalConnectionWebhooks } from "./InternalConnectionWebhooks";
 import { ConnectionIconEdit } from "./ConnectionIcon";
 import { askDeveloperDelete } from "./DeveloperQuestions";
 import { DeveloperDangerZone } from "./DeveloperDangerZone";
+import { SavedField } from "./SavedField";
 import { InternalConnectionTokenCard } from "./InternalConnectionTokenCard";
 import { InternalConnectionSigningKeys } from "./InternalConnectionSigningKeys";
 import styles from "./DeveloperTools.module.css";
@@ -121,8 +122,7 @@ export function InternalConnectionPage({ session, connectionId }: { session: Ses
                   <ConnectionIconEdit kind="internal" name={connection.name} icon={connection.icon} onChange={(icon) => void save({ icon })} />
                   <label className={styles.cardField}>
                     <span>{t("developerTools.connection.name")}</span>
-                    <input defaultValue={connection.name} maxLength={100} data-connection-name
-                      onBlur={(event) => { const value = event.currentTarget.value.trim(); if (value && value !== connection.name) void save({ name: value }); }} />
+                    <SavedField value={connection.name} maxLength={100} required data-connection-name onSave={(name) => void save({ name })} />
                   </label>
                 </div>
               </div>

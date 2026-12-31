@@ -22,6 +22,25 @@ export function showOpenCommentCard(card: OpenCommentCard) {
   };
 }
 
+const kept = new Map<string, { takeUp(): void }>();
+
+/** Says a new comment is kept on a block, its card closed; its mark takes it up. Gives what lets it go. */
+export function showKeptNewComment(blockId: string, takeUp: () => void) {
+  const mine = { takeUp };
+  kept.set(blockId, mine);
+  listeners.forEach((listener) => listener());
+  return () => {
+    if (kept.get(blockId) !== mine) return;
+    kept.delete(blockId);
+    listeners.forEach((listener) => listener());
+  };
+}
+
+/** The new comment kept on this block, for the block's mark. */
+export function useKeptNewCommentMark(blockId: string) {
+  return useSyncExternalStore(subscribe, () => kept.get(blockId) ?? null, () => null);
+}
+
 /** The open card when it belongs to this block, for the block's mark. */
 export function useOpenCommentCard(blockId: string) {
   return useSyncExternalStore(subscribe, () => (open?.blockId === blockId ? open : null), () => null);

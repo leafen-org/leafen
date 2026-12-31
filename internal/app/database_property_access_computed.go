@@ -16,11 +16,13 @@ import (
 // API's value null), and it can't filter or sort a view.
 
 // databasePropertyAccessRead is a property a formula or rollup reads: in
-// the same row, or in the rows a relation leads to.
+// the same row, or in the rows a relation leads to. Typed is one it reads, or
+// might, by a name that told whoever typed it of no property.
 type databasePropertyAccessRead struct {
 	DataSourceID string
 	PropertyID   string
 	SameRow      bool
+	Typed        bool
 }
 
 type databasePropertyAccessComputedSource struct {
@@ -111,7 +113,10 @@ func loadDatabasePropertyAccessComputedSources(app core.App, dataSourceIDs []str
 // Where that can't be told — its settings don't read, its formula doesn't
 // parse, or a prop() name is worked out rather than written — it is taken to
 // read everything it could reach, so a restricted value stays hidden rather
-// than shown (2026-10-13: those cases read as reading nothing).
+// than shown (2026-10-13: those cases read as reading nothing). By a name
+// that told whoever typed it of no property it reads all it might have named,
+// where it does name none: what it leaves out would tell them which
+// (formula_typed_names.go).
 func databasePropertyAccessComputedReads(property databasePropertyAccessComputedSource, siblings []databasePropertyAccessComputedSource,
 	targets map[string][]databasePropertyAccessComputedSource) []databasePropertyAccessRead {
 	if property.Type != graphValueTypeFormula && property.Type != graphValueTypeRollup {
@@ -168,10 +173,15 @@ func databasePropertyAccessComputedReads(property databasePropertyAccessComputed
 	if dynamic {
 		return everything()
 	}
+	typed := storedFormulaTypedNames(property.Config)
 	for _, name := range own {
-		for _, read := range named(siblings, name) {
+		found, isTyped := named(siblings, name), typed[name] != ""
+		if len(found) == 0 && isTyped {
+			found = siblings
+		}
+		for _, read := range found {
 			if read.ID != property.ID {
-				reads = append(reads, databasePropertyAccessRead{DataSourceID: property.DataSourceID, PropertyID: read.ID, SameRow: true})
+				reads = append(reads, databasePropertyAccessRead{DataSourceID: property.DataSourceID, PropertyID: read.ID, SameRow: true, Typed: isTyped})
 			}
 		}
 	}
@@ -179,10 +189,17 @@ func databasePropertyAccessComputedReads(property databasePropertyAccessComputed
 	// formula holds — a relation, a rollup, another formula — so a name is
 	// looked for in every data source it could lead to.
 	for _, name := range related {
-		for source, candidates := range targets {
-			for _, read := range named(candidates, name) {
-				reads = append(reads, databasePropertyAccessRead{DataSourceID: source, PropertyID: read.ID})
+		found := []databasePropertyAccessComputedSource{}
+		for _, candidates := range targets {
+			found = append(found, named(candidates, name)...)
+		}
+		if len(found) == 0 && typed[name] != "" {
+			for _, candidates := range targets {
+				found = append(found, candidates...)
 			}
+		}
+		for _, read := range found {
+			reads = append(reads, databasePropertyAccessRead{DataSourceID: read.DataSourceID, PropertyID: read.ID, Typed: typed[name] != ""})
 		}
 	}
 	return reads
@@ -280,8 +297,9 @@ func (reader *databasePropertyAccessReader) restrictedProperties(dataSourceID st
 
 // readsHidden is whether a formula or rollup reads, however far, a value
 // the reader may not see: following the restricted properties it reads (in
-// the row, then on the rows a relation leads to), each once.
-func (reader *databasePropertyAccessReader) readsHidden(dataSourceID, propertyID string, row *databasePropertyAccessRow) (bool, error) {
+// the row, then on the rows a relation leads to), each once; but for reading
+// it by typed names where told.
+func (reader *databasePropertyAccessReader) readsHidden(dataSourceID, propertyID string, row *databasePropertyAccessRow, butTyped bool) (bool, error) {
 	if !reader.derived[dataSourceID][propertyID] {
 		return false, nil
 	}
@@ -300,7 +318,7 @@ func (reader *databasePropertyAccessReader) readsHidden(dataSourceID, propertyID
 		current := pending[len(pending)-1]
 		pending = pending[:len(pending)-1]
 		for _, read := range reader.reads[current.key.DataSourceID][current.key.PropertyID] {
-			if !reader.restricted(read.DataSourceID, read.PropertyID) {
+			if butTyped && read.Typed || !reader.restricted(read.DataSourceID, read.PropertyID) {
 				continue
 			}
 			var readRow *databasePropertyAccessRow

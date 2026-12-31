@@ -69,7 +69,16 @@
     "moveTeamspace": "移动此页面需要其所在团队协作区的编辑权限。",
     "moveSome": "其中一些需要更高的权限才能移动：{{names}}",
     "moveSomeMore_other": "其中一些需要更高的权限才能移动：{{names}}，还有 {{count}} 个",
-    "trash": "将此页面移至垃圾箱需要对其上级页面拥有编辑权限。"
+    "locked": "此项已锁定。请先将其打开，并通过顶部的“已锁定”解锁。",
+    "lockedAbove": "上级页面已锁定。请先打开该页面，并通过顶部的“已锁定”解锁。",
+    "lockedSome": "其中一些需要先解锁：{{names}}",
+    "lockedSomeMore_other": "其中一些需要先解锁：{{names}}，还有 {{count}} 个",
+    "trash": "将此页面移至垃圾箱需要对其上级页面拥有编辑权限。",
+    "trashTeamspace": "将此页面移至垃圾箱需要其所在团队协作区的编辑权限。",
+    "trashSome": "其中一些需要更高的权限才能移至垃圾箱：{{names}}",
+    "trashSomeMore_other": "其中一些需要更高的权限才能移至垃圾箱：{{names}}，还有 {{count}} 个",
+    "editPage": "你没有编辑此页面的权限。",
+    "editSomePage": "所选内容中有你无权编辑的页面。"
   },
   "customize": {
     "pageComments": "页面讨论",
@@ -92,6 +101,8 @@
     "cannotEdit": "此页面已受限，无法编辑。"
   },
   "toast": {
+    "subscribedAllUpdates": "已订阅所有更新",
+    "subscribedImportantUpdates": "已订阅重要更新",
     "subscribedAllComments": "已订阅所有评论",
     "subscribedRepliesAndMentions": "已订阅回复和 @提及",
     "copiedLink": "页面链接已拷贝到剪贴板",
@@ -110,7 +121,7 @@
     "couldntArchivePage": "无法归档页面",
     "couldntUnarchivePage": "无法取消归档页面",
     "couldntUpdateNotifications": "无法更新通知",
-    "deletedPageForever": "已永久删除",
+    "deletedPageForever": "已永久删除。它会保留 30 天，之后将彻底消失，无法再恢复。",
     "legalHoldKeepsPage": "此页面受到有效依法保留的保护，因此无法删除。解除保留后即可删除。",
     "couldntDeletePageForever": "无法删除页面",
     "pageGoneMeanwhile": "在此期间，此页面已在其他地方被永久删除，或你已无法再打开它。",
@@ -209,8 +220,12 @@
   },
   "trashDatabase": {
     "title": "要将数据库移至垃圾箱吗？",
-    "detail": "所有页面都将移至垃圾箱",
-    "detailSources_other": "其 {{count}} 个数据源及其中的所有页面都将移至垃圾箱",
+    "titleNamed_other": "要将数据库{{names}}移至垃圾箱吗？",
+    "namesMore_other": "{{names}} 以及另外 {{count}} 个",
+    "detail": "其中的所有条目也将移至垃圾箱。",
+    "itemsSeen_other": "你目前可以看到其中的 {{count}} 个。",
+    "beside_other": "另外选中的 {{count}} 个页面也会一并移走。",
+    "detailSources_other": "其 {{count}} 个数据源及其中的所有条目也将移至垃圾箱。",
     "restore": "恢复",
     "sprintsTitle": "删除 {{name}}？",
     "sprintsDetail": "{{name}} 冲刺已连接。若不一起处理，分离后可能会出现问题。",

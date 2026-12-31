@@ -117,10 +117,14 @@ func newMCPServer(app core.App, surface mcpToolSurface) *mcp.Server {
 	// One argument, one name: a tool that breaks it stops the server as it
 	// starts, a call under another name is read by it, and the connection's
 	// workspace given to a tool that takes none is taken (mcp_tool_arguments.go).
-	server.AddReceivingMiddleware(mcpSharedArguments(checkedMCPToolArguments(server, surface)))
+	server.AddReceivingMiddleware(mcpSharedArguments(app, checkedMCPToolArguments(server, surface)))
 	// A refusal that came bare gets its kind's reason (mcp_tool_errors.go); its writes answer once their relations' other sides follow (database_relation_pair_settle.go).
 	server.AddReceivingMiddleware(mcpToolReasons(app, sync.OnceValue(func() map[string]bool { return mcpReadOnlyTools(server) })))
 	server.AddReceivingMiddleware(mcpToolRequestWindows(app), mcpToolScopeGuard(app))
+	// What it would send outside after reading what came from there waits for its person (mcp_outside_words.go).
+	server.AddReceivingMiddleware(mcpAsksBeforeOutside(app, sync.OnceValue(func() map[string]bool { return mcpReadOnlyTools(server) })))
+	// And what it was answered of a page that came from there is noted (outside_answers.go).
+	server.AddReceivingMiddleware(mcpNotesOutsideReads(app))
 	// The native endpoint's instructions also say which server this is and
 	// the outside services it reaches (mcp_session_instructions.go).
 	if surface == mcpToolSurfaceNative {

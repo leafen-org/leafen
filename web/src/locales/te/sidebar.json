@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "అన్ని ఖాతాల నుండి లాగ్ అవుట్ అవ్వండి",
+  "logOutAllStillIn": "ఇంకా లాగిన్ అయి ఉన్నవి: {{accounts}}",
   "settings": "సెట్టింగ్‌లు",
   "memberCount_one": "{{count}} సభ్యుడు",
   "memberCount_other": "{{count}} సభ్యులు",
@@ -267,7 +268,6 @@
   "moreMenu": "మరిన్ని",
   "moreMenuTip": "లైబ్రరీ, ట్రాష్, మరిన్ని…",
   "phoneTabBar": "నావిగేషన్",
-  "phoneMembers": "సభ్యులు",
   "phoneSettings": "నోటిఫికేషన్‌లు & సెట్టింగ్‌లు",
   "manualOrderConfirm": "బదులుగా మాన్యువల్ క్రమాన్ని ఉపయోగించాలా?",
   "manualOrderConfirmDetail": "{{section}}లో మీరు ఇంతకుముందు పెట్టిన మాన్యువల్ క్రమం తొలగిపోతుంది.",

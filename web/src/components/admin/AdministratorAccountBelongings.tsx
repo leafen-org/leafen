@@ -7,6 +7,7 @@ import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { ReadFailed } from "@/components/ReadFailed";
 import { personDistinction } from "@/lib/peopleDirectory";
 import { useProductToast } from "@/lib/productToast";
+import { onServerSettingsChangedElsewhere } from "@/lib/serverSettingsEvents";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import { ownWords } from "@/lib/textDirection";
 import { onWindowReturn } from "@/lib/windowReturn";
@@ -44,10 +45,10 @@ export function AdministratorAccountBelongings({ session, asked }: { session: Se
   const [busy, setBusy] = useState(false);
   const [unread, setUnread] = useState("");
   const [turn, setTurn] = useState(0);
+  const [turns] = useState(() => latestReads());
 
   useEffect(() => {
     const controller = new AbortController();
-    const turns = latestReads();
     const read = () => {
       const latest = turns();
       void api.administratorAccountBelongings(session, controller.signal).then((answer) => {
@@ -60,11 +61,13 @@ export function AdministratorAccountBelongings({ session, asked }: { session: Se
     };
     read();
     const stopReturn = onWindowReturn(read);
+    const stopServer = onServerSettingsChangedElsewhere(read);
     return () => {
       controller.abort();
       stopReturn();
+      stopServer();
     };
-  }, [session, t, turn]);
+  }, [session, t, turn, turns]);
 
   if (unread) return asked ? <section className={styles.section} data-settings-part="belongings"><ReadFailed message={unread} onRetry={() => setTurn((value) => value + 1)} /></section> : null;
   if (!list) return null;
@@ -86,6 +89,8 @@ export function AdministratorAccountBelongings({ session, asked }: { session: Se
     try {
       const answer = await api.chooseAdministratorAccountBelongings(session, { userIds, belongs });
       const changed = answer.changed ?? [];
+      // A read begun before the choice says what was so before it.
+      turns();
       setList(answer);
       setPicked(new Set());
       if (belongs === "undecided") return notify(t("belongings.takenBack"));

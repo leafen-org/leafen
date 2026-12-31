@@ -59,6 +59,9 @@ func createAdministratorManagedAccount(event *core.RequestEvent) error {
 	}
 
 	var account *core.Record
+	if held, answer := heldBeforeKey(event, keySaysAccount, "new", input.Email); held {
+		return answer
+	}
 	// A password nobody knows, hashed before the transaction
 	// (password_outside_transaction.go): its person chooses theirs from the
 	// account's link (administrator_account_links.go).
@@ -242,6 +245,9 @@ func resetAdministratorManagedAccountPassword(event *core.RequestEvent) error {
 	// (user_key_acting_ask.go).
 	err = rehearseBeforeAsking(event, reset)
 	if err == nil {
+		if held, answer := heldBeforeKey(event, keySaysAccount, targetID, accountCalled(event.App, targetID)); held {
+			return answer
+		}
 		if asked, askErr := askBeforeActing(event); asked {
 			return askErr
 		}

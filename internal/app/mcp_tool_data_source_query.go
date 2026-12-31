@@ -337,7 +337,7 @@ func queryMCPDataSourceRows(
 	if errors.Is(err, errDatabaseQueryNeedsJob) {
 		for started := time.Now(); ; {
 			output.clearPending()
-			err = app.RunInTransaction(func(txApp core.App) error {
+			err = readInTransaction(app, func(txApp core.App) error {
 				return answer(withAccessMemo(txApp), databaseQueryJobTurn)
 			})
 			if err != nil || !pending || ctx.Err() != nil ||
@@ -396,19 +396,23 @@ func loadMCPDataSourceSchema(
 	location mcpDataSourceLocation,
 	authority mcpAuthority,
 ) ([]notionMCPDataSourceProperty, []notionMCPDataSourceView, error) {
+	params := dbx.Params{
+		"owner": location.OwnerID, "workspaceId": location.WorkspaceID,
+		"pageId": location.PageID, "dataSourceId": location.ID,
+	}
+	pages, err := databasePartPagesSQL(app, params, "pageId")
+	if err != nil {
+		return nil, nil, err
+	}
 	storedProperties := []storedMCPDataSourceProperty{}
 	if err := app.DB().NewQuery(`
 		SELECT [[id]], [[name]], [[type]], [[position]], [[config]]
 		FROM {{leafen_database_properties}}
 		WHERE [[owner]] = {:owner} AND [[workspace_id]] = {:workspaceId}
-			AND [[page_id]] = {:pageId} AND [[data_source_id]] = {:dataSourceId}
+			AND [[page_id]] IN (` + pages + `) AND [[data_source_id]] = {:dataSourceId}
 			AND ` + databasePropertyNotTrashedSQL("[[id]]") + `
 		ORDER BY [[position]], [[id]] LIMIT {:limit}
-	`).Bind(dbx.Params{
-		"owner": location.OwnerID, "workspaceId": location.WorkspaceID,
-		"pageId": location.PageID, "dataSourceId": location.ID,
-		"limit": maxDatabaseQueryProperties + 1,
-	}).All(&storedProperties); err != nil {
+	`).Bind(params).Bind(dbx.Params{"limit": maxDatabaseQueryProperties + 1}).All(&storedProperties); err != nil {
 		return nil, nil, err
 	}
 	storedViews := []storedMCPDataSourceView{}
@@ -416,14 +420,10 @@ func loadMCPDataSourceSchema(
 		SELECT [[id]], [[name]], [[type]], [[position]], [[config]]
 		FROM {{leafen_database_views}}
 		WHERE [[owner]] = {:owner} AND [[workspace_id]] = {:workspaceId}
-			AND [[page_id]] = {:pageId} AND [[data_source_id]] = {:dataSourceId}
+			AND [[page_id]] IN (` + pages + `) AND [[data_source_id]] = {:dataSourceId}
 			AND [[container_id]] = ''
 		ORDER BY [[position]], [[id]] LIMIT {:limit}
-	`).Bind(dbx.Params{
-		"owner": location.OwnerID, "workspaceId": location.WorkspaceID,
-		"pageId": location.PageID, "dataSourceId": location.ID,
-		"limit": maxGraphMutationOperations + 1,
-	}).All(&storedViews); err != nil {
+	`).Bind(params).Bind(dbx.Params{"limit": maxGraphMutationOperations + 1}).All(&storedViews); err != nil {
 		return nil, nil, err
 	}
 	if len(storedProperties) > maxDatabaseQueryProperties || len(storedViews) > maxGraphMutationOperations {
@@ -445,7 +445,7 @@ func loadMCPDataSourceSchema(
 		if err := json.Unmarshal([]byte(stored.Config), &config); err != nil || config == nil {
 			return nil, nil, errors.New(errorCodeGraphReadFailed)
 		}
-		if _, err := settings.propertyConfig(location.ID, stored.Type, config); err != nil {
+		if _, err := settings.propertyConfig(location.ID, stored.ID, stored.Type, config); err != nil {
 			return nil, nil, err
 		}
 		properties = append(properties, notionMCPDataSourceProperty{
@@ -481,7 +481,7 @@ func loadMCPDataSourceLocationWhere(app core.App, dataSourceID, shown string) (m
 	location := mcpDataSourceLocation{}
 	err := app.DB().NewQuery(`
 		SELECT [[source]].[[id]], [[source]].[[owner]], [[source]].[[workspace_id]],
-			[[source]].[[page_id]], [[source]].[[title]]
+			` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + ` AS [[page_id]], [[source]].[[title]]
 		FROM {{leafen_data_sources}} AS [[source]]
 		WHERE [[source]].[[id]] = {:id} AND ` + shown + ` AND NOT ` + dataSourceHeldSQL("[[source]].[[id]]") + `
 	`).Bind(dbx.Params{"id": dataSourceID}).One(&location)

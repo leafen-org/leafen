@@ -8,10 +8,12 @@ import { serverPath } from "@leafen/shared-web/serverOrigin";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { openWindow, windowBusy } from "./appWindow";
 import { element, Refused, refusalOf, unsaid } from "./parts";
-import { withNames, wordsIn } from "./words";
+import { asksAgainSaid, withNames, wordsIn } from "./words";
 
 /** The other app by its id and name, what the app was to do there, what it says it uses it for, why it didn't, and what the person may do of it. */
-export type Need = { app: string; name: string; action?: string; for?: string; why: string; may?: "let" | "manage" | "ask" | "asked" | "declined" };
+export type Need = { app: string; name: string; action?: string; for?: string; why: string; may?: "let" | "manage" | "ask" | "asked" | "declined";
+  /** How many people letting it asks again. */
+  asksAgain?: number };
 
 const reasons = ["not_approved", "app_not_installed", "not_given", "app_paused", "not_opened"] as const;
 type Reason = (typeof reasons)[number];
@@ -68,7 +70,7 @@ export async function sayNeed(app: { slug: string; name: string }, needs: Need[]
     };
     if (need.may === "let") {
       acts.append(press(text.let, "let", () => { came = true; over.close(true); }));
-      draw([...why, text.letBody]);
+      draw([...why, text.letBody, ...asksAgainSaid(text, need.asksAgain, language)]);
     } else if (need.may === "manage") {
       const manage = element("button", text.manage, "first");
       manage.type = "button";

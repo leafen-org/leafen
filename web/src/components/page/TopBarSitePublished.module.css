@@ -43,6 +43,8 @@
 }
 
 .addressText > span { overflow: hidden; text-overflow: ellipsis; }
+/* The server's name stands whole while the path after it can give way. */
+.addressText > span:first-child { flex-shrink: 0; max-width: 60%; }
 .slash { flex: 0 0 auto; padding: 0 4px; color: var(--text-tertiary); }
 
 /* The page's path is pressed to be typed over:
@@ -73,6 +75,17 @@
 
 .path:hover:not(:disabled) { color: var(--text-default); }
 .pathPrefix { flex: 0 0 auto; color: var(--text-secondary); }
+/* The address of a page under the published one goes with the page: read, not pressed. */
+.pathFixed { color: var(--text-secondary); }
+.above {
+  margin: 0;
+  padding-inline: 10px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+.above strong { color: var(--text-default); font-weight: 500; }
 
 .pathField {
   flex: 1 1 auto;

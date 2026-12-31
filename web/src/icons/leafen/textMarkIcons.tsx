@@ -241,6 +241,17 @@ export const XMarkIcon = (p: LeafenIconProps) => (
 );
 
 /**
+ * The cross a round close draws in its circle (a window's, a settings
+ * panel's, a picker's): as thick as the plain ✕ (X), whose box it leaves
+ * wider room in — 10 of 16 across, so 8.75 at 14.
+ */
+export const RoundCloseIcon = (p: LeafenIconProps) => (
+  <IconSvg {...p} viewBox="0 0 16 16" glyph="round-close" line={1.3}>
+    <path d="M3.65 3.65 12.35 12.35M12.35 3.65 3.65 12.35" />
+  </IconSvg>
+);
+
+/**
  * The straight arrows a single sort's pill leads with: a 1.49 stem and a 45° head 7.58 across, 9.09 by 11.5 of 16,
  * trimmed to 9.09 across.
  */

@@ -117,7 +117,7 @@ func (scope notionViewFilterScope) notionViewRollupMatchWord(word string, inner 
 	typed := map[string]json.RawMessage{}
 	_ = json.Unmarshal(inner, &typed)
 	kind := notionViewFirstFitting(notionViewRollupValueKinds, typed, func(kind string) bool {
-		return notionViewJSONObject(typed[kind]) && scope.conditionFormFits(notionViewConditionFamily(kind), typed[kind], wordPath+"."+kind)
+		return notionViewJSONObject(typed[kind]) && scope.conditionFormFits(scope.conditionFamily(kind), typed[kind], wordPath+"."+kind)
 	})
 	if kind == "" {
 		return "", nil, "", "", true, notionViewFixOne(wordPath, notionViewRollupValueKinds, "", "", nil)

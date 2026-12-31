@@ -63,6 +63,9 @@ func writeWorkspaceImportArchiveChunks(
 		err = ensureWorkspaceImportArchiveSourceLevels(mapping)
 	}
 	if err == nil {
+		err = ensureWorkspaceImportArchiveRowPlaces(mapping)
+	}
+	if err == nil {
 		operationsStarted := false
 		var passes []workspaceImportArchiveTransformPass
 		// The operations go in the order a prepared archive writes them, as
@@ -164,6 +167,11 @@ func writeWorkspaceImportArchiveChunks(
 	}, title, pageItems + operations, nil
 }
 
+// append puts an item in the chunk being filled, or begins the next where
+// it is full. What a chunk's bytes don't hold goes in one of its own, with
+// the table or view it can't come in without: a row whose texts came to
+// more than a chunk's bytes was refused, and the whole archive with it, which
+// the server that exported it had called complete.
 func (w *workspaceImportArchiveChunkWriter) append(item workspaceImportStagedItem) error {
 	limit := min(workspaceImportStagedRecordsPerChunk, workspaceImportMutationTurnItems)
 	pairedTableRow := workspaceImportArchiveTableParentAndFirstRow(w.pending, item)
@@ -180,21 +188,17 @@ func (w *workspaceImportArchiveChunkWriter) append(item workspaceImportStagedIte
 		return err
 	}
 	if len(encoded)+1 > workspaceImportStagedChunkBytes {
-		if len(w.pending) == 0 {
-			return workspaceImportInputError()
-		}
+		alone := len(w.pending)
 		if pairedTableRow {
-			if len(w.pending) == 1 {
-				return workspaceImportInputError()
-			}
-			parent := w.pending[len(w.pending)-1]
-			w.pending = w.pending[:len(w.pending)-1]
+			alone--
+		}
+		if alone > 0 {
+			kept := append([]workspaceImportStagedItem{}, w.pending[alone:]...)
+			w.pending = w.pending[:alone]
 			if err := w.flush(false); err != nil {
 				return err
 			}
-			w.pending = []workspaceImportStagedItem{parent}
-		} else if err := w.flush(false); err != nil {
-			return err
+			w.pending = kept
 		}
 	}
 	w.pending = append(w.pending, item)
@@ -229,7 +233,7 @@ func (w *workspaceImportArchiveChunkWriter) flush(last bool) error {
 		SchemaVersion: 3, Index: w.index, Last: last, Items: w.pending,
 	}
 	encoded, err := json.Marshal(chunk)
-	if err != nil || len(encoded)+1 > workspaceImportStagedChunkBytes {
+	if err != nil {
 		return workspaceImportInputError()
 	}
 	encoded = append(encoded, '\n')

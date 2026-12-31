@@ -126,6 +126,7 @@
   },
   "page": {
     "leaveAsk": "Anda yakin ingin meninggalkan halaman ini?",
+    "leaveUnsaved": "Perubahan yang Anda buat mungkin tidak tersimpan.",
     "leave": "Tinggalkan halaman",
     "stay": "Tetap di halaman",
     "useCamera": "Izinkan {{site}} menggunakan kamera Anda?",

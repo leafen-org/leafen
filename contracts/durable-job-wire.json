@@ -68,6 +68,15 @@
       ]
     },
     {
+      "goName": "jobCutRow",
+      "tsName": "DurableJobCutRow",
+      "fields": [
+        { "goName": "RowID", "jsonName": "rowId", "goType": "string", "tsType": "string" },
+        { "goName": "DataSourceID", "jsonName": "dataSourceId", "goType": "string", "tsType": "string" },
+        { "goName": "Position", "jsonName": "position", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
       "goName": "jobResponse",
       "tsName": "DurableJobResponse",
       "fields": [
@@ -85,7 +94,8 @@
         { "goName": "CanRetry", "jsonName": "canRetry", "goType": "bool", "tsType": "boolean" },
         { "goName": "CanCancel", "jsonName": "canCancel", "goType": "bool", "tsType": "boolean" },
         { "goName": "Progress", "jsonName": "progress", "goType": "jobProgress", "tsType": "DurableJobProgress" },
-        { "goName": "Result", "jsonName": "result", "goType": "*jobResult", "tsType": "DurableJobResult | null" }
+        { "goName": "Result", "jsonName": "result", "goType": "*jobResult", "tsType": "DurableJobResult | null" },
+        { "goName": "CutRows", "jsonName": "cutRows", "goType": "[]jobCutRow", "tsType": "DurableJobCutRow[]", "optional": true }
       ]
     }
   ]

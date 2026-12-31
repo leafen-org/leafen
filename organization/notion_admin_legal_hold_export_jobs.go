@@ -19,17 +19,20 @@ import (
 const (
 	notionAdminLegalHoldExportJobKind = "notion-admin-legal-hold-export"
 	// notionAdminLegalHoldExportPayloadFormat is the form an export asked
-	// for now is written in: 5, the pages the hold keeps each with every
-	// block on it, a database's rows with the values they keep, and each
-	// page's inTrash true or false by the trash's one rule, true too under a
-	// page or database item in the trash (4 read only the page's own trash,
-	// a sub-page of a page there, or a row of a database there, as out of
-	// it; 3 read it as 1 or 0 from the page record, a row in the trash as
-	// out of it; 2 carried a custodian's blocks wherever they were). One an
-	// earlier server began (from notionAdminLegalHoldExportOldestFormat)
-	// still reads, and stops as its source changed if it hasn't ended:
-	// asking again starts one in this form, under an ID of its own.
-	notionAdminLegalHoldExportPayloadFormat = 5
+	// for now is written in: 6, the pages the hold keeps each with every
+	// block on it and what the block says, a database's rows with the values
+	// they keep and whom and what those name, and each page's inTrash true or
+	// false by the trash's one rule, true too under a page or database item in
+	// the trash (5 had a line's block without its text, which its page's
+	// document has, and people and related items by ID alone; 4 read only the
+	// page's own trash, a sub-page of a page there, or a row of a database
+	// there, as out of it; 3 read it as 1 or 0 from the page record, a row in
+	// the trash as out of it; 2 carried a custodian's blocks wherever they
+	// were). One an earlier server began (from
+	// notionAdminLegalHoldExportOldestFormat) still reads, and stops as its
+	// source changed if it hasn't ended: asking again starts one in this form,
+	// under an ID of its own.
+	notionAdminLegalHoldExportPayloadFormat = 6
 	notionAdminLegalHoldExportOldestFormat  = 1
 	notionAdminLegalHoldExportPhaseCapture  = "capture"
 	notionAdminLegalHoldExportPhaseComplete = "complete"
@@ -44,6 +47,7 @@ type notionAdminLegalHoldExportJobPayload struct {
 	CustodianIDs          []string `json:"custodianIds"`
 	Whole                 bool     `json:"whole,omitempty"`
 	PageIDs               []string `json:"pageIds,omitempty"`
+	Moved                 bool     `json:"moved,omitempty"`
 	HoldAuthorityRevision int64    `json:"holdAuthorityRevision"`
 	WorkspaceRevision     int64    `json:"workspaceRevision"`
 	RequestHash           string   `json:"requestHash"`
@@ -107,6 +111,7 @@ func admitNotionAdminLegalHoldExport(r *leafen.DurableJobRunner,
 			CustodianIDs:          snapshot.CustodianIDs,
 			Whole:                 snapshot.Whole,
 			PageIDs:               snapshot.PageIDs,
+			Moved:                 snapshot.Moved,
 			HoldAuthorityRevision: snapshot.AuthorityRevision,
 			WorkspaceRevision:     workspaceRevision,
 			Phase:                 notionAdminLegalHoldExportPhaseCapture,
@@ -223,13 +228,15 @@ func readNotionAdminLegalHoldExport(
 // notionAdminLegalHoldExportSnapshot is what an export carries, as the
 // hold keeps it when the export is asked for: the people it keeps, whether
 // it keeps the whole workspace (a hold on everything or on the workspace)
-// and the pages it was set on in the workspace — the same parts its list of
-// pages reads.
+// and the pages it was set on in the workspace, and whether it kept pages
+// there before they were moved, which are read as the export is — the same
+// parts its list of pages reads.
 type notionAdminLegalHoldExportSnapshot struct {
 	AuthorityRevision int64
 	CustodianIDs      []string
 	Whole             bool
 	PageIDs           []string
+	Moved             bool
 }
 
 func loadNotionAdminLegalHoldExportSnapshot(
@@ -295,6 +302,12 @@ func loadNotionAdminLegalHoldExportSnapshot(
 			heldPages = append(heldPages, scope.TargetID)
 		}
 	}
+	if !snapshot.Whole {
+		if err := app.DB().NewQuery(`SELECT EXISTS (` + leafen.LegalHoldMovedPagesInSQL("{:legalHoldId}", "{:workspaceId}") + `)`).
+			Bind(dbx.Params{"legalHoldId": legalHoldID, "workspaceId": workspaceID}).Row(&snapshot.Moved); err != nil {
+			return notionAdminLegalHoldExportSnapshot{}, errors.Join(leafen.ErrLegalHoldUnavailable, err)
+		}
+	}
 	if !snapshot.Whole && len(heldPages) > 0 {
 		encoded, err := json.Marshal(heldPages)
 		if err != nil {
@@ -312,7 +325,7 @@ func loadNotionAdminLegalHoldExportSnapshot(
 		// The whole workspace holds every person's items and every page.
 		snapshot.CustodianIDs = []string{}
 	}
-	covered = covered || snapshot.Whole || len(snapshot.CustodianIDs) > 0 || len(snapshot.PageIDs) > 0
+	covered = covered || snapshot.Whole || snapshot.Moved || len(snapshot.CustodianIDs) > 0 || len(snapshot.PageIDs) > 0
 	if !covered {
 		return notionAdminLegalHoldExportSnapshot{}, errLegalHoldNotFound
 	}
@@ -362,7 +375,7 @@ func validNotionAdminLegalHoldExportJob(
 		(payload.Phase != notionAdminLegalHoldExportPhaseCapture &&
 			payload.Phase != notionAdminLegalHoldExportPhaseComplete) ||
 		(payload.AfterKind == "") != (payload.AfterID == "") ||
-		(payload.Whole && (len(payload.CustodianIDs) > 0 || len(payload.PageIDs) > 0)) ||
+		(payload.Whole && (len(payload.CustodianIDs) > 0 || len(payload.PageIDs) > 0 || payload.Moved)) ||
 		!notionAdminLegalHoldExportCursorValid(payload) {
 		return notionAdminLegalHoldExportJobPayload{}, leafen.ErrLegalHoldUnavailable
 	}

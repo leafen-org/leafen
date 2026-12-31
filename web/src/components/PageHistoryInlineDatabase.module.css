@@ -25,7 +25,11 @@
   align-items: center;
   gap: 1px;
   min-width: 0;
-  overflow: hidden;
+  /* Cut at its end alone, as the database's own line (DatabaseViewTabs.module.css). */
+  clip-path: inset(-8px -4px -8px -8px);
+}
+.tabs:dir(rtl) {
+  clip-path: inset(-8px -8px -8px -4px);
 }
 
 .bar > :last-child {

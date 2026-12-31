@@ -85,7 +85,8 @@ func completeManualMCPConnection(
 	connectionID := security.RandomString(15)
 	created := time.Now().UnixMilli()
 	// An agent connection reaches all its person's workspaces
-	// (connection_person_rights.go).
+	// (connection_person_rights.go); a token its person kept to pages as they
+	// made it, those pages alone, from this row on (mcp_connection_given_pages.go).
 	agent := agentConnectionRequest(input.RequestID)
 	if agent {
 		workspaceIDs, err := agentConnectionWorkspaceIDs(app, ownerID)
@@ -93,6 +94,14 @@ func completeManualMCPConnection(
 			return mcpManualCompletionResult{err: err}
 		}
 		input.WorkspaceIDs = workspaceIDs
+	}
+	allPages, pageIDs := 1, []byte("[]")
+	if input.PageIDs != nil {
+		encoded, err := json.Marshal(input.PageIDs)
+		if err != nil {
+			return mcpManualCompletionResult{err: err}
+		}
+		allPages, pageIDs = 0, encoded
 	}
 	// A key lives as long as chosen, a year unless chosen, or as an
 	// organization of its workspaces holds keys to (mcp_token_lifetime.go).
@@ -145,7 +154,7 @@ func completeManualMCPConnection(
 				"token_hash": mcpTokenHash(token), "token_sealed": sealed, "created": created, "revoked_at": 0,
 				"request_id": input.RequestID, "request_hash": requestHash,
 				"retire_after": 0, "access_scope": personConnectionScopeName, "token_expires_at": expiresAt, "token_made_at": created,
-				"agent_connection": agent,
+				"agent_connection": agent, "all_pages": allPages, "page_ids": string(pageIDs),
 			}).Execute(); err != nil {
 				return err
 			}
@@ -226,7 +235,9 @@ func mcpManualCompletionRequestHash(input mcpConnectionInput) (string, error) {
 		Scope         string   `json:"scope"`
 		ExpiresInDays int      `json:"expiresInDays"`
 		Lifetime      string   `json:"lifetime,omitempty"`
-	}{Version: 2, ClientName: input.ClientName, WorkspaceIDs: workspaceIDs, Scope: personConnectionScopeName, ExpiresInDays: 0, Lifetime: lifetime})
+		PageIDs       []string `json:"pageIds,omitempty"`
+	}{Version: 2, ClientName: input.ClientName, WorkspaceIDs: workspaceIDs, Scope: personConnectionScopeName, ExpiresInDays: 0,
+		Lifetime: lifetime, PageIDs: input.PageIDs})
 	if err != nil {
 		return "", err
 	}
@@ -345,6 +356,14 @@ func completeMCPOAuthAuthorizationCode(
 			}).Execute(); err != nil {
 				return err
 			}
+			if holds, err := connectionLineageHolds(txApp, authorization.CreatedBy); err != nil {
+				return err
+			} else if !holds {
+				return errMCPOAuthInvalidGrant
+			}
+			if err := passMadeInLogin(txApp, authorization.ID, connectionID); err != nil {
+				return err
+			}
 			if err := insertMCPConnectionWorkspaces(txApp, connectionID, authorization.OwnerID, workspaceIDs, now.UnixMilli(), reach); err != nil {
 				return err
 			}
@@ -415,7 +434,7 @@ func replayMCPOAuthCompletion(
 		stored.RevokedAt != 0 || stored.TokenExpiresAt <= now || stored.RefreshExpiresAt <= now {
 		return mcpOAuthTokenResponse{}, errMCPOAuthInvalidGrant
 	}
-	workspaceIDs, err := loadMCPConnectionWorkspaces(app, stored.ID)
+	workspaceIDs, err := renewedConnectionWorkspaceIDs(app, stored.ID, stored.OwnerID)
 	if err != nil || (len(workspaceIDs) == 0 && !agentReachesWithoutWorkspace(app, oauthAgentConnection(clientID, resource), stored.OwnerID)) {
 		return mcpOAuthTokenResponse{}, mcpRefusedUnlessStorage(errMCPOAuthInvalidGrant, err)
 	}

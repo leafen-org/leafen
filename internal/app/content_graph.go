@@ -107,6 +107,9 @@ func (p *pocketBaseYgoPersistence) createContentGraphMutation(event *core.Reques
 		}
 		// The text the editor wrote with the change, and before it, goes with it (content_graph_mutation_words.go).
 		words, typing, err := takeGraphMutationText(&input)
+		if err == nil {
+			err = refuseAppWords(event.Request.Context(), words, typing)
+		}
 		if err != nil {
 			return writeGraphChangeError(event, placed(err), "mutation", errorCodeGraphInvalid, "Check the content change details.")
 		}
@@ -114,9 +117,12 @@ func (p *pocketBaseYgoPersistence) createContentGraphMutation(event *core.Reques
 		if err != nil {
 			return writeGraphChangeError(event, placed(err), "mutation", errorCodeGraphInvalid, "Check the content change details.")
 		}
+		if err := refuseMisformedGraphBlocks(input.Operations); err != nil {
+			return writeGraphChangeError(event, placed(err), "mutation", errorCodeGraphInvalid, "Check the content change details.")
+		}
 		// A row's icon, cover and style change on its page, not with its row
-		// (content_graph_row_presentation.go); a button's Slack steps post where this server can.
-		if err := refuseGraphChangeBeforeSaving(event.Request, p.app, pageID, input); err != nil {
+		// (content_graph_row_presentation.go); a button's Slack steps post, and a key's email steps send, where this server can.
+		if err := refuseGraphChangeBeforeSaving(event.Request, p.app, pageID, input, event.Get(userKeyAuthorityKey) != nil); err != nil {
 			return writeGraphChangeError(event, placed(err), "mutation", errorCodeGraphInvalid, "Check the content change details.")
 		}
 		if err := validateContentGraphCompoundInput(&input); err != nil {
@@ -124,7 +130,7 @@ func (p *pocketBaseYgoPersistence) createContentGraphMutation(event *core.Reques
 		}
 		sent := graphSentBlocks(input.Operations)
 		// What the writer's reading left out is put back (content_graph_writer_mentions.go), an app's names as made.
-		if err := restoreGraphWriteAsStored(p.app, &input); err != nil {
+		if err := restoreGraphWriteAsStored(p.app, user.Id, &input); err != nil {
 			return writeGraphChangeError(event, placed(err), "mutation", errorCodeGraphMutationFailed, "Couldn't save the content.")
 		}
 		if err := appGraphWriteInMadeNames(p.app, event.Get(userKeyAuthorityKey), &input); err != nil {
@@ -287,6 +293,12 @@ func readContentGraph(event *core.RequestEvent) error {
 	default:
 		return refused(queryChoiceProblem("words", "page", asked))
 	}
+	// under=moving opens the page as it stands while its blocks are moved or
+	// copied, to view, for who shows them on their way (block_move_reading.go).
+	under := event.Request.URL.Query().Get("under")
+	if under != "" && under != "moving" {
+		return refused(queryChoiceProblem("under", "moving", under))
+	}
 
 	var response graphReadResponse
 	words := ""
@@ -296,6 +308,9 @@ func readContentGraph(event *core.RequestEvent) error {
 	var wordsMoment pageWordsMoment
 	// One moment of the page, read beside the writes (read_snapshot.go).
 	read := func(txApp core.App) error {
+		if under == "moving" {
+			readUnderBlockMove(txApp)
+		}
 		// Someone the page is closed to reads the databases of it shared with them alone (database_share_access.go).
 		authorization, only, err := authorizeGraphReader(txApp, user.Id, pageID)
 		if isGuestMFARequired(err) {
@@ -376,6 +391,13 @@ func readContentGraph(event *core.RequestEvent) error {
 		}
 		// What names a page closed to this reader (content_graph_reader_mentions.go).
 		response.Items = graphPageAsRead(txApp, user.Id, pageID, response.Items)
+		// What of it came in shut (held_things_as_read.go).
+		if err := heldItemsAsRead(txApp, user.Id, workspaceID, pageID, response.Items); err != nil {
+			return err
+		}
+		if err := linkedScope.markRowsAlone(txApp, user.Id, workspaceID, response.Items); err != nil {
+			return err
+		}
 		if err := markPropertyAccessManagers(txApp, user.Id, response.Items); err != nil {
 			return err
 		}
@@ -383,6 +405,9 @@ func readContentGraph(event *core.RequestEvent) error {
 			return err
 		}
 		if err := markVerificationPairs(txApp, response.Items); err != nil {
+			return err
+		}
+		if err := markPropertiesGivingAccess(txApp, response.Items); err != nil {
 			return err
 		}
 		if err := markNotionPropertyOrder(txApp, response.Items); err != nil {
@@ -397,10 +422,16 @@ func readContentGraph(event *core.RequestEvent) error {
 		if err := markUntitledRowNames(txApp, response.Items); err != nil {
 			return err
 		}
+		if err := markPagesToCome(txApp, pageID, response.Items); err != nil {
+			return err
+		}
 		if err := markAutomatedDatabases(txApp, authorization.Workspace.OwnerID, response.Items); err != nil {
 			return err
 		}
 		response.CanEdit, err = graphReaderEdits(txApp, user.Id, pageID, only, response.Items)
+		if err == nil && response.CanEdit {
+			response.CanEdit, err = madeLoginWrites(txApp, authorization.Workspace.WorkspaceID, pageID)
+		}
 		if err != nil {
 			return err
 		}
@@ -408,9 +439,7 @@ func readContentGraph(event *core.RequestEvent) error {
 		if err == nil {
 			// Held by an operation under way: it takes edits again after.
 			response.Busy = pageHoldForMember(txApp, user.Id, pageID, response.CanEdit)
-			if response.Busy == pageBusyDatabaseMovingBack {
-				response.HeldDatabases, err = heldDatabasesShownOn(txApp, pageID)
-			}
+			response.HeldDatabases, err = heldDatabasesShownOn(txApp, pageID, response.Busy, linkedScope)
 		}
 		// What a move that couldn't all be taken back left of it elsewhere, said on the page.
 		if err == nil && cursor == "" && len(only) == 0 {
@@ -430,6 +459,7 @@ func readContentGraph(event *core.RequestEvent) error {
 	}
 	// What it gave, for the read log (read_log_requests.go).
 	recordGraphReads(event, workspaceID, user.Id, response.Items, opened)
+	noteRequestGiven(event, user.Id, "page", pageID)
 	// A draft's body read on another sign-in than its maker's keeps it when
 	// left (page_drafts.go), as its room's opening there does.
 	if opened != nil {
@@ -458,9 +488,9 @@ func pageAcceptsContentEdits(app core.App, principalID string, pageID string) (b
 	if err != nil || trashed {
 		return false, err
 	}
-	// While its content is being replaced it takes none (page_replacing_refusal.go).
-	replacing, err := workspaceMarkdownReplacePageLeased(app, pageID, "")
-	return err == nil && !replacing, err
+	// While its content is being replaced, or its workspace leaves, it takes none (workspace_move_gather.go).
+	stopped, err := pageStopsTakingEdits(app, pageID)
+	return err == nil && !stopped, err
 }
 
 // pageAcceptsSuggestions tells a reader whether they may suggest edits to
@@ -468,7 +498,7 @@ func pageAcceptsContentEdits(app core.App, principalID string, pageID string) (b
 // to a page, or a database page, outside the trash, whose content isn't being
 // replaced. The page's lock is shown with the page.
 func pageAcceptsSuggestions(app core.App, principalID string, pageID string) (bool, error) {
-	if replacing, err := workspaceMarkdownReplacePageLeased(app, pageID, ""); err != nil || replacing {
+	if stopped, err := pageStopsTakingEdits(app, pageID); err != nil || stopped {
 		return false, err
 	}
 	return pageAcceptsSuggestionsApart(app, principalID, pageID)

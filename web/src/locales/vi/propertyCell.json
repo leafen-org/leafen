@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "Không thể chạy nút",
   "buttonExecutionPropertyClosed": "Nút này dùng một thuộc tính mà bạn không thể xem hoặc thay đổi, nên nút đã không chạy. Hãy nhờ người có toàn quyền truy cập cơ sở dữ liệu cấp cho bạn quyền truy cập thuộc tính đó.",
   "buttonExecutionRefused": "Thuộc tính nút này có một hành động không thể chạy. Hãy kiểm tra trong Chỉnh sửa thuộc tính.",
+  "buttonExecutionRulesAgain": "Nút này không được chạy: một thuộc tính mà bộ lọc của nút sử dụng đã đổi loại. Hãy chọn lại bộ lọc trong Chỉnh sửa thuộc tính của nút.",
   "buttonExecutionTargetMissing": "Cơ sở dữ liệu hoặc trang mà hành động của thuộc tính nút này trỏ đến không có ở đây. Hãy chọn lại trong Chỉnh sửa thuộc tính.",
   "calendarWeekdays": {
     "sun": "CN",
@@ -191,7 +192,6 @@
       "sentDone_other": "Đã gửi {{count}} lần · đã kết thúc"
     },
     "acknowledgedBy": "{{name}} đã xác nhận · {{at}}",
-    "someone": "Ai đó",
     "acknowledge": "Xác nhận",
     "acknowledgeFailed": "Không thể xác nhận. Vui lòng thử lại."
   },
@@ -219,7 +219,6 @@
   "linkPage": "Liên kết trang",
   "unlinkPage": "Hủy liên kết trang",
   "movePage": "Kéo để sắp xếp lại",
-  "buttonUndoFailed": "Không thể hoàn tác",
   "linkExisting": "Liên kết mục có sẵn",
   "addNewPage": "Thêm mới",
   "newRelatedPage": "Tạo trang liên quan mới",

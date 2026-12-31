@@ -13,17 +13,18 @@ import (
 // projection is shared by normal, linked and public graph reads. Its bounded
 // source set comes from the already authorized graph window, including windows
 // with no rows; it adds neither another settings owner nor one query per view.
+// It is read by the sources' IDs (+owner): by their owner it read all of theirs.
+// The source itself says it too, whatever its views are: a view a screen has
+// just made or turned into a timeline has only its source to go by until the
+// page is read again, and one linked on another page is not read again then.
 func projectTimelineDependencies(app core.App, owner string, items []graphReadItem) error {
 	sourceIDs := map[string]struct{}{}
 	for _, item := range items {
-		if item.Kind != graphReadKindView {
-			continue
+		if item.Kind == graphReadKindView || item.Kind == graphReadKindDataSource {
+			delete(item.Value, "timelineDependency")
 		}
-		delete(item.Value, "timelineDependency")
-		if item.Value["type"] == graphViewTypeTimeline {
-			if id, ok := item.Value["dataSourceId"].(string); ok {
-				sourceIDs[id] = struct{}{}
-			}
+		if id := timelineDependencySource(item); id != "" {
+			sourceIDs[id] = struct{}{}
 		}
 	}
 	if len(sourceIDs) == 0 {
@@ -57,11 +58,11 @@ func projectTimelineDependencies(app core.App, owner string, items []graphReadIt
 		FROM {{leafen_data_sources}} AS [[source]]
 		LEFT JOIN {{leafen_database_dependency_bindings}} AS [[binding]]
 			ON [[binding]].[[data_source_id]] = [[source]].[[id]]
-			AND [[binding]].[[owner]] = [[source]].[[owner]] AND [[binding]].[[page_id]] = [[source]].[[page_id]]
+			AND [[binding]].[[owner]] = [[source]].[[owner]] AND [[binding]].[[page_id]] IN (SELECT [[source]].[[page_id]] UNION ` + heldDatabaseBothPagesSQL("[[source]].[[id]]") + `)
 		LEFT JOIN {{leafen_database_task_features}} AS [[features]]
 			ON [[features]].[[data_source_id]] = [[source]].[[id]]
-			AND [[features]].[[owner]] = [[source]].[[owner]] AND [[features]].[[page_id]] = [[source]].[[page_id]]
-		WHERE [[source]].[[owner]] = {:owner} AND [[source]].[[id]] IN (` + strings.Join(placeholders, ",") + `)
+			AND [[features]].[[owner]] = [[source]].[[owner]] AND [[features]].[[page_id]] IN (SELECT [[source]].[[page_id]] UNION ` + heldDatabaseBothPagesSQL("[[source]].[[id]]") + `)
+		WHERE +[[source]].[[owner]] = {:owner} AND [[source]].[[id]] IN (` + strings.Join(placeholders, ",") + `)
 			AND ([[binding]].[[revision]] IS NOT NULL OR json_type([[features]].[[dependencies_json]], '$.enabled') IS NOT NULL)
 	`).Bind(params).All(&rows)
 	if err != nil {
@@ -74,12 +75,24 @@ func projectTimelineDependencies(app core.App, owner string, items []graphReadIt
 		}
 	}
 	for _, item := range items {
-		if item.Kind == graphReadKindView && item.Value["type"] == graphViewTypeTimeline {
-			id, _ := item.Value["dataSourceId"].(string)
-			if dependency, exists := bySource[id]; exists {
-				item.Value["timelineDependency"] = dependency
-			}
+		if dependency, exists := bySource[timelineDependencySource(item)]; exists {
+			item.Value["timelineDependency"] = dependency
 		}
 	}
 	return nil
+}
+
+// timelineDependencySource is the data source whose dependency setting an item
+// read says, or none: a data source's own, and a timeline's.
+func timelineDependencySource(item graphReadItem) string {
+	key := "id"
+	switch {
+	case item.Kind == graphReadKindDataSource:
+	case item.Kind == graphReadKindView && item.Value["type"] == graphViewTypeTimeline:
+		key = "dataSourceId"
+	default:
+		return ""
+	}
+	id, _ := item.Value[key].(string)
+	return id
 }

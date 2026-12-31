@@ -326,7 +326,8 @@ type databaseTemplatePageMemoKey struct{ pageID string }
 
 // authorizeDatabaseTemplateBody admits a template page's body to someone with
 // the role on its database's page, as the template editor is. Changes need a
-// live template whose database's page is not in the trash.
+// live template whose database's page is not in the trash, but for a copy
+// under way into it (copy_into_trashed_page.go).
 func authorizeDatabaseTemplateBody(
 	app core.App, principalID, templateID string, minimum pageAccessRole,
 ) (pageAuthorization, error) {
@@ -358,7 +359,7 @@ func authorizeDatabaseTemplateBodyBy(
 		DeletedAt string `db:"deleted_at"`
 	}{}
 	err = app.DB().NewQuery(`
-		SELECT [[template]].[[page_id]], COALESCE([[state]].[[deleted_at]], '') AS [[deleted_at]]
+		SELECT ` + databaseReadPageSQL("[[template]].[[data_source_id]]", "[[template]].[[page_id]]") + ` AS [[page_id]], COALESCE([[state]].[[deleted_at]], '') AS [[deleted_at]]
 		FROM {{leafen_database_templates}} [[template]]
 		LEFT JOIN {{leafen_database_toolbar_template_state}} [[state]] ON [[state]].[[template_id]] = [[template]].[[id]]
 		WHERE [[template]].[[id]] = {:id}
@@ -375,7 +376,7 @@ func authorizeDatabaseTemplateBodyBy(
 	if err != nil {
 		return pageAuthorization{}, err
 	}
-	if minimum >= pageAccessRoleComment {
+	if minimum >= pageAccessRoleComment && !trashLeftAside(app) {
 		if template.DeletedAt != "" {
 			return pageAuthorization{}, permissionDenied()
 		}

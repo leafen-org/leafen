@@ -25,9 +25,11 @@ const pageHistoryExtendWindow = 32
 // out of reverting's reach). Typing's updates of the page's text document
 // merge and replay in any order, so the version takes the new one with its
 // own. It goes on only in a version made the same minute through the same
-// connection, with nothing but typing after it and no checkpoint or bookmark
-// at or after it (a checkpoint's replay would miss what it takes; a bookmark
-// keeps its version exact), and never with a block change's own text.
+// connection, with nothing but typing after it and no checkpoint, bookmark or
+// restore's or revert's receipt at or after it (a checkpoint's replay would
+// miss what it takes; a bookmark keeps its version exact; undoing a revert
+// would undo the typing with the revert's own text), and never with a block
+// change's own text.
 func extendPageHistoryCollaborationVersion(
 	app core.App, pageID, actorID string, update []byte, deltas []pageHistoryTextDelta,
 ) (storedPageHistoryVersion, bool, error) {
@@ -62,6 +64,8 @@ func extendPageHistoryCollaborationVersion(
 		OR EXISTS(SELECT 1 FROM {{leafen_page_history_bookmarks}} [[bookmark]]
 			JOIN {{leafen_page_history_versions}} [[marked]] ON [[marked]].[[id]]=[[bookmark]].[[version_id]]
 			WHERE [[bookmark]].[[page_id]]={:pageId} AND [[marked]].[[version_cursor]]>={:cursor})
+		OR EXISTS(SELECT 1 FROM {{leafen_page_history_restore_receipts}}
+			WHERE [[page_id]]={:pageId} AND [[revision]]>={:cursor})
 	`).Bind(dbx.Params{
 		"pageId": pageID, "cursor": version.VersionCursor, "collaboration": pageHistoryEventCollaboration,
 	}).Row(&held); err != nil || held != 0 {

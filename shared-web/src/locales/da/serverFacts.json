@@ -6,6 +6,8 @@
   "notOpening": "Links laves med {{address}}, men da serveren kontrollerede det, åbnede Leafen ikke der. De kan åbnes, når en administrator har rettet adressen.",
   "quick": "Dette er en midlertidig adresse: den ændrer sig, hver gang Leafen starter igen (efter en opdatering eller en genstart af denne computer eller af Docker), og når tunnelen slås fra og til, og derefter holder agenter, telefoner og links, der bruger den, op med at virke. Vil du have en fast adresse, skal du bruge dit eget domæne, din egen Cloudflare-tunnel eller Tailscale i Serveradmin → Adgang udefra.",
   "quickAway": "Dette er en midlertidig adresse: Den ændres, hver gang Leafen starter igen (efter en opdatering eller en genstart af computeren, som Leafen kører på, eller af Docker), og når tunnelen slås fra og til, og derefter holder agenter, telefoner og links, der bruger den, op med at virke. Vil du have en fast adresse, så brug dit eget domæne, din egen Cloudflare-tunnel eller Tailscale i Serveradmin → Adgang udefra.",
+  "devicesFirst": "Telefoner og andre computere kan åbne denne server, når adgang udefra er slået til.",
+  "askAdministrator": "Bed serverens administrator om at slå adgang udefra til.",
   "turnOn": "Slå adgang udefra til",
   "fixAddress": "Skift adresse",
   "keepAddress": "Opsæt en fast adresse"

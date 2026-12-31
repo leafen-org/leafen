@@ -238,9 +238,36 @@
     "inviteLinkLoadFailed": "Pozývací odkaz sa nepodarilo načítať.",
     "inviteLinkChangeFailed": "Pozývací odkaz sa nepodarilo zmeniť. Skúste to znova."
   },
+  "archivedAsk": {
+    "card_one": "Znova otvoriť prístup do {{count}} archivovaného tímového priestoru?",
+    "card_few": "Znova otvoriť prístup do {{count}} archivovaných tímových priestorov?",
+    "card_many": "Znova otvoriť prístup do {{count}} archivovaného tímového priestoru?",
+    "card_other": "Znova otvoriť prístup do {{count}} archivovaných tímových priestorov?",
+    "cardBody": "Prístup pre pracovný priestor je teraz zatvorený. Vyberte, či ho otvoriť, alebo nechať zatvorený.",
+    "title": "Znova otvoriť archivované tímové priestory pre pracovný priestor?",
+    "body": "Keď teraz archivujete tímový priestor, jeho stránky zostanú otvorené pre pracovný priestor. Tieto tímové priestory boli archivované skôr a ich stránky môžu otvoriť iba ľudia, ktorí do nich patria. Zostanú zatvorené, ak sa nerozhodnete otvoriť ich.",
+    "gives": {
+      "view": "Po otvorení môže každý člen pracovného priestoru stránky zobrazovať",
+      "comment": "Po otvorení môže každý člen pracovného priestoru stránky zobrazovať a komentovať",
+      "edit": "Po otvorení môže každý člen pracovného priestoru stránky upravovať",
+      "full_access": "Po otvorení má každý člen pracovného priestoru plný prístup"
+    },
+    "open": "Znova otvoriť",
+    "openNamed": "Znova otvoriť tímový priestor {{name}}",
+    "keepShut": "Nechať zatvorený",
+    "keepShutNamed": "Nechať tímový priestor {{name}} zatvorený",
+    "keepAllShut": "Nechať všetky zatvorené",
+    "later": "Neskôr",
+    "opened": "Stránky v tímovom priestore {{name}} sú znova otvorené pre pracovný priestor.",
+    "keptShut": "Tímový priestor {{name}} zostáva pre pracovný priestor zatvorený.",
+    "keptAllShut_one": "{{count}} tímový priestor zostáva pre pracovný priestor zatvorený.",
+    "keptAllShut_few": "{{count}} tímové priestory zostávajú pre pracovný priestor zatvorené.",
+    "keptAllShut_many": "{{count}} tímového priestoru zostáva pre pracovný priestor zatvorené.",
+    "keptAllShut_other": "{{count}} tímových priestorov zostáva pre pracovný priestor zatvorených."
+  },
   "archiveConfirm": {
     "title": "Archivovať tento tímový priestor?",
-    "body": "Všetci členovia stratia prístup a tímový priestor zmizne z ich bočných panelov. Ak chcete pokračovať, zadajte jeho názov.",
+    "body": "Tímový priestor zmizne z bočného panela všetkých členov. Kto môže otvoriť jeho stránky teraz, môže ich otvoriť aj naďalej cez odkaz alebo vyhľadávanie. Ak chcete pokračovať, zadajte jeho názov.",
     "nameLabel": "Názov tímového priestoru",
     "mismatch": "Ak chcete pokračovať, zadajte „{{name}}“",
     "confirm": "Archivovať tímový priestor"

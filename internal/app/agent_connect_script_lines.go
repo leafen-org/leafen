@@ -2,6 +2,8 @@ package app
 
 import (
 	"strings"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // The pieces the connect scripts (agent_connect_script.go) share.
@@ -13,6 +15,29 @@ func agentScriptHead(comment string, lines ...string) string {
 		head += comment + " " + line + "\n"
 	}
 	return head
+}
+
+// agentKeptPagesHead says, in a script's head, that its key is kept to the
+// pages the person chose; none for every page.
+func agentKeptPagesHead(reach agentEntryReach) []string {
+	if reach.Pages == 0 {
+		return nil
+	}
+	return []string{"- That key reaches only the " + countwords.Of(reach.Pages, "page", "pages") + " the person chose, and the pages under them."}
+}
+
+// agentKeptPagesTell is what the agent hears once it is connected with such
+// a key, the entry it is under named entry: an earlier connection it holds
+// reaches what it did, so it works with this one, and its person says
+// whether the other stays.
+func agentKeptPagesTell(reach agentEntryReach, entry string) []string {
+	if reach.Pages == 0 {
+		return nil
+	}
+	return []string{"Your person kept " + entry + " to the " + countwords.Of(reach.Pages, "page", "pages") + " they chose and the pages under " +
+		"them: it reaches nothing else in Leafen, and they change that in Leafen's settings. If your settings hold another " +
+		"connection to this Leafen, that one still reaches what it did: work in Leafen with " + entry + ". Left to do: a line to " +
+		"your person that the other is there, asking once whether to remove it."}
 }
 
 // agentScriptASCII keeps a script to plain ASCII: Windows PowerShell 5.1

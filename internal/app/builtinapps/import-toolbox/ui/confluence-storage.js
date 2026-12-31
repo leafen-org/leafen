@@ -185,7 +185,7 @@ class Converter {
     const path = attachment && !this.own(attachment, "ri:page") ? this.links.attachment(filename) : "";
     return this.element("img", {
       class: "confluence-embedded-image", src: path || `attachments/missing/${encodeURIComponent(filename)}`,
-      "data-linked-resource-default-alias": filename,
+      "data-linked-resource-default-alias": filename, ...(element.getAttribute("ac:width") ? { width: element.getAttribute("ac:width") } : {}),
     });
   }
 

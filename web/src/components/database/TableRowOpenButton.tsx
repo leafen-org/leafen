@@ -1,4 +1,5 @@
 import type { MouseEvent } from "react";
+import { usePagesOpen } from "@/lib/publicPageLinks";
 import { useSideRowPeekShows } from "@/lib/sideRowPeekLayout";
 import { CenterPeekIcon, OpenAsPage, SidePeekIcon } from "../icons";
 import styles from "./databaseSheet";
@@ -14,7 +15,7 @@ export type TableRowOpenLabels = { open: string; close: string; openAria?: strin
  * (peekSetsChoiceAside.ts). It follows the peek itself, so a peek opening or
  * closing draws again only the rows it changes, not its tables (each drew
  * all its rows again: some 45ms as a peek opened over a page of three tables
- * of 40, 60 and 120 rows).
+ * of 40, 60 and 120 rows). A view link's rows have none (usePagesOpen).
  */
 export function TableRowOpenButton({ rowId, openIn, labels, onOpen, onClose }: {
   rowId: string;
@@ -23,7 +24,8 @@ export function TableRowOpenButton({ rowId, openIn, labels, onOpen, onClose }: {
   onOpen: (event: MouseEvent<HTMLButtonElement>) => void;
   onClose?: () => void;
 }) {
-  const peeked = useSideRowPeekShows(rowId);
+  const peeked = useSideRowPeekShows(rowId), opens = usePagesOpen();
+  if (!opens) return null;
   if (peeked && onClose) {
     return <button type="button" className={styles.openRow} data-table-row-open="close" onClick={onClose}>
       <SidePeekIcon size="regular" aria-hidden="true" /><span>{labels.close}</span></button>;

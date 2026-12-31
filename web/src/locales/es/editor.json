@@ -1,7 +1,8 @@
 {
   "couldntCreateDatabase": "No se pudo crear la base de datos",
+  "copyRefused": "No se copió nada: los bloques seleccionados son demasiados o están anidados con demasiada profundidad. Cópialos por partes.",
   "pasteRefused": "Este contenido del portapapeles es demasiado grande, está demasiado anidado o no es compatible. No se pegó nada. Copia una sección más pequeña e inténtalo de nuevo.",
-  "pasteOnDatabasePage": "Solo se pueden pegar aquí los elementos copiados de esta base de datos. Para pegar cualquier otra cosa, abre una página y pégala dentro.",
+  "pasteOnDatabasePage": "Esto no se puede pegar aquí. Abre una página y pégalo dentro.",
   "pasteTooLarge": "No se pegó nada: cada pegado admite hasta {{lines}} líneas. Pégalo por partes o impórtalo como archivo.",
   "pasteLimits": "Ver límites",
   "starter": {

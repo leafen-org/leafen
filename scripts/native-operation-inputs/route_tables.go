@@ -78,6 +78,9 @@ func (reading tableRow) statements(list []ast.Stmt, routes *[]tableRoute) {
 	for _, statement := range list {
 		switch statement := statement.(type) {
 		case *ast.AssignStmt:
+			for _, right := range statement.Rhs {
+				reading.registered(right, routes) // given := router.Route(…), to bind more to it
+			}
 			for index, left := range statement.Lhs {
 				if variable, isVariable := left.(*ast.Ident); isVariable && index < len(statement.Rhs) && len(statement.Lhs) == len(statement.Rhs) {
 					reading.variables[variable.Name] = reading.value(statement.Rhs[index])
@@ -92,20 +95,25 @@ func (reading tableRow) statements(list []ast.Stmt, routes *[]tableRoute) {
 				}
 			}
 		default:
-			ast.Inspect(statement, func(node ast.Node) bool {
-				call, isCall := node.(*ast.CallExpr)
-				if !isCall {
-					return true
-				}
-				method, path, handler, isRoute := reading.code.routeCall(reading.value(call), reading.scope)
-				if isRoute {
-					*routes = append(*routes, tableRoute{method, path, handler})
-					return false
-				}
-				return true
-			})
+			reading.registered(statement, routes)
 		}
 	}
+}
+
+// registered adds the routes registered in part of the loop's body.
+func (reading tableRow) registered(part ast.Node, routes *[]tableRoute) {
+	ast.Inspect(part, func(node ast.Node) bool {
+		call, isCall := node.(*ast.CallExpr)
+		if !isCall {
+			return true
+		}
+		method, path, handler, isRoute := reading.code.routeCall(reading.value(call), reading.scope)
+		if isRoute {
+			*routes = append(*routes, tableRoute{method, path, handler})
+			return false
+		}
+		return true
+	})
 }
 
 // value is an expression with the row's fields and the variables read so far

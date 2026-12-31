@@ -1,7 +1,9 @@
 package app
 
 import (
+	"bytes"
 	"maps"
+	"net/http"
 	"slices"
 	"strings"
 
@@ -16,43 +18,44 @@ import (
 // in the settings of a view. Until 2026-12-27 such a query answered every row
 // of a database, and such a change went further than the app meant.
 
-// apiMisnamedFields are the names a request sent for others its operation
-// reads.
-func apiMisnamedFields(event *core.RequestEvent) []apiErrorField {
+// apiNamesLookedKey keeps that a request's body was looked through already.
+const apiNamesLookedKey = "leafenAPINamesLooked"
+
+func apiNamesLookedThrough(event *core.RequestEvent) bool {
+	looked, _ := event.Get(apiNamesLookedKey).(bool)
+	return looked
+}
+
+// apiMisnamedFields are the names an app's request sent for others its
+// operation reads, told before its person is asked about it: in what was
+// read of its body to check its key, or in a short one. Any other body is
+// looked through once its operation's limit is on it
+// (api_agent_unknown_fields.go), its person asked nothing by then.
+func apiMisnamedFields(event *core.RequestEvent, read []byte) []apiErrorField {
 	input, known := apiOperationInputOf(event.Request)
 	if !known {
 		return nil
 	}
-	fields := []apiErrorField{}
-	note := func(prefix string, reads []string, named []string, exact bool) {
-		given := func(read string) bool {
-			return slices.ContainsFunc(named, func(name string) bool { return apiNameReadAs(name, read, exact) })
-		}
-		for _, name := range named {
-			if slices.ContainsFunc(reads, func(read string) bool { return apiNameReadAs(name, read, exact) }) || misnamedField(name, reads, given) == "" ||
-				len(fields) >= apiErrorFieldsMax || slices.ContainsFunc(fields, func(field apiErrorField) bool { return field.Name == prefix+name }) {
-				continue
-			}
-			allowed := slices.Sorted(slices.Values(reads))
-			if len(allowed) > apiErrorFieldsMax {
-				allowed = append(allowed[:apiErrorFieldsMax:apiErrorFieldsMax], "…")
-			}
-			fields = append(fields, apiErrorField{Name: prefix + name, Problem: apiErrorFieldUnknown, Allowed: allowed})
-		}
+	names := newAPIUnreadNames(input, false)
+	names.query(event.Request)
+	if short, held := apiShortBody(event); held {
+		read = short
 	}
-	if len(input.Query) > 0 && event.Request.URL.RawQuery != "" {
-		sent := event.Request.URL.Query()
-		note("?", apiInputNames(input.Query), slices.DeleteFunc(slices.Sorted(maps.Keys(sent)), func(name string) bool {
-			return apiErrorQueryKept(name) || strings.Join(sent[name], "") == ""
-		}), true)
+	if apiBodyHoldsNames(event.Request) && len(read) > 0 {
+		event.Set(apiNamesLookedKey, names.body(bytes.NewReader(read)))
 	}
-	if input.Record == "" || !apiErrorBodyRead(event.Request) {
-		return fields
+	return names.fields()
+}
+
+// query looks through the names of a request's query.
+func (names *apiUnreadNames) query(request *http.Request) {
+	if len(names.input.Query) == 0 || request.URL.RawQuery == "" {
+		return
 	}
-	if body, read := apiErrorRequestBody(event); read {
-		apiMisnamedIn(input, input.Record, "", body, note)
-	}
-	return fields
+	sent := request.URL.Query()
+	names.note("?", apiInputNames(names.input.Query), slices.DeleteFunc(slices.Sorted(maps.Keys(sent)), func(name string) bool {
+		return apiErrorQueryKept(name) || strings.Join(sent[name], "") == ""
+	}), true)
 }
 
 // apiNameReadAs tells whether a name sent is read as another: a body's
@@ -67,60 +70,6 @@ func apiInputNames(fields []nativeOperationInputField) []string {
 		names = append(names, field.Name)
 	}
 	return names
-}
-
-// apiMisnamedIn looks through one object read as a record, and what its
-// fields hold.
-func apiMisnamedIn(input apiOperationInput, record, prefix string, body map[string]any, note func(string, []string, []string, bool)) {
-	own := input.Records[record]
-	if len(own) == 0 || len(prefix) > apiErrorPathBytes {
-		return
-	}
-	reads := apiInputNames(own)
-	if prefix == "" {
-		for _, other := range input.Actions {
-			reads = append(reads, apiInputNames(input.Records[other])...)
-		}
-	}
-	note(prefix, reads, namesAsked(body), false)
-	for _, field := range own {
-		value, sent := body[field.Name]
-		if !sent {
-			continue
-		}
-		if record == "GraphView" && field.Name == "config" && !strings.HasSuffix(prefix, ".base.") {
-			if config, isObject := value.(map[string]any); isObject {
-				apiMisnamedInView(prefix+"config.", config, note)
-			}
-			continue
-		}
-		entries, isMap := strings.CutPrefix(field.Type, "map of ")
-		nested := apiInputRecordOf(strings.TrimPrefix(entries, "[]"))
-		if _, isRecord := input.Records[nested]; !isRecord {
-			continue
-		}
-		if held, isObject := value.(map[string]any); isMap && isObject {
-			for _, key := range slices.Sorted(maps.Keys(held)) {
-				apiMisnamedHeld(input, nested, prefix+field.Name+"."+key, held[key], note)
-			}
-			continue
-		}
-		apiMisnamedHeld(input, nested, prefix+field.Name, value, note)
-	}
-}
-
-// apiMisnamedHeld looks through the record or the list of them at a place.
-func apiMisnamedHeld(input apiOperationInput, record, place string, value any, note func(string, []string, []string, bool)) {
-	switch held := value.(type) {
-	case map[string]any:
-		apiMisnamedIn(input, record, place+".", held, note)
-	case []any:
-		for _, entry := range held {
-			if object, isObject := entry.(map[string]any); isObject {
-				apiMisnamedIn(input, record, place+"[].", object, note)
-			}
-		}
-	}
 }
 
 // apiMisnamedInView looks through a view's settings, which its record says

@@ -25,6 +25,13 @@ import (
 // sidebar holds ten view sections a tab at most.
 const workspaceChangeGraphsMax = 64
 
+// workspaceChangeGraphsBefore is how long before a page is named its screen may
+// have read it: one changed in that time is said to have changed as it is
+// first named, or what came between the read and the word was never told
+// (2026-12-31: a task finished as another person's 내 작업 opened stayed undone
+// there till the next change).
+const workspaceChangeGraphsBefore = 10 * time.Second
+
 // workspaceChangeSocketReadLimit bounds what a screen may send its socket:
 // the pages it draws, nothing more.
 const workspaceChangeSocketReadLimit = 16 * 1024
@@ -56,13 +63,21 @@ func (watch *workspacePageListWatch) takeWatchedGraphsWord(app core.App, waiter 
 	}
 	watch.mu.Lock()
 	defer watch.mu.Unlock()
+	named := map[string]struct{}{}
+	for page := range pages {
+		if _, before := waiter.watched[page]; !before {
+			named[page] = struct{}{}
+		}
+	}
 	waiter.watched = pages
+	changed := graphsChangedSince(named, time.Now().Add(-workspaceChangeGraphsBefore))
 	// Those that changed while the screen held no socket, once it says which it draws.
 	if since := waiter.graphsSince; !since.IsZero() {
 		waiter.graphsSince = time.Time{}
-		for _, page := range graphsChangedSince(pages, since) {
-			waiter.changedGraph(page)
-		}
+		changed = append(changed, graphsChangedSince(pages, since)...)
+	}
+	for _, page := range changed {
+		waiter.changedGraph(page)
 	}
 }
 

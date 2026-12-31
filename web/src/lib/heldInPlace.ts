@@ -1,11 +1,13 @@
 import { announce } from "react-aria/private/live-announcer/LiveAnnouncer";
 import { flushSync } from "react-dom";
 import { imeComposing } from "./fieldKeyBoundary";
+import { standInPlace } from "./heldFocus";
 import { KEYBOARD_SHORTCUTS, matchesKeyboardShortcut } from "./keyboardShortcuts";
 import { dropTypedPageTitle, showTypedPageTitle } from "./pageNames";
 import { dropHeldTyping, dropHeldUnasked, endHeldComposition, heldTyping, letGoHeldWords, pageTitleFocusAsked, waitForHeldComposition } from "./pageTitleFocus";
 import { playHeldTypingNow } from "./heldTypingPlayback";
 import { spellingMarked } from "./spellingSwitch";
+import { takeWordsPutIn } from "./tiptapDomSelection";
 
 // How long nothing is typed before the title takes over by itself, and how long after a key the pointer moving counts as
 // a hand off the keys; with a syllable still being made, which would end there as it stands.
@@ -20,6 +22,8 @@ const COMPOSED = /^[\p{Script=Hangul}\p{Script=Han}\p{Script=Hiragana}\p{Script=
 // The hold given on: its title takes the focus now.
 let given = 0;
 let stopKeeping: (() => void) | null = null, giveNow: (() => void) | null = null;
+// Another field is asked for: what is typed in the place of one stays that one's.
+let passOn: ((next: HTMLElement | null, names?: Names) => void) | null = null;
 
 /** What is told the words typed in a title's place as they are: the page it names, or its field's owner. */
 type Names = string | ((words: string) => void);
@@ -66,7 +70,7 @@ const LOOKS = ["fontFamily", "fontSize", "fontWeight", "fontStyle", "fontFeature
 
 type Over = { title: HTMLElement; ground: string };
 /** Whether an element is written in, asleep (sleepingFields.ts) or not, and has nothing in it yet. */
-const empty = (title: HTMLElement | null) => title !== null && (title instanceof HTMLInputElement ? !title.value
+const empty = (title: HTMLElement | null) => title !== null && (title instanceof HTMLInputElement || title instanceof HTMLTextAreaElement ? !title.value
   : (title.isContentEditable || title.getAttribute("role") === "textbox") && !title.textContent?.trim());
 
 /**
@@ -91,7 +95,8 @@ function drawOver(field: HTMLTextAreaElement, title: HTMLElement | null, over: O
     title.scrollIntoView({ block: "nearest", inline: "nearest" });
     const looks = getComputedStyle(title);
     for (const look of LOOKS) field.style[look] = looks[look];
-    Object.assign(field.style, { boxSizing: "border-box", margin: "0", border: "0", outline: "none", resize: "none", overflow: "hidden", whiteSpace: "pre-wrap",
+    // Words a title keeps to one line stay on one here: past its end, still as wide as it was, they turned to a second below it.
+    Object.assign(field.style, { boxSizing: "border-box", margin: "0", border: "0", outline: "none", resize: "none", overflow: "hidden", whiteSpace: looks.whiteSpace === "nowrap" ? "pre" : "pre-wrap",
       overflowWrap: "break-word", opacity: "1", zIndex: "2147483000" });
     field.spellcheck = spellingMarked();
     field.removeAttribute("aria-hidden");
@@ -100,7 +105,7 @@ function drawOver(field: HTMLTextAreaElement, title: HTMLElement | null, over: O
   Object.assign(field.style, { left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`, minHeight: `${at.height}px`,
     // With nothing typed yet the title's own faint words show through it.
     background: field.value ? over.ground : "transparent" });
-  if (field.scrollHeight > field.clientHeight + 1) field.style.height = `${field.scrollHeight}px`;
+  if (field.style.whiteSpace !== "pre" && field.scrollHeight > field.clientHeight + 1) field.style.height = `${field.scrollHeight}px`;
   return over;
 }
 
@@ -123,6 +128,7 @@ function drawOver(field: HTMLTextAreaElement, title: HTMLElement | null, over: O
  * kept (heldRowTitleKept.ts), another's by its field (ownsHeldWords).
  */
 export function waitForHeldToRest(title: () => HTMLElement | null, then: () => void, namesGiven?: Names): boolean {
+  passOn?.(title(), namesGiven);
   const own = heldTyping(), field = own?.field;
   if (!own || !field || given === own.hold || document.activeElement !== field || !empty(title()) || takesItsTyping(title())) return waitForHeldComposition(then);
   stopKeeping?.();
@@ -145,8 +151,42 @@ export function waitForHeldToRest(title: () => HTMLElement | null, then: () => v
     if (now) playHeldTypingNow();
     // A title drawn anew in its place has it by now, or is asked for still.
     if (!titleGone || !still() || typeof names === "string" && pageTitleFocusAsked(names)) { dropHeldUnasked(); return; }
-    const words = field.value.split("\n")[0];
-    if (words && !rowTitleLeft?.()) owners.get(over!.title)?.left?.(words);
+    saveLeft();
+    dropHeldTyping();
+  };
+  // Its title takes them no more: they are saved as its last typing, by its own field while that is on the screen, which
+  // shows them so; a row's once it is gone, from where it is kept. Says whether they were.
+  const saveLeft = () => {
+    const words = field.value.split("\n")[0], title = over?.title, left = (title && owners.get(title) || owner)?.left;
+    if (!words) return false;
+    if (left && title?.isConnected) { left(words); return true; }
+    if (rowTitleLeft?.()) return true;
+    left?.(words);
+    return Boolean(left);
+  };
+  // As give(true), for what comes next where the title can't take them any more: they are no typing of that. Shown where
+  // its page is named, they may be in the title already, which is drawn no sooner than this step is over: they are saved
+  // so, the caret after them, as typed in it again they stood there twice.
+  const giveWhole = () => {
+    if (shown && typeof names === "string" && still()?.keys === 0 && saveLeft()) {
+      stop();
+      given = own.hold;
+      namedHere = null;
+      dropTypedPageTitle(names);
+      endHeldComposition();
+      dropHeldTyping();
+      then();
+      return;
+    }
+    give(true);
+    if (still() && saveLeft()) dropHeldTyping(); else takeWordsPutIn();
+  };
+  // The focus goes on from its title, which is on the screen still: it has its words first, and nothing of it where none
+  // were typed.
+  const leave = () => {
+    if (names || field.value || still()?.keys !== 0) { giveWhole(); return; }
+    stop();
+    endHeldComposition();
     dropHeldTyping();
   };
   const look = () => {
@@ -159,6 +199,7 @@ export function waitForHeldToRest(title: () => HTMLElement | null, then: () => v
     gone = over && !drawn?.title.isConnected ? gone + 1 : 0;
     if (gone > GONE_FRAMES) { give(true); return; }
     if (!over && drawn) announce(drawn.title.getAttribute("aria-label") ?? "", "polite");
+    if (drawn && drawn.title !== over?.title) standInPlace({ of: drawn.title, held: field, give: giveWhole });
     over = drawn ?? over;
     frame = window.requestAnimationFrame(look);
   };
@@ -166,7 +207,8 @@ export function waitForHeldToRest(title: () => HTMLElement | null, then: () => v
     last = performance.now();
     if (!names || !still()) return;
     shown = true;
-    if (typeof names === "function") { names(field.value); return; }
+    // Its words are those before an Enter, which goes to the field in its turn.
+    if (typeof names === "function") { names(field.value.split("\n", 1)[0]); return; }
     namedHere = names;
     showTypedPageTitle(names, field.value, "");
   };
@@ -183,10 +225,13 @@ export function waitForHeldToRest(title: () => HTMLElement | null, then: () => v
   const went = (focus: FocusEvent) => {
     const to = focus.target;
     if (to === field || !(to instanceof HTMLElement)) return;
-    give(true);
+    if (to === (over?.title ?? title())) give(true); else leave();
     if (to.isConnected) to.focus({ preventScroll: true });
   };
   const leaving = () => give(true);
+  const passing = (next: HTMLElement | null, page?: Names) => {
+    if (next && next !== (over?.title ?? title()) && !(page && (page === names || page === namesGiven))) leave();
+  };
   // An owner told the words has them as the page goes: taken back to be typed again, they could go without them.
   const going = () => { if (typeof names !== "function") give(true); };
   // A phone's other app says no more than this; heard at the window, ahead of what saves the title then (typedWrites.ts).
@@ -194,6 +239,7 @@ export function waitForHeldToRest(title: () => HTMLElement | null, then: () => v
   const hidden = () => { if (document.hidden && !still()?.composing) give(true); };
   const stop = () => {
     window.cancelAnimationFrame(frame);
+    standInPlace(null);
     over?.title.removeAttribute("data-field-held");
     field.removeEventListener("input", typed);
     field.removeEventListener("compositionend", typed);
@@ -203,7 +249,7 @@ export function waitForHeldToRest(title: () => HTMLElement | null, then: () => v
     window.removeEventListener("blur", leaving);
     window.removeEventListener("pagehide", going, true);
     window.removeEventListener("visibilitychange", hidden, true);
-    if (stopKeeping === stop) stopKeeping = giveNow = null;
+    if (stopKeeping === stop) stopKeeping = giveNow = passOn = null;
   };
   field.addEventListener("input", typed);
   field.addEventListener("compositionend", typed);
@@ -215,6 +261,8 @@ export function waitForHeldToRest(title: () => HTMLElement | null, then: () => v
   window.addEventListener("visibilitychange", hidden, true);
   stopKeeping = stop;
   giveNow = leaving;
+  passOn = passing;
+  standInPlace({ of: title()!, held: field, give: giveWhole });
   owner?.begin?.();
   // Typed before its title was there.
   if (field.value) typed();

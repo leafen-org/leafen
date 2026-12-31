@@ -158,7 +158,7 @@ export function sendPageMadeHere(outbox: PageMadeHereOutbox, creation: NativePag
     return "made" as const;
   }, (error: unknown) => {
     if (isCurrent()) announce(authenticatedProductErrorMessage(error, "pageCreate"), "error");
-    leaveRefusedPageMadeHere(creation.pageId);
+    leaveRefusedPageMadeHere(creation.pageId, error);
     refused();
     return "refused" as const;
   });

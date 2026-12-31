@@ -40,15 +40,32 @@ var errAppStopped = errors.New(errorCodeAppStopped)
 
 const appStoppedMessage = "This app is stopped on this server. Only an administrator can bring it back."
 
+// appTurnedOffMessage is told when the app was turned off where it was used
+// while it ran there.
+const appTurnedOffMessage = "This app was turned off here while it ran. What it did till then stays."
+
 type usableApp struct {
 	Install     storedAppInstall
 	Manifest    appManifest
 	TenancyKey  string
 	TenancyName string
+	// MakerClaimed says that the maker it names reads as Leafen, and nothing
+	// but its own package says so (appDeveloperClaimed).
+	MakerClaimed bool
+}
+
+// madeBy is who made it, in the words an agent reads it in.
+func (usable usableApp) madeBy() string {
+	if usable.MakerClaimed {
+		return "says it’s by " + usable.Manifest.Developer.Name
+	}
+	return "by " + usable.Manifest.Developer.Name
 }
 
 // appPersonWorkspaces lists the workspaces of a tenancy the person owns or
-// is a member of.
+// is a member of: none while its organization has them deactivated, whose
+// places in the workspaces stay for when they are back (2026-12-30: they
+// went on opening its apps, with what the apps keep for the organization).
 func appPersonWorkspaces(app core.App, userID, tenancyKey string) ([]string, error) {
 	organizationID := ""
 	if strings.HasPrefix(tenancyKey, "org:") {
@@ -64,8 +81,10 @@ func appPersonWorkspaces(app core.App, userID, tenancyKey string) ([]string, err
 			AND [[membership]].[[role]] = 'member'
 		WHERE [[workspace]].[[deletion_job_id]] = '' AND [[workspace]].[[organization]] = {:organizationId}
 			AND (__OWNER__ = {:userId} OR [[membership]].[[user_id]] IS NOT NULL)
+			AND ({:organizationId} = '' OR EXISTS (SELECT 1 FROM {{leafen_organization_memberships}} [[standing]]
+				WHERE [[standing]].[[organization]] = {:organizationId} AND [[standing]].[[user]] = {:userId} AND [[standing]].[[status]] = {:active}))
 		ORDER BY [[workspace]].[[id]]`, "__OWNER__", workspacePermissionOwnerSQL(app, "[[workspace]]"))
-	err := app.DB().NewQuery(query).Bind(dbx.Params{"userId": userID, "organizationId": organizationID}).Column(&ids)
+	err := app.DB().NewQuery(query).Bind(dbx.Params{"userId": userID, "organizationId": organizationID, "active": organizationMemberStatusActive}).Column(&ids)
 	return ids, err
 }
 
@@ -131,17 +150,18 @@ func grantedApps(app core.App, userID, where string) ([]usableApp, error) {
 	}
 	apps := []usableApp{}
 	for _, install := range installs {
-		_, manifest, err := loadAppPackage(app, install.PackageHash)
+		stored, manifest, err := loadAppPackage(app, install.PackageHash)
 		if err != nil {
 			return nil, err
 		}
+		claimed := stored.Trust != appTrustBuiltin && appDeveloperClaimed(app, manifest, install.PackageHash)
 		for _, tenancy := range reachable {
 			granted, err := appGranted(app, install.ID, tenancy.Key, userID)
 			if err != nil {
 				return nil, err
 			}
 			if granted {
-				apps = append(apps, usableApp{Install: install, Manifest: manifest, TenancyKey: tenancy.Key, TenancyName: tenancy.Name})
+				apps = append(apps, usableApp{Install: install, Manifest: manifest, TenancyKey: tenancy.Key, TenancyName: tenancy.Name, MakerClaimed: claimed})
 			}
 		}
 	}
@@ -368,10 +388,14 @@ func appDelegationAuthority(app core.App, token string) (userKeyAuthority, bool,
 	if err != nil || len(workspaces) == 0 {
 		return userKeyAuthority{}, false, err
 	}
+	actsFor, err := appSessionActsFor(app, mcpTokenHash(token), stored.OpenedBy, stored.UserID)
+	if err != nil {
+		return userKeyAuthority{}, false, err
+	}
 	authority := userKeyAuthority{
 		ConnectionID: stored.ConnectionID, Name: stored.Name, OwnerID: stored.UserID, Scope: scope, WorkspaceIDs: workspaces,
 		Created: stored.Created, ExpiresAt: stored.ExpiresAt, AppInstallID: stored.InstallID, TenancyKey: stored.TenancyKey,
-		AppOpenedBy: stored.OpenedBy,
+		AppOpenedBy: stored.OpenedBy, actsFor: actsFor,
 	}
 	if stored.FilePageID != "" {
 		authority.OpenedPageID, authority.OpenedBlockIDs, authority.DelegationHash = stored.FilePageID, openedBlocks, mcpTokenHash(token)
@@ -455,4 +479,13 @@ func appDisplayName(manifest appManifest) string {
 		}
 	}
 	return manifest.Name[first]
+}
+
+// appLocalText is an app's text in the language given, else English, else
+// the first language it has.
+func appLocalText(text map[string]string, language string) string {
+	if value := text[language]; value != "" {
+		return value
+	}
+	return appDisplayName(appManifest{Name: text})
 }

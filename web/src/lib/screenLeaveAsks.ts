@@ -3,11 +3,13 @@
 // moving to another takes the one shown down with what it holds: a file's
 // window whose app has changes not saved yet, a settings section's changes.
 // Moving within a screen keeps them (a file's window stays over the pages
-// while their address changes), so only a move to another screen asks first,
-// as closing each of them does: a link's (lib/router.ts navigate) and the
-// browser's back and forward (followHistoryMove), which the signed-in session
-// tells apart (components/auth/AuthenticatedSession.tsx). Kept, the screen
-// stays as it was; let go, they go with it.
+// while their address changes), but for what goes with the page it is on — a
+// page plugin's screen, block or side panel (leaves) —, so only a move that
+// takes something down asks first, as closing each of them does: a link's
+// (lib/router.ts navigate) and the browser's back and forward
+// (followHistoryMove), which the signed-in session tells apart
+// (components/auth/AuthenticatedSession.tsx). Kept, the screen stays as it
+// was; let go, they go with it.
 
 /** Something a screen holds that is lost when another screen takes its place. */
 export type ScreenLeaveAsk = {
@@ -15,6 +17,8 @@ export type ScreenLeaveAsk = {
   holds(): boolean;
   /** Asks the person, its own way; true when they let it go. */
   ask(): Promise<boolean>;
+  /** Whether a move within the screen takes it down too, as another page does a page plugin's own screen. */
+  leaves?(from: string, to: string): boolean;
 };
 
 const asks = new Set<ScreenLeaveAsk>();
@@ -26,12 +30,12 @@ export function askBeforeScreenGoes(ask: ScreenLeaveAsk): () => void {
 }
 
 /**
- * Whether the screen shown may go: null at once when nothing on it holds
- * anything unsaved, else the person's answer, each asking in turn until one
- * is kept.
+ * Whether what those asking hold may go: null at once when none of them
+ * holds anything unsaved, else the person's answer, each asking in turn until
+ * one is kept.
  */
-function screenMayGo(): Promise<boolean> | null {
-  const holding = [...asks].filter((ask) => ask.holds());
+function mayGo(leaving: readonly ScreenLeaveAsk[]): Promise<boolean> | null {
+  const holding = leaving.filter((ask) => ask.holds());
   if (!holding.length) return null;
   return (async () => {
     for (const ask of holding) if (!await ask.ask()) return false;
@@ -56,9 +60,12 @@ export function askBeforeLeavingScreens(leaves: (from: string, to: string) => bo
 export function moveWaitsFor(from: string, to: string): Promise<boolean> | null {
   const passed = passing === to;
   passing = null;
-  if (passed || from === to || !leavesScreen?.(from, to)) return null;
+  if (passed || from === to) return null;
+  const screen = Boolean(leavesScreen?.(from, to));
+  const leaving = [...asks].filter((ask) => screen || ask.leaves?.(from, to));
+  if (!leaving.length) return null;
   if (asking) return asking.then(() => false);
-  const asked = screenMayGo();
+  const asked = mayGo(leaving);
   if (!asked) return null;
   asking = asked;
   void asked.then((go) => {
@@ -66,6 +73,13 @@ export function moveWaitsFor(from: string, to: string): Promise<boolean> | null 
     if (go) passing = to;
   });
   return asked;
+}
+
+/** Goes to an address once what a move there would take down may go: for a way that draws the place before the router moves. */
+export function whenMayLeaveFor(to: string, go: () => void): void {
+  const waits = moveWaitsFor(addressNow(), to);
+  if (waits) void waits.then((may) => { if (may) go(); });
+  else go();
 }
 
 const addressNow = () => `${window.location.pathname}${window.location.search}${window.location.hash}`;

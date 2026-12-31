@@ -38,9 +38,10 @@ const RULE_ROLES: PublicMutationRole[] = [publicMutationRoles.edit, publicMutati
 /**
  * "페이지 수준 사용 권한" in a database's "고급": each rule's line — its property and role, whose menu also
  * deletes it — then "새 규칙 추가" (with an example while there is none),
- * which opens a 308px window to choose a person property — or "생성자",
+ * which opens a window to choose a person property — or "생성자",
  * which every database offers; the only one left comes chosen
- * (soleRuleProperty) — and a role and "규칙 생성하기".
+ * (soleRuleProperty) — and a role and "규칙 생성하기". With a rule for each,
+ * the window says none is left.
  */
 export function TopBarSharePageRules({ rules: rulesAccess, disabled, canAdd = true, heldOnly = false }: {
   rules: PageRulesAccess; disabled: boolean;
@@ -103,14 +104,14 @@ export function TopBarSharePageRules({ rules: rulesAccess, disabled, canAdd = tr
         <SharePhonePersonText name={name} you={false} role={sharePermissionLabel(rule.role, t)} />
         {rule.fixed ? null : picker(true)}
       </div> : <div key={rule.id} className={parts.row} data-share-page-rule={rule.role}>
-        {parts.icon(<PropertyTypeIcon type={property.type} size="regular" />)}
+        {parts.icon(<PropertyTypeIcon type={property.type} size="small" />)}
         <span className={rulesStyles.ruleName}>{name}</span>
         {/* People's own rule is fixed: its role as words, no menu (people_database_page_rule.go). */}
         {picker(false)}
       </div>;
     })}
     {canAdd ? <button ref={addRef} type="button" className={parts.add} data-share-page-rule-add aria-expanded={adding}
-      disabled={disabled || busy || !rules || !free.length} onClick={() => setAdding(true)}>
+      disabled={disabled || busy || !rules} onClick={() => setAdding(true)}>
       <AddRuleTile />
       <span className={rulesStyles.ruleText}><span>{t("addRule")}</span>{rules?.rules.length || parts.phone ? null : <span>{t("addRuleHint")}</span>}</span>
     </button> : null}
@@ -141,7 +142,7 @@ export function useRuleParts(section: "page" | "property" = "page") {
     icon: (icon: ReactNode) => <span className={rulesStyles.phoneTile} aria-hidden="true">{icon}</span>,
   } : {
     phone, label: advanced.advancedLabel, row: rulesStyles.ruleRow, add: rulesStyles.ruleAdd, note: advanced.advancedNote,
-    icon: (icon: ReactNode) => icon,
+    icon: (icon: ReactNode) => <span className={rulesStyles.ruleMark} aria-hidden="true">{icon}</span>,
   };
 }
 
@@ -162,7 +163,7 @@ function RuleCreator({ anchor, properties, onClose, onCreate }: {
   const [pressed, setPressed] = useState(false);
   const [role, setRole] = useState<RuleRole>("edit");
   const placement = usePopoverPlacement(menu, (size, viewport) => placeAround(
-    popoverRectOf(anchor.current) ?? { top: 0, bottom: 0, left: 0, right: 0 }, size, viewport, { align: "start", gap: 4 },
+    popoverRectOf(anchor.current) ?? { top: 0, bottom: 0, left: 0, right: 0 }, size, viewport, { align: "start", gap: 6 },
   ), [], undefined, { kind: "menu", onEscape: onClose, onOutsidePress: onClose, inside: () => [anchor.current] });
   // The window takes the focus, so Escape closes it: pressed open, the window
   // itself, no property lit and a typed letter reaching nothing. The arrows
@@ -198,8 +199,8 @@ function RuleCreator({ anchor, properties, onClose, onCreate }: {
   return createPortal(<div ref={menu} role="dialog" tabIndex={-1} aria-label={t("addRule")} className={`${styles.sharePermissionMenu} ${rulesStyles.ruleCreator}`}
     data-share-page-rule-creator onKeyDown={moveLight} onPointerDown={() => { quietStop.current = -1; }}
     style={{ ...popoverPlacementStyle(placement), position: "fixed", right: "auto", bottom: "auto", visibility: placement ? "visible" : "hidden" }}>
-    <div className={rulesStyles.ruleCreatorHeading}>{t("chooseUserProperty")}</div>
-    <div role="listbox" aria-label={t("chooseUserProperty")}>
+    <div className={rulesStyles.ruleProperties} role="listbox" aria-label={t("chooseUserProperty")}>
+      <div className={rulesStyles.ruleCreatorHeading} role="presentation">{t("chooseUserProperty")}</div>
       {properties.map(property => <button key={`${property.dataSourceId}:${property.propertyId}`} type="button" role="option" className={rulesStyles.ruleProperty}
         aria-selected={chosen === property} data-lit={pressed && chosen === property ? "true" : undefined} data-share-page-rule-property={property.type}
         onClick={() => { setChosen(property); setPressed(true); }}>
@@ -207,14 +208,17 @@ function RuleCreator({ anchor, properties, onClose, onCreate }: {
         <span>{property.name || t("ruleCreator")}</span>
         {chosen === property ? <CheckIcon size="small" aria-hidden="true" /> : null}
       </button>)}
+      {properties.length ? null : <div className={rulesStyles.ruleNone} data-share-page-rule-none>{t("noRuleProperties")}</div>}
     </div>
-    <p className={rulesStyles.ruleCreatorText}>{t("ruleGrantText")}</p>
-    <div className={rulesStyles.ruleCreatorRole}>
-      <TopBarSharePermissionPicker value={role} disabled={false} invite layout="full" roles={RULE_ROLES} onChange={next => setRole(next as RuleRole)} />
+    <div className={rulesStyles.ruleGrant}>
+      <p className={rulesStyles.ruleCreatorText}>{t("ruleGrantText")}</p>
+      <div className={rulesStyles.ruleCreatorRole}>
+        <TopBarSharePermissionPicker value={role} disabled={false} invite layout="full" roles={RULE_ROLES} onChange={next => setRole(next as RuleRole)} />
+      </div>
+      <button type="button" className={rulesStyles.ruleCreate} disabled={!chosen} data-share-page-rule-create
+        onClick={() => { if (chosen) onCreate(chosen, role); }}>
+        {t("createRule")}
+      </button>
     </div>
-    <button type="button" className={rulesStyles.ruleCreate} disabled={!chosen} data-share-page-rule-create
-      onClick={() => { if (chosen) onCreate(chosen, role); }}>
-      {t("createRule")}
-    </button>
   </div>, document.body);
 }

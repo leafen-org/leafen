@@ -76,6 +76,9 @@ func databaseAutomationConditionRefusal(index int, condition databaseAutomationT
 	if condition.Closed {
 		return refuse(errDatabaseAutomationPropertyHidden, "%sclosed is a condition's on a property this account can't see: someone who sees it can change the automation", at)
 	}
+	if condition.Again {
+		return databaseAutomationRefused("%svalue is from before the property's type changed: choose the condition again, without again", at)
+	}
 	switch condition.Type {
 	case databaseAutomationTriggerRowAdded:
 		if condition.PropertyID != "" || condition.Operator != "" || len(condition.Value) > 0 {

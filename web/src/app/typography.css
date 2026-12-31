@@ -126,11 +126,29 @@
   unicode-range: U+21B5;
 }
 
+/* A bullet's marks, the same on a page and in its version history
+   (EditorText.module.css .bulletDot, PageHistoryPreview.module.css): the ring
+   and the square, which the UI font has none of, are Arial's at one and a half
+   times the text — as large as the dot, and one line's weight on every device,
+   whose own faces draw them thin, small or as an emoji. On a computer the dot
+   is Arial's with them, the three of one weight; in a touch screen's rows,
+   whose lines are lower, the UI font's. */
+:root {
+  --bullet-mark-font: Arial, var(--font-ui);
+  --bullet-mark-size: 1.5em;
+  --bullet-dot-font: var(--bullet-mark-font);
+  --bullet-dot-size: var(--bullet-mark-size);
+}
+:is([data-phone="true"], [data-touch="true"]) {
+  --bullet-dot-font: var(--font-ui);
+  --bullet-dot-size: 1.125em;
+}
+
 /* A bullet's square, which neither bundled face has, is Arial's on every
    device: an iPhone left to find one draws an emoji, twice as large and in its
    own colors. */
 :root [data-bullet-mark="square"] {
-  font-family: Arial, var(--font-ui);
+  font-family: var(--bullet-mark-font);
 }
 
 /* Inter's contextual alternates draw a typed "->" or "-->" as one arrow: what

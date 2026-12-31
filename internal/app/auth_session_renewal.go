@@ -70,6 +70,11 @@ func renewBrowserSession(event *core.RequestEvent, sessionID string, token authS
 		return handBackSessionToken(event, sessionID, token.Issued, token.ExpiresAt, now)
 	}
 	due := now.Add(-authSessionRenewInterval).UnixMilli()
+	// A token that names no server is given one that does at once, whenever
+	// the sign-in was renewed (server_mark.go): once for each device.
+	if token.Unnamed {
+		due = nowMillis
+	}
 	if token.RenewedAt > due {
 		return nil
 	}
@@ -109,7 +114,7 @@ func renewBrowserSession(event *core.RequestEvent, sessionID string, token authS
 // handBackSessionToken sets a token of the sign-in at generation on the
 // response, lasting as long as the sign-in does.
 func handBackSessionToken(event *core.RequestEvent, sessionID string, generation, expiresAt int64, now time.Time) error {
-	token, err := newBrowserSessionToken(event.Auth, sessionID, generation, time.UnixMilli(expiresAt).Sub(now))
+	token, err := newBrowserSessionToken(event.App, event.Auth, sessionID, generation, time.UnixMilli(expiresAt).Sub(now))
 	if err != nil {
 		return err
 	}

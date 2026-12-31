@@ -28,6 +28,10 @@
   "uploadingFile": "正在上傳 {{fileName}}",
   "uploadPreparing": "準備中",
   "uploadUploading": "上傳中",
+  "uploadWhenConnected": "恢復連線後上傳",
+  "uploadLostIfClosed": "恢復連線後上傳。如果在此之前關閉，檔案將會遺失。",
+  "showsWhenConnected": "重新連線後就會顯示",
+  "opensWhenConnected": "重新連線後就會開啟",
   "viewDataSource": "檢視資料來源",
   "block": {
     "aria": "{{type}} 區塊",
@@ -374,13 +378,46 @@
     "createdPages_other": "已建立 {{count}} 個頁面。",
     "editedPages_other": "已編輯 {{count}} 個頁面。",
     "ran": "按鈕的自動化已執行。",
+    "leftReadOnly_other": "有 {{count}} 個頁面你無法編輯，已維持原樣。",
+    "leftGuest_other": "訪客無法封存頁面，因此有 {{count}} 個頁面已維持原樣。",
     "open": "開啟",
     "failed": "無法執行按鈕。",
     "refused": "此按鈕含有無法執行的動作，請檢查按鈕設定。",
+    "rulesAgain": "此按鈕未執行：其篩選條件使用的某個屬性變更了類型。請在「編輯按鈕」中重新選擇篩選條件。",
     "targetMissing": "此按鈕動作指向的資料庫或頁面已不在這裡。請在按鈕設定中重新選擇。",
+    "notAllowedPage": "你沒有執行此按鈕的權限。請向分享此頁面的人要求該頁面的編輯權限。",
+    "notAllowedDatabase": "你沒有執行此按鈕的權限。請向分享者要求「{{name}}」的編輯權限。",
+    "notAllowedUntitled": "你沒有執行此按鈕的權限。請向分享者要求此按鈕所用資料庫的編輯權限。",
+    "notAllowedMissing": "此按鈕無法執行：它使用的某個資料庫或頁面不存在，或是你無法開啟。請告知編輯此頁面的人。",
+    "notAllowedTrash": "垃圾桶中頁面上的按鈕無法執行。請先還原該頁面。",
+    "notAllowedApp": "你不屬於可使用此按鈕所執行外掛程式的人員。請洽詢管理員。",
+    "notAllowedAction": "此按鈕所執行的外掛程式動作，目前無法透過按鈕執行。請告知編輯此頁面的人。",
+    "notAllowedPages": "未變更任何內容：此按鈕要編輯的頁面，你都無法編輯。請向分享者要求編輯權限。",
     "propertyClosed": "此按鈕使用了你無法查看或變更的屬性，因此沒有執行。請要求擁有資料庫全部權限的人員對你開放該屬性。",
     "icon": "按鈕圖示",
-    "undoFailed": "插入的區塊已有變更，無法透過復原將其移除。"
+    "undoRefused": "無法復原此按鈕執行的動作：它新增的某個區塊之後又有變更，或是某個頁面你目前無法變更。",
+    "undoUnreached": "未能復原此按鈕執行的動作。請稍後再試。",
+    "redoRefused": "無法重做此按鈕執行的動作：某個頁面你目前無法變更。",
+    "redoUnreached": "未能重做此按鈕執行的動作。請稍後再試。",
+    "unsent": {
+      "atStep": "步驟 {{steps}}：{{why}}",
+      "mailOff": "此伺服器目前還無法傳送電子郵件，因此沒有寄出任何郵件。管理員可在伺服器管理 → 電子郵件傳送中設定。",
+      "mailSettings": "開啟郵件設定",
+      "mailFailed": "郵件伺服器沒有回應或未接收郵件，因此沒有寄出。",
+      "mailOften": "訪客按下的按鈕每分鐘最多傳送 10 封電子郵件，因此這封沒有寄出。請一分鐘後再按一次。",
+      "mailUncertain": "郵件寄送時連線中斷，因此可能已寄出，也可能沒有寄出。不會再次傳送。",
+      "webhookOff": "這個工作空間的設定不允許在自動化中使用 Webhook 動作，因此沒有傳送 Webhook。",
+      "webhookAddress": "找不到 Webhook 的位址，因此沒有傳送。",
+      "webhookUnreachable": "無法連線到 Webhook 的位址。",
+      "webhookTimeout": "Webhook 的位址沒有及時回應。",
+      "webhookRefused": "Webhook 的位址沒有接收（回應 {{status}}）。",
+      "webhookFailed": "無法傳送 Webhook。",
+      "slackOff": "這個步驟使用的 Slack 連接不在這部伺服器上，因此沒有傳送訊息。",
+      "slackFailed": "Slack 沒有接收訊息。",
+      "outsideOff": "此伺服器與外部服務的連接已關閉，因此未傳送任何內容。管理員可以在伺服器管理 → 從外部存取中開啟。",
+      "failed": "無法傳送。",
+      "retrying": "Leafen 會繼續嘗試傳送一陣子。"
+    }
   },
   "database": {
     "fullPagePlacement": "整頁",
@@ -393,6 +430,7 @@
     "duplicating": "正在建立副本…",
     "duplicateFailed": "無法為區塊建立副本",
     "cutPutBack": "無法貼上的內容已回到剪下前的位置",
+    "pagesLeftLinks": "無法複製的頁面會保留為連到原始頁面的連結",
     "cutInTrash": "無法貼上的內容在垃圾桶中。你可以從那裡還原",
     "turnFailed": "無法轉換資料庫",
     "copying": "載入中…"
@@ -518,6 +556,7 @@
     "namedEmbed": "嵌入 {{name}}",
     "options": "貼上連結選項",
     "pasteAs": "貼上為",
+    "preview": "預覽",
     "url": "網址"
   },
   "pastedBlocks": {
@@ -615,6 +654,8 @@
     "loading": "正在載入 HTML…",
     "off": "此組織已關閉使用者 HTML。",
     "failed": "無法載入 HTML",
+    "stopped": "這個檔案中的指令碼發生錯誤而停止。",
+    "stoppedSaying": "這個檔案中的指令碼發生錯誤而停止：{{error}}",
     "more": "更多",
     "phoneTitle": "HTML",
     "phoneChoose": "選擇檔案"
@@ -633,6 +674,7 @@
   },
   "blockEmpty": {
     "missing": "匯入時沒有包含「{{name}}」，請在這裡新增",
+    "coming": "正在上傳「{{name}}」",
     "upload": "上傳",
     "link": "連結",
     "chooseFile": "選擇檔案",
@@ -692,5 +734,10 @@
       "codepen": "使用公開 CodePen 的連結",
       "replit": "使用 Replit 專案的連結"
     }
+  },
+  "innerBlocks": {
+    "openInside_other": "開啟內含的 {{count}} 個區塊",
+    "inside": "內含區塊",
+    "openCopy": "開啟同步區塊內容"
   }
 }

@@ -10,6 +10,8 @@
   "unreachableCreatePage": "無法建立頁面：無法連線至伺服器。",
   "unreachableSave": "無法儲存變更：無法連線至伺服器。",
   "backend": {
+    "changedElsewhere": "設定在這段期間已在其他地方變更，因此這項變更未儲存。請查看目前的設定，然後再試一次。",
+    "changedElsewhereFirst": "這項內容在這段期間已在其他地方變更。",
     "groupNameTaken": "已有其他群組使用此名稱。",
     "groupCompanyKept": "這是公司群組，由公司的目錄或伺服器管理員維護，無法在工作空間中變更。",
     "workspaceAdminRequired": "需要工作空間管理員權限。",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "身分識別提供者的登入網址開頭必須是 https://。",
     "samlCertificateInvalid": "簽署憑證必須是 PEM 格式的單一 X.509 憑證，並以 -----BEGIN CERTIFICATE----- 開頭。",
     "samlEnforcementNeedsSso": "請先開啟 SAML SSO，再要求成員使用。",
+    "agentWayOutside": "此瀏覽器是由 AI 代理程式登入的，而該代理程式在過去一天內讀取過外部內容。在這一天結束之前，無法從這裡向外傳送任何內容，也無法將內容開放給更多人。你可以要求代理程式執行此操作，Leafen 會先詢問你。或者，請登出，然後自行登入。",
     "legalHoldKeeps": "此項目受法務保存措施保護，因此無法刪除。解除保存措施後即可刪除。",
     "memberDeactivated": "此帳號已在組織中停用，因此無法新增。須由組織管理員先重新啟用。",
     "samlLinkedWorkspaceInvalid": "連結的工作空間必須是此組織的工作空間之一。",

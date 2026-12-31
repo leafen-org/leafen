@@ -151,15 +151,10 @@ export function createEnterpriseModuleService(
     }),
     exportDiscovery: (context, input) => run(context, async () => {
       const key = replayKey(identity(context), "discovery-export", input);
-      const result = await replaySafe(key, (mutationId) => runOrganizationDiscoveryExport(
+      const { export: record, ...made } = await replaySafe(key, (mutationId) => runOrganizationDiscoveryExport(
         session, context.organizationId, { ...input, mutationId }, context.signal,
       ));
-      return {
-        record: result.export,
-        filename: `organization-discovery-${result.export.id}.${result.export.format}`,
-        content: result.text,
-        contentType: result.export.format === "json" ? "application/json" : "application/x-ndjson",
-      };
+      return { record, ...made };
     }),
     createLegalHold: (context, input) => run(context, async () => {
       const key = replayKey(identity(context), "legal-hold-create", input);
@@ -177,5 +172,11 @@ export function createEnterpriseModuleService(
       assertOperationCurrent(context, isCurrent);
       return listHolds(context);
     }),
+    readLegalHold: (context, legalHoldId) => run(context, () => enterpriseApi.readOrganizationLegalHold(
+      session, context.organizationId, legalHoldId, context.signal,
+    )),
+    changeLegalHoldScope: (context, legalHoldId, input) => run(context, () => enterpriseApi.changeOrganizationLegalHoldScope(
+      session, context.organizationId, legalHoldId, input, context.signal,
+    )),
   };
 }

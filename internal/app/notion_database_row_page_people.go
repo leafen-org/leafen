@@ -37,7 +37,7 @@ var notionPersonInWorkspaceSQL = `([[user]].[[id]]=[[workspace]].[[workspace_own
 // the app names them (peopleFormerPeopleSQL).
 var notionPersonSQL = `
 		SELECT [[user]].[[id]], COALESCE([[former]].[[name]], [[user]].[[name]]) AS [[name]],
-			COALESCE([[former]].[[avatar]], [[user]].[[profile_avatar]]) AS [[avatar]], COALESCE([[former]].[[email]], [[user]].[[email]]) AS [[email]],
+			COALESCE([[former]].[[avatar]], [[user]].[[profile_avatar]]) AS [[avatar]], COALESCE(` + accountEmailSQL("former") + `, ` + accountEmailSQL("user") + `) AS [[email]],
 			[[user]].[[verified]] AS [[email_verified]]
 		FROM {{users}} [[user]]
 		JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]]={:workspaceId}
@@ -103,6 +103,11 @@ func notionDatabaseRowPagePeople(
 			known[id] = user
 		}
 	}
+	// One its person's screen names to them no more than as someone unknown
+	// reads by their ID alone, as one out of the workspace does.
+	if err := keepPeopleNamed(app, identity.PrincipalID, identity.WorkspaceID, known); err != nil {
+		return nil, err
+	}
 	seen := make(map[string]struct{}, len(internalIDs))
 	_, emails := notionIdentityReadsPeople(app, identity)
 	emailed := readerEmails(app, emails, identity.PrincipalID, identity.WorkspaceID, nil)
@@ -111,7 +116,7 @@ func notionDatabaseRowPagePeople(
 			if invitee.AccountID == "" {
 				if _, duplicate := seen[internalID]; !duplicate {
 					seen[internalID] = struct{}{}
-					people = append(people, notionPeopleValueInviteeObject(identity, emails, invitee))
+					people = append(people, notionPeopleValueInviteeObject(identity, emailed(invitee.ID), invitee))
 				}
 				continue
 			}

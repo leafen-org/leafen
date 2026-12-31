@@ -38,7 +38,7 @@ func readDataSourceMentionPreview(event *core.RequestEvent) error {
 	}
 	address := notionMarkdownDataSourceAddress + strings.TrimSpace(event.Request.PathValue("dataSourceId"))
 	dataSourceID, containerID, pageID, found, err := mentionedDataSource(event.App, address)
-	if err == nil && found && pageReader(user.Id).closes(event.App)("database", address) != mentionOpens {
+	if err == nil && found && !pageReader(user.Id).closes(event.App)("database", address).opens() {
 		found = false
 	}
 	if err == nil && !found {

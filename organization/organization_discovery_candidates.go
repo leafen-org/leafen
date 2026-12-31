@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"maps"
 	"sort"
 	"time"
 
@@ -24,21 +25,32 @@ var organizationDiscoveryEntities = []string{
 	organizationDiscoveryEntityPages,
 	organizationDiscoveryEntityBlocks,
 	organizationDiscoveryEntityComments,
+	organizationDiscoveryEntityHeldComments,
 	organizationDiscoveryEntityFiles,
 	organizationDiscoveryEntityVersions,
 }
 
 type discoveryItem struct {
-	Type             string         `json:"type"`
-	ID               string         `json:"id"`
-	OrganizationID   string         `json:"organizationId"`
-	WorkspaceID      string         `json:"workspaceId"`
-	WorkspaceName    string         `json:"workspaceName"`
-	PageID           string         `json:"pageId,omitempty"`
-	CustodianUserIDs []string       `json:"custodianUserIds"`
-	CreatedAt        string         `json:"createdAt,omitempty"`
-	UpdatedAt        string         `json:"updatedAt,omitempty"`
-	Content          map[string]any `json:"content"`
+	Type string `json:"type"`
+	ID   string `json:"id"`
+	// Matched is true of what holds the words searched for, on a page taken whole.
+	Matched          bool     `json:"matched,omitempty"`
+	OrganizationID   string   `json:"organizationId"`
+	WorkspaceID      string   `json:"workspaceId"`
+	WorkspaceName    string   `json:"workspaceName"`
+	PageID           string   `json:"pageId,omitempty"`
+	CustodianUserIDs []string `json:"custodianUserIds"`
+	CreatedAt        string   `json:"createdAt,omitempty"`
+	UpdatedAt        string   `json:"updatedAt,omitempty"`
+	discoveryAuthors
+	discoveryCommentEnd
+	Content map[string]any `json:"content"`
+	// holds are the legal holds a comment's kept line names
+	// (organization_discovery_legal_hold.go); the file doesn't have them.
+	holds []string
+	// said is what a person wrote in a comment, which a search for words looks
+	// in (organization_discovery_words.go); the file has the comment whole.
+	said []string
 }
 
 type organizationDiscoveryPageCandidate struct {
@@ -58,21 +70,11 @@ type organizationDiscoveryBlockCandidate struct {
 	PageID    string `db:"page_id"`
 	Type      string `db:"type"`
 	Content   string `db:"content"`
+	ParentID  string `db:"parent_id"`
+	Position  string `db:"position"`
 	CreatedBy string `db:"created_by"`
 	Created   int64  `db:"created"`
 	Updated   int64  `db:"updated"`
-}
-
-type organizationDiscoveryCommentCandidate struct {
-	ID         string `db:"id"`
-	PageID     string `db:"page_id"`
-	TargetKind string `db:"target_kind"`
-	TargetID   string `db:"target_id"`
-	BlockID    string `db:"block_id"`
-	AuthorID   string `db:"author_id"`
-	BodyJSON   string `db:"body_json"`
-	CreatedAt  string `db:"created_at"`
-	UpdatedAt  string `db:"updated_at"`
 }
 
 type organizationDiscoveryFileCandidate struct {
@@ -87,17 +89,24 @@ type organizationDiscoveryFileCandidate struct {
 }
 
 func nextOrganizationDiscoveryWindow(
-	app core.App, payload organizationDiscoveryExportJobPayload,
+	app core.App, payload organizationDiscoveryExportJobPayload, doing organizationDiscoveryNow,
 ) ([]discoveryItem, organizationDiscoveryExportJobPayload, bool, error) {
 	workspace, found, err := organizationDiscoveryCurrentWorkspace(app, payload)
 	if err != nil || !found {
 		return nil, payload, !found, err
 	}
 	payload.WorkspaceID, payload.WorkspaceName = workspace.ID, workspace.Name
-	items, rawCount, after, err := readOrganizationDiscoveryCandidates(app, payload, workspace)
+	items, rawCount, after, unread, err := readOrganizationDiscoveryCandidates(app, payload, workspace, doing)
+	if err == nil {
+		items, unread, err = organizationDiscoveryKeptByHold(app, payload.Filter.LegalHoldID, workspace.ID, items, unread)
+	}
 	if err != nil {
 		return nil, payload, false, err
 	}
+	if err := nameDiscoveryAuthors(app, items); err != nil {
+		return nil, payload, false, err
+	}
+	payload.Unread = payload.Unread.with(unread)
 	if rawCount == leafen.OrganizationDiscoveryItemsPerTurn {
 		payload.EntityCursor = after
 		return items, payload, false, nil
@@ -140,9 +149,12 @@ func organizationDiscoveryCurrentWorkspace(
 		if payload.WorkspaceIndex >= len(payload.Filter.WorkspaceIDs) {
 			return row, false, nil
 		}
+		// One being deleted has its row to the last, with less in it all the
+		// while: it is in the organization no more.
 		err := app.DB().NewQuery(`
 			SELECT [[id]],[[name]] FROM {{leafen_workspaces}}
 			WHERE [[id]]={:workspaceId} AND [[organization]]={:organizationId}
+				AND NOT EXISTS (SELECT 1 FROM {{leafen_workspace_deletion_jobs}} WHERE [[workspace_id]]={:workspaceId})
 		`).Bind(dbx.Params{
 			"workspaceId":    payload.Filter.WorkspaceIDs[payload.WorkspaceIndex],
 			"organizationId": payload.OrganizationID,
@@ -155,9 +167,10 @@ func organizationDiscoveryCurrentWorkspace(
 	err := app.DB().NewQuery(`
 		SELECT [[id]],[[name]] FROM {{leafen_workspaces}}
 		WHERE [[organization]]={:organizationId} AND [[id]]>{:after}
+			AND ({:legalHoldId}='' OR ` + organizationDiscoveryHoldReachesWorkspaceSQL + `)
 		ORDER BY [[id]] LIMIT 1
 	`).Bind(dbx.Params{
-		"organizationId": payload.OrganizationID, "after": payload.WorkspaceAfter,
+		"organizationId": payload.OrganizationID, "after": payload.WorkspaceAfter, "legalHoldId": payload.Filter.LegalHoldID,
 	}).One(&row)
 	if errors.Is(err, sql.ErrNoRows) {
 		return row, false, nil
@@ -169,21 +182,25 @@ func readOrganizationDiscoveryCandidates(
 	app core.App,
 	payload organizationDiscoveryExportJobPayload,
 	workspace organizationDiscoveryWorkspace,
-) ([]discoveryItem, int, string, error) {
+	doing organizationDiscoveryNow,
+) (items []discoveryItem, read int, after string, unread []discoveryItem, err error) {
 	switch payload.Entity {
 	case organizationDiscoveryEntityPages:
-		return readOrganizationDiscoveryPages(app, payload, workspace)
+		items, read, after, err = readOrganizationDiscoveryPages(app, payload, workspace, doing)
 	case organizationDiscoveryEntityBlocks:
-		return readOrganizationDiscoveryBlocks(app, payload, workspace)
+		items, read, after, unread, err = readOrganizationDiscoveryBlocks(app, payload, workspace, doing)
 	case organizationDiscoveryEntityComments:
-		return readOrganizationDiscoveryComments(app, payload, workspace)
+		items, read, after, err = readOrganizationDiscoveryComments(app, payload, workspace, doing)
+	case organizationDiscoveryEntityHeldComments:
+		items, read, after, err = readOrganizationDiscoveryHeldComments(app, payload, workspace, doing)
 	case organizationDiscoveryEntityFiles:
-		return readOrganizationDiscoveryFiles(app, payload, workspace)
+		items, read, after, err = readOrganizationDiscoveryFiles(app, payload, workspace, doing)
 	case organizationDiscoveryEntityVersions:
-		return readOrganizationDiscoveryVersions(app, payload, workspace)
+		items, read, after, err = readOrganizationDiscoveryVersions(app, payload, workspace, doing)
 	default:
-		return nil, 0, "", errOrganizationDiscoveryUnavailable
+		err = errOrganizationDiscoveryUnavailable
 	}
+	return items, read, after, unread, err
 }
 
 // readOrganizationDiscoveryPages reads the workspace's pages after the
@@ -196,9 +213,9 @@ func readOrganizationDiscoveryCandidates(
 // itself, or under a page or database item that went there — a row on its
 // own or with its database, a sub-page with the page holding it.
 func readOrganizationDiscoveryPages(
-	app core.App, payload organizationDiscoveryExportJobPayload, workspace organizationDiscoveryWorkspace,
+	app core.App, payload organizationDiscoveryExportJobPayload, workspace organizationDiscoveryWorkspace, doing organizationDiscoveryNow,
 ) ([]discoveryItem, int, string, error) {
-	rows := []organizationDiscoveryPageCandidate{}
+	rows, params := []organizationDiscoveryPageCandidate{}, discoveryCandidateParams(payload, workspace)
 	err := app.DB().NewQuery(`
 		SELECT [[page]].[[id]],[[page]].[[title]],[[page]].[[content]],
 			` + leafen.PageInTrashPathSQL("[[page]].[[id]]") + ` AS [[in_trash]],
@@ -206,9 +223,9 @@ func readOrganizationDiscoveryPages(
 			[[page]].[[created_by]],[[page]].[[last_edited_by]],[[page]].[[created]],[[page]].[[updated]]
 		FROM {{leafen_pages}} [[page]]
 		WHERE [[page]].[[workspace]]={:workspaceId} AND [[page]].[[id]]>{:after}
-			AND NOT [[page]].[[database_template]]
+			AND NOT [[page]].[[database_template]]` + doing.onFound("[[page]].[[id]]", params) + `
 		ORDER BY [[page]].[[id]] LIMIT {:limit}
-	`).Bind(discoveryCandidateParams(payload, workspace)).All(&rows)
+	`).Bind(params).All(&rows)
 	if err != nil {
 		return nil, 0, "", err
 	}
@@ -222,23 +239,33 @@ func readOrganizationDiscoveryPages(
 	if err != nil {
 		return nil, 0, "", err
 	}
+	deleted, err := organizationDiscoveryPagesDeletedForGood(app, workspace.ID, rows)
+	if err != nil {
+		return nil, 0, "", err
+	}
 	items := make([]discoveryItem, 0, len(rows))
 	for _, row := range rows {
 		if !payload.Filter.IncludeTrashed && row.InTrash {
 			continue
 		}
 		content := map[string]any{"title": row.Title, "kind": "page", "inTrash": row.InTrash, "body": row.Content}
+		maps.Copy(content, deleted[row.ID])
 		if properties, kept := values[row.ID]; kept {
 			content["properties"] = properties
+		}
+		authors, err := leafen.PageAuthors(app, row.ID, row.CreatedBy, row.LastEditedBy, row.Updated)
+		if err != nil {
+			return nil, 0, "", err
 		}
 		item := discoveryItem{
 			Type: "page", ID: row.ID, OrganizationID: payload.OrganizationID,
 			WorkspaceID: workspace.ID, WorkspaceName: workspace.Name, PageID: row.ID,
 			CustodianUserIDs: discoveryCustodians(row.CreatedBy, row.LastEditedBy),
 			CreatedAt:        discoveryDateTime(row.Created), UpdatedAt: discoveryDateTime(row.Updated),
-			Content: content,
+			discoveryAuthors: discoveryAuthorsOf(authors, discoveryDateTime(row.Updated)),
+			Content:          content,
 		}
-		if organizationDiscoveryMatches(item, payload.Filter) {
+		if doing.takes(&item, payload.Filter) {
 			items = append(items, item)
 		}
 	}
@@ -251,15 +278,17 @@ func readOrganizationDiscoveryPages(
 // the item, as a comment item names it. A file on pages only in the trash is
 // in the trash with them (leafen.FileReferenceInTrashPathSQL): left out
 // unless the trash is asked for, and otherwise named by a page out of it. A
-// file no page uses is in no trash.
+// file no page uses is in no trash. Of pages taken whole, a file is named by
+// one of them.
 func readOrganizationDiscoveryFiles(
-	app core.App, payload organizationDiscoveryExportJobPayload, workspace organizationDiscoveryWorkspace,
+	app core.App, payload organizationDiscoveryExportJobPayload, workspace organizationDiscoveryWorkspace, doing organizationDiscoveryNow,
 ) ([]discoveryItem, int, string, error) {
-	rows := []organizationDiscoveryFileCandidate{}
+	rows, params := []organizationDiscoveryFileCandidate{}, discoveryCandidateParams(payload, workspace)
+	shown := leafen.FileReferenceShownPageSQL("[[reference]]")
 	err := app.DB().NewQuery(`
-		SELECT [[file]].[[id]],COALESCE(MIN(CASE WHEN {:includeTrashed}=1
-				OR NOT ` + leafen.FileReferenceInTrashPathSQL("[[reference]]") + `
-				THEN ` + leafen.FileReferenceShownPageSQL("[[reference]]") + ` END), '') AS [[named_page_id]],
+		SELECT [[file]].[[id]],COALESCE(MIN(CASE WHEN ({:includeTrashed}=1
+				OR NOT ` + leafen.FileReferenceInTrashPathSQL("[[reference]]") + `)` + doing.onFound(shown, params) + `
+				THEN ` + shown + ` END), '') AS [[named_page_id]],
 			[[file]].[[original_name]],[[file]].[[content_type]],[[file]].[[size]],
 			[[file]].[[created_by]],[[file]].[[created]],[[file]].[[updated]]
 		FROM {{leafen_files}} [[file]]
@@ -269,7 +298,7 @@ func readOrganizationDiscoveryFiles(
 		GROUP BY [[file]].[[id]]
 		HAVING {:includeTrashed}=1 OR COUNT([[reference]].[[file_id]])=0 OR [[named_page_id]]!=''
 		ORDER BY [[file]].[[id]] LIMIT {:limit}
-	`).Bind(discoveryCandidateParams(payload, workspace)).All(&rows)
+	`).Bind(params).All(&rows)
 	if err != nil {
 		return nil, 0, "", err
 	}
@@ -284,7 +313,7 @@ func readOrganizationDiscoveryFiles(
 				"name": row.Name, "contentType": row.ContentType, "size": row.Size, "status": "ready",
 			},
 		}
-		if organizationDiscoveryMatches(item, payload.Filter) {
+		if doing.takes(&item, payload.Filter) {
 			items = append(items, item)
 		}
 	}
@@ -349,20 +378,6 @@ func discoveryJSONValue(value string) any {
 }
 
 func discoveryLastPageID(rows []organizationDiscoveryPageCandidate) string {
-	if len(rows) == 0 {
-		return ""
-	}
-	return rows[len(rows)-1].ID
-}
-
-func discoveryLastBlockID(rows []organizationDiscoveryBlockCandidate) string {
-	if len(rows) == 0 {
-		return ""
-	}
-	return rows[len(rows)-1].ID
-}
-
-func discoveryLastCommentID(rows []organizationDiscoveryCommentCandidate) string {
 	if len(rows) == 0 {
 		return ""
 	}

@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/sendroom"
 )
 
 // The tunnels' door (2026-10-18): the address a person came from is taken
@@ -51,6 +53,13 @@ const tunnelDoorStoreKey = "leafenTunnelDoor"
 
 var errTunnelDoorServerStopping = errors.New("the server is stopping")
 
+// entranceTransport is how this process's own proxies reach the server's port.
+var entranceTransport = func() *http.Transport {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.DialContext = sendroom.Dial
+	return transport
+}()
+
 type tunnelDoor struct {
 	once sync.Once
 	url  string
@@ -77,7 +86,7 @@ func tunnelDoorOf(app core.App, localURL string) (string, error) {
 			door.err = err
 			return
 		}
-		proxy := &httputil.ReverseProxy{FlushInterval: -1, Rewrite: func(request *httputil.ProxyRequest) {
+		proxy := &httputil.ReverseProxy{FlushInterval: -1, Transport: entranceTransport, Rewrite: func(request *httputil.ProxyRequest) {
 			request.SetURL(target)
 			request.Out.Host = request.In.Host
 			client := net.ParseIP(strings.TrimSpace(request.In.Header.Get("Cf-Connecting-Ip")))
@@ -96,7 +105,7 @@ func tunnelDoorOf(app core.App, localURL string) (string, error) {
 		if !serverBackgroundOf(app).run("tunnels' door", func(ctx context.Context) {
 			stop := context.AfterFunc(ctx, func() { _ = server.Close() })
 			defer stop()
-			_ = server.Serve(listener)
+			_ = server.Serve(sendroom.Keep(listener))
 		}) {
 			_ = listener.Close()
 			door.err = errTunnelDoorServerStopping
@@ -105,6 +114,26 @@ func tunnelDoorOf(app core.App, localURL string) (string, error) {
 		door.url = "http://" + listener.Addr().String()
 	})
 	return door.url, door.err
+}
+
+// onlyAtName answers what is asked of a name alone, by whichever port, and
+// turns the rest away: the device's certificate stands for that one name, so
+// no one opens it at another, and a request naming another would have the
+// server take it for one made there. The other ways in keep whatever name they
+// are asked by, as an administrator's certificate or tunnel may serve more
+// than one of theirs.
+func onlyAtName(name string, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		asked := request.Host
+		if host, _, err := net.SplitHostPort(asked); err == nil {
+			asked = host
+		}
+		if !strings.EqualFold(strings.TrimSuffix(asked, "."), name) {
+			http.Error(writer, "This server isn't at that name.", http.StatusMisdirectedRequest)
+			return
+		}
+		next.ServeHTTP(writer, request)
+	})
 }
 
 func tunnelDoorPort(target *url.URL) int {

@@ -10,7 +10,6 @@ import { popoverAnchorOf, popoverPlacementStyle, popoverRectOf, usePopoverPlacem
 import { styles } from "./sidebarStyles";
 import { NativePickerOption, useNativeAutocomplete } from "@/lib/nativeAutocomplete";
 import { offeredFor, type FoundFor } from "../../../../shared-web/src/foundFor";
-import { plainTitleOf } from "@/lib/closedMentions";
 import { dataSourceDisplayTitle } from "@/components/editor/databaseTitles";
 import { sidebarDatabasePlace } from "@/lib/pagePath";
 import { SOURCES_TO_BUILD_ON } from "@/lib/starterDatabaseSources";
@@ -33,7 +32,7 @@ const LISTED = 20;
  * "데이터베이스 보기" and "출처" list them.
  */
 function pickerSourceName(source: DatabaseContainerSource) {
-  return dataSourceDisplayTitle(plainTitleOf(source), source.sourceTitles?.length ?? 1);
+  return dataSourceDisplayTitle(source, source.sourceTitles?.length ?? 1);
 }
 
 /**

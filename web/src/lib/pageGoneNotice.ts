@@ -12,7 +12,7 @@ import { joinSentences } from "./sentenceGap";
 import { pageLinesOf, unsentPageLines } from "./unsentPageLines";
 import { copyWrittenWords, copyWrittenWordsAction, wordsTypedIn } from "./writtenWordsCopy";
 import { forgetYgoRecoveryPage, listYgoRecoveryUnsentPages } from "./ygoRecoveryLog";
-import { forgetRefusedBlocks } from "./ygoRecoveryRefusedBlocks";
+import { forgetRefusedBlocks, noteMadeInMovedWorkspace } from "./ygoRecoveryRefusedBlocks";
 
 // What the person wrote on a page while away from the server, the page
 // meanwhile deleted for good elsewhere, or closed to them: the server takes
@@ -36,15 +36,16 @@ export function pageGoneAnswer(error: unknown): boolean {
   return status === 403 || status === 404;
 }
 
-/** Whether the server says a page still there takes no edits of this person's now, no operation holding it for a while. */
-export function pageTakesNoEdits(session: Session, pageId: string): Promise<boolean> {
+/** Why a page still there takes no edits of this person's: theirs to read alone, or its workspace moved to another server; "" for one that does, or that an operation holds for a while. */
+export function pageTakesNoEdits(session: Session, pageId: string): Promise<"closed" | "moved" | ""> {
   return request<PageActionAccess>(`/pages/${encodeURIComponent(pageId)}?accessOnly=1`, {}, session)
-    .then((access) => access.canEdit === false && !access.busy, () => false);
+    .then((access) => access.canEdit !== false ? "" : access.busy === "workspaceMoved" ? "moved" : access.busy ? "" : "closed", () => "");
 }
 
-// `why` for a page that is there: one that takes no edits, or one that refused the blocks named in `blocks` alone.
-type Left = { words: Map<string, string>; lines: string[]; through: number; why?: "closed" | "refused"; blocks?: readonly string[] };
-const SAID = { closed: "syncStatusBadge:pageClosedText", refused: "syncStatusBadge:pageRefusedText" } as const;
+// `why` for a page that wasn't deleted: one that takes no edits, one that refused the blocks named in `blocks` alone,
+// or one whose workspace moved to another server before what was written reached it.
+type Left = { words: Map<string, string>; lines: string[]; title?: string; through: number; why?: "closed" | "refused" | "moved"; blocks?: readonly string[] };
+const SAID = { closed: "syncStatusBadge:pageClosedText", refused: "syncStatusBadge:pageRefusedText", moved: "syncStatusBadge:pageMovedText" } as const;
 
 // What is told of, by page, of the account it was written with.
 const left = new Map<string, Left>();
@@ -84,11 +85,21 @@ function tell() {
   const line = startOf(wordsOf(pages[0])[0]);
   const held = pages.every((page) => page.words.size === 0);
   shown = joinSentences([
-    pages.length > 1 ? i18next.t("syncStatusBadge:pagesGoneText", { count: pages.length, line })
+    pages.length > 1 ? i18next.t(pages.every(({ why }) => why === "moved") ? "syncStatusBadge:pagesMovedText" : "syncStatusBadge:pagesGoneText", { count: pages.length, line })
       : i18next.t(pages[0].why ? SAID[pages[0].why] : "syncStatusBadge:pageGoneText", { line }),
     i18next.t(held ? "syncStatusBadge:pageGoneTextKept" : "syncStatusBadge:pageGoneTextCopyFirst"),
   ]);
   stack.notify(shown, "error", copyWrittenWordsAction(() => { void copy(userId); }));
+}
+
+// Who shows a page whose text is told of, by page: copied, it goes from there too.
+const copiedHeard = new Map<string, Set<() => void>>();
+
+/** Hears that a page's text told of was copied, and its copy here let go. */
+export function onPageTextCopied(pageId: string, heard: () => void): () => void {
+  const hearing = copiedHeard.get(pageId) ?? new Set();
+  copiedHeard.set(pageId, hearing.add(heard));
+  return () => { if (hearing.delete(heard) && !hearing.size && copiedHeard.get(pageId) === hearing) copiedHeard.delete(pageId); };
 }
 
 async function copy(userId: string) {
@@ -105,20 +116,47 @@ async function copy(userId: string) {
     }
     // Copied, its text needs no place here; written in again since, it is told of again.
     const now = await listYgoRecoveryUnsentPages(userId).catch(() => []);
-    if (now.some((unsent) => unsent.pageId === pageId && unsent.through === page.through)) await forgetYgoRecoveryPage(userId, pageId).catch(() => undefined);
+    if (!now.some((unsent) => unsent.pageId === pageId && unsent.through === page.through)) continue;
+    await forgetYgoRecoveryPage(userId, pageId).catch(() => undefined);
+    for (const heard of [...copiedHeard.get(pageId) ?? []]) heard();
   }
 }
 
 /**
  * Tells of the text a page's copy here keeps, the server having answered that
- * the page isn't there for this person, or — `closed` — takes none of it.
+ * the page isn't there for this person, or — `why` — takes none of it; under
+ * its `title`, for a page made here that no server has. False when none of
+ * it is a line of theirs to tell of.
  */
-export async function tellPageTextGone(session: Session, pageId: string, closed = false): Promise<void> {
+export async function tellPageTextGone(session: Session, pageId: string, why?: "closed" | "moved", title = ""): Promise<boolean> {
   const userId = session.user.id;
-  if (pageDeletedHere(userId, pageId)) return void await forgetYgoRecoveryPage(userId, pageId);
+  if (pageDeletedHere(userId, pageId)) {
+    await forgetYgoRecoveryPage(userId, pageId);
+    return false;
+  }
   const { lines, through } = await unsentPageLines(userId, pageId);
-  if (!lines.length) return;
-  Object.assign(leftOn(userId, pageId), { lines: lines.map(({ text }) => text), through, why: closed ? "closed" : undefined, blocks: undefined });
+  if (!lines.length) return false;
+  Object.assign(leftOn(userId, pageId), { lines: [title, ...lines.map(({ text }) => text)], through, why, blocks: undefined });
+  tellSoon();
+  return true;
+}
+
+/**
+ * Tells of what a change refused for its workspace's move to another server
+ * wrote, beside the page's text here that no server has: it isn't on the new
+ * one, as the workspace went before it. A page made here (`made`) is nowhere.
+ */
+export async function tellChangeOfMovedPage(session: Session, pageId: string, written: unknown, made: boolean): Promise<void> {
+  const userId = session.user.id, words = wordsTypedIn(written);
+  const kept = made && await noteMadeInMovedWorkspace(userId, pageId, words.get("title") ?? "").catch(() => false);
+  const { lines, through } = await unsentPageLines(userId, pageId).catch(() => ({ lines: [], through: 0 }));
+  if (!lines.length && !words.size) return;
+  // Its title kept beside its text, the page's notice says it is kept here till it is copied.
+  const title = kept && lines.length ? words.get("title") ?? "" : "";
+  if (title) words.delete("title");
+  const page = leftOn(userId, pageId);
+  for (const [key, word] of words) page.words.set(key, word);
+  Object.assign(page, { lines: [title || page.title || "", ...lines.map(({ text }) => text)], title: title || page.title, through, why: "moved", blocks: undefined });
   tellSoon();
 }
 

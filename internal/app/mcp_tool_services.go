@@ -242,6 +242,12 @@ func callMCPServiceTool(ctx context.Context, app core.App, authority mcpAuthorit
 		return nil, fmt.Errorf("this connection reaches %s here, and a tool that changes things in %s needs content. %s",
 			userKeyScopeNames[authority.Scope], key, mcpConnectionWiden(authority))
 	}
+	// Another service hears whatever the call says: after reading what came
+	// from outside its person is asked first, and a yes is to this tool there
+	// for whoever it names (mcp_outside_words.go).
+	if err := toolGoesOutside(ctx, app, authority, goesToService(service, tool, input.Arguments)); err != nil {
+		return nil, err
+	}
 	// A tool its person has ask first — by Leafen's rule, one that may
 	// destroy something — waits for their yes, asked inside their
 	// conversation with the agent (person_ask.go).
@@ -255,7 +261,10 @@ func callMCPServiceTool(ctx context.Context, app core.App, authority mcpAuthorit
 	}
 	if asks {
 		inputHash, canonical := mcpServiceInputHash(service.ID, tool.Name, input.Arguments)
-		ask := mcpServiceAsk(app, authority, service, tool, canonical)
+		ask, err := sayToolPlaces(app, authority, mcpServiceAsk(app, authority, service, tool, canonical), []byte(canonical))
+		if err != nil {
+			return nil, err
+		}
 		outcome, err := askPerson(mcpApprovalRequests{app: app, authority: authority, serviceID: service.ID, tool: tool.Name,
 			inputHash: inputHash, preview: canonical}, personAskCall{PassedOn: input.Approval}, ask)
 		switch {

@@ -124,7 +124,7 @@ func listAppPasswords(ctx context.Context, app core.App, userID, origin string) 
 
 // createAppPassword makes a password for an app the person may use in an
 // organization, answering it this once.
-func createAppPassword(app core.App, userID, installID, tenancyKey, name string) (appPasswordWire, string, error) {
+func createAppPassword(app core.App, userID, installID, tenancyKey, name string, by letInBy) (appPasswordWire, string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || utf8.RuneCountInString(name) > appPasswordNameMaxRunes || strings.ContainsAny(name, "\r\n") {
 		return appPasswordWire{}, "", errAppPasswordInvalid
@@ -160,7 +160,13 @@ func createAppPassword(app core.App, userID, installID, tenancyKey, name string)
 			"id": created.ID, "install_id": installID, "tenancy_key": tenancyKey, "user_id": userID, "name": name,
 			"secret_hash": appPasswordHash(secret), "hint": created.Hint, "created_at": created.CreatedAt,
 		}).Execute()
-		return err
+		if err != nil {
+			return err
+		}
+		if err := by.note(tx, appPasswordsTable, created.ID, userID); err != nil {
+			return err
+		}
+		return goesOutside(tx, goesToKey(keySaysPassword, installID+"/"+tenancyKey, name))
 	})
 	if err != nil {
 		return appPasswordWire{}, "", err

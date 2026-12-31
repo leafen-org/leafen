@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { PlatformAskedKind } from "./platformAsks.generated";
 import type { PlatformAskedLine } from "./platformAskedApi";
 import { askedSentences, HEADS, headOf } from "./PlatformAppAsks";
+import { reachesAnyone } from "./PlatformAppSends";
 import own from "./PlatformAppReview.module.css";
 import styles from "./AdministratorApps.module.css";
 
@@ -37,10 +38,12 @@ export function PlatformAppSummary({ asks, update, guestsBelow, onDetails }: {
     const of = lines.filter((line) => headOf(line) === head);
     const allowed = of.filter((line) => ALLOWED.includes(line.kind));
     // What only a box below opens is told there, one by one; of its links with other apps, the way out they are is.
-    // Reading addresses of http has the box of reading the web, and is no way of its own.
+    // Reading addresses of http has the box of reading the web, and is no way of its own; nor is what it writes where a place stands open.
     const boxed = of.filter((line) => line.kind !== "links" && !allowed.includes(line) && line.items.every((item) => item.stands === "boxed"));
+    const ways = boxed.filter((line) => line.kind !== "webHttp" && line.kind !== "standsOpen");
     const said: ReactNode[] = [
-      ...(boxed.length ? [<span key="boxed" data-platform-app-review-ask={boxed.map((line) => line.kind).join(" ")}>{t("apps.platform.askBoxedBelow", { count: boxed.filter((line) => line.kind !== "webHttp").length })}</span>] : []),
+      ...(ways.length ? [<span key="boxed" data-platform-app-review-ask={boxed.map((line) => line.kind).join(" ")}>
+        {t(head !== "out" ? "apps.platform.askBoxedData" : ways.every(reachesAnyone) ? "apps.platform.askBoxedBelow" : "apps.platform.askBoxedOut", { count: ways.length })}</span>] : []),
       ...(allowed.length ? [<span key="allowed" data-platform-app-review-ask={allowed.map((line) => line.kind).join(" ")}>
         {t(guestsBelow ? "apps.platform.askGuestsBelow" : "apps.platform.askGuestsLater")}</span>] : []),
       ...of.filter((line) => !allowed.includes(line) && !boxed.includes(line)).flatMap((line) =>

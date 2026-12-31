@@ -13,36 +13,35 @@
 // What a format fills a cell's width with ("* " between an accounting format's sign and its amount) is said once, the
 // words having no width to fill: "₩ (1,000.12)". SheetJS leaves it out.
 
-/** A locale to ask the browser about: the United States' for one it holds nothing of. */
-export function askable(locale) {
-  try {
-    return Intl.DateTimeFormat.supportedLocalesOf(locale).length ? locale : "en-US";
-  } catch {
-    return "en-US";
-  }
-}
+import { askable, isNumbered, numberedFormat, shortDateOf } from "./light-numbered-formats.js";
+
+export { askable };
 
 const quoted = /"[^"]*"|\\.|\[[^\]]*\]/gu;
 
-/**
- * The short date a locale writes a day in, where the page doesn't say it: in figures in its order, the year whole, a
- * day or month in two where it writes one so, without the full stop a Korean date ends with ("dd.mm.yyyy", "yyyy. m. d").
- */
-function shortDateOf(locale) {
-  let parts = [];
-  try {
-    parts = new Intl.DateTimeFormat(askable(locale), { dateStyle: "short", timeZone: "UTC", calendar: "gregory", numberingSystem: "latn" }).formatToParts(Date.UTC(2008, 0, 5));
-  } catch {
-    return "m/d/yyyy";
-  }
-  const codes = parts.map(({ type, value }) => ({ year: "yyyy", month: value.length > 1 ? "mm" : "m", day: value.length > 1 ? "dd" : "d" })[type] ?? (type === "literal" ? value : ""));
-  while (codes.length && !/[ymd]/u.test(codes[codes.length - 1])) codes.pop();
-  return codes.join("") || "m/d/yyyy";
+// SheetJS's own of the numbers whose format the file doesn't say.
+const SHEETJS_56 = '"上午/下午 "hh"時"mm"分"ss"秒 "';
+/** Whether a cell's format is one the file names by its number alone and each region shows as its own (light-numbered-formats.js). */
+export function isNumberedIn(book, cell) {
+  const id = book.Styles?.CellXf?.[cell.xf ?? 0]?.numFmtId ?? 0;
+  if (!isNumbered(id)) return false;
+  const said = book.Styles.NumberFmt?.[id];
+  return said === undefined || (id === 56 && said === SHEETJS_56);
 }
 
-/** A cell's number format as the file says it, "" for a plain one; formats 14 and 22 as `region` writes a day. */
+/** What such a format goes by where the page says no region: the language it speaks, a plain day being as SheetJS says it. */
+export const pageRegion = () => ({ locale: globalThis.document?.documentElement?.lang || "en", date: "m/d/yy" });
+
+/**
+ * A cell's number format as the file says it, "" for a plain one; formats 14 and 22 as `region` writes a day, and those
+ * every region has its own of as it has them, or as the page's language does without a region.
+ */
 export function formatOf(XLSX, book, cell, region) {
   const id = book.Styles?.CellXf?.[cell.xf ?? 0]?.numFmtId ?? 0;
+  if (isNumberedIn(book, cell)) {
+    const said = numberedFormat(id, region?.locale ? region : pageRegion());
+    return /^general$/iu.test(said) ? "" : said;
+  }
   if (region?.locale && (id === 14 || id === 22)) {
     const date = region.date || shortDateOf(region.locale);
     return id === 14 ? date : `${date} h:mm`;
@@ -147,7 +146,7 @@ export function wordsOf(region) {
 function inRegion(said, bare, day, words) {
   if (!day) return said.replace(/[,.]/gu, (mark) => (mark === "," ? words.group : words.decimal));
   let put = said;
-  if (/AM\/PM/iu.test(bare)) put = put.replace(/\b(?:AM|PM)\b/gu, (part) => (part === "AM" ? words.am : words.pm));
+  if (/AM\/PM/iu.test(bare)) put = put.replace(/AM(?![A-Za-z])|PM(?![A-Za-z])/gu, (part) => (part === "AM" ? words.am : words.pm));
   if (/mmm|ddd/iu.test(bare)) {
     // "May" is a month's whole name and its short one: whole where the format writes whole names.
     const whole = /m{4}(?!m)/iu.test(bare);

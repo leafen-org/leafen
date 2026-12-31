@@ -379,7 +379,6 @@ function openRoom(ticket) {
     socket.binaryType = "arraybuffer";
     const messageListeners = new Set();
     const closeListeners = new Set();
-    const pending = [];
     const encoder = new TextEncoder(), decoder = new TextDecoder();
     const frame = (message) => {
         const text = encoder.encode(message);
@@ -410,13 +409,12 @@ function openRoom(ticket) {
     return new Promise((resolve, reject) => {
         socket.onopen = () => {
             socket.send(HOLDS_NOTHING);
-            pending.splice(0).forEach((message) => socket.send(frame(message)));
             resolve({
                 send: (message) => {
-                    if (socket.readyState === WebSocket.OPEN)
-                        socket.send(frame(message));
-                    else
-                        pending.push(message);
+                    // Gone, the room hears nothing: said, not kept, or the screen would take it for sent.
+                    if (socket.readyState !== WebSocket.OPEN)
+                        throw new LeafenError("room_closed: The room is closed, so this wasn't sent.");
+                    socket.send(frame(message));
                 },
                 onMessage: (listener) => listen(messageListeners, listener),
                 onClose: (listener) => listen(closeListeners, listener),

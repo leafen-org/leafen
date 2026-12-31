@@ -27,12 +27,15 @@
   "creating": "Oppretter …",
   "restricted": "Organisasjonen din tillater bare at eiere og administratorer oppretter nye arbeidsområder med e-postdomenet ditt. Be en administrator om å invitere deg til et arbeidsområde.",
   "join": {
+    "windowTitle": "Bli med i et arbeidsområde",
+    "creationKept": "Bare eierne og administratorene i organisasjonen din kan opprette nye arbeidsområder.",
     "title": "Arbeidsområder du kan bli med i",
     "members_one": "{{count}} medlem",
     "members_other": "{{count}} medlemmer",
     "join": "Bli med",
     "joining": "Blir med …",
     "disabled": "Retningslinjene på denne serveren tillater ikke at medlemmer legges til i arbeidsområder.",
+    "closed": "Du kan ikke lenger bli med i dette arbeidsområdet via domenet i e-postadressen din.",
     "failed": "Kunne ikke bli med i arbeidsområdet. Prøv på nytt.",
     "loadFailed": "Kunne ikke laste inn arbeidsområdene du kan bli med i"
   }

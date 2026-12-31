@@ -15,6 +15,7 @@ import type { TeamspaceDialogController } from "./useTeamspaceDialog";
 import styles from "./TeamspaceMembers.module.css";
 import { ReadFailed } from "@/components/ReadFailed";
 import { nameInitial } from "@/lib/nameInitial";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * A teamspace's members, its "멤버" tab: a search, "멤버 추가" opening the
@@ -55,10 +56,13 @@ export function TeamspaceMembersView({ controller, initialInvite = false, onLeav
   const ownerCount = members.filter((member) => member.role === "owner").length || selected.summary.ownerCount;
   // No one leaves a default teamspace, and a teamspace keeps an owner (the server's refusals): "제거"
   // and the last owner's "팀스페이스 멤버" stay dimmed, saying why beside them — on the only owner's
-  // own row, in a default teamspace or another, that another owner is needed first.
+  // own row, in a default teamspace or another, that another owner is needed first. A restricted
+  // member is in a default one by their row alone, and goes with it.
   const lastOwner = (member: TeamspaceMember) => member.role === "owner" && ownerCount < 2;
+  const optionOf = (member: TeamspaceMember) => controller.named.find((item) => item.principalType === member.principalType
+    && item.principalId === member.principalId);
   const removeLocked = (member: TeamspaceMember, you: boolean) => lastOwner(member) && you ? t("manageSection.leaveOnlyOwner")
-    : selected.isDefault ? t("memberList.removeDefault") : lastOwner(member) ? t("error.lastOwner") : undefined;
+    : selected.isDefault && !optionOf(member)?.restricted ? t("memberList.removeDefault") : lastOwner(member) ? t("error.lastOwner") : undefined;
   const demoteLocked = (member: TeamspaceMember, you: boolean) => !lastOwner(member) ? undefined
     : t(you ? "memberList.demoteOnlyOwner" : "error.lastOwner");
   const normalized = query.trim().toLocaleLowerCase();
@@ -119,8 +123,7 @@ export function TeamspaceMembersView({ controller, initialInvite = false, onLeav
           const label = controller.memberLabel(member);
           const you = member.principalType === "user" && member.principalId === controller.currentUserId;
           // The name, "(나)", the workspace owner's or a restricted member's badge, the email under it.
-          const option = controller.named.find((item) => item.principalType === member.principalType
-            && item.principalId === member.principalId);
+          const option = optionOf(member);
           return (
             <div key={member.id} className={styles.row} role="row" data-teamspace-member={member.principalId}>
               <span className={styles.person} role="cell">
@@ -129,14 +132,14 @@ export function TeamspaceMembersView({ controller, initialInvite = false, onLeav
                   : <span className={styles.avatar} aria-hidden="true">{nameInitial(label)}</span>}
                 <span className={styles.personText}>
                   <span className={styles.personName}>
-                    <span className={styles.personLabel}>
+                    <span className={styles.personLabel} {...ownWords()}>
                       <span>{label}</span>
-                      {you ? <SelfMark className={styles.youMark} text={t("memberList.youMark")} /> : null}
+                      {you ? <>{" "}<SelfMark className={styles.youMark} text={t("memberList.youMark")} /></> : null}
                     </span>
                     {option?.workspaceOwner ? <span className={styles.roleBadge}>{t("memberList.workspaceOwner")}</span> : null}
                     {option?.restricted ? <span className={styles.restrictedBadge}>{t("memberList.restricted")}</span> : null}
                   </span>
-                  {option?.email ? <span className={styles.email}>{option.email}</span> : null}
+                  {option?.email ? <span className={styles.email} {...ownWords("ltr")}>{option.email}</span> : null}
                 </span>
               </span>
               <span role="cell">

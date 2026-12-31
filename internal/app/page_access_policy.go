@@ -17,6 +17,9 @@ const (
 	pageAccessRoleNone pageAccessRole = iota
 	pageAccessRoleView
 	pageAccessRoleComment
+	// Content edit is a full-page database's: on its page, a commenter's
+	// (page_content_edit.go).
+	pageAccessRoleContentEdit
 	pageAccessRoleEdit
 	pageAccessRoleFullAccess
 )
@@ -55,6 +58,8 @@ func pageAccessRoleFromTeamspaceRole(role string) pageAccessRole {
 		return pageAccessRoleView
 	case teamspacePageRoleComment:
 		return pageAccessRoleComment
+	case publicMutationRoleContentEdit:
+		return pageAccessRoleContentEdit
 	case teamspacePageRoleEdit:
 		return pageAccessRoleEdit
 	case teamspacePageRoleFullAccess:
@@ -83,9 +88,11 @@ func effectiveTeamspacePageAccessRole(
 // anyone outside has (none in a private one, which people not added don't
 // see; an Enterprise owner joins first, Manage
 // teamspaces — privilegedTeamspaceSelfMembership). An archived one's pages
-// stay open to those in it by themselves or a group, as before: its owner
-// and a restricted member in it open and edit them; a restricted member
-// outside it is refused.
+// stay open, as they were, to those in it by themselves or a group — its
+// owner and a restricted member in it open and edit them — and to the rest of
+// the workspace where it let them in: a link into a finished work's open
+// teamspace goes on opening. A restricted member outside it is refused, and
+// so is everyone outside a private one.
 func effectiveTeamspaceRoleOnPage(
 	app core.App,
 	principalID, workspaceID, teamspaceID, pageID string,
@@ -112,7 +119,8 @@ func effectiveTeamspaceRole(
 	principalID, workspaceID, teamspaceID, pageID string, standing bool,
 ) (workspaceAuthorization, pageAccessRole, error) {
 	// Read whether or not the person sees the teamspace: one they don't see
-	// gives them nothing below unless it is archived and they are in it.
+	// gives them nothing below unless it is archived, which stays open to
+	// whom it let in.
 	authority, teamspace, decision, err := authorizeTeamspaceInvited(
 		app, principalID, workspaceID, teamspaceID, false, true,
 	)
@@ -126,9 +134,11 @@ func effectiveTeamspaceRole(
 		return workspaceAuthorization{}, pageAccessRoleNone, permissionDenied()
 	}
 	if teamspace.ArchivedAt != 0 {
-		if !standing || !archivedTeamspaceKeepsMember(decision) {
+		outside := !archivedTeamspaceKeepsMember(decision)
+		if !standing || outside && !archivedTeamspaceStaysOpen(teamspace, authority) {
 			return workspaceAuthorization{}, pageAccessRoleNone, permissionDenied()
 		}
+		decision.Joined = !outside
 		memberships, err := loadActorTeamspaceMembers(app, authority, []string{teamspace.ID})
 		if err != nil {
 			return workspaceAuthorization{}, pageAccessRoleNone, err
@@ -140,7 +150,7 @@ func effectiveTeamspaceRole(
 	}
 	// The page's own roles where its sharing sets them: its owners', its
 	// members', and everyone else's an open teamspace lets in (page_teamspace_open_role.go).
-	if pageID != "" && (decision.Joined || teamspace.ArchivedAt == 0) {
+	if pageID != "" {
 		roles, found, err := pageTeamspaceRoles(app, workspaceID, teamspaceID, pageID)
 		if err != nil {
 			return workspaceAuthorization{}, pageAccessRoleNone, err
@@ -447,7 +457,10 @@ func effectiveUserPageAccessRole(
 // by (pageSharesExist), it is none without reading the pages' shares.
 func pageShareRoleOn(app core.App, workspaceID, pageID string, pageIDs []string, principalID string) (pageAccessRole, error) {
 	app = withAccessMemo(app)
-	role, primed := primedPageShareRole(app, workspaceID, principalID, pageIDs)
+	role, primed, err := primedPageShareRole(app, workspaceID, principalID, pageID, pageIDs)
+	if err != nil {
+		return pageAccessRoleNone, err
+	}
 	if !primed {
 		shares, err := pageSharesExist(app, workspaceID, principalID)
 		if err != nil || !shares {
@@ -455,9 +468,9 @@ func pageShareRoleOn(app core.App, workspaceID, pageID string, pageIDs []string,
 		}
 		// The same pages' shares asked again in a read scope (a page read
 		// for reading, editing and commenting) are asked once.
-		key := pageShareRoleSetMemoKey{workspaceID, principalID, strings.Join(pageIDs, "\x00")}
+		key := pageShareRoleSetMemoKey{workspaceID, principalID, pageID, strings.Join(pageIDs, "\x00")}
 		if role, err = remembered(app, key, func() (int, error) {
-			return readPageShareRole(app, workspaceID, pageIDs, principalID)
+			return readPageShareRole(app, workspaceID, pageID, pageIDs, principalID)
 		}); err != nil {
 			return pageAccessRoleNone, err
 		}
@@ -473,15 +486,16 @@ func pageShareRoleOn(app core.App, workspaceID, pageID string, pageIDs []string,
 	return pageAccessRole(role), nil
 }
 
-type pageShareRoleSetMemoKey struct{ workspaceID, principalID, pageIDs string }
+type pageShareRoleSetMemoKey struct{ workspaceID, principalID, pageID, pageIDs string }
 
-// readPageShareRole is the widest role the shares of the pages give.
-func readPageShareRole(app core.App, workspaceID string, pageIDs []string, principalID string) (int, error) {
+// readPageShareRole is the widest role the shares of the pages give on the
+// page, one of them.
+func readPageShareRole(app core.App, workspaceID, pageID string, pageIDs []string, principalID string) (int, error) {
 	principals, err := loadPageSharePrincipals(app, workspaceID, principalID)
 	if err != nil {
 		return 0, err
 	}
-	params := dbx.Params{"workspaceId": workspaceID}
+	params := dbx.Params{"workspaceId": workspaceID, "pageId": pageID}
 	placeholders := make([]string, 0, len(pageIDs))
 	for index, ancestorID := range pageIDs {
 		key := fmt.Sprintf("accessPage%d", index)
@@ -492,9 +506,7 @@ func readPageShareRole(app core.App, workspaceID string, pageIDs []string, princ
 	// widest role any of them gives is theirs.
 	var role int
 	err = app.DB().NewQuery(`
-		SELECT COALESCE(MAX(CASE [[permission]].[[role]]
-			WHEN 'view' THEN 1 WHEN 'comment' THEN 2
-			WHEN 'edit' THEN 3 WHEN 'full_access' THEN 4 ELSE 0 END), 0)
+		SELECT COALESCE(MAX(` + shareRoleHereRankSQL("[[permission]]", "{:pageId}") + `), 0)
 		FROM {{leafen_page_permissions}} [[permission]]
 		INDEXED BY [[idx_leafen_page_permissions_actor_page]]
 		WHERE ` + principals.condition("[[permission]]", "workspaceId", params) + `

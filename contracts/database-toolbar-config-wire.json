@@ -148,6 +148,16 @@
       ]
     },
     {
+      "goName": "databaseToolbarTemplateLeftOutWire",
+      "tsName": "DatabaseToolbarTemplateLeftOutWire",
+      "fields": [
+        { "goName": "PropertyID", "jsonName": "propertyId", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"type\" | \"option\" | \"file\" | \"page\"" },
+        { "goName": "Reason", "jsonName": "reason", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
       "goName": "databaseToolbarTemplateMetadataWire",
       "tsName": "DatabaseToolbarTemplateMetadataWire",
       "fields": [
@@ -165,7 +175,8 @@
         { "goName": "Repeat", "jsonName": "repeat", "goType": "*databaseToolbarTemplateRepeatWire", "tsType": "DatabaseToolbarTemplateRepeatWire", "optional": true },
         { "goName": "RepeatNextRunAt", "jsonName": "repeatNextRunAt", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "RepeatPausedReason", "jsonName": "repeatPausedReason", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "HasContent", "jsonName": "hasContent", "goType": "bool", "tsType": "boolean", "optional": true, "keepsZero": true }
+        { "goName": "HasContent", "jsonName": "hasContent", "goType": "bool", "tsType": "boolean", "optional": true, "keepsZero": true },
+        { "goName": "LeftOut", "jsonName": "leftOut", "goType": "[]databaseToolbarTemplateLeftOutWire", "tsType": "DatabaseToolbarTemplateLeftOutWire[]", "optional": true }
       ]
     },
     {
@@ -262,7 +273,8 @@
         { "goName": "Icon", "jsonName": "icon", "goType": "string", "tsType": "string" },
         { "goName": "IconType", "jsonName": "iconType", "goType": "string", "tsType": "\"none\" | \"emoji\" | \"image\"" },
         { "goName": "Duplicate", "jsonName": "duplicate", "goType": "bool", "tsType": "boolean" },
-        { "goName": "CopyingDatabases", "jsonName": "copyingDatabases", "goType": "bool", "tsType": "boolean", "optional": true }
+        { "goName": "CopyingDatabases", "jsonName": "copyingDatabases", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "LeftOut", "jsonName": "leftOut", "goType": "[]databaseToolbarTemplateLeftOutWire", "tsType": "DatabaseToolbarTemplateLeftOutWire[]", "optional": true }
       ]
     },
     {
@@ -444,7 +456,7 @@
         { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string" },
         { "goName": "Config", "jsonName": "config", "goType": "json.RawMessage", "tsType": "Record<string, unknown>" },
         { "goName": "Position", "jsonName": "position", "goType": "string", "tsType": "string" },
-        { "goName": "Access", "jsonName": "access", "goType": "*graphPropertyAccess", "tsType": "{ restricted: boolean; level: string; editsProperty: boolean; variesByPerson?: boolean }", "optional": true }
+        { "goName": "Access", "jsonName": "access", "goType": "*graphPropertyAccess", "tsType": "{ restricted: boolean; level: string; editsProperty: boolean; variesByPerson?: boolean; leavesEmpty?: boolean }", "optional": true }
       ]
     },
     {

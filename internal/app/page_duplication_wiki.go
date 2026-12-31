@@ -12,6 +12,31 @@ import (
 // copy's data source was an ordinary one, its page no wiki, and its pages,
 // which sit under one another by their rows, showed under nothing.
 
+// nameDuplicatedVerificationPairs has the copies of data sources that name a
+// Verification and its Owner name the copies of those, once a copy's properties
+// are in: unnamed, a page verified in the copy was verified in its cell alone.
+// One in Deleted properties isn't copied, and is named by nothing.
+func nameDuplicatedVerificationPairs(app core.App, jobID, targetPageID string) error {
+	_, err := app.DB().NewQuery(`
+		UPDATE {{leafen_data_sources}}
+		SET [[wiki_verification_property_id]] = [[pair]].[[verification]], [[wiki_owner_property_id]] = [[pair]].[[owner]]
+		FROM (
+			SELECT [[copied]].[[target_id]] AS [[id]], [[verification]].[[target_id]] AS [[verification]],
+				COALESCE([[owner]].[[target_id]], '') AS [[owner]]
+			FROM {{leafen_page_duplication_identity_map}} AS [[copied]]
+			JOIN {{leafen_data_sources}} AS [[original]] ON [[original]].[[id]] = [[copied]].[[source_id]]
+				AND [[original]].[[wiki_verification_property_id]] != ''
+			JOIN {{leafen_page_duplication_identity_map}} AS [[verification]] ON [[verification]].[[job_id]] = [[copied]].[[job_id]]
+				AND [[verification]].[[kind]] = 'property' AND [[verification]].[[source_id]] = [[original]].[[wiki_verification_property_id]]
+			LEFT JOIN {{leafen_page_duplication_identity_map}} AS [[owner]] ON [[owner]].[[job_id]] = [[copied]].[[job_id]]
+				AND [[owner]].[[kind]] = 'property' AND [[owner]].[[source_id]] = [[original]].[[wiki_owner_property_id]]
+			WHERE [[copied]].[[job_id]] = {:jobId} AND [[copied]].[[kind]] = 'data_source'
+		) AS [[pair]]
+		WHERE {{leafen_data_sources}}.[[id]] = [[pair]].[[id]] AND {{leafen_data_sources}}.[[page_id]] = {:pageId}
+	`).Bind(dbx.Params{"jobId": jobID, "pageId": targetPageID}).Execute()
+	return err
+}
+
 // publishDuplicatedWikis marks, as the copy ends, each data source the copy
 // made of a wiki's a wiki's, its Owner and Verification properties the copies
 // of the original's, and the page holding it a wiki at a new revision, as a

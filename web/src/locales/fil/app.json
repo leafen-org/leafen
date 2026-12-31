@@ -60,12 +60,17 @@
     "textNoAddress": "Inilipat ang data ng server na ito sa ibang server. Hindi mase-save ang mga pagbabagong ginawa rito. Buksan ang Leafen sa address ng server na tumanggap ng data.",
     "open": "Buksan ang bagong server",
     "paused": "Hindi maabot ng server na ito ang lokasyon ng backup nito sa ngayon, at maaaring pumalit ang standby nito, kaya hindi ito tumatanggap ng mga pagbabago hanggang maabot ito muli.",
+    "handingOver": "Ipinapasa na ng server na ito ang trabaho nito sa standby server nito, kaya hindi ito tumatanggap ng mga pagbabago sa ngayon.",
     "standby": "Ito ay isang standby server: sinusundan nito ang ibang server at hindi tumatanggap ng sariling mga pagbabago, dahil pinapalitan ang data nito, kasama ang mga account at administrator, kapag pumalit ito.",
     "standbyOf": "Ito ang standby server ng {{address}}: hindi ito tumatanggap ng sariling mga pagbabago, dahil pinapalitan ng data ng server na iyon ang data nito, kasama ang mga account at administrator, kapag pumalit ito.",
     "openPrimary": "Buksan ang pangunahing server",
     "tookOver": "Hindi tumutugon ang server na ito, at ang standby server nitong {{address}} ang pumalit.",
     "openPair": "Magpatuloy doon",
+    "another": "Ibang Leafen server na ang nasa address na ito ngayon. Mananatili sa device na ito ang login mo at ang anumang hindi pa na-save, at kusang magpapatuloy ang lahat kapag bumalik na ang server mo.",
+    "anotherGo": "Gamitin ang server na ito",
     "workspace": "Inilipat na ang workspace na ito sa ibang server at hindi na ito tumatanggap ng mga pagbabago rito.",
+    "workspaceAt": "Inilipat ang workspace na ito sa ibang server ({{address}}) at hindi na ito tumatanggap ng mga pagbabago rito.",
+    "startScreen": "Inilipat sa ibang server ({{address}}): {{workspaces}}.",
     "workspaceSending": "Inililipat ang workspace na ito sa ibang server at hindi muna ito tumatanggap ng mga pagbabago rito."
   },
   "properAddress": {
@@ -110,6 +115,7 @@
     "formHome": "Sa ngayon, sa sarili nitong network lang (parehong opisina o tahanan) nagbubukas ang server na ito. Kahit ipadala mo ang link, walang makakabukas ng form na ito sa labas nito.",
     "appLoopback": "Sa ngayon, sa computer lang kung saan tumatakbo ang Leafen nagbubukas ang server na ito. Kahit may link, walang ibang makakapagbukas ng app na ito.",
     "appHome": "Sa ngayon, sa parehong network lang (opisina o tahanan mo) nagbubukas ang server na ito. Kahit may link, walang nasa labas nito ang makakapagbukas ng app na ito.",
+    "devicesFirst": "Mabubuksan ng mga telepono at iba pang computer ang server na ito kapag naka-on na ang access mula sa labas.",
     "askAdministrator": "Hilingin sa administrator ng server na i-on ang panlabas na access.",
     "turnOn": "I-on ang access mula sa labas",
     "keepAddress": "Magtakda ng permanenteng address"

@@ -9,12 +9,20 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px 4px;
   min-height: 31px;
   padding: 3px 6px;
 }
 .personChips {
   cursor: pointer;
+}
+/* People only shown in a table's cell — a visitor's, a locked row's — stand as the cell's own do. */
+:global([data-table-cell] [data-table-typed-value] > [data-person-value]) {
+  display: flex;
+  flex: none;
+}
+:global([data-table-cell] [data-table-typed-value] > [data-person-value] + [data-person-value]) {
+  margin-inline-start: 4px;
 }
 .personChips:focus-visible {
   background: var(--bg-hover);
@@ -510,6 +518,9 @@
 .dateGrid button[data-range][data-selected="true"] {
   background: color-mix(in srgb, var(--accent-blue-ground) 43%, transparent);
   color: var(--text-default);
+}
+.dateGrid button[data-range][data-outside="true"][data-selected="true"] {
+  color: var(--date-outside-text);
 }
 .dateGrid button[data-selected="true"],
 .dateGrid button[data-range][data-range-active="true"][data-selected="true"] {

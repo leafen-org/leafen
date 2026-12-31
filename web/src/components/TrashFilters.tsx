@@ -69,9 +69,10 @@ export function useTrashFilterChoices(kind: TrashFilterMenu | null, menuQuery: s
       api.searchOrganizationPeople(session, {
         organizationId: workspace.organizationId!, query: menuQuery.trim(), limit: MENU_RESULTS, workspaceId: workspace.id,
       }, { signal: controller.signal }).then((result) => {
-        const found = result.people.flatMap((person) => person.userId && person.userId !== me.userId
+        // The reader is first while nothing is typed, and once something is where it finds them.
+        const others = result.people.flatMap((person) => person.userId && person.userId !== me.userId
           ? [{ userId: person.userId, label: withPersonDistinction(person.userId, person.displayName || person.email || person.userId) }] : []);
-        setPeople(menuQuery.trim() ? found : [me, ...found]);
+        setPeople(!menuQuery.trim() || result.people.some((person) => person.userId === me.userId) ? [me, ...others] : others);
         lookup.settled(false);
       }, () => { if (!controller.signal.aborted) { setPeople([me]); lookup.settled(true); } });
     }, 150);
@@ -155,7 +156,7 @@ export function TrashFilterBar(source: TrashFilterSource) {
   const scope = menu?.kind === "in";
   const picker = useNativeMenu({ items: rest, open: Boolean(menu), menuRef,
     label: t(menu?.kind === "editors" ? "filters.editedBy" : menu?.kind === "in" ? "filters.in" : "filters.teamspace"),
-    keyOf: choice => choice.key, textOf: choice => choice.label, onAction: choice => choice.toggle(),
+    keyOf: choice => choice.key, textOf: choice => choice.label, onAction: choice => { choice.toggle(); setMenuQuery(""); },
     focusOnOpen: !searched, focusOwnerRef: searched ? searchRef : undefined,
     firstKey: scope ? rest[0]?.key : undefined, highlightOnOpen: scope || undefined });
   const pagesById = useMemo<Readonly<Record<string, Page>>>(() => (scope ? pagesByIdOf(source.pages) : {}), [scope, source.pages]);

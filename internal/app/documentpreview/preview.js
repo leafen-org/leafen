@@ -99,7 +99,7 @@ addEventListener("message", async (event) => {
   }
 });
 
-const tellLink = (how, link = null) => parent.postMessage({ type: "leafen:document-preview:link", how, link }, "*");
+const tellLink = (how, link = null, byKeys = false) => parent.postMessage({ type: "leafen:document-preview:link", how, link, byKeys }, "*");
 const boxOf = (at) => at && { left: at.left, top: at.top, width: at.width, height: at.height };
 
 // linksTold tells the page of what the light view says links (light-linked.js), and again of where the last one stands as
@@ -113,9 +113,13 @@ function linksTold(rule) {
     if (!keys.has(link.key)) keys.set(link.key, (made += 1));
     return { key: keys.get(link.key), to: link.to, place: link.place, at: boxOf(link.at()) };
   };
-  const tell = (how) => (link) => {
+  // What had the keys here before the page's box of a link pressed by them: the frame has them back from it, and that in it again.
+  let had = null;
+  addEventListener("focus", () => (had?.focus({ preventScroll: true }), (had = null)));
+  const tell = (how) => (link, byKeys) => {
     last = link ?? last;
-    tellLink(how, link && told(link));
+    if (byKeys) had = document.activeElement;
+    tellLink(how, link && told(link), byKeys);
   };
   const moved = () => last && tellLink("moved", told(last));
   addEventListener("scroll", moved, { capture: true, passive: true });
@@ -132,7 +136,7 @@ function linksTold(rule) {
     if (!to.startsWith("#") && !may(to)) link.removeAttribute("href");
   });
   new MutationObserver(judge).observe(light, { childList: true, subtree: true });
-  return { may, over: tell("over"), press: tell("press"), close: () => tellLink("away") };
+  return { may, over: tell("over"), press: tell("press"), follow: tell("open"), close: () => tellLink("away") };
 }
 
 // A link the browser would follow — words in a document or a slide, a PDF's — would have this frame go there, the file

@@ -30,6 +30,16 @@ func mcpActionPathValues(operation, path string) [][2]string {
 	return found
 }
 
+// mcpActionTargetValues are a request's path values, and the asking
+// connection's own where the route is about that one and names no ID.
+func mcpActionTargetValues(operation, path string, authority mcpAuthority) [][2]string {
+	values := mcpActionPathValues(operation, path)
+	if operation == "DELETE "+mcpOwnConnectionPath {
+		values = append(values, [2]string{"agentConnectionId", authority.ConnectionID})
+	}
+	return values
+}
+
 // mcpActionSharedDatabase is the database whose own sharing a kept request
 // changes, on the page's sharing route (?database=, database_share_window.go),
 // or "" for the page's.
@@ -49,7 +59,9 @@ func mcpActionSharedDatabase(operation, preview string) string {
 var mcpActionIDFields = map[string]string{"parentId": "pageId", "targetPageId": "pageId", "targetDataSourceId": "dataSourceId",
 	"destinationPageId": "pageId", "destinationTeamspaceId": "teamspaceId", "targetTeamspaceId": "teamspaceId", "defaultTeamspaceId": "teamspaceId",
 	"defaultTeamspaceIds": "teamspaceId", "replacementDefaultTeamspaceId": "teamspaceId", "workspaceGuests": "workspaceGuestId",
-	"targetUserId": "userId"}
+	"targetUserId":     "userId",
+	"add.workspaceIds": "workspaceId", "remove.workspaceIds": "workspaceId", "add.pageIds": "pageId", "remove.pageIds": "pageId",
+	"add.userIds": "userId", "remove.userIds": "userId"}
 
 // mcpActionPathName is a path value's name as the words read it: a page's
 // route's {id} is its page, and in the server's sign-in a connection is an SSO

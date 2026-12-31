@@ -22,11 +22,8 @@ leafen-drive/drive/lines.go
 This chapter shows how Leafen Drive opens, edits and saves Word, Excel,
 PowerPoint and Hangul files: the home screen of each kind, templates, the
 editor around a file, saving and the version history. It is for everyone who
-has the drive. The office is in early access, which a small orange dot before
-its name on the start screen says and a card says the first time you open it
-each day: its editors open,
-edit and save a file in its own format, and a person keeps a copy of what
-matters.
+has the drive. The editors open, edit and save a file in its own format; keep a
+copy of what matters.
 
 The editors are the office's own: Craft's WordCraft, GridCraft and DeckCraft
 for Word, Excel and PowerPoint files and rhwp for Hangul files come inside
@@ -251,6 +248,10 @@ files.
   document, and what it may be instead: **Accept** puts the likeliest in,
   another is pressed, and **Ignore** goes on to the next. The ⋮ ignores every
   one of the word or adds it to your dictionary. English alone is checked.
+- Pressed in a document, a word underlined as spelled wrong has a small card
+  over it: what it is likely to be, which a press puts in its place, **Ignore**,
+  a comment on the word, and under ⋮ your dictionary and the check of the whole
+  document, from that word on. It goes as you type on.
 - A document's **Viewing** shows its pages as they are, to read or print:
   nothing in them can be changed, what is only suggested is left out — words,
   formatting, a table's rows, the pages' size and way up —, and the toolbar
@@ -270,9 +271,12 @@ files.
 - A document's **File › Page setup** sets its paper — Letter, A4 and the other
   sizes, or one of your own —, which way it lies and its margins, in
   centimetres, or in inches where your language is the English of the United
-  States, for the whole document, the section you are in or all from where you
-  are on. **Format › Page orientation** only turns the pages, their margins
-  with them.
+  States, for the whole document, the section you are in, all from where you
+  are on, or the paragraphs you chose, which begin on a page of their own then.
+  The whole document's pages have a **Page color** as well, and **Set as
+  default** has your new documents start with these pages; the one you are in
+  changes with **OK** alone. **Format › Page orientation** only turns the
+  pages, their margins with them.
 - **Insert › Image** puts in a picture uploaded from the computer, from the
   drive, taken with the computer's **Camera** (the browser asks to use it
   first), or read from a web address (**By URL**). Leafen's server reads that
@@ -282,8 +286,13 @@ files.
   you copied goes in with ⌘V (Ctrl+V on Windows and Linux) or **Edit ›
   Paste**, over the cells in a spreadsheet.
   **Upload**, down the right of a presentation, opens the drive's pictures too.
-  In a presentation, press an empty place for a picture, as the photo album's
-  templates have, or let a picture go over one, and it takes that place's size.
+  In a presentation, press the button in the middle of an empty place for a
+  picture, as the photo album's templates have, or choose the place and press
+  Enter, or let a picture go over it, and it takes that place's size. One let go
+  over a place that has a picture goes in for that.
+- Words you select in a document, on a slide or in a Hangul file can be dragged
+  elsewhere in it with the mouse: a bar shows where they will go, and one undo
+  puts them back. On a slide they stay within their own box or cell.
 - **Right-click a picture in a document**, in its header or a text box too, for
   its size and how the text goes round it, its alt text, another picture in its
   place, a crop, a link and a caption. A chart or a shape has its alt text,
@@ -291,8 +300,9 @@ files.
 - In a spreadsheet, **Insert › Chart** puts in columns of the cells selected
   and opens the **Chart editor** beside the sheet, where the chart gets any
   other type and its title; double-click a chart, or right-click it and
-  choose **Edit chart**, to open it again. A chart, picture or shape you
-  select is copied, cut and pasted like cells, on any sheet of the file.
+  choose **Edit chart**, to open it again. Double-clicked on its title, its
+  legend, an axis or a series, it opens at that. A chart, picture or shape
+  you select is copied, cut and pasted like cells, on any sheet of the file.
   **Format › Conditional
   formatting** lists the sheet's rules, each to be changed, moved up or down
   or removed, and writes new ones — a style by a condition, a color scale or
@@ -377,7 +387,10 @@ files.
   A workbook from before Leafen 0.10.3, or one that comes in another way — an
   agent, the API, a synced folder, an import of a whole drive — has the locale
   **Not set** and stays so until someone chooses one. Its cells are shown and
-  typed in as each person's language writes them, and its formulas read and
+  typed in as each person's language writes them in English, Spanish, German,
+  French, Italian, Dutch, Portuguese, Russian, Czech, Japanese, Korean and
+  Chinese, and the American way in any other; the toolbar and **Format ›
+  Number** put in the same. Its formulas read and
   write text the American way, as they always did. Choosing one can change
   what formulas make of dates and numbers written as text; Undo and the
   version history take it back, locale and values together.
@@ -391,6 +404,11 @@ files.
   puts in a ready table from the cell chosen — event tasks, a budget, a
   tracker — with its headings, its dropdowns and their colours, and a row
   that sums where it has one.
+- With **Data › Create a filter** in a spreadsheet, the arrow of a heading
+  opens a box for its column: it sorts the filter's rows by the column or puts
+  those of a fill or text color first, and shows only the rows a condition
+  asks for or the values you tick, which you can search. What is beside the
+  filter stays where it is, and Excel opens the filter as you left it.
 - **Data › Protect sheet** in a spreadsheet keeps the sheet as it is, as Excel
   does, by a password if you give one: its locked cells take no change, and nor
   do its notes, comments, links, pictures, charts, tables and formatting rules,
@@ -407,10 +425,13 @@ files.
   shapes, arrows, callouts and equation shapes — and **Insert › Line** an
   arrow, and a **Curve**, **Polyline** or **Scribble** drawn on the slide:
   press for each point and double-press to end (a press on the first point
-  closes the shape), or drag for a scribble; Esc lets it be. **Text box**,
-  in the toolbar and in **Insert**, is drawn the same way: drag it where and
-  as large as it should be, or press once for one of a first size, and write.
-  Enter, or writing at once, puts one in the middle of the slide.
+  closes the shape), or drag for a scribble; Esc lets it be. A shape, a
+  line, an arrow, a connector and a **Text box**, in the toolbar and in
+  **Insert**, are drawn by dragging: where and as large as each should be, a
+  line from one end to the other, or press once for one of a first size.
+  **Shift** keeps a shape as wide as it is high and a line level, upright or
+  halfway between. Enter puts one in the middle of the slide, and so does
+  writing at once with the text box.
   **File › Page setup** makes the slides 4:3, 16:9 or 16:10, or a size of
   your own, in centimetres — in inches where your language is the English of
   the United States — or in another unit you pick. **Insert › Header and
@@ -455,10 +476,11 @@ files.
   likes or dislikes what others asked, and the presenter shows one question
   at a time over the slides. When the presenter stops taking questions, the
   audience can no longer ask or vote. **Tools › Q&A history** lists the sessions that
-  were and their questions. While a slideshow plays, moving the pointer brings
-  a bar with the slide before and after it, its number and **⋮**: a laser
-  pointer (**L**) and a pen (**Shift+L**), a black (**B**) or white (**W**)
-  screen, all the slides (**G**), a zoom (**Z**), and **Auto-play**, which goes
+  were and their questions. While a slideshow plays, moving the pointer in the
+  lower half of the screen brings a bar with the slide before and after it, its
+  number, which lists the slides by their titles to go to one, and **⋮**: a
+  laser pointer (**L**) and a pen (**Shift+L**), a black (**B**) or white
+  (**W**) screen, all the slides (**G**), a zoom (**Z**), and **Auto-play**, which goes
   on by itself every so many seconds, once or over and over. A slide with a
   time of its own in the file keeps it.
 - **Tools › Notification settings** chooses which of a file's comments you are
@@ -515,15 +537,21 @@ files.
 - Changes save by themselves a couple of seconds after typing stops, in the
   file's own format. The head says **Saved to Drive** only once the drive has
   them. In a spreadsheet all but the cell still being typed in is saved, and
-  that cell once it is finished. The cells entered since the last save are
-  kept on the device meanwhile: if the browser or the computer goes before
-  they are saved, the file opened again on that device has them back. If it
-  was saved elsewhere meanwhile, they go in a copy beside it instead, and a
-  band under the head says so.
-- What you typed last is kept on the device a moment after you pause, and as
-  you leave the page, a cell still being typed in with it: a page left before
-  the drive has it opens again on that device with it in, or with a copy beside
-  it where the file was saved elsewhere meanwhile.
+  that cell once it is finished. The cells entered since the last save, and the
+  bold, colors, fonts, alignment and number formats given to cells, are kept on
+  the device meanwhile: if the browser or the computer goes before they are
+  saved, the file opened again on that device has them back. If it was saved
+  elsewhere meanwhile, they go in a copy beside it instead, and a band under the
+  head says so.
+- What you type in the text of a document, on a slide or in a Hangul file is
+  kept on the device as you type it, and the file with all you changed a moment
+  after you pause and as you leave the page, a cell still being typed in with
+  it: a page left before the drive has it, or a browser, a Leafen app or a
+  computer that ended, opens the file again on that device with it in, or with a
+  copy beside it where the file was saved elsewhere meanwhile. Where someone
+  else changed the same paragraph since, the editor asks you to press where the
+  last of what you typed goes. Of a file kept shut by a password nothing is
+  kept so.
 - A file can be read before its editor has come. What you press and type
   meanwhile isn't lost: it goes in once the file can be edited, each word
   where you had pressed before typing it. Where that place can't be found
@@ -532,8 +560,10 @@ files.
   there. If you are writing the file's name or a comment as the editor comes,
   you go on writing there.
   It is kept on the device as you type, so a page closed, or the browser, the
-  Leafen app or the computer ended, before the editor came, leaves it for the
-  next time you open the file there, when it goes in first.
+  Leafen app or the computer ended, before the editor had it in the file, leaves
+  it for the next time you open the file there, when it goes in first. Over a
+  file kept shut by a password it isn't: the browser asks before the page closes
+  instead.
 - A change that couldn't be saved stays in the editor, which says why under the
   head — storage that is full, with the way to see it, a file larger than the
   server takes, an admin's setting, a file being edited elsewhere — and goes on

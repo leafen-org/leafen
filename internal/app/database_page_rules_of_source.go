@@ -16,7 +16,7 @@ func loadDatabasePageRulesOfSource(app core.App, sourceID string) ([]storedDatab
 	return writeLookup(app, databasePageRulesKey{sourceID}, func() ([]storedDatabasePageRule, error) {
 		rules := []storedDatabasePageRule{}
 		err := app.DB().NewQuery(`
-			SELECT [[id]],[[owner]],[[page_id]],[[data_source_id]],[[property_id]],[[role]],[[created_by]]
+			SELECT [[id]],[[data_source_id]],[[property_id]],[[role]],[[created_by]]
 			FROM {{leafen_database_page_rules}} WHERE [[data_source_id]]={:sourceId}
 			ORDER BY CASE [[role]] WHEN 'edit' THEN 0 WHEN 'comment' THEN 1 ELSE 2 END,[[created_at]],[[id]]
 		`).Bind(dbx.Params{"sourceId": sourceID}).All(&rules)

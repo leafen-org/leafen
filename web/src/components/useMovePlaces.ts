@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useProductPages } from "@/components/product/productPagesContext";
-import type { DialogTeamspace } from "@/components/teamspace/teamspaceDialogModel";
+import { teamspaceSecurity, type DialogTeamspace } from "@/components/teamspace/teamspaceDialogModel";
 import { createNativeTeamspaceBrowser } from "@/lib/nativeTeamspaceBrowser";
 import { canAddTeamspacePages, readWorkspaceTeamspaces } from "@/lib/workspaceTeamspaces";
 import { ownPrivatePageMovesToTop, takesPrivatePages } from "@/lib/privatePlaces";
@@ -59,6 +59,7 @@ export function useTeamspacePlaces(session: Session, workspaceId: string) {
       label: teamspace.name,
       path: t("moveToDialog:teamspace.path"),
       icon: teamspace.icon,
+      isPrivate: teamspaceSecurity(teamspace) === "private",
     })),
   ], [t, read.teamspaces]);
   const readAgain = useCallback(() => setGeneration((value) => value + 1), []);

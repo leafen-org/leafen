@@ -18,12 +18,18 @@ import (
 // file put back alone changes no epoch: its restore's record says it
 // (serviceRestoreRecord), whether the page or the command line made it.
 func serviceDataHistory(app core.App) (account.DataHistory, error) {
-	history := account.DataHistory{}
 	writers, err := scheduledBackupWritersOf(app.DataDir())
 	if err != nil {
-		return history, err
+		return account.DataHistory{}, err
 	}
+	history, err := dataRestores(app)
 	history.Servers = append([]string{writers.own}, writers.succeeded...)
+	return history, err
+}
+
+// dataRestores is that history but for whose server's it is.
+func dataRestores(app core.App) (account.DataHistory, error) {
+	history := account.DataHistory{}
 	epoch, cause, changed := "", "", int64(0)
 	if _, err := queryRow(app.DB().NewQuery(`SELECT [[epoch]], [[cause]], [[changed_at]] FROM {{leafen_data_epoch}} WHERE [[id]] = 'current'`),
 		&epoch, &cause, &changed); err != nil {
@@ -31,11 +37,17 @@ func serviceDataHistory(app core.App) (account.DataHistory, error) {
 	}
 	switch cause {
 	case dataEpochCauseRestore, dataEpochCauseUndo, dataEpochCauseReset:
-		history.Restored = append(history.Restored, account.DataRestored{Mark: epoch, At: time.UnixMilli(changed), Backup: readDataMoment(app.DataDir(), epoch)})
+		made, anew := readDataMoment(app.DataDir(), epoch)
+		history.Restored = append(history.Restored, account.DataRestored{Mark: epoch, At: time.UnixMilli(changed), Backup: made, Anew: anew,
+			Undone: cause == dataEpochCauseUndo})
 	}
-	// The last of the two is what the data is now.
+	// The last of the two is what the data is now, and it had come back before it parted.
 	if at, apart := keptApartAt(app); apart && (len(history.Restored) == 0 || at > changed) {
-		history.Restored = []account.DataRestored{{Mark: "apart@" + strconv.FormatInt(at, 10), At: time.UnixMilli(at), Apart: true}}
+		parted := account.DataRestored{Mark: "apart@" + strconv.FormatInt(at, 10), At: time.UnixMilli(at), Apart: true}
+		for _, before := range history.Restored {
+			parted.Before, parted.Undone = before.At, before.Undone
+		}
+		history.Restored = []account.DataRestored{parted}
 	}
 	for service, record := range readServiceRestores(app.DataDir()) {
 		if record.Failed {

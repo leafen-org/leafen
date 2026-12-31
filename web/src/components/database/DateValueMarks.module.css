@@ -46,3 +46,10 @@
   word-break: break-word;
   overflow-wrap: break-word;
 }
+/* On a phone's card, whose lines are shorter, it wraps between words, its lines
+   of a length: a stretch goes on after its arrow, never with one letter left
+   under it. */
+:global([data-phone="true"] [data-row-card][data-wrap="true"]) .line {
+  word-break: keep-all;
+  text-wrap: balance;
+}

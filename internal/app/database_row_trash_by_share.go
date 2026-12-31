@@ -7,6 +7,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/keptroom"
 )
 
 // One who changes a database's item by its own share alone, the database
@@ -22,6 +24,7 @@ import (
 // trasher may change by their own shares (each under one that goes), into
 // one trash event named by the row.
 func trashDatabaseRowEventByShare(app core.App, authority databaseRowPageAuthority, actorID string, now time.Time) (int, error) {
+	defer keptroom.MakingRoom()()
 	theirs, err := databaseRowTreeChangeableBy(app, actorID, authority)
 	if err != nil {
 		return 0, databaseRowTreeGone(err)

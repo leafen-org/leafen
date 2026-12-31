@@ -47,7 +47,7 @@ import styles from "./databaseSheet";
 import { viewShowsPageIcons } from "./CardTitleIcon";
 import { useDatabaseStructureLocked } from "./databaseStructureLock";
 import { makeRowThatOpens } from "./newViewRow";
-import { useViewOffersNewRows } from "./databaseArchivedRowsContext";
+import { useViewTakesNewRows } from "./databaseArchivedRowsContext";
 import { useRowDisplayTitle } from "./untitledRowName";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { PhoneCalendarMonth } from "./PhoneCalendarMonth";
@@ -55,10 +55,13 @@ import { phoneCalendarRows } from "./phoneCalendarRows";
 import { useStickyViewHeads } from "./useStickyViewHeads";
 import { ViewPropertyMissing } from "./ViewPropertyMissing";
 import { useCalendarCells, useKeptCalendarAnchor } from "./useCalendarCells";
+import { calendarCardCovers } from "./calendarStretch";
+import { useCalendarStretch } from "./useCalendarStretch";
 import { CalendarWeek, fullDateLabel, shortDateLabel, type CalendarCardLook, type CalendarWeekActions } from "./CalendarWeek";
 import { arrowAlongRow } from "@/lib/readingDirection";
 import { CardSelectionProvider, useCardSelection, type ViewRowsTrash } from "./cardSelection";
 import { copiesPlace, type CopiesPlace } from "./viewRowOrder";
+import { useChosenRowsPlace } from "./chosenRowsPlace";
 
 const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 // A card is locked as its presentation says, else as its page is.
@@ -128,7 +131,7 @@ export function CalendarView({
   // A locked database keeps its rows' dates editable but not its view and properties.
   const structureLocked = useDatabaseStructureLocked();
   // A view showing its archived rows makes no page.
-  const creates = useViewOffersNewRows() && !readOnly;
+  const creates = useViewTakesNewRows(readOnly);
   // It opens on the day it last showed in this browser, else on today: the month today's week ends in, or that week (calendarShownMonth); on its own page the head and the month's own days then follow the week scrolled to, ‹ › 오늘 still going from the anchor.
   const [anchor, setAnchor] = useKeptCalendarAnchor(snapshot.currentUserId, snapshot.view.id, (snapshot.view.config as ViewConfig | undefined)?.calendarLayout ?? "month");
   const [draggingRowId, setDraggingRowId] = useState<string | null>(null);
@@ -247,10 +250,14 @@ export function CalendarView({
     title: (row: Page) => displayTitle(row),
   }), [dateOf, dateProp, displayTitle]);
   const projected = useMemo(() => projectCalendarRows<Page>(presentation.rows, dateAdapters), [dateAdapters, presentation.rows]);
+  // Its cards' ends drag to other days where the cards move, in a locked database too: a row's date is its content.
+  const calendarId = useId(), dragKind = `calendar-card:${calendarId}`, stretchKind = `calendar-card-end:${calendarId}`;
+  const stretches = !readOnly && !datesFixed && Boolean(dateProp);
+  const stretch = useCalendarStretch({ kind: stretchKind, rows: presentation.rows, property: dateProp, movable: (rowId) => stretches && !pagesById[rowId]?.isLocked, write: writeRowDate });
   const weeks = useMemo(() => Array.from({ length: Math.ceil(cells.length / 7) }, (_, index) => {
     const days = cells.slice(index * 7, index * 7 + 7).filter((day) => showWeekends || (day.getDay() !== 0 && day.getDay() !== 6));
-    return { days, cards: layoutCalendarWeek(days.map(dateKey), presentation.rows, dateAdapters) };
-  }), [cells, dateAdapters, presentation.rows, showWeekends]);
+    return { days, cards: layoutCalendarWeek(days.map(dateKey), stretch.rows, dateAdapters) };
+  }), [cells, dateAdapters, showWeekends, stretch.rows]);
   // Each week's lines as tall as their tallest card, so a range's bar and the
   // days' own cards line up across the week; measured again as cards resize.
   const [laneHeights, setLaneHeights] = useState<Record<string, number[]>>({});
@@ -271,9 +278,9 @@ export function CalendarView({
       const lanes = (next[card.dataset.calendarWeek ?? ""] ??= []), lane = Number(card.dataset.calendarLane);
       // Its own content and 2px over and under, not the line's height it was stretched to.
       // A card is 28px at least, a name alone 21px on it.
-      // A chosen card's halo lies over it and takes no room of its own.
+      // A chosen card's halo and its ends' edges lie over it and take no room of their own.
       const content = Math.max(28, [...card.children].reduce((sum, child) => sum
-        + ((child as HTMLElement).dataset.cardChosen === undefined ? (child as HTMLElement).offsetHeight : 0), 4));
+        + ("cardChosen" in (child as HTMLElement).dataset || "calendarEdge" in (child as HTMLElement).dataset ? 0 : (child as HTMLElement).offsetHeight), 4));
       lanes[lane] = Math.max(lanes[lane] ?? 0, content);
     }
     setLaneHeights((current) => JSON.stringify(current) === JSON.stringify(next) ? current : next);
@@ -286,20 +293,22 @@ export function CalendarView({
   // Its cards are chosen as a board's are (cardSelection.tsx): a drag from its
   // days' empty room chooses those it touches, and a right press chooses the
   // card it opens the menu of.
+  const copiesAt = (ids: readonly string[]) => { const shown = presentation.rows.map(({ id }) => id); return copiesPlace([shown], ids, shown); };
   const selection = useCardSelection({ keep: snapshot.view.id, onMenu: operations.openRowContextMenuFromElement, onOpen: (rowId) => openRow(rowId),
     room: '[role="gridcell"], [role="row"]', marqueeIn: '[role="grid"]',
     onTrash: readOnly || !operations.trashRows ? undefined : (ids, going) => void operations.trashRows?.(ids, going).catch((error) => operations.onError(error, operationContext("trash"))),
     onDuplicate: readOnly || !operations.duplicateRows ? undefined : (ids) => {
-      const shown = presentation.rows.map(({ id }) => id), { rowIds, place } = copiesPlace([shown], ids, shown);
+      const { rowIds, place } = copiesAt(ids);
       return operations.duplicateRows!(rowIds, place).catch((error) => { operations.onError(error, operationContext("duplicate")); });
     } });
+  useChosenRowsPlace(selection.value.chosen, copiesAt);
   // What its weeks draw their cards with, and what their days and cards do: the
   // same functions for its life, reading its latest state (CalendarWeek).
-  const look = useMemo<CalendarCardLook>(() => ({ metaProps, presentation, pagesById, propertyValueContext, cardColor, pageIcons, cardTime }),
-    [cardColor, cardTime, metaProps, pageIcons, pagesById, presentation, propertyValueContext]);
+  const look = useMemo<CalendarCardLook>(() => ({ metaProps, presentation, pagesById, propertyValueContext, cardColor, pageIcons, cardTime, stretches }),
+    [cardColor, cardTime, metaProps, pageIcons, pagesById, presentation, propertyValueContext, stretches]);
   const acting = useRef<CalendarWeekActions | null>(null);
   const act = useMemo<CalendarWeekActions>(() => ({
-    dayRef: (key) => acting.current!.dayRef(key), cardRef: (rowId) => acting.current!.cardRef(rowId),
+    dayRef: (key) => acting.current!.dayRef(key), cardRef: (rowId) => acting.current!.cardRef(rowId), edgeRef: (key) => acting.current!.edgeRef(key),
     addOn: (day) => acting.current!.addOn(day), openRow: (rowId, mode) => acting.current!.openRow(rowId, mode),
     cardKey: (row, event) => acting.current!.cardKey(row, event), cardMenu: (rowId, event) => acting.current!.cardMenu(rowId, event),
   }), []);
@@ -329,10 +338,13 @@ export function CalendarView({
 
   function moveRowToDay(row: Page, day: Date) {
     if (readOnly || datesFixed || row.isLocked || !dateProp) return;
-    const value = shiftDateValueToDay(dateOf(row), day);
-    void runOperation(`move:${row.id}`, (context) => operations.moveRowDate(row.id, dateProp.id, value, context), undefined, true);
+    void writeRowDate(row, shiftDateValueToDay(dateOf(row), day));
     setDraggingRowId(null);
     setDragOverDay(null);
+  }
+
+  async function writeRowDate(row: Page, value: unknown) {
+    if (dateProp) await runOperation(`move:${row.id}`, (context) => operations.moveRowDate(row.id, dateProp.id, value, context), undefined, true);
   }
 
   function cardKey(row: Page, e: ReactKeyboardEvent<HTMLElement>) {
@@ -346,12 +358,10 @@ export function CalendarView({
     moveRowToDay(row, addDays(start, delta));
   }
 
-  // A card's drag within this calendar (a mouse's by the pointer's events, pointerDrag); the day it is dropped on takes the row's date, and the card dropped is chosen
-  // and stays chosen through ⌘Z, as a board's.
-  const calendarId = useId();
-  const dragKind = `calendar-card:${calendarId}`;
-  const latest = useRef({ readOnly: readOnly || datesFixed, pagesById, cells, moveRowToDay, choose: selection.choose });
-  latest.current = { readOnly: readOnly || datesFixed, pagesById, cells, moveRowToDay, choose: selection.choose };
+  // A card's drag within this calendar (a mouse's by the pointer's events, pointerDrag); the day it is dropped on takes the row's date, but one its card covers
+  // already, and the card dropped is chosen and stays chosen through ⌘Z, as a board's. A card's end dragged goes to the day it is over (useCalendarStretch).
+  const latest = useRef({ readOnly: readOnly || datesFixed, pagesById, cells, dateOf, moveRowToDay, choose: selection.choose, stretchOver: stretch.over });
+  latest.current = { readOnly: readOnly || datesFixed, pagesById, cells, dateOf, moveRowToDay, choose: selection.choose, stretchOver: stretch.over };
   const movable = (rowId: string) => !latest.current.readOnly && !latest.current.pagesById[rowId]?.isLocked;
   const cardElements = useRef(new Map<string, HTMLElement>());
   useLayoutEffect(() => {
@@ -369,24 +379,30 @@ export function CalendarView({
     element.draggable = movable(rowId);
     return () => { cleanup(); if (cardElements.current.get(rowId) === element) cardElements.current.delete(rowId); };
   });
+  const dayOf = (key: string) => latest.current.cells.find((cell) => dateKey(cell) === key);
   const dayRef = useKeyedRefs<string>((key, element) => dropTargetByPointer({
     element,
-    canDrop: ({ source }) => source.data.kind === dragKind && !latest.current.readOnly,
-    onDragEnter: () => setDragOverDay(key),
+    canDrop: ({ source }) => (source.data.kind === dragKind || source.data.kind === stretchKind) && !latest.current.readOnly,
+    onDragEnter: ({ source }) => {
+      if (source.data.kind === dragKind) return setDragOverDay(key);
+      const day = dayOf(key);
+      if (day) latest.current.stretchOver(source.data, day);
+    },
     onDragLeave: () => setDragOverDay((current) => current === key ? null : current),
     onDrop: ({ source }) => {
       setDragOverDay(null);
-      const row = latest.current.pagesById[String(source.data.id)];
-      const day = latest.current.cells.find((cell) => dateKey(cell) === key);
-      if (row && day) { latest.current.choose(row.id); latest.current.moveRowToDay(row, day); }
+      const row = latest.current.pagesById[String(source.data.id)], day = dayOf(key);
+      if (source.data.kind !== dragKind || !row || !day) return;
+      latest.current.choose(row.id);
+      if (!calendarCardCovers(latest.current.dateOf(row), day)) latest.current.moveRowToDay(row, day);
     },
   }));
 
-  acting.current = { dayRef, cardRef, addOn, openRow, cardKey,
+  acting.current = { dayRef, cardRef, edgeRef: stretch.edgeRef, addOn, openRow, cardKey,
     cardMenu: (rowId, event) => { selection.choose(rowId); operations.openRowContextMenu(rowId, event, selection.copyHere(event.currentTarget, rowId)); } };
 
   function addOn(day: Date) {
-    if (readOnly || datesFixed || !dateProp) return;
+    if (!creates || datesFixed || !dateProp) return;
     const seeds = viewFilterSeedValues(
       props,
       view,
@@ -445,7 +461,7 @@ export function CalendarView({
 
   return (
     <CardSelectionProvider value={selection.value}><div className={styles.calendar} data-layout={calendarLayout} data-wrap-titles={wrapTitles ? "true" : undefined}
-      data-card-dragging={draggingRowId ? "true" : undefined}>
+      data-card-dragging={draggingRowId || stretch.stretching ? "true" : undefined} data-card-stretching={stretch.stretching ? "true" : undefined}>
       <div className={styles.calendarToolbar} data-sticky-head="">
         <div className={styles.calendarTitle}>{title}</div>
         <div className={styles.calendarControls} data-edit-control>

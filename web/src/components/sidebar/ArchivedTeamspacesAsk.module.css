@@ -1,0 +1,60 @@
+/* The window of teamspaces archived before one stayed open: 480px and 20px in,
+   as the archive question's, each a 44px row with its icon, its name over what
+   opening it gives, and the two answers at the row's end — together under them,
+   at the end still, where the row has no room, as a phone's hasn't. */
+.overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; }
+
+.backdrop { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--modal-shade); }
+
+.window {
+  composes: inShade from "../VerticalScroller.module.css";
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(480px, 100%);
+  max-height: 100%;
+  padding: 20px;
+  border-radius: var(--modal-radius);
+  background: var(--modal-bg);
+  box-shadow: var(--shadow-modal);
+}
+
+.window h2 { margin: 0; color: var(--text-default); font-size: 17px; font-weight: 600; line-height: 22px; }
+
+.window > p { margin: 8px 0 0; color: var(--text-secondary); font-size: 14px; line-height: 20px; }
+
+.list { flex: 0 1 auto; min-height: 0; margin: 16px 0 0; padding: 0; overflow-y: auto; list-style: none; }
+
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 44px; padding-block: 6px; }
+
+.row + .row { border-block-start: 1px solid var(--border-default); }
+
+.glyph { display: flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; font-size: 18px; }
+
+.words { display: flex; flex: 1 1 160px; flex-direction: column; min-width: 0; }
+
+.name { overflow: hidden; color: var(--text-default); font-size: 14px; font-weight: 500; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+
+.gives { color: var(--text-secondary); font-size: 12px; line-height: 16px; }
+
+.answers { display: flex; flex: none; gap: 8px; margin-inline-start: auto; }
+
+.shut,
+.reopen { height: 28px; padding-inline: 10px; border-radius: 6px; font-size: 14px; font-weight: 500; }
+
+.shut { color: var(--text-secondary); }
+
+.reopen { box-shadow: inset 0 0 0 1px var(--button-outline); color: var(--text-default); }
+
+.shut:hover,
+.shut:focus-visible,
+.reopen:hover,
+.reopen:focus-visible { background: var(--bg-hover); }
+
+.shut:disabled,
+.reopen:disabled { cursor: default; opacity: 0.5; }
+
+.foot { display: flex; justify-content: flex-end; gap: 8px; margin-block-start: 16px; }
+
+/* A phone's sheet has them tall enough for a thumb. */
+:global([data-phone-window="sheet"]) :is(.shut, .reopen) { height: 36px; padding-inline: 12px; }

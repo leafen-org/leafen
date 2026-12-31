@@ -16,7 +16,7 @@
   "columns": {
     "name": "Page name",
     "creator": "Created by",
-    "source": "Source",
+    "source": "Location",
     "edited": "Last edited",
     "visited": "Last visited",
     "created": "Created",

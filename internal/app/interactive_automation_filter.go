@@ -65,6 +65,9 @@ func interactiveAutomationFilterRequest(action interactiveAutomationAction, refe
 	if json.Unmarshal(target.Filter, &group) != nil {
 		return databaseQueryRequest{}, automationRefused("target.filter is a filter group: conjunction, filters and groups")
 	}
+	if propertyID := ruleToChooseAgain(target.Filter); propertyID != "" {
+		return databaseQueryRequest{}, ruleChosenAgainRefused(propertyID)
+	}
 	if group.Conjunction == "" {
 		group.Conjunction = databaseQueryConjunctionAnd
 	}
@@ -86,6 +89,11 @@ func prepareInteractiveAutomationFilterTurn(app core.App, auth pageAuthorization
 	// clock of the person it runs as, as the screen saves its maker's zone.
 	if request.TimeZone == "" {
 		request.TimeZone = personLocation(app, auth.Workspace.PrincipalID).String()
+	}
+	if propertyID, err := ruleOfAnotherType(app, *request.FilterGroup); err != nil {
+		return nil, false, err
+	} else if propertyID != "" {
+		return nil, false, ruleChosenAgainRefused(propertyID)
 	}
 	request.Cursor = &progress.FilterCursor
 	// The database is read where it is, which may be another page.
@@ -134,7 +142,7 @@ func prepareInteractiveAutomationFilterTurn(app core.App, auth pageAuthorization
 // Confirmations and native copies have their interactive owners outside it.
 // A button's webhook ends its phase (webhookEndsTurn): the steps after it
 // wait for its first try, so a webhook that doesn't go through stops the run
-// there (interactiveAutomationFailedWebhook). A step that relates to a page an
+// there (interactiveAutomationUnsent). A step that relates to a page an
 // earlier one adds to another page begins a turn of its own: that page is
 // written after the turn that adds it.
 func planInteractiveAutomationActionTurn(app core.App, auth pageAuthorization, source interactiveAutomationSource,

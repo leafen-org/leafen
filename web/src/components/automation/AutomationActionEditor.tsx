@@ -38,6 +38,7 @@ import { editorContentEqual } from "@/components/editor/editorContentDelta";
 import { newId } from "@/lib/ids";
 import { AutomationActionCard } from "./AutomationActionCard";
 import { AutomationClosedStep } from "./AutomationClosedStep";
+import { AutomationHeldStep, heldStepOff } from "./AutomationHeldStep";
 import { AutomationActionIcon, automationMarkTip } from "./AutomationActionIcon";
 import { EditPropertyCardMark } from "./AutomationEditPropertyMark";
 import { automationVariableNamesOf, freshAutomationVariableName } from "./automationVariableNames";
@@ -61,6 +62,9 @@ export type { AutomationEditorBounds } from "./automationActionBudget";
 const ONCE_TYPES: ReadonlySet<AutomationActionType> = new Set(["send_notification", "set_page_icon", "send_email"]);
 // What a card says it lacks as soon as it does, one just added too.
 const IMMEDIATE_PROBLEMS = /\.(?:formulaType|formulaParse|relationStep)$/u;
+
+/** A property chosen from "속성 편집...", its value being asked: where its card goes, and what its window hangs from. */
+type PropertyDraft = { action: EditPropertyAutomationAction; beforeId?: string; anchor: DOMRect | null; above?: boolean };
 
 export function AutomationActionEditor({
   surface,
@@ -115,11 +119,14 @@ export function AutomationActionEditor({
   // An edit-property action being set: just added (its "←" back to the properties), or opened from its card,
   // a formula's in its formula editor alone.
   const [editing, setEditing] = useState<{ id: string; fresh: boolean; picking: boolean; formula?: boolean } | null>(null);
-  // On a desktop a property just chosen asks its value in a window under where it was asked for, and its
-  // card comes once a value is: until then the action is only this draft.
-  const [pending, setPending] = useState<{ action: EditPropertyAutomationAction; beforeId?: string; anchor: DOMRect; added: boolean; above?: boolean } | null>(null);
-  // The draft whose card a value made, before it shows as added.
-  const pendingAdded = useRef<string | null>(null);
+  // A property just chosen asks its value in a window under where it was asked for (on a phone, for a button, in a
+  // sheet), and its card comes as that closes: until then the action is only this draft.
+  const [pending, showPending] = useState<PropertyDraft | null>(null);
+  // The same as it is now, a value picked closing its window before it shows.
+  const draft = useRef<PropertyDraft | null>(null);
+  const setPending = (next: PropertyDraft | null) => { draft.current = next; showPending(next); };
+  // The card just added, till it is in sight.
+  const added = useRef<string | null>(null);
   // Where an open card's value window hangs: under the card.
   const [cardAnchor, setCardAnchor] = useState<DOMRect | null>(null);
   // A deleted property's card pressed: "속성 복원" and "작업 삭제" under it.
@@ -127,6 +134,13 @@ export function AutomationActionEditor({
   const addRef = useRef<HTMLDivElement>(null);
   const latest = useRef({ actions, onChange, readActions }); latest.current = { actions, onChange, readActions };
   const currentActions = () => latest.current.readActions?.() ?? latest.current.actions;
+  // An action just added comes into sight, its card below what the window shows.
+  useEffect(() => {
+    const card = added.current && document.querySelector(`[data-automation-action="${CSS.escape(added.current)}"]`);
+    if (!card) return;
+    added.current = null;
+    card.scrollIntoView({ block: "nearest" });
+  }, [actions]);
   const copying = useRef(new Set<string>());
   // An unfinished choice warns only on actions saved before this editor
   // opened or copied in it (copy): one just added starts gray.
@@ -150,7 +164,7 @@ export function AutomationActionEditor({
   // though its page holds databases. Its "↗ 이 페이지" and own forms are this one's.
   const ownDatabaseId = surface === "page_button" ? undefined : properties[0]?.databaseId;
   const ownDatabase = useMemo(() => databases.find(({ id }) => id === ownDatabaseId), [databases, ownDatabaseId]);
-  const targets = useAutomationTargetDatabases(actions, databases, draftContext?.workspaceId);
+  const targets = useAutomationTargetDatabases(actions, databases, properties, draftContext?.workspaceId);
   const databaseTitle = useAutomationDatabaseTitle(databases, targets.targets);
   // A step naming an add step that isn't before it reads unset; its page's database is the add step's (automationStepResults.ts).
   const view = automationStepsResolved(actions);
@@ -219,6 +233,7 @@ export function AutomationActionEditor({
     }
     const next = [...actions]; next.splice(insertion, 0, action);
     warnEarlier(actions);
+    added.current = action.id;
     onChange(next);
     setMenuOpen(false);
   }
@@ -242,13 +257,13 @@ export function AutomationActionEditor({
     && (action.type === "edit_property" ? action.propertyId === property.id
       : action.type === "edit_pages" && action.target.databaseId === property.databaseId
         && action.changes.some(change => change.propertyId === property.id))));
-  const allSet = !buttonRowDatabase && editable.length > 0 && !unset().length;
+  const allSet = editable.length > 0 && !unset().length;
   // Opening is one row, "페이지, 양식 또는 URL 열기", its card choosing which.
   const types = allowedTypes.filter(type => type !== "open_form" && type !== "open_url" && !once.has(type)
     && !(slacks && type === "send_slack") && !(allSet && type === "edit_property")).map(type => ({ type, label: t(menuLabelKey(type)) }));
   // "속성 편집..." asks its property first, on the list's own page, then opens its value.
   const propertyPage = (beforeId?: string): AutomationActionTypePage => (type, { close, back }) => type === "edit_property" && editable.length
-    ? <AutomationPropertyPick properties={buttonRowDatabase ? editable : unset()} onBack={back} onClose={close}
+    ? <AutomationPropertyPick properties={unset()} onBack={back} onClose={close}
       onPick={property => { close(); addProperty(property, beforeId); }} /> : undefined;
 
   // A button's edit or archive can aim at the row it is on, "↗ 이 페이지"; an automation's
@@ -264,58 +279,39 @@ export function AutomationActionEditor({
     const actions = currentActions();
     const insertion = beforeId ? actions.findIndex(action => action.id === beforeId) : actions.length;
     if (insertion < 0 || !allowedTypes.includes("edit_property")) return;
-    // On a button "속성 편집..." makes the card for its own row, more properties to go in it.
-    if (buttonRowDatabase) {
-      const card: AutomationAction = { id: newId(), type: "edit_pages", target: { type: "this_page", databaseId: buttonRowDatabase, filter: {} },
-        changes: [{ propertyId: property.id, value: defaultPropertyValue(property) }] };
-      setMenuOpen(false);
-      setMenuStart(undefined);
-      const next = [...actions]; next.splice(insertion, 0, card);
-      onChange(next);
-      return;
-    }
     const made = newAutomationEditorAction("edit_property", { properties, pages, views, database: ownDatabase }, bounds);
     if (made.type !== "edit_property") return;
     const action = { ...made, propertyId: property.id, value: defaultPropertyValue(property) };
     setMenuOpen(false);
     setMenuStart(undefined);
-    if (!phone) {
-      const at = beforeId ? document.querySelector(`[data-automation-action="${CSS.escape(beforeId)}"]`) : addRef.current;
-      // From "+ 작업 추가" it opens where the action list did (AutomationValuePopover).
-      const anchor = at?.getBoundingClientRect();
-      if (anchor) { setPending({ action, beforeId, anchor, added: false, above: !beforeId && actionListAbove(anchor, automationActionLines(automationActionParts(types))) }); return; }
+    const at = phone ? null : beforeId ? document.querySelector(`[data-automation-action="${CSS.escape(beforeId)}"]`) : addRef.current;
+    // From "+ 작업 추가" it opens where the action list did (AutomationValuePopover).
+    const anchor = at?.getBoundingClientRect() ?? null;
+    if (anchor || buttonRowDatabase) {
+      setPending({ action, beforeId, anchor, above: Boolean(anchor) && !beforeId && actionListAbove(anchor!, automationActionLines(automationActionParts(types))) });
+      return;
     }
     const next = [...actions]; next.splice(insertion, 0, action);
     onChange(next);
     setEditing({ id: action.id, fresh: true, picking: false });
   }
-  // The draft's value: the first makes its card, where it was asked for; a
-  // select's or a status's one choice also closes the window.
-  // People and a multi-select's options are picked in the open window, their
-  // card made as it closes and "←" still taking them back.
-  function setPendingValue(next: AutomationAction, closing = false) {
-    if (!pending || next.type !== "edit_property") return;
-    const property = properties.find(candidate => candidate.id === next.propertyId);
-    if ((property?.type === "person" || property?.type === "multi_select") && !pending.added && !closing) {
-      setPending({ ...pending, action: next });
-      return;
-    }
-    pendingAdded.current = next.id;
-    const actions = currentActions();
-    if (pending.added) replace(next.id, next);
-    else {
-      const insertion = pending.beforeId ? actions.findIndex(action => action.id === pending.beforeId) : actions.length;
-      const list = [...actions]; list.splice(insertion < 0 ? actions.length : insertion, 0, next);
-      warnEarlier(actions);
-      latest.current.onChange(list);
-    }
-    setPending(property?.type === "select" || property?.type === "status" ? null : { ...pending, action: next, added: true });
+  function setPendingValue(next: AutomationAction) {
+    if (draft.current && next.type === "edit_property") setPending({ ...draft.current, action: next });
   }
-  // However the draft's window closes — "완료", Escape or a press outside — with nothing chosen it makes its card,
-  // "메모 지우기"; only "←" takes it back.
+  // However the draft's window closes — one option picked, "완료", Escape or a press outside — it makes its card where
+  // it was asked for, "메모 지우기" with nothing chosen; only "←" takes it back. On a button that is the card for its
+  // own row, more properties to go in it.
   function finishPending() {
-    if (pending && !pending.added && pendingAdded.current !== pending.action.id) setPendingValue(pending.action, true);
+    if (!draft.current) return;
+    const { action, beforeId } = draft.current, actions = currentActions();
+    const card: AutomationAction = buttonRowDatabase ? { id: action.id, type: "edit_pages", target: { type: "this_page", databaseId: buttonRowDatabase, filter: {} },
+      changes: [{ propertyId: action.propertyId, value: action.value }] } : action;
+    const insertion = beforeId ? actions.findIndex(({ id }) => id === beforeId) : -1;
+    const next = [...actions]; next.splice(insertion < 0 ? actions.length : insertion, 0, card);
     setPending(null);
+    warnEarlier(actions);
+    added.current = card.id;
+    latest.current.onChange(next);
   }
   async function copy(action: AutomationAction) {
     if (copying.current.has(action.id)) return;
@@ -338,6 +334,7 @@ export function AutomationActionEditor({
       // and as dropped where its original is (droppedSteps).
       savedIds.add(cloned.id);
       if (dropped.current!.has(action.id)) dropped.current!.add(cloned.id);
+      added.current = cloned.id;
       const next = [...current.actions]; next.splice(index + 1, 0, cloned); current.onChange(next);
     } catch (error) {
       draftContext?.moveContext?.onStatus?.(heldRefusalReason(error) || t("databaseView:automationCopyFailed"), "error");
@@ -353,6 +350,9 @@ export function AutomationActionEditor({
   const head: AutomationCardHeadContext = { t, actions, properties, views, databases, ownDatabase, targets, databaseTitle, draftContext,
     savedIds, problemOf, shownProblem, goneTip, editThisPage, replace };
   const steps = useMemo(() => ({ actions, databaseTitle }), [actions, databaseTitle]);
+  const pendingEditor = pending ? <AutomationEditPropertyEditor action={pending.action} number={actions.length + 1} properties={properties} pages={pages}
+    surface={surface} variables={earlierAutomationVariables(actions, actions.length)} onChange={setPendingValue}
+    onBack={() => { setPending(null); setMenuStart("edit_property"); setMenuOpen(true); }} onDone={finishPending} /> : null;
   // A step marked red by a dimmed save leaves the focus on that button (focusThroughWaits.ts).
   return <AutomationStepsContext value={steps}><div className={styles.root} data-refusals-keep-focus>
     <div className={styles.list}>
@@ -361,7 +361,10 @@ export function AutomationActionEditor({
         const place = { id: action.id, owner, index, count: actions.length, types, onMove: move, onRemove: remove,
           menu: (type: AutomationActionType, after: boolean, controls: { close(): void; back(): void }) => propertyPage(after ? actions[index + 1]?.id : action.id)(type, controls),
           onAdd: (type: AutomationActionType, after: boolean) => add(type, after ? actions[index + 1]?.id : action.id) };
-        if (action.closed) return <AutomationClosedStep key={action.id} {...place} type={action.type} />;
+        if (action.closed) return <AutomationClosedStep key={action.id} {...place} type={action.type} withoutEdit={action.closedWithoutEdit} />;
+        // One that came in turned off: its settings aren't here until someone turns it on, or gives it theirs.
+        if (heldStepOff(action)) return <AutomationHeldStep key={action.id} {...place} action={action}
+          onFill={() => replace(action.id, { ...newAutomationEditorAction(action.type, { properties, pages, views, database: ownDatabase }, bounds), id: action.id })} />;
         // What a red card lacks: its head tips it, a red chip in it too (AutomationActionCard's problemTip).
         const markTip = automationMarkTip(t, problemOf(action));
         const edited = action.type === "edit_property" ? properties.find(property => property.id === action.propertyId) : undefined;
@@ -428,13 +431,8 @@ export function AutomationActionEditor({
     {goneMenu ? <GonePropertyMenu anchor={goneMenu.anchor} opener={goneMenu.opener} propertyId={goneMenu.propertyId} deleteLabel={t("databaseView:automationDeleteAction")}
       onClose={() => setGoneMenu(null)}
       onDelete={() => latest.current.onChange(currentActions().filter(candidate => candidate.id !== goneMenu.id))} /> : null}
-    {pending ? <AutomationValuePopover anchor={pending.anchor} above={pending.above}
-      wide={pending.action.type !== "edit_property" || wideFor(pending.action.propertyId)} onClose={finishPending}>
-      <AutomationEditPropertyEditor action={pending.action} number={currentActions().length + 1} properties={properties} pages={pages}
-        surface={surface} variables={earlierAutomationVariables(actions, actions.length)} onChange={setPendingValue}
-        onBack={pending.added ? undefined : () => { setPending(null); setMenuStart("edit_property"); setMenuOpen(true); }}
-        onDone={finishPending} />
-    </AutomationValuePopover> : null}
+    {pendingEditor && pending?.anchor ? <AutomationValuePopover anchor={pending.anchor} above={pending.above} wide={wideFor(pending.action.propertyId)}
+      onClose={finishPending}>{pendingEditor}</AutomationValuePopover> : pendingEditor}
     <div ref={addRef} className={styles.addWrap}>
       <AddActionMenu open={menuOpen} onOpenChange={(open) => { setMenuOpen(open); if (!open) setMenuStart(undefined); }} disabled={false} page={propertyPage()}
         startPage={menuStart}

@@ -19,6 +19,7 @@ import { automationValueFormulaWords } from "./automationFormulaFault";
 import type { AutomationEditorSurface } from "./automationActionModel";
 import styles from "./automationMessageField.module.css";
 import { pagesByIdOf } from "@/lib/pageIndex";
+import { spacesAsTyped } from "@/lib/settingsTogether";
 
 type MessageAction = { id: string; message: string; messageFormula?: string; messageSpans?: TextSpan[] };
 
@@ -104,12 +105,14 @@ export function AutomationMessageField<T extends MessageAction>({
   // A formula its editor names a problem in is kept and rings red with the problem under it.
   const problem = useMemo(() => automationValueFormulaWords(t, formula ? { kind: "formula", expression: formula } : undefined, properties, names),
     [t, formula, properties, names]);
-  const spans = useMemo(() => action.messageSpans ?? (action.message ? [{ text: action.message }] : []), [action.messageSpans, action.message]);
-  // The words' text: a formula's words come back without it (the server keeps their spans alone).
-  const written = spans.map((span) => span.text).join("");
   // The words as last typed here, over the words they were typed on: they reach `action` once its owner draws it
   // again, which a page's button does a moment after (its actions live in its block).
   const typed = useRef<{ over: TextSpan[]; words: TextSpan[] } | null>(null);
+  // Read back from the server they keep the space they were typed up to (spacesAsTyped).
+  const spans = useMemo(() => spacesAsTyped(typed.current?.words, action.messageSpans ?? (action.message ? [{ text: action.message }] : [])),
+    [action.messageSpans, action.message]);
+  // The words' text: a formula's words come back without it (the server keeps their spans alone).
+  const written = spans.map((span) => span.text).join("");
 
   function openFormula() {
     // A syllable still composing is typed first.
@@ -147,7 +150,7 @@ export function AutomationMessageField<T extends MessageAction>({
         </div>
       ) : (
         <div className={styles.messageArea}>
-          <RichTextCellEditor key={action.id} spans={spans} value={written} multiline ariaLabel={label} placeholder={placeholder}
+          <RichTextCellEditor key={action.id} spans={spans} value={written} multiline follows ariaLabel={label} placeholder={placeholder}
             className={styles.messageText} handleRef={fieldRef} dataAttributes={{ "data-automation-message": "" }}
             onChange={(change) => {
               typed.current = { over: spans, words: change.spans ?? (change.value ? [{ text: change.value }] : []) };

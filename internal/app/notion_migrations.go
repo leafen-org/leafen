@@ -168,7 +168,7 @@ func createNotionMigration(app core.App, ownerID, workspaceID string, input noti
 	if err != nil {
 		return notionMigration{}, err
 	}
-	return notionMigrationWire(stored)
+	return notionMigrationWire(app, stored)
 }
 
 // saveNotionMigrationCounts keeps a scan's counts in its migration's row.
@@ -214,6 +214,20 @@ func loadNotionMigration(app core.App, ownerID, workspaceID, id string) (storedN
 	if _, err := authorizeWorkspace(app, ownerID, workspaceID, permissionWorkspaceWrite); err != nil {
 		return storedNotionMigration{}, err
 	}
+	return storedNotionMigrationOf(app, ownerID, workspaceID, id)
+}
+
+// readNotionMigrationRecord loads a migration of the person's to be read,
+// as the imports before a workspace moved to another server still are
+// (authorizeWorkspaceImportReading).
+func readNotionMigrationRecord(app core.App, ownerID, workspaceID, id string) (storedNotionMigration, error) {
+	if err := authorizeWorkspaceImportReading(app, ownerID, workspaceID, ""); err != nil {
+		return storedNotionMigration{}, err
+	}
+	return storedNotionMigrationOf(app, ownerID, workspaceID, id)
+}
+
+func storedNotionMigrationOf(app core.App, ownerID, workspaceID, id string) (storedNotionMigration, error) {
 	stored := storedNotionMigration{}
 	err := app.DB().NewQuery(`
 		SELECT [[id]],[[workspace_id]],[[owner]],[[connection_id]],[[roots_json]],[[status]],[[scan_state_json]],
@@ -247,35 +261,6 @@ func loadNotionMigration(app core.App, ownerID, workspaceID, id string) (storedN
 	return stored, nil
 }
 
-func notionMigrationWire(stored storedNotionMigration) (notionMigration, error) {
-	migration := notionMigration{
-		ID: stored.ID, WorkspaceID: stored.WorkspaceID, ConnectionID: stored.ConnectionID, Status: stored.Status,
-		ErrorCode: stored.ErrorCode, RunState: stored.RunState, RunPlanRevision: stored.RunRevision,
-		ImportJobID: stored.ImportJobID, AgentHandoff: stored.AgentHandoff, EverDone: stored.LastDoneStarted > 0, Source: stored.SourceLabel, SourceTool: stored.SourceTool,
-		CreatedAt: stored.CreatedAt, UpdatedAt: stored.UpdatedAt, Roots: []notionImportRoot{}, FormatsLeft: []notionMigrationFormatsLeftKind{},
-	}
-	if err := json.Unmarshal([]byte(stored.RootsJSON), &migration.Roots); err != nil {
-		return notionMigration{}, err
-	}
-	migration.RunReport = emptyNotionMigrationRunReport()
-	if stored.RunReport != "" {
-		if err := json.Unmarshal([]byte(stored.RunReport), &migration.RunReport); err != nil {
-			return notionMigration{}, err
-		}
-	}
-	migration.RunEndedAt = notionMigrationRunEnd(stored, &migration.RunReport)
-	// How a done run ended, for a screen or an agent to say (import_ending.go).
-	if said := notionMigrationEnding(migration.RunReport).said(); stored.RunState == notionMigrationRunDone && !said.nothing() {
-		migration.Ended = &said
-	}
-	counts, err := notionMigrationCountsOf(stored)
-	if err != nil {
-		return notionMigration{}, err
-	}
-	migration.Counts = counts
-	return migration, nil
-}
-
 // stepNotionMigration scans one step of a migration that is still
 // scanning, with the client its caller makes for the connection's token.
 func stepNotionMigration(
@@ -292,7 +277,7 @@ func stepNotionMigration(
 		if err != nil {
 			return notionMigration{}, err
 		}
-		return notionMigrationWire(stored)
+		return notionMigrationWire(app, stored)
 	}
 	connection, err := loadNotionConnection(app, stored.ConnectionID, ownerID, workspaceID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -377,7 +362,7 @@ func listNotionMigrationsRoute(event *core.RequestEvent) error {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
-	if _, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceWrite); err != nil {
+	if err := authorizeWorkspaceImportReading(event.App, user.Id, workspaceID, ""); err != nil {
 		return notionMigrationRouteError(event, err, "list")
 	}
 	keyset, params := "", dbx.Params{"workspaceId": workspaceID, "owner": user.Id, "limit": notionMigrationListItems + 1}
@@ -408,7 +393,7 @@ func listNotionMigrationsRoute(event *core.RequestEvent) error {
 		list.NextCursor = strconv.FormatInt(last.UpdatedAt, 10) + ":" + last.ID
 	}
 	for _, row := range ids {
-		stored, err := loadNotionMigration(event.App, user.Id, workspaceID, row.ID)
+		stored, err := readNotionMigrationRecord(event.App, user.Id, workspaceID, row.ID)
 		if err != nil {
 			return notionMigrationRouteError(event, err, "list")
 		}
@@ -426,7 +411,7 @@ func readNotionMigrationRoute(event *core.RequestEvent) error {
 	if !ok {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
-	stored, err := loadNotionMigration(event.App, user.Id, strings.TrimSpace(event.Request.PathValue("workspaceId")),
+	stored, err := readNotionMigrationRecord(event.App, user.Id, strings.TrimSpace(event.Request.PathValue("workspaceId")),
 		event.Request.PathValue("migrationId"))
 	if err != nil {
 		return notionMigrationRouteError(event, err, "read")
@@ -453,7 +438,7 @@ func readNotionMigrationScanItemsRoute(event *core.RequestEvent) error {
 	if !ok {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
-	stored, err := loadNotionMigration(event.App, user.Id, strings.TrimSpace(event.Request.PathValue("workspaceId")),
+	stored, err := readNotionMigrationRecord(event.App, user.Id, strings.TrimSpace(event.Request.PathValue("workspaceId")),
 		event.Request.PathValue("migrationId"))
 	if err != nil {
 		return notionMigrationRouteError(event, err, "scan-items")

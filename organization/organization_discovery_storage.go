@@ -1,12 +1,14 @@
 package organization
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -65,6 +67,13 @@ func normalizeOrganizationDiscoveryInput(
 	if input.Format == "" {
 		input.Format = leafen.OrganizationDiscoveryExportFormatJSONL
 	}
+	// How much of what is found comes is asked of words searched for alone.
+	input.Extent = strings.ToLower(strings.TrimSpace(input.Extent))
+	if input.Query == "" {
+		input.Extent = ""
+	} else if input.Extent == "" {
+		input.Extent = leafen.OrganizationDiscoveryExtentPage
+	}
 	if err := organizationDiscoveryFieldsRefusal(input); err != nil {
 		return leafen.OrganizationDiscoveryExportCreateInput{}, leafen.OrganizationDiscoveryFilter{}, "", err
 	}
@@ -74,6 +83,10 @@ func normalizeOrganizationDiscoveryInput(
 		return leafen.OrganizationDiscoveryExportCreateInput{}, leafen.OrganizationDiscoveryFilter{}, "", err
 	}
 	sort.Strings(input.UserIDs)
+	if input.LegalHoldID = strings.TrimSpace(input.LegalHoldID); input.LegalHoldID != "" && len(input.LegalHoldID) != 32 {
+		return leafen.OrganizationDiscoveryExportCreateInput{}, leafen.OrganizationDiscoveryFilter{}, "",
+			leafen.Refuse(errOrganizationDiscoveryInvalid, "legalHoldId is a legal hold's id, as GET /organizations/{organizationId}/legal-holds lists it")
+	}
 	input.WorkspaceIDs, err = normalizeOrganizationDiscoveryIdentifiers("workspaceIds", input.WorkspaceIDs, leafen.OrganizationDiscoveryWorkspaceMaxItems)
 	if err != nil {
 		return leafen.OrganizationDiscoveryExportCreateInput{}, leafen.OrganizationDiscoveryFilter{}, "", err
@@ -97,7 +110,7 @@ func normalizeOrganizationDiscoveryInput(
 	input.IncludeTrashed = &includeTrashed
 	filter := leafen.OrganizationDiscoveryFilter{
 		Query: input.Query, UserIDs: input.UserIDs, WorkspaceIDs: input.WorkspaceIDs,
-		Since: input.Since, Until: input.Until, IncludeTrashed: includeTrashed,
+		Since: input.Since, Until: input.Until, IncludeTrashed: includeTrashed, Extent: input.Extent, LegalHoldID: input.LegalHoldID,
 	}
 	canonical, err := json.Marshal(input)
 	if err != nil {
@@ -119,6 +132,10 @@ func organizationDiscoveryFieldsRefusal(input leafen.OrganizationDiscoveryExport
 	case input.Format != leafen.OrganizationDiscoveryExportFormatJSONL && input.Format != leafen.OrganizationDiscoveryExportFormatJSON:
 		return leafen.Refuse(errOrganizationDiscoveryInvalid, "format is %s or %s, not %.80q",
 			leafen.OrganizationDiscoveryExportFormatJSONL, leafen.OrganizationDiscoveryExportFormatJSON, input.Format)
+	case input.Extent != "" && !validOrganizationDiscoveryExtent(input.Extent):
+		return leafen.Refuse(errOrganizationDiscoveryInvalid,
+			"extent is %s, the default, for each page query is found on whole, or %s for only what holds it, not %.80q",
+			leafen.OrganizationDiscoveryExtentPage, leafen.OrganizationDiscoveryExtentMatch, input.Extent)
 	}
 	return nil
 }
@@ -155,9 +172,16 @@ func normalizeOrganizationDiscoveryTimestamp(field, value string) (string, error
 	return parsed.UTC().Format(time.RFC3339Nano), nil
 }
 
+func validOrganizationDiscoveryExtent(extent string) bool {
+	return extent == leafen.OrganizationDiscoveryExtentPage || extent == leafen.OrganizationDiscoveryExtentMatch
+}
+
 func validateOrganizationDiscoveryFilter(filter leafen.OrganizationDiscoveryFilter) error {
 	if len([]rune(filter.Query)) > leafen.OrganizationDiscoveryQueryMaxRunes ||
+		(filter.LegalHoldID != "" && len(filter.LegalHoldID) != 32) ||
 		filter.Query != strings.TrimSpace(norm.NFKC.String(filter.Query)) ||
+		// None for a search with no words, and for one made before there was a choice.
+		filter.Extent != "" && (filter.Query == "" || !validOrganizationDiscoveryExtent(filter.Extent)) ||
 		!validOrganizationDiscoveryIdentifiers(filter.UserIDs, leafen.OrganizationDiscoveryCustodianMaxItems, true) ||
 		!validOrganizationDiscoveryIdentifiers(filter.WorkspaceIDs, leafen.OrganizationDiscoveryWorkspaceMaxItems, true) {
 		return errOrganizationDiscoveryUnavailable
@@ -356,40 +380,27 @@ func parseOrganizationDiscoveryCursor(value string) (int64, string, error) {
 }
 
 func organizationDiscoveryMatches(item discoveryItem, filter leafen.OrganizationDiscoveryFilter) bool {
+	return organizationDiscoveryAskedOf(item, filter) && (filter.Query == "" || organizationDiscoverySays(item.written(), filter.Query))
+}
+
+// organizationDiscoveryAskedOf says whether a search is of the item, by whose
+// it is and when it is from, whatever it says: whoever made it, last changed
+// it or deleted it, and when its record or what it says last changed or went.
+func organizationDiscoveryAskedOf(item discoveryItem, filter leafen.OrganizationDiscoveryFilter) bool {
 	switch item.Type {
-	case "page", "block", "comment", "file", "page_version":
+	case "page", "block", "comment", "deleted_comment", "comment_version", "file", "page_version":
 	default:
 		return false
 	}
-	if len(filter.UserIDs) > 0 {
-		accepted := false
-		for _, custodian := range item.CustodianUserIDs {
-			index := sort.SearchStrings(filter.UserIDs, custodian)
-			if index < len(filter.UserIDs) && filter.UserIDs[index] == custodian {
-				accepted = true
-				break
-			}
-		}
-		if !accepted {
-			return false
-		}
-	}
-	occurred := item.UpdatedAt
-	if occurred == "" {
-		occurred = item.CreatedAt
-	}
-	if filter.Since != "" && (occurred == "" || occurred < filter.Since) {
+	if len(filter.UserIDs) > 0 && !slices.ContainsFunc(append([]string{item.CreatedBy, item.LastEditedBy}, item.CustodianUserIDs...),
+		func(person string) bool { return slices.Contains(filter.UserIDs, person) }) {
 		return false
 	}
-	if filter.Until != "" && (occurred == "" || occurred > filter.Until) {
-		return false
-	}
-	if filter.Query == "" {
-		return true
-	}
-	content, err := json.Marshal(item.Content)
-	return err == nil && strings.Contains(
-		organizationDiscoveryFold.String(norm.NFKC.String(string(content))),
-		organizationDiscoveryFold.String(filter.Query),
-	)
+	return organizationDiscoveryWithin(cmp.Or(item.UpdatedAt, item.CreatedAt), filter) || slices.ContainsFunc(
+		[]string{item.LastEditedAt, item.DeletedAt, item.ReplacedAt},
+		func(at string) bool { return at != "" && organizationDiscoveryWithin(at, filter) })
+}
+
+func organizationDiscoveryWithin(at string, filter leafen.OrganizationDiscoveryFilter) bool {
+	return (filter.Since == "" || at != "" && at >= filter.Since) && (filter.Until == "" || at != "" && at <= filter.Until)
 }

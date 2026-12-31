@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DatabaseContainerSource } from "@/lib/databaseContainerPicker";
-import { ChevronLeft, DotsHorizontal, X } from "@/icons/leafen";
+import { ChevronLeft, DotsHorizontal, RoundCloseIcon } from "@/icons/leafen";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { foundDatabaseSourcePlace } from "@/lib/pagePath";
 import type { EditorDatabaseStartActions } from "@/components/editor/editorRuntimeTypes";
@@ -9,6 +9,7 @@ import { dataSourceDisplayTitle } from "@/components/editor/databaseTitles";
 import styles from "./DatabaseStartPanel.module.css";
 import { DataSourceListRow } from "./DataSourceListRow";
 import { sourceRowKey, useStartPanelRows } from "./startPanelRows";
+import { StartPanelSearch } from "./StartPanelSearch";
 import { EXISTING_COUNTED, existingSourcesShown, useLinkableSources, useSourceListLimit } from "./linkableSources";
 import { pagesByIdOf } from "@/lib/pageIndex";
 import { pointerTakes } from "@/lib/pointerHover";
@@ -41,7 +42,6 @@ export function SourceList({ searchRef, busy, failed, load, own, ownCounted = fa
   const { t } = useTranslation(["databaseView", "editor", "common", "formView"]);
   // Five, a search's first twenty, twenty more a press, the reach kept through searches (useSourceListLimit).
   const [query, setQuery] = useState(""), { limit, more: showMore } = useSourceListLimit(query);
-  const search = setQuery;
   const pages = useProductPages()?.pages;
   const pagesById = pagesByIdOf(pages ?? []);
   // The new database itself isn't offered: it would link to its own empty source. Unsearched, those held in the pages
@@ -75,11 +75,11 @@ export function SourceList({ searchRef, busy, failed, load, own, ownCounted = fa
     <header className={styles.head}>
       {onBack ? <button type="button" className={styles.back} aria-label={t("common:actions.back")} onClick={onBack}><ChevronLeft size="small" /></button> : null}
       <strong>{t("linkExistingDataSource")}</strong>
-      <button type="button" className={styles.close} aria-label={t("common:actions.close")} onClick={onClose}><X size="tiny" /></button></header>
+      <button type="button" className={styles.close} aria-label={t("common:actions.close")} onClick={onClose}><RoundCloseIcon size="tiny" /></button></header>
     {note ? <p className={styles.beside} data-source-beside="linked">{note}</p> : null}
     {/* ↑ ↓ move the lit row and Enter presses it, the keys staying in the search. */}
-    <input ref={searchRef} className={styles.search} value={query} placeholder={t("startPanel.linkSearch")} aria-label={t("startPanel.linkSearch")}
-      disabled={busy} onChange={(event) => { search(event.target.value); rows.ask(event.target.value); }} onKeyDown={rows.onKeyDown} />
+    <StartPanelSearch inputRef={searchRef} value={query} label={t("startPanel.linkSearch")} disabled={busy}
+      onChange={(next) => { setQuery(next); rows.ask(next); }} onKeyDown={rows.onKeyDown} />
     <div ref={listRef} className={styles.rows} {...pointerTakes(rows.onPointerMove)}>
     {groupsShown.map(({ heading, items, existing }) => <Fragment key={heading}>
         <div className={`${styles.heading} ${styles.listHeading}`}>{heading}</div>

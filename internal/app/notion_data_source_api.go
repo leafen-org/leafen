@@ -188,7 +188,7 @@ func notionDataSourceObject(
 	if err != nil {
 		return nil, err
 	}
-	publicURL, err := notionPagePublicURL(app, origin, container.WorkspaceID, databaseContainer.PageID)
+	publicURL, err := notionPagePublicURL(app, origin, authorization.Identity, databaseContainer.PageID)
 	if err != nil {
 		return nil, err
 	}

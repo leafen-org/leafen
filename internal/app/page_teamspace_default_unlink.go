@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"database/sql"
 	"errors"
 
@@ -55,7 +56,38 @@ func pageTeamspaceDefaultUnlinked(app core.App, workspaceID string, page *core.R
 		return false, err
 	}
 	_, own, err := pageOwnTeamspaceRoles(app, workspaceID, page.GetString("teamspace_id"), page.Id)
-	return own, err
+	if err != nil || own {
+		return own, err
+	}
+	everyone, err := pageEveryoneShareOverTeamspace(app, workspaceID, page)
+	return everyone != "", err
+}
+
+// pageEveryoneShareOverTeamspace is the role a page at its teamspace's top
+// gives everyone in the workspace by a share of its own, where that is not
+// what the open teamspace gives them; "" for a page that leaves them at the
+// teamspace's. A closed teamspace gives them nothing here to differ from.
+func pageEveryoneShareOverTeamspace(app core.App, workspaceID string, page *core.Record) (string, error) {
+	teamspace := storedTeamspace{}
+	if found, err := queryRow(app.DB().NewQuery(`SELECT [[access]],[[open_page_role]],[[outside_access]] FROM {{leafen_teamspaces}}
+		WHERE [[id]]={:id} AND [[workspace_id]]={:workspaceId} AND [[deleted_at]]=0`).
+		Bind(dbx.Params{"id": page.GetString("teamspace_id"), "workspaceId": workspaceID}),
+		&teamspace.Access, &teamspace.OpenPageRole, &teamspace.OutsideAccess); err != nil || !found {
+		return "", err
+	}
+	outside, role := teamspaceOutsideRole(teamspace), ""
+	if outside == teamspacePageRoleNone {
+		return "", nil
+	}
+	if _, err := queryRow(app.DB().NewQuery(`SELECT [[role]] FROM {{leafen_page_permissions}}
+		WHERE [[page_id]]={:pageId} AND [[workspace_id]]={:workspaceId} AND [[principal_type]]={:type} AND [[principal_id]]={:workspaceId}`).
+		Bind(dbx.Params{"pageId": page.Id, "workspaceId": workspaceID, "type": publicMutationPrincipalWorkspace}), &role); err != nil {
+		return "", err
+	}
+	if pageAccessRoleFromTeamspaceRole(role) <= pageAccessRoleFromTeamspaceRole(outside) {
+		return "", nil
+	}
+	return role, nil
 }
 
 // populatePublicMutationTeamspaceUnlink says which teamspace's default a page
@@ -67,31 +99,35 @@ func populatePublicMutationTeamspaceUnlink(app core.App, authorization pageAutho
 		return false, err
 	}
 	teamspaceID := authorization.Page.GetString("teamspace_id")
-	_, teamspace, _, err := authorizeTeamspace(app, authorization.Workspace.PrincipalID, state.WorkspaceID, teamspaceID, false)
+	_, teamspace, _, err := authorizePageTeamspace(app, authorization.Workspace.PrincipalID, state.WorkspaceID, teamspaceID)
 	if errors.Is(err, errTeamspaceNotFound) {
 		return false, nil
 	}
 	if err != nil {
 		return false, err
 	}
-	roles, _, err := pageOwnTeamspaceRoles(app, state.WorkspaceID, teamspaceID, authorization.Page.Id)
+	roles, own, err := pageOwnTeamspaceRoles(app, state.WorkspaceID, teamspaceID, authorization.Page.Id)
+	if err != nil {
+		return false, err
+	}
+	everyone, err := pageEveryoneShareOverTeamspace(app, state.WorkspaceID, authorization.Page)
 	if err != nil {
 		return false, err
 	}
 	changes := []publicMutationTeamspaceRelinkChange{}
-	if roles.OwnerRole != teamspacePageRoleFullAccess {
+	if own && roles.OwnerRole != teamspacePageRoleFullAccess {
 		changes = append(changes, publicMutationTeamspaceRelinkChange{
 			Group: pageTeamspaceGroupOwner, FromRole: roles.OwnerRole, ToRole: teamspacePageRoleFullAccess,
 		})
 	}
-	if roles.MemberRole != teamspace.MemberPageRole {
+	if own && roles.MemberRole != teamspace.MemberPageRole {
 		changes = append(changes, publicMutationTeamspaceRelinkChange{
 			Group: pageTeamspaceGroupMember, FromRole: roles.MemberRole, ToRole: teamspace.MemberPageRole,
 		})
 	}
-	if outside := teamspaceOutsideRole(teamspace); roles.OpenRole != "" && roles.OpenRole != outside {
+	if outside := teamspaceOutsideRole(teamspace); everyone != "" || roles.OpenRole != "" && roles.OpenRole != outside {
 		changes = append(changes, publicMutationTeamspaceRelinkChange{
-			Group: pageTeamspaceGroupEveryone, FromRole: roles.OpenRole, ToRole: outside,
+			Group: pageTeamspaceGroupEveryone, FromRole: cmp.Or(everyone, roles.OpenRole), ToRole: outside,
 		})
 	}
 	state.ShareUnlink = &publicMutationShareUnlink{
@@ -103,12 +139,22 @@ func populatePublicMutationTeamspaceUnlink(app core.App, authorization pageAutho
 
 // relinkPageTeamspaceDefault gives a page at its teamspace's top unlinked
 // from the teamspace's default the teamspace's roles again, reporting
-// whether it was one.
+// whether it was one. What it gave everyone in the workspace over the
+// teamspace's goes with its own roles.
 func relinkPageTeamspaceDefault(app core.App, authorization pageAuthorization) (bool, error) {
 	workspaceID := authorization.Workspace.WorkspaceID
 	unlinked, err := pageTeamspaceDefaultUnlinked(app, workspaceID, authorization.Page)
 	if err != nil || !unlinked {
 		return false, err
+	}
+	if everyone, err := pageEveryoneShareOverTeamspace(app, workspaceID, authorization.Page); err != nil {
+		return true, err
+	} else if everyone != "" {
+		if _, err := app.DB().NewQuery(`DELETE FROM {{leafen_page_permissions}}
+			WHERE [[page_id]]={:pageId} AND [[workspace_id]]={:workspaceId} AND [[principal_type]]={:type} AND [[principal_id]]={:workspaceId}`).
+			Bind(dbx.Params{"pageId": authorization.Page.Id, "workspaceId": workspaceID, "type": publicMutationPrincipalWorkspace}).Execute(); err != nil {
+			return true, err
+		}
 	}
 	return true, deletePageTeamspaceRoles(app, workspaceID, authorization.Page.Id)
 }

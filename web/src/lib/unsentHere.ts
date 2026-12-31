@@ -8,7 +8,8 @@ const unaskedCopies = new Set<string>();
 /**
  * How many changes the window keeps of the account that the server may not
  * have and may still take — the outbox's changes, page changes from before
- * it, database templates' changes, and page text not seen taken — which
+ * it, database templates' changes, files put in a page that it didn't refuse,
+ * and page text not seen taken — which
  * "웹으로 열기" waits for (components/serviceChooser/useOpenOnWeb.ts). A copy
  * the server won't take as it stands — its sending let it go untaken, or its
  * page is one this account no longer opens — holds nothing: it stays here,
@@ -18,10 +19,10 @@ export async function unsentHere(session: Session, outbox: Pick<NativePageMutati
   const kept = await outbox.readPendingCount();
   if (kept > 0) return { waiting: kept };
   const [{ countLegacyPageMutations }, { keepWrittenDownPageTexts }, { listYgoRecoveryLocalEdits, listYgoRecoveryUnsentPages }, { pageCopyStanding },
-    { copyNotTaken }, { countKeptTemplateDrafts }] = await Promise.all([import("./nativePageMutationLegacy"), import("./pageTextLeaving"), import("./ygoRecoveryLog"),
-    import("./deviceSignOutData"), import("./keptPageTextSend"), import("./templateDraftsKept")]);
+    { copyNotTaken }, { countKeptTemplateDrafts }, { countFilesToSend }] = await Promise.all([import("./nativePageMutationLegacy"), import("./pageTextLeaving"), import("./ygoRecoveryLog"),
+    import("./deviceSignOutData"), import("./keptPageTextSend"), import("./templateDraftsKept"), import("./filesToSendStore")]);
   const userId = session.user.id;
-  let waiting = await countLegacyPageMutations() + await countKeptTemplateDrafts(userId);
+  let waiting = await countLegacyPageMutations() + await countKeptTemplateDrafts(userId) + await countFilesToSend(userId, { waiting: true });
   // Text written down as a page went is counted with its page's copy.
   await keepWrittenDownPageTexts(userId);
   for (const page of await listYgoRecoveryUnsentPages(userId)) {

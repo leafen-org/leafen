@@ -27,7 +27,8 @@ pub use json::Value;
 pub struct ActionCall {
     pub action: String,
     pub input: Value,
-    /// The person who ran it, and the organization it ran in.
+    /// The person who ran it (empty on the screen of an app without
+    /// `personAccess`), and the organization it ran in.
     pub person: String,
     pub tenancy: String,
     pub via: Option<Value>,

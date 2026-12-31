@@ -190,6 +190,12 @@
   "sortCheckedToUnchecked": "Angehakt → nicht angehakt sortieren",
   "propertyAccess": "Eigenschaftszugriff",
   "propertyAccessRestricted": "Zugriff eingeschränkt",
+  "propertyGivesAccess": {
+    "edit": "Wer in {{property}} eingetragen ist, kann die jeweilige Seite bearbeiten.",
+    "comment": "Wer in {{property}} eingetragen ist, kann die jeweilige Seite ansehen und kommentieren.",
+    "view": "Wer in {{property}} eingetragen ist, kann die jeweilige Seite ansehen.",
+    "waits": "Einige bereits eingetragene Personen warten noch darauf, dass Workspace-Besitzer/-innen die jeweiligen Seiten für sie öffnen."
+  },
   "propertyNoAccess": "Kein Zugriff",
   "typeTips": {
     "rich_text": "Text, den du formatieren kannst. Gut geeignet für Zusammenfassungen, Notizen und Beschreibungen.",

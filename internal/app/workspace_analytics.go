@@ -173,7 +173,7 @@ func readWorkspaceAnalytics(event *core.RequestEvent) error {
 	response.RetentionDays = retention.AnalyticsDays
 	// The workspace's owner sees every tab, and so does a member the
 	// organization made an analytics admin.
-	if authorization.Role == workspaceRoleOwner || authorization.Organization.allows(permissionOrganizationAnalytics) {
+	if workspaceAnalyticsWhole(authorization) {
 		response.CanSeeMembers = true
 		if response.Engagement, err = loadWorkspaceAnalyticsEngagement(event.App, workspaceID, window); err != nil {
 			return workspaceAnalyticsFailure(event, err, "engagement")
@@ -415,7 +415,7 @@ func loadWorkspaceAnalyticsTeamspaces(
 			SELECT [[page_id]], [[total_views]] AS [[views]] FROM {{leafen_page_analytics_daily}}
 			WHERE [[workspace_id]] = {:workspaceId} AND [[day]] >= {:fromDay}
 			UNION ALL
-			SELECT [[row]].[[page_id]], [[daily]].[[total_views]] AS [[views]]
+			SELECT ` + databaseReadPageSQL("[[row]].[[data_source_id]]", "[[row]].[[page_id]]") + `, [[daily]].[[total_views]] AS [[views]]
 			FROM {{leafen_row_page_analytics_daily}} [[daily]]
 			JOIN {{leafen_database_rows}} [[row]] ON [[row]].[[id]] = [[daily]].[[row_id]]
 			WHERE [[daily]].[[workspace_id]] = {:workspaceId} AND [[daily]].[[day]] >= {:fromDay}

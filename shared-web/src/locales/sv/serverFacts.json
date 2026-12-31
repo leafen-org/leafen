@@ -6,6 +6,8 @@
   "notOpening": "Länkar skapas med {{address}}, men när servern kontrollerade det gick det inte att öppna Leafen där. De går att öppna när en administratör har rättat adressen.",
   "quick": "Det här är en tillfällig adress: den ändras varje gång Leafen startar igen (efter en uppdatering, eller en omstart av den här datorn eller av Docker) och när tunneln stängs av och slås på, och då slutar agenter, telefoner och länkar som använder den att fungera. Vill du ha en adress som består använder du din egen domän, din egen Cloudflare-tunnel eller Tailscale i Serveradmin → Åtkomst utifrån.",
   "quickAway": "Det här är en tillfällig adress: den ändras varje gång Leafen startar igen (efter en uppdatering eller när datorn som Leafen körs på eller Docker startas om) och när tunneln stängs av och slås på igen, och då slutar agenter, telefoner och länkar som använder den att fungera. För en adress som ska bestå använder du din egen domän, din egen Cloudflare-tunnel eller Tailscale i Serveradmin → Åtkomst utifrån.",
+  "devicesFirst": "Telefoner och andra datorer kan öppna den här servern när åtkomst utifrån har aktiverats.",
+  "askAdministrator": "Be serverns administratör att aktivera åtkomst utifrån.",
   "turnOn": "Aktivera åtkomst utifrån",
   "fixAddress": "Ändra adressen",
   "keepAddress": "Ange en adress som består"

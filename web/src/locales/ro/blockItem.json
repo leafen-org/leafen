@@ -30,6 +30,10 @@
   "uploadingFile": "Se încarcă {{fileName}}",
   "uploadPreparing": "Se pregătește",
   "uploadUploading": "Se încarcă",
+  "uploadWhenConnected": "Se încarcă atunci când revii online",
+  "uploadLostIfClosed": "Se încarcă atunci când revii online. Dacă închizi pagina înainte, fișierul se pierde.",
+  "showsWhenConnected": "Apare când ești din nou online",
+  "opensWhenConnected": "Se deschide când ești din nou online",
   "viewDataSource": "Afișează sursa de date",
   "block": {
     "aria": "Bloc {{type}}",
@@ -406,13 +410,50 @@
     "editedPages_few": "{{count}} pagini au fost editate.",
     "editedPages_other": "{{count}} de pagini au fost editate.",
     "ran": "Automatizarea butonului s-a executat.",
+    "leftReadOnly_one": "{{count}} pagină pe care nu o poți edita a rămas așa cum era.",
+    "leftReadOnly_few": "{{count}} pagini pe care nu le poți edita au rămas așa cum erau.",
+    "leftReadOnly_other": "{{count}} de pagini pe care nu le poți edita au rămas așa cum erau.",
+    "leftGuest_one": "Invitații nu pot arhiva pagini, așa că {{count}} pagină a rămas așa cum era.",
+    "leftGuest_few": "Invitații nu pot arhiva pagini, așa că {{count}} pagini au rămas așa cum erau.",
+    "leftGuest_other": "Invitații nu pot arhiva pagini, așa că {{count}} de pagini au rămas așa cum erau.",
     "open": "Deschide",
     "failed": "Nu s-a putut rula butonul.",
     "refused": "Acest buton are o acțiune care nu poate fi executată. Verifică setările butonului.",
+    "rulesAgain": "Acest buton nu a fost executat: o proprietate folosită de filtrul lui și-a schimbat tipul. Alege din nou filtrul în „Editează butonul”.",
     "targetMissing": "O bază de date sau o pagină la care face referire acțiunea acestui buton nu se află aici. Alege-o din nou în setările butonului.",
+    "notAllowedPage": "Nu ai permisiunea să rulezi acest buton. Cere acces de editare la această pagină de la persoana care a partajat-o.",
+    "notAllowedDatabase": "Nu ai permisiunea să rulezi acest buton. Cere acces de editare la „{{name}}” de la persoana care a partajat pagina.",
+    "notAllowedUntitled": "Nu ai permisiunea să rulezi acest buton. Cere acces de editare la baza de date pe care o folosește butonul de la persoana care a partajat pagina.",
+    "notAllowedMissing": "Acest buton nu poate rula: o bază de date sau o pagină pe care o folosește lipsește ori nu o poți deschide. Anunță pe cineva care editează această pagină.",
+    "notAllowedTrash": "Un buton de pe o pagină din coș nu poate rula. Restaurează mai întâi pagina.",
+    "notAllowedApp": "Nu faci parte dintre persoanele care pot folosi pluginul pe care îl rulează acest buton. Întreabă un administrator.",
+    "notAllowedAction": "Acțiunea de plugin pe care o rulează acest buton nu poate fi rulată acum dintr-un buton. Anunță pe cineva care editează această pagină.",
+    "notAllowedPages": "Nu s-a modificat nimic: nu poți edita niciuna dintre paginile pe care le editează acest buton. Cere acces de editare de la persoana care le-a partajat.",
     "propertyClosed": "Acest buton folosește o proprietate pe care nu o poți vedea sau modifica, așa că nu a rulat. Cere cuiva cu acces complet la baza de date să îți dea acces la proprietate.",
     "icon": "Pictogramă buton",
-    "undoFailed": "Blocurile inserate s-au modificat. Anularea nu le-a putut elimina."
+    "undoRefused": "Ce a făcut butonul nu poate fi anulat: un bloc adăugat de el s-a modificat între timp sau acum nu poți modifica una dintre pagini.",
+    "undoUnreached": "Nu s-a putut anula ce a făcut butonul. Încearcă din nou peste puțin timp.",
+    "redoRefused": "Ce a făcut butonul nu poate fi refăcut: acum nu poți modifica una dintre pagini.",
+    "redoUnreached": "Nu s-a putut reface ce a făcut butonul. Încearcă din nou peste puțin timp.",
+    "unsent": {
+      "atStep": "Pasul {{steps}}: {{why}}",
+      "mailOff": "Acest server nu trimite încă e-mailuri, așa că nu a plecat niciun e-mail. Un administrator configurează e-mailul în Administrare server → Trimitere e-mailuri.",
+      "mailSettings": "Deschide setările de e-mail",
+      "mailFailed": "Serverul de e-mail nu a răspuns sau nu a acceptat e-mailul, așa că nu a fost trimis.",
+      "mailOften": "Un buton pe care îl apasă invitații trimite cel mult 10 e-mailuri pe minut, așa că acesta nu a fost trimis. Apasă-l din nou peste un minut.",
+      "mailUncertain": "Conexiunea s-a întrerupt în timpul trimiterii, așa că e-mailul poate a plecat, poate nu. Nu este trimis din nou.",
+      "webhookOff": "Setările acestui spațiu de lucru nu permit acțiuni de webhook în automatizări, așa că nu a fost trimis niciun webhook.",
+      "webhookAddress": "Adresa webhookului nu poate fi găsită, așa că webhookul nu a fost trimis.",
+      "webhookUnreachable": "Nu s-a putut conecta la adresa webhookului.",
+      "webhookTimeout": "Adresa webhookului nu a răspuns la timp.",
+      "webhookRefused": "Adresa webhookului nu l-a acceptat (a răspuns {{status}}).",
+      "webhookFailed": "Webhookul nu a putut fi trimis.",
+      "slackOff": "Conexiunea Slack pe care o folosește acest pas nu există pe acest server, așa că mesajul nu a fost trimis.",
+      "slackFailed": "Slack nu a acceptat mesajul.",
+      "outsideOff": "Conexiunile acestui server către exterior sunt dezactivate, așa că nu s-a trimis nimic. Un administrator le poate activa în Administrare server → Acces din exterior.",
+      "failed": "Nu a putut fi trimis.",
+      "retrying": "Leafen mai încearcă să îl trimită o vreme."
+    }
   },
   "database": {
     "fullPagePlacement": "pagină completă",
@@ -425,6 +466,7 @@
     "duplicating": "Se duplică…",
     "duplicateFailed": "Nu s-au putut duplica blocurile",
     "cutPutBack": "Ce nu s-a putut lipi este înapoi în locul de unde a fost decupat",
+    "pagesLeftLinks": "Paginile care nu au putut fi copiate rămân ca linkuri către originalele lor",
     "cutInTrash": "Ce nu s-a putut lipi este în coș. Îl poți restaura de acolo",
     "turnFailed": "Nu s-a putut transforma baza de date",
     "copying": "Se încarcă…"
@@ -576,6 +618,7 @@
     "namedEmbed": "Încorporare {{name}}",
     "options": "Opțiuni link lipit",
     "pasteAs": "Lipește ca",
+    "preview": "Previzualizare",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -673,6 +716,8 @@
     "loading": "Se încarcă HTML-ul…",
     "off": "Această organizație a dezactivat HTML-ul de utilizator.",
     "failed": "Nu s-a putut încărca HTML-ul",
+    "stopped": "Un script din acest fișier s-a oprit cu o eroare.",
+    "stoppedSaying": "Un script din acest fișier s-a oprit cu o eroare: {{error}}",
     "more": "Mai multe",
     "phoneTitle": "HTML",
     "phoneChoose": "Alege un fișier"
@@ -691,6 +736,7 @@
   },
   "blockEmpty": {
     "missing": "„{{name}}” nu a venit cu importul — adaugă-l aici",
+    "coming": "Se încarcă „{{name}}”",
     "upload": "Încărcare",
     "link": "Link",
     "chooseFile": "Alege un fișier",
@@ -750,5 +796,12 @@
       "codepen": "Folosește un link către un CodePen public",
       "replit": "Folosește un link către un proiect Replit"
     }
+  },
+  "innerBlocks": {
+    "openInside_one": "Deschide {{count}} bloc din interior",
+    "openInside_few": "Deschide {{count}} blocuri din interior",
+    "openInside_other": "Deschide {{count}} de blocuri din interior",
+    "inside": "Blocuri din interior",
+    "openCopy": "Deschide conținutul blocului sincronizat"
   }
 }

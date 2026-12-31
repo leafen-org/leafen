@@ -21,6 +21,9 @@ type storedOrganizationSettingsSummary struct {
 	OwnerID                 string `db:"owner_id"`
 	Revision                int    `db:"revision"`
 	WorkspaceCreationPolicy string `db:"workspace_creation_policy"`
+	// Whether the policy rules anyone: it is of emails on the server's
+	// verified domains (organization/organization_workspace_creation.go).
+	WorkspaceCreationRules bool `db:"workspace_creation_rules"`
 }
 
 type storedOrganizationSettingsMember struct {
@@ -35,6 +38,8 @@ type storedOrganizationSettingsMember struct {
 	UpdatedAt   string `db:"updated_at"`
 	OwnsContent int    `db:"owns_content"`
 	TwoStep     int    `db:"two_step"`
+	// Suspended is the account stopped on the whole server, whatever its membership (account_standing_told.go).
+	Suspended bool `db:"suspended"`
 }
 
 func registerOrganizationSettingsRoutes(event *core.ServeEvent) {
@@ -45,6 +50,10 @@ func registerOrganizationSettingsRoutes(event *core.ServeEvent) {
 	event.Router.Route(
 		organizationSettingsMembersMethod, apiRoot+organizationSettingsMembersPath,
 		readOrganizationSettingsMembers,
+	)
+	event.Router.Route(
+		organizationMemberLeftBehindReadMethod, apiRoot+organizationMemberLeftBehindReadPath,
+		readOrganizationMemberLeftBehind,
 	)
 	event.Router.Route(
 		organizationSettingsGroupMembersMethod, apiRoot+organizationSettingsGroupMembersPath,
@@ -174,7 +183,8 @@ func readOrganizationSettingsSummary(
 ) (organizationSettingsSummary, error) {
 	row := storedOrganizationSettingsSummary{}
 	err := app.DB().NewQuery(`SELECT [[organization]].[[name]], [[organization]].[[owner]] AS [[owner_id]],
-		[[policy]].[[settings_revision]] AS [[revision]], [[policy]].[[workspace_creation_policy]]
+		[[policy]].[[settings_revision]] AS [[revision]], [[policy]].[[workspace_creation_policy]],
+		EXISTS (` + serverVerifiedDomainsSQL() + `) AS [[workspace_creation_rules]]
 		FROM {{leafen_organizations}} [[organization]]
 		JOIN {{leafen_organization_policy_state}} [[policy]] ON [[policy]].[[organization_id]]=[[organization]].[[id]]
 		WHERE [[organization]].[[id]]={:organizationId}`).Bind(dbx.Params{
@@ -191,8 +201,8 @@ func readOrganizationSettingsSummary(
 		OrganizationID: authorization.OrganizationID, Name: row.Name, OwnerID: row.OwnerID,
 		Role: authorization.Role, Status: authorization.Status, Revision: row.Revision,
 		AdminRoles:              append([]string{}, authorization.AdminRoles...),
-		WorkspaceCreationPolicy: row.WorkspaceCreationPolicy,
-		FeedRetentionDays:       retention.FeedDays, AnalyticsRetentionDays: retention.AnalyticsDays,
+		WorkspaceCreationPolicy: row.WorkspaceCreationPolicy, WorkspaceCreationRules: row.WorkspaceCreationRules,
+		FeedRetentionDays: retention.FeedDays, AnalyticsRetentionDays: retention.AnalyticsDays,
 		Capabilities: organizationSettingsCapabilitiesFor(authorization),
 	}, nil
 }
@@ -311,6 +321,8 @@ func organizationSettingsError(event *core.RequestEvent, err error, stage string
 // email it had then (recordAccountDeletionAudit), and no other line by it:
 // a member's line names them by their account now (metadata's userId), and
 // one whose account is gone by nothing (organization_audit_gone_people.go).
+// A line about a database inside a page (metadata's databaseId) names the
+// database as it was then, not the page around it.
 // A legal hold's line names the hold as it was then, and the SAML lines the
 // identity provider's entity ID; an export's line names its file, which its
 // line kept (2026-11-13: these read with no target at all). A change of who
@@ -342,11 +354,11 @@ var organizationAuditTargetNameSQL = `COALESCE((CASE
 						AND [[space]].[[organization]] = {{leafen_organization_audit_events}}.[[organization_id]]))
 		WHEN {{leafen_organization_audit_events}}.[[subject_type]] IN ('user', 'workspace_member', 'workspace_owner', 'organization_owner', 'organization_settings', 'organization_membership')
 			THEN COALESCE(
-				(SELECT ` + accountNameSQL("target") + ` FROM {{users}} [[target]]
+				(SELECT ` + accountNameOrEmailSQL("target") + ` FROM {{users}} [[target]]
 					WHERE [[target]].[[id]] = {{leafen_organization_audit_events}}.[[subject_id]]),
-				(SELECT ` + accountNameSQL("member_now") + ` FROM {{users}} [[member_now]]
+				(SELECT ` + accountNameOrEmailSQL("member_now") + ` FROM {{users}} [[member_now]]
 					WHERE [[member_now]].[[id]] = json_extract({{leafen_organization_audit_events}}.[[metadata_json]], '$.userId')),
-				(SELECT ` + accountNameSQL("member_account") + ` FROM {{leafen_organization_memberships}} [[membership]]
+				(SELECT ` + accountNameOrEmailSQL("member_account") + ` FROM {{leafen_organization_memberships}} [[membership]]
 					JOIN {{users}} [[member_account]] ON [[member_account]].[[id]] = [[membership]].[[user]]
 					WHERE [[membership]].[[id]] = {{leafen_organization_audit_events}}.[[subject_id]]
 						AND [[membership]].[[organization]] = {{leafen_organization_audit_events}}.[[organization_id]]),
@@ -376,11 +388,13 @@ var organizationAuditTargetNameSQL = `COALESCE((CASE
 				WHERE [[space]].[[id]] = {{leafen_organization_audit_events}}.[[subject_id]]
 					AND [[space]].[[organization]] = {{leafen_organization_audit_events}}.[[organization_id]])
 		WHEN {{leafen_organization_audit_events}}.[[subject_type]] IN ('page', 'row')
-			THEN (SELECT COALESCE((SELECT ` + databaseTemplateNameSQL("[[template]]") + ` FROM {{leafen_database_templates}} [[template]]
+			THEN COALESCE(CASE WHEN json_extract({{leafen_organization_audit_events}}.[[metadata_json]], '$.databaseId') != ''
+					THEN NULLIF(json_extract({{leafen_organization_audit_events}}.[[metadata_json]], '$.name'), '') END,
+				(SELECT COALESCE((SELECT ` + databaseTemplateNameSQL("[[template]]") + ` FROM {{leafen_database_templates}} [[template]]
 					WHERE [[template]].[[id]] = [[page]].[[id]]), [[page]].[[title]]) FROM {{leafen_pages}} [[page]]
 				JOIN {{leafen_workspaces}} [[space]] ON [[space]].[[id]] = [[page]].[[workspace]]
 				WHERE [[page]].[[id]] = {{leafen_organization_audit_events}}.[[subject_id]]
-					AND [[space]].[[organization]] = {{leafen_organization_audit_events}}.[[organization_id]])
+					AND [[space]].[[organization]] = {{leafen_organization_audit_events}}.[[organization_id]]))
 		WHEN {{leafen_organization_audit_events}}.[[subject_type]] = 'dataSource'
 			THEN (SELECT [[source]].[[title]] FROM {{leafen_data_sources}} [[source]]
 				JOIN {{leafen_workspaces}} [[space]] ON [[space]].[[id]] = [[source]].[[workspace_id]]

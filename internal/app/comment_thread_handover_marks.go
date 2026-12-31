@@ -101,7 +101,9 @@ func (p *pocketBaseYgoPersistence) moveCommentThreadText(
 					}
 				}
 			})
-			if err := storeCommentAnchorText(ctx, txApp, authorization, actorID, update, changes); err != nil {
+			// Nobody's: whoever deleted the first comment started no discussion
+			// (page_history_comments.go).
+			if err := storeCommentAnchorText(ctx, txApp, authorization, "", update, changes); err != nil {
 				return err
 			}
 		}

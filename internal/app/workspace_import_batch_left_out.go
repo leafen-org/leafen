@@ -31,6 +31,7 @@ var workspaceImportBatchLeftOutWhat = map[string]string{
 	workspaceImportLeftOutDrawings:      "a drawing",
 	workspaceImportLeftOutFormValues:    "a form field's value",
 	workspaceImportLeftOutPdfParts:      "a part of a PDF",
+	workspaceImportLeftOutOtherFiles:    "a file that became no page",
 }
 
 // validWorkspaceImportBatchLeftOut is whether a document's list names kinds
@@ -67,6 +68,7 @@ var workspaceImportBatchLeftOutText = map[string]map[string]string{
 		workspaceImportLeftOutDrawings:      "그려 넣은 그림 %d개: 옮기지 않았습니다",
 		workspaceImportLeftOutFormValues:    "입력란에 적힌 값 %d개: 옮기지 않았습니다",
 		workspaceImportLeftOutPdfParts:      "읽지 못한 PDF 부분 %d곳",
+		workspaceImportLeftOutOtherFiles:    "페이지로 만들지 않은 파일 %d개",
 	},
 	accountLanguageEn: {
 		workspaceImportLeftOutAbsentFiles:   "Pictures and files that weren’t among the files: %d",
@@ -81,6 +83,7 @@ var workspaceImportBatchLeftOutText = map[string]map[string]string{
 		workspaceImportLeftOutDrawings:      "Drawings that weren’t imported: %d",
 		workspaceImportLeftOutFormValues:    "Values typed in form fields that weren’t imported: %d",
 		workspaceImportLeftOutPdfParts:      "Parts of a PDF that couldn’t be read: %d",
+		workspaceImportLeftOutOtherFiles:    "Files that didn’t become pages: %d",
 	},
 }
 

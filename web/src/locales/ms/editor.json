@@ -1,7 +1,8 @@
 {
   "couldntCreateDatabase": "Tidak dapat mencipta pangkalan data",
+  "copyRefused": "Tiada apa-apa disalin: blok yang dipilih terlalu banyak atau bersarang terlalu dalam. Salin dalam beberapa bahagian.",
   "pasteRefused": "Kandungan papan keratan ini terlalu besar, terlalu bertingkat atau tidak disokong. Tiada apa-apa ditampal. Salin bahagian yang lebih kecil dan cuba lagi.",
-  "pasteOnDatabasePage": "Hanya item yang disalin daripada pangkalan data ini boleh ditampal di sini. Untuk menampal perkara lain, buka halaman dan tampal di dalamnya.",
+  "pasteOnDatabasePage": "Ini tidak boleh ditampal di sini. Buka halaman dan tampal di dalamnya.",
   "pasteTooLarge": "Tiada apa-apa yang ditampal: satu tampalan mengambil sehingga {{lines}} baris. Tampalkan dalam beberapa bahagian, atau import sebagai fail.",
   "pasteLimits": "Lihat had",
   "starter": {

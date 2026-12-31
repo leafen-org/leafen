@@ -56,13 +56,21 @@ type Account struct {
 	Place Place
 }
 
-// Place is a person's place in the company, as its directory sends it over
-// SCIM: RFC 7643's title and enterprise extension.
+// Place is a person's place in the company and how they are reached there, as
+// its directory sends it over SCIM: RFC 7643's title, userType, phoneNumbers
+// and enterprise extension.
 type Place struct {
 	Title, Department, Division, Organization, CostCenter, EmployeeNumber string
 	// Manager is the account of the person they answer to, "" for none the
 	// server knows.
 	Manager string
+	// UserType is what kind of employee they are.
+	UserType string
+	// WorkPhone and MobilePhone are the numbers as they are dialed.
+	WorkPhone, MobilePhone string
+	// AlternateEmail is another address of theirs. The server has not proven
+	// it theirs, and it says nothing of who they are or may see.
+	AlternateEmail string
 }
 
 // AccountsWanted is which accounts Checks.Accounts reads: all of them by
@@ -79,8 +87,16 @@ type AccountsWanted struct {
 	// the people wanted are in (CompanyGroup.ID).
 	Groups []string
 	// Find, when set, keeps to people a word of whose name, or one of whose
-	// addresses, starts with it, whatever its case.
+	// addresses, starts with it, whatever its case. In a request an installed
+	// app makes as someone (Identity.App), which is told no one's address,
+	// only that person is found by theirs.
 	Find string
+	// Address, when set, keeps to the person whose address it is, whole and
+	// whatever its case.
+	Address string
+	// Named, when set, keeps to people whose whole name it is, whatever its
+	// case.
+	Named string
 	// Off keeps to those who may not act now (Account.Suspended).
 	Off bool
 }

@@ -55,7 +55,7 @@ var teamspaceActions = []string{
 	teamspaceActionCreate, teamspaceActionUpdate, teamspaceActionJoin, teamspaceActionRequest, teamspaceActionRespond,
 	teamspaceActionAddMember, teamspaceActionUpdateMember, teamspaceActionRemoveMember, teamspaceActionLeave,
 	teamspaceActionUpdateSettings, teamspaceActionSetDefault, teamspaceActionSetDefaults, teamspaceActionArchive,
-	teamspaceActionRestore, teamspaceActionDelete,
+	teamspaceActionRestore, teamspaceActionOpenArchived, teamspaceActionKeepArchivedShut, teamspaceActionDelete,
 }
 
 func validateTeamspaceMutation(input teamspaceMutationInput) error {
@@ -75,9 +75,9 @@ func validateTeamspaceMutation(input teamspaceMutationInput) error {
 	switch {
 	case input.ExpectedRevision < 0:
 		return teamspaceRefused("expectedRevision is the teamspace's revision as it was read, 0 or more")
-	// Only a join carries an invite link's key.
-	case input.InviteToken != "" && input.Action != teamspaceActionJoin:
-		return teamspaceRefused("inviteToken goes only with action join")
+	// Only a join, or a request to, carries an invite link's key.
+	case input.InviteToken != "" && input.Action != teamspaceActionJoin && input.Action != teamspaceActionRequest:
+		return teamspaceRefused("inviteToken goes only with action join or request")
 	// Only a request to join says why.
 	case input.JoinMessage != "" && input.Action != teamspaceActionRequest:
 		return teamspaceRefused("joinMessage goes only with action request")
@@ -95,7 +95,8 @@ func validateTeamspaceMutation(input teamspaceMutationInput) error {
 		return teamspaceSettingsRefusal(input, request...)
 	case teamspaceActionUpdate:
 		return teamspaceSettingsRefusal(input, append(request, teamspaceTargetFields(input)...)...)
-	case teamspaceActionJoin, teamspaceActionLeave, teamspaceActionArchive, teamspaceActionRestore, teamspaceActionDelete:
+	case teamspaceActionJoin, teamspaceActionLeave, teamspaceActionArchive, teamspaceActionRestore, teamspaceActionDelete,
+		teamspaceActionOpenArchived, teamspaceActionKeepArchivedShut:
 		return teamspaceFieldsRefusal(append(request, teamspaceTargetFields(input)...))
 	case teamspaceActionRequest:
 		if _, ok := teamspaceJoinMessage(input.JoinMessage); !ok {
@@ -194,7 +195,7 @@ func teamspaceTargetFields(input teamspaceMutationInput) []apiErrorField {
 func teamspaceActionSaysAllAtOnce(action string) bool {
 	switch action {
 	case teamspaceActionCreate, teamspaceActionUpdate, teamspaceActionJoin, teamspaceActionLeave, teamspaceActionArchive,
-		teamspaceActionRestore, teamspaceActionDelete, teamspaceActionRequest, teamspaceActionRespond,
+		teamspaceActionRestore, teamspaceActionOpenArchived, teamspaceActionKeepArchivedShut, teamspaceActionDelete, teamspaceActionRequest, teamspaceActionRespond,
 		teamspaceActionAddMember, teamspaceActionUpdateMember, teamspaceActionRemoveMember:
 		return true
 	}

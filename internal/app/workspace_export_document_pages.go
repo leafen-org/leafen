@@ -115,7 +115,7 @@ func (renderer *workspaceExportRenderer) databaseArticleOpen(source *workspaceEx
 func (renderer *workspaceExportRenderer) rowTitleHTML(row *workspaceExportDocRow) string {
 	words := renderer.pageIcon(row.Icon, row.IconType).HTML() + workspaceExportEscape(workspaceExportTitle(row.Title, renderer.untitled))
 	if href := renderer.link(row.ID); href != "" {
-		return `<a href="` + workspaceExportEscape(href) + `"` + workspaceExportPageIDAttr(row.ID) + `>` + words + "</a>"
+		return `<a` + workspaceExportHrefAttr(href) + workspaceExportPageIDAttr(row.ID) + `>` + words + "</a>"
 	}
 	return words
 }

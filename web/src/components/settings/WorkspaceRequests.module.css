@@ -46,15 +46,15 @@
   line-height: 24px;
 }
 
-/* What the person said with their request, quoted under its sentence and
-   over when it came. */
+/* What the person said with their request, quoted: after when it came in the
+   row, and beside "메모" under that in the review, where its lines stay. */
 .message {
-  color: var(--text-default);
-  font-size: 13px;
-  line-height: 18px;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
   quotes: "\201C" "\201D";
+}
+
+.reviewFacts .message {
+  white-space: pre-wrap;
 }
 
 /* The 멤버 page's "요청" tab of a wider touch screen: 44 under the tabs (their 12 and 32) a grey note
@@ -224,7 +224,7 @@ button.row {
 
 /* The review: 480 wide, 20 in; who asked 22/26 bold, what they asked 2 under
    it 13/18 grey, when it came 16 under that — its name grey in a 112 column, 12
-   before the time — and 16 under it, at the end, "거부" in plain grey words 8
+   before the time — and what they said 8 under it the same way, and 16 under those, at the end, "거부" in plain grey words 8
    before the grey-filled "승인", both 32 tall and 12 in. */
 section.review {
   width: min(480px, calc(100vw - 32px));
@@ -248,15 +248,10 @@ section.review {
   overflow-wrap: anywhere;
 }
 
-.reviewMessage {
-  display: block;
-  margin-block-start: 6px;
-}
-
 .reviewFacts {
   display: grid;
   grid-template-columns: 112px minmax(0, 1fr);
-  column-gap: 12px;
+  gap: 8px 12px;
   margin: 16px 0 0;
   font-size: 13px;
   line-height: 18px;

@@ -21,7 +21,7 @@ import (
 // automation — each with the pages the run changed (the versions it made,
 // appRunVersionScope) to revert one by one in their history and the
 // comments it left, both read on through the run, an undo action when the
-// action declares one (it gets the original input), and a mark for what
+// action declares one (app_platform_run_undo_given.go), and a mark for what
 // reached outside Leafen and can't be undone here.
 
 const (
@@ -35,7 +35,6 @@ const (
 	appRunHistoryPagesRead = 200
 	// A database page names this many of the rows a run changed, and counts all.
 	appRunHistoryRowNames = 20
-	appRunUndoInputBytes  = 64 << 10
 	appRunPageGraceMillis = 2000
 )
 
@@ -49,24 +48,6 @@ func appRunConnection(app core.App, install storedAppInstall, run appRun) (strin
 	_, err := queryRow(app.DB().NewQuery(`SELECT [[account_connection_id]] FROM {{leafen_app_workspaces}} WHERE [[install_id]] = {:install} AND [[tenancy_key]] = {:tenancy}`).
 		Bind(dbx.Params{"install": install.ID, "tenancy": run.Tenancy}), &connection)
 	return connection, err
-}
-
-// appRunUndoInput keeps an action's input when the action declares an undo.
-func appRunUndoInput(manifest appManifest, run appRun) string {
-	if run.Trigger != "action" && run.Trigger != "tool" && run.Trigger != appQueueAutomation {
-		return ""
-	}
-	action, found := appManifestActionByKey(manifest, run.Ref)
-	if !found || action.Undo == "" {
-		return ""
-	}
-	call := struct {
-		Input json.RawMessage `json:"input"`
-	}{}
-	if json.Unmarshal(run.Input, &call) != nil || len(call.Input) == 0 || len(call.Input) > appRunUndoInputBytes {
-		return ""
-	}
-	return string(call.Input)
 }
 
 // storedAppRunHistory is one of the person's runs as their list reads it.
@@ -86,9 +67,11 @@ type storedAppRunHistory struct {
 	PagesRecorded int `db:"pages_recorded"`
 }
 
+const appRunHistoryColumns = `[[id]], [[trigger]], [[trigger_ref]], [[status]], [[created]], [[finished]], [[connection_id]], [[undo_input]],
+	[[place]], [[effects]], [[writes]], [[pages_recorded]]`
+
 // The person's runs of the app's actions in a tenancy, newest first.
-const appRunHistorySQL = `SELECT [[id]], [[trigger]], [[trigger_ref]], [[status]], [[created]], [[finished]], [[connection_id]], [[undo_input]],
-		[[place]], [[effects]], [[writes]], [[pages_recorded]]
+const appRunHistorySQL = `SELECT ` + appRunHistoryColumns + `
 	FROM {{leafen_app_runs}} WHERE [[install_id]] = {:install} AND [[subject]] = {:user} AND [[tenancy]] = {:tenancy}
 		AND [[trigger]] IN ('action', 'tool', 'automation')`
 
@@ -120,10 +103,29 @@ func appRunHistoryRequest(event *core.RequestEvent) (*core.Record, storedAppInst
 func registerAppRunHistoryRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+appPlatformRunHistoryPath, listAppRunHistoryRoute)
 	event.Router.GET(apiRoot+appPlatformRunChangesPath, listAppRunChangesRoute)
+	event.Router.POST(apiRoot+appPlatformRunPageUndoPath, undoAppRunPageRoute)
+}
+
+// appRunChangedNothingSQL holds for a run that ended and changed nothing its
+// person may look at or take back here: one that only read, or was refused.
+// An action that reaches outside Leafen may have done so however it ended.
+func appRunChangedNothingSQL(manifest appManifest, params dbx.Params) string {
+	outside := []string{}
+	for _, action := range manifest.Actions {
+		if action.ExternalEffect {
+			outside = append(outside, action.Key)
+		}
+	}
+	params["outside"] = string(appJSON(outside))
+	return `([[status]] != 'running' AND [[writes]] = 0 AND [[effects]] = '' AND [[pages_recorded]] = 1 AND ([[undo_input]] = '' OR [[status]] != 'ok')
+		AND [[trigger_ref]] NOT IN (SELECT [[value]] FROM json_each({:outside}))
+		AND NOT EXISTS (SELECT 1 FROM {{leafen_app_run_versions}} AS [[made]] WHERE [[made]].[[run_id]] = {{leafen_app_runs}}.[[id]]))`
 }
 
 // listAppRunHistoryRoute shows what an app did for the person, a window of
-// runs from the cursor on.
+// runs from the cursor on: those that changed something, or, asked for with
+// changed=nothing, the others, so that what may be taken back isn't lost
+// among what an app only read.
 func listAppRunHistoryRoute(event *core.RequestEvent) error {
 	user, install, manifest, tenancy, ok := appRunHistoryRequest(event)
 	if !ok {
@@ -133,16 +135,28 @@ func listAppRunHistoryRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return apiError(event, http.StatusBadRequest, errorCodeAppPlatformInputInvalid, "Give the nextCursor of the last list, or none to start.")
 	}
+	params := dbx.Params{"install": install.ID, "user": user.Id, "tenancy": tenancy, "afterAt": after.At, "afterId": after.ID,
+		"limit": appRunHistoryPerWindow + 1}
+	nothing := appRunChangedNothingSQL(manifest, params)
+	quiet := event.Request.URL.Query().Get("changed") == "nothing"
+	which := " AND NOT " + nothing
+	if quiet {
+		which = " AND " + nothing
+	}
 	rows := []storedAppRunHistory{}
-	if err := event.App.DB().NewQuery(appRunHistorySQL + `
+	if err := event.App.DB().NewQuery(appRunHistorySQL + which + `
 			AND ({:afterId} = '' OR [[created]] < {:afterAt} OR ([[created]] = {:afterAt} AND [[id]] > {:afterId}))
 		ORDER BY [[created]] DESC, [[id]] LIMIT {:limit}`).
-		Bind(dbx.Params{"install": install.ID, "user": user.Id, "tenancy": tenancy, "afterAt": after.At, "afterId": after.ID,
-			"limit": appRunHistoryPerWindow + 1}).All(&rows); err != nil {
+		Bind(params).All(&rows); err != nil {
 		return appPlatformFailure(event, err)
 	}
 	rows, next := appWindowOf(rows, appRunHistoryPerWindow, func(row storedAppRunHistory) (int64, string) { return row.Created, row.ID })
 	history := appRunHistoryList{Runs: []appRunHistoryWire{}, NextCursor: next}
+	if !quiet && after.ID == "" {
+		if _, err := queryRow(event.App.DB().NewQuery(`SELECT EXISTS (`+appRunHistorySQL+" AND "+nothing+`)`).Bind(params), &history.ChangedNothing); err != nil {
+			return appPlatformFailure(event, err)
+		}
+	}
 	// A connection's next run starts where this one's changes end, newest
 	// first; the first of a connection's runs in a later window finds its
 	// next run in the windows before.
@@ -152,7 +166,17 @@ func listAppRunHistoryRoute(event *core.RequestEvent) error {
 			Created: row.Created, Pages: []appRunPageWire{}, Writes: row.Writes}
 		if action, found := appManifestActionByKey(manifest, row.Ref); found {
 			wire.ActionName, wire.ExternalEffect = appTextOrEmpty(action.Name), action.ExternalEffect
-			if action.Undo != "" && row.UndoInput != "" && row.Status == "ok" {
+			// Taken back is taken back, by its app or on a page (app_run_undos.go).
+			undone, err := appRunUndoneByApp(event.App, row.ID)
+			if err != nil {
+				return appPlatformFailure(event, err)
+			}
+			reverted, err := appRunRevertedAtAll(event.App, row.ID)
+			if err != nil {
+				return appPlatformFailure(event, err)
+			}
+			wire.Undone = undone
+			if action.Undo != "" && row.UndoInput != "" && row.Status == "ok" && undone == appRunUndoneNot && !reverted {
 				var input any
 				if json.Unmarshal([]byte(row.UndoInput), &input) == nil {
 					wire.UndoAction, wire.UndoInput = action.Undo, input
@@ -188,13 +212,9 @@ func listAppRunChangesRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return apiError(event, http.StatusBadRequest, errorCodeAppPlatformInputInvalid, "Give the run's moreCursor or the last nextCursor.")
 	}
-	row := storedAppRunHistory{}
-	if err := event.App.DB().NewQuery(appRunHistorySQL + ` AND [[id]] = {:run}`).
-		Bind(dbx.Params{"install": install.ID, "user": user.Id, "tenancy": tenancy, "run": event.Request.PathValue("runId")}).One(&row); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return apiError(event, http.StatusNotFound, errorCodeAppPlatformInputInvalid, "This run isn't one of yours.")
-		}
-		return appPlatformFailure(event, err)
+	row, handled, failure := appRunOfPerson(event, install.ID, user.Id, tenancy)
+	if handled {
+		return failure
 	}
 	newer, err := appRunNewerOnConnection(event.App, install.ID, user.Id, tenancy, row)
 	if err != nil {
@@ -206,6 +226,20 @@ func listAppRunChangesRoute(event *core.RequestEvent) error {
 		return appPlatformFailure(event, err)
 	}
 	return event.JSON(http.StatusOK, changes)
+}
+
+// appRunOfPerson is the run a request names, one of the person's; another's
+// is answered as none, and handled says it was.
+func appRunOfPerson(event *core.RequestEvent, installID, userID, tenancy string) (row storedAppRunHistory, handled bool, failure error) {
+	err := event.App.DB().NewQuery(appRunHistorySQL + ` AND [[id]] = {:run}`).
+		Bind(dbx.Params{"install": installID, "user": userID, "tenancy": tenancy, "run": event.Request.PathValue("runId")}).One(&row)
+	if errors.Is(err, sql.ErrNoRows) {
+		return row, true, apiError(event, http.StatusNotFound, errorCodeAppPlatformInputInvalid, "This run isn't one of yours.")
+	}
+	if err != nil {
+		return row, true, appPlatformFailure(event, err)
+	}
+	return row, false, nil
 }
 
 // appRunNewerOnConnection is when the person's next run on the same
@@ -289,7 +323,8 @@ func appRunChanges(app core.App, userID string, row storedAppRunHistory, through
 
 // appRunPagesWindow is a window of the pages a run changed, in the order it
 // first changed them, from after on, each with the version to revert from. A
-// row's page its database's page names isn't one of them, so a window looks
+// row's page its database's page names isn't one of them, nor one made in a
+// page the run made too, so a window looks
 // at up to appRunHistoryPagesRead of the run's pages to fill itself, and goes
 // on from the last it looked at.
 func appRunPagesWindow(app core.App, userID string, row storedAppRunHistory, through int64, after timeIDCursor) ([]appRunPageWire, string, error) {
@@ -301,7 +336,7 @@ func appRunPagesWindow(app core.App, userID string, row storedAppRunHistory, thr
 	scope := appRunScopeOf(row, through)
 	params := dbx.Params{"afterAt": after.At, "afterId": after.ID, "limit": appRunHistoryPagesRead + 1}
 	if err := app.DB().NewQuery(`SELECT [[version]].[[page_id]], [[version]].[[id]] AS [[version_id]], MIN([[version]].[[version_cursor]]) AS [[cursor]],
-			MIN([[version]].[[created_at]]) AS [[first]], COALESCE([[page]].[[title]], '') AS [[title]]
+			MIN([[version]].[[created_at]]) AS [[first]], COALESCE([[page]].[[title]], '') AS [[title]], COALESCE([[page]].[[parent_id]], '') AS [[parent]]
 		FROM {{leafen_page_history_versions}} [[version]] LEFT JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[version]].[[page_id]]
 		WHERE ` + scope.where(params) + `
 		GROUP BY [[version]].[[page_id]]
@@ -311,6 +346,15 @@ func appRunPagesWindow(app core.App, userID string, row storedAppRunHistory, thr
 		Bind(params).All(&pages); err != nil {
 		return nil, "", err
 	}
+	reverted, err := appRunRevertedPages(app, row.ID)
+	if err != nil {
+		return nil, "", err
+	}
+	byApp, err := appRunUndoneByApp(app, row.ID)
+	if err != nil {
+		return nil, "", err
+	}
+	undone := byApp == appRunUndone || byApp == appRunUndoneGoing
 	wires := []appRunPageWire{}
 	named := appRunNamedRows{app: app, userID: userID, scope: scope, ids: map[string][]string{}, sets: map[string]map[string]bool{}}
 	for index, page := range pages {
@@ -325,9 +369,28 @@ func appRunPagesWindow(app core.App, userID string, row storedAppRunHistory, thr
 				continue
 			}
 		}
-		if _, err := authorizePageBody(app, userID, page.PageID, permissionWorkspaceRead); storageFailure(err) {
+		closed, err := appRunPageClosed(app, userID, page.PageID)
+		if err != nil {
+			return nil, "", err
+		}
+		// A page in the trash is still one of those the run changed, to whom may see it there.
+		read := authorizePageBody
+		if closed == "trash" {
+			read = authorizePage
+		}
+		if _, err := read(app, userID, page.PageID, permissionWorkspaceRead); storageFailure(err) {
 			return nil, "", err
 		} else if err != nil {
+			continue
+		}
+		made, err := scope.making(app, page.PageID)
+		if err != nil {
+			return nil, "", err
+		}
+		// One made inside another the run made goes with that one, which stands for it.
+		if above, err := scope.making(app, page.Parent); err != nil {
+			return nil, "", err
+		} else if made != "" && above != "" {
 			continue
 		}
 		// A database's rows the run changed are named, not only the page
@@ -336,7 +399,8 @@ func appRunPagesWindow(app core.App, userID string, row storedAppRunHistory, thr
 		ids := named.of(page.PageID)
 		rows := appRunChangedRowNames(app, userID, ids)
 		wire := appRunPageWire{PageID: page.PageID, Title: rowTitleAsRead(app, userID, page.PageID, page.Title), VersionID: page.Version, Through: through, Rows: rows,
-			Reverted: pageHistoryVersionRevertedBy(app, userID, page.PageID, page.Version)}
+			Reverted: undone || reverted[page.PageID] || pageHistoryVersionRevertedBy(app, userID, page.PageID, page.Version)}
+		wire.Made, wire.Closed = made != "", closed
 		if count := len(ids); count > len(rows) {
 			wire.RowCount = &count
 		}
@@ -360,72 +424,5 @@ type storedAppRunPage struct {
 	Cursor  int64  `db:"cursor"`
 	First   int64  `db:"first"`
 	Title   string `db:"title"`
-}
-
-// appRunNamedRows finds the rows a run's database pages name. A row's own
-// page is left out where its database's page — the page whose history keeps
-// a row's changes — names the row among those the run changed: both are the
-// one change, offered once, under the database. Whichever of the run's
-// windows the database's page falls in, every window leaves the row's page
-// out, so none repeats it. A run that wrote the page's body too keeps it, as
-// that is taken back on the page.
-type appRunNamedRows struct {
-	app    core.App
-	userID string
-	scope  appRunVersionScope
-	// Each page's changed rows as looked up, in order and as a set; nil for
-	// a database page the person can't read, which no window lists.
-	ids  map[string][]string
-	sets map[string]map[string]bool
-}
-
-// of is the rows the run changed in a page's databases, in the order it
-// first changed them.
-func (named appRunNamedRows) of(pageID string) []string {
-	if ids, known := named.ids[pageID]; known {
-		return ids
-	}
-	ids := appRunChangedRowIDs(named.app, pageID, named.scope)
-	set := make(map[string]bool, len(ids))
-	for _, id := range ids {
-		set[id] = true
-	}
-	named.ids[pageID], named.sets[pageID] = ids, set
-	return ids
-}
-
-// under is whether a page is a row the run changed that a database page
-// names: its own database's, wherever that page is listed, or one this
-// window has looked at.
-func (named appRunNamedRows) under(pageID string) bool {
-	for _, rows := range named.sets {
-		if rows[pageID] {
-			return true
-		}
-	}
-	database := ""
-	// dropped read: unread, the row isn't taken as one the run changed — the history shows it less, never more
-	if err := named.app.DB().NewQuery(`SELECT [[page_id]] FROM {{leafen_database_rows}} WHERE [[id]] = {:row}`).
-		Bind(dbx.Params{"row": pageID}).Row(&database); err != nil || database == "" || database == pageID {
-		return false
-	}
-	if _, known := named.ids[database]; known {
-		return false
-	}
-	// dropped read: unread, the row isn't taken as one the run changed — the history shows it less, never more
-	if _, err := authorizePageBody(named.app, named.userID, database, permissionWorkspaceRead); err != nil {
-		named.ids[database], named.sets[database] = nil, nil
-		return false
-	}
-	named.of(database)
-	return named.sets[database][pageID]
-}
-
-// bodyChanged is whether the run wrote a page's body, not only its values.
-func (named appRunNamedRows) bodyChanged(pageID string) (bool, error) {
-	body, params := 0, dbx.Params{"page": pageID}
-	_, err := queryRow(named.app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_page_history_events}} [[event]]
-		JOIN {{leafen_page_history_versions}} [[version]] ON [[version]].[[page_id]] = [[event]].[[page_id]] AND [[version]].[[version_cursor]] = [[event]].[[version_cursor]]
-		WHERE [[event]].[[page_id]] = {:page} AND [[event]].[[kind]] != 'metadata' AND `+named.scope.where(params)).Bind(params), &body)
-	return body > 0, err
+	Parent  string `db:"parent"`
 }

@@ -79,6 +79,9 @@ func databaseAutomationRowValueEmpty(value graphRowValue, present bool) bool {
 // databaseAutomationConditionValueMatches tells whether what an edit left in
 // a property meets its condition.
 func databaseAutomationConditionValueMatches(condition databaseAutomationTriggerCondition, value graphRowValue, present bool) bool {
+	if condition.Again {
+		return false
+	}
 	empty := databaseAutomationRowValueEmpty(value, present)
 	switch condition.Operator {
 	case "":
@@ -129,6 +132,10 @@ func databaseAutomationConditionValueMatches(condition databaseAutomationTrigger
 		case databaseAutomationTriggerOperatorEndsWith:
 			return strings.HasSuffix(current, wantedText)
 		}
+		return false
+	}
+	// Words and numbers are no list's: one left from before the property's type changed comes true of nothing.
+	if _, words := databasePropertyConversionTextTypes[value.Type]; !all && (words || value.Type == graphValueTypeNumber) {
 		return false
 	}
 	// A list: options, people or pages, or a checkbox's states; none is all of them.

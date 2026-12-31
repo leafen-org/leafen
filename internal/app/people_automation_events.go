@@ -194,6 +194,11 @@ func savePersonAbout(app core.App, workspaceID, userID, actorID, about string) e
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
+		if former != about {
+			if err := refuseAboutSettingOff(txApp, workspaceID); err != nil {
+				return err
+			}
+		}
 		now := time.Now().UnixMilli()
 		if _, err := txApp.DB().NewQuery(`
 			INSERT INTO {{leafen_workspace_person_profiles}} ([[workspace_id]], [[user_id]], [[about]], [[updated_at]])

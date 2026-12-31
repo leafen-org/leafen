@@ -2,6 +2,7 @@ package servicemount
 
 import (
 	"context"
+	"os"
 
 	"leafen.org/leafen/internal/app"
 	"leafen.org/leafen/internal/datafiles"
@@ -52,6 +53,8 @@ func mountMessenger() {
 	service.UseClientAddress(app.ClientAddress)
 	// Which earlier address one came to is too: a program is answered there as at the server's own.
 	service.UseEarlierAddress(app.EarlierAddressOf)
+	// How calls come straight to a server behind a firewall is its start's to say.
+	service.UseCallSettings(os.Getenv(messenger.CallsPortSetting), os.Getenv(messenger.CallsAddressSetting))
 	service.UseLinkPreviews(func(ctx context.Context, userID, link string) (messenger.LinkPreview, error) {
 		preview, err := app.ReadLinkPreview(ctx, userID, link)
 		return messenger.LinkPreview{URL: preview.URL, Title: preview.Title, Description: preview.Description,
@@ -62,12 +65,21 @@ func mountMessenger() {
 	upload := messenger.Prefix + "upload/{id}"
 	app.RegisterService(app.Service{Name: messenger.Name, Title: "Messenger", Prefix: messenger.Prefix, Routes: service.Routes, BuildFiles: messenger.Prefix,
 		AddressAtOutside: service.AddressAtOutside, CalledFromOutside: messenger.CalledFromOutside,
-		Departure: service.Departure(), WorkspaceOwners: service.WorkspaceOwners(),
+		Departure: service.Departure(), LegalHolds: messenger.HoldsInForce, WorkspaceOwners: service.WorkspaceOwners(),
 		AccountChanged: service.AccountChanged, SignInsEnded: service.SignInsEnded, SignInNews: service.SignInNews, Changes: slackapi.Changes, Delivery: service.UseDelivery,
+		BringIn:     service.BringIn(),
 		Invitations: service.Invitations(), Standings: service.Standings(), Apps: messenger.AppRule, AppQuestion: service.AppQuestion,
-		AgentAsks: messenger.AgentAsks, AppsSay: messenger.AppsSay, Shutdown: service.Shutdown,
+		AgentAsks: messenger.AgentAsks, AgentSends: service.AgentSends, AgentReads: messenger.AgentReads, SeenOutside: service.SeenOutside,
+		AppsSay: messenger.AppsSay, Shutdown: service.Shutdown, StoreTaken: service.StoreTaken, ChangedSince: messenger.ChangedSince,
 		ToolGroups: messenger.ToolGroups(), NoticesTool: messenger.NoticesTool, SearchTool: messenger.SearchTool, Links: messenger.Links(),
 		BodyLimits: []app.BodyLimit{{Route: "POST " + upload, Bytes: messenger.UploadMost}, {Route: "PUT " + upload, Bytes: messenger.UploadMost}},
+		StartTroubles: func(ctx context.Context) []app.StartTrouble {
+			troubles := []app.StartTrouble{}
+			for _, one := range service.StartTroubles(ctx) {
+				troubles = append(troubles, app.StartTrouble(one))
+			}
+			return troubles
+		},
 		Lines: func(ctx context.Context, userID string) []app.ServiceLine {
 			lines := []app.ServiceLine{}
 			for _, line := range service.Lines(ctx, userID) {

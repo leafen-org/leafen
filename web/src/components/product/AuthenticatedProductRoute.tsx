@@ -115,8 +115,8 @@ function PageProblem({ pageId, placeWord, account, onAddAccount, onRequestAccess
 }
 
 function RouteProblem({ kind, workspaceName = "" }: {
-  kind: "invalid" | "not-found" | "shared" | "deleted-workspace";
-  /** The deleted workspace the page was in. */
+  kind: "invalid" | "not-found" | "shared" | "deleted-workspace" | "left-workspace";
+  /** The deleted workspace the page was in, or the one the person is no longer in. */
   workspaceName?: string;
 }) {
   const { t } = useTranslation(["routeState", "common"]);
@@ -127,7 +127,9 @@ function RouteProblem({ kind, workspaceName = "" }: {
         ? t("routeState:notFoundTitle")
         : kind === "deleted-workspace"
           ? t("routeState:deletedWorkspaceTitle")
-          : t("routeState:invalidTitle");
+          : kind === "left-workspace"
+            ? t("routeState:leftWorkspaceTitle")
+            : t("routeState:invalidTitle");
   const body =
     kind === "shared"
       ? t("routeState:sharedBody")
@@ -135,7 +137,9 @@ function RouteProblem({ kind, workspaceName = "" }: {
         ? t("routeState:notFoundBody")
         : kind === "deleted-workspace"
           ? t("routeState:deletedWorkspaceBody", { name: workspaceName })
-          : t("routeState:invalidBody");
+          : kind === "left-workspace"
+            ? t("routeState:leftWorkspaceBody", { name: workspaceName })
+            : t("routeState:invalidBody");
   // A page that was open and is no longer reachable keeps no name in the
   // window, as the same address loaded afresh.
   useEffect(() => { resetDocumentChrome(); }, []);
@@ -171,12 +175,15 @@ export function AuthenticatedProductRoute({
   deletedWorkspaceName,
   homeView,
   homeWorkspaceId,
+  leavingWorkspace = false,
+  leftWorkspaceName,
   libraryView,
   onAddAccount,
   onPageProblem,
   onReadPageList,
   onReadPage,
   onRequestAccess,
+  pageClosed = false,
   pageListCurrent,
   pageView,
   pathname,
@@ -196,9 +203,15 @@ export function AuthenticatedProductRoute({
   onReadPage?: (pageId: string) => Promise<unknown>;
   /** Whether the list was read after a page left it (PageProblem's listCurrent). */
   pageListCurrent?: (pageId: string) => boolean;
+  /** Whether the open page is closed to the reader though this device's copies go on listing it (useClosedWhileCopiesStand.ts). */
+  pageClosed?: boolean;
   bootstrapLoaded: boolean;
   /** The workspace this tab deleted that the address's page was in. */
   deletedWorkspaceName?: string;
+  /** The tab is on its way from a workspace deleted or left here to the home of another (useDeletedWorkspaces.ts). */
+  leavingWorkspace?: boolean;
+  /** The workspace the person is no longer in whose Home the address is. */
+  leftWorkspaceName?: string;
   homeView: ReactNode;
   /** The workspace shown, whose Home's own address Home's one address and the pages' entrance go on to. */
   homeWorkspaceId?: string;
@@ -290,7 +303,7 @@ export function AuthenticatedProductRoute({
   else if (resolution === "trash") content = trashView ?? (bootstrapLoaded ? <RouteProblem kind="not-found" /> : <RouteFallback />);
   else if (resolution === "library") content = libraryView ?? (bootstrapLoaded ? <RouteProblem kind="not-found" /> : <RouteFallback />);
   else if (resolution === "people") content = peopleView ?? (bootstrapLoaded ? <RouteProblem kind="not-found" /> : <RouteFallback />);
-  else if (resolution === "page") content = pageView ?? <RouteFallback />;
+  else if (resolution === "page" && !pageClosed) content = pageView ?? <RouteFallback />;
   else if ((route.kind === "app" || route.kind === "apps") && appPlatform !== true) {
     content = appPlatform === null ? <RouteFallback />
       : appPlatformMissing ? <AppsMissingPage missing={appPlatformMissing} /> : <RouteProblem kind="not-found" />;
@@ -303,10 +316,14 @@ export function AuthenticatedProductRoute({
   else if (route.kind === "form") content = <MemberFormPage token={route.formToken} />;
   else if (resolution === "loading") content = <RouteFallback />;
   else if (resolution === "shared") content = <RouteProblem kind="shared" />;
+  else if (resolution === "not-found" && leavingWorkspace) content = homeView;
   else if (resolution === "not-found" && deletedWorkspaceName !== undefined) {
     content = <RouteProblem kind="deleted-workspace" workspaceName={deletedWorkspaceName} />;
   }
-  else if (resolution === "not-found") {
+  else if (resolution === "not-found" && leftWorkspaceName !== undefined) {
+    content = <RouteProblem kind="left-workspace" workspaceName={leftWorkspaceName} />;
+  }
+  else if (resolution === "not-found" || resolution === "page") {
     const pageId = route.kind === "page" ? route.pageId : route.kind === "database" ? route.databaseId : undefined;
     const placeWord = route.kind === "page" && PAGES_PLACES.includes(route.pageId) ? route.pageId : undefined;
     const problem = pageId && onRequestAccess
@@ -316,7 +333,7 @@ export function AuthenticatedProductRoute({
     // A page open here and taken away is no row shared on its own to try first, nor one whose database the address opens
     // alone, which may be all they have of it: read first (PageProblem's onReadPage), it opens as a row once it is one.
     const databaseAlone = pageId && databaseAloneOn(pageId) && !pageBecameRow(pageId);
-    content = sharedRowView && !(pageId && (pageListCurrent?.(pageId) || databaseAlone)) ? sharedRowView(problem) : problem;
+    content = sharedRowView && !pageClosed && !(pageId && (pageListCurrent?.(pageId) || databaseAlone)) ? sharedRowView(problem) : problem;
   }
   else content = <RouteProblem kind="invalid" />;
 
@@ -329,6 +346,6 @@ export function AuthenticatedProductRoute({
     </ErrorBoundary>
   );
   // A page left for another kind of screen goes once that screen is painted (lib/pageLeftAfterPaint.ts).
-  const { leaving, place } = useLeavingPage(routeKey, screen, resolution === "page" ? selectedPageId : null, selectedPageId);
+  const { leaving, place } = useLeavingPage(routeKey, screen, resolution === "page" && !pageClosed ? selectedPageId : null, selectedPageId);
   return <>{leaving}{place}{screen}</>;
 }

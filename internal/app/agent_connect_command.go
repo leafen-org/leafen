@@ -15,6 +15,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 	"github.com/spf13/cobra"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // `leafen connect` connects an agent on the server's own computer to Leafen
@@ -221,6 +223,9 @@ var (
 	agentConnectAskDoesGuest = mcpWords{"게스트인 내 이름으로, 나에게 공유된 페이지에서만 내가 할 수 있는 만큼 읽고 편집할 수 있습니다.", "It works as you, a guest: only on the pages shared with you, reading and editing as far as you may there."}
 	// One for a person in no workspace, whom the drive and the messenger answer (agentConnectNothingToReach).
 	agentConnectAskDoesNoWorkspace = mcpWords{"내 이름으로, 내가 리펜에서 할 수 있는 모든 일을 할 수 있습니다.", "It works as you, and may do everything you can in Leafen."}
+	// One its person keeps to pages they chose (mcp_connection_given_pages.go).
+	agentConnectAskDoesPages = mcpWords{"내 이름으로, 내가 선택한 페이지 %d개와 그 하위 페이지에서만 내가 할 수 있는 만큼 읽고 편집할 수 있습니다.",
+		"It works as you, only on the %d pages you chose and the pages under them, reading and editing as far as you may there."}
 	// Its key's end, as the key's life sets it (mcp_token_lifetime.go), and where it is ended sooner.
 	agentConnectAskLasts = mcpWords{"%s까지, 또는 그 전에 리펜의 %s에서 끊을 때까지 이어집니다.", "It stays connected until %s, unless you disconnect it sooner in Leafen’s %s."}
 	// A key of no end lasts until it is disconnected there.
@@ -240,14 +245,15 @@ func agentConnectAsk(app core.App, plan agentConnectPlan) personAsk {
 	account := plan.OwnerID
 	// dropped read: a name only; unread, the account goes by its id
 	if user, err := app.FindRecordById("users", plan.OwnerID); err == nil {
-		account = firstNonempty(strings.TrimSpace(user.GetString("name")), user.Email(), plan.OwnerID)
+		account = firstNonempty(accountNameFor(user, true), plan.OwnerID)
 	}
 	workspaceIDs := make([]string, 0, len(plan.Workspaces))
 	for _, workspace := range plan.Workspaces {
 		workspaceIDs = append(workspaceIDs, workspace.ID)
 	}
 	return personAsk{Question: fmt.Sprintf(agentConnectAskQuestion.in(language), plan.Name, appOneLine(account, 80)),
-		Effect: agentConnectEffect(context.Background(), app, plan.OwnerID, workspaceIDs, plan.Lifetime, language), Language: language}
+		Effect: agentConnectEffect(context.Background(), app,
+			mcpDevicePlan{OwnerID: plan.OwnerID, WorkspaceIDs: workspaceIDs, Lifetime: plan.Lifetime}, language), Language: language}
 }
 
 // agentConnectEffect is what allowing an agent's connection gives, in the
@@ -260,7 +266,8 @@ func agentConnectAsk(app core.App, plan agentConnectPlan) personAsk {
 // request from another computer said "Leafen's %s", its screen left out);
 // its end is the one the connection's row then shows (2026-12-02: the ask
 // said it lasted until disconnected while the key ended in a year).
-func agentConnectEffect(ctx context.Context, app core.App, ownerID string, workspaceIDs []string, lifetime, language string) string {
+func agentConnectEffect(ctx context.Context, app core.App, plan mcpDevicePlan, language string) string {
+	ownerID, workspaceIDs, lifetime := plan.OwnerID, plan.WorkspaceIDs, plan.Lifetime
 	disconnect := mcpScreen(mcpScreenLanguage(app, ownerID), agentConnectConnectedScreen...)
 	now := time.Now()
 	ends, err := mcpTokenExpiry(app, workspaceIDs, now.UnixMilli(), lifetime)
@@ -269,22 +276,30 @@ func agentConnectEffect(ctx context.Context, app core.App, ownerID string, works
 		ends = personalAccessTokenLifetimes[mcpTokenDefaultLifetime](now).UnixMilli()
 	}
 	does := agentConnectAskDoes
+	if kept := len(plan.PageIDs); kept > 0 {
+		// What it does in the messenger isn't said: one kept to pages has none of it.
+		return countwords.Sprintf(agentConnectAskDoesPages.in(language), kept) + " " + agentConnectLasts(app, ownerID, ends, disconnect, language)
+	}
 	// dropped read: words only; unread, the whole reach is said, the wider side
 	if guestOnly, err := agentConnectGuestOnly(app, ownerID, workspaceIDs); err == nil && guestOnly {
 		does = agentConnectAskDoesGuest
 	} else if len(workspaceIDs) == 0 {
 		does = agentConnectAskDoesNoWorkspace
 	}
-	lasts := fmt.Sprintf(agentConnectAskLastsAlways.in(language), disconnect)
-	if ends != 0 {
-		day := mcpKeyEndDate(time.UnixMilli(ends).In(accountLocation(app, ownerID)), language)
-		lasts = fmt.Sprintf(agentConnectAskLasts.in(language), day, disconnect)
-	}
-	effect := does.in(language) + " " + lasts
+	effect := does.in(language) + " " + agentConnectLasts(app, ownerID, ends, disconnect, language)
 	if messenger := agentConnectMessengerLine(ctx, language); messenger != "" {
 		effect += " " + messenger
 	}
 	return effect
+}
+
+// agentConnectLasts is until when it stays connected: its key's end, none
+// for one without, or until its person disconnects it on their screen.
+func agentConnectLasts(app core.App, ownerID string, ends int64, disconnect, language string) string {
+	if ends == 0 {
+		return fmt.Sprintf(agentConnectAskLastsAlways.in(language), disconnect)
+	}
+	return fmt.Sprintf(agentConnectAskLasts.in(language), mcpKeyEndDate(time.UnixMilli(ends).In(accountLocation(app, ownerID)), language), disconnect)
 }
 
 // writeAgentConnectAsk tells the agent to ask its person the one question,

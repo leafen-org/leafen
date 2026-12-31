@@ -342,7 +342,7 @@ func hostOf(address string) string {
 // with the person's own address (server_tunnel_door.go).
 func ownAddressProxy(local *url.URL) http.Handler {
 	proxy := httputil.NewSingleHostReverseProxy(local)
-	proxy.FlushInterval = -1
+	proxy.FlushInterval, proxy.Transport = -1, entranceTransport
 	base := proxy.Director
 	proxy.Director = func(request *http.Request) {
 		client := ""

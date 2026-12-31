@@ -31,6 +31,10 @@
   "uploadingFile": "Nalaganje datoteke {{fileName}}",
   "uploadPreparing": "Priprava",
   "uploadUploading": "Nalaganje",
+  "uploadWhenConnected": "Naloži se, ko boste spet povezani",
+  "uploadLostIfClosed": "Naloži se, ko boste spet povezani. Če to prej zaprete, bo datoteka izgubljena.",
+  "showsWhenConnected": "Prikaže se, ko ste spet povezani",
+  "opensWhenConnected": "Odpre se, ko ste spet povezani",
   "viewDataSource": "Prikaži vir podatkov",
   "block": {
     "aria": "Blok {{type}}",
@@ -422,13 +426,52 @@
     "editedPages_few": "Urejene so bile {{count}} strani.",
     "editedPages_other": "Urejenih je bilo {{count}} strani.",
     "ran": "Avtomatizacija gumba se je izvedla.",
+    "leftReadOnly_one": "{{count}} stran, ki je ne morete urejati, je ostala nespremenjena.",
+    "leftReadOnly_two": "{{count}} strani, ki ju ne morete urejati, sta ostali nespremenjeni.",
+    "leftReadOnly_few": "{{count}} strani, ki jih ne morete urejati, so ostale nespremenjene.",
+    "leftReadOnly_other": "{{count}} strani, ki jih ne morete urejati, je ostalo nespremenjenih.",
+    "leftGuest_one": "Gostje ne morejo arhivirati strani, zato je {{count}} stran ostala nespremenjena.",
+    "leftGuest_two": "Gostje ne morejo arhivirati strani, zato sta {{count}} strani ostali nespremenjeni.",
+    "leftGuest_few": "Gostje ne morejo arhivirati strani, zato so {{count}} strani ostale nespremenjene.",
+    "leftGuest_other": "Gostje ne morejo arhivirati strani, zato je {{count}} strani ostalo nespremenjenih.",
     "open": "Odpri",
     "failed": "Dejanja gumba ni bilo mogoče izvesti.",
     "refused": "Ta gumb ima dejanje, ki ga ni mogoče izvesti. Preverite njegove nastavitve.",
+    "rulesAgain": "Ta gumb ni bil zagnan: spremenila se je vrsta lastnosti, ki jo uporablja njegov filter. Znova izberite filter v možnosti »Uredi gumb«.",
     "targetMissing": "Zbirke podatkov ali strani, na katero kaže dejanje tega gumba, ni tukaj. Znova jo izberite v nastavitvah gumba.",
+    "notAllowedPage": "Nimate dovoljenja za zagon tega gumba. Osebo, ki je delila to stran, prosite za dostop za urejanje te strani.",
+    "notAllowedDatabase": "Nimate dovoljenja za zagon tega gumba. Osebo, ki je delila stran, prosite za dostop za urejanje zbirke podatkov »{{name}}«.",
+    "notAllowedUntitled": "Nimate dovoljenja za zagon tega gumba. Osebo, ki je delila stran, prosite za dostop za urejanje zbirke podatkov, ki jo gumb uporablja.",
+    "notAllowedMissing": "Tega gumba ni mogoče zagnati: zbirka podatkov ali stran, ki jo uporablja, ne obstaja ali pa je vi ne morete odpreti. Obvestite nekoga, ki ureja to stran.",
+    "notAllowedTrash": "Gumba na strani v smeteh ni mogoče zagnati. Najprej obnovite stran.",
+    "notAllowedApp": "Niste med tistimi, ki smejo uporabljati vtičnik, ki ga zažene ta gumb. Vprašajte skrbnika.",
+    "notAllowedAction": "Dejanja vtičnika, ki ga zažene ta gumb, zdaj ni mogoče zagnati z gumbom. Obvestite nekoga, ki ureja to stran.",
+    "notAllowedPages": "Nič se ni spremenilo: ne morete urejati nobene od strani, ki jih ureja ta gumb. Osebo, ki jih je delila, prosite za dostop za urejanje.",
     "propertyClosed": "Ta gumb uporablja lastnost, ki je ne vidite ali ne morete spreminjati, zato se ni izvedel. Prosite osebo s polnim dostopom do zbirke podatkov, naj vam omogoči dostop do lastnosti.",
     "icon": "Ikona gumba",
-    "undoFailed": "Vstavljeni bloki so se spremenili. Razveljavitev jih ni mogla odstraniti."
+    "undoRefused": "Dejanja gumba ni mogoče razveljaviti: blok, ki ga je dodal, se je medtem spremenil ali pa katere od strani zdaj ne smete spreminjati.",
+    "undoUnreached": "Dejanja gumba ni bilo mogoče razveljaviti. Čez trenutek poskusite znova.",
+    "redoRefused": "Dejanja gumba ni mogoče ponoviti: katere od strani zdaj ne smete spreminjati.",
+    "redoUnreached": "Dejanja gumba ni bilo mogoče ponoviti. Čez trenutek poskusite znova.",
+    "unsent": {
+      "atStep": "Korak {{steps}}: {{why}}",
+      "mailOff": "Ta strežnik še ne pošilja e-pošte, zato ni bilo poslano nobeno e-poštno sporočilo. Skrbnik uredi pošto strežnika pod Upravljanje strežnika → Dostava e-pošte.",
+      "mailSettings": "Odpri nastavitve pošte",
+      "mailFailed": "Poštni strežnik se ni odzval ali ni sprejel e-pošte, zato ni bila poslana.",
+      "mailOften": "Gumb, ki ga pritiskajo gostje, pošlje največ 10 e-poštnih sporočil na minuto, zato to ni bilo poslano. Znova ga pritisnite čez minuto.",
+      "mailUncertain": "Povezava se je prekinila med pošiljanjem e-pošte, zato je ta morda bila poslana, morda pa ne. Znova se ne pošlje.",
+      "webhookOff": "Nastavitve tega delovnega prostora ne dovoljujejo dejanj webhooka v avtomatizacijah, zato webhook ni bil poslan.",
+      "webhookAddress": "Naslova webhooka ni mogoče najti, zato webhook ni bil poslan.",
+      "webhookUnreachable": "Povezava z naslovom webhooka ni uspela.",
+      "webhookTimeout": "Naslov webhooka se ni odzval pravočasno.",
+      "webhookRefused": "Naslov webhooka ga ni sprejel (odgovoril je {{status}}).",
+      "webhookFailed": "Webhooka ni bilo mogoče poslati.",
+      "slackOff": "Povezave s Slackom, ki jo uporablja ta korak, ni na tem strežniku, zato sporočilo ni bilo poslano.",
+      "slackFailed": "Slack sporočila ni sprejel.",
+      "outsideOff": "Zunanje povezave tega strežnika so izklopljene, zato ni bilo poslano nič. Skrbnik jih lahko vklopi pod Upravljanje strežnika → Dostop od zunaj.",
+      "failed": "Tega ni bilo mogoče poslati.",
+      "retrying": "Leafen bo to še nekaj časa poskušal poslati."
+    }
   },
   "database": {
     "fullPagePlacement": "celostransko",
@@ -441,6 +484,7 @@
     "duplicating": "Podvajanje …",
     "duplicateFailed": "Blokov ni bilo mogoče podvojiti",
     "cutPutBack": "Česar ni bilo mogoče prilepiti, je spet tam, od koder je bilo izrezano",
+    "pagesLeftLinks": "Strani, ki jih ni bilo mogoče kopirati, ostanejo kot povezave na izvirnike",
     "cutInTrash": "Česar ni bilo mogoče prilepiti, je v smeteh. Od tam lahko to obnovite",
     "turnFailed": "Zbirke podatkov ni bilo mogoče pretvoriti",
     "copying": "Nalaganje …"
@@ -605,6 +649,7 @@
     "namedEmbed": "Vdelava {{name}}",
     "options": "Možnosti prilepljene povezave",
     "pasteAs": "Prilepi kot",
+    "preview": "Predogled",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -702,6 +747,8 @@
     "loading": "Nalaganje HTML-ja …",
     "off": "Ta organizacija je izklopila uporabniški HTML.",
     "failed": "HTML-ja ni bilo mogoče naložiti",
+    "stopped": "Skript v tej datoteki se je ustavil zaradi napake.",
+    "stoppedSaying": "Skript v tej datoteki se je ustavil zaradi napake: {{error}}",
     "more": "Več",
     "phoneTitle": "HTML",
     "phoneChoose": "Izberi datoteko"
@@ -720,6 +767,7 @@
   },
   "blockEmpty": {
     "missing": "»{{name}}« ni bila uvožena – dodajte jo tukaj",
+    "coming": "Nalaganje »{{name}}«",
     "upload": "Naloži",
     "link": "Povezava",
     "chooseFile": "Izberi datoteko",
@@ -779,5 +827,13 @@
       "codepen": "Uporabite povezavo do javnega CodePena",
       "replit": "Uporabite povezavo do projekta v storitvi Replit"
     }
+  },
+  "innerBlocks": {
+    "openInside_one": "Odpri {{count}} blok znotraj",
+    "openInside_two": "Odpri {{count}} bloka znotraj",
+    "openInside_few": "Odpri {{count}} bloke znotraj",
+    "openInside_other": "Odpri {{count}} blokov znotraj",
+    "inside": "Bloki znotraj",
+    "openCopy": "Odpri vsebino sinhroniziranega bloka"
   }
 }

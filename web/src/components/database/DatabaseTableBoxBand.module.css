@@ -15,12 +15,15 @@
    the strip, every row's strip is drawn whole in the table's ground with its
    box, so the values scrolled under it are hidden, a chosen row's strip in its
    tint; scrolled less, only the chosen rows' boxes show. A key pressed after
-   keeps it (the attributes outweigh the rule that puts row tools away). */
+   keeps it, of the row under a still pointer too, whose "+" and handle alone
+   go (DatabaseTableRows' rule that puts row tools away leaves this strip). */
 .tableScroll[data-scrolled-under="true"] > .table[data-rows-chosen="true"]:not([data-frozen-columns]) .tableRow[data-table-row-id] > .rowGutterCell[data-table-row-gutter-cell] {
   opacity: 1;
   pointer-events: auto;
 }
-.tableScroll[data-scrolled-under="true"] > .table[data-rows-chosen="true"]:not([data-frozen-columns]) .tableRow:not(:hover, [data-row-selected="true"]) > .rowGutterCell {
+.tableScroll[data-scrolled-under="true"] > .table[data-rows-chosen="true"]:not([data-frozen-columns]) .tableRow:not(:hover, [data-row-selected="true"]) > .rowGutterCell,
+.tableScroll[data-scrolled-under="true"][data-keys-pressed="true"] > .table[data-rows-chosen="true"]:not([data-frozen-columns])
+  .tableRow:hover:not([data-row-selected="true"], [data-row-dragging="true"]) > .rowGutterCell:not(:focus-within) {
   --row-gutter-band: hidden;
 }
 .tableScroll[data-scrolled-under="true"] > .table:not([data-frozen-columns]) .tableRow[data-row-selected] > .rowGutterCell {

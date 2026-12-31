@@ -21,10 +21,15 @@ import (
 // very same manifest, 2026-10-16); what installing it does — the very
 // package installed changes nothing, and the same version or an earlier
 // one is no update; and what another package changes in the app's data
-// and in the words agents are given.
+// and in the words agents are given. Of an app not installed now, it says
+// how many organizations left people out when it was, and will again.
 func appReviewAgainstInstalled(event *core.RequestEvent, review *appPackageReviewWire, packageHash string, manifest appManifest) error {
 	installed, err := loadAppInstalls(event.App, "[[app_id]] = {:appId}", dbx.Params{"appId": manifest.ID})
-	if err != nil || len(installed) == 0 {
+	if err != nil {
+		return err
+	}
+	if len(installed) == 0 {
+		review.NarrowBefore, err = appGrantsNarrowBefore(event.App, manifest.ID)
 		return err
 	}
 	_, current, err := loadAppPackage(event.App, installed[0].PackageHash)

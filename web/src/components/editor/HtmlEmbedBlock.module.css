@@ -30,6 +30,10 @@
   box-sizing: border-box;
   padding-inline: 16px;
 }
+/* One that came in turned off fills its box (HeldPlace). */
+.frame .shape[data-shut] {
+  padding-inline: 0;
+}
 
 /* An HTML file's page, in its block or opened whole (HtmlFrameView). The
    frame stands on the page's own ground (in dark the frame rgb(25, 25, 25),
@@ -54,6 +58,16 @@ iframe.page[data-html-embed-frame] {
   border: 0;
   background: var(--bg-default);
   clip-path: inset(0 1px);
+}
+
+/* One line under the frame, in the file's own words after ours, cut where it is long. */
+.stopped {
+  margin: 0;
+  padding: 6px 2px 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .frameState {

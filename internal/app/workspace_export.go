@@ -58,6 +58,14 @@ type workspaceExportJobPayload struct {
 	OutsideStays bool                             `json:"outsideStays,omitempty"`
 	// TellWhenEnded marks the export a person asked for, whose end their inbox hears of (job_end_notices.go).
 	TellWhenEnded bool `json:"tellWhenEnded,omitzero"`
+	// Moves marks a workspace move's bundle, which keeps every step as it is
+	// (settings_sending_steps.go), and KeyScope the scope of the key the export
+	// was asked for with, "" for its person's own: it holds what that one reads.
+	Moves    bool   `json:"moves,omitzero"`
+	KeyScope string `json:"keyScope,omitempty"`
+	// Shared is no job's: what other Leafens are let take is read so
+	// (pages_bring_in_reading.go).
+	Shared bool `json:"-"`
 }
 
 type workspaceExportAdmissionInput struct {
@@ -78,6 +86,9 @@ type workspaceExportAdmissionInput struct {
 	CarriedPrivateOf []string
 	// TellWhenEnded is a person's own request's (job_end_notices.go).
 	TellWhenEnded bool
+	// Moves and KeyScope are the job's (workspaceExportJobPayload).
+	Moves    bool
+	KeyScope string
 }
 
 type workspaceExportAdmissionResult struct {
@@ -153,6 +164,7 @@ func (r *durableJobRunner) createWorkspaceExport(event *core.RequestEvent) error
 		result, err = admitWorkspaceExportInTransaction(txApp, workspaceExportAdmissionInput{
 			ActorID: user.Id, WorkspaceID: workspaceID, Format: input.Format, Scope: scope, Options: options, Views: views,
 			RequestID: func(string) string { return input.RequestID }, Language: language, TellWhenEnded: true,
+			KeyScope: keyScopeNameOfApp(event.App),
 		})
 		return err
 	})
@@ -240,7 +252,7 @@ func admitWorkspaceExportInTransaction(
 	// The same person exporting the same thing again while it is still
 	// being made gets that export back rather than a second one queued
 	// behind it (2026-10-18: a new request ID made a new job each time).
-	if input.NotionAdmin == nil && len(input.CarriedPrivateOf) == 0 {
+	if input.NotionAdmin == nil && !input.Moves {
 		running, found, err := runningWorkspaceExport(app, input, scope, linkedView)
 		if err != nil {
 			return result, err
@@ -263,7 +275,7 @@ func admitWorkspaceExportInTransaction(
 		Format:           input.Format, Scope: scope, Options: input.Options, Views: views, SourceRevision: sourceRevision,
 		Phase: workspaceExportPhaseScope, CreatedAt: now.Format(time.RFC3339Nano),
 		NotionAdmin: input.NotionAdmin, Language: input.Language, LinkedView: linkedView, CarriedPrivateOf: input.CarriedPrivateOf,
-		TellWhenEnded: input.TellWhenEnded,
+		TellWhenEnded: input.TellWhenEnded, Moves: input.Moves, KeyScope: input.KeyScope,
 	})
 	if err != nil {
 		return result, err
@@ -396,23 +408,6 @@ func workspaceExportRequestHash(workspaceID, requestID, format string, scope wor
 	return hex.EncodeToString(digest[:])
 }
 
-// workspaceExportSameRequest says whether a stored job is the export a
-// request asks for again. One admitted before 2026-11-18 is when its hash,
-// taken again with the revision its payload keeps, is its own.
-func workspaceExportSameRequest(existing storedJob, requestHash string, admittedHash func(admittedRevision string) string) bool {
-	if existing.Kind != workspaceExportJobKind {
-		return false
-	}
-	if existing.RequestHash == requestHash {
-		return true
-	}
-	payload := workspaceExportJobPayload{}
-	if json.Unmarshal([]byte(existing.PayloadJSON), &payload) != nil || payload.SourceRevision == "" {
-		return false
-	}
-	return existing.RequestHash == admittedHash(payload.SourceRevision)
-}
-
 func (r *durableJobRunner) workspaceExportResponse(id, owner, workspaceID string) (workspaceExportJob, error) {
 	job, err := loadStoredJob(r.app, id, owner)
 	if err != nil || job.Kind != workspaceExportJobKind || job.WorkspaceID != workspaceID {
@@ -425,9 +420,10 @@ func (r *durableJobRunner) workspaceExportResponse(id, owner, workspaceID string
 	if err := json.Unmarshal([]byte(job.PayloadJSON), &payload); err != nil {
 		return workspaceExportJob{}, err
 	}
-	// A move's bundle carrying other people's private pages is no export of
-	// its owner's: they neither see it nor download it.
-	if len(payload.CarriedPrivateOf) > 0 {
+	// A move's bundle, which carries other people's private pages and what its
+	// owner may not read of others', is no export of its owner's: they neither
+	// see it nor download it.
+	if payload.moves() {
 		return workspaceExportJob{}, sql.ErrNoRows
 	}
 	normalizeStoredWorkspaceExportPayload(&payload)

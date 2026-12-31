@@ -40,7 +40,7 @@ func (writer *notionFormulaWriter) formulaUnchanged(
 	if kept == "" || expression == "" {
 		return "", nil, nil
 	}
-	text, _, err := writer.sight.formulaShown(kept, dataSourceID)
+	text, _, err := writer.sight.formulaShown(keptFormula{text: kept, typed: formulaTypedNames(config)}, dataSourceID)
 	if err != nil {
 		return "", nil, err
 	}
@@ -60,7 +60,7 @@ func (writer *notionFormulaWriter) formulaUnchanged(
 // holds lets a formula written in place of a stored one name what is closed to
 // the writer as they read it there, by its ID.
 func (writer *notionFormulaWriter) holds(dataSourceID string, stored notionFormulaCheckProperty) error {
-	names, err := writer.sight.closedNames(storedFormulaOf(stored), dataSourceID)
+	names, err := writer.sight.closedNames(keptFormulaOf(storedFormulaSettings(stored)), dataSourceID)
 	if err != nil {
 		return err
 	}
@@ -73,14 +73,25 @@ func (writer *notionFormulaWriter) holds(dataSourceID string, stored notionFormu
 	return nil
 }
 
-// storedFormulaOf is the formula a stored property keeps, "" for one that
+// keptFormula is a formula as its property's settings keep it, with the names
+// that told whoever typed them of no property (formula_typed_names.go).
+type keptFormula struct {
+	text  string
+	typed typedNames
+}
+
+func keptFormulaOf(config map[string]any) keptFormula {
+	return keptFormula{text: storedFormulaText(config), typed: formulaTypedNames(config)}
+}
+
+// storedFormulaSettings are the settings of a stored property, nil for one that
 // isn't a formula.
-func storedFormulaOf(stored notionFormulaCheckProperty) string {
+func storedFormulaSettings(stored notionFormulaCheckProperty) map[string]any {
 	config := map[string]any{}
 	if normalizeNotionDatabaseRowPagePropertyType(stored.Type) != graphValueTypeFormula || json.Unmarshal([]byte(stored.Config), &config) != nil {
-		return ""
+		return nil
 	}
-	return storedFormulaText(config)
+	return config
 }
 
 // nameHeldNotionFormulaReads names, in the formulas a request writes once they
@@ -104,7 +115,8 @@ func nameHeldNotionFormulaReads(
 			continue
 		}
 		expression := storedFormulaText(config)
-		kept, err := writer.sight.formulaKept(expression, storedFormulaOf(before[property.ID]), dataSourceID)
+		formula := keptFormulaOf(storedFormulaSettings(before[property.ID]))
+		kept, err := writer.sight.formulaKept(expression, formula.typed, formula, dataSourceID)
 		if err != nil {
 			return err
 		}

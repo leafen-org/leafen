@@ -35,6 +35,11 @@ type notionMigrationReportGroup struct {
 	Items []string
 	Total int
 	Count int
+	// The pages that stand for things closed to some who read the report, each
+	// with its item and how many it stands for (point), and how many of Total
+	// that leaves without an item of their own.
+	pointed map[string][2]int
+	folded  int
 }
 
 // leafenMCPNotionReportGroup is a group as the agent's status gives it: the
@@ -79,7 +84,7 @@ func writeNotionMigrationReportGroups(line func(string, ...any), language string
 		for _, item := range shown {
 			line("%s\t- %s", tabs, item)
 		}
-		if rest := max(group.Total, len(group.Items)) - len(shown); rest > 0 {
+		if rest := max(group.Total-group.folded, len(group.Items)) - len(shown); rest > 0 {
 			line("%s\t- %s", tabs, fmt.Sprintf(more, rest))
 		}
 		line("%s</details>", tabs)
@@ -125,6 +130,44 @@ func (grouping *notionMigrationReportGrouping) add(key, item string, weight int)
 	group.Count += weight
 }
 
+// unsaid counts in the group key names one that isn't said: it stands for
+// weight things.
+func (grouping *notionMigrationReportGrouping) unsaid(key string, weight int) {
+	group := grouping.group(key)
+	group.Total++
+	group.Count += weight
+}
+
+// addClosed is add for one its hearers may not see (notion_migration_told.go):
+// its page stands for it, or it is counted where it has none.
+func (grouping *notionMigrationReportGrouping) addClosed(key, pageID string, weight int) string {
+	grouping.unsaid(key, weight)
+	if pageID == "" {
+		return ""
+	}
+	grouping.group(key).point(pageID, 1, "")
+	return notionMigrationReportPlace(pageID, "", "")
+}
+
+// point has a page stand for count of the group's things that aren't named,
+// with the others of the group on it: its title is said to those who open it.
+func (group *notionMigrationReportGroup) point(pageID string, count int, untitled string) {
+	if group.pointed == nil {
+		group.pointed = map[string][2]int{}
+	}
+	at, stands := group.pointed[pageID]
+	if stands {
+		group.folded++
+	} else {
+		at[0], group.Items = len(group.Items), append(group.Items, "")
+	}
+	at[1] += count
+	group.pointed[pageID], group.Items[at[0]] = at, notionMigrationReportPlace(pageID, "", untitled)
+	if at[1] > 1 {
+		group.Items[at[0]] += fmt.Sprintf(" (%d)", at[1])
+	}
+}
+
 // tally says the group key names has total items in all and stands for
 // count things, though fewer of its items were listed (or none).
 func (grouping *notionMigrationReportGrouping) tally(key string, total, count int) {
@@ -150,7 +193,9 @@ func (grouping *notionMigrationReportGrouping) list(keys []string, say func(*not
 	out, placed := []notionMigrationReportGroup{}, map[string]bool{}
 	for _, key := range append(append([]string{}, keys...), grouping.order...) {
 		if group, found := grouping.groups[key]; found && !placed[key] {
-			say(group)
+			if say(group); len(group.Items) == 0 && group.One != "" {
+				group.One = group.Say
+			}
 			out, placed[key] = append(out, *group), true
 		}
 	}

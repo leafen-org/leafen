@@ -196,6 +196,9 @@ func prepareDatabaseStarter(template databaseStarterTemplate, pageID string, inp
 		return result, err
 	}
 	shiftDatabaseStarterDates(template.Rows, now)
+	if err = placeDatabaseStarterRows(&template); err != nil {
+		return result, err
+	}
 	if input.TaskDatabase || template.TaskDatabase {
 		result.TaskRoles = databaseStarterTaskRoles(template)
 	}
@@ -239,6 +242,27 @@ func prepareDatabaseStarter(template databaseStarterTemplate, pageID string, inp
 		result.Templates = append(result.Templates, operation)
 	}
 	return result, nil
+}
+
+// placeDatabaseStarterRows has each view keep the template's rows in the
+// order the template holds them, as its own (database_view_own_order.go): a
+// template put in an empty database fills the view already there, whose
+// order would show them newest first.
+func placeDatabaseStarterRows(template *databaseStarterTemplate) error {
+	for index, view := range template.Views {
+		rows := []placedDatabaseRow{}
+		for _, row := range template.Rows {
+			if row.DataSourceID == view.DataSourceID {
+				rows = append(rows, placedDatabaseRow{ID: row.ID, Position: row.Position})
+			}
+		}
+		config, err := withDatabaseViewRowOrder(view.Config, databasePlacedOrder(rows).Order)
+		if err != nil {
+			return databaseStarterInvalid()
+		}
+		template.Views[index].Config = config
+	}
+	return nil
 }
 
 // fillDatabaseStarterIDs gives the template's first source, its title and

@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/keptroom"
 )
 
 const productFileMaintenanceRunnerStoreKey = "leafenProductFileMaintenanceRunner"
@@ -113,7 +115,7 @@ func (runner *productFileMaintenanceRunner) notify() {
 func (runner *productFileMaintenanceRunner) run(ctx context.Context, done chan struct{}) {
 	defer close(done)
 	for {
-		wait, err := runner.runTurn(ctx)
+		wait, err := keptroom.Deleting(func() (time.Duration, error) { return runner.runTurn(ctx) })
 		if err != nil {
 			if ctx.Err() != nil {
 				return

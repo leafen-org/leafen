@@ -5,7 +5,7 @@ import type { AppConsent } from "@/appPlatformWire.generated";
 import { AppAgentChanges } from "@/components/admin/AppAgentChanges";
 import { AppDroppedPermissions, AppPermissionList } from "@/components/admin/AppPermissionList";
 import { permissionChanges } from "@/components/admin/appPermissionWords";
-import { appMaker, appText } from "@/components/admin/administratorAppsApi";
+import { appMaker, appText, makerText } from "@/components/admin/administratorAppsApi";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import styles from "@/components/admin/AdministratorApps.module.css";
 
@@ -52,8 +52,7 @@ export function AppConsentDialog({ consent, again, busy, error, onAgree, onClose
         <h2 id={titleId} className={styles.dialogTitle}>{t(again ? "appConsent.againTitle" : "appConsent.title", { name })}</h2>
         <div className={styles.reviewMeta}>
           {/* Who it is from, as every other screen says it (appMaker). */}
-          <span>{((maker) => maker.builtin ? t("serverConsole:apps.trust.builtin") : t("serverConsole:apps.by", { developer: maker.developer }))(
-            appMaker(consent.developer, consent.builtin, i18n.language))}</span>
+          <span>{makerText(appMaker(consent.developer, { builtin: consent.builtin, claimed: consent.developerClaimed }, i18n.language), t)}</span>
         </div>
         {again ? <p className={styles.note} data-app-consent-changed>{t("appConsent.changed")}</p> : null}
         <div className={styles.permissionsTitle}>{t("serverConsole:apps.review.permissionsTitle")}</div>

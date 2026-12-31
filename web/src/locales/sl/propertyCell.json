@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "Dejanja gumba ni bilo mogoče izvesti",
   "buttonExecutionPropertyClosed": "Ta gumb uporablja lastnost, ki je ne vidite ali ne morete spreminjati, zato se ni izvedel. Prosite osebo s polnim dostopom do zbirke podatkov, naj vam omogoči dostop do lastnosti.",
   "buttonExecutionRefused": "Ta lastnost gumba ima dejanje, ki ga ni mogoče izvesti. Preverite jo v možnosti »Uredi lastnost«.",
+  "buttonExecutionRulesAgain": "Ta gumb ni bil zagnan: spremenila se je vrsta lastnosti, ki jo uporablja njegov filter. Znova izberite filter v možnosti »Uredi lastnost« tega gumba.",
   "buttonExecutionTargetMissing": "Zbirka podatkov ali stran, na katero kaže dejanje te lastnosti gumba, ni na voljo. Znova jo izberite v možnosti »Uredi lastnost«.",
   "calendarWeekdays": {
     "sun": "ned",
@@ -215,7 +216,6 @@
       "sentDone_other": "Poslano {{count}}-krat · končano"
     },
     "acknowledgedBy": "{{name}}: potrjeno · {{at}}",
-    "someone": "Nekdo",
     "acknowledge": "Potrdi",
     "acknowledgeFailed": "Potrditev ni uspela. Poskusite znova."
   },
@@ -246,7 +246,6 @@
   "linkPage": "Poveži stran",
   "unlinkPage": "Odstrani povezavo",
   "movePage": "Povleci za prerazporeditev",
-  "buttonUndoFailed": "Razveljavitev ni uspela",
   "linkExisting": "Poveži obstoječo stran",
   "addNewPage": "Dodaj novo stran",
   "newRelatedPage": "Ustvari novo povezano stran",

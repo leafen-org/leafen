@@ -60,12 +60,17 @@
     "textNoAddress": "Data tohoto serveru byla přesunuta na jiný server. Změny provedené zde se neukládají. Otevřete Leafen na adrese serveru, který data převzal.",
     "open": "Otevřít nový server",
     "paused": "Tento server se teď nemůže připojit ke svému umístění zálohy a provoz může převzít jeho pohotovostní server, proto nepřijímá změny, dokud se spojení neobnoví.",
+    "handingOver": "Tento server právě přechází na svůj pohotovostní server, proto nepřijímá změny.",
     "standby": "Toto je pohotovostní server: sleduje jiný server a nepřijímá vlastní změny, protože při převzetí provozu se jeho data včetně účtů a správců nahradí daty onoho serveru.",
     "standbyOf": "Toto je pohotovostní server pro {{address}}: nepřijímá žádné vlastní změny, protože při převzetí se jeho data včetně účtů a správců nahradí daty hlavního serveru.",
     "openPrimary": "Otevřít hlavní server",
     "tookOver": "Tento server neodpovídá a provoz převzal jeho pohotovostní server {{address}}.",
     "openPair": "Pokračovat tam",
+    "another": "Na této adrese je teď jiný server Leafen. Vaše přihlášení i vše, co se ještě neuložilo, zůstává v tomto zařízení, a jakmile bude váš server zpět, vše bude automaticky pokračovat.",
+    "anotherGo": "Použít tento server",
     "workspace": "Tento pracovní prostor byl přesunut na jiný server a zde už nepřijímá změny.",
+    "workspaceAt": "Tento pracovní prostor byl přesunut na jiný server ({{address}}) a tady už nepřijímá změny.",
+    "startScreen": "Přesunuto na jiný server ({{address}}): {{workspaces}}.",
     "workspaceSending": "Tento pracovní prostor se přesouvá na jiný server a zde nepřijímá změny."
   },
   "properAddress": {
@@ -110,6 +115,7 @@
     "formHome": "Tento server se zatím otevírá jen ve své vlastní síti (stejná kancelář nebo domov). I když odkaz pošlete, nikdo mimo ni tento formulář neotevře.",
     "appLoopback": "Tento server se zatím otevírá jen na počítači, na kterém Leafen běží. Ani s odkazem tuto aplikaci nikdo jiný neotevře.",
     "appHome": "Tento server se zatím otevírá jen ve stejné síti (vaše kancelář nebo domov). Ani s odkazem tuto aplikaci nikdo mimo ni neotevře.",
+    "devicesFirst": "Telefony a další počítače budou moci tento server otevřít, jakmile bude zapnutý přístup zvenčí.",
     "askAdministrator": "Požádejte správce serveru o zapnutí přístupu zvenčí.",
     "turnOn": "Zapnout přístup zvenčí",
     "keepAddress": "Nastavit trvalou adresu"

@@ -43,15 +43,27 @@ type notionFileSourceMetadata struct {
 	// Empty is a block Notion keeps with no file or link yet, which comes as
 	// Leafen's empty block of its kind (notion_import_file_apply.go).
 	Empty bool `json:"empty,omitempty"`
+	// Brought says a bundle holds the file, whose HTML comes in no frame
+	// (notion_bundle_left_places.go).
+	Brought bool `json:"brought,omitempty"`
+	// Size is how a bundle draws it (notion_bundle_frame_sizes.go).
+	Size *notionBlockSize `json:"size,omitempty"`
+	// Settings are what else a bundle keeps of its block (notion_bundle_block_settings.go).
+	Settings map[string]any `json:"settings,omitempty"`
 }
 
 type notionFileFetchFailure struct {
 	code string
 	kind string
+	// nowhere is a name this server finds nothing public at (errOutboundNowhere):
+	// it is tried again as one that doesn't answer, unless what the import reads
+	// answers meanwhile (fetchNotionSourceFile).
+	nowhere bool
 }
 
 var (
 	errNotionFileUnsafeDestination = errors.New(errorCodeNotionImportFilePermanent + ": unsafe destination")
+	errNotionFileNameUnsaid        = errors.New(errorCodeNotionImportFileTransient + ": the host's name can't be asked for just now")
 )
 
 func (failure *notionFileFetchFailure) Error() string { return failure.code }
@@ -72,13 +84,13 @@ func prepareNotionFileSource(
 	if err != nil {
 		return stagedNotionSource{}, err
 	}
-	metadata := notionFileSourceMetadata{Caption: caption}
+	metadata := notionFileSourceMetadata{Caption: caption, Size: block.Size}
 	source := stagedNotionSource{
 		SourceID: block.ID, Kind: notionImportFileKind(block), ParentSourceID: parentID,
 		ParentKind: parentKind, Position: position, Blueprint: blueprint,
 	}
 	if block.Type == graphBlockTypeEmbed {
-		metadata.Block = graphBlockTypeEmbed
+		metadata.Block, metadata.Brought = graphBlockTypeEmbed, notionBundleFileURL(providerFile.File.URL)
 	}
 	rawURL := ""
 	switch providerFile.Type {
@@ -145,12 +157,14 @@ func notionProviderBlockFile(block notionProviderObject) (notionProviderFileObje
 		return file, true
 	case graphBlockTypeEmbed:
 		// An embed of a file Notion keeps (its file preview's "페이지에 추가",
-		// 2026-11-06) names the file by Notion's signed, soon expired address.
+		// 2026-11-06) names the file by Notion's signed, soon expired address,
+		// one of a file a bundle holds by the bundle's own.
 		embed := struct {
 			URL     string                   `json:"url"`
 			Caption []notionProviderRichText `json:"caption"`
 		}{}
-		if len(block.Payload) == 0 || json.Unmarshal(block.Payload, &embed) != nil || !notionFileHostedURL(embed.URL) {
+		if len(block.Payload) == 0 || json.Unmarshal(block.Payload, &embed) != nil ||
+			!notionFileHostedURL(embed.URL) && !notionBundleFileURL(embed.URL) {
 			return notionProviderFileObject{}, false
 		}
 		file := notionProviderFileObject{Type: "file", Caption: embed.Caption}
@@ -223,6 +237,31 @@ func decodeNotionFileSourceMetadata(value string) (notionFileSourceMetadata, err
 	return metadata, nil
 }
 
+// fetchNotionSourceFile fetches a file an import read of. One whose host's name
+// leads nowhere, or inside this server's network, which are told the same
+// (given_addresses.go), is left out for good, the import going on without it —
+// unless the server's own line is down, or its names aren't found just now, as
+// it is where what the import reads doesn't answer either: then it is tried
+// again in a later turn. So is one whose name server alone doesn't answer
+// (errNotionFileNameUnsaid): the name of what the import reads is known here for
+// minutes, that of where the files are kept for seconds. Its name is asked for
+// once more after that answered, so that a line back up since isn't taken for a
+// file no one has.
+func fetchNotionSourceFile(ctx context.Context, app core.App, client notionProviderClient, rawURL string) (notionFetchedFile, error) {
+	nowhere := func(err error) bool {
+		failure := (*notionFileFetchFailure)(nil)
+		return errors.As(err, &failure) && failure.nowhere
+	}
+	fetched, err := fetchNotionFile(ctx, app, rawURL)
+	if !nowhere(err) || !client.answersNow(ctx) {
+		return fetched, err
+	}
+	if fetched, err = fetchNotionFile(ctx, app, rawURL); nowhere(err) {
+		return fetched, &notionFileFetchFailure{code: errorCodeNotionImportFilePermanent, kind: "permanent"}
+	}
+	return fetched, err
+}
+
 func fetchNotionFile(ctx context.Context, app core.App, rawURL string) (notionFetchedFile, error) {
 	// A download is given up once nothing has come for a while, not after a
 	// set time, so a large file that keeps coming comes however long it takes
@@ -257,7 +296,7 @@ func fetchNotionFile(ctx context.Context, app core.App, rawURL string) (notionFe
 			if errors.Is(err, errNotionFileUnsafeDestination) {
 				return notionFetchedFile{}, &notionFileFetchFailure{code: errorCodeNotionImportFilePermanent, kind: "permanent"}
 			}
-			return notionFetchedFile{}, &notionFileFetchFailure{code: errorCodeNotionImportFileTransient, kind: "transient"}
+			return notionFetchedFile{}, &notionFileFetchFailure{code: errorCodeNotionImportFileTransient, kind: "transient", nowhere: errors.Is(err, errOutboundNowhere)}
 		}
 		name = path.Base(parsed.Path)
 	}
@@ -347,6 +386,9 @@ func (r notionFileProgressReader) Read(p []byte) (int, error) {
 	return n, err
 }
 
+// newNotionFileHTTPClient calls public addresses alone; a host's name is one
+// someone gave, in the source an import reads or for an upload, and says
+// nothing of the server's own network (given_addresses.go).
 func newNotionFileHTTPClient() *http.Client {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.Proxy = outboundPublicProxy
@@ -365,8 +407,10 @@ func newNotionFileHTTPClient() *http.Client {
 	// Bounded by how long the answer takes to start; a body is bounded by
 	// how long it stops coming (fetchNotionFile).
 	transport.ResponseHeaderTimeout = notionFileStallTimeout
+	given := givenNames(transport)
+	given.Unsaid = errNotionFileNameUnsaid
 	return &http.Client{
-		Transport: transport,
+		Transport: outsideHeld{given},
 		CheckRedirect: func(request *http.Request, prior []*http.Request) error {
 			if len(prior) >= 3 {
 				return errors.New(errorCodeNotionImportFileTransient)

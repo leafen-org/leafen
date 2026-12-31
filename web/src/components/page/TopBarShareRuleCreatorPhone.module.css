@@ -50,6 +50,15 @@
   text-align: start;
 }
 
+/* None left to choose: the line in a property's place, its words under the heading's. */
+.none {
+  min-height: 28px;
+  padding-inline: calc(16px + var(--phone-safe-start, 0px)) calc(16px + var(--phone-safe-end, 0px));
+  color: var(--text-tertiary);
+  font-size: 14px;
+  line-height: 28px;
+}
+
 .property[data-lit="true"],
 .property:focus-visible {
   background: var(--bg-hover);

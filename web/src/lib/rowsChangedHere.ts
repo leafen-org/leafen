@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { ContentGraph, GraphRow } from "@/contentGraph";
+import { withSavedLeftEmpty } from "@/lib/computedLeftEmpty";
 import { noteRowDrawnHere, noteRowGoneHere } from "@/lib/rowsGoneHere";
 import { sameCell } from "@/lib/valueSteps";
 
@@ -86,7 +87,7 @@ export function changingHere(setGraph: Dispatch<SetStateAction<ContentGraph>>): 
     const after = typeof next === "function" ? next(current) : next;
     noteRowsChangedHere(current.rows, after.rows);
     if (viewsArranged(current.views, after.views)) arranged = performance.now();
-    return after;
+    return withSavedLeftEmpty(current, after);
   });
 }
 

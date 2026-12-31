@@ -6,36 +6,43 @@ import { type FormEvent, useEffect, useId, useLayoutEffect, useRef, useState } f
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { LeafenApiError } from "@/apiTransport";
-import { WorkspaceIconGlyph, workspaceIconLetter } from "@/components/page/PageIcon";
+import { JoinableWorkspaceList, workspaceJoinRefusal } from "@/components/JoinableWorkspaceList";
 import { ReadFailed } from "@/components/ReadFailed";
 import { i18next } from "@/i18n";
 import { newId } from "@/lib/ids";
 import { productErrorMessage } from "@/lib/productErrorPresentation";
 import type { Workspace } from "@/lib/types";
-import type { JoinableWorkspace } from "@/lib/workspaceAllowedEmailDomains";
+import type { WorkspaceOffer } from "@/lib/workspaceAllowedEmailDomains";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { useClosedForLink } from "@/lib/productWindows";
 import { X } from "./icons";
 import styles from "./WorkspaceCreateDialog.module.css";
-import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
 export type WorkspaceCreateChoice = "blank" | "notion" | "leafen" | "move";
 
 // An organization that verified the creator's email domain may keep new
 // workspaces to its owners and admins (Identity → 도메인 관리).
+const creationRefused = (error: unknown) => error instanceof LeafenApiError && error.code === "LEAFEN_WORKSPACE_CREATION_RESTRICTED";
+
 export function workspaceCreateErrorMessage(error: unknown): string {
-  if (error instanceof LeafenApiError && error.code === "LEAFEN_WORKSPACE_CREATION_RESTRICTED") {
-    return i18next.t("workspaceCreateDialog:restricted");
-  }
+  if (creationRefused(error)) return i18next.t("workspaceCreateDialog:restricted");
   return productErrorMessage(error, "workspace.create");
 }
 
+/**
+ * Makes a workspace, or joins one open to the person's email domain. Whoever may not make one — their organization keeps
+ * that to its owners and admins — finds only those to join, and with none is told whom to ask, before anything is typed
+ * (2026-12-28: "워크스페이스 참여" opened a window to make one, which refused as its name was sent). Asked for to join
+ * (`joinFirst`), the first to join takes the keys and making one comes after.
+ */
 export function WorkspaceCreateDialog({
   initialChoice = "blank",
+  joinFirst = false,
+  knownOffer = null,
   onClose,
   onCreate,
-  loadJoinable,
+  loadOffer,
   onJoin,
 }: {
   /** What it starts from as it opens: the import screen asks for a Leafen file's. */
@@ -51,16 +58,21 @@ export function WorkspaceCreateDialog({
     name: string;
     choice: WorkspaceCreateChoice;
   }) => Promise<Workspace>;
-  /** The workspaces open to the person's email domain, offered to join first. */
-  loadJoinable?: (signal: AbortSignal) => Promise<JoinableWorkspace[]>;
+  /** Asked for to join one, not to make one. */
+  joinFirst?: boolean;
+  /** What was read of it already, shown until it is read again. */
+  knownOffer?: WorkspaceOffer | null;
+  /** Whether the person may make one, and those open to their email domain. */
+  loadOffer: (signal: AbortSignal) => Promise<WorkspaceOffer>;
   /** Joins one, after which the caller opens it and closes the dialog. */
-  onJoin?: (workspaceId: string) => Promise<void>;
+  onJoin: (workspaceId: string) => Promise<void>;
 }) {
-  const { t } = useTranslation(["workspaceCreateDialog", "common"]);
+  const { t } = useTranslation(["workspaceCreateDialog", "sidebar", "common"]);
   const titleId = useId();
   const overlayRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
+  const firstJoinRef = useRef<HTMLButtonElement>(null);
   const createIdentityRef = useRef<{ intent: string; workspaceId: string } | null>(null);
   const [name, setName] = useState("");
   const [choice, setChoice] = useState<WorkspaceCreateChoice>(initialChoice);
@@ -70,33 +82,36 @@ export function WorkspaceCreateDialog({
   const working = useRef(false);
   const work = (on: boolean) => { working.current = on; setBusy(on); };
   const [error, setError] = useAttemptNotice<string>(name, choice);
-  const [joinable, setJoinable] = useState<JoinableWorkspace[]>([]);
+  const [offer, setOffer] = useState<WorkspaceOffer | null>(knownOffer);
   const [joining, setJoining] = useState<string | null>(null);
+  const [refusedCreation, setRefusedCreation] = useState(false);
 
-  const [joinableFailed, setJoinableFailed] = useState(false);
-  const [joinableAttempt, setJoinableAttempt] = useState(0);
+  const [offerFailed, setOfferFailed] = useState(false);
+  const [offerAttempt, setOfferAttempt] = useState(0);
   useEffect(() => {
-    if (!loadJoinable) return;
     const controller = new AbortController();
-    setJoinableFailed(false);
-    loadJoinable(controller.signal)
-      .then((workspaces) => { if (!controller.signal.aborted) setJoinable(workspaces); })
+    setOfferFailed(false);
+    loadOffer(controller.signal)
+      .then((read) => { if (!controller.signal.aborted) setOffer(read); })
       // Unread, the workspaces this person could join instead say so.
-      .catch(() => { if (!controller.signal.aborted) setJoinableFailed(true); });
+      .catch(() => { if (!controller.signal.aborted) setOfferFailed(true); });
     return () => controller.abort();
-  }, [joinableAttempt, loadJoinable]);
+  }, [loadOffer, offerAttempt]);
+  const joinable = offer?.workspaces ?? [];
+  const mayCreate = !offer?.creationRestricted;
+  const joinLeads = joinable.length > 0 && (joinFirst || !mayCreate);
 
   async function join(workspaceId: string) {
-    if (busy || !onJoin) return;
+    if (busy) return;
     work(true);
     setJoining(workspaceId);
     setError(null);
     try {
       await onJoin(workspaceId);
     } catch (err) {
-      // A server that doesn't add members says so whatever is typed.
-      const disabled = err instanceof LeafenApiError && err.code === "LEAFEN_WORKSPACE_MEMBER_ADD_DISABLED";
-      setError(disabled ? t("workspaceCreateDialog:join.disabled") : heldRefusalReason(err) || t("workspaceCreateDialog:join.failed"), { stands: disabled });
+      const refusal = await workspaceJoinRefusal(err, workspaceId, () => loadOffer(new AbortController().signal));
+      if (refusal.offer) setOffer(refusal.offer);
+      setError(refusal.said, { stands: refusal.stands });
       work(false);
       setJoining(null);
     }
@@ -114,16 +129,26 @@ export function WorkspaceCreateDialog({
   // The name takes the keys as soon as the window shows, and again after the
   // layer settles in case it moved the focus — on a pointer's screen: on a
   // touch screen it waits for a tap, the keyboard down (fieldFocusOnOpen).
+  // Where joining comes first, the first to join does.
   useLayoutEffect(() => {
     if (!fieldFocusOnOpen()) return;
-    nameRef.current?.focus();
-    const frame = window.requestAnimationFrame(() => nameRef.current?.focus());
+    const focus = () => (joinLeads ? firstJoinRef : nameRef).current?.focus();
+    focus();
+    const frame = window.requestAnimationFrame(focus);
     return () => window.cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only as it opens: what is read later moves no keys to a button
   }, []);
+  // Told only once it is open that this person makes none, the name goes with what was typed in it: the window itself
+  // takes the keys, so an Enter meant to make one doesn't join what stands there now.
+  const couldCreate = useRef(mayCreate);
+  useLayoutEffect(() => {
+    if (couldCreate.current && !mayCreate) dialogRef.current?.focus({ preventScroll: true });
+    couldCreate.current = mayCreate;
+  }, [mayCreate]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || !mayCreate) return;
     work(true);
     setError(null);
     const normalizedName = name.trim();
@@ -138,8 +163,13 @@ export function WorkspaceCreateDialog({
         choice,
       });
     } catch (err) {
-      setError(workspaceCreateErrorMessage(err), { stands: err instanceof LeafenApiError && err.code === "LEAFEN_WORKSPACE_CREATION_RESTRICTED" });
       work(false);
+      if (creationRefused(err)) {
+        // Kept to the owners and admins meanwhile: the window says so, and shows what is left to do.
+        setRefusedCreation(true);
+        setOffer({ creationRestricted: true, workspaces: joinable });
+        setOfferAttempt((current) => current + 1);
+      } else setError(workspaceCreateErrorMessage(err));
     }
   }
 
@@ -179,12 +209,13 @@ export function WorkspaceCreateDialog({
         ref={dialogRef}
         className={styles.dialog}
         role="dialog"
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby={titleId}
         aria-busy={busy || undefined}
       >
         <header className={styles.header}>
-          <h2 id={titleId}>{t("workspaceCreateDialog:title")}</h2>
+          <h2 id={titleId}>{t(!joinLeads ? "workspaceCreateDialog:title" : mayCreate ? "sidebar:profiles.createOrJoinWorkspace" : "workspaceCreateDialog:join.windowTitle")}</h2>
           <button
             type="button"
             className={styles.close}
@@ -199,29 +230,13 @@ export function WorkspaceCreateDialog({
           {joinable.length ? (
             <>
               <span className={styles.label}>{t("workspaceCreateDialog:join.title")}</span>
-              <ul className={styles.joinList} data-joinable-workspaces>
-                {joinable.map((item) => (
-                  <li key={item.id} className={styles.joinRow} data-joinable-workspace={item.id}>
-                    <WorkspaceIconGlyph icon={item.icon} size={22} emojiBox={22} fallback={workspaceIconLetter(item.name)} />
-                    <span className={styles.joinText}>
-                      <strong>{item.name}</strong>
-                      <span>{t("workspaceCreateDialog:join.members", { count: item.members })}</span>
-                    </span>
-                    <button
-                      type="button"
-                      className={styles.secondary}
-                      disabled={busy}
-                      onClick={() => void join(item.id)}
-                    >
-                      {joining === item.id ? t("workspaceCreateDialog:join.joining") : t("workspaceCreateDialog:join.join")}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <JoinableWorkspaceList workspaces={joinable} joining={joining} disabled={busy} leads={joinLeads} firstRef={firstJoinRef}
+                onJoin={(workspaceId) => void join(workspaceId)} />
             </>
-          ) : joinableFailed ? (
-            <ReadFailed message={t("workspaceCreateDialog:join.loadFailed")} onRetry={() => setJoinableAttempt((current) => current + 1)} />
+          ) : offerFailed ? (
+            <ReadFailed message={t("workspaceCreateDialog:join.loadFailed")} onRetry={() => setOfferAttempt((current) => current + 1)} />
           ) : null}
+          {mayCreate ? <>
           <label className={styles.label} htmlFor="workspace-create-name">
             {t("workspaceCreateDialog:name.label")}
           </label>
@@ -257,6 +272,7 @@ export function WorkspaceCreateDialog({
               </button>
             ))}
           </div>
+          </> : <p className={styles.message} role={refusedCreation ? "alert" : undefined} data-workspace-creation-kept>{t(joinable.length ? "workspaceCreateDialog:join.creationKept" : "workspaceCreateDialog:restricted")}</p>}
           {error ? (
             <p className={styles.error} role="alert">
               {error}
@@ -264,11 +280,11 @@ export function WorkspaceCreateDialog({
           ) : null}
           <div className={styles.actions}>
             <button type="button" className={styles.cancel} onClick={onClose} disabled={busy}>
-              {t("common:actions.cancel")}
+              {t(mayCreate || joinable.length ? "common:actions.cancel" : "common:actions.close")}
             </button>
-            <button type="submit" className={styles.primary} disabled={busy}>
-              {busy ? t("workspaceCreateDialog:creating") : t("workspaceCreateDialog:create")}
-            </button>
+            {mayCreate ? <button type="submit" className={joinLeads ? styles.secondary : styles.primary} disabled={busy}>
+              {busy && !joining ? t("workspaceCreateDialog:creating") : t("workspaceCreateDialog:create")}
+            </button> : null}
           </div>
         </form>
       </section>

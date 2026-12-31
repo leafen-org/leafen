@@ -13,7 +13,7 @@ web/src/components/ImportedPeopleMapping.tsx
 web/src/locales/en/importDialog.json
 web/src/locales/en/workspaceCreateDialog.json
 web/src/locales/en/peopleDirectory.json
-web/src/components/admin/BackupOffLine.tsx
+web/src/components/admin/BackupLine.tsx
 web/src/components/import/ImportBrowse.tsx
 web/src/components/import/ImportHistory.tsx
 web/src/components/import/ImportFinishedWindow.tsx
@@ -183,7 +183,10 @@ connections:
    access**. In the window that opens, pages sit in groups (your teamspaces,
    pages shared with you, your private pages): open each group, tick the top
    pages you want to move and press **Save**. Pages inside them come along, so
-   ticking the top page is enough.
+   ticking the top page is enough. A page you took off this connection by
+   itself doesn't come. If it is a row of a database, Notion leaves it out
+   without saying so, and Leafen can tell you one is missing only where another
+   row relates to it: count that database's rows in Notion and in Leafen.
 4. Open **Configuration**. Under **Capabilities**, tick **Read content** and
    **Read comments** (without **Read comments**, no comments come). Leafen only
    reads, so **Update content**, **Insert content** and **Insert comments** can
@@ -260,14 +263,23 @@ them as they were.)
 page, or beside it when what you moved is a database (under the first one,
 when you moved several). **What didn't move** comes first: what didn't come
 whole, with why and the pages it is on — for example a link preview whose
-content Notion doesn't give, or a view setting — so you can check those pages
-against Notion. It also names what no import brings: sharing and permissions,
+content Notion doesn't give, a view setting, or rows other rows relate to that
+your connection may not read — so you can check those pages against Notion. It also names what no import brings: sharing and permissions,
 version history, automations, comments on database templates and resolved
 comments. Under **Checked against Notion** it names
 each part of a view's setting that didn't come whole — a filter condition, a
 sort, a chart's type, a form left open — as Notion had it, so you or your
 agent can set it again without opening Notion. Pages and rows keep the time
-they were last changed in Notion.
+they were last changed in Notion, and a page or database locked there comes in
+locked: anyone who can edit it can unlock it. Everyone who can open the report reads the
+same page, so it says nothing some of them may not see: where a property, a
+row or a page is closed to some people, it names only the page, for you to open.
+It follows what you close or open later, within a minute: what a property, a
+row or a page you closed said goes from it, and comes back once you open it
+again. What you wrote or changed on the report yourself stays as you wrote it,
+and the page's version history, for those who can edit the page, keeps what it
+said before. (A report made by Leafen 1.0.1 or earlier follows from the next
+time you press **Import changes again**.)
 
 **People shown as “Notion … user”.** A person value or author whose Notion
 name Leafen couldn't read shows as a placeholder such as “Notion 1A2B3C4
@@ -353,7 +365,11 @@ shows their Notion name there, with nothing to map.
 Under **Completed**, a Notion import offers **Import changes again**. It reads
 Notion again from the start and changes only what changed there: new pages
 and rows come, changed ones are updated, and what didn't change keeps its edit
-time and editor. A Notion person you matched to a member in **Imported
+time and editor. What you changed in Leafen stays while Notion's is as it was,
+a relation and a sub-item you moved included. Where both changed, Notion's
+comes and the import's report shows what it replaced; on the side of a two-way
+relation that lists the rows pointing at it, only the rows Notion added or took
+out change. A Notion person you matched to a member in **Imported
 people** stays matched: the new and changed pages and rows name the member.
 If the move's plan says something new of that person afterwards, the plan's
 choice counts. After Leafen is updated, importing again also fills in the
@@ -382,7 +398,11 @@ Notion export file.
 
 A CSV can also come into a page or a database with **/csv** or **Merge with
 CSV**: its window's first step ends with **Learn about importing**, which
-opens this section in a new tab.
+opens this section in a new tab. A number column reads as the program that
+made the file writes numbers: with a "0.125" in it "1.234" has a decimal
+point, with a "169,64" in it a point between thousands. Only where every cell
+reads both ways do its numbers go by your own **Number format**. The window's
+preview shows each as it comes in.
 
 **Leafen** restores a workspace exported from Leafen, from a file or from a
 running server. Apps move content from other tools: the **Import Toolbox**
@@ -429,8 +449,8 @@ address changed and a Leafen connection's token: the Notion-compatible API
 (`/pages/v1`; `/v1`, its earlier address, answers the same) takes
 `Notion-Version` 2022-06-28 (the version before data sources, which the
 JavaScript SDK 4.x and older, the Python SDK (`notion_client`) 2.4 and older
-and the LlamaIndex and LangChain Notion readers send), 2025-09-03 and
-2026-03-11. At 2022-06-28 a database of more than one data source is refused
+and the LlamaIndex and LangChain Notion readers send), 2025-09-03,
+2026-03-11 and 2026-12-01. At 2022-06-28 a database of more than one data source is refused
 with the reason, as Notion refuses it. See
 [Building on Leafen](../developers.md).
 

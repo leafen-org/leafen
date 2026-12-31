@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -40,7 +41,7 @@ var serverResetAccountID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 // takes aside.
 func serverResetEntries() map[string]bool {
 	entries := map[string]bool{
-		storedfiles.Folder: true, workspaceImportDirectory: true, workspaceExportDirectory: true,
+		storedfiles.Folder: true, workspaceImportDirectory: true, workspaceImportFormerDirectory: true, workspaceExportDirectory: true, takeLinkDirectory: true,
 		// What the app platform keeps beside its apps: their pages and
 		// screenshots downloaded, their files gzipped, their endpoints' bodies.
 		instanceProductExportDirectory: true, appPagePacksFolder: true, appScreenshotsFolder: true, frameGzipDirName: true, ".app-endpoint-bodies": true,
@@ -75,6 +76,24 @@ func restoreLeftInPlace(pending pendingRestore, dir string) ([]string, error) {
 		}
 	}
 	return left, nil
+}
+
+// resetKeptBack keeps a reset back at its start while a legal hold, put in
+// force since it was asked for, is in force in the data. Once some of the data
+// went aside, at a start cut off, it goes on: nothing was held as that began.
+// Holds that can't be read keep nothing back: the reset's backup, made as it
+// was asked for, read them all.
+func resetKeptBack(dataDir, keep string, pending pendingRestore) error {
+	if pending.Kind != restoreKindReset {
+		return nil
+	}
+	if moved, err := os.ReadDir(keep); err != nil || len(moved) > 0 {
+		return err
+	}
+	if err := assertNoLegalHoldInFolder(context.Background(), dataDir); errors.As(err, new(serverHeldError)) {
+		return err
+	}
+	return nil
 }
 
 // clearServerResetLeftovers takes out of the data folder what a reset's

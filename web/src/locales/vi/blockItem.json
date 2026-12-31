@@ -28,6 +28,10 @@
   "uploadingFile": "Đang tải lên {{fileName}}",
   "uploadPreparing": "Đang chuẩn bị",
   "uploadUploading": "Đang tải lên",
+  "uploadWhenConnected": "Sẽ tải lên khi bạn trực tuyến trở lại",
+  "uploadLostIfClosed": "Sẽ tải lên khi bạn trực tuyến trở lại. Nếu bạn đóng trang này trước đó, tệp sẽ bị mất.",
+  "showsWhenConnected": "Hiển thị khi bạn có mạng trở lại",
+  "opensWhenConnected": "Mở được khi bạn có mạng trở lại",
   "viewDataSource": "Xem nguồn dữ liệu",
   "block": {
     "aria": "Khối {{type}}",
@@ -374,13 +378,46 @@
     "createdPages_other": "Đã tạo {{count}} trang.",
     "editedPages_other": "Đã chỉnh sửa {{count}} trang.",
     "ran": "Đã chạy quy trình tự động của nút.",
+    "leftReadOnly_other": "{{count}} trang bạn không thể chỉnh sửa đã được giữ nguyên.",
+    "leftGuest_other": "Khách không thể lưu trữ trang, nên {{count}} trang đã được giữ nguyên.",
     "open": "Mở",
     "failed": "Không thể chạy nút này.",
     "refused": "Nút này có một hành động không thể chạy. Hãy kiểm tra cài đặt của nút.",
+    "rulesAgain": "Nút này không được chạy: một thuộc tính mà bộ lọc của nút sử dụng đã đổi loại. Hãy chọn lại bộ lọc trong Sửa nút.",
     "targetMissing": "Cơ sở dữ liệu hoặc trang mà hành động của nút này trỏ đến không còn ở đây. Hãy chọn lại trong cài đặt của nút.",
+    "notAllowedPage": "Bạn không có quyền chạy nút này. Hãy yêu cầu người đã chia sẻ trang cấp cho bạn quyền chỉnh sửa trang này.",
+    "notAllowedDatabase": "Bạn không có quyền chạy nút này. Hãy yêu cầu người đã chia sẻ trang cấp cho bạn quyền chỉnh sửa “{{name}}”.",
+    "notAllowedUntitled": "Bạn không có quyền chạy nút này. Hãy yêu cầu người đã chia sẻ trang cấp cho bạn quyền chỉnh sửa cơ sở dữ liệu mà nút sử dụng.",
+    "notAllowedMissing": "Không thể chạy nút này: cơ sở dữ liệu hoặc trang mà nút sử dụng không có ở đó, hoặc bạn không mở được. Hãy báo cho người chỉnh sửa trang này.",
+    "notAllowedTrash": "Không thể chạy nút trên trang đang ở trong Thùng rác. Hãy khôi phục trang trước.",
+    "notAllowedApp": "Bạn không nằm trong số những người được phép sử dụng plugin mà nút này chạy. Hãy hỏi quản trị viên.",
+    "notAllowedAction": "Hiện không thể chạy hành động plugin của nút này từ một nút. Hãy báo cho người chỉnh sửa trang này.",
+    "notAllowedPages": "Không có gì thay đổi: bạn không thể chỉnh sửa bất kỳ trang nào mà nút này chỉnh sửa. Hãy yêu cầu người đã chia sẻ các trang đó cấp cho bạn quyền chỉnh sửa.",
     "propertyClosed": "Nút này dùng một thuộc tính mà bạn không thể xem hoặc thay đổi, nên nút đã không chạy. Hãy nhờ người có toàn quyền truy cập cơ sở dữ liệu cấp cho bạn quyền truy cập thuộc tính đó.",
     "icon": "Biểu tượng nút",
-    "undoFailed": "Các khối đã chèn đã thay đổi. Không thể hoàn tác để xóa chúng."
+    "undoRefused": "Không thể hoàn tác những gì nút đã làm: một khối do nút thêm vào đã thay đổi kể từ đó, hoặc có trang mà hiện bạn không thể thay đổi.",
+    "undoUnreached": "Không thể hoàn tác những gì nút đã làm. Hãy thử lại sau giây lát.",
+    "redoRefused": "Không thể làm lại những gì nút đã làm: có trang mà hiện bạn không thể thay đổi.",
+    "redoUnreached": "Không thể làm lại những gì nút đã làm. Hãy thử lại sau giây lát.",
+    "unsent": {
+      "atStep": "Bước {{steps}}: {{why}}",
+      "mailOff": "Máy chủ này chưa gửi email, nên không có email nào được gửi đi. Quản trị viên thiết lập email của máy chủ trong Quản trị máy chủ → Gửi email.",
+      "mailSettings": "Mở cài đặt email",
+      "mailFailed": "Máy chủ email không trả lời hoặc không nhận email, nên email không được gửi.",
+      "mailOften": "Nút do khách nhấn chỉ gửi tối đa 10 email mỗi phút, nên email này không được gửi. Hãy nhấn lại sau một phút.",
+      "mailUncertain": "Kết nối bị ngắt trong lúc email đang gửi, nên không rõ email đã đi hay chưa. Email này không được gửi lại.",
+      "webhookOff": "Cài đặt của không gian làm việc này không cho phép hành động webhook trong tự động hóa, nên không có webhook nào được gửi.",
+      "webhookAddress": "Không tìm thấy địa chỉ của webhook, nên webhook không được gửi.",
+      "webhookUnreachable": "Không thể kết nối tới địa chỉ của webhook.",
+      "webhookTimeout": "Địa chỉ của webhook không trả lời kịp.",
+      "webhookRefused": "Địa chỉ của webhook không nhận (trả lời {{status}}).",
+      "webhookFailed": "Không thể gửi webhook.",
+      "slackOff": "Kết nối Slack mà bước này dùng không có trên máy chủ này, nên tin nhắn không được gửi.",
+      "slackFailed": "Slack không nhận tin nhắn.",
+      "outsideOff": "Các kết nối bên ngoài của máy chủ này đang tắt nên không có gì được gửi đi. Quản trị viên có thể bật trong Quản trị máy chủ → Truy cập từ bên ngoài.",
+      "failed": "Không thể gửi.",
+      "retrying": "Leafen sẽ tiếp tục thử gửi trong một khoảng thời gian."
+    }
   },
   "database": {
     "fullPagePlacement": "toàn trang",
@@ -393,6 +430,7 @@
     "duplicating": "Đang nhân bản…",
     "duplicateFailed": "Không thể nhân bản các khối",
     "cutPutBack": "Những gì không dán được đã trở về nơi bạn cắt",
+    "pagesLeftLinks": "Những trang không thể sao chép được để lại dưới dạng liên kết tới bản gốc",
     "cutInTrash": "Những gì không dán được đang ở trong Thùng rác. Bạn có thể khôi phục từ đó",
     "turnFailed": "Không thể chuyển đổi cơ sở dữ liệu",
     "copying": "Đang tải…"
@@ -518,6 +556,7 @@
     "namedEmbed": "Nhúng {{name}}",
     "options": "Tùy chọn liên kết đã dán",
     "pasteAs": "Dán dưới dạng",
+    "preview": "Xem trước",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -615,6 +654,8 @@
     "loading": "Đang tải HTML…",
     "off": "Tổ chức này đã tắt HTML người dùng.",
     "failed": "Không thể tải HTML",
+    "stopped": "Một tập lệnh trong tệp này đã dừng do lỗi.",
+    "stoppedSaying": "Một tập lệnh trong tệp này đã dừng do lỗi: {{error}}",
     "more": "Tùy chọn khác",
     "phoneTitle": "HTML",
     "phoneChoose": "Chọn tệp"
@@ -633,6 +674,7 @@
   },
   "blockEmpty": {
     "missing": "“{{name}}” không được nhập vào cùng — hãy thêm nó ở đây",
+    "coming": "Đang tải lên “{{name}}”",
     "upload": "Tải lên",
     "link": "Liên kết",
     "chooseFile": "Chọn tệp",
@@ -692,5 +734,10 @@
       "codepen": "Dùng liên kết đến CodePen công khai",
       "replit": "Dùng liên kết đến dự án Replit"
     }
+  },
+  "innerBlocks": {
+    "openInside_other": "Mở {{count}} khối bên trong",
+    "inside": "Khối bên trong",
+    "openCopy": "Mở nội dung khối đồng bộ"
   }
 }

@@ -89,7 +89,8 @@ func RecordSchemaBaseline(scratchDir string, source []byte) ([]byte, error) {
 // schemaBaselineScratchApp is a fresh PocketBase database in a folder of
 // its own, as a new data folder's start has it before the migrations.
 func schemaBaselineScratchApp(dir string) (*pocketbase.PocketBase, error) {
-	pb := pocketbase.NewWithConfig(pocketbase.Config{DefaultDataDir: dir, HideStartBanner: true})
+	// Its connections are the server's own: one migration needs them so (sqlite_defense.go).
+	pb := pocketbase.NewWithConfig(pocketbase.Config{DefaultDataDir: dir, HideStartBanner: true, DBConnect: pocketBaseDBConnect})
 	if err := pb.Bootstrap(); err != nil {
 		return nil, err
 	}

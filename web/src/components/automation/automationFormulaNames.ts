@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import { formulaPieces, type FormulaScopeName } from "@/components/database/formulaEditorModel";
-import { FORMULA_PAGE_FIELDS, formulaPageFieldProperty } from "@/components/database/formulaReferences";
+import { FORMULA_PAGE_FIELDS, formulaPageFieldProperty, type FormulaPageField } from "@/components/database/formulaReferences";
 import type { AutomationAction, AutomationValueExpression, DbProperty } from "@/lib/types";
 import type { AutomationEditorSurface } from "./automationActionModel";
 import { automationFormulaFault } from "./automationFormulaCheck";
@@ -83,6 +83,10 @@ export function automationFormulaPageProperties(surface: AutomationEditorSurface
 }
 const NO_PAGE_PROPERTIES: DbProperty[] = [];
 
+// What a name of a kind can be used for, as its help shows it.
+const personExamples = (name: string) => [name, `${name}.email()`, `${name}.name() == "Alice"`];
+const dateExamples = (name: string) => [name, `${name} > now()`, `${name}.dateAdd(1, "weeks")`, `dateBetween(${name}, now(), "days")`];
+
 /**
  * The names an action's formulas and mentions run with. A button's run is
  * whoever clicked it — "클릭한 모든 사람", "이 버튼을 클릭한 사용자" — and a
@@ -96,13 +100,12 @@ export function automationFormulaNames(
   const label = (key: string) => t(`databaseView:messageNames.${key}`);
   const button = options.surface === "page_button" || options.surface === "database_button";
   const actor: FormulaScopeName = { name: "executionActor", label: label(button ? "clickedBy" : "executionActor"), type: "person",
-    description: label(button ? "clickedByDetail" : "executionActorDetail"),
-    examples: ["executionActor", "executionActor.email()", `executionActor.name() == "Alice"`] };
-  const creator: FormulaScopeName = { name: "pageCreator", label: label("pageCreator"), type: "person", description: label("pageCreatorDetail") };
+    description: label(button ? "clickedByDetail" : "executionActorDetail"), examples: personExamples("executionActor") };
+  const creator: FormulaScopeName = { name: "pageCreator", label: label("pageCreator"), type: "person", description: label("pageCreatorDetail"),
+    examples: personExamples("pageCreator") };
   const times: FormulaScopeName[] = [
-    { name: "executionTime", label: label("executionTime"), type: "date", description: label("executionTimeDetail") },
-    { name: "executionDate", label: label("executionDate"), type: "date", description: label("executionDateDetail"),
-      examples: ["executionDate", "executionDate > now()", `executionDate.dateAdd(1, "weeks")`, `dateBetween(executionDate, now(), "days")`] },
+    { name: "executionTime", label: label("executionTime"), type: "date", description: label("executionTimeDetail"), examples: dateExamples("executionTime") },
+    { name: "executionDate", label: label("executionDate"), type: "date", description: label("executionDateDetail"), examples: dateExamples("executionDate") },
   ];
   const own = options.surface === "page_button";
   // A database's run page is a row of the database its properties are of; a page button's page has its own fields.
@@ -169,13 +172,16 @@ export function automationFormulaShown(expression: string, names: readonly Formu
  * (interactive_automation_button_page.go).
  */
 function automationOwnPageFields(t: TFunction): NonNullable<FormulaScopeName["fields"]> {
-  const field = (key: string) => t(`databaseView:thisPageFields.${key}`);
   const fields: NonNullable<FormulaScopeName["fields"]>[number][] = [{
-    property: { id: "page:title", databaseId: "", name: "Page Name", type: "title", config: {}, position: 0 }, label: field("pageName") }];
-  const keys: Record<(typeof FORMULA_PAGE_FIELDS)[number]["type"], string> = {
-    created_by: "createdBy", created_time: "createdTime", last_edited_by: "lastEditedBy", last_edited_time: "lastEditedTime",
-  };
-  for (const pageField of FORMULA_PAGE_FIELDS) fields.push({ property: formulaPageFieldProperty(pageField, ""), label: field(keys[pageField.type]) });
+    property: { id: "page:title", databaseId: "", name: "Page Name", type: "title", config: {}, position: 0 }, label: t("databaseView:thisPageFields.pageName") }];
+  for (const pageField of FORMULA_PAGE_FIELDS) fields.push({ property: formulaPageFieldProperty(pageField, ""), label: automationPageFieldLabel(t, pageField) });
   return fields;
 }
+
+const PAGE_FIELD_LABELS: Record<FormulaPageField["type"], string> = {
+  created_by: "createdBy", created_time: "createdTime", last_edited_by: "lastEditedBy", last_edited_time: "lastEditedTime",
+};
+
+/** A page's maker, when it was made and its last edit's, as words name them; a formula keeps the name it reads them by ("Created By"). */
+export const automationPageFieldLabel = (t: TFunction, field: FormulaPageField) => t(`databaseView:thisPageFields.${PAGE_FIELD_LABELS[field.type]}`);
 

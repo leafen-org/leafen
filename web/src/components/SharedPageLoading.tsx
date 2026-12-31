@@ -6,6 +6,7 @@ import { ViewLinkFrameHost } from "./ViewLinkFrameHost";
 import coverStyles from "./page/PageCover.module.css";
 import headerStyles from "./page/PageHeader.module.css";
 import pageStyles from "./page/PageView.module.css";
+import areaStyles from "./shell/pageArea.module.css";
 import frameStyles from "./ViewLinkView.module.css";
 import styles from "./SharedPageLoading.module.css";
 
@@ -39,7 +40,7 @@ export function SharedPageLoading({ pageId, read }: { pageId?: string; read?: Pu
     </div>
   );
   const screen = (
-    <>
+    <div className={areaStyles.area}>
       {frame.bar ? <StandaloneTopBarTitle title={t("title")} /> : null}
       {/* Without the bar the page takes the whole window, as a site's does (PublicSiteView .content). */}
       <div className={pageStyles.scroll} style={frame.bar ? undefined : { "--topbar-height": "0px" } as CSSProperties}
@@ -83,7 +84,7 @@ export function SharedPageLoading({ pageId, read }: { pageId?: string; read?: Pu
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
   if (!frame.viewLink) return screen;
   // The screen the link was made for, in its frame, as its page will be

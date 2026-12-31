@@ -251,7 +251,11 @@ func mcpDatabasePageValue(
 			sent.note(userID, notionPersonReferenceID(reference))
 			people = append(people, map[string]any{"id": userID})
 		}
-		return people, nil
+		beyond, err := mcpPeopleBeyondLimit(app, authorization, property, people)
+		if beyond {
+			said.onePersonKept(name, references)
+		}
+		return people, err
 	case graphValueTypeFiles:
 		return mcpDatabasePageFiles(app, authority, authorization, property, value)
 	case graphValueTypeDate:

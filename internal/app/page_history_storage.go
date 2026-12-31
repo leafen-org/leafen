@@ -158,6 +158,10 @@ func startPageHistoryBaseline(app core.App, pageID string, connection pageHistor
 	if err != nil {
 		return err
 	}
+	// A page an import is still making is made through what the import is (durable_job_connection.go).
+	if connection == (pageHistoryConnection{}) && page.GetBool("notion_import_staging") {
+		connection = pageHistoryConnectionOf(app)
+	}
 	return insertPageHistoryVersion(app, connection, dbx.Params{
 		"id": pageHistoryVersionID(pageID, 0), "workspace_id": page.GetString("workspace"),
 		"page_id": pageID, "version_cursor": 0,
@@ -219,15 +223,16 @@ func recordPageHistoryGraphMutation(
 	databases pageHistoryDatabaseChanges, rows []pageHistoryRowChange,
 	activityContext ...workspaceActivityGraphContext,
 ) error {
-	payload, err := json.Marshal(pageHistoryEventEnvelope{
-		Format: 1, Update: append([]byte(nil), update...), GraphDeltas: deltas, Databases: databases, Rows: rows,
-	})
-	if err != nil {
-		return err
-	}
 	var activity workspaceActivityGraphContext
 	if len(activityContext) > 0 {
 		activity = activityContext[0]
+	}
+	payload, err := json.Marshal(pageHistoryEventEnvelope{
+		Format: 1, Update: append([]byte(nil), update...), GraphDeltas: deltas, Databases: databases, Rows: rows,
+		KeepsEdits: activity.KeepsEdits,
+	})
+	if err != nil {
+		return err
 	}
 	// The page as the event read it (2026-10-17: read again right after).
 	source := pageHistoryEventGraph

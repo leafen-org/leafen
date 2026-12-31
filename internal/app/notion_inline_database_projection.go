@@ -46,7 +46,7 @@ func notionInlineDatabaseTitleWith(
 			AND [[source_container]].[[owner]] = [[container]].[[owner]]
 			AND [[source_container]].[[workspace_id]] = [[container]].[[workspace_id]]
 			AND [[source_container]].[[kind]] = 'source'
-			AND [[source_container]].[[page_id]] = [[source]].[[page_id]]
+			AND [[source_container]].[[page_id]] = ` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + `
 		WHERE [[container]].[[id]] = {:blockId}
 			AND [[container]].[[block_id]] = {:blockId}
 			AND [[container]].[[owner]] = {:owner}

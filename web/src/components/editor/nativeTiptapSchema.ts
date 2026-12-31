@@ -27,7 +27,7 @@ import { TEXT_UNDO_CAPTURE_MS } from "@/lib/blockTextEditing";
 import { NativeTiptapCaptionBound } from "./nativeTiptapCaptionBound";
 import { textLinkHref } from "./richtextUrlPolicy";
 import { readNativeInlineMetadata } from "./nativeTiptapInline";
-import { withCurrentMentionName } from "@/lib/peopleDirectory";
+import { withCurrentMentionName, withoutCommentWords } from "@/lib/peopleDirectory";
 import { otherServerContent, otherServerLine, pastedContent, type OtherServerCopy } from "./otherServerBlocks";
 import { suggestionSplitsPlugin } from "./nativeTiptapSuggestionSplits";
 import { underlineByItsKey } from "./underlineKey";
@@ -224,10 +224,10 @@ export function nativeAtomShownText(attrs: { text?: unknown; payload?: unknown }
   const value = atomPayload(attrs.payload);
   const text = (key: string) => typeof value[key] === "string" ? value[key] as string : undefined;
   // A person's, page's or database's mention by what its chip reads now — a renamed person's name, a page's title —
-  // not the words it was written with (withCurrentMentionName, as NativeTiptapAtomView draws it).
+  // not the words it was written with (withCurrentMentionName, as NativeTiptapAtomView draws it); a comment's by its page's.
   const written = String(attrs.text ?? "");
   const words = value.mention === "person" || value.mention === "page" || value.mention === "database"
-    ? withCurrentMentionName({ ...readNativeInlineMetadata(attrs.payload), text: written }).text ?? written : written;
+    ? withoutCommentWords(withCurrentMentionName({ ...readNativeInlineMetadata(attrs.payload), text: written })).text ?? written : written;
   const at = (shown: string) => shown.startsWith("@") ? shown : `@${shown}`;
   const date = value.mention === "date" ? text("date") : undefined;
   if (date) return at(dateMentionShownCopyText(date, text("dateEnd") ?? "", text("dateFormat"), text("dateTimeFormat"), text("dateTimeZone"), now));

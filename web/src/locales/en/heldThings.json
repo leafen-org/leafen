@@ -1,0 +1,92 @@
+{
+  "understood": "OK",
+  "open": "Open",
+  "turnOn": "Turn on",
+  "others": "See what else came in turned off",
+  "openSettings": "Open settings",
+  "reading": "Loading…",
+  "readFailed": "Couldn’t load this.",
+  "readAgain": "Try again",
+  "pressToOpen": "Press to open",
+  "pressToTurnOn": "Press to turn on",
+  "off": {
+    "screen": "This screen from {{site}} is turned off",
+    "screenAlone": "This screen is turned off",
+    "picture": "This image from {{site}} is turned off",
+    "pictureAlone": "This image is turned off",
+    "video": "This video from {{site}} is turned off",
+    "videoAlone": "This video is turned off",
+    "audio": "This audio from {{site}} is turned off",
+    "audioAlone": "This audio is turned off",
+    "pdf": "This PDF from {{site}} is turned off",
+    "pdfAlone": "This PDF is turned off",
+    "file": "This file from {{site}} is turned off",
+    "fileAlone": "This file is turned off",
+    "htmlAlone": "This HTML is turned off",
+    "htmlNamed": "The HTML “{{name}}” is turned off",
+    "appNamed": "The app block “{{name}}” is turned off",
+    "appAlone": "This app block is turned off"
+  },
+  "gone": "What was here can’t be found any more.",
+  "barred": "Your organization’s settings keep this turned off.",
+  "stillOff": "It’s still turned off.",
+  "whoTurnsOn": "Someone who can edit this page can turn it on.",
+  "whoTurnsOnHtml": "Someone who can edit the page it’s on can turn it on.",
+  "blank": "Where should it send?",
+  "blankDetail": "It came in without an address or a recipient. Once you add one, it’s on.",
+  "failed": "Couldn’t turn it on. Try again.",
+  "button": {
+    "title": "Turn on this button?",
+    "titleNamed": "Turn on “{{name}}”?",
+    "detail": "This button came in with an import and sends to a place outside Leafen. Once it’s on, it works for everyone."
+  },
+  "automation": {
+    "title": "Turn on this automation?",
+    "titleNamed": "Turn on “{{name}}”?",
+    "detail": "This automation came in with an import. Once it’s on, it runs by itself.",
+    "blankDetail": "It came in without an address or a recipient. Add one, then turn it on."
+  },
+  "frame": {
+    "screen": {
+      "title": "Open this screen from another site?",
+      "detail": "It came in with an import. Once it’s open, everyone who sees this page sees it and connects to that site."
+    },
+    "picture": {
+      "title": "Open this image from another site?",
+      "detail": "It came in with an import. Once it’s open, everyone who sees this page sees it and connects to that site."
+    },
+    "video": {
+      "title": "Open this video from another site?",
+      "detail": "It came in with an import. Once it’s open, everyone who sees this page sees it and connects to that site."
+    },
+    "audio": {
+      "title": "Open this audio from another site?",
+      "detail": "It came in with an import. Once it’s open, everyone who sees this page sees it and connects to that site."
+    },
+    "pdf": {
+      "title": "Open this PDF from another site?",
+      "detail": "It came in with an import. Once it’s open, everyone who sees this page sees it and connects to that site."
+    },
+    "file": {
+      "title": "Open this file from another site?",
+      "detail": "This file link came in with an import. Once it’s open, everyone who sees this page can use it."
+    }
+  },
+  "html": {
+    "title": "Open this HTML?",
+    "titleNamed": "Open “{{name}}”?",
+    "detail": "This HTML came in with an import. It can’t read anything in Leafen, but it can connect to other sites. Never type a password in it."
+  },
+  "app": {
+    "title": "Turn on this app block?",
+    "titleNamed": "Turn on the app block “{{name}}”?",
+    "detail": "It came in with an import. Once it’s on, the app runs with the settings that came with it."
+  },
+  "step": {
+    "off": "Turned off: {{type}}",
+    "offTo": "Turned off: {{type}} to {{site}}",
+    "blank": "No recipient yet: {{type}}",
+    "fill": "Add recipient",
+    "replace": "Replace with my own"
+  }
+}

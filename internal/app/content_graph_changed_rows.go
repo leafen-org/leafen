@@ -48,8 +48,8 @@ type graphChangedParts struct {
 
 // graphChangeParts is what a change made by its operations alone changed in
 // its page's graph, or nothing when it may have changed more: other items,
-// the page's title, rows beside its operations (a hook's, a sprint's, a
-// property's cells), dependency edges shown on rows, or a block holding a
+// the page's title, rows beside its operations (a hook's, a property's
+// cells), dependency edges shown on rows, or a block holding a
 // database. A hook's steps beside its operations count as changing more
 // unless they say they keep the graph (StepsKeepGraph), or that this time
 // they didn't change it (StepsChangeGraph); its check of the operations
@@ -63,7 +63,6 @@ func graphChangeParts(
 	input graphMutationInput,
 	hooks contentGraphMutationHooks,
 	receipt graphMutationReceipt,
-	sprintRowsMade []string,
 	before *pageHistoryDatabaseCapture,
 	deltas []pageHistoryGraphDelta,
 	placedAgain []string,
@@ -73,7 +72,7 @@ func graphChangeParts(
 	if len(input.Operations) == 0 && !ownSteps || len(input.Operations) > maxGraphChangedRows ||
 		input.PageTitle != nil || input.PageKind != nil || receipt.Page != nil ||
 		len(receipt.PropertyConversions) > 0 || receipt.KeptSyncedCopies > 0 ||
-		receipt.Counts.DependencyEdges > 0 || receipt.Counts.DependencyBindings > 0 || len(sprintRowsMade) > 0 ||
+		receipt.Counts.DependencyEdges > 0 || receipt.Counts.DependencyBindings > 0 ||
 		hooks.BeforeApply != nil || hooks.BeforeApplyOperations != nil && !stepsKeep || hooks.ApplyAdditionalText != nil ||
 		!ownSteps && (hooks.AfterApply != nil && !stepsKeep || len(hooks.HistoryRows) > 0) ||
 		hooks.WorkspaceImportReplaceJobID != "" || hooks.WorkspaceImportReplaceRollback {
@@ -366,7 +365,7 @@ func redactGraphReadForReader(app core.App, readerID string, response *graphRead
 			}
 		}
 	}
-	items, err := redactGraphItemsForReader(app, readerID, response.Items)
+	items, err := redactGraphItemsForReader(app, readerID, response.PageID, response.Items)
 	if err != nil {
 		return err
 	}

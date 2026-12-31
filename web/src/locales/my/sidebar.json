@@ -171,6 +171,7 @@
     }
   },
   "logOutAll": "အကောင့်အားလုံးမှ ထွက်ရန်",
+  "logOutAllStillIn": "လော့ဂ်အင်ဝင်ထားဆဲ: {{accounts}}",
   "settings": "ဆက်တင်များ",
   "memberCount_other": "အဖွဲ့ဝင် {{count}} ဦး",
   "workspaceExportPhase_scope": "ထုတ်ယူရမည့်အရာ စစ်ဆေးနေသည်",
@@ -257,7 +258,6 @@
   "moreMenu": "နောက်ထပ်",
   "moreMenuTip": "စာကြည့်တိုက်၊ အမှိုက်ပုံး၊ နောက်ထပ်…",
   "phoneTabBar": "လမ်းညွှန်",
-  "phoneMembers": "အဖွဲ့ဝင်များ",
   "phoneSettings": "အသိပေးချက်များနှင့် ဆက်တင်များ",
   "manualOrderConfirm": "ကိုယ်တိုင်စီစဉ်မှုကို သုံးမလား။",
   "manualOrderConfirmDetail": "{{section}} အတွင်း ယခင်က သတ်မှတ်ထားသည့် ကိုယ်တိုင်စီစဉ်မှု ပျက်သွားပါမည်။",

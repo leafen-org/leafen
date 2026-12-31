@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -87,6 +88,32 @@ var korean struct {
 // alone.
 func LoadKorean() bool {
 	return koreanReaderLoaded() != nil
+}
+
+// LoadKoreanFor is LoadKorean where what is about to be written holds Korean:
+// texts, or what JSON says, any text in it. A service whose texts' words are
+// read inside its file's write calls it before the write begins, for everyone
+// else's writes there wait until it ends.
+func LoadKoreanFor(written ...any) {
+	if korean.readTo.Load() == 0 && slices.ContainsFunc(written, koreanWithin) {
+		LoadKorean()
+	}
+}
+
+func koreanWithin(value any) bool {
+	switch value := value.(type) {
+	case string:
+		return KoreanHolds(value)
+	case []any:
+		return slices.ContainsFunc(value, koreanWithin)
+	case map[string]any:
+		for _, one := range value {
+			if koreanWithin(one) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // koreanReaderLoaded is the reader, read at its first use; nil when the

@@ -15,7 +15,9 @@ import (
 // menu, the verified pages list and its expiry's reminders name, as its
 // Owner cell, filters and notion-fetch show them. An Owner that defaults to
 // the creator — the one added beside a Verification property comes so,
-// "기본값: 생성자" — is the page's creator while it names no one.
+// "기본값: 생성자" — is the page's creator while it names no one. A data source
+// that names no Owner, as one brought from elsewhere may, has a page verified
+// before on its own keep the owners that page names.
 // It is sql.ErrNoRows where the page is no row of a data source its
 // Verification property verifies.
 func verificationOwnersAsRead(ctx context.Context, app core.App, pageID string) (string, error) {
@@ -26,7 +28,9 @@ func verificationOwnersAsRead(ctx context.Context, app core.App, pageID string) 
 		Creator string         `db:"creator"`
 	}{}
 	err := app.DB().NewQuery(`
-		SELECT [[value]].[[value]] AS [[owners]], [[property]].[[type]], [[property]].[[config]],
+		SELECT CASE WHEN [[source]].[[wiki_owner_property_id]] != '' THEN [[value]].[[value]] ELSE (
+				SELECT json_group_array([[own]].[[user_id]]) FROM (SELECT [[user_id]] FROM {{leafen_wiki_page_owners}}
+					WHERE [[page_id]] = [[page]].[[id]] AND [[data_source_id]] = '' ORDER BY [[position]], [[user_id]]) AS [[own]]) END AS [[owners]], [[property]].[[type]], [[property]].[[config]],
 			[[page]].[[created_by]] AS [[creator]]
 		FROM {{leafen_pages}} AS [[page]]
 		JOIN {{leafen_data_sources}} AS [[source]] ON [[source]].[[id]] = [[page]].[[data_source_id]]

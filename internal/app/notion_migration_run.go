@@ -77,6 +77,9 @@ func runNotionMigration(
 	if !state.Check.OK {
 		return notionMigration{}, errNotionMigrationPlanBlocked
 	}
+	if err := settleNotionMigration(userKeyApp{App: app, ctx: ctx}, stored); err != nil {
+		return notionMigration{}, err
+	}
 	roots := []notionImportRoot{}
 	if err := json.Unmarshal([]byte(stored.RootsJSON), &roots); err != nil {
 		return notionMigration{}, err
@@ -122,6 +125,11 @@ func runNotionMigration(
 	// (notion_migration_run_ledger_start.go).
 	again.LedgerFrom = notionMigrationLedgerFrom(stopped, stoppedJob)
 	again.LedgerPreload = rerunSince > 0 || stoppedJob != ""
+	// What a stopped run wrote over is told by the one that takes it over.
+	touched := notionMigrationTouched{}
+	if stopped != nil {
+		touched.Overwritten = stopped.Touched.Overwritten
+	}
 	err = app.RunInTransaction(func(tx core.App) error {
 		authorization, err := authorizeWorkspace(tx, ownerID, workspaceID, permissionWorkspaceWrite)
 		if err != nil {
@@ -130,7 +138,7 @@ func runNotionMigration(
 		payload, err := json.Marshal(notionImportJobPayload{
 			ConnectionID: connectionID, RootIDs: rootIDs, RootKinds: rootKinds,
 			AuthorityOwnerID: authorization.OwnerID, Phase: notionImportPhaseScope,
-			MigrationID: stored.ID, MigrationPlanRevision: stored.PlanRevision, notionMigrationRunAgain: again,
+			MigrationID: stored.ID, MigrationPlanRevision: stored.PlanRevision, notionMigrationRunAgain: again, Touched: touched,
 			notionMigrationRunOrder:      notionMigrationRunOrder{CommentsLast: true},
 			notionImportUnmentionedSweep: notionImportUnmentionedSweepFromStart(),
 		})
@@ -149,7 +157,7 @@ func runNotionMigration(
 		// and invites: an earlier run's error would stand over people this one
 		// matched.
 		if err := updateNotionMigrationRunReport(tx, stored.ID, func(report *notionMigrationRunReport) {
-			report.Tally, report.Corrected = nil, 0
+			report.Tally, report.Corrected, report.Overwritten = nil, 0, nil
 			report.PeopleMapped, report.PeopleSkippedPages, report.PeopleError = 0, 0, ""
 			report.PeopleNotInvited, report.PeopleInviteRefused = 0, 0
 			// One that takes over a stopped run goes on counting the stopped
@@ -254,7 +262,7 @@ func finishNotionMigrationRun(app core.App, payload notionImportJobPayload, jobI
 	// turns (notion_migration_removed.go), and no step after it makes more;
 	// only a run that passed it by records it here, in this last transaction.
 	if !payload.LedgerRecorded {
-		if err := recordNotionMigrationLedger(app, payload.MigrationID, jobID); err != nil {
+		if err := recordNotionMigrationLedger(app, payload.MigrationID, jobID, notionMigrationLedgerRecording{LeftOut: payload.LeftOut}); err != nil {
 			return false, err
 		}
 	}

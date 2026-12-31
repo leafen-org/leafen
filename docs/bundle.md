@@ -51,7 +51,9 @@ A ZIP file whose entries are **stored** (not compressed), in this order:
 }
 ```
 
-Each stream's `records`, `bytes` and SHA-256 are of the entry exactly as
+The descriptor is UTF-8 JSON, spaced, escaped and ordered as its writer
+writes it. `source.workspaceId` names the source on one line, up to 255
+characters. Each stream's `records`, `bytes` and SHA-256 are of the entry exactly as
 stored, and `counts` are of the entity lines by kind (`databases` and
 `dataSources` both count `dataSource` lines). A whole workspace's `scope` is
 `workspace`, its top pages those whose `parentId` is `""`; `rootIds` may name
@@ -63,6 +65,12 @@ is `subtree`, with its one page in `rootIds`. The descriptor without
 `blockTrash` line holds a page's, with the database page's `rowId`; before,
 it held them without the views their databases own, and a linked database
 among them comes back with one table view of its source.
+
+What was deleted from a page is not in a bundle a person exports: its
+`ygoDocument` lines hold none of the words, and a `blockTrash` or
+`rowBlockTrash` line is a database in the trash alone, one line each. A bundle
+Leafen makes to move a workspace to another server holds all of it, as every
+bundle of a Leafen before 1.0.2 does; both import as they always did.
 
 A tool's bundle may add `losses`: what the tool couldn't carry, at most 200
 lines of `{"what": "Dataview queries", "why": "kept as code blocks", "count": 3}`
@@ -80,10 +88,12 @@ notice and window count the losses among what couldn't come as it was.
 ## Entity lines
 
 Each line of `entities.ndjson` is `{"kind": "<kind>", "value": {…}}`, at most
-4 MB. IDs are the source's own — any string up to 255 characters, unique
-within its kind; Leafen gives everything new IDs and rewrites the references
-between them. A reference to something the bundle doesn't carry stays as it
-was (a mention of it shows as a page the reader can't open).
+4 MB: a server reads a line whole, up to a thirty-second of its memory and
+never less than 8 MB, and one longer is refused by its kind and ID. Each name
+in an object is written once. IDs are the source's own — any string up to 255 characters, unique within its kind;
+Leafen gives everything new IDs and rewrites the references between them. A
+reference to something the bundle doesn't carry stays as it was (a mention of
+it shows as a page the reader can't open).
 
 | Kind | One of | Identity and links |
 | --- | --- | --- |
@@ -97,7 +107,7 @@ was (a mention of it shows as a page the reader can't open).
 | `databaseContainer` | where a database sits on a page | `id`, `pageId`, `blockId`, `dataSourceIds`, `viewIds` |
 | `comment` | a comment or discussion reply | `id`, `pageId`, and the block or row it is on |
 | `teamspace`, `customEmoji`, `template` | as their names say | `id` |
-| `ygoDocument`, `blockTrash`, `rowBlockTrash` | Leafen's own page documents and undo history | written by Leafen's export only |
+| `ygoDocument`, `blockTrash`, `rowBlockTrash` | Leafen's own page documents, and blocks in the trash | written by Leafen's export only |
 
 A page's line, as an export writes it (fields left out take these defaults
 when another tool writes the bundle):
@@ -113,14 +123,16 @@ when another tool writes the bundle):
 Leafen's own export adds `createdBy` and `lastEditedBy`, the IDs of who made
 and last changed the page on the server it came from, `createdAt`, when it was
 made there, and on a private page
-`privateOwnerId`, whose private page it is there. They matter only when a
-workspace moves between Leafen servers, where the people are paired with
-accounts on the new one: a private page at the top of its tree goes to the
-account its owner was paired with, or else to whoever imports the bundle.
+`privateOwnerId`, whose private page it is there. A workspace's move between
+Leafen servers pairs the people with accounts on the new one: a private page
+at the top of its tree goes to the account its owner was paired with, or else
+to whoever imports the bundle. A page made by someone not paired, and any
+restored from a file by someone else, names them by the name the bundle gives
+(`keptPeople`, below).
 Another tool leaves them out. Its `row` lines add them
 for the database page too, with `createdAt` and `updatedAt` (milliseconds), so
 the database's pages come back made and last changed when and by whom they
-were; its `block`, `dataSource` and `databaseContainer` lines add `createdAt`
+were, and `isLocked` for one that is locked; its `block`, `dataSource` and `databaseContainer` lines add `createdAt`
 and `updatedAt` (milliseconds) too, so each block, database and data source
 comes back made and last changed when it was, and its `block` and
 `rowPageBlock` lines add `createdBy` and `lastEditedBy`, so a moved block names
@@ -134,8 +146,32 @@ anywhere, so the page or block names them there too. The first line that
 names such a person — as its maker, last editor or writer, in a reaction or
 in a value — adds `keptPeople`, what the workspace keeps of each it names
 first: `id`, `name`, `email` (where the person exporting may read other
-people's emails) and, for a Notion one, `kind` (`person` or `integration`). A database page's and a
-template's body carry their text as spans; on a mention of someone a move or a
+people's emails) and, for a Notion one, `kind` (`person` or `integration`).
+Leafen's own export names the people of its server there too, by the ID of
+their account: `id` and `name`, never an email, and `kind` `integration` for a
+connection — those the person exporting may see the name of. Restored where
+those accounts aren't, pages, blocks, comments, mentions and values name them
+by that name, and an administrator can match each to an account later. A
+person no line names reads as an unknown user, never as the person importing.
+A verified page's `page` or `row` line, and a verified database's `dataSource`
+line, adds `verification`: `verifiedAt`, `verifiedBy`, `expiresAt` where it
+runs out, and `owners`, times as RFC 3339 and people by their IDs. A page
+whose database has a Verification property carries it as that property's
+value instead, and the property's `config` names its Owner property as
+`ownerPropertyId`, by which the database knows the two again; without it, a
+person property named `Owner`, or as Leafen names one in another language, is
+taken for it. In a move, and in a bundle brought back to the server that
+exported it, whoever verified it comes back as whoever made it does: the
+account a move paired them with, or by name. A file from any other server is
+anyone's to write, so it verifies nothing: its pages, databases and values come
+in unverified, and the import says which (`lost`, below).
+A server older than the field leaves it out and takes the rest.
+A page's or a row's line adds `broughtIn` where the page came from another
+Leafen by a link, or holds words of one that did: brought back on the server
+that exported it, it is read as from outside still, so an agent that reads it
+asks before it sends anything out. A file from any other server is all from
+outside, whatever its lines say.
+A database page's and a template's body carry their text as spans; on a mention of someone a move or a
 migration kept by name, the span also carries what it kept of them
 (`leafenUser` or `notionUser`: their name and email), as a page's document
 does, so they can be matched to an account wherever the bundle goes.
@@ -192,7 +228,9 @@ A file block's `content` names its file — all five fields, the SHA-256 in
 lowercase hex: `{"fileId": "leafen-archive://files/<id>", "name": "plan.pdf",
 "size": 1234, "contentType": "application/pdf", "sha256": "<hex>"}` — and a
 page's `icon` and `cover` name theirs the same way when they are uploaded
-images. Each file is a line of `files.ndjson`:
+images. A picture drawn narrower or wider than its column says so there too:
+`"width": 50` is a share of the column, in percent, and `"sizedWidth": 316` a
+block 316px wide, its picture 16px less. Each file is a line of `files.ndjson`:
 
 ```json
 {"id":"<id>","offset":0,"name":"plan.pdf","contentType":"application/pdf","scope":"uploads","bytes":1234,"sha256":"<hex>"}
@@ -246,9 +284,9 @@ Leafen servers keeps when that person is paired with an account on the new
 one; a comment by someone the move leaves unpaired opens with their name and
 its time, as one with `author` does, and the comment line of such a comment
 adds `keptAuthorId`, the ID they are kept by, which a later move keeps. A migration from a bundle
-moves a page's and a row's open discussions as they are; a resolved discussion
-and the comments on a block stay behind, as in a migration from Notion. The
-descriptor counts the lines in `comments`.
+moves a page's, a row's and a block's open discussions as they are; a resolved
+discussion stays behind, as in a migration from Notion. The descriptor counts
+the lines in `comments`.
 
 ## Databases
 
@@ -334,7 +372,9 @@ The import's first phase checks everything before writing: the descriptor
 against the entries, every line's shape and size, IDs, positions, references,
 text runs, files' sizes and SHA-256. A refused bundle leaves the workspace as
 it was. The import's `errorCode` says what kind of refusal it is
-(`LEAFEN_WORKSPACE_IMPORT_INVALID` for a bundle that doesn't fit this format),
+(`LEAFEN_WORKSPACE_IMPORT_INVALID` for a bundle that doesn't fit this format,
+`LEAFEN_WORKSPACE_IMPORT_ARCHIVE_NEWER` for one whose `formatVersion` is later
+than this Leafen reads, which it imports once it is updated),
 and its `errorDetail` says where and what, never the value it found — the
 entry and its line, then the field:
 
@@ -345,10 +385,10 @@ entry and its line, then the field:
   (also `offset`, `name`, `bytes`, `sha256`, `scope` and `contentType`)
 - `leafen/files.ndjson line 3: the file's bytes in leafen/files.bin aren't its
   bytes count long with its sha256`
-- `leafen/entities.ndjson line 12: not an object with kind and value`, `… its
-  kind isn't one a bundle holds`, or `leafen/entities.ndjson line 12 (block):
-  doesn't fit the bundle's format` for a value whose fields this format
-  doesn't take
+- `leafen/entities.ndjson line 12: not an object with kind and value, each name
+  in it once`, `… its kind isn't one a bundle holds`, or `leafen/entities.ndjson
+  line 12 (block): doesn't fit the bundle's format` for a value whose fields
+  this format doesn't take
 - `leafen/entities.ndjson has 40 lines; leafen/archive.json's entities stream
   says 41 records`, and the same for each entry's SHA-256 and the counts by
   kind
@@ -366,7 +406,10 @@ One place that fits the bundle but not Leafen — an unknown block type, a
 `content` field a block doesn't take, a setting naming a property the bundle
 doesn't hold — comes in empty or in the nearest shape, and the rest comes in as
 it is: such a block is a paragraph with what it said, a view or a property has
-its plain settings, a row lacks that value, a `pageLayout` that doesn't read
+its plain settings, a row lacks that value, a page, database or row whose icon,
+cover, style, reactions, verification, wiki properties, times, makers or title
+formatting doesn't read comes in without that one (`lost`, below), a
+`pageLayout` that doesn't read
 leaves the original layout (`pageLayout`) and one's tab whose data source isn't
 in the workspace is left out (`pageLayoutTab`), a task database whose `sprints`
 name something the bundle doesn't hold runs none (`sprints`), a template whose
@@ -380,8 +423,12 @@ doesn't hold, or that couldn't be made, is a private page of whoever imports it
 (`teamspace`). The
 finished import names them in its `leftOut`: `count`, and for the first 20
 `places` the page (`pageId`, `pageTitle`), `what` it was (`callout`, `view`,
-`value`, …) and `why` in the content graph's words (`Unsupported block type.`);
-its `warning` says the same in a line. A tool making bundles checks that there
+`value`, …) and `why` in the content graph's words (`Unsupported block type.`),
+and for a page, a database (its title as `name`) or a row that came in without
+some of what it wears, `lost`: `icon`, `cover`, `style`, `reactions`, `verification`, `wiki`, `times`,
+`people` or `formatting`. A page's place, kind, lock, trash and title have to
+read, and a database's title: a bundle where one doesn't is refused. The import's
+`warning` says the same in a line. A tool making bundles checks that there
 is none.
 
 ## Moving from another tool
@@ -436,8 +483,12 @@ top that it didn't take before; the import screen offers those: what is
 new comes, what the tool changed is updated in place, and what you changed in
 Leafen on what the tool didn't change stays. A block the next bundle no longer
 has, on a page it still has, goes to the page's version history unless you
-changed it in Leafen; a page it no longer has stays, named in the migration's
-report. `PUT` with the same
+changed it in Leafen, and one you deleted stays deleted, named in the
+migration's report, though its words or file changed; a page it no longer has
+stays, named there too. A page under a new ID comes as a new page: where a tool
+names its pages by their files, one renamed or moved there comes beside the
+old one, and where the two say mostly the same the report and
+`runReport.renamed` name both. `PUT` with the same
 workspace gives the source a new week's token. `DELETE
 …/bundle-sources/{connectionId}` ends the source, its token and its
 connection's migrations; the workspace the bundle went into stays until you
@@ -446,6 +497,71 @@ delete it.
 A key with the structure scope does the same for an agent, naming only
 workspaces the key covers, and the MCP tools `leafen_notion_migration_*` list
 the connection among the sources.
+
+## A share file
+
+What people share by a link ([Sharing by a link](guide/sharing-by-a-link.md))
+is one file too, a `.leafenshare`: an envelope around one or more parts, each in
+its own service's format. A workspace or a page in it is a bundle as this page
+describes, with less in it. Whether a Leafen reads it from another server's link
+or from an address someone put the file at, it is the same file and is checked
+the same way.
+
+A ZIP file whose entries are **stored**, in this order:
+
+| Entry | What it holds |
+| --- | --- |
+| `leafen/share.json` | What the file says of itself, at most 1 MB |
+| `leafen/parts/1`, `leafen/parts/2`, … | Each part's bytes, at most 50 parts |
+
+```json
+{
+  "format": "leafen.share",
+  "formatVersion": 1,
+  "leafen": "1.0.2",
+  "needsLeafen": "1.0.2",
+  "share": "sh_7c1f",
+  "made": "2026-12-30T04:00:00Z",
+  "title": "Starting a coffee club",
+  "bytes": 1284331,
+  "roles": [{ "id": "r1", "name": "Treasurer" }],
+  "parts": [
+    { "n": 1, "kind": "pages.page", "version": 1, "title": "Starting a coffee club", "bytes": 1203311, "sha256": "<hex>",
+      "holds": { "counts": [{ "of": "pages", "n": 12 }], "shut": { "automation": 2, "sends": 1 } } },
+    { "n": 2, "kind": "messenger.channel", "version": 1, "title": "coffee", "needs": [{ "service": "messenger" }], "bytes": 80120, "sha256": "<hex>",
+      "holds": { "counts": [{ "of": "canvases", "n": 1 }] } }
+  ]
+}
+```
+
+- `kind` says whose part it is: `pages.page`, `pages.workspace`,
+  `messenger.channel`, `drive.files`, `apps.app` or `apps.setup`. A kind, or a later `version` of one, that a Leafen doesn't know
+  is left out by name, and the rest comes in. A later `formatVersion` is
+  refused, saying which Leafen reads it.
+- `bytes` and `sha256` are of the part's entry as stored and are counted again.
+  `holds` is what the maker says; the Leafen that takes the file counts for
+  itself.
+- A person is a role: wherever a part's own format has a person's ID, it has
+  `role:` and one of `roles`, such as `role:r1`. Whoever imports it says who has
+  each; one given to nobody is empty, and a mention of it keeps the role's name.
+- Nothing in the file turns anything on. Whatever it says, automations and
+  workflows come in turned off, an address a button sends to is one more thing
+  to confirm, and a file that could run on a computer is left out unless the
+  person importing it chooses it.
+
+A `pages.page` or `pages.workspace` part is a bundle without: `comment` lines;
+`blockTrash`, `rowBlockTrash` and anything else from the trash; `ygoDocument`
+lines, a block's `text` standing in their place, as a document keeps what was
+deleted from it; the people who made or changed a page; and the workspace's
+name. A step that sends something has its type alone.
+
+A `messenger.channel` part is a ZIP of its own, its entries stored:
+`channel.json`, and each file's bytes at `files/<number>`. Its canvases, lists
+and files are named `file:1`, `file:2` and so on, the channel itself
+`channel:this`, and an address that led to one of them is `share:` and that
+name.
+
+The same content makes the same bytes each time: no part holds when it was made.
 
 ## License
 

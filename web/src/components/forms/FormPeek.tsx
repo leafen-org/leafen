@@ -7,7 +7,7 @@ import { FormUnavailableNotice, PublicFormView } from "@/components/PublicFormVi
 import { FormPreviewActions, FormPreviewDialog } from "@/components/database/FormPreviewDialog";
 import sheet from "@/components/database/databaseSheet";
 import { storedRowPeekWidth } from "@/components/database/sidePeekWidth";
-import { absoluteFormUrl, formEditHref, formHref } from "@/lib/formViewModel";
+import { absoluteFormUrl, formHref } from "@/lib/formViewModel";
 import { createNativeFormService, nativeFormSurfaceBounds } from "@/lib/nativeFormService";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { closeFormPeek, takeFormPreviewPress } from "@/lib/pagePeek";
@@ -22,9 +22,8 @@ import { useFormVisitRecorder } from "./useFormVisitRecorder";
 /**
  * A form's answer page a button opened, or its builder's "미리보기":
  * over the page in the window its preview has, or beside it in a page's side
- * peek with "»" to close, either with "양식 편집" (to whoever may edit it),
- * "양식 링크 복사", "즐겨찾기" and "전체 페이지로 열기" in one pill at its top
- * right; the form as its respondents see it, or, when it takes no answers of
+ * peek with "»" to close, either with "양식 링크 복사", "즐겨찾기" and
+ * "전체 페이지로 열기" in one pill at its top right; the form as its respondents see it, or, when it takes no answers of
  * theirs, that it is not available. Opened by its builder's "미리보기", the
  * window takes no focus in, as the builder's own window did.
  */
@@ -39,10 +38,9 @@ export function FormPeek({ token, mode, session }: { token: string; mode: "side"
   useFormVisitRecorder(place?.viewId);
   const actions = answerable ? {
     token,
-    onEdit: place?.canEdit ? () => pushRoute(formEditHref(place)) : null,
     onCopyLink: () => absoluteFormUrl(token),
     onOpenFull: () => pushRoute(formHref(token)),
-  } : { onEdit: null };
+  } : {};
   const body = answerable
     ? <PublicFormView key={token} bounds={nativeFormSurfaceBounds} service={service} token={token} inApp onDefinition={setDefinition} />
     : <FormUnavailableNotice />;

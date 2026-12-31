@@ -121,6 +121,7 @@ func pageGuestLinkTokenHash(token string) string {
 func registerPageGuestLinkRoutes(event *core.ServeEvent) {
 	event.Router.Route(pageGuestLinkCreateMethod, apiRoot+pageGuestLinkCreatePath, createPageGuestLinkRoute)
 	event.Router.Route(pageGuestLinkListMethod, apiRoot+pageGuestLinkListPath, listPageGuestLinksRoute)
+	event.Router.Route(pageGuestLinkWorkspaceListMethod, apiRoot+pageGuestLinkWorkspaceListPath, listWorkspacePageGuestLinksRoute)
 	event.Router.Route(pageGuestLinkRevokeMethod, apiRoot+pageGuestLinkRevokePath, revokePageGuestLinkRoute)
 }
 
@@ -319,60 +320,6 @@ func pageGuestLinkView(app core.App, viewerID string, link storedPageGuestLink, 
 	return view, nil
 }
 
-// listPageGuestLinksRoute is the links still usable that let someone into a
-// page, for whoever may share it, newest first, a window at a time from the
-// request's cursor on: every such link is listed, as each can be turned off
-// only by its ID (2026-11-23: past fifty, the oldest let people in till they
-// expired while neither shown nor turned off). One that lets no one in as
-// things are now says why (stopped): it works again once they change, unless
-// it is turned off.
-func listPageGuestLinksRoute(event *core.RequestEvent) error {
-	user, ok := authenticatedUser(event)
-	if !ok {
-		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
-	}
-	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
-	const failed = "Couldn't list the guest invite links."
-	page, err := authorizePublicMutationFor(event.App, user.Id, pageID, publicMutationInput{Action: publicMutationActionGrantPermission})
-	if page, err = sharingToRead(event.App, user.Id, pageID, pageAccessRoleFullAccess, page, err); err != nil {
-		return pageGuestLinkRouteError(event, pageGuestLinkPageRefusal(event.App, user.Id, pageID, "listing its guest invite links", "list them", err), failed)
-	}
-	after, err := decodeTimeIDCursor(event.Request.URL.Query().Get("cursor"))
-	if err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Give the nextCursor of the last list, or none to start.")
-	}
-	links := []storedPageGuestLink{}
-	if err := event.App.DB().NewQuery(`SELECT ` + storedPageGuestLinkColumns + ` FROM {{leafen_page_guest_links}}
-		WHERE [[workspace_id]] = {:workspace} AND ` + pageGuestLinkUsable + `
-			AND EXISTS (SELECT 1 FROM json_each([[page_ids]]) WHERE [[value]] = {:page})
-			AND ({:afterId} = '' OR [[created_at]] < {:afterAt} OR ([[created_at]] = {:afterAt} AND [[id]] > {:afterId}))
-		ORDER BY [[created_at]] DESC, [[id]] LIMIT {:limit}`).Bind(dbx.Params{
-		"workspace": page.Workspace.WorkspaceID, "page": pageID, "now": time.Now().UnixMilli(),
-		"afterAt": after.At, "afterId": after.ID, "limit": pageGuestLinksPerWindow + 1,
-	}).All(&links); err != nil {
-		return pageGuestLinkRouteError(event, err, failed)
-	}
-	links, next := timeIDWindowOf(links, pageGuestLinksPerWindow, func(link storedPageGuestLink) (int64, string) { return link.CreatedAt, link.ID })
-	response := pageGuestLinkListResponse{Links: []pageGuestLinkResponse{}, NextCursor: next}
-	turnOff, door := newPageGuestLinkTurnOff(event.App, user.Id), newPageGuestLinkDoor(event.App)
-	for _, link := range links {
-		revocable, err := turnOff.allows(link)
-		if err != nil {
-			return pageGuestLinkRouteError(event, err, failed)
-		}
-		view, err := pageGuestLinkView(event.App, user.Id, link, revocable)
-		if err == nil {
-			view.Stopped, err = door.stopped(link)
-		}
-		if err != nil {
-			return pageGuestLinkRouteError(event, err, failed)
-		}
-		response.Links = append(response.Links, view)
-	}
-	event.Response.Header().Set("Cache-Control", "no-store")
-	return event.JSON(http.StatusOK, response)
-}
-
 // revokePageGuestLinkRoute ends a link for its maker, or for an owner of its
 // workspace: no one gets in by it after.
 func revokePageGuestLinkRoute(event *core.RequestEvent) error {
@@ -432,6 +379,22 @@ func loadUsablePageGuestLink(app core.App, token string, now time.Time) (storedP
 	return link, nil
 }
 
+// loadPageGuestLinkForNewcomer is the link a code opens while it lets in
+// someone new, with its first page that opens for them. One whose maker may
+// share none of its pages with a guest any more is refused here, as the take
+// would refuse it (page_guest_link_take.go), before anyone is asked their name.
+func loadPageGuestLinkForNewcomer(app core.App, token string, now time.Time) (storedPageGuestLink, string, error) {
+	link, err := loadUsablePageGuestLink(app, token, now)
+	if err != nil {
+		return link, "", err
+	}
+	pageID, why, err := newPageGuestLinkDoor(app).shared(link, link.Left)
+	if err == nil && why != "" {
+		err = invitationEnded{pageGuestLinkNoPages}
+	}
+	return link, pageID, err
+}
+
 // pageGuestLinkPagesLeft is which of a link's pages are still there to
 // share: not deleted, nor in the trash or under a page in it (2026-11-23: a
 // link whose pages were all in the trash read as usable, then let no one
@@ -465,15 +428,15 @@ func pageGuestLinkPagesLeft(app core.App, pageIDs []string) ([]string, error) {
 }
 
 // describePageGuestLink is what the first screen of a guest invite link says:
-// who made it, in which workspace, and its first page left, which opens once
-// the person is in — the link's own address names its first page, which may
-// be in the trash now.
+// who made it, in which workspace, and its first page left that its maker may
+// share still, which opens once the person is in — the link's own address
+// names its first page, which may be in the trash now, or closed to its maker.
 func describePageGuestLink(app core.App, token, language string, response *signupInvitationResponse) error {
-	link, err := loadUsablePageGuestLink(app, token, time.Now())
+	_, pageID, err := loadPageGuestLinkForNewcomer(app, token, time.Now())
 	if err != nil {
 		return err
 	}
-	page, err := app.FindRecordById(pagesCollection, link.Left[0])
+	page, err := app.FindRecordById(pagesCollection, pageID)
 	if err != nil {
 		return err
 	}

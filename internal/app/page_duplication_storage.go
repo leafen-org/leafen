@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -91,19 +92,21 @@ func admitPageDuplicationFrom(
 	actorID, sourcePageID string,
 	input pageDuplicationInput,
 ) (pageDuplicationAdmission, error) {
-	return admitPageDuplicationWith(app, surface, actorID, sourcePageID, input, "", "", "", false)
+	return admitPageDuplicationWith(app, surface, actorID, sourcePageID, input, "", "", "", false, 0)
 }
 
 // admitPageDuplicationInPlace copies a page whose copy's block takes the place
 // of a placeholder block in the destination's body, under the ID the blocks
 // around it name when one is planned (planBlockCopyPages), numbered if asked.
+// One a copy under way begins says when that copy was asked for (askedAt), and
+// is made though either page went to the trash since (copy_into_trashed_page.go).
 func admitPageDuplicationInPlace(
 	app core.App,
 	actorID, sourcePageID string,
 	input pageDuplicationInput,
-	placeholderID, plannedID string, numbered bool,
+	placeholderID, plannedID string, numbered bool, askedAt int64,
 ) (pageDuplicationAdmission, error) {
-	return admitPageDuplicationWith(app, pageDuplicationFromApp, actorID, sourcePageID, input, placeholderID, "", plannedID, numbered)
+	return admitPageDuplicationWith(app, pageDuplicationFromApp, actorID, sourcePageID, input, placeholderID, "", plannedID, numbered, askedAt)
 }
 
 // publicLinkID, when set, is the published site's link a visitor copies its
@@ -115,7 +118,7 @@ func admitPageDuplicationWith(
 	input pageDuplicationInput,
 	placeholderID string,
 	publicLinkID string,
-	plannedID string, numbered bool,
+	plannedID string, numbered bool, askedAt int64,
 ) (pageDuplicationAdmission, error) {
 	requestHash := pageDuplicationRequestHash(sourcePageID, input)
 	if placeholderID != "" {
@@ -159,6 +162,13 @@ func admitPageDuplicationWith(
 				return err
 			}
 		}
+		if input.DestinationDataSourceID != "" { // the page holding the database is its parent from here on
+			if input, err = pageDuplicationPlacedInDatabase(
+				txApp, actorID, cmp.Or(input.DestinationWorkspaceID, source.Workspace.WorkspaceID), source.Page, input,
+			); err != nil {
+				return err
+			}
+		}
 		wikiFenced, err := wikiMutationFenceActive(txApp, sourcePageID)
 		if err != nil {
 			return err
@@ -197,26 +207,12 @@ func admitPageDuplicationWith(
 		if err := pageDuplicationTargetTeamspaceFailure(txApp, actorID, workspace, target, input, source.Page); err != nil {
 			return err
 		}
-		var destination *core.Record
-		if input.DestinationParentID != "" {
-			// A database page takes a copy as its body's editors write it
-			// (authorizePageBody): a sub-page copied into one stayed a link
-			// (2026-11-14).
-			authorizeParent := authorizePage
-			if row, err := isDatabaseRowPageRoom(txApp, input.DestinationParentID); err != nil {
-				return err
-			} else if row {
-				authorizeParent = authorizePageBody
-			}
-			parent, err := authorizeParent(
-				txApp, actorID, input.DestinationParentID, permissionWorkspaceWrite,
-			)
-			if refusal := destinationParentRefused(txApp, actorID, input.DestinationParentID, parent, err, target.WorkspaceID, errorCodePageDuplicationInvalid, false); refusal != nil {
-				return refusal
-			}
-			destination = parent.Page
+		if err := pageDuplicationDestinationRefused(txApp, surface, actorID, target.WorkspaceID, sourcePageID, input, placeholderID != "", askedAt); err != nil {
+			return err
 		}
-		if err := pageDuplicationPlacementFailure(txApp, surface, actorID, sourcePageID, destination, placeholderID != ""); err != nil {
+		// A copy under a page people elsewhere read is read by them, and its job
+		// isn't stopped where it writes.
+		if err := settleWriting(txApp, target.WorkspaceID, input.DestinationParentID, "", nil); err != nil {
 			return err
 		}
 		if busy, err := pageDuplicationSourceBusy(txApp, source.Page, workspace.OwnerID); err != nil || busy {

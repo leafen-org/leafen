@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "Kunne ikke udføre knappens handling",
   "buttonExecutionPropertyClosed": "Denne knap bruger en egenskab, du ikke kan se eller ændre, så den blev ikke kørt. Bed en person med fuld adgang til databasen om at give dig adgang til egenskaben.",
   "buttonExecutionRefused": "Denne knapegenskab har en handling, som ikke kan køres. Kontrollér den i Rediger egenskab.",
+  "buttonExecutionRulesAgain": "Denne knap blev ikke kørt: En egenskab, som knappens filter bruger, har skiftet type. Vælg filteret igen i knappens Rediger egenskab.",
   "buttonExecutionTargetMissing": "En database eller side, som denne knapegenskabs handling peger på, findes ikke her. Vælg den igen i Rediger egenskab.",
   "calendarWeekdays": {
     "sun": "Sø",
@@ -199,7 +200,6 @@
       "sentDone_other": "Sendt {{count}} gange · afsluttet"
     },
     "acknowledgedBy": "{{name}} kvitterede · {{at}}",
-    "someone": "Nogen",
     "acknowledge": "Kvittér",
     "acknowledgeFailed": "Kunne ikke kvittere. Prøv igen."
   },
@@ -228,7 +228,6 @@
   "linkPage": "Tilknyt side",
   "unlinkPage": "Fjern tilknytning til side",
   "movePage": "Træk for at omarrangere",
-  "buttonUndoFailed": "Kunne ikke fortryde det",
   "linkExisting": "Tilknyt eksisterende",
   "addNewPage": "Tilføj ny",
   "newRelatedPage": "Opret en ny relateret side",

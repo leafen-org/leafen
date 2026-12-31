@@ -54,7 +54,7 @@ export function usePageHistoryTouchTimes() {
  * (usePageHistoryRowOpen).
  */
 export function PageHistoryTouch({
-  panelRef, zIndex, titleId, doneRef, groups, label, loading, hasMore, onLoadMore, onChoose, onClose, onOpenRow, version,
+  panelRef, zIndex, titleId, doneRef, groups, label, loading, hasMore, onLoadMore, onChoose, onClose, onOpenRow, version, children,
 }: {
   panelRef: RefObject<HTMLDivElement | null>;
   zIndex: number | undefined;
@@ -69,6 +69,8 @@ export function PageHistoryTouch({
   onClose: () => void;
   onOpenRow: (href: string) => void;
   version: PageHistoryTouchVersion | null;
+  /** What a version's button opens over it. */
+  children?: ReactNode;
 }) {
   const { t } = useTranslation(["updatesPanel", "common", "wikiView"]);
   // The focus goes to what is in front: a version's "완료" as it opens, the
@@ -147,6 +149,7 @@ export function PageHistoryTouch({
           ) : null}
         </section>
       ) : null}
+      {children}
     </div>
   );
 }

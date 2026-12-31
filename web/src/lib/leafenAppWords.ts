@@ -7,7 +7,7 @@
 // setting's name), so an app's description on a German screen is German
 // once translated, not English (2026-11-29). Any other app's words, and
 // words no catalog has, read as the app gave them.
-import { i18next } from "@/i18n";
+import i18next from "i18next";
 
 const NAMESPACE = "builtinApps";
 
@@ -41,6 +41,18 @@ export function leafenAppWords(english: string, language: string): string | unde
   const key = keyFor(english);
   if (!key || !i18next.exists(`${NAMESPACE}:${key}`, { lng: language })) return undefined;
   return String(i18next.t(`${NAMESPACE}:${key}`, { lng: language }));
+}
+
+/**
+ * An app's words in the reader's language: its own, else, for Leafen's own
+ * apps, their catalog's in that language, else its English, else its first.
+ */
+export function appText(text: Record<string, string>, language: string) {
+  const base = language.split("-")[0];
+  const own = text[language] ?? text[base];
+  if (own !== undefined) return own;
+  const english = text.en ?? Object.values(text)[0] ?? "";
+  return (text.en !== undefined ? leafenAppWords(text.en, language) : undefined) ?? english;
 }
 
 const SCREENS = "appScreens";

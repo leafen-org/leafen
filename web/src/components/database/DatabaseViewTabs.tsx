@@ -43,8 +43,8 @@ import { WIKI_HOME_VIEW_ID } from "@/lib/wikiHome";
 import { PhoneViewMenus } from "./DatabaseViewPhoneSheets";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { sidebarViewDimmed, useViewToSidebar } from "@/components/sidebar/useViewToSidebar";
-import { copyViewBeside, DatabaseDataSourcesContext, sourceGoesBeside, surfaceDataSourceName, viewSourceNamed, viewSourceSwitchable } from "./databaseDataSourcesContext";
-import { useDrawnViewTabWidths } from "./drawnViewTabWidths";
+import { copyViewBeside, DatabaseDataSourcesContext, sourceGoesBeside, surfaceDataSourceName, viewSourceNamed, viewTabSource, viewSourceSwitchable } from "./databaseDataSourcesContext";
+import { sameViewTabLine, useDrawnViewTabWidths, viewTabLine } from "./drawnViewTabWidths";
 import type { DatabaseViewOperationContext, DatabaseViewOperations, DatabaseViewSnapshot } from "./DatabaseView";
 import styles from "./databaseSheet";
 import { useDatabaseStructureLocked } from "./databaseStructureLock";
@@ -125,7 +125,7 @@ export function DatabaseViewTabs({
   const menuTriggerRef = useRef<HTMLElement>(null), goneTabRef = useRef<HTMLElement | null>(null), pressedList = useRef(false);
   const tabRefs = useRef(new Map<string, HTMLButtonElement>());
   const createdViewFocusRef = useRef<string | null>(null);
-  const [availableWidth, setAvailableWidth] = useState(900);
+  const [line, setLine] = useState({ cap: 900, share: 0 });
   const [menu, setMenu] = useState<MenuState>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   // How this person shows this database's tabs, and the row whose choices of it are open.
@@ -147,8 +147,10 @@ export function DatabaseViewTabs({
     const left = root.getBoundingClientRect().left, toolsLeft = tools?.getBoundingClientRect().left ?? 0;
     const gap = parseFloat(getComputedStyle(root.parentElement ?? root).columnGap) || 0;
     const room = toolsLeft > left ? toolsLeft - left - gap : root.clientWidth;
-    setAvailableWidth((current) => Math.abs(current - room) > 0.5 ? room : current);
-    drawnTabs.note(tabRefs.current, root.querySelector(":scope > [data-view-overflow-wrap]"), parseFloat(getComputedStyle(root).columnGap) || 0);
+    const next = viewTabLine(root, tools, room);
+    setLine((current) => sameViewTabLine(current, next) ? current : next);
+    // "N개 더 보기" alone: the picker the tabs fold into whole stands in its place, as wide as its view's name.
+    drawnTabs.note(tabRefs.current, root.querySelector<HTMLElement>(":scope > [data-view-overflow-wrap]:not([data-active])"), parseFloat(getComputedStyle(root).columnGap) || 0);
   };
   // As they resize, with the page's other measures, before their writes
   // (pageSizeWatch): with an observer of its own it measured after them, as
@@ -225,7 +227,7 @@ export function DatabaseViewTabs({
   const allShown = useRef(true);
   // A wiki's views are its picker alone, on the toolbar's row.
   const projected = mobile || wiki ? { visible: [], overflow: snapshot.views.map(({ id }) => id), collapsed: true }
-    : drawnTabs.tabs(snapshot.views, snapshot.activeView.id, availableWidth, foldName, allShown.current);
+    : drawnTabs.tabs(snapshot.views, snapshot.activeView.id, line, foldName, allShown.current, !viewsReadOnly && !layoutTab);
   useLayoutEffect(() => { allShown.current = !projected.collapsed && projected.overflow.length === 0; });
   const visible = projected.visible.flatMap((id) => snapshot.views.find((view) => view.id === id) ?? []);
   const overflow = projected.overflow.flatMap((id) => snapshot.views.find((view) => view.id === id) ?? []);
@@ -496,7 +498,7 @@ export function DatabaseViewTabs({
           event.preventDefault(); event.stopPropagation();
           void moveView(view, arrowAlongRow(event.key, event.currentTarget) === "ArrowLeft" ? -1 : 1);
         }}>
-        <NativeDatabaseViewTab view={view} source={viewSourceNamed(dataSources, view, snapshot.dataSource)} state={tabsState}
+        <NativeDatabaseViewTab view={view} source={viewTabSource(dataSources, view, snapshot.dataSource, snapshot.views)} state={tabsState}
           panelId={panelId} active={active} display={tabDisplay} movable={!viewsReadOnly}
           menuOpen={menu?.kind === "view" && menu.viewId === view.id}
           onOpenMenu={!viewsReadOnly || (snapshot.readOnly && readerActions(view).length > 0)
@@ -516,8 +518,9 @@ export function DatabaseViewTabs({
       shouldRestoreFocus: () => !pressedList.current && (!goneTabRef.current || goneTabRef.current !== menuTriggerRef.current) },
   );
   const listView = menu?.kind === "overflow" && listActions ? snapshot.views.find(({ id }) => id === listActions.viewId) : undefined;
-  // A wiki's database takes no other data source; its Home leads its views.
-  const addSource = !wiki && !viewsReadOnly && dataSources && !dataSources.readOnly ? () => { setMenu(null); void run("source:add", () => dataSources.add()); } : undefined;
+  // A wiki's database takes no other data source; its Home leads its views. Nor does one from a reader who may not
+  // change its sources (sourcesChange).
+  const addSource = !wiki && !viewsReadOnly && dataSources?.sourcesChange && !dataSources.readOnly ? () => { setMenu(null); void run("source:add", () => dataSources.add()); } : undefined;
   // A touch screen offers no form, as its sheets.
   const addTypes = wiki ? WIKI_ADD_VIEW_TYPES : touch ? PHONE_ADD_VIEW_TYPES
     : databaseLinksSource(snapshot.block, snapshot.dataSource.id) ? LINKED_ADD_VIEW_TYPES : ADD_VIEW_TYPES;
@@ -632,11 +635,11 @@ export function DatabaseViewTabs({
         onKeyDown={undefined}>
         {visible.map(tab)}
         {projected.collapsed ? (
-          <DatabaseViewPicker view={snapshot.activeView} source={viewSourceNamed(dataSources, snapshot.activeView, snapshot.dataSource)}
+          <DatabaseViewPicker view={snapshot.activeView} source={viewTabSource(dataSources, snapshot.activeView, snapshot.dataSource, snapshot.views)}
             name={tabName(snapshot.activeView)} phone={mobile} wiki={Boolean(wiki)} open={menu?.kind === "overflow"}
             onOpen={(event) => { if (menu?.kind !== "overflow" && wiki?.onTrigger?.()) return; openMenu("overflow", event.currentTarget); }} />
         ) : overflow.length > 0 && (
-          <div className={`${styles.viewTabWrap}`} data-view-overflow-wrap>
+          <div className={`${styles.viewTabWrap}`} data-view-overflow-wrap data-folded-tabs={overflow.length}>
             <button type="button" className={`${styles.viewTab} ${styles.viewOverflowButton}`} aria-haspopup="menu" aria-expanded={menu?.kind === "overflow"}
               data-press-keeps-focus onClick={(event) => { openMenu("overflow", event.currentTarget); pressedList.current = event.detail > 0; }}>
               <span>{labels.moreViews(overflow.length)}</span>

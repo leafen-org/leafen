@@ -143,8 +143,8 @@ func notionCommentMarkdownSpans(
 		}
 		spans = append(spans, span)
 	}
-	if len(spans) > mcpCommentMaximumRichTextItems {
-		return nil, notionInvalid(errCommentInvalid, fmt.Sprintf("The comment's markdown reads as at most %d rich text items.", mcpCommentMaximumRichTextItems))
+	if len(spans) > notionRequestMaximumRichTextItems {
+		return nil, notionInvalid(errCommentInvalid, fmt.Sprintf("The comment's markdown reads as at most %d rich text items.", notionRequestMaximumRichTextItems))
 	}
 	return spans, nil
 }
@@ -161,11 +161,6 @@ func notionCommentMarkdownSpan(app core.App, page pageAuthorization, piece graph
 			if err := resolveNotionMarkdownCustomEmoji(app, page.Workspace.WorkspaceID, &piece); err != nil {
 				return mcpCommentSpan{}, err
 			}
-		}
-	case "date":
-		// A date of no start is its words.
-		if piece.DateStartUnset || piece.Date == "" {
-			piece = graphTextSpan{Text: piece.Text}
 		}
 	case notionMarkdownRefusedMention:
 		return mcpCommentSpan{}, notionInvalid(errCommentInvalid, piece.Text)

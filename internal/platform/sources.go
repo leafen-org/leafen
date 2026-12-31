@@ -17,8 +17,8 @@ import (
 // revokes reaches them only by a key or a package it names.
 
 type source struct {
-	// Kind is sourceCatalog, sourceGitHub or sourceFile; "" for a version
-	// installed before sources were kept.
+	// Kind is sourceCatalog, sourceGitHub, sourceFile or sourceLink; "" for a
+	// version installed before sources were kept.
 	Kind string `json:"kind"`
 	// Catalog and CatalogName are the catalog's id and name; Repo the app's
 	// repository (owner/name), as the catalog has it or as it was installed
@@ -27,6 +27,8 @@ type source struct {
 	CatalogName string `json:"catalogName,omitempty"`
 	Repo        string `json:"repo,omitempty"`
 	Tag         string `json:"tag,omitempty"`
+	// Host is the server whose link brought it, "" for one a shared file did (share_install.go).
+	Host string `json:"host,omitempty"`
 	// Reviewed says the version is one Leafen's list took after its review.
 	Reviewed bool `json:"reviewed"`
 }
@@ -35,7 +37,27 @@ const (
 	sourceCatalog = "catalog"
 	sourceGitHub  = "github"
 	sourceFile    = "file"
+	sourceLink    = "link"
 )
+
+// nameClaimed and developerClaimed say whether an app Leafen didn't review is
+// called, or says it was made by, what reads as Leafen's own: anyone can write
+// that in a manifest, signed or not, so the screens say whose word it is.
+func (service *Service) nameClaimed(manifest Manifest, from source) bool {
+	if from.Reviewed || service.checks.ReadsAsLeafen == nil {
+		return false
+	}
+	for _, name := range manifest.Name {
+		if service.checks.ReadsAsLeafen(name) {
+			return true
+		}
+	}
+	return false
+}
+
+func (service *Service) developerClaimed(manifest Manifest, from source) bool {
+	return !from.Reviewed && manifest.Developer != nil && service.checks.ReadsAsLeafen != nil && service.checks.ReadsAsLeafen(manifest.Developer.Name)
+}
 
 // readSource reads what kept wrote; what it can't read is a source not known.
 func readSource(text string) source {

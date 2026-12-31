@@ -64,7 +64,6 @@
   },
   "noRecentViewers": "此期間沒有識別出的檢視者。",
   "viewersHidden": "你的組織不會顯示檢視者身分，只會計算瀏覽次數。",
-  "memberFallback": "工作空間成員",
   "anonymousSummary_other": "包含 {{count}} 次匿名不重複瀏覽，未包含檢視者身分。",
   "pageIdentifiedHistory": "顯示你的瀏覽紀錄",
   "pageIdentifiedHistoryDescription": "可以編輯此頁面的人會看到你的查看時間。",

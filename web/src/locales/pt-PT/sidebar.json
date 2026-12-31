@@ -185,6 +185,7 @@
     }
   },
   "logOutAll": "Terminar sessão em todas as contas",
+  "logOutAllStillIn": "Sessão ainda iniciada: {{accounts}}",
   "settings": "Definições",
   "memberCount_one": "{{count}} membro",
   "memberCount_many": "{{count}} membros",
@@ -277,7 +278,6 @@
   "moreMenu": "Mais",
   "moreMenuTip": "Biblioteca, Lixo, mais…",
   "phoneTabBar": "Navegação",
-  "phoneMembers": "Membros",
   "phoneSettings": "Notificações e definições",
   "manualOrderConfirm": "Utilizar antes a ordenação manual?",
   "manualOrderConfirmDetail": "A ordenação manual que definiu anteriormente em {{section}} é eliminada.",

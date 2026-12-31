@@ -435,7 +435,7 @@
   border-inline-end: 1px solid var(--border-default);
 }
 
-/* A group's name 12px/500 in the secondary grey, 6px over it and 8px under. */
+/* A group's name 12px/500 in the secondary grey, 6px over it and 8px under, 7px more from the group before it. */
 .helperGroup {
   margin: 6px 0 8px;
   padding: 0 8px;
@@ -444,7 +444,7 @@
   font-weight: 500;
   line-height: 1.2;
 }
-
+.helperList > [data-after-another] > .helperGroup { margin-top: 13px; }
 /* Each 28px high in 14px words, its mark in a 20px box 8px before them. */
 .helperItem {
   display: flex;

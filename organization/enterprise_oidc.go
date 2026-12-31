@@ -43,6 +43,14 @@ func updateOIDCConfiguration(event *core.RequestEvent) error {
 	if err != nil {
 		return oidcAPIError(event, err, "configuration-read")
 	}
+	// An issuer given, or turned on, is asked for its settings below and says
+	// who logs in from then on: an agent that read what came from outside asks
+	// first (internal/app/outside_settings.go).
+	if next.Issuer != "" && (next.Issuer != current.Issuer || next.Enabled && current.Enabled != 1) {
+		if held, err := leafen.HeldBeforeServerUses(event, next.Issuer); held {
+			return err
+		}
+	}
 	// A provider is turned on only once its issuer answers with usable
 	// settings, and kept as the provider itself writes it. It answers in its
 	// own time; kept after it is the one connection.

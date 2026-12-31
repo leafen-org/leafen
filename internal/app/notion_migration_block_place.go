@@ -395,6 +395,9 @@ func (r *durableJobRunner) placeNotionMigrationMovedBlocks(
 			}
 			movedCount += len(chunk)
 			payload.Touched.Moved.addBlocks(pageID, notionMigrationMovedIDs(chunk))
+			if err := noteNotionMigrationPagesChanged(r.app, payload.MigrationID, job.ID, []string{pageID}, false); err != nil {
+				return false, err
+			}
 		}
 	}
 	if !more {

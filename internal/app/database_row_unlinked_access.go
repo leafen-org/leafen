@@ -33,7 +33,7 @@ func authorizeUnlinkedRowPage(
 		return pageAuthorization{}, err
 	}
 	workspaceID := rowPage.GetString("workspace")
-	workspace, err := app.FindRecordById(workspacesCollection, workspaceID)
+	workspace, err := findRecordRemembered(app, workspacesCollection, workspaceID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return pageAuthorization{}, permissionDenied()
 	}
@@ -87,18 +87,19 @@ func authorizeUnlinkedRowPage(
 	return pageAuthorization{Workspace: authority, Page: rowPage, AccessRole: role}, nil
 }
 
-// databaseRowAccess is one reader's role in each unlinked item of some data
-// sources; the other items follow their database.
+// databaseRowAccess is one reader's role in each item of some data sources
+// that doesn't open as its database does — an unlinked one and a wiki's page
+// under it (database_rows_apart.go); the other items follow their database.
 type databaseRowAccess struct {
 	roles map[string]pageAccessRole
 }
 
 // loadDatabaseRowAccess reads the reader's role in the data sources'
-// unlinked items; nil when none of their items is unlinked. A visitor through
-// a public link ("") holds none: an unlinked item left the published graphs
-// above it (public_share_graph_upkeep.go), and a site leaves it out of the
-// database's views too: the table and board drop it and its own address says
-// the page isn't found.
+// unlinked items and the wiki pages under them; nil when none of their items
+// is unlinked. A visitor through a public link ("") holds none: an unlinked
+// item left the published graphs above it (public_share_graph_upkeep.go), and
+// a site leaves it out of the database's views too: the table and board drop
+// it and its own address says the page isn't found.
 func loadDatabaseRowAccess(app core.App, readerID string, dataSourceIDs []string) (*databaseRowAccess, error) {
 	if len(dataSourceIDs) == 0 {
 		return nil, nil
@@ -112,19 +113,24 @@ func loadDatabaseRowAccess(app core.App, readerID string, dataSourceIDs []string
 	// given the nightly statistics, SQLite's own order read every page
 	// (2026-10-18).
 	if err := app.DB().NewQuery(`
-		SELECT [[unlink]].[[page_id]] FROM {{leafen_data_sources}} AS [[source]]
-		CROSS JOIN {{leafen_page_share_unlinks}} [[unlink]] ON [[unlink]].[[workspace_id]] = [[source]].[[workspace_id]]
-		CROSS JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[unlink]].[[page_id]] AND [[page]].[[data_source_id]] = [[source]].[[id]]
-		WHERE [[source]].[[id]] IN (SELECT [[value]] FROM json_each({:sources}))
-		ORDER BY [[unlink]].[[page_id]]
+		WITH RECURSIVE [[apart]]([[id]]) AS (
+			SELECT [[unlink]].[[page_id]] FROM {{leafen_data_sources}} AS [[source]]
+			CROSS JOIN {{leafen_page_share_unlinks}} [[unlink]] ON [[unlink]].[[workspace_id]] = [[source]].[[workspace_id]]
+			CROSS JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[unlink]].[[page_id]] AND [[page]].[[data_source_id]] = [[source]].[[id]]
+			WHERE [[source]].[[id]] IN (SELECT [[value]] FROM json_each({:sources}))
+			UNION
+			SELECT [[wiki_row]].[[id]] FROM [[apart]]
+			JOIN {{leafen_database_rows}} [[wiki_parent]] ON [[wiki_parent]].[[id]] = [[apart]].[[id]]` + wikiSubRowsJoinSQL + `
+		)
+		SELECT [[id]] FROM [[apart]] ORDER BY [[id]]
 	`).Bind(dbx.Params{"sources": string(encoded)}).Column(&rowIDs); err != nil {
 		return nil, err
 	}
 	return newDatabaseRowAccess(app, readerID, rowIDs)
 }
 
-// newDatabaseRowAccess is the reader's role in the unlinked items named;
-// nil when there are none.
+// newDatabaseRowAccess is the reader's role in the items named, each unlinked
+// or under one that is in its wiki; nil when there are none.
 func newDatabaseRowAccess(app core.App, readerID string, rowIDs []string) (*databaseRowAccess, error) {
 	if len(rowIDs) == 0 {
 		return nil, nil
@@ -136,25 +142,11 @@ func newDatabaseRowAccess(app core.App, readerID string, rowIDs []string) (*data
 		}
 		return access, nil
 	}
-	for _, rowID := range rowIDs {
-		page, err := app.FindRecordById(pagesCollection, rowID)
-		if errors.Is(err, sql.ErrNoRows) {
-			access.roles[rowID] = pageAccessRoleNone
-			continue
-		}
-		if err != nil {
-			return nil, err
-		}
-		authorization, err := authorizeUnlinkedRowPage(app, readerID, page, pageAccessRoleView)
-		if isPermissionDenied(err) {
-			access.roles[rowID] = pageAccessRoleNone
-			continue
-		}
-		if err != nil {
-			return nil, err
-		}
-		access.roles[rowID] = authorization.AccessRole
+	roles, err := databaseRowApartRoles(app, readerID, rowIDs)
+	if err != nil {
+		return nil, err
 	}
+	access.roles = roles
 	return access, nil
 }
 
@@ -179,6 +171,19 @@ func (access *databaseRowAccess) hidden() []string {
 	if access != nil {
 		for id, role := range access.roles {
 			if role == pageAccessRoleNone {
+				ids = append(ids, id)
+			}
+		}
+	}
+	return ids
+}
+
+// unchangeable are the unlinked items the reader may not edit.
+func (access *databaseRowAccess) unchangeable() []string {
+	ids := []string{}
+	if access != nil {
+		for id := range access.roles {
+			if access.readOnly(id) {
 				ids = append(ids, id)
 			}
 		}

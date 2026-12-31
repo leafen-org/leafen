@@ -17,6 +17,9 @@ import (
 // again widens the requested role.
 func upsertAccessRequest(app core.App, request storedAccessRequest) (storedAccessRequest, bool, error) {
 	fresh := false
+	if err := refuseMovedRequest(app, request.WorkspaceID, request.RequesterID); err != nil {
+		return request, false, err
+	}
 	err := app.RunInTransaction(func(txApp core.App) error {
 		existing := storedAccessRequest{}
 		err := txApp.DB().NewQuery(`SELECT ` + accessRequestColumns + ` FROM {{leafen_access_requests}}
@@ -28,7 +31,7 @@ func upsertAccessRequest(app core.App, request storedAccessRequest) (storedAcces
 		}).One(&existing)
 		now := time.Now().UTC().UnixMilli()
 		if err == nil {
-			if accessRequestRoleFromName(request.Role) > accessRequestRoleFromName(existing.Role) {
+			if pageAccessRoleFromTeamspaceRole(request.Role) > pageAccessRoleFromTeamspaceRole(existing.Role) {
 				existing.Role = request.Role
 			}
 			existing.UpdatedAt = now
@@ -287,6 +290,10 @@ func decideStoredAccessRequest(ctx context.Context, app core.App, deciderID, req
 	if request.Status != accessRequestPending {
 		return accessRequestResponse{}, errAccessRequestDecided
 	}
+	// One of a workspace on another server by now is decided there (workspace_move_requests.go).
+	if err := workspaceMoveFence(app, request.WorkspaceID, pageAccessRoleEdit); err != nil {
+		return accessRequestResponse{}, err
+	}
 	// The role given may differ from the one asked for; the request keeps
 	// what was asked (a page's request asks for no more than editing).
 	grant := request
@@ -294,8 +301,8 @@ func decideStoredAccessRequest(ctx context.Context, app core.App, deciderID, req
 		if request.Kind != accessRequestKindPage && request.Kind != accessRequestKindGuest {
 			return accessRequestResponse{}, refuse(errAccessRequestInvalid, "role goes only with a request for a page: a membership request has no role to give")
 		}
-		if accessRequestRoleFromName(role) == pageAccessRoleNone {
-			return accessRequestResponse{}, refuse(errAccessRequestInvalid, "role is view, comment, edit or full_access, not %q", role)
+		if pageAccessRoleFromTeamspaceRole(role) == pageAccessRoleNone {
+			return accessRequestResponse{}, refuse(errAccessRequestInvalid, "role is %s, not %q", publicMutationRoles, role)
 		}
 		grant.Role = role
 	}
@@ -349,6 +356,9 @@ func decideStoredAccessRequest(ctx context.Context, app core.App, deciderID, req
 	}).Execute(); err != nil {
 		return accessRequestResponse{}, err
 	}
+	if err := notifyAccessRequestAnswered(app, request, deciderID, approve, now); err != nil {
+		return accessRequestResponse{}, err
+	}
 	request.Status, request.DecidedBy, request.DecidedAt, request.UpdatedAt = status, deciderID, now, now
 	response, err := accessRequestResponseFor(app, request, deciderID)
 	if err != nil || !approve || request.Kind != accessRequestKindMember {
@@ -370,6 +380,8 @@ func accessRequestResponseFor(app core.App, request storedAccessRequest, viewerI
 	if request.Kind == accessRequestKindGuest {
 		response.Message = ""
 	}
+	var failed error
+	emailed := readerEmails(app, true, viewerID, request.WorkspaceID, &failed)
 	name := func(userID string) (string, error) {
 		user, err := app.FindRecordById("users", userID)
 		if errors.Is(err, sql.ErrNoRows) {
@@ -378,10 +390,7 @@ func accessRequestResponseFor(app core.App, request storedAccessRequest, viewerI
 		if err != nil {
 			return "", err
 		}
-		if label := strings.TrimSpace(user.GetString("name")); label != "" {
-			return label, nil
-		}
-		return user.GetString("email"), nil
+		return accountNameFor(user, emailed(userID)), failed
 	}
 	var err error
 	if response.RequesterName, err = name(request.RequesterID); err != nil {

@@ -5,6 +5,7 @@ import { ListNotice } from "./SettingsRowNotice";
 import { confirmAction } from "@/components/ConfirmActionDialog";
 import type { MCPConnectionListItem, MCPConnectionListWorkspace } from "@/mcpConnectionListWire.generated";
 import type { Session, Workspace } from "@/types";
+import { connectedByWords, withConnectionLetIn } from "./connectionLetIn";
 import { styles } from "./workspaceSettingsOverviewStyles";
 import { useWorkspaceAIConnections } from "./useWorkspaceAIConnections";
 import { WorkspaceUserKeyPolicy } from "./WorkspaceUserKeyPolicy";
@@ -29,6 +30,7 @@ import { fetchRuntimeConfig } from "@/lib/runtimeConfigService";
 import { QuickAddressNote } from "../remoteAccess/QuickAddressNote";
 import { useKeyRefusalWords } from "./KeyRefusalNotice";
 import { listed } from "@/lib/sentenceGap";
+import { readServerAdministrator } from "@/lib/serverAdministrator";
 import { ownWords } from "@/lib/textDirection";
 
 // How few places left before the connection limit is said.
@@ -74,6 +76,13 @@ export function WorkspaceAIConnections({
   const refusalWords = useKeyRefusalWords();
   const sectionId = useId();
   const connections = useWorkspaceAIConnections({ session, workspace, createdKeptAs: "settings" });
+  // Told once it is known they aren't one, so an administrator never sees it come and go.
+  const [administratorSees, setAdministratorSees] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void readServerAdministrator(session).then((administers) => { if (live) setAdministratorSees(!administers); });
+    return () => { live = false; };
+  }, [session]);
   const copyNotice = useCopyNotice();
   const appPlatform = useAppPlatformAvailable();
   const [appsFor, setAppsFor] = useState<{ id: string; name: string } | null>(null);
@@ -255,6 +264,10 @@ export function WorkspaceAIConnections({
                 </span>
                 {/* A token or an app's grant whose workspace they are no longer in, or that was deleted. */}
                 {connection.kind !== "agent" && !connection.workspaceIds.length ? <span className={styles.errorText} data-connection-lost>{t("agents.workspaceLost")}</span> : null}
+                {/* The list is every connection of theirs, in whichever workspace it opens: one that
+                    doesn't reach this one says so (a page plugin's workspace showed no agents at all). */}
+                {workspace && connection.workspaceIds.length && !connection.workspaceIds.includes(workspace.id)
+                  ? <span data-connection-not-here>{t("agents.notHere")}</span> : null}
                 {connection.reconnect ? (
                   <span className={styles.errorText} data-connection-reconnect>{t("agents.reconnectNeeded")}</span>
                 ) : null}
@@ -277,6 +290,10 @@ export function WorkspaceAIConnections({
                     </span>
                   ) : null;
                 })}
+                {/* Its key ran out: it does nothing, and stays until it is disconnected or connected again. */}
+                {connection.status === "expired" ? <span className={styles.errorText} data-connection-expired>{t("tokenStatusExpired")}</span> : null}
+                {/* The agent that connected it, where one did. */}
+                {connection.connectedBy ? <span data-connection-by>{connectedByWords(connection.connectedBy, t)}</span> : null}
                 {/* When it was made tells two of one name apart. */}
                 <span>
                   <span data-connection-made>{t("agents.made", { date: displayDate(connection.createdAt) })}</span>
@@ -304,7 +321,8 @@ export function WorkspaceAIConnections({
                     run: () => setServicesFor({ id: connection.id, name: connection.clientName || connection.clientId }) },
                   { key: "disconnect", label: t("disconnect"), danger: true, separatorBefore: true, disabled: connections.busyActions.has(`revoke:${connection.id}`),
                     run: () => void confirmAction({ message: t("agentDisconnectConfirm", { name: connection.clientName || connection.clientId }),
-                      detail: t("agentDisconnectConfirmDetail"), confirmLabel: t("disconnect"), danger: true })
+                      detail: withConnectionLetIn(t("agentDisconnectConfirmDetail"), connection.clientName || connection.clientId, connection.letIn, t),
+                      confirmLabel: t("disconnect"), danger: true })
                       .then((confirmed) => { if (confirmed) void rowAction(connection.id, () => connections.revokeConnection(connection.id)); }) },
                 ]} />
             </div>
@@ -316,6 +334,8 @@ export function WorkspaceAIConnections({
         </div>
       )}
       <div className={styles.organizationMeta}>{t("agents.move")}</div>
+      {/* What the server's administrator reads of these (AdministratorAccountDevices.tsx), said to whoever isn't one. */}
+      {administratorSees ? <div className={styles.organizationMeta} data-agent-administrator-sees>{t("agents.administratorSees")}</div> : null}
     </section>
   );
   const currentError = connections.error;

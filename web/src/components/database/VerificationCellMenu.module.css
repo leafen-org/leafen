@@ -1,41 +1,7 @@
-/* The verification cell's menu, its rows as a menu's: 4px in all round;
-   "페이지 인증" a 12px grey head 8px in, 6px under the menu's top and 8px
-   over the first choice; the choices 1px apart; a length and the day it
-   ends on two lines 4px and 8px in, 45 tall, its words 14px and the day
-   12px 2px under them, in grey; "무기한" and "날짜 선택" one 28px line. Its
-   choices are in the text's own color, as any menu's: grey, they read as
-   ones that can't be chosen. */
+/* The verification cell's menu, no padding of its own: its list brings it (VerifyPageList). */
 .menu.menu {
-  padding: 4px;
-}
-
-.list.list {
-  gap: 1px;
-}
-
-.head.head {
-  margin: 6px 0 8px;
-  padding: 0 8px;
-  line-height: 15px;
-}
-
-.choice.choice {
-  min-height: 45px;
-  padding: 4px 8px;
-  font-size: 14px;
-  line-height: 1.2;
-}
-
-.choice.choice small {
-  margin-block-start: 2px;
-  line-height: 1.4;
-}
-
-.plain.plain {
-  min-height: 28px;
-  padding: 0 8px;
-  font-size: 14px;
-  line-height: 1.2;
+  padding: 0;
+  border-radius: var(--radius-menu);
 }
 
 /* The window holding the focus itself (its "날짜 선택", on no field) draws no ring. */

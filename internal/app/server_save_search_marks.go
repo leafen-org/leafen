@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"sort"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -77,4 +78,26 @@ func markShownSearchDirty(app core.App, named map[string]string) error {
 		targets = append(targets, searchDirtyTarget{PageID: page.ID, WorkspaceID: workspaceID})
 	}
 	return markSearchDirtyTargets(context.Background(), app, targets)
+}
+
+// markCopiedRowsGone has search let go of the rows a copy made on a page, the
+// copy taken back from it: they were found as they were written. One still
+// waiting for its turn is marked anew too: read by the indexer before it was
+// taken away and written after, it would be found for good.
+func markCopiedRowsGone(app core.App, jobID, workspaceID, targetPageID string) error {
+	_, err := app.DB().NewQuery(`
+		INSERT INTO {{leafen_search_dirty}} ([[page_id]], [[workspace_id]], [[version]], [[enqueued_at]])
+		SELECT [[copied]].[[target_id]], {:workspaceId}, 1, {:now}
+		FROM {{leafen_page_duplication_identity_map}} AS [[copied]]
+		WHERE [[copied]].[[job_id]] = {:jobId} AND [[copied]].[[kind]] = 'row' AND [[copied]].[[target_page_id]] = {:pageId}
+			AND (EXISTS (SELECT 1 FROM {{leafen_search_pages}} WHERE [[page_id]] = [[copied]].[[target_id]])
+				OR EXISTS (SELECT 1 FROM {{leafen_search_dirty}} WHERE [[page_id]] = [[copied]].[[target_id]]))
+		ON CONFLICT ([[page_id]]) DO UPDATE SET
+			[[workspace_id]] = excluded.[[workspace_id]],
+			[[version]] = [[leafen_search_dirty]].[[version]] + 1,
+			[[enqueued_at]] = excluded.[[enqueued_at]]
+	`).Bind(dbx.Params{
+		"jobId": jobID, "workspaceId": workspaceID, "pageId": targetPageID, "now": time.Now().UnixMilli(),
+	}).Execute()
+	return err
 }

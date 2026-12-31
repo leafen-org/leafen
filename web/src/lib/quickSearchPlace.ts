@@ -1,7 +1,9 @@
 import { useEffect, useRef } from "react";
-import { loadSession, otherSessions, switchToOtherSession } from "./authSessionStore";
+import type { Session } from "@/types";
+import { loadSession, otherSessions, otherSessionsIn, sessionFromStored, switchToOtherSession } from "./authSessionStore";
 import { onDesktopWindowEvent } from "./desktopMenuCommands";
 import { keptWithActive } from "./keptSignInOrder";
+import { changeKeptSignIn, followKeptSignIn } from "./keptSignIns";
 import { followPlaceInUse, placeInUse, type PlaceInUse } from "./placeInUse";
 import { activeProfileId, holdActiveProfile, listProfiles, LOCAL_PROFILE_ID } from "./profileRegistry";
 import { HIDDEN_EVENT, isQuickSearchWindow, quickSearchGoesFirst, quickSearchMayMove, quickSearchMoved, quickSearchOpensAgain, startQuickSearchAnew } from "./quickSearchWindow";
@@ -105,6 +107,27 @@ async function goesOnAs({ user, workspace }: PlaceInUse): Promise<boolean> {
   workspaceHere = "";
   quickSearchOpensAgain();
   return await switchToOtherSession(user, true);
+}
+
+/**
+ * Has the window's page start over once its account is signed out in another
+ * window of the app. It held on to that sign-in till the server refused it,
+ * which it learned as its search opened: at the next press, however much
+ * later, the titles of the pages of who had left stood there for a moment. A
+ * press meanwhile waits for what the page finds then: another account's
+ * search, or none. Returns the way to stop.
+ */
+export function followQuickSearchSignOut({ user }: Session): (() => void) | undefined {
+  if (!isQuickSearchWindow()) return undefined;
+  const profile = activeProfileId();
+  return followKeptSignIn(profile, () => {
+    void changeKeptSignIn(profile, () => undefined).then(async (now) => {
+      const kept = sessionFromStored(now);
+      if (now === undefined || [kept, ...otherSessionsIn(kept)].some((held) => held?.user.id === user.id)) return;
+      await quickSearchMayMove();
+      startQuickSearchAnew();
+    }, () => undefined);
+  });
 }
 
 /** The workspace the window's search is in, and `go`, which takes it to another and says whether there is one such. */

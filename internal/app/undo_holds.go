@@ -46,7 +46,11 @@ const (
 // further, and a new one begins now. Held for undoHoldTellAfter and not yet
 // told, its administrators are told.
 func noteUndoHeld(app core.App, jobID, kind, progress string) error {
-	now := time.Now().UTC().UnixMilli()
+	now, begun := time.Now().UTC().UnixMilli(), false
+	if err := app.DB().NewQuery(`SELECT NOT EXISTS (SELECT 1 FROM {{leafen_undo_holds}} WHERE [[job_id]]={:jobId})`).
+		Bind(dbx.Params{"jobId": jobID}).Row(&begun); err != nil {
+		return err
+	}
 	if _, err := app.DB().NewQuery(`
 		INSERT INTO {{leafen_undo_holds}}
 			([[job_id]],[[kind]],[[held_since]],[[progress]],[[failures]],[[updated_at]])
@@ -61,6 +65,11 @@ func noteUndoHeld(app core.App, jobID, kind, progress string) error {
 		WHERE [[let_go_at]]=0
 	`).Bind(dbx.Params{"jobId": jobID, "kind": kind, "now": now, "progress": progress}).Execute(); err != nil {
 		return err
+	}
+	if begun {
+		if err := resettleHeldDatabaseShares(app, jobID); err != nil {
+			return err
+		}
 	}
 	var since, told int64
 	if err := app.DB().NewQuery(`
@@ -119,7 +128,7 @@ func tellUndoHeld(app core.App, jobID, kind string, now int64) error {
 			PageID: agentNoticePagePrefix + "undo-held", Title: title,
 			Target: undoHeldNoticeTarget + url.QueryEscape(jobID), OccurredAt: now,
 			// What, why, meanwhile and what to do, under its line (undo_hold_notice_line.go).
-		}.saying(language, saidWords{}, line, ""))
+		}.saying(language, saidWords{}, line, moveSource{}))
 	}
 	if len(projections) == 0 {
 		return nil

@@ -374,6 +374,8 @@ function sourceFreeViewConfig(view: GraphView): Record<string, unknown> {
  */
 export function switchViewDataSourceOperations(
   block: GraphBlock, graph: ContentGraph, viewId: string, candidate: DatabaseContainerSource, defaults: Record<string, unknown>,
+  /** The database's sources aren't the reader's to change: one its last view leaves stays linked, listed with no view. */
+  sourcesStay = false,
 ): GraphOperation[] | null {
   const view = graph.views.find(({ id }) => id === viewId);
   if (!view || view.dataSourceId === candidate.dataSourceId) return null;
@@ -389,7 +391,7 @@ export function switchViewDataSourceOperations(
     && !isDashboardWidget(other)).sort(compareGraphOrder)[0] : undefined;
   const columns = view.type === "table" ? switchedTableColumns(first ? { viewType: first.type, viewConfig: first.config } : candidate) : {};
   const switched: GraphView = { ...rest, dataSourceId: candidate.dataSourceId, ...(owned ? {} : { containerId: block.id }), config: { ...config, ...defaults, ...columns } };
-  const left = linked.some(({ dataSourceId }) => dataSourceId === view.dataSourceId)
+  const left = !sourcesStay && linked.some(({ dataSourceId }) => dataSourceId === view.dataSourceId)
     && !graph.views.some((other) => other.id !== viewId && other.containerId === block.id && other.dataSourceId === view.dataSourceId);
   const members = [...linked, ...(member ? [] : [{ dataSourceId: candidate.dataSourceId, sourceContainerId: candidate.id }])]
     .filter(({ dataSourceId }) => !left || dataSourceId !== view.dataSourceId);

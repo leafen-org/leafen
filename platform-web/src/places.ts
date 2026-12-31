@@ -47,6 +47,8 @@ export type Places = {
   now: () => string;
   /** Goes to another place, its address in the address bar. */
   go: (open: string) => void;
+  /** Does something once the page is at every place it was sent to so far. */
+  after: (does: () => void) => void;
   /** Tells which places are the app's guests' too, whose addresses are short. */
   guests: (places?: string[]) => void;
 };
@@ -67,6 +69,7 @@ export function followPlaces(slug: string, heard: (open: string) => void): Place
   });
   return {
     now: () => now,
+    after: (does) => { went = went.then(does); },
     guests: (places) => { guests = places; },
     go: (open) => {
       // One after another, as the screen went: each waits for word of its press.

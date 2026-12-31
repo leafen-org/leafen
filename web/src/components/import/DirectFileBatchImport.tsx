@@ -2,7 +2,7 @@ import { shownFileName } from "../../../../shared-web/src/fileNames";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
-import { archiveConversionContext } from "@/lib/archiveImportPlan";
+import { archiveConversionContext, looseConversionContext } from "@/lib/archiveImportPlan";
 import {
   collectFileImportSources,
   convertFileImportSource,
@@ -11,12 +11,12 @@ import {
   isDatabaseImportKind,
   type ArchiveLayout,
   type FileImportAttachment,
-  type FileImportConversionContext,
   type FileImportSource,
 } from "@/lib/fileImportSources";
 import { sha256Hex } from "@/lib/browserCrypto";
 import { workspaceImportAssetUploader } from "@/lib/importAssetUploads";
 import { planImportBatch } from "@/lib/importBatchPlan";
+import { importWithNoPages } from "@/lib/importWithNoPages";
 import { retryMissingFiles, type ImportMissingFile } from "@/lib/importMissingFiles";
 import type { ImportReference } from "@/lib/importReferences";
 import type { ZipFileEntry } from "@/lib/zipArchiveReader";
@@ -136,6 +136,7 @@ export function DirectFileBatchImport({
   const [archives, setArchives] = useState<Map<string, ZipFileEntry[]>>(() => new Map());
   const [layouts, setLayouts] = useState<Map<string, ArchiveLayout>>(() => new Map());
   const [rows, setRows] = useState<Row[]>([]);
+  const [read, setRead] = useState(false);
   const [error, setError] = useState("");
   const [running, setRunning] = useState(false);
   const [started, setStarted] = useState(false);
@@ -147,6 +148,8 @@ export function DirectFileBatchImport({
   const batchRef = useRef("");
   const abortRef = useRef<AbortController | null>(null);
   const jobRef = useRef<string | null>(null);
+  // "취소" pressed before the server has answered with the import it makes.
+  const stopWanted = useRef(false);
   const changes = useRef(new Map<string, Partial<Row>>());
   // Where each file a document used that couldn't be uploaded is in its ZIP,
   // by its page and name, for the end's "try again".
@@ -155,6 +158,7 @@ export function DirectFileBatchImport({
 
   useEffect(() => {
     let current = true;
+    setRead(false);
     setError("");
     setStarted(false);
     setJob(null);
@@ -167,6 +171,7 @@ export function DirectFileBatchImport({
       setAttachments(collected.attachments);
       setArchives(collected.archives);
       setLayouts(collected.layouts);
+      setRead(true);
       setRows([
         ...collected.sources.map((source, index) => ({ key: `source:${index}`, name: source.name, status: "pending" as const })),
         ...collected.skipped.map((name, index) => ({ key: `skipped:${index}`, name, status: "skipped" as const })),
@@ -278,7 +283,10 @@ export function DirectFileBatchImport({
       const { properties, titles, untitled } = await shape;
       return titles.has(fileImportTitle(path, "", true)) || untitled ? properties : undefined;
     };
-    const looseContext: FileImportConversionContext = { uploadAsset, references: async () => new Map() };
+    const looseContext = looseConversionContext(sources.flatMap((source, index) => {
+      const pageId = source.archive ? undefined : pageAt(plan.places.get(index));
+      return pageId ? [{ name: source.name, pageId }] : [];
+    }), uploadAsset);
     const uploads = new Map<string, Map<string, Promise<ImportReference | null>>>();
     let window: Array<{ index: number; document: WorkspaceImportBatchDocumentInput }> = [];
     let windowBytes = 0;
@@ -354,6 +362,8 @@ export function DirectFileBatchImport({
     if (running || sources.length === 0) return;
     const controller = new AbortController();
     abortRef.current = controller;
+    jobRef.current = null;
+    stopWanted.current = false;
     setRunning(true);
     setStarted(true);
     setError("");
@@ -376,12 +386,14 @@ export function DirectFileBatchImport({
               ...(destination ? { parentPageId: destination, fillEmptyPage: true } : teamspaceId ? { teamspaceId } : dataSourceId ? { dataSourceId } : {}),
             }, controller.signal);
           } catch (caught) {
-            if (controller.signal.aborted || !isServerUnreachable(caught)) throw caught;
+            if (controller.signal.aborted || stopWanted.current || !isServerUnreachable(caught)) throw caught;
             sources.forEach((_, index) => update(index, { status: "waiting", message: undefined }));
             await serverMayAnswer(tries, controller.signal);
+            if (stopWanted.current) throw caught;
           }
         }
       };
+      if (stopWanted.current) return;
       let opened = await open();
       // The server takes a batch cut short up again; one it answers as it
       // ended doesn't go on — all in before, or the pages the rest goes into
@@ -394,12 +406,13 @@ export function DirectFileBatchImport({
       keepImportBatchJob(batch, opened.id);
       jobRef.current = opened.id;
       onStarted?.(opened.id);
+      if (stopWanted.current) return cancel();
       const sent = opened.phase === workspaceImportPhases.batchUpload ? await send(controller, opened) : opened;
       if (controller.signal.aborted) return;
       paintRows();
       setJob(sent);
     } catch (caught) {
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || stopWanted.current) return;
       paintRows();
       // Refused before the server took them, the files not yet through end
       // failed, the refusal said under them, not "변환 중" (2026-11-21: a
@@ -413,11 +426,14 @@ export function DirectFileBatchImport({
   }
 
   // Stops the files not yet sent; what the server has goes when it is told to
-  // stop, and its card follows it to the end, saying how far it got.
+  // stop, and its card follows it to the end, saying how far it got. Which import
+  // it is comes with the server's answer: pressed before, it is stopped then
+  // (2026-12-30: one whose request alone was dropped stayed on the server, waiting for its files).
   function cancel() {
-    abortRef.current?.abort();
     const id = jobRef.current;
-    if (id) {
+    if (!id) stopWanted.current = true;
+    else {
+      abortRef.current?.abort();
       void api.cancelWorkspaceImport(session, workspaceId, id).then(setJob, () => undefined);
     }
     changes.current.clear();
@@ -458,11 +474,22 @@ export function DirectFileBatchImport({
       </div>
     );
   }
+  // Files none of which becomes a page make no import: it ends here, naming
+  // them, with nothing sent to the server (2026-12-30: a ZIP of PDFs alone
+  // waited for ever under "가져올 파일 0개").
+  if (read && sources.length === 0) {
+    return wentBack ? null : (
+      <div data-file-batch-import>
+        <ImportFailedWindow names={files.map((file) => file.name)} {...importWithNoPages([...skipped, ...attachments.map(({ name }) => name)], t)}
+          onClose={() => { setWentBack(true); onEnded?.(); }} />
+      </div>
+    );
+  }
   return (
     <div className={styles.jobPanel} data-file-batch-import>
       {progressWindow}
       {autoStart && error && !wentBack ? <ImportFailedWindow names={files.map((file) => file.name)} message={error} onClose={() => { setWentBack(true); onEnded?.(); }} /> : null}
-      <strong>{t("importDialog:batch.title", { count: sources.length })}</strong>
+      <strong>{read || error ? t("importDialog:batch.title", { count: sources.length }) : t("importDialog:batch.reading")}</strong>
       <p>{t("importDialog:batch.lossNote")}</p>
       <ul className={styles.batchList}>
         {rows.map((row) => (

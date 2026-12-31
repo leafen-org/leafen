@@ -147,6 +147,11 @@ func saveNetworkProxy(event *core.RequestEvent) error {
 			return apiErrorFrom(event, http.StatusInternalServerError, errorCodeAdministratorSettingsSaveFailed, "Couldn't save the network proxy.", err)
 		}
 	}
+	if next.URL != "" && next.URL != current.URL {
+		if held, err := heldBeforeOutside(event, goesToServer(next.URL)); held {
+			return err
+		}
+	}
 	next.Revision = current.Revision + 1
 	actor := ""
 	if event.Auth != nil {

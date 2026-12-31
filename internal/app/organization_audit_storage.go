@@ -30,7 +30,8 @@ var (
 )
 
 type organizationAuditFilter struct {
-	Cursor     string
+	Cursor string
+	// Action is the kinds of event read, one or several (organization_audit_kinds.go).
 	Action     string
 	TargetType string
 	Since      int64
@@ -48,9 +49,14 @@ type organizationAuditFilter struct {
 // organizationAuditActorNameSQL is who did an audited thing, by name; what an
 // identity provider sent through SCIM is "SCIM", as the log shows it, and
 // what an update did "Leafen": no person did either.
-var organizationAuditActorNameSQL = `COALESCE((SELECT ` + accountNameSQL("person") + `
+var organizationAuditActorNameSQL = `COALESCE((SELECT ` + accountNameOrEmailSQL("person") + `
 		FROM {{users}} [[person]] WHERE [[person]].[[id]] = {{leafen_organization_audit_events}}.[[actor_id]]),
 	CASE WHEN {{leafen_organization_audit_events}}.[[actor_id]] = 'scim' THEN 'SCIM' WHEN {{leafen_organization_audit_events}}.[[actor_id]] = '` + leafenSystemAuthorID + `' THEN 'Leafen' END, '')`
+
+// organizationAuditForNameSQL is the person an app did it for, by name, on a
+// line whose actor is the app's own account (auditAppRunPerson).
+var organizationAuditForNameSQL = `COALESCE((SELECT ` + accountNameOrEmailSQL("person") + ` FROM {{users}} [[person]]
+	WHERE [[person]].[[id]] = json_extract({{leafen_organization_audit_events}}.[[metadata_json]], '$.forUserId')), '')`
 
 type storedOrganizationAuditEvent struct {
 	ID             string `db:"id"`
@@ -66,6 +72,7 @@ type storedOrganizationAuditEvent struct {
 	ActorApp string `db:"actor_app"`
 	// Who did it and to what, by the names the organization's settings show.
 	ActorName  string         `db:"actor_name"`
+	ForName    string         `db:"for_name"`
 	TargetName sql.NullString `db:"target_name"`
 	// The app's name when the person the line is about — its target, or the
 	// member a share or group line names — is an app's own account.
@@ -74,6 +81,8 @@ type storedOrganizationAuditEvent struct {
 	// their account since (organizationAuditGonePeopleSQL).
 	PersonGone bool `db:"person_gone"`
 	MemberGone bool `db:"member_gone"`
+	// Who asked for the person it is about, by name now (organizationAuditAskedByKey).
+	AskedByName string `db:"asked_by_name"`
 }
 
 type storedOrganizationAuditExport struct {
@@ -103,7 +112,11 @@ type storedOrganizationAuditExport struct {
 
 func normalizeOrganizationAuditFilter(filter organizationAuditFilter, maximum int) (organizationAuditFilter, error) {
 	filter.Cursor = strings.TrimSpace(filter.Cursor)
-	filter.Action = strings.TrimSpace(filter.Action)
+	kinds, err := organizationAuditKinds(filter.Action)
+	if err != nil {
+		return organizationAuditFilter{}, err
+	}
+	filter.Action = strings.Join(kinds, ",")
 	filter.TargetType = strings.TrimSpace(filter.TargetType)
 	filter.Actor, filter.Target = strings.TrimSpace(filter.Actor), strings.TrimSpace(filter.Target)
 	if len([]rune(filter.Actor)) > organizationAuditMaxFilterRunes || len([]rune(filter.Target)) > organizationAuditMaxFilterRunes {
@@ -119,8 +132,8 @@ func normalizeOrganizationAuditFilter(filter organizationAuditFilter, maximum in
 		return organizationAuditFilter{}, refuse(errOrganizationAuditInvalid, "since and until are times in milliseconds since 1970, 0 or more")
 	case filter.Until > 0 && filter.Since > filter.Until:
 		return organizationAuditFilter{}, refuse(errOrganizationAuditInvalid, "since is at or before until")
-	case len([]rune(filter.Action)) > organizationAuditMaxFilterRunes || len([]rune(filter.TargetType)) > organizationAuditMaxFilterRunes:
-		return organizationAuditFilter{}, refuse(errOrganizationAuditInvalid, "action and targetType are at most %d characters each", organizationAuditMaxFilterRunes)
+	case len([]rune(filter.TargetType)) > organizationAuditMaxFilterRunes:
+		return organizationAuditFilter{}, refuse(errOrganizationAuditInvalid, "targetType is at most %d characters", organizationAuditMaxFilterRunes)
 	case len([]byte(filter.Cursor)) > organizationAuditMaxCursorBytes:
 		return organizationAuditFilter{}, errOrganizationAuditCursor
 	}
@@ -161,17 +174,21 @@ func listOrganizationAuditEvents(
 	}
 	params := dbx.Params{"organizationId": organizationID, "limit": filter.Limit + 1}
 	conditions := append([]string{"[[organization_id]] = {:organizationId}"}, organizationAuditScopeConditions(filter, params)...)
-	if filter.Action != "" {
-		params["action"] = filter.Action
-		conditions = append(conditions, "[[action]] = {:action}")
+	kinds, err := organizationAuditKindConditions(filter.Action, params)
+	if err != nil {
+		return organizationAuditEventListResponse{}, err
 	}
+	conditions = append(conditions, kinds...)
 	if filter.TargetType != "" {
 		params["targetType"] = filter.TargetType
 		conditions = append(conditions, "[[subject_type]] = {:targetType}")
 	}
-	if filter.Actor != "" {
+	if filter.Actor == organizationAuditDeletedActors {
+		conditions = append(conditions, organizationAuditDeletedActorSQL())
+	} else if filter.Actor != "" {
 		params["actor"] = filter.Actor
-		conditions = append(conditions, "[[actor_id]] = {:actor}")
+		// What an app did for them is theirs too.
+		conditions = append(conditions, "([[actor_id]] = {:actor} OR json_extract([[metadata_json]], '$.forUserId') = {:actor})")
 	}
 	if filter.Target != "" {
 		params["target"] = filter.Target
@@ -201,7 +218,7 @@ func listOrganizationAuditEvents(
 			JOIN {{leafen_integration_accounts}} [[integration]] ON [[integration]].[[user_id]] = [[account]].[[id]]
 			WHERE [[account]].[[id]] IN ({{leafen_organization_audit_events}}.[[subject_id]],
 				json_extract({{leafen_organization_audit_events}}.[[metadata_json]], '$.memberId'))), '') AS [[target_app]],
-		` + organizationAuditActorNameSQL + ` AS [[actor_name]],
+		` + organizationAuditActorNameSQL + ` AS [[actor_name]], ` + organizationAuditForNameSQL + ` AS [[for_name]],
 		` + organizationAuditTargetNameSQL + ` AS [[target_name]], ` + organizationAuditGonePeopleSQL + `
 		FROM {{leafen_organization_audit_events}} WHERE ` + strings.Join(conditions, " AND ") + `
 		ORDER BY [[created]] DESC, [[id]] DESC LIMIT {:limit}`
@@ -219,6 +236,14 @@ func listOrganizationAuditEvents(
 			return organizationAuditEventListResponse{}, err
 		}
 		events = append(events, event)
+	}
+	lines := make([]organizationAuditLine, 0, len(events))
+	for _, event := range events {
+		lines = append(lines, organizationAuditLine{Action: event.Action, TargetType: event.TargetType, TargetID: event.TargetID,
+			WorkspaceID: event.WorkspaceID, Metadata: event.Metadata})
+	}
+	if err := readOrganizationAuditLines(app, lines); err != nil {
+		return organizationAuditEventListResponse{}, errors.Join(errOrganizationAuditUnavailable, err)
 	}
 	response := organizationAuditEventListResponse{Events: events}
 	if hasMore && len(rows) > 0 {
@@ -248,7 +273,10 @@ func organizationAuditEventFromStored(
 	if row.TargetName.Valid && !row.PersonGone {
 		response.TargetName = &row.TargetName.String
 	}
-	forgetGoneOrganizationAuditPeople(response.Metadata, row.PersonGone, row.MemberGone)
+	if row.ForName != "" {
+		response.Metadata["forUserName"] = row.ForName
+	}
+	nameOrganizationAuditPeople(response.Metadata, row)
 	return response, nil
 }
 
@@ -289,7 +317,7 @@ func insertOrganizationAuditExport(app core.App, row storedOrganizationAuditExpo
 	_, err := app.DB().Insert(organizationAuditExportArtifactsTable, dbx.Params{
 		"id": row.ID, "organization_id": row.OrganizationID, "actor_id": row.ActorID,
 		"mutation_id": row.MutationID, "request_hash": row.RequestHash, "status": row.Status,
-		"format": row.Format, "action": row.Action, "target_type": row.TargetType,
+		"format": row.Format, "action": organizationAuditKindsKept(row.Action), "target_type": row.TargetType,
 		"since": row.Since, "until": row.Until, "retention_days": row.RetentionDays, "limit_count": row.Limit,
 		"event_count": row.EventCount, "content_bytes": row.ContentBytes,
 		"artifact_version": row.ArtifactVersion, "chunk_count": row.ChunkCount,

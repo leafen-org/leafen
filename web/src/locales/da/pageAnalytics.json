@@ -66,7 +66,6 @@
   },
   "noRecentViewers": "Ingen identificerede seere i denne periode.",
   "viewersHidden": "Din organisation viser ikke, hvem der har set siden; der tælles kun visninger.",
-  "memberFallback": "Arbejdsområdemedlem",
   "anonymousSummary_one": "{{count}} anonymt unikt besøg indgår uden oplysning om, hvem der har set siden.",
   "anonymousSummary_other": "{{count}} anonyme unikke besøg indgår uden oplysning om, hvem der har set siden.",
   "pageIdentifiedHistory": "Vis din visningshistorik",

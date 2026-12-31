@@ -23,6 +23,8 @@
   "duplicating": "Dine-duplicate…",
   "duplicateFailed": "Hindi na-duplicate ang page",
   "duplicateBusy": "May ibang nagda-duplicate ng page na ito. Subukan muli sa ilang sandali.",
+  "take": "Kumuha ng kopya",
+  "takeElsewhere": "Papunta sa ibang Leafen",
   "sharePanelTitle": "Ibahagi ang site",
   "copyUrl": "Kopyahin ang URL",
   "siteAddress": "Address ng site",

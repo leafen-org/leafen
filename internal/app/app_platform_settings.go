@@ -31,8 +31,8 @@ type appManifestSetting struct {
 func appSettingProblems(manifest appManifest, add func(string, ...any)) {
 	declared := map[string]appManifestSetting{}
 	for _, setting := range manifest.Settings {
-		if !appKeyPattern.MatchString(setting.Key) || declared[setting.Key].Key != "" {
-			add("settings key %q is invalid or repeated", setting.Key)
+		if problem := appKeyProblem(setting.Key, declared[setting.Key].Key != ""); problem != "" {
+			add("settings key %q %s", setting.Key, problem)
 		}
 		if setting.Type != appSettingTypeAddress {
 			add("settings %q type is address", setting.Key)

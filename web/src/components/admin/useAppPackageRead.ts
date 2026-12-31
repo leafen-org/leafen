@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
  * 10–15 seconds with no word).
  */
 export type AppPackageReading = {
-  source: "file" | "catalog" | "github";
+  source: "file" | "catalog" | "github" | "link";
   /** The file's name, the app's, or a GitHub release's address; none when only its address is known. */
   name?: string;
   /** The file's size, the catalog app's version, or the repository an installed app came from. */

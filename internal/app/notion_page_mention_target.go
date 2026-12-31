@@ -20,6 +20,29 @@ type notionPageMentionTarget struct {
 	PublicID   string
 	Title      string
 	RowPage    bool
+	// CellTitled is a database page's, whose title is its title cell's.
+	CellTitled bool
+}
+
+// titleFor is the title a mention of the page says it by to who closer reads
+// for: a database page's by its cell, and what in it is closed to them
+// "Untitled".
+func (target notionPageMentionTarget) titleFor(app core.App, closer func() searchMentionCloser) string {
+	if target.CellTitled {
+		return databaseRowPageTitleAsMentioned(app, closer, target.InternalID)
+	}
+	return mentionedNameFor(app, closer, "page", target.InternalID, target.InternalID, target.Title)
+}
+
+// principalMentionCloser is the mentions closed to someone who writes on a
+// page of a workspace, allows narrowing the pages they reach
+// (authorizePageMentionTarget).
+func principalMentionCloser(app core.App, principalID, workspaceID string, allows func(pageAuthorization) bool) func() searchMentionCloser {
+	closes := memoMentionCloser(func(pageID string) bool {
+		_, allowed, err := authorizePageMentionTarget(app, principalID, "", workspaceID, pageID, allows)
+		return err != nil || !allowed
+	}, app)
+	return func() searchMentionCloser { return closes }
 }
 
 // A request names a row page by its stored public ID, and a page made from a
@@ -53,7 +76,7 @@ func authorizeNotionPageMentionTarget(
 	ownerID, workspaceID, internalID string,
 ) (notionPageMentionTarget, bool, error) {
 	return authorizePageMentionTarget(app, identity.PrincipalID, ownerID, workspaceID, internalID,
-		func(page pageAuthorization) bool { return notionOAuthIdentityAllowsPage(app, identity, page) })
+		func(page pageAuthorization) bool { return identity.reachesNamed(app, page) })
 }
 
 // notionIdentityCloses is the mentions a Public API connection's reading
@@ -143,12 +166,10 @@ func authorizePageMentionTarget(
 		if err != nil {
 			return notionPageMentionTarget{}, false, nil
 		}
-		title := strings.TrimSpace(page.Page.GetString("title"))
-		// A database's row page reads by its title cell, as below.
-		if page.Page.GetString("data_source_id") != "" {
-			title = databaseRowPageTitleAsMentioned(app, principalID, internalID)
-		}
-		return notionPageMentionTarget{InternalID: internalID, PublicID: publicID, Title: title}, true, nil
+		return notionPageMentionTarget{
+			InternalID: internalID, PublicID: publicID, Title: strings.TrimSpace(page.Page.GetString("title")),
+			CellTitled: page.Page.GetString("data_source_id") != "",
+		}, true, nil
 	}
 	if !isPermissionDenied(err) {
 		return notionPageMentionTarget{}, false, err
@@ -179,7 +200,7 @@ func authorizePageMentionTarget(
 		return notionPageMentionTarget{}, false, err
 	}
 	return notionPageMentionTarget{
-		InternalID: internalID, PublicID: publicID, Title: databaseRowPageTitleAsMentioned(app, principalID, internalID), RowPage: true,
+		InternalID: internalID, PublicID: publicID, CellTitled: true, RowPage: true,
 	}, true, nil
 }
 
@@ -207,14 +228,13 @@ func pageMentionTargetNow(app core.App, pageID string) (string, string, bool) {
 // databaseRowPageTitleAsMentioned is a row page's title as a mention of it
 // reads for its reader: a page or database mentioned in that title by "@"
 // and its name now, as Notion's Markdown reads it (seen 2026-11-10: "See
-// @Target renamed row"), and one closed to the reader as a title read for
-// them closes it; a reading for no one opens every one.
-func databaseRowPageTitleAsMentioned(app core.App, readerID, rowID string) string {
+// @Target renamed row"), and one closed to the reader "Untitled"; a reading
+// for no one (closer nil) opens every one.
+func databaseRowPageTitleAsMentioned(app core.App, closer func() searchMentionCloser, rowID string) string {
 	spans, mentions := rowTitleSpans(app, rowID)
 	if !mentions {
 		return databaseRowPageTitle(app, rowID)
 	}
-	closer := readerCloser(app, readerID)
 	var title strings.Builder
 	for _, span := range spans {
 		if span.Mention != "page" && span.Mention != "database" {
@@ -222,9 +242,10 @@ func databaseRowPageTitleAsMentioned(app core.App, readerID, rowID string) strin
 			continue
 		}
 		// A reading for no one (a server administrator's) opens every one.
-		if readerID != "" {
-			if reach := searchMentionReach(closer(), span.Mention, span.PageID, span.DatabaseID); reach != mentionOpens {
-				title.WriteString(unnamedMentionWords(reach, span.Text, true))
+		reach := mentionOpens
+		if closer != nil {
+			if reach = spanMentionReach(closer(), span); !reach.opens() {
+				title.WriteString("@" + notionUnresolvedMentionTitle)
 				continue
 			}
 		}
@@ -237,7 +258,7 @@ func databaseRowPageTitleAsMentioned(app core.App, readerID, rowID string) strin
 		if name == "" {
 			name = strings.TrimPrefix(strings.TrimSpace(span.Text), "@")
 		}
-		title.WriteString("@" + name)
+		title.WriteString("@" + reach.said(name, false))
 	}
 	return strings.TrimSpace(title.String())
 }

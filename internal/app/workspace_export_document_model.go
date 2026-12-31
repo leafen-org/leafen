@@ -178,10 +178,14 @@ type workspaceExportDocument struct {
 	// WorkspaceID is the workspace exported, whose connections' bots its
 	// person values may name, and workdays its calendar (business_calendar.go).
 	WorkspaceID string
-	workdays    *workspaceWorkdays
+	// held tells what of its pages came in shut (held_things_addresses.go).
+	held     *heldSight
+	workdays *workspaceWorkdays
 	// SyncedSources are pages holding an original synced block that another
 	// page copies; their text is decoded before any page is rendered.
 	SyncedSources map[string]bool
+	// syncedOutside are the originals read from pages it doesn't hold.
+	syncedOutside map[string]*syncedOutside
 	// Language is the one its dates are written in (workspaceExportLanguage).
 	Language string
 	// TimeZone and Location are the exporter's time zone, whose clock its
@@ -262,7 +266,7 @@ func collectWorkspaceExportDocument(
 		RowByID: map[string]*workspaceExportDocRow{}, RowBlocks: map[string][]*workspaceExportDocBlock{},
 		Comments: map[string][]*workspaceExportDocComment{}, Files: map[string]workspaceExportFileSnapshot{},
 		People: map[string]string{}, SyncedSources: map[string]bool{},
-		Principal: job.Owner, ViewTables: map[string]workspaceExportViewTable{}, WorkspaceID: job.WorkspaceID,
+		Principal: job.Owner, ViewTables: map[string]workspaceExportViewTable{}, WorkspaceID: job.WorkspaceID, held: newHeldSight(app, job.WorkspaceID),
 		Language: language, TimeZone: zone, Location: location,
 		Origin: workspaceExportServerOrigin(app), workdays: newWorkspaceWorkdays(app, job.WorkspaceID),
 		closes:  readerCloser(app, job.Owner),
@@ -350,6 +354,7 @@ func (document *workspaceExportDocument) add(item workspaceExportInventoryItem) 
 		if mapString(block.Content, graphBlockSuggestionKey) != "" {
 			return
 		}
+		document.held.opened(block.Content)
 		graphBlockAsRead(map[string]any{"type": block.Type, "pageId": block.PageID, "content": block.Content}, document.closes)
 		// Imported and row page blocks carry their text in the block content;
 		// a page's Ygo document replaces it when the text is decoded.

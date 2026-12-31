@@ -93,7 +93,7 @@ func nativeDataSourcePage(app core.App, value string) string {
 	pageID := ""
 	// dropped read: an address's alias only; unread, the value goes on as
 	// written, as one that names none — as the reads before it fold theirs.
-	_, _ = queryRow(app.DB().NewQuery(`SELECT [[page_id]] FROM {{leafen_data_sources}} WHERE [[id]] = {:id}`).
+	_, _ = queryRow(app.DB().NewQuery(`SELECT `+dataSourceReadPageSQL+` FROM {{leafen_data_sources}} WHERE [[id]] = {:id}`).
 		Bind(dbx.Params{"id": id}), &pageID)
 	return pageID
 }

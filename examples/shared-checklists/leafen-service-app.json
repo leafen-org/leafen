@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "app.leafen.examples.checklists",
+  "slug": "checklists",
+  "version": "1.0.0",
+  "name": {"en": "Checklists", "ko": "체크리스트"},
+  "description": {"en": "Checklists people tick off together, and share with another Leafen by a link.", "ko": "함께 체크하는 목록. 링크로 다른 리펜과 나눌 수 있습니다."},
+  "developer": {"name": "Leafen"},
+  "icon": "ui/icon.svg",
+  "screen": "ui/index.html",
+  "worker": "workers/main.wasm",
+  "actions": ["lists", "save", "tick", "remove", "give", "take"],
+  "reads": ["lists", "give"],
+  "files": {},
+  "optional": ["share"],
+  "share": {
+    "setups": [{"key": "checklist", "name": {"en": "Checklist", "ko": "체크리스트"}, "version": 1, "out": "give", "in": "take"}]
+  },
+  "license": "AGPL-3.0-only"
+}

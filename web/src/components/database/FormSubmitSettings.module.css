@@ -48,12 +48,13 @@
 /* "Aa 텍스트" holds its field 6 under and over it. */
 .textRow { min-height: 40px; }
 button.row:hover:not(:disabled) { background: var(--bg-hover); }
+.row > svg:last-child { flex: none; color: var(--icon-tertiary); }
 .rowLabel { flex: 1; }
 .rowMeta {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--text-secondary);
+  color: var(--text-tertiary);
 }
 .input {
   width: 160px;

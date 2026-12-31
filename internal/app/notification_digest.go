@@ -46,6 +46,7 @@ type storedNotificationDigest struct {
 	UserID     string `db:"user_id"`
 	Kind       string `db:"kind"`
 	LastSentAt int64  `db:"last_sent_at"`
+	NextDueAt  int64  `db:"next_due_at"`
 	Attempts   int    `db:"attempts"`
 }
 
@@ -285,7 +286,7 @@ func sendNotificationDigest(
 	if digest.Kind == notificationDigestWorkspace {
 		items, err = collectWorkspaceDigest(ctx, app, digest.UserID, now)
 	} else {
-		items, err = collectPageUpdateDigest(ctx, app, digest.UserID, digest.LastSentAt)
+		items, err = collectPageUpdateDigest(ctx, app, digest.UserID, notificationDigestSince(digest, now))
 	}
 	if err != nil {
 		return err
@@ -445,7 +446,7 @@ func (runner *notificationDigestRunner) runTurn(ctx context.Context, now time.Ti
 	}
 	due := []storedNotificationDigest{}
 	if err := runner.app.DB().NewQuery(`
-		SELECT [[user_id]], [[kind]], [[last_sent_at]], [[attempts]] FROM {{leafen_notification_digests}}
+		SELECT [[user_id]], [[kind]], [[last_sent_at]], [[next_due_at]], [[attempts]] FROM {{leafen_notification_digests}}
 		INDEXED BY [[idx_leafen_notification_digests_due]]
 		WHERE [[next_due_at]] <= {:now} ORDER BY [[next_due_at]], [[user_id]], [[kind]] LIMIT {:limit}
 	`).WithContext(ctx).Bind(dbx.Params{"now": now.UnixMilli(), "limit": notificationDigestTurnLimit + 1}).All(&due); err != nil {
@@ -461,6 +462,9 @@ func (runner *notificationDigestRunner) runTurn(ctx context.Context, now time.Ti
 			return more, errors.Join(append(turnErrors, err)...)
 		}
 		if err := guardedError(runner.app, "notification digest", func() error {
+			if over, err := passOverNotificationDigest(ctx, runner.app, digest, now); err != nil || over {
+				return err
+			}
 			return sendNotificationDigest(ctx, runner.app, administrator, digest, now)
 		}); err != nil && !errors.Is(err, sql.ErrNoRows) {
 			turnErrors = append(turnErrors, err)

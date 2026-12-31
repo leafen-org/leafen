@@ -2,12 +2,13 @@ package app
 
 import "slices"
 
-// What fetch reads back of a view's settings Notion's fetch has no word for,
-// which Leafen's configure sets (mcp_view_configure_groups.go): the order
-// of the groups it was given, the groups it hides, whether they show their
-// counts — or the calculation a board's heads show in their place, and
-// whether those show large ones as 99+ (mcp_view_group_calculation.go) —
-// and whether a board colors its columns,
+// What fetch reads back of a view's groups, as configure sets them
+// (mcp_view_configure_groups.go): in groupBy, and a board's sub-groups in
+// subGroupBy, the order given by hand (groupOrder) and the groups hidden
+// (hiddenGroups); beside them what only Leafen's configure sets — whether the
+// groups show their counts, or the calculation a board's heads show in their
+// place, and whether those show large ones as 99+
+// (mcp_view_group_calculation.go), and whether a board colors its columns,
 // each named as the directive that sets it; and the properties a gallery wraps, as Notion's
 // fetch lists them once WRAP PROPERTIES is on (seen 2026-11-16: every
 // property of its list, the shown ones first). A view never given them reads
@@ -24,6 +25,33 @@ func mcpViewFetchGroupSettings(
 	if !grouped {
 		return
 	}
+	if group, ok := fetched["groupBy"].(map[string]any); ok {
+		mcpViewFetchGroupLists(config, group, property)
+	}
+	// A board's sub-groups keep the same under subGroup.
+	if sub, found := byID[mcpString(config["subGroupBy"])]; found && viewType == graphViewTypeBoard {
+		settings, _ := config["subGroup"].(map[string]any)
+		group := map[string]any{
+			"property": sub.Name, "propertyType": mcpNotionPropertyType(sub.Type),
+			"hideEmptyGroups": viewHidesEmptyGroups(viewType, sub.Type, settings, true),
+		}
+		mcpViewFetchGroupLists(settings, group, sub)
+		fetched["subGroupBy"] = group
+	}
+	switch {
+	case viewType == graphViewTypeBoard && config["groupCountsHidden"] == true:
+		fetched["groupCounts"] = false
+	case viewType != graphViewTypeBoard && config["showGroupCounts"] == true:
+		fetched["groupCounts"] = true
+	}
+	if viewType == graphViewTypeBoard && config["boardColumnColors"] == false {
+		fetched["colorColumns"] = false
+	}
+}
+
+// mcpViewFetchGroupLists adds to a grouping read back its groups' order given
+// by hand and the ones it hides, by their names.
+func mcpViewFetchGroupLists(settings, group map[string]any, property notionMCPDataSourceProperty) {
 	names := mcpGroupNames(property)
 	named := func(raw any) []string {
 		listed := []string{}
@@ -35,22 +63,13 @@ func mcpViewFetchGroupSettings(
 		}
 		return listed
 	}
-	if config["groupSort"] == "manual" {
-		if order := named(config["groupOrder"]); len(order) > 0 {
-			fetched["groups"] = order
+	if settings["groupSort"] == "manual" {
+		if order := named(settings["groupOrder"]); len(order) > 0 {
+			group["groupOrder"] = order
 		}
 	}
-	if hidden := named(config["hiddenGroups"]); len(hidden) > 0 {
-		fetched["hiddenGroups"] = hidden
-	}
-	switch {
-	case viewType == graphViewTypeBoard && config["groupCountsHidden"] == true:
-		fetched["groupCounts"] = false
-	case viewType != graphViewTypeBoard && config["showGroupCounts"] == true:
-		fetched["groupCounts"] = true
-	}
-	if viewType == graphViewTypeBoard && config["boardColumnColors"] == false {
-		fetched["colorColumns"] = false
+	if hidden := named(settings["hiddenGroups"]); len(hidden) > 0 {
+		group["hiddenGroups"] = hidden
 	}
 }
 

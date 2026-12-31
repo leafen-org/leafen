@@ -205,7 +205,7 @@ func (r *durableJobRunner) cleanupWorkspaceMarkdownAppend(
 			return err
 		}
 		digest := sha256.Sum256(canonical)
-		_, err = r.ygo.applyContentGraphMutation(job.Owner, job.PageID, graphMutationInput{
+		_, err = r.ygo.applyContentGraphMutationContext(r.writes(), job.Owner, job.PageID, graphMutationInput{
 			MutationID: fmt.Sprintf("workspace-import-cleanup-%s-%s", job.ID, owned.place(rows[0].ID)),
 			Operations: operations,
 		}, contentGraphMutationHooks{

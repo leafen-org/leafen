@@ -1,13 +1,15 @@
 import { Switch } from "@/components/Switch";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { CheckIcon, ChevronLeft, ChevronRight, CodeIcon, Copy, CopySmallIcon, LinkIcon, PaintBrushIcon, Search, ServiceIcon, Settings, ShareSiteIcon, TitlePropertyIcon } from "@/icons/leafen";
 import { useCopyNotice } from "@/lib/copyNotice";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { SOCIAL_SHARE_SERVICES, siteEmbedCode, socialShareHref } from "@/lib/socialShare";
 import styles from "./TopBarSitePublished.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { oncePressIsThrough } from "@/lib/oncePressIsThrough";
 import { ShareErrorLine } from "./ShareErrorLine";
+import { ownWords } from "@/lib/textDirection";
 
 /** Where a published site's address breaks: its server, the path before
  * the page's own, and the page's path ("site/" and the site's address). */
@@ -16,7 +18,7 @@ function siteAddressParts(link: string) {
     const url = new URL(link);
     const path = url.pathname.replace(/^\//, "");
     const at = path.lastIndexOf("/") + 1;
-    return { host: url.host, prefix: path.slice(0, at), page: decodeURIComponent(path.slice(at)) };
+    return { host: url.host, prefix: path.slice(0, at), page: `${decodeURIComponent(path.slice(at))}${url.search}` };
   } catch {
     return { host: link, prefix: "", page: "" };
   }
@@ -38,28 +40,58 @@ function siteAddressParts(link: string) {
  * it with the path unsaved and the ringed focus back on its opener
  * (useOverlayLayer).
  */
-function SiteAddressPath({ prefix, page, disabled, addressError, onSave, onEditing }: {
+function SiteAddressPath({ prefix, page, disabled, addressError, onSave, onLeave, onEditing }: {
   prefix: string;
   page: string;
   disabled: boolean;
   addressError: string;
   onSave(value: string): Promise<boolean>;
+  /** The path is left as it was. */
+  onLeave(): void;
   onEditing(editing: boolean): void;
 }) {
   const { t } = useTranslation("siteBuilder");
   const [draft, setDraft] = useState<string | null>(null);
+  const field = useRef<HTMLInputElement>(null);
   const saving = useRef(false);
+  // "저장" pressed again while the last answer is still being read back is asked once that is done; the path left while
+  // the server is asked waits for the answer.
+  const again = useRef(false), left = useRef(false);
+  const [, setAnswered] = useState(0);
   const editing = draft !== null;
   useEffect(() => { onEditing(editing); }, [editing, onEditing]);
   const save = async () => {
-    if (draft === null || saving.current) return;
+    if (draft === null) return;
+    if (saving.current || disabled) { again.current = true; return; }
     const value = draft.trim();
-    if (!value || value === page) { setDraft(null); return; }
+    if (!value || value === page) { leave(); return; }
     saving.current = true;
     const saved = await onSave(value);
     saving.current = false;
+    left.current &&= !saved;
     if (saved) setDraft(null);
+    setAnswered((count) => count + 1);
   };
+  // Why it didn't take goes once the press that left it is through: the rows under it move up as it does.
+  const told = useRef(onLeave);
+  told.current = onLeave;
+  const tellLeft = useRef(() => {});
+  useEffect(() => {
+    const { ask, stop } = oncePressIsThrough(() => told.current());
+    tellLeft.current = ask;
+    return stop;
+  }, []);
+  const leave = () => {
+    again.current = left.current = false;
+    setDraft(null);
+    tellLeft.current();
+  };
+  useEffect(() => {
+    if (saving.current || disabled) return;
+    // Refused after it was left, the path takes the keys back, to be fixed or left again.
+    if (left.current) { left.current = false; field.current?.focus(); }
+    if (again.current) { again.current = false; void save(); }
+  });
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (fieldEnter(event)) { event.preventDefault(); void save(); }
   };
@@ -69,10 +101,13 @@ function SiteAddressPath({ prefix, page, disabled, addressError, onSave, onEditi
   }
   return <>
     <span className={styles.pathPrefix}>{prefix}</span>
-    <input className={styles.pathField} value={draft} autoFocus aria-label={t("editAddress")} spellCheck={false} data-own-refusal
+    <input ref={field} className={styles.pathField} value={draft} autoFocus aria-label={t("editAddress")} spellCheck={false} data-own-refusal
       aria-invalid={addressError ? true : undefined} onFocus={(event) => event.currentTarget.select()}
-      onChange={(event) => setDraft(event.target.value)} onKeyDown={onKeyDown}
-      onBlur={(event) => { if (!event.currentTarget.parentElement?.contains(event.relatedTarget)) setDraft(null); }}
+      onChange={(event) => { again.current = false; setDraft(event.target.value); }} onKeyDown={onKeyDown}
+      onBlur={(event) => {
+        if (event.currentTarget.parentElement?.contains(event.relatedTarget)) return;
+        if (saving.current && !addressError) left.current = true; else leave();
+      }}
       data-site-address-field data-focus-leaves />
     <button type="button" className={styles.saveAddress} disabled={disabled}
       onMouseDown={(event) => event.preventDefault()} onClick={() => void save()} data-site-address-save>{t("saveAddress")}</button>
@@ -85,15 +120,24 @@ function SiteAddressPath({ prefix, page, disabled, addressError, onSave, onEditi
  * "사이트 스타일 사용자 지정" under a brush; "검색 엔진 인덱싱", off at first, ›;
  * "템플릿으로 복제"; "모든 사이트 및 링크 관리"; a line across; "이 페이지 임베드 ›"
  * and "소셜 미디어로 공유 ›"; then "게시 취소", which asks nothing, and
- * "사이트 보기", side by side in halves.
+ * "사이트 보기", side by side in halves. A page on the web by the site of a page
+ * above it (`above`, that page's name) says so under its address, which goes
+ * with the page and isn't typed; one whose page above is closed to the reader
+ * has no address to show, nor what is made of it, and is taken off the web here.
  */
-export function TopBarSitePublished({ siteLink, copied, busy, disabled, allowIndexing, allowDuplicate, addressError,
-  onAddressChange, onCopy, onStyle, onIndexing, onDuplicateChange, onEmbed, onSocial, onManage, onUnpublish }: {
+export function TopBarSitePublished({ siteLink, copied, busy, disabled, allowIndexing, allowDuplicate, addressError, above, changes,
+  onAddressChange, onAddressLeft, onCopy, onStyle, onIndexing, onDuplicateChange, onEmbed, onSocial, onManage, onUnpublish }: {
   siteLink: string;
   /** Why the path typed in the address row didn't take: another site has it, or any other refusal. */
   addressError: string;
+  /** "" for one closed to the reader. */
+  above?: string;
+  /** Whether what is the whole site's — its style, its search indexing, its duplicating — is changed here. */
+  changes: boolean;
   /** Publishes the site at a new page path, saying whether it took (shareChangeTook): refused or unanswered, the field stays. */
-  onAddressChange(slug: string): Promise<boolean>;
+  onAddressChange?(slug: string): Promise<boolean>;
+  /** The path typed is given up, the site's as it was. */
+  onAddressLeft(): void;
   copied: boolean;
   busy: boolean;
   disabled: boolean;
@@ -118,43 +162,47 @@ export function TopBarSitePublished({ siteLink, copied, busy, disabled, allowInd
   const { phone: touch } = useSidebarLayout(true);
   return (
     <div className={styles.published} data-share-panel="publish" data-site-published="true">
-      <div className={styles.address} data-site-address data-editing={editing ? "true" : undefined}>
+      {siteLink ? <div className={styles.address} data-site-address data-editing={editing ? "true" : undefined}>
         <span className={styles.addressText} title={siteLink} data-address>
           <span>{address.host}</span><span className={styles.slash}>/</span>
-          <SiteAddressPath prefix={address.prefix} page={address.page} disabled={disabled || busy} addressError={addressError}
-            onSave={onAddressChange} onEditing={setEditing} />
+          {onAddressChange ? <SiteAddressPath prefix={address.prefix} page={address.page} disabled={disabled || busy} addressError={addressError}
+            onSave={onAddressChange} onLeave={onAddressLeft} onEditing={setEditing} /> : <span className={styles.pathFixed}>{address.prefix}{address.page}</span>}
         </span>
         {editing ? null : <button type="button" className={styles.copy} aria-label={t("copySiteLink")} title={t(copied ? "copied" : "copySiteLink")}
           disabled={!siteLink} onClick={onCopy} data-site-copy-link>
           {copied ? <CheckIcon size="small" aria-hidden="true" /> : <LinkIcon size="small" aria-hidden="true" />}
         </button>}
-      </div>
+      </div> : null}
       <ShareErrorLine text={addressError} className={styles.addressError} data-site-address-taken />
+      {above === undefined ? null : <p className={styles.above} data-site-above>
+        {above ? <Trans t={t} i18nKey="publishedWithAbove" values={{ title: above }} components={{ page: <strong {...ownWords()} /> }} /> : t("publishedWithClosedAbove")}</p>}
       <div className={styles.rows} data-touch={touch ? "true" : undefined}>
-        {touch ? null : <button type="button" className={styles.row} onClick={onStyle} data-site-row="style">
+        {touch || !changes ? null : <button type="button" className={styles.row} onClick={onStyle} data-site-row="style">
           <PaintBrushIcon size="regular" aria-hidden="true" /><span>{t("customizeStyle")}</span>
         </button>}
-        <button type="button" className={styles.row} onClick={onIndexing} data-site-row="indexing">
-          <Search size="regular" aria-hidden="true" /><span>{t("searchIndexing")}</span>
-          <span className={styles.value}>{t(allowIndexing ? "on" : "off")}</span>
-          <ChevronRight size="small" aria-hidden="true" />
-        </button>
-        <div className={styles.row} data-site-row="duplicate">
-          <Copy size="regular" aria-hidden="true" /><span>{t("duplicateAsTemplate")}</span>
-          <Switch on={allowDuplicate} aria-label={t("duplicateAsTemplate")} className={styles.switch}
-            disabled={disabled} onClick={() => onDuplicateChange(!allowDuplicate)} data-site-duplicate={allowDuplicate ? "on" : "off"} />
-        </div>
+        {changes ? <>
+          <button type="button" className={styles.row} onClick={onIndexing} data-site-row="indexing">
+            <Search size="regular" aria-hidden="true" /><span>{t("searchIndexing")}</span>
+            <span className={styles.value}>{t(allowIndexing ? "on" : "off")}</span>
+            <ChevronRight size="small" aria-hidden="true" />
+          </button>
+          <div className={styles.row} data-site-row="duplicate">
+            <Copy size="regular" aria-hidden="true" /><span>{t("duplicateAsTemplate")}</span>
+            <Switch on={allowDuplicate} aria-label={t("duplicateAsTemplate")} className={styles.switch}
+              disabled={disabled} onClick={() => onDuplicateChange(!allowDuplicate)} data-site-duplicate={allowDuplicate ? "on" : "off"} />
+          </div>
+        </> : null}
         {touch ? null : <>
           <button type="button" className={styles.row} onClick={onManage} data-site-row="manage">
             <Settings size="regular" aria-hidden="true" /><span>{t("manageSites")}</span>
           </button>
-          <div className={styles.divider} />
+          {siteLink ? <div className={styles.divider} /> : null}
         </>}
-        <button type="button" className={styles.row} onClick={onEmbed} data-site-row="embed">
+        {siteLink ? <button type="button" className={styles.row} onClick={onEmbed} data-site-row="embed">
           <CodeIcon size="regular" aria-hidden="true" /><span>{t("embedPage")}</span>
           <ChevronRight size="small" aria-hidden="true" />
-        </button>
-        {touch ? null : <button type="button" className={styles.row} onClick={onSocial} data-site-row="social">
+        </button> : null}
+        {touch || !siteLink ? null : <button type="button" className={styles.row} onClick={onSocial} data-site-row="social">
           <ShareSiteIcon size="regular" aria-hidden="true" /><span>{t("shareSocial")}</span>
           <ChevronRight size="small" aria-hidden="true" />
         </button>}
@@ -163,8 +211,8 @@ export function TopBarSitePublished({ siteLink, copied, busy, disabled, allowInd
         <button type="button" className={styles.unpublish} disabled={disabled} onClick={onUnpublish} data-menu-item data-site-unpublish>
           {t("unpublish")}
         </button>
-        <a className={styles.view} href={siteLink || undefined} target="_blank" rel="noreferrer" aria-disabled={!siteLink || busy}
-          data-site-view>{t("viewSite")}</a>
+        {siteLink ? <a className={styles.view} href={siteLink} target="_blank" rel="noreferrer" aria-disabled={busy}
+          data-site-view>{t("viewSite")}</a> : null}
       </div>
     </div>
   );

@@ -301,11 +301,16 @@ func followServicesOn(app core.App, came []string) {
 		}
 		runGuarded(app, service.Name+" taking an app's place", func() { handServiceTakeover(app, service) })
 		tellServiceServerLanguage(app, service, language)
+		if service.Invitations.Arrived != nil {
+			tellArrivalsKept(app, service.Name)
+		}
 	}
 	// Its data was closed as the start checked the server's files.
 	startDataDamageCheck(app, came...)
 	// The open screens read which services there are again, and agents their tools.
 	appsChanged()
+	// What someone brings in may have waited for it.
+	bringInsGoOn(app)
 }
 
 // openServicesCarriedOver opens the services a reset's fresh data has on once

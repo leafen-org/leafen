@@ -42,8 +42,13 @@ export function TopBarEditedTime({ updatedAt, onOpenUpdates, activity, ...marks 
 // opened full and a database opened alone.
 const EDITED_TIME_MIN_BAR_WIDTH = 1150;
 
+// The bar width below which "인증됨" is its mark alone: its words
+// show in a bar 783px wide or more and go at 782. The bar's, not the window's: the edited time goes at 1149 (useBarRoom).
+export const VERIFIED_WORDS_MIN_BAR_WIDTH = 783;
+
 /**
- * Whether the bar holding this piece (marked data-topbar-bar) is at least so
+ * Whether the bar holding this piece (marked data-topbar-bar, a published
+ * site's data-site-frame) is at least so
  * wide: its whole width, its padding with it, as the observer saw it before
  * the frame was drawn — never laid out again to read it (TopBar). The edited
  * time's, and "인증됨"'s words (PageVerifiedBadge).
@@ -51,7 +56,7 @@ const EDITED_TIME_MIN_BAR_WIDTH = 1150;
 export function useBarRoom(node: HTMLElement | null, minWidth: number) {
   const [roomy, setRoomy] = useState(true);
   useLayoutEffect(() => {
-    const bar = node?.closest<HTMLElement>("[data-topbar-bar]");
+    const bar = node?.closest<HTMLElement>("[data-topbar-bar], [data-site-frame]");
     if (!bar || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(([entry]) => {
       setRoomy((entry.borderBoxSize?.[0]?.inlineSize ?? bar.offsetWidth) >= minWidth);

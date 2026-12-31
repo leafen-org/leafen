@@ -10,6 +10,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/keptroom"
 )
 
 type storedPagePermanentDeleteJob struct {
@@ -284,6 +286,7 @@ func advancePagePermanentDelete(
 	app core.App,
 	jobID string,
 ) (storedPagePermanentDeleteJob, error) {
+	defer keptroom.MakingRoom()()
 	// What the pages this turn judges keep under them, and the pages it
 	// finds, are read before it (page_permanent_delete_hold_judgements.go,
 	// page_permanent_delete_findings.go).

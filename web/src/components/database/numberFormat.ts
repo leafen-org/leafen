@@ -2,9 +2,11 @@ import { i18next } from "@/i18n";
 import type { GraphProperty } from "../../contentGraph";
 import { personValue } from "@/lib/browserStorage";
 import { activeNumberLocale, activeOwnDigitsLocale } from "@/lib/i18n";
+import { commaIsDecimal, type NumberMarks } from "@/lib/decimalMark";
 import { numberSeparators } from "@/lib/numberSeparators";
 import { cutNumberText, joinNumberText, SHOWN_DECIMALS, smallNumberText } from "@/lib/numberText";
 import { asciiDigitsText } from "@/lib/typedDigits";
+import { readWrittenNumber } from "@/lib/writtenNumber";
 
 /** The separators a number is written with: the account's "숫자 형식" choice, or null for the language's own. */
 type ChosenSeparators = ReturnType<typeof numberSeparators>;
@@ -330,11 +332,28 @@ export function numberInputText(value: unknown, prop: Pick<GraphProperty, "confi
   return formatNumberValue(value, numberFormatForProperty(prop));
 }
 
-/** A property value typed by a person; undefined rejects invalid input. API values stay raw. */
-export function parseNumberInput(text: string, prop: Pick<GraphProperty, "config">): number | null | undefined {
+/**
+ * A property value typed by a person; undefined rejects invalid input. API
+ * values stay raw. `grouped` is whether the points in it are those between
+ * the thousands its editor opened with (numberDraft.ts).
+ */
+export function parseNumberInput(text: string, prop: Pick<GraphProperty, "config">, grouped = false): number | null | undefined {
   const format = numberFormatForProperty(prop);
-  const number = readTypedNumber(withoutCurrencySign(text, format));
+  const number = readTypedNumber(withoutCurrencySign(text, format), grouped);
   return number != null && format === "percent" ? Number(shiftedNumberText(number, -2)) : number;
+}
+
+/**
+ * The number pasted text gives a cell, read as one typed into it is
+ * (readTypedNumber), its unit and its signs left out: "2시간" 2, "₩1,200"
+ * 1200, "12%" 12, null for text with no number. A percent's cell takes its
+ * fraction where the text has a percent sign ("12%" 0.12), and the number as
+ * it stands where it has none, as a copy of such a cell writes it ("0.12").
+ */
+export function parsePastedNumber(text: string, prop: Pick<GraphProperty, "config">): number | null {
+  const format = numberFormatForProperty(prop);
+  const number = readTypedNumber(withoutCurrencySign(text, format)) ?? null;
+  return number !== null && format === "percent" && asciiDigitsText(text).includes("%") ? Number(shiftedNumberText(number, -2)) : number;
 }
 
 // A currency's own sign as its cells write it ("SEK", "AED", "PEN" in
@@ -369,73 +388,31 @@ function ownDecimalMark() {
   return asciiDigitsText(writtenSeparators(numberSeparators()).decimal);
 }
 
-/** Whether the person writes a decimal comma (ownDecimalMark), as a CSV they bring is read (csvNumbers.ts). */
-export function writesDecimalComma() {
-  return ownDecimalMark() === ",";
+/** How the person writes numbers, as one that can be read two ways is read, typed, pasted or in a CSV they bring (decimalMark.ts). */
+export function writtenNumberMarks(): NumberMarks {
+  return { decimalComma: ownDecimalMark() === ",", pointGroups: writtenSeparators(numberSeparators()).group === "." };
 }
 
 /**
- * A number as a person types it, read as a number cell's text is:
- * one number (readOneNumber), or two with a slash between them read as the
- * first over the second ("1/2" 0.5, "1,000/4" 250, "1/2,5" 0.4, "1/0" no
- * number), a slash otherwise left out ("1/2/4" 124, "/2" 2). Where the
- * person writes a decimal comma — their language's (German "1.234,5") or the
- * account's "1.000.000,00" — the point and the comma swap roles first, so
- * the text the editor opens with (numberInputText) reads back as the number
- * it shows ("123,456" 123.456, "1.234" 1234, "1.25" 1.25), not as in English,
- * where the 123.456 its editor opened with would be a thousand times over
- * once a digit was typed and taken back. Its
- * digits in any script and full-width ("９５００００" 950000, "٧٥٠" 750, "－１．５"
- * -1.5; asciiDigitsText). Null for nothing typed, undefined for no number
- * ("abc", "--5", "12,3456,78"). Read
- * as JavaScript reads a number, "19,500" reverted the cell to what it held,
- * saying nothing (0.2.1 trial).
+ * A number as a person types it, read as a number cell's text is
+ * (writtenNumber.ts). Where they write a decimal comma — their language's
+ * (German "1.234,5") or the account's "1.000.000,00" — the point and the
+ * comma swap roles first, so the text the editor opens with (numberInputText)
+ * reads back as the number it shows ("123,456" 123.456, "1.234" 1234), not as
+ * in English, where the 123.456 its editor opened with would be a thousand
+ * times over once a digit was typed and taken back; but not in a number whose
+ * point can only be its decimal mark ("0.125", "3.14159"; decimalMark.ts),
+ * which would be a thousand times over that way, unless the point is one the
+ * editor opened with between the thousands (`grouped`, numberDraft.ts): a
+ * digit put into "1.234" makes "1.2345" 12345. In English every comma but one
+ * before one or two last digits parts thousands, whatever the text shows
+ * ("1,2345" 12345). Its digits in any script and full-width ("９５００００" 950000,
+ * "٧٥٠" 750, "－１．５" -1.5; asciiDigitsText). Null for nothing typed, undefined
+ * for no number ("abc", "--5", "12,3456,78"). Read as JavaScript reads a
+ * number, "19,500" reverted the cell to what it held, saying nothing (0.2.1
+ * trial).
  */
-export function readTypedNumber(text: string): number | null | undefined {
-  if (!text.trim()) return null;
-  const typed = asciiDigitsText(text).replace(/[−–]/gu, "-");
-  if (!/\d/u.test(typed)) return undefined;
-  const own = ownDecimalMark() === "," ? typed.replace(/[.,]/gu, (mark) => (mark === "." ? "," : ".")) : typed;
-  const sides = own.split("/");
-  if (sides.length === 2) {
-    const top = readOneNumber(sides[0]), bottom = readOneNumber(sides[1]);
-    if (top !== undefined && bottom !== undefined) return finiteNumber(top / bottom);
-  }
-  return readOneNumber(own.replaceAll("/", ""));
-}
-
-/**
- * One number's text: everything but digits, points, commas, minus signs and
- * the letter e left out ("₩1,234원" 1234, "5+3" 53, "(5)" 5, "0x10" 10,
- * "abc12def34" 12e34, "see 5" no number). A comma is the decimal mark before
- * its last one or two digits, the whole number before it grouped in threes
- * by points or by commas ("1,234,56" 1234.56, "1.234.567,89" 1234567.89,
- * "₩2,00" 2, "12,3456,78", "1,2,3" and "1.234,567,8" no number), or before
- * more digits after a whole number grouped by points ("1.234,567" 1234.567).
- * Otherwise every comma is left out and the rest read from its start as far
- * as it makes a number, its sign first ("1.234.567" 1.234, "1,234.567.8"
- * 1234.567, "1.2,345" 1.2345, "1,2345" 12345, "1-2" 1, "5-" 5, "1e3" 1000,
- * "--5" no number).
- */
-function readOneNumber(text: string): number | undefined {
-  const kept = text.replace(/[^\d.,eE-]/gu, "");
-  const comma = kept.lastIndexOf(",");
-  if (comma >= 0) {
-    const sign = kept.startsWith("-") ? "-" : "";
-    const whole = kept.slice(sign.length, comma), fraction = kept.slice(comma + 1);
-    const decimal = () => Number(`${sign}${whole.replace(/[.,]/gu, "") || "0"}.${fraction}`);
-    if (/^\d{1,2}$/u.test(fraction)) return groupedInThrees(whole) ? decimal() : undefined;
-    if (/^\d+$/u.test(fraction) && whole.includes(".") && groupedInThrees(whole)) return decimal();
-  }
-  return finiteNumber(Number.parseFloat(kept.replaceAll(",", "")));
-}
-
-// Digits alone, or one to three digits then groups of three, all parted by points or all by commas.
-function groupedInThrees(whole: string) {
-  if (!/[.,]/u.test(whole)) return /^\d*$/u.test(whole);
-  return /^\d{1,3}(?:\.\d{3})+$/u.test(whole) || /^\d{1,3}(?:,\d{3})+$/u.test(whole);
-}
-
-function finiteNumber(number: number) {
-  return Number.isFinite(number) ? number : undefined;
+export function readTypedNumber(text: string, grouped = false): number | null | undefined {
+  const marks = writtenNumberMarks();
+  return readWrittenNumber(text, (number) => marks.decimalComma && (grouped && !/,|(?<!\d)0+\./u.test(number) || commaIsDecimal(number, marks)));
 }

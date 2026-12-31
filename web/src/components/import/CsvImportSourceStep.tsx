@@ -31,8 +31,10 @@ export function CsvImportSourceStep({
   /**
    * The database rows join, named once chosen, and how to choose it unless it
    * is fixed; one of a database's several sources after that database's name.
+   * Left out for the database a window opened to fill, its start panel's: it
+   * stands on the page behind, with no place to choose.
    */
-  database: { label: string; holder?: string; onOpen?: (field: HTMLElement) => void };
+  database?: { label: string; holder?: string; onOpen?: (field: HTMLElement) => void };
   canMap: boolean;
   onMap(): void;
 }) {
@@ -83,10 +85,10 @@ export function CsvImportSourceStep({
             </div>
           </>
         ) : null}
-        <div className={styles.label}>{t("importDialog:csvWindow.location")}</div>
+        {method === "new" || database ? <div className={styles.label}>{t("importDialog:csvWindow.location")}</div> : null}
         {method === "new" ? (
           <ImportPlaceButton data-csv-place="true" label={place.label} isPrivate={place.isPrivate} emoji={place.emoji} teamspace={place.teamspace} onClick={(event) => place.onOpen(event.currentTarget)} />
-        ) : (
+        ) : database ? (
           <button type="button" className={sourceStyles.place} data-empty={database.label ? undefined : "true"}
             aria-haspopup={database.onOpen ? "dialog" : undefined} disabled={!database.onOpen}
             data-csv-database="true" onClick={(event) => database.onOpen?.(event.currentTarget)}>
@@ -101,7 +103,7 @@ export function CsvImportSourceStep({
             {/* Its ⇕ stays while it is fixed, dimmed with it. */}
             <ChevronUpDown size="small" aria-hidden="true" />
           </button>
-        )}
+        ) : null}
       </div>
       <div className={styles.foot}>
         <button type="button" className={styles.primary} disabled={!canMap} data-csv-map="true" onClick={onMap}>

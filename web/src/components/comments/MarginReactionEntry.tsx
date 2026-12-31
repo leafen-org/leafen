@@ -8,16 +8,17 @@ import type { useCommentsPanelController } from "./useCommentsPanelController";
  * A discussion begun by a reaction to words stands in a wide page's margin as
  * its reactions' chips, in the cards' order, 12px under where a card on the
  * words would stand.
- * Hovered, it offers another reaction and resolving, and keeps
- * offering them while the picker its "+" opened is open; a chip pressed takes the
- * person's reaction back or gives it.
+ * At rest a press on it only opens it, whoever gave the reaction: it steps
+ * 20px toward the text, its words darken, and it offers another reaction and
+ * resolving, until a press lands elsewhere. Open, a chip pressed takes the
+ * person's reaction back or gives it. A press at rest took it back, and with
+ * it the discussion, from someone who meant to see who had given it.
  *
- * Its words pressed open it as a card's open: it stands level with them,
- * 20px toward the text, offering the reaction and resolving until a press
- * lands elsewhere. Open, the last reaction taken back leaves the words a new
- * comment's field under them (`onLastTakenBack`).
+ * Its words pressed open it the same way, level with them. Opened from them,
+ * the last reaction taken back leaves the words a new comment's field under
+ * them (`onLastTakenBack`).
  */
-export function MarginReactionEntry({ thread, controller, userId, canComment, top, open = false, entryRef, onLastTakenBack }: {
+export function MarginReactionEntry({ thread, controller, userId, canComment, top, open = false, entryRef, onOpen, onLastTakenBack }: {
   thread: NativeComment;
   controller: ReturnType<typeof useCommentsPanelController>;
   userId: string;
@@ -25,14 +26,17 @@ export function MarginReactionEntry({ thread, controller, userId, canComment, to
   top: number | undefined;
   open?: boolean;
   entryRef?: Ref<HTMLDivElement>;
+  /** A chip pressed at rest. */
+  onOpen: (thread: NativeComment) => void;
   onLastTakenBack?: (thread: NativeComment) => void;
 }) {
   const picker = useReactionPicker((emoji) => controller.react(thread, emoji, true),
     { workspaceId: thread.workspaceId, pageId: thread.pageId });
   const toggle = (emoji: string, reacted: boolean) => {
+    if (!open) { onOpen(thread); return; }
     const left = thread.reactions.reduce((count, reaction) => count + reaction.userIds.length, 0);
     controller.react(thread, emoji, reacted);
-    if (open && !reacted && left <= 1 && (controller.repliesByParent.get(thread.id)?.length ?? 0) === 0) onLastTakenBack?.(thread);
+    if (!reacted && left <= 1 && (controller.repliesByParent.get(thread.id)?.length ?? 0) === 0) onLastTakenBack?.(thread);
   };
   // Open, a chip pressed leaves the caret in the text it was opened from.
   const keepCaret = (event: MouseEvent) => {

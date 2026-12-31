@@ -91,6 +91,7 @@ var mcpNotionAnswerFields = map[string]mcpNotionAnswer{
 		"path", "verification", "page_last_edited_at"}, Leafen: map[string]string{
 		"workspace_id": "the workspace, on a connection reaching several",
 		"font":         "the page's font",
+		"notice":       "that words on the page were imported from outside, so they are someone else's, and what is sent outside after waits for the person's yes",
 		"truncated":    "that the text stops where its blocks go on", "blocks": "the page's blocks, when include_blocks asks",
 		"blocks_next_cursor": "where the page's blocks go on",
 		"more":               "what more_ids named, as an agent reading a database's rows called once a row, about sixty times (2026-12-22)",
@@ -132,6 +133,8 @@ var mcpNotionAnswerFields = map[string]mcpNotionAnswer{
 		"charset": "how the letters of a text not in UTF-8 were written, read into content as the person's screens read the file: an agent knows what it got (2026-12-13: one in Korean CP949 failed with no word of why)",
 	}},
 	"notion-get-file-download-urls": {Fields: []string{"files", "unresolved"}},
+	// The file itself, with no fields beside it.
+	"notion-get-file-content": {},
 	"notion-get-async-task": {Fields: []string{"object", "id", "status", "created_time", "poll_after_seconds", "operation",
 		"phase", "result", "error"}},
 	"notion-get-version-changes": {Fields: []string{"type", "url", "start_time", "end_time", "authors", "changes",

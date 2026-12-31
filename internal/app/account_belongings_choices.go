@@ -30,9 +30,9 @@ import (
 // themselves, while it let in anyone with an account (cameAlone): its members
 // are the company's people, and no one of the company said it of them.
 //
-// Someone a service's administrators made a guest there, or one of the
-// company made one of an organization, isn't among them: that is a word on
-// them.
+// Someone a service's administrators made a guest there, or the company made
+// one of its organization (guest_words.go), isn't among them: that is a word
+// on them.
 
 // administratorAccountBelongingsMost is how many of each kind one answer
 // names, and how many accounts one choice takes.
@@ -129,7 +129,7 @@ func accountsUnplacedBy(ctx context.Context, app core.App, standings askStanding
 	if err := app.DB().NewQuery(`SELECT [[person]].[[email]], [[person]].[[name]], [[person]].[[profile_avatar]] AS [[avatar]],
 			[[state]].[[status]], [[person]].[[created]] AS [[created_at]],
 			` + madeByAdministratorSQL(id) + ` AS [[by_administrator]], ` + madeByCompanyLoginSQL(id) + ` AS [[by_company_login]],
-			COALESCE((SELECT ` + accountNameSQL("maker") + ` FROM {{` + administratorAccountAuditTable + `}} [[made_line]] JOIN {{users}} [[maker]] ON [[maker]].[[id]] = [[made_line]].[[actor_id]]
+			COALESCE((SELECT ` + accountNameOrEmailSQL("maker") + ` FROM {{` + administratorAccountAuditTable + `}} [[made_line]] JOIN {{users}} [[maker]] ON [[maker]].[[id]] = [[made_line]].[[actor_id]]
 				WHERE [[made_line]].[[target_user_id]] = ` + id + ` AND [[made_line]].[[action]] = 'create' LIMIT 1), '') AS [[made_by]],
 			COALESCE((SELECT [[first]].[[method]] FROM {{leafen_auth_audit_events}} [[first]] WHERE [[first]].[[owner_id]] = ` + id + `
 				AND [[first]].[[outcome]] = 'success' ORDER BY [[first]].[[occurred_at]], [[first]].[[id]] LIMIT 1), '') AS [[first_login]],
@@ -143,10 +143,6 @@ func accountsUnplacedBy(ctx context.Context, app core.App, standings askStanding
 			AND NOT EXISTS (SELECT 1 FROM {{leafen_account_joins}} [[invited]] WHERE [[invited]].[[user_id]] = ` + id + `
 				AND [[invited]].[[kind]] IN ('` + accountJoinPageEmail + `', '` + accountJoinPageLink + `', '` + accountJoinServiceEmail + `', '` + accountJoinServiceLink + `')))
 		ORDER BY lower([[person]].[[email]]), ` + id).WithContext(ctx).All(&rows); err != nil {
-		return nil, false, err
-	}
-	made, err := madeGuestsByCompany(ctx, app, standings)
-	if err != nil {
 		return nil, false, err
 	}
 	known = true
@@ -185,7 +181,7 @@ func accountsUnplacedBy(ctx context.Context, app core.App, standings askStanding
 			return nil, false, err
 		}
 		for index, row := range page {
-			if guests[row.ID] && !placed[index].guest(false, said) && (row.meanwhile() || !made[row.ID]) {
+			if guests[row.ID] && !placed[index].guest(false, said) {
 				unplaced = append(unplaced, row)
 			}
 		}

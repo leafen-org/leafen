@@ -18,7 +18,7 @@ export function StatusGroupLabel({ stage, color, label }: { stage: StatusStage; 
   const Mark = MARKS[stage];
   return (
     <span className={styles.label} style={{ "--status-group-color": accent(color) } as CSSProperties} data-status-group={stage}>
-      <Mark size="regular" aria-hidden="true" />
+      <Mark size="regular" aria-hidden="true" data-status-mark="" />
       <span className={styles.name}>{label}</span>
     </span>
   );

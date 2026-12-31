@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "Изход от всички акаунти",
+  "logOutAllStillIn": "Все още с активен вход: {{accounts}}",
   "settings": "Настройки",
   "memberCount_one": "{{count}} член",
   "memberCount_other": "{{count}} членове",
@@ -267,7 +268,6 @@
   "moreMenu": "Още",
   "moreMenuTip": "Библиотека, Кошче, още…",
   "phoneTabBar": "Навигация",
-  "phoneMembers": "Членове",
   "phoneSettings": "Известия и настройки",
   "manualOrderConfirm": "Да се използва ли ръчно подреждане вместо това?",
   "manualOrderConfirmDetail": "Ръчното подреждане, което преди сте задали в {{section}}, ще бъде премахнато.",

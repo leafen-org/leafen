@@ -1,0 +1,63 @@
+/* A guest invite link still usable: its role, end and who it is for over its
+   pages, "링크 끄기" at its end. */
+.link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-size: 13px;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.text > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Who it is for and how long stand whole, on a second line where one is too narrow. */
+.text > span:first-child {
+  white-space: normal;
+}
+
+.pages {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+/* A link that lets no one in now: its words go quiet, and why stands whole under them. */
+.link[data-stopped] .text > span:first-child {
+  color: var(--text-secondary);
+}
+
+.text > .stopped {
+  color: var(--text-default);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: normal;
+}
+
+.off {
+  flex: none;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--button-outline);
+  border-radius: 6px;
+  color: var(--text-default);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.off:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.off:disabled {
+  opacity: 0.5;
+}

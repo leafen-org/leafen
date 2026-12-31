@@ -12,6 +12,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
 	"leafen.org/leafen/internal/datafiles"
+	"leafen.org/leafen/internal/keptroom"
 )
 
 // Checkpoints mostly off the write path (2026-10-22, measured on a page of
@@ -35,8 +36,10 @@ import (
 const (
 	walCheckpointLook = 250 * time.Millisecond
 	// walFinishPages is the log's length from which the write connection
-	// finishes a checkpoint so that the log starts over.
+	// finishes a checkpoint so that the log starts over, and walFinishShort on a
+	// disk with little room, which so long a log would fill (keptroom.Short).
 	walFinishPages = 12000
+	walFinishShort = 1000
 	// walRestartPages is the log's length from which the write connection
 	// waits a moment for readers to leave it, and walRestartWait how long.
 	walRestartPages = 20000
@@ -102,7 +105,8 @@ func checkpointWAL(ctx context.Context, app core.App) {
 		// copied.
 		logged := 0
 		// dropped read: upkeep only; unread, this file's checkpoint waits for its next turn
-		if err := side.QueryRow(`PRAGMA wal_checkpoint(PASSIVE)`).Scan(new(int), &logged, new(int)); err != nil || logged < walFinishPages {
+		if err := side.QueryRow(`PRAGMA wal_checkpoint(PASSIVE)`).Scan(new(int), &logged, new(int)); err != nil || logged < walFinishShort ||
+			logged < walFinishPages && !keptroom.Short() {
 			continue
 		}
 		pages, err := finishWALCheckpoint(ctx, app, time.Since(waited) >= walRestartAgain)

@@ -27,6 +27,7 @@ type notionImportPresentation struct {
 	Icon     json.RawMessage `json:"icon,omitempty"`
 	Cover    json.RawMessage `json:"cover,omitempty"`
 	Archived bool            `json:"archived,omitempty"`
+	Locked   bool            `json:"locked,omitempty"`
 	// Description is a database's description as plain text.
 	Description string `json:"description,omitempty"`
 	// TitleSpans and DescriptionSpans are a database's name and description
@@ -44,11 +45,12 @@ type notionImportPresentation struct {
 
 // notionImportObjectPresentation is what a Notion page or database carries
 // that its source keeps: its icon, its cover when asked, whether it is
-// archived and a database's description (notionImportDatabaseSourceText).
+// archived or locked and a database's description (notionImportDatabaseSourceText).
 func notionImportObjectPresentation(object notionProviderObject, withCover bool) notionImportPresentation {
 	presentation := notionImportPresentation{
 		Icon:     notionImportPresentationValue(object.Icon, "emoji", "external", nativeIconType),
 		Archived: object.Object == "page" && object.IsArchived,
+		Locked:   object.IsLocked,
 	}
 	if withCover {
 		presentation.Cover = notionImportPresentationValue(object.Cover, "external")
@@ -84,7 +86,7 @@ func notionImportObjectPresentation(object notionProviderObject, withCover bool)
 // encodeNotionImportPresentation is a source's text for its presentation,
 // "" for none.
 func encodeNotionImportPresentation(presentation notionImportPresentation) string {
-	if !presentation.NotGiven && presentation.Icon == nil && presentation.Cover == nil && !presentation.Archived && presentation.Description == "" &&
+	if !presentation.NotGiven && presentation.Icon == nil && presentation.Cover == nil && !presentation.Archived && !presentation.Locked && presentation.Description == "" &&
 		len(presentation.TitleSpans) == 0 && presentation.Anchor == "" && presentation.History == nil && !presentation.Wiki {
 		return ""
 	}
@@ -137,11 +139,12 @@ func decodeNotionImportPresentation(text string) (notionPagePresentationRequest,
 }
 
 // applyNotionImportPagePresentation sets a new page's stored icon and cover,
-// and archives it, by the person importing it, when Notion has it archived.
+// locks it where it was locked (notion_import_row_cover.go), and archives it,
+// by the person importing it, when Notion has it archived.
 func applyNotionImportPagePresentation(page *core.Record, text, importerID string) {
-	stored := notionImportPresentation{}
-	if strings.HasPrefix(text, notionPresentationSourcePrefix) &&
-		json.Unmarshal([]byte(strings.TrimPrefix(text, notionPresentationSourcePrefix)), &stored) == nil && stored.Archived {
+	stored := decodeNotionImportStoredPresentation(text)
+	page.Set("is_locked", stored.Locked)
+	if stored.Archived {
 		applyPageArchiveState(page, true, importerID, time.Now().UTC().Format(time.RFC3339Nano))
 	}
 	presentation, ok := decodeNotionImportPresentation(text)
@@ -421,49 +424,6 @@ func applyNotionImportPageFiles(app core.App, page *core.Record, jobID, workspac
 		applyPageCover(page, &cover, nil)
 	}
 	return icon != "" || cover != "", nil
-}
-
-// notionImportRowIconKey carries a row's directly stored icon, and
-// notionImportRowArchivedKey whether Notion has the row archived, among its
-// staged values; no property source ID has either form.
-const (
-	notionImportRowIconKey     = "leafen:row-icon"
-	notionImportRowArchivedKey = "leafen:row-archived"
-)
-
-// notionImportRowArchived takes the archive mark out of a row's staged
-// values and reports it.
-func notionImportRowArchived(values map[string]notionDatabaseRowValuePlan) bool {
-	_, archived := values[notionImportRowArchivedKey]
-	delete(values, notionImportRowArchivedKey)
-	return archived
-}
-
-// notionImportRowIcon returns the icon an imported row takes: a copied hosted
-// image, or the icon Leafen stores directly (its cover: notion_import_row_cover.go).
-func notionImportRowIcon(
-	app core.App, job storedJob, rowSourceID string, values map[string]notionDatabaseRowValuePlan,
-) (string, string, error) {
-	icon, iconType := "", ""
-	if stored, found := values[notionImportRowIconKey]; found {
-		delete(values, notionImportRowIconKey)
-		encoded, err := json.Marshal(stored.Value)
-		if err != nil {
-			return "", "", err
-		}
-		if presentation, err := notionPagePresentation(encoded, nil); err == nil && presentation.Icon != nil &&
-			presentation.IconType != nil && !presentation.IconManaged && !presentation.IconCustomEmoji {
-			icon, iconType = *presentation.Icon, *presentation.IconType
-		}
-	}
-	fileID, err := notionImportCopiedPresentationFile(app, job.ID, job.WorkspaceID, rowSourceID+notionPresentationPageIcon)
-	if err != nil {
-		return "", "", err
-	}
-	if fileID != "" {
-		icon, iconType = fileID, "image"
-	}
-	return icon, iconType, nil
 }
 
 // notionImportNameSpans is the formatting of a Notion database's name or

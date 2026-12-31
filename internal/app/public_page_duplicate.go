@@ -61,7 +61,7 @@ func startPublicPageDuplicate(event *core.RequestEvent) error {
 	}
 	admission, err := admitPageDuplicationWith(event.App, pageDuplicationFromApp, user.Id, input.PageID, pageDuplicationInput{
 		RequestID: input.RequestID, DestinationWorkspaceID: input.WorkspaceID,
-	}, "", authority.AuthorityID, "", false)
+	}, "", authority.AuthorityID, "", false, 0)
 	if errors.Is(err, errPageDuplicationNotFound) {
 		// The site doesn't let its visitors duplicate the page (publicPageDuplicationOpen).
 		err = errors.Join(err, publicSiteDuplicateMissing(slug))
@@ -128,7 +128,26 @@ func publicPageDuplicationOpen(app core.App, linkID, pageID string) error {
 	if err != nil {
 		return err
 	}
-	return publicDatabaseAloneCopyOpen(app, linkID, pageID)
+	// Up, the site shows nothing all the same while its page is in the trash,
+	// publishing is turned off, or the database it publishes alone is gone.
+	sites, err := loadPublicSiteAuthorities(app, `[[link]].[[id]] = {:link}`, dbx.Params{"link": linkID})
+	if err != nil {
+		return err
+	}
+	if len(sites) != 1 {
+		return errPageDuplicationNotFound
+	}
+	if _, err := authorizePublicVisibilityPages(app, sites[0], nil); errors.Is(err, errPublicVisibilityNotFound) {
+		return errPageDuplicationNotFound
+	} else if err != nil {
+		return err
+	}
+	if trashed, err := loadPageTrashEffects(app, []string{pageID}); err != nil {
+		return err
+	} else if len(trashed) > 0 {
+		return errPageDuplicationNotFound
+	}
+	return nil
 }
 
 // publicPageDuplicationChildSQL keeps a visitor's copy to the pages the site
@@ -143,8 +162,9 @@ func publicPageDuplicationChildSQL(job storedPageDuplicationJob) (string, dbx.Pa
 }
 
 // sourceReadable checks the person may still read the pages the copy reads:
-// for a visitor's copy, the site still lets them; for a copy into another
-// workspace, the page it copies.
+// for a visitor's copy, the site still lets them; for any other, the page it
+// copies, which may be closed to them while the copy runs
+// (page_duplication_closed.go).
 func (job storedPageDuplicationJob) sourceReadable(app core.App) error {
 	if job.SourcePublicLinkID != "" {
 		if err := publicPageDuplicationOpen(app, job.SourcePublicLinkID, job.SourceRootPageID); err != nil {
@@ -152,11 +172,13 @@ func (job storedPageDuplicationJob) sourceReadable(app core.App) error {
 		}
 		return nil
 	}
-	// A copy into another workspace still reads its page, a guest by its shares (page_duplication_guest.go).
-	if job.crossWorkspace() {
-		if _, err := authorizePage(app, job.ActorID, job.SourceRootPageID, permissionWorkspaceRead); err != nil {
-			return refusedUnlessStorage(errPageDuplicationConflict, err)
-		}
+	// A guest reads it by its shares (page_duplication_guest.go).
+	left, err := copyUnreadablePages(app, job.ActorID, job.sourceWorkspace(), []string{job.SourceRootPageID})
+	if err != nil {
+		return err
+	}
+	if len(left) > 0 {
+		return errPageDuplicationConflict
 	}
 	return nil
 }

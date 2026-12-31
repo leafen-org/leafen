@@ -21,14 +21,19 @@ import { onTypedDraftsDiscarded, rowValueRecord, typedField, type TypedField } f
 
 type Held = { rowId: string; propertyId: string; field: TypedField; hostPageId: string; value: DatabaseRowPageValue; base: DatabaseRowPageValue | null;
   /** Its field said what it was typed on, at each key: none of the typing is in what comes from elsewhere (mergeTitleValues). */
-  said: boolean; answers: Array<(saved: boolean) => void>; go?: () => void };
+  said: boolean; answers: Array<(saved: boolean) => void>; go?: () => void;
+  /** With letters an input method still makes in it, which wait for their end: kept on the device alone (keepMadeRowValue). */
+  made?: TypedRowValue };
 const held = new Map<string, Held>();
+// What keeps the letters an input method makes in a value nothing else typed is held of, by its record.
+const making = new Map<string, TypedField>();
 // How often a value began to be held on each page: a read of the page begun before one doesn't hold it, sent and answered since or not.
 const heldTimes = new Map<string, number>();
 // Discarded with what the device kept typed, each held value is given up, its edit unwound.
 onTypedDraftsDiscarded(() => {
   const given = [...held.values()];
   held.clear();
+  making.clear();
   for (const entry of given) for (const answer of entry.answers.splice(0)) answer(false);
   letGo();
 });
@@ -101,10 +106,12 @@ export type TypedRowValue = { rowId: string; propertyId: string; value: Database
  */
 export function holdTypedRowValue(typed: TypedRowValue, send: (value: DatabaseRowPageValue, base: DatabaseRowPageValue | null, said: boolean) => Promise<boolean>): Promise<boolean> {
   const { rowId, propertyId } = typed, key = rowValueRecord(rowId, propertyId), before = held.get(key);
-  const entry: Held = before ?? { rowId, propertyId, field: typedField(), hostPageId: typed.hostPageId, value: typed.value,
+  const entry: Held = before ?? { rowId, propertyId, field: making.get(key) ?? typedField(), hostPageId: typed.hostPageId, value: typed.value,
     base: wordsBase(typed.value.type, typed.typedOn ? rowValueOf(typed.value.type, typed.typedOn) : typed.before), said: true, answers: [] };
   const value = entry.value = before && typed.typedOn ? typedOver(rowValueOf(typed.value.type, typed.typedOn), typed.value, before.value, true) : typed.value;
   entry.said &&= Boolean(typed.typedOn);
+  making.delete(key);
+  delete entry.made;
   if (!before) heldTimes.set(typed.hostPageId, typedRowValuesHeldOn(typed.hostPageId) + 1);
   held.set(key, entry);
   return new Promise<boolean>((answer) => {
@@ -115,14 +122,40 @@ export function holdTypedRowValue(typed: TypedRowValue, send: (value: DatabaseRo
       held.delete(key);
       const answers = entry.answers.splice(0), saved = went();
       letGo();
+      // Letters still being made since are typed on what went now.
+      if (entry.made) keepMadeRowValue(entry.made);
       void saved.then((ok) => { for (const settle of answers.reverse()) settle(ok); });
     };
     entry.go = () => end(() => entry.field.send(() => send(entry.value, entry.base, entry.said).catch(() => false)));
-    const goes = entry.field.key({ recordKey: key, kind: "rowValue", hostPageId: typed.hostPageId, row: { rowId, propertyId, type: value.type },
-      value: { title: typeof value.value === "string" ? value.value : "", ...(value.spans?.length ? { spans: value.spans.map((span) => ({ ...span })) } : {}) },
-      base: entry.base }, entry.go);
+    const goes = entry.field.key(keptValue(typed, value, entry.base), entry.go);
     if (!goes) end(() => Promise.resolve(true));
   });
+}
+
+// A row's value as this device keeps it, over the value it is typed on.
+function keptValue({ rowId, propertyId, hostPageId }: TypedRowValue, value: DatabaseRowPageValue, base: DatabaseRowPageValue | null) {
+  return { recordKey: rowValueRecord(rowId, propertyId), kind: "rowValue" as const, hostPageId, row: { rowId, propertyId, type: value.type },
+    value: { title: typeof value.value === "string" ? value.value : "", ...(value.spans?.length ? { spans: value.spans.map((span) => ({ ...span })) } : {}) }, base };
+}
+
+/**
+ * Keeps a row's value on this device as it stands with letters an input method still makes in it, at each of them: what
+ * is sent waits for their end, or for the page to go (composedWordsGo.ts), and a browser killed or a phone's app ended
+ * before either lost the word's last syllable. Over the value typed and held before them, which goes as it would without
+ * them; the letters then stand on that. One said to be the value it is typed on has none: what was kept of them goes.
+ */
+export function keepMadeRowValue(typed: TypedRowValue) {
+  const key = rowValueRecord(typed.rowId, typed.propertyId), entry = held.get(key), on = typed.typedOn ? rowValueOf(typed.value.type, typed.typedOn) : null;
+  const none = on !== null && sameWritten(on, typed.value);
+  if (entry) {
+    entry.made = none ? undefined : typed;
+    entry.field.made(keptValue(typed, none || !on ? entry.value : typedOver(on, typed.value, entry.value, true), entry.base));
+    return;
+  }
+  const field = making.get(key) ?? typedField();
+  if (none) { making.delete(key); field.sent(); return; }
+  making.set(key, field);
+  field.made(keptValue(typed, typed.value, wordsBase(typed.value.type, on ?? typed.before)));
 }
 
 // The value a title or a text was typed on, which its write goes over; none for any other value, which goes as typed.

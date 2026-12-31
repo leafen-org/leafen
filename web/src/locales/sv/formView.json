@@ -187,6 +187,10 @@
   "heldFormTitle": "Det här formuläret kan inte ta emot svar just nu.",
   "heldFormBody": "Det öppnas automatiskt när en pågående ändring i dess databas är klar.",
   "heldNotSent": "Det gick inte att skicka ditt svar just nu. Allt du skrev finns kvar här, så skicka det igen om en stund.",
+  "movedFormTitle": "Det här formuläret har flyttats till en annan server.",
+  "movedFormBody": "Det tar nu emot svar på {{host}}.",
+  "movedFormAsk": "Fråga den som skapade formuläret om dess nya adress.",
+  "movedFormOpen": "Öppna på den nya servern",
   "closedFormTitle": "Formuläret är inte längre öppet eller har raderats.",
   "closedFormBody": "Om något verkar fel, fråga personen som äger formuläret.",
   "invalidAnswer": {

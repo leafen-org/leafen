@@ -56,6 +56,12 @@ Linux; "Option" is Alt on Windows and Linux.
 | **Previous page** in a database page's peek | Control+Shift+K | Ctrl+Shift+K |
 | **Next page** in a database page's peek | Control+Shift+J | Ctrl+Shift+J |
 
+**Find in current page** also replaces: ⇄ in its box opens **Replace with…**,
+with **Replace** for the match it is on and **Replace all**, which one Cmd+Z
+(Ctrl+Z) takes back whole. It replaces words in the page's own blocks, their
+formatting and comments kept; a match in the page's title, a database or a
+synced block of another page is found and left as it is.
+
 ## Writing
 
 | Action | Mac | Windows and Linux |

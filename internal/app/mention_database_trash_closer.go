@@ -18,7 +18,7 @@ func trashedDatabasesClosed(app core.App, closes searchMentionCloser) searchMent
 	trashed := map[string]bool{}
 	return func(mention, targetID string) mentionReach {
 		reach := closes(mention, targetID)
-		if reach != mentionOpens || mention != "database" {
+		if !reach.opens() || mention != "database" {
 			return reach
 		}
 		inTrash, known := trashed[targetID]

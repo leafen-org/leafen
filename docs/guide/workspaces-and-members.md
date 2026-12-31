@@ -112,6 +112,12 @@ organization's security, audit log, key policies and admin roles stay with the
 organization's owner and the admin roles it gives. Anyone else leaves from
 their own row's menu, **Leave workspace**.
 
+A member made a **Restricted member** stays in the default teamspaces, which
+they were in as everyone in the workspace is, until someone takes them out
+under **Members** in **Teamspace settings**; the other open teamspaces close to
+them. Someone invited as a restricted member is in no teamspace until they are
+added to it.
+
 ## Adding members
 
 The workspace owner adds members directly. By default another member may add
@@ -185,7 +191,16 @@ lets it in there. Any of those links opened again, logged in to that account,
 opens its workspace.
 
 **Groups** (Settings › **People** › **Groups** › **Create group**) gather
-members, so that a page or a teamspace can be given to the group at once.
+members, so that a page or a teamspace can be given to the group at once. Any
+member but a restricted one makes them. A group a member makes is theirs: they
+are in it as its **Group owner**, and rename it, add and remove people and
+delete it, that group and no other. A group a workspace owner makes has no
+owner, and only workspace owners change it. **Group type** tells the two
+apart, as **User-managed** and **Admin-managed**. Workspace owners change every
+group, and choose who owns one in the group's **Members**: a person's
+**⋯** › **Make group owner**, or **Remove as group owner**. Whatever is shared
+with a group opens to whoever its owners add, so look at the group's type
+before you share something kept to a few.
 
 **Company groups** are there too, by themselves: the groups the company's
 directory sends over SCIM, its people's logins fill, or a server administrator
@@ -279,7 +294,8 @@ teamspace** and **Archive teamspace**.
   **Leave teamspace** and **Archive teamspace**.
 - **Members** — **Add members**, and each member's role: **Teamspace owner**
   (edits its settings and has full access to its pages) or **Teamspace
-  member**. A teamspace keeps at least one owner.
+  member**. A teamspace keeps at least one owner. A request to join comes to
+  the owners' Inbox too, where **Approve** and **Decline** answer it.
 - **Security** — **Who can invite or remove teamspace members**, **Who can
   edit teamspace sidebar**, its **Invite link**, and **Page security**:
   **Disable publishing sites, forms, and public links**, **Disable guests**
@@ -299,6 +315,19 @@ that reads **Active**, and restore it there. Restoring needs a default
 teamspace that isn't archived: with none, an open teamspace comes back as the
 default, and any other waits until another is chosen in **Default teamspaces**
 (made first with **New teamspace** if there is none).
+
+An archived teamspace's pages stay open to whoever could open them, with the
+access they had: its members and, where **Everyone else in** the workspace had
+access, the rest of the workspace, by a link or in search, under a band that
+says the teamspace is archived. A restricted member who isn't in it, and a
+guest, open only those shared with them. To close them to the rest of the
+workspace, make the teamspace **Private** before you archive it.
+
+A teamspace archived by an earlier version of Leafen, which closed its pages
+to everyone not in it, stays closed when you update. Its owners and the
+workspace's owner see a card at the foot of the sidebar that asks, of each
+one, whether to **Open again** or **Keep closed**; until someone chooses, it
+stays closed.
 
 ## Names, limits and defaults
 

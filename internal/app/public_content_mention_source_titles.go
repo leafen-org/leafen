@@ -32,10 +32,10 @@ func publicMentionedDatabasesAsRead(
 	}
 	sources := map[string][]databaseSourceTitle{}
 	for target, database := range databases {
-		database.Title = oneMarkPerMention(titles[target])
+		database.Title = titles[target]
 		databases[target] = database
 		for _, title := range named[target] {
-			sources[target] = append(sources[target], databaseSourceTitle{Title: oneMarkPerMention(title.Title), Linked: title.Linked})
+			sources[target] = append(sources[target], databaseSourceTitle{Title: title.Title, Linked: title.Linked})
 		}
 	}
 	return sources, nil

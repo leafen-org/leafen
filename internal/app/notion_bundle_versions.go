@@ -4,7 +4,10 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"maps"
 	"net/url"
+	"slices"
+	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -15,7 +18,10 @@ import (
 // and row's last edit time. A tool's next bundle is all new to Leafen, so
 // every edit time is the import's; the transport shows instead the time an
 // object's content was first seen as it is, so what the tool didn't change
-// keeps its time and what people changed in Leafen since stays.
+// keeps its time and what people changed in Leafen since stays. What several
+// answers give in forms of their own has one version whichever gives it, or
+// one for each form: kept as one, each form replaced the other's, and all of
+// it read as changed in every bundle.
 
 type notionBundleVersion struct {
 	ObjectID    string `db:"object_id"`
@@ -28,10 +34,9 @@ type notionBundleVersion struct {
 func (ids notionBundleIDs) versions(value any) error {
 	objects := map[string]map[string]any{}
 	notionBundleObjects(value, func(object map[string]any) {
-		id, _ := object["id"].(string)
 		edited, _ := object["last_edited_time"].(string)
-		if id != "" && edited != "" && (object["object"] == "page" || object["object"] == "block") {
-			objects[id] = object
+		if key := notionBundleVersionKey(object); key != "" && edited != "" {
+			objects[key] = object
 		}
 	})
 	if len(objects) == 0 {
@@ -39,9 +44,9 @@ func (ids notionBundleIDs) versions(value any) error {
 	}
 	keys := make([]string, 0, len(objects))
 	hashes := make(map[string]string, len(objects))
-	for id, object := range objects {
-		keys = append(keys, id)
-		hashes[id] = ids.contentHash(object)
+	for key, object := range objects {
+		keys = append(keys, key)
+		hashes[key] = ids.contentHash(object)
 	}
 	stored := map[string]notionBundleVersion{}
 	err := notionBundleIDBatch(keys, func(placeholders string, params dbx.Params) error {
@@ -61,20 +66,44 @@ func (ids notionBundleIDs) versions(value any) error {
 	if err != nil {
 		return err
 	}
-	for id, object := range objects {
-		if seen, found := stored[id]; found && seen.ContentHash == hashes[id] {
+	for key, object := range objects {
+		if seen, found := stored[key]; found && seen.ContentHash == hashes[key] {
 			object["last_edited_time"] = seen.Edited
 			continue
 		}
 		if _, err := ids.app.DB().NewQuery(`
 			INSERT OR REPLACE INTO {{leafen_bundle_import_versions}} ([[connection_id]], [[object_id]], [[content_hash]], [[edited]])
 			VALUES ({:connection}, {:object}, {:hash}, {:edited})
-		`).Bind(dbx.Params{"connection": ids.connectionID, "object": id, "hash": hashes[id],
+		`).Bind(dbx.Params{"connection": ids.connectionID, "object": key, "hash": hashes[key],
 			"edited": object["last_edited_time"]}).Execute(); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// notionBundleVersionKey names an object's version: a page's and a block's by
+// their ID, but for the block a page is in its parent, which has the page's
+// ID. A database and a data source are each answer's form of one apart: the
+// search, the older version and the newer one give it with other fields.
+func notionBundleVersionKey(object map[string]any) string {
+	id, _ := object["id"].(string)
+	if id == "" {
+		return ""
+	}
+	switch kind, _ := object["object"].(string); kind {
+	case "page":
+		return id
+	case "block":
+		if object["type"] == "child_page" {
+			return "block:" + id
+		}
+		return id
+	case "database", "data_source":
+		digest := sha256.Sum256([]byte(strings.Join(slices.Sorted(maps.Keys(object)), "\x00")))
+		return kind + ":" + id + ":" + hex.EncodeToString(digest[:4])
+	}
+	return ""
 }
 
 func notionBundleObjects(value any, visit func(map[string]any)) {
@@ -100,6 +129,12 @@ func (ids notionBundleIDs) contentHash(object map[string]any) string {
 		switch key {
 		case "last_edited_time", "created_time", "last_edited_by", "created_by", "url", "public_url", "request_id":
 			continue
+		case "parent":
+			// A row's names its data source in the newer version alone, and its
+			// database in both.
+			if parent, _ := child.(map[string]any); object["object"] == "page" && parent["database_id"] != nil {
+				child = parent["database_id"]
+			}
 		}
 		kept[key] = ids.stableContent(child)
 	}

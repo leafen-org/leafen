@@ -131,11 +131,10 @@
   inset-inline-start: 8px;
 }
 
-/* Grouped, the head the bar lies over is the joined group's, under its 37px
-   name and 8px in (LibraryTeamspaces.module.css .groupBody). */
+/* Grouped, the head the bar lies over is the joined group's, under its name
+   (LibraryTeamspaces.module.css .group). */
 .teamspaceAnchor[data-grouped="true"] .selectionBar {
-  top: 38px;
-  inset-inline-start: 16px;
+  top: 43px;
 }
 
 .selectionIcon {

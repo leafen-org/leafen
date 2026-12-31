@@ -14,9 +14,10 @@ import {
 
 /**
  * What it hangs from; `beside`, at the start side of a menu's row;
- * `whole`, shown whole however it was opened (useMovePopoverStyle), as a page block's move window (editor/PageBlockMoveDialog.tsx).
+ * `whole`, shown whole however it was opened (useMovePopoverStyle), as a page block's move window (editor/PageBlockMoveDialog.tsx);
+ * `under`, whole and never over it, but moved up into the window where the room under it falls short: a row's by ⌘⇧P.
  */
-export type MovePopoverAnchor = PopoverRect & { beside?: boolean; whole?: boolean };
+export type MovePopoverAnchor = PopoverRect & { beside?: boolean; whole?: boolean; under?: boolean };
 
 const MARGIN = 12;
 const GAP = 4;
@@ -53,7 +54,7 @@ export function useMovePopoverStyle(
   const place = usePopoverPlacement(popoverRef, anchor ? (size, viewport) => anchor.beside
     ? placeBeside(anchor, size, viewport, { margin: MARGIN, gap: 0, prefer: "left", cap: cap ?? viewport.height * WINDOW_SHARE })
     : placeAround(anchor, size, viewport, { margin: MARGIN, gap, minHeight: 120, cap: cap ?? viewport.height * WINDOW_SHARE,
-      whole: whole || anchor.whole === true },
+      whole: whole || anchor.whole === true || anchor.under === true, keepSide: anchor.under },
   ) : null, [anchor, contentKey, cap, whole], undefined, false);
   return anchor ? { position: "fixed", margin: 0, ...popoverPlacementStyle(place) } : undefined;
 }

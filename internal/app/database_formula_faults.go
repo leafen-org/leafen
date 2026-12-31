@@ -2,6 +2,7 @@ package app
 
 import (
 	"sort"
+	"strings"
 	"sync"
 )
 
@@ -52,6 +53,29 @@ func (context databaseQueryContext) formulaFaulty(dataSourceID, expression strin
 	}
 	faults.found[key] = faulty
 	return faulty
+}
+
+// givesPages is whether the value of a formula or rollup of a data source may
+// be or hold pages, as its type tells: a number, a text or a date holds none,
+// and one whose type isn't known may.
+func (context databaseQueryContext) givesPages(property storedDatabaseQueryProperty) bool {
+	faults := context.FormulaFaults
+	if faults == nil {
+		faults = newDatabaseFormulaFaults()
+	}
+	faults.mutex.Lock()
+	defer faults.mutex.Unlock()
+	kinds := context.formulaKinds(faults, property.DataSourceID)
+	index, found := kinds.byID[property.ID]
+	if !found {
+		return true
+	}
+	kind := kinds.of(index)
+	for strings.HasPrefix(kind, notionFormulaListPrefix) {
+		kind = notionFormulaItem(kind)
+	}
+	_, page := notionFormulaPageSource(kind)
+	return page || kind == "" || kind == "array"
 }
 
 // formulaKinds are the types of a source's properties as its formulas'

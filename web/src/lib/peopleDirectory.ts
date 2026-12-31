@@ -1,4 +1,5 @@
-import { closedMentionLabel, isClosedMentionText, isMissingMentionText, mentionClosedSince, namedMentionTitle } from "./closedMentions";
+import { mentionedCommentId } from "./blockAddress";
+import { closedMentionLabel, isClosedMentionText, isMissingMentionText, mentionClosedSince, mentionWordsAsRead, namedMentionTitle } from "./closedMentions";
 import { keepTitlePieces, type MentionTitlePieces } from "./mentionTitlePieces";
 import { markedMentionTitle, onMarkedMentionTitles } from "./markedMentionTitles";
 import { dataSourceMentionName, onDataSourceMentionNames } from "./dataSourceMentionNames";
@@ -130,13 +131,22 @@ export function addLookedUpPeople(maxEntries: number, people: PersonDirectoryEnt
  * Asks again for every person the directory knows: a guest's app, which reads
  * no list of people when it comes back, learns so of a name or a picture
  * changed while it was away, as a member's app does from the list it reads
- * again, and of an invitee whose account has proved their address since.
+ * again, and of an invitee whose account has proved their address since; and
+ * for everyone it asked about and couldn't name, who may share a page with
+ * the reader by now.
  */
 export function askAgainForPeopleShown() {
-  for (const person of peopleByUserId.values()) {
-    askedPeople.delete(person.userId);
-    askForPerson(person.userId);
-  }
+  for (const id of new Set([...peopleByUserId.keys(), ...askedPeople])) askAnew(id);
+}
+
+/** Asks again for those a search found whom the directory couldn't name before: picked, they read by the name they were found by. */
+export function askForPeopleFound(ids: readonly string[]) {
+  for (const id of ids) if (askedPeople.has(id) && !peopleByUserId.has(id)) askAnew(id);
+}
+
+function askAnew(id: string) {
+  askedPeople.delete(id);
+  askForPerson(id);
 }
 
 function assertBound(bound: number, label: string) {
@@ -398,6 +408,18 @@ export function withPersonDistinction(id: string, label: string) {
   return distinction ? `${label} — ${distinction}` : label;
 }
 
+/**
+ * The name a mention of a person is written with, which everyone who opens
+ * the page reads: an account without a name is shown by its address to some
+ * and not to others, so none is written (one invited by their address, with
+ * no account yet, is named by it).
+ */
+export function personMentionName(id: string, label: string) {
+  const person = peopleByUserId.get(id);
+  const name = person?.displayName?.trim() ?? "";
+  return person && !person.invitee && (!name || name === person.email?.trim()) ? unknownPersonLabel() : label;
+}
+
 /** The person's name as the directory knows it, or "" when it doesn't. */
 export function personName(id: string) {
   return id ? knownName(id) : "";
@@ -470,7 +492,8 @@ const UNWORDED_BLOCK_MENTION = "Untitled";
  * A mention of a block as it reads now: its page's title, " - " and the
  * block's words now, "제목 없음"
  * for a block without them; the words it was written with until the block
- * is read. One whose page is known by neither stays as it is (a published
+ * is read; one of a comment reads so with what the comment says to its
+ * reader. One whose page is known by neither stays as it is (a published
  * page's, which comes named so).
  */
 function withCurrentBlockMentionName<T extends { pageId?: string; blockId?: string; text?: string; unavailable?: boolean }>(span: T): T {
@@ -478,11 +501,28 @@ function withCurrentBlockMentionName<T extends { pageId?: string; blockId?: stri
   if (span.unavailable || isClosedMentionText(span.text)) return { ...span, unavailable: true, text: closedMentionLabel() };
   const read = span.pageId && span.blockId ? mentionedBlocks.get(mentionedBlockKey(span.pageId, span.blockId)) : undefined;
   const title = (span.pageId ? namedMentionTitle(span.pageId) ?? pageTitles.get(span.pageId) : undefined) ?? read?.title;
-  if (title === undefined) return span;
-  const written = span.text === UNWORDED_BLOCK_MENTION ? "" : span.text ?? "";
+  if (title === undefined) return withMentionWordsAsRead(span);
+  // One of a comment was written with its page's title alone: a comment closed to its reader, gone or without words is that.
+  if (mentionedCommentId(span.blockId) && !read?.words) {
+    const named = title || i18next.t("common:labels.newPage");
+    return named === span.text ? span : { ...span, text: named };
+  }
+  const written = span.text === UNWORDED_BLOCK_MENTION ? "" : mentionWordsAsRead(span.text ?? "");
   const words = (read ? read.words : written) || i18next.t("common:labels.untitled");
   const text = `${title || i18next.t("common:labels.newPage")} - ${words}`;
   return text === span.text ? span : { ...span, text };
+}
+
+/**
+ * A mention as it is copied and kept: one of a comment by its page's title
+ * alone, not the comment's words its name shows its reader, which the page
+ * it is pasted on would keep for readers the comment is closed to.
+ */
+export function withoutCommentWords<T extends { pageId?: string; blockId?: string; text?: string }>(span: T): T {
+  if (!span.pageId || !span.blockId || !mentionedCommentId(span.blockId)) return span;
+  const title = namedMentionTitle(span.pageId) ?? pageTitles.get(span.pageId)
+    ?? mentionedBlocks.get(mentionedBlockKey(span.pageId, span.blockId))?.title;
+  return title === undefined ? span : { ...span, text: title || i18next.t("common:labels.newPage") };
 }
 
 function sameTitles(next: ReadonlyMap<string, string>, shown: ReadonlyMap<string, string>) {
@@ -505,7 +545,13 @@ export function withCurrentMentionName<T extends { mention?: string; userId?: st
   if (title) return title === span.text && !span.unavailable ? span : { ...span, text: title, unavailable: undefined };
   if (isMissingMentionText(span.text)) return { ...span, unavailable: true }; // One nothing answers to keeps its marks, its drawing says so by (richtext.ts).
   if (span.unavailable || isClosedMentionText(span.text)) return { ...span, unavailable: true, text: closedMentionLabel() };
-  return span;
+  return withMentionWordsAsRead(span);
+}
+
+/** A mention that opens by the words it came with, a name closed to the reader among them said so (mentionWordsAsRead). */
+function withMentionWordsAsRead<T extends { text?: string }>(span: T): T {
+  const text = mentionWordsAsRead(span.text ?? "");
+  return text === (span.text ?? "") ? span : { ...span, text };
 }
 
 /**
@@ -515,7 +561,7 @@ export function withCurrentMentionName<T extends { mention?: string; userId?: st
  */
 export function withCurrentPublishedMentionName<T extends { mention?: string; userId?: string; pageId?: string; blockId?: string;
   databaseId?: string; text?: string; unavailable?: boolean }>(span: T): T {
-  return span.mention === "page" && span.blockId ? span : withCurrentMentionName(span);
+  return span.mention === "page" && span.blockId ? withMentionWordsAsRead(span) : withCurrentMentionName(span);
 }
 
 /**

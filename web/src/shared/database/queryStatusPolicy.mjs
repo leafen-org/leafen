@@ -85,13 +85,23 @@ export function statusFilterOptionIds(config, value) {
   for (const valueItem of rawValues) {
     const raw = nonempty(valueItem);
     if (!raw) continue;
+    // One that is gone is the option of its name there is now (queryGoneOptions.ts).
+    const gone = options.some((option) => option.id === raw) ? undefined
+      : (Array.isArray(record(config)?.goneOptions) ? record(config).goneOptions : []).find((option) => option?.id === raw);
+    if (gone) {
+      const now = nonempty(gone.now) || optionByLowerName.get(nonempty(gone.name).toLowerCase())?.id;
+      if (now) resolved.add(now);
+      continue;
+    }
     const lower = raw.toLowerCase();
-    const exactOption = optionByLowerId.get(lower) ?? optionByLowerName.get(lower);
+    // A value kept as a group's ID is that group, so "complete" isn't an option named "Complete".
+    const keptGroup = options.some((option) => option.id === raw) ? undefined : groups.find((group) => group.id === raw);
+    const exactOption = keptGroup ? undefined : optionByLowerId.get(lower) ?? optionByLowerName.get(lower);
     if (exactOption) {
       resolved.add(exactOption.id);
       continue;
     }
-    const exactGroup = groupByLowerId.get(lower) ?? groupByLowerName.get(lower);
+    const exactGroup = keptGroup ?? groupByLowerId.get(lower) ?? groupByLowerName.get(lower);
     if (exactGroup) {
       for (const optionId of optionIdsByGroup.get(exactGroup.id) ?? []) resolved.add(optionId);
       continue;

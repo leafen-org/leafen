@@ -52,7 +52,7 @@
     "items": [
       "Apri app.notion.com/developers/connections (“Connessioni per sviluppatori” negli strumenti per sviluppatori di Notion) e accedi a Notion se te lo chiede. Solo un proprietario di quello spazio di lavoro di Notion può creare una connessione (nei piani Business ed Enterprise i proprietari possono consentirlo anche ai membri), quindi se non sei un proprietario chiedi a uno di loro di crearla.",
       "Se nell'elenco c'è già una connessione che hai creato in precedenza per Leafen, aprila invece di crearne una nuova (una che non usi più si può eliminare nella “Zona di pericolo” della sua pagina). Altrimenti clicca su “Nuova connessione”, digita un nome come Leafen in “Nome connessione”, controlla che “Spazio di lavoro di sviluppo” sia lo spazio di lavoro da spostare (non si può cambiare in seguito), lascia “Token API” in “Metodo di autenticazione”, lascia “Scadenza del token” su “Senza scadenza” e clicca su “Crea connessione”. Un token che scade impedisce più avanti “Importa di nuovo le modifiche”. Creare una connessione significa accettare i termini per sviluppatori di Notion.",
-      "Nella pagina della connessione, apri “Accesso ai contenuti” e clicca su “Modifica accesso”. Nella finestra che si apre le pagine sono divise in gruppi (i tuoi teamspace, le pagine condivise con te, le tue pagine private): apri ogni gruppo, seleziona le pagine di primo livello da spostare e clicca su “Salva”. Le pagine al loro interno vengono incluse.",
+      "Nella pagina della connessione, apri “Accesso ai contenuti” e clicca su “Modifica accesso”. Nella finestra che si apre le pagine sono divise in gruppi (i tuoi teamspace, le pagine condivise con te, le tue pagine private): apri ogni gruppo, seleziona le pagine di primo livello da spostare e clicca su “Salva”. Le pagine al loro interno vengono incluse. Una pagina rimossa singolarmente da questa connessione non viene inclusa e, se è una riga di un database, Notion non lo segnala e Leafen potrebbe non riuscire a dirti che manca.",
       "Torna in “Configurazione” e seleziona “Lettura dei contenuti” e “Lettura dei commenti” in “Funzionalità” (senza “Lettura dei commenti” non arriva nessun commento). Leafen legge soltanto, quindi “Modifica dei contenuti”, “Inserimento di contenuti” e “Inserimento di commenti” possono restare disattivati. In “Funzionalità per gli utenti”, scegli “Lettura delle informazioni sugli utenti, compresi gli indirizzi email” (così le persone di Notion corrispondono ai membri di Leafen tramite email e possono essere invitate). Poi copia il token (ntn_…) con il pulsante di copia accanto a “Token API”. Se sotto il token compare “Scade …”, imposta prima “Scadenza dei nuovi token” su “Senza scadenza” e crea un nuovo token con il pulsante di aggiornamento accanto."
     ],
     "token": "Poi inserisci il token nel campo “Token API di Notion” qui sotto."
@@ -151,6 +151,9 @@
     "someFailed_one": "{{failed}} di {{total}} non è stato importato.",
     "someFailed_many": "{{failed}} di {{total}} non sono stati importati.",
     "someFailed_other": "{{failed}} di {{total}} non sono stati importati.",
+    "someIn_one": "{{count}} file importato.",
+    "someIn_many": "{{count}} file importati.",
+    "someIn_other": "{{count}} file importati.",
     "unfinished": "L'importazione di “{{names}}” non è terminata: {{imported}} di {{total}} importati. Seleziona di nuovo gli stessi file per la stessa destinazione per importare i restanti {{remaining}}.",
     "unfinishedSending": "L'importazione di “{{names}}” non è terminata: l'invio si è fermato a {{imported}} di {{total}}, quindi non è ancora stato importato nulla. Seleziona di nuovo gli stessi file nella stessa destinazione per inviare i {{remaining}} file rimanenti e importarli.",
     "endedShort": "{{imported}} di {{total}} importati. Seleziona di nuovo gli stessi file nella stessa destinazione per importare i {{remaining}} file rimanenti.",
@@ -158,6 +161,10 @@
     "title_many": "{{count}} file da importare",
     "title_other": "{{count}} file da importare",
     "lossNote": "Ogni file diventa una pagina a sé (un CSV, un database a sé) e un ZIP mantiene le sue cartelle come pagine. La formattazione, i link, le tabelle e le immagini vengono mantenuti; i colori, i commenti e il layout della pagina no.",
+    "reading": "Lettura dei file…",
+    "nothingInZip": "Questo ZIP non contiene file da importare.",
+    "noPages": "Nessuno di questi file può diventare una pagina, quindi non è stato importato nulla.",
+    "pdfOnItsOwn": "Estrai un PDF dallo ZIP e importalo da solo per farlo diventare una pagina.",
     "start": "Importa tutto",
     "pending": "In attesa",
     "converting": "Conversione",
@@ -291,6 +298,9 @@
       "database_template_one": "{{count}} modello di database — {{why}}",
       "database_template_many": "{{count}} modelli di database — {{why}}",
       "database_template_other": "{{count}} modelli di database — {{why}}",
+      "row_one": "{{count}} riga — {{why}}",
+      "row_many": "{{count}} righe — {{why}}",
+      "row_other": "{{count}} righe — {{why}}",
       "what": {
         "page": "Pagina",
         "page_or_database": "Pagina o database",
@@ -299,6 +309,7 @@
         "synced_block": "Blocco sincronizzato",
         "page_link": "Link alla pagina",
         "database_template": "Modello di database",
+        "row": "Riga",
         "block": "Blocco"
       },
       "why": {
@@ -332,13 +343,14 @@
         "database_unavailable": "un database che Notion non ha fornito o la cui sorgente non è arrivata",
         "linked_source_outside": "mostra un database che questa importazione non ha incluso: se importi includendo quel database, verrà importato anche lui",
         "linked_source_outside_named": "mostra “{{source}}”, un database che questa importazione non ha incluso: se importi includendo quel database, verrà importato anche lui",
-        "linked_source_unavailable": "Notion non ha dato a questa connessione il database che mostra",
+        "linked_source_unavailable": "Notion non ha dato a questa connessione il database originale di questa vista",
         "view_type_unsupported": "un layout di vista che Leafen non ha",
         "object_name_ambiguous": "più righe hanno lo stesso nome, quindi non è stato collegato",
         "view_setting_omitted": "alcune impostazioni della vista non sono arrivate",
         "view_property_unresolved": "una vista che fa riferimento a una proprietà che non è arrivata",
         "stale_hidden_view_property_setting_ignored": "è stata omessa un'impostazione nascosta di una proprietà non più presente",
         "view_row_order_unavailable": "Notion non fornisce l'ordine impostato manualmente",
+        "view_subitems_not_said": "una relazione somiglia a quella dei sottoelementi, ma Notion non dice se sono attivi — se li usavi, attiva Sottoelementi in Altre impostazioni del database in Leafen e scegli la relazione",
         "view_subitems_relation_unknown": "Notion non dice quale relazione annida i sottoelementi — attiva Sottoelementi in Altre impostazioni del database in Leafen e scegli la relazione",
         "property_values_preserved": "mantenuti come testo come li mostrava Notion, in base a quanto scelto nel piano",
         "page_not_given": "non importato, perché Notion non vi ha dato accesso a questa connessione",
@@ -346,7 +358,8 @@
         "moved_not_given": "questa volta Notion non vi ha dato accesso a questa connessione; lasciato com'era dopo lo spostamento",
         "synced_block_not_given": "non importato, perché Notion non ha dato a questa connessione l'originale",
         "link_target_not_given": "non importato, perché Notion non ha dato a questa connessione la pagina di destinazione",
-        "template_not_given": "non importato, perché Notion non vi ha dato accesso a questa connessione"
+        "template_not_given": "non importato, perché Notion non vi ha dato accesso a questa connessione",
+        "row_not_given": "altre righe vi fanno riferimento con una relazione, ma Notion non ha fornito questo contenuto a questa connessione, quindi è stato escluso"
       }
     },
     "notGiven_one": "Non forniti da Notion a questa connessione: {{count}} — controlla questo elemento prima di smettere di usare Notion.",
@@ -414,7 +427,22 @@
     "formValues_other": "{{count}} valori inseriti in campi di moduli non sono stati importati",
     "pdfParts_one": "{{count}} parte di un PDF non è stata letta",
     "pdfParts_many": "{{count}} parti di un PDF non sono state lette",
-    "pdfParts_other": "{{count}} parti di un PDF non sono state lette"
+    "pdfParts_other": "{{count}} parti di un PDF non sono state lette",
+    "otherFiles_one": "{{count}} file non è diventato una pagina",
+    "otherFiles_many": "{{count}} file non sono diventati pagine",
+    "otherFiles_other": "{{count}} file non sono diventati pagine",
+    "automationsToChoose_one": "{{count}} automazione è arrivata in pausa: scegli di nuovo quanto indicato, poi attivala",
+    "automationsToChoose_many": "{{count}} automazioni sono arrivate in pausa: scegli di nuovo quanto indicato, poi attivale",
+    "automationsToChoose_other": "{{count}} automazioni sono arrivate in pausa: scegli di nuovo quanto indicato, poi attivale",
+    "buttonsToChoose_one": "{{count}} pulsante ha azioni da scegliere di nuovo",
+    "buttonsToChoose_many": "{{count}} pulsanti hanno azioni da scegliere di nuovo",
+    "buttonsToChoose_other": "{{count}} pulsanti hanno azioni da scegliere di nuovo"
+  },
+  "chooseAgain": {
+    "actions_one": "azione {{numbers}}",
+    "actions_many": "azioni {{numbers}}",
+    "actions_other": "azioni {{numbers}}",
+    "trigger": "il suo trigger o la vista a cui si applica"
   },
   "archive": {
     "targetNotFresh": "Un file Leafen può essere importato solo in uno spazio di lavoro vuoto. Nel menu dello spazio di lavoro, scegli “Nuovo spazio di lavoro”, poi “Importa da un altro Leafen”: verrà importato lì.",
@@ -437,6 +465,17 @@
     "leftOut_one": "È arrivato tutto tranne {{count}} punto, che è vuoto o più semplice di com'era: {{pages}}",
     "leftOut_many": "È arrivato tutto tranne {{count}} punti, che sono vuoti o più semplici di com'erano: {{pages}}",
     "leftOut_other": "È arrivato tutto tranne {{count}} punti, che sono vuoti o più semplici di com'erano: {{pages}}",
+    "lost": {
+      "icon": "icona",
+      "cover": "copertina",
+      "style": "stile",
+      "reactions": "reazioni",
+      "verification": "verifica",
+      "wiki": "impostazioni del wiki",
+      "times": "date",
+      "people": "chi l'ha creata",
+      "formatting": "formattazione del testo"
+    },
     "openFirstPage": "Apri prima pagina",
     "diagnosticId": "ID diagnostico: {{id}}",
     "errorDetail": "Dettaglio tecnico: {{detail}}",
@@ -452,10 +491,14 @@
     "intoWorkspaceBody": "Questo spazio di lavoro ha già delle pagine, quindi {{name}} viene importato come spostamento: scegli la pagina sotto cui metterlo e controlla cosa viene spostato; arriva con le sue relazioni e i suoi file. Per ripristinarlo intero come spazio di lavoro a sé, crea un nuovo spazio di lavoro.",
     "intoWorkspaceBodyChoose": "Questo spazio di lavoro ha già delle pagine, quindi un file Leafen viene importato come spostamento, sotto una pagina che scegli, con le sue relazioni e i suoi file. Per ripristinarne uno intero come spazio di lavoro a sé, crea un nuovo spazio di lavoro.",
     "intoWorkspace": "Importalo",
+    "againTitle": "Importa di nuovo un file Leafen",
+    "againBody": "Il contenuto di {{name}} è già stato importato in <place>{{place}}</place> in questo spazio di lavoro. Importandolo di nuovo, lì si aggiunge ciò che è nuovo e si aggiorna ciò che è cambiato nel file. Ciò che hai modificato solo qui resta; dove è cambiato anche il file, la versione del file prende il suo posto e vedrai dove è successo.",
+    "again": "Importalo di nuovo",
     "moveTitle": "Importa un file Leafen",
     "moveRefused": "Impossibile leggere il file Leafen. Esportalo di nuovo da Leafen e riprova.",
     "moveRefusedWhy": "Impossibile leggere il file Leafen: {{detail}}. Esportalo di nuovo da Leafen e riprova.",
     "notLeafenFile": "Questo ZIP non è un file di Leafen. Se l'ha esportato un'altra app, inseriscilo in “{{box}}” qui sopra in Importa.",
+    "fileNewer": "Questo file è stato creato con un Leafen più recente, quindi qui non può ancora essere letto. Aggiorna Leafen su questo server e potrà essere importato.",
     "fileDamaged": "Il file di Leafen è danneggiato o è stato ricompresso da un altro programma, quindi non è stato possibile leggerlo. Scegli il file così come Leafen l'ha esportato oppure esportalo di nuovo da Leafen.",
     "fileStopped": "Leafen si è interrotto durante l'importazione di questo file. Riprova.",
     "moveEarlierFailed": "Impossibile caricare quanto importato in precedenza dai file Leafen",
@@ -466,6 +509,11 @@
     "moveAgain": "Per importare di nuovo, esporta di nuovo le stesse pagine da Leafen e scegli quel file sulla scheda Leafen in Importa."
   },
   "csvWindow": {
+    "notCsv": {
+      "excel": "Questo è un file Excel. Salvalo come CSV in Excel, poi scegli quel file.",
+      "spreadsheet": "Questo è un foglio di calcolo. Esportalo come CSV dal programma che lo ha creato, poi scegli quel file.",
+      "other": "Questo non è un file CSV. Scegli una tabella salvata come CSV."
+    },
     "location": "Destinazione",
     "searchPages": "Cerca pagine…",
     "searchPagesOrDatabases": "Cerca pagine o database…",
@@ -592,7 +640,16 @@
     "tooMany_other": "Puoi scegliere fino a {{count}} file alla volta.",
     "tooLarge": "Ogni file può essere grande fino a {{size}} MiB.",
     "remove": "Rimuovi {{name}}",
-    "continue": "Continua"
+    "continue": "Continua",
+    "linkedNotes": {
+      "markdown": "Queste note sono collegate tra loro. Spostale con gli strumenti Markdown del plugin “Strumenti di importazione” per mantenere i link e le immagini. Se continui qui, i [[link]] restano come testo.",
+      "logseq": "Queste note sono collegate tra loro. Spostale con lo strumento Logseq del plugin “Strumenti di importazione” per mantenere i link e le immagini. Se continui qui, i [[link]] restano come testo."
+    },
+    "linkedNotesMove": {
+      "markdown": "Sposta con gli strumenti Markdown",
+      "logseq": "Sposta con lo strumento Logseq"
+    },
+    "linkedNotesInstall": "Installa “Strumenti di importazione”"
   },
   "history": {
     "planChanged": "Il piano è cambiato. Se importi di nuovo, gli elementi verranno spostati come indicato dal nuovo piano.",
@@ -808,7 +865,7 @@
     "phaseStill": "invariato da {{time}} — continua da solo",
     "phaseReadMadeLater": "{{read}}. Leafen creerà tutto al termine della lettura.",
     "phaseReadChangesLater": "{{read}}. Tutto ciò che proviene dall'ultimo spostamento completato ({{time}}) è già qui; al termine della lettura cambierà solo ciò che è cambiato in Notion.",
-    "tally": "{{made}} creati ex novo · {{changed}} modificati · {{kept}} lasciati com'erano",
+    "tally": "Contando anche ogni blocco: {{made}} creati ex novo · {{changed}} modificati · {{kept}} lasciati com'erano",
     "openReport": "Apri il report di importazione",
     "closeAnytime": "Puoi chiudere questa finestra. L'importazione continua e la tua Posta in arrivo ti avvisa quando termina o si interrompe.",
     "stopped": "L'importazione si è interrotta.",
@@ -839,6 +896,14 @@
     "draftFailed": "Impossibile preparare l'importazione. Riprova.",
     "done": "Importazione completata",
     "moved": "Pagine spostate {{pages}} · database {{databases}} · righe {{rows}}",
+    "overwritten_one": "{{shown}} punto modificato anche qui è stato sostituito dalla modifica dell'origine",
+    "overwritten_many": "{{shown}} punti modificati anche qui sono stati sostituiti dalle modifiche dell'origine",
+    "overwritten_other": "{{shown}} punti modificati anche qui sono stati sostituiti dalle modifiche dell'origine",
+    "overwrittenWas": "Prima:",
+    "overwrittenWasEmpty": "vuoto",
+    "overwrittenMore_one": "{{shown}} altro è nel rapporto di importazione.",
+    "overwrittenMore_many": "Altri {{shown}} sono nel rapporto di importazione.",
+    "overwrittenMore_other": "Altri {{shown}} sono nel rapporto di importazione.",
     "movedPlanned": "Il piano prevedeva pagine {{pages}} · database {{databases}} · righe {{rows}}.",
     "movedFewer": "Ciò che è meno del piano è quello che Notion non ha fornito all'esecuzione: eliminato o spostato in Notion dopo la scansione, oppure una sorgente non condivisa con questa connessione.",
     "movedMore": "Ciò che è più del piano è quello che l'esecuzione ha trovato oltre la scansione: legge dentro il corpo delle righe, dove ha trovato pagine e database che la scansione non aveva visto, oppure sono stati creati in Notion o aggiunti a questa connessione dopo la scansione.",
@@ -979,14 +1044,18 @@
     "stagingName": "Spostamento da {{name}}",
     "bundleRefused": "Impossibile importare il bundle. Prova a crearlo di nuovo nel plugin.",
     "bundleRefusedWhy": "Impossibile importare il bundle — {{detail}}. Correggi il problema nel plugin e crealo di nuovo.",
+    "refusalDetails": "Dettagli",
     "bundleUnreadable": "Impossibile leggere il file bundle creato dal plugin. Prova a crearlo di nuovo nel plugin.",
     "bundleNotFitting": "Leafen non può importare alcune parti del bundle creato dal plugin. Crealo di nuovo nel plugin e, se non basta, avvisa chi ha creato il plugin.",
     "bundleStopped": "Leafen si è interrotto durante l'importazione del bundle. Riprova.",
     "allRoots": "Seleziona tutto",
     "moreRoots": "Anche questi sono in cima al file, ma non sono stati importati l'ultima volta. Scegli quelli che vuoi importare ora.",
     "again": "Nuova importazione dal nuovo bundle",
-    "againLead": "Riesegue l'ultimo piano: le novità vengono importate, ciò che è cambiato in {{name}} viene aggiornato e ciò che hai modificato in questo spazio di lavoro resta invariato.",
-    "earlier": "Hai già spostato contenuti da questo strumento in questo spazio di lavoro. Spostando di nuovo gli stessi contenuti, l'importazione continua; tutto il resto viene spostato separatamente.",
+    "renamed_one": "{{count}} nota sembra rinominata o spostata, quindi è qui due volte: com'era prima e com'è adesso. Se hai aggiunto qualcosa alla precedente, riportalo nella nuova e sposta la precedente nel cestino.",
+    "renamed_many": "{{count}} note sembrano rinominate o spostate, quindi ognuna è qui due volte: com'era prima e com'è adesso. Se hai aggiunto qualcosa a una delle precedenti, riportalo nella nuova corrispondente e sposta la precedente nel cestino.",
+    "renamed_other": "{{count}} note sembrano rinominate o spostate, quindi ognuna è qui due volte: com'era prima e com'è adesso. Se hai aggiunto qualcosa a una delle precedenti, riportalo nella nuova corrispondente e sposta la precedente nel cestino.",
+    "againLead": "Riesegue l'ultimo piano: le novità vengono importate e ciò che è cambiato in {{name}} viene aggiornato. Ciò che hai modificato solo in questo spazio di lavoro resta; dove è cambiato anche {{name}}, la sua versione prende il posto della tua e vedrai dove è successo.",
+    "earlier": "Hai già spostato contenuti da questo strumento in questo spazio di lavoro. Spostando di nuovo gli stessi contenuti, quell'importazione continua; tutto il resto viene spostato separatamente. Quando continua, ciò che hai modificato qui viene sostituito dove è cambiata anche la versione dello strumento.",
     "earlierFailed": "Impossibile caricare ciò che è stato spostato da questo strumento in precedenza",
     "driveVaults": "Vault Obsidian nel tuo Drive",
     "driveVaultsFailed": "Impossibile caricare i vault nel tuo Drive",
@@ -1001,6 +1070,7 @@
       "import": "Controllo e importazione del bundle"
     },
     "stagingLead": "Al termine, viene mostrata una bozza di ciò che verrà spostato. Questo spazio viene eliminato una volta completata l'importazione.",
+    "stagingLeadAgain": "Una volta caricato, continua l'ultima importazione con il suo piano. Lo spazio di lavoro temporaneo che contiene il bundle viene eliminato al termine dell'importazione.",
     "findTitle": "Trova altri plugin",
     "findMore": "Plugin che spostano contenuti da altri strumenti",
     "findFirst": "Plugin che spostano contenuti da strumenti come Obsidian",

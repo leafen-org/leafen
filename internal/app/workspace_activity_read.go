@@ -245,7 +245,7 @@ func workspaceActivityRefreshToken(app core.App, user *core.Record, scope worksp
 		if err != nil {
 			return "", err
 		}
-		return sealWorkspaceRefreshToken(user, snapshot)
+		return sealWorkspaceRefreshToken(app, user, snapshot)
 	}
 	rows, err := loadWorkspaceChangeSnapshotRows(app, dbx.Params{"principalId": user.Id, "workspace0": scope.WorkspaceID}, []string{"{:workspace0}"})
 	if err != nil {
@@ -259,7 +259,7 @@ func workspaceActivityRefreshToken(app core.App, user *core.Record, scope worksp
 	if !validWorkspaceChangeSnapshot(snapshot) {
 		return "", errWorkspaceChangeBaselineAmbiguous
 	}
-	return sealWorkspaceRefreshToken(user, snapshot)
+	return sealWorkspaceRefreshToken(app, user, snapshot)
 }
 
 func workspaceActivityPage(app core.App, actor string, scope workspaceAuthorization, id string, cache map[string]*pageAuthorization) (*pageAuthorization, error) {
@@ -390,6 +390,13 @@ func visibleWorkspaceActivity(ctx context.Context, app core.App, actor string, s
 	if (row.EntityType == "page" || ownBlock) && item.Name == "" && isDatabaseRowPageRecord(page.Page) {
 		if item.UntitledName, err = pagePathUntitledName(ctx, app, actor, page.Page); err != nil {
 			return item, false, err
+		}
+	}
+	// The icon it is drawn with where the reader's list doesn't hold it, as it
+	// holds no database's page.
+	if row.EntityType == "page" || ownBlock {
+		if item.Icon = page.Page.GetString("icon"); item.Icon != "" {
+			item.IconType = page.Page.GetString("icon_type")
 		}
 	}
 	// Its names as the reader reads them (workspace_activity_names_as_read.go).

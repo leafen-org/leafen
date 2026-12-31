@@ -1,7 +1,8 @@
 {
   "couldntCreateDatabase": "Nije moguće stvoriti bazu podataka",
+  "copyRefused": "Ništa nije kopirano: odabrano je previše blokova ili su previše ugniježđeni. Kopirajte ih u dijelovima.",
   "pasteRefused": "Sadržaj međuspremnika prevelik je, previše je duboko ugniježđen ili nije podržan. Ništa nije zalijepljeno. Kopirajte manji dio i pokušajte ponovno.",
-  "pasteOnDatabasePage": "Ovdje se mogu zalijepiti samo stavke kopirane iz ove baze podataka. Da biste zalijepili nešto drugo, otvorite stranicu i zalijepite unutra.",
+  "pasteOnDatabasePage": "Ovo se ne može zalijepiti ovdje. Otvorite stranicu i zalijepite to u nju.",
   "pasteTooLarge": "Ništa nije zalijepljeno: jedno lijepljenje obuhvaća najviše {{lines}} redaka. Zalijepite sadržaj u dijelovima ili ga uvezite kao datoteku.",
   "pasteLimits": "Prikaži ograničenja",
   "starter": {

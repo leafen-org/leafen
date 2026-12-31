@@ -65,8 +65,8 @@ func (arriving arrivingSignIn) askedBy(claim string) bool {
 }
 
 // session is the answer that brought it, given again.
-func (arriving arrivingSignIn) session(user *core.Record) (sessionResponse, error) {
-	token, err := newBrowserSessionToken(user, arriving.ID, arriving.Issued, signInLasts(arriving.Method, arriving.DeadlineAt, time.Now()))
+func (arriving arrivingSignIn) session(app core.App, user *core.Record) (sessionResponse, error) {
+	token, err := newBrowserSessionToken(app, user, arriving.ID, arriving.Issued, signInLasts(arriving.Method, arriving.DeadlineAt, time.Now()))
 	if err != nil {
 		return sessionResponse{}, err
 	}
@@ -89,7 +89,7 @@ func signInComesFrom(app core.App, user *core.Record, metadata browserSessionMet
 		Bind(dbx.Params{"owner": user.Id, "request": request}).Execute(); err != nil {
 		return sessionResponse{}, err
 	}
-	metadata.TakesPlaceOf = from
+	metadata.TakesPlaceOf, metadata.CameOf = from, from
 	session, err := issueAuthenticatedBrowserSessionInTransaction(app, user, metadata, false, method, "", secondFactor)
 	if err != nil {
 		return sessionResponse{}, err

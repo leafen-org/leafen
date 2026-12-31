@@ -61,24 +61,26 @@ export function floatingAbove(rect: { top: number; bottom: number }, gap = 4, ro
 /** The room the action list wants: its search and a 29px line for each action and each part's name. */
 export const actionTypeMenuRoom = (count: number) => 55 + count * 29;
 
+// At most half the window tall.
+const actionListTall = (count: number) => Math.min(actionTypeMenuRoom(count), window.innerHeight / 2);
+const actionListFitsUnder = (rect: { bottom: number }, count: number) => rect.bottom + actionListTall(count) <= window.innerHeight - POPOVER_MARGIN;
+
 /**
- * The action list in a dialog, at most half the window tall: its search laid
- * over "+ 새 작업" (its top 8 over the button's), the rest under it; where it
- * doesn't fit under that, it ends where the button begins.
+ * The action list "+ 새 작업" opens hangs right under the button, or stands on
+ * it where it fits there alone; with room in neither, it goes up from under
+ * the button as far as the window's foot asks, over the button.
  */
-export function actionListAbove(rect: { top: number }, count: number) {
-  const tall = Math.min(actionTypeMenuRoom(count), window.innerHeight / 2);
-  return rect.top - 8 + tall > window.innerHeight - POPOVER_MARGIN && rect.top > window.innerHeight - rect.top;
+export function actionListAbove(rect: { top: number; bottom: number }, count: number) {
+  return !actionListFitsUnder(rect, count) && rect.top - actionListTall(count) >= POPOVER_MARGIN;
 }
 
 function actionListPlace(trigger: HTMLElement | null, count: number): CSSProperties {
   const rect = trigger?.getBoundingClientRect();
   if (!rect || typeof window === "undefined") return { position: "fixed", top: 0, left: 0, width: 266 };
   const left = Math.max(POPOVER_MARGIN, Math.min(rect.left, window.innerWidth - 266 - POPOVER_MARGIN));
-  const half = window.innerHeight / 2;
-  return actionListAbove(rect, count)
-    ? { position: "fixed", bottom: window.innerHeight - rect.top, left, width: 266, margin: 0, maxHeight: Math.min(half, rect.top - POPOVER_MARGIN) }
-    : { position: "fixed", top: rect.top - 8, left, width: 266, margin: 0, maxHeight: Math.min(half, window.innerHeight - rect.top + 8 - POPOVER_MARGIN) };
+  const placed = { position: "fixed", left, width: 266, margin: 0, maxHeight: window.innerHeight / 2 } as const;
+  if (actionListAbove(rect, count)) return { ...placed, bottom: window.innerHeight - rect.top };
+  return { ...placed, ...(actionListFitsUnder(rect, count) ? { top: rect.bottom } : { bottom: POPOVER_MARGIN }) };
 }
 
 /**
@@ -90,8 +92,7 @@ function actionListUnder(trigger: HTMLElement | null, count: number): CSSPropert
   const rect = trigger?.getBoundingClientRect();
   if (!rect || typeof window === "undefined") return { position: "fixed", top: 0, left: 0, width: 266 };
   const left = Math.max(POPOVER_MARGIN, Math.min(rect.left + rect.width / 2 - 133, window.innerWidth - 266 - POPOVER_MARGIN));
-  const half = window.innerHeight / 2;
-  const tall = Math.min(actionTypeMenuRoom(count), half);
+  const half = window.innerHeight / 2, tall = actionListTall(count);
   const top = Math.max(POPOVER_MARGIN, Math.min(rect.bottom, window.innerHeight - POPOVER_MARGIN - tall));
   return { position: "fixed", top, left, width: 266, margin: 0, maxHeight: Math.min(half, window.innerHeight - top - POPOVER_MARGIN) };
 }

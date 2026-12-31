@@ -23,6 +23,7 @@ import type { OrganizationManagedUsersProps } from "@/lib/organizationModule";
 import { ArrowUpRightIcon } from "@/icons/leafen";
 import { useServerSignInReach } from "./IdentityServerSignIn";
 import { listed as inList, noted } from "@/lib/sentenceGap";
+import { ownWords } from "@/lib/textDirection";
 import { useRuntimeConfig } from "@/lib/useRuntimeConfig";
 
 /**
@@ -243,7 +244,7 @@ export function IdentityManagedUsers({ session, organizationId, place = "identit
                         {user.suspended ? (
                           <span className={styles.badge}> · {t(user.deletionDueAt > 0 ? "managedUserDeletionScheduled" : "managedUsersSuspended")}</span>
                         ) : null}
-                        <br /><small>{user.email}</small>
+                        <br /><small {...ownWords("ltr")}>{user.email}</small>
                       </td>
                       <td className={table.wraps}>
                         {inList(user.workspaces.map((workspace) => (workspace.external

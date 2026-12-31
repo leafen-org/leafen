@@ -258,6 +258,10 @@ func deleteDatabaseMutationEntityBatch(
 	}
 	// A deleted source's rows leave other pages' relations as they go.
 	if table == "leafen_database_rows" {
+		if err := keepHeldCommentsOfRows(app, job.WorkspaceID, "SELECT [[value]] FROM json_each({:goingRows})",
+			dbx.Params{"goingRows": string(encoded)}); err != nil {
+			return err
+		}
 		if err := admitGoneRelationTargetWork(
 			app, job.OwnerID, job.WorkspaceID, job.ActorID, "gone:"+job.ID+":"+ids[0], ids, nil,
 		); err != nil {

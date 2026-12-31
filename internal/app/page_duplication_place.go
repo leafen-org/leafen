@@ -14,12 +14,19 @@ func placePageDuplicationCopy(app core.App, job storedPageDuplicationJob, item s
 	if err := settleDatabaseAloneCopyIcon(app, job, item); err != nil {
 		return err
 	}
+	// One going into a database has no line in the page holding it (page_duplication_into_database.go).
+	if row, err := pageDuplicationWaitsForDatabase(app, job); err != nil || row {
+		return err
+	}
 	target, err := app.FindRecordById(pagesCollection, item.TargetPageID)
 	if err != nil {
 		return err
 	}
 	if pageDuplicationTopCopy(job, item.SourcePageID, target) {
 		return recordPageDuplicationMade(app, job, target)
+	}
+	if ours, err := placeCopyToCome(app, job, target); err != nil || ours {
+		return err
 	}
 	placeholder, err := pageDuplicationPlaceholder(app, job.ID)
 	if err != nil {

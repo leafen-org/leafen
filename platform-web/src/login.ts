@@ -11,6 +11,7 @@ import type { Session } from "@leafen/shared-web/authWire.generated";
 import { windowForAppLogins, type AppLoginAsked, type AppLoginBy } from "@leafen/shared-web/appLogins";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { openWindow, windowBusy, type AppWindow } from "./appWindow";
+import { sayAtFoot, sayNoMore } from "./footSaid";
 import { element, ownWords } from "./parts";
 import { goOutside, inLeafenApp, openBeside } from "./pressedTab";
 import { refusal } from "./refusals";
@@ -256,15 +257,16 @@ const saidFor = 15_000;
 
 function sayConnected(by: LoginBy, login: AppLogin): void {
   const text = wordsIn(by.language, "login");
-  document.querySelector(".login-said")?.remove();
+  const before = document.querySelector<HTMLElement>(".login-said");
+  if (before) sayNoMore(before);
   const line = element("div", undefined, "login-said"), said = element("p");
   line.setAttribute("role", "status");
   said.append(...namesApart(login.account ? text.came : text.cameUnnamed, { account: login.account ?? "", service: login.service ?? login.key, app: by.name, server: window.location.host }));
   const undo = element("button", text.disconnect), close = element("button", text.close);
   undo.type = close.type = "button";
   let timer = 0;
-  const waits = () => { window.clearTimeout(timer); timer = window.setTimeout(() => { if (!line.matches(":hover, :focus-within")) line.remove(); else waits(); }, saidFor); };
-  close.addEventListener("click", () => line.remove());
+  const waits = () => { window.clearTimeout(timer); timer = window.setTimeout(() => { if (!line.matches(":hover, :focus-within")) sayNoMore(line); else waits(); }, saidFor); };
+  close.addEventListener("click", () => sayNoMore(line));
   undo.addEventListener("click", async () => {
     undo.disabled = true;
     const why = await disconnectLogin(by, login.key, true);
@@ -274,7 +276,7 @@ function sayConnected(by: LoginBy, login: AppLogin): void {
     waits();
   });
   line.append(said, undo, close);
-  document.body.append(line);
+  sayAtFoot(line);
   waits();
 }
 

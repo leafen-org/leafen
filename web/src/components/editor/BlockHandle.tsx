@@ -24,6 +24,7 @@ import { PageBlockMoveDialog, pageBlockMoving } from "./PageBlockMoveDialog";
 import { blockMoveRefusal, moveBlocksToPage } from "./blockMoveHistory";
 import { turnBlocksIntoPageIn } from "./turnIntoPageIn";
 import { blocksMoving, moveBlocksIntoDatabase } from "./blockMoveIntoDatabase";
+import { mayComment } from "./mayComment";
 import { nativeTiptapSelectionContext } from "./nativeTiptapSelectionContext";
 import { SlashMenu, slashMadeHere, type SlashMenuAnchor } from "./SlashMenu";
 import { BlockActionMenu, type BlockPageInAnchor } from "./BlockActionMenu";
@@ -55,9 +56,12 @@ import { codeMenu } from "./codeBlockMenu";
 import { placeSlashBlock } from "./slashBlockPlacement";
 import { SLASH_INLINE_REQUEST, type SlashInlineRequest } from "./slashInlineEvents";
 import { syncedBlockMayGoIn, syncedBlockSource } from "./syncedBlockModel";
+import { useDrawnBlock } from "./HeldFrame";
 import { useBlockImageMenu } from "./useBlockImageMenu";
 import { useBlockFileMenu } from "./useBlockFileMenu";
 import { useBlockMoveTip } from "./blockMoveTip";
+import { linesOfKeptPages, useKeptPagesInHand } from "./pagesKeptHere";
+import { pageKeptWords } from "@/lib/pagesKeptFromTrash";
 import { useBlockDatabaseMenu } from "./useBlockDatabaseMenu";
 import { linkedPageIdOf, useBlockPageMenu, useLinkedPageOpens } from "./useBlockPageMenu";
 import { useSuggestingMode } from "./suggestingMode";
@@ -212,6 +216,8 @@ export function ActiveBlockHandle({
   // Several blocks' foot names the pressed handle's block's last edit and maker from the handle only; from
   // a right click their counts alone, from the keys nothing.
   function footer() {
+    // A page's line the person can't edit says so there: its rows are only those that change nothing.
+    if (selectedIds.length === 1 && linesOfKeptPages([block], kept.keeps)) return <p className={styles.blockMenuFoot} data-block-menu-kept>{pageKeptWords(true)}</p>;
     const texts = menuTexts(), away = selectedIds.length > 1 && !actionAnchor?.handle && !phone;
     return away && texts.length === 0 ? undefined
       : <BlockMenuFooter session={adapter.session ?? null} pageId={adapter.pageId} blockIds={[block.id]} lastEdit={!away} activity={!phone} texts={texts} textsOf={selectedIds} />;
@@ -248,7 +254,7 @@ export function ActiveBlockHandle({
       const typing = editor && !editor.isDestroyed && editor.view.hasFocus() ? nativeTiptapSelectionContext(editor.view.state) : null;
       moveCaret.current = typing?.block.nativeId === block.id && typing.field === "text" ? typing.start : undefined;
       setMoveOpen(true);
-    } else if (command === "comment" && adapter.session && !wordlessBlock(adapter, block)) {
+    } else if (command === "comment" && mayComment(adapter) && !wordlessBlock(adapter, block)) {
       commentOnOwnBlock(adapter, block);
     } else if (command === "lineBelow") {
       // Enter on a block with no text of its own makes a line after it (a
@@ -294,7 +300,7 @@ export function ActiveBlockHandle({
   }
   useEditorBlockCommand(block.id, runCommand, () => actionButton.current);
   const selectedBlocks = selectedIds.map((id) => editorBlockById(adapter.graph, id) ?? block);
-  const moveTip = useBlockMoveTip(adapter, selectedBlocks); // "옮기기" dimmed, ⌘⇧P doing nothing, without the page's full access.
+  const kept = useKeptPagesInHand(adapter, selectedBlocks), moveTip = useBlockMoveTip(adapter, selectedBlocks); // "옮기기" dimmed, ⌘⇧P doing nothing, without the page's full access.
   const colors = new Set(selectedBlocks.map((candidate) => String(candidate.content.color ?? "default")));
   const activeColor = colors.size === 1 ? [...colors][0] : "mixed";
   const types = new Set(selectedBlocks.map((candidate) => candidate.type));
@@ -312,14 +318,15 @@ export function ActiveBlockHandle({
       },
     } : undefined;
   const captionVisible = blockCaptionShown(block);
-  const imageMenu = useBlockImageMenu(adapter, block, () => setActionOpen(false), notify,
+  const drawn = useDrawnBlock(adapter, block);
+  const imageMenu = useBlockImageMenu(drawn.adapter, drawn.block, () => setActionOpen(false), notify,
     () => actionButton.current?.closest("[data-block-id]") ?? null);
-  const fileMenu = useBlockFileMenu(adapter, block, () => setActionOpen(false), notify, () => actionButton.current);
+  const fileMenu = useBlockFileMenu(drawn.adapter, drawn.block, () => setActionOpen(false), notify, () => actionButton.current);
   const pageMenu = useBlockPageMenu(adapter, block, () => setActionOpen(false), notify, actionOpen);
   const databaseMenu = useBlockDatabaseMenu(adapter, block, () => setActionOpen(false), notify, actionOpen) ?? pageMenu;
 
   const { copyBlockLink, copyBlockLinks, duplicate, deleteBlocks, several } = blockMenuActions({
-    adapter, block, selectedIds, close: () => setActionOpen(false), notify, toast, editorContext, t });
+    adapter, block, selectedIds, kept, close: () => setActionOpen(false), notify, toast, editorContext, t });
 
   useBlockHandleDrag(actionButton, { pageId: adapter.pageId, blockIds: selectedIds, generation: adapter.generation }, adapter.readOnly);
 
@@ -514,7 +521,7 @@ export function ActiveBlockHandle({
           } : undefined}
           onClose={dismissMenu} pressed={!openedByCommand.current} onBlockKey={(key) => { setActionOpen(false); runChosenBlockKey(editorContext?.controller, key); }}
           onColor={applyColor}
-          onComment={adapter.session && !wordlessBlock(adapter, block) ? () => {
+          onComment={mayComment(adapter) && !wordlessBlock(adapter, block) ? () => {
             // The block goes unchosen while its comment is written, leaving
             // only the words' mark.
             setActionOpen(false);
@@ -526,7 +533,7 @@ export function ActiveBlockHandle({
           onPresent={canPresentPage(adapter.pageId) && block.type !== "divider" && !emptyBlock(adapter, block) ? () => { setActionOpen(false); runCommand("present"); } : undefined}
           onCopyLink={() => void copyBlockLink()}
           onCopyLinks={() => void copyBlockLinks()}
-          onDelete={() => void deleteBlocks()}
+          onDelete={() => void deleteBlocks()} deleteTip={kept.tip}
           onDuplicate={() => duplicate(false, actionSheet)}
           onDuplicateWithoutContent={selectedIds.length > 1 || editorSelectionCopiesDatabase(adapter.graph, selectedIds) || databaseMenu?.copiesWithoutContent
             ? () => duplicate(true, actionSheet)
@@ -549,7 +556,7 @@ export function ActiveBlockHandle({
           toggleCaption={toggleCaption}
           turnInto={turnInto}
           onPageIn={adapter.moveContext && !adapter.readOnly ? setPageInPlace : undefined}
-          onTurnDatabase={turnDatabase}
+          onTurnDatabase={linesOfKeptPages([block], kept.keeps) ? undefined : turnDatabase}
           code={block.type === "code" && !adapter.readOnly ? codeMenu(adapter, block, () => setActionOpen(false), notify, () => caretHeld.current && editor?.view.focus()) : undefined}
           {...blockOwnMenuRows(adapter, block, () => setActionOpen(false))}
           bookmark={bookmarkUrl && !adapter.readOnly ? {

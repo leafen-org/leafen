@@ -42,9 +42,9 @@ func inventoryWorkspaceImportArchiveEntities(
 			if line[len(line)-1] != '\n' || len(line) == 1 || !utf8.Valid(line[:len(line)-1]) {
 				return workspaceImportAt(workspaceImportInvalid(workspaceImportArchiveLineShape), place)
 			}
-			entity := workspaceImportArchiveEntity{}
-			if json.Unmarshal(line[:len(line)-1], &entity) != nil || entity.Value == nil {
-				return workspaceImportAt(workspaceImportInvalid("not an object with kind and value"), place)
+			entity, err := readWorkspaceImportArchiveEntity(line[:len(line)-1])
+			if err != nil {
+				return workspaceImportAt(err, place)
 			}
 			if _, ok := counts[entity.Kind]; !ok {
 				return workspaceImportAt(workspaceImportInvalid("its kind isn't one a bundle holds"), place)
@@ -56,12 +56,15 @@ func inventoryWorkspaceImportArchiveEntities(
 					return workspaceImportStorageError(err)
 				}
 			}
-			if whole, err := takeWorkspaceImportArchiveFiles(tx, entity.Kind, entity.Value); err != nil {
+			comes, err := takeWorkspaceImportArchiveFiles(tx, entity.Kind, entity.Value)
+			if err == nil && comes {
+				comes, _, err = gateBroughtLine(tx, sequence, entity)
+			}
+			if err == nil && comes {
+				err = storeWorkspaceImportArchiveEntity(tx, idSalt, sequence, descriptor.FormatVersion, entity)
+			}
+			if err != nil {
 				return workspaceImportAt(err, place)
-			} else if whole {
-				if err := storeWorkspaceImportArchiveEntity(tx, idSalt, sequence, descriptor.FormatVersion, entity); err != nil {
-					return workspaceImportAt(err, place)
-				}
 			}
 			counts[entity.Kind]++
 			sequence++

@@ -171,6 +171,9 @@ func notionProviderRichTextSourcePlan(parts []notionProviderRichText, strict boo
 				omit(notionImportIssueSettingOmitted)
 			}
 		}
+		if kept := part.Annotations.Kept; validNotionBlockColor(kept) && !strings.HasSuffix(kept, "_background") {
+			span.Attributes["color"] = kept
+		}
 		switch part.Type {
 		case "", "text":
 			if part.Text.Link != nil {
@@ -290,8 +293,12 @@ func notionSourceGraphSpan(source notionParagraphSpan) (graphTextSpan, error) {
 		case "code":
 			span.Code, _ = raw.(bool)
 		case "color":
+			// It may be a background's name, or stand beside one.
 			color, _ := raw.(string)
-			span.Color, span.Background = splitNotionSpanColor(color)
+			text, background := splitNotionSpanColor(color)
+			if span.Color = text; background != "" {
+				span.Background = background
+			}
 		case "background":
 			span.Background, _ = raw.(string)
 		case "link":
@@ -320,6 +327,12 @@ func notionSourceGraphSpan(source notionParagraphSpan) (graphTextSpan, error) {
 			span.DateEnd, _ = raw.(string)
 		case "dateTimeZone":
 			span.DateTimeZone, _ = raw.(string)
+		case "dateReminder":
+			span.DateReminder, _ = raw.(string)
+		case "dateFormat":
+			span.DateFormat, _ = raw.(string)
+		case "dateTimeFormat":
+			span.DateTimeFormat, _ = raw.(string)
 		case "iconUrl":
 			span.IconURL, _ = raw.(string)
 		case "provider":

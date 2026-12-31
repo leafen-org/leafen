@@ -85,9 +85,8 @@ func mcpNativeRefusalNamed(result nativeOperationResult, names mcpToolFieldNames
 	}
 	message = names.words(message)
 	switch {
-	case answer.Error.Code == errorCodeServerBusy, answer.Error.Code == errorCodeMemoryPressure,
-		answer.Error.Code == errorCodeMemorySensorUnavailable:
-		// The route was told busy (api_error_busy.go), or the server's memory
+	case refusedForNow(answer.Error.Code, result.RetryAfter):
+		// The route was told busy (api_error_busy.go), in its own words too, or the server's memory
 		// had the call wait before any of it ran (memory_pressure.go): so is
 		// the agent, to call again shortly, as the app asks again.
 		return errMCPServerBusy
@@ -96,6 +95,8 @@ func mcpNativeRefusalNamed(result nativeOperationResult, names mcpToolFieldNames
 	case answer.Error.Code == errorCodePageBusy:
 		// Its page held, as every tool says it (mcp_page_held.go).
 		return fmt.Errorf("%w: %s", errMCPPageBusy, message)
+	case answer.Error.Code == errorCodeWorkspaceMoved || answer.Error.Code == errorCodeWorkspaceMoving:
+		return mcpWorkspaceMovedSaying(answer.Error.Code == errorCodeWorkspaceMoved, message)
 	case result.Status >= 500:
 		return errMCPToolFailed
 	case message == "":

@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"leafen.org/leafen/internal/appengine"
 	"leafen.org/leafen/internal/outbound"
 )
 
@@ -140,7 +141,7 @@ func (app *installed) list(key string) (settingPart, error) {
 	}
 	setting := app.manifest.setting(key)
 	if setting.Type != settingAddresses || !slices.ContainsFunc(partOf(app.manifest.Network).Relay, func(entry relayEntry) bool { return goesTo(entry.URL, key) }) {
-		return settingPart{}, saysNo(reasonNotApproved, "The administrator hasn't opened the list %q of this version yet.", key)
+		return settingPart{}, saysNo(reasonNotApproved, "The administrator hasn't opened the list %q of this version yet.", key).by(causePartClosed)
 	}
 	return setting, nil
 }
@@ -219,7 +220,7 @@ type listed struct {
 }
 
 // lister is the host function leafen_addresses for one run.
-func (service *Service) lister(run performance) func(context.Context, []byte) ([]byte, error) {
+func (service *Service) lister(run performance) appengine.HostFunc {
 	return func(ctx context.Context, payload []byte) ([]byte, error) {
 		asked := listAsked{}
 		if json.Unmarshal(payload, &asked) != nil || asked.Setting == "" {

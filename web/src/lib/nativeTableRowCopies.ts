@@ -45,7 +45,7 @@ export function createTableRowCopies({ graph, pageId, persist, rereadGraph, sess
       // in a view showing the database's one order, by their positions there.
       const saved = inView && (viewShown(graph, inView.id) ?? inView);
       const keepsOrder = Boolean(saved && viewKeepsOwnRowOrder(saved.config));
-      const positions = saved && !keepsOrder && (roots.length > 1 || place === "last")
+      const positions = saved && !keepsOrder && (roots.length > 1 || place === "last" || place?.pasted)
         ? copyPositions(graph.rows.filter(({ dataSourceId }) => dataSourceId === roots[0]!.dataSourceId), roots.length, roots.at(-1)!.id, place) : null;
       const requests = roots.map(() => newId());
       const ordered = (copyIds: readonly string[]) => {

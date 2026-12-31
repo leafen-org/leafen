@@ -139,5 +139,7 @@ func chooseThisComputerFolder(event *core.RequestEvent) error {
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeScheduledBackupFolderUnavailable, "Couldn't open the folder dialog.", err)
 	}
+	// Nothing changes until what was chosen is saved.
+	administratorRequestChangedNothing(event)
 	return event.JSON(http.StatusOK, thisComputerFolderAnswer{Folder: folder})
 }

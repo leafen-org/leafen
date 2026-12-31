@@ -157,7 +157,8 @@ func (order workspaceMemberDirectoryOrder) rolesFound(app core.App, workspaceID 
 // first), with the counts the table shows and where the next window starts
 // (nil at the end). Each read orders the names of all of them, which only
 // the reader's language can, and reads the rest of what the window shows for
-// its own people only.
+// its own people only. The words find people by the addresses the reader is
+// shown, an app no one's (query.App).
 func workspaceMemberDirectoryWindow(
 	app core.App, workspaceID, readerID string, restricted bool, query workspaceMemberListQuery,
 	after *organizationSettingsMemberPlace, response *workspaceMemberDirectoryResponse,
@@ -170,14 +171,14 @@ func workspaceMemberDirectoryWindow(
 	}
 	if err := app.DB().NewQuery(`
 		SELECT [[user]].[[id]] AS [[user_id]],
-			COALESCE(NULLIF(trim([[user]].[[name]]),''),[[user]].[[email]]) AS [[display_name]],
+			` + accountNameSQL("user") + ` AS [[display_name]],
 			[[user]].[[email]], 'owner' AS [[role]],
 			CASE WHEN ` + integrationAccountSQL("[[user]].[[id]]") + ` THEN 1 ELSE 0 END AS [[app]]
 		FROM {{leafen_workspaces}} [[workspace]]
 		JOIN {{users}} [[user]] ON [[user]].[[id]]=[[workspace]].[[workspace_owner]]
 		WHERE [[workspace]].[[id]]={:workspaceId}
 		UNION ALL
-		SELECT [[user]].[[id]], COALESCE(NULLIF(trim([[user]].[[name]]),''),[[user]].[[email]]),
+		SELECT [[user]].[[id]], ` + accountNameSQL("user") + `,
 			[[user]].[[email]], ` + workspaceMemberRoleSQL + `,
 			CASE WHEN ` + integrationAccountSQL("[[user]].[[id]]") + ` THEN 1 ELSE 0 END
 		FROM {{leafen_workspace_memberships}} [[membership]]
@@ -203,11 +204,15 @@ func workspaceMemberDirectoryWindow(
 				owners++
 			}
 		}
-		// A restricted reader is shown no one's address but their own: it neither names nor finds them.
-		// An app's account has no address of its own to find it by.
-		email := peopleEmailShown(restricted, readerID, row.UserID, row.Email)
+		// A restricted reader, and an app, is shown no one's address but their own: it neither names
+		// nor finds them (findsByAddress). An app's account has no address of its own to find it by.
+		email := peopleEmailShown(restricted || query.App, readerID, row.UserID, row.Email)
 		if row.App != 0 {
 			email = ""
+		}
+		// Nor is an app told the address someone without a name goes by (peopleNames).
+		if query.App && email == "" && row.DisplayName == row.Email {
+			row.DisplayName = ""
 		}
 		if wanted != "" && !strings.Contains(strings.ToLower(row.DisplayName), wanted) &&
 			!strings.Contains(strings.ToLower(email), wanted) && !strings.Contains(strings.ToLower(row.UserID), wanted) &&
@@ -220,7 +225,7 @@ func workspaceMemberDirectoryWindow(
 		}
 		label := strings.TrimSpace(row.DisplayName)
 		if label == "" {
-			label = strings.TrimSpace(email)
+			label = visibleAccountEmail(strings.TrimSpace(email))
 		}
 		if label == "" {
 			label = row.UserID
@@ -275,7 +280,7 @@ func loadWorkspaceMemberDirectoryRowsByID(app core.App, workspaceID string, ids 
 	found := []storedWorkspaceMemberDirectoryRow{}
 	if err := app.DB().NewQuery(`
 		SELECT [[user]].[[id]] AS [[id]],[[workspace]].[[id]] AS [[workspace_id]],[[user]].[[id]] AS [[user_id]],
-			COALESCE(NULLIF(trim([[user]].[[name]]),''),[[user]].[[email]]) AS [[display_name]],
+			` + accountNameSQL("user") + ` AS [[display_name]],
 			[[user]].[[email]],NULLIF([[user]].[[profile_avatar]],'') AS [[avatar]],'owner' AS [[role]],
 			CAST(unixepoch([[user]].[[created]])*1000 AS INTEGER) AS [[created_at]],
 			CAST(unixepoch([[user]].[[updated]])*1000 AS INTEGER) AS [[updated_at]]
@@ -284,7 +289,7 @@ func loadWorkspaceMemberDirectoryRowsByID(app core.App, workspaceID string, ids 
 		WHERE [[workspace]].[[id]]={:workspaceId} AND [[user]].[[id]] IN (SELECT [[value]] FROM json_each({:named}))
 		UNION ALL
 		SELECT [[user]].[[id]],[[membership]].[[workspace_id]],[[user]].[[id]],
-			COALESCE(NULLIF(trim([[user]].[[name]]),''),[[user]].[[email]]),
+			` + accountNameSQL("user") + `,
 			[[user]].[[email]],NULLIF([[user]].[[profile_avatar]],''),
 			` + workspaceMemberRoleSQL + `,[[membership]].[[created]],[[membership]].[[updated]]
 		FROM {{leafen_workspace_memberships}} [[membership]]

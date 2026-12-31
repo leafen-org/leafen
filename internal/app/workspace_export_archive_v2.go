@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"io"
-	"os"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
@@ -30,6 +29,8 @@ type workspaceExportArchiveDescriptor struct {
 	// Losses are what another tool's bundle says it couldn't carry
 	// (docs/bundle.md); a migration's report lists them.
 	Losses []workspaceBundleLoss `json:"losses,omitempty"`
+	// MadeHere is the seal of the server that wrote it (archive_seal.go).
+	MadeHere string `json:"madeHere,omitempty"`
 }
 
 type workspaceBundleLoss struct {
@@ -47,6 +48,9 @@ type workspaceBundleLossPlace struct {
 	RowID   string `json:"rowId,omitempty"`
 	BlockID string `json:"blockId,omitempty"`
 	Name    string `json:"name,omitempty"`
+	// HereID is the page here, in place of the bundle's own IDs, of a line a run
+	// adds itself (notion_bundle_left_places.go); a bundle's own never has it.
+	HereID string `json:"hereId,omitempty"`
 }
 
 type workspaceExportArchiveScope struct {
@@ -118,11 +122,11 @@ func (w *workspaceExportStreamWriter) descriptor(path string) workspaceExportStr
 
 func writeNativeWorkspaceExportV2(
 	app core.App,
-	file *os.File,
+	output io.Writer,
 	job storedJob,
 	payload workspaceExportJobPayload,
 ) error {
-	archive := zip.NewWriter(file)
+	archive := zip.NewWriter(output)
 	closeWithError := func(err error) error {
 		_ = archive.Close()
 		return err
@@ -138,8 +142,9 @@ func writeNativeWorkspaceExportV2(
 	// pages without a parent, and a list of them grew past what a descriptor
 	// is read in (workspace_import_archive_descriptor.go).
 	rootIDs := []string{}
-	access := newWorkspaceExportArchiveAccess(app, job.Owner)
-	databaseRoot, err := loadWorkspaceExportDatabaseArchiveRoot(app, job, payload)
+	access := newWorkspaceExportArchiveAccess(app, job.Owner, payload)
+	held := heldForArchive(app, job.Owner, job.WorkspaceID) // what came in shut (held_things_archive.go)
+	databaseRoot, err := loadWorkspaceExportDatabaseArchiveRoot(app, job, payload, access.closes)
 	if err != nil {
 		return closeWithError(err)
 	}
@@ -148,8 +153,14 @@ func writeNativeWorkspaceExportV2(
 	heldPages, namedPages := map[string]struct{}{}, map[string]struct{}{}
 	// A page's archive carries the workspace emoji it uses (custom_emoji_carried.go).
 	carried := newWorkspaceExportCarriedCustomEmojis(payload)
-	// Each line names the people kept by name it names first (workspace_export_kept_people.go).
-	kept := newWorkspaceExportKeptPeople(app, job)
+	// Each line names the people it names first (workspace_export_kept_people.go).
+	kept, err := newWorkspaceExportKeptPeople(app, job)
+	if err != nil {
+		return closeWithError(err)
+	}
+	writeLine := func(item workspaceExportInventoryItem) error {
+		return entities.writeJSONLine(workspaceExportEntityLine{Kind: item.Kind, Value: item.Value})
+	}
 	err = walkWorkspaceExportChunks(app, job, func(chunk workspaceExportInventoryChunk) error {
 		for _, item := range chunk.Items {
 			if keep, err := access.keep(item); err != nil {
@@ -160,10 +171,10 @@ func writeNativeWorkspaceExportV2(
 			if err := access.mentionsAsRead(item); err != nil {
 				return err
 			}
-			carried.use(item)
-			if err := kept.name(item); err != nil {
+			if err := held.line(item); err != nil {
 				return err
 			}
+			carried.use(item)
 			databaseRoot.rewrite(item)
 			switch item.Kind {
 			case workspaceExportItemPage:
@@ -182,7 +193,7 @@ func writeNativeWorkspaceExportV2(
 				return newWorkspaceExportFailure(errorCodeWorkspaceExportArtifactInvalid)
 			}
 			counts[item.Kind]++
-			if err := entities.writeJSONLine(workspaceExportEntityLine{Kind: item.Kind, Value: item.Value}); err != nil {
+			if err := kept.write(item, writeLine); err != nil {
 				return err
 			}
 		}
@@ -193,9 +204,12 @@ func writeNativeWorkspaceExportV2(
 	}
 	for _, item := range databaseRoot.shown(job.Created) {
 		counts[item.Kind]++
-		if err := entities.writeJSONLine(workspaceExportEntityLine{Kind: item.Kind, Value: item.Value}); err != nil {
+		if err := kept.write(item, writeLine); err != nil {
 			return closeWithError(err)
 		}
+	}
+	if err := kept.end(writeLine); err != nil {
+		return closeWithError(err)
 	}
 	for id := range namedPages {
 		if _, held := heldPages[id]; !held {
@@ -268,6 +282,7 @@ func writeNativeWorkspaceExportV2(
 			"fileData":  filesData.descriptor(workspaceExportFilesDataPath),
 		},
 	}
+	sealArchive(app, &descriptor)
 	descriptorBytes, err := json.Marshal(descriptor)
 	if err != nil {
 		return closeWithError(err)

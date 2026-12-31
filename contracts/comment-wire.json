@@ -6,6 +6,7 @@
     { "goName": "commentCreate", "tsName": "createComment", "method": "POST", "path": "/pages/{pageId}/comments" },
     { "goName": "commentUpdate", "tsName": "updateComment", "method": "PATCH", "path": "/pages/{pageId}/comments/{commentId}" },
     { "goName": "commentDelete", "tsName": "deleteComment", "method": "DELETE", "path": "/pages/{pageId}/comments/{commentId}" },
+    { "goName": "commentRestore", "tsName": "restoreComment", "method": "POST", "path": "/pages/{pageId}/comments/{commentId}/restore" },
     { "goName": "commentReactionSet", "tsName": "setCommentReaction", "method": "PUT", "path": "/pages/{pageId}/comments/{commentId}/reactions" },
     { "goName": "pageReactionSet", "tsName": "setPageReaction", "method": "PUT", "path": "/pages/{pageId}/reactions" },
     { "goName": "pageReactionResolve", "tsName": "resolvePageReactions", "method": "POST", "path": "/pages/{pageId}/reactions/resolve" },
@@ -26,6 +27,7 @@
     { "goName": "databaseRowCommentCreate", "tsName": "createDatabaseRowComment", "method": "POST", "path": "/database-rows/{rowId}/comments" },
     { "goName": "databaseRowCommentUpdate", "tsName": "updateDatabaseRowComment", "method": "PATCH", "path": "/database-rows/{rowId}/comments/{commentId}" },
     { "goName": "databaseRowCommentDelete", "tsName": "deleteDatabaseRowComment", "method": "DELETE", "path": "/database-rows/{rowId}/comments/{commentId}" },
+    { "goName": "databaseRowCommentRestore", "tsName": "restoreDatabaseRowComment", "method": "POST", "path": "/database-rows/{rowId}/comments/{commentId}/restore" },
     { "goName": "databaseRowCommentReactionSet", "tsName": "setDatabaseRowCommentReaction", "method": "PUT", "path": "/database-rows/{rowId}/comments/{commentId}/reactions" },
     { "goName": "databaseRowPageReactionSet", "tsName": "setDatabaseRowPageReaction", "method": "PUT", "path": "/database-rows/{rowId}/reactions" },
     { "goName": "databaseRowPageReactionResolve", "tsName": "resolveDatabaseRowPageReactions", "method": "POST", "path": "/database-rows/{rowId}/reactions/resolve" },
@@ -116,7 +118,8 @@
         { "goName": "RepliesMuted", "jsonName": "repliesMuted", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Unread", "jsonName": "unread", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "New", "jsonName": "new", "goType": "bool", "tsType": "boolean", "optional": true },
-        { "goName": "OriginalGone", "jsonName": "originalGone", "goType": "bool", "tsType": "boolean", "optional": true }
+        { "goName": "OriginalGone", "jsonName": "originalGone", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "WriterName", "jsonName": "writerName", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {
@@ -214,6 +217,16 @@
       ]
     },
     {
+      "goName": "suggestionRemovalPart",
+      "tsName": "SuggestionRemovalPart",
+      "fields": [
+        { "goName": "BlockID", "jsonName": "blockId", "goType": "string", "tsType": "string" },
+        { "goName": "Offset", "jsonName": "offset", "goType": "int", "tsType": "number" },
+        { "goName": "Length", "jsonName": "length", "goType": "int", "tsType": "number" },
+        { "goName": "ExpectedText", "jsonName": "expectedText", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
       "goName": "suggestionCreateInput",
       "tsName": "SuggestionCreateInput",
       "fields": [
@@ -231,6 +244,7 @@
         { "goName": "Picked", "jsonName": "picked", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Stay", "jsonName": "stay", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "BlockIDs", "jsonName": "blockIds", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "Parts", "jsonName": "parts", "goType": "[]suggestionRemovalPart", "tsType": "SuggestionRemovalPart[]", "optional": true },
         { "goName": "Field", "jsonName": "field", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Pasted", "jsonName": "pasted", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "ExpectedText", "jsonName": "expectedText", "goType": "string", "tsType": "string" }
@@ -251,7 +265,16 @@
       "tsName": "CommentDeleteInput",
       "fields": [
         { "goName": "RequestID", "jsonName": "requestId", "goType": "string", "tsType": "string" },
-        { "goName": "ExpectedRevision", "jsonName": "expectedRevision", "goType": "int", "tsType": "number" }
+        { "goName": "ExpectedRevision", "jsonName": "expectedRevision", "goType": "int", "tsType": "number" },
+        { "goName": "Undoable", "jsonName": "undoable", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "commentRestoreInput",
+      "tsName": "CommentRestoreInput",
+      "fields": [
+        { "goName": "RequestID", "jsonName": "requestId", "goType": "string", "tsType": "string" },
+        { "goName": "Undoes", "jsonName": "undoes", "goType": "string", "tsType": "string" }
       ]
     },
     {
@@ -260,7 +283,15 @@
       "fields": [
         { "goName": "Reactions", "jsonName": "reactions", "goType": "[]commentReaction", "tsType": "CommentReaction[]" },
         { "goName": "ReactionPlaces", "jsonName": "reactionPlaces", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "ResolvedAt", "jsonName": "resolvedAt", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Duplicate", "jsonName": "duplicate", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "pageReactionResolveInput",
+      "tsName": "PageReactionResolveInput",
+      "fields": [
+        { "goName": "Undoes", "jsonName": "undoes", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {
@@ -364,7 +395,9 @@
       "fields": [
         { "goName": "Title", "jsonName": "title", "goType": "*saidWords", "tsType": "SaidWords", "optional": true, "description": "What Leafen's own notice says, for its screen to say in its language; title and preview say the same in the account's." },
         { "goName": "Line", "jsonName": "line", "goType": "*saidWords", "tsType": "SaidWords", "optional": true },
-        { "goName": "Source", "jsonName": "source", "goType": "string", "tsType": "string", "optional": true, "description": "The tool a move is from, where the words name Notion." }
+        { "goName": "Source", "jsonName": "source", "goType": "string", "tsType": "string", "optional": true, "description": "What a move is from, where the words name Notion and it isn't, as it was named when it was made; a screen names it in its own language (moveSourceName)." },
+        { "goName": "SourceTool", "jsonName": "sourceTool", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "SourceNames", "jsonName": "sourceNames", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true, "description": "The tool's names by language, as its app gives them." }
       ]
     },
     {
@@ -387,6 +420,7 @@
         { "goName": "Property", "jsonName": "property", "goType": "notificationChangedProperty", "tsType": "NotificationChangedProperty" },
         { "goName": "Before", "jsonName": "before", "goType": "pageHistoryRowValue", "tsType": "{ type: string; value: unknown; spans?: import(\"./lib/modelTypes/content\").TextSpan[] }" },
         { "goName": "After", "jsonName": "after", "goType": "pageHistoryRowValue", "tsType": "{ type: string; value: unknown; spans?: import(\"./lib/modelTypes/content\").TextSpan[] }" },
+        { "goName": "Again", "jsonName": "again", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "RelationTitles", "jsonName": "relationTitles", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true, "description": "A relation's pages before and after, by name, those the reader can open." }
       ]
     },
@@ -531,7 +565,9 @@
       "tsName": "NotificationArchiveInput",
       "fields": [
         { "goName": "RequestID", "jsonName": "requestId", "goType": "string", "tsType": "string" },
-        { "goName": "NotificationIDs", "jsonName": "notificationIds", "goType": "[]string", "tsType": "string[]" }
+        { "goName": "Mode", "jsonName": "mode", "goType": "string", "tsType": "\"selected\" | \"read\" | \"undo\"", "optional": true },
+        { "goName": "NotificationIDs", "jsonName": "notificationIds", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "Undoes", "jsonName": "undoes", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {

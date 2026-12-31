@@ -398,6 +398,9 @@ func changeServerTunnelRoute(event *core.RequestEvent) error {
 				"Give your address as https://your-domain, the one your own proxy or port forwarding serves.")
 		}
 		next.Address = address
+		if held, err := heldBeforeOutside(event, tunnelGoesTo(current, next, "")...); held {
+			return err
+		}
 		if certificate := strings.TrimSpace(input.Certificate); certificate != "" {
 			return changeOwnAddressCertificate(event, address, certificate)
 		}
@@ -424,6 +427,9 @@ func changeServerTunnelRoute(event *core.RequestEvent) error {
 		if next.TokenCipher == "" || next.Address == "" {
 			return apiError(event, http.StatusBadRequest, errorCodeServerTunnelInvalid,
 				"A tunnel of your own needs its token and the address its Cloudflare route serves.")
+		}
+		if held, err := heldBeforeOutside(event, tunnelGoesTo(current, next, strings.TrimSpace(input.Token))...); held {
+			return err
 		}
 	default:
 		return apiError(event, http.StatusBadRequest, errorCodeServerTunnelInvalid, "Choose off, Tailscale, your own address, a quick tunnel or your own tunnel.")

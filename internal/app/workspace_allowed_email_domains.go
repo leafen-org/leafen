@@ -169,6 +169,9 @@ func addWorkspaceAllowedEmailDomain(event *core.RequestEvent) error {
 		if !used {
 			return errAllowedEmailDomainUnused
 		}
+		if err := refuseDomainLetIn(txApp, authorization.WorkspaceID, domain); err != nil {
+			return err
+		}
 		now := time.Now().UTC().UnixMilli()
 		result, err := txApp.DB().NewQuery(`
 			INSERT INTO {{leafen_workspace_allowed_email_domains}} ([[workspace_id]], [[domain]], [[created_at]])

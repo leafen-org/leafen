@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"path"
 	"slices"
 	"strings"
 
@@ -19,13 +20,21 @@ import (
 
 // workspaceImportLeftOut is one such place: the page here it is on, what it
 // was, its own name when it has one (the document a link goes to, a
-// picture's file) and why it couldn't come in.
+// picture's file) and why it couldn't come in; for a page or a database that
+// did, what it wore that didn't (workspace_import_archive_ornaments.go); for
+// an automation or a button that waits, what of it is to be chosen again
+// (import_left_to_choose.go).
 type workspaceImportLeftOut struct {
-	PageID string `json:"pageId,omitempty"`
-	ID     string `json:"id,omitempty"`
-	What   string `json:"what"`
-	Name   string `json:"name,omitempty"`
-	Why    string `json:"why,omitempty"`
+	PageID string   `json:"pageId,omitempty"`
+	ID     string   `json:"id,omitempty"`
+	What   string   `json:"what"`
+	Name   string   `json:"name,omitempty"`
+	Why    string   `json:"why,omitempty"`
+	Lost   []string `json:"lost,omitempty"`
+
+	Database string `json:"database,omitempty"`
+	Steps    []int  `json:"steps,omitempty"`
+	Trigger  bool   `json:"trigger,omitempty"`
 }
 
 // workspaceImportLeftOuts are an import's: the first ones, how many of each
@@ -51,7 +60,19 @@ func (left *workspaceImportLeftOuts) add(places ...workspaceImportLeftOut) {
 			continue
 		}
 		left.Count++
+		if workspaceImportToChoose(place.What) {
+			left.countKind(place.What, 1)
+		}
 		left.keep(place)
+	}
+}
+
+// countKind counts so many more of a kind.
+func (left *workspaceImportLeftOuts) countKind(what string, count int) {
+	if at := slices.IndexFunc(left.Kinds, func(kind workspaceImportLeftOutKind) bool { return kind.What == what }); at >= 0 {
+		left.Kinds[at].Count += count
+	} else {
+		left.Kinds = append(left.Kinds, workspaceImportLeftOutKind{What: what, Count: count})
 	}
 }
 
@@ -62,11 +83,7 @@ func (left *workspaceImportLeftOuts) addKind(pageID, what string, count int, nam
 		return
 	}
 	left.Count += count
-	if at := slices.IndexFunc(left.Kinds, func(kind workspaceImportLeftOutKind) bool { return kind.What == what }); at >= 0 {
-		left.Kinds[at].Count += count
-	} else {
-		left.Kinds = append(left.Kinds, workspaceImportLeftOutKind{What: what, Count: count})
-	}
+	left.countKind(what, count)
 	for _, name := range names {
 		left.keep(workspaceImportLeftOut{PageID: pageID, What: what, Name: name})
 	}
@@ -75,12 +92,47 @@ func (left *workspaceImportLeftOuts) addKind(pageID, what string, count int, nam
 	}
 }
 
-// keep holds a place while there is room for one.
+// dropKind takes one kind out, for it to be counted anew.
+func (left *workspaceImportLeftOuts) dropKind(what string) {
+	for _, kind := range left.Kinds {
+		if kind.What == what {
+			left.Count -= kind.Count
+		}
+	}
+	left.Kinds = slices.DeleteFunc(left.Kinds, func(kind workspaceImportLeftOutKind) bool { return kind.What == what })
+	left.Places = slices.DeleteFunc(left.Places, func(place workspaceImportLeftOut) bool { return place.What == what })
+}
+
+// named is how many there are of one kind, and the first of their names, each
+// as its file is named, without the folders above it.
+func (left workspaceImportLeftOuts) named(what string, most int) (int, []string) {
+	count, names := 0, []string{}
+	for _, kind := range left.Kinds {
+		if kind.What == what {
+			count += kind.Count
+		}
+	}
+	for _, place := range left.Places {
+		if place.What == what && place.Name != "" && len(names) < most {
+			names = append(names, path.Base(place.Name))
+		}
+	}
+	return count, names
+}
+
+// keep holds a place while there is room for one, those that wait for their
+// importer having theirs, whatever came before them.
 func (left *workspaceImportLeftOuts) keep(place workspaceImportLeftOut) {
 	if why := []rune(place.Why); len(why) > workspaceImportLeftOutWhyRunes {
 		place.Why = string(why[:workspaceImportLeftOutWhyRunes])
 	}
-	if len(left.Places) < workspaceImportLeftOutKept {
+	held := 0
+	for _, kept := range left.Places {
+		if workspaceImportToChoose(kept.What) == workspaceImportToChoose(place.What) {
+			held++
+		}
+	}
+	if held < workspaceImportLeftOutKept {
 		left.Places = append(left.Places, place)
 	}
 }
@@ -99,9 +151,14 @@ func workspaceImportLeftOutSaidOf(
 	if left.Count == 0 || status != workspaceImportStatusCompleted {
 		return nil, nil
 	}
-	places := left.Places
-	if len(left.Kinds) == 0 {
-		places = places[:min(len(places), workspaceImportLeftOutSaidPlaces)]
+	places, plain := []workspaceImportLeftOut{}, 0
+	for _, place := range left.Places {
+		if !slices.ContainsFunc(left.Kinds, func(kind workspaceImportLeftOutKind) bool { return kind.What == place.What }) {
+			if plain++; plain > workspaceImportLeftOutSaidPlaces {
+				continue
+			}
+		}
+		places = append(places, place)
 	}
 	pageIDs := []string{}
 	for _, place := range places {
@@ -119,7 +176,8 @@ func workspaceImportLeftOutSaidOf(
 	}
 	said := &workspaceImportLeftOutSaid{Count: left.Count, Kinds: left.Kinds, Places: make([]workspaceImportLeftOutPlace, 0, len(places))}
 	for _, place := range places {
-		one := workspaceImportLeftOutPlace{What: place.What, Name: place.Name, Why: place.Why}
+		one := workspaceImportLeftOutPlace{What: place.What, Name: place.Name, Why: place.Why, Lost: place.Lost,
+			Database: place.Database, Steps: place.Steps, Trigger: place.Trigger}
 		if title, opens := titles[place.PageID]; opens {
 			one.PageID, one.PageTitle = place.PageID, title
 		}
@@ -128,15 +186,33 @@ func workspaceImportLeftOutSaidOf(
 	return said, nil
 }
 
+// ofKind is how many of an import's there are of one kind.
+func (left *workspaceImportLeftOutSaid) ofKind(what string) int {
+	for _, kind := range left.Kinds {
+		if kind.What == what {
+			return kind.Count
+		}
+	}
+	return 0
+}
+
 // workspaceImportLeftOutWarning says them in one line, for whoever reads the
-// answer without the screen.
+// answer without the screen: those that aren't as they were, then those that
+// wait for something to be chosen again.
 func workspaceImportLeftOutWarning(left *workspaceImportLeftOutSaid) string {
 	if left == nil {
 		return ""
 	}
-	named := left.Places[:min(len(left.Places), workspaceImportLeftOutSaidPlaces)]
-	places := make([]string, 0, len(named))
-	for _, place := range named {
+	count := left.Count - left.ofKind(workspaceImportLeftOutAutomations) - left.ofKind(workspaceImportLeftOutButtons)
+	waits := workspaceImportWarnedToChoose(left)
+	if count == 0 {
+		return waits
+	}
+	places := []string{}
+	for _, place := range left.Places {
+		if workspaceImportToChoose(place.What) || len(places) == workspaceImportLeftOutSaidPlaces {
+			continue
+		}
 		said := firstNonempty(workspaceImportBatchLeftOutWhat[place.What], place.What)
 		if place.Name != "" {
 			said += fmt.Sprintf(" %q", place.Name)
@@ -144,15 +220,18 @@ func workspaceImportLeftOutWarning(left *workspaceImportLeftOutSaid) string {
 		if place.PageID != "" {
 			said = fmt.Sprintf("%s on %q", said, firstNonempty(place.PageTitle, place.PageID))
 		}
+		if len(place.Lost) > 0 {
+			said += ", without its " + strings.Join(place.Lost, ", ")
+		}
 		if place.Why != "" {
 			said += " (" + strings.TrimSuffix(place.Why, ".") + ")"
 		}
 		places = append(places, said)
 	}
 	more := ""
-	if left.Count > len(places) {
-		more = fmt.Sprintf("; and %d more", left.Count-len(places))
+	if count > len(places) {
+		more = fmt.Sprintf("; and %d more", count-len(places))
 	}
-	return fmt.Sprintf("%d place(s) didn't come in as they were, and are empty or in the nearest shape; everything else came in: %s%s.",
-		left.Count, strings.Join(places, "; "), more)
+	return strings.TrimSpace(fmt.Sprintf("%d place(s) didn't come in as they were, and are empty or in the nearest shape; everything else came in: %s%s. %s",
+		count, strings.Join(places, "; "), more, waits))
 }

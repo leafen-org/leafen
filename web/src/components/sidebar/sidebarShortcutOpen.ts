@@ -2,7 +2,7 @@ import { pageHref } from "@/lib/navigation";
 import { pagePeekHref } from "@/lib/pagePeek";
 import { pushRoute } from "@/lib/router";
 import { collectContentGraphToFirstRow } from "@/lib/authenticatedContentGraph";
-import { graphEditsDatabase } from "@/lib/databaseEditableAlone";
+import { graphEditsDatabase, graphTakesNewRows } from "@/lib/databaseEditableAlone";
 import { holdTypingForField, holdTypingWhile, requestPageTitleFocus } from "@/lib/pageTitleFocus";
 import type { Page, Session } from "@/types";
 import type { SidebarLayoutShortcut, SidebarOpenMode } from "@/workspaceMembershipWire.generated";
@@ -70,14 +70,14 @@ export async function openSidebarShortcut(shortcut: SidebarLayoutShortcut, actio
       const view = sidebarShortcutView(shortcut);
       const held = actions.workspaceId ? heldSidebarGraph(session, view.pageId, view.dataSourceId) : undefined;
       const read = held ?? await collectContentGraphToFirstRow(session, view.pageId, view.dataSourceId).catch(() => null);
-      if (!read || !graphEditsDatabase(read, view.dataSourceId)) return false;
+      if (!read || !graphTakesNewRows(read, view.dataSourceId)) return false;
       const here = held && actions.workspaceId ? { workspaceId: actions.workspaceId, shown: () => {} } : undefined;
       const made = await createSidebarViewRow(session, view, read.graph, here, true).catch(() => null);
       // One kept for a server out of reach waits to be sent; its page can't open meanwhile.
       if (!made || made.kept) return false;
       const { rowId } = made;
-      // Left untouched it goes (freshRows.ts); a template's page stays.
-      if (!shortcut.templateId) markFreshRow(rowId, shortcut.pageId, made.values);
+      // Left untouched it goes (freshRows.ts); a template's page stays, and one its database's reader made, whose going is not theirs to say.
+      if (!shortcut.templateId && graphEditsDatabase(read, view.dataSourceId)) markFreshRow(rowId, shortcut.pageId, made.values);
       // Its title takes the caret with what was typed meanwhile, as any new page's; a template's not on a touch screen.
       const caret = !shortcut.templateId || templateRowTakesTitleFocus();
       if (caret) requestPageTitleFocus(rowId);

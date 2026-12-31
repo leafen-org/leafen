@@ -28,19 +28,3 @@
 .quiet {
   color: var(--text-secondary);
 }
-
-/* Early access, behind the dot it has on the start screen. */
-.body > .early {
-  color: var(--text-secondary);
-}
-
-.early::before {
-  content: "";
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-inline-end: 6px;
-  border-radius: 50%;
-  background: var(--c-orange);
-  vertical-align: 1px;
-}

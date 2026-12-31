@@ -3,7 +3,6 @@ import type { TFunction } from "i18next";
 import type { GraphProperty, GraphRow } from "@/contentGraph";
 import type { DragReorder } from "@/lib/useDragReorder";
 import { usePageNames } from "@/lib/pageNames";
-import { primaryModifier } from "@/lib/keyboardShortcuts";
 import { CaretRightFill } from "../icons";
 import { PropertyCell, OTHER_ROWS_LOOKUPS } from "./PropertyCell";
 import { cellReadsSame } from "./otherRowsRead";
@@ -11,6 +10,7 @@ import type { PropertyCellSnapshot } from "./propertyCellTypes";
 import { PropertyNoAccessValue } from "./PropertyAccessMarks";
 import { conditionalColorBackground } from "./conditionalColorModel";
 import { PropValue, type PropertyValueReadContext } from "./PropValue";
+import { PropertyCheckboxCell } from "./PropertyCheckboxCell";
 import { ShownCellValue } from "./ShownCellValue";
 import { LOCAL_PROPERTY_CELL_TYPES, type PropertyCellEnvironment } from "./propertyCellTypes";
 import { TableStatusCheckbox } from "./TableStatusDisplay";
@@ -41,6 +41,7 @@ import { TableRowOpenButton } from "./TableRowOpenButton";
 import { secondTapStaysATap } from "./tableCellDoubleTap";
 import { cellValue } from "./queryProjection";
 import styles from "./databaseSheet";
+import { cellOpensRow, opensNoneWhileWritten } from "./rowMenuByKey";
 import { rowOpenModeOfClick } from "./rowOpenClick";
 import { UrlDisplayContext } from "./urlDisplay";
 import { rowValuesLocked, rowValuesReadOnly } from "./rowValuesLocked";
@@ -59,6 +60,8 @@ const TABLE_ROW_HALO: CSSProperties = { insetBlockEnd: "1px" };
 const TABLE_ROW_HALO_PAST_GUTTER: CSSProperties = { ...TABLE_ROW_HALO, insetInlineStart: "var(--table-gutter-width)" };
 // A table with no "+" column keeps its rows' width: their line's last stretch takes no room of its own.
 const TRAILING_LEFT_ONLY: CSSProperties = { minWidth: 0 };
+/** Where a value's box starts and ends in the cell its row's sub-item toggle and indent (24px a level) are in (DatabaseTableRows). */
+const nestedBoxStyle = (depth: number) => ({ "--cell-editor-nest": `${(depth + 1) * 24}px`, "--cell-editor-end": "4px" }) as CSSProperties;
 
 /** What every row of a table is drawn with, the same while only rows' values change. */
 export type TableRowFrame = {
@@ -116,7 +119,6 @@ export type TableRowLive = {
   /** Chooses these lines alone (a row's own id where the table isn't grouped; viewGroupLines.ts). */
   onSelectAll?(rowIds: readonly string[]): void;
   onSelectRow(line: string, selected: boolean, range: boolean): void;
-  onToggleLeaf?(rowId: string): void;
   onToggleRow(rowId: string): void;
   chooseRows(rowIds: readonly string[]): void;
   moveFocus(event: KeyboardEvent<HTMLElement>, row: number, column: number): void;
@@ -296,7 +298,7 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
       {withNewColumnCell(properties.map((property, columnIndex) => {
         const isTitle = property.type === "title";
         const meta = isTitle ? props.meta?.(row) : null;
-        const valueLocked = rowValuesLocked(row) || Boolean(row.readOnlyValues?.includes(property.id));
+        const valueLocked = property.type !== "button" && rowValuesLocked(row) || Boolean(row.readOnlyValues?.includes(property.id));
         // A row shared to edit on its own takes its values' edits in a table that otherwise only shows them.
         const cellsReadOnly = rowValuesReadOnly(readOnly, row, property.type);
         const editable = !cellsReadOnly && !valueLocked && !row.hiddenValues?.includes(property.id);
@@ -310,6 +312,8 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
         const wrapped = Boolean(frame.wrappedPropertyIds?.has(property.id));
         const cellTint = cellColor ? conditionalColorBackground(cellColor as Parameters<typeof conditionalColorBackground>[0]) : undefined;
         const sticky = stickyStyle(columnIndex, props.focused);
+        // The box a value is written in starts after the toggle's room and the sub-item's indent, where its words stand.
+        const nested = columnIndex === nestsAt && (frame.subitems || item.hasChildren) ? nestedBoxStyle(item.depth) : null;
         const cut = wrapped && frame.cuts[columnIndex] === "1";
         const cutOnce = wrapped && (cut || frame.cuts[columnIndex] === "2");
         // A rollup's cell opens its small form, set up or not; a link in it still opens.
@@ -333,7 +337,7 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
             }}
             role="gridcell"
             tabIndex={0}
-            style={cellTint ? { ...sticky, background: cellTint } : sticky}
+            style={cellTint || nested ? { ...sticky, ...nested, ...(cellTint ? { background: cellTint } : null) } : sticky}
             data-conditional-color={cellColor ?? undefined}
             data-frozen={columnIndex < frame.frozen ? "true" : undefined}
             data-frozen-edge={columnIndex === frame.frozen - 1 ? "true" : undefined}
@@ -387,7 +391,7 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
             }}
             onKeyDownCapture={(event) => {
               // The page's history first: ⌘Z in its text, then the first key after it took back the letter that opened it.
-              if (stepsPageHistory(event.currentTarget, event.nativeEvent) || undoneCellKey(event.currentTarget, event.nativeEvent)) {
+              if (stepsPageHistory(event.currentTarget, event.nativeEvent) || undoneCellKey(event.currentTarget, event.nativeEvent) || opensNoneWhileWritten(event.currentTarget, event.nativeEvent)) {
                 event.preventDefault();
                 event.stopPropagation();
                 return;
@@ -403,11 +407,11 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
               const table = live.current;
               // A phone's cell is a button Enter opens, not a chosen cell: no other plain key does anything on it.
               if (event.target === event.currentTarget && phoneCellLeavesKey(event.currentTarget, event)) return;
-              // A title cell holding the focus for its row (chosenItemFocus.ts) takes Enter alone, writing that row's
-              // title with the rows let go; its other keys are the rows' (useTableRowSelectionKeys), a letter nowhere.
+              // A title cell holding the focus for its row (chosenItemFocus.ts) takes Enter and Space alone, writing that
+              // row's title with the rows let go; its other keys are the rows' (useTableRowSelectionKeys), a letter nowhere.
               if (event.target === event.currentTarget && rowHoldsCellFocus(event.currentTarget) && event.key !== "ContextMenu"
-                && !(event.shiftKey && event.key === "F10") && !(isTitle && primaryModifier(event) && fieldEnter(event))) {
-                if (fieldEnter(event) && !event.shiftKey && !event.altKey && !event.metaKey && !event.ctrlKey
+                && !(event.shiftKey && event.key === "F10")) {
+                if ((fieldEnter(event) || event.key === " ") && !event.shiftKey && !event.altKey && !event.metaKey && !event.ctrlKey
                   && editable && editChosenCellByKey(event.currentTarget, event.key)) { event.preventDefault(); table.chooseRows([]); }
                 return;
               }
@@ -435,11 +439,8 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
                 return;
               }
               if (event.target === event.currentTarget && typeIntoChosenCell(event.currentTarget, event)) return;
-              if (isTitle && primaryModifier(event) && fieldEnter(event)) {
-                event.preventDefault();
-                table.onOpenRow(row.id, "new_tab");
-                return;
-              }
+              const opens = event.target === event.currentTarget ? cellOpensRow(event, isTitle) : null;
+              if (opens) { event.preventDefault(); if (!event.repeat) table.onOpenRow(row.id, opens); return; }
               if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
                 event.preventDefault();
                 table.onOpenRowContextMenuFromElement(row.id, event.currentTarget);
@@ -456,9 +457,9 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
             {/* With sub-items on, every row keeps a toggle's room there: a row with sub-items shows its toggle,
                 one without shows it under the pointer, to open and add one. */}
             {columnIndex === nestsAt && (frame.subitems || item.hasChildren) && (item.hasChildren || !readOnly ? (
-              <button type="button" className={styles.subitemToggle} data-visible={item.hasChildren || props.open ? "true" : undefined}
+              <button type="button" className={styles.subitemToggle} data-subitem-toggle data-visible={item.hasChildren || props.open ? "true" : undefined}
                 aria-expanded={props.open} aria-label={t(props.open ? "collapseSubitems" : "expandSubitems", { title: label })}
-                onClick={() => item.hasChildren ? live.current.onToggleRow(row.id) : live.current.onToggleLeaf?.(row.id)}>
+                onClick={() => live.current.onToggleRow(row.id)}>
                 <CaretRightFill aria-hidden="true" />
               </button>
             ) : <span className={styles.subitemToggle} aria-hidden="true" />)}
@@ -481,6 +482,8 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
               {row.hiddenValues?.includes(property.id) ? <PropertyNoAccessValue /> : property.type === "status" && frame.statusCheckboxIds?.has(property.id) ? (
                 <TableStatusCheckbox property={property} value={cellValue(page, dbProperty)} readOnly={cellsReadOnly || valueLocked}
                   label={t("propertyCell:edit", { name: property.name })} onChange={(next) => live.current.onCellValue(row, property, next)} />
+              ) : (valueLocked || (cellsReadOnly && !cellDrawn)) && property.type === "checkbox" ? (
+                <PropertyCheckboxCell checked={Boolean(cellValue(page, dbProperty))} readOnly label={t("propertyCell:edit", { name: property.name })} />
               ) : (valueLocked || (cellsReadOnly && !cellDrawn)) && valueContext ? (
                 <span data-table-typed-value>
                   <ShownCellValue context={valueContext} row={page} prop={dbProperty} interactive={!cellsReadOnly} titleIcon={frame.titleIcon}

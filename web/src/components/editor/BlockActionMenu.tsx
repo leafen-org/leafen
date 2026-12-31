@@ -153,8 +153,9 @@ export function BlockActionMenu(props: BlockActionMenuProps & { emptyMedia?: Emp
   const actions = blockActionMenuItems(emptyMedia ? { ...rows, onPresent: emptyMedia.talk ? rows.onPresent : undefined,
     bookmark: emptyMedia.onCopySource ? { onCopySource: emptyMedia.onCopySource } : undefined } : rows,
   { t, panel, setPanel, query, many, shape, turnChoices, fileMore, kindHead, sheet, touch, leftovers, turnDatabase });
-  // A database's rows it can't take now, and "옮기기" without the page's full access (useBlockMoveTip), are dimmed.
-  const dimmed = [...database?.rows.filter(row => row.disabled).map(row => row.id) ?? [], ...props.moveTip ? ["move"] : []];
+  // A database's rows it can't take now, "옮기기" without the page's full access (useBlockMoveTip) and the delete of a page
+  // the person can't edit (pagesKeptHere.ts) are dimmed.
+  const dimmed = [...database?.rows.filter(row => row.disabled).map(row => row.id) ?? [], ...props.moveTip ? ["move"] : [], ...props.deleteTip ? ["delete"] : []];
 
   // A short menu with no search (a locked page's, a reader's) holds the focus
   // itself and, opened by the pointer, lights no row until the pointer or an

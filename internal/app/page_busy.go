@@ -31,6 +31,9 @@ const (
 	// The page's content is being replaced from Markdown, which leaves it
 	// open to read (page_replacing_refusal.go).
 	pageBusyReplacing = "replacing"
+	// Files are coming into the page or one under it: it takes edits, and
+	// only a move of it to another workspace waits (page_workspace_move_imports.go).
+	pageBusyImporting = "importing"
 )
 
 // pageBusyReason says which operation holds the page, or the page above it,
@@ -111,9 +114,10 @@ func pageBusyReasonOf(app core.App, pageID string, copies bool) (string, error) 
 // whoever may open the page apart from them — a member it opens to, or a
 // guest it is shared with (page_access_hold.go; 2026-11-23: a member a
 // private page wasn't shared with heard it held, and a guest it was shared
-// with heard it not found); a deletion job removing it, its workspace moving,
-// or its databases being copied into it, which the page's decision doesn't
-// tell apart, to a member of its workspace. A page in its 30 days after a
+// with heard it not found); its workspace moving to another server to a member
+// of it and to whoever reads the page; a deletion job removing it, or its
+// databases being copied into it, which the page's decision doesn't tell
+// apart, to a member of its workspace. A page in its 30 days after a
 // deletion for good is held by none: it is not found (page_deletion_running.go).
 func pageBusyForMember(app core.App, principalID, pageID string) string {
 	return pageBusyForMemberOf(app, principalID, pageID, true)
@@ -134,6 +138,10 @@ func pageBusyForMemberOf(app core.App, principalID, pageID string, copies bool) 
 			return ""
 		}
 		return busy
+	case pageBusyWorkspaceMoved, pageBusyWorkspaceSending:
+		if pageReadBesideMove(app, principalID, pageID) {
+			return busy
+		}
 	}
 	page, err := findRecordRemembered(app, pagesCollection, pageID)
 	// dropped read: words only; unread, the page isn't said to be busy
@@ -145,6 +153,20 @@ func pageBusyForMemberOf(app core.App, principalID, pageID string, copies bool) 
 		return ""
 	}
 	return busy
+}
+
+// pageReadBesideMove is whether someone reads the page, or a database of it
+// shared with them alone, in a workspace that takes no changes for its move to
+// another server: it is told to its guests too, as a refusal of the workspace
+// is (workspaceMoveTold). A guest who edits the page, and their agent, heard
+// that it was gone or theirs only to view.
+func pageReadBesideMove(app core.App, principalID, pageID string) bool {
+	if _, err := authorizePageAccessRole(app, principalID, pageID, pageAccessRoleView); err == nil {
+		return true
+	}
+	// dropped read: words only; unread, the page isn't said to be busy
+	_, only, err := authorizePageDatabasesAlone(app, principalID, pageID)
+	return err == nil && len(only) > 0
 }
 
 // pageSetBusyRefusal is a read of pages refused as busy when an operation
@@ -216,6 +238,8 @@ func pageBusyMessage(reason string) string {
 	case pageBusyAdding:
 		return "Markdown is still being added to this page, a part at a time: what takes the page whole, a copy, an export or a template's use, " +
 			"waits until all of it is in. Ask again once that's done."
+	case pageBusyImporting:
+		return "Files are being imported into this page or one under it; it can be moved to another workspace once they're in."
 	case pageBusyMovingBack:
 		return "This page can be read but not changed for now. Blocks of it, or the database it belongs to, were being moved between two pages; " +
 			"that move couldn't be finished, and moving them back is stuck part way. " + pageBusyMovingBackWays
@@ -234,7 +258,7 @@ func pageBusyMessage(reason string) string {
 // pageBusyMovingBackWays is what is kept safe while a way back is stuck, and
 // what frees its page, as a refusal of a change says it to a person and to an
 // agent alike.
-const pageBusyMovingBackWays = "Nothing on it is lost, though a database that was on its way may show only in part, as its parts stand on both sides: " +
+const pageBusyMovingBackWays = "Nothing on it is lost, though what was on its way may show on the other side meanwhile: " +
 	"changes are refused so that nothing new is left behind when its data goes back together. " +
 	"The server tries again every 5 minutes and takes changes by itself once that works, so the change can be made again then. " +
 	"Stuck for about a day, it is told to the server's administrators, who can free the page in Server admin → Backups → Moves stuck going back: " +

@@ -20,8 +20,8 @@ const MISSING_MARK = "";
 const MENTIONS_PER_READ = 256;
 
 type Reach = "open" | "closed" | "missing";
-/** A page's or a database's mention, by its kind and its target's ID. */
-export type CopyMention = { kind: "page" | "database"; id: string };
+/** A page's or a database's mention, or a sub-page or page link block ("pageBlock"), by its kind and its target's ID. */
+export type CopyMention = { kind: "page" | "database" | "pageBlock"; id: string };
 
 /**
  * How mentions stand to their reader now, asked on a page they may read

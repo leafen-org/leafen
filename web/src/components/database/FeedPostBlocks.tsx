@@ -11,6 +11,7 @@ import { ImageLoadFailure } from "../editor/ImageLoadFailure";
 import { nativeWorkspaceFileLocator } from "@/lib/workspaceFileTransport";
 import { useProductPages } from "../product/productPagesContext";
 import { PageIconGlyph } from "../page/PageIcon";
+import { ShowsWhenConnected } from "../ShowsWhenConnected";
 import { CreditedPicture } from "../page/CoverCredit";
 import { PageHistoryDatabaseName, PageHistoryInlineDatabaseTable } from "../PageHistoryInlineDatabase";
 import cardStyles from "./CardPreviewBlocks.module.css";
@@ -190,7 +191,8 @@ function PostImage({ fileId, url }: { fileId: string; url: string }) {
   const address = fileId ? nativeWorkspaceFileLocator(fileId) : url;
   const file = useWorkspaceFile(address || undefined, ["data:image/"], { width: filePreviewWidth(600) });
   const src = file.url;
-  const failure = useImageLoadFailure(src, file.failedStatus);
+  const failure = useImageLoadFailure(src, file.failedStatus, file.away);
+  if (failure.away) return <ShowsWhenConnected boxed />;
   if (failure.failed) return <ImageLoadFailure url={fileId ? src : url} refused={file.failedStatus} />;
   return src ? <CreditedPicture cover={url}><img className={feedStyles.image} src={src} alt="" loading="lazy" onError={failure.fail} /></CreditedPicture> : null;
 }

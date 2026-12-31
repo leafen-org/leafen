@@ -95,8 +95,11 @@ function PeopleScreen({ session, workspace, filters, onChange, onBack }: {
             // The reader named, "(나)" after the name, as the search window's list has it.
             label={<>{person.label}{person.userId === session.user.id && person.label !== t("searchDialog:filters.me") ? <SelfMark /> : null}</>}
             more={false} value={chosen ? <PhoneSheetTick /> : undefined}
-            onPress={() => onChange({ ...filters, createdBy: chosen ? filters.createdBy.filter((one) => one.userId !== person.userId)
-              : [...filters.createdBy, person] })}
+            onPress={() => {
+              onChange({ ...filters, createdBy: chosen ? filters.createdBy.filter((one) => one.userId !== person.userId) : [...filters.createdBy, person] });
+              // One chosen, the letters that found it go, and the list is whole again for the next.
+              if (!chosen) setQuery("");
+            }}
             data={{ "data-search-phone-person": person.userId, "data-chosen": chosen ? "true" : undefined }} />
         );
       })}

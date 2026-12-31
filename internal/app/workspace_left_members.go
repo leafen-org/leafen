@@ -89,7 +89,9 @@ func takeOutOfWorkspaceInTransaction(txApp core.App, actorID, workspaceID, userI
 
 // noteWorkspaceLeaving keeps who leaves the workspace and how, in the write
 // that takes their membership, and closes to them what its page rules gave
-// but where they are made a guest.
+// but where they are made a guest. One taken out as a guest who came back and
+// then left by themselves stays kept as taken out, when they were: a link made
+// before that lets them in no more for it (workspace_taken_out.go).
 func noteWorkspaceLeaving(app core.App, workspaceID, way string, userIDs []string) error {
 	leaving, err := json.Marshal(userIDs)
 	if err != nil {
@@ -99,7 +101,9 @@ func noteWorkspaceLeaving(app core.App, workspaceID, way string, userIDs []strin
 	if _, err := app.DB().NewQuery(`
 		INSERT INTO {{leafen_workspace_left_members}} ([[workspace_id]], [[user_id]], [[left_at]], [[way]])
 		SELECT {:workspaceId}, [[id]], {:now}, {:way} FROM {{users}} WHERE [[id]] IN (SELECT [[value]] FROM json_each({:users}))
-		ON CONFLICT ([[workspace_id]], [[user_id]]) DO UPDATE SET [[left_at]] = excluded.[[left_at]], [[way]] = excluded.[[way]],
+		ON CONFLICT ([[workspace_id]], [[user_id]]) DO UPDATE SET
+			[[left_at]] = CASE WHEN [[way]] = '` + workspaceLeftRemoved + `' AND excluded.[[way]] = '` + workspaceLeftBySelf + `' THEN [[left_at]] ELSE excluded.[[left_at]] END,
+			[[way]] = CASE WHEN [[way]] = '` + workspaceLeftRemoved + `' AND excluded.[[way]] = '` + workspaceLeftBySelf + `' THEN [[way]] ELSE excluded.[[way]] END,
 			[[asks]] = '', [[chosen_by]] = '', [[chosen_at]] = 0
 	`).Bind(dbx.Params{"workspaceId": workspaceID, "now": now, "way": way, "users": string(leaving)}).Execute(); err != nil {
 		return err

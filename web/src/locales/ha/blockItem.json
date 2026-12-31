@@ -29,6 +29,10 @@
   "uploadingFile": "Ana loda {{fileName}}",
   "uploadPreparing": "Ana shiryawa",
   "uploadUploading": "Ana lodawa",
+  "uploadWhenConnected": "Za a loda idan kun dawo a layi",
+  "uploadLostIfClosed": "Za a loda idan kun dawo a layi. Idan kuka rufe wannan kafin lokacin, zai ɓace.",
+  "showsWhenConnected": "Zai bayyana idan kun dawo kan layi",
+  "opensWhenConnected": "Zai buɗe idan kun dawo kan layi",
   "viewDataSource": "Duba tushen bayanai",
   "block": {
     "aria": "Tubalin {{type}}",
@@ -390,13 +394,48 @@
     "editedPages_one": "An gyara shafi {{count}}.",
     "editedPages_other": "An gyara shafuka {{count}}.",
     "ran": "Aikin atomatik na maɓallin ya gudana.",
+    "leftReadOnly_one": "An bar shafi {{count}} da ba za ku iya gyarawa ba yadda yake.",
+    "leftReadOnly_other": "An bar shafuka {{count}} da ba za ku iya gyarawa ba yadda suke.",
+    "leftGuest_one": "Baƙi ba za su iya taskance shafuka ba, don haka an bar shafi {{count}} yadda yake.",
+    "leftGuest_other": "Baƙi ba za su iya taskance shafuka ba, don haka an bar shafuka {{count}} yadda suke.",
     "open": "Buɗe",
     "failed": "An kasa gudanar da maɓallin.",
     "refused": "Wannan maɓallin yana da aikin da ba zai iya gudana ba. Ku duba saitunansa.",
+    "rulesAgain": "Ba a gudanar da wannan maɓallin ba: an canza nau'in wata sifa da tacewarsa ke amfani da ita. Ku sake zaɓar tacewar a Gyara maɓalli.",
     "targetMissing": "Rumbun bayanai ko shafin da aikin wannan maɓallin ke nunawa ba ya nan. Ku sake zaɓar shi a cikin saitunan maɓallin.",
+    "notAllowedPage": "Ba ku da izinin gudanar da wannan maɓallin. Ku nemi izinin gyara wannan shafin daga wanda ya raba shi.",
+    "notAllowedDatabase": "Ba ku da izinin gudanar da wannan maɓallin. Ku nemi izinin gyara “{{name}}” daga wanda ya raba shi.",
+    "notAllowedUntitled": "Ba ku da izinin gudanar da wannan maɓallin. Ku nemi izinin gyara rumbun bayanan da yake amfani da shi daga wanda ya raba rumbun.",
+    "notAllowedMissing": "Wannan maɓallin ba zai iya gudana ba: wani rumbun bayanai ko shafi da yake amfani da shi ba ya nan, ko kuma ba za ku iya buɗe shi ba. Ku gaya wa wani mai gyara wannan shafin.",
+    "notAllowedTrash": "Maɓallin da ke shafin da ke kwandon shara ba zai iya gudana ba. Ku fara maido da shafin.",
+    "notAllowedApp": "Ba ku cikin mutanen da za su iya amfani da plugin ɗin da wannan maɓallin ke gudanarwa. Ku tambayi mai gudanarwa.",
+    "notAllowedAction": "Yanzu ba za a iya gudanar da aikin plugin na wannan maɓallin daga maɓalli ba. Ku gaya wa wani mai gyara wannan shafin.",
+    "notAllowedPages": "Babu abin da ya canza: ba za ku iya gyara ko ɗaya daga cikin shafukan da wannan maɓallin ke gyarawa ba. Ku nemi izinin gyara daga wanda ya raba su.",
     "propertyClosed": "Wannan maɓallin yana amfani da sifar da ba za ku iya gani ko canzawa ba, don haka bai yi aiki ba. Ku nemi mai cikakken izini a rumbun bayanan ya buɗe muku sifar.",
     "icon": "Alamar maɓalli",
-    "undoFailed": "Tubalan da aka saka sun canza. Janyewa ta kasa cire su."
+    "undoRefused": "Ba za a iya janye abin da maɓallin ya yi ba: wani tubali da ya ƙara ya canza tun daga lokacin, ko akwai shafin da ba za ku iya canzawa a yanzu ba.",
+    "undoUnreached": "An kasa janye abin da maɓallin ya yi. Ku sake gwadawa nan da ɗan lokaci.",
+    "redoRefused": "Ba za a iya maimaita abin da maɓallin ya yi ba: akwai shafin da ba za ku iya canzawa a yanzu ba.",
+    "redoUnreached": "An kasa maimaita abin da maɓallin ya yi. Ku sake gwadawa nan da ɗan lokaci.",
+    "unsent": {
+      "atStep": "Mataki {{steps}}: {{why}}",
+      "mailOff": "Wannan sabar ba ta aika imel tukuna ba, don haka babu imel da ya fita. Mai gudanarwa yana saita imel ɗinta a Gudanar da sabar → Isar da imel.",
+      "mailSettings": "Buɗe saitunan imel",
+      "mailFailed": "Sabar imel ba ta amsa ba ko ba ta karɓi imel ɗin ba, don haka ba a aika shi ba.",
+      "mailOften": "Maɓallin da baƙi ke dannawa yana aika imel da bai wuce 10 ba a cikin minti ɗaya, don haka ba a aika wannan ba. Ku sake danna shi bayan minti ɗaya.",
+      "mailUncertain": "Haɗin ya katse yayin da ake aika imel ɗin, don haka wataƙila ya fita ko bai fita ba. Ba za a sake aika shi ba.",
+      "webhookOff": "Saitunan wannan wurin aiki ba sa yarda da ayyukan webhook a cikin aikin atomatik, don haka ba a aika webhook ba.",
+      "webhookAddress": "Ba a iya samun adireshin webhook ɗin ba, don haka ba a aika shi ba.",
+      "webhookUnreachable": "An kasa haɗawa da adireshin webhook ɗin.",
+      "webhookTimeout": "Adireshin webhook ɗin bai amsa cikin lokaci ba.",
+      "webhookRefused": "Adireshin webhook ɗin bai karɓe shi ba (ya amsa {{status}}).",
+      "webhookFailed": "An kasa aika webhook ɗin.",
+      "slackOff": "Haɗin Slack ɗin da wannan mataki ke amfani da shi ba ya kan wannan sabar, don haka ba a aika saƙon ba.",
+      "slackFailed": "Slack bai karɓi saƙon ba.",
+      "outsideOff": "Haɗin waje na wannan sabar a kashe yake, don haka ba a aika komai ba. Mai gudanarwa zai iya kunna shi a Gudanar da sabar → Shiga daga waje.",
+      "failed": "An kasa aika shi.",
+      "retrying": "Leafen na ci gaba da ƙoƙarin aika shi na ɗan lokaci."
+    }
   },
   "database": {
     "fullPagePlacement": "cikakken shafi",
@@ -409,6 +448,7 @@
     "duplicating": "Ana yin kwafi…",
     "duplicateFailed": "An kasa yin kwafin tubalan",
     "cutPutBack": "Abin da ba a iya mannawa ba ya koma inda aka yanke shi",
+    "pagesLeftLinks": "Shafukan da ba a iya kwafa su ba an bar su a matsayin hanyoyin haɗi zuwa na asali",
     "cutInTrash": "Abin da ba a iya mannawa ba yana cikin kwandon shara. Kuna iya maido da shi daga can",
     "turnFailed": "An kasa canza rumbun bayanai",
     "copying": "Ana lodawa…"
@@ -547,6 +587,7 @@
     "namedEmbed": "Saka {{name}}",
     "options": "Zaɓuɓɓukan hanyar haɗin da aka manna",
     "pasteAs": "Manna a matsayin",
+    "preview": "Samfoti",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -644,6 +685,8 @@
     "loading": "Ana loda HTML…",
     "off": "Wannan ƙungiyar ta kashe HTML na mai amfani.",
     "failed": "Ba a iya loda HTML ba",
+    "stopped": "Wani rubutun kod a cikin wannan fayil ya tsaya da kuskure.",
+    "stoppedSaying": "Wani rubutun kod a cikin wannan fayil ya tsaya da kuskure: {{error}}",
     "more": "Ƙari",
     "phoneTitle": "HTML",
     "phoneChoose": "Zaɓi fayil"
@@ -662,6 +705,7 @@
   },
   "blockEmpty": {
     "missing": "Ba a kawo “{{name}}” tare da shigowar ba — ku ƙara shi a nan",
+    "coming": "Ana loda “{{name}}”",
     "upload": "Loda",
     "link": "Hanyar haɗi",
     "chooseFile": "Zaɓi fayil",
@@ -721,5 +765,11 @@
       "codepen": "Yi amfani da hanyar haɗi zuwa CodePen na jama'a",
       "replit": "Yi amfani da hanyar haɗi zuwa aikin Replit"
     }
+  },
+  "innerBlocks": {
+    "openInside_one": "Buɗe tubali {{count}} da ke ciki",
+    "openInside_other": "Buɗe tubalai {{count}} da ke ciki",
+    "inside": "Tubalan da ke ciki",
+    "openCopy": "Buɗe abun cikin daidaitaccen tubali"
   }
 }

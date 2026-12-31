@@ -1,5 +1,7 @@
 import { i18next } from "@/i18n";
 import { plainTitleOf } from "@/lib/closedMentions";
+import { peopleNameAsRead } from "@/lib/peopleDatabaseName";
+import { PEOPLE_DATABASE_ICON } from "@/lib/peopleDatabasePage";
 import { listed, together } from "@/lib/sentenceGap";
 import { asName } from "../../../../shared-web/src/countedWords";
 
@@ -27,7 +29,7 @@ export function untitledDataSourceTitle(sourceCount = 1): string {
  * any title (closedMentions.ts) — or its title alone, which says the words it
  * was written with.
  */
-type NamedByTitle = string | { title?: string | null; titleSpans?: readonly unknown[] } | null | undefined;
+type NamedByTitle = string | { title?: string | null; titleSpans?: readonly unknown[]; icon?: string | null } | null | undefined;
 
 function saidTitle(named: NamedByTitle): string {
   return plainTitleOf(typeof named === "string" ? { title: named } : named).trim();
@@ -40,7 +42,10 @@ export function databaseDisplayTitle(named: NamedByTitle): string {
 
 /** A data source's name in a list, a mention its reader may not open in it as any title says one (closedMentions.ts). */
 export function dataSourceDisplayTitle(named: NamedByTitle, sourceCount = 1): string {
-  return saidTitle(named) || untitledDataSourceTitle(sourceCount);
+  const title = saidTitle(named);
+  // People's source is known by the icon the server reads it with (people_database_icon.go).
+  if (title && typeof named === "object" && named?.icon === PEOPLE_DATABASE_ICON) return peopleNameAsRead(title);
+  return title || untitledDataSourceTitle(sourceCount);
 }
 
 /**

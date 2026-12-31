@@ -1,3 +1,4 @@
+import { isShownPictureCopy } from "@/lib/offlineFiles";
 import { triggerBrowserFileDownload } from "@/lib/browserFileDownload";
 import { coverGradient, GRADIENT_HEIGHT, GRADIENT_WIDTH } from "./coverGradient";
 
@@ -10,10 +11,11 @@ const IMAGE_EXTENSIONS: Record<string, string> = {
   "image/webp": "webp",
 };
 
-/** Whether the download can make a file of this cover: an image address, or
- * a gallery color or gradient, which it paints. */
+/** Whether the download can make a file of this cover: an image address — not
+ * the copy this device shows without the server — or a gallery color or
+ * gradient, which it paints. */
 export function coverDownloadable(cover: string, resolvedUrl: string) {
-  return cover.startsWith("linear-gradient") ? coverGradient(cover) !== null : Boolean(resolvedUrl);
+  return cover.startsWith("linear-gradient") ? coverGradient(cover) !== null : Boolean(resolvedUrl) && !isShownPictureCopy(resolvedUrl);
 }
 
 // Paints the gradient's 1500×600 image (coverGradient.ts).

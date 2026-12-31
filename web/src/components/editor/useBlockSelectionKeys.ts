@@ -23,7 +23,7 @@ import { internalPasteSource } from "./internalBlockPaste";
 import { EDITOR_PASTE_BOUNDS as SELECTION_PASTE_SOURCE_BOUNDS } from "./editorClipboardPolicy";
 import { nativeTiptapSelectionContext } from "./nativeTiptapSelectionContext";
 import type { createNativeTiptapController } from "./nativeTiptapController";
-import { confirmBlockRemoval, removeBlocksAnnounced, removedDatabasePages } from "./databaseBlockRemoval";
+import { confirmBlockRemoval, removeBlocksAnnounced, removedDatabasePages, removedOtherPages } from "./databaseBlockRemoval";
 import { confirmSyncedOriginalsRemoval, syncedOriginalsAmong } from "./syncedBlockAsks";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { insertEditorFiles } from "./mediaBlockUpload";
@@ -33,7 +33,7 @@ import { childPageBlockPageId } from "./pageBlock";
 import { moveBlocksByKeys } from "./syncedCopyMove";
 import { lineChosenByKey } from "./nativeTiptapProductKeys";
 import { markChosenBlocks } from "./chosenBlockMarks";
-import { admitPasteLines, pasteRefusal } from "./pasteSizeLimit";
+import { admitPasteLines, copyRefusal, pasteRefusal } from "./pasteSizeLimit";
 import { pageViewEdgeHandoff, pageViewHandoff, startPageChoice, useViewTabBlockChoice, viewOutSelection } from "./pageViewChoice";
 import { dropStaleJoin, joinedViewKey, joinFromView, joinViewFromBelow, keepJoin, type PageViewJoin } from "./pageViewJoin";
 import { enterChosenBlock, openLinkedPage } from "./chosenBlockEnter";
@@ -42,6 +42,7 @@ import { VIEW_CHOICE_OUT, VIEW_CHOICE_PAGE_ALL } from "../database/viewChoiceSte
 import { showChosen } from "./chosenBlockShown";
 import { focusedCardChoice } from "./focusedCard";
 import { chosenPlace, placeChoice } from "./blockOccurrences";
+import { choiceWithKeptLines } from "./pagesKeptHere";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { lockedForMeHere } from "@/lib/pageUnlockSession";
 
@@ -60,10 +61,12 @@ function textFocused() {
  * changes nothing, and a paste puts what it brings in their place. The page's
  * toggles open or close together.
  */
-export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, selectionRef, setSelection, engine, openTabs }: {
+export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, selectionRef, setSelection, engine, openTabs, keepsPages }: {
   adapter: NativeEditorGraphAdapter;
   /** The tab each tabs block has open, by where it is drawn: the arrows walk its names, then its open tab's blocks. */
   openTabs?(): ReadonlyMap<string, string>;
+  /** Whether taking these blocks takes a page the person can't edit, said as it is refused (pagesKeptHere.ts). */
+  keepsPages(ids: readonly string[]): boolean;
   rootRef: RefObject<HTMLDivElement | null>;
   nested: boolean;
   rootBlockId: string | null;
@@ -84,7 +87,7 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
   const escaped = useRef<string | null>(null);
   // Chosen blocks joined to an inline database's chosen items (pageViewJoin.ts), let go with them.
   const join = useRef<PageViewJoin | null>(null);
-  useEffect(() => dropStaleJoin(join, selectionRef.current));
+  useEffect(() => dropStaleJoin(join, choiceWithKeptLines(selectionRef.current, adapter.graph.blocks)));
   useViewTabBlockChoice({ adapter, root: rootRef, nested, rootBlockId, selectionRef, setSelection, walk });
   // Tab and ⇧Tab over chosen blocks are theirs, whether they can go in or out
   // or not, and whether or not the page can change them yet (its text engine
@@ -199,11 +202,13 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
         // A cut goes without the trash's question: what it takes, a database's data too, comes back where it is
         // pasted (copyPastedDatabases); a sub-page it takes says it went to the trash (removeBlocksAnnounced). A
         // synced original with copies asks first, as deleting it does, and nothing is taken until it is answered.
+        if (key === "x" && keepsPages(ids)) return;
         const copy = () => copyEditorBlocks(adapter, ids, key === "x");
         void (key === "x" && syncedOriginalsAmong(adapter.graph, ids, adapter.pageId).length
           ? confirmSyncedOriginalsRemoval(adapter.graph, ids, adapter.session, adapter.pageId).then((go) => go && copy()) : copy()).then(async (copied) => {
           const page = latest.current;
-          if (!copied || key !== "x" || !page.isCurrent() || page.readOnly) return;
+          if (copied === "refused") toastRef.current?.notify(copyRefusal(), "error");
+          if (copied !== true || key !== "x" || !page.isCurrent() || page.readOnly) return;
           removeBlocksAnnounced(page, ids, (step) => core.run(step), toastRef.current);
           setSelection(new Set());
         });
@@ -232,7 +237,7 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
       if (turnInto) {
         handled();
         // As their menu: blocks it has no "전환" for stay as they are, chosen — a synced block or a divider, with lines too.
-        if (!blocksTurnInto(adapter, ids, turnInto)) return;
+        if (!blocksTurnInto(adapter, ids, turnInto) || keepsPages(roots.filter((block) => block.type === "child_page").map((block) => block.id))) return;
         // Chosen blocks turned pages, one or several, each stay in place
         // unopened and none stays chosen (⌘⌥9).
         if (turnInto !== "child_page") setSelection(new Set(adapter.changeType(ids, turnInto)));
@@ -265,13 +270,14 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
       }
       if (matchesKeyboardShortcut("deleteBlock", event)) {
         handled();
-        if (holdsLockedPage) return;
+        if (holdsLockedPage || keepsPages(ids)) return;
         // A database among them asks first, and a synced original with
         // copies (confirmBlockRemoval); the rest go at once, leaving
         // nothing chosen and no caret. A
         // page's line that went says so (removeBlocksAnnounced).
-        const databases = removedDatabasePages(adapter.graph, ids, adapter.moveContext?.pages ?? []), before = adapter.graph;
-        void confirmBlockRemoval(adapter.graph, ids, { session: adapter.session, databases, pageId: adapter.pageId }).then((confirmed) => {
+        const pages = adapter.moveContext?.pages ?? [], databases = removedDatabasePages(adapter.graph, ids, pages), before = adapter.graph;
+        const beside = removedOtherPages(adapter.graph, ids, pages);
+        void confirmBlockRemoval(adapter.graph, ids, { session: adapter.session, databases, pageId: adapter.pageId, beside }).then((confirmed) => {
           const page = latest.current;
           if (!confirmed || !page.isCurrent() || page.readOnly) return;
           removeBlocksAnnounced(page, ids, (step) => core.run(step), toastRef.current);
@@ -313,9 +319,11 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
         handled();
       } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
         handled();
-        const moved = arrowBlockSelection(adapter.graph, current, event.key === "ArrowUp" ? "up" : "down", event.shiftKey, rootBlockId,
-          walk.current?.selection === current ? walk.current.ends : null,
-          { pageId: adapter.pageId, at: (id) => chosenPlace(current, id), openTab: (at) => openTabs?.().get(at) });
+        // From its ends as they were reached, over a page's line left out of it (pagesKeptHere.ts).
+        const reached = choiceWithKeptLines(current, adapter.graph.blocks);
+        const moved = arrowBlockSelection(adapter.graph, reached, event.key === "ArrowUp" ? "up" : "down", event.shiftKey, rootBlockId,
+          walk.current?.selection === reached ? walk.current.ends : null,
+          { pageId: adapter.pageId, at: (id) => chosenPlace(reached, id), openTab: (at) => openTabs?.().get(at) });
         // Into an inline database's rows or cards, as the page walks them.
         if (!event.shiftKey && pageViewHandoff(adapter.graph, rootRef.current, current, moved.selection, event.key === "ArrowDown")) {
           walk.current = null;
@@ -374,8 +382,12 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
       const current = selectionRef.current;
       if (!current?.size) return;
       const ids = selectedRootsInOrder(adapter.graph, current, rootBlockId).map(block => block.id);
-      if (!writeEditorBlockClipboard(event.clipboardData, adapter, ids, event.type === "cut")) return;
+      if (event.type === "cut" && keepsPages(ids)) return event.preventDefault();
       event.preventDefault();
+      if (!writeEditorBlockClipboard(event.clipboardData, adapter, ids, event.type === "cut")) {
+        toastRef.current?.notify(copyRefusal(), "error");
+        return;
+      }
       // As ⌘X: no trash question, a database pasted comes back itself, a sub-page cut says it went to the trash, and a
       // synced original with copies asks first — the clipboard the event's own, written already.
       const take = () => { removeBlocksAnnounced(adapter, ids, (step) => core.run(step), toastRef.current); setSelection(new Set()); };
@@ -505,5 +517,5 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
       document.removeEventListener("copy", onWholeLineCopy, true);
       document.removeEventListener("copy", onClipboard); document.removeEventListener("cut", onClipboard);
     };
-  }, [adapter, nested, rootBlockId, rootRef, selectionRef, setSelection, engine]);
+  }, [adapter, nested, rootBlockId, rootRef, selectionRef, setSelection, engine, keepsPages]);
 }

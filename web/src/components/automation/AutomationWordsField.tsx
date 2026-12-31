@@ -49,7 +49,7 @@ export function AutomationWordsField({ words, label, placeholder, names, propert
   return (
     <span className={styles.softBox} data-automation-words data-automation-field>
       <RichTextCellEditor spans={words} value={words.map((span) => span.text).join("")} ariaLabel={label} className={styles.words}
-        placeholder={placeholder} handleRef={fieldRef} autoFocus={autoFocus}
+        placeholder={placeholder} handleRef={fieldRef} autoFocus={autoFocus} follows
         onChange={(change) => onChange(change.value, change.spans?.some((span) => span.mention) ? change.spans : undefined)}
         renderMentionMenu={(menu) => <AutomationMentionMenu menu={menu} names={names} properties={choices} snapshot={snapshot} />} />
       <span className={styles.softBoxButtons}>

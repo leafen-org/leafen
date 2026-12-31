@@ -173,7 +173,7 @@ func databaseAutomationEditableDatabases(app core.App, authorization pageAuthori
 	editable := make([]string, 0, len(sources))
 	for _, source := range sources {
 		if source.PageID != authorization.Page.Id {
-			if err := authorizeInteractiveAutomationTargetPage(app, authorization, source.PageID); errors.Is(err, errInteractiveAutomationNotFound) {
+			if err := authorizeInteractiveAutomationTargetDatabase(app, authorization, source.PageID, source.ID, true); errors.Is(err, errInteractiveAutomationNotFound) {
 				continue
 			} else if err != nil {
 				return nil, err

@@ -14,6 +14,8 @@ import { HtmlSpanWithCustomEmoji, InlineCustomEmoji } from "@/components/editor/
 import { trimCellChange } from "@/components/database/richTextCellModel";
 import editorStyles from "@/components/editor/editorStyles.generated.module.css";
 import styles from "../CommentsPanel.module.css";
+import { useCommentPage } from "./commentPageContext";
+import { openCommentPerson } from "./commentPersonPress";
 import { commentQuotePlacesOf } from "./commentQuotePlaces";
 
 const COMMENT_RICHTEXT_BOUNDS = {
@@ -80,10 +82,36 @@ function formattedCommentHtml(span: TextSpan) {
   }
 }
 
+/** Words of a comment with their formatting: a person, a page or a link among them opens as it is pressed. */
+function FormattedWords({ html, people }: { html: string; people: boolean }) {
+  const page = useCommentPage();
+  return <HtmlSpanWithCustomEmoji className={editorStyles.richMarks} data-comment-rich-text=""
+    onClick={(event) => { if (!people || !openCommentPerson(event, page)) openCommentRichTextTarget(event); }} html={html} />;
+}
+
 /**
- * A comment's text with its formatting, links and mentions.
+ * A person reads as the body's mention does — grey, its "@" lighter, no
+ * chip, and resting on it shows their card (PersonHoverCard), with no tip of
+ * its own; pressed, it opens their profile (commentPersonPress.ts); copied, it is its words (copyCommentText).
  */
-export function renderCommentRichText(spans: TextSpan[]): ReactNode {
+function PersonWords({ userId, name, people }: { userId: string; name: string; people: boolean }) {
+  const page = useCommentPage();
+  return (
+    <span className={editorStyles.richMarks} onClick={people ? (event) => { openCommentPerson(event, page); } : undefined}>
+      <span className={styles.commentMention} data-mention="person" data-user-id={userId}
+        {...{ [MENTION_SERVER_ATTRIBUTE]: clipboardServer() }}>
+        <span data-mention-at="">@</span>{name}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * A comment's text with its formatting, links and mentions. A page's updates
+ * link a comment whole to its discussion: a person named there opens nothing
+ * of their own (`people`).
+ */
+export function renderCommentRichText(spans: TextSpan[], { people = true }: { people?: boolean } = {}): ReactNode {
   // A person mention reads with the person's name now (its card redraws as names change).
   return spans.map(withCurrentMentionName).map((span, index) => {
     const text = span.text ?? "";
@@ -93,24 +121,11 @@ export function renderCommentRichText(spans: TextSpan[]): ReactNode {
       return <InlineCustomEmoji key={index} emojiId={span.customEmojiId} name={text} publicToken={span.customEmojiPublic} />;
     }
     if (formattedCommentSpan(span)) {
-      return (
-        <HtmlSpanWithCustomEmoji key={index} className={editorStyles.richMarks} data-comment-rich-text=""
-          onClick={openCommentRichTextTarget} html={formattedCommentHtml(span)} />
-      );
+      return <FormattedWords key={index} html={formattedCommentHtml(span)} people={people} />;
     }
-    // A person reads as the body's mention does — grey, its "@" lighter, no
-    // chip, and resting on it
-    // shows their card (PersonHoverCard), with no tip of its own; copied, it is its words (copyCommentText).
     if (span.mention === "person" && span.userId?.trim()) {
       const userId = span.userId.trim();
-      return (
-        <span key={`${userId}-${index}`} className={editorStyles.richMarks}>
-          <span className={styles.commentMention} data-mention="person" data-user-id={userId}
-            {...{ [MENTION_SERVER_ATTRIBUTE]: clipboardServer() }}>
-            <span data-mention-at="">@</span>{text.replace(/^@/u, "")}
-          </span>
-        </span>
-      );
+      return <PersonWords key={`${userId}-${index}`} userId={userId} name={text.replace(/^@/u, "")} people={people} />;
     }
     return <span key={index}>{text}</span>;
   });
@@ -155,8 +170,10 @@ function quoteMentionPlaces(body: unknown, quote: string): QuoteMentionPlace[] {
   if (!Array.isArray(listed)) return [];
   const places: QuoteMentionPlace[] = [];
   let end = 0;
-  for (const item of listed as Partial<QuoteMentionPlace>[]) {
+  for (const item of listed as Partial<QuoteMentionPlace & { related: boolean }>[]) {
     const { mention, start, end: stop } = item ?? {};
+    // A row a relation's value named reads as the value did: words, no mention.
+    if (item?.related) continue;
     if ((mention !== "page" && mention !== "database") || !Number.isInteger(start) || !Number.isInteger(stop)) continue;
     if (start! < end || stop! <= start! || stop! > quote.length) continue;
     places.push({ mention, pageId: item.pageId, databaseId: item.databaseId, start: start!, end: stop! });
@@ -323,13 +340,36 @@ export function noticeConnectionAuthor(actorConnection: ConnectionWritingParts |
  * How a comment's writer is drawn: its person's face, which opens their card,
  * or a connection's (commentConnectionAuthor) — the connection's first letter
  * on a rounded square, a custom name's too, with no card. Spread after the shown name: a connection's face
- * names the connection.
+ * names the connection. One an import brought from someone with no account
+ * here (writerName) has their first letter, and no card.
  */
 export function commentAuthorFace(comment: NativeComment, profiles: Readonly<Record<string, CommentActorProfile>>) {
   const shown = connectionWriting(comment);
-  return shown
-    ? { userId: null, avatar: null, bot: true as const, name: shown.connection || shown.name }
-    : { userId: comment.authorId, avatar: profiles[comment.authorId]?.avatar, bot: undefined };
+  if (shown) return { userId: null, avatar: null, bot: true as const, name: shown.connection || shown.name };
+  if (comment.writerName) return { userId: null, avatar: null, bot: undefined };
+  return { userId: comment.authorId, avatar: profiles[comment.authorId]?.avatar, bot: undefined };
+}
+
+/**
+ * Who a comment is by, as lists of its people tell them apart: its account,
+ * or for one an import brought from someone with no account here, that
+ * person by name — not the account it stands under, who brought it.
+ */
+export function commentWriterKey(comment: Pick<NativeComment, "authorId" | "writerName">) {
+  return comment.writerName ? `${BROUGHT_WRITER}${comment.writerName}` : comment.authorId;
+}
+
+const BROUGHT_WRITER = "brought:";
+
+/** The name of the person a commentWriterKey tells, and their face. */
+export function commentWriterOfKey(key: string, userId: string, profiles: Readonly<Record<string, CommentActorProfile>>) {
+  const comment = (key.startsWith(BROUGHT_WRITER) ? { writerName: key.slice(BROUGHT_WRITER.length) } : { authorId: key }) as NativeComment;
+  return { name: authorLabel(comment, userId, profiles), face: commentAuthorFace(comment, profiles) };
+}
+
+/** The person reading, as their own comments and the boxes they answer in name them, before their profile comes too. */
+export function readerLabel(userId: string, profiles: Readonly<Record<string, CommentActorProfile>>) {
+  return profiles[userId]?.displayName?.trim() || personName(userId) || i18next.t("peopleDirectory:you");
 }
 
 export function authorLabel(
@@ -339,11 +379,9 @@ export function authorLabel(
 ) {
   const connection = commentConnectionAuthor(comment);
   if (connection) return connection;
-  // Their own comment names them, before its profile comes.
-  if (comment.authorId === userId) {
-    return profiles[comment.authorId]?.displayName?.trim() || personName(comment.authorId)
-      || i18next.t("peopleDirectory:you");
-  }
+  // The one who wrote it, not the account of who brought it here.
+  if (comment.writerName) return comment.writerName;
+  if (comment.authorId === userId) return readerLabel(userId, profiles);
   return profiles[comment.authorId]?.displayName?.trim() || unknownPersonLabel();
 }
 

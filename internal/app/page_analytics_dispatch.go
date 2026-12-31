@@ -121,9 +121,9 @@ func rowPageAnalyticsTarget(app core.App, pageID, rowID, containerID string) (st
 	holder := ""
 	// dropped read: counts a view only; unread, the view is counted on the page as given
 	if err := app.DB().NewQuery(`
-		SELECT [[page_id]] FROM {{leafen_database_rows}} WHERE [[id]] = {:id}
+		SELECT ` + databaseReadPageSQL("[[data_source_id]]", "[[page_id]]") + ` FROM {{leafen_database_rows}} WHERE [[id]] = {:id}
 		UNION ALL
-		SELECT [[page_id]] FROM {{leafen_database_templates}} WHERE [[id]] = {:id}
+		SELECT ` + databaseReadPageSQL("[[data_source_id]]", "[[page_id]]") + ` FROM {{leafen_database_templates}} WHERE [[id]] = {:id}
 		LIMIT 1
 	`).Bind(dbx.Params{"id": pageID}).Row(&holder); err != nil || holder == "" {
 		return pageID, rowID

@@ -29,6 +29,10 @@
   "uploadingFile": "{{fileName}} wordt geüpload",
   "uploadPreparing": "Voorbereiden",
   "uploadUploading": "Uploaden",
+  "uploadWhenConnected": "Wordt geüpload zodra je weer online bent",
+  "uploadLostIfClosed": "Wordt geüpload zodra je weer online bent. Als je dit eerder sluit, gaat het bestand verloren.",
+  "showsWhenConnected": "Wordt getoond zodra je weer online bent",
+  "opensWhenConnected": "Opent zodra je weer online bent",
   "viewDataSource": "Gegevensbron bekijken",
   "block": {
     "aria": "{{type}}-blok",
@@ -390,13 +394,48 @@
     "editedPages_one": "{{count}} pagina is bewerkt.",
     "editedPages_other": "{{count}} pagina's zijn bewerkt.",
     "ran": "De automatisering van de knop is uitgevoerd.",
+    "leftReadOnly_one": "{{count}} pagina die je niet kunt bewerken, is ongewijzigd gebleven.",
+    "leftReadOnly_other": "{{count}} pagina's die je niet kunt bewerken, zijn ongewijzigd gebleven.",
+    "leftGuest_one": "Gasten kunnen geen pagina's archiveren, dus {{count}} pagina is ongewijzigd gebleven.",
+    "leftGuest_other": "Gasten kunnen geen pagina's archiveren, dus {{count}} pagina's zijn ongewijzigd gebleven.",
     "open": "Openen",
     "failed": "Kan de knop niet uitvoeren.",
     "refused": "Deze knop heeft een actie die niet kan worden uitgevoerd. Controleer de instellingen.",
+    "rulesAgain": "Deze knop is niet uitgevoerd: een eigenschap die het filter van de knop gebruikt, is van type veranderd. Kies het filter opnieuw bij Knop bewerken.",
     "targetMissing": "Een database of pagina waarnaar de actie van deze knop verwijst, is hier niet te vinden. Kies deze opnieuw in de instellingen van de knop.",
+    "notAllowedPage": "Je hebt geen machtiging om deze knop uit te voeren. Vraag degene die deze pagina heeft gedeeld om bewerktoegang tot de pagina.",
+    "notAllowedDatabase": "Je hebt geen machtiging om deze knop uit te voeren. Vraag degene die de pagina heeft gedeeld om bewerktoegang tot “{{name}}”.",
+    "notAllowedUntitled": "Je hebt geen machtiging om deze knop uit te voeren. Vraag degene die de pagina heeft gedeeld om bewerktoegang tot de database die de knop gebruikt.",
+    "notAllowedMissing": "Deze knop kan niet worden uitgevoerd: een database of pagina die de knop gebruikt, is er niet of kun jij niet openen. Meld het aan iemand die deze pagina bewerkt.",
+    "notAllowedTrash": "Een knop op een pagina in de prullenbak kan niet worden uitgevoerd. Herstel eerst de pagina.",
+    "notAllowedApp": "Je behoort niet tot de mensen die de plug-in mogen gebruiken die deze knop uitvoert. Vraag het aan een beheerder.",
+    "notAllowedAction": "De plug-inactie van deze knop kan nu niet via een knop worden uitgevoerd. Meld het aan iemand die deze pagina bewerkt.",
+    "notAllowedPages": "Er is niets gewijzigd: je kunt geen van de pagina's bewerken die deze knop bewerkt. Vraag degene die ze heeft gedeeld om bewerktoegang.",
     "propertyClosed": "Deze knop gebruikt een eigenschap die je niet kunt zien of wijzigen en is daarom niet uitgevoerd. Vraag iemand met volledige toegang tot de database om je toegang tot de eigenschap te geven.",
     "icon": "Pictogram van de knop",
-    "undoFailed": "De ingevoegde blokken zijn gewijzigd en konden daarom niet met Ongedaan maken worden verwijderd."
+    "undoRefused": "Wat de knop heeft gedaan, kan niet ongedaan worden gemaakt: een blok dat de knop heeft toegevoegd, is sindsdien gewijzigd, of je mag een van de pagina's nu niet wijzigen.",
+    "undoUnreached": "Kan niet ongedaan maken wat de knop heeft gedaan. Probeer het zo meteen opnieuw.",
+    "redoRefused": "Wat de knop heeft gedaan, kan niet opnieuw worden gedaan: je mag een van de pagina's nu niet wijzigen.",
+    "redoUnreached": "Kan niet opnieuw doen wat de knop heeft gedaan. Probeer het zo meteen opnieuw.",
+    "unsent": {
+      "atStep": "Stap {{steps}}: {{why}}",
+      "mailOff": "Deze server verzendt nog geen e-mail, dus er is geen e-mail verzonden. Een beheerder stelt de mail in via Serverbeheer → E-mailbezorging.",
+      "mailSettings": "Mailinstellingen openen",
+      "mailFailed": "De mailserver heeft niet geantwoord of de e-mail niet aangenomen, dus die is niet verzonden.",
+      "mailOften": "Een knop waar gasten op drukken, verzendt hooguit 10 e-mails per minuut, dus deze e-mail is niet verzonden. Druk er over een minuut opnieuw op.",
+      "mailUncertain": "De verbinding werd verbroken terwijl de e-mail werd verzonden, dus die kan wel of niet verzonden zijn. De e-mail wordt niet opnieuw verzonden.",
+      "webhookOff": "De instellingen van deze workspace staan geen webhookacties toe in automatiseringen, dus er is geen webhook verzonden.",
+      "webhookAddress": "Het adres van de webhook kan niet worden gevonden, dus die is niet verzonden.",
+      "webhookUnreachable": "Kan geen verbinding maken met het adres van de webhook.",
+      "webhookTimeout": "Het adres van de webhook heeft niet op tijd geantwoord.",
+      "webhookRefused": "Het adres van de webhook heeft die niet aangenomen (antwoordde {{status}}).",
+      "webhookFailed": "Kan de webhook niet verzenden.",
+      "slackOff": "De Slack-koppeling die deze stap gebruikt, staat niet op deze server, dus het bericht is niet verzonden.",
+      "slackFailed": "Slack heeft het bericht niet aangenomen.",
+      "outsideOff": "De externe verbindingen van deze server staan uit, dus er is niets verzonden. Een beheerder kan ze inschakelen in Serverbeheer → Toegang van buitenaf.",
+      "failed": "Het kon niet worden verzonden.",
+      "retrying": "Leafen blijft nog een tijdje proberen het te verzenden."
+    }
   },
   "database": {
     "fullPagePlacement": "paginavullende",
@@ -409,6 +448,7 @@
     "duplicating": "Dupliceren…",
     "duplicateFailed": "Kan de blokken niet dupliceren",
     "cutPutBack": "Wat niet kon worden geplakt, staat weer op de plek waar het is geknipt",
+    "pagesLeftLinks": "Pagina's die niet konden worden gekopieerd, blijven staan als links naar de originelen",
     "cutInTrash": "Wat niet kon worden geplakt, staat in de prullenbak. Je kunt het daar herstellen",
     "turnFailed": "Kan de database niet omzetten",
     "copying": "Laden…"
@@ -547,6 +587,7 @@
     "namedEmbed": "Ingesloten {{name}}",
     "options": "Opties voor geplakte link",
     "pasteAs": "Plakken als",
+    "preview": "Voorbeeld",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -644,6 +685,8 @@
     "loading": "HTML laden…",
     "off": "Deze organisatie heeft gebruikers-HTML uitgeschakeld.",
     "failed": "Kan de HTML niet laden",
+    "stopped": "Een script in dit bestand is gestopt met een fout.",
+    "stoppedSaying": "Een script in dit bestand is gestopt met een fout: {{error}}",
     "more": "Meer",
     "phoneTitle": "HTML",
     "phoneChoose": "Bestand kiezen"
@@ -662,6 +705,7 @@
   },
   "blockEmpty": {
     "missing": "“{{name}}” is niet meegekomen met de import — voeg het hier toe",
+    "coming": "“{{name}}” wordt geüpload",
     "upload": "Uploaden",
     "link": "Link",
     "chooseFile": "Bestand kiezen",
@@ -721,5 +765,11 @@
       "codepen": "Gebruik een link naar een openbare CodePen",
       "replit": "Gebruik een link naar een Replit-project"
     }
+  },
+  "innerBlocks": {
+    "openInside_one": "{{count}} blok binnenin openen",
+    "openInside_other": "{{count}} blokken binnenin openen",
+    "inside": "Blokken binnenin",
+    "openCopy": "Inhoud van gesynchroniseerd blok openen"
   }
 }

@@ -268,14 +268,10 @@ func validateSearchRowChildLinesRequeued(app core.App) error {
 	return nil
 }
 
-// databaseRowSearchIndexesType reports whether search keeps a type's values.
-func databaseRowSearchIndexesType(propertyType string) bool {
-	switch propertyType {
-	case graphValueTypeTitle, graphValueTypeRichText, graphValueTypeURL, graphValueTypeEmail, graphValueTypePhone,
-		graphValueTypeNumber, graphValueTypeSelect, graphValueTypeStatus, graphValueTypeMultiSelect, graphValueTypeUniqueID:
-		return true
-	}
-	return false
+// databaseRowSearchTypes are the types of the values search keeps.
+var databaseRowSearchTypes = []string{
+	graphValueTypeTitle, graphValueTypeRichText, graphValueTypeURL, graphValueTypeEmail, graphValueTypePhone,
+	graphValueTypeNumber, graphValueTypeSelect, graphValueTypeStatus, graphValueTypeMultiSelect, graphValueTypeUniqueID,
 }
 
 // databaseRowSearchValueText is the searchable text of a property value:
@@ -306,15 +302,7 @@ func databaseRowSearchValueText(value databaseRowSearchValue) string {
 				ids = append(ids, id)
 			}
 		}
-		config := map[string]any{}
-		_ = json.Unmarshal([]byte(value.Config), &config)
-		names := map[string]string{}
-		for _, option := range databasePropertyConversionOptions(config) {
-			id, _ := option["id"].(string)
-			name, _ := option["name"].(string)
-			names[id] = name
-		}
-		chosen := []string{}
+		names, chosen := databaseOptionNamesOf(value.Config), []string{}
 		for _, id := range ids {
 			if name := names[id]; name != "" {
 				chosen = append(chosen, name)

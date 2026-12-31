@@ -212,12 +212,15 @@ func (document *workspaceExportDocument) loadRowPages(app core.App) error {
 
 // loadPeople names the people that comments, person cells and created and
 // edited people show: the workspace's people, its connections' bots and
-// those it invited.
+// those it invited, each as the exporter's screen names them: a restricted
+// member's export of a page read by name the guests, and by address the
+// invited, their screen names to no one but full members
+// (workspacePeopleNamed). A comment names whoever wrote it on both.
 func (document *workspaceExportDocument) loadPeople(app core.App) error {
-	ids := map[string]bool{}
+	ids, commented := map[string]bool{}, map[string]bool{}
 	for _, comments := range document.Comments {
 		for _, comment := range comments {
-			ids[comment.AuthorID] = true
+			ids[comment.AuthorID], commented[comment.AuthorID] = true, true
 		}
 	}
 	for dataSourceID, rows := range document.Rows {
@@ -248,6 +251,14 @@ func (document *workspaceExportDocument) loadPeople(app core.App) error {
 		ordered = append(ordered, id)
 	}
 	sort.Strings(ordered)
+	// The whole workspace is its owner's to export, an app's an administrator's.
+	named := &peopleNamed{everyone: true}
+	if document.Payload.Scope.Kind != workspaceExportScopeWorkspace {
+		var err error
+		if named, err = workspacePeopleNamed(app, document.Principal, document.WorkspaceID); err != nil {
+			return err
+		}
+	}
 	for start := 0; start < len(ordered); start += 200 {
 		end := min(start+200, len(ordered))
 		records, err := app.FindRecordsByIds("users", ordered[start:end])
@@ -255,7 +266,13 @@ func (document *workspaceExportDocument) loadPeople(app core.App) error {
 			return err
 		}
 		for _, record := range records {
-			document.People[record.Id] = record.GetString("name")
+			told, err := named.person(record.Id)
+			if err != nil {
+				return err
+			}
+			if told || commented[record.Id] {
+				document.People[record.Id] = record.GetString("name")
+			}
 		}
 	}
 	// One a copy brought from another workspace reads by the name it kept,
@@ -283,6 +300,9 @@ func (document *workspaceExportDocument) loadPeople(app core.App) error {
 	}
 	// Someone invited into a person value reads by the address
 	// (people_value_invitees.go).
+	if !named.everyone {
+		return nil
+	}
 	return document.loadInviteePeople(app, ordered)
 }
 

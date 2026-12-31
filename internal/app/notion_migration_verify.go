@@ -17,7 +17,8 @@ import (
 // differences and 11 lost row orders came to light only when the person
 // pointed at them, and nobody looked at the views inside row pages). The
 // check takes each database's rows and templates, the cells Notion holds
-// empty (notion_migration_verify_cells.go), the formulas' values
+// empty (notion_migration_verify_cells.go), the rows' places among their
+// sub-items (notion_migration_verify_subitems.go), the formulas' values
 // (notion_migration_verify_formulas.go), the columns a split's targets
 // have for its database (notion_migration_verify_split_columns.go), and
 // each view — a database's own and every linked one, in pages and row pages — with its
@@ -40,14 +41,15 @@ const (
 	notionMigrationVerifyNotMade     = "not_made"
 	notionMigrationVerifyNotBrought  = "property_not_brought"
 	notionMigrationVerifyUnexplained = "unexplained"
+	notionMigrationVerifyKeptUnsure  = "kept_unsure"
 )
 
 type notionMigrationVerifier struct {
 	app                core.App
 	jobID, migrationID string
-	// The databases the plan merges into another, and the relations it
-	// gathers into another of their database.
-	merged map[string]bool
+	// The databases the plan merges into another, by which one, and the
+	// relations it gathers into another of their database.
+	merged map[string]string
 	into   map[string]map[string]string
 	// The data sources the run made, by their staged key, and the
 	// databases' titles.
@@ -65,7 +67,7 @@ type notionMigrationVerifier struct {
 // Notion.
 func checkNotionMigration(app core.App, jobID, migrationID string, plan notionMigrationPlan) (notionMigrationVerify, error) {
 	v := &notionMigrationVerifier{
-		app: app, jobID: jobID, migrationID: migrationID, merged: map[string]bool{}, into: map[string]map[string]string{},
+		app: app, jobID: jobID, migrationID: migrationID, merged: map[string]string{}, into: map[string]map[string]string{},
 		sources: map[string]string{}, titles: map[string]string{}, issues: map[string][]string{},
 		converters: map[string]*notionImportViewConverter{},
 	}
@@ -75,7 +77,7 @@ func checkNotionMigration(app core.App, jobID, migrationID string, plan notionMi
 	for _, database := range plan.Databases {
 		key := notionMigrationSourceKey(database.SourceID)
 		if database.Action == "merge" {
-			v.merged[key] = true
+			v.merged[key] = cmpOr(notionMigrationSourceKey(database.Into), key)
 		}
 		gather := func(properties []notionMigrationPlanProperty) {
 			for _, property := range properties {
@@ -92,7 +94,7 @@ func checkNotionMigration(app core.App, jobID, migrationID string, plan notionMi
 			gather(source.Properties)
 		}
 	}
-	steps := []func() error{v.load, v.rows, v.relations, v.cells, v.formulas, v.splitColumns, v.views, v.viewsDropped, v.wholeBundleViews}
+	steps := []func() error{v.load, v.rows, v.relations, v.unsureRelations, v.subitems, v.cells, v.formulas, v.splitColumns, v.views, v.viewsDropped, v.wholeBundleViews, v.bundleRowOrders}
 	for _, step := range steps {
 		if err := step(); err != nil {
 			return notionMigrationVerify{}, err
@@ -184,6 +186,7 @@ type notionMigrationVerifyView struct {
 	Config       string `db:"config"`
 	DataSourceID string `db:"data_source_id"`
 	SourcePage   string `db:"source_page"`
+	HolderID     string `db:"holder_id"`
 	Holder       string `db:"holder"`
 	HolderKind   string `db:"holder_kind"`
 	SourceTitle  string `db:"source_title"`
@@ -195,7 +198,8 @@ func (v *notionMigrationVerifier) views() error {
 		SELECT [[source]].[[source_id]], [[source]].[[parent_source_id]], [[source]].[[title]], [[source]].[[text]],
 			COALESCE([[mapping]].[[native_id]], '') AS [[native_id]], COALESCE([[view]].[[type]], '') AS [[type]],
 			COALESCE([[view]].[[config]], '') AS [[config]], COALESCE([[view]].[[data_source_id]], '') AS [[data_source_id]],
-			COALESCE([[data_source]].[[page_id]], '') AS [[source_page]], COALESCE([[holder]].[[title]], '') AS [[holder]],
+			COALESCE([[data_source]].[[page_id]], '') AS [[source_page]],
+			COALESCE([[holder]].[[id]], '') AS [[holder_id]], COALESCE([[holder]].[[title]], '') AS [[holder]],
 			COALESCE([[holder]].[[kind]], '') AS [[holder_kind]], COALESCE([[data_source]].[[title]], '') AS [[source_title]]
 		FROM {{leafen_notion_import_sources}} AS [[source]]
 		LEFT JOIN {{leafen_notion_import_mappings}} AS [[mapping]] ON [[mapping]].[[job_id]]=[[source]].[[job_id]]
@@ -209,7 +213,7 @@ func (v *notionMigrationVerifier) views() error {
 		return err
 	}
 	for _, view := range views {
-		plan := notionImportViewPlan{}
+		plan, err := notionImportViewPlan{}, error(nil)
 		if json.Unmarshal([]byte(view.Text), &plan) != nil {
 			continue
 		}
@@ -219,7 +223,7 @@ func (v *notionMigrationVerifier) views() error {
 		}
 		// A merged database's views aren't made; one of a database the run
 		// didn't make has nothing to show.
-		if _, made := v.sources[key]; !made || v.merged[notionMigrationVerifyDatabase(key)] {
+		if _, made := v.sources[key]; !made || v.merged[notionMigrationVerifyDatabase(key)] != "" {
 			continue
 		}
 		kind := notionMigrationVerifyKindView
@@ -235,6 +239,9 @@ func (v *notionMigrationVerifier) views() error {
 		view.Title = notionMigrationViewNamed(v.language, place, own, plan.Type)
 		noteNotionMigrationLive(v.migrationID, notionMigrationStageVerifying, "database", place)
 		difference := notionMigrationVerifyDifference{Kind: kind, NotionID: viewID, ID: view.NativeID, Title: view.Title}
+		if difference.About, err = v.viewNamed(view, key); err != nil {
+			return err
+		}
 		if view.NativeID == "" || view.Config == "" {
 			difference.Setting, difference.Notion, difference.Leafen = notionMigrationVerifySettingMissing, notionMigrationViewNamed(v.language, "", "", plan.Type), ""
 			difference.Reason = v.reason(view.SourceID, notionMigrationVerifyNotMade)
@@ -248,6 +255,7 @@ func (v *notionMigrationVerifier) views() error {
 		}
 		for _, found := range compareNotionMigrationView(converter, v.into[notionMigrationVerifyDatabase(key)], plan, view) {
 			found.Kind, found.NotionID, found.ID, found.Title = kind, viewID, view.NativeID, view.Title
+			found.About = difference.About.naming(found.About)
 			if found.Reason == "" {
 				found.Reason = v.reason(view.SourceID, notionMigrationVerifyUnexplained)
 			}
@@ -339,8 +347,8 @@ func compareNotionMigrationView(
 		return id != "" && found
 	}
 	differences := []notionMigrationVerifyDifference{}
-	add := func(setting, notion, leafen string, lost bool) {
-		difference := notionMigrationVerifyDifference{Setting: setting, Notion: notion, Leafen: leafen}
+	add := func(setting, notion, leafen string, lost bool, named ...string) {
+		difference := notionMigrationVerifyDifference{Setting: setting, Notion: notion, Leafen: leafen, About: &notionMigrationVerifyAbout{Names: named}}
 		if lost {
 			difference.Reason = notionMigrationVerifyNotBrought
 		}
@@ -457,50 +465,9 @@ func compareNotionMigrationView(
 			continue
 		}
 		if !found || id != stored {
-			add(notionMigrationVerifySettingGroup, converter.scope.byID[id].Name, converter.scope.byID[stored].Name, !found)
+			named := slices.DeleteFunc([]string{id, stored}, func(id string) bool { return !live(id) })
+			add(notionMigrationVerifySettingGroup, converter.scope.byID[id].Name, converter.scope.byID[stored].Name, !found, named...)
 		}
 	}
 	return differences
-}
-
-// notionMigrationFilterConditions counts a Notion filter's conditions, in
-// its groups too.
-func notionMigrationFilterConditions(filter any) int {
-	switch typed := filter.(type) {
-	case []any:
-		count := 0
-		for _, item := range typed {
-			count += notionMigrationFilterConditions(item)
-		}
-		return count
-	case map[string]any:
-		for _, conjunction := range []string{"and", "or"} {
-			if terms, grouped := typed[conjunction]; grouped {
-				return notionMigrationFilterConditions(terms)
-			}
-		}
-		if typed["property"] != nil || typed["timestamp"] != nil {
-			return 1
-		}
-	}
-	return 0
-}
-
-// notionMigrationNativeFilterConditions counts a Leafen view's filter
-// conditions on properties its data source has, in its groups too.
-func notionMigrationNativeFilterConditions(group any, live func(string) bool) int {
-	fields, _ := group.(map[string]any)
-	filters, _ := fields["filters"].([]any)
-	count := 0
-	for _, raw := range filters {
-		filter, _ := raw.(map[string]any)
-		if id, _ := filter["propertyId"].(string); live(id) {
-			count++
-		}
-	}
-	groups, _ := fields["groups"].([]any)
-	for _, nested := range groups {
-		count += notionMigrationNativeFilterConditions(nested, live)
-	}
-	return count
 }

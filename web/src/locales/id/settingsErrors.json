@@ -10,6 +10,8 @@
   "unreachableCreatePage": "Tidak dapat membuat halaman: server tidak dapat dihubungi.",
   "unreachableSave": "Tidak dapat menyimpan perubahan: server tidak dapat dihubungi.",
   "backend": {
+    "changedElsewhere": "Pengaturan sudah diubah di tempat lain, jadi ini tidak disimpan. Periksa pengaturan yang sekarang, lalu coba lagi.",
+    "changedElsewhereFirst": "Ini sudah diubah di tempat lain.",
     "groupNameTaken": "Grup lain sudah memakai nama ini.",
     "groupCompanyKept": "Ini adalah grup perusahaan yang dikelola oleh direktori perusahaan atau administrator server. Grup ini tidak dapat diubah di ruang kerja.",
     "workspaceAdminRequired": "Akses admin ruang kerja diperlukan.",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "URL login penyedia identitas harus dimulai dengan https://.",
     "samlCertificateInvalid": "Sertifikat penandatanganan harus berupa satu sertifikat X.509 dalam format PEM, dimulai dengan -----BEGIN CERTIFICATE-----.",
     "samlEnforcementNeedsSso": "Aktifkan SAML SSO sebelum mewajibkannya.",
+    "agentWayOutside": "Login di browser ini dilakukan oleh agen AI, dan agen itu membaca konten dari luar dalam satu hari terakhir. Sampai satu hari itu berlalu, dari sini tidak ada yang dapat dikirim ke luar atau dibuka untuk lebih banyak orang. Minta agen melakukannya, dan Leafen akan bertanya dulu kepada Anda. Atau keluar, lalu masuk sendiri.",
     "legalHoldKeeps": "Pembekuan hukum melindungi ini, sehingga tidak dapat dihapus. Anda dapat menghapusnya setelah pembekuan tersebut dicabut.",
     "memberDeactivated": "Akun ini dinonaktifkan di organisasi, jadi tidak dapat ditambahkan. Admin organisasi harus mengaktifkannya kembali terlebih dahulu.",
     "samlLinkedWorkspaceInvalid": "Ruang kerja tertaut harus salah satu dari ruang kerja organisasi.",

@@ -1,4 +1,5 @@
 import type { PrintPaperFormat } from "./printExportDocument";
+import { printRules } from "./printRules";
 import { footTitles } from "./printSheetFoot";
 
 /**
@@ -71,21 +72,7 @@ type Sheets = {
  */
 function layOutAsSheets(printed: Document, size: { width: number; height: number }) {
   const body = printed.body;
-  const print: string[] = [];
-  for (const sheet of Array.from(printed.styleSheets)) {
-    let rules: CSSRuleList;
-    try {
-      rules = sheet.cssRules;
-    } catch {
-      continue;
-    }
-    for (const rule of Array.from(rules)) {
-      const media = (rule as CSSMediaRule).media?.mediaText ?? "";
-      if (/\bprint\b/u.test(media) && "cssRules" in rule) {
-        for (const inner of Array.from((rule as CSSMediaRule).cssRules)) print.push(inner.cssText);
-      }
-    }
-  }
+  const print = printRules(printed);
   const breaks: [HTMLElement, string, string][] = [];
   for (const element of Array.from(body.querySelectorAll<HTMLElement>("*"))) {
     const style = printed.defaultView?.getComputedStyle(element);
@@ -97,7 +84,7 @@ function layOutAsSheets(printed: Document, size: { width: number; height: number
   }
   const zoom = parseFloat(printed.defaultView?.getComputedStyle(body).zoom ?? "1") || 1;
   const sheets = printed.createElement("style");
-  sheets.textContent = `${print.join("\n")}\nbody{columns:${size.width / zoom}px;column-gap:0;column-fill:auto;` +
+  sheets.textContent = `${print}\nbody{columns:${size.width / zoom}px;column-gap:0;column-fill:auto;` +
     `width:${size.width / zoom}px;height:${size.height / zoom}px;margin:0;max-width:none;overflow:visible}`;
   printed.head.append(sheets);
   return () => {

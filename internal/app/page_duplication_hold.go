@@ -160,6 +160,10 @@ func pageDuplicationItemGone(app core.App, job storedPageDuplicationJob, item st
 		source.GetString("owner") != job.sourceOwner() {
 		return true, nil
 	}
+	// Closed to the copy since it read the tree (page_duplication_closed.go).
+	if closed, err := pageDuplicationPageClosed(app, job, item.SourcePageID); err != nil || closed {
+		return closed, err
+	}
 	if item.TargetParentID == "" {
 		return false, nil
 	}
@@ -171,7 +175,18 @@ func pageDuplicationItemGone(app core.App, job storedPageDuplicationJob, item st
 	return false, nil
 }
 
+// skipPageDuplicationItem has the copy go on without a page: the line that
+// stands for it in the copy of the page above goes, and what the copy writes
+// from here on names the page itself.
 func skipPageDuplicationItem(app core.App, job storedPageDuplicationJob, item storedPageDuplicationItem) error {
+	if err := removeChildPageBlock(
+		app, job.OwnerID, job.WorkspaceID, item.TargetPageID, job.ActorID, false, workspaceActivityGraphContext{Maintenance: true},
+	); err != nil {
+		return err
+	}
+	if err := forgetPageDuplicationIdentities(app, job.ID, "page", []string{item.SourcePageID}); err != nil {
+		return err
+	}
 	now := time.Now().UTC().UnixMilli()
 	if _, err := app.DB().NewQuery(`
 		UPDATE {{leafen_page_duplication_entity_states}}
@@ -190,7 +205,7 @@ func skipPageDuplicationItem(app core.App, job storedPageDuplicationJob, item st
 	}
 	_, err := app.DB().NewQuery(`
 		UPDATE {{leafen_page_duplication_jobs}}
-		SET [[copied_count]]=[[copied_count]]+1, [[updated_at]]={:updatedAt}
+		SET [[copied_count]]=[[copied_count]]+1, [[held_page_id]]='', [[updated_at]]={:updatedAt}
 		WHERE [[job_id]]={:jobId} AND [[phase]]='copying'
 	`).Bind(dbx.Params{"jobId": job.ID, "updatedAt": now}).Execute()
 	return err

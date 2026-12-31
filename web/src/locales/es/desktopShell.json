@@ -126,6 +126,7 @@
   },
   "page": {
     "leaveAsk": "¿Confirmas que quieres salir de esta página?",
+    "leaveUnsaved": "Es posible que no se guarden los cambios que hiciste.",
     "leave": "Salir de la página",
     "stay": "Quedarse en la página",
     "useCamera": "¿Permitir que {{site}} use tu cámara?",

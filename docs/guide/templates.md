@@ -94,6 +94,8 @@ template is used ("When duplicated").
 A published page can be copied by its visitors into a workspace of their
 own when **Duplicate as template** is on in its site settings
 ([Sharing and permissions](sharing-and-permissions.md#publish-to-the-web)).
+That copy stays on your server. For people whose Leafen is on another one,
+[share it by a link](sharing-by-a-link.md).
 
 ## Template blocks from Notion
 

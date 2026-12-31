@@ -7,12 +7,13 @@ import type { Bootstrap, Page, Session } from "@/types";
 import { withMadeDatabase } from "./databaseSimpleTable";
 import { applyEditorBlockChanges } from "./editorGraphModel";
 import { carriedGraphChange } from "./graphChangesCarried";
+import type { BlockChangeWords } from "@/lib/blockChangesRefused";
 import type { EditorCommit, EditorGraphSync, EditorMoveContext } from "./editorRuntimeTypes";
 
 type GraphWriter = {
   commit: (pageId: string, operations: GraphOperation[]) => Promise<boolean>;
   holding: <T>(pageId: string, task: () => Promise<T>) => Promise<T>;
-  queue: (pageId: string, operations: GraphOperation[], soon?: boolean) => void;
+  queue: (pageId: string, operations: GraphOperation[], soon?: boolean, words?: BlockChangeWords) => void;
   reread: (pageId: string) => Promise<boolean>;
 };
 
@@ -59,7 +60,7 @@ export function createAuthenticatedEditorBridge({
       setGraph((current) => withMadeDatabase(applyEditorBlockChanges(current, nextGraph, operations), nextGraph, operations));
       // Drawn here, a request of its own carries it (graphChangesCarried.ts).
       if (carriedGraphChange(pageId, operations)) return;
-      graphWrites.queue(pageId, [...operations], change?.reshapes);
+      graphWrites.queue(pageId, [...operations], change?.reshapes, change?.words);
     },
   };
 }

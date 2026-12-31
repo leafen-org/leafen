@@ -55,6 +55,31 @@ func rowsEditedByOwnShare(app core.App, readerID, workspaceID string, rowIDs []s
 	return edited, nil
 }
 
+// rowsSharedToEdit are the rows of a data source whose own shares give the
+// reader edit or full access, found by the reader's shares.
+func rowsSharedToEdit(app core.App, readerID, dataSourceID string) (map[string]bool, error) {
+	var workspaceID string
+	if found, err := queryRow(app.DB().NewQuery(`SELECT [[workspace_id]] FROM {{leafen_data_sources}} WHERE [[id]]={:id}`).
+		Bind(dbx.Params{"id": dataSourceID}), &workspaceID); err != nil || !found {
+		return map[string]bool{}, err
+	}
+	principals, err := loadPageSharePrincipals(app, workspaceID, readerID)
+	if err != nil {
+		return nil, err
+	}
+	params := dbx.Params{"workspaceId": workspaceID, "dataSourceId": dataSourceID}
+	rowIDs := []string{}
+	if err := app.DB().NewQuery(`
+		SELECT DISTINCT [[share]].[[page_id]] FROM {{leafen_page_permissions}} [[share]]
+		JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]]=[[share]].[[page_id]] AND +[[page]].[[data_source_id]]={:dataSourceId}
+		WHERE [[share]].[[role]] IN ('edit','full_access') AND [[share]].[[principal_type]]!='workspace'
+			AND ` + principals.condition("[[share]]", "workspaceId", params) + `
+	`).Bind(params).Column(&rowIDs); err != nil {
+		return nil, err
+	}
+	return setOf(rowIDs), nil
+}
+
 // markRowsEditedByOwnShare marks the rows read that the reader edits by
 // their own shares (rowsEditedByOwnShare).
 func markRowsEditedByOwnShare(app core.App, readerID, workspaceID string, items []graphReadItem) error {

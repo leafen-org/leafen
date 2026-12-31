@@ -1,7 +1,7 @@
 import { useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { X } from "@/icons/leafen";
+import { RoundCloseIcon } from "@/icons/leafen";
 import { IconSvg } from "@/icons/leafen/iconPrimitives";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import kindStyles from "./ImportKindWindow.module.css";
@@ -43,7 +43,7 @@ export function DatabaseImportQuestion({ onNewPage, onHere, onClose }: {
       <Backdrop className={kindStyles.backdrop} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <button type="button" className={kindStyles.close} aria-label={t("close")} onClick={onClose}>
-          <X size="small" aria-hidden="true" />
+          <RoundCloseIcon size="small" aria-hidden="true" />
         </button>
         <span className={styles.mark}><PageWithPlus /></span>
         <h2 id={titleId} className={styles.title}>{t("newPageQuestion.title")}</h2>

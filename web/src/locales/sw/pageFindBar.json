@@ -3,11 +3,20 @@
     "label": "Tafuta kwenye ukurasa"
   },
   "input": {
-    "placeholder": "Tafuta au badilisha…"
+    "placeholder": "Tafuta au badilisha…",
+    "replacement": "Badilisha kwa…"
   },
   "actions": {
     "previous": "Tokeo lililotangulia",
     "next": "Tokeo linalofuata",
+    "replace": "Badilisha",
+    "replaceOne": "Badilisha",
+    "replaceAll": "Badilisha zote",
     "close": "Funga utafutaji"
-  }
+  },
+  "replaced_one": "Tokeo {{count}} limebadilishwa.",
+  "replaced_other": "Matokeo {{count}} yamebadilishwa.",
+  "replacedLeft_one": "Tokeo {{count}} lisiloweza kubadilishwa hapa, kwa mfano kwenye kichwa au hifadhidata, linabaki kama lilivyo.",
+  "replacedLeft_other": "Matokeo {{count}} yasiyoweza kubadilishwa hapa, kwa mfano kwenye kichwa au hifadhidata, yanabaki kama yalivyo.",
+  "replaceNone": "Hakuna kinachoweza kubadilishwa hapa."
 }

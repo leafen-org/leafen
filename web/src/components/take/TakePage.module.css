@@ -1,0 +1,33 @@
+/* The page a link that lets other Leafens take something opens: one card in the middle of the page's ground. */
+.page {
+  box-sizing: border-box;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: max(24px, 10vh) 20px 40px;
+  background: var(--bg-app);
+}
+.card { box-sizing: border-box; width: min(100%, 520px); padding: 28px; border-radius: 12px; background: var(--bg-elevated); box-shadow: var(--shadow-raised); }
+.coming { padding-block: 40px; color: var(--text-secondary); text-align: center; }
+.none { display: grid; justify-items: center; gap: 8px; padding-block: 20px; text-align: center; }
+.none h1 { margin: 0; font-size: 20px; line-height: 28px; }
+.none p { margin: 0; color: var(--text-secondary); line-height: 22px; }
+.none button {
+  min-height: 32px;
+  margin-block-start: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--button-outline);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-default);
+  font: inherit;
+  font-weight: 500;
+}
+.none button:hover { background: var(--bg-hover); }
+
+@media (max-width: 480px) {
+  .page { padding: 0 0 24px; }
+  .card { min-height: 100dvh; padding: 24px 20px; border-radius: 0; box-shadow: none; background: var(--bg-app); }
+}

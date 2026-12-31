@@ -4,7 +4,7 @@
 // (light-linked.js in the light view), on this page (the office's reading) or in a frame of it (frameLinks.ts).
 import { copyText } from "./copyText";
 import { linkIcons, showLinkBox, type LinkBox } from "./linkBox";
-import { leadsOut } from "./linkOut";
+import { followOut, leadsOut } from "./linkOut";
 import { officeReadingWords } from "./officeReadingWords";
 
 /** What links, as it is told of: `to` an address as the file has it, or a `place` in the file. */
@@ -21,8 +21,10 @@ export type Linked = {
 export type LinkBoxes = {
   /** The pointer rests on it, or, null, on none. */
   over: (link: Linked | null) => void;
-  /** It was pressed, or, null, something else was. */
-  press: (link: Linked | null) => void;
+  /** It was pressed, or, null, something else was; by the keys, its box has them till it closes. */
+  press: (link: Linked | null, byKeys?: boolean) => void;
+  /** Opens its address beside what is read; where the browser opens nothing, its box, to be pressed there. */
+  follow: (link: Linked) => void;
   /** Escape was pressed: whether that closed a box pressed open, and does nothing else. */
   escape: () => boolean;
   /** What links stands elsewhere now. */
@@ -55,6 +57,13 @@ export function linkBoxes(read: () => HTMLElement | null, language: string, told
   let going = 0;
   // Whether the pointer is in the box, which a frame's word of its leaving the link may come after.
   let inside = false;
+  // What had the keys before the box did.
+  let from: HTMLElement | null = null;
+  const enter = (box: HTMLElement) => {
+    if (box.contains(document.activeElement)) return;
+    from = document.activeElement as HTMLElement | null;
+    box.querySelector<HTMLElement>("a, button")?.focus({ preventScroll: true });
+  };
   const stay = () => window.clearTimeout(going);
   const unwant = () => {
     window.clearTimeout(coming);
@@ -78,8 +87,12 @@ export function linkBoxes(read: () => HTMLElement | null, language: string, told
     if (event.key === "Escape" && escape()) (event.preventDefault(), event.stopImmediatePropagation());
   };
   const moved = () => shown?.box.stand(shown.link.at());
-  const show = async (link: Linked, byPress: boolean) => {
-    if (shown && shown.link.key === link.key) return void (shown.pressed ||= byPress, stay());
+  const show = async (link: Linked, byPress: boolean, byKeys = false) => {
+    if (shown && shown.link.key === link.key) {
+      shown.pressed ||= byPress;
+      if (byKeys) enter(shown.box.box);
+      return stay();
+    }
     shown?.box.close();
     wanted = link;
     const said = await words();
@@ -93,12 +106,16 @@ export function linkBoxes(read: () => HTMLElement | null, language: string, told
     const box = showLinkBox(host, at, { ...given, lines: copies === null ? [] : [copy] }, () => {
       shown = null;
       inside = false;
+      // Gone with the keys in it, it gives them back.
+      if (document.activeElement === document.body) from?.focus({ preventScroll: true });
+      from = null;
       window.removeEventListener("pointerdown", pressed, true);
       window.removeEventListener("keydown", keyed, true);
       window.removeEventListener("resize", moved);
       window.removeEventListener("scroll", moved, true);
     });
     shown = { box, link, pressed: byPress };
+    if (byKeys) enter(box.box);
     stay();
     box.box.addEventListener("pointerenter", () => ((inside = true), stay()));
     box.box.addEventListener("pointerleave", () => ((inside = false), leave()));
@@ -115,10 +132,14 @@ export function linkBoxes(read: () => HTMLElement | null, language: string, told
       void words();
       coming = window.setTimeout(() => !shown?.pressed && void show(link, false), restMs);
     },
-    press(link) {
+    press(link, byKeys) {
       unwant();
-      if (link) void show(link, true);
+      if (link) void show(link, true, byKeys);
       else shown?.box.close();
+    },
+    follow(link) {
+      unwant();
+      if (link.to !== undefined && followOut(link.to) === "blocked") void show(link, true);
     },
     escape,
     moved,

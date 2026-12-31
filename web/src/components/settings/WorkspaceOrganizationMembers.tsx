@@ -4,10 +4,13 @@ import { useTranslation } from "react-i18next";
 
 import { AppSelect } from "@/components/AppSelect";
 import { confirmAction } from "@/components/ConfirmActionDialog";
+import { LinePieces } from "@/components/LinePieces";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { SidebarActionMenu, type SidebarMenuRow } from "@/components/sidebar/SidebarActionMenu";
 import { DotsHorizontal } from "@/icons/leafen";
 import { requestAccountHistory } from "@/lib/accountHistory";
+import { joinSentences } from "@/lib/sentenceGap";
+import { useServiceAnswers } from "@/lib/serverServices";
 import { useNearScrollEnd } from "@/lib/useNearScrollEnd";
 import { useWindowedRows, windowGapStyle } from "@/lib/useWindowedRows";
 import type { OrganizationSettingsMutate } from "@/lib/organizationModule";
@@ -25,6 +28,7 @@ import {
 } from "./organizationSettingsModel";
 import { SettingsSearchToggle } from "./SettingsSearchToggle";
 import groupStyles from "./WorkspaceGroups.module.css";
+import { organizationMemberRemovalWords } from "./memberRemovalWords";
 import { useOrganizationMembers } from "./useOrganizationMembers";
 import { WindowsReadNotice } from "./WindowsReadNotice";
 import { type WorkspaceMemberSort } from "./workspaceMemberTableModel";
@@ -56,6 +60,7 @@ export function WorkspaceOrganizationMembers({
   membersNext,
   readAt,
   userId,
+  serverAdministrator,
   disabled,
   mutate,
 }: {
@@ -68,10 +73,23 @@ export function WorkspaceOrganizationMembers({
   /** Another value each time the settings were read again. */
   readAt: number;
   userId: string;
+  /** The person administers the server, whose users they deactivate there. */
+  serverAdministrator: boolean;
   disabled: boolean;
   mutate: OrganizationSettingsMutate;
 }) {
   const { t, i18n } = useTranslation(["workspaceSettingsDialog", "common"]);
+  // Deactivated here, someone is out of the organization's workspaces and
+  // pages alone: they log in as before, to their own workspaces, other
+  // organizations and the services beside the pages, which keep their own
+  // members. The server's users are where an account is stopped whole
+  // (2026-12-28: it said they couldn't log in, and they could).
+  const messenger = useServiceAnswers("messenger"), drive = useServiceAnswers("drive");
+  const deactivateDescription = joinSentences([
+    t("deactivateDescription"),
+    t(messenger || drive ? "deactivateKeepsLoginAndServices" : "deactivateKeepsLogin"),
+    t(serverAdministrator ? "deactivateWholeHere" : "deactivateWholeAsk"),
+  ]);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<WorkspaceMemberSort>({ key: "user", descending: false });
   const [openId, setOpenId] = useState("");
@@ -81,8 +99,8 @@ export function WorkspaceOrganizationMembers({
     session, organizationId, readAt, first: members, firstNext: membersNext, sort, query, locale: i18n.language, label,
   });
   // What the server answered shows in its row at once; the list is read again after it.
-  const change = async (mutation: Parameters<OrganizationSettingsMutate>[0]) => {
-    const answer = await mutate(mutation);
+  const change = async (member: OrganizationSettingsMember, mutation: Omit<Parameters<OrganizationSettingsMutate>[0], "targetId">) => {
+    const answer = await mutate({ ...mutation, targetId: member.id }, { member });
     if (answer) changed(answer);
   };
   const listRef = useRef<HTMLDivElement>(null);
@@ -95,6 +113,13 @@ export function WorkspaceOrganizationMembers({
   // Read on as the table's end comes up from below; the groups, roles and log under it stay where a jump to them lands.
   useNearScrollEnd(listEnd, readMore, 400, filtered.length, { lowerHalf: true });
 
+  // Removing someone asks first, and says what they leave behind.
+  const remove = async (member: OrganizationSettingsMember, name: string) => {
+    if (await confirmAction({
+      message: t("removeOrgMemberConfirm", { name }), detail: await organizationMemberRemovalWords(session, organizationId, member.id, t),
+      confirmLabel: t("remove"), danger: true,
+    })) await change(member, { action: organizationSettingsActions.memberRemove });
+  };
   // A row's action starts with the menu closed: a window it opens takes the keys.
   const closing = (action: () => void) => () => { setOpenId(""); action(); };
   const rowsFor = (member: OrganizationSettingsMember): SidebarMenuRow[] => {
@@ -115,17 +140,16 @@ export function WorkspaceOrganizationMembers({
           message: t("makeOwnerConfirm", { name: label }), detail: t("makeOwnerConfirmDetail"),
           confirmLabel: t("makeOwner"), danger: true,
         }).then((confirmed) => {
-          if (confirmed) void change({ action: organizationSettingsActions.ownerTransfer, targetId: member.id });
+          if (confirmed) void change(member, { action: organizationSettingsActions.ownerTransfer });
         })),
       });
     }
     if (member.canManageLifecycle) {
       rows.push({
         key: "lifecycle", label: deactivated ? t("reactivate") : t("deactivate"), disabled,
-        description: deactivated ? undefined : t("deactivateDescription"),
-        run: closing(() => void change({
+        description: deactivated ? undefined : deactivateDescription,
+        run: closing(() => void change(member, {
           action: deactivated ? organizationSettingsActions.memberReactivate : organizationSettingsActions.memberDeactivate,
-          targetId: member.id,
         })),
       });
       rows.push({
@@ -133,13 +157,7 @@ export function WorkspaceOrganizationMembers({
         // else, which that workspace's settings do.
         key: "remove", label: t("remove"), separatorBefore: true, disabled: disabled || member.requiresContentReassignment,
         description: member.requiresContentReassignment ? t("removeOwnsWorkspace") : undefined,
-        run: closing(() => void confirmAction({
-          // Removing someone asks first.
-          message: t("removeOrgMemberConfirm", { name: label }), detail: t("removeOrgMemberConfirmDetail"),
-          confirmLabel: t("remove"), danger: true,
-        }).then((confirmed) => {
-          if (confirmed) void change({ action: organizationSettingsActions.memberRemove, targetId: member.id });
-        })),
+        run: closing(() => void remove(member, label)),
       });
     }
     return rows;
@@ -171,28 +189,30 @@ export function WorkspaceOrganizationMembers({
             const deactivated = member.status === "deactivated";
             // Who has turned 2-step verification on, which the organization's sign-in rule may ask of its members.
             const note = [
+              // Stopped on the whole server, by a company's directory or an administrator, their membership as it was:
+              // before the address, which is cut at the line's end.
+              member.suspended ? t("managedUsersSuspended") : "",
               member.email || (member.userId ? personDistinction(member.userId) : ""),
               deactivated ? t("statusDeactivated") : "",
               ...member.adminRoles.map((role) => organizationAdminRoleLabel(role, t)),
               member.twoStep ? t("mfaOn") : "",
-            ].filter(Boolean).join(" · ");
+            ];
             const hasMenu = rowsFor(member).length > 0;
             return (
               <div key={member.id} ref={windowed.measure} data-index={entry.index} role="row" className={local.row}
-                data-organization-member={member.userId} data-muted={deactivated ? "true" : undefined}>
+                data-organization-member={member.userId} data-muted={deactivated || member.suspended ? "true" : undefined}>
                 <div role="cell" className={tableStyles.userCell}>
-                  <PersonAvatar className={tableStyles.avatar} userId={member.userId} name={label} size={28} />
+                  <PersonAvatar className={tableStyles.avatar} userId={member.userId} name={label} size={28} suspended={member.suspended} />
                   <span className={styles.memberText}>
                     <strong {...ownWords()}>{label}</strong>
-                    <span>{note}</span>
+                    <span><LinePieces pieces={note} /></span>
                   </span>
                 </div>
                 <div role="cell" className={tableStyles.cell}>
                   {member.canManageRole ? (
                     <AppSelect value={member.role} look="value" className={local.roleSelect} aria-label={t("ariaOrgRoleFor", { label })} disabled={disabled}
-                      onChange={(event) => void change({
+                      onChange={(event) => void change(member, {
                         action: organizationSettingsActions.memberRole,
-                        targetId: member.id,
                         value: event.target.value as OrganizationRole,
                       })}>
                       {editableOrganizationRoles.map((role) => (

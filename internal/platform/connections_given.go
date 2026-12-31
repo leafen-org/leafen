@@ -184,6 +184,7 @@ func (service *Service) giveCredential(response http.ResponseWriter, request *ht
 		refuseAs(response, refused)
 		return
 	}
+	cutShut(app.manifest.ID)
 	answer(response, map[string]any{"ok": true})
 }
 
@@ -198,6 +199,7 @@ func (service *Service) dropCredential(response http.ResponseWriter, request *ht
 		refuse(response, http.StatusInternalServerError, "credential_unsaved", "It wasn't removed.")
 		return
 	}
+	cutShut(app.manifest.ID)
 	answer(response, map[string]any{"ok": true})
 }
 

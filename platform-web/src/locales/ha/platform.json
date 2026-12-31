@@ -2,6 +2,7 @@
   "main": {
     "failed": "Wannan manhajar ba ta buɗe ba.",
     "opening": "Ana buɗewa…",
+    "readying": "Ana shirya wannan manhajar…",
     "again": "Sake gwadawa",
     "unreachable": "Leafen bai amsa ba.",
     "app_not_found": "Babu manhajar da aka shigar a wannan adireshin.",
@@ -29,7 +30,13 @@
     "outAnyone": "Abin da ke fita waje: wannan manhajar tana iya aika abin da take gani a nan zuwa ko'ina a intanet.",
     "outSome": "Abin da ke fita waje: wannan manhajar tana iya aika abin da take gani a nan zuwa wuraren da mai gudanarwarku ya yarda da su.",
     "outPlaces": "Abin da ke fita waje: wannan manhajar tana iya aika abin da take gani a nan zuwa waɗannan wuraren.",
-    "outNone": "Abin da ke fita waje: babu komai. Wannan manhajar ba ta aika abin da take gani a nan zuwa wajen sabar.",
+    "outEmails": "Imel ɗin mutane: wannan manhajar tana iya sa Leafen ya aika adiresoshin imel na mutanen da ke nan zuwa waɗannan wuraren, kuma ita kanta ba ta taɓa ganinsu.",
+    "outEmailsSet": "wani wuri da mai gudanarwarku ya saita",
+    "outNone": "Abin da ke fita waje: da kanta, wannan manhajar ba ta aika wani abu da take gani a nan daga sabar zuwa waje.",
+    "standsOpen": "Abin da ta rubuta a wuraren da aka riga aka buɗe wa mutanen waje ({places}) za a iya ganinsa a can, kuma hanyar haɗin da ta rubuta tana buɗewa idan wani ya danna ta.",
+    "standsPages": "shafukan da aka wallafa a yanar gizo",
+    "standsDrive": "fayiloli da manyan fayilolin da duk wanda ke da hanyar haɗi zai iya buɗewa",
+    "standsMessenger": "tashoshin da baƙi ko wasu ƙungiyoyi suke ciki, ko waɗanda aka haɗa da Slack",
     "button": "Abin da zai iya yi",
     "notices": "Sanar da ni",
     "location": "Bar ta ta san inda nake",
@@ -100,8 +107,10 @@
   "address": {
     "title": "{app}: ƙara adireshi",
     "lead": "Wannan zai shiga jerin “{name}”. Manhajar tana yin abin da kuka yi wa alama ne kawai a can, kuma tana iya ganin sunan da adireshin.",
+    "filled": "{app} ne ya cika wannan. Ku duba shi, ku canza abin da ba daidai ba kafin ku ƙara shi.",
     "name": "Suna",
     "address": "Adireshi",
+    "goes": "Ana haɗawa da",
     "hint": "Idan akwai hanya a adireshin, manhajar tana haɗawa ne kawai a ƙarƙashinta. Don duba port kawai, ku shigar da host da port, kamar nas.example.com:22.",
     "label": "Abin da manhajar za ta iya yi",
     "read": "Karantawa",
@@ -199,6 +208,18 @@
     "replace": "Canza",
     "keep": "Riƙe {was}"
   },
+  "server": {
+    "moved": "An matsar da bayanan wannan sabar zuwa wata sabar. Ba a riƙe canje-canjen da aka yi a nan.",
+    "movedNoAddress": "An matsar da bayanan wannan sabar zuwa wata sabar. Ba a riƙe canje-canjen da aka yi a nan. Ku buɗe Leafen a adireshin sabar da ta karɓi bayanan.",
+    "openMoved": "Buɗe sabuwar sabar",
+    "paused": "Wannan sabar ba ta iya isa wurin kwafin ajiyarta a yanzu, kuma sabar jiran aikinta na iya maye gurbinta, don haka ba ta karɓar canje-canje har sai ta iya isa.",
+    "handingOver": "Wannan sabar tana miƙa aiki ga sabar jiran aikinta a yanzu, don haka ba ta karɓar canje-canje.",
+    "standby": "Wannan sabar jiran aiki ce: tana bin wata sabar kuma ba ta karɓar canje-canje nata, domin za a maye gurbin bayananta, har da asusu da masu gudanarwa, lokacin da ta karɓi aiki.",
+    "standbyOf": "Wannan ita ce sabar jiran aiki ta {address}: ba ta karɓar canje-canje nata, domin za a maye gurbin bayananta, har da asusu da masu gudanarwa, da na waccan sabar lokacin da ta karɓi aiki.",
+    "openPrimary": "Buɗe babbar sabar",
+    "another": "Wata sabar Leafen dabam ce ke a wannan adireshin yanzu. Shigarku da duk abin da ba a ajiye ba tukuna suna nan a wannan na'urar, kuma komai zai ci gaba da kansa da zarar sabarku ta dawo.",
+    "anotherGo": "Yi amfani da wannan sabar"
+  },
   "guest": {
     "busy": "Mutane sun yi yawa a nan yanzu. Ku sake gwadawa nan da minti ɗaya.",
     "gone": "Ba za a iya ƙara amfani da wannan hanyar haɗin ba. Ku nemi sabuwa daga wanda ya aiko ta.",
@@ -207,14 +228,22 @@
     "unreachable": "Leafen bai amsa ba. Ku sake gwadawa nan da ɗan lokaci.",
     "logIn": "Shiga",
     "closed": "Babu mai iya shiga ta wannan hanyar haɗin a yanzu.",
+    "notOnSite": "Ba za a iya buɗe wannan a wannan shafin yanar gizon a yanzu ba.",
     "host": "Manhajar “{app}” a kan sabar {server}.",
     "hostUnnamed": "Manhajar “{app}” a kan wannan sabar.",
-    "contact": "Tambayoyi:"
+    "contact": "Tambayoyi:",
+    "moved": "Wannan shafin ya koma sabon adireshi.",
+    "openMoved": "Buɗe a sabon adireshin",
+    "movedNoAddress": "Wannan shafin ya koma sabon adireshi. Ku nemi sabon adireshin daga wanda ya aiko muku wannan hanyar haɗin.",
+    "movedLink": "Wannan shafin ya koma sabon adireshi. Ku sake buɗe hanyar haɗin da aka aiko muku.",
+    "notNow": "Ba za a iya buɗe wannan a nan a yanzu ba. Ku sake gwadawa nan da ɗan lokaci."
   },
   "guests": {
     "letTitle": "A yarda da hanyoyin haɗin gayyata a {app}?",
     "letBody": "Bayan haka, duk mai amfani da {app} zai iya yin hanyar haɗin gayyata da ke barin mutum marar asusu ya shiga ɗaya daga cikin ɗakunanta na ɗan lokaci. Duk wanda ya zo ta hanyar haɗin zai shiga wannan ɗakin kaɗai, ba tare da ya ga wani bayanin Leafen ba.",
     "letBack": "Kuna iya kashe shi a kowane lokaci: ku buɗe wannan manhaja a Gudanar da sabar → Manhajoji.",
+    "asksAgain": "Idan kuka yarda da wannan, za a sake tambayar mutane {people} ko an yarda da wata manhaja. Har sai kowane mutum ya ba da amsa, manhajar ba za ta yi komai a madadinsa ba a lokacin da aka saita ko idan rumbun bayanai ya canza.",
+    "asksAgainOne": "Idan kuka yarda da wannan, za a sake tambayar mutum 1 ko an yarda da wata manhaja. Har sai mutumin ya ba da amsa, manhajar ba za ta yi komai a madadinsa ba a lokacin da aka saita ko idan rumbun bayanai ya canza.",
     "let": "Yarda kuma yi hanyar haɗin",
     "askTitle": "A nemi hanyoyin haɗin gayyata daga mai gudanarwa?",
     "askBody": "{app} na iya yin hanyoyin haɗin gayyata da zarar mai gudanar da wannan sabar ya yarda.",
@@ -241,6 +270,10 @@
     "body": "Ba a bar manhajar ta kwafa wannan ba a burauzarku. Ku kwafa shi a nan.",
     "copy": "Kwafi"
   },
+  "shut": {
+    "line": "Abubuwan da mai gudanar da sabar bai kunna wa wannan manhajar ba:",
+    "close": "Rufe"
+  },
   "needs": {
     "title": "{app} tana buƙatar {other}",
     "not_approved": "Mai gudanar da sabar bai bar {app} ta yi amfani da {other} ba.",
@@ -251,6 +284,8 @@
     "what": "Abin da take shirin yi a can: {action}",
     "let": "Yarda",
     "letBody": "Bayan haka, {app} za ta iya amfani da {other}, ga kowane mutum da ya yarda da kansa.",
+    "asksAgain": "Idan kuka yarda da wannan, za a sake tambayar mutane {people} ko an yarda da wata manhaja. Har sai kowane mutum ya ba da amsa, manhajar ba za ta yi komai a madadinsa ba a lokacin da aka saita ko idan rumbun bayanai ya canza.",
+    "asksAgainOne": "Idan kuka yarda da wannan, za a sake tambayar mutum 1 ko an yarda da wata manhaja. Har sai mutumin ya ba da amsa, manhajar ba za ta yi komai a madadinsa ba a lokacin da aka saita ko idan rumbun bayanai ya canza.",
     "manage": "Buɗe Gudanar da sabar → Manhajoji",
     "ask": "Nemi izinin mai gudanarwa",
     "askBack": "Za ku sami sanarwa idan an amsa.",
@@ -275,8 +310,10 @@
     "not_declared": "Wannan sigar {app} ba ta amfani da shi.",
     "not_approved": "Mai gudanar da sabar bai kunna shi ba.",
     "not_set": "Mai gudanar da sabar bai riga ya saita abin da yake buƙata ba.",
+    "other_server": "Wata sabar ma na iya samun waɗannan bayanan, don haka an riƙe wannan har sai mai gudanar da sabar ya yanke shawara.",
     "guests": "Ba a iya amfani da wannan ba tare da asusu ba.",
     "link_room": "Hanyar haɗin gayyatarku tana ba ku damar shiga ɗakinta kaɗai.",
+    "embedded": "Ba a iya amfani da wannan a inda ake nuna manhajar a wani shafin yanar gizo ba.",
     "by_upload": "Allon manhaja ba zai iya kunna kyamara ko makirufo ba. Ana ɗaukar hotuna da bidiyo yayin da kuke loda su.",
     "no_camera": "Allon manhaja ba zai iya kunna kyamara ko makirufo ba.",
     "location_declined": "Kun zaɓi kada wannan manhajar ta san inda kuke. Kuna iya canza hakan a “Abin da zai iya yi”, a menu na alamar manhajar da ke kan allon farawa.",
@@ -290,6 +327,8 @@
     "other": "Ba za a iya amfani da shi yanzu ba.",
     "open": "Kunna",
     "wide": "Da zarar an kunna shi, abin da mutane ke rubutawa a {app} na iya zuwa ko'ina a wajen Leafen, kuma abin da ya fita ba za a iya dawo da shi ba.",
+    "asksAgain": "Idan kuka kunna wannan, za a sake tambayar mutane {people} ko an yarda da wata manhaja. Har sai kowane mutum ya ba da amsa, manhajar ba za ta yi komai a madadinsa ba a lokacin da aka saita ko idan rumbun bayanai ya canza.",
+    "asksAgainOne": "Idan kuka kunna wannan, za a sake tambayar mutum 1 ko an yarda da wata manhaja. Har sai mutumin ya ba da amsa, manhajar ba za ta yi komai a madadinsa ba a lokacin da aka saita ko idan rumbun bayanai ya canza.",
     "openMail": "Buɗe Gudanar da sabar → Isar da imel",
     "wants": "Ba a saita ba tukuna: {names}",
     "serviceOff": "An kashe {service} a wannan sabar.",
@@ -305,12 +344,15 @@
     "openManage": "Buɗe shafin sarrafa manhajar",
     "endpointsShut": "Endpoints da ba a buɗe ba tukuna: {names}",
     "endpoint": "{name}: da zarar an buɗe shi, yana amsa kowa, ba tare da shiga ba. Haƙƙin {app} ne ya duba wanda ya zo.",
+    "endpointImages": "Hotunansa na iya fitowa a wasu shafukan yanar gizo ma.",
+    "endpointFrames": "Shafukansa suna nuna wasu shafukan yanar gizo a cikinsu.",
     "endpointShort": "Yana kuma samun gajeren adireshin {address}.",
     "endpointOpen": "Buɗe ga kowa"
   },
   "parts": {
     "files": "Fayilolin manhaja",
     "units": "Sassan aiki na Drive",
+    "people.byEmail": "Nemo mutane ta imel",
     "plugins": "Kod da wasu suka rubuta",
     "jobs": "Aikin da ake yi daga baya",
     "notices": "Sanarwa",
@@ -321,6 +363,7 @@
     "network.hooks": "Aikawa zuwa webhooks",
     "network.outside": "Buɗe shafukan waje",
     "network.relay": "Sabis na waje",
+    "network.emails": "Aika imel ɗin mutane zuwa waje",
     "network.sockets": "Sabis na waje",
     "network.direct": "Sabis na waje",
     "network.oauth": "Asusun waje",
@@ -333,6 +376,9 @@
     "guests.actions": "Mutane marasa asusu",
     "guests.files": "Fayiloli daga mutane marasa asusu",
     "uses.pages": "Shafuka",
+    "uses.pages.change": "Canza shafuka",
+    "tables": "Teburanta a cikin shafuka",
+    "events": "Sauraron canje-canje a teburanta",
     "uses.messenger": "Messenger",
     "uses.drive": "Drive",
     "uses.apps": "Sauran manhajoji",
@@ -355,6 +401,7 @@
   "pick": {
     "title": "{app}: zaɓi mutane",
     "titleOne": "{app}: zaɓi mutum",
+    "asks": "A kalmomin {app}",
     "upTo": "Kuna iya zaɓar har mutane {count}. Ana gaya wa manhajar waɗanda kuka zaɓa kawai.",
     "find": "Suna ko adireshin imel",
     "reading": "Ana nema…",
@@ -369,6 +416,11 @@
     "remove": "Cire {name}",
     "cancel": "Soke",
     "failed": "Ba a iya karanta mutanen ba."
+  },
+  "share": {
+    "title": "Raba da hanyar haɗi",
+    "close": "Rufe",
+    "failed": "Ba a iya buɗe wannan ba. Ku duba haɗinku, ku sake gwadawa."
   },
   "manage": {
     "title": "{app}: sarrafawa",
@@ -592,12 +644,15 @@
     "file_kept": "Ba za a iya kwafa wannan fayil ɗin ba, ko babban fayil ɗin ba ya karɓarsa.",
     "guest_link_closed": "Babu mai iya shiga ta wannan hanyar haɗin a yanzu.",
     "guest_link_needed": "Kuna iya yin wannan ne kawai ta hanyar haɗin da aka aiko muku.",
+    "embedded": "Ba za ku iya shiga asusu a inda ake nuna manhajar a wani shafin yanar gizo ba.",
     "not_pressed": "Wannan yana aiki ne kawai bayan kun danna.",
     "too_many_files": "Kun zaɓi fayiloli fiye da yawan da ake iya zaɓawa a lokaci ɗaya.",
     "guest_files_full": "Ba za a iya saka ƙarin fayiloli a wannan manhajar a yanzu ba.",
     "guest_files_closed": "Ba za a iya saka fayiloli a wannan manhajar a yanzu ba.",
     "guest_no_files": "Wannan manhajar ba ta karɓar fayiloli daga mutanen da ba su da asusu.",
     "oauth_closed": "An rufe shigar kafin a gama ta.",
-    "too_many_accounts": "Kun kai yawan asusun da wannan manhajar za ta iya ɗauka a nan. Ku fara cire haɗin ɗaya."
+    "too_many_accounts": "Kun kai yawan asusun da wannan manhajar za ta iya ɗauka a nan. Ku fara cire haɗin ɗaya.",
+    "server_moved": "Sabar ta koma sabon adireshi, don haka ba a ajiye komai a nan.",
+    "server_paused": "Ba za a iya ajiye komai a wannan sabar a yanzu ba."
   }
 }

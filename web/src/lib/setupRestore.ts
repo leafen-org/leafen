@@ -6,7 +6,7 @@ import type { AdministratorBackupProgress, AdministratorReplicaLacks } from "@/a
 
 export type SetupRestorePlaceInput = {
   setupCode?: string;
-  target: "folder" | "webdav" | "s3";
+  target: "folder" | "webdav" | "s3" | "file";
   folder?: string;
   webdavUrl?: string;
   webdavUsername?: string;
@@ -34,9 +34,16 @@ export type SetupRestoreSnapshot = {
   damaged?: boolean;
 };
 
+/** A backup file there, or sent from here; damaged is one cut short or that can't be read. */
+export type SetupRestoreFile = { name: string; createdAt: string; bytes: number; damaged?: boolean };
+
+/** How much of a backup file is there; whole, what it is — no file where it is no Leafen backup. */
+export type SetupRestoreUploaded = { id: string; received: number; part: number; whole?: boolean; file?: SetupRestoreFile };
+
 export type SetupRestorePlace = {
   replica: { present: boolean; owner: string; ownerOrigin: string; lastChangeAt: string; sealed: boolean; readable: boolean };
   snapshots: SetupRestoreSnapshot[];
+  files?: SetupRestoreFile[];
 };
 
 /**
@@ -79,8 +86,10 @@ export function takeSetupRestoreSignIn(): string {
   }
 }
 
-/** What to restore: the place's replica, or a snapshot by its name. */
+/** What to restore: the place's replica, a snapshot by its name, or a backup file by its (setupRestoreFileChoice). */
 export type SetupRestoreChoice = "replica" | string;
+
+export const setupRestoreFileChoice = (file: SetupRestoreFile): SetupRestoreChoice => `file:${file.name}`;
 
 /**
  * A restore left to an agent (server: setup_restore_agent.go): the code the
@@ -110,7 +119,8 @@ export type SetupRestoreAgentState = {
   };
   place?: { target: SetupRestorePlaceInput["target"]; folder?: string; webdavUrl?: string; webdavUsername?: string;
     s3Endpoint?: string; s3Bucket?: string; s3Region?: string; s3Prefix?: string };
-  found?: { replica: boolean; snapshots: number; sealed: boolean };
+  /** wrongSecret: what was typed to open the sealed ones opens none of them. */
+  found?: { replica: boolean; snapshots: number; sealed: boolean; wrongSecret?: boolean };
   typed: { webdavPassword: boolean; s3AccessKey: boolean; s3SecretKey: boolean; secret: boolean };
   agentSeen?: boolean;
   running?: boolean;

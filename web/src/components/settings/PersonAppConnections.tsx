@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { appLetsChanged } from "../../../../shared-web/src/appLets";
 import { openServicePlace } from "@/components/auth/commonSignIn";
 import { confirmAction } from "@/components/ConfirmActionDialog";
 import { useInstalledServiceApps } from "@/components/serviceChooser/installedServiceApps";
@@ -54,6 +55,8 @@ function PersonAppList({ session, apps, busy, revoke }: PersonAppConnectionsProp
     setRowNotice(app.id, null);
     const failed = await revoke(app.id, t("personApps.withdrawn", { name: app.name }));
     if (failed) setRowNotice(app.id, failed);
+    // Its own page, open in another tab, hears of it.
+    else appLetsChanged(app.appId);
   };
   return (
     <section className={styles.rowGroup} data-person-apps>

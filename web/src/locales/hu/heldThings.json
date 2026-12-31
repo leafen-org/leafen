@@ -1,0 +1,92 @@
+{
+  "understood": "OK",
+  "open": "Megnyitás",
+  "turnOn": "Bekapcsolás",
+  "others": "A többi kikapcsolt elem megtekintése",
+  "openSettings": "Beállítások megnyitása",
+  "reading": "Betöltés…",
+  "readFailed": "Ezt nem sikerült betölteni.",
+  "readAgain": "Újrapróbálás",
+  "pressToOpen": "Nyomd meg a megnyitáshoz",
+  "pressToTurnOn": "Nyomd meg a bekapcsoláshoz",
+  "off": {
+    "screen": "Ez a beágyazott webhely ({{site}}) ki van kapcsolva",
+    "screenAlone": "Ez a beágyazott webhely ki van kapcsolva",
+    "picture": "Ez a külső kép ({{site}}) ki van kapcsolva",
+    "pictureAlone": "Ez a kép ki van kapcsolva",
+    "video": "Ez a külső videó ({{site}}) ki van kapcsolva",
+    "videoAlone": "Ez a videó ki van kapcsolva",
+    "audio": "Ez a külső hanganyag ({{site}}) ki van kapcsolva",
+    "audioAlone": "Ez a hanganyag ki van kapcsolva",
+    "pdf": "Ez a külső PDF ({{site}}) ki van kapcsolva",
+    "pdfAlone": "Ez a PDF ki van kapcsolva",
+    "file": "Ez a külső fájl ({{site}}) ki van kapcsolva",
+    "fileAlone": "Ez a fájl ki van kapcsolva",
+    "htmlAlone": "Ez a HTML ki van kapcsolva",
+    "htmlNamed": "A(z) „{{name}}” HTML ki van kapcsolva",
+    "appNamed": "A(z) „{{name}}” alkalmazásblokk ki van kapcsolva",
+    "appAlone": "Ez az alkalmazásblokk ki van kapcsolva"
+  },
+  "gone": "Ami itt volt, már nem található.",
+  "barred": "A szervezeted beállításai nem engedik bekapcsolni.",
+  "stillOff": "Még mindig ki van kapcsolva.",
+  "whoTurnsOn": "Az kapcsolhatja be, aki szerkesztheti ezt az oldalt.",
+  "whoTurnsOnHtml": "Az kapcsolhatja be, aki szerkesztheti azt az oldalt, amelyen ez van.",
+  "blank": "Hova küldjön?",
+  "blankDetail": "Cím és címzett nélkül érkezett. Amint megadsz egy címet vagy címzettet, azonnal bekapcsolódik.",
+  "failed": "Nem sikerült bekapcsolni. Próbáld újra.",
+  "button": {
+    "title": "Bekapcsolod ezt a gombot?",
+    "titleNamed": "Bekapcsolod a(z) „{{name}}” gombot?",
+    "detail": "Ez a gomb importálással érkezett, és a Leafenen kívülre küld. Ha bekapcsolod, mindenkinél működni fog."
+  },
+  "automation": {
+    "title": "Bekapcsolod ezt az automatizálást?",
+    "titleNamed": "Bekapcsolod a(z) „{{name}}” gombot?",
+    "detail": "Ez az automatizálás importálással érkezett. Ha bekapcsolod, magától fut.",
+    "blankDetail": "Cím és címzett nélkül érkezett. Adj meg egy címet vagy címzettet, majd kapcsold be."
+  },
+  "frame": {
+    "screen": {
+      "title": "Megnyitod ezt a beágyazott külső webhelyet?",
+      "detail": "Importálással érkezett. Ha megnyitod, mindenki látni fogja, aki ezt az oldalt látja, és közben kapcsolódik ahhoz a webhelyhez."
+    },
+    "picture": {
+      "title": "Megnyitod ezt a másik webhelyről származó képet?",
+      "detail": "Importálással érkezett. Ha megnyitod, mindenki látni fogja, aki ezt az oldalt látja, és közben kapcsolódik ahhoz a webhelyhez."
+    },
+    "video": {
+      "title": "Megnyitod ezt a másik webhelyről származó videót?",
+      "detail": "Importálással érkezett. Ha megnyitod, mindenki látni fogja, aki ezt az oldalt látja, és közben kapcsolódik ahhoz a webhelyhez."
+    },
+    "audio": {
+      "title": "Megnyitod ezt a másik webhelyről származó hanganyagot?",
+      "detail": "Importálással érkezett. Ha megnyitod, mindenki látni fogja, aki ezt az oldalt látja, és közben kapcsolódik ahhoz a webhelyhez."
+    },
+    "pdf": {
+      "title": "Megnyitod ezt a másik webhelyről származó PDF-et?",
+      "detail": "Importálással érkezett. Ha megnyitod, mindenki látni fogja, aki ezt az oldalt látja, és közben kapcsolódik ahhoz a webhelyhez."
+    },
+    "file": {
+      "title": "Megnyitod ezt a másik webhelyről származó fájlt?",
+      "detail": "Ez a fájllink importálással érkezett. Ha megnyitod, mindenki használhatja, aki látja ezt az oldalt."
+    }
+  },
+  "html": {
+    "title": "Megnyitod ezt a HTML-t?",
+    "titleNamed": "Megnyitod ezt: „{{name}}”?",
+    "detail": "Ez a HTML importálással érkezett. A Leafenben semmit sem olvashat, de más webhelyekhez kapcsolódhat. Soha ne írj bele jelszót."
+  },
+  "app": {
+    "title": "Bekapcsolod ezt az alkalmazásblokkot?",
+    "titleNamed": "Bekapcsolod a(z) „{{name}}” alkalmazásblokkot?",
+    "detail": "Importálással érkezett. Ha bekapcsolod, az alkalmazás a vele érkezett beállításokkal fut."
+  },
+  "step": {
+    "off": "Kikapcsolva: {{type}}",
+    "offTo": "Kikapcsolva: {{type}} ide: {{site}}",
+    "blank": "Még nincs címzett: {{type}}",
+    "fill": "Címzett hozzáadása",
+    "replace": "Csere a sajátomra"
+  }
+}

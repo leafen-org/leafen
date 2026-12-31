@@ -14,6 +14,7 @@ import { sameSessionSignIn, sameSignIn, sessionFromStored, tokenGeneration } fro
 import { goesToArrivingSignIns } from "./signInsArriving";
 import { endSignInsLeftOpen } from "./signInsEnding";
 import { signInsFromDisk, signInsOffDisk, signInsToDisk, signInsUnread } from "./signInsOnDisk";
+import { pageSignsInWith } from "./serverHere";
 
 export { signInsUnread } from "./signInsOnDisk";
 export { forgetSessionOf, OTHER_SESSIONS_KEY, SESSION_KEY, storedSessionOf } from "./sessionsOfProfiles";
@@ -238,6 +239,9 @@ export function loadSession(): Session | null {
   const session = storedSession();
   return session && passedOver(session) ? null : session;
 }
+
+// What the page reads with no sign-in is its server's for that one too (serverHere.ts).
+pageSignsInWith(() => loadSession()?.token ?? "");
 
 function saveSessionValue(signedIn: Session | null): void {
   const previous = storedSession();

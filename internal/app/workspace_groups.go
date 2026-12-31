@@ -207,18 +207,19 @@ func workspaceGroupSQL(workspace, group string) string {
 }
 
 // workspaceGroupNameSQL is what the group the second expression names is
-// called in the workspace the first names, NULL for one it doesn't have.
+// called in the workspace the first names (company_group_names.go), NULL for
+// one it doesn't have.
 func workspaceGroupNameSQL(workspace, group string) string {
 	return `COALESCE((SELECT [[called_group]].[[name]] FROM {{leafen_workspace_permission_groups}} [[called_group]]
 			WHERE [[called_group]].[[id]] = ` + group + ` AND [[called_group]].[[workspace_id]] = ` + workspace + `
 				AND [[called_group]].[[deleted_at]] IS NULL),
-		(SELECT [[called_company]].[[display_name]] FROM {{leafen_company_groups}} [[called_company]]
+		(SELECT ` + companyGroupCalledInWorkspaceSQL(`[[called_company]]`, workspace) + ` FROM {{leafen_company_groups}} [[called_company]]
 			WHERE [[called_company]].[[id]] = ` + group + ` AND ` + workspaceCompanyGroupSQL(workspace, `[[called_company]].[[id]]`) + `))`
 }
 
 // workspaceGroupRowsSQL selects the groups of the workspace an expression
 // names: id, name, icon, normalized_name, revision, created_at and source.
-// Both kinds meet the condition narrow makes of a group's ID and name. A
+// Both kinds meet the condition narrow makes of a group's ID and own name. A
 // company group has no icon, and its revision is when it last changed. The
 // company's are among those of the workspace's people
 // (workspaceGroupPeopleOfSQL), the workspace the request's.
@@ -230,7 +231,7 @@ func workspaceGroupRowsSQL(workspace string, narrow func(id, name string) string
 		WHERE [[listed_own]].[[workspace_id]] = ` + workspace + ` AND [[listed_own]].[[deleted_at]] IS NULL
 			AND ` + narrow(`[[listed_own]].[[id]]`, `[[listed_own]].[[name]]`) + `
 		UNION ALL
-		SELECT [[listed_company]].[[id]], [[listed_company]].[[display_name]], '', [[listed_company]].[[normalized_name]],
+		SELECT [[listed_company]].[[id]], ` + companyGroupCalledInWorkspaceSQL(`[[listed_company]]`, workspace) + `, '', [[listed_company]].[[normalized_name]],
 			MAX([[listed_company]].[[updated_at]], 1), [[listed_company]].[[created_at]], '` + workspaceGroupSourceCompany + `'
 		FROM {{leafen_company_groups}} [[listed_company]]
 		WHERE [[listed_company]].[[deleted_at]] = 0 AND ` + narrow(`[[listed_company]].[[id]]`, `[[listed_company]].[[display_name]]`) + `

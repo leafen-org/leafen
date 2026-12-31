@@ -38,6 +38,9 @@ type browserSessionMetadata struct {
 	ProvedAt int64
 	// The sign-in this one is to take the place of, while both are open (address_handoff_arrives.go).
 	TakesPlaceOf string
+	// CameOf is the code or request a login came of, as what was made in a
+	// login an agent allowed is kept by (passMadeInLogin).
+	CameOf string
 }
 
 type storedAuthSession struct {
@@ -140,8 +143,9 @@ func issueAuthenticatedBrowserSessionInTransaction(
 }
 
 // newBrowserSessionToken is a token for a sign-in, of the given token
-// generation (auth_session_token_rotation.go).
-func newBrowserSessionToken(user *core.Record, sessionID string, generation int64, duration time.Duration) (string, error) {
+// generation (auth_session_token_rotation.go), naming this server
+// (server_mark.go).
+func newBrowserSessionToken(app core.App, user *core.Record, sessionID string, generation int64, duration time.Duration) (string, error) {
 	if !user.Collection().IsAuth() {
 		return "", core.ErrNotAuthRecord
 	}
@@ -149,14 +153,18 @@ func newBrowserSessionToken(user *core.Record, sessionID string, generation int6
 	if key == "" {
 		return "", core.ErrMissingSigningKey
 	}
-	return security.NewJWT(jwt.MapClaims{
+	claims := jwt.MapClaims{
 		core.TokenClaimType:             core.TokenTypeAuth,
 		core.TokenClaimId:               user.Id,
 		core.TokenClaimCollectionId:     user.Collection().Id,
 		core.TokenClaimRefreshable:      true,
 		authSessionClaim:                sessionID,
 		authSessionTokenGenerationClaim: generation,
-	}, key, duration)
+	}
+	if mark := currentServerMark(app); mark != "" {
+		claims[serverMarkClaim] = mark
+	}
+	return security.NewJWT(claims, key, duration)
 }
 
 // holdSignInThroughReadFailure keeps a failed read from ending a sign-in.
@@ -231,6 +239,10 @@ func validateBrowserSession(event *core.RequestEvent) error {
 		return err
 	}
 	event.Set(authSessionRequestKey, sessionID)
+	// One an agent logged in acts for that agent (outside_made_ways.go).
+	if answered, err := loginMadeByAgent(event, token.MadeBy); answered {
+		return err
+	}
 	// A request to the forms' own place neither renews the sign-in nor notes
 	// its use: either would write the moment of an anonymous answer on it
 	// (auth_session_last_used.go). The app's requests around it do both.
@@ -277,10 +289,11 @@ func openAuthSessionState(app core.App, sessionID string, ownerID string) (authS
 	}
 	rows := []struct {
 		authSessionTokenState
-		Maker string `db:"created_by_connection"`
+		Maker  string `db:"created_by_connection"`
+		MadeBy string `db:"made_by_agent"`
 	}{}
 	err := app.DB().NewQuery(`
-		SELECT [[session]].[[created_by_connection]], ` + authSessionTokenColumnsSQL + ` FROM {{leafen_auth_sessions}} [[session]]
+		SELECT [[session]].[[created_by_connection]], ` + madeByAgentSQL("[[session]]") + ` AS [[made_by_agent]], ` + authSessionTokenColumnsSQL + ` FROM {{leafen_auth_sessions}} [[session]]
 		JOIN {{leafen_administrator_account_states}} [[account]]
 			ON [[account]].[[user_id]]=[[session]].[[owner_id]] AND [[account]].[[status]]='active'
 		WHERE [[session]].[[id]] = {:id} AND [[session]].[[owner_id]] = {:ownerId}
@@ -304,7 +317,9 @@ func openAuthSessionState(app core.App, sessionID string, ownerID string) (authS
 	// administratorAccountCanAuthenticate and an organization's suspension are
 	// enforced in the same bounded authority read as session validity so every
 	// authenticated request stays fail-closed without a second round-trip.
-	return rows[0].authSessionTokenState, nil
+	state := rows[0].authSessionTokenState
+	state.MadeBy = rows[0].MadeBy
+	return state, nil
 }
 
 func authSessionInvalidAPIError(event *core.RequestEvent) error {
@@ -377,51 +392,6 @@ func validAuthSessionID(sessionID string) bool {
 func currentBrowserSessionID(event *core.RequestEvent) string {
 	value, _ := event.Get(authSessionRequestKey).(string)
 	return value
-}
-
-func listAuthSessions(event *core.RequestEvent) error {
-	user, ok := authenticatedUser(event)
-	if !ok {
-		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
-	}
-	rows := []storedAuthSession{}
-	err := event.App.DB().NewQuery(`
-		SELECT [[id]], [[owner_id]], [[user_agent]], [[ip]], [[expires_at]],
-			[[revoked_at]], [[created_at]], ` + authSessionLastUsedSQL + ` AS [[last_used_at]], ` + authSessionSecondFactorSQL + ` AS [[second_factor]],
-			[[sign_in_method]]
-		FROM {{leafen_auth_sessions}}
-		WHERE [[owner_id]] = {:ownerId} AND [[revoked_at]] = 0 AND [[expires_at]] > {:now} AND ` + signInArrivedSQL + `
-		ORDER BY ` + authSessionLastUsedSQL + ` DESC, [[id]] DESC
-		LIMIT {:limit}
-	`).Bind(dbx.Params{
-		"ownerId": user.Id, "now": time.Now().UTC().UnixMilli(), "limit": authSessionLimit + 1,
-	}).All(&rows)
-	if err != nil || len(rows) > authSessionLimit {
-		return apiErrorWithCause(
-			event, http.StatusInternalServerError, errorCodeAuthSessionListFailed,
-			"Couldn't load the login sessions.", diagnosticOperation(event),
-			"session-list", "SESSION_AUTHORITY_READ_FAILED", err,
-		)
-	}
-	sortAuthSessionsByUse(rows)
-	currentID := currentBrowserSessionID(event)
-	result := make([]authSessionResponse, 0, len(rows))
-	for _, row := range rows {
-		result = append(result, authSessionResponse{
-			ID:         row.ID,
-			CreatedAt:  time.UnixMilli(row.CreatedAt).UTC().Format(time.RFC3339Nano),
-			LastUsedAt: time.UnixMilli(row.LastUsedAt).UTC().Format(time.RFC3339Nano),
-			UserAgent:  row.UserAgent,
-			IP:         row.IP,
-			// A container's gateway: the person's address was hidden (container_gateway_address.go).
-			AddressHidden: clientAddressHidden(row.IP),
-			Country:       deviceCountry(row.IP),
-			Current:       row.ID == currentID,
-			SecondFactor:  row.SecondFactor,
-			Registered:    row.SignInMethod == authSessionMethodDevice,
-		})
-	}
-	return event.JSON(http.StatusOK, result)
 }
 
 func revokeAuthSession(event *core.RequestEvent) error {

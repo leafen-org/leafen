@@ -222,16 +222,24 @@ func notionMarkdownRereadRows(
 }
 
 // notionMarkdownRowCellsKey names a row's cells by their words and which of
-// them are code, its empty pieces left out.
+// them are code, its empty pieces left out. A mention of a page, a database,
+// a person or a day is one whatever its words: its line says what it names
+// as that stands to the reader now — another name since it was written, or
+// none where they can't open it — and nothing of the words the row keeps for
+// it (notion_page_markdown_kept_mentions.go).
 func notionMarkdownRowCellsKey(cells [][]graphTextSpan) string {
 	key := make([][]graphTextSpan, 0, len(cells))
 	for _, cell := range cells {
 		pieces := []graphTextSpan{}
 		for _, span := range cell {
+			if searchMentionHasNoWords(span.Mention) || span.Mention == "person" || span.Mention == "date" {
+				pieces = append(pieces, graphTextSpan{Mention: "named"})
+				continue
+			}
 			if span.Text == "" {
 				continue
 			}
-			if last := len(pieces) - 1; last >= 0 && pieces[last].Code == span.Code {
+			if last := len(pieces) - 1; last >= 0 && pieces[last].Mention == "" && pieces[last].Code == span.Code {
 				pieces[last].Text += span.Text
 				continue
 			}

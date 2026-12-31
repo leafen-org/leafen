@@ -99,7 +99,7 @@ func registerMCPFileTools(server *mcp.Server, app core.App, readOnly *mcp.ToolAn
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-download-attachment", Title: "Download a Leafen text attachment",
 		Description: "Download at most 200 KiB of text from an uploaded file this connection may read, by the file_upload_id notion-create-file-upload or notion-create-attachment answered with: its letters in UTF-8, UTF-16, Korean CP949, Japanese Shift_JIS or Chinese GBK, read into content, charset naming any but UTF-8. " +
-			"A file in a page — a notion-file-block:// address in notion-fetch's Markdown — and a larger or binary file are downloaded by a link instead: notion-get-file-download-urls, or notion-fetch with include_file_urls.",
+			"A file in a page — a notion-file-block:// address in notion-fetch's Markdown —, a picture and a PDF too, is read with notion-get-file-content, and downloaded with notion-get-file-download-urls.",
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPDownloadAttachmentInput) (*mcp.CallToolResult, notionMCPDownloadAttachmentOutput, error) {
 		return downloadMCPAttachment(ctx, app, input)
@@ -321,18 +321,21 @@ func storeMCPAttachment(
 // as Notion's MCP names one — the email to the workspace's owner and members,
 // a guest's agent reading their own alone, as the guest's screen shows
 // (notion_markdown_person_mentions.go emailsOf). A token narrowed to chosen pages
-// can't open a page outside them, so a mention, link, sub-page, synced block
-// or database of one names nothing it may not read (mcp_reader_mentions.go).
+// can't open a page outside them, nor a connection one of a workspace it
+// wasn't given, so a mention, link, sub-page, synced block or database of one
+// names nothing it may not read (mcp_reader_mentions.go).
 func mcpMarkdownReader(authority mcpAuthority) notionMarkdownReader {
 	reader := principalMarkdownReader(authority.PrincipalID)
 	reader.Version2, reader.PeopleEmails, reader.StableFiles, reader.NamesUntitled = true, true, true, true
 	reader.Origin, _ = mcpServerURL(authority.Resource, "")
-	if authority.PagesNarrowed {
-		readable := reader.Readable
-		reader.Readable = func(app core.App, pageID string) (bool, error) {
-			open, err := readable(app, pageID)
-			return open && err == nil && mcpAuthorityReachesPageID(app, authority, pageID), err
+	readable := reader.Readable
+	reader.Readable = func(app core.App, pageID string) (bool, error) {
+		open, err := readable(app, pageID)
+		if !open || err != nil {
+			return false, err
 		}
+		reached, err := mcpAuthorityKeepReached(app, authority, map[string]bool{pageID: true})
+		return reached[pageID], err
 	}
 	return reader
 }

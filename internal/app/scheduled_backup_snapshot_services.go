@@ -36,28 +36,29 @@ func writeScheduledBackupServices(ctx context.Context, app core.App, store sched
 	key *scheduledBackupKey) ([]scheduledBackupServiceEntry, error) {
 	progress := backupProgressFrom(ctx)
 	entries := []scheduledBackupServiceEntry{}
-	for _, file := range datafiles.ToCopy() {
+	err := datafiles.EachToCopy(func(file datafiles.File) (bool, error) {
 		path := filepath.Join(app.DataDir(), file.Name)
 		if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
-			continue
+			return false, nil
 		} else if err != nil {
-			return nil, err
+			return false, err
 		}
 		version, err := datafiles.VersionOf(ctx, file, path)
 		if err != nil {
-			return nil, err
+			return false, err
 		}
 		progress.step(backupProgressStepDatabase, 0, 0)
 		entry, err := packScheduledBackupDataFile(ctx, app, store, scheduledBackupStoreJoin(snapshot, key.fileName(scheduledBackupServiceFile(file.Name))),
 			key, file.Name, func(ctx context.Context, target string) error { return datafiles.Copy(ctx, path, target) })
 		if err != nil {
-			return nil, err
+			return false, err
 		}
 		progress.done(0, 1)
 		entry.Path = file.Name
 		entries = append(entries, scheduledBackupServiceEntry{Service: file.Service, Version: version, scheduledBackupEntry: entry})
-	}
-	return entries, nil
+		return true, nil
+	})
+	return entries, err
 }
 
 // countScheduledBackupDataFiles is how many SQLite files, and bytes, a

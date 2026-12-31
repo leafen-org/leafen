@@ -21,17 +21,15 @@
   color: var(--icon-secondary);
 }
 
-/* Its words and chips in one sentence: a word 6px after a chip, and a
-   chip a word's space and 6px after a word — the head's 8px gap less what the
-   word's own 6px sides add. */
+/* Its words and chips in one sentence: a word 6px after a chip — 4 where it is what the page goes in ("[작업]에 페이지
+   추가") — and a chip a word's space and 6px after a word. */
 :global(:is([data-automation-dialog], [data-page-button-setup], [data-phone-automation-editor])) section > header > .chip + [data-head-word],
 :global(:is([data-automation-dialog], [data-page-button-setup], [data-phone-automation-editor])) section > header > [data-head-word] + .chip {
   margin-inline-start: -2px;
 }
 
-:global(:is([data-automation-dialog], [data-page-button-setup], [data-phone-automation-editor])) section > header > .chip + button[data-head-word],
-:global(:is([data-automation-dialog], [data-page-button-setup], [data-phone-automation-editor])) section > header > button[data-head-word][data-lead] + .chip {
-  margin-inline-start: -8px;
+:global(:is([data-automation-dialog], [data-page-button-setup], [data-phone-automation-editor])) section > header > .chip + [data-head-word="close"] {
+  margin-inline-start: -4px;
 }
 
 :global(:is([data-automation-dialog], [data-page-button-setup], [data-phone-automation-editor])) section > header > [data-head-word]:has(+ .chip)::after {
@@ -66,4 +64,12 @@
   width: 16px;
   height: 16px;
   color: var(--icon-secondary);
+}
+
+/* A chip with nothing to choose from — its database gone, or its properties
+   still being read — is dim and doesn't light. "[disabled]" is the chip's own
+   state: a reader's card, whose fieldset is disabled, is not dimmed. */
+:global(:is([data-automation-dialog], [data-page-button-setup], [data-phone-automation-editor])) header > .chip[disabled] {
+  opacity: 0.4;
+  cursor: default;
 }

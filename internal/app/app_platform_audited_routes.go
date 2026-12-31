@@ -47,21 +47,23 @@ func notePluginGrants(event *core.RequestEvent, install storedAppInstall, before
 			}
 		}
 		switch {
-		case slices.Contains(subjects, "*"), len(subjects) == 0 && install.OpenByDefault:
-			return "everyone"
-		case len(subjects) == 0, slices.Contains(subjects, appGrantClosedSubject):
+		case slices.Contains(subjects, appGrantClosedSubject), len(subjects) == 0 && !install.OpenByDefault:
 			return "off"
+		case slices.Contains(subjects, "*"), len(subjects) == 0:
+			return "everyone"
 		}
 		return account.CountedPeople(len(subjects)-groups, groups)
 	}
 	changed := false
 	for _, tenancy := range slices.Sorted(maps.Keys(names)) {
-		if slices.Equal(before[tenancy], after[tenancy]) {
+		from, to := said(before[tenancy]), said(after[tenancy])
+		// Whom it is on for again, or who else is under everyone, changes no one's use of it.
+		if slices.Equal(before[tenancy], after[tenancy]) || from == to && (from == "off" || from == "everyone") {
 			continue
 		}
 		changed = true
 		notePlugin(event.App, install, actorID, account.Administered{What: account.AppAudience, Organization: appTenancyOrganization(tenancy),
-			From: said(before[tenancy]), To: said(after[tenancy])})
+			From: from, To: to})
 	}
 	if !changed {
 		administratorRequestChangedNothing(event)

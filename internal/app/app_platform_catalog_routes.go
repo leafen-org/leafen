@@ -29,6 +29,9 @@ func registerAppCatalogRoutes(event *core.ServeEvent) {
 		if err := json.NewDecoder(io.LimitReader(event.Request.Body, 16<<10)).Decode(&input); err != nil {
 			return bodyRefusal(errAppInputInvalid, "catalog", err)
 		}
+		if err := goesOutside(event.App, goesToWeb(addressAsAsked(input.URL))); err != nil {
+			return err
+		}
 		// The list answers in its own time; kept after it is the one list.
 		giveTurnsBack(event.Request)
 		return addAppCatalog(event.App, input, actorID, time.Now())
@@ -103,6 +106,9 @@ func registerAppCatalogRoutes(event *core.ServeEvent) {
 		if err := json.NewDecoder(io.LimitReader(event.Request.Body, 4<<10)).Decode(&input); err != nil || strings.TrimSpace(input.Address) == "" {
 			return apiError(event, http.StatusBadRequest, errorCodeAppPlatformInputInvalid,
 				`Name the release as {"address": "owner/name"}, or its address on GitHub.`)
+		}
+		if held, err := heldBeforeOutside(event, goesToWeb(strings.TrimSpace(input.Address))); held {
+			return err
 		}
 		// A package may come for as long as it keeps coming; kept after it is the one package.
 		giveTurnsBack(event.Request)

@@ -1,10 +1,11 @@
 import type { ContentGraph, GraphOperation, GraphProperty } from "@/contentGraph";
 import { databaseClosed, type PropertiesByDatabase } from "@/lib/closedDatabase";
+import { valueLeftEmpty } from "@/lib/propertyAccess";
 import type { DbProperty, Page } from "@/lib/types";
 import { formulaPropertyReferences, resolveFormulaPropertyReference } from "./formulaReferences";
 import { formulaRelations } from "./formulaRelatedSources";
 import { valueAsIds } from "./rollup";
-import { rollupShownFunction, type RollupBounds } from "./rollupPolicy";
+import { rollupShownFunction, rollupShowsValues, type RollupBounds } from "./rollupPolicy";
 
 /** A property as a page's graph, a view or a cell holds it. */
 type ReadPart = { id: string; type: string; name: string; config?: { formulaReferenceAliases?: unknown } | null; databaseId?: string; dataSourceId?: string };
@@ -17,46 +18,63 @@ const configOf = (property: ReadPart) => (property.config ?? {}) as Record<strin
  * The databases a property's value is worked out from, however far, each with
  * the one whose relation leads there: a relation's own, those a rollup goes
  * on through where it rolls up a relation, a rollup or a formula there, and
- * those the properties a formula names read, on the pages of a relation it
- * names too. One whose properties aren't read ends the way through it. The
- * server reads the same ones for a page (databaseComputedReach in
- * database_computed_reach.go).
+ * those the properties a formula names read, on its own page and on the pages
+ * they give — a relation's, however many relations over, and those another
+ * formula or rollup gives. One whose properties aren't read ends the way
+ * through it. The server reads the same ones for a page
+ * (databaseComputedReach in database_computed_reach.go).
  */
-export function databasesReadBy(property: ReadPart, byDatabase: Parts): ReadonlyMap<string, string> {
-  const reached = new Map<string, string>(), done = new Set<string>();
+export const databasesReadBy = (property: ReadPart, byDatabase: Parts): ReadonlyMap<string, string> => reachOf(property, byDatabase).reached;
+
+/** The properties its value is worked out from, itself first, the same way. */
+export const propertiesReadBy = (property: ReadPart, byDatabase: Parts): ReadonlySet<string> => reachOf(property, byDatabase).done;
+
+function reachOf(property: ReadPart, byDatabase: Parts) {
+  const reached = new Map<string, string>();
   const follow = (relation: ReadPart) => {
     const holder = holderOf(relation), named = configOf(relation).relationDatabaseId;
     const target = typeof named === "string" && named ? named : holder;
     if (target && target !== holderOf(property) && !reached.has(target)) reached.set(target, holder);
     return target;
   };
-  const read = (part: ReadPart) => {
-    const holder = holderOf(part), beside = byDatabase[holder] ?? [], config = configOf(part);
-    if (done.has(part.id)) return;
-    done.add(part.id);
-    if (part.type === "relation") follow(part);
-    else if (part.type === "rollup") {
-      const relation = beside.find(({ id }) => id === config.rollupRelationPropertyId);
-      if (relation?.type !== "relation") return;
-      const target = (byDatabase[follow(relation)] ?? []).find(({ id }) => id === config.rollupTargetPropertyId);
-      if (target && rollupShownFunction(config as DbProperty["config"]) !== "count") read(target);
-    } else if (part.type === "formula") {
-      const text = String(config.formula || config.expression || ""), names = formulaPropertyReferences(text, true);
-      for (const name of names) {
-        const named = resolveFormulaPropertyReference(beside, name);
-        if (!named) continue;
-        read(named);
-        if (named.type !== "relation") continue;
-        const there = byDatabase[follow(named)] ?? [];
-        for (const other of names) {
-          const theirs = resolveFormulaPropertyReference(there, other);
-          if (theirs) read(theirs);
-        }
-      }
-    }
+  // The databases whose pages each property read gives.
+  const pages = new Map<string, readonly string[]>();
+  const pagesOf = (part: ReadPart): readonly string[] => {
+    const known = pages.get(part.id);
+    if (known) return known;
+    pages.set(part.id, []);
+    const given = readPart(part);
+    pages.set(part.id, given);
+    return given;
   };
-  read(property);
-  return reached;
+  const readPart = (part: ReadPart): readonly string[] => {
+    const holder = holderOf(part), config = configOf(part);
+    if (part.type === "relation") return [follow(part)];
+    if (part.type === "rollup") {
+      const relation = (byDatabase[holder] ?? []).find(({ id }) => id === config.rollupRelationPropertyId);
+      if (relation?.type !== "relation") return [];
+      const target = (byDatabase[follow(relation)] ?? []).find(({ id }) => id === config.rollupTargetPropertyId);
+      if (!target || rollupShownFunction(config) === "count") return [];
+      const given = pagesOf(target);
+      return rollupShowsValues(config) ? given : [];
+    }
+    if (part.type !== "formula") return [];
+    const text = String(config.formula || config.expression || "");
+    const given = new Set<string>();
+    const readOn = (database: string, names: ReadonlySet<string>) => {
+      for (const name of names) {
+        const found = resolveFormulaPropertyReference(byDatabase[database] ?? [], name);
+        if (found) for (const page of pagesOf(found)) given.add(page);
+      }
+    };
+    readOn(holder, formulaPropertyReferences(text));
+    const onPages = formulaPropertyReferences(text, true);
+    // A set gives those added while it is walked too.
+    for (const database of given) readOn(database, onPages);
+    return [...given];
+  };
+  pagesOf(property);
+  return { reached, done: new Set(pages.keys()) };
 }
 
 const isComputed = (property: ReadPart) => property.type === "formula" || property.type === "rollup";
@@ -98,10 +116,11 @@ export function databasesMissing(properties: readonly ReadPart[], byDatabase: No
  * Whether a formula or rollup on a page is worked out from a database still
  * on its way (lib/databasesComing.ts): it shows its wait mark, as a value
  * worked out without that database reads as a true 0 or nothing. A page
- * whose relations it reads name none waits for nothing.
+ * whose relations it reads name none waits for nothing, nor does a value
+ * left empty for its reader.
  */
 export function computedWaits(row: Page, property: DbProperty, byDatabase: NonNullable<PropertiesByDatabase>, coming: ReadonlySet<string>, bounds: RollupBounds): boolean {
-  if (!coming.size || !isComputed(property)) return false;
+  if (!coming.size || !isComputed(property) || valueLeftEmpty(row, property.id)) return false;
   const parts = byDatabase as Parts;
   if (![...databasesReadBy(property, parts).keys()].some((id) => coming.has(id) && !parts[id]?.length && !databaseClosed(byDatabase, id))) return false;
   return formulaRelations(property, (parts[property.databaseId] ?? []) as readonly DbProperty[])

@@ -2,12 +2,14 @@ package app
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -16,6 +18,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"github.com/reearth/ygo/crdt"
+
+	"leafen.org/leafen/internal/keptroom"
 )
 
 // Text waiting to be saved that the memory kept for it has no room for, and
@@ -28,7 +32,9 @@ import (
 //
 // What can't be written there — the disk is full, most likely what keeps the
 // store from saving too — goes on waiting in memory, past the limit: its room
-// is closed and takes no more meanwhile, and held the same text before.
+// is closed and takes no more meanwhile, and held the same text before. Only a
+// stopping server, with no more memory to wait in, has a little room of the
+// disk's kept for it (fileLast).
 //
 // The files hold what the database's own tables do, a page's words, so they
 // lie as open as it does, readable by the server's user alone. They are in
@@ -74,60 +80,111 @@ func (owner *ygoPersistenceSettlementOwner) unsavedTextFolder() string {
 }
 
 // fileOver writes the text of the pages waiting longest to the data folder
-// while more waits in memory than the limit.
+// while more waits in memory than the limit. What can't be written goes on
+// waiting in memory and ends it.
 func (owner *ygoPersistenceSettlementOwner) fileOver() {
-	// dropped error: what couldn't be written waits on in memory, and is logged (fileText)
-	_ = owner.fileText(func() bool { return owner.pendingBytes > owner.maxPendingBytes })
-}
-
-// fileText writes waiting text to the data folder, the page waiting longest
-// first, while more, asked with mu held, says so. What can't be written goes
-// on waiting in memory and ends it.
-func (owner *ygoPersistenceSettlementOwner) fileText(more func() bool) error {
 	owner.fileMu.Lock()
 	defer owner.fileMu.Unlock()
 	for {
 		owner.mu.Lock()
 		room := ""
-		if more() {
+		if owner.pendingBytes > owner.maxPendingBytes {
 			room = owner.oldestPendingRoomLocked()
 		}
+		owner.mu.Unlock()
 		if room == "" {
-			owner.mu.Unlock()
-			return nil
+			return
 		}
-		settlement := owner.pendingRooms[room]
-		updates := settlement.updates
-		bytes := attributedYgoUpdatesBytes(updates)
-		settlement.filing, settlement.updates = true, nil
-		owner.pendingBytes -= bytes
-		owner.mu.Unlock()
-
-		name := ""
-		err := guardedError(owner.app, "collaboration text kept in the data folder", func() (err error) {
-			name, err = owner.writeUnsavedText(room, updates)
-			return err
-		})
-
-		owner.mu.Lock()
-		settlement.filing = false
-		if err == nil {
-			settlement.files = append(settlement.files, name)
-		} else {
-			arrived := settlement.updates
-			settlement.updates = updates
-			owner.pendingBytes += bytes - attributedYgoUpdatesBytes(arrived)
-			owner.addPendingUpdatesLocked(settlement, arrived)
-		}
-		owner.mu.Unlock()
-		if err != nil {
+		if bytes, err := owner.fileText(room); err != nil {
 			owner.app.Logger().Error("leafen page text waiting to be saved couldn't be kept in the data folder, and waits in memory",
 				"code", errorCodeYgoPersistence, "page", room, "bytes", bytes, "error", err)
-			return err
+			return
 		}
+	}
+}
+
+// fileLast writes all the text still waiting to the data folder as the server
+// stops, and says of how many pages it couldn't, and why. On a full disk, most
+// likely why the store didn't take it either, it has the room kept there for
+// deleting (internal/keptroom), which nothing else people write is given: this
+// text is nowhere else once the server is gone. The smallest go first, so that
+// of more than there is room for the most pages are kept; the rest is told page
+// by page where the server's output goes, as the log's own database is on the
+// same disk.
+func (owner *ygoPersistenceSettlementOwner) fileLast() (lost int, cause error) {
+	owner.fileMu.Lock()
+	defer owner.fileMu.Unlock()
+	owner.mu.Lock()
+	waiting := map[string]int{}
+	for room, settlement := range owner.pendingRooms {
+		if len(settlement.updates) > 0 {
+			waiting[room] = attributedYgoUpdatesBytes(settlement.updates)
+		}
+	}
+	owner.mu.Unlock()
+	if len(waiting) == 0 {
+		return 0, nil
+	}
+	defer keptroom.LastWords()()
+	full := false
+	for _, room := range slices.SortedFunc(maps.Keys(waiting), func(one, other string) int {
+		return cmp.Or(cmp.Compare(waiting[one], waiting[other]), strings.Compare(one, other))
+	}) {
+		err := cause
+		// Each is larger than the one there was no room for.
+		if !full {
+			_, err = owner.fileText(room)
+		}
+		if err == nil {
+			continue
+		}
+		lost, cause, full = lost+1, err, full || keptroom.Full(err)
+		attributes := []any{"code", errorCodeYgoShutdown, "page", room, "bytes", waiting[room], "error", err.Error()}
+		owner.app.Logger().Error(ygoUnsavedTextLost, attributes...)
+		productionDiagnosticLogger.Error(ygoUnsavedTextLost, attributes...)
+	}
+	return lost, cause
+}
+
+const ygoUnsavedTextLost = "leafen page text is lost as the server stops: it was not saved, nor could it be kept in the data folder"
+
+// fileText writes the text a page has waiting to the data folder, or leaves it
+// waiting in memory, and says how much it is. Called with fileMu held.
+func (owner *ygoPersistenceSettlementOwner) fileText(room string) (bytes int, err error) {
+	owner.mu.Lock()
+	settlement := owner.pendingRooms[room]
+	if settlement == nil || len(settlement.updates) == 0 {
+		owner.mu.Unlock()
+		return 0, nil
+	}
+	updates := settlement.updates
+	bytes = attributedYgoUpdatesBytes(updates)
+	settlement.filing, settlement.updates = true, nil
+	owner.pendingBytes -= bytes
+	owner.mu.Unlock()
+
+	name := ""
+	err = guardedError(owner.app, "collaboration text kept in the data folder", func() (err error) {
+		name, err = owner.writeUnsavedText(room, updates)
+		return err
+	})
+
+	owner.mu.Lock()
+	settlement.filing = false
+	if err == nil {
+		settlement.files = append(settlement.files, name)
+	} else {
+		arrived := settlement.updates
+		settlement.updates = updates
+		owner.pendingBytes += bytes - attributedYgoUpdatesBytes(arrived)
+		owner.addPendingUpdatesLocked(settlement, arrived)
+	}
+	owner.mu.Unlock()
+	if err == nil {
 		owner.app.Logger().Warn("leafen page text waiting to be saved is kept in the data folder",
 			"page", room, "bytes", bytes, "file", name)
 	}
+	return bytes, err
 }
 
 // writeUnsavedText writes a page's waiting text to a file of its own, whole

@@ -185,35 +185,14 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
     </section>
   ) : null;
 
-  // A touch screen starts the week in the first group: after the theme on an
-  // iPad and after the start page on a phone; a desktop's among the formats.
-  const weekStartRow = (
-    <div className={styles.securityRow} data-preferences-row="week-start">
-      <div className={styles.securityInstruction}>
-        <strong>{t("weekStartMondayField")}</strong>
-        <span>{t("weekStartMondayDescription")}</span>
-      </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={display.weekStartsOnMonday}
-        aria-label={t("weekStartMondayField")}
-        data-waiting-note={pending.note("weekStartsOnMonday")}
-        onClick={() => changeDisplay({ weekStartsOnMonday: !display.weekStartsOnMonday })}
-      >
-        <SwitchMark on={display.weekStartsOnMonday} />
-      </button>
-    </div>
-  );
-  // A wider touch screen opens with the password and passkeys under the theme's head.
   const wideTouch = touch && !phoneScreen;
 
   return (
     <div data-account-preferences>
-      {wideTouch ? null : signIn}
+      {/* A touch screen opens with the password and passkeys, under their own head; its groups are otherwise a desktop's. */}
+      {signIn}
       <section className={styles.section} role="region" aria-label={t("themeField")}>
         <div className={styles.sectionTitle}>{t("themeField")}</div>
-        {wideTouch ? signIn : null}
         <div className={styles.securityRow}>
           <div className={styles.securityInstruction}>
             <strong>{t("themeField")}</strong>
@@ -244,12 +223,10 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
             <option value="high">{t("contrastHighOption")}</option>
           </AppSelect>
         </div>
-        {wideTouch ? weekStartRow : null}
       </section>
       {/* The workspace's setup values right after the first group on a wider touch screen. */}
       {wideTouch ? <SettingsTouchWorkspaceInfo workspaceId={workspaceId} /> : null}
       {phoneScreen ? startPageSection : null}
-      {phoneScreen ? <section className={styles.section} role="region" aria-label={t("weekStartMondayField")}>{weekStartRow}</section> : null}
       {phoneApp ? null : <section className={styles.section} role="region" aria-label={t("inputOptionsSection")}>
         <div className={styles.sectionTitle}>{t("inputOptionsSection")}</div>
         <div className={styles.securityRow}>
@@ -270,8 +247,8 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
         </div>
         {error && failedIn === "input" ? <div className={styles.notice} role="alert" {...writeUncertainMark(error)}>{error}</div> : null}
       </section>}
-      <section className={styles.section} role="region" aria-label={t(touch ? "languageAndRegionSection" : "languageAndTimeSection")}>
-        <div className={styles.sectionTitle}>{t(touch ? "languageAndRegionSection" : "languageAndTimeSection")}</div>
+      <section className={styles.section} role="region" aria-label={t("languageAndTimeSection")}>
+        <div className={styles.sectionTitle}>{t("languageAndTimeSection")}</div>
         <AccountLanguageRow session={session} onRefused={(why) => { setFailedIn("languageTime"); setError(why); }} />
         <div className={styles.securityRow}>
           <div className={styles.securityInstruction}>
@@ -307,7 +284,22 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
             <SwitchMark on={display.alwaysShowTextDirection} />
           </button>
         </div>
-        {touch ? null : weekStartRow}
+        <div className={styles.securityRow} data-preferences-row="week-start">
+          <div className={styles.securityInstruction}>
+            <strong>{t("weekStartMondayField")}</strong>
+            <span>{t("weekStartMondayDescription")}</span>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={display.weekStartsOnMonday}
+            aria-label={t("weekStartMondayField")}
+            data-waiting-note={pending.note("weekStartsOnMonday")}
+            onClick={() => changeDisplay({ weekStartsOnMonday: !display.weekStartsOnMonday })}
+          >
+            <SwitchMark on={display.weekStartsOnMonday} />
+          </button>
+        </div>
         <div className={styles.securityRow}>
           <div className={styles.securityInstruction}>
             <strong>{t("dateMentionFormatField")}</strong>

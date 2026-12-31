@@ -6,6 +6,7 @@ import { yTextToRichText } from "@/lib/collaborationCrdtCodec";
 import { newId } from "@/lib/ids";
 import { TOGGLE_BLOCK_TYPES } from "@/lib/blockSemantics";
 import { spansToPlainText, type Block, type TextSpan } from "@/lib/types";
+import { pageLinkTargetKnown } from "@/lib/pageLinkTargets";
 import { withCurrentPersonName } from "@/lib/peopleDirectory";
 import { blocksClipboardHtml, blocksTreeHtml, blocksCopyMarkdown } from "./blockMarkdown";
 import { selectedRootsInOrder } from "./blockSelectionKeyboard";
@@ -21,7 +22,7 @@ import type { CopiedLines } from "./nativeTiptapCopiedWords";
 import { pastedLineBlocks } from "./pastedLine";
 import { COPIED_DATABASE, COPIED_PAGE, copiedDatabase, CUT_PAGE, pastesServerBlocks } from "./serverPastedBlocks";
 import { notionCopy, pastesTextOverHtml } from "./pastedHtmlChoice";
-import { withFilesBroughtTo } from "./pastedFileCopies";
+import { pastedHere } from "./cutBlocksBack";
 import { planPastedBlocks } from "./pastedBlocksPlan";
 import { pastedSyncedBlock } from "./syncedBlockClipboard";
 import {
@@ -53,6 +54,8 @@ export type BlockCopySource = {
   workspaceId: string;
   spans(block: GraphBlock): TextSpan[];
   pageTitle(pageId: string): string | undefined;
+  /** The page a linked comment is on, as its card shows it: none where the reader can't open it. */
+  commentPage?(commentId: string): { pageId: string; title: string } | undefined;
   /** The page a synced copy here shows its original from, another page, as read: none where it can't be read. */
   syncedOriginal?(copy: GraphBlock, source: SyncedBlockSource): BlockCopySource | undefined;
 };
@@ -62,6 +65,10 @@ function editorCopySource(adapter: NativeEditorGraphAdapter): BlockCopySource {
   // A copy's original on another page as its editor shows it (SyncedOriginalEditor), copies in it as theirs do.
   const shownFrom = (side: SyncedCopySide): BlockCopySource => ({
     graph: side.graph, pageId: side.pageId, workspaceId: side.workspaceId, spans: (block) => blockSpans(side, block), pageTitle,
+    commentPage: (commentId) => {
+      const target = pageLinkTargetKnown(adapter.session, side.pageId, "comment", commentId);
+      return target?.available && target.pageId ? { pageId: target.pageId, title: pageTitle(target.pageId) || target.title || "" } : undefined;
+    },
     syncedOriginal: (copy) => {
       const shown = syncedOriginalShown(side.pageId, copy.id);
       return shown ? shownFrom(shown) : undefined;
@@ -113,6 +120,10 @@ function blockClipboard(from: BlockCopySource, blockIds: readonly string[], cut 
     const source = block.type === "inline_database" ? src.graph.dataSources.find((candidate) => candidate.id === block.content.dataSourceId) : undefined;
     // Its text for other apps links to the database's own address.
     const databasePage = block.type === "inline_database" ? { childPageId: block.id } : {};
+    // A link to a comment, too: its page's title, at the comment there.
+    const commentId = block.type === "link_to_page" && typeof block.content.commentId === "string" ? block.content.commentId : "";
+    const commentPage = commentId ? src.commentPage?.(commentId) : undefined;
+    const linkedPage = commentPage ? { childPageId: commentPage.pageId } : {};
     // A page mention copies as its page's title now, which it shows rather than keeps; a person's as their name now.
     const shown = rich.map((span) => {
       const title = span.mention === "page" && span.pageId ? src.pageTitle(span.pageId) : "";
@@ -121,8 +132,8 @@ function blockClipboard(from: BlockCopySource, blockIds: readonly string[], cut 
     // Around suggested edits other apps take every word shown, and a paste
     // here the blocks as they were before them (copiedWords).
     modelBlocks.push({ id, pageId: src.pageId, parentId, type: block.type as Block["type"],
-      content: { ...copiedBlockContent(block.content), ...databasePage, rich: copiedWords(shown, false) } as Block["content"],
-      plainText: source ? source.title : linkedPageTitle(src, block) ?? spansToPlainText(rich), position: index });
+      content: { ...copiedBlockContent(block.content), ...databasePage, ...linkedPage, rich: copiedWords(shown, false) } as Block["content"],
+      plainText: source ? source.title : (commentPage?.title || linkedPageTitle(src, block)) ?? spansToPlainText(rich), position: index });
     return { source, shown };
   };
   // A synced copy of an original on another page gives what the original holds where only text goes (⌘C of every
@@ -187,7 +198,7 @@ function blockClipboard(from: BlockCopySource, blockIds: readonly string[], cut 
     const markdown = blocksCopyMarkdown(roots.map((root) => rootsById.get(root.id)!), modelBlocks, MARKDOWN_BOUNDS);
     const copyId = newId();
     const html = blocksClipboardHtml(blocksTreeHtml(roots.map((root) => rootsById.get(root.id)!), modelBlocks, MARKDOWN_BOUNDS),
-      MARKDOWN_BOUNDS, copyId);
+      MARKDOWN_BOUNDS, copyId, clipboardServer());
     // Words copied over lines carry no blocks: a page takes them back as words (nativeTiptapCopiedWords) — but for
     // lines among which the server makes one, a sub-page or a database, which words can't bring: as words, a sub-page
     // pasted on another page was a link to the first one, and cut, a link to a page in the trash.
@@ -230,9 +241,10 @@ export function copiedLines(adapter: NativeEditorGraphAdapter, lines: readonly {
     : [{ type: "heading_1", content: { rich: title ? [{ text: title }] : [] } as Block["content"], plainText: title }]) } : {}) };
 }
 
-export async function copyEditorBlocks(adapter: NativeEditorGraphAdapter, blockIds: readonly string[], cut = false) {
+/** Copies blocks; "refused" where they are more, or nested deeper, than one copy takes (editorClipboardPolicy.ts), the clipboard as it was. */
+export async function copyEditorBlocks(adapter: NativeEditorGraphAdapter, blockIds: readonly string[], cut = false): Promise<boolean | "refused"> {
   const value = editorBlockClipboard(adapter, blockIds, cut);
-  return value ? copyTextWithBlocks(value.markdown, value.data, value.html, CLIPBOARD_BOUNDS) : false;
+  return value ? copyTextWithBlocks(value.markdown, value.data, value.html, CLIPBOARD_BOUNDS) : "refused";
 }
 
 // Lines whose words, copied whole, carry the line itself.
@@ -326,7 +338,7 @@ export function replaceSelectedBlocks(adapter: NativeEditorGraphAdapter, selecti
   const document = adapter.collaborationDocument;
   const roots = selectedRootsInOrder(adapter.graph, selection);
   if (!document || roots.length === 0 || pasted.length === 0) return null;
-  const plan = planPastedBlocks(adapter.graph, roots[0]!.id, withFilesBroughtTo(pasted, adapter.workspaceId));
+  const plan = planPastedBlocks(adapter.graph, roots[0]!.id, pastedHere(pasted, adapter));
   const removed = removeEditorBlocks(plan.graph, roots.map((root) => root.id));
   const tidied = tidyColumns(removed.graph, roots.flatMap((root) => root.parentId ? [root.parentId] : []));
   const operations = [...plan.operations, ...removed.operations, ...tidied.operations];

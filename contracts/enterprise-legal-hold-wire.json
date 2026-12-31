@@ -4,7 +4,9 @@
   "operations": [
     { "goName": "legalHoldList", "tsName": "list", "method": "GET", "path": "/organizations/{organizationId}/legal-holds" },
     { "goName": "legalHoldCreate", "tsName": "create", "method": "POST", "path": "/organizations/{organizationId}/legal-holds" },
-    { "goName": "legalHoldRelease", "tsName": "release", "method": "POST", "path": "/organizations/{organizationId}/legal-holds/{legalHoldId}/release" }
+    { "goName": "legalHoldRelease", "tsName": "release", "method": "POST", "path": "/organizations/{organizationId}/legal-holds/{legalHoldId}/release" },
+    { "goName": "legalHoldRead", "tsName": "read", "method": "GET", "path": "/organizations/{organizationId}/legal-holds/{legalHoldId}" },
+    { "goName": "legalHoldScopeChange", "tsName": "changeScope", "method": "POST", "path": "/organizations/{organizationId}/legal-holds/{legalHoldId}/scope" }
   ],
   "bounds": [
     { "goName": "legalHoldMaxBodyBytes", "tsName": "bodyBytes", "value": 512000 },
@@ -12,7 +14,8 @@
     { "goName": "legalHoldMaxMutationIDRunes", "tsName": "mutationIdRunes", "value": 200 },
     { "goName": "legalHoldMaxNameRunes", "tsName": "nameRunes", "value": 200 },
     { "goName": "legalHoldMaxReasonRunes", "tsName": "reasonRunes", "value": 1000 },
-    { "goName": "legalHoldMaxScopeIDRunes", "tsName": "scopeIdRunes", "value": 255 }
+    { "goName": "legalHoldMaxScopeIDRunes", "tsName": "scopeIdRunes", "value": 255 },
+    { "goName": "legalHoldMaxNamedTargets", "tsName": "namedTargets", "value": 500 }
   ],
   "errors": [
     { "goName": "errorCodeLegalHoldInvalid", "tsName": "invalid", "value": "LEAFEN_LEGAL_HOLD_INVALID" },
@@ -101,6 +104,36 @@
       "fields": [
         { "goName": "Items", "jsonName": "items", "goType": "[]legalHoldResponse", "tsType": "LegalHold[]" },
         { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "legalHoldScopeChangeInput",
+      "tsName": "LegalHoldScopeChangeInput",
+      "fields": [
+        { "goName": "Add", "jsonName": "add", "goType": "legalHoldScopeInput", "tsType": "LegalHoldScopeInput", "optional": true },
+        { "goName": "Remove", "jsonName": "remove", "goType": "legalHoldScopeInput", "tsType": "LegalHoldScopeInput", "optional": true }
+      ]
+    },
+    {
+      "goName": "legalHoldTarget",
+      "tsName": "LegalHoldTarget",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "WorkspaceName", "jsonName": "workspaceName", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "InTrash", "jsonName": "inTrash", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "legalHoldDetail",
+      "tsName": "LegalHoldDetail",
+      "fields": [
+        { "goName": "Hold", "jsonName": "hold", "goType": "legalHoldResponse", "tsType": "LegalHold" },
+        { "goName": "CreatedByName", "jsonName": "createdByName", "goType": "string", "tsType": "string" },
+        { "goName": "ReleasedByName", "jsonName": "releasedByName", "goType": "string", "tsType": "string" },
+        { "goName": "Workspaces", "jsonName": "workspaces", "goType": "[]legalHoldTarget", "tsType": "LegalHoldTarget[]" },
+        { "goName": "Pages", "jsonName": "pages", "goType": "[]legalHoldTarget", "tsType": "LegalHoldTarget[]" },
+        { "goName": "People", "jsonName": "people", "goType": "[]legalHoldTarget", "tsType": "LegalHoldTarget[]" }
       ]
     }
   ]

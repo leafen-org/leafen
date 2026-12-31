@@ -18,11 +18,12 @@
     "legalHoldError": "Trang này đang được một lệnh lưu giữ pháp lý bảo vệ nên không thể xóa. Có thể xóa trang sau khi lệnh lưu giữ được gỡ.",
     "legalHoldErrorDatabase": "Cơ sở dữ liệu này đang được bảo vệ bởi một lệnh lưu giữ pháp lý đang hoạt động nên không thể xóa. Bạn có thể xóa cơ sở dữ liệu sau khi lệnh lưu giữ được gỡ bỏ.",
     "deletePage": "Xóa vĩnh viễn trang này?",
+    "deletePageDetail": "Trang được giữ trong 30 ngày, sau đó sẽ biến mất hẳn và không thể khôi phục. Cho đến lúc đó, các tệp của trang vẫn chiếm dung lượng lưu trữ. Trong 30 ngày này, bạn có thể khôi phục trang hoặc xóa ngay trong Cài đặt → Bảo mật → Thời gian lưu giữ dữ liệu.",
     "restoreToPrivate": "Khôi phục trang này?",
     "restoreToPrivateDetail": "Trang cha đã bị xóa, nên trang này sẽ chuyển vào trang riêng tư của bạn và các quyền cũ của trang sẽ không còn áp dụng."
   },
   "toast": {
-    "deletedForever": "Đã xóa vĩnh viễn",
+    "deletedForever": "Đã xóa vĩnh viễn. Trang được giữ trong 30 ngày, sau đó sẽ biến mất hẳn và không thể khôi phục.",
     "couldntDelete": "Không thể xóa trang",
     "couldntRestore": "Không thể khôi phục trang",
     "deletingAlready": "Trang này đang được xóa vĩnh viễn. Trang sẽ rời khỏi Thùng rác khi hoàn tất.",
@@ -66,5 +67,6 @@
     "removeChoice": "Xóa {{name}}"
   },
   "deleteForeverNotAllowed": "Bạn không có quyền cần thiết để xóa vĩnh viễn trang này.",
-  "restoreNotAllowed": "Khôi phục trang này cần quyền chỉnh sửa. Hãy yêu cầu người có quyền chỉnh sửa khôi phục trang."
+  "restoreNotAllowed": "Khôi phục trang này cần quyền chỉnh sửa. Hãy yêu cầu người có quyền chỉnh sửa khôi phục trang.",
+  "restorePlaceNotAllowed": "Để khôi phục trang này, cần có quyền chỉnh sửa không gian nhóm của trang. Hãy nhờ người có thể chỉnh sửa không gian nhóm đó khôi phục trang."
 }

@@ -5,7 +5,6 @@ import (
 	"net/http"
 
 	"leafen.org/leafen/internal/account"
-	"leafen.org/leafen/internal/outbound"
 )
 
 // One switch shuts every app's ways out of Leafen at once, for the day an
@@ -21,22 +20,12 @@ import (
 // it is until someone turns it on, it opens nothing either of those shuts.
 
 // errOutsideClosed is every way out's no while the switch is on.
-var errOutsideClosed = saysNo(reasonNotApproved, "The server's administrator shut every app's ways out of Leafen.")
+var errOutsideClosed = saysNo(reasonNotApproved, "The server's administrator shut every app's ways out of Leafen.").by(causeOutsideClosed)
 
 // outsideClosed says the switch is on; unread, it is taken as on.
 func (service *Service) outsideClosed(ctx context.Context) bool {
 	value, err := service.platformSetting(ctx, settingOutsideClosed)
 	return err != nil || value != ""
-}
-
-// waysOut is why an app reaches nothing outside now, nil while it may.
-func (service *Service) waysOut(ctx context.Context) func() error {
-	return func() error {
-		if service.outsideClosed(context.WithoutCancel(ctx)) {
-			return errOutsideClosed
-		}
-		return nil
-	}
 }
 
 // outOpen is a way out's ready (doors.go): shut while the switch is on.
@@ -83,9 +72,7 @@ func (service *Service) adminOutside(response http.ResponseWriter, request *http
 	}
 	service.turned(request.Context(), identity.UserID, account.Administered{What: account.AppsOutsideClosed, From: onOff(was), To: onOff(*asked.Closed)})
 	if *asked.Closed {
-		outbound.Cut(func(open outbound.Underway) bool {
-			return len(open.Owner) > len(ownPrefix) && open.Owner[:len(ownPrefix)] == ownPrefix
-		})
+		cutShut("")
 	}
 	service.appsChanged()
 	if !*asked.Closed {

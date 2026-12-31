@@ -2,7 +2,7 @@ import { formulaAdd, formulaDivide, formulaMultiply, formulaPower, formulaRemain
 import { formulaCbrt, formulaExp, formulaLn, formulaLog10, formulaLog2, formulaPow } from "./formulaMath";
 import { formulaCharacters, formulaPadding } from "./formulaCharacters";
 import { formatText } from "./formulaDateText";
-import { FormulaRunError, FormulaWorkError, unsafeFormulaPattern } from "./formulaRunError";
+import { FormulaEmptiedError, FormulaRunError, FormulaWorkError, unsafeFormulaPattern } from "./formulaRunError";
 import { parseFormulaDate } from "./formulaDates";
 import { formulaLanguage, type FormulaViewer } from "./formulaLocales";
 import {
@@ -123,7 +123,7 @@ function textFunction(name: string, args: FormulaValue[], viewer: FormulaViewer)
     // It takes numbers only: an empty one fails it, as the functions of
     // numbers (NUMBERS_ONLY).
     case "formatNumber":
-      if (args.some((value) => value == null)) throw new Error("formatNumber() takes only numbers");
+      if (args.some((value) => value == null)) throw new FormulaEmptiedError("formatNumber() takes only numbers");
       return { value: formatNumberValue(args, formulaLanguage()) };
     case "toNumber": return { value: args[0] == null ? null : formulaToNumber(args[0], viewer.timeZone) };
     case "lower":
@@ -248,7 +248,7 @@ const NUMBERS_ONLY = new Set(["pow", "mod", "sqrt", "cbrt", "exp", "ln", "log10"
 
 function numberFunction(name: string, args: FormulaValue[]): { value: FormulaValue } | undefined {
   const number = (index: number) => toNumber(args[index] ?? null);
-  if (NUMBERS_ONLY.has(name) && args.some((value) => value == null)) throw new Error(`${name}() takes only numbers`);
+  if (NUMBERS_ONLY.has(name) && args.some((value) => value == null)) throw new FormulaEmptiedError(`${name}() takes only numbers`);
   switch (name) {
     case "min":
     case "max":

@@ -366,6 +366,10 @@ func admitAccountDeletionBy(
 	if _, err := revokeAllBrowserSessionsCount(app, userID); err != nil {
 		return err
 	}
+	// An administrator's own may have waited for who takes over what they own.
+	if err := dropWaitingAccountCleanup(app, state); err != nil {
+		return err
+	}
 	result, err := app.DB().NewQuery(`UPDATE {{leafen_administrator_account_states}}
 		SET [[status]]='deleting',[[revision]]=[[revision]]+1,[[request_id]]={:requestId},[[request_hash]]={:requestHash},
 			[[cleanup_job_id]]={:jobId},[[updated_by]]={:actorId},[[updated_at]]={:updated}

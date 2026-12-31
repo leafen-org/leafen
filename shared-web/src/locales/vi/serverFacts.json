@@ -6,6 +6,8 @@
   "notOpening": "Liên kết được tạo bằng {{address}}, nhưng khi máy chủ kiểm tra thì Leafen không mở được tại đó. Liên kết sẽ mở được sau khi quản trị viên sửa địa chỉ.",
   "quick": "Đây là địa chỉ tạm thời: địa chỉ thay đổi mỗi khi Leafen khởi động lại (sau khi cập nhật, hoặc khi khởi động lại máy tính này hay Docker) và khi tắt rồi bật lại đường hầm, và khi đó các trợ lý, điện thoại và liên kết dùng địa chỉ này sẽ ngừng hoạt động. Để có địa chỉ cố định, hãy dùng tên miền riêng, đường hầm Cloudflare riêng hoặc Tailscale trong Quản trị máy chủ → Truy cập từ bên ngoài.",
   "quickAway": "Đây là địa chỉ tạm thời: địa chỉ thay đổi mỗi khi Leafen khởi động lại (sau khi cập nhật, hoặc khi khởi động lại máy tính chạy Leafen hoặc Docker) và khi đường hầm bị tắt rồi bật lại, khi đó các trợ lý, điện thoại và liên kết dùng địa chỉ này sẽ ngừng hoạt động. Để có địa chỉ cố định, hãy dùng tên miền riêng, đường hầm Cloudflare riêng hoặc Tailscale trong Quản trị máy chủ → Truy cập từ bên ngoài.",
+  "devicesFirst": "Điện thoại và các máy tính khác có thể mở máy chủ này sau khi truy cập từ bên ngoài được bật.",
+  "askAdministrator": "Nhờ quản trị viên máy chủ bật truy cập từ bên ngoài.",
   "turnOn": "Bật truy cập từ bên ngoài",
   "fixAddress": "Thay đổi địa chỉ",
   "keepAddress": "Đặt địa chỉ cố định"

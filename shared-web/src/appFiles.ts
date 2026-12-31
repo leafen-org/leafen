@@ -19,7 +19,8 @@
 // the part it had and answer with it as the whole file ever after: killed a
 // few seconds into a first visit, Chrome started again with the app's main
 // module ending partway, and the app never opened in it again, reloads
-// included (2026-12-14). A module cut short fails as it is read, with a
+// included (2026-12-14). A module cut short fails as it is read, wherever it
+// was cut (shared-web/build/wholeModules.mjs), with a
 // SyntaxError: the page's own first script hears one the page starts with
 // (the documents' public/theme-init.js, a service's
 // shared-web/classic/app-files-again.js); one loaded later names no file, so
@@ -30,7 +31,7 @@
 // copy kept on the device. Each file found cut short is fetched anew at once,
 // which mends the browser's copy for any load after.
 
-import { cutFiles, fetchWhole, loadPageAgainOnce, readKept, watchFolder, type WholeFolder } from "./wholeFiles";
+import { cutFiles, fetchWhole, loadPageAgainOnce, mendFolder, noteReadsIn, readKept, watchFolder, type WholeFolder } from "./wholeFiles";
 
 const FETCH_AGAIN_MS = 5_000;
 
@@ -95,17 +96,31 @@ export function listenForAppFiles({ base, list, workerKeepsWhole = false }: AppF
   window.addEventListener("error", noteFailedLoad, true);
   // A module loaded later that failed as it was read: through the build's
   // loader (its preload helper) or on its own, unanswered.
-  window.addEventListener("vite:preloadError", (event) => noteModuleFailure((event as Event & { payload?: unknown }).payload));
-  window.addEventListener("unhandledrejection", (event) => noteModuleFailure(event.reason));
+  const heard = (error: unknown) => { if (brokeAsRead(error)) noteModuleFailure(); };
+  window.addEventListener("vite:preloadError", (event) => heard((event as Event & { payload?: unknown }).payload));
+  window.addEventListener("unhandledrejection", (event) => heard(event.reason));
   watchFolder(place);
 }
 
 /**
- * A module that failed as it loaded: one that broke as it was read and
- * named no file has the files this page read measured for one cut short.
+ * A module that failed as it loaded, or a screen that couldn't be drawn of
+ * its code: one that broke as it was read names no file, and one that came
+ * empty only lacks what was asked of it, so the files this page read are
+ * measured for one cut short.
  */
-export function noteModuleFailure(error: unknown): void {
-  if (brokeAsRead(error)) void measureReadFiles();
+export function noteModuleFailure(): void {
+  void measureReadFiles();
+}
+
+/**
+ * Fetches anew the build files that this page, or a frame of its own
+ * (`frame`), read cut short, for what can be drawn again without the page
+ * loading again. Resolves whether there was one, and all have come whole.
+ */
+export function mendAppFilesRead(frame?: Window): Promise<boolean> {
+  if (!place) return Promise.resolve(false);
+  if (frame) noteReadsIn(frame);
+  return mendFolder(place);
 }
 
 /**
@@ -215,13 +230,22 @@ let touched = false;
 // one over from the page before on this server, which says nothing of this one.
 let pressedBefore = false;
 
+// The frame the page gave the focus by itself, and whether the person used what it holds since.
+let given: { frame: HTMLIFrameElement; used: () => boolean } | null = null;
+
+/** The page gives a frame the focus by itself: nobody is at work in it till they `used` what it holds. */
+export function focusGiven(frame: HTMLIFrameElement, used: () => boolean): void {
+  given = { frame, used };
+}
+
 /**
  * The person is at work in what a frame in the page holds — an app's screen,
  * a page plugin, an editor: the focus is in the frame, and what they press
  * and type there isn't heard out here, nor kept by the page around it.
  */
 export function atWorkInFrame(): boolean {
-  return document.activeElement instanceof HTMLIFrameElement;
+  const on = document.activeElement;
+  return on instanceof HTMLIFrameElement && !(given?.frame === on && !given.used());
 }
 
 /**

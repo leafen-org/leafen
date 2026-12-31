@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"strings"
 )
 
@@ -22,12 +23,12 @@ func claudeCodeConnectHead(facts agentConnectScriptFacts, comment string) string
 		where, free = "the folder it runs in alone (its local settings)", "; with every one held, the last that only settings "+
 			"beyond this folder's hold, in this folder's own, which Claude Code reads first here"
 	}
-	return agentScriptHead(comment, "Leafen at "+facts.Origin+" connects Claude Code for "+where+", for the person whose one-time code this is:",
+	return agentScriptHead(comment, slices.Concat([]string{"Leafen at " + facts.Origin + " connects Claude Code for " + where +
+		", for the person whose one-time code this is:",
 		"- A connection to this Leafen that Claude Code holds and that works already, as that person, is kept: nothing is traded.",
-		"- Otherwise the code is traded for that person's key, which goes straight into Claude Code's settings under a name they "+
-			"don't hold yet ("+strings.Join(facts.Names, ", ")+free+"), beside what is there: nothing is removed or overwritten, and the key "+
-			"shows in no output.",
-		"- Then it says what is left to do.")
+		"- Otherwise the code is traded for that person's key, which goes straight into Claude Code's settings under a name they " +
+			"don't hold yet (" + strings.Join(facts.Names, ", ") + free + "), beside what is there: nothing is removed or overwritten, and the key " +
+			"shows in no output."}, agentKeptPagesHead(facts.Reach), []string{"- Then it says what is left to do."})...)
 }
 
 // claudeCodeConnectScript is Claude Code's script for a POSIX shell.
@@ -124,21 +125,22 @@ func agentConnectBesideWords(first string) string {
 // claudeCodeAddedLines are what is left once Leafen went in: where Leafen
 // is, and the instruction lines, which go where the person chooses.
 func claudeCodeAddedLines(facts agentConnectScriptFacts) []string {
+	kept := agentKeptPagesTell(facts.Reach, "{entry}")
 	if facts.Scope == claudeCodeThisFolder {
-		return append([]string{"Leafen is in Claude Code's settings for this folder alone. Left to do: a line to your person, in " +
-			"their language, that Claude Code can now use Leafen when they open it in this folder, and that if they'd like it in " +
-			"every folder, they only have to say so. If they do: ask them for a new text and run its Claude Code line without " +
-			"scope=local; this folder's connection then stays beside the every-folder one: ask them once whether to remove it, as " +
-			"for an earlier connection.", agentInstructionLinesAskHere("{here}")},
+		return append(append(kept, "Leafen is in Claude Code's settings for this folder alone. Left to do: a line to your person, in "+
+			"their language, that Claude Code can now use Leafen when they open it in this folder, and that if they'd like it in "+
+			"every folder, they only have to say so. If they do: ask them for a new text and run its Claude Code line without "+
+			"scope=local; this folder's connection then stays beside the every-folder one: ask them once whether to remove it, as "+
+			"for an earlier connection.", agentInstructionLinesAskHere("{here}")),
 			strings.Split(agentInstructionLines(facts.LinesOrigin), "\n")...)
 	}
-	return append([]string{"Leafen is in Claude Code's settings for every folder. Left to do: a line to your person, in their " +
-		"language, that Claude Code can now use Leafen in any folder they open it in, and that if they'd rather keep it to one " +
-		"folder, they only have to say so. If they do: ask them for a new text, run its Claude Code line in that folder with " +
-		"scope=local added to what it sends (curl: -d 'code=<its code>&scope=local'; PowerShell: -Body " +
-		"'code=<its code>&scope=local'), and move these lines from {file}, if they went there, to that folder's own CLAUDE.md; the " +
+	return append(append(kept, "Leafen is in Claude Code's settings for every folder. Left to do: a line to your person, in their "+
+		"language, that Claude Code can now use Leafen in any folder they open it in, and that if they'd rather keep it to one "+
+		"folder, they only have to say so. If they do: ask them for a new text, run its Claude Code line in that folder with "+
+		"scope=local added to what it sends (curl: -d 'code=<its code>&scope=local'; PowerShell: -Body "+
+		"'code=<its code>&scope=local'), and move these lines from {file}, if they went there, to that folder's own CLAUDE.md; the "+
 		"every-folder connection then stays beside it: ask them once whether to remove it, as for an earlier connection.",
-		agentInstructionLinesAsk("{file}", "{here}")},
+		agentInstructionLinesAsk("{file}", "{here}")),
 		strings.Split(agentInstructionLines(facts.LinesOrigin), "\n")...)
 }
 

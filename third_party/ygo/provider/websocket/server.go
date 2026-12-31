@@ -755,6 +755,11 @@ type room struct {
 	// is configured.
 	flushReq chan chan bool
 
+	// unsaved is whether what the room took couldn't be stored yet, as its
+	// peers were told last; unsavedMu is held while they are (unsaved.go).
+	unsavedMu sync.Mutex
+	unsaved   bool
+
 	// relayUnsub holds the doc.OnUpdate / awareness.OnChange unsubscribe
 	// functions registered when a Relay is attached. nil when no relay. Called
 	// once when the room is evicted so the relay observers don't leak. Guarded
@@ -792,8 +797,9 @@ type room struct {
 	// Server.RoomIdleTimeout > 0 (#183). Zero value means "not idle" — either
 	// the room has peers, or RoomIdleTimeout is 0 (eager-evict mode, in which
 	// case an empty room is deleted from s.rooms rather than stamped). Set by
-	// handleDisconnect's teardown path when the room goes empty and the
-	// durable flush succeeds, and by markIdleIfEmpty when an immediate-mutation
+	// handleDisconnect's teardown path when the room goes empty, whether its
+	// flush succeeded or not (the eviction's own keeps a room whose flush
+	// fails), and by markIdleIfEmpty when an immediate-mutation
 	// caller (relay Inject, admin Apply) returns to a room with no peers;
 	// cleared at peer REGISTRATION (ServeHTTP) — not at room lookup — so it
 	// tracks true occupancy, and by those immediate-mutation callers via
@@ -912,6 +918,10 @@ type ConnectionConfig struct {
 	// nothing and only deletes through a closed gate: a room that takes no more
 	// can still be made smaller.
 	WriteGateDeletes bool
+	// WriteStopped (Leafen fork), when set, is asked as WriteGate is and before
+	// it: while it says so no write goes through at all, one that only deletes
+	// neither, as the server the document is on takes no changes.
+	WriteStopped func() bool
 	// WriteGateTag (Leafen fork), with WriteGate, is the tag (ServerFrameTagMin
 	// or above) of the frame, its payload empty, that tells the peer a write of
 	// its was dropped that the room didn't hold: once, as the first is, before
@@ -1308,6 +1318,11 @@ type Server struct {
 	KeyWriteQueueBytes int64
 	keyBudgets         keyBudgets
 
+	// QuietPing (Leafen fork) is how long a peer is sent nothing before it is
+	// pinged, so a proxy that closes quiet connections leaves it open. Zero
+	// uses 25 seconds; negative pings none (quiet_ping.go).
+	QuietPing time.Duration
+
 	// SlowPeerPolicy selects the reaction when a peer's broadcast write queue
 	// overflows: SlowPeerDisconnect (default) closes the connection; SlowPeerResync
 	// keeps it open and re-syncs the peer in place. See SlowPeerPolicy. Like the
@@ -1469,6 +1484,13 @@ type Server struct {
 	// mergeFn merges a batch of V1 updates. nil in production (resolves to
 	// crdt.MergeUpdatesV1). Tests inject a failing merge to exercise fallback.
 	mergeFn func(...[]byte) ([]byte, error)
+
+	// UnsavedTag (Leafen fork) is the tag (ServerFrameTagMin or above) of a
+	// frame of the application's own that tells a room's peers that what the
+	// room took couldn't be stored, "unsaved", and that all of it is since,
+	// "saved". It waits in the room meanwhile and is tried again until it is
+	// stored; a peer that comes by then is told as it comes. Zero tells no one.
+	UnsavedTag uint64
 
 	// MaxPendingItems caps each document's parked items and, separately, parked
 	// delete ranges (crdt.WithMaxPendingItems).
@@ -2568,6 +2590,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		awarenessView:       connectionConfig.AwarenessView,
 		writeGate:           connectionConfig.WriteGate,
 		writeGateDeletes:    connectionConfig.WriteGateDeletes,
+		writeStopped:        connectionConfig.WriteStopped,
 		writeGateTag:        connectionConfig.WriteGateTag,
 		persistenceMetadata: connectionConfig.PersistenceMetadata,
 		identity:            connectionConfig.Identity,
@@ -2675,6 +2698,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	// Queued together, outside PeerWriteQueueBytes (see writeHandshake).
 	p.writeHandshake(frames...)
+	rm.tellComing(s, p) // Leafen fork (unsaved.go)
 
 	// Read loop — exits when the connection is closed (by peer, by context
 	// cancellation, or by Shutdown).

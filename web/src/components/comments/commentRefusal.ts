@@ -19,6 +19,9 @@ export function commentReadGone(error: unknown): boolean {
 // (commentService.ts), so nothing is left to try again.
 // A sensitive term the organization keeps out says so and what to do; any
 // other failure reads as the change not made, or the server not reached.
+/** Whether a new comment was refused for its block not being on the page any more. */
+export const commentBlockGone = (error: unknown) => errorField(error, "code") === commentErrorCodes.blockScope;
+
 export function commentChangeRefusal(error: unknown): string {
   const status = errorField(error, "status");
   if (status === 403) return i18next.t("commentsPanel:errors.notAllowed");

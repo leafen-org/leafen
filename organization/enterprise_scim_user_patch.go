@@ -18,7 +18,7 @@ import (
 // — and the rest, active, displayName and externalId, is read here; what
 // changed is then kept as a replace's is (updatePerson, saveProfile). An
 // attribute of the user schema Leafen keeps nothing of, such as a given name
-// or a phone number, is passed over, as a create and a replace pass it over
+// or a photo, is passed over, as a create and a replace pass it over
 // (scimUserAttributeNotKept): refused, it took the rest of the patch with it,
 // and the directory's other changes of that person never came.
 
@@ -38,7 +38,7 @@ func (handler *enterpriseSCIMUserHandler) Patch(
 	if err != nil {
 		return scim.Resource{}, handler.storageError("user-patch-account", err)
 	}
-	remaining, emailPlan, err := handler.splitEmailPatch(user, operations)
+	remaining, emailPlan, err := handler.splitEmailPatch(person, user, spreadUserPatch(operations))
 	if err != nil {
 		return scim.Resource{}, err
 	}
@@ -48,6 +48,7 @@ func (handler *enterpriseSCIMUserHandler) Patch(
 	externalID := person.ExternalID
 	// What names a person's place in the company changes it, and the rest goes on below (enterprise_scim_profile.go).
 	profile := person.scimProfile
+	profile.keepEmails(person.scimSentEmails, emailPlan)
 	operations, err = profilePatch(&profile, operations)
 	if err != nil {
 		return scim.Resource{}, err

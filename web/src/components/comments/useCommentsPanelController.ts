@@ -1,5 +1,5 @@
 import type { ProductStatusSink } from "@/lib/productStatus";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import i18next from "i18next";
 import { api } from "@/api";
 import { userErrorToast } from "@/lib/settingsErrors";
@@ -14,7 +14,6 @@ import type { Session } from "@/types";
 import {
   commentDraftEmpty,
   commentPropertyId,
-  isReactionThread,
   editedCommentBody,
   keptCommentBody,
   sentCommentSpans,
@@ -23,19 +22,19 @@ import {
 import type { CommentFieldHandle } from "./CommentRichField";
 import { useCommentAttachmentDraft } from "./commentAttachmentDraft";
 import { useCommentDraftsKeptOnEnd } from "./commentDraftsKeptOnEnd";
-import { useCommentDraftStore, type CommentDraftStore } from "./commentDraftStore";
-import { keptCommentDraftStore } from "./commentDraftsKept";
-import { keepGoneThreadReply, onReplyMoved } from "./goneThreadReplies";
-import { commentChangeRefusal, commentReadGone } from "./commentRefusal";
+import { useCommentDraftStore } from "./commentDraftStore";
+import { keptCommentDraftStore, type KeptCommentDraftStore, type NewCommentPlace } from "./commentDraftsKept";
+import { keepGoneBlockComment, keepGoneThreadReply, onReplyMoved } from "./goneThreadReplies";
+import { commentBlockGone, commentChangeRefusal, commentReadGone } from "./commentRefusal";
 import {
   discussionPeople,
   discussionShown,
   discussionWithdrawn,
-  EVERY_DISCUSSION,
   discussionsInScope,
+  OPEN_DISCUSSIONS,
   type DiscussionFilter,
 } from "./discussionListModel";
-import { editAsStep, noteDeletedStep, noteReactedStep, noteResolvedStep, settleAsStep } from "./discussionSteps";
+import { deleteAsStep, editAsStep, noteResolvedStep, reactAsStep, reactToPageAsStep, resolvePageReactionsAsStep, sendAsStep, settleAsStep } from "./discussionSteps";
 import { suggestionFacts } from "./suggestionModel";
 import { hasQuotePlaces, type CommentQuotePlaces } from "./commentQuotePlaces";
 import { commentBlockElement } from "./commentBlockElement";
@@ -100,23 +99,40 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
   // box are kept in stores the fields read (commentDraftStore), not in the
   // state of what holds them: a letter typed redraws its field alone, not
   // every thread of the page.
-  // A page's own new comment and every reply keep their words when the field
-  // goes (commentDraftsKept.ts); a new one on a block, words or a value is
-  // kept while its page is open (keptDraftQuestion.tsx).
+  // A page's own new comment, one on a block, on a value or on words of either
+  // and every reply keep their words when the field goes (commentDraftsKept.ts).
   const ownDraftStore = useCommentDraftStore(), userId = input.session.user.id;
-  const keepsPageDraft = !input.blockId && !input.property && !input.initialQuote?.trim();
-  const draftStore = useMemo(() => keepsPageDraft ? keptCommentDraftStore(userId, { page: target }) : ownDraftStore,
-    [keepsPageDraft, ownDraftStore, target, userId]);
+  const draftBlockId = input.property || input.all ? undefined : input.blockId || undefined;
+  const kept = useMemo(() => draftBlockId ? keptCommentDraftStore(userId, { block: draftBlockId, on: target })
+    : input.property ? keptCommentDraftStore(userId, { value: { rowId: target, property: input.property, start: input.initialQuoteStart, end: input.initialQuoteEnd } })
+    : !input.initialQuote?.trim() ? keptCommentDraftStore(userId, { page: target }) : null,
+  // What it quotes stays as its field opened.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [draftBlockId, input.property?.id, target, userId]);
+  const draftStore = kept ?? ownDraftStore;
+  // What a new comment on a block quotes: as asked, or as one kept there was
+  // started on. It is kept with its words from the first of them on.
+  const [place] = useState((): NewCommentPlace => {
+    const asked = { blockId: draftBlockId ?? "", initialQuote: input.initialQuote, initialQuoteStart: input.initialQuoteStart,
+      initialQuoteEnd: input.initialQuoteEnd, initialQuotePlaces: input.initialQuotePlaces };
+    return draftBlockId && kept?.place && (!commentDraftEmpty(kept.get()) || kept.files.get().length) ? kept.place : asked;
+  });
+  useEffect(() => { if (draftBlockId && kept) kept.place = place; }, [draftBlockId, kept, place]);
+  const containerPageId = input.pageId, propertyId = input.property?.id, propertyName = input.property?.name ?? "";
+  useEffect(() => {
+    if (kept && propertyId) kept.value = { containerPageId, rowId: target, property: { id: propertyId, name: propertyName },
+      quote: place.initialQuote ?? "", start: place.initialQuoteStart, end: place.initialQuoteEnd };
+  }, [containerPageId, kept, place, propertyId, propertyName, target]);
   // The quote is the words as chosen, spaces at either end too, as the range
   // its mark covers;
   // words of spaces alone quote nothing.
-  const [pendingQuote, setPendingQuote] = useState(input.initialQuote?.trim() ? input.initialQuote : "");
+  const [pendingQuote, setPendingQuote] = useState(place.initialQuote?.trim() ? place.initialQuote : "");
   const [submitting, setSubmitting] = useState(false);
   const [replyingId, setReplyingId] = useState<string | null>(null);
   // Each thread's reply box keeps its own words: typing in another thread's
   // box keeps this one's for it.
-  const replyDrafts = useRef(new Map<string, CommentDraftStore>());
-  function replyDraftOf(commentId: string): CommentDraftStore {
+  const replyDrafts = useRef(new Map<string, KeptCommentDraftStore>());
+  function replyDraftOf(commentId: string): KeptCommentDraftStore {
     let store = replyDrafts.current.get(commentId);
     if (!store) replyDrafts.current.set(commentId, store = keptCommentDraftStore(userId, { reply: commentId }));
     return store;
@@ -126,7 +142,13 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
   // A reply being written to a discussion whose first comment was deleted elsewhere goes on in the reply leading it now (goneThreadReplies.ts).
   useEffect(() => onReplyMoved((from, to) => setReplyingId((current) => current === from ? to : current)), []);
   const [commentView, setCommentView] = useState<"open" | "resolved">("open");
-  const [filter, setFilter] = useState<DiscussionFilter>(EVERY_DISCUSSION);
+  // "모든 토론" starts with the open ones. What was asked for shows past the filter until the filter is
+  // changed: the discussion a comment's address or a notice opened, resolved or not, and the open ones whose
+  // words were pressed in the page (useDockedDiscussions). One resolved since goes as any other does.
+  const [filter, changeFilter] = useState<DiscussionFilter>(OPEN_DISCUSSIONS);
+  const [asked, setAsked] = useState<{ ids: readonly string[]; resolved: boolean } | null>(null);
+  const showAsked = useCallback((ids: readonly string[]) => setAsked({ ids, resolved: false }), []);
+  const setFilter = useCallback((next: DiscussionFilter) => { setAsked(null); changeFilter(next); }, []);
   const panelRef = useRef<HTMLElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -137,9 +159,8 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
     ? input.blocks?.find((block) => block.id === input.blockId)
     : undefined;
 
-  // The files a new comment and the reply being written hold.
-  const draftAttachments = useCommentAttachmentDraft({ workspaceId: input.workspaceId, pageId: target, onError: (message: string) => input.onStatus?.(message, "error") });
-  const replyAttachments = useCommentAttachmentDraft({ workspaceId: input.workspaceId, pageId: target, onError: (message: string) => input.onStatus?.(message, "error") });
+  // The files a new comment holds; a reply's are its box's (CommentThreadCard).
+  const draftAttachments = useCommentAttachmentDraft({ workspaceId: input.workspaceId, pageId: target, kept: kept?.files, onError: (message: string) => input.onStatus?.(message, "error") });
 
   useEffect(() => {
     void service.load(target).catch(() => {});
@@ -166,6 +187,7 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
       : target;
     viewFollowed.current = input.activeCommentId;
     setCommentView(root.resolved ? "resolved" : "open");
+    setAsked({ ids: [root.id], resolved: Boolean(root.resolved) });
   }, [input.activeCommentId, snapshot.comments]);
 
   const topLevel = snapshot.comments.filter((comment) => !comment.parentId);
@@ -177,7 +199,8 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
   const open = ordered.filter((comment) => !comment.resolved);
   const resolved = ordered.filter((comment) => comment.resolved && !discussionWithdrawn(comment));
   const inView = input.all
-    ? ordered.filter((comment) => discussionShown(comment, repliesByParent.get(comment.id) ?? [], filter))
+    ? ordered.filter((comment) => discussionShown(comment, repliesByParent.get(comment.id) ?? [], filter)
+      || asked?.ids.includes(comment.id) && Boolean(comment.resolved) === asked.resolved && !discussionWithdrawn(comment))
     : commentView === "open" ? open : resolved;
   const visibleThreads = input.threadIds ? inView.filter((comment) => input.threadIds?.includes(comment.id)) : inView;
   // A block's window keeps showing what was new while open and reads it as it closes (useWindowCloseReads.ts).
@@ -194,6 +217,9 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
   // open threads alone (CommentAnchorMarks, CellCommentMarks), so resolving,
   // reopening or deleting one writes nothing and keeps the page's last
   // edited time.
+
+  // Where what is done here is noted as a step of ⌘Z's (discussionSteps.ts).
+  const where = { service, target, say: (message: string, tone?: Parameters<NonNullable<typeof input.onStatus>>[1]) => input.onStatus?.(message, tone) };
 
   // submit says whether the comment was made; with a thread, it is that thread's reply.
   // Enter pressed again while a comment goes sends the next as its own:
@@ -225,16 +251,16 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
     draftRef.current?.clear();
     setPendingQuote("");
     try {
-      await service.create(target, {
+      await sendAsStep(where, {
         blockId: input.blockId,
         body: {
           rich,
           ...(attachmentIds.length > 0 ? { attachmentIds } : {}),
           ...(input.property ? { propertyId: input.property.id, propertyName: input.property.name } : {}),
           ...(quote ? { quote } : {}),
-          ...(typeof input.initialQuoteStart === "number" ? { quoteStart: input.initialQuoteStart } : {}),
-          ...(typeof input.initialQuoteEnd === "number" ? { quoteEnd: input.initialQuoteEnd } : {}),
-          ...(quote && hasQuotePlaces(input.initialQuotePlaces) ? input.initialQuotePlaces : {}),
+          ...(typeof place.initialQuoteStart === "number" ? { quoteStart: place.initialQuoteStart } : {}),
+          ...(typeof place.initialQuoteEnd === "number" ? { quoteEnd: place.initialQuoteEnd } : {}),
+          ...(quote && hasQuotePlaces(place.initialQuotePlaces) ? place.initialQuotePlaces : {}),
         },
       });
       sentFiles.forEach(draftAttachments.remove);
@@ -246,6 +272,8 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
       draftStore.set(back);
       draftRef.current?.set(back);
       if (quote) setPendingQuote(quote);
+      // Its block deleted meanwhile, they go to the page's field, said so (goneThreadReplies.ts).
+      if (draftBlockId && commentBlockGone(error) && keepGoneBlockComment(userId, target, draftBlockId, input.onStatus)) return true;
       report(error);
       return false;
     } finally {
@@ -258,25 +286,25 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
   async function submitReply(parent: NativeComment) {
     const replyDraft = replyDraftOf(parent.id);
     const rich = sentCommentSpans(replyDraft.get());
-    const attachmentIds = replyAttachments.fileIds;
-    if ((commentDraftEmpty(rich) && attachmentIds.length === 0) || replyAttachments.uploading) return;
+    const held = replyDraft.files.get(), attachmentIds = held.flatMap(({ fileId }) => fileId ? [fileId] : []);
+    if ((commentDraftEmpty(rich) && attachmentIds.length === 0) || attachmentIds.length < held.length) return;
     inFlight.current.replies += 1;
     setSubmittingReply(true);
     // As a comment: the reply shows at once and the field empties; a refused
     // one's words come back. The box stays the thread's while a next reply is
     // written in it.
     const sentReply = replyDraft.get();
-    const sentFiles = replyAttachments.items.map((item) => item.key);
+    const sentFiles = held.map((item) => item.key);
     replyDraft.set([]);
     replyRef.current?.clear();
     try {
-      await service.create(target, {
+      await sendAsStep(where, {
         blockId: parent.blockId,
         parentId: parent.id,
         body: { rich, ...(attachmentIds.length > 0 ? { attachmentIds } : {}) },
       });
       setReplyingId((current) => current === parent.id && commentDraftEmpty(replyDraft.get()) ? null : current);
-      sentFiles.forEach(replyAttachments.remove);
+      sentFiles.forEach(replyDraft.files.remove);
     } catch (error) {
       // Into its thread's box, straight into its field while it is the one being written.
       const back = wordsBack(sentReply, replyDraft.get());
@@ -292,9 +320,7 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
     }
   }
 
-  const asThread = ({ id }: NativeComment) => ({
-    service, target, id, say: (message: string, tone?: Parameters<NonNullable<typeof input.onStatus>>[1]) => input.onStatus?.(message, tone),
-  });
+  const asThread = ({ id }: NativeComment) => ({ ...where, id });
 
   function toggleResolved(comment: NativeComment) {
     // A page's own thread reopened shows again under the title with its
@@ -335,24 +361,16 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
   // Taking back the last reaction of a thread begun by a reaction to text,
   // with no replies, removes the thread.
   function react(comment: NativeComment, emoji: string, reacted: boolean) {
-    const send = async (shown: NativeComment, on: boolean) => {
-      const next = await service.react(target, shown, emoji, on);
-      if (on || !isReactionThread(next) || next.reactions.length > 0) return;
-      if (service.getSnapshot(target).comments.some((one) => one.parentId === next.id)) return;
-      void service.remove(target, next).catch(report);
-    };
-    const saving = send(comment, reacted);
-    noteReactedStep(asThread(comment), userId, emoji, reacted, saving, send);
-    saving.catch(report);
+    reactAsStep(asThread(comment), comment, userId, emoji, reacted).catch(report);
+  }
+
+  function resolvePageReactions() {
+    resolvePageReactionsAsStep(where).catch(report);
   }
 
   /** Adds or takes back the person's emoji on the page itself. */
-  function resolvePageReactions() {
-    void service.resolvePageReactions(target).catch(report);
-  }
-
   function reactToPage(emoji: string, reacted: boolean) {
-    void service.reactToPage(target, emoji, reacted).catch(report);
+    reactToPageAsStep(where, userId, emoji, reacted).catch(report);
   }
 
   /** Sets the person's own state of the thread `root` begins; says whether it took. */
@@ -364,9 +382,7 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
   }
 
   function remove(comment: NativeComment) {
-    const saving = service.remove(target, comment);
-    noteDeletedStep(asThread(comment), saving);
-    saving.catch(report);
+    deleteAsStep(asThread(comment), comment).catch(report);
   }
 
   function reveal(comment: NativeComment) {
@@ -391,11 +407,8 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
     window.setTimeout(() => delete target.dataset.commentFlash, 1400);
   }
 
-  // The reply box typed in is the thread's that holds the reply's files.
+  // The reply box typed in is the thread's whose reply goes.
   function startReply(comment: NativeComment) {
-    if (replyingId === comment.id) return;
-    // Files picked for one reply don't follow the box to another thread.
-    replyAttachments.clear();
     setReplyingId(comment.id);
   }
 
@@ -432,12 +445,13 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
     removeAttachment,
     repliesByParent,
     replyingId,
-    replyAttachments,
+    filesWorkspaceId: input.workspaceId,
     replyRef,
     reveal,
     resolvedCount: resolved.length,
     setCommentView,
     setFilter,
+    showAsked,
     setDraft: draftStore.set,
     settle,
     replyDraftOf,

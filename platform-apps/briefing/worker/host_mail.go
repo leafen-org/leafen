@@ -11,6 +11,9 @@ func leafenNotify(offset uint64) uint64
 //go:wasmimport extism:host/user leafen_people
 func leafenPeople(offset uint64) uint64
 
+//go:wasmimport extism:host/user leafen_people_by_email
+func leafenPeopleByEmail(offset uint64) uint64
+
 //go:wasmimport extism:host/user leafen_units
 func leafenUnits(offset uint64) uint64
 
@@ -22,6 +25,9 @@ func leafenMail(offset uint64) uint64
 
 //go:wasmimport extism:host/user leafen_mail_text
 func leafenMailText(offset uint64) uint64
+
+//go:wasmimport extism:host/user leafen_calendar_file
+func leafenCalendarFile(offset uint64) uint64
 
 //go:wasmimport extism:host/user leafen_follow
 func leafenFollow(offset uint64) uint64
@@ -75,10 +81,27 @@ func noticeSelf(title, text, open string) (noticeSent, error) {
 // notifySay tells some people the app's own words by their name in ui/locales
 // ("requests.new" has a "title" and a "text"), each in the language they read,
 // with values filling their {{places}}: a number named count chooses the
-// plural. An empty list tells no one.
+// plural, and a sayDate is written for each of them. An empty list tells no one.
 func notifySay(people []string, say string, values map[string]any, open string) error {
 	_, err := noticeSay(people, say, values, open)
 	return err
+}
+
+// sayDate is a date among the values that fill the app's words, in a notice, a
+// mail and a question's answer: Leafen writes it in the language of the words,
+// on the clock of whom they go to. From is a time in RFC 3339 or a day
+// ("2027-01-12"), and To, if any, the same: a day's is the last one. Style is
+// "full", "long" if not given, "medium" or "short". TimeZone, such as
+// "Asia/Seoul", is the clock of someone with no account. It needs "minLeafen":
+// "1.0.2" in the manifest: an earlier Leafen refuses the call.
+type sayDate struct {
+	From     string `json:"from"`
+	To       string `json:"to,omitempty"`
+	Style    string `json:"style,omitempty"`
+	TimeZone string `json:"timeZone,omitempty"`
+	// TimeZoneName names the clock after the time, whoever reads it: "long",
+	// "Korean Standard Time", or "shortOffset", "GMT+9".
+	TimeZoneName string `json:"timeZoneName,omitempty"`
 }
 
 // noticeSay is notifySay that answers whom it reached.
@@ -100,6 +123,22 @@ func mayUse(people ...string) (map[string]bool, error) {
 	return answer.May, err
 }
 
+// mayMail says to which of some people a mail of the app's goes now (the
+// manifest's network.mail), as one sent this moment would: ask before your
+// screen says that one comes. It is yes or no: whether someone who may use the
+// app has no address or stopped its mails is theirs to say, so say only that no
+// mail comes, and reach them another way. Where the app sends none at
+// all, a *hostRefusal says why, as mailSend's does: with Cause "mail_off" the
+// server has no mail settings, which is its administrator's to change. It needs
+// "minLeafen": "1.0.2" in the manifest: an earlier Leafen refuses the call.
+func mayMail(people ...string) (map[string]bool, error) {
+	answer := struct {
+		Mail map[string]bool `json:"mail"`
+	}{}
+	err := ask(leafenPeople, map[string]any{"people": people, "mail": true}, &answer)
+	return answer.Mail, err
+}
+
 // peopleNames are the names of people the app knows by their IDs, of those
 // whom the run finds in Leafen: one who left, or whom it doesn't find, has none.
 // They are for the people who use the app, never for a guest.
@@ -109,6 +148,20 @@ func peopleNames(people ...string) (map[string]string, error) {
 	}{}
 	err := ask(leafenPeople, map[string]any{"people": people, "names": true}, &answer)
 	return answer.Names, err
+}
+
+// peopleByEmail says whose some email addresses are that the app has already,
+// from a calendar outside say, up to 100 a call: the IDs of those people, by the
+// address as given. Whoever the run's person doesn't find here is left out, as is
+// an address no one here has. Keep the IDs: how many different addresses an app
+// may ask of in a day has an end (too_many). It takes "people": {"byEmail": true}
+// and "minLeafen": "1.0.2" in the manifest, and a run for a person.
+func peopleByEmail(emails ...string) (map[string]string, error) {
+	answer := struct {
+		People map[string]string `json:"people"`
+	}{}
+	err := ask(leafenPeopleByEmail, map[string]any{"emails": emails}, &answer)
+	return answer.People, err
 }
 
 // laterJob is what jobLater sets to be done: the manifest's jobs name Action.
@@ -181,6 +234,12 @@ type mailDate struct {
 	Place string `json:"place,omitempty"`
 	// PlaceKept is the ID of a text kept (mailTextKeep), in place of Place.
 	PlaceKept string `json:"placeKept,omitempty"`
+	// Text is what else there is to know of it — what to bring, how to come —, up
+	// to 2,000 characters on as many lines as you like, and TextKept the ID of a
+	// text kept in place of it. They need "minLeafen": "1.0.2" in the manifest: an
+	// earlier Leafen refuses the call.
+	Text      string `json:"text,omitempty"`
+	TextKept  string `json:"textKept,omitempty"`
 	Cancelled bool   `json:"cancelled,omitempty"`
 	// Organizer is the ID of one of the app's people who invites whom the mail
 	// goes to: their calendar asks them to accept, and their answer goes to the
@@ -239,6 +298,22 @@ func mailSend(letter mailLetter) (mailSent, error) {
 	}{}
 	err := ask(leafenMail, request, &answer)
 	return mailSent{Link: answer.Link.ID, Left: answer.Left}, err
+}
+
+// calendarFile is a date as a calendar's file, for the screen to give: save it
+// there as "booking.ics". It has the name a mail with the same ID has (mailLetter.Date),
+// so one who takes both has one date, and a later mail that moves it or takes it
+// off changes the one from the screen too. It sends nothing, and answers in any
+// run, a guest's and one that only reads among them, whether or not the server
+// sends mail. Give it the date as your data has it now, Cancelled where it is: the
+// latest asked for is the one a calendar goes by. From Leafen 1.0.2 on; an
+// earlier one refuses it as not_here.
+func calendarFile(date mailDate) (string, error) {
+	answer := struct {
+		Text string `json:"text"`
+	}{}
+	err := ask(leafenCalendarFile, date, &answer)
+	return answer.Text, err
 }
 
 // mailTextKeep keeps a text the run's person wrote, up to 2,000 characters, by

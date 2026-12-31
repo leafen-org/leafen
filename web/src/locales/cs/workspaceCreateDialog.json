@@ -27,6 +27,8 @@
   "creating": "Vytváření…",
   "restricted": "Vaše organizace umožňuje vytvářet nové pracovní prostory s doménou vašeho e-mailu jen vlastníkům a správcům. Požádejte správce, aby vás do pracovního prostoru pozval.",
   "join": {
+    "windowTitle": "Připojit se k pracovnímu prostoru",
+    "creationKept": "Nové pracovní prostory mohou vytvářet jen vlastníci a správci vaší organizace.",
     "title": "Pracovní prostory, ke kterým se můžete připojit",
     "members_one": "{{count}} člen",
     "members_few": "{{count}} členové",
@@ -35,6 +37,7 @@
     "join": "Připojit se",
     "joining": "Připojování…",
     "disabled": "Zásady tohoto serveru neumožňují přidávat členy do pracovních prostorů.",
+    "closed": "K tomuto pracovnímu prostoru se už nelze připojit na základě domény vašeho e-mailu.",
     "failed": "Nepodařilo se připojit k pracovnímu prostoru. Zkuste to znovu.",
     "loadFailed": "Nepodařilo se načíst pracovní prostory, ke kterým se můžete připojit"
   }

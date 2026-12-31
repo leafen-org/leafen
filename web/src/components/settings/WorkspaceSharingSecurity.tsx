@@ -1,5 +1,5 @@
 import { SwitchMark } from "@/components/Switch";
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { userErrorText, writeUncertainMark } from "@/lib/settingsErrors";
 
@@ -18,6 +18,7 @@ import analyticsStyles from "./WorkspaceAnalytics.module.css";
 import tabStyles from "./WorkspaceSharingSecurity.module.css";
 import { AppSelect } from "@/components/AppSelect";
 import { mayReopenPublicContent } from "./publicReopeningQuestion";
+import { saveSharingSecurityChange } from "@/lib/sharingSecurityTurns";
 import {
   GUEST_INVITERS, guestInvitersOf, MEMBER_ADDERS, MEMBERSHIP_ASKERS, RESTRICTED_PAGE_ADDERS, RESTRICTED_TEAMSPACE_ADDERS,
 } from "./inviteChoices";
@@ -66,13 +67,17 @@ type ViewLinkPolicy = Pick<OrganizationSharingSecurityPolicy,
 
 const viewLinkLifetimes = [600, 1800, 3600] as const;
 
+// How long after a read of what changed elsewhere failed it is read again.
+const FOLLOW_AGAIN_MS = 4_000;
 
 export function WorkspaceSharingSecurity({
   canManageSecurity,
   isCurrent,
-  onRefresh,
+  onSaved,
   organizationId,
+  organizationName,
   policy,
+  versionNow = 0,
   requestGeneration,
   service,
   sessionIdentity,
@@ -85,9 +90,14 @@ export function WorkspaceSharingSecurity({
 }: {
   canManageSecurity: boolean;
   isCurrent: (context: EnterpriseOperationContext) => boolean;
-  onRefresh: () => void;
+  /** The policy as it is saved now, changed here or elsewhere: what the window opens these rows with again. */
+  onSaved: (policy: OrganizationSharingSecurityPolicy) => void;
   organizationId: string;
+  /** The organization the policy is of, whose every workspace it rules. */
+  organizationName: string;
   policy: OrganizationSharingSecurityPolicy;
+  /** The organization's policy version as the window last asked: past the one shown, another changed something. */
+  versionNow?: number;
   requestGeneration: number;
   service: EnterpriseSettingsService;
   sessionIdentity: string;
@@ -116,23 +126,25 @@ export function WorkspaceSharingSecurity({
   const setTab = (next: SecurityTab) => {
     lastSecurityTab = next;
     setTabState(next);
+    setSaid(null);
   };
   const tabListRef = useRef<HTMLDivElement>(null);
   const tabList = useNativeTabs<SecurityTab>({
     tabs: SECURITY_TABS.map((item) => ({ key: item, text: t(SECURITY_TAB_LABELS[item]) })),
     selected: tab, onSelect: setTab, label: t("navSharingSecurity"), listRef: tabListRef,
   });
-  const [error, setError] = useState("");
+  const [said, setSaid] = useState<{ text: string; failed: boolean } | null>(null);
   // A change that wasn't saved is told under its own row, not above the
   // tabs: a box put in there moved every row down, and a second press went
   // to the switch below (2026-11-06, on a network that stopped).
+  // What is said stays until the next press: the rows read again after it don't take it away.
   const pressedRow = useRef("");
-  const [failedRow, setFailedRow] = useState("");
+  const [saidRow, setSaidRow] = useState("");
   useEffect(() => {
     setCurrent(policy);
     setBusy("");
-    setError("");
   }, [policy, snapshotIdentity]);
+  useEffect(() => setSaid(null), [organizationId]);
   const context = useMemo(() => enterpriseOperationContext({
     sessionIdentity,
     organizationId,
@@ -141,11 +153,27 @@ export function WorkspaceSharingSecurity({
     signal,
   }), [organizationId, requestGeneration, sessionIdentity, signal, snapshotIdentity]);
 
+  // What another administrator, or another window, changed shows within seconds: a guest rule
+  // turned off elsewhere stayed drawn on, and nothing said guests were shut out.
+  useEffect(() => {
+    if (busy || versionNow <= current.policyVersion) return;
+    let ended = false, timer = 0;
+    const follow = () => void service.readSharingSecurity(context).then((now) => {
+      if (!ended) onSaved(now);
+    }, () => { if (!ended) timer = window.setTimeout(follow, FOLLOW_AGAIN_MS); });
+    follow();
+    return () => { ended = true; window.clearTimeout(timer); };
+  }, [busy, context, current.policyVersion, onSaved, service, versionNow]);
+
   const updateSharingSecurityPolicy = async (change: Partial<OrganizationSharingSecurityPolicy>) => {
     const key = Object.keys(change)[0] as SharingPolicyKey | keyof InvitePolicy | keyof ViewLinkPolicy | "userHtml";
     if (!canManageSecurity || busy || !isCurrent(context)) return;
     setBusy(key);
-    setError("");
+    setSaid(null);
+    const say = (text: string, failed = true) => {
+      setSaidRow(pressedRow.current);
+      setSaid({ text, failed });
+    };
     try {
       if (change.publicWebSharing) {
         const allowed = await mayReopenPublicContent(async () => {
@@ -158,33 +186,37 @@ export function WorkspaceSharingSecurity({
         if (!allowed || !isCurrent(context)) return;
         setBusy(key);
       }
-      const next = await service.updateSharingSecurity(context, {
-        expectedPolicyVersion: current.policyVersion,
-        publicWebSharing: current.publicWebSharing,
-        externalEmailSharing: current.externalEmailSharing,
-        guestAccess: current.guestAccess,
-        exports: current.exports,
-        crossWorkspaceCopies: current.crossWorkspaceCopies,
-        guestInvites: current.guestInvites,
-        memberAdds: current.memberAdds,
-        pageAccessRequests: current.pageAccessRequests,
-        membershipRequests: current.membershipRequests,
-        restrictedTeamspaceAdds: current.restrictedTeamspaceAdds,
-        restrictedPageAdds: current.restrictedPageAdds,
-        pendingGuestPrivatePages: current.pendingGuestPrivatePages,
-        guestInviteRequests: current.guestInviteRequests,
-        restrictedPrivatePages: current.restrictedPrivatePages,
-        ...change,
+      const turn = await saveSharingSecurityChange({
+        policy: current,
+        change,
+        read: () => service.readSharingSecurity(context),
+        write: (on, asked) => service.updateSharingSecurity(context, {
+          expectedPolicyVersion: on.policyVersion,
+          publicWebSharing: on.publicWebSharing,
+          externalEmailSharing: on.externalEmailSharing,
+          guestAccess: on.guestAccess,
+          exports: on.exports,
+          crossWorkspaceCopies: on.crossWorkspaceCopies,
+          guestInvites: on.guestInvites,
+          memberAdds: on.memberAdds,
+          pageAccessRequests: on.pageAccessRequests,
+          membershipRequests: on.membershipRequests,
+          restrictedTeamspaceAdds: on.restrictedTeamspaceAdds,
+          restrictedPageAdds: on.restrictedPageAdds,
+          pendingGuestPrivatePages: on.pendingGuestPrivatePages,
+          guestInviteRequests: on.guestInviteRequests,
+          restrictedPrivatePages: on.restrictedPrivatePages,
+          ...asked,
+        }),
       });
       if (!isCurrent(context)) return;
-      setCurrent(next);
-      onRefresh();
+      setCurrent(turn.policy);
+      onSaved(turn.policy);
+      if (turn.made === "elsewhere") say(t("settingsErrors:backend.changedElsewhereFirst"), false);
+      if (turn.made === "no") say(t("settingsErrors:backend.changedElsewhere"));
     } catch (caught) {
       if (caught instanceof Error && caught.name === "AbortError") return;
-      if (isCurrent(context)) {
-        setFailedRow(pressedRow.current);
-        setError(userErrorText(caught, t("sharingSecuritySaveFailed")));
-      }
+      if (isCurrent(context)) say(userErrorText(caught, t("sharingSecuritySaveFailed")));
     } finally {
       if (isCurrent(context)) setBusy("");
     }
@@ -193,7 +225,16 @@ export function WorkspaceSharingSecurity({
   const disabled = !canManageSecurity || Boolean(busy);
   // A row with a switch: its
   // name and what it does on the left, the switch on the right.
-  const rowError = (marker: string) => error && failedRow === marker ? <div className={styles.notice} role="alert" {...writeUncertainMark(error)}>{error}</div> : null;
+  const saidMarks = said?.failed ? { role: "alert", ...writeUncertainMark(said.text) } : { role: "status", "data-tone": "neutral" };
+  const rowError = (marker: string) => said?.text && saidRow === marker ? <div className={styles.notice} {...saidMarks}>{said.text}</div> : null;
+  // The policy is the organization's: it rules every workspace of it, not the one the settings were opened from alone.
+  // With more than one, each tab says so over its rows, and the rows that close something say how many they close it in.
+  const workspaces = current.workspaceCount ?? policy.workspaceCount ?? 1;
+  const reachId = useId();
+  const reach = workspaces > 1
+    ? <p id={reachId} className={tabStyles.reach} data-security-reach={workspaces}>{t("securityReach", { count: workspaces, organization: organizationName })}</p>
+    : null;
+  const closing = (words: string) => (workspaces > 1 ? t(`${words}Everywhere`, { count: workspaces }) : t(`${words}Description`));
   // A row marked "베타" carries the mark after its name.
   const switchRow = (marker: string, title: string, description: ReactNode, on: boolean, toggle: () => void, off = false, badge = "") => (<>
     <div className={styles.securityRow} data-security-row={marker}>
@@ -201,7 +242,7 @@ export function WorkspaceSharingSecurity({
         {badge ? <strong className={tabStyles.badged}>{title}<b className={tabStyles.badge}>{badge}</b></strong> : <strong>{title}</strong>}
         {description ? <span>{description}</span> : null}
       </div>
-      <button type="button" role="switch" aria-checked={on} aria-label={title} disabled={disabled || off}
+      <button type="button" role="switch" aria-checked={on} aria-label={title} aria-describedby={reach ? reachId : undefined} disabled={disabled || off}
         onClick={() => { pressedRow.current = marker; toggle(); }}>
         <SwitchMark on={on} />
       </button>
@@ -215,7 +256,7 @@ export function WorkspaceSharingSecurity({
     choices: Readonly<Record<Value, string>>, pick: (next: Value) => void, menuWidth?: number) => (<>
     <div className={styles.securityRow} data-security-row={marker}>
       <div className={styles.securityInstruction}><strong>{title}</strong><span>{description}</span></div>
-      <AppSelect look="setting" menuWidth={menuWidth} aria-label={title} value={value} disabled={disabled}
+      <AppSelect look="setting" menuWidth={menuWidth} aria-label={title} aria-describedby={reach ? reachId : undefined} value={value} disabled={disabled}
         onChange={(event) => { pressedRow.current = marker; pick(event.target.value as Value); }}>
         {Object.entries<string>(choices).map(([choice, words]) => <option key={choice} value={choice}>{t(words)}</option>)}
       </AppSelect>
@@ -233,6 +274,7 @@ export function WorkspaceSharingSecurity({
   // members' rows and the waiting guests' show where the organization module offers those people. Its "업그레이드"
   // rows have no Leafen plan (WorkspaceRequestsSection).
   const requestControls = <div data-members-guests data-request-controls>
+    {reach}
     {pickRow("guest-invites", t("whoInvitesGuestsLabel"), t("whoInvitesGuestsDescription"),
       guestInvitersOf(current.guestInvites, current.guestInviteRequests), GUEST_INVITERS,
       (next) => void updateSharingSecurityPolicy(next === "members" ? { guestInvites: "members" }
@@ -267,16 +309,17 @@ export function WorkspaceSharingSecurity({
           </NativeTab>
         ))}
       </div>}
-      {error && !failedRow ? <div className={styles.notice} {...writeUncertainMark(error)}>{error}</div> : null}
+      {said?.text && !saidRow ? <div className={styles.notice} {...saidMarks}>{said.text}</div> : null}
       <div className={membersOnly ? undefined : tabStyles.panel} data-security-panel={membersOnly ? undefined : tab} aria-busy={Boolean(busy)}>
         {tab === "general" ? <>
+          {reach}
           {/* Blocking sharing outside the organization is the organization module's. */}
           {sharingBlocks ? <>
-            {switchRow("public-web", t("disablePublicSharing"), t("disablePublicSharingDescription"), !current.publicWebSharing,
+            {switchRow("public-web", t("disablePublicSharing"), closing("disablePublicSharing"), !current.publicWebSharing,
               () => void updateSharingSecurityPolicy({ publicWebSharing: !current.publicWebSharing }))}
-            {switchRow("cross-workspace", t("disableCrossWorkspaceCopies"), t("disableCrossWorkspaceCopiesDescription"), !current.crossWorkspaceCopies,
+            {switchRow("cross-workspace", t("disableCrossWorkspaceCopies"), closing("disableCrossWorkspaceCopies"), !current.crossWorkspaceCopies,
               () => void updateSharingSecurityPolicy({ crossWorkspaceCopies: !current.crossWorkspaceCopies }))}
-            {switchRow("exports", t("disableExports"), t("disableExportsDescription"), !current.exports,
+            {switchRow("exports", t("disableExports"), closing("disableExports"), !current.exports,
               () => void updateSharingSecurityPolicy({ exports: !current.exports }))}
           </> : null}
           <div className={styles.organizationPolicyBlock} data-view-link-policy>
@@ -315,9 +358,9 @@ export function WorkspaceSharingSecurity({
           {/* Leafen's own rows after it: whether anyone outside comes in at all, and how members sign in. */}
           {membersOnly ? null : <div data-members-guests data-security-members>
             {sharingBlocks ? <>
-              {switchRow("guests", t("guestAccessRow"), t("guestAccessRowDescription"), current.guestAccess,
+              {switchRow("guests", t("guestAccessRow"), closing("guestAccessRow"), current.guestAccess,
                 () => void updateSharingSecurityPolicy({ guestAccess: !current.guestAccess }))}
-              {switchRow("external-email", t("externalEmailSharingRow"), t("externalEmailSharingRowDescription"), current.externalEmailSharing,
+              {switchRow("external-email", t("externalEmailSharingRow"), closing("externalEmailSharingRow"), current.externalEmailSharing,
                 () => void updateSharingSecurityPolicy({ externalEmailSharing: !current.externalEmailSharing }))}
             </> : null}
             {ownerControls ? <div className={tabStyles.ownerControls}>{ownerControls}</div> : null}

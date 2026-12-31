@@ -34,16 +34,15 @@ function hashed(text: string) {
  * A date column whose days of two numbers its cells don't settle the order of
  * (csvColumnDayOrder) is named above the table with how it reads them.
  * So is a number, date or checkbox column holding cells its type can't read
- * — a number in the person's decimal mark (`decimalComma`, csvNumbers.ts) —
- * which the import leaves empty (`unread`, csvUnreadCells.ts).
+ * — a number in its column's decimal mark (csvNumbers.ts) — which the import
+ * leaves empty (`unread`, csvUnreadCells.ts).
  */
-export function CsvImportPreview({ title, columns, unread, rows, decimalComma = false }: {
+export function CsvImportPreview({ title, columns, unread, rows }: {
   title: string;
   /** The table's columns once set; none shows the blank table. */
   columns?: readonly CSVPreviewColumn[];
   unread: readonly CSVUnreadCells[];
   rows: readonly (readonly string[])[];
-  decimalComma?: boolean;
 }) {
   const { t } = useTranslation(["importDialog"]);
   const [seed] = useState(() => Math.floor(Math.random() * CHIP_COLORS.length));
@@ -57,7 +56,7 @@ export function CsvImportPreview({ title, columns, unread, rows, decimalComma = 
     switch (column.type) {
       case "number": {
         // In the person's separators, as its cell will write it ("169,64" where they write a decimal comma).
-        const value = readCSVImportNumber(text, decimalComma);
+        const value = readCSVImportNumber(text, column.numbers);
         return value === null ? "" : formatNumberValue(value);
       }
       case "checkbox": {

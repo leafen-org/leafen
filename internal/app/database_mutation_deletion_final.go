@@ -104,6 +104,9 @@ func deleteDatabaseMutationTargetEntity(
 		}
 	}
 	if job.TargetKind == databaseMutationTargetProperty {
+		if err := keepDeletedRelationTargets(app, job.OwnerID, job.PageID, job.TargetID); err != nil {
+			return false, 0, "", false, err
+		}
 		if _, err := app.DB().NewQuery(`DELETE FROM {{leafen_database_relation_property_targets}}
 			WHERE [[owner]]={:owner} AND [[page_id]]={:pageId} AND [[property_id]]={:targetId}`,
 		).Bind(dbx.Params{
@@ -114,6 +117,9 @@ func deleteDatabaseMutationTargetEntity(
 		if err := forgetDatabaseTemplatePropertyValues(app, job.PageID, job.TargetID); err != nil {
 			return false, 0, "", false, err
 		}
+		if err := unnameVerificationProperty(app, job.TargetID); err != nil {
+			return false, 0, "", false, err
+		}
 	}
 	if job.TargetKind == databaseMutationTargetSource {
 		if _, err := app.DB().NewQuery(`DELETE FROM {{leafen_database_dependency_bindings}}
@@ -121,6 +127,11 @@ func deleteDatabaseMutationTargetEntity(
 		).Bind(dbx.Params{
 			"owner": job.OwnerID, "pageId": job.PageID, "targetId": job.TargetID,
 		}).Execute(); err != nil {
+			return false, 0, "", false, err
+		}
+	}
+	if job.TargetKind == databaseMutationTargetRow {
+		if err := keepHeldCommentsOfRows(app, job.WorkspaceID, "{:goingRow}", dbx.Params{"goingRow": job.TargetID}); err != nil {
 			return false, 0, "", false, err
 		}
 	}

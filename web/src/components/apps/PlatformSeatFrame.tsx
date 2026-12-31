@@ -1,4 +1,5 @@
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { i18next } from "@/i18n";
 import { appLoginsOf, shellTakesAppLogins } from "@/lib/appLoginByShell";
 import { loadSession } from "@/lib/authSessionStore";
@@ -6,7 +7,6 @@ import { savesOnDevice, triggerBrowserFileDownload } from "@/lib/browserFileDown
 import { pushRoute } from "@/lib/router";
 import { serverOrigin, serverPath } from "@/lib/serverOrigin";
 import type { AppLoginAsked } from "../../../../shared-web/src/appLogins";
-import { frameReveal } from "../../../../shared-web/src/frameReveal";
 import { onFrameLetGo } from "../../../../shared-web/src/framesOfOthers";
 import { isPhoneApp } from "../../../../shared-web/src/packagedOrigins";
 import { pressesWaitPast } from "../../../../shared-web/src/pressGuard";
@@ -14,6 +14,7 @@ import { AppWaitingLine } from "./AppFrameBox";
 import { AppFrameStopped } from "./AppFrameStopped";
 import { appFrameTheme, onAppFrameTheme } from "./appFrameBridge";
 import type { PlatformPageApp } from "./platformPageApps";
+import { useSeatComes } from "./useSeatComes";
 import styles from "./AppPlaceFrame.module.css";
 
 // A place of a platform app in a page — one of its blocks, the panel beside
@@ -144,16 +145,16 @@ export function PlatformSeatFrame({ app, seat, title, style, lineHeld = false, o
   const [asked, setAsked] = useState(false);
   // Whether the app's screen is drawn in the place: the line that it opens stands over it till then.
   const [drawn, setDrawn] = useState(!opening);
-  const [reveal] = useState(() => frameReveal(() => setDrawn(true)));
+  const { t } = useTranslation("common");
+  const address = serverPath(`/a/${app.slug}/_/place/${seat}`);
+  const { away, turn, ready, onReady, onLoad, again } = useSeatComes(open && !stopped, address, frameRef);
+  // When the place there now said it was ready; one that isn't there has nothing to show.
+  const [readyAt, setReadyAt] = useState(0);
   useEffect(() => {
-    if (!open) return undefined;
+    if (!readyAt) return undefined;
     const most = window.setTimeout(() => setDrawn(true), OPENING_MOST_MS);
-    return () => {
-      window.clearTimeout(most);
-      reveal.stop();
-    };
-  }, [open, reveal]);
-  const ready = useRef(false);
+    return () => window.clearTimeout(most);
+  }, [readyAt]);
   const release = useRef<() => void>(() => {});
   const latest = useRef({ context, onResize, onBlockProps, onSetValue, onCloseEditor, onEscape });
   latest.current = { context, onResize, onBlockProps, onSetValue, onCloseEditor, onEscape };
@@ -189,7 +190,8 @@ export function PlatformSeatFrame({ app, seat, title, style, lineHeld = false, o
     return () => { watch.disconnect(); release.current(); };
   }, [app.slug, queued]);
 
-  useEffect(() => {
+  // Heard from the moment the frame is put in the page: one kept on this device is there, and has said its words, before a later effect runs.
+  useLayoutEffect(() => {
     if (!open) return undefined;
     const logins = appLoginsOf(origin, () => loadSession()?.user.id ?? "", (id, query) => say("loggedIn", { id, query }));
     const heard = (event: MessageEvent) => {
@@ -199,8 +201,8 @@ export function PlatformSeatFrame({ app, seat, title, style, lineHeld = false, o
         value?: unknown; name?: unknown; file?: unknown; asked?: unknown; ends?: unknown; account?: unknown; app?: unknown; held?: unknown };
       if (typeof message !== "object" || message === null || message.leafen !== "seat") return;
       if (message.type === "ready") {
-        ready.current = true;
-        reveal.opened();
+        onReady();
+        setReadyAt(performance.now());
         setLine(0);
         const session = message.signIn === true ? loadSession() : null;
         say("context", { ...told(), ...(session ? { session } : {}) });
@@ -291,13 +293,18 @@ export function PlatformSeatFrame({ app, seat, title, style, lineHeld = false, o
   const given = style?.height;
   const shown = typeof given === "number" && !asked && !lineHeld && line > 0 ? { ...style, height: given + line } : style;
   return (
-    <div ref={boxRef} style={drawn ? shown : { ...shown, position: "relative" }} data-platform-seat={seat} data-platform-app={app.id}>
+    <div ref={boxRef} style={drawn && !away ? shown : { position: "relative", ...shown }} data-platform-seat={seat} data-platform-app={app.id}>
       {stopped ? <AppFrameStopped why="tookKeys" onReopen={() => { ready.current = false; setStopped(false); }} /> : open ? (
-        <iframe ref={frameRef} className={styles.frame} style={{ height: "100%" }} title={title} referrerPolicy="same-origin"
-          src={serverPath(`/a/${app.slug}/_/place/${seat}`)} data-platform-seat-frame={seat}
-          data-work-frame={context.place === "propertyEditor" ? "" : undefined} onLoad={reveal.loaded} />
+        <iframe key={turn} ref={frameRef} className={styles.frame} style={{ height: "100%" }} title={title} referrerPolicy="same-origin"
+          src={address} data-platform-seat-frame={seat}
+          data-work-frame={context.place === "propertyEditor" ? "" : undefined} onLoad={onLoad} />
       ) : null}
-      {drawn ? null : <AppWaitingLine since={Number.NEGATIVE_INFINITY} label={opening} className={styles.opening} over />}
+      {away ? (
+        <div className={`${styles.state} ${styles.away}`} role="status" data-app-place-state="unreachable">
+          <span>{t("appHost.unreachable")}</span>
+          <button type="button" className={styles.action} onClick={again} data-app-place-retry>{t("appHost.retry")}</button>
+        </div>
+      ) : drawn ? null : <AppWaitingLine since={Number.NEGATIVE_INFINITY} label={opening} className={styles.opening} over />}
     </div>
   );
 }

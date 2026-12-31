@@ -155,5 +155,7 @@ func nativeOperationAppAnswer(result nativeOperationResult) any {
 		Bytes       int    `json:"bytes,omitempty"`
 		Filename    string `json:"filename,omitempty"`
 		Note        string `json:"note,omitempty"`
-	}{result.Status, result.Body, result.Text, result.BodyBase64, result.ContentType, result.Bytes, result.Filename, result.Note}
+		// LeftOut is what of its change was written another way (app_pictures_outside.go).
+		LeftOut json.RawMessage `json:"leftOut,omitempty"`
+	}{result.Status, result.Body, result.Text, result.BodyBase64, result.ContentType, result.Bytes, result.Filename, result.Note, result.leftOut}
 }

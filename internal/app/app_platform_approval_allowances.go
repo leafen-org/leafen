@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -28,8 +29,8 @@ import (
 const (
 	appApprovalAllowanceDuration = time.Hour
 	appApprovalChannelScreen     = "screen"
-	appApprovalFieldsMax         = 20
 	appApprovalValueRunes        = 500
+	appApprovalListRunes         = 4000
 )
 
 // appApprovalFields reads an action's input for the person deciding.
@@ -70,9 +71,7 @@ func appApprovalFields(app core.App, installID string, action appManifestAction,
 		}
 		field := appApprovalFieldValue(app, value, tenancy, appWorkspaceID, personID)
 		field.Label, field.Labels = label, appTextOrEmpty(action.InputLabels[key])
-		if fields = append(fields, field); len(fields) == appApprovalFieldsMax {
-			break
-		}
+		fields = append(fields, field)
 	}
 	return fields
 }
@@ -105,14 +104,18 @@ func appApprovalFieldValue(app core.App, value any, tenancy, appWorkspaceID, per
 			}
 			parts = append(parts, part.Value)
 		}
-		return appApprovalFieldWire{Kind: "list", Value: appApprovalShort(strings.Join(parts, ", "))}
+		return appApprovalFieldWire{Kind: "list", Value: appApprovalCut(strings.Join(parts, ", "), appApprovalListRunes)}
 	}
 	return appApprovalFieldWire{Kind: "data", Value: appApprovalJSON(value)}
 }
 
-func appApprovalShort(text string) string {
-	if runes := []rune(text); len(runes) > appApprovalValueRunes {
-		return string(runes[:appApprovalValueRunes]) + "…"
+func appApprovalShort(text string) string { return appApprovalCut(text, appApprovalValueRunes) }
+
+// appApprovalCut is a value no longer than so many letters, or its beginning
+// with every address the rest has (saidButPlaces): a yes is to all of it.
+func appApprovalCut(text string, most int) string {
+	if utf8.RuneCountInString(text) > most {
+		return saidButPlaces(text, most)
 	}
 	return text
 }
@@ -271,7 +274,7 @@ func loadAppApprovals(app core.App, install storedAppInstall, manifest appManife
 		Decided    int64  `db:"decided_at"`
 	}
 	rows := []approvalRow{}
-	if err := app.DB().NewQuery(`SELECT approval.[[id]], approval.[[action]], COALESCE(NULLIF(person.[[name]], ''), person.[[email]], '') AS [[person]],
+	if err := app.DB().NewQuery(`SELECT approval.[[id]], approval.[[action]], COALESCE(` + accountNameOrEmailSQL("person") + `, '') AS [[person]],
 			COALESCE(connection.[[client_name]], '') AS [[connection]], approval.[[status]], approval.[[for_hour]], approval.[[created]],
 			approval.[[expires_at]], approval.[[decided_at]]
 		FROM {{leafen_action_approvals}} approval
@@ -304,7 +307,7 @@ func loadAppAllowances(app core.App, install storedAppInstall, manifest appManif
 		Connection string `db:"connection"`
 		Expires    int64  `db:"expires_at"`
 	}{}
-	if err := app.DB().NewQuery(`SELECT allowance.[[action]], COALESCE(NULLIF(person.[[name]], ''), person.[[email]], '') AS [[person]],
+	if err := app.DB().NewQuery(`SELECT allowance.[[action]], COALESCE(` + accountNameOrEmailSQL("person") + `, '') AS [[person]],
 			COALESCE(connection.[[client_name]], '') AS [[connection]], allowance.[[expires_at]]
 		FROM {{leafen_app_approval_allowances}} allowance
 		LEFT JOIN {{users}} person ON person.[[id]] = allowance.[[person_id]]

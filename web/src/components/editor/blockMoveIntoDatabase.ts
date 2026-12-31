@@ -17,6 +17,7 @@ import type { Bootstrap, Page } from "@/types";
 import { askMovedOffCaret, landMovedOffCaret, type MovedOffCaret } from "./blockMoveCaret";
 import { blockPlaces, blocksDrawn, showBlocksBack, showBlocksGone } from "./blockMoveHistory";
 import { editorBlockChildren, editorDescendantIds } from "./editorBlockIndex";
+import { plainTitleOf } from "@/lib/closedMentions";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import type { CaretLanding } from "./focus";
 import { carryGraphChanges } from "./graphChangesCarried";
@@ -396,7 +397,7 @@ export async function moveBlocksIntoDatabase(
     if (!page || !options.notice) return;
     const place = pageNamesNow.title(database);
     const message = page.title.trim()
-      ? i18next.t("moveToDialog:toast.movedTo", { title: page.title, place })
+      ? i18next.t("moveToDialog:toast.movedTo", { title: plainTitleOf(page), place })
       : i18next.t("moveToDialog:toast.movedCountTo", { count: 1, place });
     // Pressed before the server moved it, "실행 취소" waits for it.
     dismiss = options.notice(message, page.id, () => void moving.then(() => step(false), () => false).then((done) => {

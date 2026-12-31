@@ -11,6 +11,7 @@
   "codeTitle": "Diesen Wiederherstellungscode aufbewahren",
   "codeLoading": "Wiederherstellungscode wird erstellt …",
   "codeKept": "Ich habe diesen Code an einem anderen Ort als auf diesem Server gespeichert",
+  "codeRemade": "Der Wiederherstellungscode wurde inzwischen an anderer Stelle geändert, daher wurde ein neuer erstellt. Wirf den Code weg, den du vorher gesehen hast, und bewahre den jetzt angezeigten auf.",
   "show": "Anzeigen",
   "showNote": "Es wird dir nur dieses eine Mal angezeigt. Dein Agent sieht es nie.",
   "ended": "Dieser Schritt ist beendet. Bitte deinen Agenten, ihn erneut vorzubereiten.",

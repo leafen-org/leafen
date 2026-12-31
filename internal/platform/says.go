@@ -130,10 +130,11 @@ func filled(word string, values map[string]any) string {
 }
 
 // said are the parts of the words an app says by their name — a mail's
-// subject and text — in a language, and the language they are in. fixed are
-// the parts no value may fill: a language whose word has a place there reads
-// English, which the package was checked for.
-func (service *Service) said(ctx context.Context, app *installed, tag string, asked saidAsked, fixed string, parts ...string) (map[string]string, string, error) {
+// subject and text — in a language, and the language they are in, with the
+// dates in them as reader has theirs. fixed are the parts no value may fill: a
+// language whose word has a place there reads English, which the package was
+// checked for.
+func (service *Service) said(ctx context.Context, app *installed, tag string, reader dateReader, asked saidAsked, fixed string, parts ...string) (map[string]string, string, error) {
 	own, held, err := service.localeIn(ctx, app, tag)
 	if err != nil {
 		return nil, "", err
@@ -145,13 +146,13 @@ func (service *Service) said(ctx context.Context, app *installed, tag string, as
 	in, words := "en", map[string]string{}
 	for _, part := range parts {
 		name := asked.Say + "." + part
-		word, found := "", false
+		word, found, spoken := "", false, "en"
 		if held {
 			if word, found = own.word(name, asked.Values); found && part == fixed && valuePlace.MatchString(word) {
 				found = false
 			}
 			if found {
-				in = own.language
+				in, spoken = own.language, own.language
 			}
 		}
 		if !found {
@@ -169,7 +170,8 @@ func (service *Service) said(ctx context.Context, app *installed, tag string, as
 			words[part] = word
 			continue
 		}
-		words[part] = filled(word, asked.Values)
+		// A date is in the language of the words it stands in.
+		words[part] = filled(word, dated(asked.Values, reader, spoken, part == "subject" || part == "title"))
 	}
 	return words, in, nil
 }

@@ -199,6 +199,12 @@ func updateAccountProfile(event *core.RequestEvent) error {
 		return accountProfileInternalError(event, err)
 	}
 
+	if sent.DisplayName != nil && input.DisplayName != actor.GetString("name") || input.Avatar != "" && input.Avatar != actor.GetString("profile_avatar") {
+		if held, err := heldBeforeNaming(event, actor.Id); held {
+			return err
+		}
+	}
+
 	response := accountProfileMutationResponse{}
 	err = event.App.RunInTransaction(func(txApp core.App) error {
 		receipt, err := readAccountProfileReceipt(txApp, actor.Id, input.RequestID)

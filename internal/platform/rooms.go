@@ -176,7 +176,8 @@ func (service *Service) serveRoom(response http.ResponseWriter, request *http.Re
 			return approoms.Limits{}, fmt.Errorf("%w: the app has no rooms now", approoms.ErrRefused)
 		}
 		if grant.Guest() {
-			if !service.visitStands(request.Context(), app, grant.GuestLink) || grant.Open && !service.opensByAddress(request.Context(), app) {
+			if !service.visitStands(request.Context(), app, grant.GuestLink) || !service.siteStands(request.Context(), app, grant.Site) ||
+				grant.Open && !service.opensByAddress(request.Context(), app) {
 				return approoms.Limits{}, fmt.Errorf("%w: the guest's visit doesn't stand now", approoms.ErrRefused)
 			}
 		} else {

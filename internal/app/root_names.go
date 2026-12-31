@@ -27,7 +27,7 @@ import (
 // fails where they open at a word that isn't here.
 var screenRootNames = []string{"account", "admin", "app-guest", "apps", "auth", "connect", "database", "developers", "device", "form",
 	"home", "join", "library", "login", "my-tasks", "p", "pages", "people", "reset-password", "server", "settings", "setup", "share",
-	"sign-out-request", "signup", "site", "trash", "verify-email", "view", "workspace"}
+	"sign-out-request", "signup", "site", "take", "trash", "verify-email", "view", "workspace"}
 
 // heldRootNames are words no app is given though nothing may answer there yet:
 // what Leafen's own parts are called, and what a later one is likely to be.

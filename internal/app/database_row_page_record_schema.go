@@ -66,7 +66,10 @@ func databaseRowPageContainer(app core.App, rowPage *core.Record) (string, error
 		if errors.Is(err, sql.ErrNoRows) || err == nil && containerID == "" {
 			return "", permissionDenied()
 		}
-		return containerID, err
+		if err != nil {
+			return "", err
+		}
+		return databaseReadPage(app, key.sourceID, containerID)
 	})
 }
 

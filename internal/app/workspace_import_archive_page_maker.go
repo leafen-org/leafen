@@ -64,14 +64,15 @@ func workspaceImportArchiveKeptAuthorsOf(db workspaceImportArchiveQueryer, creat
 }
 
 // workspaceImportArchiveAuthorsOf is who made and last changed a page here,
-// by the people the archive names; none for people a move didn't name.
+// by the people the archive names (workspaceImportArchiveWriter); none for
+// the importer.
 func workspaceImportArchiveAuthorsOf(db workspaceImportArchiveQueryer, createdBy, editedBy string) (workspaceImportArchiveAuthors, error) {
 	authors := workspaceImportArchiveAuthors{}
 	for _, part := range []struct {
 		source           string
 		account, standIn *string
 	}{{createdBy, &authors.CreatedBy, &authors.MadeBy}, {editedBy, &authors.EditedBy, &authors.EditedStandIn}} {
-		person, standIn, known, err := workspaceImportArchivePerson(db, part.source)
+		person, standIn, known, err := workspaceImportArchiveWriter(db, part.source)
 		if err != nil {
 			return workspaceImportArchiveAuthors{}, err
 		}

@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "Nie udało się uruchomić przycisku",
   "buttonExecutionPropertyClosed": "Ten przycisk używa właściwości, której nie możesz zobaczyć lub zmienić, więc nie zadziałał. Poproś kogoś z pełnym dostępem do bazy danych o przyznanie Ci dostępu do tej właściwości.",
   "buttonExecutionRefused": "Ta właściwość przycisku ma akcję, której nie można uruchomić. Sprawdź ją w oknie Edytuj właściwość.",
+  "buttonExecutionRulesAgain": "Ten przycisk nie został uruchomiony: właściwość używana w jego filtrze zmieniła typ. Wybierz filtr ponownie w oknie Edytuj właściwość tego przycisku.",
   "buttonExecutionTargetMissing": "Baza danych lub strona, do której prowadzi akcja tej właściwości przycisku, nie jest już dostępna. Wybierz ją ponownie w oknie Edytuj właściwość.",
   "calendarWeekdays": {
     "sun": "Nd",
@@ -215,7 +216,6 @@
       "sentDone_other": "Wysłano {{count}} razy · zakończono"
     },
     "acknowledgedBy": "Potwierdzenie: {{name}} · {{at}}",
-    "someone": "Ktoś",
     "acknowledge": "Potwierdź",
     "acknowledgeFailed": "Nie udało się potwierdzić. Spróbuj ponownie."
   },
@@ -246,7 +246,6 @@
   "linkPage": "Połącz stronę",
   "unlinkPage": "Odłącz stronę",
   "movePage": "Przeciągnij, aby zmienić kolejność",
-  "buttonUndoFailed": "Nie udało się tego cofnąć",
   "linkExisting": "Połącz istniejącą stronę",
   "addNewPage": "Dodaj nową stronę",
   "newRelatedPage": "Utwórz nową powiązaną stronę",

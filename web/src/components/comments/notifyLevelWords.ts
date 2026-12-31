@@ -21,3 +21,9 @@ export function notifyLevelHintKey(level: DatabaseRowNotificationLevel) {
   return level === "all_updates" ? "rowMenu:notify.allUpdatesHint"
     : level === "important_updates" ? "rowMenu:notify.importantUpdatesHint" : undefined;
 }
+
+/** What a page's or a row's ⋯ menu says once a level is chosen there, the menu closed: what it now sends. */
+export function notifyLevelChosenKey(level: DatabaseRowNotificationLevel) {
+  return level === "all_updates" ? "rowMenu:toast.subscribedAllUpdates" : level === "all_comments" ? "rowMenu:toast.subscribedAllComments"
+    : level === "important_updates" ? "rowMenu:toast.subscribedImportantUpdates" : "rowMenu:toast.subscribedRepliesAndMentions";
+}

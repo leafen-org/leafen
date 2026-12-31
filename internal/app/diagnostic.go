@@ -328,6 +328,10 @@ func writeAPIErrorWithReference(
 	cause error,
 	sourcePosition string,
 ) error {
+	// An agent's call stopped where it would have sent outside asks its person instead (mcp_outside_words.go).
+	if asked, err := answerGoesOutside(event); asked {
+		return err
+	}
 	// A request its client gave up on failed because the client left (a
 	// newer read of the page list retires the one under way): the request
 	// log keeps it as the client's, 499 as proxies write it, not as a server
@@ -368,6 +372,8 @@ func writeAPIErrorWithReference(
 	body.Reason, body.Cause = apiErrorBecauseSaid(event)
 	// A service that keeps an account names itself, with what it says (service_account_deletion.go).
 	body.Keeping = refusalKeeping(cause)
+	// What is on another server now names where (form_moved.go).
+	body.MovedTo = refusalMovedTo(cause)
 	return event.JSON(status, errorResponse{Error: body})
 }
 

@@ -1,3 +1,4 @@
+import type { AccountSettingsSection } from "@/components/account/AccountSettingsPage";
 import type { ImportDestination, ImportSource } from "@/components/import/ImportDialog";
 import { PAGES_PATH, routeInfoFromPath } from "@/lib/router";
 import { rootPagesPath } from "@/lib/pagesAddressSpace.mjs";
@@ -19,16 +20,6 @@ import {
 // (components/serverAdmin).
 
 export type ServerSettingsSection = ServerAdminSection;
-
-/**
- * The sections that are Leafen's own: the server's line, the
- * account's other servers and the enterprise controls. Their names, Leafen's
- * own words in many languages, are read whole: one longer than the list goes
- * on to a second line; the other
- * items are cut, with nothing on
- * hover.
- */
-export const LEAFEN_OWN_SETTINGS_SECTIONS: ReadonlySet<string> = new Set([SERVER_ADMIN_LINE, "servers", "enterprise"]);
 
 const ACCOUNT_AND_WORKSPACE_SECTIONS = [
   "account", "preferences", "notifications", "servers",
@@ -67,12 +58,26 @@ export type SettingsWindowState = {
   importPlace?: ImportDestination;
   /** Import opens at this source, as a new workspace's "리펜에서" asks. */
   importSource?: ImportSource;
+  /** Import opens at this tool's card ("<app id>:<key>") with its window over it, or at an app's cards ("<app id>"), as the app's own page asks. */
+  importTool?: string;
+  /** Import opens over it the window of what was imported by a link, by the import's ID, as the notice that it is done asks. */
+  importedByLink?: string;
   /**
    * Notion's window was asked for by an agent (its `import_screen` link, `leafen setup notion`): it opens at the token;
    * or it comes back at the token's step from Notion's token page, the way it was come to (notionTokenStepReturn.ts).
    */
   importArrival?: "agent" | "token" | "direct";
+  /** The account's email page, over the account's section. */
+  email?: boolean;
+  /** The step of the tab's history a phone's screen is on: how many from the page, and where the screen was left (settingsSteps.ts). */
+  step?: { depth: number; place?: SettingsPlace };
 };
+
+/** Where a phone's screen was left: how far under its top the part last begun was, or its scroll where it has no part. */
+export type SettingsPlace = { part?: string; at: number };
+
+/** The person's own sections, which a phone lays on one long screen (SettingsPhoneScreen.tsx). */
+export const PHONE_SETTINGS_SECTIONS: readonly AccountSettingsSection[] = ["account", "preferences", "notifications", "servers"];
 
 /**
  * The parts of 조직 a person sees: those of the organization's settings
@@ -180,9 +185,12 @@ function sectionsShown(access: SettingsAccess): SettingsSection[] {
     // 요청 and 애널리틱스 are no member's.
     sections.push(
       "general", ...(access.touchList || !access.canManage ? [] : ["requests" as const]), "people",
-      ...(access.canManage ? ["sidebar" as const, "analytics" as const] : []),
+      ...(access.canManage ? ["sidebar" as const] : []),
+      // An analytics viewer sees the analytics of the workspaces they are in, and a billing admin the organization's
+      // usage, as their roles say.
+      ...(access.canManage || access.organizationParts?.analytics ? ["analytics" as const] : []),
       ...(access.canUseImports ? ["import" as const] : []),
-      ...(access.canManage ? ["usage" as const] : []),
+      ...(access.canManage || access.organizationBilling ? ["usage" as const] : []),
       ...(access.restricted ? [] : ["integrations" as const]), "connections", "verified-pages", "public-pages",
       ...(access.touchList ? [] : ["emoji" as const]), ...(access.restricted ? [] : ["developer" as const]),
       ...(access.canManage ? ["teamspaces" as const] : []),
@@ -223,7 +231,8 @@ export function visibleSettingsSection(section: SettingsSection, access: Setting
   const pending = (access.workspacePending === true && workspaceSection)
     || (access.workspace && (
       (access.canViewEnterprise === null && (section === "sharing-security" || section === "identity" || section === "enterprise"))
-      || (access.canReadOrganization === null && section === "organization")
+      // An admin role shows 분석 and 사용량 too, which wait for it as 조직 does.
+      || (access.canReadOrganization === null && !access.guest && (section === "organization" || section === "analytics" || section === "usage"))
     ));
   if (pending) return section;
   return access.workspace && workspaceSection ? "general" : "account";
@@ -318,7 +327,11 @@ export function legacySettingsAddress(path: string, search: string): {
     const via = params.get("via");
     const importArrival = via === "agent" || via === "token" || via === "direct" ? { importArrival: via } : {};
     const importSource = section === "import" && params.get("source") === "notion" ? { importSource: "notion" as const, ...importArrival } : {};
-    return { state: { section, invite: section === "people" && params.has("invite"), ...importSource, ...namedPart(named ?? requested), ...settingsPart(params) },
+    const tool = params.get("tool") ?? "";
+    const importTool = section === "import" && /^[a-z0-9.-]+(?::[a-z0-9-]+)?$/u.test(tool) ? { importTool: tool } : {};
+    const byLink = params.get("bring") ?? "";
+    const importedByLink = section === "import" && /^[a-z0-9-]{1,64}$/iu.test(byLink) ? { importedByLink: byLink } : {};
+    return { state: { section, invite: section === "people" && params.has("invite"), ...importSource, ...importTool, ...importedByLink, ...namedPart(named ?? requested), ...settingsPart(params) },
       returnTo: returnAddress(params.get("from")) };
   }
   // /account is the account's own page, every app's (components/account/AccountPage.tsx), not this window.

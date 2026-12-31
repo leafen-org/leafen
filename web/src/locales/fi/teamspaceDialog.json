@@ -234,9 +234,32 @@
     "inviteLinkLoadFailed": "Kutsulinkin lataaminen epäonnistui.",
     "inviteLinkChangeFailed": "Kutsulinkin muuttaminen epäonnistui. Yritä uudelleen."
   },
+  "archivedAsk": {
+    "card_one": "Avataanko {{count}} arkistoitu tiimitila uudelleen työtilalle?",
+    "card_other": "Avataanko {{count}} arkistoitua tiimitilaa uudelleen työtilalle?",
+    "cardBody": "Sivut ovat nyt suljettuina työtilalta. Valitse, avataanko ne uudelleen vai pysyvätkö ne suljettuina.",
+    "title": "Avataanko arkistoidut tiimitilat uudelleen työtilalle?",
+    "body": "Kun nyt arkistoit tiimitilan, sen sivut pysyvät avoinna työtilalle. Alla olevat tiimitilat arkistoitiin ennen tätä muutosta, ja vain niissä olevat ihmiset voivat avata niiden sivut. Ne pysyvät suljettuina työtilalta, ellet päätä avata niitä.",
+    "gives": {
+      "view": "Jos se avataan, kaikki työtilan jäsenet voivat tarkastella sivuja",
+      "comment": "Jos se avataan, kaikki työtilan jäsenet voivat tarkastella ja kommentoida sivuja",
+      "edit": "Jos se avataan, kaikki työtilan jäsenet voivat muokata sivuja",
+      "full_access": "Jos se avataan, kaikilla työtilan jäsenillä on täydet käyttöoikeudet sivuihin"
+    },
+    "open": "Avaa uudelleen",
+    "openNamed": "Avaa tiimitila {{name}} uudelleen",
+    "keepShut": "Älä avaa",
+    "keepShutNamed": "Älä avaa tiimitilaa {{name}}",
+    "keepAllShut": "Älä avaa yhtäkään",
+    "later": "Myöhemmin",
+    "opened": "Tiimitilan {{name}} sivut ovat taas avoinna työtilalle.",
+    "keptShut": "Tiimitila {{name}} pysyy suljettuna työtilalta.",
+    "keptAllShut_one": "{{count}} tiimitila pysyy suljettuna työtilalta.",
+    "keptAllShut_other": "{{count}} tiimitilaa pysyy suljettuina työtilalta."
+  },
   "archiveConfirm": {
     "title": "Arkistoidaanko tämä tiimitila?",
-    "body": "Kaikki jäsenet menettävät käyttöoikeuden ja tiimitila katoaa heidän sivuvalikoistaan. Jatka kirjoittamalla sen nimi.",
+    "body": "Tiimitila katoaa kaikkien jäsenten sivuvalikosta. Ne, jotka voivat nyt avata sen sivut, voivat avata ne edelleen linkistä tai haun kautta. Jatka kirjoittamalla tiimitilan nimi.",
     "nameLabel": "Tiimitilan nimi",
     "mismatch": "Jatka kirjoittamalla ”{{name}}”",
     "confirm": "Arkistoi tiimitila"

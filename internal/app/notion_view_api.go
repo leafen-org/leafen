@@ -43,11 +43,11 @@ type notionViewLocation struct {
 // notionViewTabSelect reads the views of a workspace's databases, a feed's
 // too: the API lists one as any other and refuses to read or change it
 // (openNotionView).
-const notionViewTabSelect = `
-	SELECT [[view]].[[id]], [[view]].[[owner]], [[view]].[[workspace_id]], [[view]].[[page_id]],
+var notionViewTabSelect = `
+	SELECT [[view]].[[id]], [[view]].[[owner]], [[view]].[[workspace_id]], ` + databaseViewReadPageSQL("[[view]]") + ` AS [[page_id]],
 		[[view]].[[data_source_id]], [[view]].[[container_id]] AS [[own_container_id]],
 		[[membership]].[[container_id]], [[container]].[[kind]] AS [[container_kind]],
-		[[source]].[[page_id]] AS [[source_page_id]], [[view]].[[type]], [[view]].[[name]],
+		` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + ` AS [[source_page_id]], [[view]].[[type]], [[view]].[[name]],
 		[[view]].[[position]], [[membership]].[[position]] AS [[tab_position]], [[view]].[[config]],
 		[[view]].[[created]], [[view]].[[updated]], [[view]].[[created_by]], [[view]].[[last_edited_by]]
 	FROM {{leafen_database_views}} AS [[view]]
@@ -157,6 +157,11 @@ func openNotionView(
 // notionViewScopeProperties loads the properties of a source that a view may
 // name, in their order.
 func notionViewScopeProperties(app core.App, dataSourceID, pageID string) ([]notionViewProperty, error) {
+	params := dbx.Params{"dataSourceId": dataSourceID, "pageId": pageID}
+	pages, err := databasePartPagesSQL(app, params, "pageId")
+	if err != nil {
+		return nil, err
+	}
 	rows := []struct {
 		ID     string `db:"id"`
 		Name   string `db:"name"`
@@ -165,10 +170,10 @@ func notionViewScopeProperties(app core.App, dataSourceID, pageID string) ([]not
 	}{}
 	if err := app.DB().NewQuery(`
 		SELECT [[id]], [[name]], [[type]], [[config]] FROM {{leafen_database_properties}}
-		WHERE [[data_source_id]] = {:dataSourceId} AND [[page_id]] = {:pageId}
+		WHERE [[data_source_id]] = {:dataSourceId} AND [[page_id]] IN (` + pages + `)
 			AND ` + databasePropertyNotTrashedSQL("[[id]]") + `
 		ORDER BY [[position]], [[id]]
-	`).Bind(dbx.Params{"dataSourceId": dataSourceID, "pageId": pageID}).All(&rows); err != nil {
+	`).Bind(params).All(&rows); err != nil {
 		return nil, err
 	}
 	properties := make([]notionViewProperty, 0, len(rows))
@@ -179,13 +184,13 @@ func notionViewScopeProperties(app core.App, dataSourceID, pageID string) ([]not
 			continue
 		}
 		options, groups := notionViewPropertyOptions(nativeType, row.Config)
-		rolledType, rolledOptions := notionViewRolledType(app, nativeType, row.Config)
+		rolledType, rolledID, rolledOptions, rolledGroups := notionViewRolledType(app, nativeType, row.Config)
 		properties = append(properties, notionViewProperty{
 			ID: row.ID, Name: row.Name, NativeType: nativeType, VerificationOwner: databaseViewRawConfigOwner(nativeType, row.Config),
 			OfficialType: notionDatabaseRowPageOfficialPropertyType(nativeType),
-			RolledType:   rolledType, RolledOptions: rolledOptions,
+			RolledType:   rolledType, RolledID: rolledID, RolledOptions: rolledOptions, RolledGroups: rolledGroups,
 			RollupResult: notionViewRollupResult(nativeType, row.Config),
-			Options:      options, Groups: groups,
+			Options:      options, Groups: groups, Gone: notionViewGoneOptions(row.Config), Config: row.Config,
 		})
 		expressions = append(expressions, notionViewFormulaExpression(nativeType, row.Config))
 	}
@@ -193,16 +198,25 @@ func notionViewScopeProperties(app core.App, dataSourceID, pageID string) ([]not
 	return properties, nil
 }
 
-// notionViewFormulaExpression is a formula's expression, "" for any other.
+// notionViewFormulaExpression is a formula's expression, "" for any other. A
+// name typed into it that told of no property names none in it: the kind of
+// what the formula gives would tell of one (formula_typed_names.go).
 func notionViewFormulaExpression(nativeType, rawConfig string) string {
 	config, err := decodeDatabaseComputedConfig(rawConfig)
 	if nativeType != graphValueTypeFormula || err != nil {
 		return ""
 	}
-	if config.Formula != "" {
-		return config.Formula
+	expression := firstNonempty(config.Formula, config.Expression)
+	typed := storedFormulaTypedNames(rawConfig)
+	if len(typed) == 0 {
+		return expression
 	}
-	return config.Expression
+	return formulaReadsRenamed(expression, func(call databaseFormulaPropCall) string {
+		if typed[call.Name] != "" {
+			return "\x00" + call.Name
+		}
+		return call.Name
+	})
 }
 
 // notionViewFormulaResults sets each formula's result kind from its
@@ -242,35 +256,6 @@ func notionViewFormulaResults(properties []notionViewProperty, expressions []str
 			properties[index].FormulaResult = notionViewFormulaKnownKind(result(index))
 		}
 	}
-}
-
-// notionViewRolledType is the official type of the property a rollup rolls
-// up, when it shows the related values themselves or counts them per group,
-// with that property's options; "" for any other, and for one over a
-// rollup, whose values Leafen can't compare one by one.
-func notionViewRolledType(app core.App, nativeType, rawConfig string) (string, []notionViewOption) {
-	if nativeType != graphValueTypeRollup {
-		return "", nil
-	}
-	config, err := decodeDatabaseComputedConfig(rawConfig)
-	if err != nil || !databaseRollupKeepsLeaves(config.rollupCalculation()) {
-		return "", nil
-	}
-	_, targetID, _ := config.rollupFields()
-	target := struct {
-		Type   string `db:"type"`
-		Config string `db:"config"`
-	}{}
-	if targetID == "" || app.DB().NewQuery(`SELECT [[type]], [[config]] FROM {{leafen_database_properties}} WHERE [[id]] = {:id} LIMIT 1`). // dropped read: a label only; unread, the view's own type is told
-																		Bind(dbx.Params{"id": targetID}).One(&target) != nil {
-		return "", nil
-	}
-	targetType := normalizeNotionDatabaseRowPagePropertyType(target.Type)
-	if targetType == graphValueTypeRollup {
-		return "", nil
-	}
-	options, _ := notionViewPropertyOptions(targetType, target.Config)
-	return notionDatabaseRowPageOfficialPropertyType(targetType), options
 }
 
 // notionViewFilterScopeFor loads the source properties a view filter names.
@@ -337,8 +322,14 @@ func notionViewReference(app core.App, location notionViewLocation, full bool, r
 	if err != nil {
 		return nil, err
 	}
+	scope.statusGroups = notionAPIReadingOf(request).StatusGroups
 	config, settings := notionViewConfig{}, map[string]any{}
-	if json.Unmarshal([]byte(location.Config), &config) != nil || json.Unmarshal([]byte(location.Config), &settings) != nil {
+	kept, _, err := newSettingsSight(app, readerID).rawViewConfig(location.DataSourceID, json.RawMessage(location.Config))
+	if err != nil {
+		return nil, err
+	}
+	// The scope leaves out what its filters and sorts name that is closed.
+	if json.Unmarshal([]byte(location.Config), &config) != nil || json.Unmarshal(kept, &settings) != nil {
 		return nil, errNotionDatabaseRowPageProjectionInvalid
 	}
 	origin, err := outwardServerOrigin(request)

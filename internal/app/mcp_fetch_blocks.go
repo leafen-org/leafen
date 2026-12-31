@@ -104,12 +104,13 @@ func mcpPageBlockList(ctx context.Context, app core.App, pageID, cursor string) 
 	if err != nil {
 		return nil, "", failedBecause(errMCPToolFailed, err)
 	}
+	closed := mcpReaderCloses(app, authority)
 	listed := make([]notionMCPFetchedBlock, 0, end-start)
 	for _, index := range order[start:end] {
 		row := rows[index]
 		text := names[row.ID].name
 		if !graphBlockWordless(row.Type) && !mcpFetchedBlockStandsFor(row.Type) {
-			_, text = rowPageBlockTextAsItStands(document, row.ID, false)
+			text = mcpBlockWords(closed, document, row.ID)
 		}
 		if utf8.RuneCountInString(text) > mcpFetchedBlockTextRunes {
 			text = string([]rune(text)[:mcpFetchedBlockTextRunes]) + "…"

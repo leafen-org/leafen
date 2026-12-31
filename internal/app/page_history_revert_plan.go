@@ -12,7 +12,7 @@ import (
 // Reverting changes takes each block and page field that the reverted
 // versions changed back to how it was before them, while the changes others
 // made stay: a block or field someone else changed afterwards is kept as it
-// is, and the revert names it. The history is replayed from the first
+// is, and the revert names it (page_history_revert_spans.go). The history is replayed from the first
 // reverted version, so what each version changed is read from the states
 // themselves, whatever kind of change made it. A database's rows are taken
 // back the same way (page_history_revert_rows.go), and a database page's own
@@ -23,6 +23,7 @@ const (
 	pageHistoryRevertChangedLater    = "changedLater"
 	pageHistoryRevertHoldsLaterBlock = "holdsLaterBlocks"
 	pageHistoryRevertDatabase        = "database"
+	pageHistoryRevertNotAllowed      = "notAllowed"
 )
 
 var errPageHistoryRevertTooFar = errors.New(errorCodePageHistoryRevertTooFar)
@@ -53,9 +54,14 @@ type pageHistoryRevertPlan struct {
 	// property, as they were (revertDatabaseRowPageValues).
 	RowValues map[string]json.RawMessage
 	Page      pageHistoryPageState
-	// Rows are the database rows to take back, by ID.
+	// Rows are the database rows to take back, by ID, and with which
+	// versions, of any page, are the reverted ones (pageHistoryRevertPicked).
 	Rows map[string]*pageHistoryRevertRow
-	Kept []pageHistoryRevertKept
+	with func(storedPageHistoryVersion) bool
+	// items are the only ones to take back, where the revert names some
+	// (page_history_revert_items.go).
+	items map[string]bool
+	Kept  []pageHistoryRevertKept
 	// Views are the views each linked database's block owned before the
 	// reverted changes took it away, and Linked the linked databases' blocks
 	// the revert brings back or takes away as blocks, with their views
@@ -89,15 +95,18 @@ func pageHistoryRevertFields(page pageHistoryPageState) (map[string]json.RawMess
 	return fields, nil
 }
 
-// planPageHistoryRevert plans taking back the changes of the versions
-// reverts picks, from the version at from through the latest, frontier.
-func planPageHistoryRevert(
-	app core.App, pageID string, from, frontier int, reverts func(storedPageHistoryVersion) bool,
-) (pageHistoryRevertPlan, error) {
-	plan := pageHistoryRevertPlan{
+func newPageHistoryRevertPlan(picked pageHistoryRevertPicked) pageHistoryRevertPlan {
+	return pageHistoryRevertPlan{
 		Blocks: map[string]pageHistoryRevertBlock{}, Moved: map[string]bool{},
 		Fields: map[string]json.RawMessage{}, Views: map[string][]graphDatabaseView{},
+		Rows: map[string]*pageHistoryRevertRow{}, with: picked.with,
 	}
+}
+
+// planPageHistoryRevert plans taking back the changes of the versions
+// picked, through the latest, frontier.
+func planPageHistoryRevert(app core.App, pageID string, frontier int, picked pageHistoryRevertPicked) (pageHistoryRevertPlan, error) {
+	plan, from := newPageHistoryRevertPlan(picked), picked.from
 	if frontier-from+1 > pageHistoryMaxReplayEvents {
 		return plan, errPageHistoryRevertTooFar
 	}
@@ -147,14 +156,9 @@ func planPageHistoryRevert(
 	if err != nil {
 		return plan, err
 	}
-	// A thing (a block or a field) is open while the reverted versions were
-	// the last to change it; before holds its state from before them.
-	open := map[string]bool{}
-	touched := map[string]bool{}
-	beforeBlocks := map[string]pageHistoryRevertBlock{}
-	beforeFields := map[string]json.RawMessage{}
+	blocks := map[string]*pageHistoryRevertSpan[pageHistoryRevertBlock]{}
+	changedFields := map[string]*pageHistoryRevertSpan[json.RawMessage]{}
 	databases := map[string]bool{}
-	rows := map[string]*pageHistoryRevertRow{}
 	for index, version := range versions {
 		event := events[index]
 		if event.VersionCursor != version.VersionCursor {
@@ -163,7 +167,7 @@ func planPageHistoryRevert(
 		if index > 0 && !pageHistorySameWrite(versions[index-1], version) {
 			clear(writeBlocks)
 		}
-		reverted := version.VersionCursor >= from && reverts(version)
+		reverted := version.VersionCursor >= from && picked.here(version)
 		moved := map[string]bool{}
 		// The databases the event changes, as they were before it and after.
 		prior, changedDatabases := map[string]*pageHistoryDatabaseState{}, pageHistoryDatabaseChanges(nil)
@@ -186,7 +190,7 @@ func planPageHistoryRevert(
 					prior, changedDatabases = pageHistoryPriorDatabases(state, envelope.Databases), envelope.Databases
 				}
 				for _, row := range envelope.Rows {
-					notePageHistoryRevertRow(rows, row, reverted, version.CreatedAt)
+					notePageHistoryRevertRow(plan.Rows, row, reverted, version.CreatedAt)
 				}
 			}
 			if err := applyPageHistoryEvent(&state, event); err != nil {
@@ -212,17 +216,6 @@ func planPageHistoryRevert(
 		if err != nil {
 			return plan, err
 		}
-		changed := func(thing string, prior func()) {
-			if !reverted {
-				open[thing] = false
-				return
-			}
-			touched[thing] = true
-			if !open[thing] {
-				open[thing] = true
-				prior()
-			}
-		}
 		// A block the version moved counts though it reads the same.
 		listed := make(map[string]struct{}, len(changes))
 		for _, change := range changes {
@@ -243,11 +236,11 @@ func planPageHistoryRevert(
 				continue
 			}
 			at := writeBlocks[id]
-			changed("block:"+id, func() {
-				beforeBlocks[id] = pageHistoryWriteText(before, after, at)
+			notePageHistoryRevertSpan(blocks, id, reverted, moved[id], before, after, samePageHistoryRevertBlockState, func() pageHistoryRevertBlock {
 				if before.Present && pageHistoryLinkedBlock(before) {
 					plan.Views[id] = pageHistoryViewsOwnedBy(id, state.Databases, prior)
 				}
+				return pageHistoryWriteText(before, after, at)
 			})
 			if reverted && moved[id] {
 				plan.Moved[id] = true
@@ -255,10 +248,11 @@ func planPageHistoryRevert(
 		}
 		for name := range unionKeys(fields, nextFields) {
 			before, after := fields[name], nextFields[name]
-			if pageHistorySameJSON(string(before), string(after)) {
+			if samePageHistoryRevertField(before, after) {
 				continue
 			}
-			changed("field:"+name, func() { beforeFields[name] = before })
+			notePageHistoryRevertSpan(changedFields, name, reverted, false, before, after, samePageHistoryRevertField,
+				func() json.RawMessage { return before })
 		}
 		fields, plan.Page = nextFields, state.Page
 	}
@@ -266,41 +260,33 @@ func planPageHistoryRevert(
 	if len(versions) == 0 {
 		plan.Page = state.Page
 	}
-	things := make([]string, 0, len(touched))
-	for thing := range touched {
-		things = append(things, thing)
+	for _, id := range pageHistoryRevertSorted(blocks) {
+		if back, kept := blocks[id].takes(plan.Current[id], samePageHistoryRevertBlockState); back {
+			plan.Blocks[id] = blocks[id].before
+		} else if kept {
+			plan.Kept = append(plan.Kept, pageHistoryRevertKept{BlockID: id, Reason: pageHistoryRevertChangedLater})
+		}
 	}
-	sort.Strings(things)
-	for _, thing := range things {
-		kind, name := thing[:5], thing[6:]
-		switch {
-		case kind == "block" && open[thing]:
-			plan.Blocks[name] = beforeBlocks[name]
-		case kind == "block":
-			plan.Kept = append(plan.Kept, pageHistoryRevertKept{BlockID: name, Reason: pageHistoryRevertChangedLater})
-		case open[thing]:
-			plan.Fields[name] = beforeFields[name]
-		default:
+	for _, name := range pageHistoryRevertSorted(changedFields) {
+		if back, kept := changedFields[name].takes(fields[name], samePageHistoryRevertField); back {
+			plan.Fields[name] = changedFields[name].before
+		} else if kept {
 			plan.Kept = append(plan.Kept, pageHistoryRevertKept{Field: name, Reason: pageHistoryRevertChangedLater})
 		}
 	}
-	plan.Rows = map[string]*pageHistoryRevertRow{}
-	for id, row := range rows {
-		if row.open {
-			plan.Rows[id] = row
-		} else {
-			plan.Kept = append(plan.Kept, pageHistoryRevertKept{Field: id, Reason: pageHistoryRevertChangedLater})
-		}
-	}
-	sources := make([]string, 0, len(databases))
-	for sourceID := range databases {
-		sources = append(sources, sourceID)
-	}
-	sort.Strings(sources)
-	for _, sourceID := range sources {
+	for _, sourceID := range pageHistoryRevertSorted(databases) {
 		plan.Kept = append(plan.Kept, pageHistoryRevertKept{Field: sourceID, Reason: pageHistoryRevertDatabase})
 	}
 	return plan, nil
+}
+
+func pageHistoryRevertSorted[V any](things map[string]V) []string {
+	names := make([]string, 0, len(things))
+	for name := range things {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
 }
 
 func pageHistoryRevertBlockKey(parentID, blockType string, content, text []byte) string {

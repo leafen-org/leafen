@@ -3,6 +3,7 @@ import { LeafenApiError } from "@/apiTransport";
 import { clearLegacyPageMutations, countLegacyPageMutations } from "@/lib/nativePageMutationLegacy";
 import { localLockOnlineOnly } from "@/lib/localLock";
 import type { NativePageMutationBrowser } from "@/lib/nativePageMutationBrowser";
+import { countFilesToSend, forgetFilesToSend } from "@/lib/filesToSendStore";
 import { forgetYgoRecovery, listYgoRecoveryLocalEdits, listYgoRecoveryUnsentPages } from "@/lib/ygoRecoveryLog";
 import { forgetWrittenDownPageText, keepWrittenDownPageTexts, pageTextWrittenDown } from "@/lib/pageTextLeaving";
 import { forgetPageAccessWrittenDown } from "@/lib/pageAccessWrittenDown";
@@ -14,9 +15,12 @@ import { within } from "../../../shared-web/src/withinTime";
 import { diskWaitsFor } from "../../../shared-web/src/writtenHere";
 
 // What sign-out finds and removes on this device besides the outbox: page
-// text edited here that the server may not have yet, page changes from
-// before the outbox, a database template's changes kept here, and the
-// offline copies of the pages this account opened.
+// text edited here that the server may not have yet, the files put in a page
+// it doesn't have, page changes from before the outbox, a database template's
+// changes kept here, and the offline copies of the pages this account opened.
+
+/** What only this device holds of an account's changes: the pages with some, by ID, and how many other changes. */
+export type ChangesLeavingDevice = { pages: string[]; others: number };
 
 /** Where a page's copy edited here stands: the server holds it, lacks some of it, or can't be asked (a page this account no longer opens). */
 export type PageCopyStanding = "held" | "unsent" | "unasked";
@@ -51,32 +55,38 @@ const readHere = <T>(reading: Promise<T>): Promise<T> => (
 const PAGES_ASKED_AT_ONCE = 4;
 
 /**
- * Counts the pages whose text edits the server does not have yet, the page
- * changes from before the outbox, and the database templates with changes
- * kept here (templateDraftsKept.ts). A page the server cannot be asked
+ * Counts the pages whose text edits the server does not have yet, the files
+ * put in a page it doesn't have (filesToSendStore.ts), the page changes from
+ * before the outbox, and the database templates with changes kept here
+ * (templateDraftsKept.ts). A page the server cannot be asked
  * about counts, so it is never read as nothing. With `unseenOnly`,
  * a page the server was seen to hold since its last edit here is not asked
  * about again (ygoRecoveryLog.ts listYgoRecoveryLocalEdits). Throws where the
  * device doesn't say what it keeps in time.
  */
 export async function readUnsyncedDeviceChangeCount(session: Session, { unseenOnly = false } = {}): Promise<number> {
+  const { others, pages } = await readUnsyncedDeviceChanges(session, unseenOnly);
+  return others + pages.length;
+}
+
+// Those changes: the pages, and how many there are beside them.
+async function readUnsyncedDeviceChanges(session: Session, unseenOnly: boolean): Promise<ChangesLeavingDevice> {
   const { others, pages, refused } = await readHere(readKeptChanges(session.user.id, unseenOnly));
-  let count = others;
-  count += [...refused].filter((pageId) => !pages.some((page) => page.pageId === pageId)).length;
+  const unsynced = [...refused].filter((pageId) => !pages.some((page) => page.pageId === pageId));
   for (let at = 0; at < pages.length; at += PAGES_ASKED_AT_ONCE) {
     // A page this account can no longer open keeps its edits here only, and
     // one the server can't be asked about may too (2026-11-05: offline, the
     // count failed and sign-out could only say it could not tell).
     const standings = await Promise.all(pages.slice(at, at + PAGES_ASKED_AT_ONCE)
       .map((page) => refused.has(page.pageId) ? "unsent" as const : pageCopyStanding(session, page).catch(() => "unasked" as const)));
-    count += standings.filter((standing) => standing !== "held").length;
+    unsynced.push(...standings.flatMap((standing, index) => standing === "held" ? [] : [pages[at + index].pageId]));
   }
-  return count;
+  return { others, pages: unsynced };
 }
 
 // What of the account's changes this device keeps beside the outbox, none of it asked about yet.
 async function readKeptChanges(userId: string, unseenOnly: boolean) {
-  const others = await countLegacyPageMutations() + await countKeptTemplateDrafts(userId);
+  const others = await countLegacyPageMutations() + await countKeptTemplateDrafts(userId) + await countFilesToSend(userId);
   // Text written down as a page went is counted with its page's copy.
   await keepWrittenDownPageTexts(userId);
   const pages = (await listYgoRecoveryLocalEdits(userId, { unsent: unseenOnly })).filter((page) => page.updates.length > 0);
@@ -86,15 +96,17 @@ async function readKeptChanges(userId: string, unseenOnly: boolean) {
 }
 
 /**
- * Whether page text or a template's changes the server may lack lie here
- * behind the passphrase lock, which this tab goes on without (online only):
- * text written down as its page went, or in a copy the server wasn't seen to
- * hold since its last edit here, and the templates' changes, as their notes
- * say — what is locked itself can't be opened to ask.
+ * Whether page text, a template's changes or files the server may lack lie
+ * here behind the passphrase lock, which this tab goes on without (online
+ * only): text written down as its page went, or in a copy the server wasn't
+ * seen to hold since its last edit here, the templates' changes, as their
+ * notes say, and the files put in a page — what is locked itself can't be
+ * opened to ask.
  */
 export async function lockedChangesMayWait(userId: string): Promise<boolean> {
   return localLockOnlineOnly(userId)
-    && (pageTextWrittenDown(userId) || templateDraftsLockedAway(userId) || (await listYgoRecoveryUnsentPages(userId)).length > 0);
+    && (pageTextWrittenDown(userId) || templateDraftsLockedAway(userId) || (await listYgoRecoveryUnsentPages(userId)).length > 0
+      || await countFilesToSend(userId) > 0);
 }
 
 /**
@@ -112,9 +124,25 @@ export async function countChangesLeavingDevice(session: Session, outbox: Pick<N
   return queued + await readUnsyncedDeviceChangeCount(session);
 }
 
-/** Removes the account's page copies and old page changes from this device. */
-export async function forgetDevicePageCopies(userId: string): Promise<void> {
+/**
+ * Those changes by the page they are in, for a person to be told which: a page
+ * with queued changes, or with text the server doesn't have — sent or not, as
+ * a server put back to a backup lacks what it once took. Throws as the count
+ * does, and where the queue doesn't say whose its changes are.
+ */
+export async function readChangesLeavingDevice(
+  session: Session, outbox: Pick<NativePageMutationBrowser<unknown>, "readHeldCount" | "pagesWithKeptChanges">,
+): Promise<ChangesLeavingDevice> {
+  const queued = await readHere(outbox.readHeldCount());
+  const queuedPages = queued ? await readHere(outbox.pagesWithKeptChanges()) : new Set<string>();
+  if (queuedPages === "every" || await readHere(lockedChangesMayWait(session.user.id))) throw new Error("Changes kept here can't be read from this tab.");
+  const unsynced = await readUnsyncedDeviceChanges(session, false);
+  return { pages: [...new Set([...queuedPages, ...unsynced.pages])], others: unsynced.others + (queuedPages.size ? 0 : queued) };
+}
+
+/** Removes the account's page copies and old page changes from this device, and with `files` the files put in a page that wait for the server. */
+export async function forgetDevicePageCopies(userId: string, files: boolean): Promise<void> {
   forgetWrittenDownPageText(userId);
   forgetPageAccessWrittenDown(userId);
-  await Promise.all([forgetYgoRecovery(userId), clearLegacyPageMutations()]);
+  await Promise.all([forgetYgoRecovery(userId), clearLegacyPageMutations(), files && forgetFilesToSend(userId)]);
 }

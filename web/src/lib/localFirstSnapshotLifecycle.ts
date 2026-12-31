@@ -33,6 +33,8 @@ export interface LocalFirstSnapshotLoad<Value>
    */
   copyUnneeded?: boolean;
   isCurrent(): boolean;
+  /** Whether the server's answer is one to keep as the cached copy; each is, unasked. */
+  isKept?: (value: Value) => boolean;
   onDefinitiveDenial?: () => void;
   /** Whether the server's answer was kept as the cached copy, once that is known. */
   onNetworkKept?: (kept: boolean, value: Value) => void;
@@ -228,7 +230,7 @@ export function createLocalFirstSnapshotLifecycle<Value>(
       await input.onSnapshot(value, "network");
       if (!input.isCurrent()) return null;
       // Kept for next time without holding up what waits on the answer.
-      void Promise.resolve().then(() => keep(identity, value)).then((kept) => input.onNetworkKept?.(kept, value));
+      if (input.isKept?.(value) !== false) void Promise.resolve().then(() => keep(identity, value)).then((kept) => input.onNetworkKept?.(kept, value));
       return input.isCurrent() ? { source: "network", value } : null;
     },
     keep,

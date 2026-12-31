@@ -184,7 +184,8 @@ func localOwnerOf(app core.App) *LocalOwner {
 // At the outside address the owner turned on — the tunnel's, or an earlier one
 // forwarding here — the server answers as any server does (devices,
 // invitations and backup sign-ins come in there too), but for the window's
-// own routes. The window's frame of a provider's player comes in at
+// own routes; what comes in there is never the window's, whatever host it
+// names. The window's frame of a provider's player comes in at
 // localhost and passes (localhostProviderFrame). What the server sends its
 // own router — a bot's leafen_call, an app's data, the Notion bundle — came
 // in here first and passes.
@@ -192,7 +193,7 @@ func (owner *LocalOwner) guard(event *core.RequestEvent) error {
 	if isServerInnerRequest(event.Request) {
 		return event.Next()
 	}
-	if event.Request.Host != owner.host {
+	if event.Request.Host != owner.host || passedTunnelDoor(event.Request) {
 		if owner.localhostProviderFrame(event.Request) {
 			return event.Next()
 		}

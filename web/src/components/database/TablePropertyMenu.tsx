@@ -55,6 +55,7 @@ import {
 import { TableStatusDisplayMenu } from "./TableStatusDisplay";
 import { columnMenuInOrder, type ColumnMenuPlace } from "./columnMenuOrder";
 import { MenuPartTitle } from "../MenuPartTitle";
+import { useDatabaseFilterBar } from "./databaseFilterBar";
 import { columnHeadRows, TablePropertySide, TableSortSideMenu, useLockedColumnHead, useTablePropertySideHover } from "./TablePropertySide";
 import { submenuRowMarks } from "../PageMenu";
 import { TableCalculationMenu } from "./TableCalculationMenu";
@@ -149,7 +150,7 @@ export function TablePropertyMenu({
   onUpdate,
   onViewConfig,
 }: TablePropertyMenuProps) {
-  const { t } = useTranslation(["tableView", "databaseView"]), lockedHead = useLockedColumnHead();
+  const { t } = useTranslation(["tableView", "databaseView"]), lockedHead = useLockedColumnHead(), filterBar = useDatabaseFilterBar();
   // A touch screen's menu is a bottom sheet (TablePropertyPhoneSheet),
   // a tablet's as a phone's "속성 편집".
   const layout = useSidebarLayout(true), phone = layout.phone || layout.touch;
@@ -319,6 +320,11 @@ export function TablePropertyMenu({
   function view(next: Record<string, unknown> | null) {
     if (next) onViewConfig(next);
     close();
+  }
+  // Sorting unfolds the filter bar, as its filter does: there the sort is seen, reset or saved for everyone.
+  function sortBy(direction: "asc" | "desc") {
+    filterBar?.reveal();
+    view(tableConfigAfterSort(config, property.id, direction));
   }
   // A press, or the pointer resting on the row (useTablePropertySideHover), opens a side menu and the side takes the
   // focus, the name left without its ring and the side's first row (or its current choice) lit without a ring, so the
@@ -502,7 +508,7 @@ export function TablePropertyMenu({
         )}
         {submenu.kind === "sort" && (
           <TableSortSideMenu label={label} focusOnOpen={submenu.keyboard} ascending={t(ascending)} descending={t(descending)}
-            onSort={(direction) => view(tableConfigAfterSort(config, property.id, direction))} />
+            onSort={sortBy} />
         )}
         {submenu.kind === "statusDisplay" && (
           <TableStatusDisplayMenu label={label} focusOnOpen={submenu.keyboard} checkbox={statusCheckbox}
@@ -527,7 +533,7 @@ export function TablePropertyMenu({
           head={fixed ? null : <TablePropertyMenuHead phone property={property} properties={properties} readOnly={readOnly} nameRef={nameRef} descriptionRef={descriptionRef}
             onChange={changeHead} onUpdate={onUpdate} />}
           edit={{ title: t("editProperty"), content: advanced }}
-          sort={{ ascending: t(ascending), descending: t(descending), onSort: (direction) => view(tableConfigAfterSort(config, property.id, direction)) }}
+          sort={{ ascending: t(ascending), descending: t(descending), onSort: sortBy }}
           calculation={{ title: t("calculateSheet"), type: property.type, picked: tableCalculation(calculations[property.id]),
             limitLargeCounts: { ...tableLargeCountsSwitch(config, property.id), set: (limit) => onViewConfig(tableConfigAfterLargeCounts(config, property.id, limit)) },
             onPick: (next) => view(tableConfigAfterCalculation(config, property.id, next)) }}

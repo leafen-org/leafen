@@ -39,6 +39,12 @@ func nameRowPageSubPageCopies(app core.App, actorID, pageID string, jobIDs []str
 // nameRowPageCopiesOf points what a database page's body names of the pages
 // the page duplications jobIDs copied at their copies.
 func nameRowPageCopiesOf(app core.App, actorID, pageID string, jobIDs []string) error {
+	return nameCopiesInBlocks(app, actorID, pageID, nil, jobIDs)
+}
+
+// nameCopiesInBlocks is nameRowPageCopiesOf for the blocks within names, and
+// those inside them, alone; for the page's every block where it is nil.
+func nameCopiesInBlocks(app core.App, actorID, pageID string, within map[string]struct{}, jobIDs []string) error {
 	return app.RunInTransaction(func(txApp core.App) error {
 		page, err := txApp.FindRecordById(pagesCollection, pageID)
 		if err != nil {
@@ -55,7 +61,9 @@ func nameRowPageCopiesOf(app core.App, actorID, pageID string, jobIDs []string) 
 		}
 		ids := make([]string, 0, len(metadata))
 		for id := range metadata {
-			ids = append(ids, id)
+			if within == nil || structurallyWithin(metadata, id, within) {
+				ids = append(ids, id)
+			}
 		}
 		sort.Strings(ids)
 		mappings := func(pageIDs, blockIDs map[string]struct{}) (map[string]string, map[string]string, error) {
@@ -75,6 +83,17 @@ func nameRowPageCopiesOf(app core.App, actorID, pageID string, jobIDs []string) 
 		}
 		return nameRowPageCopyText(txApp, actorID, pageID, ids, nil, mappings)
 	})
+}
+
+// structurallyWithin says whether a block is one of these, or inside one.
+func structurallyWithin(metadata map[string]structuralBlockMetadata, id string, within map[string]struct{}) bool {
+	for steps := 0; id != "" && steps <= len(metadata); steps++ {
+		if _, named := within[id]; named {
+			return true
+		}
+		id = metadata[id].ParentID
+	}
+	return false
 }
 
 // completedPageCopies are those of the page duplications jobIDs that made

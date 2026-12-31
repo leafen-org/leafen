@@ -164,7 +164,7 @@ type EditsLoad = { state: "loading" | "failed" | "offline"; of: string } | Edits
 const editsLastRead = new Map<string, EditsReady>();
 
 /**
- * Home's "최근 편집": the pages the reader edited last (recent_edits.go),
+ * Home's "최근 편집": the pages the reader edited (recent_edits.go), newest first,
  * each with where it is, as a visit's. Until the server answers the list
  * shown stays (none at first); that there are none is said once it answers
  * so, a refusal as one, and without the server the list last read this visit

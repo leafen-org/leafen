@@ -1,0 +1,92 @@
+{
+  "understood": "OK",
+  "open": "Ochish",
+  "turnOn": "Yoqish",
+  "others": "O‘chiq holda kelgan boshqalarini ko‘rish",
+  "openSettings": "Sozlamalarni ochish",
+  "reading": "Yuklanmoqda…",
+  "readFailed": "Buni yuklab bo‘lmadi.",
+  "readAgain": "Qayta urinish",
+  "pressToOpen": "Ochish uchun bosing",
+  "pressToTurnOn": "Yoqish uchun bosing",
+  "off": {
+    "screen": "{{site}} manzilidagi bu joylashtirilgan tashqi sayt o‘chiq",
+    "screenAlone": "Bu joylashtirilgan tashqi sayt o‘chiq",
+    "picture": "{{site}} saytidagi bu rasm o‘chiq",
+    "pictureAlone": "Bu rasm o‘chiq",
+    "video": "{{site}} saytidagi bu video o‘chiq",
+    "videoAlone": "Bu video o‘chiq",
+    "audio": "{{site}} saytidagi bu audio o‘chiq",
+    "audioAlone": "Bu audio o‘chiq",
+    "pdf": "{{site}} saytidagi bu PDF o‘chiq",
+    "pdfAlone": "Bu PDF o‘chiq",
+    "file": "{{site}} saytidagi bu fayl o‘chiq",
+    "fileAlone": "Bu fayl o‘chiq",
+    "htmlAlone": "Bu HTML o‘chiq",
+    "htmlNamed": "“{{name}}” nomli HTML o‘chiq",
+    "appNamed": "“{{name}}” ilova bloki o‘chiq",
+    "appAlone": "Bu ilova bloki o‘chiq"
+  },
+  "gone": "Bu yerda turgan narsani endi topib bo‘lmaydi.",
+  "barred": "Tashkilotingiz sozlamalari buni o‘chiq holda saqlaydi.",
+  "stillOff": "Hali ham o‘chiq.",
+  "whoTurnsOn": "Uni shu sahifani tahrirlay oladigan odam yoqishi mumkin.",
+  "whoTurnsOnHtml": "Uni u joylashgan sahifani tahrirlay oladigan odam yoqishi mumkin.",
+  "blank": "Qayerga yuborsin?",
+  "blankDetail": "Manzilsiz yoki oluvchisiz keldi. Birini qo‘shishingiz bilan yoqiladi.",
+  "failed": "Yoqib bo‘lmadi. Qayta urinib ko‘ring.",
+  "button": {
+    "title": "Bu tugma yoqilsinmi?",
+    "titleNamed": "“{{name}}” yoqilsinmi?",
+    "detail": "Bu tugma import bilan keldi va Leafen’dan tashqaridagi joyga yuboradi. Yoqilgach, u hamma uchun ishlaydi."
+  },
+  "automation": {
+    "title": "Bu avtomatlashtirish yoqilsinmi?",
+    "titleNamed": "“{{name}}” yoqilsinmi?",
+    "detail": "Bu avtomatlashtirish import bilan keldi. Yoqilgach, o‘zi ishlaydi.",
+    "blankDetail": "Manzilsiz yoki oluvchisiz keldi. Avval birini qo‘shing, keyin yoqing."
+  },
+  "frame": {
+    "screen": {
+      "title": "Bu joylashtirilgan tashqi sayt ochilsinmi?",
+      "detail": "Import bilan keldi. Ochilgach, bu sahifani ko‘rgan har kim uchun ochiq bo‘ladi va ular o‘sha saytga ulanadi."
+    },
+    "picture": {
+      "title": "Boshqa saytdagi bu rasm ochilsinmi?",
+      "detail": "Import bilan keldi. Ochilgach, bu sahifani ko‘rgan har kim uchun ochiq bo‘ladi va ular o‘sha saytga ulanadi."
+    },
+    "video": {
+      "title": "Boshqa saytdagi bu video ochilsinmi?",
+      "detail": "Import bilan keldi. Ochilgach, bu sahifani ko‘rgan har kim uchun ochiq bo‘ladi va ular o‘sha saytga ulanadi."
+    },
+    "audio": {
+      "title": "Boshqa saytdagi bu audio ochilsinmi?",
+      "detail": "Import bilan keldi. Ochilgach, bu sahifani ko‘rgan har kim uchun ochiq bo‘ladi va ular o‘sha saytga ulanadi."
+    },
+    "pdf": {
+      "title": "Boshqa saytdagi bu PDF ochilsinmi?",
+      "detail": "Import bilan keldi. Ochilgach, bu sahifani ko‘rgan har kim uchun ochiq bo‘ladi va ular o‘sha saytga ulanadi."
+    },
+    "file": {
+      "title": "Boshqa saytdagi bu fayl ochilsinmi?",
+      "detail": "Bu fayl havolasi import bilan keldi. Ochilgach, bu sahifani ko‘rgan har kim undan foydalana oladi."
+    }
+  },
+  "html": {
+    "title": "Bu HTML ochilsinmi?",
+    "titleNamed": "“{{name}}” ochilsinmi?",
+    "detail": "Bu HTML import bilan keldi. U Leafen’dagi hech narsani o‘qiy olmaydi, lekin boshqa saytlarga ulana oladi. Unga hech qachon parol yozmang."
+  },
+  "app": {
+    "title": "Bu ilova bloki yoqilsinmi?",
+    "titleNamed": "“{{name}}” ilova bloki yoqilsinmi?",
+    "detail": "Import bilan keldi. Yoqilgach, ilova u bilan birga kelgan sozlamalar asosida ishlaydi."
+  },
+  "step": {
+    "off": "O‘chiq: {{type}}",
+    "offTo": "O‘chiq: {{type}} (manzil: {{site}})",
+    "blank": "Oluvchi hali yo‘q: {{type}}",
+    "fill": "Oluvchi qo‘shish",
+    "replace": "O‘zimnikiga almashtirish"
+  }
+}

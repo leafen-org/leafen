@@ -63,8 +63,8 @@ func databaseRoleOf(app core.App, principalID, pageID, containerID string) (page
 // requestDatabaseAccess asks for a database of a page alone, as
 // requestPageAccess asks for a page.
 func requestDatabaseAccess(app core.App, requesterID, pageID, containerID, roleName string) (accessRequestResponse, error) {
-	wanted := accessRequestRoleFromName(roleName)
-	if wanted == pageAccessRoleNone || wanted == pageAccessRoleFullAccess {
+	wanted := pageAccessRoleFromTeamspaceRole(roleName)
+	if !pageLinkRoles[roleName] {
 		return accessRequestResponse{}, refuse(errAccessRequestInvalid, "role is view, comment or edit, not %q", roleName)
 	}
 	page, err := app.FindRecordById(pagesCollection, pageID)
@@ -194,7 +194,7 @@ func grantAccessRequestOrDatabase(ctx context.Context, app core.App, deciderID s
 		return err
 	}
 	if shared, err := databaseShareRole(app, request.WorkspaceID, request.PageID, request.ContainerID, request.RequesterID); err != nil ||
-		shared >= accessRequestRoleFromName(request.Role) {
+		shared >= pageAccessRoleFromTeamspaceRole(request.Role) {
 		return err
 	}
 	principalType, principalID, err := pageSharePrincipal(app, request.WorkspaceID, request.RequesterID)

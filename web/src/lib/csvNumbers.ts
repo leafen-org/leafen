@@ -1,32 +1,46 @@
 /**
- * A CSV cell's number text as its importer writes numbers, as the server
- * reads it (workspace_import_csv_numbers.go), and as a number typed into a
- * cell reads (numberFormat.ts readTypedNumber): where they write a decimal
- * comma the point and the comma swap roles first ("169,64" 169.64,
- * "2.150.000,00" 2150000). Then a comma is the decimal mark before its last
- * one or two digits, the whole number before it digits alone or grouped in
- * threes by points or by commas ("1,234,56" 1234.56), or before more digits
- * after a whole number grouped by points ("1.234,567" 1234.567); before one
- * or two digits after a whole number grouped otherwise it is no number
- * ("12,3456,78"); any other comma is a thousands mark left out ("1,234"
- * 1234). Its text with a point for the decimal mark, or null.
+ * How a CSV's numbers read, as the server reads them
+ * (workspace_import_csv_numbers.go): each as the same words typed into a cell
+ * (writtenNumber.ts), its unit left out ("2시간" 2), in its column's decimal
+ * mark. A file from another program is written in that program's marks, not
+ * its importer's, so the column says which its decimal mark is
+ * (decimalMark.ts): with a "0.125" in it "1.234" is 1.234 whoever brings it,
+ * with a "169,64" 1234. Only a column whose cells all read two ways is read
+ * as its importer writes numbers; one holding both kinds reads each cell as
+ * it shows, the rest as its importer writes.
  */
-export function csvNumberText(value: string, decimalComma: boolean): string | null {
-  let text = decimalComma ? value.replace(/[.,]/gu, (mark) => (mark === "." ? "," : ".")) : value;
-  let sign = "";
-  if (text.startsWith("-") || text.startsWith("+")) [sign, text] = [text[0], text.slice(1)];
-  const comma = text.lastIndexOf(",");
-  if (comma >= 0) {
-    const whole = text.slice(0, comma), fraction = text.slice(comma + 1);
-    const decimal = `${sign}${whole.replace(/[.,]/gu, "")}.${fraction}`;
-    if (/^\d{1,2}$/u.test(fraction)) return grouped(whole) ? decimal : null;
-    if (/^\d+$/u.test(fraction) && whole.includes(".") && grouped(whole)) return decimal;
-  }
-  return sign + text.replaceAll(",", "");
+import { csvAmountNumberText } from "./csvAmounts";
+import { commaIsDecimal, POINT_MARKS, sharedDecimalMark, WORD_POINT, type DecimalMark, type NumberMarks } from "./decimalMark";
+import { asciiDigitsText } from "./typedDigits";
+import { readWrittenNumber, writtenNumberTexts } from "./writtenNumber";
+
+/** How a column's numbers read: its importer's marks, and the decimal mark its own cells agree on. */
+export type CSVNumberReading = { marks: NumberMarks; settled: DecimalMark | null };
+
+/** A currency as an export writes one, its sign or code before it ("₩19,500", "-US$12.50", "SGD 1,234.50", "₿-1,234.567"). */
+const CURRENCY_NUMBER = /^([+-]?)(?:[A-Z]{0,3}\p{Sc}|[A-Z]{3}[ \u00a0])\s*([+-]?)(\d.*)$/u;
+
+/**
+ * A cell's number without its currency ("₩１９，５００" "19,500", "SGD320.00"
+ * "320.00", and "SEK", whose E would be an exponent), nor the point that ends
+ * a shortened word ("Rs.1,234" 1234, not the 0.1234 a cell takes from it, where
+ * whoever types it sees so); empty for one signed twice.
+ */
+function withoutCurrency(value: string): string {
+  const text = asciiDigitsText(value).trim().replace(WORD_POINT, ""), amount = csvAmountNumberText(text);
+  if (amount !== null) return amount;
+  const currency = CURRENCY_NUMBER.exec(text);
+  if (!currency) return text;
+  return currency[1] && currency[2] ? "" : `${currency[1]}${currency[2]}${currency[3]}`;
 }
 
-// Digits alone, or one to three digits then groups of three, all parted by points or all by commas.
-function grouped(whole: string) {
-  if (!/[.,]/u.test(whole)) return /^\d*$/u.test(whole);
-  return /^\d{1,3}(?:\.\d{3})+$/u.test(whole) || /^\d{1,3}(?:,\d{3})+$/u.test(whole);
+/** How a column of these cells reads, brought by one who writes numbers with `marks`. */
+export function csvNumberReading(cells: Iterable<string>, marks: NumberMarks): CSVNumberReading {
+  const numbers = function* () { for (const cell of cells) yield* writtenNumberTexts(withoutCurrency(cell)); };
+  return { marks, settled: sharedDecimalMark(numbers()) };
+}
+
+/** A cell's number as its column reads; null for none. */
+export function readCSVNumber(value: string, { marks, settled }: CSVNumberReading = { marks: POINT_MARKS, settled: null }): number | null {
+  return readWrittenNumber(withoutCurrency(value), (number) => commaIsDecimal(number, marks, settled)) ?? null;
 }

@@ -101,6 +101,8 @@ func takeRouteTurn(event *core.RequestEvent, change graphMutationTurn, turn int)
 		if !had {
 			return receipt, true, serverBusy(event)
 		}
+		// What an app's was written without (app_outside_left_out.go).
+		carryLeftOut(event.Response.Header(), answered.Header())
 		taken := struct {
 			Duplicate bool `json:"duplicate"`
 			Replayed  bool `json:"replayed"`

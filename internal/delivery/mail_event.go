@@ -22,6 +22,8 @@ type MailEvent struct {
 	UID   string
 	Title string
 	Place string
+	// Text is what else its reader is to know of it, on as many lines as it has.
+	Text string
 	// Start and End are a day (2026-12-24), of which End is the first it
 	// doesn't take, or a time (2026-12-24T10:00:00+09:00), both of a kind.
 	// With no End it takes its Start's day, or an hour.
@@ -113,6 +115,9 @@ func (event MailEvent) parts(from Sender, to string) (beside *MailFile, file Mai
 	if event.Place != "" {
 		lines = append(lines, "LOCATION:"+calendarText(event.Place))
 	}
+	if text := calendarLines(event.Text); text != "" {
+		lines = append(lines, "DESCRIPTION:"+text)
+	}
 	lines = append(lines, event.people(from, to)...)
 	lines = append(lines, "STATUS:"+status, "END:VEVENT", "END:VCALENDAR")
 	var out strings.Builder
@@ -153,6 +158,15 @@ func (event MailEvent) people(from Sender, to string) []string {
 		lines = append(lines, "ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:"+calendarAddress(to))
 	}
 	return lines
+}
+
+// File is the event as its reader takes it themself, from a page and not from a
+// mail: the file a mail would carry for one nobody organizes. No mail brought
+// it, so whoever invites them isn't asked for an answer in it.
+func (event MailEvent) File() (string, error) {
+	event.Organizer = Sender{}
+	_, file, err := event.parts(Sender{}, "")
+	return string(file.Data), err
 }
 
 // calendarQuoted is a name as a calendar's quoted value has it: no mark ends
@@ -196,10 +210,21 @@ func (event MailEvent) revision() int64 {
 // calendarSequenceFrom is what an event's numbers count from: 2026 began.
 const calendarSequenceFrom = 1767225600
 
+// calendarLines is a text of several lines as a calendar's value, which has
+// them on one: where one ends is written, so none begins a line of the file.
+func calendarLines(text string) string {
+	lines := strings.Split(strings.TrimSpace(strings.NewReplacer("\r\n", "\n", "\r", "\n", "\u0085", "\n", "\u2028", "\n", "\u2029", "\n").Replace(text)), "\n")
+	for index, line := range lines {
+		lines[index] = calendarText(line)
+	}
+	return strings.Join(lines, `\n`)
+}
+
 // calendarText is a text as a calendar's value: its marks escaped, on one line.
 func calendarText(text string) string {
 	text = strings.Map(func(letter rune) rune {
-		if unicode.IsControl(letter) {
+		// What parts lines in Unicode does so for some who read the file.
+		if unicode.IsControl(letter) || letter == '\u2028' || letter == '\u2029' {
 			return ' '
 		}
 		return letter

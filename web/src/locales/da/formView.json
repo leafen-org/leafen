@@ -187,6 +187,10 @@
   "heldFormTitle": "Denne formular kan ikke modtage svar lige nu.",
   "heldFormBody": "Den åbner automatisk, når en igangværende ændring i databasen er færdig.",
   "heldNotSent": "Dit svar kunne ikke sendes lige nu. Alt det, du skrev, er her stadig, så indsend det igen om et øjeblik.",
+  "movedFormTitle": "Denne formular er flyttet til en anden server.",
+  "movedFormBody": "Den tager nu imod svar på {{host}}.",
+  "movedFormAsk": "Spørg den, der har oprettet formularen, om dens nye adresse.",
+  "movedFormOpen": "Åbn på den nye server",
   "closedFormTitle": "Formularen er ikke længere åben, eller den er slettet.",
   "closedFormBody": "Hvis det ser forkert ud, så spørg personen, der ejer formularen.",
   "invalidAnswer": {

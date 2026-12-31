@@ -145,10 +145,7 @@ func loadDatabaseRowPagePermissions(app core.App, principalID, rowID, cursor, op
 			user, _ = app.FindRecordById("users", row.PrincipalID)
 		}
 		if user != nil {
-			label, email = user.GetString("name"), user.Email()
-			if strings.TrimSpace(label) == "" {
-				label = email
-			}
+			label, email = accountNameFor(user, true), visibleAccountEmail(user.Email())
 		}
 		response.Permissions = append(response.Permissions, databaseRowPagePermissionWire{
 			ID: row.ID, PrincipalID: row.PrincipalID, Label: label, Email: email, Role: row.Role, CreatedBy: row.CreatedBy, CreatedAt: row.CreatedAt,
@@ -304,7 +301,7 @@ func pageAccessRoleName(role pageAccessRole) string {
 		return "full_access"
 	case pageAccessRoleEdit:
 		return "edit"
-	case pageAccessRoleComment:
+	case pageAccessRoleContentEdit, pageAccessRoleComment:
 		return "comment"
 	}
 	return "view"
@@ -332,8 +329,9 @@ func loadDatabaseRowPagePropertyWires(app core.App, authority databaseRowPageAut
 
 // markDatabaseRowPageProperties tells a row page's read what a database's read
 // tells of the same properties (markSprintDatabases, markVerificationPairs):
-// which its sprints manage, and the other of a Verification and its Owner, so
-// their menus on the page keep and ask what the database's do.
+// which its sprints manage, the other of a Verification and its Owner, so
+// their menus on the page keep and ask what the database's do, and which give
+// access by who they name (database_page_rules_marks.go).
 func markDatabaseRowPageProperties(app core.App, dataSourceID string, properties []databaseRowPagePropertyWire) error {
 	managed, err := databaseSprintManagedProperties(app, []string{dataSourceID})
 	if err != nil {
@@ -343,7 +341,13 @@ func markDatabaseRowPageProperties(app core.App, dataSourceID string, properties
 	if err != nil {
 		return err
 	}
+	gives, err := databasePropertiesGivingAccess(app, []string{dataSourceID})
+	if err != nil {
+		return err
+	}
 	for index := range properties {
+		given := gives[dataSourceID][properties[index].ID]
+		properties[index].GivesAccess, properties[index].GivesAccessWaits = given.Role, given.Waits
 		properties[index].SprintManaged = managed[properties[index].ID]
 		properties[index].VerificationPair = pairs[dataSourceID].other(properties[index].ID)
 	}

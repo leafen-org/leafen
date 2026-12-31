@@ -41,7 +41,7 @@
 }
 /* Its 20px icon — the database mark in the secondary icon gray, or its own
    emoji — 4px before its name, whose 20px line has a faint 1px link line
-   along its foot whether the database has an icon or not (dark: the mark
+   along its foot where it opens the database, icon or not (dark: the mark
    rgb(173, 169, 163), the line rgba(255, 255, 235, 0.1), with no icon and
    with 📘). */
 .templateEditorBannerSource {
@@ -62,7 +62,7 @@
   width: 20px;
   height: 20px;
 }
-.templateEditorBannerName {
+a.templateEditorBannerSource > .templateEditorBannerName {
   background-image: linear-gradient(to right, var(--backlink-underline) 0%, var(--backlink-underline) 100%);
   background-position: 0 100%;
   background-repeat: repeat-x;

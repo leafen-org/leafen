@@ -9,6 +9,7 @@ import type {
   PageRoomMutationChange,
   PageRoomMutationKind,
 } from "./pageRoomEvents";
+import { personLabel } from "./peopleDirectory";
 
 export const PAGE_PRESENCE_AWARENESS_FIELD = "leafenPresence";
 const MAX_PAGE_PRESENCE_SELECTED_BLOCKS = 20;
@@ -132,7 +133,7 @@ function cleanIdentity(value: unknown): PagePresenceIdentity | undefined {
   if (!input || !userId) return undefined;
   return {
     color: cleanString(input.color, 64),
-    label: cleanString(input.label) ?? "Guest",
+    label: cleanString(input.label) ?? personLabel(userId, undefined, false),
     memberId: cleanString(input.memberId),
     updatedAt: cleanString(input.updatedAt, 128),
     userId,

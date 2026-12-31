@@ -60,12 +60,17 @@
     "textNoAddress": "Hierdie bediener se data het na 'n ander bediener geskuif. Veranderinge wat hier gemaak word, word nie bewaar nie. Maak Leafen oop by die adres van die bediener wat die data oorgeneem het.",
     "open": "Open die nuwe bediener",
     "paused": "Hierdie bediener kan nie nou by sy rugsteunligging uitkom nie, en sy reserwebediener kan oorneem, daarom aanvaar dit nie veranderinge totdat dit weer by die rugsteun kan uitkom nie.",
+    "handingOver": "Hierdie bediener dra tans sy werk aan sy reserwebediener oor, daarom aanvaar dit nie veranderinge nie.",
     "standby": "Hierdie is ’n reserwebediener: dit volg ’n ander bediener en aanvaar geen eie veranderinge nie, want sy data, insluitend rekeninge en administrateurs, word vervang wanneer dit oorneem.",
     "standbyOf": "Hierdie is die reserwebediener van {{address}}: dit aanvaar geen eie veranderinge nie, want sy data, insluitend rekeninge en administrateurs, word deur dié van daardie bediener vervang wanneer dit oorneem.",
     "openPrimary": "Open primêre bediener",
     "tookOver": "Hierdie bediener reageer nie, en sy reserwebediener {{address}} het oorgeneem.",
     "openPair": "Gaan daar voort",
+    "another": "’n Ander Leafen-bediener is nou by hierdie adres. Jou aanmelding en enigiets wat nog nie gestoor is nie, bly op hierdie toestel, en alles gaan vanself voort sodra jou bediener terug is.",
+    "anotherGo": "Gebruik hierdie bediener",
     "workspace": "Hierdie werkruimte het na 'n ander bediener geskuif en aanvaar nie meer veranderinge hier nie.",
+    "workspaceAt": "Hierdie werkruimte het na ’n ander bediener ({{address}}) geskuif en aanvaar nie meer veranderinge hier nie.",
+    "startScreen": "{{workspaces}} het na ’n ander bediener ({{address}}) geskuif.",
     "workspaceSending": "Hierdie werkruimte skuif na 'n ander bediener en aanvaar nie veranderinge hier nie."
   },
   "properAddress": {
@@ -110,6 +115,7 @@
     "formHome": "Vir nou open hierdie bediener net op sy eie netwerk (dieselfde kantoor of huis). Selfs as jy die skakel stuur, kan niemand daarbuite hierdie vorm oopmaak nie.",
     "appLoopback": "Vir nou open hierdie bediener net op die rekenaar waarop Leafen loop. Selfs met ’n skakel kan niemand anders hierdie app oopmaak nie.",
     "appHome": "Vir nou open hierdie bediener net op dieselfde netwerk (jou kantoor of huis). Selfs met ’n skakel kan niemand daarbuite hierdie app oopmaak nie.",
+    "devicesFirst": "Fone en ander rekenaars kan hierdie bediener oopmaak sodra buitetoegang aangeskakel is.",
     "askAdministrator": "Vra die bediener se administrateur om buitetoegang aan te skakel.",
     "turnOn": "Skakel buitetoegang aan",
     "keepAddress": "Stel ’n adres wat bly"

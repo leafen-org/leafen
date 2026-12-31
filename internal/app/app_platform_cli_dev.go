@@ -210,7 +210,7 @@ func (dev *appDevServer) install(out io.Writer, folder string, round int) (strin
 	}
 	if installed.InstallID != dev.installID {
 		dev.installID = installed.InstallID
-		grants := map[string]any{"grants": []any{map[string]any{"tenancyKey": dev.tenancy, "everyone": true, "userIds": []string{}}}}
+		grants := map[string]any{"grants": []any{map[string]any{"tenancyKey": dev.tenancy, "on": true, "everyone": true, "userIds": []string{}}}}
 		if err := dev.call(http.MethodPut, "/admin/apps/installs/"+dev.installID+"/grants", grants, nil); err != nil {
 			return "", err
 		}

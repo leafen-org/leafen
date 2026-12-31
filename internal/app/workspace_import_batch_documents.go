@@ -78,7 +78,7 @@ func readWorkspaceImportBatchText(appDir string, item storedWorkspaceImportBatch
 	}
 	file, err := os.Open(filepath.Join(appDir, workspaceImportDirectory, item.StorageKey))
 	if err != nil {
-		return "", workspaceImportStateErrorAt("batch-text-open")
+		return "", workspaceImportFileUnread(err)
 	}
 	defer file.Close()
 	text := make([]byte, item.StorageBytes)
@@ -142,6 +142,9 @@ func (r *durableJobRunner) receiveWorkspaceImportBatchDocuments(event *core.Requ
 	}
 	if job.Status != durableJobStatusQueued || payload.Phase != workspaceImportPhaseBatchUpload {
 		return r.respondWorkspaceImportBatch(event, jobID, user.Id, workspaceID, true)
+	}
+	if err := settleImportBatch(event.App, workspaceID, job.RequestHash, int(job.Total), payload.ParentPageID, payload.DataSourceID); err != nil {
+		return workspaceImportAPIError(event, err, "outside")
 	}
 	if err := requireImportRoom(event.App, incoming); err != nil {
 		return writeServerDiskLow(event, "workspace-import", err)
@@ -225,6 +228,7 @@ func (r *durableJobRunner) receiveWorkspaceImportBatchDocuments(event *core.Requ
 		_ = removeWorkspaceImportSourceFile(r.app.DataDir(), key)
 		return workspaceImportBatchMissing(event, err, "batch-documents-keep")
 	}
+	tellReplicaImportCame(event.App, key)
 	r.notify()
 	return r.respondWorkspaceImportBatch(event, jobID, user.Id, workspaceID, false)
 }
@@ -235,8 +239,13 @@ func (r *durableJobRunner) admitWorkspaceImportBatchDocument(
 	job storedJob,
 	payload workspaceImportJobPayload,
 	item storedWorkspaceImportBatchItem,
+	links *workspaceImportBatchLinks,
 ) (string, error) {
 	text, err := readWorkspaceImportBatchText(r.app.DataDir(), item)
+	if err != nil {
+		return "", err
+	}
+	text, pageAt, err := links.linked(item, text)
 	if err != nil {
 		return "", err
 	}
@@ -249,7 +258,7 @@ func (r *durableJobRunner) admitWorkspaceImportBatchDocument(
 	} else {
 		input.Markdown = text
 	}
-	admission := workspaceImportAdmission{Input: input, BatchJobID: job.ID}
+	admission := workspaceImportAdmission{Input: input, BatchJobID: job.ID, PageAt: pageAt}
 	if item.Kind == workspaceImportBatchItemKindDocument {
 		admission.TargetPageID, admission.Append = item.PageID, true
 	} else if item.PageReady && item.PageID == payload.ParentPageID {
@@ -351,10 +360,12 @@ func (r *durableJobRunner) advanceWorkspaceImportBatchDocuments(ctx context.Cont
 		hold.keep(current)
 		return nil
 	}
+	links := &workspaceImportBatchLinks{app: r.app, jobID: job.ID}
 	for _, item := range next {
 		var childID string
 		var err error
-		state, code, detail := workspaceImportBatchItemImporting, "", ""
+		// One that goes in once more keeps why (workspaceImportBatchAgain).
+		state, code, detail := workspaceImportBatchItemImporting, item.ErrorCode, ""
 		empty := false
 		if item.Kind == workspaceImportBatchItemKindDocument && !item.PageReady {
 			// A row page whose database didn't come in has no row to go in.
@@ -362,7 +373,7 @@ func (r *durableJobRunner) advanceWorkspaceImportBatchDocuments(ctx context.Cont
 		} else if empty, err = r.workspaceImportBatchEmptyRowPage(job.ID, item); err == nil && empty {
 			state = workspaceImportBatchItemImported
 		} else if err == nil {
-			childID, err = r.admitWorkspaceImportBatchDocument(job, payload, item)
+			childID, err = r.admitWorkspaceImportBatchDocument(job, payload, item, links)
 		}
 		if err != nil {
 			if workspaceImportBatchMayWait(err) && stuck < workspaceImportBatchBusyTurnsPerStuck {

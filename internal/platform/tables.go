@@ -294,6 +294,12 @@ func (service *Service) placeOnOpen(app *installed, userID string) {
 func (service *Service) callAsApp(ctx context.Context, app *installed, person account.Identity, made *http.Request, organizationID string,
 	request account.AppRequest) (account.AppAnswer, error) {
 	tables := service.checks.AppTables
+	for _, part := range []string{"tables", "events"} {
+		// What the administrator keeps closed is told as such, the tables also where the app hears of changes in them.
+		if shut := app.keptShut(part); shut != nil && (part == "tables" || !app.manifest.keepsPlaces()) {
+			return account.AppAnswer{}, shut
+		}
+	}
 	switch {
 	case !app.manifest.keepsPlaces():
 		return account.AppAnswer{}, errors.New(`leafen_call "as": "app" is for an app that declares tables or events`)

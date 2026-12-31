@@ -19,7 +19,7 @@ import (
 // move stays where it is.
 func returnMovedPageHistorySubPages(
 	app core.App, actorID, workspaceID, pageID, requestID string, target pageHistoryMaterializedState,
-	databases bool,
+	databases bool, by pageHistoryRestoreBy,
 ) error {
 	metadata, err := structuralMetadata(target.Structural)
 	if err != nil {
@@ -40,6 +40,9 @@ func returnMovedPageHistorySubPages(
 			isFullPageDatabase(page) && !databases {
 			continue
 		}
+		if err := by.refusesHeldSubPage(app, actorID, page); err != nil {
+			return err
+		}
 		err = setChildPageParent(app, actorID, id, pageID, "page-history-restore:"+requestID)
 		if err != nil && !errors.Is(err, errChildPageBlockPageChange) {
 			return err
@@ -53,11 +56,12 @@ func returnMovedPageHistorySubPages(
 // blocks come back as the version had them, under new IDs, and the moved ones
 // stay where they went with what was done to them there. A database or a
 // synced block can't be in two places, so it stays where it went, with the
-// blocks inside it, as does a sub-page that couldn't move back. It reports
+// blocks inside it, as does a sub-page that couldn't move back, whose line
+// goes (page_history_restore_sub_pages.go). It reports
 // the inline databases that stay, each with its place among the page's top
 // blocks, for a restore that moves them back.
 func bringBackPageHistoryBlocks(
-	app core.App, pageID string, target pageHistoryMaterializedState,
+	app core.App, workspaceID, pageID string, target pageHistoryMaterializedState,
 ) ([]blockMoveReturn, error) {
 	metadata, err := structuralMetadata(target.Structural)
 	if err != nil || len(metadata) == 0 {
@@ -76,6 +80,15 @@ func bringBackPageHistoryBlocks(
 			return nil, err
 		}
 		elsewhere = append(elsewhere, found...)
+	}
+	away, err := pageHistorySubPagesAway(app, workspaceID, pageID, metadata)
+	if err != nil {
+		return nil, err
+	}
+	for id := range away {
+		if _, block := metadata[id]; block {
+			elsewhere = append(elsewhere, id)
+		}
 	}
 	if len(elsewhere) == 0 {
 		return nil, nil
@@ -270,7 +283,7 @@ func pageHistoryDatabaseReturns(
 // blocks a restored version holds, bringing them back. A
 // sub-page this person can't change stays in the trash.
 func bringBackPageHistorySubPages(
-	app core.App, actorID, pageID, requestID string, target pageHistoryMaterializedState,
+	app core.App, actorID, pageID, requestID string, target pageHistoryMaterializedState, by pageHistoryRestoreBy,
 ) error {
 	metadata, err := structuralMetadata(target.Structural)
 	if err != nil {
@@ -289,6 +302,9 @@ func bringBackPageHistorySubPages(
 		}
 		if !page.GetBool("in_trash") || page.GetString("parent_id") != pageID {
 			continue
+		}
+		if err := by.refusesHeldSubPage(app, actorID, page); err != nil {
+			return err
 		}
 		err = setChildPageTrash(app, actorID, id, false, "page-history-restore:"+requestID)
 		if err != nil && !errors.Is(err, errChildPageBlockPageChange) {

@@ -80,6 +80,9 @@
   width: 100px;
   min-width: 0;
 }
+/* A date's part's list, and which of a rollup's values, a pixel under its
+   button (MenuSelect's plain list stands right under it). */
+[data-notion-select-menu].partList.partList { margin-top: -3px; }
 
 /* A rule's condition, its value and an empty room after it, 8px apart: the
    rules share one width, and what a rule's own leave free its value and the

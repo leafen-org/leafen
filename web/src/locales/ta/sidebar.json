@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "எல்லாக் கணக்குகளிலிருந்தும் வெளியேறு",
+  "logOutAllStillIn": "இன்னும் உள்நுழைந்த நிலையில்: {{accounts}}",
   "settings": "அமைப்புகள்",
   "memberCount_one": "{{count}} உறுப்பினர்",
   "memberCount_other": "{{count}} உறுப்பினர்கள்",
@@ -267,7 +268,6 @@
   "moreMenu": "மேலும்",
   "moreMenuTip": "நூலகம், குப்பை, மேலும்…",
   "phoneTabBar": "வழிசெலுத்தல்",
-  "phoneMembers": "உறுப்பினர்கள்",
   "phoneSettings": "அறிவிப்புகள் & அமைப்புகள்",
   "manualOrderConfirm": "அதற்குப் பதிலாகக் கைமுறை வரிசைப்படுத்தலைப் பயன்படுத்தவா?",
   "manualOrderConfirmDetail": "{{section}} பிரிவில் நீங்கள் முன்பு அமைத்த கைமுறை வரிசை நீங்கும்.",

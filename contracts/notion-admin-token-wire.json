@@ -59,7 +59,9 @@
         { "goName": "notionAdminCapabilityWorkflowsWrite", "tsName": "workflowsWrite", "value": "workflows:write" },
         { "goName": "notionAdminCapabilityPersonalAccessTokenRead", "tsName": "personalAccessTokenRead", "value": "personal-access-token:read" },
         { "goName": "notionAdminCapabilityPersonalAccessTokenWriteHighImpact", "tsName": "personalAccessTokenWriteHighImpact", "value": "personal-access-token:write-high-impact" },
-        { "goName": "notionAdminCapabilityUserRead", "tsName": "userRead", "value": "user:read" }
+        { "goName": "notionAdminCapabilityUserRead", "tsName": "userRead", "value": "user:read" },
+        { "goName": "notionAdminCapabilityUserAnalyticsRead", "tsName": "userAnalyticsRead", "value": "user-analytics:read" },
+        { "goName": "notionAdminCapabilityContentAnalyticsRead", "tsName": "contentAnalyticsRead", "value": "content-analytics:read" }
       ]
     }
   ],

@@ -8,6 +8,10 @@ import {
   GUEST_INVITERS, guestInvitersOf, MEMBER_ADDERS, MEMBERSHIP_ASKERS, RESTRICTED_PAGE_ADDERS, RESTRICTED_TEAMSPACE_ADDERS,
 } from "./inviteChoices";
 import { fromTo } from "../../../../shared-web/src/fromTo";
+import { reachedChange, saysWhatItReached } from "./organizationAuditEvidence";
+import { auditReadListed, READ_LISTED, READ_OPENED } from "./organizationAuditReads";
+import { auditMember, SHARE_LINE, shareChange, TEAMSPACE_MEMBER_LINE, teamspaceMemberChange, teamspaceOwnerTaken } from "./organizationAuditMembers";
+import { auditSettingChanges, auditWebLinkLabel } from "./organizationAuditSettings";
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -29,15 +33,6 @@ function personTarget(event: OrganizationSettingsAuditEvent) {
   return PERSON_TARGETS.has(event.targetType) || (typeof event.metadata?.userId === "string" && Boolean(event.metadata.userId));
 }
 
-/**
- * The member a group or a share took or lost: by the name the line kept — an app's own account as "〈앱〉 (앱)"
- * (targetApp) — or, their account gone, "알 수 없는 사용자".
- */
-function auditMember(metadata: Record<string, unknown>, t: Translate, app = "") {
-  if (typeof metadata.member === "string") return app && metadata.member ? t("appAccountName", { name: metadata.member }) : metadata.member;
-  return typeof metadata.memberId === "string" && metadata.memberId ? t("auditUnknownPerson") : "";
-}
-
 // A record's generated id, which says nothing to a person (2026-11-05: a member
 // no longer listed showed theirs as what an admin role was given to).
 const RECORD_ID = /^[a-z0-9]{15}$/;
@@ -56,6 +51,11 @@ export function organizationAuditLabel(event: OrganizationSettingsAuditEvent, t:
     return connection ? t("auditConnectionRequest", { connection }) : t("auditKeyRequest");
   }
   if (event.action === "user_key_policy.update") return t("auditKeyPolicyUpdate");
+  if (event.action === "public_mutation.set_web_sharing") return auditWebLinkLabel(event, t);
+  // A workspace's owner made themselves the owner of a teamspace, which they are told the log keeps.
+  if (teamspaceOwnerTaken(event)) return t("auditTeamspaceOwnerTaken");
+  // Come up beside others in a list, a search or a preview, not opened.
+  if (auditReadListed(event)) return t("auditContentListed");
   return t(`auditEvents.${event.action}`, { defaultValue: "" }) || t("auditEventOther");
 }
 
@@ -80,7 +80,11 @@ export function organizationAuditKinds(catalog: unknown, t: Translate): Array<[a
     else if (node && typeof node === "object") for (const [key, value] of Object.entries(node)) walk(value, path ? `${path}.${key}` : key);
   };
   walk(catalog, "");
-  return actions.map((action) => [action, organizationAuditKindLabel({ action, metadata: {} } as unknown as OrganizationSettingsAuditEvent, t)]);
+  // A read is two of them: what was opened, and what only came up in a list.
+  return actions.flatMap((action) => (action === "content.read" ? [READ_OPENED, READ_LISTED] : [action])).map((kind) => {
+    const [action, how] = kind.split(":");
+    return [kind, organizationAuditKindLabel({ action, metadata: how ? { how } : {} } as unknown as OrganizationSettingsAuditEvent, t)];
+  });
 }
 
 // What a key's call reached, by its path's part after the version, in a
@@ -130,6 +134,12 @@ export function organizationAuditActor(
   names: Readonly<Record<string, string>>,
 ) {
   if (event.actorId === "scim") return "SCIM";
+  // What an app did as itself for someone names them beside the app: who pressed its button, or whose agent called it.
+  const forId = event.actorApp && typeof event.metadata?.forUserId === "string" ? event.metadata.forUserId : "";
+  if (forId) {
+    const forName = names[forId] || (typeof event.metadata.forUserName === "string" ? event.metadata.forUserName : "") || t("auditUnknownPerson");
+    return t("auditThrough", { person: forName, connection: names[event.actorId] || event.actorApp });
+  }
   const self = organizationAuditSelf(event) ? organizationAuditTarget(event, t, names) : "";
   const person = names[event.actorId] || event.actorName || self || (event.actorId ? t("auditUnknownPerson") : "");
   // A change through an agent's or an integration's connection names it beside the person, as the CSV's line does;
@@ -151,7 +161,35 @@ export function organizationAuditSubject(
 ) {
   if (event.action === "connection.request") return organizationAuditCallTarget(event.metadata.path, t);
   const target = organizationAuditSelf(event) ? "" : organizationAuditTarget(event, t, names);
-  return [target, organizationAuditChange(event, t)].filter(Boolean).join(" · ");
+  return [target, organizationAuditSaid(event, t)].filter(Boolean).join(" · ");
+}
+
+/**
+ * What a line says beside what it touched, for the log and a person's history
+ * alike: what changed, the workspace a person, a group or a client is of, who
+ * had before what was handed on, and who asked for it.
+ */
+export function organizationAuditSaid(event: OrganizationSettingsAuditEvent, t: Translate) {
+  const { workspace, previousOwnerId, previousOwner } = event.metadata ?? {};
+  return [
+    organizationAuditChange(event, t),
+    typeof workspace === "string" && event.targetType !== "workspace" ? workspace : "",
+    typeof previousOwnerId === "string" && previousOwnerId
+      ? labelled(t("auditPreviousOwner"), typeof previousOwner === "string" && previousOwner ? previousOwner : t("auditUnknownPerson")) : "",
+    organizationAuditAskedBy(event, t),
+  ].filter(Boolean).join(" · ");
+}
+
+/**
+ * Who asked for the member added or the address invited, where an owner's
+ * approval of their request did it ("부탁한 사람: 해인"): the line's actor is
+ * the owner alone. The server names them (organization_audit_gone_people.go),
+ * "알 수 없는 사용자" once their account is gone.
+ */
+export function organizationAuditAskedBy(event: OrganizationSettingsAuditEvent, t: Translate) {
+  const { askedBy, askedByName } = event.metadata ?? {};
+  if (typeof askedBy !== "string" || !askedBy) return "";
+  return labelled(t("auditAskedBy"), typeof askedByName === "string" && askedByName ? askedByName : t("auditUnknownPerson"));
 }
 
 // A group's line, the organization's or a workspace's: its change names the
@@ -181,7 +219,7 @@ const WORKSPACE_MAKERS: Readonly<Record<string, string>> = { owners_admins: "aud
 const KEPT_DAYS_ACTIONS = new Set(["organization_settings.feed_retention", "organization_settings.analytics_retention"]);
 
 /** The value such a line's setting took, as its settings say it; "" for any other line. */
-function settingTaken(event: OrganizationSettingsAuditEvent, t: Translate) {
+export function organizationAuditSettingTaken(event: OrganizationSettingsAuditEvent, t: Translate) {
   if (event.action === "organization_settings.workspace_creation_policy") {
     return WORKSPACE_MAKERS[event.targetId] ? t(WORKSPACE_MAKERS[event.targetId]) : "";
   }
@@ -222,6 +260,17 @@ function teamspaceSettingsChange(event: OrganizationSettingsAuditEvent, t: Trans
  * member a group took or lost, and the role, level, status or name before and
  * after ("읽기 가능 → 편집 가능"); SAML's settings by what they took.
  */
+/** What an agent's token may do was changed in: its tools, its pages, whether it asks. */
+function connectionChange(event: OrganizationSettingsAuditEvent, t: Translate) {
+  const changed: unknown[] = Array.isArray(event.metadata?.changed) ? event.metadata.changed : [];
+  return [
+    changed.includes("tools") ? t("developerTools.mcpToken.tools") : "",
+    changed.includes("pages") ? t("developerTools.mcpToken.tabs.access") : "",
+    changed.includes("handsAllOver")
+      ? labelled(t("developerTools.mcpToken.handsAllOverTitle"), t(event.metadata?.handsAllOver === true ? "auditSettingOn" : "auditSettingOff")) : "",
+  ].filter(Boolean).join(" · ");
+}
+
 function organizationAuditChange(event: OrganizationSettingsAuditEvent, t: Translate) {
   if (event.action === "organization_settings.update") return organizationSettingsChange(event, t);
   if (event.action === "organization.dlp.updated") return dlpChange(event, t);
@@ -229,11 +278,18 @@ function organizationAuditChange(event: OrganizationSettingsAuditEvent, t: Trans
   if (event.action === "organization.saml.updated") return samlSettingsChange(event, t);
   if (event.action === "organization.audit_retention.updated") return retentionChange(event, t);
   if (event.action === "organization.app_access.update") return appAccessChange(event, t);
+  if (event.action === "connection.change") return connectionChange(event, t);
+  if (saysWhatItReached(event.action)) return reachedChange(event, t);
+  // One that ended with the agent that had let it in (organization_audit_connection_ended.go).
+  if (event.action === "connection.disconnect") {
+    return typeof event.metadata?.with === "string" && event.metadata.with ? t("letIn.endedWith", { name: event.metadata.with }) : "";
+  }
   if (event.action === "teamspace.set_defaults" || event.action === "teamspace.update_settings") return teamspaceSettingsChange(event, t);
   if (SHARE_LINE.test(event.action)) return shareChange(event, t);
+  if (TEAMSPACE_MEMBER_LINE.test(event.action)) return teamspaceMemberChange(event, t);
   const organizationLine = event.action.startsWith("organization_settings.") || event.action === "organization.scim.user.updated"
     || GROUP_LINE.test(event.action);
-  if (!organizationLine && !event.action.startsWith("database.page_rule.")) return "";
+  if (!organizationLine && !event.action.startsWith("database.page_rule.")) return commonChange(event, t);
   const metadata = event.metadata ?? {};
   const word = (value: unknown) => organizationLine ? organizationValueWord(event.action, value, t)
     : typeof value === "string" && value ? t(`auditRoles.${value}`, { defaultValue: value }) : t("auditRoles.none");
@@ -248,24 +304,46 @@ function organizationAuditChange(event: OrganizationSettingsAuditEvent, t: Trans
   return parts.join(" · ");
 }
 
-// A page's share given, changed or taken away (public_mutation_audit_share.go).
-const SHARE_LINE = /^public_mutation\.(grant|update|remove)_permission$/u;
+// The words of a value two settings of the organization's take, by the event.
+const CHANGE_WORDS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  "analytics.view_display.policy": { person: "viewDisplay.person", shown: "viewDisplay.shown", hidden: "viewDisplay.hidden" },
+  // What everyone may do with a property's values; "inherit" is with no rule of its own.
+  "database.property.access_changed": {
+    inherit: "propertyAccess:level.inherit", edit: "propertyAccess:level.edit", edit_values: "propertyAccess:level.edit_values", view: "propertyAccess:level.view",
+    view_property: "propertyAccess:level.view_property", none: "propertyAccess:level.none",
+  },
+  "content.read_log.readers": { fullAccess: "readLog:readersFullAccess", compliance: "readLog:readersCompliance" },
+};
 
 /**
- * Whose share and its role before and after, as the share window words them:
- * "guest@example.com · 편집 허용 → 읽기 허용", "〈워크스페이스〉의 모든 사용자 ·
- * 전체 허용 → 댓글 허용"; a share taken away goes to "없음".
+ * What any other line keeps, said alike: the settings a save changed, the
+ * member, a name nothing else names it by, a domain, and what it was before
+ * and after (the server's organization_audit_lines.go). An event added later
+ * says what it did by keeping it under these, with nothing written here.
  */
-function shareChange(event: OrganizationSettingsAuditEvent, t: Translate) {
-  const metadata = event.metadata ?? {};
-  const role = (value: unknown) => typeof value === "string" && value ? t(`auditRoles.${value}`, { defaultValue: value }) : t("auditRoles.none");
-  const parts: string[] = [];
-  const member = metadata.principalType === "workspace" ? t("auditShareEveryone", { workspace: String(metadata.member ?? "") })
-    : auditMember(metadata, t, event.targetApp);
-  if (member) parts.push(member);
-  if ("from" in metadata || "to" in metadata) parts.push(fromTo(role(metadata.from), role(metadata.to)));
-  return parts.join(" · ");
+function commonChange(event: OrganizationSettingsAuditEvent, t: Translate) {
+  const metadata = event.metadata ?? {}, words = CHANGE_WORDS[event.action] ?? {};
+  if (Array.isArray(metadata.changes)) return auditSettingChanges(event, t);
+  const word = (value: unknown): string => {
+    if (typeof value === "boolean") return t(value ? "auditSettingOn" : "auditSettingOff");
+    if (typeof value === "number") return String(value);
+    if (typeof value !== "string" || !value) return t("auditRoles.none");
+    return words[value] ? t(words[value]) : t(`auditRoles.${value}`, { defaultValue: value });
+  };
+  const plain = (value: unknown) => value === null || value === undefined || typeof value !== "object";
+  const parts = [auditMember(metadata, t, event.targetApp)];
+  // The log's target says it where the server named it by that (organizationAuditTarget); a person's history doesn't.
+  if (typeof metadata.name === "string" && !event.targetName && UNNAMED_TARGETS.has(event.targetType)) parts.push(metadata.name || t("auditUntitled"));
+  if (typeof metadata.database === "string" && metadata.database) parts.push(metadata.database);
+  if (typeof metadata.domain === "string") parts.push(metadata.domain);
+  if (("from" in metadata || "to" in metadata) && plain(metadata.from) && plain(metadata.to)) {
+    parts.push(typeof metadata.to === "boolean" ? word(metadata.to) : fromTo(word(metadata.from), word(metadata.to)));
+  }
+  return parts.filter(Boolean).join(" · ");
 }
+
+// The targets with no name of their own to be read by: the line keeps one.
+const UNNAMED_TARGETS = new Set(["mcp_workspace_policy", "mcp_client", "scope", "database_property"]);
 
 // The DLP settings a change can name, as the DLP settings word them.
 const DLP_SETTINGS: Readonly<Record<string, string>> = {
@@ -426,7 +504,7 @@ export function organizationAuditTargetName(
  */
 function organizationAuditTarget(event: OrganizationSettingsAuditEvent, t: Translate, names: Readonly<Record<string, string>>) {
   if (!event.targetId) return "";
-  const taken = settingTaken(event, t);
+  const taken = organizationAuditSettingTaken(event, t);
   if (taken) return taken;
   // An app is named in the screen's language as its listings name it, from
   // the names its line kept; the server's one name (its English) otherwise.
@@ -443,6 +521,8 @@ function organizationAuditTarget(event: OrganizationSettingsAuditEvent, t: Trans
   if (known) return known;
   if (personTarget(event)) return t("auditUnknownPerson");
   if (typeof event.targetName === "string") return t("auditUntitled");
+  // What such a target is called is said with what changed (commonChange).
+  if (UNNAMED_TARGETS.has(event.targetType)) return "";
   const remembered = typeof event.metadata?.name === "string" ? event.metadata.name : "";
   if (remembered) return remembered;
   if (NAMED_TARGETS.has(event.targetType)) return t("auditTargetGone");

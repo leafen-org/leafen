@@ -54,22 +54,9 @@ type trashedSourceSent struct {
 // source is in the trash itself (dataSourceInTrashSQL), or the page holding
 // its database is in the trash or under a page that is.
 func readItemSourceTrash(app core.App, rowID string, place trashedSourcePlace) (trashedSourceSent, error) {
-	life, err := readPageTrashLife(app, rowID)
-	if err != nil || life.TrashRootID == "" {
+	life, withSource, err := itemTrashLifeWithSource(app, rowID, place)
+	if err != nil || !withSource {
 		return trashedSourceSent{}, err
-	}
-	withSource := false
-	if err := app.DB().NewQuery(`SELECT ` + dataSourceInTrashSQL("{:sourceId}")).
-		Bind(dbx.Params{"sourceId": place.DataSourceID}).Row(&withSource); err != nil {
-		return trashedSourceSent{}, err
-	}
-	if !withSource && place.ContainerPageID != "" {
-		if withSource, err = pageInTrashPath(app, place.ContainerPageID); err != nil {
-			return trashedSourceSent{}, err
-		}
-	}
-	if !withSource {
-		return trashedSourceSent{}, nil
 	}
 	sent := trashedSourceSent{}
 	err = app.DB().NewQuery(`SELECT
@@ -78,6 +65,28 @@ func readItemSourceTrash(app core.App, rowID string, place trashedSourcePlace) (
 				FROM {{leafen_pages}} AS [[root]] WHERE [[root]].[[id]] = {:root}), '')`).
 		Bind(dbx.Params{"at": life.TrashedAt, "root": life.TrashRootID}).Row(&sent.At, &sent.By)
 	return sent, err
+}
+
+type dataSourceInTrashMemoKey struct{ sourceID string }
+
+// itemTrashLifeWithSource is a database item's life with its trash, and
+// whether it is there with its data source. Within a read scope the source is
+// asked of once for all its items.
+func itemTrashLifeWithSource(app core.App, rowID string, place trashedSourcePlace) (pageLife, bool, error) {
+	life, err := readPageTrashLife(app, rowID)
+	if err != nil || life.TrashRootID == "" {
+		return life, false, err
+	}
+	withSource, err := remembered(app, dataSourceInTrashMemoKey{place.DataSourceID}, func() (bool, error) {
+		in := false
+		err := app.DB().NewQuery(`SELECT ` + dataSourceInTrashSQL("{:sourceId}")).
+			Bind(dbx.Params{"sourceId": place.DataSourceID}).Row(&in)
+		return in, err
+	})
+	if err == nil && !withSource && place.ContainerPageID != "" {
+		withSource, err = pageInTrashPath(app, place.ContainerPageID)
+	}
+	return life, withSource, err
 }
 
 // trashedSourceContainer authorizes the person on the page holding the
@@ -93,19 +102,31 @@ func trashedSourceContainer(
 	if sent.At == 0 {
 		return pageAuthorization{}, trashedSourceSent{}, errDatabaseRowPageNotFound
 	}
-	// The item sits in the trash with its source (page_ancestry.go), so the
-	// page holding its database answers for it.
-	container, err := authorizePageBody(app, principalID, place.ContainerPageID, requirement)
-	if isPermissionDenied(err) {
-		return pageAuthorization{}, trashedSourceSent{}, errDatabaseRowPageNotFound
-	}
+	container, err := authorizeTrashedSourceContainer(app, principalID, place, requirement)
 	if err != nil {
 		return pageAuthorization{}, trashedSourceSent{}, err
 	}
-	if container.Workspace.OwnerID != place.OwnerID || container.Workspace.WorkspaceID != place.WorkspaceID {
-		return pageAuthorization{}, trashedSourceSent{}, errDatabaseRowPageNotFound
-	}
 	return container, sent, nil
+}
+
+// authorizeTrashedSourceContainer authorizes the person on the page holding
+// the database of an item known to be in the trash with its data source: the
+// item sits there with its source (page_ancestry.go), so that page answers
+// for it.
+func authorizeTrashedSourceContainer(
+	app core.App, principalID string, place trashedSourcePlace, requirement permissionRequirement,
+) (pageAuthorization, error) {
+	container, err := authorizePageBody(app, principalID, place.ContainerPageID, requirement)
+	if isPermissionDenied(err) {
+		return pageAuthorization{}, errDatabaseRowPageNotFound
+	}
+	if err != nil {
+		return pageAuthorization{}, err
+	}
+	if container.Workspace.OwnerID != place.OwnerID || container.Workspace.WorkspaceID != place.WorkspaceID {
+		return pageAuthorization{}, errDatabaseRowPageNotFound
+	}
+	return container, nil
 }
 
 // readTrashedSourceRowPage reads, for its own page, an item its life puts in

@@ -187,6 +187,10 @@
   "heldFormTitle": "Dieses Formular nimmt gerade keine Antworten entgegen.",
   "heldFormBody": "Es öffnet sich automatisch, sobald eine laufende Änderung in seiner Datenbank abgeschlossen ist.",
   "heldNotSent": "Deine Antwort konnte gerade nicht gesendet werden. Alles, was du geschrieben hast, ist noch da. Übermittle sie gleich noch einmal.",
+  "movedFormTitle": "Dieses Formular wurde auf einen anderen Server verschoben.",
+  "movedFormBody": "Antworten nimmt es jetzt unter {{host}} entgegen.",
+  "movedFormAsk": "Frage die Person, die das Formular erstellt hat, nach der neuen Adresse.",
+  "movedFormOpen": "Auf dem neuen Server öffnen",
   "closedFormTitle": "Das Formular ist nicht mehr geöffnet oder wurde gelöscht.",
   "closedFormBody": "Wenn das nicht stimmt, frage die Person, der das Formular gehört.",
   "invalidAnswer": {

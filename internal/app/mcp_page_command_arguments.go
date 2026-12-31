@@ -103,6 +103,10 @@ func updateNotionMCPPage(ctx context.Context, app core.App, input notionMCPUpdat
 	if err := mcpPageCommandRefusal(arguments, input.Command); err != nil {
 		return notionMCPPageOutput{}, err
 	}
+	keyed := mcpRowWriteKeyed{Expected: input.Expected, IdempotencyKey: strings.TrimSpace(input.IdempotencyKey)}
+	if err := keyed.refusal(input.Command, input.Properties); err != nil {
+		return notionMCPPageOutput{}, err
+	}
 	// A database's ID names its own page (mcp_page_of_database.go).
 	pageID, err := mcpUpdatedPageID(ctx, app, input)
 	if err != nil {
@@ -135,6 +139,7 @@ func updateNotionMCPPage(ctx context.Context, app core.App, input notionMCPUpdat
 		},
 		AllowDeletingContent: input.AllowDeletingContent, Icon: input.Icon, Cover: input.Cover,
 		TemplateID: input.TemplateID, FullWidth: input.FullWidth, SmallText: input.SmallText, Font: input.Font, PageOnly: true,
+		mcpRowWriteKeyed: keyed,
 	})
 	if err != nil {
 		return notionMCPPageOutput{}, err

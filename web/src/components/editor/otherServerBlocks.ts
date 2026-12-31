@@ -1,5 +1,5 @@
 import { shownFileName } from "../../../../shared-web/src/fileNames";
-import { otherServerPageUrl, otherServerSpans, withoutThreadMarks } from "@/lib/clipboardServer";
+import { otherServerPageUrl, otherServerSpans, withoutSuggestionMarks, withoutThreadMarks } from "@/lib/clipboardServer";
 import { activePastedBlockLabels, activePersistentGeneratedLabels } from "@/lib/persistentGeneratedLabels";
 import type { BlockContent, TextSpan } from "@/lib/types";
 import type { PastedBlock } from "./markdownPasteTypes";
@@ -40,6 +40,11 @@ function contentWords(content: Record<string, unknown>, map: (words: TextSpan[])
 /** A block's content copied on this server as it pastes: its words keep no comment or suggested-edit thread (withoutThreadMarks). */
 export function pastedContent(content: Record<string, unknown>): Record<string, unknown> {
   return contentWords(content, withoutThreadMarks, pastedContent);
+}
+
+/** A cut block's content as it comes back on its own page (cutBlocksBack.ts): its words with their comments, no suggested edit. */
+export function pastedCutContent(content: Record<string, unknown>): Record<string, unknown> {
+  return contentWords(content, withoutSuggestionMarks, pastedContent);
 }
 
 /**

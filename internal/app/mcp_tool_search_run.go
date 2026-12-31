@@ -58,7 +58,7 @@ func runMCPSearch(
 		output.NextCursor = &next
 	}
 	recordMCPReads(app, authority, authorization.WorkspaceID, page.reads)
-	return output, nil
+	return output, markOutsideResults(app, authority, output.Results)
 }
 
 const mcpSearchBacklogNotice = "Some recently changed pages are still being indexed and may be missing from these results; " +
@@ -215,7 +215,7 @@ func (run mcpSearchRun) results(
 		if row.InlineDatabase {
 			result := mcpSearchResult{
 				ID: row.PageID, WorkspaceID: row.WorkspaceID, Title: row.Title, Type: "database",
-				URL: mcpDatabaseAddress(authority, row.PageID), Highlight: run.titleHighlight(row.Title), indexed: row.Title,
+				URL: mcpDatabaseAddress(authority, row.PageID), Highlight: run.titleHighlight(row.Title), indexed: row.Title, pageID: row.ParentID,
 			}
 			// Its title as it shows, as Notion's search keeps it and as its
 			// highlight says it (mcp_plain_titles.go), by the name it goes by
@@ -268,7 +268,7 @@ func (run mcpSearchRun) results(
 		// Its title as it shows and as Notion's search keeps it (mcp_plain_titles.go).
 		result := mcpSearchResult{
 			ID: row.PageID, WorkspaceID: row.WorkspaceID, Title: mcpTitleAsShown(app, authority, row.WorkspaceID, row.PageID, row.Title),
-			URL: mcpPageURL(authority, row.PageID), Highlight: highlight, indexed: mcpTitleAsIndexed(app, row.PageID, row.Title),
+			URL: mcpPageURL(authority, row.PageID), Highlight: highlight, indexed: mcpTitleAsIndexed(app, row.PageID, row.Title), pageID: row.PageID,
 		}
 		// dropped read: a result's path only; unread, it goes without one
 		if record, err := app.FindRecordById(pagesCollection, row.PageID); err == nil {

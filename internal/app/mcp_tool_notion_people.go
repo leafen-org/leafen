@@ -74,7 +74,9 @@ func getMCPSelf(ctx context.Context, app core.App) (*mcp.CallToolResult, notionM
 		return nil, notionMCPGetSelfOutput{}, err
 	}
 	output := notionMCPGetSelfOutput{}
-	for _, workspace := range authority.ApprovedWorkspaces {
+	// Its person's own: a page plugin's is listed by leafen_list_workspaces.
+	own, _ := authority.ownApprovedWorkspaces()
+	for _, workspace := range own {
 		output.Workspaces = append(output.Workspaces, notionMCPSelfWorkspace{ID: workspace.ID, Name: workspace.Name})
 	}
 	if len(output.Workspaces) == 0 {
@@ -111,7 +113,7 @@ func getMCPGroups(ctx context.Context, app core.App, input notionMCPGetGroupsInp
 		rank  int
 	}
 	found := []ranked{}
-	for _, workspaceID := range authority.WorkspaceIDs {
+	for _, workspaceID := range authority.ownWorkspaceIDs() {
 		access, err := selectMCPWorkspace(app, authority, mcpWorkspaceInput{WorkspaceID: workspaceID}, permissionWorkspaceRead)
 		if err != nil {
 			continue

@@ -352,15 +352,3 @@ func keepAppBuiltinPackage(ctx context.Context, app core.App, pkg appPackage, ac
 	}
 	return pkg.Hash, nil
 }
-
-// appInstallBuiltin says whether an install is one of the apps Leafen ships:
-// screens say "리펜 제공" for it, as its card does.
-func appInstallBuiltin(app core.App, install storedAppInstall) bool {
-	var trust string
-	// dropped read: unread, the app shows as not one of Leafen's own — its
-	// label goes and it isn't told whether the person administers the
-	// server; it gains nothing.
-	_, _ = queryRow(app.DB().NewQuery(`SELECT [[trust]] FROM {{leafen_app_packages}} WHERE [[hash]] = {:hash}`).
-		Bind(dbx.Params{"hash": install.PackageHash}), &trust)
-	return trust == appTrustBuiltin
-}

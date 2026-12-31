@@ -200,54 +200,56 @@ export function SidebarPresetsSection({ session, workspaceId }: { session: Sessi
         <button type="button" className={styles.rowMain} onClick={() => setChosen(id)}>
           <span className={styles.rowIcon}><SidebarPresetIcon preset={preset} /></span>
           <span className={styles.rowText}>
-            <span>{preset ? preset.name || untitled : t("sidebar:home")}
+            <span className={own ? undefined : styles.rowHome}>{preset ? preset.name || untitled : t("sidebar:home")}
               {preset && changed(preset) ? <span className={styles.unsaved} aria-hidden="true" data-sidebar-preset-unsaved /> : null}</span>
             <span className={styles.rowMeta}>{preset ? madeBy(preset) : t("sidebarPresetByLeafen")}</span>
           </span>
         </button>
-        {warnMark(id)}
-        <span className={styles.menuWrap}>
-          <button type="button" className={styles.role} aria-haspopup="menu" aria-expanded={roleOpen} disabled={!own || !canEdit}
-            title={own ? undefined : t("sidebarPresetHomeAlways")} data-sidebar-preset-role={preset?.optional ? "optional" : "default"}
-            onClick={() => setMenu(roleOpen ? null : { id, kind: "role" })}>
-            {preset?.optional ? t("sidebarPresetOptional") : t("sidebarPresetDefault")}<BadgeChevronDown aria-hidden="true" />
-          </button>
-          {roleOpen && preset ? (
-            // Opened toward the list, as "⋯" beside it: from the button's left its
-            // hints ran past the window's edge.
-            <Popover onClose={close} align="end">
-              {([false, true] as const).map((optional) => (
-                <button key={String(optional)} type="button" role="menuitemradio" aria-checked={preset.optional === optional} className={styles.choice}
-                  onClick={() => { close(); update({ ...preset, optional }); }}>
-                  <span className={styles.choiceText}>
-                    <span>{optional ? t("sidebarPresetOptional") : t("sidebarPresetDefault")}</span>
-                    <span>{optional ? t("sidebarPresetOptionalHint") : t("sidebarPresetDefaultHint")}</span>
-                  </span>
-                  {preset.optional === optional ? <CheckIcon size="small" aria-hidden="true" /> : null}
-                </button>
-              ))}
-            </Popover>
-          ) : null}
-        </span>
-        <span className={styles.menuWrap}>
-          <button type="button" className={styles.more} aria-label={t("sidebarPresetActions", { name: preset ? preset.name || untitled : t("sidebar:home") })}
-            aria-haspopup="menu" aria-expanded={moreOpen} disabled={!canEdit} onClick={() => setMenu(moreOpen ? null : { id, kind: "more" })}>
-            <DotsHorizontal size="regular" aria-hidden="true" />
-          </button>
-          {moreOpen ? (
-            // A move with nowhere to go isn't offered.
-            <Popover onClose={close} align="end">
-              {preset && changed(preset) ? item("reset", t("sidebarPresetResetChanges"), <UndoIcon size="small" aria-hidden="true" />, () => reset(preset.id)) : null}
-              {item("rename", t("sidebarPresetRename"), <Pencil size="small" aria-hidden="true" />, () => { setChosen(id); focusName(); }, !own)}
-              {item("duplicate", t("sidebarPresetDuplicate"), <Copy size="small" aria-hidden="true" />, () => duplicate(preset), full)}
-              {own && neighbour(id, -1) >= 0 ? item("move-up", t("sidebarPresetMoveUp"), <ArrowUp size="small" aria-hidden="true" />, () => move(id, -1)) : null}
-              {own && neighbour(id, 1) >= 0 ? item("move-down", t("sidebarPresetMoveDown"), <ArrowDown size="small" aria-hidden="true" />, () => move(id, 1)) : null}
-              {item("delete", t("sidebarPresetDelete"), <Trash size="small" aria-hidden="true" />, () => {
-                if (chosen === id) setChosen(HOME);
-                save(list.filter((candidate) => candidate.id !== id));
-              }, !own, true)}
-            </Popover>
-          ) : null}
+        <span className={styles.rowEnd}>
+          {warnMark(id)}
+          <span className={styles.menuWrap}>
+            <button type="button" className={styles.role} aria-haspopup="menu" aria-expanded={roleOpen} disabled={!own || !canEdit}
+              title={own ? undefined : t("sidebarPresetHomeAlways")} data-sidebar-preset-role={preset?.optional ? "optional" : "default"}
+              onClick={() => setMenu(roleOpen ? null : { id, kind: "role" })}>
+              {preset?.optional ? t("sidebarPresetOptional") : t("sidebarPresetDefault")}<BadgeChevronDown aria-hidden="true" />
+            </button>
+            {roleOpen && preset ? (
+              // Opened toward the list, as "⋯" beside it: from the button's left its
+              // hints ran past the window's edge.
+              <Popover onClose={close} align="end">
+                {([false, true] as const).map((optional) => (
+                  <button key={String(optional)} type="button" role="menuitemradio" aria-checked={preset.optional === optional} className={styles.choice}
+                    onClick={() => { close(); update({ ...preset, optional }); }}>
+                    <span className={styles.choiceText}>
+                      <span>{optional ? t("sidebarPresetOptional") : t("sidebarPresetDefault")}</span>
+                      <span>{optional ? t("sidebarPresetOptionalHint") : t("sidebarPresetDefaultHint")}</span>
+                    </span>
+                    {preset.optional === optional ? <CheckIcon size="small" aria-hidden="true" /> : null}
+                  </button>
+                ))}
+              </Popover>
+            ) : null}
+          </span>
+          <span className={styles.menuWrap}>
+            <button type="button" className={styles.more} aria-label={t("sidebarPresetActions", { name: preset ? preset.name || untitled : t("sidebar:home") })}
+              aria-haspopup="menu" aria-expanded={moreOpen} disabled={!canEdit} onClick={() => setMenu(moreOpen ? null : { id, kind: "more" })}>
+              <DotsHorizontal size="regular" aria-hidden="true" />
+            </button>
+            {moreOpen ? (
+              // A move with nowhere to go isn't offered.
+              <Popover onClose={close} align="end">
+                {preset && changed(preset) ? item("reset", t("sidebarPresetResetChanges"), <UndoIcon size="small" aria-hidden="true" />, () => reset(preset.id)) : null}
+                {item("rename", t("sidebarPresetRename"), <Pencil size="small" aria-hidden="true" />, () => { setChosen(id); focusName(); }, !own)}
+                {item("duplicate", t("sidebarPresetDuplicate"), <Copy size="small" aria-hidden="true" />, () => duplicate(preset), full)}
+                {own && neighbour(id, -1) >= 0 ? item("move-up", t("sidebarPresetMoveUp"), <ArrowUp size="small" aria-hidden="true" />, () => move(id, -1)) : null}
+                {own && neighbour(id, 1) >= 0 ? item("move-down", t("sidebarPresetMoveDown"), <ArrowDown size="small" aria-hidden="true" />, () => move(id, 1)) : null}
+                {item("delete", t("sidebarPresetDelete"), <Trash size="small" aria-hidden="true" />, () => {
+                  if (chosen === id) setChosen(HOME);
+                  save(list.filter((candidate) => candidate.id !== id));
+                }, !own, true)}
+              </Popover>
+            ) : null}
+          </span>
         </span>
       </div>
     );
@@ -262,14 +264,16 @@ export function SidebarPresetsSection({ session, workspaceId }: { session: Sessi
           <span className={styles.rowMeta}>{madeBy(preset)}</span>
         </span>
       </span>
-      {warnMark(preset.id)}
-      <span className={styles.role} aria-disabled="true" data-sidebar-preset-role={preset.optional ? "optional" : "default"}>
-        {preset.optional ? t("sidebarPresetOptional") : t("sidebarPresetDefault")}<BadgeChevronDown aria-hidden="true" />
+      <span className={styles.rowEnd}>
+        {warnMark(preset.id)}
+        <span className={styles.role} aria-disabled="true" data-sidebar-preset-role={preset.optional ? "optional" : "default"}>
+          {preset.optional ? t("sidebarPresetOptional") : t("sidebarPresetDefault")}<BadgeChevronDown aria-hidden="true" />
+        </span>
+        <button type="button" className={styles.more} aria-label={t("sidebarPresetRestore", { name: preset.name })} title={t("sidebarPresetRestore", { name: preset.name })}
+          disabled={!canEdit || full} onClick={() => restore(preset)} data-sidebar-preset-restore>
+          <UndoIcon size="small" aria-hidden="true" />
+        </button>
       </span>
-      <button type="button" className={styles.more} aria-label={t("sidebarPresetRestore", { name: preset.name })} title={t("sidebarPresetRestore", { name: preset.name })}
-        disabled={!canEdit || full} onClick={() => restore(preset)} data-sidebar-preset-restore>
-        <UndoIcon size="small" aria-hidden="true" />
-      </button>
     </div>
   );
 

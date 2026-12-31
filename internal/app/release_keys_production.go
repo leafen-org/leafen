@@ -30,4 +30,6 @@ const officialReleaseListURL = "https://leafen.org/lists"
 var (
 	appOfficialCatalogURL = "https://leafen.org/apps/catalog.json"
 	appOfficialCatalogKey = "PQ+krRjOgT4Cxa2Sg/AP4qyA+qNzCnqRkanfs0WduNU="
+	// The list of what Leafen reviewed of all else people share (shared_list.go), signed with the same key.
+	sharedListURL = "https://leafen.org/apps/shared.json"
 )

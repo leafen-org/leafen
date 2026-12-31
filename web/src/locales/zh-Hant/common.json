@@ -148,7 +148,7 @@
       "guest": "你是此處的訪客，因此無法使用頁面外掛程式：頁面外掛程式僅供工作空間成員使用。管理員可以先將你新增為工作空間成員。",
       "platformGuest": "你是這裡的訪客，因此無法使用應用程式：應用程式供工作空間成員使用。管理員可以先將你新增至工作空間成為成員。",
       "openServerApps": "管理伺服器的應用程式",
-      "notGrantedOrganization": "你不屬於可在此組織使用此外掛程式的人員。你可以在設定 → 組織 → 頁面外掛程式中啟用它。",
+      "notGrantedOrganization": "你不屬於可在此組織使用此外掛程式的人員。你可以在設定 → 組織 → 頁面外掛程式中將其開啟，或選擇由誰使用。",
       "notGrantedOrganizationAdmin": "你不屬於可在此組織使用此外掛程式的人員。請洽詢組織擁有者或 IT 管理員。",
       "turnedOff": "此應用程式已在此組織的頁面中關閉。請詢問組織擁有者或 IT 管理員。",
       "turnedOffManager": "此應用程式已在此組織的頁面中關閉。你可以在設定 → 組織 → 頁面外掛程式中重新開啟。",
@@ -199,17 +199,31 @@
     "did": {
       "open": "它做了什麼",
       "title": "{{name}} 為你做了什麼",
-      "body": "此外掛程式最近在此為你完成的事項。你可以逐一還原它變更的頁面。",
+      "body": "此外掛程式最近在此為你完成的事項。「復原」只會還原所在那一列的變更。",
       "none": "此外掛程式尚未在此為你做任何事。",
+      "noneChanged": "此外掛程式未在此為你變更任何內容。",
+      "quietShow": "顯示未變更任何內容的動作",
+      "quietTitle": "未變更任何內容的動作",
       "failed": "無法讀取此外掛程式所做的事項",
       "revert": "復原",
       "reverted": "已復原",
       "revertFailed": "無法還原頁面",
+      "inTrash": "垃圾桶中",
+      "readOnly": "沒有編輯權限",
+      "locked": "此頁面已鎖定。請先解除鎖定，再復原。",
+      "madeInTrash": "已移至垃圾桶",
+      "madeToTrash": "此頁面會移至垃圾桶",
+      "madeWithPages_other": "其中的 {{count}} 個頁面也會一併移走",
+      "madeWithChanges": "建立後所做的變更也會一併移走，包括留言",
       "untitled": "無標題",
-      "undo": "執行復原",
-      "undoBody": "此外掛程式為這個動作提供的復原功能",
+      "undo": "由外掛程式復原",
+      "undoBody": "或者，用外掛程式本身的方式全部復原",
+      "undoBodyAlone": "用外掛程式本身的方式復原",
       "undoLabel": "復原",
       "undone": "已由外掛程式復原",
+      "undonePartly": "外掛程式在復原途中停止了。請檢查是否還有遺留的內容。",
+      "undoing": "外掛程式正在復原",
+      "takenBack": "此動作已經復原過了。",
       "outside": "它影響到 Leafen 之外的範圍（例如已寄出的郵件），無法在此復原。",
       "nothing": "未在 Leafen 中變更任何內容。",
       "comment": "「{{page}}」的留言：「{{text}}」",
@@ -231,7 +245,8 @@
       "status": {
         "failed": "失敗",
         "running": "執行中",
-        "halted": "外掛程式停止時結束"
+        "halted": "外掛程式停止時結束",
+        "turnedOff": "外掛程式關閉時結束"
       },
       "namesMore_other": "{{names}} 以及其他 {{count}} 個"
     },
@@ -263,13 +278,13 @@
   "personJoined": "於 {{when}} 加入",
   "appPeople": {
     "title": "頁面外掛程式",
-    "installed": "已安裝 {{name}}",
     "sections": {
-      "usable": "你可以使用的頁面外掛程式"
+      "usable": "你可以使用的頁面外掛程式",
+      "withoutMe": "你無法使用的頁面外掛程式"
     },
     "search": "搜尋外掛程式",
     "policy": {
-      "admins": "伺服器管理員會安裝頁面外掛程式，並決定由誰使用。",
+      "admins": "頁面外掛程式由伺服器管理員安裝。由誰使用，則由各組織的擁有者或 IT 管理員選擇。",
       "manager": "你安裝頁面外掛程式後，所有組織的成員都能立即使用；各組織的擁有者或 IT 管理員可在設定 → 組織 → 頁面外掛程式中將其關閉。"
     },
     "open": "開啟",
@@ -316,6 +331,7 @@
       "serviceLimit": "每個服務最多可有 20 個密碼。請撤銷用不到的密碼。",
       "serviceNear_other": "你還可以為此服務再建立 {{count}} 個密碼（每個服務最多 {{limit}} 個）。請撤銷用不到的密碼。",
       "serviceFull": "此服務已達密碼上限（每個服務最多 {{limit}} 個）。建立新密碼前，請先撤銷不再使用的密碼。",
+      "appAddresses": "應用程式網址",
       "serviceNames": {
         "drive": "雲端硬碟",
         "messenger": "即時通訊",
@@ -376,6 +392,14 @@
     "closeUnsaved": "要直接關閉而不儲存嗎？",
     "closeUnsavedDetail": "自上次儲存後在此所做的變更將會遺失。",
     "closeWithoutSaving": "不儲存直接關閉",
+    "leaveUnsaved": "要不儲存就離開嗎？",
+    "leaveUnsavedDetail": "此外掛程式中尚未儲存的內容將會遺失。",
+    "leaveWithoutSaving": "不儲存並離開",
+    "refreshUnsaved": "要不儲存就重新整理嗎？",
+    "refreshWithoutSaving": "不儲存並重新整理",
+    "versionReady": "外掛程式有新版本可用。",
+    "versionChanged": "外掛程式已改回較早的版本。",
+    "versionLoses": "重新整理後，你在這裡正在撰寫的內容將會遺失。",
     "editingEnded": "你已無法編輯此頁面，因此在此所做的變更不會儲存。",
     "pageLocked": "此頁面已鎖定，因此在此做的變更不會儲存。如要編輯，請從頁面上方的「已鎖定」解除鎖定。",
     "pageLockedKept": "此頁面已鎖定，因此你的變更沒有儲存。請從頁面上方的「已鎖定」解除鎖定後再次儲存，或下載你原本想儲存的內容。",

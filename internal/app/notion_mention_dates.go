@@ -329,10 +329,9 @@ func validGraphDateStartUnset(span graphTextSpan) bool {
 // notionMarkdownDateSpan reads a <mention-date> tag's attributes as Leafen's
 // editor writes a date: a day, or with a time zone, the clock there. As in
 // Notion, a time without a time zone is left out, and with one, an end
-// without its time (seen 2026-11-11). Its values are kept as written,
-// whether or not they read as dates, as Notion's Markdown keeps them (seen
-// 2026-11-11, "v1" and "v2": "hello", " 2026-01-02 ", an end before its
-// start, a clock of "25:00"); a start that is there, even empty, makes it.
+// without its time (seen 2026-11-11). Its values are given as written, an
+// end before its start too; a start that is there, even empty, makes it. One
+// that doesn't read as a date is kept as words (notionMarkdownDateMention).
 func notionMarkdownDateSpan(attributes map[string]string) (string, string, string, bool) {
 	start, named := attributes["start"]
 	end, zone := attributes["end"], attributes["timeZone"]

@@ -26,6 +26,8 @@ export const NOTION_ADMIN_CAPABILITIES: NotionAdminCapability[] = [
   notionAdminCapabilities.personalAccessTokenRead,
   notionAdminCapabilities.personalAccessTokenWriteHighImpact,
   "user:read",
+  notionAdminCapabilities.userAnalyticsRead,
+  notionAdminCapabilities.contentAnalyticsRead,
 ];
 
 export interface NotionAdminCreateTokenInput {

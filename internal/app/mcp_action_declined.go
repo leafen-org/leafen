@@ -22,6 +22,6 @@ func mcpActionDeclined(event *core.RequestEvent, call personAskCall, ask personA
 	return event.JSON(http.StatusForbidden, mcpActionApprovalAnswer{
 		Error: errorBody{Code: errorCodeUserKeyApprovalRefused, Message: message, Reference: newDiagnosticReference()},
 		Approval: mcpActionApprovalPending{ApprovalID: call.PassedOn, Operation: operation, Family: mcpActionFamily(operation),
-			Request: request, Final: mcpActionFinal(operation, body), Ask: ask, Message: message},
+			Request: request, Final: mcpActionFinalNow(event.App, operation, request+"\n"+string(body)), Ask: ask, Message: message},
 	})
 }

@@ -9,6 +9,8 @@ import type { TablePart } from "./tableInteractionModel";
 export const CELL_CONTROL = '[data-cell-editor] button, [data-cell-editor] input[type="checkbox"], [data-cell-editor] [role="checkbox"]';
 /** What the keys write in a value's editor over its cell, not a checkbox's box. */
 export const CELL_EDITOR_FIELD = '[data-cell-editor] :is(input:not([type="checkbox"]), textarea, [contenteditable="true"])';
+/** An editor still open over a cell: a list or a window a button in it opened. Its row's sub-item toggle, open onto the rows under it, opens none. */
+const EDITOR_OPEN = '[aria-expanded="true"]:not([data-subitem-toggle])';
 const MODIFIERS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "Fn", "OS"]);
 
 /**
@@ -52,7 +54,7 @@ export function keepCellChosen(cell: HTMLElement, below: TablePart | false = fal
     window.removeEventListener("keydown", early, true);
     window.removeEventListener("keydown", pressEnds);
     // An editor still open over it (a files list a link was just added in) keeps it unchosen.
-    if (cell.querySelector('[aria-expanded="true"]')) return false;
+    if (cell.querySelector(EDITOR_OPEN)) return false;
     const active = document.activeElement;
     // Focus its closing picker gave back to the cell's own button is no
     // choice.
@@ -80,7 +82,7 @@ export function keepCellChosen(cell: HTMLElement, below: TablePart | false = fal
   };
   // The last to hear the press that closes the editor, which that press goes no further than.
   const pressEnds = (event: KeyboardEvent) => {
-    if (document.activeElement !== document.body || cell.querySelector('[aria-expanded="true"]') || !choose()) return;
+    if (document.activeElement !== document.body || cell.querySelector(EDITOR_OPEN) || !choose()) return;
     if (fieldEnter(event)) event.preventDefault();
   };
   window.addEventListener("keydown", early, true);

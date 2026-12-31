@@ -7,11 +7,11 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"strconv"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/clockback"
 )
 
 // A database template may repeat: every N days, every N weeks
@@ -261,6 +261,14 @@ func admitDueDatabaseTemplateRepeats(
 		tails := map[string]string{}
 		for _, repeat := range due {
 			stored, trigger, ok := storedDatabaseTemplateRepeat(repeat.RepeatJSON)
+			jobID, before, err := databaseTemplateRepeatJob(txApp, repeat, repeat.NextRunAt)
+			if err != nil {
+				return err
+			}
+			made := 0
+			if ok && !clockback.PassedAny(time.UnixMilli(repeat.NextRunAt), dueAt, before) {
+				made = 1
+			}
 			nextRunAt := int64(0)
 			paused := ""
 			if !ok {
@@ -271,13 +279,9 @@ func admitDueDatabaseTemplateRepeats(
 					return err
 				}
 				// This page counts toward the pages it ends after.
-				if exists && databaseTemplateRepeatRunsLeft(trigger, repeat.Runs+1) {
+				if exists && databaseTemplateRepeatRunsLeft(trigger, repeat.Runs+made) {
 					nextRunAt = next.UnixMilli()
 				}
-			}
-			made := 0
-			if ok {
-				made = 1
 			}
 			updated, err := txApp.DB().NewQuery(`UPDATE {{leafen_database_toolbar_template_state}}
 				SET [[repeat_next_run_at]] = {:nextRunAt}, [[repeat_paused_reason]] = {:paused},
@@ -288,7 +292,7 @@ func admitDueDatabaseTemplateRepeats(
 			if err != nil {
 				return err
 			}
-			if changed, _ := updated.RowsAffected(); changed != 1 || !ok {
+			if changed, _ := updated.RowsAffected(); changed != 1 || made == 0 {
 				continue
 			}
 
@@ -309,8 +313,6 @@ func admitDueDatabaseTemplateRepeats(
 			}
 			tails[tailKey] = position
 
-			jobID := automationStableID("htr", repeat.TemplateID, strconv.Itoa(repeat.Revision),
-				strconv.FormatInt(repeat.NextRunAt, 10))
 			payload, err := json.Marshal(databaseTemplateRepeatJobPayload{
 				TemplateID: repeat.TemplateID, PageID: repeat.PageID, DataSourceID: repeat.DataSourceID,
 				ActorID: repeat.ActorID, TimeZone: stored.TimeZone, Position: position, ScheduledFor: repeat.NextRunAt,

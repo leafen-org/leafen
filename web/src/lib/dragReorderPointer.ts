@@ -9,6 +9,8 @@ type Axis = "vertical" | "horizontal";
 /** What a dragged row does while the pointer carries it: its rows move live, or its list shows a line. */
 export type PointerReorderMove = {
   place(input: Input): void;
+  /** How far its list may be scrolled under it, where the row it carries would draw the list on. */
+  room?: number;
   /** Where the row lands if let go now. */
   landing(): { target: string; side: Side } | null;
   /** Every row back as the list draws it. */
@@ -160,13 +162,14 @@ function follow(list: () => PointerReorderList, source: string, press: PointerEv
     frame = 0;
     if (!moving || !scroller) return;
     const box = scroller.getBoundingClientRect();
-    const [from, to] = axis === "vertical" ? [box.top, box.bottom] : [box.left, box.right];
+    const [from, end] = axis === "vertical" ? [box.top, box.bottom] : [box.left, box.right];
     const at = last[client];
-    const step = at < from + EDGE ? -Math.min(1, (from + EDGE - at) / EDGE) : at > to - EDGE ? Math.min(1, (at - to + EDGE) / EDGE) : 0;
+    const step = at < from + EDGE ? -Math.min(1, (from + EDGE - at) / EDGE) : at > end - EDGE ? Math.min(1, (at - end + EDGE) / EDGE) : 0;
     if (!step) return;
     const before = axis === "vertical" ? scroller.scrollTop : scroller.scrollLeft;
-    if (axis === "vertical") scroller.scrollTop += step * EDGE_SPEED;
-    else scroller.scrollLeft += step * EDGE_SPEED;
+    const room = moving.room ?? Infinity, to = Math.max(-room, Math.min(room, before + step * EDGE_SPEED));
+    if (axis === "vertical") scroller.scrollTop = to;
+    else scroller.scrollLeft = to;
     if ((axis === "vertical" ? scroller.scrollTop : scroller.scrollLeft) === before) return;
     moving.place(last);
     frame = window.requestAnimationFrame(scroll);

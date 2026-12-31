@@ -6,6 +6,39 @@
   min-width: 0;
 }
 
+/* A webhook in an older version of the API: a soft box over its fields, its button under the words. */
+.older {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.older > p {
+  margin: 0;
+}
+
+.upgrade {
+  justify-self: start;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--bg-app);
+  box-shadow: 0 0 0 1px var(--border-default);
+  color: var(--text-default);
+  font-size: 14px;
+}
+
+.upgrade:hover {
+  background: var(--bg-hover);
+}
+
 /* "URL" stands in a 26px line, its field 4px under. */
 .urlName {
   display: flex;

@@ -118,7 +118,7 @@ func createLegalHoldInTransaction(
 		return leafen.LegalHoldResponse{}, errors.Join(leafen.ErrLegalHoldUnavailable, err)
 	}
 	if err := recordLegalHoldAudit(
-		txApp, authority.OrganizationID, authority.AuditActor, authority.AuditAction, holdID, now,
+		txApp, authority.OrganizationID, authority.AuditActor, authority.AuditAction, holdID, now, nil,
 	); err != nil {
 		return leafen.LegalHoldResponse{}, errors.Join(leafen.ErrLegalHoldUnavailable, err)
 	}
@@ -214,7 +214,7 @@ func releaseLegalHoldInTransaction(
 		return leafen.LegalHoldResponse{}, false, errors.Join(leafen.ErrLegalHoldUnavailable, err)
 	}
 	if err := recordLegalHoldAudit(
-		txApp, authority.OrganizationID, authority.AuditActor, authority.AuditAction, holdID, now,
+		txApp, authority.OrganizationID, authority.AuditActor, authority.AuditAction, holdID, now, nil,
 	); err != nil {
 		return leafen.LegalHoldResponse{}, false, errors.Join(leafen.ErrLegalHoldUnavailable, err)
 	}

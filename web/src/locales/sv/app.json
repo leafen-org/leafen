@@ -60,12 +60,17 @@
     "textNoAddress": "Den här serverns data har flyttats till en annan server. Ändringar som görs här sparas inte. Öppna Leafen på adressen till servern som tog över data.",
     "open": "Öppna den nya servern",
     "paused": "Den här servern når inte sin säkerhetskopieringsplats just nu och dess reservserver kan ta över, så den tar inte emot ändringar förrän den når platsen igen.",
+    "handingOver": "Den här servern håller just nu på att växla över till sin reservserver, så den tar inte emot ändringar.",
     "standby": "Det här är en reservserver: den följer en annan server och tar inte emot några egna ändringar, eftersom dess data, inklusive konton och administratörer, ersätts när den tar över.",
     "standbyOf": "Det här är reservservern för {{address}}: den tar inte emot några egna ändringar, eftersom dess data, inklusive konton och administratörer, ersätts av den serverns när den tar över.",
     "openPrimary": "Öppna primärservern",
     "tookOver": "Den här servern svarar inte, och dess reservserver {{address}} har tagit över.",
     "openPair": "Fortsätt där",
+    "another": "En annan Leafen-server finns på den här adressen nu. Din inloggning och allt som inte har sparats än finns kvar på den här enheten, och allt fortsätter automatiskt när din server är tillbaka.",
+    "anotherGo": "Använd den här servern",
     "workspace": "Den här arbetsytan har flyttats till en annan server och tar inte längre emot ändringar här.",
+    "workspaceAt": "Den här arbetsytan har flyttats till en annan server ({{address}}) och tar inte längre emot ändringar här.",
+    "startScreen": "{{workspaces}} har flyttats till en annan server ({{address}}).",
     "workspaceSending": "Den här arbetsytan håller på att flyttas till en annan server och tar inte emot ändringar här."
   },
   "properAddress": {
@@ -110,6 +115,7 @@
     "formHome": "Än så länge öppnas servern bara i sitt eget nätverk (samma kontor eller hem). Även om du skickar länken kan ingen utanför det öppna det här formuläret.",
     "appLoopback": "Än så länge öppnas servern bara på datorn där Leafen körs. Även med en länk kan ingen annan öppna den här appen.",
     "appHome": "Än så länge öppnas servern bara i sitt eget nätverk (på kontoret eller hemma). Även med en länk kan ingen utanför det öppna den här appen.",
+    "devicesFirst": "Telefoner och andra datorer kan öppna den här servern när åtkomst utifrån har aktiverats.",
     "askAdministrator": "Be serverns administratör att aktivera åtkomst utifrån.",
     "turnOn": "Aktivera åtkomst utifrån",
     "keepAddress": "Ange en adress som består"

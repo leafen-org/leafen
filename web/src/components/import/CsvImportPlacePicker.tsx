@@ -6,6 +6,7 @@ import { pagePlace, placeUnder } from "@/lib/pagePath";
 import { PlaceLine } from "@/components/PlaceLine";
 import { teamspaceGlyph } from "@/components/teamspace/KeptIconGlyph";
 import glyphStyles from "@/components/teamspace/TeamspaceGlyph.module.css";
+import { TeamspacePlaceName } from "@/components/teamspace/TeamspacePlaceName";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import { dataSourceDisplayTitle } from "@/components/editor/databaseTitles";
 import { usePageNames } from "@/lib/pageNames";
@@ -36,11 +37,11 @@ import { useImportPlaceSearch } from "./useImportPlaceSearch";
 export type CsvImportPlace =
   | { kind: "private" }
   | { kind: "page"; pageId: string }
-  | { kind: "teamspace"; teamspaceId: string; label: string; icon?: string }
+  | { kind: "teamspace"; teamspaceId: string; label: string; icon?: string; isPrivate?: boolean }
   | { kind: "database"; dataSourceId: string; label: string };
 
 /** A teamspace the reader may add pages to. */
-export type CsvImportTeamspace = { teamspaceId: string; label: string; icon?: string };
+export type CsvImportTeamspace = { teamspaceId: string; label: string; icon?: string; isPrivate?: boolean };
 
 /** The most pages or databases the list shows, searched or not; a search's pages visited go before its five found (useImportPlaceSearch). */
 const GROUP_LIMIT = 5;
@@ -199,7 +200,7 @@ export function CsvLocationPicker({ pages, reader, teamspaces = [], databases: d
     ...databases.map(source => ({ id: `database:${source.dataSourceId}`, label: importDatabaseLabel(source.title),
       place: { kind: "database", dataSourceId: source.dataSourceId, label: importDatabaseLabel(source.title) } as const })),
     ...foundTeamspaces.map(space => ({ id: `teamspace:${space.teamspaceId}`, label: space.label,
-      place: { kind: "teamspace", teamspaceId: space.teamspaceId, label: space.label, icon: space.icon } as const })),
+      place: { kind: "teamspace", teamspaceId: space.teamspaceId, label: space.label, icon: space.icon, isPrivate: space.isPrivate } as const })),
     ...(onNewTeamspace ? [{ id: NEW_TEAMSPACE, label: t("importDialog:csvWindow.newTeamspace") }] : []),
   ];
   const choose = (place: CsvImportPlace) => {
@@ -274,7 +275,7 @@ export function CsvLocationPicker({ pages, reader, teamspaces = [], databases: d
             className={styles.popoverItem} data-csv-location-teamspace={teamspace.teamspaceId}>
             {({ labelProps }) => <>
             <span aria-hidden="true" className={`${glyphStyles.glyph} ${styles.teamspaceMark}`}>{teamspaceGlyph({ icon: teamspace.icon ?? "", name: teamspace.label })}</span>
-            <span><span {...labelProps}>{teamspace.label}</span></span>
+            <span><span {...labelProps}><TeamspacePlaceName name={teamspace.label} isPrivate={teamspace.isPrivate} /></span></span>
             <ChosenMark place={{ kind: "teamspace", teamspaceId: teamspace.teamspaceId, label: teamspace.label }} current={current} />
             </>}
           </NativePickerOption>

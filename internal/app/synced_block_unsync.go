@@ -12,6 +12,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"github.com/reearth/ygo/crdt"
 )
 
 // Unsyncing a copy of a synced block leaves ordinary blocks in its place: a
@@ -71,52 +72,69 @@ func (p *pocketBaseYgoPersistence) unsyncSyncedCopy(
 	if err != nil {
 		return nil, 0, refusedUnlessStorage(graphNotFoundError(), err)
 	}
-	input, roots, err := planSyncedBlockUnsync(ctx, app, actorID, authorization, blockID)
+	plan, err := planSyncedBlockUnsync(ctx, app, actorID, authorization, blockID)
 	if err != nil {
 		return nil, 0, err
 	}
-	receipt, err := p.applyContentGraphMutationContext(ctx, actorID, pageID, input, contentGraphMutationHooks{})
+	receipt, err := p.applyContentGraphMutationContext(ctx, actorID, pageID, plan.Input, contentGraphMutationHooks{
+		AfterApply: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) error {
+			return copyHeldFieldsOfBlocks(txApp, actorID, plan.SourcePageID, pageID, plan.Made)
+		},
+	})
 	if err != nil {
 		return nil, 0, err
 	}
-	return roots, receipt.Cursor, nil
+	return plan.Roots, receipt.Cursor, nil
+}
+
+// syncedBlockUnsyncPlan is the change that unsyncs a copy: the blocks it puts at
+// its place, and what each of the original's, on its page, is called there.
+type syncedBlockUnsyncPlan struct {
+	Input        graphMutationInput
+	Roots        []string
+	SourcePageID string
+	Made         map[string]string
 }
 
 // planSyncedBlockUnsync reads the copy and its original and writes the
 // original's content after the copy, then removes the copy.
 func planSyncedBlockUnsync(
 	ctx context.Context, app core.App, principalID string, authorization pageAuthorization, blockID string,
-) (graphMutationInput, []string, error) {
-	page := authorization.Page
+) (syncedBlockUnsyncPlan, error) {
+	none, page := syncedBlockUnsyncPlan{}, authorization.Page
 	copyBlock := storedSyncedBlockSource{}
 	err := app.DB().NewQuery(`
 		SELECT [[id]], [[parent_id]], [[position]], [[type]], [[content]] FROM {{leafen_blocks}}
 		WHERE [[id]] = {:id} AND [[page_id]] = {:pageId} AND [[owner]] = {:owner}
 	`).Bind(dbx.Params{"id": blockID, "pageId": page.Id, "owner": authorization.Workspace.OwnerID}).One(&copyBlock)
 	if errors.Is(err, sql.ErrNoRows) {
-		return graphMutationInput{}, nil, graphBlockNotFoundError()
+		return none, graphBlockNotFoundError()
 	}
 	if err != nil {
-		return graphMutationInput{}, nil, err
+		return none, err
 	}
 	content := map[string]any{}
 	_ = json.Unmarshal([]byte(copyBlock.Content), &content)
 	sourceID, _ := content["syncedBlockId"].(string)
 	sourcePageID, _ := content["syncedPageId"].(string)
 	if copyBlock.Type != graphBlockTypeSyncedBlock || strings.TrimSpace(sourceID) == "" {
-		return graphMutationInput{}, nil, errSyncedBlockUnsyncInvalid
+		return none, errSyncedBlockUnsyncInvalid
 	}
 	if strings.TrimSpace(sourcePageID) == "" {
 		// A copy written in Markdown names only its original's block, on any page.
 		sourcePageID = page.Id
 		if _, err := queryRow(app.DB().NewQuery(`SELECT [[page_id]] FROM {{leafen_blocks}} WHERE [[id]] = {:id} LIMIT 1`).
 			Bind(dbx.Params{"id": sourceID}), &sourcePageID); err != nil {
-			return graphMutationInput{}, nil, err
+			return none, err
 		}
 	}
 	source, err := authorizePageBody(app, principalID, sourcePageID, permissionWorkspaceRead)
 	if err != nil {
-		return graphMutationInput{}, nil, refusedUnlessStorage(errSyncedBlockUnsyncUnavailable, err)
+		return none, refusedUnlessStorage(errSyncedBlockUnsyncUnavailable, err)
+	}
+	// The page showed its words, and holds them from now on (outside_carried.go).
+	if err := carryBroughtIn(app, sourcePageID, page.Id); err != nil {
+		return none, err
 	}
 	// A copy of a page's body takes the page's top level, under "" there
 	// (synced_block_page_original.go); unsyncing one unsyncs it too, never
@@ -146,26 +164,26 @@ func planSyncedBlockUnsync(
 		"sourceId": root, "pageId": sourcePageID, "owner": source.Workspace.OwnerID,
 		"limit": syncedBlockUnsyncMaxBlocks + 1,
 	}).All(&blocks); err != nil {
-		return graphMutationInput{}, nil, err
+		return none, err
 	}
 	if len(blocks) > syncedBlockUnsyncMaxBlocks {
-		return graphMutationInput{}, nil, graphInputError(errorCodeGraphInvalid, "The synced block is too large to unsync.")
+		return none, graphInputError(errorCodeGraphInvalid, "The synced block is too large to unsync.")
 	}
 	blocks = syncedBlockSourceLevels(root, blocks)
 	original := 1
 	if err := app.DB().NewQuery(`
 		SELECT COUNT(*) FROM {{leafen_blocks}} WHERE [[id]] = {:id} AND [[page_id]] = {:pageId} AND [[owner]] = {:owner}
 	`).Bind(dbx.Params{"id": sourceID, "pageId": sourcePageID, "owner": source.Workspace.OwnerID}).Row(&original); err != nil {
-		return graphMutationInput{}, nil, err
+		return none, err
 	}
 	if original == 0 && root != "" {
-		return graphMutationInput{}, nil, errSyncedBlockUnsyncUnavailable
+		return none, errSyncedBlockUnsyncUnavailable
 	}
 	// With what was typed in it last, which its page's open room still holds.
 	storeRoomTypingBeforeWrite(ctx, app, sourcePageID)
 	document, _, err := loadYgoDoc(app, sourcePageID)
 	if err != nil {
-		return graphMutationInput{}, nil, err
+		return none, err
 	}
 
 	targets := map[string]string{root: copyBlock.ParentID}
@@ -180,7 +198,7 @@ func planSyncedBlockUnsync(
 	for _, block := range blocks {
 		cloned := &graphBlock{ID: block.ID, Type: block.Type, Content: json.RawMessage(block.Content)}
 		if _, uncopied := syncedBlockUnsyncUncopiedTypes[block.Type]; uncopied || graphBlockCarriesManagedFileReference(cloned) {
-			return graphMutationInput{}, nil, errSyncedBlockUnsyncUnsupported
+			return none, errSyncedBlockUnsyncUnsupported
 		}
 		target := targets[block.ID]
 		var parentID *string
@@ -213,13 +231,14 @@ func planSyncedBlockUnsync(
 	operations = append(operations, graphOperation{Kind: graphOperationKindDeleteBlock, Deletion: &graphBlockDelete{BlockID: blockID}})
 	graphRevision, err := currentNotionGraphRevision(app, authorization.Workspace.OwnerID, page.Id)
 	if err != nil {
-		return graphMutationInput{}, nil, err
+		return none, err
 	}
 	pageCursor := page.GetInt("cursor")
-	return graphMutationInput{
+	delete(targets, root)
+	return syncedBlockUnsyncPlan{Input: graphMutationInput{
 		MutationID: "synced-block-unsync:" + newDiagnosticReference(), Operations: operations, TextUpdates: updates,
 		BasePageCursor: &pageCursor, BaseGraphRevision: &graphRevision,
-	}, roots, nil
+	}, Roots: roots, SourcePageID: sourcePageID, Made: targets}, nil
 }
 
 // syncedBlockSourceLevels orders an original's blocks a level at a time,

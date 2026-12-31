@@ -68,6 +68,11 @@ type durableJobRunner struct {
 	mu     sync.Mutex
 	cancel context.CancelFunc
 	done   chan struct{}
+	// reports ends with the follower of the imports' reports
+	// (notion_migration_report_told_again.go).
+	reports chan struct{}
+	// reportsWritten counts the reports the imports wrote.
+	reportsWritten atomic.Int64
 
 	instanceProductExportPolicyMu           sync.Mutex
 	instanceProductExportPolicySchemaCookie int
@@ -124,25 +129,29 @@ func (r *durableJobRunner) Start() {
 	r.windows = serverWindowMarks(r.app)
 	// A defect in the loop past any job's turn starts it again (panic_guard.go).
 	go runGuardedLoop(ctx, r.app, "durable job runner", r.done, r.run)
+	r.reports = make(chan struct{})
+	go runGuardedLoop(ctx, r.app, "import reports follower", r.reports, r.followNotionMigrationReports)
 }
 
 func (r *durableJobRunner) Shutdown(ctx context.Context) error {
 	r.mu.Lock()
 	cancel := r.cancel
-	done := r.done
+	done, reports := r.done, r.reports
 	r.cancel = nil
-	r.done = nil
+	r.done, r.reports = nil, nil
 	r.mu.Unlock()
 	if cancel == nil {
 		return nil
 	}
 	cancel()
-	select {
-	case <-done:
-		return nil
-	case <-ctx.Done():
-		return fmt.Errorf("%s: %w", errorCodeJobShutdown, ctx.Err())
+	for _, ended := range []chan struct{}{done, reports} {
+		select {
+		case <-ended:
+		case <-ctx.Done():
+			return fmt.Errorf("%s: %w", errorCodeJobShutdown, ctx.Err())
+		}
 	}
+	return nil
 }
 
 func (r *durableJobRunner) notify() {
@@ -184,6 +193,10 @@ func (r *durableJobRunner) applyKind(ctx context.Context, id string) error {
 		return err
 	}
 	defer ended()
+	// It may have put pages under published ones, or taken some from there.
+	defer wakePublicShareGraphUpkeep(r.app)
+	// What it writes names the connection its call came through (durable_job_connection.go).
+	r, ctx = r.through(ctx, job)
 	if handled, err := r.applyAdministratorScheduledJob(ctx, job); handled {
 		return err
 	}
@@ -193,11 +206,20 @@ func (r *durableJobRunner) applyKind(ctx context.Context, id string) error {
 	if job.Kind == workspaceImportJobKind {
 		return r.applyWorkspaceImportChunk(ctx, job)
 	}
+	if job.Kind == takeLinkJobKind {
+		return r.packTakeLink(ctx, job)
+	}
+	if job.Kind == bringInJobKind {
+		return r.applyBringIn(ctx, job)
+	}
 	if job.Kind == workspaceExportJobKind {
 		return r.applyWorkspaceExportChunk(ctx, job)
 	}
 	if handler, ok := organizationJobHandlers[job.Kind]; ok {
 		return handler(r, ctx, job)
+	}
+	if job.Kind == notionAdminAnalyticsReportJobKind {
+		return r.applyNotionAdminAnalyticsReport(ctx, job)
 	}
 	if job.Kind == instanceProductExportJobKind {
 		return r.applyInstanceProductExportChunk(ctx, job)
@@ -217,14 +239,17 @@ func (r *durableJobRunner) applyKind(ctx context.Context, id string) error {
 	if job.Kind == rowPageDatabaseCopyJobKind {
 		return r.applyRowPageDatabaseCopyJob(ctx, job)
 	}
+	if job.Kind == pagesToComeJobKind {
+		return r.applyPagesToComeJob(job)
+	}
 	if job.Kind == pageDuplicationJobKind {
-		return advancePageDuplication(ctx, durableJobConnectionApp(r.app, job.ID), job.ID)
+		return r.advancePageDuplicationJob(ctx, job.ID)
 	}
 	if job.Kind == blockMoveJobKind {
-		return advanceBlockMove(ctx, durableJobConnectionApp(r.app, job.ID), job.ID)
+		return advanceBlockMove(ctx, r.app, job.ID)
 	}
 	if job.Kind == pageWorkspaceMoveJobKind {
-		return advancePageWorkspaceMove(ctx, durableJobConnectionApp(r.app, job.ID), job.ID)
+		return advancePageWorkspaceMove(ctx, r.app, job.ID)
 	}
 	if job.Kind == wikiMutationJobKind {
 		if r.ygo != nil {
@@ -416,6 +441,11 @@ func (r *durableJobRunner) response(id string, owner string, duplicate bool) (jo
 	// A move of blocks or of a database that failed and couldn't all be taken back says what stayed where.
 	if job.Kind == blockMoveJobKind && job.Status == durableJobStatusFailed {
 		if _, response.Message, err = blockMoveSplitAnswer(r.app, job.ID, job.Owner); err != nil {
+			return jobResponse{}, err
+		}
+	}
+	if job.Kind == pagesToComeJobKind {
+		if response.CutRows, err = cutRowsOf(r.app, job); err != nil {
 			return jobResponse{}, err
 		}
 	}

@@ -12,5 +12,7 @@
   "sendFailed": "Hindi ito maipadala. Subukan muli.",
   "cantSee": "Hindi mabuksan",
   "willShare": "Kapag ipinadala, ibabahagi ito kay {{name}}",
+  "willLetComment": "Kapag ipinadala, makakapagkomento rito si {{name}}",
+  "willLetEdit": "Kapag ipinadala, mae-edit ito ni {{name}}",
   "cantShare": "Hindi ito mabuksan ni {{name}}, at ang taong may buong access lang ang makakapagbahagi nito. Hilingin sa taong may buong access na ibahagi ito."
 }

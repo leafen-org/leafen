@@ -186,6 +186,12 @@
   "sortCheckedToUnchecked": "체크된 것부터 정렬",
   "propertyAccess": "속성 사용 권한",
   "propertyAccessRestricted": "사용 권한 제한됨",
+  "propertyGivesAccess": {
+    "edit": "{{property}}에 이름이 있는 사람은 그 페이지를 편집할 수 있습니다.",
+    "comment": "{{property}}에 이름이 있는 사람은 그 페이지를 보고 댓글을 달 수 있습니다.",
+    "view": "{{property}}에 이름이 있는 사람은 그 페이지를 볼 수 있습니다.",
+    "waits": "이미 적힌 사람 중에는 워크스페이스 소유자가 아직 열어 주지 않은 사람이 있습니다."
+  },
   "propertyNoAccess": "사용 권한 없음",
   "typeTips": {
     "rich_text": "서식을 넣을 수 있는 텍스트입니다. 요약, 메모, 설명에 알맞습니다.",

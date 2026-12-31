@@ -58,7 +58,7 @@ export async function removeBlocksOfPage(session: Session, pageId: string, graph
  * the question was cancelled.
  */
 export async function trashSidebarDatabase(session: Session, pageId: string, graph: ContentGraph, blockId: string) {
-  if (!await confirmBlockRemoval(graph, [blockId])) return false;
+  if (!await confirmBlockRemoval(graph, [blockId], { session, databases: [], pageOf: () => pageId })) return false;
   await removeBlocksOfPage(session, pageId, graph, [blockId]);
   // Gone, it leaves the recent pages, the library's too.
   announcePageVisitsChanged();

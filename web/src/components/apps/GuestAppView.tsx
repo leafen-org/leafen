@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { API_ROOT } from "@/apiTransport";
-import { appPlatformOperations, type AppGuestSession } from "@/appPlatformWire.generated";
-import { appMaker, appText } from "@/components/admin/administratorAppsApi";
+import { appPlatformErrorCodes, appPlatformOperations, type AppGuestSession } from "@/appPlatformWire.generated";
+import { appMaker, appText, makerText } from "@/components/admin/administratorAppsApi";
 import { TopBar } from "@/components/page/TopBar";
 import pageStyles from "@/components/page/PageView.module.css";
 import scrollers from "@/components/VerticalScroller.module.css";
@@ -13,7 +13,9 @@ import { admissionRefusal, fetchAskingAgain } from "@/lib/serverBusy";
 import { serverPath } from "@/lib/serverOrigin";
 import { leafensAnswer } from "./appAskServer";
 import { appCallResult, appFrameTheme, bridgeAppFrame, appBridgeRefusal } from "./appFrameBridge";
-import { readAppScreenWords } from "./appScreenWords";
+import { readAppWords } from "../../../../shared-web/src/appWords";
+import { retryWhenServerMayAnswer, triesInRow } from "@/lib/serverReach";
+import { appFolder } from "./appFolder";
 import { useAppFrameReveal } from "./useAppFrameReveal";
 import { useAppLocation } from "./useAppLocation";
 import { AppFrameBox } from "./AppFrameBox";
@@ -38,6 +40,36 @@ type Phase =
   | { kind: "ended" }
   | { kind: "ready"; app: AppGuestSession };
 
+/** Settles once the page is in view, or `signal` aborts. */
+function untilInView(signal: AbortSignal) {
+  return document.visibilityState === "visible" ? Promise.resolve() : new Promise<void>((resolve) => {
+    const look = () => { if (signal.aborted || document.visibilityState === "visible") done(); };
+    const done = () => { document.removeEventListener("visibilitychange", look); signal.removeEventListener("abort", look); resolve(); };
+    document.addEventListener("visibilitychange", look);
+    signal.addEventListener("abort", look);
+  });
+}
+
+/** Settles once the server may answer again, or `signal` aborts. */
+function untilServerMayAnswer(signal: AbortSignal) {
+  return new Promise<void>((resolve) => {
+    const stop = retryWhenServerMayAnswer(() => done());
+    const done = () => { stop(); signal.removeEventListener("abort", done); resolve(); };
+    signal.addEventListener("abort", done);
+  });
+}
+
+/**
+ * Whether a refusal says the guest's place went to another, of more than the
+ * link or the server holds: their screen doesn't open the link again by
+ * itself, as that would put the next one out.
+ */
+async function gavePlaceUp(response: Response) {
+  if (response.status !== 503) return false;
+  const answer = await response.clone().json().catch(() => null) as { error?: { code?: string } } | null;
+  return answer?.error?.code === appPlatformErrorCodes.relayLimited;
+}
+
 /** The guest link's token, after "#". */
 function guestLinkToken() {
   if (typeof window === "undefined") return "";
@@ -55,7 +87,14 @@ export function GuestAppView() {
   const [flooded, setFlooded] = useState(false);
   const [generation, setGeneration] = useState(0);
   const nonceRef = useRef("");
-  const { frameStyle, waiting, onChannelReady, onChannelOpened, onFrameLoad } = useAppFrameReveal(nonceRef.current);
+  const app = phase.kind === "ready" ? phase.app : null;
+  const { frameStyle, waiting, onChannelReady, onChannelOpened, onFrameLoad, readWords } = useAppFrameReveal(nonceRef.current, {
+    of: token, frame: frameRef, address: app ? serverPath(app.frameUrl) : "", away: () => setPhase({ kind: "unreachable" }),
+    again: () => {
+      setPhase({ kind: "loading" });
+      setAttempt((value) => value + 1);
+    },
+  });
   // When the page began opening, for the waiting line (AppFrameBox).
   const [openedAt] = useState(() => performance.now());
   const portRef = useRef<MessagePort | null>(null);
@@ -90,7 +129,9 @@ export function GuestAppView() {
     return () => { live = false; };
   }, [token, attempt]);
 
-  const app = phase.kind === "ready" ? phase.app : null;
+  // A page the server didn't answer for opens by itself once it may (lib/serverReach).
+  const unreachable = phase.kind === "unreachable", [tries] = useState(triesInRow);
+  useEffect(() => (unreachable ? retryWhenServerMayAnswer(() => setAttempt((value) => value + 1), tries) : undefined), [attempt, tries, unreachable]);
   // A guest's is told that it may not know where they are.
   useAppLocation(null, app, frameRef, generation);
   const name = app ? appText(app.name, i18n.language) : "";
@@ -106,19 +147,48 @@ export function GuestAppView() {
     return () => window.clearTimeout(ends);
   }, [app]);
 
+  // An app stopped, a link cut or a guest blocked ends the session, and the
+  // server says so as it does: it holds this request until then. The link is
+  // opened again, which says how it stands — cut, it opens nothing; ended by a
+  // server that started again, it opens anew. A page behind hears it as it is back.
   useEffect(() => {
+    if (!app) return undefined;
+    const over = new AbortController();
+    const openAgain = () => { setPhase({ kind: "loading" }); setAttempt((value) => value + 1); };
+    const { method, path } = appPlatformOperations.guestStanding;
+    void (async () => {
+      while (!over.signal.aborted) {
+        await untilInView(over.signal);
+        const response = await fetch(serverPath(`${API_ROOT}${path}`), { method, headers: { "x-leafen-guest": app.guestToken }, cache: "no-store", signal: over.signal }).catch(() => null);
+        const status = response?.status ?? 0, full = response !== null && await gavePlaceUp(response);
+        if (over.signal.aborted) return;
+        if (full) { setPhase({ kind: "busy" }); return; }
+        // Past its time the clock below says so.
+        if (status === 401) { if (Date.now() < app.expiresAt) openAgain(); return; }
+        if (status !== 204) await untilServerMayAnswer(over.signal);
+      }
+    })().catch(() => undefined);
+    return () => over.abort();
+  }, [app]);
+
+  // Heard from the moment the frame is put in the page: one kept on this device is there, and has said its words, before a later effect runs.
+  useLayoutEffect(() => {
     if (!app) return undefined;
     const call = async <T,>(path: string, body: unknown) => {
       const response = await leafensAnswer(await fetch(serverPath(`${API_ROOT}${path}`), namedSending({
         method: "POST", headers: { "x-leafen-guest": app.guestToken, "content-type": "application/json" }, body: JSON.stringify(body),
       })));
       // Refused before the link's time is up, the session was ended — the link
-      // cut, guests turned off, the app stopped or removed — and says so as an
-      // opening refused does, not that the time ran out.
-      if (response.status === 401) setPhase(Date.now() >= app.expiresAt ? { kind: "ended" } : { kind: "missing" });
+      // cut, guests turned off, the app stopped or removed, or the server started
+      // again — and the link says which as it is opened again, not that the time ran out.
+      if (await gavePlaceUp(response)) setPhase({ kind: "busy" });
+      else if (response.status === 401) {
+        if (Date.now() >= app.expiresAt) setPhase({ kind: "ended" });
+        else { setPhase({ kind: "loading" }); setAttempt((value) => value + 1); }
+      }
       return appCallResult<T>(response);
     };
-    const answer = async (method: string, params: Record<string, unknown>): Promise<unknown> => {
+    const answer = async (method: string, params: Record<string, unknown>, ended?: AbortSignal): Promise<unknown> => {
       if (method === "room") {
         // Only the link's room; the frame joins it with y-websocket.
         if (String(params.name ?? app.room) !== app.room) throw appBridgeRefusal("notForGuests");
@@ -133,7 +203,7 @@ export function GuestAppView() {
         return null;
       }
       if (method === "navigate") return null;
-      if (method === "words") return readAppScreenWords(app.frameUrl, typeof params.language === "string" ? params.language : i18n.language);
+      if (method === "words") return readWords((reading) => readAppWords(appFolder(app.frameUrl), typeof params.language === "string" ? params.language : i18n.language, reading), ended);
       throw appBridgeRefusal("notForGuests");
     };
     return bridgeAppFrame({
@@ -179,8 +249,8 @@ export function GuestAppView() {
         <TopBar title={name} standalone />
         <div className={styles.bar}>
           <span className={styles.badge}>{t("appGuest.badge")}</span>
-          <span className={styles.name}>{((maker) => maker.builtin ? t("serverConsole:apps.trust.builtin") : t("appGuest.by", { developer: maker.developer }))(
-            appMaker(phase.app.developer.name, phase.app.builtin, i18n.language))}</span>
+          <span className={styles.name}>{makerText(
+            appMaker(phase.app.developer.name, { builtin: phase.app.builtin, claimed: phase.app.developer.claimed }, i18n.language), t, "appGuest.by")}</span>
         </div>
         {flooded ? <AppFrameStopped why="flooded" onReopen={reopen} /> : (
           <AppFrameBox className={styles.frameBox} waiting={waiting} since={openedAt} label={t("appHost.loading")} lineClassName={styles.state}>

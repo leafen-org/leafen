@@ -16,7 +16,9 @@ const (
 // duplicates a page, for what may be copied and where the copy may go. A page
 // in the trash, or under a page in the trash, is not copied, and a copy is not
 // put in the trash, as no page is made there (page_creation_parent_trash.go):
-// both are told as the trash (errPageDuplicationInTrash). A copy is not put
+// both are told as the trash (errPageDuplicationInTrash), but where a
+// copy under way makes this one, asked for before the page went there
+// (askedAt, copy_into_trashed_page.go). A copy is not put
 // inside the page it copies, or, from the app, under another page locked for
 // the one copying (pageLockedFor), which fails as its own error: one who
 // unlocked the page for themselves copies pages into it, as the sidebar's
@@ -32,9 +34,9 @@ func pageDuplicationPlacementFailure(
 	surface pageDuplicationSurface,
 	actorID, sourcePageID string,
 	destination *core.Record,
-	inPlace bool,
+	inPlace bool, askedAt int64,
 ) error {
-	trashed, err := pageInTrashPath(app, sourcePageID)
+	trashed, err := pageInTrashWhenAsked(app, sourcePageID, askedAt)
 	if err != nil || trashed || destination == nil {
 		return pageDuplicationInTrashOr(trashed, err)
 	}
@@ -60,7 +62,7 @@ func pageDuplicationPlacementFailure(
 	if inside && !inPlace {
 		return errPageDuplicationIntoItself
 	}
-	return pageDuplicationInTrashOr(pageInTrashPath(app, destination.Id))
+	return pageDuplicationInTrashOr(pageInTrashWhenAsked(app, destination.Id, askedAt))
 }
 
 func pageDuplicationInTrashOr(trashed bool, err error) error {
@@ -77,4 +79,43 @@ func pageDuplicationInTrashOr(trashed bool, err error) error {
 // its name and icon, as the copy found it.
 func pageDuplicationStopsAt(job storedPageDuplicationJob, sourcePageID string) bool {
 	return job.DestinationParentID != "" && sourcePageID == job.DestinationParentID
+}
+
+// pageDuplicationDestinationRefused is why a copy can't be made where it goes:
+// under a page its maker may not add pages to, or by the rule every surface
+// keeps (pageDuplicationPlacementFailure); nil where it can. One into a
+// database was asked as the database's (pageDuplicationPlacedInDatabase).
+func pageDuplicationDestinationRefused(
+	app core.App, surface pageDuplicationSurface, actorID, workspaceID, sourcePageID string, input pageDuplicationInput, inPlace bool, askedAt int64,
+) error {
+	var destination *core.Record
+	if input.DestinationParentID != "" && input.DestinationDataSourceID == "" {
+		scope := &accessMemoApp{App: app, memo: map[any]accessMemoEntry{}}
+		if askedAt > 0 {
+			leaveTrashAside(scope)
+		}
+		parent, err := authorizePageCopyParent(scope, actorID, input.DestinationParentID)
+		if refusal := destinationParentRefused(
+			app, actorID, input.DestinationParentID, parent, err, workspaceID, errorCodePageDuplicationInvalid, false,
+		); refusal != nil {
+			return refusal
+		}
+		destination = parent.Page
+	}
+	return pageDuplicationPlacementFailure(app, surface, actorID, sourcePageID, destination, inPlace, askedAt)
+}
+
+// authorizePageCopyParent authorizes a person to add a page's copy under a
+// page. A database page takes one as its body's editors write it
+// (authorizePageBody), which the rule of a page's structure refuses everyone:
+// a sub-page copied into one stayed a link (2026-11-14).
+func authorizePageCopyParent(app core.App, actorID, parentID string) (pageAuthorization, error) {
+	row, err := isDatabaseRowPageRoom(app, parentID)
+	if err != nil {
+		return pageAuthorization{}, err
+	}
+	if row {
+		return authorizePageBody(app, actorID, parentID, permissionWorkspaceWrite)
+	}
+	return authorizePage(app, actorID, parentID, permissionWorkspaceWrite)
 }

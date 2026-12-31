@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"net/url"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -43,6 +44,7 @@ func publicDatabaseSiteState(app core.App, pageID, containerID string, state *pu
 	}
 	if state.Site, err = projectPublicMutationSite(app, site); err == nil && site.Published {
 		state.Site.DefaultDescription = publicHeadDefaultDescription
+		state.Published, state.SitePath = state.PublishingAllowed, pagesAddress("/site/"+url.PathEscape(site.Slug))
 	}
 	return err
 }
@@ -79,11 +81,12 @@ func applyDatabasePublish(ctx context.Context, app core.App, authorization pageA
 	if err != nil {
 		return err
 	}
+	metadata := databaseAuditMetadata(app, authorization, containerID)
+	metadata["requestId"] = input.RequestID
 	return insertOrganizationAuditEvent(app, organizationAuditEvent{
 		ID: securityRandomID(), OrganizationID: authorization.Workspace.Organization.OrganizationID,
 		WorkspaceID: state.WorkspaceID, ActorID: state.UpdatedBy, Action: "public_mutation." + input.Action,
-		TargetType: "page", TargetID: pageID, OccurredAt: now.UnixMilli(),
-		Metadata: map[string]any{"requestId": input.RequestID, "databaseId": containerID},
+		TargetType: "page", TargetID: pageID, OccurredAt: now.UnixMilli(), Metadata: metadata,
 	})
 }
 

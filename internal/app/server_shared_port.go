@@ -11,6 +11,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
 
 	"leafen.org/leafen/internal/mediadoor"
+	"leafen.org/leafen/internal/sendroom"
 )
 
 // The server's own port takes HTTPS too while the administrator's address
@@ -236,7 +237,8 @@ func registerSharedServerPort(app core.App) {
 				}
 				event.Listener = listener
 			}
-			event.Listener = mediadoor.Split(newSharedPortListener(event.Listener, serverSharedPort))
+			sendroom.Allow(sendRoomPlanned())
+			event.Listener = mediadoor.Split(newSharedPortListener(sendroom.Keep(event.Listener), serverSharedPort))
 			return event.Next()
 		},
 	})

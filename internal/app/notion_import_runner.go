@@ -59,8 +59,14 @@ func (r *durableJobRunner) discoverNotionImportChunk(ctx context.Context, job st
 		if err != nil {
 			return err
 		}
-		if !found && payload.UnmentionedSwept && payload.CopySwept {
-			payload.Phase = notionImportPhaseApply
+		if !found && payload.UnmentionedSwept && payload.CopySwept && payload.RowsSwept {
+			// With all of it read, a tool's changed blocks take the names it
+			// has for them now, then the files kept back until then are copied.
+			if more, err := r.followNotionMigrationSource(job, &payload); err != nil {
+				return err
+			} else if !more {
+				payload.Phase = notionImportPhaseApply
+			}
 			return r.commitNotionDiscovery(job, payload, nil)
 		}
 		connection, err := loadNotionConnection(r.app, payload.ConnectionID, job.Owner, job.WorkspaceID)
@@ -74,11 +80,15 @@ func (r *durableJobRunner) discoverNotionImportChunk(ctx context.Context, job st
 		client := r.notionProviderClient(payload.ConnectionID, token)
 		if !found {
 			// Once all is staged, the pages hanging on its blocks unmentioned,
-			// then the copies whose original it has nothing of.
-			if payload.UnmentionedSwept {
+			// then the copies whose original it has nothing of, then the rows
+			// its relations name that didn't come.
+			switch {
+			case !payload.UnmentionedSwept:
+				return r.sweepNotionImportUnmentionedPages(ctx, job, payload, client)
+			case !payload.CopySwept:
 				return r.sweepNotionImportCopies(ctx, job, payload, client)
 			}
-			return r.sweepNotionImportUnmentionedPages(ctx, job, payload, client)
+			return r.sweepNotionImportRelatedRows(ctx, job, payload, client)
 		}
 		return r.discoverNotionPageChunk(ctx, job, payload, client, discovery)
 	}
@@ -286,7 +296,12 @@ func stageNotionPageChildren(
 			))
 			continue
 		}
-		sources = append(sources, withNotionImportBlockHistory(child, staged)...)
+		staged = withNotionImportBlockHistory(child, staged)
+		withNotionImportTableMerged(child, staged)
+		if err := keepNotionBundleBlock(app, parentSourceID, parentKind, blueprint, position, child, staged); err != nil {
+			return nil, nil, nil, err
+		}
+		sources = append(sources, staged...)
 		databaseIDs = append(databaseIDs, childDatabases...)
 		fileIDs = append(fileIDs, childFiles...)
 		for _, reason := range notionImportBlockTextOmissions(child) {

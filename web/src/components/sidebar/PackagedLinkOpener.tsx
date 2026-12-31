@@ -14,6 +14,7 @@ import { pushRoute } from "@/lib/router";
 import { serverIdentity, serverOrigin } from "@/lib/serverOrigin";
 import { knownServer, openOnPhone } from "@/lib/serviceOnPhone";
 import { markSignOutFrom } from "@/lib/signOutFrom";
+import { signOutInApp } from "@/lib/signOutTurns";
 import { isServicePlace } from "../../../../shared-web/src/commonSignIn";
 
 // A link to a sign-in screen's own step (an invitation, a device code, a
@@ -52,6 +53,10 @@ function openSignInStep(path: string) {
  * its server, where the window starts over.
  */
 function openWindowPlace(asked: WindowPlace, signedOut: boolean): void {
+  if (asked.signsOut) {
+    void signOutInApp(asked, { tab: asked.tab ?? "", path: asked.path });
+    return;
+  }
   const here = !asked.profile || asked.profile === activeProfileId();
   const signsOut = isSignOutAddress(new URL(asked.path, "http://leafen.invalid").pathname);
   // Signed out here already: nothing to sign out of, now or once signed in.

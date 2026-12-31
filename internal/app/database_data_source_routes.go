@@ -111,7 +111,7 @@ func moveDatabaseDataSource(event *core.RequestEvent, ygo *pocketBaseYgoPersiste
 	// An agent's move of a database's rows to a page opening them to more people asks its person (agent_page_opening_ask.go).
 	if target.PageID != authorization.Container.PageID {
 		if asked, err := askBeforeOpening(event, func() (pageOpening, error) {
-			return pagesMoveOpening(event.App, authorization.Identity.WorkspaceID, target.PageID, authorization.Container.PageID)
+			return pagesMoveOpening(event.App, authorization.Identity.WorkspaceID, target.PageID, target.ContainerID, authorization.Container.PageID)
 		}); asked {
 			return err
 		}

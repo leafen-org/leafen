@@ -151,12 +151,16 @@ func resolveDatabaseFormulaFormerNames(
 			return err
 		}
 		expression, _ := config["formula"].(string)
-		rewritten, changed := rewriteDatabaseFormulaReferences(expression, func(reference string) (string, bool) {
+		left, err := typedNamesLeft(app, after[property.ID])
+		if err != nil {
+			return err
+		}
+		rewritten, changed := rewriteDatabaseFormulaReferences(expression, formulaNamesReplacedBut(left, func(reference string) (string, bool) {
 			if _, known := names.resolve(reference); known || len(formerOwners[reference]) != 1 {
 				return "", false
 			}
 			return names.canonical(formerOwners[reference][0])
-		})
+		}))
 		if !changed {
 			continue
 		}

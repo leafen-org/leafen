@@ -60,7 +60,7 @@ func publicMentionedSourcesNamed(
 			return err
 		}
 		sourceNamesAsReadBy(app, closer, map[string]*string{dataSourceID: &name})
-		database.Title = oneMarkPerMention(name)
+		database.Title = name
 		open[address] = database
 	}
 	return nil

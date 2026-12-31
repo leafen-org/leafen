@@ -158,6 +158,9 @@ func joinWithInvitation(event *core.RequestEvent) error {
 		if err := takeJoinInvitation(event.Request.Context(), txApp, record, token, time.Now()); err != nil {
 			return err
 		}
+		if err := keepServiceArrival(txApp, token, record.Id, true); err != nil {
+			return err
+		}
 		// Where the organization it joined asks for a password and 2-step
 		// verification, held to those steps (account_link_sign_in.go).
 		method, err := deviceOrFirstSignInMethod(txApp, record.Id)
@@ -180,7 +183,7 @@ func joinWithInvitation(event *core.RequestEvent) error {
 		return invitationJoinFailure(event, email, err)
 	}
 	recheckCollaborationAccessAfterCommit(event.App)
-	tellServiceArrival(event.Request.Context(), event.App, token, session.User.ID, true)
+	tellServiceArrival(event.Request, event.App, token, session.User.ID)
 	event.Response.Header().Set("Cache-Control", "no-store")
 	return event.JSON(http.StatusCreated, session)
 }

@@ -19,6 +19,8 @@ export class LeafenApiError extends Error {
   fields?: string[];
   /** For an account deletion a service refuses: the service, why, and what it says (the server's error keeping). */
   keeping?: AccountDeletionKeeping;
+  /** Where what was asked for is on another server by now, when the server says so (the server's error movedTo). */
+  movedTo?: string;
 
   constructor(
     readonly code: string,
@@ -53,5 +55,6 @@ export type ErrorEnvelope = {
     target?: { id?: unknown };
     fields?: unknown;
     keeping?: unknown;
+    movedTo?: unknown;
   };
 };

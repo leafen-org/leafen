@@ -60,6 +60,7 @@
         { "goName": "UserID", "jsonName": "userId", "goType": "string", "tsType": "string" },
         { "goName": "Role", "jsonName": "role", "goType": "string", "tsType": "\"member\" | \"guest\"" },
         { "goName": "InstalledBy", "jsonName": "installedBy", "goType": "string", "tsType": "string" },
+        { "goName": "InstalledByName", "jsonName": "installedByName", "goType": "string", "tsType": "string" },
         { "goName": "CreatedAt", "jsonName": "createdAt", "goType": "int64", "tsType": "number" }
       ]
     },

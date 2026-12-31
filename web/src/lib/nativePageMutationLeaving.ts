@@ -5,6 +5,7 @@ import type {
   NativePageCreation,
 } from "./nativePageMutationOutbox";
 import { graphWireErrorCodes } from "@/contentGraphWire.generated";
+import { copiesLetGoElsewhere } from "./dataEpoch";
 import { errorField } from "./errorField";
 import { hearPageGoLast, holdGoingFor, pageLeaving } from "./pageLeaving";
 import { leavingKeptElsewhere } from "./leavingKeptElsewhere";
@@ -16,7 +17,7 @@ import { leavingChangesListName, leavingOverflow } from "./nativeLeavingOverflow
 import { leavingListReader } from "./nativeLeavingListRead";
 import { nameUnnamedAgain } from "./nativeLeavingUnnamed";
 import { leavingAtOnce } from "./nativeLeavingAtOnce";
-import { keepLeavingChange, sendLeavingChange, type ElsewhereLeavingChange, type LeavingChangesStore, type LeavingPageChange } from "./nativeLeavingKinds";
+import { keepLeavingChange, leavingChangeAsKept, sendLeavingChange, type ElsewhereLeavingChange, type LeavingChangesStore, type LeavingPageChange } from "./nativeLeavingKinds";
 import {
   leavingMutationId,
   openLeavingChange,
@@ -169,6 +170,8 @@ export function createNativePageLeavingChanges(options: {
   };
   // Whether it is written down (once: one written down again stays where it was), whatever its size (writeList).
   const writeLeaving = (record: LeavingPageChange | SealedLeavingChange, batched = pageLeaving()): boolean => {
+    // Let go in another tab, what this one holds is of a history the server no longer has.
+    if (copiesLetGoElsewhere(options.userId)) return false;
     try {
       const records = readLeaving();
       const mutationId = leavingMutationId(record);
@@ -387,9 +390,10 @@ export function createNativePageLeavingChanges(options: {
         else if (change.kind === "creation") options.onGraphLane({ kind: "made", pageId });
       } catch (error) {
         if ((options.waitsForServer?.(error) ?? true) || errorField(error, "code") === graphWireErrorCodes.referenceInvalid) return;
-        if (change.kind === "graph") options.onGraphLane({ kind: "answered", mutationId, pageId, refused: true });
+        if (change.kind === "graph") options.onGraphLane({ kind: "answered", mutationId, pageId, refused: true, error });
+        // Told with what it wrote, as one refused in the store's lane is: a row's page is read again, its words offered to copy.
         // A page's settings refused say nothing of its making; a page made here refused, or a structure change, do.
-        options.onGraphLane({ error, kind: "rejected", pageId, ...(change.kind === "metadata" ? { settings: true as const } : {}) });
+        options.onGraphLane({ error, kind: "rejected", pageId, ...leavingChangeAsKept(change), ...(change.kind === "metadata" ? { settings: true as const } : {}) });
       }
       if (!dropLeaving(mutationId)) return;
     }

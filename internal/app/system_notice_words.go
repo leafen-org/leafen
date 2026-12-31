@@ -1,6 +1,10 @@
 package app
 
-import "strings"
+import (
+	"strings"
+
+	"leafen.org/leafen/internal/koreanparticles"
+)
 
 // The words of a notice Leafen itself sends (kind "system"), the same an
 // inbox row says on screen (updatesPanelModel.ts inboxSentenceKey and its
@@ -66,6 +70,26 @@ func systemNoticeHeadline(language, activityKey string, subject systemNoticeSubj
 		return koreanNoticeSubject(actor) + " 회원님을 " + quotedEmailWorkspaceName(language, subject.Name) + "에 추가했습니다"
 	case has(workspaceMemberAddedActivityPrefix):
 		return actor + " added you to " + quotedEmailWorkspaceName(language, subject.Name)
+	case has(organizationRoleGivenActivityPrefix) && ko:
+		return koreanNoticeSubject(actor) + " 회원님에게 " + title + "의 " + organizationRoleGivenWords(ko, activityKey) + " 역할을 맡겼습니다"
+	case has(organizationRoleGivenActivityPrefix):
+		return actor + " gave you the " + organizationRoleGivenWords(ko, activityKey) + " role in " + title
+	case has(memberRequestApprovedActivityPrefix) && ko:
+		return koreanNoticeSubject(actor) + " " + plain + "님을 워크스페이스 멤버로 추가해 달라는 요청을 승인했습니다"
+	case has(memberRequestApprovedActivityPrefix):
+		return actor + " approved your request to add " + plain + " as a workspace member"
+	case has(memberRequestDeclinedActivityPrefix) && ko:
+		return koreanNoticeSubject(actor) + " " + plain + "님을 워크스페이스 멤버로 추가해 달라는 요청을 거부했습니다"
+	case has(memberRequestDeclinedActivityPrefix):
+		return actor + " declined your request to add " + plain + " as a workspace member"
+	case has(guestRequestApprovedActivityPrefix) && ko:
+		return koreanNoticeSubject(actor) + " " + plain + "님을 페이지에 초대해 달라는 요청을 승인했습니다"
+	case has(guestRequestApprovedActivityPrefix):
+		return actor + " approved your request to invite " + plain + " to a page"
+	case has(guestRequestDeclinedActivityPrefix) && ko:
+		return koreanNoticeSubject(actor) + " " + plain + "님을 페이지에 초대해 달라는 요청을 거부했습니다"
+	case has(guestRequestDeclinedActivityPrefix):
+		return actor + " declined your request to invite " + plain + " to a page"
 	case has(messengerGroupedActivityPrefix) && ko:
 		return "회원님이 메신저의 " + quotedEmailWorkspaceName(language, subject.Name) + "에 추가되었습니다"
 	case has(messengerAddedActivityPrefix) && ko:
@@ -87,19 +111,23 @@ func systemNoticeHeadline(language, activityKey string, subject systemNoticeSubj
 	case has("wiki-verification-expired:"):
 		return "Wiki verification expired for " + title
 	case has("app-revoked:") && ko:
-		return title + "을(를) 목록이 철회해 중지되었습니다"
+		return title + koreanparticles.After(title, "을(를) 목록이 철회해 중지되었습니다")
 	case has("app-revoked:"):
 		return title + " was revoked by its catalog and stopped"
+	case has(sharedRevokedActivityPrefix) && ko:
+		return "가져온 " + title + "의 검토를 리펜이 철회했습니다"
+	case has(sharedRevokedActivityPrefix):
+		return "Leafen revoked its review of " + title + ", which was imported here"
 	case has("app-stopped:") && ko:
-		return title + "이(가) 예산을 계속 초과해 중지되었습니다"
+		return title + koreanparticles.After(title, "이(가) 예산을 계속 초과해 중지되었습니다")
 	case has("app-stopped:"):
 		return title + " kept going over its budget and stopped"
 	case has(appCallsLostActivityPrefix) && ko:
-		return title + "이(가) 일주일 동안 멈춰 있어, 받아 둔 웹훅 호출을 실행하지 못하고 지웠습니다"
+		return title + koreanparticles.After(title, "이(가) 일주일 동안 멈춰 있어, 받아 둔 웹훅 호출을 실행하지 못하고 지웠습니다")
 	case has(appCallsLostActivityPrefix):
 		return title + " was stopped for a week, so the webhook calls it had taken never ran and were cleared"
 	case has("app-later-missed:") && ko:
-		return title + "이(가) 예정했던 일 가운데 복원하기 전에 때가 지난 것은 실행하지 않았습니다"
+		return title + koreanparticles.After(title, "이(가) 예정했던 일 가운데 복원하기 전에 때가 지난 것은 실행하지 않았습니다")
 	case has("app-later-missed:"):
 		return title + " was restored from a backup, so what it had planned for a time already past wasn’t run"
 	case has("app-data-ready:") && ko:
@@ -111,12 +139,20 @@ func systemNoticeHeadline(language, activityKey string, subject systemNoticeSubj
 	case has("app-data-failed:"):
 		return "The data of " + title + " couldn’t be exported"
 	case has("app-later-held:") && ko:
-		return title + "이(가) 예정한 일을 이 서버가 맡을지 정해 주세요"
+		return title + koreanparticles.After(title, "이(가) 예정한 일을 이 서버가 맡을지 정해 주세요")
 	case has("app-later-held:"):
 		return "Choose whether this server runs what " + title + " had planned"
 	// The day's mail of one app, or, naming none, of them all.
+	case has("app-clock-back:") && ko:
+		return "서버 시계가 뒤로 맞춰졌습니다. 앱이 정한 시각에 하는 일은 이제 새 시각을 따르며, 시계가 앞서 있던 동안 이미 한 일을 한 번 더 할 수 있습니다."
+	case has("app-clock-back:"):
+		return "The server’s clock was set back. What apps do at set times now follows the new time, and things they already did while the clock was ahead may happen once more."
+	case has("app-times-held:") && ko:
+		return "서버의 디스크 공간이 모자라, 앱이 정한 시각에 하는 일이 미뤄졌습니다. 공간이 생기면 이어서 합니다."
+	case has("app-times-held:"):
+		return "The server ran out of disk space, so what apps do at set times had to wait. It goes on once there is space."
 	case has("app-mail-low:") && subject.Name != "" && ko:
-		return title + "이(가) 하루에 보낼 수 있는 메일의 80% 이상을 보냈습니다"
+		return title + koreanparticles.After(title, "이(가) 하루에 보낼 수 있는 메일의 80% 이상을 보냈습니다")
 	case has("app-mail-low:") && subject.Name != "":
 		return title + " has sent 80% or more of its mails for the day"
 	case has("app-mail-low:") && ko:
@@ -274,31 +310,35 @@ func systemNoticeHeadline(language, activityKey string, subject systemNoticeSubj
 	case has(databaseAutomationPausedActivityPrefix):
 		return "Automation stopped: " + automationSenderName(language, strings.TrimSpace(subject.Name), actor)
 	case has(quickAddressChangedActivityPrefix) && ko:
-		return "리펜의 임시 공개 주소가 " + plain + "(으)로 바뀌었습니다 — 옛 주소로 열거나 보낸 것은 이제 닿지 않습니다"
+		return "리펜의 임시 공개 주소가 " + plain + koreanparticles.After(plain, "(으)로 바뀌었습니다 — 옛 주소로 열거나 보낸 것은 이제 닿지 않습니다")
 	case has(quickAddressChangedActivityPrefix):
 		return "Leafen’s temporary public address changed to " + plain + ": what was opened or sent at the old one no longer reaches it"
 	case has(addressCutActivityPrefix) && ko:
-		return "리펜 주소가 " + plain + "(으)로 바뀌었고 옛 주소로는 더 이상 닿지 않습니다"
+		return "리펜 주소가 " + plain + koreanparticles.After(plain, "(으)로 바뀌었고 옛 주소로는 더 이상 닿지 않습니다")
 	case has(addressCutActivityPrefix):
 		return "Leafen’s address changed to " + plain + ", and the old one no longer reaches it"
 	case has(startAddressUnreachedActivityPrefix) && ko:
-		return "링크가 아직 " + plain + "(으)로 나가는데, 이 주소로는 더 이상 이 서버에 닿지 않습니다"
+		return "링크가 아직 " + plain + koreanparticles.After(plain, "(으)로 나가는데, 이 주소로는 더 이상 이 서버에 닿지 않습니다")
 	case has(startAddressUnreachedActivityPrefix):
 		return "Links still go out at " + plain + ", which no longer reaches this server"
 	case has("agent-reconnect:") && ko:
-		return "리펜의 공개 주소가 " + plain + "(으)로 바뀌었습니다 — 에이전트를 다시 연결하세요"
+		return "리펜의 공개 주소가 " + plain + koreanparticles.After(plain, "(으)로 바뀌었습니다 — 에이전트를 다시 연결하세요")
 	case has("agent-reconnect:"):
 		return "Leafen’s public address changed to " + plain + ": reconnect your agents"
 	case has("address-changed:") && ko:
-		return "리펜 주소가 " + plain + "(으)로 바뀌었습니다"
+		return "리펜 주소가 " + plain + koreanparticles.After(plain, "(으)로 바뀌었습니다")
 	case has("address-changed:"):
 		return "Leafen’s address changed to " + plain
+	case has("take-link-stopped:") && ko:
+		return "‘" + plain + "’을(를) 다른 리펜에서 가져가는 링크가 멈췄습니다"
+	case has("take-link-stopped:"):
+		return "The link that lets other Leafens take “" + plain + "” stopped"
 	case has("address-move-soon:") && ko:
-		return "리펜의 옛 공개 주소의 넘김이 곧 끝납니다 — 아직 그 주소를 쓰는 연결을 " + plain + "(으)로 옮기세요"
+		return "리펜의 옛 공개 주소의 넘김이 곧 끝납니다 — 아직 그 주소를 쓰는 연결을 " + plain + koreanparticles.After(plain, "(으)로 옮기세요")
 	case has("address-move-soon:"):
 		return "Leafen’s old public address stops forwarding soon: move the connections still using it to " + plain
 	case has("address-move-ended:") && ko:
-		return "리펜의 옛 공개 주소의 넘김이 끝났습니다 — 그 주소를 쓰던 연결을 " + plain + "(으)로 옮기세요"
+		return "리펜의 옛 공개 주소의 넘김이 끝났습니다 — 그 주소를 쓰던 연결을 " + plain + koreanparticles.After(plain, "(으)로 옮기세요")
 	case has("address-move-ended:"):
 		return "Leafen’s old public address stopped forwarding: move the connections that used it to " + plain
 	case has("address-certificate:") && ko:
@@ -309,6 +349,10 @@ func systemNoticeHeadline(language, activityKey string, subject systemNoticeSubj
 		return "전환할 때 오지 않은 데이터가 있습니다: " + plain + "개"
 	case has(takeoverWithoutActivityPrefix):
 		return "Data that didn’t come when this server took over: " + plain
+	case has(takeoverChangesLeftActivityPrefix) && ko:
+		return "옛 주 서버가 보내지 못하고 멈춘 변경이 있습니다: " + plain + "건"
+	case has(takeoverChangesLeftActivityPrefix):
+		return "Changes the old primary took and didn’t send before it stopped: " + plain
 	case has(takeoverUntoldActivityPrefix) && ko:
 		return "옛 주 서버(" + plain + ")가 마지막 변경을 다 보냈는지 알 수 없습니다"
 	case has(takeoverUntoldActivityPrefix):
@@ -333,6 +377,8 @@ func systemNoticeHeadline(language, activityKey string, subject systemNoticeSubj
 		return "파일을 두는 서버 디스크가 거의 가득 찼습니다(남은 공간 " + plain + ") — 공간이 생길 때까지 파일 업로드를 멈춥니다"
 	case has("server-files-disk:"):
 		return "The disk the server keeps files on is almost full, with " + plain + " left: file uploads are paused until space is freed"
+	case has(serverAdministratorActivityPrefix), has(serverOwnerActivityPrefix):
+		return serverRoleNoticeHeadline(ko, activityKey, actor)
 	case has(accountsUnplacedActivityPrefix) && ko:
 		return "조직 사람인지 확인할 계정이 " + plain + "개 있습니다 — 서버 관리 → 사용자에서 선택하세요"
 	case has(accountsUnplacedActivityPrefix):
@@ -374,6 +420,10 @@ func systemNoticeLine(language, activityKey, preview string) string {
 		return "옛 주 서버에만 있을 수 있습니다. 그 서버의 데이터 폴더를 지우지 말고, 서버 관리 → 복원 및 옮기기에서 무엇인지 보세요."
 	case strings.HasPrefix(activityKey, takeoverWithoutActivityPrefix):
 		return "It may be only on the old primary. Don’t delete that server’s data folder, and see what it is in Server admin → Restore and move."
+	case strings.HasPrefix(activityKey, takeoverChangesLeftActivityPrefix) && ko:
+		return "쓴 사람의 기기가 다시 보낸 것 말고는 이 서버에 없습니다. 서버 관리 → 예비 서버에서 무엇인지 보고, 옛 주 서버를 열어 필요한 것을 복사하세요. 그 서버의 데이터 폴더를 지우지 마세요."
+	case strings.HasPrefix(activityKey, takeoverChangesLeftActivityPrefix):
+		return "Except for what people’s devices sent again, they aren’t on this server. See what they are in Server admin → Standby server, and open the old primary to copy what you need. Don’t delete that server’s data folder."
 	case strings.HasPrefix(activityKey, takeoverUntoldActivityPrefix) && ko:
 		return "이전 버전이라 말해 주지 않습니다. 서버 관리 → 복원 및 옮기기에서 서비스마다 언제의 변경까지 왔는지 보세요. 빠진 것이 있으면 옛 주 서버의 데이터 폴더에 있으니 지우지 마세요."
 	case strings.HasPrefix(activityKey, takeoverUntoldActivityPrefix):
@@ -394,10 +444,19 @@ func systemNoticeLine(language, activityKey, preview string) string {
 		return startAddressUnreachedLine(ko, preview == setupPlatformRailway)
 	// The apps that take most of a disk almost full (largestAppsLine).
 	case (strings.HasPrefix(activityKey, "server-disk:") || strings.HasPrefix(activityKey, "server-files-disk:")) && preview != "":
-		if ko {
-			return "가장 많이 쓰는 앱: " + preview
+		apps, erasable := diskNoticeParts(preview)
+		words := []string{}
+		if apps != "" && ko {
+			words = append(words, "가장 많이 쓰는 앱: "+apps)
+		} else if apps != "" {
+			words = append(words, "The apps that take most: "+apps)
 		}
-		return "The apps that take most: " + preview
+		if erasable != "" && ko {
+			words = append(words, "드라이브에서 영구 삭제한 파일과 지운 공유 드라이브 "+erasable)
+		} else if erasable != "" {
+			words = append(words, "Files deleted forever and deleted shared drives in Drive "+erasable)
+		}
+		return strings.Join(words, " · ")
 	case strings.HasPrefix(activityKey, appCallsLostActivityPrefix) && ko:
 		return "실행하지 못한 호출 " + preview + "개"
 	case strings.HasPrefix(activityKey, appCallsLostActivityPrefix):

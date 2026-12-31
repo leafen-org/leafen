@@ -7,8 +7,8 @@ package app
 // words its card says ("Add: “…”"), as Notion's thread keeps them once
 // settled. It had read so only while open, and a settled one as an empty
 // comment (2026-11-29).
-func mcpSuggestionDiscussion(discussion *notionMCPDiscussion, root commentRecord) {
-	facts, suggested := suggestionThreadOf(root.ParentID, root.Body)
+func mcpSuggestionDiscussion(discussion *notionMCPDiscussion, root commentRecord, reader *suggestionReader) {
+	facts, suggested := reader.facts(root)
 	if !suggested {
 		return
 	}

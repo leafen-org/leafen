@@ -39,6 +39,11 @@
   font-size: 13px;
 }
 
+.chosen small {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
 .chosen button {
   width: 18px;
   height: 18px;

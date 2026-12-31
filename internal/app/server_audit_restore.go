@@ -37,11 +37,11 @@ const (
 // recordRestoreAudit keeps the line of the restore, or its undoing, a start
 // switched in: applied for one asked for from the screen (waiting its note),
 // else one the command line made from backup.
-func recordRestoreAudit(app core.App, applied bool, waiting *pendingRestore, cause, backup string) {
+func recordRestoreAudit(app core.App, applied bool, waiting *pendingRestore, cause, backup string, unsent map[string]int) {
 	field, to, actor := serverAuditRestore, backup, ""
 	// Data put in place by hand, as the copy kept before an update is, has
 	// a note that names no backup: no command made it.
-	details := serverAuditDetails{CommandLine: !applied && backup != ""}
+	details := serverAuditDetails{CommandLine: !applied && backup != "", Unsent: unsent}
 	if applied && waiting != nil {
 		to, actor, details.FirstSetup = waiting.Snapshot, waiting.RequestedBy, waiting.FirstSetup
 		switch {

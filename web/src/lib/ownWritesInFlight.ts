@@ -89,3 +89,8 @@ export function sendInOrder<T>(key: string, send: () => Promise<T>): Promise<T> 
   void settled.then(() => { if (sendChains.get(key) === settled) sendChains.delete(key); });
   return sent;
 }
+
+/** Settles once none sent in order under the key (sendInOrder) is on its way, those begun while it waits too. */
+export async function afterSends(key: string): Promise<void> {
+  while (sendChains.has(key)) await sendChains.get(key);
+}

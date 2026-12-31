@@ -32,10 +32,10 @@ function asApps(openers: readonly ServiceFileOpener[]): FileOpenerApp[] {
   }));
 }
 
-/** The services' openers for the person. */
-export function readServiceFileOpeners(session: Session): Promise<FileOpenerApp[]> {
+/** The services' openers for the person; with `anew`, as the server says them now. */
+export function readServiceFileOpeners(session: Session, anew = false): Promise<FileOpenerApp[]> {
   const now = Date.now();
-  if (cached && cached.token === session.token && now - cached.at < FRESH_MS) return cached.reading;
+  if (!anew && cached && cached.token === session.token && now - cached.at < FRESH_MS) return cached.reading;
   const { method, path } = workspaceMembershipOperations.listServiceFileOpeners;
   const reading = answeredUnlessAway(request<ServiceFileOpeners>(path, { method }, session)).then((listed) => asApps(listed.openers ?? []));
   cached = { token: session.token, at: now, reading };

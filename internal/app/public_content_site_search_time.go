@@ -45,7 +45,8 @@ type storedPublicSiteSearchMember struct {
 // whose titles hold the words, or whose bodies do, as a window by best match
 // asks (publicSiteSearchBodies).
 func loadPublicSiteSearchRowsByTime(
-	app core.App, authorization publicVisibilityAuthorization, query string, bodies *publicSiteSearchBodies, sort, cursor string,
+	app core.App, authorization publicVisibilityAuthorization, keptEdits map[string]publicRowEdits,
+	query string, bodies *publicSiteSearchBodies, sort, cursor string,
 ) ([]storedPublicContentPage, error) {
 	order := publicSiteSearchTimeOrders[sort]
 	rows, limit := []storedPublicContentPage{}, maxPublicContentSearchResults+1
@@ -60,7 +61,7 @@ func loadPublicSiteSearchRowsByTime(
 		walk, byBody = first, !bodies.none()
 	}
 	for ; ; walk = min(walk*2, publicSiteSearchBodyWalkMost) {
-		window, err := loadPublicSiteSearchMembersByTime(app, authorization, query, order.column, order.newest, byBody, from, walk)
+		window, err := loadPublicSiteSearchMembersByTime(app, authorization, keptEdits, query, order.column, order.newest, byBody, from, walk)
 		if err != nil {
 			return nil, err
 		}
@@ -93,17 +94,28 @@ func loadPublicSiteSearchRowsByTime(
 // times: those whose titles hold the query, and, with `bodies`, the pages,
 // not database items, whose titles don't.
 func loadPublicSiteSearchMembersByTime(
-	app core.App, authorization publicVisibilityAuthorization, query, column string, newest, bodies bool, from string, limit int,
+	app core.App, authorization publicVisibilityAuthorization, keptEdits map[string]publicRowEdits,
+	query, column string, newest, bodies bool, from string, limit int,
 ) ([]storedPublicSiteSearchMember, error) {
 	time, page, _ := strings.Cut(from, "\x00")
 	after, direction := ">", "ASC"
 	if newest {
 		after, direction = "<", "DESC"
 	}
+	params := dbx.Params{
+		"authorityId": authorization.AuthorityID, "rootPageId": authorization.RootPageID, "rootContainerId": authorization.RootContainerID,
+		"sourceRevision": authorization.SourceRevision, "workspaceId": authorization.WorkspaceID,
+		"ownerId": authorization.Workspace.GetString("owner"), "query": foldSearchText(query), "bodies": bodies,
+		"time": time, "page": page, "limit": limit,
+	}
+	at := `[[page]].[[` + column + `]]`
+	if column == "updated" {
+		at = publicSiteSearchEditedSQL(keptEdits, params)
+	}
 	window := []storedPublicSiteSearchMember{}
 	err := app.DB().NewQuery(`
 		SELECT ` + publicContentPageSummaryColumns + `,
-			't' || char(0) || [[page]].[[` + column + `]] || char(0) || [[member]].[[page_id]] AS [[sort_key]],
+			't' || char(0) || ` + at + ` || char(0) || [[member]].[[page_id]] AS [[sort_key]],
 			instr(leafen_folded([[page]].[[title]]), {:query}) > 0 AS [[titled]]
 		FROM {{leafen_public_share_graph_memberships}} [[member]]
 		JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[member]].[[page_id]]
@@ -114,14 +126,9 @@ func loadPublicSiteSearchMembersByTime(
 			AND [[page]].[[workspace]] = {:workspaceId} AND [[page]].[[owner]] = {:ownerId}
 			AND [[page]].[[notion_import_staging]] = 0 AND [[page]].[[in_trash]] = 0
 			AND (instr(leafen_folded([[page]].[[title]]), {:query}) > 0 OR {:bodies} AND [[page]].[[data_source_id]] = '')
-			AND ({:time} = '' OR [[page]].[[` + column + `]] ` + after + ` {:time}
-				OR [[page]].[[` + column + `]] = {:time} AND [[member]].[[page_id]] > {:page})
-		ORDER BY [[page]].[[` + column + `]] ` + direction + `, [[member]].[[page_id]] LIMIT {:limit}
-	`).Bind(dbx.Params{
-		"authorityId": authorization.AuthorityID, "rootPageId": authorization.RootPageID, "rootContainerId": authorization.RootContainerID,
-		"sourceRevision": authorization.SourceRevision, "workspaceId": authorization.WorkspaceID,
-		"ownerId": authorization.Workspace.GetString("owner"), "query": foldSearchText(query), "bodies": bodies,
-		"time": time, "page": page, "limit": limit,
-	}).All(&window)
+			AND ({:time} = '' OR ` + at + ` ` + after + ` {:time}
+				OR ` + at + ` = {:time} AND [[member]].[[page_id]] > {:page})
+		ORDER BY ` + at + ` ` + direction + `, [[member]].[[page_id]] LIMIT {:limit}
+	`).Bind(params).All(&window)
 	return window, err
 }

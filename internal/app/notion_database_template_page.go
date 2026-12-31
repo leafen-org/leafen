@@ -97,18 +97,23 @@ func notionDatabaseTemplatePageObject(
 	if err != nil {
 		return nil, err
 	}
+	params := dbx.Params{
+		"ownerId": container.OwnerID, "workspaceId": identity.WorkspaceID,
+		"pageId": container.PageID, "dataSourceId": container.DataSource,
+	}
+	pages, err := databasePartPagesSQL(app, params, "pageId")
+	if err != nil {
+		return nil, err
+	}
 	stored := []storedNotionDatabaseRowPageProperty{}
 	if err := app.DB().NewQuery(`
 		SELECT [[property]].[[id]], [[property]].[[type]], [[property]].[[name]], [[property]].[[config]]
 		FROM {{leafen_database_properties}} AS [[property]]
 		WHERE [[property]].[[owner]] = {:ownerId} AND [[property]].[[workspace_id]] = {:workspaceId}
-			AND [[property]].[[page_id]] = {:pageId} AND [[property]].[[data_source_id]] = {:dataSourceId}
+			AND [[property]].[[page_id]] IN (` + pages + `) AND [[property]].[[data_source_id]] = {:dataSourceId}
 			AND ` + databasePropertyNotTrashedSQL("[[property]].[[id]]") + `
 		ORDER BY [[property]].[[position]], [[property]].[[id]]
-	`).Bind(dbx.Params{
-		"ownerId": container.OwnerID, "workspaceId": identity.WorkspaceID,
-		"pageId": container.PageID, "dataSourceId": container.DataSource,
-	}).All(&stored); err != nil {
+	`).Bind(params).All(&stored); err != nil {
 		return nil, err
 	}
 	if err := withNotionPublicPropertyIDs(app, container.DataSource, stored); err != nil {

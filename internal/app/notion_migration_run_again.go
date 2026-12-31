@@ -54,6 +54,11 @@ type notionMigrationRunAgain struct {
 	// than the last finished run's corrects what it keeps
 	// (notion_import_corrections.go).
 	Conversion int `json:"conversion,omitzero"`
+	// RelationsKept is a run that keeps what it gives each row's relations,
+	// and RelationsUnsure one after several that stopped and didn't: nothing
+	// says what those gave (notion_migration_relations_here.go).
+	RelationsKept   bool `json:"relationsKept,omitzero"`
+	RelationsUnsure bool `json:"relationsUnsure,omitzero"`
 	// What its first turn takes from the ledger (notion_migration_run_ledger_start.go).
 	notionMigrationLedgerStart
 }
@@ -63,6 +68,7 @@ type notionMigrationRunAgain struct {
 func notionMigrationRunAgainOf(stored storedNotionMigration, stopped *notionImportJobPayload) notionMigrationRunAgain {
 	again := notionMigrationRunAgain{
 		MigrationRerunSince: stored.LastDoneStarted, MigrationStampedBefore: stored.LastDoneStarted, Conversion: notionImportConversion,
+		RelationsKept: true,
 	}
 	if again.MigrationRerunSince == 0 && stored.RunState == notionMigrationRunDone {
 		again.MigrationRerunSince = stored.RunStarted
@@ -74,6 +80,7 @@ func notionMigrationRunAgainOf(stored storedNotionMigration, stopped *notionImpo
 	if stopped == nil {
 		return again
 	}
+	again.RelationsUnsure = stopped.RelationsUnsure || !stopped.RelationsKept && stopped.CommentsAskedSince > 0
 	// A first run that stopped: what it made is what this run goes on from.
 	if again.MigrationRerunSince == 0 {
 		again.MigrationRerunSince = stored.RunStarted
@@ -109,26 +116,6 @@ func loadNotionMigrationStoppedPayload(app core.App, jobID string) *notionImport
 		return nil
 	}
 	return &payload
-}
-
-// notionMigrationKeepsStamp says whether a run again leaves a page's or a
-// row's record as it is: an earlier run gave it its Notion history, and
-// Notion didn't change it since that run began — what happened in Leafen
-// since stays. A record made since then hasn't had its history yet.
-func notionMigrationKeepsStamp(app core.App, payload notionImportJobPayload, pageID string, edited time.Time) (bool, error) {
-	before := payload.lastDone()
-	// Notion's time is to the minute: one in the minute that run began may be
-	// after it (notionMigrationEditedSince).
-	if payload.MigrationRerunSince <= 0 || before <= 0 || notionMigrationEditedSince(edited, before) {
-		return false, nil
-	}
-	var made int64
-	if err := app.DB().NewQuery(`
-		SELECT COALESCE(CAST(strftime('%s', [[created]]) AS INTEGER), 0) * 1000 FROM {{leafen_pages}} WHERE [[id]]={:id}
-	`).Bind(dbx.Params{"id": pageID}).Row(&made); err != nil {
-		return false, refusedUnlessStorage(nil, err)
-	}
-	return made < before, nil
 }
 
 // notionMigrationLedgerCommentsAsked marks, by its source's ID, a page, row
@@ -360,7 +347,7 @@ func notionMigrationRunAgainSay(language string, estimate notionMigrationEstimat
 			parts = append(parts, fmt.Sprintf("멈춘 실행이 댓글을 이미 물은 페이지·행·블록 %d개는 다시 묻지 않습니다.", asked))
 		}
 		parts = append(parts, "이미 옮긴 것 가운데 Notion에서 바뀌지 않은 페이지·행·블록은 다시 쓰지 않아 수정 시각과 편집한 사람도 그대로이고, 바뀐 것만 바꾸고 새것만 만듭니다. "+
-			"그동안 리펜의 페이지는 그대로 쓸 수 있고, 단계가 끝날 때마다 받은편지함으로 알려 드립니다.")
+			"리펜에서 수정한 것도 원본에서 바뀌었으면 원본의 내용으로 바꾸고, 어디였는지 보고서에 적습니다. 그동안 리펜의 페이지는 그대로 쓸 수 있고, 단계가 끝날 때마다 받은편지함으로 알려 드립니다.")
 		return strings.Join(parts, " ")
 	}
 	parts := []string{fmt.Sprintf("Bringing it again takes %s%s.", about, whole)}
@@ -381,6 +368,7 @@ func notionMigrationRunAgainSay(language string, estimate notionMigrationEstimat
 		parts = append(parts, fmt.Sprintf("The %d pages, rows and blocks the stopped run asked for their comments aren’t asked again.", asked))
 	}
 	parts = append(parts, "What moved already and didn’t change in Notion isn’t written again, so its times and editors stay; only what changed is changed, and only what is new is made. "+
+		"Something changed in Leafen that changed at the source too takes the source’s version, and the report says where. "+
 		"Leafen’s pages stay usable meanwhile, and Leafen tells you in your inbox as each stage ends.")
 	return strings.Join(parts, " ")
 }

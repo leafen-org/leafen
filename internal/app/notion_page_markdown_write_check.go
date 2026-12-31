@@ -30,7 +30,8 @@ import (
 // readWritten is the new Markdown as the write's plan reads it: new
 // <unknown> tags refused first, as written (notionMarkdownUpdateNewUnknown),
 // the synced block originals it changes found (notionMarkdownSyncedOriginals),
-// then read in its version, with what that said, and its unknown blocks paired
+// then the dates no one can read those before it held (notionMarkdownDatesHeld),
+// read in its version, with what that said, and its unknown blocks paired
 // with those before.
 func (request pageMarkdownReplacement) readWritten(
 	app core.App, written pageAuthorization, before notionPageMarkdownProjection, markdown string,
@@ -48,13 +49,15 @@ func (request pageMarkdownReplacement) readWritten(
 			return "", nil, nil, err
 		}
 	}
+	markdown = notionMarkdownDatesHeld(markdown, before.Markdown)
 	var warnings []notionMarkdownWarning
 	if request.Version2 {
-		if markdown, warnings, err = notionMarkdownVersion2InputKeeping(markdown, before.Markdown); err != nil {
+		if markdown, warnings, err = notionMarkdownVersion2InputKeeping(markdown, notionMarkdownDatesBefore(before.Markdown)); err != nil {
 			return "", nil, nil, notionMarkdownPlanFailure(err)
 		}
 	} else if request.Reader.APIForm {
 		markdown = notionMarkdownVersion1Input(notionMarkdownVersion1ReadUnknownLines(notionMarkdownVersion1EmptiedUnknownItems(markdown)))
+		warnings = notionMarkdownDateWarnings(markdown)
 	}
 	if request.Version2 || request.Reader.APIForm {
 		if markdown, err = notionMarkdownPairedUnknown(markdown, before.UnknownBlocks, request.Version2); err != nil {
@@ -87,8 +90,10 @@ func (request pageMarkdownReplacement) preparedBlocks(
 	if request.PrepareInput == nil {
 		return input, nil
 	}
-	return prepareNotionMarkdownSourceTitles(input, func(input graphMutationInput) (graphMutationInput, error) {
-		return request.PrepareInput(txApp, current, doc, input)
+	return notionMarkdownKeptMentions(txApp, current.Page, doc, input, func(input graphMutationInput) (graphMutationInput, error) {
+		return prepareNotionMarkdownSourceTitles(txApp, input, func(input graphMutationInput) (graphMutationInput, error) {
+			return request.PrepareInput(txApp, current, doc, input)
+		})
 	})
 }
 
@@ -112,10 +117,18 @@ func (request pageMarkdownReplacement) checkBlocks(
 	if _, err := request.preparedRenames(app, plan.Renames); err != nil {
 		return err
 	}
-	_, err = request.preparedBlocks(app, plan, current, doc, graphMutationInput{
+	prepared, err := request.preparedBlocks(app, plan, current, doc, graphMutationInput{
 		Operations: copiedGraphOperations(plan.Operations), TextUpdates: slices.Clone(plan.TextUpdates),
 	})
-	return err
+	if err != nil {
+		return err
+	}
+	pageID := ""
+	if current.Page != nil {
+		pageID = current.Page.Id
+	}
+	// Asked about before the write makes anything, as its blocks would be after (outside_page_writes.go).
+	return refuseGraphGoingOutside(app, current.Workspace.WorkspaceID, pageID, prepared)
 }
 
 // checkBeforeMaking refuses, before the write makes anything ahead of its

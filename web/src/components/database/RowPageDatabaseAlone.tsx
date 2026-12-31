@@ -52,7 +52,7 @@ export function RowPageDatabaseAlone({ blockId, children, onDeleteForever, onRes
    * band of the template being edited, not in the template's window over its
    * database, which the template's address opens.
    */
-  template?: Pick<ComponentProps<typeof TemplateEditingBanner>, "databaseTitle" | "databaseIcon" | "viewing">;
+  template?: Pick<ComponentProps<typeof TemplateEditingBanner>, "databaseTitle" | "databaseIcon" | "databasePlace" | "viewing">;
 }) {
   const [opened, setOpened] = useState<OpenedRowPageDatabase | null>(null);
   // Its column reaches the page's edges as a page's does, its views' tables with it.
@@ -72,7 +72,7 @@ export function RowPageDatabaseAlone({ blockId, children, onDeleteForever, onRes
   const templateActions = template && !readOnly ? databaseTemplateActions(snapshot.row.dataSourceId) : undefined;
   const repeating = templateActions?.template(snapshot.row.id);
   const { trashedAt } = snapshot.row;
-  const trashDeletion = useRowTrashDeletion(session, snapshot.workspaceId, snapshot.row.id, trashedAt, snapshot.accessRole, snapshot.restoreClosed);
+  const trashDeletion = useRowTrashDeletion(session, snapshot);
   return (
     <>
       <header ref={fadesWhileTyping} className={topBarStyles.topbar} data-row-database-alone={blockId} data-topbar-bar>
@@ -90,7 +90,7 @@ export function RowPageDatabaseAlone({ blockId, children, onDeleteForever, onRes
           {trashedAt ? <DatabaseRowTrashBanner trashedAt={trashedAt} trashedBy={snapshot.row.trashedBy} currentUserId={session.user.id} currentUserName={session.user.name}
             onRestore={onRestore} onDeleteForever={onDeleteForever} {...trashDeletion} />
             : opened?.trashed ? <TrashedDatabaseBanner trashed={opened.trashed} session={session} workspaceId={snapshot.workspaceId}
-              canDeleteForever={trashDeletion.canDeleteForever} canRestore={!readOnly} onGone={() => pushRoute(pageHref(snapshot.row.id))} /> : null}
+              canRestore={!readOnly} onGone={() => pushRoute(pageHref(snapshot.row.id))} /> : null}
           {/* Stands where a page's outline would, by which the band takes the space over the title (PageView). */}
           <div data-page-outline-slot />
         </> : null}

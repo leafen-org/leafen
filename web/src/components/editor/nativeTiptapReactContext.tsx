@@ -316,3 +316,11 @@ function nodeOwner(props: NodeViewProps): { owner: PMNode | null; depth: number 
   }
   return { owner, depth };
 }
+
+/** The block of this editor whose own are open in a window (InnerBlocksWindow), and the way to close it. */
+export function useInsideOpen() {
+  const ui = useContext(NativeTiptapReactContext)?.ui;
+  const inside = useSyncExternalStore(ui?.subscribe ?? noAdapter.subscribe, () => ui?.get().inside ?? null);
+  const close = useCallback(() => ui?.set("inside", null), [ui]);
+  return { inside, close };
+}

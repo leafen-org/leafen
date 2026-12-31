@@ -136,6 +136,22 @@ func (rooms *appRooms) endAppRoomLoop(name string) {
 	}
 }
 
+// cutAppRoomLoops ends at once the loops of an app's rooms in an organization
+// it is turned off in, whose people go too (closeUngranted).
+func cutAppRoomLoops(installID, tenancyKey string) {
+	appRoomLoops.Lock()
+	defer appRoomLoops.Unlock()
+	for _, loop := range appRoomLoops.loops {
+		if loop.installID != installID || loop.tenancy != tenancyKey {
+			continue
+		}
+		loop.ended = true
+		if loop.run != nil {
+			loop.run.cut()
+		}
+	}
+}
+
 // queueAppRoomLoop hands a room's message to its loop; false when the room
 // has none.
 func queueAppRoomLoop(name string, message appRoomMessage) bool {

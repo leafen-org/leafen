@@ -233,13 +233,14 @@ func writePageHistoryAsPage(
 }
 
 // writePageHistoryAsWiki writes a version's blocks as a wiki's page holds its
-// pages: the block of each page of the wiki is a link to it marked as the
-// wiki's, the one the page has now where it has one, and the block of a page
-// that is elsewhere now leaves the version, that page staying where it is.
+// pages: the block of each page at the wiki's top is a link to it marked as the
+// wiki's, the one the page has now where it has one, and the line of a page
+// that is elsewhere now, out of the wiki or under another page of it, leaves
+// the version, that page staying where it is.
 // The wiki's database stays on the page, and one of an earlier wiki of the
 // page's stays off it.
 func writePageHistoryAsWiki(
-	app core.App, target pageHistoryMaterializedState, now map[string]structuralBlockMetadata,
+	app core.App, pageID string, target pageHistoryMaterializedState, now map[string]structuralBlockMetadata,
 	then pageHistoryWikiThen, wiki wikiDatabaseOnPage,
 ) error {
 	metadata, err := structuralMetadata(target.Structural)
@@ -247,14 +248,34 @@ func writePageHistoryAsWiki(
 		return err
 	}
 	linked := map[string]string{}
-	for id, pageID := range markedWikiPageLinks(now) {
-		linked[pageID] = id
+	for id, childID := range markedWikiPageLinks(now) {
+		linked[childID] = id
 	}
-	stands := map[string]bool{}
-	for _, pageID := range markedWikiPageLinks(metadata) {
-		stands[pageID] = true
+	links, held := markedWikiPageLinks(metadata), []string{}
+	for _, childID := range links {
+		held = append(held, childID)
+	}
+	for id, entry := range metadata {
+		if isChildPageBlock(id, entry) {
+			held = append(held, id)
+		}
+	}
+	places, err := pageHistorySubPagePlaces(app, held)
+	if err != nil {
+		return err
+	}
+	atTop := func(id string) bool {
+		place := places[id]
+		_, ours := wiki.Sources[place.SourceID]
+		return ours && place.ParentID == pageID
 	}
 	changes := map[string]pageHistoryBlockSwap{}
+	stands := map[string]bool{}
+	for id, childID := range links {
+		if stands[childID] = atTop(childID); !stands[childID] {
+			changes[id] = pageHistoryBlockSwap{}
+		}
+	}
 	for _, id := range workspaceExportSortedKeys(metadata) {
 		if _, stands := now[id]; !stands && (id == then.BlockID || isWikiDatabaseBlockID(id)) {
 			changes[id] = pageHistoryBlockSwap{}
@@ -263,14 +284,7 @@ func writePageHistoryAsWiki(
 			continue
 		}
 		changes[id] = pageHistoryBlockSwap{}
-		page, err := app.FindRecordById(pagesCollection, id)
-		if err != nil {
-			if err := refusedUnlessStorage(nil, err); err != nil {
-				return err
-			}
-			continue
-		}
-		if _, ours := wiki.Sources[page.GetString("data_source_id")]; !ours || stands[id] {
+		if stands[id] || !atTop(id) {
 			continue
 		}
 		link := linked[id]

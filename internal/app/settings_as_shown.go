@@ -12,16 +12,20 @@ import (
 // or the words its values are compared with, so it goes without them.
 //
 //   - A step of a button or an automation that names one is there as a step
-//     closed to them, by its kind alone; so is what an automation waits on.
+//     closed to them, by its kind alone; so is what an automation waits on, and
+//     to someone who may not change it a step that sends something
+//     (settings_sending_steps.go).
 //   - A view's filter, sort, color or grouping by one is not there, and the
 //     view says it uses a property closed to them: it doesn't open for them.
+//   - A view's order of its rows is without the rows that don't open to them
+//     (settings_row_order.go).
 //   - A formula that reads one names it by its ID, and says which it does
 //     (formulaClosedReadsKey). A property of another database that doesn't
 //     open to them is one too (settings_closed_tables.go).
 //
-// What they write back keeps all of it as it was (settings_as_written.go). A
-// property that shows its name alone keeps its settings' words, as the
-// property's own do.
+// A property that shows its name alone shows no option either
+// (settings_options_shown.go), nor a view its groups. What they write back
+// keeps all of it as it was (settings_as_written.go).
 
 // settingClosedKey marks a step or a condition that is closed to its reader,
 // and settingsUseClosedKey a view that uses a property closed to them.
@@ -50,9 +54,9 @@ const viewFormKey = "leafenForm"
 // besides those it groups by.
 var viewPropertyKeys = []string{"chartAggregateBy", "calendarBy", "timelineBy", "timelineEndBy", "mapBy"}
 
-// steps puts the steps of a button or an automation of a data source ("" for a
-// button on a page) as they are shown, and says whether any is closed.
-func (sight *settingsSight) steps(document map[string]any, dataSourceID string) (bool, error) {
+// steps puts the steps of a button or an automation standing at place as they
+// are shown, and says whether any is closed.
+func (sight *settingsSight) steps(document map[string]any, place stepsPlace) (bool, error) {
 	actions, _ := document["actions"].([]any)
 	found := false
 	for index, raw := range actions {
@@ -60,24 +64,33 @@ func (sight *settingsSight) steps(document map[string]any, dataSourceID string) 
 		if !ok {
 			continue
 		}
-		closed, err := sight.stepClosed(step, dataSourceID)
+		closed, err := sight.stepClosed(step, place.dataSourceID)
 		if err != nil {
 			return found, err
 		}
 		if closed {
 			actions[index], found = map[string]any{"id": step["id"], "type": step["type"], settingClosedKey: true}, true
+			continue
+		}
+		if !stepSends(step) {
+			continue
+		}
+		if changes, err := sight.changesSteps(place); err != nil {
+			return found, err
+		} else if !changes {
+			actions[index], found = stepWithoutEdit(step), true
 		}
 	}
 	return found, nil
 }
 
 // rawSteps is steps for a document as it is kept.
-func (sight *settingsSight) rawSteps(raw json.RawMessage, dataSourceID string) (json.RawMessage, error) {
+func (sight *settingsSight) rawSteps(raw json.RawMessage, place stepsPlace) (json.RawMessage, error) {
 	document := map[string]any{}
 	if sight == nil || len(raw) == 0 || json.Unmarshal(raw, &document) != nil {
 		return raw, nil
 	}
-	if closed, err := sight.steps(document, dataSourceID); err != nil || !closed {
+	if closed, err := sight.steps(document, place); err != nil || !closed {
 		return raw, err
 	}
 	return json.Marshal(document)
@@ -89,31 +102,35 @@ func databaseFormulaQuoted(name string) string {
 
 // propertyConfig puts a property's settings as they are shown, and says
 // whether they differ from those kept.
-func (sight *settingsSight) propertyConfig(dataSourceID, propertyType string, config map[string]any) (bool, error) {
+func (sight *settingsSight) propertyConfig(dataSourceID, propertyID, propertyType string, config map[string]any) (bool, error) {
 	if sight == nil {
 		return false, nil
 	}
 	switch propertyType {
+	case graphValueTypeSelect, graphValueTypeMultiSelect, graphValueTypeStatus:
+		return sight.optionConfig(propertyID, config)
 	case graphValueTypeButton:
 		steps, _ := config[buttonPropertyStepsKey].(map[string]any)
-		return sight.steps(steps, dataSourceID)
+		return sight.steps(steps, stepsPlace{dataSourceID: dataSourceID})
 	case graphValueTypeFormula:
-		closed := []string{}
+		closed, typed := []string{}, formulaTypedNames(config)
+		_, changed := config[formulaTypedNamesKey]
+		delete(config, formulaTypedNamesKey)
 		for _, key := range []string{"formula", "expression"} {
 			expression := mapString(config, key)
 			if expression == "" {
 				continue
 			}
-			shown, reads, err := sight.formulaShown(expression, dataSourceID)
+			shown, reads, err := sight.formulaShown(keptFormula{text: expression, typed: typed}, dataSourceID)
 			if err != nil {
-				return len(closed) > 0, err
+				return changed || len(closed) > 0, err
 			}
 			if len(reads) > 0 {
 				config[key], closed = shown, append(closed, reads...)
 			}
 		}
 		if len(closed) == 0 {
-			return false, nil
+			return changed, nil
 		}
 		slices.Sort(closed)
 		config[formulaClosedReadsKey] = slices.Compact(closed)
@@ -135,18 +152,23 @@ func (sight *settingsSight) propertyConfig(dataSourceID, propertyType string, co
 }
 
 // rawPropertyConfig is propertyConfig for settings as they are kept.
-func (sight *settingsSight) rawPropertyConfig(dataSourceID, propertyType string, raw json.RawMessage) (json.RawMessage, error) {
+func (sight *settingsSight) rawPropertyConfig(dataSourceID, propertyID, propertyType string, raw json.RawMessage) (json.RawMessage, error) {
 	config := map[string]any{}
 	if sight == nil || len(raw) == 0 {
 		return raw, nil
 	}
-	if propertyType != graphValueTypeFormula && propertyType != graphValueTypeButton && propertyType != graphValueTypeRelation {
+	if _, options := optionTypes[propertyType]; options {
+		// Most have no rule: their settings go out as they are kept, unread.
+		if seen, err := sight.optionsOf(propertyID); err != nil || seen.all {
+			return raw, err
+		}
+	} else if propertyType != graphValueTypeFormula && propertyType != graphValueTypeButton && propertyType != graphValueTypeRelation {
 		return raw, nil
 	}
 	if json.Unmarshal(raw, &config) != nil {
 		return raw, nil
 	}
-	if changed, err := sight.propertyConfig(dataSourceID, propertyType, config); err != nil || !changed {
+	if changed, err := sight.propertyConfig(dataSourceID, propertyID, propertyType, config); err != nil || !changed {
 		return raw, err
 	}
 	return json.Marshal(config)
@@ -167,6 +189,17 @@ func (sight *settingsSight) viewConfig(dataSourceID string, kept map[string]any)
 	if sight == nil {
 		return kept, false, false, nil
 	}
+	config, uses, changed, err = sight.viewConfigByProperties(dataSourceID, kept)
+	if err != nil {
+		return kept, false, false, err
+	}
+	config, ordered, err := sight.rowOrderShown(dataSourceID, config)
+	return config, uses, changed || ordered, err
+}
+
+// viewConfigByProperties is viewConfig by the properties' rules alone, the
+// order of the view's rows as it is kept.
+func (sight *settingsSight) viewConfigByProperties(dataSourceID string, kept map[string]any) (config map[string]any, uses, changed bool, err error) {
 	if ruled, err := sight.hasRules(); err != nil || !ruled {
 		return kept, false, false, err
 	}
@@ -201,12 +234,21 @@ func (sight *settingsSight) viewConfig(dataSourceID string, kept map[string]any)
 		}
 		if is {
 			uses = true
-			for _, key := range keys {
-				if _, held := config[key]; held {
-					delete(config, key)
-					changed = true
-				}
+		}
+		// The groups by a property are its values, there for whoever sees them.
+		seen, err := sight.optionsOf(mapString(kept, by))
+		if err != nil {
+			return kept, false, false, err
+		}
+		for _, key := range keys {
+			value, held := config[key]
+			if !held || seen.all {
+				continue
 			}
+			if config[key] = seen.groupsShown(value); config[key] == nil {
+				delete(config, key)
+			}
+			changed = true
 		}
 	}
 	for _, by := range viewPropertyKeys {
@@ -322,15 +364,15 @@ func viewFilterOrderShown(order, filters []any, closed func(any) (bool, error)) 
 	return shown, nil
 }
 
-// block puts a block's settings, a button's steps, as they are shown, and says
-// whether any is closed.
-func (sight *settingsSight) block(block map[string]any) (bool, error) {
+// block puts the settings of a block of the page pageID, a button's steps, as
+// they are shown, and says whether any is closed.
+func (sight *settingsSight) block(pageID string, block map[string]any) (bool, error) {
 	content, _ := block["content"].(map[string]any)
 	steps, held := content[buttonBlockStepsKey].(map[string]any)
 	if sight == nil || !held {
 		return false, nil
 	}
-	return sight.steps(steps, "")
+	return sight.steps(steps, stepsPlace{pageID: pageID})
 }
 
 // view puts a view's settings as they are shown, and says where it uses a
@@ -351,8 +393,8 @@ func (sight *settingsSight) view(view map[string]any) error {
 	return nil
 }
 
-// rawBlock is block for a block's content as it is kept.
-func (sight *settingsSight) rawBlock(blockType string, raw json.RawMessage) (json.RawMessage, error) {
+// rawBlock is block for the content of a block of a page as it is kept.
+func (sight *settingsSight) rawBlock(pageID, blockType string, raw json.RawMessage) (json.RawMessage, error) {
 	if sight == nil || blockType != graphBlockTypeButton {
 		return raw, nil
 	}
@@ -360,19 +402,21 @@ func (sight *settingsSight) rawBlock(blockType string, raw json.RawMessage) (jso
 	if json.Unmarshal(raw, &content) != nil {
 		return raw, nil
 	}
-	if closed, err := sight.block(map[string]any{"content": content}); err != nil || !closed {
+	if closed, err := sight.block(pageID, map[string]any{"content": content}); err != nil || !closed {
 		return raw, err
 	}
 	return json.Marshal(content)
 }
 
 // withoutClosedSteps takes the steps closed to the reader out of a button's
-// settings, and the document with the last of them.
-func (sight *settingsSight) withoutClosedSteps(settings map[string]any, key, dataSourceID string) error {
+// settings, and the document with the last of them, and says whether any was.
+// One closed because they may not change it stays, with nothing set.
+func (sight *settingsSight) withoutClosedSteps(settings map[string]any, key string, place stepsPlace) (bool, error) {
 	document, _ := settings[key].(map[string]any)
-	if closed, err := sight.steps(document, dataSourceID); err != nil || !closed {
-		return err
+	if closed, err := sight.steps(document, place); err != nil || !closed {
+		return false, err
 	}
+	stepsUnsetWithoutEdit(document)
 	actions, _ := document["actions"].([]any)
 	document["actions"] = slices.DeleteFunc(actions, func(raw any) bool {
 		step, _ := raw.(map[string]any)
@@ -381,7 +425,7 @@ func (sight *settingsSight) withoutClosedSteps(settings map[string]any, key, dat
 	if left, _ := document["actions"].([]any); len(left) == 0 {
 		delete(settings, key)
 	}
-	return nil
+	return true, nil
 }
 
 // automation puts an automation as it is shown.
@@ -400,7 +444,7 @@ func (sight *settingsSight) automation(automation *databaseAutomationDefinitionR
 		}
 	}
 	automation.Trigger.Conditions = conditions
-	steps, err := sight.rawSteps(automation.ActionDocument, automation.DatabaseID)
+	steps, err := sight.rawSteps(automation.ActionDocument, stepsPlace{dataSourceID: automation.DatabaseID, automation: true})
 	automation.ActionDocument = steps
 	return err
 }

@@ -38,12 +38,18 @@ type storedDatabasePropertyConversion struct {
 	RestoreOf    sql.NullString `db:"restore_of"`
 	// ListedOptions marks a conversion to a select or multi-select whose
 	// options are those its request listed (database_property_conversion_listed.go).
-	ListedOptions bool `db:"listed_options"`
+	ListedOptions bool  `db:"listed_options"`
+	CreatedAt     int64 `db:"created_at"`
+	// Buttons is how far its buttons are (database_property_conversion_buttons.go).
+	Buttons int `db:"buttons"`
+	// NumberMarks is how a conversion to a number reads its cells' words
+	// (database_property_conversion_numbers.go).
+	NumberMarks string `db:"number_marks"`
 }
 
 const databasePropertyConversionSelect = `
 	SELECT [[id]],[[owner]],[[workspace_id]],[[page_id]],[[data_source_id]],[[property_id]],[[actor_id]],
-		[[from_type]],[[from_config]],[[to_type]],[[status]],[[processed]],[[restore_of]],[[listed_options]]
+		[[from_type]],[[from_config]],[[to_type]],[[status]],[[processed]],[[restore_of]],[[listed_options]],[[number_marks]],[[created_at]],[[buttons]]
 	FROM {{leafen_database_property_conversions}}`
 
 // recordDatabasePropertyConversion starts a conversion when a property upsert
@@ -86,6 +92,9 @@ func recordDatabasePropertyConversion(
 	if err := refuseKeptPropertyType(app, source, property.ID, fromType, property.Type); err != nil {
 		return nil, err
 	}
+	if err := announceTemplateValuesTurned(app, pageID, source, property.ID); err != nil {
+		return nil, err
+	}
 	if graphValueTypesShareRepresentation(fromType, property.Type) {
 		if fromType == graphValueTypeStatus || property.Type == graphValueTypeStatus {
 			return recordDatabaseOptionTypeChange(app, owner, workspaceID, pageID, actorID, stored, property, asAsked)
@@ -96,6 +105,9 @@ func recordDatabasePropertyConversion(
 		} else if !converts {
 			// A URL, email or phone made text shows its value linked where it leads.
 			if property.Type == graphValueTypeRichText {
+				if err := linkDatabaseTemplateTexts(app, source, property.ID); err != nil {
+					return nil, err
+				}
 				return nil, linkDatabaseTextCells(app, owner, pageID, property.ID)
 			}
 			return nil, nil
@@ -160,14 +172,14 @@ func recordDatabasePropertyConversion(
 	id := uuid.NewString()
 	if _, err := app.DB().NewQuery(`INSERT INTO {{leafen_database_property_conversions}}
 		([[id]],[[owner]],[[workspace_id]],[[page_id]],[[data_source_id]],[[property_id]],[[actor_id]],
-		 [[from_type]],[[from_config]],[[to_type]],[[status]],[[created_at]],[[restore_of]])
+		 [[from_type]],[[from_config]],[[to_type]],[[status]],[[created_at]],[[restore_of]],[[buttons]])
 		VALUES ({:id},{:owner},{:workspaceId},{:pageId},{:dataSourceId},{:propertyId},{:actorId},
-		 {:fromType},{:fromConfig},{:toType},'pending',{:now},{:restoreOf})`,
+		 {:fromType},{:fromConfig},{:toType},'pending',{:now},{:restoreOf},{:buttons})`,
 	).Bind(dbx.Params{
 		"id": id, "owner": owner, "workspaceId": workspaceID, "pageId": pageID,
 		"dataSourceId": property.DataSourceID, "propertyId": property.ID, "actorId": actorID,
 		"fromType": fromType, "fromConfig": string(fromConfig), "toType": property.Type,
-		"now": time.Now().UTC().UnixMilli(), "restoreOf": restoreOf,
+		"now": time.Now().UTC().UnixMilli(), "restoreOf": restoreOf, "buttons": conversionButtonsWait,
 	}).Execute(); err != nil {
 		return nil, err
 	}
@@ -177,10 +189,23 @@ func recordDatabasePropertyConversion(
 		}
 	}
 	notifyDatabasePropertyConversionAfterCommit(app)
+	if err := settleDatabasePropertyConversionNumbers(app, id); err != nil {
+		return nil, err
+	}
 	if kept == nil && property.Type == graphValueTypeStatus {
 		// Made a status, it takes a status's groups and options, which its
 		// cells are then read by (databaseStatusConfigMadeFrom).
-		return databaseStatusConfigMadeFrom(fromType, property.Config, newStatusWords(app, actorID))
+		if kept, err = databaseStatusConfigMadeFrom(fromType, property.Config, newStatusWords(app, actorID)); err != nil {
+			return nil, err
+		}
+	}
+	settings := kept
+	if settings == nil {
+		settings = property.Config
+	}
+	made, err := readDatabasePropertyConversionColumn(app, id, settings)
+	if err != nil || made != nil {
+		return made, err
 	}
 	return kept, nil
 }
@@ -233,17 +258,19 @@ type databasePropertyConversionTurn struct {
 	cleared   []databaseMutationCell
 	complete  bool
 	// refilled are rows with no value now that a conversion before kept a
-	// value of; stored is the value each cell reads from and ownConfig the
-	// settings of the cells' own values (database_property_conversion_stored.go).
-	refilled  []databasePropertyConversionCell
-	stored    map[string]databasePropertyConversionStored
-	ownConfig map[string]any
+	// value of; stored is the value each cell reads from, by the conversions
+	// before this one (database_property_conversion_stored.go).
+	refilled []databasePropertyConversionCell
+	stored   map[string]databasePropertyConversionStored
+	history  databasePropertyConversionHistory
 	// linked are the links each cell of a property made a relation last had
 	// (settleDatabasePropertyConversionLinks).
 	linked map[string]databasePropertyConversionStored
 	// produced is what this turn leaves in each cell, kept for the
-	// conversions after it.
-	produced map[string]json.RawMessage
+	// conversions after it, and producedSpans what its text is made of
+	// (databasePropertyConversionReader.read).
+	produced      map[string]json.RawMessage
+	producedSpans map[string][]graphTextSpan
 }
 
 // advanceDatabasePropertyConversion converts one bounded batch of cells in a
@@ -326,13 +353,27 @@ func planDatabasePropertyConversionTurn(app core.App, id string) (databaseProper
 	if !exists || current.Type != conversion.ToType {
 		return databasePropertyConversionTurn{}, errDatabasePropertyConversionSettled
 	}
-	turn := databasePropertyConversionTurn{conversion: conversion}
 	// A turn goes on after the last row the turns before it read: read from
 	// the first row, each turn of a big database went again through every
 	// cell converted so far.
-	if turn.after, err = databasePropertyConversionReadTo(app, conversion.ID); err != nil {
-		return turn, err
+	after, err := databasePropertyConversionReadTo(app, conversion.ID)
+	if err != nil {
+		return databasePropertyConversionTurn{}, err
 	}
+	history, err := loadDatabasePropertyConversionHistory(app, conversion)
+	if err != nil {
+		return databasePropertyConversionTurn{}, err
+	}
+	return planDatabasePropertyConversionCells(app, history, after, databasePropertyConversionCellsPerTurn)
+}
+
+// planDatabasePropertyConversionCells is a turn over a conversion's first
+// cells after a row, limit of them at most, with the value each reads from.
+func planDatabasePropertyConversionCells(
+	app core.App, history databasePropertyConversionHistory, after string, limit int,
+) (databasePropertyConversionTurn, error) {
+	conversion := history.conversion
+	turn := databasePropertyConversionTurn{conversion: conversion, history: history, after: after}
 	// A change in place left each cell the type it was written as: a text
 	// cell under a URL converts as the URL's (databasePropertyTypesStoredAlike).
 	// Cells are read by their rows' ids
@@ -349,11 +390,11 @@ func planDatabasePropertyConversionTurn(app core.App, id string) (databaseProper
 		ORDER BY [[cell]].[[row_id]] LIMIT {:limit}`,
 	).Bind(dbx.Params{
 		"owner": conversion.Owner, "pageId": conversion.PageID, "propertyId": conversion.PropertyID,
-		"after": turn.after, "fromTypes": types, "limit": databasePropertyConversionCellsPerTurn,
+		"after": turn.after, "fromTypes": types, "limit": limit,
 	}).All(&turn.originals); err != nil {
 		return turn, err
 	}
-	return planDatabasePropertyConversionStored(app, turn)
+	return planDatabasePropertyConversionStored(app, turn, limit)
 }
 
 // databasePropertyConversionReadTo is the last row, in their order, whose
@@ -403,6 +444,9 @@ func settleDatabasePropertyConversionTurn(app core.App, turn databasePropertyCon
 		}, turn.cleared); err != nil {
 			return err
 		}
+		if err := markDatabaseCellRowsSearchDirty(app, conversion.PropertyID, turn.cleared); err != nil {
+			return err
+		}
 	}
 	if err := settleDatabasePropertyConversionLinks(app, turn); err != nil {
 		return err
@@ -410,25 +454,8 @@ func settleDatabasePropertyConversionTurn(app core.App, turn databasePropertyCon
 	if err := gatherDatabasePropertyConversionLinks(app, turn); err != nil {
 		return err
 	}
-	// Each cell read keeps its value before (a row with none as type "") and
-	// what this conversion left there, for the conversions after it.
-	for _, cell := range turn.cells() {
-		valueType, value, spans := cell.Type, cell.Value, cell.Spans
-		if !cell.original {
-			valueType, value, spans = "", "null", ""
-		}
-		produced := "null"
-		if left := turn.produced[cell.RowID]; len(left) > 0 {
-			produced = string(left)
-		}
-		if _, err := app.DB().NewQuery(`INSERT OR IGNORE INTO {{leafen_database_property_conversion_cells}}
-			([[conversion_id]],[[row_id]],[[value_type]],[[value]],[[produced]],[[spans]])
-			VALUES ({:id},{:rowId},{:type},{:value},{:produced},{:spans})`,
-		).Bind(dbx.Params{
-			"id": conversion.ID, "rowId": cell.RowID, "type": valueType, "value": value, "produced": produced, "spans": spans,
-		}).Execute(); err != nil {
-			return err
-		}
+	if err := keepDatabasePropertyConversionCells(app, turn); err != nil {
+		return err
 	}
 	now := time.Now().UTC()
 	query := `UPDATE {{leafen_database_property_conversions}} SET [[processed]]=[[processed]]+{:count}

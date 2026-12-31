@@ -3,6 +3,8 @@ import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { untitledPageDisplayTitle } from "../../lib/pageTitle";
+import { moveSourceName } from "@/lib/moveSourceName";
+import { moveSourceSentence } from "@/lib/moveSourceWords";
 import { usePageNames } from "@/lib/pageNames";
 import type {
   NativeNotionMigration,
@@ -43,8 +45,10 @@ const agendaCodes = [
   "number_display_not_given", "template_comments_not_moved",
 ] as const;
 
-/** The scan's issues to settle, counted by reason. */
-export function NotionMigrationAgendaList({ issues, className }: { issues: readonly NativeNotionMigrationIssue[]; className?: string }) {
+/** The scan's issues to settle, counted by reason, naming `source` where a move from Notion names Notion. */
+export function NotionMigrationAgendaList({ issues, source, className }: {
+  issues: readonly NativeNotionMigrationIssue[]; source: string; className?: string;
+}) {
   const { t } = useTranslation("importDialog");
   const counts = new Map<string, number>();
   for (const issue of issues) counts.set(issue.code, (counts.get(issue.code) ?? 0) + 1);
@@ -52,9 +56,9 @@ export function NotionMigrationAgendaList({ issues, className }: { issues: reado
     <ul className={className} data-notion-migration-agenda-list>
       {[...counts.entries()].map(([code, count]) => (
         <li key={code} data-notion-migration-issue={code}>
-          {(agendaCodes as readonly string[]).includes(code)
+          {moveSourceSentence((agendaCodes as readonly string[]).includes(code)
             ? t(`importDialog:migration.issue.${code as typeof agendaCodes[number]}`, { count })
-            : t("importDialog:migration.issue.other", { count })}
+            : t("importDialog:migration.issue.other", { count }), source)}
         </li>
       ))}
     </ul>
@@ -241,7 +245,7 @@ export function NotionMigrationPlanView({ migration, session, summary, state, wo
     ? (productPages?.pages ?? []).find((page) => page.id === plan.destinationPageId && page.workspaceId === workspaceId)
     : null;
   const titleOf = (id: string) => summary.databases.find((database) => database.id === id)?.title || untitledPageDisplayTitle("database");
-  const head = migration.source || t("importDialog:plan.notion");
+  const head = moveSourceName(migration) || t("importDialog:plan.notion");
   return (
     <div className={styles.plan} data-notion-migration-plan={state.plan ? "saved" : "draft"}>
       {plan.destinationPageId ? <span>{t("importDialog:plan.place", { place: place ? pageNames.title(place) : t("importDialog:migration.privatePages") })}</span> : null}

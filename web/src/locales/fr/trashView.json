@@ -18,11 +18,12 @@
     "legalHoldError": "Une conservation légale active protège cette page, elle ne peut donc pas être supprimée. Elle pourra l’être une fois la conservation levée.",
     "legalHoldErrorDatabase": "Une conservation légale active protège cette base de données, elle ne peut donc pas être supprimée. Elle pourra l’être une fois la conservation levée.",
     "deletePage": "Supprimer définitivement cette page ?",
+    "deletePageDetail": "Elle est conservée pendant 30 jours, puis disparaît à jamais et ne peut plus être récupérée. D’ici là, ses fichiers occupent toujours de l’espace de stockage. Vous pouvez la restaurer ou la supprimer immédiatement dans Paramètres → Sécurité → Conservation des données.",
     "restoreToPrivate": "Restaurer cette page ?",
     "restoreToPrivateDetail": "Sa page parente a été supprimée : la page ira donc dans vos pages privées et ses anciennes autorisations seront perdues."
   },
   "toast": {
-    "deletedForever": "Supprimée définitivement",
+    "deletedForever": "Supprimée définitivement. Elle est conservée 30 jours, puis disparaît à jamais et ne peut plus être récupérée.",
     "couldntDelete": "Impossible de supprimer la page",
     "couldntRestore": "Impossible de restaurer la page",
     "deletingAlready": "La suppression définitive de cette page est déjà en cours. Elle quittera la corbeille une fois terminée.",
@@ -76,5 +77,6 @@
     "removeChoice": "Retirer {{name}}"
   },
   "deleteForeverNotAllowed": "La suppression définitive de cette page nécessite une autorisation que vous n’avez pas.",
-  "restoreNotAllowed": "La restauration de cette page nécessite l’accès en modification. Demandez à une personne qui peut la modifier de la restaurer."
+  "restoreNotAllowed": "La restauration de cette page nécessite l’accès en modification. Demandez à une personne qui peut la modifier de la restaurer.",
+  "restorePlaceNotAllowed": "Pour restaurer cette page, il faut pouvoir modifier son espace d’équipe. Demandez à une personne qui peut modifier l’espace d’équipe de la restaurer."
 }

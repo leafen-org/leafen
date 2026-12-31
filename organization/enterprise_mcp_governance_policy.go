@@ -105,10 +105,11 @@ func assertApprovedMCPClient(
 			context.ConnectionID, strconv.FormatInt(time.Now().UTC().UnixNano(), 10),
 		}, ":")
 		record := func(txApp core.App) error {
-			return leafen.RecordOrganizationAudit(
-				txApp, denied.OrganizationID, context.ActorID,
-				"organization.mcp_governance.blocked", "mcp_client", subject,
-			)
+			return leafen.RecordOrganizationAuditEvent(txApp, leafen.OrganizationAuditEvent{
+				OrganizationID: denied.OrganizationID, WorkspaceID: denied.WorkspaceID, ActorID: context.ActorID,
+				Action: "organization.mcp_governance.blocked", TargetType: "mcp_client", TargetID: subject,
+				Metadata: map[string]any{"clientId": context.ClientID, "name": context.ClientName},
+			})
 		}
 		if app.IsTransactional() {
 			err = record(app)

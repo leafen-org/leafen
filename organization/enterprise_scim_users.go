@@ -47,7 +47,7 @@ func (handler *enterpriseSCIMUserHandler) Create(
 	if err != nil {
 		return scim.Resource{}, err
 	}
-	var emailAddresses []leafen.AccountEmailAddress
+	var emailAddresses []scimEmail
 	if value, present := attributes["emails"]; present {
 		var err error
 		emailAddresses, err = parseSCIMEmails(value)
@@ -93,9 +93,18 @@ func (handler *enterpriseSCIMUserHandler) Create(
 			if err != nil {
 				return err
 			}
-			if err := handler.applyEmails(txApp, user, &scimEmailPlan{Addresses: emailAddresses, Revision: state.Revision}); err != nil {
+			named := ""
+			if userName == "" {
+				named = email
+			}
+			plan := &scimEmailPlan{Revision: state.Revision}
+			if plan.Addresses, plan.Said, err = handler.in(txApp).takenEmails(leafen.NormalizePageShareEmail(user.Email()), named, emailAddresses); err != nil {
 				return err
 			}
+			if err := handler.applyEmails(txApp, user, plan); err != nil {
+				return err
+			}
+			profile.keepEmails(profile.scimSentEmails, plan)
 		}
 		if name != "" && user.GetString("name") != name {
 			if _, err := leafen.MutateAccountProfileAuthority(
@@ -223,11 +232,12 @@ func (handler *enterpriseSCIMUserHandler) Replace(
 	}
 	var emailPlan *scimEmailPlan
 	if value, present := attributes["emails"]; present {
-		emailPlan, err = handler.emailPlan(user, value)
+		emailPlan, err = handler.emailPlan(user, attributes["userName"], value)
 		if err != nil {
 			return scim.Resource{}, err
 		}
 	}
+	profile.keepEmails(person.scimSentEmails, emailPlan)
 	changed, err := handler.updatePerson(&person, user, active, name, externalID, emailPlan)
 	if err != nil {
 		return scim.Resource{}, err

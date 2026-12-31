@@ -46,6 +46,18 @@ func personAppServiceRule(service Service, request *http.Request, rule userKeyRu
 	return rule, "An app can’t do this; it’s its person’s own."
 }
 
+// appServiceAt names the service that takes apps' requests at a path, the pages' own API or a mounted one, "" for none.
+func appServiceAt(path string) string {
+	service, mounted := serviceOfRoute(path)
+	switch {
+	case mounted && service.Apps != nil:
+		return service.Name
+	case !mounted && (path == apiRoot || strings.HasPrefix(path, apiRoot+"/")):
+		return account.AppPages
+	}
+	return ""
+}
+
 // callForPersonApp makes an app's request as the person it is made for.
 func callForPersonApp(ctx context.Context, app core.App, call account.AppCall) (account.AppAnswer, error) {
 	address, err := url.ParseRequestURI(call.Target)
@@ -53,20 +65,15 @@ func callForPersonApp(ctx context.Context, app core.App, call account.AppCall) (
 		return account.AppAnswer{}, account.ErrAppNoService
 	}
 	service, mounted := serviceOfRoute(address.Path)
-	name := service.Name
-	switch {
-	case mounted && (service.Apps == nil || !serviceAnswers(ctx, service)):
+	name := appServiceAt(address.Path)
+	if name == "" || mounted && !serviceAnswers(ctx, service) {
 		return account.AppAnswer{}, account.ErrAppNoService
-	case !mounted && address.Path != apiRoot && !strings.HasPrefix(address.Path, apiRoot+"/"):
-		return account.AppAnswer{}, account.ErrAppNoService
-	case !mounted:
-		name = account.AppPages
 	}
 	key, err := personAppCallKey(ctx, app, call, name)
 	if err != nil {
 		return account.AppAnswer{}, err
 	}
-	return servePersonAppRequest(ctx, key, service, mounted, call)
+	return servePersonAppRequest(ctx, app, key, service, mounted, call)
 }
 
 // personAppCallKey is the key an app's request to a service goes under as
@@ -104,13 +111,19 @@ var personAppCallHeaders = []string{"Accept", "Accept-Language", "Content-Range"
 
 // servePersonAppRequest runs the request through the server's router and
 // keeps its answer, up to serviceInnerAnswerMost.
-func servePersonAppRequest(ctx context.Context, key userKeyAuthority, service Service, mounted bool, call account.AppCall) (account.AppAnswer, error) {
+func servePersonAppRequest(ctx context.Context, app core.App, key userKeyAuthority, service Service, mounted bool, call account.AppCall) (account.AppAnswer, error) {
 	routes, _, err := nativeOperationRuntime()
 	if err != nil {
 		return account.AppAnswer{}, err
 	}
-	// The request carries the key's authority and the caller's end, and
-	// arrives where the one it is made for did; nothing else of it.
+	// The request carries the key's authority and the caller's end, whose agent
+	// it is made for, and arrives where the one it is made for did; nothing else
+	// of it.
+	if call.For != nil {
+		if agent := pageHistoryConnectionName(app, call.For.Context()).agent; agent != "" {
+			key.actsFor = madeWay{Agent: agent, Owner: key.OwnerID, Kind: madeWayApp}
+		}
+	}
 	base, stop := context.WithCancel(withServerInnerRequest(context.WithValue(context.Background(), userKeyInternalContextKey{}, key)))
 	defer stop()
 	defer context.AfterFunc(ctx, stop)()

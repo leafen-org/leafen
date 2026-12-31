@@ -14,13 +14,15 @@ import {
 } from "./nativeArchiveFormat";
 import {
   boundedString,
-  canonicalJson,
   exactInteger,
   hashBlob,
   isRecord,
+  NativeArchiveNewerError,
   nativeArchiveError,
   parseZipDirectory,
   readEntry,
+  readNamedEntry,
+  utf8Json,
   type ParsedZipDirectory,
   type ZipDirectoryEntry,
 } from "./nativeArchiveZip";
@@ -46,6 +48,9 @@ function validateStream(
 }
 
 function validateDescriptor(value: unknown, directory: ParsedZipDirectory): NativeArchiveV2Descriptor {
+  if (isRecord(value) && value.format === NATIVE_ARCHIVE_FORMAT && typeof value.formatVersion === "number" && value.formatVersion > NATIVE_ARCHIVE_FORMAT_VERSION) {
+    throw new NativeArchiveNewerError("Invalid Leafen archive: a later Leafen made it.");
+  }
   if (!isRecord(value) || value.format !== NATIVE_ARCHIVE_FORMAT
     || typeof value.formatVersion !== "number" || !SUPPORTED_ARCHIVE_VERSIONS.has(value.formatVersion)) {
     throw nativeArchiveError("archive descriptor format or version is unsupported.");
@@ -242,7 +247,7 @@ export async function parseNativeArchiveV2(
   const fileDataEntry = directory.byName.get(NATIVE_ARCHIVE_FILES_DATA_PATH);
   if (!descriptorEntry || !entitiesEntry || !fileIndexEntry || !fileDataEntry) throw nativeArchiveError("archive v2 entry is missing.");
   const descriptorRead = await readEntry(file, descriptorEntry, NATIVE_ARCHIVE_LIMITS.readerWindowBytes, "archive descriptor");
-  const descriptor = validateDescriptor(canonicalJson(descriptorRead.bytes, "archive descriptor"), directory);
+  const descriptor = validateDescriptor(utf8Json(descriptorRead.bytes, "archive descriptor"), directory);
   await verifyStream(file, entitiesEntry, descriptor.streams.entities, "entity");
   await verifyStream(file, fileIndexEntry, descriptor.streams.fileIndex, "file-index");
   await verifyStream(file, fileDataEntry, descriptor.streams.fileData, "file-data");
@@ -283,12 +288,13 @@ export function sameNativeArchiveOrigin(recorded: string, origin: string): boole
   return recorded === origin || (origin.endsWith(":workspace") && recorded.startsWith(`${origin}:`));
 }
 
+// A descriptor may name every top page of its workspace (docs/bundle.md), which
+// the server reads one by one: this holds over a million of them.
+const NAMED_TOPS_DESCRIPTOR_BYTES = 64 << 20;
+
 async function nativeArchiveDescriptorSource(file: File): Promise<{ source: Record<string, unknown>; scope: unknown }> {
-  const directory = await parseZipDirectory(file);
-  const entry = directory.byName.get(NATIVE_ARCHIVE_DESCRIPTOR_PATH);
-  if (!entry) throw nativeArchiveError("archive v2 entry is missing.");
-  const read = await readEntry(file, entry, NATIVE_ARCHIVE_LIMITS.readerWindowBytes, "archive descriptor");
-  const descriptor = canonicalJson(read.bytes, "archive descriptor");
+  const bytes = await readNamedEntry(file, NATIVE_ARCHIVE_DESCRIPTOR_PATH, NAMED_TOPS_DESCRIPTOR_BYTES, "archive descriptor");
+  const descriptor = utf8Json(bytes, "archive descriptor");
   if (!isRecord(descriptor) || !isRecord(descriptor.source)) throw nativeArchiveError("archive source is invalid.");
   return { source: descriptor.source, scope: descriptor.scope };
 }

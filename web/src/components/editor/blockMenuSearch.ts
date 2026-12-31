@@ -29,7 +29,7 @@
 
 import { menuDeleteWords } from "@/lib/menuDeleteWords";
 import { menuShownNames } from "@/lib/menuFormerNames";
-import { ACTION_INSIDE, ACTION_START, ACTION_WORD, actionMenuScore, appLineScore, blockMenuLine, searchLetters } from "@/lib/menuSearch";
+import { ACTION_EXACT, ACTION_INSIDE, ACTION_START, ACTION_WORD, actionMenuScore, appLineScore, blockMenuLine, namedInFull, searchLetters } from "@/lib/menuSearch";
 import { blockDefSearchKeywords } from "./blockDefinitionSearch";
 import { BLOCK_DEFS } from "./blockDefinitions";
 import { getDef } from "./blockDefinitionOrder";
@@ -93,14 +93,19 @@ export function blockMenuSearchScore(query: string, { names, keywords = [], phra
 
 /**
  * What a query finds of a group, best first and in the menu's order among
- * equals, and its best score; where it finds the group's name, every thing
+ * equals, the thing whose whole shown name it is before all (namedInFull),
+ * and its best score; where it finds the group's name, every thing
  * in the group (GROUP_FOUND).
  */
 export function blockMenuFound<T>(query: string, items: readonly T[], namesOf: (item: T) => BlockMenuSearchNames,
   groupNames: readonly string[] = []) {
   const group = groupNames.length > 0 && blockMenuSearchScore(query, { names: groupNames }) > 0;
-  const scored = items.map((item, index) => ({ item, index, score: blockMenuSearchScore(query, namesOf(item), groupNames) || (group ? GROUP_FOUND : 0) }))
-    .filter((found) => found.score > 0)
+  const scored = items.map((item, index) => {
+    const named = namesOf(item), score = blockMenuSearchScore(query, named, groupNames);
+    // As the "/" search has it (matchBlocks).
+    const whole = (score > 0 || !named.phrase) && namedInFull(query, named.shown ?? named.names[0]);
+    return { item, index, score: whole ? ACTION_EXACT : score || (group ? GROUP_FOUND : 0) };
+  }).filter((found) => found.score > 0)
     .sort((a, b) => b.score - a.score || a.index - b.index);
   return { items: scored.map((found) => found.item), best: scored[0]?.score ?? 0 };
 }

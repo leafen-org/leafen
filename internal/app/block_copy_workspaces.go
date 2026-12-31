@@ -96,6 +96,12 @@ func mapBlockCopyFiles(app core.App, job storedBlockMoveJob, fileIDs []string, n
 		seen[fileID] = struct{}{}
 		targetID := fileID
 		if job.crossWorkspace() {
+			// One closed to the copy's maker stays, as the value holding it does.
+			if _, err := blockCopyDuplicationJob(job).sourceReader().readWorkspaceFile(app, fileID); isPermissionDenied(err) {
+				continue
+			} else if err != nil {
+				return err
+			}
 			if _, err := app.DB().NewQuery(`
 				INSERT INTO {{leafen_block_copy_files}}
 					([[job_id]],[[source_file_id]],[[target_file_id]],[[status]],[[created_at]],[[updated_at]])
@@ -157,7 +163,7 @@ func advanceBlockCopyFiles(ctx context.Context, app core.App, jobID string) (boo
 	release := acquireProductFileOperationLock(blockMoveJobKind, task.TargetID)
 	defer release()
 	target, _, err := copyFileIntoWorkspace(
-		app, personAccessSubject(job.ActorID), job.ActorID, job.sourceWorkspace(), job.WorkspaceID,
+		app, blockCopyDuplicationJob(job).sourceReader(), job.ActorID, job.sourceWorkspace(), job.WorkspaceID,
 		"block-copy-file-"+job.ID+"-"+task.TargetID, task.SourceID, task.TargetID,
 	)
 	if errors.Is(err, errPageDuplicationConflict) {

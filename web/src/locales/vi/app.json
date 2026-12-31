@@ -60,12 +60,17 @@
     "textNoAddress": "Dữ liệu của máy chủ này đã được chuyển sang máy chủ khác. Các thay đổi được thực hiện ở đây sẽ không được lưu. Hãy mở Leafen tại địa chỉ của máy chủ đã tiếp nhận dữ liệu.",
     "open": "Mở máy chủ mới",
     "paused": "Máy chủ này hiện không thể kết nối đến vị trí sao lưu của nó và máy chủ dự phòng có thể sẽ tiếp quản, nên nó không nhận thay đổi cho đến khi kết nối lại được.",
+    "handingOver": "Máy chủ này đang chuyển sang máy chủ dự phòng của nó nên hiện không nhận thay đổi.",
     "standby": "Đây là máy chủ dự phòng: máy chủ này đồng bộ theo một máy chủ khác và không nhận thay đổi riêng, vì dữ liệu của nó, kể cả tài khoản và quản trị viên, sẽ bị thay thế khi nó tiếp quản.",
     "standbyOf": "Đây là máy chủ dự phòng của {{address}}: máy chủ này không nhận thay đổi nào của riêng mình, vì dữ liệu của nó, bao gồm cả tài khoản và quản trị viên, sẽ được thay bằng dữ liệu của máy chủ đó khi máy chủ này tiếp quản.",
     "openPrimary": "Mở máy chủ chính",
     "tookOver": "Máy chủ này không phản hồi và máy chủ dự phòng {{address}} của nó đã tiếp quản.",
     "openPair": "Tiếp tục ở đó",
+    "another": "Hiện có một máy chủ Leafen khác ở địa chỉ này. Phiên đăng nhập của bạn và những gì chưa được lưu vẫn còn trên thiết bị này, và mọi thứ sẽ tự động tiếp tục khi máy chủ của bạn hoạt động trở lại.",
+    "anotherGo": "Dùng máy chủ này",
     "workspace": "Không gian làm việc này đã được chuyển sang máy chủ khác và không còn nhận thay đổi ở đây nữa.",
+    "workspaceAt": "Không gian làm việc này đã được chuyển sang máy chủ khác ({{address}}) và không còn nhận thay đổi ở đây.",
+    "startScreen": "{{workspaces}} đã được chuyển sang máy chủ khác ({{address}}).",
     "workspaceSending": "Không gian làm việc này đang được chuyển sang máy chủ khác và không nhận thay đổi ở đây."
   },
   "properAddress": {
@@ -110,6 +115,7 @@
     "formHome": "Hiện tại, máy chủ này chỉ mở trên mạng của chính nó (cùng văn phòng hoặc nhà). Dù bạn có gửi liên kết, không ai bên ngoài có thể mở biểu mẫu này.",
     "appLoopback": "Hiện tại, máy chủ này chỉ mở được trên máy tính chạy Leafen. Dù có liên kết, không ai khác có thể mở ứng dụng này.",
     "appHome": "Hiện tại, máy chủ này chỉ mở được trong cùng một mạng (văn phòng hoặc nhà của bạn). Dù có liên kết, không ai ở bên ngoài có thể mở ứng dụng này.",
+    "devicesFirst": "Điện thoại và các máy tính khác có thể mở máy chủ này sau khi truy cập từ bên ngoài được bật.",
     "askAdministrator": "Nhờ quản trị viên máy chủ bật truy cập từ bên ngoài.",
     "turnOn": "Bật truy cập từ bên ngoài",
     "keepAddress": "Đặt địa chỉ cố định"

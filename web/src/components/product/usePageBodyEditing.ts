@@ -27,6 +27,7 @@ import { usePropertyConversionNotice } from "./usePropertyConversionNotice";
 import { useDLPHeldEditsNotice, useLockRefusedKeptNotice, useRefusedEditsNotice } from "./refusedEditsNotice";
 import { useDatabaseDateCommandHistory } from "./useDatabaseDateCommandHistory";
 import { request } from "@/apiTransport";
+import { useMoveStanding } from "@/lib/movedWorkspace";
 import { heldBackReason, pageBusyCopyingDatabases, pageBusyNoticeKey, pageHeldByOwnOperation, sayWhenHeldLong, setPageBusy, usePageBusy } from "@/lib/pageBusy";
 import { pageCopyUnderWay, usePageFilling } from "@/lib/pageCopyProgress";
 import { announceAccessChange } from "@/lib/workspaceChangeCheck";
@@ -270,6 +271,10 @@ export function usePageBodyEditing(input: {
   // The DLP policy's refusal says so while what was written stays unsent; the page is offered to copy alike.
   const onDLPRefusedEdits = useDLPHeldEditsNotice(readGraph);
   const busy = usePageBusy(pageId);
+  // Its workspace on its way to another server, or there, takes no more here: told by the workspace's row, ahead of
+  // the page's own read, so what was typed until then is still taken (the server's workspace_move_gather.go), and of
+  // every page open at once, where a hold is told of one.
+  const leaving = useMoveStanding(page?.workspaceId);
   // Its own databases being copied into it after the rest of its body, for a
   // copy asked for here or as its read says: its body shows as being filled
   // until they come (lib/pageDatabaseCopies.ts); one followed
@@ -296,7 +301,8 @@ export function usePageBodyEditing(input: {
   const collaboration = usePageCollaboration(session, input.mayBeRefused && readPageId !== pageId || input.page?.databasesAlone ? null : pageId, { // A page read for its databases alone has no room of its own to join.
     blocksShownAt: (settled) => settled ? (graphLoading ? 0 : graphRevision.current) : blocksDrawnAt.current,
     editable: canEditPage === accessKey ? graphCanEdit : undefined,
-    held: Boolean(busy),
+    held: Boolean(busy) || leaving !== "",
+    movedAway: busy === "workspaceMoved" || leaving === "moved",
     onRefusedEdits,
     onDLPRefusedEdits,
     // A page that turns read-only with nothing of the person's lost just
@@ -479,8 +485,8 @@ export function usePageBodyEditing(input: {
   return {
     addGraphProperty, applyConfiguredFormView, boardAdapter, collaboration, databaseViewAdapter, editorActions,
     editorBridge, formService: pageFormService, graphLoading: graphLoading || filling, graphFilling: filling, graphRevision, graphWrites, guestMFARequired,
-    graphCanEdit: accessKnown ? graphCanEdit : true, graphCanSuggest: accessKnown ? graphCanSuggest : false,
-    graphUnavailable: unavailablePageId !== null && unavailablePageId === pageId, graphDenied: deniedPageId !== null && deniedPageId === pageId,
+    graphCanEdit: leaving === "" && (accessKnown ? graphCanEdit : true), graphCanSuggest: accessKnown ? graphCanSuggest : false,
+    graphUnavailable: unavailablePageId !== null && unavailablePageId === pageId || collaboration.status === "unavailable", graphDenied: deniedPageId !== null && deniedPageId === pageId,
     // Until the page shown says what this reader may do, the last page's answer is not its own.
     graphAccessPending: !accessKnown,
     mentionSnapshot, pendingToolbarDataSourceIds, tableAdapter, timelineAdapter,

@@ -60,6 +60,10 @@ func renewInternalConnectionToken(event *core.RequestEvent) error {
 	if input.RevokeOld != "" && input.RevokeOld != "now" && input.RevokeOld != "later" {
 		return internalConnectionError(event, refuse(errInternalConnectionInvalid, "revokeOld is now or later, not %q", input.RevokeOld), "token-bind")
 	}
+	// An agent that read what came from outside asks before it has a new one (outside_made_ways.go).
+	if held, answer := heldBeforeKey(event, keySaysInternal, stored.ID, stored.Name); held {
+		return answer
+	}
 	// The token it had stops, now or after a while, as the screen's
 	// confirmation says: a key's call asks its person once the request reads
 	// (user_key_acting_ask.go).
@@ -109,6 +113,10 @@ func renewInternalConnectionToken(event *core.RequestEvent) error {
 	}).Execute(); err != nil {
 		return internalConnectionError(event, err, "token")
 	}
+	// Whoever had the one before has it no more once that ends.
+	if err := noteInternalConnectionKeyWith(event, stored, until == 0); err != nil {
+		return internalConnectionError(event, err, "token")
+	}
 	// Its page shows whether the policy still refuses the new token.
 	stored.TokenHint, stored.TokenMadeAt, stored.PreviousUntil, stored.ExpiresAt = internalConnectionTokenHint(secret), now, until, expiresAt
 	stored.PreviousSwapped = false
@@ -118,6 +126,23 @@ func renewInternalConnectionToken(event *core.RequestEvent) error {
 	}
 	response.Secret = secret
 	return event.JSON(http.StatusOK, response)
+}
+
+// noteInternalConnectionKeyWith keeps the agent this call gives the token to,
+// if it is one's, and lets those go that had one that ended (alone).
+func noteInternalConnectionKeyWith(event *core.RequestEvent, stored storedInternalConnection, alone bool) error {
+	by, err := letInByOf(event)
+	if err != nil {
+		return err
+	}
+	return event.App.RunInTransaction(func(txApp core.App) error {
+		if alone {
+			if err := forgetKeyWith(txApp, stored.GrantID); err != nil {
+				return err
+			}
+		}
+		return by.noteKeyWith(txApp, stored.GrantID, stored.CreatorID)
+	})
 }
 
 // internalConnectionExpiry is when a new connection's token made at made
@@ -150,6 +175,12 @@ func revealInternalConnectionToken(event *core.RequestEvent) error {
 	secret, err := openInternalConnectionSecret(event.App, sealed)
 	if err != nil {
 		return internalConnectionError(event, err, "reveal-open")
+	}
+	if held, answer := heldBeforeKey(event, keySaysInternal, stored.ID, stored.Name); held {
+		return answer
+	}
+	if err := noteInternalConnectionKeyWith(event, stored, false); err != nil {
+		return internalConnectionError(event, err, "reveal")
 	}
 	event.Response.Header().Set("Cache-Control", "no-store")
 	return event.JSON(http.StatusOK, map[string]string{"secret": secret})

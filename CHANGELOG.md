@@ -2,6 +2,7 @@
 
 What each release changed is in its release notes on GitHub.
 
+- **1.0.2**, 2026-12-31: [release notes](https://github.com/leafen-org/leafen/releases/tag/v1.0.2)
 - **1.0.1**, 2026-12-29: [release notes](https://github.com/leafen-org/leafen/releases/tag/v1.0.1)
 - **1.0.0**, 2026-12-29: [release notes](https://github.com/leafen-org/leafen/releases/tag/v1.0.0)
 - **0.10.4**, 2026-12-26: [release notes](https://github.com/leafen-org/leafen/releases/tag/v0.10.4)

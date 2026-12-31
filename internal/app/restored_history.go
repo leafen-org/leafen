@@ -14,7 +14,9 @@ import (
 
 // The data a restore brings in is in another history than the one before:
 // devices that knew that one must not carry it back (data_epoch.go), what the
-// apps were to do later is settled, the next scheduled backup keeps its time,
+// apps were to do later is settled, the set times that came since the backup
+// stay passed (passSetTimes), what waited to go outside stays unsent
+// (settleUnsent), the next scheduled backup keeps its time,
 // and the server's audit log has a line. All of it goes by the epoch the data
 // takes once it opened, so the restore's note stays until it has it: with the
 // note gone as the data was in, a start cut off before the epoch left data
@@ -60,15 +62,19 @@ func settleRestoredHistory(app core.App, applied bool, before restoreBeforeStart
 			return fmt.Errorf("the restore's note: %w", err)
 		}
 		history = restoredHistory{epoch: noted.Epoch, made: restoredMoment(true, before, restoreEpochMarker{}), tookOver: noted.TakesOver,
-			cause: dataEpochCauseOf(app.DataDir(), true, &noted, restoreEpochMarker{})}
-		history.audit = func(txApp core.App) { recordRestoreAudit(txApp, true, &noted, history.cause, "") }
+			cause: dataEpochCauseOf(app.DataDir(), true, &noted, restoreEpochMarker{}), anew: noted.FirstSetup != "", goesOn: noted.GoesOn}
+		history.audit = func(txApp core.App, unsent map[string]int) {
+			recordRestoreAudit(txApp, true, &noted, history.cause, "", unsent)
+		}
 	} else {
 		marked, made := readRestoreEpochMarker(app.DataDir())
 		if !marked {
 			return nil
 		}
-		note, history = restoreEpochMarkerName, restoredHistory{epoch: made.Epoch, made: made.Made, cause: dataEpochCauseOf(app.DataDir(), false, nil, made)}
-		history.audit = func(txApp core.App) { recordRestoreAudit(txApp, false, nil, history.cause, made.Backup) }
+		note, history = restoreEpochMarkerName, restoredHistory{epoch: made.Epoch, made: made.Made, cause: dataEpochCauseOf(app.DataDir(), false, nil, made), anew: true}
+		history.audit = func(txApp core.App, unsent map[string]int) {
+			recordRestoreAudit(txApp, false, nil, history.cause, made.Backup, unsent)
+		}
 	}
 	if err := history.take(app, now); err != nil {
 		return err
@@ -78,11 +84,14 @@ func settleRestoredHistory(app core.App, applied bool, before restoreBeforeStart
 
 // restoredHistory is the history the data takes: its epoch, why, the moment
 // the data is of ("" where it isn't known), whether it goes on as the server
-// whose replica it took over, and the line of the audit log.
+// whose replica it took over, whether it went where there was none of a
+// server's own — a folder the command line filled, always a fresh one, or a
+// server in its first setup —, and the line of the audit log.
 type restoredHistory struct {
 	epoch, cause, made string
-	tookOver           bool
-	audit              func(app core.App)
+	tookOver, anew     bool
+	goesOn             *dataGoesOn
+	audit              func(app core.App, unsent map[string]int)
 }
 
 func (history restoredHistory) take(app core.App, now time.Time) (err error) {
@@ -92,18 +101,31 @@ func (history restoredHistory) take(app core.App, now time.Time) (err error) {
 			return err
 		}
 	}
-	if err := keepDataMoment(app.DataDir(), history.epoch, history.made); err != nil {
-		app.Logger().Warn("leafen restore: the moment the restored data is of couldn't be kept", "error", err)
-	}
-	if current, err := loadDataEpoch(app); err != nil || current == history.epoch {
+	// Kept before the data takes the epoch, and not after: the one it came with is what it goes on from.
+	current, err := loadDataEpoch(app)
+	if err != nil || current == history.epoch {
 		return err
+	}
+	if err := keepDataMoment(app.DataDir(), dataMoment{Epoch: history.epoch, Made: history.made, Anew: history.anew, GoesOn: history.goesOn.from(current)}); err != nil {
+		app.Logger().Warn("leafen restore: the moment the restored data is of couldn't be kept", "error", err)
 	}
 	return app.RunInTransaction(func(txApp core.App) error {
 		settleScheduledBackupAfter(txApp, now, history.tookOver)
+		unsent := map[string]int{}
+		if timesPassAfter(history.cause) {
+			if err := passSetTimes(txApp, now); err != nil {
+				return err
+			}
+		}
+		if staysUnsentAfter(history.cause) {
+			if unsent, err = settleUnsent(txApp, now); err != nil {
+				return err
+			}
+		}
 		if err := renewDataEpoch(txApp, now, history.epoch, history.cause); err != nil {
 			return err
 		}
-		history.audit(txApp)
+		history.audit(txApp, unsent)
 		return nil
 	})
 }

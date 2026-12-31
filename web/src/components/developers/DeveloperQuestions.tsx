@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { confirmAction, confirmChoice } from "@/components/ConfirmActionDialog";
 import { i18next } from "@/i18n";
 import { Trash } from "@/icons/leafen";
@@ -44,7 +45,7 @@ export async function askTokenRefresh(kind: "mcpToken" | "internal", revokeLater
  * a red bin, the question, its line and the filled red action. A connection's
  * words are its own; an MCP token passes its.
  */
-export function askDeveloperDelete(words?: { message: string; detail: string; action: string }) {
+export function askDeveloperDelete(words?: { message: string; detail: ReactNode; action: string }) {
   const t = (key: string) => i18next.t(`workspaceSettingsDialog:developerTools.connection.${key}`);
   return confirmAction({
     large: true, icon: <span className={token.dangerMark}><Trash size="card" aria-hidden="true" /></span>,

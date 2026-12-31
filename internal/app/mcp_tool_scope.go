@@ -46,6 +46,7 @@ var mcpToolScopes = map[string]userKeyScope{
 	"notion-list-page-backlinks": userKeyScopeRead, "notion-list-favorite-pages": userKeyScopeRead,
 	"notion-list-recent-pages": userKeyScopeRead, "notion-page-view": userKeyScopeRead,
 	"notion-query-multiple-data-sources": userKeyScopeRead, "notion-get-file-download-urls": userKeyScopeRead,
+	"notion-get-file-content":   userKeyScopeRead,
 	"notion-list-private-pages": userKeyScopeRead, "notion-list-shared-pages": userKeyScopeRead,
 	"notion-get-sidebar-tabs": userKeyScopeRead, "notion-view-version": userKeyScopeRead,
 	"notion-get-version-changes": userKeyScopeRead, "notion-get-suggested-edit": userKeyScopeRead,

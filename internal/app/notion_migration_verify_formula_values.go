@@ -19,6 +19,9 @@ type notionMigrationVerifyComputing struct {
 	// clock are the formulas reading the clock or the page's own ID, by
 	// themselves or through another formula of the data source.
 	clock map[string]bool
+	// others are the other data sources each reads rows of, however far: what
+	// it comes to is made of theirs (notion_migration_told.go).
+	others map[string][]string
 }
 
 func newNotionMigrationVerifyComputing(app core.App, principal string, row notionMigrationVerifyFormulaRow) (*notionMigrationVerifyComputing, error) {
@@ -86,7 +89,16 @@ func newNotionMigrationVerifyComputing(app core.App, principal string, row notio
 			}
 		}
 	}
-	return computing, nil
+	others, err := databaseComputedOtherSources(app, row.DataSourceID)
+	computing.others = others
+	return computing, err
+}
+
+// speaksOf is what a computed cell's difference is about.
+func (computing *notionMigrationVerifyComputing) speaksOf(rowID, propertyID string) *notionMigrationVerifyAbout {
+	about := notionMigrationVerifyRowNamed(rowID, propertyID)
+	about.Sources = computing.others[propertyID]
+	return about
 }
 
 // compared says whether the check compares a formula's or a rollup's

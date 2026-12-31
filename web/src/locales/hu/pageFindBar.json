@@ -3,11 +3,20 @@
     "label": "Keresés az oldalon"
   },
   "input": {
-    "placeholder": "Keresés vagy csere…"
+    "placeholder": "Keresés vagy csere…",
+    "replacement": "Csere erre…"
   },
   "actions": {
     "previous": "Előző találat",
     "next": "Következő találat",
+    "replace": "Csere",
+    "replaceOne": "Csere",
+    "replaceAll": "Összes cseréje",
     "close": "Keresés bezárása"
-  }
+  },
+  "replaced_one": "{{count}} találat lecserélve.",
+  "replaced_other": "{{count}} találat lecserélve.",
+  "replacedLeft_one": "{{count}} találat, amely itt nem cserélhető le, például a címben vagy egy adatbázisban, változatlan marad.",
+  "replacedLeft_other": "{{count}} találat, amely itt nem cserélhető le, például a címben vagy egy adatbázisban, változatlan marad.",
+  "replaceNone": "Itt semmi sem cserélhető le."
 }

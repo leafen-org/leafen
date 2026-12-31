@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import type { ContentGraph } from "@/contentGraph";
 import { confirmBlockRemoval, readDatabasePageTrashAhead } from "@/components/editor/databaseBlockRemoval";
 import { databaseArchiveOperations, removeBlocksOfPage } from "@/components/sidebar/sidebarDatabaseBlock";
@@ -80,6 +81,33 @@ export function useLibraryTrashAhead(session: Session, databases: readonly Datab
   ], [session.user.id, holders.join(" "), pages.join(" ")]);
 }
 
+const NONE_LOCKED: ReadonlySet<string> = new Set();
+
+/**
+ * Those of the databases chosen that are locked, by their own ID, as the
+ * pages holding them were read ahead (useLibraryTrashAhead, called before
+ * this): a locked one's sidebar row's menu neither moves it nor throws it
+ * away, unlocked for the reader or not.
+ */
+export function useDatabasesLocked(session: Session, databases: readonly DatabaseAlone[]): ReadonlySet<string> {
+  const [locked, setLocked] = useState(NONE_LOCKED);
+  const key = databases.map((database) => `${database.containerId} ${database.pageId}`).sort().join("\n");
+  useEffect(() => {
+    setLocked(NONE_LOCKED);
+    if (!key) return undefined;
+    let left = false;
+    void databasesLocked(session, databases).then((read) => { if (!left && read.size > 0) setLocked(read); });
+    return () => { left = true; };
+  }, [session.user.id, key]); // eslint-disable-line react-hooks/exhaustive-deps -- the key names the databases
+  return locked;
+}
+
+/** The same, read for a press that may come before they were. */
+export async function databasesLocked(session: Session, databases: readonly DatabaseAlone[]): Promise<ReadonlySet<string>> {
+  const graphs = await readHolders(session, databases, { ahead: true });
+  return new Set(databases.flatMap((database) => (databaseBlockIn(graphs, database)?.content.locked === true ? [database.containerId] : [])));
+}
+
 /**
  * "보관" or "보관 취소" on databases chosen in the library: each one's block
  * marked as its sidebar row's menu marks it (databaseArchiveOperations),
@@ -119,14 +147,16 @@ export async function archiveDatabasesAlone(session: Session, databases: readonl
  * page as its sidebar row's menu takes it (trashSidebarDatabase), its pages
  * going to the trash with it. False when the question was cancelled.
  */
-export async function trashDatabasesAlone(session: Session, databases: readonly DatabaseAlone[], fullPage: readonly Page[]) {
+export async function trashDatabasesAlone(session: Session, databases: readonly DatabaseAlone[], fullPage: readonly Page[], beside = 0) {
   const graphs = await readHolders(session, databases, { ahead: true });
   // One whose page couldn't be read, or that left it, would go unasked and
   // stay: nothing goes, and the press says it failed.
   if (databases.some((database) => !databaseBlockIn(graphs, database))) throw new DatabaseHolderUnread();
   const held = [...graphs.values()];
   const all = { blocks: held.flatMap((graph) => graph.blocks), dataSources: held.flatMap((graph) => graph.dataSources) };
-  if (!await confirmBlockRemoval(all, databases.map((database) => database.containerId), { session, databases: fullPage })) return false;
+  if (!await confirmBlockRemoval(all, databases.map((database) => database.containerId), {
+    session, databases: fullPage, beside, pageOf: (blockId) => [...graphs].find(([, graph]) => graph.blocks.some((block) => block.id === blockId))?.[0],
+  })) return false;
   for (const [pageId, graph] of graphs) {
     const ids = databases.flatMap((database) => (database.pageId === pageId ? [database.containerId] : []));
     if (ids.length > 0) await removeBlocksOfPage(session, pageId, graph, ids);

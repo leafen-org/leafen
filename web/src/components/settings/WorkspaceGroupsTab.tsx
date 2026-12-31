@@ -18,7 +18,7 @@ import { WorkspaceGroupIcon } from "./WorkspaceGroupIcon";
 import { WorkspaceGroupNameLine } from "./WorkspaceGroupNameMarks";
 import { WorkspaceGroupPhoneList } from "./WorkspaceGroupPhoneList";
 import { useSidebarLayout } from "@/components/shell/AppShell";
-import { WorkspaceGroupTypeFilter, workspaceGroupTypeLabels, type WorkspaceGroupType } from "./WorkspaceGroupTypeFilter";
+import { WorkspaceGroupTypeFilter, workspaceGroupTypeLabels, workspaceGroupTypeTips, type WorkspaceGroupType } from "./WorkspaceGroupTypeFilter";
 import groupStyles from "./WorkspaceGroups.module.css";
 import tableStyles from "./WorkspaceMemberTable.module.css";
 import { styles } from "./workspaceSettingsOverviewStyles";
@@ -36,18 +36,19 @@ const GROUPS_PER_PAGE = 20;
  * 그룹 (its name and marks, WorkspaceGroupNameMarks), 그룹 유형, 그룹 소유자
  * (their faces), 멤버 and 연결된 팀스페이스 —
  * newest first, 20 to a page under "‹ › N 페이지", or "아직 그룹이 없습니다"
- * until there is one. Its owner makes one from the tab row's "그룹 생성", and
- * the group made opens to its window at 일반 over the list read again; a
- * group opens to its window. A phone lists
- * them in its members' shape (WorkspaceGroupPhoneList).
+ * until there is one. A workspace owner, or a member but a restricted one,
+ * makes one from the tab row's "그룹 생성", and the group made opens to its
+ * window at 일반 over the list read again; a group opens to its window. A
+ * phone lists them in its members' shape (WorkspaceGroupPhoneList).
  */
-export function WorkspaceGroupsTab({ session, workspace, members, membersReading = false, canManage, createOpen, onCreateOpenChange, onCount }: {
+export function WorkspaceGroupsTab({ session, workspace, members, membersReading = false, canNameOwners, createOpen, onCreateOpenChange, onCount }: {
   session: Session;
   workspace: Workspace;
   members: WorkspaceMemberDirectoryItem[];
   /** Members are only the first of a large workspace's: the rest are being read. */
   membersReading?: boolean;
-  canManage: boolean;
+  /** The reader is a workspace owner, who keeps every group and says who owns it. */
+  canNameOwners: boolean;
   createOpen: boolean;
   onCreateOpenChange(open: boolean): void;
   /** How many groups the list read last holds, for the tab's "그룹 n". */
@@ -135,7 +136,8 @@ export function WorkspaceGroupsTab({ session, workspace, members, membersReading
   );
   const ownerName = (userId: string) => {
     const member = byId.get(userId);
-    return member?.displayName.trim() || member?.email.trim() || userId;
+    // A restricted reader isn't told of everyone; the rest of a large workspace's are on their way.
+    return member?.displayName.trim() || member?.email.trim() || (membersReading ? "…" : t("auditUnknownPerson"));
   };
 
   return (
@@ -176,7 +178,7 @@ export function WorkspaceGroupsTab({ session, workspace, members, membersReading
         </div>
       ) : null}
       {shown.length && phone ? <>
-        <WorkspaceGroupPhoneList groups={pageRows} onOpen={setOpenGroupId} />
+        <WorkspaceGroupPhoneList groups={pageRows} readerId={session.user.id} onOpen={setOpenGroupId} />
         {pager}
       </> : shown.length ? (
         <div className={`${tableStyles.scroller} ${groupStyles.tableScroller}`}>
@@ -195,11 +197,11 @@ export function WorkspaceGroupsTab({ session, workspace, members, membersReading
                   <button type="button" className={groupStyles.nameButton} aria-haspopup="dialog"
                     onClick={(event) => { event.stopPropagation(); setOpenGroupId(group.id); }}>
                     <span className={groupStyles.rowMark}><WorkspaceGroupIcon icon={group.icon} size={20} filled /></span>
-                    <WorkspaceGroupNameLine group={group} nameClass={groupStyles.rowName} />
+                    <WorkspaceGroupNameLine group={group} readerId={session.user.id} nameClass={groupStyles.rowName} />
                   </button>
                 </div>
                 <div role="cell" className={tableStyles.cell}>
-                  <span className={groupStyles.typeTag} title={t(group.source === "company" ? "groupTypeCompanyTooltip" : "groupTypeAdminManagedTooltip")}>
+                  <span className={groupStyles.typeTag} title={t(workspaceGroupTypeTips[workspaceGroupType(group)])}>
                     {t(workspaceGroupTypeLabels[workspaceGroupType(group)])}
                   </span>
                 </div>
@@ -223,7 +225,7 @@ export function WorkspaceGroupsTab({ session, workspace, members, membersReading
       ) : null}
       {openGroupId ? (
         <WorkspaceGroupDetailDialog session={session} workspace={workspace} members={members} membersReading={membersReading} groupId={openGroupId}
-          canManage={canManage} onClose={() => setOpenGroupId(null)} onChanged={() => void load()}
+          canNameOwners={canNameOwners} onClose={() => setOpenGroupId(null)} onChanged={() => void load()}
           onMakeTeamspace={(group) => { setOpenGroupId(null); setTeamspaceFrom(group); }} />
       ) : null}
       {teamspaceFrom ? (
@@ -240,11 +242,11 @@ export function WorkspaceGroupsTab({ session, workspace, members, membersReading
 }
 
 /**
- * A workspace's own groups are all made and changed by its owner — no
- * member makes one, and a group's owners don't manage it here — so each is
- * a group its admins manage. The company's are there by themselves, kept by
- * the company.
+ * A group with an owner — a member who made it, or one a workspace owner
+ * named — is its people's to manage beside the workspace's owners; one with
+ * none, as those the workspace's owners make are, is theirs alone. The
+ * company's are there by themselves, kept by the company.
  */
 function workspaceGroupType(group: WorkspacePermissionGroup): WorkspaceGroupType {
-  return group.source === "company" ? "company" : "admin_managed";
+  return group.source === "company" ? "company" : group.owners?.length ? "user_managed" : "admin_managed";
 }

@@ -19,26 +19,39 @@ import (
 func loadPublicDatabasePageItems(app core.App, owner, pageID string) ([]graphReadItem, error) {
 	stored := []storedGraphReadItem{}
 	if err := app.DB().NewQuery(`
-		SELECT 'dataSource' AS [[kind]], '0' AS [[sort_key]],
-			json_object('id', [[source]].[[id]], 'pageId', [[source]].[[page_id]], 'title', [[source]].[[title]],
-				'titleSpans', json(COALESCE(NULLIF([[source]].[[title_spans]], ''), '[]')), 'icon', [[source]].[[icon]], 'iconType', [[source]].[[icon_type]]) AS [[payload]]
-		FROM {{leafen_database_rows}} [[row]]
-		JOIN {{leafen_data_sources}} [[source]] ON [[source]].[[id]] = [[row]].[[data_source_id]]
+		SELECT 'row' AS [[kind]], '' AS [[sort_key]], ` + graphRowPayloadColumn + ` AS [[payload]]
+		` + graphRowPayloadFrom + `
 		WHERE [[row]].[[id]] = {:pageId} AND [[row]].[[owner]] = {:owner}
+	`).Bind(dbx.Params{"pageId": pageID, "owner": owner}).All(&stored); err != nil {
+		return nil, err
+	}
+	rows, err := graphReadItemsWithRowValues(app, owner, stored)
+	if err != nil || len(rows) == 0 {
+		return rows, err
+	}
+	schema, err := loadPublicDatabaseSchemaItems(app, owner, mapString(rows[0].Value, "dataSourceId"))
+	return append(schema, rows...), err
+}
+
+// loadPublicDatabaseSchemaItems reads a database and its properties, as a
+// read of its pages without its own page carries them.
+func loadPublicDatabaseSchemaItems(app core.App, owner, dataSourceID string) ([]graphReadItem, error) {
+	stored := []storedGraphReadItem{}
+	if err := app.DB().NewQuery(`
+		SELECT 'dataSource' AS [[kind]], '0' AS [[sort_key]],
+			json_object('id', [[source]].[[id]], 'pageId', ` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + `, 'title', [[source]].[[title]],
+				'titleSpans', json(COALESCE(NULLIF([[source]].[[title_spans]], ''), '[]')), 'icon', [[source]].[[icon]], 'iconType', [[source]].[[icon_type]]) AS [[payload]]
+		FROM {{leafen_data_sources}} [[source]]
+		WHERE [[source]].[[id]] = {:sourceId} AND [[source]].[[owner]] = {:owner}
 		UNION ALL
 		SELECT 'property', '1:' || [[property]].[[position]] || ':' || [[property]].[[id]],
 			json_object('id', [[property]].[[id]], 'dataSourceId', [[property]].[[data_source_id]], 'type', [[property]].[[type]],
 				'name', [[property]].[[name]], 'position', [[property]].[[position]], 'config', json([[property]].[[config]]))
-		FROM {{leafen_database_rows}} [[row]]
-		JOIN {{leafen_database_properties}} [[property]] ON [[property]].[[data_source_id]] = [[row]].[[data_source_id]]
-			AND [[property]].[[owner]] = [[row]].[[owner]]
-		WHERE [[row]].[[id]] = {:pageId} AND [[row]].[[owner]] = {:owner}
+		FROM {{leafen_database_properties}} [[property]]
+		WHERE [[property]].[[data_source_id]] = {:sourceId} AND [[property]].[[owner]] = {:owner}
 			AND ` + databasePropertyNotTrashedSQL("[[property]].[[id]]") + `
-		UNION ALL
-		SELECT 'row', '2', ` + graphRowPayloadSQL + `
-		WHERE [[row]].[[id]] = {:pageId} AND [[row]].[[owner]] = {:owner}
 		ORDER BY [[sort_key]]
-	`).Bind(dbx.Params{"pageId": pageID, "owner": owner}).All(&stored); err != nil {
+	`).Bind(dbx.Params{"sourceId": dataSourceID, "owner": owner}).All(&stored); err != nil {
 		return nil, err
 	}
 	return graphReadItemsWithRowValues(app, owner, stored)
@@ -61,7 +74,7 @@ func loadPublicDatabasePageLayout(app core.App, dataSourceID string, shown func(
 	tabs, holders := []databasePageLayoutTab{}, []string{}
 	for _, tab := range layout.Tabs {
 		holder := ""
-		err := app.DB().NewQuery(`SELECT [[page_id]] FROM {{leafen_data_sources}} WHERE [[id]] = {:id}`).
+		err := app.DB().NewQuery(`SELECT ` + dataSourceReadPageSQL + ` FROM {{leafen_data_sources}} WHERE [[id]] = {:id}`).
 			Bind(dbx.Params{"id": tab.DataSourceID}).Row(&holder)
 		if errors.Is(err, sql.ErrNoRows) || err == nil && (holder == "" || !shown([]string{holder})) {
 			continue

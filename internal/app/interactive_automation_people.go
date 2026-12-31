@@ -50,8 +50,8 @@ func normalizeInteractiveAutomationPeopleMode(value *interactiveAutomationValueE
 // as this run makes it, a person's people found and put by its mode, options
 // found by what names them and a multi-select's put by its mode, kept as the
 // property's type keeps it. sets is false where the value names no option of a
-// property that holds options, which then stays as it is
-// (interactive_automation_options.go).
+// property that holds options, or no person of one that holds people, which
+// then stays as it is (interactive_automation_options.go).
 func (plan *interactiveAutomationPlan) cellFor(
 	property interactiveAutomationProperty,
 	expression interactiveAutomationValueExpression,
@@ -60,15 +60,24 @@ func (plan *interactiveAutomationPlan) cellFor(
 	triggerValues map[string]json.RawMessage,
 	executionTime time.Time,
 ) (cell interactiveAutomationRowValue, sets bool, err error) {
+	if err := plan.variablesAsOf(row, property.ID); err != nil { // interactive_automation_variables.go
+		return cell, false, err
+	}
 	evaluated, err := evaluateInteractiveAutomationValue(expression, variables, triggerValues, executionTime, plan.formulas)
 	if err != nil {
 		return cell, false, automationValueRefused(err)
 	}
-	options, named := plan.options.optionsHeld(property, expression, evaluated)
-	if !named {
-		return cell, false, plan.leaveOptions(property, row, evaluated)
+	held, named := plan.options.optionsHeld(property, expression, evaluated)
+	if named {
+		held, named, err = plan.workedOutPeople(property, expression, row, triggerValues, held) // interactive_automation_people_here.go
 	}
-	evaluated = options
+	if err != nil {
+		return cell, false, err
+	}
+	if !named {
+		return cell, false, plan.leaveValue(property, row, evaluated)
+	}
+	evaluated = held
 	if property.Type == graphValueTypePerson && expression.Kind == "literal" {
 		people, err := plan.people(evaluated)
 		if err != nil {
@@ -103,6 +112,9 @@ func (plan *interactiveAutomationPlan) cellFor(
 		return cell, false, automationValueFitRefused(expression, property.Type)
 	}
 	if err := plan.writtenPeopleRefusal(property, expression, row, cell); err != nil { // interactive_automation_people_here.go
+		return cell, false, err
+	}
+	if err := plan.noteRead(property, expression, row); err != nil { // interactive_automation_write_again.go
 		return cell, false, err
 	}
 	return cell, true, plan.relationTargetsRefusal(property, expression, row, cell) // interactive_automation_relations.go

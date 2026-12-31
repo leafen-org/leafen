@@ -1,6 +1,7 @@
 import { fullPageDatabaseAtAddress, inlineDatabaseHolderPath, pageAtAddress } from "./inlineDatabaseAddress";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { untilNextPress } from "./afterPress";
+import { commentLinkId } from "./blockAddress";
 import { isActiveServerOrigin } from "./serverOrigin";
 import { isServicePlace, openServicePlace } from "@/components/auth/commonSignIn";
 import { openPastPaint, openPressedPastPaint } from "./openPastPaint";
@@ -8,6 +9,7 @@ import { forwardFromQuickSearch } from "./quickSearchWindow";
 import { holdLeavingPage } from "./pageLeftAfterPaint";
 import { closeWindowsForLink, opensSettingsOver } from "./productWindows";
 import { historyMoveHeld, moveWaitsFor, replaceShownAddress } from "./screenLeaveAsks";
+export { whenMayLeaveFor } from "./screenLeaveAsks";
 import { keepInstalledAppAddress } from "./installedAppWindow";
 import { appAddressForm } from "./pageAddressForms";
 import { pagesAddress, rootPagesPath } from "./pagesAddressSpace.mjs";
@@ -19,7 +21,7 @@ export const ROUTE_CHANGE_EVENT = "leafen:routechange";
 export { HOME_PATH, PAGES_PATH, pagesStartAt } from "./pagesEntrance";
 export { homeAddressAt } from "./workspaceHomeAddress";
 
-export type RouteKind = "page" | "workspace" | "share" | "form" | "site" | "database";
+export type RouteKind = "page" | "workspace" | "share" | "form" | "take" | "site" | "database";
 
 /** The library's views: its teamspaces first, then its pages
  * (AI notes and skills left out), and Leafen's documents. */
@@ -73,6 +75,8 @@ export type RouteInfo =
   | { kind: "share"; shareId: string }
   | { kind: "view" }
   | { kind: "form"; formToken: string }
+  /** What a link lets other Leafens take (components/take). */
+  | { kind: "take"; takeToken: string }
   | { kind: "site"; siteSlug: string }
   | { kind: "database"; databaseId: string }
   /** An installed app's screen and the path inside it (docs/app-platform.md 4, 17). */
@@ -95,8 +99,9 @@ export function homeRouteRedirectForPath(pathname: string): string | null {
 // The sign-in's address and a device's join link, which someone signed in is
 // on only until the app's root takes them on to where it leads (App.tsx, the
 // one place that says where; nothing is drawn of either meanwhile). What
-// reads the address then reads the start, not a page that isn't there.
-const SIGN_IN_WAY = /^\/(?:device\/[^/?#]+|login)\/?$/u;
+// reads the address then reads the start, not a page that isn't there. The
+// same written under the pages' own (/pages/login) leads to the pages.
+const SIGN_IN_WAY = /^(?:\/pages)?\/(?:device\/[^/?#]+|login)\/?$/u;
 
 /** An address under /pages/, an old page address or one naming its IDs as Notion's does opens as the app's own (appAddressForm), the rest kept: what reads it after reads one form. */
 export function forwardOldPageAddress() {
@@ -117,6 +122,7 @@ const SEGMENT_ROUTES: ReadonlyArray<{
   { kind: "workspace", pattern: /^\/workspace\/([^/?#]+)\/?$/, prefix: "/workspace" },
   { kind: "share", pattern: /^\/share\/([^/?#]+)\/?$/, prefix: "/share" },
   { kind: "form", pattern: /^\/form\/([^/?#]+)\/?$/, prefix: "/form" },
+  { kind: "take", pattern: /^\/take\/([^/?#]+)\/?$/, prefix: "/take" },
   { kind: "site", pattern: /^\/site\/([^/?#]+)\/?$/, prefix: "/site" },
   { kind: "database", pattern: /^\/database\/([^/?#]+)\/?$/, prefix: "/database" },
 ];
@@ -196,6 +202,7 @@ export function routeInfoFromPath(path: string): RouteInfo {
       if (route.kind === "workspace") return { kind: "workspace", workspaceSlug: segment };
       if (route.kind === "share") return { kind: "share", shareId: segment };
       if (route.kind === "form") return { kind: "form", formToken: segment };
+      if (route.kind === "take") return { kind: "take", takeToken: segment };
       if (route.kind === "site") return { kind: "site", siteSlug: segment };
       return { kind: "database", databaseId: segment };
     }
@@ -392,6 +399,10 @@ function navigate(href: string, replace = false, inPress = false) {
       else window.history.pushState(window.history.state, "", nextPath);
     }
     emitRouteChange(fromUrl, window.location.href, replace);
+    // A comment's link pressed again on its page opens the comment again, its card closed since.
+    if (!replace && fromUrl === window.location.href && commentLinkId(window.location.hash)) {
+      window.dispatchEvent(new HashChangeEvent("hashchange", { oldURL: fromUrl, newURL: fromUrl }));
+    }
   };
   // Another page or screen from a press — a link in the body, a breadcrumb,
   // a menu's "open" — shows the press first when the page left is large; a

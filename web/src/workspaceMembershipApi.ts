@@ -16,10 +16,12 @@ import {
   type WorkspaceMemberAddAcceptedResponse,
   type WorkspaceMemberAddInput,
   type WorkspaceGuestDirectoryResponse,
+  type WorkspaceGuestLeftOpenResponse,
   type WorkspaceGuestPagesResponse,
   type WorkspaceGuestRemoveResponse,
   type WorkspaceMemberCandidatesResponse,
   type WorkspaceMemberDirectoryResponse,
+  type WorkspaceMemberLeftBehindResponse,
   type WorkspaceMemberMembershipsResponse,
   type WorkspaceMemberInvitationCancelResponse,
   type WorkspaceMemberInvitationListResponse,
@@ -56,9 +58,15 @@ export type WorkspacePermissionGroup = {
   readerMember?: boolean; hasRestrictedMember?: boolean;
 };
 export type WorkspacePermissionGroupDetail = WorkspacePermissionGroup & {
-  members: { userId: string }[];
+  members: { userId: string; role?: "owner" | "member" }[];
+  /** The reader keeps the group: its name, icon and people, and deleting it (an older server doesn't say). */
+  canManage?: boolean;
   /** The teamspaces the group is in that the reader sees (an older server sends none). */
   teamspaces?: { id: string; name: string; icon: string }[];
+};
+
+export type WorkspacePermissionGroupChange = {
+  name?: string; icon?: string; add?: string[]; remove?: string[]; addOwners?: string[]; removeOwners?: string[];
 };
 
 // How long an answer of the reader's visits serves the other parts of a start
@@ -292,6 +300,15 @@ export function createWorkspaceMembershipApi() {
         { method: workspaceMembershipOperations.readMemberMemberships.method, signal },
         session,
       ),
+    /** How many pages only this member opens, and how many go on opening for them once they are taken out. */
+    readWorkspaceMemberLeftBehind: (session: Session, workspaceId: string, userId: string, signal?: AbortSignal) =>
+      request<WorkspaceMemberLeftBehindResponse>(
+        workspaceMembershipOperations.readMemberLeftBehind.path
+          .replace("{workspaceId}", encodeURIComponent(workspaceId))
+          .replace("{userId}", encodeURIComponent(userId)),
+        { method: workspaceMembershipOperations.readMemberLeftBehind.method, signal },
+        session,
+      ),
     /** A window of the workspace's guests from the cursor on. */
     listWorkspaceGuests: (session: Session, workspaceId: string, cursor = "", signal?: AbortSignal) =>
       request<WorkspaceGuestDirectoryResponse>(
@@ -317,6 +334,14 @@ export function createWorkspaceMembershipApi() {
         { method: workspaceMembershipOperations.listGuestPages.method, signal },
         session,
       ),
+    /** The web links and sites that keep pages open to these guests once they are taken out. */
+    readGuestLeftOpen: (session: Session, workspaceId: string, guests: readonly string[], signal?: AbortSignal) =>
+      request<WorkspaceGuestLeftOpenResponse>(
+        `${workspaceMembershipOperations.readGuestLeftOpen.path.replace("{workspaceId}", encodeURIComponent(workspaceId))}?${
+          new URLSearchParams(guests.map((guest) => ["guest", guest]))}`,
+        { method: workspaceMembershipOperations.readGuestLeftOpen.method, signal },
+        session,
+      ),
     /** Takes guests out of the workspace: every page of it shared with them stops being shared. */
     removeWorkspaceGuests: (session: Session, workspaceId: string, guests: readonly string[]) =>
       request<WorkspaceGuestRemoveResponse>(
@@ -329,7 +354,7 @@ export function createWorkspaceMembershipApi() {
       request<{ groups: WorkspacePermissionGroup[] }>(
         `/workspaces/${encodeURIComponent(workspaceId)}/groups`, { signal }, session,
       ),
-    /** "새 그룹 생성": its owner gives a group its icon, name and first members. */
+    /** "새 그룹 생성": a workspace owner, or a member whose own the group then is, gives it its icon, name and first members. */
     createWorkspaceGroup: (session: Session, workspaceId: string, input: { name: string; icon?: string; memberIds: string[] }) =>
       request<WorkspacePermissionGroup>(
         `/workspaces/${encodeURIComponent(workspaceId)}/groups`,
@@ -341,9 +366,9 @@ export function createWorkspaceMembershipApi() {
       request<WorkspacePermissionGroupDetail>(
         `/workspaces/${encodeURIComponent(workspaceId)}/groups/${encodeURIComponent(groupId)}`, { signal }, session,
       ),
-    /** Its owner renames a group, changes its icon, or adds and removes its members. */
+    /** Whoever keeps a group renames it, changes its icon, or adds and removes its members; a workspace owner says who owns it. */
     changeWorkspaceGroup: (session: Session, workspaceId: string, groupId: string,
-      input: { name?: string; icon?: string; add?: string[]; remove?: string[] }) =>
+      input: WorkspacePermissionGroupChange) =>
       request<WorkspacePermissionGroupDetail>(
         `/workspaces/${encodeURIComponent(workspaceId)}/groups/${encodeURIComponent(groupId)}`,
         { method: "PATCH", body: JSON.stringify(input) },

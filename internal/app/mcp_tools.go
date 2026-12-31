@@ -69,7 +69,8 @@ type mcpWorkspaceListOutput struct {
 const mcpWorkspaceListNote = "An agent connection reaches all of its person's workspaces, an MCP token its one. " +
 	"Where the connection reaches several, a call that makes something with no page, database or block to put it in — or " +
 	"otherwise names nothing in one workspace — takes workspace_id; a call on a page, database or block works in that one's " +
-	"workspace, and a search covers them all."
+	"workspace, and a search covers them all. One with page_plugin is that page plugin's own, where its databases are; the others " +
+	"are the person's, where what is made with nowhere named goes."
 
 func registerMCPTools(server *mcp.Server, app core.App, surface mcpToolSurface) {
 	readOnly := &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true}
@@ -140,6 +141,7 @@ func registerMCPTools(server *mcp.Server, app core.App, surface mcpToolSurface) 
 	registerMCPCommentEditTools(server, app)
 	registerMCPFileTools(server, app, readOnly)
 	registerMCPFileDownloadURLsTool(server, app, readOnly)
+	registerMCPFileContentTool(server, app, readOnly)
 	if surface == mcpToolSurfaceNative {
 		registerMCPFileVersionTools(server, app, readOnly)
 		registerMCPNotionMigrationTools(server, app, readOnly)
@@ -189,10 +191,11 @@ func selectMCPWorkspace(
 	if workspaceID == "" {
 		workspaceID = teamspaceID
 	}
-	// One named nowhere is the connection's one workspace; where it reaches
-	// several, the call names one (connection_person_rights.go).
-	if workspaceID == "" && input.AllowImplicit && len(authority.WorkspaceIDs) == 1 {
-		workspaceID = authority.WorkspaceIDs[0]
+	// One named nowhere is the connection's one workspace, page plugins'
+	// aside; where it reaches several, the call names one
+	// (connection_person_rights.go).
+	if own := authority.ownWorkspaceIDs(); workspaceID == "" && input.AllowImplicit && len(own) == 1 {
+		workspaceID = own[0]
 	}
 	if workspaceID == "" {
 		return workspaceAuthorization{}, mcpWorkspaceNeeded(authority, "")
@@ -235,6 +238,9 @@ func selectMCPWorkspace(
 	}
 	if err != nil {
 		if isPermissionDenied(err) {
+			if moved := mcpWorkspaceMoved(app, authority.PrincipalID, workspaceID); moved != nil {
+				return workspaceAuthorization{}, moved
+			}
 			return workspaceAuthorization{}, mcpDenied("this account doesn't have the access this needs in that workspace")
 		}
 		return workspaceAuthorization{}, failedBecause(errMCPToolFailed, err)

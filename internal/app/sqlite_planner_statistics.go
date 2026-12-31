@@ -9,7 +9,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	sqlite3 "modernc.org/sqlite/lib"
 
-	"leafen.org/leafen/internal/datafiles"
+	"leafen.org/leafen/internal/keptroom"
 )
 
 // The data database keeps no planner statistics, so SQLite picks the same
@@ -61,10 +61,10 @@ func registerSQLitePlannerStatistics(pb core.App) {
 // did, which held the write lock while it waited for readers to leave the log:
 // ten seconds each night with a continuous replica, whose reader never leaves.
 // Someone in the log now is asked again a little later, nobody's write waiting
-// meanwhile (datafiles.EmptyLog).
+// meanwhile (keptroom.EmptyLog).
 func emptyLogAtNight(ctx context.Context, app core.App, name string) {
 	for range emptyLogTries {
-		emptied, err := datafiles.EmptyLog(ctx, filepath.Join(app.DataDir(), name))
+		emptied, err := keptroom.EmptyLog(ctx, filepath.Join(app.DataDir(), name))
 		if err != nil && !isSQLiteBaseCode(err, sqlite3.SQLITE_BUSY) {
 			app.Logger().Warn("Failed to empty a database's log at night", slog.String("database", name), slog.String("error", err.Error()))
 			return

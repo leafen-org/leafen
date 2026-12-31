@@ -359,6 +359,11 @@ func notionImportNotWholeGroups(
 	places := notionImportIssuePlacesOf(issues)
 	said := func(item notionImportNotWhole, found *notionImportIssuePlaces, group *notionMigrationReportGroup) {
 		for _, place := range found.Items {
+			// Those closed to some who read the report are their page alone.
+			if place.Shut {
+				group.point(place.PageID, place.Count, text["untitledPage"])
+				continue
+			}
 			// A template the run hasn't made yet is said by its name; one made is
 			// a mention of its page, which the report says as the template
 			// (notion_migration_report_template_mentions.go).

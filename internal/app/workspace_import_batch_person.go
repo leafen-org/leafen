@@ -58,7 +58,11 @@ func authorizeWorkspaceImportBatchPerson(event *core.RequestEvent, stage string)
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	// A batch of theirs into a database is judged by the database, as
 	// following it is (authorizeWorkspaceImportJob).
-	err := authorizeWorkspaceImportJob(event.App, user.Id, workspaceID, strings.TrimSpace(event.Request.PathValue("jobId")))
+	judge := authorizeWorkspaceImportJob
+	if event.Request.Method == http.MethodGet {
+		judge = authorizeWorkspaceImportReading
+	}
+	err := judge(event.App, user.Id, workspaceID, strings.TrimSpace(event.Request.PathValue("jobId")))
 	if err != nil {
 		return nil, "", false, workspaceImportBatchPersonRefused(event, err, stage)
 	}

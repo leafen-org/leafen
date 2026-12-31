@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"strings"
 )
@@ -139,7 +138,8 @@ var workspaceImportArchiveActionFields = map[string]bool{"buttonActionDocument":
 // action (action) is such a link too: the database, properties, view, rows
 // and page it works on may be outside a page's archive, which keeps them as
 // they were, as page duplication does (page_duplication_references.go), so
-// that the button works on them again where they are.
+// that the button works on them again where they are — but for one that came
+// from elsewhere (pages_bring_in_outside.go).
 func rewriteWorkspaceImportArchiveNode(db *sql.DB, field string, value any, richText, action bool) (any, error) {
 	kinds := map[string]string{
 		"customEmojiId":           workspaceExportItemCustomEmoji,
@@ -177,8 +177,11 @@ func rewriteWorkspaceImportArchiveNode(db *sql.DB, field string, value any, rich
 		if richText && workspaceImportArchiveRichTextKinds[field] != nil {
 			return workspaceImportArchiveMentionReference(db, field, typed)
 		}
+		if richText && field == "link" {
+			return workspaceImportArchivePageLink(db, typed)
+		}
 		if links := workspaceImportArchiveLinkKinds[field]; links != nil && typed != "" {
-			return workspaceImportArchiveHeldReference(db, links, typed)
+			return workspaceImportArchiveActionReference(db, links, typed, action)
 		}
 		// A two-way relation names its other side, which the archive carries
 		// with it; one whose other side is gone comes back one-way. A rollup
@@ -202,7 +205,7 @@ func rewriteWorkspaceImportArchiveNode(db *sql.DB, field string, value any, rich
 				return target, nil
 			}
 			if action {
-				return workspaceImportArchiveHeldReference(db, []string{workspaceExportItemDataSource}, typed)
+				return workspaceImportArchiveActionReference(db, []string{workspaceExportItemDataSource}, typed, true)
 			}
 			return workspaceImportArchiveReference(db, typed, workspaceExportItemDataSource)
 		}
@@ -253,11 +256,14 @@ func rewriteWorkspaceImportArchiveNode(db *sql.DB, field string, value any, rich
 			if richText || field == "" || field == "text" {
 				return typed, nil
 			}
-			target, _, err := workspaceImportArchiveNamed(db, field, typed)
+			target, found, err := workspaceImportArchiveNamed(db, field, typed)
+			if err == nil && !found && action && broughtActsOn[field] {
+				return broughtOutsideName(db, typed, true)
+			}
 			return target, err
 		}
 		if action {
-			return workspaceImportArchiveHeldReference(db, []string{kind}, typed)
+			return workspaceImportArchiveActionReference(db, []string{kind}, typed, true)
 		}
 		return workspaceImportArchiveReference(db, typed, kind)
 	case []any:
@@ -317,6 +323,7 @@ var workspaceImportArchiveRichTextKinds = map[string][]string{
 	"databaseId":    {workspaceExportItemBlock, workspaceExportItemRowPageBlock},
 	"customEmojiId": {workspaceExportItemCustomEmoji},
 	"commentId":     {workspaceExportItemComment},
+	"blockId":       {workspaceExportItemBlock, workspaceExportItemRowPageBlock},
 }
 
 // workspaceImportArchiveLinkKinds are the links a block makes, to a page,
@@ -337,18 +344,7 @@ var workspaceImportArchiveLinkKinds = map[string][]string{
 func workspaceImportArchiveHeldReference(
 	db workspaceImportArchiveQueryer, kinds []string, sourceID string,
 ) (string, error) {
-	for _, kind := range kinds {
-		var targetID string
-		err := db.QueryRow(`SELECT target_id FROM mappings WHERE source_id = ? AND kind = ?`, sourceID, kind).Scan(&targetID)
-		if errors.Is(err, sql.ErrNoRows) {
-			continue
-		}
-		if err != nil {
-			return "", workspaceImportStorageError(err)
-		}
-		return targetID, nil
-	}
-	return sourceID, nil
+	return workspaceImportArchiveActionReference(db, kinds, sourceID, false)
 }
 
 func workspaceImportArchiveFileReference(db *sql.DB, sourceID string) (string, error) {
@@ -446,7 +442,8 @@ func workspaceImportArchiveOperationCountFromCounts(counts map[string]int) int {
 		counts[workspaceExportItemCustomEmoji] +
 		counts[workspaceExportItemRowPageBlock]*2 +
 		counts[workspaceExportItemRowBlockTrash] +
-		counts[workspaceExportItemDatabaseAutomation]
+		counts[workspaceExportItemDatabaseAutomation] +
+		counts[broughtHeldKind]
 }
 
 // workspaceImportArchiveKindCount is how many entities of a kind the

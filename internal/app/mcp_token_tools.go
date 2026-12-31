@@ -46,7 +46,7 @@ var mcpTaskTools = map[string]bool{
 // reading tools; Leafen's own come after Notion's in their group, by name.
 var mcpNotionToolOrder = []string{
 	"notion-search", "notion-ai-search", "notion-fetch", "notion-get-self", "notion-get-tool-access",
-	"notion-download-attachment", "notion-get-file-download-urls", "notion-query-data-sources",
+	"notion-download-attachment", "notion-get-file-content", "notion-get-file-download-urls", "notion-query-data-sources",
 	"notion-query-multiple-data-sources", "notion-get-teams",
 	"notion-update-page", "notion-convert-page-to-skill", "notion-update-data-source", "notion-create-view",
 	"notion-update-view", "notion-move-pages",
@@ -190,13 +190,26 @@ var mcpPageScopedTools = map[string]bool{
 	"notion-complete-mcp-setup": true,
 }
 
+// mcpToolClosedToPages says whether a tool is closed to a token held to
+// pages: its page shows it so, and counts only the tools left (2026-12-30:
+// one held to a page said all 93 were on, its agent given 14).
+func mcpToolClosedToPages(narrowing connectionNarrowing, name string) bool {
+	return narrowing.PagesNarrowed && !mcpPageScopedTools[name]
+}
+
 // mcpToolClosed says why a token can't use a tool, or "" when it can.
 func mcpToolClosed(authority mcpAuthority, name string) string {
-	if slices.Contains(authority.DisabledTools, name) {
-		return "this token's page has " + name + " turned off"
+	for _, turned := range []string{name, mcpFormerTools[name]} {
+		if turned != "" && slices.Contains(authority.DisabledTools, turned) {
+			return "this token's page has " + turned + " turned off"
+		}
 	}
-	if authority.PagesNarrowed && !mcpPageScopedTools[name] {
-		return "this token reaches only the pages chosen on its page, and " + name + " can't be held to them"
+	if mcpToolClosedToPages(authority.connectionNarrowing, name) {
+		closed := "this token reaches only the pages chosen on its page, and " + name + " can't be held to them"
+		if name == "notion-delete-pages" || name == "notion-restore-pages" {
+			closed += "; leafen_update_page with command trash or restore, at Leafen's own MCP address, takes one page under them by its ID"
+		}
+		return closed
 	}
 	return ""
 }

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { isNewSprintName } from "@/lib/sprintRows";
 import { afterNextPaint } from "@/lib/afterPress";
+import { takesHeld } from "@/lib/heldFocus";
 import { onceHeldRests } from "@/lib/heldInPlace";
 import { holdingTyping } from "@/lib/pageTitleFocus";
 import { selectNativeTiptapElement } from "../editor/nativeTiptapFocus";
@@ -33,7 +34,7 @@ export function useCreatedTableRowFocus(root: RefObject<HTMLDivElement | null>, 
     // getSelection in its text at offset 1 — a letter typed at once, before
     // the title took the focus here, lands there too. The page is worked out
     // once for the woken title and its focus together.
-    afterNextPaint(() => onceHeldRests(() => titleOf() ?? null, () => {
+    takesHeld(titleOf, () => onceHeldRests(() => titleOf() ?? null, () => {
       intent.scheduled = false;
       const field = titleOf();
       if (pending.current !== intent || signal.aborted || !field?.isConnected) return;
@@ -44,7 +45,7 @@ export function useCreatedTableRowFocus(root: RefObject<HTMLDivElement | null>, 
       // A title not shown (its group folded, its view hidden) takes no focus:
       // the row drawn again tries again.
       if (live.contains(document.activeElement)) intent.cancel();
-    }, rowId));
+    }, rowId), afterNextPaint);
   });
   useLayoutEffect(() => () => pending.current?.cancel(), [signal]);
   return () => {

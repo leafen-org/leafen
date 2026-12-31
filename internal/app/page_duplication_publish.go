@@ -11,7 +11,8 @@ import (
 // publishPageDuplicationTargets publishes a window of copied pages: marked
 // for search, the copy's top placed where it goes, their task features
 // copied, followed by whoever copied the pages they made
-// (page_duplication_follow.go), and marked published.
+// (page_duplication_follow.go), named as made through the connection that
+// asked for the copy, and marked published.
 func publishPageDuplicationTargets(
 	app core.App,
 	job storedPageDuplicationJob,
@@ -56,6 +57,11 @@ func publishPageDuplicationTargets(
 	}
 	if err := followCopiedPageComments(app, job, items); err != nil {
 		return false, err
+	}
+	for _, item := range items {
+		if err := nameCopiedPageMaking(app, item.TargetPageID); err != nil {
+			return false, err
+		}
 	}
 	params, placeholders := pageDuplicationIDParams("sourcePage", sourceIDs)
 	params["jobId"] = job.ID

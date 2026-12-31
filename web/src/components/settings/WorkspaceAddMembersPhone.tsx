@@ -35,7 +35,7 @@ export type AddMembersTouchSuggestion = {
  * the invitation.
  */
 export function WorkspaceAddMembersTouch({
-  wide, dialogRef, titleId, listId, zIndex, request, busy, loading, view, onView, field, suggestions, activeKey, onPick, unfound, search,
+  wide, dialogRef, titleId, listId, zIndex, request, busy, waiting, view, onView, field, suggestions, activeKey, onPick, unfound, search,
   error, errorId, nameInvitations, role, onCancel, onSend,
 }: {
   /** A touch screen wider than a phone: the window in the screen's middle. */
@@ -46,7 +46,8 @@ export function WorkspaceAddMembersTouch({
   zIndex: CSSProperties["zIndex"];
   request: boolean;
   busy: boolean;
-  loading: boolean;
+  /** Nothing to send yet: no one chosen and nothing typed, or the people here still on their way. */
+  waiting: boolean;
   view: "email" | "name";
   onView(view: "email" | "name"): void;
   /** The search with its chips. */
@@ -89,10 +90,10 @@ export function WorkspaceAddMembersTouch({
           <div className={phoneCss.head}>
             <button type="button" className={phoneCss.headButton} disabled={busy} onClick={onCancel}>{t("common:actions.cancel")}</button>
             <h2 id={titleId} className={phoneCss.title}>{t(request ? "memberRequestTitle" : "memberPhoneAdd")}</h2>
-            <button type="button" className={`${phoneCss.headButton} ${phoneCss.headEnd}`} disabled={busy || loading} data-add-members-send
+            <button type="button" className={`${phoneCss.headButton} ${phoneCss.headEnd}`} disabled={busy || waiting} data-add-members-send
               onClick={onSend}>{t(request ? "memberPhoneRequestSend" : "memberPhoneInvite")}</button>
           </div>
-          <div className={phoneCss.search}>{field}</div>
+          {field}
           {request ? null : <div className={phoneCss.part}>
             <span className={phoneCss.label}>{t("memberPhoneLevel")}</span>
             {role}

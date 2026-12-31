@@ -2,6 +2,7 @@
   "main": {
     "failed": "This app didn’t open.",
     "opening": "Opening…",
+    "readying": "Getting this app ready…",
     "again": "Try again",
     "unreachable": "Leafen didn’t answer.",
     "app_not_found": "No app is installed at this address.",
@@ -29,7 +30,13 @@
     "outAnyone": "What goes out: this app can send what it sees here anywhere on the internet.",
     "outSome": "What goes out: this app can send what it sees here to places your administrator allowed.",
     "outPlaces": "What goes out: this app can send what it sees here to these places.",
-    "outNone": "What goes out: nothing. This app doesn’t send what it sees here out of the server.",
+    "outEmails": "People’s emails: this app can have Leafen send the email addresses of people here to these places, and never sees them itself.",
+    "outEmailsSet": "a place your administrator set",
+    "outNone": "What goes out: on its own, this app sends nothing it sees here out of the server.",
+    "standsOpen": "What it writes where a place is open to people outside already ({places}) can be seen there, and a link it writes opens as someone presses it.",
+    "standsPages": "pages published to the web",
+    "standsDrive": "files and folders open by their link",
+    "standsMessenger": "channels guests or other organizations are in, or joined to Slack",
     "button": "What it may do",
     "notices": "Notify me",
     "location": "Let it know where I am",
@@ -100,8 +107,10 @@
   "address": {
     "title": "{app}: add an address",
     "lead": "This goes in the list “{name}”. The app does only what you check there, and can see the name and the address.",
+    "filled": "{app} filled this in. Check it, and change what isn’t right before you add it.",
     "name": "Name",
     "address": "Address",
+    "goes": "Connects to",
     "hint": "With a path, the app connects only under it. To check a port alone, enter a host and port, such as nas.example.com:22.",
     "label": "What the app may do",
     "read": "Read",
@@ -199,6 +208,18 @@
     "replace": "Switch",
     "keep": "Keep {was}"
   },
+  "server": {
+    "moved": "This server’s data moved to another server. Changes made here aren’t kept.",
+    "movedNoAddress": "This server’s data moved to another server. Changes made here aren’t kept. Open Leafen at the address of the server that took the data over.",
+    "openMoved": "Open the new server",
+    "paused": "This server can’t reach its backup location right now, and its standby may take over, so it isn’t accepting changes until it can.",
+    "handingOver": "This server is switching to its standby right now, so it isn’t accepting changes.",
+    "standby": "This is a standby server: it follows another server and takes no changes of its own, as its data, accounts and administrators included, is replaced when it takes over.",
+    "standbyOf": "This is the standby server of {address}: it takes no changes of its own, as its data, accounts and administrators included, is replaced by that server’s when it takes over.",
+    "openPrimary": "Open the primary",
+    "another": "Another Leafen server is at this address now. Your login and anything not saved yet stay on this device, and everything continues automatically once your server is back.",
+    "anotherGo": "Use this server"
+  },
   "guest": {
     "busy": "Too many people are here right now. Try again in a minute.",
     "gone": "This link can’t be used any more. Ask whoever sent it for a new one.",
@@ -207,14 +228,22 @@
     "unreachable": "Leafen didn’t answer. Try again in a moment.",
     "logIn": "Log in",
     "closed": "No one can come in by this link right now.",
+    "notOnSite": "This can’t be opened on this website right now.",
     "host": "The app “{app}” on the server {server}.",
     "hostUnnamed": "The app “{app}” on this server.",
-    "contact": "Questions:"
+    "contact": "Questions:",
+    "moved": "This page has moved to a new address.",
+    "openMoved": "Open at the new address",
+    "movedNoAddress": "This page has moved to a new address. Ask whoever sent you this link for the new one.",
+    "movedLink": "This page has moved to a new address. Open the link you were sent again.",
+    "notNow": "This can’t be opened here right now. Try again in a while."
   },
   "guests": {
     "letTitle": "Allow invite links in {app}?",
     "letBody": "Everyone who uses {app} can then make an invite link that lets someone without an account into one of its rooms for a while. Whoever comes by the link reaches that room alone, and none of Leafen’s data.",
     "letBack": "You can turn it off any time: open this app in Server admin → Apps.",
+    "asksAgain": "Allowing it asks {people} people again whether to allow an app. Until each answers, it does nothing for them at a set time or when a database changes.",
+    "asksAgainOne": "Allowing it asks 1 person again whether to allow an app. Until they answer, it does nothing for them at a set time or when a database changes.",
     "let": "Allow and make the link",
     "askTitle": "Ask an administrator for invite links?",
     "askBody": "{app} can make invite links once this server’s administrator allows it.",
@@ -241,6 +270,10 @@
     "body": "Your browser didn’t let the app copy this. Copy it here.",
     "copy": "Copy"
   },
+  "shut": {
+    "line": "Not turned on for this app by the server’s administrator:",
+    "close": "Close"
+  },
   "needs": {
     "title": "{app} needs {other}",
     "not_approved": "The server’s administrator hasn’t let {app} use {other}.",
@@ -251,6 +284,8 @@
     "what": "What it was about to do there: {action}",
     "let": "Allow",
     "letBody": "{app} can then use {other}, for each person who allows it themselves.",
+    "asksAgain": "Allowing it asks {people} people again whether to allow an app. Until each answers, it does nothing for them at a set time or when a database changes.",
+    "asksAgainOne": "Allowing it asks 1 person again whether to allow an app. Until they answer, it does nothing for them at a set time or when a database changes.",
     "manage": "Open Server admin → Apps",
     "ask": "Ask the administrator",
     "askBack": "You’ll get a notification when they answer.",
@@ -275,8 +310,10 @@
     "not_declared": "This version of {app} doesn’t use it.",
     "not_approved": "The server’s administrator hasn’t turned it on.",
     "not_set": "The server’s administrator hasn’t set up what it needs yet.",
+    "other_server": "Another server may have this data too, so this is on hold until the server’s administrator decides.",
     "guests": "This can’t be used without an account.",
     "link_room": "Your invite link lets you into its own room alone.",
+    "embedded": "This can’t be used where the app is shown on another website.",
     "by_upload": "An app’s screen can’t turn on the camera or the microphone. Photos and videos are taken as you upload them.",
     "no_camera": "An app’s screen can’t turn on the camera or the microphone.",
     "location_declined": "You chose not to let this app know where you are. You can change that in What it may do, in the menu of the app’s icon on the start screen.",
@@ -290,6 +327,8 @@
     "other": "It can’t be used now.",
     "open": "Turn on",
     "wide": "Once it’s on, what people write in {app} can go anywhere outside Leafen, and what went out can’t be taken back.",
+    "asksAgain": "Turning it on asks {people} people again whether to allow an app. Until each answers, it does nothing for them at a set time or when a database changes.",
+    "asksAgainOne": "Turning it on asks 1 person again whether to allow an app. Until they answer, it does nothing for them at a set time or when a database changes.",
     "openMail": "Open Server admin → Email delivery",
     "wants": "Not set yet: {names}",
     "serviceOff": "{service} is turned off on this server.",
@@ -305,12 +344,15 @@
     "openManage": "Open the app’s management",
     "endpointsShut": "Endpoints not opened yet: {names}",
     "endpoint": "{name}: once open, it answers anyone, with no login. It is up to {app} to check who comes.",
+    "endpointImages": "Its images may show on other websites too.",
+    "endpointFrames": "Its pages show other websites inside them.",
     "endpointShort": "It also gets the short address {address}.",
     "endpointOpen": "Open to anyone"
   },
   "parts": {
     "files": "App files",
     "units": "The drive’s departments",
+    "people.byEmail": "Finding people by email",
     "plugins": "Code others wrote",
     "jobs": "Work done later",
     "notices": "Notices",
@@ -321,6 +363,7 @@
     "network.hooks": "Sending to webhooks",
     "network.outside": "Opening external pages",
     "network.relay": "External services",
+    "network.emails": "Sending people’s emails out",
     "network.sockets": "External services",
     "network.direct": "External services",
     "network.oauth": "External accounts",
@@ -333,6 +376,9 @@
     "guests.actions": "People without an account",
     "guests.files": "Files from people without an account",
     "uses.pages": "Pages",
+    "uses.pages.change": "Changing pages",
+    "tables": "Its tables in the pages",
+    "events": "Hearing of changes in its tables",
     "uses.messenger": "Messenger",
     "uses.drive": "Drive",
     "uses.apps": "Other apps",
@@ -355,6 +401,7 @@
   "pick": {
     "title": "{app}: choose people",
     "titleOne": "{app}: choose a person",
+    "asks": "In {app}’s words",
     "upTo": "You can choose up to {count}. Only the people you choose are told to the app.",
     "find": "Name or email address",
     "reading": "Looking…",
@@ -369,6 +416,11 @@
     "remove": "Remove {name}",
     "cancel": "Cancel",
     "failed": "The people couldn’t be read."
+  },
+  "share": {
+    "title": "Share by link",
+    "close": "Close",
+    "failed": "This couldn’t be opened. Check your connection and try again."
   },
   "manage": {
     "title": "{app}: manage",
@@ -592,12 +644,15 @@
     "file_kept": "This file can’t be copied, or the folder doesn’t take it.",
     "guest_link_closed": "No one can come in by this link right now.",
     "guest_link_needed": "You can do this only by a link you were sent.",
+    "embedded": "You can’t log in where the app is shown on another website.",
     "not_pressed": "This runs only after you press for it.",
     "too_many_files": "You chose more files than can be chosen at once.",
     "guest_files_full": "No more files can be put in this app right now.",
     "guest_files_closed": "No files can be put in this app right now.",
     "guest_no_files": "This app takes no files from people without an account.",
     "oauth_closed": "The login was closed before it was done.",
-    "too_many_accounts": "You have as many accounts here as this app can have. Disconnect one first."
+    "too_many_accounts": "You have as many accounts here as this app can have. Disconnect one first.",
+    "server_moved": "The server has moved to a new address, so nothing is saved here.",
+    "server_paused": "Nothing can be saved on this server right now."
   }
 }

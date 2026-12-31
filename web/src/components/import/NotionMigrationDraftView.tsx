@@ -5,6 +5,7 @@ import { notionImportStopLabel, notionMigrationRunProgress, notionMigrationTally
 import { countText } from "@/lib/i18n";
 import { jobCancelLateText, notionImportCancelState } from "@/lib/jobCancelLate";
 import { bundleSourceWord } from "@/lib/bundleSourceWords";
+import { moveSourceName } from "@/lib/moveSourceName";
 
 import { pageHref } from "../../lib/navigation";
 import { usePageNames } from "@/lib/pageNames";
@@ -19,7 +20,9 @@ import { NotionFailureLine } from "./NotionFailureLine";
 import { NotionImportBlockIssues } from "./NotionImportBlockIssues";
 import { NotionImportNotGiven, NotionMigrationNotGiven, notionMigrationNotGiven } from "./NotionImportNotGiven";
 import { NotionMigrationFormatsLeft } from "./NotionMigrationFormatsLeft";
+import { MigrationOverwritten } from "./MigrationOverwritten";
 import { NotionMigrationMoved } from "./NotionMigrationMoved";
+import { NotionMigrationRenamed } from "./NotionMigrationRenamed";
 import { NotionMigrationOmittedFiles } from "./NotionMigrationOmittedFiles";
 import { NotionMigrationStopLines } from "./NotionMigrationStopLines";
 import { NotionMigrationAgendaList, NotionMigrationPlanProblems, notionMigrationPlanProblems, NotionMigrationPlanView, useNotionMigrationPlanChangeList } from "./NotionMigrationPlanView";
@@ -75,7 +78,7 @@ export function NotionMigrationDraftView({ draft, agent = false, session, worksp
   const privatePlace = takesPrivatePages(productPages?.workspaces?.find(({ id }) => id === workspaceId));
   if (!migration) return null;
   // Another tool's bundle says its tool where Notion's says Notion.
-  const tool = migration.source ?? "";
+  const tool = moveSourceName(migration);
   const scanning = tool ? t("importDialog:tools.scanning", { name: tool }) : t("importDialog:migration.scanning");
 
   if (migration.status === "failed") {
@@ -156,8 +159,8 @@ export function NotionMigrationDraftView({ draft, agent = false, session, worksp
     const place = destination ? pages.find((page) => page.id === destination) : null;
     // A saved draft with problems can't run; they are said over the plan.
     const problems = notionMigrationPlanProblems(plan, draft.place);
-    // A saved plan's check keeps what it brings.
-    const agenda = plan.plan ? plan.check?.agenda ?? summary.issues : summary.issues;
+    // What the plan, or the draft until there is one, brings but not as it is.
+    const agenda = plan.check?.agenda ?? summary.issues;
     const notGiven = notionMigrationNotGiven(agenda);
     return (
       <div className={styles.jobPanel} data-notion-migration-state="draft">
@@ -199,7 +202,7 @@ export function NotionMigrationDraftView({ draft, agent = false, session, worksp
         {agenda.length > notGiven.length ? (
           <div className={styles.omissionNotice} data-notion-migration-agenda>
             <strong>{t("importDialog:migration.cantMove")}</strong>
-            <NotionMigrationAgendaList issues={agenda.filter((issue) => !notGiven.includes(issue))} />
+            <NotionMigrationAgendaList source={tool} issues={agenda.filter((issue) => !notGiven.includes(issue))} />
           </div>
         ) : null}
         <NotionMigrationPlanProblems agent={false} problems={problems} summary={summary} />
@@ -282,6 +285,8 @@ export function NotionMigrationDraftView({ draft, agent = false, session, worksp
       {done ? <ImportEnded ended={migration.ended} tool={tool} /> : null}
       {/* A run again says what it made new, changed and left as it was. */}
       {done && notionMigrationTallyAgain(report.tally) ? <small data-notion-migration-tally>{notionMigrationTallyText(t, report.tally)}</small> : null}
+      {done ? <MigrationOverwritten report={report} /> : null}
+      {done ? <NotionMigrationRenamed report={report} /> : null}
       {done && report.commentsUnavailable && !tool ? <p>{t("importDialog:migration.commentsUnavailable")}</p> : null}
       {done && !report.commentsUnavailable && report.commentsUnreadable > 0 ? (
         <p data-notion-migration-comments-unreadable>{t("importDialog:migration.commentsUnreadable", { count: report.commentsUnreadable })}</p>

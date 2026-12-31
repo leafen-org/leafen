@@ -45,6 +45,8 @@ type readSnapshotApp struct {
 	// The public identities it names that weren't stored yet, stored once
 	// it ends (notionDeferredIdentities).
 	identities *notionDeferredIdentities
+	// It reads pages whose blocks are being moved, as they stand (block_move_reading.go).
+	underBlockMove bool
 }
 
 func (app *readSnapshotApp) DB() dbx.Builder              { return app.tx }
@@ -108,7 +110,7 @@ func closeReadSnapshotPool(app core.App) func(context.Context) error {
 func runReadSnapshot(ctx context.Context, app core.App, fn func(core.App) error) error {
 	db, ok := app.Store().Get(readSnapshotPoolStoreKey).(*dbx.DB)
 	if !ok || db == nil || app.IsTransactional() {
-		return app.RunInTransaction(fn)
+		return readInTransaction(app, fn)
 	}
 	identities := newNotionDeferredIdentities()
 	if err := readInSnapshot(ctx, app, db, identities, fn); err != nil {

@@ -37,8 +37,8 @@ func mcpNamedTools(app core.App) mcp.Middleware {
 				return mcpOperationsWithTools(ctx, next, call)
 			}
 			if isCall && call.Params != nil && call.Params.Name == "leafen_call" {
-				if tool, arguments, named := mcpCallNamedTool(call.Params.Arguments); named {
-					return mcpRunNamedTool(ctx, next, call, tool, arguments)
+				if tool, arguments, confirmation, named := mcpCallNamedTool(call.Params.Arguments); named {
+					return mcpRunNamedTool(context.WithValue(ctx, mcpPassedYesKey{}, confirmation), next, call, tool, arguments)
 				}
 				// An operation given by a name that no operation has may be
 				// a tool's: the connection's tools are listed to say so
@@ -53,19 +53,20 @@ func mcpNamedTools(app core.App) mcp.Middleware {
 }
 
 // mcpCallNamedTool reads a leafen_call that names a tool rather than an
-// operation.
-func mcpCallNamedTool(raw json.RawMessage) (string, json.RawMessage, bool) {
+// operation, with its person's yes where it passes one on.
+func mcpCallNamedTool(raw json.RawMessage) (string, json.RawMessage, string, bool) {
 	var input struct {
-		Tool      string          `json:"tool"`
-		Arguments json.RawMessage `json:"arguments"`
+		Tool         string          `json:"tool"`
+		Arguments    json.RawMessage `json:"arguments"`
+		Confirmation string          `json:"confirmation"`
 	}
 	if json.Unmarshal(raw, &input) != nil || strings.TrimSpace(input.Tool) == "" {
-		return "", nil, false
+		return "", nil, "", false
 	}
 	if len(input.Arguments) == 0 || string(input.Arguments) == "null" {
 		input.Arguments = json.RawMessage(`{}`)
 	}
-	return strings.TrimSpace(input.Tool), input.Arguments, true
+	return strings.TrimSpace(input.Tool), input.Arguments, input.Confirmation, true
 }
 
 // mcpRunNamedTool runs the tool a leafen_call names as that tool, and gives

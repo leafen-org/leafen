@@ -247,7 +247,18 @@ export function playHeldTyping(pieces: readonly HeldPiece[]) {
   // lines, the new comment's box taking the caret as the machine was busy —
   // its first letter went into the box and the rest followed the click into a
   // new line at the page's end).
-  const playRest = () => { while (queue.length) run(queue.shift()!); };
+  // Letters one after another go into a field in one step: nothing there answers a letter alone, and each of them drawn
+  // on its own within this one turn, with no turn between for what a drawing leaves for later, ends in React's refusal
+  // of a screen drawn over and over (#185: a board's new card named with some thirty letters).
+  const playRest = () => {
+    while (queue.length) {
+      const step = queue.shift()!, focus = document.activeElement;
+      let text = step.text;
+      if (text === undefined || !(focus instanceof HTMLInputElement || focus instanceof HTMLTextAreaElement)) { run(step); continue; }
+      while (queue[0]?.text !== undefined) text += queue.shift()!.text;
+      run(letter(text));
+    }
+  };
   const pressed = (press: PointerEvent) => { if (press.isTrusted) playRest(); };
   playingRest = playRest;
   document.addEventListener("keydown", behind, true);

@@ -141,9 +141,34 @@
   cursor: pointer;
 }
 
+/* Why the page's app doesn't open to them, where its button would be. */
+.appDoor {
+  margin-top: 12px;
+  line-height: 20px;
+}
+
 .request:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+/* The way back, under the request and as wide, with its edge alone. */
+.leave {
+  width: min(232px, 100%);
+  height: 32px;
+  margin-top: 6px;
+  border: 1px solid var(--button-outline);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.leave:hover {
+  background: var(--bg-hover);
 }
 
 /* The sent card's way back is as wide as its words. */

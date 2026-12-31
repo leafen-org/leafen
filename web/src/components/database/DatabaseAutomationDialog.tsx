@@ -6,7 +6,7 @@ import { writeUncertainMark } from "@/lib/settingsErrors";
 import { useEffect, useRef, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, LockIcon, X } from "@/icons/leafen";
+import { ChevronDown, LockIcon, RoundCloseIcon } from "@/icons/leafen";
 import type { DatabaseAutomationScope } from "@/databaseAutomationWire.generated";
 import type { AutomationAction, DbProperty, DbView, Page } from "@/lib/types";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
@@ -122,7 +122,7 @@ export function DatabaseAutomationDialog({ isNew, changed, readOnly, pageId = ""
         aria-label={t(isNew ? "databaseView:automationCreate" : "databaseView:automationEditTitle")}
         style={layer.zIndex === undefined ? undefined : { zIndex: layer.zIndex }} data-automation-dialog onKeyDown={layer.onKeyDown}>
         <button type="button" className={styles.close} aria-label={t("databaseView:closeAutomations")} onClick={onClose}>
-          <X size="tiny" aria-hidden="true" />
+          <RoundCloseIcon size="tiny" aria-hidden="true" />
         </button>
         <header className={styles.head}>
           <input className={styles.name} value={shownName} maxLength={100} readOnly={readOnly} autoFocus={isNew && fieldFocusOnOpen()}

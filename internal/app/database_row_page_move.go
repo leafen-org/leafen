@@ -135,18 +135,23 @@ func loadDatabaseRowPageProperties(
 	authority databaseRowPageAuthority,
 	pageID, dataSourceID string,
 ) ([]databaseRowPageProperty, error) {
+	params := dbx.Params{
+		"ownerId": authority.OwnerID, "workspaceId": authority.WorkspaceID,
+		"pageId": pageID, "dataSourceId": dataSourceID,
+	}
+	pages, err := databasePartPagesSQL(app, params, "pageId")
+	if err != nil {
+		return nil, err
+	}
 	properties := []databaseRowPageProperty{}
-	err := app.DB().NewQuery(`
+	err = app.DB().NewQuery(`
 		SELECT [[id]], [[type]], [[name]], [[config]], [[position]]
 		FROM {{leafen_database_properties}}
 		WHERE [[owner]]={:ownerId} AND [[workspace_id]]={:workspaceId}
-			AND [[page_id]]={:pageId} AND [[data_source_id]]={:dataSourceId}
+			AND [[page_id]] IN (` + pages + `) AND [[data_source_id]]={:dataSourceId}
 			AND ` + databasePropertyNotTrashedSQL("[[id]]") + `
 		ORDER BY [[position]], [[id]]
-	`).Bind(dbx.Params{
-		"ownerId": authority.OwnerID, "workspaceId": authority.WorkspaceID,
-		"pageId": pageID, "dataSourceId": dataSourceID,
-	}).All(&properties)
+	`).Bind(params).All(&properties)
 	return properties, err
 }
 
@@ -235,7 +240,7 @@ func planDatabaseRowPageMoveValues(
 	if err != nil {
 		return result, err
 	}
-	stored, err := loadGraphRowValues(app, authority.OwnerID, authority.ContainerPageID, rowIDs)
+	stored, err := loadGraphRowValuesAhead(app, authority.OwnerID, authority.ContainerPageID, rowIDs)
 	if err != nil {
 		return result, err
 	}

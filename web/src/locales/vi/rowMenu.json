@@ -69,7 +69,16 @@
     "moveTeamspace": "Để di chuyển trang này, cần có quyền chỉnh sửa không gian nhóm của trang.",
     "moveSome": "Một số trang cần quyền cao hơn để di chuyển: {{names}}",
     "moveSomeMore_other": "Một số trang cần quyền cao hơn để di chuyển: {{names}} và {{count}} mục khác",
-    "trash": "Để chuyển trang này vào Thùng rác, bạn cần quyền chỉnh sửa trang cha của trang này."
+    "locked": "Mục này đang bị khóa. Trước tiên, hãy mở mục rồi mở khóa từ “Đã khóa” ở trên cùng.",
+    "lockedAbove": "Trang cha đang bị khóa. Trước tiên, hãy mở trang đó rồi mở khóa từ “Đã khóa” ở trên cùng.",
+    "lockedSome": "Một số trang cần được mở khóa trước: {{names}}",
+    "lockedSomeMore_other": "Một số trang cần được mở khóa trước: {{names}} và {{count}} mục khác",
+    "trash": "Để chuyển trang này vào Thùng rác, bạn cần quyền chỉnh sửa trang cha của trang này.",
+    "trashTeamspace": "Để chuyển trang này vào Thùng rác, cần có quyền chỉnh sửa không gian nhóm của trang.",
+    "trashSome": "Một số trang cần quyền cao hơn để chuyển vào Thùng rác: {{names}}",
+    "trashSomeMore_other": "Một số trang cần quyền cao hơn để chuyển vào Thùng rác: {{names}} và {{count}} mục khác",
+    "editPage": "Bạn không có quyền chỉnh sửa trang này.",
+    "editSomePage": "Một trong số này là trang bạn không có quyền chỉnh sửa."
   },
   "customize": {
     "pageComments": "Thảo luận trang",
@@ -92,6 +101,8 @@
     "cannotEdit": "Trang này bị hạn chế nên bạn không thể chỉnh sửa."
   },
   "toast": {
+    "subscribedAllUpdates": "Đã đăng ký nhận mọi cập nhật",
+    "subscribedImportantUpdates": "Đã đăng ký nhận cập nhật quan trọng",
     "subscribedAllComments": "Đã đăng ký nhận tất cả bình luận",
     "subscribedRepliesAndMentions": "Đã đăng ký nhận câu trả lời và lượt nhắc đến",
     "copiedLink": "Đã sao chép liên kết trang vào khay nhớ tạm",
@@ -110,7 +121,7 @@
     "couldntArchivePage": "Không thể lưu trữ trang",
     "couldntUnarchivePage": "Không thể bỏ lưu trữ trang",
     "couldntUpdateNotifications": "Không thể cập nhật thông báo",
-    "deletedPageForever": "Đã xóa vĩnh viễn",
+    "deletedPageForever": "Đã xóa vĩnh viễn. Trang được giữ trong 30 ngày, sau đó sẽ biến mất hẳn và không thể khôi phục.",
     "legalHoldKeepsPage": "Trang này đang được một lệnh lưu giữ pháp lý bảo vệ nên không thể xóa. Có thể xóa trang sau khi lệnh lưu giữ được gỡ.",
     "couldntDeletePageForever": "Không thể xóa trang",
     "pageGoneMeanwhile": "Trong lúc đó, trang này đã bị xóa vĩnh viễn ở nơi khác hoặc bạn không còn mở được trang này nữa.",
@@ -209,8 +220,12 @@
   },
   "trashDatabase": {
     "title": "Chuyển cơ sở dữ liệu vào Thùng rác?",
-    "detail": "Tất cả trang sẽ được chuyển vào Thùng rác",
-    "detailSources_other": "{{count}} nguồn dữ liệu của nó cùng mọi trang bên trong sẽ được chuyển vào Thùng rác",
+    "titleNamed_other": "Chuyển cơ sở dữ liệu {{names}} vào Thùng rác?",
+    "namesMore_other": "{{names}} và {{count}} mục khác",
+    "detail": "Mọi mục bên trong cũng sẽ được chuyển vào Thùng rác.",
+    "itemsSeen_other": "Hiện bạn có thể thấy {{count}} mục trong số đó.",
+    "beside_other": "{{count}} trang khác đã chọn cũng sẽ được chuyển theo.",
+    "detailSources_other": "{{count}} nguồn dữ liệu của cơ sở dữ liệu này và mọi mục bên trong cũng sẽ được chuyển vào Thùng rác.",
     "restore": "Khôi phục",
     "sprintsTitle": "Xóa {{name}}?",
     "sprintsDetail": "Các sprint của {{name}} đang được kết nối. Nếu để chúng lại, việc tách rời có thể gây ra sự cố.",

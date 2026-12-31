@@ -147,6 +147,7 @@ func readMCPInbox(ctx context.Context, app core.App, input leafenMCPInboxInput) 
 		output.NextCursor = notificationInboxCursor{OccurredAt: last.OccurredAt, ID: last.ID}.String()
 	}
 	output.Notices = notices
+	noteWordsGiven(app, agentContentReader(authority), notices, func(notice mcpInboxNotice) (string, string) { return notice.PageID, notice.Preview })
 	return nil, output, nil
 }
 
@@ -157,7 +158,7 @@ func loadMCPInboxNotice(ctx context.Context, app core.App, authority mcpAuthorit
 	err := app.DB().NewQuery(`
 		SELECT [[notification]].[[id]], [[notification]].[[workspace_id]], [[notification]].[[kind]], [[notification]].[[activity_key]],
 			[[notification]].[[page_id]], [[notification]].[[block_id]], [[notification]].[[comment_id]], [[notification]].[[actor_id]],
-			COALESCE(NULLIF(trim([[user]].[[name]]), ''), [[user]].[[email]], '') AS [[actor]],
+			COALESCE(` + accountNameSQL("user") + `, '') AS [[actor]], COALESCE(` + accountEmailSQL("user") + `, '') AS [[actor_email]],
 			[[notification]].[[title]], [[notification]].[[preview]], [[notification]].[[preview_spans]], [[notification]].[[target]], [[notification]].[[occurred_at]]
 		FROM {{leafen_notifications}} [[notification]]
 		LEFT JOIN {{users}} [[user]] ON [[user]].[[id]] = [[notification]].[[actor_id]]
@@ -190,9 +191,10 @@ func loadMCPInboxNotice(ctx context.Context, app core.App, authority mcpAuthorit
 	mcpInboxNoticesAsRead(app, authority, read)
 	mcpInboxNoticesResolved(app, read)
 	notice = read[0]
-	notice.Preview = notificationLineAsItStands(notice.Preview, notice.PreviewSpans, language, accountLocation(app, authority.PrincipalID), time.Now())
+	notice.Preview = notificationLineAsItStands(notice.Preview, notice.PreviewSpans, language, personLanguageCode(app, authority.PrincipalID, nil),
+		accountLocation(app, authority.PrincipalID), time.Now())
 	said := []mcpInboxNotice{notice}
-	mcpInboxNoticesSaid(app, said, language)
+	mcpInboxNoticesSaid(app, authority, said, language)
 	notice = said[0]
 	notice.Type = mcpInboxType(notice)
 	notice.At = personClockStamp(time.UnixMilli(notice.OccurredAt), accountLocation(app, authority.PrincipalID))
@@ -264,10 +266,11 @@ func readMCPInboxItem(ctx context.Context, app core.App, input leafenMCPInboxIte
 	if notice.Kind == "comment" || notice.Kind == "mention" && notice.CommentID != "" {
 		// dropped read: a suggestion's words only; unread, they read in English
 		language, _ := serverTextLanguage(app, authority.PrincipalID, nil)
-		if err := readMCPInboxThread(app, closed, accountLocation(app, authority.PrincipalID), language, notice, &output); err != nil {
+		if err := readMCPInboxThread(app, closed, accountLocation(app, authority.PrincipalID), language, authority.PrincipalID, notice, &output); err != nil {
 			return nil, leafenMCPInboxItemOutput{}, failedBecause(errMCPToolFailed, err)
 		}
 	}
+	noteNamedGiven(app, agentContentReader(authority), []string{notice.PageID})
 	return nil, output, nil
 }
 
@@ -336,7 +339,7 @@ func remindMCPInbox(ctx context.Context, app core.App, input leafenMCPInboxIDsIn
 	}
 	now := time.Now().UTC()
 	until := now.Add(time.Duration(minutes) * time.Minute)
-	output := leafenMCPInboxChangeOutput{Until: until.Format(time.RFC3339)}
+	output := leafenMCPInboxChangeOutput{Until: personClockStamp(until, accountLocation(app, authority.PrincipalID))}
 	for workspaceID, ids := range byWorkspace {
 		for _, id := range ids {
 			if _, err := app.DB().NewQuery(`

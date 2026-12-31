@@ -17,6 +17,7 @@ import {
   type WorkspaceFileTransport,
 } from "./workspaceFileTransport";
 import { sha256Hex } from "./browserCrypto";
+import { uploadLeavesWithTab } from "./uploadsInTab";
 import { defaultWait, runResponseLossRetry, runStorageReconciliation, type RetryContext } from "./storageRetries";
 
 const MAX_WORKSPACE_FILE_SCOPE_CHARACTERS = 255;
@@ -58,7 +59,11 @@ export interface UploadProgress {
 
 export interface UploadWorkspaceFileOptions {
   onProgress?: (progress: UploadProgress) => void;
+  /** Names the upload, one of its own otherwise: sent again under the same one, from here or another tab, the server takes the file once. */
+  requestId?: string;
   signal?: AbortSignal;
+  /** The caller says itself whether closing the tab would lose the file (uploadsInTab.ts), as one it keeps on this device. */
+  toldOfByCaller?: boolean;
 }
 
 export type DeleteWorkspaceFileInput = {
@@ -218,7 +223,7 @@ export function createWorkspaceFileStorage(options: WorkspaceFileStorageOptions 
     uploadOptions: UploadWorkspaceFileOptions = {},
   ): Promise<UploadedWorkspaceFile> {
     const workspaceId = validateUploadInput(file, scope, target);
-    const requestId = validateRequestId(createRequestId());
+    const requestId = validateRequestId(uploadOptions.requestId ?? createRequestId());
     const captured = captureSession();
     const retry = {
       assertCurrentSession: captured.assertCurrentSession,
@@ -369,7 +374,13 @@ export function uploadWorkspaceFile(
   target: WorkspaceFileTarget = {},
   options: UploadWorkspaceFileOptions = {},
 ) {
-  return workspaceFileStorage.upload(file, scope, target, options);
+  const sent = workspaceFileStorage.upload(file, scope, target, options);
+  if (!options.toldOfByCaller) {
+    const upload = {}, over = () => uploadLeavesWithTab(upload, false);
+    uploadLeavesWithTab(upload, true);
+    sent.then(over, over);
+  }
+  return sent;
 }
 
 export function createWorkspaceFileDownloadUrl(input: WorkspaceFileDownloadInput) {

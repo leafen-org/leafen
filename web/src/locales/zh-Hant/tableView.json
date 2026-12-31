@@ -185,6 +185,12 @@
   "sortCheckedToUnchecked": "排序：已勾選 → 未勾選",
   "propertyAccess": "屬性存取權限",
   "propertyAccessRestricted": "存取權限受限",
+  "propertyGivesAccess": {
+    "edit": "在「{{property}}」中指定的任何人都可以編輯該頁面。",
+    "comment": "在「{{property}}」中指定的任何人都可以查看該頁面並留言。",
+    "view": "在「{{property}}」中指定的任何人都可以查看該頁面。",
+    "waits": "部分已指定的人員仍在等待工作空間擁有者對其開放所在的頁面。"
+  },
   "propertyNoAccess": "沒有存取權限",
   "typeTips": {
     "rich_text": "可設定格式的文字。適合用於摘要、筆記和說明。",

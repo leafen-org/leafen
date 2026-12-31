@@ -6,7 +6,6 @@ import { api } from "@/api";
 import type { MakeOnce } from "@/lib/uncertainWrites";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { GroupPeopleIcon, X } from "@/icons/leafen";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AnchoredIconPicker, type IconPickerAnchor } from "@/components/page/AnchoredEmojiPicker";
 import { WorkspaceGroupIcon } from "./WorkspaceGroupIcon";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
@@ -26,8 +25,8 @@ import { ownWords } from "@/lib/textDirection";
  * the people mark until one is — and name,
  * its members picked from the workspace's ("아직 멤버 없음" until one is), a
  * full-width "그룹 생성" that waits for a name, and "취소" under it. It opens
- * on the members field. The group made goes to
- * `onCreated`, which opens its window.
+ * on the name, and Tab goes on through the members to the two buttons. The
+ * group made goes to `onCreated`, which opens its window.
  */
 export function WorkspaceGroupCreateDialog({ session, workspace, members, membersReading, make, onClose, onCreated }: {
   session: Session;
@@ -46,7 +45,7 @@ export function WorkspaceGroupCreateDialog({ session, workspace, members, member
   const membersId = useId();
   const overlayRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
-  const membersRef = useRef<HTMLInputElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [icon, setIcon] = useState("");
   // The picker lies over the window, which scrolls on a low screen, not in it.
@@ -57,7 +56,7 @@ export function WorkspaceGroupCreateDialog({ session, workspace, members, member
   const [error, setError] = useAttemptNotice<string>(name, picked);
   const { zIndex } = useOverlayLayer(true, {
     kind: "dialog", ref: dialogRef, modalOwned: () => [overlayRef.current], onEscape: () => { if (!busy && !iconAnchor) onClose(); },
-    initialFocus: membersRef,
+    initialFocus: nameRef,
   });
   const people = members.filter((member) => !member.app);
   const byId = new Map(people.map((member) => [member.userId, member]));
@@ -101,18 +100,16 @@ export function WorkspaceGroupCreateDialog({ session, workspace, members, member
                 <WorkspaceGroupIcon icon={icon} size={icon ? 20 : 24} />
               </button>
               {iconAnchor ? (
-                <ErrorBoundary scope="group-icon-picker">
-                  <AnchoredIconPicker anchor={iconAnchor} gap={2} onClose={() => setIconAnchor(null)} picker={{
-                    offerRandom: false, current: icon, uploadTarget: keptIconUploadTarget(workspace.id, "group"),
-                    onPick: (emoji) => { setIconAnchor(null); setIcon(emoji); },
-                    onPickBuiltInIcon: (value) => { setIconAnchor(null); setIcon(value); },
-                    onPickImage: (value) => { const picture = keptIconPicture(value); if (!picture) return; setIconAnchor(null); setIcon(picture); },
-                    onRemove: () => { setIconAnchor(null); setIcon(""); },
-                  }} />
-                </ErrorBoundary>
+                <AnchoredIconPicker anchor={iconAnchor} gap={2} onClose={() => setIconAnchor(null)} picker={{
+                  offerRandom: false, current: icon, uploadTarget: keptIconUploadTarget(workspace.id, "group"),
+                  onPick: (emoji) => { setIconAnchor(null); setIcon(emoji); },
+                  onPickBuiltInIcon: (value) => { setIconAnchor(null); setIcon(value); },
+                  onPickImage: (value) => { const picture = keptIconPicture(value); if (!picture) return; setIconAnchor(null); setIcon(picture); },
+                  onRemove: () => { setIconAnchor(null); setIcon(""); },
+                }} />
               ) : null}
             </span>
-            <input id={nameId} value={name} maxLength={200} placeholder={t("groupCreateNamePlaceholder")}
+            <input ref={nameRef} id={nameId} value={name} maxLength={200} placeholder={t("groupCreateNamePlaceholder")}
               autoComplete="off" onChange={(event) => setName(event.target.value)} />
           </span>
           <label htmlFor={membersId}>{t("groupCreateMembersLabel")}</label>
@@ -129,7 +126,7 @@ export function WorkspaceGroupCreateDialog({ session, workspace, members, member
                 </span>
               );
             })}
-            <input ref={membersRef} id={membersId} value={query} autoComplete="off"
+            <input id={membersId} value={query} autoComplete="off"
               placeholder={picked.length ? "" : t("groupCreateMembersPlaceholder")}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => {
@@ -155,7 +152,7 @@ export function WorkspaceGroupCreateDialog({ session, workspace, members, member
                   }}>
                     <PersonAvatar userId={member.userId} name={member.displayName} size={20} />
                     <span {...ownWords()}>{member.displayName}</span>
-                    <span className={groupStyles.choiceEmail}>{member.email}</span>
+                    <span className={groupStyles.choiceEmail} {...ownWords("ltr")}>{member.email}</span>
                   </button>
                 </li>
               ))}

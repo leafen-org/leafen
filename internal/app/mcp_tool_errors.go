@@ -204,6 +204,7 @@ func mcpToolReasons(app core.App, readOnly func() map[string]bool) mcp.Middlewar
 				text.Text = mcpHeldPageFailure(done.GetError(), text.Text)
 				text.Text = mcpRefusedFailure(done.GetError(), text.Text)
 				text.Text = mcpHeldNamed(ctx, app, call, readOnly, text.Text)
+				text.Text = mcpMovedPlaceSaid(ctx, app, text.Text)
 			}
 			// A refusal met at a workspace its client isn't approved in says so (mcp_client_unapproved.go).
 			text.Text = mcpClientUnapprovedReason(ctx, text.Text)

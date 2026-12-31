@@ -87,6 +87,8 @@ func (invitation serviceInvitation) join() accountJoin {
 // line of every way otherwise, as the documents' email invitations do.
 func (invitation serviceInvitation) ended(past bool, asked serviceInvitationsAsked) error {
 	switch {
+	case asked.end == account.InvitationTakenOut:
+		return invitationEnded{nameInvitationTakenOut}
 	case invitation.Email == "" && !past:
 		return invitationEnded{inviteLinkOff}
 	case asked.end == account.InvitationWithdrawn:

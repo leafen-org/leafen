@@ -6,7 +6,7 @@ import { databaseTemplateActions, useDatabaseTemplates } from "@/lib/databaseTem
 import type { NativeBoardProductAdapter } from "@/lib/nativeBoardProductAdapter";
 import type { NativeTableProductAdapter } from "@/lib/nativeTableProductAdapter";
 import { typingPageTitle } from "@/lib/pageNames";
-import { makeRowsFromTemplate } from "@/lib/rowMadeHere";
+import { makeRowsFromTemplate, noteRowFilled } from "@/lib/rowMadeHere";
 import {
   fillRowFromTemplateAhead, heldDefaultTemplate, heldRowTemplate, madeFromTemplate, rowTemplateToMakeFrom, rowTemplateValues, rowWithTemplateIcon,
 } from "@/lib/rowTemplateHere";
@@ -47,6 +47,7 @@ export function fillRowFromTemplate(session: Session, row: GraphRow, templateId:
   const filling = made.filled.then(async (filled) => {
     if (!filled) return false;
     const read = await readDatabaseRowPage(session, row.id, { limit: 1 });
+    noteRowFilled(row.id, read.row.values as GraphRow["values"]);
     // A title being typed is the row's to come.
     const typing = typingPageTitle(row.id) !== undefined;
     fill(row.id, (now) => {
@@ -92,6 +93,16 @@ export function rowStartFrom(reader: Session, dataSourceId: string, named: Named
   const template = templateId ? heldAs(templateId) : undefined;
   return { reader, templateId, template, values: rowTemplateValues(reader, template, properties, dataSourceId),
     ...own ? { orDefault: named.orDefault === true } : { isDefault: true } };
+}
+
+/**
+ * What a row made through a relation to its database starts from: one named in
+ * a relation's cell, or a sprint made anywhere, its database's default template
+ * (`fromDefault`), as every other new page there; one a relation filter's
+ * "새로 만들기" or a board's "+ 새 그룹" makes the empty page (null).
+ */
+export function relatedRowStart(reader: Session | null | undefined, source: GraphDataSource, properties: readonly GraphProperty[], fromDefault = false): RowStart | null {
+  return reader && (fromDefault || source.sprintStatusPropertyId) ? rowStartFrom(reader, source.id, {}, properties) : null;
 }
 
 /**
@@ -159,8 +170,10 @@ export function useDefaultTemplateRows({ session, source, view, properties, tabl
       tableAdapter: tableAdapter && {
         ...tableAdapter,
         createRow: async (...args: Parameters<NativeTableProductAdapter["createRow"]>) => {
-          const start = startFrom();
           const [database, parentId, afterRowId, isCurrent, seeds, ...rest] = args;
+          // A page made in a relation's database (createRelatedRow) starts from what is its own there (relatedRowStart).
+          if (database.id !== latest.current.source.id) return tableAdapter.createRow(...args);
+          const start = startFrom();
           return makeRowFrom(start, () => tableAdapter.createRow(database, parentId, afterRowId, isCurrent,
             start ? under(start.values, seeds) : seeds, ...rest), fill);
         },

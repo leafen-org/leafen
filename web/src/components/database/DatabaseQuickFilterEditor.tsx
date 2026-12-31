@@ -17,7 +17,7 @@ import {
   filterUsesNumberSigns,
 } from "./databaseFilterPolicy";
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
-import { NO_VALUE_FILTERS, dateFilterLabels, rollupMatchChoices, rollupMatchPatch } from "./databaseFilterLabels";
+import { NO_VALUE_FILTERS, RULE_LIST_WIDTH, dateFilterLabels, rollupMatchChoices, rollupMatchPatch } from "./databaseFilterLabels";
 import { DateFilterValue, dateFilterField, dateFilterShowsPart, isDateFilterProperty } from "./DateFilterEditor";
 import { databaseViewLabels } from "./databaseViewLabels";
 import { filterOperatorChange } from "./DatabaseFilterEditors";
@@ -104,19 +104,21 @@ export function QuickFilterEditor({ filter, property: sourceProperty, properties
         {/* A rollup of the related values asks which of them first. */}
         {rollupMatch ? (
           <MenuSelect ariaLabel={labels.filterRollupMatch} className={styles.editorOperator}
-            buttonClassName={styles.editorOperatorButton} caret={HEAD_CARET} value={filter.rollupMatch ?? "any"} plain menuClassName={styles.operatorMenu}
+            buttonClassName={styles.editorOperatorButton} caret={HEAD_CARET} value={filter.rollupMatch ?? "any"} plain
+            menuMinWidth={RULE_LIST_WIDTH} menuClassName={styles.operatorMenu}
             options={rollupMatchChoices().map(({ key, label }) => ({ value: key, label }))}
             onChange={(key) => onChange(rollupMatchPatch(key))} />
         ) : dates && dateFilterShowsPart(property, operator) ? (
           <MenuSelect ariaLabel={dateFilterLabels().datePartFor(property.name)} className={styles.editorOperator}
-            buttonClassName={styles.editorOperatorButton} caret={HEAD_CARET} value={filter.datePart === "end" ? "end" : "start"} plain menuClassName={styles.operatorMenu}
+            buttonClassName={styles.editorOperatorButton} caret={HEAD_CARET} value={filter.datePart === "end" ? "end" : "start"} plain
+            menuMinWidth={RULE_LIST_WIDTH} menuClassName={styles.operatorMenu}
             options={(["start", "end"] as const).map((part) => ({ value: part, label: dateFilterLabels().parts[part] }))}
             onChange={(part) => onChange({ datePart: part === "end" ? "end" : undefined })} />
         ) : <span className={styles.editorName} {...ownWords()}>{property.name}</span>}
         {/* Its conditions: a list 190 wide, 4px in, 28px rows a pixel apart in 14px, unticked; a status's too, "값과 동일한 데이터 ⌄". */}
         <MenuSelect ariaLabel={labels.filterCondition} className={`${styles.editorOperator} ${styles.editorCondition}`}
           buttonClassName={styles.editorOperatorButton} caret={HEAD_CARET}
-          value={operator} plain menuMinWidth={190} menuClassName={styles.operatorMenu}
+          value={operator} plain menuMinWidth={RULE_LIST_WIDTH} menuClassName={styles.operatorMenu}
           options={filterOperatorsFor(property).map((candidate) => ({ value: candidate, label: filterOperatorLabel(candidate, property) }))}
           onChange={(next) => setOperator(next as FilterOperator)} />
         <span className={styles.editorMoreWrap}>

@@ -205,7 +205,8 @@ func listNotionAdminLegalHoldPages(
 						JOIN {{leafen_pages}} AS [[native_page]]
 							ON [[native_page]].[[id]] = [[scope]].[[target_id]]
 							AND [[native_page]].[[workspace]] = {:workspaceId}
-						WHERE [[authority]].[[notion_admin_version]] = 0`, "{:workspaceId}") + `
+						WHERE [[authority]].[[notion_admin_version]] = 0
+						UNION `+leafen.LegalHoldMovedPagesInSQL("(SELECT [[hold_id]] FROM [[authority]])", "{:workspaceId}"), "{:workspaceId}") + `
 						SELECT [[id]] FROM [[held_tree]] WHERE [[id]] > {:afterPageId} ORDER BY [[id]] LIMIT {:limit})
 				) AS [[candidate]]
 				ORDER BY [[candidate]].[[page_id]] LIMIT {:limit}

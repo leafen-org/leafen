@@ -32,17 +32,6 @@
 }
 /* A card dragged over a column leaves its ground as it is: only the line
    where it would land shows. */
-.boardCol[data-column-drag-over="true"]::before {
-  content: "";
-  position: absolute;
-  inset-block: 2px;
-  inset-inline: -7px auto;
-  z-index: 2;
-  width: 3px;
-  border-radius: 999px;
-  background: var(--accent-blue);
-  pointer-events: none;
-}
 /* A column's head: 40px, its chip in a 3px button 11px into the column, 3px
    before the count; a plain name 4px in and out, the count right after; the
    count 6px in, 14px. */
@@ -81,9 +70,18 @@
 .boardColHead[draggable="true"] {
   cursor: grab;
 }
-.boardColHead[data-group-dragging="true"] {
-  opacity: 0.48;
+/* Dragged, it goes over the heads it passes as it stands, each in its own
+   column's top (dragReorderLive); a board whose heads don't stay at the
+   page's top draws theirs meanwhile. */
+.boardColHead[data-dragging="live"] {
   cursor: grabbing;
+}
+.board[data-head-dragging]:not(:global([data-sticky-heads])) .boardColHead {
+  z-index: 1;
+  margin-inline: -8px;
+  border-radius: 10px 10px 0 0;
+  padding-inline: 8px;
+  background: linear-gradient(var(--board-col-wash, transparent), var(--board-col-wash, transparent)) var(--table-surface, var(--bg-app));
 }
 /* Its count 6px after its 3px padding, 9 after the pill; its 6px corners
    take the keys' ring, as the chip's after its name window was left with

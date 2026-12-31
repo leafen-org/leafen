@@ -69,7 +69,16 @@
     "moveTeamspace": "移動此頁面需要其團隊協作區的編輯權限。",
     "moveSome": "其中有些需要更高的權限才能移動：{{names}}",
     "moveSomeMore_other": "其中有些需要更高的權限才能移動：{{names}}，還有 {{count}} 個",
-    "trash": "將此頁面移至「垃圾桶」需要對上層頁面的編輯權限。"
+    "locked": "此項目已鎖定。請先開啟它，並從頂端的「已鎖定」解除鎖定。",
+    "lockedAbove": "上層頁面已鎖定。請先開啟該頁面，並從頂端的「已鎖定」解除鎖定。",
+    "lockedSome": "其中有些需要先解除鎖定：{{names}}",
+    "lockedSomeMore_other": "其中有些需要先解除鎖定：{{names}}，還有 {{count}} 個",
+    "trash": "將此頁面移至「垃圾桶」需要對上層頁面的編輯權限。",
+    "trashTeamspace": "將此頁面移至「垃圾桶」需要其團隊協作區的編輯權限。",
+    "trashSome": "其中有些需要更高的權限才能移至「垃圾桶」：{{names}}",
+    "trashSomeMore_other": "其中有些需要更高的權限才能移至「垃圾桶」：{{names}}，還有 {{count}} 個",
+    "editPage": "你沒有編輯此頁面的權限。",
+    "editSomePage": "選取的內容中有你無權編輯的頁面。"
   },
   "customize": {
     "pageComments": "頁面討論",
@@ -92,6 +101,8 @@
     "cannotEdit": "此頁面已受限，因此你無法編輯。"
   },
   "toast": {
+    "subscribedAllUpdates": "已訂閱所有更新",
+    "subscribedImportantUpdates": "已訂閱重要更新",
     "subscribedAllComments": "已訂閱所有留言",
     "subscribedRepliesAndMentions": "已訂閱回覆與 @提及",
     "copiedLink": "已複製頁面連結到剪貼簿",
@@ -110,7 +121,7 @@
     "couldntArchivePage": "無法封存頁面",
     "couldntUnarchivePage": "無法取消封存頁面",
     "couldntUpdateNotifications": "無法更新通知",
-    "deletedPageForever": "已永久刪除",
+    "deletedPageForever": "已永久刪除。它會保留 30 天，之後就會徹底消失，無法再還原。",
     "legalHoldKeepsPage": "此頁面受生效中的法務保存保護，因此無法刪除。法務保存解除後即可刪除。",
     "couldntDeletePageForever": "無法刪除頁面",
     "pageGoneMeanwhile": "在此期間，此頁面已在其他地方被永久刪除，或你已無法開啟。",
@@ -209,8 +220,12 @@
   },
   "trashDatabase": {
     "title": "要將資料庫移至垃圾桶嗎？",
-    "detail": "所有頁面將移至垃圾桶",
-    "detailSources_other": "其 {{count}} 個資料來源會連同內含的所有頁面一併移至「垃圾桶」",
+    "titleNamed_other": "要將資料庫{{names}}移至垃圾桶嗎？",
+    "namesMore_other": "{{names}} 以及其他 {{count}} 個",
+    "detail": "其中的所有項目也會移至垃圾桶。",
+    "itemsSeen_other": "你目前可以看到其中的 {{count}} 個。",
+    "beside_other": "其他選取的 {{count}} 個頁面也會一併移走。",
+    "detailSources_other": "其 {{count}} 個資料來源及其中的所有項目也會移至垃圾桶。",
     "restore": "還原",
     "sprintsTitle": "要刪除 {{name}} 嗎？",
     "sprintsDetail": "{{name}} 的衝刺與它相連。若未一併刪除，分開後可能會發生問題。",

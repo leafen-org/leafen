@@ -55,7 +55,7 @@ export function IconImage({ src, size, refused = 0, page }: {
 }) {
   const failure = useImageLoadFailure(src, refused);
   const style = size === undefined ? undefined : page ? pageImageStyle(size, page.box, page.fill) : imageStyle(size);
-  if (failure.failed) return <span style={style ?? { display: "inline-block", width: "1em", height: "1em" }} data-icon-failed="true" />;
+  if (failure.failed || failure.away) return <span style={style ?? { display: "inline-block", width: "1em", height: "1em" }} data-icon-failed="true" />;
   return <AddressPicture src={src} alt="" style={style} loading="lazy" onFail={failure.fail} />;
 }
 

@@ -63,6 +63,11 @@ func mcpStatusMadeFromConfig(
 	if column.Description != "" {
 		config["description"] = column.Description
 	}
-	config["options"], config["statusGroups"], config["defaultOptionId"] = options, groups, options[0]["id"]
+	config["statusGroups"], config["defaultOptionId"] = groups, options[0]["id"]
+	if len(column.Options) == 0 {
+		// The statement lists no options, so it leaves none out unsaid.
+		options = withNotionOptionDeletes(options, databaseOptionsLeftBehind(databasePropertyConversionOptions(current), options))
+	}
+	config["options"] = options
 	return config, nil
 }

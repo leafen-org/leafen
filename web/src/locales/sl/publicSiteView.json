@@ -23,6 +23,8 @@
   "duplicating": "Podvajanje …",
   "duplicateFailed": "Strani ni bilo mogoče podvojiti",
   "duplicateBusy": "Nekdo drug podvaja to stran. Poskusite znova čez trenutek.",
+  "take": "Kopiraj k sebi",
+  "takeElsewhere": "Na drug strežnik Leafen",
   "sharePanelTitle": "Deli spletno mesto",
   "copyUrl": "Kopiraj URL",
   "siteAddress": "Naslov spletnega mesta",

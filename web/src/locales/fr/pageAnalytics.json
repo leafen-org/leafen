@@ -68,7 +68,6 @@
   },
   "noRecentViewers": "Aucune personne identifiée n’a consulté la page sur cette période.",
   "viewersHidden": "Votre organisation n’indique pas qui a consulté la page ; seules les vues sont comptées.",
-  "memberFallback": "Membre de l’espace de travail",
   "anonymousSummary_one": "{{count}} visite unique anonyme est incluse sans identité de visiteur.",
   "anonymousSummary_many": "{{count}} visites uniques anonymes sont incluses sans identité de visiteur.",
   "anonymousSummary_other": "{{count}} visites uniques anonymes sont incluses sans identité de visiteur.",

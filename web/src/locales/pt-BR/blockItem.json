@@ -30,6 +30,10 @@
   "uploadingFile": "Fazendo upload de {{fileName}}",
   "uploadPreparing": "Preparando",
   "uploadUploading": "Fazendo upload",
+  "uploadWhenConnected": "O upload será feito quando você voltar a ficar online",
+  "uploadLostIfClosed": "O upload será feito quando você voltar a ficar online. Se você fechar isto antes, o arquivo será perdido.",
+  "showsWhenConnected": "Aparece quando você voltar a ficar online",
+  "opensWhenConnected": "Abre quando você voltar a ficar online",
   "viewDataSource": "Ver fonte de dados",
   "block": {
     "aria": "Bloco de {{type}}",
@@ -406,13 +410,50 @@
     "editedPages_many": "{{count}} páginas editadas.",
     "editedPages_other": "{{count}} páginas editadas.",
     "ran": "A automação do botão foi executada.",
+    "leftReadOnly_one": "{{count}} página que você não pode editar ficou como estava.",
+    "leftReadOnly_many": "{{count}} páginas que você não pode editar ficaram como estavam.",
+    "leftReadOnly_other": "{{count}} páginas que você não pode editar ficaram como estavam.",
+    "leftGuest_one": "Convidados não podem arquivar páginas, por isso {{count}} página ficou como estava.",
+    "leftGuest_many": "Convidados não podem arquivar páginas, por isso {{count}} páginas ficaram como estavam.",
+    "leftGuest_other": "Convidados não podem arquivar páginas, por isso {{count}} páginas ficaram como estavam.",
     "open": "Abrir",
     "failed": "Não foi possível executar o botão.",
     "refused": "Este botão tem uma ação que não pode ser executada. Verifique as configurações do botão.",
+    "rulesAgain": "Este botão não foi executado: uma propriedade que o filtro dele usa mudou de tipo. Escolha o filtro novamente em Editar botão.",
     "targetMissing": "Uma base de dados ou página para a qual a ação deste botão aponta não está aqui. Escolha-a novamente nas configurações do botão.",
+    "notAllowedPage": "Você não tem permissão para executar este botão. Peça acesso de edição a esta página a quem a compartilhou.",
+    "notAllowedDatabase": "Você não tem permissão para executar este botão. Peça acesso de edição a “{{name}}” a quem compartilhou a página.",
+    "notAllowedUntitled": "Você não tem permissão para executar este botão. Peça acesso de edição à base de dados que ele usa a quem compartilhou a página.",
+    "notAllowedMissing": "Este botão não pode ser executado: uma base de dados ou página que ele usa não está lá ou não é uma que você possa abrir. Avise alguém que edite esta página.",
+    "notAllowedTrash": "Um botão em uma página que está na lixeira não pode ser executado. Restaure a página primeiro.",
+    "notAllowedApp": "Você não está entre as pessoas que podem usar o plugin que este botão executa. Fale com um administrador.",
+    "notAllowedAction": "A ação do plugin que este botão executa não pode ser executada por um botão agora. Avise alguém que edite esta página.",
+    "notAllowedPages": "Nada mudou: você não pode editar nenhuma das páginas que este botão edita. Peça acesso de edição a quem as compartilhou.",
     "propertyClosed": "Este botão usa uma propriedade que você não pode ver nem alterar, então ele não foi executado. Peça a alguém com acesso completo à base de dados que dê a você acesso à propriedade.",
     "icon": "Ícone do botão",
-    "undoFailed": "Os blocos inseridos foram alterados. Não foi possível removê-los ao desfazer."
+    "undoRefused": "O que o botão fez não pode ser desfeito: um bloco que ele adicionou mudou desde então, ou há uma página que você não pode alterar agora.",
+    "undoUnreached": "Não foi possível desfazer o que o botão fez. Tente novamente em instantes.",
+    "redoRefused": "O que o botão fez não pode ser refeito: há uma página que você não pode alterar agora.",
+    "redoUnreached": "Não foi possível refazer o que o botão fez. Tente novamente em instantes.",
+    "unsent": {
+      "atStep": "Etapa {{steps}}: {{why}}",
+      "mailOff": "Este servidor ainda não envia e-mails, então nenhum e-mail foi enviado. Um administrador configura o envio em Administração do servidor → Entrega de e-mail.",
+      "mailSettings": "Abrir configurações de e-mail",
+      "mailFailed": "O servidor de e-mail não respondeu ou não aceitou o e-mail, então ele não foi enviado.",
+      "mailOften": "Um botão acionado por convidados envia no máximo 10 e-mails por minuto, então este não foi enviado. Pressione-o novamente em um minuto.",
+      "mailUncertain": "A conexão caiu enquanto o e-mail estava sendo enviado, então ele pode ou não ter sido enviado. Ele não é enviado novamente.",
+      "webhookOff": "As configurações deste espaço de trabalho não permitem ações de webhook em automações, então nenhum webhook foi enviado.",
+      "webhookAddress": "Não foi possível encontrar o endereço do webhook, então ele não foi enviado.",
+      "webhookUnreachable": "Não foi possível conectar ao endereço do webhook.",
+      "webhookTimeout": "O endereço do webhook não respondeu a tempo.",
+      "webhookRefused": "O endereço do webhook não o aceitou (respondeu {{status}}).",
+      "webhookFailed": "Não foi possível enviar o webhook.",
+      "slackOff": "A conexão com o Slack que esta etapa usa não está neste servidor, então a mensagem não foi enviada.",
+      "slackFailed": "O Slack não aceitou a mensagem.",
+      "outsideOff": "As conexões externas deste servidor estão desativadas, por isso nada foi enviado. Um administrador pode ativá-las em Administração do servidor → Acesso externo.",
+      "failed": "Não foi possível enviar.",
+      "retrying": "O Leafen continua tentando enviar por um tempo."
+    }
   },
   "database": {
     "fullPagePlacement": "de página inteira",
@@ -425,6 +466,7 @@
     "duplicating": "Duplicando…",
     "duplicateFailed": "Não foi possível duplicar os blocos",
     "cutPutBack": "O que não pôde ser colado voltou para o lugar de onde foi recortado",
+    "pagesLeftLinks": "As páginas que não puderam ser copiadas ficam como links para as originais",
     "cutInTrash": "O que não pôde ser colado está na lixeira. Você pode restaurar a partir de lá",
     "turnFailed": "Não foi possível transformar a base de dados",
     "copying": "Carregando…"
@@ -576,6 +618,7 @@
     "namedEmbed": "Incorporação do {{name}}",
     "options": "Opções do link colado",
     "pasteAs": "Colar como",
+    "preview": "Prévia",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -673,6 +716,8 @@
     "loading": "Carregando o HTML…",
     "off": "Esta organização desativou o HTML do usuário.",
     "failed": "Não foi possível carregar o HTML",
+    "stopped": "Um script neste arquivo parou por causa de um erro.",
+    "stoppedSaying": "Um script neste arquivo parou por causa de um erro: {{error}}",
     "more": "Mais",
     "phoneTitle": "HTML",
     "phoneChoose": "Escolher arquivo"
@@ -691,6 +736,7 @@
   },
   "blockEmpty": {
     "missing": "“{{name}}” não veio com a importação — adicione aqui",
+    "coming": "Fazendo upload de “{{name}}”",
     "upload": "Fazer upload",
     "link": "Link",
     "chooseFile": "Escolher arquivo",
@@ -750,5 +796,12 @@
       "codepen": "Use um link para um CodePen público",
       "replit": "Use um link para um projeto do Replit"
     }
+  },
+  "innerBlocks": {
+    "openInside_one": "Abrir {{count}} bloco interno",
+    "openInside_many": "Abrir {{count}} blocos internos",
+    "openInside_other": "Abrir {{count}} blocos internos",
+    "inside": "Blocos internos",
+    "openCopy": "Abrir conteúdo do bloco sincronizado"
   }
 }

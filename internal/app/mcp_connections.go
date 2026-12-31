@@ -71,6 +71,13 @@ type mcpConnectionRevocationFilter struct {
 	ClientKey    string
 	OwnerID      string
 	WorkspaceID  string
+	// By is who disconnects them, "" for their person, and KeepsSession the
+	// browser they do it at (connectionsEnding).
+	By           string
+	KeepsSession string
+	// Unsaid is one that never connected anything, made again in its place:
+	// the audit log keeps no line of it.
+	Unsaid bool
 }
 
 type mcpAuthority struct {
@@ -100,6 +107,9 @@ type mcpAuthority struct {
 	ScopedWorkspaces   []mcpGovernanceWorkspace
 	ApprovedWorkspaces []mcpGovernanceWorkspace
 	WorkspaceIDs       []string
+	// pluginWorkspaceIDs are those of its workspaces that are page plugins'
+	// own (connection_plugin_workspaces.go).
+	pluginWorkspaceIDs []string
 	// clientUnapproved are the workspaces it was given whose administrators
 	// haven't approved its kind of client there (mcp_client_unapproved.go).
 	clientUnapproved []string
@@ -136,6 +146,9 @@ type mcpAuthority struct {
 	// client, workspaces and scope authenticateUserKey judged already, so
 	// selectMCPWorkspace asks for no agent client's approval.
 	nativeCall bool
+	// asPerson marks a person reading in the app for themselves, through no
+	// key: nothing but what they may open holds what their words name.
+	asPerson bool
 }
 
 func createMCPConnection(event *core.RequestEvent, runtime *mcpCredentialCompletionRuntime) error {
@@ -154,11 +167,20 @@ func createMCPConnection(event *core.RequestEvent, runtime *mcpCredentialComplet
 	// may there with the tools its page leaves on (connection_person_rights.go).
 	if input.RequestID == "" || utf8.RuneCountInString(input.RequestID) > maxMCPConnectionRequestIDRunes ||
 		input.ClientName == "" || utf8.RuneCountInString(input.ClientName) > 255 ||
-		len(workspaceIDs) == 0 || !mcpTokenLifetimeKnown(input.ExpiresIn) || agentConnectionRequest(input.RequestID) {
+		len(workspaceIDs) == 0 || !mcpTokenLifetimeKnown(input.ExpiresIn) || reservedConnectionRequest(input.RequestID) {
 		return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionInvalid, refusalMessage("Check the MCP connection details.", mcpConnectionProblem(input, workspaceIDs)))
 	}
 	if len(workspaceIDs) > 1 {
 		return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionInvalid, mcpTokenOneWorkspaceRefusal())
+	}
+	// Kept to the pages its person chose as they made it, from the first
+	// (mcp_connection_given_pages.go).
+	if input.PageIDs != nil {
+		given, err := connectionKeptToPages(event.App, user.Id, workspaceIDs[0], input.PageIDs)
+		if err != nil {
+			return apiErrorFrom(event, http.StatusInternalServerError, errorCodeMCPConnectionFailed, "Couldn't create the MCP connection.", err)
+		}
+		input.PageIDs = given.PageIDs
 	}
 	// The address the person gives an agent, which may be elsewhere.
 	origin, err := outwardServerOrigin(event.Request)
@@ -168,13 +190,28 @@ func createMCPConnection(event *core.RequestEvent, runtime *mcpCredentialComplet
 	endpoint := agentKeyOrigin(event.Request, origin) + "/mcp"
 	result := runtime.completeManual(event.App, user.Id, mcpConnectionInput{
 		RequestID: input.RequestID, ClientName: input.ClientName, WorkspaceIDs: workspaceIDs, ExpiresIn: input.ExpiresIn,
+		PageIDs: input.PageIDs,
 	}, endpoint)
 	if result.err != nil {
 		return mcpManualCompletionError(event, result.err)
 	}
-	// A key a connection's key made ends with that connection.
-	key, keyed := userKeyOf(event)
-	if err := noteConnectionMaker(event.App, mcpConnectionsTable, result.response.ID, key, keyed); err != nil {
+	// A key a connection's key made ends with that connection: with one
+	// disconnected meanwhile, at once.
+	by, err := letInByOf(event)
+	if err == nil {
+		err = event.App.RunInTransaction(func(txApp core.App) error { return by.note(txApp, mcpConnectionsTable, result.response.ID, user.Id) })
+	}
+	if err != nil {
+		if endErr := event.App.RunInTransaction(func(txApp core.App) error {
+			_, _, err := revokeMCPConnectionsInTransaction(txApp,
+				mcpConnectionRevocationFilter{ConnectionID: result.response.ID, OwnerID: user.Id, Unsaid: true}, time.Now().UnixMilli())
+			return err
+		}); endErr != nil {
+			err = errors.Join(err, endErr)
+		}
+		if errors.Is(err, errLetInByEnded) {
+			return letInByEndedAnswer(event)
+		}
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeMCPConnectionFailed, "Couldn't create the MCP connection.", err)
 	}
 	event.Response.Header().Set("Cache-Control", "no-store")
@@ -208,114 +245,6 @@ func mcpManualCompletionError(event *core.RequestEvent, err error) error {
 		return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionHTTPSRequired, "Agents connect to a public server address only over HTTPS.")
 	}
 	return apiErrorFrom(event, http.StatusInternalServerError, errorCodeMCPConnectionFailed, "Couldn't create the MCP connection.", err)
-}
-
-func revokeMCPConnection(event *core.RequestEvent) error {
-	user, ok := authenticatedUser(event)
-	if !ok {
-		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
-	}
-	connectionID := strings.TrimSpace(event.Request.PathValue("id"))
-	if connectionID == "" {
-		return apiError(event, http.StatusNotFound, errorCodeMCPConnectionMissing, "MCP connection not found.")
-	}
-	missing := false
-	revoke := func(txApp core.App) error {
-		_, found, err := revokeMCPConnectionsInTransaction(
-			txApp,
-			mcpConnectionRevocationFilter{ConnectionID: connectionID, OwnerID: user.Id},
-			time.Now().UnixMilli(),
-		)
-		if err != nil {
-			return err
-		}
-		missing = !found
-		return nil
-	}
-	// The agent's key and what it made end, as the screen's confirmation says:
-	// a key's call asks its person once the connection is found (user_key_acting_ask.go).
-	err := rehearseBeforeAsking(event, revoke)
-	if err == nil && !missing {
-		if asked, askErr := askBeforeActing(event); asked {
-			return askErr
-		}
-		err = event.App.RunInTransaction(revoke)
-	}
-	if missing {
-		return apiError(event, http.StatusNotFound, errorCodeMCPConnectionMissing, "MCP connection not found.")
-	}
-	if err != nil {
-		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeMCPConnectionFailed, "Couldn't disconnect the MCP connection.", err)
-	}
-	event.Response.WriteHeader(http.StatusNoContent)
-	return nil
-}
-
-func revokeMCPConnectionsInTransaction(
-	app core.App,
-	filter mcpConnectionRevocationFilter,
-	now int64,
-) (int, bool, error) {
-	exact := filter.ConnectionID != "" && filter.ClientKey == "" && filter.WorkspaceID == ""
-	governed := filter.ConnectionID == "" && filter.WorkspaceID != ""
-	if !app.IsTransactional() || filter.OwnerID == "" || now <= 0 || exact == governed {
-		return 0, false, errMCPGovernanceInvalid
-	}
-	params := dbx.Params{
-		"connectionId": filter.ConnectionID,
-		"clientKey":    filter.ClientKey,
-		"ownerId":      filter.OwnerID,
-		"workspaceId":  filter.WorkspaceID,
-		"exact":        exact,
-	}
-	predicate := `
-		[[connection]].[[owner_id]] = {:ownerId} AND (
-			({:exact} = TRUE AND [[connection]].[[id]] = {:connectionId}) OR
-			({:exact} = FALSE AND
-				({:clientKey} = '' OR [[connection]].[[id]] = {:clientKey} OR [[connection]].[[oauth_client_id]] = {:clientKey}) AND
-				EXISTS (
-					SELECT 1 FROM {{leafen_mcp_connection_workspaces}} [[scope]]
-					WHERE [[scope]].[[connection_id]] = [[connection]].[[id]]
-						AND [[scope]].[[workspace_id]] = {:workspaceId}
-				)
-			)
-		)`
-	var matched int
-	if err := app.DB().NewQuery(`
-		SELECT COUNT(*) FROM {{leafen_mcp_connections}} [[connection]]
-		WHERE ` + predicate).Bind(params).Row(&matched); err != nil {
-		return 0, false, err
-	}
-	if matched == 0 {
-		return 0, false, nil
-	}
-	params["revokedAt"] = now
-	params["retireAfter"] = now + int64(mcpCredentialRetentionMilliseconds)
-	revoking := []string{}
-	if err := app.DB().NewQuery(`
-		SELECT [[connection]].[[id]] FROM {{leafen_mcp_connections}} [[connection]]
-		WHERE [[connection]].[[revoked_at]] = 0 AND ` + predicate).Bind(params).Column(&revoking); err != nil {
-		return 0, false, err
-	}
-	result, err := app.DB().NewQuery(`
-		UPDATE {{leafen_mcp_connections}} AS [[connection]]
-		SET [[revoked_at]] = {:revokedAt}, [[retire_after]] = {:retireAfter}
-		WHERE [[connection]].[[revoked_at]] = 0 AND ` + predicate).Bind(params).Execute()
-	if err != nil {
-		return 0, false, err
-	}
-	// What these connections made ends with them.
-	if err := revokeConnectionChildren(app, revoking, now); err != nil {
-		return 0, false, err
-	}
-	affected, err := result.RowsAffected()
-	if err != nil || affected < 0 || affected > int64(matched) {
-		return 0, false, failedBecause(errMCPGovernanceUnavailable, err)
-	}
-	if affected > 0 {
-		notifyMCPCredentialRegistryAfterCommit(app)
-	}
-	return int(affected), true, nil
 }
 
 func authenticateMCPRequest(app core.App, request *http.Request) (mcpAuthority, bool, error) {
@@ -377,6 +306,10 @@ func authenticateMCPRequest(app core.App, request *http.Request) (mcpAuthority, 
 		WHERE [[scope]].[[connection_id]] = {:connectionId}
 		ORDER BY [[scope]].[[workspace_id]]
 	`).Bind(dbx.Params{"connectionId": connections[0].ID}).All(&workspaces); err != nil {
+		return mcpAuthority{}, false, err
+	}
+	workspaces, plugins, err := connectionOpenWorkspaces(app, connections[0].ID, connections[0].OwnerID, workspaces)
+	if err != nil {
 		return mcpAuthority{}, false, err
 	}
 	if len(workspaces) == 0 && !agentReachesWithoutWorkspace(app, connections[0].Agent && connections[0].AllWorkspaces == 1, connections[0].OwnerID) {
@@ -441,7 +374,7 @@ func authenticateMCPRequest(app core.App, request *http.Request) (mcpAuthority, 
 		PrincipalID: connections[0].OwnerID,
 		ClientID:    clientID, ClientName: connections[0].ClientName,
 		ScopedWorkspaces: scopedWorkspaces, ApprovedWorkspaces: approvedWorkspaces,
-		WorkspaceIDs: approvedIDs, clientUnapproved: clientUnapproved, keyPolicyRefused: keyRefused,
+		WorkspaceIDs: approvedIDs, pluginWorkspaceIDs: plugins, clientUnapproved: clientUnapproved, keyPolicyRefused: keyRefused,
 		AllWorkspaces: connections[0].AllWorkspaces == 1, Agent: connections[0].Agent,
 		connectionNarrowing: connectionNarrowingOf(connections[0].Agent, connections[0].DisabledTools, connections[0].PageIDs,
 			connections[0].AllPages),

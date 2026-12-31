@@ -4,9 +4,10 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { Session, Workspace } from "@/types";
+import type { Teamspace } from "@/teamspaceWire.generated";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { useClosedForLink } from "@/lib/productWindows";
-import { X } from "@/icons/leafen";
+import { RoundCloseIcon } from "@/icons/leafen";
 import { TeamspaceCreatePanel, type TeamspaceFromGroup } from "./teamspace/TeamspaceCreatePanel";
 import { TeamspaceInviteDialog } from "./teamspace/TeamspaceInviteDialog";
 import { TeamspaceSettingsPanel, type TeamspaceSettingsTab } from "./teamspace/TeamspaceSettingsPanel";
@@ -31,7 +32,7 @@ type TeamspaceDialogProps = {
   /** Opened from 설정 › 팀스페이스, whose rows are every active teamspace for the workspace's owner. */
   everyTeamspace?: boolean;
   /** A teamspace made here, before the window asks whom to invite (an import's "+ 새 팀스페이스" takes it as its place). */
-  onCreated?: (teamspace: { id: string; name: string; icon: string }) => void;
+  onCreated?: (teamspace: Pick<Teamspace, "id" | "name" | "icon" | "access">) => void;
   onClose?: () => void;
 };
 
@@ -52,7 +53,7 @@ export function TeamspaceDialog({
   fromGroup,
   everyTeamspace = false,
   onCreated,
-  onClose,
+  onClose: onClosed,
 }: TeamspaceDialogProps) {
   const { t } = useTranslation(["teamspaceDialog", "common"]);
   const titleId = useId();
@@ -63,6 +64,13 @@ export function TeamspaceDialog({
   const createIconRef = useRef<HTMLButtonElement>(null);
   const controller = useTeamspaceDialog({ session, workspace, initialTeamspaceId, initialView: fromGroup ? "create" : initialView, everyTeamspace });
   const { actionBusy } = controller;
+  // Closed once: an answer that comes after ends nothing else (a teamspace left or archived).
+  const closed = useRef(false);
+  const onClose = () => {
+    if (closed.current) return;
+    closed.current = true;
+    onClosed?.();
+  };
   // A teamspace made from a group starts with the group's name and mark,
   // once for each group: a caller drawing again, with a new value for the
   // same group, leaves what the person changed since. It starts 참가 제한: the group is who is in it.
@@ -89,12 +97,15 @@ export function TeamspaceDialog({
   const layout = invitingCreated || initialInvite ? "invite"
     : controller.view === "manage" ? "settings" : controller.view === "create" ? "create" : null;
 
+  // A teamspace being made is answered first: whom to invite is asked next. Its settings close at one press, what was
+  // changed there going on behind them.
+  const held = actionBusy && layout !== "settings";
   // A modal layer: the page stays still and Escape closes it while nothing
   // opened over it takes the key.
   // A link going to a place here closes it as its × does (closeWindowsForLink).
-  useClosedForLink(() => { if (!actionBusy) onClose?.(); });
+  useClosedForLink(() => { if (!held) onClose(); });
   const { zIndex } = useOverlayLayer(layout === "settings" || layout === "create", {
-    kind: "dialog", ref: dialogRef, modalOwned: () => [overlayRef.current], onEscape: () => { if (!actionBusy) onClose?.(); },
+    kind: "dialog", ref: dialogRef, modalOwned: () => [overlayRef.current], onEscape: () => { if (!held) onClose(); },
     // It opens on its icon with nothing lit: the name is the next Tab.
     initialFocus: layout === "create" ? createIconRef : closeRef,
   });
@@ -105,15 +116,15 @@ export function TeamspaceDialog({
       type="button"
       className={styles.close}
       onClick={onClose}
-      disabled={actionBusy}
+      disabled={held}
       aria-label={t("common:actions.close")}
     >
-      <X size="small" aria-hidden="true" />
+      <RoundCloseIcon size="small" aria-hidden="true" />
     </button>
   );
 
   if (layout === "invite") {
-    return <TeamspaceInviteDialog controller={controller} skippable={invitingCreated} onClose={() => onClose?.()} />;
+    return <TeamspaceInviteDialog controller={controller} skippable={invitingCreated} onClose={onClose} />;
   }
   if (!layout || typeof document === "undefined") return null;
 
@@ -121,7 +132,7 @@ export function TeamspaceDialog({
     <div ref={overlayRef} className={styles.overlay} style={{ zIndex }}>
       <Backdrop
         className={styles.backdrop}
-        onClick={() => !actionBusy && onClose?.()}
+        onClick={() => !held && onClose()}
       />
       <section
         ref={dialogRef}
@@ -136,10 +147,10 @@ export function TeamspaceDialog({
         {layout === "settings" ? (
           <TeamspaceSettingsPanel controller={controller} titleId={titleId} initialInvite={initialInvite}
             initialTab={fromGroup ? "settings" : initialTab} closeButton={closeButton}
-            workspaceName={workspace.name} onDone={() => onClose?.()} />
+            workspaceName={workspace.name} onDone={onClose} />
         ) : (
           <TeamspaceCreatePanel controller={controller} titleId={titleId} closeButton={closeButton} workspaceName={workspace.name}
-            nameRef={createNameRef} iconRef={createIconRef} fromGroup={fromGroup} onCancel={() => onClose?.()}
+            nameRef={createNameRef} iconRef={createIconRef} fromGroup={fromGroup} onCancel={onClose}
             onCreated={(made) => {
               onCreated?.(made);
               if (!fromGroup) setInvitingCreated(true);

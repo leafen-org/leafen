@@ -256,23 +256,33 @@ func appDataUpdateChanges(app core.App, installed storedAppInstall, packageHash 
 	for _, step := range before {
 		byKey[step.Key] = step
 	}
-	named := func(changes []appDataChangeWire, before map[string]appDataStep) []appDataChangeWire {
+	// What the administrator reads says what comes back too, in the workspaces it is for.
+	named := func(changes []appDataChangeWire, before map[string]appDataStep, workspaces []storedAppWorkspace) ([]appDataChangeWire, error) {
 		if language == "" {
-			return changes
+			return changes, nil
 		}
-		return appDataChangesIn(changes, before, steps, language)
+		if err := markAppDataReturns(app, workspaces, changes, steps); err != nil {
+			return nil, err
+		}
+		return appDataChangesIn(changes, before, steps, language), nil
 	}
 	changes := appDataChanges(byKey, steps)
 	behind, upToDate, err := appDataBehindStates(app, installed)
-	if err != nil || len(behind) == 0 {
-		return named(changes, byKey), err
+	if err != nil {
+		return nil, err
+	}
+	if len(behind) == 0 {
+		return named(changes, byKey, upToDate)
 	}
 	known, seen, lines := map[string]bool{}, map[string]bool{}, []appDataChangeWire{}
 	for _, change := range changes {
 		known[appDataChangeLine(change)] = true
 	}
-	if upToDate > 0 {
-		seen, lines = known, named(changes, byKey)
+	if len(upToDate) > 0 {
+		seen = known
+		if lines, err = named(changes, byKey, upToDate); err != nil {
+			return nil, err
+		}
 	}
 	for _, state := range behind {
 		// Its names are the installed version's for what it still has.
@@ -287,13 +297,17 @@ func appDataUpdateChanges(app core.App, installed storedAppInstall, packageHash 
 			if _, recorded := state.results[change.Key]; recorded && change.Kind == appDataChangeAdd {
 				continue
 			}
-			line := appDataChangeLine(change)
-			if seen[line] {
+			does := appDataChangeLine(change)
+			if seen[does] {
 				continue
 			}
-			change.Behind = !known[line]
-			seen[line] = true
-			lines = append(lines, named([]appDataChangeWire{change}, madeBefore)...)
+			change.Behind = !known[does]
+			seen[does] = true
+			line, err := named([]appDataChangeWire{change}, madeBefore, []storedAppWorkspace{state.workspace})
+			if err != nil {
+				return nil, err
+			}
+			lines = append(lines, line...)
 		}
 	}
 	sort.SliceStable(lines, func(left, right int) bool { return lines[left].Destructive && !lines[right].Destructive })
@@ -301,28 +315,29 @@ func appDataUpdateChanges(app core.App, installed storedAppInstall, packageHash 
 }
 
 // appDataBehindStates are what each of the app's workspaces an earlier
-// update didn't finish in was made as, and how many workspaces were brought
-// up to the installed version — the app details' "behind" (app_platform_data_failure.go).
-func appDataBehindStates(app core.App, installed storedAppInstall) ([]appDataMadeState, int, error) {
+// update didn't finish in was made as, and the workspaces brought up to the
+// installed version — the app details' "behind" (app_platform_data_failure.go).
+func appDataBehindStates(app core.App, installed storedAppInstall) ([]appDataMadeState, []storedAppWorkspace, error) {
 	workspaces := []struct {
-		Tenancy string `db:"tenancy_key"`
+		storedAppWorkspace
 		Package string `db:"data_package"`
 	}{}
-	if err := app.DB().NewQuery(`SELECT [[tenancy_key]], [[data_package]] FROM {{leafen_app_workspaces}}
+	if err := app.DB().NewQuery(`SELECT [[install_id]], [[tenancy_key]], [[workspace_id]], [[account_id]], [[data_package]] FROM {{leafen_app_workspaces}}
 		WHERE [[install_id]] = {:install} AND [[setup_state]] = {:done} ORDER BY [[tenancy_key]]`).
 		Bind(dbx.Params{"install": installed.ID, "done": appDataSetupDone}).All(&workspaces); err != nil {
-		return nil, 0, err
+		return nil, nil, err
 	}
-	states, upToDate := []appDataMadeState{}, 0
+	states, upToDate := []appDataMadeState{}, []storedAppWorkspace{}
 	for _, workspace := range workspaces {
 		if workspace.Package == installed.PackageHash {
-			upToDate++
+			upToDate = append(upToDate, workspace.storedAppWorkspace)
 			continue
 		}
-		state, err := loadAppDataMadeState(app, installed.ID, workspace.Tenancy)
+		state, err := loadAppDataMadeState(app, installed.ID, workspace.TenancyKey)
 		if err != nil {
-			return nil, 0, err
+			return nil, nil, err
 		}
+		state.workspace = workspace.storedAppWorkspace
 		states = append(states, state)
 	}
 	return states, upToDate, nil

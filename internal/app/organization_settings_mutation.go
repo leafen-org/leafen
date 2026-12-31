@@ -154,6 +154,11 @@ func mutateOrganizationSettings(event *core.RequestEvent) error {
 					return err
 				}
 			}
+			if input.Action == organizationSettingsActionAdminRoleAdd {
+				if err := notifyOrganizationRoleGiven(txApp, organizationID, user.Id, subject.userID, input.Value, now); err != nil {
+					return err
+				}
+			}
 		}
 		return storeOrganizationSettingsReceipt(
 			txApp, organizationID, user.Id, input.RequestID, requestHash, nextRevision, response, now,
@@ -166,7 +171,9 @@ func mutateOrganizationSettings(event *core.RequestEvent) error {
 	err = rehearseBeforeAsking(event, change)
 	if err == nil {
 		if unchanged {
-			askingNoOne(event)
+			if held, askErr := askingNoOne(event); held {
+				return askErr
+			}
 		}
 		if asked, askErr := askBeforeActing(event); asked {
 			return askErr

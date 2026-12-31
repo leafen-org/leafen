@@ -1,0 +1,21 @@
+/* A teamspace's name and a private one's lock 4 after it, on one line its place cuts short. */
+.line {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-width: 0;
+  vertical-align: bottom;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lock {
+  flex: 0 0 auto;
+  color: var(--icon-secondary);
+}

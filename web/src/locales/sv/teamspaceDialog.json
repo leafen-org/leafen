@@ -234,9 +234,32 @@
     "inviteLinkLoadFailed": "Det gick inte att läsa in inbjudningslänken.",
     "inviteLinkChangeFailed": "Det gick inte att ändra inbjudningslänken. Försök igen."
   },
+  "archivedAsk": {
+    "card_one": "Öppna {{count}} arkiverat teamutrymme för arbetsytan igen?",
+    "card_other": "Öppna {{count}} arkiverade teamutrymmen för arbetsytan igen?",
+    "cardBody": "Sidorna är stängda för arbetsytan nu. Välj om de ska öppnas igen eller förbli stängda.",
+    "title": "Öppna arkiverade teamutrymmen för arbetsytan igen?",
+    "body": "När du arkiverar ett teamutrymme nu förblir sidorna i det öppna för arbetsytan. Teamutrymmena nedan arkiverades före den ändringen, och bara personerna i dem kan öppna sidorna. De förblir stängda för arbetsytan om du inte väljer att öppna dem.",
+    "gives": {
+      "view": "Om det öppnas kan alla medlemmar i arbetsytan visa sidorna",
+      "comment": "Om det öppnas kan alla medlemmar i arbetsytan visa och kommentera sidorna",
+      "edit": "Om det öppnas kan alla medlemmar i arbetsytan redigera sidorna",
+      "full_access": "Om det öppnas har alla medlemmar i arbetsytan full åtkomst till sidorna"
+    },
+    "open": "Öppna igen",
+    "openNamed": "Öppna {{name}} igen",
+    "keepShut": "Öppna inte",
+    "keepShutNamed": "Öppna inte {{name}}",
+    "keepAllShut": "Öppna inget av dem",
+    "later": "Senare",
+    "opened": "Sidorna i {{name}} är öppna för arbetsytan igen.",
+    "keptShut": "Sidorna i {{name}} förblir stängda för arbetsytan.",
+    "keptAllShut_one": "{{count}} teamutrymme förblir stängt för arbetsytan.",
+    "keptAllShut_other": "{{count}} teamutrymmen förblir stängda för arbetsytan."
+  },
   "archiveConfirm": {
     "title": "Arkivera teamutrymmet?",
-    "body": "Alla medlemmar förlorar åtkomst och teamutrymmet försvinner från deras sidofält. Skriv dess namn för att fortsätta.",
+    "body": "Teamutrymmet försvinner från alla medlemmars sidofält. Alla som kan öppna sidorna i det nu kan fortfarande öppna dem, via en länk eller genom att söka. Skriv teamutrymmets namn för att fortsätta.",
     "nameLabel": "Namn på teamutrymme",
     "mismatch": "Skriv ”{{name}}” för att fortsätta",
     "confirm": "Arkivera teamutrymme"

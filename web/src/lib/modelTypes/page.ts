@@ -143,6 +143,10 @@ export interface Page extends Timestamped {
   /** A database item's values a rule hides from the reader, and those it lets them read alone, by property (propertyAccess.ts). */
   hiddenValues?: readonly string[];
   readOnlyValues?: readonly string[];
+  /** Its sharing being its own, the reader reads it and changes nothing of it, though they edit its database. */
+  readOnlyForMe?: boolean;
+  /** Its formulas and rollups that read what the reader may not see, empty for them (valueLeftEmpty). */
+  emptyValues?: readonly string[];
   /** Who locked the page, for its lock's tip; none for a page locked before it was kept. */
   lockedBy?: string;
   backlinksDisplay?: BacklinksDisplay;
@@ -191,9 +195,15 @@ export interface Page extends Timestamped {
   trashedAt?: string | null;
   /** In the trash and holding nothing — no title, no words or blocks but empty lines, whatever its icon or cover: the trash's list leaves it out, its address still shows it there. */
   holdsNothing?: boolean;
-  /** In the trash, and its reader may not bring it back: they may only read or comment on it. */
+  /** In the trash, and its reader may not bring it back (restoreClosedBy says why). */
   restoreClosed?: boolean;
-  /** In the trash, and what keeps its reader from deleting it for good: their access to it, short of full, or, theirs in full, where it is — the page it is in, or the teamspace it tops — which they may not edit. */
+  /** What keeps its reader from bringing it back: they may only read or comment on it, or it goes back to the top of a teamspace whose top they may not put a page at. */
+  restoreClosedBy?: "access" | "place";
+  /**
+   * In the trash, and what keeps its reader from deleting it for good: their access to it, short of full, or that they
+   * are neither the workspace's owner nor, in their own private pages, theirs; or where it is, the page it is in or the
+   * teamspace it tops, which they may not edit.
+   */
   deleteClosed?: "access" | "place";
   blockTreeLifecycleJobId?: string | null;
   commentDeleteLifecycleJobId?: string | null;

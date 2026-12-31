@@ -21,7 +21,7 @@ import (
 // notionMigrationOptionMerge is one name a plan's option values give to two
 // or more options of one Notion property.
 type notionMigrationOptionMerge struct {
-	DatabaseID, Database, Property string
+	DatabaseID, Database, PropertyID, Property string
 	// The name they share, as the first of them in Notion's order takes it.
 	Into string
 	// The Notion options that become it, in Notion's order, with the rows of
@@ -150,7 +150,7 @@ func notionMigrationPropertyOptionMerges(
 		group := groups[key]
 		if group == nil {
 			group = &notionMigrationOptionMerge{
-				DatabaseID: database.ID, Database: database.Title, Property: property.Name, Into: strings.TrimSpace(final),
+				DatabaseID: database.ID, Database: database.Title, PropertyID: property.ID, Property: property.Name, Into: strings.TrimSpace(final),
 				RowsCounted: counted, RowsCapped: database.RowsCapped,
 			}
 			groups[key], order = group, append(order, key)
@@ -244,14 +244,18 @@ var notionMigrationOptionMergeText = map[string]map[string]string{
 // notionMigrationOptionMergeLines are the report's lines for each name the
 // plan's option values gave to options Notion keeps apart: the options that
 // came under another name, with their rows, and the name they took — the
-// source's words (notionMigrationReportWords); name gives a database's.
-func notionMigrationOptionMergeLines(language string, plan notionMigrationPlan, summary notionMigrationSummary, name func(string) string) []string {
+// source's words (notionMigrationReportWords); name gives a database's — and
+// how many are of a property closed to some who read them (told).
+func notionMigrationOptionMergeLines(language string, plan notionMigrationPlan, summary notionMigrationSummary, told *notionMigrationPlanTold, name func(string) string) (lines []string, unsaid int) {
 	text := notionMigrationOptionMergeText[language]
 	if text == nil {
 		text = notionMigrationOptionMergeText[accountLanguageEn]
 	}
-	lines := []string{}
 	for _, merge := range notionMigrationOptionMergesOf(plan, summary) {
+		if _, values := told.property(merge.DatabaseID, merge.PropertyID); !values {
+			unsaid++
+			continue
+		}
 		changed, _ := merge.changed()
 		parts := make([]string, 0, len(changed))
 		for _, option := range changed {
@@ -268,5 +272,5 @@ func notionMigrationOptionMergeLines(language string, plan notionMigrationPlan, 
 		lines = append(lines, countwords.Sprintf(text["line"], name(merge.Database), notionMigrationReportWords(merge.Property),
 			strings.Join(parts, text["comma"]), notionMigrationReportWords(merge.Into)))
 	}
-	return lines
+	return lines, unsaid
 }

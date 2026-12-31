@@ -304,6 +304,10 @@
   outline: none;
 }
 .timelineTableRowIcon { display: inline-flex; flex: none; }
+/* A row just made: its name is typed across its name line, 7px in, its icon coming before it once it is named. */
+.timelineTableNaming { padding-inline: 7px; }
+.timelineTableNaming:hover { background: none; }
+.timelineTableNaming > .timelineNewRowTitle { flex: 1 1 0; }
 .timelineTableRow > span:not([data-emoji-glyph], .timelineTableRowIcon) {
   min-width: 0;
   overflow: hidden;
@@ -322,6 +326,7 @@
    table is narrower. Drawn as wide as its words, a head is reckoned by Safari
    a fraction of a pixel short of the name, which cut "완료" to "완…". */
 .timelineLanes .timelineGroupHeadInner > .tableGroupLabel,
+.timelineLanes .timelineGroupHeadInner > [data-group-page-name],
 .timelineLanes .timelineGroupHeadInner > .tableGroupNameButton {
   flex-shrink: 0;
 }

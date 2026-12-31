@@ -86,7 +86,7 @@ const keeps=async(user)=>{
     stored("leafen-v2-offline-v1","ygoDocuments",(kept)=>kept.getAll(IDBKeyRange.bound(pages,pages+"\uffff"))).then((texts)=>(texts||[]).some((text)=>
       text.localEdits&&(text.serverHasThrough===undefined||(text.lastLocalSequence??-1)>=text.serverHasThrough||text.refusedBlocks?.length))),
     stored("leafen-written-here","written",(kept)=>kept.getAllKeys()).then((names)=>(names||[]).some((name)=>
-      /^leafen-(messenger-(offline-drafts|unanswered-sends|begun-uploads)|office-(entered-cells|unsent-saves|unsent-copies|typed-ahead|cells-left-out)):/.test(name)&&(name+":").includes(":"+user+":"))),
+      /^leafen-(messenger-(offline-drafts|unanswered-sends|begun-uploads|words-left)|office-(entered-cells|unsent-saves|unsent-copies|typed-ahead|cells-left-out)|drive-words-left):/.test(name)&&(name+":").includes(":"+user+":"))),
     offline(),
   ])).some(Boolean);
 };

@@ -23,6 +23,11 @@ func setFormAudience(app core.App, link storedFormLink, tokenDigest, audience, a
 	if err != nil {
 		return err
 	}
+	if audience == formAudienceWeb && before != formAudienceWeb {
+		if err := refuseOpeningForm(app, link); err != nil {
+			return err
+		}
+	}
 	if err := saveFormLink(app, link, tokenDigest, audience); err != nil {
 		return err
 	}

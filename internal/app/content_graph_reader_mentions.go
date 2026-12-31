@@ -15,7 +15,7 @@ import (
 // can't open — in the text a block keeps in its content, a caption, a
 // table's cells, a database row's title and text cells, or a database's
 // name and description, a linked one's own name too — keeps its place
-// with marks for words, no-access or not-found (unnamedMentionWords), and
+// with a mark for words, no-access or not-found (unnamedMentionWords), and
 // the "unavailable" mark, as a public page's does
 // (public_content_mentions.go). A page link or sub-page block naming a
 // page closed to them keeps neither the page's title nor its icon, only the
@@ -97,11 +97,15 @@ func graphBlockAsRead(block map[string]any, closer func() searchMentionCloser) {
 		if target == "" {
 			target, _ = content["pageId"].(string)
 		}
-		if target != "" && target != block["pageId"] && closer()(pageBlockMention, target) != mentionOpens {
-			for _, key := range graphReaderPageLinkKeys {
-				delete(content, key)
+		if target != "" && target != block["pageId"] {
+			if closer()(pageBlockMention, target) != mentionOpens {
+				for _, key := range graphReaderPageLinkKeys {
+					delete(content, key)
+				}
+				content[publicPageLinkUnavailableKey] = true
+			} else if title := stringField(content, "childPageTitle"); title != "" {
+				content["childPageTitle"] = closer()("page", target).said(title, true)
 			}
-			content[publicPageLinkUnavailableKey] = true
 		}
 	}
 	for _, field := range graphReaderSpanFields {
@@ -125,6 +129,7 @@ func graphBlockAsRead(block map[string]any, closer func() searchMentionCloser) {
 	if spans, ok := content["pageTitleSpans"].([]any); ok {
 		graphSpansAsRead(spans, closer)
 	}
+	databaseKeptNamesAsRead(content, closer)
 	// A button's steps (content_graph_step_mentions.go).
 	if steps, ok := content[buttonBlockStepsKey]; ok {
 		stepsAsRead(steps, closer)
@@ -159,21 +164,22 @@ func graphCellAsRead(value map[string]any, closer func() searchMentionCloser) {
 }
 
 // typedSpansAsRead is spans with each page or database mention the reader
-// can't open in marks, and whether any was.
+// can't open in marks, and the name of one they can with what in it they
+// can't, and whether any was.
 func typedSpansAsRead(spans []graphTextSpan, closer func() searchMentionCloser) ([]graphTextSpan, bool) {
 	if !querySpansHoldMention(spans) {
 		return spans, false
 	}
 	var read []graphTextSpan
 	for index, span := range spans {
-		reach := searchMentionReach(closer(), span.Mention, span.PageID, span.DatabaseID)
+		reach := spanMentionReach(closer(), span)
 		if reach == mentionOpens {
 			continue
 		}
 		if read == nil {
 			read = slices.Clone(spans)
 		}
-		read[index].Text = unnamedMentionWords(reach, span.Text, true)
+		read[index].Text = unnamedMentionWords(reach, true)
 	}
 	if read == nil {
 		return spans, false
@@ -196,13 +202,14 @@ func graphSpansAsRead(spans []any, closer func() searchMentionCloser) bool {
 		mention, _ := span["mention"].(string)
 		pageID, _ := span["pageId"].(string)
 		databaseID, _ := span["databaseId"].(string)
-		reach := searchMentionReach(closer(), mention, pageID, databaseID)
+		reach := searchMentionReach(closer(), mention, pageID, databaseID, stringField(span, "blockId"))
 		if reach == mentionOpens {
 			continue
 		}
-		text, _ := span["text"].(string)
-		span["text"] = unnamedMentionWords(reach, text, true)
-		span[publicMentionUnavailableKey] = true
+		span["text"] = unnamedMentionWords(reach, true)
+		if !reach.opens() {
+			span[publicMentionUnavailableKey] = true
+		}
 		marked = true
 	}
 	return marked
@@ -295,8 +302,17 @@ func readerCloser(app core.App, readerID string) func() searchMentionCloser {
 // commentsAsRead puts the comments a page's discussions list for its reader
 // as they read them: a page mention they can't open in marks.
 func commentsAsRead(app core.App, readerID string, comments []commentRecord) {
-	closer := readerCloser(app, readerID)
+	commentsAsReadBy(app, comments, readerCloser(app, readerID))
+}
+
+// commentsAsReadBy is commentsAsRead for the reader closer asks for.
+func commentsAsReadBy(app core.App, comments []commentRecord, closer func() searchMentionCloser) {
+	suggestions := newSuggestionReader(app, closer, true)
 	for index := range comments {
+		if body, suggested := suggestions.body(comments[index]); suggested {
+			comments[index].Body = body
+			continue
+		}
 		if !bytes.Contains(comments[index].Body, []byte(`"mention"`)) {
 			continue
 		}
@@ -467,11 +483,11 @@ func historyChangesAsRead(app core.App, readerID string, changes []pageHistoryCh
 		}
 		for _, cell := range stored {
 			for _, span := range databaseStoredSpans(cell.Spans) {
-				reach := searchMentionReach(closer(), span.Mention, span.PageID, span.DatabaseID)
+				reach := spanMentionReach(closer(), span)
 				if span.Text == "" || reach == mentionOpens {
 					continue
 				}
-				marks := unnamedMentionWords(reach, span.Text, true)
+				marks := unnamedMentionWords(reach, true)
 				for valueIndex, value := range changes[index].RowValues {
 					if value.PropertyID != cell.PropertyID || len(value.FromSpans) > 0 || len(value.ToSpans) > 0 {
 						continue

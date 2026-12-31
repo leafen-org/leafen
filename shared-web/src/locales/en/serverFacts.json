@@ -6,6 +6,8 @@
   "notOpening": "Links are made with {{address}}, but when the server checked, Leafen didn’t open there. They’ll open once an administrator fixes the address.",
   "quick": "This is a temporary address: it changes each time Leafen starts again (after an update, or a restart of this computer or of Docker) and when the tunnel is turned off and on, and then agents, phones and links that use it stop working. For an address that stays, use your own domain, your own Cloudflare tunnel or Tailscale in Server admin → Access from outside.",
   "quickAway": "This is a temporary address: it changes each time Leafen starts again (after an update, or a restart of the computer Leafen runs on or of Docker) and when the tunnel is turned off and on, and then agents, phones and links that use it stop working. For an address that stays, use your own domain, your own Cloudflare tunnel or Tailscale in Server admin → Access from outside.",
+  "devicesFirst": "Phones and other computers can open this server once outside access is on.",
+  "askAdministrator": "Ask the server’s administrator to turn on outside access.",
   "turnOn": "Turn on outside access",
   "fixAddress": "Change the address",
   "keepAddress": "Set an address that stays"

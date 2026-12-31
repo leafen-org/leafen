@@ -20,7 +20,7 @@ import { openPageInNewTab } from "@/lib/databasePageLink";
 import { inlineDatabaseFullPageHref } from "@/lib/inlineDatabaseFullPage";
 import { pushRoute } from "@/lib/router";
 import { pagePath, pagePlace, placeText, placeUnder, type Place } from "@/lib/pagePath";
-import { knownPathAboveId } from "@/lib/pagePathPieces";
+import { knownPathAboveId, knownPathPage, pathParent } from "@/lib/pagePathPieces";
 import { usePagePathsAbove } from "@/lib/usePagePathsAbove";
 import { pageNamesNow } from "@/lib/pageNames";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
@@ -39,12 +39,13 @@ import { TrashFilterBar } from "./TrashFilters";
 import { TrashPhoneSheet, type TrashEntry } from "./TrashPhoneSheet";
 import { TrashNoMatches } from "./TrashNoMatches";
 import { TouchSheetLayout, useSidebarLayout } from "@/components/shell/AppShell";
-import { initialTrashFilters, searchTrash, trashFilterMatches, trashLineMoment, trashSearchHits, type TrashFilterState } from "./trashFilterModel";
+import { initialTrashFilters, privatePageOwner, searchTrash, trashedPageLine, trashFilterMatches, trashLineMoment, trashSearchHits, type TrashFilterState } from "./trashFilterModel";
 import trashStyles from "./TrashView.module.css";
 import { untitledPageDisplayTitle } from "../lib/pageTitle";
 import { unansweredReadText } from "@/lib/unansweredRead";
 import { heldDatabaseKey, useTrashLegalHolds } from "@/lib/trashLegalHolds";
 import { errorField } from "@/lib/errorField";
+import { restoreClosedFor, restoreClosedWords } from "@/lib/pageTrash";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { ownWords } from "@/lib/textDirection";
 
@@ -76,7 +77,6 @@ function sidebarMoreButton() {
  */
 export function TrashView({
   initialQuery = "",
-  canPermanentlyDelete,
   onClose,
   onDeletePage,
   onOpenPage,
@@ -91,7 +91,6 @@ export function TrashView({
 }: {
   /** What it opens searching for, as from search's "삭제된 페이지 검색". */
   initialQuery?: string;
-  canPermanentlyDelete: boolean;
   onClose(): void;
   onDeletePage(page: Page): Promise<void>;
   onOpenPage(page: Page): void;
@@ -136,10 +135,10 @@ export function TrashView({
   // A page a legal hold keeps says so on its delete before the press.
   // The hold first: it keeps the page from everyone, its owners too (a compliance admin is told of it).
   const held = useTrashLegalHolds(session, workspaceId, true);
-  // A page whose own access or place keeps it from the reader says it takes more (deleteClosed).
+  // One the server keeps from the reader says it takes more (deleteClosed).
   const refusedWhy = (key: string, database = false, closed?: Page["deleteClosed"]) => held.has(key)
     ? t(database ? "trashView:confirm.legalHoldErrorDatabase" : "trashView:confirm.legalHoldError")
-    : !canPermanentlyDelete || closed ? t("trashView:deleteForeverNotAllowed") : undefined;
+    : closed ? t("trashView:deleteForeverNotAllowed") : undefined;
   const [actionBusy, setActionBusy] = useState(false);
   const underWay = useDeletionUnderWay();
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -184,14 +183,22 @@ export function TrashView({
     }
     return holder.kind === "database" ? pagePlace(holder, pagesById) : placeUnder(holder.id, pagesById);
   }, [pagesById, pathsRead]);
+  // A database sits in its page to the filters as its line's place says; a full-page database's is where that page sits.
+  const databaseFilterLine = useCallback((item: DeletedDatabase) => {
+    const holder = pagesById[item.pageId];
+    return { editor: item.deletedBy, owner: privatePageOwner(holder), teamspaceId: item.teamspaceId,
+      parentId: holder?.kind === "database" && !item.inPlace ? holder.parentId : item.pageId };
+  }, [pagesById]);
+  // What a database's row holds sits below that row's page, which the page list doesn't hold, nor the database over the row.
+  const above = useCallback((pageId: string) => pathParent(pagesById[pageId] ?? knownPathPage(pageId) ?? { id: pageId, parentId: "" }, (id) => pagesById[id])?.id, [pagesById, pathsRead]);
   const databaseText = useCallback((item: DeletedDatabase) =>
     `${databaseLineTitle(item)} ${placeText(databasePlace(item) ?? [])}`, [databasePlace]);
   // A line being restored leaves the list at the press (below).
   const [leaving, setLeaving] = useState<ReadonlySet<string>>(() => new Set());
-  const filtered = useMemo(() => searchTrash(trashed.filter((page) => !leaving.has(page.id) && trashFilterMatches(page, filters, pagesById)),
-    query, pageText), [filters, leaving, pageText, pagesById, query, trashed]);
-  const databases = useMemo(() => searchTrash(deletedDatabases.items, query, databaseText),
-    [databaseText, deletedDatabases.items, query]);
+  const filtered = useMemo(() => searchTrash(trashed.filter((page) => !leaving.has(page.id) && trashFilterMatches(trashedPageLine(page), filters, above)),
+    query, pageText), [above, filters, leaving, pageText, query, trashed]);
+  const databases = useMemo(() => searchTrash(deletedDatabases.items.filter((item) => trashFilterMatches(databaseFilterLine(item), filters, above)), query, databaseText),
+    [above, databaseFilterLine, databaseText, deletedDatabases.items, filters, query]);
   // Pages and databases rank together, the lines holding more of the words
   // first, then the latest sent there, a data source listed
   // between the pages that went there before and after it —
@@ -323,15 +330,17 @@ export function TrashView({
   // the searched words first.
   const entries: TrashEntry[] = [
     ...filtered.map((page): TrashEntry => {
-      const deleteRefused = refusedWhy(page.id, false, page.deleteClosed);
+      const deleteRefused = refusedWhy(page.id, false, page.deleteClosed), restoreClosed = restoreClosedFor(page, null);
       return {
         key: page.id, title: pageTitle(page), page, place: locationOf?.(page, pagesById) ?? pagePlace(page, pagesById),
         restore: () => void restoreFromTrash(page),
+        restoreRefused: restoreClosed && t(restoreClosedWords(restoreClosed)),
         deleteForever: deleteRefused ? undefined : () => void deleteForever(() => onDeletePage(page)),
         deleteRefused,
       };
     }),
     ...databases.map((item): TrashEntry => {
+      const deleteRefused = refusedWhy(heldDatabaseKey(item.blockId), true, item.deleteClosed);
       return {
         key: `database:${item.blockId}`, title: databaseLineTitle(item), databaseId: item.blockId,
         source: item.inPlace, place: databasePlace(item),
@@ -339,10 +348,10 @@ export function TrashView({
         open: item.inPlace || item.holderRow ? undefined : (newTab) => openTrashedDatabase(item, newTab),
         // A database a legal hold keeps, by its page, says so as a page does.
         // Refused or not, the lines are read again: one restored or deleted for good elsewhere since leaves.
-        deleteForever: refusedWhy(heldDatabaseKey(item.blockId), true) ? undefined : () => void deleteForever(async () => {
+        deleteForever: deleteRefused ? undefined : () => void deleteForever(async () => {
           await deleteDeletedDatabase(session, workspaceId, item.blockId).finally(deletedDatabases.reload);
         }),
-        deleteRefused: refusedWhy(heldDatabaseKey(item.blockId), true),
+        deleteRefused,
       };
     }),
   ].sort((a, b) => (hits.get(b.key) ?? 0) - (hits.get(a.key) ?? 0) || (sentAt.get(b.key) ?? 0) - (sentAt.get(a.key) ?? 0)
@@ -438,17 +447,29 @@ export function TrashView({
                   </button>
                 ) : <span className={trashStyles.page}>{text}</span>}
                 <span className={trashStyles.actions}>
-                  <button
-                    type="button"
-                    className={trashStyles.restore}
-                    disabled={actionBusy}
-                    aria-label={t("trashView:aria.restorePage", { title: entry.title })}
-                    title={t("trashView:actions.restore")}
-                    data-trash-restore
-                    onClick={entry.restore}
-                  >
-                    <RestoreIcon size="small" aria-hidden="true" />
-                  </button>
+                  {entry.restoreRefused ? (
+                    // It goes back to the top of a teamspace its reader may
+                    // not put a page at: dim, saying why, as its band.
+                    <HoverTip label={entry.restoreRefused} className={trashStyles.refused} wide>
+                      <button type="button" className={trashStyles.restore} aria-disabled="true"
+                        aria-label={t("trashView:aria.restorePage", { title: entry.title })}
+                        aria-description={entry.restoreRefused} data-trash-restore>
+                        <RestoreIcon size="small" aria-hidden="true" />
+                      </button>
+                    </HoverTip>
+                  ) : (
+                    <button
+                      type="button"
+                      className={trashStyles.restore}
+                      disabled={actionBusy}
+                      aria-label={t("trashView:aria.restorePage", { title: entry.title })}
+                      title={t("trashView:actions.restore")}
+                      data-trash-restore
+                      onClick={entry.restore}
+                    >
+                      <RestoreIcon size="small" aria-hidden="true" />
+                    </button>
+                  )}
                   {entry.deleteForever ? (
                     <button
                       type="button"
@@ -462,8 +483,9 @@ export function TrashView({
                       <Trash size="small" aria-hidden="true" />
                     </button>
                   ) : entry.deleteRefused ? (
-                    // Dim to all but the workspace's owners, and on what a
-                    // legal hold keeps, saying why, as the trashed page's band.
+                    // Dim to all but the workspace's owner and one's own
+                    // private pages, and on what a legal hold keeps, saying
+                    // why, as the trashed page's band.
                     <HoverTip label={entry.deleteRefused} className={trashStyles.refused} wide>
                       <button type="button" className={trashStyles.delete} aria-disabled="true"
                         aria-label={t("trashView:aria.deletePageForever", { title: entry.title })}

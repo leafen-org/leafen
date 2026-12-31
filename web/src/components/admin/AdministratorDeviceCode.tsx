@@ -5,12 +5,13 @@ import { api } from "../../api";
 import type { Session } from "../../types";
 import { readAndFollow } from "@/lib/followAcrossTabs";
 import { useQRCode } from "@/lib/useQRCode";
-import { LocalAddressHint } from "@/components/product/LocalAddressHint";
+import { LocalAddressHint, OutsideAccessFirst } from "@/components/product/LocalAddressHint";
 import { styles } from "../account/accountSettingsStyles";
 import devices from "../account/AccountDevices.module.css";
 import { administratorUserStyles as userStyles } from "./administratorUserManagementStyles";
 import { useCopyNotice } from "@/lib/copyNotice";
 import { leftOnServer } from "@/lib/serverClock";
+import { linkReach } from "@/lib/serverFacts";
 
 /**
  * A member's one-time device code an administrator made
@@ -23,6 +24,8 @@ import { leftOnServer } from "@/lib/serverClock";
  * The same shows a new or reset account's link to choose its password
  * (link: a week long, mailed to the account too where the server sends mail;
  * administrator_account_links.go).
+ * Where the address opens on the server's computer alone there is no QR, as
+ * in the person's own window, and outside access is the next thing to press.
  */
 export function AdministratorDeviceCode({ session, accountId, label, code, link = false, mailed = false }: {
   session: Session;
@@ -35,7 +38,8 @@ export function AdministratorDeviceCode({ session, accountId, label, code, link 
   const { t } = useTranslation("serverConsole");
   const copy = useCopyNotice();
   const [state, setState] = useState<"waiting" | "used" | "expired">("waiting");
-  const picture = useQRCode(state === "waiting" ? code.url : "", 176);
+  const local = Boolean(code.url) && linkReach(code.url) === "loopback";
+  const picture = useQRCode(state === "waiting" && !local ? code.url : "", 176);
 
   // A device that joins shows up among the account's devices: read once now,
   // then one of the person's tabs in sight asks for all of them, and a tab
@@ -65,9 +69,9 @@ export function AdministratorDeviceCode({ session, accountId, label, code, link 
   }
   return (
     <div className={devices.addDevicePanel} data-administrator-device-code="waiting">
-      <div className={devices.addDeviceQR} aria-hidden={!picture}>
+      {local ? null : <div className={devices.addDeviceQR} aria-hidden={!picture}>
         {picture ? <img src={picture} alt={t("users.deviceCodeQRAlt")} width={176} height={176} /> : null}
-      </div>
+      </div>}
       <div className={devices.addDeviceSteps}>
         <p>{t(link ? "users.firstLinkIssued" : "users.deviceCodeIssued", { email: label })}</p>
         {link && mailed ? <p>{t("users.firstLinkMailed", { email: label })}</p> : null}
@@ -80,7 +84,8 @@ export function AdministratorDeviceCode({ session, accountId, label, code, link 
           </div>
         ) : null}
         {/* What can open the code's link: a local address, or a quick tunnel's that changes each time Leafen starts. */}
-        {code.url ? <LocalAddressHint session={session} address={code.url} className={styles.organizationMeta} /> : null}
+        {local ? <OutsideAccessFirst session={session} />
+          : code.url ? <LocalAddressHint session={session} address={code.url} className={styles.organizationMeta} /> : null}
       </div>
     </div>
   );

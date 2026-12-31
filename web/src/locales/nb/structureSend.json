@@ -12,5 +12,7 @@
   "sendFailed": "Kunne ikke sende det. Prøv på nytt.",
   "cantSee": "Kan ikke åpne dette",
   "willShare": "Når du sender, deles det med {{name}}",
+  "willLetComment": "Når du sender, kan {{name}} kommentere den",
+  "willLetEdit": "Når du sender, kan {{name}} redigere den",
   "cantShare": "{{name}} kan ikke åpne dette, og bare noen med full tilgang kan dele det. Be noen med full tilgang om å dele det."
 }

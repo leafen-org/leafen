@@ -33,13 +33,15 @@ type appAgentToolsInput struct {
 }
 
 type appAgentApp struct {
-	App          string   `json:"app"`
-	Name         string   `json:"name"`
-	Summary      string   `json:"summary,omitempty"`
-	Developer    string   `json:"developer"`
-	Organization string   `json:"organization"`
-	Tools        int      `json:"tools"`
-	NeedApproval []string `json:"needApproval,omitempty"`
+	App       string `json:"app"`
+	Name      string `json:"name"`
+	Summary   string `json:"summary,omitempty"`
+	Developer string `json:"developer"`
+	// DeveloperClaimed says that Developer reads as Leafen, and nothing but the plugin's own package says so.
+	DeveloperClaimed bool     `json:"developerClaimed,omitempty"`
+	Organization     string   `json:"organization"`
+	Tools            int      `json:"tools"`
+	NeedApproval     []string `json:"needApproval,omitempty"`
 	// URL is the app's screen, for a link the agent gives its person: in the
 	// desktop app its window's, else where the server's public address is
 	// set (person_links.go).
@@ -159,7 +161,7 @@ func appAgentInWorkspaces(app core.App, apps []usableApp, personID string, works
 }
 
 func appAgentSummary(app core.App, person string, usable usableApp) appAgentApp {
-	summary := appAgentApp{App: usable.Install.Slug, Name: appDisplayName(usable.Manifest), Developer: usable.Manifest.Developer.Name,
+	summary := appAgentApp{App: usable.Install.Slug, Name: appDisplayName(usable.Manifest), Developer: usable.Manifest.Developer.Name, DeveloperClaimed: usable.MakerClaimed,
 		Organization: usable.TenancyName, URL: personPublicLink(app, person, "/apps/"+usable.Install.Slug)}
 	if usable.Manifest.Agent != nil {
 		summary.Summary = appOneLine(appEnglish(usable.Manifest.Agent.Summary), 120)
@@ -282,8 +284,11 @@ func runAppAgentAction(ctx context.Context, app core.App, authority mcpAuthority
 	if err := validateAppActionInput(action, input); err != nil {
 		return appAgentCallOutput{}, fmt.Errorf("the input doesn't fit the tool: %w", err)
 	}
+	if err := refuseAppRunUndo(app, usable.Install, usable.Manifest, action, authority.owner(), input); err != nil {
+		return appAgentCallOutput{}, appAgentUndoFailure(err)
+	}
 	canonical, _ := json.Marshal(input)
-	answer, err := askAppAgentAction(app, usable, action, authority, canonical, approval,
+	answer, err := askAppAgentAction(ctx, app, usable, action, authority, canonical, approval,
 		mcpPassYesOn(ctx, "leafen_app_call", "approval", "%s", true))
 	if err != nil {
 		return appAgentCallOutput{}, err
@@ -301,7 +306,7 @@ func runAppAgentAction(ctx context.Context, app core.App, authority mcpAuthority
 		"tenancy": usable.TenancyKey, "via": map[string]string{"kind": "agent", "connection": authority.ConnectionID, "name": authority.ClientName}},
 		personID, usable.TenancyKey))
 	run := appRun{Trigger: "tool", Ref: action.Key, Subject: personID, Worker: action.Worker, Function: action.Function, Input: workerInput,
-		Tenancy: usable.TenancyKey}
+		Tenancy: usable.TenancyKey, actsFor: madeWay{Agent: authority.ConnectionID, Owner: personID, Kind: madeWayApp}}
 	if action.RunAs == "person" {
 		person, err := appAgentPersonAuthority(app, usable, authority)
 		if err != nil {
@@ -313,11 +318,17 @@ func runAppAgentAction(ctx context.Context, app core.App, authority mcpAuthority
 	if err := recordAppAgentRun(app, usable.Install, authority, action.Key, runID, personID, runErr); err != nil {
 		return appAgentCallOutput{}, err
 	}
+	if appRunUndoRefused(runErr) {
+		return appAgentCallOutput{}, appAgentUndoFailure(runErr)
+	}
 	if errors.Is(runErr, errAppWorkerBusy) {
 		return appAgentCallOutput{}, errors.New("the page plugin is busy; try again in a moment")
 	}
 	if errors.Is(runErr, errAppWorkerHalted) {
 		return appAgentCallOutput{}, errors.New("the page plugin is stopped on this server; only an administrator can bring it back")
+	}
+	if errors.Is(runErr, errAppTurnedOff) {
+		return appAgentCallOutput{}, errors.New("the page plugin was turned off in this organization while it ran: what it did till then stays, and its owner or IT admin can turn it on again")
 	}
 	if errors.As(runErr, new(appWorkerPastLimit)) {
 		return appAgentCallOutput{}, fmt.Errorf("the tool ran past its time limit (run %s)", runID)
@@ -337,6 +348,19 @@ func runAppAgentAction(ctx context.Context, app core.App, authority mcpAuthority
 		result.Output = decoded
 	}
 	return result, nil
+}
+
+// appAgentUndoFailure says to an agent why an undo's run can't be taken back.
+func appAgentUndoFailure(err error) error {
+	switch {
+	case errors.Is(err, errAppRunNotUndoable):
+		return errors.New("that run isn't one this tool undoes: it didn't end done, or isn't this person's run of a tool whose undo this is; nothing ran")
+	case errors.Is(err, errAppRunTakenBack):
+		return errors.New("what that run did was undone already; nothing ran")
+	case errors.Is(err, errAppRunBeingReverted):
+		return errors.New("what that run did is being undone now; nothing ran")
+	}
+	return err
 }
 
 // recordAppAgentRun keeps an agent's run of an action in the app's audit.
@@ -427,7 +451,7 @@ func appAgentInstructions(app core.App, authority mcpAuthority) (string, string)
 		if summary.Summary != "" {
 			line += ": " + summary.Summary
 		}
-		lines = append(lines, line+" (by "+appOneLine(summary.Developer, 60)+")")
+		lines = append(lines, line+" ("+appOneLine(usable.madeBy(), 80)+")")
 	}
 	if len(lines) == 0 {
 		return "", ""

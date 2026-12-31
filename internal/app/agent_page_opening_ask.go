@@ -5,12 +5,15 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/koreanparticles"
+	"leafen.org/leafen/internal/meant"
 )
 
 // Where an agent's move asks its person what it opens a page to
@@ -49,7 +52,7 @@ func askBeforeOpening(event *core.RequestEvent, opening func() (pageOpening, err
 		return false, nil
 	}
 	pending.asked = true
-	asks, err := mcpTokenAsksAction(event.App, pending.authority.ConnectionID)
+	asks, _, err := mcpConnectionAsks(event.App, pending.authority.ConnectionID, "sharing")
 	if err != nil {
 		return true, apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn't check the key.", err)
 	}
@@ -63,9 +66,11 @@ func askBeforeOpening(event *core.RequestEvent, opening func() (pageOpening, err
 	if !opened.opens() {
 		return false, nil
 	}
-	digest := sha256.Sum256(append([]byte(event.Request.Method+" "+event.Request.URL.RequestURI()+"\x00"), pending.body...))
-	return requireMCPActionApprovalSaying(event, pending.authority, pending.rule, hex.EncodeToString(digest[:]), pending.body,
-		opened.lines())
+	if pending.way != "" {
+		return true, refuseMadeWay(event, pending.way)
+	}
+	body := nativeBodyAsSent(event, pending.body)
+	return requireMCPActionApprovalSaying(event, pending.authority, pending.rule, userKeyRequestHash(event, body), body, opened)
 }
 
 // mcpOpeningAskedKey marks a tool call whose person said yes to what its
@@ -74,7 +79,8 @@ type mcpOpeningAskedKey struct{}
 
 // askToolBeforeOpening asks the person behind a tool call before its move
 // opens pages (opening) — what (in their words) it does — unless the
-// connection hands it all over or they said yes to the tool for the hour.
+// connection hands it all over or they said yes for the hour to such a move
+// by the tool (pageOpening.does).
 // It answers the context the move goes on with, or the error that says what
 // to ask them, or that they said no.
 func askToolBeforeOpening(
@@ -83,12 +89,20 @@ func askToolBeforeOpening(
 	if !opening.opens() {
 		return ctx, nil
 	}
-	asks, err := mcpTokenAsksAction(app, authority.ConnectionID)
+	asks, outside, err := mcpConnectionAsks(app, authority.ConnectionID, "sharing")
 	if err != nil {
 		return ctx, failedBecause(errMCPToolFailed, err)
 	}
-	if asks && strings.TrimSpace(passedOn) == "" {
-		allowed, err := mcpServiceAllowedForHour(app, authority, "", tool)
+	does := opening.does()
+	if !opening.widens() {
+		does = meant.PagesMovesPage
+	}
+	hour := meant.Hour(tool, does.Act(), false)
+	if len(opening.Again) > 0 {
+		hour = tool
+	}
+	if asks && !outside && len(opening.Again) == 0 && strings.TrimSpace(passedOn) == "" {
+		allowed, err := mcpServiceAllowedForHour(app, authority, "", hour)
 		if err != nil {
 			return ctx, failedBecause(errMCPToolFailed, err)
 		}
@@ -101,22 +115,40 @@ func askToolBeforeOpening(
 	if err != nil {
 		return ctx, failedBecause(errMCPToolFailed, err)
 	}
-	digest := sha256.Sum256(append([]byte(tool+"\x00"), encoded...))
+	digest := sha256.Sum256(append([]byte(tool+"\x00"+opening.againKey()), encoded...))
 	language, err := serverTextLanguage(app, authority.owner(), nil)
 	// dropped read: words' language only; unread, they are in English
 	if err != nil {
 		language = accountLanguageEn
 	}
 	// What a move opens is sharing, which a move back sets back.
-	ask := personAsk{Question: strings.Join(append([]string{mcpActionAskDo.in(language) + what.in(language)}, sentences(opening.lines(), language)...), "\n"),
+	ask := personAsk{Question: strings.Join(append([]string{mcpActionAskDo.in(language) + does.In(language) + " — " + what.in(language)}, sentences(opening.linesIn(language), language)...), "\n"),
 		Effect: mcpActionAskEffect(tool, "sharing", nil, false, authority.Agent, language), Input: tool + " " + string(encoded),
-		ForHour: mcpActionAskForHour.in(language), Language: language}
-	outcome, err := askPerson(mcpApprovalRequests{app: app, authority: authority, tool: tool, inputHash: hex.EncodeToString(digest[:]),
+		ForHour: mcpActionAskForHour.in(language), Language: language, counted: meantCounts(opening.linesIn(language))}
+	if len(opening.Again) > 0 {
+		ask.ForHour = ""
+	}
+	if outside {
+		if ask, err = askedAfterOutside(app, authority, ask); err != nil {
+			return ctx, failedBecause(errMCPToolFailed, err)
+		}
+	}
+	if ask, err = sayToolPlaces(app, authority, ask, encoded); errors.Is(err, errTooManyPlaces) {
+		return ctx, err
+	} else if err != nil {
+		return ctx, failedBecause(errMCPToolFailed, err)
+	}
+	outcome, err := askPerson(mcpApprovalRequests{app: app, authority: authority, tool: hour, inputHash: hex.EncodeToString(digest[:]),
 		preview: ask.Input}, personAskCall{PassedOn: passedOn}, ask)
 	switch {
 	case err != nil:
 		return ctx, err
 	case outcome.Proceed:
+		told, err := opening.tells(app)
+		if err != nil {
+			return ctx, failedBecause(errMCPToolFailed, err)
+		}
+		outsideTurnOf(ctx).tell(told...)
 		return context.WithValue(ctx, mcpOpeningAskedKey{}, true), nil
 	case outcome.Declined:
 		return ctx, mcpDenied("your person declined this move, and nothing moved")
@@ -125,30 +157,56 @@ func askToolBeforeOpening(
 }
 
 var (
-	pageMoveAskWords     = mcpWords{"페이지 옮기기 — %s을(를) ‘%s’ 아래로", "Move pages — %s under “%s”"}
-	pageMoveAskMoreWords = mcpWords{"‘%s’ 외 %d개", "“%s” and %d more"}
-	pageMoveAskOneWords  = mcpWords{"‘%s’", "“%s”"}
+	pageMoveAskWords    = mcpWords{"%s을(를) ‘%s’ 아래로", "%s under “%s”"}
+	pageMoveAskOneWords = mcpWords{"‘%s’", "“%s”"}
+	pageMoveAskTeam     = mcpWords{"%s을(를) 팀스페이스 ‘%s’의 맨 위로", "%s to the top of the teamspace “%s”"}
+	pageMoveAskPrivate  = mcpWords{"%s을(를) 개인 페이지로", "%s to your private pages"}
 )
 
 // pageMoveAskWhat says a move as its person reads it: the pages it moves and
 // the page they go under, by title.
 func pageMoveAskWhat(app core.App, parentID string, pageIDs []string) mcpWords {
+	return pageMoveAskTo(app, pageIDs, func(moved, language string, title func(pageID, language string) string) string {
+		said := pageMoveAskWords
+		said[0] = koreanparticles.After(moved, said[0])
+		return fmt.Sprintf(said.in(language), moved, title(parentID, language))
+	})
+}
+
+// pageMoveAskTop is pageMoveAskWhat of a move to the top of a teamspace, or
+// ("") of the person's private pages.
+func pageMoveAskTop(app core.App, teamspaceID string, pageIDs []string) mcpWords {
+	return pageMoveAskTo(app, pageIDs, func(moved, language string, _ func(pageID, language string) string) string {
+		if teamspaceID == "" {
+			said := pageMoveAskPrivate
+			said[0] = koreanparticles.After(moved, said[0])
+			return fmt.Sprintf(said.in(language), moved)
+		}
+		name := ""
+		// dropped read: a name in the words only; unread, the teamspace is unnamed in them
+		_ = app.DB().NewQuery(`SELECT [[name]] FROM {{leafen_teamspaces}} WHERE [[id]] = {:id}`).Bind(dbx.Params{"id": teamspaceID}).Row(&name)
+		said := pageMoveAskTeam
+		said[0] = koreanparticles.After(moved, said[0])
+		return fmt.Sprintf(said.in(language), moved, cmp0(appOneLine(name, mcpHeldNameMost), mcpWordsUntitled.in(language)))
+	})
+}
+
+func pageMoveAskTo(
+	app core.App, pageIDs []string, says func(moved, language string, title func(pageID, language string) string) string,
+) mcpWords {
 	title := func(pageID string, language string) string {
 		name := ""
 		// dropped read: a title in the words only; unread, the page is untitled in them
 		_ = app.DB().NewQuery(`SELECT [[title]] FROM {{leafen_pages}} WHERE [[id]] = {:id}`).Bind(dbx.Params{"id": pageID}).Row(&name)
-		return cmp0(name, mcpWordsUntitled.in(language))
+		return cmp0(appOneLine(name, mcpHeldNameMost), mcpWordsUntitled.in(language))
 	}
 	words := mcpWords{}
 	for index, language := range []string{accountLanguageKo, accountLanguageEn} {
-		moved := ""
-		if len(pageIDs) > 0 {
-			moved = fmt.Sprintf(pageMoveAskOneWords.in(language), title(pageIDs[0], language))
+		moved := []string{}
+		for _, pageID := range pageIDs {
+			moved = append(moved, fmt.Sprintf(pageMoveAskOneWords.in(language), title(pageID, language)))
 		}
-		if len(pageIDs) > 1 {
-			moved = fmt.Sprintf(pageMoveAskMoreWords.in(language), title(pageIDs[0], language), len(pageIDs)-1)
-		}
-		words[index] = fmt.Sprintf(pageMoveAskWords.in(language), moved, title(parentID, language))
+		words[index] = says(strings.Join(moved, ", "), language, title)
 	}
 	return words
 }

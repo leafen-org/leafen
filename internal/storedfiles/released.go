@@ -152,3 +152,34 @@ func (area Area) sweepFolders(now time.Time) []int {
 	}
 	return folders
 }
+
+// LetGo lets go now of the bytes under the keys the service's records let go of
+// (Releases), where someone waits for their room: those written before a time,
+// as a record of younger ones may be on its way. What a record points to again
+// stays, as Holds says. Not all is done while a backup reads the folder or the
+// area is being cleaned up, or where some are too young: to be asked again, or
+// left to the hour's turn.
+func (area Area) LetGo(ctx context.Context, before time.Time) (swept Swept, all bool, err error) {
+	registered, found := Lookup(area.service)
+	if !found || registered.released == nil {
+		return swept, true, nil
+	}
+	backend, err := current()
+	if err != nil {
+		return swept, false, err
+	}
+	if _, running := sweeping.LoadOrStore(area.service, struct{}{}); running {
+		return swept, false, nil
+	}
+	defer sweeping.Delete(area.service)
+	release, alone, err := backend.Clearing()
+	if err != nil || !alone {
+		return swept, false, err
+	}
+	defer release()
+	if err := registered.sweepReleased(ctx, backend, before, &swept); err != nil {
+		return swept, false, err
+	}
+	left, err := registered.released.Taken(ctx, 0, 1)
+	return swept, len(left) == 0, err
+}

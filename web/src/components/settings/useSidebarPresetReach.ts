@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { publicMutationService } from "@/lib/publicMutationService";
+import { webLinkOpens } from "@/lib/pageTurnedOff";
 import type { Session } from "@/types";
 import type { PublicMutationState } from "@/publicMutationWire.generated";
 
@@ -9,7 +10,7 @@ const known = new Map<string, boolean>();
 /** Whether every member opens a page, from its access summary: the workspace's own share, one above it, an open teamspace's, or the web's. */
 function everyMemberOpens(state: PublicMutationState) {
   return Boolean(state.workspacePermission || state.workspaceInheritedRole || state.teamspace?.openRole
-    || state.webSharingEnabled || state.inheritedWebLink || state.site?.published);
+    || webLinkOpens(state) || state.published);
 }
 
 /**

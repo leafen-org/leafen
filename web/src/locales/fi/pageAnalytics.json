@@ -66,7 +66,6 @@
   },
   "noRecentViewers": "Ei tunnistettuja katselijoita tällä ajanjaksolla.",
   "viewersHidden": "Organisaatiosi ei näytä, kuka katsoi; vain katselukerrat lasketaan.",
-  "memberFallback": "Työtilan jäsen",
   "anonymousSummary_one": "Mukana on {{count}} nimetön yksilöllinen käynti ilman katselijan identiteettiä.",
   "anonymousSummary_other": "Mukana on {{count}} nimetöntä yksilöllistä käyntiä ilman katselijan identiteettiä.",
   "pageIdentifiedHistory": "Näytä katseluhistoriasi",

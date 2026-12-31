@@ -128,6 +128,24 @@ export function codeLanguage(name) {
   return CODE_ALIASES[key] ?? "plain text";
 }
 
+/**
+ * How wide a picture the tool drew so wide stands, in its block's content: px
+ * ("300", "300px"), the block 8px wider either side, or a share of its column
+ * ("50%"); nothing for any other.
+ */
+export function drawnWidth(width) {
+  const [, number, unit] = /^\s*(\d+(?:\.\d+)?)\s*(px|%)?\s*$/u.exec(String(width ?? "")) ?? [];
+  const drawn = Number(number);
+  if (!(drawn >= 1)) return {};
+  if (unit === "%") return drawn <= 100 ? { width: drawn } : {};
+  return drawn <= 10_000 ? { sizedWidth: Math.round(drawn) + 16 } : {};
+}
+
+/** A block's content as what names it: a picture drawn wider or narrower, or with other words under it, is the picture it was. */
+export function namedContent({ width, sizedWidth, caption, ...content }) {
+  return content;
+}
+
 /** A table cell's content of a line's runs: its words with their formatting, links and mentions, as a block's text has them. */
 export function cellSpans(runs) {
   return runs.map(({ insert, attributes }) => ({ text: insert, ...attributes }));
@@ -155,8 +173,9 @@ export function createBundle({ sourceId, sourceName }) {
     counted[count] += 1;
   };
   return {
-    page({ id, parentId = "", title }) {
-      add("page", { id, parentId, title, kind: "page", position: next(pagePositions, parentId) + 1 }, "pages");
+    /** A page under its parent (or at the top), after the pages already there, or where `position` says among them. */
+    page({ id, parentId = "", title, position }) {
+      add("page", { id, parentId, title, kind: "page", position: position ?? next(pagePositions, parentId) + 1 }, "pages");
     },
     /** A block of a page, after the blocks already there under the same parent. */
     block({ id, pageId, parentId = null, type, content = {}, text }) {

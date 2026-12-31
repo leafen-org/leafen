@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { keepAppsList, keptAppsList, useAppsListReading } from "@/lib/appsChangedEvents";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { asSaved } from "@/components/settings/settingsUnsaved";
 import type { Session } from "@/types";
+import { useSavedAsItGoes } from "../../../../shared-web/src/typedOver";
 import { SettingField, SettingRowGroup } from "./AdministratorSettingRows";
 import { readServerPlatformApps, SERVER_PLATFORM_APPS as LIST, setPlatformMail, type PlatformMail, type PlatformOverview } from "./platformAppsApi";
 import { platformRefusalText } from "./platformRefusals";
@@ -15,7 +17,7 @@ type Field = "perDay" | "contactName" | "contact";
  * how many go in a day for all of them, and whom the server says to ask — at
  * the end of an app's mail, where answers to it go, and to someone with no
  * account. Under the day's number stands what runs low, to raise it by: a
- * notice of it opens here. A field saves as it is left, or with Enter; a refusal is said under
+ * notice of it opens here. A field saves as it is left or goes, or with Enter; a refusal is said under
  * it, with what was written still there. A server without the platform, or
  * from before its apps sent mail, has none of these.
  */
@@ -26,9 +28,12 @@ export function PlatformMailPolicy({ session, disabled }: { session: Session; di
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   useAppsListReading<PlatformOverview | null>(session, LIST, readServerPlatformApps, setOverview);
   const mail = overview?.mail;
+  // Each field's words as they were last sent: left and gone in one press, they go once.
+  const sent = useRef<Partial<Record<Field, string>>>({});
+  useSavedAsItGoes(() => { if (mail) for (const field of Object.keys(written) as Field[]) void save(field, mail); });
   if (!mail) return null;
 
-  const shown = (field: Field) => written[field] ?? String(mail[field]);
+  const shown = (field: Field) => written[field] ?? String(overview?.mail?.[field]);
   const say = (field: Field, error: string) => setErrors((now) => ({ ...now, [field]: error }));
 
   async function save(field: Field, kept: PlatformMail) {
@@ -44,6 +49,8 @@ export function PlatformMailPolicy({ session, disabled }: { session: Session; di
       say(field, t("apps.platform.mail.perDayWrong", { most: kept.most }));
       return;
     }
+    if (sent.current[field] === text) return;
+    sent.current[field] = text;
     say(field, "");
     try {
       const { mail: next } = await setPlatformMail(session, { [field]: field === "perDay" ? count : text });
@@ -56,11 +63,13 @@ export function PlatformMailPolicy({ session, disabled }: { session: Session; di
       setWritten((now) => (now[field]?.trim() === text ? { ...now, [field]: undefined } : now));
     } catch (failure) {
       say(field, platformRefusalText(failure, t, t("apps.changeFailed")));
+    } finally {
+      delete sent.current[field];
     }
   }
 
   const input = (field: Field, more: React.InputHTMLAttributes<HTMLInputElement>) => (
-    <input value={shown(field)} disabled={disabled} data-app-mail={field} {...more}
+    <input value={shown(field)} disabled={disabled} data-app-mail={field} {...asSaved(written[field] === undefined)} {...more}
       onChange={(event) => setWritten((now) => ({ ...now, [field]: event.target.value }))}
       onBlur={() => void save(field, mail)}
       onKeyDown={(event) => {

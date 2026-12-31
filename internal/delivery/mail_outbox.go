@@ -40,6 +40,9 @@ const (
 type MailQueue struct {
 	Store Store
 	Table string
+	// Data is the service whose file Store is, as the backups name it, "" for
+	// the documents' (Config.Restored).
+	Data string
 	// Operation names its sending in what the server records.
 	Operation string
 	// Letter is what the service makes of a person's due items as they go;
@@ -69,6 +72,10 @@ type Letter struct {
 	Write func(ctx context.Context) (Mail, error)
 	// Address is where a mail from behind that names no person goes.
 	Address string
+	// Still says whether a mail from behind may go yet, asked as its end is
+	// about to be sent: what let it may have been taken back on its way. One
+	// that may not stops short, and is asked for anew. nil: it may.
+	Still func(ctx context.Context) bool
 	// Unread is why a mail from behind couldn't be put together just now — a
 	// file of it not to be read —: it waits and is tried again as one the mail
 	// server refused, and holds up none of the others.
@@ -156,7 +163,7 @@ func (outbox *MailOutbox) SkipPending(in Store, userID, reason string, now time.
 	_, err := in.DB().NewQuery(`
 		UPDATE ` + outbox.table() + `
 		SET [[status]] = 'skipped', [[error_code]] = {:reason}, [[lease_token]] = '',
-			[[lease_until]] = 0, [[settled_at]] = {:now}, [[updated_at]] = {:now}
+			[[lease_until]] = 0, [[settled_at]] = {:now}, [[updated_at]] = MAX([[created_at]], {:now})
 		WHERE [[user_id]] = {:userId} AND [[status]] = 'pending'
 	`).Bind(dbx.Params{"userId": userID, "reason": reason, "now": now.UnixMilli()}).Execute()
 	return err
@@ -168,6 +175,9 @@ func (outbox *MailOutbox) Turn(ctx context.Context, now time.Time) (Turn, error)
 	outbox.turnMu.Lock()
 	defer outbox.turnMu.Unlock()
 	if err := letGoOfTries(ctx, outbox.queue.Store, outbox.queue.Table, true); err != nil {
+		return Turn{Next: -1}, err
+	}
+	if err := outbox.server.letGoOfRestored(ctx, outbox.queue.Store, outbox.queue.Table, outbox.queue.Data, true, outbox.queue.Behind, now); err != nil {
 		return Turn{Next: -1}, err
 	}
 	if outbox.queue.Behind != nil {
@@ -237,7 +247,7 @@ func (outbox *MailOutbox) releaseLapsedClaims(ctx context.Context, now time.Time
 			[[attempts]] = [[attempts]] + ([[error_code]] = {:ending}),
 			[[settled_at]] = CASE [[error_code]] WHEN {:ending} THEN {:now} ELSE 0 END,
 			[[error_code]] = CASE [[error_code]] WHEN {:ending} THEN {:uncertain} ELSE [[error_code]] END,
-			[[lease_token]] = '', [[lease_until]] = 0, [[updated_at]] = {:now}
+			[[lease_token]] = '', [[lease_until]] = 0, [[updated_at]] = MAX([[created_at]], {:now})
 		WHERE [[rowid]] IN (
 			SELECT [[rowid]] FROM ` + outbox.table() + `
 			INDEXED BY ` + outbox.index("claimed") + `
@@ -339,7 +349,7 @@ func (outbox *MailOutbox) claim(ctx context.Context, userID string, now time.Tim
 			if _, err := store.DB().NewQuery(`
 				UPDATE ` + outbox.table() + `
 				SET [[status]] = 'claimed', [[lease_token]] = {:lease}, [[lease_until]] = {:until},
-					[[updated_at]] = {:now}
+					[[updated_at]] = MAX([[created_at]], {:now})
 				WHERE [[notification_id]] = {:id} AND [[status]] = 'pending'
 			`).WithContext(ctx).Bind(dbx.Params{
 				"id": row.NotificationID, "lease": lease,
@@ -383,7 +393,7 @@ func (outbox *MailOutbox) settle(
 					[[next_attempt_at]] = CASE WHEN {:status} = 'pending'
 						THEN MAX([[due_at]], {:nextAttemptAt}) ELSE [[next_attempt_at]] END,
 					[[lease_token]] = '', [[lease_until]] = 0, [[error_code]] = {:errorCode},
-					[[settled_at]] = {:settledAt}, [[updated_at]] = {:now}
+					[[settled_at]] = {:settledAt}, [[updated_at]] = MAX([[created_at]], {:now})
 				WHERE [[notification_id]] = {:id} AND [[status]] = 'claimed' AND [[lease_token]] = {:lease}
 			`).WithContext(ctx).Bind(dbx.Params{
 				"id": row.NotificationID, "lease": lease, "status": nextStatus, "attempts": attempts,

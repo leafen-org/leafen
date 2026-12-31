@@ -8,6 +8,7 @@ import { createFocusManager } from "@react-aria/focus";
 import { focusOwed, focusWhenFree, followRedrawn, redrawnControl, spotOf, standIn, standInWhereGone } from "./focusThroughWaits";
 import { isolateBodyForModal, trapModalTab } from "./modalFocus";
 import { rehomeModalFocus } from "./modalFocusRehome";
+import { focusedNow, giveHeldBefore } from "./heldFocus";
 import { holdingTyping } from "./pageTitleFocus";
 import { escapeForPeekBeside } from "./peekBesideEscape";
 import { holdsPlaced } from "./popoverLayer";
@@ -16,6 +17,7 @@ import { layScreenLayerOnPhonePage } from "./phoneBarGround";
 import { sheetPhoneWindow } from "./phoneWindowSheet";
 import { phoneScreen, raisesKeyboard } from "./screenKind";
 import { focusLayerItself, nameByHeading, phoneFieldWaits, pressedUpdateClock } from "./overlayLayerFocus";
+import { asksOver, liftOver } from "./questionLayers";
 import { holdPageUnderKeys } from "./pageScrollKeys";
 import { type PageShield, syncPageShield } from "./pageHoverShield";
 import { markOpenLayers } from "./pageFloats";
@@ -24,7 +26,7 @@ import { sheetLayerTop } from "./sheetLayers";
 import { focusLeftBySheet, shadePressLeavesPage, sheetPressLeavesPage } from "./sheetPressFocus";
 import { keyboardPropsEvent, type LayerKey, tabKey } from "./layerKeyEvent";
 import { Backdrop, isBackdrop } from "./overlayBackdrop";
-import { fieldEscape, imeComposing } from "./fieldKeyBoundary";
+import { endedWord, fieldEscape, imeComposing } from "./fieldKeyBoundary";
 import { useOpenedFromHere } from "./openedFromHere";
 export { Backdrop, keyboardPropsEvent };
 
@@ -34,7 +36,7 @@ const LAYER_BASE = 2000, LAYER_STEP = 10;
 // lock's unlock prompt, covered it, and nothing could answer it).
 const LAYER_ABOVE = 9000;
 type Layer = {
-  zIndex: number; above: boolean; modal: boolean; ref: RefObject<HTMLElement | null>;
+  zIndex: number; place(zIndex: number): void; above: boolean; /** On top of what opened after it (`above`, questionLayers.ts), past Aria's order by when each opened. */ over: boolean; modal: boolean; ref: RefObject<HTMLElement | null>;
   escape: (event: LayerKey) => void; /** Escape leaves it open for what is under it (OverlayLayerOptions.escapeGoesOn). */ escapeGoesOn: () => boolean;
   /** Gives a key pressed at the text's caret to its picker (OverlayLayerOptions.onCaretKeyDown); whether it has one. */
   caretKey: (event: KeyboardEvent) => boolean;
@@ -59,8 +61,7 @@ const layers: Layer[] = [];
 // A popover drawn on the body from inside a layer (popoverLayer.tsx) is held by it, as when drawn in it.
 function layerHolding(element: Element) { return [...layers].reverse().find(layer => holdsPlaced(layer.ref.current, element)) ?? null; }
 const layerChanges = new Set<() => void>();
-// Told once the commit is through: a layer whose effects replay closes and
-// opens again in the same one.
+// Told once the commit is through: a layer whose effects replay closes and opens again in the same one.
 function tellLayerChange() {
   if (layerChanges.size) queueMicrotask(() => { for (const listener of [...layerChanges]) listener(); });
 }
@@ -106,11 +107,9 @@ function takeHandedOff() {
   handedOff = null;
   return taken;
 }
-// The control to give the focus back to for a layer whose opener went with
-// the layer that held it (a menu's item, the menu closed as it opened this):
-// whatever opened that layer, while it is drawn and that layer is closed
-// (2026-10-28: settings opened from the workspace menu left the focus on the
-// page when it closed).
+// The control to give the focus back to for a layer whose opener went with the layer that held it (a menu's item, the
+// menu closed as it opened this): whatever opened that layer, while it is drawn and that layer is closed (2026-10-28:
+// settings opened from the workspace menu left the focus on the page when it closed).
 function openerBehind(host: Layer | null): HTMLElement | null {
   for (let layer = host; layer && !layers.includes(layer); layer = layer.host) {
     if (layer.opener?.isConnected) return layer.opener;
@@ -138,10 +137,10 @@ function markedOpener(opener: HTMLElement | null, host: Layer | null) {
 // preview opened from, takes it back though (× or Escape, then a typed key landing nowhere, the focus on the row,
 // Escape's ringed), as does a count the keys opened. Text being edited
 // and a table's cell, which its keys move from, keep it. A database's view counts as its own place, so an inline one's
-// controls answer as a full-page one's. A phone's drawer's control that closed while what it opened was open leaves it
+// controls answer as a full-page one's; so do a button's settings. A phone's drawer's control that closed while what it opened was open leaves it
 // on the page too (search or the settings).
 const FOCUS_KEEPER = 'input, textarea, select, [contenteditable="true"], [role="gridcell"]:not([data-table-row-gutter-cell])';
-const FOCUS_BAR = '[data-database-chrome], [data-table-add-property], [data-database-view], [role="toolbar"], [role="tablist"]';
+const FOCUS_BAR = '[data-database-chrome], [data-table-add-property], [data-database-view], [role="toolbar"], [role="tablist"], [data-page-button-setup]';
 const FOCUS_ITEM = '[data-block-id], [data-row-property-id], [data-row-pinned-property], [data-row-wiki-property], [data-row-add-property-row], [data-table-row-id], [data-timeline-table-row-id], [data-timeline-row-id], [data-list-row-id], [data-row-id], [data-table-head] [role="columnheader"], [role="treeitem"], [data-row-comment-count]';
 const CLOSED_DRAWER = "[data-mobile-sidebar-slot]:not([data-open])";
 export function focusGoesToPage(opener: HTMLElement | null, byKeys = false) { // A files value's chip the keys opened its preview from takes it back, as a page's file row does.
@@ -193,6 +192,8 @@ function syncModalIsolation() {
   restoreIsolation?.(); isolated = targets;
   restoreIsolation = targets.length ? isolateBodyForModal(targets) : undefined;
 }
+/** What is drawn among the layers under a question already up, a layer or not (a row's page opened whole), is shut with the rest of the page. */
+export function shutUnderQuestion() { if (layers.some(layer => asksOver(layer, "dialog"))) { isolated = []; syncModalIsolation(); } }
 // A hover tip is drawn over the others yet takes none of their keys or presses: Escape and a press outside still reach
 // the menu or editor under it (2026-11-06: a card value's tip held the first Escape meant for a filter's editor, and
 // the next press outside was swallowed).
@@ -258,10 +259,12 @@ function keepModalFocus(layer: Layer, root: HTMLElement) {
 /**
  * Escape on a surface with a popup drawn over it — opened after it — closes the popup, wherever the focus is;
  * answers whether one was. One Escape goes on from (escapeGoesOn, a margin card's discussion) is passed over (escapeLayer).
+ * One drawn inside the surface goes with it where the Escape is the surface's own (`apart`, a phone's sheet).
  */
-export function escapeLayerOver(surface: Element | null, event: KeyboardEvent) {
+export function escapeLayerOver(surface: Element | null, event: KeyboardEvent, apart = false) {
   const layer = escapeLayer(), top = layer?.ref.current;
   if (!layer || !top || !surface || layer.followsText() || !(holdsPlaced(surface, top) || surface.compareDocumentPosition(top) & Node.DOCUMENT_POSITION_FOLLOWING)) return false;
+  if (apart && surface.contains(top)) return false;
   // The surface took the key from the page; the popup answers it as its own.
   layer.escape({ key: "Escape", defaultPrevented: false, preventDefault: () => {}, target: top, nativeEvent: event });
   return true;
@@ -430,12 +433,10 @@ export function useOverlayLayer(open: boolean, given: OverlayLayerOptions): {
   const held = useRef<Element | null>(null), dropped = useRef(false);
   const modal = options.modal === true, restoreFocus = options.restoreFocus ?? modal;
   const focusLease = useRef<{ open: boolean; restore: boolean; opener: HTMLElement | null; host: Layer | null; byKeys?: boolean }>({ open: false, restore: false, opener: null, host: null });
-  // Capture the native opener before a descendant Aria item autofocuses in
-  // commit effects, including when that item shares this component's hooks,
-  // and the layer holding it while that is still open.
+  // Capture the native opener before a descendant Aria item autofocuses in commit effects, and the layer holding it while
+  // that is still open; typed in its place, a field is that opener, not what holds the typing (heldFocus.ts).
   if (open && (!focusLease.current.open || restoreFocus && !focusLease.current.restore)) {
-    const focused = typeof document !== "undefined" && document.activeElement instanceof HTMLElement
-      && document.activeElement !== document.body ? document.activeElement : null;
+    const at = focusedNow(), focused = at instanceof HTMLElement && at !== document.body ? at : null;
     // WebKit leaves the focus off a clicked button: the control just pressed
     // opened it then (lastPress.ts), whether or not its opener is named.
     const active = openerOf(focused);
@@ -504,8 +505,9 @@ export function useOverlayLayer(open: boolean, given: OverlayLayerOptions): {
       return;
     }
     if (!root || !fieldEscape(event) || event.defaultPrevented || !latest.current.onEscape || escapeLayer() !== layer) return;
-    // One that stays above is the top layer whatever opened after it: Aria's own order goes by when each opened.
-    if (latest.current.above) { event.preventDefault(); latest.current.onEscape?.(); return; } keyboardClose.current = true;
+    // Pressed in the middle of a word written in it, it ended the word: the window goes by the next.
+    if (endedWord(event) && event.target instanceof Node && root.contains(event.target)) { event.preventDefault(); return; }
+    if (layer!.over) { event.preventDefault(); latest.current.onEscape?.(); return; } keyboardClose.current = true;
     // An owned trigger/caret may remain outside the popup DOM. Aria's
     // keyboard hook deliberately ignores portal events; forward this same
     // native owner's event with the top layer as its virtual target (as one
@@ -525,14 +527,16 @@ export function useOverlayLayer(open: boolean, given: OverlayLayerOptions): {
   useLayoutEffect(() => {
     if (!open || typeof document === "undefined") { setZIndex(undefined); return; }
     const above = latest.current.above === true;
-    const firstAbove = layers.findIndex(candidate => candidate.above);
+    const firstAbove = layers.findIndex(candidate => candidate.above || asksOver(candidate, latest.current.kind));
     const beneath = firstAbove < 0 ? layers : layers.slice(0, firstAbove);
-    const opener = restoreFocus ? focusLease.current.opener : null, byKeys = focusLease.current.byKeys;
-    const host = restoreFocus ? focusLease.current.host : null;
+    // What is typed for a field outside it has its turn first (heldFocus.ts).
+    if (modal || (latest.current.initialFocus ?? "opener") !== "opener") focusLease.current.opener = giveHeldBefore(field => holdsPlaced(options.ref.current, field), focusLease.current.opener);
+    const { byKeys } = focusLease.current, opener = restoreFocus ? focusLease.current.opener : null, host = restoreFocus ? focusLease.current.host : null;
     const layer: Layer = {
       zIndex: above ? (layers.at(-1)?.above ? layers.at(-1)!.zIndex : LAYER_ABOVE - LAYER_STEP) + LAYER_STEP
         : sheetLayerTop(beneath.at(-1)?.zIndex ?? LAYER_BASE - LAYER_STEP) + LAYER_STEP,
-      above, modal, ref: latest.current.ref, escape: onKeyDown, escapeGoesOn: () => latest.current.escapeGoesOn === true, inside: () => latest.current.inside?.() ?? [],
+      above, over: above, place: next => { layer.zIndex = next; setZIndex(next); }, modal, ref: latest.current.ref,
+      escape: onKeyDown, escapeGoesOn: () => latest.current.escapeGoesOn === true, inside: () => latest.current.inside?.() ?? [],
       answers: () => (latest.current.answersThroughShield ?? latest.current.inside)?.() ?? [],
       caretKey: event => (latest.current.onCaretKeyDown?.(event), Boolean(latest.current.onCaretKeyDown)),
       modalOwned: () => latest.current.modalOwned?.() ?? [], searchKeys: () => latest.current.searchKeys ?? "over",
@@ -549,7 +553,7 @@ export function useOverlayLayer(open: boolean, given: OverlayLayerOptions): {
     const asked = latest.current.initialFocus, types = latest.current.typesOnPhone === true, waits = phoneFieldWaits(layer, asked, drawn, types);
     // One drawn as a phone sheet, naming no field to type in now, leaves the focus where the press that opened it put it (focusLeftBySheet).
     layer.kept = asked === "opener" || !waits && typeof asked === "object" && raisesKeyboard(asked.current) ? null : focusLeftBySheet(drawn, types);
-    if (above || firstAbove < 0) layers.push(layer); else layers.splice(firstAbove, 0, layer); if (!layer.passive()) openings += 1;
+    if (above || firstAbove < 0) layers.push(layer); else { layers.splice(firstAbove, 0, layer); liftOver(layers, firstAbove, LAYER_STEP); isolated = []; } if (!layer.passive()) openings += 1;
     current.current = layer; setZIndex(layer.zIndex); listen(); syncModalIsolation(); tellLayerChange();
     // After the layer is drawn and placed, focus enters it once: a modal
     // layer does unless it says "opener" or keeps it so (2026-10-28: one that set nowhere

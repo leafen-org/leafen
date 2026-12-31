@@ -6,6 +6,7 @@ import {
   type PublicMutationAgentGrantScopeInput,
   type PublicMutationAppConnectionInput,
   type PublicMutationAppConnections,
+  type PublicMutationPageAgents,
   type PublicMutationInheritedPeople,
   type PublicMutationInheritedPerson,
   type PublicMutationInput,
@@ -369,6 +370,15 @@ function appConnections(session: Session, pageId: string, signal: AbortSignal) {
   );
 }
 
+/** The agents that reach a page, for whoever opens its share window (page_agents.go). */
+function pageAgents(session: Session, pageId: string, signal: AbortSignal) {
+  return request<PublicMutationPageAgents>(
+    publicMutationPaths.pageAgents.path.replace("{pageId}", encodeURIComponent(pageId)),
+    { method: publicMutationPaths.pageAgents.method, signal },
+    session,
+  );
+}
+
 /** Whether a page's connections are already as the change asks: connected, or taken off. */
 function appConnectionAsAsked(state: PublicMutationAppConnections, input: PublicMutationAppConnectionInput) {
   const connect = input.action === "connect";
@@ -452,6 +462,7 @@ export const publicMutationService = {
   changePageRule,
   agentGrantScope,
   appConnections,
+  pageAgents,
   changeAppConnection,
   state: readState,
   readAgain,

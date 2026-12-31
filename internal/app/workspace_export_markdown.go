@@ -37,6 +37,7 @@ func writeWorkspaceExportMarkdown(
 	pageID := ""
 	blocks := []workspaceExportMarkdownBlock{}
 	blockIndexesByPage := map[string][]int{}
+	held := newHeldSight(app, job.WorkspaceID)
 	err := walkWorkspaceExportChunks(app, job, func(chunk workspaceExportInventoryChunk) error {
 		for _, item := range chunk.Items {
 			switch item.Kind {
@@ -69,6 +70,7 @@ func writeWorkspaceExportMarkdown(
 				if content, ok := item.Value["content"].(map[string]any); ok {
 					block.Content = content
 				}
+				held.opened(block.Content)
 				// The export shows the page as it stands, without suggested blocks.
 				if suggestionID, _ := block.Content[graphBlockSuggestionKey].(string); suggestionID != "" {
 					continue
@@ -81,7 +83,7 @@ func writeWorkspaceExportMarkdown(
 				blocks = append(blocks, block)
 			}
 		}
-		return nil
+		return held.failed
 	})
 	if err != nil {
 		return err

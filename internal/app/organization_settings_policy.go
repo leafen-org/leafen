@@ -30,13 +30,14 @@ func organizationSettingsRequirement(action string) (organizationPermissionRequi
 	// applies to (organization_workspace_creation.go).
 	case organizationSettingsActionWorkspaceCreationPolicy:
 		return permissionOrganizationIdentityAdmin, nil
-	// How long the updates feed is kept is the audit log's people's; page
-	// analytics', its analytics people's (activity_retention.go).
+	// How long the updates feed is kept is the audit log's people's
+	// (activity_retention.go).
 	case organizationSettingsActionFeedRetention:
 		return permissionOrganizationAuditLog, nil
-	case organizationSettingsActionAnalyticsRetention:
-		return permissionOrganizationAnalytics, nil
-	case organizationSettingsActionMemberRole,
+	// How long page analytics are kept is the owner's: a shorter time deletes
+	// what is past it, and an analytics viewer views.
+	case organizationSettingsActionAnalyticsRetention,
+		organizationSettingsActionMemberRole,
 		organizationSettingsActionRename,
 		organizationSettingsActionOwnerTransfer,
 		organizationSettingsActionAdminRoleAdd,

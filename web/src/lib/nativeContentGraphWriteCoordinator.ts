@@ -1,45 +1,16 @@
 import { coalesceGraphOperation, graphOperationKey, graphOperationSubject, graphWireBounds, type GraphMutationReceipt, type GraphOperation } from "@/contentGraph";
 import { afterNextPaint } from "@/lib/afterPress";
+import type { ContentGraphPagesWaiting, ReadSettledScope } from "@/lib/contentGraphPagesWaiting";
 import { graphChangeRoom } from "@/lib/graphChangeParts";
 import { heldRead } from "@/lib/pageBusy";
 import { noteBlockChangeSending } from "@/lib/blockChangesInFlight";
-import type { BlockChangeText } from "@/lib/blockChangeText";
+import type { BlockChangeText, KeptBlockChangeText } from "@/lib/blockChangeText";
+import { blockChangeGoes, blockChangeKept, blockChangeRefused, blockChangeTaken, type BlockChangeWords } from "@/lib/blockChangesRefused";
 import { textRidingWith } from "@/lib/textBehindBlockChanges";
 import { holdUntilTypingEnds, TYPING_PAUSE_MS } from "@/lib/typedWrites";
 import { onTypedRowValueLetGo, sendTypedRowValuesNow, typedRowValueHeldOn, typedRowValuesHeldOn } from "@/lib/rowValuesTyped";
 import { typedGraphChange, type TypedGraphClaim } from "@/lib/typedDraftSender";
 import { typedChangeKeeping } from "@/lib/typedGraphChanges";
-
-/**
- * The pages whose writes wait for the server elsewhere (in the outbox): the
- * coordinator holds their reads as it holds those of its own unsaved writes.
- */
-export type ContentGraphPagesWaiting = {
-  has(pageId: string): boolean;
-  /**
-   * This tab's own changes to a page kept or sent and not yet answered, and
-   * those the outbox kept before it opened (NativeGraphPagesWaiting).
-   */
-  ownUnanswered?(pageId: string): readonly string[];
-  ready(): Promise<void>;
-  subscribe(listener: () => void): () => void;
-};
-
-/**
- * Whose writes a read of a page waits for: every writer's the outbox keeps
- * (false), this tab's being written alone (true), or this tab's, those of
- * its the outbox keeps for a server that stayed silent and those it kept
- * before the tab opened — before a reload ("own"). What the page's room
- * tells of waits for the latter, read or drawn: read before them, the page
- * dropped what they made (2026-11-14: a new inline database kept behind a
- * change held past the outbox's wait went off the page, its start panel
- * with it, as the room told of that change, and came back once it was
- * saved), and drawn between two of them it showed the server's state
- * between (2026-11-25: a row trashed and brought back offline, the page
- * reloaded, went for a moment as the two were sent; a line moved twice
- * stood once moved).
- */
-export type ReadSettledScope = boolean | "own";
 
 type NativeContentGraphWriteCoordinatorOptions = {
   captureGeneration?: (pageId: string) => number;
@@ -71,7 +42,7 @@ type NativeContentGraphWriteCoordinatorOptions = {
    * second later kept only what an earlier save had sent). `write` sends it
    * later with the same mutation. Answers once it is kept; `ahead`, a big change's part still collected is written down (queue).
    */
-  keep?: (pageId: string, mutationId: string, operations: GraphOperation[], text?: BlockChangeText, ahead?: boolean) => Promise<unknown> | void;
+  keep?: (pageId: string, mutationId: string, operations: GraphOperation[], text?: KeptBlockChangeText, ahead?: boolean) => Promise<unknown> | void;
   /**
    * Resolves "kept" when the write waits for the server, "sent" when another
    * tab sent it. `text`, the page's text written with its block changes and
@@ -82,7 +53,7 @@ type NativeContentGraphWriteCoordinatorOptions = {
     mutationId: string,
     operations: GraphOperation[],
     signal: AbortSignal,
-    text?: BlockChangeText,
+    text?: KeptBlockChangeText,
   ) => Promise<GraphMutationReceipt | "kept" | "sent">;
 };
 
@@ -116,6 +87,8 @@ export function createNativeContentGraphWriteCoordinator({
   // change to a record at a time (a new list item indented at once,
   // 2026-10-02).
   const pendingSubjects = new Map<string, string>();
+  // What the changes waiting wrote in the words of their blocks, for the server's answer to them (blockChangesRefused.ts).
+  const pendingWords = new Set<BlockChangeWords>();
   let pendingPageId: string | null = null;
   let pendingGeneration: number | null = null;
   // Calls off the collection's send; whether it goes after the next frame.
@@ -192,8 +165,9 @@ export function createNativeContentGraphWriteCoordinator({
     releaseTyped?.();
     releaseTyped = null;
     const operations = [...pendingOperations.values()];
-    const collected = blockChangesCollected;
+    const collected = blockChangesCollected, written = [...pendingWords];
     blockChangesCollected = [];
+    pendingWords.clear();
     const generation = pendingGeneration ?? captureGeneration(pageId);
     const going = typing.take();
     pendingOperations.clear();
@@ -220,19 +194,26 @@ export function createNativeContentGraphWriteCoordinator({
     for (const sent of collected) sent.named(mutationId);
     const riding = collected.length ? textRidingWith(pageId, mutationId) : null;
     going.keep(pageId, operations, Boolean(riding?.text?.words || riding?.text?.typing));
-    const kept = keep?.(pageId, mutationId, operations, riding?.text);
+    const text = blockChangeGoes(mutationId, pageId, operations, written, riding?.text);
+    const kept = keep?.(pageId, mutationId, operations, text);
     const save = saveChain.catch(() => false).then(async () => {
       riding?.going(Boolean(kept));
       try {
-        const receipt = await write(pageId, mutationId, operations, controller.signal, riding?.text);
+        const receipt = await write(pageId, mutationId, operations, controller.signal, text);
         // Kept to wait for the server, or sent by another tab, the change holds its text (textBehindBlockChanges.ts).
-        riding?.answered(typeof receipt === "object" ? receipt.wordsStored === true : true);
+        if (receipt === "kept") riding?.kept(); else riding?.answered(typeof receipt === "object" ? receipt.wordsStored === true : true);
         if (controller.signal.aborted) return false;
-        if (receipt === "kept" || receipt === "sent") onKept?.(pageId, operations, generation, receipt, mutationId);
-        else onSaved(pageId, operations, receipt, generation);
+        if (receipt === "kept" || receipt === "sent") {
+          blockChangeKept(mutationId);
+          onKept?.(pageId, operations, generation, receipt, mutationId);
+        } else {
+          blockChangeTaken(mutationId);
+          onSaved(pageId, operations, receipt, generation);
+        }
         // Taken, though the page's writing ended meanwhile (dispose).
         return true;
       } catch (error) {
+        if (!controller.signal.aborted) blockChangeRefused(mutationId, error);
         riding?.answered(false);
         if (!controller.signal.aborted && active) {
           await onFailure(error, pageId, operations, generation, Boolean(riding)).catch(() => undefined);
@@ -255,6 +236,7 @@ export function createNativeContentGraphWriteCoordinator({
     immediate: boolean,
     generation: number,
     claim?: TypedGraphClaim,
+    words?: BlockChangeWords,
   ) {
     if (!active) {
       claim?.went(Promise.resolve());
@@ -262,7 +244,7 @@ export function createNativeContentGraphWriteCoordinator({
     }
     work(pageId, 1);
     try {
-      return await admitOperations(pageId, operations, immediate, generation, claim);
+      return await admitOperations(pageId, operations, immediate, generation, claim, words);
     } finally {
       // Not sent (a change ahead of it refused): its typing goes with it.
       claim?.went(Promise.resolve());
@@ -276,6 +258,7 @@ export function createNativeContentGraphWriteCoordinator({
     immediate: boolean,
     generation: number,
     claim?: TypedGraphClaim,
+    words?: BlockChangeWords,
   ) {
     // Another page's changes collected go first, ahead in the save chain, and are not waited for: this change takes its
     // place in the outbox's line now, with those made after it behind it.
@@ -326,6 +309,7 @@ export function createNativeContentGraphWriteCoordinator({
       const collected = coalesceGraphOperation(pendingOperations.get(key), operation);
       pendingOperations.set(key, collected);
       pendingSubjects.set(subject, key);
+      if (words) pendingWords.add(words);
       room.add(key, collected);
       if (requiresDedicatedDatabaseMutation(operation)) {
         const saved = await flush(pageId);
@@ -352,15 +336,15 @@ export function createNativeContentGraphWriteCoordinator({
    * it waits for it to be saved, or goes with the change that saves it
    * (lib/blockChangesInFlight.ts). `typed`, a value typed into a field,
    * also goes at once when the typing ends otherwise (lib/typedWrites.ts).
-   * It answers whether the save that takes it was taken.
+   * It answers whether the save that takes it was taken; `words`, what it wrote in the words of its blocks.
    */
-  function queue(pageId: string, operations: GraphOperation[], soon = false, typed = false): Promise<boolean> {
+  function queue(pageId: string, operations: GraphOperation[], soon = false, typed = false, words?: BlockChangeWords): Promise<boolean> {
     if (!active) return Promise.resolve(false);
     sendTypedRowValuesNow(pageId);
     if (operations.length > 0) writesMade.set(pageId, (writesMade.get(pageId) ?? 0) + 1);
     const generation = captureGeneration(pageId);
     onQueued(pageId, generation);
-    const admitting = admit(pageId, operations, false, generation);
+    const admitting = admit(pageId, operations, false, generation, undefined, words);
     // A big change's part still collected, to go with the words the same task writes after it, is written down now and
     // with those words as they are written (nativeLeavingAtOnce.ts): the task goes on for seconds before it goes.
     const ahead = soon && keep && pendingPageId === pageId && pendingOperations.size
@@ -445,6 +429,7 @@ export function createNativeContentGraphWriteCoordinator({
     collectingSoon = false;
     pendingOperations.clear();
     pendingSubjects.clear();
+    pendingWords.clear();
     room.empty();
     pendingPageId = null;
     pendingGeneration = null;

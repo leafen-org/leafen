@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
@@ -38,6 +39,14 @@ type administratorAccountCleanupPayload struct {
 	// SelfDeletion marks the person's own deletion of their account, which
 	// deletes the workspaces they own where an administrator's hands them on.
 	SelfDeletion bool `json:"selfDeletion,omitzero"`
+	// CommittedBy is the administrator who had what the account owned handed
+	// on, where they aren't the one who started its deletion.
+	CommittedBy string `json:"committedBy,omitzero"`
+}
+
+// actor is who the deletion's changes are by.
+func (payload administratorAccountCleanupPayload) actor(job storedJob) string {
+	return cmp.Or(payload.CommittedBy, job.Owner)
 }
 
 type storedAdministratorAccountTransferAssignment struct {
@@ -54,6 +63,7 @@ func registerAdministratorAccountCleanupRoutes(event *core.ServeEvent) {
 	event.Router.GET(base+"/{jobId}", readAdministratorAccountCleanup)
 	event.Router.PATCH(base+"/{jobId}/assignments", assignAdministratorAccountCleanupSuccessors)
 	event.Router.POST(base+"/{jobId}/commit", commitAdministratorAccountCleanup)
+	event.Router.POST(base+"/{jobId}/cancel", cancelAdministratorAccountCleanup)
 	event.Router.POST(base+"/{jobId}/retry", retryAdministratorAccountCleanup)
 }
 
@@ -86,7 +96,7 @@ func startAdministratorAccountCleanup(event *core.RequestEvent) error {
 	release := acquireProductOperationLock(administratorAccountLockNamespace, targetID)
 	defer release()
 	job := storedJob{}
-	duplicate := false
+	duplicate, waits, unasked := false, false, false
 	// What they are here is kept as they go, asked before the transaction (service_account_letting_in.go).
 	company, err := companyWord(event.Request.Context(), event.App, targetID)
 	if err != nil {
@@ -98,6 +108,7 @@ func startAdministratorAccountCleanup(event *core.RequestEvent) error {
 			if existing.Kind != administratorAccountCleanupJobKind || existing.PageID != targetID || existing.RequestHash != hash {
 				return errAdministratorAccountIdentityReused
 			}
+			administratorRequestChangedNothing(event)
 			job, duplicate = existing, true
 			return nil
 		}
@@ -114,6 +125,9 @@ func startAdministratorAccountCleanup(event *core.RequestEvent) error {
 		if refused := administratorAccountRevisionRefusal(state, input.ExpectedRevision); refused != nil {
 			return refused
 		}
+		if state.CleanupJobID != "" {
+			return errAdministratorAccountCleanupWaits
+		}
 		if err := assertNothingKeepsAccount(event.Request.Context(), txApp, targetID); err != nil {
 			return err
 		}
@@ -128,27 +142,6 @@ func startAdministratorAccountCleanup(event *core.RequestEvent) error {
 			return err
 		}
 		now := time.Now().UTC().UnixMilli()
-		if err := keepAccountLeaving(txApp, targetID, company); err != nil {
-			return err
-		}
-		// Every way in ends, its AI connections too (account_access_end.go).
-		if _, err := endAccountAccess(txApp, targetID); err != nil {
-			return err
-		}
-		result, err := txApp.DB().NewQuery(`UPDATE {{leafen_administrator_account_states}}
-			SET [[status]]='deleting',[[revision]]=[[revision]]+1,[[request_id]]={:requestId},[[request_hash]]={:requestHash},
-				[[cleanup_job_id]]={:jobId},[[updated_by]]={:actorId},[[updated_at]]={:updated}
-			WHERE [[user_id]]={:targetId} AND [[revision]]={:revision}`).Bind(dbx.Params{
-			"requestId": input.RequestID, "requestHash": hash, "jobId": job.ID, "actorId": actor.Id,
-			"updated": now, "targetId": targetID, "revision": input.ExpectedRevision,
-		}).Execute()
-		if err != nil {
-			return err
-		}
-		changed, err := result.RowsAffected()
-		if err != nil || changed != 1 {
-			return refusedUnlessStorage(errAdministratorAccountRevision, err)
-		}
 		if _, err := txApp.DB().NewQuery(`INSERT INTO {{leafen_jobs}}
 			([[id]],[[owner]],[[workspace_id]],[[request_id]],[[request_hash]],[[kind]],[[page_id]],[[status]],
 			 [[error_code]],[[diagnostic_reference]],[[not_before]],[[created]],[[updated]],[[payload_json]],
@@ -161,23 +154,39 @@ func startAdministratorAccountCleanup(event *core.RequestEvent) error {
 		}).Execute(); err != nil {
 			return err
 		}
-		if err := keepAdministratorAccountAudit(txApp, administratorAccountAudit{ActorID: actor.Id, TargetID: targetID, Action: "delete-start",
-			From: state.Status, To: administratorAccountStatusDeleting, Revision: input.ExpectedRevision + 1, RequestID: input.RequestID, At: now,
-			TargetEmail: deletionAuditEmail(txApp, targetID)}); err != nil {
+		if job, err = loadStoredJob(txApp, job.ID, actor.Id); err != nil {
 			return err
 		}
+		// What it owns goes to someone first, and until an administrator has
+		// that handed on the account goes on as it is.
+		if waits, err = accountOwnsForSuccessors(txApp, targetID); err != nil {
+			return err
+		}
+		if waits {
+			administratorRequestChangedNothing(event)
+			return keepAccountCleanupWaiting(txApp, targetID, job.ID)
+		}
+		if unasked {
+			// It owned something as the call was let through without asking.
+			return errAdministratorAccountRevision
+		}
 		keptOwnAuditLine(event)
-		job, err = loadStoredJob(txApp, job.ID, actor.Id)
-		return err
+		return beginAccountCleanup(txApp, state, job, actor.Id, company)
 	}
-	// A key's call asks its person only for a cleanup that would start
+	// A key's call asks its person only for a cleanup that would start: one
+	// that waits for successors asks as it is committed
 	// (user_key_acting_ask.go).
 	err = rehearseBeforeAsking(event, change)
 	if err == nil {
-		if asked, askErr := askBeforeActing(event); asked {
+		if waits || duplicate {
+			unasked = true
+			if held, askErr := askingNoOne(event); held {
+				return askErr
+			}
+		} else if asked, askErr := askBeforeActing(event); asked {
 			return askErr
 		}
-		job, duplicate = storedJob{}, false
+		job, duplicate, waits = storedJob{}, false, false
 		err = event.App.RunInTransaction(change)
 	}
 	if err != nil {
@@ -260,6 +269,8 @@ func assignAdministratorAccountCleanupSuccessors(event *core.RequestEvent) error
 	if err != nil {
 		return administratorAccountCleanupError(event, err, "cleanup-assign")
 	}
+	// Chosen, nothing is handed on until the cleanup is committed.
+	administratorRequestChangedNothing(event)
 	current, err := loadStoredJob(event.App, job.ID, job.Owner)
 	if err != nil {
 		return administratorAccountMutationError(event, err, "cleanup-assignment-response")
@@ -280,8 +291,19 @@ func commitAdministratorAccountCleanup(event *core.RequestEvent) error {
 	if err := event.BindBody(&input); err != nil {
 		return administratorAccountBodyError(event, "account cleanup", err, "cleanup-commit-bind")
 	}
+	actor, _ := authenticatedUser(event)
+	if job.PageID == actor.Id {
+		return administratorAccountMutationError(event, errAdministratorAccountSelfMutation, "cleanup-self")
+	}
+	if err := validateAccountDeletionInventory(event.App); err != nil {
+		return administratorAccountMutationError(event, err, "cleanup-inventory")
+	}
 	release := acquireProductOperationLock(administratorAccountLockNamespace, job.PageID)
 	defer release()
+	company, err := companyWord(event.Request.Context(), event.App, job.PageID)
+	if err != nil {
+		return administratorAccountMutationError(event, err, "cleanup-belonging")
+	}
 	change := func(txApp core.App) error {
 		current, err := loadStoredJob(txApp, job.ID, job.Owner)
 		if err != nil {
@@ -297,6 +319,26 @@ func commitAdministratorAccountCleanup(event *core.RequestEvent) error {
 		if payload.Revision != input.ExpectedRevision {
 			return errAdministratorCleanupRevision
 		}
+		state, err := loadAdministratorAccountState(txApp, payload.TargetUserID)
+		if err != nil {
+			return err
+		}
+		// The account goes on until now, so what its deletion asks of it is
+		// asked now too: it may have become the server's owner's, or a
+		// service's to keep, while its successors were chosen.
+		begins := state.Status != administratorAccountStatusDeleting
+		if begins {
+			if err := refuseServerOwnerAccount(txApp, actor.Id, payload.TargetUserID); err != nil {
+				return err
+			}
+			if err := assertNothingKeepsAccount(event.Request.Context(), txApp, payload.TargetUserID); err != nil {
+				return err
+			}
+		}
+		// What it owns no more needs no one to take it over.
+		if err := dropAssignmentsGoneElsewhere(txApp, current.ID, payload.TargetUserID); err != nil {
+			return err
+		}
 		var unassigned int
 		if err := txApp.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_administrator_account_cleanup_assignments}}
 			WHERE [[job_id]]={:jobId} AND [[status]]='unassigned'`).Bind(dbx.Params{"jobId": current.ID}).Row(&unassigned); err != nil {
@@ -310,17 +352,33 @@ func commitAdministratorAccountCleanup(event *core.RequestEvent) error {
 			return err
 		}
 		if !matches {
+			// Something of the account's has no successor yet: it is listed, and nothing else changes.
+			administratorRequestChangedNothing(event)
 			payload.Phase = administratorAccountCleanupPhaseInventory
 			payload.InventoryType = administratorAccountResourceWorkspace
 			payload.Cursor = ""
 			return updateAdministratorAccountCleanupPayload(txApp, current, payload, payload.Revision+1, durableJobStatusQueued)
 		}
-		payload.Phase = administratorAccountCleanupPhaseWorkspaces
+		if begins {
+			if err := refuseHandingOnThatStops(txApp, current.ID); err != nil {
+				return err
+			}
+			keptOwnAuditLine(event)
+			if err := beginAccountCleanup(txApp, state, current, actor.Id, company); err != nil {
+				return err
+			}
+		} else {
+			keptOwnAuditLine(event)
+			if err := continueAccountCleanupAudit(txApp, payload.TargetUserID, actor.Id, current, payload.Revision+1); err != nil {
+				return err
+			}
+		}
+		payload.Phase, payload.CommittedBy = administratorAccountCleanupPhaseWorkspaces, actor.Id
 		return updateAdministratorAccountCleanupPayload(txApp, current, payload, payload.Revision+1, durableJobStatusQueued)
 	}
 	// A key's call asks its person only for a cleanup that would go on
 	// (user_key_acting_ask.go).
-	err := rehearseBeforeAsking(event, change)
+	err = rehearseBeforeAsking(event, change)
 	if err == nil {
 		if asked, askErr := askBeforeActing(event); asked {
 			return askErr
@@ -366,8 +424,14 @@ func retryAdministratorAccountCleanup(event *core.RequestEvent) error {
 			return errAdministratorCleanupRevision
 		}
 		if current.Status == durableJobStatusQueued {
+			administratorRequestChangedNothing(event)
 			return nil
 		}
+		state, err := loadAdministratorAccountState(txApp, payload.TargetUserID)
+		if err != nil {
+			return err
+		}
+		deleting := state.Status == administratorAccountStatusDeleting
 		if current.Status != durableJobStatusFailed {
 			return refuse(errAdministratorCleanupRevision, "only a failed cleanup is retried; this one is %s",
 				administratorCleanupStatus(current))
@@ -404,7 +468,14 @@ func retryAdministratorAccountCleanup(event *core.RequestEvent) error {
 		if err != nil || changed != 1 {
 			return refusedUnlessStorage(errAdministratorCleanupRevision, err)
 		}
-		return nil
+		if nextStatus == administratorAccountCleanupWaitingStatus || !deleting {
+			// It waits for its successors, or lists what the account owns, again: nothing goes on yet.
+			administratorRequestChangedNothing(event)
+			return nil
+		}
+		actor, _ := authenticatedUser(event)
+		keptOwnAuditLine(event)
+		return continueAccountCleanupAudit(txApp, payload.TargetUserID, actor.Id, current, payload.Revision)
 	})
 	if err != nil {
 		return administratorAccountCleanupError(event, err, "cleanup-retry")

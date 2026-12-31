@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "Couldn’t run the button",
   "buttonExecutionPropertyClosed": "This button uses a property you can’t see or change, so it didn’t run. Ask someone with full access to the database to open the property to you.",
   "buttonExecutionRefused": "This button property has an action that can’t run. Check it in Edit property.",
+  "buttonExecutionRulesAgain": "This button wasn’t run: a property its filter uses changed type. Choose the filter again in the button’s Edit property.",
   "buttonExecutionTargetMissing": "A database or page this button property’s action points to isn’t here. Choose it again in Edit property.",
   "calendarWeekdays": {
     "sun": "Su",
@@ -199,7 +200,6 @@
       "sentDone_other": "Sent {{count}} times · ended"
     },
     "acknowledgedBy": "{{name}} acknowledged · {{at}}",
-    "someone": "Someone",
     "acknowledge": "Acknowledge",
     "acknowledgeFailed": "Couldn’t acknowledge. Try again."
   },
@@ -228,7 +228,6 @@
   "linkPage": "Link page",
   "unlinkPage": "Unlink page",
   "movePage": "Drag to reorder",
-  "buttonUndoFailed": "Couldn’t undo that",
   "linkExisting": "Link existing",
   "addNewPage": "Add new",
   "newRelatedPage": "Create a new related page",

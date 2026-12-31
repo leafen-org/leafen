@@ -17,5 +17,12 @@
   "toast": {
     "locked": "页面已锁定",
     "moveFailed": "无法移动区块"
+  },
+  "underWay": {
+    "moving": "正在移动区块",
+    "copying": "正在创建区块副本",
+    "moved": "已移动区块",
+    "copied": "已创建区块副本",
+    "dismiss": "关闭"
   }
 }

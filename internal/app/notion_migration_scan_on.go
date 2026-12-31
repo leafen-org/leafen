@@ -36,7 +36,7 @@ func scanNotionMigrationOn(
 		if err != nil {
 			return notionMigration{}, err
 		}
-		return notionMigrationWire(stored)
+		return notionMigrationWire(app, stored)
 	}
 	migration, err := read()
 	if err != nil || migration.Status != notionMigrationStatusScanning {

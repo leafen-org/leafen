@@ -25,6 +25,7 @@ import (
 //	the original of a synced block      a line in its place  synced_block_not_given
 //	the target of a link to a page      a line in its place  link_target_not_given
 //	a template its database lists       nothing              template_not_given
+//	a row a relation names              nothing              row_not_given
 //	any of them an earlier run moved    nothing new          moved_not_given
 //
 // is in the report by the page it was in, its address in Notion and its name
@@ -49,6 +50,7 @@ var notionImportNotGivenReasons = map[string]bool{
 	notionImportIssuePageNotGiven: true, notionImportIssueContentNotGiven: true, notionImportIssueMovedNotGiven: true,
 	notionImportIssueDatabaseUnavailable: true, notionImportIssueLinkedSourceUnavailable: true,
 	notionImportIssueSyncedNotGiven: true, notionImportIssueLinkNotGiven: true, notionImportIssueTemplateNotGiven: true,
+	notionImportIssueRowNotGiven: true,
 }
 
 // notionImportNotGivenBlocks are those whose address is the block's on its

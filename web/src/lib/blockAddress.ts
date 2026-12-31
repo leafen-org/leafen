@@ -43,7 +43,35 @@ export function blockIsPageItself(pageId: string, blockId: string) {
   return sameAddressId(blockId, pageId) || sameAddressId(blockId, pageAddressId(pageId));
 }
 
-/** The anchor a page's address takes for a block on it: `#block-<id>`, none for no block or the page itself. */
+// A page mention of a comment names it where one of a block names the block, by
+// its address on the page: "comment-" and the comment's ID (comment_page_links.go).
+const COMMENT_ADDRESS = "comment-";
+
+/** A comment as a page's mention of it names it (TextSpan.blockId). */
+export function commentAddress(commentId: string) {
+  return COMMENT_ADDRESS + commentId;
+}
+
+/** The comment a page's mention names, if it is one of a comment. */
+export function mentionedCommentId(blockId: string | null | undefined) {
+  return blockId?.startsWith(COMMENT_ADDRESS) ? blockId.slice(COMMENT_ADDRESS.length) || undefined : undefined;
+}
+
+/** The comment a page's address names (`#comment-<id>`), as "링크 복사" on it gives. */
+export function commentLinkId(hash: string) {
+  if (!hash.startsWith(`#${COMMENT_ADDRESS}`)) return undefined;
+  try {
+    return mentionedCommentId(decodeURIComponent(hash.slice(1)));
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The anchor a page's address takes for a block on it: `#block-<id>`, none for
+ * no block or the page itself; for a comment a mention names, `#comment-<id>`.
+ */
 export function blockAnchor(pageId: string, blockId: string | null | undefined) {
+  if (blockId && mentionedCommentId(blockId)) return `#${encodeURIComponent(blockId)}`;
   return blockId && !blockIsPageItself(pageId, blockId) ? `#block-${encodeURIComponent(blockId)}` : "";
 }

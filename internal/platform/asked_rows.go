@@ -19,6 +19,9 @@ var askedRows = []askedRow{
 	{askedUnits, []string{"units"}, headData, func(from askedFrom) []askedItem { return only(from.Units != "", askedItem{}) },
 		says(worded{"It reads the departments set up in the drive and the names of the people in them, and can show them to the people who use it",
 			"드라이브에서 나눈 부서와 거기 속한 직원 이름을 읽고, 이 앱을 쓰는 사람에게 보여 줄 수 있음"})},
+	{askedPeopleByEmail, []string{"people.byEmail"}, headData, func(from askedFrom) []askedItem { return only(partOf(from.People).ByEmail, askedItem{}) },
+		says(worded{"It finds who here has an email address it already has, of those the person using it can find, and never learns anyone’s address",
+			"앱이 이미 가진 이메일 주소가 누구의 것인지 찾음 — 쓰는 사람이 찾을 수 있는 사람만 찾고, 앱은 다른 이메일을 알 수 없음"})},
 	{askedTables, []string{"tables"}, headData, func(from askedFrom) []askedItem {
 		return itemsOf(from.Tables, func(each tablePart) askedItem {
 			// The setup file is what the table is: another one changes what people have there (changesTables).
@@ -52,7 +55,7 @@ var askedRows = []askedRow{
 		return only(partOf(from.Drive).SharedDrives, askedItem{})
 	}, says(worded{"It opens files in shared drives too", "공유 드라이브의 파일도 엶"})},
 	// What goes out of the server, and what outside reaches in by.
-	{askedNoOutside, nil, headOut, putIn, says(worded{"It sends nothing out of this server", "외부로 나가는 것: 없음"})},
+	{askedNoOutside, nil, headOut, putIn, says(worded{"It sends nothing out of this server itself", "스스로 외부로 보내는 것: 없음"})},
 	{askedWebRTC, []string{"realtime.webrtc"}, headOut, func(from askedFrom) []askedItem { return only(from.keepsWebRTC(), askedItem{}) },
 		says(worded{"Its screen keeps peer connections (WebRTC), which reach past this server", "화면이 이 서버를 거치지 않는 피어 연결(WebRTC)을 씀"})},
 	{askedWeb, []string{"network.web"}, headOut, func(from askedFrom) []askedItem { return only(from.network().Web, askedItem{}) },
@@ -92,6 +95,17 @@ var askedRows = []askedRow{
 		says(worded{"It reaches this server’s private network — machines in your office or home that the internet doesn’t: install it only if you trust its maker with them",
 			"이 서버의 사설망 — 인터넷에서는 닿지 않는 사무실이나 집 안의 기기 — 에 닿음: 그 기기들을 맡길 만큼 만든 이를 믿을 때만 설치하세요"})},
 	{askedRelay, []string{"network.relay"}, headOut, askedFrom.relays, addressed(worded{"Reaches outside through Leafen: %s", "리펜을 거쳐 외부에 닿는 곳: %s"})},
+	{askedEmails, []string{"network.emails"}, headOut, func(from askedFrom) []askedItem {
+		// They go by the relay, so each is told as its line there is, and stands as that does: one the relay is
+		// installed without goes nowhere.
+		sent := []askedItem{}
+		for _, relay := range from.relays() {
+			if slices.Contains(from.network().Emails, relay.Key) {
+				sent = append(sent, askedItem{Key: relay.Key, Name: relay.Key, Over: relay.Over, Setting: relay.Setting, Private: relay.Private, of: relay.Key})
+			}
+		}
+		return sent
+	}, addressed(worded{"Can send people’s email addresses there, which the app itself never sees: %s", "사람들의 이메일을 보낼 수 있는 곳 — 앱은 그 이메일을 볼 수 없음: %s"})},
 	{askedAddresses, []string{"network.relay", "settings"}, headOut, askedFrom.lists,
 		named(worded{"Connects to the addresses you add after you install it, which may be on the private network: %s",
 			"설치한 뒤 관리자가 추가하는 주소로 연결함 — 사설망의 주소도 추가할 수 있음: %s"})},
@@ -120,6 +134,8 @@ var askedRows = []askedRow{
 		named(worded{"Programs outside Leafen reach it with their person’s app password: %s", "리펜 밖의 프로그램이 그 사람의 앱 비밀번호로 닿음: %s"})},
 	{askedThrough, nil, headOut, askedFrom.through, named(worded{"An app it works with can send anywhere outside: %s", "함께 일하는 앱이 외부 어디로든 보낼 수 있음: %s"})},
 	{askedCarries, nil, headOut, askedFrom.carried, named(worded{"What it reads in Leafen may go out too: %s", "리펜에서 읽은 자료도 외부로 나갈 수 있음: %s"})},
+	{askedStandsOpen, []string{"uses"}, headOut, askedFrom.standsOpen, named(worded{"What it writes where you have opened a place to people outside can be seen there, and a link it writes opens as someone presses it: %s",
+		"이미 외부에 열어 둔 곳에 쓰면 외부 사람도 볼 수 있고, 쓴 글 속 링크는 누르면 열림: %s"})},
 	// Who comes in with no account.
 	{askedNoGuests, nil, headGuests, putIn, says(worded{"No one without an account comes in", "계정 없는 사람: 들어오지 않음"})},
 	{askedGuestActions, []string{"guests"}, headGuests, func(from askedFrom) []askedItem {
@@ -156,7 +172,7 @@ var askedRows = []askedRow{
 		addressed(worded{"Once you let them in, what people without an account do may reach outside too: %s", "허용하면 계정 없는 사람이 한 일로도 외부에 닿을 수 있음: %s"})},
 	{askedGuests, []string{"guests"}, headGuests, func(from askedFrom) []askedItem {
 		guests := partOf(from.Guests)
-		guests.Actions, guests.Files, guests.Places = nil, nil, nil
+		guests.Actions, guests.Files, guests.Places, guests.Embed = nil, nil, nil, false
 		return only(guests.MaxPerRoom > 0, askedItem{Count: guests.MaxPerRoom, Address: guests.ByAddress && !from.guestsByLink, of: guests})
 	}, func(from askedFrom, items []askedItem) []string {
 		words := worded{"Lets people without an account into its rooms by an invite link, up to %d a room, once you allow its invite links",
@@ -169,6 +185,10 @@ var askedRows = []askedRow{
 	}},
 	{askedPublicEndpoints, []string{"endpoints"}, headGuests, func(from askedFrom) []askedItem { return from.endpoints(true) },
 		named(worded{"Answers anyone, with no login, once you open it in the app’s window: %s", "앱 창에서 열면 로그인 없이 누구에게나 답함: %s"})},
+	{askedImagesAnywhere, []string{"endpoints.images"}, headGuests, askedFrom.imagesAnywhere,
+		named(worded{"Images at these paths may show on other websites too: %s", "이 경로의 이미지는 다른 웹사이트에도 나올 수 있음: %s"})},
+	{askedFrames, []string{"endpoints.frames"}, headGuests, askedFrom.frames,
+		named(worded{"Pages at these paths show other websites inside them: %s", "이 경로의 화면은 다른 웹사이트를 안에 보여 줌: %s"})},
 	// Its files, and what else a person would want to hear of first.
 	{askedFiles, []string{"files"}, headFiles, func(from askedFrom) []askedItem {
 		return only(from.Files != nil, askedItem{Does: from.service.filesSeenBy(from.ID)})
@@ -197,10 +217,10 @@ var askedRows = []askedRow{
 	// The rest, in the details.
 	{askedAgentDoes, []string{"agent"}, inDetail, func(from askedFrom) []askedItem {
 		return from.agents(func(each agentAction) bool { return each.Asks == "" && !from.actionReads(each.Action) })
-	}, named(worded{"What a person’s agent may do without asking: %s", "에이전트가 묻지 않고 하는 일: %s"})},
+	}, actionsSaid(worded{"What a person’s agent may do without asking: %s", "에이전트가 묻지 않고 하는 일: %s"})},
 	{askedAgentAsks, []string{"agent"}, inDetail, func(from askedFrom) []askedItem {
 		return from.agents(func(each agentAction) bool { return each.Asks != "" })
-	}, named(worded{"What a person’s agent may do once they say yes: %s", "에이전트가 그 사람에게 물어보고 하는 일: %s"})},
+	}, actionsSaid(worded{"What a person’s agent may do once they say yes: %s", "에이전트가 그 사람에게 물어보고 하는 일: %s"})},
 	{askedAgentReads, []string{"agent"}, inDetail, func(from askedFrom) []askedItem {
 		return from.agents(func(each agentAction) bool { return each.Asks == "" && from.actionReads(each.Action) })
 	}, named(worded{"What a person’s agent may read: %s", "에이전트가 읽을 수 있는 것: %s"})},
@@ -212,13 +232,7 @@ var askedRows = []askedRow{
 			item.Does = each.Does
 			return item
 		})
-	}, func(from askedFrom, items []askedItem) []string {
-		items = slices.Clone(items)
-		for index, each := range items {
-			items[index].Name, items[index].theirs = actionSaid(each, from.language), false
-		}
-		return named(worded{"It lets other apps do this, once you allow each of them: %s", "허용한 앱에 열어 주는 기능: %s"})(from, items)
-	}},
+	}, actionsSaid(worded{"It lets other apps do this, once you allow each of them: %s", "허용한 앱에 열어 주는 기능: %s"})},
 	{askedCalled, nil, inDetail, askedFrom.callers, func(from askedFrom, items []askedItem) []string { return from.linksSaid(items, false) }},
 	{askedBlocks, []string{"pages.blocks"}, inDetail, func(from askedFrom) []askedItem {
 		return itemsOf(from.pages().Blocks, func(each pagesBlock) askedItem { return from.named(each.Key, each.Name, each) })

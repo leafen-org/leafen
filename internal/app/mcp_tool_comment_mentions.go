@@ -115,8 +115,11 @@ func mcpCommentMentionsByAddress(spans []graphTextSpan, mentions notionMarkdownM
 				address, ok = mentions.Unnamed(span.Mention, span.DatabaseID)
 			}
 		case span.Mention == "page" && span.BlockID != "":
-			if _, open := mentions.Page(span.PageID); open {
+			if page, open := mentions.Page(span.PageID); open {
 				address, ok = notionMentionURL(mentions.Origin, span.BlockID), true
+				if _, comment := mentionedCommentID(span.BlockID); comment {
+					address = page + "#" + span.BlockID
+				}
 			}
 		}
 		if !ok {

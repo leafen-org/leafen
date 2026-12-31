@@ -29,7 +29,7 @@ const databaseTemplateTrashedAtSQL = `CAST(ROUND((julianday([[state]].[[deleted_
 func listDatabaseTemplateTrash(app core.App, workspaceID string, after timeIDCursor, limit int) ([]storedDatabaseRowTrash, error) {
 	stored := []storedDatabaseRowTrash{}
 	err := app.DB().NewQuery(`
-		SELECT [[template]].[[id]] AS [[row_id]], [[template]].[[page_id]], [[template]].[[data_source_id]],
+		SELECT [[template]].[[id]] AS [[row_id]], ` + databaseReadPageSQL("[[template]].[[data_source_id]]", "[[template]].[[page_id]]") + ` AS [[page_id]], [[template]].[[data_source_id]],
 			` + databaseTemplateTrashedAtSQL + ` AS [[trashed_at]], [[state]].[[deleted_by]] AS [[trashed_by]],
 			COALESCE([[record]].[[icon]], '') AS [[icon]], COALESCE([[record]].[[icon_type]], 'none') AS [[icon_type]],
 			[[state]].[[authority_revision]],
@@ -55,9 +55,8 @@ func listDatabaseTemplateTrash(app core.App, workspaceID string, after timeIDCur
 }
 
 // changeDatabaseTemplateTrash restores a deleted template to its database's
-// menu, or deletes it for good into its 30 days (database_template_hold.go) —
-// which, like deleting a page from the trash, needs the workspace owner's
-// authority.
+// menu, or deletes it for good into its 30 days (database_template_hold.go),
+// by who may delete a page from the trash (page_permanent_delete_access.go).
 func changeDatabaseTemplateTrash(
 	app core.App, principalID, templateID string, expectedRevision int, purge bool,
 ) (databaseRowPageActionResponse, error) {
@@ -116,7 +115,7 @@ func changeDatabaseTemplateTrash(
 			}
 			return settleWaitingComments(txApp)
 		}
-		if _, err := authorizeWorkspace(txApp, principalID, authority.WorkspaceID, permissionWorkspaceOwner); err != nil {
+		if err := refuseDatabaseDeletionForGood(txApp, principalID, authority.PageID); err != nil {
 			return err
 		}
 		// Its 30 days are a page's, named as one's are (deleteDatabaseRowPageForever).

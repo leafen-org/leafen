@@ -15,12 +15,14 @@ import { ReadFailed } from "@/components/ReadFailed";
 import { announceAppsChanged } from "@/lib/appsChangedEvents";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { useOptionalProductToast } from "@/lib/productToast";
+import { showInScreen } from "@/lib/scrollStartBeforePaint";
 import type { Session } from "@/types";
 import { AppUpdatesCheck } from "./AppUpdatesCheck";
 import { ManagedAppsLeft } from "./ManagedAppsLeft";
 import { ManagedAppsList } from "./ManagedAppsList";
 import { PlatformLaterQuestion } from "./PlatformLaterQuestion";
 import { ServiceWorkspaceOwners } from "./ServiceWorkspaceOwners";
+import { CallsSettingTroubles } from "./CallsSettingTroubles";
 import { ServicesSettingMistakes } from "./ServicesSettingMistakes";
 import { useAppRemoval } from "./useAppRemoval";
 import { useManagedApps } from "./useManagedApps";
@@ -129,7 +131,7 @@ export function ManageApps({ session, place, platform, opensBeside = false, open
     const look = () => {
       const row = document.querySelector<HTMLElement>("[data-manage-apps] [data-app-auto-update]");
       if (row?.offsetParent) {
-        row.scrollIntoView({ block: "center" });
+        showInScreen(row, "center");
         row.querySelector<HTMLElement>('[role="switch"]')?.focus({ preventScroll: true });
       } else if (tries-- > 0) window.setTimeout(look, 50);
     };
@@ -155,6 +157,7 @@ export function ManageApps({ session, place, platform, opensBeside = false, open
     <>
       {failed ? <ReadFailed message={failed} onRetry={again} /> : null}
       {tab === "installed" ? <ServicesSettingMistakes list={list} /> : null}
+      {tab === "installed" ? <CallsSettingTroubles list={list} /> : null}
       {tab === "installed" && overview ? <PlatformLaterQuestion session={session} overview={overview} /> : null}
       {loading && !list ? <p className={css.note} role="status">{t("serverConsole:apps.loading")}</p> : (
         <ManagedAppsList managed={tab === "updates" ? { ...managed, services: [], apps: [], off: [], removed: [], taken: [], left: [] } : managed} list={list}

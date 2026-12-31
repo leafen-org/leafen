@@ -10,11 +10,14 @@ import chipStyles from "./SettingsFilterChip.module.css";
 import { SettingsChipIcon } from "./SettingsFilterChip";
 import styles from "./WorkspaceGroups.module.css";
 
-/** Who manages a group. */
+/** Who manages a group: its own owners beside the workspace's, the workspace's owners alone, or the company. */
 export type WorkspaceGroupType = "user_managed" | "admin_managed" | "company";
 const workspaceGroupTypes: readonly WorkspaceGroupType[] = ["user_managed", "admin_managed"];
 export const workspaceGroupTypeLabels: Record<WorkspaceGroupType, string> = {
   user_managed: "groupTypeUserManaged", admin_managed: "groupTypeAdminManaged", company: "groupTypeCompany",
+};
+export const workspaceGroupTypeTips: Record<WorkspaceGroupType, string> = {
+  user_managed: "groupTypeUserManagedTooltip", admin_managed: "groupTypeAdminManagedTooltip", company: "groupTypeCompanyTooltip",
 };
 
 /**

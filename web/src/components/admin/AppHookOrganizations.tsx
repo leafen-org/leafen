@@ -9,6 +9,7 @@ import styles from "./AdministratorApps.module.css";
 import orgStyles from "./AppHookOrganizations.module.css";
 import { runFailure } from "./appRunWords";
 import { displayDateTime } from "@/lib/displayDate";
+import { AppHookRefused } from "./AppHookRefused";
 import { AppSelect } from "@/components/AppSelect";
 import { ownWords } from "@/lib/textDirection";
 
@@ -75,6 +76,7 @@ export function AppHookOrganizations({ session, installId, hook, tenancies, busy
             {organization.failed ? (
               <span className={orgStyles.failed} data-app-hook-failed>{t("apps.hooks.failed", { count: organization.failed, reason: runFailure(organization.lastError ?? "", t, "plugin") })}</span>
             ) : null}
+            <AppHookRefused count={organization.refused} last={organization.refusedAt} why={organization.refusedWhy} />
             {organization.needsNewSecret ? <span className={styles.unreadable}>{t("apps.hooks.needsNewSecret")}</span> : null}
             <code className={styles.callback}>{organization.url}</code>
             {organization.earlierAddress ? (

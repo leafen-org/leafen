@@ -47,6 +47,28 @@ func forgetWorkspaceMoveOutCode(app core.App, workspaceID string) error {
 	return err
 }
 
+// waitOn goes on with a move that waited for what goes on in its workspace
+// when this server stopped (workspace_move_wait.go); false for one whose code
+// or asking isn't kept.
+func (out *workspaceMoveOut) waitOn(workspaceID string) bool {
+	standing, err := readWorkspaceMoveStanding(out.app, workspaceID)
+	code, kept := standing.code()
+	if err != nil {
+		out.app.Logger().Warn("workspace move: one that waited couldn't be read", "workspaceId", workspaceID, "error", err)
+		return false
+	}
+	if !kept || standing.Report.Plan == nil {
+		return false
+	}
+	move := workspaceMoveAsked{code: code, reached: standing.MovedTo, from: standing.Report.Plan.From,
+		authorization: workspaceAuthorization{WorkspaceID: workspaceID, PrincipalID: standing.ActorID}}
+	out.claim(workspaceID, false)
+	if !serverBackgroundOf(out.app).run("workspace move", func(ctx context.Context) { out.run(ctx, move, *standing.Report.Plan, false) }) {
+		out.done(workspaceID)
+	}
+	return true
+}
+
 // resume ends each move that was being sent when this server stopped: one
 // handed over asks the new server again, one that wasn't fails.
 func (out *workspaceMoveOut) resume(context.Context) {
@@ -69,9 +91,12 @@ func (out *workspaceMoveOut) resume(context.Context) {
 	}
 	for _, row := range rows {
 		code := serverMoveCode{}
+		if row.Step == workspaceMoveStepWait && out.waitOn(row.WorkspaceID) {
+			continue
+		}
 		if row.Step != workspaceMoveStepBringIn && row.Step != workspaceMoveStepUnheard || !row.Code.Valid || !row.Origin.Valid || json.Unmarshal([]byte(row.Code.String), &code) != nil {
 			app.Logger().Warn("workspace move: it stopped as this server did", "workspaceId", row.WorkspaceID, "step", row.Step)
-			failWorkspaceMove(app, row.WorkspaceID, row.ActorID, row.MovedTo, row.Step, errorCodeWorkspaceMoveFailed)
+			failWorkspaceMove(app, row.WorkspaceID, row.ActorID, row.MovedTo, row.Step, errorCodeWorkspaceMoveFailed, nil)
 			continue
 		}
 		out.mu.Lock()
@@ -99,7 +124,7 @@ func (slot *workspaceMoveInSlot) holdsSecret(secret string) bool {
 
 // keepWorkspaceMoveInSlot keeps a move this server brings in.
 func keepWorkspaceMoveInSlot(app core.App, slot *workspaceMoveInSlot) error {
-	spaces, err := json.Marshal(workspaceMoveInKept{Made: slot.made, From: slot.from, Heard: slot.heard.Load(), Kept: slot.kept.Load()})
+	spaces, err := json.Marshal(workspaceMoveInKept{Made: slot.made, From: slot.from, Heard: slot.heard.Load(), Kept: slot.kept.Load(), Short: slot.short.Load()})
 	if err != nil {
 		return err
 	}
@@ -141,6 +166,7 @@ func (in *workspaceMoveIn) restore() {
 			workspaceID: row.WorkspaceID, ownerID: row.OwnerID, state: workspaceMoveInImporting, jobID: row.JobID, made: kept.Made, from: kept.From}
 		slot.heard.Store(kept.Heard)
 		slot.kept.Store(kept.Kept)
+		slot.short.Store(kept.Short)
 		in.slots[row.WorkspaceID] = slot
 	}
 	// The codes that waited when it stopped wait again in their hour
@@ -160,6 +186,10 @@ func (in *workspaceMoveIn) restore() {
 	}
 }
 
+// workspaceMoveFilePrefix begins the names of what a workspace's move takes
+// in, its code's ID after it.
+const workspaceMoveFilePrefix = "workspace-move-"
+
 // dropWorkspaceMoveTaken lets go of what a move's code took in before the
 // server stopped: its bundle, history, files and who could open what, all
 // named by the code (workspace_move_in.go).
@@ -170,7 +200,7 @@ func dropWorkspaceMoveTaken(app core.App, codeID string) {
 		return
 	}
 	for _, entry := range entries {
-		if name := entry.Name(); strings.HasPrefix(name, "workspace-move-"+codeID+".") || strings.HasPrefix(name, "workspace-move-"+codeID+"-file-") {
+		if name := entry.Name(); strings.HasPrefix(name, workspaceMoveFilePrefix+codeID+".") || strings.HasPrefix(name, workspaceMoveFilePrefix+codeID+"-file-") {
 			_ = os.Remove(filepath.Join(directory, name))
 		}
 	}

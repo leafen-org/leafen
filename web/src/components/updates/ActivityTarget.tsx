@@ -1,6 +1,5 @@
 import type { MouseEvent, ReactNode } from "react";
-import type { Page } from "@/types";
-import { PageIconGlyph } from "../page/PageIcon";
+import { PageIconGlyph, type PageIconSource } from "../page/PageIcon";
 import styles from "./ActivityTarget.module.css";
 
 /**
@@ -26,7 +25,7 @@ export function followActivityLink(href: string, open: (href: string) => void) {
  * around it pressing nothing.
  */
 export function ActivityTarget({ page, href, onOpen, onFollow, children }: {
-  page?: Page; href?: string; onOpen?: (href: string) => void;
+  page?: PageIconSource; href?: string; onOpen?: (href: string) => void;
   /** A press on it as the line's other links take one, in place of onOpen (a page's own updates). */
   onFollow?: (event: MouseEvent<HTMLAnchorElement>) => void; children?: ReactNode;
 }) {

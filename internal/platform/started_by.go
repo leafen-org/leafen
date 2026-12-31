@@ -17,6 +17,7 @@ const (
 	byCaller      = "caller"      // another app
 	byRoom        = "room"        // a message in a room, or a room's loop
 	byLongRunning = "longRunning" // the platform, which keeps the action running
+	bySharing     = "sharing"     // someone who shares what they set up, or brings in what they were given
 )
 
 // byWhom is what a request for an action by its person was set going by.

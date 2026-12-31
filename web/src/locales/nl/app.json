@@ -60,12 +60,17 @@
     "textNoAddress": "De gegevens van deze server zijn naar een andere server verplaatst. Wijzigingen die je hier aanbrengt, worden niet bewaard. Open Leafen op het adres van de server die de gegevens heeft overgenomen.",
     "open": "Nieuwe server openen",
     "paused": "Deze server kan zijn back-uplocatie op dit moment niet bereiken en zijn standby-server kan het overnemen, dus accepteert hij geen wijzigingen totdat hij zijn back-uplocatie weer kan bereiken.",
+    "handingOver": "Deze server draagt zijn werk nu over aan zijn standby-server en accepteert daarom geen wijzigingen.",
     "standby": "Dit is een standby-server: hij volgt een andere server en er kunnen geen eigen wijzigingen op worden aangebracht, omdat zijn gegevens, inclusief accounts en beheerders, worden vervangen wanneer hij het overneemt.",
     "standbyOf": "Dit is de standby-server van {{address}}: er kunnen geen eigen wijzigingen op worden aangebracht, omdat zijn gegevens, inclusief accounts en beheerders, worden vervangen door die van die server wanneer hij het overneemt.",
     "openPrimary": "Primaire server openen",
     "tookOver": "Deze server reageert niet en zijn standby-server {{address}} heeft het overgenomen.",
     "openPair": "Daar doorgaan",
+    "another": "Op dit adres draait nu een andere Leafen-server. Je login en alles wat nog niet is opgeslagen, blijven op dit apparaat staan, en alles gaat automatisch verder zodra je server terug is.",
+    "anotherGo": "Deze server gebruiken",
     "workspace": "Deze workspace is naar een andere server verplaatst en accepteert hier geen wijzigingen meer.",
+    "workspaceAt": "Deze workspace is verplaatst naar een andere server ({{address}}) en accepteert hier geen wijzigingen meer.",
+    "startScreen": "Verplaatst naar een andere server ({{address}}): {{workspaces}}.",
     "workspaceSending": "Deze workspace wordt naar een andere server verplaatst en accepteert hier geen wijzigingen."
   },
   "properAddress": {
@@ -110,6 +115,7 @@
     "formHome": "Voorlopig opent deze server alleen op het eigen netwerk (hetzelfde kantoor of huis). Zelfs als je de link verstuurt, kan niemand daarbuiten dit formulier openen.",
     "appLoopback": "Voorlopig opent deze server alleen op de computer waarop Leafen draait. Zelfs met een link kan niemand anders deze app openen.",
     "appHome": "Voorlopig opent deze server alleen op hetzelfde netwerk (je kantoor of huis). Zelfs met een link kan niemand daarbuiten deze app openen.",
+    "devicesFirst": "Telefoons en andere computers kunnen deze server openen zodra toegang van buitenaf is ingeschakeld.",
     "askAdministrator": "Vraag de serverbeheerder om toegang van buitenaf in te schakelen.",
     "turnOn": "Toegang van buitenaf inschakelen",
     "keepAddress": "Een vast adres instellen"

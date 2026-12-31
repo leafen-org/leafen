@@ -21,7 +21,7 @@ export type PageLayoutTabNames = { name: string; relatedName?: string };
  * (dataSourceDisplayTitle).
  */
 export function tabSourceName(source: RelationDatabaseOption) {
-  return dataSourceDisplayTitle(plainTitleOf(source), source.sourceTitles?.length ?? 1);
+  return dataSourceDisplayTitle({ ...source, icon: source.mark?.icon }, source.sourceTitles?.length ?? 1);
 }
 
 /**

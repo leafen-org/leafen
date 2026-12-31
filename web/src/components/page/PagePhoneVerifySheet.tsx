@@ -4,9 +4,10 @@ import { AlarmIcon, CalendarIcon, CheckIcon, InfinityIcon, UserIcon, Verificatio
 import { useProductPagesSelect } from "@/components/product/productPagesStore";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetRow } from "@/components/shell/PhoneSheet";
 import { ReadFailed } from "@/components/ReadFailed";
+import { personLabel } from "@/lib/peopleDirectory";
 import type { Session } from "@/types";
 import type { PageVerification } from "@/wikiWire.generated";
-import { PageVerificationOwners } from "./PageVerificationOwners";
+import { PageVerificationOwners, ownerName } from "./PageVerificationOwners";
 import { VerifiedDateView } from "./PageVerifiedMenu";
 import styles from "./PageVerification.module.css";
 import {
@@ -116,10 +117,11 @@ function PhoneVerifySheets({ page, session, onChange, view, onView }: {
     });
   };
   // Its owners as the desktop menu names them, the reader before any is named (who a verification names first).
-  const first = owners[0] ? owners[0].name || owners[0].email || owners[0].userId : session.user.name || session.user.email;
+  const first = owners[0] ? ownerName(owners[0]) : session.user.name || session.user.email;
   const ownerNames = owners.length > 1 ? t("verify.ownersMore", { name: first, count: owners.length - 1 }) : first;
   const verifier = owners.find((owner) => owner.userId === page.verifiedBy);
-  const verifierName = verifier?.name || verifier?.email || (page.verifiedBy === session.user.id ? session.user.name : "") || t("verify.someone");
+  const verifierName = verifier ? ownerName(verifier) : (page.verifiedBy === session.user.id ? session.user.name : "")
+    || (page.verifiedBy ? personLabel(page.verifiedBy, undefined, false) : t("verify.someone"));
   const foot = held ? (
     <div className={styles.phoneFoot} data-page-verified-last>
       <div>{t("verify.lastVerified", { name: verifierName })}</div>

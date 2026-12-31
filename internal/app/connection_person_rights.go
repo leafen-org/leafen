@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -22,9 +23,11 @@ import (
 //     pages to choose (connectionNarrowingOf) —, and a call that needs a
 //     workspace no target of its decides names one (mcpWorkspaceNeeded).
 //   - An MCP token, made on its page (Settings › agents' MCP address and
-//     key, the developer tools' MCP tokens, POST /mcp/connections), keeps to
-//     one workspace, the tools turned on on its page and the pages
-//     chosen there. What it may do follows those tools (mcpScopeForTools).
+//     key, the developer tools' MCP tokens, POST /mcp/connections) or where
+//     an agent is connected and kept to chosen pages
+//     (mcp_connection_given_pages.go), keeps to one workspace, the tools
+//     turned on on its page and the pages chosen there. What it may do
+//     follows those tools (mcpScopeForTools).
 //
 // What either may do in a workspace is what its person may there, checked
 // where each call acts; an organization's key policy still holds it as it
@@ -106,7 +109,19 @@ func connectionNarrowingOf(agent bool, disabledTools, pageIDs string, allPages i
 	if agent {
 		return connectionNarrowing{DisabledTools: []string{}, PageIDs: []string{}}
 	}
-	return connectionNarrowing{DisabledTools: parseMCPNameList(disabledTools), PagesNarrowed: allPages == 0, PageIDs: parseMCPNameList(pageIDs)}
+	narrowing := connectionNarrowing{DisabledTools: parseMCPNameList(disabledTools), PagesNarrowed: allPages == 0, PageIDs: []string{}}
+	// Pages chosen before "모든 페이지" was turned on again are kept for its
+	// page alone (keptMCPTokenPages): they hold nothing while it is on.
+	if narrowing.PagesNarrowed {
+		narrowing.PageIDs = parseMCPNameList(pageIDs)
+	}
+	return narrowing
+}
+
+// takesAPI says whether a connection's page lets its key use the API, which
+// is what leafen_call runs and can't be held to chosen pages.
+func (narrowing connectionNarrowing) takesAPI() bool {
+	return !narrowing.PagesNarrowed && !slices.Contains(narrowing.DisabledTools, "leafen_call")
 }
 
 const errorCodeAgentConnectionNotNarrowed = "LEAFEN_AGENT_CONNECTION_NOT_NARROWED"

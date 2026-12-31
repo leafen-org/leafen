@@ -86,6 +86,7 @@ export function useMenuVirtualFocus<T>({ state, menuRef, focusOwnerRef, ownerKee
   // What a search finds first is highlighted as it is typed, so Enter takes
   // it, as NativeActionMenu's.
   const searched = useRef("");
+  const found = useRef(state.collection);
   // Whether the field is a stop in the arrows' round (searchLights).
   const fieldStop = useRef(false);
   const atName = useRef(false);
@@ -93,7 +94,12 @@ export function useMenuVirtualFocus<T>({ state, menuRef, focusOwnerRef, ownerKee
     const field = focusOwnerRef?.current;
     if (!ownerSearches || !(field instanceof HTMLInputElement)) return;
     const value = field.value.trim();
-    if (value === searched.current) return;
+    // What a server finds comes after the letters: the row lit among those there before gone with them, or none
+    // there then, the first of what came is lit, so Enter takes it.
+    const lit = state.selectionManager.focusedKey;
+    const came = Boolean(value) && !searchLights && found.current !== state.collection && (lit === null || !state.collection.getItem(lit));
+    found.current = state.collection;
+    if (value === searched.current && !came) return;
     // A search wiped out lights its first row again, the list back at its
     // top, where a search may light only some (the views list: "(3" then two
     // backspaces light "Default view").

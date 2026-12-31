@@ -27,11 +27,14 @@
   "creating": "Membuat…",
   "restricted": "Organisasi Anda hanya mengizinkan pemilik dan adminnya membuat ruang kerja baru dengan domain email Anda. Minta admin untuk mengundang Anda ke ruang kerja.",
   "join": {
+    "windowTitle": "Bergabung ke ruang kerja",
+    "creationKept": "Hanya pemilik dan admin organisasi Anda yang dapat membuat ruang kerja baru.",
     "title": "Ruang kerja yang dapat Anda gabungi",
     "members_other": "{{count}} anggota",
     "join": "Gabung",
     "joining": "Bergabung…",
     "disabled": "Kebijakan server ini tidak mengizinkan anggota ditambahkan ke ruang kerja.",
+    "closed": "Domain email Anda tidak lagi dapat digunakan untuk bergabung dengan ruang kerja ini.",
     "failed": "Tidak dapat bergabung dengan ruang kerja. Coba lagi.",
     "loadFailed": "Tidak dapat memuat ruang kerja yang dapat Anda gabungi"
   }

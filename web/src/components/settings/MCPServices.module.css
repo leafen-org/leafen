@@ -180,10 +180,7 @@
 
 /* "인증 Bearer token ∨": a label and its choice on one line. */
 .choice {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  composes: row from "../NameValueRow.module.css";
   min-height: 28px;
   color: var(--text-default);
   font-size: 14px;
@@ -210,9 +207,6 @@
   line-height: 1.45;
 }
 
-.choice [data-app-select] {
-  max-width: 60%;
-}
 .choice [data-app-select] button {
   color: var(--text-secondary);
 }

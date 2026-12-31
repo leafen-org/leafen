@@ -309,7 +309,7 @@ func leavePageDraft(app core.App, actorID, ownerID, sessionID, pageID string) (s
 		}
 		// Out of sight as a page deleted for good is, its 30 days over at once:
 		// nothing was put in it.
-		hold, _, err := holdPageForPermanentDeletion(txApp, personAccessSubject(actorID), pageID, "draft-left:"+pageID)
+		hold, _, err := holdPageForPermanentDeletion(txApp, clearingOwnWork{personAccessSubject(actorID)}, pageID, "draft-left:"+pageID)
 		if err != nil {
 			return err
 		}

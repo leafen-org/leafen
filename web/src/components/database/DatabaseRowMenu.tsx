@@ -16,6 +16,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { placeAround, placeAtPoint, popoverBackdropStyle, popoverPlacementStyle, popoverRectAt, usePopoverPlacement,
   type PopoverRect, type PopoverRequest, type PopoverViewport } from "@/lib/popoverPlacement";
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { useProductToast } from "@/lib/productToast";
 import type { DatabaseRowNotificationLevel, DatabaseRowNotificationPreference } from "@/notificationSettingsApi";
 import type { PageSuggestingControl } from "../RowMenu";
@@ -44,6 +45,7 @@ import type { PageBodyReads } from "@/lib/pageBodyStats";
 import { usePageBodyWords } from "@/lib/pageBodyWords";
 import type { DimmedRowTip } from "@/lib/dimmedRowTips";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
+import { notifyLevelChosenKey } from "@/components/comments/notifyLevelWords";
 
 /** A database a row can move to, or a page it can move under as a sub-page. */
 export type DatabaseRowMoveTarget = { id: string; title: string; kind?: "database" | "page" };
@@ -321,11 +323,10 @@ function RowOrPageMenu({
   } : givenPageStyle;
   const [notifyLevel, setNotifyLevel] = useState<DatabaseRowNotificationLevel | null>(null);
   const [notifyLevels, setNotifyLevels] = useState<readonly DatabaseRowNotificationLevel[] | undefined>(undefined);
-  const [notifyBusy, setNotifyBusy] = useState(false);
   const { notify } = useProductToast();
   // A row comes named by its kind (useRowDisplayTitle); only a template's or a
   // lone row page's own title, a page's, comes empty.
-  const visibleTitle = rowTitle || untitledPageDisplayTitle("page");
+  const visibleTitle = titleWithClosedMentions(rowTitle) || untitledPageDisplayTitle("page");
   const normalizedQuery = actionQuery.trim().toLocaleLowerCase();
 
   const [notifyReadFailed, setNotifyReadFailed] = useState(false);
@@ -343,27 +344,31 @@ function RowOrPageMenu({
     return () => controller.abort();
   }, [notifications, notifyAttempt]);
 
-  async function changeNotifyLevel(level: DatabaseRowNotificationLevel) {
-    if (!notifications || level === notifyLevel || notifyBusy) return;
-    setNotifyBusy(true);
-    try {
-      setNotifyLevel(await notifications.save(level));
-    } catch (error) {
-      notify(heldRefusalReason(error) || t("toast.couldntUpdateNotifications"), "error");
-    } finally {
-      setNotifyBusy(false);
-    }
+  // Choosing closes the menu and says what the page now sends, "실행 취소"
+  // putting back what it sent before, as a page's own menu does (RowMenu).
+  function changeNotifyLevel(level: DatabaseRowNotificationLevel) {
+    if (!notifications || level === notifyLevel) return;
+    onClose();
+    const before = notifyLevel;
+    const failed = (error: unknown) => notify(heldRefusalReason(error) || t("toast.couldntUpdateNotifications"), "error");
+    void notifications.save(level).then((saved) => {
+      setNotifyLevel(saved);
+      notify(t(notifyLevelChosenKey(saved)), "default", before ? {
+        label: t("rowMenu:actions.undo"),
+        icon: "none",
+        onClick: () => void notifications.save(before).then(setNotifyLevel, failed),
+      } : undefined);
+    }, failed);
   }
-
 
   const rowMenu = useDatabaseRowViewMenu({
     query: actionQuery, busy, readOnly, archived, favorite, lines: page ? undefined : lines, lock, suggesting,
     moveTargets, searchMoveTargets, onFavorite, onOpenMode, onCopyLink, copyLinkLabel, onDuplicate, onMove,
-    onOpenMove, onImport, onExport, onHistory, onArchive, onTrash, onClose, moveTip,
+    onOpenMove, onImport, onExport, onHistory, onArchive, onTrash, onClose, moveTip, gone: moveAt !== undefined,
   });
   const pageMenu = useDatabaseRowPageMenu({
     page, query: actionQuery, busy, readOnly, archived, pageStyle, lock, suggesting,
-    notifyLevel, notifyLevels, notifyBusy, onNotifyLevel: notifications ? (level) => void changeNotifyLevel(level) : undefined,
+    notifyLevel, notifyLevels, onNotifyLevel: notifications ? changeNotifyLevel : undefined,
     onNotifyRetry: notifyReadFailed ? () => setNotifyAttempt((current) => current + 1) : undefined,
     moveTargets, searchMoveTargets, onMove, onOpenMove, onCopyLink, onDuplicate, onArchive, onTrash,
     onImport, onExport, onAnalytics, onHistory, onCustomizeLayout, onClose,

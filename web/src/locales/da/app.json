@@ -60,12 +60,17 @@
     "textNoAddress": "Denne servers data er flyttet til en anden server. Ændringer, der foretages her, gemmes ikke. Åbn Leafen på adressen til den server, der har overtaget dataene.",
     "open": "Åbn den nye server",
     "paused": "Denne server kan ikke nå sit backupsted lige nu, og dens standby-server overtager måske, så den accepterer ikke ændringer, før den kan igen.",
+    "handingOver": "Denne server er lige nu ved at skifte til sin standby-server, så den accepterer ikke ændringer.",
     "standby": "Dette er en standby-server: den følger en anden server og tager ikke imod ændringer selv, da dens data – også konti og administratorer – erstattes, når den overtager.",
     "standbyOf": "Dette er standby-serveren for {{address}}: den tager ikke imod ændringer selv, da dens data – også konti og administratorer – erstattes af den servers, når den overtager.",
     "openPrimary": "Åbn den primære server",
     "tookOver": "Denne server svarer ikke, og dens standby-server {{address}} har overtaget.",
     "openPair": "Fortsæt der",
+    "another": "En anden Leafen-server er på denne adresse nu. Dit login og alt, der ikke er gemt endnu, forbliver på denne enhed, og alt fortsætter automatisk, når din server er tilbage.",
+    "anotherGo": "Brug denne server",
     "workspace": "Dette arbejdsområde er flyttet til en anden server og accepterer ikke længere ændringer her.",
+    "workspaceAt": "Dette arbejdsområde er flyttet til en anden server ({{address}}) og accepterer ikke længere ændringer her.",
+    "startScreen": "{{workspaces}} er flyttet til en anden server ({{address}}).",
     "workspaceSending": "Dette arbejdsområde flyttes til en anden server og accepterer ikke ændringer her."
   },
   "properAddress": {
@@ -110,6 +115,7 @@
     "formHome": "Indtil videre åbner denne server kun på sit eget netværk (samme kontor eller hjem). Selv hvis du sender linket, kan ingen uden for det åbne denne formular.",
     "appLoopback": "Indtil videre åbner denne server kun på den computer, hvor Leafen kører. Selv med et link kan ingen andre åbne denne app.",
     "appHome": "Indtil videre åbner denne server kun på samme netværk (dit kontor eller hjem). Selv med et link kan ingen udenfor åbne denne app.",
+    "devicesFirst": "Telefoner og andre computere kan åbne denne server, når adgang udefra er slået til.",
     "askAdministrator": "Bed serverens administrator om at slå adgang udefra til.",
     "turnOn": "Slå adgang udefra til",
     "keepAddress": "Opsæt en fast adresse"

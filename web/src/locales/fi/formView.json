@@ -187,6 +187,10 @@
   "heldFormTitle": "Tämä lomake ei voi ottaa vastaan vastauksia juuri nyt.",
   "heldFormBody": "Se avautuu automaattisesti, kun sen tietokannassa käynnissä oleva muutos on valmis.",
   "heldNotSent": "Vastaustasi ei voitu lähettää juuri nyt. Kaikki kirjoittamasi on edelleen täällä, joten lähetä se uudelleen hetken kuluttua.",
+  "movedFormTitle": "Tämä lomake siirrettiin toiselle palvelimelle.",
+  "movedFormBody": "Se ottaa nyt vastaan vastauksia osoitteessa {{host}}.",
+  "movedFormAsk": "Kysy lomakkeen tekijältä sen uusi osoite.",
+  "movedFormOpen": "Avaa uudella palvelimella",
   "closedFormTitle": "Lomake ei ole enää avoinna tai se on poistettu.",
   "closedFormBody": "Jos tämä vaikuttaa virheelliseltä, kysy lomakkeen omistajalta.",
   "invalidAnswer": {

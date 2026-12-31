@@ -312,11 +312,17 @@ func (directory *Directory) Allowlists(ctx context.Context, address string) (boo
 	return current.allowed[domainOf(address)], nil
 }
 
+// DomainKept is a mail domain as it is kept: in small letters, without what an
+// address has before it.
+func DomainKept(given string) string {
+	return strings.ToLower(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(given), "@")))
+}
+
 // SetDomains puts domains in place of the ones the organization allowlists.
 func (directory *Directory) SetDomains(ctx context.Context, wanted []string) ([]string, error) {
 	domains := []string{}
 	for _, given := range wanted {
-		domain := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(given), "@")))
+		domain := DomainKept(given)
 		if domain == "" || strings.ContainsAny(domain, " /@") || !strings.Contains(domain, ".") {
 			return nil, Invalid{"Not a mail domain: " + domain}
 		}

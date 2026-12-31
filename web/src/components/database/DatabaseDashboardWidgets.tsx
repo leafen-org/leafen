@@ -218,11 +218,13 @@ export function DatabaseDashboardWidgets({
     track(event, (x) => placeDashboardDivider(layout, rowIndex, leftIndex,
       (rtl ? box.right - x : x - box.left) / box.width * 12, dashboardMinColumns(box.width), dashboardWidgetsPerLine(box.width)));
   }
-  // A row's height is each of its lines' (dashboardWidgetBox): its foot drags its last line's.
+  // A row's height is each of its lines' (dashboardWidgetBox): its foot drags its last line's, as far from the pointer
+  // as where it was taken, and stays as it was until the pointer moves up or down.
   function startHeight(event: PointerEvent<HTMLDivElement>, rowIndex: number) {
     const row = event.currentTarget.parentElement?.querySelector("[data-dashboard-row] > :last-child")?.getBoundingClientRect();
+    const from = event.clientY;
     if (!row) return;
-    track(event, (_x, y) => resizeDashboardRow(layout, rowIndex, y - row.top));
+    track(event, (_x, y) => y === from ? layout : resizeDashboardRow(layout, rowIndex, row.height + y - from));
   }
   function widthKey(event: KeyboardEvent<HTMLDivElement>, rowIndex: number, leftIndex: number) {
     const key = arrowAlongRow(event.key, event.currentTarget);
@@ -343,14 +345,14 @@ export function DatabaseDashboardWidgets({
   const titleOf = (widget: GraphView) => <>{dashboard.config.dashboardTitleIcons === true && <ViewIcon view={widget} size="small" />}{nameOf(widget)}</>;
   const addedWidget = adding && !picking ? live.get(adding.id) : undefined;
   const toggle = editing && (
-    <button type="button" className={styles.modeButton} data-dashboard-edit-toggle aria-pressed={editMode}
+    <button type="button" className={styles.modeButton} data-dashboard-edit-toggle={dashboard.id} aria-pressed={editMode}
       onClick={() => { setEditMode(!editMode); setAdding(null); setPicking(null); setMenu(null); }}>
       {editMode ? labels.doneEditingDashboard : labels.editDashboard}
     </button>
   );
 
   return (
-    <section ref={sectionRef} className={styles.dashboard} aria-label={labels.dashboardViewAria(dashboard.name)} data-dashboard-widgets
+    <section ref={sectionRef} className={styles.dashboard} aria-label={labels.dashboardViewAria(dashboard.name)} data-dashboard-widgets={dashboard.id}
       data-dashboard-mode={editable ? "edit" : "view"}>
       {toggle && (barSlot ? createPortal(toggle, barSlot) : <div className={styles.modeBar}>{toggle}</div>)}
       {drawn.length === 0 && !editable && (
@@ -414,7 +416,7 @@ export function DatabaseDashboardWidgets({
                     <article ref={dropRef(`widget:${cell.id}`)}
                       className={styles.widget} style={widgetWidth(row, index)} data-dashboard-widget={cell.id}
                       data-dashboard-widget-type={widget.type} data-dragging={dragged === cell.id ? "" : undefined}
-                      data-drop-side={side} data-selected={menu?.widget.id === cell.id || adding?.id === cell.id
+                      data-drop-side={side} data-selected={(editable && menu?.widget.id === cell.id) || adding?.id === cell.id
                         || (picking && "widgetId" in picking && picking.widgetId === cell.id) ? "" : undefined}>
                       <header className={styles.head}>
                         {editable || addToSidebar || sourceLink(widget) ? (

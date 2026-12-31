@@ -67,18 +67,31 @@
   width: calc(100% + 16px);
   margin-inline-end: -16px;
 }
+/* One that scrolls there starts 12px before the screen's other edge, 24px
+   before the text's, so a cell scrolled by goes off the screen as one across
+   a wider page does (below). */
+:global([data-phone="true"]) .blockGroup[data-depth="0"][data-block-type="table"] .simpleTableScroller[data-cut] {
+  --page-wide-reach: 36px;
+  width: calc(100% + 16px + var(--page-wide-reach));
+  margin-inline-start: calc(var(--page-wide-reach) * -1);
+  padding-inline-start: calc(var(--page-wide-reach) + var(--simple-table-inset, 2px));
+}
 /* A table cut inside the page (useSimpleTableCut) fades over its box's last
    16px, so it shows there is more of it: one in another block, on a phone or
    on a row's page. Any other top one goes on to the page's edge (below).
-   Nothing follows the scroll: scrolled to its end, a table stands clear of
-   the fade (--simple-table-end-clear). With keys on it, it has its ring,
-   which stands round its box, instead. As a layer that scrolls it costs a
-   long table's page nothing to scroll; without, one frame in six came late
-   at 700 rows. */
+   Scrolled to its end, a table stands clear of the fade
+   (--simple-table-end-clear), and a phone's top one, which ends with its box,
+   has none there (data-at-end). With keys on it, it has its ring, which
+   stands round its box, instead. As a layer that scrolls it costs a long
+   table's page nothing to scroll; without, one frame in six came late at
+   700 rows. */
 .blockGroup:not([data-depth="0"])[data-block-type="table"] .simpleTableScroller[data-cut]:not(:focus-visible),
 :global(:is([data-phone="true"], [data-row-page="true"])) .blockGroup[data-block-type="table"] .simpleTableScroller[data-cut]:not(:focus-visible) {
   mask-image: linear-gradient(calc(270deg * var(--inline-sign, 1)), transparent 0, #000 16px);
   will-change: scroll-position;
+}
+:global([data-phone="true"]) .blockGroup[data-depth="0"][data-block-type="table"] .simpleTableScroller[data-cut][data-at-end]:not(:focus-visible) {
+  mask-image: none;
 }
 /* That layer would lie over the end of the block's handles, where its box
    starts beside them. */
@@ -121,15 +134,13 @@
 :global([data-touch="true"]) .simpleTableCanvas {
   --simple-table-add-room: 0px;
 }
-/* So there its end keeps the fade's own width, and a phone's top table the
-   24px a table that fits leaves before its box's end (8px of them in the
-   text), the 1px over it among them: both end at one place, and one that
-   fits doesn't scroll. */
+/* So there its end keeps the fade's own width, but a phone's top table, whose
+   fade is gone at its end, ends with its box. */
 :global([data-touch="true"]) :is(.blockGroup:not([data-depth="0"])[data-block-type="table"], :global([data-row-page="true"]) .blockGroup[data-block-type="table"]) .simpleTableCanvas {
   --simple-table-end-clear: 15px;
 }
 :global([data-phone="true"]) .blockGroup[data-depth="0"][data-block-type="table"] .simpleTableCanvas {
-  --simple-table-end-clear: 23px;
+  --simple-table-end-clear: 0px;
 }
 :global([data-touch="true"]) .simpleTableAdd {
   display: none;
@@ -332,7 +343,9 @@
   pointer-events: none;
 }
 /* The caret's cell's or the range's grip, 6×12 across its right edge's
-   middle: drag it to select cells, press it to select the table. */
+   middle: drag it to select cells, press it to select the table. A finger on
+   it or on a corner drags the cells, where one on a cell scrolls. */
+.simpleTableRangeGrip, .simpleTableRangeCorner { touch-action: none; }
 .simpleTableRangeGrip {
   position: absolute;
   z-index: 4;

@@ -329,9 +329,9 @@ export function ToastStack({
         >
           {plain.map((toast) => {
             const action = toast.action;
-            // An error shows its close button; another toast closes when
-            // clicked.
-            const closeButton = !action && toast.tone === "error";
+            // An error, or one that stays till it is closed, shows its close
+            // button; another toast closes when clicked.
+            const closeButton = !action && (toast.tone === "error" || toast.untilClosed);
             const clickToClose = !action && !closeButton;
             return (
               <div

@@ -73,10 +73,24 @@ func readerCloserFor(app core.App, readerID string, walk func(closer func() sear
 // targets ahead.
 func ownCopyToComeLearningCloser(app core.App, principalID string) learningCloser {
 	known := map[string]mentionReach{}
-	closes := func(mention, targetID string) mentionReach {
+	// The names, read together, of those that open and hold a mention: each is
+	// read for the person as it is first asked of.
+	names := map[string][]graphTextSpan{}
+	var closes searchMentionCloser
+	closes = func(mention, targetID string) mentionReach {
 		key := mention + ":" + targetID
 		if reach, seen := known[key]; seen {
+			if name, unread := names[key]; unread {
+				// Named so while its name is read, which may name it in turn.
+				delete(names, key)
+				reach = openMentionReach(closes, name)
+				known[key] = reach
+			}
 			return reach
+		}
+		if mention == nameNowMention {
+			known[key] = openMentionNamed(app, closes, targetID)
+			return known[key]
 		}
 		pageID := mentionHolderPageID(app, mention, targetID)
 		reach := mentionMissing
@@ -90,6 +104,10 @@ func ownCopyToComeLearningCloser(app core.App, principalID string) learningClose
 				toCome = err == nil && comeErr == nil && coming[pageID]
 			}
 			reach = ownCopyToComeReach(app, mention, pageID, opens, toCome)
+			if opens {
+				known[key] = reach
+				reach = openMentionReach(closes, mentionedNameSpans(app, mention, targetID, pageID))
+			}
 		}
 		known[key] = reach
 		return reach
@@ -140,8 +158,37 @@ func ownCopyToComeLearningCloser(app core.App, principalID string) learningClose
 			if err != nil {
 				return
 			}
+			opened := []string{}
 			for _, one := range part {
+				if one.mention == "page" && open[one.pageID] {
+					opened = append(opened, one.pageID)
+				}
+			}
+			named, err := pagesNamedWithMentions(app, opened)
+			// dropped read: unread, the rest are asked alone, as said there
+			if err != nil {
+				return
+			}
+			spans, err := pageNamesSpans(app, named)
+			// dropped read: unread, the rest are asked alone, as said there
+			if err != nil {
+				return
+			}
+			// A linked database's page goes by its source's name.
+			for pageID, made := range linkedPageNames(app, opened) {
+				if name := made.madeNameSpans(app); len(spans[pageID]) == 0 && len(name) > 0 {
+					spans[pageID] = name
+				}
+			}
+			for _, one := range part {
+				// A database's name, or a block's words, is read as it is asked of.
+				if open[one.pageID] && (one.mention == "database" || one.mention == blockWordsMention) {
+					continue
+				}
 				known[one.key] = ownCopyToComeReach(app, one.mention, one.pageID, open[one.pageID], toCome[one.pageID])
+				if name := spans[one.pageID]; one.mention == "page" && open[one.pageID] && len(name) > 0 {
+					names[one.key] = name
+				}
 			}
 		}
 	}

@@ -195,6 +195,12 @@
   "sortCheckedToUnchecked": "Sortează bifate → nebifate",
   "propertyAccess": "Acces la proprietate",
   "propertyAccessRestricted": "Acces restricționat",
+  "propertyGivesAccess": {
+    "edit": "Oricine este menționat în {{property}} poate edita pagina în care este menționat.",
+    "comment": "Oricine este menționat în {{property}} poate vedea și comenta pagina în care este menționat.",
+    "view": "Oricine este menționat în {{property}} poate vedea pagina în care este menționat.",
+    "waits": "Unele persoane deja menționate încă așteaptă ca un proprietar al spațiului de lucru să le deschidă paginile lor."
+  },
   "propertyNoAccess": "Fără acces",
   "typeTips": {
     "rich_text": "Text pe care îl poți formata. Potrivit pentru rezumate, notițe și descrieri.",

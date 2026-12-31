@@ -52,7 +52,7 @@ func workspaceExportRunFromAttributes(text string, attributes map[string]any, la
 			run.Text, run.DateTime, run.DateRelative = words, datetime, mention.relative()
 		}
 	}
-	if searchMentionHasNoWords(run.Mention) && isClosedMentionText(run.Text) {
+	if searchMentionHasNoWords(run.Mention) && holdsMentionMarks(run.Text) {
 		run.Text = closedMentionsInLine(run.Text, language)
 	}
 	return run
@@ -68,9 +68,8 @@ func workspaceExportRunsFromYText(text *crdt.YText, language string, exporter *t
 			continue
 		}
 		attributes := map[string]any(delta.Attributes)
-		reach := searchMentionReach(closes(), mapString(attributes, "mention"), mapString(attributes, "pageId"), mapString(attributes, "databaseId"))
-		if reach != mentionOpens {
-			content = unnamedMentionWords(reach, content, true)
+		if reach := attributesMentionReach(closes(), attributes); reach != mentionOpens {
+			content = unnamedMentionWords(reach, true)
 		}
 		runs = append(runs, workspaceExportRunFromAttributes(content, attributes, language, exporter))
 	}
@@ -174,7 +173,7 @@ func workspaceExportTextLinkHref(value string, link workspaceExportLinker, ancho
 	}
 	href := link(id)
 	switch {
-	case href == "" || anchor == "":
+	case href == "" || href == workspaceExportUnopened || anchor == "":
 		return href
 	case strings.HasPrefix(href, "#"):
 		return anchor
@@ -281,7 +280,7 @@ func workspaceExportRunsHTML(runs []workspaceExportTextRun, link workspaceExport
 			if page != "" && icon != nil {
 				text = icon(page) + text
 			}
-			text = `<a href="` + workspaceExportEscape(href) + `"` + workspaceExportPageIDAttr(page) + `>` + text + "</a>"
+			text = `<a` + workspaceExportHrefAttr(href) + workspaceExportPageIDAttr(page) + `>` + text + "</a>"
 		}
 		builder.WriteString(text)
 	}

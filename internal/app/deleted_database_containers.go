@@ -31,8 +31,11 @@ type trashedDatabaseContainer struct {
 	PageID       string `db:"page_id"`
 	DataSourceID string `db:"data_source_id"`
 	Title        string `db:"title"`
-	DeletedAt    int64  `db:"deleted_at"`
-	ExpiresAt    int64  `db:"expires_at"`
+	// DeletedBy is who deleted its block, or for one with no block of its own
+	// in the trash who edited its page last.
+	DeletedBy string `db:"deleted_by"`
+	DeletedAt int64  `db:"deleted_at"`
+	ExpiresAt int64  `db:"expires_at"`
 	// InPlace is a source its database keeps in the trash where it stands,
 	// RootBlockID its own ID; ContainerID is the block of its database.
 	InPlace     bool   `db:"in_place"`
@@ -64,7 +67,7 @@ func listTrashedDatabaseContainers(app core.App, workspaceID, rootBlockID string
 				FROM {{leafen_database_containers}} AS [[held]] WHERE [[held]].[[id]] = [[listed]].[[container_id]]), 0)
 			ELSE 0 END AS [[edited_at]]
 		FROM (
-			SELECT [[trash]].[[root_block_id]], [[tombstone]].[[page_id]], [[tombstone]].[[deleted_at]],
+			SELECT [[trash]].[[root_block_id]], [[tombstone]].[[page_id]], [[tombstone]].[[deleted_by]], [[tombstone]].[[deleted_at]],
 				[[tombstone]].[[expires_at]], COALESCE((
 					SELECT [[membership]].[[data_source_id]] FROM {{leafen_database_container_sources}} AS [[membership]]
 					WHERE [[membership]].[[container_id]] = [[trash]].[[container_id]]

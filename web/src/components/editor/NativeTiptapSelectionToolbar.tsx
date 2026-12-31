@@ -38,6 +38,7 @@ import { chosenByRightPress, watchRightPressChoice } from "@/lib/rightPressChoic
 import { editorHoldsPageFocus } from "./editorHoldsPageFocus";
 import { useShareKeyOpened } from "./blockMenuShareKey";
 import { wordsChosenByPerson } from "./inputMethodChoice";
+import { mayComment } from "./mayComment";
 
 const markNames = { bold: "bold", italic: "italic", underline: "underline", strikethrough: "strike", code: "code", link: "link" };
 
@@ -127,8 +128,12 @@ export const NativeTiptapSelectionToolbar = memo(function NativeTiptapSelectionT
   const countsRunOn = () => firstPanel.current === "done";
   const shownFor = (state: EditorState, { rect, page } = chosenTextPlace(editor.view, state, countsRunOn())): Shown =>
     ({ rect: liveChosenTextBox(editor.view, rect, countsRunOn), at: rect, page, state });
-  // A touch screen's chosen words in a page that can be written take the line of tools instead.
-  const drawsFor = () => drawsForWords(editor.view) && !(lineTools.current && !live.adapter.readOnly);
+  const suggests = useRef(false);
+  suggests.current = suggestingMode.active;
+  // A touch screen's chosen words in a page that can be written take the line of tools instead; one who only reads
+  // the page is offered nothing for them.
+  const drawsFor = () => drawsForWords(editor.view) && !(lineTools.current && !live.adapter.readOnly)
+    && (!live.adapter.readOnly || suggests.current || mayComment(live.adapter));
   useEditorSelectionCommand(command => {
     if (editor.isDestroyed || (!editorHoldsPageFocus(editor) && !toolbarRef.current?.contains(document.activeElement))) return false;
     if (commands.current.run) { commands.current.run(command); return true; }
@@ -192,8 +197,9 @@ export const NativeTiptapSelectionToolbar = memo(function NativeTiptapSelectionT
     document.addEventListener("scroll", check, { capture: true, passive: true }); window.addEventListener("resize", check);
     return () => { document.removeEventListener("scroll", check, { capture: true }); window.removeEventListener("resize", check); };
   }, [shown]);
+  const hide = useCallback(() => show(null), [show]);
   if (!shown) return null;
-  return <ShownSelectionToolbar rect={shown.rect} page={shown.page} hide={() => show(null)} toolbarRef={toolbarRef}
+  return <ShownSelectionToolbar rect={shown.rect} page={shown.page} hide={hide} toolbarRef={toolbarRef}
     dismissedSelection={dismissedSelection} commands={commands} away={away} />;
 });
 
@@ -242,9 +248,12 @@ function ShownSelectionToolbar({ rect, page, hide, toolbarRef, dismissedSelectio
   const firstBlock = several ? byId.get(ids[0]) : undefined;
   const mixed = several && ids.some(id => byId.get(id)?.type !== firstBlock?.type);
   const writable = !adapter.readOnly && !suggesting.active;
-  // The words a comment or a reaction is left on: a block's, a caption's, a
+  // The words a comment or a reaction is left on, by who may leave one: a block's, a caption's, a
   // table cell's or across blocks, each taking both in the last row.
-  const chosen = chosenCommentText(editor.state);
+  const chosen = mayComment(adapter) ? chosenCommentText(editor.state) : null;
+  // Turned to only read the page while it is open, it goes: nothing in it is offered any more.
+  const offered = !adapter.readOnly || suggesting.active || mayComment(adapter);
+  useEffect(() => { if (!offered) hide(); }, [hide, offered]);
   const activeMarks = { ...INACTIVE_MARKS };
   for (const key of Object.keys(markNames) as SelectionToolbarMark[]) activeMarks[key] = editor.isActive(markNames[key]);
   // Words with no color of their own are in their block's text color, which
@@ -276,8 +285,8 @@ function ShownSelectionToolbar({ rect, page, hide, toolbarRef, dismissedSelectio
     refocus();
   }
   // Nothing stays selected after either, so the bar doesn't come back.
-  function comment() { if (commentOnChosenWords(editor, adapter.pageId)) hide(); }
-  function react(button: HTMLElement) { if (reaction && reactToChosenWords(editor, adapter.pageId, reaction, button)) hide(); }
+  function comment() { if (commentOnChosenWords(editor, adapter)) hide(); }
+  function react(button: HTMLElement) { if (reaction && reactToChosenWords(editor, adapter, reaction, button)) hide(); }
   function apply(mark: SelectionToolbarMark, fromKeys = false) {
     if (mark === "link") {
       const href = editor.getAttributes("link").href ?? "";
@@ -287,7 +296,7 @@ function ShownSelectionToolbar({ rect, page, hide, toolbarRef, dismissedSelectio
       setHadLinkOnOpen(Boolean(href)); setLinkValue(href); setLinkCopied(false);
       setColorsOpen(false); setTurnOpen(false); setLinkOpen(true); return;
     }
-    if (suggesting.active) controller.suggestFormat({ [mark]: !activeMarks[mark] });
+    if (suggesting.active) controller.suggestFormat({ [mark]: true }, true);
     // The words stay chosen with the text's focus: the toolbar stays, the
     // next letter takes the words' place.
     else if (writable) editor.chain().focus().toggleMark(markNames[mark]).run();

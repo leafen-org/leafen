@@ -24,9 +24,19 @@ type peopleRuleOpening struct {
 	// Everywhere says an automation of its own accord writes people there
 	// from what other properties say (peopleRuleWait).
 	Everywhere bool
+	// PutBack is how many of Pages a rule put back on its database would open
+	// to them as they are named there already (page_rules_put_back.go), and
+	// Trashed whether one more waits in the trash.
+	PutBack int
+	Trashed bool
 }
 
 func (opening peopleRuleOpening) any() bool {
+	return opening.asks() || opening.Trashed
+}
+
+// asks says there is something to ask the owner about now.
+func (opening peopleRuleOpening) asks() bool {
 	return opening.Pages > 0 || opening.Writers > 0 || opening.Everywhere
 }
 
@@ -41,7 +51,7 @@ func peopleRuleOpenings(app core.App, workspaceID string, turned peopleTurnedHer
 	if err != nil || len(databases) == 0 {
 		return openings, err
 	}
-	accounts, err := ruleReachedAccounts(app, workspaceID, accountsNamed(turned.people), slices.Sorted(maps.Values(turned.makers)))
+	accounts, err := ruleReachedAccounts(app, workspaceID, accountsNamed(turned.people), slices.Sorted(maps.Values(turned.makers)), turned.waiting)
 	if err != nil || len(accounts) == 0 {
 		return openings, err
 	}
@@ -68,9 +78,14 @@ func peopleRuleOpenings(app core.App, workspaceID string, turned peopleTurnedHer
 			shares[key.PrincipalID][key.PageID] = pageAccessRoleFromTeamspaceRole(share.role)
 		}
 		for account, pages := range shares {
-			if of(account).Pages, err = countPagesOpened(app, account, pages, turned.asked); err != nil {
+			opened, err := pagesOpened(app, account, pages, turned.asked)
+			if err != nil {
 				return nil, err
 			}
+			of(account).Pages = len(opened)
+		}
+		if err := countRulesPutBackOpen(app, workspaceID, database.id, turned, accounts, of); err != nil {
+			return nil, err
 		}
 		if len(database.people) > 0 {
 			if err := countRuleWriters(app, workspaceID, database, turned.people, accounts, of); err != nil {
@@ -102,30 +117,30 @@ func peopleRuleOpenings(app core.App, workspaceID string, turned peopleTurnedHer
 	return openings, nil
 }
 
-// countPagesOpened is how many of the pages someone can't use yet as widely
-// as a rule's share would let them, those left out that someone shared with
-// them by hand, which the rule doesn't widen (databasePageSharedByHandSQL).
-// It is one moment's read, so what decides each page is read once for all;
-// with asked, it is only whether there is one.
-func countPagesOpened(app core.App, account string, pages map[string]pageAccessRole, asked bool) (int, error) {
+// pagesOpened are those of the pages someone can't use yet as widely as a
+// rule's share would let them, those left out that someone shared with them
+// by hand, which the rule doesn't widen (databasePageSharedByHandSQL). It is
+// one moment's read, so what decides each page is read once for all; with
+// asked, it is one of them at most.
+func pagesOpened(app core.App, account string, pages map[string]pageAccessRole, asked bool) ([]string, error) {
 	ids := slices.Sorted(maps.Keys(pages))
 	encoded, err := json.Marshal(ids)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 	byHand := []string{}
 	if err := app.DB().NewQuery(`SELECT DISTINCT [[page_id]] FROM {{leafen_page_permissions}}
 		WHERE [[page_id]] IN (SELECT [[value]] FROM json_each({:pages})) AND [[rule_id]]='' AND ` + pageShareNamesAccountSQL("principalId")).
 		Bind(dbx.Params{"pages": string(encoded), "principalId": account}).Column(&byHand); err != nil {
-		return 0, err
+		return nil, err
 	}
-	seen, opened := withAccessMemo(app), 0
+	seen, opened := withAccessMemo(app), []string{}
 	for part := range slices.Chunk(ids, peopleRulePagesAtOnce) {
 		if err := primeRecordsRemembered(seen, pagesCollection, part); err != nil {
-			return 0, err
+			return nil, err
 		}
 		if err := primePageShareRoles(seen, account, part); err != nil {
-			return 0, err
+			return nil, err
 		}
 		for _, id := range part {
 			if slices.Contains(byHand, id) {
@@ -133,12 +148,12 @@ func countPagesOpened(app core.App, account string, pages map[string]pageAccessR
 			}
 			uses, err := usesPageAs(seen, account, id, pages[id])
 			if err != nil {
-				return 0, err
+				return nil, err
 			}
 			if !uses {
-				opened++
+				opened = append(opened, id)
 			}
-			if opened > 0 && asked {
+			if len(opened) > 0 && asked {
 				return opened, nil
 			}
 		}

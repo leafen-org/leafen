@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -44,7 +45,9 @@ const storedSCIMListUserColumns = `[[person]].[[id]], [[person]].[[user_id]], [[
 	[[person]].[[external_id]], [[person]].[[user_name]], [[person]].[[created_at]], [[person]].[[updated_at]],
 	[[user]].[[email]], [[user]].[[name]] AS [[display_name]],
 	[[person]].[[title]], [[person]].[[department]], [[person]].[[division]], [[person]].[[organization]],
-	[[person]].[[cost_center]], [[person]].[[employee_number]], [[person]].[[manager_id]]`
+	[[person]].[[cost_center]], [[person]].[[employee_number]], [[person]].[[manager_id]], [[person]].[[user_type]],
+	[[person]].[[work_phone]], [[person]].[[mobile_phone]], [[person]].[[email_type]],
+	[[person]].[[alternate_email]], [[person]].[[alternate_email_type]]`
 
 type storedSCIMListGroupMember struct {
 	GroupID  string `db:"group_id"`
@@ -185,7 +188,12 @@ func scimUserResource(row storedSCIMListUser, addresses []string) (scim.Resource
 	createdAt, updatedAt := time.UnixMilli(row.CreatedAt).UTC(), time.UnixMilli(row.UpdatedAt).UTC()
 	emails := []interface{}{}
 	for _, email := range addresses {
-		emails = append(emails, map[string]interface{}{"value": email, "type": "work", "primary": email == row.Email})
+		kind := cmp.Or(row.typeOf(email, email == row.Email), "work")
+		emails = append(emails, map[string]interface{}{"value": email, "type": kind, "primary": email == row.Email})
+	}
+	// Their other address, on a domain that isn't the connection's.
+	if other := row.AlternateEmail; other != "" && other != row.Email && !slices.Contains(addresses, other) {
+		emails = append(emails, map[string]interface{}{"value": other, "type": row.typeOf(other, false), "primary": false})
 	}
 	resource := scim.Resource{
 		ID: row.ID,

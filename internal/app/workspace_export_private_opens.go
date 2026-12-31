@@ -92,18 +92,12 @@ func recordWorkspaceExportChildren(
 	for _, child := range children {
 		ids = append(ids, child.ID)
 	}
-	encoded, err := json.Marshal(ids)
+	apart, err := databaseRowsApart(app, ids)
 	if err != nil {
 		return err
 	}
-	unlinked := []string{}
-	if err := app.DB().NewQuery(`
-		SELECT [[page_id]] FROM {{leafen_page_share_unlinks}} WHERE [[page_id]] IN (SELECT [[value]] FROM json_each({:ids}))
-	`).Bind(dbx.Params{"ids": string(encoded)}).Column(&unlinked); err != nil {
-		return err
-	}
-	asked := make(map[string]bool, len(unlinked))
-	for _, id := range unlinked {
+	asked := make(map[string]bool, len(apart))
+	for _, id := range apart {
 		asked[id] = true
 	}
 	taken := make([][3]any, 0, len(children))
@@ -119,7 +113,8 @@ func recordWorkspaceExportChildren(
 		}
 		taken = append(taken, [3]any{child.ID, parents[child.Above].PageID, child.RowPage})
 	}
-	if encoded, err = json.Marshal(taken); err != nil {
+	encoded, err := json.Marshal(taken)
+	if err != nil {
 		return err
 	}
 	_, err = app.DB().NewQuery(`

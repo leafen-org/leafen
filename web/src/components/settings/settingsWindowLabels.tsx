@@ -13,10 +13,11 @@ import styles from "./SettingsWindow.module.css";
 import organizationStyles from "./SettingsOrganizationName.module.css";
 
 /**
- * The names of the settings window, its groups and its sections. A touch
- * screen wider than a phone names 사람 "멤버".
+ * The names of the settings window, its groups and its sections. A section
+ * has one name on every screen: a report, a mail or an agent that says
+ * "설정 → 사람" doesn't know which one it is read on.
  */
-export function useSettingsLabels(touchList = false) {
+export function useSettingsLabels() {
   const { t } = useTranslation("workspaceSettingsDialog");
   const { t: tc } = useTranslation("serverConsole");
   const { t: td } = useTranslation("desktopLanding");
@@ -88,7 +89,7 @@ export function useSettingsLabels(touchList = false) {
         case "notifications": return t("navNotifications");
         case "servers": return t("navServerAccounts");
         case "general": return t("navGeneral");
-        case "people": return t(touchList ? "peopleTabMembers" : "navPeople");
+        case "people": return t("navPeople");
         case "sidebar": return t("navSidebar");
         case "import": return t("navImports");
         case "analytics": return t("workspaceAnalytics:title");

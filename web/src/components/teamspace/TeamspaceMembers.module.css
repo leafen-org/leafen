@@ -28,12 +28,20 @@
    and its 52px rows, each over a rule of its own. */
 .table { display: flex; flex-direction: column; margin-top: -2px; border-top: 1px solid var(--border-default); }
 
-.headRow, .row {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 53px; padding: 0;
-  border-bottom: 1px solid var(--border-default);
-}
+.headRow, .row { align-items: center; gap: 10px; border-bottom: 1px solid var(--border-default); }
 
-.headRow { min-height: 30px; color: var(--text-tertiary); font-size: 12px; }
+.headRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; min-height: 30px; color: var(--text-secondary); font-size: 12px; }
+
+/* The name's words keep 91px beside the 32px face; a role that would leave them less goes under them. */
+.row { display: flex; flex-wrap: wrap; row-gap: 2px; min-height: 53px; padding-block: 4px; }
+
+/* The last over no line. */
+.table > .row:last-child { border-bottom: 0; }
+
+/* The name 15 after the face. */
+.row > .person { flex: 1 1 138px; gap: 15px; }
+
+.row > :last-child { margin-inline-start: auto; }
 
 /* What a search that finds no one says: 8 under the top rule, 14px in the secondary color. */
 .noMatch { margin: 8px 0 0; color: var(--text-secondary); font-size: 14px; line-height: 1.5; }
@@ -44,14 +52,16 @@
 
 .personText { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 
-.personName { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.personName { composes: nameLine from "../people/NameTag.module.css"; column-gap: 6px; }
 
-/* The name and one's own mark (SelfMark, the lists' colour) 4 apart, the badges 6 on; the mark, a flex item, drops its language's leading space. */
-.personLabel { display: flex; align-items: center; gap: 4px; min-width: 0; }
+/* The name and one's own mark (SelfMark, the lists' colour) a space apart in every language, the badges 6 on; the mark ends the
+   name and is cut with it, and, a box of its own, drops its language's leading space. */
+.personLabel {
+  composes: nameFirst from "../people/NameTag.module.css";
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 
-.personLabel > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.youMark { flex: 0 0 auto; }
+.youMark { display: inline-block; }
 
 /* The workspace owner's badge in the shared grey tag (people/NameTag.module.css). */
 .roleBadge { composes: tag gray from "../people/NameTag.module.css"; }
@@ -70,15 +80,20 @@
 .row .avatar { width: 32px; height: 32px; border: 1px solid var(--border-default); background: var(--bg-app); font-size: 13px; font-weight: 500; }
 
 .sortButton {
-  display: inline-flex; align-items: center; gap: 3px; padding: 2px 4px; border-radius: 4px; color: var(--text-tertiary); font-size: 12px;
+  display: inline-flex; align-items: center; gap: 3px; padding: 2px 4px; border-radius: 4px; color: var(--text-secondary); font-size: 12px;
+  /* Its words end where the table does. */
+  margin-inline-end: -4px;
 }
 
 .sortButton:hover, .sortButton:focus-visible { background: var(--bg-hover); color: var(--text-secondary); outline: none; }
 
 .roleButton, .roleButtonCompact {
   display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 6px; border-radius: 5px;
-  color: var(--text-secondary); font-size: 13px; white-space: nowrap;
+  color: var(--text-secondary); font-size: 12.5px; white-space: nowrap;
 }
+
+/* A member's own role reads as their name does. */
+.row .roleButton { color: var(--text-default); }
 
 .roleButtonCompact { flex: 0 0 auto; gap: 6px; margin-block: 0; margin-inline: auto 4px; padding: 0 8px; border-radius: 6px; color: var(--text-default); font-size: 14px; }
 
@@ -234,9 +249,12 @@
 
 .inviteFoot .invite { height: 32px; padding: 0 8px; }
 
+/* Under "초대 링크 복사", where its address opens on this computer or network alone. */
+.addressHint { margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 16px; }
+
 .error { margin: 0; color: var(--danger); font-size: 13px; }
 
-.roleFixed { padding: 0 6px; color: var(--text-secondary); font-size: 13px; white-space: nowrap; }
+.roleFixed { padding: 0 6px; color: var(--text-secondary); font-size: 12.5px; white-space: nowrap; }
 
 .skip {
   height: 32px; padding: 0 12px; border: 1px solid var(--button-outline); border-radius: 6px; color: var(--text-default);

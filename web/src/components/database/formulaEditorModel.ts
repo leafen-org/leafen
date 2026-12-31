@@ -327,7 +327,7 @@ export function formulaSuggestions(
   const plain = formulaBlankComments(expression.slice(0, cursor));
   const { start, word } = formulaWordAt(plain.text, unread?.through === cursor ? unread.start : cursor);
   const typeOf = (name: string) => (formulaPageField(properties, name) ?? resolveFormulaPropertyReference(properties, name))?.type;
-  const read = formulaHelperContext(plain.text.slice(0, start), typeOf, names, formulaPropertyTypes(properties, true));
+  const read = formulaHelperContext(plain.text.slice(0, start), typeOf, names, formulaPropertyTypes(properties, true, related));
   // A name it can't read up to, a space or a line after it, offers more than nothing (formulaStrandedName).
   const stranded = read.kind === "none" && !word ? formulaStrandedName(plain.text.slice(0, start)) : null, needle = (stranded ?? word).toLowerCase();
   const context = stranded !== null ? { kind: "start" as const, values: [] } : read.kind === "value" && plain.closed && !word ? { ...read, operators: null } : read;

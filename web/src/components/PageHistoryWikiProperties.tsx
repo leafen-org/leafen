@@ -55,7 +55,7 @@ export function PageHistoryWikiProperties({ wiki, properties, values, pageId, ti
             <PropertyIcon property={property} size="small" />
             <span {...ownWords()}>{property.name}</span>
           </div>
-          <div className={`${barStyles.value} ${sheet.rowPinnedValue} ${changeMarks.value}`} data-history-changed={changed?.has(property.id) ? "true" : undefined}
+          <div className={`${barStyles.value} ${sheet.rowPinnedValue} ${changeMarks.value}`} data-history-changed={changed?.has(property.id) ? "true" : undefined} data-history-property={property.id}
             style={changed?.has(property.id) && changeColor ? { "--history-change-color": changeColor } as CSSProperties : undefined}>
             {pageHistoryValueEmpty(property, values[property.id]?.value)
               ? <span className={styles.empty}>{t("empty")}</span>

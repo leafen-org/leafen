@@ -107,38 +107,33 @@ func trashLegalHoldsReader(app core.App, userID string, authorization workspaceA
 // trashedPagesKeptByLegalHold names the pages in the workspace's trash a
 // hold keeps: of those asked when any are, else every one.
 func trashedPagesKeptByLegalHold(app core.App, workspaceID string, asked []string) ([]string, error) {
-	pageIDs := []string{}
-	// Nothing to walk while no hold is active: the usual answer, at once.
+	if len(asked) == 0 {
+		return trashedPagesKeptOf(app, workspaceID, trashedPageRootsSQL)
+	}
+	if active, err := trashLegalHoldActive(app, workspaceID); err != nil || !active {
+		return []string{}, err
+	}
+	return askedTrashedPagesKeptByLegalHold(app, workspaceID, asked, organizationPolicy.PermanentDeleteHold == nil)
+}
+
+// trashLegalHoldActive reports whether a hold may keep something in the
+// workspace's trash; without the organization module any active hold does.
+func trashLegalHoldActive(app core.App, workspaceID string) (bool, error) {
 	if !tableKnown(app, organizationLegalHoldsTable) {
-		return pageIDs, nil
+		return false, nil
 	}
-	var active int
-	if err := app.DB().NewQuery(`
-		SELECT COUNT(*) FROM {{leafen_organization_legal_holds}} AS [[hold]]
-		JOIN {{leafen_workspaces}} AS [[workspace]] ON [[workspace]].[[organization]] = [[hold]].[[organization_id]]
-		WHERE [[workspace]].[[id]] = {:workspaceId} AND [[hold]].[[status]] = 'active'
-	`).Bind(dbx.Params{"workspaceId": workspaceID}).Row(&active); err != nil {
-		return nil, err
-	}
-	held := func(page string) string { return legalHoldRetainsPageSQL(page, "{:workspaceId}") }
 	if organizationPolicy.PermanentDeleteHold == nil {
-		kept, err := legalHoldsKeptWithoutModule(app)
-		if err != nil || !kept {
-			return pageIDs, err
-		}
-		held = func(string) string { return "1" }
-	} else if active == 0 {
-		return pageIDs, nil
+		return legalHoldsKeptWithoutModule(app)
 	}
-	if len(asked) > 0 {
-		return askedTrashedPagesKeptByLegalHold(app, workspaceID, asked, organizationPolicy.PermanentDeleteHold == nil)
-	}
-	// The pages in the trash, deleted templates among them, with the pages
-	// under them — the database pages and templates that go with them too
-	// (page_permanent_delete_database_pages.go), and a database page with the one whose trash it went with — each with the one
-	// above it there; then the held ones and every trashed page above them.
-	err := app.DB().NewQuery(`
-		WITH RECURSIVE [[trashed]] ([[id]], [[above]]) AS (
+	return legalHoldActiveOverWorkspace(app, workspaceID)
+}
+
+// trashedPageRootsSQL is each page in the workspace's trash by itself, deleted
+// templates among them, a database page there with the one whose trash it went
+// with, and each page of a data source there (dataSourceInTrashSQL), which the
+// trash lists too: those were left out, and their lines kept a live delete.
+// Each comes with the one above it there.
+var trashedPageRootsSQL = `
 			SELECT [[page]].[[id]], '' FROM {{leafen_pages}} AS [[page]]
 			WHERE [[page]].[[workspace]] = {:workspaceId} AND [[page]].[[data_source_id]] = '' AND [[page]].[[in_trash]] = 1
 			UNION
@@ -148,6 +143,28 @@ func trashedPagesKeptByLegalHold(app core.App, workspaceID string, asked []strin
 			UNION
 			SELECT [[template_trash]].[[template_id]], '' FROM {{leafen_database_toolbar_template_state}} AS [[template_trash]]
 			WHERE [[template_trash]].[[workspace_id]] = {:workspaceId} AND [[template_trash]].[[deleted_at]] != ''
+			UNION
+			SELECT [[source_row]].[[id]], '' FROM {{leafen_data_sources}} AS [[source]]
+			CROSS JOIN {{leafen_database_rows}} AS [[source_row]] ON [[source_row]].[[owner]] = [[source]].[[owner]]
+				AND [[source_row]].[[page_id]] = [[source]].[[page_id]] AND [[source_row]].[[data_source_id]] = [[source]].[[id]]
+			WHERE [[source]].[[workspace_id]] = {:workspaceId} AND ` + dataSourceInTrashSQL("[[source]].[[id]]")
+
+// trashedPagesKeptOf names those a hold keeps of the pages roots selects, in
+// the workspace's trash, and of the pages under them — the database pages and
+// templates that go with them too (page_permanent_delete_database_pages.go) —,
+// with every one above a held one. Nothing is walked while no hold is active:
+// the usual answer, at once.
+func trashedPagesKeptOf(app core.App, workspaceID, roots string) ([]string, error) {
+	pageIDs := []string{}
+	if active, err := trashLegalHoldActive(app, workspaceID); err != nil || !active {
+		return pageIDs, err
+	}
+	held := legalHoldRetainsPageSQL("[[trashed]].[[id]]", "{:workspaceId}")
+	if organizationPolicy.PermanentDeleteHold == nil {
+		held = "1"
+	}
+	err := app.DB().NewQuery(`
+		WITH RECURSIVE [[trashed]] ([[id]], [[above]]) AS (` + roots + `
 			UNION
 			SELECT [[child]].[[id]], [[trashed]].[[id]] FROM [[trashed]]
 			JOIN {{leafen_pages}} AS [[child]] ON [[child]].[[parent_id]] = [[trashed]].[[id]]
@@ -159,7 +176,7 @@ func trashedPagesKeptByLegalHold(app core.App, workspaceID string, asked []strin
 			JOIN {{leafen_database_templates}} AS [[template]] ON [[template]].[[page_id]] = [[trashed]].[[id]]
 		),
 		[[kept]] ([[id]], [[above]]) AS (
-			SELECT [[trashed]].[[id]], [[trashed]].[[above]] FROM [[trashed]] WHERE ` + held("[[trashed]].[[id]]") + `
+			SELECT [[trashed]].[[id]], [[trashed]].[[above]] FROM [[trashed]] WHERE ` + held + `
 			UNION
 			SELECT [[trashed]].[[id]], [[trashed]].[[above]] FROM [[kept]]
 			JOIN [[trashed]] ON [[trashed]].[[id]] = [[kept]].[[above]]

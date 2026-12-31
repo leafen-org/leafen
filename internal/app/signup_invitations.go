@@ -180,7 +180,7 @@ func resolveSignupAdmission(app core.App, token, email string, now time.Time, as
 	}
 	if strings.HasPrefix(token, pageGuestLinkTokenPrefix) {
 		// A guest invite link lets in whoever holds it (page_guest_links.go).
-		link, err := loadUsablePageGuestLink(app, token, now)
+		link, _, err := loadPageGuestLinkForNewcomer(app, token, now)
 		if err != nil {
 			return signupAdmission{}, asSignupInvitationInvalid(err)
 		}

@@ -1,11 +1,13 @@
 import { shownFileName } from "../../../../shared-web/src/fileNames";
-import { type CSSProperties, type MutableRefObject, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, type MutableRefObject, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { LeafenApiError, request } from "@/apiTransport";
 import { formatFileSize } from "@/components/database/files";
 import { BlockMoveToDialog } from "@/components/editor/BlockMoveToDialog";
-import { HtmlFrameView } from "@/components/editor/HtmlFrameView";
+import { HeldPlace } from "@/components/editor/HeldFrame";
+import { HtmlFrameStopped, HtmlFrameView } from "@/components/editor/HtmlFrameView";
+import { useHeldRevision, usePageHeld } from "@/lib/heldThings";
 import { useHtmlFrame } from "@/components/editor/useHtmlFrame";
 import { movePopoverAnchorOf } from "@/components/movePopoverPlacement";
 import { useProductPages } from "@/components/product/productPagesContext";
@@ -19,15 +21,19 @@ import { focusForLastPress, openerOf } from "@/lib/lastPress";
 import { afterPageMade } from "@/lib/pagesNotYetMade";
 import type { Session } from "@/types";
 import type { EmbedDocumentKind } from "@/lib/documentKinds";
+import { onServerAnswersAgain, serverAway } from "@/lib/serverAnswers";
 import { isActiveServerOrigin, serverUrl } from "@/lib/serverOrigin";
+import { fileWaitsForServer } from "@/lib/serverReach";
 import { fetchRuntimeConfig } from "@/lib/runtimeConfigService";
 import type { EngineInfo } from "../../../../shared-web/src/engineWire.generated";
 import { fileComing, useFileComing } from "../../../../shared-web/src/filesComing";
 import { frameLinks } from "../../../../shared-web/src/frameLinks";
 import { LEADS_OUT } from "../../../../shared-web/src/linkOut";
+import { previewCame, type PreviewCame } from "../../../../shared-web/src/previewCame";
 import { readShownText } from "../../../../shared-web/src/readText";
 import { fetchSignedIn } from "../../../../shared-web/src/signedInRequests";
 import styles from "./AppFileOpener.module.css";
+import placeStyles from "./AppPlaceFrame.module.css";
 import { DocumentPreviewFailedCard } from "./DocumentPreviewFailedCard";
 import { DocumentSheetTabs, useDocumentSheets } from "./DocumentSheetTabs";
 import { useHeadRoom } from "./useHeadRoom";
@@ -52,8 +58,8 @@ export type DocumentPreviewFile = {
    * A CSV file is shown as a sheet, as its embed's full screen; another sheet but an .xlsx file as a plain table, its sheets' tabs in the head.
    */
   name: string; kind: EmbedDocumentKind | "pdf" | "html";
-  /** An HTML file's own frame (useHtmlFrame): its file and who asks for it. */
-  html?: { fileId: string; session: Session };
+  /** An HTML file's own frame (useHtmlFrame): its file, the block it is in and who asks for it. */
+  html?: { fileId: string; blockId: string; session: Session };
   /** The file's address for this person, or its bytes read another way (a linked PDF's, through the server). */
   resolve?: () => Promise<string>;
   read?: () => Promise<ArrayBuffer>;
@@ -205,7 +211,7 @@ function DocumentPreview({ file, onClose }: { file: DocumentPreviewFile; onClose
               onLeave={() => { setLeaving(true); return true; }} onAdded={onClose} onRefused={() => setLeaving(false)} /> : null}
           <button type="button" className={styles.close} aria-label={t("file.previewExit")} onClick={onClose}><X aria-hidden="true" /></button>
         </header>
-        {file.kind === "html" ? file.html ? <HtmlFilePreview {...file.html} title={file.name} /> : null
+        {file.kind === "html" ? file.html ? <HtmlFilePreview {...file.html} title={file.name} pageId={file.pageId} /> : null
           : <DocumentPreviewFrame kind={file.kind} title={file.name} read={() => readFile(file, of)} waiting={amount} className={styles.frame}
             failedClassName={styles.previewFailed} onEscape={onClose} sheet={sheets.at} zoomStep={zoomStep} sheetZoom={sheetKind ? sheetZoom : undefined}
             onFrameMessage={(message) => { sheets.heard(message); const state = documentPreviewZoomState(message); if (state) setZoom(state); }} />}
@@ -215,10 +221,13 @@ function DocumentPreview({ file, onClose }: { file: DocumentPreviewFile; onClose
   );
 }
 
-/** An HTML file filling the window. */
-function HtmlFilePreview({ fileId, session, title }: NonNullable<DocumentPreviewFile["html"]> & { title: string }) {
-  const state = useHtmlFrame(fileId, session, null);
-  return <div className={styles.htmlFrame}><HtmlFrameView state={state} title={title} /></div>;
+/** An HTML file filling the window, or, of one that came in turned off, what asks to turn it on (HeldPlace). */
+function HtmlFilePreview({ fileId, blockId, session, title, pageId = "" }: NonNullable<DocumentPreviewFile["html"]> & { title: string; pageId?: string }) {
+  const state = useHtmlFrame(fileId, blockId, session, null, useHeldRevision(pageId)), shut = state.kind === "shut";
+  const held = usePageHeld(session, pageId, shut);
+  if (shut) return <div className={styles.htmlFrame}><HeldPlace session={session} pageId={pageId} fills shown="html" name={title} state={pageId ? held.state : "ready"}
+    thing={[...held.things.values()].find((one) => one.blockId === blockId)} /></div>;
+  return <><div className={styles.htmlFrame}><HtmlFrameView state={state} title={title} /></div><HtmlFrameStopped state={state} className={styles.htmlStopped} /></>;
 }
 
 /**
@@ -260,7 +269,24 @@ export function DocumentPreviewFrame({ kind, title, read, className, style, fail
 }) {
   const { t, i18n } = useTranslation("blockItem");
   const frame = useRef<HTMLIFrameElement>(null);
-  const [failed, setFailed] = useState<false | "failed" | "shut">(false);
+  const [failed, setFailed] = useState<false | "failed" | "shut" | "away">(false);
+  // The page the frame is, and the file unless this device keeps it, come
+  // from the server: read again as it answers.
+  const [again, setAgain] = useState(0);
+  useEffect(() => failed === "away" ? onServerAnswersAgain(() => setAgain((times) => times + 1)) : undefined, [failed]);
+  // A frame put in while the server was thought to answer, whose page did not come.
+  const [pageAway, setPageAway] = useState(false);
+  const stands = !failed, came = useRef<PreviewCame | null>(null);
+  // Followed from the moment it is in the page: what it says first comes before a later effect runs.
+  useLayoutEffect(() => {
+    if (!stands || !frame.current) return undefined;
+    const follows = previewCame(frame.current, { away: setPageAway, failed: () => setFailed("failed") });
+    came.current = follows;
+    return () => {
+      follows.stop();
+      setPageAway(false);
+    };
+  }, [stands]);
   const reader = useRef(read);
   reader.current = read;
   const escaped = useRef(onEscape);
@@ -309,12 +335,16 @@ export function DocumentPreviewFrame({ kind, title, read, className, style, fail
   }, [zoomStep]);
   useEffect(() => {
     let live = true;
-    setFailed(false);
+    setFailed(serverAway() ? "away" : false);
+    if (serverAway()) return undefined;
     const reading = kind === "csv" ? reader.current().then(csvInMarkedUTF8) : reader.current();
-    reading.catch(() => { if (live) setFailed("failed"); });
+    reading.catch(async (error: unknown) => {
+      const waits = await fileWaitsForServer(error);
+      if (live) setFailed(waits ? "away" : "failed");
+    });
     const links = frameLinks(() => frame.current, i18n.language);
     const answer = (event: MessageEvent) => {
-      if (event.source !== frame.current?.contentWindow || typeof event.data?.type !== "string" || links.hear(event.data)) return;
+      if (event.source !== frame.current?.contentWindow || came.current?.takes(event.data) || typeof event.data?.type !== "string" || links.hear(event.data)) return;
       if (event.data.type === "leafen:document-preview:failed") setFailed("failed");
       if (event.data.type === "leafen:document-preview:shut") setFailed("shut");
       if (event.data.type === "leafen:document-preview:escape" && !links.escape()) escaped.current?.();
@@ -325,21 +355,28 @@ export function DocumentPreviewFrame({ kind, title, read, className, style, fail
       if (event.data.type !== "leafen:document-preview:ready") return;
       waits.current();
       const fonts = kind === "docx" || kind === "pptx" ? editorFilesAt() : Promise.resolve(null);
-      void Promise.all([reading, fonts]).then(([data, fontsAt]) => {
+      came.current?.ready(() => void Promise.all([reading, fonts]).then(([data, fontsAt]) => {
         if (!live) return;
         frame.current?.contentWindow?.postMessage({ type: "leafen:document-preview", ext: kind, data, language: i18n.language, words: words.current,
           theme: theme(), name: named.current, present: presenting.current, embed: embedding.current, fonts: fontsAt, links: LEADS_OUT }, "*", [data]);
-      }, () => undefined);
+      }, () => undefined));
     };
     window.addEventListener("message", answer);
     return () => { live = false; links.stop(); window.removeEventListener("message", answer); };
-  }, [kind, i18n.language]);
+  }, [kind, i18n.language, again]);
   // One that will not draw keeps the frame's size (a block's document embed, ManagedEmbedBlock), and says so
   // as its kind's engine does: a plain-table sheet's embed a card
   // (DocumentPreviewFailedCard), a document drawn through a PDF that one line, as its PDF view's.
+  if (failed === "away") return <p className={failedClassName} style={style} role="status">{t("showsWhenConnected")}</p>;
   if (failed) return embedded && kind === "sheet" ? <DocumentPreviewFailedCard style={style} onDownload={onDownload} />
     : <p className={failedClassName} style={style} role="status">{t(failed === "shut" ? "file.sealedUnknown" : "file.previewFailed")}</p>;
-  return <iframe ref={frame} className={className} style={style} src={frameAddress()} title={title} data-work-frame="" sandbox="allow-scripts" referrerPolicy="no-referrer" />;
+  return <>
+    {pageAway ? <div className={failedClassName} style={style} role="status" data-document-preview-away="">
+      {t("common:appHost.unreachable")}
+      <button type="button" className={`${placeStyles.action} ${styles.previewAgain}`} onClick={() => came.current?.now()}>{t("common:appHost.retry")}</button>
+    </div> : null}
+    <iframe ref={frame} className={className} style={pageAway ? { display: "none" } : style} src={frameAddress()} title={title} data-work-frame="" sandbox="allow-scripts" referrerPolicy="no-referrer" />
+  </>;
 }
 
 /**

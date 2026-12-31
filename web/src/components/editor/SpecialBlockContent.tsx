@@ -25,6 +25,7 @@ import emptyStyles from "./BlockEmptyPopover.module.css";
 import { emptyRowMark } from "./emptyRowMarks";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
+import { buttonRefusedWords, useButtonRefused } from "@/lib/buttonsRefused";
 
 // A math block shows its formula, or a grey "Add a TeX equation" row when
 // empty, and is edited in a panel under it:
@@ -103,6 +104,12 @@ export function StructuredTableBlock(props: StructuredTableProps) {
     data-table-without-width="true"><div hidden>{props.rowsContent}</div></div>;
 }
 
+/** A press on a box that Tab stops at goes to what holds it, as one that takes no focus: it takes none while the press is given its place. */
+function focusStaysWithText({ currentTarget: box }: MouseEvent<HTMLDivElement>) {
+  box.removeAttribute("tabindex");
+  window.setTimeout(() => box.setAttribute("tabindex", "0"));
+}
+
 function SimpleTableBlock({ adapter, block, rowsContent }: StructuredTableProps) {
   const width = Math.max(1, Math.min(SIMPLE_TABLE_MAX_WIDTH, Number(block.content.tableWidth) || 1));
   const rows = orderedTableRows(adapter.graph.blocks, block.id);
@@ -125,8 +132,10 @@ function SimpleTableBlock({ adapter, block, rowsContent }: StructuredTableProps)
 
   return <div ref={wrapRef} className={styles.simpleTableWrap} role="region" aria-label={blockTypeLabel("table")} data-structured-table
     style={simpleTableColumnStyle(shownWidths) as CSSProperties}>
-    {/* Read-only, keys scroll it; editing, a press in a cell must give that cell the caret, not this box focus. */}
-    <div ref={scrollerRef} className={styles.simpleTableScroller} data-simple-table-scroller tabIndex={adapter.readOnly ? 0 : undefined} aria-label={blockItemText("simpleTable.scrollRegion")}>
+    {/* Read-only, keys scroll it once Tab comes to it. A press in a cell gives the text the focus, not this box: the cell's
+        caret editing, and its chosen words' toolbar and keys to a reader, whom the box itself would take them from. */}
+    <div ref={scrollerRef} className={styles.simpleTableScroller} data-simple-table-scroller tabIndex={adapter.readOnly ? 0 : undefined}
+      onMouseDownCapture={adapter.readOnly ? focusStaysWithText : undefined} aria-label={blockItemText("simpleTable.scrollRegion")}>
       <div ref={canvasRef} className={styles.simpleTableCanvas} {...resize.canvasProps}>
         {rowsContent}
         {resize.edge ? <div className={styles.simpleTableColumnEdge} contentEditable={false} aria-hidden="true"
@@ -144,10 +153,13 @@ function LegacyTemplateBlock({ adapter, block }: { adapter: NativeEditorGraphAda
   const [status, setStatus] = useState("");
   const title = adapter.text(block);
   const label = title || blockItemText("legacyTemplate.label");
-  const unavailable = adapter.readOnly || executing || !adapter.session;
+  // It puts blocks on the page, which are its editors' to add, locked or not: another reader's is faded, with why.
+  const refused = useButtonRefused(adapter.buttonPlace, block.id), barred = refused ? buttonRefusedWords(refused) : "";
+  const unavailable = adapter.readOnly && !adapter.buttonPlace || executing || !adapter.session;
 
   async function executeTemplate() {
     if (unavailable || !adapter.session) return;
+    if (barred) { adapter.moveContext?.onStatus?.(barred, "error"); return; }
     setExecuting(true);
     setStatus("");
     try {
@@ -173,7 +185,8 @@ function LegacyTemplateBlock({ adapter, block }: { adapter: NativeEditorGraphAda
   }
 
   return <div className={styles.legacyTemplateBlock} data-legacy-template-block aria-busy={executing}>
-    <button type="button" className={styles.buttonAction} disabled={unavailable}
+    <button type="button" className={styles.buttonAction} disabled={unavailable} data-button-barred={barred ? "true" : undefined}
+      aria-disabled={barred ? true : undefined} tabIndex={barred ? -1 : undefined} data-icon-tip={barred || undefined}
       aria-label={blockItemText("legacyTemplate.use", { label })} onClick={() => void executeTemplate()}>
       <Plus size="small" aria-hidden="true" /><span>{executing ? blockItemText("legacyTemplate.adding") : label}</span>
     </button>

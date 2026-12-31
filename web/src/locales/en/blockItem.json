@@ -29,6 +29,10 @@
   "uploadingFile": "Uploading {{fileName}}",
   "uploadPreparing": "Preparing",
   "uploadUploading": "Uploading",
+  "uploadWhenConnected": "Uploads when you’re back online",
+  "uploadLostIfClosed": "Uploads when you’re back online. If you close this first, it’s lost.",
+  "showsWhenConnected": "Shows when you’re back online",
+  "opensWhenConnected": "Opens when you’re back online",
   "viewDataSource": "View data source",
   "block": {
     "aria": "{{type}} block",
@@ -390,13 +394,48 @@
     "editedPages_one": "{{count}} page was edited.",
     "editedPages_other": "{{count}} pages were edited.",
     "ran": "The button’s automation ran.",
+    "leftReadOnly_one": "{{count}} page you can’t edit was left as it is.",
+    "leftReadOnly_other": "{{count}} pages you can’t edit were left as they are.",
+    "leftGuest_one": "Guests can’t archive pages, so {{count}} page was left as it is.",
+    "leftGuest_other": "Guests can’t archive pages, so {{count}} pages were left as they are.",
     "open": "Open",
     "failed": "Couldn’t run the button.",
     "refused": "This button has an action that can’t run. Check its settings.",
+    "rulesAgain": "This button wasn’t run: a property its filter uses changed type. Choose the filter again in Edit button.",
     "targetMissing": "A database or page this button’s action points to isn’t here. Choose it again in the button’s settings.",
+    "notAllowedPage": "You don’t have permission to run this button. Ask whoever shared it for edit access to this page.",
+    "notAllowedDatabase": "You don’t have permission to run this button. Ask whoever shared it for edit access to “{{name}}”.",
+    "notAllowedUntitled": "You don’t have permission to run this button. Ask whoever shared it for edit access to the database it uses.",
+    "notAllowedMissing": "This button can’t run: a database or page it uses isn’t there, or isn’t one you can open. Tell someone who edits this page.",
+    "notAllowedTrash": "A button on a page in the trash can’t run. Restore the page first.",
+    "notAllowedApp": "You aren’t among the people who may use the plugin this button runs. Ask an administrator.",
+    "notAllowedAction": "The plugin action this button runs can’t be run from a button now. Tell someone who edits this page.",
+    "notAllowedPages": "Nothing changed: you can’t edit any of the pages this button edits. Ask whoever shared them for edit access.",
     "propertyClosed": "This button uses a property you can’t see or change, so it didn’t run. Ask someone with full access to the database to open the property to you.",
     "icon": "Button icon",
-    "undoFailed": "The inserted blocks changed. Undo could not remove them."
+    "undoRefused": "What the button did can’t be undone: a block it added has changed since, or a page is one you can’t change now.",
+    "undoUnreached": "Couldn’t undo what the button did. Try again in a moment.",
+    "redoRefused": "What the button did can’t be done again: a page is one you can’t change now.",
+    "redoUnreached": "Couldn’t redo what the button did. Try again in a moment.",
+    "unsent": {
+      "atStep": "Step {{steps}}: {{why}}",
+      "mailOff": "This server doesn’t send email yet, so no email went out. An administrator sets up its mail in Server admin → Email delivery.",
+      "mailSettings": "Open mail settings",
+      "mailFailed": "The mail server didn’t answer or didn’t take the email, so it wasn’t sent.",
+      "mailOften": "A button guests press sends at most 10 emails a minute, so this one wasn’t sent. Press it again in a minute.",
+      "mailUncertain": "The connection broke while the email was going out, so it may or may not have gone. It isn’t sent again.",
+      "webhookOff": "This workspace’s settings don’t allow webhook actions in automations, so no webhook was sent.",
+      "webhookAddress": "The webhook’s address can’t be found, so it wasn’t sent.",
+      "webhookUnreachable": "Couldn’t connect to the webhook’s address.",
+      "webhookTimeout": "The webhook’s address didn’t answer in time.",
+      "webhookRefused": "The webhook’s address didn’t take it (answered {{status}}).",
+      "webhookFailed": "The webhook couldn’t be sent.",
+      "slackOff": "The Slack connection this step uses isn’t on this server, so the message wasn’t sent.",
+      "slackFailed": "Slack didn’t take the message.",
+      "outsideOff": "This server’s outside connections are off, so nothing was sent. An administrator can turn them on in Server admin → Access from outside.",
+      "failed": "It couldn’t be sent.",
+      "retrying": "Leafen keeps trying to send it for a while."
+    }
   },
   "database": {
     "fullPagePlacement": "full-page",
@@ -409,6 +448,7 @@
     "duplicating": "Duplicating…",
     "duplicateFailed": "Couldn’t duplicate the blocks",
     "cutPutBack": "What couldn’t be pasted is back where it was cut from",
+    "pagesLeftLinks": "Pages that couldn’t be copied are left as links to the originals",
     "cutInTrash": "What couldn’t be pasted is in Trash. You can restore it from there",
     "turnFailed": "Couldn’t turn the database",
     "copying": "Loading…"
@@ -547,6 +587,7 @@
     "namedEmbed": "{{name}} embed",
     "options": "Pasted link options",
     "pasteAs": "Paste as",
+    "preview": "Preview",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -644,6 +685,8 @@
     "loading": "Loading the HTML…",
     "off": "This organization turned user HTML off.",
     "failed": "Couldn’t load the HTML",
+    "stopped": "A script in this file stopped with an error.",
+    "stoppedSaying": "A script in this file stopped with an error: {{error}}",
     "more": "More",
     "phoneTitle": "HTML",
     "phoneChoose": "Choose a file"
@@ -662,6 +705,7 @@
   },
   "blockEmpty": {
     "missing": "“{{name}}” didn’t come in with the import — add it here",
+    "coming": "Uploading “{{name}}”",
     "upload": "Upload",
     "link": "Link",
     "chooseFile": "Choose a file",
@@ -721,5 +765,11 @@
       "codepen": "Use a link to a public CodePen",
       "replit": "Use a link to a Replit project"
     }
+  },
+  "innerBlocks": {
+    "openInside_one": "Open {{count}} block inside",
+    "openInside_other": "Open {{count}} blocks inside",
+    "inside": "Blocks inside",
+    "openCopy": "Open synced block content"
   }
 }

@@ -8,7 +8,7 @@ const PageHistoryDialog = lazyScreen(() => (
 ));
 
 /** A database page's version history, over the page, with its properties. */
-export function RowPageHistoryDialog({ rowId, title, workspaceId, lockedForMe, properties, session, onClose, onRestored }: {
+export function RowPageHistoryDialog({ rowId, title, workspaceId, lockedForMe, properties, session, onClose, onRestored, onReverted }: {
   rowId: string;
   title: string;
   workspaceId: string;
@@ -17,12 +17,14 @@ export function RowPageHistoryDialog({ rowId, title, workspaceId, lockedForMe, p
   session: Session;
   onClose: () => void;
   onRestored: () => void;
+  /** A connection's changes undone, or that taken back: the body open has them, and its ⌘Z the step. */
+  onReverted: () => void;
 }) {
   return (
     <Suspense fallback={null}>
       <PageHistoryDialog overPage properties={properties} session={session}
         page={{ id: rowId, title, workspaceId, isLocked: lockedForMe } as Page}
-        onClose={onClose} onPageChange={onRestored} />
+        onClose={onClose} onPageChange={onRestored} onReverted={onReverted} />
     </Suspense>
   );
 }

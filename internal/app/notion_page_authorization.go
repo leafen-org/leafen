@@ -99,9 +99,16 @@ func notionPublicAPIBearerFromRequest(
 	}
 	if err == nil && ok {
 		identity.Origin = requestOrigin(event.Request)
+		identity.Bundle = notionBundleReading(event.Request)
+		identity.OnePersonHeld = notionAPIReadingOf(event.Request).OnePersonHeld
 		noteNotionCredentialReach(event.App, event.Request, identity)
 		// What a connection writes in this request is its bot's.
 		event.Request = event.Request.WithContext(withConnectionAuthor(event.Request.Context(), identity))
+		var way madeWay
+		if way, err = madeWayOfNotionBearer(event.App, identity); err == nil {
+			err = comeByMadeWay(event, way)
+		}
+		ok = err == nil
 	}
 	event.Set(notionPublicBearerRequestKey, notionPublicBearer{identity: identity, ok: ok, err: err})
 	return identity, ok, err

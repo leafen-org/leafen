@@ -22,7 +22,8 @@ import (
 // The app itself is the server's — its administrator installs, updates and
 // removes it — and each organization's choice is its own
 // (app_platform_grants_store.go): turned off, what the app made in the
-// organization stays for when it is turned on again.
+// organization stays for when it is turned on again, and so do those it was
+// for.
 
 // A build without the app platform has no such section (organization_apps_noapps.go).
 
@@ -81,7 +82,8 @@ func listOrganizationAppsRoute(event *core.RequestEvent) error {
 }
 
 // organizationAppRow is an installed app as the organization sees it: on
-// by its own choice, or by the install's default while it never chose.
+// by its own choice, or by the install's default while it never chose, and
+// for whom — for whom it is on again, while it is off.
 func organizationAppRow(app core.App, organizationID string, install storedAppInstall) (organizationAppWire, error) {
 	_, manifest, err := loadAppPackage(app, install.PackageHash)
 	if err != nil {
@@ -105,8 +107,7 @@ func organizationAppRow(app core.App, organizationID string, install storedAppIn
 			if chosen.GroupIDs == nil {
 				chosen.GroupIDs = []string{}
 			}
-			row.Grant = &chosen
-			row.On = chosen.Everyone || len(chosen.UserIDs) > 0 || len(chosen.GroupIDs) > 0
+			row.Grant, row.On = &chosen, appGrantOn(grant)
 		}
 	}
 	if row.Grant == nil {
@@ -129,8 +130,8 @@ func organizationAppRow(app core.App, organizationID string, install storedAppIn
 }
 
 // setOrganizationAppGrantRoute sets who may use an app in the organization:
-// everyone, the people and groups named, or no one — the app turned off
-// there, its data kept.
+// everyone, or the people and groups named; or turns it off there and on
+// again (on), its data and those it is for kept.
 func setOrganizationAppGrantRoute(event *core.RequestEvent) error {
 	actorID, authorization, ok := organizationAppsRequest(event)
 	if !ok {
@@ -151,7 +152,7 @@ func setOrganizationAppGrantRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return appPlatformFailure(event, err)
 	}
-	grants := []appGrantWire{{TenancyKey: "org:" + authorization.OrganizationID, Everyone: input.Everyone,
+	grants := []appGrantWire{{TenancyKey: "org:" + authorization.OrganizationID, On: input.On, Everyone: input.Everyone,
 		UserIDs: input.UserIDs, GroupIDs: input.GroupIDs}}
 	if grants[0].UserIDs == nil {
 		grants[0].UserIDs = []string{}
@@ -160,6 +161,13 @@ func setOrganizationAppGrantRoute(event *core.RequestEvent) error {
 	if userKeyAsksWhereItActs(event) {
 		if err := appGrantsRefusal(event.App, install.ID, grants); err != nil {
 			return appPlatformFailure(event, err)
+		}
+		if appGrantOn(grants[0]) {
+			if refused, err := sayAppGoesTo(event, install.PackageHash, outsideSaysAppOpen); refused {
+				return err
+			} else if err != nil {
+				return appPlatformFailure(event, err)
+			}
 		}
 		if asked, err := askBeforeActing(event); asked {
 			return err
@@ -249,11 +257,11 @@ func listOrganizationAppPeopleRoute(event *core.RequestEvent) error {
 }
 
 func listOrganizationAppGroupsRoute(event *core.RequestEvent) error {
-	_, authorization, ok := organizationAppsRequest(event)
+	readerID, authorization, ok := organizationAppsRequest(event)
 	if !ok {
 		return nil
 	}
-	groups, next, err := appGrantGroupWindow(event.App, "org:"+authorization.OrganizationID, event.Request.URL.Query().Get("cursor"))
+	groups, next, err := appGrantGroupWindow(event.App, "org:"+authorization.OrganizationID, readerID, event.Request.URL.Query().Get("cursor"))
 	if errors.Is(err, errAppGroupCursorInvalid) {
 		return apiError(event, http.StatusBadRequest, errorCodeAppPlatformInputInvalid, "Start the list again.")
 	}

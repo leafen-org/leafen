@@ -29,13 +29,15 @@ import { WithPageGraph } from "./WithPageGraph";
 import { openAddPageWindow } from "@/components/sidebar/addPageWindowStore";
 import { useNewShortcutMenu } from "./NewShortcutMenu";
 import { createLocalFirstSnapshotLifecycle } from "@/lib/localFirstSnapshotLifecycle";
+import { askClosedCopies } from "@/lib/closedCopies";
 import { localFirstProductCache as recordCache } from "@/lib/localFirstProductCache";
 import { createBrowserLocalLockSettings } from "@/lib/localLockBrowserSettings";
 import type { NativePageMutationBrowser } from "@/lib/nativePageMutationBrowser";
 import { usePersonNotices } from "@/lib/appNotices";
 import { pageHref } from "@/lib/navigation";
+import { serverWasRestored } from "@/lib/dataEpoch";
 import { openPageInNewTab } from "@/lib/databasePageLink";
-import { libraryHref, PAGES_PATH, pushRoute, replaceRoute, routeInfoFromPath, useInAppLinks, usePathname, useSearchParams } from "@/lib/router";
+import { libraryHref, PAGES_PATH, pushRoute, replaceRoute, routeInfoFromPath, useInAppLinks, usePathname, useSearchParams, whenMayLeaveFor } from "@/lib/router";
 import { workspaceHomeHref } from "@/lib/workspaceHomeAddress";
 import { openPressedPastPaint } from "@/lib/openPastPaint";
 import { inlineDatabaseHolderPath } from "@/lib/inlineDatabaseAddress";
@@ -53,6 +55,7 @@ import { PersonHoverCard } from "@/components/people/PersonHoverCard";
 import { ProductDialogHosts } from "./ProductDialogHosts";
 import { PagePresentationHost } from "@/components/page/PageSlideshow";
 import { HomeView } from "@/components/home/HomeView";
+import { HomeNoWorkspace } from "@/components/home/HomeNoWorkspace";
 import { databasePageSource, wikiPageSource } from "@/components/page/DatabaseDescription";
 import { readDatabaseViewChoice, useDatabaseViewChoices } from "@/lib/databaseViewChoice";
 import { PageView } from "@/components/page/PageView";
@@ -83,8 +86,10 @@ import { useDatabaseFavorites } from "./useDatabaseFavorites";
 import { usePageLinkRoute } from "./usePageLinkRoute";
 import { usePageMenuActions } from "./usePageMenuActions";
 import { useSidebarPageTreeActions } from "./useSidebarPageTreeActions";
-import { wikiDatabaseLayout, wikiDatabaseViews } from "@/lib/wikiDatabaseLayout";
+import { turningWikiViews, wikiDatabaseLayout, wikiDatabaseViews } from "@/lib/wikiDatabaseLayout";
+import { useTurningWikis, wikiByItsGraph, wikiStillTurning } from "@/lib/turningWikis";
 import { usePageBodyEditing } from "./usePageBodyEditing";
+import { useClosedWhileCopiesStand } from "./useClosedWhileCopiesStand";
 import { useWikiChangeRefresh } from "./useWikiChangeRefresh";
 import { useWorkspaceChangeFollow } from "./useWorkspaceChangeFollow";
 import { ProductPagesProvider } from "./productPagesStore";
@@ -106,6 +111,7 @@ import { requestPageAccess } from "@/lib/accessRequests";
 import { StandaloneConsentPage } from "@/components/mcp/StandaloneConsentPage";
 import { standaloneConsent } from "@/lib/standaloneConsent";
 import { serverRefusal, useServerMovedNotice, useServerPair } from "@/components/product/ServerMovedNotice";
+import { BlocksMovingNotice } from "@/components/page/BlocksMoving";
 import { PageCopyFollow, PageCopyNotice } from "@/components/page/PageCopying";
 import { useProductPageListFollow } from "./productPageListFollow";
 import { useDrawnPage, useDrawnPageSync } from "./useDrawnPage";
@@ -140,7 +146,6 @@ export default function AuthenticatedProduct({
 }) {
   const [creatingPage, setCreatingPage] = useState(false);
   const [pageProblem, setPageProblem] = useState<{ id: string; problem: "no-access" | "missing" } | null>(null);
-  const rememberPageProblem = useCallback((id: string, problem: "no-access" | "missing") => setPageProblem({ id, problem }), []);
   // Results and failures surface as toasts; progress and routine saves do not, nor does an always-present status line.
   const { notify } = useProductToast();
   const announce = useCallback<ProductStatusSink>((message, tone) => {
@@ -188,7 +193,7 @@ export default function AuthenticatedProduct({
     serverKey: serverIdentity(),
   }), [pathname, session.user.id]);
   const {
-    data,
+    data: listed,
     listSettled, listShown,
     listFollow, refresh,
     reset: resetBootstrap,
@@ -205,6 +210,8 @@ export default function AuthenticatedProduct({
     prepareCachedSnapshot: prepareCachedBootstrap,
     session,
   });
+  // A page being turned into a wiki here is that wiki from the press.
+  const data = useTurningWikis(listed);
   const noWorkspaceOffer = useNoWorkspaceOffer(session, data.snapshotRevision > 0 && data.workspaces.length === 0);
   const linkAsked = usePageLinkRoute(session, pathname, data.pages, listSettled);
   const { databaseFavorites, setDatabaseFavorite } = useDatabaseFavorites({ data, refresh, session, setData });
@@ -241,13 +248,23 @@ export default function AuthenticatedProduct({
   // A visit is kept for the page on screen, which the address names.
   const routePageId = route.kind === "page" ? route.pageId : route.kind === "database" ? route.databaseId : null;
   const listedPage = useMemo(() => data.pages.find((page) => page.id === selectedPageId) ?? null, [data.pages, selectedPageId]);
-  const selectedPage = useOpenPageThroughMove(listedPage, routePageId);
+  const openPageRecord = useOpenPageThroughMove(listedPage, routePageId), openPageGraph = graphStore.page() === openPageRecord?.id ? graph : null;
+  const selectedPage = useMemo(() => openPageRecord && openPageGraph ? wikiByItsGraph(openPageRecord, openPageGraph) : openPageRecord, [openPageGraph, openPageRecord]);
   const pageLock = usePageLockState(session, selectedPage);
   const { visitedPage, drawnPage, showRow, visitedPageCovered } = useDrawnPage(selectedPage, routePageId);
   // A page open at this address that a fresh list no longer holds was taken away, not missed by an old list.
-  const openedHere = useRef<{ pageId: string | null; open: boolean }>({ pageId: null, open: false });
+  const openedHere = useRef<{ pageId: string | null; open: boolean; last?: typeof visitedPage }>({ pageId: null, open: false });
   if (openedHere.current.pageId !== routePageId) openedHere.current = { pageId: routePageId, open: false };
-  if (visitedPage) openedHere.current.open = true;
+  if (visitedPage) { openedHere.current.open = true; openedHere.current.last = visitedPage; }
+  const rememberPageProblem = useCallback((id: string, problem: "no-access" | "missing") => {
+    setPageProblem({ id, problem });
+    // What this device keeps of a page the server says isn't the reader's goes, its text and its pictures — not while a
+    // restored server's question waits, which gives what they wrote there from it (ServerRestoredDialog).
+    if (problem === "no-access" && !serverWasRestored(session.user.id)) void recordCache.graph.dropCache({ key: id, principalId: session.user.id, serverKey: serverIdentity() },
+      openedHere.current.pageId === id ? openedHere.current.last : null).catch(() => undefined);
+    // Its words and its comments' pictures go with what else is closed to them (lib/closedCopies.ts).
+    if (problem === "no-access") askClosedCopies(session.user.id);
+  }, [session.user.id]);
   usePageViewVisitRecorder(session, visitedPageCovered ? null : visitedPage?.id ?? null, visitedPage?.workspaceId);
   const leadingToDatabase = useDatabasePageSignpost(session, selectedPage);
   const selectedWorkspace = useMemo(
@@ -258,7 +275,7 @@ export default function AuthenticatedProduct({
     [data.workspaces, selectedPage?.workspaceId, selectedWorkspaceId],
   );
   const serverPair = useServerPair();
-  const serverMovedNotice = useServerMovedNotice(session, selectedWorkspace?.id, serverPair);
+  const serverMovedNotice = useServerMovedNotice(session, data.workspaces, selectedWorkspace, serverPair);
   const topNotice = useProductTopNotice({
     session, administratorSettings, administratorKnown: administrator.known, pathname, serverMovedNotice, openServerData: (section = "data") => section === "standby" ? settingsWindow.open("server-standby")
       : section === "updates" || section === "restore" ? settingsWindow.open(`server-${section}`) : settingsWindow.open("server-data", { part: "scheduled-backup" }), workspace: selectedWorkspace,
@@ -313,13 +330,14 @@ export default function AuthenticatedProduct({
     selectedWorkspace?.id, selectedWorkspace?.organizationId, selectedWorkspaceTreePages, listSettled, setData, announce, recordDateCommand,
   ]);
   const suggesting = usePageSuggesting({
-    canSuggest: graphCanSuggest, lockedForMe: pageLock.lockedForMe, onStatus: announce, page: selectedPage, session,
+    canSuggest: graphCanSuggest, lockedForMe: pageLock.lockedForMe, onStatus: announce, page: selectedPage, routePageId, session,
     inTrash: Boolean(selectedPage && pageTrashRoot(selectedPage, pageLookup(data.pages))),
   });
   useWikiChangeRefresh(() => refresh(session), graphWrites.reread, bodyPage?.id ?? null);
   useWorkspaceChangeFollow(session, selectedWorkspace?.id ?? (data.snapshotRevision > 0 ? null : undefined), data.workspaceRefreshTokens
     .find(({ workspaceId }) => workspaceId === selectedWorkspace?.id)?.refreshToken, () => refresh(session),
   listFollow);
+  const pageClosed = useClosedWhileCopiesStand(session, routePageId, inlineDatabaseOpenedAlone());
   // A wiki whose pages are its database's pages shows that database in its
   // views; its Home shows the page without it.
   const wikiSourceId = selectedPage?.isWiki ? selectedPage.wikiDataSourceId : undefined;
@@ -328,7 +346,7 @@ export default function AuthenticatedProduct({
     (blockId) => readDatabaseViewChoice(session.user.id, blockId)), [session.user.id, viewChoices, wikiSourceId]);
   const wikiLayout = useMemo(() => wikiLayoutOf(graph), [graph, wikiLayoutOf]);
   // An inline database alone in the trash, opened alone, drawn beside the page (TrashedDatabaseBanner.tsx).
-  const trashedPage = useTrashedDatabasePage(session, selectedPage, graph, selectedWorkspace ? canManageNativeWorkspace(selectedWorkspace) : false, graphCanEdit);
+  const trashedPage = useTrashedDatabasePage(session, selectedPage, graph, graphCanEdit);
   const pageGraph = withTrashedDatabase(wikiLayout?.homeGraph ?? graph, trashedPage.trashed);
   // The body draws the graph as it is now, its rows' values too.
   const pickPageGraph = useCallback((of: ContentGraph) => withTrashedDatabase(wikiLayoutOf(of)?.homeGraph ?? of, trashedPage.trashed), [trashedPage.trashed, wikiLayoutOf]);
@@ -374,7 +392,7 @@ export default function AuthenticatedProduct({
   usePendingShareLinkJoin(session);
   const firstRun = useFirstRun({
     session, workspaceId: selectedWorkspace?.id ?? (data.snapshotRevision > 0 ? null : undefined),
-    onSession, onCloseSettings: settingsWindow.close,
+    onSession, onCloseSettings: settingsWindow.leave,
   });
   const productSignOut = useProductSignOut({
     flushPending: () => syncStatus.service.flushAllPending(),
@@ -400,13 +418,13 @@ export default function AuthenticatedProduct({
 
   function openPage(page: Page, newTab: boolean, replace = false) {
     if (newTab) return openPageInNewTab(page, session.user.id); // its own address, nothing of the one open now
-    openPressedPastPaint(() => {
+    whenMayLeaveFor(pageHref(page.id), () => openPressedPastPaint(() => {
       setData((current) => withOpenedPage(current, page));
       setSelectedWorkspaceId(page.workspaceId);
       setSelectedPageId(page.id);
       setRecentPageIds((current) => [page.id, ...current.filter((id) => id !== page.id)].slice(0, 24));
       (replace ? replaceRoute : pushRoute)(pageHref(page.id));
-    }, page.id);
+    }, page.id));
   }
 
   // A page at the top of the private pages or a teamspace's, opened unless a
@@ -460,13 +478,12 @@ export default function AuthenticatedProduct({
   const homeView = homeFor(selectedWorkspace, openStartPage, (
     <HomeView workspaceName={selectedWorkspace?.name} workspace={selectedWorkspace ?? undefined}
       canCreatePage={!selectedWorkspace?.guest && !creatingPage}
-      noWorkspace={selectedWorkspace || !listShown ? undefined : listSettled ? "none" : "unread"}
+      noWorkspace={selectedWorkspace || !listShown ? undefined
+        : <HomeNoWorkspace session={session} why={listSettled ? "none" : "unread"} offer={noWorkspaceOffer} onJoin={joinWorkspace} />}
       guest={selectedWorkspace?.guest === true}
       onCreatePage={() => void createRootPage()}
       session={session}
       workspaceId={selectedWorkspace?.id}
-      creationRestricted={!selectedWorkspace && noWorkspaceOffer?.creationRestricted === true}
-      joinable={!selectedWorkspace && noWorkspaceOffer?.joinable === true}
     />
   ));
   return (
@@ -547,7 +564,7 @@ export default function AuthenticatedProduct({
           <AuthenticatedSettingsWindow settingsWindow={settingsWindow} session={session} onSession={onSession}
             localLockSettings={localLockSettings} workspace={selectedWorkspace} workspaces={data.workspaces} workspacesRead={data.snapshotRevision > 0}
             refresh={() => refresh(session)} onWorkspaceChange={mergeWorkspace} administrator={administrator}
-            onWorkspaceDeleted={deletedWorkspaces.leaveDeleted} />
+            onWorkspaceDeleted={deletedWorkspaces.leaveDeleted} onWorkspaceLeft={deletedWorkspaces.leaveLeft} />
           <WithProductWindow store={shortcutsWindowStore}>{(shortcuts) => shortcuts && (
             <Suspense fallback={null}><KeyboardShortcutsDialog onClose={() => shortcutsWindowStore.set(null)} /></Suspense>
           )}</WithProductWindow>
@@ -562,6 +579,7 @@ export default function AuthenticatedProduct({
       status={(
         <>
         <PageCopyNotice />
+        <BlocksMovingNotice />
         {selectedPageId ? <PageCopyFollow session={session} pageId={selectedPageId} onProgress={() => void refreshPages()} /> : null}
         <SyncStatusBadge bounds={syncStatus.bounds} degraded={syncStatus.degraded} unsendable={syncStatus.unsendable} service={syncStatus.service} userId={session.user.id}
           // The body drawn, a database's page drawn whole too (useDrawnPage.ts useDrawnPageSync).
@@ -611,12 +629,14 @@ export default function AuthenticatedProduct({
       <AuthenticatedProductRoute
         account={session.user.email || session.user.name}
         bootstrapLoaded={listSettled}
-        deletedWorkspaceName={deletedWorkspaces.deletedWorkspaceName(routePageId)} homeWorkspaceId={selectedWorkspace?.id}
+        deletedWorkspaceName={deletedWorkspaces.deletedWorkspaceName(routePageId)} leftWorkspaceName={deletedWorkspaces.leftWorkspaceName(routePageId)}
+        leavingWorkspace={deletedWorkspaces.leaving} homeWorkspaceId={selectedWorkspace?.id}
         onAddAccount={beginAddingAccount}
         onPageProblem={rememberPageProblem}
         onReadPageList={refreshPages}
         onReadPage={(pageId) => readPageOutsideList(session, pageId, setData, refreshPages)}
         pageListCurrent={(pageId) => openedHere.current.pageId === pageId && openedHere.current.open && !pageBecameRow(pageId)}
+        pageClosed={pageClosed}
         onRequestAccess={(pageId) => requestPageAccess(session, pageId)}
         pathname={pathname}
         sharedRowView={(fallback) => {
@@ -649,7 +669,6 @@ export default function AuthenticatedProduct({
           <PageView
             page={selectedPage}
             organizationId={selectedWorkspace?.organizationId} workspaceGuest={selectedWorkspace?.guest === true}
-            canDeleteForever={selectedWorkspace ? canManageNativeWorkspace(selectedWorkspace) : false}
             landingPage={Boolean(selectedWorkspace && canManageNativeWorkspace(selectedWorkspace) && selectedWorkspace.landingPageId === selectedPage.id && (selectedWorkspace.memberCount ?? 0) > 1)}
             session={session}
             pages={data.pages}
@@ -666,7 +685,7 @@ export default function AuthenticatedProduct({
             inlineDatabasePage={trashedPage.withBanner(inlineDatabasePageView(inlineDatabase, selectedPage, databaseViewAdapter))}
             databaseDescription={databasePageSource(pageGraph, selectedPage.kind, inlineDatabase, databaseViewAdapter) ?? wikiPageSource(graph, selectedPage, databaseViewAdapter.changeDescription)}
             wikiDatabase={wikiLayout ? wikiDatabaseViews(wikiLayout, graph, !graphCanEdit || pageLock.lockedForMe || suggesting.active,
-              databaseViewAdapter, renderPageEditor(selectedPage, pickWikiDatabase, wikiLayout.block.id), graphStore.get) : undefined}
+              databaseViewAdapter, renderPageEditor(selectedPage, pickWikiDatabase, wikiLayout.block.id), graphStore.get) : wikiStillTurning(selectedPage) ? turningWikiViews : undefined}
             onTrashChange={pageMenuActions.trashPage}
             onImport={(page, mode) => openImport("file", pageImportDestination(page, mode, Boolean(inlineDatabase)))}
             readDocumentStats={pageMenuActions.readDocumentStats} lockedForMe={pageLock.lockedForMe && !inlineDatabase}

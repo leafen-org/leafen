@@ -16,6 +16,15 @@ function entryName(bytes, flags) {
 
 export class ZipError extends Error {}
 
+/**
+ * What a computer adds to a ZIP or a folder on its own, which no tool
+ * exported: macOS's folder of resource forks, its "._" files and a folder's
+ * settings and picture, and what Windows keeps in a folder. Hidden folders a tool made
+ * (".obsidian") say what made the export and stay.
+ */
+const addedByComputer = (name) => name.split("/").includes("__MACOSX")
+  || /(^|\/)(\._[^/]*|\.DS_Store|\.localized|icon\r|(eh)?thumbs\.db|desktop\.ini)$/iu.test(name);
+
 /** The entries of a ZIP file, read on demand. */
 export async function readZip(file) {
   const tailSize = Math.min(file.size, 65_557);
@@ -45,7 +54,7 @@ export async function readZip(file) {
     const name = entryName(new Uint8Array(directory.buffer, directory.byteOffset + at + 46, nameLength), flags)
       .replaceAll("\\", "/");
     at += 46 + nameLength + extraLength + commentLength;
-    if (!name.endsWith("/")) entries.set(name, { method, compressed, size, local, flags });
+    if (!name.endsWith("/") && !addedByComputer(name)) entries.set(name, { method, compressed, size, local, flags });
   }
   async function bytes(name) {
     const entry = entries.get(name);

@@ -1,0 +1,92 @@
+{
+  "understood": "OK",
+  "open": "Buksan",
+  "turnOn": "I-on",
+  "others": "Tingnan ang iba pang na-import nang naka-off",
+  "openSettings": "Buksan ang mga setting",
+  "reading": "Naglo-load…",
+  "readFailed": "Hindi ito na-load.",
+  "readAgain": "Subukan muli",
+  "pressToOpen": "Pindutin para buksan",
+  "pressToTurnOn": "Pindutin para i-on",
+  "off": {
+    "screen": "Naka-off ang embed na ito mula sa {{site}}",
+    "screenAlone": "Naka-off ang embed na ito",
+    "picture": "Naka-off ang larawang ito mula sa {{site}}",
+    "pictureAlone": "Naka-off ang larawang ito",
+    "video": "Naka-off ang video na ito mula sa {{site}}",
+    "videoAlone": "Naka-off ang video na ito",
+    "audio": "Naka-off ang audio na ito mula sa {{site}}",
+    "audioAlone": "Naka-off ang audio na ito",
+    "pdf": "Naka-off ang PDF na ito mula sa {{site}}",
+    "pdfAlone": "Naka-off ang PDF na ito",
+    "file": "Naka-off ang file na ito mula sa {{site}}",
+    "fileAlone": "Naka-off ang file na ito",
+    "htmlAlone": "Naka-off ang HTML na ito",
+    "htmlNamed": "Naka-off ang HTML na “{{name}}”",
+    "appNamed": "Naka-off ang app block na “{{name}}”",
+    "appAlone": "Naka-off ang app block na ito"
+  },
+  "gone": "Hindi na mahanap ang dating narito.",
+  "barred": "Pinananatili itong naka-off ng mga setting ng organisasyon mo.",
+  "stillOff": "Naka-off pa rin ito.",
+  "whoTurnsOn": "Maaari itong i-on ng taong makakapag-edit ng page na ito.",
+  "whoTurnsOnHtml": "Maaari itong i-on ng taong makakapag-edit ng page na kinalalagyan nito.",
+  "blank": "Saan ito dapat magpadala?",
+  "blankDetail": "Na-import ito nang walang address o tatanggap. Sa oras na magdagdag ka, mao-on na ito.",
+  "failed": "Hindi ito na-on. Subukan muli.",
+  "button": {
+    "title": "I-on ang button na ito?",
+    "titleNamed": "I-on ang “{{name}}”?",
+    "detail": "Galing sa pag-import ang button na ito at nagpapadala ito sa isang lugar sa labas ng Leafen. Kapag naka-on na, gagana ito para sa lahat."
+  },
+  "automation": {
+    "title": "I-on ang automation na ito?",
+    "titleNamed": "I-on ang “{{name}}”?",
+    "detail": "Galing sa pag-import ang automation na ito. Kapag naka-on na, kusa itong tatakbo.",
+    "blankDetail": "Na-import ito nang walang address o tatanggap. Magdagdag muna, pagkatapos ay i-on ito."
+  },
+  "frame": {
+    "screen": {
+      "title": "Buksan ang embed na ito mula sa ibang site?",
+      "detail": "Galing ito sa pag-import. Kapag bukas na ito, makikita ito ng lahat ng tumitingin sa page na ito at kokonekta sila sa site na iyon."
+    },
+    "picture": {
+      "title": "Buksan ang larawang ito mula sa ibang site?",
+      "detail": "Galing ito sa pag-import. Kapag bukas na ito, makikita ito ng lahat ng tumitingin sa page na ito at kokonekta sila sa site na iyon."
+    },
+    "video": {
+      "title": "Buksan ang video na ito mula sa ibang site?",
+      "detail": "Galing ito sa pag-import. Kapag bukas na ito, makikita ito ng lahat ng tumitingin sa page na ito at kokonekta sila sa site na iyon."
+    },
+    "audio": {
+      "title": "Buksan ang audio na ito mula sa ibang site?",
+      "detail": "Galing ito sa pag-import. Kapag bukas na ito, makikita ito ng lahat ng tumitingin sa page na ito at kokonekta sila sa site na iyon."
+    },
+    "pdf": {
+      "title": "Buksan ang PDF na ito mula sa ibang site?",
+      "detail": "Galing ito sa pag-import. Kapag bukas na ito, makikita ito ng lahat ng tumitingin sa page na ito at kokonekta sila sa site na iyon."
+    },
+    "file": {
+      "title": "Buksan ang file na ito mula sa ibang site?",
+      "detail": "Galing sa pag-import ang link ng file na ito. Kapag bukas na ito, magagamit ito ng lahat ng tumitingin sa page na ito."
+    }
+  },
+  "html": {
+    "title": "Buksan ang HTML na ito?",
+    "titleNamed": "Buksan ang “{{name}}”?",
+    "detail": "Galing sa pag-import ang HTML na ito. Wala itong mababasa sa Leafen, pero maaari itong kumonekta sa ibang site. Huwag na huwag mag-type ng password dito."
+  },
+  "app": {
+    "title": "I-on ang app block na ito?",
+    "titleNamed": "I-on ang app block na “{{name}}”?",
+    "detail": "Galing ito sa pag-import. Kapag naka-on na, tatakbo ang app gamit ang mga setting na kasama nito."
+  },
+  "step": {
+    "off": "Naka-off: {{type}}",
+    "offTo": "Naka-off: {{type}} sa {{site}}",
+    "blank": "Wala pang tatanggap: {{type}}",
+    "fill": "Magdagdag ng tatanggap",
+    "replace": "Palitan ng sa akin"
+  }
+}

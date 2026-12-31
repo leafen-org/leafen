@@ -94,6 +94,7 @@ var (
 	ServerVerifiedDomainsSQL           = serverVerifiedDomainsSQL
 	JoinSSOArrivalWorkspaces           = joinSSOArrivalWorkspaces
 	OrganizationCompanyGroupSQL        = organizationCompanyGroupSQL
+	CompanyGroupCalledInOrgSQL         = companyGroupCalledInOrganizationSQL
 	WorkspaceGroupsOfSQL               = workspaceGroupsOfSQL
 	WorkspaceGroupRowsSQL              = workspaceGroupRowsSQL
 	EveryWorkspaceGroup                = everyWorkspaceGroup

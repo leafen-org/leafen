@@ -27,117 +27,6 @@ import (
 // run again doesn't move it twice; comments aren't in the job's mappings.
 const notionMigrationLedgerComment = "comment"
 
-// recordNotionMigrationLedger keeps what a run's job made. A block keeps
-// what the ledger knew of it; one new to it waits for the run's end to say
-// how the run left it.
-func recordNotionMigrationLedger(app core.App, migrationID, jobID string) error {
-	// A window of mappings at a time (notion_migration_ledger_window.go).
-	if err := recordNotionMigrationLedgerMappings(app, migrationID, jobID); err != nil {
-		return err
-	}
-	// Each data source and view it made by its own Notion ID, for links and
-	// mentions of it (notion_address_moved_ledger.go).
-	if err := recordNotionMigrationLedgerDataSources(app, migrationID, jobID); err != nil {
-		return err
-	}
-	// What the bodies of the templates it read hold, for a run again that
-	// leaves them as they are (notion_import_counted.go).
-	if err := recordNotionImportTemplateBodies(app, migrationID, jobID); err != nil {
-		return err
-	}
-	// A page, a database and a property keep the name Notion gave them, to tell
-	// later whether Notion's changed. Each of these goes a window of the
-	// ledger's entries at a time too.
-	err := eachNotionMigrationLedgerEntries(app, migrationID, []string{"page", "data_source", "property"}, func(entries string) error {
-		_, err := app.DB().NewQuery(`
-			UPDATE {{leafen_notion_migration_ledger}} SET [[state]]=COALESCE((
-				SELECT [[source]].[[title]] FROM {{leafen_notion_import_sources}} AS [[source]]
-				WHERE [[source]].[[job_id]]={:jobId} AND [[source]].[[source_id]]={{leafen_notion_migration_ledger}}.[[source_id]]
-					AND [[source]].[[kind]]=CASE {{leafen_notion_migration_ledger}}.[[kind]] WHEN 'data_source' THEN 'database' ELSE {{leafen_notion_migration_ledger}}.[[kind]] END
-			), [[state]])
-			WHERE [[migration_id]]={:migrationId} AND ` + notionMigrationLedgerEntriesSQL + `
-		`).Bind(dbx.Params{"migrationId": migrationID, "jobId": jobID, "entries": entries}).Execute()
-		return err
-	})
-	if err != nil {
-		return err
-	}
-	// A view and a row keep what the run staged of them, to tell later
-	// whether the source changed them (notion_import_view_links.go,
-	// notion_migration_source_change.go).
-	err = eachNotionMigrationLedgerEntries(app, migrationID, []string{"view", "row"}, func(entries string) error {
-		_, err := app.DB().NewQuery(`
-			UPDATE {{leafen_notion_migration_ledger}} SET [[state]]=COALESCE((
-				SELECT [[source]].[[text]] FROM {{leafen_notion_import_sources}} AS [[source]]
-				WHERE [[source]].[[job_id]]={:jobId} AND [[source]].[[source_id]]={{leafen_notion_migration_ledger}}.[[source_id]]
-					AND [[source]].[[kind]]={{leafen_notion_migration_ledger}}.[[kind]]
-			), [[state]])
-			WHERE [[migration_id]]={:migrationId} AND ` + notionMigrationLedgerEntriesSQL + `
-		`).Bind(dbx.Params{"migrationId": migrationID, "jobId": jobID, "entries": entries}).Execute()
-		return err
-	})
-	if err != nil {
-		return err
-	}
-	return recordNotionMigrationPlanNames(app, migrationID)
-}
-
-// recordNotionMigrationPlanNames keeps, for a page or database the plan
-// names, the plan's name as the one the run gave it, so a later plan's new
-// name is told from one a person gave in Leafen (2026-11-06: an agent's
-// second rename of a database was taken for the person's and left out).
-func recordNotionMigrationPlanNames(app core.App, migrationID string) error {
-	raw := ""
-	if err := app.DB().NewQuery(`SELECT [[plan_json]] FROM {{leafen_notion_migrations}} WHERE [[id]]={:id}`).
-		Bind(dbx.Params{"id": migrationID}).Row(&raw); err != nil || strings.TrimSpace(raw) == "" {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil
-		}
-		return err
-	}
-	plan := notionMigrationPlan{}
-	if json.Unmarshal([]byte(raw), &plan) != nil {
-		return nil
-	}
-	titles := map[string]string{}
-	for _, page := range plan.Pages {
-		if title := strings.TrimSpace(page.Title); title != "" {
-			titles[notionMigrationSourceKey(page.SourceID)] = title
-		}
-	}
-	for _, database := range plan.Databases {
-		if title := strings.TrimSpace(database.Title); title != "" {
-			titles[notionMigrationSourceKey(database.SourceID)] = title
-		}
-	}
-	if len(titles) == 0 {
-		return nil
-	}
-	rows := []struct {
-		SourceID string `db:"source_id"`
-		Kind     string `db:"kind"`
-	}{}
-	if err := app.DB().NewQuery(`
-		SELECT [[source_id]],[[kind]] FROM {{leafen_notion_migration_ledger}}
-		WHERE [[migration_id]]={:migrationId} AND [[kind]] IN ('page','data_source')
-	`).Bind(dbx.Params{"migrationId": migrationID}).All(&rows); err != nil {
-		return err
-	}
-	for _, row := range rows {
-		title, named := titles[notionMigrationSourceKey(strings.TrimPrefix(row.SourceID, notionDatabaseRootPageSourceID("")))]
-		if !named {
-			continue
-		}
-		if _, err := app.DB().NewQuery(`
-			UPDATE {{leafen_notion_migration_ledger}} SET [[state]]={:state}
-			WHERE [[migration_id]]={:migrationId} AND [[source_id]]={:sourceId} AND [[kind]]={:kind}
-		`).Bind(dbx.Params{"state": title, "migrationId": migrationID, "sourceId": row.SourceID, "kind": row.Kind}).Execute(); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 // preloadNotionMigrationLedger starts a run's job from what the migration's
 // earlier runs made, a window of the ledger at a time
 // (notion_migration_ledger_window.go).
@@ -149,14 +38,16 @@ func preloadNotionMigrationLedger(app core.App, migrationID, jobID string) error
 			SELECT {:jobId}, [[source_id]], [[native_id]], [[kind]], {:now}
 			FROM {{leafen_notion_migration_ledger}} WHERE [[migration_id]]={:migrationId}
 				AND [[source_id]]>{:after} AND [[source_id]]<={:last}
-				AND [[kind]] NOT IN ({:comment},{:template},{:blockSource},{:asked},{:dataSourceById},{:viewById},{:options},{:conversion})
+				AND substr([[kind]],1,length({:taken}))!={:taken}
+				AND [[kind]] NOT IN ({:comment},{:template},{:blockSource},{:asked},{:dataSourceById},{:viewById},{:options},{:conversion},{:pageChanged},{:pageRenamed},{:relations})
 			ORDER BY [[source_id]], [[kind]]
 		`).Bind(dbx.Params{
 			"jobId": jobID, "migrationId": migrationID, "comment": notionMigrationLedgerComment,
 			"template": notionMigrationLedgerTemplate, "blockSource": notionMigrationLedgerBlockSource,
 			"asked": notionMigrationLedgerCommentsAsked, "dataSourceById": notionMigrationLedgerDataSourceByID,
 			"viewById": notionMigrationLedgerViewByID, "options": notionMigrationLedgerOptions,
-			"conversion": notionMigrationLedgerConversion, "after": after, "last": last, "now": now,
+			"conversion": notionMigrationLedgerConversion, "pageChanged": notionMigrationLedgerPageChanged, "pageRenamed": notionMigrationLedgerPageRenamed,
+			"relations": notionMigrationLedgerRelations, "taken": notionMigrationLedgerTaken, "after": after, "last": last, "now": now,
 		}).Execute()
 		return err
 	})
@@ -180,8 +71,15 @@ func notionMigrationChangedSince(payload notionImportJobPayload, edited string) 
 // run after it too, each beginning later (2026-11-17: a template changed at
 // 19:40:45, after a run began at 19:40:06, stayed as it was run after run).
 // What changed in that minute before the run began is read again once more.
+// A bundle's times are exact (notion_bundle_exact_times.go), and all of it is
+// made just before its run begins: counted by the minute, a bundle whose run
+// began in the minute it was put in read as changed since, every time.
 func notionMigrationEditedSince(edited time.Time, since int64) bool {
-	return since > 0 && edited.UnixMilli() >= since-since%time.Minute.Milliseconds()
+	at, minute := edited.UnixMilli(), time.Minute.Milliseconds()
+	if since > 0 && at%minute == 0 {
+		since -= since % minute
+	}
+	return since > 0 && at >= since
 }
 
 // notionMigrationRowEdited reads the time Notion last changed a staged row.
@@ -226,11 +124,14 @@ func syncNotionMigrationPageTitle(
 	if len(spans) > 0 {
 		title = spelledName(spans)
 	}
-	follows, err := notionMigrationNameFollows(app, payload, source.SourceID, "page", page.GetString("title"), title)
+	follows, err := notionMigrationNameFollows(app, payload, job.ID, source.SourceID, "page", page.GetString("title"), title)
 	if err != nil || !follows {
 		return false, err
 	}
-	return true, renameNotionMigrationPage(app, job, pageID, page.GetString("title"), title, &spans)
+	if err := renameNotionMigrationPage(app, job, pageID, page.GetString("title"), title, &spans); err != nil {
+		return true, err
+	}
+	return true, takeNotionMigrationSource(app, payload, job.ID, source.SourceID, "page")
 }
 
 // pointNotionMigrationMentionsAtMade points the page and database mentions of
@@ -326,6 +227,19 @@ func rewriteNotionMigrationBlock(
 	if _, supported := graphBlockTypes[blockType]; !supported || stored.Type == graphBlockTypeTemplate {
 		blockType = stored.Type
 	}
+	document, err := loadNotionYgoDocument(app, stored.PageID, documents)
+	if err != nil {
+		return false, err
+	}
+	if told, err := addedNotionBundleBlock(app, job, payload, source.SourceID, stored, document); err != nil {
+		return false, err
+	} else if told != nil && told.Theirs {
+		return tellNotionMigrationBlockMore(app, job, payload, source, stored, told, plan.Content, structuralDocuments)
+	}
+	held, err := payload.heldBlock(app, job, source, stored, document.doc)
+	if err != nil {
+		return false, err
+	}
 	keepNotionImportBlockIcon(stored.Content, plan.Content)
 	content := json.RawMessage(`{}`)
 	if len(plan.Content) > 0 {
@@ -341,21 +255,23 @@ func rewriteNotionMigrationBlock(
 	if err := keepNotionMigrationBlockRewritten(app, payload.MigrationID, source, blockID, stored.PageID); err != nil {
 		return false, err
 	}
+	if stored.Type == graphBlockTypeTemplate {
+		content = json.RawMessage(stored.Content)
+	}
 	if _, text := graphTextBlockTypes[blockType]; !text && blockType != graphBlockTypeTemplate {
-		return true, nil
+		return true, held.wrote(blockType, content, document.doc)
 	}
 	// Its new text is searched for once the turn's save keeps it
 	// (saveNotionYgoDocuments).
-	document, err := loadNotionYgoDocument(app, stored.PageID, documents)
-	if err != nil {
-		return false, err
-	}
 	if length := document.doc.GetText(ygoBlockTextRootPrefix + blockID).Len(); length > 0 {
 		document.doc.Transact(func(txn *crdt.Transaction) {
 			txn.GetText(ygoBlockTextRootPrefix+blockID).Delete(txn, 0, length)
 		})
 	}
-	return true, applyNotionSourceText(app, stored.PageID, blockID, source.Text, documents)
+	if err := applyNotionSourceText(app, stored.PageID, blockID, source.Text, documents); err != nil {
+		return false, err
+	}
+	return true, held.wrote(blockType, content, document.doc)
 }
 
 // updateNotionMigrationRow gives a row made before the values the source
@@ -397,6 +313,40 @@ func updateNotionMigrationRow(
 	if err != nil {
 		return err
 	}
+	held, err := payload.heldCells(app, job, change, rowID)
+	if err != nil {
+		return err
+	}
+	language := accountLanguageEn
+	if held != nil {
+		if language, err = serverTextLanguage(app, job.Owner, nil); err != nil {
+			return err
+		}
+	}
+	// What the run that last took the row gave one of its cells.
+	heldBefore := func(propertySource string, property databasePropertyAuthority) (graphRowValue, error) {
+		before, given := change.Before[propertySource]
+		if held == nil || !given {
+			return graphRowValue{}, nil
+		}
+		if before.Type != property.Type {
+			before, _ = notionOptionValueAs(before, property.Type)
+		}
+		config, err := json.Marshal(property.Config)
+		if err != nil {
+			return graphRowValue{}, err
+		}
+		if place != nil && place.Value != nil {
+			if before, err = place.Value(propertySource, before); err != nil {
+				return graphRowValue{}, err
+			}
+		}
+		if before, err = notionMergedOptionValue(app, place.run(), job.ID, propertySource, string(config), before); err != nil {
+			return graphRowValue{}, err
+		}
+		encoded, err := json.Marshal(before.Value)
+		return graphRowValue{Type: property.Type, Value: encoded, Spans: before.Spans}, err
+	}
 	for propertySource, value := range notionMigrationRowTaken(values, change.Emptied) {
 		// Relations link once every database is in place; a number Notion
 		// gave a row stays the one it had.
@@ -428,6 +378,13 @@ func updateNotionMigrationRow(
 			if err := emptyNotionMigrationCell(app, job.ID, propertySource, propertyID, property.Type, row.Values); err != nil {
 				return err
 			}
+			if emptied, clears := row.Values[propertyID]; clears {
+				before, err := heldBefore(propertySource, property)
+				if err != nil {
+					return err
+				}
+				held.wrote(language, property, propertyID, before, graphRowValue{Type: emptied.Type})
+			}
 			continue
 		}
 		config, err := json.Marshal(property.Config)
@@ -454,6 +411,11 @@ func updateNotionMigrationRow(
 			return err
 		}
 		row.Values[propertyID] = graphRowValue{Type: value.Type, Value: encoded, Spans: value.Spans}
+		before, err := heldBefore(propertySource, property)
+		if err != nil {
+			return err
+		}
+		held.wrote(language, property, propertyID, before, row.Values[propertyID])
 	}
 	if len(row.Values) == 0 {
 		return nil
@@ -462,6 +424,9 @@ func updateNotionMigrationRow(
 	if err != nil {
 		return err
 	}
-	return applyNotionGraphOperations(app, batch, payload.AuthorityOwnerID, job.WorkspaceID, pageID, job.Owner,
-		[]graphOperation{{Kind: graphOperationKindUpsertRow, Row: row}})
+	operations := []graphOperation{{Kind: graphOperationKindUpsertRow, Row: row}}
+	if err := applyNotionGraphOperations(app, batch, payload.AuthorityOwnerID, job.WorkspaceID, pageID, job.Owner, operations); err != nil {
+		return err
+	}
+	return remindNotionImportRows(app, job, pageID, operations, true)
 }

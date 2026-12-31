@@ -16,13 +16,20 @@
 [data-view-settings-screen] > .sourcePropertiesMenu {
   padding-bottom: 0;
 }
-[data-view-settings-screen] .propertyEditRows > :last-child {
+[data-view-settings-screen] .propertyEditRows:not([data-rows-go-on]) > :last-child {
   margin-bottom: 0;
 }
 
 .sourcePropertySearch { display: block; position: relative; }
-/* In the view settings panel it stays under the head, 8 below the body's top, as the rows scroll under its 8px band. */
-[data-view-settings-screen] > .sourcePropertiesMenu > .sourcePropertySearch { position: sticky; top: 8px; z-index: 2; background: var(--bg-app); box-shadow: 0 0 0 8px var(--bg-app); }
+/* In the view settings panel it stays under the head, 8 below the body's top, as the rows scroll under its 8px band;
+   in a phone's sheet it goes with the rows, as wide as their group. */
+[data-view-settings-screen]:not([data-phone-settings] *) > .sourcePropertiesMenu > .sourcePropertySearch {
+  position: sticky;
+  top: 8px;
+  z-index: 2;
+  background: var(--panel-ground, var(--bg-app));
+  box-shadow: 0 0 0 8px var(--panel-ground, var(--bg-app));
+}
 
 /* A property's settings: the name's row and the rows from edge to edge,
    the rows 16px under the name and 28px a pixel apart — the type, its

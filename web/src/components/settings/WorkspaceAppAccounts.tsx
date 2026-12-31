@@ -10,9 +10,11 @@ import {
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import { useRowNotice } from "@/lib/useNoticeFor";
 import type { Session, Workspace } from "@/types";
+import table from "./DeveloperSettings.module.css";
 import styles from "./SettingsItemRows.module.css";
 import { AppSelect } from "@/components/AppSelect";
 import { ListNotice, RowNotice } from "./SettingsRowNotice";
+import { appSettingsRow } from "./WorkspaceAppRoleButton";
 import { nameInitial } from "@/lib/nameInitial";
 
 function appPath(path: string, workspaceId: string, appId = "") {
@@ -28,14 +30,17 @@ export async function listWorkspaceApps(session: Session, workspaceId: string, s
 
 /**
  * Apps installed in the workspace as their own accounts, under "설치됨": each
- * one's name, whether it is a member or a guest that sees only the pages
- * shared with it, and — for the workspace's owner — changing that or
- * removing the app, which ends its connections.
+ * one's name, who added it and when, whether it is a member or a guest that
+ * sees only the pages shared with it, and — for the workspace's owner —
+ * changing that or disconnecting the app, which ends its connections. The
+ * rows, and what they ask, are the other connections' (WorkspaceConnectionsSection).
  */
-export function WorkspaceAppAccounts({ session, workspace, canManage, onCount }: {
+export function WorkspaceAppAccounts({ session, workspace, canManage, date, onCount }: {
   session: Session;
   workspace: Workspace;
   canManage: boolean;
+  /** A day as the list's other rows say it. */
+  date(value: number): string;
   /** Tells how many apps are installed, so an empty list says so only when none are. */
   onCount?: (count: number) => void;
 }) {
@@ -57,7 +62,7 @@ export function WorkspaceAppAccounts({ session, workspace, canManage, onCount }:
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { onCount?.(apps.length); }, [apps.length, onCount]);
   if (apps.length === 0 && !loadError) return null;
-  async function run(operation: { method: string; path: string }, app: WorkspaceApp, body?: unknown) {
+  async function run(operation: { method: string; path: string }, app: WorkspaceApp, failed: string, body?: unknown) {
     setBusy(true);
     setRowNotice(app.appId, null);
     try {
@@ -66,33 +71,39 @@ export function WorkspaceAppAccounts({ session, workspace, canManage, onCount }:
       }, session);
       await load();
     } catch (failure) {
-      setRowNotice(app.appId, settingsErrorMessage(failure, t("appFailed")));
+      setRowNotice(app.appId, settingsErrorMessage(failure, failed));
     } finally {
       setBusy(false);
     }
   }
+  async function disconnect(app: WorkspaceApp) {
+    if (await confirmAction({ message: t("connectionDisconnectConfirm", { name: app.name }), detail: t("appWorkspaceRemoveConfirmDetail"),
+      confirmLabel: t("connectionDisconnect"), danger: true })) {
+      await run(appRegistrationOperations.workspaceRemove, app, t("connectionDisconnectFailed", { name: app.name }));
+    }
+  }
+  const role = (app: WorkspaceApp) => app.role === "member" ? t("appAccountMember") : t("appAccountGuest");
   return (
     <div data-workspace-app-accounts>
       {apps.map((app) => (
         <Fragment key={app.appId}>
-          <div className={styles.row} data-workspace-app={app.appId}>
+          <div className={styles.row} data-workspace-app={app.appId} data-settings-row={appSettingsRow(app.userId)}>
             <span className={styles.icon} aria-hidden="true">{nameInitial(app.name)}</span>
             <span className={styles.text}>
               <strong>{t("appAccountName", { name: app.name })}</strong>
-              <span>{app.role === "member" ? t("appAccountMember") : t("appAccountGuest")}</span>
+              {/* What it reaches is the choice beside it, for one who has none, said here as the other rows say their pages. */}
+              <span>{t("connectionAddedBy", { name: app.installedByName || t("auditUnknownPerson"), date: date(app.createdAt) })}{canManage ? null : ` · ${role(app)}`}</span>
             </span>
             <span className={styles.actions}>
               {canManage ? (
                 <>
                   <AppSelect value={app.role} disabled={busy} aria-label={t("appAccountRole", { name: app.name })}
-                    onChange={(event) => void run(appRegistrationOperations.workspaceUpdate, app, { role: event.target.value })}>
+                    onChange={(event) => void run(appRegistrationOperations.workspaceUpdate, app, t("appFailed"), { role: event.target.value })}>
                     <option value="guest">{t("appAccountGuest")}</option>
                     <option value="member">{t("appAccountMember")}</option>
                   </AppSelect>
-                  <button type="button" disabled={busy} data-workspace-app-remove
-                    onClick={() => void confirmAction({ message: t("appWorkspaceRemoveConfirm", { name: app.name }), detail: t("appWorkspaceRemoveConfirmDetail"),
-                      confirmLabel: t("appRemove"), danger: true })
-                      .then((confirmed) => { if (confirmed) void run(appRegistrationOperations.workspaceRemove, app); })}>{t("appRemove")}</button>
+                  <button type="button" className={table.secondary} aria-label={t("connectionDisconnectNamed", { name: app.name })} disabled={busy}
+                    data-workspace-app-remove onClick={() => void disconnect(app)}>{t("connectionDisconnect")}</button>
                 </>
               ) : <span className={styles.badge}>{t("connectionInstalled")}</span>}
             </span>

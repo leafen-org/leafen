@@ -5,15 +5,18 @@ import { api } from "@/api";
 import type { AdministratorServiceHeir, AdministratorServiceHeirList, AdministratorServiceWorkspace } from "@/administratorWire.generated";
 import styles from "@/components/admin/AdministratorApps.module.css";
 import listStyles from "@/components/admin/AppGrantPeopleDialog.module.css";
+import { LinePieces } from "@/components/LinePieces";
 import { ReadFailed } from "@/components/ReadFailed";
 import { giveFocusBack } from "@/lib/focusGiveBack";
 import { activeDateLocale } from "@/lib/i18n";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { noted } from "@/lib/sentenceGap";
 import { userErrorText } from "@/lib/settingsErrors";
-import { ownWords } from "@/lib/textDirection";
+import { appReadsFromRight, ownWords } from "@/lib/textDirection";
 import type { Session } from "@/types";
 
+/** Words set apart in a line laid from the left; one laid from the right sets each of its pieces apart itself (LinePieces). */
+const apart = (words: string | undefined) => words && !appReadsFromRight() ? <bdi>{words}</bdi> : words;
 const ROLES = { owner: "services.owners.role.owner", admin: "services.owners.role.admin", member: "services.owners.role.member" } as const;
 
 /**
@@ -121,10 +124,9 @@ export function ServiceWorkspaceOwners({ session, service, onHandedOn, onClose }
                     <input type="radio" name={titleId} checked={to?.id === heir.id} disabled={busy} onChange={() => setTo(heir)} />
                     <span className={listStyles.name} {...ownWords()}>{heir.name}</span>
                     {/* Those who go by one name are told apart by their name in full and the day they came, and when those are one too by their account. */}
-                    <span className={listStyles.email}>{t(ROLES[heir.role as keyof typeof ROLES] ?? ROLES.member)}
-                      {heir.fullName ? <>{" · "}<bdi>{heir.fullName}</bdi></> : null}
-                      {heir.joinedAt ? ` · ${joinedAt(heir.joinedAt)}` : null}
-                      {heir.apart ? <>{" · "}<bdi>{heir.apart}</bdi></> : null}</span>
+                    <span className={listStyles.email}><LinePieces pieces={[
+                      t(ROLES[heir.role as keyof typeof ROLES] ?? ROLES.member), apart(heir.fullName), heir.joinedAt ? joinedAt(heir.joinedAt) : "", apart(heir.apart),
+                    ]} /></span>
                   </label>
                 </li>
               ))}

@@ -147,7 +147,7 @@ func normalizeServerName(name string) (string, error) {
 	return name, nil
 }
 
-// serverDisplayName is the server's name as an agent reads it: its
+// serverDisplayName is the server's name with no reader's language known: its
 // administrators' name, or its alias in English.
 func serverDisplayName(name, alias string) string {
 	if name != "" {

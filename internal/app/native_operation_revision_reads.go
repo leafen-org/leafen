@@ -60,7 +60,7 @@ func init() {
 		"from an MCP connection leafen_replace_file does the same."
 	for id, note := range map[string]string{
 		"PATCH /workspaces/{workspaceId}": "baseRevision is the workspace's settingsRevision as GET /bootstrap reads it " +
-			"(workspaces[]; left out while it is 0, before the settings were ever changed).",
+			"(workspaces[]); send 0 where it isn't there, as it isn't before the settings were ever changed.",
 		"POST /workspaces/{workspaceId}/owner-transfer": revisionReadOwnerTransfer + ".",
 		"GET /bootstrap": "workspaces[].permissionCursor is each workspace's permission cursor, which every member, teamspace and permission change moves " +
 			"(an ownership transfer's basePermissionCursor); teamspaceRevision is its old name, the same number, not a teamspace's revision " +
@@ -70,7 +70,7 @@ func init() {
 			"for set_defaults and update_settings, the workspace's teamspace settings' revision (settings.revision in GET /workspaces/{workspaceId}/teamspaces), " +
 			"not the list's snapshotRevision.",
 		"POST /pages/{pageId}/wiki-mutations": "expectedRevision is the page's wikiRevision as GET /pages/{pageId} reads it " +
-			"(left out while it is 0, before the page was ever a wiki), not its revision or cursor.",
+			"(send 0 where it isn't there, as it isn't before the page was ever a wiki), not its revision or cursor.",
 		"POST /organizations/{organizationId}/settings-mutations": revisionReadOrganization + ".",
 		"POST /admin/reports":                                                            revisionReadAdminReport + ".",
 		"PUT /admin/accounts/{accountId}/administrator":                                  adminAccounts,

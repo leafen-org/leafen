@@ -7,6 +7,7 @@ import (
 	"mime"
 	"net/http"
 	"path"
+	"slices"
 	"strings"
 	"sync"
 
@@ -15,6 +16,7 @@ import (
 	"leafen.org/leafen/internal/app/documentpreview"
 	"leafen.org/leafen/internal/appframe"
 	"leafen.org/leafen/internal/filetext"
+	"leafen.org/leafen/internal/webscreens"
 )
 
 // Leafen's own preview of a Word, Excel, PowerPoint or PDF file: pressing
@@ -98,7 +100,11 @@ func documentPreviewFile(name string) ([]byte, error) {
 		if documentPreviewPDFJS() == "" {
 			return nil, fs.ErrNotExist
 		}
-		return fs.ReadFile(documentPreviewAssets, documentPreviewPDFJS()+"/"+rest)
+		module, err := fs.ReadFile(documentPreviewAssets, documentPreviewPDFJS()+"/"+rest)
+		if err == nil && path.Ext(rest) == ".mjs" {
+			module = readsOnlyWhole(module)
+		}
+		return module, err
 	}
 	if rest, ok := strings.CutPrefix(name, "documentpreview/pdfjs-words/"); ok {
 		if !strings.HasPrefix(rest, "l10n/") && !strings.HasPrefix(rest, "vendor/pdfjs-locale-") {
@@ -106,7 +112,20 @@ func documentPreviewFile(name string) ([]byte, error) {
 		}
 		return fs.ReadFile(documentPreviewAssets, documentPreviewPDFWords+rest)
 	}
-	return fs.ReadFile(documentPreviewFiles, strings.TrimPrefix(name, "documentpreview/"))
+	data, err := fs.ReadFile(documentPreviewFiles, strings.TrimPrefix(name, "documentpreview/"))
+	if err == nil && path.Ext(name) == ".html" {
+		// The page around hears that this one came, and what of it didn't (shared-web previewCame.ts).
+		data = appframe.WithWritten(data, appframe.Came)
+	}
+	return data, err
+}
+
+// readsOnlyWhole is a module that gives out at its start a name said only at
+// its end, as each of the web build's does (shared-web/build/wholeModules.mjs):
+// pdf.js's worker cut short where a statement ends, as a browser can keep it,
+// ran without a word, and a PDF was waited for with no end.
+func readsOnlyWhole(module []byte) []byte {
+	return slices.Concat([]byte("export{leafenWhole};"), module, []byte("\nvar leafenWhole=1;\n"))
 }
 
 func serveDocumentPreview(event *core.RequestEvent) error {
@@ -158,7 +177,7 @@ func serveDocumentPreview(event *core.RequestEvent) error {
 			"sandbox allow-scripts",
 			"default-src 'none'",
 			// pdf.js decodes some images with WebAssembly, as in the PDF app.
-			"script-src " + withEditors + " 'wasm-unsafe-eval'",
+			"script-src " + withEditors + " 'wasm-unsafe-eval' " + strings.Join(webscreens.OwnScriptSources(data), " "),
 			"style-src " + files + " 'unsafe-inline'",
 			// pdf.js's own pictures too: a PDF note's mark.
 			"img-src " + files + " blob: data:",

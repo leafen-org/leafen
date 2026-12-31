@@ -43,6 +43,7 @@ func fillDatabaseRowPageRelatedValues(app core.App, principalID string, snapshot
 		for _, index := range indexes {
 			ids = append(ids, snapshot.RelatedPages[index].ID)
 		}
+		settings.values.pages = ids
 		values, err := databaseRowPageRelatedRowValues(app, authority, ids)
 		if err != nil {
 			return err
@@ -79,7 +80,7 @@ func fillDatabaseRowPageRelatedValues(app core.App, principalID string, snapshot
 					continue
 				}
 			}
-			if property.Config, err = settings.rawPropertyConfig(source, property.Type, property.Config); err != nil {
+			if property.Config, err = settings.rawPropertyConfig(source, property.ID, property.Type, property.Config); err != nil {
 				return err
 			}
 			shown = append(shown, property)

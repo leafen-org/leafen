@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CommentQuotePlaces } from "./commentQuotePlaces";
 import { askCaretForNewComment } from "../editor/openedFieldCaret";
+import { startNewComment } from "./keptDraftQuestion";
 
 export const OPEN_COMMENTS_EVENT = "leafen:open-comments";
 
@@ -21,8 +22,12 @@ export type OpenCommentsDetail = {
    * back from a discussion's chips beside its words (MarginReactionEntry).
    */
   keepCaret?: boolean;
+  /** It takes up the draft kept there, and asks nothing about it (keptNewComment.ts). */
+  resumed?: boolean;
   /** The threads on the text that was pressed: only they show, and the caret stays in the text. */
   threadIds?: readonly string[];
+  /** Opened by the block's 💬 mark: the one discussion there takes the caret in its reply field (markCardReply.ts). */
+  toReply?: boolean;
   /** A simple table's rows, whose discussions its own mark opens with its own. */
   tableRowIds?: readonly string[];
   /** The discussion a comment's address (a notice, a link) or the bar's list opened: a wide page opens its margin card alone. */
@@ -49,8 +54,32 @@ const takenBeside = new WeakSet<OpenCommentsDetail>();
 // Whether the last opening at each comment's address chose its block (`chosen`), for the card under the block.
 const addressChosen = new Map<string, boolean>();
 
-/** Opens what `detail` asks; whether a wide page's margin took it, its card beside the block. */
+// "모든 토론" docked beside its page, which opens a discussion pressed in the page in itself (useDockedDiscussions).
+let dockedTake: ((detail: OpenCommentsDetail) => boolean) | null = null;
+export function dockDiscussions(take: (detail: OpenCommentsDetail) => boolean) {
+  dockedTake = take;
+  return () => { if (dockedTake === take) dockedTake = null; };
+}
+
+/** Whether "모든 토론" docked beside the page took what `detail` asks, showing the discussion there. */
+export function dockedDiscussionsShow(detail: OpenCommentsDetail): boolean {
+  return dockedTake?.(detail) ?? false;
+}
+
+/**
+ * Opens what `detail` asks; whether something beside the page took it, over which nothing
+ * else shows it: "모든 토론" docked there, or a wide page's margin, its card beside the block.
+ */
 export function openComments(detail: OpenCommentsDetail): boolean {
+  if (dockedDiscussionsShow(detail)) return true;
+  if (!detail.compose || !detail.blockId || detail.keepCaret || detail.resumed) return opened(detail);
+  // With a draft kept, a new comment asks about it first (keptDraftQuestion.tsx).
+  let beside = false;
+  startNewComment(() => { beside = opened(detail); }, detail);
+  return beside;
+}
+
+function opened(detail: OpenCommentsDetail): boolean {
   // A new comment's box: what is typed from now until it has the caret waits for it (openedFieldCaret).
   if (detail.compose && !detail.keepCaret) askCaretForNewComment();
   if (detail.quiet && detail.activeCommentId) addressChosen.set(detail.activeCommentId, detail.chosen === true);
@@ -70,6 +99,7 @@ export function commentsPanelAsks(detail: OpenCommentsDetail) {
   return {
     blockId: detail.blockId, all: detail.all, compose: detail.compose, unmarked: detail.unmarked, keepCaret: detail.keepCaret,
     activeCommentId: detail.activeCommentId, activeQuiet: detail.quiet, threadIds: detail.threadIds, tableRowIds: detail.tableRowIds,
+    toReply: detail.toReply,
     initialQuote: detail.initialQuote, initialQuoteStart: detail.initialQuoteStart, initialQuoteEnd: detail.initialQuoteEnd,
     initialQuotePlaces: detail.initialQuotePlaces,
   };

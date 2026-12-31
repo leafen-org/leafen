@@ -29,6 +29,10 @@
   "uploadingFile": "{{fileName}} yükleniyor",
   "uploadPreparing": "Hazırlanıyor",
   "uploadUploading": "Yükleniyor",
+  "uploadWhenConnected": "Yeniden çevrimiçi olduğunuzda yüklenir",
+  "uploadLostIfClosed": "Yeniden çevrimiçi olduğunuzda yüklenir. Bu sayfayı ondan önce kapatırsanız kaybolur.",
+  "showsWhenConnected": "Yeniden çevrimiçi olduğunuzda gösterilir",
+  "opensWhenConnected": "Yeniden çevrimiçi olduğunuzda açılır",
   "viewDataSource": "Veri kaynağını görüntüle",
   "block": {
     "aria": "{{type}} bloğu",
@@ -390,13 +394,48 @@
     "editedPages_one": "{{count}} sayfa düzenlendi.",
     "editedPages_other": "{{count}} sayfa düzenlendi.",
     "ran": "Düğmenin otomasyonu çalıştı.",
+    "leftReadOnly_one": "Düzenleyemediğiniz {{count}} sayfa olduğu gibi bırakıldı.",
+    "leftReadOnly_other": "Düzenleyemediğiniz {{count}} sayfa olduğu gibi bırakıldı.",
+    "leftGuest_one": "Konuklar sayfa arşivleyemediği için {{count}} sayfa olduğu gibi bırakıldı.",
+    "leftGuest_other": "Konuklar sayfa arşivleyemediği için {{count}} sayfa olduğu gibi bırakıldı.",
     "open": "Aç",
     "failed": "Düğme çalıştırılamadı.",
     "refused": "Bu düğmenin çalıştırılamayan bir eylemi var. Ayarlarını kontrol edin.",
+    "rulesAgain": "Bu düğme çalıştırılmadı: filtresinin kullandığı bir özelliğin türü değişti. Filtreyi Düğmeyi düzenle bölümünden yeniden seçin.",
     "targetMissing": "Bu düğmenin eyleminin işaret ettiği bir veritabanı veya sayfa burada bulunmuyor. Düğme ayarlarından yeniden seçin.",
+    "notAllowedPage": "Bu düğmeyi çalıştırma izniniz yok. Bu sayfayı paylaşan kişiden sayfa için düzenleme erişimi isteyin.",
+    "notAllowedDatabase": "Bu düğmeyi çalıştırma izniniz yok. Sayfayı paylaşan kişiden “{{name}}” için düzenleme erişimi isteyin.",
+    "notAllowedUntitled": "Bu düğmeyi çalıştırma izniniz yok. Sayfayı paylaşan kişiden, düğmenin kullandığı veritabanı için düzenleme erişimi isteyin.",
+    "notAllowedMissing": "Bu düğme çalıştırılamıyor: kullandığı bir veritabanı veya sayfa burada yok ya da onu açamıyorsunuz. Bu sayfayı düzenleyen birine haber verin.",
+    "notAllowedTrash": "Çöp kutusundaki bir sayfada bulunan düğme çalıştırılamaz. Önce sayfayı geri yükleyin.",
+    "notAllowedApp": "Bu düğmenin çalıştırdığı eklentiyi kullanabilecek kişiler arasında değilsiniz. Bir yöneticiye başvurun.",
+    "notAllowedAction": "Bu düğmenin çalıştırdığı eklenti eylemi şu anda bir düğmeden çalıştırılamıyor. Bu sayfayı düzenleyen birine haber verin.",
+    "notAllowedPages": "Hiçbir şey değişmedi: bu düğmenin düzenlediği sayfaların hiçbirini düzenleyemiyorsunuz. Sayfaları paylaşan kişiden düzenleme erişimi isteyin.",
     "propertyClosed": "Bu düğme göremediğiniz veya değiştiremediğiniz bir özelliği kullandığı için çalışmadı. Veritabanına tam erişimi olan birinden özelliği size açmasını isteyin.",
     "icon": "Düğme simgesi",
-    "undoFailed": "Eklenen bloklar değişti. Geri alma işlemi bunları kaldıramadı."
+    "undoRefused": "Düğmenin yaptığı geri alınamıyor: eklediği bir blok o zamandan beri değişti ya da sayfalardan birini şu anda değiştiremiyorsunuz.",
+    "undoUnreached": "Düğmenin yaptığı geri alınamadı. Birazdan tekrar deneyin.",
+    "redoRefused": "Düğmenin yaptığı yinelenemiyor: sayfalardan birini şu anda değiştiremiyorsunuz.",
+    "redoUnreached": "Düğmenin yaptığı yinelenemedi. Birazdan tekrar deneyin.",
+    "unsent": {
+      "atStep": "Adım {{steps}}: {{why}}",
+      "mailOff": "Bu sunucu henüz e-posta göndermiyor, bu yüzden hiçbir e-posta gönderilmedi. Yönetici, sunucunun e-posta gönderimini Sunucu yönetimi → E-posta gönderimi bölümünde ayarlar.",
+      "mailSettings": "E-posta ayarlarını aç",
+      "mailFailed": "E-posta sunucusu yanıt vermedi ya da e-postayı kabul etmedi, bu yüzden e-posta gönderilmedi.",
+      "mailOften": "Konukların bastığı bir düğme dakikada en fazla 10 e-posta gönderir, bu yüzden bu e-posta gönderilmedi. Bir dakika sonra yeniden basın.",
+      "mailUncertain": "E-posta gönderilirken bağlantı koptu, bu yüzden gönderilmiş de olabilir, gönderilmemiş de. Yeniden gönderilmez.",
+      "webhookOff": "Bu çalışma alanının ayarları otomasyonlarda webhook eylemlerine izin vermiyor, bu nedenle hiçbir webhook gönderilmedi.",
+      "webhookAddress": "Webhook'un adresi bulunamadığı için webhook gönderilmedi.",
+      "webhookUnreachable": "Webhook'un adresine bağlanılamadı.",
+      "webhookTimeout": "Webhook'un adresi zamanında yanıt vermedi.",
+      "webhookRefused": "Webhook'un adresi bunu kabul etmedi ({{status}} yanıtını verdi).",
+      "webhookFailed": "Webhook gönderilemedi.",
+      "slackOff": "Bu adımın kullandığı Slack bağlantısı bu sunucuda yok, bu nedenle mesaj gönderilmedi.",
+      "slackFailed": "Slack mesajı kabul etmedi.",
+      "outsideOff": "Bu sunucunun dış bağlantıları kapalı olduğu için hiçbir şey gönderilmedi. Bir yönetici bunları Sunucu yönetimi → Dışarıdan erişim bölümünden açabilir.",
+      "failed": "Gönderilemedi.",
+      "retrying": "Leafen bunu bir süre daha göndermeyi dener."
+    }
   },
   "database": {
     "fullPagePlacement": "tam sayfa",
@@ -409,6 +448,7 @@
     "duplicating": "Çoğaltılıyor…",
     "duplicateFailed": "Bloklar çoğaltılamadı",
     "cutPutBack": "Yapıştırılamayan içerik kesildiği yere geri kondu",
+    "pagesLeftLinks": "Kopyalanamayan sayfalar orijinallerine bağlantı olarak bırakılır",
     "cutInTrash": "Yapıştırılamayan içerik çöp kutusunda. Oradan geri yükleyebilirsiniz",
     "turnFailed": "Veritabanı dönüştürülemedi",
     "copying": "Yükleniyor…"
@@ -547,6 +587,7 @@
     "namedEmbed": "{{name}} olarak göm",
     "options": "Yapıştırılan bağlantı seçenekleri",
     "pasteAs": "Yapıştırma biçimi",
+    "preview": "Önizleme",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -644,6 +685,8 @@
     "loading": "HTML yükleniyor…",
     "off": "Bu kuruluş kullanıcı HTML'sini kapattı.",
     "failed": "HTML yüklenemedi",
+    "stopped": "Bu dosyadaki bir betik hata vererek durdu.",
+    "stoppedSaying": "Bu dosyadaki bir betik hata vererek durdu: {{error}}",
     "more": "Daha fazla",
     "phoneTitle": "HTML",
     "phoneChoose": "Dosya seç"
@@ -662,6 +705,7 @@
   },
   "blockEmpty": {
     "missing": "“{{name}}” içe aktarmayla gelmedi — buraya ekleyin",
+    "coming": "“{{name}}” yükleniyor",
     "upload": "Yükle",
     "link": "Bağlantı",
     "chooseFile": "Dosya seç",
@@ -721,5 +765,11 @@
       "codepen": "Herkese açık bir CodePen'in bağlantısını kullanın",
       "replit": "Bir Replit projesinin bağlantısını kullanın"
     }
+  },
+  "innerBlocks": {
+    "openInside_one": "İçindeki {{count}} bloğu aç",
+    "openInside_other": "İçindeki {{count}} bloğu aç",
+    "inside": "İçindeki bloklar",
+    "openCopy": "Senkronize bloğun içeriğini aç"
   }
 }

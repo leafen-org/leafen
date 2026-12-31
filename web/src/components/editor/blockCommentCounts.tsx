@@ -3,11 +3,13 @@ import { api } from "@/api";
 import { isReactionThread } from "@/components/comments/commentModel";
 import { commentBlockIds } from "@/components/comments/commentQuotePlaces";
 import { suggestionFacts } from "@/components/comments/suggestionModel";
+import { suggestionRemovedBlocks } from "@/lib/commentPatches";
 import { commentServiceFor, databaseRowCommentServiceFor } from "@/lib/commentService";
 import type { Session } from "@/types";
 import { CommentAnchorMarks, type OpenCommentThread } from "./CommentAnchorMarks";
 import { useDiscussionWordsFollowed } from "./discussionWordsFollowed";
 import { SettlingSuggestionMarks } from "./SettlingSuggestionMarks";
+import { SuggestedRemovalBoxes, type SuggestedRemovalBox } from "./SuggestedRemovalBoxes";
 import { TextReactionProvider } from "./TextReactions";
 
 /** An open thread begun by a reaction to a block's text: its first emoji and how many reacted. */
@@ -33,6 +35,7 @@ type BlockDiscussions = {
   kinds: ReadonlyMap<string, BlockDiscussionKind>;
   reactionThreads: ReadonlyMap<string, readonly BlockReactionThread[]>;
   openThreads: readonly OpenCommentThread[];
+  removals: readonly SuggestedRemovalBox[];
   discussed: ReadonlySet<string>;
   unreadBlocks: ReadonlySet<string>;
 };
@@ -62,12 +65,14 @@ function sameReactionThreads(left: readonly BlockReactionThread[], right: readon
  * marks the text the open threads were left on. A database page's are its
  * row's comments.
  */
-export function BlockCommentCountsProvider({ children, pageId, workspaceId, row = false, session }: {
+export function BlockCommentCountsProvider({ children, pageId, workspaceId, row = false, session, canComment }: {
   children: ReactNode;
   pageId: string;
   workspaceId?: string;
   row?: boolean;
   session: Session | null | undefined;
+  /** Whether the reader may comment on the page (mayComment). */
+  canComment: boolean;
 }) {
   const service = useMemo(
     () => session ? (row ? databaseRowCommentServiceFor : commentServiceFor)(session, api) : null,
@@ -83,21 +88,23 @@ export function BlockCommentCountsProvider({ children, pageId, workspaceId, row 
   useEffect(() => {
     if (service) void service.load(pageId).catch(() => {});
   }, [pageId, service]);
+  // A web link's visitor reacts to no words, and their discussions follow the page as it is read (visitorDiscussions.ts).
+  const ownService = session?.user.id ? service : null;
   // A discussion's words taken out or back on the page as drawn read its discussions again.
-  useDiscussionWordsFollowed(pageId, service, snapshot?.comments);
+  useDiscussionWordsFollowed(pageId, ownService, snapshot?.comments);
 
   // What the blocks read stays the same while it says the same, so a change
   // that leaves the blocks' marks as they were — a suggestion settled, a
   // reaction, a read of the page's comments — draws no block again
   // (2026-11-25: each drew every block of a page of 170).
   const kept = useRef<BlockDiscussions>(undefined);
-  const { counts, kinds, reactionThreads, openThreads, discussed, unreadBlocks } = useMemo((): BlockDiscussions => {
+  const { counts, kinds, reactionThreads, openThreads, removals, discussed, unreadBlocks } = useMemo((): BlockDiscussions => {
     const next = new Map<string, number>();
     const nextKinds = new Map<string, BlockDiscussionKind>();
     // A block with an open discussion unread to the reader marks it with a red dot.
     const unread = new Set<string>();
     const reactions = new Map<string, BlockReactionThread[]>();
-    const open: OpenCommentThread[] = [];
+    const open: OpenCommentThread[] = [], boxed: SuggestedRemovalBox[] = [];
     const discussedThreads = new Set<string>();
     // A block's mark counts the comments of its open discussions, replies too
     // (one comment and its reply show 2).
@@ -108,19 +115,23 @@ export function BlockCommentCountsProvider({ children, pageId, workspaceId, row 
     for (const comment of snapshot?.comments ?? []) {
       // One that lost what it was left on marks no block (comment_original_gone.go).
       if (!comment.blockId || comment.parentId || comment.resolved || comment.originalGone) continue;
-      const blockIds = commentBlockIds(comment);
+      const blockIds = commentBlockIds(comment), reaction = isReactionThread(comment);
+      // A reaction to words whose emoji the reader isn't told, a web link's visitor, marks nothing.
+      if (reaction && comment.reactions.length === 0) continue;
       open.push({ id: comment.id, blockIds });
-      if (!isReactionThread(comment)) {
+      if (!reaction) {
         discussedThreads.add(comment.id);
         // Words chosen over several blocks count on each block they run
         // over, as each of those lines holds the discussion.
-        const kind = suggestionFacts(comment) ? "suggestion" : "comment";
+        const facts = suggestionFacts(comment), kind = facts ? "suggestion" : "comment";
+        const types = [...new Set(facts?.types.filter(Boolean))];
+        if (types.length) boxed.push({ id: comment.id, blockIds: suggestionRemovedBlocks(comment), types });
         for (const blockId of blockIds) {
           if (comment.unread) unread.add(blockId);
           next.set(blockId, (next.get(blockId) ?? 0) + 1 + (repliesTo.get(comment.id) ?? 0));
           nextKinds.set(blockId, withKind(nextKinds.get(blockId), kind) ?? kind);
         }
-      } else if (comment.reactions.length > 0) {
+      } else {
         // Pressing text reacted to opens its card too.
         discussedThreads.add(comment.id);
         const count = comment.reactions.reduce((total, reaction) => total + reaction.userIds.length, 0);
@@ -134,6 +145,7 @@ export function BlockCommentCountsProvider({ children, pageId, workspaceId, row 
       kinds: keptMap(before?.kinds, nextKinds.size > 0 ? nextKinds : NO_KINDS),
       reactionThreads: keptMap(before?.reactionThreads, reactions.size > 0 ? reactions : NO_REACTION_THREADS, sameReactionThreads),
       openThreads: open,
+      removals: boxed,
       discussed: keptSet(before?.discussed, discussedThreads),
       unreadBlocks: keptSet(before?.unreadBlocks, unread.size > 0 ? unread as ReadonlySet<string> : NO_BLOCKS),
     };
@@ -144,10 +156,11 @@ export function BlockCommentCountsProvider({ children, pageId, workspaceId, row 
         <BlockReactionThreads.Provider value={reactionThreads}>
           <OpenCommentThreads.Provider value={discussed}>
             <UnreadCommentBlocks.Provider value={unreadBlocks}>
-              <TextReactionProvider pageId={pageId} workspaceId={workspaceId} service={service}>{children}</TextReactionProvider>
+              <TextReactionProvider pageId={pageId} workspaceId={workspaceId} service={ownService} canComment={canComment}>{children}</TextReactionProvider>
             </UnreadCommentBlocks.Provider>
           </OpenCommentThreads.Provider>
           <CommentAnchorMarks pageId={pageId} openThreads={openThreads} />
+          <SuggestedRemovalBoxes pageId={pageId} removals={removals} />
           <SettlingSuggestionMarks pageId={pageId} />
         </BlockReactionThreads.Provider>
       </BlockDiscussionKinds.Provider>

@@ -14,7 +14,10 @@ package app
 // page's version history too, with history), a custom emoji, a page's icon
 // or cover, a duplicate or block copy under way, the workspace's own places
 // (fileHeldWithoutReferenceSQL), a value a database page kept while it is a
-// page (database_row_kept_files.go), or an upload a Notion API call attached.
+// page (database_row_kept_files.go), an upload a Notion API call attached, or
+// what is kept of a comment for a legal hold (held_comments.go), which holds
+// it from every clean-up but is no use of it anyone is told of
+// (productFileUsedSQL).
 // Each is found by the file's own ID; a record naming the file in its own text
 // (product_files_named_in_records.go) is no part of it, and is looked for
 // before a file goes.
@@ -22,6 +25,13 @@ package app
 // (productFilePresentationPrefix and its ID) and its workspace; the aliases
 // inside are its own, so the names given may be an outer query's.
 func productFileHeldSQL(fileID, address, workspaceID string, history bool) string {
+	return `(` + productFileUsedSQL(fileID, address, workspaceID, history) + ` OR ` + heldCommentNamesFileSQL(fileID) + `)`
+}
+
+// productFileUsedSQL is productFileHeldSQL but for what is kept of a comment
+// that is gone: to whoever deletes, attaches or reads the file it is as any
+// other nothing uses, or its answer would tell that something was kept.
+func productFileUsedSQL(fileID, address, workspaceID string, history bool) string {
 	historyReferences := ""
 	if !history {
 		historyReferences = ` AND [[held_reference]].[[owner_kind]] NOT IN ('` + productFileReferenceOwnerPageHistory + `', '` +

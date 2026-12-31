@@ -26,6 +26,7 @@ import { newPageTemplate } from "./viewDefaultTemplate";
 import { madeFromTemplate, readDatabaseTemplatesAhead, rowTemplateToMakeFrom, rowTemplateValues, rowWithTemplateIcon, templateRowTakesTitleFocus } from "@/lib/rowTemplateHere";
 import { makeRowsFromTemplate } from "@/lib/rowMadeHere";
 import type { DatabaseToolbarCommands } from "./databaseToolbarModel";
+import { DatabaseReadersMakePagesContext } from "./databaseNewRowControl";
 import type { AutomationSurface } from "./DatabaseToolbarMenus";
 import {
   databaseFilterGraphIdentity,
@@ -39,6 +40,7 @@ import { useNativePropertyCells } from "./useNativePropertyCells";
 import { aborted } from "./useSettingsWriteUnanswered";
 import { useToolbarSettingsRead } from "./useToolbarSettingsRead";
 import { readAfterSettingsSaved, settingsToWriteOn } from "./toolbarSettingsWrite";
+import { newTemplateProperties } from "@/lib/sprintRows";
 import { errorField } from "@/lib/errorField";
 
 const emptyTaskConfiguration: DatabaseToolbarTaskFeatureWire = {
@@ -178,7 +180,7 @@ export function NativeDatabaseToolbarMount({
   const reportTaskFeatures = useRef(onTaskFeatures);
   reportTaskFeatures.current = onTaskFeatures;
   useEffect(() => { reportTaskFeatures.current?.(configuration?.taskFeatures ?? null); }, [configuration?.taskFeatures]);
-  const dataSourcesSurface = useContext(DatabaseDataSourcesContext);
+  const dataSourcesSurface = useContext(DatabaseDataSourcesContext), readersMakePages = useContext(DatabaseReadersMakePagesContext);
   const sprints = useDatabaseSprintSurface({
     session, pageId, dataSourceId: source.id, properties,
     taskDatabase: configuration?.taskFeatures?.tasks?.enabled === true,
@@ -202,18 +204,18 @@ export function NativeDatabaseToolbarMount({
   );
   useEffect(() => () => service?.dispose(), [service]);
   const { unanswered, away } = useToolbarSettingsRead({
-    service, pageId, dataSourceId: source.id, readOnly, trashed, configurationReady, properties, onError,
+    service, pageId, dataSourceId: source.id, readOnly: readOnly && !readersMakePages, trashed, configurationReady, properties, onError,
     features: configuration?.taskFeatures, onReset: () => { setConfiguration(null); setTemplateChanges([]); },
   });
   // The templates New offers are read ahead, and again as the tab comes
   // back, so a row made from one shows its body at once (rowTemplateHere.ts).
   useEffect(() => {
-    if (!session || readOnly || !configuration) return;
+    if (!session || readOnly && !readersMakePages || !configuration) return;
     const read = () => readDatabaseTemplatesAhead(session, source.id, configuration.templates);
     read();
     window.addEventListener("focus", read);
     return () => window.removeEventListener("focus", read);
-  }, [configuration, readOnly, session, source.id]);
+  }, [configuration, readOnly, readersMakePages, session, source.id]);
 
   const snapshotIdentity = useMemo(
     () => graphSnapshotIdentity(
@@ -272,10 +274,10 @@ export function NativeDatabaseToolbarMount({
     filterSnapshot,
     templates, templatesRead: configuration !== null || away && "away",
     taskConfiguration: configuration?.taskFeatures ?? emptyTaskConfiguration,
-    writable: Boolean(session && service && tableAdapter && !readOnly),
+    writable: Boolean(session && service && tableAdapter && !readOnly), readersMakePages,
     templatePropertyCells,
   }), [activeView, away, blockId, configuration, contextIdentity, contextPageId, dataSourcesSurface?.databaseId, filterSnapshot,
-    menuViewToken, pageId, properties, readOnly, rows, service, session, snapshotIdentity, source, tableAdapter,
+    menuViewToken, pageId, properties, readOnly, readersMakePages, rows, service, session, snapshotIdentity, source, tableAdapter,
     templatePropertyCells, templates, views, workspaceId]);
   const currentSnapshot = useRef(snapshot);
   currentSnapshot.current = snapshot;
@@ -358,6 +360,9 @@ export function NativeDatabaseToolbarMount({
       // What the toolbar changes for everyone is a step of the page's ⌘Z (a property shown, all shown, a group);
       // its search stays the screen's (useDatabasePersonalQueries: viewAsSaved).
       async updateView(view, context) {
+        // Someone deleted it while its settings were open: what was typed there, saved as they go, doesn't make it again.
+        const { activeView, views: there } = currentSnapshot.current;
+        if (activeView.id !== view.id && !there.some(({ id }) => id === view.id)) return;
         await graphViewAdapter?.updateView(view, graphCurrent(context), true);
       },
       ...(turnsIntoDashboard ? {
@@ -412,6 +417,8 @@ export function NativeDatabaseToolbarMount({
         // no step of ⌘Z of its own, as the table's "+ 새 페이지".
         const placeNew = (row: GraphRow) => {
           const view = currentSnapshot.current.activeView;
+          // Its order is its editors' to write.
+          if (!currentSnapshot.current.writable) return;
           const place = view.type === "board" ? "last" : view.type === "table" || view.type === "list" || view.type === "gallery" ? "first" : null;
           // A sorted view puts it where its sorts say.
           if (!place || (Array.isArray(view.config.sorts) && view.config.sorts.length > 0)) return;
@@ -468,13 +475,14 @@ export function NativeDatabaseToolbarMount({
         return row;
       },
       async createTemplate(input, context) {
-        // A new template's statuses read as their default without keeping it.
+        // A new template's statuses read as their default without keeping it, but a sprint's, a future one's.
         // It shows and opens at once, its page read once the server has made
         // it.
-        const made: TemplateWire = { id: input.id, name: input.name, icon: "", title: "", properties: {}, isDefault: false,
+        const given = newTemplateProperties(properties);
+        const made: TemplateWire = { id: input.id, name: input.name, icon: "", title: "", properties: given, isDefault: false,
           position: input.position, templateAuthorityRevision: 0, deleted: false, updatedAt: new Date().toISOString() };
         const sent = sendTemplate(context, input.id, (shown) => shown.some(({ id }) => id === made.id) ? shown : [...shown, made],
-          () => ({ kind: "createTemplate", templateId: input.id, name: input.name, position: input.position, properties: {} }));
+          () => ({ kind: "createTemplate", templateId: input.id, name: input.name, position: input.position, properties: given }));
         holdTemplateUntilMade(input.id, sent, session?.user.id);
         await sent;
       },
@@ -531,7 +539,8 @@ export function NativeDatabaseToolbarMount({
       onCreateProperty={onCreateProperty} onSearchChange={onSearchChange} onOwnQueryChange={onOwnQueryChange}
       onResetOwnQuery={onResetOwnQuery} ownQuery={ownQuery}
       searchRelationDatabases={searchRelationDatabases} deletedProperties={deletedProperties}
-      session={session} commandsRef={commandsRef} blockId={blockId} onCopyViewLink={onCopyViewLink} formBarSlotRef={formBarSlotRef} viewControlsSlotRef={viewControlsSlotRef}
+      session={session} commandsRef={commandsRef} blockId={blockId} ownBlockId={contextPageId && contextPageId !== pageId ? undefined : blockId}
+      onCopyViewLink={onCopyViewLink} formBarSlotRef={formBarSlotRef} viewControlsSlotRef={viewControlsSlotRef}
       onEditLayout={() => requestPageLayoutBuilder({ pageId: source.pageId ?? pageId, dataSourceId: source.id })} />
   </ToolbarMountContexts>;
 }

@@ -345,6 +345,19 @@ export function enterCameLast(): boolean {
   return keyLast && keyDown !== null && fieldEnter(keyDown);
 }
 
+/** Whether the last thing done was done in this part: a press begun there, or Enter or Space put down on a control of it. */
+export function actedLastIn(part: Element): boolean {
+  if (!keyLast) return lastPressBeganOn([part]);
+  return keyDown !== null && (fieldEnter(keyDown) || keyDown.key === " ") && part.contains(keyFrom);
+}
+
+/** Whether the last thing done was a shortcut the app took (⌘K, ⌘⇧O), put down with the focus in this part. One that
+ *  presses a control (pressByShortcut) may open its window before the key itself is noted here. */
+export function shortcutLastIn(part: Element): boolean {
+  const taken = keyPressed !== null || keyDown !== null && (keyDown.metaKey || keyDown.ctrlKey) && keyDown.defaultPrevented;
+  return keyLast && taken && part.contains(keyFrom);
+}
+
 /** Whether the last thing done was a press, begun on one of these parts (a layer's shade). */
 export function lastPressBeganOn(parts: ReadonlyArray<Element | null | undefined>): boolean {
   const target = pressTarget;

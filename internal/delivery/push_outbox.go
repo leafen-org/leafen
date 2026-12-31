@@ -30,6 +30,8 @@ const (
 type PushQueue struct {
 	Store Store
 	Table string
+	// Data is a mail outbox's (MailQueue.Data).
+	Data string
 	// Operation names its sending in what the server records.
 	Operation string
 	// Service is the service whose pushes these are, as phone apps name it
@@ -53,8 +55,8 @@ type PushQueue struct {
 	// Unread, for a service whose notices wait to be read, is how many of
 	// the person's do now in the service, as its own screens badge them; the
 	// desktop apps add it to the count on their icon (desktop_unread.go). A
-	// service with several outboxes gives it on one. nil for one whose
-	// notices aren't read, as a share isn't.
+	// service with several outboxes gives it on one. nil for one with
+	// nothing that waits, to be read or to be answered.
 	Unread func(ctx context.Context, userID string) (int, error)
 	// Placeless is a mail outbox's (MailQueue.Placeless).
 	Placeless bool
@@ -160,6 +162,9 @@ func (outbox *PushOutbox) Turn(ctx context.Context, now time.Time) (Turn, error)
 	store := outbox.queue.Store
 	table := outbox.table()
 	if err := letGoOfTries(ctx, store, outbox.queue.Table, false); err != nil {
+		return Turn{Next: -1}, err
+	}
+	if err := outbox.server.letGoOfRestored(ctx, store, outbox.queue.Table, outbox.queue.Data, false, nil, now); err != nil {
 		return Turn{Next: -1}, err
 	}
 	if _, err := store.DB().NewQuery(`
@@ -375,7 +380,7 @@ func (outbox *PushOutbox) deliver(ctx context.Context, item Queued, now time.Tim
 		return write(func() error {
 			_, err := outbox.queue.Store.DB().NewQuery(`
 				UPDATE ` + outbox.table() + ` SET [[attempts]] = [[attempts]] + 1,
-					[[next_attempt_at]] = {:next}, [[updated_at]] = {:now}
+					[[next_attempt_at]] = {:next}, [[updated_at]] = MAX([[created_at]], {:now})
 				WHERE [[notification_id]] = {:id} AND [[status]] = 'pending'
 			`).WithContext(ctx).Bind(dbx.Params{
 				"id": item.ID, "now": now.UnixMilli(),
@@ -391,7 +396,7 @@ func (outbox *PushOutbox) deliver(ctx context.Context, item Queued, now time.Tim
 func (outbox *PushOutbox) settle(ctx context.Context, item Queued, status string, now time.Time) error {
 	_, err := outbox.queue.Store.DB().NewQuery(`
 		UPDATE ` + outbox.table() + `
-		SET [[status]] = {:status}, [[attempts]] = [[attempts]] + 1, [[settled_at]] = {:now}, [[updated_at]] = {:now}
+		SET [[status]] = {:status}, [[attempts]] = [[attempts]] + 1, [[settled_at]] = {:now}, [[updated_at]] = MAX([[created_at]], {:now})
 		WHERE [[notification_id]] = {:id} AND [[status]] = 'pending'
 	`).WithContext(ctx).Bind(dbx.Params{"id": item.ID, "status": status, "now": now.UnixMilli()}).Execute()
 	return err

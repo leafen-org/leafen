@@ -10,6 +10,7 @@ import { PAGES_PATH } from "./pagesEntrance";
 import { keepPlaceThroughLeave, putBackKeptPlace } from "./reloadKeepingPlace";
 import { listProfiles, LOCAL_PROFILE_ID, profileAddress, serverProfileId, validListKey } from "./profileRegistry";
 import { serverIdentity, serverOrigin } from "./serverOrigin";
+import { forgetStillSignedIn, noteStillSignedIn, tellStillSignedIn } from "./stillSignedIn";
 import { keepForTrip, takeFromTrip } from "./tripRecord";
 
 // Signing out of another server's account from a page a server serves.
@@ -26,7 +27,8 @@ import { keepForTrip, takeFromTrip } from "./tripRecord";
 // signed-out account listed. What it needs back from the trip waits under
 // the trip's state, which the way back carries (tripRecord.ts).
 // "모든 계정에서 로그아웃" visits each in turn, passes over one it cannot
-// reach, and signs out here last. The key still reads lists and nothing more
+// reach, and signs out here last; it then names those it left signed in, not
+// reached or kept there by the person (stillSignedIn.ts). The key still reads lists and nothing more
 //: it rides in the address's fragment and goes to no server but in
 // its own list's request.
 
@@ -42,11 +44,11 @@ export const SIGN_OUT_HERE_EVENT = "leafen:sign-out-here";
 
 /**
  * An account on another server to sign out of: `user`, or the one its group
- * shows. One `removed` (Settings' "제거") leaves this page's list even where
+ * shows, which a log out of all names by `name` where it stays signed in. One `removed` (Settings' "제거") leaves this page's list even where
  * that server isn't reached, as the app forgets a server it can't sign out
  * on; another is passed over then and stays listed.
  */
-export type SignOutTarget = { server: string; user?: string; removed?: boolean };
+export type SignOutTarget = { server: string; user?: string; name?: string; removed?: boolean };
 type Outgoing = {
   state: string; current?: SignOutTarget; kept?: LeftAccount; place?: Record<string, unknown> | null;
   queue: SignOutTarget[]; here: boolean; returnPath: string;
@@ -112,6 +114,7 @@ export function takeSignOutHere(): SignOutHereAsked | null {
  */
 export function startRemoteSignOut(targets: Array<string | SignOutTarget>, here: boolean): Promise<void> {
   const queue = targets.map((target) => typeof target === "string" ? { server: target } : target);
+  forgetStillSignedIn();
   return continueRemoteSignOut({ state: randomState(), queue, here, returnPath: `${window.location.pathname}${window.location.search}` });
 }
 
@@ -147,6 +150,7 @@ async function continueRemoteSignOut(pending: Outgoing): Promise<void> {
     }
     if (status < 200 || status >= 300) {
       if (next.removed) leaveAccountOn(next.server, next.user);
+      else if (next.name) noteStillSignedIn({ stays: [next.name] });
       continue;
     }
     const kept = leaveAccountOn(next.server, next.user);
@@ -162,6 +166,7 @@ async function continueRemoteSignOut(pending: Outgoing): Promise<void> {
     return;
   }
   if (pending.here) signOutHere();
+  else tellStillSignedIn();
 }
 
 function outgoingOf(value: Partial<Outgoing> | null): Outgoing | null {
@@ -195,7 +200,10 @@ export function absorbRemoteSignOutAddress(): void {
   }
   // Refused there, or kept by the person there, the account is still signed
   // in there: it comes back to the menu.
-  if (pending.current && query.get("error") && pending.kept?.server === pending.current.server) putBackAccountOn(pending.kept);
+  if (pending.current && query.get("error") && pending.kept?.server === pending.current.server) {
+    putBackAccountOn(pending.kept);
+    if (pending.here && pending.current.name) noteStillSignedIn({ stays: [pending.current.name] });
+  }
   putBackKeptPlace(pending.place);
   window.history.replaceState(null, "", pending.returnPath);
   void continueRemoteSignOut({ ...pending, current: undefined, kept: undefined, place: undefined });

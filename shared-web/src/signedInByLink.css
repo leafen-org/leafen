@@ -1,8 +1,8 @@
 /* The card saying whose account a device link signed this browser in to
-   (signedInByLink.ts): in the corner the early-access card stands in, with
-   its look as a service gives it (earlyAccess.css: surface, ink, line, layer,
-   offset and end). That card waits for this one to go, so one shows at a time,
-   and the new-version card stands over it, by the room it takes. */
+   (signedInByLink.ts), in the window's corner, with its look and place as a
+   service gives them there (--leafen-early-access-surface, -ink, -line, -layer,
+   -offset and -end). The new-version card stands over it, by the room it
+   takes. */
 
 .leafen-signed-in-card {
   position: fixed;
@@ -25,10 +25,6 @@
   font-size: 13px;
   line-height: 1.5;
   text-align: start;
-}
-
-body:has(> .leafen-signed-in-card) .leafen-early-access-card {
-  display: none;
 }
 
 .leafen-signed-in-said {

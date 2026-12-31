@@ -11,6 +11,7 @@ import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { NativePickerOption, useNativeAutocomplete } from "@/lib/nativeAutocomplete";
 import { INVITED_PERSON_STATUS } from "@/lib/organizationPeopleSearch";
 import { personLabel } from "@/lib/peopleDirectory";
+import { ownWords } from "@/lib/textDirection";
 import { scheduleOrganizationPeopleTypeahead } from "@/lib/typeaheadSearch";
 import type { OrganizationProfile } from "@/lib/types";
 import type { Session } from "@/types";
@@ -19,7 +20,8 @@ import styles from "./PageVerification.module.css";
 
 type Owners = PageVerification["owners"];
 
-const ownerName = (owner: Owners[number]) => owner.name || owner.email || personLabel(owner.userId);
+/** An owner of a verification as they are named, one whose account is gone too. */
+export const ownerName = (owner: Owners[number]) => owner.name || owner.email || personLabel(owner.userId, undefined, false);
 
 /**
  * The "인증됨" menu's "소유자" screen: the people picker a person property and a to-do's
@@ -123,7 +125,7 @@ export function PageVerificationOwners({ session, organizationId, workspaceId, p
               {({ labelProps }) => <>
                 <PersonAvatar className={sheet.personAvatar} userId={person.userId!} name={person.displayName ?? ""} size={20} />
                 <span className={sheet.peopleOptionText}>
-                  <span {...labelProps}>{person.displayName || person.email || person.userId}
+                  <span {...labelProps} {...ownWords()}>{person.displayName || person.email || person.userId}
                     {person.userId === me ? <SelfMark className={sheet.peopleOptionMe} text={t("propertyCell:youMark")} /> : null}</span>
                 </span>
               </>}

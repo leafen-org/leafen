@@ -27,7 +27,7 @@ import (
 // structure is only read here.
 func pageHistoryLaterBlocks(
 	app core.App, actorID, pageID string, target pageHistoryMaterializedState, restoreDatabases bool,
-	shape pageHistoryRestoreShape, documents *pageHistoryDocuments,
+	shape pageHistoryRestoreShape, documents *pageHistoryDocuments, by pageHistoryRestoreBy,
 ) ([]string, error) {
 	current, _, found, err := documents.read(app, ygoStructuralStream, pageID)
 	if err != nil || !found {
@@ -82,7 +82,7 @@ func pageHistoryLaterBlocks(
 			// full-page database goes to the trash.
 			if isChildPageBlock(id, entry) || entry.Type == graphBlockTypeChildDatabase {
 				if child, _ := entry.Content["childPageId"].(string); child != "" {
-					goes, err := laterPageHistorySubPageGoes(app, actorID, target, shape, child)
+					goes, err := laterPageHistorySubPageGoes(app, actorID, by, target, shape, child)
 					if err != nil {
 						return nil, err
 					}
@@ -94,7 +94,7 @@ func pageHistoryLaterBlocks(
 				}
 			}
 		case isChildPageBlock(id, entry):
-			goes, err := laterPageHistorySubPageGoes(app, actorID, target, shape, id)
+			goes, err := laterPageHistorySubPageGoes(app, actorID, by, target, shape, id)
 			if err != nil {
 				return nil, err
 			}
@@ -112,11 +112,20 @@ func pageHistoryLaterBlocks(
 }
 
 // laterPageHistorySubPageGoes reports whether a sub-page the version's blocks
-// don't hold goes to the trash: one made since that the person may put there.
+// don't hold goes to the trash: one made since that the person may put there
+// and that no other operation holds. The restore's answer says of the others
+// (pageHistorySubPagesStayed).
 func laterPageHistorySubPageGoes(
-	app core.App, actorID string, target pageHistoryMaterializedState, shape pageHistoryRestoreShape, pageID string,
+	app core.App, actorID string, by pageHistoryRestoreBy, target pageHistoryMaterializedState, shape pageHistoryRestoreShape, pageID string,
 ) (bool, error) {
 	if held, err := pageHistoryPageInWikiThen(app, target, shape.Then, pageID, shape.At); err != nil || held {
+		return false, err
+	}
+	page, err := app.FindRecordById(pagesCollection, pageID)
+	if err != nil {
+		return false, refusedUnlessStorage(nil, err)
+	}
+	if err := by.refusesHeldSubPage(app, actorID, page); err != nil {
 		return false, err
 	}
 	if _, err := authorizePageBody(app, actorID, pageID, permissionWorkspaceWrite); isPermissionDenied(err) {
@@ -124,7 +133,8 @@ func laterPageHistorySubPageGoes(
 	} else if err != nil {
 		return false, err
 	}
-	return true, nil
+	fenced, err := pageHistorySubPageFenced(app, page)
+	return !fenced && err == nil, err
 }
 
 // leavePageHistoryDatabasesAway takes out of the version's blocks the
@@ -228,7 +238,9 @@ func isPageHistoryDatabaseBlock(app core.App, id string, entry structuralBlockMe
 }
 
 // trashPageHistoryLaterSubPages puts the sub-pages a restore left out in the
-// trash, each as the person restoring would.
+// trash, each as the person restoring would. Those that couldn't go stayed on
+// the page (laterPageHistorySubPageGoes): one refused here would be on no page
+// and in no trash, so the restore is.
 func trashPageHistoryLaterSubPages(app core.App, actorID, requestID string, pageIDs []string) error {
 	for _, id := range pageIDs {
 		page, err := app.FindRecordById(pagesCollection, id)
@@ -242,8 +254,12 @@ func trashPageHistoryLaterSubPages(app core.App, actorID, requestID string, page
 			Title: page.GetString("title"), ParentID: page.GetString("parent_id"), InTrash: true,
 			MutationID: pageHistoryTrashedSubPageChange(requestID, id), BaseCursor: page.GetInt("cursor"),
 		})
-		if _, _, err := applyPageMetadata(app, actorID, id, input, pageMetadataRequestHash(id, input)); err != nil {
+		_, status, err := applyPageMetadata(app, actorID, id, input, pageMetadataRequestHash(id, input))
+		if err != nil {
 			return err
+		}
+		if status != pageMetadataApplied {
+			return errPageHistorySubPageHeld
 		}
 	}
 	return nil

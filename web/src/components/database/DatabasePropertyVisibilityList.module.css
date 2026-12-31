@@ -358,10 +358,6 @@
   color: var(--icon-primary);
 }
 
-:global([data-phone-settings]) .eye {
-  color: var(--icon-primary);
-}
-
 :global([data-phone-settings]) .eye svg {
   width: 16px;
   height: 16px;
@@ -445,8 +441,4 @@
 }
 :global([data-phone-settings] :is([data-group-settings], [data-sub-group-settings])) + .list .handle + .name {
   margin-inline-start: 0;
-}
-/* A hidden group's eye, shut, in the secondary icon grey. */
-:global([data-phone-settings] :is([data-group-settings], [data-sub-group-settings])) + .list .eye[aria-pressed="false"] {
-  color: var(--icon-secondary);
 }

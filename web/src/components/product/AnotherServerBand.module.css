@@ -1,0 +1,8 @@
+/* Over a screen that keeps no place for a band of its own (the account's, the
+   server's, the service chooser): along its bottom, its page scrolling behind. */
+.over {
+  position: fixed;
+  z-index: 40;
+  inset-inline: 0;
+  inset-block-end: 0;
+}

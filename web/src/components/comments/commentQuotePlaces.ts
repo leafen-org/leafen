@@ -67,9 +67,11 @@ export function commentTextPlaces(blockId: string, start: number, end: number, p
   ];
 }
 
-/** The blocks a thread's text lies in, its own first. */
+/** The blocks a thread's text lies in, its own first: a removal's, every block it takes or takes words from (page_suggestion_removals.go). */
 export function commentBlockIds(comment: { blockId?: string | null; body?: unknown }): string[] {
   if (!comment.blockId) return [];
   const others = commentQuotePlacesOf(comment.body).quoteBlocks?.map((block) => block.blockId) ?? [];
-  return [...new Set([comment.blockId, ...others])];
+  const suggestion = (comment.body as { suggestion?: { removed?: unknown; struck?: unknown } } | null | undefined)?.suggestion;
+  const taken = [suggestion?.removed, suggestion?.struck].flatMap((ids) => Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : []);
+  return [...new Set([comment.blockId, ...others, ...taken])];
 }

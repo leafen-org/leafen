@@ -86,8 +86,8 @@ func notionNameAsRead(app core.App, identity notionOAuthBearerIdentity, title st
 	closed := notionIdentityCloses(app, identity)
 	var words strings.Builder
 	for _, span := range spans {
-		read := searchMentionWords(closed, span.Mention, span.PageID, span.DatabaseID, span.Text)
-		if searchMentionReach(closed, span.Mention, span.PageID, span.DatabaseID) == mentionOpens {
+		read := searchMentionWords(closed, span)
+		if reach := spanMentionReach(closed, span); reach.opens() {
 			name, there := "", false
 			switch span.Mention {
 			case "page":
@@ -96,7 +96,7 @@ func notionNameAsRead(app core.App, identity notionOAuthBearerIdentity, title st
 				name, there, _ = databaseContainerTitle(app, span.DatabaseID) // dropped read: words only; unread, the mention keeps its words
 			}
 			if there && name != "" {
-				read = name
+				read = reach.said(name, false)
 			}
 		}
 		words.WriteString(read)

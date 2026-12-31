@@ -5,9 +5,11 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/router"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
@@ -41,14 +43,39 @@ const (
 // nativeMutationIDField is the field, as every contract and handler names it.
 const nativeMutationIDField = "mutationId"
 
+// nativeMadeMutationIDKey holds the one made for a request.
+const nativeMadeMutationIDKey = "leafenMadeMutationID"
+
 // nativeBodyMadeMutationID is the mutationId the server gives a request's
 // body where the body leaves it out: a new one for a route whose body takes
 // one, "" for any other.
-func nativeBodyMadeMutationID(request *http.Request) string {
-	if !nativeBodyTakesMutationID(request) {
+func nativeBodyMadeMutationID(event *core.RequestEvent) string {
+	if !nativeBodyTakesMutationID(event.Request) {
 		return ""
 	}
-	return nativeMadeMutationIDPrefix + security.RandomStringWithAlphabet(nativeMadeMutationIDLength, nativeMadeMutationIDAlphabet)
+	made := nativeMadeMutationIDPrefix + security.RandomStringWithAlphabet(nativeMadeMutationIDLength, nativeMadeMutationIDAlphabet)
+	event.Set(nativeMadeMutationIDKey, made)
+	return made
+}
+
+// nativeBodyAsSent is a request's body as its caller sent it, without the
+// mutationId made for it: what says whether two calls are one, as a person's
+// yes to a call is passed on with the same call sent again. One made is new
+// each time, so by the body with it no call was the same as the one asked
+// about. One the caller gave is theirs, and stays.
+func nativeBodyAsSent(event *core.RequestEvent, body []byte) []byte {
+	made, _ := event.Get(nativeMadeMutationIDKey).(string)
+	if made == "" {
+		return body
+	}
+	field, trimmed := `"`+nativeMutationIDField+`":"`+made+`"`, bytes.TrimRight(body, " \t\r\n")
+	for _, added := range []string{"," + field + "}", field + "}"} {
+		if sent, found := bytes.CutSuffix(trimmed, []byte(added)); found {
+			return append(slices.Clone(sent), '}')
+		}
+	}
+	// An empty one the caller sent, filled where it stood.
+	return bytes.Replace(body, []byte(`"`+made+`"`), []byte(`""`), 1)
 }
 
 // nativeBodyTakesMutationID is whether the route a request matched takes a
@@ -94,13 +121,14 @@ func nativeOperationInputsMutationIDOptional(inputs map[string]nativeOperationIn
 // (2026-11-27: a row's values sent with no body were told "mutationId is a
 // new id of yours"). One sent as another kind of body than JSON is left as
 // it came.
-func nativeEmptyBodyMadeMutationID(request *http.Request) {
+func nativeEmptyBodyMadeMutationID(event *core.RequestEvent) {
+	request := event.Request
 	if kind := request.Header.Get("Content-Type"); kind != "" {
 		if media, _, err := mime.ParseMediaType(kind); err != nil || media != "application/json" {
 			return
 		}
 	}
-	made := nativeBodyMadeMutationID(request)
+	made := nativeBodyMadeMutationID(event)
 	if made == "" {
 		return
 	}

@@ -1,9 +1,10 @@
-// What stands over a sheet's cells — a chart, a shape, a text box, a picture that is more than the picture —, drawn: each
-// is made a slide of its own size and drawn by what draws a deck's (light-deck.js), which a workbook with none of them
-// loads nothing of. A sheet's drawing says them as a deck's slide does, but where each stands (light-sheet-drawing.js).
+// What stands over a sheet's cells — a chart, a shape, a text box, a picture that is more than the picture —, drawn, and
+// a document's charts and shapes (light-doc-charts.js): each is made a slide of its own size and drawn by what draws a deck's
+// (light-deck.js), which a file with none of them loads nothing of. A sheet's drawing says them as a deck's slide does,
+// but where each stands (light-sheet-drawing.js).
 import { deckOfParts } from "./light-deck.js";
 import { script } from "./light-ready.js";
-import { chartOfCells, standInFrame } from "./light-sheet-chart.js";
+import { standInFrame } from "./light-sheet-chart.js";
 import { childOf, partBytes, relationsOf, xmlOf } from "./light-sheet-parts.js";
 
 const EMU = 9525;
@@ -13,10 +14,10 @@ const opened = `xmlns:a="${MAIN}" xmlns:p="${DECK}" xmlns:r="${RELATIONS}"`;
 const colors = "bg1=\"lt1\" tx1=\"dk1\" bg2=\"lt2\" tx2=\"dk2\" accent1=\"accent1\" accent2=\"accent2\" accent3=\"accent3\" accent4=\"accent4\" accent5=\"accent5\" accent6=\"accent6\" hlink=\"hlink\" folHlink=\"folHlink\"";
 const relationship = (id, kind, target, outside) => `<Relationship Id="${id}" Type="${RELATIONS}/${kind}" Target="${target.replace(/&/gu, "&amp;").replace(/"/gu, "&quot;").replace(/</gu, "&lt;")}"${outside ? " TargetMode=\"External\"" : ""}/>`;
 const relationships = (each) => `<Relationships xmlns="${SCHEMAS}package/2006/relationships">${each.join("")}</Relationships>`;
-/** Where a workbook's part stands in the deck. */
-const inDeck = (path) => path.replace(/^xl\//u, "ppt/");
+/** Where a workbook's part, or a document's, stands in the deck. */
+const inDeck = (path) => path.replace(/^(?:xl|word)\//u, "ppt/");
 
-/** A deck of one slide with nothing on it, in the workbook's theme. */
+/** A deck of one slide with nothing on it, in the file's theme. */
 function bareDeck(theme) {
   const tree = "<p:cSld><p:spTree/></p:cSld>";
   return {
@@ -58,20 +59,21 @@ function asSlide(element, wide, tall) {
 }
 
 /**
- * What draws the things of a sheet's drawing (the part at `path`): given one's element and size, its drawing —
- * { element, ready, dispose }. `chart` is what chartOfCells asks of the page.
+ * What draws the things of a sheet's drawing, or a document's (the part at `path`): given one's element and size, its
+ * drawing — { element, ready, dispose, charts }. `said` gives a chart's part, its root element, as it is to be drawn, in text.
+ * `pictures` has addresses of the pictures, by their paths in the deck, that stay good once the drawing is disposed of.
  */
-export function pieceDrawer(XLSX, book, path, chart) {
+export function pieceDrawer(book, path, said) {
   const relations = relationsOf(book, path);
-  const theme = textOf(book, Object.keys(book.files ?? {}).find((name) => /^xl\/theme\/theme[^/]*\.xml$/iu.test(name)));
-  const said = relationships([relationship("leafenLayout", "slideLayout", "../slideLayouts/slideLayout1.xml"),
+  const theme = textOf(book, Object.keys(book.files ?? {}).find((name) => /^(?:xl|word)\/theme\/theme[^/]*\.xml$/iu.test(name)));
+  const rels = relationships([relationship("leafenLayout", "slideLayout", "../slideLayouts/slideLayout1.xml"),
     ...[...relations].map(([id, { kind, path: part, to }]) => relationship(id, kind, to ?? `/${inDeck(part)}`, to !== undefined))]);
-  return async (element, wide, tall) => {
+  return async (element, wide, tall, pictures) => {
     await script("jszip-3.10.2/jszip.min.js");
     const parts = bareDeck(theme);
     let charted = null;
     parts.slides.set("ppt/slides/slide1.xml", asSlide(element, wide, tall));
-    parts.slideRels.set("ppt/slides/_rels/slide1.xml.rels", said);
+    parts.slideRels.set("ppt/slides/_rels/slide1.xml.rels", rels);
     const names = new Set([...element.getElementsByTagName("*")].flatMap((one) => [...one.attributes].filter(({ namespaceURI }) => namespaceURI === RELATIONS).map(({ value }) => value)));
     for (const id of names) {
       const { kind, path: part } = relations.get(id) ?? {};
@@ -80,7 +82,7 @@ export function pieceDrawer(XLSX, book, path, chart) {
         const root = xmlOf(book, part);
         if (!root) throw new Error("the chart can't be read");
         charted = root;
-        parts.charts.set(inDeck(part), chartOfCells(XLSX, book, root, chart));
+        parts.charts.set(inDeck(part), said(root));
         for (const [, { kind: of, path: beside }] of relationsOf(book, part)) {
           const [to, words] = [{ chartStyle: parts.chartStyles, chartColorStyle: parts.chartColors, themeOverride: parts.themeOverrides }[of], beside && textOf(book, beside)];
           if (to && words) to.set(inDeck(beside), words);
@@ -88,12 +90,12 @@ export function pieceDrawer(XLSX, book, path, chart) {
         }
         const beside = part.replace(/([^/]+)$/u, "_rels/$1.rels");
         const words = textOf(book, beside);
-        if (words) parts.chartRels.set(inDeck(beside), words.replace(/Target="\/xl\//gu, "Target=\"/ppt/"));
+        if (words) parts.chartRels.set(inDeck(beside), words.replace(/Target="\/(?:xl|word)\//gu, "Target=\"/ppt/"));
       } else if (/^diagram/u.test(kind ?? "") && part) parts.diagramDrawings.set(inDeck(part), textOf(book, part) ?? "");
     }
     // A diagram's drawing is named by the sheet's drawing, not by the diagram.
     if (parts.diagramDrawings.size) for (const [, { kind, path: part }] of relations) if (kind === "diagramDrawing") parts.diagramDrawings.set(inDeck(part), textOf(book, part) ?? "");
-    const drawing = (await deckOfParts(parts))(0, wide, tall);
+    const drawing = (await deckOfParts(parts))(0, wide, tall, pictures);
     Object.assign(drawing.element.style, { overflow: "visible", background: "none" });
     if (charted) drawing.ready = drawing.ready.then(() => drawing.charts.forEach((one) => standInFrame(one, charted, wide, tall)));
     return drawing;

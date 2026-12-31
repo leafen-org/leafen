@@ -23,7 +23,9 @@ const NAMED = 5;
  * one for another app that isn't there, isn't open to them or is stopped is
  * settled in Server admin › Apps, which its button opens. One to use an app
  * names everyone who asked, whom "허용" gives it to and no one else; one for
- * a part of the app that is off says what it opens, as its install does.
+ * a part of the app that is off says what it opens, as its install does, and
+ * what the app could then send out of the server. One that asks people who use
+ * the app again says how many.
  */
 export function InboxGuestAsk({ askId, asks, readerId, unread, onMarkRead }: {
   askId: string;
@@ -70,6 +72,8 @@ export function InboxGuestAsk({ askId, asks, readerId, unread, onMarkRead }: {
         </span>
       ) : null}
       {ask.opens?.length ? <div className={styles.requestOpens} data-guest-ask-opens><Suspense><PlatformAskOpens lines={ask.opens} /></Suspense></div> : null}
+      {ask.sends ? <div className={styles.requestOpens} data-guest-ask-sends><strong>{ask.sends}</strong></div> : null}
+      {ask.asksAgain && !blocked ? <div className={styles.requestOpens} data-platform-asks-again={ask.asksAgain}>{t("rows.guestAskAgain", { count: ask.asksAgain })}</div> : null}
       <div className={styles.accessActions} aria-busy={asks.busy === askId || undefined}>
         {ask.manage ? (
           <button type="button" className={styles.accessAction} data-tone="outlined" data-guest-ask-manage

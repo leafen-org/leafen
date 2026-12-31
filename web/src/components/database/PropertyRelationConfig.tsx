@@ -2,7 +2,7 @@
 
 import type { PageIconSource } from "@/components/page/PageIcon";
 import { SwitchInput } from "@/components/Switch";
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { DbProperty } from "@/lib/types";
 import { ArrowUpRightIcon, LinkedViewIcon } from "@/icons/leafen";
@@ -18,6 +18,7 @@ import type {
 import styles from "./databaseSheet";
 import { sprintManagedProperty } from "./databaseSprintContext";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { useTypedOver } from "../../../../shared-web/src/typedOver";
 
 /**
  * Relation config: the related database, chosen when the relation is made and shown
@@ -51,13 +52,9 @@ export function PropertyRelationConfig({
     ? targetProps.find((item) => item.id === linkedId)
     : undefined;
 
-  const [reciprocalName, setReciprocalName] = useState(reciprocal?.name ?? "");
   // While its name is typed the field keeps the words typed, the related
   // property the first of them made coming meanwhile.
-  const typingName = useRef(false);
-  useEffect(() => {
-    if (!typingName.current) setReciprocalName(reciprocal?.name ?? "");
-  }, [reciprocal?.id, reciprocal?.name]);
+  const [reciprocalName, setReciprocalName, reciprocalNameGiven] = useTypedOver(reciprocal?.name ?? "", undefined, () => { commitReciprocalName(); });
 
   // Load the target schema so the reciprocal property name renders when the
   // related database has not been opened yet.
@@ -87,6 +84,7 @@ export function PropertyRelationConfig({
       setReciprocalName(reciprocal?.name ?? "");
       return;
     }
+    reciprocalNameGiven();
     void ops.setRelationTwoWay(operationContext, prop.id, true, trimmed);
   }
 
@@ -99,9 +97,9 @@ export function PropertyRelationConfig({
   // and the target's row a table with an arrow either way.
   const pairLabel = t(self ? "propertyTypeConfig:twoWayRelation" : "propertyTypeConfig:twoWayRelationSetting");
   const pairIcon = self ? <ArrowUpRightIcon size="small" /> : <ArrowsExpandHorizontal size="small" />;
-  // While the database it reaches is in the trash it keeps its pair as it is, its row dimmed with no "›";
-  // "관계형 대상" names it still.
-  const pairLocked = !self && targetOption?.inTrash === true;
+  // While the database it reaches is in the trash, or doesn't open to its reader, it keeps its pair as it is, its row
+  // dimmed with no "›"; "관계형 대상" names one in the trash still.
+  const pairLocked = !self && (!targetOption || targetOption.inTrash === true);
   const pairTip = t(self ? "propertyTypeConfig:relatedPropertyTip" : "propertyTypeConfig:twoWayRelationTip");
   return (
     <div className={styles.propertyHeaderFieldset}>
@@ -155,12 +153,12 @@ export function PropertyRelationConfig({
             placeholder={databaseOptions.find(option => option.value === prop.databaseId)?.label}
             value={reciprocalName}
             aria-label={t("propertyTypeConfig:relatedPropertyName")}
-            onFocus={(e) => { typingName.current = true; e.currentTarget.select(); }}
+            onFocus={(e) => e.currentTarget.select()}
             onChange={(e) => {
               setReciprocalName(e.target.value);
               if (!twoWay && e.target.value.trim()) void ops.setRelationTwoWay(operationContext, prop.id, true, e.target.value);
             }}
-            onBlur={() => { typingName.current = false; commitReciprocalName(); }}
+            onBlur={commitReciprocalName}
             onKeyDown={(e) => {
               if (imeComposing(e)) return;
               if (fieldEnter(e)) {

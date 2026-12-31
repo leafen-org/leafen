@@ -1,10 +1,11 @@
 import { PeopleSearchFailed } from "@/components/people/PeopleSearchFailed";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
+import { LocalAddressHint } from "@/components/product/LocalAddressHint";
 import { usePrincipalSearch, withPrincipalsFound } from "@/components/people/usePrincipalSearch";
 import { useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { LinkIcon, X, XMarkIcon } from "@/icons/leafen";
+import { LinkIcon, RoundCloseIcon, XMarkIcon } from "@/icons/leafen";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { useProductToast } from "@/lib/productToast";
 import { createTeamspaceApi } from "@/teamspaceApi";
@@ -81,7 +82,7 @@ export function TeamspaceInviteDialog({ controller, skippable = false, onClose }
         data-just-made={skippable ? "true" : undefined}>
         {skippable ? (
           <button type="button" className={`${dialogStyles.close} ${styles.inviteClose}`} aria-label={t("inviteDialog.close")} disabled={busy} onClick={onClose}>
-            <X size="small" aria-hidden="true" />
+            <RoundCloseIcon size="small" aria-hidden="true" />
           </button>
         ) : null}
         <h2 id={titleId} className={styles.inviteTitle}>
@@ -93,7 +94,7 @@ export function TeamspaceInviteDialog({ controller, skippable = false, onClose }
           <span className={styles.inviteEntries}>
           {/* A chip's × leaves the focus with no field, the next key going nowhere. */}
           <span className={styles.chips}>{chosen.map((item) => <span key={keyOf(item)} className={styles.chip} data-teamspace-invite-chip>
-            <span>{item.label}</span>
+            <span {...ownWords()}>{item.label}</span>
             <button type="button" aria-label={t("inviteDialog.removeChip", { name: item.label })} disabled={busy} data-focus-leaves
               onClick={() => setChosen((current) => current.filter((other) => keyOf(other) !== keyOf(item)))}>
               <XMarkIcon size="small" aria-hidden="true" /></button>
@@ -126,7 +127,7 @@ export function TeamspaceInviteDialog({ controller, skippable = false, onClose }
             {option.principalType === "user"
               ? <PersonAvatar className={styles.avatar} userId={option.principalId} name={option.label} size={26} />
               : <span className={styles.avatar} aria-hidden="true">{nameInitial(option.label)}</span>}
-            <span>{option.label}</span>
+            <span {...ownWords()}>{option.label}</span>
           </div>) : past.waiting || past.search.failed ? null : controller.managementRead ? <div className={styles.empty}>{t("inviteDialog.noMatch")}</div>
             // Who may be chosen comes from the members' read: its failure, not "no match", with a way to read again.
             : controller.readFailed ? <ReadFailed message={controller.readFailed} onRetry={controller.readManagementAgain} /> : null}
@@ -147,6 +148,7 @@ export function TeamspaceInviteDialog({ controller, skippable = false, onClose }
             ? <button type="button" className={styles.skip} disabled={busy} onClick={onClose}>{t("inviteDialog.skip")}</button>
             : <button type="button" className={styles.invite} disabled={!chosen.length || busy} onClick={() => void invite()}>{t("inviteDialog.invite")}</button>}
         </div>
+        {inviteLink.address ? <LocalAddressHint session={controller.session} address={inviteLink.address} className={styles.addressHint} onLeave={onClose} /> : null}
         {controller.error && controller.error !== controller.readFailed ? <p className={styles.error} role="alert">{controller.error}</p> : null}
       </div>
     </div>,

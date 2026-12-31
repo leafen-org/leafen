@@ -116,6 +116,11 @@ func mcpPageConnectionHeld(namer *mcpActionNamer, id string, values [][2]string)
 	if err != nil {
 		return "", false
 	}
+	// A share names an integration by any of its IDs (sharePageWithConnection).
+	// dropped read: names in the approval's words only; unread, the connection goes unnamed
+	if named, found, err := loadShareableConnection(namer.app, authorization.Workspace.WorkspaceID, id); err == nil && found {
+		id = named.GrantID
+	}
 	for _, connection := range listed.NotionConnections {
 		if connection.GrantID == id {
 			name := meant.OneLine(connection.Name, mcpHeldNameMost)

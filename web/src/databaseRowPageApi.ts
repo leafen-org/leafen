@@ -32,7 +32,7 @@ function rowPagePath(template: string, rowId: string) {
 export function readDatabaseRowPage(
   session: Session,
   rowId: string,
-  options: { cursor?: string; limit?: number; signal?: AbortSignal; firstBlock?: boolean; preview?: boolean } = {},
+  options: { cursor?: string; limit?: number; signal?: AbortSignal; firstBlock?: boolean; preview?: boolean; underMove?: boolean } = {},
 ) {
   const parameters = new URLSearchParams({
     limit: String(options.limit ?? databaseRowPageBounds.bodyPageSize),
@@ -43,6 +43,8 @@ export function readDatabaseRowPage(
   // stands inside them (cardPreviewOfPage).
   if (options.firstBlock) parameters.set("body", "first");
   else if (options.preview) parameters.set("body", "preview");
+  // As it stands while blocks of its database's page are on their way (lib/blocksMoving.ts).
+  if (options.underMove) parameters.set("under", "moving");
   return request<DatabaseRowPageSnapshot>(
     `${rowPagePath(databaseRowPageOperations.read.path, rowId)}?${parameters}`,
     { method: databaseRowPageOperations.read.method, signal: options.signal },

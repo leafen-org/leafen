@@ -17,7 +17,7 @@
   "columns": {
     "name": "Nom",
     "creator": "Créé par",
-    "source": "Source",
+    "source": "Emplacement",
     "edited": "Modifié le",
     "visited": "Dernière visite",
     "created": "Création",

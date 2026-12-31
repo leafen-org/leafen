@@ -195,6 +195,12 @@
   "sortCheckedToUnchecked": "Ordina spuntati → non spuntati",
   "propertyAccess": "Accesso alla proprietà",
   "propertyAccessRestricted": "Accesso limitato",
+  "propertyGivesAccess": {
+    "edit": "Chiunque sia indicato in {{property}} può modificare la pagina in cui è indicato.",
+    "comment": "Chiunque sia indicato in {{property}} può visualizzare e commentare la pagina in cui è indicato.",
+    "view": "Chiunque sia indicato in {{property}} può visualizzare la pagina in cui è indicato.",
+    "waits": "Alcune persone già indicate stanno ancora aspettando che un proprietario dello spazio di lavoro apra loro le rispettive pagine."
+  },
   "propertyNoAccess": "Nessun accesso",
   "typeTips": {
     "rich_text": "Testo che puoi formattare. Adatto a riepiloghi, note e descrizioni.",

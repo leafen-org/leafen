@@ -134,11 +134,12 @@ export function AutomationTargetDatabasePicker({ number, value, warnEmpty = fals
   const fromRun = (words: string) => (thisPage && (!words.trim() || thisPageLabel.toLowerCase().includes(words.trim().toLowerCase())))
     || addedPagesShown(steps?.pages ?? [], words, t("messageNames.addedPage"));
   const own = thisPage?.chosen || Boolean(steps?.chosen);
-  const unavailable = !own && Boolean(value) && !local && target === null;
+  // One the server says isn't theirs to change, though the page shows it: a relation reaches it and they read it.
+  const unavailable = !own && Boolean(value) && target === null;
   const label = thisPage?.chosen ? thisPageLabel : !value ? t("chooseDataSource")
-    : local ? pageNames.title({ title: local.title, kind: "database" })
-      : target ? pageNames.title({ title: target.title, kind: "database" })
-        : unavailable ? t("automationTargetUnavailable") : "…";
+    : unavailable ? t("automationTargetUnavailable")
+      : local ? pageNames.title({ title: local.title, kind: "database" })
+        : target ? pageNames.title({ title: target.title, kind: "database" }) : "…";
   const invalid = (warnEmpty && !value) || unavailable;
   const close = () => { setOpen(false); setQuery(""); setShownCount(SHOWN_AT_FIRST); setSearched(false); setFound([]); setFoundFor(""); setLit(0); };
   // "없음" waits for the answer to the words typed now, which may find more than the names already shown.

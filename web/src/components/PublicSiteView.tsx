@@ -6,6 +6,7 @@ import { errorReportUrl, type ErrorReportClass } from "@/lib/errorReport";
 import { sharedPageHref, siteNavigationToken } from "@/lib/navigation";
 import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { usePageNames } from "@/lib/pageNames";
+import { readPageBodyLead } from "@/components/page/pageBodyLead";
 import { PageTitleText } from "@/components/page/TitleWithCustomEmoji";
 import { publicContentPageWindow } from "@/lib/publicContentDocument";
 import { createPublicSiteContentService } from "@/lib/publicContentService";
@@ -25,6 +26,8 @@ import { Search } from "./icons";
 import { PublicContentPage } from "./page/PublicContentPage";
 import { PublicNotFound } from "./PublicNotFound";
 import { PublicSiteActions } from "./PublicSiteActions";
+import { useTakeAt } from "./take/takeRead";
+import { PublicSitePath } from "./PublicSitePath";
 import { PublicSiteSearch } from "./PublicSiteSearch";
 import { SharedPageLoading } from "./SharedPageLoading";
 import styles from "./PublicSiteView.module.css";
@@ -61,8 +64,11 @@ export function PublicSiteView({
   const { draft, pick } = useSitePreviewDraft(previewing);
   const service = useMemo(() => createPublicSiteContentService(slug), [slug]);
   const { state, page, reload } = usePublicContentDocument(service, requestedPageId);
+  // "가져오기" where the page shown may be taken to another Leafen.
+  const take = useTakeAt(embedded || previewing ? "" : page?.page.id ?? "");
   const [searchOpen, setSearchOpen] = useState(false);
   const menuToggleRef = useRef<HTMLButtonElement>(null);
+  const siteRef = useRef<HTMLElement>(null);
   const rootSiteNotFound = !slug && state.status === "error"
     && state.failure.phase === "initial" && state.failure.kind === "not-found";
 
@@ -169,6 +175,9 @@ export function PublicSiteView({
   const rootSummary = state.document.pages.find((candidate) => candidate.id === state.document.rootPageId);
   const siteTitleShown = page.page.id === state.document.rootPageId && site.title.trim() === page.page.title.trim() ? shownTitle
     : rootSummary && site.title.trim() === rootSummary.title.trim() ? <PageTitleText page={rootSummary} /> : siteTitle;
+  const firstPiece = { page: page.page.id === state.document.rootPageId ? page.page : rootSummary, name: siteTitleShown };
+  const shownPiece = activePageSummary ? { page: page.page, name: shownTitle } : firstPiece;
+  const pathShown = site.showBreadcrumbs && page.page.id !== state.document.rootPageId;
 
   const pageAddress = (pageId: string) => {
     const params = new URLSearchParams();
@@ -183,6 +192,7 @@ export function PublicSiteView({
   return (
     <PublicFileUrlContext.Provider value={siteFiles}>
     <section
+      ref={siteRef}
       className={styles.site}
       data-site-theme={site.theme}
       data-theme={site.theme === "system" ? undefined : site.theme}
@@ -195,17 +205,8 @@ export function PublicSiteView({
         {/* One 44px row, the page's
             path (or its title) on the left, the page shortcuts as plain links
             before the icons on the right. */}
-        {site.showBreadcrumbs && page.page.id !== state.document.rootPageId ? (
-          <div className={styles.crumbs} aria-label={t("publicSiteView:breadcrumbs")}>
-            <button type="button" onClick={() => openPage(state.document.rootPageId)}><span lang={titlesLanguage}>{siteTitleShown}</span></button>
-            <span aria-hidden="true">/</span>
-            <span lang={titlesLanguage}>{activePageSummary ? shownTitle : null}</span>
-          </div>
-        ) : (
-          <button type="button" className={styles.identity} onClick={() => openPage(state.document.rootPageId)}>
-            <span lang={titlesLanguage}>{page.page.id === state.document.rootPageId ? siteTitleShown : activePageSummary ? shownTitle : siteTitleShown}</span>
-          </button>
-        )}
+        <PublicSitePath label={t("publicSiteView:breadcrumbs")} language={titlesLanguage} onOpenFirst={() => openPage(state.document.rootPageId)}
+          {...(pathShown ? { first: firstPiece, shown: shownPiece } : { first: page.page.id === state.document.rootPageId ? firstPiece : shownPiece })} />
         <nav className={styles.navigation} aria-label={t("publicSiteView:navigation")}>
           {navigationPages.map((candidate) => (
             <button
@@ -227,9 +228,11 @@ export function PublicSiteView({
             </button>
           )}
           <PublicSiteActions title={pageNames.title(activePageSummary) || siteTitle} titleNamed={activePageSummary}
+            pictured={{ page: page.page, lead: () => readPageBodyLead(siteRef.current), pages: state.document.pages }}
             share={site.showShare}
             // A database published alone is copied alone, at the page holding it, as its rows are as any page under a site.
             duplicate={site.allowDuplicate && slug ? { slug, pageId: page.page.id } : undefined}
+            take={take}
             navigation={navigationPages.map((candidate) => ({
               id: candidate.id, label: pageNames.title(candidate), named: candidate, active: candidate.id === page.page.id,
             }))}
@@ -243,21 +246,20 @@ export function PublicSiteView({
           currentPageId={page.page.id} workspaceId={page.page.workspaceId} search={searchSite} read={readPage}
           href={pageAddress} onOpen={openPage} onStale={reload} onClose={() => setSearchOpen(false)} />
       ) : null}
-      <main className={styles.content}>
-        <PublicPageHrefContext.Provider value={pageLinkHref}>
-          <PublicPageSourceContext.Provider value={pageSource}>
-            <PublicContentPage
-              document={page}
-              sharedToken={navigationToken}
-              publicSiteSlug={site.slug}
-              faviconHref={site.faviconUrl}
-              unbranded={!site.showBranding}
-              hideTopBar
-              pages={state.document.pages}
-            />
-          </PublicPageSourceContext.Provider>
-        </PublicPageHrefContext.Provider>
-      </main>
+      <PublicPageHrefContext.Provider value={pageLinkHref}>
+        <PublicPageSourceContext.Provider value={pageSource}>
+          <PublicContentPage
+            document={page}
+            sharedToken={navigationToken}
+            publicSiteSlug={site.slug}
+            faviconHref={site.faviconUrl}
+            unbranded={!site.showBranding}
+            hideTopBar
+            pages={state.document.pages}
+            areaClass={styles.content}
+          />
+        </PublicPageSourceContext.Provider>
+      </PublicPageHrefContext.Provider>
       {site.showBranding && !embedded && <footer className={styles.branding} data-site-frame>{t("publicSiteView:madeWithLeafen")}</footer>}
     </section>
     </PublicFileUrlContext.Provider>

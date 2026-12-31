@@ -6,6 +6,7 @@ import { takeDomSelection } from "@/lib/tiptapDomSelection";
 import { takeTypedOver } from "./menuInputCaret";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
 import { textLongPress } from "./textLongPress";
+import { linesGoBeforeLetter } from "../../../../shared-web/src/appleLetterOverLines";
 
 type DomObserver = { handleDOMChange: (...change: unknown[]) => void; flush: () => void; pendingRecords: () => MutationRecord[] };
 
@@ -82,6 +83,8 @@ function domReadKeepsWidgets() {
     },
     filterTransaction: (tr) => !reading || !tr.docChanged || Boolean(tr.getMeta("appendedTransaction")) || !takesWidgetOut(tr),
     props: { handleDOMEvents: {
+      // An iPhone's keyboard goes on with the letter it is told the browser took: the engine's own handler is left out.
+      keypress: (view, event) => view.state.selection instanceof TextSelection && typesOverLines(view) && linesGoBeforeLetter(view, event),
       beforeinput: (view, event) => {
         const text = typedText(view, event);
         // A caret's typing is the browser's: only text over what is chosen is looked at. Words the
@@ -245,14 +248,24 @@ function keepsSelection(view: EditorView, records: readonly MutationRecord[]) {
   chosen.setBaseAndExtent(anchor.node, anchor.offset, head.node, head.offset);
 }
 
-// prosemirror-view's look back at a focus: this long after the focus event it
-// puts its own selection back if the browser's is not the one it last heard.
-const engineFocusLookBack = 20;
+// How long after the editor takes the focus it looks back at its selection, as prosemirror-view does.
+const focusLookBack = 20;
+const caretMovingKeys = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]);
+// ⌃A, ⌃E, ⌃F, ⌃B, ⌃N and ⌃P move it too in every text on a Mac.
+const movesCaret = (event: KeyboardEvent) => caretMovingKeys.has(event.key) || event.ctrlKey && /^[abefnp]$/iu.test(event.key);
+type FocusingView = {
+  focused: boolean;
+  domObserver: { stop(): void; start(): void; currentSelection: { eq(range: unknown): boolean } };
+  domSelectionRange(): unknown;
+};
 
 /**
- * What a press chose stays chosen through the engine's look back at a focus.
- * Typed keys hold that timer back (input goes first), and the engine hears of
- * a press's selection only at its selectionchange, which came after it: a
+ * What a press or a key chose stays chosen through the look back at a focus.
+ * A moment after it takes the focus the engine puts its own selection back if
+ * the browser's is not the one it last heard, as a browser may start at the
+ * text's first letter then. Typed keys hold that timer back (input goes
+ * first), and the engine hears of a selection only at its selectionchange,
+ * which came after it: a
  * press made meanwhile lost its choice — words double-pressed at once after
  * typing into a new page that its start panel's Escape had focused went back
  * to the caret at the line's end, and no toolbar came (2026-11-21:
@@ -261,10 +274,18 @@ const engineFocusLookBack = 20;
  * taken in as the press is released, and the engine then finds it its own.
  * A press that gives the focus, and any press after the look back, is read as
  * before.
+ *
+ * A key after the press that gave the focus moves the selection as well, held
+ * back the same: ⇧→ right after a press on words while a block was chosen
+ * went back to what the key before it had chosen. After such a key the look
+ * back takes in the selection the key left, in place of putting its own back.
+ * It is ours whole for that, not a timer beside the engine's, between which a
+ * key still came.
  */
-function pressSelectionKept() {
-  // Focuses whose look back may not have run yet.
+function choiceKeptAtFocus() {
+  // Focuses whose look back has not run yet.
   let lookingBack = 0;
+  let keyed = false;
   return new Plugin({ props: { handleDOMEvents: {
     mousedown: (view) => {
       if (lookingBack) view.dom.ownerDocument.addEventListener("mouseup", () => {
@@ -272,11 +293,25 @@ function pressSelectionKept() {
       }, { capture: true, once: true });
       return false;
     },
-    focus: () => {
+    keydown: (_view, event) => {
+      if (lookingBack && movesCaret(event)) keyed = true;
+      return false;
+    },
+    // The engine's own handler, which runs after this, leaves an editor that has taken the focus as it is.
+    focus: (view) => {
+      const taking = view as unknown as FocusingView;
+      if (taking.focused) return false;
+      taking.domObserver.stop();
+      view.dom.classList.add("ProseMirror-focused");
+      taking.domObserver.start();
+      taking.focused = true;
       lookingBack += 1;
-      // Set just before the engine's own look back, this is due first; the
-      // one it sets is due after the engine's, and ends the watch.
-      setTimeout(() => setTimeout(() => { lookingBack -= 1; }), engineFocusLookBack);
+      keyed = false;
+      setTimeout(() => {
+        lookingBack -= 1;
+        if (view.isDestroyed || !view.hasFocus() || taking.domObserver.currentSelection.eq(taking.domSelectionRange())) return;
+        if (keyed) takeDomSelection(view); else view.focus();
+      }, focusLookBack);
       return false;
     },
   } } });
@@ -284,5 +319,5 @@ function pressSelectionKept() {
 
 export const NativeTiptapDomRead = Extension.create({
   name: "nativeDomRead",
-  addProseMirrorPlugins: () => [domReadKeepsWidgets(), pressSelectionKept(), textLongPress()],
+  addProseMirrorPlugins: () => [domReadKeepsWidgets(), choiceKeptAtFocus(), textLongPress()],
 });

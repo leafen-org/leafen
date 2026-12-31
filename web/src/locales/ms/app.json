@@ -60,12 +60,17 @@
     "textNoAddress": "Data pelayan ini telah dipindahkan ke pelayan lain. Perubahan yang dibuat di sini tidak disimpan. Buka Leafen di alamat pelayan yang mengambil alih data tersebut.",
     "open": "Buka pelayan baharu",
     "paused": "Pelayan ini tidak dapat menghubungi lokasi sandarannya sekarang, dan pelayan siap sedianya mungkin mengambil alih, jadi ia tidak menerima perubahan sehingga ia dapat menghubunginya semula.",
+    "handingOver": "Pelayan ini sedang beralih kepada pelayan siap sedianya sekarang, jadi ia tidak menerima perubahan.",
     "standby": "Ini ialah pelayan siap sedia: ia mengikut pelayan lain dan tidak menerima sebarang perubahan sendiri, kerana datanya, termasuk akaun dan pentadbir, diganti apabila ia mengambil alih.",
     "standbyOf": "Ini ialah pelayan siap sedia bagi {{address}}: ia tidak menerima sebarang perubahan sendiri, kerana datanya, termasuk akaun dan pentadbir, digantikan dengan data pelayan itu apabila ia mengambil alih.",
     "openPrimary": "Buka pelayan utama",
     "tookOver": "Pelayan ini tidak bertindak balas, dan pelayan siap sedianya, {{address}}, telah mengambil alih.",
     "openPair": "Teruskan di sana",
+    "another": "Pelayan Leafen lain kini berada di alamat ini. Log masuk anda dan apa-apa yang belum disimpan kekal pada peranti ini, dan semuanya akan diteruskan secara automatik apabila pelayan anda kembali.",
+    "anotherGo": "Guna pelayan ini",
     "workspace": "Ruang kerja ini telah dipindahkan ke pelayan lain dan tidak lagi menerima perubahan di sini.",
+    "workspaceAt": "Ruang kerja ini telah berpindah ke pelayan lain ({{address}}) dan tidak lagi menerima perubahan di sini.",
+    "startScreen": "{{workspaces}} telah berpindah ke pelayan lain ({{address}}).",
     "workspaceSending": "Ruang kerja ini sedang dipindahkan ke pelayan lain dan tidak menerima perubahan di sini."
   },
   "properAddress": {
@@ -110,6 +115,7 @@
     "formHome": "Buat masa ini, pelayan ini hanya dibuka pada rangkaiannya sendiri (pejabat atau rumah yang sama). Walaupun anda menghantar pautan, tiada orang di luarnya dapat membuka borang ini.",
     "appLoopback": "Buat masa ini, pelayan ini hanya dibuka pada komputer yang menjalankan Leafen. Walaupun ada pautan, tiada orang lain dapat membuka aplikasi ini.",
     "appHome": "Buat masa ini, pelayan ini hanya dibuka pada rangkaian yang sama (pejabat atau rumah anda). Walaupun ada pautan, tiada orang di luarnya dapat membuka aplikasi ini.",
+    "devicesFirst": "Telefon dan komputer lain boleh membuka pelayan ini setelah akses luar dihidupkan.",
     "askAdministrator": "Minta pentadbir pelayan menghidupkan akses luar.",
     "turnOn": "Hidupkan akses luar",
     "keepAddress": "Tetapkan alamat yang kekal"

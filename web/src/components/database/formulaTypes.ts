@@ -155,6 +155,8 @@ class FormulaTypeChecker {
     private readonly nameType: FormulaNameType = () => "unknown",
     /** Checks a saved formula as it is worked out, a text property in arithmetic left to each page (formulaFaults.ts). */
     private readonly saved = false,
+    /** Given each value it reads with its type, where the names around it are known (formulaTypeWithin). */
+    private readonly saw?: (node: FormulaNode, checked: Checked) => void,
   ) {}
 
   private named(name: string): Checked {
@@ -175,6 +177,12 @@ class FormulaTypeChecker {
   }
 
   check(node: FormulaNode): Checked {
+    const checked = this.typed(node);
+    this.saw?.(node, checked);
+    return checked;
+  }
+
+  private typed(node: FormulaNode): Checked {
     switch (node.kind) {
       case "number":
         return { type: "number" };
@@ -291,7 +299,7 @@ class FormulaTypeChecker {
       const [reference] = args;
       if (reference?.kind !== "string" || this.lostAt !== undefined) return { type: "unknown" };
       const found = this.propertyType(reference.value);
-      if (found === null) this.lostAt = reference.start ?? 0;
+      if (found === null) this.lose(reference);
       return shape(found);
     }
     // A pattern written in the formula that repeats a repetition is named
@@ -322,10 +330,15 @@ class FormulaTypeChecker {
     if (!notPage) this.sources.set(reference.start ?? 0, pages.source!);
     const found = this.propertyType(reference.value, notPage ? undefined : pages.source);
     if (found === null) {
-      this.lostAt = reference.start ?? 0;
+      this.lose(reference);
       this.problems.push({ kind: "property", name: reference.value, ...place });
     } else if (notPage || target.type === "array") this.problems.push({ kind: "nonBlock", ...place });
     return notPage || target.type === "array" ? { type: "unknown" } : shape(found);
+  }
+
+  // The first property it names that isn't there ends its looking up others, but where only a value's type is asked.
+  private lose(reference: FormulaNode) {
+    if (!this.saw) this.lostAt = reference.start ?? 0;
   }
 
   // Whether a value fits what a function takes: sum() and its kin a list of
@@ -454,4 +467,29 @@ export function formulaValueTypeOf(
   const { type, item, mixed, source } = new FormulaTypeChecker(propertyType, nameType).check(tree);
   const items = item?.type;
   return { type, ...(items && items !== "undefined" ? { items } : {}), ...(item ? { item } : {}), ...(mixed ? { mixed } : {}), ...(source ? { source } : {}) };
+}
+
+/**
+ * The type of the value from `start` to the end of a formula being written,
+ * read with the names its place gives — current and index in a function for
+ * each item, the innermost's over the others', and let's —, however deep in
+ * other functions it stands and with those still open: what current is of in
+ * prop("Rel").map(current.prop("Rel2").filter(year(current. Undefined where
+ * no value stands there.
+ */
+export function formulaTypeWithin(
+  expression: string, start: number, propertyType: FormulaPropertyType, nameType?: FormulaNameType,
+): FormulaShape | undefined {
+  let tree: FormulaNode;
+  try {
+    tree = parseFormulaTokensRecovering(tokenizeFormula(expression), expression.length).node;
+  } catch {
+    return undefined;
+  }
+  let found: FormulaShape | undefined;
+  // The last of those there is the whole of it, with the methods written on it.
+  new FormulaTypeChecker(propertyType, nameType, false, (node, checked) => {
+    if (node.start === start && node.end === expression.length) found = checked;
+  }).check(tree);
+  return found;
 }

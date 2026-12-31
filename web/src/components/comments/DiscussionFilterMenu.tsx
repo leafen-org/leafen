@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FilterIcon, SharePeopleIcon } from "@/icons/leafen";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetRow } from "@/components/shell/PhoneSheet";
-import { EVERY_DISCUSSION, filterChanged, type DiscussionFilter, type DiscussionPerson } from "./discussionListModel";
+import { type DiscussionFilter, type DiscussionPerson } from "./discussionListModel";
 import styles from "./PageDiscussions.module.css";
 import menuStyles from "./DiscussionFilterMenu.module.css";
 import { useOverlayLayer } from "@/lib/overlayLayer";
@@ -14,8 +14,9 @@ type Flag = Exclude<keyof DiscussionFilter, "people">;
 
 /**
  * "All discussions"' filter: 유형 (comments,
- * suggestions), 상태 (open — unread and read — and resolved) and 사람, the
- * people who wrote in the discussions; none picked shows everyone's.
+ * suggestions), 상태 (open — unread and read — and resolved) and 사람:
+ * everyone, ticked while no one is picked and clearing who is, over the
+ * people who wrote in the discussions.
  */
 export function DiscussionFilterMenu({ filter, people, onChange }: {
   filter: DiscussionFilter;
@@ -26,10 +27,6 @@ export function DiscussionFilterMenu({ filter, people, onChange }: {
   const { t } = useTranslation("commentsPanel");
   const [open, setOpen] = useState(false);
   const host = useRef<HTMLSpanElement>(null);
-  // The filter shows as on (blue) while resolved discussions show or it was
-  // changed.
-  const filtered = filter.resolved || filterChanged(filter, EVERY_DISCUSSION);
-
   const menuRef = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const { zIndex, onKeyDown } = useOverlayLayer(open, { kind: "menu", ref: menuRef, onEscape: () => setOpen(false),
@@ -50,7 +47,8 @@ export function DiscussionFilterMenu({ filter, people, onChange }: {
   return (
     <span ref={host} className={styles.menuHost}>
       <button ref={button} type="button" className={styles.iconButton} aria-haspopup="dialog" aria-expanded={open}
-        aria-label={t("discussions.filter")} title={t("discussions.filter")} data-filtered={filtered || undefined}
+        // Blue whatever it lets through: as it starts, changed and with all of it on alike.
+        aria-label={t("discussions.filter")} title={t("discussions.filter")} data-filtered="true"
         data-discussion-filter-button onClick={() => setOpen((current) => !current)}>
         <FilterIcon size="regular" aria-hidden="true" />
       </button>
@@ -77,6 +75,12 @@ export function DiscussionFilterMenu({ filter, people, onChange }: {
           {people.length > 0 ? (
             <div className={menuStyles.group} role="group" aria-label={t("discussions.people")}>
               <div className={menuStyles.label} aria-hidden="true">{t("discussions.people")}</div>
+              <label className={menuStyles.item}>
+                <input type="checkbox" checked={filter.people.length === 0} data-discussion-filter-everyone=""
+                  onChange={() => onChange({ ...filter, people: [] })} />
+                <span className={menuStyles.everyone}><SharePeopleIcon size="regular" aria-hidden="true" /></span>
+                <span>{t("discussions.everyone")}</span>
+              </label>
               {people.map((person) => (
                 <label key={person.id} className={menuStyles.item}>
                   <input type="checkbox" checked={filter.people.includes(person.id)} data-discussion-filter-person={person.id}

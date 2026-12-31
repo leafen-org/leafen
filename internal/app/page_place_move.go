@@ -103,6 +103,11 @@ func movePageTreeToPlace(app core.App, actorID, ownerID, workspaceID, pageID str
 	if err != nil {
 		return err
 	}
+	if actorID != "" {
+		if err := refuseOpeningAgain(app, ownerID, workspaceID, pageID, kept, from, place); err != nil {
+			return err
+		}
+	}
 	params, err := pageTreeParams(ownerID, workspaceID, []string{pageID}, kept)
 	if err != nil {
 		return err
@@ -139,6 +144,9 @@ func pageTeamspaceRolesLeftSQL(tree string) string {
 // private pages, and its unlink from a parent it no longer has; a share
 // dialog open on it reads the page again.
 func unsharePrivatePage(app core.App, workspaceID, pageID, actorID string, now time.Time) error {
+	if err := auditPageMadePrivate(app, workspaceID, pageID, actorID, now); err != nil {
+		return err
+	}
 	if _, err := app.DB().NewQuery(`
 		DELETE FROM {{leafen_page_share_unlinks}} WHERE [[workspace_id]] = {:workspaceId} AND [[page_id]] = {:pageId}
 	`).Bind(dbx.Params{"workspaceId": workspaceID, "pageId": pageID}).Execute(); err != nil {

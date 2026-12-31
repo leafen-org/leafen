@@ -60,12 +60,17 @@
     "textNoAddress": "This server’s data moved to another server. Changes made here aren’t kept. Open Leafen at the address of the server that took the data over.",
     "open": "Open the new server",
     "paused": "This server can’t reach its backup location right now, and its standby may take over, so it isn’t accepting changes until it can.",
+    "handingOver": "This server is switching to its standby right now, so it isn’t accepting changes.",
     "standby": "This is a standby server: it follows another server and takes no changes of its own, as its data, accounts and administrators included, is replaced when it takes over.",
     "standbyOf": "This is the standby server of {{address}}: it takes no changes of its own, as its data, accounts and administrators included, is replaced by that server’s when it takes over.",
     "openPrimary": "Open the primary",
     "tookOver": "This server isn’t responding, and its standby server {{address}} has taken over.",
     "openPair": "Continue there",
+    "another": "Another Leafen server is at this address now. Your login and anything not saved yet stay on this device, and everything continues automatically once your server is back.",
+    "anotherGo": "Use this server",
     "workspace": "This workspace moved to another server and no longer accepts changes here.",
+    "workspaceAt": "This workspace moved to another server ({{address}}) and no longer accepts changes here.",
+    "startScreen": "{{workspaces}} moved to another server ({{address}}).",
     "workspaceSending": "This workspace is moving to another server and isn’t accepting changes here."
   },
   "properAddress": {
@@ -110,6 +115,7 @@
     "formHome": "For now, this server opens only on its own network (the same office or home). Even if you send the link, no one outside it can open this form.",
     "appLoopback": "This server only opens on the computer Leafen runs on for now. Even with a link, no one else can open this app.",
     "appHome": "This server only opens on the same network (your office or home) for now. Even with a link, no one outside can open this app.",
+    "devicesFirst": "Phones and other computers can open this server once outside access is on.",
     "askAdministrator": "Ask the server’s administrator to turn on outside access.",
     "turnOn": "Turn on outside access",
     "keepAddress": "Set an address that stays"

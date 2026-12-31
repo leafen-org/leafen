@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/google/uuid"
@@ -43,6 +44,7 @@ func applyNotionFile(
 		if len(caption) > 0 {
 			empty["caption"] = caption
 		}
+		maps.Copy(empty, metadata.Settings)
 		content, err = json.Marshal(empty)
 	} else if metadata.ExternalURL != "" {
 		value := map[string]any{"url": metadata.ExternalURL, "caption": caption}
@@ -65,6 +67,9 @@ func applyNotionFile(
 	if err == nil && !omitted && !metadata.Empty {
 		// Its size as Notion keeps it, when the reading came first (notion_migration_formats_media.go).
 		content, err = notionMigrationMediaContent(app, payload.MigrationID, source.SourceID, blockType, content)
+		if err == nil {
+			content, err = metadata.asMade(blockType).drawn(content)
+		}
 	}
 	if err != nil {
 		return false, false, false, err

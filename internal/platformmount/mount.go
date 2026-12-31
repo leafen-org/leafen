@@ -118,7 +118,7 @@ func signApp(program Program, args []string, stdout io.Writer) error {
 	if len(packages) != 1 || keyFile == "" || out == "" {
 		return errors.New("usage: " + signUsage(program))
 	}
-	pack, err := os.ReadFile(packages[0])
+	pack, err := readPackage(packages[0])
 	if err != nil {
 		return err
 	}
@@ -181,7 +181,7 @@ func Make() (Service, bool) {
 	// Each app's own file joins the server's data files wherever the data folder is known.
 	datafiles.Discover(platform.Discover)
 	return Service{Name: platform.Name, Title: "Apps", Prefix: platform.Prefix, Routes: service.Routes,
-		AppPasswordPaths: []AppPasswordPath{{Path: platform.EndpointsPrefix, Name: "App endpoints"}},
+		AppPasswordPaths: []AppPasswordPath{{Path: platform.EndpointsPrefix, Name: "App endpoints", Wanted: service.TakesAppPasswords}},
 		Methods:          slices.DeleteFunc(slices.Clone(outbound.EndpointMethods), func(method string) bool { return slices.Contains(browserMethods, method) }),
 		OpenToAnyone:     service.OpenToAnyone,
 		ShortAddress:     service.ShortAddress,
@@ -189,7 +189,7 @@ func Make() (Service, bool) {
 		FrameRoutes:      platform.FrameRoutes,
 		BodyLimits:       platform.BodyLimits,
 		BuildFiles:       platform.BuildFiles, Guest: service.Guest,
-		Answers: service.Answers, Changes: service.Changes, AgentAsks: service.AgentAsks, AppQuestion: service.AgentQuestion,
+		Answers: service.Answers, Changes: service.Changes, AgentAsks: service.AgentAsks, AgentNames: service.AgentNames, AgentSends: service.AgentSends, AppQuestion: service.AgentQuestion,
 		ToolGroups: service.AgentTools(), Delivery: service.UseDelivery, Departure: service.Departure(), AppsInstalled: service.AppsInstalled, OpenToCompany: service.OpenToCompany,
 		UpdateApp: service.UpdateApp, UpdateWaits: service.UpdateWaits, ServerSet: service.ServerSet, AppNames: service.AppNames, AppOutgrown: service.Outgrown, AppPictures: service.PicturesOutside,
 		AppsReported: service.AppsReported, AppSlugs: service.AppSlugs,
@@ -203,7 +203,7 @@ func Make() (Service, bool) {
 		},
 		UsesApp: service.UsesApp, ManagesApp: service.ManagesApp, HandedApps: service.HandedApps, AboutApp: service.AboutApp, TakesFiles: service.TakesFiles,
 		UseDrive: func(drive AppDrive) { service.UseDrive(driveOf(drive)) },
-		Shutdown: service.Shutdown,
+		Shutdown: service.Shutdown, StoreTaken: service.StoreTaken,
 		Lines: func(ctx context.Context, userID string) []Line {
 			lines := []Line{}
 			for _, line := range service.Lines(ctx, userID) {
@@ -225,6 +225,7 @@ func Make() (Service, bool) {
 			}
 			return apps
 		},
+		BringIn: service.BringIn(),
 		DriveApps: func(ctx context.Context, userID string, all bool) ([]DriveApp, error) {
 			found, err := service.DriveApps(ctx, userID, all)
 			apps := []DriveApp{}

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -15,7 +16,7 @@ import (
 // question it puts to its person.
 
 // rowsGoing counts them for the page's databases, or one alone, told to
-// whoever may restore the version.
+// whoever may restore the version: those they may change, the others staying.
 func (version pageHistoryVersionHeld) rowsGoing(app core.App, readerID, databaseID string) (int, error) {
 	if _, err := authorizePageBody(app, readerID, version.PageID, permissionWorkspaceWrite); isPermissionDenied(err) {
 		return 0, nil
@@ -37,13 +38,22 @@ func (version pageHistoryVersionHeld) rowsGoing(app core.App, readerID, database
 		if err != nil {
 			return 0, err
 		}
+		access, err := loadDatabaseRowAccess(app, readerID, []string{sourceID})
+		if err != nil {
+			return 0, err
+		}
+		staying, err := json.Marshal(access.unchangeable())
+		if err != nil {
+			return 0, err
+		}
 		count := 0
 		if err := app.DB().NewQuery(`
 			SELECT COUNT(*) FROM {{leafen_database_rows}} AS [[row]]
 			WHERE ` + databaseSourceRowsSQL("[[row]]", "{:sourceId}") + ` AND [[row]].[[page_id]] = {:pageId}
 				AND ` + databaseRowNotTrashedSQL("[[row]].[[id]]") + `
 				AND (NOT ` + pageHistoryRowMadeThenSQL("[[row]]") + ` OR ` + databaseRowAwayAtSQL("[[row]].[[id]]") + `)
-		`).Bind(held.params(dbx.Params{"sourceId": sourceID, "pageId": version.PageID})).Row(&count); err != nil {
+				AND [[row]].[[id]] NOT IN (SELECT [[value]] FROM json_each({:staying}))
+		`).Bind(held.params(dbx.Params{"sourceId": sourceID, "pageId": version.PageID, "staying": string(staying)})).Row(&count); err != nil {
 			return 0, err
 		}
 		going += count

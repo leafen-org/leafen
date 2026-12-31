@@ -14,9 +14,10 @@ import (
 // a rule's shares sent as those stayed for good where no rule was, for no
 // one to take back by the rule. The old server says of each row a rule names
 // someone on whether it is open to them by it. One that isn't — they left,
-// or the workspace's owner has yet to choose about them (people_rule_waits.go)
-// — isn't there either, whoever they are matched to. What the owner has yet
-// to choose about those who left goes too, to be asked there.
+// or the workspace's owner has yet to choose about them (people_rule_waits.go,
+// page_rules_put_back.go) — isn't there either, whoever they are matched to.
+// What the owner has yet to choose about those who left, or are named on rows
+// closed to them, goes too, to be asked there.
 
 // workspaceMovePageRule is a database's page rule.
 type workspaceMovePageRule struct {
@@ -28,8 +29,10 @@ type workspaceMovePageRule struct {
 
 // workspaceMoveRuleShare is a row a rule names someone on, by the ID the
 // workspace names them by: open to them by the rule, or Closed, a role then
-// saying the owner has yet to choose whether it opens to them so. ByHand is a
-// row someone shared with them, which their share opens as it says.
+// saying the owner has yet to choose whether it opens to them so. One that is
+// both opens by a rule no wider than that says (page_rules_put_back.go).
+// ByHand is a row someone shared with them, which their share opens as it
+// says.
 type workspaceMoveRuleShare struct {
 	PageID   string `db:"page_id" json:"pageId"`
 	PersonID string `db:"principal_id" json:"personId"`
@@ -100,14 +103,17 @@ func writeWorkspaceMoveRules(app core.App, workspaceID string, write func(worksp
 
 // workspaceMoveLeft is what the workspace's owner has yet to choose about
 // those who left it: whom rows are open to still, and by which role each row
-// an update closed had been.
+// an update closed had been, or a rule it put back would open one.
 type workspaceMoveLeft struct {
 	open   map[string]storedLeftMember
 	closed map[databasePageRuleGrant]string
+	// putBack are the rows a rule an update put back is held at, chosen about
+	// or not: what a rule gives there already is said beside it.
+	putBack map[databasePageRuleGrant]bool
 }
 
 func workspaceMoveLeftPeople(app core.App, workspaceID string) (workspaceMoveLeft, error) {
-	left := workspaceMoveLeft{open: map[string]storedLeftMember{}, closed: map[databasePageRuleGrant]string{}}
+	left := workspaceMoveLeft{open: map[string]storedLeftMember{}, closed: map[databasePageRuleGrant]string{}, putBack: map[databasePageRuleGrant]bool{}}
 	people, err := loadLeftMembersAsked(app, workspaceID)
 	if err != nil {
 		return left, err
@@ -127,7 +133,14 @@ func workspaceMoveLeftPeople(app core.App, workspaceID string) (workspaceMoveLef
 	for _, closing := range closed {
 		left.closed[databasePageRuleGrant{PageID: closing.PageID, PrincipalID: closing.PersonID}] = closing.Role
 	}
-	return left, nil
+	putBack, err := rowsRulesPutBackAsk(app, workspaceID, "", "")
+	for _, row := range putBack {
+		key := databasePageRuleGrant{PageID: row.PageID, PrincipalID: row.PersonID}
+		if left.putBack[key] = true; row.KeptAt == 0 {
+			left.closed[key] = row.Role
+		}
+	}
+	return left, err
 }
 
 func writeWorkspaceMoveRuleShares(
@@ -160,6 +173,12 @@ func writeWorkspaceMoveRuleShares(
 		closed[key] = workspaceMoveRuleShare{Role: left.closed[key], ByHand: byHand}
 	}); err != nil {
 		return err
+	}
+	// One that opens by a narrower rule goes as both, no wider there either.
+	for key := range wanted {
+		if open[key] && left.putBack[key] {
+			closed[key] = workspaceMoveRuleShare{Role: left.closed[key]}
+		}
 	}
 	if len(waiting.people)+len(waiting.makers) > 0 {
 		// Whoever waits is named there by another ID yet, and by who they are

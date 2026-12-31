@@ -25,6 +25,7 @@ const LEFT_OUT = {
   readout: [
     'serverConsole:backup.lastFile', 'serverConsole:backup.keptFile', 'serverConsole:schedule.followsPrimary', 'serverConsole:schedule.kept',
     'serverConsole:schedule.lastAttempt', 'serverConsole:schedule.lastSuccess', 'serverConsole:schedule.next', 'serverConsole:schedule.openedTitle',
+    'serverConsole:report.takeLinks', // Drawn only while there are such files.
     'serverConsole:report.files', 'serverConsole:report.sessions', 'serverConsole:report.users', 'serverConsole:report.workspaces',
     'serverConsole:updates.available', 'serverConsole:standby.versionPair', 'serverConsole:standby.olderUntil', 'serverConsole:apps.usage.endpointPublic',
     // What a held commercial license file says (AdministratorCommercialLicense.tsx).
@@ -32,6 +33,7 @@ const LEFT_OUT = {
     'serverConsole:license.seats', 'serverConsole:license.support',
     'workspaceAnalytics:viewsCount', 'workspaceSettingsDialog:usageExpiredRow', 'workspaceSettingsDialog:groupsEmptyTitle', 'workspaceSettingsDialog:groupsNoMatchTitle',
     'workspaceSettingsDialog:move.movedPeopleTitle', 'workspaceSettingsDialog:move.movedPublicTitle',
+    'workspaceSettingsDialog:move.movedFormsTitle',
     // A finished move's report, shown on the new server until it is put away.
     'serverConsole:serverMove.movedInTitle',
     // The backup made before the last reset, shown while it is kept (ServerResetSection.tsx).
@@ -64,6 +66,10 @@ const LEFT_OUT = {
     'workspaceSettingsDialog:agents.thisComputer', 'workspaceSettingsDialog:agents.otherComputer', 'workspaceSettingsDialog:agents.phoneSendTitle',
     'workspaceSettingsDialog:personalAccessTokenExpiryLabel', 'workspaceSettingsDialog:developerTools.mcpTokenName',
     'workspaceSettingsDialog:agents.openPage',
+    // The backups' password being chosen or typed, under the rows found (BackupProtection.tsx, PersonSteps.tsx).
+    'serverConsole:protection.newPassword', 'serverConsole:protection.confirmPassword', 'serverConsole:protection.openLabel',
+    // A code this server made for another, shown once made (ServerMoveSetting.tsx, StandbySetting.tsx).
+    'serverConsole:serverMove.inCodeLabel', 'serverConsole:standby.codeLabel',
   ],
   // A box of an app's review, there while the app is being installed; after that its own window has the switch.
   appReview: ['serverConsole:apps.credentials.enabled'],

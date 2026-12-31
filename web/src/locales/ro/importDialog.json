@@ -52,7 +52,7 @@
     "items": [
       "Deschide app.notion.com/developers/connections („Developer connections” în instrumentele pentru dezvoltatori ale Notion) și conectează-te la Notion dacă ți se cere. Doar un proprietar al acelui spațiu de lucru Notion poate crea o conexiune (în planurile Business și Enterprise, proprietarii pot permite asta și membrilor), așa că, dacă nu ești proprietar, roagă un proprietar să o creeze.",
       "Dacă lista are deja o conexiune pe care ai creat-o pentru Leafen înainte, deschide-o în loc să creezi una nouă (una pe care nu o mai folosești poate fi ștearsă din „Danger zone” de pe pagina ei). Altfel, fă clic pe „New connection”, tastează un nume precum Leafen în „Connection name”, asigură-te că „Development workspace” este spațiul de lucru pe care îl muți (nu mai poate fi schimbat mai târziu), păstrează „API token” la „Authentication method”, lasă „Token expiration” pe „No expiration” și fă clic pe „Create connection”. Un token care expiră oprește mai târziu „Reimportă modificările”. Crearea unei conexiuni înseamnă că accepți termenii pentru dezvoltatori ai Notion.",
-      "Pe pagina conexiunii, deschide „Content access” și fă clic pe „Edit access”. În fereastra care se deschide, paginile sunt grupate (spațiile tale de echipă, paginile partajate cu tine, paginile tale private): deschide fiecare grup, bifează paginile de la nivel superior pe care vrei să le muți și fă clic pe „Save”. Paginile aflate sub ele sunt incluse automat.",
+      "Pe pagina conexiunii, deschide „Content access” și fă clic pe „Edit access”. În fereastra care se deschide, paginile sunt grupate (spațiile tale de echipă, paginile partajate cu tine, paginile tale private): deschide fiecare grup, bifează paginile de la nivel superior pe care vrei să le muți și fă clic pe „Save”. Paginile aflate sub ele sunt incluse automat. O pagină care a fost scoasă separat din această conexiune nu este inclusă; dacă este un rând al unei baze de date, Notion nu semnalează acest lucru, iar Leafen s-ar putea să nu îți poată spune că lipsește.",
       "Înapoi în „Configuration”, bifează „Read content” și „Read comments” la „Capabilities” (fără „Read comments” nu vor veni comentarii). Leafen doar citește, așa că „Update content”, „Insert content” și „Insert comments” pot rămâne dezactivate. La „User capabilities”, alege „Read user information including email addresses” (astfel încât persoanele din Notion să corespundă membrilor din Leafen după e-mail și să poată fi invitate). Apoi copiază tokenul (ntn_…) cu butonul de copiere de lângă „API token”. Dacă sub token apare „Expires …”, setează mai întâi „New token expiration” pe „No expiration” și creează un token nou cu butonul de reîmprospătare de lângă el."
     ],
     "token": "Apoi pune tokenul în câmpul „Token API Notion” de mai jos."
@@ -151,6 +151,9 @@
     "someFailed_one": "{{failed}} din {{total}} nu s-a importat.",
     "someFailed_few": "{{failed}} din {{total}} nu s-au importat.",
     "someFailed_other": "{{failed}} din {{total}} nu s-au importat.",
+    "someIn_one": "{{count}} fișier importat.",
+    "someIn_few": "{{count}} fișiere importate.",
+    "someIn_other": "{{count}} de fișiere importate.",
     "unfinished": "Importul „{{names}}” nu s-a terminat — {{imported}} din {{total}} importate. Alege din nou aceleași fișiere pentru același loc pentru a importa restul de {{remaining}}.",
     "unfinishedSending": "Importul „{{names}}” nu s-a terminat — trimiterea s-a oprit la {{imported}} din {{total}}, așa că încă nu s-a importat nimic. Alege din nou aceleași fișiere pentru același loc pentru a trimite restul de {{remaining}} și a le importa.",
     "endedShort": "{{imported}} din {{total}} importate. Alege din nou aceleași fișiere pentru același loc pentru a importa restul de {{remaining}}.",
@@ -158,6 +161,10 @@
     "title_few": "{{count}} fișiere de importat",
     "title_other": "{{count}} de fișiere de importat",
     "lossNote": "Fiecare fișier devine o pagină proprie (un CSV, o bază de date proprie), iar un ZIP își păstrează folderele ca pagini. Formatarea, linkurile, tabelele și imaginile sunt păstrate; culorile, comentariile și aspectul paginii nu sunt.",
+    "reading": "Se citesc fișierele…",
+    "nothingInZip": "Acest ZIP nu are fișiere de importat.",
+    "noPages": "Niciunul dintre aceste fișiere nu poate deveni pagină, așa că nu s-a importat nimic.",
+    "pdfOnItsOwn": "Ca să faci o pagină dintr-un PDF, scoate-l din ZIP și importă-l separat.",
     "start": "Importă toate",
     "pending": "În așteptare",
     "converting": "Se convertește",
@@ -291,6 +298,9 @@
       "database_template_one": "{{count}} șablon de bază de date — {{why}}",
       "database_template_few": "{{count}} șabloane de baze de date — {{why}}",
       "database_template_other": "{{count}} de șabloane de baze de date — {{why}}",
+      "row_one": "{{count}} rând — {{why}}",
+      "row_few": "{{count}} rânduri — {{why}}",
+      "row_other": "{{count}} de rânduri — {{why}}",
       "what": {
         "page": "Pagină",
         "page_or_database": "Pagină sau bază de date",
@@ -299,6 +309,7 @@
         "synced_block": "Bloc sincronizat",
         "page_link": "Link către pagină",
         "database_template": "Șablon de bază de date",
+        "row": "Rând",
         "block": "Bloc"
       },
       "why": {
@@ -332,13 +343,14 @@
         "database_unavailable": "o bază de date pe care Notion nu a furnizat-o sau a cărei sursă nu a fost primită",
         "linked_source_outside": "arată o bază de date pe care acest import nu a inclus-o — importă cu acea bază de date inclusă și va veni și ea",
         "linked_source_outside_named": "arată „{{source}}”, o bază de date pe care acest import nu a inclus-o — importă cu acea bază de date inclusă și va veni și ea",
-        "linked_source_unavailable": "Notion nu a dat acestei conexiuni baza de date pe care o arată",
+        "linked_source_unavailable": "Notion nu a dat acestei conexiuni baza de date originală a acestei vizualizări",
         "view_type_unsupported": "un aspect de vizualizare pe care Leafen nu îl are",
         "object_name_ambiguous": "mai multe rânduri au același nume, așa că nu a fost asociat",
         "view_setting_omitted": "unele setări de vizualizare nu au fost preluate",
         "view_property_unresolved": "o vizualizare care face referire la o proprietate ce nu a fost preluată",
         "stale_hidden_view_property_setting_ignored": "a fost omisă o setare ascunsă a unei proprietăți care nu mai există",
         "view_row_order_unavailable": "Notion nu furnizează o ordine stabilită manual",
+        "view_subitems_not_said": "o relație arată ca cea a subelementelor, dar Notion nu spune dacă acestea sunt activate — dacă le foloseai, activează Subelemente în Mai multe setări, la baza de date din Leafen, și alege relația",
         "view_subitems_relation_unknown": "Notion nu spune prin ce relație sunt grupate subelementele — activează Subelemente în Mai multe setări, la baza de date din Leafen, și alege-o",
         "property_values_preserved": "păstrate ca text, așa cum le-a afișat Notion, conform alegerii din plan",
         "page_not_given": "s-a omis, pentru că Notion nu a oferit asta acestei conexiuni",
@@ -346,7 +358,8 @@
         "moved_not_given": "Notion nu a oferit asta acestei conexiuni de data aceasta; a rămas așa cum a fost mutat",
         "synced_block_not_given": "s-a omis, pentru că Notion nu a oferit acestei conexiuni originalul",
         "link_target_not_given": "s-a omis, pentru că Notion nu a oferit acestei conexiuni pagina spre care duce linkul",
-        "template_not_given": "s-a omis, pentru că Notion nu a oferit asta acestei conexiuni"
+        "template_not_given": "s-a omis, pentru că Notion nu a oferit asta acestei conexiuni",
+        "row_not_given": "alte rânduri au relații către acest conținut, omis fiindcă Notion nu l-a dat acestei conexiuni"
       }
     },
     "notGiven_one": "Nu a fost oferit de Notion acestei conexiuni: {{count}} — verifică înainte să renunți la Notion.",
@@ -414,7 +427,22 @@
     "formValues_other": "{{count}} de valori introduse în câmpuri de formular nu au fost importate",
     "pdfParts_one": "{{count}} parte dintr-un PDF nu a putut fi citită",
     "pdfParts_few": "{{count}} părți dintr-un PDF nu au putut fi citite",
-    "pdfParts_other": "{{count}} de părți dintr-un PDF nu au putut fi citite"
+    "pdfParts_other": "{{count}} de părți dintr-un PDF nu au putut fi citite",
+    "otherFiles_one": "{{count}} fișier nu a devenit pagină",
+    "otherFiles_few": "{{count}} fișiere nu au devenit pagini",
+    "otherFiles_other": "{{count}} de fișiere nu au devenit pagini",
+    "automationsToChoose_one": "{{count}} automatizare a venit în pauză: alege din nou cele de mai jos, apoi activeaz-o",
+    "automationsToChoose_few": "{{count}} automatizări au venit în pauză: alege din nou cele de mai jos, apoi activează-le",
+    "automationsToChoose_other": "{{count}} de automatizări au venit în pauză: alege din nou cele de mai jos, apoi activează-le",
+    "buttonsToChoose_one": "{{count}} buton are acțiuni de ales din nou",
+    "buttonsToChoose_few": "{{count}} butoane au acțiuni de ales din nou",
+    "buttonsToChoose_other": "{{count}} de butoane au acțiuni de ales din nou"
+  },
+  "chooseAgain": {
+    "actions_one": "acțiunea {{numbers}}",
+    "actions_few": "acțiunile {{numbers}}",
+    "actions_other": "acțiunile {{numbers}}",
+    "trigger": "declanșatorul ei sau vizualizarea la care se aplică"
   },
   "archive": {
     "targetNotFresh": "Un fișier Leafen poate fi importat numai într-un spațiu de lucru gol. În meniul spațiului de lucru, alege „Spațiu de lucru nou”, apoi „Importă din alt Leafen”, iar importul se face acolo.",
@@ -437,6 +465,17 @@
     "leftOut_one": "S-a importat tot, în afară de {{count}} loc, care este gol sau mai simplu decât era: {{pages}}",
     "leftOut_few": "S-a importat tot, în afară de {{count}} locuri, care sunt goale sau mai simple decât erau: {{pages}}",
     "leftOut_other": "S-a importat tot, în afară de {{count}} de locuri, care sunt goale sau mai simple decât erau: {{pages}}",
+    "lost": {
+      "icon": "pictogramă",
+      "cover": "copertă",
+      "style": "stil",
+      "reactions": "reacții",
+      "verification": "verificare",
+      "wiki": "setările wikiului",
+      "times": "date calendaristice",
+      "people": "cine a creat-o",
+      "formatting": "formatarea textului"
+    },
     "openFirstPage": "Deschide prima pagină",
     "diagnosticId": "ID diagnostic: {{id}}",
     "errorDetail": "Detaliu tehnic: {{detail}}",
@@ -452,10 +491,14 @@
     "intoWorkspaceBody": "Acest spațiu de lucru are deja pagini, așa că {{name}} intră ca o mutare: alege pagina sub care ajunge și verifică ce se mută; vine împreună cu relațiile și fișierele sale. Pentru a-l restaura în întregime ca spațiu de lucru separat, creează un spațiu de lucru nou.",
     "intoWorkspaceBodyChoose": "Acest spațiu de lucru are deja pagini, așa că un fișier Leafen intră ca o mutare, sub o pagină pe care o alegi, împreună cu relațiile și fișierele sale. Pentru a restaura unul în întregime ca spațiu de lucru separat, creează un spațiu de lucru nou.",
     "intoWorkspace": "Adu-l",
+    "againTitle": "Importă din nou un fișier Leafen",
+    "againBody": "Conținutul din {{name}} a mai fost importat în <place>{{place}}</place>, în acest spațiu de lucru. Dacă îl imporți din nou, acolo se adaugă ce este nou și se actualizează ce s-a modificat în fișier. Ce ai modificat doar aici rămâne; unde s-a modificat și fișierul, versiunea din fișier îi ia locul și vei vedea unde s-a întâmplat asta.",
+    "again": "Importă-l din nou",
     "moveTitle": "Adu un fișier Leafen",
     "moveRefused": "Nu s-a putut citi fișierul Leafen. Exportă-l din nou din Leafen și încearcă încă o dată.",
     "moveRefusedWhy": "Nu s-a putut citi fișierul Leafen — {{detail}}. Exportă-l din nou din Leafen și încearcă încă o dată.",
     "notLeafenFile": "Acest ZIP nu este un fișier Leafen. Dacă l-a exportat o altă aplicație, pune-l în „{{box}}” de mai sus, la Import.",
+    "fileNewer": "Acest fișier a fost creat de un server Leafen mai nou, așa că nu poate fi citit încă aici. Actualizează Leafen pe acest server și va putea fi importat.",
     "fileDamaged": "Fișierul Leafen este deteriorat sau a fost arhivat din nou cu alt program, așa că nu a putut fi citit. Alege fișierul așa cum l-a exportat Leafen sau exportă-l din nou din Leafen.",
     "fileStopped": "Leafen s-a oprit în timp ce importa acest fișier. Încearcă din nou.",
     "moveEarlierFailed": "Nu s-a putut încărca ceea ce a fost importat anterior din fișiere Leafen",
@@ -466,6 +509,11 @@
     "moveAgain": "Pentru a importa din nou, exportă din nou aceleași pagini din Leafen și alege acel fișier pe cardul Leafen din Import."
   },
   "csvWindow": {
+    "notCsv": {
+      "excel": "Acesta este un fișier Excel. Salvează-l ca CSV în Excel, apoi alege acel fișier.",
+      "spreadsheet": "Aceasta este o foaie de calcul. Export-o ca CSV din programul care a creat-o, apoi alege acel fișier.",
+      "other": "Acesta nu este un fișier CSV. Alege un tabel salvat ca CSV."
+    },
     "location": "Locație import",
     "searchPages": "Caută pagini…",
     "searchPagesOrDatabases": "Caută pagini sau baze de date…",
@@ -592,7 +640,16 @@
     "tooMany_other": "Poți alege cel mult {{count}} de fișiere odată.",
     "tooLarge": "Fiecare fișier poate avea cel mult {{size}} MiB.",
     "remove": "Elimină {{name}}",
-    "continue": "Continuă"
+    "continue": "Continuă",
+    "linkedNotes": {
+      "markdown": "Aceste note au linkuri între ele. Mută-le cu instrumentele Markdown din pluginul „Trusă de import” ca să păstrezi linkurile și imaginile. Dacă continui aici, [[linkurile]] rămân text.",
+      "logseq": "Aceste note au linkuri între ele. Mută-le cu instrumentul Logseq din pluginul „Trusă de import” ca să păstrezi linkurile și imaginile. Dacă continui aici, [[linkurile]] rămân text."
+    },
+    "linkedNotesMove": {
+      "markdown": "Mută cu instrumentele Markdown",
+      "logseq": "Mută cu instrumentul Logseq"
+    },
+    "linkedNotesInstall": "Instalează „Trusă de import”"
   },
   "history": {
     "planChanged": "Planul s-a schimbat. Un nou import mută lucrurile conform noului plan.",
@@ -808,7 +865,7 @@
     "phaseStill": "fără schimbări de {{time}} — continuă de la sine",
     "phaseReadMadeLater": "{{read}}. Leafen creează totul după ce se termină citirea.",
     "phaseReadChangesLater": "{{read}}. Tot ce a adus ultima mutare încheiată ({{time}}) este aici; după ce se termină citirea, se schimbă doar ce s-a schimbat în Notion.",
-    "tally": "{{made}} create · {{changed}} modificate · {{kept}} lăsate neschimbate",
+    "tally": "Numărând și fiecare bloc: {{made}} create · {{changed}} modificate · {{kept}} lăsate neschimbate",
     "openReport": "Deschide raportul de import",
     "closeAnytime": "Poți închide această fereastră. Importul continuă, iar Inboxul te anunță când se termină sau se oprește.",
     "stopped": "Importul s-a oprit.",
@@ -839,6 +896,14 @@
     "draftFailed": "Nu s-a putut pregăti importul. Încearcă din nou.",
     "done": "Import finalizat",
     "moved": "Mutat: pagini {{pages}} · baze de date {{databases}} · rânduri {{rows}}",
+    "overwritten_one": "{{shown}} loc modificat și aici a fost înlocuit cu modificarea din sursă",
+    "overwritten_few": "{{shown}} locuri modificate și aici au fost înlocuite cu modificările din sursă",
+    "overwritten_other": "{{shown}} de locuri modificate și aici au fost înlocuite cu modificările din sursă",
+    "overwrittenWas": "Înainte:",
+    "overwrittenWasEmpty": "gol",
+    "overwrittenMore_one": "Încă {{shown}} este în raportul importului.",
+    "overwrittenMore_few": "Încă {{shown}} sunt în raportul importului.",
+    "overwrittenMore_other": "Încă {{shown}} sunt în raportul importului.",
     "movedPlanned": "Planul avea pagini {{pages}} · baze de date {{databases}} · rânduri {{rows}}.",
     "movedFewer": "Ce lipsește față de plan nu a fost furnizat de Notion la import: lucruri șterse sau mutate în Notion de la scanare ori o sursă care nu este partajată cu această conexiune.",
     "movedMore": "Ce depășește planul a fost găsit de import dincolo de scanare: importul citește și conținutul rândurilor, unde a găsit pagini și baze de date pe care scanarea nu le-a găsit, sau acestea au fost create în Notion ori adăugate la această conexiune după scanare.",
@@ -979,14 +1044,18 @@
     "stagingName": "Se mută din {{name}}",
     "bundleRefused": "Nu am putut importa pachetul. Încearcă să îl creezi din nou în plugin.",
     "bundleRefusedWhy": "Nu am putut importa pachetul — {{detail}}. Remediază problema în plugin și creează-l din nou.",
+    "refusalDetails": "Detalii",
     "bundleUnreadable": "Nu am putut citi fișierul pachetului creat de plugin. Încearcă să îl creezi din nou în plugin.",
     "bundleNotFitting": "Leafen nu poate importa unele părți din pachetul creat de plugin. Creează-l din nou în plugin și, dacă nu ajută, spune-i celui care a creat pluginul.",
     "bundleStopped": "Leafen s-a oprit în timp ce importa pachetul. Încearcă din nou.",
     "allRoots": "Selectează tot",
     "moreRoots": "Și acestea sunt la nivelul superior al fișierului, dar nu au fost importate data trecută. Alege oricare dintre ele ca să le imporți acum.",
     "again": "Se importă din nou din noul pachet",
-    "againLead": "Rulează din nou ultimul plan: ce este nou se adaugă, ce s-a schimbat în {{name}} se actualizează, iar ce ai modificat în acest spațiu de lucru rămâne.",
-    "earlier": "Ai mai mutat conținut din acest instrument în acest spațiu de lucru. Dacă muți din nou același conținut, importul respectiv continuă; orice altceva este mutat separat.",
+    "renamed_one": "{{count}} notă pare redenumită sau mutată, așa că apare aici de două ori: o dată cum era și o dată cum este acum. Dacă ai adăugat ceva la cea veche, trece-l în cea nouă și mut-o pe cea veche în coș.",
+    "renamed_few": "{{count}} note par redenumite sau mutate, așa că fiecare apare aici de două ori: o dată cum era și o dată cum este acum. Dacă ai adăugat ceva la una dintre cele vechi, trece-l în cea nouă corespunzătoare și mut-o pe cea veche în coș.",
+    "renamed_other": "{{count}} de note par redenumite sau mutate, așa că fiecare apare aici de două ori: o dată cum era și o dată cum este acum. Dacă ai adăugat ceva la una dintre cele vechi, trece-l în cea nouă corespunzătoare și mut-o pe cea veche în coș.",
+    "againLead": "Rulează din nou ultimul plan: ce este nou se adaugă, iar ce s-a schimbat în {{name}} se actualizează. Ce ai modificat doar în acest spațiu de lucru rămâne; unde s-a schimbat și {{name}}, versiunea de acolo îi ia locul și vei vedea unde s-a întâmplat asta.",
+    "earlier": "Ai mai mutat conținut din acest instrument în acest spațiu de lucru. Dacă muți din nou același conținut, importul respectiv continuă; orice altceva este mutat separat. Când continuă, ce ai modificat aici este înlocuit acolo unde s-a schimbat și versiunea din instrument.",
     "earlierFailed": "Nu s-a putut încărca ceea ce a fost mutat anterior din acest instrument",
     "driveVaults": "Seifuri Obsidian în drive-ul tău",
     "driveVaultsFailed": "Nu am putut încărca seifurile din drive-ul tău",
@@ -1001,6 +1070,7 @@
       "import": "Se verifică și se importă pachetul"
     },
     "stagingLead": "Când se termină, apare o schiță a ceea ce se mută. Acest loc este șters după finalizarea importului.",
+    "stagingLeadAgain": "După ce se încarcă, continuă ultimul import cu planul acestuia. Spațiul de lucru temporar care conține pachetul este șters după finalizarea importului.",
     "findTitle": "Găsește mai multe pluginuri",
     "findMore": "Pluginuri care mută conținut din alte instrumente",
     "findFirst": "Pluginuri care mută conținut din instrumente precum Obsidian",

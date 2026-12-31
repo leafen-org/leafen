@@ -46,7 +46,7 @@ func dispatchFormRequest(persistence *pocketBaseYgoPersistence) func(*core.Reque
 			if err := json.Unmarshal(body, &input); err != nil {
 				return writeFormError(event, formBodyProblem(formActionConfigure, err), "configure")
 			}
-			response, err := configureForm(persistence, event.App, user.Id, input)
+			response, err := configureForm(event.Request.Context(), persistence, event.App, user.Id, input)
 			if err == nil {
 				response.FormLink.URL, err = formLinkAddress(event.Request, response.FormLink.Token)
 			}
@@ -197,6 +197,11 @@ func writeFormError(event *core.RequestEvent, err error, stage string) error {
 	if errors.As(err, &held) {
 		return writeFormHeld(event, held)
 	}
+	// One on another server by now says so (form_moved.go).
+	var moved *formMovedError
+	if errors.As(err, &moved) {
+		return writeFormMoved(event, moved)
+	}
 	// A closed form's link says it is closed (errFormClosed).
 	if errors.Is(err, errFormClosed) {
 		return apiError(event, http.StatusGone, errorCodeFormNotFound, "This form is closed and takes no new responses.")
@@ -216,6 +221,9 @@ func writeFormError(event *core.RequestEvent, err error, stage string) error {
 	}
 	if errors.Is(err, errFormConflict) {
 		return apiError(event, http.StatusConflict, errorCodeFormConflict, "The form changed. Load it again.")
+	}
+	if errors.Is(err, errFormWordsChanged) {
+		return apiError(event, http.StatusConflict, errorCodeFormWordsChanged, "The form's words changed elsewhere. Load it again.")
 	}
 	if storageError, ok := formStorageAPIError(event, err, stage); ok {
 		return storageError

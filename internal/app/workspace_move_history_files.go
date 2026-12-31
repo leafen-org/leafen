@@ -125,7 +125,8 @@ func (out *workspaceMoveOut) sendFiles(ctx context.Context, code serverMoveCode,
 		request.Header.Set("X-Leafen-File-Name", url.QueryEscape(file.Name))
 		request.Header.Set("X-Leafen-File-Type", file.ContentType)
 		request.Header.Set("X-Leafen-File-Sha256", file.SHA256)
-		client := &http.Client{Timeout: 2 * time.Hour, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+		client := workspaceMoveClient(code)
+		client.Timeout = 2 * time.Hour
 		response, err := client.Do(request)
 		_ = reader.Close()
 		if err != nil {
@@ -160,7 +161,7 @@ func (in *workspaceMoveIn) historyFile(event *core.RequestEvent) error {
 	if !ok {
 		return workspaceMoveRefused(event)
 	}
-	key := "workspace-move-" + slot.code.ID + "-file-" + firstNonEmpty(desk, "workspace") + "-" + id
+	key := workspaceMoveFilePrefix + slot.code.ID + "-file-" + firstNonEmpty(desk, "workspace") + "-" + id
 	sum, size, err := stageWorkspaceImportArchiveBytes(filepath.Join(event.App.DataDir(), workspaceImportDirectory), key, workspaceMoveInBody(event))
 	if err != nil || size > workspaceMoveBundleBytes || size <= 0 || sum != strings.TrimSpace(event.Request.Header.Get("X-Leafen-File-Sha256")) {
 		if err == nil {

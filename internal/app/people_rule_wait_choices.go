@@ -39,12 +39,17 @@ type peopleRuleOpeningWire struct {
 	Writers       int    `json:"writers"`
 	Copies        bool   `json:"copies"`
 	Kept          bool   `json:"kept"`
+	// PutBack says they are named there as who they are already, by rules an
+	// update put back on the database (page_rules_put_back.go).
+	PutBack bool `json:"putBack,omitzero"`
 }
 
 type peopleRuleWaitsResponse struct {
 	Waits []peopleRuleOpeningWire `json:"waits"`
-	// Waiting is how many the owner hasn't chosen for.
-	Waiting int `json:"waiting"`
+	// Waiting is how many the owner hasn't chosen for, and PutBackWaiting how
+	// many of them wait over rules put back alone.
+	Waiting        int `json:"waiting"`
+	PutBackWaiting int `json:"putBackWaiting"`
 	// Left are the people who left with pages open by page rules, closed by an
 	// update or to be chosen about (left_people_pages.go), and LeftWaiting how
 	// many of them the owner hasn't chosen for.
@@ -88,11 +93,10 @@ func readPeopleRuleWaitsRoute(event *core.RequestEvent) error {
 	}
 	if event.Request.URL.Query().Get("brief") != "" {
 		// Whether there is something to choose, without counting it again.
-		waits, err := loadPeopleRuleWaits(event.App, workspaceID)
+		waiting, putBack, err := countPeopleRuleWaits(event.App, workspaceID)
 		if err != nil {
 			return importedPeopleMappingAPIError(event, err, "waits-brief")
 		}
-		waits = slices.DeleteFunc(waits, func(wait peopleRuleWait) bool { return wait.KeptAt > 0 })
 		left, moved, err := countLeftPeopleToChoose(event.App, workspaceID)
 		if err != nil {
 			return importedPeopleMappingAPIError(event, err, "left-brief")
@@ -102,7 +106,8 @@ func readPeopleRuleWaitsRoute(event *core.RequestEvent) error {
 			return importedPeopleMappingAPIError(event, err, "rows-brief")
 		}
 		return event.JSON(http.StatusOK, peopleRuleWaitsResponse{
-			Waits: []peopleRuleOpeningWire{}, Waiting: len(waits), Left: []leftPersonPagesWire{}, LeftWaiting: left + rows, MovedWaiting: moved, RowsWaiting: rows,
+			Waits: []peopleRuleOpeningWire{}, Waiting: waiting, PutBackWaiting: putBack,
+			Left: []leftPersonPagesWire{}, LeftWaiting: left + rows, MovedWaiting: moved, RowsWaiting: rows,
 		})
 	}
 	return answerPeopleRuleWaits(event, workspaceID)
@@ -114,11 +119,7 @@ func answerPeopleRuleWaits(event *core.RequestEvent, workspaceID string) error {
 	if response.Waits, err = readPeopleRuleWaits(event.App, workspaceID); err != nil {
 		return importedPeopleMappingAPIError(event, err, "waits-read")
 	}
-	for _, wait := range response.Waits {
-		if !wait.Kept {
-			response.Waiting++
-		}
-	}
+	response.Waiting, response.PutBackWaiting = waitsToChoose(response.Waits)
 	if response.Left, err = readLeftPeoplePages(event.App, workspaceID); err != nil {
 		return importedPeopleMappingAPIError(event, err, "left-read")
 	}
@@ -136,8 +137,52 @@ func answerPeopleRuleWaits(event *core.RequestEvent, workspaceID string) error {
 	return event.JSON(http.StatusOK, response)
 }
 
+// waitsToChoose is how many of the lines the owner hasn't chosen for, and how
+// many of those are over rules put back alone.
+func waitsToChoose(lines []peopleRuleOpeningWire) (int, int) {
+	waiting, putBack := 0, 0
+	for _, line := range lines {
+		if line.Kept {
+			continue
+		}
+		if waiting++; line.PutBack {
+			putBack++
+		}
+	}
+	return waiting, putBack
+}
+
+// countPeopleRuleWaits is waitsToChoose of the workspace without counting
+// what each opens: those over rules put back, but one whose rows are all in
+// the trash, and the others.
+func countPeopleRuleWaits(app core.App, workspaceID string) (int, int, error) {
+	waits, err := loadPeopleRuleWaits(app, workspaceID)
+	if err != nil {
+		return 0, 0, err
+	}
+	waits = slices.DeleteFunc(waits, func(wait peopleRuleWait) bool { return wait.KeptAt > 0 })
+	if len(waits) == 0 {
+		return 0, 0, nil
+	}
+	asks, err := peopleRulesPutBackAsk(app, workspaceID)
+	if err != nil {
+		return 0, 0, err
+	}
+	waiting, putBack := 0, 0
+	for _, wait := range waits {
+		if out, back := asks[peopleRuleWaitKey{wait.DataSourceID, wait.AccountID}]; !back {
+			waiting++
+		} else if out {
+			waiting++
+			putBack++
+		}
+	}
+	return waiting, putBack, nil
+}
+
 // readPeopleRuleWaits is what waits in the workspace, counted now. One that
-// would open nothing any more isn't asked about: the runner ends it.
+// would open nothing any more isn't asked about: the runner ends it. Nor is
+// one whose pages are in the trash, until they are out of it.
 func readPeopleRuleWaits(app core.App, workspaceID string) ([]peopleRuleOpeningWire, error) {
 	lines := []peopleRuleOpeningWire{}
 	waits, err := loadPeopleRuleWaits(app, workspaceID)
@@ -160,6 +205,9 @@ func readPeopleRuleWaits(app core.App, workspaceID string) ([]peopleRuleOpeningW
 			settlePeopleRuleWaitsSoon(app, workspaceID)
 			continue
 		}
+		if !openings[index].asks() {
+			continue
+		}
 		line, err := peopleRuleOpeningLine(app, openings[index])
 		if err != nil {
 			return nil, err
@@ -173,12 +221,13 @@ func readPeopleRuleWaits(app core.App, workspaceID string) ([]peopleRuleOpeningW
 func peopleRuleOpeningLine(app core.App, opening peopleRuleOpening) (peopleRuleOpeningWire, error) {
 	line := peopleRuleOpeningWire{
 		UserID: opening.AccountID, DataSourceID: opening.DataSourceID, Pages: opening.Pages, Writers: opening.Writers, Copies: opening.Everywhere,
+		PutBack: opening.PutBack > 0 && opening.PutBack == opening.Pages && opening.Writers == 0 && !opening.Everywhere,
 	}
 	account, err := app.FindRecordById("users", opening.AccountID)
 	if err != nil {
 		return line, err
 	}
-	line.Name, line.Email, line.Avatar = strings.TrimSpace(account.GetString("name")), account.GetString("email"), account.GetString("profile_avatar")
+	line.Name, line.Email, line.Avatar = strings.TrimSpace(account.GetString("name")), visibleAccountEmail(account.GetString("email")), account.GetString("profile_avatar")
 	database := struct {
 		Title  string `db:"title"`
 		PageID string `db:"page_id"`
@@ -206,10 +255,11 @@ func readPeopleRuleOpeningsRoute(event *core.RequestEvent) error {
 		return importedPeopleMappingAPIError(event, refuse(errImportedPeopleMappingFailed, "%s", firstNonempty(
 			requestBodyProblem("imported people's mapping", err), workspaceImportListProblem("mappings", len(input.Mappings), notionImportedPeopleItems))), "openings-validate")
 	}
-	if _, err := authorizeWorkspace(event.App, user.Id, workspaceID, importedPeopleMappingPermission); err != nil {
+	authorization, err := authorizeWorkspace(event.App, user.Id, workspaceID, importedPeopleMappingPermission)
+	if err != nil {
 		return importedPeopleMappingAPIError(event, err, "openings-authorize")
 	}
-	openings, err := peopleRuleOpeningsOfMappings(event.App, user.Id, workspaceID, input.Mappings)
+	openings, err := peopleRuleOpeningsOfMappings(event.App, authorization, input.Mappings)
 	if err != nil {
 		return importedPeopleMappingAPIError(event, err, "openings-read")
 	}
@@ -217,8 +267,10 @@ func readPeopleRuleOpeningsRoute(event *core.RequestEvent) error {
 }
 
 // peopleRuleOpeningsOfMappings is what each mapping would open, one imported
-// person at a time, in the databases the asker can open.
-func peopleRuleOpeningsOfMappings(app core.App, principalID, workspaceID string, mappings map[string]string) ([]peopleRuleOpeningWire, error) {
+// person at a time, in the databases the asker can open, with the addresses
+// the asker is shown (peopleEmailShown).
+func peopleRuleOpeningsOfMappings(app core.App, asker workspaceAuthorization, mappings map[string]string) ([]peopleRuleOpeningWire, error) {
+	principalID, workspaceID := asker.PrincipalID, asker.WorkspaceID
 	lines := []peopleRuleOpeningWire{}
 	members, err := eligibleImportedPeopleTargets(app, workspaceID, accountsNamed(peopleNamedHere(mappings)))
 	if err != nil {
@@ -249,6 +301,7 @@ func peopleRuleOpeningsOfMappings(app core.App, principalID, workspaceID string,
 				return nil, err
 			}
 			line.SourceID, line.Copies = source, false
+			line.Email = peopleEmailShown(asker.Restricted, principalID, line.UserID, line.Email)
 			lines = append(lines, line)
 		}
 	}
@@ -273,7 +326,7 @@ func choosePeopleRuleWaitRoute(event *core.RequestEvent) error {
 	}{
 		{"userId", "the person who waits, as the list of waits gives them.", strings.TrimSpace(input.UserID) == ""},
 		{"dataSourceId", "the database that waits, as the list of waits gives it.", strings.TrimSpace(input.DataSourceID) == ""},
-		{"open", "true to name them there, which opens the pages the list counts, or false to leave the database as it is.", input.Open == nil},
+		{"open", "true to open the pages the list counts, naming them there where they aren't yet, or false to leave the database as it is.", input.Open == nil},
 	} {
 		if needed.missing {
 			return refuseMissingInput(event, errorCodeImportedPeopleMappingFailed, needed.field, needed.says)

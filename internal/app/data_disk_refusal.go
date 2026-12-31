@@ -89,6 +89,20 @@ func serverDiskRetryAfter(event *core.RequestEvent, refusal error) {
 	}
 }
 
+// fullDiskAnswer is the answer of a request that failed because the disk had no
+// room for what it writes, whatever its route says of a failure: that, and what
+// to do about it, in the words of a write refused before it began. Told as any
+// failure, it read "try again later", which nothing but room mends. The health
+// check keeps its own answer, which programs read.
+func fullDiskAnswer(event *core.RequestEvent, status int, code, message string, cause error) (int, string, string) {
+	if status < http.StatusInternalServerError || code == errorCodeServerDiskLow || !diskFull(cause) || isHealthCheck(event.Request) {
+		return status, code, message
+	}
+	said := serverDiskRefusalCause(event, errServerDiskLow)
+	apiErrorBecause(event, "", said)
+	return http.StatusInsufficientStorage, errorCodeServerDiskLow, serverDiskRefusalMessages[said]
+}
+
 // writeServerDiskLow answers a write refused for the disk: 507, the reason
 // in the asker's words, and when to look again.
 func writeServerDiskLow(event *core.RequestEvent, operation string, refusal error) error {

@@ -8,6 +8,7 @@ import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { SidebarActionMenu, type SidebarMenuRow } from "@/components/sidebar/SidebarActionMenu";
 import { GroupPeopleIcon, LinkIcon, X } from "@/icons/leafen";
 import { IconTipButton } from "@/components/IconTipButton";
+import { LinePieces } from "@/components/LinePieces";
 import { TeamspaceDialog } from "@/components/TeamspaceDialog";
 import { inviteMailTime } from "@/lib/inviteMail";
 import { serverUrl } from "@/lib/serverOrigin";
@@ -17,6 +18,7 @@ import { workspaceMemberLabel, type WorkspaceMemberSort, type WorkspaceMemberSor
 import { WorkspaceMemberSortHead } from "./WorkspaceMemberSortHead";
 import { WorkspaceMemberRoleMenu, workspaceMemberRoleName, type WorkspaceMemberRole } from "./WorkspaceMemberRoleMenu";
 import { memberCountWords, WorkspaceMemberTableRoom } from "./WorkspaceMemberTableRoom";
+import { WorkspaceAppRoleButton } from "./WorkspaceAppRoleButton";
 import { WorkspaceMemberPhoneList } from "./WorkspaceMemberPhoneList";
 import { WorkspaceMemberRemoveSheet } from "./WorkspaceMemberRemoveSheet";
 import type { WindowsReadFailure } from "./useReadWindows";
@@ -28,6 +30,7 @@ import { KeptIconGlyph } from "@/components/teamspace/KeptIconGlyph";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { SettingsChevron } from "./SettingsChevron";
 import { nameInitial } from "@/lib/nameInitial";
+import { memberRemovalWords } from "./memberRemovalWords";
 import { useWorkspaceMemberMemberships } from "./useWorkspaceMemberMemberships";
 import { ownWords } from "@/lib/textDirection";
 
@@ -51,7 +54,7 @@ const FILTER_FROM = 6;
 export function WorkspaceMemberTable({
   members, invitations, emptyText, session, workspace, canManage, restrictable, busyActions,
   sort, onSort, ownerCount, pending = false, ended = true, readMore, failure, onRetry,
-  onOwner, onRestrict, onRemove, onCancelInvitation,
+  onOwner, onRestrict, onRemove, onOpenApp, onOpenAdminRoles, onCancelInvitation,
 }: {
   /** The members to list, in the table's order (useWorkspaceMemberWindows). */
   members: readonly WorkspaceMemberDirectoryItem[];
@@ -82,6 +85,10 @@ export function WorkspaceMemberTable({
   onOwner(userId: string, owner: boolean): void;
   onRestrict(userId: string, restricted: boolean): void;
   onRemove(userId: string): void;
+  /** Opens an app's row in 연결, for one who may change it there. */
+  onOpenApp?(userId: string): void;
+  /** Opens 조직's admin roles, for who gives them. */
+  onOpenAdminRoles?: () => void;
   onCancelInvitation(invitationId: string): void;
 }) {
   const { t, i18n } = useTranslation("workspaceSettingsDialog");
@@ -149,11 +156,13 @@ export function WorkspaceMemberTable({
     await confirmAction({ message: t("memberOwnerStays"), detail: t("memberOwnerStaysDetail"),
       confirmLabel: t("memberOwnerStaysOk"), cancelLabel: null });
   }
-  // An owner made a member, or restricted: a restricted one is first a member.
+  // One change makes any role any other: an owner made a restricted member is an owner no longer by the
+  // same one (an owner's own second change was refused, as the first had taken their right to make it),
+  // and one made an owner is restricted no longer.
   function changeRole(member: WorkspaceMemberDirectoryItem, next: WorkspaceMemberRole) {
-    if (next === "owner") { onOwner(member.userId, true); return; }
-    if (member.role === "owner") onOwner(member.userId, false);
-    onRestrict(member.userId, next === "restricted");
+    if (next === "owner") onOwner(member.userId, true);
+    else if (next === "member" && member.role === "owner") onOwner(member.userId, false);
+    else onRestrict(member.userId, next === "restricted");
   }
   // An owner lowering their own role is asked first, as they lose the workspace's settings with it and
   // only another owner can give them back; someone else's role changes at once.
@@ -164,12 +173,12 @@ export function WorkspaceMemberTable({
   }
   // Removing someone asks first; a phone's asks in a whole sheet (WorkspaceMemberRemoveSheet).
   // An owner leaving from their own row is asked in the words a member leaving from 일반 › 위험 구역 is (WorkspaceMemberGeneral).
-  const [removing, setRemoving] = useState<{ userId: string; name: string } | null>(null);
+  const [removing, setRemoving] = useState<{ userId: string; name: string; detail: string } | null>(null);
   async function confirmRemove(userId: string, name: string) {
-    if (phone) { setRemoving({ userId, name }); return; }
     const own = userId === session.user.id;
-    if (await confirmAction({ message: own ? t("memberLeaveConfirm", { workspace: workspace.name }) : t("memberRemoveConfirm", { name }),
-      detail: t(own ? "memberLeaveDetail" : "memberRemoveConfirmDetail"),
+    const detail = own ? t("memberLeaveDetail") : await memberRemovalWords(session, workspace.id, userId, t);
+    if (phone) { setRemoving({ userId, name, detail }); return; }
+    if (await confirmAction({ message: own ? t("memberLeaveConfirm", { workspace: workspace.name }) : t("memberRemoveConfirm", { name }), detail,
       confirmLabel: t(own ? "memberLeaveAction" : "memberRemoveFromWorkspace"), danger: true })) onRemove(userId);
   }
 
@@ -181,7 +190,7 @@ export function WorkspaceMemberTable({
     const isOwner = member.role === "owner", isCurrent = member.userId === session.user.id;
     const menu = { value: role, label: t("memberRoleMenu", { name }), restrictable };
     if (canManage && !isCurrent && !member.app) {
-      return <WorkspaceMemberRoleMenu {...menu} disabled={busy(member.userId)} onRemove={() => void confirmRemove(member.userId, name)}
+      return <WorkspaceMemberRoleMenu {...menu} disabled={busy(member.userId)} onOpenAdminRoles={onOpenAdminRoles} onRemove={() => void confirmRemove(member.userId, name)}
         onChange={(next) => changeRole(member, next)} />;
     }
     if (canManage && isOwner && isCurrent) {
@@ -189,6 +198,7 @@ export function WorkspaceMemberTable({
         onRemove={() => void (owners < 2 ? ownerStays() : confirmRemove(member.userId, name))}
         onChange={(next) => { if (owners < 2) void ownerStays(); else void lowerOwnRole(member, next); }} />;
     }
+    if (member.app && onOpenApp) return <WorkspaceAppRoleButton name={workspaceMemberLabel(member)} onOpen={() => onOpenApp(member.userId)} />;
     return <span className={tableStyles.role}>{workspaceMemberRoleName(t, role)}</span>;
   }
 
@@ -200,7 +210,7 @@ export function WorkspaceMemberTable({
         onCopyInvitation={(token) => void copyInvitationLink(token)} onCancelInvitation={onCancelInvitation} />
       <WindowsReadNotice failure={failure} onRetry={onRetry} after />
       <div ref={listEnd} aria-hidden="true" />
-      {removing ? <WorkspaceMemberRemoveSheet userId={removing.userId} name={removing.name} own={removing.userId === session.user.id} workspaceName={workspace.name}
+      {removing ? <WorkspaceMemberRemoveSheet userId={removing.userId} name={removing.name} own={removing.userId === session.user.id} workspaceName={workspace.name} detail={removing.detail}
         avatar={members.find((member) => member.userId === removing.userId)?.avatar}
         onConfirm={() => onRemove(removing.userId)} onClose={() => setRemoving(null)} /> : null}
     </>;
@@ -256,12 +266,13 @@ export function WorkspaceMemberTable({
           const name = label(member);
           const isCurrent = member.userId === session.user.id;
           return (
-            <div key={member.id} ref={windowed.measure} data-index={entry.index} role="row" className={tableStyles.row} data-workspace-member={member.userId}>
+            <div key={member.id} ref={windowed.measure} data-index={entry.index} role="row" className={tableStyles.row} data-workspace-member={member.userId}
+              data-muted={member.suspended ? "true" : undefined}>
               <div role="cell" className={tableStyles.userCell}>
-                <PersonAvatar className={tableStyles.avatar} userId={member.userId} name={name} size={28} />
+                <PersonAvatar className={tableStyles.avatar} userId={member.userId} name={name} size={28} suspended={member.suspended} />
                 <span className={styles.memberText}>
                   <strong {...ownWords()}>{name}</strong>
-                  <span className={tableStyles.userSub}>{[member.app ? t("appAccountMember") : member.email || personDistinction(member.userId), isCurrent ? t("me") : ""].filter(Boolean).join(" · ")}</span>
+                  <span className={tableStyles.userSub}><LinePieces pieces={[member.suspended ? t("managedUsersSuspended") : "", member.app ? t("appAccountMember") : member.email || personDistinction(member.userId), isCurrent ? t("me") : ""]} /></span>
                 </span>
               </div>
               <div role="cell" className={`${tableStyles.cell} ${tableStyles.countCell}`}>{member.app ? null : memberships(member, "teamspaces")}</div>
@@ -284,7 +295,7 @@ export function WorkspaceMemberTable({
             <div role="cell" aria-colspan={3} className={`${tableStyles.userCell} ${tableStyles.invitationCell}`}>
               <PersonAvatar className={tableStyles.avatar} name={invitation.email} size={28} />
               <span className={styles.memberText}>
-                <strong>{invitation.email}</strong>
+                <strong {...ownWords("ltr")}>{invitation.email}</strong>
                 {invitation.mailFailed ? <span className={tableStyles.mailFailed} data-invitation-mail-failed>{t("invitationMailFailed")}</span>
                   : <span className={tableStyles.userSub}>{invitation.mailWaitsUntil
                     ? t("invitationMailLater", { ...inviteMailTime(invitation.mailWaitsUntil) }) : t("invitationPending")}</span>}

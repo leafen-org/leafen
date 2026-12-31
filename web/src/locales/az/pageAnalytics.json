@@ -66,7 +66,6 @@
   },
   "noRecentViewers": "Bu dövrdə müəyyən edilmiş baxan yoxdur.",
   "viewersHidden": "Təşkilatınız kimin baxdığını göstərmir; yalnız baxışlar sayılır.",
-  "memberFallback": "İş sahəsi üzvü",
   "anonymousSummary_one": "{{count}} anonim unikal baxış, baxanın kimliyi olmadan daxil edilib.",
   "anonymousSummary_other": "{{count}} anonim unikal baxış, baxanların kimliyi olmadan daxil edilib.",
   "pageIdentifiedHistory": "Baxış tarixçənizi göstərin",

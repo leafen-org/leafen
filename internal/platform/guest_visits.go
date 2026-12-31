@@ -44,13 +44,20 @@ func (service *Service) opensByAddress(ctx context.Context, app *installed) bool
 
 // openByAddress opens a visit by an app's address: POST /a/<slug>/_/guest/visit,
 // no account. Asked with a visit's session, by the guest's page loaded again,
-// it goes on with that one while it stands.
+// it goes on with that one while it stands. The page another website holds
+// names it, {"embed": "https://www.example.com"}: a visit begun there goes on
+// there alone, and none begun anywhere else goes on there (embed_sites.go).
 func (service *Service) openByAddress(response http.ResponseWriter, request *http.Request) {
 	ctx := request.Context()
 	app, _ := service.app(request.PathValue("slug"))
-	open := service.opensByAddress(ctx, app)
+	asked := struct {
+		Embed string `json:"embed"`
+	}{}
+	// dropped read: with nothing said it is the app's own page
+	_ = readJSON(request, &asked)
+	open := service.opensByAddress(ctx, app) && service.siteStands(ctx, app, asked.Embed)
 	if open && request.Header.Get(guestHeader) != "" {
-		if visit, stands := service.guestSession(request, app); stands {
+		if visit, stands := service.guestSession(request, app); stands && visit.site == asked.Embed {
 			service.answerGuest(response, request, app, request.Header.Get(guestHeader), visit)
 			return
 		}
@@ -65,15 +72,16 @@ func (service *Service) openByAddress(response http.ResponseWriter, request *htt
 		refuse(response, http.StatusNotFound, "guest_closed", "Log in to open this.")
 		return
 	}
-	service.beginVisit(response, request, app, guestVisit{ends: appNow().Add(approoms.AddressVisit)})
+	service.beginVisit(response, request, app, guestVisit{site: asked.Embed, ends: appNow().Add(approoms.AddressVisit)})
 }
 
 // guestVisit is a guest's visit to an app: the link it stands by, "" for one
 // by the app's address, the room it begins in, if any, or the place in the app
-// that a link of the app's own opens (open), who the guest is, and when it ends.
+// that a link of the app's own opens (open), who the guest is, the website on
+// whose page it is, "" for none, and when it ends.
 type guestVisit struct {
-	link, room, open, guest string
-	ends                    time.Time
+	link, room, open, guest, site string
+	ends                          time.Time
 }
 
 // ownLink is the ID of the app's own link the visit stands by, "" for any other.
@@ -138,8 +146,8 @@ func (service *Service) beginVisit(response http.ResponseWriter, request *http.R
 		if err != nil || !fits {
 			return false, err
 		}
-		_, err = service.db.ExecContext(ctx, `INSERT INTO guest_sessions (token_hash, link_id, app_id, room, guest, expires_at, app_link) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-			guestHash(session), visit.link, app.manifest.ID, visit.room, visit.guest, stamp(visit.ends), visit.ownLink())
+		_, err = service.db.ExecContext(ctx, `INSERT INTO guest_sessions (token_hash, link_id, app_id, room, guest, expires_at, app_link, site) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+			guestHash(session), visit.link, app.manifest.ID, visit.room, visit.guest, stamp(visit.ends), visit.ownLink(), visit.site)
 		return err == nil, err
 	}()
 	if err != nil {
@@ -171,10 +179,18 @@ func (service *Service) answerGuest(response http.ResponseWriter, request *http.
 	if visit.byAddress() {
 		files = addressGuest
 	}
-	can := guestCan{Rooms: open && app.manifest.Realtime != nil, Invite: open && app.manifest.Realtime != nil}.with(service.guestsCan(ctx, app))
+	device, location, parts := app.manifest.frameDevice(), app.manifest.asksLocation(), service.guestsCan(ctx, app)
+	if visit.site != "" {
+		files, device, location = embeddedGuest, []string{}, false
+		for name := range parts {
+			parts[name] = parts[name] && !keptFromEmbedded(name)
+		}
+	}
+	can := guestCan{Rooms: open && app.manifest.Realtime != nil, Invite: open && app.manifest.Realtime != nil}.with(parts)
 	opened := map[string]any{"session": session, "name": app.manifest.NameIn(language), "room": visit.room,
+		"ways":   service.waysAtFirst(request, app, files),
 		"screen": service.screenAddress(app.manifest.Slug, files, app.manifest.Screen), "expires": visit.ends.UTC().Format(time.RFC3339),
-		"device": app.manifest.frameDevice(), "can": can, "location": app.manifest.asksLocation(), "linksAt": service.handOnOrigin(request)}
+		"device": device, "can": can, "location": location, "linksAt": service.handOnOrigin(request)}
 	if visit.open != "" {
 		opened["open"] = visit.open
 	}
@@ -185,7 +201,7 @@ func (service *Service) answerGuest(response http.ResponseWriter, request *http.
 	// and its screen covers that with nothing.
 	if app.guestsWrite() {
 		opened["host"] = service.guestHostOf(ctx, language)
-		opened["device"] = slices.DeleteFunc(app.manifest.frameDevice(), func(each string) bool { return app.keptFromGuests(deviceKind + each) })
+		opened["device"] = slices.DeleteFunc(device, func(each string) bool { return app.keptFromGuests(deviceKind + each) })
 	}
 	answer(response, opened)
 }
@@ -254,11 +270,11 @@ func (service *Service) linkMakerStands(ctx context.Context, app *installed, mak
 	if !service.opensByAddress(ctx, app) {
 		return false
 	}
-	link := ""
-	err := service.db.QueryRowContext(ctx, `SELECT link_id FROM guest_sessions WHERE guest = ? AND app_id = ? AND expires_at > ?`,
-		maker, app.manifest.ID, stamp(appNow())).Scan(&link)
+	link, site := "", ""
+	err := service.db.QueryRowContext(ctx, `SELECT link_id, site FROM guest_sessions WHERE guest = ? AND app_id = ? AND expires_at > ?`,
+		maker, app.manifest.ID, stamp(appNow())).Scan(&link, &site)
 	// A visit stands by a person's link or the app's alone, never by a guest's (visitBy), so this asks once more at most.
-	return err == nil && (link == "" || service.visitStands(ctx, app, link))
+	return err == nil && (link == "" || service.visitStands(ctx, app, link)) && service.siteStands(ctx, app, site)
 }
 
 // roomForOwn makes room for one more visit by a link of the app's own, where
@@ -320,6 +336,7 @@ func (service *Service) keepToLinks(ctx context.Context, app *installed) {
 		})
 	}
 	if service.opensByAddress(ctx, app) {
+		service.keepToSites(ctx, app)
 		return
 	}
 	ctx = context.WithoutCancel(ctx)

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { usePageLayoutTabFilter } from "./pageLayoutTabEnvironment";
 import { useFilterThisPage } from "./filterThisPage";
 import type { GraphProperty, GraphView } from "@/contentGraph";
@@ -23,9 +23,8 @@ import { i18next } from "@/i18n";
 import { propertyPickerOrder, toolbarListFit, viewWithQuickFilterInAdvanced, viewWithQuickFiltersInAdvanced } from "./databaseToolbarModel";
 import { useFilterPageNames } from "./filterPickLists";
 import { filterAwaitsValue } from "@/shared/database/queryFilterPolicy";
+import { quickFiltersThere } from "@/shared/database/queryGoneOptions";
 import { useOverlayLayer } from "@/lib/overlayLayer";
-import { keyCameLast, keysLedToLastPress } from "@/lib/lastPress";
-import { giveFocusBack } from "@/lib/focusGiveBack";
 import { PopoverLayer } from "@/lib/popoverLayer";
 import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { useSidebarLayout } from "@/components/shell/AppShell";
@@ -36,6 +35,7 @@ import { queryConfigOverBounds } from "./queryBudget";
 import { sameViewQuery } from "./databasePersonalQuery";
 import { FilterBarPill, QuickFilterAddPicker, QuickFilterAddSheet } from "./QuickFilterAddPicker";
 import { focusQuickFilterEditor } from "./quickFilterFirstFocus";
+import { pillWindow, useFilterBarWindow } from "./useFilterBarWindow";
 import { FilterPageMakerScope } from "./filterPageMaker";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
 import styles from "./DatabaseQuickFilterBar.module.css";
@@ -153,6 +153,7 @@ export function QuickFilterPill({ filter, properties, snapshot, writable, open, 
     <span ref={wrapRef} className={styles.pillWrap} data-quick-filter-box>
       <button ref={pillRef} type="button" className={styles.pill} data-quick-filter={filter.propertyId}
         data-awaits-value={filterAwaitsValue(filter) ? "true" : undefined}
+        data-date-words={isDateFilterProperty(filterPropertyForComparison(property, properties)) || undefined}
         aria-haspopup="dialog" aria-expanded={open} disabled={!writable}
         aria-label={labels.editQuickFilter(property.name)}
         onClick={() => onOpenChange(!open)}>
@@ -205,6 +206,7 @@ export function DatabaseQuickFilterBar({
   sortRequest = 0,
   addLabel,
   toolbarSheet = false,
+  visitor = false,
   cells,
 }: {
   view: GraphView;
@@ -213,6 +215,8 @@ export function DatabaseQuickFilterBar({
   writable: boolean;
   /** The viewer's own filters and sorts, not the view's: they reset them, and an editor saves them for everyone. */
   ownQuery?: { saved?: GraphView; onReset(): void; onSaveForEveryone?(): void; onSaveAsNewView?(): void } | null;
+  /** Someone reading the page by its link or on its site. */
+  visitor?: boolean;
   /** Whether the viewer hid the bar with the toolbar's "필터". */
   hidden?: boolean;
   /** Left open with "+ 필터" after its filters were cleared (databaseFilterBar). */
@@ -241,25 +245,31 @@ export function DatabaseQuickFilterBar({
   const { phone, touch } = useSidebarLayout(true);
   // A touch screen wider than a phone lists "+ 필터"'s properties in a half sheet from its foot (QuickFilterAddSheet).
   const addSheet = touch && !phone;
-  const quick = (Array.isArray(view.config.quickFilters) ? view.config.quickFilters : []) as QuickFilter[];
+  const { quick, saved: withGone } = quickFiltersThere((Array.isArray(view.config.quickFilters) ? view.config.quickFilters : []) as QuickFilter[], properties);
   const toolbarProperties = databaseToolbarProperties(properties);
   const filterProperties = withRollupFilterTargets(toolbarProperties, snapshot.propertiesByDatabase);
-  const [open, setOpen] = useState<number | "add" | "sort" | "advanced" | "save" | null>(null);
   const layoutTabFilter = usePageLayoutTabFilter();
   const tabFilter = layoutTabFilter?.viewId === view.id ? layoutTabFilter : null;
+  const sorts = viewSorts(view);
+  const advancedParts = advanced ? advancedFilterParts({ view, properties: filterProperties, snapshot, onUpdateView }) : null;
+  const advancedCount = advancedParts?.count ?? 0;
+  const populated = quick.length > 0 || sorts.length > 0 || advancedCount > 0 || Boolean(ownQuery) || Boolean(tabFilter);
+  const drawn = !hidden && !(toolbarSheet && phone) && (populated || kept);
+  const saveItems = [...(ownQuery?.onSaveAsNewView ? ["new"] : []), ...(advanced && quick.length > 0 ? ["merge"] : [])];
   const barRef = useRef<HTMLDivElement>(null);
   const requested = useRef<number | null>(null);
-  const openedFrom = useRef<{ open: number | "sort" | "advanced"; from: HTMLElement | null } | null>(null);
-  const commit = (next: QuickFilter[]) => onUpdateView({
-    ...view, config: { ...view.config, quickFilters: next.length ? next : undefined },
-  });
+  // Two filters of one property, as the API may write them, each open a window of their own.
+  const windowOf = (filter: ViewFilter) => pillWindow(filter.propertyId, quick.filter((item) => isSingleFilter(item) && item.propertyId === filter.propertyId).indexOf(filter));
+  const { open, setOpen, openFrom, opener } = useFilterBarWindow(barRef, (window) => drawn && (window === "sort" ? sorts.length > 0
+    : window === "advanced" ? advancedCount > 0 : window === "add" ? writable : window === "save" ? Boolean(ownQuery?.onSaveForEveryone) && saveItems.length > 0
+    : quick.some((filter) => isSingleFilter(filter) && windowOf(filter) === window)));
+  const commit = (next: QuickFilter[]) => { const quickFilters = withGone(next);
+    onUpdateView({ ...view, config: { ...view.config, quickFilters: quickFilters.length ? quickFilters : undefined } }); };
 
   useEffect(() => {
     if (!request) return;
-    const index = quick.findIndex((filter) => isSingleFilter(filter) && filter.propertyId === request.propertyId);
-    if (index >= 0) {
-      setOpen(index);
-      openedFrom.current = { open: index, from: request.from ?? null };
+    if (quick.some((filter) => isSingleFilter(filter) && filter.propertyId === request.propertyId)) {
+      openFrom(pillWindow(request.propertyId), request.from);
       onRequestDone?.();
       return;
     }
@@ -272,24 +282,13 @@ export function DatabaseQuickFilterBar({
   });
 
   const openRequested = (open: "advanced" | "sort", request: typeof sortRequest) => {
-    if (!request) return; setOpen(open); openedFrom.current = { open, from: typeof request === "object" ? request.from ?? null : null };
-    if (open === "advanced") keepFocusBehindWindow(openedFrom.current.from);
+    if (!request) return;
+    const from = typeof request === "object" ? request.from ?? null : null;
+    openFrom(open, from);
+    if (open === "advanced") keepFocusBehindWindow(from);
   };
   useEffect(() => openRequested("advanced", advancedRequest), [advancedRequest]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => openRequested("sort", sortRequest), [sortRequest]); // eslint-disable-line react-hooks/exhaustive-deps
-  // What the toolbar's "필터" or "정렬" opened here (a pill's editor, the sorts, the sorts' pill pressed) gives the focus back to that button as it closes, where the focus has no place left. The page or view holding the
-  // bar, focused by the press, is no place. Its advanced filter's window gives none.
-  useEffect(() => {
-    const opened = openedFrom.current;
-    if (!opened || open === opened.open) return;
-    openedFrom.current = null; const from = opened.from;
-    if (open !== null || !from || opened.open === "advanced") return;
-    return giveFocusBack({ to: from, keepScroll: true, unlessOpened: true, ring: () => keyCameLast() || keysLedToLastPress(), when: () => {
-      const active = document.activeElement, bar = barRef.current, holder = !!active && active !== from && !!bar && active.contains(bar);
-      // The sorts' pill a press opened them from keeps no place either.
-      return !active || active === document.body || !active.isConnected || holder || opened.open === "sort" && active.matches("[data-quick-sort]");
-    } });
-  }, [open]);
 
   // An open pill's editor or the sorts is a layer over the page: Escape or a
   // press outside the bar closes it, and on a desktop the press goes on to
@@ -297,8 +296,8 @@ export function DatabaseQuickFilterBar({
   // choices are a layer of their own over it.
   const barLayer = useOverlayLayer(open !== null, { kind: "popover", ref: barRef, restoreFocus: false, onEscape: () => setOpen(null), onOutsidePress: () => setOpen(null), pressGoesOn: !phone,
     // On a phone a pill's editor is a sheet at the page's end, still the bar's, as are the sheets it opens;
-    // the advanced filter's window is over the page, still the bar's.
-    inside: () => [...document.querySelectorAll("[data-phone-sheet], [data-phone-sheet-menu], [data-phone-sheet-shade], [data-quick-advanced-filter-editor]")] });
+    // the advanced filter's window is over the page, still the bar's. So is the toolbar's button that opened it.
+    inside: () => [opener(), ...document.querySelectorAll("[data-phone-sheet], [data-phone-sheet-menu], [data-phone-sheet-shade], [data-quick-advanced-filter-editor]")] });
 
   const usedProperties = new Set(quick.filter(isSingleFilter).map(({ propertyId }) => propertyId));
   const addable = propertyPickerOrder(filterProperties.filter(({ id }) => !usedProperties.has(id)));
@@ -316,7 +315,7 @@ export function DatabaseQuickFilterBar({
     popoverRectOf(addButtonRef.current) ?? NO_RECT, size, viewport, { gap: 4, align: "start", margin: 8, ...toolbarListFit(viewport.height) }) : null, [], undefined, false);
   const addQuick = (property: DbProperty) => {
     commit([...quick, { propertyId: property.id, operator: defaultOperator(property, filterProperties), value: defaultValue(property, filterProperties) }]);
-    setOpen(quick.length);
+    setOpen(pillWindow(property.id));
   };
   // "⌄" beside "모두에게 저장" holds "새 보기로 저장" and, while there are quick filters, "고급 통합 필터" — they become one
   // advanced filter, still unsaved, its editor open (as a pill's "고급 필터에 추가"): a menu 4px under the pair from its start,
@@ -326,7 +325,6 @@ export function DatabaseQuickFilterBar({
     inside: () => [saveButtonRef.current], returnFocusRef: saveButtonRef });
   const savePlace = usePopoverPlacement(saveMenuRef, open === "save" ? (size, viewport) => placeAround(
     popoverRectOf(saveGroupRef.current) ?? NO_RECT, size, viewport, { gap: 4, align: "start" }) : null, [], undefined, false);
-  const saveItems = [...(ownQuery?.onSaveAsNewView ? ["new"] : []), ...(advanced && quick.length > 0 ? ["merge"] : [])];
   const saveMenu = useNativeMenu({ items: saveItems, open: open === "save", menuRef: saveMenuRef,
     label: labels.saveOptionsMore, keyOf: (key) => key, textOf: (key) => key === "merge" ? labels.mergeIntoAdvancedFilter : labels.saveAsNewView,
     onAction: (key) => {
@@ -334,16 +332,12 @@ export function DatabaseQuickFilterBar({
       onUpdateView(viewWithQuickFiltersInAdvanced(view));
       setOpen("advanced");
     } });
-  const sorts = viewSorts(view);
-  const advancedParts = advanced ? advancedFilterParts({ view, properties: filterProperties, snapshot, onUpdateView }) : null;
-  const advancedCount = advancedParts?.count ?? 0;
-  const populated = quick.length > 0 || sorts.length > 0 || advancedCount > 0 || Boolean(ownQuery) || Boolean(tabFilter);
   const shownPopulated = populated && !hidden;
   useEffect(() => { if (shownPopulated) onPopulated?.(); }, [shownPopulated, onPopulated]);
-  if (hidden || (toolbarSheet && phone) || (!populated && !kept)) return null;
+  if (!drawn) return null;
   const overBounds = queryConfigOverBounds(view.config, nativeBoardQueryBounds);
-  // What the viewer changed from the view's own carries an orange dot.
-  const saved = ownQuery?.saved;
+  // What the viewer changed from the view's own carries an orange dot; a visitor, who keeps nothing here, has the orange "초기화" alone.
+  const saved = visitor ? undefined : ownQuery?.saved;
   const savedQuick = (saved && Array.isArray(saved.config.quickFilters) ? saved.config.quickFilters : []) as QuickFilter[];
   const filterUnsaved = (filter: ViewFilter) => Boolean(saved) && !sameViewQuery({ quickFilters: [filter] },
     { quickFilters: savedQuick.filter((kept) => isSingleFilter(kept) && kept.propertyId === filter.propertyId) });
@@ -358,11 +352,11 @@ export function DatabaseQuickFilterBar({
       <div className={styles.pills} data-quick-filter-pills>
       {sorts.length > 0 && (
         <>
-          <SortPill view={view} properties={toolbarProperties} writable={writable} open={open === "sort"} unsaved={sortsUnsaved} zIndex={barLayer.zIndex}
+          <SortPill view={view} properties={toolbarProperties} writable={writable} open={open === "sort"} unsaved={sortsUnsaved} visitor={visitor} zIndex={barLayer.zIndex}
             onOpenChange={(next, pressed) => {
               // Pressed open, the sorts hand the focus to the toolbar's "정렬" as they close, as its own sorts do.
-              if (next && pressed) openedFrom.current = { open: "sort", from: barRef.current?.closest("[data-database-view]")?.querySelector<HTMLElement>('[data-database-toolbar-menu="sort"]') ?? null };
-              setOpen(next ? "sort" : null);
+              if (next && pressed) openFrom("sort", barRef.current?.closest("[data-database-view]")?.querySelector<HTMLElement>('[data-database-toolbar-menu="sort"]'));
+              else setOpen(next ? "sort" : null);
             }} onUpdateView={onUpdateView} />
           <span className={styles.divider} aria-hidden="true" />
         </>
@@ -390,9 +384,10 @@ export function DatabaseQuickFilterBar({
             </span>
           );
         }
+        const own = windowOf(filter);
         return (
-          <FilterBarPill Pill={QuickFilterPill} key={filter.propertyId} filter={filter} properties={filterProperties}
-            snapshot={snapshot} writable={writable} open={open === index} unsaved={filterUnsaved(filter)} onOpenChange={(next) => setOpen(next ? index : null)}
+          <FilterBarPill Pill={QuickFilterPill} key={own} filter={filter} properties={filterProperties}
+            snapshot={snapshot} writable={writable} open={open === own} unsaved={filterUnsaved(filter)} onOpenChange={(next) => setOpen(next ? own : null)}
             onChange={(next) => commit(quick.map((item, current) => current === index ? next : item))}
             onRemove={() => {
               setOpen(null);
@@ -450,7 +445,7 @@ export function DatabaseQuickFilterBar({
           (the sort or filter button a closed window gave it back to, its ring kept) for the next key to go on from. */}
       {ownQuery && (
         <span className={`${styles.ownQuery} ${touchStyles.group}`} data-own-view-query title={labels.ownViewQueryHint}>
-          <button type="button" className={`${styles.reset} ${touchStyles.reset}`} data-own-view-query-reset onMouseDown={keepFocusAtPress} onClick={ownQuery.onReset}>
+          <button type="button" className={`${styles.reset} ${visitor ? styles.resetAlone : ""} ${touchStyles.reset}`} data-own-view-query-reset onMouseDown={keepFocusAtPress} onClick={ownQuery.onReset}>
             {labels.resetOwnViewQuery}
           </button>
           {ownQuery.onSaveForEveryone && (

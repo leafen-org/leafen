@@ -15,6 +15,10 @@ import styles from "./OwnPageViewBar.module.css";
  * with it both ways. Its room follows the view, which a short view counts as
  * its own (useOwnPageViewFill). Elsewhere — a page's text, a dashboard's card,
  * a phone — it is not drawn and the view keeps its bar.
+ *
+ * It is the page's one sideways bar: behind a side peek, where a database's
+ * page runs on under the peek, a page whose view has it doesn't scroll
+ * sideways itself (PageView.module.css .scroll).
  */
 export function OwnPageViewBar({ scrollRef, onMove }: { scrollRef: RefObject<HTMLElement | null>; onMove?(): void }) {
   const ownPage = useOwnPageView();
@@ -23,8 +27,14 @@ export function OwnPageViewBar({ scrollRef, onMove }: { scrollRef: RefObject<HTM
   useLayoutEffect(() => {
     const view = scrollRef.current, bar = barRef.current, fill = fillRef.current;
     if (!ownPage || !view || !bar || !fill || typeof ResizeObserver === "undefined") return;
+    const page = view.closest<HTMLElement>("[data-page-scroll]");
     view.dataset.ownPageBar = "true";
     bar.dataset.shown = "true";
+    if (page) {
+      page.dataset.viewHasBar = "true";
+      // The view before it, scrolled to by the page.
+      if (page.dataset.sideRowPeekRoom === "true") page.scrollLeft = 0;
+    }
     // As wide as the view's box and where it stands in the box they share
     // (the first one around them drawn as a box: a board's own stands in
     // one laid out as its contents), from its start in the reading direction.
@@ -72,6 +82,7 @@ export function OwnPageViewBar({ scrollRef, onMove }: { scrollRef: RefObject<HTM
       bar.removeEventListener("scroll", fromBar);
       delete view.dataset.ownPageBar;
       delete bar.dataset.shown;
+      if (page) delete page.dataset.viewHasBar;
     };
   }, [ownPage, scrollRef]);
   if (!ownPage) return null;

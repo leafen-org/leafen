@@ -2,7 +2,10 @@ package platform
 
 import (
 	"context"
+	"errors"
+	"maps"
 	"slices"
+	"strings"
 )
 
 // What an app may do here now, by the names its manifest's parts have (can):
@@ -25,10 +28,17 @@ func (rooms guestCan) with(parts map[string]bool) map[string]bool {
 
 // canOf is what an app may do now, by its manifest's parts.
 func (service *Service) canOf(ctx context.Context, app *installed) map[string]bool {
-	can := map[string]bool{}
+	can, _ := service.canRead(ctx, app)
+	return can
+}
+
+// canRead is canOf, and whether all of it could be read: a part that couldn't is one it may not do.
+func (service *Service) canRead(ctx context.Context, app *installed) (can map[string]bool, read bool) {
+	can, read = map[string]bool{}, true
 	for _, each := range slices.Concat(doors, service.endpointDoors(ctx, app)) {
 		if each.has(app.whole) {
-			can[each.name] = service.partOpen(ctx, app, each) == nil
+			err, no := service.partOpen(ctx, app, each), (*hostNo)(nil)
+			can[each.name], read = err == nil, read && (err == nil || errors.As(err, &no) && no.Reason != reasonFailed)
 		}
 	}
 	// A part the version goes without, as this Leafen doesn't know it, or what it says.
@@ -37,7 +47,17 @@ func (service *Service) canOf(ctx context.Context, app *installed) map[string]bo
 			can[name] = false
 		}
 	}
-	return can
+	return can, read
+}
+
+// ofWorkers are the parts of what an app may do that say something to its
+// worker: not those its screen alone goes by.
+func ofWorkers(can map[string]bool) map[string]bool {
+	parts := maps.Clone(can)
+	maps.DeleteFunc(parts, func(name string, _ bool) bool {
+		return strings.HasPrefix(name, deviceKind) || slices.Contains([]string{"network.direct", "network.outside", "realtime.webrtc"}, name)
+	})
+	return parts
 }
 
 // canFor is what an app may do now for its person: what it may do, without what they said no to.

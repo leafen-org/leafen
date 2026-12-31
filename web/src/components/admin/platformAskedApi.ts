@@ -42,10 +42,12 @@ export type PlatformAskedItem = {
 /**
  * A box of the review (internal/platform/asked_boxes.go): a part of the app
  * the administrator opens or leaves closed by itself, by the part's name, or
- * "links" for the other apps named. A wide one, a way out that reaches
- * anyone, starts empty; a spare one, which the app goes without, ticked.
+ * "links" for the other apps named. An access one, of an app Leafen's list
+ * didn't review, starts ticked where the app has no way out of the server and
+ * empty where it has one; a wide one, a way out that reaches anyone, starts
+ * empty; a spare one, which the app goes without, ticked.
  */
-export type PlatformAskedBox = { door: string; kind: "wide" | "spare"; ticked: boolean; lines: PlatformAskedLine[]; apps?: string[] };
+export type PlatformAskedBox = { door: string; kind: "access" | "wide" | "spare"; ticked: boolean; lines: PlatformAskedLine[]; apps?: string[]; sends?: boolean };
 /** A part the app asks for that wouldn't work on this server now: "not_here" for one this Leafen doesn't do, "not_set" for one the server isn't set up for, "not_approved" while every app's ways out are shut. */
 export type PlatformUnready = { door: string; why: string; lines: PlatformAskedLine[] };
 
@@ -57,10 +59,12 @@ export type PlatformWho = { of: "everyone" | "guests" | "some"; groups?: string[
 
 /**
  * A part of an installed app the administrator opens by itself: its name and
- * the lines that tell of it; closed where they said to keep it off, open for a
- * way out that reaches anyone they opened, else off and waiting for them.
+ * the lines that tell of it; closed where they said to keep it off, open for
+ * what they may close again, else off and waiting for them.
  */
-export type PlatformDoor = { door: string; closed?: boolean; open?: boolean; lines?: PlatformAskedLine[] };
+export type PlatformDoor = { door: string; closed?: boolean; open?: boolean; lines?: PlatformAskedLine[];
+  /** How many people opening it asks again (platformAsksAgain.ts). */
+  asksAgain?: number };
 
 /** An account of the server's, as who may use an app is chosen from. */
 export type PlatformPerson = { userId: string; name: string; email: string };

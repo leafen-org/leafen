@@ -1,0 +1,92 @@
+/* The area a page stands in: the app's frame's (AppShell) and the whole window's, or a site's under its bar, for one read
+   by a public address (PublicPageArea). What it gives the page is decided here once for both — its ground, its stacking,
+   its scroll under the bars over it and the room beside a side peek. */
+
+/* It stacks on its own, so the browser keeps the page's painting as one
+   piece while anything outside it changes — a menu, a toast, a hover in the
+   sidebar, a first run's moving guide over it: each block of a page is a
+   piece of the stacking of its own, and in the window's the browser went
+   through them all at every such paint (2026-12-07, a 30,000-line page at
+   CPU ×4: Paint 110–130 ms each, a guide's step under the first run's screen
+   114–193; under 2 ms so). The page's own paints cost as before. What it
+   draws to float out over the sidebar, the band above it or what is drawn on
+   the body holds it in the window's own stacking meanwhile (pageFloats.ts).
+   Skipping the page's painting under a whole-window screen instead cost more:
+   transparent, the "나중에" that closes the first run's painted the whole page
+   afresh; skipped by content-visibility, the browser looked through the
+   whole page at every frame for a caret it kept there. */
+.area {
+  min-width: 0;
+  height: var(--app-height, 100vh);
+  background: var(--bg-app);
+  position: relative;
+  z-index: 0;
+}
+:global(body[data-page-floats]) .area {
+  z-index: auto;
+}
+/* A page fills the window under its top bar and whatever bars stand over it
+   (a published site's, a button template's): its scroll takes what they
+   leave, so the window never scrolls as well and nothing at its right moves
+   (2026-11-06: the published site's bar pushed the page 44px past the
+   window, a second scrollbar took 15px from the top bar's buttons). The
+   scroll tells the page area it is there (pageScrollHost.ts), not a ":has()"
+   on the page area, which Chrome worked out again at each element put in
+   anywhere in the page — each new line. */
+.area[data-page-scroll-host="true"] {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Its children are told apart by themselves, not by a :has() on the page
+   before them: such a rule had every element put anywhere in the page work
+   out the page's every style again, some 110ms for a page holding a 120-row
+   table — a row's peek, a cell's tools, a typed word. A
+   child that isn't a flex item shrinks no matter. */
+.area > :not([data-page-scroll]) {
+  flex-shrink: 0;
+}
+
+.area > [data-page-scroll] {
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
+}
+/* The page left for a screen of another kind, till that screen is painted
+   (useLeavingPage.ts): out of the flow where it stood, at the size it had
+   (set on it), its contents skipped with their boxes kept — not laid out
+   with the screen, nor taken down in its frame as display: none took them.
+   Clipped to nothing, it is seen and pressed nowhere; hidden by visibility,
+   which passes down, any read of its layout worked out every style under
+   it again (20,000 elements, 276 ms at CPU ×2, 2026-11-15). */
+.area > [data-page-left] {
+  position: absolute;
+  inset-inline: 0;
+  box-sizing: border-box;
+  content-visibility: hidden;
+  clip-path: inset(50%);
+}
+/* A side peek sits beside the page, not over it: the page keeps the window
+   less the peek, down to nothing. A phone's peek is a sheet over it. The
+   peek's own width, once known, is set on the page itself (AppShell). */
+.area[data-side-row-peek-open="true"] {
+  margin-inline-end: min(564px, 100vw);
+}
+/* The page's bar keeps its path; its share, link, favourite and menu stay
+   under the peek — so
+   they take none of the bar left to the path, which runs to the peek whole.
+   */
+.area[data-side-row-peek-open="true"] [data-topbar-action-rail] {
+  display: none;
+}
+/* Its path's pieces keep the widths they have in that whole-window bar — the
+   pieces above at most 160px, the page's own name 240px, the private place
+   whole — and the peek's edge cuts the bar where it stands; they don't give
+   way to the room the peek leaves. Squeezed to that room, the
+   page's name stood three letters wide at 768. The path marks itself
+   (TopBarPath): read through the shell's mark, a rule over every piece had
+   the whole app styled again as a peek opened, and the page laid out anew in
+   the press that opened it. */
+.area [data-topbar-path][data-under-side-peek="true"] > * {
+  flex-shrink: 0;
+}

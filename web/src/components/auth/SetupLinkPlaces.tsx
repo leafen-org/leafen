@@ -6,6 +6,19 @@ import { useSetupStart } from "./SetupCodePlace";
 const COMPOSE_COMMAND = "docker compose exec leafen leafen setup link";
 const PROGRAM_COMMAND = "leafen setup link";
 
+/** The command that names the server's owner again, run where the server is as the others are. */
+export function ServerOwnerCommand() {
+  const { t } = useTranslation("authGate");
+  const command = t("setOwnerCommand");
+  return (
+    <ul className={guide.places} data-server-owner-command>
+      <li>{t("setupLinkPlaceCompose")} <code className={guide.command}>{`docker compose exec leafen ${command}`}</code></li>
+      <li>{t("setupLinkPlaceDocker")} <code className={guide.command}>{t("setOwnerDockerCommand", { command })}</code></li>
+      <li>{t("setupLinkPlaceProgram")} <code className={guide.command}>{command}</code></li>
+    </ul>
+  );
+}
+
 /**
  * Where a server install shows again what lets a person in when the window
  * the install command ran in is gone (sending people to find a code in the

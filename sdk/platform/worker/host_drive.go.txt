@@ -5,6 +5,7 @@ package main
 import (
 	"encoding/json"
 	"strconv"
+	"strings"
 )
 
 // The app's own files in the drive, and running code others wrote, as host.go
@@ -264,4 +265,54 @@ func driveEscaped(text string) string {
 		escaped = append(escaped, '%', hex[letter>>4], hex[letter&15])
 	}
 	return string(escaped)
+}
+
+// shareAsked is the input of an action that gives out what someone shares by a
+// link (the manifest's share.setups[].out): what is shared (its key), which one
+// — the ID the screen gave share() —, and whether its content is left out.
+type shareAsked struct {
+	Key       string `json:"key"`
+	ID        string `json:"id"`
+	ShapeOnly bool   `json:"shapeOnly"`
+}
+
+// shareGiven is what it answers, up to 1 MB. Files are IDs of the app's files
+// that go along; name them in Data by the same IDs.
+type shareGiven struct {
+	Title string   `json:"title"`
+	Data  any      `json:"data"`
+	Files []string `json:"files,omitempty"`
+}
+
+// shareCame is the input of the action that takes it in (in): what the other
+// app gave (Data) in the shape of its version, each file's ID there with its new
+// one here, and who here has each of its roles, "" for none. With Undo set it is
+// asked to take away what it answered that Ref for, once or again.
+type shareCame struct {
+	Key     string            `json:"key"`
+	Version int               `json:"version"`
+	Data    json.RawMessage   `json:"data"`
+	Files   map[string]string `json:"files"`
+	People  map[string]string `json:"people"`
+	Undo    string            `json:"undo"`
+}
+
+// shareTaken is what that answers: where in the app it opens, as go(open) takes
+// it, and what the app finds it by again.
+type shareTaken struct {
+	Opens string `json:"opens"`
+	Ref   string `json:"ref"`
+}
+
+// shareRead reads what came into value, with the new ID of each file and the
+// account of each person in the place of what stood for them there.
+func shareRead(came shareCame, value any) error {
+	pairs := []string{}
+	for was, is := range came.Files {
+		pairs = append(pairs, strconv.Quote(was), strconv.Quote(is))
+	}
+	for role, account := range came.People {
+		pairs = append(pairs, strconv.Quote("role:"+role), strconv.Quote(account))
+	}
+	return json.Unmarshal([]byte(strings.NewReplacer(pairs...).Replace(string(came.Data))), value)
 }

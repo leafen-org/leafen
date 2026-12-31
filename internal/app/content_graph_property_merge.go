@@ -17,9 +17,16 @@ import (
 // status's options, a status's groups and the options each holds) merges by
 // option: one added, renamed, recoloured or taken away on either side keeps
 // that change. Where both changed the same thing the writer's goes, as a
-// cell's value does; a write that changes the property's type, or one whose
-// type changed meanwhile, is taken whole. A property written without a base,
-// as before, is taken whole.
+// cell's value does, unless the writer's screen joins what two wrote (its
+// base's joinsWords): then the write is refused, as a database's name is
+// (content_graph_source_words.go), and the screen puts both's words together
+// over the property as it stands (web/src/lib/settingsTogether.ts), a name, a
+// description and the words of a button's steps among them, which the later
+// write took away without a word. A write that changes the property's type, or
+// one whose type changed meanwhile, is taken whole. A property written without
+// a base, as before, is taken whole.
+
+var errGraphPropertyWordsConflict = graphConflictError(errorCodeGraphRevisionConflict, "The property changed elsewhere. Try again.")
 
 // mergeGraphPropertyBases resolves each property written with a base
 // against the stored one, in a copy of the change; the base never goes on.
@@ -56,8 +63,9 @@ func mergeGraphPropertyBases(app core.App, ownerID string, operations []graphOpe
 }
 
 func mergeGraphPropertyBase(property *graphProperty, base, stored graphPropertyBase) error {
-	property.Name = mergedGraphPropertyValue(base.Name, property.Name, stored.Name).(string)
-	property.Position = mergedGraphPropertyValue(base.Position, property.Position, stored.Position).(string)
+	merge := graphPropertyMerge{}
+	property.Name = merge.value(base.Name, property.Name, stored.Name).(string)
+	property.Position = merge.value(base.Position, property.Position, stored.Position).(string)
 	configs := [3]any{}
 	for index, raw := range []json.RawMessage{base.Config, property.Config, stored.Config} {
 		configs[index] = map[string]any{}
@@ -67,7 +75,10 @@ func mergeGraphPropertyBase(property *graphProperty, base, stored graphPropertyB
 			}
 		}
 	}
-	merged := mergedGraphPropertyValue(configs[0], configs[1], configs[2])
+	merged := merge.value(configs[0], configs[1], configs[2])
+	if merge.met && base.JoinsWords {
+		return errGraphPropertyWordsConflict
+	}
 	if read, _ := configs[0].(map[string]any); property.Type == graphValueTypeButton && read[databaseButtonLabelKey] != nil {
 		if written, _ := merged.(map[string]any); written != nil && written[databaseButtonLabelKey] == nil {
 			// A button's name its writer took away, not one the write leaves unsaid.
@@ -85,11 +96,15 @@ func mergeGraphPropertyBase(property *graphProperty, base, stored graphPropertyB
 // graphPropertyMissing stands for a setting or option a side doesn't have.
 type graphPropertyMissing struct{}
 
-// mergedGraphPropertyValue is what the writer's change (base to next) makes
-// of the stored value: the stored one where the writer changed nothing, the
-// writer's where only the writer changed it, and, where both changed it,
-// settings and option lists merged by key and option, else the writer's.
-func mergedGraphPropertyValue(base, next, stored any) any {
+// graphPropertyMerge puts a writer's changes on a property as it is stored;
+// met tells whether both changed one thing, the writer's taken.
+type graphPropertyMerge struct{ met bool }
+
+// value is what the writer's change (base to next) makes of the stored value:
+// the stored one where the writer changed nothing, the writer's where only the
+// writer changed it, and, where both changed it, settings and option lists
+// merged by key and option, else the writer's.
+func (merge *graphPropertyMerge) value(base, next, stored any) any {
 	switch {
 	case graphPropertyValuesEqual(base, next):
 		return stored
@@ -106,7 +121,7 @@ func mergedGraphPropertyValue(base, next, stored any) any {
 				if _, done := merged[key]; done {
 					continue
 				}
-				value := mergedGraphPropertyValue(graphPropertyKey(baseObject, key), graphPropertyKey(nextObject, key), graphPropertyKey(storedObject, key))
+				value := merge.value(graphPropertyKey(baseObject, key), graphPropertyKey(nextObject, key), graphPropertyKey(storedObject, key))
 				if _, missing := value.(graphPropertyMissing); !missing {
 					merged[key] = value
 				}
@@ -118,10 +133,11 @@ func mergedGraphPropertyValue(base, next, stored any) any {
 	nextList, nextIsList := next.([]any)
 	storedList, storedIsList := stored.([]any)
 	if baseIsList && nextIsList && storedIsList {
-		if merged, keyed := mergedGraphPropertyList(baseList, nextList, storedList); keyed {
+		if merged, keyed := merge.list(baseList, nextList, storedList); keyed {
 			return merged
 		}
 	}
+	merge.met = true
 	return next
 }
 
@@ -156,12 +172,12 @@ func graphPropertyListKey(item any) (string, bool) {
 	return "", false
 }
 
-// mergedGraphPropertyList merges lists whose items each have a key: in the
+// list merges lists whose items each have a key: in the
 // writer's order where the writer reordered them, else in the stored order;
 // an item taken away on either side goes, one added on either side comes,
 // and one both kept merges as a value does. Lists of other items, or with an
 // item named twice, aren't keyed.
-func mergedGraphPropertyList(base, next, stored []any) ([]any, bool) {
+func (merge *graphPropertyMerge) list(base, next, stored []any) ([]any, bool) {
 	keyed := func(list []any) (map[string]any, []string, bool) {
 		items, order := map[string]any{}, make([]string, 0, len(list))
 		for _, item := range list {
@@ -210,7 +226,7 @@ func mergedGraphPropertyList(base, next, stored []any) ([]any, bool) {
 				if !inBase {
 					baseItem = graphPropertyMissing{}
 				}
-				merged = append(merged, mergedGraphPropertyValue(baseItem, nextItem, storedItem))
+				merged = append(merged, merge.value(baseItem, nextItem, storedItem))
 			case inNext:
 				merged = append(merged, nextItem)
 			default:

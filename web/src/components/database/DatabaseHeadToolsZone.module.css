@@ -71,10 +71,10 @@
 /* A page layout's line of tabs ends at its own box, where the tools' share
    begins, cutting "N개 더 보기" where the tabs as drawn run past what they were
    reckoned by, on a row page and in the builder alike; a tab's focus ring shows
-   over and under it. */
+   over and under it, and past its end. */
 .layoutTabStrip {
-  clip-path: inset(-8px 0 -8px -8px);
+  clip-path: inset(-8px -4px -8px -8px);
 }
 .layoutTabStrip:dir(rtl) {
-  clip-path: inset(-8px -8px -8px 0);
+  clip-path: inset(-8px -8px -8px -4px);
 }

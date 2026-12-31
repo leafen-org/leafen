@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -470,6 +471,12 @@ func roomTicketRoute(event *core.RequestEvent) error {
 	if !appKeyPattern.MatchString(room) {
 		return apiError(event, http.StatusBadRequest, errorCodeAppRoomRefused,
 			fmt.Sprintf("The room's name is a key: a lowercase letter, then up to 47 letters, digits, - or _, not %q.", room))
+	}
+	// Guests see what is sent in theirs (outside_app_acts.go).
+	if manifest.Guests != nil && slices.Contains(manifest.Guests.Rooms, room) && appGuestsEnabled(event.App, install.ID) {
+		if held, err := heldBeforeOutside(event, goesByLink(linkSaysApp, install.ID, appAgentName(manifest.Name, install.Slug), room)); held {
+			return err
+		}
 	}
 	// The room's socket is at the address the page came in on (framingOrigins).
 	origin, err := requestArrivalOrigin(event.Request)

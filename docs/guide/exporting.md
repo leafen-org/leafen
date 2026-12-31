@@ -12,9 +12,12 @@ web/src/locales/en/workspaceSettingsDialog.json
 
 This chapter lists every way to take your work out of Leafen: a page, a
 workspace, its members, a whole server, or through the API. It is for
-everyone; the server-wide ways are for administrators. The format of a Leafen
-archive is in [Leafen workspace bundles](../bundle.md), and backups are in
-[Backups](backups.md).
+everyone; the server-wide ways are for administrators. To give what you made
+to people on other servers, without your people and their comments in it, share
+it by a link instead ([Sharing by a link](sharing-by-a-link.md)). An export is
+yours: it holds names, comments and the addresses your automations send to.
+The format of a Leafen archive is in [Leafen workspace bundles](../bundle.md),
+and backups are in [Backups](backups.md).
 
 ## Export a page
 
@@ -74,16 +77,17 @@ your access was taken off — your own private page too
 export with its subpages as well.
 
 A **Leafen archive** of a workspace goes into another Leafen through Settings →
-**Import** → **Leafen**, keeping its teamspaces, pages, databases, files and
-comments. It comes in whole into a workspace with no pages, each teamspace —
+**Import** → **Leafen**, keeping its teamspaces, pages, databases, files,
+comments and which pages are verified. It comes in whole into a workspace with no pages, each teamspace —
 one without pages too — with its settings and the person importing as its
 owner; its members stay behind. Into one that already has pages
 — a page's archive brought into another workspace, say — **Bring it in** moves
 it there as a bundle from another tool moves ([bundle](../bundle.md#moving-from-another-tool)):
 choose which of the file's top pages and databases move and the page they go
-under, check what moves, and it comes with its relations and files, and its
-databases with their page layouts, sub-items, dependencies, sprints and
-template schedules. The same pages exported again and brought in the same way
+under, check what moves, and it comes with its relations and files, what was
+locked locked and each page looking as it did, and its databases with their
+page layouts, sub-items, dependencies, sprints and template schedules. You can
+unlock what you brought in. The same pages exported again and brought in the same way
 run that move again: what is new in the Leafen file comes in, what changed in
 it is updated, and what you changed in the workspace stays. A top page or
 database of the file that wasn't chosen before, or is new in it, is offered
@@ -91,6 +95,15 @@ first: choose any to bring in too. The import's report
 names what stayed in the file: a top page or database that wasn't chosen, a
 page layout's tab whose database didn't move with it, sprints whose task or
 Sprints database didn't, and what is in the file's trash.
+
+An archive that another server made comes in with its automations, the buttons
+that send something outside and other sites' screens turned off, as anyone may
+have made the file. The window at the end lists them; where the archive is your
+own, **Turn everything on** turns them on at once
+([What comes in turned off](sharing-by-a-link.md#what-comes-in-turned-off)).
+One this server made comes in as it was. A Leafen before 1.0.2 put no mark of
+its own in an archive, so one it made comes in turned off, on the same server
+too. Moving a workspace or a server, and restoring a backup, turn nothing off.
 
 **Members** → **Export** on the same page, or the download button beside the
 search on Settings → **People**, saves a CSV of every member and guest in the
@@ -139,19 +152,31 @@ Your work isn't tied to Leafen:
 - **Leafen archive.** It is the copy Leafen can bring back in: pages, and
   databases with their formulas, relations, views, page layouts (**Customize
   page layout**), templates and automations, comments, files, and what is in
-  the trash: pages, databases and templates, all as they stood at one moment:
-  people can go on working while it is made. A task database goes on with its
+  the trash: pages, databases, templates and **Deleted properties**, all as
+  they stood at one moment: people can go on working while it is made. Whoever
+  you give the archive to can read what is in the trash too, so delete there for
+  good what they shouldn't have. A deleted property comes with its values only
+  when you may edit its database. A task database goes on with its
   [sprints](sprints.md), and a template with its **Duplicate every…**
   schedule: the next page comes at the schedule's first time after the import,
   so a day whose page came in the archive gets no second one, and those pages
-  are the importing person's. In a
+  are the importing person's. So are the reminders and deadlines on its dates:
+  they remind whoever brought the archive in. In a
   page's own archive, a page layout's tab that shows a database outside the
-  page is left out when the archive comes back in, and the import says so. A
+  page is left out when the archive comes back in, and the import says so.
+  Brought into a workspace that already has pages, an archive leaves out its
+  databases' automations, its pages' buttons and what is in its trash, and an
+  uploaded HTML file comes as a file, so that nothing in the archive runs as
+  you open a page. The import's report says how many automations, at which
+  databases, and which files, so you can make the automations again and choose
+  **Turn into** → **Embed** for a file you trust. A
   Leafen before 0.10.3 made its archives without page layouts, sprints,
   schedules and the trash's databases and templates, and brings a newer one in
   without them: the databases' pages have the original layout. It leaves out:
-  - **Page history**, which holds what was since deleted. **Move to another
-    server** brings it.
+  - **What was deleted from a page**: its words before they were changed,
+    blocks deleted since, and its page history, whoever exports it. **Move to
+    another server** brings them. A Leafen before 1.0.2 put the words and blocks
+    in: export again before you give away an archive one made.
   - **Sharing, published sites and form links.** What an archive brings in is
     open to no one new: share and publish again where you want it. A form comes
     in with a new link, open to the workspace's members as it was; one that was
@@ -213,6 +238,7 @@ for a script, and `leafen_get_file` gives a file's download address. A workspace
 
 ## Related chapters
 
+- [Sharing by a link](sharing-by-a-link.md)
 - [Backups](backups.md)
 - [Moving from Notion](moving-from-notion.md)
 - [Leafen workspace bundles](../bundle.md)

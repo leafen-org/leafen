@@ -6,6 +6,7 @@ web/src/components/PageHistoryVersionList.tsx
 web/src/components/PageHistoryRestorePanel.tsx
 web/src/components/PageHistoryBookmarks.tsx
 web/src/components/PageHistoryRevertButtons.tsx
+web/src/lib/pageHistoryComments.ts
 web/src/components/UpdatesPanel.tsx
 web/src/locales/en/updatesPanel.json
 web/src/pageHistoryWire.generated.ts
@@ -32,6 +33,12 @@ window:
 - › beside a version (**See all changes in version**) lists its changes one
   by one, such as "Alex Example edited a text block" or "Alex Example renamed
   the page".
+
+A comment started on a page's words is a version of its own, by whoever left
+it: its lines are among the version's changes with a speech bubble beside
+them, and › lists "Alex Example commented on a block". A version underlines
+the words of the discussions that were open at the time. Comments are no edit
+of the page: its **Updates** and its **Edited** time leave them out.
 
 An inline database in an old version shows its rows as they were then, up to
 50 rows ("More rows aren't shown here").

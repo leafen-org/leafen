@@ -27,6 +27,10 @@ func serveInnerOperation(ctx context.Context, key userKeyAuthority, method, targ
 		withInnerRequestArrival(withAppRunID(own, appRunIDOf(ctx)), innerRequestArrivalOf(ctx)), requestLimitProgramOf(ctx)), innerRequestFromOf(ctx)))
 	defer cancel()
 	defer context.AfterFunc(ctx, cancel)()
+	// What a tool's request would send outside is asked about as the tool's call (mcp_outside_words.go).
+	if outside := outsideTurnOf(ctx); outside != nil {
+		base = context.WithValue(base, outsideTurnKey{}, outside)
+	}
 	// Whatever the path holds, the call answers (inner_request_target.go).
 	request, err := newInnerRequestReading(withServerInnerRequest(context.WithValue(base, userKeyInternalContextKey{}, key)), method, target, body)
 	if err != nil {
@@ -45,7 +49,7 @@ func serveInnerOperation(ctx context.Context, key userKeyAuthority, method, targ
 	result := nativeOperationResult{Status: recorder.Code, Confirmation: recorder.Header().Get(userKeyConfirmationHeader),
 		RetryAfter: recorder.Header().Get("Retry-After"), UnreadQuery: recorder.Header().Get(apiUnreadQueryHeader),
 		// The mux names the route it served the request by.
-		reads: requestReads(request)}
+		reads: requestReads(request), leftOut: leftOutOf(recorder.Header())}
 	// JSON as its body, words as they came and bytes in base64
 	// (native_operation_byte_answers.go).
 	result.readAnswer(recorder, method, path, query)

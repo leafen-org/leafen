@@ -187,6 +187,10 @@
   "heldFormTitle": "Dit formulier kan nu geen reacties ontvangen.",
   "heldFormBody": "Het gaat automatisch open zodra een lopende wijziging in de database klaar is.",
   "heldNotSent": "Je reactie kon nu niet worden verzonden. Alles wat je hebt ingevuld, staat er nog, dus verzend het formulier zo opnieuw.",
+  "movedFormTitle": "Dit formulier is naar een andere server verplaatst.",
+  "movedFormBody": "Het neemt nu reacties aan op {{host}}.",
+  "movedFormAsk": "Vraag de maker van het formulier om het nieuwe adres.",
+  "movedFormOpen": "Openen op de nieuwe server",
   "closedFormTitle": "Dit formulier is niet meer open of is verwijderd.",
   "closedFormBody": "Klopt dit niet? Vraag het de eigenaar van het formulier.",
   "invalidAnswer": {

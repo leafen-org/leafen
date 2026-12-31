@@ -201,7 +201,7 @@ export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cel
   const actions = simpleTableActions({ adapter, block, rows, width, cellsFor });
   const { columns, reorderColumns, moveRow, run, lineKey, pasteCells, runCells, lastRowIndex, lastColumnIndex } = actions;
 
-  if (adapter.readOnly) return null;
+  if (adapter.readOnly && !cells.caret) return null;
   const shape = layout();
   if (!shape) return null;
   const rtl = readsRightToLeft(canvasRef.current);
@@ -361,6 +361,10 @@ export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cel
   const rangeBox = rangeSpan ? span(rangeSpan.top, rangeSpan.bottom, rangeSpan.left, rangeSpan.right)
     : heldSpan ? span(heldSpan.top, heldSpan.bottom, heldSpan.left, heldSpan.right) : null;
   const cellBox = rangeBox ?? caretBox;
+  const outline = cellBox ? <div className={styles.simpleTableSelection} contentEditable={false} aria-hidden="true"
+    data-table-cell-selection={rangeBox ? "range" : "caret"} style={cellBox as CSSProperties} /> : null;
+  // A reader's chosen words outline their cell, with nothing to take hold of.
+  if (adapter.readOnly) return outline;
   const closeMenu = (chosen: TableCellRange | null, caretless = chosen !== null) => {
     caretBack.current = !caretless;
     setMenu(null);
@@ -378,8 +382,7 @@ export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cel
     ? <BlockMenuFooter session={adapter.session ?? null} pageId={adapter.pageId} blockIds={[rows[lineMenu.index].id]} texts={[]} /> : undefined;
 
   return <>
-    {cellBox ? <div className={styles.simpleTableSelection} contentEditable={false} aria-hidden="true"
-      data-table-cell-selection={rangeBox ? "range" : "caret"} style={cellBox as CSSProperties} /> : null}
+    {outline}
     {cellBox && !lineChosen && (menu ? heldSpan : cells.gripProps) ? <span ref={fadesWhileTyping} className={styles.simpleTableRangeGrip} contentEditable={false} aria-hidden="true" data-table-range-grip=""
       data-open={heldSpan ? "true" : undefined}
       style={{ left: cellBox.left + (rtl ? 0 : cellBox.width) - 3.5, top: cellBox.top + cellBox.height / 2 - 6 }} {...(menu ? {} : cells.gripProps)} /> : null}

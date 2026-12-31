@@ -112,7 +112,7 @@ func loadWorkspaceExportScopedPageWindow(app core.App, authorization workspaceAu
 	params["afterCreated"], params["afterId"] = after[0], after[1]
 	return queryWorkspaceExportStage(app, `
 		SELECT 'page' AS [[kind]], '01:' || json_array([[pages]].[[created]], [[pages]].[[id]]) AS [[sort_key]],
-			[[pages]].[[id]] AS [[page_id]], json_patch(json_patch(json_patch(json_patch(json_object(
+			[[pages]].[[id]] AS [[page_id]], json_patch(json_patch(json_patch(json_patch(json_patch(json_object(
 				'id', [[pages]].[[id]], 'workspaceId', [[pages]].[[workspace]], 'title', [[pages]].[[title]], 'content', [[pages]].[[content]],
 				'revision', [[pages]].[[revision]], 'cursor', [[pages]].[[cursor]], 'parentId',
 				CASE WHEN `+workspaceExportScopeTopSQL(payload)+` THEN '' ELSE [[pages]].[[parent_id]] END,
@@ -132,7 +132,8 @@ func loadWorkspaceExportScopedPageWindow(app core.App, authorization workspaceAu
 				'kind', [[pages]].[[kind]],
 				'createdBy', [[pages]].[[created_by]], 'lastEditedBy', [[pages]].[[last_edited_by]], 'createdAt', [[pages]].[[created]],
 				'updatedAt', [[pages]].[[updated]]), `+workspaceExportKeptAuthorsPatch("[[pages]].[[id]]")+`), `+workspaceExportTitleSpansPatch("[[pages]]")+`),
-				`+workspaceExportPageReactionsPatch(commentTargetPage, "[[pages]].[[id]]")+`), `+workspaceExportPageAnchorPatch("[[pages]]")+`) AS [[payload]]
+				`+workspaceExportPageReactionsPatch(commentTargetPage, "[[pages]].[[id]]")+`), `+workspaceExportPageAnchorPatch("[[pages]]")+`),
+				json_patch(`+workspaceExportVerificationPatch("[[pages]]", "[[pages]].[[id]]", "''", "TRUE")+`, `+workspaceExportBroughtPatch("[[pages]].[[id]]")+`)) AS [[payload]]
 		FROM {{leafen_workspace_export_scope_pages}} AS [[scope]]
 		JOIN {{leafen_pages}} AS [[pages]] ON [[pages]].[[id]] = [[scope]].[[page_id]]
 		WHERE [[scope]].[[job_id]] = {:jobId} AND NOT [[scope]].[[row_page]] AND [[pages]].[[workspace]] = {:workspaceId}
@@ -194,7 +195,7 @@ func loadWorkspaceExportScopedDataSourceWindow(app core.App, authorization works
 	}
 	return queryWorkspaceExportStage(app, `
 		SELECT 'dataSource' AS [[kind]], '03:' || json_array([[items]].[[page_id]], [[items]].[[id]]) AS [[sort_key]],
-			[[items]].[[page_id]], `+workspaceExportDataSourceItemSQL+` AS [[payload]]
+			[[items]].[[page_id]], `+workspaceExportDataSourceLineSQL+` AS [[payload]]
 		FROM {{leafen_data_sources}} AS [[items]]
 		WHERE [[items]].[[workspace_id]] = {:workspaceId} AND [[items]].[[owner]] = {:ownerId} AND `+filter+`
 			AND ([[items]].[[page_id]], [[items]].[[id]]) > ({:afterPage}, {:afterId})
@@ -281,7 +282,7 @@ func scopedExportNeedsText(payload workspaceExportJobPayload) bool {
 
 func loadWorkspaceExportScopedYgoWindow(app core.App, authorization workspaceAuthorization, job storedJob,
 	payload workspaceExportJobPayload, cursor string, limit int) ([]storedWorkspaceExportInventoryItem, error) {
-	if !scopedExportNeedsText(payload) {
+	if payload.Shared || !scopedExportNeedsText(payload) {
 		return nil, nil
 	}
 	scopeTable := "leafen_workspace_export_scope_pages"

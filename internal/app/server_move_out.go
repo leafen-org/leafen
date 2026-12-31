@@ -34,6 +34,10 @@ type serverMoveOut struct {
 	app    core.App
 	mu     sync.Mutex
 	status administratorServerMoveOut
+	// leaving is a move that waits to begin, and letGo ends its waiting
+	// (server_move_wait.go).
+	leaving serverMoveLeaving
+	letGo   context.CancelFunc
 }
 
 func serverMoveOutOf(app core.App) *serverMoveOut {
@@ -45,7 +49,7 @@ func serverMoveOutOf(app core.App) *serverMoveOut {
 func (out *serverMoveOut) busy() bool {
 	out.mu.Lock()
 	defer out.mu.Unlock()
-	return out.status.State == serverMoveOutCopying || out.status.State == serverMoveOutFinishing
+	return out.status.State == serverMoveOutWaiting || out.status.State == serverMoveOutCopying || out.status.State == serverMoveOutFinishing
 }
 
 func (out *serverMoveOut) set(change func(*administratorServerMoveOut)) {
@@ -64,8 +68,8 @@ func (out *serverMoveOut) read(event *core.RequestEvent) error {
 	if out.status.State == serverMoveOutMoved && fence == nil {
 		out.status = administratorServerMoveOut{State: serverMoveOutNone}
 	}
-	status := out.status
 	out.mu.Unlock()
+	status := out.moveStatus()
 	if status.State == serverMoveOutNone && fence != nil {
 		status.To = fence.MovedTo
 	}
@@ -133,40 +137,22 @@ func (out *serverMoveOut) start(event *core.RequestEvent) error {
 		event.App.Store().Has(core.StoreKeyActiveBackup) {
 		return apiError(event, http.StatusConflict, errorCodeServerMoveBusy, "This server is moving, restoring or backing up now.")
 	}
-	// The new server must answer, at the address the code names or the other.
-	answer := struct {
-		Release       string `json:"release"`
-		SchemaVersion int    `json:"schemaVersion"`
-	}{}
-	reached := ""
-	for _, origin := range []string{code.To, code.Also} {
-		if origin == "" {
-			continue
-		}
-		response, err := serverMoveAsk(event.Request.Context(), code, origin, http.MethodGet, "", nil, serverMoveAskTimeout)
-		if err != nil {
-			continue
-		}
-		status := response.StatusCode
-		decodeErr := json.NewDecoder(io.LimitReader(response.Body, 1<<16)).Decode(&answer)
-		_ = response.Body.Close()
-		if status == http.StatusUnauthorized || status == http.StatusNotFound {
-			return apiError(event, http.StatusConflict, errorCodeServerMoveCodeInvalid, "The new server no longer takes that code; make a new one there.")
-		}
-		if status == http.StatusOK && decodeErr == nil {
-			reached = origin
-			break
-		}
+	// The code is someone's words till then: an agent that read what came from
+	// outside asks before the address in it is called (outside_settings.go).
+	if held, err := heldBeforeMove(event, code); held {
+		return err
 	}
-	if reached == "" {
-		return apiError(event, http.StatusBadGateway, errorCodeServerMoveUnreachable, "Couldn't reach the new server from this one at "+code.To+".")
-	}
-	schema, err := dataSchemaVersion(event.App)
-	if err != nil {
-		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeServerMoveFailed, "Couldn't read this server's version.", err)
-	}
-	if NewerReleaseVersion(ReleaseVersion(), answer.Release) || schema > answer.SchemaVersion {
-		return apiError(event, http.StatusConflict, errorCodeServerMoveVersionOlder, "The new server is older than this one; update it first.")
+	reached, release, refused, err := askServerMoveTo(event.Request.Context(), event.App, code)
+	switch refused {
+	case "":
+	case errorCodeServerMoveCodeInvalid:
+		return apiError(event, http.StatusConflict, refused, "The new server no longer takes that code; make a new one there.")
+	case errorCodeServerMoveUnreachable:
+		return apiError(event, http.StatusBadGateway, refused, "Couldn't reach the new server from this one at "+code.To+".")
+	case errorCodeServerMoveVersionOlder:
+		return apiError(event, http.StatusConflict, refused, "The new server is older than this one; update it first.")
+	default:
+		return apiErrorFrom(event, http.StatusInternalServerError, refused, "Couldn't read this server's version.", err)
 	}
 	// A key's call asks its person once the new server answered and can take
 	// this one's data (user_key_acting_ask.go).
@@ -174,16 +160,67 @@ func (out *serverMoveOut) start(event *core.RequestEvent) error {
 		return err
 	}
 	code.To = reached
-	from := firstNonEmpty(configuredPublicOrigin(), serverMoveRequestOrigin(event.Request))
+	leaving := serverMoveLeaving{Code: code, From: firstNonEmpty(configuredPublicOrigin(), serverMoveRequestOrigin(event.Request)),
+		Release: release, Asked: time.Now().UnixMilli()}
+	waits, err := serverMoveWaitsOf(event.App, leaving.Asked)
+	if err != nil {
+		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeServerMoveFailed, "Couldn't read what goes on in this server.", err)
+	}
+	if len(waits) > 0 {
+		// It waits through a start of this server (server_move_wait.go).
+		if err := keepServerMoveLeaving(event.App, leaving); err != nil {
+			event.App.Logger().Warn("server move: it couldn't be kept while it waits", "error", err)
+		}
+		out.wait(leaving)
+		return event.JSON(http.StatusAccepted, out.moveStatus())
+	}
 	out.set(func(status *administratorServerMoveOut) {
-		*status = administratorServerMoveOut{State: serverMoveOutCopying, To: reached, Release: answer.Release,
+		*status = administratorServerMoveOut{State: serverMoveOutCopying, To: reached, Release: release,
 			StartedAt: time.Now().UTC().Format(time.RFC3339), Counts: serverContentsShown(event.App)}
 	})
-	go out.run(code, from)
-	out.mu.Lock()
-	status := out.status
-	out.mu.Unlock()
-	return event.JSON(http.StatusAccepted, status)
+	go out.run(code, leaving.From)
+	return event.JSON(http.StatusAccepted, out.moveStatus())
+}
+
+// askServerMoveTo asks the new server a code names whether it takes this one:
+// at which of the code's addresses it answered, and its release; or the error
+// code of why it can't.
+func askServerMoveTo(ctx context.Context, app core.App, code serverMoveCode) (reached, release, refused string, err error) {
+	answer := struct {
+		Release       string `json:"release"`
+		SchemaVersion int    `json:"schemaVersion"`
+	}{}
+	for _, origin := range []string{code.To, code.Also} {
+		if origin == "" {
+			continue
+		}
+		response, askErr := serverMoveAsk(ctx, code, origin, http.MethodGet, "", nil, serverMoveAskTimeout)
+		if askErr != nil {
+			err = askErr
+			continue
+		}
+		status := response.StatusCode
+		decodeErr := json.NewDecoder(io.LimitReader(response.Body, 1<<16)).Decode(&answer)
+		_ = response.Body.Close()
+		if status == http.StatusUnauthorized || status == http.StatusNotFound {
+			return "", "", errorCodeServerMoveCodeInvalid, errors.New("the new server refused the code")
+		}
+		if status == http.StatusOK && decodeErr == nil {
+			reached = origin
+			break
+		}
+	}
+	if reached == "" {
+		return "", "", errorCodeServerMoveUnreachable, err
+	}
+	schema, err := dataSchemaVersion(app)
+	if err != nil {
+		return "", "", errorCodeServerMoveFailed, err
+	}
+	if NewerReleaseVersion(ReleaseVersion(), answer.Release) || schema > answer.SchemaVersion {
+		return "", "", errorCodeServerMoveVersionOlder, nil
+	}
+	return reached, answer.Release, "", nil
 }
 
 func (in *serverMoveIn) slotID() string {
@@ -241,6 +278,11 @@ func (out *serverMoveOut) run(code serverMoveCode, from string) {
 		app.Logger().Warn("server move: the public address's settings not read", "error", err)
 	}
 	time.Sleep(serverMoveSettle)
+	// What it took before is in its databases before they are read (replica_handover_taken.go).
+	if err := settleTaken(context.Background(), app); err != nil {
+		fail("taken", err)
+		return
+	}
 	// What the new server checks it took in: not read, nothing is sent.
 	counts, err := countServerContents(app)
 	if unread := counts.unreadServices(); err == nil && len(unread) > 0 {

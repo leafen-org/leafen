@@ -20,7 +20,7 @@ import (
 //     appTokenClosedPaths, and to an installed app by its rule's mark besides
 //     (neverApps, personAppClosed);
 //   - a button whose steps send outside isn't an app's to press
-//     (appButtonRefusal): whoever may press one may write the address in it;
+//     (appButtonRefusal): an app that edits its page may write the address in it;
 //   - and whatever a route not named here makes of a request, the clients that
 //     read addresses people give refuse one made on an app's call as it leaves
 //     (appTokenOutsideRefusal, asked by outboundPublicProxy).
@@ -37,7 +37,7 @@ var appTokenClosedPaths = []*regexp.Regexp{
 	regexp.MustCompile(`^/workspaces/[^/]+/webhooks(/.*)?$`),
 	regexp.MustCompile(`^/pages/[^/]+/databases/[^/]+/automations(/.*)?$`),
 	regexp.MustCompile(`^/workspaces/[^/]+/(notion-import|notion-migrations|onboarding/notion-import)(/.*)?$`),
-	regexp.MustCompile(`^/pages/[^/]+/(view-links|public-mutations|share-inheritance|app-connections|agent-grant-scope)(/.*)?$`),
+	regexp.MustCompile(`^/pages/[^/]+/(view-links|public-mutations|share-inheritance|app-connections|agent-grant-scope|agents)(/.*)?$`),
 	regexp.MustCompile(`^/view-links/.*$`),
 	regexp.MustCompile(`^/forms(/.*)?$`),
 }

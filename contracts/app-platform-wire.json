@@ -20,6 +20,7 @@
     { "goName": "appPlatformDataReads", "tsName": "dataReads", "method": "GET", "path": "/installed-apps/{installId}/reads" },
     { "goName": "appPlatformRunHistory", "tsName": "runHistory", "method": "GET", "path": "/installed-apps/{installId}/runs" },
     { "goName": "appPlatformRunChanges", "tsName": "runChanges", "method": "GET", "path": "/installed-apps/{installId}/runs/{runId}/changes" },
+    { "goName": "appPlatformRunPageUndo", "tsName": "undoRunPage", "method": "POST", "path": "/installed-apps/{installId}/runs/{runId}/pages/{pageId}/undo" },
     { "goName": "appHomeScreenManifest", "tsName": "homeScreenManifest", "method": "GET", "path": "/app-home-screen/{slug}/manifest" },
     { "goName": "appHomeScreenIcon", "tsName": "homeScreenIcon", "method": "GET", "path": "/app-home-screen/{slug}/icon" },
     { "goName": "appHomeScreenDrawnIcon", "tsName": "keepHomeScreenIcon", "method": "PUT", "path": "/admin/apps/installs/{installId}/home-screen-icon" },
@@ -89,6 +90,7 @@
     { "goName": "appPlatformGuestReport", "tsName": "reportGuest", "method": "POST", "path": "/apps/{installId}/guests/{guestId}/report" },
     { "goName": "appPlatformGuestSession", "tsName": "openGuestSession", "method": "POST", "path": "/app-guests/sessions" },
     { "goName": "appPlatformGuestRoomTicket", "tsName": "guestRoomTicket", "method": "POST", "path": "/app-guests/rooms/ticket" },
+    { "goName": "appPlatformGuestStanding", "tsName": "guestStanding", "method": "GET", "path": "/app-guests/standing" },
     { "goName": "appPlatformGuestKV", "tsName": "guestKV", "method": "POST", "path": "/app-guests/kv" },
     { "goName": "appPlatformConnectionAppsRead", "tsName": "readConnectionApps", "method": "GET", "path": "/mcp/connections/{connectionId}/apps" },
     { "goName": "appPlatformConnectionAppsSet", "tsName": "setConnectionApps", "method": "PUT", "path": "/mcp/connections/{connectionId}/apps" },
@@ -141,6 +143,7 @@
     { "goName": "appAgentApprovalSeconds", "tsName": "agentApprovalSeconds", "value": 86400 },
     { "goName": "appHTMLFrameSeconds", "tsName": "htmlFrameSeconds", "value": 3600 },
     { "goName": "appHTMLFrameHeight", "tsName": "htmlFrameHeight", "value": 500 },
+    { "goName": "appHTMLFrameKeptCharacters", "tsName": "htmlFrameKeptCharacters", "value": 5242880 },
     { "goName": "appBlockPropsMaxBytes", "tsName": "blockPropsMaxBytes", "value": 8192 },
     { "goName": "appBlockDefaultHeight", "tsName": "blockDefaultHeight", "value": 320 },
     { "goName": "appCatalogIndexMaxBytes", "tsName": "catalogIndexMaxBytes", "value": 8388608 },
@@ -206,6 +209,8 @@
     { "goName": "errorCodeAppGitHubPackageTooLarge", "tsName": "githubPackageTooLarge", "value": "LEAFEN_APP_GITHUB_PACKAGE_TOO_LARGE" },
     { "goName": "errorCodeAppRevoked", "tsName": "appRevoked", "value": "LEAFEN_APP_REVOKED" },
     { "goName": "errorCodeAppStopped", "tsName": "appStopped", "value": "LEAFEN_APP_STOPPED" },
+    { "goName": "errorCodeAppRunTakenBack", "tsName": "runTakenBack", "value": "LEAFEN_APP_RUN_TAKEN_BACK" },
+    { "goName": "errorCodeAppRunPageChanged", "tsName": "runPageChanged", "value": "LEAFEN_APP_RUN_PAGE_CHANGED" },
     { "goName": "errorCodeAppActionTimedOut", "tsName": "actionTimedOut", "value": "LEAFEN_APP_ACTION_TIMED_OUT" },
     { "goName": "errorCodeAppNeedsNewerLeafen", "tsName": "appNeedsNewerLeafen", "value": "LEAFEN_APP_NEEDS_NEWER_LEAFEN" },
     { "goName": "errorCodeAppBudgetLimited", "tsName": "appBudgetLimited", "value": "LEAFEN_APP_BUDGET_LIMITED" },
@@ -221,7 +226,8 @@
       "fields": [
         { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
         { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "KeyFingerprint", "jsonName": "keyFingerprint", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "KeyFingerprint", "jsonName": "keyFingerprint", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Claimed", "jsonName": "claimed", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {
@@ -273,6 +279,7 @@
         { "goName": "Revoked", "jsonName": "revoked", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "RevokedReason", "jsonName": "revokedReason", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Installed", "jsonName": "installed", "goType": "*appInstalledRefWire", "tsType": "AppInstalledRef", "optional": true },
+        { "goName": "NarrowBefore", "jsonName": "narrowBefore", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "DataChanges", "jsonName": "dataChanges", "goType": "[]appDataChangeWire", "tsType": "AppDataChange[]", "optional": true },
         { "goName": "AgentChanges", "jsonName": "agentChanges", "goType": "[]appAgentChangeWire", "tsType": "AppAgentChange[]", "optional": true },
         { "goName": "IconURL", "jsonName": "iconUrl", "goType": "string", "tsType": "string", "optional": true }
@@ -308,6 +315,9 @@
         { "goName": "Converted", "jsonName": "converted", "goType": "[]string", "tsType": "string[]" },
         { "goName": "Destructive", "jsonName": "destructive", "goType": "bool", "tsType": "boolean" },
         { "goName": "Rows", "jsonName": "rows", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Returned", "jsonName": "returned", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "There", "jsonName": "there", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "Returns", "jsonName": "returns", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Behind", "jsonName": "behind", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
@@ -332,6 +342,7 @@
       "tsName": "AppGrant",
       "fields": [
         { "goName": "TenancyKey", "jsonName": "tenancyKey", "goType": "string", "tsType": "string" },
+        { "goName": "On", "jsonName": "on", "goType": "*bool", "tsType": "boolean", "optional": true },
         { "goName": "Everyone", "jsonName": "everyone", "goType": "bool", "tsType": "boolean" },
         { "goName": "UserIDs", "jsonName": "userIds", "goType": "[]string", "tsType": "string[]" },
         { "goName": "GroupIDs", "jsonName": "groupIds", "goType": "[]string", "tsType": "string[]", "optional": true }
@@ -433,7 +444,8 @@
         { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
         { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
         { "goName": "Members", "jsonName": "members", "goType": "int", "tsType": "number" },
-        { "goName": "ManagedBy", "jsonName": "managedBy", "goType": "string", "tsType": "\"manual\" | \"scim\"" }
+        { "goName": "ManagedBy", "jsonName": "managedBy", "goType": "string", "tsType": "\"manual\" | \"scim\"" },
+        { "goName": "Mine", "jsonName": "mine", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {
@@ -500,6 +512,7 @@
         { "goName": "ExternalEffect", "jsonName": "externalEffect", "goType": "bool", "tsType": "boolean" },
         { "goName": "UndoAction", "jsonName": "undoAction", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "UndoInput", "jsonName": "undoInput", "goType": "any", "tsType": "unknown", "optional": true },
+        { "goName": "Undone", "jsonName": "undone", "goType": "string", "tsType": "\"running\" | \"done\" | \"partly\"", "optional": true },
         { "goName": "Pages", "jsonName": "pages", "goType": "[]appRunPageWire", "tsType": "AppRunPage[]" },
         { "goName": "Comments", "jsonName": "comments", "goType": "[]appRunCommentWire", "tsType": "AppRunComment[]" },
         { "goName": "Writes", "jsonName": "writes", "goType": "int", "tsType": "number" },
@@ -517,9 +530,29 @@
         { "goName": "Rows", "jsonName": "rows", "goType": "[]appRunRowWire", "tsType": "AppRunRow[]" },
         { "goName": "RowCount", "jsonName": "rowCount", "goType": "*int", "tsType": "number", "optional": true },
         { "goName": "Reverted", "jsonName": "reverted", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Made", "jsonName": "made", "goType": "bool", "tsType": "boolean", "optional": true, "description": "The run made the page: undone (POST …/runs/{runId}/pages/{pageId}/undo), the page goes to the trash." },
+        { "goName": "Closed", "jsonName": "closed", "goType": "string", "tsType": "\"trash\" | \"readOnly\" | \"locked\"", "optional": true, "description": "Why nothing can be undone here: the page is in the trash, its person may only view it, or it is locked for them — unlock it first." },
         { "goName": "PageKind", "jsonName": "pageKind", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "ViewBlock", "jsonName": "viewBlock", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "SourceTitles", "jsonName": "sourceTitles", "goType": "[]databaseSourceTitle", "tsType": "Array<string | { title: string; linked: true }>", "optional": true }
+      ]
+    },
+    {
+      "goName": "appRunPageUndoInput",
+      "tsName": "AppRunPageUndoInput",
+      "fields": [
+        { "goName": "Changed", "jsonName": "changed", "goType": "bool", "tsType": "boolean", "optional": true, "description": "Send the page to the trash though it, or a page in it, was changed or commented on since the run made it: what the person said yes to when asked (LEAFEN_APP_RUN_PAGE_CHANGED)." },
+        { "goName": "DryRun", "jsonName": "dryRun", "goType": "bool", "tsType": "boolean", "optional": true, "description": "Says what would go to the trash with the page, and changes nothing." }
+      ]
+    },
+    {
+      "goName": "appRunPageUndone",
+      "tsName": "AppRunPageUndone",
+      "fields": [
+        { "goName": "PageID", "jsonName": "pageId", "goType": "string", "tsType": "string" },
+        { "goName": "InTrash", "jsonName": "inTrash", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Changed", "jsonName": "changed", "goType": "bool", "tsType": "boolean", "description": "The page, or one in it, was changed or commented on since the run made it." },
+        { "goName": "Pages", "jsonName": "pages", "goType": "int", "tsType": "number", "description": "How many pages and database rows in it go with it." }
       ]
     },
     {
@@ -560,7 +593,8 @@
       "tsName": "AppRunHistoryList",
       "fields": [
         { "goName": "Runs", "jsonName": "runs", "goType": "[]appRunHistoryWire", "tsType": "AppRunHistory[]" },
-        { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ChangedNothing", "jsonName": "changedNothing", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {
@@ -625,6 +659,7 @@
         { "goName": "TenancyKey", "jsonName": "tenancyKey", "goType": "string", "tsType": "string" },
         { "goName": "TenancyName", "jsonName": "tenancyName", "goType": "string", "tsType": "string" },
         { "goName": "Digest", "jsonName": "digest", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Version", "jsonName": "version", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Blocks", "jsonName": "blocks", "goType": "[]usableAppBlockWire", "tsType": "UsableAppBlock[]", "optional": true },
         { "goName": "FullPage", "jsonName": "fullPage", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "SidePanel", "jsonName": "sidePanel", "goType": "bool", "tsType": "boolean", "optional": true },
@@ -633,7 +668,8 @@
         { "goName": "PropertyEditors", "jsonName": "propertyEditors", "goType": "[]usableAppPropertyEditorWire", "tsType": "UsableAppPropertyEditor[]", "optional": true },
         { "goName": "FileOpeners", "jsonName": "fileOpeners", "goType": "[]usableAppFileOpenerWire", "tsType": "UsableAppFileOpener[]", "optional": true },
         { "goName": "ImportSources", "jsonName": "importSources", "goType": "[]usableAppImportSourceWire", "tsType": "UsableAppImportSource[]", "optional": true },
-        { "goName": "Automations", "jsonName": "automations", "goType": "[]usableAppAutomationWire", "tsType": "UsableAppAutomation[]", "optional": true }
+        { "goName": "Automations", "jsonName": "automations", "goType": "[]usableAppAutomationWire", "tsType": "UsableAppAutomation[]", "optional": true },
+        { "goName": "Direct", "jsonName": "direct", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {
@@ -853,7 +889,17 @@
         { "goName": "HomeURL", "jsonName": "homeUrl", "goType": "string", "tsType": "string" },
         { "goName": "ManifestURL", "jsonName": "manifestUrl", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Administrator", "jsonName": "administrator", "goType": "bool", "tsType": "boolean", "optional": true },
-        { "goName": "DrawHomeScreenIcon", "jsonName": "drawHomeScreenIcon", "goType": "bool", "tsType": "boolean", "optional": true }
+        { "goName": "DrawHomeScreenIcon", "jsonName": "drawHomeScreenIcon", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Ways", "jsonName": "ways", "goType": "*appScreenWaysWire", "tsType": "AppScreenWays", "optional": true }
+      ]
+    },
+    {
+      "goName": "appScreenWaysWire",
+      "tsName": "AppScreenWays",
+      "fields": [
+        { "goName": "Direct", "jsonName": "direct", "goType": "bool", "tsType": "boolean" },
+        { "goName": "WebRTC", "jsonName": "webrtc", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Shut", "jsonName": "shut", "goType": "string", "tsType": "string" }
       ]
     },
     {
@@ -1131,6 +1177,9 @@
         { "goName": "Failed", "jsonName": "failed", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "LastError", "jsonName": "lastError", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "LastReceivedAt", "jsonName": "lastReceivedAt", "goType": "int64", "tsType": "number" },
+        { "goName": "Refused", "jsonName": "refused", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "RefusedAt", "jsonName": "refusedAt", "goType": "int64", "tsType": "number", "optional": true },
+        { "goName": "RefusedWhy", "jsonName": "refusedWhy", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "NeedsNewSecret", "jsonName": "needsNewSecret", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "EarlierAddress", "jsonName": "earlierAddress", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Organizations", "jsonName": "organizations", "goType": "[]appHookOrgWire", "tsType": "AppHookOrg[]" }
@@ -1148,6 +1197,9 @@
         { "goName": "Failed", "jsonName": "failed", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "LastError", "jsonName": "lastError", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "LastReceivedAt", "jsonName": "lastReceivedAt", "goType": "int64", "tsType": "number" },
+        { "goName": "Refused", "jsonName": "refused", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "RefusedAt", "jsonName": "refusedAt", "goType": "int64", "tsType": "number", "optional": true },
+        { "goName": "RefusedWhy", "jsonName": "refusedWhy", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "NeedsNewSecret", "jsonName": "needsNewSecret", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "EarlierAddress", "jsonName": "earlierAddress", "goType": "string", "tsType": "string", "optional": true }
       ]
@@ -1476,7 +1528,7 @@
       "fields": [
         { "goName": "Worker", "jsonName": "worker", "goType": "string", "tsType": "string" },
         { "goName": "TenancyKey", "jsonName": "tenancyKey", "goType": "string", "tsType": "string" },
-        { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "\"running\" | \"waiting\" | \"failing\"" },
+        { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "\"running\" | \"waiting\" | \"queued\" | \"failing\"" },
         { "goName": "StartedAt", "jsonName": "startedAt", "goType": "int64", "tsType": "number", "optional": true },
         { "goName": "NextStart", "jsonName": "nextStart", "goType": "int64", "tsType": "number", "optional": true },
         { "goName": "Restarts", "jsonName": "restarts", "goType": "int", "tsType": "number" },
@@ -1684,9 +1736,11 @@
         { "goName": "Slug", "jsonName": "slug", "goType": "string", "tsType": "string" },
         { "goName": "Name", "jsonName": "name", "goType": "map[string]string", "tsType": "Record<string, string>" },
         { "goName": "Developer", "jsonName": "developer", "goType": "string", "tsType": "string" },
+        { "goName": "DeveloperClaimed", "jsonName": "developerClaimed", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Builtin", "jsonName": "builtin", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Organization", "jsonName": "organization", "goType": "string", "tsType": "string" },
         { "goName": "Tools", "jsonName": "tools", "goType": "int", "tsType": "number" },
+        { "goName": "Databases", "jsonName": "databases", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Chosen", "jsonName": "chosen", "goType": "bool", "tsType": "boolean" }
       ]
     },
@@ -1742,6 +1796,7 @@
         { "goName": "Name", "jsonName": "name", "goType": "map[string]string", "tsType": "Record<string, string>" },
         { "goName": "Summary", "jsonName": "summary", "goType": "map[string]string", "tsType": "Record<string, string>" },
         { "goName": "Developer", "jsonName": "developer", "goType": "string", "tsType": "string" },
+        { "goName": "DeveloperClaimed", "jsonName": "developerClaimed", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Category", "jsonName": "category", "goType": "string", "tsType": "string" },
         { "goName": "Tags", "jsonName": "tags", "goType": "[]string", "tsType": "string[]" },
         { "goName": "Version", "jsonName": "version", "goType": "string", "tsType": "string" },
@@ -1868,6 +1923,7 @@
         { "goName": "AppID", "jsonName": "appId", "goType": "string", "tsType": "string" },
         { "goName": "Name", "jsonName": "name", "goType": "map[string]string", "tsType": "Record<string, string>" },
         { "goName": "Developer", "jsonName": "developer", "goType": "string", "tsType": "string" },
+        { "goName": "DeveloperClaimed", "jsonName": "developerClaimed", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Builtin", "jsonName": "builtin", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Permissions", "jsonName": "permissions", "goType": "[]appPermissionWire", "tsType": "AppPermission[]" },
         { "goName": "PermissionsHash", "jsonName": "permissionsHash", "goType": "string", "tsType": "string" },

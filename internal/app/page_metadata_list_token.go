@@ -48,7 +48,7 @@ func applyPageMetadataKeepingList(
 			return nil
 		}
 		if snapshot, ok := workspaceChangeSnapshotOf(txApp, user.Id, workspaceID); ok {
-			refreshed, _ = sealWorkspaceRefreshToken(user, snapshot)
+			refreshed, _ = sealWorkspaceRefreshToken(txApp, user, snapshot)
 		}
 		return nil
 	})
@@ -61,15 +61,14 @@ func applyPageMetadataKeepingList(
 // listCurrent reports whether a list read with token is the workspace's list
 // now, as the change check decides (answerWorkspaceChangeProbe).
 func listCurrent(app core.App, user *core.Record, workspaceID, token string) bool {
-	payload, err := openWorkspaceRefreshToken(user, token)
-	if err != nil || payload.Snapshot.WorkspaceID != workspaceID || payload.Snapshot.PrincipalID != user.Id {
+	listed, ok := listedSnapshotOf(app, user, workspaceID, token)
+	if !ok {
 		return false
 	}
 	snapshot, ok := workspaceChangeSnapshotOf(app, user.Id, workspaceID)
 	if !ok {
 		return false
 	}
-	listed := payload.Snapshot
 	listed.AccessRevision = snapshot.AccessRevision
 	return listed == snapshot
 }

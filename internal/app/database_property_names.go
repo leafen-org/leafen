@@ -139,7 +139,7 @@ func propertyNameClosedTo(app core.App, principalID, sourceID, name string, take
 	).Bind(dbx.Params{"sourceId": sourceID, "name": name}).Column(&ids); err != nil {
 		return false, err
 	}
-	_, closed, err := propertiesNamedTo(app, principalID, ids, func(id string) string { return id })
+	_, closed, err := propertiesNamedTo(app, principalID, "", ids, func(id string) string { return id })
 	return len(closed) > 0, err
 }
 
@@ -239,10 +239,15 @@ func distinguishDatabaseSourcePropertyNames(app core.App, sourceID, restoredID s
 		for key, value := range stored {
 			copied[key] = value
 		}
-		config, changed := rewriteDatabaseFormulaReferenceConfig(databaseFormulaReferenceProperty{
+		property := databaseFormulaReferenceProperty{
 			ID: row.ID, DataSourceID: sourceID, Type: row.Type, Name: row.Name, Position: row.Position,
 			Config: copied, Stored: true,
-		}, stored, beforeNames, afterNames)
+		}
+		left, err := typedNamesLeft(app, property)
+		if err != nil {
+			return err
+		}
+		config, changed := rewriteDatabaseFormulaReferenceConfig(property, stored, beforeNames, afterNames, left)
 		if !changed {
 			continue
 		}

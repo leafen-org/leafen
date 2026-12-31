@@ -60,7 +60,7 @@ import { useListGroupLoads } from "./ListGroupLoads";
 import { dateTimeValue, endMoment, moment, shownDay } from "./timelineDateValues";
 import { useUndatedTimelineDrag } from "./useUndatedTimelineDrag";
 import { barPress, listenTimelineBarDrag, type BarPointer, type BarPress } from "./timelineBarDrag";
-import { projectTimelineLanes, timelineGroupLines } from "./timelineLaneProjection";
+import { projectTimelineLanes, timelineCopiesPlace } from "./timelineLaneProjection";
 import { useTimelineLaneHeights } from "./useTimelineLaneHeights";
 import { useTimelineFirstLanes } from "./useTimelineFirstLanes";
 import { timelineSteppedMiddle, timelineTableCover } from "./timelineShownEdge";
@@ -72,14 +72,15 @@ import { carriedAlongValues, useTimelineRowReorder } from "./useTimelineRowReord
 import { useTimelineRowsMade } from "./useTimelineRowsMade";
 import { useTimelineTableCells } from "./useTimelineTableRange";
 import { useSidebarLayout } from "@/components/shell/AppShell";
-import { useViewOffersNewRows } from "./databaseArchivedRowsContext";
+import { useViewTakesNewRows } from "./databaseArchivedRowsContext";
 import { useRowDisplayTitle } from "./untitledRowName";
 import { useCollapsedGroups } from "./useCollapsedGroups";
 import { ViewPropertyMissing } from "./ViewPropertyMissing";
 import { inlineSign } from "@/lib/readingDirection";
 import { CardSelectionProvider, useCardSelection, type ViewRowsTrash } from "./cardSelection";
 import { useTimelineNewBarChoice } from "./useTimelineNewBarChoice";
-import { copiesPlace, type CopiesPlace } from "./viewRowOrder";
+import type { CopiesPlace } from "./viewRowOrder";
+import { useChosenRowsPlace } from "./chosenRowsPlace";
 import { TableSummaryRow } from "./TableSummaryRow";
 import { tableConfigAfterCalculation, tableConfigAfterLargeCounts } from "./tablePropertyMenuModel";
 import { useTimelineLinks, type TimelineLinkScope } from "./useTimelineLinks";
@@ -149,8 +150,8 @@ export interface TimelineViewOperations extends ViewRowsWrite<TimelineViewOperat
   moveOrResizeRow(rowId: string, values: Readonly<Record<string, unknown>>, context: TimelineViewOperationContext,
     alongside?: Readonly<Record<string, Readonly<Record<string, unknown>>>>): Promise<void>;
   createDependency(successorRowId: string, predecessorRowId: string, revision: number, context: TimelineViewOperationContext, id?: string): Promise<boolean>;
-  /** Takes links away by their IDs, saying whether the server took it; without it no line offers its ✕. */
-  deleteDependency?(edgeIds: readonly string[], revision: number, context: TimelineViewOperationContext): Promise<boolean>;
+  /** Takes the links between two rows away by their IDs (none known yet: by the row's Blocked by), saying whether the server took it; without it no line offers its ✕. */
+  deleteDependency?(edgeIds: readonly string[], revision: number, context: TimelineViewOperationContext, successorRowId: string, predecessorRowId: string): Promise<boolean>;
   loadMoreDependencies(cursor: string | null, visibleRowIds: readonly string[], context: TimelineViewOperationContext): Promise<TimelineDependencyPage>;
   isCurrent(context: TimelineViewOperationContext): boolean;
   onError(error: unknown, context: TimelineViewOperationContext): void;
@@ -201,7 +202,7 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
   const structureLocked = useDatabaseStructureLocked();
   // A layout builder's preview reads its pages but sets its view, its table and zoom too (databaseRowsPreview).
   const settingsReadOnly = useColumnHeadsReadOnly(readOnly);
-  const offersNewRows = useViewOffersNewRows();
+  const addsRows = useViewTakesNewRows(readOnly);
   const translate = (key: string, values?: Record<string, unknown>) => String(t(key, values));
   const markerId = `timeline-dep-arrow-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const coordinator = useMemo(() => createListOperationCoordinator(), []);
@@ -359,7 +360,7 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
   // Its controls, dates and table's head stay at the page's top as it scrolls (useStickyViewHeads).
   useStickyViewHeads(timelineRef, { own: true, shape: `${tableShown}:${String(snapshot.view.config.groupBy ?? "")}` });
   const groupProperty = snapshot.properties.find(property => property.id === snapshot.view.config.groupBy), groupLoads = useListGroupLoads(snapshot.view, rowWindow?.made);
-  const creates = Boolean(startProperty) && !readOnly && offersNewRows;
+  const creates = Boolean(startProperty) && addsRows;
   const viewWritable = !readOnly && !structureLocked;
   const lanes = useMemo(() => projectTimelineLanes({ dated: datedItems, away: awayItems, undated: projected.undated, hierarchy: hierarchy.items,
     groupProperty, properties: snapshot.properties,
@@ -371,17 +372,16 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
     groupingPages, hierarchy.items, operations.commitProperty, placing.names, projected.undated, propertyValueContext.propsByDatabaseId,
     snapshot.currentUserId, snapshot.properties, snapshot.rows, snapshot.view.config, tableShown, viewWritable]);
   const items = lanes.bars;
+  const copiesAt = (ids: readonly string[]) => timelineCopiesPlace(lanes.groups, hierarchy.items.map((item) => item.row.id), ids);
   // Its bars are chosen as a board's cards are (cardSelection.tsx), a drag from the canvas's empty room choosing those it touches; a chosen bar's row beside it in the table
   // wears the halo too. A bar let go after a move, or brought back, stays chosen, its days marked over the bars; one pressed by an end to stretch is chosen at the press,
   // alone unless already among the chosen, which stay.
   const selection = useCardSelection({ keep: snapshot.view.id, onMenu: operations.openRowContextMenuFromElement, onOpen: openRow, marqueeIn: "[data-timeline-canvas]",
     onTrash: operations.trashRows && ((ids, going) => void operations.trashRows?.(ids, going)), // Gone where a timeline moves no date too ("내 작업").
     onDuplicate: readOnly || !operations.duplicateRows ? undefined : (ids) => {
-      // Placed in the order its lanes show, a grouped timeline's groups one after another.
-      const groups = timelineGroupLines(lanes.groups, hierarchy.items.map((item) => item.row.id));
-      const shown = lanes.groups.length ? lanes.groups.flatMap((group) => group.rowIds) : groups[0]!, { rowIds, place } = copiesPlace(groups, ids, shown);
+      const { rowIds, place } = copiesAt(ids);
       return operations.duplicateRows!(rowIds, place).catch((error) => { operations.onError(error, contextFor("duplicate")); });
-    } }), chooseDragged = useRef(selection.chooseMany); chooseDragged.current = selection.chooseMany;
+    } }), chooseDragged = useRef(selection.chooseMany); chooseDragged.current = selection.chooseMany; useChosenRowsPlace(selection.value.chosen, copiesAt);
   const { laneHeights, measure: measureLanes } = useTimelineLaneHeights(lanes, tableShown, touch), rowLines = useMemo(() => timelineRowLanes(lanes, tableShown), [lanes, tableShown]);
   // Its rows move by their table's ⠿ or their bars carried up and down, the one dropped chosen, into another group taking its value (useTimelineRowReorder).
   const rowReorder = useTimelineRowReorder({ viewId: snapshot.view.id, rootRef: timelineRef,
@@ -584,7 +584,7 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
   const rowProps = { childCountByParent, expandedRows, flattenedSubtasks: subtask?.displayMode === "flattened",
     hiddenSubtasks: subtask?.displayMode === "hidden", openRow,
     openRowContextMenu: (rowId: string, event: ReactMouseEvent<HTMLElement>) => {
-      selection.menuChoose(event.currentTarget); // a bar's: its table's row is no card (cardSelection.tsx)
+      selection.menuChoose(event.currentTarget);
       operations.openRowContextMenu(rowId, event, selection.copyHere(event.currentTarget, rowId)); },
     openRowContextMenuFromElement: (rowId: string,
       element: HTMLElement) => operations.openRowContextMenuFromElement(rowId, element, selection.copyHere(element, rowId)),
@@ -606,7 +606,7 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
   };
   // Rows made by the canvas, its group heads, its table's "+ 새로 만들기", sub-item "+" and row "+" (useTimelineRowsMade).
   const { createAt, createSubitem, addBeside, pasteRows,
-    leftUnnamed } = useTimelineRowsMade({ operations, run: runOperation, readOnly, offersNewRows, snapshot, properties, view, startProperty, endProperty, groupProperty,
+    leftUnnamed } = useTimelineRowsMade({ operations, run: runOperation, readOnly, addsRows, snapshot, properties, view, startProperty, endProperty, groupProperty,
     anchor, columnStep, columnsPerDay, hourly: range.hourly, newRowMade, setNewRowId, setNewTableRowId, groups: lanes.groups, table: lanes.table, lines: rowLines, choose: selection.choose });
   const tableCells = useTimelineTableCells({ snapshot, readOnly, operations, run: runOperation, makeRows: pasteRows }); // Its table's range's writes (useTimelineTableRange).
   const commitNewTitle = (row: Page, title: string, byKey = false) => {
@@ -689,7 +689,7 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
         newTableRowId={newTableRowId}
         onCommitTitle={(row, title,
           escaped) => { if (!leftUnnamed(row.id, title, escaped === true)) commitNewTitle(row, title); }}
-      onCreate={startProperty && !readOnly && offersNewRows ? () => createAt(null, 0) : undefined}
+      onCreate={creates ? () => createAt(null, 0) : undefined}
       nameHeader={titleProperty?.name} summary={tableSummary} items={drawn.rows} lanes={lanes} groupActions={group.actions}
       toggleGroup={toggleGroup} columns={tableColumns} propertyValueContext={propertyValueContext}
       propertyCellEnvironment={snapshot.propertyCellEnvironment} cellsReadOnly={readOnly} cells={tableCells} reorder={rowReorder}
@@ -730,7 +730,7 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
         focusIndex={focusColumn} focusOffset={focusOffset}
         onViewportCenter={(time) => { zoomMiddle.shown(time); if (keepsCenter()) rememberTimelineCenter(snapshot.view.id, time); }} onNearEnd={recenter}
         onBringAway={bringAway} viewportIdentity={`${snapshot.contextIdentity}:${zoom}:${focusDate.getTime()}`}
-        onCreateRow={startProperty && !readOnly && offersNewRows ? createAt : undefined}
+        onCreateRow={creates ? createAt : undefined}
         newBarColumns={timelineNewBarColumns(zoom)} newRowId={newRowId} undated={undatedLanes} onDateRow={dateRow}
       onCommitTitle={commitNewTitle} /></div></CardSelectionProvider>
     {hasMore && operations.loadMoreRows ? <TableLoadMoreRow loading={false} limit={rowWindow?.limit} onLoadMore={operations.loadMoreRows} onLimit={operations.setRowLoadLimit} /> : null}

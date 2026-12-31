@@ -27,7 +27,7 @@ import { ExportJobCard } from "./ExportJobCard";
 import { ExportChoiceRows, initialExportChoice, type PageExportChoice, type PageExportFormat } from "./PageExportDialog";
 import dialogStyles from "./PageExportDialog.module.css";
 import styles from "./WorkspaceExportDialog.module.css";
-import { useSettledPress } from "@/lib/settledPress";
+import { useSecondPress, useSettledPress } from "@/lib/settledPress";
 
 function sameWorkspaceExportRead(
   expected: WorkspaceExportJob,
@@ -103,6 +103,8 @@ export function WorkspaceExportDialog({
   // An export this window is waiting on downloads as soon as it is done.
   const downloadWhenDone = useRef(false);
   const cancelledJob = useRef("");
+  // "취소" pressed before the server has answered with the export it makes.
+  const cancelWanted = useRef(false);
   const [loading, setLoading] = useState(true);
   const [action, setAction] = useState<"start" | "retry" | "cancel" | "download" | null>(null);
   const [error, setError] = useState("");
@@ -218,15 +220,16 @@ export function WorkspaceExportDialog({
       options: workspaceExportOptions(format, choice),
     };
     downloadWhenDone.current = true;
+    cancelWanted.current = false;
     try {
       // A start the server may have taken while its answer was lost is
       // asked for again, as the same request, once the server answers.
       for (let attempt = 0; ; attempt += 1) {
         try {
           const started = await workspaceExportService.start(session, input);
-          if (!mountedRef.current) return;
           setReconnecting(false);
           setJob(started.job);
+          if (cancelWanted.current) await stopJob(started.job);
           return;
         } catch (cause) {
           if (!durableJobUnreachable(cause) || attempt >= EXPORT_START_RECONNECT_TRIES || !mountedRef.current) throw cause;
@@ -237,7 +240,8 @@ export function WorkspaceExportDialog({
     } catch (cause) {
       if (!mountedRef.current) return;
       setReconnecting(false);
-      setError(workspaceExportFailureMessage(cause, "start"));
+      // One cancelled meanwhile that never began is as the person wanted.
+      if (!cancelWanted.current) setError(workspaceExportFailureMessage(cause, "start"));
     } finally {
       if (mountedRef.current) setAction(null);
     }
@@ -249,8 +253,11 @@ export function WorkspaceExportDialog({
     setError("");
     setLate(null);
     downloadWhenDone.current = true;
+    cancelWanted.current = false;
     try {
-      setJob((await workspaceExportService.retry(session, workspaceId, job.id)).job);
+      const retried = await workspaceExportService.retry(session, workspaceId, job.id);
+      setJob(retried.job);
+      if (cancelWanted.current) await stopJob(retried.job);
     } catch (cause) {
       setError(workspaceExportFailureMessage(cause, "retry"));
     } finally {
@@ -259,23 +266,35 @@ export function WorkspaceExportDialog({
   }
 
   async function cancelExport() {
+    if (action === "start" || action === "retry") {
+      // Which export it is comes with the answer: it is stopped then.
+      cancelWanted.current = true;
+      setAction("cancel");
+      return;
+    }
     if (!job || action) return;
     setAction("cancel");
     setError("");
-    downloadWhenDone.current = false;
-    cancelledJob.current = job.id;
     try {
-      setJob((await workspaceExportService.cancel(session, workspaceId, job.id)).job);
+      await stopJob(job);
+    } finally {
+      setAction(null);
+    }
+  }
+
+  async function stopJob(running: WorkspaceExportJob) {
+    downloadWhenDone.current = false;
+    cancelledJob.current = running.id;
+    try {
+      setJob((await workspaceExportService.cancel(session, workspaceId, running.id)).job);
     } catch (cause) {
       cancelledJob.current = "";
       // Ended before the press: how it ended and what then (jobCancelLate.ts).
-      const ended = isJobCancelTooLate(cause) ? await workspaceExportService.exact(session, workspaceId, job.id).catch(() => null) : null;
+      const ended = isJobCancelTooLate(cause) ? await workspaceExportService.exact(session, workspaceId, running.id).catch(() => null) : null;
       if (ended) {
         setJob(ended.job);
         setLate({ id: ended.job.id, status: ended.job.status, text: jobCancelLateText(t, "export", { finishing: false, ended: ended.job.status }) });
       } else setError(workspaceExportFailureMessage(cause, "cancel"));
-    } finally {
-      setAction(null);
     }
   }
 
@@ -318,8 +337,11 @@ export function WorkspaceExportDialog({
 
   const busy = action !== null;
   const active = workspaceExportJobIsActive(job);
-  // What comes where another button stood as the export starts or ends waits a moment for a press.
-  const finishSettled = useSettledPress(active);
+  // What comes where another button stood as the export ends waits a moment for a press; as it
+  // starts, only the second press of the one that started it goes by.
+  const finishSettled = useSettledPress(loading ? null : active);
+  const { pressed, isSecond } = useSecondPress(active);
+  const starting = action === "start" || action === "retry";
   // A finished job belongs to its format: picking another format hides its
   // card and download, so "다운로드" never hands out a different format. That
   // format's file made before, while it is kept, shows instead — under a later
@@ -335,8 +357,9 @@ export function WorkspaceExportDialog({
     <div ref={overlayRef} className={dialogStyles.overlay} style={{ zIndex }}>
       <Backdrop
         className={dialogStyles.backdrop}
-        onClick={() => {
-          if (!busy) onClose();
+        // The window grows shorter as the export starts: a second press falls beside it.
+        onClick={(event) => {
+          if (!busy && !isSecond(event)) onClose();
         }}
         disabled={busy}
       />
@@ -364,22 +387,22 @@ export function WorkspaceExportDialog({
           {error ? <p className={dialogStyles.error} role="alert">{error}</p>
             : late && late.id === job?.id && late.status === job.status ? <p className={dialogStyles.note} role="status" data-job-cancel-late="ended">{late.text}</p> : null}
         </fieldset>
-        {/* While the export runs, "닫기" stands where "내보내기" was pressed and "내보내기 취소" left of it: a second
-            press, or a hand that shook, closes the window over an export that goes on, never cancels it; either
-            waits a moment for a press as it comes (2026-12-09: the red cancel came under the pointer). */}
+        {/* "내보내기 취소" stands left of "닫기", which comes where "내보내기" stood in a window as tall (2026-12-09: the
+            red cancel came under the pointer); it takes a press from the moment it shows, a key's always, as the
+            focus goes to "닫기" on its own. Neither is the button that stood there before, held down as it came. */}
         <footer className={dialogStyles.footer}>
           {active ? <>
-            <button type="button" className={styles.danger} onClick={() => { if (finishSettled()) void cancelExport(); }} disabled={busy}
-              data-workspace-export-cancel>
+            <button key="stop" type="button" className={styles.danger} disabled={busy} data-workspace-export-cancel
+              onClick={(event) => { if (event.detail === 0 || !isSecond(event)) void cancelExport(); }}>
               {action === "cancel" ? t("sidebar:workspaceExportCancelling") : t("sidebar:workspaceExportCancel")}
             </button>
-            <button type="button" className={dialogStyles.secondary} onClick={() => { if (finishSettled()) onClose(); }} disabled={busy}>
+            <button key="close" type="button" className={dialogStyles.secondary} onClick={(event) => { if (!isSecond(event)) onClose(); }} disabled={busy}>
               {t("common:actions.close")}
             </button>
           </> : (
             <>
-              <button type="button" className={dialogStyles.secondary} onClick={onClose} disabled={busy}>
-                {t("pageExport:cancel")}
+              <button type="button" className={dialogStyles.secondary} onClick={() => (starting ? void cancelExport() : onClose())} disabled={busy && !starting}>
+                {action === "cancel" ? t("sidebar:workspaceExportCancelling") : t("pageExport:cancel")}
               </button>
               {finishedJob?.status === "completed" && !loading ? (
                 <button type="button" className={dialogStyles.secondary} onClick={() => { if (finishSettled()) void downloadExport(finishedJob); }} disabled={busy}>
@@ -387,11 +410,11 @@ export function WorkspaceExportDialog({
                 </button>
               ) : null}
               {finishedJob && workspaceExportJobCanRetry(finishedJob) ? (
-                <button type="button" className={dialogStyles.secondary} onClick={() => { if (finishSettled()) void retryExport(); }} disabled={busy}>
+                <button type="button" className={dialogStyles.secondary} onClick={(event) => { if (finishSettled()) { pressed(event); void retryExport(); } }} disabled={busy}>
                   {action === "retry" ? t("sidebar:workspaceExportRetrying") : t("sidebar:workspaceExportRetry")}
                 </button>
               ) : null}
-              <button type="button" className={dialogStyles.primary} onClick={() => { if (finishSettled()) void startExport(); }} disabled={busy || loading || !actorId}>
+              <button type="button" className={dialogStyles.primary} onClick={(event) => { if (finishSettled()) { pressed(event); void startExport(); } }} disabled={busy || loading || !actorId}>
                 {action === "start" ? t("sidebar:workspaceExportStarting") : t("pageExport:export")}
               </button>
             </>

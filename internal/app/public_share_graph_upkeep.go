@@ -15,10 +15,9 @@ import (
 
 // The upkeep settles the queued pages of the share graphs: a page whose
 // parent is in a graph joins it, to be expanded with the pages under it, and
-// any other page leaves it, queueing the pages under it in the graph after
-// it. A database page sits under the page holding its database. Page changes
-// arrive through requests, so the upkeep wakes after each write request and
-// also looks for work now and then.
+// any other page leaves it with the pages under it. A database page sits under the page holding its database. Page changes
+// arrive through requests and jobs, so the upkeep wakes after each write
+// request and each window of a job, and also looks for work now and then.
 
 const (
 	publicShareGraphUpkeepRunnerStoreKey = "leafenPublicShareGraphUpkeepRunner"
@@ -124,8 +123,7 @@ func loadPublicShareGraphLink(ctx context.Context, app core.App, linkID string) 
 }
 
 // settlePublicShareGraphPage puts a queued page in its graph when the page it
-// sits under is there, and takes it out, with the pages under it following,
-// when not. Under the page holding a database published alone, only that
+// sits under is there, and takes it out, with the pages under it, when not. Under the page holding a database published alone, only that
 // database's rows are (public_database_root.go).
 func settlePublicShareGraphPage(ctx context.Context, app core.App, job storedPublicShareGraphJob) error {
 	link, found, err := loadPublicShareGraphLink(ctx, app, job.LinkID)
@@ -140,18 +138,7 @@ func settlePublicShareGraphPage(ctx context.Context, app core.App, job storedPub
 	if found && link.Enabled && job.PageID != link.RootPageID {
 		belongs := 0
 		if err := app.DB().NewQuery(`
-			SELECT COUNT(*) FROM {{leafen_pages}} [[page]]
-			WHERE [[page]].[[id]] = {:pageId} AND [[page]].[[workspace]] = {:workspaceId}
-				AND [[page]].[[owner]] = {:ownerId} AND NOT ` + pageInTrashSQL("[[page]]") + `
-				AND [[page]].[[notion_import_staging]] = 0
-				AND NOT EXISTS (SELECT 1 FROM {{leafen_page_share_unlinks}} [[unlink]] WHERE [[unlink]].[[page_id]] = [[page]].[[id]])
-				AND EXISTS (
-					SELECT 1 FROM {{leafen_public_share_graph_memberships}} [[parent]]
-					WHERE [[parent]].[[share_link_id]] = {:linkId} AND [[parent]].[[page_id]] = ` + pageAncestryParentSQL("[[page]]") + `
-						AND [[parent]].[[source_revision]] = {:revision}
-				)
-				AND ({:rootContainerId} = '' OR ` + pageAncestryParentSQL("[[page]]") + ` != {:rootPageId}
-					OR ` + publicDatabaseRootRowSQL("[[page]]") + `)
+			SELECT COUNT(*) FROM {{leafen_pages}} [[page]] WHERE [[page]].[[id]] = {:pageId} AND ` + publicShareGraphBelongsSQL("[[page]]") + `
 		`).WithContext(ctx).Bind(params).Row(&belongs); err != nil {
 			return err
 		}
@@ -168,6 +155,21 @@ func settlePublicShareGraphPage(ctx context.Context, app core.App, job storedPub
 		DELETE FROM {{leafen_public_share_graph_jobs}} WHERE [[share_link_id]] = {:linkId} AND [[page_id]] = {:pageId}
 	`).WithContext(ctx).Bind(params).Execute()
 	return err
+}
+
+// publicShareGraphBelongsSQL holds for a page, the alias, that belongs in the
+// graph of the link {:linkId} at {:revision}: a live page of its workspace
+// {:workspaceId} whose sharing isn't unlinked, under a page that is there.
+func publicShareGraphBelongsSQL(page string) string {
+	return `(` + page + `.[[workspace]] = {:workspaceId} AND ` + page + `.[[owner]] = {:ownerId} AND NOT ` + pageInTrashSQL(page) + `
+		AND ` + page + `.[[notion_import_staging]] = 0
+		AND NOT EXISTS (SELECT 1 FROM {{leafen_page_share_unlinks}} [[unlink]] WHERE [[unlink]].[[page_id]] = ` + page + `.[[id]])
+		AND EXISTS (
+			SELECT 1 FROM {{leafen_public_share_graph_memberships}} [[parent]]
+			WHERE [[parent]].[[share_link_id]] = {:linkId} AND [[parent]].[[page_id]] = ` + pageAncestryParentSQL(page) + `
+				AND [[parent]].[[source_revision]] = {:revision}
+		)
+		AND ({:rootContainerId} = '' OR ` + pageAncestryParentSQL(page) + ` != {:rootPageId} OR ` + publicDatabaseRootRowSQL(page) + `))`
 }
 
 // insertPublicShareGraphMember puts a page in a graph, or gives one there its
@@ -191,11 +193,13 @@ func insertPublicShareGraphMember(ctx context.Context, app core.App, params dbx.
 	return rekeyPublicShareGraphSubtree(ctx, app, linkID, revision, before, after)
 }
 
+// removePublicShareGraphMember takes a page out of a graph with the pages
+// under it (dropPublicShareGraphSubtree), and queues any page still there that
+// sits under it now, its position not worked out since it was put there.
 func removePublicShareGraphMember(ctx context.Context, app core.App, params dbx.Params) error {
-	if _, err := app.DB().NewQuery(`
-		DELETE FROM {{leafen_public_share_graph_memberships}}
-		WHERE [[share_link_id]] = {:linkId} AND [[page_id]] = {:pageId}
-	`).WithContext(ctx).Bind(params).Execute(); err != nil {
+	linkID, _ := params["linkId"].(string)
+	pageID, _ := params["pageId"].(string)
+	if err := dropPublicShareGraphSubtree(ctx, app, linkID, pageID); err != nil {
 		return err
 	}
 	_, err := app.DB().NewQuery(`
@@ -228,6 +232,7 @@ func publicShareGraphChildrenSQL(parent string) string {
 			AND [[wiki_child]].[[page_id]] = [[wiki_child_source]].[[page_id]]
 			AND [[wiki_child]].[[data_source_id]] = [[wiki_child_source]].[[id]] AND [[wiki_child]].[[subitem_parent_id]] = ''
 		WHERE [[wiki_child_source]].[[page_id]] = ` + parent + ` AND [[wiki_child_source]].[[wiki]] = 1
+			AND [[wiki_child_source]].[[id]] NOT IN (` + heldDatabaseSourcesSQL + `)
 		UNION ALL
 		SELECT [[wiki_child]].[[id]] FROM {{leafen_database_rows}} [[wiki_parent]]
 		CROSS JOIN {{leafen_data_sources}} [[wiki_child_source]] ON [[wiki_child_source]].[[id]] = [[wiki_parent]].[[data_source_id]]
@@ -242,7 +247,9 @@ func publicShareGraphChildrenSQL(parent string) string {
 		JOIN {{leafen_database_rows}} [[database_child]] ON [[database_child]].[[owner]] = [[database_child_source]].[[owner]]
 			AND [[database_child]].[[page_id]] = [[database_child_source]].[[page_id]]
 			AND [[database_child]].[[data_source_id]] = [[database_child_source]].[[id]]
-		WHERE [[database_child_source]].[[page_id]] = ` + parent + ` AND [[database_child_source]].[[wiki]] = 0`
+		WHERE [[database_child_source]].[[page_id]] = ` + parent + ` AND [[database_child_source]].[[wiki]] = 0
+			AND [[database_child_source]].[[id]] NOT IN (` + heldDatabaseSourcesSQL + `)
+		UNION ALL ` + heldDatabaseTopRowsSQL(parent)
 }
 
 // publicShareGraphLiveChildrenSQL lists, by id after {:afterId}, up to
@@ -360,10 +367,34 @@ func (runner *publicShareGraphUpkeepRunner) notify() {
 	}
 }
 
+// wakePublicShareGraphUpkeep has the upkeep look for work now, for a change
+// that came by no request.
+func wakePublicShareGraphUpkeep(app core.App) {
+	if runner, ok := app.Store().Get(publicShareGraphUpkeepRunnerStoreKey).(*publicShareGraphUpkeepRunner); ok {
+		runner.notify()
+	}
+}
+
 func (runner *publicShareGraphUpkeepRunner) run(ctx context.Context, done chan struct{}) {
 	defer close(done)
+	checked, went := false, false
 	for {
-		hasMore, err := runner.advanceBurst(ctx)
+		// Once a start: pages a graph holds that aren't in it any more (public_share_graph_strays.go).
+		if !checked {
+			err := dropPublicShareGraphStrays(ctx, runner.app)
+			if ctx.Err() != nil {
+				return
+			}
+			if checked = err == nil; err != nil {
+				logRunnerTurnError(runner.app, errorCodePublicShareGraphUpkeep, "public.share-graph.strays", err)
+			}
+		}
+		turns, hasMore, err := runner.advanceBurst(ctx)
+		if went = went || turns > 0; went && !hasMore && err == nil {
+			// A page just found to be on a site is on the web by it from now on.
+			takeLinksHearSites(runner.app)
+			went = false
+		}
 		wait := publicShareGraphUpkeepIdlePoll
 		if err != nil {
 			if ctx.Err() != nil {
@@ -394,15 +425,16 @@ func (runner *publicShareGraphUpkeepRunner) run(ctx context.Context, done chan s
 }
 
 // advanceBurst settles queued graph pages first, then the effects of
-// sharing changes (advancePublicMutationEffect), which start new graphs.
-func (runner *publicShareGraphUpkeepRunner) advanceBurst(ctx context.Context) (bool, error) {
+// sharing changes (advancePublicMutationEffect), which start new graphs. It
+// says how many turns did something, and whether there is more to do.
+func (runner *publicShareGraphUpkeepRunner) advanceBurst(ctx context.Context) (int, bool, error) {
 	for turn := 0; turn < publicShareGraphUpkeepBurst; turn++ {
 		// Woken after each of the setup screen's calls: the first setup's
 		// claim first (write_lane_first_setup.go).
 		waitForFirstSetup(ctx)
 		worked, err := advancePublicShareGraphUpkeep(ctx, runner.app)
 		if err != nil {
-			return false, err
+			return turn, false, err
 		}
 		if !worked {
 			worked, err = advancePublicMutationEffect(ctx, runner.app)
@@ -411,10 +443,10 @@ func (runner *publicShareGraphUpkeepRunner) advanceBurst(ctx context.Context) (b
 			worked, err = advancePageShareAccessNotice(ctx, runner.app)
 		}
 		if err != nil || !worked {
-			return false, err
+			return turn, false, err
 		}
 	}
-	return true, nil
+	return publicShareGraphUpkeepBurst, true, nil
 }
 
 func registerPublicShareGraphUpkeepWake(event *core.ServeEvent, runner *publicShareGraphUpkeepRunner) {

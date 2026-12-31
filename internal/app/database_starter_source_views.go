@@ -80,10 +80,7 @@ func readDatabaseStarterSourceViews(event *core.RequestEvent) error {
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeGraphReadFailed, "Couldn't read the database views.", err)
 	}
-	sight, err := settingsSightFor(event.App, user.Id)
-	if err != nil {
-		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeGraphReadFailed, "Couldn't read the database views.", err)
-	}
+	sight := newSettingsSight(event.App, user.Id)
 	response := databaseStarterSourceViewsResponse{Views: []graphDatabaseView{}}
 	for index, view := range stored {
 		if index == databaseStarterSourceViewLimit {

@@ -34,7 +34,8 @@ func databaseRowsAsRead(app core.App, rowIDs []string) ([]string, error) {
 		SELECT DISTINCT [[item]].[[row_id]]
 		FROM {{leafen_database_relation_property_targets}} AS [[target]]
 		JOIN {{leafen_database_relation_items}} AS [[item]] INDEXED BY [[idx_leafen_database_relation_items_target]]
-			ON [[item]].[[owner]] = [[target]].[[owner]] AND [[item]].[[page_id]] = [[target]].[[page_id]]
+			ON [[item]].[[owner]] = [[target]].[[owner]] AND [[item]].[[page_id]] IN (SELECT [[target]].[[page_id]]
+					UNION ` + heldDatabaseBothPagesSQL("[[target]].[[source_id]]") + `)
 				AND [[item]].[[target_row_id]] IN (SELECT [[value]] FROM json_each({:ids}))
 				AND [[item]].[[property_id]] = [[target]].[[property_id]]
 		WHERE ([[target]].[[owner]], [[target]].[[target_source_id]]) IN (

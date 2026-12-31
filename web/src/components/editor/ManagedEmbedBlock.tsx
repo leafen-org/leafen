@@ -1,12 +1,13 @@
+import { forPlayer } from "../../../../shared-web/src/forPlayer";
 import { shownFileName } from "../../../../shared-web/src/fileNames";
 import { useEffect, useRef, useState } from "react";
 import { DocumentPreviewFrame } from "@/components/apps/DocumentPreview";
 import { DocumentSheetTabs, useDocumentSheets } from "@/components/apps/DocumentSheetTabs";
 import { embedDocumentKind } from "@/lib/documentKinds";
-import { api } from "../../api";
 import type { GraphBlock } from "../../contentGraph";
 import { readShownText } from "../../../../shared-web/src/readText";
-import { createFileDownloadCapabilityResolver } from "../../lib/fileDownloadCapability";
+import { fileWaitsForServer, retryWhenServerMayAnswer, triesInRow } from "../../lib/serverReach";
+import { readStoredFileAt } from "../../lib/storedFileRead";
 import { usePublicFileUrl } from "../../lib/publicFileUrls";
 import { blockItemText, blockTypeLabel } from "./blockItemLabels";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
@@ -37,7 +38,7 @@ type ManagedEmbedKind = "image" | "video" | "audio" | "docx" | "xlsx" | "pptx" |
 
 type ManagedEmbedPreview = { kind: ManagedEmbedKind; url: string; text?: string };
 // Status messages are kept as catalog keys and translated when shown.
-type ManagedEmbedStatus = "" | "embed.publicUnavailable" | "embed.fileNotFound" | "embed.loading" | "embed.loadFailed";
+type ManagedEmbedStatus = "" | "showsWhenConnected" | "embed.publicUnavailable" | "embed.fileNotFound" | "embed.loading" | "embed.loadFailed";
 
 function managedEmbedKind(contentType: string): ManagedEmbedKind | null {
   if (contentType.startsWith("image/")) return "image";
@@ -68,6 +69,9 @@ export function ManagedEmbedBlock({ adapter, block, nested = false }: { adapter:
   const kind = form === "row" ? "file" : managedEmbedKind(contentType) ?? embedDocumentKind(name, contentType) ?? (fileId ? otherEmbedKind(contentType) : null);
   const [preview, setPreview] = useState<ManagedEmbedPreview | null>(null);
   const [status, setStatus] = useState<ManagedEmbedStatus>("");
+  // Read again, once the server may answer, a file it was away for.
+  const [again, setAgain] = useState(0);
+  const tries = useRef(triesInRow());
   const publicFileUrl = usePublicFileUrl();
   // A drawn document takes presses only once its "상호 작용" is pressed.
   const interact = useEmbedInteract(Boolean(preview && documentKind(preview.kind)));
@@ -97,17 +101,14 @@ export function ManagedEmbedBlock({ adapter, block, nested = false }: { adapter:
     }
     let current = true;
     let objectURL = "";
-    const session = adapter.session;
-    // A published page reads the file from its public route.
-    const resolver = publicFileUrl || !session
-      ? null
-      : createFileDownloadCapabilityResolver(() => api.managedFileCapability(session, fileId));
-    setStatus("embed.loading");
+    let stopWaiting = () => {};
+    setStatus((now) => now === "showsWhenConnected" ? now : "embed.loading");
     void (async () => {
-      const address = resolver ? (await resolver.resolve()).url : publicFileUrl!(fileId);
-      const response = await fetch(address);
-      if (!response.ok) throw new Error("embed file is unavailable");
-      const blob = await response.blob();
+      const blob = await readStoredFileAt(fileId, publicFileUrl, async (address) => {
+        const response = await fetch(address);
+        if (!response.ok) throw new Error("embed file is unavailable");
+        return response.blob();
+      });
       if (blob.size > MANAGED_EMBED_MAX_BYTES) throw new Error("embed file exceeds the preview limit");
       if (!current) return;
       if (kind === "text") {
@@ -116,18 +117,22 @@ export function ManagedEmbedBlock({ adapter, block, nested = false }: { adapter:
         return;
       }
       objectURL = URL.createObjectURL(new Blob([blob], { type: contentType }));
-      if (current) setPreview({ kind, url: objectURL });
+      const url = kind === "video" || kind === "audio" ? await forPlayer(objectURL) : objectURL;
+      if (current) setPreview({ kind, url });
     })().then(() => {
       if (current) setStatus("");
-    }).catch(() => {
-      if (current) setStatus("embed.loadFailed");
+    }).catch(async (error: unknown) => {
+      const waits = await fileWaitsForServer(error);
+      if (!current) return;
+      setStatus(waits ? "showsWhenConnected" : "embed.loadFailed");
+      if (waits) stopWaiting = retryWhenServerMayAnswer(() => setAgain((times) => times + 1), tries.current);
     });
     return () => {
       current = false;
-      resolver?.clear();
+      stopWaiting();
       if (objectURL) URL.revokeObjectURL(objectURL);
     };
-  }, [adapter.session, contentType, fileId, form, kind, publicFileUrl]);
+  }, [adapter.session, contentType, fileId, form, kind, publicFileUrl, again]);
 
   if (form === "card") return <PhoneEmbedCard adapter={adapter} block={block} marks={{ "data-managed-embed": kind ?? "unsupported" }} />;
   if (kind === "text" || kind === "file") {

@@ -1,3 +1,5 @@
+import { composedWords } from "./composedPastes";
+import { markdownLines } from "./importMarkdownLines";
 import { escapeImportMarkdown, importParagraphText } from "./importMarkdownText";
 
 /**
@@ -47,7 +49,7 @@ export function isRelativeImportHref(href: string) {
   return Boolean(value) && !/^[a-z][a-z0-9+.-]*:/i.test(value) && !value.startsWith("#") && !value.startsWith("//");
 }
 
-/** Resolves a relative link against a directory inside an archive. */
+/** Resolves a relative link against a directory inside an archive, whose names are composed (zipArchiveReader.ts). */
 export function resolveArchivePath(directory: string, href: string): string | null {
   let path = href.trim().split("#")[0]!.split("?")[0]!;
   try {
@@ -55,6 +57,7 @@ export function resolveArchivePath(directory: string, href: string): string | nu
   } catch {
     // A malformed escape is read as written.
   }
+  path = composedWords(path);
   const parts = path.startsWith("/") ? [] : directory.split("/").filter(Boolean);
   for (const part of path.split("/")) {
     if (!part || part === ".") continue;
@@ -93,29 +96,27 @@ export function importFileLine(reference: Extract<ImportReference, { fileId: str
  * parentheses in pairs, as CommonMark reads it — an export names a second
  * page or database of a title "Name (1)" and writes its address with them as
  * they are (2026-11-13: such a link stayed as words and its database went
- * to the top of its page). Its words hold no bracket of their own, so of a
- * picture in a link ("[![](a.png)](address)") the picture is read.
+ * to the top of its page) — and in angle brackets spaces too
+ * ("[Note](<Note 1.md>)"). Its words hold no bracket of their own, so of a
+ * picture in a link ("[![](a.png)](address)") the picture is read. One whose
+ * first bracket is escaped is letters.
  */
-const LINK = String.raw`(!?)\[((?:\\.|[^[\]\\])*)\]\(\s*<?((?:[^()\s>]|\([^()\s>]*\))+)>?(?:\s+"[^"]*")?\s*\)`;
+const LINK = String.raw`(?=!?\[)(?<!(?:^|[^\\])(?:\\\\)*\\)(!?)\[((?:\\.|[^[\]\\])*)\]\(\s*<?((?<=<)[^<>]+(?=>)|(?:[^()\s>]|\([^()\s>]*\))+)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)`;
 
 const LONE_REFERENCE = new RegExp(`^${LINK}$`);
 
 const MARKDOWN_LINK = new RegExp(LINK, "g");
 
-function markdownLines(markdown: string) {
-  let fenced = false;
-  return markdown.split("\n").map((line) => {
-    const fence = /^\s*```/.test(line);
-    const code = fenced || fence;
-    if (fence) fenced = !fenced;
-    return { line, code };
-  });
-}
+/** Inline code: from a run of backticks to the next of as many. */
+const INLINE_CODE = String.raw`(?<!\`)(\`+)(?!\`).*?(?<!\`)\1(?!\`)`;
+
+/** A line's inline code, whose links are its letters, or a link: its code's run, or its mark, words and address. */
+const CODE_OR_LINK = new RegExp(`${INLINE_CODE}|${LINK}`, "g");
 
 /** Each line of a Markdown document that is no code block, its inline code left out, and the links and pictures in it. */
 export function markdownWords(markdown: string) {
   return markdownLines(markdown).filter(({ code }) => !code).map(({ line }) => {
-    const words = line.replace(/(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/g, " ");
+    const words = line.replace(new RegExp(INLINE_CODE, "g"), " ");
     return { words, links: Array.from(words.matchAll(MARKDOWN_LINK), (match) => ({ image: match[1] === "!", href: match[3]! })) };
   });
 }
@@ -125,8 +126,8 @@ export function markdownReferenceHrefs(markdown: string) {
   const hrefs = new Set<string>();
   for (const { line, code } of markdownLines(markdown)) {
     if (code) continue;
-    for (const match of line.matchAll(MARKDOWN_LINK)) {
-      if (isRelativeImportHref(match[3]!)) hrefs.add(match[3]!);
+    for (const match of line.matchAll(CODE_OR_LINK)) {
+      if (!match[1] && isRelativeImportHref(match[4]!)) hrefs.add(match[4]!);
     }
   }
   return [...hrefs];
@@ -177,8 +178,8 @@ export function rewriteMarkdownReferences(markdown: string, references: ImportRe
       return words ? `${leading}${importParagraphText(words)}\n\n${image}` : image;
     }
     const after: string[] = [];
-    const rewritten = line.replace(MARKDOWN_LINK, (whole, image: string, text: string, href: string) => {
-      const reference = references.get(href);
+    const rewritten = line.replace(CODE_OR_LINK, (whole, code: string | undefined, image: string, text: string, href: string) => {
+      const reference = code ? undefined : references.get(href);
       if (!reference) return whole;
       if (reference.kind === "page") return image ? whole : `[${text}](${pageReference(reference)})`;
       const file = importFileLine(reference, text.replace(/\\(.)/g, "$1"));

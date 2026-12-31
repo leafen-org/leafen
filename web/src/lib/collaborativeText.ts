@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from "react";
 import * as Y from "yjs";
-import { writeRichTextToYText } from "./collaborationCrdtCodec";
+import { changedEnds, writeRichTextToYText } from "./collaborationCrdtCodec";
 import { BLOCK_TEXT_ROOT_PREFIX, localEditorOrigin } from "./blockTextEditing";
 import type { TextSpan } from "./types";
 
@@ -13,15 +13,7 @@ export function replaceText(document: Y.Doc, blockId: string, nextText: string):
   const currentText = sharedText.toString();
   if (currentText === nextText) return;
 
-  let prefix = 0;
-  while (prefix < currentText.length && prefix < nextText.length && currentText[prefix] === nextText[prefix]) prefix += 1;
-  let suffix = 0;
-  while (
-    suffix < currentText.length - prefix
-    && suffix < nextText.length - prefix
-    && currentText[currentText.length - suffix - 1] === nextText[nextText.length - suffix - 1]
-  ) suffix += 1;
-
+  const { prefix, suffix } = changedEnds(currentText, nextText);
   document.transact(() => {
     const deleteLength = currentText.length - prefix - suffix;
     if (deleteLength > 0) sharedText.delete(prefix, deleteLength);

@@ -98,9 +98,11 @@ func workspaceExportPrintLines(page, title string) string {
 // desktop app) leaves that out, so each heading also carries an unseen
 // two-line tail it may not be parted from, which moves it to the next sheet
 // when the block after it couldn't start under it, and takes no room
-// otherwise. A code block moves to the next sheet whole; a
-// table breaks between its rows, its header row printed again on the next
-// sheet, and every other block breaks across sheets.
+// otherwise. A database's name over its table is one of them, a block here:
+// inline, as on screen, it takes no such rule. A code block moves to the
+// next sheet whole; a table breaks between its rows
+// (workspaceExportDocumentCSS), its header row printed again on the next
+// sheet; and every other block breaks across sheets.
 func workspaceExportPrintSheetsCSS(title string, sheets []workspaceExportPrintSheet) string {
 	const heading, toggleHeading = `:is(h1,h2,h3,h4):not(summary>*)`, `summary:has(>h1,>h2,>h3,>h4)`
 	var css strings.Builder
@@ -110,6 +112,7 @@ func workspaceExportPrintSheetsCSS(title string, sheets []workspaceExportPrintSh
 		workspaceExportPrintLines("", title) +
 		heading + `,` + toggleHeading + `{break-after:avoid;break-inside:avoid}` +
 		heading + `::after,` + toggleHeading + `::after{content:"";display:block;height:3rem;margin-bottom:-3rem}` +
+		`div.collection-content{display:flow-root}h4.collection-title{display:block}` +
 		`pre.code{break-inside:avoid}body>span.sans:empty{display:none}`)
 	name := ""
 	for index, sheet := range sheets {

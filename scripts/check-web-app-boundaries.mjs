@@ -39,11 +39,15 @@
 // are kept the person's (platform-web/src/appWindow.ts,
 // web/src/lib/overlayLayer.ts), and when an app's first file doesn't keep
 // what is typed where it is written (shared-web/src/typingKept.ts), and when
-// a write of an app's screens goes with no name for its sending, which a
+// a service's doesn't have its screens under a finger as every one's are
+// (shared-web/src/fingerTaps.ts), and when a list to pick one from is written
+// on its own rather than with the shared one, whose arrow is the service's
+// and the same in every browser (shared-web/src/listPick.tsx), and when a
+// write of an app's screens goes with no name for its sending, which a
 // browser may send twice (named-sendings.mjs):
 //
 //	node scripts/check-web-app-boundaries.mjs
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { appRepositories, serviceScreens } from "./app-repositories.mjs";
@@ -391,6 +395,23 @@ for (const folder of [...apps, ...shared]) {
   }
 }
 
+// A list to pick one from is the shared one (shared-web/src/listPick.tsx): the
+// browser's own keeps its keys and what a screen reader says of it, with the
+// service's mark in place of an arrow that is another in every browser. One
+// written on its own wears that arrow.
+const ownList = /<select(?![\w-])|\bcreateElement\s*\(\s*["'`]select["'`]/;
+const listPlace = join(root, "shared-web/src/listPick.tsx");
+for (const folder of [...apps, ...shared]) {
+  for (const file of sources(join(root, folder))) {
+    if (file === listPlace) continue;
+    readFileSync(file, "utf8").split("\n").forEach((line, index) => {
+      if (ownList.test(line) && !/^\s*(\/\/|\*|\/\*)/.test(line)) {
+        problems.push(`${relative(root, file)}:${index + 1} writes a list to pick from itself, with the browser's arrow: use shared-web/src/listPick.tsx, by the service's own ListPick`);
+      }
+    });
+  }
+}
+
 // A window drawn over an app's screen is its person's alone to answer
 // (shared-web/src/pressGuard.ts). The app platform's page draws each in one
 // place, which sees to it, and the documents draw theirs on their shared
@@ -418,6 +439,18 @@ for (const app of apps.filter((name) => name !== "platform-web")) {
   const first = join(root, app, "src/main.tsx");
   if (!/^import "[^"]*\/typingKept";$/m.test(readFileSync(first, "utf8"))) {
     problems.push(`${relative(root, first)} doesn't start shared-web/src/typingKept.ts: a frame drawn in its screens could take what is typed beside it`);
+  }
+}
+
+// A tap presses at once and shows what a pointer's resting would, and an
+// iPhone's page keeps its size, on every service's screens
+// (shared-web/src/fingerTaps.ts), whose builds go by its mark
+// (servicePage.mjs). The documents have their own rules for a touch screen
+// (web/src/lib/screenKind.ts, iosViewport.ts).
+for (const app of apps.filter((name) => name !== "web")) {
+  const first = ["src/main.tsx", "src/main.ts"].map((name) => join(root, app, name)).find((path) => existsSync(path));
+  if (!/^import "[^"]*\/fingerTaps";$/m.test(readFileSync(first, "utf8"))) {
+    problems.push(`${relative(root, first)} doesn't start shared-web/src/fingerTaps.ts: a finger's tap would show nothing a pointer's resting does, and an iPhone would grow the page at a field`);
   }
 }
 

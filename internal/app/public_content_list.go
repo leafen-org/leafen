@@ -34,6 +34,10 @@ type publicContentItem struct {
 	Path        string                    `json:"path,omitempty"`
 	PublishedBy workspaceConnectionPerson `json:"publishedBy"`
 	PublishedAt string                    `json:"publishedAt"`
+	// The teamspace that keeps the page off the web now, by whose switch no one
+	// opens this (share_turned_off.go).
+	TurnedOff   []publicMutationTurnedOff `json:"turnedOff,omitempty"`
+	teamspaceID string
 }
 
 // publicContentResponse is a window of each kind asked for; with a kind's
@@ -45,6 +49,9 @@ type publicContentResponse struct {
 	SitesNextCursor string              `json:"sitesNextCursor,omitempty"`
 	FormsNextCursor string              `json:"formsNextCursor,omitempty"`
 	LinksNextCursor string              `json:"linksNextCursor,omitempty"`
+	// What keeps everything here off the web now, by a switch of the
+	// organization's: no one opens any of it until it is changed.
+	TurnedOff []publicMutationTurnedOff `json:"turnedOff,omitempty"`
 }
 
 type storedPublicContentItem struct {
@@ -58,7 +65,15 @@ type storedPublicContentItem struct {
 	PublishedAt string `db:"published_at"`
 	ExpiresAt   string `db:"expires_at"`
 	InTrash     bool   `db:"in_trash"`
+	// The page's teamspace, where it has publishing turned off.
+	OffTeamspaceID string `db:"off_teamspace_id"`
 }
+
+// publicContentOffTeamspaceSQL is the teamspace of the page row at page that
+// keeps its pages off the web, or ”.
+const publicContentOffTeamspaceSQL = `COALESCE((SELECT [[teamspace]].[[id]] FROM {{leafen_teamspaces}} [[teamspace]]
+				WHERE [[teamspace]].[[id]] = [[page]].[[teamspace_id]] AND [[teamspace]].[[disable_publishing]] = 1
+					AND [[teamspace]].[[deleted_at]] = 0), '')`
 
 // markPublicFirstPublish keeps who made a share link or site public, and
 // when, the first time only.
@@ -86,7 +101,8 @@ func listWorkspacePublicContent(event *core.RequestEvent) error {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
-	if _, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceRead); err != nil {
+	workspace, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceRead)
+	if err != nil {
 		return workspaceConnectionError(event, err, "public-content")
 	}
 	query := event.Request.URL.Query()
@@ -94,7 +110,8 @@ func listWorkspacePublicContent(event *core.RequestEvent) error {
 	if kind := strings.TrimSpace(query.Get("kind")); kind != "" {
 		kinds = []string{kind}
 	}
-	// One page's sites are its own; one database's, the database's published alone.
+	// One page's sites are its own, or the one of a page above it that it is on
+	// the web by; one database's, the database's published alone.
 	pageID := strings.TrimSpace(query.Get("pageId"))
 	if database := strings.TrimSpace(query.Get("database")); database != "" {
 		pageID += "\x00" + database
@@ -109,6 +126,9 @@ func listWorkspacePublicContent(event *core.RequestEvent) error {
 		if errors.Is(err, errListWindowCursor) {
 			return apiError(event, http.StatusBadRequest, errorCodeWorkspaceConnectionInvalid, "Ask for sites, forms or links.")
 		}
+		if err == nil && kind == "sites" && pageID != "" && len(items) == 0 && cursor.ID == "" {
+			items, err = publicContentOfSiteAbove(event.App, user.Id, workspaceID, pageID)
+		}
 		if err != nil {
 			return workspaceConnectionError(event, err, "public-content")
 		}
@@ -120,6 +140,9 @@ func listWorkspacePublicContent(event *core.RequestEvent) error {
 		default:
 			response.Forms, response.FormsNextCursor = items, next
 		}
+	}
+	if err := populatePublicContentTurnedOff(event.App, user.Id, workspace, &response); err != nil {
+		return workspaceConnectionError(event, err, "public-content")
 	}
 	return event.JSON(http.StatusOK, response)
 }
@@ -176,7 +199,7 @@ func workspacePublicContentRowsOf(app core.App, readerID, workspaceID, kind, pag
 			SELECT [[site]].[[id]] AS [[item_id]], [[site]].[[root_page_id]] AS [[page_id]], [[site]].[[root_container_id]] AS [[database_id]],
 				[[page]].[[title]], [[site]].[[slug]],
 				[[site]].[[first_published_by]] AS [[publisher_id]], COALESCE([[person]].[[name]], '') AS [[publisher]],
-				[[site]].[[first_published_at]] AS [[published_at]], '' AS [[expires_at]],
+				[[site]].[[first_published_at]] AS [[published_at]], '' AS [[expires_at]], ` + publicContentOffTeamspaceSQL + ` AS [[off_teamspace_id]],
 				NOT ` + pageOutOfTrashPathSQL("[[page]].[[id]]") + ` AS [[in_trash]]
 			FROM {{leafen_public_sites}} [[site]]
 			JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[site]].[[root_page_id]]
@@ -190,7 +213,7 @@ func workspacePublicContentRowsOf(app core.App, readerID, workspaceID, kind, pag
 		"links": `
 			SELECT [[link]].[[id]] AS [[item_id]], [[link]].[[root_page_id]] AS [[page_id]], '' AS [[database_id]], [[page]].[[title]], '' AS [[slug]],
 				[[link]].[[first_published_by]] AS [[publisher_id]], COALESCE([[person]].[[name]], '') AS [[publisher]],
-				[[link]].[[first_published_at]] AS [[published_at]], [[link]].[[expires_at]]
+				[[link]].[[first_published_at]] AS [[published_at]], [[link]].[[expires_at]], ` + publicContentOffTeamspaceSQL + ` AS [[off_teamspace_id]]
 			FROM {{leafen_public_share_links}} [[link]]
 			JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[link]].[[root_page_id]] AND ` + pageOutOfTrashPathSQL("[[page]].[[id]]") + `
 			LEFT JOIN {{users}} [[person]] ON [[person]].[[id]] = [[link]].[[first_published_by]]
@@ -202,7 +225,7 @@ func workspacePublicContentRowsOf(app core.App, readerID, workspaceID, kind, pag
 		"forms": `
 			SELECT [[form]].[[id]] AS [[item_id]], [[form]].[[page_id]], '' AS [[database_id]], [[page]].[[title]], '' AS [[slug]],
 				[[form]].[[created_by]] AS [[publisher_id]], COALESCE([[person]].[[name]], '') AS [[publisher]],
-				[[form]].[[created_at]] AS [[published_at]], '' AS [[expires_at]]
+				[[form]].[[created_at]] AS [[published_at]], '' AS [[expires_at]], ` + publicContentOffTeamspaceSQL + ` AS [[off_teamspace_id]]
 			FROM {{leafen_form_links}} [[form]]
 			JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[form]].[[page_id]] AND ` + pageOutOfTrashPathSQL("[[page]].[[id]]") + `
 			LEFT JOIN {{users}} [[person]] ON [[person]].[[id]] = [[form]].[[created_by]]
@@ -252,7 +275,7 @@ func workspacePublicContentRowsOf(app core.App, readerID, workspaceID, kind, pag
 		}
 		item := publicContentItem{
 			PageID: row.PageID, DatabaseID: row.DatabaseID, Title: row.Title, PublishedAt: row.PublishedAt,
-			PublishedBy: workspaceConnectionPerson{ID: row.PublisherID, Name: row.Publisher},
+			PublishedBy: workspaceConnectionPerson{ID: row.PublisherID, Name: row.Publisher}, teamspaceID: row.OffTeamspaceID,
 		}
 		if row.Slug != "" {
 			item.Path = pagesAddress("/site/" + row.Slug)

@@ -245,10 +245,11 @@ func (copies buttonStepCopies) rewriteWithin(field string, value any) any {
 	return value
 }
 
-// nameCopiedButtonSteps points the steps the records keep — blocks' contents
-// or properties' settings — at the copies a job made of what they name.
-func nameCopiedButtonSteps(app core.App, jobID string, records []map[string]any) error {
-	if err := closeCopiedSteps(app, jobID, records); err != nil {
+// nameCopiedButtonSteps points the steps the records keep — the contents of
+// blocks of the page pageID, or properties' settings, which name no page — at
+// the copies a job made of what they name.
+func nameCopiedButtonSteps(app core.App, jobID, pageID string, records []map[string]any) error {
+	if err := closeCopiedSteps(app, jobID, pageID, records); err != nil {
 		return err
 	}
 	names := buttonStepNames{}
@@ -262,5 +263,6 @@ func nameCopiedButtonSteps(app core.App, jobID string, records []map[string]any)
 	for _, record := range records {
 		copies.rewrite(record)
 	}
-	return nil
+	// A step that came in shut names what it works on where it is kept (held_things_copy.go).
+	return nameCopiedHeldThings(app, jobID, pageID, records)
 }

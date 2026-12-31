@@ -2,7 +2,7 @@ import { useContext, useLayoutEffect, useMemo, useRef, type MouseEvent, type Rea
 import { blockChildrenDirection } from "@/lib/textDirection";
 import { openComments } from "@/components/comments/commentPanelEvents";
 import { commentOnOwnBlock } from "./blockOwnComment";
-import { useOpenCommentCard } from "@/components/comments/openCommentCard";
+import { useKeptNewCommentMark, useOpenCommentCard } from "@/components/comments/openCommentCard";
 import { BlockHandle } from "./BlockHandleGate";
 import { ReadOnlyBlockHandle } from "./ReadOnlyBlockHandle";
 import { useBlockCommentCount, useBlockCommentUnread, useBlockDiscussionKind, useBlockReactionThreads } from "./blockCommentCounts";
@@ -32,12 +32,13 @@ import { usePageBlockHalo } from "@/lib/pageBlockHalo";
 import { noteChosenFrame } from "@/lib/chosenBlockFrames";
 import { useBlockFlash } from "@/lib/blockFlash";
 import { useBlockLongPress } from "./useBlockLongPress";
-import { drawnBlockColor } from "./blockMenuShape";
+import { drawnBlockColor, quoteLook } from "./blockMenuShape";
 import { placeCaretInCellBox } from "./simpleTableClipboard";
 import { useNativeTiptapBlockChosen } from "./nativeTiptapReactContext";
 import { readsPageRoom } from "@/components/page/pageRoom";
 import { textRangeRunsThrough } from "./textRangeHeld";
 import { useHoldsPlaced } from "./boxHoldsPlaced";
+import { mayComment } from "./mayComment";
 import styles from "./editorStyles.generated.module.css";
 
 // A row the keys' focus is in shows its handles (data-keys-within on them).
@@ -106,17 +107,19 @@ function ChosenWash({ blockId, frame, children }: { blockId: string; frame: RefO
   );
 }
 
-// The blocks that are one drawn thing, a file, a picture or a card, with no words or lines of their own typed in them.
-const DRAWN_KINDS: ReadonlySet<string> = new Set(["file", "image", "video", "audio", "pdf", "embed", "bookmark", "link_preview", "equation"]);
+// The blocks that are one drawn thing, a file, a picture, a card or a button, with no words or lines of their own typed in them.
+const DRAWN_KINDS: ReadonlySet<string> = new Set(["file", "image", "video", "audio", "pdf", "embed", "bookmark", "link_preview", "equation", "button", "template"]);
 
 /**
  * Whether `button` is a part of the drawn thing its block is: a file's name, an empty picture's row, a video's play,
- * the tools over a player. Its press is its own, its right press the block's, as one beside it — or the synced copy's
- * the block is drawn again in. A window the block opened is drawn elsewhere, and its comment marks stand beside its body.
+ * the tools over a player, a button's own pill, and the bar over a synced block. Its press is its own, its right press
+ * the block's, as one beside it. A window the block opened is drawn elsewhere, its settings in the page are a panel of
+ * their own, and its comment marks stand beside its body.
  */
 function drawsButton(button: Element) {
+  if (!button.matches("button") || button.closest("[data-block-panel]")) return false;
   const group = button.closest(`.${styles.blockBody}`)?.closest<HTMLElement>(`.${styles.blockGroup}`);
-  return button.matches("button") && DRAWN_KINDS.has(group?.dataset.blockType ?? "");
+  return DRAWN_KINDS.has(group?.dataset.blockType ?? "") || button.closest(`.${styles.syncedToolbar}`) !== null;
 }
 
 // The blocks whose box may reach past the page's column, to the page itself (pageRoom.ts).
@@ -154,7 +157,8 @@ export function BlockFrame({
   // A new comment being written here counts on the mark, with a dot — not a
   // picture's, whose comments are counted on its own tools as they are sent
   // (ImageBlockTools).
-  const markCount = commentCount + (openCard?.composing && block.type !== "image" ? 1 : 0);
+  const keptComment = useKeptNewCommentMark(block.id), writesComment = Boolean(openCard?.composing || keptComment);
+  const markCount = commentCount + (writesComment && block.type !== "image" ? 1 : 0);
   const reactionThreads = useBlockReactionThreads(block.id);
   const unreadDiscussion = useBlockCommentUnread(block.id, tableRowIds);
   const discussionKind = useBlockDiscussionKind(block.id, tableRowIds);
@@ -163,8 +167,7 @@ export function BlockFrame({
   // A line with no discussion offers "💬+" at its end to whoever may comment
   // on the page; one with a mark or a card
   // there offers none.
-  const offersComment = !mirrored && !fixed && Boolean(adapter.session) && (adapter.database.canComment ?? !adapter.readOnly)
-    && offersCommentAdd(block) && markCount === 0 && reactionThreads.length === 0;
+  const offersComment = !mirrored && !fixed && mayComment(adapter) && offersCommentAdd(block) && markCount === 0 && reactionThreads.length === 0;
   // Whether the press began in an inline database: a tab chosen as it is
   // pressed may draw the database anew (a view waiting for its source among
   // linked ones) before the press's mousedown, which then reaches the block.
@@ -246,18 +249,14 @@ export function BlockFrame({
       }
     }
     // A press on a drawn document's pages chooses its words, as it does in any document (documentWords); one that chose
-    // none chooses the block, or for a reader nothing, as their press on any other block. The right button's leaves both
-    // as they are, for the browser's own menu (openMenu).
+    // none chooses nothing, the block neither, and leaves no caret. The right button's leaves both as they are, for the
+    // browser's own menu (openMenu).
     const pages = documentPagesAt(event.target);
     if (pages && event.button !== 0) return;
     if (pages && !(event.shiftKey || event.metaKey || event.ctrlKey)) {
       const root = editorRootOf(event.currentTarget);
       const choosesNothing = () => setSelection((current) => current.size ? new Set() : current);
-      followDocumentPress(pages, choosesNothing, () => {
-        if (adapter.readOnly) choosesNothing();
-        else setSelection(placeChoice(new Set([block.id]), [[block.id, occurrence]]));
-        leaveNoCaret(root);
-      });
+      followDocumentPress(pages, choosesNothing, () => { choosesNothing(); leaveNoCaret(root); });
       return;
     }
     // Shift with the caret or words in another block chooses the blocks from
@@ -332,9 +331,10 @@ export function BlockFrame({
   // it and beside its words too, chosen or not: there the browser's or the
   // app's text menu (spelling, cut, copy, paste, look up) opens, on the web
   // and in the app alike, on one chosen block or several, which the press
-  // lets go of — Editor's pointed.
+  // lets go of — Editor's pointed. A block drawn again in a synced copy opens
+  // its own, not the copy's: what is changed there is changed in its original.
   function openMenu(event: MouseEvent<HTMLDivElement>) {
-    if (adapter.readOnly || fixed || mirrored || event.defaultPrevented) return;
+    if (adapter.readOnly || fixed || event.defaultPrevented) return;
     const control = event.target instanceof Element ? event.target.closest("button,input,select,textarea,[data-inline-database-wrapper] a") : null;
     if (control && !drawsButton(control)) return;
     // Over a drawn document's pages the browser's opens, with Copy for the words chosen there.
@@ -349,7 +349,7 @@ export function BlockFrame({
 
   // A finger resting on a block with no text of its own — a file's or a
   // PDF's row, a picture's frame, a tablet's page line — opens its menu there, as a right click does.
-  const holdsMenu = !adapter.readOnly && !fixed && !mirrored;
+  const holdsMenu = !adapter.readOnly && !fixed;
   const longPress = useBlockLongPress({
     enabled: holdsMenu,
     inner: (target, group) => target.closest(`.${styles.blockGroup}`) === group && !ownText(group),
@@ -364,7 +364,7 @@ export function BlockFrame({
       // A block suggested in names its suggestion, whose rejecting hides it at the press (SettlingSuggestionMarks).
       data-suggested-by={typeof block.content.suggestionId === "string" && block.content.suggestionId ? block.content.suggestionId : undefined}
       // Its choice marks it (data-selected, data-hides-text) from ChosenWash.
-      data-depth={depth} data-block-type={block.type} data-run={run}
+      data-depth={depth} data-block-type={block.type} data-run={run} style={quoteLook(block)}
       // Its long press is its own, which its page line's style reads (EditorPageLinks.module.css).
       data-holds-menu={holdsMenu ? "" : undefined}
       role="group" aria-label={blockItemText("block.aria", { type: blockTypeLabel(block.type) })} onMouseDown={select}
@@ -379,7 +379,7 @@ export function BlockFrame({
         {adapter.readOnly && adapter.session && !fixed && block.type !== "column_list" ? <ReadOnlyBlockHandle adapter={adapter} block={block} row={row} onSelect={() => {
           setSelection(placeChoice(new Set([block.id]), [[block.id, occurrence]]));
         }} /> : null}
-        <div className={styles.blockBody}
+        <div className={styles.blockBody} data-block-body=""
           data-block-color={drawnBlockColor(block)}>
           {children}
         </div>
@@ -391,8 +391,8 @@ export function BlockFrame({
         {/* The block's marks stand just past the text column's right edge
             ("💬 1" and "☺ 1"), the discussions'
             mark drawn and named by their kind (useBlockDiscussionKind); a reaction shows
-            the outline face whatever emoji was picked. A
-            mark keeps the focus as its card opens (CommentsPanel), so it says
+            the outline face whatever emoji was picked. The one comment it opens has the caret in its reply field
+            (markCardReply.ts); else the mark keeps the focus as its card opens (CommentsPanel). It says
             it has the card open, for Escape there or a press on it to close it (overlayLayer, openerPress.ts). */}
         {!mirrored && (markCount > 0 || reactionThreads.length > 0) ? (
           <span ref={placeBlockMarks} className={styles.blockMarks} contentEditable={false}>
@@ -402,10 +402,12 @@ export function BlockFrame({
                 title={blockItemText(suggestionsOnly ? "comments.suggestionCount" : "comments.count", { count: markCount })}
                 aria-label={blockItemText(suggestionsOnly ? "comments.unresolvedSuggestionsOnBlock" : "comments.unresolvedOnBlock",
                   { count: markCount, type: blockTypeLabel(block.type) })}
-                onClick={() => openComments({ pageId: adapter.pageId, blockId: block.id, ...(tableRowIds?.length ? { tableRowIds } : {}) })}>
+                // A new comment kept there alone is taken up again.
+                onClick={() => keptComment && commentCount === 0 ? keptComment.takeUp()
+                  : openComments({ pageId: adapter.pageId, blockId: block.id, toReply: discussionKind === "comment", ...(tableRowIds?.length ? { tableRowIds } : {}) })}>
                 {suggestionsOnly ? <SuggestEditIcon aria-hidden="true" />
                   : discussionKind === "both" ? <ChatBubblesIcon aria-hidden="true" /> : <CommentSmallIcon lines aria-hidden="true" />}
-                {openCard?.composing ? <span className={styles.blockMarkDraft} aria-hidden="true" />
+                {writesComment ? <span className={styles.blockMarkDraft} aria-hidden="true" />
                   : unreadDiscussion ? <span className={styles.blockMarkUnread} aria-hidden="true" data-block-comment-unread /> : null}
                 <span className={styles.blockMarkCount}>{markCount}</span>
               </button>

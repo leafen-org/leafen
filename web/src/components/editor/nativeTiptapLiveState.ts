@@ -14,7 +14,10 @@ export type NativeTiptapUiState = {
   selection: EditorSelection;
   columnPreview: ReadonlyMap<string, number>;
   activeTabs: ReadonlyMap<string, string>;
+  /** The block whose own are open in a window over the page (InnerBlocks.tsx), with its words. */
+  inside: InsideOpen | null;
 };
+export type InsideOpen = { id: string; words: string };
 
 /**
  * The editor's selected blocks, column widths being dragged and open tabs.
@@ -23,7 +26,7 @@ export type NativeTiptapUiState = {
  * lines asked again at each block chosen (some 30 ms of script at CPU ×1).
  */
 export function createNativeTiptapUiStore() {
-  let state: NativeTiptapUiState = { selection: new Set(), columnPreview: new Map(), activeTabs: new Map() };
+  let state: NativeTiptapUiState = { selection: new Set(), columnPreview: new Map(), activeTabs: new Map(), inside: null };
   const listeners = new Set<() => void>();
   const chosenListeners = new Map<string, Set<() => void>>();
   const tellChosen = (before: EditorSelection, after: EditorSelection) => {

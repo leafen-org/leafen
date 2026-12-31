@@ -4,9 +4,10 @@ import { Trans, useTranslation } from "react-i18next";
 import { api } from "@/api";
 import type { Session } from "@/types";
 import { accessRequestBounds, type WorkspaceMembershipRequestStatus } from "@/accessRequestWire.generated";
-import { ComposeIcon, Copy, LightningIcon, X } from "@/icons/leafen";
+import { ComposeIcon, Copy, LightningIcon, RoundCloseIcon } from "@/icons/leafen";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { useClosedForLink } from "@/lib/productWindows";
+import { useAccessRevision } from "@/lib/workspaceChangeCheck";
 import { useSidebarLayout } from "../shell/AppShell";
 import { MembershipAskPicture } from "./MembershipAskPicture";
 import { useMembershipRequestSend } from "./membershipRequestSend";
@@ -41,6 +42,10 @@ function keepStatus(key: string, status: WorkspaceMembershipRequestStatus) {
  */
 export function useWorkspaceMembershipAsk(session: Session, workspaceId: string | null): {
   asks: boolean;
+  /** Something in the workspace is shared with them, as a guest's is; not one
+   * reading a page by its web link alone. A server from before it said so
+   * leaves them a guest. */
+  guest: boolean;
   open(): void;
   dialog: ReactNode;
 } {
@@ -49,15 +54,17 @@ export function useWorkspaceMembershipAsk(session: Session, workspaceId: string 
   const status = key ? statuses.get(key) ?? null : null;
   const [shown, setShown] = useState(false);
   const { phone } = useSidebarLayout(true);
+  useEffect(() => setShown(false), [session, workspaceId]);
+  // Read again as the person's access changes: a guest taken out while reading is one no more.
+  const accessRevision = useAccessRevision();
   useEffect(() => {
-    setShown(false);
     if (!workspaceId || !key) return undefined;
     const request = new AbortController();
     void api.workspaceMembershipRequestStatus(session, workspaceId, request.signal).then((value) => {
       if (!request.signal.aborted) keepStatus(key, value);
     }, () => undefined);
     return () => request.abort();
-  }, [session, workspaceId, key]);
+  }, [session, workspaceId, key, accessRevision]);
   const open = useCallback(() => setShown(true), []);
   const asks = Boolean(workspaceId && (status?.canRequest || status?.pending));
   const Window = phone ? WorkspaceMembershipRequestSheet : WorkspaceMembershipRequestDialog;
@@ -65,7 +72,7 @@ export function useWorkspaceMembershipAsk(session: Session, workspaceId: string 
     <Window session={session} workspaceId={workspaceId} status={status}
       onStatus={(value) => keepStatus(key, value)} onClose={() => setShown(false)} />
   ) : null;
-  return { asks, open, dialog };
+  return { asks, guest: status?.guest !== false, open, dialog };
 }
 
 // The grey part of a line, and the rest (a particle after the grey part
@@ -97,7 +104,7 @@ function WorkspaceMembershipRequestDialog({ session, workspaceId, status, onStat
       <div ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId}
         data-workspace-membership-request={status.pending ? "pending" : "open"}>
         <button type="button" className={styles.close} aria-label={t("common:actions.close")} onClick={onClose}>
-          <X size="small" aria-hidden="true" />
+          <RoundCloseIcon size="small" aria-hidden="true" />
         </button>
         <div className={styles.body}>
           <MembershipAskPicture />

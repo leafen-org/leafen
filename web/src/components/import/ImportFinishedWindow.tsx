@@ -2,7 +2,7 @@ import { fileNameInLine } from "../../../../shared-web/src/fileNames";
 import { useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, CheckIcon, CodeIcon, FileText, PdfFileIcon, TableIcon, WordDocumentIcon, X } from "@/icons/leafen";
+import { ArrowRight, CheckIcon, CodeIcon, FileText, PdfFileIcon, RoundCloseIcon, TableIcon, WordDocumentIcon, X } from "@/icons/leafen";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import doneStyles from "./ImportOutcome.module.css";
 import finishedStyles from "./ImportFinishedWindow.module.css";
@@ -33,7 +33,8 @@ const MISSING_SHOWN = 5;
  * in it says so in their place, names them and where their places are, and
  * sends them again where they are still at hand. An only file that came in
  * says what of its own it left out in its own words: which of a PDF's pages
- * have words no reader can tell, and why. What else of the files
+ * have words no reader can tell, and why. A file that became no page, as a
+ * PDF in a ZIP, is named, and what else of the files
  * couldn't come in as it was it counts, each kind opening on its pages and
  * names (ImportLeftOutKinds).
  */
@@ -67,7 +68,10 @@ export function ImportFinishedWindow({ job, names, onClose, onOpen, shortfall = 
     : tried ? t("importDialog:batch.filesAllIn") : "";
   // The files it names itself are not said twice, nor counted once sent again.
   const others = (job.leftOut?.kinds ?? []).some((kind) => kind.what !== workspaceImportLeftOutWhats.refusedFiles);
-  const hint = [shortfall, files, own].filter(Boolean).join(" ") || t("importDialog:job.fileImported");
+  // Not all of them came in where some became no page, which the end names.
+  const notPages = (job.leftOut?.kinds ?? []).some((kind) => kind.what === workspaceImportLeftOutWhats.otherFiles);
+  const hint = [shortfall, files, own].filter(Boolean).join(" ")
+    || t(notPages ? "importDialog:batch.someIn" : "importDialog:job.fileImported", { count: job.processedItems });
   const titleId = useId();
   const dialogRef = useRef<HTMLElement>(null);
   const { zIndex } = useOverlayLayer(true, {
@@ -78,7 +82,7 @@ export function ImportFinishedWindow({ job, names, onClose, onOpen, shortfall = 
       <Backdrop className={styles.backdrop} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} data-finished="true" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <button type="button" className={styles.close} aria-label={t("importDialog:close")} onClick={onClose}>
-          <X size="small" aria-hidden="true" />
+          <RoundCloseIcon size="small" aria-hidden="true" />
         </button>
         <div className={doneStyles.done}>
           <div className={doneStyles.doneMarks} aria-hidden="true">
@@ -107,10 +111,12 @@ export function ImportFinishedWindow({ job, names, onClose, onOpen, shortfall = 
 }
 
 /**
- * The window a file import ends in when nothing came in: its file, a cross and the mark, "가져오기에 실패했습니다", why and
- * a button that closes it.
+ * The window a file import ends in when nothing came in: its file, a cross and the mark, "가져오기에 실패했습니다", why,
+ * the files that make no page where that is why, and a button that closes it.
  */
-export function ImportFailedWindow({ message, names, onClose }: { message: string; names?: readonly string[]; onClose(): void }) {
+export function ImportFailedWindow({ message, left, names, onClose }: {
+  message: string; left?: WorkspaceImportJob["leftOut"]; names?: readonly string[]; onClose(): void;
+}) {
   const { t } = useTranslation(["importDialog", "common"]);
   const titleId = useId();
   const dialogRef = useRef<HTMLElement>(null);
@@ -122,7 +128,7 @@ export function ImportFailedWindow({ message, names, onClose }: { message: strin
       <Backdrop className={styles.backdrop} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} data-finished="true" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <button type="button" className={styles.close} aria-label={t("importDialog:close")} onClick={onClose}>
-          <X size="small" aria-hidden="true" />
+          <RoundCloseIcon size="small" aria-hidden="true" />
         </button>
         <div className={doneStyles.done}>
           <div className={doneStyles.doneMarks} aria-hidden="true">
@@ -132,6 +138,7 @@ export function ImportFailedWindow({ message, names, onClose }: { message: strin
           </div>
           <h2 id={titleId} className={doneStyles.doneTitle}>{t("importDialog:batch.failedTitle")}</h2>
           {message ? <p className={doneStyles.doneHint}>{message}</p> : null}
+          <ImportLeftOutKinds left={left} />
           <button type="button" className={doneStyles.doneOpen} data-import-failed-close onClick={onClose}>
             {t("common:actions.close")}
           </button>
@@ -167,7 +174,7 @@ export function ImportProgressWindow({ names, onBack }: {
       <Backdrop className={styles.backdrop} onClick={onBack} />
       <section ref={dialogRef} className={styles.dialog} data-finished="true" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <button type="button" className={styles.close} aria-label={t("importDialog:close")} onClick={onBack}>
-          <X size="small" aria-hidden="true" />
+          <RoundCloseIcon size="small" aria-hidden="true" />
         </button>
         <div className={doneStyles.done}>
           <div className={doneStyles.progressMarks} aria-hidden="true">

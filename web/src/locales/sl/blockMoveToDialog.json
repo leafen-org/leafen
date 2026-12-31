@@ -17,5 +17,12 @@
   "toast": {
     "locked": "Stran je zaklenjena",
     "moveFailed": "Bloka ni bilo mogoče premakniti"
+  },
+  "underWay": {
+    "moving": "Premikanje blokov",
+    "copying": "Podvajanje blokov",
+    "moved": "Bloki so premaknjeni",
+    "copied": "Bloki so podvojeni",
+    "dismiss": "Opusti"
   }
 }

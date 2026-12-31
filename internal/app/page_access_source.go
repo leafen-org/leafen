@@ -52,7 +52,7 @@ func pageShareSource(app core.App, workspaceID, pageID, principalID string, role
 	if err != nil {
 		return pageAccessSource{}, err
 	}
-	params := dbx.Params{"workspaceId": workspaceID}
+	params := dbx.Params{"workspaceId": workspaceID, "pageId": pageID}
 	placeholders := make([]string, 0, len(pageIDs))
 	for index, ancestorID := range pageIDs {
 		key := fmt.Sprintf("sourcePage%d", index)
@@ -65,8 +65,7 @@ func pageShareSource(app core.App, workspaceID, pageID, principalID string, role
 		PrincipalID   string `db:"principal_id"`
 	}{}
 	err = app.DB().NewQuery(`
-		SELECT CASE [[permission]].[[role]] WHEN 'view' THEN 1 WHEN 'comment' THEN 2
-			WHEN 'edit' THEN 3 WHEN 'full_access' THEN 4 ELSE 0 END AS [[rank]],
+		SELECT ` + shareRoleHereRankSQL("[[permission]]", "{:pageId}") + ` AS [[rank]],
 			[[permission]].[[principal_type]] AS [[principal_type]], [[permission]].[[principal_id]] AS [[principal_id]]
 		FROM {{leafen_page_permissions}} [[permission]]
 		WHERE ` + principals.condition("[[permission]]", "workspaceId", params) + `

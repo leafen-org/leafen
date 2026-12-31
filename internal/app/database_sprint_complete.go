@@ -262,8 +262,15 @@ func completeDatabaseSprint(
 			return changes, err
 		}
 	}
-	err = applyDatabaseSprintMutation(ctx, ygo, actorID, stored.SprintsPageID, "sprint-done-"+id("sprints"), false,
+	made, start := []string{}, databaseSprintStart{}
+	fill := func(txApp core.App) error { return start.fill(txApp, made) }
+	err = applyDatabaseSprintMutationWith(ctx, ygo, actorID, stored.SprintsPageID, "sprint-done-"+id("sprints"), false, databaseSprintMutationExtras{fill: fill},
 		func(records databasePageRecords) ([]graphOperation, error) {
+			made = made[:0]
+			var err error
+			if start, err = loadDatabaseSprintStart(records.app, stored, actorID); err != nil {
+				return nil, err
+			}
 			status := func(value string) graphRowValue {
 				return databaseSprintValue(graphValueTypeStatus, databaseSprintStatusPrefix+value)
 			}
@@ -304,34 +311,48 @@ func completeDatabaseSprint(
 				}
 			}
 			currentValues[stored.SprintTasksPropertyID] = databaseSprintValue(graphValueTypeRelation, tasks)
-			planned := func(rowID string, sequence int, values map[string]graphRowValue) graphOperation {
+			// A sprint made here has its number's name, its status and its
+			// dates; the rest is its template's.
+			planned := func(rowID string, sequence int, values map[string]graphRowValue) error {
 				values[titlePropertyID] = databaseSprintValue(graphValueTypeTitle, fmt.Sprintf(title, sequence))
 				if _, linked := values[stored.SprintTasksPropertyID]; !linked {
 					values[stored.SprintTasksPropertyID] = databaseSprintValue(graphValueTypeRelation, []string{})
 				}
-				return graphOperation{Kind: graphOperationKindUpsertRow, Row: &graphDatabaseRow{
+				made = append(made, rowID)
+				operations = append(operations, graphOperation{Kind: graphOperationKindUpsertRow, Row: &graphDatabaseRow{
 					ID: rowID, DataSourceID: stored.SprintsDataSourceID,
 					Position: databaseSprintRowPosition(sequence), Values: values,
-				}}
+				}})
+				return start.under(records.app, values)
 			}
 			if createCurrent {
-				operations = append(operations, planned(newCurrentID, currentSequence, currentValues))
+				if err := planned(newCurrentID, currentSequence, currentValues); err != nil {
+					return nil, err
+				}
 			} else {
 				operations = append(operations, reads.rowUpdate(newCurrentID, currentValues))
 			}
 			if createNext {
-				operations = append(operations, planned(newNextID, nextSequence, map[string]graphRowValue{
+				if err := planned(newNextID, nextSequence, map[string]graphRowValue{
 					stored.StatusPropertyID: status(databaseSprintStatusNext),
-				}))
+				}); err != nil {
+					return nil, err
+				}
 			} else {
 				operations = append(operations, reads.rowUpdate(newNextID, map[string]graphRowValue{
 					stored.StatusPropertyID: status(databaseSprintStatusNext),
 				}))
 			}
-			operations = append(operations, planned(newFutureID, sequence, map[string]graphRowValue{
+			if err := planned(newFutureID, sequence, map[string]graphRowValue{
 				stored.StatusPropertyID: status(databaseSprintStatusFuture),
-			}))
-			return operations, reads.failed
+			}); err != nil {
+				return nil, err
+			}
+			views, err := placeNewDatabaseSprints(records, stored, made)
+			if err != nil {
+				return nil, err
+			}
+			return append(operations, views...), reads.failed
 		})
 	if err != nil {
 		return changes, err
@@ -430,6 +451,7 @@ func (runner *databaseSprintRunner) runTurn(ctx context.Context, now time.Time) 
 	if err := runner.app.DB().NewQuery(`
 		SELECT [[data_source_id]] FROM {{leafen_database_sprints}}
 		WHERE [[automatic]] = 1 AND [[next_rollover_at]] > 0 AND [[next_rollover_at]] <= {:now}
+			AND ` + workspaceNotMovingSQL("[[workspace_id]]") + `
 		ORDER BY [[next_rollover_at]], [[data_source_id]] LIMIT {:limit}
 	`).Bind(dbx.Params{"now": now.UnixMilli(), "limit": databaseSprintRunnerBatch}).Column(&due); err != nil {
 		return

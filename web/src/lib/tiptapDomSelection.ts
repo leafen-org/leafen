@@ -1,3 +1,4 @@
+import type { Editor } from "@tiptap/core";
 import { TextSelection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { imeComposing } from "./fieldKeyBoundary";
@@ -116,4 +117,15 @@ export function caretStandsInLine() {
  */
 export function takeDomSelection(view: EditorView) {
   (view as unknown as { domObserver: { flush(): void } }).domObserver.flush();
+}
+
+/**
+ * Takes the words just put in the field that has the focus into its editor now. The editor reads them a moment on, and a
+ * field left in this same step may be gone by then, its owner saving what the editor knows.
+ */
+export function takeWordsPutIn() {
+  const editor = (document.activeElement as { editor?: Editor } | null)?.editor;
+  if (!editor?.view || editor.isDestroyed) return;
+  (editor.view as unknown as { domObserver: { forceFlush(): void } }).domObserver.forceFlush();
+  takeDomSelection(editor.view);
 }

@@ -24,13 +24,14 @@ type contentCustodianHold struct{ organizationID, legalHoldID string }
 // of its custodians, as a deletion judges them and its list of pages names
 // them — for one made through the Admin API, those they made, edited or
 // viewed of the kinds it chose within its dates — and the pages it was set
-// on there with those under them. Each page's blocks are its body, whoever made them
+// on there with those under them, as those it kept before they were moved
+// there (moved). Each page's blocks are its body, whoever made them
 // (listLegalHoldHeldPagesWindow): a block of a page the hold doesn't keep
 // is not the hold's, even one a custodian made.
 func legalHoldKeptPageIDs(
-	app core.App, organizationID, legalHoldID, workspaceID string, custodianIDs, pageIDs []string,
+	app core.App, organizationID, legalHoldID, workspaceID string, custodianIDs, pageIDs []string, moved bool,
 ) (legalHoldPageIDsAfter, error) {
-	if workspaceID == "" || len(custodianIDs)+len(pageIDs) == 0 {
+	if workspaceID == "" || len(custodianIDs)+len(pageIDs) == 0 && !moved {
 		return nil, leafen.ErrLegalHoldUnavailable
 	}
 	custodians, err := normalizeLegalHoldIDs(custodianIDs)
@@ -49,8 +50,8 @@ func legalHoldKeptPageIDs(
 				return nil, err
 			}
 		}
-		if len(heldPages) > 0 {
-			held, err := legalHoldPageScopeWindowIDs(app, workspaceID, heldPages, after, limit)
+		if len(heldPages) > 0 || moved {
+			held, err := legalHoldPageScopeWindowIDs(app, legalHoldID, workspaceID, heldPages, after, limit)
 			if err != nil {
 				return nil, err
 			}
@@ -103,11 +104,12 @@ func contentCustodianWindowPageTerms(custodian string) []string {
 }
 
 // legalHoldPageScopeWindowIDs is the first limit IDs after the cursor, in
-// ID order, of the held pages (pageIDs, sorted) in the workspace and the
-// pages under them, which a deletion judges held with them
+// ID order, of the held pages (pageIDs, sorted) in the workspace, those the
+// hold kept before they were moved there and the pages under them, which a
+// deletion judges held with them
 // (leafen.LegalHoldPageTreeSQL).
 func legalHoldPageScopeWindowIDs(
-	app core.App, workspaceID string, pageIDs []string, after string, limit int,
+	app core.App, legalHoldID, workspaceID string, pageIDs []string, after string, limit int,
 ) ([]string, error) {
 	encoded, err := json.Marshal(pageIDs)
 	if err != nil {
@@ -115,8 +117,9 @@ func legalHoldPageScopeWindowIDs(
 	}
 	found := []string{}
 	err = app.DB().NewQuery(leafen.LegalHoldPageTreeSQL(`SELECT [[id]] FROM {{leafen_pages}}
-			WHERE [[workspace]] = {:workspaceId} AND [[id]] IN (SELECT [[value]] FROM json_each({:ids}))`, "{:workspaceId}") + `
+			WHERE [[workspace]] = {:workspaceId} AND [[id]] IN (SELECT [[value]] FROM json_each({:ids}))
+			UNION `+leafen.LegalHoldMovedPagesInSQL("{:legalHoldId}", "{:workspaceId}"), "{:workspaceId}") + `
 		SELECT [[id]] FROM [[held_tree]] WHERE [[id]] > {:after} ORDER BY [[id]] LIMIT {:limit}`).
-		Bind(dbx.Params{"workspaceId": workspaceID, "ids": string(encoded), "after": after, "limit": limit}).Column(&found)
+		Bind(dbx.Params{"legalHoldId": legalHoldID, "workspaceId": workspaceID, "ids": string(encoded), "after": after, "limit": limit}).Column(&found)
 	return found, err
 }

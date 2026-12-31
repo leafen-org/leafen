@@ -29,6 +29,10 @@
   "uploadingFile": "Laddar upp {{fileName}}",
   "uploadPreparing": "Förbereder",
   "uploadUploading": "Laddar upp",
+  "uploadWhenConnected": "Laddas upp när du är online igen",
+  "uploadLostIfClosed": "Laddas upp när du är online igen. Om du stänger det här innan dess går filen förlorad.",
+  "showsWhenConnected": "Visas när du är online igen",
+  "opensWhenConnected": "Öppnas när du är online igen",
   "viewDataSource": "Visa datakälla",
   "block": {
     "aria": "Block: {{type}}",
@@ -390,13 +394,48 @@
     "editedPages_one": "{{count}} sida redigerades.",
     "editedPages_other": "{{count}} sidor redigerades.",
     "ran": "Knappens automatisering har körts.",
+    "leftReadOnly_one": "{{count}} sida som du inte kan redigera lämnades som den är.",
+    "leftReadOnly_other": "{{count}} sidor som du inte kan redigera lämnades som de är.",
+    "leftGuest_one": "Gäster kan inte arkivera sidor, så {{count}} sida lämnades som den är.",
+    "leftGuest_other": "Gäster kan inte arkivera sidor, så {{count}} sidor lämnades som de är.",
     "open": "Öppna",
     "failed": "Det gick inte att köra knappen.",
     "refused": "Den här knappen har en åtgärd som inte kan köras. Kontrollera inställningarna.",
+    "rulesAgain": "Den här knappen kördes inte: en egenskap som knappens filter använder har bytt typ. Välj filtret igen i Redigera knapp.",
     "targetMissing": "En databas eller sida som knappens åtgärd pekar på finns inte här. Välj den igen i knappens inställningar.",
+    "notAllowedPage": "Du har inte behörighet att köra den här knappen. Be den som delade sidan om redigeringsåtkomst till den.",
+    "notAllowedDatabase": "Du har inte behörighet att köra den här knappen. Be den som delade sidan om redigeringsåtkomst till ”{{name}}”.",
+    "notAllowedUntitled": "Du har inte behörighet att köra den här knappen. Be den som delade sidan om redigeringsåtkomst till databasen som knappen använder.",
+    "notAllowedMissing": "Den här knappen kan inte köras: en databas eller sida som den använder finns inte, eller så kan du inte öppna den. Säg till någon som redigerar den här sidan.",
+    "notAllowedTrash": "En knapp på en sida i papperskorgen kan inte köras. Återställ sidan först.",
+    "notAllowedApp": "Du tillhör inte dem som får använda tillägget som den här knappen kör. Fråga en administratör.",
+    "notAllowedAction": "Tilläggsåtgärden som den här knappen kör kan inte köras från en knapp nu. Säg till någon som redigerar den här sidan.",
+    "notAllowedPages": "Inget har ändrats: du kan inte redigera någon av sidorna som den här knappen redigerar. Be den som delade dem om redigeringsåtkomst.",
     "propertyClosed": "Den här knappen använder en egenskap som du inte kan se eller ändra, så den kördes inte. Be någon med full åtkomst till databasen att ge dig åtkomst till egenskapen.",
     "icon": "Knappikon",
-    "undoFailed": "De infogade blocken har ändrats. Det gick inte att ta bort dem med Ångra."
+    "undoRefused": "Det som knappen gjorde kan inte ångras: ett block som den lade till har ändrats sedan dess, eller så gäller det en sida som du inte kan ändra nu.",
+    "undoUnreached": "Det gick inte att ångra det som knappen gjorde. Försök igen om en stund.",
+    "redoRefused": "Det som knappen gjorde kan inte göras om: det gäller en sida som du inte kan ändra nu.",
+    "redoUnreached": "Det gick inte att göra om det som knappen gjorde. Försök igen om en stund.",
+    "unsent": {
+      "atStep": "Steg {{steps}}: {{why}}",
+      "mailOff": "Den här servern skickar inte e-post än, så inget e-postmeddelande skickades. En administratör ställer in serverns e-post under Serveradmin → E-postleverans.",
+      "mailSettings": "Öppna e-postinställningar",
+      "mailFailed": "E-postservern svarade inte eller tog inte emot e-postmeddelandet, så det skickades inte.",
+      "mailOften": "En knapp som gäster trycker på skickar högst 10 e-postmeddelanden i minuten, så det här skickades inte. Tryck på den igen om en minut.",
+      "mailUncertain": "Anslutningen bröts medan e-postmeddelandet skickades, så det kan ha gått iväg eller inte. Det skickas inte igen.",
+      "webhookOff": "Inställningarna för den här arbetsytan tillåter inte webhook-åtgärder i automatiseringar, så ingen webhook skickades.",
+      "webhookAddress": "Det gick inte att hitta webhookens adress, så webhooken skickades inte.",
+      "webhookUnreachable": "Det gick inte att ansluta till webhookens adress.",
+      "webhookTimeout": "Webhookens adress svarade inte i tid.",
+      "webhookRefused": "Webhookens adress tog inte emot den (svarade {{status}}).",
+      "webhookFailed": "Webhooken kunde inte skickas.",
+      "slackOff": "Slack-anslutningen som det här steget använder finns inte på den här servern, så meddelandet skickades inte.",
+      "slackFailed": "Slack tog inte emot meddelandet.",
+      "outsideOff": "Den här serverns externa anslutningar är avstängda, så inget skickades. En administratör kan slå på dem i Serveradmin → Åtkomst utifrån.",
+      "failed": "Det gick inte att skicka det.",
+      "retrying": "Leafen fortsätter att försöka skicka det ett tag."
+    }
   },
   "database": {
     "fullPagePlacement": "helsida",
@@ -409,6 +448,7 @@
     "duplicating": "Duplicerar …",
     "duplicateFailed": "Det gick inte att duplicera blocken",
     "cutPutBack": "Det som inte gick att klistra in är tillbaka där det klipptes ut",
+    "pagesLeftLinks": "Sidor som inte kunde kopieras lämnas som länkar till originalen",
     "cutInTrash": "Det som inte gick att klistra in finns i papperskorgen. Du kan återställa det därifrån",
     "turnFailed": "Det gick inte att omvandla databasen",
     "copying": "Läser in …"
@@ -547,6 +587,7 @@
     "namedEmbed": "Bädda in {{name}}",
     "options": "Alternativ för inklistrad länk",
     "pasteAs": "Klistra in som",
+    "preview": "Förhandsvisning",
     "url": "Webbadress"
   },
   "pastedBlocks": {
@@ -644,6 +685,8 @@
     "loading": "Läser in HTML …",
     "off": "Den här organisationen har inaktiverat användar-HTML.",
     "failed": "Det gick inte att läsa in HTML",
+    "stopped": "Ett skript i den här filen avbröts med ett fel.",
+    "stoppedSaying": "Ett skript i den här filen avbröts med ett fel: {{error}}",
     "more": "Mer",
     "phoneTitle": "HTML",
     "phoneChoose": "Välj en fil"
@@ -662,6 +705,7 @@
   },
   "blockEmpty": {
     "missing": "”{{name}}” kom inte med i importen – lägg till den här",
+    "coming": "Laddar upp ”{{name}}”",
     "upload": "Ladda upp",
     "link": "Länk",
     "chooseFile": "Välj en fil",
@@ -721,5 +765,11 @@
       "codepen": "Använd en länk till en offentlig CodePen",
       "replit": "Använd en länk till ett Replit-projekt"
     }
+  },
+  "innerBlocks": {
+    "openInside_one": "Öppna {{count}} block inuti",
+    "openInside_other": "Öppna {{count}} block inuti",
+    "inside": "Block inuti",
+    "openCopy": "Öppna innehållet i det synkroniserade blocket"
   }
 }

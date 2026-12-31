@@ -8,7 +8,10 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-const pageTrashEmptyMaxBodyBytes = 4096
+const (
+	pageTrashEmptyMaxBodyBytes     = 4096
+	pageTrashEmptyLegalHoldMessage = "Release the active legal hold, then empty the trash."
+)
 
 var (
 	errTrashEmptyInvalid         = &pageTrashEmptyFailure{code: errorCodeTrashEmptyInvalid}
@@ -44,6 +47,9 @@ func emptyWorkspaceTrash(
 			return pageTrashEmptyError(event, refuse(errTrashEmptyInvalid, "%s", firstNonempty(newIDProblem("requestId", input.RequestID, maxPagePermanentDeleteRequestIDRunes), queryPathProblem)), "validate")
 		}
 
+		if err := refuseHeldTrashEmpty(event.App, user.Id, workspaceID, input.RequestID); err != nil {
+			return pageTrashEmptyError(event, err, "legal-holds")
+		}
 		// A key's call asks its person only for an emptying that would start
 		// (user_key_acting_ask.go).
 		if err := rehearseBeforeAsking(event, func(txApp core.App) error {
@@ -113,7 +119,7 @@ func pageTrashEmptyError(event *core.RequestEvent, err error, stage string) erro
 	case errors.Is(err, errLegalHoldPreventsPermanentDelete):
 		status, code, message = http.StatusPreconditionFailed,
 			errorCodeLegalHoldPreventsPermanentDelete,
-			"Release the active legal hold, then empty the trash."
+			pageTrashEmptyLegalHoldMessage
 	case isPermissionDenied(err):
 		status, code, message = http.StatusNotFound,
 			errorCodeWorkspaceNotFound, "Workspace not found."

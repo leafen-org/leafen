@@ -273,8 +273,8 @@
    line. */
 :global([data-block-type="inline_database"][data-selected="true"]) .timeline:not([data-show-table="true"]):not(:global([data-phone="true"]) *) .timelineCanvas > .timelineCreateLane {
   z-index: 1;
-  background: var(--timeline-body);
-  box-shadow: 0 3px 0 var(--timeline-body), 0 4px 0 var(--border-default);
+  background: var(--bg-app);
+  box-shadow: 0 3px 0 var(--bg-app), 0 4px 0 var(--border-default);
 }
 .timelineCreateLane[data-pointed="true"] > .timelineCreateRow {
   visibility: hidden;
@@ -297,7 +297,9 @@
 }
 /* On a database's own page the days run on under the page's margin
    (DatabaseTimelineCore .timelineScroll), and the month's ground runs on to
-   their start, so a month's name passing under it is hidden. */
+   their start, so a month's name passing under it is hidden. In the page's
+   colour throughout: the heading's own ground, which fades out at its end,
+   let the name through right before "≫". */
 :global([data-database-page="true"]) .timeline:not([data-show-table="true"]):not(:global([data-phone="true"]) *) .timelineHeading {
   position: relative;
 }
@@ -307,7 +309,7 @@
   inset-block: 0;
   inset-inline-end: 100%;
   width: 96px;
-  background: inherit;
+  background: var(--bg-app);
 }
 /* A month running under the controls fades out over the 30px before them:
    a band of the page's colour from 20% of it, over the controls' 24px
@@ -378,6 +380,21 @@
   /* Its words and arrow in the gray accent, both themes. */
   color: var(--text-gray-accent);
   font-size: 14px;
+}
+/* A phone's step has a wider ⌄ (12px) well apart from its name. No month's
+   name goes under a phone's controls (.timelineMonth), which start with the
+   step itself, over the heading where a long month meets it. */
+:global([data-phone="true"]) .timelineControls {
+  padding-inline-start: 0;
+  background: var(--bg-app);
+}
+:global([data-phone="true"]) .timelineControls .timelineZoomButton {
+  grid-template-columns: auto 12.35px;
+  gap: 12px;
+}
+:global([data-phone="true"]) .timelineControls .timelineZoomButton > svg {
+  width: 12.35px;
+  height: 20px;
 }
 .timelineControls .timelineZoomButton:hover,
 .timelineControls .timelineZoomButton:focus-visible,

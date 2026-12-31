@@ -41,6 +41,9 @@ func (r *durableJobRunner) cleanupWorkspaceArchiveImport(job storedJob, payload 
 		if err != nil {
 			return err
 		}
+		if err := dropBroughtHeld(txApp, payload, current.WorkspaceID); err != nil {
+			return err
+		}
 		return deleteWorkspaceArchiveImportTeamspaces(txApp, current.ID, current.WorkspaceID)
 	}); err != nil {
 		return err
@@ -59,8 +62,10 @@ func (r *durableJobRunner) cleanupWorkspaceArchiveImport(job storedJob, payload 
 		if payload.ArchiveCleanupFileIndex < source.FileCount {
 			return r.cleanupWorkspaceArchiveImportFiles(job, payload, source)
 		}
+		// What the preparation wrote goes by its own names too: one stopped
+		// between its last turns had written it and not kept it yet.
 		for _, key := range []string{
-			source.StorageKey, source.ArchiveStorageKey, source.FileIndexStorageKey,
+			source.StorageKey, source.ArchiveStorageKey, source.FileIndexStorageKey, job.ID + ".ndjson", job.ID + ".files.ndjson",
 		} {
 			if err := removeWorkspaceImportSourceFile(r.app.DataDir(), key); err != nil {
 				return err

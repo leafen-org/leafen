@@ -175,10 +175,12 @@ func interactiveAutomationRunInputRefusal(input interactiveAutomationExecuteInpu
 		return automationRefused("executionId is a new id of yours for the run, 1–%d characters", interactiveAutomationMaxIdentifierRunes)
 	case len(input.ConfirmationToken) > 1024 || len(input.ContinuationToken) > 1024:
 		return automationRefused("confirmationToken and continuationToken are the tokens a run gave back, at most 1024 characters")
-	case input.ContinuationToken != "" && (input.ConfirmationToken != "" || input.Cancel || input.Undo):
-		return automationRefused("continuationToken goes alone: not with confirmationToken, cancel or undo")
-	case input.Undo && (input.Cancel || input.ConfirmationToken != ""):
-		return automationRefused("undo goes alone: not with cancel or confirmationToken")
+	case input.ContinuationToken != "" && (input.ConfirmationToken != "" || input.Cancel || input.Undo || input.Redo):
+		return automationRefused("continuationToken goes alone: not with confirmationToken, cancel, undo or redo")
+	case (input.Undo || input.Redo) && (input.Cancel || input.ConfirmationToken != "") || input.Undo && input.Redo:
+		return automationRefused("undo and redo go alone: not together, nor with cancel or confirmationToken")
+	case input.KeepBlocks && !input.Undo:
+		return automationRefused("keepBlocks goes with undo: the blocks the run added stay, for you to remove")
 	}
 	return nil
 }
@@ -194,6 +196,9 @@ var (
 	errAutomationCopyFailed        = automationRunRefused("the copy of its blocks failed; run it again")
 	errAutomationUndoBlockGone     = automationRunRefused("a block it added isn't on the page any more")
 	errAutomationUndoBlockChanged  = automationRunRefused("a block it added was edited, moved or given blocks of its own since it ran")
+	errAutomationNotUndone         = automationRunRefused("it wasn't undone: redo does again what an undo took back")
+	errAutomationRedoBlocks        = automationRunRefused("undoing it removed blocks it had added, which redo doesn't bring back: run the button again with a new executionId")
+	errAutomationTurnPages         = automationRunRefused("a page it changed is one you can't change now, and undo and redo take the whole run or nothing")
 )
 
 // Refusals more than one step says.

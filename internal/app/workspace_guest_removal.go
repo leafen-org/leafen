@@ -56,6 +56,7 @@ func removeWorkspaceGuests(event *core.RequestEvent) error {
 	if !valid {
 		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceGuestRemoveInvalid, refusalMessage("Check the guests to remove.", workspaceGuestsProblem(input.Guests)))
 	}
+	named := keys
 	keys, err := workspaceGuestKeysOf(event.App, workspaceID, keys)
 	if err != nil {
 		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeWorkspaceGuestRemoveFailed,
@@ -67,17 +68,29 @@ func removeWorkspaceGuests(event *core.RequestEvent) error {
 		if err != nil {
 			return err
 		}
-		response.Removed, err = withdrawWorkspaceGuests(txApp, authorization, user.Id, keys)
-		return err
+		removed, err := withdrawWorkspaceGuests(txApp, authorization, user.Id, keys)
+		if err != nil {
+			return err
+		}
+		if userKeyAsksWhereItActs(event) {
+			if err := refuseNotWorkspaceGuests(txApp, workspaceID, named, removed); err != nil {
+				return err
+			}
+		}
+		response.Removed = len(removed)
+		return nil
 	}
 	// A key's call asks its person only for a removal that would be made
-	// (user_key_acting_ask.go).
+	// (user_key_acting_ask.go), never about someone who isn't a guest.
 	err = rehearseBeforeAsking(event, change)
 	if err == nil {
 		if asked, askErr := askBeforeActing(event); asked {
 			return askErr
 		}
 		err = event.App.RunInTransaction(change)
+	}
+	if errors.Is(err, errWorkspaceGuestRemoveInvalid) {
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceGuestRemoveInvalid, refusalMessage("Check the guests to remove.", refusalReason(err)))
 	}
 	if isPermissionDenied(err) {
 		return workspaceOwnersOnly(event, user.Id, workspaceID, "Only the workspace's owners remove its guests.", workspaceNotFound(event))
@@ -129,12 +142,12 @@ func normalizedWorkspaceGuestKeys(raw []string) ([]string, bool) {
 
 // withdrawWorkspaceGuests takes the workspace's page shares from those of the
 // keys who are its guests now, as the directory finds them
-// (workspaceGuestSharesSQL), and says how many there were: a key that names
+// (workspaceGuestSharesSQL), and says which there were: a key that names
 // a member, the owner or no one takes nothing.
-func withdrawWorkspaceGuests(txApp core.App, authorization workspaceAuthorization, actorID string, keys []string) (int, error) {
+func withdrawWorkspaceGuests(txApp core.App, authorization workspaceAuthorization, actorID string, keys []string) ([]string, error) {
 	encoded, err := json.Marshal(keys)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 	guests := []struct {
 		Key       string  `db:"guest_key"`
@@ -145,24 +158,34 @@ func withdrawWorkspaceGuests(txApp core.App, authorization workspaceAuthorizatio
 		WHERE [[guest_key]] IN (SELECT [[value]] FROM json_each({:keys}))
 		GROUP BY [[guest_key]] ORDER BY [[guest_key]]
 	`).Bind(dbx.Params{"workspaceId": authorization.WorkspaceID, "keys": string(encoded)}).All(&guests); err != nil {
-		return 0, err
+		return nil, err
 	}
-	now := time.Now().UTC().UnixMilli()
+	now, removed := time.Now().UTC().UnixMilli(), make([]string, 0, len(guests))
 	for _, guest := range guests {
+		removed = append(removed, guest.Key)
 		params := dbx.Params{"workspaceId": authorization.WorkspaceID}
 		statements := []string{}
 		targetType, targetID := "user", ""
 		if guest.AccountID != nil {
 			params["account"], targetID = *guest.AccountID, *guest.AccountID
+			// They leave as a member does: kept as taken out, which the links made before go by
+			// (workspace_taken_out.go), with what the page rules gave them and the membership waiting for them.
+			way := workspaceLeftRemoved
+			if targetID == actorID {
+				way = workspaceLeftBySelf
+			}
+			if err := clearWorkspacePlacesAfterLeaving(txApp, authorization.WorkspaceID, way, targetID); err != nil {
+				return nil, err
+			}
 			if err := takeSharesFromAccount(txApp, `+[[workspace_id]] = {:workspaceId}`, params, targetID == actorID); err != nil {
-				return 0, err
+				return nil, err
 			}
 			statements = append(statements,
 				`DELETE FROM {{leafen_page_share_access_pending}} WHERE [[workspace_id]] = {:workspaceId} AND [[principal_id]] = {:account}`)
 		} else {
 			address, isEmail := strings.CutPrefix(guest.Key, "email:")
 			if !isEmail || address == "" {
-				return 0, errWorkspaceGuestRemoveInvalid
+				return nil, errWorkspaceGuestRemoveInvalid
 			}
 			params["address"], targetType, targetID = address, "email", address
 			for _, holder := range []shareHolder{pageShareHolder, databaseShareHolder} {
@@ -172,15 +195,15 @@ func withdrawWorkspaceGuests(txApp core.App, authorization workspaceAuthorizatio
 		}
 		for _, statement := range statements {
 			if _, err := txApp.DB().NewQuery(statement).Bind(params).Execute(); err != nil {
-				return 0, err
+				return nil, err
 			}
 		}
 		if err := recordOrganizationAuditEvent(txApp, organizationAuditEvent{
 			OrganizationID: authorization.Organization.OrganizationID, WorkspaceID: authorization.WorkspaceID,
 			ActorID: actorID, Action: "workspace_guest.remove", TargetType: targetType, TargetID: targetID, OccurredAt: now,
 		}); err != nil {
-			return 0, err
+			return nil, err
 		}
 	}
-	return len(guests), nil
+	return removed, nil
 }

@@ -123,7 +123,7 @@ func bootstrapProduct(event *core.RequestEvent) error {
 				if row.OwnerID != user.Id {
 					role = row.Role
 				}
-				refreshToken, err := sealWorkspaceRefreshToken(user, snapshots[row.ID])
+				refreshToken, err := sealWorkspaceRefreshToken(txApp, user, snapshots[row.ID])
 				if err != nil {
 					return err
 				}
@@ -144,6 +144,7 @@ func bootstrapProduct(event *core.RequestEvent) error {
 					PermissionCursor: &permissionCursor, TeamspaceRevision: &permissionCursor,
 					WorkdayCalendar: row.workdayCalendar(),
 				}
+				workspace.MoveState, workspace.MovedTo = workspaceMoveShown(txApp, row.ID)
 				if row.SettingsRevision > 0 {
 					workspace.Icon = stringPointer(row.Icon)
 					workspace.Domain = stringPointer(row.Domain)
@@ -258,7 +259,7 @@ func appendBootstrapGuestWorkspaces(app core.App, user *core.Record, response *b
 		if err != nil {
 			return err
 		}
-		refreshToken, err := sealWorkspaceRefreshToken(user, snapshot)
+		refreshToken, err := sealWorkspaceRefreshToken(app, user, snapshot)
 		if err != nil {
 			return err
 		}
@@ -266,6 +267,7 @@ func appendBootstrapGuestWorkspaces(app core.App, user *core.Record, response *b
 			ID: row.ID, OrganizationID: row.OrganizationID, Name: row.Name,
 			SettingsRevision: row.SettingsRevision, Guest: true, WorkdayCalendar: row.workdayCalendar(),
 		}
+		workspace.MoveState, workspace.MovedTo = workspaceMoveShown(app, row.ID)
 		if record, err := app.FindRecordById(workspacesCollection, row.ID); storageFailure(err) {
 			return err
 		} else if err == nil {
@@ -313,7 +315,7 @@ func appendBootstrapPages(app core.App, readerID string, response *bootstrapResp
 	first := len(response.Pages)
 	for _, row := range rows {
 		page := pageResponse{
-			ID: row.ID, WorkspaceID: row.WorkspaceID, Title: row.Title, Content: row.Content,
+			ID: row.ID, WorkspaceID: row.WorkspaceID, Title: row.Title, Content: pageContentAnswered(row.Content, row.HasContent),
 			TeamspaceID: row.TeamspaceID,
 			Revision:    row.Revision, Cursor: row.Cursor, ParentID: row.ParentID, Position: row.Position,
 			IsLocked: row.IsLocked, LockedBy: row.LockedBy,
@@ -352,7 +354,7 @@ func appendBootstrapPages(app core.App, readerID string, response *bootstrapResp
 	}
 	pageTitlesAsRead(app, readerID, titles, true)
 	pagesTitleSpansAsRead(app, readerID, listed)
-	return errors.Join(nameUntitledDatabasesBySources(app, readerCloser(app, readerID), listed), markDatabaseCopyNaming(app, listed), markPagesSitePath(app, listed),
+	return errors.Join(nameUntitledDatabasesBySources(app, readerCloser(app, readerID), listed), markDatabaseCopyNaming(app, listed), markPagesSitePath(app, readerID, listed),
 		markTrashedPagesClosed(app, readerID, response.Pages[first:]))
 }
 

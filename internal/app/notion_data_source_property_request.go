@@ -216,12 +216,21 @@ func planNotionDataSourceProperty(
 		former = append(databasePropertyConversionOptions(config), databasePropertyFormerStatusOptions(app, current.ID)...)
 	}
 	// Made a select or multi-select from another type, it has just the options
-	// asked for (database_property_conversion_listed.go); a status's cells,
-	// which a select reads as they are, keep naming theirs.
-	listed := exists && currentType != nativeType && databasePropertyConversionListsOptions(nativeType)
+	// asked for (database_property_conversion_listed.go), but for a select made
+	// a multi-select, or the other way around, by its type alone, which keeps
+	// its own (notionDataSourceOptionsCarried). One of its options listed by
+	// name lends its ID, so the cells that hold it keep it.
+	listed := exists && currentType != nativeType && databasePropertyConversionListsOptions(nativeType) &&
+		!notionDataSourceOptionsCarried(currentType, nativeType, object[typeKey])
 	var lending []map[string]any
-	if listed && graphValueTypesShareRepresentation(currentType, nativeType) {
+	if _, options := databasePropertyConversionOptionTypes[currentType]; listed && options {
 		lending = databasePropertyConversionOptions(config)
+	}
+	// Made a status by its type alone, it is a new status: the request names
+	// no options, so none is left out of it unsaid (database_option_removal.go).
+	var behind []map[string]any
+	if former != nil && !notionDataSourceOptionsNamed(object[typeKey]) {
+		behind = databasePropertyConversionOptions(config)
 	}
 	if exists {
 		config = notionDataSourceConvertedConfig(currentType, nativeType, config)
@@ -240,6 +249,9 @@ func planNotionDataSourceProperty(
 	}
 	if lending != nil {
 		notionDataSourceLendOptionIDs(config, lending)
+	}
+	if options, _ := config["options"].([]map[string]any); len(behind) > 0 {
+		config["options"] = withNotionOptionDeletes(options, databaseOptionsLeftBehind(behind, options))
 	}
 	if typeKey == "relation" && currentType == graphValueTypeRelation && notionRelationKept(current, config) {
 		name = current.Name

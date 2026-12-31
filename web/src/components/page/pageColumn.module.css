@@ -104,6 +104,14 @@
   --page-block-cap: calc(var(--doc-max, 912px) - 2 * var(--content-pad) + 12px);
   --page-block-max: var(--page-block-cap);
 }
+/* A database's own page keeps all of its width, not a page of text's 912: its
+   views keep their days, cards and lines as they were, and what of it runs on
+   under the peek is scrolled to — by the page, or by a view with a sideways
+   bar of its own, which stands in what shows (usePageWideTable,
+   OwnPageViewBar). */
+:where(.column[data-side-row-peek-room="true"][data-database-page="true"]) {
+  min-width: calc(var(--page-width) + var(--page-peek-room, 0px));
+}
 :where(.column[data-side-row-peek-room="true"][data-full-width="true"]) {
   --page-block-max: calc(100% + 12px + 2 * var(--doc-side-past, 0px) - var(--page-scrollbar-room, 0px));
 }

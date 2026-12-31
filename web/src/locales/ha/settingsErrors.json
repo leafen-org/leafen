@@ -10,6 +10,8 @@
   "unreachableCreatePage": "Ba a iya ƙirƙirar shafin ba: ba za a iya isa sabar ba.",
   "unreachableSave": "Ba a iya ajiye canjin ba: ba za a iya isa sabar ba.",
   "backend": {
+    "changedElsewhere": "An canza saitunan a wani wuri ana cikin haka, don haka ba a ajiye wannan ba. Ku duba yadda suke yanzu, sannan ku sake gwadawa.",
+    "changedElsewhereFirst": "An riga an canza wannan a wani wuri ana cikin haka.",
     "groupNameTaken": "Wani rukuni yana da wannan suna tuni.",
     "groupCompanyKept": "Wannan rukunin kamfani ne, wanda jagorar kamfani ko mai gudanar da sabar ke kiyaye shi. Ba za a iya canza shi a cikin wurin aiki ba.",
     "workspaceAdminRequired": "Ana buƙatar damar mai gudanar da wurin aiki.",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "URL ɗin shiga na mai ba da shaidar ainihi dole ne ya fara da https://.",
     "samlCertificateInvalid": "Takardar shaidar sa hannu dole ta zama takardar shaidar X.509 guda ɗaya a sigar PEM, tana farawa da -----BEGIN CERTIFICATE-----.",
     "samlEnforcementNeedsSso": "Ku kunna SAML SSO kafin ku mai da ita wajibi.",
+    "agentWayOutside": "Wani wakili ne ya shiga asusu a wannan burauza, kuma ya karanta abun ciki daga waje a cikin kwana ɗaya da ya wuce. Har sai wannan kwana ya cika, ba za a iya aika komai waje ko a buɗe wani abu ga ƙarin mutane daga nan ba. Ku nemi wakilin ya yi shi, Leafen zai fara tambayarku. Ko ku fita, sannan ku shiga da kanku.",
     "legalHoldKeeps": "Riƙon doka yana kare wannan, don haka ba za a iya goge shi ba. Za ku iya goge shi da zarar an saki riƙon.",
     "memberDeactivated": "An kashe wannan asusun a cikin ƙungiyar, don haka ba za a iya ƙara shi ba. Dole ne mai gudanarwar ƙungiyar ya fara sake kunna shi.",
     "samlLinkedWorkspaceInvalid": "Dole wurin aikin da aka haɗa ya kasance ɗaya daga cikin wuraren aikin ƙungiyar.",

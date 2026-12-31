@@ -33,6 +33,7 @@ import {
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import { filterValueText } from "./databaseFilterValueText";
 import { databaseViewLabels } from "./databaseViewLabels";
+import { ruleAsShown } from "@/shared/database/queryRuleOfType";
 import styles from "./DatabasePhoneAdvancedFilter.module.css";
 
 // A value picked from the property's options, on a screen of its own.
@@ -86,7 +87,7 @@ function rulePlaceholder(text: string) {
  * a picked value's (ruleText), a typed value 16px too. A rule's day condition
  * picked from "오늘 기준" or "범위 내" starts "오늘", in both.
  */
-export function PhoneFilterRuleRows({ filter, properties, snapshot, showProperty = true, operatorsFor = filterOperatorsFor, onChange }: {
+export function PhoneFilterRuleRows({ filter: written, properties, snapshot, showProperty = true, operatorsFor = filterOperatorsFor, onChange }: {
   filter: ViewFilter;
   properties: DbProperty[];
   snapshot: DatabaseFilterSnapshot;
@@ -98,8 +99,9 @@ export function PhoneFilterRuleRows({ filter, properties, snapshot, showProperty
   const labels = databaseViewLabels();
   const [picking, setPicking] = useState<Picking>(null);
   const close = () => setPicking(null);
-  const selected = properties.find(({ id }) => id === filter.propertyId) ?? properties[0];
+  const selected = properties.find(({ id }) => id === written.propertyId) ?? properties[0];
   if (!selected) return null;
+  const filter = ruleAsShown(written, selected);
   const property = filterPropertyForComparison(selected, properties);
   const operator = effectiveFilterOperator(property, filter.operator);
   const dates = isDateFilterProperty(property);

@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "सर्व खात्यांमधून लॉग आउट करा",
+  "logOutAllStillIn": "अजूनही लॉग इन: {{accounts}}",
   "settings": "सेटिंग्ज",
   "memberCount_one": "{{count}} सदस्य",
   "memberCount_other": "{{count}} सदस्य",
@@ -267,7 +268,6 @@
   "moreMenu": "अधिक",
   "moreMenuTip": "लायब्ररी, कचरा, अधिक…",
   "phoneTabBar": "नेव्हिगेशन",
-  "phoneMembers": "सदस्य",
   "phoneSettings": "सूचना आणि सेटिंग्ज",
   "manualOrderConfirm": "त्याऐवजी मॅन्युअल क्रमवारी वापरायची का?",
   "manualOrderConfirmDetail": "{{section}} मध्ये तुम्ही आधी सेट केलेला मॅन्युअल क्रम काढून टाकला जाईल.",

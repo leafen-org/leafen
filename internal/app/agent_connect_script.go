@@ -106,7 +106,7 @@ func serveAgentConnectScript(event *core.RequestEvent) error {
 	}
 	event.Response.Header().Set("Cache-Control", "no-store")
 	event.Response.Header().Set("Pragma", "no-cache")
-	owner, err := agentConnectScriptOwner(event.App, code)
+	owner, given, err := agentConnectScriptOwner(event.App, code)
 	if errors.Is(err, errMCPConnectionCodeInvalid) {
 		return event.Blob(http.StatusOK, "text/plain; charset=utf-8", []byte(agentConnectScriptRefused(name)))
 	}
@@ -117,24 +117,28 @@ func serveAgentConnectScript(event *core.RequestEvent) error {
 		Origin: origin, MCP: origin + nativeMCPPath, LinesOrigin: agentFacingOrigin(origin), Code: code, Scope: scope,
 		Names: agentEntryNamesHere(event.App, owner),
 	}
-	facts.Reach = agentEntryReachAt(agentEntryReachHere(event.App, owner, origin), facts.Names, origin)
+	facts.Reach = agentEntryReachKept(agentEntryReachAt(agentEntryReachHere(event.App, owner, origin), facts.Names, origin), owner, given)
 	return event.Blob(http.StatusOK, "text/plain; charset=utf-8", []byte(script(facts)))
 }
 
 // agentConnectScriptOwner is the person whose unexpired code it is, used or
-// not: the exchange decides whether it trades again.
-func agentConnectScriptOwner(app core.App, code string) (string, error) {
+// not — the exchange decides whether it trades again —, and what it gives.
+func agentConnectScriptOwner(app core.App, code string) (string, connectionGiven, error) {
 	if !validMCPConnectionCode(code) {
-		return "", errMCPConnectionCodeInvalid
+		return "", connectionGiven{}, errMCPConnectionCodeInvalid
 	}
-	var owner string
-	err := app.DB().NewQuery(`SELECT [[owner_id]] FROM {{leafen_mcp_connection_codes}}
+	var owner, gives string
+	err := app.DB().NewQuery(`SELECT [[owner_id]], [[workspace_ids]] FROM {{leafen_mcp_connection_codes}}
 		WHERE [[code_hash]] = {:codeHash} AND [[expires_at]] > {:now}`).
-		Bind(dbx.Params{"codeHash": mcpTokenHash(code), "now": time.Now().UnixMilli()}).Row(&owner)
+		Bind(dbx.Params{"codeHash": mcpTokenHash(code), "now": time.Now().UnixMilli()}).Row(&owner, &gives)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", errMCPConnectionCodeInvalid
+		return "", connectionGiven{}, errMCPConnectionCodeInvalid
 	}
-	return owner, err
+	if err != nil {
+		return "", connectionGiven{}, err
+	}
+	given, err := connectionGivenOf(gives)
+	return owner, given, err
 }
 
 // agentConnectScriptRefusedWords say why a code gets no script.

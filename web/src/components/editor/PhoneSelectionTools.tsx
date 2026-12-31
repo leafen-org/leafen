@@ -12,6 +12,7 @@ import { AddReactionIcon, ArrowLeftToLine, ArrowRightToLine, BoldIcon, CheckIcon
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { colorChosenWords, commentOnChosenWords, reactToChosenWords, reactToTitleWords } from "./chosenWordsActions";
 import { wordsChosenByPerson } from "./inputMethodChoice";
+import { mayComment } from "./mayComment";
 import { chosenCommentText } from "./nativeTiptapChosenComment";
 import { nativeTiptapSelectionContext, nativeTiptapSelectionIntoTable } from "./nativeTiptapSelectionContext";
 import { requestNativeTiptapEquation, requestNativeTiptapLinkEdit } from "./nativeTiptapInlineUiEvents";
@@ -87,7 +88,7 @@ export function usePhoneChosenWords(editor: Editor, adapter: NativeEditorGraphAd
   function bodyWords(): Words {
     const state = editor.state, { from, to } = state.selection;
     const oneLine = Boolean(nativeTiptapSelectionContext(state) ?? nativeTiptapSelectionIntoTable(state));
-    const chosen = Boolean(chosenCommentText(state));
+    const chosen = mayComment(adapter) && Boolean(chosenCommentText(state));
     const marks = Object.fromEntries(Object.entries(ENGINE_MARKS).map(([mark, name]) => [mark, editor.isActive(name)])) as Words["marks"];
     return { field: editor, oneLine, marks, link: editor.getAttributes("link").href ?? "",
       text: editor.getAttributes("nativeColor").stringValue ?? "default",
@@ -99,8 +100,8 @@ export function usePhoneChosenWords(editor: Editor, adapter: NativeEditorGraphAd
         if (href && editor.state.selection.empty) editor.chain().focus().insertContent({ type: "text", text: named || href, marks: [{ type: "link", attrs: { href } }] }).run();
         else if (href) editor.chain().focus().setMark("link", { href }).run(); else editor.chain().focus().unsetMark("link").run();
       },
-      comment: chosen ? () => { commentOnChosenWords(editor, adapter.pageId); } : null,
-      react: chosen && reaction ? button => { reactToChosenWords(editor, adapter.pageId, reaction, button); } : null,
+      comment: chosen ? () => { commentOnChosenWords(editor, adapter); } : null,
+      react: chosen && reaction ? button => { reactToChosenWords(editor, adapter, reaction, button); } : null,
       equation: oneLine ? () => requestNativeTiptapEquation(editor, from, to) : null, nest };
   }
   // The title's words take the title's own marks, a link, a comment and a

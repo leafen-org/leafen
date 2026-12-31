@@ -71,3 +71,8 @@
 .card[data-comments-mode] [data-comments-composer] [contenteditable] {
   padding-block: 2px 5px;
 }
+/* One kept there stands under the block's threads as one more of them. */
+.card[data-comments-mode][data-kept-below] [data-comments-composer] {
+  padding-inline: 14px 16px;
+  border-block-start: 1px solid var(--border-subtle);
+}

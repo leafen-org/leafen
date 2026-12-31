@@ -187,6 +187,10 @@
   "heldFormTitle": "Dette skjemaet kan ikke ta imot svar akkurat nå.",
   "heldFormBody": "Det åpnes automatisk når en pågående endring i databasen er ferdig.",
   "heldNotSent": "Kunne ikke sende svaret ditt akkurat nå. Alt du skrev, er fortsatt her, så send det inn på nytt om et øyeblikk.",
+  "movedFormTitle": "Dette skjemaet er flyttet til en annen server.",
+  "movedFormBody": "Skjemaet tar nå imot svar på {{host}}.",
+  "movedFormAsk": "Spør den som laget skjemaet, om den nye adressen.",
+  "movedFormOpen": "Åpne på den nye serveren",
   "closedFormTitle": "Skjemaet er ikke lenger åpent, eller det er slettet.",
   "closedFormBody": "Hvis dette virker feil, spør den som eier skjemaet.",
   "invalidAnswer": {

@@ -23,6 +23,8 @@
   "duplicating": "Çoğaltılıyor…",
   "duplicateFailed": "Sayfa çoğaltılamadı",
   "duplicateBusy": "Başka biri bu sayfayı çoğaltıyor. Birazdan tekrar deneyin.",
+  "take": "Kopyasını al",
+  "takeElsewhere": "Başka bir Leafen sunucusuna",
   "sharePanelTitle": "Siteyi paylaş",
   "copyUrl": "URL'yi kopyala",
   "siteAddress": "Site adresi",

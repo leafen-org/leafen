@@ -162,6 +162,9 @@ func createWorkspaceNameInvitation(event *core.RequestEvent) error {
 		if pending >= maxWorkspaceNameInvitations {
 			return errWorkspaceMemberInvitationsFull
 		}
+		if err := refuseLinkForAnyone(txApp, linkSaysPerson, workspaceID, name); err != nil {
+			return err
+		}
 		if _, err := txApp.DB().Insert("leafen_workspace_name_invitations", dbx.Params{
 			"id": invitation.ID, "workspace_id": workspaceID, "name": name,
 			"token_hash": invitationCodeHash(invitation.Token), "token_cipher": sealed,
@@ -236,12 +239,13 @@ type waitingNameInvitation struct {
 	OrganizationID string `db:"organization"`
 	InviterID      string `db:"inviter_id"`
 	Restricted     bool   `db:"restricted"`
+	CreatedAt      int64  `db:"created_at"`
 }
 
 func loadWaitingNameInvitation(app core.App, token string, now time.Time) (waitingNameInvitation, error) {
 	invitation := waitingNameInvitation{}
 	err := app.DB().NewQuery(`SELECT [[invitation]].[[id]], [[invitation]].[[name]], [[invitation]].[[workspace_id]],
-			[[workspace]].[[organization]], [[invitation]].[[inviter_id]], [[invitation]].[[restricted]]
+			[[workspace]].[[organization]], [[invitation]].[[inviter_id]], [[invitation]].[[restricted]], [[invitation]].[[created_at]]
 		FROM {{leafen_workspace_name_invitations}} [[invitation]]
 		JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = [[invitation]].[[workspace_id]]
 		WHERE [[invitation]].[[token_hash]] = {:hash} AND [[invitation]].[[status]] = 'pending'

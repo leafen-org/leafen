@@ -134,6 +134,12 @@ export function blockSubmenuGlyph(item: Choice) {
     : item.entry ? item.entry.icon : null;
 }
 
+/** Whether a color's row is ticked and ringed as the block's own, in the color submenu and in what the menu's search
+ * finds alike: in its group, not under "최근 사용", and for a block of the default text color none is. */
+export function blockColorMarked(activeColor: string, color: string) {
+  return color === activeColor && color !== "default";
+}
+
 /** A color row's mark: "A" in a text color, a background's fill (none for
  * "기본 배경"), its edge a faint line of its own color, or 2px of it for the
  * color the block has (`chosen`). */
@@ -224,9 +230,7 @@ export function BlockMenuSubmenu({ kind, main, mainPlace, triggerRef, menuRef: r
   const pageOwner = useRef(onPageIn); pageOwner.current = onPageIn;
   useEffect(() => () => pageOwner.current?.(null), []);
   useLayoutEffect(() => { if (choice && !choice.turn?.placeIn) onPageIn?.(null); }, [focused]);
-  // The block's own color is ticked and ringed in its group, not under
-  // "최근 사용"; a block of the default text color has neither.
-  const colorChosen = (item: Choice) => item.checked && Boolean(item.color) && item.color !== "default" && !item.recent;
+  const colorChosen = (item: Choice) => Boolean(item.color) && !item.recent && blockColorMarked(activeColor, item.color!);
   const groups = blockSubmenuGroups(items);
   const row = (item: Choice) => (
         <NativeMenuItem key={item.id} state={picker.state} itemKey={item.id} buttonRef={item.id === "align" && kind === "more" ? alignRef : item.turn?.placeIn ? pageIn.rowRef : undefined}

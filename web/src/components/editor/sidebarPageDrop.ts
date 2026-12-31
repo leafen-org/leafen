@@ -15,15 +15,17 @@ import type { Page } from "@/types";
 import { placeDroppedBlocks, type BlockDrop } from "./blockDropModel";
 import { blockItemText } from "./blockItemLabels";
 import { showBlocksGone } from "./blockMoveHistory";
-import { tidyColumns } from "./columnLayoutModel";
+import { columnsGivenBack, columnsTaken } from "./columnLayoutModel";
 import { editorBlockDragPayload } from "./editorDragModel";
-import { editorBlockById, editorBlockChildren } from "./editorGraphModel";
+import { editorBlockChildren } from "./editorGraphModel";
 import type { EditorSelection, NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { startNativeEditorCommand } from "./nativeEditorCommandSteps";
 import { isPageBlock } from "./pageBlock";
 import { asPartOfStep, choosePageBlocks } from "./pageUndo";
 
 type DragData = Record<string | symbol, unknown>;
+type Columns = ReturnType<typeof columnsTaken>;
+const NO_COLUMNS: Columns = { made: [], narrowed: [] };
 
 /** The blocks a drag over a page's body carries: dragged blocks, or the page a sidebar row carries, whose block has its ID. */
 export function draggedBlockIds(data: DragData): string[] {
@@ -97,8 +99,7 @@ export function useSidebarPageDrop(adapter: NativeEditorGraphAdapter, setSelecti
       if (graph.blocks.filter((block) => shown.get(block.id) === block).length === shown.size) return graph;
       return { ...graph, blocks: [...graph.blocks.filter((block) => !shown.has(block.id)), ...shown.values()] };
     }, (graph) => ({ ...graph, blocks: graph.blocks.flatMap((block) => !shown.has(block.id) ? [block] : was.get(block.id) ?? []) }), true);
-    const columns = after.blocks.filter((block) => block.type === "column" && !was.has(block.id)).map((block) => block.id);
-    return { release, operations: change?.operations ?? [], columns };
+    return { release, operations: change?.operations ?? [], columns: columnsTaken(before, after) };
   }
 
   /** The page moved here, one step of this page's ⌘Z: back where it was, and here again. */
@@ -107,7 +108,7 @@ export function useSidebarPageDrop(adapter: NativeEditorGraphAdapter, setSelecti
     const menu = started.moveContext!.pageMenu!, sync = started.graphSync!, session = started.session!, target = started.pageId;
     const back = { parentId: page.parentId, teamspaceId: page.teamspaceId ?? "", position: page.position };
     const controller = new AbortController();
-    let moving = page, columns: string[] = [];
+    let moving = page, columns = NO_COLUMNS;
 
     // The page's own move, kept on this device and said why if refused (changePageMetadata).
     async function moveTo(change: { parentId: string; teamspaceId?: string; position: number }) {
@@ -160,9 +161,9 @@ export function useSidebarPageDrop(adapter: NativeEditorGraphAdapter, setSelecti
     else command.fail();
   }
 
-  // The blocks of a column the page made, gone with it, and the block beside it back in its line.
-  async function tidy(target: string, columns: readonly string[]) {
-    const { adapter: now } = latest.current, tidied = tidyColumns(now.graph, columns);
+  // A column made for the page, gone with it, and the columns beside it as wide as they were, or the block beside it back in its line.
+  async function tidy(target: string, columns: Columns) {
+    const { adapter: now } = latest.current, tidied = columnsGivenBack(now.graph, columns);
     if (!tidied.operations.length) return;
     await sendContentGraphChange(now.session!, target, tidied.operations);
     await now.graphSync!.reread();
@@ -175,12 +176,12 @@ export function useSidebarPageDrop(adapter: NativeEditorGraphAdapter, setSelecti
     const controller = new AbortController();
     const command = startNativeEditorCommand(`${started.workspaceId}/${target}/${session.user.id}`, `sidebar-page-copy:${page.id}:${Date.now()}`);
     notify(blockItemText("database.duplicating"), "default");
-    let copied: Page | null = null, columns: string[] = [];
+    let copied: Page | null = null, columns = NO_COLUMNS;
     // The copy, at the body's end as the server makes or restores it, moved to the drop.
     async function put(pageId: string) {
       const before = latest.current.adapter.graph, { change } = placedPage(before, pageId, drop);
       if (!change) return;
-      columns = change.graph.blocks.filter((block) => block.type === "column" && !editorBlockById(before, block.id)).map((block) => block.id);
+      columns = columnsTaken(before, change.graph);
       await sendContentGraphChange(session, target, change.operations);
     }
     try {

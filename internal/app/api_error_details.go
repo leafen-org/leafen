@@ -179,14 +179,8 @@ func apiOperationInputOf(request *http.Request) (apiOperationInput, bool) {
 }
 
 // apiErrorFields are what the request sent that its operation doesn't take
-// as sent.
+// as sent, each named once however many entries of a list are at fault in it.
 func apiErrorFields(event *core.RequestEvent) []apiErrorField {
-	return apiErrorFieldsOf(event, func(apiErrorField) bool { return true })
-}
-
-// apiErrorFieldsOf are those of them kept, each named once however many
-// entries of a list are at fault in it.
-func apiErrorFieldsOf(event *core.RequestEvent, kept func(apiErrorField) bool) []apiErrorField {
 	request := event.Request
 	input, known := apiOperationInputOf(request)
 	if !known {
@@ -194,7 +188,7 @@ func apiErrorFieldsOf(event *core.RequestEvent, kept func(apiErrorField) bool) [
 	}
 	fields := []apiErrorField{}
 	add := func(field apiErrorField) bool {
-		if !kept(field) || slices.ContainsFunc(fields, func(named apiErrorField) bool { return named.Name == field.Name && named.Problem == field.Problem }) {
+		if slices.ContainsFunc(fields, func(named apiErrorField) bool { return named.Name == field.Name && named.Problem == field.Problem }) {
 			return true
 		}
 		if len(fields) >= apiErrorFieldsMax {
@@ -368,16 +362,33 @@ func apiErrorMapKeys(name string, field nativeOperationInputField, held map[stri
 	}
 }
 
-// apiErrorRequestBody reads the request's JSON object back: as it was read
-// (api_error_form.go keeps what was), or, unread, as the router keeps it to
-// be read again; one that isn't an object names no fields.
+// apiErrorRequestBody reads the request's JSON object back; one that isn't
+// an object names no fields.
 func apiErrorRequestBody(event *core.RequestEvent) (map[string]any, bool) {
+	raw, read := apiErrorRequestBodyKept(event)
+	if !read {
+		return nil, false
+	}
+	if strings.TrimSpace(string(raw)) == "" {
+		return map[string]any{}, true
+	}
+	body := map[string]any{}
+	if json.Unmarshal(raw, &body) != nil {
+		return nil, false
+	}
+	return body, true
+}
+
+// apiErrorRequestBodyKept is the request's body up to apiErrorBodyBytes: as
+// it was read (api_error_form.go keeps what was), or, unread, as the router
+// keeps it to be read again.
+func apiErrorRequestBodyKept(event *core.RequestEvent) ([]byte, bool) {
 	request := event.Request
 	var raw []byte
 	if kept, keeps := event.Get(apiBodyKeptKey).(*apiBodyKept); keeps && (kept.ended || json.Valid(kept.read)) {
 		raw = kept.read
 	} else if request.Body == nil {
-		return map[string]any{}, true
+		return nil, true
 	} else if rereader, rereads := request.Body.(router.Rereader); rereads {
 		rereader.Reread()
 		read, err := io.ReadAll(io.LimitReader(request.Body, apiErrorBodyBytes+1))
@@ -389,15 +400,5 @@ func apiErrorRequestBody(event *core.RequestEvent) (map[string]any, bool) {
 	} else {
 		return nil, false
 	}
-	if len(raw) > apiErrorBodyBytes {
-		return nil, false
-	}
-	if strings.TrimSpace(string(raw)) == "" {
-		return map[string]any{}, true
-	}
-	body := map[string]any{}
-	if json.Unmarshal(raw, &body) != nil {
-		return nil, false
-	}
-	return body, true
+	return raw, len(raw) <= apiErrorBodyBytes
 }

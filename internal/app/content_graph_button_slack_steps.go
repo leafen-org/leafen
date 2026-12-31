@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -20,14 +21,23 @@ import (
 // transaction, as the bot's channels are read from Slack (2026-12-09: a
 // button saved with a Slack connection this server hasn't failed only when
 // pressed). A template's body, which a database's settings change writes,
-// is held to it too. A step the button already had, unchanged, stays as it is.
+// is held to it too. A step the button already had, unchanged, stays as it is,
+// and so does one with no channel chosen yet: a button's settings save each
+// step as it is added, to be filled in like any other, and the button doesn't
+// run until it is.
 
 // refuseGraphChangeBeforeSaving is why a content change is refused for what it
-// holds before its transaction: a row's presentation
+// holds before its transaction: pages a key can't have made
+// (refusePagesToComeOfKey), a row's presentation
 // (refuseRowPresentationChanges), a block under one that takes none
 // (refuseBlocksUnderLeafBlocks), a block turned into a kind that loses what it
-// holds (refuseBlockTurnsThatLose), or a button's Slack step that can't post.
-func refuseGraphChangeBeforeSaving(request *http.Request, app core.App, pageID string, input graphMutationInput) error {
+// holds (refuseBlockTurnsThatLose), a key's button with an email step this
+// server can't send (refuseButtonEmailSteps), or a button's Slack step that
+// can't post.
+func refuseGraphChangeBeforeSaving(request *http.Request, app core.App, pageID string, input graphMutationInput, byKey bool) error {
+	if err := refusePagesToComeOfKey(request.Context(), app, pageID, input.Operations); err != nil {
+		return err
+	}
 	if err := refuseRowPresentationChanges(app, pageID, input); err != nil {
 		return err
 	}
@@ -36,6 +46,11 @@ func refuseGraphChangeBeforeSaving(request *http.Request, app core.App, pageID s
 	}
 	if err := refuseBlockTurnsThatLose(app, pageID, input.Operations); err != nil {
 		return err
+	}
+	if byKey {
+		if err := refuseButtonEmailSteps(app, pageID, input.Operations); err != nil {
+			return err
+		}
 	}
 	return refuseButtonSlackSteps(request, app, pageID, input)
 }
@@ -57,7 +72,7 @@ func refuseButtonSlackSteps(request *http.Request, app core.App, pageID string, 
 	if len(reasons) == 0 {
 		return nil
 	}
-	return graphRefused(errorCodeGraphInvalid, "Check the content change details.", "%s", strings.Join(reasons, "; "))
+	return graphRefused(errorCodeGraphSlackStepUnusable, "Check the content change details.", "%s", strings.Join(reasons, "; "))
 }
 
 // buttonSlackStepRefusals are why a button's Slack steps can't post. Slack
@@ -69,6 +84,9 @@ func refuseButtonSlackSteps(request *http.Request, app core.App, pageID string, 
 func buttonSlackStepRefusals(request *http.Request, document json.RawMessage, at string) (slack databaseAutomationSlackRefusals) {
 	whileWaiting(request, func() {
 		slack = automationSlackStepRefusals(document, at, func(_, reason string) error { return errors.New(reason) })
+	})
+	slack.found = slices.DeleteFunc(slack.found, func(refusal databaseAutomationSlackRefusal) bool {
+		return refusal.connectionID == "" && refusal.channelID == ""
 	})
 	return slack
 }

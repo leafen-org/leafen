@@ -1,0 +1,145 @@
+/* Asking for the list (SubmitWindow.tsx): what is written of it, then what to put where. Its frame, its buttons and its fields are the import window's. */
+.fields,
+.made {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field > label:first-child,
+.field > span:first-child {
+  font-weight: 500;
+}
+
+.field > input {
+  flex: none;
+}
+
+.words {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--name-field-bg);
+  box-shadow: var(--name-field-ring);
+  color: var(--text-default);
+  font: inherit;
+  resize: vertical;
+}
+
+.words:focus {
+  box-shadow: var(--name-field-ring-focus);
+  outline: none;
+}
+
+.pictures {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pictures > li {
+  display: flex;
+  gap: 8px;
+}
+
+.pictures span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.choose {
+  position: relative;
+  align-self: flex-start;
+  padding: 5px 12px;
+  border: 1px solid var(--button-outline);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.choose:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.choose[data-off] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.choose > input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.problems {
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--c-bg-yellow);
+}
+
+.problems ul {
+  margin: 6px 0 0;
+  padding-inline-start: 18px;
+}
+
+.way {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--border-default);
+}
+
+.way h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.tools > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tools:empty {
+  display: none;
+}
+
+.steps {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding-inline-start: 20px;
+}
+
+.steps > li > span {
+  display: block;
+  margin-block-end: 6px;
+}
+
+.link {
+  color: var(--text-default);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

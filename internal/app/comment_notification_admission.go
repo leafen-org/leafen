@@ -74,11 +74,7 @@ func commentNotificationBodyProjection(body json.RawMessage) (commentNotificatio
 		mentionIDs = append(mentionIDs, userID)
 	}
 	sort.Strings(mentionIDs)
-	previewRunes := []rune(strings.TrimSpace(strings.Join(texts, "")))
-	if len(previewRunes) > commentNotificationPreviewRunes {
-		previewRunes = previewRunes[:commentNotificationPreviewRunes]
-	}
-	preview := string(previewRunes)
+	preview := commentNotificationPreview(strings.Join(texts, ""))
 	// A suggestion's thread has its suggestion rather than text.
 	suggestion := false
 	if object, ok := root.(map[string]any); ok {
@@ -86,7 +82,7 @@ func commentNotificationBodyProjection(body json.RawMessage) (commentNotificatio
 	}
 	empty := preview == "" && len(mentionIDs) == 0 && !suggestion
 	if preview == "" {
-		preview = "New comment"
+		preview = commentNotificationWordless
 	}
 	if empty {
 		attachments, err := commentAttachmentIDs(body)
@@ -96,6 +92,15 @@ func commentNotificationBodyProjection(body json.RawMessage) (commentNotificatio
 		empty = len(attachments) == 0
 	}
 	return commentNotificationProjection{MentionRecipientIDs: mentionIDs, Preview: preview, Empty: empty}, nil
+}
+
+// commentNotificationWordless is the line of a comment's notice without words.
+const commentNotificationWordless = "New comment"
+
+// commentNotificationPreview is a comment's words to a notice's length.
+func commentNotificationPreview(words string) string {
+	preview := []rune(strings.TrimSpace(words))
+	return string(preview[:min(len(preview), commentNotificationPreviewRunes)])
 }
 
 func commentNotificationRecipients(actorID string, values ...string) []string {

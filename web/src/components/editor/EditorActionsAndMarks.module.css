@@ -299,11 +299,12 @@
   grid-template-columns: 26px 1fr;
 }
 /* The color last used ends in its keys (⌘⇧H), the block's own color in a
-   check. */
-.blockSubmenu .colorItem:is([data-block-color-recent="true"], :has(> .colorCheck)) {
+   check, in the submenu and in what the menu's search finds alike. */
+.blockSubmenu .colorItem:is([data-block-color-recent="true"], :has(> .colorCheck)),
+.blockMenu[data-block-menu-panel="main"] .colorItem:is([data-block-color-recent="true"], :has(> .colorCheck)) {
   grid-template-columns: 26px 1fr auto;
 }
-.blockSubmenu .colorItem .colorCheck {
+:is(.blockSubmenu, .blockMenu[data-block-menu-panel="main"]) .colorItem .colorCheck {
   color: var(--text-default);
 }
 .blockSubmenu .colorSwatch,

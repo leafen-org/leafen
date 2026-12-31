@@ -29,6 +29,10 @@
   "uploadingFile": "Uploader {{fileName}}",
   "uploadPreparing": "Forbereder",
   "uploadUploading": "Uploader",
+  "uploadWhenConnected": "Uploades, når du er online igen",
+  "uploadLostIfClosed": "Uploades, når du er online igen. Hvis du lukker dette først, går filen tabt.",
+  "showsWhenConnected": "Vises, når du er online igen",
+  "opensWhenConnected": "Åbnes, når du er online igen",
   "viewDataSource": "Vis datakilde",
   "block": {
     "aria": "{{type}}-blok",
@@ -390,13 +394,48 @@
     "editedPages_one": "{{count}} side blev redigeret.",
     "editedPages_other": "{{count}} sider blev redigeret.",
     "ran": "Knappens automatisering blev kørt.",
+    "leftReadOnly_one": "{{count}} side, som du ikke kan redigere, blev ladt uændret.",
+    "leftReadOnly_other": "{{count}} sider, som du ikke kan redigere, blev ladt uændrede.",
+    "leftGuest_one": "Gæster kan ikke arkivere sider, så {{count}} side blev ladt uændret.",
+    "leftGuest_other": "Gæster kan ikke arkivere sider, så {{count}} sider blev ladt uændrede.",
     "open": "Åbn",
     "failed": "Kunne ikke udføre knappens handling.",
     "refused": "Denne knap har en handling, der ikke kan køre. Kontrollér dens indstillinger.",
+    "rulesAgain": "Denne knap blev ikke kørt: En egenskab, som knappens filter bruger, har skiftet type. Vælg filteret igen i Rediger knap.",
     "targetMissing": "En database eller side, som denne knaps handling peger på, findes ikke her. Vælg den igen i knappens indstillinger.",
+    "notAllowedPage": "Du har ikke tilladelse til at køre denne knap. Bed den person, der delte siden, om redigeringsadgang til den.",
+    "notAllowedDatabase": "Du har ikke tilladelse til at køre denne knap. Bed den person, der delte siden, om redigeringsadgang til ”{{name}}”.",
+    "notAllowedUntitled": "Du har ikke tilladelse til at køre denne knap. Bed den person, der delte siden, om redigeringsadgang til den database, knappen bruger.",
+    "notAllowedMissing": "Denne knap kan ikke køre: En database eller side, som den bruger, findes ikke, eller du kan ikke åbne den. Sig det til en, der redigerer denne side.",
+    "notAllowedTrash": "En knap på en side i papirkurven kan ikke køre. Gendan siden først.",
+    "notAllowedApp": "Du er ikke blandt de personer, der må bruge det plugin, denne knap kører. Spørg en administrator.",
+    "notAllowedAction": "Den pluginhandling, denne knap kører, kan ikke køres fra en knap nu. Sig det til en, der redigerer denne side.",
+    "notAllowedPages": "Intet er ændret: Du kan ikke redigere nogen af de sider, denne knap redigerer. Bed den person, der delte dem, om redigeringsadgang.",
     "propertyClosed": "Denne knap bruger en egenskab, du ikke kan se eller ændre, så den blev ikke kørt. Bed en person med fuld adgang til databasen om at give dig adgang til egenskaben.",
     "icon": "Knapikon",
-    "undoFailed": "De indsatte blokke er ændret. Fortryd kunne ikke fjerne dem."
+    "undoRefused": "Det, knappen gjorde, kan ikke fortrydes: En blok, den tilføjede, er blevet ændret siden, eller der er en side, du ikke kan ændre nu.",
+    "undoUnreached": "Kunne ikke fortryde det, knappen gjorde. Prøv igen om lidt.",
+    "redoRefused": "Det, knappen gjorde, kan ikke gøres igen: Der er en side, du ikke kan ændre nu.",
+    "redoUnreached": "Kunne ikke gentage det, knappen gjorde. Prøv igen om lidt.",
+    "unsent": {
+      "atStep": "Trin {{steps}}: {{why}}",
+      "mailOff": "Denne server sender endnu ikke e-mail, så ingen e-mail blev sendt. En administrator opsætter serverens mail under Serveradmin → E-maillevering.",
+      "mailSettings": "Åbn mailindstillinger",
+      "mailFailed": "Mailserveren svarede ikke eller tog ikke imod e-mailen, så den blev ikke sendt.",
+      "mailOften": "En knap, som gæster trykker på, sender højst 10 e-mails i minuttet, så denne blev ikke sendt. Tryk på den igen om et minut.",
+      "mailUncertain": "Forbindelsen blev afbrudt, mens e-mailen var ved at blive sendt, så den er måske sendt, måske ikke. Den sendes ikke igen.",
+      "webhookOff": "Indstillingerne for dette arbejdsområde tillader ikke webhookhandlinger i automatiseringer, så der blev ikke sendt nogen webhook.",
+      "webhookAddress": "Webhookens adresse kan ikke findes, så den blev ikke sendt.",
+      "webhookUnreachable": "Kunne ikke oprette forbindelse til webhookens adresse.",
+      "webhookTimeout": "Webhookens adresse svarede ikke i tide.",
+      "webhookRefused": "Webhookens adresse tog ikke imod den (svarede {{status}}).",
+      "webhookFailed": "Webhooken kunne ikke sendes.",
+      "slackOff": "Slack-forbindelsen, som dette trin bruger, findes ikke på denne server, så beskeden blev ikke sendt.",
+      "slackFailed": "Slack tog ikke imod beskeden.",
+      "outsideOff": "Denne servers udgående forbindelser er slået fra, så intet blev sendt. En administrator kan slå dem til i Serveradmin → Adgang udefra.",
+      "failed": "Den kunne ikke sendes.",
+      "retrying": "Leafen bliver ved med at forsøge at sende den i et stykke tid."
+    }
   },
   "database": {
     "fullPagePlacement": "helside",
@@ -409,6 +448,7 @@
     "duplicating": "Duplikerer …",
     "duplicateFailed": "Kunne ikke duplikere blokkene",
     "cutPutBack": "Det, der ikke kunne indsættes, er tilbage der, hvor det blev klippet ud",
+    "pagesLeftLinks": "Sider, som ikke kunne kopieres, står tilbage som links til originalerne",
     "cutInTrash": "Det, der ikke kunne indsættes, ligger i papirkurven. Du kan gendanne det derfra",
     "turnFailed": "Kunne ikke konvertere databasen",
     "copying": "Indlæser …"
@@ -547,6 +587,7 @@
     "namedEmbed": "{{name}}-integrering",
     "options": "Indstillinger for indsat link",
     "pasteAs": "Indsæt som",
+    "preview": "Forhåndsvisning",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -644,6 +685,8 @@
     "loading": "Indlæser HTML …",
     "off": "Denne organisation har slået bruger-HTML fra.",
     "failed": "Kunne ikke indlæse HTML",
+    "stopped": "Et script i denne fil stoppede med en fejl.",
+    "stoppedSaying": "Et script i denne fil stoppede med en fejl: {{error}}",
     "more": "Mere",
     "phoneTitle": "HTML",
     "phoneChoose": "Vælg en fil"
@@ -662,6 +705,7 @@
   },
   "blockEmpty": {
     "missing": "”{{name}}” kom ikke med ved importen – føj den til her",
+    "coming": "Uploader ”{{name}}”",
     "upload": "Upload",
     "link": "Link",
     "chooseFile": "Vælg en fil",
@@ -721,5 +765,11 @@
       "codepen": "Brug et link til en offentlig CodePen",
       "replit": "Brug et link til et Replit-projekt"
     }
+  },
+  "innerBlocks": {
+    "openInside_one": "Åbn {{count}} blok indeni",
+    "openInside_other": "Åbn {{count}} blokke indeni",
+    "inside": "Blokke indeni",
+    "openCopy": "Åbn indholdet i den synkroniserede blok"
   }
 }

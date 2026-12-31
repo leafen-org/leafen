@@ -64,6 +64,10 @@
 //   - the media door package (internal/mediadoor), by which a call's sound
 //     and pictures come in where the server's pages do, importing anything
 //     but the standard library, for the same reason;
+//   - the send room package (internal/sendroom), by which what the server's
+//     connections have waiting for their readers has an end, importing
+//     anything but the standard library and the system calls it asks what
+//     waits with, for the same reason;
 //   - the service links package (internal/servicelinks), by which a link to
 //     one service's thing put into another is read and shared, importing
 //     anything but the standard library and the account package, for the
@@ -73,7 +77,11 @@
 //     importing anything but the standard library, for the same reason;
 //   - the pressed tabs package (internal/pressedtabs), by which a tab opened
 //     as its person presses waits for where it goes, importing anything but
-//     the standard library, for the same reason.
+//     the standard library, for the same reason;
+//   - the bring in package (internal/bringin), what every service fills to
+//     have its things go from one Leafen to another by a link, importing
+//     anything but the standard library, the account package and the lines a
+//     person is asked in, for the same reason.
 //
 // One rule of the account package it can't read from imports: the account
 // an address names (account.Checks.AccountByEmail) is for a service's
@@ -120,6 +128,8 @@ const (
 	childStart = modulePath + "/internal/childstart"
 	// apartPackage works on a file someone sent in a process of its own.
 	apartPackage = modulePath + "/internal/apart"
+	// bringInPackage is what every service fills to have its things go from one Leafen to another by a link.
+	bringInPackage = modulePath + "/internal/bringin"
 	// agentTools are the tools a service offers a person's agent.
 	agentTools = modulePath + "/internal/agenttools"
 	// handoverPackage is an app's files handed to the service taking its place.
@@ -135,6 +145,8 @@ const (
 	appListing = modulePath + "/internal/applisting"
 	// mediaDoor is the way in of a call's sound and pictures beside the pages.
 	mediaDoor = modulePath + "/internal/mediadoor"
+	// sendRoom bounds what the server's connections have waiting for their readers.
+	sendRoom = modulePath + "/internal/sendroom"
 	// serviceLinks reads and shares a link to one service's thing in another.
 	serviceLinks = modulePath + "/internal/servicelinks"
 	// signInReturn keeps a sign-in at another service with its browser.
@@ -217,14 +229,24 @@ var mayUseDocuments = map[string]bool{modulePath + "/organization": true, module
 // (internal/roomclosing, the pages', the page plugins' and the messenger's
 // canvases'), the turns apps' own calls take (internal/appturns, both kinds'),
 // which new versions of apps come by themselves (internal/appupdate, the one
-// rule of both kinds),
-// a package's file kept zstd-compressed (internal/keptzstd, the drive's engines'
-// and the apps' frames'), the report of a problem in Leafen an agent drafts
+// rule of both kinds), when a server goes by a clock that was put back
+// (internal/clockback, the one rule of all that comes again at set times),
+// the room kept on the data folder's disk for what deletes in any service
+// (internal/keptroom), a package's file kept zstd-compressed
+// (internal/keptzstd, the drive's engines' and the apps' frames'), whether a
+// request refused for now had anything done of it (internal/nothingdone, the
+// one rule of what may be asked again), the report of a problem in Leafen an agent drafts
 // (internal/bugreport), a sign-in at another service kept with its browser
 // (internal/signinreturn), how several values typed as one text are told
 // apart (internal/typedvalues), how a count says its noun
-// (internal/countwords), the screens' live connections by plain requests
+// (internal/countwords), how each language writes a date
+// (internal/datewords), the screens' live connections by plain requests
 // (internal/liveline, whose address the policy of an app's page names too),
+// the card of a link to one of the server's pages (internal/linkcard, the
+// server's own and an installed app's), what goes from one Leafen to another
+// by a link (internal/bringin, the one promise every service fills), where words
+// say to go (internal/directions) and what
+// of its maker a file still holds as it goes out (internal/filetraces),
 // the server's programs' helpers and the Office Editor's files.
 var shared = map[string]bool{
 	accountPackage:                          true,
@@ -242,6 +264,7 @@ var shared = map[string]bool{
 	appFrame:                                true,
 	appListing:                              true,
 	mediaDoor:                               true,
+	sendRoom:                                true,
 	serviceLinks:                            true,
 	signInReturn:                            true,
 	pressedTabs:                             true,
@@ -253,15 +276,23 @@ var shared = map[string]bool{
 	modulePath + "/internal/appturns":       true,
 	modulePath + "/internal/appupdate":      true,
 	modulePath + "/internal/appwords":       true,
+	bringInPackage:                          true,
+	modulePath + "/internal/directions":     true,
 	modulePath + "/internal/bugreport":      true,
+	modulePath + "/internal/clockback":      true,
+	modulePath + "/internal/filetraces":     true,
 	modulePath + "/internal/commandline":    true,
 	modulePath + "/internal/containerstart": true,
 	modulePath + "/internal/countwords":     true,
 	modulePath + "/internal/csvcell":        true,
+	modulePath + "/internal/datewords":      true,
 	modulePath + "/internal/devicecode":     true,
+	modulePath + "/internal/keptroom":       true,
 	modulePath + "/internal/keptzstd":       true,
+	modulePath + "/internal/linkcard":       true,
 	modulePath + "/internal/liveline":       true,
 	modulePath + "/internal/netproxy":       true,
+	modulePath + "/internal/nothingdone":    true,
 	modulePath + "/internal/outbound":       true,
 	modulePath + "/internal/portmap":        true,
 	modulePath + "/internal/roomclosing":    true,
@@ -388,12 +419,30 @@ func main() {
 			}
 		}
 	}
+	if room, ok := packages[sendRoom]; ok {
+		// The module's own packages are outside the standard library too.
+		for _, imported := range sorted(room.outside) {
+			if !outsideAllowed([]string{"golang.org/x/sys/"}, imported) {
+				problems = append(problems, fmt.Sprintf("internal/sendroom imports %s: it keeps to the standard library "+
+					"and the system calls", short(imported)))
+			}
+		}
+	}
 	if engine, ok := packages[appEngine]; ok {
 		// The module's own packages are outside the standard library too.
 		for _, imported := range sorted(engine.outside) {
 			if !outsideAllowed(appEngineOutside, imported) {
 				problems = append(problems, fmt.Sprintf("internal/appengine imports %s: it keeps to the standard library, "+
 					"Extism and its runtime, Windows' system calls and the package it starts its child with", short(imported)))
+			}
+		}
+	}
+	if bringIn, ok := packages[bringInPackage]; ok {
+		// The module's own packages are outside the standard library too.
+		for _, imported := range sorted(bringIn.outside) {
+			if imported != accountPackage && imported != meantLines {
+				problems = append(problems, fmt.Sprintf("internal/bringin imports %s: it keeps to the standard library, "+
+					"the account package and the lines a person is asked in", short(imported)))
 			}
 		}
 	}

@@ -1,6 +1,7 @@
 import type { DbProperty, Page } from "@/lib/types";
 import { formulaPropertyReferences, resolveFormulaPropertyReference } from "./formulaCore";
 import { databaseClosed, type PropertiesByDatabase } from "@/lib/closedDatabase";
+import { valueLeftEmpty } from "@/lib/propertyAccess";
 import { unreadableRelationIds, valueAsIds } from "./rollup";
 import type { RollupBounds } from "./rollupPolicy";
 
@@ -54,7 +55,7 @@ export function formulaRelatedSources(prop: DbProperty, props: readonly DbProper
  * their sight — worked out without it, where a rollup's says it has no
  * access: that database's properties never come, and the wait mark stayed
  * for a guest of the row's page alone —, or leads to a database whose
- * properties are known.
+ * properties are known. One left empty for its reader waits for none.
  */
 export function formulaRelatedReady(row: Page, prop: DbProperty, props: readonly DbProperty[], read: {
   propsByDb: NonNullable<PropertiesByDatabase>;
@@ -62,7 +63,7 @@ export function formulaRelatedReady(row: Page, prop: DbProperty, props: readonly
   hydrated: ReadonlySet<string>;
   bounds: RollupBounds;
 }) {
-  return formulaRelations(prop, props).every((relation) => {
+  return valueLeftEmpty(row, prop.id) || formulaRelations(prop, props).every((relation) => {
     const target = relationTarget(relation);
     if (!target || databaseClosed(read.propsByDb, target) || (read.propsByDb[target]?.length ?? 0) > 0) return true;
     const ids = valueAsIds(row.properties?.[relation.id], read.bounds);

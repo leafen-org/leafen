@@ -63,7 +63,8 @@ func pageHistorySameView(then, now pageHistoryDatabaseView) bool {
 }
 
 // pageHistorySamePropertyConfig compares two settings of a property apart
-// from the former names the server keeps on its own, and a button's name that
+// from the former names, the databases a relation led to and who typed a
+// formula's names, which the server keeps on its own, and a button's name that
 // is its property's.
 func pageHistorySamePropertyConfig(left, right pageHistoryDatabaseProperty) bool {
 	var a, b map[string]any
@@ -76,6 +77,8 @@ func pageHistorySamePropertyConfig(left, right pageHistoryDatabaseProperty) bool
 		}
 		delete(config, databaseButtonLabelGivenKey)
 		delete(config, databasePropertyFormerNamesKey)
+		delete(config, databaseRelationFormerTargetsKey)
+		delete(config, formulaTypedNamesKey)
 	}
 	return len(a) == 0 && len(b) == 0 || reflect.DeepEqual(a, b)
 }

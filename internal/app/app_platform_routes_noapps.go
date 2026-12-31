@@ -41,3 +41,6 @@ func appAgentToolDescriptionsRoom() error { return nil }
 
 // No app has tools for an agent's instructions to name.
 func appAgentInstructions(core.App, mcpAuthority) (string, string) { return "", "" }
+
+// No app is here for its maker's name to be read.
+func appDeveloperClaimed(core.App, appManifest, string) bool { return false }

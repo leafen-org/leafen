@@ -27,6 +27,9 @@ export function publicPagesById(pages: readonly PublicContentPageSummary[], work
     iconType: page.iconType || "none",
     workspaceId,
     ...(page.titleSpans ? { titleSpans: page.titleSpans } : {}),
+    ...(page.kind ? { kind: page.kind, viewBlock: page.viewBlock, sourceTitles: page.sourceTitles } : {}),
+    ...(page.isWiki ? { isWiki: true, wikiDataSourceId: page.wikiDataSourceId } : {}),
+    ...(page.verifiedAt ? { verifiedAt: page.verifiedAt, verificationExpiresAt: page.verificationExpiresAt } : {}),
   } as Page]));
 }
 
@@ -86,7 +89,7 @@ export function publicPageCard(
   const page = window?.page ?? listed;
   const parentId = listed ? listed.parentId : window?.page.parentId;
   return {
-    icon: { icon: page.icon, iconType: page.iconType, workspaceId },
+    icon: { icon: page.icon, iconType: page.iconType, workspaceId, kind: page.kind, isWiki: page.isWiki, wikiDataSourceId: page.wikiDataSourceId },
     fallback: "file",
     location: parentId ? placeUnder(parentId, pagesById) : [],
     title: pageNamesNow.title(page),

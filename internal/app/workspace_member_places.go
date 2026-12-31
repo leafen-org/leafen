@@ -33,7 +33,7 @@ func clearWorkspacePlacesAfterLeaving(txApp core.App, workspaceID, way string, u
 		return err
 	}
 	now := time.Now().UnixMilli()
-	params := dbx.Params{"workspace": workspaceID, "users": string(leaving), "now": now}
+	params := dbx.Params{"workspace": workspaceID, "users": string(leaving), "now": now, "way": way}
 	for _, statement := range []string{
 		// Their teamspaces they alone own pass to the workspace's owner, a member of it from now on.
 		`INSERT INTO {{leafen_teamspace_members}}
@@ -52,7 +52,8 @@ func clearWorkspacePlacesAfterLeaving(txApp core.App, workspaceID, way string, u
 		GROUP BY [[held]].[[teamspace_id]]
 		ON CONFLICT ([[teamspace_id]],[[principal_type]],[[principal_id]]) DO UPDATE SET
 			[[role]]='owner',[[page_role]]='',[[revision]]=[[revision]]+1,[[deleted_at]]=0,[[updated_at]]=excluded.[[updated_at]]`,
-		`UPDATE {{leafen_teamspace_members}} SET [[deleted_at]] = {:now}, [[revision]] = [[revision]] + 1, [[updated_at]] = {:now}
+		`UPDATE {{leafen_teamspace_members}} SET [[deleted_at]] = {:now}, [[revision]] = [[revision]] + 1, [[updated_at]] = {:now},
+			[[taken_out_at]] = CASE WHEN {:way} = '` + workspaceLeftBySelf + `' THEN [[taken_out_at]] ELSE {:now} END
 		WHERE [[workspace_id]] = {:workspace} AND [[principal_type]] = 'user' AND [[deleted_at]] = 0
 			AND [[principal_id]] IN (SELECT [[value]] FROM json_each({:users}))`,
 		`DELETE FROM {{leafen_workspace_permission_group_members}} WHERE [[user_id]] IN (SELECT [[value]] FROM json_each({:users}))

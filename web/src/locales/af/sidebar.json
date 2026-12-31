@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "Meld by alle rekeninge af",
+  "logOutAllStillIn": "Nog aangemeld: {{accounts}}",
   "settings": "Instellings",
   "memberCount_one": "{{count}} lid",
   "memberCount_other": "{{count}} lede",
@@ -267,7 +268,6 @@
   "moreMenu": "Meer",
   "moreMenuTip": "Biblioteek, Asblik, meer…",
   "phoneTabBar": "Navigasie",
-  "phoneMembers": "Lede",
   "phoneSettings": "Kennisgewings en instellings",
   "manualOrderConfirm": "Wil jy eerder handmatige sortering gebruik?",
   "manualOrderConfirmDetail": "Die handmatige volgorde wat jy voorheen in {{section}} gestel het, gaan verlore.",

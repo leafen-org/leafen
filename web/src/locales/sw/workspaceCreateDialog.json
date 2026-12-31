@@ -27,12 +27,15 @@
   "creating": "Inaunda…",
   "restricted": "Shirika lako linawaruhusu wamiliki na wasimamizi wake pekee kuunda nafasi mpya za kazi kwa kutumia kikoa cha barua pepe yako. Mwombe msimamizi akualike kwenye nafasi ya kazi.",
   "join": {
+    "windowTitle": "Jiunge na nafasi ya kazi",
+    "creationKept": "Wamiliki na wasimamizi wa shirika lako pekee ndio wanaoweza kuunda nafasi mpya za kazi.",
     "title": "Nafasi za kazi unazoweza kujiunga nazo",
     "members_one": "Mwanachama {{count}}",
     "members_other": "Wanachama {{count}}",
     "join": "Jiunge",
     "joining": "Inajiunga…",
     "disabled": "Sera ya seva hii hairuhusu kuongeza wanachama kwenye nafasi za kazi.",
+    "closed": "Huwezi tena kujiunga na nafasi hii ya kazi kwa kikoa cha barua pepe yako.",
     "failed": "Imeshindwa kujiunga na nafasi ya kazi. Jaribu tena.",
     "loadFailed": "Imeshindwa kupakia nafasi za kazi unazoweza kujiunga nazo"
   }

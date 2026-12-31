@@ -44,6 +44,7 @@ type storedDeletedDatabase struct {
 	DataSourceIDs string `db:"data_source_ids"`
 	BlockContent  string `db:"block_content"`
 	Title         string `db:"title"`
+	DeletedBy     string `db:"deleted_by"`
 	DeletedAt     int64  `db:"deleted_at"`
 	ExpiresAt     int64  `db:"expires_at"`
 }
@@ -229,6 +230,9 @@ func loadDeletedDatabase(app core.App, userID, workspaceID, blockID string) (sto
 }
 
 func deletedDatabaseRouteError(event *core.RequestEvent, err error, step string) error {
+	if words := deletionForGoodRefusal("database", err); words != "" {
+		return apiError(event, http.StatusForbidden, errorCodePermissionDenied, words)
+	}
 	var request *graphRequestError
 	switch {
 	case errors.Is(err, sql.ErrNoRows), isPermissionDenied(err), errors.Is(err, errDatabaseRowPageNotFound):
@@ -269,6 +273,9 @@ func deleteDeletedDatabaseForever(event *core.RequestEvent) error {
 		if !ok || persistence == nil {
 			return deletedDatabaseRouteError(event, errors.New("no content persistence"), "delete-persistence")
 		}
+		if err := refuseDatabaseDeletionForGood(event.App, user.Id, item.PageID); err != nil {
+			return deletedDatabaseRouteError(event, err, "delete-access")
+		}
 		if asked, err := askBeforeActing(event); asked {
 			return err
 		}
@@ -286,7 +293,13 @@ func deleteDeletedDatabaseForever(event *core.RequestEvent) error {
 				// A full-page database is in the trash as its page (deleted_database_page_trash.go).
 				return deletedDatabaseNotFound(txApp, user.Id, workspaceID, blockID, err)
 			}
+			if err := refuseDatabaseDeletionForGood(txApp, user.Id, item.PageID); err != nil {
+				return err
+			}
 			return holdTrashedDatabase(txApp, item.RootBlockID, user.Id, "database-trash-delete:"+item.RootBlockID)
+		}
+		if err == nil {
+			err = refuseDatabaseDeletionForGood(txApp, user.Id, stored.PageID)
 		}
 		if err != nil {
 			return err

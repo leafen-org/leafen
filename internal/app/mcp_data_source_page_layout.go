@@ -84,11 +84,16 @@ type mcpPageLayoutPlan struct {
 // names them.
 func mcpPageLayoutProperties(app core.App, location mcpDataSourceLocation) ([]storedMCPDataSourceProperty, error) {
 	stored := []storedMCPDataSourceProperty{}
-	err := app.DB().NewQuery(`
+	params := dbx.Params{"pageId": location.PageID, "dataSourceId": location.ID}
+	pages, err := databaseSourcePartPagesSQL(app, params, "pageId", location.ID)
+	if err != nil {
+		return nil, err
+	}
+	err = app.DB().NewQuery(`
 		SELECT [[id]], [[name]], [[type]], [[position]], [[config]] FROM {{leafen_database_properties}}
-		WHERE [[page_id]] = {:pageId} AND [[data_source_id]] = {:dataSourceId} AND ` + databasePropertyNotTrashedSQL("[[id]]") + `
+		WHERE [[page_id]] IN (` + pages + `) AND [[data_source_id]] = {:dataSourceId} AND ` + databasePropertyNotTrashedSQL("[[id]]") + `
 		ORDER BY [[position]], [[id]]
-	`).Bind(dbx.Params{"pageId": location.PageID, "dataSourceId": location.ID}).All(&stored)
+	`).Bind(params).All(&stored)
 	return stored, err
 }
 

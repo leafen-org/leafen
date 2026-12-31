@@ -283,14 +283,21 @@
       .finally(() => clearTimeout(timer));
   };
 
+  /*__LEAFEN_EMPTY_MODULES__*/ const emptyModules = () => Promise.resolve([]);
   // The app's own files that failed in this page, by address.
   const failedFiles = new Set();
+  // Whether one of the start's modules came empty, which says nothing itself: what takes from it fails in its own name.
+  const hearEmpty = async () => {
+    const empty = drawn() ? [] : await emptyModules();
+    for (const address of empty) failedFiles.add(address);
+    return empty.length > 0;
+  };
   // Each asked for past every cache, through the offline worker where it is
   // in charge, which keeps the answer in place of its copy (public/sw.js).
   const fetchAgain = () => new Promise((done) => {
     setTimeout(done, FETCH_AGAIN_MS);
-    Promise.all([...failedFiles].map((address) => fetch(address, { cache: "reload", credentials: "same-origin" })
-      .then((answer) => { if (answer.ok) failedFiles.delete(address); }, () => {}))).then(done);
+    void hearEmpty().then(() => Promise.all([...failedFiles].map((address) => fetch(address, { cache: "reload", credentials: "same-origin" })
+      .then((answer) => { if (answer.ok) failedFiles.delete(address); }, () => {})))).then(done);
   });
   const loadAgain = () => {
     void fetchAgain().then(() => location.reload());
@@ -472,6 +479,11 @@
     void look();
   }, NOTICE_AFTER_MS);
   addEventListener("online", () => { if (said) void look(); });
+  addEventListener("load", () => void hearEmpty().then((empty) => {
+    if (!empty || drawn()) return;
+    loadOnAnswer = true;
+    void look();
+  }));
   const stays = () => {
     if (!going) return;
     going = false;

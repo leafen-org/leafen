@@ -16,6 +16,7 @@
    words 38px. */
 [data-page-history-touch-preview] .historyPreviewDocument {
   width: min(100%, 708px);
+  --history-bare-title-top: 4px;
 }
 
 .historyPreviewDocument[data-history-full-page-database="true"] {
@@ -75,16 +76,22 @@
 }
 
 /* The version's title as a page's: 40px, 700, 1.2. */
-/* The title 84px under the preview's top (4px under the canvas's 80),
-   right under an icon. */
+/* The title 112px under the preview's top, 32px under the canvas's 80: a
+   page with neither an icon nor a cover keeps the line over its title that
+   adds them. Under an icon it is right there, and a cover puts it itself
+   (PageHistoryCover.module.css). */
 .historyPreviewDocument h1 {
-  margin: 4px 0 0;
+  margin: var(--history-bare-title-top, 32px) 0 0;
   color: var(--text-default);
   font-size: 40px;
   font-weight: 700;
   letter-spacing: 0;
   line-height: 1.2;
   overflow-wrap: anywhere;
+}
+
+.historyPreviewDocument > [data-history-icon] + h1 {
+  --history-bare-title-top: 4px;
 }
 
 /* A version's blocks:
@@ -281,12 +288,23 @@
   flex: 0 0 24px;
   text-align: center;
 }
-/* A bullet's marks are the page's own on a computer (EditorText.module.css .bulletDot), its line no higher for them. */
-.historyPreviewBlock[data-type="bulleted_list_item"]:not([data-page-history-touch-preview] *) > .historyPreviewMarker {
+/* A bullet's marks are the page's own (typography.css), where the page has them, its line no higher for them. */
+.historyPreviewBlock[data-type="bulleted_list_item"] > .historyPreviewMarker {
   margin-block: 0.5px -0.5px;
-  font-family: Arial, var(--font-ui);
-  font-size: 1.5em;
+  font-family: var(--bullet-dot-font);
+  font-size: var(--bullet-dot-size);
   line-height: 1;
+}
+.historyPreviewBlock[data-type="bulleted_list_item"] > .historyPreviewMarker[data-bullet-mark] {
+  font-family: var(--bullet-mark-font);
+  font-size: var(--bullet-mark-size);
+}
+/* In a touch screen's 22px lines the dot stands 1 over their middle and the ring and the square in it, as the page's. */
+[data-page-history-touch-preview] .historyPreviewBlock[data-type="bulleted_list_item"] > .historyPreviewMarker {
+  margin-block: calc((22px - 1em) / 2 - 1px) calc((22px - 1em) / 2 + 1px);
+}
+[data-page-history-touch-preview] .historyPreviewBlock[data-type="bulleted_list_item"] > .historyPreviewMarker[data-bullet-mark] {
+  margin-block: calc((22px - 1em) / 2);
 }
 
 /* A toggle's caret turns down while it is open. A toggle heading's stands
@@ -409,6 +427,11 @@
    outlined in blue (PageHistoryChangeMarks.module.css), words added in the
    author's color on its tint, words taken out in that color
    struck through where they stood and faded to .55, a mention's words in it too. */
+/* An empty heading, list item, quote, toggle or callout says its name faintly, as on its page to who only reads it. */
+.historyPreviewBlockText[data-empty-name]::before {
+  content: attr(data-empty-name);
+  color: var(--text-disabled);
+}
 .historyPreviewBlockText [data-history-change="added"] {
   background: color-mix(in srgb, var(--history-change-color, rgb(35, 131, 226)) 14%, transparent);
   color: var(--history-change-color, rgb(35, 131, 226));
@@ -525,6 +548,11 @@
   border-bottom: 1px solid var(--backlink-underline);
   font-weight: 500;
   line-height: 20.8px;
+}
+.historyPreviewBlock[data-history-page-line="true"] .historyPreviewBlockText[data-history-page-no-access] {
+  border-bottom: 0;
+  color: var(--text-secondary);
+  font-weight: 400;
 }
 
 [data-page-history-touch-preview] .historyPreviewDocument h1 {

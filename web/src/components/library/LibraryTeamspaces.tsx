@@ -16,12 +16,13 @@ import { setDocumentChrome } from "@/lib/documentChrome";
 import { useStoredIconFaviconHref } from "@/components/page/pageFavicon";
 import { libraryHref, pushRoute, type LibraryViewId } from "@/lib/router";
 import { useDragReorder } from "@/lib/useDragReorder";
+import { useStartOnceEmpty } from "@/lib/useStartOnceEmpty";
 import type { Page, Session, Workspace } from "@/types";
 import type { LibraryPage } from "@/workspaceMembershipWire.generated";
 import { libraryChildPages, libraryParentIds, libraryTreeRows, type LibraryColumn } from "./libraryModel";
 import { LibraryRows, LibrarySelectBox } from "./LibraryRows";
 import { LibrarySearch } from "./LibrarySearch";
-import { LibraryTeamspaceBrowseRow, LibraryTeamspaceDescription, LibraryTeamspaceGroup, LibraryTeamspaceGroupBody, LibraryTeamspaceGroupEmpty, LibraryTeamspaceHead } from "./LibraryTeamspaceBrowse";
+import { LibraryTeamspaceBrowseRow, LibraryTeamspaceDescription, LibraryTeamspaceGroup, LibraryTeamspaceGroupBody, LibraryTeamspaceGroupEmpty, LibraryTeamspaceHead, LibraryTeamspaceNameKind } from "./LibraryTeamspaceBrowse";
 import { LibraryViewTabs, type LibraryViewListActions } from "./LibraryViewTabs";
 import panelStyles from "./LibraryPanel.module.css";
 import selectionStyles from "./LibrarySelection.module.css";
@@ -57,7 +58,7 @@ const PAGE_INDENT = 20;
  * own (LibraryTeamspaceBrowse) — each open group with the table's head under
  * its name.
  */
-export function LibraryTeamspaces({ session, workspace, views, list, pages, addFailed, settingsTool, settingsPanel, onOpenPage, onAddInside }: {
+export function LibraryTeamspaces({ session, workspace, views, list, pages, addFailed, settingsTool, settingsPanel, onOpenPage, onAddInside, onCreatePage }: {
   session: Session; workspace: Workspace; views: readonly LibraryViewId[]; list?: LibraryViewListActions;
   /** The workspace's pages the view lists, of which each teamspace lists its own. */
   pages: readonly Page[];
@@ -67,6 +68,8 @@ export function LibraryTeamspaces({ session, workspace, views, list, pages, addF
   onOpenPage: (page: Page, newTab: boolean) => void;
   /** Makes a page inside an open page, as the other views' "새 페이지 추가하기". */
   onAddInside: (parentId: string) => void;
+  /** Makes a page as the other views' "새 페이지" does, for who makes no teamspace; nothing for who makes no page. */
+  onCreatePage?: () => void;
   /** What the last page made inside one said when it couldn't be (addFailedNotice). */
   addFailed: string | null;
 }) {
@@ -91,6 +94,7 @@ export function LibraryTeamspaces({ session, workspace, views, list, pages, addF
   const browse = needle ? teamspaces.browseTeamspaces.filter((teamspace) => teamspace.name.toLowerCase().includes(needle))
     : teamspaces.browseTeamspaces;
   const grouped = teamspaces.browseTeamspaces.length > 0;
+  const tableScroll = useStartOnceEmpty(teamspaces.loaded && (shown.length === 0 || (grouped && moreOpen && browse.length === 0)));
   const actions = useSidebarTeamspaceActions({ session, workspace, teamspaces: [...ordered, ...teamspaces.browseTeamspaces],
     onChanged: teamspaces.refresh, onOpenSettings: (teamspaceId) => setDialog({ view: "manage", teamspaceId }) });
   const chosen = shown.filter((teamspace) => selected.has(teamspace.id));
@@ -215,6 +219,8 @@ export function LibraryTeamspaces({ session, workspace, views, list, pages, addF
             <button type="button" className={styles.newPage} data-library-new-teamspace onClick={() => setDialog({ view: "create" })}>
               {t("library:newTeamspace")}
             </button>
+          ) : teamspaces.loaded && onCreatePage ? (
+            <button type="button" className={styles.newPage} data-library-new-page onClick={onCreatePage}>{t("library:newPage")}</button>
           ) : null}
         </header>
         <LibraryViewTabs views={views} current="teamspaces" onSelect={(next) => pushRoute(libraryHref(next))} actions={tabActions}
@@ -234,7 +240,7 @@ export function LibraryTeamspaces({ session, workspace, views, list, pages, addF
           </div>
         ) : null}
         <div className={panelStyles.body}>
-          <div className={styles.tableScroll}>
+          <div ref={tableScroll} className={styles.tableScroll}>
             <div className={`${styles.table} ${styles.teamspaceTable} ${teamspaceStyles.table}`} role="table" aria-label={t("library:table", { view: t("library:views.teamspaces") })}>
               {grouped ? <LibraryTeamspaceGroup group="mine" open={mineOpen} onToggle={() => setMineOpen((open) => !open)} /> : null}
               {grouped && !mineOpen ? null : wrapGroup("mine", <>
@@ -266,6 +272,7 @@ export function LibraryTeamspaces({ session, workspace, views, list, pages, addF
                         </button>
                         <span className={teamspaceStyles.glyph} aria-hidden="true">{teamspaceGlyph(teamspace)}</span>
                         <span className={teamspaceStyles.name} {...ownWords()}>{teamspace.name}</span>
+                        <LibraryTeamspaceNameKind teamspace={teamspace} />
                         <button type="button" className={teamspaceStyles.more} aria-label={t("library:teamspaceSettings", { name: teamspace.name })}
                           data-library-teamspace-settings onClick={() => setDialog({ view: "manage", teamspaceId: teamspace.id })}>
                           <DotsHorizontal size="small" aria-hidden="true" />

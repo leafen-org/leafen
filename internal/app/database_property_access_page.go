@@ -39,17 +39,22 @@ func loadDatabasePagePropertyAccess(app core.App, actorID, pageID, blockID strin
 		return access, err
 	}
 	properties := []DatabasePagePropertyAccessProperty{}
+	params := dbx.Params{"pageId": pageID, "blockId": blockID}
+	pages, err := databasePartPagesSQL(app, params, "pageId")
+	if err != nil {
+		return access, err
+	}
 	if err := app.DB().NewQuery(`
 		SELECT [[property]].[[data_source_id]], [[property]].[[id]], [[property]].[[name]], [[property]].[[type]],
 			CASE WHEN json_valid([[property]].[[config]]) AND json_type([[property]].[[config]], '$.icon') = 'text'
 				THEN json_extract([[property]].[[config]], '$.icon') ELSE '' END AS [[icon]]
 		FROM {{leafen_database_properties}} [[property]]
 		JOIN {{leafen_data_sources}} [[source]] ON [[source]].[[id]] = [[property]].[[data_source_id]]
-			AND [[source]].[[page_id]] = {:pageId} AND [[source]].[[wiki]] = 0
-		WHERE [[property]].[[page_id]] = {:pageId} AND ` + databasePropertyNotTrashedSQL("[[property]].[[id]]") + `
+			AND ` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + ` = {:pageId} AND [[source]].[[wiki]] = 0
+		WHERE [[property]].[[page_id]] IN (` + pages + `) AND ` + databasePropertyNotTrashedSQL("[[property]].[[id]]") + `
 			AND ({:blockId} = '' OR [[source]].[[id]] IN (` + databaseBlockSourceIDsSQL + `))
 		ORDER BY [[source]].[[id]], [[property]].[[position]], [[property]].[[id]]
-	`).Bind(dbx.Params{"pageId": pageID, "blockId": blockID}).All(&properties); err != nil {
+	`).Bind(params).All(&properties); err != nil {
 		return access, err
 	}
 	sources := []string{}

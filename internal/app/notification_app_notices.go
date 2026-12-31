@@ -44,6 +44,10 @@ func systemNoticeSubjectVisible(app core.App, userID, pageID string) (handled, v
 		visible, err = workspaceNoticeVisible(app, userID, workspaceID)
 		return true, visible, err
 	}
+	// What was brought in and Leafen's list took back since (shared_list_revoked.go).
+	if handled, visible, err := revokedNoticeVisible(app, userID, pageID); handled {
+		return true, visible, err
+	}
 	// A share of theirs lowered or taken away (page_share_permission_notices.go).
 	if pagePermissionNoticeShown(pageID) {
 		return true, true, nil

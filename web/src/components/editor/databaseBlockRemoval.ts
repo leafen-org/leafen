@@ -1,4 +1,4 @@
-import { titleWithClosedMentions } from "@/lib/closedMentions";
+import { plainTitleOf, titleWithClosedMentions } from "@/lib/closedMentions";
 import { useRef } from "react";
 import { collectContentGraphStructure } from "@/lib/authenticatedContentGraph";
 import { i18next } from "@/i18n";
@@ -7,7 +7,10 @@ import { databaseOwnNamingSourceIds, databaseSourceInTrash } from "@/lib/nativeD
 import { readDatabaseSprints } from "@/databaseToolbarConfigApi";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import type { Page, Session } from "@/types";
-import { confirmAction, confirmActions } from "../ConfirmActionDialog";
+import { inlineDatabaseName } from "@/lib/inlineDatabaseFullPage";
+import { confirmActions } from "../ConfirmActionDialog";
+import { databaseDisplayTitle } from "./databaseTitles";
+import { askDatabasesTrash, type DatabaseGoing } from "./databaseTrashQuestion";
 import type { useOptionalProductToast } from "@/lib/productToast";
 import type { EditorPageMenu, NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { editorBlockById } from "./editorBlockIndex";
@@ -16,6 +19,7 @@ import { insertBoxRemoval } from "./insertBoxRemoval";
 import { confirmSyncedOriginalsRemoval, takeSyncedCopiesAgreed } from "./syncedBlockAsks";
 import { pageMapOf } from "@/lib/pageIndex";
 import { pageChangeLanded, sayPageChangeFailure } from "@/lib/pageChangeFailureWords";
+import { pagesToldTrashed } from "@/lib/pagesKeptFromTrash";
 import { databaseTrashRead, readDatabaseTrashAhead, useDatabaseTrashAhead } from "@/lib/databaseTrashAhead";
 
 const DATABASE_BLOCKS = new Set(["inline_database", "child_database"]);
@@ -31,14 +35,18 @@ const DATABASE_BLOCKS = new Set(["inline_database", "child_database"]);
  * InlineDatabaseBlock), which takes nothing but its block, and one whose
  * every source is in the trash already.
  */
-function ownSources(block: GraphBlock, shown: ReadonlySet<string>): DatabaseSources {
-  if (!DATABASE_BLOCKS.has(block.type)) return { all: 0, live: 0 };
+function ownSources(block: GraphBlock, shown: ReadonlySet<string>): DatabaseGoing {
+  if (!DATABASE_BLOCKS.has(block.type)) return { all: 0, live: [] };
   const own = databaseOwnNamingSourceIds(block).filter((id) => shown.has(id));
-  return { all: own.length, live: own.filter((id) => !databaseSourceInTrash(block, { id })).length };
+  return { all: own.length, live: own.filter((id) => !databaseSourceInTrash(block, { id })) };
 }
 
-/** What a database going to the trash takes: its own sources in all, and those still out of the trash. */
-type DatabaseSources = { all: number; live: number };
+/** A database block's name as its page shows it (inlineDatabaseName). */
+function shownDatabaseName(block: GraphBlock, sources: ContentGraph["dataSources"]) {
+  const naming = databaseOwnNamingSourceIds(block).flatMap((id) => sources.filter((source) => source.id === id));
+  const named = inlineDatabaseName(block, naming);
+  return plainTitleOf(named).trim() || named.placeholder || databaseDisplayTitle(null);
+}
 
 function shownSources(graph: Pick<ContentGraph, "dataSources">) {
   return new Set(graph.dataSources.map(({ id }) => id));
@@ -60,16 +68,22 @@ function removedBlockIds(graph: Pick<ContentGraph, "blocks">, ids: readonly stri
   return removing;
 }
 
-/** The own sources of each database these blocks, with what's inside them, take along. */
-function removedDatabaseSources(graph: Pick<ContentGraph, "blocks" | "dataSources">, ids: readonly string[]) {
+/** Each database these blocks, with what's inside them, take along: its own sources, its name, and the page they are read on. */
+function removedDatabaseSources(
+  graph: Pick<ContentGraph, "blocks" | "dataSources">, ids: readonly string[], pageOf: (blockId: string) => string | undefined = () => undefined,
+): DatabaseGoing[] {
   const removing = removedBlockIds(graph, ids);
   const shown = shownSources(graph);
-  return graph.blocks.flatMap((block) => removing.has(block.id) ? [ownSources(block, shown)] : []);
+  return graph.blocks.flatMap((block) => {
+    if (!removing.has(block.id)) return [];
+    const own = ownSources(block, shown);
+    return [own.live.length ? { ...own, name: shownDatabaseName(block, graph.dataSources), pageId: pageOf(block.id) } : own];
+  });
 }
 
 /** Whether removing these blocks, with what's inside them, takes a database's own source along. */
 export function removesDatabase(graph: Pick<ContentGraph, "blocks" | "dataSources">, ids: readonly string[]) {
-  return removedDatabaseSources(graph, ids).some(({ live }) => live > 0);
+  return removedDatabaseSources(graph, ids).some(({ live }) => live.length > 0);
 }
 
 /**
@@ -86,6 +100,11 @@ export function removedPages(graph: Pick<ContentGraph, "blocks">, ids: readonly 
   });
 }
 
+/** How many of them are pages of another kind, which the question before a database goes counts beside it. */
+export function removedOtherPages(graph: Pick<ContentGraph, "blocks">, ids: readonly string[], pages: readonly Page[]) {
+  return removedPages(graph, ids, pages).filter((page) => page.kind !== "database").length;
+}
+
 /** The full-page databases among them, which ask before they go (confirmBlockRemoval). */
 export function removedDatabasePages(graph: Pick<ContentGraph, "blocks">, ids: readonly string[], pages: readonly Page[]) {
   return removedPages(graph, ids, pages).filter((page) => page.kind === "database");
@@ -98,13 +117,14 @@ export function removedDatabasePages(graph: Pick<ContentGraph, "blocks">, ids: r
  * one or two from the block menu, with a line before or after them whatever
  * the row's name, the Delete key and ⌘X, each "휴지통으로 이동됨 ·
  * 복원하기"; ⌘Z meanwhile brings the line back in place and the notice
- * stays. The one place a page's line going announces it;
+ * stays, and a removal the server refuses takes it away (takeBackPagesTold). The one place a page's line going announces it;
  * the sidebar, the page's "⋯" and a database's rows say their own.
  */
 export function announcePagesTrashed(
   toast: ReturnType<typeof useOptionalProductToast>, pageMenu: EditorPageMenu | undefined, pages: readonly Page[],
 ) {
   if (!pages.length || !pageMenu || !toast) return;
+  pagesToldTrashed(pages.map((page) => page.id));
   toast.notify(i18next.t("rowMenu:toast.movedToTrash"), "success", {
     label: i18next.t("rowMenu:trashDatabase.restore"),
     onClick: () => {
@@ -150,43 +170,23 @@ export function announceBlocksDeleted(toast: ReturnType<typeof useOptionalProduc
 }
 
 /**
- * Moving databases to the trash asks first ("데이터베이스를 휴지통으로
- * 이동하시겠어요?", from an inline database's block menu, a full-page
- * database's line and its page's "⋯"): of a database of one source, that all its pages
- * go; of one of several, how many of its sources go with their pages — those
- * still out of the trash, "1" where one of two is in it already with its tabs
- * (one sent there from 데이터 소스 관리 leaves a database of one) — as several
- * databases at once say for their sources together (confirmDatabasePagesTrash).
- * Those with none left go at once.
- */
-function confirmDatabasesTrash(databases: readonly DatabaseSources[]) {
-  const going = databases.filter(({ live }) => live > 0);
-  const count = going.reduce((sum, { live }) => sum + live, 0);
-  if (count === 0) return Promise.resolve(true);
-  const several = going.length > 1 || going.some(({ all }) => all > 1);
-  return confirmAction({
-    message: i18next.t("rowMenu:trashDatabase.title"),
-    detail: several ? i18next.t("rowMenu:trashDatabase.detailSources", { count }) : i18next.t("rowMenu:trashDatabase.detail"),
-    confirmLabel: i18next.t("rowMenu:actions.moveToTrash"), danger: "filled",
-  });
-}
-
-/**
  * Removing database blocks asks first, an inline database's and a
  * full-page database's line, and so does removing a synced block's
  * original that has copies, on the page it is on (`pageId`;
  * confirmSyncedOriginalsRemoval); a linked database and other blocks go at
- * once.
+ * once. The question counts what goes on the page the databases are read on:
+ * `pageId`, or each block's own by `pageOf`; `beside` is how many other
+ * pages go with them.
  */
 export async function confirmBlockRemoval(
   graph: Pick<ContentGraph, "blocks" | "dataSources">, ids: readonly string[],
-  fullPage?: { session: Session | null; databases: readonly Page[]; pageId?: string },
+  fullPage?: { session: Session | null; databases: readonly Page[]; pageId?: string; pageOf?: (blockId: string) => string | undefined; beside?: number },
 ) {
-  const inline = removedDatabaseSources(graph, ids);
-  const session = fullPage?.session;
-  const pages = await Promise.all((fullPage?.databases ?? []).map((page) => session ? databasePageOwnSources(session, page.id) : ONE_SOURCE));
-  if (!await confirmDatabasesTrash([...inline, ...pages])) return false;
-  return fullPage?.pageId ? confirmSyncedOriginalsRemoval(graph, ids, session ?? null, fullPage.pageId) : true;
+  const inline = removedDatabaseSources(graph, ids, fullPage?.pageOf ?? (() => fullPage?.pageId));
+  const session = fullPage?.session ?? null;
+  const pages = await Promise.all((fullPage?.databases ?? []).map((page) => databasePageGoing(session, page)));
+  if (!await askDatabasesTrash(session, [...inline, ...pages], fullPage?.beside)) return false;
+  return fullPage?.pageId ? confirmSyncedOriginalsRemoval(graph, ids, session, fullPage.pageId) : true;
 }
 
 /**
@@ -194,12 +194,18 @@ export async function confirmBlockRemoval(
  * only links other databases' sources, which goes at once. A page that
  * can't be read asks.
  */
-export async function confirmDatabasePageTrash(session: Session, pageId: string) {
-  return confirmDatabasesTrash([await databasePageOwnSources(session, pageId)]);
+export async function confirmDatabasePageTrash(session: Session, page: DatabasePage) {
+  return askDatabasesTrash(session, [await databasePageGoing(session, page)]);
 }
 
-/** What a database that can't be read is taken to hold, so that it asks. */
-const ONE_SOURCE: DatabaseSources = { all: 1, live: 1 };
+/** A full-page database's page, named as a list names it. */
+type DatabasePage = Pick<Page, "id"> & Partial<Pick<Page, "title" | "titleSpans">>;
+
+/** A full-page database going, by its page's name; one that can't be read is taken to hold a source, so that it asks. */
+async function databasePageGoing(session: Session | null, page: DatabasePage): Promise<DatabaseGoing> {
+  const own = session ? await databasePageOwnSources(session, page.id) : null;
+  return { all: own?.all ?? 1, live: own?.live ?? [""], name: databaseDisplayTitle(page), ...(own ? { pageId: page.id } : {}) };
+}
 
 /**
  * A full-page database's page as its question counts it, read whole without
@@ -243,15 +249,13 @@ export function useDatabaseLinesTrashAhead(adapter: Pick<NativeEditorGraphAdapte
  * The sources of its own a full-page database's page holds, which go to the
  * trash with it: none where it only links others' sources.
  */
-async function databasePageOwnSources(session: Session, pageId: string): Promise<DatabaseSources> {
+async function databasePageOwnSources(session: Session, pageId: string): Promise<DatabaseGoing | null> {
   const graph = (await readDatabasePage(session, pageId).catch(() => null))?.graph;
   const blocks = graph?.blocks ?? [];
-  if (!graph || !blocks.some((block) => DATABASE_BLOCKS.has(block.type))) return ONE_SOURCE;
+  if (!graph || !blocks.some((block) => DATABASE_BLOCKS.has(block.type))) return null;
   const shown = shownSources(graph);
-  return blocks.reduce((sum, block) => {
-    const { all, live } = ownSources(block, shown);
-    return { all: sum.all + all, live: sum.live + live };
-  }, { all: 0, live: 0 });
+  const own = blocks.map((block) => ownSources(block, shown));
+  return { all: own.reduce((sum, { all }) => sum + all, 0), live: own.flatMap(({ live }) => live) };
 }
 
 /**
@@ -261,8 +265,8 @@ async function databasePageOwnSources(session: Session, pageId: string): Promise
  * a database's own question where they hold one between them, and nothing
  * where they only link others'.
  */
-export async function confirmDatabasePagesTrash(session: Session, pageIds: readonly string[]) {
-  return confirmDatabasesTrash(await Promise.all(pageIds.map((id) => databasePageOwnSources(session, id))));
+export async function confirmDatabasePagesTrash(session: Session, pages: readonly DatabasePage[], beside = 0) {
+  return askDatabasesTrash(session, await Promise.all(pages.map((page) => databasePageGoing(session, page))), beside);
 }
 
 /**
@@ -273,12 +277,12 @@ export async function confirmDatabasePagesTrash(session: Session, pageIds: reado
  * question, so its answer goes on at once. The answer is the other pages to
  * send with it; null when cancelled.
  */
-export async function confirmDatabasePageTrashWithSprints(session: Session, pageId: string, title: string): Promise<string[] | null> {
-  const sprints = readDatabasePageSprints(session, pageId);
-  if (!await confirmDatabasePageTrash(session, pageId)) return null;
+export async function confirmDatabasePageTrashWithSprints(session: Session, page: Page, beside = 0): Promise<string[] | null> {
+  const sprints = readDatabasePageSprints(session, page.id);
+  if (!await confirmDatabasePagesTrash(session, [page], beside)) return null;
   const enabled = (await sprints).find((state) => state?.enabled);
   if (!enabled) return [];
-  return confirmDatabaseSprintsTrash(enabled, title);
+  return confirmDatabaseSprintsTrash(enabled, page.title);
 }
 
 /** The sprints of each of a full-page database's sources, one that can't be read none. */

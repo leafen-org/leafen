@@ -16,10 +16,10 @@ type DateStep = (forward: boolean) => Promise<boolean>;
  * Dates shown moved ahead of their save (recordDatesShown): the rows they
  * move, till each is answered, and what shows them back, the step they take once landed (`joined`:
  * read again after it), the key of the step they are (none once a move's
- * step took them in), and what lands the date commands the save's answers
+ * step took them in, `into` naming it), and what lands the date commands the save's answers
  * name (`commands`, one for each request it went as), or lets it go.
  */
-type DatesAhead = { rows: Set<string>; show: DatesMoved["show"]; step: DateStep; joined: DateStep; key: string | null;
+type DatesAhead = { rows: Set<string>; show: DatesMoved["show"]; step: DateStep; joined: DateStep; key: string | null; into?: string;
   commands: DateStep[]; land(): void; fail(): void };
 
 /**
@@ -119,6 +119,7 @@ export function useDatabaseDateCommandHistory(input: {
       const dates = scopes.current.get(shown.key);
       if (dates) dropNativeEditorCommand(dates, shown.key);
       shown.key = null;
+      shown.into = key;
       if (!coming) return recordCommand(key, shownWithDates(shown, rereadLatest, step), false, true);
       join.dates.push(shown.joined);
     } else if (coming) joining.current = join;
@@ -182,8 +183,11 @@ export function useDatabaseDateCommandHistory(input: {
   // it is a step of its own, or joins a move's. A save sent as several
   // requests brings one for each, all of them that step: the first alone
   // landed it, and a paste's ⌘Z took back only what its last request wrote.
-  const onDateCommand = useCallback((authorityPageId: string, mutationId: string, operations: readonly GraphOperation[] = []) => {
-    const rowIds = operations.flatMap((operation) => operation.kind === "upsertRow" ? [operation.row.id] : []);
+  // A link drawn on a timeline is its later task's. `landing`, a write that may move dates, kept on this device before
+  // the server tells whether it does, lands the step it shows and is none otherwise.
+  const onDateCommand = useCallback((authorityPageId: string, mutationId: string, operations: readonly GraphOperation[] = [], landing = false) => {
+    const rowIds = operations.flatMap((operation) => operation.kind === "upsertRow" ? [operation.row.id]
+      : operation.kind === "upsertDependencyEdge" ? [operation.dependencyEdge.successorRowId] : []);
     const shown = ahead.current.find((entry) => rowIds.some((id) => entry.rows.has(id)));
     if (shown) {
       shown.commands.push(restoring(authorityPageId, mutationId));
@@ -192,8 +196,9 @@ export function useDatabaseDateCommandHistory(input: {
         ahead.current.splice(ahead.current.indexOf(shown), 1);
         shown.land();
       }
-      return shown.key ?? undefined;
+      return shown.key ?? shown.into;
     }
+    if (landing) return undefined;
     const restore = restoring(authorityPageId, mutationId);
     const join = joining.current;
     joining.current = null;

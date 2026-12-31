@@ -1,0 +1,92 @@
+{
+  "understood": "OK",
+  "open": "Buka",
+  "turnOn": "Aktifkan",
+  "others": "Lihat hal lain yang nonaktif",
+  "openSettings": "Buka pengaturan",
+  "reading": "Memuat…",
+  "readFailed": "Tidak dapat memuat ini.",
+  "readAgain": "Coba lagi",
+  "pressToOpen": "Tekan untuk membuka",
+  "pressToTurnOn": "Tekan untuk mengaktifkan",
+  "off": {
+    "screen": "Sematan dari {{site}} ini dinonaktifkan",
+    "screenAlone": "Sematan ini dinonaktifkan",
+    "picture": "Gambar dari {{site}} ini dinonaktifkan",
+    "pictureAlone": "Gambar ini dinonaktifkan",
+    "video": "Video dari {{site}} ini dinonaktifkan",
+    "videoAlone": "Video ini dinonaktifkan",
+    "audio": "Audio dari {{site}} ini dinonaktifkan",
+    "audioAlone": "Audio ini dinonaktifkan",
+    "pdf": "PDF dari {{site}} ini dinonaktifkan",
+    "pdfAlone": "PDF ini dinonaktifkan",
+    "file": "File dari {{site}} ini dinonaktifkan",
+    "fileAlone": "File ini dinonaktifkan",
+    "htmlAlone": "HTML ini dinonaktifkan",
+    "htmlNamed": "HTML “{{name}}” dinonaktifkan",
+    "appNamed": "Blok aplikasi “{{name}}” dinonaktifkan",
+    "appAlone": "Blok aplikasi ini dinonaktifkan"
+  },
+  "gone": "Yang tadinya ada di sini tidak dapat ditemukan lagi.",
+  "barred": "Pengaturan organisasi Anda membuat ini tetap nonaktif.",
+  "stillOff": "Ini masih nonaktif.",
+  "whoTurnsOn": "Orang yang dapat mengedit halaman ini dapat mengaktifkannya.",
+  "whoTurnsOnHtml": "Orang yang dapat mengedit halaman tempat HTML ini berada dapat mengaktifkannya.",
+  "blank": "Kirim ke mana?",
+  "blankDetail": "Ini diimpor tanpa alamat atau penerima. Begitu Anda menambahkannya, ini langsung aktif.",
+  "failed": "Tidak dapat mengaktifkannya. Coba lagi.",
+  "button": {
+    "title": "Aktifkan tombol ini?",
+    "titleNamed": "Aktifkan “{{name}}”?",
+    "detail": "Tombol ini berasal dari impor dan mengirim ke tempat di luar Leafen. Setelah diaktifkan, tombol ini berfungsi untuk semua orang."
+  },
+  "automation": {
+    "title": "Aktifkan automasi ini?",
+    "titleNamed": "Aktifkan “{{name}}”?",
+    "detail": "Automasi ini berasal dari impor. Setelah diaktifkan, automasi ini berjalan sendiri.",
+    "blankDetail": "Ini diimpor tanpa alamat atau penerima. Tambahkan dulu, lalu aktifkan."
+  },
+  "frame": {
+    "screen": {
+      "title": "Buka sematan dari situs lain ini?",
+      "detail": "Sematan ini berasal dari impor. Setelah dibuka, semua orang yang melihat halaman ini akan melihatnya dan terhubung ke situs tersebut."
+    },
+    "picture": {
+      "title": "Buka gambar dari situs lain ini?",
+      "detail": "Sematan ini berasal dari impor. Setelah dibuka, semua orang yang melihat halaman ini akan melihatnya dan terhubung ke situs tersebut."
+    },
+    "video": {
+      "title": "Buka video dari situs lain ini?",
+      "detail": "Sematan ini berasal dari impor. Setelah dibuka, semua orang yang melihat halaman ini akan melihatnya dan terhubung ke situs tersebut."
+    },
+    "audio": {
+      "title": "Buka audio dari situs lain ini?",
+      "detail": "Sematan ini berasal dari impor. Setelah dibuka, semua orang yang melihat halaman ini akan melihatnya dan terhubung ke situs tersebut."
+    },
+    "pdf": {
+      "title": "Buka PDF dari situs lain ini?",
+      "detail": "Sematan ini berasal dari impor. Setelah dibuka, semua orang yang melihat halaman ini akan melihatnya dan terhubung ke situs tersebut."
+    },
+    "file": {
+      "title": "Buka file dari situs lain ini?",
+      "detail": "Tautan file ini berasal dari impor. Setelah dibuka, semua orang yang melihat halaman ini dapat menggunakannya."
+    }
+  },
+  "html": {
+    "title": "Buka HTML ini?",
+    "titleNamed": "Buka “{{name}}”?",
+    "detail": "HTML ini berasal dari impor. HTML ini tidak dapat membaca apa pun di Leafen, tetapi dapat terhubung ke situs lain. Jangan pernah mengetik kata sandi di dalamnya."
+  },
+  "app": {
+    "title": "Aktifkan blok aplikasi ini?",
+    "titleNamed": "Aktifkan blok aplikasi “{{name}}”?",
+    "detail": "Blok ini berasal dari impor. Setelah diaktifkan, aplikasinya berjalan dengan pengaturan yang ikut diimpor."
+  },
+  "step": {
+    "off": "Nonaktif: {{type}}",
+    "offTo": "Nonaktif: {{type}} ke {{site}}",
+    "blank": "Belum ada penerima: {{type}}",
+    "fill": "Tambahkan penerima",
+    "replace": "Ganti dengan milik saya"
+  }
+}

@@ -41,6 +41,9 @@ type Screens struct {
 	// beside the server's own (appframe.PackagedOrigins, where the phone
 	// app's page frames them); without any, the server's alone do.
 	Framing []string
+	// Only are, where it isn't nil, the only origins whose pages may hold
+	// these in a frame, the server's own not among them; empty for none.
+	Only []string
 	// FrameScripts are files of the build a page writes inline into a frame
 	// with no origin of its own and hands that frame's files to (no worker
 	// answers such a frame, and Chrome keeps nothing it reads): each runs by
@@ -86,6 +89,23 @@ func (s Screens) ServeHTTP(response http.ResponseWriter, request *http.Request) 
 			return
 		}
 	}
+	s.page(response, request, nil)
+}
+
+// ServePage answers the build's page as ServeHTTP does, whatever address the
+// request has, with what headed makes of it: what is said of the page in its
+// head, never a script, which the page's policy lets none run but the build's.
+func (s Screens) ServePage(response http.ResponseWriter, request *http.Request, headed func(page string) string) {
+	if s.Dist == nil {
+		s.ServeHTTP(response, request)
+		return
+	}
+	response.Header().Set("X-Content-Type-Options", "nosniff")
+	s.page(response, request, headed)
+}
+
+func (s Screens) page(response http.ResponseWriter, request *http.Request, headed func(page string) string) {
+	header := response.Header()
 	page, err := fs.ReadFile(s.Dist, "index.html")
 	if err != nil {
 		http.Error(response, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
@@ -102,7 +122,13 @@ func (s Screens) ServeHTTP(response http.ResponseWriter, request *http.Request) 
 	if sources := frameScriptSources(s.Dist, s.FrameScripts); sources != "" {
 		rules = strings.Replace(rules, "script-src 'self'", "script-src 'self' "+sources, 1)
 	}
-	if len(s.Framing) > 0 {
+	switch {
+	case s.Only != nil && len(s.Only) == 0:
+		rules += "; frame-ancestors 'none'"
+	case s.Only != nil:
+		rules += "; frame-ancestors " + strings.Join(s.Only, " ")
+		header.Del("X-Frame-Options")
+	case len(s.Framing) > 0:
 		// The directive decides, not the server's X-Frame-Options, which can name no other origin.
 		rules += "; frame-ancestors 'self' " + strings.Join(s.Framing, " ")
 		header.Del("X-Frame-Options")
@@ -113,7 +139,11 @@ func (s Screens) ServeHTTP(response http.ResponseWriter, request *http.Request) 
 	// longer has.
 	header.Set("Cache-Control", "no-cache")
 	header.Add("Vary", "Accept-Language")
-	_, _ = response.Write(namedForReader(page, request))
+	page = namedForReader(page, request)
+	if headed != nil {
+		page = []byte(headed(string(page)))
+	}
+	_, _ = response.Write(page)
 }
 
 // ownScript is a script written in a page of a build, as against one the

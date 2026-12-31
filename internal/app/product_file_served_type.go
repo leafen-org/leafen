@@ -1,8 +1,7 @@
 package app
 
 import (
-	"bytes"
-	"io"
+	"errors"
 	"net/http"
 	"strconv"
 
@@ -46,6 +45,9 @@ func serveStoredFile(
 	fileKey, name string,
 	serving servedfiles.Serving,
 ) error {
+	if refused, err := keepPlayerHere(fsys, res, req, fileKey, serving); err != nil || refused {
+		return err
+	}
 	if !serving.Drawing {
 		if err := sayStoredTextCharset(fsys, res.Header(), fileKey, serving); err != nil {
 			return err
@@ -57,24 +59,66 @@ func serveStoredFile(
 		return err
 	}
 	defer reader.Close()
-	data, err := io.ReadAll(io.LimitReader(reader, servedfiles.MaxDrawing+1))
+	res, done, held := servedfiles.Hold(req.Context(), res)
+	if !held {
+		return nil
+	}
+	defer done()
+	cleaned, drop, err := servedfiles.CleanedDrawing(req.Context(), res, reader)
+	defer drop()
+	if errors.Is(err, servedfiles.ErrNoRoom) {
+		servedfiles.RefuseBusy(res)
+		return nil
+	}
 	if err != nil {
 		return err
 	}
 	header := res.Header()
-	cleaned, err := servedfiles.CleanDrawing(data)
-	if err != nil {
+	if cleaned == nil {
 		saved := servedfiles.Saved()
 		header.Set("Content-Type", saved.Type)
 		header.Set("Content-Security-Policy", saved.Policy)
-		return serveNamedFile(fsys, res, req, fileKey, name)
+		return fsys.Serve(namedFileWriter{ResponseWriter: res, name: name}, req, fileKey, name)
 	}
 	header.Set("Content-Disposition", servedfiles.Disposition("attachment", name))
 	if header.Get("Cache-Control") == "" {
 		header.Set("Cache-Control", "max-age=2592000, stale-while-revalidate=86400")
 	}
-	http.ServeContent(res, req, name, reader.ModTime(), bytes.NewReader(cleaned))
+	http.ServeContent(res, req, name, reader.ModTime(), cleaned)
 	return nil
+}
+
+// keepPlayerHere refuses a player a stored file that would send it elsewhere for
+// what to play, saying that it did, and has one kept as a film or a sound open
+// in place for nobody else either (servedfiles.PlaysElsewhere).
+func keepPlayerHere(fsys *filesystem.System, res http.ResponseWriter, req *http.Request, fileKey string, serving servedfiles.Serving) (bool, error) {
+	if !serving.Plays() && !servedfiles.AsksAsPlayer(req) {
+		return false, nil
+	}
+	reader, err := fsys.GetReader(fileKey)
+	if err != nil {
+		return false, err
+	}
+	defer reader.Close()
+	if refused, err := servedfiles.KeptFromPlayer(req, reader); err != nil || refused {
+		if refused {
+			servedfiles.RefusePlay(res)
+		}
+		return refused, err
+	}
+	if !serving.Plays() {
+		return false, nil
+	}
+	elsewhere, err := servedfiles.PlaysElsewhere(reader)
+	if err != nil || !elsewhere {
+		return false, err
+	}
+	saved, header := servedfiles.Saved(), res.Header()
+	header.Set("Content-Type", saved.Type)
+	header.Set("Content-Security-Policy", saved.Policy)
+	header.Set("Content-Disposition", "attachment")
+	header.Set("Cache-Control", "no-store")
+	return false, nil
 }
 
 // sayStoredTextCharset writes beside the type a stored text goes out as, if

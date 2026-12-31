@@ -1,7 +1,8 @@
 {
   "couldntCreateDatabase": "Verilənlər bazası yaradıla bilmədi",
+  "copyRefused": "Heç nə kopyalanmadı: seçilmiş bloklar həddindən çoxdur və ya bir-birinin içində həddindən dərin yerləşir. Onları hissə-hissə kopyalayın.",
   "pasteRefused": "Mübadilə buferindəki məzmun həddindən artıq böyükdür, həddindən artıq iç-içədir və ya dəstəklənmir. Heç nə yapışdırılmadı. Daha kiçik bir hissə kopyalayıb yenidən cəhd edin.",
-  "pasteOnDatabasePage": "Burada yalnız bu verilənlər bazasından kopyalanmış elementləri yapışdırmaq olar. Başqa bir şey yapışdırmaq üçün səhifə açıb onun içində yapışdırın.",
+  "pasteOnDatabasePage": "Bunu bura yapışdırmaq mümkün deyil. Bir səhifə açın və onun içərisinə yapışdırın.",
   "pasteTooLarge": "Heç nə yapışdırılmadı: bir yapışdırma ən çox {{lines}} sətir qəbul edir. Hissələrlə yapışdırın və ya fayl kimi idxal edin.",
   "pasteLimits": "Limitlərə bax",
   "starter": {

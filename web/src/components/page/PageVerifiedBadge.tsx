@@ -5,7 +5,7 @@ import { HoverTip } from "@/components/IconTipButton";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { ReadFailed } from "@/components/ReadFailed";
 import { VerificationExpiredIcon, VerifiedIcon } from "@/icons/leafen";
-import { personName } from "@/lib/peopleDirectory";
+import { personLabel } from "@/lib/peopleDirectory";
 import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
@@ -15,14 +15,10 @@ import styles from "./PageVerification.module.css";
 import {
   type PageVerificationChange, type PageVerificationFields, type PageVerificationValues, readVerification, usePageVerificationStanding, useVerificationWrite,
 } from "./pageVerificationWrite";
-import { PageVerificationOwners } from "./PageVerificationOwners";
+import { PageVerificationOwners, ownerName } from "./PageVerificationOwners";
 import { VerifiedDateView, VerifiedExpiryView, VerifiedMainView, type VerifiedMenuView, VerifiedViewHead } from "./PageVerifiedMenu";
-import { useBarRoom } from "./TopBarEditedTime";
+import { useBarRoom, VERIFIED_WORDS_MIN_BAR_WIDTH } from "./TopBarEditedTime";
 import { formatVerifiedTime, verifiedUntilDay } from "./verifyPeriods";
-
-// The bar width below which "인증됨" is its mark alone: its words
-// show in a bar 783px wide or more and go at 782. The bar's, not the window's: the edited time goes at 1149 (useBarRoom).
-const VERIFIED_WORDS_MIN_BAR_WIDTH = 783;
 
 /**
  * A verified page's "인증됨", shown in the top bar right after
@@ -138,7 +134,7 @@ export function PageVerifiedBadge({
   // The one who verified, an owner or not, by the name the people here know
   // (2026-11-10: one who wasn't an owner read "누군가").
   const verifier = owners.find((owner) => owner.userId === page.verifiedBy);
-  const verifierName = verifier?.name || verifier?.email || personName(page.verifiedBy ?? "") || t("verify.someone");
+  const verifierName = verifier ? ownerName(verifier) : page.verifiedBy ? personLabel(page.verifiedBy, undefined, false) : t("verify.someone");
   const expiresAt = page.verificationExpiresAt ?? "";
   const tip = (
     <Trans t={t} i18nKey={expiresAt ? "verify.verifiedUntilTip" : "verify.verifiedIndefinitelyTip"}

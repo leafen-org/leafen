@@ -18,11 +18,12 @@
     "legalHoldError": "Aktiv hüquqi saxlama bu səhifəni qoruyur, ona görə onu silmək mümkün deyil. Saxlama götürüldükdən sonra onu silmək olar.",
     "legalHoldErrorDatabase": "Aktiv hüquqi saxlama bu verilənlər bazasını qoruyur, ona görə onu silmək mümkün deyil. Saxlama götürüldükdən sonra onu silmək olar.",
     "deletePage": "Bu səhifə həmişəlik silinsin?",
+    "deletePageDetail": "Səhifə 30 gün saxlanılır, sonra isə birdəfəlik yox olur. O vaxta qədər onun faylları yaddaşda yer tutmağa davam edir. Səhifəni Parametrlər → Təhlükəsizlik → Məlumatların saxlanması bölməsində bərpa edə və ya dərhal silə bilərsiniz.",
     "restoreToPrivate": "Bu səhifə bərpa edilsin?",
     "restoreToPrivateDetail": "Üst səhifəsi silindiyi üçün səhifə şəxsi səhifələrinizə keçir və köhnə icazələri ləğv edilir."
   },
   "toast": {
-    "deletedForever": "Həmişəlik silindi",
+    "deletedForever": "Həmişəlik silindi. Səhifə 30 gün saxlanılır, sonra isə birdəfəlik yox olur.",
     "couldntDelete": "Səhifə silinə bilmədi",
     "couldntRestore": "Səhifə bərpa edilə bilmədi",
     "deletingAlready": "Bu səhifə artıq həmişəlik silinir. Silinmə başa çatdıqda zibil qutusundan çıxarılacaq.",
@@ -71,5 +72,6 @@
     "removeChoice": "Çıxar: {{name}}"
   },
   "deleteForeverNotAllowed": "Bu səhifəni həmişəlik silmək üçün lazımi icazəniz yoxdur.",
-  "restoreNotAllowed": "Bu səhifəni bərpa etmək üçün redaktə icazəsi lazımdır. Onu redaktə edə bilən birindən bərpa etməsini xahiş edin."
+  "restoreNotAllowed": "Bu səhifəni bərpa etmək üçün redaktə icazəsi lazımdır. Onu redaktə edə bilən birindən bərpa etməsini xahiş edin.",
+  "restorePlaceNotAllowed": "Bu səhifəni bərpa etmək üçün onun komanda sahəsində redaktə icazəsi lazımdır. Komanda sahəsini redaktə edə bilən birindən səhifəni bərpa etməsini xahiş edin."
 }

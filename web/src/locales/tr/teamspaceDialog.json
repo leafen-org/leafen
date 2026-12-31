@@ -234,9 +234,32 @@
     "inviteLinkLoadFailed": "Davet bağlantısı yüklenemedi.",
     "inviteLinkChangeFailed": "Davet bağlantısı değiştirilemedi. Tekrar deneyin."
   },
+  "archivedAsk": {
+    "card_one": "{{count}} arşivlenmiş ekip alanı yeniden açılsın mı?",
+    "card_other": "{{count}} arşivlenmiş ekip alanı yeniden açılsın mı?",
+    "cardBody": "Şu anda çalışma alanına kapalı. Açılmasını veya kapalı kalmasını seçin.",
+    "title": "Arşivlenmiş ekip alanları çalışma alanına yeniden açılsın mı?",
+    "body": "Artık bir ekip alanını arşivlediğinizde sayfaları çalışma alanına açık kalır. Bu ekip alanları daha önce arşivlendi ve sayfalarını yalnızca bu alanlardaki kişiler açabilir. Siz açmayı seçmedikçe kapalı kalırlar.",
+    "gives": {
+      "view": "Açılırsa çalışma alanının her üyesi görüntüleyebilir",
+      "comment": "Açılırsa çalışma alanının her üyesi görüntüleyebilir ve yorum yapabilir",
+      "edit": "Açılırsa çalışma alanının her üyesi düzenleyebilir",
+      "full_access": "Açılırsa çalışma alanının her üyesinin tam erişimi olur"
+    },
+    "open": "Yeniden aç",
+    "openNamed": "{{name}} ekip alanını yeniden aç",
+    "keepShut": "Kapalı tut",
+    "keepShutNamed": "{{name}} ekip alanını kapalı tut",
+    "keepAllShut": "Tümünü kapalı tut",
+    "later": "Daha sonra",
+    "opened": "{{name}} ekip alanındaki sayfalar yeniden çalışma alanına açık.",
+    "keptShut": "{{name}} ekip alanı çalışma alanına kapalı kalıyor.",
+    "keptAllShut_one": "{{count}} ekip alanı çalışma alanına kapalı kalıyor.",
+    "keptAllShut_other": "{{count}} ekip alanı çalışma alanına kapalı kalıyor."
+  },
   "archiveConfirm": {
     "title": "Bu ekip alanı arşivlensin mi?",
-    "body": "Tüm üyeler erişimini kaybeder ve ekip alanı kenar çubuklarından kaybolur. Devam etmek için adını yazın.",
+    "body": "Ekip alanı tüm üyelerin kenar çubuğundan kaybolur. Sayfalarını şu anda açabilen herkes, bunları yine bir bağlantıyla veya aramada açabilir. Devam etmek için ekip alanının adını yazın.",
     "nameLabel": "Ekip alanı adı",
     "mismatch": "Devam etmek için “{{name}}” yazın",
     "confirm": "Ekip alanını arşivle"

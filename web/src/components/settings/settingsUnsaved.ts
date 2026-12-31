@@ -54,9 +54,29 @@ export function useSettingsUnsaved(dirty: boolean, stays?: (section: string) => 
   }, [dirty, key]);
 }
 
+/**
+ * Marks a field — or what holds fields, for them all — while `saved`: what it
+ * shows is what the server keeps, nothing written in it since. A section the
+ * server's settings changed under is drawn anew over such a field; one that
+ * holds words and doesn't say this keeps its section as it is
+ * (useSettingsReadAgain.ts).
+ */
+export function asSaved(saved: boolean) {
+  return { "data-as-saved": saved ? "" : undefined };
+}
+/** Whether a field holds what someone wrote, or what shows once: words not marked as the server's own. */
+export function fieldHoldsWords(field: HTMLInputElement | HTMLTextAreaElement): boolean {
+  return field.value !== "" && !field.closest("[data-as-saved]");
+}
+
 /** Whether a section holds changes it hasn't saved. */
 export function settingsChangesUnsaved(): boolean {
   return unsaved.size > 0;
+}
+
+/** Whether going to `section`, or leaving the settings, would lose any of them. */
+export function settingsChangesLost(section?: string): boolean {
+  return [...unsaved.values()].some((entry) => section === undefined || !entry.stays?.(section));
 }
 // The question being asked: a link closing the window as its own close does asks once.
 let asking: Promise<boolean> | null = null;

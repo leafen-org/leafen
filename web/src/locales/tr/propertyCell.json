@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "Düğme çalıştırılamadı",
   "buttonExecutionPropertyClosed": "Bu düğme göremediğiniz veya değiştiremediğiniz bir özelliği kullandığı için çalışmadı. Veritabanına tam erişimi olan birinden özelliği size açmasını isteyin.",
   "buttonExecutionRefused": "Bu düğme özelliğinde çalıştırılamayan bir eylem var. Özelliği düzenle bölümünden kontrol edin.",
+  "buttonExecutionRulesAgain": "Bu düğme çalıştırılmadı: filtresinin kullandığı bir özelliğin türü değişti. Filtreyi düğmenin Özelliği düzenle bölümünden yeniden seçin.",
   "buttonExecutionTargetMissing": "Bu düğme özelliğindeki eylemin hedeflediği veritabanı veya sayfa burada değil. Özelliği düzenle bölümünden yeniden seçin.",
   "calendarWeekdays": {
     "sun": "Paz",
@@ -199,7 +200,6 @@
       "sentDone_other": "{{count}} kez gönderildi · bitti"
     },
     "acknowledgedBy": "{{name}} gördü · {{at}}",
-    "someone": "Birisi",
     "acknowledge": "Gördüm",
     "acknowledgeFailed": "Görüldü olarak işaretlenemedi. Tekrar deneyin."
   },
@@ -228,7 +228,6 @@
   "linkPage": "Sayfayı bağla",
   "unlinkPage": "Sayfa bağlantısını kaldır",
   "movePage": "Sıralamak için sürükleyin",
-  "buttonUndoFailed": "Geri alınamadı",
   "linkExisting": "Mevcut sayfayı bağla",
   "addNewPage": "Yeni sayfa ekle",
   "newRelatedPage": "Yeni ilişkili sayfa oluştur",

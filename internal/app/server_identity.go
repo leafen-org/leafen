@@ -37,6 +37,7 @@ func renewServerID(app core.App) error {
 	}
 	_, err = app.DB().NewQuery(`UPDATE {{leafen_server_identity}} SET [[server_id]] = {:serverId}, [[created_at]] = unixepoch('subsec') * 1000
 		WHERE [[id]] = 'current'`).Bind(map[string]any{"serverId": serverID}).Execute()
+	forgetServerMark(app)
 	return err
 }
 

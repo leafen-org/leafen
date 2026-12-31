@@ -103,6 +103,7 @@ export function rowCopiesHere(rows: readonly GraphRow[], targets: ReadonlyMap<st
       ...(row.cover !== undefined ? { cover: row.cover, coverPosition: row.coverPosition } : {}),
       ...(row.hasContent !== undefined ? { hasContent: row.hasContent } : {}),
       ...(row.hiddenValues ? { hiddenValues: row.hiddenValues } : {}), ...(row.readOnlyValues ? { readOnlyValues: row.readOnlyValues } : {}),
+      ...(row.emptyValues ? { emptyValues: row.emptyValues } : {}),
       ...rowMadeTimes(now, made++), createdBy: userId, lastEditedBy: userId,
     }];
   });

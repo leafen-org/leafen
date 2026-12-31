@@ -27,6 +27,7 @@ import {
   type FormQuestionNode,
 } from "@/lib/formViewModel";
 import { formQuestionRenamed } from "@/lib/formQuestionPropertyName";
+import { FollowedTextarea } from "@/components/FollowedField";
 import { newId } from "@/lib/ids";
 import { lendFormSettings } from "@/lib/formSettingsBridge";
 import type { NativeFormService } from "@/lib/nativeFormService";
@@ -545,7 +546,8 @@ export function FormView({
       } : undefined}
       onRename={onUpdateProperty && !readOnly ? (name) => {
         const graph = graphProperties.find((item) => item.id === property.id), named = graph && formQuestionRenamed(graphProperties, graph, name);
-        if (named) onUpdateProperty(named);
+        // A space typed at its end changes no name: written all the same, it went over what another had just made of it.
+        if (named && named.name !== graph.name) onUpdateProperty(named);
         return named?.name;
       } : undefined}
       onDuplicate={() => void duplicateQuestion(question)}
@@ -604,12 +606,12 @@ export function FormView({
         <FormBuilderColumn label={t("formView:editForm")} hasCover={Boolean(look.cover)} footTick={footTick}>
           <FormHeadDecor form={look} onChange={changeDecor} />
           {/* A long title runs on to more lines, staying one line of text. */}
-          <textarea ref={titleRef} className={styles.formTitle} rows={1} value={draft.title} placeholder={t("formView:title")} aria-label={t("formView:title")} {...ownWords()}
-            onChange={(event) => changeDraft((form) => ({ ...form, title: event.target.value.replace(/[\r\n]+/gu, " ") }))} onKeyDown={(event) => { if (fieldEnter(event)) event.preventDefault(); }} />
-          <textarea className={styles.formDescription} rows={1} value={draft.description} {...ownWords()}
+          <FollowedTextarea oneLine ref={titleRef} className={styles.formTitle} rows={1} words={draft.title} placeholder={t("formView:title")} aria-label={t("formView:title")} {...ownWords()}
+            onWords={(title) => changeDraft((form) => ({ ...form, title }))} onKeyDown={(event) => { if (fieldEnter(event)) event.preventDefault(); }} />
+          <FollowedTextarea className={styles.formDescription} rows={1} words={draft.description} {...ownWords()}
             placeholder={t("formView:descriptionOptional")} aria-label={t("formView:description")}
-            onChange={(event) => changeDraft((form) => ({ ...form, description: event.target.value }))} />
-          <FormAudienceNotice audience={audience} workspaceName={workspaceName} buttonRef={changeAudienceRef}
+            onWords={(description) => changeDraft((form) => ({ ...form, description }))} />
+          <FormAudienceNotice pageId={pageId} audience={audience} workspaceName={workspaceName} buttonRef={changeAudienceRef}
             onChange={() => { setShareAnchor("notice"); setShareOpen(true); }} />
           {/* While it asks, its title's question alone shows behind the card. */}
           {renderNodes(startPending ? tree.filter(({ question }) => propertiesById.get(question.propertyId)?.type === "title") : tree, true)}

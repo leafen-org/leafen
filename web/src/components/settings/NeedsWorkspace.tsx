@@ -24,9 +24,9 @@ export function NeedsWorkspace({ session, what, onNavigate }: {
       <div className={styles.securityRow}>
         <div className={styles.securityInstruction}>
           <span>{t(`needsWorkspace.${what}`)}</span>
-          <span>{t(offer?.creationRestricted && !offer.joinable ? "needsWorkspace.invited" : "needsWorkspace.then")}</span>
+          <span>{t(offer?.creationRestricted && !offer.workspaces.length ? "needsWorkspace.invited" : "needsWorkspace.then")}</span>
         </div>
-        {offer && (!offer.creationRestricted || offer.joinable) ? (
+        {offer && (!offer.creationRestricted || offer.workspaces.length > 0) ? (
           <button type="button" className={styles.secondaryButton} onClick={() => (onNavigate ?? pushRoute)(PAGES_PATH)} data-needs-workspace-open>
             {t(offer.creationRestricted ? "homeView:noWorkspaceJoin" : "sidebar:profiles.createOrJoinWorkspace")}
           </button>

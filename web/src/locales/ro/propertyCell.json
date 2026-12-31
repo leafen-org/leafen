@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "Nu s-a putut executa butonul",
   "buttonExecutionPropertyClosed": "Acest buton folosește o proprietate pe care nu o poți vedea sau modifica, așa că nu a rulat. Cere cuiva cu acces complet la baza de date să îți dea acces la proprietate.",
   "buttonExecutionRefused": "Această proprietate de tip buton are o acțiune care nu poate fi executată. Verific-o în „Editează proprietatea”.",
+  "buttonExecutionRulesAgain": "Acest buton nu a fost executat: o proprietate folosită de filtrul lui și-a schimbat tipul. Alege din nou filtrul butonului în „Editează proprietatea”.",
   "buttonExecutionTargetMissing": "O bază de date sau o pagină la care trimite acțiunea acestei proprietăți de tip buton nu se găsește aici. Alege-o din nou în „Editează proprietatea”.",
   "calendarWeekdays": {
     "sun": "Du",
@@ -207,7 +208,6 @@
       "sentDone_other": "Trimis de {{count}} de ori · terminat"
     },
     "acknowledgedBy": "{{name}} a confirmat · {{at}}",
-    "someone": "Cineva",
     "acknowledge": "Confirmă",
     "acknowledgeFailed": "Nu s-a putut confirma. Încearcă din nou."
   },
@@ -237,7 +237,6 @@
   "linkPage": "Leagă pagina",
   "unlinkPage": "Elimină legătura cu pagina",
   "movePage": "Trage pentru a reordona",
-  "buttonUndoFailed": "Nu s-a putut anula",
   "linkExisting": "Leagă una existentă",
   "addNewPage": "Adaugă una nouă",
   "newRelatedPage": "Creează o pagină asociată nouă",

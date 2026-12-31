@@ -31,7 +31,8 @@ export function PageGuestBand({ session, workspaceId, peek = false }: { session:
   const away = personValue(AWAY, place) === "1";
   const shown = guest && !away && (phone || !peek);
   const ask = useWorkspaceMembershipAsk(session, shown ? workspaceId : null);
-  if (!ask.asks) return ask.dialog;
+  // One who only reads a page by its web link is no guest, one taken out among them.
+  if (!ask.asks || !ask.guest) return ask.dialog;
   return (
     <>
       <div className={styles.band} data-page-guest-band data-phone={phone ? "true" : undefined}>

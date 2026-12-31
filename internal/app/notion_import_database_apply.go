@@ -74,9 +74,13 @@ func applyNotionGraphOperationsWith(
 	references notionGraphApplyReferences,
 ) error {
 	rowReferences := references.rows
-	// A database comes with the data sources it held and showed, and says so from then on (database_source_history.go).
-	operations, err := settleDatabaseSourceHistory(app, workspaceID, pageID, operations, true)
+	// What came in shut with a bundle is kept shut here (notion_bundle_held.go).
+	operations, err := keepNotionBundleHeld(app, workspaceID, pageID, operations)
 	if err != nil {
+		return err
+	}
+	// A database comes with the data sources it held and showed, and says so from then on (database_source_history.go).
+	if operations, err = settleDatabaseSourceHistory(app, workspaceID, pageID, operations, true); err != nil {
 		return err
 	}
 	if _, err := validateGraphMutationWithAllReferenceCachesMode(
@@ -155,7 +159,13 @@ func applyNotionDatabase(
 	if err != nil {
 		return err
 	}
-	content, err := json.Marshal(map[string]string{"dataSourceId": dataSourceID, "viewId": tableViewID})
+	placed := map[string]any{"dataSourceId": dataSourceID, "viewId": tableViewID}
+	// A page's database keeps its own lock on its block (database_container_lock.go);
+	// one that fills its page is locked with that.
+	if source.ParentSourceID != notionDatabaseRootPageSourceID(source.SourceID) && decodeNotionImportStoredPresentation(source.Text).Locked {
+		placed["locked"] = true
+	}
+	content, err := json.Marshal(placed)
 	if err != nil {
 		return err
 	}

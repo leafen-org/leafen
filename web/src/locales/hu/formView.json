@@ -187,6 +187,10 @@
   "heldFormTitle": "Ez az űrlap most nem tud válaszokat fogadni.",
   "heldFormBody": "Magától megnyílik, amint az adatbázisában zajló módosítás befejeződik.",
   "heldNotSent": "A válaszodat most nem sikerült elküldeni. Minden, amit írtál, itt megmaradt, ezért küldd be újra egy kicsit később.",
+  "movedFormTitle": "Ez az űrlap egy másik szerverre költözött.",
+  "movedFormBody": "Mostantól a következő címen fogad válaszokat: {{host}}.",
+  "movedFormAsk": "Kérd el az űrlap új címét attól, aki készítette.",
+  "movedFormOpen": "Megnyitás az új szerveren",
   "closedFormTitle": "Az űrlap már nem nyitott, vagy törölték.",
   "closedFormBody": "Ha ez tévedésnek tűnik, kérdezd meg az űrlap tulajdonosát.",
   "invalidAnswer": {

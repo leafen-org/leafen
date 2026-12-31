@@ -1,10 +1,22 @@
 /* A new page's lines: a 164px column for each line's property — its mark, its name
    and "⌄" in a 28px secondary button — beside its value, the lines 8px
-   apart, "속성 편집 ⌄" under them in the text's own color. */
+   apart, "속성 편집 ⌄" under them in the text's own color, its "⌄" grey — both grey while it stands alone. */
 .lines {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.lines > [data-automation-add-change]:first-child,
+.lines > .labelWrap:first-child > .edit {
+  color: var(--text-secondary);
+}
+
+/* With no property to set, as in a database that is gone, "속성 편집 ⌄" is dim and doesn't light. */
+.lines > [data-automation-add-change][disabled] {
+  background: transparent;
+  opacity: 0.4;
+  cursor: default;
 }
 
 .line {

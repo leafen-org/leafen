@@ -55,10 +55,9 @@ func (sprints *databaseRelativeSprints) ids(dataSourceID, which string) []string
 	if err := queryAll(sprints.app.DB().NewQuery(`
 		SELECT [[values]].[[row_id]] AS [[id]], json_extract([[values]].[[value]], '$') AS [[status]]
 		FROM {{leafen_database_sprints}} AS [[sprints]]
+		JOIN {{leafen_database_rows}} AS [[rows]] ON `+databaseSourceRowsReadSQL("[[rows]]", "[[sprints]].[[sprints_data_source_id]]")+`
 		JOIN {{leafen_database_row_values}} AS [[values]]
-			ON `+databasePropertyValuesSQL("[[values]]", "[[sprints]].[[sprint_status_property_id]]")+`
-		JOIN {{leafen_database_rows}} AS [[rows]]
-			ON [[rows]].[[id]] = [[values]].[[row_id]] AND [[rows]].[[data_source_id]] = [[sprints]].[[sprints_data_source_id]]
+			ON [[values]].[[row_id]] = [[rows]].[[id]] AND [[values]].[[property_id]] = [[sprints]].[[sprint_status_property_id]]
 		WHERE [[sprints]].[[sprints_data_source_id]] = {:dataSourceId}
 			AND json_extract([[values]].[[value]], '$') IN ({:current}, {:next}, {:last})
 		ORDER BY [[rows]].[[position]], [[rows]].[[id]]

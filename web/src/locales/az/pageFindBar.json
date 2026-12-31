@@ -3,11 +3,20 @@
     "label": "Səhifədə tap"
   },
   "input": {
-    "placeholder": "Tap və ya əvəz et…"
+    "placeholder": "Tap və ya əvəz et…",
+    "replacement": "Bununla əvəz et…"
   },
   "actions": {
     "previous": "Əvvəlki uyğunluq",
     "next": "Növbəti uyğunluq",
+    "replace": "Əvəz et",
+    "replaceOne": "Əvəz et",
+    "replaceAll": "Hamısını əvəz et",
     "close": "Axtarışı bağla"
-  }
+  },
+  "replaced_one": "{{count}} uyğunluq əvəz edildi.",
+  "replaced_other": "{{count}} uyğunluq əvəz edildi.",
+  "replacedLeft_one": "Burada əvəz edilə bilməyən, məsələn, başlıqdakı və ya verilənlər bazasındakı {{count}} uyğunluq olduğu kimi qalır.",
+  "replacedLeft_other": "Burada əvəz edilə bilməyən, məsələn, başlıqdakı və ya verilənlər bazasındakı {{count}} uyğunluq olduğu kimi qalır.",
+  "replaceNone": "Burada əvəz edilə bilən heç nə yoxdur."
 }

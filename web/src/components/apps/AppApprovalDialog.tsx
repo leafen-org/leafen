@@ -41,11 +41,12 @@ export function askAppApproval(request: {
     root = createRoot(host);
   }
   return new Promise((resolve) => {
-    const answer = (choice: AppApprovalAnswer) => {
+    // Gone with no answer (lib/boxApart.tsx), nothing is allowed.
+    const answer = (choice: AppApprovalAnswer | null) => {
       if (answerOpen !== answer) return;
       answerOpen = null;
       root?.render(null);
-      resolve(choice);
+      resolve(choice ?? "decline");
     };
     answerOpen = answer;
     // Each question is a window of its own, never the last one with other words in it.
@@ -106,7 +107,7 @@ function AppApprovalDialog({ appName, actionName, risk, fields, allowHour, onAns
   fields: AppApprovalField[];
   allowHour: boolean;
   externalEffect?: boolean;
-  onAnswer(answer: AppApprovalAnswer): void;
+  onAnswer(answer: AppApprovalAnswer | null): void;
 }) {
   const { t } = useTranslation("common");
   const titleId = useId();

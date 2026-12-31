@@ -9,7 +9,7 @@ import type { NativeComment } from "@/lib/commentService";
 import { closedTogglesAroundBlock, openTogglesAroundBlock } from "@/components/editor/foldedBlocks";
 import { viewsWaiting } from "@/components/editor/NativeEditorContent";
 import { commentBlockElement, commentWordsBlockId } from "./commentBlockElement";
-import { authorLabel, commentAuthorFace } from "./commentModel";
+import { authorLabel, commentAuthorFace, commentWriterKey } from "./commentModel";
 import type { useCommentsPanelController } from "./useCommentsPanelController";
 import styles from "./MarginDiscussions.module.css";
 
@@ -149,13 +149,13 @@ export function FoldedDiscussionsCard({ threads, controller, userId, onOpen }: {
 }) {
   const { t } = useTranslation("commentsPanel");
   const comments = threads.flatMap((thread) => [thread, ...(controller.repliesByParent.get(thread.id) ?? [])]);
-  const writers = [...new Map(comments.map((comment) => [comment.authorId, comment])).values()];
+  const writers = [...new Map(comments.map((comment) => [commentWriterKey(comment), comment])).values()];
   const last = comments.reduce<NativeComment | undefined>((latest, comment) =>
     !latest || (comment.createdAt ?? "") > (latest.createdAt ?? "") ? comment : latest, undefined);
   return (
     <button type="button" className={styles.folded} onClick={onOpen} data-margin-folded>
       <span className={styles.foldedFaces}>
-        {writers.map((comment) => <PersonAvatar key={comment.authorId} className={styles.avatar} size={24}
+        {writers.map((comment) => <PersonAvatar key={commentWriterKey(comment)} className={styles.avatar} size={24}
           name={authorLabel(comment, userId, controller.actorProfiles)} {...commentAuthorFace(comment, controller.actorProfiles)} />)}
       </span>
       <span className={styles.foldedCount}>{blockItemText("comments.count", { count: comments.length })}</span>

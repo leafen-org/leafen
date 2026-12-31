@@ -20,8 +20,10 @@ import { pushRoute } from "@/lib/router";
  * for its install (AppPackageReviewDialog.tsx), so no one else may use it
  * meanwhile. An organization's groups are its own (Settings → Organization),
  * not a workspace's, which share pages: with none made yet the window says so
- * where they would be, with the way to make one. Who manages an app is
- * chosen in it too (PlatformAppHandDialog.tsx), with words of its own.
+ * where they would be, with the way to make one. Someone who leaves
+ * themself out of a page plugin's people reads so before they save. Who
+ * manages an app is chosen in it too (PlatformAppHandDialog.tsx), with words
+ * of its own.
  */
 export function AppGrantPeopleDialog({ session, current, tenancy, name, title, lead, notes, guests, needsOne, hint, single, saveLabel, failed, onSave, onClose,
   loadPeople = listTenancyPeople, loadGroups = listTenancyGroups }: {
@@ -100,6 +102,10 @@ export function AppGrantPeopleDialog({ session, current, tenancy, name, title, l
   // An organization's groups have their place once read, made or not; elsewhere there are none to choose.
   const shownGroups = tenancyGroups && (tenancyGroups.length || tenancy.key.startsWith("org:")) ? tenancyGroups : null;
 
+  // A page plugin's people without the one choosing them, by name or by a group they are in; not known until the groups are read.
+  const leavesMeOut = !lead && !chosen.has(session.user.id) && (groups.size === 0
+    || Boolean(tenancyGroups && !tenancyGroups.some((group) => group.mine && groups.has(group.id))));
+
   const toggle = (userId: string, on: boolean) => setChosen((previous) => {
     const next = new Set(single ? [] : previous);
     if (on) next.add(userId);
@@ -172,7 +178,7 @@ export function AppGrantPeopleDialog({ session, current, tenancy, name, title, l
                 <input type={single ? "radio" : "checkbox"} name={single ? titleId : undefined} checked={chosen.has(person.userId)} disabled={busy}
                   onChange={(event) => toggle(person.userId, event.target.checked)} />
                 <span className={pickerStyles.name} {...ownWords()}>{person.name || person.email}</span>
-                <span className={pickerStyles.email}>{person.email}</span>
+                <span className={pickerStyles.email} {...ownWords("ltr")}>{person.email}</span>
               </label>
             </li>
           ))}
@@ -180,6 +186,7 @@ export function AppGrantPeopleDialog({ session, current, tenancy, name, title, l
         {readFailed ? <ReadFailed message={t("apps.people.readFailed")} onRetry={() => { setReadFailed(false); setReadTurn((turn) => turn + 1); }} />
           : people && !people.length ? <p className={styles.note}>{t("apps.people.none")}</p> : null}
         {more ? <p className={styles.note}>{t("apps.people.more")}</p> : null}
+        {leavesMeOut ? <p className={styles.note} role="status" data-app-grant-without-me>{t("apps.people.withoutMe")}</p> : null}
         {hint?.(chosen.size) ? <p className={styles.note} data-app-grant-hint>{hint(chosen.size)}</p> : null}
         {error ? <div className={styles.error} role="alert">{error}</div> : null}
         <div className={styles.dialogActions}>

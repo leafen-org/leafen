@@ -25,6 +25,9 @@ type notionMigrationReportDetails struct {
 	// changed and left as it was (notion_migration_report_counts.go).
 	Counts notionMigrationRunCounts
 	Tally  *notionMigrationRunTally
+	// The pages that look renamed or moved in the source
+	// (notion_migration_renamed_pages.go).
+	Renamed notionMigrationRenamedPages
 	// And how many views and properties it corrected (notion_import_corrections.go).
 	Corrected int
 	// What the run's plan brings of the scan, as its check counts it, and
@@ -32,14 +35,17 @@ type notionMigrationReportDetails struct {
 	// (notion_migration_after_scan.go).
 	Expected  *notionMigrationPlanCounts
 	AfterScan []notionMigrationAfterScanItem
-	// A run took a root the scan didn't read (notion_migration_added_roots.go).
+	// What the run read isn't what the scan counted: it took a root the scan didn't read (notion_migration_added_roots.go), or is one made again.
 	BeyondScan bool
+	// How many of the comments moved were written by someone the bundle
+	// doesn't name (notion_migration_report_comments.go).
+	UnknownWriters int
 	// Whom the plan invites and the workspace didn't take (notion_migration_people_step.go).
 	NotInvited notionMigrationPeoplePassed
 	// What becomes of the mail of those it invited, and the person's place,
 	// whose time the report says it goes at (notion_migration_people_mail.go).
 	InviteMail notionMigrationInviteMail
-	Place      *time.Location
+	Place      *time.Location `json:"-"`
 	// The imported forms that came without questions, by why
 	// (notion_migration_report_forms.go).
 	Forms notionMigrationReportForms
@@ -70,6 +76,9 @@ type notionMigrationReportDetails struct {
 	// Where a run again made, changed, moved or took away something
 	// (notion_migration_touched.go).
 	Touched notionMigrationTouchedPlaces
+	// Which of the plan's databases and properties may be named to those who
+	// read the report (notion_migration_told_report.go).
+	Told *notionMigrationPlanTold `json:"-"`
 }
 
 func loadNotionMigrationReportDetails(app core.App, jobID, migrationID string) (notionMigrationReportDetails, error) {
@@ -289,6 +298,7 @@ var notionMigrationReportReasons = map[string]map[string]string{
 		"reason:view_property_unresolved":                   "보기가 가리키는 속성이 옮겨지지 않았습니다",
 		"reason:stale_hidden_view_property_setting_ignored": "이제 없는 속성의 숨김 설정을 뺐습니다",
 		"reason:view_row_order_unavailable":                 "Notion이 직접 정한 행 순서를 주지 않습니다",
+		"reason:view_subitems_not_said":                     "하위 항목으로 보이는 관계가 있지만, 하위 항목이 켜졌는지 Notion이 알려 주지 않아 행을 나란히 두었습니다 — 쓰던 것이면 리펜 데이터베이스의 추가 설정에서 하위 항목을 켜고, 고급 설정의 속성에서 그 관계를 선택하면 중첩됩니다",
 		"reason:view_subitems_relation_unknown":             "하위 항목을 어느 관계로 중첩하는지 Notion이 알려 주지 않아 행을 나란히 두었습니다 — 리펜 데이터베이스의 추가 설정에서 하위 항목을 켜고, 고급 설정의 속성에서 그 관계를 선택하면 중첩됩니다",
 	},
 	accountLanguageEn: {
@@ -381,6 +391,7 @@ var notionMigrationReportReasons = map[string]map[string]string{
 		"reason:view_property_unresolved":                   "a view naming a property that didn’t come",
 		"reason:stale_hidden_view_property_setting_ignored": "left out a hidden setting of a property that’s gone",
 		"reason:view_row_order_unavailable":                 "Notion doesn’t give an order set by hand",
+		"reason:view_subitems_not_said":                     "It has a relation that looks like its sub-items’, but Notion doesn’t say whether they are on, so the rows stand side by side — if you used them, turn on Sub-items in the database’s More settings in Leafen and choose that relation under Advanced settings, and they nest",
 		"reason:view_subitems_relation_unknown":             "Notion doesn’t say which relation nests the sub-items, so the rows stand side by side — turn on Sub-items in the database’s More settings in Leafen and choose that relation under Advanced settings, and they nest",
 	},
 }

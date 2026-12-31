@@ -1,0 +1,92 @@
+{
+  "understood": "OK",
+  "open": "Avaa",
+  "turnOn": "Ota käyttöön",
+  "others": "Katso muut tuodut, jotka eivät ole käytössä",
+  "openSettings": "Avaa asetukset",
+  "reading": "Ladataan…",
+  "readFailed": "Tätä ei voitu ladata.",
+  "readAgain": "Yritä uudelleen",
+  "pressToOpen": "Avaa painamalla",
+  "pressToTurnOn": "Ota käyttöön painamalla",
+  "off": {
+    "screen": "Tämä upotus sivustolta {{site}} ei ole käytössä",
+    "screenAlone": "Tämä upotus ei ole käytössä",
+    "picture": "Tämä kuva sivustolta {{site}} ei ole käytössä",
+    "pictureAlone": "Tämä kuva ei ole käytössä",
+    "video": "Tämä video sivustolta {{site}} ei ole käytössä",
+    "videoAlone": "Tämä video ei ole käytössä",
+    "audio": "Tämä ääni sivustolta {{site}} ei ole käytössä",
+    "audioAlone": "Tämä ääni ei ole käytössä",
+    "pdf": "Tämä PDF sivustolta {{site}} ei ole käytössä",
+    "pdfAlone": "Tämä PDF ei ole käytössä",
+    "file": "Tämä tiedosto sivustolta {{site}} ei ole käytössä",
+    "fileAlone": "Tämä tiedosto ei ole käytössä",
+    "htmlAlone": "Tämä HTML ei ole käytössä",
+    "htmlNamed": "HTML ”{{name}}” ei ole käytössä",
+    "appNamed": "Sovelluslohko ”{{name}}” ei ole käytössä",
+    "appAlone": "Tämä sovelluslohko ei ole käytössä"
+  },
+  "gone": "Tässä ollutta ei enää löydy.",
+  "barred": "Organisaatiosi asetukset pitävät tämän pois käytöstä.",
+  "stillOff": "Se ei ole vieläkään käytössä.",
+  "whoTurnsOn": "Henkilö, joka voi muokata tätä sivua, voi ottaa sen käyttöön.",
+  "whoTurnsOnHtml": "Henkilö, joka voi muokata sivua, jolla se on, voi ottaa sen käyttöön.",
+  "blank": "Mihin tämän pitäisi lähettää?",
+  "blankDetail": "Se tuotiin ilman osoitetta tai vastaanottajaa. Kun lisäät sellaisen, se on käytössä.",
+  "failed": "Sitä ei voitu ottaa käyttöön. Yritä uudelleen.",
+  "button": {
+    "title": "Otetaanko tämä painike käyttöön?",
+    "titleNamed": "Otetaanko ”{{name}}” käyttöön?",
+    "detail": "Tämä painike tuli tuonnin mukana ja lähettää jotain Leafenin ulkopuolelle. Kun se on käytössä, se toimii kaikille."
+  },
+  "automation": {
+    "title": "Otetaanko tämä automaatio käyttöön?",
+    "titleNamed": "Otetaanko ”{{name}}” käyttöön?",
+    "detail": "Tämä automaatio tuli tuonnin mukana. Kun se on käytössä, se toimii itsestään.",
+    "blankDetail": "Se tuotiin ilman osoitetta tai vastaanottajaa. Lisää sellainen ja ota automaatio sitten käyttöön."
+  },
+  "frame": {
+    "screen": {
+      "title": "Avataanko tämä upotus toiselta sivustolta?",
+      "detail": "Se tuli tuonnin mukana. Kun se on avattu, kaikki tämän sivun näkijät näkevät sen ja muodostavat yhteyden kyseiseen sivustoon."
+    },
+    "picture": {
+      "title": "Avataanko tämä kuva toiselta sivustolta?",
+      "detail": "Se tuli tuonnin mukana. Kun se on avattu, kaikki tämän sivun näkijät näkevät sen ja muodostavat yhteyden kyseiseen sivustoon."
+    },
+    "video": {
+      "title": "Avataanko tämä video toiselta sivustolta?",
+      "detail": "Se tuli tuonnin mukana. Kun se on avattu, kaikki tämän sivun näkijät näkevät sen ja muodostavat yhteyden kyseiseen sivustoon."
+    },
+    "audio": {
+      "title": "Avataanko tämä ääni toiselta sivustolta?",
+      "detail": "Se tuli tuonnin mukana. Kun se on avattu, kaikki tämän sivun näkijät näkevät sen ja muodostavat yhteyden kyseiseen sivustoon."
+    },
+    "pdf": {
+      "title": "Avataanko tämä PDF toiselta sivustolta?",
+      "detail": "Se tuli tuonnin mukana. Kun se on avattu, kaikki tämän sivun näkijät näkevät sen ja muodostavat yhteyden kyseiseen sivustoon."
+    },
+    "file": {
+      "title": "Avataanko tämä tiedosto toiselta sivustolta?",
+      "detail": "Tämä tiedostolinkki tuli tuonnin mukana. Kun se on avattu, kaikki tämän sivun näkijät voivat käyttää sitä."
+    }
+  },
+  "html": {
+    "title": "Avataanko tämä HTML?",
+    "titleNamed": "Avataanko ”{{name}}”?",
+    "detail": "Tämä HTML tuli tuonnin mukana. Se ei voi lukea mitään Leafenissä, mutta se voi muodostaa yhteyden muihin sivustoihin. Älä koskaan kirjoita siihen salasanaa."
+  },
+  "app": {
+    "title": "Otetaanko tämä sovelluslohko käyttöön?",
+    "titleNamed": "Otetaanko sovelluslohko ”{{name}}” käyttöön?",
+    "detail": "Se tuli tuonnin mukana. Kun se on käytössä, sovellus toimii sen mukana tulleilla asetuksilla."
+  },
+  "step": {
+    "off": "Ei käytössä: {{type}}",
+    "offTo": "Ei käytössä: {{type}} (kohde: {{site}})",
+    "blank": "Ei vielä vastaanottajaa: {{type}}",
+    "fill": "Lisää vastaanottaja",
+    "replace": "Korvaa omalla"
+  }
+}

@@ -31,8 +31,8 @@ export type VerifiedMarkPlace = "path" | "line" | "end" | "after";
 const PLACE_CLASS: Record<VerifiedMarkPlace, string> = { path: styles.path, line: styles.line, end: styles.end, after: styles.after };
 
 // The seal fills 224 of its 256 units: in a line it is cropped to them, so it
-// fills its box.
-const LINE_VIEW = "16 16 224 224";
+// fills its box; an archived page's box is drawn to the same (PageNameArchivedMark).
+export const LINE_MARK_VIEW = "16 16 224 224";
 
 /** The blue mark after a verified page's name in a place (VerifiedMarkPlace) or a row spacing it; none while it isn't verified. */
 export function PageNameVerifiedMark({ page, place }: { page?: Verification | null; place?: VerifiedMarkPlace }) {
@@ -41,7 +41,7 @@ export function PageNameVerifiedMark({ page, place }: { page?: Verification | nu
   return (
     <span className={place ? `${styles.mark} ${PLACE_CLASS[place]}` : styles.mark} role="img" aria-label={t("verified")}
       data-page-name-verified={place ?? "row"}>
-      <VerifiedIcon size="small" weight="fill" {...(place === "line" ? { viewBox: LINE_VIEW } : {})} aria-hidden="true" />
+      <VerifiedIcon size="small" weight="fill" {...(place === "line" ? { viewBox: LINE_MARK_VIEW } : {})} aria-hidden="true" />
     </span>
   );
 }
@@ -63,14 +63,19 @@ let lineMask = "";
  */
 export function verifiedMentionRule(mention: string) {
   if (!lineMask) {
-    const svg = renderToStaticMarkup(createElement(VerifiedIcon, { size: "small", weight: "fill", viewBox: LINE_VIEW }));
+    const svg = renderToStaticMarkup(createElement(VerifiedIcon, { size: "small", weight: "fill", viewBox: LINE_MARK_VIEW }));
     lineMask = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
   }
+  return markedMentionRule(mention, lineMask, "var(--accent-blue)");
+}
+
+/** A mark after the mentions `mention` names, its picture a mask in `color`, in a line's place for one. */
+export function markedMentionRule(mention: string, mask: string, color: string) {
   // The mention's arrow leaves the slot after the name for the mention's own
   // background, as a mention of a page in the trash moves it (pageMentionIconCss.ts).
   const arrow = "var(--mention-arrow) .5em .45em/1em 1em no-repeat";
   return `${mention}{background:${arrow}}${mention}:hover{background:${arrow},var(--mention-hover)}`
     + `${mention}::after{content:"";position:static;display:inline-block;width:.8em;height:.8em;margin-inline-start:4px;`
-    + `vertical-align:baseline;background:var(--accent-blue);-webkit-mask:${lineMask} center/contain no-repeat;`
-    + `mask:${lineMask} center/contain no-repeat}`;
+    + `vertical-align:baseline;background:${color};-webkit-mask:${mask} center/contain no-repeat;`
+    + `mask:${mask} center/contain no-repeat}`;
 }

@@ -23,6 +23,7 @@ var userKeyWriteRules = []userKeyRule{
 	userKeyRoute("POST", "/apps/{installId}/relay", userKeyScopeRead, userKeyPlacePerson, ""),
 	userKeyRoute("POST", "/apps/{installId}/oauth/{provider}/start", userKeyScopeRead, userKeyPlacePerson, ""),
 	userKeyRoute("DELETE", "/apps/{installId}/oauth/{provider}", userKeyScopeRead, userKeyPlacePerson, ""),
+	userKeyRoute("POST", "/installed-apps/{installId}/runs/{runId}/pages/{pageId}/undo", userKeyScopeContent, userKeyPlacePageParam, "pageId").neverApps(),
 	userKeyRoute("POST", "/apps/{installId}/actions/{action}", userKeyScopeRead, userKeyPlacePerson, ""),
 	userKeyRoute("POST", "/apps/{installId}/kv", userKeyScopeRead, userKeyPlacePerson, ""),
 	userKeyRoute("POST", "/apps/{installId}/storage", userKeyScopeRead, userKeyPlacePerson, ""),
@@ -44,6 +45,8 @@ var userKeyWriteRules = []userKeyRule{
 	userKeyRoute("PUT", "/admin/accounts/{accountId}/owner", userKeyScopeAdmin, userKeyPlacePerson, "").askedWhereItActs(),
 	userKeyRoute("POST", "/admin/accounts/{accountId}/cleanup", userKeyScopeAdmin, userKeyPlacePerson, "").askedWhereItActs(),
 	userKeyRoute("PATCH", "/admin/accounts/{accountId}/cleanup/{jobId}/assignments", userKeyScopeAdmin, userKeyPlacePerson, ""),
+	// Asked only where the account is locked already, whose person logs in again by it (administrator_account_cleanup_begin.go).
+	userKeyRoute("POST", "/admin/accounts/{accountId}/cleanup/{jobId}/cancel", userKeyScopeAdmin, userKeyPlacePerson, "").askedWhereItActs(),
 	userKeyRoute("POST", "/admin/accounts/{accountId}/cleanup/{jobId}/commit", userKeyScopeAdmin, userKeyPlacePerson, "").askedWhereItActs(),
 	userKeyRoute("POST", "/admin/accounts/{accountId}/cleanup/{jobId}/retry", userKeyScopeAdmin, userKeyPlacePerson, ""),
 	userKeyRoute("POST", "/admin/accounts/{accountId}/sessions/revoke", userKeyScopeAdmin, userKeyPlacePerson, "").askedWhereItActs(),
@@ -53,7 +56,8 @@ var userKeyWriteRules = []userKeyRule{
 	// A held move's way back: waiting changes nothing; letting it go leaves its data split for good (undo_hold_admin.go).
 	userKeyRoute("POST", "/admin/held-undos/{jobId}/wait", userKeyScopeAdmin, userKeyPlacePerson, ""),
 	userKeyRoute("POST", "/admin/held-undos/{jobId}/let-go", userKeyScopeAdmin, userKeyPlacePerson, "").askedWhereItActs(),
-	userKeyRoute("PUT", "/admin/backups/schedule", userKeyScopeAdmin, userKeyPlacePerson, ""),
+	// Asked only for the password that opens the backups replaced or cleared, as on its own route (updateScheduledBackup).
+	userKeyRoute("PUT", "/admin/backups/schedule", userKeyScopeAdmin, userKeyPlacePerson, "").askedWhereItActs(),
 	userKeyRoute("DELETE", "/admin/backups/schedule/restore", userKeyScopeAdmin, userKeyPlacePerson, "").askedWhereItActs(),
 	userKeyRoute("POST", "/admin/backups/schedule/restore", userKeyScopeAdmin, userKeyPlacePerson, "").askedWhereItActs(),
 	userKeyRoute("POST", "/admin/backups/schedule/restore/undo", userKeyScopeAdmin, userKeyPlacePerson, "").askedWhereItActs(),
@@ -75,6 +79,7 @@ var userKeyWriteRules = []userKeyRule{
 	userKeyRoute("DELETE", "/database-rows/{rowId}/comments/{commentId}", userKeyScopeContent, userKeyPlaceRowParam, "rowId"),
 	userKeyRoute("PATCH", "/database-rows/{rowId}/comments/{commentId}", userKeyScopeContent, userKeyPlaceRowParam, "rowId"),
 	userKeyRoute("PUT", "/database-rows/{rowId}/comments/{commentId}/reactions", userKeyScopeContent, userKeyPlaceRowParam, "rowId"),
+	userKeyRoute("POST", "/database-rows/{rowId}/comments/{commentId}/restore", userKeyScopeContent, userKeyPlaceRowParam, "rowId"),
 	userKeyRoute("PUT", "/database-rows/{rowId}/comments/{commentId}/thread-state", userKeyScopeContent, userKeyPlaceRowParam, "rowId"),
 	userKeyRoute("PUT", "/database-rows/{rowId}/notification-preference", userKeyScopeContent, userKeyPlaceRowParam, "rowId"),
 	userKeyRoute("PUT", "/database-rows/{rowId}/page/archive", userKeyScopeContent, userKeyPlaceRowParam, "rowId"),
@@ -155,6 +160,7 @@ var userKeyWriteRules = []userKeyRule{
 	userKeyRoute("PATCH", "/pages/{pageId}/comments/{commentId}", userKeyScopeContent, userKeyPlacePageParam, "pageId"),
 	userKeyRoute("POST", "/pages/{pageId}/comments/{commentId}/attachments/{fileId}/add-to-page", userKeyScopeContent, userKeyPlacePageParam, "pageId"),
 	userKeyRoute("PUT", "/pages/{pageId}/comments/{commentId}/reactions", userKeyScopeContent, userKeyPlacePageParam, "pageId"),
+	userKeyRoute("POST", "/pages/{pageId}/comments/{commentId}/restore", userKeyScopeContent, userKeyPlacePageParam, "pageId"),
 	userKeyRoute("PUT", "/pages/{pageId}/comments/{commentId}/thread-state", userKeyScopeContent, userKeyPlacePageParam, "pageId"),
 	userKeyRoute("POST", "/pages/{pageId}/data-sources/{dataSourceId}/move", userKeyScopeStructure, userKeyPlacePageParam, "pageId").reaching("databaseId", "pageId").reachingPath("dataSourceId").askedWhereItOpens(),
 	userKeyRoute("POST", "/pages/{pageId}/data-sources/{dataSourceId}/move-back", userKeyScopeStructure, userKeyPlacePageParam, "pageId").reaching("databaseId", "fromDatabaseId").reachingPath("dataSourceId"),
@@ -181,7 +187,7 @@ var userKeyWriteRules = []userKeyRule{
 	userKeyRoute("POST", "/pages/{pageId}/databases/{databaseId}/automations/{automationId}/enabled", userKeyScopeStructure, userKeyPlacePageParam, "pageId"),
 	userKeyRoute("POST", "/pages/{pageId}/databases/{databaseId}/automations/{automationId}/resume", userKeyScopeStructure, userKeyPlacePageParam, "pageId"),
 	userKeyRoute("POST", "/pages/{pageId}/databases/{databaseId}/rows/{rowId}/buttons/{propertyId}/execute", userKeyScopeContent, userKeyPlacePageParam, "pageId").neverApps(),
-	userKeyRoute("POST", "/pages/{pageId}/duplicate", userKeyScopeContent, userKeyPlacePageParam, "pageId").reaching("destinationParentId", "destinationWorkspaceId", "destinationTeamspaceId"),
+	userKeyRoute("POST", "/pages/{pageId}/duplicate", userKeyScopeContent, userKeyPlacePageParam, "pageId").reaching("destinationParentId", "destinationWorkspaceId", "destinationTeamspaceId", "destinationDataSourceId"),
 	userKeyRoute("POST", "/pages/{pageId}/workspace-move", userKeyScopeContent, userKeyPlacePageParam, "pageId").opensToMore().reaching("destinationParentId", "destinationWorkspaceId", "destinationTeamspaceId"),
 	userKeyRoute("PUT", "/pages/{pageId}/favorite", userKeyScopeContent, userKeyPlacePageParam, "pageId"),
 	userKeyRoute("POST", "/pages/{pageId}/history-bookmarks", userKeyScopeContent, userKeyPlacePageParam, "pageId"),
@@ -203,7 +209,7 @@ var userKeyWriteRules = []userKeyRule{
 	userKeyRoute("PUT", "/pages/{pageId}/verification", userKeyScopeContent, userKeyPlacePageParam, "pageId"),
 	userKeyRoute("POST", "/pages/{pageId}/view-links", userKeyScopeRead, userKeyPlacePageParam, "pageId"),
 	// Requests: asking for a page, a guest or a member, and deciding them.
-	userKeyRoute("POST", "/pages/{pageId}/access-requests", userKeyScopeContent, userKeyPlacePageParam, "pageId"),
+	userKeyRoute("POST", "/pages/{pageId}/access-requests", userKeyScopeContent, userKeyPlaceAskedAddress, "pageId"),
 	userKeyRoute("POST", "/pages/{pageId}/guest-requests", userKeyScopeStructure, userKeyPlacePageParam, "pageId").opensToMore(),
 	// A guest invite link, made and turned off as a page is shared: by a key
 	// that shares pages (structure), in the link's workspace, for pages in it;
@@ -255,9 +261,14 @@ var userKeyWriteRules = []userKeyRule{
 	userKeyRoute("POST", "/workspaces/{workspaceId}/file-cleanup", userKeyScopeContent, userKeyPlaceWorkspaceParam, "workspaceId").askedWhereItActs(),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/file-usage-report", userKeyScopeRead, userKeyPlaceWorkspaceParam, "workspaceId"),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/guests/remove", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").askedWhereItActs(),
+	// Who an import named, and what matching them would open, are reads sent as
+	// posts: they change nothing, answer only who may change the workspace's
+	// pages, and show addresses as the members list, itself a read, shows them
+	// (imported_people_mapping_scan.go, people_rule_wait_choices.go). Matching
+	// them, and choosing what waits, changes who opens pages.
+	userKeyRoute("POST", "/workspaces/{workspaceId}/imported-people/openings", userKeyScopeRead, userKeyPlaceWorkspaceParam, "workspaceId"),
+	userKeyRoute("POST", "/workspaces/{workspaceId}/imported-people/scan", userKeyScopeRead, userKeyPlaceWorkspaceParam, "workspaceId"),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/imported-people/apply", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId"),
-	userKeyRoute("POST", "/workspaces/{workspaceId}/imported-people/openings", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId"),
-	userKeyRoute("POST", "/workspaces/{workspaceId}/imported-people/scan", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId"),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/imported-people/waits", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId"),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/left-people/pages", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId"),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/imports", userKeyScopeContent, userKeyPlaceWorkspaceParam, "workspaceId").reaching("parentPageId", "teamspaceId"),
@@ -320,7 +331,7 @@ var userKeyWriteRules = []userKeyRule{
 	userKeyRoute("PUT", "/workspaces/{workspaceId}/sidebar-layout", userKeyScopeStructure, userKeyPlaceWorkspaceParam, "workspaceId"),
 	userKeyRoute("PUT", "/workspaces/{workspaceId}/sidebar-presets", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId"),
 	userKeyRoute("PUT", "/workspaces/{workspaceId}/teamspaces/{teamspaceId}/invite-link", userKeyScopeStructure, userKeyPlaceWorkspaceParam, "workspaceId").opensToMore(),
-	userKeyRoute("POST", "/workspaces/{workspaceId}/teamspace-mutations", userKeyScopeStructure, userKeyPlaceWorkspaceParam, "workspaceId").opensToMore().reaching("teamspaceId", "defaultTeamspaceId", "replacementDefaultTeamspaceId"),
+	userKeyRoute("POST", "/workspaces/{workspaceId}/teamspace-mutations", userKeyScopeStructure, userKeyPlaceWorkspaceParam, "workspaceId").opensToMore().askedWhereItOpens().reaching("teamspaceId", "defaultTeamspaceId", "replacementDefaultTeamspaceId"),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/trash/empty", userKeyScopeContent, userKeyPlaceWorkspaceParam, "workspaceId").askedWhereItActs(),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/webhooks", userKeyScopeStructure, userKeyPlaceWorkspaceParam, "workspaceId"),
 	// A webhook deleted hears nothing more and comes back only with a new secret, as the screen confirms it.
@@ -370,6 +381,9 @@ var userKeyWriteRules = []userKeyRule{
 	// Where the pages a device keeps for offline use stand: each must be in
 	// the key's workspaces.
 	userKeyRoute("POST", "/offline-page-marks", userKeyScopeRead, userKeyPlacePerson, "").neverApps().reaching("pageIds"),
+	// What of the copies a device keeps is closed now: each asked about must
+	// be in the key's workspaces.
+	userKeyRoute("POST", "/closed-copies", userKeyScopeRead, userKeyPlacePerson, "").neverApps().reaching("pageIds", "fileIds"),
 	userKeyRoute("POST", "/url-metadata/pdf", userKeyScopeRead, userKeyPlacePerson, "").neverApps(),
 	// A deadline's notices: each must be in the key's workspaces (user_key_targets.go).
 	userKeyRoute("POST", "/deadline-notices/states", userKeyScopeRead, userKeyPlacePerson, "").reaching("ids"),
@@ -379,9 +393,14 @@ var userKeyWriteRules = []userKeyRule{
 	userKeyRoute("POST", "/workspaces/{workspaceId}/groups", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
 	userKeyRoute("PATCH", "/workspaces/{workspaceId}/groups/{groupId}", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
 	userKeyRoute("DELETE", "/workspaces/{workspaceId}/groups/{groupId}", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons().askedWhereItActs(),
-	userKeyRoute("PUT", "/workspaces/{workspaceId}/invite-link", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
+	// What lets someone in — an invitation's link or token — is read by the
+	// scope that makes it, and never by an app: read alone, it was in the hands
+	// of whoever held a key that may only read, who could let anyone in by it.
+	userKeyRoute("GET PUT", "/workspaces/{workspaceId}/invite-link", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
+	userKeyRoute("GET", "/workspaces/{workspaceId}/invitations", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
+	userKeyRoute("GET", "/workspaces/{workspaceId}/teamspaces/{teamspaceId}/invite-link", userKeyScopeStructure, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/invite-link/rotate", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
-	userKeyRoute("POST", "/workspaces/{workspaceId}/name-invitations", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
+	userKeyRoute("GET POST", "/workspaces/{workspaceId}/name-invitations", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
 	userKeyRoute("DELETE", "/workspaces/{workspaceId}/name-invitations/{invitationId}", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
 	userKeyRoute("PUT", "/workspaces/{workspaceId}/read-log/readers", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/internal-connections", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
@@ -405,6 +424,7 @@ var userKeyWriteRules = []userKeyRule{
 	userKeyRoute("POST DELETE", "/workspaces/{workspaceId}/move-in", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/move-out/check", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/move-out", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons().askedWhereItActs(),
+	userKeyRoute("DELETE", "/workspaces/{workspaceId}/move-out", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/move-out/where", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons().askedWhereItActs(),
 	// Passing an item to someone, as its menu's Send does: a person property
 	// filled, the word left as a comment, a share where they can't open it,
@@ -412,5 +432,6 @@ var userKeyWriteRules = []userKeyRule{
 	userKeyRoute("POST", "/database-rows/{rowId}/send", userKeyScopeContent, userKeyPlaceRowParam, "rowId").reaching("confirmTaskIn"),
 	// A file put in a page's block; a public page copied into a workspace.
 	userKeyRoute("PUT", "/pages/{pageId}/blocks/{blockId}/file-attach", userKeyScopeContent, userKeyPlacePageParam, "pageId").reaching("fileId"),
+	userKeyRoute("DELETE", "/pages/{pageId}/blocks/{blockId}/file-attach", userKeyScopeContent, userKeyPlacePageParam, "pageId"),
 	userKeyRoute("POST", "/public/sites/{slug}/duplicate", userKeyScopeContent, userKeyPlaceBodyWorkspace, "workspaceId"),
 }

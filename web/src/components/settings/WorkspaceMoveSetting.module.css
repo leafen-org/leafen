@@ -1,3 +1,13 @@
+/* Brought back before the person as its rows change, a little off the window's edge (moveKeptInSight.ts). */
+.part {
+  scroll-margin-block: 20px;
+}
+
+/* Holds the keyboard as a button pressed in it goes; not a place of its own to show. */
+.part:focus {
+  outline: none;
+}
+
 /* Sending or receiving a workspace: the code in the app's own field across the
    section, what to do with it directly under it. */
 .row {
@@ -67,6 +77,42 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* What to do before a move, one after another. */
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-inline-start: 20px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* The people a move leaves behind, over the button that starts it and in its question. */
+.unmatched {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-block: 6px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--danger-wash);
+  color: var(--text-default);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.unmatchedTitle {
+  font-weight: 500;
+}
+
+.unmatched ul {
+  margin: 0;
+  padding-inline-start: 18px;
+  overflow-wrap: anywhere;
 }
 
 .error {

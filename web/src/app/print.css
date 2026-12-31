@@ -4,8 +4,7 @@
    page's own column, without the window's frame around it (the sidebar, the
    top bar, a published site's bar and foot, the bands and panels beside the
    page, the floating outline, notices), whoever prints it — a member, or a
-   visitor by a link, whose window has no page area to find the bar in —
-   and in the light theme (lib/theme.ts). It runs on over as many
+   visitor by a link — and in the light theme (lib/theme.ts). It runs on over as many
    sheets as it takes rather than the one screen the window shows. The Mac
    app's File › Print and the browser's print both draw this.
    ============================================================ */

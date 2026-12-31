@@ -36,10 +36,14 @@ func compareOrganizationPersonPlaces(left, right organizationPersonPlace) int {
 // reader of Locale reads them (a language tag; empty reads Unicode's root
 // order), a person without a name by their email where EmailShown — as a
 // list that shows addresses names them — and otherwise ahead of the names,
-// as a list without addresses shows them nameless.
+// as a list without addresses shows them nameless. EmailShown is also
+// whether the words asked find people by their addresses: where others'
+// aren't shown, ReaderID, who is shown their own, is found by it alone
+// (findsByAddress).
 type organizationPeopleOrder struct {
 	Locale     string
 	EmailShown bool
+	ReaderID   string
 }
 
 // organizationPersonLabel is what a person is ordered by: their name, else
@@ -53,8 +57,8 @@ func organizationPersonLabel(person storedOrganizationPerson, emailShown bool) s
 
 // readOrganizationPeopleInNameOrder reads the organization's active people
 // who answer query (everyone when there is none: whose name or a proven
-// address of theirs holds it, organizationPersonHolds), only those among
-// ids when given and without the accounts installed apps act as with
+// address of theirs the reader is shown holds it, organizationPersonHolds),
+// only those among ids when given and without the accounts installed apps act as with
 // peopleOnly, in order (organizationPeopleOrder), each with its place. It reads
 // what orders and finds them only — their account, name, email and role —
 // and fillOrganizationPeople the rest of those a list shows.
@@ -87,7 +91,8 @@ func readOrganizationPeopleInNameOrder(
 		WHERE [[membership]].[[organization]]={:organizationId}
 			AND [[membership]].[[status]]='active'
 			AND ({:query}='' OR instr(lower([[user]].[[name]]), {:query})>0 OR [[user]].[[name]] GLOB {:wide}
-				OR EXISTS (SELECT 1 FROM {{leafen_account_emails}} [[address]] WHERE [[address]].[[user_id]] = [[user]].[[id]] AND ` + provenAccountEmailSQL("[[address]].") + `
+				OR ` + findsByAddressSQL("[[user]].[[id]]", params, order.EmailShown, order.ReaderID) + ` AND EXISTS (SELECT 1 FROM {{leafen_account_emails}} [[address]]
+					WHERE [[address]].[[user_id]] = [[user]].[[id]] AND ` + provenAccountEmailSQL("[[address]].") + `
 					AND (instr(lower([[address]].[[email]]), {:query})>0 OR [[address]].[[email]] GLOB {:wide})))` + among,
 	).Bind(params).Rows()
 	if err != nil {
@@ -112,7 +117,7 @@ func readOrganizationPeopleInNameOrder(
 		return nil, err
 	}
 	if typed != "" {
-		if rows, err = organizationPeopleHolding(app, rows, query); err != nil {
+		if rows, err = organizationPeopleHolding(app, rows, query, order); err != nil {
 			return nil, err
 		}
 	}
@@ -164,15 +169,15 @@ func fillOrganizationPeople(app core.App, people []storedOrganizationPerson) err
 }
 
 // organizationPeopleHolding keeps, of the people read for a query, those who
-// answer it: whose name holds it, or else a proven address of theirs, read
-// in one go for those whose name doesn't.
-func organizationPeopleHolding(app core.App, rows []storedOrganizationPerson, query string) ([]storedOrganizationPerson, error) {
+// answer it: whose name holds it, or else a proven address of theirs the
+// reader is shown, read in one go for those whose name doesn't.
+func organizationPeopleHolding(app core.App, rows []storedOrganizationPerson, query string, order organizationPeopleOrder) ([]storedOrganizationPerson, error) {
 	kept := make([]storedOrganizationPerson, 0, len(rows))
 	rest := []string{}
 	for _, row := range rows {
 		if personNameHolds(row.DisplayName, query) {
 			kept = append(kept, row)
-		} else {
+		} else if findsByAddress(order.EmailShown, order.ReaderID, row.UserID) {
 			rest = append(rest, row.UserID)
 		}
 	}

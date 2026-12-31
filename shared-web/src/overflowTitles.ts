@@ -1,6 +1,6 @@
 // Text cut off with an ellipsis shows all of itself in a tooltip on hover, on
-// every service's screens (2026-10-16: two servers' addresses cut alike in the
-// switcher, an app's action name cut in a page's menu, with no way to read
+// every service's screens, and so does an empty box's hint longer than the box
+// (2026-10-16: two servers' addresses cut alike in the switcher, an app's action name cut in a page's menu, with no way to read
 // them; what @here does cut in most languages): browsers show none for an
 // ellipsis. An element that names itself with its own title
 // keeps it; one whose text fits again loses the tooltip it was given. Text an
@@ -56,14 +56,45 @@ function cut(element: HTMLElement) {
   return style.webkitLineClamp !== "none" && style.webkitLineClamp !== "" && element.scrollHeight > element.clientHeight + 1;
 }
 
+/** How wide what an empty box says of itself ("Find by name or email") is, as the box draws it: no width of it is the
+ * box's own to the browser, so the words are drawn out of sight and measured (a canvas gave a dozen pixels more or less
+ * for the same words). */
+function hintWidth(box: HTMLInputElement): number {
+  const { font, letterSpacing } = getComputedStyle(box), words = document.createElement("span");
+  words.textContent = box.placeholder;
+  Object.assign(words.style, { position: "fixed", visibility: "hidden", whiteSpace: "pre", font, letterSpacing });
+  document.body.append(words);
+  const { width } = words.getBoundingClientRect();
+  words.remove();
+  return width;
+}
+
+/** Tells the styles of a box, or of what holds it, how wide what it says of itself is (--said), for one drawn as wide as
+ * that; again once its typeface is here. */
+export function sayHintWidth(box: HTMLInputElement, holder: HTMLElement = box) {
+  const say = () => holder.style.setProperty("--said", `${Math.ceil(hintWidth(box))}px`);
+  say();
+  void document.fonts?.ready.then(say);
+}
+
+/** What an empty box says of itself where the box is narrower than that, as it is in some languages. */
+function cutHint(element: HTMLElement): string {
+  if (!(element instanceof HTMLInputElement) || !element.placeholder || element.value) return "";
+  // From the outer width: whether a box's clientWidth counts its padding isn't alike in every browser.
+  const style = getComputedStyle(element), around = [style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth];
+  const room = element.offsetWidth - around.reduce((sum, side) => sum + parseFloat(side), 0);
+  return hintWidth(element) > room + 1 ? element.placeholder : "";
+}
+
 /** Whether an editor draws the element: inside editable text, or a read-only editor's. */
 function editorDrawn(element: HTMLElement) {
   const owner = element.closest<HTMLElement>("[contenteditable]");
   return Boolean(owner && (owner.isContentEditable || owner.classList.contains("ProseMirror")));
 }
 
-/** What an element says, on one line. */
-const wordsOf = (element: HTMLElement) => element.textContent?.replace(/\s+/gu, " ").trim() ?? "";
+/** What an element says and doesn't show whole, on one line; null where nothing is cut. */
+const cutWords = (element: HTMLElement): string | null =>
+  cutHint(element) || (cut(element) ? element.textContent?.replace(/\s+/gu, " ").trim() ?? "" : null);
 
 /** The text cut off where the pointer rests, with the element that cuts it, for a screen whose tips are its own to draw:
  * it asks as the tip is to come, not as the pointer does. Null where nothing is cut, or its words have a tip already. */
@@ -71,7 +102,8 @@ export function cutTextAt(target: HTMLElement): { element: HTMLElement; text: st
   if (editorDrawn(target) || target.closest(ownTipped)) return null;
   let element: HTMLElement | null = target;
   for (let depth = 0; element && depth < DEPTH; depth += 1, element = element.parentElement) {
-    if (cut(element)) return wordsOf(element) ? { element, text: wordsOf(element) } : null;
+    const text = cutWords(element);
+    if (text !== null) return text ? { element, text } : null;
   }
   return null;
 }
@@ -89,11 +121,11 @@ function showWhole(target: HTMLElement) {
   for (let depth = 0; element && depth < DEPTH; depth += 1, element = element.parentElement) {
     const given = element.hasAttribute(GIVEN);
     if (element.hasAttribute("title") && !given) return;
-    if (!cut(element)) {
+    const text = cutWords(element);
+    if (text === null) {
       if (given) { element.removeAttribute("title"); element.removeAttribute(GIVEN); }
       continue;
     }
-    const text = wordsOf(element);
     if (text && element.getAttribute("title") !== text) {
       element.setAttribute("title", text);
       element.setAttribute(GIVEN, "");

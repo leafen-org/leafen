@@ -29,6 +29,10 @@
   "uploadingFile": "Lähetetään {{fileName}}",
   "uploadPreparing": "Valmistellaan",
   "uploadUploading": "Lähetetään",
+  "uploadWhenConnected": "Lähetetään, kun yhteys palaa",
+  "uploadLostIfClosed": "Lähetetään, kun yhteys palaa. Jos suljet tämän ennen sitä, tiedosto menetetään.",
+  "showsWhenConnected": "Näkyy, kun olet taas verkossa",
+  "opensWhenConnected": "Avautuu, kun olet taas verkossa",
   "viewDataSource": "Avaa tietolähde",
   "block": {
     "aria": "Lohko: {{type}}",
@@ -390,13 +394,48 @@
     "editedPages_one": "{{count}} sivu muokattu.",
     "editedPages_other": "{{count}} sivua muokattu.",
     "ran": "Painikkeen automaatio suoritettiin.",
+    "leftReadOnly_one": "{{count}} sivu, jota et voi muokata, jätettiin ennalleen.",
+    "leftReadOnly_other": "{{count}} sivua, joita et voi muokata, jätettiin ennalleen.",
+    "leftGuest_one": "Vieraat eivät voi arkistoida sivuja, joten {{count}} sivu jätettiin ennalleen.",
+    "leftGuest_other": "Vieraat eivät voi arkistoida sivuja, joten {{count}} sivua jätettiin ennalleen.",
     "open": "Avaa",
     "failed": "Painikkeen suorittaminen epäonnistui.",
     "refused": "Tässä painikkeessa on toiminto, jota ei voi suorittaa. Tarkista painikkeen asetukset.",
+    "rulesAgain": "Tätä painiketta ei suoritettu: sen suodattimen käyttämän ominaisuuden tyyppi on muuttunut. Valitse suodatin uudelleen kohdassa Muokkaa painiketta.",
     "targetMissing": "Tietokanta tai sivu, johon tämän painikkeen toiminto viittaa, ei ole täällä. Valitse se uudelleen painikkeen asetuksista.",
+    "notAllowedPage": "Sinulla ei ole oikeutta suorittaa tätä painiketta. Pyydä tämän sivun muokkausoikeutta siltä, joka jakoi sivun.",
+    "notAllowedDatabase": "Sinulla ei ole oikeutta suorittaa tätä painiketta. Pyydä kohteen ”{{name}}” muokkausoikeutta siltä, joka jakoi sivun.",
+    "notAllowedUntitled": "Sinulla ei ole oikeutta suorittaa tätä painiketta. Pyydä painikkeen käyttämän tietokannan muokkausoikeutta siltä, joka jakoi sivun.",
+    "notAllowedMissing": "Tätä painiketta ei voi suorittaa: sen käyttämää tietokantaa tai sivua ei ole, tai et voi avata sitä. Kerro asiasta jollekulle, joka muokkaa tätä sivua.",
+    "notAllowedTrash": "Roskakorissa olevan sivun painiketta ei voi suorittaa. Palauta sivu ensin.",
+    "notAllowedApp": "Et kuulu niihin, jotka voivat käyttää tämän painikkeen suorittamaa lisäosaa. Kysy ylläpitäjältä.",
+    "notAllowedAction": "Tämän painikkeen suorittamaa lisäosan toimintoa ei voi nyt suorittaa painikkeesta. Kerro asiasta jollekulle, joka muokkaa tätä sivua.",
+    "notAllowedPages": "Mitään ei muutettu: et voi muokata yhtäkään sivua, jota tämä painike muokkaa. Pyydä muokkausoikeutta siltä, joka jakoi sivut.",
     "propertyClosed": "Tämä painike käyttää ominaisuutta, jota et voi nähdä tai muuttaa, joten sitä ei suoritettu. Pyydä henkilöä, jolla on tietokantaan täydet käyttöoikeudet, avaamaan ominaisuus sinulle.",
     "icon": "Painikkeen kuvake",
-    "undoFailed": "Lisätyt lohkot ovat muuttuneet. Niitä ei voitu poistaa kumoamalla."
+    "undoRefused": "Painikkeen tekemää ei voi kumota: sen lisäämää lohkoa on muutettu sen jälkeen, tai mukana on sivu, jota et voi nyt muuttaa.",
+    "undoUnreached": "Painikkeen tekemää ei voitu kumota. Yritä hetken kuluttua uudelleen.",
+    "redoRefused": "Painikkeen tekemää ei voi tehdä uudelleen: mukana on sivu, jota et voi nyt muuttaa.",
+    "redoUnreached": "Painikkeen tekemää ei voitu tehdä uudelleen. Yritä hetken kuluttua uudelleen.",
+    "unsent": {
+      "atStep": "Vaihe {{steps}}: {{why}}",
+      "mailOff": "Tämä palvelin ei lähetä vielä sähköpostia, joten sähköpostia ei lähtenyt. Ylläpitäjä määrittää palvelimen sähköpostin kohdassa Palvelimen ylläpito → Sähköpostin toimitus.",
+      "mailSettings": "Avaa sähköpostiasetukset",
+      "mailFailed": "Sähköpostipalvelin ei vastannut tai ei ottanut sähköpostia vastaan, joten sitä ei lähetetty.",
+      "mailOften": "Painike, jota vieraat painavat, lähettää enintään 10 sähköpostia minuutissa, joten tätä ei lähetetty. Paina sitä uudelleen minuutin kuluttua.",
+      "mailUncertain": "Yhteys katkesi, kun sähköpostia oltiin lähettämässä, joten se on saattanut lähteä tai olla lähtemättä. Sitä ei lähetetä uudelleen.",
+      "webhookOff": "Tämän työtilan asetukset eivät salli webhook-toimintoja automaatioissa, joten webhookia ei lähetetty.",
+      "webhookAddress": "Webhookin osoitetta ei löydy, joten webhookia ei lähetetty.",
+      "webhookUnreachable": "Webhookin osoitteeseen ei saatu yhteyttä.",
+      "webhookTimeout": "Webhookin osoite ei vastannut ajoissa.",
+      "webhookRefused": "Webhookin osoite ei ottanut sitä vastaan (vastasi {{status}}).",
+      "webhookFailed": "Webhookia ei voitu lähettää.",
+      "slackOff": "Tämän vaiheen käyttämää Slack-yhteyttä ei ole tällä palvelimella, joten viestiä ei lähetetty.",
+      "slackFailed": "Slack ei ottanut viestiä vastaan.",
+      "outsideOff": "Tämän palvelimen ulkoiset yhteydet ovat poissa käytöstä, joten mitään ei lähetetty. Ylläpitäjä voi ottaa ne käyttöön kohdassa Palvelimen ylläpito → Yhteys ulkopuolelta.",
+      "failed": "Sitä ei voitu lähettää.",
+      "retrying": "Leafen yrittää lähettää sitä vielä hetken."
+    }
   },
   "database": {
     "fullPagePlacement": "koko sivun",
@@ -409,6 +448,7 @@
     "duplicating": "Monistetaan…",
     "duplicateFailed": "Lohkojen monistaminen epäonnistui",
     "cutPutBack": "Se, mitä ei voitu liittää, on taas paikassa, josta se leikattiin",
+    "pagesLeftLinks": "Sivut, joita ei voitu kopioida, jäävät linkeiksi alkuperäisiin sivuihin",
     "cutInTrash": "Se, mitä ei voitu liittää, on roskakorissa. Voit palauttaa sen sieltä",
     "turnFailed": "Tietokannan muuttaminen epäonnistui",
     "copying": "Ladataan…"
@@ -547,6 +587,7 @@
     "namedEmbed": "Upota {{name}}",
     "options": "Liitetyn linkin vaihtoehdot",
     "pasteAs": "Liitä muodossa",
+    "preview": "Esikatselu",
     "url": "URL-osoite"
   },
   "pastedBlocks": {
@@ -644,6 +685,8 @@
     "loading": "Ladataan HTML:ää…",
     "off": "Tämä organisaatio on poistanut käyttäjän HTML:n käytöstä.",
     "failed": "HTML:n lataaminen epäonnistui",
+    "stopped": "Tässä tiedostossa oleva skripti pysähtyi virheeseen.",
+    "stoppedSaying": "Tässä tiedostossa oleva skripti pysähtyi virheeseen: {{error}}",
     "more": "Muut toiminnot",
     "phoneTitle": "HTML",
     "phoneChoose": "Valitse tiedosto"
@@ -662,6 +705,7 @@
   },
   "blockEmpty": {
     "missing": "”{{name}}” ei tullut tuonnin mukana – lisää se tähän",
+    "coming": "Lähetetään ”{{name}}”",
     "upload": "Lähetä",
     "link": "Linkki",
     "chooseFile": "Valitse tiedosto",
@@ -721,5 +765,11 @@
       "codepen": "Käytä julkisen CodePenin linkkiä",
       "replit": "Käytä linkkiä Replit-projektiin"
     }
+  },
+  "innerBlocks": {
+    "openInside_one": "Avaa {{count}} sisäinen lohko",
+    "openInside_other": "Avaa {{count}} sisäistä lohkoa",
+    "inside": "Sisäiset lohkot",
+    "openCopy": "Avaa synkronoidun lohkon sisältö"
   }
 }

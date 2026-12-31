@@ -323,10 +323,10 @@
   border-radius: 13px;
   background: var(--bg-app);
 }
-.column .reactionEntry:not(:hover, :focus-within, [data-picking], [data-open]) {
+.column .reactionEntry:not([data-picking], [data-open]) {
   --reaction-entry-tools: hidden;
 }
-/* Open, its words pressed, it steps toward the text as an open card does. */
+/* Open, its chip or its words pressed, it steps toward the text as an open card does. */
 .column .reactionEntry[data-open] {
   inset-inline-start: -20px;
   z-index: 2;

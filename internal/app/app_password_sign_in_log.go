@@ -35,17 +35,13 @@ import (
 // fifteen minutes from one place and name it waits and isn't checked. The
 // name is the sender's to make up, a new one for every try, and no one has
 // logged in yet, so the log also takes only so many lines from one place,
-// whatever the names (appPasswordRefusalWritten); the tries past them are
-// counted and refused all the same. It goes under the account the
+// whatever the names (signInLogTakes); the tries past them are counted and
+// refused all the same. It goes under the account the
 // name given is — an address of theirs, or the password's ID for an account
 // with none — as a wrong password at Leafen's sign-in does, and under no one
 // where it names none.
 
 const (
-	// appPasswordRefusalsWritten is how many wrong app passwords from one
-	// place the log takes in appPasswordFailureWindow.
-	appPasswordRefusalsWritten = 10 * appPasswordFailuresPermitted
-
 	// appPasswordSignInRepeat is how long the same sign-in, or the same
 	// refusal, isn't written again after its line.
 	appPasswordSignInRepeat       = 15 * time.Minute
@@ -122,7 +118,7 @@ func appPasswordRefused(app core.App, request *http.Request, misses, username st
 	if first, _ := appPasswordRefusalsLately.admit(same, now); !first {
 		return
 	}
-	if !appPasswordRefusalWritten(app, request, now) {
+	if !signInLogTakes(app, request, now) {
 		appPasswordRefusalsLately.forget(same)
 		return
 	}
@@ -152,42 +148,6 @@ var appPasswordRefusalsLately = newRequestWindowLimiter(1, appPasswordSignInRepe
 func appPasswordRefusalSame(misses, program string, door appPasswordDoor) string {
 	digest := sha256.Sum256([]byte(strings.Join([]string{misses, program, door.Service, door.InstallID}, appPasswordSignInPairSplitter)))
 	return string(digest[:])
-}
-
-// The lines of wrong app passwords written from one place — an address, an
-// IPv6 one by its /64, as the request limits count one — and, behind a
-// hidden address (requestAddressHidden) or past a container's gateway or a
-// loopback (requestLimitShare), from all the people there; and
-// the places whose lines past the count the server's log was told of.
-var (
-	appPasswordRefusalLines       = newRequestWindowLimiter(appPasswordRefusalsWritten, appPasswordFailureWindow)
-	appPasswordRefusalLinesHidden = newRequestWindowLimiter(appPasswordRefusalsWritten*requestLimitHiddenShare, appPasswordFailureWindow)
-	appPasswordRefusalsUnwritten  = newRequestWindowLimiter(1, appPasswordFailureWindow)
-)
-
-// appPasswordRefusalWritten is whether the sign-in log takes another wrong
-// app password from where a request comes from. The first one it doesn't take
-// is told to the server's log, once a window.
-func appPasswordRefusalWritten(app core.App, request *http.Request, now time.Time) bool {
-	lines, address, share := appPasswordRefusalLines, requestLimitAddress(requestClientAddress(request)), requestLimitShare(request)
-	if requestAddressHidden(request) {
-		lines, share = appPasswordRefusalLinesHidden, ""
-	}
-	written, _ := lines.admit(address, now)
-	// Past a container's gateway or a loopback, with all the people named there too.
-	if written && share != "" {
-		if written, _ = appPasswordRefusalLinesHidden.admit(share, now); !written {
-			lines.refund(address)
-			lines, address = appPasswordRefusalLinesHidden, share
-		}
-	}
-	if !written {
-		if first, _ := appPasswordRefusalsUnwritten.admit(address, now); first {
-			app.Logger().Warn("leafen: more wrong app passwords from one address than the sign-in log takes; the rest are refused without a line each",
-				"address", address, "lines", lines.limit, "window", appPasswordFailureWindow.String())
-		}
-	}
-	return written
 }
 
 // appPasswordNamedAccount is the account a wrong app password's name gives:

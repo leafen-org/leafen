@@ -18,11 +18,12 @@
     "legalHoldError": "Faol huquqiy saqlash bu sahifani himoya qiladi, shuning uchun uni o‘chirib bo‘lmaydi. Saqlash bekor qilingach, uni o‘chirish mumkin bo‘ladi.",
     "legalHoldErrorDatabase": "Faol huquqiy saqlash bu ma’lumotlar bazasini himoya qiladi, shuning uchun uni o‘chirib bo‘lmaydi. Saqlash olib tashlangach, uni o‘chirish mumkin bo‘ladi.",
     "deletePage": "Bu sahifa butunlay o‘chirilsinmi?",
+    "deletePageDetail": "Sahifa 30 kun saqlanadi, so‘ng uzil-kesil yo‘qoladi. Ungacha uning fayllari xotirada joy egallab turaveradi. Sahifani Sozlamalar → Xavfsizlik → Ma’lumotlarni saqlash bo‘limida tiklashingiz yoki darhol o‘chirishingiz mumkin.",
     "restoreToPrivate": "Bu sahifani tiklaysizmi?",
     "restoreToPrivateDetail": "Uning yuqori sahifasi o‘chirilgan, shuning uchun sahifa shaxsiy sahifalaringizga o‘tadi va eski ruxsatlari olib tashlanadi."
   },
   "toast": {
-    "deletedForever": "Butunlay o‘chirildi",
+    "deletedForever": "Butunlay o‘chirildi. Sahifa 30 kun saqlanadi, so‘ng uzil-kesil yo‘qoladi.",
     "couldntDelete": "Sahifani o‘chirib bo‘lmadi",
     "couldntRestore": "Sahifani tiklab bo‘lmadi",
     "deletingAlready": "Bu sahifa allaqachon butunlay o‘chirilmoqda. Tugagach, Savatdan yo‘qoladi.",
@@ -71,5 +72,6 @@
     "removeChoice": "{{name}}ni olib tashlash"
   },
   "deleteForeverNotAllowed": "Bu sahifani butunlay o‘chirish uchun sizda bo‘lmagan ruxsat talab qilinadi.",
-  "restoreNotAllowed": "Bu sahifani tiklash uchun tahrirlash huquqi kerak. Tahrirlay oladigan kimsadan uni tiklashni so‘rang."
+  "restoreNotAllowed": "Bu sahifani tiklash uchun tahrirlash huquqi kerak. Tahrirlay oladigan kimsadan uni tiklashni so‘rang.",
+  "restorePlaceNotAllowed": "Bu sahifani tiklash uchun uning jamoa maydonini tahrirlash ruxsati kerak. Sahifani tiklashni jamoa maydonini tahrirlay oladigan kishidan so‘rang."
 }

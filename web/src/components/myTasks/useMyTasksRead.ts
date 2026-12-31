@@ -8,6 +8,7 @@ import { isServerUnreachable, retryWhenServerMayAnswer, triesInRow } from "@/lib
 import type { Session } from "@/types";
 import { tasksWithKept } from "./myTasksKept";
 import { readMyTaskViewsAhead } from "./myTaskViewsKept";
+import { useTaskChangesHeard, type TasksReadEnd } from "./useTaskChangesHeard";
 
 /**
  * The sources "내 작업" reads its tasks from, wherever it shows — its page,
@@ -36,7 +37,9 @@ const lastRead = new Map<string, Read>();
  * came back before the server had it). A server out of reach leaves the tasks
  * in view, and they are read again when it may answer; with none in view the
  * page says they couldn't be read, and with `keepOffline` (Home) those last
- * read in this visit show, or that they aren't available offline.
+ * read in this visit show, or that they aren't available offline. What
+ * changes in its databases elsewhere is read too (useTaskChangesHeard), the
+ * list in view staying where that read is refused.
  */
 export function useMyTasksRead(session: Session | undefined, workspaceId: string | undefined, { keepOffline = false } = {}) {
   const key = session && workspaceId ? `${session.user.id}\u0000${workspaceId}` : "";
@@ -46,13 +49,19 @@ export function useMyTasksRead(session: Session | undefined, workspaceId: string
   const [failed, setFailed] = useState(false);
   const [offline, setOffline] = useState(false);
   const [attempt, setAttempt] = useState(0), [tries] = useState(triesInRow);
+  const [readEnd, setReadEnd] = useState<TasksReadEnd | null>(null);
+  // The attempt a change heard from elsewhere asked for, no one here waiting on it.
+  const heardAttempt = useRef(-1);
+  const reading = useRef<AbortController | null>(null);
   const tasksInView = useRef(false);
   tasksInView.current = tasks !== null;
   // Each task made here or brought back, whether the server has it yet (taskMade).
   const madeHere = useRef(new Map<string, { made: boolean }>());
   useEffect(() => {
     if (!session || !workspaceId) return undefined;
-    const controller = new AbortController();
+    const controller = new AbortController(), began = performance.now();
+    const ended = () => setReadEnd({ attempt, at: performance.now(), took: performance.now() - began });
+    reading.current = controller;
     let stopRetry: (() => void) | undefined;
     // This read tells of the tasks the server had made as it began; those made here since stay if it misses them.
     const before = new Map([...madeHere.current].map(([rowId, task]) => [rowId, { ...task }]));
@@ -71,9 +80,11 @@ export function useMyTasksRead(session: Session | undefined, workspaceId: string
       }, () => undefined) });
     Promise.all([sourcesRead, tasksRead]).then(async ([nextSources, read]) =>
       [nextSources, await tasksWithKept(session, read, nextSources.sources)] as const).then(([nextSources, all]) => {
+      if (controller.signal.aborted) return;
       whole = true;
       setSources(nextSources);
       setOffline(false);
+      ended();
       // What this device keeps for a source's page went after the read began — a task's values kept across a reload
       // (rowValuesKept.ts) among them: the tasks are read again once it went (keptSentFor).
       for (const pageId of new Set(nextSources.sources.map((source) => source.pageId))) {
@@ -93,7 +104,8 @@ export function useMyTasksRead(session: Session | undefined, workspaceId: string
       const away = isServerUnreachable(error);
       // The tasks in view stay while the server is out of reach: a change made here then reads them again, and the list,
       // with its ⌘Z, gave way to "couldn't be read" at that change.
-      if (!away || (!keepOffline && !tasksInView.current)) setFailed(true);
+      if (!away) ended();
+      if (away ? !keepOffline && !tasksInView.current : !tasksInView.current || heardAttempt.current !== attempt) setFailed(true);
       if (!away) return;
       setOffline(true);
       stopRetry = retryWhenServerMayAnswer(() => setAttempt((value) => value + 1), tries);
@@ -103,7 +115,12 @@ export function useMyTasksRead(session: Session | undefined, workspaceId: string
       stopRetry?.();
     };
   }, [attempt, keepOffline, session, tries, workspaceId]);
-  const reload = useCallback(() => setAttempt((value) => value + 1), []);
+  // Asked here, as after a change made here: a read under way may have begun before it, and shows no more.
+  const reload = useCallback(() => {
+    reading.current?.abort();
+    setAttempt((value) => value + 1);
+  }, []);
+  useTaskChangesHeard(sources, readEnd, attempt, useCallback(() => setAttempt((value) => heardAttempt.current = value + 1), []));
   // A task written in beside the list has its lined document at once, and its empty one again once emptied.
   useEffect(() => followRowContent((rowId, hasContent) => setTasks((current) =>
     current?.some((task) => task.rowId === rowId && task.hasContent !== hasContent)

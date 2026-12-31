@@ -13,7 +13,7 @@ import { BLOCK_HANDLE_BACKGROUND_COLORS, BLOCK_HANDLE_COLORS } from "./blockHand
 import { blockMenuActionSearchNames, blockMenuColorSearchNames, blockMenuEnglishColorName, blockMenuFound, blockMenuGroupsBestFirst, blockTurnChoiceSearchNames } from "./blockMenuSearch";
 import { backgroundListWords, recentColorListWords, recentColorWord } from "./blockSearchWords";
 import { storedEditorColor } from "./colorMemory";
-import { BlockColorSwatch, type BlockListFormat, type BlockSubmenu, turnChoiceChosen, turnChoiceMark } from "./BlockMenuSubmenu";
+import { blockColorMarked, BlockColorSwatch, type BlockListFormat, type BlockSubmenu, turnChoiceChosen, turnChoiceMark } from "./BlockMenuSubmenu";
 import type { BlockMenuShape } from "./blockMenuShape";
 import { blockTurnChoiceLabel } from "./blockItemLabels";
 import type { BlockTurnChoice } from "./blockTurnInto";
@@ -87,6 +87,8 @@ export type BlockActionMenuProps = {
   onMove: () => void;
   /** "옮기기" dimmed for want of the page's full access, with its reason beside it (useBlockMoveTip). */
   moveTip?: DimmedRowTip;
+  /** The delete dimmed for a page among the blocks that the person can't edit, with its reason (pagesKeptHere.ts). */
+  deleteTip?: DimmedRowTip;
   // A synced block offers a copy; a copy offers to unsync.
   onSyncedBlock?: () => void;
   syncedBlock?: "copy" | "unsync";
@@ -158,7 +160,7 @@ export const blockMenuKeys = shortcutMenuHint;
  * whatever order they are made in here (blockMenuInOrder).
  */
 export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockActionMenuState): BlockMenuAction[] {
-  const { activeType, captionVisible, direction, image, emptyImage, file, database, listFormat, readOnly, onColor, onComment, onSuggest, onPresent,
+  const { activeColor, activeType, captionVisible, direction, image, emptyImage, file, database, listFormat, readOnly, onColor, onComment, onSuggest, onPresent,
     onCopyLink, onCopyLinks, onDelete, onDuplicate, onDuplicateWithoutContent, onInsertBelow, onMove, onSyncedBlock, syncedBlock, onUnsyncAll,
     toggleCaption, turnInto, onTurnDatabase, onTurnTableDatabase, code, onEditIcon, clickEffect, bookmark, openPage, table, onSuggestRemoval, several } = props;
   const { t, panel, setPanel, query, many, shape, turnChoices, fileMore, kindHead, sheet, touch, leftovers, turnDatabase } = menu;
@@ -259,7 +261,7 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
       colorTitle(color.endsWith("_background") ? "background" : "text", color)), recentColorListWords(t("blockHandle:colorMenu.recent")));
     groups.push({ best: last.best, list: () => { for (const color of last.items) {
       const title = colorTitle(color.endsWith("_background") ? "background" : "text", color);
-      const action = add(`recent:${color}`, title, () => onColor(color), { className: styles.colorItem, "data-block-color-recent": true }, keysFor("blockColor"));
+      const action = add(`recent:${color}`, title, () => onColor(color), { className: styles.colorItem, "data-block-color-recent": true, role: "menuitemradio", "aria-checked": activeColor === color }, keysFor("blockColor"));
       action.before = searchLabel(t("blockHandle:colorMenu.recent"));
       action.content = labelProps => <><BlockColorSwatch color={color} /><span {...labelProps}>{title}</span></>;
     } } });
@@ -269,11 +271,14 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
         color => blockMenuColorSearchNames(color, [colorTitle(group, color), colorName(color), t(`editor:colors.${color}`, { defaultValue: "" }), blockMenuEnglishColorName(color)]),
         group === "text" ? [t("blockHandle:colorMenu.textColor"), "Text color"] : backgroundListWords(t("blockHandle:colorMenu.backgroundColor")));
       groups.push({ best: colors.best, list: () => { for (const [index, color] of colors.items.entries()) {
-        const title = colorTitle(group, color), chosen = color === "default_background" ? "default" : color;
-        const action = add(`${group}:${chosen}`, title, () => onColor(chosen), { className: styles.colorItem, "data-block-color-choice": chosen,
-          "data-block-color-group": color === "default_background" ? "background" : undefined });
+        const title = colorTitle(group, color), choice = color === "default_background" ? "default" : color;
+        const action = add(`${group}:${choice}`, title, () => onColor(choice), { className: styles.colorItem, "data-block-color-choice": choice,
+          "data-block-color-group": color === "default_background" ? "background" : undefined, role: "menuitemradio", "aria-checked": activeColor === color });
         if (index === 0) action.before = searchLabel(t(group === "text" ? "blockHandle:colorMenu.textColor" : "blockHandle:colorMenu.backgroundColor"));
-        action.content = labelProps => <><BlockColorSwatch color={color} /><span {...labelProps}>{title}</span></>;
+        // The block's own color is ticked and ringed, as in the color submenu.
+        const chosen = blockColorMarked(activeColor, color);
+        action.content = labelProps => <><BlockColorSwatch color={color} chosen={chosen} /><span {...labelProps}>{title}</span>
+          {chosen ? <CheckIcon className={styles.colorCheck} size="small" aria-hidden="true" /> : null}</>;
       } } });
     }
     // A button's "효과 클릭" choices under its name, its own checked ("confetti" finds 컨페티, "click effect" both).
@@ -321,7 +326,7 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
         { id: "duplicate", title: t("blockHandle:menu.duplicate"), en: "duplicate", run: onDuplicate, hint: keysFor("duplicateBlock") },
         // Dimmed, it isn't found, as a database's dimmed rows aren't.
         ...(props.moveTip ? [] : [{ id: "move" as const, title: t("blockHandle:menu.moveTo"), en: "move to", run: onMove, hint: keysFor("moveBlock") }]),
-        { id: "delete", title: deleteTitle, en: deleteEnglish, run: onDelete, hint: deleteHint }] satisfies BlockMenuFoundRow[]),
+        ...(props.deleteTip ? [] : [{ id: "delete" as const, title: deleteTitle, en: deleteEnglish, run: onDelete, hint: deleteHint }])] satisfies BlockMenuFoundRow[]),
       onComment && !many && !database && shape.comment ? { id: "comment", title: t("blockHandle:menu.comment"), en: "comment", run: onComment, hint: keysFor("addComment") } : null,
       onSuggest && !database && shape.suggest ? { id: "suggest", title: t("blockHandle:menu.suggestEdits"), en: "suggest edits", run: onSuggest, hint: keysFor("suggestEdits") } : null,
       onPresent && !many ? { id: "present", title: t("blockHandle:menu.presentHere"), en: "present from here", run: onPresent, hint: keysFor("presentPage") } : null,
@@ -476,6 +481,7 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
     add("confirm-inline", t("blockHandle:turnInline.confirm"), onTurnDatabase.run, { "data-turn-inline-confirm-action": true });
   }
   // "옮기기", whichever block's menu holds it, says beside it why it is dimmed (useBlockMoveTip; BlockActionMenu dims it).
-  if (props.moveTip) for (const action of actions) if (action.id === "move") action.attributes = { ...action.attributes, ...props.moveTip };
+  const tips: Partial<Record<BlockMenuRowName, DimmedRowTip>> = { move: props.moveTip, delete: props.deleteTip };
+  for (const action of actions) if (tips[action.id]) action.attributes = { ...action.attributes, ...tips[action.id] };
   return head ? blockMenuInOrder(actions, head) : actions;
 }

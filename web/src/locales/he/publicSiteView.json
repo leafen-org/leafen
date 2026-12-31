@@ -23,6 +23,8 @@
   "duplicating": "משכפל…",
   "duplicateFailed": "לא ניתן היה לשכפל את הדף",
   "duplicateBusy": "מישהו משכפל את הדף הזה כרגע. אפשר לנסות שוב עוד מעט.",
+  "take": "לקיחת עותק",
+  "takeElsewhere": "לשרת Leafen אחר",
   "sharePanelTitle": "שיתוף האתר",
   "copyUrl": "העתקת כתובת URL",
   "siteAddress": "כתובת האתר",

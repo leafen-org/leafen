@@ -39,6 +39,16 @@ type notionImportViewConverter struct {
 	subitemsMade   []databaseSubitemPair
 	subitemsBefore *databaseSubitemPair
 	subitemsUntold bool
+	// subitemsByPair is sub-items taken as on by their relation alone, and
+	// subitemsNotSaid the view, by its source's ID, that says nothing tells
+	// whether they are (notion_import_subitems_unsaid.go).
+	subitemsByPair  bool
+	subitemsNotSaid string
+	// subitemsRead is a reading of the source's own settings that has the
+	// data source: the pair is its word, or none for sub-items off.
+	subitemsRead bool
+	// subitemsOff is a bundle's word that they are off (notion_bundle_subitems.go).
+	subitemsOff    bool
 	subitemsShown  bool
 	subitemsUnread *notionImportViewConverter
 	// subitemsNest is a data source whose sub-items this import turns on, or
@@ -53,6 +63,9 @@ type notionImportViewConverter struct {
 	subitemsArranged func(notionImportSubitemFamily, []string) (bool, error)
 	subitemsFormer   func(rowID string) (bool, error)
 	subitemsPlaced   bool
+	// ordersLater is a bundle's, whose views take the order of their rows,
+	// sub-items too, once they are made (notion_bundle_row_orders.go).
+	ordersLater bool
 	// before is the conversion it converts as before of, to tell what an
 	// earlier one brought short (asOf, notion_import_corrections.go); 0 as
 	// this Leafen does.
@@ -69,6 +82,10 @@ func (converter *notionImportViewConverter) asOf(conversion int) *notionImportVi
 		if earlier.subitemsBefore != nil {
 			earlier.subitemsMade = []databaseSubitemPair{*earlier.subitemsBefore}
 		}
+	}
+	if earlier.lacks(3) {
+		earlier.subitemsNotSaid = ""
+		earlier.subitemsNest, earlier.subitemsShown = earlier.subitemsNest && !earlier.subitemsByPair, earlier.subitemsShown && !earlier.subitemsByPair
 	}
 	return &earlier
 }
@@ -184,6 +201,9 @@ func (converter *notionImportViewConverter) config(
 	plan notionImportViewPlan, base map[string]any,
 ) (json.RawMessage, notionImportViewReasons, error) {
 	reasons := notionImportViewReasons{}
+	if converter.subitemsNotSaid != "" && converter.subitemsNotSaid == plan.ID {
+		reasons.add(notionImportIssueViewSubitemsNotSaid)
+	}
 	current, err := json.Marshal(base)
 	if err != nil {
 		return nil, nil, err

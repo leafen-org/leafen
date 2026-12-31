@@ -17,5 +17,12 @@
   "toast": {
     "locked": "페이지가 잠겨 있습니다",
     "moveFailed": "블록을 이동할 수 없습니다"
+  },
+  "underWay": {
+    "moving": "블록 옮기는 중",
+    "copying": "블록 복제 중",
+    "moved": "블록을 옮겼습니다",
+    "copied": "블록을 복제했습니다",
+    "dismiss": "닫기"
   }
 }

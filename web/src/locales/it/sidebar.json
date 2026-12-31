@@ -185,6 +185,7 @@
     }
   },
   "logOutAll": "Esci da tutti gli account",
+  "logOutAllStillIn": "Accesso ancora attivo: {{accounts}}",
   "settings": "Impostazioni",
   "memberCount_one": "{{count}} membro",
   "memberCount_many": "{{count}} membri",
@@ -277,7 +278,6 @@
   "moreMenu": "Altro",
   "moreMenuTip": "Libreria, Cestino, altro…",
   "phoneTabBar": "Navigazione",
-  "phoneMembers": "Membri",
   "phoneSettings": "Notifiche e impostazioni",
   "manualOrderConfirm": "Vuoi invece usare l'ordinamento manuale?",
   "manualOrderConfirmDetail": "L'ordinamento manuale impostato in precedenza in {{section}} andrà perso.",

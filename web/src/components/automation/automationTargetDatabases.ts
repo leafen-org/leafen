@@ -20,6 +20,8 @@ export interface AutomationTargetDatabase {
 /** Each database on another page an action names; null where the person setting it up can't change it. */
 export type AutomationTargets = Readonly<Record<string, AutomationTargetDatabase | null>>;
 
+const NO_PROPERTIES: readonly DbProperty[] = [];
+
 function targetDatabaseIds(actions: readonly AutomationAction[]) {
   const ids = new Set<string>();
   for (const action of actions) {
@@ -34,14 +36,21 @@ function targetDatabaseIds(actions: readonly AutomationAction[]) {
  * properties for the values an action sets, and a search of the workspace's
  * databases to choose one from. One the server doesn't answer for stays unread
  * till it may (readUntilServerAnswers): taken for one the person can't change,
- * an action read offline lost its database's name after the server was back
+ * an action read offline lost its database's name after the server was back.
+ *
+ * `held` are the properties the screen has of its own, which stand for the
+ * databases they are of. What it has the page of is no measure of that: a
+ * table draws its relations by the pages of the databases they reach, with
+ * none of those databases' properties
  */
-export function useAutomationTargetDatabases(actions: readonly AutomationAction[], local: readonly Page[], workspaceHint?: string) {
+export function useAutomationTargetDatabases(
+  actions: readonly AutomationAction[], local: readonly Page[], held: readonly DbProperty[] = NO_PROPERTIES, workspaceHint?: string,
+) {
   const product = useProductPages();
   const session = product?.session;
   const workspaceId = product?.workspaceId || workspaceHint || local.find(page => page.workspaceId)?.workspaceId;
-  const localIds = useMemo(() => new Set(local.map(page => page.id)), [local]);
-  // One on this page too, for its templates and whether it holds tasks; its properties are here already.
+  const heldIds = useMemo(() => new Set(held.map(property => property.databaseId)), [held]);
+  // One whose properties are here already too, for its templates and whether it holds tasks.
   const wanted = targetDatabaseIds(actions).join(",");
   const [targets, setTargets] = useState<Record<string, AutomationTargetDatabase | null>>({});
   const requested = useRef(new Set<string>());
@@ -83,8 +92,8 @@ export function useAutomationTargetDatabases(actions: readonly AutomationAction[
     [session, workspaceId],
   );
   const properties = useMemo(
-    () => Object.values(targets).flatMap(target => target && !localIds.has(target.id) ? target.properties : []),
-    [localIds, targets],
+    () => Object.values(targets).flatMap(target => target && !heldIds.has(target.id) ? target.properties : []),
+    [heldIds, targets],
   );
   return { targets: targets as AutomationTargets, properties, search };
 }

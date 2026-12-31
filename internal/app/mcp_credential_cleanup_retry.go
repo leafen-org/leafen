@@ -158,6 +158,9 @@ func cleanupMCPConnectionCandidate(
 ) (mcpCredentialCleanupOutcome, error) {
 	due := mcpConnectionCleanupDueExpression()
 	params := dbx.Params{"id": id, "now": now}
+	if err := letGoOfExpiredConnection(ctx, app, id, now); err != nil {
+		return mcpCredentialCleanupNoChange, err
+	}
 	if _, err := app.DB().NewQuery(`
 		DELETE FROM {{leafen_mcp_oauth_retired_refresh_tokens}}
 		WHERE [[connection_id]] = {:id} AND EXISTS (
@@ -191,6 +194,19 @@ func cleanupMCPConnectionCandidate(
 		return mcpCredentialCleanupNoChange, err
 	}
 	if deleted == 1 {
+		if _, err := app.DB().NewQuery(`DELETE FROM {{leafen_outside_reads}} WHERE [[connection_id]] = {:id}`).
+			WithContext(ctx).Bind(dbx.Params{"id": id}).Execute(); err != nil {
+			return mcpCredentialCleanupNoChange, err
+		}
+		// Nobody is asked about this agent again, so what was made in a login it allowed needn't be told of it.
+		if _, err := app.DB().NewQuery(`DELETE FROM {{leafen_made_through_agents}} WHERE [[connection_id]] = {:id} AND [[through]] = '` + madeThroughLogin + `'`).
+			WithContext(ctx).Bind(dbx.Params{"id": id}).Execute(); err != nil {
+			return mcpCredentialCleanupNoChange, err
+		}
+		if _, err := app.DB().NewQuery(`DELETE FROM {{` + outsideReadsTable + `}} WHERE [[connection_id]] = {:id}`).
+			WithContext(ctx).Bind(dbx.Params{"id": id}).Execute(); err != nil {
+			return mcpCredentialCleanupNoChange, err
+		}
 		return mcpCredentialCleanupDeletedConnection, nil
 	}
 	return mcpCredentialCleanupNoChange, nil

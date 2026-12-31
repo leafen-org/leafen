@@ -52,6 +52,9 @@ func writeDatabaseAutomationError(event *core.RequestEvent, err error) error {
 		return answerDatabaseChangeRefused(event, func() error {
 			return apiError(event, http.StatusNotFound, errorCodeDatabaseAutomationNotFound, "Automation not found.")
 		})
+	case errors.Is(err, errHeldStepShut):
+		// A new one is on at once, and one turned on runs: neither while a step of it is as it came in (held_things_read.go).
+		return apiError(event, http.StatusConflict, errorCodeHeldShut, refusalMessage("This automation is still off.", refusalReason(err)))
 	case errors.Is(err, errDatabaseAutomationUnsupported):
 		return apiError(event, http.StatusBadRequest, errorCodeDatabaseAutomationUnsupported, refusalMessage("This automation isn't supported yet.", refusalReason(err)))
 	case errors.Is(err, errDatabaseAutomationPropertyHidden):

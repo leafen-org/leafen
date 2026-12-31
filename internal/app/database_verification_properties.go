@@ -58,6 +58,14 @@ type verificationSourceLink struct {
 	// that the new one brings back, and ownerBack its Owner coming back from
 	// there with it (database_verification_pair_return.go).
 	replaces, ownerBack *deletedPairMember
+	// ownerConfig is the settings of an Owner made with it, "" for one kept.
+	ownerConfig string
+	// wiki: the data source is a wiki's.
+	wiki bool
+	// named: the data source names the pair.
+	named bool
+	// carried is how many pages' own verification or owners became values.
+	carried int
 }
 
 // planDatabaseVerificationProperties gives a database's new Verification
@@ -74,10 +82,12 @@ type verificationSourceLink struct {
 // own is in Deleted properties brings it back in the new one, with its Owner
 // (database_verification_pair_return.go).
 // A Verification or Owner the same change removes or retypes names nothing.
-// The returned step runs once the change is applied.
+// The data source names the pair as soon as the change has made it and before
+// it writes the data source's rows, so a page the same change makes or
+// verifies is verified as one of a later change is (databaseVerificationLinks).
 func planDatabaseVerificationProperties(
 	ctx context.Context, app core.App, principalID string, operations []graphOperation,
-) ([]graphOperation, func(core.App) error, error) {
+) ([]graphOperation, *databaseVerificationLinks, error) {
 	sources := map[string]*storedVerificationSource{}
 	loadSource := func(id string) (*storedVerificationSource, error) {
 		if source, known := sources[id]; known {
@@ -165,7 +175,9 @@ func planDatabaseVerificationProperties(
 			}
 		}
 		linked[property.DataSourceID] = true
-		link := verificationSourceLink{source: property.DataSourceID, verification: property.ID, backfill: source != nil}
+		link := verificationSourceLink{
+			source: property.DataSourceID, verification: property.ID, backfill: source != nil, wiki: source != nil && source.Wiki,
+		}
 		if source != nil {
 			if kept, err := named(source.Owner, graphValueTypePerson); err != nil {
 				return nil, nil, err
@@ -186,11 +198,11 @@ func planDatabaseVerificationProperties(
 			if source != nil && source.Wiki {
 				name = names.Wiki.Owner
 			}
-			link.owner = uuid.NewString()
+			link.owner, link.ownerConfig = uuid.NewString(), `{"defaultCreator":true}`
 			added = append(added, graphOperation{Kind: graphOperationKindUpsertProperty, Property: &graphProperty{
 				ID: link.owner, DataSourceID: property.DataSourceID, Type: graphValueTypePerson,
 				Name: name, Position: property.Position + "耀",
-				Config: json.RawMessage(`{"defaultCreator":true}`),
+				Config: json.RawMessage(link.ownerConfig),
 			}})
 		}
 		// The Verification property says which is its Owner, so the app fills
@@ -216,37 +228,8 @@ func planDatabaseVerificationProperties(
 	}
 	showVerificationOwners(operations, links)
 	operations = append(operations, added...)
-	return operations, func(txApp core.App) error {
-		for _, id := range unnamed {
-			if _, err := txApp.DB().NewQuery(`
-				UPDATE {{leafen_data_sources}} SET [[wiki_verification_property_id]] = ''
-				WHERE [[wiki]] = 0 AND [[wiki_verification_property_id]] = {:id};
-				UPDATE {{leafen_data_sources}} SET [[wiki_owner_property_id]] = ''
-				WHERE [[wiki]] = 0 AND [[wiki_owner_property_id]] = {:id};
-			`).Bind(dbx.Params{"id": id}).Execute(); err != nil {
-				return err
-			}
-		}
-		for _, link := range links {
-			if _, err := txApp.DB().NewQuery(`
-				UPDATE {{leafen_data_sources}}
-				SET [[wiki_verification_property_id]] = {:verification}, [[wiki_owner_property_id]] = {:owner}
-				WHERE [[id]] = {:source}
-			`).Bind(dbx.Params{"source": link.source, "verification": link.verification, "owner": link.owner}).Execute(); err != nil {
-				return err
-			}
-			if link.backfill {
-				if err := carryPageVerificationIntoValues(txApp, link); err != nil {
-					return err
-				}
-			}
-			if link.replaces != nil {
-				if err := bringVerificationPairBack(txApp, link, principalID); err != nil {
-					return err
-				}
-			}
-		}
-		return nil
+	return verificationPairsBeforeRows(operations, links), &databaseVerificationLinks{
+		links: links, unnamed: unnamed, principalID: principalID,
 	}, nil
 }
 
@@ -260,22 +243,34 @@ type verifiedDatabasePage struct {
 	VerifiedAt  string `db:"verified_at"`
 	VerifiedBy  string `db:"verified_by"`
 	ExpiresAt   string `db:"verification_expires_at"`
+	// Later: the value says it was verified after the page was, on its own.
+	Later bool `db:"later"`
+	// Owned is the Owner value, "" for none.
+	Owned string `db:"owned"`
 }
 
 // carryPageVerificationIntoValues writes the verification and owners of a
 // database's pages verified one by one as its new Verification and Owner
-// values, which the page then follows, and drops the page's own owners.
-func carryPageVerificationIntoValues(app core.App, link verificationSourceLink) error {
+// values, which the page then follows, and drops the page's own owners. Where
+// a value says verified too, as in a database brought before it named its
+// pair, the later of the two stands, the page's own when the times don't tell;
+// and whoever an Owner value names stays, the page's own owners after them.
+func carryPageVerificationIntoValues(app core.App, link *verificationSourceLink) error {
 	pages := []verifiedDatabasePage{}
 	if err := app.DB().NewQuery(`
 		SELECT [[row]].[[id]] AS [[row_id]], [[row]].[[owner]], [[row]].[[workspace_id]], [[row]].[[page_id]],
-			[[page]].[[verified_at]], [[page]].[[verified_by]], [[page]].[[verification_expires_at]]
+			[[page]].[[verified_at]], [[page]].[[verified_by]], [[page]].[[verification_expires_at]],
+			COALESCE([[page]].[[verified_at]] != '' AND json_extract([[cell]].[[value]], '$.state') = 'verified'
+				AND unixepoch(` + verificationCellStart("[[cell]]") + `, 'subsec') > unixepoch([[page]].[[verified_at]], 'subsec'), FALSE) AS [[later]],
+			COALESCE([[owned]].[[value]], '') AS [[owned]]
 		FROM {{leafen_database_rows}} AS [[row]]
 		JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[id]] = [[row]].[[id]]
+		LEFT JOIN {{leafen_database_row_values}} AS [[cell]] ON [[cell]].[[row_id]] = [[row]].[[id]] AND [[cell]].[[property_id]] = {:verification}
+		LEFT JOIN {{leafen_database_row_values}} AS [[owned]] ON [[owned]].[[row_id]] = [[row]].[[id]] AND [[owned]].[[property_id]] = {:owner}
 		WHERE ` + databaseSourceRowsSQL("[[row]]", "{:source}") + ` AND ([[page]].[[verified_at]] != '' OR EXISTS (
 			SELECT 1 FROM {{leafen_wiki_page_owners}} AS [[owners]]
 			WHERE [[owners]].[[page_id]] = [[row]].[[id]] AND [[owners]].[[data_source_id]] = ''))
-	`).Bind(dbx.Params{"source": link.source}).All(&pages); err != nil {
+	`).Bind(dbx.Params{"source": link.source, "verification": link.verification, "owner": link.owner}).All(&pages); err != nil {
 		return err
 	}
 	now := time.Now().UnixMilli()
@@ -295,12 +290,29 @@ func carryPageVerificationIntoValues(app core.App, link verificationSourceLink) 
 	for _, page := range pages {
 		owners := []string{}
 		if err := app.DB().NewQuery(`SELECT [[user_id]] FROM {{leafen_wiki_page_owners}}
-			WHERE [[page_id]] = {:page} AND [[data_source_id]] = '' ORDER BY [[position]], [[user_id]]`).
-			Bind(dbx.Params{"page": page.RowID}).Column(&owners); err != nil {
+			WHERE {:property} != '' AND [[page_id]] = {:page} AND [[data_source_id]] = '' ORDER BY [[position]], [[user_id]]`).
+			Bind(dbx.Params{"page": page.RowID, "property": link.owner}).Column(&owners); err != nil {
 			return err
 		}
+		// A value of one person alone may be that person, out of a list.
+		held, one := []any{}, ""
+		if json.Unmarshal([]byte(page.Owned), &one) == nil && one != "" {
+			held = append(held, one)
+		} else if json.Unmarshal([]byte(page.Owned), &held) != nil || held == nil {
+			held = []any{}
+		}
+		encoded, err := json.Marshal(held)
+		if err != nil {
+			return err
+		}
+		named := peopleInValue(encoded)
+		owners = slices.DeleteFunc(owners, func(owner string) bool { return slices.Contains(named, owner) })
 		if len(owners) > 0 {
-			value, err := json.Marshal(owners)
+			people, err := verificationOwnersValue(app, owners)
+			if err != nil {
+				return err
+			}
+			value, err := json.Marshal(append(held, people...))
 			if err != nil {
 				return err
 			}
@@ -308,7 +320,7 @@ func carryPageVerificationIntoValues(app core.App, link verificationSourceLink) 
 				return err
 			}
 		}
-		if page.VerifiedAt != "" {
+		if page.VerifiedAt != "" && !page.Later {
 			var end any
 			if page.ExpiresAt != "" {
 				end = page.ExpiresAt
@@ -324,8 +336,12 @@ func carryPageVerificationIntoValues(app core.App, link verificationSourceLink) 
 				return err
 			}
 		}
+		if page.VerifiedAt != "" && !page.Later || len(owners) > 0 {
+			link.carried++
+		}
+		// One naming no Owner has no value to keep the page's owners in.
 		if _, err := app.DB().NewQuery(`DELETE FROM {{leafen_wiki_page_owners}}
-			WHERE [[page_id]] = {:page} AND [[data_source_id]] = ''`).Bind(dbx.Params{"page": page.RowID}).Execute(); err != nil {
+			WHERE {:property} != '' AND [[page_id]] = {:page} AND [[data_source_id]] = ''`).Bind(dbx.Params{"page": page.RowID, "property": link.owner}).Execute(); err != nil {
 			return err
 		}
 	}

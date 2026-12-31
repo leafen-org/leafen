@@ -19,7 +19,7 @@ import type { Session } from "@leafen/shared-web/authWire.generated";
 import { followServed } from "@leafen/shared-web/newVersion";
 import { newVersionWords } from "@leafen/shared-web/newVersionWords";
 import { serverScopedName } from "@leafen/shared-web/serverOrigin";
-import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
+import { infoNow } from "./appNow";
 import { element } from "./parts";
 
 /**
@@ -32,9 +32,7 @@ export function followInstalled(slug: string, session: Session, drawn: string | 
   followServed({
     key: serverScopedName(`leafen:app-installed:${slug}`),
     drawn,
-    read: () => fetchSignedIn(`/a/${slug}/_/info`, {}, session)
-      .then(async (response) => (response.ok ? ((await response.json()) as { digest?: unknown }).digest : undefined))
-      .then((digest) => (typeof digest === "string" ? digest : undefined)),
+    read: () => infoNow(slug, session).then((info) => (typeof info?.digest === "string" ? info.digest : undefined)),
   }, newer);
 }
 

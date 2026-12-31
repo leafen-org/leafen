@@ -171,6 +171,7 @@
     }
   },
   "logOutAll": "退出所有账号的登录",
+  "logOutAllStillIn": "仍处于登录状态：{{accounts}}",
   "settings": "设置",
   "memberCount_other": "{{count}} 名成员",
   "workspaceExportPhase_scope": "正在检查导出范围",
@@ -257,7 +258,6 @@
   "moreMenu": "更多",
   "moreMenuTip": "资料库、垃圾箱、更多…",
   "phoneTabBar": "导航",
-  "phoneMembers": "成员",
   "phoneSettings": "通知与设置",
   "manualOrderConfirm": "要改为手动排序吗？",
   "manualOrderConfirmDetail": "你之前在{{section}}中设置的手动顺序将不再保留。",

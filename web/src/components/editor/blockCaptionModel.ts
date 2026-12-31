@@ -18,15 +18,16 @@ export function blockCaptionSpans(block: GraphBlock): TextSpan[] {
  *  offers none, though its caption is kept: a web bookmark or embed (one
  *  made through the API with a caption), and a file, PDF, picture, video or
  *  audio file (one a Markdown import left empty of an address it doesn't
- *  take, caption and all). */
+ *  take, caption and all). One whose address came in turned off isn't
+ *  waiting: its caption is the page's own words. */
 export function blockCaptionHeld(block: GraphBlock) {
   if (!captionBlockTypes.has(block.type)) return false;
-  return block.type === "code" || Boolean(String(block.content.url ?? "").trim() || block.content.fileId);
+  return block.type === "code" || Boolean(String(block.content.url ?? "").trim() || block.content.fileId || block.content.held);
 }
 
 export function blockCaptionShown(block: GraphBlock) {
   return blockCaptionHeld(block) && (block.content.captionVisible === true
-    || blockCaptionSpans(block).some(span => span.text.length > 0));
+    || blockCaptionSpans(block).some(span => span.text.length > 0 || span.unavailable));
 }
 
 /** The caption field's name, by its block's kind (blockItem catalog keys). */

@@ -17,12 +17,14 @@ import (
 // colleague or not, and an invitation is forgotten with its workspace.
 //
 // An invitation to a workspace makes one from outside where whoever lets
-// them in is from outside themselves (letInFromOutside); one of the
-// company's says nothing here, nor does a service's own, which says whose
-// they are itself (account.Standings). Nor has an account a word that was
+// them in is from outside themselves (letInFromOutside), and one who signed
+// up where anyone may; another of the company's says nothing here, nor does a
+// service's own, which says whose they are itself (account.Standings). Nor has an account a word that was
 // made before the server kept this, where nothing shows how it came
 // (account_belongings_schema.go). It goes by what it is in, as each did, and
-// an administrator says of it (account_belongings_choices.go).
+// an administrator says of it (account_belongings_choices.go). What is kept
+// here stays as someone is made a guest of an organization: whether that is
+// the company's word on them is kept beside it (guest_words.go).
 //
 // An account that is deleted stays what it was as it left, for whom it let
 // into the company: what it was in goes with it (keepAccountLeaving).
@@ -71,16 +73,24 @@ func KeepAccountOfCompanyLogin(app core.App, userID string) error {
 }
 
 // keepInvitedAccountBelonging keeps one an invitation to a page made, or
-// someone from outside let into a workspace, as someone from outside; any
-// other invitation says nothing here.
+// someone from outside let into a workspace, as someone from outside, and one
+// an invitation to a workspace made where anyone may sign up as having signed
+// up, by whom: whether the company knows them goes by that (companyKnows), and
+// the invitation is forgotten with its workspace. Any other says nothing here.
 func keepInvitedAccountBelonging(app core.App, userID string, join accountJoin) error {
 	switch {
 	case join.Kind == accountJoinPageEmail || join.Kind == accountJoinPageLink:
 		return keepAccountBelonging(app, userID, accountFromOutside, accountBelongsByPageInvitation, join.InviterID)
 	case join.FromOutside:
 		return keepAccountBelonging(app, userID, accountFromOutside, accountBelongsByGuestInvitation, join.InviterID)
+	case join.Service != "":
+		return nil
 	}
-	return nil
+	settings, err := loadAdministratorSettings(app)
+	if err != nil || settings.SignupPolicy != administratorSignupPolicyPublic {
+		return err
+	}
+	return keepAccountBelonging(app, userID, accountOfCompany, accountBelongsBySignUp, join.InviterID)
 }
 
 // keepAccountLeaving keeps what an account is as its deletion begins, company
@@ -98,12 +108,11 @@ func keepAccountLeaving(app core.App, userID string, company bool) error {
 	return err
 }
 
-// forgetAccountOfCompany takes back that an account is the company's, as one
-// of the company who administers an organization makes its person a guest:
-// what they are in says it from then on.
-func forgetAccountOfCompany(app core.App, userID string) error {
-	_, err := app.DB().NewQuery(`DELETE FROM {{` + accountBelongingsTable + `}} WHERE [[user_id]] = {:user} AND [[belongs]] = {:company}`).
-		Bind(dbx.Params{"user": userID, "company": accountOfCompany}).Execute()
+// forgetAccountLeaving takes back what was kept of an account as its deletion
+// began, canceled: what it is in says it again.
+func forgetAccountLeaving(app core.App, userID string) error {
+	_, err := app.DB().NewQuery(`DELETE FROM {{` + accountBelongingsTable + `}} WHERE [[user_id]] = {:user} AND [[why]] = {:why}`).
+		Bind(dbx.Params{"user": userID, "why": accountBelongsAsLeft}).Execute()
 	return err
 }
 

@@ -1,11 +1,10 @@
-import { useRef, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, ButtonClickIcon, XCircleIcon } from "@/icons/leafen";
 import type { GraphProperty } from "@/contentGraph";
 import { AutomationPhoneSheets } from "@/components/automation/AutomationActionMenus";
-import { buttonConfigNamed, databaseButtonLabel } from "@/lib/databaseButtonConfig";
-import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { PhoneSheet, PhoneSheetHeadButton, usePhoneSheetHead } from "../shell/PhoneSheet";
+import { useDatabaseButtonName } from "./useDatabaseButtonName";
 import editorStyles from "./DatabaseAutomationPhone.module.css";
 import own from "./PhoneButtonAutomationScreen.module.css";
 import { mergeStyleModules } from "@/lib/styleModules";
@@ -21,8 +20,8 @@ const styles = mergeStyleModules(editorStyles, own);
  * over its actions and "새 작업". Inside a sheet (a database page's "속성
  * 편집") it takes that sheet's place at its height; from a column's sheet it
  * is a whole sheet of its own over it. Its name is the one the button shows,
- * kept as the window's (DatabaseButtonAutomationDialog); its actions save as
- * their editor does, so "←" keeps them too.
+ * kept as the window's (useDatabaseButtonName); its actions save as their
+ * editor does, so "←" keeps them too.
  */
 export function PhoneButtonAutomationScreen({ property, current, readOnly, actions, onSave, onDone }: {
   property: GraphProperty;
@@ -35,28 +34,17 @@ export function PhoneButtonAutomationScreen({ property, current, readOnly, actio
   onDone(): void;
 }) {
   const { t } = useTranslation(["databaseView", "tableView", "common"]);
-  const name = databaseButtonLabel(property);
-  const [draftName, setDraftName] = useState(name);
-  const draft = useRef(draftName);
-  draft.current = draftName;
-  const rename = () => {
-    const live = current() ?? property;
-    const next = draft.current.trim();
-    if (!next || readOnly) { setDraftName(databaseButtonLabel(live)); return; }
-    if (next !== databaseButtonLabel(live)) onSave({ ...live, config: buttonConfigNamed(live.config, next) });
-  };
-  const done = () => { rename(); onDone(); };
+  const name = useDatabaseButtonName({ property, current, readOnly, onSave });
+  const done = () => { name.save(); onDone(); };
   const title = t("tableView:editAutomation");
   const inSheet = usePhoneSheetHead({ title, onBack: done, arrow: true, plain: true, action: { label: t("common:actions.done"), onPress: done } });
   const screen = (
     // Its actions drawn as the automation editor's ("새 작업" a 46px ringed row), by the mark the editor's styles follow.
     <div className={`${styles.editor} ${styles.step}`} data-button-automation-step="" data-phone-automation-editor="">
       <label className={styles.name}>
-        <input value={draftName} maxLength={100} readOnly={readOnly} aria-label={t("databaseView:buttonAutomationName")}
-          placeholder={t("databaseView:buttonNamePlaceholder")} onChange={(event) => setDraftName(event.currentTarget.value)} onBlur={rename}
-          onKeyDown={(event) => { if (fieldEnter(event)) event.currentTarget.blur(); }} />
-        {draftName && !readOnly ? (
-          <button type="button" className={styles.clear} aria-label={t("databaseView:clearValue")} onClick={() => setDraftName("")}>
+        <input {...name.field} aria-label={t("databaseView:buttonAutomationName")} placeholder={t("databaseView:buttonNamePlaceholder")} />
+        {name.shown && !readOnly ? (
+          <button type="button" className={styles.clear} aria-label={t("databaseView:clearValue")} onClick={name.clear}>
             <XCircleIcon size="small" aria-hidden="true" />
           </button>
         ) : null}

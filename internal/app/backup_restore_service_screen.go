@@ -350,6 +350,7 @@ func projectDataServices(app core.App) []administratorDataService {
 			continue
 		}
 		item := administratorDataService{Service: file.Service}
+		item.LegalHold, _ = serviceHeldIn(context.Background(), app.DataDir(), file.Service) // dropped read: a file that can't say is told of above
 		if failure, failed := datafiles.Failed(file.Service); failed {
 			item.Maintenance, item.MaintenanceError = failure.Kind, failure.Error
 		}

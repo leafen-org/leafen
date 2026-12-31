@@ -46,7 +46,10 @@ type databaseRowToPageRequest struct {
 	// (database_source_trash_rows.go); OutOfTrash takes one the trash holds,
 	// as a cut leaves it, out of it as it moves (page_row_conversion_out_of_trash.go).
 	FromTrashedSource, OutOfTrash bool
-	Lock                          pageLockMode // whether a locked parent holds it: the app's, not the API's or MCP's
+	// PlaceID is the block of the parent holding the page's place, which it
+	// takes (pages_to_come.go); empty puts it at the end of the parent's body.
+	PlaceID string
+	Lock    pageLockMode // whether a locked parent holds it: the app's, not the API's or MCP's
 	// Made is the move as its mover's device kept it (page_state_changes.go), or nothing.
 	Made pageStateChange
 }
@@ -142,9 +145,8 @@ func (p *pocketBaseYgoPersistence) convertDatabaseRowToPageRecord(
 			},
 			AfterApply: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) error {
 				if request.ParentID != request.ContainerPageID {
-					if err := placeChildPageBlock(
-						txApp, authority.OwnerID, authority.WorkspaceID, request.ParentID, authority.RowID,
-						request.PrincipalID, pageBodyPlacement{Type: "end"},
+					if err := placeConvertedPage(
+						txApp, authority.OwnerID, authority.WorkspaceID, request.ParentID, authority.RowID, request.PrincipalID, request.PlaceID,
 					); err != nil {
 						return err
 					}
@@ -251,16 +253,16 @@ type pageToDatabaseRowRequest struct {
 	// ContainerPageID is the page holding the data source.
 	ContainerPageID string
 	// First puts the row before the source's first row, as a block moved
-	// into the database is put; a page moved in goes after its last row. Imported
-	// is the page an import of the
-	// mover's made to be the row, judged by the database (authorizePageToBeRow).
+	// into the database is put; a page moved in goes after its last row. Imported is the
+	// page an import or a copy (CopiedBy) of the mover's made to be the row, judged by the database (authorizePageToBeRow).
 	// MadeFromBlock is a page a block move made where its block stood, going
 	// in as that block: its leaving was asked as the blocks' (blockMoveRows.admit).
 	First, Imported, MadeFromBlock bool
 	// Position, when given, is the place among its rows the page takes back,
 	// as a cut row's paste taken back by ⌘Z (page_row_into_database_place.go);
-	// BatchJobID is the import batch it came with, whose rows keep its order.
-	Position, BatchJobID string
+	// BatchJobID is the import batch it came with, whose rows keep its order, and CopiedBy
+	// the copy's job, whose item's values come too (page_duplication_item_values.go).
+	Position, BatchJobID, CopiedBy string
 	// Checked is a to-do's check, which the row keeps in the source's
 	// checkbox property named for it (page_row_todo_check.go); it is
 	// made, as CheckedPropertyID when one is given, when the source has none.
@@ -314,7 +316,7 @@ func (p *pocketBaseYgoPersistence) convertPageToDatabaseRow(
 				if err != nil {
 					return contentGraphMutationPreparation{}, err
 				}
-				operations, err := keepToDoCheckInRow(ctx, txApp, request, row)
+				operations, err := rowWithWhatItBrings(ctx, txApp, request, row)
 				if err != nil {
 					return contentGraphMutationPreparation{}, err
 				}

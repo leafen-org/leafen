@@ -1,17 +1,17 @@
 import { useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { giveFocusBack } from "@/lib/focusGiveBack";
 import { keyCameLast } from "@/lib/lastPress";
-import type { TextSpan } from "@/lib/types";
 import { holdPropertyDraftRoom } from "../comments/commentPanelEvents";
+import { dropNewValueCommentKept } from "../comments/commentDraftsKept";
 import { keepCommentDraft, startNewComment } from "../comments/keptDraftQuestion";
 import { CellCommentsContext } from "./cellCommentsContext";
+import { useValueCommentKept } from "./useValueCommentKept";
 
 // How far under its line a property's discussion opens.
 const DISCUSSION_GAP = 4;
 
-type Place = { propertyId: string; quote: string; left: number; top: number };
-/** A property's discussion open under its line, a new thread's draft put away before back in its field. */
-export type RowPropertyDiscussion = Place & { draft?: readonly TextSpan[] };
+/** A property's discussion open under its line. */
+export type RowPropertyDiscussion = { propertyId: string; quote: string; left: number; top: number };
 
 /**
  * The discussion a database page's property list opens under one of its
@@ -29,7 +29,8 @@ export type RowPropertyDiscussion = Place & { draft?: readonly TextSpan[] };
  * instead — its line's mark "💬 1" has a yellow dot, and a page wide enough
  * for discussions beside its text makes room for it as for a block's — its
  * text moving left while the card stays where it opened. Left with words in
- * it, by a press elsewhere or Escape, it is kept: the card goes, the value
+ * it, by a press elsewhere or Escape, it is kept (commentDraftsKept.ts), and
+ * is still as the page is left or loaded again: the card goes, the value
  * stays marked as a discussed one (a text in a peek not, its cell behind it
  * is), the mark keeps its dot and the page its room, and its mark, its
  * value's "댓글" or its name's menu's opens it again where it opened, its words
@@ -41,13 +42,16 @@ export type RowPropertyDiscussion = Place & { draft?: readonly TextSpan[] };
  * line of the page's text — and one sent from a card under the line, on a
  * narrower page or in a side peek, leaves it on nothing.
  */
-export function useRowPropertyDiscussion(listRef: RefObject<HTMLElement | null>, rowId: string,
+export function useRowPropertyDiscussion(listRef: RefObject<HTMLElement | null>, rowId: string, userId: string | undefined,
   openThreads: (propertyId: string) => number) {
   const [discussion, setDiscussion] = useState<RowPropertyDiscussion | null>(null);
   // Whether the open discussion is a new thread's field alone: so it starts
   // where the property has no open threads, as its window then says.
   const [writing, setWriting] = useState(false);
-  const [kept, setKept] = useState<Place & { draft: readonly TextSpan[] } | null>(null);
+  const lastKept = useValueCommentKept(userId, { rowId, on: "value" });
+  const kept = lastKept && !(writing && discussion?.propertyId === lastKept.property.id) ? lastKept : null;
+  // Where the last one opened: its draft opens there again.
+  const opened = useRef<RowPropertyDiscussion | null>(null);
   const owner = useId();
   // The caret as the last press on the list went down, before the press's
   // control took the focus, and the one a sent thread gives it back to.
@@ -61,32 +65,48 @@ export function useRowPropertyDiscussion(listRef: RefObject<HTMLElement | null>,
     document.addEventListener("pointerdown", note, true);
     return () => document.removeEventListener("pointerdown", note, true);
   }, [listRef]);
-  const lineBottom = useCallback((propertyId: string) => listRef.current
-    ?.querySelector<HTMLElement>(`[data-row-property-id="${CSS.escape(propertyId)}"]`)?.getBoundingClientRect().bottom, [listRef]);
-  const takeUp = useCallback((draft: Place & { draft: readonly TextSpan[] }) => {
-    const bottom = lineBottom(draft.propertyId);
-    keepCommentDraft(owner, null);
-    setKept(null);
-    setWriting(true);
-    setDiscussion({ ...draft, top: bottom === undefined ? draft.top : bottom + DISCUSSION_GAP });
-  }, [lineBottom, owner]);
-  const keep = useCallback((place: Place, draft: TextSpan[]) => {
-    const next = { ...place, draft };
-    setKept(next);
-    setDiscussion(null);
-    keepCommentDraft(owner, { back: () => takeUp(next), drop: () => setKept(null) });
-  }, [owner, takeUp]);
-  useEffect(() => () => keepCommentDraft(owner, null), [owner]);
+  const placeOf = useCallback((propertyId: string): RowPropertyDiscussion | null => {
+    const line = listRef.current?.querySelector<HTMLElement>(`[data-row-property-id="${CSS.escape(propertyId)}"]`);
+    const value = line?.querySelector<HTMLElement>("[data-row-property-value]");
+    if (!line || !value) return null;
+    const box = value.getBoundingClientRect();
+    const inset = getComputedStyle(value);
+    const left = box.left + (parseFloat(inset.paddingLeft) || 0);
+    const right = box.right - (parseFloat(inset.paddingRight) || 0);
+    return {
+      propertyId,
+      quote: (value.innerText || "").replace(/\s+/gu, " ").trim().slice(0, 200),
+      left: (left + right) / 2,
+      top: line.getBoundingClientRect().bottom + DISCUSSION_GAP,
+    };
+  }, [listRef]);
+  const show = useCallback((place: RowPropertyDiscussion, fresh: boolean) => {
+    opened.current = place;
+    setWriting(fresh);
+    setDiscussion(place);
+  }, []);
+  const latestKept = useRef(kept); latestKept.current = kept;
+  // Opens the kept draft's field again, under the list where its line is folded away.
+  const takeUp = useCallback(() => {
+    const draft = latestKept.current, list = listRef.current?.getBoundingClientRect();
+    if (!draft || !list) return;
+    const place = placeOf(draft.property.id) ?? { propertyId: draft.property.id, quote: draft.quote, left: (list.left + list.right) / 2, top: list.bottom };
+    show(opened.current?.propertyId === place.propertyId ? { ...opened.current, top: place.top } : place, true);
+  }, [listRef, placeOf, show]);
   useEffect(() => {
+    if (!kept || !userId) return undefined;
+    keepCommentDraft(owner, { back: takeUp, drop: () => dropNewValueCommentKept(userId, kept) });
+    return () => keepCommentDraft(owner, null);
+  }, [kept, owner, takeUp, userId]);
+  useEffect(() => {
+    opened.current = null;
     setDiscussion(null);
-    setKept(null);
-    keepCommentDraft(owner, null);
-  }, [owner, rowId]);
+  }, [rowId]);
   const drafted = writing && discussion !== null || kept !== null;
   useLayoutEffect(() => drafted ? holdPropertyDraftRoom(rowId) : undefined, [drafted, rowId]);
   // Written or kept in a page over the view, the value's cell behind it is marked (CellComments).
   const markCell = useContext(CellCommentsContext)?.drafting;
-  const draftedOn = writing && discussion ? discussion.propertyId : kept?.propertyId;
+  const draftedOn = writing && discussion ? discussion.propertyId : kept?.property.id;
   const draftKept = !(writing && discussion);
   useLayoutEffect(() => {
     if (!markCell || !draftedOn) return;
@@ -94,30 +114,16 @@ export function useRowPropertyDiscussion(listRef: RefObject<HTMLElement | null>,
     return () => markCell(null);
   }, [draftKept, draftedOn, markCell, rowId]);
 
-  const latestKept = useRef(kept); latestKept.current = kept;
   const open = useCallback((propertyId: string) => {
-    const line = listRef.current?.querySelector<HTMLElement>(`[data-row-property-id="${CSS.escape(propertyId)}"]`);
-    const value = line?.querySelector<HTMLElement>("[data-row-property-value]");
-    if (!line || !value) return false;
+    const place = placeOf(propertyId);
+    if (!place) return false;
     caretBack.current = keyCameLast() ? null : caretAtPress.current;
     caretAtPress.current = null;
-    const draft = latestKept.current;
-    if (draft?.propertyId === propertyId) { takeUp(draft); return true; }
-    const box = value.getBoundingClientRect();
-    const inset = getComputedStyle(value);
-    const left = box.left + (parseFloat(inset.paddingLeft) || 0);
-    const right = box.right - (parseFloat(inset.paddingRight) || 0);
-    const place = {
-      propertyId,
-      quote: (value.innerText || "").replace(/\s+/gu, " ").trim().slice(0, 200),
-      left: (left + right) / 2,
-      top: line.getBoundingClientRect().bottom + DISCUSSION_GAP,
-    };
+    if (latestKept.current?.property.id === propertyId) { takeUp(); return true; }
     const fresh = openThreads(propertyId) === 0;
-    const show = () => { setWriting(fresh); setDiscussion(place); };
-    if (fresh) startNewComment(show); else show();
+    if (fresh) startNewComment(() => show(place, true)); else show(place, false);
     return true;
-  }, [listRef, openThreads, takeUp]);
+  }, [openThreads, placeOf, show, takeUp]);
 
   return {
     discussion,
@@ -131,11 +137,9 @@ export function useRowPropertyDiscussion(listRef: RefObject<HTMLElement | null>,
     }, [listRef]),
     /** The window says whether it is a new thread's field alone, once it knows. */
     setWriting,
-    /** Its words left in the field as it goes. */
-    keep: useCallback((draft: TextSpan[]) => { if (discussion) keep(discussion, draft); }, [discussion, keep]),
     /** The property a new comment is being written on (`"writing"`) or kept for (`"kept"`). */
     drafting: (propertyId: string) => writing && discussion?.propertyId === propertyId ? "writing" as const
-      : kept?.propertyId === propertyId ? "kept" as const : null,
+      : kept?.property.id === propertyId ? "kept" as const : null,
   };
 }
 

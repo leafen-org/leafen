@@ -52,6 +52,25 @@ export async function installPlatformGitHub(session: Session, release: PlatformG
   }, session));
 }
 
+/** An app a link brought that waits for the administrator: its bringing in, its part there, and what it is called. */
+export type PlatformBrought = { bringIn: string; part: number; name: string };
+
+const broughtPath = ({ bringIn, part }: PlatformBrought) => `/a/_platform/api/apps/brought/${encodeURIComponent(bringIn)}/${part}`;
+
+/** What an app a link brought is, read from its package — from Leafen's list where that has it — without installing it. */
+export async function checkPlatformBrought(session: Session, brought: PlatformBrought, signal?: AbortSignal) {
+  return answered<PlatformPackageAbout & { digest: string }>(await fetchSignedIn(`${broughtPath(brought)}/check`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: "{}", signal,
+  }, session));
+}
+
+/** Installs it, the package whose digest the review read; an unsigned one only with its maker trusted. */
+export async function installPlatformBrought(session: Session, brought: PlatformBrought, digest: string, answers: PlatformInstallAnswers) {
+  return answered<PlatformInstalled>(await fetchSignedIn(`${broughtPath(brought)}${installQuery(answers)}`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ digest }),
+  }, session));
+}
+
 /** What a package's file is, read without installing it. */
 export async function checkPlatformPackage(session: Session, file: Blob, signal?: AbortSignal) {
   return answered<PlatformPackageAbout>(await fetchSignedIn("/a/_platform/api/apps/check", {

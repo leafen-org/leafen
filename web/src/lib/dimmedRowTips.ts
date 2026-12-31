@@ -1,8 +1,10 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { Page } from "@/types";
 import { useFullAccessReason, useGuestEditsPageAbove, usePageLeavesAbove, usePageMoveRefused } from "./pageActionAccessContext";
 import { pageMoveKept, type PageMoveKept } from "./pageMoveKept";
+import { pageTrashKept } from "./pageTrashKept";
+import { useOptionalProductToast } from "./productToast";
 
 /** A dimmed row's tip, as the attributes its row carries (iconTips.ts). */
 export type DimmedRowTip = Record<string, string>;
@@ -57,7 +59,7 @@ export function usePageMenuDimmedTips(): {
     exportsOff: dimmedRowTip(t("dimmed.exportsOff")),
     // The page above not theirs to edit (usePageLeavesAbove): "옮기기" says so, as "휴지통으로 이동" does.
     moveAbove: dimmedRowTip(t("dimmed.moveAbove"), "wrapped"),
-    // At the top of a teamspace a member may not edit in, whose menus have no "휴지통으로 이동" (offersPageTrash).
+    // At the top of a teamspace a member may not edit in, whose menus have no "휴지통으로 이동" (usePageTrashRow).
     moveTeamspace: dimmedRowTip(t("dimmed.moveTeamspace"), "wrapped"),
     trash: dimmedRowTip(t("dimmed.trash"), "widest"),
   }), [t]);
@@ -99,9 +101,35 @@ export function usePageMoveKeptTips(pageId: string): Record<PageMoveKept, Dimmed
   return useMemo(() => ({ access: move, above: moveAbove, teamspace: moveTeamspace }), [move, moveAbove, moveTeamspace]);
 }
 
+/**
+ * A page menu's "휴지통으로 이동": whether the menu has it, whether it is
+ * lit, and dimmed, the tip saying why (usePageTrashRow).
+ */
+export type PageTrashRow = { offered: boolean; trashes: boolean; tip?: DimmedRowTip };
+
+/**
+ * "휴지통으로 이동" of a page, one rule for every menu of it (pageTrashKept).
+ * A locked page's is dimmed with no tip, its lock standing in the bar over
+ * it. `alone`: as usePageMoveRow's.
+ */
+export function usePageTrashRow(page: Pick<Page, "id" | "parentId">, guest: boolean, locked: boolean, alone = false): PageTrashRow {
+  const editsAbove = useGuestEditsPageAbove(page.parentId, guest), leavesAbove = usePageLeavesAbove(page.id) || alone;
+  const { trash } = usePageMenuDimmedTips(), kept = pageTrashKept(page, guest, locked, editsAbove && leavesAbove);
+  return useMemo(() => ({ offered: kept !== "teamspace", trashes: !kept, tip: kept === "above" ? trash : undefined }), [kept, trash]);
+}
+
 /** A dimmed row's reason on a button of a bar, whose tip stands under it. */
 export function dimmedButtonTip(tip: DimmedRowTip | undefined): DimmedRowTip {
   return tip?.["data-icon-tip"] ? { "data-icon-tip": tip["data-icon-tip"], "data-tip-wide": "" } : {};
+}
+
+/** Says a dimmed row's reason in a toast, where its key was pressed and opens nothing: ⌘⇧P on a page or a row they may not move. */
+export function useSayDimmed() {
+  const notify = useOptionalProductToast()?.notify;
+  return useCallback((tip: DimmedRowTip | undefined) => {
+    const reason = tip?.["data-icon-tip"];
+    if (reason) notify?.(reason, "error");
+  }, [notify]);
 }
 
 /**

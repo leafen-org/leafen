@@ -321,7 +321,7 @@ func mcpCallMayWrite(request *http.Request, readOnly map[string]bool) (bool, jso
 		if json.Unmarshal(each.Params, &call) != nil {
 			return true, id
 		}
-		if tool, _, named := mcpCallNamedTool(call.Arguments); call.Name == "leafen_call" && named {
+		if tool, _, _, named := mcpCallNamedTool(call.Arguments); call.Name == "leafen_call" && named {
 			call.Name = tool
 		}
 		if !readOnly[call.Name] {

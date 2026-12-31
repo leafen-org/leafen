@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { i18next } from "@/i18n";
-import { CheckCircleFillIcon, Plus, Settings, TableIcon, X } from "@/icons/leafen";
+import { CheckCircleFillIcon, Plus, RoundCloseIcon, Settings, TableIcon } from "@/icons/leafen";
 import { CircleHalfFillIcon, TargetFillIcon } from "@/icons/leafen/multiSourceFilterIcons";
 import { routeOverlayKeyDown, useOverlayLayer } from "@/lib/overlayLayer";
 import { PopoverLayer } from "@/lib/popoverLayer";
@@ -31,7 +31,7 @@ export function MultiSourceHead({ onClose }: { onClose(button: HTMLButtonElement
       <span className={styles.title}>{t("multiSourceFiltering")}</span>
       <button type="button" className={styles.close} aria-label={i18next.t("common:actions.close")} data-multi-source-close
         onClick={(event) => onClose(event.currentTarget)}>
-        <X size="small" aria-hidden="true" />
+        <RoundCloseIcon size="small" aria-hidden="true" />
       </button>
     </div>
   );

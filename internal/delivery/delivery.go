@@ -136,6 +136,10 @@ type Config struct {
 	// PushRelayOff says whether the server's administrator turned the
 	// official apps' push relay off now (push_relay.go); nil: never.
 	PushRelayOff func(ctx context.Context) (bool, error)
+	// Restored is when the data a service of that name keeps ("" for the
+	// documents') last came back from a backup, zero for never and for a
+	// server that goes on where its data stood (restored.go); nil: never.
+	Restored func(ctx context.Context, service string) (time.Time, error)
 	// Invite settles a mail to an address as it goes (mail_address.go): the
 	// link the mail carries in place of the service's, or the reason it is
 	// held back and until when. nil: no mail goes to an address.
@@ -242,6 +246,8 @@ type Outbox interface {
 	operation() string
 	turnStage() string
 	setWake(func())
+	// goOnBack has what it holds go on by a clock put back (clock_back.go).
+	goOnBack(ctx context.Context, now time.Time) error
 }
 
 // Life is how long an outbox sends, where that is less than the server's
@@ -261,7 +267,7 @@ func (server *Server) Run(outbox Outbox) { server.RunWhile(nil, outbox) }
 // RunWhile is Run for as long as life lasts, all the server's where it is nil.
 func (server *Server) RunWhile(life Life, outbox Outbox) {
 	runner := &runner{
-		operation: outbox.operation(), stage: outbox.turnStage(), turn: outbox.Turn, log: server.config.Log,
+		operation: outbox.operation(), stage: outbox.turnStage(), turn: outbox.Turn, back: outbox.goOnBack, log: server.config.Log,
 		held: server.config.Held, wake: make(chan struct{}, 1), life: life,
 	}
 	outbox.setWake(runner.Wake)

@@ -53,7 +53,7 @@ func takeBackUnusedMCPConnection(txApp core.App, ownerID, connectionID, clientNa
 		return false, nil
 	}
 	_, found, err := revokeMCPConnectionsInTransaction(txApp,
-		mcpConnectionRevocationFilter{ConnectionID: connectionID, OwnerID: ownerID}, now)
+		mcpConnectionRevocationFilter{ConnectionID: connectionID, OwnerID: ownerID, Unsaid: true}, now)
 	return found && err == nil, err
 }
 

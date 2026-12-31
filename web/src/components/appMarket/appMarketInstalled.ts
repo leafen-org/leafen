@@ -44,13 +44,14 @@ export function unlistedInstalled(installed: MarketInstalled, listed: readonly A
     const known = new Set(listed.filter((entry) => entry.kind === "page-plugin").map((entry) => entry.id));
     return installed.apps.filter((app) => !known.has(app.appId) && !app.removedAt && app.status !== "revoked").map((app) => installedEntry({
       kind: "page-plugin", id: app.appId, slug: app.slug, name: app.name, languages: app.languages ?? [], summary: app.description, version: app.version, iconUrl: app.iconUrl,
-      developer: app.developer.name, catalogKind: app.trust === "builtin" ? "builtin" : "partner", network: pluginNetwork(app),
+      developer: app.developer.name, developerClaimed: app.developer.claimed, catalogKind: app.trust === "builtin" ? "builtin" : "partner", network: pluginNetwork(app),
     }));
   }
   // The platform names an app by its slug, one app's alone on a server; the catalogs' lists mark theirs as installed by its own id.
   const known = new Set(listed.filter((entry) => entry.kind === "service-app" && entry.installedVersion).map((entry) => entry.slug));
   return installed.apps.filter((app) => !known.has(app.slug) && !app.revoked).map((app) => installedEntry({
-    kind: "service-app", id: app.id, slug: app.slug, name: { en: app.name }, languages: app.languages ?? [], version: app.version, iconUrl: app.icon, developer: app.developer ?? "",
+    kind: "service-app", id: app.id, slug: app.slug, name: { en: app.name }, languages: app.languages ?? [], version: app.version, iconUrl: app.icon,
+    developer: app.developer ?? "", developerClaimed: app.developerClaimed,
     reviewed: app.source?.reviewed === true, keyFingerprint: app.signedBy ?? "", agent: Boolean(app.agent), schedules: app.schedules?.length ?? 0,
     license: app.license ?? "",
     uses: app.uses.map((use) => ({ service: use.service, may: use.may, why: use.why ? { en: use.why } : {} as Record<string, string> })),

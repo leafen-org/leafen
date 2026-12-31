@@ -11,6 +11,7 @@
   "codeTitle": "Säilytä tämä palautuskoodi",
   "codeLoading": "Luodaan palautuskoodia…",
   "codeKept": "Tallensin tämän koodin muualle kuin tälle palvelimelle",
+  "codeRemade": "Palautuskoodi vaihdettiin sillä välin muualla, joten luotiin uusi. Heitä pois aiemmin näkemäsi koodi ja säilytä se, joka näkyy nyt.",
   "show": "Näytä se",
   "showNote": "Se näkyy vain sinulle tämän kerran. Agenttisi ei näe sitä koskaan.",
   "ended": "Tämä on päättynyt. Pyydä agenttiasi valmistelemaan se uudelleen.",

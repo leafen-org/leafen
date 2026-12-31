@@ -214,12 +214,17 @@ func resolveNotionObjectIdentity(
 	if !ok || !validNotionObjectIdentityKind(objectKind) {
 		return notionObjectIdentity{}, errInvalidNotionObjectIdentity
 	}
-	stored := notionObjectIdentity{}
+	found := struct {
+		notionObjectIdentity
+		Now string `db:"workspace_now"`
+	}{}
 	err := app.DB().NewQuery(`
-		SELECT [[public_id]], [[object_kind]], [[workspace_id]], [[internal_id]]
-		FROM {{leafen_notion_object_identities}}
-		WHERE [[public_id]]={:publicId} AND [[object_kind]]={:objectKind}
-	`).Bind(dbx.Params{"publicId": publicID, "objectKind": objectKind}).One(&stored)
+		SELECT [[identity]].[[public_id]], [[identity]].[[object_kind]], [[identity]].[[workspace_id]], [[identity]].[[internal_id]],
+			COALESCE(` + notionObjectWorkspaceSQL(objectKind, "[[identity]].[[internal_id]]") + `, '') AS [[workspace_now]]
+		FROM {{leafen_notion_object_identities}} [[identity]]
+		WHERE [[identity]].[[public_id]]={:publicId} AND [[identity]].[[object_kind]]={:objectKind}
+	`).Bind(dbx.Params{"publicId": publicID, "objectKind": objectKind}).One(&found)
+	stored := found.notionObjectIdentity
 	if errors.Is(err, sql.ErrNoRows) && objectKind == notionObjectIdentityRowPage {
 		// A database page's own ID names it: a UUID, or the page codec's ID
 		// for one of 15 characters (rowPageOwnPublicID).
@@ -240,6 +245,10 @@ func resolveNotionObjectIdentity(
 	expected, err := notionCompatibleObjectID(stored.ObjectKind, stored.Workspace, stored.InternalID)
 	if err != nil || expected != stored.PublicID {
 		return notionObjectIdentity{}, errInvalidNotionObjectIdentity
+	}
+	// Moved since, it is where it is now (notion_object_identity_moved.go).
+	if found.Now != "" {
+		stored.Workspace = found.Now
 	}
 	// The identity made for the API that a database page, a database or a
 	// view answered with before still names it; it answers with its own ID
@@ -324,6 +333,9 @@ func notionObjectIdentityPublicID(
 	}
 	if own, ok, err := objectOwnPublicID(app, objectKind, internalID); err != nil || ok {
 		return own, err
+	}
+	if kept, ok, err := movedNotionObjectIdentity(app, objectKind, workspaceID, internalID); err != nil || ok {
+		return kept, err
 	}
 	stored := notionObjectIdentity{}
 	err := app.DB().NewQuery(`

@@ -18,7 +18,7 @@
   "columns": {
     "name": "Nazwa strony",
     "creator": "Autor",
-    "source": "Źródło",
+    "source": "Lokalizacja",
     "edited": "Ostatnia edycja",
     "visited": "Ostatnia wizyta",
     "created": "Utworzono",

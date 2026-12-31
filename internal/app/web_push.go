@@ -112,6 +112,9 @@ func saveWebPushSubscription(event *core.RequestEvent) error {
 		return apiError(event, http.StatusBadRequest, errorCodeNotificationSettingsInvalid, refusalMessage("Check the push notification subscription.",
 			"endpoint is the https address of the browser's push service, and keys its p256dh and auth, as the browser's subscription gives them"))
 	}
+	if held, err := heldBeforeOutside(event, goesToWebhook(input.Endpoint)); held {
+		return err
+	}
 	now := time.Now().UTC()
 	if err := saveWebPushSubscriptionFor(event.App, user.Id, input, now); errors.Is(err, delivery.ErrPushRelayOff) {
 		return apiError(event, http.StatusForbidden, errorCodePushRelayOff,

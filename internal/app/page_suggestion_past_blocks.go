@@ -47,7 +47,8 @@ func (p *pocketBaseYgoPersistence) takeBackSuggestedBlocks(
 	marks, returning, starts := map[string]suggestionBlockMarks{}, map[string]pageBlockMaker{}, map[string]struct{}{}
 	standing := map[string]structuralBlockMetadata{}
 	hooks := contentGraphMutationHooks{
-		ExplicitStartBlockIDs: starts,
+		// A sub-page whose line comes back comes out of the trash with it.
+		PersonChange: true, ExplicitStartBlockIDs: starts,
 		Authorize: func(txApp core.App) (pageAuthorization, error) {
 			var err error
 			if back, err = begin(txApp); err != nil {
@@ -224,7 +225,8 @@ func (back *suggestionTakeBack) blocks(
 }
 
 // stands is whether a block that went can be on the page again: a sub-page's
-// line while the page is still this one's and out of the trash, a database
+// line while the page is still this one's and out of the trash, or there by
+// the settling taken back (Pages) and not deleted for good since; a database
 // while the rows it held are no other's, whatever became of those it links
 // (database_kept_links.go), which may come back with it or be in the trash.
 // The plan brings either back whole.
@@ -243,7 +245,8 @@ func (back *suggestionTakeBack) stands(
 		}
 		var failure error
 		inside := workspacePageOrNone(app, page.Workspace.OwnerID, page.Workspace.WorkspaceID, block.ID, &failure)
-		return inside != nil && inside.GetString("parent_id") == page.Page.Id && !inside.GetBool("in_trash"), failure
+		return inside != nil && inside.GetString("parent_id") == page.Page.Id &&
+			(!inside.GetBool("in_trash") || slices.Contains(back.Pages, block.ID) && inside.GetString("deletion_job_id") == ""), failure
 	case graphBlockTypeInlineDatabase:
 		content, err := parseDatabaseContainerBlockContent(block.Content)
 		if err != nil {

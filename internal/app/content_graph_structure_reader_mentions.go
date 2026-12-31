@@ -53,11 +53,40 @@ func structureBlocksAsRead(update []byte, pageID string, read func(block map[str
 	})
 }
 
+// structureStepsRead passes each button an update of a page's structure
+// carries through read — as its reader reads its steps (settingsSight.block),
+// or an archive keeps them —, which says whether it changed any.
+func structureStepsRead(update []byte, pageID string, read func(block map[string]any) (bool, error)) ([]byte, error) {
+	if !bytes.Contains(update, []byte(buttonBlockStepsKey)) {
+		return update, nil
+	}
+	var failed error
+	shown, err := structureBlocksAsRead(update, pageID, func(block map[string]any) bool {
+		changed, err := read(block)
+		if err != nil && failed == nil {
+			failed = err
+		}
+		return changed
+	})
+	if failed != nil {
+		return nil, failed
+	}
+	return shown, err
+}
+
 // structureChangesAsRead puts the updates of a page's structure that go out
 // to readerID as they read the page. The pages they name are worked out
 // together first (mention_closer_learning.go), and an update is written
 // again only when it names one closed to them.
 func structureChangesAsRead(app core.App, readerID, pageID string, updates [][]byte) error {
+	sight := newSettingsSight(app, readerID)
+	for index, update := range updates {
+		shown, err := structureStepsRead(update, pageID, func(block map[string]any) (bool, error) { return sight.block(pageID, block) })
+		if err != nil {
+			return err
+		}
+		updates[index] = shown
+	}
 	named := make([][]mentionTarget, len(updates))
 	var failed error
 	for index, update := range updates {

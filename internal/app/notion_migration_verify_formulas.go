@@ -201,7 +201,7 @@ func (v *notionMigrationVerifier) formulas() error {
 				Kind: notionMigrationVerifyKindCell, Setting: notionMigrationVerifyComputed, NotionID: notionMigrationVerifyDatabase(row.Database), ID: row.RowID,
 				Title:  cmpOr(strings.TrimSpace(row.Title), untitled) + " · " + column.Name,
 				Notion: notionMigrationVerifyCut(notion), Leafen: notionMigrationVerifyCut(leafen),
-				Reason: reasons.of(property, column.Shared > 1),
+				Reason: reasons.of(property, column.Shared > 1), About: computed.speaksOf(row.RowID, column.ID),
 			})
 		}
 	}

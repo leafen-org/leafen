@@ -82,7 +82,7 @@ func appConsentNeeded(app core.App, install storedAppInstall, personID string) (
 	}
 	return &appConsentWire{AppID: manifest.ID, Name: manifest.Name, Developer: manifest.Developer.Name, Permissions: appPackagePermissions(app, install.PackageHash, manifest),
 		PermissionsHash: install.PermissionsHash, InstallID: install.ID, Slug: install.Slug, PreviousPermissions: previous, AgentChanges: agentChanges,
-		Builtin: appInstallBuiltin(app, install)}, nil
+		Builtin: appInstallBuiltin(app, install), DeveloperClaimed: appDeveloperClaimed(app, manifest, install.PackageHash)}, nil
 }
 
 func appConsentRoute(event *core.RequestEvent) error {
@@ -113,6 +113,11 @@ func appConsentRoute(event *core.RequestEvent) error {
 	}
 	if input.PermissionsHash != install.PermissionsHash {
 		return appPolicyFailure(event, errAppPermissionsChange)
+	}
+	if held, err := heldBeforeInstalling(event, install.PackageHash, outsideSaysConsent); held {
+		return err
+	} else if err != nil {
+		return appPlatformFailure(event, err)
 	}
 	if err := event.App.RunInTransaction(func(tx core.App) error {
 		if err := saveAppConsent(tx, install.ID, user.Id, install.PermissionsHash, time.Now()); err != nil {

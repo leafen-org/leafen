@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"strings"
 	"unicode/utf16"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -60,7 +59,7 @@ func commentCellMarkOf(comment commentRecord) (commentCellMark, bool) {
 		json.Unmarshal(comment.Body, &anchor) != nil || anchor.QuoteStart == nil || anchor.QuoteEnd == nil {
 		return commentCellMark{}, false
 	}
-	quote := strings.Join(strings.Fields(anchor.Quote), " ")
+	quote := commentQuoteWords(anchor.Quote)
 	if quote == "" || *anchor.QuoteStart < 0 || *anchor.QuoteEnd <= *anchor.QuoteStart {
 		return commentCellMark{}, false
 	}
@@ -77,7 +76,7 @@ func (p *pocketBaseYgoPersistence) anchorCommentCell(
 	}
 	return p.writeCommentCell(ctx, authorize, "comment-cell-mark:"+comment.ID,
 		func(txApp core.App, owner, sourceID, rowID string) ([]graphOperation, error) {
-			return commentCellMarkOperations(txApp, owner, sourceID, rowID, comment.ID, mark)
+			return commentCellMarkOperations(txApp, owner, sourceID, rowID, comment.ID, mark, readerCloser(txApp, comment.AuthorID))
 		})
 }
 
@@ -136,12 +135,17 @@ func (p *pocketBaseYgoPersistence) writeCommentCell(
 	return err
 }
 
-// commentCellMarkOperations writes the row's value with the thread's words
-// marked: none when the value is not text, or its words there are no longer
-// the ones the thread quotes.
-func commentCellMarkOperations(
-	app core.App, owner, sourceID, rowID, threadID string, mark commentCellMark,
-) ([]graphOperation, error) {
+// cellText is a database page's text value: its type, its value as it is
+// stored, and its runs, one of all its words for a value without any.
+type cellText struct {
+	valueType string
+	value     json.RawMessage
+	spans     []graphTextSpan
+}
+
+// storedCellText is the text a database page keeps for a property; false for
+// one that keeps none, or a value that is no text.
+func storedCellText(app core.App, rowID, propertyID string) (cellText, bool, error) {
 	stored := struct {
 		Type  string `db:"type"`
 		Value string `db:"value"`
@@ -150,19 +154,19 @@ func commentCellMarkOperations(
 	if err := app.DB().NewQuery(`
 		SELECT [[type]], [[value]], COALESCE([[spans]], '') AS [[spans]] FROM {{leafen_database_row_values}}
 		WHERE [[row_id]] = {:row} AND [[property_id]] = {:property}
-	`).Bind(dbx.Params{"row": rowID, "property": mark.propertyID}).One(&stored); errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
+	`).Bind(dbx.Params{"row": rowID, "property": propertyID}).One(&stored); errors.Is(err, sql.ErrNoRows) {
+		return cellText{}, false, nil
 	} else if err != nil {
-		return nil, err
+		return cellText{}, false, err
 	}
 	var text string
 	if stored.Type != graphValueTypeRichText && stored.Type != graphValueTypeTitle ||
 		json.Unmarshal([]byte(stored.Value), &text) != nil {
-		return nil, nil
+		return cellText{}, false, nil
 	}
 	spans := []graphTextSpan{}
 	if stored.Spans != "" && json.Unmarshal([]byte(stored.Spans), &spans) != nil {
-		return nil, nil
+		return cellText{}, false, nil
 	}
 	joined := ""
 	for _, span := range spans {
@@ -171,9 +175,31 @@ func commentCellMarkOperations(
 	if len(spans) == 0 || joined != text {
 		spans = []graphTextSpan{{Text: text}}
 	}
-	units := utf16.Encode([]rune(text))
-	if mark.end > len(units) || !suggestionTextBoundary(units, mark.start) || !suggestionTextBoundary(units, mark.end) ||
-		strings.Join(strings.Fields(string(utf16.Decode(units[mark.start:mark.end]))), " ") != mark.quote {
+	return cellText{valueType: stored.Type, value: json.RawMessage(stored.Value), spans: spans}, true, nil
+}
+
+// commentCellMarkOperations writes the row's value with the thread's words
+// marked, and keeps with its quote the mentions among them and where they
+// stand (keepCommentQuoteMentions): none when the value is not text, or its
+// words there, as they are kept or as the thread's writer reads them
+// (closer), are no longer the ones the thread quotes.
+func commentCellMarkOperations(
+	app core.App, owner, sourceID, rowID, threadID string, mark commentCellMark, closer func() searchMentionCloser,
+) ([]graphOperation, error) {
+	value, isText, err := storedCellText(app, rowID, mark.propertyID)
+	if err != nil || !isText {
+		return nil, err
+	}
+	runs, start, end, there, reads := graphTextRuns(value.spans), 0, 0, false, wordsReading{}
+	for _, reading := range commentQuoteReadings(closer) {
+		words := ""
+		if words, start, end, there = reading.field.chosen(runs, mark.start, mark.end); there && commentQuoteWords(words) == mark.quote {
+			reads = reading.field
+			break
+		}
+		there = false
+	}
+	if !there {
 		return nil, nil
 	}
 	writes := newDatabaseRowWrites(app, owner, nil)
@@ -182,10 +208,10 @@ func commentCellMarkOperations(
 		return nil, err
 	}
 	row.Values[mark.propertyID] = graphRowValue{
-		Type: stored.Type, Value: json.RawMessage(stored.Value),
-		Spans: commentCellSpansMarked(spans, mark.start, mark.end, threadID),
+		Type: value.valueType, Value: value.value, Spans: commentCellSpansMarked(value.spans, start, end, threadID),
 	}
-	return writes.operations, nil
+	return writes.operations, keepCommentQuoteMentions(
+		app, threadID, runMentionsWithin(runs, start, end, reads), []commentTextPlace{{start: start, end: end}})
 }
 
 // commentCellSpansMarked gives a value's spans with [start, end) of its text,

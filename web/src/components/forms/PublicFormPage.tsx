@@ -8,7 +8,7 @@ import styles from "./PublicFormPage.module.css";
 /**
  * A form's link opened signed out: a bar with the form's title over it, the
  * form in a page's own colour in the column a member's page has (its title
- * 84 under the bar, 600 wide, 40 in at the least), and, at the page's foot,
+ * 84 under the bar, 600 wide, 40 in at the least), and, right under "제출",
  * a line against sending secrets through it, all scrolling under the bar,
  * which keeps the window's whole width. The bar holds the title and, at its
  * end, a published page's own buttons (PublicSiteActions): sharing the form's
@@ -32,11 +32,10 @@ export function PublicFormPage({ onDefinition, ...props }: ComponentProps<typeof
         </header>
       )}
       <div className={`${styles.scroll} nscroll`} data-public-form-scroll>
-        <PublicFormView {...props} onDefinition={(definition) => {
+        <PublicFormView {...props} caution={t("publicFormCaution")} onDefinition={(definition) => {
           setTitle(definition.form.title?.trim() ?? "");
           onDefinition?.(definition);
         }} />
-        <p className={styles.caution} data-public-form-caution>{t("publicFormCaution")}</p>
       </div>
     </div>
   );

@@ -5,13 +5,14 @@ import { enterpriseSAMLErrorCodes } from "@/enterpriseSAMLWire.generated";
 import { changeGoesElsewhere } from "@/lib/changesElsewhere";
 import { useDeviceCode } from "@/lib/useDeviceCode";
 import { useQRCode } from "@/lib/useQRCode";
-import { LocalAddressHint } from "@/components/product/LocalAddressHint";
+import { LocalAddressHint, OutsideAccessFirst } from "@/components/product/LocalAddressHint";
 import type { Session } from "@/types";
 import { styles } from "./accountSettingsStyles";
 import devices from "./AccountDevices.module.css";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
 import { errorField } from "@/lib/errorField";
 import { ADDRESS_NOT_LEAFEN_CODE } from "@/lib/addressNotLeafen";
+import { linkReach } from "@/lib/serverFacts";
 import { unitsLeft } from "@/lib/serverClock";
 import { userErrorText } from "@/lib/settingsErrors";
 
@@ -32,13 +33,18 @@ function refusal(error: unknown) {
  * Standing, it is the workspace menu's "새 기기 로그인" window's body: the
  * panel alone, open while the window is, a new code once a joined device
  * is signed out.
+ * On a server only its own computer opens, no QR: no phone could open it.
+ * Outside access comes first there, and the code is small, for another
+ * browser that opens the server already.
  */
-export function AccountAddDevice({ session, sessions, onToggle, standing = false }: {
+export function AccountAddDevice({ session, sessions, onToggle, onLeave, standing = false }: {
   session: Session;
   /** The account's sign-ins as the list has them, read again while it is open. */
   sessions: readonly AuthSession[] | null;
   /** Opening or closing the panel: what the last device action said is put away. */
   onToggle?: () => void;
+  /** The window it stands in closes as the setting for outside access opens. */
+  onLeave?: () => void;
   /** The panel alone, always open, in a window of its own. */
   standing?: boolean;
 }) {
@@ -49,7 +55,9 @@ export function AccountAddDevice({ session, sessions, onToggle, standing = false
   const [joinedAs, setJoinedAs] = useState<string[]>([]);
   const joined = joinedAs.length > 0;
   const { code, failed } = useDeviceCode(session, open && !joined);
-  const picture = useQRCode(code?.url ?? "", 176);
+  // As the code's own address says, and until one is made the address it will have.
+  const local = linkReach(code?.url) === "loopback";
+  const picture = useQRCode(local ? "" : code?.url ?? "", 176);
   const [now, setNow] = useState(() => Date.now());
   // The sign-ins there were when the panel opened: a device that joins is a new one among them.
   const seen = useRef<Set<string> | null>(null);
@@ -121,6 +129,15 @@ export function AccountAddDevice({ session, sessions, onToggle, standing = false
                 ? <p className={styles.errorText} role="alert" data-account-device-refused>{userErrorText(failed, "")}</p>
               // It tries again by itself; nothing for the person to reload.
               : <p className={styles.errorText} role="alert">{t("addDeviceRetrying")}</p>
+          ) : local ? (
+            <div className={devices.addDeviceLocal} data-account-device-local>
+              <OutsideAccessFirst session={session} onLeave={onLeave} />
+              <div className={devices.addDeviceSteps}>
+                <p>{t("addDeviceTypeWhereOpen")}</p>
+                <code className={devices.addDeviceCode} data-small data-account-device-code>{code?.code ?? "····-····-····"}</code>
+                {code ? <p className={styles.organizationMeta}>{t("addDeviceExpires", { count: minutes })}</p> : null}
+              </div>
+            </div>
           ) : (
             <>
               {/* The QR, and under it the host of the address it opens (as the phone offer's, SecondDeviceOffer). */}

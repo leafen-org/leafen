@@ -18,10 +18,14 @@ import (
 // A tree of any size is copied a change at a time, parents before their
 // sub-items, each change holding at most maxGraphMutationOperations rows.
 
-// databaseRowDuplicateUncopiedTypes are numbered or computed per item.
+// databaseRowDuplicateUncopiedTypes are numbered or computed per item, and a
+// verification, which says someone checked that page and none its copy: a page
+// verified on its own isn't copied verified either, and a cell that said it
+// was where its page wasn't is neither.
 var databaseRowDuplicateUncopiedTypes = map[string]struct{}{
 	graphValueTypeUniqueID: {}, graphValueTypeCreatedTime: {}, graphValueTypeLastEditedTime: {},
 	graphValueTypeCreatedBy: {}, graphValueTypeLastEditedBy: {}, graphValueTypeLastVisitedTime: {},
+	graphValueTypeVerification: {},
 }
 
 type databaseRowDuplicate struct {
@@ -135,7 +139,7 @@ func planDatabaseRowDuplicate(
 	for index, source := range sources {
 		ids[index] = source.ID
 	}
-	stored, err := loadGraphRowValues(app, authority.OwnerID, authority.ContainerPageID, ids)
+	stored, err := loadGraphRowValuesAhead(app, authority.OwnerID, authority.ContainerPageID, ids)
 	if err != nil {
 		return nil, nil, err
 	}

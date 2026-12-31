@@ -29,6 +29,8 @@ type suggestionPast struct {
 	// Views the views the linked databases among them owned.
 	Gone  []suggestionPastBlock `json:"gone,omitempty"`
 	Views []graphDatabaseView   `json:"views,omitempty"`
+	// Pages are the sub-pages whose blocks went, which went to the trash with them.
+	Pages []string `json:"pages,omitempty"`
 	// Moved are the blocks it put under another.
 	Moved []suggestionPastMove `json:"moved,omitempty"`
 	// Marks are the suggestions marked on blocks that stayed, before and after it.
@@ -269,6 +271,22 @@ func (past *suggestionPast) keep(
 	}
 	past.Views, err = recoverableLinkedDatabaseViews(app, pageID, blocks)
 	return err
+}
+
+// keepPages keeps the sub-pages of the blocks that go which are not in the
+// trash yet, where the change sends them there (prepareChildPageBlocks).
+func (past *suggestionPast) keepPages(app core.App, page pageAuthorization, metadata map[string]structuralBlockMetadata) error {
+	var failure error
+	for _, block := range past.Gone {
+		if !isChildPageBlock(block.ID, metadata[block.ID]) {
+			continue
+		}
+		inside := workspacePageOrNone(app, page.Workspace.OwnerID, page.Workspace.WorkspaceID, block.ID, &failure)
+		if inside != nil && inside.GetString("parent_id") == page.Page.Id && !inside.GetBool("in_trash") {
+			past.Pages = append(past.Pages, block.ID)
+		}
+	}
+	return failure
 }
 
 // settled keeps the marks its blocks have now it is settled, leaving out

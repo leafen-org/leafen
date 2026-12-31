@@ -18,6 +18,10 @@ func queueAutomationAppActions(_ core.App, _ databaseAutomationEvaluationCandida
 	return nil
 }
 
+func refuseInteractiveAutomationAppAction(core.App, pageAuthorization, interactiveAutomationAction) error {
+	return nil
+}
+
 func automationAppActionAllowed(core.App, pageAuthorization, interactiveAutomationAction) (bool, error) {
 	return false, nil
 }

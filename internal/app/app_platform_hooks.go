@@ -1,16 +1,10 @@
 package app
 
 import (
-	"crypto/hmac"
-	"crypto/sha256"
-	"crypto/subtle"
 	"database/sql"
-	"encoding/hex"
 	"errors"
 	"net/http"
 	"net/url"
-	"strconv"
-	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -29,8 +23,8 @@ import (
 
 const (
 	appHookEventsTable = "leafen_app_hook_events"
-	appHookVerifyToken = "token"
-	appHookVerifyHMAC  = "hmac-sha256"
+	appHookVerifyToken = outbound.HookVerifyToken
+	appHookVerifyHMAC  = outbound.HookVerifyHMAC
 )
 
 var (
@@ -60,6 +54,10 @@ func appHookAddress(origin string, install storedAppInstall, key string) string 
 // what waits, what failed and when the last arrived.
 func listAppHooks(app core.App, install storedAppInstall, manifest appManifest, origin string) ([]appHookWire, error) {
 	hooks := []appHookWire{}
+	refused, err := appHooksRefused(app, install.ID)
+	if err != nil {
+		return nil, err
+	}
 	for _, declared := range manifest.Webhooks {
 		hook := appHookWire{Key: declared.Key, Name: declared.Name, Verify: declared.Verify, URL: appHookAddress(origin, install, declared.Key)}
 		var sealed string
@@ -78,10 +76,12 @@ func listAppHooks(app core.App, install storedAppInstall, manifest appManifest, 
 			return nil, err
 		}
 		hook.Waiting, hook.Failed, hook.LastError, hook.LastReceivedAt = calls.waiting, calls.failed, calls.lastError, calls.lastReceivedAt
+		not := refused[appHookPlace{declared.Key, ""}]
+		hook.Refused, hook.RefusedAt, hook.RefusedWhy = not.Count, not.Last, not.Why
 		if hook.EarlierAddress, err = appHookEarlierAddress(app, install.ID, declared.Key, ""); err != nil {
 			return nil, err
 		}
-		if hook.Organizations, err = appHookOrganizations(app, install, declared.Key, origin); err != nil {
+		if hook.Organizations, err = appHookOrganizations(app, install, declared.Key, origin, refused); err != nil {
 			return nil, err
 		}
 		hooks = append(hooks, hook)
@@ -174,14 +174,17 @@ func makeAppHookSecret(app core.App, install storedAppInstall, manifest appManif
 }
 
 // receiveAppHook takes one delivery for an app's hook: the install by its
-// address, the sender by the hook's secret, the delivery once.
-func receiveAppHook(app core.App, slug, key string, request *http.Request, body []byte, now time.Time) (appHookReceipt, error) {
+// address, the sender by the hook's secret, the delivery once. An address that
+// isn't there refuses as a wrong secret does, and what is wrong with a call is
+// counted for the administrator alone (app_platform_hook_refused.go). body
+// reads the call's body, asked for only where the call may be right.
+func receiveAppHook(app core.App, slug, key string, request *http.Request, body func() ([]byte, error), now time.Time) (appHookReceipt, error) {
 	installs, err := loadAppInstalls(app, "[[slug]] = {:slug}", dbx.Params{"slug": slug})
 	if err != nil {
 		return appHookReceipt{}, err
 	}
 	if len(installs) != 1 || installs[0].RemovedAt != 0 {
-		return appHookReceipt{}, errAppInstallNotFound
+		return appHookReceipt{}, errAppHookRefused
 	}
 	install := installs[0]
 	_, manifest, err := loadAppPackage(app, install.PackageHash)
@@ -190,56 +193,55 @@ func receiveAppHook(app core.App, slug, key string, request *http.Request, body 
 	}
 	hook, ok := appManifestHook(manifest, key)
 	if !ok {
-		return appHookReceipt{}, errAppInstallNotFound
-	}
-	if install.Status != "active" {
-		return appHookReceipt{}, errAppHookStopped
+		return appHookReceipt{}, errAppHookRefused
 	}
 	tenancy := ""
 	if organization := request.URL.Query().Get("org"); organization != "" {
 		tenancy = "org:" + organization
 	}
-	sealed, err := appHookSecretFor(app, install.ID, key, tenancy)
+	secret, why, err := appHookSecretFor(app, install.ID, key, tenancy)
 	if err != nil {
-		return appHookReceipt{}, refusedUnlessStorage(errAppHookRefused, err)
+		return appHookReceipt{}, err
 	}
-	// A secret sealed under another key can't check a call; the
-	// administrator makes it anew.
-	secret, err := decryptAdministratorSetting(app, sealed)
-	if err != nil {
+	refused := func(why string) (appHookReceipt, error) {
+		at := tenancy
+		if why == outbound.HookUnmade {
+			// An organization anyone may name in an address nobody made has no line of its own.
+			at = ""
+		}
+		appHookRefusalsOf(app).Refused(install.ID, key, at, why, now)
 		return appHookReceipt{}, errAppHookRefused
 	}
-	delivery := firstHeader(request, "X-Leafen-Delivery", "X-GitHub-Delivery", "Idempotency-Key")
-	switch hook.Verify {
-	case appHookVerifyToken:
-		given := request.URL.Query().Get("token")
-		if given == "" {
-			given = request.Header.Get("X-Leafen-Token")
+	if why == "" {
+		why = outbound.HookUnproven(request, hook.Verify, secret, now)
+	}
+	if why != "" {
+		return refused(why)
+	}
+	sent, err := body()
+	if err != nil {
+		return appHookReceipt{}, err
+	}
+	delivery, why := outbound.VerifyHook(request, sent, hook.Verify, secret, now)
+	if why != "" {
+		return refused(why)
+	}
+	// Whether the app runs, for the organization whose address it is, is told
+	// to a caller with the secret alone.
+	on := tenancy == ""
+	if !on {
+		if on, err = appOnIn(app, install.ID, tenancy); err != nil {
+			return appHookReceipt{}, err
 		}
-		if subtle.ConstantTimeCompare([]byte(given), []byte(secret)) != 1 {
-			return appHookReceipt{}, errAppHookRefused
-		}
-	case appHookVerifyHMAC:
-		signature, ok := appHookSignatureValid(request, body, secret, now)
-		if !ok {
-			return appHookReceipt{}, errAppHookRefused
-		}
-		// A signed request seen before is the same request again.
-		if delivery == "" {
-			delivery = "sig:" + signature
-		}
-	default:
-		return appHookReceipt{}, errAppHookRefused
+	}
+	if install.Status != "active" || !on {
+		return appHookReceipt{}, errAppHookStopped
 	}
 	// An organization's address keeps its deliveries apart from the others'.
 	if delivery != "" && tenancy != "" {
 		delivery = tenancy + "|" + delivery
 	}
-	if len(delivery) > 200 {
-		digest := sha256.Sum256([]byte(delivery))
-		delivery = "long:" + hex.EncodeToString(digest[:])
-	}
-	if delivery != "" {
+	if delivery = outbound.HookDelivery(delivery); delivery != "" {
 		var existing string
 		err := app.DB().NewQuery(`SELECT [[id]] FROM {{leafen_app_hook_events}} WHERE [[install_id]] = {:install} AND [[hook]] = {:hook}
 			AND ` + partialIndexKey(`[[delivery]]`, ` = {:delivery}`) + ` AND [[topic]] = {:tenancy}`).
@@ -253,6 +255,7 @@ func receiveAppHook(app core.App, slug, key string, request *http.Request, body 
 	}
 	release, admitted := appHookLimiter.Admit(install.ID+"\x00hook", key, now)
 	if !admitted {
+		appHookRefusalsOf(app).Refused(install.ID, key, tenancy, outbound.HookLimited, now)
 		return appHookReceipt{}, errAppHookLimited
 	}
 	release()
@@ -263,7 +266,7 @@ func receiveAppHook(app core.App, slug, key string, request *http.Request, body 
 	}
 	if _, err := app.DB().Insert(appHookEventsTable, dbx.Params{
 		"id": id, "install_id": install.ID, "hook": key, "delivery": delivery, "content_type": contentType,
-		"body": body, "status": "waiting", "received_at": now.UnixMilli(), "topic": tenancy,
+		"body": sent, "status": "waiting", "received_at": now.UnixMilli(), "topic": tenancy,
 		// The earlier address it came to, if it did (app_platform_address_change.go).
 		"via": appHookVia(request),
 	}).Execute(); err != nil {
@@ -282,42 +285,20 @@ func wakeAppCalls() {
 	}
 }
 
-// appHookSignatureValid checks Leafen's timestamped signature or the common
-// body signature, and returns the signature that identifies the request.
-func appHookSignatureValid(request *http.Request, body []byte, secret string, now time.Time) (string, bool) {
-	sign := func(message []byte) []byte {
-		mac := hmac.New(sha256.New, []byte(secret))
-		mac.Write(message)
-		return mac.Sum(nil)
-	}
-	matches := func(given string, want []byte) bool {
-		decoded, err := hex.DecodeString(given)
-		return err == nil && hmac.Equal(decoded, want)
-	}
-	if given := request.Header.Get("X-Leafen-Signature"); given != "" {
-		seconds, err := strconv.ParseInt(request.Header.Get("X-Leafen-Timestamp"), 10, 64)
-		if err != nil || now.Sub(time.Unix(seconds, 0)).Abs() > appHookWindowSeconds*time.Second {
-			return "", false
-		}
-		want := sign(append([]byte(strconv.FormatInt(seconds, 10)+"."), body...))
-		for _, part := range strings.Split(given, ",") {
-			if value, ok := strings.CutPrefix(strings.TrimSpace(part), "v1="); ok && matches(value, want) {
-				return value, true
-			}
-		}
-		return "", false
-	}
-	if given, ok := strings.CutPrefix(request.Header.Get("X-Hub-Signature-256"), "sha256="); ok && matches(given, sign(body)) {
-		return given, true
-	}
-	return "", false
-}
+// appTurnedOff is the status of a run that ended, and of a call that waited
+// and won't run, as the app was turned off in its organization
+// (app_platform_turned_off.go).
+const appTurnedOff = "turnedOff"
 
-func firstHeader(request *http.Request, names ...string) string {
-	for _, name := range names {
-		if value := strings.TrimSpace(request.Header.Get(name)); value != "" {
-			return value
-		}
-	}
-	return ""
+// letGoWaitingAppCalls ends the calls that wait for the app in an
+// organization: a schedule's, an automation's and a webhook's name it, and a
+// change of its data was made in the app's workspace there.
+func letGoWaitingAppCalls(tx core.App, installID, tenancyKey string) error {
+	_, err := tx.DB().NewQuery(`UPDATE {{leafen_app_hook_events}} SET [[status]] = {:off}, [[finished_at]] = {:now}
+		WHERE [[install_id]] = {:install} AND [[status]] = 'waiting' AND CASE [[kind]]
+			WHEN {:event} THEN json_extract(CAST([[body]] AS TEXT), '$.workspaceId') IN (SELECT [[workspace_id]] FROM {{leafen_app_workspaces}}
+				WHERE [[install_id]] = {:install} AND [[tenancy_key]] = {:tenancy})
+			ELSE [[topic]] = {:tenancy} END`).Bind(dbx.Params{"off": appTurnedOff, "now": time.Now().UnixMilli(),
+		"install": installID, "event": appQueueEvent, "tenancy": tenancyKey}).Execute()
+	return err
 }

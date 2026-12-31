@@ -199,7 +199,10 @@ func revokeAppWorkspacesOfLastLeaving(txApp core.App, tenancy, userID string) er
 // organization, are taken out, and those who used it there and may again —
 // its restore from the trash, a grant given back — are let in at once, with
 // its teamspaces, rather than at their next opening (2026-11-08: a restored
-// app's pages asked them to request access). It runs after a grant changes,
+// app's pages asked them to request access). Someone the organization has
+// deactivated keeps their place, as in its own workspaces, for when they are
+// back, and nothing there opens to them meanwhile: taken out, a teamspace of
+// theirs passed to the app for good. It runs after a grant changes,
 // after a restore and every hour, for what changed some other way.
 func syncAppWorkspaceMembers(app core.App, installID string) error {
 	install, err := loadAppInstall(app, installID)
@@ -230,6 +233,9 @@ func syncAppWorkspaceMembers(app core.App, installID string) error {
 		for _, userID := range members {
 			member[userID] = true
 			keep, err := mayHold(workspace.TenancyKey, userID)
+			if err == nil && !keep {
+				keep, err = appPlaceKeptForReturn(app, installID, workspace.TenancyKey, userID)
+			}
 			if err != nil {
 				return err
 			}
@@ -249,6 +255,20 @@ func syncAppWorkspaceMembers(app core.App, installID string) error {
 		}
 	}
 	return nil
+}
+
+// appPlaceKeptForReturn is whether someone the organization has deactivated is
+// still given the app there, by themself or a group, so that its workspace
+// keeps their place.
+func appPlaceKeptForReturn(app core.App, installID, tenancyKey, userID string) (bool, error) {
+	deactivated := false
+	if err := app.DB().NewQuery(`SELECT EXISTS (SELECT 1 FROM {{leafen_organization_memberships}}
+		WHERE [[organization]] = {:organization} AND [[user]] = {:user} AND [[status]] = {:deactivated})`).
+		Bind(dbx.Params{"organization": appTenancyOrganization(tenancyKey), "user": userID, "deactivated": organizationMemberStatusDeactivated}).
+		Row(&deactivated); err != nil || !deactivated {
+		return false, err
+	}
+	return appGrantCovers(app, installID, tenancyKey, userID, organizationMemberStatusDeactivated)
 }
 
 // appWorkspaceTurn is how long one transaction goes on letting an app's

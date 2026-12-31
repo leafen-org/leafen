@@ -179,6 +179,10 @@
   "heldFormTitle": "Borang ini tidak dapat menerima respons sekarang.",
   "heldFormBody": "Ia akan dibuka secara automatik sebaik sahaja perubahan yang sedang berjalan dalam pangkalan datanya selesai.",
   "heldNotSent": "Respons anda tidak dapat dihantar sekarang. Semua yang anda tulis masih ada di sini, jadi hantarkannya semula sebentar lagi.",
+  "movedFormTitle": "Borang ini telah dipindahkan ke pelayan lain.",
+  "movedFormBody": "Borang ini kini menerima respons di {{host}}.",
+  "movedFormAsk": "Minta alamat baharu borang ini daripada pembuatnya.",
+  "movedFormOpen": "Buka di pelayan baharu",
   "closedFormTitle": "Borang ini tidak lagi dibuka atau telah dipadam.",
   "closedFormBody": "Jika ini kelihatan tidak betul, tanya pemilik borang.",
   "invalidAnswer": {

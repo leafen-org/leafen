@@ -27,6 +27,7 @@ import {
 } from "./richtextBudget";
 import { coalesceWithin, safeColorTokenValue, templateMentionValue } from "./richtextSpanValues";
 import { dataSourceMentionAddress } from "@/lib/dataSourceMentionNames";
+import { withoutCommentWords } from "@/lib/peopleDirectory";
 
 // Reading pasted HTML into spans: each element's marks, and Leafen's own
 // mention marks as mentions (htmlToSpans).
@@ -242,7 +243,7 @@ export function htmlToSpans(root: Node, bounds: RichtextBounds, bigBold = true) 
       const pageId = safeMentionIdValue(rawId);
       const blockId = safeMentionIdValue(rawBlockId);
       if (pageId) {
-        push({ ...mentionContent(element, current.depth + 1, bounds, budget, marks), mention, pageId, ...(blockId ? { blockId } : {}) });
+        push(withoutCommentWords({ ...mentionContent(element, current.depth + 1, bounds, budget, marks), mention, pageId, ...(blockId ? { blockId } : {}) }));
         continue;
       }
     } else if (mention === "database") {

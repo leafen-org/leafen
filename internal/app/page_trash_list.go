@@ -383,7 +383,7 @@ func trashLinesWindow(app core.App, readerID string, entries []trashLineEntry, a
 			}
 		}
 	}
-	memo, closed := withAccessMemo(app), map[string]bool{}
+	memo, closed := withAccessMemo(app), map[string]string{}
 	kept := make([]trashLineEntry, 0, pageTrashListWindow+1)
 	for _, entry := range entries[start:] {
 		if entry.page {
@@ -395,7 +395,8 @@ func trashLinesWindow(app core.App, readerID string, entries []trashLineEntry, a
 				}
 				closed[entry.root] = shut
 			}
-			if shut {
+			// One kept there by where it comes back to alone is listed, as the window lists it, its restore dim.
+			if shut == pageRestoreClosedByAccess {
 				continue
 			}
 		}

@@ -71,8 +71,8 @@ export function rangeWithMerges(range: TableCellRange, spans: readonly SimpleTab
 }
 
 /**
- * A simple table's cells as they are chosen: the cell
- * holding the caret, or a range, is outlined with a grip on its right edge;
+ * A simple table's cells as they are chosen: the cell holding the caret —
+ * a reader's, the words they chose —, or a range, is outlined with a grip on its right edge;
  * dragging from one cell into another, or dragging the grip, selects the
  * cells between as one range instead of their text, and a press on the grip
  * alone selects the table. A range's corners drag it larger or smaller from
@@ -109,7 +109,7 @@ export function useSimpleTableCellSelection({ adapter, block, rows, spans, canva
   const spansKey = JSON.stringify(spans);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the spans by their places, not their list's identity
   const range = useMemo(() => (chosenCells ? rangeWithMerges(chosenCells, spans) : null), [chosenCells, spansKey]);
-  const drag = useRef<{ from: TableCell; byGrip: boolean; moved: boolean } | null>(null);
+  const drag = useRef<{ from: TableCell; byGrip: boolean; moved: boolean; before: TableCellRange | null } | null>(null);
   const current = useRef({ adapter, block, rows, spans, cellsFor, colorOf, onGripPress, onLineKey, onPasteCells });
   current.current = { adapter, block, rows, spans, cellsFor, colorOf, onGripPress, onLineKey, onPasteCells };
   const chosen = useRef({ caret, range });
@@ -133,14 +133,27 @@ export function useSimpleTableCellSelection({ adapter, block, rows, spans, canva
   }
 
   // The browser stretches the text selection after each move; it is put back
-  // before the editor reads it on the release. A press on the grip that
-  // didn't move opens the menu of what it holds, at the pointer ("색 ›" and
-  // "콘텐츠 삭제").
-  function finish(event: PointerEvent) {
+  // before the editor reads it as the drag ends.
+  function release() {
     const held = drag.current;
     drag.current = null;
     if (canvasRef.current) delete canvasRef.current.dataset.cellRange;
     if (held?.moved) keepCaret();
+    return held;
+  }
+
+  // The browser took the finger's gesture to scroll by, after its first moves
+  // had reached another cell: it was never a choice of cells, and what was
+  // chosen before it is again.
+  function scrolled() {
+    const held = release();
+    if (held?.moved) setRange(held.before);
+  }
+
+  // A press on the grip that didn't move opens the menu of what it holds, at
+  // the pointer ("색 ›" and "콘텐츠 삭제").
+  function finish(event: PointerEvent) {
+    const held = release();
     if (!held?.byGrip || held.moved) return;
     const { caret: at, range: cells } = chosen.current;
     const pressed = cells ?? (at ? { from: at, to: at } : null);
@@ -148,7 +161,7 @@ export function useSimpleTableCellSelection({ adapter, block, rows, spans, canva
   }
 
   useEffect(() => {
-    if (adapter.readOnly) return undefined;
+    const reads = adapter.readOnly;
     const element = (node: Node | null | undefined) => (node instanceof Element ? node : node?.parentElement ?? null);
     const update = () => {
       const selection = document.getSelection();
@@ -157,7 +170,7 @@ export function useSimpleTableCellSelection({ adapter, block, rows, spans, canva
       const active = document.activeElement;
       const editing = focus !== null && active !== null && active !== document.body && active.contains(focus);
       // A caret a join just put in a cell shows no outline until it moves (simpleTableQuietCaret).
-      const at = editing && !tableCaretQuiet(selection) ? tableCellAt(canvasRef.current, current.current.rows, focus) : null;
+      const at = editing && !(reads && selection?.isCollapsed) && !tableCaretQuiet(selection) ? tableCellAt(canvasRef.current, current.current.rows, focus) : null;
       const next = at && sameCell(at, tableCellAt(canvasRef.current, current.current.rows, anchor)) ? at : null;
       setCaret((caret) => (sameCell(caret, next) ? caret : next));
     };
@@ -194,18 +207,20 @@ export function useSimpleTableCellSelection({ adapter, block, rows, spans, canva
       }
       setRange(null);
       const from = tableCellAt(canvas, current.current.rows, target);
-      drag.current = from ? { from, byGrip: false, moved: false } : null;
+      drag.current = from ? { from, byGrip: false, moved: false, before: null } : null;
     };
     const move = (event: PointerEvent) => extend(event.clientX, event.clientY, event.buttons);
     canvas.addEventListener("pointerdown", down);
     canvas.addEventListener("pointermove", move);
     document.addEventListener("pointerup", finish);
+    document.addEventListener("pointercancel", scrolled);
     return () => {
       canvas.removeEventListener("pointerdown", down);
       canvas.removeEventListener("pointermove", move);
       document.removeEventListener("pointerup", finish);
+      document.removeEventListener("pointercancel", scrolled);
     };
-    // extend and finish read only refs, so the first ones serve.
+    // extend, finish and scrolled read only refs, so the first ones serve.
   }, [adapter.readOnly, canvasRef]);
 
   useEffect(() => {
@@ -418,7 +433,7 @@ export function useSimpleTableCellSelection({ adapter, block, rows, spans, canva
       event.preventDefault();
       event.stopPropagation();
       event.currentTarget.setPointerCapture(event.pointerId);
-      drag.current = { from, byGrip, moved: false };
+      drag.current = { from, byGrip, moved: false, before: chosenCells };
     },
     onPointerMove: (event: ReactPointerEvent<HTMLElement>) => extend(event.clientX, event.clientY, event.buttons),
   });

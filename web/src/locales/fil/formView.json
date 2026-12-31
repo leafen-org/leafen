@@ -187,6 +187,10 @@
   "heldFormTitle": "Hindi muna makatanggap ng mga sagot ang form na ito.",
   "heldFormBody": "Kusa itong magbubukas kapag natapos na ang isinasagawang pagbabago sa database nito.",
   "heldNotSent": "Hindi maipadala ang sagot mo sa ngayon. Narito pa rin ang lahat ng isinulat mo, kaya isumite itong muli maya-maya.",
+  "movedFormTitle": "Lumipat ang form na ito sa ibang server.",
+  "movedFormBody": "Tumatanggap na ito ng mga sagot sa {{host}}.",
+  "movedFormAsk": "Itanong sa gumawa ng form ang bagong address nito.",
+  "movedFormOpen": "Buksan sa bagong server",
   "closedFormTitle": "Hindi na bukas ang form, o na-delete na ito.",
   "closedFormBody": "Kung mukhang mali ito, tanungin ang may-ari ng form.",
   "invalidAnswer": {

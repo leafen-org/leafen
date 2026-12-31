@@ -1,0 +1,92 @@
+{
+  "understood": "OK",
+  "open": "Buka",
+  "turnOn": "Hidupkan",
+  "others": "Lihat perkara lain yang dimatikan",
+  "openSettings": "Buka tetapan",
+  "reading": "Memuatkan…",
+  "readFailed": "Tidak dapat memuatkan ini.",
+  "readAgain": "Cuba lagi",
+  "pressToOpen": "Tekan untuk membuka",
+  "pressToTurnOn": "Tekan untuk menghidupkan",
+  "off": {
+    "screen": "Benaman daripada {{site}} ini dimatikan",
+    "screenAlone": "Benaman ini dimatikan",
+    "picture": "Imej daripada {{site}} ini dimatikan",
+    "pictureAlone": "Imej ini dimatikan",
+    "video": "Video daripada {{site}} ini dimatikan",
+    "videoAlone": "Video ini dimatikan",
+    "audio": "Audio daripada {{site}} ini dimatikan",
+    "audioAlone": "Audio ini dimatikan",
+    "pdf": "PDF daripada {{site}} ini dimatikan",
+    "pdfAlone": "PDF ini dimatikan",
+    "file": "Fail daripada {{site}} ini dimatikan",
+    "fileAlone": "Fail ini dimatikan",
+    "htmlAlone": "HTML ini dimatikan",
+    "htmlNamed": "HTML “{{name}}” dimatikan",
+    "appNamed": "Blok aplikasi “{{name}}” dimatikan",
+    "appAlone": "Blok aplikasi ini dimatikan"
+  },
+  "gone": "Apa yang pernah ada di sini tidak dapat ditemui lagi.",
+  "barred": "Tetapan organisasi anda tidak membenarkan ini dihidupkan.",
+  "stillOff": "Ini masih dimatikan.",
+  "whoTurnsOn": "Orang yang boleh mengedit halaman ini boleh menghidupkannya.",
+  "whoTurnsOnHtml": "Orang yang boleh mengedit halaman tempat HTML ini berada boleh menghidupkannya.",
+  "blank": "Hantar ke mana?",
+  "blankDetail": "Ini diimport tanpa alamat atau penerima. Sebaik sahaja anda menambahnya, ini terus dihidupkan.",
+  "failed": "Tidak dapat menghidupkannya. Cuba lagi.",
+  "button": {
+    "title": "Hidupkan butang ini?",
+    "titleNamed": "Hidupkan “{{name}}”?",
+    "detail": "Butang ini datang daripada import dan menghantar ke tempat di luar Leafen. Setelah dihidupkan, butang ini berfungsi untuk semua orang."
+  },
+  "automation": {
+    "title": "Hidupkan automasi ini?",
+    "titleNamed": "Hidupkan “{{name}}”?",
+    "detail": "Automasi ini datang daripada import. Setelah dihidupkan, automasi ini berjalan dengan sendirinya.",
+    "blankDetail": "Ini diimport tanpa alamat atau penerima. Tambahkannya dahulu, kemudian hidupkan."
+  },
+  "frame": {
+    "screen": {
+      "title": "Buka benaman daripada laman web lain ini?",
+      "detail": "Benaman ini datang daripada import. Setelah dibuka, semua orang yang melihat halaman ini akan melihatnya dan menyambung ke laman web itu."
+    },
+    "picture": {
+      "title": "Buka imej daripada laman web lain ini?",
+      "detail": "Benaman ini datang daripada import. Setelah dibuka, semua orang yang melihat halaman ini akan melihatnya dan menyambung ke laman web itu."
+    },
+    "video": {
+      "title": "Buka video daripada laman web lain ini?",
+      "detail": "Benaman ini datang daripada import. Setelah dibuka, semua orang yang melihat halaman ini akan melihatnya dan menyambung ke laman web itu."
+    },
+    "audio": {
+      "title": "Buka audio daripada laman web lain ini?",
+      "detail": "Benaman ini datang daripada import. Setelah dibuka, semua orang yang melihat halaman ini akan melihatnya dan menyambung ke laman web itu."
+    },
+    "pdf": {
+      "title": "Buka PDF daripada laman web lain ini?",
+      "detail": "Benaman ini datang daripada import. Setelah dibuka, semua orang yang melihat halaman ini akan melihatnya dan menyambung ke laman web itu."
+    },
+    "file": {
+      "title": "Buka fail daripada laman web lain ini?",
+      "detail": "Pautan fail ini datang daripada import. Setelah dibuka, semua orang yang melihat halaman ini boleh menggunakannya."
+    }
+  },
+  "html": {
+    "title": "Buka HTML ini?",
+    "titleNamed": "Buka “{{name}}”?",
+    "detail": "HTML ini datang daripada import. HTML ini tidak boleh membaca apa-apa dalam Leafen, tetapi boleh menyambung ke laman web lain. Jangan sekali-kali menaip kata laluan di dalamnya."
+  },
+  "app": {
+    "title": "Hidupkan blok aplikasi ini?",
+    "titleNamed": "Hidupkan blok aplikasi “{{name}}”?",
+    "detail": "Blok ini datang daripada import. Setelah dihidupkan, aplikasi berjalan dengan tetapan yang turut diimport."
+  },
+  "step": {
+    "off": "Dimatikan: {{type}}",
+    "offTo": "Dimatikan: {{type}} ke {{site}}",
+    "blank": "Belum ada penerima: {{type}}",
+    "fill": "Tambah penerima",
+    "replace": "Ganti dengan milik saya"
+  }
+}

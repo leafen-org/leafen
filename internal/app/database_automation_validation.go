@@ -226,7 +226,7 @@ func validateDatabaseAutomationSource(
 	if err := app.DB().NewQuery(`
 		SELECT COUNT(*) FROM {{leafen_data_sources}} AS [[source]]
 		WHERE [[source]].[[owner]] = {:owner} AND [[source]].[[workspace_id]] = {:workspaceId}
-			AND [[source]].[[page_id]] = {:pageId} AND [[source]].[[id]] = {:databaseId}
+			AND ` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + ` = {:pageId} AND [[source]].[[id]] = {:databaseId}
 			AND ` + databaseSourceNotTrashedSQL("[[source]].[[id]]") + `
 	`).Bind(dbx.Params{
 		"owner": authorization.Workspace.OwnerID, "workspaceId": authorization.Workspace.WorkspaceID,
@@ -247,7 +247,7 @@ func validateDatabaseAutomationSource(
 	if err := app.DB().NewQuery(`
 		SELECT COUNT(*) FROM {{leafen_database_views}}
 		WHERE [[owner]] = {:owner} AND [[workspace_id]] = {:workspaceId}
-			AND [[page_id]] = {:pageId} AND [[data_source_id]] = {:databaseId} AND [[id]] = {:viewId}
+			AND ` + databaseViewReadPageSQL("{{leafen_database_views}}") + ` = {:pageId} AND [[data_source_id]] = {:databaseId} AND [[id]] = {:viewId}
 	`).Bind(dbx.Params{
 		"owner": authorization.Workspace.OwnerID, "workspaceId": authorization.Workspace.WorkspaceID,
 		"pageId": authorization.Page.Id, "databaseId": databaseID, "viewId": scope.ViewID,

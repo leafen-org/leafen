@@ -68,7 +68,6 @@
   },
   "noRecentViewers": "Niciun vizitator identificat în această perioadă.",
   "viewersHidden": "Organizația ta nu arată cine a vizualizat; vizualizările sunt doar contorizate.",
-  "memberFallback": "Membru al spațiului de lucru",
   "anonymousSummary_one": "{{count}} vizualizare unică anonimă este inclusă fără o identitate de vizitator.",
   "anonymousSummary_few": "{{count}} vizualizări unice anonime sunt incluse fără identități de vizitator.",
   "anonymousSummary_other": "{{count}} de vizualizări unice anonime sunt incluse fără identități de vizitator.",

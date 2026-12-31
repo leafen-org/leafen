@@ -11,6 +11,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/linkcard"
 	"leafen.org/leafen/web"
 )
 
@@ -135,7 +136,7 @@ func linkPreviewAddressPage(app core.App, raw string) (pageID, address string) {
 // eight read in no order and then the live ones kept, a page under nine
 // links that had ended previewed as unpublished while a live one published
 // it (2026-11-23). A page is under few links, one for each page above it
-// published.
+// published. A site stays up past the end of its page's web link.
 func publishedPageAuthorization(app core.App, pageID string, now time.Time) (publicVisibilityAuthorization, error) {
 	page, err := app.FindRecordById(pagesCollection, pageID)
 	if err != nil {
@@ -144,14 +145,14 @@ func publishedPageAuthorization(app core.App, pageID string, now time.Time) (pub
 	rows := []storedPublicShareAuthority{}
 	err = app.DB().NewQuery(`
 		SELECT [[link]].[[id]] AS [[link_id]], '' AS [[site_id]], [[link]].[[workspace_id]], [[link]].[[root_page_id]],
-			[[link]].[[root_container_id]], [[link]].[[source_revision]], [[link]].[[expires_at]]
+			[[link]].[[root_container_id]], [[link]].[[source_revision]],
+			CASE WHEN [[site]].[[id]] IS NULL THEN [[link]].[[expires_at]] ELSE '' END AS [[expires_at]]
 		FROM {{leafen_public_share_links}} [[link]]
+		LEFT JOIN {{leafen_public_sites}} [[site]] ON [[site]].[[share_link_id]] = [[link]].[[id]] AND [[site]].[[published]] = 1
+			AND [[site]].[[workspace_id]] = [[link]].[[workspace_id]] AND [[site]].[[root_page_id]] = [[link]].[[root_page_id]]
+			AND [[site]].[[root_container_id]] = [[link]].[[root_container_id]]
 		WHERE [[link]].[[workspace_id]] = {:workspaceId} AND [[link]].[[enabled]] = 1
-			AND ([[link]].[[web_enabled]] = 1 OR EXISTS (
-				SELECT 1 FROM {{leafen_public_sites}} [[site]]
-				WHERE [[site]].[[share_link_id]] = [[link]].[[id]] AND [[site]].[[published]] = 1
-					AND [[site]].[[workspace_id]] = [[link]].[[workspace_id]] AND [[site]].[[root_page_id]] = [[link]].[[root_page_id]]
-					AND [[site]].[[root_container_id]] = [[link]].[[root_container_id]]))
+			AND ([[link]].[[web_enabled]] = 1 OR [[site]].[[id]] IS NOT NULL)
 			AND ([[link]].[[root_page_id]] = {:pageId} OR EXISTS (
 				SELECT 1 FROM {{leafen_public_share_graph_memberships}} [[membership]]
 				WHERE [[membership]].[[share_link_id]] = [[link]].[[id]] AND [[membership]].[[page_id]] = {:pageId}
@@ -236,7 +237,7 @@ func serveLinkPreviewPageCover(event *core.RequestEvent) error {
 	if !ok {
 		return publicContentFileNotFound(event)
 	}
-	encoded, err := encodeLinkPreviewCard(picture)
+	encoded, err := linkcard.Encode(picture)
 	if err != nil {
 		return publicContentFileNotFound(event)
 	}

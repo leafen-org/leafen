@@ -11,7 +11,8 @@ import type {
   GraphView,
   GraphViewType,
 } from "@/contentGraph";
-import type { BlockFillListener } from "./localGraphChanges";
+import type { BlockFillListener, LocalGraphListener } from "./localGraphChanges";
+import type { BlockChangeWords } from "@/lib/blockChangesRefused";
 import type { DatabaseContainerSource, DatabaseContainerPickerResponse } from "@/lib/databaseContainerPicker";
 import type { NativeFormService } from "@/lib/nativeFormService";
 import type { EditorDatabaseChoice } from "./editorGraphModel";
@@ -23,6 +24,7 @@ import type { NativeTableProductAdapter } from "@/lib/nativeTableProductAdapter"
 import type { NativeTimelineProductAdapter } from "@/lib/nativeTimelineProductAdapter";
 import type { DatabasePageLock } from "@/components/database/InlineDatabase";
 import type { Page, Session } from "@/types";
+import type { ButtonPlace } from "@/lib/buttonsRefused";
 import type { BlockPickerSnapshot } from "./blockPickerModel";
 import type { CutDatabase } from "./cutDatabasePaste";
 import type { CopiedDatabaseSource } from "./serverDatabaseCopies";
@@ -110,9 +112,9 @@ export type EditorCommit = (
   /**
    * `reshapes`: the change makes, removes or moves blocks, whose text the
    * others have at once: it goes to the server after the next frame, not
-   * once typing pauses.
+   * once typing pauses. `words`, what it wrote in the words of its blocks, which goes back were the server to refuse it.
    */
-  change?: { reshapes?: boolean },
+  change?: { reshapes?: boolean; words?: BlockChangeWords },
 ) => void;
 
 export type NativeEditorGraphAdapter = {
@@ -123,6 +125,8 @@ export type NativeEditorGraphAdapter = {
   readonly signal: AbortSignal;
   readonly graph: ContentGraph;
   readonly readOnly: boolean;
+  /** Its page's buttons run here, whoever may press each (lib/buttonsRefused.ts): the page itself is shown, not a version, preview or slide of it. */
+  readonly buttonPlace: ButtonPlace | null;
   /** A full-page database's body is its database, which stays where it is with nothing around it. */
   readonly fixedBody?: boolean;
   readonly collaborationDocument: Y.Doc | null;
@@ -134,7 +138,7 @@ export type NativeEditorGraphAdapter = {
   /** Saves waiting changes and reads the page again after the server changed it. */
   readonly graphSync?: EditorGraphSync;
   isCurrent(): boolean;
-  observeLocalGraphChanges(listener: (before: ContentGraph, after: ContentGraph, operations: readonly GraphOperation[]) => void): () => void;
+  observeLocalGraphChanges(listener: LocalGraphListener): () => void;
   /** A change made beside the adapter (a new database) joins the page's history as one made here. */
   localGraphChanged(before: ContentGraph, after: ContentGraph, operations: readonly GraphOperation[]): void;
   text(block: GraphBlock): string;
@@ -143,9 +147,11 @@ export type NativeEditorGraphAdapter = {
   /**
    * Writes what the app read for a block on its own (a bookmark's preview, a
    * video's size) as no step of the page's undo: ⌘Z after making the block
-   * takes the block back, not the read.
+   * takes the block back, not the read. So a button's settings are written,
+   * with the blocks inside it that are its own (`parts`: made, or gone with
+   * what they hold), which go and come back with the button.
    */
-  fillBlock?(block: GraphBlock, content: Record<string, unknown>): void;
+  fillBlock?(block: GraphBlock, content: Record<string, unknown>, parts?: { made?: readonly GraphBlock[]; gone?: readonly string[] }): void;
   /** Hears each fill (`fillBlock`) and each toggle opened or closed (`setToggleCollapsed`). */
   observeFilledBlocks?(listener: BlockFillListener): () => void;
   /** Opens or closes toggles, all in one change and as no step of the page's undo; for reading alone where nothing may be written. */
@@ -211,7 +217,8 @@ export type NativeEditorGraphAdapter = {
   /** Takes blocks off the page; a synced original among `syncedCopiesGo` takes its copies along, as its reader agreed. */
   remove(blockIds: readonly string[], syncedCopiesGo?: ReadonlySet<string>): void;
   move(blockId: string, parentId: string | null, afterId: string | null): void;
-  restoreGraph(graph: ContentGraph, operations: readonly GraphOperation[]): void;
+  /** Draws a step of the history and sends it; `words`, what it wrote in the words of its blocks. */
+  restoreGraph(graph: ContentGraph, operations: readonly GraphOperation[], words?: BlockChangeWords): void;
   /** Turns an inline database into a full-page database in its place, from its block menu. */
   /** With the open page's graph store, the page shows at once in the database's place. */
   turnDatabaseIntoPage(blockId: string, store?: import("@/lib/pageGraphStore").PageGraphStore | null): void;

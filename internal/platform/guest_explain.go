@@ -24,13 +24,15 @@ const (
 const (
 	whyClosed   = "closed"
 	whyLinkRoom = "link_room"
+	// whyEmbedded: it works for no one on another website's page (embed_sites.go).
+	whyEmbedded = "embedded"
 )
 
 // toldToGuests says whether a part is one a guest's screen is told of: what it
 // does itself, and what its guest may have done. Any other is for people with
 // an account, whether or not the app has it.
 func toldToGuests(name string) bool {
-	return strings.HasPrefix(name, "guests") || strings.HasPrefix(name, "realtime") || strings.HasPrefix(name, deviceKind) || name == "network.outside"
+	return strings.HasPrefix(name, "guests") || strings.HasPrefix(name, "realtime") || strings.HasPrefix(name, deviceKind) || name == "network.outside" || name == "network.direct"
 }
 
 // guestsCan are the parts a guest's screen is told of, and whether each works for them.
@@ -80,6 +82,9 @@ func (service *Service) whyNotGuests(ctx context.Context, app *installed, visit 
 	case "":
 		if app.keptFromGuests(name) {
 			return reasonGuests
+		}
+		if visit.site != "" && keptFromEmbedded(name) {
+			return whyEmbedded
 		}
 		return ""
 	case reasonNotHere, reasonNotDeclared, whyByUpload:

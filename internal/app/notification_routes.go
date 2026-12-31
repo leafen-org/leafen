@@ -164,6 +164,7 @@ func listNotificationInboxRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return notificationInboxAPIError(event, err)
 	}
+	noteWordsGiven(event.App, contentReaderOf(event.App, user.Id), response.Items, noticePageWords)
 	return event.JSON(http.StatusOK, response)
 }
 

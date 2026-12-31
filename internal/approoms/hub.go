@@ -88,8 +88,11 @@ type Grant struct {
 	App, Space, Room string
 	Sender           Sender
 	GuestLink        string
-	Expires          time.Time
-	SessionEnds      time.Time
+	// Site is the website on whose page a guest has the app open, "" for any
+	// other: they are there while it may hold the app.
+	Site        string
+	Expires     time.Time
+	SessionEnds time.Time
 	// Open says a guest is let in because the app is open to anyone with its
 	// address, rather than by the room's own link: the room they open counts
 	// among the guests' (guest_rooms.go), against each of Counted.
@@ -138,8 +141,11 @@ type Hub struct {
 	server *ygowebsocket.Server
 	// passed is the server of the rooms only a pass opens (passed.go), and
 	// Keeper keeps the documents of those that are kept.
-	passed  *ygowebsocket.Server
-	Keeper  Keeper
+	passed *ygowebsocket.Server
+	Keeper Keeper
+	// Stopped, when set, says the server takes no changes of its own now: no
+	// document of theirs is written in then, by a delete neither.
+	Stopped func() bool
 	tickets *Tickets[Grant]
 	peers   map[string]int
 	guests  map[string]int

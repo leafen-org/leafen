@@ -24,16 +24,28 @@ func createConnectedComment(
 	ctx context.Context, app core.App, actorID string, target nativeCommentTarget, input commentCreateInput,
 	authorize func(core.App) (commentAuthorization, error),
 ) (commentMutationResponse, error) {
+	named, release := namingCommentConnection(ctx, authorize)
+	defer release()
+	return createCommentRecordAs(app, actorID, target, input, named, true)
+}
+
+// namingCommentConnection is authorize, naming besides the connection ctx
+// writes through for what its transaction stores: a comment written, or what
+// is kept of one deleted or changed (held_comments.go). release ends that,
+// once the change is done.
+func namingCommentConnection(
+	ctx context.Context, authorize func(core.App) (commentAuthorization, error),
+) (named func(core.App) (commentAuthorization, error), release func()) {
 	releases := []func(){}
-	defer func() {
+	named = func(txApp core.App) (commentAuthorization, error) {
+		releases = append(releases, namePageHistoryConnection(txApp, ctx))
+		return authorize(txApp)
+	}
+	return named, func() {
 		for _, release := range releases {
 			release()
 		}
-	}()
-	return createCommentRecordAs(app, actorID, target, input, func(txApp core.App) (commentAuthorization, error) {
-		releases = append(releases, namePageHistoryConnection(txApp, ctx))
-		return authorize(txApp)
-	}, true)
+	}
 }
 
 // createConnectedPageComment stores a new comment on a page as
@@ -44,6 +56,17 @@ func createConnectedPageComment(
 	return createConnectedComment(ctx, app, actorID, nativePageCommentTarget(pageID), input, func(txApp core.App) (commentAuthorization, error) {
 		return authorizeCommentPage(txApp, actorID, pageID, permissionWorkspaceWrite, "")
 	})
+}
+
+// newCommentAsRead is the answer of a comment made on target (response), its
+// words as its writer reads them, as the list does (commentsAsRead): the
+// answer holds the comment as it is stored, a mention closed to its writer by
+// its page's name (commentBodyWrittenAsStored).
+func newCommentAsRead(app core.App, writerID string, response commentMutationResponse) commentMutationResponse {
+	records := []commentRecord{response.Comment}
+	commentsAsRead(app, writerID, records)
+	response.Comment = records[0]
+	return response
 }
 
 // commentConnectionOf is the connection the comments a transaction stores

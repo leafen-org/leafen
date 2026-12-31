@@ -13,7 +13,9 @@ import (
 // teamspace's "초대", finds by what is typed, at most limit of them: those of
 // the workspace's directory (loadWorkspacePrincipalDirectory), in its order,
 // whose name holds it as the people search reads a name (personNameHolds) or
-// whose address, as the directory shows it, does. The windows read the
+// whose address, as the directory shows it, does — others' addresses only
+// where the reader is shown them (othersShown), and never to an app
+// (peopleToldAt). The windows read the
 // directory a hundred at a time, and a name past the first hundred was found
 // by no letter typed: the share window offered "<name>@gmail.com" for a
 // colleague (2026-12-13). The read itself keeps only those found
@@ -21,10 +23,11 @@ import (
 // every letter typed read the workspace's every person, group, guest and
 // colleague (2026-12-14).
 func searchWorkspacePrincipals(
-	ctx context.Context, app core.App, workspaceID, readerID, words string, limit int, includeGuests bool,
+	ctx context.Context, app core.App, workspaceID, readerID, words string, limit int, includeGuests, othersShown bool,
 ) ([]storedWorkspacePrincipalOption, error) {
+	byApp := appCalls(ctx)
 	return readWorkspacePrincipalDirectory(ctx, app, workspaceID, readerID, "", limit, includeGuests,
-		workspacePrincipalsAmong{Words: words})
+		workspacePrincipalsAmong{Words: words, OthersShown: othersShown && !byApp, App: byApp})
 }
 
 // principalHolds is whether a name or an address answers what was typed, as

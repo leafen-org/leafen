@@ -12,8 +12,9 @@
 }
 
 /* 설정 › 계정's security is flat rows, a name and its line on the left and
-   the button on the right. */
-[data-account-security] .securityPanel {
+   the button on the right; a touch screen's password and passkeys in its
+   기본 설정 are too (AccountPhoneSignInRows). */
+:is([data-account-security], [data-account-sign-in]) .securityPanel {
   margin-top: var(--settings-row-gap, 24px);
   padding: 0;
   border: 0;
@@ -39,6 +40,11 @@
   gap: 12px;
   align-items: center;
   min-width: 0;
+}
+
+/* What a row's button did, said in a notice right under the row. */
+.securityRow + .rowNotice {
+  margin-top: 8px;
 }
 
 .securityRow + .securityRow,

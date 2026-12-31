@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import styles from "../AuthGate.module.css";
 import hint from "./AdministratorWayBack.module.css";
-import { SetupLinkPlaces } from "./SetupLinkPlaces";
+import { ServerOwnerCommand, SetupLinkPlaces } from "./SetupLinkPlaces";
 
 /**
  * A server install's way back for its administrator with no device signed
@@ -26,6 +26,9 @@ export function AdministratorWayBack() {
         <SetupLinkPlaces what="code" />
         <p>{t("administratorCodeAgent")}</p>
         <p>{t("serverLogCodeEnter")}</p>
+        {/* The administrator left, as on a server restored from an old backup: another account takes their place. */}
+        <p>{t("ownerLostHint")}</p>
+        <ServerOwnerCommand />
       </details>
     </div>
   );

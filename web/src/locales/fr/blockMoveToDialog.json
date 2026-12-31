@@ -17,5 +17,12 @@
   "toast": {
     "locked": "Page verrouillée",
     "moveFailed": "Impossible de déplacer le bloc"
+  },
+  "underWay": {
+    "moving": "Déplacement des blocs",
+    "copying": "Duplication des blocs",
+    "moved": "Blocs déplacés",
+    "copied": "Blocs dupliqués",
+    "dismiss": "Fermer"
   }
 }

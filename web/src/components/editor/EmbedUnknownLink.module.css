@@ -1,7 +1,6 @@
 /* The notice on a service's embed whose link it can't draw (in dark):
    "⚠ 알 수 없는 URL ⌄", 28 high, 6px round. */
 .notice {
-  position: relative;
   flex: none;
 }
 
@@ -42,10 +41,8 @@
   height: 10px;
 }
 
-/* Under its notice, from 18px left of it. */
+/* Placed under its notice by EmbedUnknownLink.tsx. */
 div.menu {
-  top: 34px;
-  inset-inline-end: auto;
-  inset-inline-start: -18px;
+  position: fixed;
   width: 318px;
 }

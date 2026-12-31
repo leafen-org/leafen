@@ -8,7 +8,9 @@ import type { FileAttachment } from "@/lib/types";
 import { ownWords } from "@/lib/textDirection";
 import type { AttachmentPlace } from "./AttachmentOpenLink";
 import { fileAttachmentAddress, isImageAttachment } from "./files";
-import { FILE_TILE_SIZES, FilesCardStyleContext } from "./filesCardStyle";
+import { FILE_TILE_SIZES, FilesCardStyleContext, FilesLineContext } from "./filesCardStyle";
+import { PinnedFiles, PinnedFilesRead } from "./PinnedFiles";
+import { ShowsWhenConnected } from "../ShowsWhenConnected";
 import { PropertyFileOpenLink } from "./PropertyFilesCellView";
 import { ReadonlyFileChip } from "./ReadonlyFileChip";
 import sheet from "./databaseSheet";
@@ -77,7 +79,7 @@ function TileFace({ file }: { file: FileAttachment }) {
   const picture = useWorkspaceFile(isImageAttachment(file) ? fileAttachmentAddress(file) : "", ["data:image/"], { width: filePreviewWidth(340) });
   if (isImageAttachment(file)) {
     return picture.url && !picture.failedStatus ? <img className={styles.picture} src={picture.url} alt="" draggable={false} />
-      : <span className={styles.picture} data-pending={picture.failedStatus ? undefined : "true"} />;
+      : <span className={styles.picture} data-pending={picture.failedStatus ? undefined : "true"}>{picture.away ? <ShowsWhenConnected small /> : null}</span>;
   }
   return (
     <span className={styles.file}>
@@ -87,9 +89,11 @@ function TileFace({ file }: { file: FileAttachment }) {
   );
 }
 
-/** A files value read only: its chips, or a page layout card's tiles in its style, drawn only in the builder's preview. */
-export function ReadonlyFilesValue({ files, place }: { files: readonly FileAttachment[]; place: AttachmentPlace }) {
-  const card = useContext(FilesCardStyleContext);
+/** A files value read only: its chips, a page layout card's tiles in its style, or a pinned line's squares; drawn only in the builder's preview. */
+export function ReadonlyFilesValue({ files, place, name }: { files: readonly FileAttachment[]; place: AttachmentPlace; name: string }) {
+  const card = useContext(FilesCardStyleContext), line = useContext(FilesLineContext);
+  if (line === "preview") return <span className={sheet.filesChips} data-readonly="true"><PinnedFiles files={files} /></span>;
+  if (line) return <PinnedFilesRead files={files} place={place} name={name} />;
   if (card) return <PropertyFilesGallery files={files} styleName={card.style} place={place} mode={card.preview ? "preview" : "read"} />;
   return (
     <span className={sheet.filesChips} data-readonly="true">

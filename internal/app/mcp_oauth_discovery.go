@@ -96,8 +96,9 @@ func framingOrigins(request *http.Request) ([]string, error) {
 // outwardServerOrigin is the address a person takes elsewhere — a link, a code
 // an agent connects with, an address to register, each in the answer to their own
 // signed-in request: the written address, else a running tunnel's, else as the
-// request sees it. A mail, read by someone
-// else than who asked for it, takes mailServerOrigin.
+// request sees it. A mail, read by someone else than who asked for it, takes
+// mailServerOrigin, and anything else others read or the server keeps,
+// knownServerOrigin.
 func outwardServerOrigin(request *http.Request) (string, error) {
 	if origin := configuredPublicOrigin(); origin != "" {
 		return origin, nil

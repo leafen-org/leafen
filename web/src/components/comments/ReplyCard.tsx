@@ -1,6 +1,5 @@
 import { CreatedTime } from "@/components/CreatedTime";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CommentActorProfile } from "@/commentWire.generated";
 import type { NativeComment } from "@/lib/commentService";
@@ -14,6 +13,7 @@ import { CommentEditComposer, type CommentEditFiles } from "./CommentEditCompose
 import { CommentHoverActions, commentHoverHost } from "./CommentHoverActions";
 import { replyMenuItems } from "./commentMenus";
 import { CommentReactionChips, useReactionPicker } from "./CommentReactions";
+import { useKeptCommentEdit } from "./useKeptCommentEdit";
 import {
   authorLabel,
   commentAuthorFace,
@@ -76,20 +76,19 @@ export function ReplyCard({
   const face = commentAuthorFace(comment, actorProfiles);
   const time = timeLabel(comment.createdAt);
   const powers = useCommentPowers(comment, { userId, canComment });
-  const [editing, setEditing] = useState(false);
-  const [editDraft, setEditDraft] = useState<TextSpan[]>([]);
+  const edit = useKeptCommentEdit(userId, comment, spans, powers.edit), editing = edit.draft !== null;
   const reactionPicker = useReactionPicker((emoji) => onReact(comment, emoji, true),
     { workspaceId: comment.workspaceId, pageId: comment.pageId });
 
   function saveEdit(files?: CommentEditFiles) {
-    const next = editedCommentSpans(editDraft, spans, Boolean(files?.changed));
+    const next = edit.draft && editedCommentSpans(edit.draft, spans, Boolean(files?.changed));
     if (next === null) return;
     if (next) onEditComment(comment, next, files?.changed ? files : undefined);
-    setEditing(false);
+    edit.end();
   }
   // A reply shows add reaction and "…" on hover (commentMenus.ts).
-  const menu = editing ? [] : replyMenuItems(t, {
-    canManage: powers.edit, canDelete: powers.remove, repliesMuted, onEdit: () => { setEditDraft(spans); setEditing(true); },
+  const menu = editing || !powers.keep ? [] : replyMenuItems(t, {
+    canManage: powers.edit, canDelete: powers.remove, repliesMuted, onEdit: edit.start,
     onCopyThreadLink, onMuteReplies, onDelete: () => onDeleteComment(comment),
   });
 
@@ -113,13 +112,13 @@ export function ReplyCard({
         {editing ? (
           <CommentEditComposer
             boxed={beside}
-            draft={editDraft}
+            draft={edit.draft ?? []} files={edit.files} caret={edit.started}
             workspaceId={comment.workspaceId}
             pageId={comment.pageId}
             held={comment.attachments}
             onAttachError={onAttachError}
-            onDraft={setEditDraft}
-            onCancel={() => setEditing(false)}
+            onDraft={edit.change}
+            onCancel={edit.end}
             onSave={saveEdit}
           />
         ) : (

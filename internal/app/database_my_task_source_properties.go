@@ -16,13 +16,18 @@ import (
 // task (web lib/myTaskMadeHere.ts).
 func myTaskSourceProperties(app core.App, readerID string, source databaseMyTaskSourceWire) ([]databaseMyTaskSourcePropertyWire, error) {
 	properties := []databaseRowPageProperty{}
+	params := dbx.Params{"pageId": source.PageID, "dataSourceId": source.DataSourceID}
+	pages, err := databaseSourcePartPagesSQL(app, params, "pageId", source.DataSourceID)
+	if err != nil {
+		return nil, err
+	}
 	if err := app.DB().NewQuery(`
 		SELECT [[id]], [[type]], [[name]], [[config]], [[position]]
 		FROM {{leafen_database_properties}}
-		WHERE [[page_id]]={:pageId} AND [[data_source_id]]={:dataSourceId}
+		WHERE [[page_id]] IN (` + pages + `) AND [[data_source_id]]={:dataSourceId}
 			AND ` + databasePropertyNotTrashedSQL("[[id]]") + `
 		ORDER BY [[position]], [[id]]
-	`).Bind(dbx.Params{"pageId": source.PageID, "dataSourceId": source.DataSourceID}).All(&properties); err != nil {
+	`).Bind(params).All(&properties); err != nil {
 		return nil, err
 	}
 	reader, err := newDatabasePropertyAccessReaderOfRows(app, readerID, []string{source.DataSourceID}, nil)
@@ -45,14 +50,13 @@ func myTaskSourceProperties(app core.App, readerID string, source databaseMyTask
 			if !shown {
 				continue
 			}
-			level, err := reader.ownLevel(source.DataSourceID, property.ID, nil)
+			access, err := reader.propertyAccess(source.DataSourceID, property.ID)
 			if err != nil {
 				return nil, err
 			}
-			wire.Access = &graphPropertyAccess{Restricted: reader.rules[source.DataSourceID][property.ID] != nil, Level: level,
-				EditsProperty: level == propertyAccessEdit, VariesByPerson: reader.variesByPerson(source.DataSourceID, property.ID)}
+			wire.Access = &access
 		}
-		if wire.Config, err = sight.rawPropertyConfig(source.DataSourceID, property.Type, wire.Config); err != nil {
+		if wire.Config, err = sight.rawPropertyConfig(source.DataSourceID, property.ID, property.Type, wire.Config); err != nil {
 			return nil, err
 		}
 		wires = append(wires, wire)

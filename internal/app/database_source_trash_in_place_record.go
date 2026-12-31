@@ -120,6 +120,7 @@ func reconcileDatabaseSourceTrashInPlace(
 func databaseSourcesTrashedInPlaceListSQL() string {
 	return `
 	SELECT [[kept]].[[data_source_id]] AS [[root_block_id]], [[kept_container]].[[page_id]],
+		COALESCE((SELECT [[last_edited_by]] FROM {{leafen_pages}} WHERE [[id]] = [[kept_container]].[[page_id]]), '') AS [[deleted_by]],
 		[[kept]].[[deleted_at]], [[kept]].[[expires_at]], [[kept]].[[data_source_id]], 1 AS [[in_place]],
 		[[kept]].[[container_id]], 0 AS [[in_trashed_page]]
 	FROM {{leafen_data_source_trash_in_place}} AS [[kept]]

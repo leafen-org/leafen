@@ -84,7 +84,7 @@ func reportAppGuest(event *core.RequestEvent, install storedAppInstall, tenancy,
 		}
 	}
 	if token != "" && input.Block {
-		delete(appGuests.sessions, token)
+		appGuests.endLocked(token, false)
 	}
 	appGuests.mu.Unlock()
 	if token == "" {
@@ -132,7 +132,7 @@ func loadAppGuestReports(app core.App, installID string, after timeIDCursor) ([]
 	}
 	rows := []reportRow{}
 	if err := app.DB().NewQuery(`SELECT [[report]].[[id]], [[report]].[[created]], [[report]].[[room]], [[report]].[[link_id]],
-			` + accountNameSQL("user") + ` AS [[reporter]], [[report]].[[reason]], [[report]].[[blocked]]
+			` + accountNameOrEmailSQL("user") + ` AS [[reporter]], [[report]].[[reason]], [[report]].[[blocked]]
 		FROM {{leafen_app_guest_reports}} [[report]] LEFT JOIN {{users}} [[user]] ON [[user]].[[id]] = [[report]].[[reporter_id]]
 		WHERE [[report]].[[install_id]] = {:install}
 			AND ({:afterId} = '' OR [[report]].[[created]] < {:afterAt} OR ([[report]].[[created]] = {:afterAt} AND [[report]].[[id]] > {:afterId}))

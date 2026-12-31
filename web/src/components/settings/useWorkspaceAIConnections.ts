@@ -9,7 +9,7 @@ import {
 import type { MCPConnectionListApp, MCPConnectionListItem, MCPConnectionListKeyDays } from "@/mcpConnectionListWire.generated";
 import type { MCPConnectionInput } from "@/mcpOAuthWire.generated";
 import type { Session, Workspace } from "@/types";
-import { announceMcpConnectionsChanged } from "@/lib/mcpTokens";
+import { announceMcpConnectionsChanged, onMcpConnectionsChanged } from "@/lib/mcpTokens";
 import { errorField } from "@/lib/errorField";
 import { onKeyDaysChanged } from "@/lib/heldKeyDays";
 import { useShownOnce } from "@/lib/shownOnce";
@@ -46,7 +46,7 @@ export function useWorkspaceAIConnections({
   session: Session;
   /** The name a screen drawn anew keeps the key just made by (lib/shownOnce.ts); without one it is this screen's alone. */
   createdKeptAs?: string;
-  /** Null for someone in no workspace: all their connections, none made by hand, as an MCP token is one workspace's. */
+  /** Where one is made by hand, as an MCP token is one workspace's: null for someone in none. The list is all the person's, wherever it shows. */
   workspace: Workspace | null;
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");
@@ -197,7 +197,11 @@ export function useWorkspaceAIConnections({
   // at once, not once the section opens again.
   useEffect(() => onKeyDaysChanged(() => void loadConnections()), [loadConnections]);
 
-  const createManualConnection = useCallback(async (options: Pick<MCPConnectionInput, "expiresIn"> & { clientName?: string }) => {
+  // One connected, or ended with the agent that let it in, elsewhere — by the
+  // agent itself, or in another window — is read at once.
+  useEffect(() => onMcpConnectionsChanged(() => void loadConnections()), [loadConnections]);
+
+  const createManualConnection = useCallback(async (options: Pick<MCPConnectionInput, "expiresIn" | "pageIds"> & { clientName?: string }) => {
     const action = "manual-token";
     const controller = startController();
     const context = createContext(controller);
@@ -297,15 +301,10 @@ export function useWorkspaceAIConnections({
     loading: true,
     notice: "",
   };
-  const workspaceConnections = current.connections.filter((connection) => (
-    // One whose workspaces are all lost is no workspace's, and shows in each, to disconnect.
-    !workspaceId || !connection.workspaceIds.length || connection.workspaceIds.includes(workspaceId)
-  ));
   return {
     ...current,
     createdConnectionUri: created?.uri ?? "",
     createdConnectionId: created?.id ?? "",
-    connections: workspaceConnections,
     busyActions,
     createManualConnection,
     readAgain,

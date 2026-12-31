@@ -189,9 +189,8 @@ const peopleValueInviteeStatus = "invited"
 // a guest invited by an address that has no account yet offered in other
 // rows' person pickers by the address, its first letter on a circle, and
 // in the "@" menu marked "게스트": the addresses
-// its live pages (out of the trash with every page above them,
-// pageOutOfTrashPathSQL) are shared with or a membership waits for, that no account
-// proves — one a membership waits for is a member to be, not a guest
+// its live pages (guestShareStandsSQL) are shared with or a membership waits
+// for, that no account proves — one a membership waits for is a member to be, not a guest
 // (people_value_invitee_membership.go). Each is registered as an invitee the first time it is offered
 // (registerOfferedPeopleValueInvitees), so a value naming it reads and turns
 // into the account that proves the address later.
@@ -209,7 +208,7 @@ func peopleValueInviteesToPick(app core.App, workspaceID, query string, limit in
 			SELECT lower(trim([[share]].[[principal_id]])) AS [[email]] FROM {{leafen_page_permissions}} [[share]]
 			JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[share]].[[page_id]]
 			WHERE [[share]].[[workspace_id]] = {:workspaceId} AND [[share]].[[principal_type]] = 'email'
-				AND [[page]].[[notion_import_staging]] = 0 AND ` + pageOutOfTrashPathSQL("[[page]].[[id]]") + `
+				AND [[page]].[[notion_import_staging]] = 0 AND ` + guestShareStandsSQL("[[page]]") + `
 			UNION SELECT [[invitation]].[[email]] FROM {{leafen_workspace_invitations}} [[invitation]]
 			WHERE [[invitation]].[[workspace_id]] = {:workspaceId} AND [[invitation]].[[status]] = 'pending'
 		) [[address]]

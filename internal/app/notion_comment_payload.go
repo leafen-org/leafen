@@ -78,11 +78,13 @@ func notionCommentCreatorKey(identity notionOAuthBearerIdentity) string {
 	return "oauth:" + identity.ClientID
 }
 
+// decodeNotionStoredCommentBody reads a comment as it is kept, in however
+// many pieces it was written here: a request alone has at most
+// notionRequestMaximumRichTextItems.
 func decodeNotionStoredCommentBody(raw string) (notionStoredCommentBody, error) {
 	body := notionStoredCommentBody{}
 	// A comment of no words holds an empty list (notionCommentGraphSpans).
-	if json.Unmarshal([]byte(raw), &body) != nil || body.Type != "rich_text" ||
-		body.Rich == nil || len(body.Rich) > mcpCommentMaximumRichTextItems {
+	if json.Unmarshal([]byte(raw), &body) != nil || body.Type != "rich_text" || body.Rich == nil {
 		return notionStoredCommentBody{}, errCommentFailed
 	}
 	return body, nil
@@ -90,8 +92,7 @@ func decodeNotionStoredCommentBody(raw string) (notionStoredCommentBody, error) 
 
 func decodeNotionCommentProjectionBody(raw string) (notionStoredCommentBody, error) {
 	body := notionStoredCommentBody{}
-	if json.Unmarshal([]byte(raw), &body) == nil &&
-		body.Rich != nil && len(body.Rich) <= mcpCommentMaximumRichTextItems {
+	if json.Unmarshal([]byte(raw), &body) == nil && body.Rich != nil {
 		return body, nil
 	}
 	var legacy any
@@ -290,9 +291,9 @@ func authorizeNotionCommentSpan(
 		// A page the connection can't reach, or that nothing answers to, is
 		// kept, as Notion's API keeps such a mention in a block's text (seen
 		// 2026-11-09) and its MCP in a comment: the answer says nothing of
-		// which it was, and reads it "Untitled" (mcp_reader_mentions.go). One
-		// of the workspace keeps its title, as a block's does
-		// (notionMentionPreparation.pageMention), for whoever may open it.
+		// which it was, and reads it "Untitled" (mcp_reader_mentions.go), as
+		// it is kept (notionMentionPreparation.pageMention); whoever may open
+		// it reads its title now.
 		pageID, resolved := resolveNotionPageMentionID(app, span.PageID)
 		if !resolved {
 			span.PageID = strings.TrimPrefix(span.PageID, notionPageMentionRowPrefix)
@@ -308,15 +309,13 @@ func authorizeNotionCommentSpan(
 		span.PageID = pageID
 		if !allowed {
 			span.Text = notionUnresolvedMentionTitle
-			if now, workspaceID, there := pageMentionTargetNow(app, pageID); there && workspaceID == identity.WorkspaceID && now != "" {
-				span.Text = now
-			}
 			return nil
 		}
 		// A mention written without a name, as Notion writes one, takes the
 		// page's, or Notion's API's name for a page with none ("New page").
 		if _, unnamed := normalizeNotionUUIDRequest(span.Text); unnamed {
-			if span.Text = target.Title; span.Text == "" {
+			closes := notionIdentityCloses(app, identity)
+			if span.Text = target.titleFor(app, func() searchMentionCloser { return closes }); span.Text == "" {
 				span.Text = notionUntitledPageMentionTitle
 			}
 		}
@@ -333,12 +332,10 @@ func authorizeNotionCommentSpan(
 			if title, allowed, err = notionDatabaseMentionTitle(app, identity, page, containerID); err != nil {
 				return err
 			}
-			// One the connection can't reach keeps its name, as a page's does.
-			if !allowed {
-				if title, _, err = databaseContainerTitle(app, containerID); err != nil {
-					return err
-				}
-				span.Text = title
+			if allowed {
+				closes := notionIdentityCloses(app, identity)
+				title = mentionedNameFor(app, func() searchMentionCloser { return closes }, "database", containerID,
+					mentionHolderPageID(app, "database", containerID), title)
 			}
 		}
 		// A mention written without a name, as Notion writes one, takes the
@@ -348,7 +345,8 @@ func authorizeNotionCommentSpan(
 				span.Text = notionUntitledDatabaseMentionTitle
 			}
 		}
-		if strings.TrimSpace(title) == "" && !allowed {
+		// One the connection can't reach is kept so, as a page is.
+		if !allowed {
 			span.Text = notionUnresolvedMentionTitle
 		}
 	case "custom_emoji":

@@ -234,9 +234,32 @@
     "inviteLinkLoadFailed": "Der Einladungslink konnte nicht geladen werden.",
     "inviteLinkChangeFailed": "Der Einladungslink konnte nicht geändert werden. Versuche es erneut."
   },
+  "archivedAsk": {
+    "card_one": "{{count}} archivierten Teamspace wieder für den Workspace öffnen?",
+    "card_other": "{{count}} archivierte Teamspaces wieder für den Workspace öffnen?",
+    "cardBody": "Die Seiten darin sind derzeit für den Workspace geschlossen. Entscheide, ob sie wieder geöffnet werden oder geschlossen bleiben.",
+    "title": "Archivierte Teamspaces wieder für den Workspace öffnen?",
+    "body": "Wenn du jetzt einen Teamspace archivierst, bleiben seine Seiten für den Workspace geöffnet. Die folgenden Teamspaces wurden noch davor archiviert, und nur die Personen darin können deren Seiten öffnen. Sie bleiben für den Workspace geschlossen, solange du nichts anderes entscheidest.",
+    "gives": {
+      "view": "Nach dem Öffnen können alle Workspace-Mitglieder die Seiten ansehen",
+      "comment": "Nach dem Öffnen können alle Workspace-Mitglieder die Seiten ansehen und kommentieren",
+      "edit": "Nach dem Öffnen können alle Workspace-Mitglieder die Seiten bearbeiten",
+      "full_access": "Nach dem Öffnen haben alle Workspace-Mitglieder Vollzugriff auf die Seiten"
+    },
+    "open": "Wieder öffnen",
+    "openNamed": "{{name}} wieder öffnen",
+    "keepShut": "Nicht öffnen",
+    "keepShutNamed": "{{name}} nicht öffnen",
+    "keepAllShut": "Keinen öffnen",
+    "later": "Später",
+    "opened": "Die Seiten in {{name}} sind wieder für den Workspace geöffnet.",
+    "keptShut": "{{name}} bleibt für den Workspace geschlossen.",
+    "keptAllShut_one": "{{count}} Teamspace bleibt für den Workspace geschlossen.",
+    "keptAllShut_other": "{{count}} Teamspaces bleiben für den Workspace geschlossen."
+  },
   "archiveConfirm": {
     "title": "Teamspace archivieren?",
-    "body": "Alle Mitglieder verlieren den Zugriff, und der Teamspace verschwindet aus ihren Seitenleisten. Gib zum Fortfahren seinen Namen ein.",
+    "body": "Der Teamspace verschwindet aus den Seitenleisten aller Mitglieder. Wer seine Seiten jetzt öffnen kann, kann sie auch weiterhin öffnen, über einen Link oder die Suche. Gib zum Fortfahren den Namen des Teamspaces ein.",
     "nameLabel": "Teamspace-Name",
     "mismatch": "Bitte tippe „{{name}}“ ein, um fortzufahren",
     "confirm": "Teamspace archivieren"

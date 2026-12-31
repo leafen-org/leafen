@@ -6,6 +6,7 @@ import { runtimeOwnedPropertySummary } from "./structuredPropertyValues";
 import { uniqueIdAwaitedAttributes, uniqueIdText } from "./uniqueIdText";
 import { DatabaseButtonCell, FormulaCell, PlaceCell, RollupCell } from "./PropertyComputedCells";
 import { VerificationCell } from "./PropertyVerificationCell";
+import { PropertyCheckboxCell } from "./PropertyCheckboxCell";
 import { PropertyDateCell } from "./PropertyDateCell";
 import { PropertyFilesCell } from "./PropertyFilesCell";
 import { PropertyNumberCell } from "./PropertyNumberCell";
@@ -22,7 +23,7 @@ import type { DbProperty, Page, TextSpan } from "@/lib/types";
 import styles from "./databaseSheet";
 import { valueAsRead } from "./valueAsRead";
 import { cellReadsSame, readsOtherRows, sameOtherRowsRead } from "./otherRowsRead";
-import { CellReadOnlyContext, readOnlyStop } from "./cellReadOnly";
+import { CellReadOnlyContext } from "./cellReadOnly";
 
 export { CellMenuPortal } from "./PropertyCellMenu";
 export { PropertyFileListItem } from "./PropertyFilesCellView";
@@ -86,24 +87,9 @@ function LeafenPropertyCell({
   switch (prop.type) {
     case "button":
       return <DatabaseButtonCell row={row} prop={prop} {...environment} />;
-    case "checkbox": {
-      // On a page's line its whole value is the box's to press, as every other value's is; a table's cell answers its own press.
-      const Pressed = presentation === "rowDetail" ? "label" : "span";
-      return (
-        <Pressed className={styles.cellCheck}>
-          <input
-            type="checkbox"
-            aria-label={t("propertyCell:edit", { name: prop.name })}
-            checked={!!value}
-            {...readOnlyStop(readOnly)}
-            onChange={(event) => { if (!readOnly) void setValue(event.target.checked); }}
-            // In a table the press also chooses its cell, focus going to the cell so
-            // the arrow keys go on from it.
-            onClick={(event) => event.currentTarget.closest<HTMLElement>("[data-table-cell]")?.focus({ preventScroll: true })}
-          />
-        </Pressed>
-      );
-    }
+    case "checkbox":
+      return <PropertyCheckboxCell checked={!!value} readOnly={readOnly} wide={presentation === "rowDetail"}
+        label={t("propertyCell:edit", { name: prop.name })} onChange={(next) => void setValue(next)} />;
     case "number":
       return (
         <PropertyNumberCell
@@ -166,6 +152,7 @@ function LeafenPropertyCell({
           value={value}
           autoFocus={autoFocus}
           onInput={(next, spans, typedOn) => void setTextValue(next, spans, typedOn)}
+          onMade={operations.keepMadeValue && ((next, spans, typedOn) => void operations.keepMadeValue?.(row.id, prop, next, context, spans, typedOn))}
           presentation={presentation}
           titleIcon={titleIcon}
         />

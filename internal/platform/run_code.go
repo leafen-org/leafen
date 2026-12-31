@@ -86,15 +86,14 @@ func readRun(payload []byte, manifest Manifest) (runAsked, error) {
 	return asked, nil
 }
 
-// codeRunner is leafen_run for a run, which may ask for so many of them.
-func (service *Service) codeRunner(run performance) appengine.HostFunc {
-	runs := 0
+// codeRunner is leafen_run for a run, which may ask for so many of them: runs is how many it has had.
+func (service *Service) codeRunner(run performance, runs *int) appengine.HostFunc {
 	return func(ctx context.Context, payload []byte) ([]byte, error) {
 		asked, err := readRun(payload, run.app.manifest)
 		if err != nil {
 			return nil, err
 		}
-		if runs++; runs > maxRunsOfCode {
+		if *runs++; *runs > maxRunsOfCode {
 			// With no retryAfter: however long this run waits, it has had its runs.
 			return nil, saysNo(reasonTooMany, "One run of an action runs others' code %d times at most.", maxRunsOfCode)
 		}

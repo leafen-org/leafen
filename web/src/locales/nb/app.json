@@ -60,12 +60,17 @@
     "textNoAddress": "Dataene på denne serveren er flyttet til en annen server. Endringer som gjøres her, blir ikke lagret. Åpne Leafen på adressen til serveren som overtok dataene.",
     "open": "Åpne den nye serveren",
     "paused": "Denne serveren får ikke kontakt med sikkerhetskopistedet sitt akkurat nå, og reserveserveren kan overta, så den tar ikke imot endringer før den får kontakt igjen.",
+    "handingOver": "Denne serveren er akkurat nå i ferd med å bytte til reserveserveren sin, så den tar ikke imot endringer.",
     "standby": "Dette er en reserveserver: den følger en annen server og tar ikke imot egne endringer, siden dataene dens, inkludert kontoer og administratorer, erstattes når den overtar.",
     "standbyOf": "Dette er reserveserveren til {{address}}: den tar ikke imot egne endringer, siden dataene dens – inkludert kontoer og administratorer – erstattes av den serverens data når den tar over.",
     "openPrimary": "Åpne primærserveren",
     "tookOver": "Denne serveren svarer ikke, og reserveserveren {{address}} har tatt over.",
     "openPair": "Fortsett der",
+    "another": "En annen Leafen-server er på denne adressen nå. Innloggingen din og det som ikke er lagret ennå, blir værende på denne enheten, og alt fortsetter automatisk når serveren din er tilbake.",
+    "anotherGo": "Bruk denne serveren",
     "workspace": "Dette arbeidsområdet er flyttet til en annen server og godtar ikke lenger endringer her.",
+    "workspaceAt": "Dette arbeidsområdet er flyttet til en annen server ({{address}}) og tar ikke lenger imot endringer her.",
+    "startScreen": "{{workspaces}} er flyttet til en annen server ({{address}}).",
     "workspaceSending": "Dette arbeidsområdet flyttes til en annen server og godtar ikke endringer her."
   },
   "properAddress": {
@@ -110,6 +115,7 @@
     "formHome": "Foreløpig åpnes denne serveren bare på sitt eget nettverk (samme kontor eller hjem). Selv om du sender lenken, kan ingen utenfor det åpne dette skjemaet.",
     "appLoopback": "Foreløpig åpnes denne serveren bare på datamaskinen der Leafen kjører. Selv med en lenke kan ingen andre åpne denne appen.",
     "appHome": "Foreløpig åpnes denne serveren bare på samme nettverk (på kontoret eller hjemme). Selv med en lenke kan ingen utenfor det åpne denne appen.",
+    "devicesFirst": "Telefoner og andre datamaskiner kan åpne denne serveren når tilgang utenfra er slått på.",
     "askAdministrator": "Be serveradministratoren om å slå på tilgang utenfra.",
     "turnOn": "Slå på tilgang utenfra",
     "keepAddress": "Angi en adresse som blir værende"

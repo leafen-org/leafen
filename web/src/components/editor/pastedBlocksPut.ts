@@ -4,7 +4,8 @@ import { editorBlockChildren } from "./editorGraphModel";
 import type { EditorBlockSpot, NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import type { PastedBlock } from "./markdownPaste";
 import { planPastedBlocks } from "./pastedBlocksPlan";
-import { withFilesBroughtTo } from "./pastedFileCopies";
+import type { PastedToCome } from "./pagesToComePaste";
+import { pastedHere } from "./cutBlocksBack";
 import { madeOnServer, type ServerPasted } from "./serverPastedBlocks";
 
 /** Where a paste goes: after `afterId`, above all there (`first`), or in place of the empty line `replacing`, which `lead` is before. */
@@ -26,16 +27,17 @@ export type PastedPlaced = ReadonlyMap<PastedBlock, string>;
  * put in.
  */
 export function pasteBlocksAfter(adapter: NativeEditorGraphAdapter, afterId: string | null, pasted: readonly PastedBlock[]) {
-  return putIn(adapter, afterId, withFilesBroughtTo(pasted, adapter.workspaceId))?.ids ?? [];
+  return putIn(adapter, afterId, pastedHere(pasted, adapter))?.ids ?? [];
 }
 
 /**
- * Puts in at once, in their order, the pasted blocks the page makes itself,
- * leaving out the server's, which come later in their places between and
- * inside them (pastedSpot). Returns by pasted block the block put in for it.
+ * Puts in at once, in their order, the pasted blocks the page makes itself and
+ * those the server turns into their pages (`toCome`), leaving out what comes
+ * later in its place between and inside them (pastedSpot). Returns by pasted
+ * block the block put in for it.
  */
-export function placePastedLines(adapter: NativeEditorGraphAdapter, place: PastePlace, pasted: readonly PastedBlock[]): Map<PastedBlock, string> {
-  return putIn(adapter, place.afterId, pasted, { first: place.first, later: madeOnServer })?.placed ?? new Map();
+export function placePastedLines(adapter: NativeEditorGraphAdapter, place: PastePlace, pasted: readonly PastedBlock[], toCome: PastedToCome): Map<PastedBlock, string> {
+  return putIn(adapter, place.afterId, pasted, { first: place.first, later: (block) => madeOnServer(block) && !toCome.has(block), toCome })?.placed ?? new Map();
 }
 
 function putIn(adapter: NativeEditorGraphAdapter, afterId: string | null, pasted: readonly PastedBlock[], options?: Parameters<typeof planPastedBlocks>[3]) {

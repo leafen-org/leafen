@@ -1,4 +1,5 @@
 import { blockAnchor } from "@/lib/blockAddress";
+import { safeDateReminderValue } from "@/lib/dateReminders";
 import type { TextSpan } from "@/lib/types";
 import { copiedLinkWords } from "./addressWords";
 import { dateMentionCopyText, dateMentionDisplayText, safeDateMentionFormat, safeDateMentionTimeFormat } from "./dateMentions";
@@ -118,6 +119,35 @@ const COPIED_MARKDOWN_MARKS: Readonly<Record<string, readonly [string, string]>>
 };
 const spanMarks = (span: TextSpan, names: readonly string[]) => names.filter((name) => span[name as keyof TextSpan] === true);
 
+/**
+ * What names a mention or an equation in a copy's HTML, by which a paste here
+ * reads it back (richtextHtmlRead.ts); null for words alone, a link's mention
+ * among them, which its address names.
+ */
+export function mentionMarks(span: TextSpan, { richtext }: BlockMarkdownBounds): string | null {
+  const said = (name: string, value: string | undefined) => value ? ` ${name}="${escapeHtml(value)}"` : "";
+  const named = (mention: string, name: string, value: string) => `data-mention="${mention}"${said(name, value)}`;
+  const equation = safeInlineEquationValue(span.equation);
+  if (equation && equation === span.text) return said("data-equation", equation).trim();
+  const pageId = span.mention === "page" ? safeMentionId(span.pageId, richtext) : undefined;
+  if (pageId) return named("page", "data-page-id", pageId) + said("data-mention-block-id", safeMentionId(span.blockId, richtext));
+  // A data source's by its own ID.
+  const dataSourceId = safeMentionId(dataSourceMentionId(span), richtext);
+  if (dataSourceId) return named("database", "data-mention-data-source", dataSourceId);
+  const databaseId = span.mention === "database" ? safeMentionId(span.databaseId, richtext) : undefined;
+  if (databaseId) return named("database", "data-database-id", databaseId);
+  const customEmojiId = span.mention === "custom_emoji" ? safeMentionId(span.customEmojiId, richtext) : undefined;
+  if (customEmojiId) return named("custom_emoji", "data-custom-emoji-id", customEmojiId);
+  const date = span.mention === "date" ? safeDateMentionValue(span.date, richtext) : undefined;
+  if (date) {
+    return named("date", "data-date", date) + said("data-date-end", safeDateMentionValue(span.dateEnd, richtext))
+      + said("data-date-time-zone", safeDateMentionTimeZone(span.dateTimeZone, richtext)) + said("data-date-reminder", safeDateReminderValue(span.dateReminder, date))
+      + said("data-date-format", safeDateMentionFormat(span.dateFormat)) + said("data-date-time-format", safeDateMentionTimeFormat(span.dateTimeFormat));
+  }
+  const userId = span.mention === "person" ? safeMentionId(span.userId, richtext) : undefined;
+  return userId ? named("person", "data-user-id", userId) : null;
+}
+
 export function clipboardInlineHtml(spans: TextSpan[] | undefined, bounds: BlockMarkdownBounds) {
   if (!spans?.length) return "";
   const fragments: MarkedPiece[] = [];
@@ -154,49 +184,12 @@ export function clipboardInlineHtml(spans: TextSpan[] | undefined, bounds: Block
       push(span, html);
       continue;
     }
-    const pageId = span.mention === "page" ? safeMentionId(span.pageId, bounds.richtext) : undefined;
-    if (pageId) {
-      // Its whole address, for another app to open it, at its block for one of a block.
-      const blockId = safeMentionId(span.blockId, bounds.richtext);
-      const at = blockAnchor(pageId, blockId);
-      const block = blockId ? ` data-mention-block-id="${escapeHtml(blockId)}"` : "";
-      push(span, `<a href="${escapeHtml(absolutePageUrl(pageId) + at)}" data-mention="page" data-page-id="${escapeHtml(pageId)}"${block}>${html}</a>`);
-      continue;
-    }
-    // A data source's by its own ID, which a paste reads back (richtextHtmlRead.ts).
-    const dataSourceId = safeMentionId(dataSourceMentionId(span), bounds.richtext);
-    if (dataSourceId) {
-      push(span, `<span data-mention="database" data-mention-data-source="${escapeHtml(dataSourceId)}">${html}</span>`);
-      continue;
-    }
-    const databaseId = span.mention === "database"
-      ? safeMentionId(span.databaseId, bounds.richtext)
-      : undefined;
-    if (databaseId) {
-      push(span, `<span data-mention="database" data-database-id="${escapeHtml(databaseId)}">${html}</span>`);
-      continue;
-    }
-    const customEmojiId = span.mention === "custom_emoji"
-      ? safeMentionId(span.customEmojiId, bounds.richtext)
-      : undefined;
-    if (customEmojiId) {
-      push(span, `<span data-mention="custom_emoji" data-custom-emoji-id="${escapeHtml(customEmojiId)}">${html}</span>`);
-      continue;
-    }
-    if (date) {
-      const end = dateEnd ? ` data-date-end="${escapeHtml(dateEnd)}"` : "";
-      const timeZone = dateTimeZone
-        ? ` data-date-time-zone="${escapeHtml(dateTimeZone)}"`
-        : "";
-      const format = safeDateMentionFormat(span.dateFormat);
-      const timeFormat = safeDateMentionTimeFormat(span.dateTimeFormat);
-      const shown = (format ? ` data-date-format="${format}"` : "") + (timeFormat ? ` data-date-time-format="${timeFormat}"` : "");
-      push(span, `<span data-mention="date" data-date="${escapeHtml(date)}"${end}${timeZone}${shown}>${html}</span>`);
-      continue;
-    }
-    const userId = span.mention === "person" ? safeMentionId(span.userId, bounds.richtext) : undefined;
-    if (userId) {
-      push(span, `<span data-mention="person" data-user-id="${escapeHtml(userId)}">${html}</span>`);
+    const marks = mentionMarks(span, bounds);
+    if (marks) {
+      const pageId = span.mention === "page" ? safeMentionId(span.pageId, bounds.richtext) : undefined;
+      // A page's whole address, for another app to open it, at its block for one of a block.
+      push(span, pageId ? `<a href="${escapeHtml(absolutePageUrl(pageId) + blockAnchor(pageId, safeMentionId(span.blockId, bounds.richtext)))}" ${marks}>${html}</a>`
+        : `<span ${marks}>${html}</span>`);
       continue;
     }
     const external = span.mention === "external"

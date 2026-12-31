@@ -118,7 +118,8 @@ const OPENED_BLOCK_WAIT_MS = 1500;
  * Opening a page at a block link (`#block-<id>`) — its address, a search
  * result — scrolls to that block and chooses it once it has rendered, for
  * a "블록 링크 복사" link too; a block in closed toggles is shown
- * by opening them (unfold), one drawn only inside what holds it — a table's
+ * by opening them (unfold), one too deep to be drawn there by the window on
+ * what holds it (`inside`), one drawn only inside what holds it — a table's
  * row — by that holder (`shown`, linkedBlockShown). A later change of the address to another block
  * link, a link on the page pressed, scrolls again. A link at the page itself
  * — its own ID, or a block its body is (`pageItself`: a full-page database's,
@@ -127,7 +128,7 @@ const OPENED_BLOCK_WAIT_MS = 1500;
  */
 export function useBlockAnchorScroll(
   pageId: string, blockCount: number, enabled = true, unfold?: (blockId: string) => boolean,
-  pageItself?: (blockId: string) => boolean, shown?: (blockId: string) => string,
+  pageItself?: (blockId: string) => boolean, shown?: (blockId: string) => string, inside?: (blockId: string) => boolean,
 ) {
   const done = useRef("");
   const latestUnfold = useRef(unfold);
@@ -136,6 +137,8 @@ export function useBlockAnchorScroll(
   latestItself.current = pageItself;
   const latestShown = useRef(shown);
   latestShown.current = shown;
+  const latestInside = useRef(inside);
+  latestInside.current = inside;
   useEffect(() => {
     if (typeof window === "undefined" || !enabled) return;
     // The block the page was opened at, as against one a link on it goes to.
@@ -153,9 +156,11 @@ export function useBlockAnchorScroll(
       if (!target || target.getClientRects().length === 0) {
         // Its toggles open, it is shown a moment later.
         const waiting = since !== undefined && Date.now() - since < OPENED_BLOCK_WAIT_MS;
-        if (waiting || since === undefined && latestUnfold.current?.(linked)) {
+        // One behind a row is shown in the window that opens, one deeper in a window over that.
+        const inner = !target && latestInside.current?.(linked) === true;
+        if (waiting || inner || since === undefined && latestUnfold.current?.(linked)) {
           window.clearTimeout(retry);
-          retry = window.setTimeout(() => reveal(since ?? Date.now()), 50);
+          retry = window.setTimeout(() => reveal(inner ? Date.now() : since ?? Date.now()), 50);
         }
         return;
       }

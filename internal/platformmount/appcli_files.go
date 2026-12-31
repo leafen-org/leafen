@@ -218,4 +218,4 @@ const initReadme = "# {{name}}\n\nAn app for Leafen's app platform. `leafen-serv
 	"(English's where one is missing), and what the worker refuses with `worker/words/<language>.json`. `AGENTS.md` is the short guide; `docs/platform-apps.md` in Leafen's source the full one.\n\n" +
 	"    leafen app dev          try it on a Leafen of its own on this computer; `leafen app try` asks that one\n" +
 	"    leafen app build        pack it into <slug>-<version>.zip, building the worker\n\n" +
-	"Install the package in Server admin → Apps → Install from file, or have your agent install it as `AGENTS.md` says. `worker/host.go` and the four `worker/host_*.go`, `ui/leafen.js`, `ui/leafen-doc.js` and `AGENTS.md` are the SDK's (Apache-2.0, `SDK-LICENSE`).\n"
+	"Install the package in Server admin → Apps → Install from file, or have your agent install it as `AGENTS.md` says. `worker/host.go` and the four `worker/host_*.go`, `ui/leafen.js`, `ui/leafen-room.js`, `ui/leafen-doc.js` and `AGENTS.md` are the SDK's (Apache-2.0, `SDK-LICENSE`).\n"

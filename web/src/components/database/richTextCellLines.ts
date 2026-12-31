@@ -1,16 +1,19 @@
-import { blockAnchor } from "@/lib/blockAddress";
-import { DOMParser as SchemaParser, type Schema } from "@tiptap/pm/model";
+import { DOMParser as SchemaParser, type Node as ProseMirrorNode, type Schema, type Slice } from "@tiptap/pm/model";
 import type { TextSpan } from "@/lib/types";
 import { bigFontSize, clipboardHtmlFragment } from "@/lib/clipboardHtml";
 import { withoutThreadMarks } from "@/lib/clipboardServer";
-import { absolutePageUrl } from "@/lib/navigation";
+import { spansTaken } from "@/lib/pasteBound";
+import { readCopiedMentions } from "../editor/copiedMentions";
 import { dateMentionCopyText } from "../editor/dateMentions";
 import { EDITOR_PASTE_BOUNDS } from "../editor/editorClipboardPolicy";
 import { internalPasteIsLine } from "../editor/internalBlockPaste";
 import { parseInlineMarkdown, parseInternalPastedBlocks } from "../editor/markdownPaste";
 import { fragmentToNativeRichText } from "../editor/nativeTiptapInline";
 import { isInlineRichtextElement } from "../editor/richtextHtmlRead";
-import { pastedLines } from "../page/titlePaste";
+import { namesThings, plainWords, spansOnOneLine } from "../editor/copiedWords";
+import { pastedLines, titleWords } from "../page/titlePaste";
+import { cellValueFromSpans } from "./richTextCellModel";
+import { tableClipboardWords } from "./tableClipboardModel";
 import { pastesTextOverHtml } from "../editor/pastedHtmlChoice";
 
 /**
@@ -19,34 +22,52 @@ import { pastesTextOverHtml } from "../editor/pastedHtmlChoice";
  * - words copied here — within one block, its lines as ⇧Enter put them, a
  *   picture's caption and a simple table's cell too, or all of a line's
  *   words — keep their marks, mentions and lines;
- * - blocks copied (one or several, Esc ⌘C) are a line each, as the HTML a
- * copy of blocks gives is read (Leafen's copy, or any app's HTML, read
- * the same way): a list item led by "• " or its number ("1. "), a to-do by
- * "[ ] ", a heading's words bold, a code block's lines code, another app's
- * empty block an empty line (Leafen's copy, gives one none); their marks
- * and links stay but no color, and a mention is its words — a page's a link
- * to it, a date its date with no "@", a person "@이름" — an equation "$…$";
- * spaces stay as written;
+ * - blocks copied (one or several, Esc ⌘C), and words chosen over lines, are
+ *   a line each, as the HTML a copy of blocks gives is read (Leafen's copy, or
+ *   any app's HTML, read the same way): a list item led by "• " or its number
+ *   ("1. "), a to-do by "[ ] ", a heading's words bold, a code block's lines
+ *   code, another app's empty block an empty line (Leafen's copy, gives one
+ *   none); their marks, links, mentions and equations stay but no color, a
+ *   sub-page's line a mention of it — named in words, a page was read by one
+ *   who may not see it; spaces stay as written;
  * - text alone has its Markdown's marks read across its lines (a list's,
  *   heading's or quote's marker stays words).
  * A line of words with no blocks around them reads as the field reads it,
- * its spaces and line breaks as written. Null where the field
+ * its spaces and line breaks as written. A field of one line that joined the
+ * lines (a database's title) takes them so where they hold a mention or an
+ * equation, whose words alone would name what it is. Null where the field
  * didn't keep the lines as pasted (a title's first line, words cut to a
- * bound) or nothing reads, the words then going in as text.
+ * bound), where one line goes to a field that holds none (`holdsLines`
+ * false), which reads it itself, or where nothing reads, the words then
+ * going in as text.
  */
-export function pastedCellLines(data: DataTransfer, text: string, schema: Schema, maxHtml: number): TextSpan[] | null {
-  if (pastedLines(data.getData("text/plain")) !== pastedLines(text)) return null;
+export function pastedCellLines(data: DataTransfer, text: string, schema: Schema, maxHtml: number, holdsLines: boolean): TextSpan[] | null {
+  const pasted = pastedLines(data.getData("text/plain")), whole = pasted === pastedLines(text);
+  if (!whole && titleWords(pasted) !== titleWords(text)) return null;
   try {
-    if (!text.includes("\n") && !pastedHtml(data)) return null;
-    const spans = readPaste(data, text, schema, maxHtml);
+    const cells = tableClipboardWords(data);
+    if (!cells && !text.includes("\n") && !pasted.includes("\n") && !(holdsLines && pastedHtml(data))) return null;
+    const spans = cells ?? readPaste(data, text, schema, maxHtml);
     // Lines the field left out at either end stay out.
     if (!text.startsWith("\n")) while (spans?.[0]?.text === "\n") spans.shift();
     if (!text.endsWith("\n")) while (spans?.at(-1)?.text === "\n") spans.pop();
-    return spans?.length ? spans : null;
+    if (!spans?.length || whole) return spans?.length ? spans : null;
+    return spans.some(namesThings) ? spansOnOneLine(spans) : null;
   } catch (error) {
     if (error instanceof RangeError) return null;
     throw error;
   }
+}
+
+/**
+ * Words copied here with a mention or an equation among them, as a title that
+ * reads no other formatting takes them — a page's, and the box that renames
+ * it: on its one line, plain but for those (plainWords); null for others,
+ * which go in as their text.
+ */
+export function titleCopyWords(data: DataTransfer, text: string, schema: Schema): TextSpan[] | null {
+  const spans = pastedCellLines(data, text, schema, EDITOR_PASTE_BOUNDS.richtext.maxHtmlCharacters, true);
+  return spans?.some(namesThings) ? plainWords(spansOnOneLine(spans)) : null;
 }
 
 // The editor's fields whose words hold mentions, as its own HTML of words chosen in one gives them. A code
@@ -59,14 +80,15 @@ const pastedHtml = (data: DataTransfer) => pastesTextOverHtml(data) ? "" : data.
 function readPaste(data: DataTransfer, text: string, schema: Schema, maxHtml: number): TextSpan[] | null {
   const html = pastedHtml(data);
   if (!html) return parseInlineMarkdown(text, EDITOR_PASTE_BOUNDS);
-  // A line's words copied whole here keep their mentions; blocks chosen as blocks are read as blocks.
+  // A line's words copied whole here are its words; blocks chosen as blocks are read as blocks.
   const copied = internalPasteIsLine(data, EDITOR_PASTE_BOUNDS) ? ownBlockWords(data) : null;
   if (copied) return copied;
   const root = clipboardHtmlFragment(html, maxHtml);
+  readCopiedMentions(root, schema);
   const blocks = [...root.querySelectorAll("*")].some(isBlock);
   // A copy of words in one block here (the editor's own HTML) — a line's, a caption's, a simple table's
-  // cell — keeps its mentions, and so does a line of words with no blocks, read as the field reads it but
-  // for its spaces and line breaks.
+  // cell — keeps its colors and takes no lead, and so does a line of words with no blocks, read as the field
+  // reads it but for its spaces and line breaks.
   const nativeBlocks = root.querySelectorAll("[data-native-block]").length;
   const words = nativeBlocks === 1 || !nativeBlocks && (root.querySelector(OWN_WORDS) !== null || !blocks && !text.includes("\n"));
   // Leafen's own copy of blocks gives an empty block no line.
@@ -87,7 +109,7 @@ function readPaste(data: DataTransfer, text: string, schema: Schema, maxHtml: nu
       if (last.text) break;
       read.pop();
     }
-    spans.push(...(words ? read : read.map(asWords)));
+    spans.push(...(words ? read : read.map(uncolored)));
   });
   return withoutThreadMarks(spans);
 }
@@ -100,18 +122,35 @@ function ownBlockWords(data: DataTransfer): TextSpan[] | null {
   return Array.isArray(rich) && rich.length ? rich as TextSpan[] : null;
 }
 
+/** Whether a field's words are kept in the spans a change of them leaves (spansTaken): a title's, a text value's, a page's title. */
+export function cellSpansHeld(change: { doc: ProseMirrorNode; before: ProseMirrorNode }) {
+  const spans = (field: ProseMirrorNode) => cellValueFromSpans(fragmentToNativeRichText(field.firstChild!.content)).spans ?? [];
+  return spansTaken(spans(change.doc), () => spans(change.before));
+}
+
 const MARKS = ["bold", "italic", "underline", "strikethrough", "code"] as const;
 
-/** A mention or equation as several blocks' copy gives it to another app's paste. */
-function asWords(span: TextSpan): TextSpan {
-  const words: TextSpan = { text: span.text };
-  for (const mark of MARKS) if (span[mark]) words[mark] = true;
-  if (span.equation) words.text = `$${span.equation}$`;
-  else if (span.mention === "date" && span.date) words.text = dateMentionCopyText(span.date, span.dateEnd ?? "", span.dateFormat, span.dateTimeFormat, span.dateTimeZone);
-  else if (span.mention === "person" && !words.text.startsWith("@")) words.text = `@${words.text}`;
-  const page = span.mention === "page" ? span.pageId : span.mention === "database" ? span.databaseId : undefined;
-  const link = page ? absolutePageUrl(page) + blockAnchor(page, span.blockId) : span.link;
-  if (link) words.link = link;
+/**
+ * Pasted lines in fewer pieces, where a mention or an equation is one of its
+ * own and a title or a text holds a bounded number (spansTaken): its
+ * people, dates and equations as the words a copy gives other apps, a page's
+ * or a database's mention kept, as its name in words is read by one who may
+ * not see it.
+ */
+export function fewerPieces(spans: readonly TextSpan[]): TextSpan[] {
+  return spans.map((span) => {
+    if (span.mention === "page" || span.mention === "database" || !span.mention && !span.equation) return span;
+    const words: TextSpan = { text: span.text, ...(span.link ? { link: span.link } : {}) };
+    for (const mark of MARKS) if (span[mark]) words[mark] = true;
+    if (span.equation) words.text = `$${span.equation}$`;
+    else if (span.mention === "date" && span.date) words.text = dateMentionCopyText(span.date, span.dateEnd ?? "", span.dateFormat, span.dateTimeFormat, span.dateTimeZone);
+    else if (span.mention === "person" && !words.text.startsWith("@")) words.text = `@${words.text}`;
+    return words;
+  });
+}
+
+/** Words as a copy of blocks gives them, with no color. */
+function uncolored({ color: _color, background: _background, ...words }: TextSpan): TextSpan {
   return words;
 }
 
@@ -271,4 +310,13 @@ function lineElement(line: Line) {
   }
   words.append(...line.nodes);
   return element;
+}
+
+/** A pasted slice's words, when it is one line of them. */
+export function pastedWords(slice: Slice) {
+  const { content } = slice, only = content.childCount === 1 ? content.firstChild! : null;
+  if (only?.type.name === "nativePropertyText") return only.content.size ? only.content : null;
+  let words = content.size > 0;
+  content.forEach(node => { words &&= node.isInline; });
+  return words ? content : null;
 }

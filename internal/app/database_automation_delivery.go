@@ -89,7 +89,7 @@ func processDatabaseAutomationDeliveryPass(
 				settlements = append(settlements, databaseAutomationDeliverySettlement{
 					Delivery: delivery, Terminal: true, RetryAt: databaseAutomationDeliveryRetryAt(now, delivery.Attempts),
 					Result: databaseAutomationDeliveryProviderResult{
-						State: databaseAutomationDeliveryResultFailed, ErrorCode: "webhook_disabled_by_workspace",
+						State: databaseAutomationDeliveryResultFailed, ErrorCode: databaseAutomationWebhookByWorkspace,
 					},
 				})
 				continue

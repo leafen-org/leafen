@@ -1,7 +1,9 @@
 package app
 
 import (
+	"cmp"
 	"net/http"
+	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -9,9 +11,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
 )
 
-// Home's "최근 편집": the pages the reader edited last in a workspace,
-// newest first, while the reader can still read them and they are out of the
-// trash, with every page above them.
+// Home's "최근 편집": the pages the reader edited in a workspace, newest by
+// their own edit first, whoever edited them since, while the reader can still
+// read them and they are out of the trash, with every page above them.
 
 // recentEditsLooked bounds the pages looked at for the ones the reader may
 // read.
@@ -41,28 +43,8 @@ func readRecentEditsRoute(event *core.RequestEvent) error {
 		}
 		return pageVisitFailure(event, err)
 	}
-	stored := []struct {
-		ID           string `db:"id"`
-		WorkspaceID  string `db:"workspace"`
-		Title        string `db:"title"`
-		Icon         string `db:"icon"`
-		IconType     string `db:"icon_type"`
-		Updated      string `db:"updated"`
-		LastEditedBy string `db:"last_edited_by"`
-		DataSourceID string `db:"data_source_id"`
-		Template     bool   `db:"template"`
-	}{}
-	if err := event.App.DB().Select(
-		"id", "workspace", recentEditTitleSQL, "COALESCE([[icon]], '') AS [[icon]]", "COALESCE([[icon_type]], '') AS [[icon_type]]",
-		"updated", "last_edited_by", "COALESCE([[data_source_id]], '') AS [[data_source_id]]",
-		"COALESCE([["+databaseTemplatePageField+"]], FALSE) AS [[template]]",
-	).From("leafen_pages").
-		Where(dbx.HashExp{"workspace": workspaceID, "last_edited_by": user.Id}).
-		// The flags are read after the row (+): SQLite, which has no
-		// statistics, took the (workspace, import) index and read the
-		// workspace's every page rather than the reader's edits.
-		AndWhere(dbx.NewExp("+[[in_trash]] = FALSE AND +[[notion_import_staging]] = FALSE")).
-		OrderBy("updated DESC", "id").Limit(recentEditsLooked).All(&stored); err != nil {
+	stored, err := loadRecentEdits(event.App, workspaceID, user.Id)
+	if err != nil {
 		return pageVisitFailure(event, err)
 	}
 	// A page under a page in the trash, or a database row in the trash, went
@@ -77,7 +59,7 @@ func readRecentEditsRoute(event *core.RequestEvent) error {
 		return pageVisitFailure(event, err)
 	}
 	result := recentEditsWire{Edits: []recentEditWire{}}
-	names := map[string]string{}
+	editorName := userDisplayName(event.App, user.Id, true)
 	untitled := newDatabaseUntitledRowNames(event.Request.Context(), event.App, user.Id)
 	for _, row := range stored {
 		if len(result.Edits) == recentEditsListed {
@@ -93,12 +75,9 @@ func readRecentEditsRoute(event *core.RequestEvent) error {
 			}
 			return pageVisitFailure(event, err)
 		}
-		if _, known := names[row.LastEditedBy]; !known {
-			names[row.LastEditedBy] = userDisplayName(event.App, row.LastEditedBy)
-		}
 		edit := recentEditWire{
 			PageID: row.ID, WorkspaceID: row.WorkspaceID, Title: row.Title, Icon: row.Icon, IconType: row.IconType,
-			EditedAt: recentEditTime(row.Updated), EditorID: row.LastEditedBy, EditorName: names[row.LastEditedBy],
+			EditedAt: databaseRowPageTime(row.EditedAt), EditorID: user.Id, EditorName: editorName,
 		}
 		// A database row, or a template with neither a title nor a name of
 		// its own, is called by its database's word for its untitled pages.
@@ -144,11 +123,50 @@ func readRecentEditsRoute(event *core.RequestEvent) error {
 	return event.JSON(http.StatusOK, result)
 }
 
-// recentEditTime is when a page was last edited, as the page list says it.
-func recentEditTime(updated string) string {
-	at, err := types.ParseDateTime(updated)
-	if err != nil || at.IsZero() {
-		return ""
+// recentEditRow is a page the reader edited, and when they last did.
+type recentEditRow struct {
+	ID           string `db:"id"`
+	WorkspaceID  string `db:"workspace"`
+	Title        string `db:"title"`
+	Icon         string `db:"icon"`
+	IconType     string `db:"icon_type"`
+	DataSourceID string `db:"data_source_id"`
+	Updated      string `db:"updated"`
+	EditedAt     int64  `db:"edited_at"`
+}
+
+func recentEditColumns() []string {
+	return []string{
+		"[[leafen_pages.id]]", "[[leafen_pages.workspace]]", recentEditTitleSQL,
+		"COALESCE([[leafen_pages.icon]], '') AS [[icon]]", "COALESCE([[leafen_pages.icon_type]], '') AS [[icon_type]]",
+		"COALESCE([[leafen_pages.data_source_id]], '') AS [[data_source_id]]", "[[leafen_pages.updated]]",
 	}
-	return databaseRowPageTime(at.Time().UnixMilli())
+}
+
+// loadRecentEdits reads the pages the reader edited in a workspace, newest
+// first: those they edited last, by the page's last edited time, and those
+// someone else edited since (recentEditsSinceOthers).
+func loadRecentEdits(app core.App, workspaceID, userID string) ([]recentEditRow, error) {
+	stored := []recentEditRow{}
+	if err := app.DB().Select(recentEditColumns()...).From("leafen_pages").
+		Where(dbx.HashExp{"workspace": workspaceID, "last_edited_by": userID}).
+		// The flags are read after the row (+): SQLite, which has no
+		// statistics, took the (workspace, import) index and read the
+		// workspace's every page rather than the reader's edits.
+		AndWhere(dbx.NewExp("+[[in_trash]] = FALSE AND +[[notion_import_staging]] = FALSE")).
+		OrderBy("updated DESC", "id").Limit(recentEditsLooked).All(&stored); err != nil {
+		return nil, err
+	}
+	for index := range stored {
+		if at, err := types.ParseDateTime(stored[index].Updated); err == nil && !at.IsZero() {
+			stored[index].EditedAt = at.Time().UnixMilli()
+		}
+	}
+	since, err := recentEditsSinceOthers(app, workspaceID, userID)
+	if err != nil {
+		return nil, err
+	}
+	stored = append(stored, since...)
+	slices.SortStableFunc(stored, func(left, right recentEditRow) int { return cmp.Compare(right.EditedAt, left.EditedAt) })
+	return stored[:min(recentEditsLooked, len(stored))], nil
 }

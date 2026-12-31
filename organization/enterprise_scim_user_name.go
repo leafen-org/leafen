@@ -35,7 +35,7 @@ func scimUserAddress(app core.App, connectionID string, attributes scim.Resource
 			return named, "", err
 		}
 	}
-	addresses := []leafen.AccountEmailAddress{}
+	addresses := []scimEmail{}
 	if value, present := attributes["emails"]; present && value != nil {
 		if addresses, err = parseSCIMEmails(value); err != nil {
 			return "", "", err

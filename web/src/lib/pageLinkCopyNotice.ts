@@ -2,6 +2,7 @@ import { i18next } from "@/i18n";
 import type { ToastAction } from "./toastStackView";
 import { publicMutationService } from "./publicMutationService";
 import type { Session } from "@/types";
+import { webLinkOpens } from "./pageTurnedOff";
 
 type Notify = (message: string, tone?: "default" | "success" | "error", action?: ToastAction, icon?: "lock") => void;
 
@@ -29,7 +30,7 @@ export async function notifyPageLinkCopied(
       const { state } = await publicMutationService.summary(session, pageId, controller.signal);
       if (!controller.signal.aborted) {
         onlyReader = state.onlyReaderOpens === true;
-        webLinkOn = state.webSharingEnabled === true;
+        webLinkOn = state.webSharingEnabled === true && webLinkOpens(state);
       }
     }
   } catch {

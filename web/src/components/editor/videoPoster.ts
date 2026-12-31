@@ -1,3 +1,4 @@
+import { forPlayer } from "../../../../shared-web/src/forPlayer";
 import { useEffect, useState } from "react";
 import { request } from "@/apiTransport";
 import type { Session } from "@/types";
@@ -80,7 +81,7 @@ export function makeVideoPoster(source: string): Promise<Blob | null> {
       };
       draw(1);
     });
-    video.src = source;
+    void forPlayer(source).then((address) => { if (!done) video.src = address; });
   });
 }
 

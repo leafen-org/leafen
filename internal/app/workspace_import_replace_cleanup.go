@@ -93,7 +93,7 @@ func (r *durableJobRunner) cleanupWorkspaceMarkdownReplaceNewGraph(
 	}
 	hooks.Authorize = workspaceMarkdownReplaceCleanupAuthorization(job)
 	digest := sha256.Sum256([]byte(strings.Join(identities, "\x00")))
-	_, err = r.ygo.applyContentGraphMutation(job.Owner, job.PageID, graphMutationInput{
+	_, err = r.ygo.applyContentGraphMutationContext(r.writes(), job.Owner, job.PageID, graphMutationInput{
 		MutationID: "workspace-import-replace-clean-new-" + job.ID + "-" + hex.EncodeToString(digest[:8]),
 		Operations: operations,
 	}, hooks)
@@ -244,7 +244,7 @@ func (r *durableJobRunner) restoreWorkspaceMarkdownReplaceOldGraph(
 		return saveNotionYgoDocuments(txApp, job.Owner, documents)
 	}
 	digest := sha256.Sum256([]byte(strings.Join(identities, "\x00")))
-	_, err = r.ygo.applyContentGraphMutation(job.Owner, job.PageID, graphMutationInput{
+	_, err = r.ygo.applyContentGraphMutationContext(r.writes(), job.Owner, job.PageID, graphMutationInput{
 		MutationID: "workspace-import-replace-restore-" + job.ID + "-" + hex.EncodeToString(digest[:8]),
 		Operations: operations,
 	}, hooks)

@@ -48,7 +48,8 @@
         { "goName": "RequestID", "jsonName": "requestId", "goType": "string", "tsType": "string" },
         { "goName": "ClientName", "jsonName": "clientName", "goType": "string", "tsType": "string" },
         { "goName": "WorkspaceIDs", "jsonName": "workspaceIds", "goType": "[]string", "tsType": "string[]" },
-        { "goName": "ExpiresIn", "jsonName": "expiresIn", "goType": "string", "tsType": "\"7d\" | \"30d\" | \"90d\" | \"180d\" | \"1y\" | \"never\"", "optional": true }
+        { "goName": "ExpiresIn", "jsonName": "expiresIn", "goType": "string", "tsType": "\"7d\" | \"30d\" | \"90d\" | \"180d\" | \"1y\" | \"never\"", "optional": true },
+        { "goName": "PageIDs", "jsonName": "pageIds", "goType": "[]string", "tsType": "string[]", "optional": true }
       ]
     },
     {
@@ -67,7 +68,8 @@
       "tsName": "MCPConnectionCodeInput",
       "fields": [
         { "goName": "ClientName", "jsonName": "clientName", "goType": "string", "tsType": "string" },
-        { "goName": "ExpiresIn", "jsonName": "expiresIn", "goType": "string", "tsType": "\"7d\" | \"30d\" | \"90d\" | \"180d\" | \"1y\" | \"never\"", "optional": true }
+        { "goName": "ExpiresIn", "jsonName": "expiresIn", "goType": "string", "tsType": "\"7d\" | \"30d\" | \"90d\" | \"180d\" | \"1y\" | \"never\"", "optional": true },
+        { "goName": "PageIDs", "jsonName": "pageIds", "goType": "[]string", "tsType": "string[]", "optional": true }
       ]
     },
     {

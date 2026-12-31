@@ -372,7 +372,7 @@ func (environment *databaseFormulaEnvironment) dateFunction(name string, values 
 	argument := func(index int) any { return databaseFormulaArgument(values, index) }
 	for _, index := range databaseFormulaDatesOnly[name] {
 		if index < len(values) && values[index] == nil {
-			return nil, true, errDatabaseFormulaInvalid
+			return nil, true, errDatabaseFormulaEmptied
 		}
 	}
 	parsed := func() (databaseFormulaMoment, bool) {

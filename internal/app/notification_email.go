@@ -168,10 +168,10 @@ func notificationEmailLetter(
 		if err != nil {
 			return delivery.Mail{}, err
 		}
-		location := accountLocation(app, userID)
+		screens, location := personLanguageCode(app, userID, nil), accountLocation(app, userID)
 		for index := range messageItems {
 			item := &messageItems[index]
-			item.Preview, item.PreviewSpans = notificationEmailLineAsItStands(app, *item, language, location, now)
+			item.Preview, item.PreviewSpans = notificationEmailLineAsItStands(app, *item, language, screens, location, now)
 		}
 		unsubscribe := ""
 		if origin := othersLinkOrigin(); origin != "" {

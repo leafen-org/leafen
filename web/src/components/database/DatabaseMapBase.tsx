@@ -20,7 +20,9 @@ import styles from "./DatabaseMapView.module.css";
 /** The tile settings the server gives every browser, off until they load. */
 export function useMapTileConfig(): MapConfig { return useRuntimeMapConfig().map; }
 export function useRuntimeMapConfig() {
-  const [config, setConfig] = useState({map:DISABLED_MAP_TILES,placeSearchEnabled:false});
+  // Whether places are searched is known from the settings last read, so a place's window opens with its search field
+  // there for the caret; the tiles wait for this read, nothing asked of a tile server turned off since.
+  const [config, setConfig] = useState(() => ({map:DISABLED_MAP_TILES,placeSearchEnabled:fetchRuntimeConfig.loaded()?.placeSearchEnabled??false}));
   useEffect(() => {
     let live = true, generation = 0;
     const update = (runtime: Awaited<ReturnType<typeof fetchRuntimeConfig>>["config"]) => {

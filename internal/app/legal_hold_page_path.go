@@ -26,20 +26,38 @@ func legalHoldPagePathSQL(seed string) string {
 
 // legalHoldPageScopeKeepsSQL is true, in SQL, while an active hold of the
 // organization (organization, an SQL value) set on pages keeps the page
-// (pageID, an SQL value): set on it, or on a page it is under. The pages
-// above are looked for only while the organization has a hold on pages, and
-// each is then one lookup of its scopes, however many.
+// (pageID, an SQL value): set on it, or on a page it is under — or while any
+// hold does that kept it, or one it is under, where that was
+// (legal_hold_moved_pages.go). The pages above are looked for only while the
+// organization has a hold on pages or there is such a page, and each is then
+// one lookup of its scopes, however many.
 func legalHoldPageScopeKeepsSQL(pageID, organization string) string {
-	scopes := func(target string) string {
-		return `{{leafen_organization_legal_hold_scopes}} AS [[path_scope]]
+	return `((EXISTS (SELECT 1 FROM ` + legalHoldPageScopesSQL(organization, "") + `) OR ` + anyLegalHoldMovedPageSQL + `)
+		AND EXISTS (` + legalHoldPageScopeHoldsSQL("1", pageID, organization) + `))`
+}
+
+// legalHoldPageScopeHoldsSQL is a SELECT of a column for each active hold set
+// on pages that keeps the page, or that kept it where it was, [[path_hold]]
+// the hold: the one way legalHoldPageScopeKeepsSQL asks whether there is any,
+// and what a record kept for a hold is kept for (held_comments.go) names them by.
+func legalHoldPageScopeHoldsSQL(column, pageID, organization string) string {
+	return legalHoldPagePathSQL("SELECT "+pageID) + `SELECT ` + column + ` FROM [[held_path]]
+			CROSS JOIN ` + legalHoldPageScopesSQL(organization, " AND [[path_scope]].[[target_id]] = [[held_path]].[[id]]") + `
+			UNION ALL
+			SELECT ` + column + ` FROM [[held_path]]
+			CROSS JOIN {{` + legalHoldMovedPagesTable + `}} AS [[path_moved]] ON [[path_moved]].[[page_id]] = [[held_path]].[[id]]
+			CROSS JOIN {{leafen_organization_legal_holds}} AS [[path_hold]] ON [[path_hold]].[[id]] = [[path_moved]].[[hold_id]]
+				AND [[path_hold]].[[status]] = 'active'`
+}
+
+// legalHoldPageScopesSQL is what follows FROM to read the organization's
+// active holds set on pages, by the page (target, a condition) or all of them.
+func legalHoldPageScopesSQL(organization, target string) string {
+	return `{{leafen_organization_legal_hold_scopes}} AS [[path_scope]]
 			CROSS JOIN {{leafen_organization_legal_holds}} AS [[path_hold]] ON [[path_hold]].[[id]] = [[path_scope]].[[hold_id]]
 				AND [[path_hold]].[[organization_id]] = [[path_scope]].[[organization_id]]
 			WHERE [[path_scope]].[[organization_id]] = ` + organization + ` AND [[path_scope]].[[kind]] = 'page'` + target + `
 				AND [[path_hold]].[[status]] = 'active'`
-	}
-	return `(EXISTS (SELECT 1 FROM ` + scopes("") + `)
-		AND EXISTS (` + legalHoldPagePathSQL("SELECT "+pageID) + `SELECT 1 FROM [[held_path]]
-			CROSS JOIN ` + scopes(" AND [[path_scope]].[[target_id]] = [[held_path]].[[id]]") + `))`
 }
 
 // legalHoldPageTreeSQL is a WITH clause naming, as [[held_tree]] (id), the
@@ -66,11 +84,11 @@ func legalHoldPageTreeSQL(seed, workspaceID string) string {
 // JSON array), or something under one: their database can't go without it. A
 // hold on the page holding the database is asked of that page.
 func legalHoldKeepsDatabaseItemsSQL(sources, workspaceID string) string {
-	return `(EXISTS (SELECT 1 FROM {{leafen_organization_legal_hold_scopes}} AS [[items_scope]]
+	return `((EXISTS (SELECT 1 FROM {{leafen_organization_legal_hold_scopes}} AS [[items_scope]]
 			CROSS JOIN {{leafen_organization_legal_holds}} AS [[items_hold]] ON [[items_hold]].[[id]] = [[items_scope]].[[hold_id]]
 				AND [[items_hold]].[[organization_id]] = [[items_scope]].[[organization_id]]
 			WHERE [[items_scope]].[[organization_id]] = ` + workspaceOrganizationSQL(workspaceID) + `
-				AND [[items_scope]].[[kind]] IN ('page', 'custodian') AND [[items_hold]].[[status]] = 'active')
+				AND [[items_scope]].[[kind]] IN ('page', 'custodian') AND [[items_hold]].[[status]] = 'active') OR ` + anyLegalHoldMovedPageSQL + `)
 		AND EXISTS (` + legalHoldPageTreeSQL(databasePagesOfSQL(sources), workspaceID) + `SELECT 1 FROM [[held_tree]]
 			WHERE ` + legalHoldRetainsPageItselfSQL("[[held_tree]].[[id]]", workspaceID) + `))`
 }

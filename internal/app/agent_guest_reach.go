@@ -177,20 +177,63 @@ func mcpGuestUploadRefusal(app core.App, authority mcpAuthority, err error) erro
 }
 
 // mcpPersonAsReader is a person of a workspace as the connection's person
-// reads them, wherever a tool names someone to its agent — a comment's
-// author, a person a comment mentions, the agent's own account: a member
-// reads the workspace's directory (loadNotionUserDirectoryUser), their name,
-// picture and email — a restricted member their name and picture alone, as
-// their screen shows no one else's address (readerEmails). A guest isn't let
-// into that directory, and their
-// screen shows the people of a page shared with them by name and picture
-// alone, with no card that gives an email: their agent reads someone in the
-// workspace so too, and the guest themselves with their own email. A refusal
-// of the directory stood for the guest's agent's whole call before — a page
-// whose comments the guest's screen lists answered "this account can't
-// change it" to notion-get-comments. found is false for one who isn't in the
-// workspace.
+// reads them, wherever a tool names someone their agent has the ID of — one
+// user of notion-get-users, a person a comment it writes mentions, the
+// agent's own account: a member reads the workspace's directory, their name,
+// picture and email — a restricted member and a guest whom their screen names
+// by an ID or as who wrote a comment they read (readerNamed), by name and
+// picture alone, as it shows no one else's address (readerEmails). A guest
+// isn't let into that directory, and a refusal of it stood for the guest's
+// agent's whole call before — a page whose comments the guest's screen lists
+// answered "this account can't change it" to notion-get-comments. found is
+// false for one who isn't in the workspace, and for one they aren't named.
 func mcpPersonAsReader(app core.App, authority mcpAuthority, workspaceID, userID string) (storedNotionDirectoryUser, bool, error) {
+	person, found, err := mcpCommentAuthorAsReader(app, authority, workspaceID, userID)
+	if err != nil || !found {
+		return person, false, err
+	}
+	if found, err = readerNamed(app, authority.PrincipalID, workspaceID, userID); err != nil || !found {
+		return storedNotionDirectoryUser{}, false, err
+	}
+	return person, true, nil
+}
+
+// readerNamed is whether a reader is named someone whose ID they give: as
+// their screen names people (workspacePeopleNamed), or as who wrote a comment
+// they read.
+func readerNamed(app core.App, readerID, workspaceID, userID string) (bool, error) {
+	named, err := workspacePeopleNamed(app, readerID, workspaceID)
+	if err != nil {
+		return false, err
+	}
+	if told, err := named.person(userID); err != nil || told {
+		return told, err
+	}
+	return commentedWhereRead(app, readerID, workspaceID, userID)
+}
+
+// commentedWhereRead is whether someone wrote a comment on a page the reader
+// reads, which names them to its readers though they share no page now.
+func commentedWhereRead(app core.App, readerID, workspaceID, userID string) (bool, error) {
+	pages := []string{}
+	if err := app.DB().NewQuery(`SELECT DISTINCT [[page_id]] FROM {{leafen_comments}}
+		WHERE [[workspace_id]] = {:workspaceId} AND [[author_id]] = {:userId}`).
+		Bind(dbx.Params{"workspaceId": workspaceID, "userId": userID}).Column(&pages); err != nil {
+		return false, err
+	}
+	for _, pageID := range pages {
+		if _, err := authorizePage(app, readerID, pageID, permissionWorkspaceRead); err == nil {
+			return true, nil
+		} else if refusedUnlessStorage(nil, err) != nil {
+			return false, err
+		}
+	}
+	return false, nil
+}
+
+// mcpCommentAuthorAsReader is that person where they wrote a comment the
+// reader reads, which names whoever wrote it on their screen too.
+func mcpCommentAuthorAsReader(app core.App, authority mcpAuthority, workspaceID, userID string) (storedNotionDirectoryUser, bool, error) {
 	person, found, err := loadNotionUserDirectoryUser(app, authority.PrincipalID, workspaceID, userID)
 	if !isPermissionDenied(err) {
 		if err == nil && found {

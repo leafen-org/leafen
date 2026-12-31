@@ -15,6 +15,8 @@ type storedNotionFileOutcome struct {
 	storedNotionFileTask
 	PageID    string `db:"page_id"`
 	PageTitle string `db:"page_title"`
+	// Shut says a report tells it by its page alone (notion_migration_told_report.go).
+	Shut bool `db:"-"`
 }
 
 func readNotionImportFileOutcomes(event *core.RequestEvent) error {

@@ -20,7 +20,9 @@ import (
 // what writes them there, until the owner has seen whose and how many pages
 // it opens and chosen (people_rule_wait_choices.go). Someone who comes in
 // now is named at once, as the rules' owner means them to be, and so is
-// whoever a person matches or writes themselves.
+// whoever a person matches or writes themselves. Whom rows name as who they
+// are already waits here too, over the rules an update puts back on a database
+// (page_rules_put_back.go).
 //
 // What isn't known waits too: a workspace whose pages couldn't be counted
 // waits whole.
@@ -172,6 +174,12 @@ func makerWaitsSQL(page, account string) string {
 // already would open pages: an update's own step, before the server's
 // runners name anyone.
 func holdPeopleRuleOpenings(app core.App) error {
+	return holdPeopleRuleOpeningsIn(app, nil)
+}
+
+// holdPeopleRuleOpeningsIn is that of these data sources alone, where any are
+// given.
+func holdPeopleRuleOpeningsIn(app core.App, sourceIDs []string) error {
 	turned, err := peopleAnUpdateTurns(app)
 	if err != nil {
 		return err
@@ -190,18 +198,26 @@ func holdPeopleRuleOpenings(app core.App) error {
 			}
 		}
 		for _, opening := range openings {
-			if _, err := app.DB().NewQuery(`
-				INSERT INTO {{leafen_people_rule_waits}} ([[workspace_id]], [[data_source_id]], [[account_id]], [[everywhere]], [[created_at]])
-				VALUES ({:workspaceId}, {:sourceId}, {:account}, {:everywhere}, {:now})
-				ON CONFLICT ([[workspace_id]], [[data_source_id]], [[account_id]]) DO NOTHING
-			`).Bind(dbx.Params{
-				"workspaceId": workspaceID, "sourceId": opening.DataSourceID, "account": opening.AccountID, "everywhere": opening.Everywhere, "now": now,
-			}).Execute(); err != nil {
+			if len(sourceIDs) > 0 && !slices.Contains(sourceIDs, opening.DataSourceID) {
+				continue
+			}
+			if err := keepPeopleRuleWait(app, workspaceID, opening, now); err != nil {
 				return err
 			}
 		}
 	}
 	return nil
+}
+
+func keepPeopleRuleWait(app core.App, workspaceID string, opening peopleRuleOpening, now int64) error {
+	_, err := app.DB().NewQuery(`
+		INSERT INTO {{leafen_people_rule_waits}} ([[workspace_id]], [[data_source_id]], [[account_id]], [[everywhere]], [[created_at]])
+		VALUES ({:workspaceId}, {:sourceId}, {:account}, {:everywhere}, {:now})
+		ON CONFLICT ([[workspace_id]], [[data_source_id]], [[account_id]]) DO NOTHING
+	`).Bind(dbx.Params{
+		"workspaceId": workspaceID, "sourceId": opening.DataSourceID, "account": opening.AccountID, "everywhere": opening.Everywhere, "now": now,
+	}).Execute()
+	return err
 }
 
 // peopleAnUpdateTurns are, by workspace, whom the server's runners name as

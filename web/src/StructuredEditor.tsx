@@ -5,6 +5,7 @@ import { PageCustomizationContext } from "./components/page/pageCustomizationCon
 import { Editor } from "./components/editor/Editor";
 import { PageButtonExecutionScope } from "./components/editor/pageButtonExecutionState";
 import { BlockCommentCountsProvider } from "./components/editor/blockCommentCounts";
+import { mayComment } from "./components/editor/mayComment";
 import { FieldPagesContext, MentionSnapshotContext, useMentionSnapshot } from "./components/editor/mentionSnapshotContext";
 import { focusEditableNextFrame, getEditable } from "./components/editor/focus";
 import { nativeTiptapBlockHasFocus } from "./components/editor/nativeTiptapFocus";
@@ -45,6 +46,8 @@ type StructuredEditorProps = {
   pageId: string;
   workspaceId: string;
   session: Session | null;
+  /** What the page's discussions are read by where `session` is no one's: a web link's visitor's (lib/visitorDiscussions.ts). */
+  discussionsSession?: Session | null;
   collaborationDocument: Y.Doc | null;
   mentionSnapshot?: BlockPickerSnapshot | null;
   graph: ContentGraph;
@@ -119,6 +122,7 @@ export function StructuredEditor({
   pageId,
   workspaceId,
   session,
+  discussionsSession = session,
   collaborationDocument,
   mentionSnapshot,
   graph: givenGraph,
@@ -174,7 +178,8 @@ export function StructuredEditor({
       text.observe(notify);
       return () => text.unobserve(notify);
     }, [collaborationDocument, onlyLineId]),
-    () => onlyLineId !== null && (collaborationDocument?.getText(`block:${onlyLineId}`).toString() ?? "").length === 0,
+    // Without the page's text it isn't known: a line with words isn't taken for an empty one.
+    () => onlyLineId !== null && collaborationDocument !== null && collaborationDocument.getText(`block:${onlyLineId}`).toString().length === 0,
   );
   const pagePlaceholderBlockId = onlyLineEmpty ? onlyLineId : null;
   const [dismissedStarterBlockId, setDismissedStarterBlockId] = useState<string | null>(null);
@@ -290,8 +295,9 @@ export function StructuredEditor({
     onAddParagraph={addParagraphFromStarter} onAddDatabase={onAddDatabase} />
     {(showPageOutline ?? customization.outlineEnabled) && rootBlockId === null && !embeddedBody && onlyBlockId === null && !fixedBody
       ? <FloatingPageOutline adapter={adapter} /> : null}</>;
-  const editor = session
-    ? <BlockCommentCountsProvider pageId={pageId} workspaceId={workspaceId} row={rowComments} session={session}>{surface}</BlockCommentCountsProvider>
+  const editor = discussionsSession
+    ? <BlockCommentCountsProvider pageId={pageId} workspaceId={workspaceId} row={rowComments} session={discussionsSession}
+      canComment={mayComment(adapter)}>{surface}</BlockCommentCountsProvider>
     : surface;
   return <PageButtonExecutionScope identity={`${pageId}/${generation}`} blocks={graph.blocks}>
     {/* Always this one tree: access read again can flip read-only for a moment

@@ -7,7 +7,7 @@ import type { Session } from "@/types";
 import { placeAround, popoverPlacementStyle, popoverRectAt, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { keepLinkedViewWindowPlace, linkedViewWindowPlace, placeAtLinkedViewWindow } from "@/lib/linkedViewWindowPlace";
 import { keepLayerKeys } from "@/lib/overlayLayer";
-import { ArrowLeft, Plus, X } from "@/icons/leafen";
+import { ArrowLeft, Plus, RoundCloseIcon } from "@/icons/leafen";
 import { databaseViewLabels } from "./databaseViewLabels";
 import { ViewIcon, viewDisplayName } from "./databaseViewShared";
 import { beginLinkedViewMaking, endLinkedViewMaking, leftLinkedView } from "@/lib/databaseStarterLinked";
@@ -133,7 +133,7 @@ export function DatabaseLinkedStarter({ session, view, sourceTitle, toolbarRef, 
     style={docked ? { top: `max(var(--page-panel-top, var(--topbar-height)), ${dockTop ?? 0}px)` } : { position: "fixed", ...popoverPlacementStyle(place) }}>
     <header>{back ? <button type="button" className={styles.back} aria-label={t("common:actions.back")} disabled={busy}
       data-linked-starter-back onClick={back}><ArrowLeft size="small" /></button> : null}
-      <strong>{t("databaseView:starterNewView")}</strong><button type="button" aria-label={t("common:actions.close")} disabled={busy} onClick={leave}><X size="small" /></button></header>
+      <strong>{t("databaseView:starterNewView")}</strong><button type="button" aria-label={t("common:actions.close")} disabled={busy} onClick={leave}><RoundCloseIcon size="small" /></button></header>
     {views.length > SHOWN_VIEWS ? <input ref={searchRef} type="search" value={query} placeholder={t("databaseView:starterSearchViews")} aria-label={t("databaseView:starterSearchViews")}
       disabled={busy} onChange={event => setQuery(event.target.value)} data-linked-starter-search /> : null}
     <button type="button" className={styles.choice} disabled={busy} data-linked-starter-new-table onClick={makeNew}><Plus size="regular" aria-hidden="true" />{newLabel}</button>

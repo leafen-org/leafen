@@ -8,9 +8,11 @@ export type FormDraft = { form: FormViewConfig; audience: FormAudience; submitte
 /**
  * A form as its builder saves it, whole, as the form route takes it, but for
  * its page and the change's ID, which are the kept change's own
- * (lib/formSaveKept.ts).
+ * (lib/formSaveKept.ts). `overSent`, said to no server: it was made as one
+ * before it had no answer yet, so what the form holds by then may be that
+ * one's words, the start of these (lib/formWordsOver.ts).
  */
-export type NativeFormSave = Omit<FormConfigureRequest, "action" | "mutationId" | "pageId">;
+export type NativeFormSave = Omit<FormConfigureRequest, "action" | "mutationId" | "pageId"> & { overSent?: true };
 
 const recordOf = (value: unknown) => (value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null);
 

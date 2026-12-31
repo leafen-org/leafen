@@ -26,9 +26,10 @@ func vouchedAccountEmailSQL(alias string) string {
 }
 
 // invitationVouches says whether an email invitation's address is given by
-// the company's word: whoever sent the invitation the code opens is one of
-// its people. A guest's invitation gives an address no more than its holder's
-// own word does. The services say who is a guest, so it is asked before the
+// the company's word: it knows whoever sent the invitation the code opens
+// (companyKnows). An invitation of a guest's, or of someone's who signed up
+// where anyone may, gives an address no more than its holder's own word does:
+// they may open it themselves. The services say who is a guest, so it is asked before the
 // transaction that takes the invitation (service_invitations_asked.go).
 func invitationVouches(ctx context.Context, app core.App, token string) (bool, error) {
 	token, inviter := strings.TrimSpace(token), ""
@@ -47,5 +48,5 @@ func invitationVouches(ctx context.Context, app core.App, token string) (bool, e
 	if err := app.DB().NewQuery(query).WithContext(ctx).Bind(dbx.Params{"hash": invitationCodeHash(token)}).Row(&inviter); err != nil || inviter == "" {
 		return false, err
 	}
-	return companyWord(ctx, app, inviter)
+	return companyKnows(ctx, app, inviter)
 }

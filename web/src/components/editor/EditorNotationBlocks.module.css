@@ -82,12 +82,6 @@ div.equationEmpty {
 .codeBlock:has(.mermaidPreview > :not(.mermaidError)) .codeBody {
   padding-bottom: 0;
 }
-/* A node's words fill at least the 120px they wrap at, so "Start" sits in a
-   180×54 box; Mermaid measures them so while drawing. */
-:global(svg[id^="mermaid-"] .nodeLabel) {
-  display: inline-block;
-  min-width: 120px;
-}
 /* A diagram alone stands 40 under and over its block's edge, the block's 8 and this (258 in 338). */
 [data-mermaid-preview][data-format="preview"] .mermaidPreview {
   padding-block: 32px;

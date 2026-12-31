@@ -1,9 +1,7 @@
 package app
 
 import (
-	"database/sql"
 	"encoding/json"
-	"errors"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -16,9 +14,9 @@ import (
 // widest of the exceptions that name them — themselves, a group of theirs,
 // their app account, or a person property that names them in that row —
 // applies, or else the property's level for everyone; "inherit" follows
-// their access to the database. Access to the page caps it: who may only
-// view the database views at most. A property no level shows is gone; one
-// shown without its values shows "no access" in its cells.
+// their access to the database, which caps it too: who may only view the
+// database views at most (database_source_role.go). A property no level shows
+// is gone; one shown without its values shows "no access" in its cells.
 
 const (
 	propertyAccessInherit      = "inherit"
@@ -66,6 +64,9 @@ type databasePropertyAccessRow struct {
 	ID        string
 	CreatedBy string
 	People    func(propertyID string) []string
+	// Made says the change asked about makes the row, which is its maker's to
+	// fill whatever their role in its database (share_page_making.go).
+	Made bool
 }
 
 // databasePropertyAccessReader applies the data sources' rules for one
@@ -75,8 +76,7 @@ type databasePropertyAccessReader struct {
 	readerID string
 	groups   map[workspaceGroupKey]bool
 	rules    map[string]map[string]*databasePropertyAccessRule
-	pages    map[string]string
-	roles    map[string]pageAccessRole
+	roles    map[string]databaseSourceRole
 	// reads and derived: what formulas and rollups read, and those that
 	// read a restricted property (database_property_access_computed.go).
 	reads   map[string]map[string][]databasePropertyAccessRead
@@ -84,6 +84,15 @@ type databasePropertyAccessReader struct {
 	// rows: the reader's role in the data sources' unlinked items
 	// (database_row_unlinked_access.go), which stands for the database's.
 	rows *databaseRowAccess
+	// items: the items the read shows, where it shows some alone
+	// (database_row_window_access.go).
+	items []string
+	// ownRows: the rows of a data source shared with the reader to edit
+	// (roleOnOwnRow).
+	ownRows map[string]map[string]bool
+	// alone: the reader's role in a data source closed to them that a linked
+	// view shows them by the items they open, none in any other (readsRowsAlone).
+	alone map[string]databaseSourceRole
 }
 
 // loadDatabasePropertyAccessRules reads the data sources' rules.
@@ -166,7 +175,7 @@ func newDatabasePropertyAccessReaderRows(app core.App, readerID string, dataSour
 // newDatabasePropertyAccessReaderWith applies the given rules for one reader.
 func newDatabasePropertyAccessReaderWith(app core.App, readerID string, rules map[string]map[string]*databasePropertyAccessRule) (*databasePropertyAccessReader, error) {
 	reader := &databasePropertyAccessReader{app: app, readerID: readerID, rules: rules,
-		pages: map[string]string{}, roles: map[string]pageAccessRole{}}
+		roles: map[string]databaseSourceRole{}}
 	if readerID != "" {
 		var err error
 		if reader.groups, err = loadPersonWorkspaceGroups(app, readerID); err != nil {
@@ -181,58 +190,80 @@ func (reader *databasePropertyAccessReader) restricted(dataSourceID, propertyID 
 	return reader != nil && (reader.rules[dataSourceID][propertyID] != nil || reader.derived[dataSourceID][propertyID])
 }
 
-// role is the reader's access to the data source's database, or to the row
-// where the database itself isn't open to them (a row shared on its own) or
-// the row is unlinked from it.
-func (reader *databasePropertyAccessReader) role(dataSourceID, rowID string) (pageAccessRole, error) {
+// role is the reader's access to the data source's database
+// (databaseSourceRoleOf), or to the row where the row is unlinked from it or
+// the database itself isn't open to them: a row shared on its own, or given
+// them by a page rule. Asked of such a database as a whole (no rowID), it is
+// the widest of theirs in the items the read shows, whose properties they are,
+// or in all they open of one a linked view shows them so (readsRowsAlone).
+func (reader *databasePropertyAccessReader) role(dataSourceID, rowID string) (databaseSourceRole, error) {
 	if reader.readerID == "" {
-		return pageAccessRoleView, nil
+		return databaseSourceRole{Role: pageAccessRoleView}, nil
 	}
 	if role, unlinked := reader.rows.role(rowID); unlinked {
-		return role, nil
+		return databaseSourceRole{Role: role}, nil
 	}
-	key := dataSourceID
-	if role, known := reader.roles[key]; known && (role > pageAccessRoleNone || rowID == "") {
-		return role, nil
+	if alone := reader.alone[dataSourceID]; alone.Role > pageAccessRoleNone && rowID == "" {
+		return alone, nil
 	}
-	pageID, known := reader.pages[dataSourceID]
-	if !known {
-		if err := reader.app.DB().NewQuery(`SELECT [[page_id]] FROM {{leafen_data_sources}} WHERE [[id]] = {:id}`).
-			Bind(dbx.Params{"id": dataSourceID}).Row(&pageID); err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return pageAccessRoleNone, err
+	role, err := reader.kept(dataSourceID, func() (databaseSourceRole, error) {
+		return databaseSourceRoleOf(reader.app, reader.readerID, dataSourceID)
+	})
+	if err != nil || role.Role > pageAccessRoleNone || rowID == "" && len(reader.items) == 0 {
+		if err == nil && rowID != "" && role.Role < pageAccessRoleEdit {
+			return reader.roleOnOwnRow(dataSourceID, rowID, role)
 		}
-		reader.pages[dataSourceID] = pageID
+		return role, err
 	}
-	role, err := reader.accessRole(pageID)
-	if err != nil {
-		return pageAccessRoleNone, err
-	}
-	reader.roles[key] = role
-	if role == pageAccessRoleNone && rowID != "" {
-		rowKey := dataSourceID + "\x00" + rowID
-		if rowRole, known := reader.roles[rowKey]; known {
-			return rowRole, nil
+	return reader.kept(dataSourceID+"\x00"+rowID, func() (databaseSourceRole, error) {
+		if rowID != "" {
+			onRow, err := pageRoleDespiteHold(reader.app, reader.readerID, rowID)
+			return databaseSourceRole{Role: onRow}, err
 		}
-		if role, err = reader.accessRole(rowID); err != nil {
-			return pageAccessRoleNone, err
-		}
-		reader.roles[rowKey] = role
-	}
-	return role, nil
+		return reader.widestShown(dataSourceID)
+	})
 }
 
-func (reader *databasePropertyAccessReader) accessRole(pageID string) (pageAccessRole, error) {
-	if pageID == "" {
-		return pageAccessRoleNone, nil
+// roleOnOwnRow is the reader's access to a row of a database they read only:
+// to change its values where the row is theirs to edit by a share of its own
+// — one they made there, or were given —, as whoever the database itself is
+// closed to has in it, but never past its values: the properties stay the
+// database's. The rows their shares give are found once for a data source.
+func (reader *databasePropertyAccessReader) roleOnOwnRow(dataSourceID, rowID string, role databaseSourceRole) (databaseSourceRole, error) {
+	if reader.ownRows == nil {
+		reader.ownRows = map[string]map[string]bool{}
 	}
-	// Held for a while — by a copy being made of it, or a way back — the page
-	// shows them what it does by their role apart from the hold: the copy's
-	// maker, someone with full access to it too, saw no closed value there.
-	authorization, err := pageAccessDespiteHold(authorizePageAccessRole(reader.app, reader.readerID, pageID, pageAccessRoleView))
-	if isPermissionDenied(err) {
-		return pageAccessRoleNone, nil
+	rows, known := reader.ownRows[dataSourceID]
+	if !known {
+		var err error
+		if rows, err = rowsSharedToEdit(reader.app, reader.readerID, dataSourceID); err != nil {
+			return role, err
+		}
+		reader.ownRows[dataSourceID] = rows
 	}
-	return authorization.AccessRole, err
+	if !rows[rowID] {
+		return role, nil
+	}
+	return reader.kept(dataSourceID+"\x00"+rowID, func() (databaseSourceRole, error) {
+		onRow, err := pageRoleDespiteHold(reader.app, reader.readerID, rowID)
+		if err != nil || onRow < pageAccessRoleEdit {
+			return role, err
+		}
+		return databaseSourceRole{Role: pageAccessRoleEdit, ContentOnly: true}, nil
+	})
+}
+
+// kept is a role decided once for the reader.
+func (reader *databasePropertyAccessReader) kept(key string, decide func() (databaseSourceRole, error)) (databaseSourceRole, error) {
+	role, known := reader.roles[key]
+	if known {
+		return role, nil
+	}
+	role, err := decide()
+	if err == nil {
+		reader.roles[key] = role
+	}
+	return role, err
 }
 
 // level is what the property shows the reader in the row (nil row: in the
@@ -242,7 +273,7 @@ func (reader *databasePropertyAccessReader) level(dataSourceID, propertyID strin
 	if err != nil || !propertyAccessShowsValues(level) {
 		return level, err
 	}
-	hidden, err := reader.readsHidden(dataSourceID, propertyID, row)
+	hidden, err := reader.readsHidden(dataSourceID, propertyID, row, false)
 	if err != nil {
 		return "", err
 	}
@@ -265,10 +296,13 @@ func (reader *databasePropertyAccessReader) ownLevel(dataSourceID, propertyID st
 		rowID = row.ID
 	}
 	role, err := reader.role(dataSourceID, rowID)
-	if err != nil || role == pageAccessRoleNone {
+	if err != nil || role.Role == pageAccessRoleNone {
 		return propertyAccessNone, err
 	}
-	if role >= pageAccessRoleFullAccess {
+	if row != nil && row.Made && role.Role < pageAccessRoleEdit {
+		role = databaseSourceRole{Role: pageAccessRoleEdit, ContentOnly: true}
+	}
+	if role.Role >= pageAccessRoleFullAccess {
 		return propertyAccessEdit, nil
 	}
 	best := -1
@@ -287,13 +321,17 @@ func (reader *databasePropertyAccessReader) ownLevel(dataSourceID, propertyID st
 	}
 	if level == propertyAccessInherit {
 		level = propertyAccessView
-		if role >= pageAccessRoleEdit {
+		if role.Role >= pageAccessRoleEdit {
 			level = propertyAccessEdit
 		}
 	}
-	// Who may only view or comment on the database changes nothing in it.
-	if role < pageAccessRoleEdit && propertyAccessRank[level] > propertyAccessRank[propertyAccessView] {
+	// Who may only view or comment on the database changes nothing in it, and
+	// who edits its content alone changes its values, not its properties.
+	if role.Role < pageAccessRoleEdit && propertyAccessRank[level] > propertyAccessRank[propertyAccessView] {
 		level = propertyAccessView
+	}
+	if role.ContentOnly && level == propertyAccessEdit {
+		level = propertyAccessEditValues
 	}
 	return level, nil
 }
@@ -335,7 +373,7 @@ func (reader *databasePropertyAccessReader) propertyShown(dataSourceID, property
 		return err == nil, err
 	}
 	role, err := reader.role(dataSourceID, "")
-	if err != nil || role == pageAccessRoleNone {
+	if err != nil || role.Role == pageAccessRoleNone {
 		return false, err
 	}
 	if rule := reader.rules[dataSourceID][propertyID]; rule != nil {

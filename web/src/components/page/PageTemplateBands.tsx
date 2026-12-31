@@ -6,6 +6,7 @@ import { createDatabaseToolbarConfigService } from "@/lib/databaseToolbarConfigS
 import { newId } from "@/lib/ids";
 import { pageLookup } from "@/lib/pageArchive";
 import { knownPathTemplate, pathLeavesOwnPages } from "@/lib/pagePathPieces";
+import { templateDatabaseHref } from "@/lib/templateDatabasePlace";
 import { usePagePathsAbove } from "@/lib/usePagePathsAbove";
 import type { Page, Session } from "@/types";
 import { ButtonTemplateBanner, inButtonTemplate } from "./ButtonTemplateBanner";
@@ -39,6 +40,7 @@ export function PageTemplateBands({ page, pages, session, viewOnly }: {
   const database = template.database;
   // An untitled one by its kind's name, as the template's own band names it (templateBandDatabase).
   return <TemplateEditingBanner databaseTitle={databaseDisplayTitle(database)} viewing={viewOnly} repeat={repeat}
+    databasePlace={database ? { href: templateDatabaseHref(database.pageId, database.blockId) } : undefined}
     databaseIcon={database ? { icon: database.icon, iconType: database.iconType, workspaceId: page.workspaceId } : undefined} />;
 }
 

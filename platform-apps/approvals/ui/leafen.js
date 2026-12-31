@@ -42,13 +42,20 @@ addEventListener("message", (event) => {
  * screen to go by: { rooms } — join and open rooms by their names, and list
  * the open ones — and { invite } — make invite links (guestLink). A guest, a
  * person with no account, is told { guest: true }, with the room their invite
- * link is to, or no room where they came by the app's own address. From
+ * link is to, or no room where they came by the app's own address, and
+ * { embedded: true } on another website's page (guests.embed). From
  * Leafen 0.10.3 on can has the manifest's parts by their names too —
  * can["network.mail"], can.files … —, each true where this Leafen has it, the
  * administrator opened it and it works now: draw what needs one dimmed where it
  * isn't, and have a press of it call explain. From 1.0.0 on each endpoint has
  * its own, by its key: can["endpoints.tv"], for a public one true while it is
- * open to anyone.
+ * open to anyone. It is told again (on "context") as the screen's own addresses
+ * or its peer connections are shut while it stands open; reopens is true there
+ * where the page opens the screen anew for it in a moment: leave what it holds
+ * then (remember). From 1.0.2 on allowed is what the person lets the app do now,
+ * as its worker is told it ({ pages: "read" }, {} for nothing), and notices
+ * whether they have its notices on; both are told again too, as the person
+ * changes them, here or in another of Leafen's screens. A guest has neither.
  */
 export const context = new Promise((known) => {
   listeners.context.push(known);
@@ -66,14 +73,14 @@ export const context = new Promise((known) => {
  * them, the form the language takes for it (key_one, key_few, key_other …,
  * as Intl.PluralRules names them). A key no file has reads as itself.
  * say.language and say.dir are the language the words are in and its
- * direction, which the screen's page takes on (<html lang dir>). Given a
- * language, its words are read rather than the person's.
+ * direction, which the screen's page takes on (<html lang dir>). Given a language, its words are read rather
+ * than the person's. With the line down it answers once they have come: the page asks for them again by itself.
  */
 export function words(language) {
   const key = typeof language === "string" ? language : "";
   if (!wordsRead.has(key)) {
     wordsRead.set(key, ask({ leafen: "words", ...(key ? { language: key } : {}) }).then((result) => {
-      const say = sayer(result.ok ? result : {});
+      const say = sayer(result.ok ? result : (wordsRead.delete(key), {})); // Not given, they are asked for again the next time.
       if (typeof document !== "undefined") Object.assign(document.documentElement, { lang: say.language, dir: say.dir });
       return say;
     }));
@@ -113,6 +120,16 @@ export const openPage = (id) => send({ leafen: "open", path: `/p/${encodeURIComp
 
 /** Makes the block as tall as this. */
 export const resize = (height) => send({ leafen: "resize", height });
+
+/**
+ * Names the browser's tab after what the screen shows now: title("Dr. Lee's
+ * clinic") has it say "Dr. Lee's clinic | <the app's name>". One line, cut at
+ * 80 letters. It stands until its person goes to another place in the app (go,
+ * back and forward), so say it as you draw each; "" gives the tab back what it
+ * was called by itself. In a block or a panel, and on a Leafen before 1.0.2, it
+ * does nothing.
+ */
+export const title = (text) => void context.then(() => send({ leafen: "title", title: text }));
 
 /** Opens the app's own page, from a block or a panel, as the person pressed for it: without a press, as openPage. */
 export const openApp = () => send({ leafen: "navigate" });
@@ -161,18 +178,38 @@ const addressLasts = 11 * 60 * 60 * 1000;
  * back. It is this person's, this app's and the place's — the app's own page
  * has its own, and each workspace's pages theirs —, up to 1,000 values and
  * 5 million characters in all; a guest, or a browser that keeps nothing, has none.
+ *
+ * { unsent: true } says that no server has it yet, what the person just did:
+ * another version of the app has it too (recallWith, unsent), and the same
+ * person once they sign in again after the server ended their sign-in. They are
+ * asked about it as they log out. Once your action has it, forget it, or
+ * remember the name without the mark. A Leafen before 1.0.2 keeps it as any other.
  */
-export async function remember(key, value) {
+export async function remember(key, value, { unsent = false } = {}) {
   const text = JSON.stringify(value);
   if (text === undefined) { await forget(key); return false; }
-  return (await askKept({ leafen: "remember", key, text }))?.kept === true;
+  return (await askKept({ leafen: "remember", key, text, ...(unsent ? { unsent: true } : {}) }))?.kept === true;
 }
 
 /** What the screen left under a name (remember), undefined for nothing. */
-export async function recall(key) {
-  const text = (await askKept({ leafen: "recall", key }))?.text;
-  return text === undefined ? undefined : JSON.parse(text);
+export const recall = async (key) => (await recallWith(key))?.value;
+
+/**
+ * The same with the version of the app that left it, { value, version }: what
+ * is unsent another version may have left, an older or a newer one, in a form
+ * of its own. Undefined for nothing, the version for a Leafen before 1.0.2.
+ */
+export async function recallWith(key) {
+  const { text, version } = (await askKept({ leafen: "recall", key })) ?? {};
+  return text === undefined ? undefined : { value: JSON.parse(text), version };
 }
+
+/**
+ * All that was left as unsent and is still there, whatever its names:
+ * [{ name, value, version }]. Undefined where that isn't known — the browser
+ * didn't say in time, or keeps nothing, or a Leafen before 1.0.2 —, never for none.
+ */
+export const unsent = async () => (await askKept({ leafen: "recall", unsent: true }))?.left?.map(({ key, text, version }) => ({ name: key, value: JSON.parse(text), version }));
 
 /** Lets go of what the screen left under a name, or with none of all it left. */
 export const forget = async (key) => void (await askKept({ leafen: "forget", key }));
@@ -261,10 +298,12 @@ export async function askCredential(key) {
  * Answers the number the app calls it by, null where the window closed without
  * one — anyone else is told there that an administrator writes it. Needs a
  * press of theirs just now, and is an error without (not_pressed); and
- * "minLeafen": "1.0.0".
+ * "minLeafen": "1.0.0". What the app knows of it already — { name, address },
+ * either or both — stands in the window's fields as it opens, said to be the
+ * app's, to be changed or added as it is; a Leafen before 1.0.2 opens them empty.
  */
-export async function askAddress(list) {
-  return (await askNew({ leafen: "address", key: list })).number ?? null;
+export async function askAddress(list, { name, address } = {}) {
+  return (await askNew({ leafen: "address", key: list, name, address })).number ?? null;
 }
 
 /**
@@ -293,7 +332,7 @@ export async function askHook(list, { hook } = {}) {
  */
 export async function connectAccount(key) {
   const result = await ask({ leafen: "oauth", key });
-  if (!result.ok) throw Object.assign(new Error(result.message), { code: result.error });
+  if (!result.ok) throw refusedWith(result);
 }
 
 /**
@@ -335,7 +374,8 @@ async function ticketTo({ room: name, pass }, again, life) {
   if (!result.ok) throw refusedWith(result);
   return result;
 }
-const refusedWith = ({ error, message }) => Object.assign(new Error(message), { code: error });
+// cause is who closed what it needs, where Leafen names it (the guide's "When Leafen says no").
+const refusedWith = ({ error, message, cause }) => Object.assign(new Error(message), { code: error, ...(cause ? { cause } : {}) });
 // Asks for what a Leafen before 0.10.3 hasn't, whose page leaves it unanswered: there it is refused here, as not_here.
 async function askNew(message) {
   await context;
@@ -356,42 +396,16 @@ export async function listRooms() {
   return (await askNew({ leafen: "rooms" })).rooms;
 }
 
-// What a room's server speaks: y-websocket's stateless messages (type 5), a
-// length and a text; and its ping (9), which it answers (10).
-const encoder = new TextEncoder(), decoder = new TextDecoder();
-const varUint = (value) => { const bytes = []; while (value > 127) { bytes.push((value & 127) | 128); value >>>= 7; } bytes.push(value); return bytes; };
-const frame = (text) => { const bytes = encoder.encode(text); return new Uint8Array([...varUint(5), ...varUint(bytes.length), ...bytes]); };
-function textOf(data) {
-  const bytes = new Uint8Array(data);
-  if (bytes[0] !== 5) return undefined;
-  let index = 1, length = 0, shift = 0;
-  for (;;) {
-    // A frame cut short, or a length past 4 bytes, is no message.
-    if (index >= bytes.length || shift > 21) return undefined;
-    const byte = bytes[index++];
-    length |= (byte & 127) << shift;
-    if (byte < 128) break;
-    shift += 7;
-  }
-  return decoder.decode(bytes.slice(index, index + length));
-}
-
-// What a try at coming back meets that may pass; anything else is over: the
-// room closed, the guest's visit ended, the app stopped or taken back. A
-// room's own, and what the action that asks for a pass may meet as its server
-// starts again: the app or the whole server busy, near its memory's limit or
-// asked too often, and a run that was cut off.
-const passes = new Set(["room_failed", "room_full", "room_limited", "unreachable", "failed",
-  "app_busy", "app_failed", "app_too_slow", "app_unread", "busy", "too_many",
-  "server_busy", "memory_pressure", "memory_sensor_unavailable", "rate_limited"]);
-// How long a screen that is seen goes on trying to come back, and the most
-// between two tries: seen, and not. All in milliseconds, as the rest are.
-const triesFor = 120_000, restMost = 10_000, restUnseen = 60_000;
-// How often a connection is looked at, how long a silent one is left before it
-// is asked for an answer, and how long that is waited for.
-const lookEvery = 5000, silentFor = 20_000, answersIn = 10_000;
-// How many of the messages sent while away wait to be sent.
-const sentAwayMost = 50;
+// What only some screens use is in a file beside this one, read as it is first
+// asked for. Where that can't be read, the line down, the page is asked for the
+// room instead, and refuses it in its person's words; answered, it is read again.
+const beside = async (read, where) => {
+  try { return await read(); } catch { await ticketTo(typeof where === "function" ? await where() : { room: where }); }
+  return read();
+};
+// In an app with rooms that work here it is read as the screen opens, so that joining one waits for nothing.
+context.then(({ can }) => { if (can.realtime) import("./leafen-room.js").catch(() => undefined); });
+const encoder = new TextEncoder();
 
 /**
  * Joins a room, or opens it, for its messages alone — y-websocket's stateless
@@ -414,187 +428,12 @@ const sentAwayMost = 50;
  * A room only a pass opens ("board:42") is given as a function that runs an
  * action and answers its passRoom: joinRoom(() => run("enter", { board })). It
  * is asked again each time the room comes back.
+ * What keeps the connection is in ui/leafen-room.js, beside this file.
  */
-export async function joinRoom(where) {
-  let waiting = [];
-  const messages = new Set();
-  const room = await connection(where, {
-    // The room's server opens by asking each socket what it holds of the
-    // room's shared document, and closes a socket that has sent nothing
-    // within thirty seconds; so this one, which only listens until it
-    // sends, answers at once, as every y-websocket client does: a sync
-    // step 2 (types 0 and 1) whose update is empty.
-    opened: (send) => send(new Uint8Array([0, 1, 2, 0, 0])),
-    heard: (bytes) => {
-      const text = textOf(bytes);
-      if (text !== undefined) for (const listener of messages) listener(text);
-    },
-    back: (send) => { for (const text of waiting.splice(0)) send(frame(text)); },
-  });
-  return {
-    name: room.name,
-    send: (text) => {
-      if (room.send(frame(text))) return true;
-      if (!room.over()) waiting = [...waiting, text].slice(-sentAwayMost);
-      return false;
-    },
-    onMessage: (listener) => { messages.add(listener); return () => messages.delete(listener); },
-    onAway: room.onAway,
-    onBack: room.onBack,
-    onClose: room.onClose,
-    close: room.close,
-  };
-}
+export const joinRoom = async (where) => (await beside(() => import("./leafen-room.js"), where)).joinRoom(ticketTo, where);
 
-/**
- * A connection to a room that comes back by itself: what joinRoom, and
- * joinDoc in leafen-doc.js, speak over. speaks says what it does as it is
- * made (opened) and is back (back), each given what sends bytes; what it hears
- * (heard); what a ticket is asked with besides (life) and what came with it
- * (given); and whether something large is on its way to it (waits), which is
- * no silence. An app goes by joinRoom and joinDoc.
- */
-export async function connection(where, speaks) {
-  const heard = { away: new Set(), back: new Set(), close: new Set() };
-  const listen = (what) => (listener) => { heard[what].add(listener); return () => heard[what].delete(listener); };
-  const tell = (what, said) => { for (const listener of heard[what]) listener(said); };
-  // since is when the connection was made, lastHeard when it last said
-  // anything, asked when it was asked whether it stands (0 for not), looked
-  // when it was last looked at; rest is how long the next try waits, and hurry
-  // ends that wait.
-  let socket, ticket, since = 0, lastHeard = 0, asked = 0, looked = 0;
-  let over = false, away = false, rest = 0, hurry = () => {}, watch = 0, entered;
-  // answers are what waits for each ping's answer, in turn, and left what the socket last had still to send.
-  let answers = [], left = 0;
-  const ping = (answered) => { answers.push(answered); socket.send(new Uint8Array([9])); };
-
-  const enter = async () => {
-    const { room: given, unjoined } = await ticketTo(typeof where === "function" ? (entered = await where()) : { room: where }, ticket, speaks.life?.());
-    speaks.given?.(given);
-    // A socket the room's server doesn't let in — the room filled, or the
-    // server runs as many rooms' loops as it may — is refused with the words
-    // the page gave with the ticket; a Leafen from before it gave them, which
-    // says all its refusals in English, by its English line.
-    const unopened = () => refusedWith(unjoined ?? { error: "room_failed", message: "The room couldn't be opened." });
-    const next = new WebSocket(given.url), pinged = [];
-    next.binaryType = "arraybuffer";
-    next.onmessage = (event) => {
-      lastHeard = Date.now();
-      asked = 0;
-      if (!(event.data instanceof ArrayBuffer)) return;
-      const bytes = new Uint8Array(event.data);
-      if (bytes[0] === 10) pinged.shift()?.();
-      else speaks.heard(bytes);
-    };
-    await new Promise((opened, failed) => {
-      const late = setTimeout(() => { next.onclose = next.onmessage = null; next.close(); failed(unopened()); }, 15_000);
-      next.onopen = () => { clearTimeout(late); opened(); };
-      next.onclose = () => { clearTimeout(late); failed(unopened()); };
-    });
-    const before = socket;
-    socket = next;
-    answers = pinged;
-    ticket = given.ticket;
-    left = 0;
-    speaks.opened((bytes) => next.send(bytes));
-    since = lastHeard = looked = Date.now();
-    asked = 0;
-    next.onclose = () => { if (socket === next) dropped(); };
-    // One that went silent is let go only now: closed before, it would say its person leaves the room.
-    if (before) { before.onclose = before.onmessage = null; before.close(); }
-  };
-
-  const stops = () => {
-    over = true;
-    clearInterval(watch);
-    for (const [target, event] of wakes) target.removeEventListener(event, woke);
-  };
-  const end = (said) => {
-    stops();
-    socket.onclose = null;
-    socket.close();
-    tell("close", said);
-  };
-
-  // dropped comes back once the connection is gone, unless its screen left.
-  const dropped = () => {
-    if (over) { tell("close", { code: "closed", message: "" }); return; }
-    if (away) return;
-    away = true;
-    speaks.away?.();
-    // One that drops as soon as it is back is tried less and less often, as one that can't come back.
-    if (Date.now() - since > 10_000) rest = 0;
-    tell("away");
-    void comeBack();
-  };
-  const comeBack = async () => {
-    for (let seen = 0; ;) {
-      const began = Date.now(), unseen = document.hidden || navigator.onLine === false;
-      // The first try goes at once, a moment apart from the others' whose server restarted.
-      await new Promise((go) => { hurry = go; setTimeout(go, rest ? rest * (0.5 + Math.random() / 2) : Math.random() * 250); });
-      if (over) return;
-      try {
-        await enter();
-        break;
-      } catch (why) {
-        if (over) return;
-        if (!unseen) seen += Date.now() - began;
-        if (!passes.has(why.code) || seen > triesFor) { end({ code: why.code ?? "room_failed", message: why.message }); return; }
-        rest = Math.min(rest ? rest * 2 : 500, unseen ? restUnseen : restMost);
-      }
-    }
-    // Its screen left as it came back.
-    if (over) { socket.onclose = null; socket.close(); return; }
-    away = false;
-    speaks.back?.((bytes) => socket.send(bytes));
-    tell("back");
-  };
-
-  // look asks a connection that has been silent whether it still stands: one
-  // that dropped as the computer slept, or the network went, often doesn't say.
-  const look = () => {
-    const now = Date.now(), slept = now - looked > 3 * lookEvery;
-    looked = now;
-    if (away || over) return;
-    // Something large on its way, there or back, is no silence.
-    const going = socket.bufferedAmount;
-    if (going > 0 && going < left || speaks.waits?.(now - since)) { asked &&= now; lastHeard = now; }
-    left = going;
-    if (socket.readyState !== WebSocket.OPEN) dropped();
-    else if (slept || !asked && now - lastHeard >= silentFor) { asked = now; ping(() => {}); }
-    else if (asked && now - asked > answersIn) dropped();
-  };
-  // Seen again, or the network back: it waits no more, and whether the connection stood is asked now.
-  const woke = () => {
-    if (document.hidden) return;
-    if (away) { rest = 0; hurry(); } else { looked = 0; look(); }
-  };
-  const wakes = [[document, "visibilitychange"], [window, "pageshow"], [window, "online"]];
-
-  await enter();
-  watch = setInterval(look, lookEvery);
-  for (const [target, event] of wakes) target.addEventListener(event, woke);
-  const stands = () => !away && !over && socket.readyState === WebSocket.OPEN;
-  return {
-    name: entered?.room ?? where,
-    send: (bytes) => { if (!stands()) return false; socket.send(bytes); return true; },
-    // What the socket was given and hasn't sent yet, in bytes.
-    going: () => socket.bufferedAmount,
-    // ping calls answered once the room's server took everything sent before it.
-    ping: (answered) => { if (stands()) ping(answered); },
-    // again drops the connection to make another, as one that dropped comes back.
-    again: () => { if (stands()) { socket.onclose = null; socket.close(); dropped(); } },
-    over: () => over,
-    onAway: listen("away"),
-    onBack: listen("back"),
-    onClose: listen("close"),
-    close: () => {
-      if (over) return;
-      if (away) end({ code: "closed", message: "" });
-      else { stops(); socket.close(); }
-    },
-  };
-}
+/** A connection to a room, which joinDoc speaks over (connection in ui/leafen-room.js). An app goes by joinRoom and joinDoc. */
+export const connection = async (where, speaks) => (await beside(() => import("./leafen-room.js"), where)).connection(ticketTo, where, speaks);
 
 /**
  * A link that lets someone with no account into one of the app's rooms for a
@@ -648,9 +487,12 @@ export const closeEditor = () => send({ leafen: "closeEditor" });
  * isn't given), right after they pressed for it: [{ id, name }], or null where
  * they closed it. Whom they find is Leafen's to say, as in the drive; who may
  * not use the app can't be chosen. Refused with not_pressed where they pressed nothing.
+ * title says what for, in their language: "Who sees the patient?", up to 80
+ * characters, under Leafen's own heading as your app's words (Leafen 1.0.2; an
+ * earlier one shows the window without it).
  */
-export async function pickPeople({ most } = {}) {
-  return (await askNew({ leafen: "pickPeople", ...(most ? { most } : {}) })).people ?? null;
+export async function pickPeople({ most, title } = {}) {
+  return (await askNew({ leafen: "pickPeople", ...(most ? { most } : {}), ...(title ? { title } : {}) })).people ?? null;
 }
 
 /**
@@ -667,8 +509,10 @@ export async function go(open) {
   if (typeof open !== "string" || encoder.encode(open).length > 200) throw refusedWith({ error: "size", message: "A place in the app is a text of up to 200 bytes." });
   await context;
   // A Leafen from before 0.10.3 has no address for it: the screen goes there all the same.
-  if (toldCan) await askNew({ leafen: "go", open });
-  else heardPlace(open);
+  if (!toldCan) return heardPlace(open);
+  // Asked at once, so that a title said right behind it comes after it.
+  const result = await ask({ leafen: "go", open });
+  if (!result.ok) throw refusedWith(result);
 }
 
 /**
@@ -728,9 +572,9 @@ export function refresh(read, { within = 1000 } = {}) {
  * What is done while away goes in as it comes back. Where the document was
  * taken back to an earlier copy meanwhile, or let go of, the screen opens
  * anew: what it had isn't brought back. renewed, a function, is called instead.
- * It is in ui/leafen-doc.js, beside this file.
+ * It is in ui/leafen-doc.js, beside this file, and goes with ui/leafen-room.js.
  */
-export const joinDoc = async (where, given) => { await context; if (!toldCan) throw refusedWith({ error: "not_here", message: "This version of Leafen doesn't have this." }); return (await import("./leafen-doc.js")).joinDoc(where, given); };
+export const joinDoc = async (where, given) => { await context; if (!toldCan) throw refusedWith({ error: "not_here", message: "This version of Leafen doesn't have this." }); return (await beside(() => import("./leafen-doc.js"), where)).joinDoc(where, given); };
 
 /** Opens the screen anew, as the browser's reload does its page. */
 export const reopen = () => send({ leafen: "reopen" });
@@ -750,6 +594,14 @@ export async function upload(what = {}) {
   if (what instanceof Blob) return (await askNew({ leafen: "upload", blob: what, name: what.name ?? "" })).files[0];
   return (await askNew({ leafen: "upload", ...(what.most ? { most: what.most } : {}) })).files ?? null;
 }
+
+/**
+ * Opens Leafen's window that makes a link to something set up in the app, right after its person pressed for it:
+ * setup is its key in the manifest's share.setups, id which one, as the action that gives it out reads it (out).
+ * Whoever has the link brings it into their own Leafen. Show it where can.share is true, to those who manage the
+ * app, which its worker is told (person.manages); a Leafen that shares nothing yet refuses with not_here.
+ */
+export const share = (setup, id) => askNew({ leafen: "share", key: setup, of: id }).then(() => undefined);
 
 /** Opens an outside address in a new tab, right after its person pressed for it: one the manifest's network.outside lets it. */
 export const openOutside = (url) => askNew({ leafen: "openOutside", url }).then(() => undefined);

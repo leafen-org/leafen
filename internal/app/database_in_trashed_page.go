@@ -52,7 +52,7 @@ func trashedPageTreeCTE() string {
 // went to the trash, kept there as long as that page is.
 func databasesInTrashedPagesListSQL() string {
 	return `
-	SELECT [[held]].[[block_id]] AS [[root_block_id]], [[held]].[[page_id]], [[trashed_tree]].[[deleted_at]],
+	SELECT [[held]].[[block_id]] AS [[root_block_id]], [[held]].[[page_id]], [[holder]].[[last_edited_by]] AS [[deleted_by]], [[trashed_tree]].[[deleted_at]],
 		[[trashed_tree]].[[deleted_at]] + {:pageTrashRetention} AS [[expires_at]], COALESCE((
 			SELECT [[held_source]].[[data_source_id]] FROM {{leafen_database_container_sources}} AS [[held_source]]
 			WHERE [[held_source]].[[container_id]] = [[held]].[[id]] AND [[held_source]].[[source_container_id]] = ''

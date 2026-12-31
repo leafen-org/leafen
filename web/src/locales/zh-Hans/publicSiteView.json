@@ -23,6 +23,8 @@
   "duplicating": "正在创建副本…",
   "duplicateFailed": "无法创建页面副本",
   "duplicateBusy": "其他人正在创建此页面的副本。请稍后再试一次。",
+  "take": "获取副本",
+  "takeElsewhere": "获取到另一个 Leafen",
   "sharePanelTitle": "分享网站",
   "copyUrl": "拷贝网址",
   "siteAddress": "网站地址",

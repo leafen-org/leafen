@@ -14,6 +14,8 @@ import { isLibraryFilterColumn, type LibraryQuickFilter } from "./libraryFilters
 import { isLibraryGroupColumn, type LibraryGroupColumn } from "./libraryGrouping";
 import { parseStored, personValue, storePersonValue } from "@/lib/browserStorage";
 import { isServerUnreachable, retryWhenServerMayAnswer, triesInRow } from "@/lib/serverReach";
+import { noteRowsBackHere, useRowsTrashedHere, type RowsTrashedHere } from "@/lib/rowsTrashedHere";
+import { useRowsNamedAlone } from "@/lib/rowsNamedAlone";
 import { subscribeVisitsHere, visitsHereNow, withVisitsHere } from "@/lib/pageVisitsHere";
 import { LIBRARY_VIEW_ORDER_KEY, readLibraryViewOrder } from "./libraryViewOrder";
 import type { FilterGroup } from "@/lib/types";
@@ -183,12 +185,16 @@ function onListedPages(read: ReadonlyMap<string, LibraryPage>, listed: readonly 
  * stays up as the person works — the search window's visited pages, read
  * again as it opens — keeps a row's edit time and editor as they are now, a
  * row's page edited since (its title or body) among them, which the
- * workspace's list doesn't hold.
+ * workspace's list doesn't hold. A page the server gave nothing of is asked
+ * about anew once the list, having let it go, names it again, or the server
+ * names it on its own (rowsNamedAlone.ts), and a row this device sent to the
+ * trash once the server has answered for that (rowsTrashedHere.ts): given
+ * back, it is out of the trash.
  */
 export function useLibraryPages(session: Session | null, workspaceId: string, pageIds: readonly string[], readAgain?: unknown) {
   const [read, setRead] = useState<{ workspaceId: string; pages: Map<string, LibraryPage>; listedAs: Map<string, InlineDatabaseProjection>;
-    readWith: Map<string, unknown> }>(
-    () => ({ workspaceId, pages: new Map(), listedAs: new Map(), readWith: new Map() }),
+    readWith: Map<string, unknown>; nothing: PagesWithNothing }>(
+    () => ({ workspaceId, pages: new Map(), listedAs: new Map(), readWith: new Map(), nothing: NOTHING }),
   );
   const [failed, setFailed] = useState(false);
   const listed = useProductPagesSelect((product) => product?.inlineDatabases);
@@ -199,8 +205,20 @@ export function useLibraryPages(session: Session | null, workspaceId: string, pa
     return Boolean(now && known?.get(id)?.database && read.listedAs.get(id) !== now);
   };
   const readBefore = (id: string) => readAgain !== undefined && read.readWith.get(id) !== readAgain;
-  const missing = pageIds.filter((id) => !known?.has(id) || stale(id) || readBefore(id)).slice(0, workspaceMembershipBounds.libraryPagesLimit);
-  const missingKey = `${missing.join("\u0000")}\u0001${String(readAgain ?? "")}`;
+  const trashed = useRowsTrashedHere(), named = useRowsNamedAlone();
+  const nothing = known ? read.nothing : NOTHING;
+  if (nothing.size) {
+    const left = withoutUnnamed(nothing, pageIds);
+    if (left !== nothing) setRead({ ...read, nothing: left, pages: new Map([...read.pages].filter(([id, page]) => !nothing.has(id) || left.has(id) || page.row)) });
+  }
+  const namedSince = (id: string) => nothing.has(id) && nothing.get(id) !== named.get(id);
+  const unread = (id: string) => {
+    const trash = trashed.get(id);
+    if (trash) return trash.state === "answered" && (!nothing.has(id) || namedSince(id) || readBefore(id));
+    return !known?.has(id) || namedSince(id) || stale(id) || readBefore(id);
+  };
+  const missing = pageIds.filter(unread).slice(0, workspaceMembershipBounds.libraryPagesLimit);
+  const missingKey = `${missing.map((id) => `${id}\u0002${named.get(id) ?? ""}`).join("\u0000")}\u0001${String(readAgain ?? "")}`;
   useEffect(() => {
     if (missing.length === 0 || !session) return undefined;
     const controller = new AbortController();
@@ -209,15 +227,19 @@ export function useLibraryPages(session: Session | null, workspaceId: string, pa
     api.readLibraryPages(session, workspaceId, missing, controller.signal)
       .then((result) => {
         setFailed(false);
+        const given = new Set(result.pages.map((page) => page.pageId));
+        noteRowsBackHere(result.pages.flatMap((page) => page.row ? [page.pageId] : []), trashed);
         setRead((current) => {
           const same = current.workspaceId === workspaceId;
           const pages = new Map(same ? current.pages : []);
-          // A page the server doesn't give back is remembered as read, with nothing to show.
-          for (const id of missing) pages.set(id, { pageId: id, creatorName: "", lastEditorName: "", visitedAt: "" });
+          // A page the server doesn't give back is remembered as read, with nothing to show; a row this device sent to the trash
+          // stays as read before, to stand again at once as it takes it back.
+          for (const id of missing) if (!given.has(id) && !trashed.has(id)) pages.set(id, { pageId: id, creatorName: "", lastEditorName: "", visitedAt: "" });
           for (const page of result.pages) pages.set(page.pageId, page);
           const readAt = new Map(same ? current.readWith : []);
           for (const id of missing) readAt.set(id, readWith);
-          return { workspaceId, pages, listedAs: new Map([...(same ? current.listedAs : []), ...listedAs]), readWith: readAt };
+          const nothing = new Map([...(same ? current.nothing : []), ...missing.map((id) => [id, named.get(id)] as const)].filter(([id]) => !given.has(id)));
+          return { workspaceId, pages, listedAs: new Map([...(same ? current.listedAs : []), ...listedAs]), readWith: readAt, nothing };
         });
       })
       .catch(() => {
@@ -227,11 +249,30 @@ export function useLibraryPages(session: Session | null, workspaceId: string, pa
     // The pages to read are the ones missingKey names, a database's as the list holds it then.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [missingKey, session, workspaceId]);
-  const pages = useMemo(() => onListedPages(known ?? NO_LIBRARY_PAGES, listed), [known, listed]);
+  const pages = useMemo(() => withoutTrashedRows(onListedPages(known ?? NO_LIBRARY_PAGES, listed), trashed), [known, listed, trashed]);
   return { pages, failed };
 }
 
+// A row this device sent to the trash since it was read shows as one the server doesn't give back.
+function withoutTrashedRows(read: ReadonlyMap<string, LibraryPage>, trashed: RowsTrashedHere) {
+  const going = [...trashed.keys()].filter((id) => read.get(id)?.row);
+  if (!going.length) return read;
+  const left = new Map(read);
+  for (const id of going) left.set(id, { ...left.get(id)!, row: undefined });
+  return left;
+}
+
+/** The pages the server gave nothing of, each with how many times it had named it on its own when it was asked. */
+type PagesWithNothing = ReadonlyMap<string, number | undefined>;
+
+// Those of them that the list still names; the same when it names them all.
+function withoutUnnamed(nothing: PagesWithNothing, pageIds: readonly string[]) {
+  const listed = new Set(pageIds), left = [...nothing].filter(([id]) => listed.has(id));
+  return left.length === nothing.size ? nothing : new Map(left);
+}
+
 const NO_LIBRARY_PAGES: ReadonlyMap<string, LibraryPage> = new Map();
+const NOTHING: PagesWithNothing = new Map();
 
 /**
  * A library view's sort, wrapped columns, shown columns in their order,

@@ -190,6 +190,12 @@
   "sortCheckedToUnchecked": "ምልክት ካለው ወደ ምልክት ከሌለው ደርድር",
   "propertyAccess": "የንብረት መዳረሻ",
   "propertyAccessRestricted": "መዳረሻ ተገድቧል",
+  "propertyGivesAccess": {
+    "edit": "በ{{property}} ውስጥ የተጠቀሰ ማንኛውም ሰው ያንን ገጽ ማርትዕ ይችላል።",
+    "comment": "በ{{property}} ውስጥ የተጠቀሰ ማንኛውም ሰው ያንን ገጽ ማየትና በእሱ ላይ አስተያየት መስጠት ይችላል።",
+    "view": "በ{{property}} ውስጥ የተጠቀሰ ማንኛውም ሰው ያንን ገጽ ማየት ይችላል።",
+    "waits": "አስቀድመው ከተጠቀሱት ሰዎች አንዳንዶቹ፣ የተጠቀሱባቸውን ገጾች የስራ ቦታ ባለቤት እስኪከፍትላቸው አሁንም በመጠበቅ ላይ ናቸው።"
+  },
   "propertyNoAccess": "መዳረሻ የለም",
   "typeTips": {
     "rich_text": "ቅርጸቱን መቀየር የሚችሉት ጽሑፍ። ለማጠቃለያ፣ ለማስታወሻ እና ለመግለጫ ጥሩ ነው።",

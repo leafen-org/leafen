@@ -26,6 +26,7 @@ var userKeyPersonOnlySteps = map[string]userKeyPersonOnlyStep{
 	"/account/device-codes/retire":             {step: "it ends by itself when a login of theirs carried from another address lands in a browser already logged in as them"},
 	"/admin/accounts/{accountId}/device-codes": {screen: []string{"serverAdmin", "serverUsers"}, step: "they make it at that account's row"},
 	"/account/address-handoff":                 {step: "they open it from the browser that is logged in, where Leafen offers the other address"},
+	"/account/address-handoff/apps":            {step: "it goes by itself as they open the server's new address from the browser that is logged in"},
 	"/account/app-sign-in":                     {step: "they sign the Leafen app on their device in from a browser that is logged in"},
 	"/local-owner/settled":                     {step: "they finish it in the Leafen desktop app's window on that computer"},
 	"/admin/backups/schedule/restore/restart":  {screen: []string{"serverAdmin", "serverRestore"}, step: "they press “Restart now” on the restore waiting there"},

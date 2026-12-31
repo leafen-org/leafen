@@ -131,6 +131,9 @@
    (2026-11-19: a sheet opened in the editor from the preview on an Android tablet ended at
    row 10, and at one row once the keyboard rose). */
 .light[hidden] { display: none !important; }
+/* A photo in a file is drawn as its pixels are, and turned as the file says, as Office draws it: the browser turned one
+   with its camera's mark by the mark too, so that it lay on its side, or upright in a frame made for it lying. */
+.light img, .light image { image-orientation: none; }
 .note { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
 /* The size Word starts a paragraph's letters from, 11pt, whatever the page it is read on starts them from: its empty lines
    are as tall, and its pages end at the same places, on every screen. */
@@ -146,6 +149,12 @@
 .light.docx section.docx { font-kerning: none; }
 /* A paragraph's words stand in its lines where Word has them (light-lines.js), its number or bullet with them. */
 .light.docx section.docx p > :is(span, a, ins, del, sub, sup, bdi, bdo), .light.docx section.docx p::before { position: relative; inset-block-start: calc(-1 * var(--line-up, 0px)); }
+/* What floats before a page's words, or behind them (light-doc-floats.js), does so on its own page; what does in its header or its footer is under the page's words. */
+.light.docx section.docx { isolation: isolate; }
+.light.docx section.docx > :is(header, footer) { z-index: 0; }
+/* A shape is drawn over its clear picture (light-doc-charts.js), from the picture's foot in its line. Its place is no
+   higher than nothing, which the document's own letters would have it be: a line is less high than they are. */
+.light.docx section.docx .shape-drawn { position: relative; display: inline-block; inline-size: 0; block-size: 0; min-block-size: 0; vertical-align: baseline; }
 .light.docx section.docx p.only-pictures::after { content: ""; display: block; height: var(--line-under); }
 /* Raised and lowered letters, a note's number among them, as small and as far off the line as Word has them: in 0.65 of the
    letters' size, to the half point, a third of that size up or a seventh down. Their line is no higher for them (light-lines.js). */
@@ -281,7 +290,8 @@
 .grid[dir="rtl"] .note-mark { scale: -1 1; }
 /* What stands over the cells (light-sheet-drawing.js), measured from the first one's corner, under the letters and the
    numbers; and what a note says, beside its cell. */
-.grid > :is(.over, .note-card) { position: absolute; zoom: var(--sheet-zoom, 1); }
+.grid > :is(.over, .note-card, .stay-parts) { position: absolute; zoom: var(--sheet-zoom, 1); }
+.stay-parts { display: none; }
 .grid > .over { inset-block-start: 22px; inset-inline-start: 50px; }
 .grid:has(> table.google) > .over { inset-block-start: 24px; inset-inline-start: 46px; }
 .over > .thing { position: absolute; }
@@ -295,8 +305,16 @@
 .note-card b { display: block; }
 .note-card p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .note-card p + b, .note-card p + p { margin-block-start: 6px; }
-/* A range chosen whole (a named range gone to): its cells tinted over their own fill. */
-.grid td.in-range { box-shadow: inset 0 0 0 100vmax rgba(35, 131, 226, 0.14); }
+/* A range chosen whole (light-sheet-range.js): its cells but the one it began in tinted over their own fill, a line round them all. */
+.grid td.in-range { --range: inset 0 var(--at-top, 0px) #2383e2, inset 0 var(--at-foot, 0px) #2383e2, inset var(--at-start, 0px) 0 #2383e2, inset var(--at-end, 0px) 0 #2383e2,
+  inset 0 0 0 100vmax var(--in-range, rgba(35, 131, 226, 0.14)); box-shadow: var(--range); }
+.grid td.in-range.chosen { --in-range: transparent; }
+.grid td[data-edge~="top"] { --at-top: 1px; }
+.grid td[data-edge~="foot"] { --at-foot: -1px; }
+.grid td[data-edge~="start"] { --at-start: 1px; }
+.grid td[data-edge~="end"] { --at-end: -1px; }
+.grid[dir="rtl"] td[data-edge~="start"] { --at-start: -1px; }
+.grid[dir="rtl"] td[data-edge~="end"] { --at-end: 1px; }
 /* The view of formulas, which the page turns on and off with show-formulas on the sheet's root: a formula cell
    shows its formula (light-sheet.js sets data-formula) where its value stood — in its own letters at its foot, from
    its start whatever its value's place, on one line cut at its edges and running over no cell beside it; every
@@ -333,6 +351,41 @@
    its numbers 46px wide, each in the middle; a drive's preview's in that viewer's sizes. */
 .grid table.google thead th { height: 24px; padding-block-end: 0; }
 .grid table.google tbody th { padding-inline: 0; padding-block-end: 0; text-align: center; }
+/* The rows and columns the file freezes stand still (light-sheet-stays.js): over the cells that scroll and what stands on
+   those, where they cross over both, and under the letters and the numbers; a line where they end, across all of the view. Paper has
+   every cell where it is, and none of this. */
+@media not print {
+  .grid table:is(.stays-across, .stays-down) th { z-index: 3; }
+  .grid table.stays-across .stay-c { position: sticky; inset-inline-start: var(--stay-left); }
+  .grid table.stays-down tbody .stay-r { position: sticky; inset-block-start: var(--stay-top); }
+  .grid table.stays-across td.stay-c.spill > span { max-width: var(--stay-words) !important; }
+  .grid table.stays-across td.stay-c, .grid table.stays-down td.stay-r { z-index: 1; }
+  .grid table.stays-across.stays-down td.stay-c.stay-r { z-index: 2; }
+  .grid table.stays-across thead .stay-c, .grid table.stays-down tbody th.stay-r { z-index: 4; }
+  .grid table:is(.stays-across, .stays-down) thead th:first-child { z-index: 5; }
+  /* Drawn within their own cells, over what those are filled with, so that their sizes stay the file's; a range chosen over them all the same. */
+  .grid { --stay-x: -2px; }
+  .grid[dir="rtl"] { --stay-x: 2px; }
+  .grid table.stays-across .stay-c-end { box-shadow: var(--range, 0 0 transparent), inset var(--stay-x) 0 #b7b7b7; }
+  .grid table.stays-down .stay-r-end { box-shadow: var(--range, 0 0 transparent), inset 0 -2px #b7b7b7; }
+  .grid table.stays-across.stays-down .stay-c-end.stay-r-end { box-shadow: var(--range, 0 0 transparent), inset var(--stay-x) 0 #b7b7b7, inset 0 -2px #b7b7b7; }
+  .grid:has(> table.google) > .over:is(.stays-c, .stays-r) { position: sticky; inset: auto; width: 0; height: 0; z-index: 2; }
+  .grid:has(> table.stays-across) > .over.stays-c { inset-inline-start: 0; }
+  .grid:has(> table.stays-down) > .over.stays-r { inset-block-start: 0; }
+  .grid:has(> table.google) > .over.stays-c.stays-r { z-index: 3; }
+  .grid > .over:is(.stays-c, .stays-r) > .thing { margin-block-start: 24px; margin-inline-start: 46px; }
+  /* The sides that stay of the cells merged over where that ends. */
+  .grid > .stay-parts { display: block; position: sticky; width: 0; height: 0; z-index: 2; }
+  .grid:has(> table.stays-across) > .stay-parts.stays-c { inset-inline-start: 0; }
+  .grid:has(> table.stays-down) > .stay-parts.stays-r { inset-block-start: 0; }
+  .grid > .stay-parts.stays-c.stays-r { z-index: 3; }
+  .stay-part { position: absolute; overflow: hidden; margin-block-start: 24px; margin-inline-start: 46px; }
+  .stay-part > div { position: absolute; display: table; table-layout: fixed; color: #000; font-family: Calibri, sans-serif; font-size: 11pt; }
+  .stay-part::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+  .stay-part.stay-c-end::after { box-shadow: inset var(--stay-x) 0 #b7b7b7; }
+  .stay-part.stay-r-end::after { box-shadow: inset 0 -2px #b7b7b7; }
+  .stay-part.stay-c-end.stay-r-end::after { box-shadow: inset var(--stay-x) 0 #b7b7b7, inset 0 -2px #b7b7b7; }
+}
 /* Where a cell's line doesn't end, and where it always does (light-words.js): by a word joiner and a break no one copies. */
 .grid .joined::before { content: "\2060"; }
 .grid .held { white-space: nowrap; }

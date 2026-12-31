@@ -17,6 +17,10 @@ import { type AutomationCardHeading } from "./AutomationActionCard";
 // Where a heading's chip sits in its sentence, each language's word order
 // being its own ("{{target}}에 페이지 추가", "Add page to {{target}}").
 const CHIP = "\u0000", SECOND = "\u0001";
+// A card's database chip leads its sentence till a database is chosen and then
+// stands after the pages' chip: one chip in either place, so the list it opened
+// gives the focus back to it as it closes, not to the words beside it.
+const DATABASE_CHIP = "database";
 const headingAround = (sentence: string): AutomationCardHeading => {
   const [before = "", first, after = "", , end = ""] = sentence.split(/([\u0000\u0001])/);
   return { before: before.trim(), after: after.trim(), end: end.trim(), secondFirst: first === SECOND };
@@ -64,7 +68,7 @@ export function automationCardHead(context: AutomationCardHeadContext, action: A
     : (action.type === "edit_pages" || action.type === "archive_pages") && action.target.type === "database" && action.target.databaseId
       ? <AutomationEditPagesScope action={action} number={number} properties={properties}
         targets={targets} context={draftContext} onChange={next => replace(action.id, next)} />
-      : action.type === "add_page" || action.type === "edit_pages" || action.type === "archive_pages" ? <AutomationTargetDatabasePicker number={number}
+      : action.type === "add_page" || action.type === "edit_pages" || action.type === "archive_pages" ? <AutomationTargetDatabasePicker key={DATABASE_CHIP} number={number}
         warnEmpty={savedIds.has(action.id) && problemOf(action) !== null} invalidTip={goneTip}
         value={action.type === "add_page" ? action.databaseId : action.target.databaseId} databases={databases}
         targets={targets.targets} search={targets.search} thisPage={action.type === "add_page" ? undefined : editThisPage(action)}
@@ -86,13 +90,13 @@ export function automationCardHead(context: AutomationCardHeadContext, action: A
   const opensInPlace = action.type === "open_page" && Boolean(action.pageId || action.target || action.openIn) || action.type === "open_form" && Boolean(action.viewId);
   const suffix = action.type === "add_page" && action.databaseId ? <AutomationAddPageTemplate action={action} number={number}
     templates={targets.targets[action.databaseId]?.templates} onChange={next => replace(action.id, next)} />
-    : pagesOfDatabase ? <AutomationTargetDatabasePicker number={number} warnEmpty={savedIds.has(action.id) && (!unsetEdit || problemOf(action) !== null)} invalidTip={goneTip}
+    : pagesOfDatabase ? <AutomationTargetDatabasePicker key={DATABASE_CHIP} number={number} warnEmpty={savedIds.has(action.id) && (!unsetEdit || problemOf(action) !== null)} invalidTip={goneTip}
         value={unsetEdit ? "" : action.target.databaseId} databases={databases}
         targets={targets.targets} search={targets.search} thisPage={editThisPage(action)}
         steps={action.type === "edit_pages" ? editStepChoices(actions, index, action, next => replace(action.id, next)) : undefined}
         onChange={databaseId => replace(action.id, retargetEditPages(action, databaseId))} />
       : opensInPlace ? <AutomationOpenInChip value={action.openIn} number={number} onChange={openIn => replace(action.id, { ...action, openIn })} /> : undefined;
-  const heading = pagesOfDatabase
+  const heading: AutomationCardHeading | undefined = pagesOfDatabase
     ? headingAround(t(`databaseView:actionHeadings.${action.type === "edit_pages" ? "edit_pages_in" : "archive_pages_in"}`, { target: CHIP, database: SECOND }))
     : opensInPlace ? headingAround(t("databaseView:actionHeadings.open_in", { target: CHIP, place: SECOND }))
     : action.type === "add_page" || action.type === "edit_pages" || action.type === "archive_pages" || (action.type === "send_notification" && !pickedOnly)
@@ -100,5 +104,5 @@ export function automationCardHead(context: AutomationCardHeadContext, action: A
     : action.type === "open_page" || action.type === "open_form" || action.type === "open_url"
       ? headingAround(t("databaseView:actionHeadings.open", { target: CHIP }))
       : action.type === "send_slack" ? headingAround(t("databaseView:actionHeadings.send_slack", { target: CHIP })) : undefined;
-  return { prefix, suffix, heading };
+  return { prefix, suffix, heading: heading && action.type === "add_page" ? { ...heading, close: true } : heading };
 }

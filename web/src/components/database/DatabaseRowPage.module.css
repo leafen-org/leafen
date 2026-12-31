@@ -241,7 +241,7 @@
   margin-inline: -6px -8px;
 }
 :global([data-phone="true"]) .rowProperty {
-  grid-template-columns: 120px minmax(0, 1fr);
+  --row-property-name-width: 120px;
   gap: 4px;
   padding: 0;
 }

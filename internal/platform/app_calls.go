@@ -64,6 +64,8 @@ type appNeed struct {
 	// "declined" lately for anyone else.
 	Why string `json:"why"`
 	May string `json:"may,omitempty"`
+	// AsksAgain tells them how many people letting it there asks again (asks_again.go).
+	AsksAgain int `json:"asksAgain,omitempty"`
 }
 
 // How often an app runs another's actions for each person, a run for no one
@@ -108,6 +110,9 @@ func (service *Service) mayCall(ctx context.Context, run performance, callee *in
 	calleeID := callee.manifest.ID
 	if calleeID == caller.manifest.ID {
 		return openedAction{}, callRefusal{status: http.StatusForbidden, code: "own_action", message: "An app runs its own functions itself, not through leafen_call."}
+	}
+	if shut := caller.keptShut("uses.apps"); shut != nil && caller.whole.Uses.runs(calleeID, action) {
+		return openedAction{}, callRefusal{status: http.StatusForbidden, code: reasonNotApproved, message: shut.Error()}
 	}
 	if !caller.manifest.Uses.runs(calleeID, action) {
 		return openedAction{}, callRefusal{status: http.StatusForbidden, code: "not_declared",

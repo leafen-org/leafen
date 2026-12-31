@@ -55,6 +55,9 @@ func setAccountPassword(event *core.RequestEvent) error {
 		}
 		return apiError(event, http.StatusConflict, errorCodePasswordChangeFailed, "Couldn't set the password.")
 	}
+	if held, answer := heldBeforeKey(event, keySaysAccount, user.Id, user.Email()); held {
+		return answer
+	}
 	password := preparePassword(event.App, "users", newPassword)
 	first := false
 	err := event.App.RunInTransaction(func(txApp core.App) error {
@@ -88,8 +91,11 @@ func setAccountPassword(event *core.RequestEvent) error {
 	if errors.Is(err, errAccountPasswordKnown) {
 		return apiError(event, http.StatusConflict, errorCodePasswordChangeFailed, "This account has a password already: change it by PUT /account/password with currentPassword.")
 	}
+	if storageError, ok := authStorageAPIError(event, err, "auth.password_set", "storage-write"); ok {
+		return storageError
+	}
 	if err != nil {
-		return apiError(event, http.StatusConflict, errorCodePasswordChangeFailed, "Couldn't set the password.")
+		return apiErrorFrom(event, http.StatusConflict, errorCodePasswordChangeFailed, "Couldn't set the password.", err)
 	}
 	if first {
 		noteFirstWay(event, user.Id)
@@ -149,7 +155,9 @@ func forgetAccountPassword(event *core.RequestEvent) error {
 	}
 	if !ways.password {
 		// No one knows one: there is none to remove, and no one to ask.
-		askingNoOne(event)
+		if held, err := askingNoOne(event); held {
+			return err
+		}
 		return event.NoContent(http.StatusNoContent)
 	}
 	given := personCheckGiven{Password: input.CurrentPassword}
@@ -236,6 +244,9 @@ func changeAccountPassword(event *core.RequestEvent) error {
 		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the password.", newPasswordProblem("newPassword", "newPasswordConfirm")))
 	}
 
+	if held, answer := heldBeforeKey(event, keySaysAccount, user.Id, user.Email()); held {
+		return answer
+	}
 	response := sessionResponse{}
 	_, keyed := userKeyOf(event)
 	// A wrong current password counts by the account (person_check_count.go).

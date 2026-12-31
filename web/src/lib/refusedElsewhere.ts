@@ -12,7 +12,10 @@ import type { NativeGraphLaneEvent, NativeGraphMutation } from "./nativePageLane
 // server had refused to put it, and a form's next save was measured from one
 // the server never had. So a turn that drops a change the server refused for
 // good tells the other tabs of it, as it was kept and why it was refused, and
-// the tab that holds it hears that as its own lane's word of it.
+// the tab that holds it hears that as its own lane's word of it. It tells them
+// before the store lets the change go — one that finds it gone first takes it
+// for saved — and none lays it over what it reads from then on, kept there
+// still or not (nativePageMutationKeptReads.ts).
 
 type Refused = Extract<NativeGraphLaneEvent, { kind: "rejected" }>;
 type Told = Pick<Refused, "error" | "pageId" | "settings" | "written"> & { entryKey: string };
@@ -109,7 +112,7 @@ export function hearRefusedElsewhere({ answers, holds, onGraphLane }: {
     const kind = errorField(written, "kind");
     // Not this tab's, but it may show what the change made (useRowsKeptMadeShown.ts): the page shown is read again.
     if (!waiting.delete(mutationId) && !awaited && !holds(kind, pageId, mutationId)) return onGraphLane({ kind: "merged", pageId });
-    if (kind === "content_graph_mutation") onGraphLane({ kind: "answered", mutationId, pageId, refused: true, error });
+    if (kind === "content_graph_mutation") onGraphLane({ kind: "answered", mutationId, pageId, refused: true, error, elsewhere: true });
     if (!awaited) onGraphLane({ kind: "rejected", elsewhere: true, error, pageId, ...(settings ? { settings } : {}), written });
   });
   return {

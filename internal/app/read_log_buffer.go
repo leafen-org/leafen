@@ -88,8 +88,10 @@ func readLogBufferOf(app core.App) *readLogBuffer {
 }
 
 // recordContentReads notes what someone was given, unless the server keeps
-// no read log; the records are written apart. It never stops the read.
+// no read log; the records are written apart. It never stops the read. That
+// an agent read what came from outside is kept either way (outside_reads.go).
 func recordContentReads(app core.App, workspaceID string, reader contentReader, reads []contentRead) {
+	noteOutsideReads(app, reader, reads)
 	if workspaceID == "" || len(reads) == 0 || !readLogRecording(app) {
 		return
 	}

@@ -58,17 +58,23 @@
   > .blockBody {
   min-height: 30px;
 }
+/* A tablet's item keeps its 30px, a wrapped one's lines 22px apart as a
+   paragraph's (at 834). */
+:global([data-touch="true"]) .blockRow:is([data-type="bulleted_list_item"], [data-type="numbered_list_item"], [data-type="to_do"], [data-type="toggle"])
+  > .blockBody > * > * > :global(.node-nativeText) .editable {
+  padding-block: 4px;
+  line-height: 22px;
+}
 :global([data-phone="true"]) .blockRow:is([data-type="bulleted_list_item"], [data-type="numbered_list_item"], [data-type="to_do"], [data-type="toggle"])
   > .blockBody > * > * > :global(.node-nativeText) .editable {
   padding-block: 3px;
   line-height: 22px;
   min-height: 28px;
 }
-/* A tablet's large quote keeps the page's own line, its letters being 1.2
-   times the text's: on 22px they would all but touch. */
-:global([data-phone="true"]) .blockRow:is([data-type="quote"], [data-type="callout"])
-  > .blockBody > * > * > :global(.node-nativeText) .editable,
-:global([data-touch="true"]) .blockRow:is([data-type="quote"], [data-type="callout"])
+/* A large quote keeps the page's own line on a touch screen, 28.8px, its
+   letters being 1.2 times the text's: on 22px two lines of them would all
+   but touch. */
+:global(:is([data-phone="true"], [data-touch="true"])) .blockRow:is([data-type="quote"], [data-type="callout"])
   > .blockBody > * > * > :global(.node-nativeText) .editable:not(.quote[data-size="large"] .editable) {
   line-height: 22px;
 }
@@ -320,32 +326,25 @@
   padding-inline-start: 2px;
 }
 /* The marks grow and shrink with the text in a 24px column, in small text
-   too: 18px and 15px of a 16px page. */
-/* A mark is one size in every page font and sits at its first line's middle
-   (serif and mono as the default's); its top follows the line's height. In a
-   touch screen's rows, whose lines are lower, the dot is the UI font's. */
+   too, their face and size the version history's too (typography.css).
+   A mark is one size in every page font and sits at its first line's middle
+   (serif and mono as the default's); its top follows the line's height. */
 .bulletDot {
   flex: 0 0 auto;
   width: 24px;
   text-align: center;
-  font-family: var(--font-ui);
-  font-size: 1.125em;
+  font-family: var(--bullet-dot-font);
+  font-size: var(--bullet-dot-size);
   line-height: 1;
   padding-top: calc((var(--page-font-size, 16px) * var(--page-line-height, 1.5) - 1em) / 2 + 2px);
   color: var(--block-color, var(--text-default));
 }
-/* A ring and a square, which the UI font has none of, are Arial's, at one and
-   a half times the text: as large as the dot, and one line's weight on every
-   device, whose own faces draw them thin, small or as an emoji. */
 .bulletDot[data-bullet-mark] {
-  font-family: Arial, var(--font-ui);
-  font-size: 1.5em;
+  font-family: var(--bullet-mark-font);
+  font-size: var(--bullet-mark-size);
   padding-top: calc((var(--page-font-size, 16px) * var(--page-line-height, 1.5) - 1em) / 2 + 3px);
 }
-/* On a computer the dot is Arial's with them, the three of one weight. */
 .bulletDot:not(:global(:is([data-phone="true"], [data-touch="true"])) *) {
-  font-family: Arial, var(--font-ui);
-  font-size: 1.5em;
   padding-top: calc((var(--page-font-size, 16px) * var(--page-line-height, 1.5) - 1em) / 2 + 3.5px);
 }
 /* A numbered marker is its text's size and font on its text's line height,
@@ -407,10 +406,6 @@
 .todo > input[type="checkbox"]:checked {
   background: var(--accent-blue-ground) var(--checkbox-tick) center / calc(100% - 2px) no-repeat border-box;
   border-color: var(--accent-blue-ground);
-}
-/* Held by its page's lock, a press on it is its block's (heldControlPress.ts). */
-.todo > input[type="checkbox"]:disabled[data-held-by-lock] {
-  pointer-events: none;
 }
 .todo > input[type="checkbox"]:focus-visible {
   outline: none;

@@ -18,8 +18,11 @@ export type DatabaseDataSourcesSurface = {
   session?: Session | null;
   /** A locked database lists its sources without changing them. */
   readOnly?: boolean;
-  /** Whether its sources may go to the trash or into another database (NativeDataSourceManager.sourcesLeave). */
-  sourcesLeave: boolean;
+  /**
+   * Whether the reader may change which sources it holds: add one, link another database's or take one off
+   * (NativeDataSourceManager.sourcesChange). One who may not still turns its views among those it holds.
+   */
+  sourcesChange: boolean;
   /** Its own sources, each one it keeps in the trash where it stands marked `sourceInTrash`. */
   own: readonly GraphDataSource[];
   /**
@@ -107,11 +110,30 @@ export function viewSourceNamed(surface: DatabaseDataSourcesSurface | null, view
   return { name: surfaceDataSourceName(surface, { ...source, id: view.dataSourceId }), icon: source.icon, iconType: source.iconType };
 }
 
+/**
+ * The source a view's tab names over the view (ViewTabTip): the one it shows
+ * while its database holds several, its own or linked. One of one source has
+ * that name in its title already, and its tabs name their views alone.
+ */
+export function viewTabSource(surface: DatabaseDataSourcesSurface | null, view: { type: string; dataSourceId: string }, shown: GraphDataSource,
+  tabs: readonly { dataSourceId: string }[]): NamedViewSource | null {
+  // A linked database's own sources name nothing (naming): it holds those it links. A published page says only its tabs'.
+  const held = surface ? surface.naming || surface.linked.length : new Set(tabs.map(({ dataSourceId }) => dataSourceId)).size;
+  return held > 1 ? viewSourceNamed(surface, view, shown) : null;
+}
+
 /** A source the database links, as a source to link is listed. */
 export function surfaceLinkedSource(surface: DatabaseDataSourcesSurface, dataSourceId: string): DatabaseContainerSource | undefined {
   const linked = surface.linked.find((member) => member.dataSourceId === dataSourceId);
   return linked && { id: linked.sourceContainerId ?? "", pageId: linked.pageId ?? "", pageTitle: "", dataSourceId, viewId: "", viewType: "table",
     viewName: "", viewConfig: {}, title: linked.title };
+}
+
+/** One of the database's own sources, as a source to turn a view to is listed. */
+export function surfaceOwnSource(surface: DatabaseDataSourcesSurface, dataSourceId: string): DatabaseContainerSource | undefined {
+  const own = surface.own.find(({ id }) => id === dataSourceId);
+  return own && { id: surface.databaseId, pageId: own.pageId ?? "", pageTitle: "", dataSourceId, viewId: "", viewType: "table", viewName: "", viewConfig: {},
+    title: own.title, icon: own.icon, iconType: own.iconType, sourceTitles: surface.sourceTitles && [...surface.sourceTitles], databaseTitle: surface.databaseTitle };
 }
 
 /**
@@ -136,10 +158,18 @@ export function viewSourceIsLinked(surface: DatabaseDataSourcesSurface | null, d
  * row and its tab's menu alike: a view of a source another database owns can
  * always turn, a linked view alone in its block too; a view of the
  * database's own source only beside another view, its only view keeping its
- * source; a locked or read-only database's views keep theirs.
+ * source; a locked or read-only database's views keep theirs. For a reader who
+ * may not change its sources it turns only where the database holds another.
  */
 export function viewSourceSwitchable(surface: DatabaseDataSourcesSurface | null, dataSourceId: string, locked: boolean) {
-  return Boolean(surface && !surface.readOnly && !locked && (surface.viewCount > 1 || viewSourceIsLinked(surface, dataSourceId)));
+  return Boolean(surface && !surface.readOnly && !locked && (surface.viewCount > 1 || viewSourceIsLinked(surface, dataSourceId))
+    && (surface.sourcesChange || sourcesHeld(surface).some((id) => id !== dataSourceId)));
+}
+
+/** The sources a database holds that a view of it may show: its own out of the trash, and those it links while it takes views of them. */
+export function sourcesHeld(surface: DatabaseDataSourcesSurface): string[] {
+  return [...surface.own.filter(({ sourceInTrash }) => !sourceInTrash).map(({ id }) => id),
+    ...(surface.takesLinked ? surface.linked.map(({ dataSourceId }) => dataSourceId) : [])];
 }
 
 /**

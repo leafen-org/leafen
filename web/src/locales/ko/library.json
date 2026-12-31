@@ -15,7 +15,7 @@
   "columns": {
     "name": "페이지 이름",
     "creator": "만든 사람",
-    "source": "데이터 소스",
+    "source": "위치",
     "edited": "마지막 수정",
     "visited": "마지막 방문 시간",
     "created": "생성 시간",

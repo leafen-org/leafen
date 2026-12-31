@@ -59,7 +59,8 @@ plugins already made keep running.
   page) run an action with `input` `{place, pageId, blockId?}` — accept it in
   the action's input schema.
 - `joinRoom(name)` sends to a room's loop or function and hears what it sends
-  the room; a guest's frame joins only its link's room.
+  the room; a guest's frame joins only its link's room. `send` throws
+  `room_closed` once the room is closed: say "sent" only after it returned.
 - Read and write the app's databases by column name with the SDK's table
   helper: `leafen.table(key)` on the screen, `leafen.OpenTable(tenancy, key)` in
   Go, `leafen::data::Table::open` in Rust — `rows`/`find` (conditions, sorts,

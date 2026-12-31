@@ -49,6 +49,9 @@ func personApps(app core.App) account.Apps {
 			_, access, found, err := personAppConnection(ctx, app, appID, userID)
 			return access, found, err
 		},
+		Everyone: func(ctx context.Context, appID string) (map[string]account.AppAccess, error) {
+			return everyPersonApp(ctx, app, appID)
+		},
 		Workspaces: func(ctx context.Context, appID, userID string) ([]account.AppWorkspace, error) {
 			return personAppWorkspaces(ctx, app, appID, userID)
 		},
@@ -63,6 +66,7 @@ func personApps(app core.App) account.Apps {
 		Call: func(ctx context.Context, call account.AppCall) (account.AppAnswer, error) {
 			return callForPersonApp(ctx, app, call)
 		},
+		ServiceAt: appServiceAt,
 		File: func(ctx context.Context, call account.AppCall) (account.AppFile, error) {
 			return fileForPersonApp(ctx, app, call)
 		},
@@ -137,6 +141,26 @@ func keptPersonAppConnection(ctx context.Context, app core.App, appID, userID st
 		return "", account.AppAccess{}, false, nil
 	}
 	return id, account.ReadAppAccess(granted), err == nil, err
+}
+
+// everyPersonApp is what each person who may act now let an app do, as
+// keptPersonAppConnection reads one's.
+func everyPersonApp(ctx context.Context, app core.App, appID string) (map[string]account.AppAccess, error) {
+	kept := []struct {
+		OwnerID string `db:"owner_id"`
+		Granted string `db:"oauth_scope"`
+	}{}
+	if !strings.HasPrefix(appID, personAppPrefix) {
+		return nil, nil
+	}
+	err := app.DB().NewQuery(`SELECT [[connection]].[[owner_id]], [[connection]].[[oauth_scope]] FROM {{leafen_mcp_connections}} [[connection]]
+		WHERE [[connection]].[[app_install_id]] = {:app} AND [[connection]].[[revoked_at]] = 0 AND ` + accountMayActSQL("[[connection]].[[owner_id]]") + `
+		ORDER BY [[connection]].[[created]]`).Bind(dbx.Params{"app": appID}).WithContext(ctx).All(&kept)
+	everyone := make(map[string]account.AppAccess, len(kept))
+	for _, each := range kept {
+		everyone[each.OwnerID] = account.ReadAppAccess(each.Granted)
+	}
+	return everyone, err
 }
 
 // personAppKey is the key an app's requests go under: the connection as a
@@ -335,13 +359,7 @@ func endPersonApp(ctx context.Context, app core.App, appID, userID string) error
 	if !strings.HasPrefix(appID, personAppPrefix) {
 		return errors.New("name the app")
 	}
-	now := time.Now().UnixMilli()
-	_, err := app.DB().NewQuery(`UPDATE {{leafen_mcp_connections}} SET [[revoked_at]] = {:now}, [[retire_after]] = {:retireAfter}
-		WHERE [[app_install_id]] = {:app} AND [[revoked_at]] = 0 AND ({:owner} = '' OR [[owner_id]] = {:owner})`).
-		Bind(dbx.Params{"now": now, "retireAfter": now + int64(mcpCredentialRetentionMilliseconds), "app": appID, "owner": userID}).
-		WithContext(ctx).Execute()
-	if err == nil {
-		notifyMCPCredentialRegistryAfterCommit(app)
-	}
+	_, err := endConnections(app, `[[app_install_id]] = {:app} AND ({:owner} = '' OR [[owner_id]] = {:owner})`, dbx.Params{"app": appID, "owner": userID},
+		connectionsEnding{At: time.Now().UnixMilli()})
 	return err
 }

@@ -103,7 +103,7 @@ func callAsPlatformAppPerson(ctx context.Context, app core.App, appID, tenancy, 
 	}
 	key.AppInstallID, key.TenancyKey, key.Scope = appID, tenancy, scope
 	key.WorkspaceIDs, key.AllWorkspaces = []string{workspaceID}, false
-	return servePersonAppRequest(ctx, key, Service{}, false, account.AppCall{
+	return servePersonAppRequest(ctx, app, key, Service{}, false, account.AppCall{
 		App: account.App{ID: appID, Name: key.Name}, Person: account.Identity{UserID: userID}, For: request.For,
 		Method: method, Target: request.Target, Header: request.Header, Body: request.Body, Yes: request.Yes,
 	})

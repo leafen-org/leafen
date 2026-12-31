@@ -10,6 +10,8 @@
   "unreachableCreatePage": "Kon nie die bladsy skep nie: die bediener kan nie bereik word nie.",
   "unreachableSave": "Kon nie die verandering stoor nie: die bediener kan nie bereik word nie.",
   "backend": {
+    "changedElsewhere": "Die instellings is intussen elders verander, so dit is nie gestoor nie. Kyk hoe hulle nou is en probeer weer.",
+    "changedElsewhereFirst": "Dit is intussen reeds elders verander.",
     "groupNameTaken": "’n Ander groep het reeds hierdie naam.",
     "groupCompanyKept": "Dit is 'n maatskappygroep wat deur die maatskappy se gids of 'n bedieneradministrateur onderhou word. Dit kan nie in 'n werkruimte verander word nie.",
     "workspaceAdminRequired": "Toegang as werkruimte-administrateur is nodig.",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "Die identiteitsverskaffer se aanmeld-URL moet met https:// begin.",
     "samlCertificateInvalid": "Die ondertekeningsertifikaat moet een X.509-sertifikaat in PEM-formaat wees wat met -----BEGIN CERTIFICATE----- begin.",
     "samlEnforcementNeedsSso": "Skakel SAML SSO aan voordat jy dit verpligtend maak.",
+    "agentWayOutside": "’n Agent het hierdie blaaier aangemeld en het in die afgelope dag inhoud van buite gelees. Totdat daardie dag verby is, kan niks van hier af na buite gestuur of vir meer mense oopgestel word nie. Vra die agent om dit te doen, dan vra Leafen jou eers. Of meld af en meld self weer aan.",
     "legalHoldKeeps": "’n Regsbewaring beskerm dit, so dit kan nie uitgevee word nie. Jy kan dit uitvee sodra die bewaring opgehef is.",
     "memberDeactivated": "Hierdie rekening is in die organisasie gedeaktiveer, so dit kan nie bygevoeg word nie. 'n Organisasie-administrateur moet dit eers weer aktiveer.",
     "samlLinkedWorkspaceInvalid": "Die gekoppelde werkruimte moet een van die organisasie se werkruimtes wees.",

@@ -83,14 +83,49 @@ func databaseSprintRollupConfigs(
 	return total, completed, nil
 }
 
-// databaseSprintAllViewConfig is the table of all sprints.
-func databaseSprintAllViewConfig(ids databaseSprintPropertyIDs) map[string]any {
+// databaseSprintAllViewConfig is the table of all sprints, its columns
+// starting narrow enough to show whole beside the sidebar, its dates in the
+// language of the person turning sprints on.
+func databaseSprintAllViewConfig(ids databaseSprintPropertyIDs, language string) map[string]any {
 	return map[string]any{
 		"propertyOrder":    []string{ids.Name, ids.Status, ids.Dates, ids.Total, ids.Completed, ids.Number, ids.Tasks},
 		"hiddenProperties": []string{ids.Number, ids.Tasks},
-		"sorts":            []any{map[string]any{"propertyId": ids.Status, "direction": "asc"}},
-		"filterBarHidden":  true,
+		"propertyWidths": map[string]int{
+			ids.Name: 166, ids.Status: 137, ids.Dates: databaseSprintDatesWidth(language), ids.Total: 112, ids.Completed: 158,
+		},
+		"sorts":           []any{map[string]any{"propertyId": ids.Status, "direction": "asc"}},
+		"filterBarHidden": true,
 	}
+}
+
+// databaseSprintDatesWidth is how wide the sprints' dates start, so that both
+// ends of a sprint show: the longest two full dates of two weeks a language
+// writes (Korean's "2026년 12월 14일 → 2026년 12월 27일", 259px at 14px) and
+// the 8px before them, up to the next ten, and 259 where that holds them.
+func databaseSprintDatesWidth(language string) int {
+	switch language {
+	case "am", "km", "kn", "ko", "tr":
+		return 270
+	case "az", "he", "si", "uz":
+		return 280
+	case "cs", "it", "sw", "ta", "vi":
+		return 290
+	case "af", "fr", "gu", "ha", "id", "ms", "my", "nl", "sv", "th":
+		return 300
+	case "da", "de", "en", "hr", "nb", "ro", "ru", "sk", "sl", "te":
+		return 310
+	case "fil", "ml", "sr":
+		return 320
+	case "bg", "fi", "hu", "pl", "uk":
+		return 330
+	case "el", "kk":
+		return 340
+	case "pt-BR", "pt-PT":
+		return 370
+	case "es":
+		return 390
+	}
+	return 259
 }
 
 // databaseSprintTimelineHidden are what the timeline's bars leave out: the
@@ -142,19 +177,17 @@ func guardLockedDatabaseRollups(app core.App, pageID string, operations []graphO
 	return nil
 }
 
-// A row made in a Sprints database by any means takes the runner. Only the
-// app's "+ 새 스프린트" also names it and makes it a future sprint: one made
-// through the API or MCP has no status
-// rather than the status's default, which would be a second next sprint.
-
-// prepareDatabaseSprintRows lists the rows a change adds to the Sprints
-// database on the page, leaving empty a status they are not given.
-func prepareDatabaseSprintRows(app core.App, pageID string, operations []graphOperation) ([]string, error) {
+// prepareDatabaseSprintRows leaves empty the status of a row a change adds to
+// the Sprints database on the page without one. The app's "+ 새 스프린트" and
+// the database's template (database_sprint_template.go) make it a future
+// sprint: one made through the API or MCP alone has no status rather than the
+// status's default, which would be a second next sprint.
+func prepareDatabaseSprintRows(app core.App, pageID string, operations []graphOperation) error {
 	var sprints struct {
 		Source string `db:"sprints_data_source_id"`
 		Status string `db:"sprint_status_property_id"`
 	}
-	looked, made := false, []string(nil)
+	looked := false
 	for _, operation := range operations {
 		if operation.Kind != graphOperationKindUpsertRow || operation.Row == nil {
 			continue
@@ -166,10 +199,10 @@ func prepareDatabaseSprintRows(app core.App, pageID string, operations []graphOp
 				WHERE [[sprints_page_id]] = {:pageId} LIMIT 1
 			`).Bind(dbx.Params{"pageId": pageID}).One(&sprints)
 			if errors.Is(err, sql.ErrNoRows) {
-				return nil, nil
+				return nil
 			}
 			if err != nil {
-				return nil, err
+				return err
 			}
 		}
 		row := operation.Row
@@ -177,30 +210,15 @@ func prepareDatabaseSprintRows(app core.App, pageID string, operations []graphOp
 			continue
 		}
 		if stored, err := databaseRowRecordSource(app, pageID, row.ID); err != nil {
-			return nil, err
+			return err
 		} else if stored == sprints.Source {
 			continue
 		}
-		made = append(made, row.ID)
 		if _, given := row.Values[sprints.Status]; !given {
 			if row.Values == nil {
 				row.Values = map[string]graphRowValue{}
 			}
 			row.Values[sprints.Status] = graphRowValue{Type: graphValueTypeStatus, Value: json.RawMessage("null")}
-		}
-	}
-	return made, nil
-}
-
-// giveDatabaseSprintRowsIcon gives the rows the runner, unless they came with
-// an icon of their own.
-func giveDatabaseSprintRowsIcon(app core.App, rowIDs []string) error {
-	for _, rowID := range rowIDs {
-		if _, err := app.DB().NewQuery(`
-			UPDATE {{leafen_pages}} SET [[icon]] = {:icon}, [[icon_type]] = {:iconType}
-			WHERE [[id]] = {:id} AND [[data_source_id]] != '' AND [[icon]] = ''
-		`).Bind(dbx.Params{"icon": databaseSprintIcon, "iconType": nativeIconType, "id": rowID}).Execute(); err != nil {
-			return err
 		}
 	}
 	return nil

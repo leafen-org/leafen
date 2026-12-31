@@ -43,3 +43,10 @@ export function keepLeavingChange(change: LeavingPageChange, store: LeavingChang
   if (change.kind === "graph") return store.keepGraph(change.input);
   return change.kind === "metadata" ? store.keepMetadata(change.input) : store.keepPageCreation(change.input);
 }
+
+/** The change as the store would keep it, and the name it would have there: what the lane says of one refused (refusedElsewhere.ts). */
+export function leavingChangeAsKept({ kind, input }: LeavingPageChange): { entryKey: string; written: unknown } {
+  const [name, keptAs] = kind === "graph" ? ["native-graph", "content_graph_mutation"]
+    : kind === "metadata" ? ["native-metadata", "page_metadata"] : ["native-page-create", "page_create"];
+  return { entryKey: `${name}:${input.mutationId}`, written: { ...input, kind: keptAs } };
+}

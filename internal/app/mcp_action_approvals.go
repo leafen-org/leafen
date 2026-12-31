@@ -2,6 +2,7 @@ package app
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -129,7 +130,8 @@ var (
 var (
 	mcpActionAskDo      = mcpWords{"에이전트가 리펜에서 이 작업을 하려고 합니다: ", "An agent wants to do this in Leafen: "}
 	mcpActionAskDoFinal = mcpWords{"에이전트가 리펜에서 되돌릴 수 없는 작업을 하려고 합니다: ", "An agent wants to do this in Leafen, and it can’t be undone: "}
-	mcpActionAskForHour = mcpWords{"이 연결에서 이 작업을 1시간 동안 묻지 않고 합니다.", "This connection does this action without asking for an hour."}
+	mcpActionAskForHour = mcpWords{"그동안 이 연결은 같은 종류의 작업을 묻지 않고 합니다. 여기 적힌 대상이 아니어도 그렇습니다.",
+		"This connection then does this kind of thing without asking, not only to what is named here."}
 	// The fields a request sends as they already are, counted after what it changes.
 	mcpActionAskUnchanged = mcpWords{"그대로 두는 칸: %d개", "Fields left as they are: %d"}
 	// A route asked every time, however the token is set: an administrator's safeguard.
@@ -140,6 +142,7 @@ var (
 		effects := map[string]mcpWords{"PUT " + mcpHandsAllOverPath: mcpHandsAllOverAskEffect}
 		maps.Copy(effects, mcpActionOwnAccountEffects)
 		maps.Copy(effects, mcpConnectionSettingsAskEffects)
+		maps.Copy(effects, bringInAskEffects)
 		return effects
 	}()
 )
@@ -148,55 +151,85 @@ var (
 // what it does, to what, each value it sets with what it is now; and what a
 // yes lets happen, then why the connection asks (authority.Agent: an agent
 // connection's, else an MCP token's) — kind is the action's kind of action.
-func mcpActionAsk(app core.App, current func(path string) map[string]any, authority mcpAuthority, operation, kind, preview string) personAsk {
+func mcpActionAsk(app core.App, current func(path string) map[string]any, authority mcpAuthority, operation, kind, preview string, opened pageOpening) personAsk {
 	language, err := serverTextLanguage(app, authority.owner(), nil)
 	// dropped read: words' language only; unread, they are in English
 	if err != nil {
 		language = accountLanguageEn
 	}
-	words := describeMCPAction(app, current, authority, operation, preview, language)
+	words := describeMCPAction(app, current, authority, operation, preview, opened, language)
 	do := mcpActionAskDo
 	if words.Final {
 		do = mcpActionAskDoFinal
 	}
 	lines := []string{do.in(language) + mcpActionLine(words).In(language)}
 	for _, change := range words.Changes {
-		lines = append(lines, change.line().In(language))
+		lines = append(lines, sentences(change.lines(), language)...)
 	}
 	if words.Unchanged > 0 {
 		lines = append(lines, fmt.Sprintf(mcpActionAskUnchanged.in(language), words.Unchanged))
 	}
 	_, body := mcpActionRequestParts(preview)
 	return personAsk{Question: strings.Join(lines, "\n"), Effect: mcpActionAskEffect(operation, kind, body, words.Final, authority.Agent, language),
-		Input: preview, ForHour: mcpActionAskForHour.in(language), Language: language}
+		Input: preview, ForHour: mcpActionAskForHour.in(language), Language: language, counted: words.counts() || meantCounts(opened.linesIn(language))}
 }
 
 // requireMCPActionApproval runs the call when its person said yes — to this
-// request, or to this action on the token for an hour — and otherwise
+// request, or for an hour to what its question calls it — and otherwise
 // answers that it waits for them (handled), or that they declined it.
 func requireMCPActionApproval(event *core.RequestEvent, key userKeyAuthority, rule userKeyRule, inputHash string, body []byte) (bool, error) {
-	return requireMCPActionApprovalSaying(event, key, rule, inputHash, body, nil)
+	opened, err := pageRelinkOpening(event, rule, body)
+	if input := (teamspaceMutationInput{}); err == nil && rule.path == teamspaceMutationPath && json.Unmarshal(body, &input) == nil {
+		opened, err = teamspaceMutationOpening(event.App, key.OwnerID, strings.TrimSpace(event.Request.PathValue("workspaceId")), input)
+	}
+	if err != nil {
+		return true, apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn't check what the change opens.", err)
+	}
+	return requireMCPActionApprovalSaying(event, key, rule, inputHash, body, opened)
 }
 
-// requireMCPActionApprovalSaying is requireMCPActionApproval whose question
-// also says what more the action does (more).
+// requireMCPActionApprovalSaying is requireMCPActionApproval of an action
+// that opens a page (opened), which its question says too.
 func requireMCPActionApprovalSaying(event *core.RequestEvent, key userKeyAuthority, rule userKeyRule, inputHash string, body []byte,
-	more []meant.Line) (bool, error) {
+	opened pageOpening) (bool, error) {
 	app := event.App
 	authority := mcpActionAuthority(event, key)
 	operation := event.Request.Method + " " + rule.path
 	request := event.Request.Method + " " + strings.TrimPrefix(event.Request.URL.RequestURI(), apiRoot)
-	if !rule.everyTime && !key.personApp() {
-		if allowed, err := mcpServiceAllowedForHour(app, authority, "", operation); err != nil {
-			return true, apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn't ask the person.", err)
-		} else if allowed {
-			return false, nil
-		}
-	}
 	// The request as the person reads it and as it is kept, its secrets hidden.
 	preview := request
 	if len(body) > 0 {
 		preview += "\n" + mcpActionHideSecrets(string(body))
+	}
+	// What a yes for an hour is to, under this route: what the question calls
+	// the action. One asked every time, or whose name doesn't say all it
+	// does, is asked by the route alone.
+	kind := mcpAskedKind(operation)
+	if opened.opens() {
+		kind = "sharing"
+	}
+	_, outside, err := mcpConnectionAsks(app, authority.ConnectionID, kind)
+	if err != nil {
+		return true, apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn't ask the person.", err)
+	}
+	named, err := namedInQuestion(event, authority, body)
+	if errors.Is(err, errTooManyPlaces) {
+		return true, refusePlacesNamed(event, err)
+	} else if err != nil {
+		return true, apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn't ask the person.", err)
+	}
+	asked, hour := operation, ""
+	goesNowhere := !outside && len(named) == 0 && len(opened.Again) == 0
+	if does, whole := mcpRequestCalled(app, authority.owner(), operation, preview, opened, accountLanguageEn); whole && goesNowhere && !rule.everyTime && !rule.noHour && !key.personApp() {
+		hour = meant.Hour(operation, does.Act(), mcpActionFinalNow(app, operation, preview))
+	}
+	if hour != "" {
+		asked = hour
+		if allowed, err := mcpServiceAllowedForHour(app, authority, "", hour); err != nil {
+			return true, apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn't ask the person.", err)
+		} else if allowed {
+			return false, nil
+		}
 	}
 	call := personAskCall{PassedOn: strings.TrimSpace(event.Request.Header.Get(userKeyConfirmationHeader))}
 	// What the request's path holds now, read with the token as it asks.
@@ -215,34 +248,70 @@ func requireMCPActionApprovalSaying(event *core.RequestEvent, key userKeyAuthori
 			return true, apiError(event, status, code, message)
 		}
 	}
-	// What a move opens (more) is sharing, whatever the route moving it is.
-	kind := mcpAskedKind(operation)
-	if len(more) > 0 {
-		kind = "sharing"
-	}
+	// What a move opens is sharing, whatever the route moving it is.
+	more := []meant.Line{}
 	// An installed app's person is asked by the platform (person_app_asks.go).
 	if key.personApp() {
 		language := personAppLanguage(app, authority.owner())
-		described := describeMCPAction(app, current, authority, operation, preview, language)
+		described := describeMCPAction(app, current, authority, operation, preview, opened, language)
+		more = append(opened.linesIn(language), mcpShorterPeriodLines(app, operation, preview, language)...)
 		return askPersonApp(event, personAppPageQuestion(described, operation, kind, body, more, language))
 	}
-	ask := mcpActionAsk(app, current, authority, operation, kind, preview)
+	ask := mcpActionAsk(app, current, authority, operation, kind, preview, opened)
+	if hour == "" {
+		ask.ForHour = ""
+	}
+	more = append(opened.linesIn(ask.Language), mcpShorterPeriodLines(app, operation, preview, ask.Language)...)
 	if len(more) > 0 {
 		ask.Question = strings.Join(append([]string{ask.Question}, sentences(more, ask.Language)...), "\n")
 	}
 	// A yes is to as many opening as the question said: a request waits for a
 	// day, and with another number by then the person is asked again.
+	inputHash += opened.againKey()
 	if opened := publicContentOpens(event); opened > 0 {
 		ask.Question += "\n" + publicContentOpenedLine(opened, ask.Language)
 		inputHash += fmt.Sprintf(":opens-%d", opened)
 	}
+	// And to where what it turns on goes (held_things_ask.go).
+	if places := heldOpensTo(event); len(places) > 0 {
+		lines := heldOpensLines(places, ask.Language)
+		if err := untold(lines...); err != nil {
+			return true, apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn't ask the person.", err)
+		}
+		ask.Question += "\n" + strings.Join(lines, "\n")
+		inputHash += ":to-" + automationDigest(places...)
+	}
+	// And to what ends with the connection it disconnects.
+	if said := connectionEndsSaid(event); said.LetIn != nil {
+		told, err := said.told()
+		if err != nil {
+			return true, apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn't ask the person.", err)
+		}
+		ask.Question += "\n" + strings.Join(said.lines(ask.Language), "\n")
+		inputHash += ":ends-" + told
+	}
+	// And to what goes or comes by a link.
+	if said := moreAsked(event); len(said.lines) > 0 {
+		lines := said.in(ask.Language)
+		if err := untold(lines...); err != nil {
+			return true, apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn't ask the person.", err)
+		}
+		ask.Question += "\n" + strings.Join(lines, "\n")
+		inputHash += ":said-" + said.told
+	}
 	if rule.everyTime {
-		ask.Effect, ask.ForHour = mcpActionAskEffectEveryTime.in(ask.Language), ""
+		ask.Effect = mcpActionAskEffectEveryTime.in(ask.Language)
 		if effect, found := mcpActionAskEffects[operation]; found {
 			ask.Effect = effect.in(ask.Language)
 		}
 	}
-	outcome, err := askPerson(mcpApprovalRequests{app: app, authority: authority, tool: operation, inputHash: inputHash, preview: preview},
+	if outside {
+		if ask, err = askedAfterOutside(app, authority, ask); err != nil {
+			return true, apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn't ask the person.", err)
+		}
+	}
+	ask = sayPlacesNamed(ask, named)
+	outcome, err := askPerson(mcpApprovalRequests{app: app, authority: authority, tool: asked, inputHash: inputHash, preview: preview},
 		call, ask)
 	switch {
 	case errors.Is(err, errMCPToolInvalid):
@@ -250,6 +319,11 @@ func requireMCPActionApprovalSaying(event *core.RequestEvent, key userKeyAuthori
 	case err != nil:
 		return true, apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn't ask the person.", err)
 	case outcome.Proceed:
+		told, err := opened.tells(app)
+		if err != nil {
+			return true, apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn't check what the change opens.", err)
+		}
+		outsideTurnOf(event.Request.Context()).tell(append(told, named...)...)
 		return false, nil
 	case outcome.Declined:
 		return true, mcpActionDeclined(event, call, ask, operation, request, body)
@@ -262,6 +336,6 @@ func requireMCPActionApprovalSaying(event *core.RequestEvent, key userKeyAuthori
 	return true, event.JSON(http.StatusPreconditionRequired, mcpActionApprovalAnswer{
 		Error: errorBody{Code: errorCodeUserKeyApprovalRequired, Message: message, Reference: newDiagnosticReference()},
 		Approval: mcpActionApprovalPending{ApprovalID: outcome.ID, ExpiresAt: outcome.ExpiresAt, Operation: operation,
-			Family: mcpActionFamily(operation), Request: request, Final: mcpActionFinal(operation, body), Ask: ask, Message: message},
+			Family: mcpActionFamily(operation), Request: request, Final: mcpActionFinalNow(app, operation, preview), Ask: ask, Message: message},
 	})
 }

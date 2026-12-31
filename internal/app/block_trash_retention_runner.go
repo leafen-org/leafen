@@ -9,6 +9,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/keptroom"
 )
 
 const (
@@ -79,7 +81,7 @@ func (runner *recoverableBlockTrashRetentionRunner) notify() {
 func (runner *recoverableBlockTrashRetentionRunner) run(ctx context.Context, done chan struct{}) {
 	defer close(done)
 	for {
-		wait, err := runner.runTurn(ctx)
+		wait, err := keptroom.Deleting(func() (time.Duration, error) { return runner.runTurn(ctx) })
 		if err != nil {
 			if ctx.Err() != nil {
 				return
@@ -144,6 +146,14 @@ func (runner *recoverableBlockTrashRetentionRunner) runTurn(ctx context.Context)
 	if err != nil {
 		return -1, err
 	}
+	heldCommentsPurged, err := purgeHeldCommentsSlice(runner.app, now)
+	if err != nil {
+		return -1, err
+	}
+	heldCommentsDue, err := heldCommentsNextDue(runner.app)
+	if err != nil {
+		return -1, err
+	}
 	rowPageContentLeft, err := cleanRowPageContentSlice(runner.app)
 	if err != nil {
 		return -1, err
@@ -157,13 +167,13 @@ func (runner *recoverableBlockTrashRetentionRunner) runTurn(ctx context.Context)
 	if err != nil {
 		return -1, err
 	}
-	for _, due := range []sql.NullInt64{pageDue, inPlaceDue} {
+	for _, due := range []sql.NullInt64{pageDue, inPlaceDue, heldCommentsDue} {
 		if due.Valid && (!nextDue.Valid || due.Int64 < nextDue.Int64) {
 			nextDue = due
 		}
 	}
 	if deleted == recoverableBlockTrashPurgeSize || rowTrashDeleted == databaseRowTrashPurgeSize ||
-		templateTrashDeleted == databaseRowTrashPurgeSize || rowPageContentLeft || pagesLeft || inPlaceLeft {
+		templateTrashDeleted == databaseRowTrashPurgeSize || heldCommentsPurged == heldCommentsPurgeSize || rowPageContentLeft || pagesLeft || inPlaceLeft {
 		return 0, nil
 	}
 	// A database page queued for cleanup by a row deletion that did not wake

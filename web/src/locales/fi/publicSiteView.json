@@ -23,6 +23,8 @@
   "duplicating": "Monistetaan…",
   "duplicateFailed": "Sivun monistaminen epäonnistui",
   "duplicateBusy": "Joku monistaa parhaillaan tätä sivua. Yritä hetken kuluttua uudelleen.",
+  "take": "Ota kopio",
+  "takeElsewhere": "Toiselle Leafen-palvelimelle",
   "sharePanelTitle": "Jaa sivusto",
   "copyUrl": "Kopioi URL-osoite",
   "siteAddress": "Sivuston osoite",

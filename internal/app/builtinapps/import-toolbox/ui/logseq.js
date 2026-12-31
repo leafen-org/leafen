@@ -1,5 +1,7 @@
 // The Logseq card's screen: the person chooses their graph folder as a ZIP,
-// the toolbox turns it into a bundle and hands it to Leafen.
+// or Leafen hands the screen the one they chose before it opened
+// (importSource.driveFolder); the toolbox turns it into a bundle and hands it
+// to Leafen.
 import { connect } from "./leafen-app-sdk.js";
 import { logseqBundle } from "./logseq-convert.js";
 import { countsLine, say, strings } from "./strings.js";
@@ -23,17 +25,20 @@ const state = (message, tone) => {
 };
 
 let made = null;
-$("choose").addEventListener("click", () => $("file").click());
-$("file").addEventListener("change", async () => {
-  const file = $("file").files?.[0];
-  $("file").value = "";
-  if (!file) return;
+let turn = 0;
+// What was chosen last is what moves; one read earlier and finished later is dropped.
+async function prepare(file) {
+  const mine = ++turn;
   made = null;
   $("go").disabled = true;
   $("summary").hidden = true;
   $("choose").textContent = file.name;
   try {
-    made = await logseqBundle(file, { labels: text, progress: (done, total) => state(say(app.context, "logseqReading", { done, count: total })) });
+    const read = await logseqBundle(file, {
+      labels: text, progress: (done, total) => { if (mine === turn) state(say(app.context, "logseqReading", { done, count: total })); },
+    });
+    if (mine !== turn) return;
+    made = read;
     $("summary-title").textContent = made.graph;
     $("summary-counts").textContent = countsLine(app.context, [["countPages", made.counts.pages], ["countFiles", made.counts.files]]);
     $("summary-again").textContent = text.logseqAgain;
@@ -47,10 +52,19 @@ $("file").addEventListener("change", async () => {
     $("go").disabled = false;
     state("");
   } catch (error) {
+    if (mine !== turn) return;
     const reason = error instanceof ZipError ? (error.message === "not-zip" ? text.notZip : error.message) : error.message;
     state(say(app.context, "failed", { reason }), "error");
   }
+}
+$("choose").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", () => {
+  const file = $("file").files?.[0];
+  $("file").value = "";
+  if (file) void prepare(file);
 });
+const handed = app.context.importSource?.driveFolder;
+if (handed?.file instanceof Blob) void prepare(handed.file);
 $("go").addEventListener("click", async () => {
   if (!made) return;
   $("go").disabled = true;

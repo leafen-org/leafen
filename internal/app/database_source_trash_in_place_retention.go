@@ -268,6 +268,9 @@ func holdRetiredSourcePage(
 	if err := savePageKeepingLastEdit(app, page); err != nil {
 		return storedPageDeletionHold{}, err
 	}
+	if err := checkPeopleGuests(app, person.WorkspaceID); err != nil {
+		return storedPageDeletionHold{}, err
+	}
 	person.PageID = due.PageID
 	return person, nil
 }

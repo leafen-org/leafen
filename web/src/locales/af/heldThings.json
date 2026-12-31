@@ -1,0 +1,92 @@
+{
+  "understood": "OK",
+  "open": "Maak oop",
+  "turnOn": "Skakel aan",
+  "others": "Sien wat nog afgeskakel ingekom het",
+  "openSettings": "Maak instellings oop",
+  "reading": "Laai tans…",
+  "readFailed": "Kon dit nie laai nie.",
+  "readAgain": "Probeer weer",
+  "pressToOpen": "Klik om oop te maak",
+  "pressToTurnOn": "Klik om aan te skakel",
+  "off": {
+    "screen": "Hierdie inbedding van {{site}} is afgeskakel",
+    "screenAlone": "Hierdie inbedding is afgeskakel",
+    "picture": "Hierdie beeld van {{site}} is afgeskakel",
+    "pictureAlone": "Hierdie beeld is afgeskakel",
+    "video": "Hierdie video van {{site}} is afgeskakel",
+    "videoAlone": "Hierdie video is afgeskakel",
+    "audio": "Hierdie oudio van {{site}} is afgeskakel",
+    "audioAlone": "Hierdie oudio is afgeskakel",
+    "pdf": "Hierdie PDF van {{site}} is afgeskakel",
+    "pdfAlone": "Hierdie PDF is afgeskakel",
+    "file": "Hierdie lêer van {{site}} is afgeskakel",
+    "fileAlone": "Hierdie lêer is afgeskakel",
+    "htmlAlone": "Hierdie HTML is afgeskakel",
+    "htmlNamed": "Die HTML “{{name}}” is afgeskakel",
+    "appNamed": "Die app-blok “{{name}}” is afgeskakel",
+    "appAlone": "Hierdie app-blok is afgeskakel"
+  },
+  "gone": "Wat hier was, kan nie meer gevind word nie.",
+  "barred": "Jou organisasie se instellings hou dit afgeskakel.",
+  "stillOff": "Dit is nog afgeskakel.",
+  "whoTurnsOn": "Iemand wat hierdie bladsy kan wysig, kan dit aanskakel.",
+  "whoTurnsOnHtml": "Iemand wat die bladsy kan wysig waarop dit is, kan dit aanskakel.",
+  "blank": "Waarheen moet dit gestuur word?",
+  "blankDetail": "Dit het sonder ’n adres of ’n ontvanger ingekom. Sodra jy een byvoeg, is dit aangeskakel.",
+  "failed": "Kon dit nie aanskakel nie. Probeer weer.",
+  "button": {
+    "title": "Skakel hierdie knoppie aan?",
+    "titleNamed": "Skakel “{{name}}” aan?",
+    "detail": "Hierdie knoppie het met ’n invoer ingekom en stuur na ’n plek buite Leafen. Sodra dit aangeskakel is, werk dit vir almal."
+  },
+  "automation": {
+    "title": "Skakel hierdie outomatisering aan?",
+    "titleNamed": "Skakel “{{name}}” aan?",
+    "detail": "Hierdie outomatisering het met ’n invoer ingekom. Sodra dit aangeskakel is, loop dit vanself.",
+    "blankDetail": "Dit het sonder ’n adres of ’n ontvanger ingekom. Voeg een by en skakel dit dan aan."
+  },
+  "frame": {
+    "screen": {
+      "title": "Maak hierdie inbedding van ’n ander webwerf oop?",
+      "detail": "Dit het met ’n invoer ingekom. Sodra dit oop is, sien almal wat hierdie bladsy sien dit ook, en koppel hulle aan daardie webwerf."
+    },
+    "picture": {
+      "title": "Maak hierdie beeld van ’n ander webwerf oop?",
+      "detail": "Dit het met ’n invoer ingekom. Sodra dit oop is, sien almal wat hierdie bladsy sien dit ook, en koppel hulle aan daardie webwerf."
+    },
+    "video": {
+      "title": "Maak hierdie video van ’n ander webwerf oop?",
+      "detail": "Dit het met ’n invoer ingekom. Sodra dit oop is, sien almal wat hierdie bladsy sien dit ook, en koppel hulle aan daardie webwerf."
+    },
+    "audio": {
+      "title": "Maak hierdie oudio van ’n ander webwerf oop?",
+      "detail": "Dit het met ’n invoer ingekom. Sodra dit oop is, sien almal wat hierdie bladsy sien dit ook, en koppel hulle aan daardie webwerf."
+    },
+    "pdf": {
+      "title": "Maak hierdie PDF van ’n ander webwerf oop?",
+      "detail": "Dit het met ’n invoer ingekom. Sodra dit oop is, sien almal wat hierdie bladsy sien dit ook, en koppel hulle aan daardie webwerf."
+    },
+    "file": {
+      "title": "Maak hierdie lêer van ’n ander webwerf oop?",
+      "detail": "Hierdie lêerskakel het met ’n invoer ingekom. Sodra dit oop is, kan almal wat hierdie bladsy sien dit gebruik."
+    }
+  },
+  "html": {
+    "title": "Maak hierdie HTML oop?",
+    "titleNamed": "Maak “{{name}}” oop?",
+    "detail": "Hierdie HTML het met ’n invoer ingekom. Dit kan niks in Leafen lees nie, maar dit kan aan ander werwe koppel. Moet nooit ’n wagwoord daarin tik nie."
+  },
+  "app": {
+    "title": "Skakel hierdie app-blok aan?",
+    "titleNamed": "Skakel die app-blok “{{name}}” aan?",
+    "detail": "Dit het met ’n invoer ingekom. Sodra dit aangeskakel is, loop die app met die instellings wat saam ingekom het."
+  },
+  "step": {
+    "off": "Afgeskakel: {{type}}",
+    "offTo": "Afgeskakel: {{type}} na {{site}}",
+    "blank": "Nog geen ontvanger nie: {{type}}",
+    "fill": "Voeg ontvanger by",
+    "replace": "Vervang met my eie"
+  }
+}

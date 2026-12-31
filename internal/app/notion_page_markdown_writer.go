@@ -81,6 +81,9 @@ func (w *notionMarkdownWriter) flow(blocks []workspaceExportMarkdownBlock, prefi
 	out := []string{}
 	previous := notionMarkdownListFamily("")
 	places := notionMarkdownListPlaces(blocks)
+	// The items before lines were read as one list that stays lines, as the
+	// rest of it does from any of them.
+	lined := 0
 	for index := 0; index < len(blocks); index++ {
 		block := blocks[index]
 		// A numbered list's items stand without a blank line between them,
@@ -90,14 +93,17 @@ func (w *notionMarkdownWriter) flow(blocks []workspaceExportMarkdownBlock, prefi
 			!notionMarkdownNumbered(blocks[index-1].Type) || places[index].restart)
 		// Items in letters or roman numerals, or from a start that breaks the
 		// count, are a list's tags (notion_page_markdown_list_numbers.go).
-		if w.mentions.Version2 || places[index].restart || places[index].format != "" && places[index].format != numberedListFormatNumbers {
-			if lines, used := w.version2ListRun(blocks[index:], places[index:], prefix); used > 0 {
+		if index >= lined && (w.mentions.Version2 || places[index].restart ||
+			places[index].format != "" && places[index].format != numberedListFormatNumbers) {
+			lines, items := w.version2ListRun(blocks[index:], places[index:], prefix)
+			if len(lines) > 0 {
 				if apart {
 					out = append(out, "")
 				}
-				out, previous, index = append(out, lines...), "", index+used-1
+				out, previous, index = append(out, lines...), "", index+items-1
 				continue
 			}
+			lined = index + items
 		}
 		lines, family := w.markedBlock(block, prefix, places[index].number)
 		if len(lines) == 0 {

@@ -148,7 +148,7 @@
       "guest": "Bạn là khách ở đây nên không thể sử dụng plugin trang: chúng dành cho thành viên không gian làm việc. Quản trị viên có thể thêm bạn vào không gian làm việc với tư cách thành viên trước.",
       "platformGuest": "Bạn là khách ở đây nên không thể sử dụng ứng dụng: chúng dành cho thành viên không gian làm việc. Quản trị viên có thể thêm bạn vào không gian làm việc với tư cách thành viên trước.",
       "openServerApps": "Quản lý ứng dụng máy chủ",
-      "notGrantedOrganization": "Bạn không nằm trong số những người được phép sử dụng plugin này trong tổ chức này. Bạn có thể bật plugin trong Cài đặt → Tổ chức → Plugin trang.",
+      "notGrantedOrganization": "Bạn không nằm trong số những người được phép sử dụng plugin này trong tổ chức này. Trong Cài đặt → Tổ chức → Plugin trang, bạn có thể bật plugin hoặc chọn người sử dụng.",
       "notGrantedOrganizationAdmin": "Bạn không nằm trong số những người được phép sử dụng plugin này trong tổ chức này. Hãy hỏi chủ sở hữu tổ chức hoặc quản trị viên IT.",
       "turnedOff": "Ứng dụng này đang bị tắt trong các trang của tổ chức này. Hãy hỏi chủ sở hữu tổ chức hoặc quản trị viên IT.",
       "turnedOffManager": "Ứng dụng này đang bị tắt trong các trang của tổ chức này. Bạn có thể bật lại trong Cài đặt → Tổ chức → Plugin trang.",
@@ -199,17 +199,31 @@
     "did": {
       "open": "Đã làm gì",
       "title": "{{name}} đã làm gì cho bạn",
-      "body": "Những gì plugin gần đây đã làm cho bạn ở đây. Bạn có thể hoàn nguyên từng trang mà plugin đã thay đổi.",
+      "body": "Những gì plugin gần đây đã làm cho bạn ở đây. Hoàn tác chỉ đảo ngược thay đổi ở dòng tương ứng.",
       "none": "Plugin chưa làm gì cho bạn ở đây.",
+      "noneChanged": "Plugin chưa thay đổi gì cho bạn ở đây.",
+      "quietShow": "Hiển thị các hành động không thay đổi gì",
+      "quietTitle": "Hành động không thay đổi gì",
       "failed": "Không đọc được những gì plugin đã làm",
       "revert": "Hoàn tác",
       "reverted": "Đã hoàn tác",
       "revertFailed": "Không thể khôi phục trang",
+      "inTrash": "Trong Thùng rác",
+      "readOnly": "Không có quyền chỉnh sửa",
+      "locked": "Trang này đang bị khóa. Hãy mở khóa rồi hoàn tác.",
+      "madeInTrash": "Đã chuyển vào Thùng rác",
+      "madeToTrash": "Trang này sẽ chuyển vào Thùng rác",
+      "madeWithPages_other": "{{count}} trang bên trong cũng sẽ chuyển theo",
+      "madeWithChanges": "Những gì đã thay đổi kể từ khi trang được tạo cũng sẽ chuyển theo, kể cả bình luận",
       "untitled": "Chưa có tiêu đề",
-      "undo": "Chạy hoàn tác",
-      "undoBody": "Hoàn tác của chính plugin cho hành động này",
+      "undo": "Hoàn tác bằng plugin",
+      "undoBody": "Hoặc hoàn tác tất cả theo cách riêng của plugin",
+      "undoBodyAlone": "Hoàn tác theo cách riêng của plugin",
       "undoLabel": "Hoàn tác",
       "undone": "Đã được plugin hoàn tác",
+      "undonePartly": "Plugin đã dừng giữa chừng khi đang hoàn tác việc này. Hãy kiểm tra xem còn sót lại gì không.",
+      "undoing": "Plugin đang hoàn tác việc này",
+      "takenBack": "Việc này đã được hoàn tác trước đó rồi.",
       "outside": "Ứng dụng đã tác động ra ngoài Leafen (chẳng hạn như gửi thư); không thể hoàn tác tại đây.",
       "nothing": "Không thay đổi gì trong Leafen.",
       "comment": "Bình luận trên “{{page}}”: “{{text}}”",
@@ -231,7 +245,8 @@
       "status": {
         "failed": "thất bại",
         "running": "đang chạy",
-        "halted": "kết thúc khi plugin bị dừng"
+        "halted": "kết thúc khi plugin bị dừng",
+        "turnedOff": "kết thúc khi plugin bị tắt"
       },
       "namesMore_other": "{{names}} và {{count}} mục khác"
     },
@@ -263,13 +278,13 @@
   "personJoined": "Đã tham gia {{when}}",
   "appPeople": {
     "title": "Plugin trang",
-    "installed": "Đã cài đặt {{name}}",
     "sections": {
-      "usable": "Plugin trang bạn có thể dùng"
+      "usable": "Plugin trang bạn có thể dùng",
+      "withoutMe": "Plugin trang bạn không thể sử dụng"
     },
     "search": "Tìm plugin",
     "policy": {
-      "admins": "Quản trị viên của máy chủ cài đặt plugin và chọn người sử dụng.",
+      "admins": "Quản trị viên của máy chủ cài đặt plugin trang. Chủ sở hữu hoặc quản trị viên IT của từng tổ chức chọn người sử dụng.",
       "manager": "Khi bạn cài đặt một plugin trang, thành viên của mọi tổ chức có thể dùng ngay; chủ sở hữu hoặc quản trị viên IT của từng tổ chức có thể tắt plugin trong Cài đặt → Tổ chức → Plugin trang."
     },
     "open": "Mở",
@@ -316,6 +331,7 @@
       "serviceLimit": "Mỗi dịch vụ có thể có tối đa 20 mật khẩu. Hãy thu hồi mật khẩu bạn không dùng.",
       "serviceNear_other": "Bạn có thể tạo thêm {{count}} mật khẩu cho dịch vụ này (tối đa {{limit}} mỗi dịch vụ). Hãy thu hồi những mật khẩu bạn không dùng.",
       "serviceFull": "Dịch vụ này đã đạt giới hạn mật khẩu (tối đa {{limit}} mỗi dịch vụ). Hãy thu hồi một mật khẩu bạn không dùng trước khi tạo mật khẩu mới.",
+      "appAddresses": "Địa chỉ ứng dụng",
       "serviceNames": {
         "drive": "Drive",
         "messenger": "Messenger",
@@ -376,6 +392,14 @@
     "closeUnsaved": "Đóng mà không lưu?",
     "closeUnsavedDetail": "Những thay đổi thực hiện ở đây kể từ lần lưu gần nhất sẽ bị mất.",
     "closeWithoutSaving": "Đóng mà không lưu",
+    "leaveUnsaved": "Rời đi mà không lưu?",
+    "leaveUnsavedDetail": "Những gì chưa được lưu trong plugin này sẽ bị mất.",
+    "leaveWithoutSaving": "Thoát mà không lưu",
+    "refreshUnsaved": "Làm mới mà không lưu?",
+    "refreshWithoutSaving": "Làm mới mà không lưu",
+    "versionReady": "Đã có phiên bản mới của plugin.",
+    "versionChanged": "Plugin đã được đưa về một phiên bản trước đó.",
+    "versionLoses": "Làm mới sẽ làm mất những gì bạn đang viết ở đây.",
     "editingEnded": "Bạn không thể chỉnh sửa trang này nữa, nên các thay đổi ở đây sẽ không được lưu.",
     "pageLocked": "Trang này đã bị khóa nên các thay đổi tại đây sẽ không được lưu. Để chỉnh sửa, hãy mở khóa từ “Đã khóa” ở đầu trang.",
     "pageLockedKept": "Trang này đã bị khóa nên các thay đổi của bạn không được lưu. Hãy mở khóa từ “Đã khóa” ở đầu trang rồi lưu lại, hoặc tải xuống nội dung bạn muốn lưu.",

@@ -21,9 +21,7 @@ export function localBodySearch(
   // A line holding the keywords as the server's search judges them (searchModel.ts).
   const keywords = readSearchKeywords(query);
   const previews: string[] = [];
-  if (searchKeywordsHeld(keywords, page.content, true)) {
-    previews.push(page.content);
-  }
+  if (page.content && searchKeywordsHeld(keywords, page.content, true)) previews.push(page.content);
   for (const block of graph.blocks) {
     if (block.type !== "paragraph") continue;
     const text = searchWords(document?.getText(`block:${block.id}`).toDelta() ?? []);

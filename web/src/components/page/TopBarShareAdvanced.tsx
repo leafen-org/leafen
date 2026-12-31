@@ -1,36 +1,32 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import type { WorkspaceApp } from "@/appRegistrationWire.generated";
-import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { CheckIcon, ChevronLeft, ChevronRight, ConnectionsIcon } from "@/icons/leafen";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetRow, usePhoneSheetHead } from "@/components/shell/PhoneSheet";
 import { sharePhoneStyles as phoneCss } from "./TopBarSharePhone";
 import { NativeActionMenu, NativeActionMenuItem } from "@/lib/nativeActionMenu";
 import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
-import type { PublicMutationAgentGrantScopeInput, PublicMutationState } from "@/publicMutationWire.generated";
+import type { PublicMutationAgentGrantScopeInput, PublicMutationPageAgents, PublicMutationState } from "@/publicMutationWire.generated";
+import { TopBarShareAgents } from "./TopBarShareAgents";
 import { TopBarSharePageRules, type PageRulesAccess } from "./TopBarSharePageRules";
-import { sharePermissionLabel } from "./TopBarSharePermissionPicker";
 import { styles } from "./topBarStyles";
 import access from "./TopBarShareAccess.module.css";
 import advanced from "./TopBarShareAdvanced.module.css";
 import { useMenuButtonTrigger } from "@/lib/menuButtonTrigger";
 import { useOpenedFromKeyboard } from "@/lib/openedFromKeyboard";
-import { joinSentences } from "@/lib/sentenceGap";
-import { ownWords } from "@/lib/textDirection";
 
 /**
  * "고급" in the share tab: a screen of its own in the window with "‹ 고급" at
  * its head, a database's rule sections, then "에이전트 사용 권한 설정" —
- * who may give agents access, and the agents that have it here. Leafen's
- * agents are the apps installed as their own accounts, connected to a page
+ * who may give agents access, and the agents that reach the page
+ * (TopBarShareAgents). An app installed as its own account is connected to a page
  * the way a person is shared with it. People with full access always may;
  * "사용 권한이 있는 모든 사용자" lets those who may edit the page connect and
  * disconnect apps too (a page's other shares stay with full access). A
  * database's "속성 사용 권한" comes from the organization module.
  */
-export function TopBarShareAdvanced({ state, loadApps, database, disabled, pageRules, propertyRules, guestLinks, onAgentGrantScope, onBack }: {
+export function TopBarShareAdvanced({ state, loadAgents, database, disabled, pageRules, propertyRules, guestLinks, onAgentGrantScope, onBack }: {
   state: PublicMutationState | null; database: boolean; disabled: boolean;
   /** "게스트 초대 링크" (TopBarShareGuestLinks), for whoever may share the page. */
   guestLinks?: ReactNode;
@@ -38,13 +34,12 @@ export function TopBarShareAdvanced({ state, loadApps, database, disabled, pageR
   pageRules: PageRulesAccess;
   /** Its properties' access rules, from the organization module. */
   propertyRules: ReactNode;
-  loadApps(signal: AbortSignal): Promise<WorkspaceApp[]>;
+  loadAgents(signal: AbortSignal): Promise<PublicMutationPageAgents>;
   onAgentGrantScope(scope: AgentGrantScope): void;
   onBack(): void;
 }) {
   const { t } = useTranslation("topBar");
   const backRef = useRef<HTMLButtonElement>(null);
-  const [apps, setApps] = useState<WorkspaceApp[] | null>(null);
   const { phone } = useSidebarLayout(true);
   // A phone's names the sheet's head "‹ 고급", with its count 4px after it in the
   // line's middle, as the computer's head has it.
@@ -58,15 +53,6 @@ export function TopBarShareAdvanced({ state, loadApps, database, disabled, pageR
   const keysNow = useOpenedFromKeyboard();
   const [openedByKeys] = useState(keysNow);
   useEffect(() => { if (openedByKeys) backRef.current?.focus(); }, [openedByKeys]);
-  useEffect(() => {
-    const controller = new AbortController();
-    loadApps(controller.signal).then(setApps, () => { if (!controller.signal.aborted) setApps([]); });
-    return () => controller.abort();
-  }, [loadApps]);
-  const agents = (apps ?? []).flatMap(app => {
-    const permission = state?.permissions.find(item => item.principalType === "user" && item.principalId === app.userId);
-    return permission ? [{ app, role: permission.role }] : [];
-  });
   // People's pages hold People's own rule, its database's and each person's (people_database_page_rule.go). A wiki
   // takes no new rule, but one given before shows here to change or delete
   // (database_page_rules_wiki.go): a page that is no database shows the section only while it holds a rule of its own
@@ -77,14 +63,7 @@ export function TopBarShareAdvanced({ state, loadApps, database, disabled, pageR
   const agentSection = <>
     <div className={phone ? phoneCss.advancedLabel : advanced.advancedLabel}>{t("agentAccess")}</div>
     <AgentGrantPicker value={agentScope} disabled={disabled || !state} onChange={onAgentGrantScope} phone={phone} />
-    {agents.map(({ app, role }) => <div key={app.appId} className={styles.shareRow} data-share-agent={app.appId}>
-      <PersonAvatar className={styles.shareAvatar} userId={app.userId} name={app.name} size={32} />
-      <span className={styles.shareText}><span {...ownWords()}>{app.name}</span><span>{t("agentAccount")}</span></span>
-      <span className={styles.sharePermission}>{sharePermissionLabel(role, t)}</span>
-    </div>)}
-    {apps !== null && !agents.length ? <p className={phone ? phoneCss.advancedNote : advanced.advancedNote} data-share-no-agents>
-      {joinSentences([t(database ? "noAgentsInDatabase" : "noAgentsInPage"), t("agentScopeNote")])}
-    </p> : null}
+    <TopBarShareAgents load={loadAgents} revision={state?.revision ?? 0} database={database} noteClassName={phone ? phoneCss.advancedNote : advanced.advancedNote} />
   </>;
   if (phone) return <div className={`${styles.sharePanel} ${phoneCss.advancedScreen}`} data-share-panel="advanced">
     {rules ? <div className={phoneCss.advancedSection} data-share-advanced-section="page-rules">

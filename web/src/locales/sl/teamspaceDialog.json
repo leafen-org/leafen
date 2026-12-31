@@ -238,9 +238,36 @@
     "inviteLinkLoadFailed": "Povezave za povabilo ni bilo mogoče naložiti.",
     "inviteLinkChangeFailed": "Povezave za povabilo ni bilo mogoče spremeniti. Poskusite znova."
   },
+  "archivedAsk": {
+    "card_one": "Želite znova odpreti {{count}} arhiviran ekipni prostor?",
+    "card_two": "Želite znova odpreti {{count}} arhivirana ekipna prostora?",
+    "card_few": "Želite znova odpreti {{count}} arhivirane ekipne prostore?",
+    "card_other": "Želite znova odpreti {{count}} arhiviranih ekipnih prostorov?",
+    "cardBody": "Dostop za delovni prostor je zdaj zaprt. Izberite, ali naj se odpre ali ostane zaprt.",
+    "title": "Želite arhivirane ekipne prostore znova odpreti za delovni prostor?",
+    "body": "Ko zdaj arhivirate ekipni prostor, njegove strani ostanejo odprte za delovni prostor. Ti ekipni prostori so bili arhivirani pred tem in njihove strani lahko odprejo samo ljudje, ki so v njih. Ostanejo zaprti, razen če se odločite, da jih odprete.",
+    "gives": {
+      "view": "Po odprtju lahko vsak član delovnega prostora vidi strani",
+      "comment": "Po odprtju lahko vsak član delovnega prostora vidi in komentira strani",
+      "edit": "Po odprtju lahko vsak član delovnega prostora ureja strani",
+      "full_access": "Po odprtju ima vsak član delovnega prostora polni dostop"
+    },
+    "open": "Znova odpri",
+    "openNamed": "Znova odpri ekipni prostor {{name}}",
+    "keepShut": "Pusti zaprto",
+    "keepShutNamed": "Pusti ekipni prostor {{name}} zaprt",
+    "keepAllShut": "Pusti vse zaprto",
+    "later": "Pozneje",
+    "opened": "Strani v ekipnem prostoru {{name}} so znova odprte za delovni prostor.",
+    "keptShut": "Ekipni prostor {{name}} ostaja zaprt za delovni prostor.",
+    "keptAllShut_one": "{{count}} ekipni prostor ostaja zaprt za delovni prostor.",
+    "keptAllShut_two": "{{count}} ekipna prostora ostajata zaprta za delovni prostor.",
+    "keptAllShut_few": "{{count}} ekipni prostori ostajajo zaprti za delovni prostor.",
+    "keptAllShut_other": "{{count}} ekipnih prostorov ostaja zaprtih za delovni prostor."
+  },
   "archiveConfirm": {
     "title": "Ali želite arhivirati ta ekipni prostor?",
-    "body": "Vsi člani izgubijo dostop in ekipni prostor izgine iz njihovih stranskih vrstic. Za nadaljevanje vnesite njegovo ime.",
+    "body": "Ekipni prostor izgine iz stranske vrstice vseh članov. Kdor lahko zdaj odpre njegove strani, jih lahko odpre tudi naprej, s povezavo ali v iskanju. Za nadaljevanje vnesite ime ekipnega prostora.",
     "nameLabel": "Ime ekipnega prostora",
     "mismatch": "Za nadaljevanje vnesite »{{name}}«",
     "confirm": "Arhiviraj ekipni prostor"

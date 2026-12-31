@@ -9,15 +9,20 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/datewords"
 )
 
 // notificationLineAsItStands is what a line of text says of a notification with
-// spans: its date mentions in the reader's language and on the reader's day, as
-// the page says them now (the stored words are what the line said when it was
-// written, without its time), and a mention closed to the reader "사용 권한
-// 없음" (notification_reader_mentions.go). A notice of Leafen's own is said in
-// language too, whichever it was in when it came (notice_said.go).
-func notificationLineAsItStands(preview, previewSpans, language string, location *time.Location, now time.Time) string {
+// spans: its date mentions on the reader's day, as the page says them now (the
+// stored words are what the line said when it was written, without its time),
+// and a mention closed to the reader "사용 권한 없음"
+// (notification_reader_mentions.go). The line is the page's, not the server's,
+// so its dates are in the language the reader has their screens in (screens),
+// whichever of its two the server writes them its own words in (language). A
+// notice of Leafen's own is said in language, whichever it was in when it came
+// (notice_said.go).
+func notificationLineAsItStands(preview, previewSpans, language, screens string, location *time.Location, now time.Time) string {
 	if previewSpans == "" {
 		return closedMentionsInLine(preview, language)
 	}
@@ -31,7 +36,7 @@ func notificationLineAsItStands(preview, previewSpans, language string, location
 	var line strings.Builder
 	for _, span := range spans {
 		if span.Mention == "date" && span.Date != "" {
-			line.WriteString(dateMentionWords(span, language, location, now))
+			line.WriteString(dateMentionWords(span, screens, location, now))
 		} else {
 			line.WriteString(span.Text)
 		}
@@ -62,12 +67,18 @@ func sourceLineSpans(app core.App, delivery storedCommentNotificationDelivery) s
 		}
 		spans = parsed.Rich
 	}
+	return keptLineSpans(delivery.SourceKind, spans)
+}
+
+// keptLineSpans are the spans a notice of a line of this source kind keeps, ""
+// for one that reads the same in words.
+func keptLineSpans(sourceKind string, spans []graphTextSpan) string {
 	// Kept for a date, which reads as it stands when shown, for a comment's
 	// person, whom the inbox marks when it is the reader, and for a page or
 	// database, which each reader reads as
 	// they may open it (notification_reader_mentions.go).
 	if !slices.ContainsFunc(spans, func(span graphTextSpan) bool {
-		return span.Mention == "date" || (delivery.SourceKind == "comment" && span.Mention == "person") ||
+		return span.Mention == "date" || (sourceKind == "comment" && span.Mention == "person") ||
 			searchMentionHasNoWords(span.Mention)
 	}) {
 		return ""
@@ -143,80 +154,36 @@ func dateMentionLabelWords(value, format, timeFormat, language string, location 
 	return words + " " + dateMentionClockWords(clock, timeFormat, language)
 }
 
+// dateMentionClockWords is a time as the screens say it in one of Leafen's
+// languages: "24" its figures, "12" on a clock of twelve hours, and otherwise as
+// the language's own clock has it.
 func dateMentionClockWords(clock time.Time, timeFormat, language string) string {
-	switch {
-	case timeFormat == "24":
+	switch timeFormat {
+	case "24":
 		return fmt.Sprintf("%d:%02d", clock.Hour(), clock.Minute())
-	case language == accountLanguageKo:
-		period := "오전"
-		if clock.Hour() >= 12 {
-			period = "오후"
-		}
-		return period + " " + clock.Format("3:04")
-	default:
-		return clock.Format("3:04 PM")
+	case "12":
+		return datewords.In(language).Twelve(clock)
 	}
+	return datewords.In(language).Time(clock)
 }
 
+// dateMentionDayWords is a day as the screens say it in one of Leafen's
+// languages, in one of a mention's formats.
 func dateMentionDayWords(day time.Time, format, language string, location *time.Location, now time.Time) string {
-	korean := language == accountLanguageKo
-	switch format {
-	case "short":
-		if korean {
-			return fmt.Sprintf("%d월 %d", int(day.Month()), day.Day())
-		}
-		return day.Format("Jan 2")
-	case "month_day_year":
-		return day.Format("01/02/2006")
-	case "day_month_year":
-		return day.Format("02/01/2006")
-	case "year_month_day":
-		return day.Format("2006/01/02")
-	case "", dateMentionFormatRelative:
-		if relative := dateMentionRelativeWords(day, korean, location, now); relative != "" {
-			return relative
+	written := datewords.In(language)
+	if words, own := written.Formatted(day, format); own {
+		return words
+	}
+	if format == "" || format == dateMentionFormatRelative {
+		if words := dateMentionRelativeWords(day, language, location, now); words != "" {
+			return words
 		}
 	}
-	if korean {
-		return day.Format("2006년 1월 2일")
-	}
-	return day.Format("January 2, 2006")
+	return written.Whole(day)
 }
 
 // dateMentionRelativeWords is relativeDayLabel's day: today and its neighbours,
 // this week's weekday, next or last week's, and no word further off.
-func dateMentionRelativeWords(day time.Time, korean bool, location *time.Location, now time.Time) string {
-	local := now.In(location)
-	today := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC)
-	switch int(day.Sub(today).Hours() / 24) {
-	case 0:
-		return map[bool]string{true: "오늘", false: "Today"}[korean]
-	case -1:
-		return map[bool]string{true: "어제", false: "Yesterday"}[korean]
-	case 1:
-		return map[bool]string{true: "내일", false: "Tomorrow"}[korean]
-	}
-	weekday := day.Weekday().String()
-	if korean {
-		weekday = []string{"일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"}[day.Weekday()]
-	}
-	switch int(mondayOfDay(day).Sub(mondayOfDay(today)).Hours() / 24 / 7) {
-	case 0:
-		return weekday
-	case 1:
-		if korean {
-			return "다음주 " + weekday
-		}
-		return "Next " + weekday
-	case -1:
-		if korean {
-			return "지난주 " + weekday
-		}
-		return "Last " + weekday
-	}
-	return ""
-}
-
-func mondayOfDay(day time.Time) time.Time {
-	return day.AddDate(0, 0, -((int(day.Weekday()) + 6) % 7))
+func dateMentionRelativeWords(day time.Time, language string, location *time.Location, now time.Time) string {
+	return datewords.In(language).Near(day, now.In(location))
 }

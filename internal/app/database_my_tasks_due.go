@@ -134,12 +134,18 @@ func scanMyTasksDue(app core.App, principalID, owner string, database storedMyTa
 ) ([]myTaskDueRow, bool, error) {
 	roles := sight.roles
 	params := dbx.Params{"limit": myTasksDueScan + 1, "statusId": roles.StatusPropertyID, "dueId": roles.DueDatePropertyID, "titleId": sight.titleID}
-	joins := ""
-	for _, kept := range []struct{ alias, property string }{{"task_status", "statusId"}, {"task_due", "dueId"}, {"task_title", "titleId"}} {
-		joins += `
+	from, err := myTaskRowsFrom(app, principalID, owner, database, roles, whose, after, func(pages string) string {
+		joins := ""
+		for _, kept := range []struct{ alias, property string }{{"task_status", "statusId"}, {"task_due", "dueId"}, {"task_title", "titleId"}} {
+			joins += `
 		LEFT JOIN {{leafen_database_row_values}} AS [[` + kept.alias + `]]
 			ON [[` + kept.alias + `]].[[row_id]] = [[row]].[[id]] AND [[` + kept.alias + `]].[[property_id]] = {:` + kept.property + `}
-				AND [[` + kept.alias + `]].[[owner]] = {:owner} AND [[` + kept.alias + `]].[[page_id]] = {:pageId}`
+				AND [[` + kept.alias + `]].[[owner]] = {:owner} AND [[` + kept.alias + `]].[[page_id]] IN (` + pages + `)`
+		}
+		return joins
+	}, params)
+	if err != nil {
+		return nil, false, err
 	}
 	rows := []struct {
 		ID       string  `db:"id"`
@@ -151,7 +157,7 @@ func scanMyTasksDue(app core.App, principalID, owner string, database storedMyTa
 	if err := app.DB().NewQuery(`
 		SELECT [[row]].[[id]], [[row]].[[position]], [[task_status]].[[value]] AS [[status_value]], [[task_due]].[[value]] AS [[due_value]],
 			[[task_title]].[[value]] AS [[title_value]]
-		` + myTaskRowsFrom(principalID, owner, database, roles, whose, after, joins, params) + `
+		` + from + `
 		ORDER BY [[row]].[[position]], [[row]].[[id]] LIMIT {:limit}
 	`).Bind(params).All(&rows); err != nil {
 		return nil, false, err

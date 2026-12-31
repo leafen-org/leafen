@@ -6,6 +6,8 @@
   "notOpening": "Viungo hutengenezwa kwa {{address}}, lakini seva ilipokagua, Leafen haikufunguka hapo. Vitafunguka msimamizi atakaporekebisha anwani hiyo.",
   "quick": "Hii ni anwani ya muda: hubadilika kila Leafen inapoanza upya (baada ya sasisho, au kuwasha upya kompyuta hii au Docker) na tuneli inapozimwa na kuwashwa, na kisha mawakala, simu na viungo vinavyotumia anwani hiyo huacha kufanya kazi. Kwa anwani inayodumu, tumia kikoa chako, tuneli yako ya Cloudflare au Tailscale katika Usimamizi wa seva → Ufikiaji kutoka nje.",
   "quickAway": "Hii ni anwani ya muda: hubadilika kila Leafen inapoanza upya (baada ya sasisho, au kuwasha upya kompyuta inayoendesha Leafen au Docker) na tuneli inapozimwa na kuwashwa, na kisha mawakala, simu na viungo vinavyotumia anwani hiyo huacha kufanya kazi. Kwa anwani inayodumu, tumia kikoa chako, tuneli yako ya Cloudflare au Tailscale katika Usimamizi wa seva → Ufikiaji kutoka nje.",
+  "devicesFirst": "Simu na kompyuta nyingine zitaweza kufungua seva hii baada ya ufikiaji wa nje kuwashwa.",
+  "askAdministrator": "Mwombe msimamizi wa seva awashe ufikiaji wa nje.",
   "turnOn": "Washa ufikiaji wa nje",
   "fixAddress": "Badilisha anwani",
   "keepAddress": "Weka anwani ya kudumu"

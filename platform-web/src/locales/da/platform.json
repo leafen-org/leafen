@@ -2,6 +2,7 @@
   "main": {
     "failed": "Appen kunne ikke åbnes.",
     "opening": "Åbner …",
+    "readying": "Gør appen klar …",
     "again": "Prøv igen",
     "unreachable": "Leafen svarede ikke.",
     "app_not_found": "Der er ingen app installeret på denne adresse.",
@@ -29,7 +30,13 @@
     "outAnyone": "Det, der sendes ud: Denne app kan sende det, den ser her, hvor som helst hen på internettet.",
     "outSome": "Det, der sendes ud: Denne app kan sende det, den ser her, til steder, som din administrator har tilladt.",
     "outPlaces": "Det, der sendes ud: Denne app kan sende det, den ser her, til disse steder.",
-    "outNone": "Det, der sendes ud: intet. Denne app sender ikke det, den ser her, ud af serveren.",
+    "outEmails": "Folks e-mailadresser: Denne app kan få Leafen til at sende e-mailadresser på personer her til disse steder og ser dem aldrig selv.",
+    "outEmailsSet": "et sted, som din administrator har angivet",
+    "outNone": "Det, der sendes ud: På eget initiativ sender denne app intet af det, den ser her, ud af serveren.",
+    "standsOpen": "Det, den skriver på steder, der allerede er åbne for folk udefra ({places}), kan ses dér, og et link, den skriver, åbnes, når nogen klikker på det.",
+    "standsPages": "sider udgivet på nettet",
+    "standsDrive": "filer og mapper åbne for alle med linket",
+    "standsMessenger": "kanaler med gæster eller andre organisationer eller knyttet til Slack",
     "button": "Hvad den må gøre",
     "notices": "Giv mig besked",
     "location": "Lad den vide, hvor jeg er",
@@ -100,8 +107,10 @@
   "address": {
     "title": "{app}: tilføj en adresse",
     "lead": "Den kommer på listen ”{name}”. Appen gør kun det, du markerer der, og kan se navnet og adressen.",
+    "filled": "{app} har udfyldt denne adresse. Kontrollér den, og ret det, der ikke passer, før du tilføjer den.",
     "name": "Navn",
     "address": "Adresse",
+    "goes": "Opretter forbindelse til",
     "hint": "Med en sti opretter appen kun forbindelse under den. Hvis kun en port skal kontrolleres, skal du indtaste en vært og port, f.eks. nas.example.com:22.",
     "label": "Hvad appen må gøre",
     "read": "Læse",
@@ -199,6 +208,18 @@
     "replace": "Skift",
     "keep": "Behold {was}"
   },
+  "server": {
+    "moved": "Denne servers data er flyttet til en anden server. Ændringer, der foretages her, gemmes ikke.",
+    "movedNoAddress": "Denne servers data er flyttet til en anden server. Ændringer, der foretages her, gemmes ikke. Åbn Leafen på adressen til den server, der har overtaget dataene.",
+    "openMoved": "Åbn den nye server",
+    "paused": "Denne server kan ikke få kontakt til backupstedet lige nu, og dens standby-server kan overtage, så den modtager ikke ændringer, før den kan få kontakt igen.",
+    "handingOver": "Denne server er lige nu ved at skifte til sin standby-server, så den accepterer ikke ændringer.",
+    "standby": "Dette er en standby-server: den følger en anden server og tager ikke imod egne ændringer, da dens data – herunder konti og administratorer – erstattes, når den overtager.",
+    "standbyOf": "Dette er standby-serveren for {address}: den tager ikke imod egne ændringer, da dens data, herunder konti og administratorer, erstattes af den servers, når den overtager.",
+    "openPrimary": "Åbn den primære server",
+    "another": "En anden Leafen-server er på denne adresse nu. Dit login og alt, der ikke er gemt endnu, forbliver på denne enhed, og alt fortsætter automatisk, når din server er tilbage.",
+    "anotherGo": "Brug denne server"
+  },
   "guest": {
     "busy": "Der er for mange personer her lige nu. Prøv igen om et minut.",
     "gone": "Dette link kan ikke bruges længere. Bed den, der sendte det, om et nyt.",
@@ -207,14 +228,22 @@
     "unreachable": "Leafen svarede ikke. Prøv igen om et øjeblik.",
     "logIn": "Log ind",
     "closed": "Ingen kan komme ind via dette link lige nu.",
+    "notOnSite": "Dette kan ikke åbnes på dette websted lige nu.",
     "host": "Appen ”{app}” på serveren {server}.",
     "hostUnnamed": "Appen ”{app}” på denne server.",
-    "contact": "Spørgsmål:"
+    "contact": "Spørgsmål:",
+    "moved": "Denne side er flyttet til en ny adresse.",
+    "openMoved": "Åbn på den nye adresse",
+    "movedNoAddress": "Denne side er flyttet til en ny adresse. Bed den person, der sendte dig dette link, om den nye adresse.",
+    "movedLink": "Denne side er flyttet til en ny adresse. Åbn det link, du fik tilsendt, igen.",
+    "notNow": "Dette kan ikke åbnes her lige nu. Prøv igen om et stykke tid."
   },
   "guests": {
     "letTitle": "Vil du tillade invitationslinks i {app}?",
     "letBody": "Alle, der bruger {app}, kan så oprette et invitationslink, der giver en person uden konto adgang til et af appens rum i et stykke tid. Den, der kommer via linket, får kun adgang til det rum og ikke til nogen af Leafens data.",
     "letBack": "Du kan altid slå det fra: Åbn appen i Serveradmin → Apps.",
+    "asksAgain": "Hvis du tillader dette, bliver {people} personer igen spurgt, om de vil tillade en app. Indtil den enkelte svarer, gør appen intet for vedkommende, hverken på et fast tidspunkt eller når en database ændres.",
+    "asksAgainOne": "Hvis du tillader dette, bliver 1 person igen spurgt, om vedkommende vil tillade en app. Indtil personen svarer, gør appen intet for vedkommende, hverken på et fast tidspunkt eller når en database ændres.",
     "let": "Tillad og lav linket",
     "askTitle": "Vil du bede en administrator om invitationslinks?",
     "askBody": "{app} kan lave invitationslinks, når serverens administrator har tilladt det.",
@@ -241,6 +270,10 @@
     "body": "Din browser lod ikke appen kopiere dette. Kopiér det her.",
     "copy": "Kopiér"
   },
+  "shut": {
+    "line": "Ikke slået til for denne app af serverens administrator:",
+    "close": "Luk"
+  },
   "needs": {
     "title": "{app} har brug for {other}",
     "not_approved": "Serverens administrator har ikke givet {app} lov til at bruge {other}.",
@@ -251,6 +284,8 @@
     "what": "Hvad den skulle til at gøre dér: {action}",
     "let": "Tillad",
     "letBody": "{app} kan så bruge {other} for hver person, der selv tillader det.",
+    "asksAgain": "Hvis du tillader dette, bliver {people} personer igen spurgt, om de vil tillade en app. Indtil den enkelte svarer, gør appen intet for vedkommende, hverken på et fast tidspunkt eller når en database ændres.",
+    "asksAgainOne": "Hvis du tillader dette, bliver 1 person igen spurgt, om vedkommende vil tillade en app. Indtil personen svarer, gør appen intet for vedkommende, hverken på et fast tidspunkt eller når en database ændres.",
     "manage": "Åbn Serveradmin → Apps",
     "ask": "Spørg administratoren",
     "askBack": "Du får en notifikation, når du har fået svar.",
@@ -275,8 +310,10 @@
     "not_declared": "Denne version af {app} bruger ikke denne del.",
     "not_approved": "Serverens administrator har ikke slået det til.",
     "not_set": "Serveradministratoren har endnu ikke opsat det, som delen har brug for.",
+    "other_server": "En anden server har måske også disse data, så dette er sat i bero, indtil serverens administrator træffer en beslutning.",
     "guests": "Dette kan ikke bruges uden en konto.",
     "link_room": "Dit invitationslink giver dig kun adgang til dets eget rum.",
+    "embedded": "Dette kan ikke bruges, når appen vises på et andet websted.",
     "by_upload": "En apps skærm kan ikke slå kameraet eller mikrofonen til. Fotos og videoer tages, når du uploader dem.",
     "no_camera": "En apps skærm kan ikke slå kameraet eller mikrofonen til.",
     "location_declined": "Du har valgt ikke at lade denne app vide, hvor du er. Du kan ændre det i ”Hvad den må gøre” i menuen for appens ikon på startskærmen.",
@@ -290,6 +327,8 @@
     "other": "Det kan ikke bruges nu.",
     "open": "Slå til",
     "wide": "Når det er slået til, kan det, folk skriver i {app}, blive sendt hvor som helst hen uden for Leafen, og det, der er sendt, kan ikke trækkes tilbage.",
+    "asksAgain": "Hvis du slår dette til, bliver {people} personer igen spurgt, om de vil tillade en app. Indtil den enkelte svarer, gør appen intet for vedkommende, hverken på et fast tidspunkt eller når en database ændres.",
+    "asksAgainOne": "Hvis du slår dette til, bliver 1 person igen spurgt, om vedkommende vil tillade en app. Indtil personen svarer, gør appen intet for vedkommende, hverken på et fast tidspunkt eller når en database ændres.",
     "openMail": "Åbn Serveradmin → E-maillevering",
     "wants": "Ikke angivet endnu: {names}",
     "serviceOff": "{service} er slået fra på denne server.",
@@ -305,12 +344,15 @@
     "openManage": "Åbn administrationen af appen",
     "endpointsShut": "Endpoints, der ikke er åbnet endnu: {names}",
     "endpoint": "{name}: Når det er åbnet, svarer det alle uden login. Det er op til {app} at kontrollere, hvem der kommer.",
+    "endpointImages": "Dets billeder kan også vises på andre websteder.",
+    "endpointFrames": "Inde i dets sider vises andre websteder.",
     "endpointShort": "Det får også den korte adresse {address}.",
     "endpointOpen": "Åbn for alle"
   },
   "parts": {
     "files": "Appfiler",
     "units": "Drevets afdelinger",
+    "people.byEmail": "Søgning efter personer via e-mail",
     "plugins": "Kode fra andre",
     "jobs": "Arbejde, der udføres senere",
     "notices": "Notifikationer",
@@ -321,6 +363,7 @@
     "network.hooks": "Afsendelse til webhooks",
     "network.outside": "Åbning af eksterne sider",
     "network.relay": "Eksterne tjenester",
+    "network.emails": "Afsendelse af personers e-mailadresser",
     "network.sockets": "Eksterne tjenester",
     "network.direct": "Eksterne tjenester",
     "network.oauth": "Eksterne konti",
@@ -333,6 +376,9 @@
     "guests.actions": "Personer uden konto",
     "guests.files": "Filer fra personer uden konto",
     "uses.pages": "Sider",
+    "uses.pages.change": "Redigering af sider",
+    "tables": "Appens tabeller på siderne",
+    "events": "Underretning om ændringer i appens tabeller",
     "uses.messenger": "Messenger",
     "uses.drive": "Drev",
     "uses.apps": "Andre apps",
@@ -355,6 +401,7 @@
   "pick": {
     "title": "{app}: vælg personer",
     "titleOne": "{app}: vælg en person",
+    "asks": "Med ord fra {app}",
     "upTo": "Du kan vælge op til {count}. Appen får kun at vide, hvem du vælger.",
     "find": "Navn eller e-mailadresse",
     "reading": "Søger …",
@@ -369,6 +416,11 @@
     "remove": "Fjern {name}",
     "cancel": "Annuller",
     "failed": "Kunne ikke læse personerne."
+  },
+  "share": {
+    "title": "Del via link",
+    "close": "Luk",
+    "failed": "Dette kunne ikke åbnes. Kontrollér din forbindelse, og prøv igen."
   },
   "manage": {
     "title": "{app}: administration",
@@ -592,12 +644,15 @@
     "file_kept": "Denne fil kan ikke kopieres, eller mappen tager ikke imod den.",
     "guest_link_closed": "Ingen kan komme ind via dette link lige nu.",
     "guest_link_needed": "Du kan kun gøre dette via et link, du har fået.",
+    "embedded": "Du kan ikke logge ind, når appen vises på et andet websted.",
     "not_pressed": "Dette kører først, når du selv har trykket for at starte det.",
     "too_many_files": "Du valgte flere filer, end der kan vælges på én gang.",
     "guest_files_full": "Der kan ikke lægges flere filer i denne app lige nu.",
     "guest_files_closed": "Der kan ikke lægges filer i denne app lige nu.",
     "guest_no_files": "Denne app tager ikke imod filer fra personer uden en konto.",
     "oauth_closed": "Loginnet blev lukket, før det var færdigt.",
-    "too_many_accounts": "Du har så mange konti her, som denne app kan have. Afbryd først forbindelsen til en af dem."
+    "too_many_accounts": "Du har så mange konti her, som denne app kan have. Afbryd først forbindelsen til en af dem.",
+    "server_moved": "Serveren er flyttet til en ny adresse, så intet gemmes her.",
+    "server_paused": "Der kan ikke gemmes noget på denne server lige nu."
   }
 }

@@ -174,7 +174,7 @@ func checkScheduledBackupWebDAV(ctx context.Context, app core.App, address, user
 		return err
 	}
 	probe := scheduledBackupStoreJoin(scheduledBackupRootName, scheduledBackupIncomingPrefix+"probe-"+security.RandomString(12))
-	err = store.MakeDir(scheduledBackupRootName)
+	err = store.makeBackupsFolder()
 	if err == nil {
 		err = scheduledBackupStoreWriteAll(store, probe, []byte("probe"))
 	}

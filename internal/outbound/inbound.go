@@ -30,32 +30,88 @@ const (
 	HookBodyBytes = 1 << 20
 )
 
-// VerifyHook says a call carries the hook's secret the way the hook takes
-// it, and answers the delivery that names the call: the sender's own, or a
-// signed call's signature, "" for one that names none.
-func VerifyHook(request *http.Request, body []byte, verify, secret string, now time.Time) (string, bool) {
-	delivery := FirstHeader(request, "X-Leafen-Delivery", "X-GitHub-Delivery", "Idempotency-Key")
+// HookUnproven says why a call can't carry the hook's secret (HookUnmade and
+// the others), by its address and headers alone: whoever knows the address may
+// send it a megabyte, which nothing reads of a call that can't be right. "" is
+// one its body is to be read of (VerifyHook), or one that carries the secret.
+func HookUnproven(request *http.Request, verify, secret string, now time.Time) string {
+	if secret == "" {
+		return HookUnmade
+	}
 	switch verify {
 	case HookVerifyToken:
 		given := request.URL.Query().Get("token")
 		if given == "" {
 			given = request.Header.Get("X-Leafen-Token")
 		}
-		return delivery, secret != "" && subtle.ConstantTimeCompare([]byte(given), []byte(secret)) == 1
+		switch {
+		case given == "":
+			return HookUnsigned
+		case subtle.ConstantTimeCompare([]byte(given), []byte(secret)) != 1:
+			return HookWrong
+		}
+		return ""
 	case HookVerifyHMAC:
-		signature, ok := hookSignatureValid(request, body, secret, now)
-		if ok && delivery == "" {
+		if request.Header.Get(hookSignature) != "" {
+			seconds, err := strconv.ParseInt(request.Header.Get(hookTimestamp), 10, 64)
+			switch {
+			case err != nil:
+				return HookUnsigned
+			case now.Sub(time.Unix(seconds, 0)).Abs() > HookWindow:
+				return HookLate
+			}
+			return ""
+		}
+		if strings.HasPrefix(request.Header.Get(hookBodySignature), hookBodySigned) {
+			return ""
+		}
+	}
+	return HookUnsigned
+}
+
+// The headers a signed call carries its signature in: Leafen's, with the time
+// it signs beside the body, or the common one of the body alone.
+const (
+	hookSignature     = "X-Leafen-Signature"
+	hookTimestamp     = "X-Leafen-Timestamp"
+	hookBodySignature = "X-Hub-Signature-256"
+	hookBodySigned    = "sha256="
+)
+
+// VerifyHook answers the delivery that names a call which carries the hook's
+// secret the way the hook takes it — the sender's own, or a signed call's
+// signature, "" for one that names none —, or why it doesn't (HookUnmade and
+// the others), "" where it does.
+func VerifyHook(request *http.Request, body []byte, verify, secret string, now time.Time) (delivery, why string) {
+	if why := HookUnproven(request, verify, secret, now); why != "" {
+		return "", why
+	}
+	delivery = FirstHeader(request, "X-Leafen-Delivery", "X-GitHub-Delivery", "Idempotency-Key")
+	if verify == HookVerifyHMAC {
+		signature, signed := hookSigned(request, body, secret)
+		if !signed {
+			return "", HookWrong
+		}
+		if delivery == "" {
 			// A signed request seen before is the same request again.
 			delivery = "sig:" + signature
 		}
-		return delivery, ok && secret != ""
 	}
-	return "", false
+	return delivery, ""
 }
 
-// hookSignatureValid checks Leafen's timestamped signature or the common
-// body signature, and returns the signature that identifies the request.
-func hookSignatureValid(request *http.Request, body []byte, secret string, now time.Time) (string, bool) {
+// HookDelivery is a delivery as it is kept: a long one by its digest.
+func HookDelivery(delivery string) string {
+	if len(delivery) <= 200 {
+		return delivery
+	}
+	digest := sha256.Sum256([]byte(delivery))
+	return "long:" + hex.EncodeToString(digest[:])
+}
+
+// hookSigned checks Leafen's timestamped signature or the common body
+// signature, and returns the signature that identifies the request.
+func hookSigned(request *http.Request, body []byte, secret string) (string, bool) {
 	sign := func(message []byte) []byte {
 		mac := hmac.New(sha256.New, []byte(secret))
 		mac.Write(message)
@@ -65,9 +121,9 @@ func hookSignatureValid(request *http.Request, body []byte, secret string, now t
 		decoded, err := hex.DecodeString(given)
 		return err == nil && hmac.Equal(decoded, want)
 	}
-	if given := request.Header.Get("X-Leafen-Signature"); given != "" {
-		seconds, err := strconv.ParseInt(request.Header.Get("X-Leafen-Timestamp"), 10, 64)
-		if err != nil || now.Sub(time.Unix(seconds, 0)).Abs() > HookWindow {
+	if given := request.Header.Get(hookSignature); given != "" {
+		seconds, err := strconv.ParseInt(request.Header.Get(hookTimestamp), 10, 64)
+		if err != nil {
 			return "", false
 		}
 		want := sign(append([]byte(strconv.FormatInt(seconds, 10)+"."), body...))
@@ -78,7 +134,7 @@ func hookSignatureValid(request *http.Request, body []byte, secret string, now t
 		}
 		return "", false
 	}
-	if given, ok := strings.CutPrefix(request.Header.Get("X-Hub-Signature-256"), "sha256="); ok && matches(given, sign(body)) {
+	if given, ok := strings.CutPrefix(request.Header.Get(hookBodySignature), hookBodySigned); ok && matches(given, sign(body)) {
 		return given, true
 	}
 	return "", false

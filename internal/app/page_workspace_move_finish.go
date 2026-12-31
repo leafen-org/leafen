@@ -34,6 +34,9 @@ func finishPageWorkspaceMove(app core.App, move storedPageWorkspaceMove) error {
 	if err := rules.keep(app, move); err != nil {
 		return err
 	}
+	if err := moveHeldThings(app, move); err != nil {
+		return err
+	}
 	// Counted before they go.
 	for _, count := range []struct {
 		into  *int
@@ -94,6 +97,9 @@ func finishPageWorkspaceMove(app core.App, move storedPageWorkspaceMove) error {
 		return err
 	}
 	if err := endLineCommentsWithPage(app, move.RootPageID); err != nil {
+		return err
+	}
+	if err := movePageWorkspaceMoveStorage(app, move, now.UnixMilli()); err != nil {
 		return err
 	}
 	// The people its person values name who aren't the new workspace's keep

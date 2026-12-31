@@ -10,6 +10,8 @@
   "unreachableCreatePage": "Không thể tạo trang: không thể kết nối với máy chủ.",
   "unreachableSave": "Không thể lưu thay đổi: không thể kết nối với máy chủ.",
   "backend": {
+    "changedElsewhere": "Cài đặt đã thay đổi ở nơi khác trong lúc đó, nên thay đổi này chưa được lưu. Xem lại cài đặt hiện giờ rồi thử lại.",
+    "changedElsewhereFirst": "Mục này đã được thay đổi ở nơi khác trong lúc đó.",
     "groupNameTaken": "Đã có nhóm khác dùng tên này.",
     "groupCompanyKept": "Đây là nhóm công ty, do danh bạ công ty hoặc quản trị viên máy chủ quản lý. Không thể thay đổi trong không gian làm việc.",
     "workspaceAdminRequired": "Cần có quyền quản trị viên không gian làm việc.",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "URL đăng nhập của nhà cung cấp dịch vụ định danh phải bắt đầu bằng https://.",
     "samlCertificateInvalid": "Chứng chỉ ký số phải là một chứng chỉ X.509 ở định dạng PEM, bắt đầu bằng -----BEGIN CERTIFICATE-----.",
     "samlEnforcementNeedsSso": "Hãy bật SAML SSO trước khi bắt buộc sử dụng.",
+    "agentWayOutside": "Một trợ lý AI đã đăng nhập cho trình duyệt này và đã đọc nội dung từ bên ngoài trong vòng một ngày qua. Cho đến khi hết một ngày đó, từ đây không thể gửi gì ra bên ngoài hay mở nội dung cho nhiều người hơn. Hãy yêu cầu trợ lý làm việc đó, Leafen sẽ hỏi bạn trước. Hoặc đăng xuất rồi tự mình đăng nhập.",
     "legalHoldKeeps": "Một lệnh lưu giữ pháp lý đang bảo vệ mục này nên không thể xóa. Bạn có thể xóa mục này sau khi lệnh lưu giữ được gỡ.",
     "memberDeactivated": "Tài khoản này đã bị vô hiệu hóa trong tổ chức nên không thể thêm được. Quản trị viên tổ chức phải kích hoạt lại tài khoản trước.",
     "samlLinkedWorkspaceInvalid": "Không gian làm việc được liên kết phải là một trong các không gian làm việc của tổ chức.",

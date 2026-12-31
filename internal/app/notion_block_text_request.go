@@ -9,7 +9,13 @@ import (
 	"time"
 )
 
-const maxNotionInlineEquationRunes = 1000
+const (
+	maxNotionInlineEquationRunes = 1000
+	// The pieces of rich text the Notion-compatible API takes in one value of
+	// a request. What Leafen keeps is bounded apart (graphRichTextFits): a
+	// value written here in more pieces reads whole through the API.
+	notionRequestMaximumRichTextItems = 100
+)
 
 type notionMentionRequest struct {
 	Type string `json:"type"`
@@ -98,7 +104,9 @@ func notionTextRequestGraphSpans(raw any) ([]graphTextSpan, error) {
 // (notionMentionPreparation), and a link the reading made to a path in the
 // app or an anchor, which Leafen's links take where Notion's JSON takes none;
 // and a date mention has no format, so it shows by the day it is read
-// ("tomorrow") in a cell as in a page's title and body.
+// ("tomorrow") in a cell as in a page's title and body. Markdown has the
+// pieces its marks make, as many as a text keeps; a request's own rich text
+// at most notionRequestMaximumRichTextItems, however long its words.
 func notionTextRequestSpans(raw any, markdown bool) ([]graphTextSpan, error) {
 	encoded, err := json.Marshal(raw)
 	if err != nil {
@@ -107,10 +115,13 @@ func notionTextRequestSpans(raw any, markdown bool) ([]graphTextSpan, error) {
 	items := []notionBlockRichTextRequest{}
 	decoder := json.NewDecoder(bytes.NewReader(encoded))
 	decoder.DisallowUnknownFields()
-	if decoder.Decode(&items) != nil || len(items) > 100 {
+	most := notionRequestMaximumRichTextItems
+	if markdown {
+		most = maxGraphTextPieces
+	}
+	if decoder.Decode(&items) != nil || len(items) > most {
 		return nil, errors.New("block rich_text is invalid")
 	}
-	// As Notion's: up to 100 pieces, however long the block's text.
 	spans := make([]graphTextSpan, 0, len(items))
 	for _, item := range items {
 		span, err := notionTextRequestGraphSpan(item, markdown)

@@ -179,6 +179,10 @@
   "heldFormTitle": "지금은 응답을 받을 수 없는 폼입니다.",
   "heldFormBody": "폼의 데이터베이스에서 진행 중인 작업이 끝나면 자동으로 열립니다.",
   "heldNotSent": "지금은 응답을 보낼 수 없습니다. 작성한 내용은 그대로 있으니 잠시 뒤 다시 제출해 주세요.",
+  "movedFormTitle": "이 폼은 다른 서버로 옮겨졌습니다.",
+  "movedFormBody": "이제 {{host}}에서 응답을 받습니다.",
+  "movedFormAsk": "폼을 만든 사람에게 새 주소를 물어보세요.",
+  "movedFormOpen": "새 서버에서 열기",
   "closedFormTitle": "이 폼은 닫혔거나 삭제되었습니다.",
   "closedFormBody": "잘못된 것 같다면 폼 소유자에게 물어보세요.",
   "invalidAnswer": {

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { lazyScreen } from "@/lib/lazyScreen";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
@@ -11,11 +11,13 @@ import { pageTitleKept } from "@/lib/typedDraftSender";
 import { pageChangeLanded, sayPageChangeFailure } from "@/lib/pageChangeFailureWords";
 import type { TextSpan } from "@/lib/types";
 import type { PagePresentationChange } from "@/components/page/pagePresentation";
-import type { MovePopoverAnchor } from "@/components/movePopoverPlacement";
+import { movePopoverAnchorOf, type MovePopoverAnchor } from "@/components/movePopoverPlacement";
 import { copyText } from "@/lib/copyText";
 import type { NativePageMetadataChange } from "@/lib/nativePageMetadata";
+import { dimmedButtonTip, type DimmedRowTip } from "@/lib/dimmedRowTips";
 import { usePageActionAccessReader } from "@/lib/pageActionAccessContext";
 import { openPagePeek } from "@/lib/pagePeek";
+import { pageMoveKey } from "@/lib/productWindows";
 import type { ProductStatusSink } from "@/lib/productStatus";
 import { useProductToast } from "@/lib/productToast";
 import { rowMenuDocumentStats } from "@/lib/rowMenuDocumentStats";
@@ -31,18 +33,18 @@ import { wordAndCharacterCounts } from "@/lib/wordAndCharacterCounts";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { pageArchiveRoot } from "@/lib/pageArchive";
 import { pageLookup } from "@/lib/pageIndex";
-import { archivesPages, offersPageTrash, useWorkspaceGuest } from "@/lib/pageReaderChrome";
+import { archivesPages, useWorkspaceGuest } from "@/lib/pageReaderChrome";
 import { lockedForMeHere } from "@/lib/pageUnlockSession";
 import { inlineDatabasePeekHref } from "@/lib/pagePeek";
 import { pushRoute } from "@/lib/router";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { InlineDatabaseMoveDialog, useInlineDatabaseChanges, type InlineDatabaseRowData } from "@/components/sidebar/useInlineDatabaseChanges";
 import type { LibraryPage } from "@/workspaceMembershipWire.generated";
-import { archiveDatabasesAlone, databaseAloneOf, trashDatabasesAlone, useLibraryTrashAhead } from "./libraryDatabaseChanges";
+import { archiveDatabasesAlone, databaseAloneOf, databasesLocked, trashDatabasesAlone, useDatabasesLocked, useLibraryTrashAhead } from "./libraryDatabaseChanges";
 import { libraryArchiveChoice, type LibraryRowArchive } from "./libraryArchiveChoice";
 import { databaseShownArchived } from "@/lib/renameShownAtPress";
 import { LibraryDatabasesMove } from "./LibraryDatabasesMove";
-import { useLibraryMoveTip } from "./useLibraryMoveTip";
+import { useLibraryKept } from "./useLibraryKept";
 
 const MoveToDialog = lazyScreen(() => (
   import("@/components/MoveToDialog").then(({ MoveToDialog: Dialog }) => ({ default: Dialog }))
@@ -136,7 +138,6 @@ export function LibrarySelectionBar({
   const alone = [...aloneById.values()];
   const pagesChosen = chosen.filter((page) => !aloneById.has(page.id));
   const accessIds = chosen.map((page) => aloneById.get(page.id)?.pageId ?? page.id);
-  const idsKey = accessIds.join("\u0000");
   const editable = pagesChosen.every((page) => !rowPageIds.has(page.id));
   // A full-page database and one opened alone are two kinds.
   const kinds = new Set(chosen.map((page) => (aloneById.has(page.id) ? "alone" : page.kind === "database" ? "database" : "page")));
@@ -144,9 +145,6 @@ export function LibrarySelectionBar({
   const canEdit = useSyncExternalStore(access.subscribe, () => accessIds.every((id) => access.canEdit(id)), () => false);
   const changes = canEdit && editable;
   const guest = useWorkspaceGuest(workspaceId);
-  // Every page chosen may go to the trash (offersPageTrash): one at the top of a teamspace closed to the reader keeps them all from it.
-  const mayTrash = () => pagesChosen.every((page) => offersPageTrash(page, guest, access.aboveClosed(page.id)));
-  const trashes = useSyncExternalStore(access.subscribe, mayTrash, () => true) && changes;
   // One database opened alone chosen: its name and icon change as its sidebar row's menu changes them.
   const singleAlone = single ? aloneById.get(single.id) ?? null : null;
   const listedAlone = singleAlone && productPages?.inlineDatabases?.find((item) => item.containerId === singleAlone.containerId);
@@ -159,6 +157,8 @@ export function LibrarySelectionBar({
   const databaseChanges = useInlineDatabaseChanges(session, aloneRow, Boolean(singleAlone) && (menu !== null || icon !== null));
   // What their "휴지통으로 이동" asks about, read while they stay chosen, for the question to show at the press.
   useLibraryTrashAhead(session, alone, pagesChosen);
+  // "옮기기" and "휴지통으로 이동" go by the rules of each one's own menus, one that stays keeping them all, with why.
+  const { moveTip, trashTip, trashOffered, ask } = useLibraryKept(chosen, guest, actions.pages, aloneById, useDatabasesLocked(session, alone));
   // "보관" while none is archived, "보관 취소" while all are (libraryArchiveChoice).
   const lookup = pageLookup(actions.pages);
   const rowArchive = (page: Page): LibraryRowArchive => {
@@ -174,16 +174,6 @@ export function LibrarySelectionBar({
   const archive = libraryArchiveChoice(chosen.map(rowArchive), {
     guest: !archivesPages(guest), locked: pagesChosen.some((page) => !page.archivedAt && lockedForMeHere(page)),
   });
-  // "옮기기" goes by the rule of each one's own menus, one that stays keeping them all, with why (useLibraryMoveTip).
-  const moveTip = useLibraryMoveTip(chosen, guest, (page) => {
-    const holder = aloneById.get(page.id)?.pageId;
-    return holder ? { id: holder, parentId: lookup(holder)?.parentId ?? "" } : undefined;
-  });
-
-  const snapshot = useSyncExternalStore(access.subscribe, access.snapshot, () => 0);
-  useEffect(() => {
-    for (const id of idsKey.split("\u0000")) if (id) void access.read(id).catch(() => undefined);
-  }, [access, idsKey, snapshot]);
 
   // Every chosen page's change starts at the press, each shown in its frame
   // (changePageMetadata): one after another, the second icon of two waited
@@ -197,26 +187,32 @@ export function LibrarySelectionBar({
     }));
   }
 
+  // A key pressed right after choosing waits for what the bar's buttons read, and says why where they are dimmed.
+  const askNow = async () => ask(await databasesLocked(session, alone));
+  const sayWhy = (tip: DimmedRowTip) => notify(tip["data-icon-tip"]);
+
   async function trash() {
     if (busy || !editable || chosen.length === 0) return;
     setBusy(true);
     try {
-      // Delete pressed right after choosing waits for the access read the bar's button waits for.
-      const allowed = await Promise.all(accessIds.map((id) => access.read(id).catch(() => false)));
-      if (!allowed.every(Boolean) || !mayTrash()) return;
+      const { trashTip: stays } = await askNow();
+      if (stays) {
+        sayWhy(stays);
+        return;
+      }
       // Databases ask first: one as its
       // sidebar row's "휴지통으로 이동" asks (with its sprints), several once for their sources;
       // those opened alone with the rest, their blocks leaving their pages (trashDatabasesAlone).
-      const databases = pagesChosen.filter((page) => page.kind === "database");
+      const databases = pagesChosen.filter((page) => page.kind === "database"), beside = pagesChosen.length - databases.length;
       let withIt: Page[] = [];
       if (alone.length > 0) {
-        if (!await trashDatabasesAlone(session, alone, databases)) return;
+        if (!await trashDatabasesAlone(session, alone, databases, beside)) return;
         void productPages?.refreshPages?.();
       } else if (databases.length === 1) {
-        const sprints = await confirmDatabasePageTrashWithSprints(session, databases[0].id, databases[0].title);
+        const sprints = await confirmDatabasePageTrashWithSprints(session, databases[0], beside);
         if (!sprints) return;
         withIt = sprints.flatMap((id) => actions.pages.find((page) => page.id === id) ?? []);
-      } else if (databases.length > 1 && !await confirmDatabasePagesTrash(session, databases.map((page) => page.id))) return;
+      } else if (databases.length > 1 && !await confirmDatabasePagesTrash(session, databases, beside)) return;
       const trashed = await eachPage({ inTrash: true }, [...pagesChosen, ...withIt]);
       onClear();
       if (trashed.length === 0) return;
@@ -237,15 +233,32 @@ export function LibrarySelectionBar({
     }
   }
 
+  // ⌘⇧P moves them as the "…" does, its list over the bar's "…".
+  const barRef = useRef<HTMLDivElement>(null);
+  async function moveByKey() {
+    if (busy || !editable || chosen.length === 0) return;
+    const { moveTip: stays } = await askNow();
+    if (stays) sayWhy(stays);
+    else setMove(movePopoverAnchorOf(barRef.current?.querySelector("[data-library-selection-more]")));
+  }
+
   // Delete takes the chosen pages to the trash and Escape lets them go,
-  // unless a field, a menu or a window has the key.
-  const keysOpen = !menu && !icon && !rename && !move && !databaseChanges.renaming;
+  // unless a field, a menu or a window has the key; ⌘⇧P moves them from a
+  // field and from their own menu, which names it, too, as an open page's does.
+  const keysOpen = !icon && !rename && !move && !databaseChanges.renaming;
   useEffect(() => {
     if (!keysOpen) return undefined;
     const keydown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
+      if (event.defaultPrevented) return;
+      if (pageMoveKey(event) && !target?.closest("[role='dialog']")) {
+        event.preventDefault();
+        setMenu(null);
+        void moveByKey();
+        return;
+      }
       // A row's own box keeps the keys working; a text field doesn't.
-      if (event.defaultPrevented || target?.closest("input:not([type='checkbox']), textarea, [contenteditable='true'], [role='dialog'], [role='menu']")) return;
+      if (menu || target?.closest("input:not([type='checkbox']), textarea, [contenteditable='true'], [role='dialog'], [role='menu']")) return;
       if (event.key === "Escape") {
         event.preventDefault();
         onClear();
@@ -327,7 +340,7 @@ export function LibrarySelectionBar({
       setMove({ top: menuRect.top - 4, bottom: menuRect.top - 4, left: menuRect.left, right: menuRect.right });
     } else if (action === "archive") {
       void archiveChosen(archive !== "unarchive");
-    } else if (action === "trash") {
+    } else if (action === "trash" && !trashTip) {
       void trash();
     }
   }
@@ -349,7 +362,7 @@ export function LibrarySelectionBar({
   const counts = titled.length > 0 ? wordAndCharacterCounts(stats.words, stats.characters, t) : undefined;
   return (
     <div className={styles.selectionAnchor}>
-      <div className={styles.selectionBar} role="toolbar" aria-label={t("library:selection.actions", { count: chosen.length })}
+      <div ref={barRef} className={styles.selectionBar} role="toolbar" aria-label={t("library:selection.actions", { count: chosen.length })}
         aria-busy={busy || undefined} data-library-selection-bar>
         <button type="button" className={styles.selectionCount} aria-label={t("library:selection.clear", { count: chosen.length })}
           data-library-selection-count onClick={onClear}>
@@ -366,10 +379,10 @@ export function LibrarySelectionBar({
             <StarSlashIcon size="regular" aria-hidden="true" />
           </button>
         ) : null}
-        {trashes ? (
+        {changes && trashOffered ? (
           <button type="button" className={styles.selectionIcon} aria-label={t("rowMenu:actions.moveToTrash")}
-            title={t("rowMenu:actions.moveToTrash")} aria-keyshortcuts="Delete" disabled={busy} data-library-selection-trash
-            onClick={() => void trash()}>
+            {...(trashTip ? { "aria-disabled": true, ...dimmedButtonTip(trashTip) } : { title: t("rowMenu:actions.moveToTrash") })}
+            aria-keyshortcuts="Delete" disabled={busy} data-library-selection-trash onClick={() => { if (!trashTip) void trash(); }}>
             <Trash size="regular" aria-hidden="true" />
           </button>
         ) : null}
@@ -386,7 +399,7 @@ export function LibrarySelectionBar({
       {menu ? (
         <LibrarySelectionMenu anchor={menu} count={chosen.length} kind={kind} blocks={alone.length > 0} page={single} session={session}
           favorite={singleAlone ? aloneRow.favorite : single ? favoritePageIds.includes(single.id) : false} archive={archive}
-          recents={recents} topLabel={menu.fromRow && changes ? toTop?.label : undefined} canEdit={canEdit} editable={editable} moveTip={moveTip} trashes={trashes} counts={counts}
+          recents={recents} topLabel={menu.fromRow && changes ? toTop?.label : undefined} canEdit={canEdit} editable={editable} moveTip={moveTip} trashTip={trashOffered ? trashTip : null} counts={counts}
           onAction={act} onClose={() => setMenu(null)} />
       ) : null}
       {icon ? (

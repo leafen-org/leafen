@@ -16,6 +16,8 @@ import { newId } from "@/lib/ids";
 import { followPageDatabaseCopies } from "@/lib/pageDatabaseCopies";
 import { keepRowBodyMadeHere, whenRowMadeThere, type RowMadeFromTemplate } from "@/lib/rowMadeHere";
 import { setPageFilling } from "@/lib/pageCopyProgress";
+import { unknownPersonLabel } from "@/lib/peopleDirectory";
+import { sayTemplateValuesLeftOut, templateValueInForm, templateValueLeftOut } from "@/lib/templateLeftOut";
 import type { TextSpan } from "@/lib/types";
 import type { Session } from "@/types";
 export { templateRowTakesTitleFocus } from "@/lib/templateRowFocus";
@@ -180,7 +182,7 @@ export function useRowTemplateChangedHere(session: Session | null, templateId: s
 type TemplateUse = { userId: string; name: string; timeZone: string; at: Date };
 
 function templateUse(session: Session): TemplateUse {
-  const name = session.user.name.trim() || session.user.email.split("@")[0] || "";
+  const name = session.user.name.trim() || unknownPersonLabel();
   return { userId: session.user.id, name, timeZone: chosenTimeZone(), at: new Date() };
 }
 
@@ -337,6 +339,7 @@ export function madeFromTemplate(session: Session, rowId: string, { template, co
   // The next row from it reads it again meanwhile, as it may have changed since.
   if (copy) readRowTemplateAhead(session, copy.templateId);
   const kept = template.templateId ? held.get(heldKey(session, template.templateId)) : undefined;
+  sayTemplateValuesLeftOut(kept?.template);
   const ownDatabases = kept?.ownDatabases ?? (kept?.template?.hasContent === false ? false : undefined);
   const filled = whenRowMadeThere(rowId).then((made) => {
     if (made) window.dispatchEvent(new CustomEvent(ROW_FILLED_FROM_TEMPLATE_EVENT, { detail: rowId }));
@@ -377,7 +380,9 @@ export function heldRowTemplate(session: Pick<Session, "user">, templateId: stri
  * Made with them, the row shows them at once and keeps them through the
  * server's reads ("TPL" and its status as the page opens, "TPLX" with an X
  * typed). Words whose spans hold mentions are
- * left to the server, which gives those their value.
+ * left to the server, which gives those their value, and so is a value its
+ * property doesn't take whole (templateLeftOut.ts), which gives what of it
+ * the property does.
  */
 export function rowTemplateValues(session: Session, template: DatabaseToolbarTemplateMetadataWire | undefined,
   properties: readonly GraphProperty[], dataSourceId: string): Record<string, unknown> {
@@ -392,9 +397,9 @@ export function rowTemplateValues(session: Session, template: DatabaseToolbarTem
     }
     if (!(property.id in template.properties) || template.propertySpans?.[property.id]?.length) continue;
     if (property.access?.restricted && property.access.level !== "edit" && property.access.level !== "edit_values") continue;
-    if (UNSET_BY_TEMPLATES.has(property.type)) continue;
+    if (UNSET_BY_TEMPLATES.has(property.type) || templateValueLeftOut(template, property.id)) continue;
     const value = resolvedValue(property.type, template.properties[property.id], use);
-    if (value !== undefined && isNonEmptyStoredValue(value)) values[property.id] = value;
+    if (value !== undefined && isNonEmptyStoredValue(value) && templateValueInForm(property.type, value)) values[property.id] = value;
   }
   return values;
 }

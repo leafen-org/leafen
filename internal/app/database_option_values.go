@@ -57,16 +57,7 @@ func refuseUnknownDatabaseOptionValues(app core.App, operations []graphOperation
 			}
 			config, names[propertyID] = stored.Config, stored.Name
 		}
-		parsed := struct {
-			Options []struct {
-				ID string `json:"id"`
-			} `json:"options"`
-		}{}
-		_ = json.Unmarshal([]byte(config), &parsed)
-		options := map[string]bool{}
-		for _, option := range parsed.Options {
-			options[strings.TrimSpace(option.ID)] = true
-		}
+		options := databaseOptionIDs(config)
 		held[propertyID] = options
 		return options, nil
 	}
@@ -78,28 +69,53 @@ func refuseUnknownDatabaseOptionValues(app core.App, operations []graphOperation
 			if _, options := databasePropertyConversionOptionTypes[value.Type]; !options || graphRowValueIsCleared(value.Value) {
 				continue
 			}
-			ids := []string{}
-			if value.Type == graphValueTypeMultiSelect {
-				_ = json.Unmarshal(value.Value, &ids)
-			} else {
-				id := ""
-				_ = json.Unmarshal(value.Value, &id)
-				ids = append(ids, id)
-			}
 			options, err := optionsOf(propertyID)
 			if err != nil {
 				return err
 			}
-			for _, id := range ids {
-				if id = strings.TrimSpace(id); id != "" && !options[id] {
-					return refusedFor(http.StatusBadRequest, errorCodeDatabaseOptionUnknown, fmt.Sprintf(
-						"Check values.%s: column %s of row %s has no option with the id %s, so nothing was changed. "+
-							"Give one of its options' ids (GET /pages/{id}/content-graph names them), add the option with the value (options), "+
-							"or name it through MCP's or the compatible API's page values.",
-						propertyID, strconvQuoteJS(names[propertyID]), strconvQuoteJS(operation.Row.ID), strconvQuoteJS(id)))
-				}
+			if unknown := databaseUnknownOptionIDs(options, value.Type, value.Value); len(unknown) > 0 {
+				return refusedFor(http.StatusBadRequest, errorCodeDatabaseOptionUnknown, fmt.Sprintf(
+					"Check values.%s: column %s of row %s has no option with the id %s, so nothing was changed. "+
+						"Give one of its options' ids (GET /pages/{id}/content-graph names them), add the option with the value (options), "+
+						"or name it through MCP's or the compatible API's page values.",
+					propertyID, strconvQuoteJS(names[propertyID]), strconvQuoteJS(operation.Row.ID), strconvQuoteJS(unknown[0])))
 			}
 		}
 	}
 	return nil
+}
+
+// databaseOptionIDs are the IDs of the options a select's, multi-select's or
+// status's settings hold.
+func databaseOptionIDs(config string) map[string]bool {
+	parsed := struct {
+		Options []struct {
+			ID string `json:"id"`
+		} `json:"options"`
+	}{}
+	_ = json.Unmarshal([]byte(config), &parsed)
+	options := map[string]bool{}
+	for _, option := range parsed.Options {
+		options[strings.TrimSpace(option.ID)] = true
+	}
+	return options
+}
+
+// databaseUnknownOptionIDs are the options a value names that aren't among
+// its property's.
+func databaseUnknownOptionIDs(options map[string]bool, valueType string, value json.RawMessage) []string {
+	ids, unknown := []string{}, []string{}
+	if valueType == graphValueTypeMultiSelect {
+		_ = json.Unmarshal(value, &ids)
+	} else {
+		id := ""
+		_ = json.Unmarshal(value, &id)
+		ids = append(ids, id)
+	}
+	for _, id := range ids {
+		if id = strings.TrimSpace(id); id != "" && !options[id] {
+			unknown = append(unknown, id)
+		}
+	}
+	return unknown
 }

@@ -78,6 +78,8 @@ type graphWindowRead struct {
 	// trashed is an inline database alone in the trash the page shows too (content_graph_trashed_database.go).
 	trashed *graphTrashedDatabase
 	only    graphOnlyDatabases
+	// rowsAloneSQL keeps a source's rows to those its reader opens, where they read it by those alone.
+	rowsAloneSQL func(sourceID string, params dbx.Params) string
 }
 
 // from is the keys a part reads after, and whether it reads: a part before
@@ -133,7 +135,7 @@ func (window *graphWindowRead) read(part, kind, query string, columns []string, 
 		K3      string `db:"k3"`
 		Payload string `db:"payload"`
 	}{}
-	query = strings.Replace(query, "/*after*/", afterKeys(params, columns, keys), 1)
+	query = strings.ReplaceAll(query, "/*after*/", afterKeys(params, columns, keys))
 	if err := window.app.DB().NewQuery(query).Bind(params).All(&found); err != nil {
 		return err
 	}
@@ -207,6 +209,11 @@ func readContentGraphWindow(
 		params[key] = sourcePageID
 		pagePlaceholders[index] = "{:" + key + "}"
 	}
+	// One held apart reads as on its own page, wherever its parts stand (undo_hold_apart.go).
+	held, err := readHeldDatabases(app, params, append([]string{pageID}, orderedPageIDs...)...)
+	if err != nil {
+		return graphReadResponse{}, err
+	}
 	// A database whose page went to the trash alone leaves the views linked to
 	// it its rows but nowhere to add one, as on a sprint board.
 	trashedSourcePageIDs := []string{}
@@ -221,7 +228,7 @@ func readContentGraphWindow(
 	}
 	sourcePageInTrash := "0"
 	if len(trashedSourcePageIDs) > 0 {
-		sourcePageInTrash = "[[source]].[[page_id]] IN (" + strings.Join(trashedSourcePageIDs, ", ") + ")"
+		sourcePageInTrash = held.pageSQL("[[source]]", "[[id]]", "") + " IN (" + strings.Join(trashedSourcePageIDs, ", ") + ")"
 	}
 	authorizedContainer := func(alias string) string {
 		if len(containerPlaceholders) == 0 {
@@ -229,11 +236,12 @@ func readContentGraphWindow(
 		}
 		return fmt.Sprintf("%s.[[source_container_id]] IN (%s)", alias, strings.Join(containerPlaceholders, ", "))
 	}
-	externalPage := func(alias string) string {
-		if len(pagePlaceholders) == 0 {
-			return "0"
-		}
-		return fmt.Sprintf("%s.[[page_id]] IN (%s)", alias, strings.Join(pagePlaceholders, ", "))
+	// Whether a database's record is of the page's own databases, or of those on the other pages it shows.
+	ownPage := func(alias, sourceColumn, own string) string {
+		return held.onSQL(alias, sourceColumn, own, "{:pageId}")
+	}
+	externalPage := func(alias, sourceColumn, own string) string {
+		return held.onSQL(alias, sourceColumn, own, strings.Join(pagePlaceholders, ", "))
 	}
 	containerVisible := fmt.Sprintf(`
 		(NOT EXISTS (
@@ -266,8 +274,8 @@ func readContentGraphWindow(
 					SELECT 1 FROM {{leafen_database_containers}} AS [[local_source]]
 					WHERE [[local_source]].[[id]] = [[membership]].[[source_container_id]]
 						AND [[local_source]].[[page_id]] = {:pageId}
-				) OR %s
-			)`, authorizedContainer("[[membership]]")) + relationSources
+				) OR %s AND %s
+			)`, authorizedContainer("[[membership]]"), linkedScope.notClosedSQL("[[membership]].[[data_source_id]]", params)) + relationSources
 	linkedViews := fmt.Sprintf(`
 		SELECT [[membership]].[[view_id]]
 		FROM {{leafen_database_containers}} AS [[linked]]
@@ -293,7 +301,7 @@ func readContentGraphWindow(
 	`).Bind(params).Row(&snapshotRevision); err != nil {
 		return graphReadResponse{}, err
 	}
-	window := &graphWindowRead{app: app, after: after, params: params, room: limit + 1, trashed: trashed, only: only}
+	window := &graphWindowRead{app: app, after: after, params: params, room: limit + 1, trashed: trashed, only: only, rowsAloneSQL: linkedScope.rowsAloneSQL}
 	if changed != nil {
 		window.onlyRows = append([]string{}, changed.OnlyRows...)
 		window.databases, window.blocks = changed.Databases, changed.PageBlocks
@@ -366,7 +374,7 @@ func readContentGraphWindow(
 	if keys, read := window.from(graphWindowDataSources); read {
 		if err := window.read(graphWindowDataSources, graphReadKindDataSource, fmt.Sprintf(`
 			SELECT [[source]].[[id]] AS [[k1]], '' AS [[k2]], '' AS [[k3]],
-				json_patch(json_patch(json_patch(json_object('id', [[source]].[[id]], 'pageId', [[source]].[[page_id]], 'title', [[source]].[[title]],
+				json_patch(json_patch(json_patch(json_object('id', [[source]].[[id]], 'pageId', %[8]s, 'title', [[source]].[[title]],
 					'icon', %[6]s, 'iconType', %[7]s,
 					'description', [[source]].[[description]],
 					'descriptionHidden', json(CASE WHEN [[source]].[[description_hidden]] THEN 'true' ELSE 'false' END),
@@ -379,14 +387,15 @@ func readContentGraphWindow(
 						WHEN %[5]s THEN json_object('sourceInTrash', json('true')) ELSE '{}' END) AS [[payload]]
 			FROM {{leafen_data_sources}} AS [[source]]
 			WHERE [[source]].[[owner]] = {:owner} AND %[1]s AND (
-				[[source]].[[page_id]] = {:pageId} OR (
+				%[9]s OR (
 					%[2]s AND [[source]].[[id]] IN (%[3]s)
 				)
 			) AND `+only.sources("[[source]].[[id]]")+` AND /*after*/
 			ORDER BY [[source]].[[id]]
 			LIMIT {:limit}
-		`, trashed.sourceShownSQL("[[source]].[[id]]"), externalPage("[[source]]"), linkedDataSources, sourcePageInTrash,
-			trashed.sourceInTrashSQL("[[source]].[[id]]"), dataSourceIconSQL("[[source]]"), dataSourceIconTypeSQL("[[source]]")),
+		`, trashed.sourceShownSQL("[[source]].[[id]]"), externalPage("[[source]]", "[[id]]", ""), linkedDataSources, sourcePageInTrash,
+			trashed.sourceInTrashSQL("[[source]].[[id]]"), dataSourceIconSQL("[[source]]"), dataSourceIconTypeSQL("[[source]]"),
+			held.pageSQL("[[source]]", "[[id]]", ""), ownPage("[[source]]", "[[id]]", "")),
 			[]string{"[[source]].[[id]]"}, keys, nil); err != nil {
 			return graphReadResponse{}, err
 		}
@@ -395,19 +404,25 @@ func readContentGraphWindow(
 		if err := trashed.readViews(window, keys); err != nil {
 			return graphReadResponse{}, err
 		}
+		// A view of a database that doesn't open to its reader goes without
+		// the order it keeps of that database's rows, which names them.
 		if err := window.read(graphWindowViews, graphReadKindView, fmt.Sprintf(`
 			SELECT [[view]].[[position]] AS [[k1]], [[view]].[[id]] AS [[k2]], '' AS [[k3]],
 				json_object('id', [[view]].[[id]], 'dataSourceId', [[view]].[[data_source_id]],
 					'containerId', NULLIF([[view]].[[container_id]], ''), 'type', [[view]].[[type]],
-					'name', [[view]].[[name]], 'position', [[view]].[[position]], 'config', json([[view]].[[config]])) AS [[payload]]
+					'name', [[view]].[[name]], 'position', [[view]].[[position]], 'config', json(CASE
+						WHEN [[view]].[[data_source_id]] IN (SELECT [[own]].[[id]] FROM {{leafen_data_sources}} AS [[own]] WHERE %[5]s)
+							OR [[view]].[[data_source_id]] IN (%[4]s) THEN [[view]].[[config]]
+						ELSE json_remove([[view]].[[config]], '$.`+databaseViewRowOrderKey+`') END)) AS [[payload]]
 			FROM {{leafen_database_views}} AS [[view]] WHERE [[view]].[[owner]] = {:owner} AND %[1]s AND (
-				[[view]].[[page_id]] = {:pageId} OR (
+				%[6]s OR (
 					%[2]s AND [[view]].[[id]] IN (%[3]s)
 				)
 			) AND `+only.views("[[view]].[[id]]")+` AND /*after*/
 			ORDER BY [[view]].[[position]], [[view]].[[id]]
 			LIMIT {:limit}
-		`, trashed.sourceShownSQL("[[view]].[[data_source_id]]"), externalPage("[[view]]"), linkedViews),
+		`, trashed.sourceShownSQL("[[view]].[[data_source_id]]"), externalPage("[[view]]", "[[data_source_id]]", databaseOwnViewSQL("[[view]]")), linkedViews, linkedDataSources,
+			ownPage("[[own]]", "[[id]]", ""), ownPage("[[view]]", "[[data_source_id]]", databaseOwnViewSQL("[[view]]"))),
 			[]string{"[[view]].[[position]]", "[[view]].[[id]]"}, keys, nil); err != nil {
 			return graphReadResponse{}, err
 		}
@@ -419,20 +434,20 @@ func readContentGraphWindow(
 					'type', [[property]].[[type]], 'name', [[property]].[[name]], 'position', [[property]].[[position]],
 					'config', json([[property]].[[config]])) AS [[payload]]
 			FROM {{leafen_database_properties}} AS [[property]] WHERE [[property]].[[owner]] = {:owner} AND %[1]s AND (
-				[[property]].[[page_id]] = {:pageId} OR (
+				%[4]s OR (
 					%[2]s AND [[property]].[[data_source_id]] IN (%[3]s)
 				)
 			) AND `+only.sources("[[property]].[[data_source_id]]")+` AND /*after*/
 			ORDER BY [[property]].[[position]], [[property]].[[id]]
 			LIMIT {:limit}
 		`, trashed.sourceShownSQL("[[property]].[[data_source_id]]")+" AND "+databasePropertyNotTrashedSQL("[[property]].[[id]]"),
-			externalPage("[[property]]"), linkedDataSources),
+			externalPage("[[property]]", "[[data_source_id]]", ""), linkedDataSources, ownPage("[[property]]", "[[data_source_id]]", "")),
 			[]string{"[[property]].[[position]]", "[[property]].[[id]]"}, keys, nil); err != nil {
 			return graphReadResponse{}, err
 		}
 	}
 	if keys, read := window.from(graphWindowRows); read && withRows {
-		if err := window.readRows(keys, externalPage, linkedDataSources); err != nil {
+		if err := window.readRows(keys, held, externalPage("[[source]]", "[[id]]", ""), linkedDataSources); err != nil {
 			return graphReadResponse{}, err
 		}
 	}

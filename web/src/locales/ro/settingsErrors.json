@@ -10,6 +10,8 @@
   "unreachableCreatePage": "Pagina nu a putut fi creată: serverul nu poate fi contactat.",
   "unreachableSave": "Modificarea nu a putut fi salvată: serverul nu poate fi contactat.",
   "backend": {
+    "changedElsewhere": "Setările au fost schimbate între timp în altă parte, așa că modificarea nu s-a salvat. Verifică setările așa cum sunt acum și încearcă din nou.",
+    "changedElsewhereFirst": "Această setare a fost deja schimbată în altă parte între timp.",
     "groupNameTaken": "Un alt grup are deja acest nume.",
     "groupCompanyKept": "Acesta este un grup al companiei, gestionat de directorul companiei sau de un administrator al serverului. Nu poate fi modificat dintr-un spațiu de lucru.",
     "workspaceAdminRequired": "Este necesar accesul de administrator al spațiului de lucru.",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "URL-ul de conectare al furnizorului de identitate trebuie să înceapă cu https://.",
     "samlCertificateInvalid": "Certificatul de semnare trebuie să fie un singur certificat X.509 în format PEM, care începe cu -----BEGIN CERTIFICATE-----.",
     "samlEnforcementNeedsSso": "Activează SAML SSO înainte de a-l impune.",
+    "agentWayOutside": "Un agent a făcut conectarea în acest browser și a citit conținut din exterior în ultimele 24 de ore. Până trec aceste 24 de ore, de aici nu se poate trimite nimic în afară și nu se poate deschide nimic pentru mai multe persoane. Cere-i agentului să facă acest lucru, iar Leafen te va întreba mai întâi pe tine. Sau deconectează-te și conectează-te chiar tu.",
     "legalHoldKeeps": "O reținere legală protejează acest element, așa că nu poate fi șters. Îl poți șterge după ce reținerea este ridicată.",
     "memberDeactivated": "Acest cont este dezactivat în organizație, așa că nu poate fi adăugat. Un administrator al organizației trebuie să îl reactiveze mai întâi.",
     "samlLinkedWorkspaceInvalid": "Spațiul de lucru conectat trebuie să fie unul dintre spațiile de lucru ale organizației.",

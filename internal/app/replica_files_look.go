@@ -167,6 +167,12 @@ func (sync *replicaFileSync) deleted(ctx context.Context) (deleted, lost []strin
 		// A record that can't be asked, its service under maintenance, keeps
 		// the file.
 		mark, state := replicaFileMarkOf(path), states[path]
+		// An import's file goes once its import is done with it. The replica
+		// may not have heard of that yet, and keeps it for a while.
+		if importFilePath(path) && sync.missing[mark].IsZero() {
+			sync.missing[mark] = now
+			continue
+		}
 		if named, err := sync.named(ctx, path); named && err == nil && sync.back.proved(path, state.SHA256) {
 			delete(sync.missing, mark)
 			lost = append(lost, path)
@@ -216,7 +222,7 @@ func (sync *replicaFileSync) walkBetween(ctx context.Context, lacks func(replica
 	}
 	waiting := servicePathsWaiting(dataRoot)
 	sync.sent.begins()
-	return walkScheduledBackupFiles(ctx, dataRoot, func(_, key string, entry fs.DirEntry) error {
+	return walkScheduledBackupFiles(ctx, sync.app, dataRoot, func(_, key string, entry fs.DirEntry) error {
 		if between != nil {
 			between()
 		}

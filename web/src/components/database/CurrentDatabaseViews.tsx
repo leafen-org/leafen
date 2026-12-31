@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { FeedPostService, FeedPostViewers } from "@/lib/feedPostService";
 import { editorName } from "@/lib/peopleDirectory";
 import type { DbProperty, DbView, Page } from "@/lib/types";
+import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
 import { hasExplicitPageIcon, PageIconGlyph } from "../page/PageIcon";
 import { PropValue, type PropertyValueReadContext } from "./PropValue";
 import { databaseViewLabels } from "./databaseViewLabels";
@@ -19,6 +20,7 @@ import { viewDisplayName } from "./databaseViewShared";
 import { Plus } from "../icons";
 import type { Session } from "@/types";
 import { useRowDisplayTitle, useUntitledRowName } from "./untitledRowName";
+import { usePagesOpen } from "@/lib/publicPageLinks";
 
 export type CurrentDatabaseViewsReadSnapshot = {
   properties: readonly DbProperty[];
@@ -50,6 +52,8 @@ export function FeedView({
   posts?: {
     service: FeedPostService | null;
     readOnly: boolean;
+    /** Whether the reader may comment on the page the feed is on, and so on its posts, but for one closed to them more. */
+    takesComments: boolean;
     /** Where post views are recorded and read: the page holding the rows. */
     analytics?: { workspaceId: string; pageId: string };
     /** Who reads the feed, for a post's discussion. */
@@ -57,11 +61,12 @@ export function FeedView({
   };
 }) {
   const labels = databaseViewLabels();
-  const newPageLabel = useUntitledRowName();
+  const newPageLabel = useUntitledRowName(), pagesOpen = usePagesOpen();
   const rowTitle = useRowDisplayTitle();
   // "페이지 아이콘 표시", "작성자 표시" and "속성 줄바꿈".
   const showIcons = viewShowsPageIcons(view.config ?? {});
   const showAuthor = view.config?.feedShowAuthor !== false;
+  usePeopleDirectoryRevision(showAuthor); // Someone an import kept by name is named once asked for.
   const wrapProperties = view.config?.wrap === true;
   const [views, setViews] = useState<Record<string, FeedPostViewers>>({});
   const service = posts?.service ?? null;
@@ -111,14 +116,15 @@ export function FeedView({
             views={views[row.id]}
             analytics={analytics}
             onOpen={() => onOpenRow(row.id)}
-            onActions={rowMenu ? (trigger) => rowMenu.open(row.id, trigger) : undefined}
+            onActions={rowMenu && pagesOpen ? (trigger) => rowMenu.open(row.id, trigger) : undefined}
             service={posts?.service ?? null}
             session={posts?.session}
             readOnly={posts?.readOnly ?? true}
+            takesComments={posts?.takesComments ?? false}
             properties={visibleProperties.length > 0 ? (
               <div className={styles.feedItemProperties} data-wrap={wrapProperties ? "true" : undefined} data-feed-post-properties>
                 {visibleProperties.map((property) => (
-                  <CardValueTip key={property.id} name={property.name}>
+                  <CardValueTip key={property.id} property={property}>
                     <span className={styles.feedItemValue}>
                       <PropValue context={snapshot.propertyValueContext} row={row} prop={property} interactive={false} />
                     </span>

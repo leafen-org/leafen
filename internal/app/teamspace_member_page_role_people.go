@@ -41,7 +41,7 @@ type teamspaceRolePeopleRead struct {
 }
 
 // teamspaceRoleRankSQL ranks a member's own page role as pageShareRoleRank does.
-const teamspaceRoleRankSQL = `CASE [[permission]].[[page_role]] WHEN 'view' THEN 1 WHEN 'comment' THEN 2 WHEN 'edit' THEN 3 WHEN 'full_access' THEN 4 ELSE 0 END`
+var teamspaceRoleRankSQL = pageShareRoleRankSQL("[[permission]].[[page_role]]")
 
 // loadTeamspaceRolePeople reads, in the order they were added, a window of a
 // teamspace's members with a role of their own on its pages, choosing those

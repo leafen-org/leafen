@@ -51,6 +51,11 @@ export function usePeopleDatabaseName(workspaceId?: string, read?: string) {
   return shownName(stored ?? read, t("people"));
 }
 
+/** People's name as a list says it, by the title its record keeps (`title`): the reader's own word for it while that is the server's. */
+export function peopleNameAsRead(title: string) {
+  return title === PEOPLE_SERVER_NAME ? i18next.t("peopleProfiles:people") : title;
+}
+
 /** People's name now, of the workspace on screen, where no hook reads it. */
 export function peopleDatabaseNameNow() {
   return shownName(names.get(lastWorkspace), i18next.t("peopleProfiles:people"));

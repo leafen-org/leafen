@@ -33,6 +33,7 @@ func authorizeLinkedDatabaseReferencesKeepingGone(
 	aside := goneDatabaseLinksAside{held: map[string][]databaseContainerLinkedMember{}}
 	links := newGoneDatabaseLinks(app, current.Workspace.WorkspaceID)
 	targets, kept := map[string]graphEntityReference{}, keptDatabaseLinks{}
+	access := newRelationTargetPageAccess(app, principalID, current, pageID)
 	for _, operation := range *operations {
 		var err error
 		switch {
@@ -40,7 +41,7 @@ func authorizeLinkedDatabaseReferencesKeepingGone(
 			operation.Block.Type == graphBlockTypeInlineDatabase:
 			err = aside.database(links, kept, pageID, operation.Block, returning[operation.Block.ID])
 		case operation.Kind == graphOperationKindUpsertProperty && operation.Property != nil:
-			err = keepGoneRelationTarget(links, current.Workspace.OwnerID, pageID, operation.Property, targets)
+			err = keepRelationTarget(links, access, operation.Property, targets)
 		}
 		if err != nil {
 			return nil, nil, aside, err
@@ -179,10 +180,12 @@ func (aside goneDatabaseLinksAside) restore(operations []graphOperation) []graph
 	return append(operations, aside.views...)
 }
 
-// keepGoneRelationTarget admits the target out of sight a relation keeps as
-// it was: one its writer neither chose nor sees.
-func keepGoneRelationTarget(
-	links *goneDatabaseLinks, owner, pageID string, property *graphProperty, targets map[string]graphEntityReference,
+// keepRelationTarget admits the target a relation keeps as it was where its
+// writer neither chose nor sees it: one out of sight, and one on a page that
+// doesn't open to them, whose relation is theirs to call, place and limit as
+// any property here. The other side of its pair is not (refuseClosedPairChange).
+func keepRelationTarget(
+	links *goneDatabaseLinks, access *relationTargetPageAccess, property *graphProperty, targets map[string]graphEntityReference,
 ) error {
 	target := graphRelationTarget(property.Type, property.Config)
 	if target == "" {
@@ -195,11 +198,11 @@ func keepGoneRelationTarget(
 	if err := links.app.DB().NewQuery(`
 		SELECT [[type]], [[config]] FROM {{leafen_database_properties}}
 		WHERE [[id]] = {:id} AND [[page_id]] = {:pageId} AND [[data_source_id]] = {:dataSourceId} LIMIT 1
-	`).Bind(dbx.Params{"id": property.ID, "pageId": pageID, "dataSourceId": property.DataSourceID}).All(&stored); err != nil ||
+	`).Bind(dbx.Params{"id": property.ID, "pageId": access.pageID, "dataSourceId": property.DataSourceID}).All(&stored); err != nil ||
 		len(stored) == 0 || graphRelationTarget(stored[0].Type, json.RawMessage(stored[0].Config)) != target {
 		return err
 	}
-	if err := links.load([]string{target}); err != nil || !links.gone(target) {
+	if err := links.load([]string{target}); err != nil {
 		return err
 	}
 	// In its 30 days it is on its page still; gone for good, on none.
@@ -208,9 +211,14 @@ func keepGoneRelationTarget(
 		Bind(dbx.Params{"id": target}).Column(&pages); err != nil {
 		return err
 	}
-	reference := graphEntityReference{ID: target, Owner: owner}
+	reference := graphEntityReference{ID: target, Owner: access.current.Workspace.OwnerID}
 	if len(pages) > 0 {
 		reference.PageID = pages[0]
+	}
+	if !links.gone(target) {
+		if len(pages) == 0 || access.readable(reference.PageID) || access.failed != nil {
+			return access.failed
+		}
 	}
 	targets[target] = reference
 	return nil

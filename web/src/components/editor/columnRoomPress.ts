@@ -4,6 +4,7 @@ import { afterSoftKeyboard } from "@/lib/softKeyboard";
 import { editorBlockChildren } from "./editorBlockIndex";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { focusEditable, focusEditableNextFrame, holdTypingForCaret } from "./focus";
+import { heldBehindRow } from "./innerBlockWindows";
 import styles from "./editorStyles.generated.module.css";
 
 /**
@@ -103,12 +104,12 @@ export function pressColumnRoom(adapter: NativeEditorGraphAdapter, { column, top
  * blocks drawn under it — an open toggle, a quote, a list item, a to-do or a
  * line with lines nested in it — the last block inside it, as far in as they
  * go: the room under the column is drawn as theirs, so the new line goes on
- * in them, not out at the column's own level. A callout's box and a closed
- * toggle keep the line after them.
+ * in them, not out at the column's own level. A callout's box, a closed
+ * toggle and a block whose lines stand behind a row keep the line after them.
  */
 function columnEnd(adapter: NativeEditorGraphAdapter, column: string) {
   let last = editorBlockChildren(adapter.graph, column).at(-1);
-  while (last && endsInside(last)) {
+  while (last && endsInside(last) && !heldBehindRow(last.id)) {
     const inner: GraphBlock | undefined = editorBlockChildren(adapter.graph, last.id).at(-1);
     if (!inner) break;
     last = inner;

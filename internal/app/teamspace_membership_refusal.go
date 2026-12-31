@@ -24,6 +24,8 @@ const (
 	teamspaceJoinRequestWaitsMessage = "This teamspace takes members by request, and yours waits for one of its owners."
 	teamspacePrivateMembersMessage   = "This teamspace is private: it takes only the members added to it."
 	teamspaceJoinLinkMessage         = "This invite link no longer lets anyone in: ask one of the teamspace's owners for a new one."
+	teamspaceLinkAsksReason          = "you were taken out of this teamspace after this invite link was made, so it lets you ask to join, not in: action request with the same inviteToken asks its owners"
+	teamspaceRequestWaitsReason      = "a request of yours to join it waits for its owners already"
 	teamspaceRequestJoinMessage      = "You can join this teamspace without asking: join it."
 	teamspaceLeaveGroupMessage       = "You're in this teamspace through %s, so you can't leave it yourself while the group is in it: ask one of its owners."
 	teamspaceDefaultMemberMessage    = "Everyone in the workspace is in its default teamspace, so no one is taken out of it."
@@ -82,7 +84,7 @@ func teamspaceMembershipRefusal(
 	case teamspaceActionRequest:
 		switch {
 		case decision.RequestPending:
-			return teamspaceStateChanged("a request of yours to join it waits for its owners already"), nil
+			return teamspaceStateChanged(teamspaceRequestWaitsReason), nil
 		case decision.CanJoin:
 			return teamspaceDenied(teamspaceRequestJoinMessage), nil
 		case teamspace.Access == teamspaceAccessPrivate:

@@ -72,7 +72,7 @@ func registerMCPNotionTrashTools(server *mcp.Server, app core.App) {
 	})
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-restore-pages", Title: "Restore Leafen pages from the trash",
-		Description: "Bring pages or databases back from the trash to where they were, as the trash's restore does. A database's rows are pages and come back here. One already out of the trash is answered and left as it is. A page whose parent is in the trash comes back with its parent: restore the parent. GET /workspaces/{workspaceId}/trash lists what the trash holds, by the IDs this takes.",
+		Description: "Bring pages or databases back from the trash to the parent they were under, as the trash's restore does; a page comes back last under it, after its siblings, whatever its place was. A database's rows are pages and come back here. One already out of the trash is answered and left as it is. A page whose parent is in the trash comes back with its parent: restore the parent. GET /workspaces/{workspaceId}/trash lists what the trash holds, by the IDs this takes.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPRestorePagesInput) (*mcp.CallToolResult, notionMCPTrashOutput, error) {
 		return restoreMCPNotionItems(ctx, app, input.PageIDs)

@@ -3,11 +3,20 @@
     "label": "પેજમાં શોધો"
   },
   "input": {
-    "placeholder": "શોધો અથવા બદલો…"
+    "placeholder": "શોધો અથવા બદલો…",
+    "replacement": "આનાથી બદલો…"
   },
   "actions": {
     "previous": "અગાઉનો મેળ",
     "next": "આગળનો મેળ",
+    "replace": "બદલો",
+    "replaceOne": "બદલો",
+    "replaceAll": "બધું બદલો",
     "close": "શોધ બંધ કરો"
-  }
+  },
+  "replaced_one": "{{count}} મેળ બદલ્યો.",
+  "replaced_other": "{{count}} મેળ બદલ્યા.",
+  "replacedLeft_one": "{{count}} જે અહીં બદલી શકાતો નથી, જેમ કે શીર્ષકમાં અથવા ડેટાબેઝમાં, એ જેમ છે તેમ રહે છે.",
+  "replacedLeft_other": "{{count}} જે અહીં બદલી શકાતા નથી, જેમ કે શીર્ષકમાં અથવા ડેટાબેઝમાં, એ જેમ છે તેમ રહે છે.",
+  "replaceNone": "અહીં કંઈ બદલી શકાય તેમ નથી."
 }

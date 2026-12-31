@@ -12,8 +12,9 @@ import { ownWords } from "@/lib/textDirection";
  * (WorkspaceGroupNameMarks, in the members' tag shape) — that opens the group's
  * window, as the computer's row does.
  */
-export function WorkspaceGroupPhoneList({ groups, onOpen }: {
+export function WorkspaceGroupPhoneList({ groups, readerId, onOpen }: {
   groups: readonly WorkspacePermissionGroup[];
+  readerId: string;
   onOpen(groupId: string): void;
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");
@@ -26,7 +27,7 @@ export function WorkspaceGroupPhoneList({ groups, onOpen }: {
             <span className={styles.text}>
               <span className={styles.nameLine}>
                 <strong className={styles.name} {...ownWords()}>{group.name}</strong>
-                <WorkspaceGroupNameMarks group={group} phone />
+                <WorkspaceGroupNameMarks group={group} readerId={readerId} phone />
               </span>
               <span className={styles.sub}>
                 {t("groupMemberCount", { count: group.memberCount })} · {t("memberTeamspaceCount", { count: group.teamspaceCount ?? 0 })}

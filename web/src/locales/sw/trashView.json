@@ -18,11 +18,12 @@
     "legalHoldError": "Zuio la kisheria linaloendelea linalinda ukurasa huu, kwa hivyo hauwezi kufutwa. Utaweza kufutwa zuio hilo likiondolewa.",
     "legalHoldErrorDatabase": "Zuio la kisheria linaloendelea linalinda hifadhidata hii, kwa hivyo haiwezi kufutwa. Itaweza kufutwa zuio hilo likiondolewa.",
     "deletePage": "Futa ukurasa huu kabisa?",
+    "deletePageDetail": "Utahifadhiwa kwa siku 30, kisha hautaweza kurejeshwa tena kamwe. Hadi wakati huo, faili zake bado huchukua nafasi ya hifadhi. Unaweza kuurejesha au kuufuta papo hapo katika Mipangilio → Usalama → Uhifadhi wa data.",
     "restoreToPrivate": "Rejesha ukurasa huu?",
     "restoreToPrivateDetail": "Ukurasa wake mzazi ulifutwa, kwa hivyo ukurasa huu utaenda kwenye kurasa zako za faragha na ruhusa zake za zamani zitaondolewa."
   },
   "toast": {
-    "deletedForever": "Imefutwa kabisa",
+    "deletedForever": "Ukurasa umefutwa kabisa. Utahifadhiwa kwa siku 30, kisha hautaweza kurejeshwa tena kamwe.",
     "couldntDelete": "Imeshindwa kufuta ukurasa",
     "couldntRestore": "Imeshindwa kurejesha ukurasa",
     "deletingAlready": "Ukurasa huu tayari unafutwa kabisa. Utaondoka kwenye Tupio kazi hiyo ikikamilika.",
@@ -71,5 +72,6 @@
     "removeChoice": "Ondoa {{name}}"
   },
   "deleteForeverNotAllowed": "Kufuta ukurasa huu kabisa kunahitaji ruhusa ambayo huna.",
-  "restoreNotAllowed": "Kurejesha ukurasa huu kunahitaji ruhusa ya kuhariri. Mwombe mtu anayeweza kuuhariri akuurejeshee."
+  "restoreNotAllowed": "Kurejesha ukurasa huu kunahitaji ruhusa ya kuhariri. Mwombe mtu anayeweza kuuhariri akuurejeshee.",
+  "restorePlaceNotAllowed": "Kurejesha ukurasa huu kunahitaji ruhusa ya kuhariri nafasi yake ya timu. Mwombe mtu anayeweza kuhariri nafasi hiyo ya timu aurejeshe."
 }

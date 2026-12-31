@@ -9,6 +9,7 @@ import { startCreatedDatabasePage, startRootDatabaseHere, recoverFailedDatabaseC
 import { startChosenDatabaseHere } from "@/lib/databaseStartKept";
 import { closeAddPageWindow, openAddPageWindow } from "@/components/sidebar/addPageWindowStore";
 import { makesPrivatePages } from "@/lib/privatePlaces";
+import { refusedAsMoved } from "@/lib/movedWorkspace";
 import { dropHeldTyping, holdTypingForNewPage, requestPageTitleFocus } from "@/lib/pageTitleFocus";
 import { authenticatedProductErrorMessage } from "@/lib/authenticatedProductErrors";
 import { answerWaitMs } from "@/lib/serverAnswers";
@@ -94,6 +95,7 @@ export function useRootPageCreation({ session, selectedWorkspace, setCreatingPag
       requestWorkspaceCreate();
       return null;
     }
+    if (refusedAsMoved(selectedWorkspace.id)) return null;
     // A guest adds nothing to the workspace outside the pages shared with
     // them, but one waiting to be a member makes private pages meanwhile.
     if (selectedWorkspace.guest && (teamspaceId || !makesPrivatePages(selectedWorkspace))) return null;

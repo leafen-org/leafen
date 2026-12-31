@@ -21,13 +21,26 @@ import (
 
 const workspaceMoveAccessReadBatch = 1000
 
-// sendAccessTo writes and sends who could open what, and gives what the
+// sendAccessTo writes and sends who could open what, what is kept of the
+// carried people's imports (workspace_move_imports.go), what the workspace's
+// things are named by (workspace_move_identities.go) and what each person
+// set for themselves (workspace_move_own_settings.go), and gives what the
 // move's last request names of it: the file's digest, or, to a server that
 // takes no such file, the lists themselves.
-func (out *workspaceMoveOut) sendAccessTo(ctx context.Context, code serverMoveCode, origin, workspaceID, bundlePath string) (*workspaceMoveAccess, error) {
+func (out *workspaceMoveOut) sendAccessTo(ctx context.Context, code serverMoveCode, origin, workspaceID, bundlePath string,
+	carried []string) (*workspaceMoveAccess, error) {
 	written := bundlePath + ".access.ndjson"
 	defer os.Remove(written)
 	sum, size, err := writeWorkspaceMoveAccessFile(written, func(write func(workspaceMoveAccessLine) error) error {
+		if err := writeWorkspaceMoveImports(out.app, workspaceID, carried, write); err != nil {
+			return err
+		}
+		if err := writeWorkspaceMoveIdentities(out.app, workspaceID, write); err != nil {
+			return err
+		}
+		if err := writeWorkspaceMoveOwnSettings(out.app, workspaceID, write); err != nil {
+			return err
+		}
 		return writeWorkspaceMoveAccessLines(out.app, workspaceID, write)
 	})
 	if err != nil {
@@ -159,7 +172,7 @@ func writeWorkspaceMoveAccessLines(app core.App, workspaceID string, write func(
 		}
 	}
 	if err := eachWorkspaceMoveAccessWindow(app, `
-		SELECT p.[[id]] AS key, p.[[page_id]] AS page_id, p.[[principal_type]] AS principal_type, p.[[principal_id]] AS principal_id, p.[[role]] AS role
+		SELECT p.[[id]] AS key, p.[[page_id]] AS page_id, p.[[principal_type]] AS principal_type, p.[[principal_id]] AS principal_id, p.[[role]] AS role, p.[[makes_pages]] AS makes_pages
 		FROM {{leafen_page_permissions}} p JOIN {{leafen_pages}} g ON g.[[id]] = p.[[page_id]]
 		WHERE p.[[workspace_id]] = {:workspace} AND g.[[workspace]] = {:workspace}
 			AND p.[[principal_type]] IN ('user','email','group','workspace') AND p.[[rule_id]] = '' AND p.[[id]] > {:after}
@@ -169,6 +182,9 @@ func writeWorkspaceMoveAccessLines(app core.App, workspaceID string, write func(
 		return err
 	}
 	if err := writeWorkspaceMoveRules(app, workspaceID, write); err != nil {
+		return err
+	}
+	if err := writeWorkspaceMoveRequests(app, workspaceID, write); err != nil {
 		return err
 	}
 	public := workspaceMoveAccess{}
@@ -182,6 +198,11 @@ func writeWorkspaceMoveAccessLines(app core.App, workspaceID string, write func(
 	}
 	for index := range public.Sites {
 		if err := write(workspaceMoveAccessLine{Site: &public.Sites[index]}); err != nil {
+			return err
+		}
+	}
+	for index := range public.Forms {
+		if err := write(workspaceMoveAccessLine{Form: &public.Forms[index]}); err != nil {
 			return err
 		}
 	}

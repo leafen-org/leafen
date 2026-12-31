@@ -1,12 +1,13 @@
 package app
 
 import (
-	"fmt"
 	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/datewords"
 )
 
 // Every MCP answer that names a page, a database page or a database by its
@@ -179,7 +180,7 @@ func mcpDateMentionWords(span graphTextSpan, language string, now time.Time) str
 		if !named || !moment.timed {
 			return words
 		}
-		return words + " (" + mcpClockOffset(moment.at) + ")"
+		return words + " (" + datewords.Offset(moment.at) + ")"
 	}
 	words := end(from)
 	switch {
@@ -190,23 +191,6 @@ func mcpDateMentionWords(span graphTextSpan, language string, now time.Time) str
 		words += " → " + end(*to)
 	}
 	return words
-}
-
-// mcpClockOffset is a time's offset as a title's date names it: "GMT+9".
-func mcpClockOffset(at time.Time) string {
-	_, offset := at.Zone()
-	zone := "GMT"
-	if offset != 0 {
-		sign := "+"
-		if offset < 0 {
-			sign, offset = "-", -offset
-		}
-		zone += sign + fmt.Sprint(offset/3600)
-		if minutes := offset % 3600 / 60; minutes != 0 {
-			zone += fmt.Sprintf(":%02d", minutes)
-		}
-	}
-	return zone
 }
 
 // mcpDateWrittenOffAt is whether a date mention's time was written with an
@@ -271,7 +255,7 @@ func mcpSpansAsShown(app core.App, authority mcpAuthority, workspaceID string, s
 		name := ""
 		switch span.Mention {
 		case "date":
-			name = mcpDateMentionShown(span, language)
+			name = mcpDateMentionShown(span, personLanguageCode(app, authority.PrincipalID, nil))
 		case "page", "database":
 			switch {
 			case mcpTitleMentionShowsNothing(span):
@@ -279,7 +263,7 @@ func mcpSpansAsShown(app core.App, authority mcpAuthority, workspaceID string, s
 			case mcpTitleMentionMissing(app, span):
 				name = missingMentionLabel(language)
 			case searchMentionClosed(closed, span.Mention, span.PageID, span.DatabaseID):
-				name = searchMentionWords(closed, span.Mention, span.PageID, span.DatabaseID, span.Text)
+				name = searchMentionWords(closed, span)
 			case span.Mention == "page":
 				if name = mentions.PageTitle(span.PageID); name == "" {
 					name = notionUntitledPageMentionTitle

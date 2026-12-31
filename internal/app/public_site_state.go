@@ -102,6 +102,9 @@ func unpublishPublicMutationSite(
 	if state.SiteID == "" {
 		return publicMutationRefused("the page has no published site to unpublish")
 	}
+	if err := keepTakeLinksWithSites(app); err != nil {
+		return err
+	}
 	params := dbx.Params{
 		"id": state.SiteID, "workspaceId": state.WorkspaceID, "pageId": state.PageID,
 		"updatedAt": now.Format(time.RFC3339Nano),

@@ -140,7 +140,7 @@ func resolveNativeBodyIDAliases(event *core.RequestEvent) {
 		return
 	}
 	if request.Body == nil || request.Body == http.NoBody || request.ContentLength == 0 {
-		nativeEmptyBodyMadeMutationID(request)
+		nativeEmptyBodyMadeMutationID(event)
 		return
 	}
 	if media, _, err := mime.ParseMediaType(request.Header.Get("Content-Type")); err != nil || media != "application/json" {
@@ -150,7 +150,7 @@ func resolveNativeBodyIDAliases(event *core.RequestEvent) {
 	scan := nativeBodyAliasScanner{
 		resolve:    func(name, value string) string { return nativeAliasFieldIDKept(event, name, value) },
 		nested:     func(name, value string) string { return nativeNestedAliasFieldIDKept(event, nestedSeen, name, value) },
-		mutationID: nativeBodyMadeMutationID(request),
+		mutationID: nativeBodyMadeMutationID(event),
 	}
 	if request.ContentLength < 0 || request.ContentLength > nativeBodyIDAliasReadAtOnceBytes {
 		reader := &nativeBodyAliasReader{scan: scan}

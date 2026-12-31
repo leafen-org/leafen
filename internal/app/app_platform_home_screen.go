@@ -231,7 +231,7 @@ func appNameLooksLike(app core.App, manifest appManifest, trust string) string {
 	}
 	for _, name := range manifest.Name {
 		folded := nameShape(name)
-		if strings.Contains(folded, leafenShape) || strings.Contains(folded, leafenKoreanShape) {
+		if readsAsLeafen(name) {
 			return "Leafen"
 		}
 		for _, other := range leafens {

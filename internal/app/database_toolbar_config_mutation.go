@@ -38,6 +38,8 @@ type databaseToolbarMutationState struct {
 	// CopiesTemplate says a new template takes what another of the database
 	// keeps, whose files its maker gives nothing of.
 	CopiesTemplate bool
+	// ValuesFrom is who gives a template its values (database_template_value_fit.go).
+	ValuesFrom databaseTemplateValueGiver
 }
 
 // mutateDatabaseToolbarConfig changes a data source's settings; sub-items
@@ -69,6 +71,11 @@ func mutateDatabaseToolbarConfigWith(event *core.RequestEvent, ygo *pocketBaseYg
 	if err := refuseTemplateButtonSlackSteps(event.Request, event.App, input); err != nil {
 		return writeDatabaseToolbarConfigError(event, err)
 	}
+	if event.Get(userKeyAuthorityKey) != nil {
+		if err := refuseTemplateButtonEmailSteps(event.App, input); err != nil {
+			return writeDatabaseToolbarConfigError(event, err)
+		}
+	}
 	// Dependencies off with their pair kept and turned on by this change get
 	// a new pair; whether they were is read before the change.
 	keptDependencies, keptErr := databaseDependencyPairKept(event.App, pageID, dataSourceID)
@@ -90,7 +97,11 @@ func mutateDatabaseToolbarConfigWith(event *core.RequestEvent, ygo *pocketBaseYg
 	} else if conversion != nil {
 		mutationErr = databaseToolbarRefused("madeProperties can't be made on this server")
 	} else {
-		response, mutationErr = applyDatabaseToolbarConfigMutationContext(ctx, event.App, user.Id, pageID, dataSourceID, input)
+		from := databaseTemplateValuesOfScreen
+		if event.Get(userKeyAuthorityKey) != nil {
+			from = databaseTemplateValuesOfKey
+		}
+		response, mutationErr = applyDatabaseToolbarConfigMutationContext(ctx, event.App, user.Id, pageID, dataSourceID, input, from)
 	}
 	if mutationErr != nil {
 		return writeDatabaseToolbarConfigError(event, mutationErr)
@@ -163,7 +174,8 @@ func applyDatabaseToolbarConfigMutation(
 	principalID, pageID, dataSourceID string,
 	input databaseToolbarConfigMutationInput,
 ) (databaseToolbarConfigMutationResponse, error) {
-	return applyDatabaseToolbarConfigMutationContext(context.Background(), app, principalID, pageID, dataSourceID, input)
+	return applyDatabaseToolbarConfigMutationContext(
+		context.Background(), app, principalID, pageID, dataSourceID, input, databaseTemplateValuesOfServer)
 }
 
 // applyDatabaseToolbarConfigMutationContext is that change made by a request,
@@ -173,6 +185,7 @@ func applyDatabaseToolbarConfigMutationContext(
 	app core.App,
 	principalID, pageID, dataSourceID string,
 	input databaseToolbarConfigMutationInput,
+	from databaseTemplateValueGiver,
 ) (databaseToolbarConfigMutationResponse, error) {
 	response := databaseToolbarConfigMutationResponse{}
 	requestHash, err := databaseToolbarMutationHash(input)
@@ -209,7 +222,7 @@ func applyDatabaseToolbarConfigMutationContext(
 		// workspace since the settings were read doesn't refuse a change, and
 		// a change made meanwhile to the same setting does. The workspace
 		// revision the request names is not compared.
-		state := databaseToolbarMutationState{ActorID: principalID}
+		state := databaseToolbarMutationState{ActorID: principalID, ValuesFrom: from}
 		for index, operation := range input.Operations {
 			if err := applyDatabaseToolbarOperation(txApp, authority, operation, &state); err != nil {
 				return refusalAt(err, fmt.Sprintf("operations[%d].", index))

@@ -50,7 +50,7 @@ func sharePageLink(ctx context.Context, app core.App, share servicelinks.Share) 
 	} else if refusal != nil {
 		return shared, *refusal
 	}
-	standing, err := pageLinkShareStanding(ctx, app, thing, share.People, accessRequestRoleFromName(role))
+	standing, err := pageLinkShareStanding(ctx, app, thing, share.People, pageAccessRoleFromTeamspaceRole(role))
 	if err != nil {
 		return shared, err
 	}

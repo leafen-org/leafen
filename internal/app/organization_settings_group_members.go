@@ -215,7 +215,7 @@ func readOrganizationSettingsGroup(app core.App, organizationID, groupID string)
 			SELECT [[id]], [[name]], 'manual' AS [[managed_by]], [[created_at]], [[updated_at]]
 			FROM {{leafen_organization_groups}} WHERE [[organization_id]]={:organizationId} AND [[id]]={:groupId}
 			UNION ALL
-			SELECT [[company]].[[id]], [[company]].[[display_name]] AS [[name]], 'scim' AS [[managed_by]],
+			SELECT [[company]].[[id]], ` + companyGroupCalledInOrganizationSQL("[[company]]", "{:organizationId}") + ` AS [[name]], 'scim' AS [[managed_by]],
 				[[company]].[[created_at]], [[company]].[[updated_at]]
 			FROM {{leafen_company_groups}} [[company]]
 			WHERE [[company]].[[id]]={:groupId} AND [[company]].[[deleted_at]]=0

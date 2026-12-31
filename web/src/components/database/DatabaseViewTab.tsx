@@ -30,7 +30,7 @@ export function useSprintTabName() {
 
 export function NativeDatabaseViewTab({ view, source, state, panelId, active, display, movable, menuOpen, onOpenMenu, register }: {
   view: GraphView;
-  /** The source it shows, which its tip names over it. */
+  /** The source it shows, which its tip names over it (viewTabSource). */
   source: NamedViewSource | null;
   state: TabListState<GraphView>; panelId: string; active: boolean; display: ViewTabDisplay; movable: boolean;
   menuOpen: boolean;

@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -103,7 +102,7 @@ func executeInteractiveAutomationButton(event *core.RequestEvent, ygo *pocketBas
 	// Rows of other pages' databases, after this page's change; a retry of
 	// the phase writes them again, which each page records once.
 	if run.progress != nil && !run.input.Cancel {
-		if err := applyInteractiveAutomationOtherPages(ygo, user.Id, run.progress.OtherPages, false); err != nil {
+		if err := applyInteractiveAutomationOtherPages(event.Request.Context(), ygo, user.Id, run.progress.OtherPages, false, run.noteWrittenAgain); err != nil {
 			var graphError *graphRequestError
 			if errors.As(err, &graphError) {
 				return writeGraphError(event, err, "automation", errorCodeInteractiveAutomationUnavailable, "Couldn't run the action.")
@@ -118,25 +117,27 @@ func executeInteractiveAutomationButton(event *core.RequestEvent, ygo *pocketBas
 			}
 		}
 	}
-	if run.progress != nil && run.input.Undo && !run.replayed {
-		if err := trashInteractiveAutomationUndoRows(event.Request.Context(), ygo, user.Id, input.ExecutionID, run.progress); err != nil {
+	if run.progress != nil && run.input.turns() {
+		if err := moveInteractiveAutomationTurnRows(event.Request.Context(), ygo, user.Id, input.ExecutionID, run.progress); err != nil {
 			return interactiveAutomationError(event, err, "execute")
 		}
 	}
 	if runner, ok := event.App.Store().Get(durableJobRunnerStoreKey).(*durableJobRunner); ok && (run.delivered || run.queued) {
 		runner.notify()
-		failed, err := interactiveAutomationFailedWebhook(event.Request.Context(), event.App, run.deliveryIDs, run.planned)
+		unsent, err := interactiveAutomationUnsent(event.Request.Context(), event.App, run.deliveryIDs, run.planned, run.plannedFrom)
 		if err != nil {
 			return interactiveAutomationError(event, err, "execute")
 		}
-		if failed != "" {
-			run.response.Failed = true
-			run.response.Outcomes = interactiveAutomationOutcomesBefore(run.response.Outcomes, run.outcomeActions, run.planned, failed)
-			// The run stops at the webhook that ended this turn: no step after it runs, no
-			// confirmation after it asks, and a repeat of this request answers the same.
-			run.progress.Done = true
-			run.response.Pending, run.response.ContinuationToken, run.response.Confirmation = false, "", nil
-			run.status = http.StatusCreated
+		if len(unsent) > 0 {
+			run.response.Failed, run.response.Unsent = true, unsent
+			// The run stops at the webhook that ended this turn: no step after it runs and no
+			// confirmation after it asks. A repeat of this request answers the same.
+			if failed := interactiveAutomationFailedWebhook(unsent); failed != "" {
+				run.response.Outcomes = interactiveAutomationOutcomesBefore(run.response.Outcomes, run.outcomeActions, run.planned, failed)
+				run.progress.Done = true
+				run.response.Pending, run.response.ContinuationToken, run.response.Confirmation = false, "", nil
+				run.status = http.StatusCreated
+			}
 			if err := saveInteractiveAutomationResult(event.App, run.stored, true, run.response, run.progress); err != nil {
 				return interactiveAutomationError(event, err, "execute")
 			}
@@ -152,10 +153,14 @@ func executeInteractiveAutomationButton(event *core.RequestEvent, ygo *pocketBas
 func applyInteractiveAutomationButtonPhase(event *core.RequestEvent, ygo *pocketBaseYgoPersistence, user *core.Record,
 	locator interactiveAutomationSourceLocator, input interactiveAutomationExecuteInput, ahead *databaseClosureAhead,
 ) (*interactiveAutomationButtonRun, error) {
+	turn, err := interactiveAutomationTurnsTaken(event.App, user.Id, input)
+	if err != nil {
+		return nil, err
+	}
 	run := &interactiveAutomationButtonRun{event: event, user: user, locator: locator, input: input, status: http.StatusCreated}
 	starts := map[string]struct{}{}
 	copies := map[string]string{}
-	hooks := contentGraphMutationHooks{EnforcePageLock: true, PersonChange: true, ExplicitStartBlockIDs: starts, TextSourceCopies: copies}
+	hooks := contentGraphMutationHooks{PersonChange: true, ExplicitStartBlockIDs: starts, TextSourceCopies: copies}
 	hooks.Authorize = func(app core.App) (pageAuthorization, error) {
 		stored, found, err := loadInteractiveAutomationExecution(app, user.Id, input.ExecutionID)
 		if err != nil {
@@ -167,7 +172,14 @@ func applyInteractiveAutomationButtonPhase(event *core.RequestEvent, ygo *pocket
 			previous.Progress != nil && previous.Progress.PendingCopyJob != "" {
 			return authorizePageBodyWithOwnedCopy(app, user.Id, locator.PageID, permissionWorkspaceWrite, previous.Progress.PendingCopyJob)
 		}
-		return authorizePageBody(app, user.Id, locator.PageID, permissionWorkspaceWrite)
+		return authorizeInteractiveAutomationPress(app, user.Id, locator)
+	}
+	hooks.AuthorizeInput = func(app core.App, auth pageAuthorization, graphInput graphMutationInput) (pageAuthorization, error) {
+		writer, err := authorizeInteractiveAutomationWrite(app, user.Id, locator, auth, graphInput)
+		if input.turns() {
+			err = interactiveAutomationTurnRefusal(err)
+		}
+		return writer, err
 	}
 	hooks.PrepareInput = func(app core.App, auth pageAuthorization, doc *crdt.Doc, graphInput graphMutationInput) (graphMutationInput, error) {
 		closing := ahead.opening()
@@ -190,7 +202,7 @@ func applyInteractiveAutomationButtonPhase(event *core.RequestEvent, ygo *pocket
 		return prepared, nil
 	}
 	hooks.ResolveRequestHash = func(core.App, pageAuthorization, *crdt.Doc) (string, error) {
-		return automationDigest(user.Id, input.ExecutionID, input.ConfirmationToken, input.ContinuationToken, fmt.Sprint(input.Undo), run.documentHash), nil
+		return automationDigest(user.Id, input.ExecutionID, input.ConfirmationToken, input.ContinuationToken, fmt.Sprint(input.Undo, input.Redo, turn), run.documentHash), nil
 	}
 	hooks.Prepare = func(app core.App, auth pageAuthorization, doc *crdt.Doc) (contentGraphMutationPreparation, error) {
 		if run.replayed {
@@ -213,8 +225,13 @@ func applyInteractiveAutomationButtonPhase(event *core.RequestEvent, ygo *pocket
 	// and every page linking the database read their 51 windows again, some
 	// 7 seconds on a NAS-class server (2026-11-25).
 	hooks.StepsKeepGraph = true
-	_, err := ygo.applyContentGraphMutationContext(withDatabaseClosureAhead(context.Background(), ahead), user.Id, locator.PageID,
-		graphMutationInput{MutationID: interactiveAutomationPhaseID(user.Id, input.ExecutionID, input.ConfirmationToken+input.ContinuationToken, input.Undo)}, hooks)
+	// By the request's context, which says whose key pressed it: what the run changes names its connection, and what it
+	// sends outside waits for its person where that read what came from there (outside_goings.go).
+	_, err = ygo.applyContentGraphMutationContext(withDatabaseClosureAhead(event.Request.Context(), ahead), user.Id, locator.PageID,
+		graphMutationInput{MutationID: interactiveAutomationPhaseID(user.Id, input.ExecutionID, input.phaseToken(turn), input.Undo)}, hooks)
+	if err != nil {
+		run.guestMails.giveBack()
+	}
 	return run, err
 }
 
@@ -271,9 +288,15 @@ func interactiveAutomationError(event *core.RequestEvent, err error, stage strin
 	case isPermissionDenied(err):
 		status, code, message = http.StatusNotFound,
 			errorCodeInteractiveAutomationNotFound, automationNotFoundWords
+	case errors.Is(err, errInteractiveAutomationNotAllowed):
+		status, code, message = http.StatusForbidden,
+			errorCodeInteractiveAutomationNotAllowed, interactiveAutomationRefusalMessage("This button isn't yours to run.", err)
 	case errors.Is(err, errInteractiveAutomationInvalid):
 		status, code, message = http.StatusBadRequest,
 			errorCodeInteractiveAutomationInvalid, interactiveAutomationRefusalMessage("Check what to run.", err)
+		if errors.Is(err, errAutomationRuleAgain) {
+			code = errorCodeInteractiveAutomationChooseAgain
+		}
 	case errors.Is(err, errInteractiveAutomationNotFound):
 		status, code, message = http.StatusNotFound,
 			errorCodeInteractiveAutomationNotFound, interactiveAutomationRefusalMessage(automationNotFoundWords, err)
@@ -283,6 +306,8 @@ func interactiveAutomationError(event *core.RequestEvent, err error, stage strin
 	case errors.Is(err, errInteractiveAutomationPropertyHidden):
 		status, code, message = http.StatusForbidden,
 			errorCodeInteractiveAutomationPropertyHidden, interactiveAutomationRefusalMessage("This action didn't run.", err)
+	case errors.Is(err, errHeldStepShut):
+		status, code, message = http.StatusConflict, errorCodeHeldShut, interactiveAutomationRefusalMessage("This button is still off.", err)
 	case errors.Is(err, errInteractiveAutomationConflict):
 		status, code, message = http.StatusConflict,
 			errorCodeInteractiveAutomationConflict, interactiveAutomationConflictMessage(err)

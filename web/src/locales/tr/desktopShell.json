@@ -126,6 +126,7 @@
   },
   "page": {
     "leaveAsk": "Bu sayfadan ayrılmak istediğinizden emin misiniz?",
+    "leaveUnsaved": "Yaptığınız değişiklikler kaydedilmeyebilir.",
     "leave": "Sayfadan Ayrıl",
     "stay": "Sayfada Kal",
     "useCamera": "{{site}} sitesinin kameranızı kullanmasına izin verilsin mi?",

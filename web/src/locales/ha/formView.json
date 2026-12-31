@@ -187,6 +187,10 @@
   "heldFormTitle": "Wannan fom ba zai iya karɓar amsoshi yanzu ba.",
   "heldFormBody": "Zai buɗe da kansa da zarar an gama wani canji da ake yi a rumbun bayanansa.",
   "heldNotSent": "Ba a iya aika amsarku yanzu ba. Duk abin da kuka rubuta yana nan, don haka ku sake aikawa nan da ɗan lokaci.",
+  "movedFormTitle": "An matsar da wannan fom ɗin zuwa wata sabar.",
+  "movedFormBody": "Yanzu yana karɓar amsoshi a {{host}}.",
+  "movedFormAsk": "Ku tambayi wanda ya yi fom ɗin sabon adireshinsa.",
+  "movedFormOpen": "Buɗe a sabuwar sabar",
   "closedFormTitle": "Ba a karɓar amsoshi a wannan fom yanzu, ko kuma an goge shi.",
   "closedFormBody": "Idan wannan bai yi daidai ba, ku tambayi mai fom ɗin.",
   "invalidAnswer": {

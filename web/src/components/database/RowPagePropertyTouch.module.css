@@ -2,12 +2,19 @@
    its name on a database page stand where its menu stood, under a 44px head,
    on the sheets' soft ground: as wide as its name's row needs, the name a
    plain 16px field at a text field's own width (twenty letters), the rows
-   wrapping to that width. Its type list keeps the menu's own width. */
+   wrapping to that width. */
 [data-row-property-menu][data-wide-touch][data-panel]:not(:has([data-property-type-choices])) {
   width: min-content;
   min-width: 0;
   max-width: calc(100vw - 24px);
   background: var(--bg-soft);
+}
+/* Its type list is a small window, 196 wide, wider only for a language whose
+   names of the types need it. */
+[data-row-property-menu][data-wide-touch][data-panel]:has([data-property-type-choices]) {
+  width: max-content;
+  min-width: 196px;
+  max-width: min(290px, calc(100vw - 24px));
 }
 
 /* The head: three equal parts, "속성 편집" 16px/600 in the middle one and

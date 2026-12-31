@@ -109,8 +109,8 @@ func setPageTeamspacePersonRole(app core.App, authorization pageAuthorization, i
 	if teamspaceID == "" || isDatabaseRowPageRecord(authorization.Page) {
 		return publicMutationRefused("the page isn't a teamspace's page that follows its sharing")
 	}
-	_, teamspace, _, err := authorizeTeamspace(app, authorization.Workspace.PrincipalID, workspaceID, teamspaceID, false)
-	if errors.Is(err, errTeamspaceNotFound) || err == nil && teamspace.ArchivedAt != 0 {
+	_, teamspace, _, err := authorizePageTeamspace(app, authorization.Workspace.PrincipalID, workspaceID, teamspaceID)
+	if errors.Is(err, errTeamspaceNotFound) || err == nil && teamspace.shutByArchive() {
 		return publicMutationRefused("the page's teamspace is archived or gone")
 	}
 	if err != nil {
@@ -152,7 +152,7 @@ func setPageTeamspacePersonRole(app core.App, authorization pageAuthorization, i
 	if err := copyTeamspaceMemberPageRolesOnto(app, authorization, teamspaceID, now); err != nil {
 		return err
 	}
-	change := `UPDATE {{leafen_page_permissions}} SET [[role]]={:role},[[updated_at]]={:now}`
+	change := `UPDATE {{leafen_page_permissions}} SET [[role]]={:role},[[updated_at]]={:now},` + sharePageMakingKeptSQL("{:role}")
 	if input.Role == "" {
 		change = `DELETE FROM {{leafen_page_permissions}}`
 	}

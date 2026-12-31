@@ -1,5 +1,6 @@
 import { request } from "@/apiTransport";
 import type { TextSpan } from "@/lib/types";
+import type { PublicMutationTurnedOff } from "@/publicMutationWire.generated";
 import type { Session } from "@/types";
 
 /** A page the web can open: a published site, a public form or a link anyone can follow. */
@@ -14,6 +15,8 @@ export type PublicContentItem = {
   path?: string;
   publishedBy: { id: string; name: string };
   publishedAt: string;
+  /** The teamspace that keeps its pages off the web now: no one opens this until its switch is changed. */
+  turnedOff?: PublicMutationTurnedOff[];
 };
 
 export type WorkspacePublicContent = {
@@ -24,6 +27,8 @@ export type WorkspacePublicContent = {
   sitesNextCursor?: string;
   formsNextCursor?: string;
   linksNextCursor?: string;
+  /** What of the organization's keeps all of it off the web now. */
+  turnedOff?: PublicMutationTurnedOff[];
 };
 
 type PublicContentKind = "sites" | "forms" | "links";
@@ -46,7 +51,7 @@ export function listWorkspacePublicContent(session: Session, workspaceId: string
 /** Every kind to its end, a window at a time, for the screen that counts and sorts them. */
 export async function listAllWorkspacePublicContent(session: Session, workspaceId: string, signal?: AbortSignal) {
   const first = await listWorkspacePublicContent(session, workspaceId, signal);
-  const content: WorkspacePublicContent = { sites: first.sites, forms: first.forms, links: first.links };
+  const content: WorkspacePublicContent = { sites: first.sites, forms: first.forms, links: first.links, turnedOff: first.turnedOff };
   for (const kind of ["sites", "forms", "links"] as const) {
     let cursor = first[`${kind}NextCursor`];
     while (cursor && !signal?.aborted) {

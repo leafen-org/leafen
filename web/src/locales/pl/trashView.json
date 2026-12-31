@@ -18,11 +18,12 @@
     "legalHoldError": "Aktywna blokada prawna chroni tę stronę, więc nie można jej usunąć. Będzie można ją usunąć po zniesieniu blokady.",
     "legalHoldErrorDatabase": "Aktywna blokada prawna chroni tę bazę danych, więc nie można jej usunąć. Będzie można ją usunąć po zniesieniu blokady.",
     "deletePage": "Trwale usunąć tę stronę?",
+    "deletePageDetail": "Strona jest przechowywana przez 30 dni, a potem znika bezpowrotnie. Do tego czasu jej pliki nadal zajmują miejsce. Możesz ją przywrócić lub od razu usunąć w sekcji Ustawienia → Bezpieczeństwo → Przechowywanie danych.",
     "restoreToPrivate": "Przywrócić tę stronę?",
     "restoreToPrivateDetail": "Strona nadrzędna została usunięta, więc ta strona trafi do Twoich stron prywatnych, a jej stare uprawnienia zostaną usunięte."
   },
   "toast": {
-    "deletedForever": "Usunięto trwale",
+    "deletedForever": "Usunięto trwale. Strona jest przechowywana przez 30 dni, a potem znika bezpowrotnie.",
     "couldntDelete": "Nie udało się usunąć strony",
     "couldntRestore": "Nie udało się przywrócić strony",
     "deletingAlready": "Ta strona jest już trwale usuwana. Gdy proces się zakończy, zniknie z kosza.",
@@ -81,5 +82,6 @@
     "removeChoice": "Usuń: {{name}}"
   },
   "deleteForeverNotAllowed": "Aby trwale usunąć tę stronę, potrzebujesz uprawnienia, którego nie masz.",
-  "restoreNotAllowed": "Przywrócenie tej strony wymaga uprawnień do edycji. Poproś kogoś, kto może ją edytować, o jej przywrócenie."
+  "restoreNotAllowed": "Przywrócenie tej strony wymaga uprawnień do edycji. Poproś kogoś, kto może ją edytować, o jej przywrócenie.",
+  "restorePlaceNotAllowed": "Przywrócenie tej strony wymaga prawa do edycji jej przestrzeni zespołu. Poproś o to osobę, która może edytować tę przestrzeń zespołu."
 }

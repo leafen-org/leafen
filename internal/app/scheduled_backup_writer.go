@@ -204,10 +204,17 @@ func markOtherServerSnapshots(app core.App, store scheduledBackupStore, snapshot
 		return err
 	}
 	root := scheduledBackupStoreJoin(scheduledBackupRootName, scheduledBackupSnapshotsName)
+	server, err := scheduledBackupServerOf(app)
+	if err != nil {
+		return err
+	}
 	for index := range snapshots {
 		name := snapshots[index].Name
-		writer, err := readScheduledBackupWriter(store, scheduledBackupStoreJoin(root, name))
+		path := scheduledBackupStoreJoin(root, name)
+		writer, err := readScheduledBackupWriter(store, path)
 		snapshots[index].OtherServer = err != nil || !ownership.own(name, writer)
+		// Another copy of this server is told apart from a strange server.
+		snapshots[index].OtherCopy = snapshots[index].OtherServer && scheduledBackupOfServer(store, path, server)
 	}
 	return nil
 }

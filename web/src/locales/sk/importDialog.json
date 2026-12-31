@@ -52,7 +52,7 @@
     "items": [
       "Otvorte app.notion.com/developers/connections („Developer connections“ vo vývojárskych nástrojoch Notionu) a ak vás o to požiada, prihláste sa do Notionu. Pripojenie môže vytvoriť iba vlastník daného pracovného priestoru v Notione (v plánoch Business a Enterprise to vlastníci môžu povoliť aj členom), takže ak ním nie ste, požiadajte vlastníka, aby ho vytvoril.",
       "Ak v zozname už je pripojenie, ktoré ste pre Leafen vytvorili predtým, otvorte ho namiesto vytvárania nového (to, ktoré už nepoužívate, môžete odstrániť na jeho stránke v „Danger zone“). V opačnom prípade kliknite na „New connection“, do poľa „Connection name“ zadajte názov, napríklad Leafen, uistite sa, že „Development workspace“ je pracovný priestor, ktorý chcete presunúť (neskôr sa nedá zmeniť), ponechajte „API token“ v časti „Authentication method“, nechajte „Token expiration“ na hodnote „No expiration“ a kliknite na „Create connection“. Token, ktorému vyprší platnosť, neskôr znemožní „Znova importovať zmeny“. Vytvorením pripojenia súhlasíte s podmienkami pre vývojárov Notionu.",
-      "Na stránke pripojenia otvorte „Content access“ a kliknite na „Edit access“. V okne, ktoré sa otvorí, sú stránky v skupinách (vaše tímové priestory, stránky zdieľané s vami, vaše súkromné stránky): otvorte každú skupinu, začiarknite stránky na najvyššej úrovni, ktoré chcete presunúť, a kliknite na „Save“. Stránky pod nimi sa presunú spolu s nimi.",
+      "Na stránke pripojenia otvorte „Content access“ a kliknite na „Edit access“. V okne, ktoré sa otvorí, sú stránky v skupinách (vaše tímové priestory, stránky zdieľané s vami, vaše súkromné stránky): otvorte každú skupinu, začiarknite stránky na najvyššej úrovni, ktoré chcete presunúť, a kliknite na „Save“. Stránky pod nimi sa presunú spolu s nimi. Stránka, ktorá bola z tohto pripojenia odobratá samostatne, sa nepresunie, a ak je to riadok databázy, Notion to neoznámi a Leafen vám možno nedokáže povedať, že chýba.",
       "Späť v časti „Configuration“ začiarknite v „Capabilities“ položky „Read content“ a „Read comments“ (bez „Read comments“ sa komentáre nenaimportujú). Leafen iba číta, takže „Update content“, „Insert content“ a „Insert comments“ môžu zostať vypnuté. V „User capabilities“ vyberte „Read user information including email addresses“ (aby sa ľudia z Notionu priradili k členom Leafenu podľa e-mailu a mohli byť pozvaní). Potom pomocou tlačidla na kopírovanie vedľa „API token“ skopírujte token (ntn_…). Ak sa pod tokenom zobrazuje „Expires …“, najprv nastavte „New token expiration“ na „No expiration“ a pomocou tlačidla na obnovenie vedľa tokenu vytvorte nový token."
     ],
     "token": "Potom vložte token do poľa „API token Notion“ nižšie."
@@ -157,6 +157,10 @@
     "someFailed_few": "{{failed}} z {{total}} sa nepodarilo naimportovať.",
     "someFailed_many": "{{failed}} z {{total}} sa nepodarilo naimportovať.",
     "someFailed_other": "{{failed}} z {{total}} sa nepodarilo naimportovať.",
+    "someIn_one": "Naimportoval sa {{count}} súbor.",
+    "someIn_few": "Naimportovali sa {{count}} súbory.",
+    "someIn_many": "Naimportovalo sa {{count}} súboru.",
+    "someIn_other": "Naimportovalo sa {{count}} súborov.",
     "unfinished": "Import „{{names}}“ sa nedokončil – importovalo sa {{imported}} z {{total}}. Ak tie isté súbory znova vyberiete na to isté miesto, importujú sa zostávajúce súbory ({{remaining}}).",
     "unfinishedSending": "Import „{{names}}“ sa nedokončil – odosielanie sa zastavilo na {{imported}} z {{total}}, takže zatiaľ nebolo importované nič. Ak tie isté súbory znova vyberiete na to isté miesto, odošlú sa zostávajúce súbory ({{remaining}}) a importujú sa.",
     "endedShort": "Importovalo sa {{imported}} z {{total}}. Ak tie isté súbory znova vyberiete na to isté miesto, importujú sa zostávajúce súbory ({{remaining}}).",
@@ -165,6 +169,10 @@
     "title_many": "{{count}} súboru na import",
     "title_other": "{{count}} súborov na import",
     "lossNote": "Každý súbor sa zmení na samostatnú stránku (CSV na samostatnú databázu) a ZIP si zachová priečinky ako stránky. Formátovanie, odkazy, tabuľky a obrázky zostanú zachované; farby, komentáre a rozloženie stránky nie.",
+    "reading": "Načítavajú sa súbory…",
+    "nothingInZip": "Tento ZIP neobsahuje žiadne súbory na import.",
+    "noPages": "Zo žiadneho z týchto súborov nemôže byť stránka, preto sa nič neimportovalo.",
+    "pdfOnItsOwn": "Vyberte PDF zo ZIPu a importujte ho samostatne, aby z neho bola stránka.",
     "start": "Importovať všetko",
     "pending": "Čaká sa",
     "converting": "Konvertuje sa",
@@ -319,6 +327,10 @@
       "database_template_few": "{{count}} šablóny databázy – {{why}}",
       "database_template_many": "{{count}} šablóny databázy – {{why}}",
       "database_template_other": "{{count}} šablón databázy – {{why}}",
+      "row_one": "{{count}} riadok – {{why}}",
+      "row_few": "{{count}} riadky – {{why}}",
+      "row_many": "{{count}} riadka – {{why}}",
+      "row_other": "{{count}} riadkov – {{why}}",
       "what": {
         "page": "Stránka",
         "page_or_database": "Stránka alebo databáza",
@@ -327,6 +339,7 @@
         "synced_block": "Synchronizovaný blok",
         "page_link": "Odkaz na stránku",
         "database_template": "Šablóna databázy",
+        "row": "Riadok",
         "block": "Blok"
       },
       "why": {
@@ -360,13 +373,14 @@
         "database_unavailable": "databáza, ktorú Notion neposkytol alebo ktorej zdroj neprišiel",
         "linked_source_outside": "zobrazuje databázu, ktorú tento import nezobral – keď ju pri importe zahrniete, prenesie sa spolu",
         "linked_source_outside_named": "zobrazuje „{{source}}“, databázu, ktorú tento import nezobral – keď ju pri importe zahrniete, prenesie sa spolu",
-        "linked_source_unavailable": "Notion tomuto pripojeniu nedal databázu, ktorú zobrazuje",
+        "linked_source_unavailable": "Notion tomuto pripojeniu nedal pôvodnú databázu tohto zobrazenia",
         "view_type_unsupported": "rozloženie zobrazenia, ktoré Leafen nepodporuje",
         "object_name_ambiguous": "viacero riadkov má rovnaký názov, preto sa nepodarilo prepojiť",
         "view_setting_omitted": "niektoré nastavenia zobrazenia sa nepreniesli",
         "view_property_unresolved": "zobrazenie, ktoré odkazuje na vlastnosť, ktorá neprišla",
         "stale_hidden_view_property_setting_ignored": "vynechalo sa skryté nastavenie vlastnosti, ktorá už neexistuje",
         "view_row_order_unavailable": "Notion neposkytuje ručne nastavené poradie",
+        "view_subitems_not_said": "má vzťah, ktorý vyzerá ako vzťah jej podpoložiek, ale Notion neuvádza, či sú zapnuté – ak ste ich používali, zapnite Podpoložky v ponuke Ďalšie nastavenia databázy v Leafene a vyberte tento vzťah",
         "view_subitems_relation_unknown": "v Notione nie je uvedené, ktorý vzťah zaraďuje podpoložky – zapnite „Podpoložky“ v časti „Ďalšie nastavenia“ databázy v Leafene a vyberte ho",
         "property_values_preserved": "zachované ako text tak, ako ich zobrazoval Notion, podľa zvoleného plánu",
         "page_not_given": "vynechané, lebo to Notion tomuto pripojeniu neposkytol",
@@ -374,7 +388,8 @@
         "moved_not_given": "Notion to tomuto pripojeniu tentoraz neposkytol; ponechané tak, ako to bolo presunuté",
         "synced_block_not_given": "vynechané, lebo Notion tomuto pripojeniu neposkytol originál",
         "link_target_not_given": "vynechané, lebo Notion tomuto pripojeniu neposkytol stránku, na ktorú odkaz smeruje",
-        "template_not_given": "vynechané, lebo to Notion tomuto pripojeniu neposkytol"
+        "template_not_given": "vynechané, lebo to Notion tomuto pripojeniu neposkytol",
+        "row_not_given": "vynechané, hoci sem vedú vzťahy z iných riadkov: Notion tieto údaje tomuto pripojeniu neposkytol"
       }
     },
     "notGiven_one": "Notion tomuto pripojeniu neposkytol: {{count}} – pozrite si to, kým Notion neprestanete používať.",
@@ -458,7 +473,26 @@
     "pdfParts_one": "{{count}} časť PDF sa nedala prečítať",
     "pdfParts_few": "{{count}} časti PDF sa nedali prečítať",
     "pdfParts_many": "{{count}} časti PDF sa nedalo prečítať",
-    "pdfParts_other": "{{count}} častí PDF sa nedalo prečítať"
+    "pdfParts_other": "{{count}} častí PDF sa nedalo prečítať",
+    "otherFiles_one": "{{count}} súbor sa nestal stránkou",
+    "otherFiles_few": "{{count}} súbory sa nestali stránkami",
+    "otherFiles_many": "{{count}} súboru sa nestalo stránkou",
+    "otherFiles_other": "{{count}} súborov sa nestalo stránkami",
+    "automationsToChoose_one": "{{count}} automatizácia sa importovala pozastavená: znova vyberte nižšie uvedené a potom ju zapnite",
+    "automationsToChoose_few": "{{count}} automatizácie sa importovali pozastavené: znova vyberte nižšie uvedené a potom ich zapnite",
+    "automationsToChoose_many": "{{count}} automatizácie sa importovalo pozastavenej: znova vyberte nižšie uvedené a potom ich zapnite",
+    "automationsToChoose_other": "{{count}} automatizácií sa importovalo pozastavených: znova vyberte nižšie uvedené a potom ich zapnite",
+    "buttonsToChoose_one": "{{count}} tlačidlo má akcie, ktoré treba znova vybrať",
+    "buttonsToChoose_few": "{{count}} tlačidlá majú akcie, ktoré treba znova vybrať",
+    "buttonsToChoose_many": "{{count}} tlačidla má akcie, ktoré treba znova vybrať",
+    "buttonsToChoose_other": "{{count}} tlačidiel má akcie, ktoré treba znova vybrať"
+  },
+  "chooseAgain": {
+    "actions_one": "akcia {{numbers}}",
+    "actions_few": "akcie {{numbers}}",
+    "actions_many": "akcie {{numbers}}",
+    "actions_other": "akcie {{numbers}}",
+    "trigger": "jej spúšťač alebo zobrazenie, na ktoré sa vzťahuje"
   },
   "archive": {
     "targetNotFresh": "Súbor Leafenu možno importovať len do prázdneho pracovného priestoru. V ponuke pracovného priestoru vyberte „Nový pracovný priestor“ a potom „Import z iného Leafenu“ – import prebehne tam.",
@@ -482,6 +516,17 @@
     "leftOut_few": "Naimportovalo sa všetko okrem {{count}} miest, ktoré sú prázdne alebo jednoduchšie ako predtým: {{pages}}",
     "leftOut_many": "Naimportovalo sa všetko okrem {{count}} miesta, ktoré je prázdne alebo jednoduchšie ako predtým: {{pages}}",
     "leftOut_other": "Naimportovalo sa všetko okrem {{count}} miest, ktoré sú prázdne alebo jednoduchšie ako predtým: {{pages}}",
+    "lost": {
+      "icon": "ikona",
+      "cover": "obálka",
+      "style": "štýl",
+      "reactions": "reakcie",
+      "verification": "overenie",
+      "wiki": "nastavenia wiki",
+      "times": "dátumy",
+      "people": "kto ju vytvoril",
+      "formatting": "formátovanie textu"
+    },
     "openFirstPage": "Otvoriť prvú stránku",
     "diagnosticId": "Diagnostické ID: {{id}}",
     "errorDetail": "Technické podrobnosti: {{detail}}",
@@ -498,10 +543,14 @@
     "intoWorkspaceBody": "Tento pracovný priestor už má stránky, takže {{name}} sa importuje ako presun: vyberte stránku, pod ktorú sa má vložiť, a skontrolujte, čo sa presunie; prinesie so sebou aj vzťahy a súbory. Ak ho chcete obnoviť celý ako samostatný pracovný priestor, vytvorte nový pracovný priestor.",
     "intoWorkspaceBodyChoose": "Tento pracovný priestor už má stránky, takže súbor Leafen sa vloží ako presun pod vami zvolenú stránku, spolu s jeho vzťahmi a súbormi. Ak ho chcete obnoviť celý ako samostatný pracovný priestor, vytvorte nový pracovný priestor.",
     "intoWorkspace": "Importovať",
+    "againTitle": "Znova importovať súbor Leafenu",
+    "againBody": "Obsah súboru {{name}} sa už predtým importoval na miesto <place>{{place}}</place> v tomto pracovnom priestore. Opätovný import tam pridá, čo je nové, a aktualizuje, čo sa v súbore zmenilo. Čo ste zmenili iba tu, zostane; kde sa zmenil aj súbor, nahradí to verzia zo súboru a potom uvidíte, kde to bolo.",
+    "again": "Importovať znova",
     "moveTitle": "Importovať súbor Leafen",
     "moveRefused": "Súbor Leafen sa nepodarilo prečítať. Exportujte ho znova z aplikácie Leafen a skúste to ešte raz.",
     "moveRefusedWhy": "Súbor Leafen sa nepodarilo prečítať – {{detail}}. Exportujte ho znova z aplikácie Leafen a skúste to ešte raz.",
     "notLeafenFile": "Tento ZIP nie je súbor Leafenu. Ak ho exportovala iná aplikácia, vložte ho do „{{box}}“ vyššie v časti Import.",
+    "fileNewer": "Tento súbor vznikol v novšej verzii Leafenu, takže sa tu zatiaľ nedá prečítať. Aktualizujte Leafen na tomto serveri a bude ho možné importovať.",
     "fileDamaged": "Súbor Leafenu je poškodený alebo ho iný program znova zabalil, takže sa nedal prečítať. Vyberte súbor v podobe, v akej ho Leafen exportoval, alebo ho z Leafenu znova exportujte.",
     "fileStopped": "Leafen sa pri importe tohto súboru zastavil. Skúste to znova.",
     "moveEarlierFailed": "Nepodarilo sa načítať predchádzajúce importy zo súborov Leafen",
@@ -512,6 +561,11 @@
     "moveAgain": "Ak chcete znova importovať, exportujte tie isté stránky z Leafenu znova a vyberte ten súbor na karte Leafen v časti Import."
   },
   "csvWindow": {
+    "notCsv": {
+      "excel": "Toto je súbor Excelu. Uložte ho v Exceli ako CSV a potom vyberte uložený súbor.",
+      "spreadsheet": "Toto je tabuľka. Exportujte ju ako CSV z programu, v ktorom vznikla, a potom vyberte exportovaný súbor.",
+      "other": "Toto nie je súbor CSV. Vyberte tabuľku uloženú ako CSV."
+    },
     "location": "Miesto importu",
     "searchPages": "Hľadať stránky…",
     "searchPagesOrDatabases": "Hľadať stránky alebo databázy…",
@@ -647,7 +701,16 @@
     "tooMany_other": "Naraz môžete vybrať najviac {{count}} súborov.",
     "tooLarge": "Každý súbor môže mať najviac {{size}} MiB.",
     "remove": "Odstrániť {{name}}",
-    "continue": "Pokračovať"
+    "continue": "Pokračovať",
+    "linkedNotes": {
+      "markdown": "Tieto poznámky na seba odkazujú. Ak chcete zachovať ich odkazy a obrázky, presuňte ich pomocou nástrojov Markdown v plugine Nástroje na import. Ak budete pokračovať tu, [[odkazy]] zostanú ako text.",
+      "logseq": "Tieto poznámky na seba odkazujú. Ak chcete zachovať ich odkazy a obrázky, presuňte ich pomocou nástroja Logseq v plugine Nástroje na import. Ak budete pokračovať tu, [[odkazy]] zostanú ako text."
+    },
+    "linkedNotesMove": {
+      "markdown": "Presunúť pomocou nástrojov Markdown",
+      "logseq": "Presunúť pomocou nástroja Logseq"
+    },
+    "linkedNotesInstall": "Nainštalovať Nástroje na import"
   },
   "history": {
     "planChanged": "Plán sa zmenil. Opätovný import presunie veci tak, ako hovorí nový plán.",
@@ -905,7 +968,7 @@
     "phaseStill": "{{time}} bez zmeny – pokračuje samo",
     "phaseReadMadeLater": "{{read}}. Keď sa čítanie skončí, Leafen všetko vytvorí.",
     "phaseReadChangesLater": "{{read}}. Všetko z posledného dokončeného presunu ({{time}}) tu už je; po skončení čítania sa zmení len to, čo sa zmenilo v Notione.",
-    "tally": "nové {{made}} · zmenené {{changed}} · ponechané {{kept}}",
+    "tally": "Vrátane každého bloku: nové {{made}} · zmenené {{changed}} · ponechané {{kept}}",
     "openReport": "Otvoriť správu o importe",
     "closeAnytime": "Toto okno môžete zavrieť. Import pokračuje; po skončení či zastavení dostanete oznámenie do časti Doručené.",
     "stopped": "Import sa zastavil.",
@@ -936,6 +999,16 @@
     "draftFailed": "Nepodarilo sa pripraviť import. Skúste to znova.",
     "done": "Import dokončený",
     "moved": "Presunuté: stránky {{pages}} · databázy {{databases}} · riadky {{rows}}",
+    "overwritten_one": "{{shown}} miesto zmenené aj tu bolo nahradené zmenou zo zdroja",
+    "overwritten_few": "{{shown}} miesta zmenené aj tu boli nahradené zmenami zo zdroja",
+    "overwritten_many": "{{shown}} miesta zmeneného aj tu bolo nahradeného zmenami zo zdroja",
+    "overwritten_other": "{{shown}} miest zmenených aj tu bolo nahradených zmenami zo zdroja",
+    "overwrittenWas": "Predtým:",
+    "overwrittenWasEmpty": "prázdne",
+    "overwrittenMore_one": "{{shown}} ďalšie je v správe o importe.",
+    "overwrittenMore_few": "{{shown}} ďalšie sú v správe o importe.",
+    "overwrittenMore_many": "{{shown}} ďalšieho je v správe o importe.",
+    "overwrittenMore_other": "{{shown}} ďalších je v správe o importe.",
     "movedPlanned": "Plán: stránky {{pages}} · databázy {{databases}} · riadky {{rows}}.",
     "movedFewer": "Menej, než uvádzal plán, je to, čo Notion pri spustení nedodal: položky odstránené alebo presunuté v Notione po skenovaní alebo zdroj, ktorý nebol zdieľaný s týmto pripojením.",
     "movedMore": "Čo je nad plán, našlo spustenie navyše oproti skenovaniu: číta aj obsah riadkov, kde našlo stránky a databázy, ktoré skenovanie nenašlo, alebo ktoré od skenovania vznikli v Notione či boli pridané k tomuto pripojeniu.",
@@ -1093,14 +1166,19 @@
     "stagingName": "Presúva sa z {{name}}",
     "bundleRefused": "Nepodarilo sa importovať balík. Skúste ho znova vytvoriť v plugine.",
     "bundleRefusedWhy": "Nepodarilo sa importovať balík – {{detail}}. Opravte to v plugine a znova ho vytvorte.",
+    "refusalDetails": "Podrobnosti",
     "bundleUnreadable": "Nepodarilo sa prečítať súbor balíka, ktorý plugin vytvoril. Skúste ho znova vytvoriť v plugine.",
     "bundleNotFitting": "Leafen nedokáže importovať niektoré časti balíka, ktorý plugin vytvoril. Vytvorte ho znova v plugine a ak to nepomôže, povedzte to tvorcovi pluginu.",
     "bundleStopped": "Leafen sa zastavil pri importovaní balíka. Skúste to znova.",
     "allRoots": "Vybrať všetko",
     "moreRoots": "Tieto sú tiež na najvyššej úrovni súboru, ale minule sa neimportovali. Vyberte ľubovoľné a importujte ich teraz.",
     "again": "Opätovný import z nového balíka",
-    "againLead": "Spustí posledný plán znova: nové položky sa naimportujú, zmeny v {{name}} sa aktualizujú a vaše zmeny v tomto pracovnom priestore zostanú zachované.",
-    "earlier": "Z tohto nástroja ste už do tohto pracovného priestoru presúvali. Ak presuniete rovnaký obsah znova, bude to pokračovať v tomto importe; ostatné sa presunie samostatne.",
+    "renamed_one": "{{count}} poznámka je zrejme premenovaná alebo presunutá, takže je tu dvakrát: raz tak, ako bola, a raz tak, ako je teraz. Ak ste niečo pridali do tej skoršej, preneste to do tej neskoršej a skoršiu presuňte do koša.",
+    "renamed_few": "{{count}} poznámky sú zrejme premenované alebo presunuté, takže každá je tu dvakrát: raz tak, ako bola, a raz tak, ako je teraz. Ak ste niečo pridali do niektorej skoršej, preneste to do tej neskoršej a skoršiu presuňte do koša.",
+    "renamed_many": "{{count}} poznámky je zrejme premenovanej alebo presunutej, takže každá je tu dvakrát: raz tak, ako bola, a raz tak, ako je teraz. Ak ste niečo pridali do niektorej skoršej, preneste to do tej neskoršej a skoršiu presuňte do koša.",
+    "renamed_other": "{{count}} poznámok je zrejme premenovaných alebo presunutých, takže každá je tu dvakrát: raz tak, ako bola, a raz tak, ako je teraz. Ak ste niečo pridali do niektorej skoršej, preneste to do tej neskoršej a skoršiu presuňte do koša.",
+    "againLead": "Spustí posledný plán znova: čo je nové, sa naimportuje, a čo sa v {{name}} zmenilo, sa aktualizuje. Čo ste zmenili iba v tomto pracovnom priestore, zostane; kde sa niečo zmenilo aj v {{name}}, nahradí to tamojšia verzia a potom uvidíte, kde to bolo.",
+    "earlier": "Z tohto nástroja ste už do tohto pracovného priestoru presúvali. Ak presuniete rovnaký obsah znova, bude to pokračovať v tomto importe; ostatné sa presunie samostatne. Pri pokračovaní sa vaše tunajšie zmeny nahradia tam, kde sa zmenila aj verzia v nástroji.",
     "earlierFailed": "Nepodarilo sa načítať to, čo bolo z tohto nástroja presunuté predtým",
     "driveVaults": "Trezory Obsidian na vašom Disku",
     "driveVaultsFailed": "Nepodarilo sa načítať trezory na vašom Disku",
@@ -1116,6 +1194,7 @@
       "import": "Balík sa kontroluje a importuje"
     },
     "stagingLead": "Po dokončení sa zobrazí koncept toho, čo sa presunie. Toto miesto sa po dokončení importu odstráni.",
+    "stagingLeadAgain": "Po nahratí balík pokračuje v poslednom importe podľa jeho plánu. Dočasný pracovný priestor, v ktorom balík je, sa po dokončení importu odstráni.",
     "findTitle": "Nájsť ďalšie pluginy",
     "findMore": "Pluginy, ktoré presúvajú obsah z iných nástrojov",
     "findFirst": "Pluginy, ktoré presúvajú obsah z nástrojov ako Obsidian",

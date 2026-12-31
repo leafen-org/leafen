@@ -29,6 +29,8 @@
   box-shadow: var(--shadow-modal);
 }
 
+.dialog:focus { outline: none; }
+
 .header {
   display: flex;
   align-items: center;
@@ -190,45 +192,4 @@
   margin: 0;
   color: var(--danger);
   font-size: 13px;
-}
-
-/* The workspaces open to the person's email domain, offered before making
-   one. */
-.joinList {
-  display: grid;
-  gap: 6px;
-  margin: 0 0 6px;
-  padding: 0;
-  list-style: none;
-}
-
-.joinRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius);
-}
-
-.joinText {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.joinText strong {
-  overflow: hidden;
-  color: var(--text-default);
-  font-size: 14px;
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.joinText span {
-  color: var(--text-tertiary);
-  font-size: 12px;
 }

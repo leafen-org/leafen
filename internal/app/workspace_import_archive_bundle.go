@@ -94,6 +94,11 @@ func recordWorkspaceBundleLosses(txApp core.App, job storedJob, payload workspac
 	if losses == nil {
 		losses = []workspaceBundleLoss{}
 	}
+	for index := range losses {
+		for at := range losses[index].Places {
+			losses[index].Places[at].HereID = ""
+		}
+	}
 	encoded, err := json.Marshal(losses)
 	if err != nil {
 		return err

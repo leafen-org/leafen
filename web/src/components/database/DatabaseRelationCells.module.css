@@ -194,15 +194,16 @@
 :global([data-touch="true"]) [data-row-relation-chip] [data-relation-section-row-actions]:has(> [data-relation-unlink]) {
   display: inline-flex;
 }
-/* On a property's value the box stands over the line's end, 2px in, the
-   page's name running to its own end under it. */
+/* On a property's value the box stands over the line's end, 2px in, its
+   middle over an ID's copy box's, the page's name running to its own end
+   under it. */
 :global([data-touch="true"]) .rowPropertyValue .relationChips:not([data-relation-section], [data-rollup-pages]) .relationChip {
   position: relative;
 }
 :global([data-touch="true"]) .rowPropertyValue .relationChips:not([data-relation-section], [data-rollup-pages]) [data-relation-section-row-actions] {
   position: absolute;
   inset-block: 0;
-  inset-inline-end: 6px;
+  inset-inline-end: 0;
   height: fit-content;
   margin: auto 0;
 }

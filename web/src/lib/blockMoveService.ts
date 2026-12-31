@@ -4,6 +4,7 @@ import {
   blockMoveBounds,
   blockMoveErrorCodes,
   blockMoveOperationValues,
+  blockMovePhases,
   blockMoveStatuses,
   type BlockMoveInput,
   type BlockMoveOperation,
@@ -13,6 +14,7 @@ import { createDurableJobMemory } from "@/lib/durableJobMemory";
 import { waitForDurableJob } from "@/lib/durableJobPolling";
 import { serverReadsNoField } from "@/lib/earlierServer";
 import { newId } from "@/lib/ids";
+import { blocksMovingHere } from "@/lib/blocksMoving";
 import { holdingHere } from "@/lib/pageBusy";
 import { pageTextStored } from "@/lib/pageTextStored";
 import { startRefused } from "@/lib/startRefused";
@@ -62,6 +64,8 @@ type BlockMoveServiceDependencies = {
 };
 
 export type BlockMoveRequest = {
+  /** The request it is asked under, where another names what it makes before it is asked for (lib/pagesToCome.ts); one of its own otherwise. */
+  requestId?: string;
   blockId: string;
   destinationPageId: string;
   // A copied database brings its properties, views and settings but no rows.
@@ -338,7 +342,7 @@ export function createBlockMoveService(
           "The previous move of this block is still unresolved.",
         );
       }
-      const requestId = retryIntent?.requestId ?? dependencies.createRequestId();
+      const requestId = retryIntent?.requestId ?? request.requestId ?? dependencies.createRequestId();
       // The intent is the fence: noted before waiting for the page's text, so
       // another destination for this block is refused all the while; a wait
       // that ends without the text sent nothing, and lets the intent go.
@@ -408,7 +412,9 @@ export function createBlockMoveService(
         isSameJob: (next) => exactResponse(next, request, operation, initial.jobId),
         isTerminal: (next) => next.status !== blockMoveStatuses.pending,
         onProgress: (next) => {
-          if (!controller.signal.aborted) request.onProgress?.(next);
+          if (controller.signal.aborted) return;
+          counting.heard(next.progress.percent, next.phase === blockMovePhases.rollingBack);
+          request.onProgress?.(next);
         },
         read: async () => {
           const next = await dependencies.transport.read(session, initial.jobId, controller.signal);
@@ -429,9 +435,15 @@ export function createBlockMoveService(
 
     // The pages it goes between are held by the person's own move while it runs (lib/pageBusy.ts holdingHere).
     const letGo = holdingHere([request.sourcePageId, request.destinationPageId]);
+    // And count on both, where it lasts (lib/blocksMoving.ts).
+    const counting = blocksMovingHere(operation === blockMoveOperationValues.copy, [request.sourcePageId, request.destinationPageId]);
     let promise: Promise<BlockMoveResponse>;
-    promise = run().finally(() => {
+    promise = run().then((terminal) => {
+      counting.ended(true);
+      return terminal;
+    }).finally(() => {
       letGo();
+      counting.ended(false);
       request.signal?.removeEventListener("abort", abort);
       if (active.get(key)?.promise === promise) active.delete(key);
     });

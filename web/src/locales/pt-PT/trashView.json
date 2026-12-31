@@ -18,11 +18,12 @@
     "legalHoldError": "Uma retenção legal ativa protege esta página, pelo que não pode ser eliminada. Poderá ser eliminada assim que a retenção for levantada.",
     "legalHoldErrorDatabase": "Uma retenção legal ativa protege esta base de dados, pelo que não pode ser eliminada. Poderá ser eliminada assim que a retenção for levantada.",
     "deletePage": "Eliminar esta página definitivamente?",
+    "deletePageDetail": "Fica guardada durante 30 dias, depois desaparece de vez e já não pode ser recuperada. Até lá, os seus ficheiros continuam a ocupar armazenamento. Pode restaurá-la ou eliminá-la de imediato em Definições → Segurança → Retenção de dados.",
     "restoreToPrivate": "Restaurar esta página?",
     "restoreToPrivateDetail": "A página superior foi eliminada, por isso a página vai para as suas páginas privadas e as permissões antigas são removidas."
   },
   "toast": {
-    "deletedForever": "Eliminada definitivamente",
+    "deletedForever": "Eliminada definitivamente. Fica guardada durante 30 dias, depois desaparece de vez e já não pode ser recuperada.",
     "couldntDelete": "Não foi possível eliminar a página",
     "couldntRestore": "Não foi possível restaurar a página",
     "deletingAlready": "Esta página já está a ser eliminada definitivamente. Sai do Lixo quando terminar.",
@@ -76,5 +77,6 @@
     "removeChoice": "Remover {{name}}"
   },
   "deleteForeverNotAllowed": "Eliminar esta página definitivamente exige uma permissão que não tem.",
-  "restoreNotAllowed": "Para restaurar esta página é preciso acesso de edição. Peça a alguém que possa editá-la para a restaurar."
+  "restoreNotAllowed": "Para restaurar esta página é preciso acesso de edição. Peça a alguém que possa editá-la para a restaurar.",
+  "restorePlaceNotAllowed": "Para restaurar esta página, é necessário acesso de edição ao respetivo espaço de equipa. Peça a alguém que possa editar o espaço de equipa que a restaure."
 }

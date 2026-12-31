@@ -81,6 +81,8 @@
   border: 0;
   background: transparent;
   cursor: col-resize;
+  /* A finger drags it sideways, and one going up or down scrolls (followPress). */
+  touch-action: pan-y pinch-zoom;
 }
 .rowPeekResizeHandle::after {
   content: "";

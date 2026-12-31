@@ -57,6 +57,25 @@ func scheduledBackupHeldBeside(store scheduledBackupStore, snapshot string) func
 	}
 }
 
+// backupPlaceGone is why a place that holds none of Leafen's backups isn't
+// there itself — its folder moved, its disk taken out or its share not
+// mounted, a WebDAV server with no folder at its address — or can't be asked:
+// what a run finds before it writes there (folderBackupStore.MakeDir). Nil
+// where the place is there and holds none. Storage says of a bucket that
+// isn't there as it lists it, and nothing under an address in one that is
+// there is only none.
+func backupPlaceGone(store scheduledBackupStore) error {
+	if _, inBucket := scheduledBackupStoreUnder(store).(*s3BackupStore); inBucket {
+		return nil
+	}
+	// A folder's place is asked as a run asks it, by its whole path.
+	if folder, isFolder := scheduledBackupStoreUnder(store).(folderBackupStore); isFolder {
+		return folder.placeThere()
+	}
+	_, err := store.Stat("")
+	return err
+}
+
 // scheduledBackupStoreUnder is the place itself under what watches or counts
 // what it is asked.
 func scheduledBackupStoreUnder(store scheduledBackupStore) scheduledBackupStore {
@@ -65,6 +84,8 @@ func scheduledBackupStoreUnder(store scheduledBackupStore) scheduledBackupStore 
 		case askedBackupStore:
 			store = over.scheduledBackupStore
 		case countingBackupStore:
+			store = over.scheduledBackupStore
+		case heardBackupStore:
 			store = over.scheduledBackupStore
 		default:
 			return store

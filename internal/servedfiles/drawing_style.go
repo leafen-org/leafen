@@ -62,10 +62,6 @@ const (
 	styleNamesAddress                   // a function that takes an address as a string
 )
 
-// styleStringAddresses are the functions that may take an address as a
-// plain string, by their names as nextStyleReach finds them.
-var styleStringAddresses = []string{"image-set(", "-webkit-image-set(", "image(", "src("}
-
 // styleReachFirsts are the bytes a way to reach outside may begin with: the
 // first letters of the names, in either case, an escape's backslash and an
 // at-rule's "@".

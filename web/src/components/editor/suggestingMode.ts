@@ -20,6 +20,8 @@ export type SuggestingMode = {
   takeBack?(suggestionId: string): Promise<boolean>;
   /** Whether a suggestion is the person's own open one, whose words their deleting takes out (suggestingCells.ts). */
   own?(suggestionId: string): boolean;
+  /** Says what a suggestion left out (suggestedRemoval.ts). */
+  say?(message: string): void;
   /** Turns suggesting on or off, where the person may suggest edits to the page. */
   onChange?(active: boolean): void;
   /** A database page shown in a peek, whose selection toolbar has no suggesting

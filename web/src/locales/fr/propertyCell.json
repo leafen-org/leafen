@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "Impossible d’exécuter le bouton",
   "buttonExecutionPropertyClosed": "Ce bouton utilise une propriété que vous ne pouvez ni voir ni modifier ; il ne s’est donc pas exécuté. Demandez à une personne disposant d’un accès complet à la base de données de vous donner accès à la propriété.",
   "buttonExecutionRefused": "Cette propriété Bouton comporte une action qui ne peut pas s’exécuter. Vérifiez-la dans Modifier la propriété.",
+  "buttonExecutionRulesAgain": "Ce bouton n’a pas été exécuté : une propriété utilisée par son filtre a changé de type. Choisissez à nouveau le filtre de ce bouton dans Modifier la propriété.",
   "buttonExecutionTargetMissing": "La base de données ou la page vers laquelle pointe l’action de cette propriété Bouton est introuvable. Sélectionnez-la à nouveau dans Modifier la propriété.",
   "calendarWeekdays": {
     "sun": "Di",
@@ -207,7 +208,6 @@
       "sentDone_other": "Envoyé {{count}} fois · terminé"
     },
     "acknowledgedBy": "{{name}} a confirmé · {{at}}",
-    "someone": "Quelqu’un",
     "acknowledge": "Confirmer",
     "acknowledgeFailed": "Impossible de confirmer. Réessayez."
   },
@@ -237,7 +237,6 @@
   "linkPage": "Lier la page",
   "unlinkPage": "Dissocier la page",
   "movePage": "Faites glisser pour réorganiser",
-  "buttonUndoFailed": "Impossible d’annuler",
   "linkExisting": "Lier une page existante",
   "addNewPage": "Ajouter",
   "newRelatedPage": "Créer une nouvelle page liée",

@@ -6,7 +6,7 @@ package account
 type AppNotice struct {
 	// Kind is what happened: AppStopped, AppRevoked, AppCallsLost,
 	// AppLaterMissed, AppLaterHeld, AppGuestsAsked, AppLinkAsked, AppUseAsked,
-	// AppLinkLost, AppMailLow, AppManageNobody or AppManageReturned for the administrators,
+	// AppLinkLost, AppMailLow, AppTimesHeld, AppManageNobody or AppManageReturned for the administrators,
 	// the other AppManage… for whoever manages the app, AppGuestsAllowed,
 	// AppGuestsDeclined, AppLinkAllowed, AppLinkDeclined, AppUseAllowed,
 	// AppUseDeclined, AppDataReady or AppDataFailed for those who asked.
@@ -49,6 +49,12 @@ const (
 	// AppMailLow is the day's mail of every app nearly gone, or, where it names
 	// one, that app's part of it; Count is how many mails found no room since.
 	AppMailLow = "mail-low"
+	// AppsClockBack is the server's clock put back after it ran ahead, about no
+	// one app: what they did at set times still to come may be done once more.
+	AppsClockBack = "clock-back"
+	// AppTimesHeld is what every app does at set times waiting for disk space,
+	// the server having none left to put down what came due.
+	AppTimesHeld = "times-held"
 	// AppGuestsAsked is a member's request to let an app take guests by
 	// link, which its notice allows or declines there.
 	AppGuestsAsked = "guests-asked"

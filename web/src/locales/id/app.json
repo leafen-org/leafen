@@ -60,12 +60,17 @@
     "textNoAddress": "Data server ini telah dipindahkan ke server lain. Perubahan yang dibuat di sini tidak disimpan. Buka Leafen di alamat server yang mengambil alih data tersebut.",
     "open": "Buka server baru",
     "paused": "Server ini saat ini tidak dapat menjangkau lokasi cadangannya, dan server siaganya mungkin mengambil alih, sehingga server ini tidak menerima perubahan sampai dapat menjangkaunya kembali.",
+    "handingOver": "Server ini sedang beralih ke server siaganya, jadi saat ini tidak menerima perubahan.",
     "standby": "Ini adalah server siaga: server ini mengikuti server lain dan tidak menerima perubahan sendiri, karena data, akun, dan administratornya diganti saat server ini mengambil alih.",
     "standbyOf": "Ini adalah server siaga dari {{address}}: server ini tidak menerima perubahan sendiri, karena data, akun, dan administratornya diganti dengan milik server tersebut saat server ini mengambil alih.",
     "openPrimary": "Buka server utama",
     "tookOver": "Server ini tidak merespons, dan server siaganya, {{address}}, telah mengambil alih.",
     "openPair": "Lanjutkan di sana",
+    "another": "Server Leafen lain kini berada di alamat ini. Login Anda dan apa pun yang belum tersimpan tetap ada di perangkat ini, dan semuanya akan berlanjut secara otomatis setelah server Anda kembali.",
+    "anotherGo": "Gunakan server ini",
     "workspace": "Ruang kerja ini dipindahkan ke server lain dan tidak lagi menerima perubahan di sini.",
+    "workspaceAt": "Ruang kerja ini telah pindah ke server lain ({{address}}) dan tidak lagi menerima perubahan di sini.",
+    "startScreen": "{{workspaces}} telah pindah ke server lain ({{address}}).",
     "workspaceSending": "Ruang kerja ini sedang dipindahkan ke server lain dan tidak menerima perubahan di sini."
   },
   "properAddress": {
@@ -110,6 +115,7 @@
     "formHome": "Untuk saat ini, server ini hanya terbuka di jaringannya sendiri (kantor atau rumah yang sama). Meskipun Anda mengirim tautannya, orang di luarnya tidak dapat membuka formulir ini.",
     "appLoopback": "Untuk saat ini, server ini hanya terbuka di komputer tempat Leafen berjalan. Meskipun memiliki tautan, orang lain tidak dapat membuka aplikasi ini.",
     "appHome": "Untuk saat ini, server ini hanya terbuka di jaringan yang sama (kantor atau rumah Anda). Meskipun memiliki tautan, orang di luarnya tidak dapat membuka aplikasi ini.",
+    "devicesFirst": "Ponsel dan komputer lain dapat membuka server ini setelah akses dari luar aktif.",
     "askAdministrator": "Minta administrator server mengaktifkan akses luar.",
     "turnOn": "Aktifkan akses dari luar",
     "keepAddress": "Atur alamat tetap"

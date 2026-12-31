@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"sync"
 	"time"
 
 	"leafen.org/leafen/internal/account"
@@ -22,8 +21,10 @@ import (
 // as the app's own — a mail sync holding a connection, a stream without
 // webhooks: up to an hour a run, leafen_wait to rest and hear when to stop,
 // started again a minute after it returns, at once after its hour, after a
-// growing pause when it fails, and not while the app is stopped. Another
-// version installed ends it and begins it as its own (version_runs.go).
+// growing pause when it fails, and not while the app is stopped. Where more
+// apps keep one running than the server has places for, they take turns
+// (long_turns.go). Another version installed ends it and begins it as its own
+// (version_runs.go).
 
 const (
 	longRunWaitMax    = time.Minute
@@ -87,91 +88,41 @@ func (service *Service) kv(app *installed, person account.Identity, reads bool) 
 	}
 }
 
-// longRun is one app's action kept running.
-type longRun struct {
-	stop      *runStop
-	running   bool
-	failures  int
-	nextStart time.Time
-	lastError string
-}
-
-type longRuns struct {
-	mu   sync.Mutex
-	runs map[string]*longRun
-}
-
-// keepLongRuns starts each app's long run that should be running and isn't,
-// and stops those of apps stopped or gone; it is called on the platform's
-// tick, within the platform's opening (ctx ends as platform.db closes).
+// keepLongRuns starts each app's long run that should be running, isn't and has
+// its turn, and stops those of apps stopped or gone; it is called on the
+// platform's tick, and as a run ends, within the platform's opening (ctx ends
+// as platform.db closes).
 func (service *Service) keepLongRuns(ctx interface {
 	context.Context
 	Go(string, func())
+	Over() bool
 }) {
+	on := service.goesOn(ctx)
 	service.longs.mu.Lock()
 	defer service.longs.mu.Unlock()
-	if service.longs.runs == nil {
-		service.longs.runs = map[string]*longRun{}
+	if ctx.Over() {
+		return
 	}
-	wanted := map[string]*installed{}
+	service.longs.opens(ctx)
+	wanted, shut := map[string]*installed{}, map[string]bool{}
 	for _, app := range service.installedApps() {
-		if app.manifest.LongRunning != nil && app.runs() && app.data != nil && !service.held() {
+		if app.manifest.LongRunning != nil && app.runs() && app.data != nil && on && !service.leaves(app) {
 			wanted[app.manifest.ID] = app
+			_, shut[app.manifest.ID] = app.places.people.shuts()
 		}
 	}
-	for id, run := range service.longs.runs {
-		if wanted[id] == nil && run.running {
-			run.stop.tell()
-			run.running = false
-		}
-		if wanted[id] == nil {
-			delete(service.longs.runs, id)
-		}
-	}
-	now := time.Now()
-	for id, app := range wanted {
-		run := service.longs.runs[id]
-		if run == nil {
-			run = &longRun{}
-			service.longs.runs[id] = run
-		}
-		if _, shut := app.places.people.shuts(); shut || run.running || now.Before(run.nextStart) {
-			continue
-		}
-		run.running, run.stop = true, newRunStop()
-		stop := run.stop
+	for _, id := range service.longs.turns(shut, time.Now(), service.longPlaces()) {
+		app := wanted[id]
+		run, stop := service.longs.begin(id)
 		ctx.Go("an app's long run", func() {
 			started := time.Now()
 			_, err := service.perform(ctx, performance{app: app, action: app.manifest.LongRunning.Action, by: byLongRunning, long: stop,
 				told: map[string]any{"longRunning": true}})
-			if service.longRunOver(run, stop, started, err, ctx.Err() != nil) {
+			if service.longs.over(run, started, time.Now(), err, ctx.Err() != nil) {
 				service.keepLongRuns(ctx)
 			}
 		})
 	}
-}
-
-// longRunOver keeps how an app's long run ended and when the next begins, and
-// says whether that is now, as another version of the app is installed.
-func (service *Service) longRunOver(run *longRun, stop *runStop, started time.Time, err error, over bool) (anew bool) {
-	service.longs.mu.Lock()
-	defer service.longs.mu.Unlock()
-	run.running, anew = false, stop.renews()
-	stop.renewed()
-	switch {
-	case anew:
-		run.failures, run.nextStart = 0, time.Time{}
-	case err != nil && !over:
-		run.failures++
-		run.lastError = runFailureCode(err)
-		run.nextStart = time.Now().Add(min(time.Duration(run.failures*run.failures)*longRunRest, longRunBackoffMax))
-	case time.Since(started) >= appengine.MaxLongCall-longRunWaitMax:
-		// It ran its hour: again at once.
-		run.failures, run.nextStart = 0, time.Time{}
-	default:
-		run.failures, run.nextStart = 0, time.Now().Add(longRunRest)
-	}
-	return anew
 }
 
 // wait is leafen_wait for a long run: it rests up to a minute, and says

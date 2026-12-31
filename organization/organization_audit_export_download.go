@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	leafen "leafen.org/leafen/internal/app"
@@ -66,15 +67,31 @@ func downloadOrganizationAuditExport(r *leafen.DurableJobRunner, event *core.Req
 // recordOrganizationAuditExportServed writes "감사 로그 내보내기됨" once the
 // whole file went out to the person who asked, named by the file: each
 // download is one line, and an export no screen took (a closed tab, a failed
-// check) writes none.
+// check) writes none. It says what the file was asked to have: which kinds of
+// line, whose, of whom, and from when until when.
 func recordOrganizationAuditExportServed(app core.App, actorID string, row leafen.StoredOrganizationAuditExport, filename string) error {
+	metadata := map[string]any{
+		"name": filename, "format": row.Format, "eventCount": row.EventCount, "contentSha256": row.ContentSHA256,
+	}
+	if row.Action != "" {
+		metadata["kinds"] = strings.Split(row.Action, ",")
+	}
+	for key, at := range map[string]int64{"since": row.Since, "until": row.Until} {
+		if at > 0 {
+			metadata[key] = discoveryMillis(at)
+		}
+	}
+	// Whose lines were asked for is kept by the export's job alone.
+	if job, err := leafen.LoadStoredJob(app, row.ID, ""); err == nil {
+		payload := organizationAuditExportJobPayload{}
+		if json.Unmarshal([]byte(job.PayloadJSON), &payload) == nil && payload.Actor != "" {
+			metadata[leafen.OrganizationAuditPeopleKey] = []string{payload.Actor}
+		}
+	}
 	return leafen.RecordOrganizationAuditEvent(app, leafen.OrganizationAuditEvent{
 		OrganizationID: row.OrganizationID, ActorID: actorID,
 		Action: "organization_audit.export", TargetType: "audit_export", TargetID: row.ID,
-		Metadata: map[string]any{
-			"name": filename, "format": row.Format, "eventCount": row.EventCount, "contentSha256": row.ContentSHA256,
-		},
-		OccurredAt: time.Now().UTC().UnixMilli(),
+		Metadata: metadata, OccurredAt: time.Now().UTC().UnixMilli(),
 	})
 }
 

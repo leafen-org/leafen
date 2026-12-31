@@ -1,0 +1,33 @@
+.pages {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Six names show, and more scroll. */
+.names {
+  max-height: 156px;
+  margin: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius);
+  list-style: none;
+}
+
+.name {
+  padding-block: 2px;
+  padding-inline: 10px;
+  overflow: hidden;
+  color: var(--text-default);
+  font-size: 14px;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.give {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

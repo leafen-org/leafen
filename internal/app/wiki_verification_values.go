@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -65,9 +66,12 @@ func loadVerificationSourceProperties(app core.App, dataSourceID string) (verifi
 // is owned by whoever verifies it, as a verified page has an owner; an
 // Owner that defaults to the creator reads as the page's creator. A
 // verification names who verified it and from when. A page new in the
-// change keeps the verification it is given.
-func prepareWikiRowValues(app core.App, principalID string, operations []graphOperation) (int, error) {
-	sources := map[string]*verificationSourceProperties{}
+// change keeps the verification it is given. A data source the change gives a
+// Verification goes by that one (planned).
+func prepareWikiRowValues(
+	app core.App, principalID string, operations []graphOperation, planned *databaseVerificationLinks,
+) (int, error) {
+	sources, ownerConfigs := map[string]*verificationSourceProperties{}, map[string]string{}
 	ownersFilled := 0
 	now := time.Now().UTC()
 	changed := false
@@ -78,10 +82,14 @@ func prepareWikiRowValues(app core.App, principalID string, operations []graphOp
 		row := operation.Row
 		source, known := sources[row.DataSourceID]
 		if !known {
-			properties, named, err := loadVerificationSourceProperties(app, row.DataSourceID)
-			if err != nil {
-				return ownersFilled, err
+			properties, ownerConfig, named := planned.pairOf(row.DataSourceID)
+			if !named {
+				var err error
+				if properties, named, err = loadVerificationSourceProperties(app, row.DataSourceID); err != nil {
+					return ownersFilled, err
+				}
 			}
+			ownerConfigs[row.DataSourceID] = ownerConfig
 			if named {
 				source = &properties
 			}
@@ -146,14 +154,15 @@ func prepareWikiRowValues(app core.App, principalID string, operations []graphOp
 		if ownerValue, ownersChange := row.Values[source.Owner]; ownersChange {
 			owners = string(ownerValue.Value)
 		}
-		ownerIDs := []string{}
-		if strings.TrimSpace(owners) != "" && json.Unmarshal([]byte(owners), &ownerIDs) != nil {
+		// One an import kept by name is an object in the value.
+		if strings.TrimSpace(owners) != "" && json.Unmarshal([]byte(owners), &[]any{}) != nil {
 			return ownersFilled, graphContentRefused("Check the page's owners.", fmt.Sprintf("row.values.%s.value is a list of user IDs", source.Owner))
 		}
+		ownerIDs := peopleInValue([]byte(owners))
 		// The owners as they read: an Owner that defaults to the creator is the
 		// page's creator while it names no one (databaseValueAsRead).
-		if len(ownerIDs) == 0 && stored.Creator.String != "" &&
-			databasePersonDefaultsToCreator(graphValueTypePerson, stored.OwnerConfig.String) {
+		ownerConfig := cmp.Or(ownerConfigs[row.DataSourceID], stored.OwnerConfig.String)
+		if len(ownerIDs) == 0 && stored.Creator.String != "" && databasePersonDefaultsToCreator(graphValueTypePerson, ownerConfig) {
 			ownerIDs = []string{stored.Creator.String}
 		}
 		if source.Wiki && !slices.Contains(ownerIDs, principalID) {

@@ -5,12 +5,13 @@ import { createRoot, type Root } from "react-dom/client";
 import { i18next } from "@/i18n";
 import { focusWhenFree, lockedOpener } from "@/lib/focusThroughWaits";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
-import { Trash, X } from "@/icons/leafen";
+import { RoundCloseIcon, Trash } from "@/icons/leafen";
 import { QuestionCircleIcon } from "@/icons/leafen/automationIcons";
 import styles from "./ConfirmActionDialog.module.css";
 import spaciousStyles from "./ConfirmActionSpacious.module.css";
 import sizeStyles from "./ConfirmActionSizes.module.css";
 import { enterBeingPressed, focusedOpener } from "@/lib/lastPress";
+import { noSecondPress } from "../../../shared-web/src/pressTwice";
 
 export type ConfirmActionRequest = {
   message: string;
@@ -144,8 +145,10 @@ export function confirmAction(request: ConfirmActionRequest & Pick<ConfirmCardOp
  * Asks: a
  * title, the answers as cards with a radio, the first chosen, then the
  * action above "취소". Resolves the chosen answer, or null when cancelled.
+ * Where the answers are what something may be set to, `current` is what it
+ * is set to now, and is chosen instead: taken as it opened, nothing changes.
  */
-export function confirmChoice(request: ConfirmActionRequest & { choices: readonly ConfirmChoice[] }): Promise<string | null> {
+export function confirmChoice(request: ConfirmActionRequest & { choices: readonly ConfirmChoice[]; current?: string }): Promise<string | null> {
   return openConfirm<string | null>(null, (answer) => <ConfirmActionDialog {...request} onAnswer={answer} />);
 }
 
@@ -158,7 +161,8 @@ export function confirmActions(request: Omit<ConfirmActionRequest, "confirmLabel
   return openConfirm<string | null>(null, (answer) => <ConfirmActionDialog {...request} confirmLabel="" onAnswer={answer} />);
 }
 
-function openConfirm<T>(cancelled: T, render: (answer: (value: T) => void) => ReactElement, returnFocus = true, given?: HTMLElement | null): Promise<T> {
+/** Draws a question over everything and waits for its answer: for a window of its own beside this card (ServerChangeWindow.tsx). */
+export function openConfirm<T>(cancelled: T, render: (answer: (value: T) => void) => ReactElement, returnFocus = true, given?: HTMLElement | null): Promise<T> {
   if (typeof document === "undefined") return Promise.resolve(cancelled);
   cancelOpen?.();
   // Where the focus was as it opens: a control its request locked while it
@@ -232,9 +236,10 @@ export function ConfirmCard(props: ConfirmActionRequest & ConfirmCardOptions & {
 
 function ConfirmActionDialog({ message, detail, confirmLabel, cancelLabel, danger, icon: ownIcon, discard, notes, wide, roomy,
   primary, compact, titleSm, accent, box, move, hint, large, choicesLabel, closeFirst, rememberKey, dangerChoices, emphasis,
-  headline, detailSm, staysOnEscape, tabKeepsAction, spacious, blueAction, choices, actions, onAnswer, markers, busy,
+  headline, detailSm, staysOnEscape, tabKeepsAction, spacious, blueAction, choices, current, actions, onAnswer, markers, busy,
   required, above }: ConfirmActionRequest & ConfirmCardOptions & {
   choices?: readonly ConfirmChoice[];
+  current?: string;
   /** Actions in place of the one confirm, each answering its value. */
   actions?: readonly { value: string; label: ReactNode; danger?: boolean }[];
   /** The chosen answer ("" without choices), or null when cancelled. */
@@ -245,7 +250,7 @@ function ConfirmActionDialog({ message, detail, confirmLabel, cancelLabel, dange
   const closeRef = useRef<HTMLButtonElement>(null);
   const messageId = useId();
   const detailId = useId();
-  const [chosen, setChosen] = useState(choices?.[0]?.value ?? "");
+  const [chosen, setChosen] = useState((choices?.find(({ value }) => value === current) ?? choices?.[0])?.value ?? "");
   const [keep, setKeep] = useState(false);
   const cancel = cancelLabel === null ? null : cancelLabel ?? i18next.t("common:actions.cancel");
   const icon = discard ? <Trash size="large" aria-hidden="true" /> : ownIcon;
@@ -265,6 +270,8 @@ function ConfirmActionDialog({ message, detail, confirmLabel, cancelLabel, dange
   // the key that opened it, as a window closed by Enter presses nothing
   // behind it (overlayLayer.ts).
   useLayoutEffect(() => { enterBeingPressed()?.preventDefault(); }, []);
+  // Nor by the press that opened it, made twice (pressTwice.ts).
+  const [notTwice] = useState(noSecondPress);
   const role = large ? "dialog" : "alertdialog";
   const { zIndex } = useOverlayLayer(true, {
     kind: role, ref: dialogRef, above, modalOwned: () => [dialogRef.current?.parentElement], restoreFocus: false,
@@ -272,7 +279,7 @@ function ConfirmActionDialog({ message, detail, confirmLabel, cancelLabel, dange
   });
   // The dimmed page around the card answers "취소" to a press, the card's answers the only things named (Backdrop).
   return (
-    <div className={styles.overlay} style={{ zIndex }}>
+    <div className={styles.overlay} style={{ zIndex }} {...notTwice}>
       <Backdrop className={styles.backdrop} onClick={() => { if (!required) onAnswer(null); }} />
       <div ref={dialogRef} className={spacious ? `${styles.dialog} ${spaciousStyles.spacious}` : styles.dialog} role={role} aria-modal="true" aria-labelledby={messageId}
         aria-describedby={detail ? detailId : undefined}
@@ -289,7 +296,7 @@ function ConfirmActionDialog({ message, detail, confirmLabel, cancelLabel, dange
         data-danger-choices={dangerChoices ? "true" : undefined} data-headline={headline ? "true" : undefined}
         data-discard={discard ? "true" : undefined} data-spacious={spacious ? "true" : undefined} {...markers?.dialog}>
         {closes ? <button ref={closeRef} type="button" className={styles.close} aria-label={i18next.t("common:actions.close")} onClick={() => onAnswer(null)}>
-          <X size="small" aria-hidden="true" /></button> : null}
+          <RoundCloseIcon size="small" aria-hidden="true" /></button> : null}
         {icon ? <span className={part(styles.icon, spaciousStyles.icon)} aria-hidden="true">{icon}</span> : null}
         <p className={part(styles.message, spaciousStyles.message)}><span id={messageId}>{emphasized(message, emphasis)}</span>
           {detail ? <span id={detailId} className={`${part(styles.detail, spaciousStyles.detail)}${detailSm ? ` ${sizeStyles.detailSm}` : ""}`}>{detail}

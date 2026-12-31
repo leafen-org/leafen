@@ -8,9 +8,12 @@ import { createNativePageMutationRecovery } from "@/lib/nativePageMutationRecove
 import { isDeviceStoreLockWaitExceeded, isDeviceStoreOut } from "@/lib/deviceStoreLock";
 import { retryWhenServerMayAnswer } from "@/lib/serverReach";
 import { askServer, onServerAnswersAgain, onServerAway, serverAway, serverHealthOrSilence } from "@/lib/serverAnswers";
+import { onServerWentOn } from "@/lib/dataEpoch";
 import { sendKeptPageText } from "@/lib/keptPageTextSend";
 import { holdWhileStoreKeeps } from "@/lib/pageSending";
 import { sendKeptTemplateDrafts } from "@/lib/templateDraftSend";
+import { onFileKeptElsewhere } from "@/lib/filesToSendStore";
+import { takeUpKeptFiles } from "@/lib/keptFilesTakeUp";
 import {
   createNativeSyncStatusService,
   NATIVE_SYNC_STATUS_BOUNDS,
@@ -235,6 +238,16 @@ export function useNativeSyncStatus<TResult>({
     return retryWhenServerMayAnswer(() => recovery.trigger());
   }, [trouble, recovery]);
   useEffect(() => onServerAnswersAgain(() => recovery.trigger()), [recovery]);
+  // A server that took over may lack page text the one before held (lib/answeredLately.ts).
+  useEffect(() => onServerWentOn(session.user.id, () => sendKeptPageText(session)), [session]);
+  // The files put in a page that this device keeps for the server show on their way in it, server or none, and go from
+  // here once the tab they were put in is gone (lib/keptFilesTakeUp.ts).
+  useEffect(() => {
+    if (blocked) return undefined;
+    const takeUp = () => { void takeUpKeptFiles(session); };
+    takeUp();
+    return onFileKeptElsewhere(takeUp);
+  }, [blocked, session]);
   // While the store keeps a change, the Mac app keeps this page going though no window shows it (lib/pageSending.ts).
   useEffect(() => holdWhileStoreKeeps(mutationOutbox), [mutationOutbox]);
   return { bounds: NATIVE_SYNC_STATUS_BOUNDS, degraded, service, unsendable };

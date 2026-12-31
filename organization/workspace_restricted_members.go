@@ -16,7 +16,8 @@ import (
 // A workspace's "제한된 멤버": a workspace owner turns a member into one from the role menu
 // of Settings → People, and back. The core keeps who they are and keeps them
 // out of what the rest of the workspace sees; the change takes them out of
-// the workspace's open pages at once.
+// the workspace's open pages at once. An owner made one is an owner no
+// longer, by the same change.
 
 const (
 	workspaceRestrictionPath         = "/workspaces/{workspaceId}/members/{userId}/restriction"
@@ -60,7 +61,7 @@ func updateWorkspaceRestriction(event *core.RequestEvent, rooms leafen.Workspace
 			return err
 		}
 		now := time.Now().UTC().UnixMilli()
-		response.Changed, err = leafen.SetWorkspaceMemberRestricted(txApp, workspaceID, memberID, user.Id, *input.Restricted, now)
+		response.Changed, err = leafen.LowerWorkspaceMember(txApp, authorization, memberID, *input.Restricted, now)
 		if err != nil || !response.Changed {
 			return err
 		}
@@ -88,6 +89,10 @@ func updateWorkspaceRestriction(event *core.RequestEvent, rooms leafen.Workspace
 	}
 	if errors.Is(err, leafen.ErrWorkspaceRestrictedMemberTarget) {
 		return leafen.APIError(event, http.StatusNotFound, leafen.ErrorCodeWorkspaceMemberNotFound, "Workspace member not found.")
+	}
+	if errors.Is(err, leafen.ErrWorkspaceKeepsAnOwner) {
+		return leafen.APIError(event, http.StatusConflict, leafen.ErrorCodeWorkspaceMemberConflict,
+			"The workspace keeps at least one owner: make someone else an owner first.")
 	}
 	if err != nil {
 		return leafen.APIErrorWithCause(event, http.StatusInternalServerError, leafen.ErrorCodeWorkspaceMemberMutationFailed,

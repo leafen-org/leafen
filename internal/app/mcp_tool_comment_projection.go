@@ -119,6 +119,7 @@ func mcpPageDiscussions(
 	}
 	result := make([]notionMCPDiscussion, 0, len(roots)-start)
 	originals := &notionCommentOriginals{}
+	suggestions := newSuggestionReader(app, mcpReaderCloser(app, authority), false)
 	for _, root := range roots[start:] {
 		thread := append([]commentRecord{root}, replies[root.ID]...)
 		sort.SliceStable(thread[1:], func(left, right int) bool { return earlier(thread[1+left], thread[1+right]) })
@@ -132,11 +133,11 @@ func mcpPageDiscussions(
 			if json.Unmarshal(root.Body, &anchor) == nil && strings.TrimSpace(anchor.Quote) != "" {
 				// One on the block itself keeps its context with the block's words
 				// (onWords); its mentions read as the agent may read them.
-				_, mentions, _, err := originals.quoteMentionsFor(app, target.Authorization.Target.ID, root)
+				quoted, err := originals.quoteOf(app, target.Authorization.Target.ID, root)
 				if err != nil {
 					return nil, mcpDiscussionPlaces{}, failedBecause(errMCPToolFailed, err)
 				}
-				discussion.TextContext = mcpCommentQuoteWords(app, authority, anchor.Quote, mentions)
+				discussion.TextContext = mcpCommentQuoteWords(app, authority, anchor.Quote, quoted.mentions)
 				if anchor.onWords() {
 					discussion.Context = places.context(root, asked)
 				}
@@ -153,7 +154,7 @@ func mcpPageDiscussions(
 		// naming the first for every one led a person who linked a reply to
 		// another comment.
 		page := mcpPageURL(authority, target.PageID) + "#comment-"
-		mcpSuggestionDiscussion(&discussion, root)
+		mcpSuggestionDiscussion(&discussion, root, suggestions)
 		built := func(index int) (notionMCPComment, error) {
 			comment, err := reader.comment(thread[index])
 			if err != nil {
@@ -166,7 +167,7 @@ func mcpPageDiscussions(
 			// A suggested edit's first comment of no words reads as its suggestion.
 			alone := notionMCPDiscussion{Comments: []notionMCPComment{comment}}
 			if index == 0 {
-				mcpSuggestionDiscussion(&alone, root)
+				mcpSuggestionDiscussion(&alone, root, suggestions)
 			}
 			return alone.Comments[0], nil
 		}
@@ -258,7 +259,7 @@ func (reader *mcpCommentReader) comment(record commentRecord) (notionMCPComment,
 			return notionMCPComment{}, err
 		}
 		author.id = id
-		user, found, err := mcpPersonAsReader(reader.app, reader.authority, reader.workspaceID, record.AuthorID)
+		user, found, err := mcpCommentAuthorAsReader(reader.app, reader.authority, reader.workspaceID, record.AuthorID)
 		if err != nil {
 			return notionMCPComment{}, err
 		}
@@ -382,7 +383,12 @@ func notionMCPRichTextFromSpan(
 			"type": "page", "page": map[string]any{"id": pageID},
 		}
 		base["href"] = issuer.mentionAddress(app, pageID)
-		if span.BlockID != "" {
+		if _, comment := mentionedCommentID(span.BlockID); comment {
+			// One of a comment reads by its page's title (comment_page_links.go).
+			if address, ok := base["href"].(string); ok {
+				base["href"] = address + "#" + span.BlockID
+			}
+		} else if span.BlockID != "" {
 			// One of a block reads with the block's words now, leading to
 			// the page at the block, as a block's text reads it
 			// (notionBlockMentionReading).
@@ -401,7 +407,7 @@ func notionMCPRichTextFromSpan(
 			break
 		}
 		if title, _, there := pageMentionTargetNow(app, span.PageID); there {
-			if plain = title; plain == "" {
+			if plain = searchMentionReach(closed, span.Mention, span.PageID, "", "").said(title, false); plain == "" {
 				plain = notionUntitledPageMentionTitle
 			}
 			base["plain_text"] = plain

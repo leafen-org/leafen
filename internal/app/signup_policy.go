@@ -65,6 +65,9 @@ func signupPolicyAPIError(event *core.RequestEvent, err error) error {
 func signupPolicyFailure(event *core.RequestEvent, err error) apiFailureSpec {
 	if cause := invitationEndedCause(err); invitationEndedSaid[cause] != "" {
 		apiErrorBecause(event, "", cause)
+		if out := (guestLinkTakenOut{}); errors.As(err, &out) {
+			apiErrorAbout(event, &apiErrorTarget{Kind: pageGuestLinkPageKind, ID: out.pageID})
+		}
 		return apiFailureSpec{
 			Status: http.StatusForbidden, Code: errorCodeSignupInvitationInvalid, Message: invitationEndedSaid[cause],
 			Stage: "signup_policy", CauseCode: errorCodeSignupInvitationInvalid,

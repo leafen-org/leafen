@@ -12,7 +12,7 @@ import type { PropertyValueReadContext } from "./PropValue";
 import type { NamedThings } from "./pastedNames";
 import type { PastedNames } from "./pasteNamesAsked";
 import { columnNames, pastedFiles, tableCellFromText, tableCellText, tableColumnTakesPaste } from "./tableCellClipboard";
-import { serializeTableClipboard, TABLE_CLIPBOARD_BOUNDS, tableClipboardCellKept, tableClipboardCellSpans, tableClipboardCopiedDate,
+import { serializeTableClipboard, TABLE_CLIPBOARD_BOUNDS, tableClipboardCellKept, tableClipboardCellSpans, tableClipboardCopiedValue,
   tableClipboardEntry } from "./tableClipboardModel";
 import { pastedDateColumnOrder } from "./tablePasteDates";
 import type { TablePaste } from "./tableCellPaste";
@@ -44,9 +44,9 @@ export function copyTableCells(databaseId: string, rows: readonly GraphRow[], sh
 /**
  * The values each line of a paste gives the columns from the first one on:
  * text read as its column's type, a cell copied from the same column keeping
- * its value, a date copied from any date column its date, and a title's or a
- * text's its formatting (tableClipboardModel); a column that only shows what
- * Leafen works out takes nothing. A date column reads the days of two numbers
+ * its value, a date or a number copied from any column of its kind its own,
+ * and a title's or a text's its formatting (tableClipboardModel); a column
+ * that only shows what Leafen works out takes nothing. A date column reads the days of two numbers
  * pasted into it in one order (tablePasteDates.ts), and a pasted time is the
  * writer's moment, kept on their clock (writerClock.ts) on the rows a paste
  * makes as on those it writes over: a pasted time kept on no clock, its
@@ -131,7 +131,7 @@ function copiedValue(paste: TablePaste, line: number, delta: number, property: G
   if (!property || !tableColumnTakesPaste(property)) return undefined;
   const [row, column] = paste.from(line, delta);
   const kept = tableClipboardCellKept(paste.entry, row, column, property.id)
-    ?? (property.type === "date" ? tableClipboardCopiedDate(paste.entry, row, column) : undefined);
+    ?? (property.type === "date" || property.type === "number" ? tableClipboardCopiedValue(paste.entry, row, column, property.type) : undefined);
   if (kept && kept.type === property.type) return kept;
   const spans = property.type === "title" || property.type === "rich_text" ? tableClipboardCellSpans(paste.entry, row, column, value) : undefined;
   return spans ? { type: property.type, value: spansToPlainText(spans), spans } : undefined;

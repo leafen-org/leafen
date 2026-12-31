@@ -37,6 +37,9 @@ func exportWorkspacePeople(event *core.RequestEvent) error {
 	if !ok {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
+	if appTokenCall(event) {
+		return appMailRefusal(event)
+	}
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	if workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength || len(event.Request.URL.Query()) > 0 {
 		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMemberListInvalid, refusalMessage("Check the member query.",

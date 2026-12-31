@@ -31,8 +31,8 @@ func notionImportNotWholeKindSQL(app core.App, migrationID string) string {
 	template, notGiven := "", ""
 	if moveSourceTool(app, migrationID) == "" {
 		then := ` THEN '` + notionImportNotWholeNotGiven + `' `
-		// A template stands under its data source, as a property does.
-		template = `WHEN [[reason]] IN ('` + notionImportIssueTemplateNotGiven + `', '` + notionImportIssueMovedNotGiven + `')` + then
+		// A template and a row stand under their data source, as a property does.
+		template = `WHEN [[reason]] IN ('` + notionImportIssueTemplateNotGiven + `', '` + notionImportIssueRowNotGiven + `', '` + notionImportIssueMovedNotGiven + `')` + then
 		notGiven = `WHEN [[reason]] IN (` + notionImportNotGivenReasonsSQL() + `)` + then
 	}
 	return `CASE ` + template + `WHEN [[issue_kind]] = {:propertyParent} THEN 'property' WHEN [[issue_kind]] = {:viewParent} THEN 'view' ` + notGiven + ` ELSE 'block' END`
@@ -65,6 +65,8 @@ func notionImportNotGivenUnitOf(item notionImportNotWhole) string {
 		return "page_link"
 	case notionImportIssueTemplateNotGiven:
 		return "template"
+	case notionImportIssueRowNotGiven:
+		return "row"
 	case notionImportIssueMovedNotGiven:
 		return "moved"
 	}
@@ -96,7 +98,7 @@ func (issue storedNotionImportBlockIssue) notionImportNotGivenAddress() string {
 func notionImportNotGivenNamed(
 	language string, text map[string]string, item notionImportNotWhole, where string, place storedNotionImportBlockIssue,
 ) string {
-	if place.OnItself || place.BlockType == "" && place.notionImportNotGivenAsked() == notionImportIssueContentNotGiven {
+	if place.Shut || place.OnItself || place.BlockType == "" && place.notionImportNotGivenAsked() == notionImportIssueContentNotGiven {
 		return where
 	}
 	return where + " › " + notionMigrationReportWords(notionImportIssueWhat(language, text, item, place.BlockType))
@@ -169,6 +171,7 @@ func init() {
 		"reason:" + notionImportIssueSyncedNotGiven:   "Notion이 이 연결에 원본을 주지 않아 빠졌습니다",
 		"reason:" + notionImportIssueLinkNotGiven:     "Notion이 이 연결에 가리키는 페이지를 주지 않아 빠졌습니다",
 		"reason:" + notionImportIssueTemplateNotGiven: "Notion이 이 연결에 주지 않아 빠졌습니다",
+		"reason:" + notionImportIssueRowNotGiven:      "다른 행이 관계로 가리키는데 Notion이 이 연결에 주지 않아 빠졌습니다",
 	})
 	maps.Copy(notionMigrationReportText[accountLanguageEn], map[string]string{
 		"notGivenFirst": "Not given to this connection by Notion: %d — look at these before you close Notion. " +
@@ -181,28 +184,29 @@ func init() {
 		"reason:" + notionImportIssueSyncedNotGiven:   "left out, as Notion didn’t give this connection their original",
 		"reason:" + notionImportIssueLinkNotGiven:     "left out, as Notion didn’t give this connection the page they point to",
 		"reason:" + notionImportIssueTemplateNotGiven: "left out, as Notion didn’t give them to this connection",
+		"reason:" + notionImportIssueRowNotGiven:      "other rows relate to them, but they were left out, as Notion didn’t give them to this connection",
 	})
 	ko := map[string][2]string{
 		"page": {"페이지 %d개", "페이지 %d개"}, "page_or_database": {"페이지나 데이터베이스 %d개", "페이지나 데이터베이스 %d개"},
 		"moved":        {"전에 옮긴 것 %d개", "전에 옮긴 것 %d개"},
 		"synced_block": {"동기화 블록 %d개", "동기화 블록 %d개"}, "page_link": {"페이지 링크 %d개", "페이지 링크 %d개"},
-		"template": {"데이터베이스 템플릿 %d개", "데이터베이스 템플릿 %d개"},
+		"template": {"데이터베이스 템플릿 %d개", "데이터베이스 템플릿 %d개"}, "row": {"행 %d개", "행 %d개"},
 	}
 	en := map[string][2]string{
 		"page": {"%d page", "%d pages"}, "page_or_database": {"%d page or database", "%d pages or databases"},
 		"moved":        {"%d moved before", "%d moved before"},
 		"synced_block": {"%d synced block", "%d synced blocks"}, "page_link": {"%d page link", "%d page links"},
-		"template": {"%d database template", "%d database templates"},
+		"template": {"%d database template", "%d database templates"}, "row": {"%d row", "%d rows"},
 	}
 	maps.Copy(notionImportNotWholeUnits[accountLanguageKo], ko)
 	maps.Copy(notionImportNotWholeUnits[accountLanguageEn], en)
 	maps.Copy(notionImportIssueWhatWords[accountLanguageKo], map[string]string{
 		"page": "페이지", "page_or_database": "페이지나 데이터베이스", "moved": "페이지나 데이터베이스", "synced_block": "동기화 블록", "page_link": "페이지 링크",
-		"template": "데이터베이스 템플릿",
+		"template": "데이터베이스 템플릿", "row": "행",
 	})
 	maps.Copy(notionImportIssueWhatWords[accountLanguageEn], map[string]string{
 		"page": "Page", "page_or_database": "Page or database", "moved": "Page or database", "synced_block": "Synced block", "page_link": "Page link",
-		"template": "Database template",
+		"template": "Database template", "row": "Row",
 	})
 }
 

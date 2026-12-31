@@ -19,9 +19,10 @@ import (
 // bootstrapTeamspaceAccessSQL says a teamspace (an alias of
 // leafen_teamspaces) is open to a person, given by an SQL expression, the
 // workspace's owner as anyone else (effectiveTeamspaceRoleOnPage). An
-// archived one stays open to its own members, by themselves or a group, as
-// its pages do; the sidebar, which lists only the teamspaces in use, shows
-// none of its pages.
+// archived one stays open to its own members, by themselves or a group, and
+// to the rest of the workspace where it let them in and its archiving left it
+// so (teamspace_archived_outside.go), as its pages do; the
+// sidebar, which lists only the teamspaces in use, shows none of its pages.
 func bootstrapTeamspaceAccessSQL(teamspace, principal string) string {
 	restricted := `EXISTS (SELECT 1 FROM {{leafen_workspace_restricted_members}} [[access_restricted]]
 				WHERE [[access_restricted]].[[workspace_id]] = ` + teamspace + `.[[workspace_id]]
@@ -31,7 +32,7 @@ func bootstrapTeamspaceAccessSQL(teamspace, principal string) string {
 		"__GROUPS__", workspaceGroupsOfSQL(teamspace+".[[workspace_id]]", principal),
 		"__RESTRICTED__", restricted, "__DEFAULT__", isDefault).Replace(`(
 		__TEAMSPACE__.[[deleted_at]] = 0 AND (
-			(__TEAMSPACE__.[[archived_at]] = 0 AND __TEAMSPACE__.[[access]] != 'private'
+			(` + teamspaceKeepsOutsideSQL("__TEAMSPACE__") + ` AND __TEAMSPACE__.[[access]] != 'private'
 				AND __TEAMSPACE__.[[outside_access]] = 1 AND NOT __RESTRICTED__)
 			OR (__TEAMSPACE__.[[archived_at]] = 0 AND __DEFAULT__ AND NOT __RESTRICTED__)
 			OR EXISTS (

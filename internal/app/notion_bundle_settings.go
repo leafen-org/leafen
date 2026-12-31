@@ -6,8 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"slices"
-	"strings"
+	"maps"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -22,8 +21,12 @@ import (
 // (workspace_import_archive_page_layout.go), which of its properties they
 // hide, its sub-items, dependencies and tasks
 // (notion_bundle_task_features.go), the sprints its tasks run in
-// (notion_bundle_sprints.go) and its templates' schedules
-// (notion_bundle_template_schedules.go). A run again takes what the bundle
+// (notion_bundle_sprints.go), the order its views show their rows in
+// (notion_bundle_row_orders.go), its templates' schedules
+// (notion_bundle_template_schedules.go), how its pages and databases look
+// (notion_bundle_page_looks.go), what in it is verified
+// (notion_bundle_verification.go) and what of it came in shut
+// (notion_bundle_held_fields.go). A run again takes what the bundle
 // changed since, unless it was changed here meanwhile: what the last
 // run wrote is remembered by its hash beside the times of the bundle's pages
 // (notion_bundle_versions.go). What stayed behind is told in the move's
@@ -31,17 +34,16 @@ import (
 
 const notionMigrationStepBundleSettings = "bundle-settings"
 
-// notionBundleSettingsMostNames is how many names a report's line gives.
-const notionBundleSettingsMostNames = 5
-
 // notionBundleMover brings a staged workspace's settings over in one turn.
 type notionBundleMover struct {
 	names         *notionBundleNames
 	run           *notionMigrationRunPlan
 	authorization workspaceAuthorization
 	now           time.Time
-	// The names of what stayed behind, by what it is.
-	left map[string][]string
+	// What stayed behind, by what it is: the names of what has no page here, and
+	// the pages here of the rest (notion_bundle_left_places.go).
+	left   map[string][]string
+	leftAt map[string]*workspaceBundleLoss
 	// The views the sprints are run from that are as the bundle's.
 	writtenViews []notionBundleWrittenView
 }
@@ -67,9 +69,10 @@ func bringNotionBundleSettings(txApp core.App, job storedJob, payload notionImpo
 		return err
 	}
 	defer names.close()
-	mover := &notionBundleMover{names: names, run: run, authorization: authorization, now: time.Now(), left: map[string][]string{}}
+	mover := &notionBundleMover{names: names, run: run, authorization: authorization, now: time.Now(), left: map[string][]string{}, leftAt: map[string]*workspaceBundleLoss{}}
 	for _, bring := range []func() error{
-		mover.pageLayouts, mover.taskFeatures, mover.sprints, mover.templates,
+		mover.pageLayouts, mover.taskFeatures, mover.sprints, mover.rowOrders, mover.templates, mover.looks, mover.verifications, mover.broughtShut,
+		mover.automationsNotTaken, mover.htmlAsFiles,
 		func() error { return mover.topsNotTaken(payload.RootIDs) }, mover.trashNotTaken,
 	} {
 		if err := bring(); err != nil {
@@ -118,7 +121,7 @@ func (mover *notionBundleMover) topsNotTaken(roots []string) error {
 			return err
 		}
 		if !taken[notionScopeID(shown)] {
-			mover.leave("top", top.Title)
+			mover.leave(notionBundleLeftTop, top.Title)
 		}
 	}
 	return nil
@@ -143,7 +146,7 @@ func (mover *notionBundleMover) trashNotTaken() error {
 		return err
 	}
 	for _, title := range trashed {
-		mover.leave("trash", title)
+		mover.leave(notionBundleLeftTrash, title)
 	}
 	return nil
 }
@@ -174,11 +177,13 @@ func (mover *notionBundleMover) pageLayouts() error {
 		// A database the plan joins to another goes by that one's layout.
 		if _, merged := mover.run.mergeTarget(source.Database); merged {
 			if held.Layout != "" {
-				mover.leave("layout-joined", held.Title)
+				if err := mover.leaveTable(notionBundleLeftLayoutJoined, source.Native, held.Title, 1, ""); err != nil {
+					return err
+				}
 			}
 			continue
 		}
-		if err := mover.hiddenProperties(held.ID, source); err != nil {
+		if err := mover.propertySettings(held.ID, source); err != nil {
 			return err
 		}
 		if err := mover.pageLayout(held.ID, held.Title, held.Layout, source); err != nil {
@@ -235,11 +240,13 @@ func (mover *notionBundleMover) pageLayout(stagedID, title, raw string, source n
 		return err
 	}
 	for _, place := range places {
+		what, tab := notionBundleLeftLayoutUnread, ""
 		if place.What == workspaceImportLeftOutPageLayoutTab {
-			mover.leave("layout-tab", notionBundleTabName(title, place.Why))
-			continue
+			what, tab = notionBundleLeftLayoutTab, notionBundleTabName(place.Why)
 		}
-		mover.leave("layout-unread", title)
+		if err := mover.leaveTable(what, source.Native, title, 1, tab); err != nil {
+			return err
+		}
 	}
 	if current, err = storedDatabasePageLayoutText(app, source.Native); err != nil {
 		return err
@@ -271,16 +278,18 @@ func (mover *notionBundleMover) tabOptions(tabs []databasePageLayoutTab, raw jso
 	return nil
 }
 
-// hiddenProperties gives the moved database's properties how their pages
-// show them: always, while they hold a value, or not at all.
-func (mover *notionBundleMover) hiddenProperties(stagedID string, source notionBundleSource) error {
+// propertySettings gives the moved database's properties how their pages show
+// them — always, while they hold a value, or not at all — and how their values
+// look (notion_bundle_property_looks.go).
+func (mover *notionBundleMover) propertySettings(stagedID string, source notionBundleSource) error {
 	staged := []struct {
 		ID     string `db:"id"`
+		Type   string `db:"type"`
 		Config string `db:"config"`
 	}{}
 	names := mover.names
 	if err := names.app.DB().NewQuery(`
-		SELECT [[id]], [[config]] FROM {{leafen_database_properties}} WHERE [[data_source_id]] = {:source} AND [[type]] != 'title' ORDER BY [[id]]
+		SELECT [[id]], [[type]], [[config]] FROM {{leafen_database_properties}} WHERE [[data_source_id]] = {:source} AND [[type]] != 'title' ORDER BY [[id]]
 	`).Bind(dbx.Params{"source": stagedID}).All(&staged); err != nil {
 		return err
 	}
@@ -306,32 +315,41 @@ func (mover *notionBundleMover) hiddenProperties(stagedID string, source notionB
 		if !moved || held.DataSourceID != source.Native {
 			continue
 		}
+		next := maps.Clone(held.Config)
+		if next == nil {
+			next = map[string]any{}
+		}
 		version := notionBundleSettingVersion{ids: names.ids, key: "page-property:" + source.Key + ":" + property.ID}
 		last, err := version.last()
 		if err != nil {
 			return err
 		}
-		want, shown := mcpPropertyVisibility(config), mcpPropertyVisibility(held.Config)
-		if last == "" && (want == "show" || shown != "show") || last != "" && shown != last {
-			continue
-		}
-		if want != shown {
-			next := map[string]any{}
-			for key, value := range held.Config {
-				next[key] = value
+		want, shown, changed := mcpPropertyVisibility(config), mcpPropertyVisibility(held.Config), false
+		if last == "" && want != "show" && shown == "show" || last != "" && shown == last {
+			if changed = want != shown; changed {
+				next["hideInPagePanel"], next["hideWhenEmpty"] = want == "hide", want == "hide_if_empty"
 			}
-			next["hideInPagePanel"], next["hideWhenEmpty"] = want == "hide", want == "hide_if_empty"
-			encoded, err := json.Marshal(next)
+			if err := version.keep(want, mover.now); err != nil {
+				return err
+			}
+		}
+		if property.Type == held.Type {
+			looked, err := mover.propertyLook(source.Key+":"+property.ID, held.Type, config, next)
 			if err != nil {
 				return err
 			}
-			operations = append(operations, graphOperation{Kind: graphOperationKindUpsertProperty, Property: &graphProperty{
-				ID: native, DataSourceID: held.DataSourceID, Type: held.Type, Name: held.Name, Position: held.Position, Config: encoded,
-			}})
+			changed = changed || looked
 		}
-		if err := version.keep(want, mover.now); err != nil {
+		if !changed {
+			continue
+		}
+		encoded, err := json.Marshal(next)
+		if err != nil {
 			return err
 		}
+		operations = append(operations, graphOperation{Kind: graphOperationKindUpsertProperty, Property: &graphProperty{
+			ID: native, DataSourceID: held.DataSourceID, Type: held.Type, Name: held.Name, Position: held.Position, Config: encoded,
+		}})
 	}
 	if len(operations) == 0 {
 		return nil
@@ -380,92 +398,4 @@ func storedDatabasePageLayoutText(app core.App, dataSourceID string) (string, er
 		return "", nil
 	}
 	return layout, err
-}
-
-func (mover *notionBundleMover) leave(what, name string) {
-	mover.left[what] = append(mover.left[what], strings.TrimSpace(name))
-}
-
-// notionBundleTabName names a tab left out by its database and its own name,
-// which the reason it was left out for begins with, quoted.
-func notionBundleTabName(database, why string) string {
-	if quoted, _, found := strings.Cut(why, "\": "); found && strings.HasPrefix(quoted, "\"") {
-		return strings.TrimSpace(database) + " · " + strings.TrimPrefix(quoted, "\"")
-	}
-	return database
-}
-
-// notionBundleLeftOrder is the order the report names them in.
-var notionBundleLeftOrder = []string{"top", "sprints", "layout-joined", "layout-unread", "layout-tab", "trash"}
-
-// notionBundleLeftWords say, by the import's language, what of the bundle's
-// settings stayed behind and why, the names of where after it.
-var notionBundleLeftWords = map[string]map[string][2]string{
-	workspaceImportLocaleEnglish: {
-		"top":           {"Pages and databases at the top", "this move wasn’t set to take them"},
-		"sprints":       {"Sprints", "their Sprints database didn’t move with these task databases, or one of them joined another"},
-		"layout-joined": {"Database page layouts", "these databases joined another one, whose pages keep its layout"},
-		"layout-unread": {"Database page layouts", "Leafen couldn’t read these, so the pages have the original layout"},
-		"layout-tab":    {"Tabs of database page layouts", "the database each tab shows didn’t move with them"},
-		"trash":         {"In the file’s Trash", "a file brings its Trash only into an empty workspace"},
-	},
-	workspaceImportLocaleKorean: {
-		"top":           {"맨 위의 페이지와 데이터베이스", "이번에 옮길 항목으로 선택되지 않았습니다"},
-		"sprints":       {"스프린트", "작업 데이터베이스와 스프린트 데이터베이스가 함께 옮겨지지 않았거나 다른 데이터베이스에 합쳐졌습니다"},
-		"layout-joined": {"데이터베이스 페이지 레이아웃", "다른 데이터베이스에 합쳐져 그 데이터베이스의 레이아웃을 따릅니다"},
-		"layout-unread": {"데이터베이스 페이지 레이아웃", "읽을 수 없어 페이지가 원래 레이아웃으로 보입니다"},
-		"layout-tab":    {"데이터베이스 페이지 레이아웃의 탭", "탭이 보여 주는 데이터베이스가 함께 옮겨지지 않았습니다"},
-		"trash":         {"파일의 휴지통에 있는 것", "휴지통은 빈 워크스페이스로 가져올 때만 함께 들어옵니다"},
-	},
-}
-
-// tellLeft puts what stayed behind among what the bundle's tool couldn't
-// carry, for the report, in place of what an earlier run of the bundle said.
-func (mover *notionBundleMover) tellLeft() error {
-	app, connectionID := mover.names.app, mover.names.ids.connectionID
-	var stored string
-	if err := app.DB().NewQuery(`SELECT [[losses]] FROM {{leafen_bundle_import_sources}} WHERE [[connection_id]] = {:id}`).
-		Bind(dbx.Params{"id": connectionID}).Row(&stored); err != nil {
-		return err
-	}
-	losses := []workspaceBundleLoss{}
-	_ = json.Unmarshal([]byte(stored), &losses)
-	losses = slices.DeleteFunc(losses, func(loss workspaceBundleLoss) bool {
-		for _, words := range notionBundleLeftWords {
-			for _, said := range words {
-				if loss.What == said[0] && strings.HasPrefix(loss.Why, said[1]) {
-					return true
-				}
-			}
-		}
-		return false
-	})
-	words := notionBundleLeftWords[workspaceImportLocaleOf(app, mover.authorization.PrincipalID, "")]
-	for _, what := range notionBundleLeftOrder {
-		names := mover.left[what]
-		if len(names) == 0 {
-			continue
-		}
-		loss := workspaceBundleLoss{What: words[what][0], Why: words[what][1], Count: len(names)}
-		named := []string{}
-		for _, name := range names {
-			if name != "" && len(named) < notionBundleSettingsMostNames {
-				named = append(named, name)
-			}
-		}
-		if len(named) > 0 {
-			loss.Why += ": " + strings.Join(named, ", ")
-			if len(named) < len(names) {
-				loss.Why += " …"
-			}
-		}
-		losses = append(losses, loss)
-	}
-	encoded, err := json.Marshal(losses)
-	if err != nil || string(encoded) == stored {
-		return err
-	}
-	_, err = app.DB().NewQuery(`UPDATE {{leafen_bundle_import_sources}} SET [[losses]] = {:losses} WHERE [[connection_id]] = {:id}`).
-		Bind(dbx.Params{"losses": string(encoded), "id": connectionID}).Execute()
-	return err
 }

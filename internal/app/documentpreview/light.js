@@ -50,7 +50,15 @@ export async function showLight(ext, data, say, { root, tabs, place, name, edito
   if (editorFonts && (ext === "docx" || ext === "pptx")) {
     void wearEditorFonts(root, typeof editorFonts === "string" ? editorFonts : undefined, () => root.wordRead?.again(), { kind: ext, bytes: data });
   }
-  if (ext === "docx") return showDOCX(data, root, changes);
+  // What is drawn apart from what is shown — a document's shapes (light-doc-charts.js), a deck's slides to be printed
+  // (light-deck-paper.js) — is in the same faces: answers what waits for those of what is drawn in `stage` then.
+  const dress = (stage) => {
+    keepHangulFace(stage, { serifs: true });
+    if (!editorFonts) return () => Promise.resolve();
+    void wearEditorFonts(stage, typeof editorFonts === "string" ? editorFonts : undefined, undefined, { kind: ext, bytes: data });
+    return () => wearAll(stage);
+  };
+  if (ext === "docx") return showDOCX(data, say, root, changes, dress);
   // A CSV file is a sheet named for its file whose cells keep their words as written ("1" stands
   // left, its tab "〈name〉.csv"). The sheet view's modules come only for a sheet — a document or a
   // deck is drawn without waiting for them —, with SheetJS (readyFor). The Office Editor's package
@@ -61,24 +69,18 @@ export async function showLight(ext, data, say, { root, tabs, place, name, edito
     const { showXLSX } = await import("./light-sheet.js");
     return showXLSX(data, say, root, tabs, ext === "csv" ? name || "" : null, Boolean(editorFonts), ext === "xlsx" ? region : null);
   }
-  // Its slides to be printed are drawn apart from those shown (light-deck-paper.js), in the same faces.
-  return showPPTX(data, say, root, place, (stage) => {
-    keepHangulFace(stage, { serifs: true });
-    if (!editorFonts) return () => Promise.resolve();
-    void wearEditorFonts(stage, typeof editorFonts === "string" ? editorFonts : undefined, undefined, { kind: ext, bytes: data });
-    return () => wearAll(stage);
-  });
+  return showPPTX(data, say, root, place, dress);
 }
 
 // What draws each kind is loaded as light-ready.js has it, which a page may load ahead.
 export { readyFor, script } from "./light-ready.js";
 
-async function showDOCX(given, root, changes, settles = false) {
+async function showDOCX(given, say, root, changes, dress, settles = false) {
   const pages = Promise.all([import("./light-pages.js"), import("./light-page-heads.js"), import("./light-crops.js"), import("./light-lines.js"), import("./light-notes.js"), import("./light-table-look.js"), import("./light-cell-looks.js"),
-    import("./light-letters.js"), import("./light-breaks.js"), import("./light-tabs.js"), import("./light-page-borders.js")]);
+    import("./light-letters.js"), import("./light-breaks.js"), import("./light-tabs.js"), import("./light-page-borders.js"), import("./light-doc-charts.js"), import("./light-doc-floats.js")]);
   await script("jszip-3.10.2/jszip.min.js");
   await script("docx-preview-0.4.1/docx-preview.min.js");
-  const [{ cutPages }, { markModel, pageHeads, wholeFields }, { picturesAsShown }, { linesFromRunFonts, spacedWhole, spaceLinesAsWord, wearUsual }, { standNotes }, { tableStyles }, { looksWorn }, { symbolLetter }, { joinSections, partPages, standParts }, { standTabs }, { nameBordered }] = await pages;
+  const [{ cutPages }, { markModel, pageHeads, wholeFields }, { picturesAsShown }, { linesFromRunFonts, spacedWhole, spaceLinesAsWord, wearUsual }, { standNotes }, { laidOutAsOlder, tableStyles }, { looksWorn }, { symbolLetter }, { joinSections, partPages, standParts }, { standTabs }, { nameBordered }, { docDrawings }, { placeFloats, standFloats }] = await pages;
   // A cropped picture stands as what it shows (light-crops.js).
   const way = changes === "rejected" ? "rejected" : changes === true ? null : "accepted";
   // Changes the page can't show or hide by itself, being more than words (a row, a page's size): drawn again for that.
@@ -115,7 +117,8 @@ async function showDOCX(given, root, changes, settles = false) {
     wearUsual(root);
     standParts(root);
     standNotes(root, model);
-    await placeTablesAsWord(data, root);
+    standFloats([root], told.floats);
+    await placeTablesAsWord(data, root, laidOutAsOlder);
     await listsAsWord(data, root, symbolLetter);
     await wearKeptFirst(root);
     const lines = spaceLinesAsWord(root, await linesAhead(root), await linesFromRunFonts(data));
@@ -130,12 +133,19 @@ async function showDOCX(given, root, changes, settles = false) {
     const bare = await read();
     partPages(bare);
     change(bare);
-    return joinSections((await docx.renderDocument(bare, options)).flatMap((node) => [...(node.querySelectorAll?.("section.docx") ?? [])]));
+    const others = joinSections((await docx.renderDocument(bare, options)).flatMap((node) => [...(node.querySelectorAll?.("section.docx") ?? [])]));
+    standFloats(others, told.floats);
+    return others;
   }, told.borders);
   const fit = () => fitPages(root, [...root.querySelectorAll("section.docx")]);
-  const cut = cutPages(root, heads, fit);
+  // Its charts and shapes are drawn once its pages show, and are put in them as they are cut (light-doc-charts.js).
+  const drawings = docDrawings(told.drawings, {
+    data, given, dress, series: (nth) => `${say.chartSeries} ${nth}`, live: () => heads.sections[0]?.isConnected, told: () => drawings.wear(root),
+  });
+  const cut = cutPages(root, { ...heads, dress: (...pages) => (heads.dress(...pages), placeFloats(root, told.floats), drawings.wear(root)) }, fit);
   // What a page asks of the document drawn: its pages cut again as its faces have come, its paragraphs read whole, and
-  // its suggested changes shown (true) or settled ("accepted", "rejected") where that takes drawing it again.
+  // its suggested changes shown (true) or settled ("accepted", "rejected") where that takes drawing it again. It is ready
+  // to be printed once its charts and shapes are drawn.
   root.wordRead = {
     again: () => root.isConnected && cut.again(space), whole: (run) => cut.whole(() => {
       try {
@@ -146,8 +156,12 @@ async function showDOCX(given, root, changes, settles = false) {
     }),
     settle: told.more ? (to) => {
       const at = root.scrollTop;
-      return showDOCX(given, root, to, true).then(() => void (root.scrollTop = at));
+      return showDOCX(given, say, root, to, dress, true).then(() => void (root.scrollTop = at));
     } : undefined,
+    ready: async () => {
+      await drawings.ready;
+      await Promise.all([...root.querySelectorAll("img")].map((picture) => picture.decode().catch(() => undefined)));
+    },
   };
   addEventListener("resize", fit);
   standsFor(root, () => removeEventListener("resize", fit));
@@ -166,14 +180,9 @@ function standsFor(root, gone) {
 // margin by that cell's left margin; Word 2013 and later put the border on
 // the margin. docx-preview always does the latter, and a mode-14 file wants
 // the former (its table 8px left of the text).
-async function placeTablesAsWord(data, root) {
+async function placeTablesAsWord(data, root, laidOutAsOlder) {
   const zip = await globalThis.JSZip.loadAsync(data);
-  const settings = await zip.file("word/settings.xml")?.async("string");
-  const xml = settings ? new DOMParser().parseFromString(settings, "application/xml") : null;
-  const mode = [...(xml?.getElementsByTagName("w:compatSetting") ?? [])]
-    .find((setting) => setting.getAttribute("w:name") === "compatibilityMode")?.getAttribute("w:val");
-  // A file without the setting was laid out before Word 2010 wrote it.
-  if (Number(mode) >= 15) return;
+  if (!laidOutAsOlder(await zip.file("word/settings.xml")?.async("string"))) return;
   const tables = [...root.querySelectorAll("section.docx table")].filter((table) => !table.parentElement?.closest("table"));
   // One laid out from the right (light-direction.js) stands out past the right one. One set in the middle, or at the
   // margin it doesn't start at, stands there.

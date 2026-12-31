@@ -179,13 +179,19 @@ func serviceAgentToolRefusal(err error) *mcp.CallToolResult {
 // nil to go on, else the answer that it waits for them or that they said no.
 func askServiceAgentTool(ctx context.Context, app core.App, authority mcpAuthority, found serviceAgentTool, arguments map[string]any,
 	input json.RawMessage, approval string) (*mcp.CallToolResult, error) {
-	asks, err := mcpTokenAsksAction(app, authority.ConnectionID)
+	kind := string(found.tool.Asks)
+	if found.tool.Opens != nil {
+		kind = "sharing"
+	}
+	asks, outside, err := mcpConnectionAsks(app, authority.ConnectionID, kind)
 	if err != nil || !asks {
 		return nil, err
 	}
 	// A yes for the hour is the tool's on this connection, as an action's is.
-	if allowed, err := mcpServiceAllowedForHour(app, authority, "", found.tool.Name); err != nil || allowed {
-		return nil, err
+	if !outside {
+		if allowed, err := mcpServiceAllowedForHour(app, authority, "", found.tool.Name); err != nil || allowed {
+			return nil, err
+		}
 	}
 	inputHash, canonical := mcpServiceInputHash("", found.tool.Name, arguments)
 	opening := serviceToolOpening{}
@@ -201,6 +207,17 @@ func askServiceAgentTool(ctx context.Context, app core.App, authority mcpAuthori
 		}
 	}
 	ask := serviceAgentToolAsk(app, authority, found, opening, canonical)
+	if outside {
+		if ask, err = askedAfterOutside(app, authority, ask); err != nil {
+			if refused := mcpRefusalOf(err); refused != nil {
+				err = refused
+			}
+			return nil, err
+		}
+	}
+	if ask, err = sayToolPlaces(app, authority, ask, input); err != nil {
+		return nil, err
+	}
 	outcome, err := askPerson(mcpApprovalRequests{app: app, authority: authority, tool: found.tool.Name, inputHash: inputHash,
 		preview: canonical}, personAskCall{PassedOn: approval}, ask)
 	switch {
@@ -261,5 +278,5 @@ func serviceAgentToolAsk(app core.App, authority mcpAuthority, found serviceAgen
 	question := append([]string{fmt.Sprintf(serviceAgentAskDo.in(language), serviceCalled(found.service), firstNonempty(found.tool.Title, found.tool.Name))},
 		opening.lines(language)...)
 	return personAsk{Question: strings.Join(question, "\n"),
-		Effect: effect, Input: canonical, ForHour: mcpActionAskForHour.in(language), Language: language}
+		Effect: effect, Input: canonical, ForHour: mcpActionAskForHour.in(language), Language: language, counted: opening.counts()}
 }

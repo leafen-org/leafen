@@ -74,7 +74,7 @@ func (p *pocketBaseYgoPersistence) changeDatabaseRowTrashMade(
 			ResolveRequestHash: func(txApp core.App, page pageAuthorization, _ *crdt.Doc) (string, error) {
 				return databaseRowActionKnownHash(txApp, page, action, changeID, rowID, input)
 			},
-			Prepare: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) (contentGraphMutationPreparation, error) {
+			Prepare: func(txApp core.App, page pageAuthorization, _ *crdt.Doc) (contentGraphMutationPreparation, error) {
 				authority, err := authorizeDatabaseRowPageInTrash(txApp, principalID, rowID, permissionWorkspaceWrite)
 				if err != nil {
 					return contentGraphMutationPreparation{}, err
@@ -95,6 +95,12 @@ func (p *pocketBaseYgoPersistence) changeDatabaseRowTrashMade(
 				case !input.AsHeld && authority.AuthorityRevision != input.ExpectedAuthorityRevision ||
 					authority.ContainerPageID != preliminary.ContainerPageID:
 					return contentGraphMutationPreparation{}, errDatabaseRowPageConflict
+				}
+				if !trash {
+					// Back from the trash, it is read again by whoever elsewhere reads it.
+					if err := refuseWritingToReaders(txApp, page.Workspace.WorkspaceID, rowID); err != nil {
+						return contentGraphMutationPreparation{}, err
+					}
 				}
 				current = authority
 				return contentGraphMutationPreparation{}, nil
@@ -202,8 +208,8 @@ func (p *pocketBaseYgoPersistence) serveDatabaseRowTrashChange(event *core.Reque
 	return event.JSON(http.StatusOK, response)
 }
 
-// deleteDatabaseRowPagePermanently deletes a row's trash event for good. Like
-// deleting a page from the trash, it needs the workspace owner's authority.
+// deleteDatabaseRowPagePermanently deletes a row's trash event for good, by
+// who may delete a page from the trash (page_permanent_delete_access.go).
 // A key's call asks its person only for a deletion that would happen
 // (user_key_acting_ask.go).
 func deleteDatabaseRowPagePermanently(event *core.RequestEvent) error {
@@ -260,7 +266,7 @@ func deleteDatabaseRowPageForever(
 	}
 	response := databaseRowPageActionResponse{RowID: rowID, Status: databaseRowPageDeletionCompleted}
 	err := app.RunInTransaction(func(txApp core.App) error {
-		authority, err := authorizeDatabaseRowPageInTrash(txApp, userID, rowID, permissionWorkspaceOwner)
+		authority, err := authorizeDatabaseRowDeletionForGood(txApp, userID, rowID)
 		if err != nil {
 			return err
 		}

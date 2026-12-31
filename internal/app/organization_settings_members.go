@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -88,10 +89,10 @@ func mutateOrganizationMember(
 				if revocations, err = takeOrganizationMemberOutOfWorkspaces(app, authorization, target.GetString("user"), workspaceLeftDemoted); err != nil {
 					return nil, "", nil, err
 				}
-				// Made a guest by an administrator's word, not by a page shared with them (account_belongings.go):
+				// Made a guest by an administrator's word, not by a page shared with them (guest_words.go):
 				// someone from outside, whose organization it may be, says it of no one.
 				if byCompany {
-					if err := forgetAccountOfCompany(app, target.GetString("user")); err != nil {
+					if _, err := keepGuestWord(app, authorization.OrganizationID, target.GetString("user"), authorization.PrincipalID, time.Now().UTC().UnixMilli()); err != nil {
 						return nil, "", nil, err
 					}
 				}
@@ -254,7 +255,8 @@ func loadOrganizationSettingsMembersByIDs(
 		[[membership]].[[updated]] AS [[updated_at]], EXISTS(SELECT 1 FROM {{leafen_workspaces}} [[workspace]]
 			WHERE [[workspace]].[[organization]]=[[membership]].[[organization]]
 				AND [[workspace]].[[workspace_owner]]=[[membership]].[[user]]
-				AND [[workspace]].[[deletion_job_id]]='' AND ` + workspaceOwnedAloneSQL("[[workspace]]") + `) AS [[owns_content]], ` + organizationMemberTwoStepSQL + `
+				AND [[workspace]].[[deletion_job_id]]='' AND ` + workspaceOwnedAloneSQL("[[workspace]]") + `) AS [[owns_content]], ` + organizationMemberTwoStepSQL + `,
+			NOT ` + accountMayActSQL("[[membership]].[[user]]") + ` AS [[suspended]]
 		FROM {{leafen_organization_memberships}} [[membership]]
 		JOIN {{users}} [[user]] ON [[user]].[[id]]=[[membership]].[[user]]
 		WHERE [[membership]].[[organization]]={:organizationId}
@@ -284,7 +286,7 @@ func loadOrganizationSettingsMembersByIDs(
 			Avatar: row.Avatar, Role: row.Role, Status: row.Status,
 			AdminRoles:                  effectiveOrganizationAdminRoles(row.Role, adminRoles[row.UserID].all()),
 			GroupAdminRoles:             adminRoles[row.UserID].byGroupAlone(row.Role),
-			RequiresContentReassignment: row.OwnsContent == 1, TwoStep: row.TwoStep == 1,
+			RequiresContentReassignment: row.OwnsContent == 1, TwoStep: row.TwoStep == 1, Suspended: row.Suspended,
 			CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
 		}
 		applyOrganizationSettingsMemberCapabilities(&member, authorization)

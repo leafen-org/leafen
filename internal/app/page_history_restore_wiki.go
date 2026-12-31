@@ -69,7 +69,7 @@ func shapePageHistoryRestore(
 	}
 	if shape.StaysWiki = len(wiki.Sources) > 0; shape.StaysWiki {
 		_, shape.StandsInVersion = wiki.Blocks[shape.Then.BlockID]
-		return shape, writePageHistoryAsWiki(app, target, shape.Now, shape.Then, wiki)
+		return shape, writePageHistoryAsWiki(app, page.Id, target, shape.Now, shape.Then, wiki)
 	}
 	if shape.Then.Wiki {
 		if shape.Becomes, err = mayTurnPageHistoryWiki(app, actorID, page); err != nil {
@@ -244,7 +244,14 @@ type pageHistoryRestoreBy struct {
 	// (restorePageHistoryAfterWiki): the page was checked against what the
 	// person saw before that change, whose own versions came since.
 	AfterWiki bool
+	// LeavesHeld marks a restore that has waited for the operations holding
+	// its sub-pages, and leaves those as they are (page_history_restore_stays.go).
+	LeavesHeld bool
 }
+
+// leavesHeld is whether the restore goes on beside an operation holding one of
+// the page's sub-pages: the last step of a wiki's change waits for none.
+func (by pageHistoryRestoreBy) leavesHeld() bool { return by.LeavesHeld || by.AfterWiki }
 
 // checkedPageHistoryRestore reads the version a restore asks for and the
 // page's latest, refused where the page is locked for the person, keeps no

@@ -17,3 +17,76 @@
 .released strong {
   color: var(--text-secondary);
 }
+
+/* A hold's name and notes, which open what it keeps. */
+.open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  --name-line: none;
+}
+
+.open:hover {
+  --name-line: underline;
+}
+
+.openName {
+  text-decoration: var(--name-line);
+}
+
+/* A hold's reason and when, as wide as their names need: a phone's window has little room. */
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 24px;
+  margin: 0;
+  color: var(--text-default);
+  font-size: 14px;
+}
+
+.facts dt {
+  color: var(--text-secondary);
+}
+
+.facts dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.targets {
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.targets li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-block: 4px;
+  color: var(--text-default);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.targets small {
+  color: var(--text-secondary);
+  font-size: 12px;
+}

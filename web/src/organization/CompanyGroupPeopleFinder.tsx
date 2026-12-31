@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { LinePieces } from "@/components/LinePieces";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import pick from "@/components/settings/WorkspaceGroupDetail.module.css";
 import { ListNotice } from "@/components/settings/SettingsRowNotice";
@@ -79,13 +80,13 @@ export function CompanyGroupPeopleFinder({ find, onList, busy, onPick }: {
         <ul ref={shownInSight} className={pick.choices} aria-label={t("serverSSO.findField")} data-company-group-found>
           {people.map((person) => {
             const there = onList(person);
-            const about = [person.email || t("serverSSO.noEmail"), person.guest ? t("roleGuest") : "", there ? t("serverSSO.onList") : ""].filter(Boolean);
+            const about = [person.email || t("serverSSO.noEmail"), person.guest ? t("roleGuest") : "", there ? t("serverSSO.onList") : ""];
             return (
               <li key={person.userId}>
                 <button type="button" disabled={busy || there} data-company-group-candidate={person.userId} data-on-list={there || undefined} onClick={() => take(person)}>
                   <PersonAvatar userId={person.userId} name={person.name} size={20} />
                   <span {...ownWords()}>{person.name || person.email}</span>
-                  <span className={pick.choiceEmail}>{about.join(" · ")}</span>
+                  <span className={pick.choiceEmail}><LinePieces pieces={about} /></span>
                 </button>
               </li>
             );

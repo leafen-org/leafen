@@ -13,7 +13,8 @@
 // page?". WebKit asks the web view's delegate, and a delegate with no answer
 // lets the page go: in the app's window ⌘[ from an office editor left its
 // unsaved changes with nothing said (2026-12-17). Here the window asks as
-// Safari does, over the window, in the window's language; the app taking the
+// Safari does, over the window, in the window's language, and says what
+// leaving may lose, which Safari doesn't; the app taking the
 // page away itself — ending, loading it again (app_leave.go) — tells the
 // page first and asks nothing.
 
@@ -28,6 +29,7 @@ static void leafenAskBeforeLeaving(id delegate, SEL command, WKWebView *webView,
 	}
 	NSAlert *alert = [NSAlert new];
 	alert.messageText = leafenShellWord(@"page.leaveAsk");
+	alert.informativeText = leafenShellWord(@"page.leaveUnsaved");
 	[alert addButtonWithTitle:leafenShellWord(@"page.leave")];
 	NSButton *stay = [alert addButtonWithTitle:leafenShellWord(@"page.stay")];
 	stay.keyEquivalent = @"\033";

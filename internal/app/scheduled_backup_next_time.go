@@ -1,6 +1,10 @@
 package app
 
-import "time"
+import (
+	"time"
+
+	"leafen.org/leafen/internal/clockback"
+)
 
 // A scheduled backup keeps two times apart: its own, the time it runs at
 // every interval (next_run_at), and, after a run that failed, a try again an
@@ -15,8 +19,8 @@ import "time"
 // time, or sooner the try again after a run that failed. A backup kept from
 // a place off this machine for want of protection is no run that failed: it
 // waits for its protection (refuseUnsealed).
-func scheduledBackupDueAt(schedule storedScheduledBackup) time.Time {
-	own := time.UnixMilli(schedule.NextRunAt)
+func scheduledBackupDueAt(schedule storedScheduledBackup, now time.Time) time.Time {
+	own := time.UnixMilli(scheduledBackupOwnTime(schedule, now))
 	if schedule.LastErrorCode == "" || schedule.LastErrorCode == errorCodeBackupProtectionRequired ||
 		schedule.LastFinishedAt <= 0 {
 		return own
@@ -26,6 +30,30 @@ func scheduledBackupDueAt(schedule storedScheduledBackup) time.Time {
 		return again
 	}
 	return own
+}
+
+// scheduledBackupOwnTime is the schedule's own time as the clock stands now. It
+// is never more than an interval away as it is set: one that is was set by a
+// clock that ran ahead and was put back since, and is brought back by whole
+// intervals, at the same time of day. Left as it was, a server whose clock had
+// been ten days ahead made no backup for ten days, and said nothing (2026-12-29).
+// A clock that may be the wrong one itself changes nothing (scheduledBackupClockUnsure).
+func scheduledBackupOwnTime(schedule storedScheduledBackup, now time.Time) int64 {
+	interval := (time.Duration(max(schedule.IntervalHours, 1)) * time.Hour).Milliseconds()
+	over := schedule.NextRunAt - now.UnixMilli() - interval
+	if schedule.NextRunAt <= 0 || over <= clockback.Slack.Milliseconds() || scheduledBackupClockUnsure(now) {
+		return schedule.NextRunAt
+	}
+	return schedule.NextRunAt - (over+interval-1)/interval*interval
+}
+
+// scheduledBackupClockUnsure says whether the clock may be behind the time it is,
+// so that what is still to come by it needn't have been made by one that ran
+// ahead: it says a moment from before this program was made, or the server just
+// started, and a device that keeps no time while it is off starts days behind
+// until the network puts its clock right.
+func scheduledBackupClockUnsure(now time.Time) bool {
+	return now.Before(serverProgramMadeAt()) || time.Since(serverBuildState.startedAt) < clockback.Stays
 }
 
 // scheduledBackupRetryWait is how long a failed run waits to try again: an

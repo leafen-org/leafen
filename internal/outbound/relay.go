@@ -61,6 +61,8 @@ type Entry struct {
 	// May is what an administrator lets be done at an address of a list of
 	// theirs (listed.go), nil for any other, where a call does all it can.
 	May []string
+	// Emails says people's email addresses may go to it (people.go).
+	Emails bool
 }
 
 // Request is what an app asks the relay to send.
@@ -75,6 +77,9 @@ type Request struct {
 	// rather than what is where it leads.
 	TimeoutSeconds *int  `json:"timeoutSeconds,omitempty"`
 	Redirects      *bool `json:"redirects,omitempty"`
+	// People are those whose email addresses Leafen writes where the body
+	// mentions them, by their IDs (people.go).
+	People []string `json:"people,omitempty"`
 }
 
 // lasts is how long a call may take.
@@ -86,8 +91,11 @@ func (asked Request) lasts(call Call) time.Duration {
 	return lasts
 }
 
-// stays says a redirect is the call's answer.
-func (asked Request) stays() bool { return asked.Redirects != nil && !*asked.Redirects }
+// stays says a redirect is the call's answer: one that carries people's
+// addresses goes where it was sent and no further.
+func (asked Request) stays() bool {
+	return asked.Redirects != nil && !*asked.Redirects || len(asked.People) > 0
+}
 
 // Response is what the relay answers the app, its secrets masked. Beside an
 // error it holds the URL alone.
@@ -123,6 +131,8 @@ type Record struct {
 	// its guesses is a secret.
 	at     *url.URL
 	masked map[string]string
+	// way is how the call went, nothing for one refused before it did.
+	way Way
 }
 
 // Errors are the refusals a caller answers its apps with, by kind: a call
@@ -150,6 +160,9 @@ type Call struct {
 	Credentials func() []string
 	// Mentions says a header value names a credential (Credential fills it).
 	Mentions func(value string) bool
+	// People are the email addresses of those a call names, by their IDs, all of
+	// them or a refusal (people.go); nil for an app that sends no one's.
+	People func(ctx context.Context, ids []string) (map[string]string, error)
 	// Leaving checks what leaves before it does (an organization's data
 	// rules): the address, the headers as the app wrote them, its content
 	// type and the body. Its refusal is the call's, the record's outcome
@@ -165,10 +178,11 @@ type Call struct {
 	// WebHTTP says it reads addresses of http too, at fewer places (web_plain.go).
 	WebHTTP bool
 	// Owner is whose the call is, for what ends those under way (Cut), and
-	// Closed why apps' calls go out no more, nil while they do: asked once the
-	// call counts among them.
+	// Closed why it goes out no more by the way it goes, nil while it may: asked
+	// once the call counts among them, again at each place it is sent on to, and
+	// as something is closed while it is on its way (Underway.Shut).
 	Owner  string
-	Closed func() error
+	Closed func(Way) error
 	// Large is set for a call that carries a file (large.go).
 	Large *Large
 	// Logins are the logins Leafen asks for the app itself, nil for an app
@@ -182,7 +196,7 @@ func Do(ctx context.Context, call Call, input Request) (Response, Record, error)
 	started := time.Now()
 	record := Record{Method: strings.ToUpper(input.Method), Outcome: "denied"}
 	answer, err := do(ctx, call, input, &record)
-	err = call.ended(err)
+	err = call.ended(err, record.way)
 	record.Took = time.Since(started)
 	answer.TookMS = record.Took.Milliseconds()
 	if err != nil {
@@ -214,6 +228,9 @@ func do(ctx context.Context, call Call, input Request, record *Record) (Response
 			return Response{}, refuse(denied, WhyRequest, "the body isn't base64")
 		}
 	}
+	if why := input.peopleAsked(call, body); why != "" {
+		return Response{}, refuse(denied, WhyRequest, "%s", why)
+	}
 	if strings.Contains(input.URL, "{{") || bytes.Contains(body, []byte("{{secret:")) || bytes.Contains(body, []byte("{{oauth:")) ||
 		bytes.Contains(body, []byte("{{credential:")) {
 		return Response{}, refuse(denied, WhyRequest, "secrets go only into headers")
@@ -231,6 +248,9 @@ func do(ctx context.Context, call Call, input Request, record *Record) (Response
 		return Response{}, refuse(denied, WhySize, "the body is larger than %d bytes", most)
 	}
 	entry, ok := EntryFor(call.Entries, target)
+	if len(input.People) > 0 && (call.People == nil || !takesEmails(call.Entries, target)) {
+		return Response{}, refuse(denied, WhyListed, "%s isn't among the addresses people's emails may go to", keptAddress(target, nil))
+	}
 	if !ok && call.Web {
 		return readWeb(ctx, call, input, target, record)
 	}
@@ -272,7 +292,7 @@ func do(ctx context.Context, call Call, input Request, record *Record) (Response
 		}
 		filled, err := call.Credential(value, entry.Credentials)
 		if err != nil {
-			return Response{}, refuse(denied, whyOf(err, WhyListed), "%v", err)
+			return Response{}, caused(causeOf(err), refuse(denied, whyOf(err, WhyListed), "%v", err))
 		}
 		raw[name] = filled
 		filledCredential[http.CanonicalHeaderKey(strings.ToLower(strings.TrimSpace(name)))] = true
@@ -292,6 +312,13 @@ func do(ctx context.Context, call Call, input Request, record *Record) (Response
 	if why := call.Logins.lets(target, record.Method, headers, body, false); why != "" {
 		return Response{}, refuse(denied, WhyListed, "%s", why)
 	}
+	if len(input.People) > 0 {
+		// Written in here alone: the record counts the body as the app wrote it.
+		if body, err = input.withPeople(ctx, call, body, headers.Get("Content-Type")); err != nil {
+			return Response{}, err
+		}
+		markPeople(headers)
+	}
 	if call.RequestType {
 		record.RequestType = strings.ToLower(strings.TrimSpace(strings.Split(headers.Get("Content-Type"), ";")[0]))
 	}
@@ -310,15 +337,14 @@ func do(ctx context.Context, call Call, input Request, record *Record) (Response
 	}
 	ctx, cancel := context.WithTimeout(ctx, input.lasts(call))
 	defer cancel()
-	ctx, release := call.held(ctx, target.Hostname())
-	defer release()
-	if call.Closed != nil {
-		if err := call.Closed(); err != nil {
+	ctx, under := call.held(ctx)
+	defer under.over()
+	by, method := entry, record.Method
+	record.way = Way{To: target, Entry: &by}
+	for redirects := 0; ; redirects++ {
+		if err := under.goes(record.way, target.Hostname()); err != nil {
 			return Response{}, err
 		}
-	}
-	method := record.Method
-	for redirects := 0; ; redirects++ {
 		response, err := send(ctx, entry, method, target, headers, body, call.Agent, call.Errors)
 		if err != nil {
 			record.Outcome = "failed"
@@ -367,6 +393,7 @@ func do(ctx context.Context, call Call, input Request, record *Record) (Response
 			}
 		}
 		target, entry = next, nextEntry
+		record.way = Way{To: next, Entry: &nextEntry}
 		record.goes(target, masked)
 	}
 }

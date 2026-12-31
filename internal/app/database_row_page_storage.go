@@ -238,9 +238,16 @@ func loadDatabaseRowPageWindowInTransactionFor(
 			return databaseRowPageSnapshot{}, err
 		}
 	}
-	// Read alone while a move stuck on its way back holds it or its database, it says so (undo_hold_reading.go).
+	if authority.TrashedAt != 0 {
+		if snapshot.DeleteClosed, err = databaseRowDeletionForGoodClosedTo(withAccessMemo(app), principalID, rowID,
+			authority.ContainerPageID, authority.Template, sourceInTrash); err != nil {
+			return databaseRowPageSnapshot{}, err
+		}
+	}
+	// Read alone while a move stuck on its way back holds it or its database, or blocks on their way, it says so
+	// (undo_hold_reading.go, block_move_reading.go).
 	if role <= pageAccessRoleView {
-		if busy := pageBusyForMember(app, principalID, rowID); pageHoldLeavesReading(busy) {
+		if busy := pageBusyForMember(app, principalID, rowID); holdOpenToRead(app, busy) {
 			snapshot.HeldBack = busy
 		}
 	}

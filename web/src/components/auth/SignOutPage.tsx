@@ -9,6 +9,7 @@ import type { NativePageMutationBrowser } from "@/lib/nativePageMutationBrowser"
 import { signOutAskedIn, signOutComesBackTo, signOutStaysAt } from "@/lib/reauthReturnPath";
 import { serverAway } from "@/lib/serverAnswers";
 import { takeSignOutFrom, type SignOutFrom } from "@/lib/signOutFrom";
+import { signingOutInTurn } from "@/lib/signOutTurns";
 import type { Session } from "@/types";
 import { takeSignOutPressed } from "./commonSignIn";
 import { accountNamed } from "@/lib/productSignOut";
@@ -45,17 +46,19 @@ export function SignOutPage({ session, onSession, outbox }: {
 }) {
   useLayoutEffect(() => resetDocumentChrome(), []);
   const { service } = useNativeSyncStatus({ blocked: false, mutationOutbox: outbox, onStatus: () => undefined, refresh: nothingToRefresh, session });
-  const { pendingSignOut, requestSignOutComingBackTo } = useProductSignOut({
+  const { pendingSignOut, requestSignOutComingBackTo, requestSignOutInTurn } = useProductSignOut({
     flushPending: () => service.flushAllPending(), mutationOutbox: outbox, onSession, resetBootstrap: () => undefined, session,
   });
   const requestSignOut = useRef(requestSignOutComingBackTo);
   requestSignOut.current = requestSignOutComingBackTo;
-  const asked = useRef<{ press: boolean; place: string | null; stays: string | null; tab: string; from: SignOutFrom | null } | null>(null);
+  const inTurn = useRef(requestSignOutInTurn);
+  inTurn.current = requestSignOutInTurn;
+  const asked = useRef<{ turn: boolean; press: boolean; place: string | null; stays: string | null; tab: string; from: SignOutFrom | null } | null>(null);
   // Asked as the address opens, and again for the session taken anew with a
   // changed name (useSessionProfileSync.ts), whose outbox takes this one's place.
   useEffect(() => {
-    asked.current ??= { press: takeSignOutPressed(), place: signOutComesBackTo(), stays: signOutStaysAt(), tab: signOutAskedIn(), from: takeSignOutFrom() };
-    const { press, place, stays, tab, from } = asked.current;
+    asked.current ??= { turn: signingOutInTurn(), press: takeSignOutPressed(), place: signOutComesBackTo(), stays: signOutStaysAt(), tab: signOutAskedIn(), from: takeSignOutFrom() };
+    const { turn, press, place, stays, tab, from } = asked.current;
     const until = Date.now() + SEND_FIRST_MS;
     let current = true;
     const waits = async () => await outbox.readPendingCount() > 0 || await readUnsyncedDeviceChangeCount(session, { unseenOnly: true }) > 0;
@@ -65,7 +68,9 @@ export function SignOutPage({ session, onSession, outbox }: {
     };
     void (async () => {
       if (diskWaitsFor() > DISK_ANSWERS_MS) await Promise.race([sendFirst(), wait(SEND_FIRST_MS)]);
-      if (current) requestSignOut.current(place, !press, stays, tab, from);
+      if (!current) return;
+      if (turn && press) inTurn.current();
+      else requestSignOut.current(place, !press, stays, tab, from);
     })();
     return () => { current = false; };
   }, [outbox, service, session]);

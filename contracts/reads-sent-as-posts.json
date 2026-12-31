@@ -45,7 +45,9 @@
         "/collaboration-state/{room}/lacks",
         "/collaboration-state/{room}/missing",
         "/offline-page-marks",
+        "/closed-copies",
         "/deadline-notices/states",
+        "/take-links/offer",
         "/live-line"
       ]
     },

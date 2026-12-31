@@ -1,6 +1,7 @@
 package organization
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -17,14 +18,9 @@ func downloadOrganizationDiscoveryExport(r *leafen.DurableJobRunner, event *core
 	if !ok {
 		return nil
 	}
-	row, err := loadStoredOrganizationDiscoveryExport(
-		event.App, authorization.OrganizationID, event.Request.PathValue("exportId"),
-	)
+	row, err := organizationDiscoveryExportToServe(event, authorization)
 	if err != nil {
 		return organizationDiscoveryError(event, err, "export-download-read")
-	}
-	if _, err := organizationDiscoveryExportFromStored(row, authorization.OrganizationID, false); err != nil {
-		return organizationDiscoveryError(event, err, "export-download-validate")
 	}
 	if err := streamOrganizationDiscoveryArtifact(io.Discard, event.App, row); err != nil {
 		return organizationDiscoveryError(event, err, "export-download-digest")
@@ -44,14 +40,59 @@ func downloadOrganizationDiscoveryExport(r *leafen.DurableJobRunner, event *core
 	if err := streamOrganizationDiscoveryArtifact(event.Response, event.App, row); err != nil {
 		return err
 	}
-	// "증거 자료 내보내기됨" once the whole file went out, named by the file.
-	return leafen.RecordOrganizationAuditEvent(event.App, leafen.OrganizationAuditEvent{
-		OrganizationID: row.OrganizationID, ActorID: authorization.PrincipalID,
+	return recordOrganizationDiscoveryServed(event.App, authorization.PrincipalID, row, filename)
+}
+
+func organizationDiscoveryExportToServe(
+	event *core.RequestEvent, authorization leafen.OrganizationAuthorization,
+) (storedOrganizationDiscoveryExport, error) {
+	row, err := loadStoredOrganizationDiscoveryExport(
+		event.App, authorization.OrganizationID, event.Request.PathValue("exportId"),
+	)
+	if err == nil {
+		_, err = organizationDiscoveryExportFromStored(row, authorization.OrganizationID, false)
+	}
+	return row, err
+}
+
+// recordOrganizationDiscoveryServed writes the line that an evidence file went
+// out, once the whole of it did: the file by its name, how much is in it and
+// what was asked for it — the words, whose, of which workspaces, when, and of
+// which legal hold — as the search kept it. The log said a file was taken and
+// never what someone had searched the organization for.
+func recordOrganizationDiscoveryServed(app core.App, actorID string, row storedOrganizationDiscoveryExport, filename string) error {
+	filter := leafen.OrganizationDiscoveryFilter{}
+	if err := json.Unmarshal([]byte(row.FilterJSON), &filter); err != nil {
+		return errOrganizationDiscoveryUnavailable
+	}
+	metadata, err := legalHoldAuditScope(app, leafen.LegalHoldScopeResponse{
+		All:          len(filter.WorkspaceIDs)+len(filter.UserIDs)+len(filter.LegalHoldID) == 0,
+		WorkspaceIDs: filter.WorkspaceIDs, CustodianUserIDs: filter.UserIDs,
+	})
+	if err != nil {
+		return err
+	}
+	if filter.LegalHoldID != "" {
+		hold, err := loadLegalHold(app, row.OrganizationID, filter.LegalHoldID)
+		if err != nil {
+			return err
+		}
+		metadata["legalHoldId"], metadata["legalHoldName"] = hold.ID, firstRunes(hold.Name, legalHoldAuditMaxNameRunes)
+	}
+	for key, value := range map[string]string{"query": filter.Query, "extent": filter.Extent, "since": filter.Since, "until": filter.Until} {
+		if value != "" {
+			metadata[key] = value
+		}
+	}
+	if !filter.IncludeTrashed {
+		metadata["withoutTrash"] = true
+	}
+	metadata["name"], metadata["itemCount"], metadata["format"] = filename, row.ItemCount, row.Format
+	metadata["contentSha256"] = row.ContentSHA256
+	return leafen.RecordOrganizationAuditEvent(app, leafen.OrganizationAuditEvent{
+		OrganizationID: row.OrganizationID, ActorID: actorID,
 		Action: "organization_discovery.export", TargetType: "organization_discovery_export", TargetID: row.ID,
-		Metadata: map[string]any{
-			"name": filename, "itemCount": row.ItemCount, "format": row.Format, "contentSha256": row.ContentSHA256,
-		},
-		OccurredAt: time.Now().UTC().UnixMilli(),
+		Metadata: metadata, OccurredAt: time.Now().UTC().UnixMilli(),
 	})
 }
 

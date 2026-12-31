@@ -1,7 +1,7 @@
 import type { EditorView } from "@tiptap/pm/view";
 import * as Y from "yjs";
 import type { TextSpan } from "@/lib/types";
-import { spanToYTextAttributes } from "@/lib/collaborationCrdtCodec";
+import { changedEnds, spanToYTextAttributes } from "@/lib/collaborationCrdtCodec";
 
 type Character = { start: Y.RelativePosition; end: Y.RelativePosition };
 type Attributes = Record<string, string | boolean>;
@@ -43,14 +43,11 @@ export function createNativeCompositionText(document: Y.Doc, text: Y.Text) {
     return bounded > 0 ? owned[bounded - 1].end : owned[0]?.start
       ?? Y.createRelativePositionFromTypeIndex(text, 0, -1);
   }
-  function write(before: TextSpan[], after: TextSpan[]) {
+  function write(before: TextSpan[], after: TextSpan[], caret?: number) {
     const first = before.map(span => span.text).join(""), last = after.map(span => span.text).join("");
     if (first.length !== owned.length) throw new RangeError("Composing text ownership is stale.");
-    let start = 0, endBefore = first.length, endAfter = last.length;
-    while (start < Math.min(endBefore, endAfter) && first[start] === last[start]) start++;
-    if (start > 0 && /[\uD800-\uDBFF]/u.test(first[start - 1])) start--;
-    while (endBefore > start && endAfter > start && first[endBefore - 1] === last[endAfter - 1]) { endBefore--; endAfter--; }
-    if (endBefore < first.length && /[\uDC00-\uDFFF]/u.test(first[endBefore])) { endBefore++; endAfter++; }
+    const { prefix, suffix } = changedEnds(first, last, caret);
+    const start = prefix, endBefore = first.length - suffix, endAfter = last.length - suffix;
     const anchor = start < owned.length ? owned[start].start : point(start);
     // Resolve each owned interval after prior deletes. Deleted peer characters
     // resolve to an empty interval and are never resurrected by composition.

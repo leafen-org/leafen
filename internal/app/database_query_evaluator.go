@@ -38,10 +38,12 @@ type databaseQueryContext struct {
 	// Hidden are the related sources' unlinked items the person querying has no role in:
 	// rollups and formulas read past them, as rows they can't open (a sum leaves out the hidden item's value).
 	Hidden map[string]bool
+	// Closed are the sources on the query's page closed to that person, whose rows are read past alike (database_query_closed_sources.go).
+	Closed *databaseQueryClosedSources
 	Away   *databaseQueryRowsAway // where the rows its source's relations name are, read past in another database (database_query_relation_away.go)
-	// DeletedPropertyIDs are the source's properties in Deleted properties;
-	// sorts and filters on them wait until they are restored.
+	// DeletedPropertyIDs are the source's properties in Deleted properties; sorts and filters on them wait until they are restored.
 	DeletedPropertyIDs map[string]struct{}
+	Converting         map[string]bool // those whose change of type still converts cells
 	// FormulaTime is the clock and time zone formulas read dates in, and
 	// People names the people they read.
 	FormulaTime databaseFormulaTime
@@ -69,6 +71,9 @@ type databaseQueryContext struct {
 	// OffLane is what a request reads for its query's job outside the write
 	// connection (database_query_off_lane.go); nil reads all of it on that.
 	OffLane *databaseQueryOffLane
+	// Stop is where the rows worked out one after another end; its zero ends
+	// them by the formulas and the text of a turn (database_query_rows_together.go).
+	Stop databaseQueryStop
 }
 
 // propertyNamed resolves a formula's property name within the data source
@@ -106,17 +111,17 @@ func (context databaseQueryContext) formulaPropertyNamed(dataSourceID, name stri
 
 // hidden is whether a related item is one the person can't open.
 func (context databaseQueryContext) hidden(id string) bool {
-	return context.Hidden[id]
+	return len(context.visibleRowIDs([]string{id})) == 0
 }
 
 // visibleRowIDs leaves out the related items the person can't open.
 func (context databaseQueryContext) visibleRowIDs(ids []string) []string {
-	if len(context.Hidden) == 0 {
+	if len(context.Hidden) == 0 && context.Closed == nil {
 		return ids
 	}
-	visible := make([]string, 0, len(ids))
+	visible, closed := make([]string, 0, len(ids)), context.Closed.among(ids)
 	for _, id := range ids {
-		if !context.hidden(id) {
+		if !context.Hidden[id] && !closed[id] {
 			visible = append(visible, id)
 		}
 	}
@@ -188,34 +193,22 @@ func databaseQueryNestedRelationIDs(context databaseQueryContext) []string {
 			ids[relationID] = struct{}{}
 		}
 	}
-	// A formula naming a relation and a computed value of its pages that
-	// reads rows of their own reads past them, as a rollup of it does
-	// (prop("Rel").map(current.prop("F")) where F reads a rollup there).
+	// A formula naming a relation and past it a relation of its pages, or a
+	// computed value of theirs that reads rows of their own, reads past them,
+	// as a rollup of it does (prop("Rel").map(current.prop("F")) where F reads
+	// a rollup there).
+	namings := newDatabaseFormulaNamings(context)
 	for _, property := range context.Properties {
 		if property.Type != graphValueTypeFormula {
 			continue
 		}
-		config, err := decodeDatabaseComputedConfig(property.Config)
-		if err != nil {
+		if _, err := decodeDatabaseComputedConfig(property.Config); err != nil {
 			everyRelation()
 			continue
 		}
-		expression := config.Formula
-		if expression == "" {
-			expression = config.Expression
-		}
-		names := databaseFormulaPropertyReferences(expression)
-		for _, name := range names {
-			relation, found := context.propertyNamed(property.DataSourceID, name)
-			if !found || relation.Type != graphValueTypeRelation || context.UnavailableRelations[relation.ID] {
-				continue
-			}
-			source := databaseRelationTargetSource(relation)
-			for _, other := range names {
-				related, found := context.propertyNamed(source, other)
-				if found && related.DataSourceID == source && context.computedReadsRows(related) {
-					ids[relation.ID] = struct{}{}
-				}
+		for _, step := range namings.own(property.DataSourceID, namings.of(property)) {
+			if step.naming != nil && !context.UnavailableRelations[step.propertyID] && namings.goesPast(step) {
+				ids[step.propertyID] = struct{}{}
 			}
 		}
 	}

@@ -9,6 +9,7 @@ import (
 	"strconv"
 
 	"leafen.org/leafen/internal/directory"
+	"leafen.org/leafen/internal/nothingdone"
 )
 
 // writeError answers an error as Google's APIs shape one, the drive's
@@ -18,8 +19,11 @@ func writeError(response http.ResponseWriter, status int, reason, message string
 		Errors: []errorItemWire{{Domain: "global", Reason: reason, Message: message}}}})
 }
 
-func writeBackendError(response http.ResponseWriter) {
-	writeError(response, http.StatusInternalServerError, "backendError", "Backend Error")
+// writeBackendError answers what the directory couldn't do now: a change its
+// file, or the service's, was held for says that nothing was done and when to
+// ask again (nothingdone).
+func writeBackendError(response http.ResponseWriter, err error) {
+	writeError(response, nothingdone.Status(response.Header(), err), "backendError", "Backend Error")
 }
 
 func writeInvalid(response http.ResponseWriter, message string) {
@@ -63,7 +67,7 @@ func writeRefusal(response http.ResponseWriter, err error) {
 	case errors.As(err, &invalid):
 		writeInvalid(response, invalid.Why)
 	default:
-		writeBackendError(response)
+		writeBackendError(response, err)
 	}
 }
 

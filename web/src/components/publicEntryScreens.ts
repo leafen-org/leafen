@@ -16,6 +16,8 @@ export const PublicFormPage = lazyScreen(() => import("@/components/forms/Public
   default: module.PublicFormPage,
 })), { entry: true });
 
+export const TakePage = lazyScreen(() => import("@/components/take/TakePage").then((module) => ({ default: module.TakePage })), { entry: true });
+
 /**
  * Signed out, a public address's screen code and its page's first read are
  * asked for right behind the words its first screen is drawn in, as a
@@ -31,7 +33,8 @@ export function startPublicEntry(pathname: string) {
     : route.kind === "site" ? PublicSiteView
       : route.kind === "view" ? ViewLinkView
         : route.kind === "form" ? PublicFormPage
-          : route.kind === "appGuest" ? GuestAppView : null;
+          : route.kind === "take" ? TakePage
+            : route.kind === "appGuest" ? GuestAppView : null;
   if (!screen) return;
   if (route.kind === "share") startPublicFirstRead({ share: route.shareId });
   if (route.kind === "site") startPublicFirstRead({ site: route.siteSlug });

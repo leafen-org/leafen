@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "Kirjaudu ulos kaikilta käyttäjätileiltä",
+  "logOutAllStillIn": "Edelleen kirjautuneena: {{accounts}}",
   "settings": "Asetukset",
   "memberCount_one": "{{count}} jäsen",
   "memberCount_other": "{{count}} jäsentä",
@@ -267,7 +268,6 @@
   "moreMenu": "Muut toiminnot",
   "moreMenuTip": "Kirjasto, roskakori ja muuta…",
   "phoneTabBar": "Navigointi",
-  "phoneMembers": "Jäsenet",
   "phoneSettings": "Ilmoitukset ja asetukset",
   "manualOrderConfirm": "Käytetäänkö sen sijaan manuaalista lajittelua?",
   "manualOrderConfirmDetail": "Aiemmin kohdassa {{section}} asettamasi manuaalinen järjestys poistuu.",

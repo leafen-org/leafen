@@ -19,9 +19,10 @@ import (
 // setting made before the organizations held them stays as it was.
 
 // setAppTenancyStrict puts a tenancy's apps under strict mode or takes them
-// out, kept in its organization's audit log.
+// out, kept in its organization's audit log, and has the apps' open screens
+// follow (app_platform_frame_ways.go).
 func setAppTenancyStrict(app core.App, tenancy, actorID string, strict bool) error {
-	return app.RunInTransaction(func(tx core.App) error {
+	err := app.RunInTransaction(func(tx core.App) error {
 		action := "app_strict.disabled"
 		if strict {
 			action = "app_strict.enabled"
@@ -37,6 +38,10 @@ func setAppTenancyStrict(app core.App, tenancy, actorID string, strict bool) err
 		}
 		return nil
 	})
+	if err == nil {
+		appsChanged()
+	}
+	return err
 }
 
 // setAppTenancyOversight turns a tenancy's oversight on or off, kept in its

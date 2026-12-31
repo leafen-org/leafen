@@ -40,8 +40,9 @@ func serveFormDocument(event *core.RequestEvent) error {
 // opens it, as its definition does for someone signed out
 // (authorizeFormDefinition): open to the web, not closed or gone, and its
 // organization and teamspace letting it be published. One held for a while is
-// one still, which says so in its frame (form_held.go). A form refused for any
-// other reason is not; only the database failing to answer fails the page.
+// one still, which says so in its frame (form_held.go), as one whose workspace
+// moved to another server does (form_moved.go). A form refused for any other
+// reason is not; only the database failing to answer fails the page.
 func publicFormFrameable(app core.App, token string) (bool, error) {
 	link, err := loadStoredFormLinkByToken(app, token)
 	if err != nil {
@@ -50,7 +51,7 @@ func publicFormFrameable(app core.App, token string) (bool, error) {
 	if link.Audience != formAudienceWeb {
 		return false, nil
 	}
-	if err := authorizeFormDefinition(app, "", link); err != nil && !errors.As(err, new(*formHeldError)) {
+	if err := authorizeFormDefinition(app, "", link); err != nil && !errors.As(err, new(*formHeldError)) && !errors.As(err, new(*formMovedError)) {
 		return false, storageFailureOnly(err)
 	}
 	return true, nil

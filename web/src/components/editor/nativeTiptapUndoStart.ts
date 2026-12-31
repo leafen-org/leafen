@@ -1,5 +1,5 @@
 import { TextSelection, type EditorState, type Selection, type Transaction } from "@tiptap/pm/state";
-import { ReplaceStep } from "@tiptap/pm/transform";
+import { AddMarkStep, RemoveMarkStep, ReplaceStep } from "@tiptap/pm/transform";
 import type { EditorView } from "@tiptap/pm/view";
 import { TEXT_UNDO_CAPTURE_MS } from "@/lib/blockTextEditing";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
@@ -28,6 +28,11 @@ function wordsOnly(transaction: Transaction) {
   });
 }
 
+/** Whether a change only formats words: bold, a color, a link. */
+function formatsOnly(transaction: Transaction) {
+  return transaction.steps.length > 0 && transaction.steps.every(step => step instanceof AddMarkStep || step instanceof RemoveMarkStep);
+}
+
 /** Whether a change put words over chosen lines, or took them out: typed, deleted, pasted, cut — not dropped. */
 function overwritesLines(before: EditorState, transaction: Transaction) {
   return overLines(before.selection) && wordsOnly(done(transaction)) && done(transaction).getMeta("uiEvent") !== "drop";
@@ -41,21 +46,33 @@ function overwritesLines(before: EditorState, transaction: Transaction) {
  * body, after Undo had taken the caret to its title, held the line's end, and
  * Undo of what was typed at its start went there).
  *
- * What was typed, deleted, pasted or cut over lines goes back chosen from the
- * first line's start to where the choice ended, its moving end at the bottom
- * however the choice was made ("q" typed over a ⇧↓ choice comes back chosen
- * from the first line's start, and the next letter replaces that; one typed
- * over a ⇧↑ choice comes back with its moving end at the bottom, ⇧→ and ⇧←
- * after ⌘Z moving the lower end). Typed letters undone leave the caret where
- * they went in. A drop puts what was dragged elsewhere
- * and keeps its own choice.
+ * What was typed, deleted, pasted or cut over lines goes back chosen just as
+ * it was, from the letter the choice began at: the next letter typed replaces
+ * that and nothing else. Chosen from the first line's start, as it once came
+ * back, the words before the choice went with it too. Its moving end is at
+ * the bottom however the choice was made (⇧→ and ⇧← after the ⌘Z move the
+ * lower end). Typed letters undone leave the caret where they went in. A drop
+ * puts what was dragged elsewhere and keeps its own choice.
  */
 export function typedUndoStart(before: EditorState, transaction: Transaction, typing: boolean) {
   const step = transaction.steps[0], { selection } = before, { $from, $to } = selection;
   const insertedAt = typing && selection.empty && step instanceof ReplaceStep && step.from === step.to ? step.from : null;
   const chosen = insertedAt !== null && insertedAt !== selection.from ? TextSelection.create(before.doc, insertedAt)
-    : overwritesLines(before, transaction) ? TextSelection.create(before.doc, $from.start(), $to.pos) : null;
+    : overwritesLines(before, transaction) ? TextSelection.create(before.doc, $from.pos, $to.pos) : null;
   return chosen ? before.apply(before.tr.setSelection(chosen).setMeta("addToHistory", false)) : before;
+}
+
+/**
+ * Words composed over all of a page's lines go into the first of them, as a
+ * letter typed over them does. The engine takes chosen lines out as a
+ * composition starts, and where that leaves the page no line, the first
+ * letter stood in none: the line made for it was drawn under the composition,
+ * which the browser then began anew after what it had ("ㅎ한" for "한").
+ */
+function composeInFirstLine(view: EditorView) {
+  const { state } = view, { from, to } = state.selection;
+  if (state.tr.deleteSelection().doc.childCount) return;
+  view.dispatch(state.tr.delete(from, to));
 }
 
 /**
@@ -80,7 +97,9 @@ export function typingOverLines<Action>() {
     start(view: EditorView) {
       compositions += 1;
       starting = !imeComposing(view) && overLines(view.state.selection);
-      if (starting) joining = null;
+      if (!starting) return;
+      joining = null;
+      composeInFirstLine(view);
     },
     /**
      * Which of the page's compositions a change is of, counted as they start: the engine gives the first change of one
@@ -119,21 +138,23 @@ export const KEY_LINES_JOIN_MS = 700;
  * last).
  * Typing, a paste, a drop, a cut or a typed shortcut (an input rule) between
  * them, or after, starts a step of its own: a letter 0.2 s after Enter came
- * back alone.
+ * back alone. So does formatting, which changes no line, and a key that puts
+ * the page back as the step found it: ⌘B twice, or Tab then ⇧Tab, went into
+ * one step, and its ⌘Z changed nothing.
  */
 export function keyLineSteps<Action>() {
-  let step: { action: Action; since: number } | null = null, keyed = false;
+  let step: { action: Action; since: number; from: EditorState["doc"] } | null = null, keyed = false;
   return {
     /** The step a change goes into: the run's, for a key's change of lines. */
-    joins(transaction: Transaction, structural: boolean) {
+    joins(transaction: Transaction, structural: boolean, after: EditorState) {
       const own = done(transaction);
-      keyed = structural && !own.getMeta("uiEvent") && !own.getMeta("nativeInputRule");
-      if (!keyed || !step || !(own.time - step.since < KEY_LINES_JOIN_MS)) step = null;
+      keyed = structural && !own.getMeta("uiEvent") && !own.getMeta("nativeInputRule") && !formatsOnly(own);
+      if (!keyed || !step || !(own.time - step.since < KEY_LINES_JOIN_MS) || step.from.eq(after.doc)) step = null;
       return step?.action ?? null;
     },
     /** The step a change made (none when it joined one). */
-    made(action: Action | null | undefined, transaction: Transaction) {
-      step = keyed && action ? { action, since: done(transaction).time } : null;
+    made(action: Action | null | undefined, before: EditorState, transaction: Transaction) {
+      step = keyed && action ? { action, since: done(transaction).time, from: before.doc } : null;
     },
   };
 }

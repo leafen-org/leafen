@@ -3,6 +3,8 @@ import type { Page } from "@/types";
 import type { TextSpan } from "@/lib/types";
 import { untitledRowNameOf } from "./untitledRowNames";
 import { titleWithClosedMentions } from "./closedMentions";
+import { isPeopleDatabasePage } from "./peopleDatabasePage";
+import { PEOPLE_SERVER_NAME, peopleNameAsRead } from "./peopleDatabaseName";
 import { listedLinkedView, untitledDatabaseSourcesName, type DatabaseSourceTitle } from "@/components/editor/databaseTitles";
 
 type PageWithOptionalProperties = Pick<Page, "title"> & {
@@ -50,10 +52,11 @@ export function untitledPageDisplayTitle(
  */
 export function pageDisplayTitle(page: (Pick<Page, "title"> & {
   id?: string; kind?: Page["kind"]; viewBlock?: boolean; sourceTitles?: readonly DatabaseSourceTitle[]; untitledName?: string; parentType?: string | null; parentId?: string | null;
-  titleSpans?: readonly TextSpan[]; madeName?: string;
+  titleSpans?: readonly TextSpan[]; madeName?: string; createdBy?: string | null;
 }) | undefined | null) {
   // Its mentions as a plain title says them, by its spans (closedMentions.ts).
   const title = titleWithClosedMentions(page?.title ?? "", page?.titleSpans);
+  if (title === PEOPLE_SERVER_NAME && page && isPeopleDatabasePage(page)) return peopleNameAsRead(title);
   // A linked database's page with its name erased goes by its made name at once, as the server reads it.
   return title || (page ? untitledRowNameOf(page) : "") || page?.untitledName?.trim() || page?.madeName || untitledPageDisplayTitle(page);
 }

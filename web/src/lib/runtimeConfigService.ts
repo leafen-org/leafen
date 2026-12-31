@@ -150,11 +150,14 @@ function normalizeRuntimeConfig(value: unknown): PublicRuntimeConfig {
     serverMoved: standing.moved,
     movedTo: standing.movedTo,
     serverPaused: standing.paused,
+    ...(standing.handingOver ? { serverHandingOver: true } : {}),
     standbyOf: standing.standbyOf,
     // Apps are tried on it, which every page of it says (shared-web/src/triesMark.ts).
     ...(record.triesApps === true ? { triesApps: true } : {}),
     // The other server of its standby pair, where a client looks once it stops answering.
     pairAddress: typeof record.pairAddress === "string" && /^https?:\/\/[^/\s]+$/u.test(record.pairAddress) ? record.pairAddress : "",
+    // A standby follows it, which may take its data over (lib/answeredLately.ts).
+    ...(record.standbyFollows === true ? { standbyFollows: true } : {}),
     // The hosting platform it runs on, whose computer it is (the agent window leaves out an agent on it).
     ...(record.hostingPlatform === "railway" ? { hostingPlatform: record.hostingPlatform } : {}),
     legal: normalizeLegalLinks(record.legal),
@@ -171,6 +174,8 @@ function normalizeRuntimeConfig(value: unknown): PublicRuntimeConfig {
     ...(typeof record.pagesEntrance === "string" && /^\/[a-z][a-z-]{0,31}$/u.test(record.pagesEntrance) ? { pagesEntrance: record.pagesEntrance } : {}),
     // That it reads the pages' addresses under that entrance (lib/pagesAddressSpace.mjs); one that doesn't say, the root's alone.
     ...(record.pagesAddressSpace === true ? { pagesAddressSpace: true } : {}),
+    // That it makes sub-pages pasted or cut on its own (lib/pagesToCome.ts); one that doesn't say leaves them to the page.
+    ...(record.pagesToCome === true ? { pagesToCome: true } : {}),
   };
 }
 
@@ -259,6 +264,16 @@ export function createRuntimeConfigLoader(transport: RuntimeConfigTransport, ser
 }
 
 export const fetchRuntimeConfig = createRuntimeConfigLoader(apiRuntimeConfigTransport);
+
+/**
+ * Whether the active server makes the pages a paste puts in a body before
+ * they are there (lib/pagesToCome.ts). A browser's page is its server's own;
+ * an app's window may be signed in to an earlier release, whose settings
+ * don't say so.
+ */
+export function serverMakesPagesToCome() {
+  return !isPackagedClient() || (fetchRuntimeConfig.loaded() ?? keptRuntimeConfig())?.pagesToCome === true;
+}
 
 const runtimeConfigListeners = new Set<(config: PublicRuntimeConfig) => void>();
 let refreshGeneration = 0;

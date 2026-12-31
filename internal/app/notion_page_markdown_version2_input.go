@@ -32,13 +32,16 @@ var errNotionMarkdownImageInText = errors.New(notionMarkdownRefusedHead + "An im
 	"`![first](url)\\n\\n![second](url)`.")
 
 // notionMarkdownVersion2Image is an image, its address in angle brackets or
-// holding parentheses in pairs too ("…/(a).png", seen 2026-11-11).
+// holding parentheses in pairs too ("…/(a).png", seen 2026-11-11), its
+// caption holding links: the picture "![by [Ann](…)](…)" was read as an image
+// ending with its link's address and words after it, and refused every change
+// of a page that had one (2026-12-30).
 var (
 	notionMarkdownVersion2Heading   = regexp.MustCompile(`^#{1,6}(?:[ \t]|$)`)
 	notionMarkdownVersion2Bullet    = regexp.MustCompile(`^(?:[-*+](?:[ \t]|$))`)
 	notionMarkdownVersion2Number    = regexp.MustCompile(`^(\d{1,9})[.)](?:[ \t]|$)`)
 	notionMarkdownVersion2BlockTag  = regexp.MustCompile(`^</?(p|h[1-4]|quote|toggle|callout|ul|ol|li|todo|columns?|tabs?|table|colgroup|col|thead|tbody|tr|td|th|equation|table-of-contents|table_of_contents|image|file|pdf|video|audio|bookmark|embed|page|database|folder|synced-block-reference|synced-block|synced_block_reference|synced_block|details|summary|unknown|empty-block|breadcrumb|link-to-page|button|meeting-notes|custom-block|mail|external_object_instance|div|blockquote|hr)(?:[ \t/>]|$)`)
-	notionMarkdownVersion2Image     = regexp.MustCompile(`!\[[^\]]*\]\((?:<[^<>\n]*>[^()]*|(?:[^()]|\([^()]*\))*)\)`)
+	notionMarkdownVersion2Image     = regexp.MustCompile(`!\[(?:\\.|[^\[\]\\]|\[(?:\\.|[^\[\]\\])*\](?:\((?:[^()]|\([^()]*\))*\))?)*\]\((?:<[^<>\n]*>[^()]*|(?:[^()]|\([^()]*\))*)\)`)
 	notionMarkdownVersion2Attribute = regexp.MustCompile(`([ \t])\{((?:[a-z]+="[^"]*"[ \t]*)+)\}([ \t]*)$`)
 )
 
@@ -210,7 +213,7 @@ func notionMarkdownVersion2Read(markdown string, reads *notionMarkdownVersion2Gr
 		// its tabs as the spaces they stand for, as any line's
 		// (notionMarkdownVersion2Columns; seen 2026-11-15: "<columns>⏎<column>⏎
 		// x⏎⏎\t</ul>⏎</column>…" is "x" and "</ul>", as at the top).
-		if stray, ok := repair.stray(strings.TrimSpace(line[len(quoted):]), lines[:index]); ok {
+		if stray, ok := repair.stray(strings.TrimSpace(line[len(quoted):]), lines, index); ok {
 			line = quoted + notionMarkdownVersion2Lead(notionMarkdownVersion2Columns(line[len(quoted):])) + stray
 		} else {
 			// A caption's tabs are its text (seen 2026-11-10), and an

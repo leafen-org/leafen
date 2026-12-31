@@ -143,7 +143,7 @@ export function FormulaEditorHelper({ groups, names = [], edit, enclosing = "", 
         {/* None where the caret is (in a text value, after a name nothing is called): "결과 없음" at the list's head. */}
         {items.length ? null : <div className={emptyStyles.empty}>{t("noResult")}</div>}
         {groups.map((group, index) => (
-          <div key={group.group} role="group" aria-label={t(`groups.${group.group}`)}>
+          <div key={group.group} role="group" aria-label={t(`groups.${group.group}`)} data-after-another={index > 0 ? "" : undefined}>
             {/* The names and the properties under one "Properties". */}
             {group.group === "properties" && groups[index - 1]?.group === "names" ? null
               : <div className={styles.helperGroup}>{t(`groups.${group.group}`)}</div>}

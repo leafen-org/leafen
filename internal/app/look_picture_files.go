@@ -78,8 +78,11 @@ func givenImageIcon(field string, value, kind *string, stored, storedKind string
 // file that isn't a picture uploaded whole into the workspace, naming the
 // field, the file and what to give instead, or one the giver may not give.
 func checkGivenLookFiles(app core.App, giver fileGiver, looks ...givenLookFile) error {
-	workspaceID, changed := giver.WorkspaceID, []string{}
+	workspaceID, changed, elsewhere := giver.WorkspaceID, []string{}, []any{}
 	for _, look := range looks {
+		if look.Value != look.Stored {
+			elsewhere = append(elsewhere, look.Value)
+		}
 		// The file stored, in either of its forms, is no change.
 		fileID, managed := productFilePresentationID(look.Value)
 		field := apiErrorField{Name: look.Field, Problem: "not a picture uploaded into this workspace"}
@@ -91,6 +94,12 @@ func checkGivenLookFiles(app core.App, giver fileGiver, looks ...givenLookFile) 
 			return refusedFor(http.StatusBadRequest, errorCodeGraphReferenceInvalid, "Check "+look.Field+": "+strconv.Quote(look.Value)+
 				" is no file uploaded into this workspace and no image address. Give an uploaded picture's file ID or an image address "+
 				"(https://…)"+none+".", field)
+		}
+		if !managed {
+			// An app's, read outside as someone opens the page, whatever kind of icon it says it is (app_pictures_outside.go).
+			if err := holdAppLookOutside(app, look.Value, look.Stored); err != nil {
+				return err
+			}
 		}
 		if storedID, _ := productFilePresentationID(look.Stored); !look.File || !managed || storedID == fileID {
 			continue
@@ -113,6 +122,10 @@ func checkGivenLookFiles(app core.App, giver fileGiver, looks ...givenLookFile) 
 				"shows a picture (image/…), and "+graphFileNamed(file)+" is "+kind+". Upload a picture and give it, or an image address.", field)
 		}
 		changed = append(changed, fileID)
+	}
+	// A picture elsewhere an agent gives waits for its person, where it read what came from outside (outside_goings.go).
+	if err := refuseLookGoingOutside(app, giver.PageID, elsewhere...); err != nil {
+		return err
 	}
 	return checkFileGives(app, giver, changed...)
 }

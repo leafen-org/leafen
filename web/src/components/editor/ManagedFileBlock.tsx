@@ -62,7 +62,7 @@ export function ManagedFileBlock({ block, session, readOnly = false, onReplace, 
         label={opening?.way === "app" ? blockItemText("file.openNamedInApp", { fileName, app: opening.appName })
           : opening || onPreview ? blockItemText("file.previewNamed", { fileName })
           : blockItemText(actions.downloadsOnOpen ? "file.downloadNamed" : "file.openNamed", { fileName })}
-        meta={<span className={styles.fileMeta}>{actions.error ? blockItemText(actions.blocked ? "file.downloadBlocked" : "file.loadFailed") : fileSize}</span>} />
+        meta={<span className={styles.fileMeta}>{actions.failure ? blockItemText(actions.failure) : fileSize}</span>} />
       <span className={styles.fileActions}>
         {onReplace && !readOnly ? <button type="button" aria-label={blockItemText("file.replaceNamed", { fileName })}
           data-editor-file-action onClick={onReplace}>{blockItemText("common.replace")}</button> : null}

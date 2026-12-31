@@ -2,7 +2,6 @@ package app
 
 import (
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
@@ -37,11 +36,14 @@ type storedMCPConnectionCode struct {
 	UsedAt       int64  `db:"used_at"`
 	ConnectionID string `db:"connection_id"`
 	UsedIP       string `db:"used_ip"`
+	// The connection whose agent made it; "" for one made on a screen.
+	CreatedBy string `db:"created_by_connection"`
 }
 
 // createMCPConnectionCode issues a code an agent trades once, within ten
 // minutes, for an agent connection: its person's own rights in all their
-// workspaces (connection_person_rights.go). What the key may do is checked
+// workspaces (connection_person_rights.go) — or, made with pages chosen, for
+// a key kept to those (mcp_connection_given_pages.go). What the key may do is checked
 // now, so the person hears of a refusal before handing the code over, and
 // again when it is traded.
 func createMCPConnectionCode(event *core.RequestEvent) error {
@@ -58,7 +60,13 @@ func createMCPConnectionCode(event *core.RequestEvent) error {
 		return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionInvalid, refusalMessage("Check the MCP connection details.",
 			firstNonempty(textFieldProblem("clientName", input.ClientName, 255, true), mcpTokenLifetimeProblem)))
 	}
-	reached, err := agentConnectionWorkspaceIDs(event.App, user.Id)
+	given := connectionGiven{}
+	var err error
+	if input.PageIDs != nil {
+		given, err = connectionKeptToPages(event.App, user.Id, "", input.PageIDs)
+	} else {
+		given.WorkspaceIDs, err = agentConnectionWorkspaceIDs(event.App, user.Id)
+	}
 	if words, refused := agentConnectRefusalWords(err); refused {
 		// Named beside the code, so the screen says it in the reader's words.
 		cause, _ := mcpDeviceRefusalOf(err)
@@ -77,7 +85,7 @@ func createMCPConnectionCode(event *core.RequestEvent) error {
 	if _, err := newMCPConnectionURI(origin+mcpRoutePath, mcpConnectionCodeProbeKey); err != nil {
 		return mcpManualCompletionError(event, err)
 	}
-	workspaceIDs, err := json.Marshal(reached)
+	gives, err := given.stored()
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeMCPConnectionFailed, "Couldn't create the connection code.", err)
 	}
@@ -85,16 +93,20 @@ func createMCPConnectionCode(event *core.RequestEvent) error {
 	code := mcpConnectionCodePrefix + security.RandomStringWithAlphabet(mcpConnectionCodeLength, mcpConnectionCodeAlphabet)
 	now := time.Now().UnixMilli()
 	expiresAt := now + int64(mcpConnectionCodeLifetimeMilliseconds)
+	by, err := letInByOf(event)
+	if err != nil {
+		return mcpManualCompletionError(event, err)
+	}
 	err = event.App.RunInTransaction(func(txApp core.App) error {
 		// The key lives as long as chosen, a year unless chosen, from its
 		// trade (mcp_token_lifetime.go); checked as from now.
-		keyExpiresAt, err := mcpTokenExpiry(txApp, reached, now, input.ExpiresIn)
+		keyExpiresAt, err := mcpTokenExpiry(txApp, given.WorkspaceIDs, now, input.ExpiresIn)
 		if err != nil {
 			return err
 		}
-		if err := authorizeManualMCPCompletion(txApp, user.Id, codeID, mcpConnectionInput{
-			RequestID: "code:" + codeID, ClientName: input.ClientName, WorkspaceIDs: reached,
-		}, now, keyExpiresAt); err != nil {
+		planned := given.connection("code:"+codeID, input.ClientName, input.ExpiresIn)
+		planned.WorkspaceIDs = given.WorkspaceIDs
+		if err := authorizeManualMCPCompletion(txApp, user.Id, codeID, planned, now, keyExpiresAt); err != nil {
 			return err
 		}
 		// Unused codes past their ten minutes are gone for good; used ones stay
@@ -128,21 +140,19 @@ func createMCPConnectionCode(event *core.RequestEvent) error {
 		if connections+active >= maxActiveMCPConnectionsPerOwner {
 			return errMCPConnectionCapacity
 		}
-		maker := ""
-		if key, keyed := userKeyOf(event); keyed {
-			maker = key.ConnectionID
-		}
 		if _, err = txApp.DB().Insert(mcpConnectionCodesTable, dbx.Params{
 			"id": codeID, "owner_id": user.Id, "code_hash": mcpTokenHash(code),
-			"client_name": input.ClientName, "workspace_ids": string(workspaceIDs),
+			"client_name": input.ClientName, "workspace_ids": gives,
 			"scope":           personConnectionScopeName,
 			"expires_in_days": mcpTokenLifetimeDays[input.ExpiresIn], "created_at": now, "expires_at": expiresAt,
-			"created_by_connection": maker,
 		}).Execute(); err != nil {
 			return err
 		}
-		return nil
+		return by.note(txApp, mcpConnectionCodesTable, codeID, user.Id)
 	})
+	if errors.Is(err, errLetInByEnded) {
+		return letInByEndedAnswer(event)
+	}
 	if errors.Is(err, errMCPConnectionCodeCapacity) {
 		return apiError(event, http.StatusConflict, errorCodeMCPConnectionCodeCapacity, "Too many connection codes are waiting to be used. Try again in a few minutes.")
 	}
@@ -152,10 +162,11 @@ func createMCPConnectionCode(event *core.RequestEvent) error {
 	event.Response.Header().Set("Cache-Control", "no-store")
 	event.Response.Header().Set("Pragma", "no-cache")
 	// Whether the agent then asks how to start, judged as the code is made
-	// (agent_start_offer.go).
+	// (agent_start_offer.go): one kept to pages moves nothing in.
 	response := mcpConnectionCodeResponse{
 		Code: code, ExchangeURL: origin + apiRoot + mcpConnectionCodeExchangePath,
-		MCPURL: origin + nativeMCPPath, ExpiresAt: expiresAt, OfferStart: agentStartOffered(event.App, reached),
+		MCPURL: origin + nativeMCPPath, ExpiresAt: expiresAt,
+		OfferStart: !given.keptToPages() && agentStartOffered(event.App, given.WorkspaceIDs),
 	}
 	// An agent's own code says how it connects the folder it means (agent_connect_folder_by_code.go).
 	if _, keyed := userKeyOf(event); keyed {
@@ -201,7 +212,7 @@ func exchangeMCPConnectionCode(event *core.RequestEvent) error {
 		stored := storedMCPConnectionCode{}
 		err := txApp.DB().NewQuery(`
 			SELECT [[id]], [[owner_id]], [[client_name]], [[workspace_ids]], [[expires_in_days]],
-				[[used_at]], [[connection_id]], [[used_ip]]
+				[[used_at]], [[connection_id]], [[used_ip]], [[created_by_connection]]
 			FROM {{leafen_mcp_connection_codes}}
 			WHERE [[code_hash]] = {:codeHash} AND [[expires_at]] > {:now}
 		`).Bind(dbx.Params{"codeHash": mcpTokenHash(strings.TrimSpace(input.Code)), "now": now}).One(&stored)
@@ -226,6 +237,11 @@ func exchangeMCPConnectionCode(event *core.RequestEvent) error {
 			!strings.ContainsFunc(name, unicode.IsControl) {
 			clientName = name
 		}
+		// What can't be read gives nothing, never more than was chosen.
+		given, err := connectionGivenOf(stored.WorkspaceIDs)
+		if err != nil {
+			return err
+		}
 		// Traded again only by the program that traded it, from where it did
 		// — not by another agent the same text went to.
 		requestID := "code:" + stored.ID
@@ -241,10 +257,7 @@ func exchangeMCPConnectionCode(event *core.RequestEvent) error {
 			}
 			requestID = mcpRetradeRequestID(requestID, now)
 		}
-		connection := mcpConnectionInput{
-			RequestID: requestID, ClientName: clientName,
-			ExpiresIn: mcpTokenLifetimeOfDays(stored.ExpiresInDays),
-		}
+		connection := given.connection(requestID, clientName, mcpTokenLifetimeOfDays(stored.ExpiresInDays))
 		requestHash, err := mcpManualCompletionRequestHash(connection)
 		if err != nil {
 			return err
@@ -263,13 +276,17 @@ func exchangeMCPConnectionCode(event *core.RequestEvent) error {
 		if err != nil {
 			return err
 		}
-		// The key a code a connection made trades for ends with that connection.
-		if _, err := txApp.DB().NewQuery(`
-			UPDATE {{leafen_mcp_connections}} SET [[created_by_connection]] = (
-				SELECT [[created_by_connection]] FROM {{leafen_mcp_connection_codes}} WHERE [[id]] = {:code})
-			WHERE [[id]] = {:connectionId} AND [[created_by_connection]] = ''`).Bind(dbx.Params{
-			"code": stored.ID, "connectionId": result.response.ID,
-		}).Execute(); err != nil {
+		// The key a code a connection made trades for ends with that connection,
+		// and one traded once it is disconnected isn't given.
+		if holds, err := connectionLineageHolds(txApp, stored.CreatedBy); err != nil {
+			return err
+		} else if !holds {
+			return errMCPConnectionCodeInvalid
+		}
+		if err := noteLetInBy(txApp, mcpConnectionsTable, result.response.ID, stored.CreatedBy); err != nil {
+			return err
+		}
+		if err := passMadeInLogin(txApp, stored.ID, result.response.ID); err != nil {
 			return err
 		}
 		if rows, err := claimed.RowsAffected(); err != nil || rows != 1 {

@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -132,10 +131,14 @@ func interactiveAutomationCellsSame(held, wrote interactiveAutomationCell) bool 
 	return string(first) == string(second)
 }
 
-// interactiveAutomationUndoRowOperations are the writes taking back a run's
-// edits, by the page holding each: a value it set returns to what it held
-// unless it has changed since.
-func interactiveAutomationUndoRowOperations(app core.App, ownerID string, progress *interactiveAutomationProgress) (map[string][]graphOperation, error) {
+// interactiveAutomationTurnRowOperations are the writes of a turn of a run
+// over its edits, by the page holding each. Taken back, a value it set returns
+// to what it held unless it has changed since; done again, one its undo
+// returned is set anew, unless it has changed since that. Of an undo, `taken`
+// notes the values it returns and the rows the run made that stand still.
+func interactiveAutomationTurnRowOperations(app core.App, ownerID string, progress *interactiveAutomationProgress,
+	taken *interactiveAutomationTakenBack, forward bool,
+) (map[string][]graphOperation, error) {
 	ids := make([]string, 0, len(progress.UndoRows))
 	for id := range progress.UndoRows {
 		ids = append(ids, id)
@@ -157,6 +160,9 @@ func interactiveAutomationUndoRowOperations(app core.App, ownerID string, progre
 			return nil, err
 		}
 		if entry.Created {
+			if !forward {
+				taken.Rows = append(taken.Rows, id)
+			}
 			continue
 		}
 		cells, err := loadInteractiveAutomationRowCells(app, ownerID, entry.PageID, id)
@@ -164,15 +170,25 @@ func interactiveAutomationUndoRowOperations(app core.App, ownerID string, progre
 			return nil, err
 		}
 		values := map[string]graphRowValue{}
-		for propertyID, wrote := range entry.Wrote {
-			if cells[propertyID].Value != wrote.Value {
-				continue
+		if forward {
+			for _, propertyID := range taken.Values[id] {
+				wrote := entry.Wrote[propertyID]
+				if interactiveAutomationCellsSame(entry.Before[propertyID], cells[propertyID]) {
+					values[propertyID] = graphRowValue{Type: wrote.Type, Value: json.RawMessage(wrote.Value), Spans: wrote.Spans, Restored: true}
+				}
 			}
-			if before, held := entry.Before[propertyID]; held {
-				values[propertyID] = graphRowValue{Type: before.Type, Value: json.RawMessage(before.Value), Spans: before.Spans, Restored: true}
-			} else if cleared, valid := interactiveAutomationValueForType(graphRowValueCleared, wrote.Type); valid {
-				values[propertyID] = graphRowValue{Type: wrote.Type, Value: cleared}
+		} else {
+			for propertyID, wrote := range entry.Wrote {
+				if cells[propertyID].Value != wrote.Value {
+					continue
+				}
+				if before, held := entry.Before[propertyID]; held {
+					values[propertyID] = graphRowValue{Type: before.Type, Value: json.RawMessage(before.Value), Spans: before.Spans, Restored: true}
+				} else if cleared, valid := interactiveAutomationValueForType(graphRowValueCleared, wrote.Type); valid {
+					values[propertyID] = graphRowValue{Type: wrote.Type, Value: cleared}
+				}
 			}
+			taken.noteValues(id, values)
 		}
 		if len(values) == 0 {
 			continue
@@ -182,34 +198,4 @@ func interactiveAutomationUndoRowOperations(app core.App, ownerID string, progre
 		}})
 	}
 	return operations, nil
-}
-
-// trashInteractiveAutomationUndoRows takes back the rows the run made: to
-// trash, as a page deleted here goes; one gone already stays gone.
-func trashInteractiveAutomationUndoRows(ctx context.Context, ygo *pocketBaseYgoPersistence, principalID, executionID string, progress *interactiveAutomationProgress) error {
-	ids := make([]string, 0, len(progress.UndoRows))
-	for id, entry := range progress.UndoRows {
-		if entry.Created {
-			ids = append(ids, id)
-		}
-	}
-	sort.Strings(ids)
-	for _, id := range ids {
-		authority, err := authorizeDatabaseRowPageInTrash(ygo.app, principalID, id, permissionWorkspaceWrite)
-		if errors.Is(err, errDatabaseRowPageNotFound) {
-			continue
-		}
-		if err != nil {
-			return err
-		}
-		if authority.TrashedAt != 0 {
-			continue
-		}
-		if _, err := ygo.changeDatabaseRowTrash(ctx, principalID, id, databaseRowPageActionInput{
-			RequestID: automationStableID("hbt", executionID, id), ExpectedAuthorityRevision: authority.AuthorityRevision,
-		}, true); err != nil {
-			return err
-		}
-	}
-	return nil
 }

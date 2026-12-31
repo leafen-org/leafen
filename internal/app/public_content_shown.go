@@ -17,9 +17,9 @@ import (
 // the server knows without a second read whether the tab is behind. A mark is
 // taken of what the visitor is given and nothing else: two reads of the same
 // content have the same one, and a change of what the visitor isn't shown — a
-// row outside the web, a page they can't open — leaves it as it was. A value
-// kept from them moves their row's own last-edited time alone, which a read
-// gives them too.
+// row outside the web, a page they can't open, a value kept from them — leaves
+// it as it was, but where they are shown when its row was last edited
+// (public_content_row_edits.go).
 
 type publicContentMark [16]byte
 

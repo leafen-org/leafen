@@ -1,6 +1,9 @@
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 import { keepKeyboardUpInTap } from "@/lib/keyboardInTap";
 
+/** How many frames a reply box drawn only once its thread is read is looked for, about a second. */
+export const REPLY_BOX_FRAMES = 60;
+
 /**
  * A thread's reply box a press opens — its "↩", the thread pressed or
  * reopened in "모든 토론" or in its own view, its card pressed open beside its

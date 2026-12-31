@@ -30,6 +30,10 @@
   "uploadingFile": "Chargement de {{fileName}}",
   "uploadPreparing": "Préparation",
   "uploadUploading": "Chargement",
+  "uploadWhenConnected": "Sera chargé dès que vous serez de nouveau en ligne",
+  "uploadLostIfClosed": "Sera chargé dès que vous serez de nouveau en ligne. Si vous fermez cette page avant, il sera perdu.",
+  "showsWhenConnected": "S’affichera quand vous serez de nouveau en ligne",
+  "opensWhenConnected": "S’ouvrira quand vous serez de nouveau en ligne",
   "viewDataSource": "Voir la source de données",
   "block": {
     "aria": "Bloc de type {{type}}",
@@ -406,13 +410,50 @@
     "editedPages_many": "{{count}} pages modifiées.",
     "editedPages_other": "{{count}} pages modifiées.",
     "ran": "L’automatisation du bouton a été exécutée.",
+    "leftReadOnly_one": "{{count}} page que vous ne pouvez pas modifier a été laissée telle quelle.",
+    "leftReadOnly_many": "{{count}} pages que vous ne pouvez pas modifier ont été laissées telles quelles.",
+    "leftReadOnly_other": "{{count}} pages que vous ne pouvez pas modifier ont été laissées telles quelles.",
+    "leftGuest_one": "Les invités ne peuvent pas archiver de pages ; {{count}} page a donc été laissée telle quelle.",
+    "leftGuest_many": "Les invités ne peuvent pas archiver de pages ; {{count}} pages ont donc été laissées telles quelles.",
+    "leftGuest_other": "Les invités ne peuvent pas archiver de pages ; {{count}} pages ont donc été laissées telles quelles.",
     "open": "Ouvrir",
     "failed": "Impossible d’exécuter le bouton.",
     "refused": "Ce bouton a une action qui ne peut pas être exécutée. Vérifiez ses paramètres.",
+    "rulesAgain": "Ce bouton n’a pas été exécuté : une propriété utilisée par son filtre a changé de type. Choisissez à nouveau le filtre dans Modifier le bouton.",
     "targetMissing": "Une base de données ou une page vers laquelle pointe l’action de ce bouton est introuvable. Sélectionnez-la à nouveau dans les paramètres du bouton.",
+    "notAllowedPage": "Vous n’avez pas l’autorisation d’exécuter ce bouton. Demandez à la personne qui a partagé cette page un accès en modification à celle-ci.",
+    "notAllowedDatabase": "Vous n’avez pas l’autorisation d’exécuter ce bouton. Demandez à la personne qui a partagé la page un accès en modification à « {{name}} ».",
+    "notAllowedUntitled": "Vous n’avez pas l’autorisation d’exécuter ce bouton. Demandez à la personne qui a partagé la page un accès en modification à la base de données qu’il utilise.",
+    "notAllowedMissing": "Ce bouton ne peut pas s’exécuter : une base de données ou une page qu’il utilise est introuvable, ou vous ne pouvez pas l’ouvrir. Prévenez une personne qui modifie cette page.",
+    "notAllowedTrash": "Un bouton placé sur une page dans la corbeille ne peut pas s’exécuter. Restaurez d’abord la page.",
+    "notAllowedApp": "Vous ne faites pas partie des personnes autorisées à utiliser le plugin que ce bouton exécute. Adressez-vous à un administrateur.",
+    "notAllowedAction": "L’action de plugin que ce bouton exécute ne peut pas être lancée depuis un bouton actuellement. Prévenez une personne qui modifie cette page.",
+    "notAllowedPages": "Rien n’a changé : vous ne pouvez modifier aucune des pages que ce bouton modifie. Demandez un accès en modification à la personne qui les a partagées.",
     "propertyClosed": "Ce bouton utilise une propriété que vous ne pouvez ni voir ni modifier ; il ne s’est donc pas exécuté. Demandez à une personne disposant d’un accès complet à la base de données de vous donner accès à la propriété.",
     "icon": "Icône du bouton",
-    "undoFailed": "Les blocs insérés ont changé. L’annulation n’a pas pu les supprimer."
+    "undoRefused": "Impossible d’annuler ce que le bouton a fait : un bloc qu’il a ajouté a changé depuis, ou vous ne pouvez pas modifier l’une des pages actuellement.",
+    "undoUnreached": "Impossible d’annuler ce que le bouton a fait. Réessayez dans un instant.",
+    "redoRefused": "Impossible de rétablir ce que le bouton a fait : vous ne pouvez pas modifier l’une des pages actuellement.",
+    "redoUnreached": "Impossible de rétablir ce que le bouton a fait. Réessayez dans un instant.",
+    "unsent": {
+      "atStep": "Étape {{steps}} : {{why}}",
+      "mailOff": "Ce serveur n’envoie pas encore d’e-mails ; aucun e-mail n’est donc parti. Un administrateur configure l’envoi dans Administration du serveur → Envoi des e-mails.",
+      "mailSettings": "Ouvrir les paramètres d’envoi des e-mails",
+      "mailFailed": "Le serveur d’e-mails n’a pas répondu ou n’a pas accepté l’e-mail ; il n’a donc pas été envoyé.",
+      "mailOften": "Un bouton sur lequel appuient des invités envoie au maximum 10 e-mails par minute ; celui-ci n’a donc pas été envoyé. Appuyez de nouveau sur le bouton dans une minute.",
+      "mailUncertain": "La connexion s’est interrompue pendant l’envoi de l’e-mail : celui-ci a peut-être été envoyé, ou non. Il n’est pas renvoyé.",
+      "webhookOff": "Les paramètres de cet espace de travail n’autorisent pas les actions webhook dans les automatisations ; aucun webhook n’a donc été envoyé.",
+      "webhookAddress": "L’adresse du webhook est introuvable ; il n’a donc pas été envoyé.",
+      "webhookUnreachable": "Impossible de se connecter à l’adresse du webhook.",
+      "webhookTimeout": "L’adresse du webhook n’a pas répondu à temps.",
+      "webhookRefused": "L’adresse du webhook ne l’a pas accepté (réponse {{status}}).",
+      "webhookFailed": "Le webhook n’a pas pu être envoyé.",
+      "slackOff": "La connexion Slack utilisée par cette étape n’est pas présente sur ce serveur ; le message n’a donc pas été envoyé.",
+      "slackFailed": "Slack n’a pas accepté le message.",
+      "outsideOff": "Les connexions de ce serveur vers l’extérieur sont désactivées ; rien n’a donc été envoyé. Un administrateur peut les activer dans Administration du serveur → Accès depuis l’extérieur.",
+      "failed": "Il n’a pas pu être envoyé.",
+      "retrying": "Leafen continue d’essayer de l’envoyer pendant quelque temps."
+    }
   },
   "database": {
     "fullPagePlacement": "pleine page",
@@ -425,6 +466,7 @@
     "duplicating": "Duplication…",
     "duplicateFailed": "Impossible de dupliquer les blocs",
     "cutPutBack": "Ce qui n’a pas pu être collé a été remis à l’endroit d’où il avait été coupé",
+    "pagesLeftLinks": "Les pages qui n’ont pas pu être copiées sont laissées sous forme de liens vers les originaux",
     "cutInTrash": "Ce qui n’a pas pu être collé est dans la corbeille. Vous pouvez le restaurer à partir de là",
     "turnFailed": "Impossible de convertir la base de données",
     "copying": "Chargement…"
@@ -576,6 +618,7 @@
     "namedEmbed": "Contenu {{name}} intégré",
     "options": "Options du lien collé",
     "pasteAs": "Coller comme",
+    "preview": "Aperçu",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -673,6 +716,8 @@
     "loading": "Chargement du HTML…",
     "off": "Cette organisation a désactivé le HTML utilisateur.",
     "failed": "Impossible de charger le HTML",
+    "stopped": "Un script de ce fichier s’est arrêté sur une erreur.",
+    "stoppedSaying": "Un script de ce fichier s’est arrêté sur une erreur : {{error}}",
     "more": "Plus d’options",
     "phoneTitle": "HTML",
     "phoneChoose": "Choisir un fichier"
@@ -691,6 +736,7 @@
   },
   "blockEmpty": {
     "missing": "« {{name}} » n’a pas été importé — ajoutez-le ici",
+    "coming": "Chargement de « {{name}} »",
     "upload": "Charger",
     "link": "Lien",
     "chooseFile": "Choisir un fichier",
@@ -750,5 +796,12 @@
       "codepen": "Utilisez un lien vers un CodePen public",
       "replit": "Utilisez un lien vers un projet Replit"
     }
+  },
+  "innerBlocks": {
+    "openInside_one": "Ouvrir {{count}} bloc à l’intérieur",
+    "openInside_many": "Ouvrir {{count}} blocs à l’intérieur",
+    "openInside_other": "Ouvrir {{count}} blocs à l’intérieur",
+    "inside": "Blocs à l’intérieur",
+    "openCopy": "Ouvrir le contenu du bloc synchronisé"
   }
 }

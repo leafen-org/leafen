@@ -118,7 +118,7 @@ func (runner *scheduledBackupRunner) runTurn(ctx context.Context, now time.Time)
 	if !schedule.Enabled || !schedule.targetSet() {
 		return scheduledBackupIdleDelay, nil
 	}
-	due := scheduledBackupDueAt(schedule)
+	due := scheduledBackupDueAt(schedule, now)
 	if !schedule.RunRequested && due.After(now) {
 		return min(due.Sub(now), scheduledBackupIdleDelay), nil
 	}
@@ -128,7 +128,7 @@ func (runner *scheduledBackupRunner) runTurn(ctx context.Context, now time.Time)
 	// rather than moving to whenever someone pressed or a try worked
 	// (scheduled_backup_next_time.go). One that fails is tried again an hour
 	// on, by the schedule's own time at the latest.
-	ownNext := scheduledBackupOwnTimeAfter(schedule.NextRunAt, schedule.IntervalHours, now)
+	ownNext := scheduledBackupOwnTimeAfter(scheduledBackupOwnTime(schedule, now), schedule.IntervalHours, now)
 	secret, err := toRun.secret, toRun.secretErr
 	if errors.Is(err, errBackupProtectionRequired) {
 		// Shown on the screen as the last run's failure until one exists.
@@ -203,6 +203,7 @@ func (runner *scheduledBackupRunner) runTurn(ctx context.Context, now time.Time)
 	run.Step, run.BytesSent = backupProgressStepDone, outcome.AddedBytes
 	// Said once, by the run that sealed them.
 	run.SnapshotsSealed = outcome.SealedEarlier
+	run.KeysKeptAside = outcome.KeysKeptAside
 	if outcome.WritersUnread > 0 {
 		// Left as they are, which the last run shows and says why.
 		run.SnapshotsUnread = outcome.WritersUnread

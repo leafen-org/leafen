@@ -48,7 +48,7 @@ export type PageVerificationValues = {
 export type PageVerificationStanding = "none" | "verified" | "expired";
 
 /** Where a page's verification stands now, drawn again as it runs out with the page open. */
-export function usePageVerificationStanding({ verifiedAt, verificationExpiresAt }: PageVerificationFields): PageVerificationStanding {
+export function usePageVerificationStanding({ verifiedAt, verificationExpiresAt }: Partial<Pick<PageVerificationFields, "verifiedAt" | "verificationExpiresAt">>): PageVerificationStanding {
   useRedrawAt(verifiedAt ? verificationExpiresAt : null);
   const fields = { verifiedAt, verificationExpiresAt };
   return isPageVerified(fields) ? "verified" : isPageVerificationExpired(fields) ? "expired" : "none";

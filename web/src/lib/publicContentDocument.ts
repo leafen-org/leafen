@@ -8,6 +8,7 @@ import type {
 } from "@/publicContentWire.generated";
 import type { Page } from "@/types";
 import type { DatabasePageLayout } from "@/lib/databasePageLayout";
+import { isPageVerified } from "@/lib/pageVerification";
 import type { TextSpan } from "@/lib/types";
 
 export type PublicContentWindowRequest = Omit<
@@ -76,6 +77,8 @@ function pageSummary(page: Page): PublicContentPageSummary {
     ...(page.titleSpans ? { titleSpans: page.titleSpans } : {}),
     ...(page.kind === "database" ? { kind: "database" as const, ...(page.viewBlock ? { viewBlock: true } : {}) } : {}),
     ...(page.sourceTitles?.length ? { sourceTitles: page.sourceTitles } : {}),
+    ...(page.isWiki && page.wikiDataSourceId ? { isWiki: true, wikiDataSourceId: page.wikiDataSourceId } : {}),
+    ...(isPageVerified(page) ? { verifiedAt: page.verifiedAt, verificationExpiresAt: page.verificationExpiresAt } : {}),
   };
 }
 

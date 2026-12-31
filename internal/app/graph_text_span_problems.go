@@ -146,7 +146,7 @@ func graphTitleSpansProblem(field string, spans []graphTextSpan, joined bool) st
 		kept = joinedGraphTextSpans(spans)
 	}
 	if !graphRichTextFits(kept, maxGraphTitleRunes) {
-		return fmt.Sprintf("%s hold more than a title does: at most 100 pieces, and %d characters of words", field, maxGraphTitleRunes)
+		return fmt.Sprintf("%s hold more than a title does: at most %s", field, graphRichTextMost(maxGraphTitleRunes))
 	}
 	return field + "' texts must spell title"
 }

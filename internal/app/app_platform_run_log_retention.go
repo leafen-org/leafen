@@ -127,10 +127,12 @@ func (upkeep *appRunLogUpkeep) cutPastKeep(ctx context.Context, now time.Time) e
 // appRunTakenBackSQL holds for the aliased run when it is in a person's list
 // of what the app did (appRunHistorySQL) and changed something they may take
 // back there: a page or a row it wrote, or an undo of the app's own. A run
-// from before runs recorded the pages they made may have, so it stays too.
+// from before runs recorded the pages they made may have, so it stays too, and
+// so does one that took another back: it says that one was (app_run_undos.go).
 func appRunTakenBackSQL(alias string) string {
 	return `(` + alias + `.[[trigger]] IN ('action', 'tool', 'automation') AND ` + alias + `.[[subject]] != ''
-		AND (` + alias + `.[[writes]] > 0 OR ` + alias + `.[[undo_input]] != '' OR ` + alias + `.[[pages_recorded]] = 0
+		AND (EXISTS (SELECT 1 FROM {{` + appRunUndosTable + `}} AS [[undone]] WHERE [[undone]].[[undo_run_id]] = ` + alias + `.[[id]])
+			OR ` + alias + `.[[writes]] > 0 OR ` + alias + `.[[undo_input]] != '' OR ` + alias + `.[[pages_recorded]] = 0
 			OR EXISTS (SELECT 1 FROM {{leafen_app_run_versions}} AS [[made]] WHERE [[made]].[[run_id]] = ` + alias + `.[[id]])))`
 }
 
@@ -167,7 +169,7 @@ func (upkeep *appRunLogUpkeep) cutEndpointRuns(ctx context.Context, installID st
 func countCutAppEndpointRuns(tx core.App, rows string) error {
 	_, err := tx.DB().NewQuery(`INSERT INTO {{leafen_app_endpoint_usage}}
 			([[install_id]], [[hour]], [[cut_runs]], [[cut_failures]], [[cut_run_ms]], [[cut_host_calls]])
-		SELECT [[run]].[[install_id]], [[run]].[[created]] / 3600000 * 3600000 AS [[at]], COUNT(*), SUM([[run]].[[status]] != 'ok'),
+		SELECT [[run]].[[install_id]], [[run]].[[created]] / 3600000 * 3600000 AS [[at]], COUNT(*), SUM([[run]].[[status]] NOT IN ('ok', '` + appTurnedOff + `')),
 			SUM([[run]].[[duration_ms]]), SUM([[run]].[[host_calls]])
 		FROM {{leafen_app_runs}} AS [[run]] WHERE [[run]].rowid IN (SELECT [[value]] FROM json_each({:rows}))
 		GROUP BY [[run]].[[install_id]], [[at]]

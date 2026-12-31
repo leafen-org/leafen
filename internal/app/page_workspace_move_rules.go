@@ -18,7 +18,9 @@ import (
 // than was open where it came from: whoever someone had lowered on a row by
 // hand keeps that share in place of the rule's wider one, and a row closed to
 // someone as they left the old workspace stays closed to them where they are
-// a guest, a member being let in as one is.
+// a guest, a member being let in as one is. The rows a workspace's owner is
+// asked about (page_rules_put_back.go) go on waiting as they did, for the new
+// one's.
 
 // pageWorkspaceMoveRules is what the moved databases' page rules give in the
 // workspace they go to.
@@ -131,11 +133,49 @@ func (rules pageWorkspaceMoveRules) keep(app core.App, move storedPageWorkspaceM
 		Bind(dbx.Params{"jobId": move.JobID, "workspaceId": move.SourceWorkspaceID, "targetId": move.TargetWorkspaceID, "people": string(people)}).Execute(); err != nil {
 		return err
 	}
+	if err := rules.keepAsked(app, move); err != nil {
+		return err
+	}
 	_, err = app.DB().NewQuery(`UPDATE {{leafen_page_rule_closings}} SET [[workspace_id]] = {:targetId}, [[role]] = ''
 		WHERE [[page_id]] IN ` + pageWorkspaceMoveInBundle(pageWorkspaceMoveItemPage) + ` AND [[workspace_id]] = {:workspaceId}
 			AND NOT ` + workspacePersonSQL("{:targetId}", "{{leafen_page_rule_closings}}.[[person_id]]")).
 		Bind(dbx.Params{"jobId": move.JobID, "workspaceId": move.SourceWorkspaceID, "targetId": move.TargetWorkspaceID}).Execute()
 	return err
+}
+
+// keepAsked takes along what the old workspace's owner is asked about these
+// databases, or left closed, of whom the rules reach in the new one.
+func (rules pageWorkspaceMoveRules) keepAsked(app core.App, move storedPageWorkspaceMove) error {
+	for _, sourceID := range rules.sources {
+		rows, err := rowsRulesPutBackAsk(app, move.SourceWorkspaceID, sourceID, "")
+		if err != nil {
+			return err
+		}
+		pages := map[string][]string{}
+		for _, row := range rows {
+			if rules.people[row.PersonID] {
+				pages[row.PersonID] = append(pages[row.PersonID], row.PageID)
+			}
+		}
+		for _, person := range slices.Sorted(maps.Keys(pages)) {
+			encoded, err := json.Marshal(pages[person])
+			if err != nil {
+				return err
+			}
+			params := dbx.Params{"workspaceId": move.SourceWorkspaceID, "targetId": move.TargetWorkspaceID, "sourceId": sourceID, "person": person, "pages": string(encoded)}
+			for _, statement := range []string{
+				`UPDATE {{leafen_page_rule_closings}} SET [[workspace_id]] = {:targetId}
+					WHERE [[person_id]] = {:person} AND [[page_id]] IN (SELECT [[value]] FROM json_each({:pages}))`,
+				`UPDATE OR REPLACE {{leafen_people_rule_waits}} SET [[workspace_id]] = {:targetId}
+					WHERE [[workspace_id]] = {:workspaceId} AND [[data_source_id]] = {:sourceId} AND [[account_id]] = {:person}`,
+			} {
+				if _, err := app.DB().NewQuery(statement).Bind(params).Execute(); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
 }
 
 // give has the rules give what they do there besides, once the old

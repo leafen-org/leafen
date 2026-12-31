@@ -2,6 +2,7 @@
   "main": {
     "failed": "Aplikasi ini tidak dapat dibuka.",
     "opening": "Membuka…",
+    "readying": "Menyediakan aplikasi ini…",
     "again": "Cuba lagi",
     "unreachable": "Leafen tidak menjawab.",
     "app_not_found": "Tiada aplikasi dipasang di alamat ini.",
@@ -29,7 +30,13 @@
     "outAnyone": "Apa yang keluar: aplikasi ini boleh menghantar apa yang dilihatnya di sini ke mana-mana sahaja di internet.",
     "outSome": "Apa yang keluar: aplikasi ini boleh menghantar apa yang dilihatnya di sini ke tempat yang dibenarkan oleh pentadbir anda.",
     "outPlaces": "Apa yang keluar: aplikasi ini boleh menghantar apa yang dilihatnya di sini ke tempat berikut.",
-    "outNone": "Apa yang keluar: tiada. Aplikasi ini tidak menghantar apa yang dilihatnya di sini ke luar pelayan.",
+    "outEmails": "E-mel orang: aplikasi ini boleh meminta Leafen menghantar alamat e-mel orang di sini ke tempat-tempat ini, dan aplikasi itu sendiri tidak pernah melihatnya.",
+    "outEmailsSet": "tempat yang ditetapkan oleh pentadbir anda",
+    "outNone": "Apa yang keluar: aplikasi ini tidak menghantar apa yang dilihatnya di sini ke luar pelayan dengan sendirinya.",
+    "standsOpen": "Apa yang ditulis oleh aplikasi di tempat yang sudah terbuka kepada orang luar ({places}) boleh dilihat di sana, dan pautan yang ditulisnya terbuka apabila seseorang mengkliknya.",
+    "standsPages": "halaman yang diterbitkan di web",
+    "standsDrive": "fail dan folder yang terbuka kepada sesiapa sahaja yang mempunyai pautannya",
+    "standsMessenger": "saluran yang disertai tetamu atau organisasi lain, atau yang disambungkan ke Slack",
     "button": "Apa yang boleh dilakukannya",
     "notices": "Beritahu saya",
     "location": "Benarkan aplikasi mengetahui lokasi saya",
@@ -100,8 +107,10 @@
   "address": {
     "title": "{app}: tambah alamat",
     "lead": "Alamat ini dimasukkan dalam senarai “{name}”. Aplikasi hanya melakukan apa yang anda tandakan di situ, dan boleh melihat nama dan alamatnya.",
+    "filled": "{app} mengisi alamat ini. Semak alamat ini, dan ubah apa yang tidak betul sebelum anda menambahnya.",
     "name": "Nama",
     "address": "Alamat",
+    "goes": "Menyambung ke",
     "hint": "Jika ada laluan, aplikasi hanya menyambung di bawah laluan itu. Untuk memeriksa port sahaja, masukkan hos dan port, seperti nas.example.com:22.",
     "label": "Apa yang boleh dilakukan oleh aplikasi",
     "read": "Baca",
@@ -199,6 +208,18 @@
     "replace": "Beralih",
     "keep": "Kekalkan {was}"
   },
+  "server": {
+    "moved": "Data pelayan ini telah dipindahkan ke pelayan lain. Perubahan yang dibuat di sini tidak disimpan.",
+    "movedNoAddress": "Data pelayan ini telah dipindahkan ke pelayan lain. Perubahan yang dibuat di sini tidak disimpan. Buka Leafen di alamat pelayan yang mengambil alih data tersebut.",
+    "openMoved": "Buka pelayan baharu",
+    "paused": "Pelayan ini tidak dapat menghubungi lokasi sandarannya buat masa ini, dan pelayan siap sedianya mungkin mengambil alih, jadi ia tidak menerima perubahan sehingga dapat berbuat demikian.",
+    "handingOver": "Pelayan ini sedang beralih kepada pelayan siap sedianya sekarang, jadi ia tidak menerima perubahan.",
+    "standby": "Pelayan ini ialah pelayan siap sedia: ia mengikut pelayan lain dan tidak menerima sebarang perubahan sendiri, kerana data, akaun dan pentadbirnya juga akan digantikan apabila ia mengambil alih.",
+    "standbyOf": "Ini ialah pelayan siap sedia bagi {address}: ia tidak menerima sebarang perubahan sendiri, kerana datanya, termasuk akaun dan pentadbir, digantikan dengan data pelayan itu apabila ia mengambil alih.",
+    "openPrimary": "Buka pelayan utama",
+    "another": "Pelayan Leafen lain kini berada di alamat ini. Log masuk anda dan apa-apa yang belum disimpan kekal pada peranti ini, dan semuanya akan diteruskan secara automatik apabila pelayan anda kembali.",
+    "anotherGo": "Guna pelayan ini"
+  },
   "guest": {
     "busy": "Terlalu ramai orang berada di sini sekarang. Cuba lagi dalam seminit.",
     "gone": "Pautan ini tidak boleh digunakan lagi. Minta pautan baharu daripada orang yang menghantarnya.",
@@ -207,14 +228,22 @@
     "unreachable": "Leafen tidak menjawab. Cuba lagi sebentar lagi.",
     "logIn": "Log masuk",
     "closed": "Tiada siapa boleh masuk melalui pautan ini buat masa ini.",
+    "notOnSite": "Ini tidak dapat dibuka di laman web ini sekarang.",
     "host": "Aplikasi “{app}” di pelayan {server}.",
     "hostUnnamed": "Aplikasi “{app}” di pelayan ini.",
-    "contact": "Soalan:"
+    "contact": "Soalan:",
+    "moved": "Halaman ini telah berpindah ke alamat baharu.",
+    "openMoved": "Buka di alamat baharu",
+    "movedNoAddress": "Halaman ini telah berpindah ke alamat baharu. Tanya orang yang menghantar pautan ini untuk mendapatkan alamat baharu itu.",
+    "movedLink": "Halaman ini telah berpindah ke alamat baharu. Buka sekali lagi pautan yang dihantar kepada anda.",
+    "notNow": "Ini tidak dapat dibuka di sini sekarang. Cuba lagi sebentar nanti."
   },
   "guests": {
     "letTitle": "Benarkan pautan jemputan dalam {app}?",
     "letBody": "Selepas itu, setiap orang yang menggunakan {app} boleh membuat pautan jemputan yang membolehkan seseorang tanpa akaun masuk ke salah satu biliknya buat sementara waktu. Sesiapa yang datang melalui pautan itu hanya boleh masuk ke bilik itu, dan tidak dapat mencapai sebarang data Leafen.",
     "letBack": "Anda boleh mematikannya pada bila-bila masa: buka aplikasi ini di Pentadbir pelayan → Aplikasi.",
+    "asksAgain": "Membenarkannya akan bertanya semula kepada {people} orang sama ada mereka membenarkan sebuah aplikasi. Bagi orang yang belum menjawab, aplikasi itu tidak melakukan apa-apa atas namanya, sama ada pada masa yang ditetapkan atau apabila pangkalan data berubah.",
+    "asksAgainOne": "Membenarkannya akan bertanya semula kepada 1 orang sama ada dia membenarkan sebuah aplikasi. Sehingga orang itu menjawab, aplikasi itu tidak melakukan apa-apa atas namanya, sama ada pada masa yang ditetapkan atau apabila pangkalan data berubah.",
     "let": "Benarkan dan buat pautan",
     "askTitle": "Minta pautan jemputan daripada pentadbir?",
     "askBody": "{app} boleh membuat pautan jemputan setelah pentadbir pelayan ini membenarkannya.",
@@ -241,6 +270,10 @@
     "body": "Pelayar anda tidak membenarkan aplikasi menyalin ini. Salin di sini.",
     "copy": "Salin"
   },
+  "shut": {
+    "line": "Tidak dihidupkan untuk aplikasi ini oleh pentadbir pelayan:",
+    "close": "Tutup"
+  },
   "needs": {
     "title": "{app} memerlukan {other}",
     "not_approved": "Pentadbir pelayan belum membenarkan {app} menggunakan {other}.",
@@ -251,6 +284,8 @@
     "what": "Perkara yang hendak dilakukannya di sana: {action}",
     "let": "Benarkan",
     "letBody": "Selepas itu, {app} boleh menggunakan {other} bagi setiap orang yang membenarkannya sendiri.",
+    "asksAgain": "Membenarkannya akan bertanya semula kepada {people} orang sama ada mereka membenarkan sebuah aplikasi. Bagi orang yang belum menjawab, aplikasi itu tidak melakukan apa-apa atas namanya, sama ada pada masa yang ditetapkan atau apabila pangkalan data berubah.",
+    "asksAgainOne": "Membenarkannya akan bertanya semula kepada 1 orang sama ada dia membenarkan sebuah aplikasi. Sehingga orang itu menjawab, aplikasi itu tidak melakukan apa-apa atas namanya, sama ada pada masa yang ditetapkan atau apabila pangkalan data berubah.",
     "manage": "Buka Pentadbir pelayan → Aplikasi",
     "ask": "Minta daripada pentadbir",
     "askBack": "Anda akan menerima pemberitahuan apabila mereka menjawab.",
@@ -275,8 +310,10 @@
     "not_declared": "Versi {app} ini tidak menggunakannya.",
     "not_approved": "Pentadbir pelayan belum menghidupkannya.",
     "not_set": "Pentadbir pelayan belum menyediakan apa yang diperlukannya.",
+    "other_server": "Pelayan lain mungkin juga mempunyai data ini, jadi perkara ini ditahan sehingga pentadbir pelayan membuat keputusan.",
     "guests": "Ini tidak boleh digunakan tanpa akaun.",
     "link_room": "Pautan jemputan anda membenarkan anda masuk ke biliknya sendiri sahaja.",
+    "embedded": "Ini tidak boleh digunakan di dalam aplikasi yang dipaparkan di laman web lain.",
     "by_upload": "Skrin aplikasi tidak boleh menghidupkan kamera atau mikrofon. Foto dan video diambil semasa anda memuat naik.",
     "no_camera": "Skrin aplikasi tidak boleh menghidupkan kamera atau mikrofon.",
     "location_declined": "Anda memilih untuk tidak memberitahu aplikasi ini lokasi anda. Anda boleh menukarnya dalam “Apa yang boleh dilakukannya”, dalam menu ikon aplikasi pada skrin mula.",
@@ -290,6 +327,8 @@
     "other": "Ia tidak boleh digunakan sekarang.",
     "open": "Hidupkan",
     "wide": "Setelah dihidupkan, apa yang ditulis oleh orang dalam {app} boleh dihantar ke mana-mana sahaja di luar Leafen, dan apa yang sudah dihantar tidak boleh ditarik balik.",
+    "asksAgain": "Menghidupkannya akan bertanya semula kepada {people} orang sama ada mereka membenarkan sebuah aplikasi. Bagi orang yang belum menjawab, aplikasi itu tidak melakukan apa-apa atas namanya, sama ada pada masa yang ditetapkan atau apabila pangkalan data berubah.",
+    "asksAgainOne": "Menghidupkannya akan bertanya semula kepada 1 orang sama ada dia membenarkan sebuah aplikasi. Sehingga orang itu menjawab, aplikasi itu tidak melakukan apa-apa atas namanya, sama ada pada masa yang ditetapkan atau apabila pangkalan data berubah.",
     "openMail": "Buka Pentadbir pelayan → Penghantaran e-mel",
     "wants": "Belum ditetapkan: {names}",
     "serviceOff": "{service} dimatikan pada pelayan ini.",
@@ -305,12 +344,15 @@
     "openManage": "Buka pengurusan aplikasi",
     "endpointsShut": "Titik akhir yang belum dibuka: {names}",
     "endpoint": "{name}: setelah dibuka, titik akhir ini menjawab sesiapa sahaja, tanpa log masuk. Terpulang kepada {app} untuk memeriksa siapa yang datang.",
+    "endpointImages": "Imej daripada titik akhir ini juga boleh dipaparkan di laman web lain.",
+    "endpointFrames": "Halaman daripada titik akhir ini memaparkan laman web lain di dalamnya.",
     "endpointShort": "Titik akhir ini turut mendapat alamat pendek {address}.",
     "endpointOpen": "Buka kepada sesiapa sahaja"
   },
   "parts": {
     "files": "Fail aplikasi",
     "units": "Jabatan Drive",
+    "people.byEmail": "Mencari orang melalui e-mel",
     "plugins": "Kod orang lain",
     "jobs": "Kerja yang dilakukan kemudian",
     "notices": "Notis",
@@ -321,6 +363,7 @@
     "network.hooks": "Menghantar ke webhook",
     "network.outside": "Membuka halaman luar",
     "network.relay": "Perkhidmatan luar",
+    "network.emails": "Menghantar e-mel orang ke luar",
     "network.sockets": "Perkhidmatan luar",
     "network.direct": "Perkhidmatan luar",
     "network.oauth": "Akaun luar",
@@ -333,6 +376,9 @@
     "guests.actions": "Orang tanpa akaun",
     "guests.files": "Fail daripada orang tanpa akaun",
     "uses.pages": "Halaman",
+    "uses.pages.change": "Mengubah halaman",
+    "tables": "Jadualnya dalam halaman",
+    "events": "Dimaklumkan tentang perubahan dalam jadualnya",
     "uses.messenger": "Messenger",
     "uses.drive": "Drive",
     "uses.apps": "Aplikasi lain",
@@ -355,6 +401,7 @@
   "pick": {
     "title": "{app}: pilih orang",
     "titleOne": "{app}: pilih seseorang",
+    "asks": "Kata-kata daripada {app}",
     "upTo": "Anda boleh memilih sehingga {count} orang. Aplikasi hanya diberitahu tentang orang yang anda pilih.",
     "find": "Nama atau alamat e-mel",
     "reading": "Mencari…",
@@ -369,6 +416,11 @@
     "remove": "Buang {name}",
     "cancel": "Batal",
     "failed": "Tidak dapat membaca senarai orang."
+  },
+  "share": {
+    "title": "Kongsi melalui pautan",
+    "close": "Tutup",
+    "failed": "Ini tidak dapat dibuka. Semak sambungan anda, kemudian cuba lagi."
   },
   "manage": {
     "title": "{app}: pengurusan",
@@ -592,12 +644,15 @@
     "file_kept": "Fail ini tidak boleh disalin, atau folder itu tidak menerimanya.",
     "guest_link_closed": "Tiada siapa boleh masuk melalui pautan ini buat masa ini.",
     "guest_link_needed": "Anda hanya boleh melakukan ini melalui pautan yang dihantar kepada anda.",
+    "embedded": "Anda tidak boleh log masuk di dalam aplikasi yang dipaparkan di laman web lain.",
     "not_pressed": "Ini hanya berjalan selepas anda menekannya.",
     "too_many_files": "Anda memilih lebih banyak fail daripada yang boleh dipilih sekali gus.",
     "guest_files_full": "Tiada lagi fail yang boleh dimasukkan ke dalam aplikasi ini buat masa ini.",
     "guest_files_closed": "Tiada fail boleh dimasukkan ke dalam aplikasi ini buat masa ini.",
     "guest_no_files": "Aplikasi ini tidak menerima fail daripada orang tanpa akaun.",
     "oauth_closed": "Log masuk ditutup sebelum selesai.",
-    "too_many_accounts": "Anda sudah mempunyai bilangan akaun maksimum yang dibenarkan oleh aplikasi ini. Putuskan sambungan satu akaun dahulu."
+    "too_many_accounts": "Anda sudah mempunyai bilangan akaun maksimum yang dibenarkan oleh aplikasi ini. Putuskan sambungan satu akaun dahulu.",
+    "server_moved": "Pelayan telah berpindah ke alamat baharu, jadi tiada apa-apa disimpan di sini.",
+    "server_paused": "Tiada apa-apa dapat disimpan pada pelayan ini sekarang."
   }
 }

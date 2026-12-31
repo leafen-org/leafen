@@ -2,6 +2,7 @@ import { builtInIcon, nativeIconColorVars } from "@/components/page/nativeIcons"
 import { TRASH_MARK, TRASH_MARK_BACKGROUND, TRASH_MARK_COLOR } from "./trashMark";
 import { nativeIconMarkup } from "@/components/page/nativeIconDrawing";
 import type { Page } from "@/types";
+import { archivedMentionRule } from "@/components/page/PageNameArchivedMark";
 import { verifiedMentionRule } from "@/components/page/PageNameVerifiedMark";
 import { hangsOnLine } from "@/lib/blockAddress";
 import { isPageVerified } from "@/lib/pageVerification";
@@ -10,6 +11,7 @@ import editorStyles from "./editorStyles.generated.module.css";
 // The most pages whose icon shows beside their mentions; past it a mention
 // shows the plain page glyph.
 export const MENTION_ICON_LIMIT = 2000;
+const NONE_ARCHIVED: ReadonlySet<string> = new Set();
 const DATABASE_ICON = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.25'%3E%3Crect x='3' y='4.75' width='14' height='10.5' rx='1.5'/%3E%3Cpath d='M3 8.25h14M3 11.75h14M10 4.75v10.5'/%3E%3C/svg%3E")`;
 // A page with anything in it is the mention's document with two lines in
 // it (a third and two thirds across, at three fifths and three quarters
@@ -18,7 +20,11 @@ const LINED_PAGE_ICON = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org
 
 export type MentionIconPage = Pick<Page, "id" | "icon" | "iconType" | "inTrash" | "workspaceId">
   & Partial<Pick<Page, "title" | "titleSpans" | "kind" | "hasContent" | "viewBlock" | "sourceTitles" | "untitledName"
-    | "verifiedAt" | "verificationExpiresAt" | "anchorBlockId">> & { notionIcon?: unknown };
+    | "verifiedAt" | "verificationExpiresAt" | "anchorBlockId" | "isWiki" | "wikiDataSourceId">> & {
+    notionIcon?: unknown;
+    /** One the reader's list lacks is archived, as the server says; the list's own are told by it (pageMentionIconCss `archived`). */
+    archived?: boolean;
+  };
 
 /** Text as a CSS string made only of escapes, so no icon can end its rule. */
 function cssString(value: string) {
@@ -73,13 +79,14 @@ function trashedMentionRuleAt(mention: string, label: string) {
  * no link arrow, its document alone; an "@" of the same page in the next
  * line, and a sub-page's own block mentioned anywhere, have it. Its other
  * mentions keep the arrow;
- * a verified page's arrow, in the mention's background, goes too.
+ * the arrow of one with a mark after it — a verified page's, an archived
+ * one's —, in the mention's background, goes too.
  */
-function lineAnchoredMentionRule(page: MentionIconPage, anchor: string) {
+function lineAnchoredMentionRule(page: MentionIconPage, anchor: string, marked: boolean) {
   // The line's own row, not the blocks under it.
   const mention = `:root [data-block-id="${anchor}"] > .${editorStyles.blockRow} :is(a[data-mention="page"], span[data-mention="page"][href])`
     + `[data-page-id="${page.id}"][data-page-id]:not([data-mention-block-id])`;
-  return isPageVerified(page) ? `${mention}{background:none}${mention}:hover{background:var(--mention-hover)}`
+  return marked ? `${mention}{background:none}${mention}:hover{background:var(--mention-hover)}`
     : `${mention}::after{content:none}`;
 }
 
@@ -109,11 +116,14 @@ function emojiIconRule(selector: string, emoji: string) {
 /**
  * The rules that draw each page's emoji or built-in icon before its
  * mentions, and a verified page's blue mark after them
- * (PageNameVerifiedMark; a mention of a block of it is the block's). A
+ * (PageNameVerifiedMark; a mention of a block of it is the block's) — in its
+ * place, an archived page's faint title and box (PageNameArchivedMark), the
+ * page in the trash saying that instead. `archived` holds those the pages'
+ * own list says are archived, themselves or with a page above them. A
  * mention is text in the page's body, so its icon comes from the page it
  * names and follows that page's icon rather than being stored in the text.
  */
-export function pageMentionIconCss(pages: readonly MentionIconPage[], trashedLabel = "") {
+export function pageMentionIconCss(pages: readonly MentionIconPage[], trashedLabel = "", archived: ReadonlySet<string> = NONE_ARCHIVED) {
   const rules: string[] = [];
   for (const page of pages) {
     if (rules.length >= MENTION_ICON_LIMIT) break;
@@ -122,19 +132,20 @@ export function pageMentionIconCss(pages: readonly MentionIconPage[], trashedLab
       if (trashedLabel) rules.push(trashedMentionRule(page.id, trashedLabel));
       continue;
     }
-    if (isPageVerified(page)) {
-      rules.push(verifiedMentionRule(`:root :is(a[data-mention="page"], span[data-mention="page"][href])[data-page-id="${page.id}"][data-page-id]`
+    const marked = page.archived || archived.has(page.id) ? archivedMentionRule : isPageVerified(page) ? verifiedMentionRule : undefined;
+    if (marked) {
+      rules.push(marked(`:root :is(a[data-mention="page"], span[data-mention="page"][href])[data-page-id="${page.id}"][data-page-id]`
         + ":not([data-mention-block-id])"));
     }
-    if (page.anchorBlockId && hangsOnLine(page.anchorBlockId)) rules.push(lineAnchoredMentionRule(page, page.anchorBlockId));
+    if (page.anchorBlockId && hangsOnLine(page.anchorBlockId)) rules.push(lineAnchoredMentionRule(page, page.anchorBlockId, Boolean(marked)));
     if (page.iconType === "emoji" && page.icon) {
       rules.push(emojiIconRule(mentionSelector(page.id), page.icon));
       continue;
     }
     const builtIn = builtInIconRule(page);
     if (builtIn) rules.push(builtIn);
-    // A database with no icon of its own shows a database's, as a mention of it does.
-    else if (page.kind === "database" && page.iconType !== "image" && page.iconType !== "custom_emoji") {
+    // A database with no icon of its own shows a database's, as a mention of it does; so does a wiki, a database (PageIcon.tsx).
+    else if ((page.kind === "database" || (page.isWiki && page.wikiDataSourceId)) && page.iconType !== "image" && page.iconType !== "custom_emoji") {
       rules.push(`${mentionSelector(page.id)}{-webkit-mask:${DATABASE_ICON} center/100% 100% no-repeat;mask:${DATABASE_ICON} center/100% 100% no-repeat}`);
     } else if (page.hasContent === true && page.iconType !== "image" && page.iconType !== "custom_emoji") {
       rules.push(`${mentionSelector(page.id)}{-webkit-mask-image:${LINED_PAGE_ICON};mask-image:${LINED_PAGE_ICON}}`);

@@ -51,6 +51,9 @@ export function pendingCommentBox(places: readonly CommentTextPlace[]): DOMRect 
   return right >= left ? new DOMRect(left, top, right - left, bottom - top) : null;
 }
 
+// How long a page may take to draw the words a draft kept from before marks.
+const WORDS_WAIT_MS = 10_000;
+
 /**
  * While a comment is being written its text stays marked — the chosen words of every block it runs across — though focus left it and it has no thread yet; fainter while
  * its draft is put away (`kept`). The page's editor wraps
@@ -61,9 +64,15 @@ export function usePendingCommentMark(places: readonly CommentTextPlace[] | null
   const key = places ? JSON.stringify(places) : "";
   useLayoutEffect(() => {
     if (!key) return;
-    const ranges = (JSON.parse(key) as CommentTextPlace[]).map(pendingCommentRange).filter((range): range is Range => range !== null);
-    if (!ranges.length) return;
-    requestCommentPendingWords(owner, ranges, state);
-    return () => requestCommentPendingWords(owner, []);
+    const wanted = JSON.parse(key) as CommentTextPlace[], since = Date.now();
+    let timer = 0;
+    // A draft kept from before may come back ahead of the page's own words.
+    const mark = () => {
+      const ranges = wanted.map(pendingCommentRange).filter((range): range is Range => range !== null);
+      if (ranges.length) requestCommentPendingWords(owner, ranges, state);
+      else if (Date.now() - since < WORDS_WAIT_MS) timer = window.setTimeout(mark, 200);
+    };
+    mark();
+    return () => { window.clearTimeout(timer); requestCommentPendingWords(owner, []); };
   }, [key, owner, state]);
 }

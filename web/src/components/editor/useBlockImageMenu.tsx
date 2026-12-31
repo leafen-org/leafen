@@ -167,7 +167,7 @@ export function useBlockImageMenu(
       {altAt && !adapter.readOnly ? <ImageAltTextWindow anchor={{ at: altAt }} alt={alt} onSave={saveAltText} onClose={() => setAltAt(null)} /> : null}
       {linking && !adapter.readOnly ? <ImageLinkWindow anchor={linking} link={link} onSave={saveLink} onClose={closeLink}
         source={adapter.session ? { session: adapter.session, workspaceId: adapter.workspaceId } : undefined} /> : null}
-      {fileActions.error ? <span role="alert">{t(fileActions.blocked ? "blockItem:file.downloadBlocked" : "blockItem:file.loadFailed")}</span> : null}
+      {fileActions.failure ? <span role="alert">{t(`blockItem:${fileActions.failure}`)}</span> : null}
     </>
   );
   const emptyImage = shown ? undefined : { link, onEditLink: editLink };

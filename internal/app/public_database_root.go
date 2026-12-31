@@ -78,7 +78,10 @@ func publicDatabaseRootChildrenSQL() string {
 			AND [[root_row]].[[page_id]] = [[root_source]].[[page_id]] AND [[root_row]].[[data_source_id]] = [[root_source]].[[id]]
 			AND ([[root_source]].[[wiki]] = 0 OR [[root_row]].[[subitem_parent_id]] = '')
 		WHERE [[root_place]].[[container_id]] = {:rootContainerId} AND [[root_place]].[[source_container_id]] = ''
-			AND [[root_source]].[[page_id]] = {:parentId}`
+			AND [[root_source]].[[page_id]] = {:parentId} AND [[root_source]].[[id]] NOT IN (` + heldDatabaseSourcesSQL + `)
+		UNION ALL ` + heldDatabaseTopRowsSQL("{:parentId}") + ` AND [[stand]].[[source_id]] IN (
+			SELECT [[held_place]].[[data_source_id]] FROM {{leafen_database_container_sources}} [[held_place]]
+			WHERE [[held_place]].[[container_id]] = {:rootContainerId} AND [[held_place]].[[source_container_id]] = '')`
 }
 
 // publicDatabaseRootStandIn is how a database published alone is listed in

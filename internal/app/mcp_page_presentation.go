@@ -9,6 +9,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -105,10 +106,15 @@ func mcpPageTitleMarkdown(written string, sitePages *notionMarkdownSitePages) (m
 
 // prepared is the title with its mentions named as the connection's
 // Markdown names a page's (notionMarkdownPreparedTitle), in current's
-// workspace.
-func (title mcpWrittenTitle) prepared(app core.App, authority mcpAuthority, current pageAuthorization) (mcpWrittenTitle, error) {
+// workspace; those it can't open by the words the title of the page written
+// (pageID, none for one being made) keeps for them.
+func (title mcpWrittenTitle) prepared(app core.App, authority mcpAuthority, current pageAuthorization, pageID string) (mcpWrittenTitle, error) {
 	words, spans, err := notionMarkdownPreparedTitle(title.Words, title.Spans, true, func(spans []graphTextSpan) ([]graphTextSpan, error) {
-		return mcpPreparedPropertySpans(app, authority, current, spans)
+		named, err := mcpPreparedPropertySpans(app, authority, current, spans)
+		if err != nil {
+			return nil, err
+		}
+		return named, keepStoredMentionWords(app, named, storedPageTitleSpansSQL, dbx.Params{"id": pageID})
 	})
 	return mcpWrittenTitle{Words: words, Spans: spans, Said: title.Said}, err
 }
@@ -257,6 +263,9 @@ func updateMCPPageProperties(
 	storeRoomTypingBeforeWrite(ctx, app, current.Page.Id)
 	// What reading their text says is told with the page (mcpInlineMarkdownSpans).
 	row, said := isDatabaseRowPageRecord(current.Page), &mcpMarkdownSaid{}
+	if input.mcpRowWriteKeyed.given() && (!row || isDatabaseTemplatePageRecord(current.Page)) {
+		return nil, mcpPageMutationOutput{}, errMCPExpectedNotARow
+	}
 	// A page its database's Verification property doesn't verify is
 	// verified by its own, as its REST write does (page_verification_way.go).
 	if input.Verification.given() {
@@ -285,7 +294,7 @@ func updateMCPPageProperties(
 			return nil, mcpPageMutationOutput{}, err
 		}
 		if title != nil {
-			if *title, err = title.prepared(app, authority, current); err != nil {
+			if *title, err = title.prepared(app, authority, current, pageID); err != nil {
 				return nil, mcpPageMutationOutput{}, mcpPageMarkdownError(err)
 			}
 			said.add(title.Said)
@@ -312,10 +321,11 @@ func updateMCPPageProperties(
 	if err != nil {
 		return nil, mcpPageMutationOutput{}, failedBecause(errMCPPageUpdateFailed, err)
 	}
-	truncated := false
-	if page.Content, truncated, err = mcpPageBodyMarkdownRead(app, mcpMarkdownReader(authority), current.Workspace.OwnerID, pageID); err != nil {
+	content, truncated, err := mcpPageBodyMarkdownRead(app, mcpMarkdownReader(authority), current.Workspace.OwnerID, pageID)
+	if err != nil {
 		return nil, mcpPageMutationOutput{}, failedBecause(errMCPPageUpdateFailed, err)
 	}
+	page.Content = &content
 	return nil, mcpPageMutationOutput{
 		Page:      page,
 		Receipt:   mutationReceiptResponse{MutationID: mutationID, Cursor: page.Cursor},

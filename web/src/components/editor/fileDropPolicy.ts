@@ -1,6 +1,7 @@
 import { i18next } from "@/i18n";
 import { isSandboxedHtmlFile } from "@/lib/fileSecurity";
 import { waitingNoteText } from "@/lib/pendingChoice";
+import { serverAway } from "@/lib/serverAnswers";
 import type { UploadProgress } from "@/lib/storage";
 import type { BlockType } from "@/lib/types";
 import { fileTypeByNameToo } from "@/lib/videoFiles";
@@ -70,7 +71,7 @@ export function blockUploadScope(type: DroppedFileBlockType) {
 }
 
 export function blockUploadProgressLabel(progress: UploadProgress) {
-  if (progress.waiting) return waitingNoteText();
+  if (progress.waiting) return serverAway() ? i18next.t("blockItem:uploadWhenConnected") : waitingNoteText();
   if (progress.phase === "preparing") return i18next.t("blockItem:uploadPreparing");
   if (progress.phase === "finalizing") return i18next.t("blockItem:uploadFinalizing");
   if (progress.phase === "complete") return i18next.t("blockItem:uploadComplete");

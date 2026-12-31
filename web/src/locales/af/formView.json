@@ -187,6 +187,10 @@
   "heldFormTitle": "Hierdie vorm kan nie nou antwoorde ontvang nie.",
   "heldFormBody": "Dit maak outomaties oop sodra ’n verandering wat in die databasis daarvan aan die gang is, klaar is.",
   "heldNotSent": "Jou antwoord kon nie nou gestuur word nie. Alles wat jy geskryf het, is nog hier, so dien dit oor ’n oomblik weer in.",
+  "movedFormTitle": "Hierdie vorm het na ’n ander bediener geskuif.",
+  "movedFormBody": "Dit aanvaar nou antwoorde by {{host}}.",
+  "movedFormAsk": "Vra die persoon wat die vorm gemaak het, vir die nuwe adres.",
+  "movedFormOpen": "Maak oop op die nuwe bediener",
   "closedFormTitle": "Die vorm is nie meer oop nie, of dit is uitgevee.",
   "closedFormBody": "As dit verkeerd lyk, vra die persoon aan wie die vorm behoort.",
   "invalidAnswer": {

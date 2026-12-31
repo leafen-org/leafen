@@ -152,9 +152,31 @@ button.moreOpen {
   opacity: 1;
 }
 
-/* Grouped, an open group's head and rows stand 8px in from its name. */
-.groupBody {
+/* Grouped, a group's head and rows take the table's whole width, 10 under its
+   name — which stands 5 higher than a table's head would, 14 more under the
+   rows of the group over it. A phone's stand 8 in. */
+div.group {
+  height: 47px;
+  padding-block-end: 10px;
+}
+
+div.group[data-library-teamspace-group="mine"] {
+  margin-block-start: -5px;
+}
+
+div.group[data-library-teamspace-group="more"] {
+  margin-block-start: 14px;
+}
+
+:global([data-phone="true"]) .groupBody {
   padding-inline-start: 8px;
+}
+
+/* A private teamspace's lock and a closed one's two people after its name. */
+.nameKind {
+  display: inline-flex;
+  flex: none;
+  color: var(--icon-secondary);
 }
 
 /* A group with nothing to list (LibraryTeamspaceGroupEmpty): its row

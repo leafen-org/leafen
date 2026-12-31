@@ -37,6 +37,7 @@ func (runner *replicationRunner) askTakeover(without bool, from string) bool {
 		runner.standby.TakeoverFrom = from
 	}
 	runner.standby.TakeoverAsked, runner.standby.TakeoverWithout = true, runner.standby.TakeoverWithout || without
+	runner.standby.HandoverUnsaid = false
 	return !asked
 }
 
@@ -65,8 +66,11 @@ func (runner *replicationRunner) noteStandby(session *standbySession, stored sto
 	}
 	if err != nil && !errors.Is(err, errStandbyFromReplica) {
 		status.ErrorCode = replicationErrorCode(err)
-		if errors.Is(err, errStandbyOlder) {
+		switch {
+		case errors.Is(err, errStandbyOlder):
 			status.ErrorCode = errorCodeStandbyVersionOlder
+		case errors.Is(err, errHandoverUnsaid):
+			status.HandoverUnsaid = true
 		}
 	}
 	if session != nil {
@@ -101,6 +105,9 @@ func (runner *replicationRunner) noteStandby(session *standbySession, stored sto
 		if err == nil && session.age.waitingForRoom() {
 			status.ErrorCode = errorCodeStandbyNoRoom
 		}
+	}
+	if status.HandoverUnsaid && (err == nil && status.ErrorCode == "" || errors.Is(err, errHandoverUnsaid)) {
+		status.ErrorCode = errorCodeStandbyHandoverUnsaid
 	}
 	runner.standby = status
 }

@@ -45,5 +45,5 @@ func placeMadeChildPageBlocks(app core.App, ownerID, workspaceID, parentPageID, 
 	); err != nil {
 		return err
 	}
-	return notePageContentEdited(context.Background(), app, parentPageID, actorID)
+	return notePageEditedBeside(context.Background(), app, parentPageID, actorID)
 }

@@ -2,11 +2,13 @@ package v1
 
 import (
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
 	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/directory"
+	"leafen.org/leafen/internal/directory/conditions"
 )
 
 // The administrators' log, as Google's Admin SDK Reports API answers an
@@ -19,7 +21,9 @@ import (
 // listActivities answers activities.list: everyone's, or with a userKey one
 // person's, narrowed by eventName, startTime and endTime, by actorIpAddress,
 // where they did it from, and, Leafen's own, by query, a text in what the events
-// name. The addresses are told to an administrator signed in alone
+// name, and by conditions, joined by and or by or (directory/conditions), which
+// may ask for all of those and for through what it was done. The addresses are
+// told, and asked for by, to an administrator signed in alone
 // (directory.AddressTold).
 func (api *API) listActivities(response http.ResponseWriter, request *http.Request) {
 	ctx, query := request.Context(), request.URL.Query()
@@ -36,13 +40,11 @@ func (api *API) listActivities(response http.ResponseWriter, request *http.Reque
 		}
 		size = min(asked, 1000)
 	}
-	wanted := directory.EventsWanted{Name: query.Get("eventName"), Text: query.Get("query"), Most: size + 1}
+	wanted := directory.EventsWanted{Most: size + 1}
 	who, _ := account.FromRequest(request)
-	var err error
-	if wanted.Address, err = api.directory.AddressAsked(who, query.Get("actorIpAddress")); err != nil {
-		writeRefusal(response, err)
-		return
-	}
+	asked := slices.DeleteFunc([]conditions.Test{{Field: directory.EventName, Operator: conditions.Is, Value: query.Get("eventName")},
+		{Field: directory.EventDescription, Operator: conditions.Contains, Value: query.Get("query")},
+		{Field: directory.EventAddress, Operator: conditions.Is, Value: query.Get("actorIpAddress")}}, func(each conditions.Test) bool { return each.Value == "" })
 	if token := query.Get("pageToken"); token != "" {
 		before, err := strconv.ParseInt(token, 10, 64)
 		if err != nil || before < 1 {
@@ -51,7 +53,7 @@ func (api *API) listActivities(response http.ResponseWriter, request *http.Reque
 		}
 		wanted.Before = before
 	}
-	for name, into := range map[string]*string{"startTime": &wanted.Since, "endTime": &wanted.Until} {
+	for name, operator := range map[string]string{"startTime": conditions.After, "endTime": conditions.Before} {
 		given := query.Get(name)
 		if given == "" {
 			continue
@@ -61,23 +63,46 @@ func (api *API) listActivities(response http.ResponseWriter, request *http.Reque
 			writeInvalid(response, name+" takes an RFC 3339 time.")
 			return
 		}
-		*into = at.UTC().Format("2006-01-02T15:04:05.000Z")
+		asked = append(asked, conditions.Test{Field: directory.EventTime, Operator: operator, Value: conditions.Time(at)})
 	}
 	if key := request.PathValue("userKey"); key != "all" {
-		// Someone whose account is gone is still found by their ID.
-		wanted.Actor = key
-		if person, err := api.person(ctx, key); err == nil {
-			wanted.Actor = person.UserID
+		asked = append(asked, conditions.Test{Field: directory.EventActor, Operator: conditions.Is, Value: key})
+	}
+	all := conditions.All(asked...)
+	if given := query.Get("conditions"); given != "" {
+		more, err := conditions.Read(given, directory.EventFields)
+		if err != nil {
+			writeInvalid(response, err.Error())
+			return
 		}
+		all = all.And(more)
+	}
+	var err error
+	wanted.Conditions, err = all.Each(func(test conditions.Test) (conditions.Test, error) {
+		var err error
+		switch test.Field {
+		case directory.EventAddress:
+			test.Value, err = api.directory.AddressAsked(who, test.Value)
+		case directory.EventActor:
+			// Someone whose account is gone is still found by their ID.
+			if person, unknown := api.person(ctx, test.Value); unknown == nil {
+				test.Value = person.UserID
+			}
+		}
+		return test, err
+	})
+	if err != nil {
+		writeRefusal(response, err)
+		return
 	}
 	events, err := api.directory.AdminEvents(ctx, wanted)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	organization, err := api.directory.Organization(ctx)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	answer := logActivitiesWire{AddressesHidden: api.directory.AddressesHidden(ctx), Items: []logActivityWire{}, Kind: "admin#reports#activities"}

@@ -8,6 +8,7 @@ import {
   drawFailedStylesAgain,
   fetchFailedAppFilesAgain,
   listenForAppFiles,
+  mendAppFilesRead,
   noteModuleFailure,
   watchCutAppFiles as watchCutFiles,
 } from "../../../shared-web/src/appFiles";
@@ -15,7 +16,7 @@ import { whenStartSettled } from "./startSettled";
 
 listenForAppFiles({ base: "/", list: "/sw-precache.json", workerKeepsWhole: true });
 
-export { drawFailedStylesAgain, fetchFailedAppFilesAgain, noteModuleFailure };
+export { drawFailedStylesAgain, fetchFailedAppFilesAgain, mendAppFilesRead, noteModuleFailure };
 
 /**
  * Once the start has settled, measures the build files a page read from the

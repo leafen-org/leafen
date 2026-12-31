@@ -22,7 +22,7 @@ type countedOverview struct {
 func (api *API) getOverview(response http.ResponseWriter, request *http.Request) {
 	counted, err := api.count(request.Context())
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeJSON(response, http.StatusOK, counted)

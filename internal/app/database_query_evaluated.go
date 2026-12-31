@@ -11,7 +11,6 @@ import (
 	"sync"
 	"time"
 
-	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -241,7 +240,10 @@ func evaluateDatabaseQueryWhole(
 ) (*databaseQueryEvaluation, bool, error) {
 	databaseQueryEvaluationSlots <- struct{}{}
 	defer func() { <-databaseQueryEvaluationSlots }()
-	from, params := databaseQuerySourceScope(job, input)
+	from, params, err := databaseQuerySourceScope(app, job, input)
+	if err != nil {
+		return nil, false, err
+	}
 	for key, value := range prefilter.params {
 		params[key] = value
 	}
@@ -304,38 +306,6 @@ func evaluateDatabaseQueryWhole(
 	return evaluation, true, nil
 }
 
-// loadDatabaseQueryRowValues reads some rows' values of the source's page.
-func loadDatabaseQueryRowValues(app core.App, owner, pageID string, rowIDs []string) (map[string]map[string]graphRowValue, error) {
-	result := make(map[string]map[string]graphRowValue, len(rowIDs))
-	if len(rowIDs) == 0 {
-		return result, nil
-	}
-	encoded, err := json.Marshal(rowIDs)
-	if err != nil {
-		return nil, err
-	}
-	stored := []storedDatabaseQueryValue{}
-	if err := app.DB().NewQuery(`
-		SELECT [[row_id]], [[property_id]], [[type]], [[value]], [[spans]]
-		FROM {{leafen_database_row_values}}
-		WHERE [[owner]] = {:owner} AND [[page_id]] = {:pageId}
-			AND [[row_id]] IN (SELECT [[value]] FROM json_each({:rows}))
-	`).Bind(dbx.Params{"owner": owner, "pageId": pageID, "rows": string(encoded)}).All(&stored); err != nil {
-		return nil, err
-	}
-	for _, value := range stored {
-		values, ok := result[value.RowID]
-		if !ok {
-			values = map[string]graphRowValue{}
-			result[value.RowID] = values
-		}
-		values[value.PropertyID] = graphRowValue{
-			Type: value.Type, Value: json.RawMessage(value.Value), Spans: databaseStoredSpans(value.Spans),
-		}
-	}
-	return result, nil
-}
-
 // loadDatabaseQueryPlacedRows reads a page of placed rows as the query gives
 // them, and their sort keys; a row gone from what the person may see is left
 // out.
@@ -354,7 +324,10 @@ func loadDatabaseQueryPlacedRows(
 	if err != nil {
 		return nil, nil, err
 	}
-	from, params := databaseQuerySourceScope(job, input)
+	from, params, err := databaseQuerySourceScope(app, job, input)
+	if err != nil {
+		return nil, nil, err
+	}
 	params["placed"] = string(encoded)
 	// The page's rows found by their IDs, not by walking the source.
 	from = strings.Replace(from, "FROM {{leafen_database_rows}} AS [[row]]",

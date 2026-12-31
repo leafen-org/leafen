@@ -22,7 +22,7 @@ type Installing = { app?: MarketApp; file?: File; github?: string };
  * AppMarketGitHub); "열기" opens an app they may use (`open`,
  * given the app's key in the list).
  */
-export function useAppMarketActions(session: Session, open: (path: string, key: string) => void, chooseFileAgain: () => void) {
+export function useAppMarketActions(session: Session, open: (path: string, key: string) => void, chooseFileAgain: () => void, plugins: boolean) {
   const { t } = useTranslation(["serverConsole", "common"]);
   const toast = useOptionalProductToast();
   const [installing, setInstalling] = useState<Installing | null>(null);
@@ -53,16 +53,17 @@ export function useAppMarketActions(session: Session, open: (path: string, key: 
   const dialogs: ReactNode = (
     <>
       {platform.dialog}
-      {askingGitHub ? <AppMarketGitHub onRead={fromGitHub} onClose={() => setAskingGitHub(false)} /> : null}
+      {askingGitHub ? <AppMarketGitHub plugin={plugins} onRead={fromGitHub} onClose={() => setAskingGitHub(false)} /> : null}
       {installing && (installing.app?.entry || installing.file || installing.github) ? (
         <AppInstallFlow session={session} catalogId={installing.app?.catalogId ?? ""} appId={installing.app?.id ?? ""} file={installing.file}
           github={installing.github} onRead={() => setAskingGitHub(false)}
           name={installing.app?.entry?.name} version={installing.app?.version}
           onChooseAgain={installing.file ? () => { setInstalling(null); chooseFileAgain(); } : undefined}
-          onInstalled={(name) => {
+          onInstalled={({ name, version, slug, change }) => {
             setInstalling(null);
             announceAppsChanged();
-            toast?.notify(t("common:appPeople.installed", { name }), "success");
+            toast?.notify(t(installedLine(change), { context: "plugin", name, version }), "success",
+              { label: t("apps.openApp"), onClick: () => open(`/apps/${slug}`, slug) });
           }}
           onClose={() => setInstalling(null)} />
       ) : null}

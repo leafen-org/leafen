@@ -61,6 +61,9 @@ type contentReader struct {
 	// (pageHistoryConnection.ID), "" for none: a person's two apps are two,
 	// whatever their names.
 	Connection string
+	// Agent is the agent's connection the reading is answered for by, "" for
+	// a person's own and an app's (pageHistoryConnection.agent).
+	Agent string
 }
 
 // contentRead is one thing read: a page, a database item or a file, opened
@@ -183,7 +186,7 @@ func (places *readPlaces) loadRows(rowIDs []string) error {
 		Title  string `db:"title"`
 	}{}
 	if err := places.app.DB().NewQuery(`
-		SELECT [[row]].[[id]], [[row]].[[page_id]],
+		SELECT [[row]].[[id]], ` + databaseReadPageSQL("[[row]].[[data_source_id]]", "[[row]].[[page_id]]") + ` AS [[page_id]],
 			COALESCE((SELECT [[title]].[[value]] FROM {{leafen_database_row_values}} [[title]]
 				WHERE [[title]].[[row_id]] = [[row]].[[id]] AND [[title]].[[type]] = 'title' LIMIT 1), '') AS [[title]]
 		FROM {{leafen_database_rows}} [[row]] WHERE [[row]].[[id]] IN (SELECT [[value]] FROM json_each({:rows}))

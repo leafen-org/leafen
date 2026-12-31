@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { request } from "@/apiTransport";
 import { PUBLIC_CONTENT_CHANGED_EVENT } from "@/components/page/pageShareEvents";
 import { personValue, storePersonValue } from "@/lib/browserStorage";
-import { inviteeAddress, personLabel } from "@/lib/peopleDirectory";
+import { inviteeAddress, personLabel, personMentionName } from "@/lib/peopleDirectory";
 import { newId } from "@/lib/ids";
 import { publicMutationService } from "@/lib/publicMutationService";
 import { userErrorText } from "@/lib/settingsErrors";
@@ -234,5 +234,5 @@ async function invitePerson(session: Session, pageId: string, userId: string, no
  */
 export async function invitedPersonMentions(session: Session, workspaceId: string, emails: readonly string[], accounts: InvitedAccounts): Promise<TextSpan[]> {
   const people = await invitedPeopleValues(session, workspaceId, emails, accounts);
-  return people.flatMap((userId) => [{ text: `@${personLabel(userId, undefined, false)}`, mention: "person" as const, userId }, { text: " " }]);
+  return people.flatMap((userId) => [{ text: `@${personMentionName(userId, personLabel(userId, undefined, false))}`, mention: "person" as const, userId }, { text: " " }]);
 }

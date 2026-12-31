@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSettingsStepTab } from "./settingsSteps";
 import { NativeTab, useNativeTabs } from "@/lib/nativeTabs";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session, Workspace } from "@/types";
@@ -39,7 +40,7 @@ type AnalyticsTab = "overview" | "members" | "content" | "search";
 export function WorkspaceAnalyticsSection({ session, workspace }: { session: Session; workspace: Workspace }) {
   const { t } = useTranslation(["workspaceAnalytics"]);
   const [days, setDays] = useState<WorkspaceAnalyticsRange>(30);
-  const [chosenTab, setChosenTab] = useState<AnalyticsTab | null>(null);
+  const [chosenTab, setChosenTab] = useSettingsStepTab<AnalyticsTab | null>("analytics", null);
   const [filters, setFilters] = useState<WorkspaceAnalyticsContentFilters>(EMPTY_WORKSPACE_ANALYTICS_FILTERS);
   const [data, setData] = useState<WorkspaceAnalytics | null>(null);
   const [loading, setLoading] = useState(false);

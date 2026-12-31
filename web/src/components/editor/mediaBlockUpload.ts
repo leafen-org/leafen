@@ -1,32 +1,38 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { api } from "@/api";
-import type { GraphBlock } from "@/contentGraph";
-import { fileTransferBounds } from "@/fileTransferWire.generated";
-import { uploadWorkspaceFile, type UploadedWorkspaceFile } from "@/lib/storage";
+import { useEffect, useRef, useState } from "react";
+import type { ContentGraph, GraphBlock } from "@/contentGraph";
+import { triggerBrowserFileDownload } from "@/lib/browserFileDownload";
+import type { UploadedWorkspaceFile } from "@/lib/storage";
 import { fileTypedByName } from "@/lib/videoFiles";
 import { blockItemText } from "./blockItemLabels";
 import {
   blockUploadErrorMessage,
-  blockUploadScope,
   fileBlockType,
   insertedFileBlockType,
   uploadBlockType,
-  type BlockUploadProgress,
   type DroppedFileBlockType,
 } from "./fileDrop";
+import { fileSending } from "./blockFileSending";
+import {
+  blockUploadJob, blockUploadRunning, dropBlockJob, endBlockJob, endTakenJob, noteBlockShown, sendBlockJobAgain, startBlockJob, useBlockUploadJob,
+  type BlockFileBatch, type BlockUploadJob, type CutPictureSize, type FollowLater,
+} from "./blockUploadJobs";
+import { comingFile, tellsNoFile } from "./comingFile";
+import { newBlocksBeside } from "./columnLayoutModel";
 import { editorBlockChildren } from "./editorBlockIndex";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
+import { blockPutHere } from "./localGraphChanges";
 import { keepUploadedFile } from "./mediaBlockUrl";
 import { copyFileToPage, takeBroughtFile, type BroughtFile } from "./pastedFileCopies";
 import { nativeEditorScope, nativeEditorScopeKey } from "./nativeEditorUndoScopes";
-import type { Session } from "@/types";
-import { tellTab } from "../../../../shared-web/src/tabState";
 import { replacedPictureSize } from "./frameKeptWidth";
+
+export { blockUploadRunning, useBlockUploadJob, type FollowLater } from "./blockUploadJobs";
 
 // An image, video, audio, PDF or file block holds an uploaded file as its
 // managed content (file ID, name, size, type and digest). Files dropped or
 // pasted into the editor first become empty blocks of their type; each new
-// block takes its file from here and uploads it with its own progress.
+// block takes its file from here and uploads it with its own progress
+// (blockUploadJobs.ts).
 
 const pendingBlockFiles = new Map<string, { file: File; batch?: BlockFileBatch }>();
 
@@ -34,143 +40,64 @@ function queueBlockFile(blockId: string, file: File, batch?: BlockFileBatch) {
   pendingBlockFiles.set(blockId, { file, batch });
 }
 
-/**
- * A change that comes after an earlier one of the page's history: one ⌘Z
- * with the step it gave back before while that is the latest, a step of its
- * own otherwise; it gives back the step it went in (the editor's `follow`).
- */
-export type FollowLater = (change: () => void, step: unknown) => unknown;
+/** Whether the block still holds what it did as the file was put in: a later change to it wins. */
+export const sameSource = (block: GraphBlock, job: BlockUploadJob) => (
+  block.type === job.blockType && String(block.content.fileId ?? block.content.url ?? "") === job.source);
 
 /**
- * The files one drop or paste brought: as each finishes uploading its block
- * takes it in the same step as the others, so one ⌘Z takes them all back
- * to empty file blocks and the next takes the blocks away (three files
- * dropped at once alike).
+ * The block takes its finished file wherever it is shown next, and only if
+ * nothing changed it meanwhile; so do the copies made of it while it waited.
+ * One that can't be written to here is the server's to fill (placeOnServer).
  */
-type BlockFileBatch = { follow: FollowLater; step: unknown };
-
-// However many files a drop brings, they upload a few at a time in the
-// order their blocks appear; the others wait their turn.
-const BLOCK_UPLOADS_AT_ONCE = 3;
-let blockUploadsRunning = 0;
-const blockUploadsWaiting: Array<() => void> = [];
-
-/** Waits for a turn to upload; the function it gives back ends the turn. */
-function blockUploadTurn(signal: AbortSignal): Promise<() => void> {
-  return new Promise((resolve) => {
-    const begin = () => {
-      blockUploadsRunning += 1;
-      let ended = false;
-      resolve(() => {
-        if (ended) return;
-        ended = true;
-        blockUploadsRunning -= 1;
-        blockUploadsWaiting.shift()?.();
-      });
-    };
-    if (blockUploadsRunning < BLOCK_UPLOADS_AT_ONCE) {
-      begin();
-      return;
-    }
-    blockUploadsWaiting.push(begin);
-    signal.addEventListener("abort", () => {
-      const waiting = blockUploadsWaiting.indexOf(begin);
-      if (waiting >= 0) blockUploadsWaiting.splice(waiting, 1);
-    }, { once: true });
-  });
-}
-
-/**
- * A file on its way to a block. It belongs to the tab, not to what shows the
- * block: going to another page leaves it uploading, and the block takes it
- * when the page shows it again.
- */
-export type BlockUploadJob = {
-  /** The file sent; none for a file another workspace's block brings, which the server copies (bringBlockFile). */
-  file?: File;
-  brought?: BroughtFile;
-  progress: BlockUploadProgress;
-  controller: AbortController;
-  /** Where it was started, and what the block held then: a later change there wins. */
-  pageId: string;
-  workspaceId: string;
-  sessionToken: string | undefined;
-  /** The sign-in it went up with, which puts it in the block when no screen takes it. */
-  session?: Session;
-  blockType: string;
-  source: string;
-  uploaded?: UploadedWorkspaceFile;
-  /** The drop or paste it came with, whose files are taken in one step. */
-  batch?: BlockFileBatch;
-  /** The block's own picture, cut: the size that leaves it (croppedPictureSize). */
-  cut?: CutPictureSize;
-  error?: string;
-  /** The refusal can pass later (a storage limit, an unreachable server), unlike a file too large or unsafe. */
-  retryable?: boolean;
-};
-
-/** What a picture's crop changes of how its block shows it, `undefined` for what it drops. */
-type CutPictureSize = Partial<GraphBlock["content"]>;
-
-const jobs = new Map<string, BlockUploadJob>();
-// How long a finished upload waits for a screen showing its block to take it.
-const UNTAKEN_UPLOAD_MS = 1_500;
-const jobListeners = new Set<() => void>();
-
-function publishJob(blockId: string, job: BlockUploadJob | null) {
-  if (job) jobs.set(blockId, job);
-  else jobs.delete(blockId);
-  jobListeners.forEach((listener) => listener());
-  syncLeaveWarning();
-}
-
-function askBeforeLeaving(event: BeforeUnloadEvent) {
-  event.preventDefault();
-  event.returnValue = "";
-}
-let warningOnLeave = false;
-/** Closing the tab would lose a file still on its way. */
-function syncLeaveWarning() {
-  const running = [...jobs.values()].some((job) => !job.uploaded && !job.error);
-  if (running === warningOnLeave) return;
-  warningOnLeave = running;
-  tellTab({ uploading: running });
-  if (running) window.addEventListener("beforeunload", askBeforeLeaving);
-  else window.removeEventListener("beforeunload", askBeforeLeaving);
-}
-
-export function useBlockUploadJob(blockId: string) {
-  return useSyncExternalStore((listener) => {
-    jobListeners.add(listener);
-    return () => { jobListeners.delete(listener); };
-  }, () => jobs.get(blockId) ?? null);
-}
-
-/** A job still sending its file. */
-export function blockUploadRunning(job: BlockUploadJob | null) {
-  return Boolean(job && !job.uploaded && !job.error);
-}
-
-/** The block takes its finished file wherever it is shown next, and only if nothing changed it meanwhile. */
 export function useTakeFinishedBlockUpload(adapter: NativeEditorGraphAdapter, block: GraphBlock, job: BlockUploadJob | null) {
   const uploaded = job?.uploaded;
   useEffect(() => {
-    if (!job || !uploaded) return;
+    if (!job || !uploaded || adapter.readOnly || adapter.workspaceId !== job.workspaceId || adapter.session?.user.id !== job.session?.user.id) return;
     const target = adapter.graph.blocks.find((candidate) => candidate.id === block.id);
-    if (target && !adapter.readOnly && adapter.pageId === job.pageId && adapter.workspaceId === job.workspaceId
-      && adapter.session?.token === job.sessionToken && target.type === job.blockType
-      && String(target.content.fileId ?? target.content.url ?? "") === job.source) {
+    if (!target) return;
+    const waiting = [target, ...adapter.graph.blocks.filter((other) => other.id !== target.id && comingFile(other)?.id === job.id)]
+      .filter((one) => sameSource(one, job));
+    if (waiting.length) {
       if (job.file) keepUploadedFile(uploaded.fileId, job.file);
+      // That it was coming is no step of the page's: ⌘Z after leaves an empty block, not one still waiting.
+      const empty = waiting.map((one) => tellsNoFile(adapter, one));
       let taken = false;
-      const take = () => { taken = true; adapter.replaceBlocks([{ ...target, content: managedMediaContent(uploaded, target, job) }]); };
+      const take = () => { taken = true; adapter.replaceBlocks(empty.map((one) => ({ ...one, content: managedMediaContent(uploaded, one, job) }))); };
       if (job.batch) job.batch.step = job.batch.follow(take, job.batch.step) ?? job.batch.step;
       // An editor gone meanwhile takes it all the same, as a step of its own.
       if (!taken) take();
     }
-    publishJob(block.id, null);
+    if (blockUploadJob(block.id)?.id !== job.id) return;
+    if (waiting.length || target.content.fileId === uploaded.fileId) endBlockJob(block.id, job, true);
+    // Another's is there by now: a copy may wait for this one still (placeOnServer), but where it was to replace what the block held.
+    else if (job.source.trim() || !job.session) endTakenJob(block.id, job);
     // The file is taken once, whichever draw of the page sees it first.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uploaded, block.id]);
+}
+
+/**
+ * Says in the block, for everyone who has the page, that a file is on its way
+ * to it (comingFile), once it has been for a while, and no more once it isn't:
+ * they saw an empty block to fill, till the file was up.
+ */
+export function useTellComingFile(adapter: NativeEditorGraphAdapter, block: GraphBlock, job: BlockUploadJob | null) {
+  const id = job?.id ?? "", failed = Boolean(job?.error), coming = Boolean(job?.lasting) && !job?.out && blockUploadRunning(job) && !job?.source.trim();
+  const latest = useRef(adapter);
+  latest.current = adapter;
+  // Taken out by this person, not refused with its page or taken out by someone else: then their file is told of.
+  useEffect(() => noteBlockShown(block.id, () => blockPutHere(latest.current.collaborationDocument, block.id)), [block.id]);
+  useEffect(() => {
+    if (!job || adapter.readOnly || adapter.signal.aborted || (!coming && !failed)) return;
+    const live = adapter.graph.blocks.find((candidate) => candidate.id === block.id);
+    if (!live) return;
+    if (failed && comingFile(live)?.id === id) tellsNoFile(adapter, live);
+    if (coming && sameSource(live, job) && comingFile(live)?.id !== id) {
+      adapter.fillBlock?.(live, { uploading: { id, name: job.progress.fileName, size: job.size, at: Date.now() } });
+    }
+    // Said as the file's standing changes, not with each word of its progress.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, coming, failed, block.id, adapter]);
 }
 
 /** A file block takes any file; a media block or an embed, the files whose block it is. */
@@ -218,25 +145,15 @@ function managedMediaContent(uploaded: UploadedWorkspaceFile, block: GraphBlock,
   return content;
 }
 
-function uploadErrorIdentity(file: File) {
-  return file.size > fileTransferBounds.maxFileBytes ? "too_large" : "unknown";
-}
-
 /**
  * Sends a file into a block, which takes it when it is up wherever the page
  * shows it (useTakeFinishedBlockUpload): whether it was sent.
  */
 export function sendBlockFile(current: NativeEditorGraphAdapter, blockId: string, kind: DroppedFileBlockType | "embed", given: File,
-  endTurn = () => {}, batch?: BlockFileBatch, cut?: CutPictureSize) {
+  batch?: BlockFileBatch, cut?: CutPictureSize, turn = false) {
   // A video block's file the browser named no type of goes as the video its name says (fileTypedByName).
   const file = kind === "video" ? fileTypedByName(given) : given;
-  return runBlockJob(current, blockId, { file, batch, cut, fileName: file.name || blockItemText("file.label") }, endTurn,
-    (running, onProgress) => uploadWorkspaceFile(file, blockUploadScope(kind === "embed" ? "file" : kind), {
-      workspaceId: running.workspaceId, pageId: running.pageId, blockId,
-    }, { signal: running.controller.signal, onProgress }), (failure) => {
-      const identity = uploadErrorIdentity(file);
-      return { error: blockUploadErrorMessage(failure, file.name, identity), retryable: identity === "unknown" };
-    });
+  return startFor(current, blockId, { file, batch, cut, fileName: file.name || blockItemText("file.label"), ...fileSending(kind, blockId, file.name, file.size) }, turn);
 }
 
 /**
@@ -244,54 +161,25 @@ export function sendBlockFile(current: NativeEditorGraphAdapter, blockId: string
  * workspace's copy of the file it named there (pastedFileCopies.ts), shown on
  * its way as an upload is, and taken as one is.
  */
-export function bringBlockFile(current: NativeEditorGraphAdapter, blockId: string, brought: BroughtFile, endTurn = () => {},
-  batch?: BlockFileBatch) {
+export function bringBlockFile(current: NativeEditorGraphAdapter, blockId: string, brought: BroughtFile, batch?: BlockFileBatch, turn = false) {
   const session = current.session;
-  if (!session) { endTurn(); return false; }
-  return runBlockJob(current, blockId, { brought, batch, fileName: brought.name || blockItemText("file.label") }, endTurn,
-    (running) => copyFileToPage(session, running.pageId, brought, running.controller.signal),
-    (failure) => ({ error: blockUploadErrorMessage(failure, brought.name, "unknown"), retryable: true }));
+  if (!session) return false;
+  return startFor(current, blockId, {
+    brought, batch, fileName: brought.name || blockItemText("file.label"),
+    send: (running) => copyFileToPage(session, running.pageId, brought, running.controller.signal),
+    failed: (failure) => ({ error: blockUploadErrorMessage(failure, brought.name, "unknown"), retryable: true }),
+  }, turn);
 }
 
-/** A file on its way to a block, sent or copied by `send`, which the block takes when it is there. */
-function runBlockJob(current: NativeEditorGraphAdapter, blockId: string,
-  what: { file?: File; brought?: BroughtFile; batch?: BlockFileBatch; cut?: CutPictureSize; fileName: string }, endTurn: () => void,
-  send: (running: BlockUploadJob, onProgress: (next: Omit<BlockUploadProgress, "fileName">) => void) => Promise<UploadedWorkspaceFile>,
-  failed: (failure: unknown) => { error: string; retryable: boolean }) {
-  const { file, brought, batch, cut, fileName } = what;
+/** Puts a file on its way to a block of the page, which takes it when it is there; false where the block is gone or can't be written to. */
+function startFor(current: NativeEditorGraphAdapter, blockId: string,
+  what: Pick<BlockUploadJob, "file" | "brought" | "batch" | "cut" | "send" | "failed"> & { fileName: string }, turn: boolean) {
   const before = current.graph.blocks.find(candidate => candidate.id === blockId);
-  if (!before || current.readOnly) { endTurn(); return false; }
-  jobs.get(blockId)?.controller.abort();
-  const controller = new AbortController();
-  const running: BlockUploadJob = {
-    file, brought, controller, progress: { phase: "preparing", percent: 0, fileName },
-    pageId: current.pageId, workspaceId: current.workspaceId, sessionToken: current.session?.token, session: current.session ?? undefined,
-    blockType: before.type, source: String(before.content.fileId ?? before.content.url ?? ""), batch, cut,
-  };
-  const update = (next: Partial<BlockUploadJob>) => {
-    if (jobs.get(blockId)?.controller !== controller) return;
-    publishJob(blockId, { ...jobs.get(blockId)!, ...next });
-  };
-  publishJob(blockId, running);
-  void send(running, (next) => update({ progress: { ...next, fileName } })).then((uploaded) => {
-    pendingBlockFiles.delete(blockId);
-    update({ uploaded });
-    // No screen showing the block took it — the person went to another
-    // page — so it goes in the block on the server, where it was sent for
-    // (2026-11-07: it waited for the page to show again, and a tab read
-    // again meanwhile left the block empty for good).
-    window.setTimeout(() => {
-      const left = jobs.get(blockId);
-      if (left?.controller !== controller || !left.uploaded || !running.session || running.source.trim()) return;
-      void api.attachPageBlockFile(running.session, running.pageId, blockId, uploaded.fileId)
-        .then(() => { if (file) keepUploadedFile(uploaded.fileId, file); }, () => undefined)
-        .finally(() => { if (jobs.get(blockId)?.controller === controller) publishJob(blockId, null); });
-    }, UNTAKEN_UPLOAD_MS);
-  }).catch((failure: unknown) => {
-    if (controller.signal.aborted) return;
-    pendingBlockFiles.delete(blockId);
-    update(failed(failure));
-  }).finally(endTurn);
+  if (!before || current.readOnly) return false;
+  startBlockJob(blockId, {
+    ...what, pageId: current.pageId, workspaceId: current.workspaceId, sessionToken: current.session?.token, session: current.session ?? undefined,
+    blockType: before.type, source: String(before.content.fileId ?? before.content.url ?? ""),
+  }, { turn });
   return true;
 }
 
@@ -307,20 +195,19 @@ export function useMediaBlockUpload(
 ) {
   const latest = useRef({ adapter, block });
   latest.current = { adapter, block };
-  const job = useBlockUploadJob(block.id);
+  const job = useBlockUploadJob(block.id, comingFile(block)?.id);
   const [localError, setLocalError] = useState("");
 
-  function start(file: File, endTurn = () => {}, batch?: BlockFileBatch, cut?: CutPictureSize) {
-    if (sendBlockFile(latest.current.adapter, block.id, kind, file, endTurn, batch, cut)) setLocalError("");
-  }
-  function bring(brought: BroughtFile, endTurn = () => {}, batch?: BlockFileBatch) {
-    if (bringBlockFile(latest.current.adapter, block.id, brought, endTurn, batch)) setLocalError("");
+  function start(file: File, batch?: BlockFileBatch, cut?: CutPictureSize, turn = false) {
+    const sent = sendBlockFile(latest.current.adapter, block.id, kind, file, batch, cut, turn);
+    if (sent) setLocalError("");
+    return sent;
   }
 
   function upload(file: File | undefined, cut?: CutPictureSize) {
     if (!file) return;
     if (mediaFileAccepted(kind, file)) {
-      start(file, undefined, undefined, cut);
+      start(file, undefined, cut);
       return;
     }
     // Another kind of file makes the block that file's own and uploads there
@@ -330,7 +217,7 @@ export function useMediaBlockUpload(
     const { adapter: current } = latest.current;
     const before = current.graph.blocks.find(candidate => candidate.id === block.id);
     if (!before || current.readOnly) return;
-    jobs.get(block.id)?.controller.abort();
+    dropBlockJob(block.id);
     setLocalError("");
     queueBlockFile(block.id, file);
     const caption = Array.isArray(before.content.caption) && before.content.caption.length > 0 ? { caption: before.content.caption } : {};
@@ -340,34 +227,46 @@ export function useMediaBlockUpload(
   // A block made for a dropped or pasted file uploads it when it appears; one
   // pasted from another workspace takes its copy of the file it named there.
   useEffect(() => {
-    if (jobs.has(block.id)) return;
+    if (blockUploadJob(block.id)) return;
     const brought = takeBroughtFile(block.id);
     if (brought) {
       // The file comes in the paste's own step, the page's latest as its blocks first show: one ⌘Z takes the
       // paste away whole, the pasted picture there at once.
       const history = nativeEditorScope(nativeEditorScopeKey(latest.current.adapter)), step = history?.latestStep();
       const batch = history && step ? { follow: (change: () => void, at: unknown) => history.follow(at, change), step } : undefined;
-      void blockUploadTurn(new AbortController().signal).then((end) => bring(brought, end, batch));
+      if (bringBlockFile(latest.current.adapter, block.id, brought, batch, true)) setLocalError("");
       return;
     }
     const pending = pendingBlockFiles.get(block.id);
     if (!pending) return;
-    const turn = new AbortController();
-    void blockUploadTurn(turn.signal).then((end) => start(pending.file, end, pending.batch));
+    if (start(pending.file, pending.batch, undefined, true)) pendingBlockFiles.delete(block.id);
     // The upload belongs to the block, not to each render's editor.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [block.id]);
 
   const running = blockUploadRunning(job);
   // A refused upload can be sent again as it was — once the organization's
-  // storage is freed or its limit raised, the same file goes through.
-  const failed = !running && !localError && job?.error && job.retryable ? job : null;
-  const again = failed?.file ? () => start(failed.file!, undefined, undefined, failed.cut) : failed?.brought ? () => bring(failed.brought!) : undefined;
+  // storage is freed or its limit raised, the same file goes through — and one
+  // this device keeps can be taken from it, where it may be the only copy.
+  const failed = !running && !localError && job?.error ? job : null;
+  const again = failed?.retryable && blockUploadJob(block.id) === failed ? () => { void sendBlockJobAgain(block.id); } : undefined;
+  const save = failed?.keeping === "kept" ? () => { void saveKeptFile(failed); } : undefined;
   return { progress: running ? job!.progress : null, file: running ? job!.file ?? null : null, error: localError || job?.error || "",
-    setError: setLocalError, upload, retry: again };
+    setError: setLocalError, upload, retry: again, save };
 }
 
-/** Where files go: after a block (null: the page's end), before or after the block they were let go over (fileDropMode), or inside an empty column ("inside"). */
+// How long the download's address stays, the browser reading it meanwhile.
+const SAVED_ADDRESS_MS = 60_000;
+
+async function saveKeptFile(job: BlockUploadJob) {
+  const file = job.file ?? await job.read?.();
+  if (file) await triggerBrowserFileDownload(file, job.progress.fileName, { revokeAfterMs: SAVED_ADDRESS_MS });
+}
+
+/**
+ * Where files go: after a block (null: the page's end), before or after the block they were let go over (fileDropMode),
+ * inside an empty column ("inside"), or in a column of their own beside one ("left", "right").
+ */
 export type FilePlace = string | null | { id: string; mode: string };
 
 /**
@@ -382,6 +281,14 @@ export function insertEditorFiles(adapter: NativeEditorGraphAdapter, place: File
   const ids: string[] = [];
   if (adapter.readOnly) return ids;
   const batch = follow ? { follow, step: null } : undefined;
+  if (place && typeof place === "object" && (place.mode === "left" || place.mode === "right")) {
+    const { id, mode } = place, whole = files.filter((file) => file.size > 0), types = whole.map((file) => insertedFileBlockType(file, how));
+    let made: string[] = [];
+    const change = (graph: ContentGraph) => { const beside = newBlocksBeside(graph, id, types, mode); made = beside?.ids ?? []; return beside; };
+    if (!adapter.changeLayout(change)) return ids;
+    made.forEach((blockId, at) => queueBlockFile(blockId, whole[at]!, batch));
+    return made;
+  }
   const before = place && typeof place === "object" && place.mode === "before"
     ? adapter.graph.blocks.find((block) => block.id === place.id) : undefined;
   const siblings = before ? editorBlockChildren(adapter.graph, before.parentId ?? null) : [];

@@ -23,11 +23,34 @@
   scroll-margin-bottom: 100px;
 }
 
-.field input:focus-visible {
+/* A long code, given or taken, in the same box across the section (WorkspaceMoveSetting.module.css has a workspace's so). */
+.field textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--card-field-bg);
+  box-shadow: 0 0 0 1px var(--button-outline);
+  color: var(--text-default);
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  line-height: 18px;
+  outline: none;
+  overflow-wrap: anywhere;
+  resize: none;
+  scroll-margin-bottom: 100px;
+}
+
+.field input:focus-visible,
+.field textarea:focus-visible {
   box-shadow: var(--name-field-ring-focus);
 }
 
-.field input:disabled {
+.field input:disabled,
+.field textarea:disabled {
   color: var(--text-tertiary);
   cursor: default;
 }

@@ -73,6 +73,13 @@ func markTunnelDoorPassed(e *core.RequestEvent) {
 	e.Request = e.Request.WithContext(context.WithValue(e.Request.Context(), tunnelDoorPassedKey{}, true))
 }
 
+// passedTunnelDoor says whether a request came from outside through Leafen's
+// own tunnels, whatever name it asks the server by.
+func passedTunnelDoor(request *http.Request) bool {
+	passed, _ := request.Context().Value(tunnelDoorPassedKey{}).(bool)
+	return passed
+}
+
 // registerClientAddress makes RealIP() give the address settled for each
 // request; the hook that settles it is the tunnels' (server_tunnel.go).
 func registerClientAddress(event *core.ServeEvent) {

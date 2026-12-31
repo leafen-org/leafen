@@ -5,6 +5,7 @@ import (
 	"encoding/xml"
 	"errors"
 	"io"
+	"slices"
 	"strings"
 )
 
@@ -23,14 +24,6 @@ const MaxDrawing = 16 << 20
 
 // ErrNotDrawing is a file CleanDrawing has no drawing of.
 var ErrNotDrawing = errors.New("the file is not an SVG drawing that can be cleaned")
-
-// drawingLeftOut are the elements taken out whole, with all
-// they hold: what runs, embeds another document, or changes a link as it
-// plays.
-var drawingLeftOut = map[string]bool{
-	"script": true, "foreignobject": true, "iframe": true, "object": true, "embed": true,
-	"handler": true, "listener": true, "audio": true, "video": true, "set": true,
-}
 
 // CleanDrawing writes the drawing of an SVG again without what could run or
 // reach out. It refuses a file that isn't an SVG drawing, or is larger than
@@ -64,7 +57,7 @@ func CleanDrawing(data []byte) ([]byte, error) {
 				}
 				root = true
 			}
-			if skipping > 0 || drawingLeftOut[local] || strings.HasPrefix(local, "animate") && animatesLink(current) {
+			if skipping > 0 || slices.Contains(drawingLeftOut, local) || strings.HasPrefix(local, "animate") && animatesLink(current) {
 				skipping++
 				continue
 			}
@@ -193,7 +186,7 @@ func drawingAttribute(attribute xml.Attr) (string, bool) {
 
 // heldPicture is a raster picture written into the file.
 func heldPicture(value string) bool {
-	for _, kind := range []string{"png", "jpeg", "jpg", "gif", "webp"} {
+	for _, kind := range heldPictureKinds {
 		if strings.HasPrefix(value, "data:image/"+kind+";") || strings.HasPrefix(value, "data:image/"+kind+",") {
 			return true
 		}

@@ -17,5 +17,12 @@
   "toast": {
     "locked": "Halaman dikunci",
     "moveFailed": "Tidak dapat memindahkan blok"
+  },
+  "underWay": {
+    "moving": "Memindahkan blok",
+    "copying": "Menduplikasi blok",
+    "moved": "Blok dipindahkan",
+    "copied": "Blok diduplikasi",
+    "dismiss": "Tutup"
   }
 }

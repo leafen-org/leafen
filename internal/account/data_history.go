@@ -34,4 +34,44 @@ type DataRestored struct {
 	// server's data, and this one was told to go on by itself, with it as it
 	// was before. Both have what waits in it.
 	Apart bool
+	// Before is, for data that parted so (Apart), when it had come back from a
+	// backup before it did, zero where it never had: a restored server that
+	// found another went on holds its work until it is told to go on by itself,
+	// and what waited in the backup is no newer for that. Undone is of that
+	// restore then.
+	Before time.Time
+	// Anew says the whole server's data went into a folder, or a server, that
+	// held nothing of its own: the server the backup is of is another one, and
+	// may be at work yet.
+	Anew bool
+	// Undone says the restore was taken back: the data is this server's own as
+	// it was just before. Its set times came while the other data was open, and
+	// what waited in it to go outside went nowhere meanwhile.
+	Undone bool
+}
+
+// CameBack is when it came back from a backup: for data that parted from
+// another server's since, the time before that, zero where there was none.
+func (restored DataRestored) CameBack() time.Time {
+	if restored.Apart {
+		return restored.Before
+	}
+	return restored.At
+}
+
+// OutsideSince is when the data of the service of that name ("" for the
+// documents') last came back from a backup: what waited in it by then to go
+// out of the server went since, as like as not, and stays unsent. It is zero
+// for data that never did, for what a restore's undoing put back, which goes on
+// with all that waits, and where the clock it is told by ran ahead and was put
+// back, as ahead says of a moment (internal/clockback).
+func (history DataHistory) OutsideSince(service string, ahead func(at time.Time) bool) time.Time {
+	last := time.Time{}
+	for _, each := range history.Restored {
+		at := each.CameBack()
+		if (each.Service == "" || each.Service == service) && !each.Undone && at.After(last) && !ahead(at) {
+			last = at
+		}
+	}
+	return last
 }

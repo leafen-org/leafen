@@ -31,13 +31,18 @@ func parseDatabasePageLayout(app core.App, raw json.RawMessage, pageID, dataSour
 // databasePageLayoutProperties are a data source's properties by type, those
 // a condition keeps.
 func databasePageLayoutProperties(app core.App, pageID, dataSourceID, condition string) (map[string]string, error) {
+	params := dbx.Params{"source": dataSourceID, "page": pageID}
+	pages, err := databasePartPagesSQL(app, params, "page")
+	if err != nil {
+		return nil, err
+	}
 	rows := []struct {
 		ID   string `db:"id"`
 		Type string `db:"type"`
 	}{}
 	if err := app.DB().NewQuery(`SELECT [[id]], [[type]] FROM {{leafen_database_properties}}
-		WHERE [[data_source_id]] = {:source} AND [[page_id]] = {:page}` + condition).
-		Bind(dbx.Params{"source": dataSourceID, "page": pageID}).All(&rows); err != nil {
+		WHERE [[data_source_id]] = {:source} AND [[page_id]] IN (` + pages + `)` + condition).
+		Bind(params).All(&rows); err != nil {
 		return nil, err
 	}
 	properties := make(map[string]string, len(rows))

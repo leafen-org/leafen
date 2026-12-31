@@ -30,6 +30,8 @@ export interface ToastMessage {
   /** A line under the message, for a notice that explains itself. */
   detail?: string;
   tone?: "default" | "success" | "error";
+  /** It stays till the person closes it, so it shows the button to. */
+  untilClosed?: boolean;
 }
 
 export interface LiveAnnouncement {

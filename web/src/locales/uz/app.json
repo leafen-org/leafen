@@ -60,12 +60,17 @@
     "textNoAddress": "Bu serverning ma’lumotlari boshqa serverga ko‘chirildi. Bu yerda qilingan o‘zgarishlar saqlanmaydi. Leafen’ni ma’lumotlarni qabul qilgan server manzilida oching.",
     "open": "Yangi serverni ochish",
     "paused": "Bu server hozir zaxira nusxalar joyiga ulana olmayapti va uning o‘rnini zaxira server egallashi mumkin, shuning uchun aloqa tiklanmaguncha o‘zgarishlarni qabul qilmaydi.",
+    "handingOver": "Bu server hozir o‘z ishini zaxira serverga topshirmoqda, shuning uchun o‘zgarishlarni qabul qilmaydi.",
     "standby": "Bu zaxira server: u boshqa serverga ergashadi va o‘zida o‘zgartirishlarni qabul qilmaydi, chunki u o‘sha serverning o‘rnini egallaganda undagi ma’lumotlar, jumladan hisoblar va administratorlar ham almashtiriladi.",
     "standbyOf": "Bu {{address}} serverining zaxira serveri: u o‘zida o‘zgartirishlarni qabul qilmaydi, chunki u o‘sha serverning o‘rnini egallaganda undagi ma’lumotlar, jumladan hisoblar va administratorlar ham o‘sha serverniki bilan almashtiriladi.",
     "openPrimary": "Asosiy serverni ochish",
     "tookOver": "Bu server javob bermayapti va uning o‘rnini zaxira serveri {{address}} egalladi.",
     "openPair": "U yerda davom etish",
+    "another": "Bu manzilda endi boshqa Leafen serveri turibdi. Hisobga kirganingiz va hali saqlanmagan narsalar shu qurilmada qoladi, o‘z serveringiz qaytgach, hammasi o‘zi davom etadi.",
+    "anotherGo": "Shu serverdan foydalanish",
     "workspace": "Bu ish maydoni boshqa serverga ko‘chdi va bu yerda endi o‘zgarishlarni qabul qilmaydi.",
+    "workspaceAt": "Bu ish maydoni boshqa serverga ({{address}}) ko‘chgan va bu yerda endi o‘zgarishlarni qabul qilmaydi.",
+    "startScreen": "{{workspaces}} boshqa serverga ({{address}}) ko‘chdi.",
     "workspaceSending": "Bu ish maydoni boshqa serverga ko‘chirilmoqda va bu yerda o‘zgarishlarni qabul qilmaydi."
   },
   "properAddress": {
@@ -110,6 +115,7 @@
     "formHome": "Hozircha bu server faqat o‘z tarmog‘ida (bitta ofis yoki uy) ochiladi. Havolani yuborsangiz ham, undan tashqaridagi hech kim bu formani ocha olmaydi.",
     "appLoopback": "Hozircha bu server faqat Leafen ishlaydigan kompyuterda ochiladi. Havola bo‘lsa ham, boshqa hech kim bu ilovani ocha olmaydi.",
     "appHome": "Hozircha bu server faqat o‘z tarmog‘ida (bitta ofis yoki uy) ochiladi. Havola bo‘lsa ham, undan tashqaridagi hech kim bu ilovani ocha olmaydi.",
+    "devicesFirst": "Tashqaridan kirish yoqilgach, telefonlar va boshqa kompyuterlar bu serverni ocha oladi.",
     "askAdministrator": "Tashqaridan kirishni yoqishni server administratoridan so‘rang.",
     "turnOn": "Tashqaridan kirishni yoqish",
     "keepAddress": "O‘zgarmas manzil belgilash"

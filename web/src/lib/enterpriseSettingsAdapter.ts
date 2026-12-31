@@ -10,6 +10,8 @@ import type {
 import type {
   LegalHold,
   LegalHoldCreateInput,
+  LegalHoldDetail,
+  LegalHoldScopeChangeInput,
 } from "@/enterpriseLegalHoldWire.generated";
 import type {
   MCPGovernanceApprovedClientInput,
@@ -130,6 +132,19 @@ export interface EnterpriseDownload<T> {
   contentType: string;
 }
 
+/**
+ * An evidence export's archive, a document to read and the people's names
+ * beside the items: how many items it has, and how many blocks it hasn't the
+ * words of. A search nothing matched has no archive.
+ */
+export interface EnterpriseDiscoveryDownload {
+  record: OrganizationDiscoveryExport;
+  filename: string;
+  file: Blob | null;
+  items: number;
+  unreadBlocks: number;
+}
+
 export interface EnterpriseSettingsService {
   readMCPPolicy(
     context: EnterpriseOperationContext,
@@ -172,7 +187,7 @@ export interface EnterpriseSettingsService {
   exportDiscovery(
     context: EnterpriseOperationContext,
     input: Omit<OrganizationDiscoveryExportCreateInput, "mutationId">,
-  ): Promise<EnterpriseDownload<OrganizationDiscoveryExport>>;
+  ): Promise<EnterpriseDiscoveryDownload>;
   createLegalHold(
     context: EnterpriseOperationContext,
     input: Omit<LegalHoldCreateInput, "mutationId">,
@@ -181,6 +196,16 @@ export interface EnterpriseSettingsService {
     context: EnterpriseOperationContext,
     legalHoldId: string,
   ): Promise<readonly LegalHold[]>;
+  /** What a hold covers by name, and who made and released it. */
+  readLegalHold(
+    context: EnterpriseOperationContext,
+    legalHoldId: string,
+  ): Promise<LegalHoldDetail>;
+  changeLegalHoldScope(
+    context: EnterpriseOperationContext,
+    legalHoldId: string,
+    input: LegalHoldScopeChangeInput,
+  ): Promise<LegalHoldDetail>;
   readSharingSecurity(context: EnterpriseOperationContext): Promise<OrganizationSharingSecurityPolicy>;
   updateSharingSecurity(
     context: EnterpriseOperationContext,
@@ -255,7 +280,11 @@ export function enterpriseSplitLines(value: string): string[] {
 }
 
 export function enterpriseDownloadText(download: EnterpriseDownload<unknown>) {
-  return triggerBrowserFileDownload(new Blob([download.content], { type: download.contentType }), download.filename, { revokeAfterMs: 60_000 });
+  return enterpriseDownloadFile(new Blob([download.content], { type: download.contentType }), download.filename);
+}
+
+export function enterpriseDownloadFile(file: Blob, filename: string) {
+  return triggerBrowserFileDownload(file, filename, { revokeAfterMs: 60_000 });
 }
 
 /** The organization module's part of the enterprise controls' changes. */

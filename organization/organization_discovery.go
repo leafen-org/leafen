@@ -19,6 +19,7 @@ func registerOrganizationDiscoveryRoutes(event *core.ServeEvent, jobs *leafen.Du
 		Bind(leafen.RouteBodyLimit(organizationDiscoveryMaxBodyBytes))
 	event.Router.GET(leafen.APIRoot+leafen.OrganizationDiscoveryExportGetPath, withJobs(jobs, getOrganizationDiscoveryExport))
 	event.Router.GET(leafen.APIRoot+leafen.OrganizationDiscoveryExportDownloadPath, withJobs(jobs, downloadOrganizationDiscoveryExport))
+	event.Router.GET(leafen.APIRoot+leafen.OrganizationDiscoveryExportBundlePath, downloadOrganizationDiscoveryBundle)
 }
 
 // withJobs hands a route the core's job runner.
@@ -81,7 +82,7 @@ func organizationDiscoveryError(event *core.RequestEvent, err error, stage strin
 			leafen.ErrorCodeOrganizationDiscoveryTooLarge, "Reduce the search export size."
 	case errors.Is(err, errOrganizationDiscoverySourceChanged):
 		status, code, message = http.StatusConflict,
-			leafen.ErrorCodeOrganizationDiscoverySourceChanged, "The source changed during export. Try again."
+			leafen.ErrorCodeOrganizationDiscoverySourceChanged, "A workspace chosen for the export isn't in the organization any more."
 	case leafen.IsPermissionDenied(err):
 		status, code, message = leafen.OrganizationRefusal(err)
 	}

@@ -10,6 +10,7 @@ import { localFirstProductCache as recordCache, type CachedContentGraph } from "
 import { graphReadAfterFirstScreen, keepFirstScreenGraph } from "@/lib/firstScreenGraphRead";
 import { offlinePagePinService } from "@/lib/offlinePagePins";
 import { followPinnedPages } from "@/lib/offlinePagePinFreshen";
+import { followClosedCopies } from "@/lib/closedCopies";
 import { cacheBehind, clearCacheBehind, markCacheBehind, pageGraphCache } from "@/lib/cacheStaleness";
 import { emptyContentGraph, type ContentGraph } from "@/contentGraph";
 import { readingKeptWrites, showKeptWrites, type KeptGraphWrites, type KeptWritesRead } from "./snapshotKeptWrites";
@@ -18,6 +19,8 @@ import type { Session } from "@/types";
 import { serverIdentity } from "@/lib/serverOrigin";
 import { graphAsShown } from "@/lib/keptGraph";
 import { graphReadAheadOr } from "@/lib/graphReadAhead";
+import { databasesOpenAsShown } from "@/lib/databaseEditableAlone";
+import { pageBlocksOpenAsShown } from "@/lib/pageBlocksOpenAsShown";
 import { readBehindShown } from "@/lib/graphRevision";
 import { forgetShownGraph, holdShownGraph, shownGraph } from "@/lib/shownGraphs";
 import { writeDownPageAccess } from "@/lib/pageAccessWrittenDown";
@@ -27,7 +30,8 @@ import { LeafenApiError, request } from "@/apiTransport";
 import { answeredUnlessAway, isServerUnreachable, retryWhenServerMayAnswer, triesInRow } from "@/lib/serverReach";
 import { tellTabs } from "@/lib/followAcrossTabs";
 import { copyTopReadAgain, pageAccessTopic } from "@/lib/pageCopyProgress";
-import { followPageHold, hearPageHeld, keepingHeldRefusal, pageBusyDatabaseMovingBack } from "@/lib/pageBusy";
+import { setBlocksMoving } from "@/lib/blocksMoving";
+import { followPageHold, HOLD_SAID_AFTER_MS, hearPageHeld, keepingHeldRefusal, pageBusyDatabaseMovingBack } from "@/lib/pageBusy";
 import { isDefinitiveReadDenial, refusedDuringSignInHandover } from "@/lib/readDenial";
 import type { PageActionAccess } from "@/workspaceMembershipWire.generated";
 
@@ -72,6 +76,8 @@ export async function prepareCachedProductRoute(input: {
 
 // A page that shows nothing yet, refused while the sign-in is handed over, asks again then.
 const HANDOVER_READ_AGAIN_MS = 2_000;
+// How long a page that isn't the reader's any more may stay on screen before a notice says so: its card comes well before.
+const DENIAL_SAID_AFTER_MS = 8_000;
 
 export function useLocalFirstContentGraph(input: {
   bootstrapRevision: number;
@@ -185,7 +191,7 @@ export function useLocalFirstContentGraph(input: {
       input.onGuestMFARequired?.(false);
     }
     if (failed.current && failed.current.pageId !== input.pageId) failed.current = null;
-    let retryTimer = 0;
+    let retryTimer = 0, denialTimer = 0;
     let stopWaiting: (() => void) | undefined;
     const loadStarted = Date.now();
     // The page's words read with its blocks, which go into its text as they are drawn, and the outbox's kept writes read beside them.
@@ -203,6 +209,8 @@ export function useLocalFirstContentGraph(input: {
       // a page made here draws from the copy it was made with (pageMadeHere.ts).
       held: rereading || prepared ? undefined : () => shownGraph(input.session.user.id, input.pageId!),
       isCurrent: () => !cancelled,
+      // Read while its blocks are on their way (lib/blocksMoving.ts), it is half there: the read once they are is kept.
+      isKept: (value) => value.busy !== "moving",
       key: input.pageId,
       // The server's answer is the cached copy now, once the store took it, which says what the reader may do from
       // then (written down till then: pageAccessWrittenDown.ts); one it refused is kept as a change made here is.
@@ -227,7 +235,7 @@ export function useLocalFirstContentGraph(input: {
         graphRevision.current = next.graphRevision;
         readGraph.current = next.graph;
         shownAccess.current = { canEdit: next.canEdit, canSuggest: next.canSuggest };
-        if (source === "network") { showWordsWithBlocks(input.pageId!, readWords); writeDownPageAccess(input.session.user.id, input.pageId!, next.canEdit !== false); }
+        if (source === "network") { showWordsWithBlocks(input.pageId!, readWords); if (next.busy !== "moving") writeDownPageAccess(input.session.user.id, input.pageId!, next.canEdit !== false); }
         const pageId = input.pageId!;
         // What the outbox keeps for the page shows on top of a copy here and
         // of the server's answer alike, read beside the answer (snapshotKeptWrites.ts).
@@ -257,7 +265,7 @@ export function useLocalFirstContentGraph(input: {
         // couldn't open, as a refused network has it say, rather than reading
         // on (2026-11-16: on a stalled network a page not on this device stood
         // as a grey line past 70 s, the top bar saying "오프라인" all along).
-        const opening = keepingHeldRefusal(() => graphReadAheadOr(input.session, input.pageId!, () => collectOpenedPageGraph(input.session, input.pageId!, () => !cancelled)));
+        const opening = keepingHeldRefusal(() => graphReadAheadOr(input.session, input.pageId!, () => collectOpenedPageGraph(input.session, input.pageId!, () => !cancelled, !rereading)));
         const withKept = readingKeptWrites(opening.read, input.pendingWrites && (() => input.pendingWrites!(input.pageId!)));
         const result = await answeredUnlessAway(readSettled.current(input.pageId!, withKept.read, !rereading));
         // One a hold refused (it comes to nothing there, lib/pageBusy.ts) waits the hold out (below), not as superseded.
@@ -316,8 +324,13 @@ export function useLocalFirstContentGraph(input: {
       // comes back. Neither reports a failure (2026-11-11: a copy open on
       // screen said it couldn't open as its server stopped).
       const unreachable = isServerUnreachable(error) && !isDefinitiveReadDenial(error);
-      const answered = input.answersDenial && isDefinitiveReadDenial(error);
-      if (times === 0 && !unreachable && !answered) input.onStatus(authenticatedProductErrorMessage(error, "contentGraphRead"), "error");
+      const denied = isDefinitiveReadDenial(error);
+      const say = () => input.onStatus(authenticatedProductErrorMessage(error, "contentGraphRead"), "error");
+      if (times === 0 && !unreachable && !denied) say();
+      // The page isn't theirs any more: the screen says so itself, in the page's place, once the list it reads
+      // again has lost it (PageNoAccess), and a notice to read the page again said a wrong thing over it. Said
+      // only where the page stays on screen for all that.
+      else if (denied && !input.answersDenial) denialTimer = window.setTimeout(say, DENIAL_SAID_AFTER_MS);
       if (unreachable) stopWaiting = retryWhenServerMayAnswer(() => { stopWaiting?.(); stopWaiting = undefined; setRetry((current) => current + 1); }, tries);
       if (unreachable && shownPageId.current === pageId) return;
       if (isDefinitiveReadDenial(error) || shownPageId.current === pageId) return;
@@ -330,6 +343,7 @@ export function useLocalFirstContentGraph(input: {
     return () => {
       cancelled = true;
       window.clearTimeout(retryTimer);
+      window.clearTimeout(denialTimer);
       stopWaiting?.();
     };
   }, [
@@ -362,6 +376,15 @@ export function useLocalFirstContentGraph(input: {
   useEffect(() => { input.onBusy?.(shownBusy); }, [input.onBusy, shownBusy]);
   // A later read of it refused for a hold holds it so too (lib/pageBusy.ts heldRead).
   useEffect(() => hearPageHeld((pageId) => { if (pageId === input.pageId) setBusy((held) => held?.pageId === pageId ? held : { pageId, reason: "other" }); }), [input.pageId]);
+  // Blocks on their way to or from it count in its bar while it is held, once it has been for longer than a moment
+  // (lib/blocksMoving.ts), whatever read of it says so meanwhile.
+  const held = heldNow !== null, heldSince = useRef(0);
+  useEffect(() => {
+    const pageId = input.pageId;
+    if (!held || !pageId) return undefined;
+    heldSince.current = Date.now();
+    return () => setBlocksMoving(pageId, null);
+  }, [held, input.pageId]);
   useEffect(() => {
     const pageId = input.pageId;
     if (!heldNow || !pageId) return;
@@ -380,6 +403,7 @@ export function useLocalFirstContentGraph(input: {
       (value) => {
         if (done || !value) return;
         const next = (value as PageActionAccess).busy;
+        if (Date.now() - heldSince.current >= HOLD_SAID_AFTER_MS) setBlocksMoving(pageId, (value as PageActionAccess).blocksMoving);
         // Held still, by what it says; a copy's top read again once its body is written (lib/pageCopyProgress.ts).
         if (next) {
           if (next !== reason) {
@@ -400,9 +424,11 @@ export function useLocalFirstContentGraph(input: {
   }, [heldNow, input.pageId, input.session]);
 
   // When the person's access may have changed, the page's own access is
-  // asked — one small read — and the whole page is read again only if it
-  // differs from what it shows, or can't be read; a page the server refused, once that read says it is the reader's now.
+  // asked — one small read — and how the pages its blocks name stand to them, and the whole page is read again only if
+  // either differs from what it shows, or can't be read; a page the server refused, once that read says it is the reader's now.
   const accessSeen = useRef(accessRevision);
+  const graphNow = useRef<ContentGraph>(input.graph);
+  graphNow.current = input.graphStore?.get() ?? input.graph;
   useEffect(() => {
     if (accessSeen.current === accessRevision) return;
     accessSeen.current = accessRevision;
@@ -411,9 +437,15 @@ export function useLocalFirstContentGraph(input: {
     let cancelled = false;
     void request<PageActionAccess>(`/pages/${encodeURIComponent(pageId)}?accessOnly=1`, {}, input.session).then((access) => {
       if (cancelled || (denied ? deniedPage.current !== pageId : shownPageId.current !== pageId)) return;
-      if (denied || access.canEdit !== (shownAccess.current.canEdit !== false) || (access.canSuggest === true) !== (shownAccess.current.canSuggest === true)) {
+      if (denied || access.canEdit !== (shownAccess.current.canEdit !== false) || (access.canSuggest === true) !== (shownAccess.current.canSuggest === true)
+        || !access.canEdit && !databasesOpenAsShown(graphNow.current, access.databases)) {
         setRetry((current) => current + 1);
+        return;
       }
+      // Unanswered, its blocks stay as they show until the next change.
+      void pageBlocksOpenAsShown(input.session, pageId, graphNow.current).then((asShown) => {
+        if (!asShown && !cancelled && shownPageId.current === pageId) setRetry((current) => current + 1);
+      }, () => undefined);
     }, () => {
       if (!cancelled && shownPageId.current === pageId) setRetry((current) => current + 1);
     });
@@ -500,4 +532,6 @@ export function useLocalFirstContentGraph(input: {
 
   // Pages made available offline take what changed elsewhere while connected.
   useEffect(() => followPinnedPages(input.session), [input.session]);
+  // What is closed to the person goes from here, though they never open it again.
+  useEffect(() => followClosedCopies(input.session), [input.session]);
 }

@@ -68,6 +68,9 @@ func newDocumentsDelivery(app core.App, adjust ...func(*delivery.Config)) *docum
 		PushRelayOff: func(ctx context.Context) (bool, error) {
 			return pushRelayTurnedOff(ctx, app)
 		},
+		Restored: func(_ context.Context, service string) (time.Time, error) {
+			return dataRestoredAt(app, service, time.Now())
+		},
 		Invite: func(ctx context.Context, mail delivery.AddressMail, now time.Time) (delivery.AddressMailSettled, error) {
 			return settleServiceInvitationMail(ctx, app, mail, now)
 		},

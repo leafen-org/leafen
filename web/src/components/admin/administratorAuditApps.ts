@@ -46,6 +46,7 @@ const LABELS: Record<AppChange, string | ((to: string, from: string) => string)>
   app_logins_again: "auditAppLoginsAgain",
   app_endpoint: "auditAppEndpoint",
   app_endpoint_short: "auditAppEndpointShort",
+  app_embed_site: (to) => (to ? "auditAppEmbedSite" : "auditAppEmbedSiteGone"),
   app_schedule: "auditAppSchedule",
   app_endpoint_limits: "auditAppEndpointLimits",
   app_guest_link_revoked: "auditAppGuestLinkRevoked",
@@ -68,15 +69,18 @@ const LABELS: Record<AppChange, string | ((to: string, from: string) => string)>
 /** The parts of an app an administrator opens or leaves shut, each by its name. */
 const PARTS: Record<AppPart, string> = {
   "uses.pages": words("platform.services.pages"),
+  "uses.pages.change": "auditAppPart.pagesChange",
   "uses.messenger": words("platform.services.messenger"),
   "uses.drive": words("platform.services.drive"),
   "uses.apps": words("platform.links.short"),
   forApps: "auditAppPart.forApps",
+  share: "auditAppPart.share",
   agent: "auditAppPart.agent",
   pages: "auditAppPart.pages",
   drive: "auditAppPart.drive",
   files: words("platform.askHead.files"),
   units: "auditAppPart.units",
+  "people.byEmail": "auditAppPart.peopleByEmail",
   plugins: "auditAppPart.plugins",
   notices: "auditAppPart.notices",
   schedules: "auditAppPart.schedules",
@@ -86,6 +90,7 @@ const PARTS: Record<AppPart, string> = {
   tables: "auditAppPart.tables",
   events: "auditAppPart.events",
   "network.relay": "auditAppPart.relay",
+  "network.emails": "auditAppPart.emails",
   "network.sockets": "auditAppPart.sockets",
   "network.oauth": "auditAppPart.oauth",
   "network.direct": "auditAppPart.direct",
@@ -207,6 +212,7 @@ function changeDetails(event: AdministratorAuditEvent, about: AdministratorAudit
     case "apps_self_update":
     case "apps_home_screen":
       return [turned];
+    case "app_embed_site":
     case "apps_catalog":
       return [["auditDetailName", { names: [to || from] }]];
     case "apps_package_limit":

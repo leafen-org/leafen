@@ -120,7 +120,7 @@ A page's access comes from where it is and from what is shared:
 - A **teamspace page** gives its teamspace's owners, its members and the rest
   of the workspace the levels the teamspace sets.
 - A **share** gives one person, group or the whole workspace a level on one
-  page. Its **General access** says who else gets in: only the people
+  page. Its **Who can open the link** says who else gets in: only the people
   invited, everyone in the workspace, or anyone on the web with the link.
 - A **sub-page** has its parent's access, until its own sharing is changed;
   it is then unlinked from the parent's.

@@ -32,7 +32,7 @@ func agentTrashClosed(app core.App, closes searchMentionCloser) searchMentionClo
 	trashed := map[string]bool{}
 	return func(mention, targetID string) mentionReach {
 		reach := closes(mention, targetID)
-		if reach != mentionOpens || (mention != "page" && mention != "database") {
+		if !reach.opens() || (mention != "page" && mention != "database") {
 			return reach
 		}
 		key := mention + ":" + targetID

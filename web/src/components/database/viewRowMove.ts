@@ -68,7 +68,8 @@ export function shownRowsPlaced(view: GraphView, shown: readonly GraphRow[], row
  * a gallery's or a timeline's — as a table's rows move (TableView.tsx), where
  * shownRowsPlaced puts them. It goes through the writer's moveRows, which
  * makes it a step of ⌘Z (nativeRowMoveSteps.ts) and, in a sorted view, asks
- * whether the sort goes (useDatabasePersonalQueries, sortedViewDrop.ts). The
+ * whether the sort goes (useDatabasePersonalQueries, sortedViewDrop.ts), but
+ * not for rows taking another group's value. The
  * values the move sets (`values`, by row: another group's) go in that one
  * step: a row dropped in another group of a list or a timeline went back to
  * its group and place at one ⌘Z, and so did two chosen rows dragged there

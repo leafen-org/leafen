@@ -10,6 +10,8 @@
   "unreachableCreatePage": "Kunne ikke oprette siden: serveren kan ikke nås.",
   "unreachableSave": "Kunne ikke gemme ændringen: serveren kan ikke nås.",
   "backend": {
+    "changedElsewhere": "Indstillingerne blev ændret et andet sted i mellemtiden, så dette blev ikke gemt. Se, hvordan de er nu, og prøv igen.",
+    "changedElsewhereFirst": "Dette var allerede ændret et andet sted i mellemtiden.",
     "groupNameTaken": "En anden gruppe har allerede dette navn.",
     "groupCompanyKept": "Dette er en virksomhedsgruppe, der administreres af virksomhedens katalog eller en serveradministrator. Den kan ikke ændres i et arbejdsområde.",
     "workspaceAdminRequired": "Der kræves adgang som administrator af arbejdsområdet.",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "Identitetsudbyderens login-URL skal starte med https://.",
     "samlCertificateInvalid": "Signeringscertifikatet skal være ét X.509-certifikat i PEM-format, der starter med -----BEGIN CERTIFICATE-----.",
     "samlEnforcementNeedsSso": "Slå SAML SSO til, før du kræver det.",
+    "agentWayOutside": "En agent loggede denne browser ind, og agenten har læst indhold udefra inden for det seneste døgn. Indtil døgnet er gået, kan intet sendes ud af Leafen eller åbnes for flere personer herfra. Bed agenten om at gøre det, så spørger Leafen dig først. Eller log ud, og log selv ind.",
     "legalHoldKeeps": "En lagringspligt beskytter dette, så det kan ikke slettes. Du kan slette det, når lagringspligten er ophævet.",
     "memberDeactivated": "Denne konto er deaktiveret i organisationen, så den kan ikke tilføjes. En organisationsadministrator skal først genaktivere den.",
     "samlLinkedWorkspaceInvalid": "Det tilknyttede arbejdsområde skal være et af organisationens arbejdsområder.",

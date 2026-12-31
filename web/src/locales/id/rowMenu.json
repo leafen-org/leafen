@@ -69,7 +69,16 @@
     "moveTeamspace": "Memindahkan halaman ini memerlukan akses edit ke ruang timnya.",
     "moveSome": "Beberapa di antaranya memerlukan akses lebih tinggi untuk dipindahkan: {{names}}",
     "moveSomeMore_other": "Beberapa di antaranya memerlukan akses lebih tinggi untuk dipindahkan: {{names}} dan {{count}} lainnya",
-    "trash": "Memindahkan halaman ini ke Tempat Sampah memerlukan akses edit ke halaman di atasnya."
+    "locked": "Halaman ini terkunci. Buka halamannya, lalu buka kuncinya dari “Terkunci” di bagian atas terlebih dahulu.",
+    "lockedAbove": "Halaman di atasnya terkunci. Buka halaman itu, lalu buka kuncinya dari “Terkunci” di bagian atas terlebih dahulu.",
+    "lockedSome": "Beberapa di antaranya perlu dibuka kuncinya terlebih dahulu: {{names}}",
+    "lockedSomeMore_other": "Beberapa di antaranya perlu dibuka kuncinya terlebih dahulu: {{names}} dan {{count}} lainnya",
+    "trash": "Memindahkan halaman ini ke Tempat Sampah memerlukan akses edit ke halaman di atasnya.",
+    "trashTeamspace": "Memindahkan halaman ini ke Tempat Sampah memerlukan akses edit ke ruang timnya.",
+    "trashSome": "Beberapa di antaranya memerlukan akses lebih tinggi untuk dipindahkan ke Tempat Sampah: {{names}}",
+    "trashSomeMore_other": "Beberapa di antaranya memerlukan akses lebih tinggi untuk dipindahkan ke Tempat Sampah: {{names}} dan {{count}} lainnya",
+    "editPage": "Anda tidak memiliki izin untuk mengedit halaman ini.",
+    "editSomePage": "Salah satunya adalah halaman yang tidak boleh Anda edit."
   },
   "customize": {
     "pageComments": "Diskusi halaman",
@@ -92,6 +101,8 @@
     "cannotEdit": "Halaman ini terbatas, jadi Anda tidak dapat mengeditnya."
   },
   "toast": {
+    "subscribedAllUpdates": "Anda berlangganan semua pembaruan",
+    "subscribedImportantUpdates": "Anda berlangganan pembaruan penting",
     "subscribedAllComments": "Anda berlangganan semua komentar",
     "subscribedRepliesAndMentions": "Anda berlangganan balasan dan @sebutan",
     "copiedLink": "Tautan halaman disalin",
@@ -110,7 +121,7 @@
     "couldntArchivePage": "Tidak dapat mengarsipkan halaman",
     "couldntUnarchivePage": "Tidak dapat membatalkan pengarsipan halaman",
     "couldntUpdateNotifications": "Tidak dapat memperbarui notifikasi",
-    "deletedPageForever": "Dihapus permanen",
+    "deletedPageForever": "Dihapus permanen. Halaman disimpan selama 30 hari, lalu hilang selamanya.",
     "legalHoldKeepsPage": "Pembekuan hukum yang aktif melindungi halaman ini, jadi halaman ini tidak dapat dihapus. Halaman ini dapat dihapus setelah pembekuan tersebut dicabut.",
     "couldntDeletePageForever": "Tidak dapat menghapus halaman",
     "pageGoneMeanwhile": "Halaman ini sudah dihapus permanen di tempat lain, atau Anda tidak dapat lagi membukanya.",
@@ -209,8 +220,12 @@
   },
   "trashDatabase": {
     "title": "Pindahkan database ke Tempat Sampah?",
-    "detail": "Semua halaman akan dipindahkan ke Tempat Sampah",
-    "detailSources_other": "{{count}} sumber data beserta semua halaman di dalamnya dipindahkan ke Tempat Sampah",
+    "titleNamed_other": "Pindahkan database {{names}} ke Tempat Sampah?",
+    "namesMore_other": "{{names}} dan {{count}} lainnya",
+    "detail": "Semua item di dalamnya juga dipindahkan ke Tempat Sampah.",
+    "itemsSeen_other": "Saat ini Anda dapat melihat {{count}} di antaranya.",
+    "beside_other": "{{count}} halaman lain yang dipilih juga ikut dipindahkan.",
+    "detailSources_other": "{{count}} sumber datanya beserta semua item di dalamnya juga dipindahkan ke Tempat Sampah.",
     "restore": "Pulihkan",
     "sprintsTitle": "Hapus {{name}}?",
     "sprintsDetail": "Sprint {{name}} terhubung. Jika ditinggal, dapat menimbulkan masalah setelah dipisahkan.",

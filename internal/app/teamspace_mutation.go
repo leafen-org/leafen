@@ -21,6 +21,15 @@ func executeTeamspaceMutation(
 	actorID, workspaceID string,
 	input teamspaceMutationInput,
 ) (teamspaceMutationResponse, bool, error) {
+	return executeTeamspaceMutationAsked(ctx, app, roomInvalidator, actorID, workspaceID, input, askedOfNoOne)
+}
+
+// executeTeamspaceMutationAsked makes a teamspace's change once ask, which is
+// given the change to rehearse, lets it go on (askAsMade).
+func executeTeamspaceMutationAsked(
+	ctx context.Context, app core.App, roomInvalidator workspaceRoomInvalidator,
+	actorID, workspaceID string, input teamspaceMutationInput, ask func(change func(txApp core.App) error) error,
+) (teamspaceMutationResponse, bool, error) {
 	normalizeTeamspaceMutation(&input)
 	if workspaceID == "" || actorID == "" {
 		return teamspaceMutationResponse{}, false, teamspaceRefused("the workspace ID in the path is empty")
@@ -35,7 +44,8 @@ func executeTeamspaceMutation(
 	release := acquireProductOperationLock(teamspaceMutationLockNamespace, workspaceID)
 	defer release()
 	turn := teamspaceMutationTurn{}
-	err = app.RunInTransaction(func(txApp core.App) error {
+	change := func(txApp core.App) error {
+		turn = teamspaceMutationTurn{}
 		existing, readErr := loadTeamspaceReceipt(txApp, actorID, input.RequestID)
 		if readErr == nil {
 			if existing.WorkspaceID != workspaceID || existing.RequestHash != requestHash {
@@ -56,7 +66,7 @@ func executeTeamspaceMutation(
 			return refusedUnlessStorage(errTeamspaceNotFound, err)
 		}
 		now := time.Now().UTC().UnixMilli()
-		settingsBefore, err := teamspaceSettingsAuditBefore(txApp, authority, input.Action)
+		before, err := readTeamspaceAuditBefore(txApp, authority, input)
 		if err != nil {
 			return err
 		}
@@ -66,13 +76,16 @@ func executeTeamspaceMutation(
 		}
 		response.Action = input.Action
 		metadata := teamspaceMutationAuditMetadata(input, response)
-		if err := addTeamspaceSettingsAudit(txApp, metadata, settingsBefore, input.Action, response); err != nil {
+		if err := addTeamspaceAudit(txApp, metadata, authority, before, input, response); err != nil {
 			return err
 		}
 		turn.ReceiptID, err = keepTeamspaceMutationTurn(txApp, authority, input.RequestID, requestHash, &response, metadata, now)
 		turn.Response, turn.Created = response, err == nil
 		return err
-	})
+	}
+	if err = ask(change); err == nil {
+		err = app.RunInTransaction(change)
+	}
 	if err != nil {
 		return teamspaceMutationResponse{}, false, err
 	}
@@ -153,6 +166,9 @@ func createTeamspace(
 	if err := teamspaceKeptRefusal(app, authority, nil, input, openRole, outside); err != nil {
 		return teamspaceMutationResponse{}, err
 	}
+	if err := refuseWritingInTeamspaces(app, authority.Workspace.WorkspaceID); err != nil {
+		return teamspaceMutationResponse{}, err
+	}
 	row := storedTeamspace{
 		ID: security.RandomString(15), WorkspaceID: authority.Workspace.WorkspaceID,
 		Name: input.Name, Icon: input.Icon, Description: input.Description, Access: input.Access,
@@ -207,10 +223,18 @@ func updateTeamspace(
 	if err := teamspaceKeptRefusal(app, authority, &row, input, openRole, outside); err != nil {
 		return teamspaceMutationResponse{}, err
 	}
+	if input.Name != row.Name || input.Icon != row.Icon || input.Description != row.Description {
+		if err := refuseWritingInTeamspaces(app, row.WorkspaceID); err != nil {
+			return teamspaceMutationResponse{}, err
+		}
+	}
 	noPublishing, opened := pageSecurityChoice(input.DisablePublishing, row.DisablePublishing), (*int)(nil)
 	if row.DisablePublishing && !noPublishing {
 		var err error
 		if opened, err = publicContentKeptBy(app, publicBanTeamspace, authority.Workspace.Organization.OrganizationID, row.ID); err != nil {
+			return teamspaceMutationResponse{}, err
+		}
+		if err := goesOutside(app, teamspaceOpensAgain(row, opened)...); err != nil {
 			return teamspaceMutationResponse{}, err
 		}
 	}
@@ -353,18 +377,18 @@ func transitionTeamspace(
 ) (teamspaceMutationResponse, error) {
 	action := input.Action
 	archivedAt, deletedAt := row.ArchivedAt, int64(0)
-	archivedBy := authority.Workspace.PrincipalID
+	archivedBy, archivedOutside := authority.Workspace.PrincipalID, row.ArchivedOutside
 	switch action {
 	case teamspaceActionArchive:
 		if row.ArchivedAt != 0 {
 			return teamspaceMutationResponse{}, teamspaceStateRefused("the teamspace is archived already")
 		}
-		archivedAt = now
+		archivedAt, archivedOutside = now, teamspaceArchivedOutsideOpen
 	case teamspaceActionRestore:
 		if row.ArchivedAt == 0 {
 			return teamspaceMutationResponse{}, teamspaceStateRefused("the teamspace isn't archived")
 		}
-		archivedAt = 0
+		archivedAt, archivedOutside = 0, teamspaceArchivedOutsideUnsaid
 		archivedBy = ""
 	case teamspaceActionDelete:
 		deletedAt = now
@@ -408,11 +432,11 @@ func transitionTeamspace(
 	}
 	// Its last update stays as it was (bumpTeamspaceRevision); its revision moves.
 	result, err := app.DB().NewQuery(`
-		UPDATE {{leafen_teamspaces}} SET [[archived_at]]={:archivedAt},[[archived_by]]={:archivedBy},
+		UPDATE {{leafen_teamspaces}} SET [[archived_at]]={:archivedAt},[[archived_by]]={:archivedBy},[[archived_outside]]={:archivedOutside},
 			[[deleted_at]]={:deletedAt},[[revision]]=[[revision]]+1
 		WHERE [[id]]={:id} AND [[workspace_id]]={:workspaceId} AND [[revision]]={:revision} AND [[deleted_at]]=0
 	`).Bind(dbx.Params{
-		"archivedAt": archivedAt, "archivedBy": archivedBy, "deletedAt": deletedAt,
+		"archivedAt": archivedAt, "archivedBy": archivedBy, "archivedOutside": archivedOutside, "deletedAt": deletedAt,
 		"id": row.ID, "workspaceId": row.WorkspaceID, "revision": row.Revision,
 	}).Execute()
 	if err != nil {
@@ -421,7 +445,7 @@ func transitionTeamspace(
 	if changed, _ := result.RowsAffected(); changed != 1 {
 		return teamspaceMutationResponse{}, errTeamspaceConflict
 	}
-	row.ArchivedAt, row.Revision = archivedAt, row.Revision+1
+	row.ArchivedAt, row.ArchivedOutside, row.Revision = archivedAt, archivedOutside, row.Revision+1
 	var nextSettings *teamspaceSettingsWire
 	if nextDefaults != nil {
 		if nextSettings, err = storeTeamspaceSettings(app, authority, nextDefaults, nil, now); err != nil {

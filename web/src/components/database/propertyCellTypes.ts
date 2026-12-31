@@ -1,8 +1,10 @@
 import type { PlaceSearchResponse } from "@/administratorWire.generated";
-import type { ExecuteDatabaseButtonResult } from "@/lib/buttonExecutionContract";
+import type { ButtonTurnInput } from "@/components/editor/buttonRunSteps";
+import type { ButtonLeftPages, ExecuteDatabaseButtonResult } from "@/lib/buttonExecutionContract";
 import type { SearchOrganizationPeopleInput, SearchOrganizationPeopleResult } from "@/lib/typeaheadSearch";
 import type { UploadProgress } from "@/lib/storage";
 import type { TitleValue } from "@/lib/titleMerge";
+import type { ButtonPlace } from "@/lib/buttonsRefused";
 import type { FileDropBounds } from "../editor/fileDrop";
 import type { FormulaBounds } from "./formula";
 import type {
@@ -65,6 +67,8 @@ export interface PropertyCellOperations {
     spans?: TextSpan[],
     typedOn?: TitleValue | null,
   ) => Promise<void> | void;
+  /** Keeps on this device a value typed with letters an input method still makes in it, saved once they end (lib/rowValuesTyped.ts keepMadeRowValue). */
+  keepMadeValue?: PropertyCellOperations["setTextValue"];
   updateProperty: (
     propertyId: string,
     patch: Partial<DbProperty>,
@@ -83,6 +87,8 @@ export interface PropertyCellOperations {
     options: { signal?: AbortSignal },
     context: PropertyCellOperationContext,
   ) => Promise<FileAttachment>;
+  /** Where a row's button runs, for what its reader lacks for it (lib/buttonsRefused.ts); null where none runs. */
+  buttonPlace?: (rowId: string) => ButtonPlace | null;
   runButton: (
     rowId: string,
     propertyId: string,
@@ -90,8 +96,8 @@ export interface PropertyCellOperations {
     options: { signal?: AbortSignal; cancel?: boolean },
     context: PropertyCellOperationContext,
   ) => Promise<ExecuteDatabaseButtonResult | null>;
-  /** Takes back what a button's run made and changed, from its notice. */
-  undoButton: (rowId: string, propertyId: string, executionId: string) => Promise<void>;
+  /** Takes back what a button's run made and changed, or does it again (buttonRunSteps.ts). */
+  turnButton: (rowId: string, propertyId: string, executionId: string, input: ButtonTurnInput) => Promise<ButtonLeftPages | undefined>;
   discardButton: (
     rowId: string,
     propertyId: string,
@@ -111,7 +117,8 @@ export interface PropertyCellOperations {
   ) => Promise<void> | void;
   createRelatedRow: (
     dataSourceId: string,
-    options: { signal?: AbortSignal },
+    /** `fromDefault`: from its database's default template, as its own new pages (relatedRowStart). */
+    options: { signal?: AbortSignal; fromDefault?: boolean },
     context: PropertyCellOperationContext,
   ) => Promise<Page | null>;
   renameRelatedRow: (

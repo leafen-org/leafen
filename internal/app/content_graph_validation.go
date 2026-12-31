@@ -358,6 +358,9 @@ func normalizeGraphBlock(block *graphBlock) error {
 	if err != nil {
 		return graphValueAt(err, "content")
 	}
+	if err := normalizeGraphPageToCome(block); err != nil {
+		return err
+	}
 	if len(block.BaseContent) != 0 {
 		base := *block
 		base.Content, base.BaseContent = block.BaseContent, nil

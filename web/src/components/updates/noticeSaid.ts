@@ -1,6 +1,7 @@
 import i18next from "i18next";
 import type { NoticeSaid, SaidWords } from "@/commentWire.generated";
 import { activeDateLocale } from "@/lib/i18n";
+import { moveSourceName } from "@/lib/moveSourceName";
 import { moveSourceSentence } from "@/lib/moveSourceWords";
 
 /**
@@ -11,11 +12,11 @@ import { moveSourceSentence } from "@/lib/moveSourceWords";
  * the catalog has no such line, a newer server's: its words then say it.
  */
 export function noticeSaidTitle(said: NoticeSaid | undefined) {
-  return said?.title ? moveSourceSentence(saidWords(said.title), said.source) : "";
+  return said?.title ? moveSourceSentence(saidWords(said.title), moveSourceName(said)) : "";
 }
 
 export function noticeSaidLine(said: NoticeSaid | undefined) {
-  return said?.line ? moveSourceSentence(saidWords(said.line), said.source) : "";
+  return said?.line ? moveSourceSentence(saidWords(said.line), moveSourceName(said)) : "";
 }
 
 function saidWords(words: SaidWords): string {

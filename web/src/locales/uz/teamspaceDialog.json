@@ -234,9 +234,32 @@
     "inviteLinkLoadFailed": "Taklif havolasini yuklab bo‘lmadi.",
     "inviteLinkChangeFailed": "Taklif havolasini o‘zgartirib bo‘lmadi. Qayta urinib ko‘ring."
   },
+  "archivedAsk": {
+    "card_one": "{{count}} ta arxivlangan jamoa maydonini qayta ochasizmi?",
+    "card_other": "{{count}} ta arxivlangan jamoa maydonini qayta ochasizmi?",
+    "cardBody": "Hozir ish maydoni uchun yopiq. Ochishni yoki yopiq qoldirishni tanlang.",
+    "title": "Arxivlangan jamoa maydonlarini ish maydoni uchun qayta ochasizmi?",
+    "body": "Endi jamoa maydonini arxivlasangiz, uning sahifalari ish maydoni uchun ochiq qoladi. Bu jamoa maydonlari esa oldinroq arxivlangan va ularning sahifalarini faqat shu maydonlardagi odamlar ocha oladi. Siz ochishni tanlamasangiz, ular yopiq qoladi.",
+    "gives": {
+      "view": "Ochilsa, ish maydonining har bir a’zosi ko‘ra oladi",
+      "comment": "Ochilsa, ish maydonining har bir a’zosi ko‘ra oladi va izoh qoldira oladi",
+      "edit": "Ochilsa, ish maydonining har bir a’zosi tahrirlay oladi",
+      "full_access": "Ochilsa, ish maydonining har bir a’zosi to‘liq ruxsatga ega bo‘ladi"
+    },
+    "open": "Qayta ochish",
+    "openNamed": "{{name}} jamoa maydonini qayta ochish",
+    "keepShut": "Yopiq qoldirish",
+    "keepShutNamed": "{{name}} jamoa maydonini yopiq qoldirish",
+    "keepAllShut": "Hammasini yopiq qoldirish",
+    "later": "Keyinroq",
+    "opened": "{{name}} jamoa maydonidagi sahifalar ish maydoni uchun yana ochiq.",
+    "keptShut": "{{name}} jamoa maydoni ish maydoni uchun yopiq qoladi.",
+    "keptAllShut_one": "{{count}} ta jamoa maydoni ish maydoni uchun yopiq qoladi.",
+    "keptAllShut_other": "{{count}} ta jamoa maydoni ish maydoni uchun yopiq qoladi."
+  },
   "archiveConfirm": {
     "title": "Bu jamoa maydonini arxivlaysizmi?",
-    "body": "Barcha a’zolar kirish huquqidan mahrum bo‘ladi va jamoa maydoni ularning yon panellaridan yo‘qoladi. Davom etish uchun uning nomini yozing.",
+    "body": "Jamoa maydoni barcha a’zolarning yon panelidan yo‘qoladi. Uning sahifalarini hozir ocha oladigan har bir kishi ularni havola orqali yoki qidiruvdan avvalgidek ocha oladi. Davom etish uchun jamoa maydonining nomini yozing.",
     "nameLabel": "Jamoa maydoni nomi",
     "mismatch": "Davom etish uchun “{{name}}” deb yozing",
     "confirm": "Jamoa maydonini arxivlash"

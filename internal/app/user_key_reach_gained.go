@@ -21,7 +21,8 @@ const userKeyReachesSomeMessage = "This key reaches only some of your workspaces
 
 // keepUserKeyReachingAll keeps a key made for all of its person's
 // workspaces (all_workspaces) reaching each one the person chooses from
-// (userKeyPersonWorkspacesSQL), as those come and go. One they came to be
+// (userKeyPersonWorkspacesSQL), as those come and go, and an agent
+// connection its page plugins' (agentPluginWorkspaceIDs). One they came to be
 // in after it was made — one it or another of their keys made or joined,
 // one they made or were invited to on their own screen — it reaches too, as
 // the agent works on with them there; one it named that they no longer read
@@ -40,17 +41,25 @@ func keepUserKeyReachingAll(app core.App, connectionID, ownerID string) {
 		Gained      bool
 	}
 	reach, err := userKeyPersonWorkspaces(app, ownerID)
-	named := []string{}
+	named, plugins, plugged := []string{}, []string{}, []string{}
+	if err == nil {
+		plugins, err = agentPluginWorkspaceIDs(app, connectionID, ownerID)
+		reach = append(slices.Clone(reach), plugins...)
+	}
 	if err == nil {
 		err = app.DB().NewQuery(`SELECT [[workspace_id]] FROM {{` + mcpConnectionWorkspacesTable + `}} WHERE [[connection_id]] = {:connection}`).
 			Bind(dbx.Params{"connection": connectionID}).Column(&named)
+	}
+	if err == nil {
+		plugged, err = agentPluginWorkspacesNamed(app, connectionID)
 	}
 	if err != nil {
 		app.Logger().Warn("leafen key's workspaces unread", "connection", connectionID, "error", err)
 		return
 	}
 	// The person's workspaces, a guest's ones their agent reaches among them
-	// (userKeyPersonWorkspaces), against the ones the key names.
+	// (userKeyPersonWorkspaces), and an agent's page plugins', against the
+	// ones the key names.
 	changes := []change{}
 	for _, workspaceID := range reach {
 		if !slices.Contains(named, workspaceID) {
@@ -73,11 +82,14 @@ func keepUserKeyReachingAll(app core.App, connectionID, ownerID string) {
 				WHERE EXISTS (SELECT 1 FROM {{leafen_mcp_connections}}
 					WHERE [[id]] = {:connection} AND [[revoked_at]] = 0 AND [[all_workspaces]] = 1)
 			`).Bind(params).Execute()
-		} else if _, denied := authorizeWorkspace(app, ownerID, change.WorkspaceID, permissionWorkspaceRead); isPermissionDenied(denied) {
+		} else if _, denied := authorizeWorkspace(app, ownerID, change.WorkspaceID, permissionWorkspaceRead); isPermissionDenied(denied) ||
+			denied == nil && slices.Contains(plugged, change.WorkspaceID) {
 			// One they still read as a member outside the ones they choose
 			// from (an import's staging) it keeps; a guest's place their agent
 			// no longer reaches (its organization turned guests' agents off, or
-			// nothing there is shared with them now) it lets go.
+			// nothing there is shared with them now) it lets go, and an agent
+			// lets go of a page plugin's it can't use now
+			// (connection_plugin_workspaces.go), whoever reads it.
 			_, err = app.DB().NewQuery(`
 				DELETE FROM {{` + mcpConnectionWorkspacesTable + `}}
 				WHERE [[connection_id]] = {:connection} AND [[workspace_id]] = {:workspace}

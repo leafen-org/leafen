@@ -49,6 +49,10 @@ func handSheets(drives *drive.Service) {
 			}
 			return tabs, nil
 		},
+		Outside: func(ctx context.Context, userID, fileID string) (string, bool, error) {
+			name, outside, err := drives.SheetOutside(ctx, userID, fileID)
+			return name, outside, sheetRefusal(err)
+		},
 		Append: func(ctx context.Context, userID, fileID, sheet string, values map[string]string) error {
 			return sheetRefusal(drives.AppendSheetRow(ctx, userID, fileID, sheet, values))
 		},

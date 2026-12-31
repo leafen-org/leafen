@@ -65,6 +65,7 @@
   --c-notice-yellow-bg: var(--c-bg-yellow);
   --c-notice-yellow-text: var(--c-yellow);
   --c-notice-yellow-icon: var(--c-yellow);
+  --tag-public-bg: var(--c-bg-yellow); --tag-public-text: var(--c-yellow); --tag-private-text: var(--icon-secondary);
   --c-bg-green: #e5f4ec;
   --c-bg-blue: #e2f2ff;
   --c-bg-purple: #f4e6fe;
@@ -140,6 +141,7 @@
   --c-notice-yellow-bg: var(--c-bg-yellow);
   --c-notice-yellow-text: var(--c-yellow);
   --c-notice-yellow-icon: var(--c-yellow);
+  --tag-public-bg: var(--c-bg-yellow); --tag-public-text: var(--c-yellow); --tag-private-text: var(--icon-secondary);
   --c-bg-green: #1f442f;
   --c-bg-blue: #14375f;
   --c-bg-purple: #3d254f;
@@ -206,6 +208,7 @@
     --c-notice-yellow-bg: var(--c-bg-yellow);
     --c-notice-yellow-text: var(--c-yellow);
     --c-notice-yellow-icon: var(--c-yellow);
+    --tag-public-bg: var(--c-bg-yellow); --tag-public-text: var(--c-yellow); --tag-private-text: var(--icon-secondary);
     --c-bg-green: #e5f4ec;
     --c-bg-blue: #e2f2ff;
     --c-bg-purple: #f4e6fe;
@@ -281,6 +284,7 @@
     --c-notice-yellow-bg: var(--c-bg-yellow);
     --c-notice-yellow-text: var(--c-yellow);
     --c-notice-yellow-icon: var(--c-yellow);
+    --tag-public-bg: var(--c-bg-yellow); --tag-public-text: var(--c-yellow); --tag-private-text: var(--icon-secondary);
     --c-bg-green: #1f442f;
     --c-bg-blue: #14375f;
     --c-bg-purple: #3d254f;

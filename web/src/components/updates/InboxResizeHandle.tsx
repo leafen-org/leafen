@@ -5,6 +5,7 @@ import { clampInboxWidth, inboxWidthValues, INBOX_WIDTH_STEP } from "./inboxDock
 import styles from "../UpdatesPanelChrome.module.css";
 import tipStyles from "../IconTipButton.module.css";
 import { inlineSign, inlineStartKey, readsRightToLeft } from "@/lib/readingDirection";
+import { followPress } from "../../../../shared-web/src/followPress";
 
 // A press that moves less than this is a click: it closes the inbox.
 const CLICK_SLOP = 3;
@@ -46,18 +47,15 @@ export function InboxResizeHandle({ width, onWidthChange, onClose }: {
       next = clampInboxWidth(width + (pointer.clientX - startX) * sign);
       onWidthChange(next, false);
     };
-    const end = (pointer: PointerEvent) => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", end);
-      window.removeEventListener("pointercancel", end);
+    const end = () => {
       document.body.style.cursor = previousCursor;
       document.body.style.userSelect = previousUserSelect;
-      if (moved) onWidthChange(next, true);
-      else if (pointer.type === "pointerup") onClose();
     };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", end);
-    window.addEventListener("pointercancel", end);
+    followPress({
+      moved: move,
+      released: () => { end(); if (moved) onWidthChange(next, true); else onClose(); },
+      givenUp: () => { end(); if (moved) onWidthChange(width, false); },
+    });
   }
 
   function onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {

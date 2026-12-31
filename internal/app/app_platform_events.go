@@ -90,6 +90,10 @@ func queueAppDataEvent(app core.App, input eventWebhookEventInput) error {
 	if err != nil {
 		return err
 	}
+	// Where it is turned off it hears of nothing (app_platform_turned_off.go).
+	if on, err := appOnIn(app, install.ID, tenancy); err != nil || !on {
+		return err
+	}
 	for _, event := range manifest.Events {
 		if !appOneOf(input.Type, event.Types) {
 			continue

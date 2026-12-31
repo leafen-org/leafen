@@ -1,18 +1,27 @@
 package app
 
-// A formula's value holds at most 1,000 list items, or as many as a list it
-// read of a property held — a relation's pages, which a view and a rollup
-// count whole: at 1,000 a formula through a relation of 3,000 pages failed,
-// with no value, where the rollups beside it counted every page. A list it
-// makes of what it holds itself (its own [...], a text's pieces) stays
-// bounded as before. The editor reads them the same way (formulaValues.ts
+// A formula's value holds at most 1,000 list items, or as many as the lists
+// it read of properties hold together — a relation's pages, which a view and a
+// rollup count whole: at 1,000 a formula through a relation of 3,000 pages
+// failed, with no value, where the rollups beside it counted every page, and
+// at the longest list alone one through two relations, whose pages' own pages
+// stand in lists of a list, failed past as many of them. A list it makes of
+// what it holds itself (its own [...], a text's pieces) stays bounded as
+// before. The editor reads them the same way (formulaValues.ts
 // formulaListItemsRead).
 
-// readList is a property's value as the formula reads it, the list items its
-// values may hold raised to as many as that value holds.
-func (environment *databaseFormulaEnvironment) readList(value any) any {
-	if list, ok := value.([]any); ok && len(list) > environment.listItems {
-		environment.listItems = len(list)
+// readList is a property's value as the formula reads it on a page, the list
+// items its values may hold raised by as many as that value holds, once.
+func (environment *databaseFormulaEnvironment) readList(pageID, name string, value any) any {
+	if list, ok := value.([]any); ok && len(list) > 0 {
+		key := pageID + "\x00" + name
+		if !environment.listsRead[key] {
+			if environment.listsRead == nil {
+				environment.listsRead = map[string]bool{}
+			}
+			environment.listsRead[key] = true
+			environment.listItems += len(list)
+		}
 	}
 	return value
 }

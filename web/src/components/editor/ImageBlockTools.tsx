@@ -9,6 +9,7 @@ import { openBlockToolMenu, requestEditorBlockCommand } from "./editorCommands";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { focusBlockControlSettled } from "./focus";
 import { keptFullWidth } from "./frameKeptWidth";
+import { mayComment } from "./mayComment";
 import { mediaColumnRatio, type MediaToolsMode, type MediaToolsRoom, useMediaToolsFold } from "./mediaToolsFold";
 import styles from "./editorStyles.generated.module.css";
 
@@ -55,7 +56,7 @@ export function ImageBlockTools({ adapter, block, align, mode = "image", canAlig
   // PDF's comment, full screen and download, a video's comment and
   // original, the comment for the first alone; a picture's "⋯").
   const reader = Boolean(adapter.readOnly);
-  const commentable = Boolean(adapter.session) && (adapter.database.canComment ?? !reader);
+  const commentable = mayComment(adapter);
   const menuAlone = reader && mode === "image";
 
   // The alignment choices close on Escape or a press outside the tools; folded tools have none.
@@ -89,7 +90,7 @@ export function ImageBlockTools({ adapter, block, align, mode = "image", canAlig
         <button type="button" className={styles.imageToolComment} aria-label={blockItemText("image.tools.comment")}
           data-icon-tip={blockItemText("image.tips.comment")} data-tip-side="top" data-image-tool="comment"
           data-count={counted ? discussions : undefined} aria-haspopup={counted ? "dialog" : undefined} aria-expanded={counted ? cardOpen : undefined}
-          onClick={(event) => counted ? openComments({ pageId: adapter.pageId, blockId: block.id })
+          onClick={(event) => counted ? openComments({ pageId: adapter.pageId, blockId: block.id, toReply: true })
             : requestEditorBlockCommand(block.id, "comment", undefined, event.currentTarget)}>
           <CommentSmallIcon lines={counted} />
           {counted ? <span>{discussions}</span> : null}

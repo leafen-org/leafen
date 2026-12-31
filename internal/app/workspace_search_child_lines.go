@@ -91,3 +91,19 @@ func searchPageChildLines(app core.App, pageID string) ([]string, map[string]sea
 	}
 	return named, lines, nil
 }
+
+// searchUnnamedChildren is, of a page's lines' sub-pages, those a reader some
+// pages are closed to reads without a name (madeNameUnreadPages): the line is
+// a name closed to them, though the sub-page opens.
+func searchUnnamedChildren(app core.App, closed searchMentionCloser, lines map[string]searchChildLine) map[string]bool {
+	if closed == nil {
+		return nil
+	}
+	ids := make([]string, 0, len(lines))
+	for _, line := range lines {
+		if line.PageID != "" {
+			ids = append(ids, line.PageID)
+		}
+	}
+	return madeNameUnreadPages(app, func() searchMentionCloser { return closed }, ids)
+}

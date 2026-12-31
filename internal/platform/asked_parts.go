@@ -10,7 +10,7 @@ package platform
 var thingParts = map[string]bool{
 	"agent.actions":        true,
 	"agent.actions.action": true, "agent.actions.asks": true,
-	"schedules.key": true, "schedules.cron": true, "schedules.action": true, "schedules.perPerson": true, "schedules.timeZone": true,
+	"schedules.key": true, "schedules.cron": true, "schedules.action": true, "schedules.perPerson": true, "schedules.timeZone": true, "schedules.repeatable": true,
 	"pages.blocks.key":     true,
 	"pages.slashItems.key": true, "pages.slashItems.action": true, "pages.slashItems.block": true,
 	"pages.menuActions.key": true, "pages.menuActions.on": true, "pages.menuActions.action": true,

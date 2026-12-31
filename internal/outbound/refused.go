@@ -38,6 +38,17 @@ func (refused *Refused) Unwrap() error { return refused.err }
 // Named gives an error its reason, its sentence as it is.
 func Named(why string, err error) error { return &Refused{Why: why, err: err} }
 
+// NamedBy is Named with its cause.
+func NamedBy(why, cause string, err error) error { return &Refused{Why: why, Cause: cause, err: err} }
+
+// causeOf is the cause an error has, "" where it has none.
+func causeOf(err error) string {
+	if named := (*Refused)(nil); errors.As(err, &named) {
+		return named.Cause
+	}
+	return ""
+}
+
 // whyOf is the reason an error has, or the one said where it has none.
 func whyOf(err error, otherwise string) string {
 	if named := (*Refused)(nil); errors.As(err, &named) {

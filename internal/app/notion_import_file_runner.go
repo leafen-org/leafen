@@ -45,6 +45,12 @@ func (r *durableJobRunner) discoverNotionFileChunk(
 		settleNotionFilePayload(&payload, sourceID)
 		return r.commitNotionFileProgress(job, payload)
 	}
+	if back, err := notionMigrationFileKeptBack(r.app, job, payload, sourceID, task.Blueprint); err != nil {
+		return err
+	} else if back {
+		settleNotionFilePayload(&payload, sourceID)
+		return r.commitNotionFileProgress(job, payload)
+	}
 	runPlan, err := loadNotionMigrationRunPlan(r.app, job.Owner, payload)
 	if err != nil {
 		return err
@@ -57,7 +63,7 @@ func (r *durableJobRunner) discoverNotionFileChunk(
 	if err != nil {
 		return err
 	}
-	fetched, fetchErr := fetchNotionFile(ctx, r.app, plainURL)
+	fetched, fetchErr := fetchNotionSourceFile(ctx, r.app, client, plainURL)
 	var failure *notionFileFetchFailure
 	if errors.As(fetchErr, &failure) && failure.kind == "refresh" {
 		fetched, fetchErr = r.refreshAndFetchNotionFile(ctx, job, payload, sourceID, task.Kind, client)
@@ -174,7 +180,7 @@ func (r *durableJobRunner) refreshAndFetchNotionFile(
 		if err := r.updateNotionFileCipher(job, payload, sourceID, name, cipher); err != nil {
 			return notionFetchedFile{}, err
 		}
-		return fetchNotionFile(ctx, r.app, rawURL)
+		return fetchNotionSourceFile(ctx, r.app, client, rawURL)
 	}
 	// A block that no longer holds a file Notion keeps — another kind now,
 	// or a link to a file elsewhere — is an answer without the file.
@@ -190,7 +196,7 @@ func (r *durableJobRunner) refreshAndFetchNotionFile(
 	if err := r.updateNotionFileCipher(job, payload, sourceID, staged.Title, staged.FileURLCipher); err != nil {
 		return notionFetchedFile{}, err
 	}
-	return fetchNotionFile(ctx, r.app, providerFile.File.URL)
+	return fetchNotionSourceFile(ctx, r.app, client, providerFile.File.URL)
 }
 
 func loadNotionFileTask(app core.App, jobID, sourceID string) (storedNotionFileTask, error) {

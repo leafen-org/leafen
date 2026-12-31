@@ -13,6 +13,8 @@ import { databaseViewLabels } from "./databaseViewLabels";
 import styles from "./databaseSheet";
 import { sentencePlaces } from "../../../../shared-web/src/sentencePlaces";
 import { ownWords } from "@/lib/textDirection";
+import { pushRoute } from "@/lib/router";
+import type { TemplateDatabasePlace } from "@/lib/templateDatabasePlace";
 
 // A file of its own, apart from the template's window (DatabaseTemplateEditor),
 // so a page under a template draws its band (PageTemplateBands) without
@@ -27,10 +29,14 @@ import { ownWords } from "@/lib/textDirection";
  * (RowPageDatabaseAlone). One who may not change it reads "다음에서 템플릿을 보고 있습니다."
  * without the repeat, as a reader of its database does. On a touch screen, a
  * phone's as a tablet's, it names where the template lives, "〈DB〉 내 템플릿", from
- * its start and without the repeat.
+ * its start and without the repeat. The database's mark and name are a link to
+ * it, which leaves the template: the window over it closes, and one opened
+ * whole, or a page under it, goes to where the database stands.
  */
-export function TemplateEditingBanner({ databaseTitle, databaseIcon, repeat, viewing = false }: {
+export function TemplateEditingBanner({ databaseTitle, databaseIcon, databasePlace, repeat, viewing = false }: {
   databaseTitle: string;
+  /** Where its name goes; none while where the database stands isn't known. */
+  databasePlace?: TemplateDatabasePlace;
   databaseIcon?: ComponentProps<typeof PageIconGlyph>["page"];
   viewing?: boolean;
   repeat?: { template: DatabaseToolbarTemplateMetadataWire; onSave(repeat: DatabaseToolbarTemplateRepeatWire | null): void };
@@ -39,13 +45,21 @@ export function TemplateEditingBanner({ databaseTitle, databaseIcon, repeat, vie
   const { t } = useTranslation("databaseView");
   const icon = databaseIcon && hasExplicitPageIcon(databaseIcon) ? databaseIcon : null;
   const touchBand = !viewing && screenKind() !== "desktop";
-  const source = (
-    <span className={styles.templateEditorBannerSource}>
+  const mark = (
+    <>
       {/* A database with no icon of its own is a cylinder with one band. */}
       {icon ? <span className={styles.templateEditorBannerIcon} aria-hidden="true"><PageIconGlyph page={icon} size={18} emojiBox={20} fallback="none" /></span> : <DatabaseCylinderIcon size="regular" aria-hidden="true" />}
       <span className={styles.templateEditorBannerName} {...ownWords()}>{databaseTitle}</span>
-    </span>
+    </>
   );
+  const source = databasePlace ? (
+    <a className={styles.templateEditorBannerSource} href={databasePlace.href} data-template-database-link
+      onClick={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        if (databasePlace.show) databasePlace.show(); else pushRoute(databasePlace.href);
+      }}>{mark}</a>
+  ) : <span className={styles.templateEditorBannerSource}>{mark}</span>;
   return (
     <div className={styles.templateEditorBanner} data-database-template-editor data-touch-band={touchBand || undefined}>
       {touchBand ? sentencePlaces({ name: source }, (at) => t("templateInDatabase", at), (words) => words.trim() && <span>{words.trim()}</span>)

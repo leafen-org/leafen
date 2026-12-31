@@ -1,5 +1,5 @@
 import { serverChosenForPage, serverIdentity, serverPath } from "./serverOrigin";
-import { answerIsNotLeafen, noteAddressNotLeafen, noteLeafenAnswered, pageInPlaceOfAnswer } from "./addressNotLeafen";
+import { answerIsNotLeafen, answerRefusesTheWay, noteAddressNotLeafen, noteLeafenAnswered, pageInPlaceOfAnswer } from "./addressNotLeafen";
 import { noteServerAnsweredAt, noteServerAwayAt, serverAwaySince } from "./serverAwayMemory";
 
 // Whether the server answers, as the app's own requests find it: a request it
@@ -14,6 +14,8 @@ import { noteServerAnsweredAt, noteServerAwayAt, serverAwaySince } from "./serve
 let awaySince: number | null = null;
 // Whether all that went unanswered since was something sent, nothing read: a network may let reads through and block the rest.
 let awayForSentOnly = false;
+// When it last answered again after one was not answered.
+let answeredAgainAt = Number.NEGATIVE_INFINITY;
 // This device's memory of the server away is cleared at its first answer here.
 let answeredHere = false;
 const listeners = new Set<(awaySince: number) => void>();
@@ -38,6 +40,7 @@ export function noteServerAnswered() {
   if (awaySince === null) return;
   const since = awaySince;
   awaySince = null;
+  answeredAgainAt = performance.now();
   clearTimeout(nextAsk);
   for (const listener of [...listeners]) listener(since);
 }
@@ -45,6 +48,11 @@ export function noteServerAnswered() {
 /** Whether the app's requests last found the server away, until one is answered again. */
 export function serverAway(): boolean {
   return awaySince !== null;
+}
+
+/** Whether the server, found away, answered again within the last `ms`: who starts to wait for that just now came too late to hear it. */
+export function answeredAgainWithin(ms: number): boolean {
+  return awaySince === null && performance.now() - answeredAgainAt < ms;
 }
 
 /** Whether the last time the server was away, going on or over, was found by nothing that reads. */
@@ -168,6 +176,9 @@ export async function serverHealthOrSilence(): Promise<ServerHealth | "silent"> 
       noteAddressNotLeafen();
       return "away";
     }
+    // Its health is refused to nobody: a refusal is of the way there. Taken for the server's answer, what waits read again at
+    // once, was refused alike and asked here again, over and over (some 120 requests a second from one page).
+    if (answerRefusesTheWay(answer.status, false)) return "away";
     if (answer.status < 502 || answer.status > 504) return "answers";
     if (answer.status !== 503) return "away";
     const said = await answer.json().catch(() => null) as { status?: unknown } | null;

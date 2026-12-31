@@ -138,6 +138,9 @@ func deleteNotionAdminSpaceGroup(
 			return err
 		}
 		now := time.Now().UTC().UnixMilli()
+		if err := noteTakenOutWithGroups(txApp, workspaceID, "", current.CreatedBy, []string{groupID}, nil, now); err != nil {
+			return err
+		}
 		result, err := txApp.DB().NewQuery(`
 			UPDATE {{leafen_workspace_permission_groups}}
 			SET [[deleted_at]] = {:now}, [[revision]] = [[revision]] + 1,
@@ -255,6 +258,10 @@ func deleteNotionAdminSpaceGroupMember(
 		if err != nil {
 			return err
 		}
+		now := time.Now().UTC().UnixMilli()
+		if err := noteTakenOutWithGroups(txApp, workspaceID, "", current.CreatedBy, []string{groupID}, []string{userID}, now); err != nil {
+			return err
+		}
 		result, err := txApp.DB().NewQuery(`
 			DELETE FROM {{leafen_workspace_permission_group_members}}
 			WHERE [[group_id]] = {:groupId} AND [[user_id]] = {:userId}
@@ -270,7 +277,6 @@ func deleteNotionAdminSpaceGroupMember(
 		if err := announcePeopleChange(txApp, workspaceID, groupID); err != nil {
 			return err
 		}
-		now := time.Now().UTC().UnixMilli()
 		if err := finalizeNotionAdminSpaceGroupMutation(
 			txApp, current, now, "notion_admin.permission_group.member.remove",
 			"permission_group_member", groupID+":"+userID,

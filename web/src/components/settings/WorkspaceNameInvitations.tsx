@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { request } from "@/apiTransport";
 import { serverUrl } from "@/lib/serverOrigin";
@@ -13,6 +13,7 @@ import phoneCss from "./WorkspaceNameInvitationsPhone.module.css";
 import { useCopyNotice } from "@/lib/copyNotice";
 import { useAccessRevision } from "@/lib/workspaceChangeCheck";
 import { unitsLeft } from "@/lib/serverClock";
+import { useReadWhileReady } from "@/lib/useReadWhileReady";
 import { ownWords } from "@/lib/textDirection";
 import { copyParts } from "../../../../shared-web/src/copyParts";
 
@@ -63,6 +64,13 @@ export function WorkspaceNameInvitations({ session, workspaceId, memberNames = [
   // (2026-10-27: a used link stayed "7일 남음").
   const accessRevision = useAccessRevision();
   useEffect(() => { void load(); }, [accessRevision, load]);
+  // One another owner cancelled is said by nothing else: its link isn't left here to copy.
+  const changes = useRef(0);
+  useReadWhileReady(invitations.length > 0, async (signal) => {
+    const before = changes.current;
+    const now = await request<{ invitations: NameInvitation[] }>(invitationsPath(workspaceId), { signal }, session).catch(() => null);
+    if (now && !signal.aborted && before === changes.current) setInvitations(now.invitations);
+  });
 
   function copy(invitation: NameInvitation, writing?: Promise<boolean>) {
     // The row's button keeps its words while a toast says the link was copied.
@@ -72,6 +80,7 @@ export function WorkspaceNameInvitations({ session, workspaceId, memberNames = [
   async function invite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!name.trim()) return;
+    changes.current += 1;
     setBusy(true);
     setError("");
     const making = request<NameInvitation>(invitationsPath(workspaceId), {
@@ -91,11 +100,13 @@ export function WorkspaceNameInvitations({ session, workspaceId, memberNames = [
       setError(errorField(failure, "code") === workspaceMembershipErrorCodes.memberInvitationsFull ? t("nameInviteFull")
         : settingsErrorMessage(failure, t("nameInviteFailed")));
     } finally {
+      changes.current += 1;
       setBusy(false);
     }
   }
 
   async function cancel(invitation: NameInvitation) {
+    changes.current += 1;
     setBusy(true);
     try {
       await request<void>(`${invitationsPath(workspaceId)}/${encodeURIComponent(invitation.id)}`, { method: "DELETE" }, session);
@@ -106,6 +117,7 @@ export function WorkspaceNameInvitations({ session, workspaceId, memberNames = [
       if (status === 404 || status === 409) await load();
       else setError(settingsErrorMessage(failure, t("nameInviteFailed")));
     } finally {
+      changes.current += 1;
       setBusy(false);
     }
   }

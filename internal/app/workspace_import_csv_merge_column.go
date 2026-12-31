@@ -20,11 +20,11 @@ type workspaceCSVMergeColumn struct {
 	// dayOrder is how a date column reads its days of two numbers
 	// (workspace_import_csv_day_order.go).
 	dayOrder workspaceImportCSVDayOrder
-	// decimalComma is an importer who writes a decimal comma
+	// marks is how a number column's points and commas read
 	// (workspace_import_csv_numbers.go).
-	decimalComma bool
-	options      []notionDatabaseRowPageOption
-	added        []notionDatabaseRowPageOption
+	marks   numberMarks
+	options []notionDatabaseRowPageOption
+	added   []notionDatabaseRowPageOption
 	// titles are a relation's related rows by title, the first of each.
 	titles map[string]string
 	// people are a person property's workspace members by email and by a
@@ -33,8 +33,8 @@ type workspaceCSVMergeColumn struct {
 	// related is where a relation cell's titles its database doesn't have
 	// go, when the importer may add to it.
 	related *workspaceCSVMergeRelated
-	// newDatabase is a column of the database a CSV's import makes, not of
-	// one a merge adds to (option).
+	// newDatabase is a column of the database a CSV's import makes or gives
+	// its first rows, not of one a merge adds to (option).
 	newDatabase bool
 	// tooLong marks a merge's cell naming a new option longer than a merge
 	// takes (workspaceCSVMergeNewOptionNameRunes).
@@ -279,11 +279,10 @@ func (column *workspaceCSVMergeColumn) value(text string) (json.RawMessage, bool
 	case graphValueTypeNumber:
 		// A percent into a percent property is its fraction ("25.6%" 0.256),
 		// as an export writes one and Notion's merge reads it (seen 2026-11-29).
-		if strings.HasSuffix(strings.TrimSpace(asciiDigitsText(text)), "%") && column.percent() {
-			return workspaceImportCSVPercentValue(asciiDigitsText(text), column.decimalComma)
+		if strings.Contains(asciiDigitsText(text), "%") && column.percent() {
+			return workspaceImportCSVPercentValue(text, column.marks)
 		}
-		// In the importer's decimal mark (workspace_import_csv_numbers.go).
-		number, ok := parseWorkspaceImportCSVNumber(text, column.decimalComma)
+		number, ok := parseWorkspaceImportCSVNumber(text, column.marks)
 		if !ok {
 			return nil, false
 		}

@@ -1,5 +1,6 @@
 import {
   interactiveAutomationOperations,
+  type InteractiveAutomationButtonsRefused,
   type InteractiveAutomationExecuteInput,
   type InteractiveAutomationExecuteResponse,
 } from "@/interactiveAutomationWire.generated";
@@ -82,6 +83,12 @@ export function createInteractiveAutomationApi(request: JsonRequest) {
         { method: operation.method, body: JSON.stringify(next), signal },
         session,
       ), input, signal, onProgress);
+    },
+    // The page's buttons whoever asks can't run, with what they lack for each (lib/buttonsRefused.ts).
+    readPageButtonsRefused: (session: Session, pageId: string, rowId?: string) => {
+      const operation = interactiveAutomationOperations.pageButtonsRefused;
+      return request<InteractiveAutomationButtonsRefused>(
+        operation.path.replace("{pageId}", encodeURIComponent(pageId)) + (rowId ? `?rowId=${encodeURIComponent(rowId)}` : ""), { method: operation.method }, session);
     },
     readAutomationTargetDatabase: (
       session: Session,

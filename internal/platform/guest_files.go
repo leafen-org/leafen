@@ -211,9 +211,10 @@ func (service *Service) guestFile(response http.ResponseWriter, request *http.Re
 		refuse(response, http.StatusTooManyRequests, reasonTooMany, "Too many files; wait a minute.")
 		return
 	}
-	leave, entered := service.guestsUnder.enter(map[string]int{"files\x00app\x00" + app.manifest.ID: guestFilesOfApp, "files\x00visit\x00" + visit.guest: guestFilesOfVisit})
+	all := "files\x00app\x00" + app.manifest.ID
+	leave, entered := service.guestsEnter(all, map[string]int{all: guestFilesOfApp, "files\x00visit\x00" + visit.guest: guestFilesOfVisit})
 	if !entered {
-		response.Header().Set("Retry-After", "5")
+		response.Header().Set("Retry-After", service.guestsLater(all))
 		refuse(response, http.StatusServiceUnavailable, reasonBusy, "Too many files come in just now; try again in a moment.")
 		return
 	}

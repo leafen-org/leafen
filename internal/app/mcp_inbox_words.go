@@ -21,7 +21,7 @@ import (
 // tools take, as notion-get-comments gives its discussion: with only the
 // page's address and the comment's anchor, an agent found it by listing the
 // page's discussions (2026-12-03).
-func mcpInboxNoticesSaid(app core.App, notices []mcpInboxNotice, language string) {
+func mcpInboxNoticesSaid(app core.App, authority mcpAuthority, notices []mcpInboxNotice, language string) {
 	items := make([]storedNotificationEmailItem, len(notices))
 	for index, notice := range notices {
 		items[index] = storedNotificationEmailItem{
@@ -29,9 +29,17 @@ func mcpInboxNoticesSaid(app core.App, notices []mcpInboxNotice, language string
 			BlockID: notice.BlockID, CommentID: notice.CommentID, Title: notice.Title,
 		}
 	}
-	notificationItemsSuggested(app, items)
+	notificationItemsSuggested(newSuggestionReader(app, mcpReaderCloser(app, authority), false), items)
 	for index, notice := range notices {
+		// One without a name goes by their address, to a reader shown it.
+		if notice.Actor == "" && notice.ActorEmail != "" && readerEmails(app, true, authority.PrincipalID, notice.WorkspaceID, nil)(notice.ActorID) {
+			notice.Actor, notices[index].Actor = notice.ActorEmail, notice.ActorEmail
+		}
 		actor := notificationEmailActor(language, map[string]string{notice.ActorID: notice.Actor}, notice.ActorID)
+		// Whom it is from, one whose account is gone too, as the app names them.
+		if notice.Actor == "" && notice.ActorID != "" {
+			notices[index].Actor = personWithoutName(notice.ActorID, language)
+		}
 		if notice.Kind == "system" {
 			if said, ok := noticeSaidOf(notice.PreviewSpans); ok {
 				notice.Title = said.titleIn(language, notice.Title)

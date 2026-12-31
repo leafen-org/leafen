@@ -40,6 +40,7 @@ export function PhoneRuleCreator({ properties, roles, onClose, onCreate }: {
           <span className={css.name} {...ownWords()}>{property.name || t("ruleCreator")}</span>
           {chosen === property ? <CheckIcon size="page" className={css.check} aria-hidden="true" /> : null}
         </button>)}
+        {properties.length ? null : <div className={css.none} data-share-page-rule-none>{t("noRuleProperties")}</div>}
       </div>
       <div className={css.grant}>
         <p className={css.text}>{t("ruleGrantText")}</p>

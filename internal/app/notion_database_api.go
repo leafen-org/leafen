@@ -311,7 +311,7 @@ func loadNotionDatabaseObject(
 	}
 	// A database's page is the page that holds it: the database itself when
 	// it is full page, otherwise the page it sits in.
-	publicURL, err := notionPagePublicURL(app, origin, container.WorkspaceID, container.PageID)
+	publicURL, err := notionPagePublicURL(app, origin, identity, container.PageID)
 	if err != nil {
 		return nil, err
 	}

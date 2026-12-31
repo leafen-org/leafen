@@ -3,6 +3,7 @@ import { useCellText } from "./cellText";
 import { afterNextPaint } from "@/lib/afterPress";
 import { holdUntilPageGoes } from "@/lib/typedWrites";
 import type { DbProperty } from "@/lib/types";
+import { changeNumberDraft, openNumberDraft, putInField } from "./numberDraft";
 import { formatNumberForProperty, numberInputText, parseNumberInput } from "./numberFormat";
 import { NumberValueDisplay } from "./NumberValueDisplay";
 import styles from "./databaseSheet";
@@ -11,6 +12,7 @@ import { showFieldEnd } from "@/lib/fieldEnd";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { valueFieldKeyboard } from "./valueFieldKeyboard";
+import { writesCellWords } from "./cellFieldWords";
 
 /**
  * A number's cell, its editor writing the value as it is typed. The typed
@@ -39,6 +41,8 @@ export function PropertyNumberCell({
   // The number this editor last wrote or its opening text reads as: a key that reads the same writes
   // nothing, so a value the opening text rounds ("₩1,234,568" for 1234567.891) keeps its own until one changes it.
   const written = useRef<number | null | undefined>(parseNumberInput(text, property));
+  // The text as its keys leave it, its points those between the thousands it opened with or not (numberDraft.ts).
+  const draft = useRef(openNumberDraft(text));
   const pending = useRef<{ text: string; cancel(): void } | null>(null);
   const composing = useRef(false);
   const display = formatNumberForProperty(value, property);
@@ -64,6 +68,10 @@ export function PropertyNumberCell({
   leaving.current = () => { if (pending.current) write(pending.current.text); };
   useEffect(() => () => leaving.current(), []);
 
+  function read(words: string) {
+    return parseNumberInput(words, property, draft.current.grouped);
+  }
+
   function letPendingGo() {
     pending.current?.cancel();
     pending.current = null;
@@ -71,16 +79,28 @@ export function PropertyNumberCell({
 
   function write(next: string) {
     letPendingGo();
-    const number = parseNumberInput(next, property);
+    const number = read(next);
     if (number === undefined || number === written.current) return;
     written.current = number;
     onCommit(number);
   }
 
-  function typed(next: string) {
+  // Typed over its value on the chosen cell, its editor closed.
+  function writeOver(words: string) {
+    written.current = parseNumberInput(numberInputText(value, property), property);
+    draft.current = openNumberDraft("");
+    write(words);
+  }
+
+  function typed(next: string, put?: string | null) {
+    draft.current = changeNumberDraft(draft.current, next, put);
     setText(next);
-    if (composing.current) return;
     letPendingGo();
+    // Digits an input method still makes wait for it, or for the page or the cell to go.
+    if (composing.current) {
+      pending.current = { text: next, cancel: holdUntilPageGoes(() => write(next)) };
+      return;
+    }
     // Typed as the page goes, before that frame, it is written with it.
     const unpainted = afterNextPaint(() => write(next)), going = holdUntilPageGoes(() => write(next));
     pending.current = { text: next, cancel: () => { unpainted(); going(); } };
@@ -90,7 +110,8 @@ export function PropertyNumberCell({
   function close() {
     composing.current = false;
     const left = inputRef.current?.value ?? text;
-    if (parseNumberInput(left, property) === undefined) {
+    draft.current = changeNumberDraft(draft.current, left);
+    if (read(left) === undefined) {
       letPendingGo();
       toast?.notify(t("propertyCell:notANumber"));
       if (written.current !== null) { written.current = null; onCommit(null); }
@@ -104,12 +125,14 @@ export function PropertyNumberCell({
         type="button"
         className={styles.numberDisplay}
         data-number=""
+        ref={readOnly ? undefined : (shown) => writesCellWords(shown, writeOver)}
         aria-label={t("propertyCell:edit", { name: prop.name })}
         {...readOnlyStop(readOnly)}
         onClick={() => {
           if (readOnly) return;
           const opened = numberInputText(value, property);
           written.current = parseNumberInput(opened, property);
+          draft.current = openNumberDraft(opened);
           setText(opened);
           setEditing(true);
         }}
@@ -129,7 +152,7 @@ export function PropertyNumberCell({
       {...valueFieldKeyboard("number")}
       aria-label={t("propertyCell:edit", { name: prop.name })}
       value={text}
-      onChange={(e) => typed(e.target.value)}
+      onChange={(e) => typed(e.target.value, putInField(e))}
       onCompositionStart={() => { composing.current = true; }}
       onCompositionEnd={(e) => {
         composing.current = false;

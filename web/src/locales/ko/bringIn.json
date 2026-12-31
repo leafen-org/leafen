@@ -1,0 +1,305 @@
+{
+  "entry": "링크로 가져오기",
+  "entryAbout": "다른 리펜에서 공유한 링크",
+  "close": "닫기",
+  "cancel": "취소",
+  "paste": {
+    "lead": "공유받은 링크를 붙여넣으세요. 페이지, 채널, 파일, 앱 무엇이든 맞는 곳에 들어옵니다.",
+    "field": "공유 링크",
+    "placeholder": "https://…/take/…",
+    "look": "열어 보기",
+    "orFile": "파일로 받았다면 여기에 끌어다 놓거나 {{choose}}.",
+    "choose": "파일을 선택하세요",
+    "dropHere": "여기에 놓으세요",
+    "sending": "파일을 보내는 중… {{percent}}%",
+    "openedWith": "링크를 확인한 다음 열어 보세요. 아직 아무것도 읽지 않았습니다.",
+    "orFileHere": "파일로 받았다면 {{choose}}."
+  },
+  "refused": {
+    "here": "이 서버에 이미 있는 페이지입니다.",
+    "openHere": "페이지 열기",
+    "app": "GitHub의 앱입니다. 서버 관리자가 앱 관리에서 설치합니다.",
+    "appHere": "GitHub의 앱입니다. 앱 관리에서 설치할 수 있습니다.",
+    "openApps": "앱 관리 열기",
+    "otherTool": "리펜의 링크가 아닙니다. 다른 도구의 내용은 설정의 가져오기에서 옮길 수 있습니다.",
+    "openImport": "가져오기 열기",
+    "notSecure": "파일은 https 주소에서만 받을 수 있습니다.",
+    "noLink": "리펜에서 공유한 링크를 붙여넣으세요. 링크에는 /take/가 들어 있습니다.",
+    "notShare": "리펜에서 공유한 파일(.leafenshare)을 선택하세요.",
+    "tooMany": "여러 곳에서 한꺼번에 가져오고 있습니다. 1분쯤 뒤에 다시 시도하세요.",
+    "notReady": "이 서버에서는 아직 링크로 가져올 수 없습니다. 서버를 업데이트하세요.",
+    "noWorkspace": "파일로 가져오려면 워크스페이스가 하나 있어야 합니다. 링크로는 바로 가져올 수 있습니다.",
+    "failed": "가져올 수 없습니다. 다시 시도하세요."
+  },
+  "reading": {
+    "title": "무엇이 들었는지 읽는 중…",
+    "from": "{{host}}에서 읽고 있습니다.",
+    "fromFile": "파일을 읽고 있습니다.",
+    "packing": "공유한 서버가 새 내용으로 파일을 만들고 있습니다. 준비되면 자동으로 이어집니다."
+  },
+  "from": {
+    "host": "{{host}}에서 공유함",
+    "file": "파일에서 가져옴",
+    "listed": "리펜의 목록에서 가져옴",
+    "notSecure": "암호화되지 않은 주소입니다",
+    "made": "{{date}}에 만듦",
+    "shapeOnly": "내용 없이 틀만",
+    "sharers": "공유한 사람이 쓴 말"
+  },
+  "ask": {
+    "title": "가져오기",
+    "contains": "들어 있는 것",
+    "choose": "가져올 것",
+    "place": "어디에 둘까요?",
+    "placeLabel": "둘 곳",
+    "placeSearch": "둘 곳 검색…",
+    "placeNone": "맞는 곳이 없습니다.",
+    "placeFailed": "둘 곳을 불러올 수 없습니다.",
+    "placeNowhere": "둘 수 있는 곳이 없습니다",
+    "roles": "누가 맡나요?",
+    "rolesAbout": "공유한 사람의 이름은 오지 않고 역할만 옵니다. 비워 두면 나중에 정할 수 있습니다.",
+    "roleEmpty": "비워 두기",
+    "roleMine": "모두 내가 맡기",
+    "roleMe": "{{name}}(나)",
+    "roleSearch": "사람 검색…",
+    "roleNone": "맞는 사람이 없습니다.",
+    "risky_other": "컴퓨터에서 실행될 수 있는 파일 {{count}}개는 빼고 가져옵니다.",
+    "riskyTaken_other": "컴퓨터에서 실행될 수 있는 파일 {{count}}개도 함께 가져옵니다.",
+    "riskyChoose": "파일 선택",
+    "riskyHide": "접기",
+    "shut_other": "꺼진 채 들어오는 것: {{list}}. 가져온 다음 무엇을 켤지 선택합니다.",
+    "noPassword": "가져오기는 비밀번호를 묻지 않습니다. 묻는 화면이 있으면 입력하지 마세요.",
+    "earlier": "{{date}}에 가져온 것이 있습니다. 이번에 가져오면 새로 하나 더 생기고 전에 가져온 것은 그대로 남습니다.",
+    "openEarlier": "가져온 것 열기",
+    "partly": "새 리펜에서 만든 것이라 일부는 오지 않을 수 있습니다.",
+    "bring": "가져오기",
+    "bringSome_other": "{{count}}개 가져오기",
+    "updateServer": "서버 업데이트 열기",
+    "comesOn_other": "켜진 채 들어오는 것: {{list}}. 리펜이 검토한 것이라 바로 쓸 수 있습니다."
+  },
+  "reviewed": {
+    "mark": "리펜이 검토함",
+    "unmarked": "검토 안 됨",
+    "none": "리펜이 검토하지 않은 자료입니다.",
+    "about": "리펜의 에이전트가 내용을 살펴보았다는 뜻입니다. 안전을 보장하지는 않습니다.",
+    "by": "{{maker}}, {{version}}",
+    "some_other": "{{total}}개 가운데 {{count}}개는 리펜이 검토함",
+    "revoked": "리펜이 거둬들인 것입니다.",
+    "instead": "이 링크의 내용은 리펜이 검토한 것과 다릅니다. 같은 번호로 검토한 것이 목록에 있습니다:",
+    "bringInstead": "검토한 것 가져오기"
+  },
+  "kinds": {
+    "page": "페이지",
+    "workspace": "워크스페이스",
+    "channel": "메신저 채널",
+    "files": "파일",
+    "app": "앱",
+    "setup": "앱 구성",
+    "other": "새로운 종류"
+  },
+  "counts": {
+    "pages_other": "페이지 {{count}}개",
+    "databases_other": "데이터베이스 {{count}}개",
+    "rows_other": "행 {{count}}개",
+    "files_other": "파일 {{count}}개",
+    "folders_other": "폴더 {{count}}개",
+    "canvases_other": "캔버스 {{count}}개",
+    "lists_other": "리스트 {{count}}개",
+    "workflows_other": "워크플로 {{count}}개",
+    "tabs_other": "탭 {{count}}개",
+    "channels_other": "채널 {{count}}개",
+    "documents_other": "문서 {{count}}개",
+    "sheets_other": "시트 {{count}}개",
+    "slides_other": "프레젠테이션 {{count}}개",
+    "other_other": "그 밖에 {{count}}개",
+    "items_other": "항목 {{count}}개",
+    "links_other": "링크 {{count}}개",
+    "templates_other": "템플릿 {{count}}개",
+    "automations_other": "자동화 {{count}}개",
+    "teamspaces_other": "팀스페이스 {{count}}개",
+    "apps_other": "앱 {{count}}개",
+    "setups_other": "앱에서 만든 것 {{count}}개"
+  },
+  "what": {
+    "automation_other": "자동화 {{count}}개",
+    "sends_other": "보내는 버튼 {{count}}개",
+    "frame_other": "외부 화면 {{count}}개",
+    "risky_other": "실행될 수 있는 파일 {{count}}개"
+  },
+  "risk": {
+    "program": "실행 파일",
+    "macro": "매크로가 든 문서",
+    "packed": "안을 확인할 수 없는 압축 파일"
+  },
+  "needs": {
+    "app": "{{name}} 앱이 필요합니다.",
+    "turnOn": "켜고 이어서 가져오기",
+    "turnOnFirst": "지금 켜기",
+    "install": "앱 설치하기",
+    "comesAfter": "켜거나 설치하면 이어서 들어옵니다.",
+    "ask": "서버 관리자에게 요청",
+    "asked": "서버 관리자에게 요청했습니다. 준비되면 이어서 들어옵니다.",
+    "administrator": "서버 관리자가 확인해야 들어옵니다.",
+    "byAdministrator": "서버 관리자가 켜거나 설치하면 이어서 들어옵니다.",
+    "off": {
+      "messenger": "메신저가 꺼져 있습니다.",
+      "drive": "드라이브가 꺼져 있습니다.",
+      "office": "오피스가 꺼져 있습니다.",
+      "other": "이 서버에서 {{name}}이(가) 꺼져 있습니다."
+    },
+    "nowhere": {
+      "pages": "페이지에 내 워크스페이스가 없습니다. 하나 만들면 이어서 가져옵니다.",
+      "messenger": "메신저에 내 워크스페이스가 없습니다. 하나 만들면 이어서 가져옵니다."
+    },
+    "open": {
+      "pages": "페이지 열기",
+      "messenger": "메신저 열기"
+    },
+    "readApp": "{{name}} 앱이 왔습니다. 무엇을 쓰는지 확인하고 설치하면 이어서 들어옵니다."
+  },
+  "progress": {
+    "title": "가져오는 중…",
+    "waiting": "기다리는 중",
+    "file": "파일을 받는 중: {{got}} / {{size}}",
+    "goesOn": "이 창을 닫아도 계속됩니다. 끝나면 받은편지함으로 알려 드립니다.",
+    "stop": "그만두기",
+    "stopAbout": "그만두면 지금까지 들어온 것도 치웁니다.",
+    "closeOnly": "닫고 계속",
+    "undoing": "되돌리는 중…",
+    "state": {
+      "chosen": "차례를 기다림",
+      "running": "가져오는 중",
+      "waiting": "기다리는 중",
+      "in": "들어옴",
+      "left": "가져오지 않음",
+      "undone": "되돌림"
+    },
+    "done": "{{done}} / {{total}}"
+  },
+  "failed": {
+    "title": "가져올 수 없습니다",
+    "goOn": "이어서 받기",
+    "again": "다시 시도",
+    "another": "다른 링크 붙여넣기",
+    "canceled": "그만두었습니다",
+    "canceledAbout": "들어온 것은 없습니다.",
+    "undone": "되돌렸습니다",
+    "undoneAbout": "가져온 것은 휴지통이나 보관함으로 갔습니다. 거기서 되살릴 수 있습니다.",
+    "undoneSome": "옮길 수 있는 것은 휴지통이나 보관함으로 갔습니다. 거기서 되살릴 수 있습니다.",
+    "stays": "그대로 있는 것"
+  },
+  "brought": {
+    "title": "가져왔습니다",
+    "titlePartly": "일부를 가져왔습니다",
+    "allIn": "모두 들어왔습니다.",
+    "open": "열기",
+    "leftOut": "가져오지 못한 것",
+    "unsaid": "공유한 쪽이 알리지 않은 것이 더 들어 있었습니다.",
+    "unsaidOff": "꺼진 채 들어온 것: {{list}}",
+    "unsaidIn": "함께 들어온 것: {{list}}",
+    "unsaidOut": "빼고 가져온 것: {{list}}",
+    "leftCount_other": "{{count}}개",
+    "again": "이것만 다시",
+    "undo": "되돌리기",
+    "undoAbout": "그 뒤에 고친 것도 함께 휴지통으로 갑니다.",
+    "undoFailed": "되돌릴 수 없습니다. 다시 시도하세요.",
+    "done": "완료"
+  },
+  "held": {
+    "title": "꺼진 채 들어온 것",
+    "lead": "어디로 무엇을 보내는지 보고 켤 것을 선택하세요. 켜면 모두에게 켜집니다.",
+    "own": "내 다른 리펜에서 만든 파일이면 모두 켜도 됩니다.",
+    "ownOn": "모두 켜기",
+    "groups": {
+      "automation": "자동으로 실행되는 것",
+      "sends": "보내는 버튼",
+      "frame": "외부 화면",
+      "blank": "주소를 적어야 켜지는 것"
+    },
+    "about": {
+      "automation": "정해진 때나 새로운 일이 생길 때 실행됩니다.",
+      "sends": "누르면 외부로 보냅니다.",
+      "frame": "켜면 페이지를 열 때 그 사이트에 연결됩니다.",
+      "blank": "보낼 곳을 적으면 켜집니다. 적기 전에는 실행되지도 알리지도 않습니다."
+    },
+    "to": {
+      "automation_other": "{{place}} 주소로 보내는 자동화 {{count}}개",
+      "sends_other": "{{place}} 주소로 보내는 버튼 {{count}}개",
+      "frame_other": "{{place}} 화면 {{count}}개"
+    },
+    "stays": {
+      "automation_other": "외부로 보내지 않는 자동화 {{count}}개",
+      "sends_other": "외부로 보내지 않는 버튼 {{count}}개",
+      "frame_other": "주소가 없는 화면 {{count}}개",
+      "blank_other": "보낼 곳이 비어 있는 것 {{count}}개"
+    },
+    "unsaid": "보낼 곳을 미리 알 수 없습니다",
+    "unsaidOf_other": "보낼 곳을 미리 알 수 없는 자동화 {{count}}개",
+    "same_other": "{{count}}곳에서 씁니다",
+    "toAddress": "보내는 곳",
+    "fromAddress": "연결하는 곳",
+    "spelled": "실제 주소: {{host}}",
+    "openPlace": "{{where}} 열기",
+    "write": "적으러 가기",
+    "chooseAll": "{{group}} 모두 선택",
+    "barred": "조직의 설정이 막았습니다",
+    "isOn": "켜짐",
+    "turnOn_other": "선택한 {{count}}개 켜기",
+    "turnOnNone": "선택한 것 켜기",
+    "turning": "켜는 중…",
+    "later": "나중에",
+    "laterAbout": "나중에 켜려면 그것을 누르거나 설정의 가져오기에서 여세요.",
+    "turned_other": "{{count}}개를 켰습니다.",
+    "someLeft_other": "{{count}}개는 켜지지 않았습니다. 다시 시도하세요.",
+    "failed": "켤 수 없습니다. 다시 시도하세요.",
+    "readFailed": "꺼진 채 들어온 것을 불러올 수 없습니다."
+  },
+  "history": {
+    "kind": "링크로 가져옴",
+    "kindFile": "공유 파일에서 가져옴",
+    "ended": {
+      "done": "{{kind}}, {{time}}",
+      "failed": "가져오지 못함, {{time}}",
+      "canceled": "그만둠, {{time}}",
+      "undone": "되돌림, {{time}}"
+    },
+    "off_other": "꺼 둔 것 {{count}}개",
+    "follow": "진행 보기",
+    "answer": "이어서 선택",
+    "plain": {
+      "failed": "가져오지 못함",
+      "canceled": "그만둠",
+      "undone": "되돌림"
+    },
+    "file": "공유 파일",
+    "link": "공유 링크"
+  },
+  "settings": {
+    "title": "링크로 가져오기",
+    "about": "다른 리펜에서 공유한 링크나 파일(.leafenshare)을 가져옵니다."
+  },
+  "changed": {
+    "title": "창을 연 뒤에 공유한 쪽이 고쳤습니다.",
+    "partNew": "새로 들어 있는 것: {{name}}",
+    "partGone": "빠진 것: {{name}}",
+    "roleNew": "새로 생긴 역할: {{name}}",
+    "again": "확인하고 다시 가져오기를 누르세요."
+  },
+  "revoked": {
+    "title": "리펜이 거둬들인 것",
+    "by": "{{date}}에 {{name}}님이 가져왔습니다.",
+    "byGone": "{{date}}에 지금은 계정이 없는 사람이 가져왔습니다.",
+    "on": "지금 켜져 있는 것",
+    "lead": "자동으로 끄지 않았습니다. 어디로 무엇을 보내는지 보고 끌 것을 선택하세요.",
+    "noneOn": "지금 끌 수 있는 것이 없습니다.",
+    "noMore": "거둬들인 것이 더 없습니다. 이미 되돌렸거나 다시 검토됐습니다.",
+    "turnOff_other": "선택한 {{count}}개 끄기",
+    "turnOffNone": "선택한 것 끄기",
+    "turnedOff_other": "{{count}}개를 껐습니다.",
+    "someOn_other": "{{count}}개가 아직 켜져 있습니다. 다시 시도하세요.",
+    "offFailed": "끌 수 없습니다. 다시 시도하세요.",
+    "undone": "되돌리고 있습니다. 가져온 것은 휴지통이나 보관함으로 갑니다.",
+    "readFailed": "거둬들인 것을 불러올 수 없습니다.",
+    "all": "가져온 것 모두 보기"
+  }
+}

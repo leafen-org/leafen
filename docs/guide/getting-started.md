@@ -102,7 +102,7 @@ at install**.
 
 Leafen has four services on one server, and one account signs in to them all.
 A new server starts with the pages, and its administrator turns on the other
-three, which are in early access, as the team wants them:
+three as the team wants them:
 
 - **Pages**: the workspace's pages and databases. The rest of this chapter
   starts there; [Pages](pages.md) and [Databases](databases.md) go on.

@@ -139,6 +139,7 @@ export function DatabasePageNameField({ pageId, title, name, className, label, u
     <DatabaseTitleField className={className} value={title} spans={name.spans} placeholder={untitled} ariaLabel={label}
       dataAttributes={{ "data-page-title-editor": "true", "data-database-page-name": pageId }} names={pageId}
       onTitleChange={(next, spans, typedOn) => { typed.current = next; changed({ title: next, spans }, typedOn); }}
+      onTitleMade={(next, spans, typedOn) => latest.current.name.onChange(next, spans, typedOn)}
       onFinish={() => { burst.current = null; written.current = null; }}
       onKeyDown={keyDown} handleRef={field} />
   );

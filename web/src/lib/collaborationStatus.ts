@@ -13,6 +13,8 @@ import {
 export type CollaborationStatus =
   | "idle"
   | "loading"
+  /** Neither its copy here nor the server gave the page's text yet: it can't be opened till one does (pageTextOpening.ts). */
+  | "unavailable"
   | "connecting"
   | "synced"
   | "disconnected"
@@ -126,6 +128,7 @@ export function collaborationLost(state: CollaborationState): boolean {
 export function collaborationStatusMessage(state: CollaborationState): string | null {
   switch (state.status) {
     case "idle":
+    case "unavailable":
       return null;
     case "loading":
     case "connecting":

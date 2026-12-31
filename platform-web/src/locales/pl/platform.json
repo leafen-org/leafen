@@ -2,6 +2,7 @@
   "main": {
     "failed": "Nie udało się otworzyć aplikacji.",
     "opening": "Otwieranie…",
+    "readying": "Przygotowywanie aplikacji…",
     "again": "Spróbuj ponownie",
     "unreachable": "Leafen nie odpowiedział.",
     "app_not_found": "Pod tym adresem nie ma zainstalowanej aplikacji.",
@@ -29,7 +30,13 @@
     "outAnyone": "Co wychodzi na zewnątrz: ta aplikacja może wysyłać to, co tu widzi, w dowolne miejsce w internecie.",
     "outSome": "Co wychodzi na zewnątrz: ta aplikacja może wysyłać to, co tu widzi, w miejsca, na które zezwolił Twój administrator.",
     "outPlaces": "Co wychodzi na zewnątrz: ta aplikacja może wysyłać to, co tu widzi, w następujące miejsca.",
-    "outNone": "Co wychodzi na zewnątrz: nic. Ta aplikacja nie wysyła poza serwer tego, co tu widzi.",
+    "outEmails": "Adresy e-mail osób: ta aplikacja może zlecać Leafen wysyłanie adresów e-mail tutejszych osób w te miejsca, a sama nigdy ich nie widzi.",
+    "outEmailsSet": "miejsce ustawione przez Twojego administratora",
+    "outNone": "Co wychodzi na zewnątrz: sama z siebie ta aplikacja nie wysyła poza serwer niczego, co tu widzi.",
+    "standsOpen": "To, co aplikacja pisze w miejscach już otwartych dla osób z zewnątrz ({places}), mogą one tam zobaczyć, a link, który napisze, otwiera się, gdy ktoś go kliknie.",
+    "standsPages": "strony opublikowane w internecie",
+    "standsDrive": "pliki i foldery dostępne przez link",
+    "standsMessenger": "kanały, w których są goście lub inne organizacje albo które są połączone ze Slackiem",
     "button": "Co może robić",
     "notices": "Powiadamiaj mnie",
     "location": "Udostępniaj jej moją lokalizację",
@@ -100,8 +107,10 @@
   "address": {
     "title": "{app}: dodawanie adresu",
     "lead": "Adres trafi na listę „{name}”. Aplikacja robi pod nim tylko to, co zaznaczysz, i widzi nazwę oraz adres.",
+    "filled": "Ten adres uzupełniła aplikacja {app}. Sprawdź go i popraw, co trzeba, zanim go dodasz.",
     "name": "Nazwa",
     "address": "Adres",
+    "goes": "Łączy się z:",
     "hint": "Jeśli podano ścieżkę, aplikacja łączy się tylko w jej obrębie. Aby sprawdzać sam port, wpisz host i port, np. nas.example.com:22.",
     "label": "Co może robić aplikacja",
     "read": "Odczyt",
@@ -199,6 +208,18 @@
     "replace": "Przełącz",
     "keep": "Zachowaj {was}"
   },
+  "server": {
+    "moved": "Dane tego serwera zostały przeniesione na inny serwer. Zmiany wprowadzone tutaj nie są zapisywane.",
+    "movedNoAddress": "Dane tego serwera zostały przeniesione na inny serwer. Zmiany wprowadzone tutaj nie są zapisywane. Otwórz Leafen pod adresem serwera, który przejął te dane.",
+    "openMoved": "Otwórz nowy serwer",
+    "paused": "Ten serwer nie może teraz połączyć się z miejscem przechowywania kopii zapasowej, a jego serwer zapasowy może przejąć jego rolę, więc nie przyjmuje zmian, dopóki nie odzyska połączenia.",
+    "handingOver": "Ten serwer przełącza się właśnie na swój serwer zapasowy, więc nie przyjmuje zmian.",
+    "standby": "To serwer zapasowy: podąża za innym serwerem i nie przyjmuje własnych zmian, ponieważ przy przejęciu jego dane — wraz z kontami i administratorami — zostają zastąpione.",
+    "standbyOf": "To serwer zapasowy serwera {address}: nie przyjmuje własnych zmian, ponieważ przy przejęciu jego dane — wraz z kontami i administratorami — zostają zastąpione danymi tamtego serwera.",
+    "openPrimary": "Otwórz serwer główny",
+    "another": "Pod tym adresem działa teraz inny serwer Leafen. Twoje zalogowanie i wszystko, co nie zostało jeszcze zapisane, pozostają na tym urządzeniu, a gdy Twój serwer wróci, wszystko będzie automatycznie kontynuowane.",
+    "anotherGo": "Użyj tego serwera"
+  },
   "guest": {
     "busy": "Jest tu teraz zbyt wiele osób. Spróbuj ponownie za minutę.",
     "gone": "Tego linku nie można już użyć. Poproś o nowy osobę, która go wysłała.",
@@ -207,14 +228,22 @@
     "unreachable": "Leafen nie odpowiedział. Spróbuj ponownie za chwilę.",
     "logIn": "Zaloguj się",
     "closed": "W tej chwili nikt nie może wejść przez ten link.",
+    "notOnSite": "Nie można tego teraz otworzyć w tej witrynie.",
     "host": "Aplikacja „{app}” na serwerze {server}.",
     "hostUnnamed": "Aplikacja „{app}” na tym serwerze.",
-    "contact": "Pytania:"
+    "contact": "Pytania:",
+    "moved": "Ta strona została przeniesiona pod nowy adres.",
+    "openMoved": "Otwórz pod nowym adresem",
+    "movedNoAddress": "Ta strona została przeniesiona pod nowy adres. Poproś osobę, która wysłała Ci ten link, o nowy adres.",
+    "movedLink": "Ta strona została przeniesiona pod nowy adres. Otwórz ponownie link, który Ci wysłano.",
+    "notNow": "Nie można tego teraz tutaj otworzyć. Spróbuj ponownie za jakiś czas."
   },
   "guests": {
     "letTitle": "Zezwolić na linki zaproszenia w aplikacji {app}?",
     "letBody": "Każda osoba korzystająca z aplikacji {app} będzie mogła utworzyć link zaproszenia, który na jakiś czas wpuszcza osobę bez konta do jednego z jej pokoi. Kto wejdzie przez ten link, będzie mieć dostęp tylko do tego pokoju, a do danych Leafen nie będzie mieć żadnego dostępu.",
     "letBack": "Możesz to w każdej chwili wyłączyć w sekcji Administracja serwera → Aplikacje.",
+    "asksAgain": "Zezwolenie sprawi, że osoby (łącznie: {people}) zostaną ponownie zapytane, czy zezwalają na aplikację. Dopóki dana osoba nie odpowie, aplikacja nic nie robi w jej imieniu o ustalonej porze ani po zmianie w bazie danych.",
+    "asksAgainOne": "Zezwolenie sprawi, że 1 osoba zostanie ponownie zapytana, czy zezwala na aplikację. Dopóki nie odpowie, aplikacja nic nie robi w jej imieniu o ustalonej porze ani po zmianie w bazie danych.",
     "let": "Zezwól i utwórz link",
     "askTitle": "Poprosić administratora o linki zaproszenia?",
     "askBody": "Aplikacja {app} będzie mogła tworzyć linki zaproszenia, gdy zezwoli na to administrator tego serwera.",
@@ -241,6 +270,10 @@
     "body": "Przeglądarka nie pozwoliła aplikacji skopiować tego tekstu. Skopiuj go stąd.",
     "copy": "Kopiuj"
   },
+  "shut": {
+    "line": "Administrator serwera nie włączył dla tej aplikacji:",
+    "close": "Zamknij"
+  },
   "needs": {
     "title": "Aplikacja {app} potrzebuje: {other}",
     "not_approved": "Administrator serwera nie zezwolił aplikacji {app} na korzystanie z aplikacji {other}.",
@@ -251,6 +284,8 @@
     "what": "Co miała tam zrobić: {action}",
     "let": "Zezwól",
     "letBody": "Aplikacja {app} będzie mogła korzystać z aplikacji {other} w imieniu każdej osoby, która sama na to zezwoli.",
+    "asksAgain": "Zezwolenie sprawi, że osoby (łącznie: {people}) zostaną ponownie zapytane, czy zezwalają na aplikację. Dopóki dana osoba nie odpowie, aplikacja nic nie robi w jej imieniu o ustalonej porze ani po zmianie w bazie danych.",
+    "asksAgainOne": "Zezwolenie sprawi, że 1 osoba zostanie ponownie zapytana, czy zezwala na aplikację. Dopóki nie odpowie, aplikacja nic nie robi w jej imieniu o ustalonej porze ani po zmianie w bazie danych.",
     "manage": "Otwórz: Administracja serwera → Aplikacje",
     "ask": "Poproś administratora",
     "askBack": "Gdy administrator odpowie, otrzymasz powiadomienie.",
@@ -275,8 +310,10 @@
     "not_declared": "Ta wersja aplikacji {app} tego nie używa.",
     "not_approved": "Administrator serwera tego nie włączył.",
     "not_set": "Administrator serwera nie skonfigurował jeszcze tego, co jest do tego potrzebne.",
+    "other_server": "Te dane może mieć także inny serwer, więc to pozostaje wstrzymane, dopóki administrator serwera nie zdecyduje.",
     "guests": "Nie można z tego korzystać bez konta.",
     "link_room": "Twój link zaproszenia wpuszcza Cię tylko do swojego pokoju.",
+    "embedded": "Nie można z tego korzystać tam, gdzie aplikacja jest wyświetlana w innej witrynie.",
     "by_upload": "Ekran aplikacji nie może włączyć kamery ani mikrofonu. Zdjęcia i filmy robisz wtedy, gdy je przesyłasz.",
     "no_camera": "Ekran aplikacji nie może włączyć kamery ani mikrofonu.",
     "location_declined": "Nie udostępniasz tej aplikacji swojej lokalizacji. Możesz to zmienić w sekcji „Co może robić” w menu ikony aplikacji na ekranie startowym.",
@@ -290,6 +327,8 @@
     "other": "Nie można teraz z tego korzystać.",
     "open": "Włącz",
     "wide": "Po włączeniu to, co ludzie piszą w aplikacji {app}, może trafić w dowolne miejsce poza Leafen, a tego, co wyszło na zewnątrz, nie da się cofnąć.",
+    "asksAgain": "Włączenie sprawi, że osoby (łącznie: {people}) zostaną ponownie zapytane, czy zezwalają na aplikację. Dopóki dana osoba nie odpowie, aplikacja nic nie robi w jej imieniu o ustalonej porze ani po zmianie w bazie danych.",
+    "asksAgainOne": "Włączenie sprawi, że 1 osoba zostanie ponownie zapytana, czy zezwala na aplikację. Dopóki nie odpowie, aplikacja nic nie robi w jej imieniu o ustalonej porze ani po zmianie w bazie danych.",
     "openMail": "Otwórz: Administracja serwera → Dostarczanie e-maili",
     "wants": "Jeszcze nie ustawiono: {names}",
     "serviceOff": "Usługa {service} jest wyłączona na tym serwerze.",
@@ -305,12 +344,15 @@
     "openManage": "Otwórz zarządzanie aplikacją",
     "endpointsShut": "Punkty końcowe, których jeszcze nie otwarto: {names}",
     "endpoint": "{name}: po otwarciu odpowiada każdemu, bez logowania. Sprawdzanie, kto przychodzi, należy do aplikacji {app}.",
+    "endpointImages": "Jego obrazy mogą się wyświetlać także w innych witrynach.",
+    "endpointFrames": "Jego strony wyświetlają w sobie inne witryny.",
     "endpointShort": "Otrzymuje też krótki adres {address}.",
     "endpointOpen": "Otwórz dla każdego"
   },
   "parts": {
     "files": "Pliki aplikacji",
     "units": "Działy na Dysku",
+    "people.byEmail": "Znajdowanie osób według adresu e-mail",
     "plugins": "Kod napisany przez innych",
     "jobs": "Praca wykonywana później",
     "notices": "Powiadomienia",
@@ -321,6 +363,7 @@
     "network.hooks": "Wysyłanie do webhooków",
     "network.outside": "Otwieranie zewnętrznych stron",
     "network.relay": "Usługi zewnętrzne",
+    "network.emails": "Wysyłanie adresów e-mail osób na zewnątrz",
     "network.sockets": "Usługi zewnętrzne",
     "network.direct": "Usługi zewnętrzne",
     "network.oauth": "Zewnętrzne konta",
@@ -333,6 +376,9 @@
     "guests.actions": "Osoby bez konta",
     "guests.files": "Pliki od osób bez konta",
     "uses.pages": "Strony",
+    "uses.pages.change": "Zmienianie stron",
+    "tables": "Jej tabele na stronach",
+    "events": "Nasłuchiwanie zmian w jej tabelach",
     "uses.messenger": "Komunikator",
     "uses.drive": "Dysk",
     "uses.apps": "Inne aplikacje",
@@ -355,6 +401,7 @@
   "pick": {
     "title": "{app}: wybierz osoby",
     "titleOne": "{app}: wybierz osobę",
+    "asks": "Słowa aplikacji {app}",
     "upTo": "Możesz wybrać maksymalnie tyle osób: {count}. Aplikacja dowie się tylko o tych, które wybierzesz.",
     "find": "Imię lub adres e-mail",
     "reading": "Szukanie…",
@@ -369,6 +416,11 @@
     "remove": "Usuń: {name}",
     "cancel": "Anuluj",
     "failed": "Nie udało się wczytać osób."
+  },
+  "share": {
+    "title": "Udostępnij przez link",
+    "close": "Zamknij",
+    "failed": "Nie udało się tego otworzyć. Sprawdź połączenie i spróbuj ponownie."
   },
   "manage": {
     "title": "Zarządzanie: {app}",
@@ -592,12 +644,15 @@
     "file_kept": "Tego pliku nie można skopiować albo folder go nie przyjmuje.",
     "guest_link_closed": "W tej chwili nikt nie może wejść przez ten link.",
     "guest_link_needed": "Możesz to zrobić tylko przez link, który Ci wysłano.",
+    "embedded": "Nie można się zalogować tam, gdzie aplikacja jest wyświetlana w innej witrynie.",
     "not_pressed": "To uruchamia się dopiero po naciśnięciu.",
     "too_many_files": "Wybrano więcej plików, niż można wybrać naraz.",
     "guest_files_full": "Do tej aplikacji nie można teraz dodać więcej plików.",
     "guest_files_closed": "W tej chwili nie można dodawać plików do tej aplikacji.",
     "guest_no_files": "Ta aplikacja nie przyjmuje plików od osób bez konta.",
     "oauth_closed": "Logowanie zamknięto przed ukończeniem.",
-    "too_many_accounts": "Masz tu już tyle kont, ile dopuszcza ta aplikacja. Najpierw odłącz jedno z nich."
+    "too_many_accounts": "Masz tu już tyle kont, ile dopuszcza ta aplikacja. Najpierw odłącz jedno z nich.",
+    "server_moved": "Serwer przeniesiono pod nowy adres, więc tutaj nic się nie zapisuje.",
+    "server_paused": "W tej chwili na tym serwerze nie można niczego zapisać."
   }
 }

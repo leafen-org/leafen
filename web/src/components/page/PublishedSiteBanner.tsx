@@ -7,37 +7,34 @@ import { serverUrl } from "@/lib/serverOrigin";
 import { serverComputerContext } from "@/lib/serverComputer";
 import { onWindowReturn } from "@/lib/windowReturn";
 import { CONNECTION_POLICIES_CHANGED_EVENT, readWorkspaceConnectionPolicies } from "@/lib/workspaceConnectionPolicies";
-import { listWorkspacePublicContent } from "@/lib/workspacePublicContent";
+import { usePageSiteHeard } from "@/lib/usePageOnlyReader";
 import type { Session } from "@/types";
 import { useProductPagesSelect } from "../product/productPagesStore";
 import styles from "./PublishedSiteBanner.module.css";
-import { openPageShare, PUBLIC_CONTENT_CHANGED_EVENT } from "./pageShareEvents";
+import { openPageShare } from "./pageShareEvents";
 import { keepPageBand, keptPageBand, pageBandOf, pageBandWords } from "./pageBandMemory";
 
-// What the bar reads is kept for a minute for the workspace (its policies)
-// and the page (its site), so a page opened again — or another page — reads
-// neither again (2026-11-12: two of the eleven requests each page open sent).
-// A change of the workspace's public content or of its policies here, or
-// the window coming back, reads them anew.
+// Whether a workspace keeps the bar on is kept for a minute, so a page opened
+// again — or another page — doesn't read its policies again. A change of them
+// here, or the window coming back, reads them anew. Which site a page is on
+// comes with the summary its share button reads (usePageSiteHeard), which
+// follows every change of the page's sharing and place.
 const KEPT_MS = 60_000;
-const kept = new Map<string, { at: number; read: Promise<unknown> }>();
+const kept = new Map<string, { at: number; read: Promise<boolean> }>();
 
-function keptRead<Value>(key: string, read: () => Promise<Value>): Promise<Value> {
-  const held = kept.get(key);
-  if (held && Date.now() - held.at < KEPT_MS) return held.read as Promise<Value>;
-  const next = read();
-  kept.set(key, { at: Date.now(), read: next });
-  next.catch(() => { if (kept.get(key)?.read === next) kept.delete(key); });
-  return next;
-}
-
-function forgetWorkspace(userId: string, workspaceId: string) {
-  for (const key of kept.keys()) if (key.startsWith(`${userId}\u0000${workspaceId}\u0000`)) kept.delete(key);
+function barKeptOn(session: Session, workspaceId: string): Promise<boolean> {
+  const key = `${session.user.id}\u0000${workspaceId}`, held = kept.get(key);
+  if (held && Date.now() - held.at < KEPT_MS) return held.read;
+  const read = readWorkspaceConnectionPolicies(session, workspaceId).then((policies) => policies.siteBanner);
+  kept.set(key, { at: Date.now(), read });
+  read.catch(() => { if (kept.get(key)?.read === read) kept.delete(key); });
+  return read;
 }
 
 /**
- * The bar over a page published as a site:
- * a line naming the address it is published at, with "사이트 보기" and
+ * The bar over a page published as a site, or on the web by the site of a page
+ * above it, as every page under a published one is:
+ * a line naming the page's own address there, with "사이트 보기" and
  * "사이트 설정", while the workspace's "공개 페이지 → 설정" keeps it on (its default).
  * It has no close button.
  *
@@ -61,54 +58,41 @@ export function PublishedSiteBanner({ session, workspaceId, pageId, guest = fals
   session: Session; workspaceId: string; pageId: string; guest?: boolean;
 }) {
   const { t } = useTranslation("topBar");
-  const bandKey = `${session.user.id}\u0000${pageId}`;
-  // The site's address its read named for this page, "" for none.
-  const [answered, setAnswered] = useState<{ key: string; path: string } | null>(null);
+  // The page's address on its site as its summary said it, "" for none, and whether its workspace keeps the bar on.
+  const heard = usePageSiteHeard(session, pageId);
+  const [on, setOn] = useState<{ workspaceId: string; value: boolean } | null>(null);
   // The site the page list named as the page came, "" for none; a guest reads no sites.
   const listed = useProductPagesSelect((pages) => guest ? undefined : pages?.pages.find((page) => page.id === pageId)?.sitePath);
 
   useEffect(() => {
     if (guest) return undefined;
-    let controller = new AbortController();
-    const prefix = `${session.user.id}\u0000${workspaceId}\u0000`;
-    const key = `${session.user.id}\u0000${pageId}`;
+    let left = false;
     const read = () => {
-      controller.abort();
-      controller = new AbortController();
-      const { signal } = controller;
-      Promise.all([
-        keptRead(`${prefix}policies`, () => readWorkspaceConnectionPolicies(session, workspaceId)),
-        // This page's own site, however many the workspace has.
-        keptRead(`${prefix}site\u0000${pageId}`, () => listWorkspacePublicContent(session, workspaceId, undefined, { kind: "sites", pageId })),
-      ]).then(([policies, content]) => {
-        if (signal.aborted) return;
-        const site = content.sites.find((item) => item.pageId === pageId);
-        setAnswered({ key, path: policies.siteBanner && site?.path ? site.path : "" });
-      }).catch(() => {
-        // Unread, the bar goes by the page's reach alone.
-        if (!signal.aborted) setAnswered((current) => current?.key === key ? current : { key, path: "" });
+      barKeptOn(session, workspaceId).then((value) => {
+        if (!left) setOn({ workspaceId, value });
+      }, () => {
+        // Unread, there is no bar but the one the page came with.
+        if (!left) setOn((current) => current?.workspaceId === workspaceId ? current : { workspaceId, value: false });
       });
     };
     const readAnew = () => {
-      forgetWorkspace(session.user.id, workspaceId);
+      kept.delete(`${session.user.id}\u0000${workspaceId}`);
       read();
     };
     read();
-    window.addEventListener(PUBLIC_CONTENT_CHANGED_EVENT, readAnew);
     window.addEventListener(CONNECTION_POLICIES_CHANGED_EVENT, readAnew);
     const stopReturn = onWindowReturn(readAnew);
     return () => {
-      controller.abort();
-      window.removeEventListener(PUBLIC_CONTENT_CHANGED_EVENT, readAnew);
+      left = true;
       window.removeEventListener(CONNECTION_POLICIES_CHANGED_EVENT, readAnew);
       stopReturn();
     };
-  }, [guest, pageId, session, workspaceId]);
+  }, [guest, session, workspaceId]);
 
   // The bar the reads say: the site's where its read named one, none once the
   // site is known to have none, and none for a guest, who reads no sites.
   // Until then, the page list's or the bar kept here.
-  const sitePath = answered?.key === bandKey ? answered.path : undefined;
+  const sitePath = on?.workspaceId !== workspaceId || heard === undefined ? undefined : on.value ? heard : "";
   const read = sitePath ? pageBandWords({ kind: "site", path: sitePath }) : guest || sitePath === "" ? "none" : "";
   useEffect(() => {
     const band = pageBandOf(read);
@@ -121,7 +105,8 @@ export function PublishedSiteBanner({ session, workspaceId, pageId, guest = fals
   const address = (() => {
     try {
       const url = new URL(href);
-      return `${url.host}${url.pathname}`;
+      // A page under the published one goes by its ID after the site's address: its start says which, and the bar stays a line.
+      return `${url.host}${url.pathname}${url.search.length > 24 ? `${url.search.slice(0, 14)}…` : url.search}`;
     } catch {
       return band.path;
     }
@@ -130,7 +115,7 @@ export function PublishedSiteBanner({ session, workspaceId, pageId, guest = fals
     <div className={styles.banner} role="status" data-published-site-banner>
       <span className={styles.message}>
         <Trans t={t} i18nKey="siteBanner.published" values={{ address }}
-          components={{ site: <a href={href} target="_blank" rel="noopener noreferrer" /> }} />
+          components={{ site: <a href={href} title={band.path.includes("?") ? href : undefined} target="_blank" rel="noopener noreferrer" /> }} />
       </span>
       <a className={styles.button} href={href} target="_blank" rel="noopener noreferrer" data-published-site-view>
         <GlobeIcon size="small" aria-hidden="true" /> {t("siteBanner.view")}

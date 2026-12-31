@@ -32,7 +32,7 @@ const (
 	relayAnswers    = outbound.MaxResponseBytes
 )
 
-const relayTakes = `It takes {"method", "url", "headers", "body", "bodyBase64", "timeoutSeconds", "redirects"}, with "saveTo" and "bodyFile" for files of the app's or "port" for whether a port is open, or several without files as {"all": […]}.`
+const relayTakes = `It takes {"method", "url", "headers", "body", "bodyBase64", "timeoutSeconds", "redirects", "people"}, with "saveTo" and "bodyFile" for files of the app's or "port" for whether a port is open, or several without files as {"all": […]}.`
 
 // reachOut is what the calls of one run go by.
 type reachOut struct {
@@ -157,11 +157,12 @@ func (service *Service) reachOut(ctx context.Context, run performance, filler *o
 		Admit: func() (func(), bool) { return relayLimits.Admit(app.manifest.ID, person.UserID, appNow()) },
 		// The web is for people and the app itself: what someone with no account sets going reads none of it.
 		Web: network.Web && run.kind() != runOfGuest, WebHTTP: network.readsHTTP() && run.kind() != runOfGuest,
-		Agent: app.agent(), Owner: outsideOwner(app.manifest.ID), Closed: service.waysOut(ctx), Logins: app.whole.loginsKept(),
-		Leaving: service.leaving(ctx, run),
+		Agent: app.agent(), Owner: outsideOwner(app.manifest.ID), Logins: app.whole.loginsKept(),
+		Leaving: service.leaving(ctx, run), People: service.emailsFor(run),
 		// A person's credentials go only where an entry names them, in a run for them.
 		Mentions: outbound.Mentions, Credential: filler.Fill, Credentials: filler.Values,
 	}
+	reach.call.Closed = reach.outNow(ctx)
 	return reach, nil
 }
 
@@ -171,6 +172,11 @@ func (reach *reachOut) send(ctx context.Context, request outbound.Request) (outb
 	if reach.reads && !outbound.Reads(request.Method) {
 		return outbound.Response{}, saysNo(reasonChanges, "%v: the manifest says this action only reads (reads): it sends %s alone",
 			errRelayDenied, strings.Join(outbound.ReadingMethods, ", "))
+	}
+	if len(request.People) > 0 {
+		if err := reach.service.doorOpen(ctx, app, emailsDoor); err != nil {
+			return outbound.Response{}, err
+		}
 	}
 	call, shut := reach.call, error(nil)
 	address, entry, listed, err := reach.atLine(request.URL)
@@ -246,8 +252,9 @@ func (reach *reachOut) settled(address string) (string, error) {
 // relayedAt are relay entries as the relay reads them, one at an address the
 // administrator gives where it is given, with the certificate to trust there.
 func (manifest Manifest) relayedAt(relays []relayEntry, settings map[string]string) []outbound.Entry {
-	at := []outbound.Entry{}
+	at, emails := []outbound.Entry{}, partOf(manifest.Network).Emails
 	for _, entry := range relays {
+		takesEmails := slices.Contains(emails, entry.URL)
 		key, named := outbound.SettingName(entry.URL)
 		if named {
 			entry.URL = settings[key]
@@ -260,6 +267,7 @@ func (manifest Manifest) relayedAt(relays []relayEntry, settings map[string]stri
 			if named {
 				each.Setting, each.Trust = key, manifest.trusted(key, settings)
 			}
+			each.Emails = takesEmails
 			at = append(at, each)
 		}
 	}
@@ -314,7 +322,7 @@ func (service *Service) mayLeave(ctx context.Context, userID string, what accoun
 	case err != nil:
 		return saysNo(reasonFailed, "The organization's data rules couldn't be read, so nothing was sent.")
 	case !may:
-		return errors.Join(saysNo(reasonNotApproved, "%v.", errLeavingRefused), errLeavingRefused)
+		return errors.Join(saysNo(reasonNotApproved, "%v.", errLeavingRefused).by(causeDataRules), errLeavingRefused)
 	}
 	return nil
 }

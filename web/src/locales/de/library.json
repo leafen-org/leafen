@@ -16,7 +16,7 @@
   "columns": {
     "name": "Seitenname",
     "creator": "Erstellt von",
-    "source": "Quelle",
+    "source": "Ort",
     "edited": "Zuletzt bearbeitet",
     "visited": "Zuletzt besucht",
     "created": "Erstellt",

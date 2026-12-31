@@ -6,7 +6,7 @@ import type { EditorView } from "@tiptap/pm/view";
 import { caretStep, stepLeavesText } from "./caretStep";
 import { nativeTiptapEditorAround, nativeTiptapEditorsWithin } from "./nativeTiptapFocus";
 import { mergedCellCaret } from "./simpleTableMerges";
-import { closedToggleHolder, closedToggleHolderDepth } from "./closedToggleLines";
+import { blocksAround, closedToggleHolder, closedToggleHolderDepth } from "./closedToggleLines";
 
 // A synced copy of another page's original — a block or the page's whole
 // body — draws its original with an editor of its own inside the page's. The
@@ -119,7 +119,7 @@ function stopBetween(view: EditorView, from: number, entry: Selection | null, wa
   if (low < high) {
     doc.nodesBetween(low, high, (node, pos, parent) => {
       // A closed toggle's lines draw no editor.
-      if (closedToggleHolder(node, parent)) return false;
+      if (closedToggleHolder(node, parent, blocksAround(doc.resolve(pos)))) return false;
       if (node.type.name !== "nativeBlock") return true;
       const dom = view.nodeDOM(pos);
       if (!(dom instanceof Element)) return true;

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -310,7 +311,9 @@ func refusalOf(t *testing.T, answer apiAnswer, what string, status int) apiRefus
 	if answer.status != status {
 		t.Fatalf("%s answered %d, not %d: %.300s", what, answer.status, status, answer.body)
 	}
-	if !strings.HasPrefix(answer.header.Get("Content-Type"), "application/json") {
+	// A refusal where one Leafen asks another says what kind of JSON it is.
+	kind, _, err := mime.ParseMediaType(answer.header.Get("Content-Type"))
+	if err != nil || kind != "application/json" && !(strings.HasPrefix(kind, "application/") && strings.HasSuffix(kind, "+json")) {
 		t.Fatalf("%s answered its refusal as %q, not JSON", what, answer.header.Get("Content-Type"))
 	}
 	if err := json.Unmarshal(answer.body, &refusal); err != nil {

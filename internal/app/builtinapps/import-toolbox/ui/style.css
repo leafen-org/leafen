@@ -28,7 +28,8 @@ label { font-size: 12px; color: var(--muted); }
 .choice[aria-checked="true"] { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue) inset; }
 .choice:disabled { cursor: default; }
 [hidden] { display: none !important; }
-.tools { margin: 0; padding-inline-start: 18px; color: var(--muted); }
+.tools { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.tools .choice:hover { background: var(--soft); }
 /* The app's own screen, where the dialogs' frames have none of this room. */
 main.home { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
 main.home h1 { font-size: 24px; }

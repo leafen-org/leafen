@@ -171,7 +171,7 @@ func loadPeopleRowAccounts(app core.App, rowIDs []string) (map[string]peopleRowA
 	// From the rows asked for to each person by its row's key (CROSS JOIN
 	// keeps that order), then to their account.
 	if err := app.DB().NewQuery(`SELECT [[person]].[[row_id]], [[person]].[[workspace_id]], [[person]].[[user_id]],
-			COALESCE([[user]].[[email]], '') AS [[email]]
+			COALESCE(` + accountEmailSQL("user") + `, '') AS [[email]]
 		FROM json_each({:rows}) [[asked]]
 		CROSS JOIN {{leafen_workspace_people_rows}} [[person]] ON [[person]].[[row_id]] = [[asked]].[[value]]
 		LEFT JOIN {{users}} [[user]] ON [[user]].[[id]] = [[person]].[[user_id]]`).
@@ -279,7 +279,7 @@ func keepPeopleRowValues(app core.App, principalID string, database peopleDataba
 		UserID string `db:"user_id"`
 		Email  string `db:"email"`
 	}{}
-	if err := app.DB().NewQuery(`SELECT [[person]].[[user_id]], COALESCE([[user]].[[email]], '') AS [[email]]
+	if err := app.DB().NewQuery(`SELECT [[person]].[[user_id]], COALESCE(` + accountEmailSQL("user") + `, '') AS [[email]]
 		FROM {{leafen_workspace_people_rows}} [[person]] LEFT JOIN {{users}} [[user]] ON [[user]].[[id]] = [[person]].[[user_id]]
 		WHERE [[person]].[[row_id]] = {:rowId}`).Bind(dbx.Params{"rowId": row.ID}).One(&person); err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return row, err

@@ -52,7 +52,7 @@ export function NumberPropertyConfig({ prop, onConfig, takenFormat, shows = "all
   const { t } = useTranslation(["propertyTypeConfig"]);
   const choicesRef = useRef<HTMLDivElement>(null);
   const display = numberDisplayForProperty({ config: { ...(takenFormat ? { numberFormat: takenFormat } : {}), ...prop.config } });
-  const [divideBy, setDivideBy, dividesNow] = useTypedOver(String(display.divideBy));
+  const [divideBy, setDivideBy, dividesNow] = useTypedOver(String(display.divideBy), undefined, () => { keepDivideBy(); });
   function update(patch: Partial<PropertyConfig>) {
     const next: Record<string, unknown> = { ...prop.config, ...patch };
     for (const [key, value] of Object.entries(patch)) if (value === undefined) delete next[key];

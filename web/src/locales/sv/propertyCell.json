@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "Det gick inte att köra knappen",
   "buttonExecutionPropertyClosed": "Den här knappen använder en egenskap som du inte kan se eller ändra, så den kördes inte. Be någon med full åtkomst till databasen att ge dig åtkomst till egenskapen.",
   "buttonExecutionRefused": "Den här knappegenskapen har en åtgärd som inte kan köras. Kontrollera den i Redigera egenskap.",
+  "buttonExecutionRulesAgain": "Den här knappen kördes inte: en egenskap som knappens filter använder har bytt typ. Välj filtret igen i knappens Redigera egenskap.",
   "buttonExecutionTargetMissing": "En databas eller sida som den här knappegenskapens åtgärd pekar på finns inte här. Välj den igen i Redigera egenskap.",
   "calendarWeekdays": {
     "sun": "Sö",
@@ -199,7 +200,6 @@
       "sentDone_other": "Skickad {{count}} gånger · avslutad"
     },
     "acknowledgedBy": "{{name}} bekräftade · {{at}}",
-    "someone": "Någon",
     "acknowledge": "Bekräfta",
     "acknowledgeFailed": "Det gick inte att bekräfta. Försök igen."
   },
@@ -228,7 +228,6 @@
   "linkPage": "Länka sida",
   "unlinkPage": "Koppla bort sida",
   "movePage": "Dra för att ändra ordning",
-  "buttonUndoFailed": "Det gick inte att ångra",
   "linkExisting": "Länka befintlig",
   "addNewPage": "Lägg till ny",
   "newRelatedPage": "Skapa en ny relaterad sida",

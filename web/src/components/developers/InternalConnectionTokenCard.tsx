@@ -6,10 +6,11 @@ import { RefreshInCircleIcon } from "@/icons/leafen/drawnMarkIcons";
 import { copyText } from "@/lib/copyText";
 import { activeDateLocale } from "@/lib/i18n";
 import {
-  listInternalConnections, renewInternalConnectionToken, revealInternalConnectionToken, takeInternalConnectionSecret,
+  INTERNAL_CONNECTION_API_PATH, listInternalConnections, renewInternalConnectionToken, revealInternalConnectionToken, takeInternalConnectionSecret,
   type InternalConnection,
 } from "@/lib/internalConnections";
 import { isKeyPolicyRefusal } from "@/lib/keyRefusal";
+import { serverUrl } from "@/lib/serverOrigin";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session, Workspace } from "@/types";
 import { KeyRefusalNotice, KeyRowFailure } from "@/components/settings/KeyRefusalNotice";
@@ -34,7 +35,8 @@ export function NewMark() {
  * token's key is: a screen shared or captured
  * shows dots. One made again on purpose (renew) shows, to be copied. Under
  * the token, when it ends ("만료되지 않음" for one that doesn't); under the
- * lifetime, that it holds for each new token.
+ * lifetime, that it holds for each new token. Last, the address its requests
+ * go to, as an MCP token's page has its server's.
  */
 export function InternalConnectionTokenCard({ session, workspace, connection, onConnection }: {
   session: Session; workspace: Workspace; connection: InternalConnection; onConnection(connection: InternalConnection): void;
@@ -48,6 +50,7 @@ export function InternalConnectionTokenCard({ session, workspace, connection, on
   // off refuse, or another failure of the row's.
   const [refreshRefused, setRefreshRefused] = useState(false);
   const [tokenError, setTokenError] = useState("");
+  const apiAddress = serverUrl(INTERNAL_CONNECTION_API_PATH);
   const longDate = (value: number) => new Intl.DateTimeFormat(activeDateLocale(), { dateStyle: "long" }).format(value);
 
   // Asked when the token it replaces stops: in seven days, or at once.
@@ -156,6 +159,17 @@ export function InternalConnectionTokenCard({ session, workspace, connection, on
               <CalendarIcon size="small" aria-hidden="true" />{lifetimeWord(t, connection.tokenLifetime)}</button>
           </span>
           <small className={own.note}>{t("developerTools.internal.lifetimeNote")}</small>
+        </div>
+        <div className={styles.cardField}>
+          <span>{t("developerTools.internal.apiAddress")}</span>
+          <span className={styles.secretRow} data-connection-api-address>
+            <code className={own.token}>{apiAddress}</code>
+            <span className={own.tokenActions}>
+              <button type="button" className={styles.icon} aria-label={t("developerTools.connection.copy")} title={t("developerTools.connection.copy")}
+                onClick={() => void copyText(apiAddress)}><Copy size="small" aria-hidden="true" /></button>
+            </span>
+          </span>
+          <small className={own.note}>{t("developerTools.internal.apiAddressNote")}</small>
         </div>
       </div>
       {lifetimeOpen ? <InternalConnectionLifetimeDialog session={session} workspaceId={workspace.id} connection={connection}

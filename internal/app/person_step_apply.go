@@ -28,12 +28,16 @@ const maxPersonStepValue = 4096
 // and a restart before then shows a new one.
 type personStepShownKeeper struct {
 	mu    sync.Mutex
-	shown map[string]string
+	shown map[string]personStepShownCode
 }
+
+// personStepShownCode is a recovery code shown and the codes it was shown
+// against, which it takes the place of (scheduled_backup_recovery_code.go).
+type personStepShownCode struct{ code, replaces string }
 
 func personStepShownOf(app core.App) *personStepShownKeeper {
 	return app.Store().GetOrSet("leafen.personStepShown", func() any {
-		return &personStepShownKeeper{shown: map[string]string{}}
+		return &personStepShownKeeper{shown: map[string]personStepShownCode{}}
 	}).(*personStepShownKeeper)
 }
 
@@ -44,18 +48,26 @@ func forgetPersonStepShown(app core.App, id string) {
 	keeper.mu.Unlock()
 }
 
-// recoveryCode is the code the step shows, made the first time it is asked.
-func (keeper *personStepShownKeeper) recoveryCode(id string, create bool) (string, error) {
+// recoveryCode is the code the step shows, made the first time it is asked,
+// and again once the codes it was shown against (held) are others.
+func (keeper *personStepShownKeeper) recoveryCode(id, held string) (string, error) {
 	keeper.mu.Lock()
 	defer keeper.mu.Unlock()
-	if code := keeper.shown[id]; code != "" || !create {
-		return code, nil
+	if shown := keeper.shown[id]; shown.code != "" && shown.replaces == held {
+		return shown.code, nil
 	}
 	code, _, err := newScheduledBackupCode()
 	if err == nil {
-		keeper.shown[id] = code
+		keeper.shown[id] = personStepShownCode{code, held}
 	}
 	return code, err
+}
+
+// shownCode is the code the step showed its person, none before it did.
+func (keeper *personStepShownKeeper) shownCode(id string) personStepShownCode {
+	keeper.mu.Lock()
+	defer keeper.mu.Unlock()
+	return keeper.shown[id]
 }
 
 type personStepRevealAnswer struct {
@@ -86,12 +98,20 @@ func revealPersonStep(event *core.RequestEvent) error {
 	event.Response.Header().Set("Cache-Control", "no-store")
 	switch {
 	case step.Keep == personStepKeepRecoveryCode && step.KeptAt == 0:
-		code, err := personStepShownOf(event.App).recoveryCode(step.ID, true)
+		stored, err := loadScheduledBackup(event.App)
+		if err != nil {
+			return apiErrorFrom(event, http.StatusInternalServerError, errorCodeAdministratorReadFailed, "Couldn't read the backup schedule.", err)
+		}
+		code, err := personStepShownOf(event.App).recoveryCode(step.ID, backupCodesHeld(stored))
 		if err != nil {
 			return apiErrorFrom(event, http.StatusInternalServerError, errorCodePersonStepInvalid, "Couldn’t make the recovery code.", err)
 		}
-		return event.JSON(http.StatusOK, personStepRevealAnswer{PersonStep: personStepViewOf(event.App, step, operation, language, now, false),
-			Shown: map[string]string{"recoveryCode": code}})
+		shown := map[string]string{"recoveryCode": code}
+		if backupCodesHeld(stored) != "" {
+			// Said beside it: kept, it takes the place of the one there is.
+			shown["replaces"] = "true"
+		}
+		return event.JSON(http.StatusOK, personStepRevealAnswer{PersonStep: personStepViewOf(event.App, step, operation, language, now, false), Shown: shown})
 	case personStepShows(operation, step.fields()):
 		body, err := personStepBody(step)
 		if err != nil {
@@ -216,8 +236,8 @@ func keepPersonStepRecoveryCode(event *core.RequestEvent, step storedPersonStep,
 	if !authorizeAdministratorRequest(event) {
 		return true, nil
 	}
-	code, err := personStepShownOf(event.App).recoveryCode(step.ID, false)
-	if err != nil || code == "" {
+	shown := personStepShownOf(event.App).shownCode(step.ID)
+	if shown.code == "" {
 		return true, apiError(event, http.StatusConflict, errorCodePersonStepEnded,
 			"Leafen started again since the recovery code was shown, so it was made again: keep the new one.")
 	}
@@ -228,11 +248,9 @@ func keepPersonStepRecoveryCode(event *core.RequestEvent, step storedPersonStep,
 	if before.SetByEnvironment {
 		return true, apiError(event, http.StatusConflict, errorCodeScheduledBackupSetByEnvironment, "The server's environment sets the backup schedule.")
 	}
-	if err := rewrapScheduledBackupKey(event.App, scheduledBackupWrapCode, code); err != nil {
+	if err := keepBackupCode(event, shown.code, shown.replaces); err != nil {
 		return true, backupProtectionError(event, err)
 	}
-	publishBackupKeyRecord(event.Request.Context(), event.App)
-	notifyScheduledBackupRunner(event.App)
 	now := time.Now()
 	if err := markPersonStepKept(event.App, step.ID, now); err != nil {
 		return true, apiErrorFrom(event, http.StatusInternalServerError, errorCodePersonStepInvalid, "Couldn’t save the step.", err)

@@ -174,7 +174,7 @@ func readWorkspaceAnalyticsContent(
 	// read after (+), or SQLite, which keeps no statistics, reads the
 	// workspace's every row page.
 	items, err := openWorkspaceAnalyticsStream(ctx, app, `
-		SELECT [[item]].[[row_id]] AS [[id]], [[item]].[[container_page_id]],
+		SELECT [[item]].[[row_id]] AS [[id]], `+databaseReadPageSQL("[[item]].[[data_source_id]]", "[[item]].[[container_page_id]]")+` AS [[container_page_id]],
 			COALESCE((
 				SELECT json_extract([[value]].[[value]], '$') FROM {{leafen_database_row_values}} [[value]]
 				WHERE [[value]].[[row_id]] = [[item]].[[row_id]] AND [[value]].[[type]] = 'title' LIMIT 1
@@ -194,7 +194,7 @@ func readWorkspaceAnalyticsContent(
 		) [[viewed]]
 		JOIN {{leafen_database_row_pages}} [[item]] ON [[item]].[[row_id]] = [[viewed]].[[row_id]]
 		JOIN {{leafen_pages}} [[row_record]] ON [[row_record]].[[id]] = [[item]].[[row_id]]
-		LEFT JOIN {{leafen_pages}} [[container]] ON [[container]].[[id]] = [[item]].[[container_page_id]]
+		LEFT JOIN {{leafen_pages}} [[container]] ON [[container]].[[id]] = `+databaseReadPageSQL("[[item]].[[data_source_id]]", "[[item]].[[container_page_id]]")+`
 		WHERE +[[item]].[[workspace_id]] = {:workspaceId} AND +[[item]].[[owner]] = {:ownerId}
 			AND `+databaseRowNotTrashedSQL("[[item]].[[row_id]]")+`
 		ORDER BY [[viewed]].[[views]] DESC, [[item]].[[updated]] DESC, [[item]].[[row_id]]

@@ -120,6 +120,13 @@ func redactDatabaseQueryRows(app core.App, readerID, dataSourceID string, rows [
 	if err != nil {
 		return err
 	}
+	ids := make([]string, len(rows))
+	for index, row := range rows {
+		ids[index] = row.ID
+	}
+	if items, err = items.withRowsAlone(app, readerID, []string{dataSourceID}, ids); err != nil {
+		return err
+	}
 	for index := range rows {
 		rows[index].ReadOnlyForMe = items.readOnly(rows[index].ID)
 	}
@@ -128,6 +135,9 @@ func redactDatabaseQueryRows(app core.App, readerID, dataSourceID string, rows [
 	}
 	reader, err := newDatabasePropertyAccessReader(app, readerID, []string{dataSourceID})
 	if err != nil || reader == nil {
+		return err
+	}
+	if err := reader.readsRowsAlone(dataSourceID); err != nil {
 		return err
 	}
 	for index := range rows {
@@ -143,10 +153,11 @@ func redactDatabaseQueryRows(app core.App, readerID, dataSourceID string, rows [
 			if !propertyAccessShowsValues(level) {
 				delete(row.Values, propertyID)
 				delete(row.Computed, propertyID)
-				// A formula or rollup reading a hidden value shows empty, not as hidden.
+				// A formula or rollup reading a hidden value shows empty, not as hidden, and is named as such.
 				if own, err := reader.ownLevel(dataSourceID, propertyID, accessRow); err != nil {
 					return err
 				} else if propertyAccessShowsValues(own) {
+					row.EmptyValues = append(row.EmptyValues, propertyID)
 					continue
 				}
 				if shown, err := reader.propertyShown(dataSourceID, propertyID); err != nil {
@@ -160,6 +171,7 @@ func redactDatabaseQueryRows(app core.App, readerID, dataSourceID string, rows [
 		}
 		sort.Strings(row.HiddenValues)
 		sort.Strings(row.ReadOnlyValues)
+		sort.Strings(row.EmptyValues)
 	}
 	return nil
 }

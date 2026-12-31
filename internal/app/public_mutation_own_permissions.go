@@ -54,7 +54,7 @@ func populatePublicMutationOwnPermissions(
 	err = app.DB().NewQuery(`
 		SELECT [[permission]].[[id]],[[permission]].[[principal_type]],[[permission]].[[principal_id]],
 			` + publicMutationPrincipalColumnsSQL + `,
-			[[permission]].[[role]],[[permission]].[[created_at]],
+			[[permission]].[[role]],[[permission]].[[makes_pages]],[[permission]].[[created_at]],
 			COALESCE((SELECT [[pageRule]].[[property_id]] FROM {{leafen_database_page_rules}} [[pageRule]]
 				WHERE [[pageRule]].[[id]]=[[permission]].[[rule_id]]), '') AS [[rule_property_id]],
 			COALESCE((SELECT [[ruleProperty]].[[name]] FROM {{leafen_database_page_rules}} [[pageRule]]
@@ -113,7 +113,7 @@ func populatePublicMutationOwnPermissions(
 			ID: permission.ID, PrincipalType: permission.PrincipalType,
 			PrincipalID: permission.PrincipalID, PrincipalLabel: permission.PrincipalLabel,
 			PrincipalEmail: permission.PrincipalEmail, PrincipalUserID: permission.PrincipalUser, Role: permission.Role,
-			Guest: permission.Guest, Restricted: permission.Restricted,
+			CreatePages: permission.MakesPages && sharePageMakingRole(permission.Role), Guest: permission.Guest, Restricted: permission.Restricted,
 			Rule: permission.Rule, RuleCreator: permission.RuleCreator, RuleClosed: closed, SignupToken: signupToken,
 			InviteMail: permission.InviteMail, MailWaitsUntil: permission.MailWaitsUntil,
 		})

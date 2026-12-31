@@ -8,6 +8,7 @@ import (
 
 	leafen "leafen.org/leafen/internal/app"
 
+	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
@@ -119,6 +120,23 @@ func readDatabasePagePropertyAccess(event *core.RequestEvent) error {
 	return event.JSON(http.StatusOK, access)
 }
 
+// propertyAccessAuditMetadata is what a change of a property's rule says of
+// it on the audit log, read before the change: the property and its database
+// by name, everyone's level before and after, and how many people and groups
+// have one of their own now.
+func propertyAccessAuditMetadata(app core.App, rule leafen.DatabasePropertyAccessRule) (map[string]any, error) {
+	named := struct {
+		Name     string `db:"name"`
+		Database string `db:"database"`
+		Level    string `db:"level"`
+	}{}
+	err := app.DB().NewQuery(`SELECT COALESCE((SELECT [[name]] FROM {{leafen_database_properties}} WHERE [[id]]={:propertyId} AND [[data_source_id]]={:sourceId}), '') AS [[name]],
+		COALESCE((SELECT [[title]] FROM {{leafen_data_sources}} WHERE [[id]]={:sourceId}), '') AS [[database]],
+		COALESCE((SELECT [[default_level]] FROM {{leafen_database_property_access}} WHERE [[data_source_id]]={:sourceId} AND [[property_id]]={:propertyId}), 'inherit') AS [[level]]`).
+		Bind(dbx.Params{"sourceId": rule.DataSourceID, "propertyId": rule.PropertyID}).One(&named)
+	return map[string]any{"name": named.Name, "database": named.Database, "from": named.Level, "to": rule.DefaultLevel, "exceptions": len(rule.Exceptions)}, err
+}
+
 func updateDatabasePropertyAccess(event *core.RequestEvent, rooms leafen.WorkspaceRoomInvalidator) error {
 	user, ok := leafen.AuthenticatedUser(event)
 	if !ok {
@@ -141,7 +159,10 @@ func updateDatabasePropertyAccess(event *core.RequestEvent, rooms leafen.Workspa
 	changed := false
 	change := func(txApp core.App) error {
 		now := time.Now().UTC().UnixMilli()
-		var err error
+		metadata, err := propertyAccessAuditMetadata(txApp, rule)
+		if err != nil {
+			return err
+		}
 		workspaceID, changed, err = leafen.SetDatabasePropertyAccessRule(txApp, user.Id, rule, now)
 		if err != nil || !changed {
 			return err
@@ -158,6 +179,7 @@ func updateDatabasePropertyAccess(event *core.RequestEvent, rooms leafen.Workspa
 			ID: security.RandomString(15), OrganizationID: authorization.Organization.OrganizationID,
 			WorkspaceID: workspaceID, ActorID: user.Id, Action: "database.property.access_changed",
 			TargetType: "database_property", TargetID: dataSourceID + "/" + propertyID, OccurredAt: now,
+			Metadata: metadata,
 		})
 	}
 	// A key's call asks its person only for a change that would be made

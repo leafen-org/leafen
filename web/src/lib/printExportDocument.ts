@@ -3,7 +3,8 @@ import { savesPdfFile } from "./desktopMenuCommands";
 import { drawPrintedEquations } from "./printExportEquations";
 import { drawPrintedMermaid } from "./printExportMermaid";
 import { withPicturesShown } from "./printOutsidePictures";
-import { appPrintsPdf, openPrintWindowOn, type PrintedSheet, printWindowWait, sizeAsWebKitSheet } from "./webKitPrintWindow";
+import { fitPrintedTables } from "./printTableWidths";
+import { appPrintsPdf, openPrintWindowOn, type PrintedSheet, printedSheetWidth, printWindowWait, sizeAsWebKitSheet } from "./webKitPrintWindow";
 
 /**
  * PDF export prints the server's printable HTML export: the page (and its
@@ -36,6 +37,8 @@ export function clampPrintScale(value: number) {
   return Math.min(PRINT_SCALE_BOUNDS.max, Math.max(PRINT_SCALE_BOUNDS.min, Math.round(value)));
 }
 
+const printZoom = (scalePercent: number, engineZoom = 1) => (clampPrintScale(scalePercent) / 100) * engineZoom;
+
 /**
  * The printable export with the person's paper and scale. Its margins, the
  * title and sheet number at each sheet's foot and where sheets break are the
@@ -46,7 +49,7 @@ export function clampPrintScale(value: number) {
  */
 export function printableExportHtml(html: string, paper: PrintPaperFormat, scalePercent: number, engineZoom = 1) {
   const size = PRINT_PAPER_FORMATS.includes(paper) ? paper : "A4";
-  const zoom = (clampPrintScale(scalePercent) / 100) * engineZoom;
+  const zoom = printZoom(scalePercent, engineZoom);
   const style = `<style>@page{size:${size}}body{zoom:${zoom}}</style>`;
   return html.includes("</head>") ? html.replace("</head>", `${style}</head>`) : `${style}${html}`;
 }
@@ -115,6 +118,7 @@ export async function printExportDocument(
     await drawPrintedMermaid(printed);
     options.signal?.throwIfAborted();
     await Promise.all(Array.from(printed.images, (image) => image.decode().catch(() => undefined)));
+    fitPrintedTables(printed, printedSheetWidth(sheet) / printZoom(options.scale, webKit?.WEBKIT_PRINT_ZOOM));
     // Where Chrome draws the sheets' feet, their numbers are placed here.
     if (!webKit) (await import("./printSheetFoot")).centerSheetNumbers(printed, options.paper);
     options.signal?.throwIfAborted();

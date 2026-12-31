@@ -106,7 +106,7 @@ func exportEndNotice(app core.App, job storedJob, language string) (productNotif
 	return productNotificationProjection{
 		PageID: noticePage,
 		Target: workspacePath(app, job.WorkspaceID, withAddressValue(path, jobEndNoticeExportParam, job.ID)),
-	}.saying(language, title, line, ""), true, nil
+	}.saying(language, title, line, moveSource{}), true, nil
 }
 
 // workspaceExportToldWhenEnded says whether a person hears of an export's
@@ -121,7 +121,7 @@ func workspaceExportToldWhenEnded(payload workspaceExportJobPayload) bool {
 // moving here says it stopped, not that it is in (workspace_move_failed_notice.go).
 func importEndNotice(app core.App, job storedJob, language string) (productNotificationProjection, bool, error) {
 	payload := workspaceImportJobPayload{}
-	if err := json.Unmarshal([]byte(job.PayloadJSON), &payload); err != nil || payload.BatchJobID != "" {
+	if err := json.Unmarshal([]byte(job.PayloadJSON), &payload); err != nil || payload.BatchJobID != "" || payload.Part > 0 {
 		return productNotificationProjection{}, false, nil
 	}
 	done := job.Status == durableJobStatusCompleted
@@ -129,7 +129,7 @@ func importEndNotice(app core.App, job storedJob, language string) (productNotif
 		return productNotificationProjection{
 			PageID: workspaceNoticePagePrefix + job.WorkspaceID,
 			Target: workspacePath(app, job.WorkspaceID, workspaceMoveSettingsPlace),
-		}.saying(language, saysMoveNotArrived, saysMoveFailedLine, ""), !done, nil
+		}.saying(language, saysMoveNotArrived, saysMoveFailedLine, moveSource{}), !done, nil
 	}
 	path, noticePage := "/settings?section=import", workspaceNoticePagePrefix+job.WorkspaceID
 	if pageID := workspaceImportPrimaryRootPageID(payload); done && pageID != "" {
@@ -150,7 +150,7 @@ func importEndNotice(app core.App, job storedJob, language string) (productNotif
 	}
 	return productNotificationProjection{
 		PageID: noticePage, Target: workspacePath(app, job.WorkspaceID, path),
-	}.saying(language, title, line, ""), true, nil
+	}.saying(language, title, line, moveSource{}), true, nil
 }
 
 // withAddressValue is an address with one more value in its query.

@@ -19,13 +19,15 @@ import (
 // that one change, and opens by those alone from then on
 // (schema_baseline.json). Raising someone is a share of the page's own
 // and needs no unlink; changing its teamspace's owners or members unlinks it
-// too (page_teamspace_roles.go). "설정 복원" links it again: the copies the
+// too (page_teamspace_roles.go). Asked for the role they have, or to detach
+// (page_share_detach.go), the page is unlinked with nobody's access changed. "설정 복원" links it again: the copies the
 // pages above cover go, its teamspace roles with them, and it opens as they
 // say. Each moves the page's sharing revision on, as the share window's other
 // changes do.
 
 const (
 	pageShareInheritanceUnlink    = "unlink"
+	pageShareInheritanceDetach    = "detach"
 	pageShareInheritanceRelink    = "relink"
 	pageShareInheritanceTeamspace = "teamspace_role"
 	// The web link a page has from a page above, changed on the page: its
@@ -91,22 +93,14 @@ func mutatePageShareInheritance(event *core.RequestEvent) error {
 		if stored.Revision != input.ExpectedRevision {
 			return errPublicMutationRevisionConflict
 		}
-		now := time.Now().UTC()
-		switch input.Action {
-		case pageShareInheritanceUnlink:
-			err = unlinkPageShareNotingEdit(ctx, txApp, user.Id, current, input, now)
-		case pageShareInheritanceTeamspace:
-			err = setPageTeamspaceRole(txApp, current, input, now)
-		case pageShareInheritanceTeamspacePerson:
-			err = setPageTeamspacePersonRole(txApp, current, input, now)
-		case pageShareInheritanceWebRole:
-			err = setInheritedWebLinkRole(txApp, current, input, now)
-		case pageShareInheritancePrivateOwner:
-			err = setPagePrivateOwnerRole(txApp, current, input, now)
-		default:
-			err = relinkPageShareInheritance(txApp, current, now)
+		if err := refuseContentEditOffDatabase(txApp, current.Page, input.Role); err != nil {
+			return err
 		}
-		if err != nil {
+		now := time.Now().UTC()
+		// Every one of these leaves its lines in the audit log (page_share_audit.go).
+		if err := auditPageSharing(txApp, current, now, func() error {
+			return changePageShareInheritance(ctx, txApp, user.Id, current, input, now)
+		}); err != nil {
 			return err
 		}
 		if row {
@@ -146,64 +140,28 @@ func mutatePageShareInheritance(event *core.RequestEvent) error {
 	return event.JSON(http.StatusOK, publicMutationStateResponse{State: withShareInvitationLinks(event, response.State)})
 }
 
-// pageShareInheritanceInputRefusal is why a change of where a page takes
-// its access from can't be made as sent, or nil.
-func pageShareInheritanceInputRefusal(input publicMutationShareInheritanceInput) error {
-	if input.ExpectedRevision < 0 {
-		return publicMutationRefused("expectedRevision is the sharing settings' revision as GET reads it, 0 or more")
-	}
+// changePageShareInheritance makes the change of a page's inherited sharing
+// that input asks for.
+func changePageShareInheritance(
+	ctx context.Context, app core.App, actorID string, authorization pageAuthorization,
+	input publicMutationShareInheritanceInput, now time.Time,
+) error {
 	switch input.Action {
-	case pageShareInheritanceRelink:
-		if input.PrincipalType != "" || input.PrincipalID != "" || input.Role != "" {
-			return publicMutationRefused("relink takes no principalType, principalId or role")
-		}
 	case pageShareInheritanceUnlink:
-		switch {
-		case input.PrincipalType == "" && input.PrincipalID == "": // whose, said (page_share_unlink_refusal.go)
-			return pageShareUnlinkNamesNoOne()
-		case !validPublicMutationPrincipal(input.PrincipalType):
-			return publicMutationRefused("principalType is user, email, group, integration or workspace, not %q", input.PrincipalType)
-		case input.PrincipalID == "" || len(input.PrincipalID) > 255:
-			return publicMutationRefused("principalId names whose inherited access changes, up to 255 bytes")
-		case input.Role != "" && !validPublicMutationRole(input.Role):
-			return publicMutationRefused("role is left out (no access) or %s", publicMutationRoles)
-		case input.HideFromSearch != nil && (input.PrincipalType != publicMutationPrincipalWorkspace || input.Role == ""):
-			return publicMutationRefused("hideFromSearch goes with everyone in the workspace and the role they keep")
-		}
-	case pageShareInheritanceWebRole:
-		switch {
-		case input.PrincipalType != "" || input.PrincipalID != "":
-			return publicMutationRefused("web_role takes no principalType or principalId")
-		case input.Role != teamspacePageRoleNone && !pageLinkRoles[input.Role]:
-			return publicMutationRefused("role is none, view, comment or edit for anyone with the link")
-		}
-	case pageShareInheritanceTeamspacePerson:
-		// A teamspace member with a role of their own (public_mutation_teamspace_invited.go).
-		switch {
-		case input.PrincipalType != publicMutationPrincipalUser && input.PrincipalType != publicMutationPrincipalGroup:
-			return publicMutationRefused("principalType is user or group, a teamspace member's, not %q", input.PrincipalType)
-		case input.PrincipalID == "" || len(input.PrincipalID) > 255:
-			return publicMutationRefused("principalId names the teamspace member whose role on the page changes, up to 255 bytes")
-		case input.Role != "" && !validPublicMutationRole(input.Role):
-			return publicMutationRefused("role is left out (no access) or %s", publicMutationRoles)
-		}
+		return unlinkPageShareNotingEdit(ctx, app, actorID, authorization, input, now)
+	case pageShareInheritanceDetach:
+		return cutPageShareInheritance(app, authorization, now)
 	case pageShareInheritanceTeamspace:
-		// A group may also have no access to the page ("사용 권한 없음"); everyone
-		// outside an open teamspace only that (page_teamspace_open_role.go).
-		switch {
-		case input.PrincipalType != "" || input.PrincipalID != pageTeamspaceGroupOwner && input.PrincipalID != pageTeamspaceGroupMember &&
-			input.PrincipalID != pageTeamspaceGroupEveryone:
-			return publicMutationRefused("teamspace_role names the teamspace's group in principalId, owner, member or everyone, with no principalType")
-		case input.PrincipalID == pageTeamspaceGroupEveryone && input.Role != teamspacePageRoleNone:
-			return publicMutationRefused("role is none for everyone: only those invited keep the page, as general access's invited only")
-		case !validPublicMutationRole(input.Role) && input.Role != teamspacePageRoleNone:
-			return publicMutationRefused("role is none or %s", publicMutationRoles)
-		}
-	case pageShareInheritancePrivateOwner: // checked against the page (page_private_owner_role.go)
+		return setPageTeamspaceRole(app, authorization, input, now)
+	case pageShareInheritanceTeamspacePerson:
+		return setPageTeamspacePersonRole(app, authorization, input, now)
+	case pageShareInheritanceWebRole:
+		return setInheritedWebLinkRole(app, authorization, input, now)
+	case pageShareInheritancePrivateOwner:
+		return setPagePrivateOwnerRole(app, authorization, input, now)
 	default:
-		return publicMutationRefused("action is unlink, relink, web_role, teamspace_role, teamspace_person or private_owner, not %q", input.Action)
+		return relinkPageShareInheritance(app, authorization, now)
 	}
-	return nil
 }
 
 type storedPageShareRole struct {
@@ -213,26 +171,29 @@ type storedPageShareRole struct {
 	Role          string `db:"role"`
 }
 
-// inheritedShareRoles is the widest role the pages above give each principal.
+// inheritedShareRoles is the widest role the pages above give each principal;
+// a share kept for a connection gives nothing (page_share_connections.go).
 func inheritedShareRoles(app core.App, workspaceID string, ancestorIDs []string) (map[sharePrincipalKey]pageAccessRole, error) {
 	roles := map[sharePrincipalKey]pageAccessRole{}
 	if len(ancestorIDs) == 0 {
 		return roles, nil
 	}
-	rows, err := loadPageShareRoles(app, workspaceID, ancestorIDs)
+	rows, err := loadPageShareRoles(app, workspaceID, ancestorIDs, roleGivenBelowSQL("[[role]]", "[[page_id]]"))
 	if err != nil {
 		return nil, err
 	}
 	for _, row := range rows {
 		key := sharePrincipalKey{row.PrincipalType, row.PrincipalID}
-		if role := pageAccessRoleFromTeamspaceRole(row.Role); role > roles[key] {
+		if role := pageAccessRoleFromTeamspaceRole(row.Role); role > roles[key] && key.Type != publicMutationPrincipalIntegration {
 			roles[key] = role
 		}
 	}
 	return roles, nil
 }
 
-func loadPageShareRoles(app core.App, workspaceID string, pageIDs []string) ([]storedPageShareRole, error) {
+// loadPageShareRoles reads the shares of some pages, each with its role as
+// an SQL expression reads it: as the page gives it, or below the page.
+func loadPageShareRoles(app core.App, workspaceID string, pageIDs []string, role string) ([]storedPageShareRole, error) {
 	params := dbx.Params{"workspaceId": workspaceID}
 	keys := make([]string, 0, len(pageIDs))
 	for index, id := range pageIDs {
@@ -242,7 +203,7 @@ func loadPageShareRoles(app core.App, workspaceID string, pageIDs []string) ([]s
 	}
 	rows := []storedPageShareRole{}
 	err := app.DB().NewQuery(`
-		SELECT [[id]],[[principal_type]],[[principal_id]],[[role]] FROM {{leafen_page_permissions}}
+		SELECT [[id]],[[principal_type]],[[principal_id]],` + role + ` AS [[role]] FROM {{leafen_page_permissions}}
 		WHERE [[workspace_id]]={:workspaceId} AND [[page_id]] IN (` + joinSQL(keys) + `)
 	`).Bind(params).All(&rows)
 	return rows, err
@@ -276,12 +237,13 @@ func unlinkPageShareInheritance(
 	if !found {
 		return publicMutationRefused("principalId has no access from the pages above to change here")
 	}
-	// Everyone in the workspace keeps their role, hidden from search or not
-	// (inheritedWorkspaceSearchChange).
-	if input.Role != "" && pageAccessRoleFromTeamspaceRole(input.Role) >= current && !inheritedWorkspaceSearchChange(input, current) {
-		return publicMutationRefused("role is less than the access they have from the pages above")
+	// The role they have keeps it, and the page is unlinked alone; everyone in
+	// the workspace may have the page hidden from their search with it, as
+	// their row's "검색 결과에서 숨기기" does.
+	if input.Role != "" && pageAccessRoleFromTeamspaceRole(input.Role) > current {
+		return publicMutationRefused("role is no more than the access they have from the pages above")
 	}
-	own, err := loadPageShareRoles(app, workspaceID, []string{pageID})
+	own, err := loadPageShareRoles(app, workspaceID, []string{pageID}, "[[role]]")
 	if err != nil {
 		return err
 	}
@@ -295,7 +257,7 @@ func unlinkPageShareInheritance(
 	if err := cutPageShareInheritance(app, authorization, now); err != nil {
 		return err
 	}
-	change := `UPDATE {{leafen_page_permissions}} SET [[role]]={:role},[[updated_at]]={:now}`
+	change := `UPDATE {{leafen_page_permissions}} SET [[role]]={:role},[[updated_at]]={:now},` + sharePageMakingKeptSQL("{:role}")
 	if input.Role == "" {
 		change = `DELETE FROM {{leafen_page_permissions}}`
 	} else if input.HideFromSearch != nil {
@@ -350,7 +312,7 @@ func cutPageShareInheritance(app core.App, authorization pageAuthorization, now 
 	if err != nil {
 		return err
 	}
-	own, err := loadPageShareRoles(app, workspaceID, []string{pageID})
+	own, err := loadPageShareRoles(app, workspaceID, []string{pageID}, "[[role]]")
 	if err != nil {
 		return err
 	}
@@ -368,7 +330,7 @@ func cutPageShareInheritance(app core.App, authorization pageAuthorization, now 
 				 [[created_by]],[[created_at]],[[updated_at]],[[invite_message]],[[notify_on_access]])
 			VALUES ({:id},{:workspaceId},{:pageId},{:principalType},{:principalId},{:role},{:actorId},{:now},{:now},'',0)
 			ON CONFLICT ([[page_id]],[[principal_type]],[[principal_id]]) DO UPDATE SET
-				[[role]]=excluded.[[role]],[[updated_at]]=excluded.[[updated_at]]
+				[[role]]=excluded.[[role]],[[updated_at]]=excluded.[[updated_at]],` + sharePageMakingKeptSQL("excluded.[[role]]") + `
 		`).Bind(dbx.Params{
 			"id": securityRandomID(), "workspaceId": workspaceID, "pageId": pageID,
 			"principalType": key.Type, "principalId": key.ID, "role": publicMutationRoleFor(role),
@@ -384,6 +346,9 @@ func cutPageShareInheritance(app core.App, authorization pageAuthorization, now 
 		return err
 	}
 	if err := copyPageNotionConnectionsAbove(app, authorization); err != nil {
+		return err
+	}
+	if err := keepTakeLinksWithSites(app); err != nil {
 		return err
 	}
 	if _, err := app.DB().NewQuery(`
@@ -438,7 +403,7 @@ func relinkPageShareInheritance(app core.App, authorization pageAuthorization, n
 	if err != nil {
 		return err
 	}
-	own, err := loadPageShareRoles(app, workspaceID, []string{pageID})
+	own, err := loadPageShareRoles(app, workspaceID, []string{pageID}, "[[role]]")
 	if err != nil {
 		return err
 	}
@@ -489,14 +454,4 @@ func setInheritedWebLinkRole(
 		"role": input.Role, "now": now.Format(time.RFC3339Nano), "workspaceId": workspaceID, "pageId": pageID,
 	}).Execute()
 	return err
-}
-
-// inheritedWorkspaceSearchChange is a change of whether everyone in the
-// workspace, keeping the role a page above gives them, finds the page in
-// search: it unlinks the page as a lowered role does — the inherited
-// "<workspace>의 모든 사용자" role menu offers "검색 결과에서 숨기기" over a
-// note that changing the role sets aside the access the page above gives.
-func inheritedWorkspaceSearchChange(input publicMutationShareInheritanceInput, current pageAccessRole) bool {
-	return input.HideFromSearch != nil && input.PrincipalType == publicMutationPrincipalWorkspace &&
-		pageAccessRoleFromTeamspaceRole(input.Role) == current
 }

@@ -89,8 +89,9 @@ export function dropSignupInvitationFromAddress() {
 // Why an invitation lets no one in, as the server says it beside the
 // invitation's code (invitation_ended.go), each kind in its own words: a
 // guest invite link used by its one person, past its end, turned off, not
-// found, or with no page left to share; an invitation by name used,
-// withdrawn, past its seven days or not found; a workspace's or teamspace's
+// found, with no page left to share, or made before the account was taken
+// out; an invitation by name used, withdrawn, past its seven days, not found
+// or made before that; a workspace's or teamspace's
 // invite link turned off or not found (made anew, say); its workspace
 // deleted, or the server no longer letting workspaces add members; a
 // service's invite link past its time. An email invitation says every way it
@@ -98,6 +99,7 @@ export function dropSignupInvitationFromAddress() {
 const INVITATION_ENDED: Record<string, string> = {
   guestLinkUsed: "authGate:guestLinkUsed", guestLinkExpired: "authGate:guestLinkExpired", guestLinkOff: "authGate:guestLinkOff",
   guestLinkUnknown: "authGate:guestLinkUnknown", guestLinkNoPages: "authGate:guestLinkNoPages",
+  guestLinkTakenOut: "authGate:guestLinkTakenOut", nameInvitationTakenOut: "authGate:nameInvitationTakenOut",
   nameInvitationUsed: "authGate:nameInvitationUsed", nameInvitationWithdrawn: "authGate:nameInvitationWithdrawn",
   nameInvitationExpired: "authGate:nameInvitationExpired", nameInvitationUnknown: "authGate:nameInvitationUnknown",
   inviteLinkOff: "authGate:inviteLinkOff", inviteLinkUnknown: "authGate:inviteLinkUnknown", inviteLinkExpired: "authGate:inviteLinkExpired",
@@ -105,9 +107,21 @@ const INVITATION_ENDED: Record<string, string> = {
   invitationWorkspaceDeleted: "authGate:invitationWorkspaceDeleted", invitationMemberAddsStopped: "authGate:invitationMemberAddsStopped",
 };
 
-/** Why an invitation can't be used: the cause the server named, else every way an email invitation ends. */
+// A guest invite link or an invitation by name that let its person in opens
+// still where they are signed in (the server's pageGuestLinkTakenBefore and
+// nameInvitationJoinedBy); at sign-in it says how they come back, before
+// asking for a new one, which is for who never came in by it (2026-12-28: a
+// guest on a new device went to ask for one).
+const ENDED_SIGNED_OUT: Record<string, string> = {
+  guestLinkUsed: "authGate:guestLinkUsedSignedOut", guestLinkExpired: "authGate:guestLinkExpiredSignedOut",
+  nameInvitationUsed: "authGate:nameInvitationUsedSignedOut",
+};
+
+/** Why an invitation can't be used, said at sign-in: the cause the server named, else every way an email invitation ends. */
 export function invitationInvalidText(caught: unknown, t: TFunction): string {
-  return invitationEndedText(caught, t) || t("authGate:signupInvitationInvalid");
+  const cause = errorField(caught, "causeKey");
+  const signedOut = typeof cause === "string" ? ENDED_SIGNED_OUT[cause] : undefined;
+  return (signedOut ? t(signedOut) : invitationEndedText(caught, t)) || t("authGate:signupInvitationInvalid");
 }
 
 /** The cause the server named for an invitation that ended, "" where it named none. */
@@ -133,6 +147,22 @@ export function guestLinkHeldText(caught: unknown, t: TFunction): string {
   if (!isPageBusyRefusal(caught)) return "";
   const cause = errorField(caught, "causeKey");
   return t(`authGate:guestLinkPageHeld.${typeof cause === "string" && GUEST_LINK_PAGE_HELD.has(cause) ? cause : "other"}`);
+}
+
+/**
+ * The page a guest invite link no longer lets this account into, as another
+ * took the account's access away after the link was made (the server's
+ * workspace_taken_out.go): access to it is asked for in the link's place; ""
+ * for any other failure.
+ */
+export function guestLinkTakenOutPage(caught: unknown): string {
+  const page = errorField(caught, "targetId");
+  return errorField(caught, "causeKey") === "guestLinkTakenOut" && typeof page === "string" ? page : "";
+}
+
+/** That an invitation by name was made before its account was taken out of the workspace; "" for any other failure. */
+export function nameInvitationTakenOutText(caught: unknown, t: TFunction): string {
+  return errorField(caught, "causeKey") === "nameInvitationTakenOut" ? t("authGate:nameInvitationTakenOut") : "";
 }
 
 /**

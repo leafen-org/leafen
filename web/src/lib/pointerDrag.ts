@@ -22,8 +22,13 @@ type Source = Payload["source"];
 const sources = new Map<Element, SourceArgs>();
 const targets = new Map<Element, TargetArgs>();
 const monitors = new Set<MonitorArgs>();
-// What a source's drag carries with the pointer when not a copy of the element itself.
-const carriers = new WeakMap<SourceArgs, () => HTMLElement | readonly HTMLElement[] | null>();
+type More = {
+  /** What its drag carries with the pointer when not a copy of the element itself. */
+  carry?(): HTMLElement | readonly HTMLElement[] | null;
+  /** Hears its drag put back (Escape) or lost, before its onDrop, which hears a drop on no target as well. */
+  putBack?(): void;
+};
+const more = new WeakMap<SourceArgs, More>();
 let following = false;
 
 /**
@@ -37,10 +42,11 @@ let following = false;
  * hear the same events with the same payloads (no drag preview: a copy of the
  * element goes with the pointer, see-through, dragReorderLine's carriedCopy;
  * `carry` makes another, or several — a board's chosen cards — placed where
- * they start, which the drag moves and takes away as it ends).
+ * they start, which the drag moves and takes away as it ends; `putBack` hears
+ * one put back).
  */
-export function draggableByPointer(args: SourceArgs, { carry }: { carry?: () => HTMLElement | readonly HTMLElement[] | null } = {}) {
-  if (carry) carriers.set(args, carry);
+export function draggableByPointer(args: SourceArgs, extra: More = {}) {
+  more.set(args, extra);
   sources.set(args.element, args);
   if (sources.size === 1) window.addEventListener("pointerdown", pressed, true);
   return combine(draggable(args), () => {
@@ -147,7 +153,7 @@ function follow(args: SourceArgs, press: PointerEvent, start: Input, giveFocusBa
     source.data = args.getInitialData?.({ input: start, element: args.element, dragHandle: source.dragHandle }) ?? {};
     started = true;
     giveFocusBack();
-    const carry = carriers.get(args);
+    const carry = more.get(args)?.carry;
     const carried = carry ? carry() : carriedCopy(args.element);
     copies = !carried ? [] : carried instanceof HTMLElement ? [carried] : carried;
     initial = current = targetsAt(source, start);
@@ -167,7 +173,7 @@ function follow(args: SourceArgs, press: PointerEvent, start: Input, giveFocusBa
     if (!started) return;
     for (const copy of copies) copy.remove();
     // Put back (Escape) or lost, it leaves every target and lands on none.
-    if (!dropped) retarget([]);
+    if (!dropped) { retarget([]); more.get(args)?.putBack?.(); }
     const payload = base();
     if (dropped) for (const record of current) targets.get(record.element)?.onDrop?.({ ...payload, self: record });
     args.onDrop?.(payload);

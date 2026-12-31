@@ -387,6 +387,9 @@
   padding-bottom: 17px;
   border-top: 1px solid var(--title-discussion-divider);
 }
+/* A visitor's body starts 28 under the line, no comments over it, and one that holds nothing has no line. */
+.rowPeek:not([data-phone="true"]) .rowPeekEditor[data-shown-body="holds"]::before { padding-bottom: 28px; }
+.rowPeekEditor[data-shown-body="empty"]::before { display: none; }
 .rowPeek:not([data-phone="true"]) [data-head-room="start"] + .rowPeekEditor[data-row-page-body],
 .rowPeek:not([data-phone="true"]) [data-row-layout-module="properties"] + [data-row-layout-module="content"] > .rowPeekEditor[data-row-page-body] {
   margin-top: -6px;

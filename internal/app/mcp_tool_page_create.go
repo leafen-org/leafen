@@ -77,10 +77,11 @@ func mcpCreatedUntitledLeftOut(properties map[string]any) map[string]any {
 }
 
 // mcpCreatedRowProperties are a new row's properties as its tool answers:
-// those given, its dates as kept (mcpCreatedDatesKept), and its title,
+// those given, its dates as kept (mcpCreatedDatesKept) and the one person of
+// a property limited to one (mcpCreatedPeopleKept), and its title,
 // "" when none was, as Notion's answers a row (seen 2026-11-14: {"메모":"…","이름":""}).
 func mcpCreatedRowProperties(app core.App, authority mcpAuthority, dataSourceID, pageID string, given map[string]any) map[string]any {
-	properties := mcpCreatedDatesKept(app, authority, pageID, mcpCreatedPageProperties(given))
+	properties := mcpCreatedPeopleKept(app, dataSourceID, mcpCreatedDatesKept(app, authority, pageID, mcpCreatedPageProperties(given)))
 	var name string
 	// dropped read: the tool's answer only; unread, the properties are answered as given
 	if app.DB().NewQuery(`SELECT [[name]] FROM {{leafen_database_properties}} WHERE [[data_source_id]] = {:sourceId} AND [[type]] = 'title' LIMIT 1`).
@@ -99,7 +100,7 @@ type notionMCPCreatePagesOutput struct {
 	Pages []notionMCPCreatedPage `json:"pages"`
 	// Warnings are what reading each page's Markdown changed or kept as
 	// text, by the page's index (mcpMarkdownWarning).
-	Warnings []mcpMarkdownWarning `json:"warnings,omitempty" jsonschema:"What reading a page's content changed or kept as text (markdown_parser_warning, its category the kind), by the page's index in pages; and the people it newly mentioned who can't open the page, so get no notice (mention_not_notified)"`
+	Warnings []mcpMarkdownWarning `json:"warnings,omitempty" jsonschema:"What reading a page's content changed or kept as text (markdown_parser_warning, its category the kind), by the page's index in pages; and the people it newly mentioned who can't open the page, so get no notice (mention_not_notified); and the template's values its properties don't take, which the page is without (template_value_left_out)"`
 }
 
 // said adds the warnings reading the Markdown of the page at index gave.
@@ -241,6 +242,10 @@ func createMCPPagesIn(
 	presentations := make([]*notionPagePresentationRequest, len(input.Pages))
 	said, moves := make([][]mcpMarkdownWarning, len(input.Pages)), make([]mcpCreatePageMoves, len(input.Pages))
 	totalContentRunes := 0
+	// By the call's connection, which is asked once about all that the pages send outside (gatherOutside).
+	called := connectionNamedApp{App: app, connection: pageHistoryConnectionName(app, ctx)}
+	asksOutside, checked := gatherOutside(ctx)
+	defer checked()
 	for index, definition := range input.Pages {
 		if strings.TrimSpace(definition.TemplateID) != "" {
 			return nil, notionMCPCreatePagesOutput{}, fmt.Errorf(
@@ -270,7 +275,7 @@ func createMCPPagesIn(
 		if totalContentRunes > mcpCreatePagesMaximumContentRunes {
 			return nil, notionMCPCreatePagesOutput{}, mcpInvalid("the pages' content together is at most %d characters: make them in more calls", mcpCreatePagesMaximumContentRunes)
 		}
-		if title, err = title.prepared(app, authority, parent); err != nil {
+		if title, err = title.prepared(app, authority, parent, ""); err != nil {
 			return nil, notionMCPCreatePagesOutput{}, mcpCreatePagesItemRefusal(mcpGraphReason(errMCPToolInvalid, err), len(input.Pages), index)
 		}
 		// The Markdown is the page's first body; the request is still told
@@ -289,6 +294,9 @@ func createMCPPagesIn(
 		}
 		if set {
 			presentations[index] = &presentation
+			if err := refuseNewPageGoingOutside(called, presentation, nil); err != nil {
+				return nil, notionMCPCreatePagesOutput{}, mcpCreatePagesItemRefusal(mcpReasoned(err), len(input.Pages), index)
+			}
 		}
 		if strings.TrimSpace(definition.Content) == "" {
 			continue
@@ -331,7 +339,7 @@ func createMCPPagesIn(
 		}
 		if notionMarkdownMakesObjects(plan) {
 			written[index] = true
-			if err := checkMCPCreatedBody(app, authority, parent.Workspace, definition, moves[index]); err != nil {
+			if err := checkMCPCreatedBody(called, authority, parent.Workspace, definition, moves[index]); err != nil {
 				return nil, notionMCPCreatePagesOutput{}, mcpCreatePagesItemRefusal(err, len(input.Pages), index)
 			}
 			continue
@@ -343,7 +351,10 @@ func createMCPPagesIn(
 		files := notionMarkdownFiles{WorkspaceID: parent.Workspace.WorkspaceID, Upload: mcpMarkdownUploads(authority)}
 		err = files.place(app, plan.Operations)
 		if err == nil {
-			err = checkGivenPageBodyFiles(app, fileGiver{PrincipalID: authority.PrincipalID, WorkspaceID: files.WorkspaceID}, plan.Operations)
+			err = checkGivenPageBodyFiles(called, fileGiver{PrincipalID: authority.PrincipalID, WorkspaceID: files.WorkspaceID}, plan.Operations)
+			if err == nil {
+				err = refuseGraphGoingOutside(called, files.WorkspaceID, "", graphMutationInput{TextUpdates: plan.TextUpdates})
+			}
 		}
 		if err != nil {
 			requestError := &graphRequestError{}
@@ -372,6 +383,9 @@ func createMCPPagesIn(
 			return nil, notionMCPCreatePagesOutput{}, mcpInvalid("the page's content didn't make blocks: simplify it, or write it with notion-update-page after")
 		}
 	}
+	if err := asksOutside(called); err != nil {
+		return nil, notionMCPCreatePagesOutput{}, mcpReasoned(err)
+	}
 	output := notionMCPCreatePagesOutput{}
 	for index := range said {
 		output.said(index, said[index])
@@ -381,6 +395,10 @@ func createMCPPagesIn(
 		admissions: admissions, bodies: bodies, presentations: presentations, seed: seed, keyed: keyed,
 	}.make(ctx, app)
 	if err != nil {
+		// Moved to another server, whatever the page's making says of its parent.
+		if moved := mcpWorkspaceMoved(app, authority.PrincipalID, parent.Workspace.WorkspaceID); moved != nil {
+			return nil, notionMCPCreatePagesOutput{}, moved
+		}
 		failure := &mcpPageCreationFailure{}
 		if errors.As(err, &failure) {
 			return nil, notionMCPCreatePagesOutput{}, mcpPageCreationError(nil, failure.status)

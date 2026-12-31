@@ -76,11 +76,15 @@ type workspaceMoveInSlot struct {
 	// Whether the old server still waits for it, and has heard it is in
 	// (workspace_move_awaited.go).
 	askedAt, heldSince atomic.Int64
+	// comesAt is when the old server last said the workspace comes once what
+	// goes on in it is done, and openUntil how long the code is open for it
+	// (workspace_move_in_heard.go).
+	comesAt, openUntil atomic.Int64
 	toldDone           atomic.Bool
 	// from is where the old server is, and what it has said it knows
 	// (workspace_move_in_heard.go).
-	from        string
-	heard, kept atomic.Bool
+	from               string
+	heard, kept, short atomic.Bool
 }
 
 func workspaceMoveInOf(app core.App, jobs *durableJobRunner) *workspaceMoveIn {
@@ -91,6 +95,7 @@ func workspaceMoveInOf(app core.App, jobs *durableJobRunner) *workspaceMoveIn {
 
 func registerWorkspaceMoveRoutes(event *core.ServeEvent, jobs *durableJobRunner) {
 	in := workspaceMoveInOf(event.App, jobs)
+	takeImportFiles(event.App)
 	in.restore()
 	event.Router.GET(apiRoot+"/workspaces/{workspaceId}/move-in", in.read)
 	event.Router.POST(apiRoot+"/workspaces/{workspaceId}/move-in", in.open)
@@ -110,13 +115,14 @@ func registerWorkspaceMoveRoutes(event *core.ServeEvent, jobs *durableJobRunner)
 	event.Router.GET(apiRoot+"/workspaces/{workspaceId}/move-out", out.read)
 	event.Router.POST(apiRoot+"/workspaces/{workspaceId}/move-out/check", out.check).Bind(requestBodyLimit(64 << 10))
 	event.Router.POST(apiRoot+"/workspaces/{workspaceId}/move-out", out.start).Bind(requestBodyLimit(4 << 20))
+	event.Router.DELETE(apiRoot+"/workspaces/{workspaceId}/move-out", out.cancel)
 	event.Router.POST(apiRoot+"/workspaces/{workspaceId}/move-out/where", out.where).Bind(requestBodyLimit(4 << 10))
 }
 
 // current is a workspace's open move, closing one that ran out unused.
 func (in *workspaceMoveIn) current(workspaceID string) *workspaceMoveInSlot {
 	slot := in.slots[workspaceID]
-	if slot != nil && slot.state != workspaceMoveInImporting && time.Now().UnixMilli() > slot.code.Expires {
+	if slot != nil && slot.state != workspaceMoveInImporting && time.Now().UnixMilli() > slot.expires() {
 		in.drop(slot)
 		return nil
 	}
@@ -137,6 +143,7 @@ func (in *workspaceMoveIn) drop(slot *workspaceMoveInSlot) {
 	_ = forgetWorkspaceMoveInSlot(in.app, slot.workspaceID)
 	forgetMoveCode(in.app, workspaceMoveCodeKept+slot.workspaceID)
 	delete(in.slots, slot.workspaceID)
+	noteWorkspaceLookChangedAfterCommit(in.app)
 }
 
 // owned is the workspace a request names, when its owner asks.
@@ -212,6 +219,7 @@ func (in *workspaceMoveIn) open(event *core.RequestEvent) error {
 	if err := keepMoveCode(event.App, workspaceMoveCodeKept+slot.workspaceID, slot.encoded, slot.ownerID); err != nil {
 		event.App.Logger().Warn("workspace move: the code couldn't be kept through a start", "workspaceId", slot.workspaceID, "error", err)
 	}
+	noteWorkspaceLookChangedAfterCommit(event.App)
 	return event.JSON(http.StatusOK, in.project(event.App, authorization.PrincipalID, authorization.WorkspaceID, slot))
 }
 
@@ -240,6 +248,9 @@ type workspaceMoveAccount struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
 	Email string `json:"email"`
+	// Maker is the one who made the code: a mover not matched has their own
+	// private pages there, as they come in as that account's.
+	Maker bool `db:"-" json:"maker,omitzero"`
 }
 
 // accounts tells the old server this server's version and the people of the
@@ -263,6 +274,9 @@ func (in *workspaceMoveIn) accounts(event *core.RequestEvent) error {
 		accounts = accounts[:workspaceMoveAccountsWindow]
 		next = accounts[len(accounts)-1].ID
 	}
+	for index := range accounts {
+		accounts[index].Maker = accounts[index].ID == slot.ownerID
+	}
 	schema, err := dataSchemaVersion(event.App)
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeWorkspaceMoveFailed, "Couldn't read this server's version.", err)
@@ -285,7 +299,7 @@ func (in *workspaceMoveIn) bundle(event *core.RequestEvent) error {
 	if slot == nil {
 		return workspaceMoveRefused(event)
 	}
-	upload, err := stageWorkspaceImportArchiveUpload(event.App.DataDir(), "workspace-move-"+slot.code.ID, workspaceMoveInBody(event))
+	upload, err := stageWorkspaceImportArchiveUpload(event.App.DataDir(), workspaceMoveFilePrefix+slot.code.ID, workspaceMoveInBody(event))
 	in.mu.Lock()
 	defer in.mu.Unlock()
 	if err != nil || upload.Bytes > workspaceMoveBundleBytes {
@@ -309,7 +323,7 @@ func (in *workspaceMoveIn) history(event *core.RequestEvent) error {
 	}
 	in.mu.Unlock()
 	directory := filepath.Join(event.App.DataDir(), workspaceImportDirectory)
-	key := "workspace-move-" + slot.code.ID + ".history.ndjson"
+	key := workspaceMoveFilePrefix + slot.code.ID + ".history.ndjson"
 	sum, size, err := stageWorkspaceImportArchiveBytes(directory, key, workspaceMoveInBody(event))
 	if err != nil || size > workspaceMoveBundleBytes {
 		if err == nil {
@@ -409,7 +423,7 @@ func (in *workspaceMoveIn) finish(event *core.RequestEvent) error {
 		return fail(http.StatusBadRequest, "Couldn't read who could open what in the workspace.", err)
 	}
 	jobID, _, err := in.jobs.startWorkspaceArchiveImportWithPeople(event.App, slot.ownerID, slot.workspaceID,
-		"workspace-move:"+slot.code.ID, "workspace-move-"+slot.code.ID, upload, dlpScanner, false, true, input.People, true, history,
+		"workspace-move:"+slot.code.ID, workspaceMoveFilePrefix+slot.code.ID, upload, dlpScanner, false, true, input.People, true, history,
 		access)
 	if err != nil {
 		return fail(http.StatusConflict, "Couldn't start bringing the workspace in.", err)

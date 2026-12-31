@@ -23,6 +23,14 @@ type workspaceImportStagedWikiSource struct {
 	VerificationPropertyID string `json:"verificationPropertyId"`
 }
 
+// workspaceImportWikiUnnamed stands on an imported data source for the
+// Verification of a wiki whose archive names neither of its properties: one
+// moved from Notion by a version that left its wiki without them, whose whole
+// file was refused. Its Owner stays empty, or each page that came in would be
+// given its importer as the value of a property there isn't
+// (prepareWikiRowValues).
+const workspaceImportWikiUnnamed = "unnamed"
+
 // workspaceImportArchiveWikiSource reads the wiki an archived data source
 // was, if any.
 func workspaceImportArchiveWikiSource(
@@ -31,6 +39,9 @@ func workspaceImportArchiveWikiSource(
 ) (*workspaceImportStagedWikiSource, error) {
 	if !value.Wiki {
 		return nil, nil
+	}
+	if value.WikiOwnerPropertyID == "" || value.WikiVerificationPropertyID == "" {
+		return &workspaceImportStagedWikiSource{VerificationPropertyID: workspaceImportWikiUnnamed}, nil
 	}
 	owner, err := workspaceImportArchiveReference(db, value.WikiOwnerPropertyID, workspaceExportItemProperty)
 	if err != nil {
@@ -69,12 +80,14 @@ func workspaceImportWikiPropertySQL(column, kind string) string {
 // wiki's properties on a wiki's again, with its page the wiki, its pages
 // where their rows' sub-item parents put them (wiki_subpage_pair.go); a
 // source whose properties or database did not come back whole stays an
-// ordinary database.
+// ordinary database. One the archive names no properties of names those it
+// would (database_verification_naming.go), or is the wiki without them it was.
 func publishWorkspaceArchiveWikis(txApp core.App, jobID string, authorization workspaceAuthorization, now time.Time) error {
 	sources := []struct {
 		ID           string `db:"id"`
 		PageID       string `db:"page_id"`
 		Verification string `db:"wiki_verification_property_id"`
+		Paired       bool   `db:"paired"`
 		Whole        bool   `db:"whole"`
 	}{}
 	// The sources are found by the job's pages; the owner is read after (+),
@@ -82,8 +95,8 @@ func publishWorkspaceArchiveWikis(txApp core.App, jobID string, authorization wo
 	if err := txApp.DB().NewQuery(`
 		SELECT [[source]].[[id]], [[source]].[[page_id]], [[source]].[[wiki_verification_property_id]],
 			(` + workspaceImportWikiPropertySQL("wiki_owner_property_id", graphValueTypePerson) + `
-				AND ` + workspaceImportWikiPropertySQL("wiki_verification_property_id", graphValueTypeVerification) + `
-				AND [[page]].[[data_source_id]] = '' AND EXISTS (
+				AND ` + workspaceImportWikiPropertySQL("wiki_verification_property_id", graphValueTypeVerification) + `) AS [[paired]],
+			([[page]].[[data_source_id]] = '' AND EXISTS (
 					SELECT 1 FROM {{leafen_blocks}} AS [[block]]
 					WHERE [[block]].[[owner]] = [[source]].[[owner]] AND [[block]].[[page_id]] = [[source]].[[page_id]]
 						AND [[block]].[[type]] = {:blockType} AND json_valid([[block]].[[content]])
@@ -101,7 +114,15 @@ func publishWorkspaceArchiveWikis(txApp core.App, jobID string, authorization wo
 		return err
 	}
 	for _, source := range sources {
-		if !source.Whole {
+		unnamed := source.Verification == workspaceImportWikiUnnamed
+		if unnamed {
+			var err error
+			if source.Verification, err = nameWorkspaceArchiveWikiPair(txApp, source.ID); err != nil {
+				return err
+			}
+			source.Paired = source.Verification != ""
+		}
+		if !source.Whole || !source.Paired && !unnamed {
 			if _, err := txApp.DB().NewQuery(`
 				UPDATE {{leafen_data_sources}} SET [[wiki_owner_property_id]] = '', [[wiki_verification_property_id]] = ''
 				WHERE [[id]] = {:id}
@@ -121,6 +142,9 @@ func publishWorkspaceArchiveWikis(txApp core.App, jobID string, authorization wo
 		`).Bind(dbx.Params{"id": source.PageID}).Execute(); err != nil {
 			return err
 		}
+		if !source.Paired {
+			continue
+		}
 		if err := publishWorkspaceArchiveWikiVerification(
 			txApp, authorization.OwnerID, source.PageID, source.Verification, now,
 		); err != nil {
@@ -128,6 +152,22 @@ func publishWorkspaceArchiveWikis(txApp core.App, jobID string, authorization wo
 		}
 	}
 	return nil
+}
+
+// nameWorkspaceArchiveWikiPair has the data source of a wiki whose archive
+// names none of its properties name those it would, and gives its
+// Verification, "" when it can't tell its Owner.
+func nameWorkspaceArchiveWikiPair(txApp core.App, sourceID string) (string, error) {
+	link := verificationSourceLink{source: sourceID}
+	if err := link.name(txApp); err != nil {
+		return "", err
+	}
+	found, err := unnamedVerifications(txApp, `[[source]].[[id]] = {:id}`, dbx.Params{"id": sourceID})
+	if err != nil || len(found) == 0 || found[0].Owner == "" {
+		return "", err
+	}
+	link = verificationSourceLink{source: sourceID, verification: found[0].Verification, owner: found[0].Owner}
+	return link.verification, link.name(txApp)
 }
 
 // publishWorkspaceArchiveWikiVerification gives each page of an imported
@@ -147,6 +187,9 @@ func publishWorkspaceArchiveWikiVerification(
 			FROM {{leafen_database_row_values}}
 			WHERE [[owner]] = {:ownerId} AND [[page_id]] = {:pageId} AND [[property_id]] = {:propertyId})`
 	params := dbx.Params{"ownerId": ownerID, "pageId": pageID, "propertyId": propertyID, "now": now.UnixMilli()}
+	if err := settleEarlierVerifications(txApp, ownerID, pageID, propertyID, "", ""); err != nil {
+		return err
+	}
 	if _, err := txApp.DB().NewQuery(`
 		UPDATE {{leafen_pages}} AS [[page]]
 		SET [[wiki_verification_generation]] = [[page]].[[wiki_verification_generation]] + 1,
@@ -154,7 +197,8 @@ func publishWorkspaceArchiveWikiVerification(
 			[[verified_by]] = CASE WHEN [[verification]].[[verified]] THEN [[verification]].[[verified_by]] ELSE '' END,
 			[[verification_expires_at]] = CASE WHEN [[verification]].[[verified]] THEN [[verification]].[[end]] ELSE '' END
 		FROM (` + values + `) AS [[verification]]
-		WHERE [[page]].[[id]] = [[verification]].[[row_id]]
+		WHERE [[page]].[[id]] = [[verification]].[[row_id]] AND ([[verification]].[[verified]] OR [[page]].[[verified_at]] != ''
+			OR [[page]].[[verified_by]] != '' OR [[page]].[[verification_expires_at]] != '')
 	`).Bind(params).Execute(); err != nil {
 		return err
 	}

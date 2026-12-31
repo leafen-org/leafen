@@ -34,7 +34,8 @@ func commentPlaceOf(app core.App, pageID string) (commentPlace, error) {
 	place := commentPlace{}
 	err := app.DB().NewQuery(`
 		SELECT [[page]].[[id]], [[page]].[[workspace]], [[page]].[[title]],
-			COALESCE([[row_page]].[[container_page_id]], [[template]].[[page_id]], [[source]].[[page_id]], '') AS [[page_id]]
+			COALESCE(` + databaseReadPageSQL("[[row_page]].[[data_source_id]]", "[[row_page]].[[container_page_id]]") + `,
+				` + databaseReadPageSQL("[[template]].[[data_source_id]]", "[[template]].[[page_id]]") + `, ` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + `, '') AS [[page_id]]
 		FROM {{leafen_pages}} AS [[page]]
 		LEFT JOIN {{leafen_database_row_pages}} AS [[row_page]] ON [[row_page]].[[row_id]] = [[page]].[[id]] AND [[page]].[[data_source_id]] != ''
 		LEFT JOIN {{leafen_database_templates}} AS [[template]] ON [[template]].[[id]] = [[page]].[[id]] AND [[page]].[[data_source_id]] != ''

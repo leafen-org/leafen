@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAttemptNotice } from "@/lib/useNoticeFor";
-import { confirmAction } from "@/components/ConfirmActionDialog";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api";
 import {
@@ -10,20 +9,26 @@ import {
   type AdministratorServerMoveOut as MoveOut,
   type AdministratorServerMoveServiceCount as ServiceCount,
 } from "../../administratorWire.generated";
+import { enterpriseLegalHoldErrorCodes } from "../../enterpriseLegalHoldWire.generated";
 import { LeafenApiError } from "../../apiTransport";
 import { followAcrossTabs, tellTabs } from "../../lib/followAcrossTabs";
 import { countText } from "../../lib/i18n";
 import { displayDateTime } from "@/lib/displayDate";
 import { productErrorMessage } from "../../lib/productErrorPresentation";
 import { openMovedServer } from "../../lib/profileSwitch";
+import { asSaved } from "../settings/settingsUnsaved";
 import type { Session } from "../../types";
 import styles from "./AdministratorSettingsPage.module.css";
 import dataStyles from "./AdministratorDataManagement.module.css";
 import { useCopyNotice } from "@/lib/copyNotice";
 import { ReadFailed } from "../ReadFailed";
+import { WorkspaceMoveWaits } from "../settings/WorkspaceMoveWaits";
 import { useServiceDataName } from "./ServiceDataRestore";
 import { joinSentences, together } from "@/lib/sentenceGap";
 import { serverComputerContext } from "@/lib/serverComputer";
+import { sureToKeepApart } from "./keepApart";
+import { SettingField } from "./AdministratorSettingRows";
+import { confirmServerChange } from "./ServerChangeWindow";
 
 // While a move runs, its state is read again this often.
 const STATUS_MS = 2000;
@@ -34,7 +39,7 @@ type Translate = (key: string, options?: Record<string, unknown>) => string;
 /**
  * Moving the whole server to another: on the new server, a code for an
  * hour; on this one, the code and
- * a confirmation, then this server stops taking changes and its data —
+ * a confirmation, then this server finishes the work going on in it, stops taking changes, and its data —
  * people, pages, history, files, settings and the remote address — goes to
  * the new server, which starts again with it and shows what it counted
  * against what this one counted. Leafen copies; the person's outside agent
@@ -71,7 +76,7 @@ export function ServerMoveSetting({ session }: {
     return () => { mounted.current = false; controller.abort(); };
   }, [load]);
 
-  const moving = moveOut?.state === "copying" || moveOut?.state === "finishing";
+  const moving = moveOut?.state === "waiting" || moveOut?.state === "copying" || moveOut?.state === "finishing";
   const receiving = moveIn?.state === "waiting" || moveIn?.state === "receiving" || moveIn?.state === "restoring";
   // A move under way is followed until it settles; the new server goes away
   // while it starts again. One of the person's tabs in sight asks for all of
@@ -114,9 +119,13 @@ export function ServerMoveSetting({ session }: {
   // one step does; focus goes back to "이 서버 옮기기".
   async function startMove() {
     const code = pasted.trim();
-    if (!await confirmAction({ message: t("serverMove.confirmQuestion"), detail: t("serverMove.warning"),
-      confirmLabel: t("serverMove.confirm"), danger: true })) return;
+    if (!await confirmServerChange({ title: t("serverMove.confirmQuestion"), body: t("serverMove.warning"),
+      confirmLabel: t("serverMove.confirm") })) return;
     await act(() => api.startServerMoveOut(session, code), (value) => { setMoveOut(value); setPasted(""); });
+  }
+
+  async function keepApart() {
+    if (await sureToKeepApart(t)) await act(() => api.keepServerApart(session), () => load());
   }
 
   if (!moveIn || !moveOut) return readFailed ? (
@@ -125,7 +134,9 @@ export function ServerMoveSetting({ session }: {
       <ReadFailed message={t("serverMove.readFailed")} onRetry={() => { setReadFailed(false); load(); }} />
     </section>
   ) : null;
-  const errorLine = error ? <div id="server-move-error" className={dataStyles.live} data-error="true" role="alert">{error}</div> : null;
+  // What is wrong with the code pasted is said under its field.
+  const codeError = error === t("serverMove.codeInvalid") || error === t("serverMove.sameServer") ? error : "";
+  const errorLine = error && !codeError ? <div className={dataStyles.live} data-error="true" role="alert">{error}</div> : null;
   const movedAway = moveOut.state === "moved" || (moveOut.state === "none" && Boolean(moveOut.to));
 
   return (
@@ -160,7 +171,7 @@ export function ServerMoveSetting({ session }: {
             </button>
             {replicating !== false ? null : (
               <button type="button" className={styles.secondaryButton} disabled={busy} data-server-move-apart
-                onClick={() => void act(() => api.keepServerApart(session), () => load())}>
+                onClick={() => void keepApart()}>
                 {t("replication.keepApart")}
               </button>
             )}
@@ -171,21 +182,27 @@ export function ServerMoveSetting({ session }: {
         <div className={styles.emailProviderBlock} data-server-move-out={moveOut.state}>
           <div className={styles.organizationSubhead}><span>{t("serverMove.outTitle")}</span></div>
           <p className={styles.emailProviderMeta} role="status">
-            {t(moveOut.state === "copying" ? "serverMove.copying" : "serverMove.finishing", { address: moveOut.to })}
+            {t(moveOut.state === "waiting" ? "serverMove.waiting" : moveOut.state === "copying" ? "serverMove.copying" : "serverMove.finishing", { address: moveOut.to })}
           </p>
-          <CountTable expected={moveOut.counts} t={t} session={session} />
+          {moveOut.state === "waiting" ? <>
+            <div className={styles.emailProviderMeta}><WorkspaceMoveWaits waits={moveOut.waits} /></div>
+            <div className={dataStyles.actions}>
+              <button type="button" className={styles.secondaryButton} disabled={busy} data-server-move-cancel
+                onClick={() => void act(() => api.cancelServerMoveOut(session), setMoveOut)}>
+                {t("serverMove.cancel")}
+              </button>
+            </div>
+          </> : <CountTable expected={moveOut.counts} t={t} session={session} />}
         </div>
       ) : !receiving && moveIn.state !== "moved" ? (
         <div className={styles.emailProviderBlock} data-server-move-out={moveOut.state}>
           <div className={styles.organizationSubhead}><span>{t("serverMove.outTitle")}</span></div>
-          {moveOut.state === "failed" ? <MoveFailed counts={moveOut.counts} t={t} session={session} /> : null}
+          {moveOut.state === "failed" ? <MoveFailed move={moveOut} t={t} session={session} /> : null}
           <div className={styles.tunnelFields}>
-            <label>
-              <span>{t("serverMove.codeLabel")}</span>
+            <SettingField title={t("serverMove.codeLabel")} error={codeError}>
               <textarea rows={3} value={pasted} disabled={busy} placeholder="leafen-move-1:…" data-server-move-code
-                onChange={(event) => setPasted(event.target.value)}
-                {...(error === t("serverMove.codeInvalid") ? { "aria-invalid": true as const, "aria-describedby": "server-move-error" } : {})} />
-            </label>
+                onChange={(event) => setPasted(event.target.value)} />
+            </SettingField>
             <div className={dataStyles.actions}>
               <button type="button" className={styles.secondaryButton} disabled={busy || !pasted.trim()} data-server-move-start
                 onClick={() => void startMove()}>
@@ -202,10 +219,9 @@ export function ServerMoveSetting({ session }: {
           <div className={styles.organizationSubhead}><span>{t("serverMove.inTitle")}</span></div>
           {moveIn.state === "waiting" ? (
             <div className={styles.tunnelFields} data-server-move-in-code>
-              <label>
-                <span>{t("serverMove.inCodeLabel")}</span>
-                <textarea readOnly rows={3} value={moveIn.code} onFocus={(event) => event.currentTarget.select()} />
-              </label>
+              <SettingField title={t("serverMove.inCodeLabel")}>
+                <textarea readOnly rows={3} value={moveIn.code} {...asSaved(true)} onFocus={(event) => event.currentTarget.select()} />
+              </SettingField>
               <div className={dataStyles.actions}>
                 <button type="button" className={styles.secondaryButton} onClick={() => void copy(moveIn.code)}>
                   {t("serverMove.copy")}
@@ -215,7 +231,9 @@ export function ServerMoveSetting({ session }: {
                   {t("serverMove.cancel")}
                 </button>
               </div>
-              <p className={styles.emailProviderMeta}>{t("serverMove.inCodeHelp", { time: formatTime(moveIn.expiresAt) })}</p>
+              <p className={styles.emailProviderMeta} {...(moveIn.comes ? { role: "status", "data-server-move-in-comes": true } : {})}>
+                {moveIn.comes ? t("serverMove.inComes") : t("serverMove.inCodeHelp", { time: formatTime(moveIn.expiresAt) })}
+              </p>
             </div>
           ) : moveIn.state === "receiving" ? (
             <>
@@ -248,12 +266,12 @@ export function ServerMoveSetting({ session }: {
                 </p>
               ) : null}
               <div className={dataStyles.actions}>
-                <button type="button" className={styles.secondaryButton} disabled={busy || moveIn.people > 1} data-server-move-in-open
+                <button type="button" className={styles.secondaryButton} disabled={busy || moveIn.people > 1 || moveIn.legalHold} data-server-move-in-open
                   onClick={() => void act(() => api.openServerMoveIn(session), setMoveIn)}>
                   {t("serverMove.inOpen")}
                 </button>
               </div>
-              <p className={styles.emailProviderMeta}>{moveIn.people > 1 ? t("serverMove.inNotEmpty") : t("serverMove.inHelp")}</p>
+              <p className={styles.emailProviderMeta}>{t(moveIn.people > 1 ? "serverMove.inNotEmpty" : moveIn.legalHold ? "serverMove.inLegalHold" : "serverMove.inHelp")}</p>
             </>
           )}
         </div>
@@ -263,10 +281,21 @@ export function ServerMoveSetting({ session }: {
   );
 }
 
-/** A move that stopped, and whose data kept it from beginning: a service whose file can't be read is never moved uncounted. */
-function MoveFailed({ counts, t, session }: { counts: Counts; t: Translate; session: Session }) {
-  const unread = counts.services?.filter((one) => one.unread) ?? [];
+/**
+ * A move that stopped, and whose data kept it from beginning: a service whose file can't be read is never moved uncounted.
+ * One that stopped while it waited says why, and what it waited for in vain.
+ */
+function MoveFailed({ move, t, session }: { move: MoveOut; t: Translate; session: Session }) {
+  const unread = move.counts.services?.filter((one) => one.unread) ?? [];
   const serviceName = useServiceDataName(session, unread);
+  if (move.errorCode === administratorErrorCodes.serverMoveWaited) return (
+    <div className={dataStyles.live} data-error="true" data-server-move-waited>
+      <p>{t("serverMove.waited")}</p>
+      <WorkspaceMoveWaits waits={move.waits} />
+    </div>
+  );
+  const why = move.errorCode === administratorErrorCodes.serverMoveBusy ? "" : refusedWords(move.errorCode, t);
+  if (why) return <p className={dataStyles.live} data-error="true">{joinSentences([why, t("serverMove.failedUnmoved")])}</p>;
   return (
     <p className={dataStyles.live} data-error="true">
       {joinSentences([unread.length ? t("serverMove.failedUnread", { services: together(unread.map((one) => serviceName(one.service))) }) : "", t("serverMove.failed")].filter(Boolean))}
@@ -333,21 +362,29 @@ function formatTime(value: string) {
   return displayDateTime(value) || value;
 }
 
+// A legal hold in force on the server another would be moved to.
+const LEGAL_HOLD = enterpriseLegalHoldErrorCodes.preventsPermanentDelete;
+
 // Why a finish failed on this server, by its code.
 function stoppedKey(code: string) {
   if (code === administratorErrorCodes.serverMoveIncomplete) return "serverMove.inStoppedIncomplete";
   if (code === administratorErrorCodes.serverMoveBusy) return "serverMove.inStoppedBusy";
+  if (code === LEGAL_HOLD) return "serverMove.inLegalHold";
   return "serverMove.inStoppedFailed";
 }
 
+/** Why a move was refused, by its code; "" for a code of another kind. */
+function refusedWords(code: string, t: Translate) {
+  if (code === administratorErrorCodes.serverMoveCodeInvalid) return t("serverMove.codeInvalid");
+  if (code === administratorErrorCodes.serverMoveNotEmpty) return t("serverMove.inNotEmpty");
+  if (code === administratorErrorCodes.serverMoveVersionOlder) return t("serverMove.versionOlder");
+  if (code === administratorErrorCodes.serverMoveUnreachable) return t("serverMove.unreachable");
+  if (code === administratorErrorCodes.serverMoveBusy) return t("serverMove.busy");
+  if (code === administratorErrorCodes.serverMoveSameServer) return t("serverMove.sameServer");
+  if (code === LEGAL_HOLD) return t("serverMove.inLegalHold");
+  return "";
+}
+
 function moveMessage(error: unknown, t: Translate) {
-  if (error instanceof LeafenApiError) {
-    if (error.code === administratorErrorCodes.serverMoveCodeInvalid) return t("serverMove.codeInvalid");
-    if (error.code === administratorErrorCodes.serverMoveNotEmpty) return t("serverMove.inNotEmpty");
-    if (error.code === administratorErrorCodes.serverMoveVersionOlder) return t("serverMove.versionOlder");
-    if (error.code === administratorErrorCodes.serverMoveUnreachable) return t("serverMove.unreachable");
-    if (error.code === administratorErrorCodes.serverMoveBusy) return t("serverMove.busy");
-    if (error.code === administratorErrorCodes.serverMoveSameServer) return t("serverMove.sameServer");
-  }
-  return productErrorMessage(error, "administratorScheduledBackup.save");
+  return error instanceof LeafenApiError && refusedWords(error.code ?? "", t) || productErrorMessage(error, "administratorScheduledBackup.save");
 }

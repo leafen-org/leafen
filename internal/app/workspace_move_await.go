@@ -148,33 +148,29 @@ func (out *workspaceMoveOut) settleBringIn(ctx context.Context, workspaceID, act
 // goes on there.
 func (out *workspaceMoveOut) endBringIn(ctx context.Context, standing workspaceMoveStanding, code serverMoveCode, heard workspaceMoveHeard) bool {
 	app := out.app
-	failWith := func(code string, err error) bool {
+	failWith := func(code string, err error, report any) bool {
 		app.Logger().Warn("workspace move: it stopped", "workspaceId", standing.WorkspaceID, "stage", "bring-in", "error", err)
-		failWorkspaceMove(app, standing.WorkspaceID, standing.ActorID, standing.MovedTo, workspaceMoveStepBringIn, code)
+		failWorkspaceMove(app, standing.WorkspaceID, standing.ActorID, standing.MovedTo, workspaceMoveStepBringIn, code, report)
 		return true
 	}
 	if code, err := heard.stopped(); err != nil {
-		return failWith(code, err)
+		return failWith(code, err, nil)
 	}
 	if !heard.done() {
 		return false
 	}
-	if short := workspaceMoveShort(standing.Report.Sent, heard.status.Arrived); short != nil {
-		return failWith(errorCodeWorkspaceMoveIncomplete, short)
+	if standing.Report.Apart != nil {
+		standing.Report.Apart.There = heard.changed()
 	}
-	// The report compares what went: counts not read are read again on the
-	// next look, not reported as none.
-	pages, files, comments, err := countWorkspaceMoveContents(app, standing.WorkspaceID)
-	// dropped read: as said above: the counts are read again on the next look, not told as none
+	report, err := workspaceMoveReportOf(app, standing, heard.status)
+	// dropped read: the counts are read again on the next look, not told as none
 	if err != nil {
 		return false
 	}
-	apart := standing.Report.Apart
-	if apart != nil {
-		apart.There = heard.changed()
+	if short := workspaceMoveShort(standing.Report.Sent, heard.status.Arrived, &report); short != nil {
+		out.tellWorkspaceMoveShort(ctx, code, standing.Origin)
+		return failWith(errorCodeWorkspaceMoveIncomplete, short, report)
 	}
-	report := workspaceMoveReport{Here: workspaceMoveCounts{Pages: pages, Files: files, Comments: comments},
-		There: workspaceMoveCounts{Pages: heard.status.Pages, Files: heard.status.Files, Comments: heard.status.Comments}, Apart: apart}
 	if err := setWorkspaceMove(app, standing.WorkspaceID, standing.ActorID, standing.MovedTo, workspaceMoveMoved, "", "", report); err != nil {
 		return false
 	}
@@ -182,6 +178,15 @@ func (out *workspaceMoveOut) endBringIn(ctx context.Context, standing workspaceM
 	// now, it is told later (workspace_move_follow.go).
 	out.tellWorkspaceMoveHeard(ctx, standing.WorkspaceID, code, standing.Origin)
 	return true
+}
+
+// tellWorkspaceMoveShort tells the new server that less arrived there than
+// went, and that the workspace goes on here. Not told, its owner there reads
+// that this server may not know the workspace is there.
+func (out *workspaceMoveOut) tellWorkspaceMoveShort(ctx context.Context, code serverMoveCode, origin string) {
+	if _, err := workspaceMoveHear(ctx, code, origin, 10*time.Second, workspaceMoveLook, workspaceMoveKeptMark, workspaceMoveShortMark); err != nil {
+		out.app.Logger().Warn("workspace move: the new server couldn't be told that not everything arrived", "error", err)
+	}
 }
 
 // tellWorkspaceMoveHeard tells the new server that this one has heard the

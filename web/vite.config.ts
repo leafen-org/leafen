@@ -1,5 +1,6 @@
 import { tiptapNodeViewPortals } from "./scripts/tiptap-node-view-portals.mjs";
 import { portalsIntoOverlayRoot } from "./scripts/portals-overlay-root.mjs";
+import { boxesApart } from "./scripts/boxes-apart.mjs";
 import { tiptapSelectionCache } from "./scripts/tiptap-selection-cache.mjs";
 import { tiptapDeleteSelectionMarks } from "./scripts/tiptap-delete-selection-marks.mjs";
 import { tiptapUniqueIdDuplicates } from "./scripts/tiptap-unique-id-duplicates.mjs";
@@ -18,7 +19,9 @@ import { firstScreenSplit, shippedStyleRules } from "./scripts/shipped-bundle-ru
 import { firstScreenFontPreload } from "./scripts/first-screen-font-preload.mjs";
 import { pageOwnParts } from "./scripts/page-own-parts.mjs";
 import { appIconAddressesPlugin } from "./scripts/app-icon-addresses.mjs";
+import { pdfPictureScripts } from "./scripts/pdf-picture-scripts.mjs";
 import { carriedDocumentFaces, carriedLocaleBundles } from "./scripts/carried-parts.mjs";
+import { wholeModule, wholeModules } from "../shared-web/build/wholeModules.mjs";
 
 // The worker's precache list and build generation go into the folder the
 // build wrote, wherever --outDir put it.
@@ -91,7 +94,9 @@ export default defineConfig({
   css: { modules: { generateScopedName: scopedClassName } },
   plugins: [tiptapSelectionCache(), tiptapDeleteSelectionMarks(), prosemirrorUnfocusedSelection(), reactEditorSelection(),
     prismStartScriptLookup(), yjsRootTypeKeyLookup(), tiptapUniqueIdDuplicates(),
-    tiptapNodeViewPortals(), portalsIntoOverlayRoot(), react(), serviceWorkerPrecache(), organizationModuleEntry(),
+    tiptapNodeViewPortals(), portalsIntoOverlayRoot(), boxesApart(),
+    // A way through the screens said in a line is drawn whole (shared-web/src/waysWhole).
+    react({ jsxImportSource: "@waysWhole" }), serviceWorkerPrecache(), organizationModuleEntry(),
     stylesAfterBootScreen(),
     // The face every first screen draws in, asked for as the page is read (first-screen-font-preload.mjs).
     firstScreenFontPreload(__dirname),
@@ -99,17 +104,21 @@ export default defineConfig({
     pageOwnParts(__dirname),
     // The app's icons at addresses that change with their pictures (app-icon-addresses.mjs).
     appIconAddressesPlugin(__dirname),
+    // What unpacks a PDF's scanned pictures with no WebAssembly (pdf-picture-scripts.mjs).
+    pdfPictureScripts(__dirname),
     // What ships keeps the hover, height and first-screen rules (shipped-bundle-rules.mjs).
     shippedStyleRules(), firstScreenSplit(__dirname),
     // A sheet composed from ships once, ahead of the sheets that compose from it (composed-sheets-once.mjs).
     composedSheetImports(resolve(__dirname, "src")),
     // An app carrying some of the screens' parts keeps only its language bundles and faces (carried-parts.mjs).
-    carriedLocaleBundles(), carriedDocumentFaces()],
+    carriedLocaleBundles(), carriedDocumentFaces(),
+    // Each module reads only whole: one a browser kept cut short is found wherever it was cut (wholeModules.mjs).
+    wholeModules()],
   resolve: {
-    alias: { "@": resolve(__dirname, "src") },
+    alias: { "@": resolve(__dirname, "src"), "@waysWhole": resolve(__dirname, "../shared-web/src/waysWhole") },
     // React too for the shared layer's parts the pages draw (shared-web), which
     // import it from outside this folder: one React, this app's.
-    dedupe: ["yjs", "react"],
+    dedupe: ["yjs", "react", "@phosphor-icons/react"],
   },
   build: {
     manifest: true,
@@ -124,6 +133,12 @@ export default defineConfig({
     reportCompressedSize: false,
     // The code a start needs in a few files, not hundreds (start-chunks.mjs).
     rolldownOptions: { output: { codeSplitting: startChunks(resolve(__dirname, "src")) } },
+  },
+  // What draws a diagram runs in a document of its own (components/editor/diagramFrame.ts), so it is built apart, in
+  // files a script tag there loads; the offline list keeps them by this name (generate-sw-precache.mjs).
+  worker: {
+    format: "es",
+    rolldownOptions: { output: { entryFileNames: "assets/diagram-[name]-[hash].js", chunkFileNames: "assets/diagram-[name]-[hash].js", ...wholeModule } },
   },
   server: {
     port: 3000,

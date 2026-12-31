@@ -18,11 +18,12 @@
     "legalHoldError": "Una retención legal activa protege esta página, así que no se puede eliminar. Se podrá eliminar cuando se levante la retención.",
     "legalHoldErrorDatabase": "Una retención legal activa protege esta base de datos, así que no se puede eliminar. Se podrá eliminar cuando se levante la retención.",
     "deletePage": "¿Quieres eliminar esta página para siempre?",
+    "deletePageDetail": "Se conserva durante 30 días; después desaparece por completo y ya no se puede recuperar. Hasta entonces, sus archivos siguen ocupando almacenamiento. Puedes restaurarla o eliminarla de inmediato en Configuración → Seguridad → Retención de datos.",
     "restoreToPrivate": "¿Quieres restaurar esta página?",
     "restoreToPrivateDetail": "Su página superior se eliminó, así que la página pasará a tus páginas privadas y se eliminarán sus permisos anteriores."
   },
   "toast": {
-    "deletedForever": "Se eliminó para siempre",
+    "deletedForever": "Se eliminó para siempre. Se conserva 30 días; después desaparece por completo y ya no se puede recuperar.",
     "couldntDelete": "No se pudo eliminar la página",
     "couldntRestore": "No se pudo restaurar la página",
     "deletingAlready": "Esta página ya se está eliminando de forma permanente. Saldrá de la Papelera cuando termine.",
@@ -76,5 +77,6 @@
     "removeChoice": "Quitar {{name}}"
   },
   "deleteForeverNotAllowed": "Para eliminar esta página de forma permanente se necesita un permiso que no tienes.",
-  "restoreNotAllowed": "Para restaurar esta página se necesita acceso de edición. Pídele a alguien que pueda editarla que la restaure."
+  "restoreNotAllowed": "Para restaurar esta página se necesita acceso de edición. Pídele a alguien que pueda editarla que la restaure.",
+  "restorePlaceNotAllowed": "Para restaurar esta página se necesita acceso de edición a su espacio de equipo. Pide a alguien que pueda editar el espacio de equipo que la restaure."
 }

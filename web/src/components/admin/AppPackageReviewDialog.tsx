@@ -3,8 +3,9 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { AppPackageReview } from "@/appPlatformWire.generated";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
+import { pagesAddress } from "@/lib/pagesAddressSpace.mjs";
 import { formatFileSize } from "../database/files";
-import { appDeveloperName, appText } from "./administratorAppsApi";
+import { appMaker, appText, makerText } from "./administratorAppsApi";
 import { AppAgentChanges } from "./AppAgentChanges";
 import { AppDataChanges } from "./AppDataChanges";
 import { AppPackageReadingBody } from "./AppPackageReading";
@@ -121,12 +122,15 @@ function AppPackageReviewBody({ review, busy, inTrash, error, onInstall, onClose
         </h2>
       </div>
       <div className={styles.reviewMeta}>
-        {review.trust === "builtin" ? null : <span>{t("apps.by", { developer: appDeveloperName(review.developer.name, i18n.language) })}</span>}
+        {review.trust === "builtin" ? null : (
+          <span data-app-review-by>{makerText(
+            appMaker(review.developer.name, { claimed: Boolean(review.developerLooksLike), outside: review.trust !== "catalog" }, i18n.language), t)}</span>
+        )}
         <span>{t("apps.version", { version: review.version })}</span>
         <span data-app-trust={review.trust}>{t(`apps.trust.${review.trust}`)}</span>
       </div>
       <div className={styles.reviewMeta}>
-        <span>{t("apps.review.address", { slug: review.slug })}</span>
+        <span>{t("apps.review.address", { slug: review.slug, address: pagesAddress(`/apps/${review.slug}`) })}</span>
         <span>{t("apps.review.files", { count: review.fileCount, size: formatFileSize(review.size) })}</span>
       </div>
       {/* The key its signature was checked against, to compare with what its
@@ -139,7 +143,7 @@ function AppPackageReviewBody({ review, busy, inTrash, error, onInstall, onClose
         </div>
       ) : null}
       {/* A package from outside the lists — its file, a GitHub release — says what that means. */}
-      {review.trust === "signed" || review.trust === "unsigned" ? <AppOutsideNote className={styles.note} /> : null}
+      {review.trust === "signed" || review.trust === "unsigned" ? <AppOutsideNote plugin className={styles.note} /> : null}
       {review.revoked ? (
         <p className={styles.note} role="alert" data-app-review-revoked>
           {t("apps.review.revoked", { reason: review.revokedReason ?? "" })}
@@ -203,6 +207,7 @@ function AppPackageReviewBody({ review, busy, inTrash, error, onInstall, onClose
             <>
               <div className={styles.permissionsTitle}>{t("apps.review.whoTitle")}</div>
               <p className={styles.note} data-app-review-reach>{t("apps.review.whoNote")}</p>
+              {review.narrowBefore ? <p className={styles.note} data-app-review-narrow>{t("apps.review.whoBefore", { count: review.narrowBefore })}</p> : null}
             </>
           ) : null}
           {!update && asksCredentials ? (

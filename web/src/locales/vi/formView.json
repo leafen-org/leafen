@@ -179,6 +179,10 @@
   "heldFormTitle": "Biểu mẫu này hiện không thể nhận phản hồi.",
   "heldFormBody": "Biểu mẫu sẽ tự động mở khi một thay đổi đang diễn ra trong cơ sở dữ liệu của biểu mẫu hoàn tất.",
   "heldNotSent": "Lúc này không thể gửi phản hồi của bạn. Mọi nội dung bạn đã nhập vẫn còn ở đây, hãy gửi lại sau giây lát.",
+  "movedFormTitle": "Biểu mẫu này đã được chuyển sang máy chủ khác.",
+  "movedFormBody": "Biểu mẫu hiện nhận phản hồi tại {{host}}.",
+  "movedFormAsk": "Hãy hỏi người tạo biểu mẫu để biết địa chỉ mới.",
+  "movedFormOpen": "Mở trên máy chủ mới",
   "closedFormTitle": "Biểu mẫu không còn mở hoặc đã bị xóa.",
   "closedFormBody": "Nếu thấy không đúng, hãy hỏi người sở hữu biểu mẫu.",
   "invalidAnswer": {

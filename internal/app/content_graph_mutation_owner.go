@@ -58,7 +58,7 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 	dependencyShiftTasks, restoringDates := false, false
 	relationPairWork, hidingWork := []databaseRelationPairWork(nil), []databaseRelationPairWork(nil)
 	ownRows, relationsRecorded := map[string]struct{}(nil), []string(nil)
-	sprintRowsMade, meetingRowsMade := []string(nil), []string(nil)
+	meetingRowsMade := []string(nil)
 	lockOnly := false // a write that only locked or unlocked inline databases
 
 	// Whom it tells of itself as: Leafen for its own upkeep, a form's respondent (content_graph_mutation_leafen_own.go).
@@ -97,21 +97,31 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 				return false, pageInTrashError()
 			}
 		}
-		if hooks.PrepareInput != nil {
-			input, err = hooks.PrepareInput(txApp, authorization, doc, input)
-			if err != nil {
-				return false, err
-			}
+		if authorization, input, err = hooks.preparedInput(txApp, authorization, doc, input); err != nil {
+			return false, err
 		}
 		if err := refuseHeldDatabaseChange(txApp, pageID, input.Operations); err != nil {
+			return false, err
+		}
+		sent := input
+		if input, err = holdAppGraphOutside(ctx, txApp, authorization.Workspace.WorkspaceID, pageID, input); err != nil {
 			return false, err
 		}
 		// View updates merge with the stored view; the request is known by
 		// what was sent, and a conflict — a row in the trash by now too — is
 		// reported only when it is not a replay of a change already made.
-		requestedOperations := input.Operations
-		// The settings closed to who writes stay as they are (settings_as_written.go).
-		if input.Operations, err = keepClosedSettings(txApp, principalID, pageID, input.Operations); err != nil {
+		requestedOperations := sent.Operations
+		if hooks.PersonChange && principalID != "" && !hooks.bringsBackStored() {
+			if input.Operations, err = noteTypedFormulaNames(txApp, principalID, input.Operations); err != nil {
+				return false, err
+			}
+		}
+		// What came in shut is named by its ID alone (held_things_write.go), and
+		// the settings closed to who writes stay as they are (settings_as_written.go).
+		if input.Operations, err = keepHeldThings(txApp, principalID, authorization.Workspace.WorkspaceID, pageID, input.Operations); err != nil {
+			return false, err
+		}
+		if input.Operations, err = keepClosedSettings(txApp, principalID, pageID, input.Operations, hooks.ImportedSettings); err != nil {
 			return false, err
 		}
 		resolvedOperations, conflict := resolveGraphViewUpdates(txApp, pageID, input.Operations)
@@ -120,6 +130,11 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 		}
 		if conflict == nil {
 			input.Operations = resolvedOperations
+		}
+		if hooks.PersonChange {
+			if input.Operations, err = followCutPages(txApp, pageID, input.Operations); err != nil {
+				return false, err
+			}
 		}
 		if hooks.Prepare == nil {
 			if err := validateContentGraphCompoundInput(&input); err != nil {
@@ -181,7 +196,7 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 			}
 			requested := input
 			if hooks.Prepare == nil {
-				requested.Operations = requestedOperations
+				requested.Operations, requested.TextUpdates = requestedOperations, sent.TextUpdates
 			}
 			requestHash, err = contentGraphCompoundRequestHash(requested)
 			if err != nil {
@@ -214,11 +229,20 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 			}
 			input.Operations = prepared.Operations
 			if !hooks.bringsBackStored() {
-				if input.Operations, err = keepClosedSettings(txApp, principalID, pageID, input.Operations); err != nil {
+				if input.Operations, err = keepHeldThings(txApp, principalID, authorization.Workspace.WorkspaceID, pageID, input.Operations); err != nil {
+					return false, err
+				}
+				if input.Operations, err = keepClosedSettings(txApp, principalID, pageID, input.Operations, hooks.ImportedSettings); err != nil {
 					return false, err
 				}
 			}
 			runtimeWritablePropertyIDs = prepared.RuntimeWritablePropertyIDs
+		}
+		if hooks.Prepare != nil {
+			// What an app asked for, as it is written: its file in a block, a row's values by name.
+			if input, err = holdAppGraphOutside(ctx, txApp, authorization.Workspace.WorkspaceID, pageID, input); err != nil {
+				return false, err
+			}
 		}
 		input.Operations, restoringDates, err = restoreDatabaseDateCommand(
 			txApp, contentOwnerID, pageID, principalID, hooks.DateCommandRowID, input.Operations,
@@ -367,10 +391,10 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 			relatedChanges += numbered
 		}
 		// A database's new Verification property comes with its Owner.
-		var linkVerification func(core.App) error
+		var verificationLinks *databaseVerificationLinks
 		if (hooks.PersonChange || hooks.LinkVerificationProperties) && principalID != "" && !hooks.WorkspaceImportReplaceRollback {
 			asked := len(input.Operations)
-			if input.Operations, linkVerification, err = planDatabaseVerificationProperties(ctx, txApp, principalID, input.Operations); err != nil {
+			if input.Operations, verificationLinks, err = planDatabaseVerificationProperties(ctx, txApp, principalID, input.Operations); err != nil {
 				return false, err
 			}
 			// A new Verification's Owner came with it, which the writer's screen reads again.
@@ -398,6 +422,15 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 			return false, err
 		}
 		input.Operations = goneLinks.restore(input.Operations)
+		// A view made without an order of its own takes the one it shows, which
+		// the writer's screen reads again (database_view_own_order.go).
+		if !hooks.bringsBackStored() && !hooks.RowsFollow {
+			ordered := 0
+			if input.Operations, ordered, err = newViewsKeepOwnOrder(txApp, input.Operations); err != nil {
+				return false, err
+			}
+			relatedChanges += ordered
+		}
 		if !hooks.WorkspaceImportReplaceRollback {
 			if input.Operations, err = distinguishDatabasePropertyNames(ctx, txApp, principalID, pageID, input.Operations); err != nil {
 				return false, err
@@ -416,12 +449,12 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 			if err := guardDatabaseSchemaOperations(txApp, page.GetString("workspace"), pageID, input.Operations); err != nil {
 				return false, err
 			}
-			if sprintRowsMade, meetingRowsMade, err = prepareDatabaseRowsMade(txApp, pageID, input.Operations, hooks.FormResponse); err != nil {
+			if meetingRowsMade, err = prepareDatabaseRowsMade(txApp, pageID, input.Operations, hooks.FormResponse); err != nil {
 				return false, err
 			}
 		}
 		if !hooks.WorkspaceImportReplaceRollback && hooks.WorkspaceImportReplaceJobID == "" && principalID != "" {
-			ownersFilled, err := prepareWikiRowValues(txApp, principalID, input.Operations)
+			ownersFilled, err := prepareWikiRowValues(txApp, principalID, input.Operations, verificationLinks)
 			if err != nil {
 				return false, err
 			}
@@ -447,6 +480,10 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 					return false, err
 				}
 			}
+		}
+		// What an agent's change sends outside waits for its person (outside_page_writes.go).
+		if err := hooks.refuseGoingOutside(txApp, authorization.Workspace.WorkspaceID, pageID, input); err != nil {
+			return false, err
 		}
 		if err := hooks.beforeOperations(txApp, authorization, doc, input.Operations); err != nil {
 			return false, err
@@ -508,16 +545,22 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 		if err != nil {
 			return false, err
 		}
+		mirroredRows := historyRows.writesAsMirrors(relationMirrorRows(contentGraphMutationOwnRows(ownRows, hooks), input.Operations))
 		if err := applyDatabaseGraphMutationWithOptions(
 			txApp, doc, contentOwnerID, page.GetString("workspace"), pageID,
 			contentGraphRowsBy(principalID, hooks), input.Operations, nil,
 			databaseRecordMutationOptions{
-				PreserveRowEditStamps: hooks.PreserveRowEditStamps, PreserveEditStampsOf: relationMirrorRows(contentGraphMutationOwnRows(ownRows, hooks), input.Operations),
+				PreserveRowEditStamps: hooks.PreserveRowEditStamps, PreserveEditStampsOf: mirroredRows,
 				SettingsAsAsked: hooks.SettingsAsAsked, CommentMarks: hooks.CommentMarks, LimitViews: hooks.WorkspaceImportReplaceJobID == "" && !hooks.WorkspaceImportReplaceRollback,
-				RowVersionsBy: leafenOwnRowVersionsBy(hooks),
+				RowVersionsBy: leafenOwnRowVersionsBy(hooks), Verifications: verificationLinks,
 			},
 		); err != nil {
 			return false, err
+		}
+		if graphOperationsSetProperties(input.Operations) {
+			if err := settleTypedFormulaNames(txApp, page.GetString("workspace")); err != nil {
+				return false, err
+			}
 		}
 		if err := deleteOrphanedLinkedDatabaseViews(
 			txApp, doc, contentOwnerID, page.GetString("workspace"), pageID,
@@ -565,10 +608,8 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 		} else if titled != nil {
 			pageReceipt = titled
 		}
-		if linkVerification != nil {
-			if err := linkVerification(txApp); err != nil {
-				return false, err
-			}
+		if err := verificationLinks.finish(txApp); err != nil {
+			return false, err
 		}
 		if hooks.AfterApply != nil {
 			if err := hooks.AfterApply(txApp, authorization, doc); err != nil {
@@ -578,10 +619,7 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 		if historyGraphDeltas, err = historyCapture.finish(txApp, pageID); err != nil {
 			return false, err
 		}
-		if err := giveDatabaseRowsMadeIcons(txApp, sprintRowsMade, meetingRowsMade); err != nil {
-			return false, err
-		}
-		if err := seedDatabaseSprintRowsMade(ctx, txApp, pageID, principalID, sprintRowsMade); err != nil {
+		if err := giveDatabaseMeetingRowsIcon(txApp, meetingRowsMade); err != nil {
 			return false, err
 		}
 		// Search makes the blocks it named again, not the whole page; a title
@@ -630,7 +668,7 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 	}, func(operationContext context.Context, txApp core.App, update, stateVector []byte) error {
 		return contentGraphMutationRecord{
 			pageID: pageID, principalID: principalID, teller: teller, contentOwnerID: contentOwnerID, requestHash: requestHash,
-			input: input, hooks: hooks, receipt: &receipt, dateCommand: dateCommand, sprintRowsMade: sprintRowsMade,
+			input: input, hooks: hooks, receipt: &receipt, dateCommand: dateCommand,
 			historyDatabases: historyDatabases, historyRows: historyRows, historyGraphDeltas: historyGraphDeltas, placedAgain: placed.ids, createdAt: createdAt,
 			interactionActorID: interactionActorID, interactionOrganizationID: interactionOrganizationID, interactionWorkspaceID: interactionWorkspaceID,
 			automationAuthorization: automationAuthorization, automationFacts: automationFacts, rowNotifications: rowNotifications,

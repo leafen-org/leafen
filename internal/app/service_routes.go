@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"net/http"
 	"runtime/debug"
@@ -13,6 +14,7 @@ import (
 	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/agenttools"
 	"leafen.org/leafen/internal/appupdate"
+	"leafen.org/leafen/internal/bringin"
 	"leafen.org/leafen/internal/bugreport"
 	"leafen.org/leafen/internal/delivery"
 	"leafen.org/leafen/internal/handover"
@@ -88,6 +90,11 @@ type Service struct {
 	// Departure is what the service is asked just before an account is
 	// deleted and told as it goes (service_account_deletion.go).
 	Departure account.Departure
+	// LegalHolds, when set, calls hold with each legal hold in force in the
+	// service's file — whose it is, a workspace's or a matter's name, and its own
+	// — over the file given: the server's own, whether the service is on or not,
+	// or one put aside (server_legal_holds.go).
+	LegalHolds func(ctx context.Context, file *sql.DB, hold func(of, name string)) error
 	// WorkspaceOwners, when set, is how the server's owner makes someone else
 	// the primary owner of one of its workspaces, whose own can't
 	// (administrator_service_workspaces.go).
@@ -230,6 +237,11 @@ type Service struct {
 	// the platform's installed apps are, gives a line for each. Its own line,
 	// the one whose ID is its Name, is called as Names call it.
 	Lines func(ctx context.Context, userID string) []ServiceLine
+	// StartTroubles, when set, are what the service can't go by now of the
+	// settings given at the server's start that are its own: said over the
+	// server's services (administrator_services.go) while they stand. It
+	// says them in the server's log itself.
+	StartTroubles func(ctx context.Context) []StartTrouble
 	// Apps, when set, says what an installed app may do on its routes as a
 	// person who let it use the service (account.Apps): for each request,
 	// open to it, never, or only with the person's yes each time. Without it
@@ -273,6 +285,8 @@ type Service struct {
 	AppPictures func(ctx context.Context, person account.Identity, addresses []string) (string, error)
 	// LargestApps, when set, are its apps that take most of the disk, for the notice of one almost full (data_disk_floor.go).
 	LargestApps func(ctx context.Context, userID string, most int) []ServiceAppUse
+	// Erasable, when set, is how much of the disk an administrator gets back by erasing what the service keeps of what was deleted for good, for it too.
+	Erasable func(ctx context.Context) (int64, error)
 	// AppsReported, when set, are the apps the service installs that a report
 	// of a problem may be of, each with where its reports go: those userID may
 	// use, or with all every one (bug_report_apps.go).
@@ -296,12 +310,47 @@ type Service struct {
 	// stop waits for the server's own file's writes alone; a service's
 	// writes to its own file are the service's to wait for here.
 	Shutdown func(context.Context) error
+	// StoreTaken, when set, writes to the service's own file what it took and
+	// holds in memory to write in a moment — a document open for many — while
+	// it goes on: the server asks for it once it takes no more changes, before
+	// it tells its standby up to where they go (replica_handover_taken.go).
+	StoreTaken func(context.Context) error
+	// ChangedSince, when set, is what the service's own file, data, holds of
+	// what the service took since a moment, as people count it — the
+	// messenger's messages, the drive's files —, each named with the state it
+	// is in there, the same in every copy of the file that has the change. A
+	// server whose standby took over without its last seconds says by it what
+	// stayed on it (replica_left_held.go); the file may be of a version before
+	// this one.
+	ChangedSince func(ctx context.Context, data *sql.DB, since time.Time) ([]string, error)
 	// AgentAsks, when set, says which requests a connection's key makes on
 	// its routes wait for the key's person (service_agent_asks.go): an
 	// agent's, whether by a tool of the service's or straight to the route. It
 	// reads the request's method, path and query, as Changes does. Without it
 	// the routes ask about none, and a tool that says it asks asks by itself.
 	AgentAsks func(*http.Request) bool
+	// AgentSends, when set, says where outside the server a request a
+	// connection's key makes would send what it says — a conversation people of
+	// another organization, or guests, read along —, none for one that sends
+	// nowhere outside. It is asked of the key's connection only for a day after
+	// it read what came from outside, before its handler, and its person's yes
+	// is to those places (mcp_outside_words.go). An error it gives refuses the
+	// request; one the request will be refused for anyway is none.
+	AgentSends func(request *http.Request, language string) ([]account.OutsidePlace, error)
+	// SeenOutside, when set, says whether people from outside the organization
+	// are shown who an account is there, by its name and its photo: an agent
+	// that read what came from outside is asked about before it changes them
+	// (outside_names.go).
+	SeenOutside func(ctx context.Context, userID string) (bool, error)
+	// AgentReads, when set, says how much of the things a request names, and of
+	// those its answer has besides, the answer gives an agent the words of
+	// (outside_service_reads.go). Without it an agent is taken to have read
+	// everything either has the ID of.
+	AgentReads func(*http.Request) account.Reading
+	// AgentNames, when set, are the IDs of what a request reads and names
+	// otherwise than by its ID in the path, the query or the body: a file by
+	// its path on a disk.
+	AgentNames func(*http.Request) ([]string, error)
 	// AppQuestion, when set, words the question for a request Apps or
 	// AgentAsks says is asked about, in language: what it does, to what, and
 	// whom it opens something to, read as the person the request carries. It
@@ -309,7 +358,16 @@ type Service struct {
 	// and an account.AppRefusal is its answer, with no one asked. Without it
 	// the person is shown the request as it is sent.
 	AppQuestion func(request *http.Request, language string) (account.AppQuestion, error)
+	// BringIn, when it names kinds, is what of the service's goes to other
+	// Leafens by a link, and how what comes from one is brought in
+	// (internal/bringin, service_bring_in.go).
+	BringIn bringin.Service
 }
+
+// StartTrouble is one thing a service can't go by of a setting given at the
+// server's start: the setting's name, what is wrong with it, by a word its
+// screen words, and what is written there.
+type StartTrouble struct{ Setting, Problem, Value string }
 
 // ServiceLine is a line among the server's services on the server's page:
 // its id, its name and mark (an address of the service's own), where its
@@ -385,6 +443,7 @@ func RegisterService(service Service) {
 	checkServiceBuildFiles(service)
 	checkServiceTakeover(service)
 	checkServiceFileOpeners(service)
+	checkServiceBringIn(service)
 	service.Names = serviceNamesFilled(service)
 	// On until a start of the server reads it is off (service_switches.go).
 	mountService(service)
@@ -494,17 +553,37 @@ func serveService(service Service, handler http.Handler) func(*core.RequestEvent
 			identity.AppYes = yes
 			request = event.Request
 		} else if identity.Key() {
+			if held, err := serviceGoesOutside(event, service, identity); held {
+				return err
+			}
 			yes, answered, err := agentServiceAsks(event, service, identity)
 			if answered {
 				return err
 			}
+			way, changes := requestDoorWay(event.Request)
+			if turn := outsideTurnOf(event.Request.Context()); turn != nil && changes && !yes {
+				if held, err := heldAtLastDoor(event, event.Request, turn, way); held {
+					return err
+				}
+			}
 			identity.AppYes = yes
+			request = event.Request
+		} else if ok {
+			if answered, err := madeWayAtService(event, service, identity); answered {
+				return err
+			}
 			request = event.Request
 		}
 		if ok {
 			request = request.WithContext(account.NewContext(request.Context(), identity))
+		} else {
+			request = countedFileReader(request)
 		}
-		handler.ServeHTTP(event.Response, request)
+		response, err := notesServiceReads(event, service, request)
+		if err != nil {
+			return refuseUserKeyUnchecked(event, err)
+		}
+		handler.ServeHTTP(response, request)
 		return nil
 	}
 }

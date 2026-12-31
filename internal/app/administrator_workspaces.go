@@ -100,7 +100,7 @@ func listOrganizationWorkspaceDirectory(event *core.RequestEvent) error {
 	if err := event.App.DB().NewQuery(`
 		SELECT [[workspace]].[[id]], [[workspace]].[[name]], lower([[workspace]].[[name]]) AS [[sort_name]], COALESCE([[workspace]].[[domain]], '') AS [[domain]],
 			COALESCE([[workspace]].[[workspace_owner]], '') AS [[owner_id]],
-			COALESCE([[owner]].[[name]], '') AS [[owner_name]], COALESCE([[owner]].[[email]], '') AS [[owner_email]],
+			COALESCE([[owner]].[[name]], '') AS [[owner_name]], COALESCE(` + accountEmailSQL("owner") + `, '') AS [[owner_email]],
 			COALESCE([[workspace]].[[organization]], '') AS [[organization_id]], [[workspace]].[[created]],
 			` + workspaceMemberCountSQL("[[workspace]].[[id]]") + ` AS [[member_count]],
 			(SELECT COUNT(*) FROM {{leafen_pages}} [[page]] WHERE [[page]].[[workspace]] = [[workspace]].[[id]]

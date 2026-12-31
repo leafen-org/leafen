@@ -60,6 +60,12 @@ func (service *urlMetadataService) fetch(ctx context.Context, rawURL string, vid
 	if videoSize {
 		key += "\x00video"
 	}
+	// An agent's that is held to where its person said yes is read alone, for
+	// where it leads to be held to that too (mcp_outside_words.go).
+	outside := outsideTurnOf(ctx)
+	if outside != nil {
+		key += "\x00" + outside.authority.ConnectionID + "\x00" + outside.inputHash
+	}
 	service.mu.Lock()
 	if service.closed {
 		service.mu.Unlock()
@@ -70,6 +76,9 @@ func (service *urlMetadataService) fetch(ctx context.Context, rawURL string, vid
 		flightContext, cancel := context.WithCancel(service.root)
 		if videoSize {
 			flightContext = context.WithValue(flightContext, urlMetadataVideoSizeKey{}, true)
+		}
+		if outside != nil {
+			flightContext = context.WithValue(flightContext, outsideTurnKey{}, outside)
 		}
 		flight = &urlMetadataFlight{cancel: cancel, done: make(chan struct{})}
 		service.flights[key] = flight

@@ -4,11 +4,10 @@ import { RestoreIcon, Trash } from "@/icons/leafen";
 import { confirmAction } from "../ConfirmActionDialog";
 import { HoverTip } from "../IconTipButton";
 import { actorLabel, personName } from "@/lib/peopleDirectory";
-import { canManageNativeWorkspace } from "@/lib/nativeWorkspaceRolePolicy";
+import { restoreClosedWords } from "@/lib/pageTrash";
 import { sentenceWithTime } from "@/lib/relativeTime";
 import { useTrashLegalHoldAnswer } from "@/lib/trashLegalHolds";
-import { useProductPagesSelect } from "@/components/product/productPagesStore";
-import type { Session } from "@/types";
+import type { Page, Session } from "@/types";
 import styles from "../page/PageArchiveBanner.module.css";
 import { joinSentences } from "@/lib/sentenceGap";
 
@@ -47,21 +46,25 @@ function daysLeft(trashedAt: string) {
 }
 
 /**
- * Whether the reader may delete a database page in the trash forever (the
- * workspace's owners and admins, as a page's band reads it), whether an
+ * Whether the reader may delete a database page in the trash forever
+ * (`deleteClosed`, the server's word, as a page's band reads it), whether an
  * active legal hold keeps it (lib/trashLegalHolds.ts), and whether they may
  * bring it back — its page's access, edit or more, and its database's
  * (`restoreClosed`, the server's word: an item shared to edit on its own in
  * a database they read only comes back by its toast alone) — for its
- * band to say each before the press. Unknown workspaces keep the button.
+ * band to say each before the press.
  */
-export function useRowTrashDeletion(session: Session | undefined, workspaceId: string, rowId: string, trashedAt: string,
-  accessRole?: "view" | "comment" | "edit" | "full_access", restoreClosed = false) {
-  const workspace = useProductPagesSelect((pages) => pages?.workspaces?.find((candidate) => candidate.id === workspaceId));
-  const canDeleteForever = workspace ? canManageNativeWorkspace(workspace) : true;
-  const held = useTrashLegalHoldAnswer(session, workspaceId, Boolean(trashedAt), trashedAt, { pageIds: [rowId] });
-  const canRestore = accessRole !== "view" && accessRole !== "comment" && !restoreClosed;
-  return { canDeleteForever, canRestore, ...trashHoldShown(held, rowId, canDeleteForever) };
+export function useRowTrashDeletion(session: Session | undefined, { workspaceId, row, accessRole, restoreClosed, deleteClosed }: {
+  workspaceId: string;
+  row: { id: string; trashedAt: string };
+  accessRole?: "view" | "comment" | "edit" | "full_access";
+  restoreClosed?: boolean;
+  deleteClosed?: Page["deleteClosed"];
+}) {
+  const canDeleteForever = !deleteClosed;
+  const held = useTrashLegalHoldAnswer(session, workspaceId, Boolean(row.trashedAt), row.trashedAt, { pageIds: [row.id] });
+  const closed: Page["restoreClosedBy"] = accessRole === "view" || accessRole === "comment" || restoreClosed ? "access" : undefined;
+  return { canDeleteForever, restoreClosed: closed, ...trashHoldShown(held, row.id, canDeleteForever) };
 }
 
 /**
@@ -88,7 +91,7 @@ export function DatabaseRowTrashBanner({
   currentUserName,
   onRestore,
   onDeleteForever,
-  canRestore = true,
+  restoreClosed,
   canDeleteForever = true,
   keptByHold = false,
   holdKnown = true,
@@ -100,15 +103,17 @@ export function DatabaseRowTrashBanner({
   onRestore?: () => Promise<boolean>;
   onDeleteForever?: () => Promise<boolean>;
   /**
-   * Whether the reader may bring it back (edit access to it, and to its
-   * database for an item, as the trash offers it): someone who may not sees
-   * the button dim and, on it, why, rather than a refusal after the press.
+   * What keeps the reader from bringing it back (edit access to it, and to
+   * its database for an item, or to the teamspace it goes back to the top
+   * of, as the trash offers it): they see the button dim and, on it, why,
+   * rather than a refusal after the press.
    */
-  canRestore?: boolean;
+  restoreClosed?: Page["restoreClosedBy"];
   /**
    * Whether the reader may delete it forever (the server keeps that to the
-   * workspace's owners): someone else sees the button dim and, on it, why;
-   * the trash window's lines say the same.
+   * workspace's owner and, in one's own private pages, to them): someone
+   * else sees the button dim and, on it, why; the trash window's lines say
+   * the same.
    */
   canDeleteForever?: boolean;
   /**
@@ -159,16 +164,16 @@ export function DatabaseRowTrashBanner({
       </span>
       {/* Its buttons go as one group: a wider touch screen wraps them under the words together. */}
       <span className={styles.actions}>
-        {onRestore && canRestore ? (
+        {onRestore && !restoreClosed ? (
           <button type="button" className={styles.action} data-row-restore disabled={busy}
             aria-busy={busy || undefined} onClick={() => restore(onRestore)}>
             <RestoreIcon size="tiny" aria-hidden="true" />
             {t("rowBanner.restore")}
           </button>
-        ) : onRestore ? (
-          <HoverTip label={t("restoreNotAllowed")} wide>
+        ) : onRestore && restoreClosed ? (
+          <HoverTip label={t(restoreClosedWords(restoreClosed))} wide>
             <button type="button" className={styles.action} data-row-restore aria-disabled="true"
-              aria-description={t("restoreNotAllowed")}>
+              aria-description={t(restoreClosedWords(restoreClosed))}>
               <RestoreIcon size="tiny" aria-hidden="true" />
               {t("rowBanner.restore")}
             </button>

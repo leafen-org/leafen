@@ -47,16 +47,21 @@ type agentAction struct {
 	Input json.RawMessage `json:"input,omitempty"`
 	// Asks is the reading action that words the question for this one: it is
 	// given the same input, and the person's language, and answers
-	// {"does", "details"}, or refuses what this one would refuse.
+	// {"does", "details"}, with the "values" that fill them if any, or refuses
+	// what this one would refuse.
 	Asks string `json:"asks,omitempty"`
+	// Does is what it does to the app's data, in the words an action opened to
+	// other apps says it (openedAction.Does): doesFinal for one that can't be
+	// undone, which its question, the review of an install and an agent's list
+	// of the app say. It may be left out: one of reads reads, any other changes
+	// something.
+	Does string `json:"does,omitempty"`
 }
 
 const (
 	maxAgentActions = 100
 	maxAgentAbout   = 600
 	maxAgentInput   = 8 << 10
-	// maxQuestionDetails is how many lines a question says beside what it does.
-	maxQuestionDetails = 12
 )
 
 // checkAgent holds what an app gives agents to the rules.
@@ -101,8 +106,20 @@ func (manifest Manifest) checkAgent() error {
 		if each.Asks != "" && (!manifest.actionReads(each.Asks) || manifest.actionReads(each.Action)) {
 			return fmt.Errorf("%s asks must name one of reads, for an action that isn't", where)
 		}
+		if each.Does != "" {
+			if err := manifest.checkDoes(where, each.Action, each.Does); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
+}
+
+// finalForAgents says whether what an agent does by one of the app's actions
+// can't be undone: the app says so of agents, or of other apps.
+func (manifest Manifest) finalForAgents(given agentAction) bool {
+	opened, _ := manifest.opened(given.Action)
+	return given.Does == doesFinal || opened.Does == doesFinal
 }
 
 // agentAction is an action as the app gives it agents, false for one it doesn't.
@@ -212,19 +229,27 @@ func (service *Service) AgentQuestion(request *http.Request, language string) (a
 		status, code, message := actionRefusal(err)
 		return question, account.AppRefusal{Status: status, Body: refusalBody(code, message)}
 	}
-	worded := struct {
-		Does    string   `json:"does"`
-		Details []string `json:"details"`
-	}{}
+	worded := questionWorded{}
 	if json.Unmarshal(output, &worded) != nil || strings.TrimSpace(worded.Does) == "" {
 		return question, account.AppRefusal{Status: http.StatusBadGateway,
 			Body: refusalBody("app_failed", "The app doesn't say what this would do, so its person can't be asked.")}
 	}
+	if err := service.fillQuestion(request.Context(), app, identity.UserID, language, &worded); err != nil {
+		return question, account.AppRefusal{Status: http.StatusBadGateway, Body: refusalBody("app_failed", "The app's question can't be asked: "+err.Error())}
+	}
+	// The app words it anew each time, so what it is named by is its action.
 	name := app.manifest.NameIn(language)
-	return account.AppQuestion{Does: name + " · " + oneLine(worded.Does),
-		Details: worded.Details[:min(len(worded.Details), maxQuestionDetails)], Kind: app.manifest.Slug + "." + action,
-		Effect: fmt.Sprintf(nameIn(appsOwnTelling, language), name)}, nil
+	question = account.AppQuestion{Act: action, Does: name + " · " + oneLine(worded.Does), Final: app.manifest.finalForAgents(given),
+		Details: worded.Details, Kind: app.manifest.Slug + "." + action,
+		Effect: fmt.Sprintf(nameIn(appsOwnTelling, language), name)}
+	if question.Final {
+		question.Effect = nameIn(cantBeUndone, language) + " " + question.Effect
+	}
+	return question, nil
 }
+
+// cantBeUndone is said to an agent's person of an action the app says so of.
+var cantBeUndone = map[string]string{"ko": "되돌릴 수 없습니다.", "en": "This can’t be undone."}
 
 // appsOwnTelling is said to an agent's person beside what an app's action
 // would do, as the app tells it: the app's words, not Leafen's.
@@ -246,6 +271,7 @@ const (
 	// agents of three).
 	agentAppsRun = "Run an action marked reads with " + Name + "-read-app, any other with " + Name + "-run-app, each taking " +
 		`{"app": <app>, "action": <action>, "input": <its input>}; where they aren't on your list, leafen_call runs them by tool. ` +
+		"What one marked final does can't be undone. " +
 		"leafen_app_tools and leafen_app_call are another kind's, page plugins, and run none of these."
 )
 
@@ -316,8 +342,10 @@ type agentOffers struct {
 	About string          `json:"about"`
 	Input json.RawMessage `json:"input,omitempty"`
 	Reads bool            `json:"reads,omitempty"`
-	// AsksPerson says it waits for the person's yes each time.
+	// AsksPerson says it waits for the person's yes, and Final that what it
+	// does can't be undone.
 	AsksPerson bool `json:"asksPerson,omitempty"`
+	Final      bool `json:"final,omitzero"`
 }
 
 // agentApps answers the apps a person may use that give agents anything.
@@ -341,7 +369,7 @@ func (service *Service) agentApps(response http.ResponseWriter, request *http.Re
 			Allowed: held.Covers(service.asked(ctx, app.manifest)), Page: Prefix + app.manifest.Slug + "/"}
 		for _, each := range app.manifest.Agent.Actions {
 			offer := agentOffers{Action: each.Action, About: each.About, Input: each.Input,
-				Reads: app.manifest.actionReads(each.Action), AsksPerson: each.Asks != ""}
+				Reads: app.manifest.actionReads(each.Action), AsksPerson: each.Asks != "", Final: app.manifest.finalForAgents(each)}
 			if len(each.Name) > 0 {
 				offer.Name = nameIn(each.Name, language)
 			}

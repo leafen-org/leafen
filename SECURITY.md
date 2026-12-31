@@ -46,12 +46,13 @@ targets rather than guarantees:
 1. We acknowledge the report within 7 days.
 2. We confirm or rule out the problem and tell you our assessment within 30
    days, and keep you updated while a fix is prepared.
-3. We release a fix as soon as it is ready and publish an advisory for it,
+3. We release a fix as soon as it is ready and say so in the release notes,
    normally within 90 days of the report. If a fix needs longer, we agree a
    date with you.
-4. With your permission, we credit you in the advisory.
+4. With your permission, we thank you by name in the release notes.
 
 There is no paid bug bounty yet.
+Leafen hasn't had an independent security audit.
 
 ## Scope
 

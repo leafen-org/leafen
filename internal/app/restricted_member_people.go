@@ -80,7 +80,8 @@ func restrictedReaderSees(app core.App, readerID, workspaceID, userID string) (b
 
 // peopleEmailShown is the address a reader is shown for a person in the
 // workspace's people outside the share window — the "@" menu and person
-// pickers, the people directory, a person's card and the members list. A
+// pickers, the people directory, a person's card, the members and guests
+// lists, and the people an import named with whom they may be matched to. A
 // guest or a restricted member (narrow) is shown only their own: they see
 // the names of the people they share a place with (the person who shared a
 // page with them by name in "@", no address on the row), but no one else's
@@ -91,6 +92,23 @@ func peopleEmailShown(narrow bool, readerID, personID, email string) string {
 		return ""
 	}
 	return email
+}
+
+// findsByAddress says whether what a reader types finds a person by their
+// address, as well as by their name: only where the reader is shown it.
+// Found by an address they aren't told, a person would be told by it, a
+// letter at a time — an app given names alone spelled out everyone's
+// (2026-12-30). othersShown is whether they are shown others'
+// addresses; their own they always are.
+func findsByAddress(othersShown bool, readerID, personID string) bool {
+	return othersShown || readerID != "" && personID == readerID
+}
+
+// findsByAddressSQL is findsByAddress in a read, of the person the
+// expression names; params takes whom it asks of.
+func findsByAddressSQL(person string, params dbx.Params, othersShown bool, readerID string) string {
+	params["othersShown"], params["shownOwn"] = othersShown, readerID
+	return `({:othersShown} OR ` + person + ` = {:shownOwn})`
 }
 
 // readerEmails says whose addresses a reader is shown among a workspace's
@@ -110,13 +128,24 @@ func readerEmails(app core.App, may bool, readerID, workspaceID string, failed *
 		}
 		if !asked {
 			asked = true
-			authorization, err := authorizeWorkspace(app, readerID, workspaceID, permissionWorkspaceRead)
+			shown, err := othersEmailsShown(app, readerID, workspaceID)
 			// dropped read: the narrower side — one not told shows no one else's address
-			narrow = err != nil || authorization.Restricted
-			if err != nil && !isPermissionDenied(err) && failed != nil && *failed == nil {
+			narrow = !shown
+			if err != nil && failed != nil && *failed == nil {
 				*failed = err
 			}
 		}
 		return !narrow
 	}
+}
+
+// othersEmailsShown says whether a reader is shown others' addresses among a
+// workspace's people: its owner and full members, not a restricted member nor
+// one who is only a guest of a page there.
+func othersEmailsShown(app core.App, readerID, workspaceID string) (bool, error) {
+	authorization, err := authorizeWorkspace(app, readerID, workspaceID, permissionWorkspaceRead)
+	if isPermissionDenied(err) {
+		return false, nil
+	}
+	return err == nil && !authorization.Restricted, err
 }

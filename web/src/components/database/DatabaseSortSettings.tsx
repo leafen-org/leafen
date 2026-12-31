@@ -41,7 +41,7 @@ export function viewSorts(view: GraphView): ViewSort[] {
  * properties not yet sorted by, and "정렬 제거", which removes every sort. A
  * viewer who can't edit the view sorts it for themselves alone.
  */
-export function DatabaseSortSettings({ view, properties, onUpdateView, sheet, touchWindow, ownQuery, onPicked }: {
+export function DatabaseSortSettings({ view, properties, onUpdateView, sheet, touchWindow, ownQuery, visitor, onPicked }: {
   view: GraphView;
   properties: DbProperty[];
   onUpdateView(view: GraphView): void;
@@ -66,6 +66,8 @@ export function DatabaseSortSettings({ view, properties, onUpdateView, sheet, to
    * filters by the filter screen's "필터 초기화".
    */
   ownQuery?: PhoneOwnQuery | null;
+  /** Someone reading the page by its link or on its site: a sort alone has nothing to be moved past, and "정렬 삭제" takes it off. */
+  visitor?: boolean;
 }) {
   const labels = databaseViewLabels();
   const { t } = useTranslation("tableView");
@@ -123,6 +125,7 @@ export function DatabaseSortSettings({ view, properties, onUpdateView, sheet, to
     const list = <DatabasePhoneSortList sorts={sorts} properties={properties} save={touchWindow ? null : save} onCommit={commit} />;
     return touchWindow ? <div className={windowStyles.rows} data-phone-sheet-window-rows="" data-sort-settings>{list}</div> : list;
   }
+  const alone = visitor && sorts.length === 1;
   return (
     <div className={styles.list} data-sort-settings>
       {sorts.map((sort, index) => {
@@ -131,10 +134,10 @@ export function DatabaseSortSettings({ view, properties, onUpdateView, sheet, to
         const change = (patch: Partial<ViewSort>) => commit(sorts.map((item, current) => current === index ? { ...item, ...patch } : item));
         return (
           <div key={sort.propertyId} className={styles.row} data-sort-setting={sort.propertyId} {...reorder.row(sort.propertyId)}>
-            <button type="button" className={styles.handle} aria-label={labels.dragToMoveSort(property?.name ?? "")}
+            {alone ? null : <button type="button" className={styles.handle} aria-label={labels.dragToMoveSort(property?.name ?? "")}
               {...reorder.handle(sort.propertyId, true, { above: keys[index - 1], below: keys[index + 1] })}>
               <DragHandleIcon size="small" aria-hidden="true" />
-            </button>
+            </button>}
             <MenuSelect className={styles.property} buttonClassName={styles.choice} caret={SORT_CARET} ariaLabel={labels.sortProperty}
               value={sort.propertyId}
               options={databasePropertyOptions(properties.filter((candidate) => candidate.id === sort.propertyId || (!used.has(candidate.id) && sortable(candidate))))}
@@ -143,10 +146,10 @@ export function DatabaseSortSettings({ view, properties, onUpdateView, sheet, to
               value={sort.direction} plain menuMinWidth={0}
               options={[{ value: "asc", label: t(ascending) }, { value: "desc", label: t(descending) }]}
               onChange={(direction) => change({ direction: direction as ViewSort["direction"] })} />
-            <button type="button" className={styles.remove} aria-label={labels.removeSort}
+            {alone ? null : <button type="button" className={styles.remove} aria-label={labels.removeSort}
               onClick={() => commit(sorts.filter((_item, current) => current !== index))}>
               <X size="small" aria-hidden="true" />
-            </button>
+            </button>}
           </div>
         );
       })}

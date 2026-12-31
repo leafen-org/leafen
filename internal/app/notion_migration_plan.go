@@ -20,7 +20,7 @@ import (
 // can be fixed, but does not run.
 
 // readNotionMigrationPlan gives a migration's plan, checked, or no plan at
-// revision 0.
+// revision 0, where the check is the as-is draft's.
 func readNotionMigrationPlan(app core.App, ownerID, workspaceID, id string) (notionMigrationPlanState, error) {
 	return readNotionMigrationPlanFor(context.Background(), app, ownerID, workspaceID, id)
 }
@@ -51,6 +51,13 @@ func notionMigrationPlanStateOf(ctx context.Context, app core.App, stored stored
 		state.Draft = &draft
 	}
 	if stored.PlanJSON == "" {
+		// Checked as the plan it is saved as: the agenda of what won't come as
+		// it is is heard before the draft is approved, as the report says it after.
+		check, err := checkNotionMigrationPlan(app, stored, summary, *state.Draft)
+		if err != nil {
+			return notionMigrationPlanState{}, err
+		}
+		state.Check = &check
 		state.Estimate = notionMigrationPlanEstimate(ctx, app, stored, summary, state)
 		return state, nil
 	}

@@ -1,0 +1,305 @@
+{
+  "entry": "從連結匯入",
+  "entryAbout": "從另一個 Leafen 分享的連結",
+  "close": "關閉",
+  "cancel": "取消",
+  "paste": {
+    "lead": "貼上別人分享給你的連結。頁面、頻道、檔案和應用程式會各自放到所屬的位置。",
+    "field": "分享的連結",
+    "placeholder": "https://…/take/…",
+    "look": "查看內容",
+    "orFile": "收到的是檔案嗎？請拖放到這裡，或{{choose}}。",
+    "choose": "選擇檔案",
+    "dropHere": "拖放到這裡",
+    "sending": "正在傳送檔案… {{percent}}%",
+    "openedWith": "請先確認連結，再查看內容。目前尚未讀取任何內容。",
+    "orFileHere": "收到的是檔案嗎？請{{choose}}。"
+  },
+  "refused": {
+    "here": "此頁面已在這個伺服器上。",
+    "openHere": "開啟頁面",
+    "app": "這是 GitHub 上的應用程式。需要由伺服器管理員從「管理應用程式」安裝。",
+    "appHere": "這是 GitHub 上的應用程式。你可以從「管理應用程式」安裝。",
+    "openApps": "開啟「管理應用程式」",
+    "otherTool": "這不是 Leafen 連結。若要移入其他工具中保存的內容，請使用設定中的「匯入」。",
+    "openImport": "開啟「匯入」",
+    "notSecure": "只能從 https 位址下載檔案。",
+    "noLink": "請貼上從 Leafen 分享的連結，其中包含 /take/。",
+    "notShare": "請選擇從 Leafen 分享的檔案（.leafenshare）。",
+    "tooMany": "你正在同時從多個位置匯入。請過一分鐘再試一次。",
+    "notReady": "此伺服器目前還無法從連結匯入。請更新伺服器。",
+    "noWorkspace": "匯入檔案需要有工作空間。匯入連結則不需要。",
+    "failed": "無法匯入此內容。請再試一次。"
+  },
+  "reading": {
+    "title": "正在讀取內容…",
+    "from": "正在從 {{host}} 讀取。",
+    "fromFile": "正在讀取檔案。",
+    "packing": "另一個伺服器正在用目前的內容製作檔案。準備好之後會自動繼續。"
+  },
+  "from": {
+    "host": "從 {{host}} 分享",
+    "file": "從檔案",
+    "listed": "來自 Leafen 的清單",
+    "notSecure": "此位址未加密",
+    "made": "建立於 {{date}}",
+    "shapeOnly": "僅限架構，不含內容",
+    "sharers": "分享者的說明"
+  },
+  "ask": {
+    "title": "匯入",
+    "contains": "包含的內容",
+    "choose": "要匯入的內容",
+    "place": "要放在哪裡？",
+    "placeLabel": "放置位置",
+    "placeSearch": "搜尋位置…",
+    "placeNone": "沒有相符的位置。",
+    "placeFailed": "無法載入位置。",
+    "placeNowhere": "沒有可放置的位置",
+    "roles": "每個角色由誰擔任？",
+    "rolesAbout": "分享者的名字不會匯入，只會匯入他們的角色。你可以留空，稍後再選擇。",
+    "roleEmpty": "留空",
+    "roleMine": "全部由我擔任",
+    "roleMe": "{{name}}（你）",
+    "roleSearch": "搜尋人員…",
+    "roleNone": "沒有相符的人員。",
+    "risky_other": "{{count}} 個可能在電腦上執行程式的檔案不會匯入。",
+    "riskyTaken_other": "{{count}} 個可能在電腦上執行程式的檔案也會匯入。",
+    "riskyChoose": "選擇檔案",
+    "riskyHide": "隱藏",
+    "shut_other": "匯入後為關閉狀態：{{list}}。你可以稍後選擇要開啟哪些項目。",
+    "noPassword": "匯入時絕不會要求輸入密碼。如果有畫面要求輸入密碼，請勿輸入。",
+    "earlier": "你已於 {{date}} 匯入過此內容。再次匯入會另外新增一份，先前匯入的那份則維持原狀。",
+    "openEarlier": "開啟先前匯入的那份",
+    "partly": "此內容由版本較新的 Leafen 建立，因此部分內容可能無法匯入。",
+    "bring": "匯入",
+    "bringSome_other": "匯入 {{count}} 個項目",
+    "updateServer": "開啟伺服器更新",
+    "comesOn_other": "匯入後為開啟狀態：{{list}}。Leafen 已審核，可以直接使用。"
+  },
+  "reviewed": {
+    "mark": "由 Leafen 審核",
+    "unmarked": "未審核",
+    "none": "Leafen 未審核此內容。",
+    "about": "Leafen 的 AI 代理程式已查看其中的內容。這並不保證內容是安全的。",
+    "by": "{{maker}}，{{version}}",
+    "some_other": "{{total}} 個項目中有 {{count}} 個已由 Leafen 審核",
+    "revoked": "Leafen 已撤銷此項目。",
+    "instead": "此連結提供的內容並不是 Leafen 審核過的內容。在 Leafen 的清單中，同一個編號下已審核的是：",
+    "bringInstead": "匯入已審核的那一項"
+  },
+  "kinds": {
+    "page": "頁面",
+    "workspace": "工作空間",
+    "channel": "即時通訊頻道",
+    "files": "檔案",
+    "app": "應用程式",
+    "setup": "在應用程式中建立的內容",
+    "other": "新類型"
+  },
+  "counts": {
+    "pages_other": "{{count}} 個頁面",
+    "databases_other": "{{count}} 個資料庫",
+    "rows_other": "{{count}} 列",
+    "files_other": "{{count}} 個檔案",
+    "folders_other": "{{count}} 個資料夾",
+    "canvases_other": "{{count}} 個畫布",
+    "lists_other": "{{count}} 個清單",
+    "workflows_other": "{{count}} 個工作流程",
+    "tabs_other": "{{count}} 個分頁",
+    "channels_other": "{{count}} 個頻道",
+    "documents_other": "{{count}} 份文件",
+    "sheets_other": "{{count}} 份試算表",
+    "slides_other": "{{count}} 份簡報",
+    "other_other": "{{count}} 個其他項目",
+    "items_other": "{{count}} 個項目",
+    "links_other": "{{count}} 個連結",
+    "templates_other": "{{count}} 個範本",
+    "automations_other": "{{count}} 項自動化",
+    "teamspaces_other": "{{count}} 個團隊協作區",
+    "apps_other": "{{count}} 個應用程式",
+    "setups_other": "{{count}} 項在應用程式中建立的內容"
+  },
+  "what": {
+    "automation_other": "{{count}} 項自動化",
+    "sends_other": "{{count}} 個會傳送內容的按鈕",
+    "frame_other": "{{count}} 個嵌入的外部網頁",
+    "risky_other": "{{count}} 個可能執行程式的檔案"
+  },
+  "risk": {
+    "program": "程式",
+    "macro": "含有巨集的文件",
+    "packed": "無法查看內容的壓縮檔"
+  },
+  "needs": {
+    "app": "此內容需要應用程式「{{name}}」。",
+    "turnOn": "開啟並繼續",
+    "turnOnFirst": "立即開啟",
+    "install": "安裝應用程式",
+    "comesAfter": "開啟或安裝後，就會匯入此內容。",
+    "ask": "向伺服器管理員提出要求",
+    "asked": "你已向伺服器管理員提出要求。準備就緒後，匯入會繼續。",
+    "administrator": "這需要伺服器管理員核准。",
+    "byAdministrator": "伺服器管理員開啟或安裝後，就會匯入此內容。",
+    "off": {
+      "messenger": "即時通訊已關閉。",
+      "drive": "雲端硬碟已關閉。",
+      "office": "Office 已關閉。",
+      "other": "{{name}} 在此伺服器上已關閉。"
+    },
+    "nowhere": {
+      "pages": "你在「頁面」中尚未加入任何工作空間。建立一個工作空間後，就會匯入此內容。",
+      "messenger": "你在即時通訊中尚未加入任何工作空間。建立一個工作空間後，就會匯入此內容。"
+    },
+    "open": {
+      "pages": "開啟「頁面」",
+      "messenger": "開啟即時通訊"
+    },
+    "readApp": "已收到應用程式「{{name}}」。請查看它會使用什麼，然後安裝，匯入就會繼續。"
+  },
+  "progress": {
+    "title": "匯入中…",
+    "waiting": "等待中",
+    "file": "正在下載檔案：{{got}}／{{size}}",
+    "goesOn": "你可以關閉此視窗。匯入會繼續進行，完成後收件匣會通知你。",
+    "stop": "停止",
+    "stopAbout": "停止後，目前已匯入的內容也會移除。",
+    "closeOnly": "關閉視窗並繼續",
+    "undoing": "復原中…",
+    "state": {
+      "chosen": "等待匯入",
+      "running": "匯入中",
+      "waiting": "等待中",
+      "in": "已完成",
+      "left": "未匯入",
+      "undone": "已復原"
+    },
+    "done": "{{done}} / {{total}}"
+  },
+  "failed": {
+    "title": "無法匯入此內容",
+    "goOn": "繼續下載",
+    "again": "重新嘗試",
+    "another": "貼上其他連結",
+    "canceled": "已停止",
+    "canceledAbout": "未匯入任何內容。",
+    "undone": "已復原",
+    "undoneAbout": "已匯入的內容已移至垃圾桶或封存項目。你可以從那裡還原。",
+    "undoneSome": "你可以移動的內容已移至垃圾桶或封存項目。你可以從那裡還原。",
+    "stays": "留在這裡的部分"
+  },
+  "brought": {
+    "title": "已匯入",
+    "titlePartly": "已部分匯入",
+    "allIn": "已全部匯入。",
+    "open": "開啟",
+    "leftOut": "未匯入的部分",
+    "unsaid": "其中包含的內容比分享者說明的更多。",
+    "unsaidOff": "已匯入但為關閉狀態：{{list}}",
+    "unsaidIn": "一併匯入：{{list}}",
+    "unsaidOut": "未匯入：{{list}}",
+    "leftCount_other": "{{count}} 個項目",
+    "again": "重試此項目",
+    "undo": "復原匯入",
+    "undoAbout": "匯入後變更的內容也會一併移至垃圾桶。",
+    "undoFailed": "無法復原。請再試一次。",
+    "done": "完成"
+  },
+  "held": {
+    "title": "已匯入但為關閉狀態",
+    "lead": "請查看每個項目會傳送什麼、傳送到哪裡，然後選擇要開啟的項目。開啟後會對所有人生效。",
+    "own": "如果此檔案是你在自己的另一個 Leafen 中建立的，可以全部開啟。",
+    "ownOn": "全部開啟",
+    "groups": {
+      "automation": "自動執行",
+      "sends": "會傳送內容的按鈕",
+      "frame": "嵌入的外部網頁",
+      "blank": "需要先填寫位址"
+    },
+    "about": {
+      "automation": "在設定的時間或發生特定事件時執行。",
+      "sends": "有人按下時向外傳送。",
+      "frame": "開啟後，瀏覽此頁面時就會連線到該網站。",
+      "blank": "指定傳送位置後就會開啟。在此之前，它不會執行，也不會通知任何人。"
+    },
+    "to": {
+      "automation_other": "{{count}} 個傳送至 {{place}} 的自動化",
+      "sends_other": "{{count}} 個傳送至 {{place}} 的按鈕",
+      "frame_other": "{{count}} 個嵌入的 {{place}} 網頁"
+    },
+    "stays": {
+      "automation_other": "{{count}} 個不向外傳送任何內容的自動化",
+      "sends_other": "{{count}} 個不向外傳送任何內容的按鈕",
+      "frame_other": "{{count}} 個沒有位址的嵌入網頁",
+      "blank_other": "{{count}} 個項目尚無傳送位置"
+    },
+    "unsaid": "無法事先得知傳送位置",
+    "unsaidOf_other": "{{count}} 個無法事先得知傳送位置的自動化",
+    "same_other": "用於 {{count}} 處",
+    "toAddress": "傳送至",
+    "fromAddress": "連線至",
+    "spelled": "真實位址：{{host}}",
+    "openPlace": "開啟 {{where}}",
+    "write": "新增位址",
+    "chooseAll": "選擇「{{group}}」中的所有項目",
+    "barred": "因你組織的設定而維持關閉",
+    "isOn": "開啟",
+    "turnOn_other": "開啟 {{count}} 個項目",
+    "turnOnNone": "開啟",
+    "turning": "開啟中…",
+    "later": "稍後",
+    "laterAbout": "若要稍後開啟某個項目，請按一下該項目，或前往設定中的「匯入」。",
+    "turned_other": "已開啟 {{count}} 個項目。",
+    "someLeft_other": "{{count}} 個項目未能開啟。請再試一次。",
+    "failed": "無法開啟這些項目。請再試一次。",
+    "readFailed": "無法載入已匯入但為關閉狀態的內容。"
+  },
+  "history": {
+    "kind": "已從連結匯入",
+    "kindFile": "已從分享的檔案匯入",
+    "ended": {
+      "done": "{{kind}}，{{time}}",
+      "failed": "未匯入，{{time}}",
+      "canceled": "已停止，{{time}}",
+      "undone": "已復原，{{time}}"
+    },
+    "off_other": "{{count}} 個項目為關閉狀態",
+    "follow": "查看進度",
+    "answer": "繼續",
+    "plain": {
+      "failed": "未匯入",
+      "canceled": "已停止",
+      "undone": "已復原"
+    },
+    "file": "分享的檔案",
+    "link": "分享的連結"
+  },
+  "settings": {
+    "title": "從連結匯入",
+    "about": "匯入從另一個 Leafen 分享的連結或檔案（.leafenshare）。"
+  },
+  "changed": {
+    "title": "你開啟此視窗後，內容有變更。",
+    "partNew": "新增的內容：{{name}}",
+    "partGone": "不再包含：{{name}}",
+    "roleNew": "新角色：{{name}}",
+    "again": "請檢查，然後再次選擇「匯入」。"
+  },
+  "revoked": {
+    "title": "Leafen 已撤銷",
+    "by": "由 {{name}} 於 {{date}} 匯入。",
+    "byGone": "於 {{date}} 匯入，匯入者的帳號已不存在。",
+    "on": "目前已開啟",
+    "lead": "沒有自動為你關閉任何項目。請查看每個項目會傳送什麼、傳送到哪裡，然後選擇要關閉的項目。",
+    "noneOn": "這裡沒有你可以關閉的項目。",
+    "noMore": "這裡已沒有遭撤銷的內容。匯入已復原，或內容已重新審核。",
+    "turnOff_other": "關閉 {{count}} 個項目",
+    "turnOffNone": "關閉",
+    "turnedOff_other": "已關閉 {{count}} 個項目。",
+    "someOn_other": "仍有 {{count}} 個項目為開啟狀態。請再試一次。",
+    "offFailed": "無法關閉這些項目。請再試一次。",
+    "undone": "正在復原。已匯入的內容會移至垃圾桶或封存項目。",
+    "readFailed": "無法載入 Leafen 已撤銷的內容。",
+    "all": "查看已匯入的全部內容"
+  }
+}

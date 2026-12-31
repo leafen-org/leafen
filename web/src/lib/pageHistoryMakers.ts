@@ -51,7 +51,9 @@ export function pageHistoryMarkMakers(changes: readonly PageHistoryChange[]): Pa
       if (change.kind === "rowAdded" || !added.has(row)) marked.push({ row });
       for (const value of change.rowValues ?? []) marked.push({ row, property: value.propertyId });
     } else if (change.blockId) marked.push({ block: change.blockId });
-    for (const thing of marked) latest.set(pageHistoryMarkKey(thing), by);
+    // A block commented on and edited is its editor's: the comment changed none of its words.
+    const discussed = change.kind === "commented";
+    for (const thing of marked) if (!discussed || !latest.has(pageHistoryMarkKey(thing))) latest.set(pageHistoryMarkKey(thing), by);
     if (change.words) {
       const key = pageHistoryMarkKey(change.kind === "renamed" || change.itself === "made" ? { title: true } : { block: change.blockId });
       const kept = states.get(key);

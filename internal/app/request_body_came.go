@@ -85,18 +85,12 @@ type apiBodyComing struct {
 // readNext reads more of the body with read, the request's turn given back
 // once it has waited requestBodyTurnWait for it.
 func (coming *apiBodyComing) readNext(read func([]byte) (int, error), data []byte) (int, error) {
-	if coming.came || coming.turns == nil || !coming.turns.held {
+	if coming.came {
 		return read(data)
 	}
-	given := make(chan struct{})
-	wait := time.AfterFunc(requestBodyTurnWait, func() {
-		defer close(given)
-		coming.turns.give()
-	})
-	count, err := read(data)
-	if !wait.Stop() {
-		<-given
-	}
+	var count int
+	var err error
+	coming.turns.lentWhile(func() bool { return true }, func() { count, err = read(data) })
 	return count, err
 }
 
@@ -113,7 +107,7 @@ func (coming *apiBodyComing) arrived(count int, ended bool) {
 		return
 	}
 	coming.came = true
-	if coming.turns != nil && !coming.turns.held {
+	if coming.turns != nil && !coming.turns.holds() {
 		coming.turns.take(coming.request)
 	}
 	for _, then := range coming.waiting {

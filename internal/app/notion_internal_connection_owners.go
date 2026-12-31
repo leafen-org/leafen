@@ -66,7 +66,7 @@ func listInternalConnectionOwners(event *core.RequestEvent) error {
 func loadInternalConnectionOwners(app core.App, stored storedInternalConnection) ([]internalConnectionOwner, error) {
 	owners := []internalConnectionOwner{}
 	err := app.DB().NewQuery(`SELECT [[owner]].[[user_id]], COALESCE([[person]].[[name]], '') AS [[name]],
-		COALESCE([[person]].[[email]], '') AS [[email]], [[owner]].[[user_id]] = {:creatorId} AS [[creator]]
+		COALESCE(` + accountEmailSQL("person") + `, '') AS [[email]], [[owner]].[[user_id]] = {:creatorId} AS [[creator]]
 		FROM {{leafen_notion_internal_connection_owners}} [[owner]]
 		LEFT JOIN {{users}} [[person]] ON [[person]].[[id]] = [[owner]].[[user_id]]
 		WHERE [[owner]].[[connection_id]] = {:connectionId}

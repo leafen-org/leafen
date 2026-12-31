@@ -2,7 +2,6 @@ package app
 
 import (
 	"crypto/sha256"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -52,19 +51,19 @@ func loadDatabaseQuerySourceRowsByID(
 	if err != nil || len(rowIDs) == 0 {
 		return result, err
 	}
-	hidden := []byte("[]")
-	if len(job.hiddenRows) > 0 {
-		if hidden, err = json.Marshal(job.hiddenRows); err != nil {
-			return nil, err
-		}
+	params := dbx.Params{"owner": job.ContentOwnerID, "pageId": job.PageID, "ids": string(ids)}
+	pages, err := databasePartPagesSQL(app, params, "pageId")
+	if err != nil {
+		return result, err
+	}
+	if err := job.bindRowSight(app, params); err != nil {
+		return result, err
 	}
 	rows := []storedDatabaseQueryRow{}
 	if err := app.DB().NewQuery(databaseQuerySourceHeadersSQL + databaseQueryRowsFromSQL + `
-		WHERE [[row]].[[owner]] = {:owner} AND [[row]].[[page_id]] = {:pageId}
+		WHERE [[row]].[[owner]] = {:owner} AND [[row]].[[page_id]] IN (` + pages + `)
 			AND [[row]].[[id]] IN (SELECT [[value]] FROM json_each({:ids}))
-			AND ` + databaseRowNotTrashedSQL("[[row]].[[id]]")).Bind(dbx.Params{
-		"owner": job.ContentOwnerID, "pageId": job.PageID, "ids": string(ids), "hiddenRows": string(hidden),
-	}).All(&rows); err != nil {
+			AND ` + databaseRowNotTrashedSQL("[[row]].[[id]]")).Bind(params).All(&rows); err != nil {
 		return nil, err
 	}
 	if err := hydrateDatabaseQueryRows(app, job.ContentOwnerID, job.PageID, rows); err != nil {
@@ -160,11 +159,15 @@ func loadDatabaseQueryRowHeadersByIDReach(
 	if withTrashed {
 		notTrashed = ""
 	}
+	page, err := databaseRowReadPageSQL(app, "[[row]].[[data_source_id]]", "[[row]].[[page_id]]")
+	if err != nil {
+		return nil, err
+	}
 	rows := []storedDatabaseQueryRow{}
 	if err := app.DB().NewQuery(`
 		SELECT [[row]].[[id]], [[row]].[[position]], [[row]].[[subitem_parent_id]], [[row]].[[subitem_child_count]],
 			` + databaseQueryRowRecordSQL + databaseQueryRowsFromSQL + `
-		WHERE [[row]].[[owner]] = {:owner} AND [[row]].[[page_id]] IN (SELECT [[value]] FROM json_each({:pages}))
+		WHERE [[row]].[[owner]] = {:owner} AND ` + page + ` IN (SELECT [[value]] FROM json_each({:pages}))
 			AND [[row]].[[id]] IN (` + strings.Join(placeholders, ",") + `)
 			` + notTrashed + `
 		ORDER BY [[row]].[[id]]
@@ -188,15 +191,18 @@ func loadDatabaseQueryRollupRelation(
 	app core.App, owner string, context databaseQueryContext, rowID, propertyID string,
 ) (any, any, error) {
 	raw := ""
-	err := app.DB().NewQuery(`
+	if _, err := queryRow(app.DB().NewQuery(`
 		SELECT [[value]] FROM {{leafen_database_row_values}}
 		WHERE [[owner]] = {:owner} AND [[row_id]] = {:rowId} AND [[property_id]] = {:propertyId}
-	`).Bind(dbx.Params{"owner": owner, "rowId": rowID, "propertyId": propertyID}).Row(&raw)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil, nil
+	`).Bind(dbx.Params{"owner": owner, "rowId": rowID, "propertyId": propertyID}), &raw); err != nil {
+		return nil, nil, err
 	}
+	ahead, err := databaseCellsAhead(app, context.ReadablePages, []string{rowID})
 	if err != nil {
 		return nil, nil, err
+	}
+	if cell, converting := ahead[databaseCellKey{rowID, propertyID}]; converting {
+		raw = string(cell.Value)
 	}
 	ids := []string{}
 	if json.Unmarshal([]byte(raw), &ids) != nil {
@@ -258,6 +264,12 @@ func loadDatabaseQueryComputedRowsByID(
 	if err != nil || len(result) == 0 {
 		return result, err
 	}
+	// Read before the cells as they are kept: one whose turn comes between
+	// the two is kept as the turn left it.
+	ahead, err := databaseCellsAhead(app, pages, rowIDs)
+	if err != nil {
+		return nil, err
+	}
 	params := dbx.Params{
 		"owner": owner, "pages": databaseQueryPagesJSON(pages),
 		"relationType": graphValueTypeRelation,
@@ -268,11 +280,15 @@ func loadDatabaseQueryComputedRowsByID(
 		params[key] = rowID
 		placeholders[index] = "{:" + key + "}"
 	}
+	page, err := databaseRowReadPageSQL(app, databaseValueSourceSQL, "[[page_id]]")
+	if err != nil {
+		return nil, err
+	}
 	values := []storedDatabaseQueryValue{}
 	if err := app.DB().NewQuery(`
 		SELECT [[row_id]], [[property_id]], [[type]], [[value]], [[spans]]
 		FROM {{leafen_database_row_values}}
-		WHERE [[owner]] = {:owner} AND [[page_id]] IN (SELECT [[value]] FROM json_each({:pages}))
+		WHERE [[owner]] = {:owner} AND ` + page + ` IN (SELECT [[value]] FROM json_each({:pages}))
 			AND [[type]] != {:relationType}
 			AND [[row_id]] IN (` + strings.Join(placeholders, ",") + `)
 		ORDER BY [[row_id]], [[property_id]]
@@ -288,6 +304,15 @@ func loadDatabaseQueryComputedRowsByID(
 			Type: value.Type, Value: json.RawMessage(value.Value), Spans: databaseStoredSpans(value.Spans),
 		}
 		result[value.RowID] = row
+	}
+	for key, cell := range ahead {
+		if row, ok := result[key.RowID]; !ok {
+			continue
+		} else if cell.Type == "" || cell.Type == graphValueTypeRelation {
+			delete(row.Values, key.PropertyID)
+		} else {
+			row.Values[key.PropertyID] = cell
+		}
 	}
 	return result, nil
 }

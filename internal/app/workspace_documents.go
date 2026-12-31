@@ -254,6 +254,7 @@ func listWorkspaceDocumentsRoute(event *core.RequestEvent) error {
 	for _, profile := range profiles {
 		result.Actors = append(result.Actors, workspaceDocumentActorWire{UserID: profile.UserID, Name: profile.DisplayName, Avatar: profile.Avatar})
 	}
+	noteWordsGiven(event.App, contentReaderOf(event.App, user.Id), result.Documents, func(document workspaceDocumentWire) (string, string) { return document.PageID, document.Preview })
 	return event.JSON(http.StatusOK, result)
 }
 

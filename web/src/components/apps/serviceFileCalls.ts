@@ -9,6 +9,7 @@ import { saveAppFile, type AppFileSaveTarget } from "./appFileSave";
 import { appBridgeRefusal, type AppFrameAnswer } from "./appFrameBridge";
 import { pageUsed } from "./appFramePress";
 import { downloadAppFile, focusFrameAfterPrint, printAppPages } from "./appHandOver";
+import { peopleHere } from "../../../../shared-web/src/peopleHere";
 import { openTabNow } from "../../../../shared-web/src/tabAhead";
 
 // What a service's screen opened on a page's file — the office's Word, Excel,
@@ -19,10 +20,15 @@ import { openTabNow } from "../../../../shared-web/src/tabAhead";
 // kept copy makes another —; its saves go where the window keeps the file
 // (saveAppFile, which the window asks about a newer version for), each
 // naming the service in the page's history as a save through an app named
-// the app; and it hands Leafen a notice, a file to download, pages or a PDF
-// to print and an outside link to open after asking. Every other call — another file, a
-// page, a store, an action, a room — is refused as one Leafen doesn't know,
-// whatever path or name it gives.
+// the app; it asks which of the accounts and names the file's comments are
+// under are nobody's here, and learns no one's name or address by it; and it
+// hands Leafen a notice, a file to download, pages or a PDF to print and an
+// outside link to open after asking. Every other call — another file, a page,
+// a store, an action, a room — is refused as one Leafen doesn't know, whatever
+// path or name it gives.
+
+/** What a service's screen asks by for whose the comments in its file are. */
+const PEOPLE_HERE = "/people-here?";
 
 /** The calls a service's file screen makes, answered for the file in view (fileId) and nothing else. */
 export function serviceFileCalls({ service, token, fileId, fileSave, t, notice, frame, extra }: {
@@ -41,10 +47,15 @@ export function serviceFileCalls({ service, token, fileId, fileSave, t, notice, 
 }): AppFrameAnswer {
   async function answer(method: string, params: Record<string, unknown>, ended?: AbortSignal): Promise<unknown> {
     if (method === "api") {
-      // The file's bytes, read as the person: the one path, the one verb.
       const verb = String(params.method ?? "GET").toUpperCase();
       const path = String(params.path ?? "");
       const own = fileId();
+      if (verb === "GET" && path.startsWith(PEOPLE_HERE)) {
+        const asked = new URLSearchParams(path.slice(PEOPLE_HERE.length));
+        const get = (from: string) => fetch(serverPath(from), { headers: { authorization: `Bearer ${token()}` } });
+        return { status: 200, body: await peopleHere(get, asked.getAll("account").slice(0, 1000), asked.getAll("name")) };
+      }
+      // The file's bytes, read as the person: the one path, the one verb.
       if (verb !== "GET" || !own || path !== `/files/${encodeURIComponent(own)}` || params.body != null) throw appBridgeRefusal("unknownCall");
       const response = await askServerForApp(() => fetch(serverPath(`${API_ROOT}${path}`), { headers: { authorization: `Bearer ${token()}` } }), undefined, false);
       const contentType = response.headers.get("content-type") ?? "";

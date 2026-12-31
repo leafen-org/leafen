@@ -184,7 +184,7 @@ func appDataProperties(app core.App, authority userKeyAuthority, principal, page
 		} else if closed {
 			continue
 		}
-		if _, err := sight.propertyConfig(sourceID, row.Type, config); err != nil {
+		if _, err := sight.propertyConfig(sourceID, row.ID, row.Type, config); err != nil {
 			return nil, err
 		}
 		properties = append(properties, appDataPropertyWire{ID: row.ID, Name: row.Name, Type: row.Type, Position: row.Position, Config: config})

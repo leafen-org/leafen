@@ -1,10 +1,9 @@
-import { isValidElement, useContext, useEffect, useState, type ReactElement, type ReactNode } from "react";
+import { isValidElement, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ArchiveIcon, BulletedListIcon, CardLayoutIcon, ClockIcon, CommentIcon, ComposeIcon, Copy, Download, EyeIcon, FullPagePeekIcon, LinkIcon, LockIcon, OpenInNew,
   Pencil as SuggestIcon, PresentIcon, SidePeekIcon, SmileIcon, Star, StarFilled, SuggestEditIcon, Trash, UnlockIcon, Upload,
 } from "@/icons/leafen";
-import { matchesKeyboardShortcut } from "@/lib/keyboardShortcuts";
 import type { DatabaseRowPageOpenMode } from "@/lib/databaseRowPageService";
 import { NativeActionMenuItem } from "@/lib/nativeActionMenu";
 import type { PageSuggestingControl } from "../RowMenu";
@@ -16,9 +15,10 @@ import type { DatabaseRowMoveTarget, DatabaseRowPageLockControl } from "./Databa
 import { DatabaseRowMoveSubmenu } from "./DatabaseRowMoveSubmenu";
 import { PropertyIcon } from "./PropertyIcon";
 import { SidePeekContext } from "./databaseRowOpeners";
+import { openRowMenuKey, type OpenRowMenuLine } from "./rowMenuByKey";
 import type { DatabaseRowMoveTargetSearch } from "./useDatabaseRowMoveTargets";
 import { menuKeyHint } from "@/lib/menuKeyHint";
-import type { DimmedRowTip } from "@/lib/dimmedRowTips";
+import { useSayDimmed, type DimmedRowTip } from "@/lib/dimmedRowTips";
 import { ownWords } from "@/lib/textDirection";
 import type { MenuLine } from "@/lib/menuOrder";
 import { menuRowsInOrder } from "../menuRowsInOrder";
@@ -62,7 +62,7 @@ export type DatabaseRowMenuLines = {
 export function useDatabaseRowViewMenu({
   query, busy, readOnly, archived, favorite, lines, lock, suggesting, moveTargets, searchMoveTargets,
   onFavorite, onOpenMode, onCopyLink, copyLinkLabel, onDuplicate, onMove, onOpenMove, onImport, onExport, onHistory,
-  onArchive, onTrash, onClose, moveTip,
+  onArchive, onTrash, onClose, moveTip, gone = false,
 }: {
   query: string;
   busy: boolean;
@@ -90,6 +90,8 @@ export function useDatabaseRowViewMenu({
   onClose: () => void;
   /** "옮기기" dimmed without the row page's full access, its reason beside it (usePageMoveTip). */
   moveTip?: DimmedRowTip;
+  /** The move popover stands in the menu's place: its keys are its own. */
+  gone?: boolean;
 }) {
   const { t } = useTranslation(["rowMenu", "databaseView", "topBar", "blockHandle"]);
   const [submenu, setSubmenu] = useState<{ kind: "properties" | "openIn"; row: HTMLElement } | null>(null);
@@ -99,20 +101,6 @@ export function useDatabaseRowViewMenu({
   // rule every page menu's › rows keep (useSubmenuHover).
   const hover = useSubmenuHover(submenu?.kind ?? null,
     (kind, row) => setSubmenu({ kind: kind === "properties" ? "properties" : "openIn", row }), () => setSubmenu(null));
-  // With the menu open ⌘⇧↵ opens the row in a new tab, whether "새 탭에서 열기"
-  // shows or waits under "다음에서 열기".
-  useEffect(() => {
-    if (!onOpenMode) return undefined;
-    const keys = (event: KeyboardEvent) => {
-      if (!matchesKeyboardShortcut("openInNewTab", event)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      onClose();
-      onOpenMode("new_tab");
-    };
-    window.addEventListener("keydown", keys, true);
-    return () => window.removeEventListener("keydown", keys, true);
-  }, [onClose, onOpenMode]);
   const needle = query.trim().toLocaleLowerCase();
   const visible = (label: string) => !needle || label.toLocaleLowerCase().includes(needle);
   const item = (key: MenuLine, label: string, icon: ReactNode, onClick: (() => void) | undefined, options: {
@@ -132,6 +120,35 @@ export function useDatabaseRowViewMenu({
   ) : null);
   const later = (run: () => void) => () => { onClose(); run(); };
   const { onEditIcon, editProperties, onViewSettings, onComment, openInline, pageItem } = lines ?? {};
+  // With the menu open a key its lines show does the line (openRowMenuKey), whether it shows or waits under "다음에서
+  // 열기" or its search left it out. One this menu has no line for does nothing, nor does Delete in ⌘/'s, which shows
+  // none; a dimmed "옮기기" says why. An open row page's "…" (no `lines`) hears ⌘⇧↵ alone.
+  const sayDimmed = useSayDimmed();
+  const byKey: Record<OpenRowMenuLine, (() => void) | null | undefined> = {
+    new_tab: onOpenMode && later(() => onOpenMode("new_tab")),
+    comment: onComment && later(onComment),
+    rename: readOnly ? null : pageItem?.onRename && later(pageItem.onRename),
+    suggest: pageItem?.onSuggest && later(pageItem.onSuggest),
+    present: pageItem?.onPresent && later(pageItem.onPresent),
+    duplicate: readOnly ? null : onDuplicate && (() => void onDuplicate()),
+    move: readOnly || !onMove ? null : moveTip ? () => sayDimmed(moveTip) : onOpenMove,
+    trash: readOnly || lines?.byKey ? null : onTrash && (() => void onTrash()),
+  };
+  const pressed = useRef<(event: KeyboardEvent) => void>(() => {});
+  pressed.current = (event) => {
+    const line = openRowMenuKey(event);
+    if (!line || (!lines && line !== "new_tab")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!busy || line === "new_tab") byKey[line]?.();
+  };
+  const hears = !gone && Boolean(lines || onOpenMode);
+  useEffect(() => {
+    if (!hears) return undefined;
+    const keys = (event: KeyboardEvent) => pressed.current(event);
+    window.addEventListener("keydown", keys, true);
+    return () => window.removeEventListener("keydown", keys, true);
+  }, [hears]);
   const icon = onEditIcon && !readOnly ? item("icon", t("rowMenu:actions.editIcon"), <SmileIcon size="regular" aria-hidden="true" />,
     later(onEditIcon), { data: { "data-row-edit-icon": "" } }) : null;
   const favoriteLine = onFavorite ? item("favorite", favorite ? t("rowMenu:actions.removeFromFavorites") : t("rowMenu:actions.addToFavorites"),

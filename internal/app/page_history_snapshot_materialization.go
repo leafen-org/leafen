@@ -347,8 +347,6 @@ func readPageHistorySnapshotPageState(
 	if err != nil {
 		return state, err
 	}
-	if err := json.Unmarshal(payload, &state); err != nil {
-		return state, err
-	}
-	return state, nil
+	err = readPageHistoryPageEvent(payload, &state)
+	return state, err
 }

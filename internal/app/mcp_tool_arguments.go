@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -146,7 +147,7 @@ func checkedMCPToolArguments(server *mcp.Server, surface mcpToolSurface) map[str
 // workspaces as it, works in that one alone, and another is refused with
 // why; Notion's tracking fields are taken and dropped, and listed on Notion's
 // tools. Tools it doesn't know, apps' among them, are left as they are.
-func mcpSharedArguments(takes map[string]map[string]bool) mcp.Middleware {
+func mcpSharedArguments(app core.App, takes map[string]map[string]bool) mcp.Middleware {
 	return func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, request mcp.Request) (mcp.Result, error) {
 			if method == "tools/list" {
@@ -175,6 +176,9 @@ func mcpSharedArguments(takes map[string]map[string]bool) mcp.Middleware {
 				return refused, nil
 			}
 			ctx, changed = keyed, changed || taken
+			if refused, err := mcpKeyGivenBefore(ctx, app); refused != nil || err != nil {
+				return mcpKeyedCallAnswer(app, refused, err), nil
+			}
 			if strings.HasPrefix(call.Params.Name, "leafen_") {
 				for given, raw := range arguments {
 					want, renamed := mcpArgumentRenames[given]
@@ -225,6 +229,9 @@ func mcpSharedArguments(takes map[string]map[string]bool) mcp.Middleware {
 			if held != "" {
 				result = mcpHeldWorkspaceRefusal(ctx, result, held)
 			}
+			if err == nil {
+				keepMCPKeyedCall(ctx, app, call.Params.Arguments, result)
+			}
 			return result, err
 		}
 	}
@@ -250,10 +257,11 @@ func mcpWorkspaceNeeded(authority mcpAuthority, orElse string) error {
 	if authority.inNoWorkspace() {
 		return fmt.Errorf("%w: %s", errMCPWorkspaceRequired, mcpInNoWorkspace)
 	}
-	listed := make([]string, 0, min(len(authority.ApprovedWorkspaces), mcpWorkspacesNamed))
-	for index, workspace := range authority.ApprovedWorkspaces {
+	own, _ := authority.ownApprovedWorkspaces()
+	listed := make([]string, 0, min(len(own), mcpWorkspacesNamed))
+	for index, workspace := range own {
 		if index == mcpWorkspacesNamed {
-			listed = append(listed, fmt.Sprintf("%d more (%s)", len(authority.ApprovedWorkspaces)-index, mcpWorkspacesListedOn(authority)))
+			listed = append(listed, fmt.Sprintf("%d more (%s)", len(own)-index, mcpWorkspacesListedOn(authority)))
 			break
 		}
 		listed = append(listed, workspace.ID+" “"+appOneLine(workspace.Name, 60)+"”")
@@ -306,7 +314,7 @@ func mcpListedArguments(ctx context.Context, result mcp.Result, takes map[string
 		return result
 	}
 	authority, err := mcpAuthorityFromContext(ctx)
-	several := err == nil && len(authority.WorkspaceIDs) > 1
+	several := err == nil && len(authority.ownWorkspaceIDs()) > 1
 	tracked := *listed
 	tracked.Tools = make([]*mcp.Tool, len(listed.Tools))
 	for index, tool := range listed.Tools {

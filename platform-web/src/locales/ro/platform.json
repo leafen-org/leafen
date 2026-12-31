@@ -2,6 +2,7 @@
   "main": {
     "failed": "Aplicația nu s-a deschis.",
     "opening": "Se deschide…",
+    "readying": "Aplicația se pregătește…",
     "again": "Încearcă din nou",
     "unreachable": "Leafen nu a răspuns.",
     "app_not_found": "Nu este instalată nicio aplicație la această adresă.",
@@ -29,7 +30,13 @@
     "outAnyone": "Ce iese în exterior: această aplicație poate trimite ce vede aici oriunde pe internet.",
     "outSome": "Ce iese în exterior: această aplicație poate trimite ce vede aici în locurile permise de administratorul tău.",
     "outPlaces": "Ce iese în exterior: această aplicație poate trimite ce vede aici în aceste locuri.",
-    "outNone": "Ce iese în exterior: nimic. Această aplicație nu trimite în afara serverului ce vede aici.",
+    "outEmails": "Adresele de e-mail ale persoanelor: această aplicație poate cere ca Leafen să trimită adresele de e-mail ale persoanelor de aici către aceste destinații și nu le vede niciodată.",
+    "outEmailsSet": "o destinație setată de administratorul tău",
+    "outNone": "Ce iese în exterior: din proprie inițiativă, această aplicație nu trimite în afara serverului nimic din ce vede aici.",
+    "standsOpen": "Ce scrie într-un loc deschis deja unor persoane din exterior ({places}) poate fi văzut acolo, iar un link scris de aplicație se deschide când cineva face clic pe el.",
+    "standsPages": "pagini publicate pe web",
+    "standsDrive": "fișiere și foldere pe care le poate deschide oricine are linkul",
+    "standsMessenger": "canale în care sunt invitați sau alte organizații ori care sunt conectate la Slack",
     "button": "Ce poate face",
     "notices": "Notifică-mă",
     "location": "Permite-i să știe unde mă aflu",
@@ -100,8 +107,10 @@
   "address": {
     "title": "{app}: adaugă o adresă",
     "lead": "Se adaugă în lista „{name}”. Aplicația face acolo doar ce bifezi și poate vedea numele și adresa.",
+    "filled": "{app} a completat această adresă. Verific-o și schimbă ce nu este corect înainte să o adaugi.",
     "name": "Nume",
     "address": "Adresă",
+    "goes": "Se conectează la",
     "hint": "Dacă adresa are o cale, aplicația se conectează doar în interiorul ei. Ca să fie verificat doar un port, introdu o gazdă și un port, precum nas.example.com:22.",
     "label": "Ce poate face aplicația",
     "read": "Citire",
@@ -199,6 +208,18 @@
     "replace": "Schimbă",
     "keep": "Păstrează {was}"
   },
+  "server": {
+    "moved": "Datele acestui server au fost mutate pe alt server. Modificările făcute aici nu se păstrează.",
+    "movedNoAddress": "Datele acestui server au fost mutate pe alt server. Modificările făcute aici nu se păstrează. Deschide Leafen la adresa serverului care a preluat datele.",
+    "openMoved": "Deschide noul server",
+    "paused": "Acest server nu poate ajunge acum la locația sa de backup, iar serverul său de rezervă ar putea prelua controlul, așa că nu acceptă modificări până când ajunge din nou la ea.",
+    "handingOver": "Acest server îi predă acum controlul serverului său de rezervă, așa că nu acceptă modificări.",
+    "standby": "Acesta este un server de rezervă: urmează un alt server și nu acceptă modificări proprii, deoarece datele sale, inclusiv conturile și administratorii, sunt înlocuite când preia controlul.",
+    "standbyOf": "Acesta este serverul de rezervă pentru {address}: nu acceptă modificări proprii, deoarece datele sale, inclusiv conturile și administratorii, sunt înlocuite cu ale acelui server când preia controlul.",
+    "openPrimary": "Deschide serverul principal",
+    "another": "La această adresă se află acum un alt server Leafen. Sesiunea ta și tot ce nu a fost încă salvat rămân pe acest dispozitiv, iar totul continuă automat când serverul tău revine.",
+    "anotherGo": "Folosește acest server"
+  },
   "guest": {
     "busy": "Sunt prea multe persoane aici chiar acum. Încearcă din nou peste un minut.",
     "gone": "Acest link nu mai poate fi folosit. Cere unul nou de la cine ți l-a trimis.",
@@ -207,14 +228,22 @@
     "unreachable": "Leafen nu a răspuns. Încearcă din nou în câteva momente.",
     "logIn": "Conectează-te",
     "closed": "Nimeni nu poate intra acum prin acest link.",
+    "notOnSite": "Momentan nu se poate deschide pe acest site.",
     "host": "Aplicația „{app}” pe serverul {server}.",
     "hostUnnamed": "Aplicația „{app}” pe acest server.",
-    "contact": "Întrebări:"
+    "contact": "Întrebări:",
+    "moved": "Această pagină s-a mutat la o adresă nouă.",
+    "openMoved": "Deschide la noua adresă",
+    "movedNoAddress": "Această pagină s-a mutat la o adresă nouă. Cere linkul nou de la persoana care ți l-a trimis pe acesta.",
+    "movedLink": "Această pagină s-a mutat la o adresă nouă. Deschide din nou linkul care ți-a fost trimis.",
+    "notNow": "Momentan nu se poate deschide aici. Încearcă din nou peste un timp."
   },
   "guests": {
     "letTitle": "Permiți linkuri de invitație în {app}?",
     "letBody": "Toți cei care folosesc {app} pot crea apoi un link de invitație prin care cineva fără cont intră pentru un timp într-una dintre camerele aplicației. Cine vine prin link ajunge doar în acea cameră și la niciuna dintre datele Leafen.",
     "letBack": "Poți dezactiva oricând: deschide această aplicație în Administrare server → Aplicații.",
+    "asksAgain": "Dacă permiți acest lucru, mai multe persoane (în total {people}) sunt întrebate din nou dacă permit o aplicație. Până când fiecare răspunde, aplicația nu face nimic în numele ei la o oră stabilită sau când se modifică o bază de date.",
+    "asksAgainOne": "Dacă permiți acest lucru, 1 persoană este întrebată din nou dacă permite o aplicație. Până răspunde, aplicația nu face nimic în numele ei la o oră stabilită sau când se modifică o bază de date.",
     "let": "Permite și creează linkul",
     "askTitle": "Ceri unui administrator linkuri de invitație?",
     "askBody": "{app} poate crea linkuri de invitație după ce administratorul acestui server permite acest lucru.",
@@ -241,6 +270,10 @@
     "body": "Browserul tău nu a lăsat aplicația să copieze asta. Copiază textul aici.",
     "copy": "Copiază"
   },
+  "shut": {
+    "line": "Administratorul serverului nu a activat pentru această aplicație:",
+    "close": "Închide"
+  },
   "needs": {
     "title": "{app} are nevoie de {other}",
     "not_approved": "Administratorul serverului nu a permis ca {app} să folosească {other}.",
@@ -251,6 +284,8 @@
     "what": "Ce urma să facă acolo: {action}",
     "let": "Permite",
     "letBody": "{app} va putea folosi apoi {other} pentru fiecare persoană care permite și ea acest lucru.",
+    "asksAgain": "Dacă permiți acest lucru, mai multe persoane (în total {people}) sunt întrebate din nou dacă permit o aplicație. Până când fiecare răspunde, aplicația nu face nimic în numele ei la o oră stabilită sau când se modifică o bază de date.",
+    "asksAgainOne": "Dacă permiți acest lucru, 1 persoană este întrebată din nou dacă permite o aplicație. Până răspunde, aplicația nu face nimic în numele ei la o oră stabilită sau când se modifică o bază de date.",
     "manage": "Deschide Administrare server → Aplicații",
     "ask": "Cere administratorului",
     "askBack": "Vei primi o notificare când răspunde.",
@@ -275,8 +310,10 @@
     "not_declared": "Această versiune de {app} nu folosește această parte.",
     "not_approved": "Administratorul serverului nu a activat această parte.",
     "not_set": "Administratorul serverului nu a configurat încă ce îi trebuie.",
+    "other_server": "Este posibil ca și alt server să aibă aceste date, așa că acest lucru este în așteptare până când decide administratorul serverului.",
     "guests": "Acest lucru nu se poate folosi fără cont.",
     "link_room": "Linkul tău de invitație te lasă să intri doar în camera lui.",
+    "embedded": "Acest lucru nu se poate folosi când aplicația este afișată pe alt site.",
     "by_upload": "Ecranul unei aplicații nu poate porni camera sau microfonul. Fotografiile și videoclipurile se fac atunci când le încarci.",
     "no_camera": "Ecranul unei aplicații nu poate porni camera sau microfonul.",
     "location_declined": "Ai ales ca această aplicație să nu știe unde te afli. Poți schimba asta în „Ce poate face”, din meniul pictogramei aplicației de pe ecranul de pornire.",
@@ -290,6 +327,8 @@
     "other": "Acum nu se poate folosi.",
     "open": "Activează",
     "wide": "După activare, ce scriu oamenii în {app} poate ajunge oriunde în afara Leafen, iar ce a ieșit nu mai poate fi retras.",
+    "asksAgain": "La activare, mai multe persoane (în total {people}) sunt întrebate din nou dacă permit o aplicație. Până când fiecare răspunde, aplicația nu face nimic în numele ei la o oră stabilită sau când se modifică o bază de date.",
+    "asksAgainOne": "La activare, 1 persoană este întrebată din nou dacă permite o aplicație. Până răspunde, aplicația nu face nimic în numele ei la o oră stabilită sau când se modifică o bază de date.",
     "openMail": "Deschide Administrare server → Trimitere e-mailuri",
     "wants": "Încă nesetate: {names}",
     "serviceOff": "Serviciul {service} este oprit pe acest server.",
@@ -305,12 +344,15 @@
     "openManage": "Deschide gestionarea aplicației",
     "endpointsShut": "Endpointuri care nu au fost încă deschise: {names}",
     "endpoint": "{name}: odată deschis, răspunde oricui, fără autentificare. Ține de {app} să verifice cine vine.",
+    "endpointImages": "Imaginile lui se pot afișa și pe alte site-uri.",
+    "endpointFrames": "Paginile lui afișează alte site-uri în interiorul lor.",
     "endpointShort": "Primește și adresa scurtă {address}.",
     "endpointOpen": "Deschide oricui"
   },
   "parts": {
     "files": "Fișierele aplicației",
     "units": "Departamentele din Drive",
+    "people.byEmail": "Găsirea persoanelor după e-mail",
     "plugins": "Cod scris de alții",
     "jobs": "Lucrări efectuate mai târziu",
     "notices": "Notificări",
@@ -321,6 +363,7 @@
     "network.hooks": "Trimiterea la webhookuri",
     "network.outside": "Deschiderea de pagini externe",
     "network.relay": "Servicii externe",
+    "network.emails": "Trimiterea în exterior a adreselor de e-mail ale persoanelor",
     "network.sockets": "Servicii externe",
     "network.direct": "Servicii externe",
     "network.oauth": "Conturi externe",
@@ -333,6 +376,9 @@
     "guests.actions": "Persoane fără cont",
     "guests.files": "Fișiere de la persoane fără cont",
     "uses.pages": "Pagini",
+    "uses.pages.change": "Modificarea paginilor",
+    "tables": "Tabelele sale din pagini",
+    "events": "Aflarea modificărilor din tabelele sale",
     "uses.messenger": "Mesagerie",
     "uses.drive": "Drive",
     "uses.apps": "Alte aplicații",
@@ -355,6 +401,7 @@
   "pick": {
     "title": "{app}: alege persoane",
     "titleOne": "{app}: alege o persoană",
+    "asks": "Mesajul aplicației {app}",
     "upTo": "Poți alege până la {count}. Aplicația află doar persoanele pe care le alegi.",
     "find": "Nume sau adresă de e-mail",
     "reading": "Se caută…",
@@ -369,6 +416,11 @@
     "remove": "Elimină {name}",
     "cancel": "Anulează",
     "failed": "Nu s-au putut citi persoanele."
+  },
+  "share": {
+    "title": "Partajează prin link",
+    "close": "Închide",
+    "failed": "Deschiderea nu a reușit. Verifică conexiunea și încearcă din nou."
   },
   "manage": {
     "title": "{app}: gestionare",
@@ -592,12 +644,15 @@
     "file_kept": "Acest fișier nu poate fi copiat sau folderul nu îl acceptă.",
     "guest_link_closed": "Nimeni nu poate intra acum prin acest link.",
     "guest_link_needed": "Poți face asta doar printr-un link pe care l-ai primit.",
+    "embedded": "Nu te poți conecta când aplicația este afișată pe alt site.",
     "not_pressed": "Rulează doar după ce apeși pentru asta.",
     "too_many_files": "Ai ales mai multe fișiere decât se pot alege deodată.",
     "guest_files_full": "Acum nu se mai pot încărca fișiere în această aplicație.",
     "guest_files_closed": "Acum nu se pot încărca fișiere în această aplicație.",
     "guest_no_files": "Această aplicație nu primește fișiere de la persoane fără cont.",
     "oauth_closed": "Conectarea a fost închisă înainte să se termine.",
-    "too_many_accounts": "Ai aici atâtea conturi câte poate avea această aplicație. Deconectează mai întâi unul."
+    "too_many_accounts": "Ai aici atâtea conturi câte poate avea această aplicație. Deconectează mai întâi unul.",
+    "server_moved": "Serverul s-a mutat la o adresă nouă, așa că aici nu se salvează nimic.",
+    "server_paused": "Momentan nu se poate salva nimic pe acest server."
   }
 }

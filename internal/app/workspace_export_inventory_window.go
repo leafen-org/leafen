@@ -148,7 +148,7 @@ func loadWorkspaceExportPageWindow(
 	params["afterCreated"], params["afterId"] = after[0], after[1]
 	return queryWorkspaceExportStage(app, `
 		SELECT 'page' AS [[kind]], '01:' || json_array([[created]], [[id]]) AS [[sort_key]],
-			[[id]] AS [[page_id]], json_patch(json_patch(json_patch(json_patch(json_object(
+			[[id]] AS [[page_id]], json_patch(json_patch(json_patch(json_patch(json_patch(json_object(
 				'id', [[id]], 'workspaceId', [[workspace]], 'teamspaceId', [[teamspace_id]],
 				'title', [[title]], 'content', [[content]],
 				'revision', [[revision]], 'cursor', [[cursor]], 'parentId', `+filter.parentSQL("[[pages]]")+`,
@@ -169,7 +169,8 @@ func loadWorkspaceExportPageWindow(
 				'movedDatabase', `+databasePageSignpostContainerSQL("[[pages]]")+`,
 				'createdBy', [[created_by]], 'lastEditedBy', [[last_edited_by]], 'createdAt', [[created]],
 				'updatedAt', [[updated]]), `+workspaceExportKeptAuthorsPatch("[[pages]].[[id]]")+`), `+workspaceExportTitleSpansPatch("[[pages]]")+`),
-				`+workspaceExportPageReactionsPatch(commentTargetPage, "[[pages]].[[id]]")+`), `+workspaceExportPageAnchorPatch("[[pages]]")+`) AS [[payload]]
+				`+workspaceExportPageReactionsPatch(commentTargetPage, "[[pages]].[[id]]")+`), `+workspaceExportPageAnchorPatch("[[pages]]")+`),
+				json_patch(`+workspaceExportVerificationPatch("[[pages]]", "[[pages]].[[id]]", "''", "TRUE")+`, `+workspaceExportBroughtPatch("[[pages]].[[id]]")+`)) AS [[payload]]
 		FROM {{leafen_pages}} AS [[pages]]
 		WHERE [[workspace]] = {:workspaceId} AND [[owner]] = {:ownerId}
 			AND [[notion_import_staging]] = FALSE AND [[data_source_id]] = '' AND `+filter.sql("[[pages]]")+`
@@ -209,7 +210,7 @@ func loadWorkspaceExportDataSourceWindow(
 	params["afterPage"], params["afterId"] = after[0], after[1]
 	return queryWorkspaceExportStage(app, `
 		SELECT 'dataSource' AS [[kind]], '03:' || json_array([[items]].[[page_id]], [[items]].[[id]]) AS [[sort_key]],
-			[[items]].[[page_id]], `+workspaceExportDataSourceItemSQL+` AS [[payload]]
+			[[items]].[[page_id]], `+workspaceExportDataSourceLineSQL+` AS [[payload]]
 		FROM {{leafen_data_sources}} AS [[items]] JOIN {{leafen_pages}} AS [[pages]] ON [[pages]].[[id]] = [[items]].[[page_id]]
 		WHERE [[items]].[[workspace_id]] = {:workspaceId} AND [[items]].[[owner]] = {:ownerId}
 			AND [[pages]].[[notion_import_staging]] = FALSE AND `+filter.sql("[[pages]]")+`
@@ -334,6 +335,9 @@ func loadWorkspaceExportGraphWindowAlso(
 func loadWorkspaceExportYgoWindow(
 	app core.App, authorization workspaceAuthorization, filter workspaceExportPageFilter, cursor string, limit int,
 ) ([]storedWorkspaceExportInventoryItem, error) {
+	if filter.NoDocuments {
+		return nil, nil
+	}
 	after, err := workspaceExportStageCursor(cursor, "07", 1)
 	if err != nil {
 		return nil, err

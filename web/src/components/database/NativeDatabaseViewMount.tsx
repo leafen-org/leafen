@@ -20,7 +20,8 @@ import { subitemsWhilePaired, toolbarSubitemsFeature } from "./subitemFilterScop
 import { useDefaultTemplateRows } from "./useDefaultTemplateRows";
 import { useTemplateBodyRows } from "./templateBodyRows";
 import { rowLockAsStep } from "./rowPageSteps";
-import { usePublicPageHref } from "@/lib/publicPageLinks";
+import { usePagesOpen, usePublicPageHref } from "@/lib/publicPageLinks";
+import { PublicRowPeekContext } from "@/lib/publicRowPeek";
 import { createRelationDatabaseSearch } from "@/lib/relationDatabaseSearch";
 import { DatabaseQuickFilterBar } from "./DatabaseQuickFilterBar";
 import { DatabaseDashboardWidgets, dashboardWidgetRows } from "./DatabaseDashboardWidgets";
@@ -74,15 +75,17 @@ import { commitRelationProperty, RELATION_CREATION_BOUNDS, relationDatabaseOptio
 import { madeAfterPaint } from "./madeAfterPaint";
 import { NativeTimelineViewMount } from "./NativeTimelineViewMount";
 import { DatabaseArchivedRowsContext } from "./databaseArchivedRowsContext";
+import { SourcesReadersMakePagesInContext } from "./databaseNewRowControl";
 import { ArchivedRowsBar, useArchivedRowsMode } from "./DatabaseArchivedRowsMode";
 import { DatabaseSourceTrashedBanner } from "./databaseArchive";
+import { DatabaseHeldBackBanner } from "./DatabaseHeldBackBanner";
 import { BoardGroupsContext, createBoardGroupsStore } from "./boardGroupSettings";
 import { databaseAutomationEditorPages, databaseAutomationEditorProperties, databaseAutomationEditorViews } from "./databaseAutomationPanelModel";
 import { graphRowsIdentity, type DatabaseFilterGraph } from "./databaseFilterSnapshot";
 import { useDatabaseMountValueSnapshot } from "./useDatabaseMountValueSnapshot";
 import { createPageAnalyticsPanelService } from "@/lib/pageAnalyticsPanelService";
-import { RowPageCommentsPanel } from "./RowPageCommentsPanel";
-import type { OpenCommentsDetail } from "../comments/commentPanelEvents";
+import { RowPageCommentsPanels } from "./RowPageCommentsPanels";
+import { useOpenedDiscussions } from "../comments/openedDiscussions";
 import { PageAnalyticsObserver } from "../page/PageAnalyticsObserver";
 import { PublicDatabaseRowPage } from "./PublicDatabaseRowPage";
 import { RowPageUnavailable } from "./RowPageUnavailable";
@@ -104,7 +107,7 @@ import { useSaveViewAsNew } from "./useSaveViewAsNew";
 import { DatabaseFilterBarContext, useDatabaseFilterBarState } from "./databaseFilterBar";
 import { useRelativeSprintsVersion } from "./databaseSprintContext";
 import { requestPageTitleFocus } from "@/lib/pageTitleFocus";
-import { chooseStepRows } from "@/lib/stepRowChoice";
+import { putPastedRowsIn } from "./pastedRowsPutIn";
 import { useRowsPasted } from "./rowsPasted";
 import { DatabaseRowCommentKey } from "./DatabaseRowCommentKey";
 import { useRowPeekSiblings, viewFirstShownRowId } from "./rowPeekSiblings";
@@ -179,7 +182,7 @@ export function NativeDatabaseViewMount({
   workspaceId,
   session,
   formService,
-  onAddProperty,
+  onAddProperty: addProperty,
   onConfiguredView,
   configurationReady = true,
   readOnly: readOnlyHere = false,
@@ -201,10 +204,16 @@ export function NativeDatabaseViewMount({
   // it.
   const readOnly = useDeferredValue(readOnlyHere) || sourcePageInTrash || sourceInTrash;
   // What its pages allow: nothing in a preview or where only its views are written, its view still set as `readOnly` lets it; rows shared to edit on their own their values (rowValuesReadOnly).
-  const rowsReadOnly = readOnly || preview || rowsOnlyRead;
+  // A source closed to its reader but for the items of it they open takes no new ones, its properties staying as they are; its views are this page's.
+  const sourceClosed = source.openRowsAlone === true, onAddProperty = sourceClosed ? undefined : addProperty;
+  const rowsReadOnly = readOnly || preview || rowsOnlyRead || sourceClosed;
+  // Read only as it is, it may take new pages of its reader's, theirs to edit (SourcesReadersMakePagesInContext).
+  const makesPagesIn = useContext(SourcesReadersMakePagesInContext);
+  const readersMakePages = readOnly && !preview && !rowsOnlyRead && !sourceInTrash && !sourcePageInTrash && Boolean(session && tableWriter)
+    && makesPagesIn.includes(source.id);
   const { t } = useTranslation(["rowMenu", "pageTreeItem", "databaseView", "tableView", "pageArchive"]);
   // A locked database keeps its rows editable but not its views and properties.
-  const structureLocked = useDatabaseStructureLocked();
+  const structureLocked = useDatabaseStructureLocked(), propertiesStay = structureLocked || sourceClosed;
   // The toolbar reads the source's task features; the table keeps a toggle's room while sub-items are on, a list nests them and cards follow their view's option.
   const [loadedSubitems, setSubitems] = useState<DatabaseSubitemsFeature | null>(null);
   // A wiki's views show its pages flat, without the pair that nests them (wikiSourceShape).
@@ -255,7 +264,7 @@ export function NativeDatabaseViewMount({
   useShownViewFallback(activeView, properties, readOnly || structureLocked ? undefined : tableWriter?.viewShown);
   const { latest: latestRowPage, set: setRowPageSnapshot, of: rowPageOf } = useRowPageReads();
   const analyticsService = useMemo(() => (session ? createPageAnalyticsPanelService(session) : null), [session]);
-  const [commentsRow, setCommentsRow] = useState<{ rowId: string; detail?: OpenCommentsDetail } | null>(null);
+  const rowDiscussions = useOpenedDiscussions();
   // A table header's "⋯" opens the toolbar's properties menu beside itself.
   const toolbarCommands = useRef<DatabaseToolbarCommands | null>(null);
   // The area dialog's "하위 항목 켜기" opens the view settings at sub-items, a start band's "맞춤 설정" at their head.
@@ -278,10 +287,10 @@ export function NativeDatabaseViewMount({
   }
   // A database page opened from the view edits its properties as the
   // view's cells do.
-  const { propertyCellEnvironment: rowPageCellEnvironment } = useNativePropertyCells({
-    adapter: rowsWritten ? tableAdapter : undefined, contextIdentity, currentUserId: session?.user.id, dataSource: source, dataSources,
-    filterGraph, pageId, properties, requestGeneration: generation.current.value, rows, workspaceId,
-  });
+  const { propertyCellEnvironment: shownCells } = useNativePropertyCells({
+    adapter: preview || sourceInTrash ? undefined : tableAdapter, readOnly: !rowsWritten, contextIdentity, currentUserId: session?.user.id, dataSource: source, dataSources,
+    filterGraph, pageId, properties, requestGeneration: generation.current.value, rows, workspaceId, addOptionsOnly: rowsReadOnly,
+  }), rowPageCellEnvironment = rowsWritten ? shownCells : undefined;
   const trashedRowIds = useTrashedAddressRow(session, source.id, sourceRows, !onOpenRow);
   const snapshot: DatabaseViewSnapshot = {
     snapshotIdentity, contextIdentity, requestGeneration: generation.current.value, placement: "inline", block, dataSource: source,
@@ -290,10 +299,10 @@ export function NativeDatabaseViewMount({
   // A widget opens rows for itself; a dashboard showing widgets opens none.
   const showsWidgets = !embedded && dashboardWidgetRows(activeView).length > 0;
   // A published page opens its database's pages as public pages.
-  const publicHref = usePublicPageHref();
-  const publicRows = !session && publicHref ? publicHref : undefined;
+  const publicHref = usePublicPageHref(), pagesOpen = usePagesOpen();
+  const publicRows = !session && publicHref ? publicHref : undefined, publicPeek = useContext(PublicRowPeekContext);
   const controller = useDatabaseViewController(snapshot, databaseViewAdapter, viewFailed,
-    embedded || showsWidgets ? String(activeView.config.dashboardViewId || activeView.id) : undefined, publicRows, embedded, Boolean(onOpenRow));
+    embedded || showsWidgets ? String(activeView.config.dashboardViewId || activeView.id) : undefined, publicRows, embedded, Boolean(onOpenRow) || !pagesOpen);
   // The views inside the database page this view opened don't open it again.
   const openPages = useContext(OpenDatabasePagesContext);
   const commentAccess = useContext(DatabaseCommentAccessContext);
@@ -332,7 +341,9 @@ export function NativeDatabaseViewMount({
   });
   // A row made just now opens once the view has drawn it: by the view as it is then; whole, from its page made here (rowMadeHere.ts).
   const openRowNow = useRef((_rowId: string, _mode: DatabaseViewOpenMode, _fromMenu?: boolean) => {});
-  openRowNow.current = (rowId, mode, fromMenu) => { if (preview) return; if (onOpenRow) { onOpenRow(rowId, mode); return; }
+  openRowNow.current = (rowId, asked, fromMenu) => { if (preview || !pagesOpen) return; if (onOpenRow) { onOpenRow(rowId, asked); return; }
+    const away = Boolean(publicRows && publicPeek && (asked === "side" || asked === "center") && !publicPeek(rowId) && !sourceRows.some(({ id }) => id === rowId)), mode = away ? "full" : asked;
+    if (away && publicRows?.(rowId) === "#") return; // A link that shows its one page alone opens no other.
     if (mode === "full" &&
       session) rowPageMadeHereAsOpened(session, rowId, properties, source.pageId ?? pageId, workspaceId,
         { blocks: [block], dataSources, views });
@@ -381,17 +392,15 @@ export function NativeDatabaseViewMount({
     workspaceId, pageId, source, dataSources, readOnly, rowsReadOnly, structureLocked, listOnly, selectedRowId, rowTitle, rows, properties, titleProperty,
     activeView, cellEnvironment: rowPageCellEnvironment, toolbarCommands, openRow,
     rowPageMode: controller.rowSelection?.mode,
-    rowPageAll: { open: Boolean(commentsRow?.detail?.all),
-      close: () => setCommentsRow((open) => open?.detail?.all ? null : open) },
+    rowPageAll: { open: Boolean(rowDiscussions.all), close: rowDiscussions.closeAll },
     holderPageId: containerPageId, readOnlyHere,
     rowPageHeld: preview || rowsOnlyRead || staticReadOnlySemantics || !session || sourcePageInTrash || sourceInTrash });
   const { setArchived: setRowArchived, changePresentation: changeRowPresentation, changeLock: changeRowLock, changeTrash: changeRowTrash,
     deleteForever: deleteRowForever, copyLink: copyRowLink, setFavorite: setRowFavorite } = rowActions;
-  // Rows of its own pasted on its page come as copies at the view's end, chosen, as ⌘D's are, all or none; a form or a dashboard shows no rows to paste among.
-  useRowsPasted(ownPage && !embedded && !showsWidgets && activeView.type !== "form" ? block.id : null, (rowIds) => {
-    const here = new Set(rows.map(({ id }) => id));
-    if (!rowWritable || !tableAdapter || !rowIds.every((id) => here.has(id))) return false;
-    void tableAdapter.duplicateRows(rowIds, () => true, activeView, "last").then((copies) => { if (copies.length) chooseStepRows(copies, true); }).catch(viewFailed);
+  // What is pasted on its page comes as its rows, chosen (putPastedRowsIn); a form or a dashboard shows no rows to paste among.
+  useRowsPasted(ownPage && !embedded && !showsWidgets && activeView.type !== "form" ? block.id : null, (pasted) => {
+    if (!rowWritable || !tableAdapter) return false;
+    void putPastedRowsIn(tableAdapter, source, rows, activeView, pasted).catch(viewFailed);
     return true;
   });
   const boardGroups = useMemo(createBoardGroupsStore, []);
@@ -406,10 +415,10 @@ export function NativeDatabaseViewMount({
   useDatabaseDocumentViewName({ block, views, dashboardWidgets, activeView, ownPage, listOnly });
   const peekSiblings = useRowPeekSiblings({ rowId: controller.rowSelection?.rowId, rows, properties, view: toolbarView,
     currentUserId: session?.user.id, pageId: filterPageId ?? pageId, workspaceId, subitems: subitemsOn, related: rowPreviewPropertyValueContext, lendTo: onOpenRow && openRow });
-  // A signed-in reader reads the automations; only an editor changes them.
-  const automationService = useMemo(() => session && !listOnly
+  // A signed-in reader reads the automations, unless the source is closed to them; only an editor changes them.
+  const automationService = useMemo(() => session && !listOnly && !sourceClosed
     ? createDatabaseAutomationService(api, session, pageId, source.id)
-    : null, [listOnly, pageId, session, source.id]);
+    : null, [listOnly, pageId, session, source.id, sourceClosed]);
   const automation = listAutomations ?? (automationService ? {
     readOnly,
     databaseId: source.id, pageId,
@@ -471,14 +480,14 @@ export function NativeDatabaseViewMount({
     rows={rows} subitems={subitems} view={toolbarView} workspaceId={workspaceId} noResults={noResults} />;
   const formView = <VisitedFormView key={toolbarView.id} bounds={nativeFormSurfaceBounds} dataSource={source} formService={formService}
     onAddProperty={onAddProperty && ((at, type, name, config) => onAddProperty(at, type, name, config, toolbarView.id))} onConfiguredView={onConfiguredView} pageId={pageId} properties={properties}
-    onUpdateProperty={tableAdapter && !readOnly && !structureLocked ? (property) => {
+    onUpdateProperty={tableAdapter && !readOnly && !propertiesStay ? (property) => {
       const owner = generation.current.value;
       tableAdapter.commitProperties([property], () => generation.current.value === owner)
         .catch(viewFailed);
     } : undefined}
-    readOnly={readOnly || structureLocked || !session} view={toolbarView} barSlot={embedded ? null : formBarSlot}
+    readOnly={readOnly || propertiesStay || !session} view={toolbarView} barSlot={embedded ? null : formBarSlot}
     respondent={session ? { id: session.user.id, name: session.user.name } : undefined}
-    propertyEditing={!readOnly && !structureLocked && session && tableAdapter ? {
+    propertyEditing={!readOnly && !propertiesStay && session && tableAdapter ? {
       contextIdentity, dataSource: source, dataSources, properties, snapshotIdentity, view: toolbarView, writable: true,
       propertiesByDataSourceId: rowPageCellEnvironment?.snapshot.propertiesByDataSourceId,
       onCommitProperties: (next) => persistWithGeneration((isCurrent) => tableAdapter.commitProperties(next, isCurrent)),
@@ -584,13 +593,13 @@ export function NativeDatabaseViewMount({
     onLockForMe: (unlocked: boolean) => void changeRowLock(() => rowPageService?.setLockForMe(lockedRow.id, unlocked, rowPageSnapshot), t("toast.couldntChangeLockForMe")),
   } : undefined;
   // A database page opened from the view changes the database's properties
-  // as the view's settings do, under a locked page too (rowPageUnderPageLock.ts).
+  // as the view's settings do, under a locked page too (rowPageUnderPageLock.ts), and as its own address does over a view only read.
   const persistWithGeneration = (run: (isCurrent: () => boolean) => Promise<void>) => {
     const owner = generation.current.value;
     return run(() => generation.current.value === owner).catch(viewFailed);
   };
   useRowBodyEdits((rowId) => tableAdapter?.rowEditedHere?.(rowId));
-  const rowPagePropertyEditing: DatabasePropertyEditing | undefined = !rowPage.readOnly && !structureLocked && session && tableAdapter ? {
+  const rowPagePropertyEditing: DatabasePropertyEditing | undefined = !rowPage.readOnly && (!readOnly || rowPageSnapshot?.databaseWritable) && !propertiesStay && session && tableAdapter ? {
     contextIdentity, dataSource: source, dataSources, properties, snapshotIdentity, view: activeView, writable: true,
     pagesById: rowPageCellEnvironment?.snapshot.pagesById,
     propertiesByDataSourceId: rowPageCellEnvironment?.snapshot.propertiesByDataSourceId,
@@ -648,7 +657,7 @@ export function NativeDatabaseViewMount({
           ...rowMenu.topBarUpdates(shownRowPage.row.id, analyticsDocked), onClosePanel: sidePanel.onClosePanel, discussionsDocked: sidePanel.discussionsDocked,
           lock: rowLock, siblings: { ...peekSiblings, onOpen: (rowId) => openRow(rowId, controller.rowSelection!.mode) },
         } : undefined}
-        onOpenComments={session ? (detail) => setCommentsRow({ rowId: shownRowPage.row.id, detail }) : undefined}
+        onOpenComments={session ? (detail) => rowDiscussions.open(detail, { of: shownRowPage.row.id }) : undefined}
         onOpenActions={session
           ? (trigger, extras) => rowMenu.openRowPageActions(shownRowPage.row.id, trigger, extras, rowLock)
           : undefined}
@@ -663,11 +672,11 @@ export function NativeDatabaseViewMount({
         onRestore={trashedRow ? () => changeRowTrash(trashedRow.id, false) : undefined}
         onDeleteForever={trashedRow ? () => deleteRowForever(trashedRow.id) : undefined} />
       {rowMenu.rowPageActionsMenu}
-      {session && rowPageSnapshot && commentsRow?.rowId === rowPageSnapshot.row.id ? (
-        <RowPageCommentsPanel detail={commentsRow.detail} pageId={rowPageSnapshot.row.containerPageId} rowId={commentsRow.rowId}
+      {session && rowPageSnapshot && rowDiscussions.of === rowPageSnapshot.row.id ? (
+        <RowPageCommentsPanels discussions={rowDiscussions} pageId={rowPageSnapshot.row.containerPageId} rowId={rowPageSnapshot.row.id}
           docked={sidePanel.discussionsDocked} workspaceId={workspaceId} session={session} canEditPage={rowPageSnapshot.accessRole === "edit" || rowPageSnapshot.accessRole === "full_access"}
           canComment={rowPageSnapshot.accessRole !== "view" && !rowPageSnapshot.row.trashedAt}
-          onClose={() => setCommentsRow(null)} onStatus={(message) => notify(message, "error")} />
+          onStatus={(message) => notify(message, "error")} />
       ) : null}
     </>
     // A row whose page wasn't read opens as a page then says.
@@ -695,7 +704,7 @@ export function NativeDatabaseViewMount({
   // A Sprints database's status is kept as a task database's own properties are: its type stays and it isn't deleted.
   const lockedRoles = useMemo(() => source.sprintStatusPropertyId ? new Set([...taskRoles, source.sprintStatusPropertyId]) : taskRoles,
     [source.sprintStatusPropertyId, taskRoles]);
-  const builder = useDatabasePageLayoutBuilder(session && !readOnly && !rowsOnlyRead ? {
+  const builder = useDatabasePageLayoutBuilder(session && !readOnly && !rowsOnlyRead && !sourceClosed ? {
     session, pageId, dataSourceId: source.id, properties, propertyValueContext: rowPreviewPropertyValueContext, title: databaseBlockSourceName(block, source, ownPageTitle || displayTitle),
     previewRows: viewPreviewPages(rows, propertyValueSnapshot.pagesById as Readonly<Record<string, Page | undefined>>), editing: rowPagePropertyEditing,
     firstShown: () => viewFirstShownRowId({ rows, properties, view: toolbarView, currentUserId: session?.user.id,
@@ -710,15 +719,15 @@ export function NativeDatabaseViewMount({
     hidden={barState.hidden} kept={barState.kept} onPopulated={barState.keep} writable={viewWritable || readerPills}
     request={barState.filterRequest} onRequestDone={barState.clearFilterRequest} sortRequest={barState.sortRequest}
     advancedRequest={barState.advancedRequest} cells={rowsWritten ? rowPageCellEnvironment : undefined}
-    ownQuery={ownQuery} toolbarSheet
+    ownQuery={ownQuery} visitor={!session} toolbarSheet
     onUpdateView={(view) => readerPills ? personal.setOwnQuery(view) : void quickFilterAdapter?.updateView(view, () => true, true)} />;
   const cellComments = { session, containerPageId: listOnly ? "" : pageId, workspaceId, canEditPage: !readOnly, canComment: !readOnly || commentAccess };
-  const rowKinds = { source, tasks: taskDatabase || listOnly === "tasks", lockedRoles, rowTemplateName, cardPageContent, rows: sourceRows, properties, tableAdapter,
-    rowsByDatabase: propertyValueSnapshot.rowsByDatabase };
+  const rowKinds = { source, buttonCells: shownCells, tasks: taskDatabase || listOnly === "tasks", lockedRoles, rowTemplateName, cardPageContent, rows: sourceRows, properties, tableAdapter,
+    rowsByDatabase: propertyValueSnapshot.rowsByDatabase, onOpenGroupPage: (id: string) => openRow(id, effectiveOpenPageIn(toolbarView)) };
   const shown = { view: activeView, views, writable: viewWritable && !embedded, visitor: !session, renderers, cells: rowsWritten ? rowPageCellEnvironment : undefined };
   if (embedded) {
     // A widget's filters are its own, its "필터" no way to the dashboard's bar.
-    return <DatabaseSourceRules source={source}>
+    return <DatabaseSourceRules source={source} readersMakePages={readersMakePages}>
     <DatabaseFilterBarContext.Provider value={null}>
     <DashboardFilterSourcesContext.Provider value={null}>
     <DashboardWidgetEditingContext.Provider value={widgetHead?.mode === "edit"}>
@@ -726,7 +735,7 @@ export function NativeDatabaseViewMount({
       <div className={embeddedStyles.embedded} data-database-view-embedded={activeView.id}>
         {/* Its tools in the widget's head. */}
         {widgetHead ? createPortal(databaseToolbar, widgetHead.slot) : null}
-        <DatabaseRowCommentKey onComment={rowMenu.commentOnRow}><DatabaseViewRenderer {...shown} /></DatabaseRowCommentKey>{rowPreview}{layoutBuilder}{accessDialog}
+        <DatabaseRowCommentKey onComment={rowMenu.commentOnRow}><DatabaseViewRenderer {...shown} /></DatabaseRowCommentKey>{rowPreview}{rowMenu.rowUpdatesPanel}{layoutBuilder}{accessDialog}
       </div>
     </DatabaseRowKindProviders></CellCommentsProvider>
     </DashboardWidgetEditingContext.Provider>
@@ -735,7 +744,7 @@ export function NativeDatabaseViewMount({
     </DatabaseSourceRules>;
   }
   // The view's cells open its settings at a property; a row opened beside it keeps its own.
-  return <DatabaseSourceRules source={source}>
+  return <DatabaseSourceRules source={source} readersMakePages={readersMakePages}>
   <CellCommentsProvider {...cellComments}><DatabaseRowKindProviders {...rowKinds}>
   <BoardGroupsContext.Provider value={boardGroups}><DatabaseArchivedRowsContext.Provider value={archivedMode}><DatabaseViewsShownContext.Provider value={views}>
     <DatabaseFilterBarContext.Provider value={filterBarSurface}><DashboardFilterSourcesContext.Provider value={dashboardSources}>{layoutBuilder}{accessDialog}
@@ -745,11 +754,13 @@ export function NativeDatabaseViewMount({
         onNewViewSettings={trigger => toolbarCommands.current?.openMenu("newView", trigger)}
         onViewSettings={(trigger, screen) => toolbarCommands.current?.openViewSettingsBeside(trigger, screen)} onCopyViewLink={copyViewLink} databaseToolbar={databaseToolbar} filterBar={filterBar}
         archivedBar={archivedMode.viewing && !embedded ? <ArchivedRowsBar onExit={archivedMode.exit} /> : null}
-        sourceTrashedBar={(sourceInTrash || sourcePageInTrash) && !ownPage && !embedded ? <DatabaseSourceTrashedBanner block={block} source={source} ownHref={fullPageHref} /> : null}
+        sourceTrashedBar={embedded ? null : !sourceInTrash && !sourcePageInTrash ? <DatabaseHeldBackBanner block={block} source={source}
+          shown={[source.id, ...(showsWidgets ? dashboardWidgets.map((view) => view.dataSourceId) : [])]} pageId={containerPageId} principalId={session?.user.id} />
+          : ownPage ? null : <DatabaseSourceTrashedBanner block={block} source={source} ownHref={fullPageHref} />}
         renderer={<DatabaseRowCommentKey onComment={rowMenu.commentOnRow}><ViewSearchHighlight query={toolbarSearch} viewType={activeView.type}><DatabaseRowsPreviewContext.Provider value={preview}>
           {preview ? <div className={previewStyles.preview} data-rows-preview><DatabaseViewRenderer {...shown} /></div>
             : <DatabaseViewRenderer {...shown} />}</DatabaseRowsPreviewContext.Provider></ViewSearchHighlight></DatabaseRowCommentKey>}
-        rowPreview={<DatabasePropertySettingsContext.Provider value={null}>{rowPreview}</DatabasePropertySettingsContext.Provider>} /></DatabaseViewControlsContext.Provider>
+        rowPreview={<DatabasePropertySettingsContext.Provider value={null}>{rowPreview}{rowMenu.rowUpdatesPanel}</DatabasePropertySettingsContext.Provider>} /></DatabaseViewControlsContext.Provider>
       </DatabasePropertySettingsContext.Provider>
     </DashboardFilterSourcesContext.Provider></DatabaseFilterBarContext.Provider>
   </DatabaseViewsShownContext.Provider></DatabaseArchivedRowsContext.Provider></BoardGroupsContext.Provider>

@@ -52,7 +52,7 @@
     "items": [
       "打开 app.notion.com/developers/connections（Notion 开发者工具中的“开发者连接”），如果 Notion 要求登录，请登录。只有该 Notion 工作空间的所有者才能创建连接（在 Business 和 Enterprise 方案中，所有者也可以允许成员创建），因此如果你不是所有者，请让所有者来创建。",
       "如果列表中已有你之前为 Leafen 创建的连接，请打开该连接，而不是新建一个（不再使用的连接可以在其页面的“危险区域”中删除）。否则请点击“新建连接”，在“连接名称”中输入 Leafen 之类的名称，确认“开发工作空间”是要迁移的工作空间（之后无法更改），“认证方式”保持为“API 令牌”，“令牌有效期”保持为“永不过期”，然后点击“创建连接”。令牌一旦过期，之后就无法使用“再次导入更改”。创建连接即表示你同意 Notion 的开发者条款。",
-      "在该连接的页面上打开“内容访问权限”，点击“编辑访问权限”。在打开的窗口中，页面会分组显示（你的团队协作区、与你共享的页面、你的私人页面）：展开每个分组，勾选要迁移的顶层页面，然后点击“保存”。其下的页面会一并迁移。",
+      "在该连接的页面上打开“内容访问权限”，点击“编辑访问权限”。在打开的窗口中，页面会分组显示（你的团队协作区、与你共享的页面、你的私人页面）：展开每个分组，勾选要迁移的顶层页面，然后点击“保存”。其下的页面会一并迁移。但被单独移出此连接的页面不会随之迁移；如果它是数据库中的一行，Notion 不会说明这一点，Leafen 也可能无法告知你缺少了它。",
       "回到“配置”，在“能力”下勾选“读取内容”和“读取评论”（不勾选“读取评论”，评论就不会导入）。Leafen 只读取内容，因此“更新内容”“插入内容”和“插入评论”可以保持关闭。在“用户能力”下选择“读取用户信息，包括电子邮件地址”（这样 Notion 人员才能通过电子邮件与 Leafen 成员匹配，并可被邀请）。然后使用“API 令牌”旁的拷贝按钮拷贝令牌（ntn_…）。如果令牌下方显示“…到期”，请先将“新令牌有效期”设为“永不过期”，再用旁边的刷新按钮生成新令牌。"
     ],
     "token": "然后将令牌填入下方的“Notion API 令牌”字段。"
@@ -139,11 +139,16 @@
     "filesRetrying": "正在重新发送…",
     "filesAllIn": "此前未能导入的文件现在都已放回原位。",
     "someFailed_other": "{{total}} 个中有 {{failed}} 个未能导入。",
+    "someIn_other": "已导入 {{count}} 个。",
     "unfinished": "“{{names}}”的导入未完成——已导入 {{imported}} 个，共 {{total}} 个。再次为同一位置选择相同的文件，即可导入剩余的 {{remaining}} 个。",
     "unfinishedSending": "“{{names}}”的导入未完成——发送在 {{imported}} 个（共 {{total}} 个）处停止，因此尚未导入任何内容。再次为同一位置选择相同的文件，即可发送剩余的 {{remaining}} 个并导入它们。",
     "endedShort": "已导入 {{imported}} 个，共 {{total}} 个。再次为同一位置选择相同的文件，即可导入剩余的 {{remaining}} 个。",
     "title_other": "要导入的 {{count}} 个文件",
     "lossNote": "每个文件都会成为单独的页面（CSV 会成为单独的数据库），ZIP 则会将其文件夹保留为页面。格式、链接、表格和图片会保留，颜色、评论和页面布局则不会保留。",
+    "reading": "正在读取文件…",
+    "nothingInZip": "这个 ZIP 里没有可导入的文件。",
+    "noPages": "这些文件都无法成为页面，因此未导入任何内容。",
+    "pdfOnItsOwn": "将 PDF 从 ZIP 中取出并单独导入，即可使其成为页面。",
     "start": "全部导入",
     "pending": "等待中",
     "converting": "正在转换",
@@ -235,6 +240,7 @@
       "synced_block_other": "{{count}} 个同步区块——{{why}}",
       "page_link_other": "{{count}} 个页面链接——{{why}}",
       "database_template_other": "{{count}} 个数据库模板——{{why}}",
+      "row_other": "{{count}} 行——{{why}}",
       "what": {
         "page": "页面",
         "page_or_database": "页面或数据库",
@@ -243,6 +249,7 @@
         "synced_block": "同步区块",
         "page_link": "页面链接",
         "database_template": "数据库模板",
+        "row": "行",
         "block": "区块"
       },
       "why": {
@@ -276,13 +283,14 @@
         "database_unavailable": "Notion 未提供的数据库，或数据源未一同导入的数据库",
         "linked_source_outside": "显示了本次导入未包含的数据库——连同该数据库一起导入，它就会一并带入",
         "linked_source_outside_named": "显示了“{{source}}”，这是一个本次导入未包含的数据库——连同该数据库一起导入，它就会一并带入",
-        "linked_source_unavailable": "Notion 未向此连接提供它所显示的数据库",
+        "linked_source_unavailable": "Notion 未向此连接提供此视图的原始数据库",
         "view_type_unsupported": "Leafen 没有的视图布局",
         "object_name_ambiguous": "多行同名，因此未建立关联",
         "view_setting_omitted": "部分视图设置未导入",
         "view_property_unresolved": "视图引用的属性未导入",
         "stale_hidden_view_property_setting_ignored": "已省略不存在属性的隐藏设置",
         "view_row_order_unavailable": "Notion 不提供手动设置的顺序",
+        "view_subitems_not_said": "它有一个看起来像是子条目所用的关联关系，但 Notion 没有说明子条目是否开启——如果你用过子条目，请在 Leafen 中该数据库的“更多设置”里开启“子条目”，并选择该关联关系",
         "view_subitems_relation_unknown": "Notion 没有说明哪个关联关系会嵌套子条目——请在 Leafen 中数据库的“更多设置”里开启“子条目”并选择它",
         "property_values_preserved": "按计划的选择，保留了 Notion 中显示的文本形式",
         "page_not_given": "Notion 未将其提供给此连接，因此未包含",
@@ -290,7 +298,8 @@
         "moved_not_given": "这次 Notion 未将其提供给此连接，因此保持之前迁移时的状态",
         "synced_block_not_given": "Notion 未将其原始区块提供给此连接，因此未包含",
         "link_target_not_given": "Notion 未将其指向的页面提供给此连接，因此未包含",
-        "template_not_given": "Notion 未将其提供给此连接，因此未包含"
+        "template_not_given": "Notion 未将其提供给此连接，因此未包含",
+        "row_not_given": "有其他行关联到它们，但 Notion 未向此连接提供，已略过"
       }
     },
     "notGiven_other": "Notion 未提供给此连接的内容：{{count}} 项——请在停用 Notion 之前查看。",
@@ -326,7 +335,14 @@
     "media_other": "{{count}} 个视频、音频或嵌入内容未导入",
     "drawings_other": "{{count}} 个绘图未导入",
     "formValues_other": "表单字段中填写的 {{count}} 个值未导入",
-    "pdfParts_other": "PDF 的 {{count}} 个部分无法读取"
+    "pdfParts_other": "PDF 的 {{count}} 个部分无法读取",
+    "otherFiles_other": "{{count}} 个文件没有成为页面",
+    "automationsToChoose_other": "{{count}} 个自动化以暂停状态导入：请重新选择以下各项，然后开启",
+    "buttonsToChoose_other": "{{count}} 个按钮有需要重新选择的操作"
+  },
+  "chooseAgain": {
+    "actions_other": "操作 {{numbers}}",
+    "trigger": "其触发器或所应用的视图"
   },
   "archive": {
     "targetNotFresh": "Leafen 文件只能导入到空的工作空间。请在“工作空间”菜单中选择“新建工作空间”，再选择“从其他 Leafen 导入”，文件就会导入到那里。",
@@ -347,6 +363,17 @@
     "progress": "Leafen 工作空间导入进度",
     "copied": "已安全复制工作空间内容",
     "leftOut_other": "除 {{count}} 处外，其余内容均已导入；这些位置为空，或比原来简单：{{pages}}",
+    "lost": {
+      "icon": "图标",
+      "cover": "封面",
+      "style": "样式",
+      "reactions": "表情回应",
+      "verification": "验证",
+      "wiki": "Wiki 设置",
+      "times": "日期",
+      "people": "创建者",
+      "formatting": "文本格式"
+    },
     "openFirstPage": "打开第一个页面",
     "diagnosticId": "诊断 ID：{{id}}",
     "errorDetail": "技术详情：{{detail}}",
@@ -360,10 +387,14 @@
     "intoWorkspaceBody": "此工作空间已有页面，因此 {{name}} 将以迁移的方式导入：选择它要放入的页面并确认要迁移的内容，它会连同其关联关系和文件一起导入。若要将其完整恢复为一个独立的工作空间，请创建新的工作空间。",
     "intoWorkspaceBodyChoose": "此工作空间已有页面，因此 Leafen 文件将以迁移的方式导入到你选择的页面下，并连同其关联关系和文件一起导入。若要将其完整恢复为一个独立的工作空间，请创建新的工作空间。",
     "intoWorkspace": "导入",
+    "againTitle": "再次导入 Leafen 文件",
+    "againBody": "{{name}} 中的内容之前已导入到此工作空间的 <place>{{place}}</place> 中。再次导入会将新增内容添加到那里，并更新文件中有变化的内容。仅在此处更改的内容会保留；如果文件中的同一处也有更改，则以文件的版本取代，随后你会看到是哪些地方。",
+    "again": "再次导入",
     "moveTitle": "导入 Leafen 文件",
     "moveRefused": "无法读取 Leafen 文件。请从 Leafen 重新导出，然后再试一次。",
     "moveRefusedWhy": "无法读取 Leafen 文件：{{detail}}。请从 Leafen 重新导出，然后再试一次。",
     "notLeafenFile": "这个 ZIP 不是 Leafen 文件。如果它是其他应用导出的，请在“导入”中把它放到上方的“{{box}}”里。",
+    "fileNewer": "此文件由版本较新的 Leafen 创建，因此暂时无法在此读取。更新此服务器上的 Leafen 后，即可导入。",
     "fileDamaged": "这个 Leafen 文件已损坏，或被其他程序重新压缩过，因此无法读取。请选择 Leafen 导出的原始文件，或从 Leafen 重新导出。",
     "fileStopped": "Leafen 在导入此文件时停止了。请再试一次。",
     "moveEarlierFailed": "无法加载此前从 Leafen 文件导入的内容",
@@ -374,6 +405,11 @@
     "moveAgain": "若要再次导入，请从 Leafen 重新导出相同的页面，并在“导入”中的 Leafen 卡片上选择该文件。"
   },
   "csvWindow": {
+    "notCsv": {
+      "excel": "这是 Excel 文件。请在 Excel 中将其另存为 CSV，然后选择该文件。",
+      "spreadsheet": "这是电子表格。请从生成它的程序中将其导出为 CSV，然后选择该文件。",
+      "other": "这不是 CSV 文件。请选择保存为 CSV 的表格。"
+    },
     "location": "导入位置",
     "searchPages": "搜索页面…",
     "searchPagesOrDatabases": "搜索页面或数据库…",
@@ -482,7 +518,16 @@
     "tooMany_other": "一次最多可选择 {{count}} 个文件。",
     "tooLarge": "每个文件最大为 {{size}} MiB。",
     "remove": "移除 {{name}}",
-    "continue": "继续"
+    "continue": "继续",
+    "linkedNotes": {
+      "markdown": "这些笔记相互链接。若要保留它们的链接和图片，请使用“导入工具箱”插件中的 Markdown 工具迁移它们。如果在这里继续，[[链接]] 会保留为文本。",
+      "logseq": "这些笔记相互链接。若要保留它们的链接和图片，请使用“导入工具箱”插件中的 Logseq 工具迁移它们。如果在这里继续，[[链接]] 会保留为文本。"
+    },
+    "linkedNotesMove": {
+      "markdown": "用 Markdown 工具迁移",
+      "logseq": "用 Logseq 工具迁移"
+    },
+    "linkedNotesInstall": "安装导入工具箱"
   },
   "history": {
     "planChanged": "计划已更改。再次导入会按新计划迁移内容。",
@@ -614,7 +659,7 @@
     "phaseStill": "已有 {{time}}没有变化——它会自动继续",
     "phaseReadMadeLater": "{{read}}。读取完成后，Leafen 会一次性创建全部内容。",
     "phaseReadChangesLater": "{{read}}。截至上次完成的迁移（{{time}}）的所有内容都已在此；读取完成后，只有在 Notion 中更改过的内容才会变化。",
-    "tally": "新建 {{made}} · 已更改 {{changed}} · 保持原样 {{kept}}",
+    "tally": "每个区块也计算在内：新建 {{made}} · 已更改 {{changed}} · 保持原样 {{kept}}",
     "openReport": "打开导入报告",
     "closeAnytime": "你可以关闭此窗口。导入会继续进行，结束时或停止时会在你的收件箱中通知你。",
     "stopped": "导入已停止。",
@@ -645,6 +690,10 @@
     "draftFailed": "无法准备导入。请再试一次。",
     "done": "导入完成",
     "moved": "已迁移：页面 {{pages}} · 数据库 {{databases}} · 行 {{rows}}",
+    "overwritten_other": "有 {{shown}} 处内容在这里也改过，已被来源的更改取代",
+    "overwrittenWas": "之前：",
+    "overwrittenWasEmpty": "空",
+    "overwrittenMore_other": "另外 {{shown}} 处见导入报告。",
     "movedPlanned": "计划为页面 {{pages}} · 数据库 {{databases}} · 行 {{rows}}。",
     "movedFewer": "比计划少的部分，是 Notion 没有交给这次运行的内容：在扫描之后于 Notion 中被删除或移动的，或未与此连接共享的来源。",
     "movedMore": "比计划多的部分，是这次运行在扫描之外发现的：它会读取到行正文内部，在那里找到了扫描未发现的页面和数据库，或者它们是扫描之后在 Notion 中创建或添加到此连接的。",
@@ -751,14 +800,16 @@
     "stagingName": "正在从 {{name}} 迁移",
     "bundleRefused": "无法导入数据包。请在插件中重新创建。",
     "bundleRefusedWhy": "无法导入数据包：{{detail}}。请在插件中修复并重新创建。",
+    "refusalDetails": "详细信息",
     "bundleUnreadable": "无法读取插件生成的数据包文件。请在插件中重新创建。",
     "bundleNotFitting": "Leafen 无法导入插件生成的数据包中的部分内容。请在插件中重新创建；如果仍无法解决，请联系该插件的开发者。",
     "bundleStopped": "Leafen 在导入数据包时停止了。请再试一次。",
     "allRoots": "全选",
     "moreRoots": "这些也位于文件的顶层，但上次没有导入。选择任意一项即可现在导入。",
     "again": "正在从新数据包重新导入",
-    "againLead": "再次运行上次的计划：新增内容会导入，{{name}} 中发生变化的内容会更新，而你在本工作空间中所做的更改会保持原样。",
-    "earlier": "你之前曾从此工具向此工作空间迁移过内容。再次迁移相同的内容会接续那次导入；其他内容将单独迁移。",
+    "renamed_other": "有 {{count}} 条笔记似乎已重命名或移动，因此每条在这里都有两份：一份是原来的，一份是现在的。如果你在较早的那份中添加过内容，请将其移到较新的那份中，再将较早的那份移至垃圾箱。",
+    "againLead": "再次运行上次的计划：新增内容会导入，{{name}} 中有变化的内容会更新。仅在此工作空间中更改的内容会保留；如果 {{name}} 中的同一处也有更改，则以其版本取代，随后你会看到是哪些地方。",
+    "earlier": "你之前曾从此工具向此工作空间迁移过内容。再次迁移相同的内容会接续那次导入；其他内容将单独迁移。接续导入时，如果你在此处更改过的内容在该工具中也有更改，则会被取代。",
     "earlierFailed": "无法加载此前从此工具迁移的内容",
     "driveVaults": "云端硬盘中的 Obsidian 仓库",
     "driveVaultsFailed": "无法加载云端硬盘中的仓库",
@@ -771,6 +822,7 @@
       "import": "正在检查并导入数据包"
     },
     "stagingLead": "完成后，会显示一份将要迁移内容的草稿。导入完成后，此位置将被删除。",
+    "stagingLeadAgain": "上传完成后，会按上次导入的计划继续导入。存放数据包的临时工作空间会在导入完成后删除。",
     "findTitle": "查找更多插件",
     "findMore": "可从其他工具迁移内容的插件",
     "findFirst": "可从 Obsidian 等工具迁移内容的插件",

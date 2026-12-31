@@ -111,9 +111,9 @@ func (c *notionMigrationPlanChecker) checkPeople(
 // notionMigrationConfirmPersonOf is a scanned person or integration the plan
 // maps to no member as the plan's one confirmation asks about them
 // (notion_migration_confirm.go): what the plan does with them now, what it
-// may, and Leafen's recommendation.
+// may, and Leafen's recommendation, its screens named in language.
 func notionMigrationConfirmPersonOf(
-	person notionMigrationPerson, members map[string]string, chosen string,
+	person notionMigrationPerson, members map[string]string, chosen, language string,
 ) leafenMCPNotionMigrationConfirmPerson {
 	if chosen == "" {
 		chosen = notionMigrationChoiceKeep
@@ -121,7 +121,7 @@ func notionMigrationConfirmPersonOf(
 	entry := leafenMCPNotionMigrationConfirmPerson{
 		NotionUserID: person.ID, Name: person.Name, Email: person.Email, Type: notionMigrationPersonPerson, Action: chosen,
 		Choices:        []string{notionMigrationChoiceKeep, notionMigrationChoiceClear},
-		Recommendation: notionMigrationConfirmNoEmail(person.NoEmail),
+		Recommendation: notionMigrationConfirmNoEmail(person.NoEmail, language),
 	}
 	email := strings.ToLower(strings.TrimSpace(person.Email))
 	switch {
@@ -131,7 +131,7 @@ func notionMigrationConfirmPersonOf(
 	case email != "" && members[email] != "":
 		entry.MemberID, entry.Recommendation = members[email], notionMigrationConfirmMapPerson
 	case email != "":
-		entry.Recommendation = notionMigrationConfirmNoMember
+		entry.Recommendation = notionMigrationConfirmNoMember(language)
 		entry.Choices = append(entry.Choices, notionMigrationChoiceInvite)
 	}
 	entry.Choices = append(entry.Choices, notionMigrationChoiceMember)

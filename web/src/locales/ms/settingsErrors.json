@@ -10,6 +10,8 @@
   "unreachableCreatePage": "Tidak dapat mencipta halaman: pelayan tidak dapat dihubungi.",
   "unreachableSave": "Tidak dapat menyimpan perubahan: pelayan tidak dapat dihubungi.",
   "backend": {
+    "changedElsewhere": "Tetapan telah diubah di tempat lain sementara itu, jadi ini tidak disimpan. Semak tetapan yang terkini dan cuba lagi.",
+    "changedElsewhereFirst": "Ini sudah pun diubah di tempat lain sementara itu.",
     "groupNameTaken": "Kumpulan lain sudah menggunakan nama ini.",
     "groupCompanyKept": "Ini ialah kumpulan syarikat, yang diselenggarakan oleh direktori syarikat atau pentadbir pelayan. Ia tidak boleh diubah dalam ruang kerja.",
     "workspaceAdminRequired": "Akses pentadbir ruang kerja diperlukan.",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "URL log masuk penyedia identiti mesti bermula dengan https://.",
     "samlCertificateInvalid": "Sijil tandatangan mesti berupa satu sijil X.509 dalam bentuk PEM, bermula dengan -----BEGIN CERTIFICATE-----.",
     "samlEnforcementNeedsSso": "Hidupkan SAML SSO sebelum mewajibkannya.",
+    "agentWayOutside": "Log masuk dalam pelayar ini dibuat oleh ejen AI, dan ejen itu telah membaca kandungan dari luar dalam tempoh sehari yang lalu. Sehingga tempoh sehari itu tamat, tiada apa-apa boleh dihantar ke luar atau dibuka kepada lebih ramai orang dari sini. Minta ejen melakukannya, dan Leafen akan bertanya kepada anda dahulu. Atau log keluar, kemudian log masuk sendiri.",
     "legalHoldKeeps": "Pegangan undang-undang melindungi perkara ini, jadi ia tidak boleh dipadam. Anda boleh memadamnya selepas pegangan dilepaskan.",
     "memberDeactivated": "Akaun ini dinyahaktifkan dalam organisasi, jadi ia tidak boleh ditambah. Pentadbir organisasi perlu mengaktifkannya semula dahulu.",
     "samlLinkedWorkspaceInvalid": "Ruang kerja yang dipautkan mesti salah satu ruang kerja organisasi.",

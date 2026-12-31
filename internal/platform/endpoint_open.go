@@ -42,6 +42,9 @@ const (
 	endpointGateWait = 10 * time.Second
 )
 
+// endpointBusy is what whoever finds no turn at an endpoint is told.
+const endpointBusy = "The app is busy; try again in a moment."
+
 // endpointGate counts every app's endpoint requests.
 var endpointGate = outbound.NewGate()
 
@@ -99,13 +102,13 @@ func (service *Service) publicCaller(request *http.Request) account.Caller {
 // enterEndpoint waits a moment for the request's turn at the gate: release
 // once it is done, or the status and words refusing it.
 func enterEndpoint(request *http.Request, appID string, caller account.Caller, public bool) (release func(), ticket *uint64, status int, said string) {
-	limits := outbound.GateLimits{PerMinute: endpointPersonPerMinute, Concurrent: endpointConcurrent}
+	limits := outbound.GateLimits{PerMinute: endpointPersonPerMinute, Concurrent: endpointConcurrent, Wait: endpointGateWait}
 	if public {
 		limits.PerMinute, limits.PlacePerMinute = endpointPublicPerMinute, endpointPublicPerMinute*caller.PlaceTimes
 	}
 	ticket = new(uint64)
 	release, status = endpointGate.AdmitPlaced(appID, caller.Own, caller.Place, limits, appNow(), ticket)
-	for deadline := time.Now().Add(endpointGateWait); status == http.StatusServiceUnavailable && time.Now().Before(deadline); {
+	for deadline := time.Now().Add(endpointGateWait); status == http.StatusServiceUnavailable && *ticket != 0 && time.Now().Before(deadline); {
 		select {
 		case <-request.Context().Done():
 			return nil, ticket, http.StatusServiceUnavailable, "The request ended."
@@ -117,7 +120,7 @@ func enterEndpoint(request *http.Request, appID string, caller account.Caller, p
 	case http.StatusTooManyRequests:
 		return nil, ticket, status, "Too many requests to the app this minute; try again shortly."
 	case http.StatusServiceUnavailable:
-		return nil, ticket, status, "The app is busy; try again in a moment."
+		return nil, ticket, status, endpointBusy
 	}
 	return release, ticket, 0, ""
 }
@@ -141,7 +144,7 @@ func (service *Service) OpenToAnyone(request *http.Request) bool {
 
 // adminEndpoints opens or shuts one of an app's public endpoints: {"app",
 // "endpoint", "open"}, and "short" its short address, "" for none and left out
-// for the one it has.
+// for the one it has, or had as it was shut (shortBefore).
 func (service *Service) adminEndpoints(response http.ResponseWriter, request *http.Request) {
 	identity, ok := service.administratorThemself(response, request)
 	if !ok {
@@ -170,10 +173,12 @@ func (service *Service) adminEndpoints(response http.ResponseWriter, request *ht
 	// Two administrators giving one name at once: the second is told it is taken.
 	service.endpointDoor.Lock()
 	defer service.endpointDoor.Unlock()
-	_, had, err := service.endpointStanding(request.Context(), app.manifest.ID, endpoint.Key)
+	opened, had, err := service.endpointStanding(request.Context(), app.manifest.ID, endpoint.Key)
 	short := ""
 	if err == nil && asked.Open {
-		if short = had; asked.Short != nil {
+		if short = had; !opened && asked.Short == nil {
+			short, err = service.shortBefore(request.Context(), app, endpoint.Key)
+		} else if asked.Short != nil {
 			short = readShort(*asked.Short)
 		}
 		refused := ""
@@ -205,7 +210,7 @@ func (service *Service) setEndpoint(ctx context.Context, app *installed, endpoin
 	case open:
 		err = service.openEndpoint(ctx, app, endpoint.Key, short, by)
 	default:
-		_, err = service.db.ExecContext(ctx, `DELETE FROM endpoint_open WHERE app_id = ? AND endpoint = ?`, app.manifest.ID, endpoint.Key)
+		err = service.closeEndpoint(ctx, app.manifest.ID, endpoint.Key, by)
 	}
 	if err != nil {
 		return err
@@ -299,8 +304,11 @@ func endpointsShut(read readsOpened, endpoints ...endpointPart) (awaiting, error
 	return waits, err
 }
 
-// dropEndpoints forgets which of an app's endpoints were open, as it is removed.
+// dropEndpoints forgets which of an app's endpoints were open, and which were shut, as it is removed.
 func dropEndpoints(ctx context.Context, tx *sql.Tx, appID string) error {
 	_, err := tx.ExecContext(ctx, `DELETE FROM endpoint_open WHERE app_id = ?`, appID)
+	if err == nil {
+		_, err = tx.ExecContext(ctx, `DELETE FROM platform_settings WHERE substr(key, 1, length(?1)) = ?1`, shutSetting(appID, ""))
+	}
 	return err
 }

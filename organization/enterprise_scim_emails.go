@@ -15,55 +15,6 @@ import (
 	filter "github.com/scim2/filter-parser/v2"
 )
 
-type scimEmailPlan struct {
-	Addresses []leafen.AccountEmailAddress
-	Revision  string
-}
-
-func parseSCIMEmails(value any) ([]leafen.AccountEmailAddress, error) {
-	values, ok := value.([]interface{})
-	if !ok || len(values) > leafen.AccountSecondaryEmailLimit+1 {
-		return nil, scimRefusal(scimErrors.ScimErrorInvalidValue, fmt.Sprintf("emails must be a list of at most %d addresses.", leafen.AccountSecondaryEmailLimit+1))
-	}
-	addresses := []leafen.AccountEmailAddress{}
-	seen := map[string]bool{}
-	primary := false
-	for _, raw := range values {
-		entry, ok := raw.(map[string]interface{})
-		if !ok {
-			return nil, scimRefusal(scimErrors.ScimErrorInvalidValue, "Each entry of emails must be an object.")
-		}
-		address, ok := entry["value"].(string)
-		if !ok {
-			return nil, scimRefusal(scimErrors.ScimErrorInvalidValue, "Each entry of emails needs value: an email address.")
-		}
-		email, valid := leafen.NormalizeEmailIdentity(address)
-		if !valid || seen[email] {
-			return nil, scimRefusal(scimErrors.ScimErrorInvalidValue, "Each entry of emails needs a valid email address, each once.")
-		}
-		isPrimary, _ := entry["primary"].(bool)
-		if isPrimary && primary {
-			return nil, scimRefusal(scimErrors.ScimErrorInvalidValue, "Only one entry of emails can be primary.")
-		}
-		primary = primary || isPrimary
-		seen[email] = true
-		addresses = append(addresses, leafen.AccountEmailAddress{Email: email, Primary: isPrimary, Verified: true})
-	}
-	return addresses, nil
-}
-
-func (handler *enterpriseSCIMUserHandler) emailPlan(user *core.Record, value any) (*scimEmailPlan, error) {
-	addresses, err := parseSCIMEmails(value)
-	if err != nil {
-		return nil, err
-	}
-	state, err := leafen.AccountEmailSnapshot(handler.app, user)
-	if err != nil {
-		return nil, err
-	}
-	return &scimEmailPlan{Addresses: addresses, Revision: state.Revision}, nil
-}
-
 func (handler *enterpriseSCIMUserHandler) applyEmails(app core.App, user *core.Record, plan *scimEmailPlan) error {
 	if plan == nil {
 		return nil
@@ -152,18 +103,13 @@ func (handler *enterpriseSCIMUserHandler) applyEmails(app core.App, user *core.R
 
 // Whole-field add/replace and filtered removal/primary changes are parsed
 // into one bounded final plan; membership and identity commit together.
-func (handler *enterpriseSCIMUserHandler) splitEmailPatch(user *core.Record, operations []scim.PatchOperation) ([]scim.PatchOperation, *scimEmailPlan, error) {
+func (handler *enterpriseSCIMUserHandler) splitEmailPatch(person storedSSOPerson, user *core.Record, operations []scim.PatchOperation) ([]scim.PatchOperation, *scimEmailPlan, error) {
 	state, err := leafen.AccountEmailSnapshot(handler.app, user)
 	if err != nil {
 		return nil, nil, err
 	}
 	remaining := []scim.PatchOperation{}
-	addresses := []leafen.AccountEmailAddress{}
-	for _, address := range state.Emails {
-		if requireConnectionDomain(handler.app, handler.connectionID, address.Email) == nil {
-			addresses = append(addresses, address)
-		}
-	}
+	addresses := handler.keptEmails(state.Emails, person.scimSentEmails)
 	changed := false
 	for _, operation := range operations {
 		if operation.Path == nil {
@@ -195,22 +141,24 @@ func (handler *enterpriseSCIMUserHandler) splitEmailPatch(user *core.Record, ope
 		}
 		changed = true
 		if operation.Path.ValueExpression != nil {
-			match, ok := operation.Path.ValueExpression.(*filter.AttributeExpression)
-			if ok && scimPrimaryEmailPath(operation, match) {
-				if addresses, err = withPrimaryEmail(addresses, operation.Value); err != nil {
-					return nil, nil, err
-				}
+			typed, changed, err := patchTypedEmail(addresses, operation)
+			if err != nil {
+				return nil, nil, err
+			}
+			if typed {
+				addresses = changed
 				continue
 			}
+			match, ok := operation.Path.ValueExpression.(*filter.AttributeExpression)
 			if !ok || match.Operator != filter.EQ || !strings.EqualFold(match.AttributePath.AttributeName, "value") {
-				return nil, nil, scimRefusal(scimErrors.ScimErrorInvalidPath, "The path can filter emails only by value eq.")
+				return nil, nil, scimRefusal(scimErrors.ScimErrorInvalidPath, "The path can filter emails only by type eq, primary eq or value eq.")
 			}
 			email, ok := match.CompareValue.(string)
 			if !ok {
 				return nil, nil, scimRefusal(scimErrors.ScimErrorInvalidValue, "The emails filter compares value with a string.")
 			}
 			found := false
-			next := []leafen.AccountEmailAddress{}
+			next := []scimEmail{}
 			for _, address := range addresses {
 				if strings.EqualFold(address.Email, strings.TrimSpace(email)) {
 					found = true
@@ -243,7 +191,7 @@ func (handler *enterpriseSCIMUserHandler) splitEmailPatch(user *core.Record, ope
 			return nil, nil, scimRefusal(scimErrors.ScimErrorInvalidPath, "The emails path takes no sub-attribute other than primary within a filter.")
 		}
 		if operation.Op == scim.PatchOperationRemove {
-			addresses = []leafen.AccountEmailAddress{}
+			addresses = []scimEmail{}
 			continue
 		}
 		parsed, err := parseSCIMEmails(operation.Value)
@@ -276,5 +224,9 @@ func (handler *enterpriseSCIMUserHandler) splitEmailPatch(user *core.Record, ope
 	if !changed {
 		return remaining, nil, nil
 	}
-	return remaining, &scimEmailPlan{Addresses: addresses, Revision: state.Revision}, nil
+	plan := &scimEmailPlan{Revision: state.Revision}
+	if plan.Addresses, plan.Said, err = handler.takenEmails(leafen.NormalizePageShareEmail(user.Email()), "", addresses); err != nil {
+		return nil, nil, err
+	}
+	return remaining, plan, nil
 }

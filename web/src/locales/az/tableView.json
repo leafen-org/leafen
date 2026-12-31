@@ -190,6 +190,12 @@
   "sortCheckedToUnchecked": "İşarələnmişdən işarələnməmişə sırala",
   "propertyAccess": "Xüsusiyyətə giriş",
   "propertyAccessRestricted": "Giriş məhduddur",
+  "propertyGivesAccess": {
+    "edit": "{{property}} xüsusiyyətində adı olan hər kəs həmin səhifəni redaktə edə bilər.",
+    "comment": "{{property}} xüsusiyyətində adı olan hər kəs həmin səhifəyə baxa və şərh yaza bilər.",
+    "view": "{{property}} xüsusiyyətində adı olan hər kəs həmin səhifəyə baxa bilər.",
+    "waits": "Adı artıq yazılmış bəzi şəxslər həmin səhifələrin iş sahəsi sahibi tərəfindən onlara açılmasını hələ gözləyir."
+  },
   "propertyNoAccess": "Giriş yoxdur",
   "typeTips": {
     "rich_text": "Formatlaşdıra biləcəyiniz mətn. Xülasələr, qeydlər və təsvirlər üçün uyğundur.",

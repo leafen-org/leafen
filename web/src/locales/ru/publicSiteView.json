@@ -23,6 +23,8 @@
   "duplicating": "Дублирование…",
   "duplicateFailed": "Не удалось продублировать страницу",
   "duplicateBusy": "Кто-то дублирует эту страницу. Повторите попытку чуть позже.",
+  "take": "Скопировать к себе",
+  "takeElsewhere": "На другой сервер Leafen",
   "sharePanelTitle": "Поделиться сайтом",
   "copyUrl": "Копировать URL",
   "siteAddress": "Адрес сайта",

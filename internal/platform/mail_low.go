@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"leafen.org/leafen/internal/account"
+	"leafen.org/leafen/internal/clockback"
 )
 
 // The day's mail as it runs low. The server's administrators are told once a
@@ -46,7 +47,7 @@ type appDayMail struct {
 func (service *Service) mailsByApp(ctx context.Context, now time.Time) ([]appDayMail, error) {
 	rows, err := service.records().QueryContext(ctx, `SELECT app_id, SUM(went), SUM(went AND guest), SUM(left_behind) FROM (
 		SELECT app_id, guest, substr(mail, 1, 1) <> '`+mailUnsent+`' AS went, substr(once, 1, 5) = '`+mailLeft+`' AS left_behind
-		FROM app_mails WHERE at > ?) GROUP BY app_id ORDER BY app_id`, stamp(now.Add(-mailDay)))
+		FROM app_mails WHERE at > ? AND at <= ?) GROUP BY app_id ORDER BY app_id`, stamp(now.Add(-mailDay)), yetToCome(now))
 	if err != nil {
 		return nil, err
 	}
@@ -156,7 +157,7 @@ func (service *Service) tellMailsLow(ctx context.Context, now time.Time) error {
 		return err
 	} else if kept != "" && json.Unmarshal([]byte(kept), &before) == nil {
 		at, err := time.Parse(time.RFC3339, before.At)
-		told = err == nil && now.Sub(at) < mailDay
+		told = err == nil && now.Sub(at) < mailDay && !clockback.Ahead(at, now)
 	}
 	say := mailTold{At: stamp(now), App: low, Left: left}
 	switch {

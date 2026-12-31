@@ -60,12 +60,17 @@
     "textNoAddress": "Dane tego serwera zostały przeniesione na inny serwer. Zmiany wprowadzone tutaj nie są zapisywane. Otwórz Leafen pod adresem serwera, który przejął te dane.",
     "open": "Otwórz nowy serwer",
     "paused": "Ten serwer nie może teraz połączyć się z miejscem przechowywania kopii zapasowej, a jego serwer zapasowy może przejąć jego rolę, więc nie przyjmuje zmian, dopóki nie odzyska połączenia.",
+    "handingOver": "Ten serwer przełącza się właśnie na swój serwer zapasowy, więc nie przyjmuje zmian.",
     "standby": "To serwer zapasowy: podąża za innym serwerem i nie przyjmuje własnych zmian, ponieważ przy przejęciu jego dane — wraz z kontami i administratorami — zostają zastąpione.",
     "standbyOf": "To serwer zapasowy serwera {{address}}: nie przyjmuje własnych zmian, ponieważ przy przejęciu jego dane — wraz z kontami i administratorami — zostają zastąpione danymi tamtego serwera.",
     "openPrimary": "Otwórz serwer główny",
     "tookOver": "Ten serwer nie odpowiada, a jego serwer zapasowy {{address}} przejął jego rolę.",
     "openPair": "Kontynuuj tam",
+    "another": "Pod tym adresem działa teraz inny serwer Leafen. Twoje zalogowanie i wszystko, co nie zostało jeszcze zapisane, pozostają na tym urządzeniu, a gdy Twój serwer wróci, wszystko będzie automatycznie kontynuowane.",
+    "anotherGo": "Użyj tego serwera",
     "workspace": "Ta przestrzeń robocza została przeniesiona na inny serwer i nie przyjmuje już tutaj zmian.",
+    "workspaceAt": "Ta przestrzeń robocza została przeniesiona na inny serwer ({{address}}) i nie przyjmuje tu już zmian.",
+    "startScreen": "Przeniesiono na inny serwer ({{address}}): {{workspaces}}.",
     "workspaceSending": "Ta przestrzeń robocza jest przenoszona na inny serwer i nie przyjmuje tutaj zmian."
   },
   "properAddress": {
@@ -110,6 +115,7 @@
     "formHome": "Na razie ten serwer otwiera się tylko w swojej sieci (tej samej w biurze lub domu). Nawet jeśli wyślesz link, nikt spoza niej nie otworzy tego formularza.",
     "appLoopback": "Na razie ten serwer otwiera się tylko na komputerze, na którym działa Leafen. Nawet z linkiem nikt inny nie otworzy tej aplikacji.",
     "appHome": "Na razie ten serwer otwiera się tylko w tej samej sieci (w biurze lub domu). Nawet z linkiem nikt spoza niej nie otworzy tej aplikacji.",
+    "devicesFirst": "Telefony i inne komputery będą mogły otworzyć ten serwer, gdy dostęp z zewnątrz będzie włączony.",
     "askAdministrator": "Poproś administratora serwera o włączenie dostępu z zewnątrz.",
     "turnOn": "Włącz dostęp z zewnątrz",
     "keepAddress": "Ustaw stały adres"

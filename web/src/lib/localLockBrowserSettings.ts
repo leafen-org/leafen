@@ -12,6 +12,8 @@ import { createLocalLockSettings } from "./localLockSettings";
 import type { LocalSecretBox } from "./localSecretBox";
 import { localFirstProductCache } from "./localFirstProductCache";
 import { logProductError } from "./safeErrorLog";
+import { carryFilesToSendUnderCustody } from "./filesToSendStore";
+import { carryHtmlKeptUnderCustody } from "./htmlFrameKept";
 import { carryYgoRecoveryUnderCustody } from "./ygoRecoveryCarry";
 
 const MAX_FLUSH_TURNS = 32;
@@ -50,6 +52,8 @@ export function createBrowserLocalLockSettings(options: {
       await localFirstProductCache.carryUnderCustody(userId, change);
       // The page copies' text goes under the next key too; what can't be is kept as it is.
       await carryYgoRecoveryUnderCustody(userId, change).catch((error: unknown) => observePassphraseFailure("carry-page-copies", error));
+      await carryFilesToSendUnderCustody(userId, change).catch((error: unknown) => observePassphraseFailure("carry-files-to-send", error));
+      await carryHtmlKeptUnderCustody(userId, change).catch((error: unknown) => observePassphraseFailure("carry-html-kept", error));
       await options.mutationOutbox.clearEmptyUnderCustody();
     },
     createBox: (passphrase) => createLocalDataPassphraseBox(

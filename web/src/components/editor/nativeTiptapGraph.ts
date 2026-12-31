@@ -6,7 +6,7 @@ import { blockOwnText, blockRichText, blockTextsAsRead } from "@/lib/blockTextAh
 import { sanitizeTextSpans } from "@/lib/textOperations";
 import { nativeTiptapBody } from "./nativeTiptapBody";
 import { isDatabaseSourceTitle } from "./databaseTitles";
-import { syncedCopyDrawing } from "./blockOccurrences";
+import { COPIED_BLOCKS_DRAWN, COPY_NOT_DRAWN, syncedCopyDrawing } from "./blockOccurrences";
 import { editorBlockById, editorBlockChildrenNow } from "./editorBlockIndex";
 import type { TextSpan } from "@/lib/types";
 
@@ -18,11 +18,13 @@ export function staticProjectionSpans(value: unknown): TextSpan[] | undefined {
     if (!span) return [];
     if (source.unavailable === true) span.unavailable = true;
     if (source.mentionHasContent === true) span.mentionHasContent = true;
+    if (source.mentionWiki === true) span.mentionWiki = true;
     if (source.mentionViewBlock === true) span.mentionViewBlock = true;
     if (Array.isArray(source.mentionSourceTitles) && source.mentionSourceTitles.every(isDatabaseSourceTitle)) {
       span.mentionSourceTitles = source.mentionSourceTitles;
     }
-    for (const key of ["mentionIcon", "mentionIconType", "mentionPageId", "mentionPageKind", "customEmojiPublic"] as const) {
+    for (const key of ["mentionIcon", "mentionIconType", "mentionVerifiedAt", "mentionVerificationExpiresAt", "mentionPageId", "mentionPageKind",
+      "customEmojiPublic"] as const) {
       if (typeof source[key] === "string") Object.assign(span, { [key]: source[key] });
     }
     return [span];
@@ -55,9 +57,10 @@ const sameNodes = (left: readonly Node[], right: readonly Node[]) =>
 export function nativeTiptapBlocks(graph: ContentGraph, document: Y.Doc | null, schema: Schema, rootId: string | null = null, pageId = "",
   onlyBlockId: string | null = null, cache?: NativeProjectionCache): Node[] {
   const asRead = document && cache ? blockTextsAsRead(document) : null;
-  let projected = 0;
+  let projected = 0, copied = 0;
   function project(block: GraphBlock, instance = "", trail = NO_TRAIL): Node {
     projected += 1;
+    if (instance) copied += 1;
     const id = instance ? `${instance}${block.id}` : block.id;
     const kept = cache?.get(id);
     const rich = !TEXT_BLOCK_TYPES.has(block.type) ? NO_SPANS
@@ -67,14 +70,17 @@ export function nativeTiptapBlocks(graph: ContentGraph, document: Y.Doc | null, 
     const original = syncedCopyDrawing(block, pageId, graph.blocks);
     const nestedSource = original ?? block.id;
     const recursive = trail.has(nestedSource);
-    const held = recursive || block.type === "template" || block.type === "button" ? [] : editorBlockChildrenNow(graph, nestedSource);
+    // Copies past what they may add to a page are drawn without their blocks, which stay the original's.
+    const beyond = original !== null && copied >= COPIED_BLOCKS_DRAWN;
+    const held = recursive || beyond || block.type === "template" || block.type === "button" ? [] : editorBlockChildrenNow(graph, nestedSource);
     const nested = held.length ? projectInside(held, original !== null ? `${instance}${block.id}/` : instance, trail, nestedSource) : NO_NODES;
     const childrenSourceId = original;
-    const status = recursive || original !== null && !editorBlockById(graph, original) ? "unavailable" : null;
+    const status = recursive || original !== null && !editorBlockById(graph, original) ? "unavailable" : beyond ? COPY_NOT_DRAWN : null;
     if (kept && kept.type === block.type && kept.content === block.content && kept.rich === rich && kept.status === status
       && kept.childrenSourceId === childrenSourceId && sameNodes(kept.nested, nested)) return kept.node;
     // A callout made on the screen holds its lines with no text of its own.
-    const content = nativeTiptapBody(block, rich, schema, block.type === "callout" && !rich.length && nested.length > 0);
+    const content = nativeTiptapBody(block, rich, schema, block.type === "callout" && !rich.length && nested.length > 0,
+      document ? undefined : staticProjectionSpans);
     // Equal empty widget nodes otherwise keep a previous parent's React view
     // when projection moves or replaces their surrounding native blocks.
     for (let index = 0; index < content.length; index++) {

@@ -71,6 +71,11 @@ func handleHealthReadiness(event *core.RequestEvent) error {
 		// Which history the data is in, so a device can tell a restored
 		// server from the one it knew (data_epoch.go).
 		"dataEpoch": currentDataEpoch(event.App),
+		// Which server this is (server_mark.go).
+		"server": currentServerMark(event.App),
+	}
+	if goesOn := currentDataGoesOn(event.App); goesOn != nil {
+		body["dataGoesOnFrom"] = goesOn.From
 	}
 	if memory := memoryState(); memory != "" {
 		body["memory"] = memory

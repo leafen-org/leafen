@@ -22,7 +22,6 @@
 }
 .viewMenuItem svg {
   flex: 0 0 auto;
-  color: currentColor;
 }
 .viewMenuItem:hover,
 .viewMenuItem:focus-visible {

@@ -3,11 +3,18 @@
     "label": "在页面中查找"
   },
   "input": {
-    "placeholder": "查找或替换…"
+    "placeholder": "查找或替换…",
+    "replacement": "替换为…"
   },
   "actions": {
     "previous": "上一处匹配",
     "next": "下一处匹配",
+    "replace": "替换",
+    "replaceOne": "替换",
+    "replaceAll": "全部替换",
     "close": "关闭查找"
-  }
+  },
+  "replaced_other": "已替换 {{count}} 处匹配。",
+  "replacedLeft_other": "有 {{count}} 处无法在此替换（例如标题或数据库中的内容），将保持原样。",
+  "replaceNone": "这里没有可替换的内容。"
 }

@@ -141,7 +141,7 @@ function ViewTabLine({ database, views, index, choose }: { database: PageHistory
     drawnSet.current = set;
     const drawn = [...root.querySelectorAll(":scope > [role=tab]")];
     drawnTabs.note(shown.visible.flatMap((id, at) => drawn[at] ? [[id, drawn[at]] as const] : []),
-      root.querySelector(":scope > [data-view-overflow-more]"), parseFloat(getComputedStyle(root).columnGap) || 0);
+      root.querySelector<HTMLElement>(":scope > [data-view-overflow-more]"), parseFloat(getComputedStyle(root).columnGap) || 0);
   });
   const menuPlace = usePopoverPlacement(menuRef, menu ? (size, viewport) => placeAround(menu, size, viewport, { gap: 4 }) : null, [menu], undefined,
     { kind: "menu", onEscape: () => setMenu(null), onOutsidePress: () => setMenu(null), returnFocusRef: openerRef, inside: () => [openerRef.current] });
@@ -170,7 +170,7 @@ function ViewTabLine({ database, views, index, choose }: { database: PageHistory
         ) : null;
       })}
       {!shown.collapsed && shown.overflow.length > 0 ? (
-        <button type="button" className={`${styles.tab} ${styles.more}`} aria-haspopup="menu" aria-expanded={Boolean(menu)} data-view-overflow-more
+        <button type="button" className={`${styles.tab} ${styles.more}`} aria-haspopup="menu" aria-expanded={Boolean(menu)} data-view-overflow-more data-folded-tabs={shown.overflow.length}
           onClick={(event) => open(event.currentTarget)}>{labels.moreViews(shown.overflow.length)}</button>
       ) : null}
       {menu && typeof document !== "undefined" ? createPortal(

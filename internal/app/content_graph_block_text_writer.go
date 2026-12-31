@@ -1,7 +1,8 @@
 package app
 
 import (
-	"unicode/utf16"
+	"slices"
+	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
@@ -23,8 +24,8 @@ type graphTextWriter struct {
 }
 
 func newGraphTextWriter(app core.App, closer func() searchMentionCloser) *graphTextWriter {
-	names := newRestoredNames()
-	names.written = map[writtenMention]string{}
+	names := newRestoredNames(closer)
+	names.written, names.given = map[string][]string{}, map[string]int{}
 	return &graphTextWriter{app: app, closer: closer, names: names}
 }
 
@@ -33,14 +34,13 @@ func (writer *graphTextWriter) reads(span graphTextSpan) string {
 	if !searchMentionHasNoWords(span.Mention) {
 		return span.Text
 	}
-	reach := searchMentionReach(writer.closer(), span.Mention, span.PageID, span.DatabaseID)
+	reach := spanMentionReach(writer.closer(), span)
 	if reach == mentionOpens {
 		return span.Text
 	}
-	writer.names.written[writtenMention{
-		target: restoredNameKey(span.Mention, span.PageID, span.BlockID, span.DatabaseID), length: len(utf16.Encode([]rune(span.Text))),
-	}] = span.Text
-	return unnamedMentionWords(reach, span.Text, true)
+	target := restoredNameKey(span.Mention, span.PageID, span.BlockID, span.DatabaseID)
+	writer.names.written[target] = append(writer.names.written[target], span.Text)
+	return unnamedMentionWords(reach, true)
 }
 
 // writes is spans the writer puts in, as the page keeps them: a mention closed
@@ -49,12 +49,25 @@ func (writer *graphTextWriter) reads(span graphTextSpan) string {
 func (writer *graphTextWriter) writes(spans []graphTextSpan) ([]graphTextSpan, error) {
 	written := []graphTextSpan{}
 	for _, span := range spans {
-		if searchMentionHasNoWords(span.Mention) && closedMentionText(span.Text) {
-			span.Text = writer.names.wordsOfMarks(writer.app, span.Text, span.Mention, span.PageID, span.BlockID, span.DatabaseID)
+		if searchMentionHasNoWords(span.Mention) && holdsMentionMarks(span.Text) {
+			span.Text = writer.names.wordsOfMarks(span.Text, span.Mention, span.PageID, span.BlockID, span.DatabaseID)
 		} else {
 			span.Text = withoutMentionMarks(span.Text)
 		}
 		written = appendGraphRich(written, []graphTextSpan{span})
 	}
 	return written, writer.names.failed
+}
+
+// graphSpansInOneMark is spans with each mention sent in several marks in one,
+// as it reads now (readAs), in a copy.
+func graphSpansInOneMark(spans []graphTextSpan) []graphTextSpan {
+	read := slices.Clone(spans)
+	for index, span := range read {
+		if searchMentionHasNoWords(span.Mention) && closedMentionText(span.Text) {
+			_, size := utf8.DecodeRuneInString(span.Text)
+			read[index].Text = span.Text[:size]
+		}
+	}
+	return read
 }

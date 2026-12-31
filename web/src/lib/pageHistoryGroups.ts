@@ -1,6 +1,8 @@
 import type { PageHistoryVersion } from "@/pageHistoryWire.generated";
-import { personName } from "@/lib/peopleDirectory";
 import { shortTimeFields } from "@/lib/i18n";
+
+/** A version that only started a discussion on the page's words (the server's comment_marks). */
+export const PAGE_HISTORY_COMMENTED = "comment_marks";
 
 // A page's versions as its history lists them, by "Group by": the changes of
 // one clock minute, quarter hour or hour,
@@ -84,15 +86,6 @@ export function pageHistoryAuthorShown(
     userId: pageHistoryAuthorKey(author), name: author.integration ? author.connectionName : actorLabel(author.actorId),
     avatar: profile?.avatar, bot: author.integration || profile?.app,
   };
-}
-
-/**
- * A version's author by name where no profile names them: as the people
- * directory does — Leafen's own versions, a migration's and its upkeep's,
- * "Leafen" (peopleDirectory.ts) — else by their id.
- */
-export function pageHistoryUnprofiledName(actorId: string) {
-  return personName(actorId) || actorId;
 }
 
 /**
@@ -253,7 +246,9 @@ export function pageHistoryGroupSources(group: PageHistoryGroup | undefined, ver
   const ids = new Set(group?.versionIds ?? []);
   const made = versions.filter((version) => ids.has(version.id));
   const sources = new Set(made.map((version) => version.source));
-  if (made.length && made.every((version) => version.connectionKind)) sources.add("connection");
+  // A discussion someone started beside a connection's changes made none of them.
+  const edits = made.filter((version) => version.source !== PAGE_HISTORY_COMMENTED);
+  if (edits.length && edits.every((version) => version.connectionKind)) sources.add("connection");
   return sources;
 }
 

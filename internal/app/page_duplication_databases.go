@@ -50,7 +50,7 @@ func remapPageDuplicationDatabaseJSON(
 		}
 	}
 	// A button's steps name more by ID than the settings' fields tell (page_duplication_button_steps.go).
-	if err := nameCopiedButtonSteps(app, jobID, records); err != nil {
+	if err := nameCopiedButtonSteps(app, jobID, "", records); err != nil {
 		return nil, err
 	}
 	// Conditions and groups name rows by their ID (page_duplication_setting_rows.go).
@@ -435,6 +435,15 @@ func copyPageDuplicationDatabaseWindow(
 		return err
 	}
 	if len(operations) > 0 {
+		if state.Kind == "data_source" {
+			sourceIDs, err := pageDuplicationSourceIDs(app, state.SourcePageID)
+			if err != nil {
+				return err
+			}
+			if err := copyDatabasePropertyAccess(app, job.ID, job.ActorID, job.WorkspaceID, sourceIDs); err != nil {
+				return err
+			}
+		}
 		batches := map[string]*structuralMutationBatch{}
 		batch, err := loadStructuralMutationBatch(app, state.TargetPageID, batches)
 		if err != nil {
@@ -446,6 +455,7 @@ func copyPageDuplicationDatabaseWindow(
 		); err != nil {
 			return err
 		}
+		batch.wroteRows(job.WorkspaceID, operations)
 		if err := saveStructuralMutationBatches(app, job.ActorID, batches); err != nil {
 			return err
 		}
@@ -453,6 +463,11 @@ func copyPageDuplicationDatabaseWindow(
 			return err
 		}
 		if err := recordWorkspaceDatabaseCopyActivities(app, job, state.TargetPageID, operations); err != nil {
+			return err
+		}
+	}
+	if done && state.Kind == "property" {
+		if err := nameDuplicatedVerificationPairs(app, job.ID, state.TargetPageID); err != nil {
 			return err
 		}
 	}

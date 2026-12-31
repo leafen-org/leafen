@@ -23,8 +23,8 @@ import (
 // or a view — on a page held so, that this person may open? It is asked of a
 // request that failed alone, and costs one look where none is held.
 //
-// A database whose parts stand on both pages can't be read whole: a road that
-// answers it as not there says the same.
+// A road that finds no part of the database, as the parts of one being taken
+// back stand on both pages, says the same.
 
 // heldBackPage is a page a held way back holds, and the hold.
 type heldBackPage struct{ pageID, busy string }
@@ -49,6 +49,9 @@ func heldBackPagesAt(app core.App, principalID, id string) []heldBackPage {
 	if err := app.DB().NewQuery(`SELECT EXISTS(SELECT 1 FROM {{leafen_undo_holds}} WHERE [[let_go_at]]=0)`).Row(&holds); err != nil || holds == 0 {
 		return nil
 	}
+	if itemClosedApartFromHold(app, principalID, id) {
+		return nil
+	}
 	found := []heldBackPage{}
 	for _, page := range pagesOfObject(app, id) {
 		if held, reason := pageWriteHeld(app, principalID, page); pageHoldLeavesReading(reason) {
@@ -60,17 +63,19 @@ func heldBackPagesAt(app core.App, principalID, id string) []heldBackPage {
 
 // pagesOfObject are the pages an object's ID may name or be on: a page or a
 // database item by its own ID, first, then the page a data source, a
-// database, a view, a block or an item is on.
+// database, a view, a block or an item is on — what stands on the other page
+// of its database's way back is on none of that page's readers' (undo_hold_apart.go).
 func pagesOfObject(app core.App, id string) []string {
 	id = strings.TrimSpace(id)
 	pages := []string{}
 	// dropped read: words only; unread, it is asked as a page's or an item's own ID
 	_ = app.DB().NewQuery(`
-		SELECT [[page_id]] FROM {{leafen_data_sources}} WHERE [[id]]={:id}
+		SELECT ` + dataSourceReadPageSQL + ` FROM {{leafen_data_sources}} WHERE [[id]]={:id}
 		UNION SELECT [[page_id]] FROM {{leafen_database_containers}} WHERE [[id]]={:id}
-		UNION SELECT [[page_id]] FROM {{leafen_database_views}} WHERE [[id]]={:id}
+		UNION SELECT ` + databaseViewReadPageSQL("{{leafen_database_views}}") + ` FROM {{leafen_database_views}} WHERE [[id]]={:id}
 		UNION SELECT [[page_id]] FROM {{leafen_blocks}} WHERE [[id]]={:id}
-		UNION SELECT [[page_id]] FROM {{leafen_database_rows}} WHERE [[id]]={:id}
+		UNION SELECT ` + databaseReadPageSQL("{{leafen_database_rows}}.[[data_source_id]]", "{{leafen_database_rows}}.[[page_id]]") + `
+			FROM {{leafen_database_rows}} WHERE [[id]]={:id}
 	`).Bind(dbx.Params{"id": id}).Column(&pages)
 	return append([]string{id}, pages...)
 }
@@ -102,7 +107,7 @@ func heldBackRoad(event *core.RequestEvent, status int, code string) (pageID, bu
 			continue
 		}
 		ofDatabase := index < 3 || databasePartNotFound(status, code)
-		if reads && !ofDatabase && !itemClosedByHold(app, principalID, id) ||
+		if reads && !ofDatabase ||
 			!reads && !heldBackFrom(app, principalID, id, pageID, busy, failureRoadRole(event.Request)) {
 			return "", ""
 		}
@@ -111,13 +116,12 @@ func heldBackRoad(event *core.RequestEvent, status int, code string) (pageID, bu
 	return "", ""
 }
 
-// itemClosedByHold says a database item isn't even read by the person while
-// a held way back holds its database: one they open by the database's own
-// shares, which stand on the other page than its items now.
-func itemClosedByHold(app core.App, principalID, id string) bool {
+// itemClosedApartFromHold says a database item is closed to the person, held
+// or not: that it is there, on a page they open, is nothing to tell them.
+func itemClosedApartFromHold(app core.App, principalID, id string) bool {
 	item, err := isDatabaseRowPageRoom(app, id)
 	// dropped read: words only; unread, the refusal is told as it was
-	return err == nil && item && roleApartFromHold(app, principalID, id) == pageAccessRoleNone
+	return err != nil || item && roleApartFromHold(app, principalID, id) == pageAccessRoleNone
 }
 
 // heldBackFrom says a held way back is what keeps a person from a change
@@ -125,17 +129,11 @@ func itemClosedByHold(app core.App, principalID, id string) bool {
 // one who may read there but not change it is refused for that, now and once
 // the hold is over. A database there shared alone gives its own.
 func heldBackFrom(app core.App, principalID, id, pageID, busy string, role pageAccessRole) bool {
-	if roleApartFromHold(app, principalID, pageID) >= role {
-		return true
-	}
-	if id == pageID {
-		return false
-	}
 	// dropped read: words only; unread, it is asked as a part of a database
 	if _, err := findRecordRemembered(app, pagesCollection, id); err == nil {
 		return roleApartFromHold(app, principalID, id) >= role
 	}
-	return heldBackToldTo(app, principalID, pageID, busy)
+	return roleApartFromHold(app, principalID, pageID) >= role || heldBackToldTo(app, principalID, pageID, busy)
 }
 
 // heldBackFromOthers says a way back holding a database of the page alone

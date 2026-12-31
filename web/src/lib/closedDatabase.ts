@@ -1,4 +1,5 @@
 import { lookupOver } from "@/lib/keptLookup";
+import { valueLeftEmpty } from "@/lib/propertyAccess";
 import type { RelatedPagesAlone } from "@/lib/relatedPagesAlone";
 import type { DbProperty, Page } from "@/lib/types";
 
@@ -72,7 +73,7 @@ export function rollupLeadsThrough(rollup: RollupPart, propsByDb: PropertiesByDa
   return through;
 }
 
-/** Whether a rollup goes through a database closed to its reader, and so has no value. */
-export function rollupClosed(rollup: RollupPart, propsByDb: PropertiesByDatabase, own?: readonly RollupPart[]): boolean {
-  return rollupLeadsThrough(rollup, propsByDb, own).some((id) => databaseClosed(propsByDb, id));
+/** Whether a rollup has no value for its reader: it goes through a database closed to them or, on `row`, reads a value the rules hide (valueLeftEmpty). */
+export function rollupClosed(rollup: RollupPart, propsByDb: PropertiesByDatabase, own?: readonly RollupPart[], row?: Pick<Page, "emptyValues">): boolean {
+  return Boolean(row && valueLeftEmpty(row, rollup.id)) || rollupLeadsThrough(rollup, propsByDb, own).some((id) => databaseClosed(propsByDb, id));
 }

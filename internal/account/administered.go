@@ -123,6 +123,9 @@ const (
 	// AppEndpointShort is the short address of an endpoint opened to anyone,
 	// From the name it had To the one it has, "" for none.
 	AppEndpointShort AppChange = "app_endpoint_short"
+	// AppEmbedSite is a website whose pages may hold its screen for people
+	// with no account, To as it is named and From as it is taken away.
+	AppEmbedSite AppChange = "app_embed_site"
 	// AppEndpointLimits is how much programs outside may ask of it, and
 	// AppGuestLinkRevoked an invite link someone made, revoked.
 	AppEndpointLimits   AppChange = "app_endpoint_limits"

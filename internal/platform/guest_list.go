@@ -40,7 +40,7 @@ var guestFields = map[string]bool{
 	// What reaches past them.
 	"agent": false, "uses": false, "forApps": false, "notices": false, "schedules": false, "pages": false, "drive": false, "network": false,
 	"settings": false, "credentials": false, "timeoutSeconds": false, "memoryMb": false, "webhooks": false, "endpoints": false, "tables": false,
-	"events": false, "longRunning": false, "jobs": false, "files": false, "units": false, "plugins": false,
+	"events": false, "longRunning": false, "jobs": false, "files": false, "units": false, "people": false, "plugins": false, "share": false,
 }
 
 // guestParts are, for the parts guestFields allows that hold parts of their
@@ -48,7 +48,7 @@ var guestFields = map[string]bool{
 // rooms with peer connections (webrtc) reach past the server.
 var guestParts = map[string]map[string]bool{
 	"realtime": {"maxParticipants": true, "maxRooms": true, "action": true, "loop": true, "keep": true, "webrtc": false, "reaches": false},
-	"guests":   {"maxPerRoom": true, "names": true, "byAddress": true, "places": true, "files": false, "actions": false},
+	"guests":   {"maxPerRoom": true, "names": true, "byAddress": true, "embed": true, "places": true, "files": false, "actions": false},
 	"kv":       {"maxBytes": true, "maxTtlSeconds": true},
 	"storage":  {"migrations": true},
 }

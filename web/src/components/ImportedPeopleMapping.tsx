@@ -28,7 +28,9 @@ import waitStyles from "./ImportedPeopleWaits.module.css";
 import { AppSelect } from "@/components/AppSelect";
 import { ImportedPeopleWaits, PeopleRuleOpeningWords } from "@/components/ImportedPeopleWaits";
 import { LeftPeoplePages } from "@/components/LeftPeoplePages";
+import { LinePieces } from "@/components/LinePieces";
 import { joinSentences, noted } from "@/lib/sentenceGap";
+import { ownWords } from "@/lib/textDirection";
 
 // A first look answered sooner than this shows nothing until it has answered.
 const LOOKING_SHOWN_AFTER_MS = 400;
@@ -65,8 +67,8 @@ function mergeImportedPeople(into: Map<string, ImportedPersonEntry>, people: rea
  * setting lists, apps and guests left out. Over them stands what waits for
  * the owner before naming someone opens pages (ImportedPeopleWaits), and a
  * person about to be mapped says what that opens, in the same words. Beside
- * it stand those who left with pages open to them (LeftPeoplePages), which
- * the same read brings.
+ * it stand what waits over rules put back on moved databases, and those who
+ * left with pages open to them (LeftPeoplePages), which the same read brings.
  */
 export function ImportedPeopleMapping({
   bounds,
@@ -260,12 +262,15 @@ export function ImportedPeopleMapping({
   // The first look, still going: the section says so, with nothing to press yet.
   const lookingFirst = lookingShown && !result && !error && busy === "scan";
   const listed = people.length > 0 || hasMore;
-  const waitsShown = waits.length > 0 || choseWait;
+  const putBack = waits.filter((wait) => wait.putBack), named = waits.filter((wait) => !wait.putBack);
+  const waitsShown = named.length > 0 || choseWait;
   const importedShown = lookingFirst || error || notice || waitsShown || (result && listed);
   // It stays mounted by the same key, to say what a choice did.
+  const rulesPutBack = ownPagesOnly ? null : <ImportedPeopleWaits key="put-back" putBack onChange={takeWaits}
+    part={importedShown ? undefined : IMPORTED_PEOPLE_PART} service={service} waits={putBack} workspaceId={workspaceId} />;
   const leftPages = ownPagesOnly ? null : <LeftPeoplePages key="left" left={left} onChange={takeWaits}
-    part={importedShown ? undefined : IMPORTED_PEOPLE_PART} service={service} workspaceId={workspaceId} />;
-  if (!importedShown) return <>{leftPages}</>;
+    part={importedShown || putBack.length ? undefined : IMPORTED_PEOPLE_PART} service={service} workspaceId={workspaceId} />;
+  if (!importedShown) return <>{rulesPutBack}{leftPages}</>;
   // The finished Notion import and its report open the settings here
   // (IMPORTED_PEOPLE_PART), where people kept by their Notion name are mapped.
   return <>
@@ -297,7 +302,7 @@ export function ImportedPeopleMapping({
           {t("importedPeopleMapping:looking")}
         </div>
       ) : null}
-      <ImportedPeopleWaits onChange={(next) => { takeWaits(next); setChoseWait(true); }} service={service} waits={waits} workspaceId={workspaceId} />
+      <ImportedPeopleWaits onChange={(next) => { takeWaits(next); setChoseWait(true); }} service={service} waits={named} workspaceId={workspaceId} />
       {error ? <div className={chromeStyles.notice}>{error}</div> : null}
       {notice ? (
         <div className={chromeStyles.notice} data-tone="neutral">
@@ -313,26 +318,25 @@ export function ImportedPeopleMapping({
         <div className={memberStyles.memberList} aria-busy={busy !== null}>
           {people.map((person) => {
             const label = importedPersonLabel(person);
+            const used = person.propertyValueCount + person.mentionCount === 0 ? t("importedPeopleMapping:usageRecords") : t("importedPeopleMapping:usage", {
+              values: countText(person.propertyValueCount),
+              mentions: countText(person.mentionCount),
+              valuesText: t("importedPeopleMapping:usageValues", { count: person.propertyValueCount }),
+              mentionsText: t("importedPeopleMapping:usageMentions", { count: person.mentionCount }),
+            });
+            // A code alone doesn't say who they are: one page that names them does.
+            const place = person.placePageId ? (
+              <a href={pageHref(person.placePageId)} data-imported-person-place>
+                {t("importedPeopleMapping:place", { title: person.placeTitle || t("common:labels.untitled") })}
+              </a>
+            ) : null;
             return (
               <div key={person.sourceId} className={memberStyles.memberRow}>
                 <PersonAvatar className={memberStyles.memberAvatar} name={label} size={34} />
                 <span className={memberStyles.memberText}>
-                  <strong>{label}</strong>
+                  <strong {...ownWords()}>{label}</strong>
                   <span>
-                    {person.email ? `${person.email} · ` : ""}
-                    {person.propertyValueCount + person.mentionCount === 0 ? t("importedPeopleMapping:usageRecords") : t("importedPeopleMapping:usage", {
-                      values: countText(person.propertyValueCount),
-                      mentions: countText(person.mentionCount),
-                      valuesText: t("importedPeopleMapping:usageValues", { count: person.propertyValueCount }),
-                      mentionsText: t("importedPeopleMapping:usageMentions", { count: person.mentionCount }),
-                    })}
-                    {/* A code alone doesn't say who they are: one page that names them does. */}
-                    {person.placePageId ? <>
-                      {" · "}
-                      <a href={pageHref(person.placePageId)} data-imported-person-place>
-                        {t("importedPeopleMapping:place", { title: person.placeTitle || t("common:labels.untitled") })}
-                      </a>
-                    </> : null}
+                    <LinePieces pieces={[person.email, used, place]} />
                   </span>
                   {openings.filter((opening) => opening.sourceId === person.sourceId).map((opening) => (
                     <span key={opening.dataSourceId} className={waitStyles.words} data-imported-person-opens><PeopleRuleOpeningWords opening={opening} /></span>
@@ -395,6 +399,7 @@ export function ImportedPeopleMapping({
         </div>
       ) : null}
     </div>
+    {rulesPutBack}
     {leftPages}
   </>;
 }

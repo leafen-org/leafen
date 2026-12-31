@@ -27,11 +27,14 @@
   "creating": "Đang tạo…",
   "restricted": "Tổ chức của bạn chỉ cho phép chủ sở hữu và quản trị viên tạo không gian làm việc mới bằng tên miền email của bạn. Hãy nhờ quản trị viên mời bạn vào một không gian làm việc.",
   "join": {
+    "windowTitle": "Tham gia không gian làm việc",
+    "creationKept": "Chỉ chủ sở hữu và quản trị viên của tổ chức bạn mới có thể tạo không gian làm việc mới.",
     "title": "Không gian làm việc bạn có thể tham gia",
     "members_other": "{{count}} thành viên",
     "join": "Tham gia",
     "joining": "Đang tham gia…",
     "disabled": "Chính sách của máy chủ này không cho phép thêm thành viên vào không gian làm việc.",
+    "closed": "Không thể tham gia không gian làm việc này bằng tên miền email của bạn nữa.",
     "failed": "Không thể tham gia không gian làm việc. Hãy thử lại.",
     "loadFailed": "Không thể tải các không gian làm việc bạn có thể tham gia"
   }

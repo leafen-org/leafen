@@ -28,6 +28,8 @@ type suggestionSettledBlock struct {
 	Before string `json:"before,omitempty"`
 	After  string `json:"after"`
 	Code   bool   `json:"code,omitzero"`
+	// Mentions are the mentions among them, as a thread's facts keep theirs.
+	Mentions []suggestionMention `json:"mentions,omitzero"`
 }
 
 // mcpSuggestedEditBlockWords are a pending suggested edit's blocks' words,
@@ -44,30 +46,33 @@ func mcpSuggestedEditBlockWords(app core.App, document *crdt.Doc, edit mcpSugges
 	}
 	words := make([]suggestionSettledBlock, 0, len(blocks))
 	for _, blockID := range blocks {
-		before, line := strings.Builder{}, strings.Builder{}
+		before, line := suggestionWords{}, suggestionWords{}
 		for _, span := range edit.cellSpans(app, document, blockID) {
 			// Words suggested away that this edit shares are its own too (page_suggestion_shared.go).
 			mine := slices.Contains(ids, span.SuggestionID) ||
 				slices.ContainsFunc(strings.Fields(span.SuggestionAlso), func(id string) bool { return slices.Contains(ids, id) })
+			words := suggestionSpanWords(span)
 			switch span.Suggestion {
 			case textSuggestionInsert:
 				if mine {
-					line.WriteString(span.Text)
+					line = line.with(words)
 				}
 			case textSuggestionDelete:
-				before.WriteString(span.Text)
+				before = before.with(words)
 				if !mine {
-					line.WriteString(span.Text)
+					line = line.with(words)
 				}
 			default:
 				if !suggested[blockID] {
-					before.WriteString(span.Text)
+					before = before.with(words)
 				}
-				line.WriteString(span.Text)
+				line = line.with(words)
 			}
 		}
-		words = append(words, suggestionSettledBlock{ID: blockID, Before: before.String(),
-			After: mcpSuggestedEditWords(line.String(), code[blockID]), Code: code[blockID]})
+		after := line.said(func(text string, _ *commentQuoteMentionPlace) string {
+			return mcpSuggestedEditWords(text, code[blockID])
+		})
+		words = append(words, newSuggestionSettledBlock(blockID, before, after, code[blockID]))
 	}
 	return words, nil
 }
@@ -86,11 +91,15 @@ func mcpSuggestedEditJoinedWords(blocks []suggestionSettledBlock) (string, strin
 	return mcpSuggestedEditWords(before.String(), inCode), strings.Join(after, "\n")
 }
 
-// mcpSuggestedEditWordsOf is a pending suggested edit's before and after.
+// mcpSuggestedEditWordsOf is a pending suggested edit's before and after, as
+// the agent reads them.
 func mcpSuggestedEditWordsOf(app core.App, document *crdt.Doc, edit mcpSuggestedEdit) (string, string, error) {
 	blocks, err := mcpSuggestedEditBlockWords(app, document, edit)
 	if err != nil {
 		return "", "", err
+	}
+	for index := range blocks {
+		blocks[index].asRead(edit.reading)
 	}
 	before, after := mcpSuggestedEditJoinedWords(blocks)
 	return before, after, nil

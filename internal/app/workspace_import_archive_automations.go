@@ -105,7 +105,7 @@ func workspaceImportArchiveAutomationItem(db *sql.DB, encoded string) (workspace
 	if json.Unmarshal(triggerJSON, &trigger) != nil {
 		return workspaceImportStagedItem{}, workspaceImportInputError()
 	}
-	normalized, err := normalizeDatabaseAutomationRule(trigger, actionJSON, time.Now().UTC())
+	normalized, err := normalizeBroughtAutomationRule(trigger, actionJSON, time.Now().UTC())
 	if err != nil || normalized.TriggerType != value.TriggerType ||
 		people && validatePeopleAutomationRule(normalized, "people-email", value.DataSourceID) != nil {
 		return workspaceImportStagedItem{}, workspaceImportInputError()
@@ -187,7 +187,7 @@ func (r *durableJobRunner) applyWorkspaceArchiveAutomations(
 			if item.Automation == nil || item.Page != nil || item.Operation != nil || item.PageID != item.Automation.PageID {
 				return workspaceImportStateErrorAt("archive-automation-item")
 			}
-			if err := insertWorkspaceImportAutomation(txApp, authorization, current.Owner, *item.Automation, now); err != nil {
+			if err := insertWorkspaceImportAutomation(txApp, authorization, current, *item.Automation, now); err != nil {
 				return err
 			}
 		}
@@ -198,11 +198,12 @@ func (r *durableJobRunner) applyWorkspaceArchiveAutomations(
 // insertWorkspaceImportAutomation makes an imported database's automation,
 // the importer's, in the state it was archived in: one waiting on rows'
 // changes counts on the database's frontier, and a schedule runs next at its
-// first time from now.
+// first time from now. One that couldn't run as them is refused running, and
+// comes in stopped (workspaceImportItemShapes).
 func insertWorkspaceImportAutomation(
 	app core.App,
 	authorization workspaceAuthorization,
-	actorID string,
+	job storedJob,
 	automation workspaceImportStagedAutomation,
 	now time.Time,
 ) error {
@@ -215,7 +216,7 @@ func insertWorkspaceImportAutomation(
 		if err := peopleArchiveAutomationIn(app, authorization.WorkspaceID, &automation); err != nil {
 			return err
 		}
-		return insertWorkspaceImportAutomationRecord(app, authorization, actorID, automation, now)
+		return insertWorkspaceImportAutomationRecord(app, authorization, job, automation, now)
 	}
 	var sources int
 	if err := app.DB().NewQuery(`
@@ -247,7 +248,7 @@ func insertWorkspaceImportAutomation(
 			return workspaceImportStateErrorAt("archive-automation-view")
 		}
 	}
-	return insertWorkspaceImportAutomationRecord(app, authorization, actorID, automation, now)
+	return insertWorkspaceImportAutomationRecord(app, authorization, job, automation, now)
 }
 
 // insertWorkspaceImportAutomationRecord saves an imported automation on the
@@ -255,7 +256,7 @@ func insertWorkspaceImportAutomation(
 func insertWorkspaceImportAutomationRecord(
 	app core.App,
 	authorization workspaceAuthorization,
-	actorID string,
+	job storedJob,
 	automation workspaceImportStagedAutomation,
 	now time.Time,
 ) error {
@@ -263,11 +264,26 @@ func insertWorkspaceImportAutomationRecord(
 	if json.Unmarshal(automation.Trigger, &trigger) != nil {
 		return workspaceImportStateErrorAt("archive-automation-trigger")
 	}
-	normalized, err := normalizeDatabaseAutomationRule(trigger, automation.ActionDocument, now)
+	normalized, err := normalizeBroughtAutomationRule(trigger, automation.ActionDocument, now)
 	if err != nil {
 		return workspaceImportStateErrorAt("archive-automation-rule")
 	}
+	// In a bundle whose pages are moved on from here it runs nowhere
+	// (workspace_move_schedules.go). One that is off stays that: one that came
+	// in shut is turned on from its import's window, as what is off is.
+	waits, err := workspaceHoldsBundle(app, authorization.WorkspaceID)
+	if err != nil {
+		return err
+	}
+	if waits && automation.Status != databaseAutomationStatusDisabled {
+		automation.Status, automation.PausedReason = databaseAutomationStatusPaused, ""
+	}
 	active := automation.Status == databaseAutomationStatusActive
+	if active {
+		if err := refuseClosedImportedAutomation(app, job, automation, normalized); err != nil {
+			return err
+		}
+	}
 	activeDelta, nextRunAt := 0, int64(0)
 	if active && normalized.TriggerType == databaseAutomationTriggerEvents {
 		activeDelta = 1
@@ -293,7 +309,7 @@ func insertWorkspaceImportAutomationRecord(
 		"trigger_type": normalized.TriggerType, "trigger_json": normalized.TriggerJSON,
 		"action_json": normalized.ActionJSON, "status": automation.Status, "revision": 1,
 		"created_frontier": frontier, "updated_frontier": frontier, "next_run_at": nextRunAt,
-		"paused_reason": automation.PausedReason, "created_by": actorID, "updated_by": actorID,
+		"paused_reason": automation.PausedReason, "created_by": job.Owner, "updated_by": job.Owner,
 		"created": created, "updated": updated,
 	}).Execute()
 	if err != nil {

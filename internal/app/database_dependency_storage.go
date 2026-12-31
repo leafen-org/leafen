@@ -32,17 +32,20 @@ func loadDatabaseDependencyBinding(
 	owner, pageID, dataSourceID string,
 ) (storedDatabaseDependencyBinding, error) {
 	binding := storedDatabaseDependencyBinding{}
-	err := app.DB().NewQuery(`
-		SELECT [[binding]].[[data_source_id]], [[binding]].[[owner]], [[binding]].[[page_id]],
+	params := dbx.Params{"dataSourceId": dataSourceID, "owner": owner, "pageId": pageID}
+	pages, err := databaseSourcePartPagesSQL(app, params, "pageId", dataSourceID)
+	if err != nil {
+		return binding, err
+	}
+	err = app.DB().NewQuery(`
+		SELECT [[binding]].[[data_source_id]], [[binding]].[[owner]], {:pageId} AS [[page_id]],
 			[[binding]].[[predecessor_property_id]], [[binding]].[[successor_property_id]],
 			[[binding]].[[data_key]], [[binding]].[[revision]]
 		FROM {{leafen_database_dependency_bindings}} AS [[binding]]
 		WHERE [[binding]].[[data_source_id]] = {:dataSourceId}
-			AND [[binding]].[[owner]] = {:owner} AND [[binding]].[[page_id]] = {:pageId}
+			AND [[binding]].[[owner]] = {:owner} AND [[binding]].[[page_id]] IN (` + pages + `)
 			AND ` + databaseSourceNotTrashedSQL("[[binding]].[[data_source_id]]") + `
-	`).Bind(dbx.Params{
-		"dataSourceId": dataSourceID, "owner": owner, "pageId": pageID,
-	}).One(&binding)
+	`).Bind(params).One(&binding)
 	if errors.Is(err, sql.ErrNoRows) {
 		return binding, dependencyNotFoundError()
 	}
@@ -81,10 +84,14 @@ func requireDatabaseDependencyRows(
 		params[key] = rowID
 		placeholders[index] = "{:" + key + "}"
 	}
+	pages, err := databaseSourcePartPagesSQL(app, params, "pageId", dataSourceID)
+	if err != nil {
+		return err
+	}
 	var count int
-	err := app.DB().NewQuery(`
+	err = app.DB().NewQuery(`
 		SELECT COUNT(*) FROM {{leafen_database_rows}}
-		WHERE [[owner]] = {:owner} AND [[page_id]] = {:pageId}
+		WHERE [[owner]] = {:owner} AND [[page_id]] IN (` + pages + `)
 			AND [[data_source_id]] = {:dataSourceId}
 			AND [[id]] IN (` + strings.Join(placeholders, ",") + `)
 			AND ` + databaseRowNotTrashedSQL("[[id]]") + `
@@ -111,6 +118,16 @@ func loadDatabaseDependencyEdgeWindow(
 		rowColumn, relatedColumn = "[[successor_row_id]]", "[[predecessor_row_id]]"
 	}
 	rows := []storedDatabaseDependencyEdge{}
+	params := dbx.Params{
+		"owner": owner, "pageId": pageID, "dataSourceId": binding.DataSourceID,
+		"dataKey": binding.DataKey, "rowId": input.RowID,
+		"relatedRowId": cursor.RelatedRowID, "edgeId": cursor.EdgeID,
+		"limit": input.Limit + 1,
+	}
+	pages, err := databaseSourcePartPagesSQL(app, params, "pageId", binding.DataSourceID)
+	if err != nil {
+		return nil, false, err
+	}
 	query := `
 		SELECT [[edges]].[[id]], [[edges]].[[predecessor_row_id]], [[edges]].[[successor_row_id]],
 			[[edges]].` + relatedColumn + ` AS [[related_row_id]]
@@ -118,9 +135,9 @@ func loadDatabaseDependencyEdgeWindow(
 		JOIN {{leafen_database_rows}} AS [[related]]
 			ON [[related]].[[id]] = [[edges]].` + relatedColumn + `
 			AND [[related]].[[owner]] = [[edges]].[[owner]]
-			AND [[related]].[[page_id]] = [[edges]].[[page_id]]
+			AND [[related]].[[page_id]] IN (` + pages + `)
 			AND [[related]].[[data_source_id]] = [[edges]].[[data_source_id]]
-		WHERE [[edges]].[[owner]] = {:owner} AND [[edges]].[[page_id]] = {:pageId}
+		WHERE [[edges]].[[owner]] = {:owner} AND [[edges]].[[page_id]] IN (` + pages + `)
 			AND [[edges]].[[data_source_id]] = {:dataSourceId} AND [[edges]].[[data_key]] = {:dataKey}
 			AND [[edges]].` + rowColumn + ` = {:rowId}
 			AND ` + databaseRowNotTrashedSQL("[[related]].[[id]]") + `
@@ -128,13 +145,7 @@ func loadDatabaseDependencyEdgeWindow(
 				OR ([[edges]].` + relatedColumn + ` = {:relatedRowId} AND [[edges]].[[id]] > {:edgeId}))
 		ORDER BY [[edges]].` + relatedColumn + `, [[edges]].[[id]]
 		LIMIT {:limit}`
-	err := app.DB().NewQuery(query).Bind(dbx.Params{
-		"owner": owner, "pageId": pageID, "dataSourceId": binding.DataSourceID,
-		"dataKey": binding.DataKey, "rowId": input.RowID,
-		"relatedRowId": cursor.RelatedRowID, "edgeId": cursor.EdgeID,
-		"limit": input.Limit + 1,
-	}).All(&rows)
-	if err != nil {
+	if err := app.DB().NewQuery(query).Bind(params).All(&rows); err != nil {
 		return nil, false, err
 	}
 	hasMore := len(rows) > input.Limit
@@ -165,22 +176,26 @@ func loadVisibleDatabaseDependencyGraph(
 		placeholders[index] = "{:" + key + "}"
 	}
 	visibleSet := strings.Join(placeholders, ",")
+	pages, err := databaseSourcePartPagesSQL(app, params, "pageId", binding.DataSourceID)
+	if err != nil {
+		return nil, false, err
+	}
 	rows := []storedDatabaseDependencyEdge{}
-	err := app.DB().NewQuery(`
+	err = app.DB().NewQuery(`
 		SELECT [[edges]].[[id]], [[edges]].[[predecessor_row_id]], [[edges]].[[successor_row_id]],
 			'' AS [[related_row_id]]
 		FROM {{leafen_database_dependency_edges}} AS [[edges]]
 		JOIN {{leafen_database_rows}} AS [[predecessors]]
 			ON [[predecessors]].[[id]] = [[edges]].[[predecessor_row_id]]
 			AND [[predecessors]].[[owner]] = [[edges]].[[owner]]
-			AND [[predecessors]].[[page_id]] = [[edges]].[[page_id]]
+			AND [[predecessors]].[[page_id]] IN (` + pages + `)
 			AND [[predecessors]].[[data_source_id]] = [[edges]].[[data_source_id]]
 		JOIN {{leafen_database_rows}} AS [[successors]]
 			ON [[successors]].[[id]] = [[edges]].[[successor_row_id]]
 			AND [[successors]].[[owner]] = [[edges]].[[owner]]
-			AND [[successors]].[[page_id]] = [[edges]].[[page_id]]
+			AND [[successors]].[[page_id]] IN (` + pages + `)
 			AND [[successors]].[[data_source_id]] = [[edges]].[[data_source_id]]
-		WHERE [[edges]].[[owner]] = {:owner} AND [[edges]].[[page_id]] = {:pageId}
+		WHERE [[edges]].[[owner]] = {:owner} AND [[edges]].[[page_id]] IN (` + pages + `)
 			AND [[edges]].[[data_source_id]] = {:dataSourceId} AND [[edges]].[[data_key]] = {:dataKey}
 			AND [[edges]].[[predecessor_row_id]] IN (` + visibleSet + `)
 			AND [[edges]].[[successor_row_id]] IN (` + visibleSet + `)

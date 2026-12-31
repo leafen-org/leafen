@@ -171,6 +171,7 @@
     }
   },
   "logOutAll": "ออกจากระบบบัญชีทั้งหมด",
+  "logOutAllStillIn": "ยังเข้าสู่ระบบอยู่: {{accounts}}",
   "settings": "การตั้งค่า",
   "memberCount_other": "สมาชิก {{count}} คน",
   "workspaceExportPhase_scope": "กำลังตรวจสอบสิ่งที่จะส่งออก",
@@ -257,7 +258,6 @@
   "moreMenu": "เพิ่มเติม",
   "moreMenuTip": "ไลบรารี ถังขยะ เพิ่มเติม…",
   "phoneTabBar": "การนำทาง",
-  "phoneMembers": "สมาชิก",
   "phoneSettings": "การแจ้งเตือนและการตั้งค่า",
   "manualOrderConfirm": "เปลี่ยนไปใช้การจัดเรียงแบบกำหนดเองแทนหรือไม่",
   "manualOrderConfirmDetail": "การจัดเรียงแบบกำหนดเองที่คุณตั้งไว้ใน {{section}} จะหายไป",

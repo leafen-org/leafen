@@ -3,6 +3,7 @@
 package app
 
 import (
+	"context"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
@@ -115,8 +116,13 @@ func (requests appApprovalRequests) spend(id string) error {
 // ask, their hour for this connection still runs, or approval is their yes,
 // now spent — else the call's answer, declined or the question still waiting.
 // passOn tells the agent how to pass a yes on, naming the request's id.
-func askAppAgentAction(app core.App, usable usableApp, action appManifestAction, authority mcpAuthority, input []byte,
+func askAppAgentAction(ctx context.Context, app core.App, usable usableApp, action appManifestAction, authority mcpAuthority, input []byte,
 	approval, passOn string) (*appAgentCallOutput, error) {
+	if goings, err := appActionGoes(app, usable.Install, usable.Manifest, action, input); err != nil {
+		return nil, err
+	} else if err := toolGoesOutside(ctx, app, authority, goings...); err != nil {
+		return nil, err
+	}
 	action.RequiresApproval = action.asksBeforeOthersRun()
 	required, err := appApprovalRequired(app, usable.Install, action, authority.owner(), authority.ConnectionID, usable.TenancyKey)
 	if err != nil || !required {
@@ -150,7 +156,7 @@ var (
 	appAgentAskOutside  = mcpWords{"이 도구는 리펜 밖에 영향을 줄 수 있습니다(메일 보내기 등).", "This tool can affect things outside Leafen, such as sending mail."}
 	appAgentAskOverseen = mcpWords{"이 조직의 관리자가 페이지 플러그인의 모든 작업을 사람이 허용하도록 했습니다.",
 		"This organization’s administrator has a person allow every action of its page plugins."}
-	appAgentAskForHour = mcpWords{"이 연결에서 이 도구를 1시간 동안 묻지 않고 씁니다.", "This connection uses this tool without asking for an hour."}
+	appAgentAskForHour = mcpServiceAskForHour
 )
 
 // appAgentAsk is the question for an app's tool, in the person's language:
@@ -177,7 +183,7 @@ func appAgentAsk(app core.App, usable usableApp, action appManifestAction, autho
 		if field.Kind == "page" {
 			value = appApprovalPageWords(value, language)
 		}
-		lines = append(lines, inLanguage(field.Labels, field.Label)+": "+appOneLine(value, 300))
+		lines = append(lines, inLanguage(field.Labels, field.Label)+": "+saidWhole(value))
 	}
 	effects := []string{}
 	if overseen {
@@ -209,4 +215,21 @@ func appAgentName(name map[string]string, key string) string {
 		return text
 	}
 	return key
+}
+
+// reachesOutside says whether the app's own work reaches anywhere outside.
+func (manifest appManifest) reachesOutside() bool {
+	return len(manifest.Network.Direct)+len(manifest.Network.Relay)+len(manifest.Network.Sockets)+len(manifest.Network.OAuth) > 0
+}
+
+// madePasswordHeld says whose agent's an app password is, and whether it is
+// refused at an installed app that reaches outside: the agent's own call of it
+// is asked about (askAppAgentAction).
+func madePasswordHeld(app core.App, person appEndpointPerson, manifest appManifest) (madeWay, bool, error) {
+	way, err := madeWayOfPassword(app, appPasswordsTable, person.PasswordID, person.UserID)
+	if err != nil || way.Agent == "" || !manifest.reachesOutside() {
+		return way, false, err
+	}
+	_, holds, err := outsideReadOf(app, way.Agent)
+	return way, holds, err
 }

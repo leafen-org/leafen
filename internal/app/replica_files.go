@@ -14,6 +14,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -63,6 +64,8 @@ var scheduledBackupMachineOnly = map[string]bool{
 	serviceSwitchName: true, storedFilesThereName: true,
 	// The backups folder's part that stays on the data folder's disk.
 	dataDiskWorkName: true,
+	// The room kept on that disk for deleting (kept_room.go).
+	keptRoomName: true,
 }
 
 // replicaFilesPiece is one piece of the list.
@@ -94,6 +97,8 @@ type replicaFileSync struct {
 	back       replicaFilesBack
 	next       int64
 	sinceWhole int
+	// last is the last piece's name there, which the beat says (replica_quiet.go).
+	last atomic.Value
 	// mayGo is a place that may go and leave an empty folder where it was
 	// (replica_files_place_held.go).
 	mayGo bool
@@ -138,6 +143,7 @@ func openReplicaFileSyncOn(app core.App, store scheduledBackupStore, root string
 		return sync, sent.forgetAll()
 	}
 	sync.next = pieces[len(pieces)-1].number + 1
+	sync.last.Store(pieces[len(pieces)-1].name)
 	for _, piece := range pieces {
 		if !piece.whole {
 			sync.sinceWhole++
@@ -231,7 +237,8 @@ func (sync *replicaFileSync) writePieceFrom(raw io.Reader, whole bool) error {
 	if err := sync.store.MakeDir(folder); err != nil {
 		return err
 	}
-	target := scheduledBackupStoreJoin(folder, sync.key.fileName(name+".json"))
+	name = sync.key.fileName(name + ".json")
+	target := scheduledBackupStoreJoin(folder, name)
 	output, err := sync.store.Create(target)
 	if errors.Is(err, fs.ErrExist) {
 		if err = sync.store.RemoveAll(target); err == nil {
@@ -253,7 +260,14 @@ func (sync *replicaFileSync) writePieceFrom(raw io.Reader, whole bool) error {
 		return err
 	}
 	sync.next++
+	sync.last.Store(name)
 	return nil
+}
+
+// lastPiece is the name of the list's last piece in the place, "" for none yet.
+func (sync *replicaFileSync) lastPiece() string {
+	name, _ := sync.last.Load().(string)
+	return name
 }
 
 // writeWhole writes a piece with all of the list and lets the earlier ones

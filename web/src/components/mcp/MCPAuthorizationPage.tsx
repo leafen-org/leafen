@@ -277,14 +277,14 @@ export function MCPAuthorizationPage({ authorizationRequest, session }: MCPAutho
               <fieldset className={styles.workspaceSet} disabled={busy} data-integration-role>
                 <legend>{t("mcpConsent.integrationLegend")}</legend>
                 <p className={styles.permissionNote}>{t("mcpConsent.integrationNote")}</p>
-                <label className={styles.workspace}>
-                  <input type="radio" name="integration-role" checked={role === "guest"} onChange={() => setRole("guest")} />
-                  <span>{t("mcpConsent.integrationGuest")}</span>
-                </label>
-                <label className={styles.workspace}>
-                  <input type="radio" name="integration-role" checked={role === "member"} onChange={() => setRole("member")} />
-                  <span>{t("mcpConsent.integrationMember")}</span>
-                </label>
+                <div>
+                  {(["guest", "member"] as const).map((kind) => (
+                    <label className={styles.workspace} key={kind} data-chosen={role === kind || undefined}>
+                      <input type="radio" name="integration-role" checked={role === kind} onChange={() => setRole(kind)} />
+                      <span>{t(kind === "guest" ? "mcpConsent.integrationGuest" : "mcpConsent.integrationMember")}</span>
+                    </label>
+                  ))}
+                </div>
               </fieldset>
             ) : null}
             {agent ? null : <fieldset className={styles.workspaceSet} disabled={busy}>
@@ -296,7 +296,8 @@ export function MCPAuthorizationPage({ authorizationRequest, session }: MCPAutho
                   <div key={kind} data-mcp-consent-workspaces={kind}>
                     {kind !== "own" ? <p className={styles.permissionNote}>{t(`mcpConsent.${kind}SpacesNote`)}</p> : null}
                     {places.map((workspace) => (
-                      <label className={styles.workspace} key={workspace.id}>
+                      <label className={styles.workspace} key={workspace.id}
+                        data-chosen={consent.integration && selected.includes(workspace.id) || undefined}>
                         <input
                           type={consent.integration ? "radio" : "checkbox"}
                           name={consent.integration ? "integration-workspace" : undefined}

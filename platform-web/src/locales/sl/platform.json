@@ -2,6 +2,7 @@
   "main": {
     "failed": "Ta aplikacija se ni odprla.",
     "opening": "Odpiranje …",
+    "readying": "Aplikacija se pripravlja …",
     "again": "Poskusi znova",
     "unreachable": "Leafen se ni odzval.",
     "app_not_found": "Na tem naslovu ni nameščene aplikacije.",
@@ -29,7 +30,13 @@
     "outAnyone": "Kaj gre ven: ta aplikacija lahko to, kar vidi tukaj, pošlje kamor koli v internet.",
     "outSome": "Kaj gre ven: ta aplikacija lahko to, kar vidi tukaj, pošlje na naslove, ki jih je dovolil vaš skrbnik.",
     "outPlaces": "Kaj gre ven: ta aplikacija lahko to, kar vidi tukaj, pošlje na te naslove.",
-    "outNone": "Kaj gre ven: nič. Ta aplikacija tega, kar vidi tukaj, ne pošilja s strežnika.",
+    "outEmails": "E-poštni naslovi oseb: Leafen lahko na zahtevo te aplikacije pošlje e-poštne naslove tukajšnjih oseb na ta mesta, aplikacija sama pa jih nikoli ne vidi.",
+    "outEmailsSet": "mesto, ki ga je določil vaš skrbnik",
+    "outNone": "Kaj gre ven: ta aplikacija sama od sebe s strežnika ne pošilja ničesar, kar vidi tukaj.",
+    "standsOpen": "Kar aplikacija zapiše na mestih, ki so že odprta osebam od zunaj ({places}), lahko tam vidijo tudi te, povezava, ki jo zapiše, pa se odpre, ko jo kdo klikne.",
+    "standsPages": "strani, objavljene na spletu",
+    "standsDrive": "datoteke in mape, dostopne prek povezave",
+    "standsMessenger": "kanali, v katerih so gostje ali druge organizacije ali ki so povezani s Slackom",
     "button": "Kaj lahko počne",
     "notices": "Obveščaj me",
     "location": "Dovoli ji, da ve, kje sem",
@@ -100,8 +107,10 @@
   "address": {
     "title": "{app}: dodajanje naslova",
     "lead": "Doda se na seznam »{name}«. Aplikacija tam počne samo to, kar označite, vidi pa ime in naslov.",
+    "filled": "Ta naslov je vnesla aplikacija {app}. Preverite ga in popravite, kar ni prav, preden ga dodate.",
     "name": "Ime",
     "address": "Naslov",
+    "goes": "Povezuje se z naslovom",
     "hint": "Če naslov vsebuje pot, se aplikacija povezuje samo pod njo. Če želite preverjati samo vrata, vnesite gostitelja in vrata, npr. nas.example.com:22.",
     "label": "Kaj lahko aplikacija počne",
     "read": "Branje",
@@ -199,6 +208,18 @@
     "replace": "Preklopi",
     "keep": "Obdrži {was}"
   },
+  "server": {
+    "moved": "Podatki tega strežnika so se preselili na drug strežnik. Spremembe, narejene tukaj, se ne ohranijo.",
+    "movedNoAddress": "Podatki tega strežnika so se preselili na drug strežnik. Spremembe, narejene tukaj, se ne ohranijo. Odprite Leafen na naslovu strežnika, ki je prevzel podatke.",
+    "openMoved": "Odpri novi strežnik",
+    "paused": "Ta strežnik trenutno ne more doseči mesta varnostnih kopij, njegov rezervni strežnik pa lahko prevzame vlogo, zato ne sprejema sprememb, dokler tega mesta spet ne doseže.",
+    "handingOver": "Ta strežnik pravkar predaja vlogo svojemu rezervnemu strežniku, zato ne sprejema sprememb.",
+    "standby": "To je rezervni strežnik: sledi drugemu strežniku in ne sprejema lastnih sprememb, saj se ob prevzemu vloge njegovi podatki, vključno z računi in skrbniki, nadomestijo s podatki drugega strežnika.",
+    "standbyOf": "To je rezervni strežnik za {address}: ne sprejema lastnih sprememb, saj se ob prevzemu vloge njegovi podatki, vključno z računi in skrbniki, nadomestijo s podatki tistega strežnika.",
+    "openPrimary": "Odpri primarni strežnik",
+    "another": "Na tem naslovu je zdaj drug strežnik Leafen. Vaša prijava in vse, kar še ni shranjeno, ostane v tej napravi, vse pa se samodejno nadaljuje, ko se vaš strežnik vrne.",
+    "anotherGo": "Uporabi ta strežnik"
+  },
   "guest": {
     "busy": "Tukaj je trenutno preveč ljudi. Poskusite znova čez minuto.",
     "gone": "Te povezave ni več mogoče uporabiti. Za novo prosite osebo, ki jo je poslala.",
@@ -207,14 +228,22 @@
     "unreachable": "Leafen se ni odzval. Poskusite znova čez trenutek.",
     "logIn": "Prijava",
     "closed": "S to povezavo trenutno ne more vstopiti nihče.",
+    "notOnSite": "Tega na tem spletnem mestu trenutno ni mogoče odpreti.",
     "host": "Aplikacija »{app}« na strežniku {server}.",
     "hostUnnamed": "Aplikacija »{app}« na tem strežniku.",
-    "contact": "Vprašanja:"
+    "contact": "Vprašanja:",
+    "moved": "Ta stran se je preselila na nov naslov.",
+    "openMoved": "Odpri na novem naslovu",
+    "movedNoAddress": "Ta stran se je preselila na nov naslov. Za novi naslov prosite osebo, ki vam je poslala to povezavo.",
+    "movedLink": "Ta stran se je preselila na nov naslov. Znova odprite povezavo, ki ste jo prejeli.",
+    "notNow": "Tega tukaj trenutno ni mogoče odpreti. Poskusite znova čez nekaj časa."
   },
   "guests": {
     "letTitle": "Želite dovoliti povezave za povabilo v aplikaciji {app}?",
     "letBody": "Vsak, ki uporablja aplikacijo {app}, lahko nato ustvari povezavo za povabilo, s katero oseba brez računa za nekaj časa vstopi v eno od njenih sob. Kdor pride s to povezavo, doseže samo to sobo in nobenih podatkov v Leafenu.",
     "letBack": "To lahko kadar koli izklopite: odprite to aplikacijo pod Upravljanje strežnika → Aplikacije.",
+    "asksAgain": "Ko to dovolite, bodo osebe (skupaj {people}) znova vprašane, ali dovolijo aplikacijo. Dokler oseba ne odgovori, aplikacija v njenem imenu ne naredi ničesar ob določenem času ali ob spremembi zbirke podatkov.",
+    "asksAgainOne": "Ko to dovolite, bo 1 oseba znova vprašana, ali dovoli aplikacijo. Dokler oseba ne odgovori, aplikacija v njenem imenu ne naredi ničesar ob določenem času ali ob spremembi zbirke podatkov.",
     "let": "Dovoli in ustvari povezavo",
     "askTitle": "Želite skrbnika prositi za povezave za povabilo?",
     "askBody": "Aplikacija {app} lahko ustvarja povezave za povabilo, ko to dovoli skrbnik tega strežnika.",
@@ -241,6 +270,10 @@
     "body": "Vaš brskalnik aplikaciji ni dovolil, da bi to kopirala. Kopirajte ga tukaj.",
     "copy": "Kopiraj"
   },
+  "shut": {
+    "line": "Skrbnik strežnika za to aplikacijo ni vklopil:",
+    "close": "Zapri"
+  },
   "needs": {
     "title": "Aplikacija {app} potrebuje aplikacijo {other}",
     "not_approved": "Skrbnik strežnika aplikaciji {app} ni dovolil uporabe aplikacije {other}.",
@@ -251,6 +284,8 @@
     "what": "Kaj je nameravala narediti tam: {action}",
     "let": "Dovoli",
     "letBody": "Aplikacija {app} lahko nato uporablja aplikacijo {other} za vsako osebo, ki to sama dovoli.",
+    "asksAgain": "Ko to dovolite, bodo osebe (skupaj {people}) znova vprašane, ali dovolijo aplikacijo. Dokler oseba ne odgovori, aplikacija v njenem imenu ne naredi ničesar ob določenem času ali ob spremembi zbirke podatkov.",
+    "asksAgainOne": "Ko to dovolite, bo 1 oseba znova vprašana, ali dovoli aplikacijo. Dokler oseba ne odgovori, aplikacija v njenem imenu ne naredi ničesar ob določenem času ali ob spremembi zbirke podatkov.",
     "manage": "Odpri Upravljanje strežnika → Aplikacije",
     "ask": "Prosi skrbnika",
     "askBack": "Ko odgovori, boste prejeli obvestilo.",
@@ -275,8 +310,10 @@
     "not_declared": "Ta različica aplikacije {app} tega ne uporablja.",
     "not_approved": "Skrbnik strežnika tega ni vklopil.",
     "not_set": "Skrbnik strežnika še ni nastavil, kar je za to potrebno.",
+    "other_server": "Te podatke ima morda tudi drug strežnik, zato je to zadržano, dokler se skrbnik strežnika ne odloči.",
     "guests": "Tega ni mogoče uporabljati brez računa.",
     "link_room": "Vaša povezava za povabilo vam omogoči vstop samo v svojo sobo.",
+    "embedded": "Tega ni mogoče uporabljati tam, kjer je aplikacija prikazana na drugem spletnem mestu.",
     "by_upload": "Zaslon aplikacije ne more vklopiti kamere ali mikrofona. Fotografije in videi se posnamejo, ko jih nalagate.",
     "no_camera": "Zaslon aplikacije ne more vklopiti kamere ali mikrofona.",
     "location_declined": "Izbrali ste, da ta aplikacija ne sme vedeti, kje ste. To lahko spremenite prek možnosti »Kaj lahko počne« v meniju ikone aplikacije na začetnem zaslonu.",
@@ -290,6 +327,8 @@
     "other": "Tega zdaj ni mogoče uporabiti.",
     "open": "Vklopi",
     "wide": "Ko je to vklopljeno, lahko tisto, kar ljudje zapišejo v aplikaciji {app}, odide kamor koli zunaj Leafena, poslanega pa ni več mogoče vzeti nazaj.",
+    "asksAgain": "Po vklopu bodo osebe (skupaj {people}) znova vprašane, ali dovolijo aplikacijo. Dokler oseba ne odgovori, aplikacija v njenem imenu ne naredi ničesar ob določenem času ali ob spremembi zbirke podatkov.",
+    "asksAgainOne": "Po vklopu bo 1 oseba znova vprašana, ali dovoli aplikacijo. Dokler oseba ne odgovori, aplikacija v njenem imenu ne naredi ničesar ob določenem času ali ob spremembi zbirke podatkov.",
     "openMail": "Odpri Upravljanje strežnika → Dostava e-pošte",
     "wants": "Še ni nastavljeno: {names}",
     "serviceOff": "Storitev {service} je na tem strežniku izklopljena.",
@@ -305,12 +344,15 @@
     "openManage": "Odpri upravljanje aplikacije",
     "endpointsShut": "Končne točke, ki še niso odprte: {names}",
     "endpoint": "{name}: ko je odprta, odgovarja vsakomur brez prijave. Kdo prihaja, mora preveriti aplikacija {app}.",
+    "endpointImages": "Njene slike se lahko prikazujejo tudi na drugih spletnih mestih.",
+    "endpointFrames": "Njene strani v sebi prikazujejo druga spletna mesta.",
     "endpointShort": "Dobi tudi kratki naslov {address}.",
     "endpointOpen": "Odpri vsem"
   },
   "parts": {
     "files": "Datoteke aplikacije",
     "units": "Oddelki v Driveu",
+    "people.byEmail": "Iskanje oseb po e-pošti",
     "plugins": "Koda drugih",
     "jobs": "Delo za pozneje",
     "notices": "Obvestila",
@@ -321,6 +363,7 @@
     "network.hooks": "Pošiljanje na webhooke",
     "network.outside": "Odpiranje zunanjih strani",
     "network.relay": "Zunanje storitve",
+    "network.emails": "Pošiljanje e-poštnih naslovov oseb navzven",
     "network.sockets": "Zunanje storitve",
     "network.direct": "Zunanje storitve",
     "network.oauth": "Zunanji računi",
@@ -333,6 +376,9 @@
     "guests.actions": "Osebe brez računa",
     "guests.files": "Datoteke oseb brez računa",
     "uses.pages": "Strani",
+    "uses.pages.change": "Spreminjanje strani",
+    "tables": "Njene tabele na straneh",
+    "events": "Obveščanje o spremembah v njenih tabelah",
     "uses.messenger": "Messenger",
     "uses.drive": "Drive",
     "uses.apps": "Druge aplikacije",
@@ -355,6 +401,7 @@
   "pick": {
     "title": "{app}: izbira oseb",
     "titleOne": "{app}: izbira osebe",
+    "asks": "Besede aplikacije {app}",
     "upTo": "Izberete lahko do {count} oseb. Aplikacija izve samo za osebe, ki jih izberete.",
     "find": "Ime ali e-poštni naslov",
     "reading": "Iskanje …",
@@ -369,6 +416,11 @@
     "remove": "Odstrani {name}",
     "cancel": "Prekliči",
     "failed": "Oseb ni bilo mogoče prebrati."
+  },
+  "share": {
+    "title": "Deli prek povezave",
+    "close": "Zapri",
+    "failed": "Tega ni bilo mogoče odpreti. Preverite internetno povezavo in poskusite znova."
   },
   "manage": {
     "title": "{app}: upravljanje",
@@ -592,12 +644,15 @@
     "file_kept": "Te datoteke ni mogoče kopirati ali pa je mapa ne sprejme.",
     "guest_link_closed": "S to povezavo trenutno ne more vstopiti nihče.",
     "guest_link_needed": "To lahko naredite samo prek povezave, ki ste jo prejeli.",
+    "embedded": "Tam, kjer je aplikacija prikazana na drugem spletnem mestu, se ni mogoče prijaviti.",
     "not_pressed": "To se izvede le, ko to sprožite s klikom.",
     "too_many_files": "Izbrali ste več datotek, kot jih je mogoče izbrati naenkrat.",
     "guest_files_full": "V to aplikacijo trenutno ni mogoče dodati več datotek.",
     "guest_files_closed": "V to aplikacijo trenutno ni mogoče dodati nobene datoteke.",
     "guest_no_files": "Ta aplikacija ne sprejema datotek oseb brez računa.",
     "oauth_closed": "Prijava je bila zaprta, preden se je končala.",
-    "too_many_accounts": "Tukaj imate že toliko računov, kolikor jih ta aplikacija lahko ima. Najprej enega odklopite."
+    "too_many_accounts": "Tukaj imate že toliko računov, kolikor jih ta aplikacija lahko ima. Najprej enega odklopite.",
+    "server_moved": "Strežnik se je preselil na nov naslov, zato se tukaj nič ne shrani.",
+    "server_paused": "Na tem strežniku trenutno ni mogoče shraniti ničesar."
   }
 }

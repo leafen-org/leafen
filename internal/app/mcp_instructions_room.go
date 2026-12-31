@@ -46,7 +46,7 @@ func mcpInstructionsLongest(language string) int {
 	name := strings.Repeat("W", min(serverNameRunes, mcpServerNameRunes))
 	origin := "https://" + strings.Repeat("a", mcpInstructionsLongestOrigin-len("https://"))
 	reached := "https://" + strings.Repeat("b", mcpInstructionsLongestOrigin-len("https://"))
-	server := mcpServerNameLineFor(name, strings.Repeat("W", serverCodeLength), origin, reached)
+	server := mcpServerNameLineFor(name, strings.Repeat("W", serverCodeLength), origin, reached, mcpNotionMoveRule)
 	services := max(utf16Length(mcpServicesNoneLine), utf16Length(mcpServicesCountLine(fmt.Sprintf("more than %d", mcpServiceInstructionServices))))
 	apps := utf16Length(appAgentShortLine(mcpInstructionsLongestAppCount))
 	reach := utf16Length(mcpReachShortLongest())

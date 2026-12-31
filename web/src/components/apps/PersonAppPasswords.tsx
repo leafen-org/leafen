@@ -16,6 +16,7 @@ import { useCopyNotice } from "@/lib/copyNotice";
 import { keptAppsList, useAppsListReading } from "@/lib/appsChangedEvents";
 import { ownWords } from "@/lib/textDirection";
 import { keyCameLast, pressedByFinger } from "@/lib/lastPress";
+import { showInScreen } from "@/lib/scrollStartBeforePaint";
 
 // How few passwords left in an app before the limit is said.
 const PASSWORDS_NOTICE_LEFT = 3;
@@ -48,7 +49,7 @@ export function PersonAppPasswords({ session, ready = true }: { session: Session
     shownFor.current = address;
     const install = new URLSearchParams(window.location.search).get("install");
     const block = install ? sectionRef.current?.querySelector<HTMLElement>(`[data-person-app-password-app^="${CSS.escape(`${install}/`)}"]`) : null;
-    (block ?? sectionRef.current)?.scrollIntoView({ block: "start" });
+    showInScreen(block ?? sectionRef.current, "start");
     block?.querySelector<HTMLInputElement>("[data-person-app-password-name]")?.focus({ preventScroll: true });
   }, [apps.length, ready]);
   // How many passwords one app keeps, said only when few are left.
@@ -171,7 +172,7 @@ export function PersonAppPasswords({ session, ready = true }: { session: Session
           {app.endpoints.map((endpoint) => (
             <div key={endpoint.key} className={own.address}>
               <span className={own.addressText}>
-                <span className={styles.credentialName}>{appText(endpoint.name, i18n.language)}</span>
+                <span className={styles.credentialName}>{app.service === "platform" ? t("appPeople.passwords.appAddresses") : appText(endpoint.name, i18n.language)}</span>
                 <code>{endpoint.address}</code>
               </span>
               {copyButton(`${key(app)}/${endpoint.key}`, endpoint.address)}

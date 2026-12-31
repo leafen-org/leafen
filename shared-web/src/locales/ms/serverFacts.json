@@ -6,6 +6,8 @@
   "notOpening": "Pautan dibuat dengan {{address}}, tetapi apabila pelayan menyemaknya, Leafen tidak terbuka di alamat itu. Pautan akan dapat dibuka setelah pentadbir membetulkan alamat tersebut.",
   "quick": "Ini alamat sementara: ia berubah setiap kali Leafen dimulakan semula (selepas kemas kini, atau apabila komputer ini atau Docker dimulakan semula) dan apabila terowong dimatikan dan dihidupkan, kemudian ejen, telefon dan pautan yang menggunakannya berhenti berfungsi. Untuk alamat yang kekal, gunakan domain anda sendiri, terowong Cloudflare anda sendiri atau Tailscale di Pentadbir Pelayan → Akses dari luar.",
   "quickAway": "Ini alamat sementara: ia berubah setiap kali Leafen bermula semula (selepas kemas kini, atau apabila komputer yang menjalankan Leafen atau Docker dimulakan semula) dan apabila terowong dimatikan dan dihidupkan semula, dan kemudian ejen, telefon dan pautan yang menggunakannya berhenti berfungsi. Untuk alamat yang kekal, gunakan domain anda sendiri, terowong Cloudflare anda sendiri atau Tailscale dalam Pentadbir pelayan → Akses dari luar.",
+  "devicesFirst": "Telefon dan komputer lain boleh membuka pelayan ini setelah akses luar dihidupkan.",
+  "askAdministrator": "Minta pentadbir pelayan menghidupkan akses luar.",
   "turnOn": "Hidupkan akses luar",
   "fixAddress": "Tukar alamat",
   "keepAddress": "Tetapkan alamat yang kekal"

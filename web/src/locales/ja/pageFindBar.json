@@ -3,11 +3,18 @@
     "label": "ページ内を検索"
   },
   "input": {
-    "placeholder": "検索または置換…"
+    "placeholder": "検索または置換…",
+    "replacement": "置換後の文字列…"
   },
   "actions": {
     "previous": "前の一致",
     "next": "次の一致",
+    "replace": "置換",
+    "replaceOne": "置換",
+    "replaceAll": "すべて置換",
     "close": "検索を閉じる"
-  }
+  },
+  "replaced_other": "{{count}}件を置換しました。",
+  "replacedLeft_other": "ここでは置換できない{{count}}件（タイトルやデータベース内のものなど）はそのまま残ります。",
+  "replaceNone": "ここで置換できるものはありません。"
 }

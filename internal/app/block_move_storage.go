@@ -116,7 +116,8 @@ func admitDatabaseTemplateCopy(app core.App, actorID, sourcePageID, blockID stri
 }
 
 // admitBlockMoveOf admits a move or copy; a copy that only reads its source
-// (readSource) needs no write on it, as a body copy needs none.
+// (readSource), which a body's copy under way begins, needs no write on it, as
+// a body copy needs none, and goes on into a page in the trash.
 func admitBlockMoveOf(
 	app core.App,
 	actorID, sourcePageID, blockID string,
@@ -169,7 +170,7 @@ func admitBlockMoveOf(
 		if bodyCopy || readSource && operation == blockMoveOperationCopy {
 			sourceRequirement = permissionWorkspaceRead
 		}
-		source, destination, err := authorizeBlockMovePages(txApp, actorID, sourcePageID, input.DestinationPageID, sourceRequirement)
+		source, destination, err := authorizeBlockMovePages(txApp, actorID, sourcePageID, input.DestinationPageID, sourceRequirement, readSource)
 		if err != nil {
 			return err
 		}
@@ -315,6 +316,9 @@ func admitBlockMoveOf(
 			payload["copyParent"] = input.PlaceParent
 			payload["copyAfter"] = input.PlaceAfter
 		}
+		if err := settleWriting(txApp, writes.WorkspaceID, input.DestinationPageID, input.DataSourceID, nil); err != nil {
+			return err
+		}
 		payloadJSON, err := json.Marshal(withJobConnection(pageHistoryConnectionOf(txApp), payload))
 		if err != nil {
 			return err
@@ -436,13 +440,17 @@ func blockMoveJobState(app core.App, job storedBlockMoveJob, duplicate bool) (bl
 			status = blockMoveStatusPending
 		}
 	}
+	percent, err := blockMovePercent(app, job)
+	if err != nil {
+		return blockMoveResponse{}, err
+	}
 	return blockMoveResponse{
 		JobID: job.ID, SourcePageID: job.SourcePageID,
 		DestinationPageID: job.DestinationPageID, BlockID: job.RootBlockID,
 		TargetBlockID: job.TargetRootBlockID, Operation: job.Operation,
 		Status: status, Phase: job.Phase,
 		Progress: blockMoveProgress{
-			Revision: job.Revision, Discovered: job.DiscoveredCount, Moved: job.MovedCount,
+			Revision: job.Revision, Discovered: job.DiscoveredCount, Moved: job.MovedCount, Percent: percent,
 		},
 		ErrorCode: job.ErrorCode, Duplicate: duplicate,
 	}, nil

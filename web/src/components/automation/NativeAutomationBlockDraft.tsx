@@ -3,11 +3,13 @@ import { useTranslation } from "react-i18next";
 import { Editor } from "@/components/editor/Editor";
 import type { NativeEditorGraphAdapter } from "@/components/editor/editorRuntimeTypes";
 import type { InsertBlocksAutomationAction } from "@/lib/types";
-import type { GraphOperation } from "@/contentGraph";
-import { localEditorOrigin } from "@/lib/blockTextEditing";
+import { noteServerCopiedWords } from "@/lib/serverCopiedWords";
 import { createAutomationBlockDraft } from "./automationBlockDraft";
 import { useNativeTiptapAdapter } from "@/components/editor/nativeTiptapReactContext";
 import styles from "./automationActionEditor.module.css";
+
+// Words written with the draft, which the page's text history takes no step of.
+const buttonsOwnWords = Symbol("button-draft-words");
 
 /** Draft blocks belong to the host's native graph/text/file owners. The button
  * shows them only inside its setup; ordinary page and database services work. */
@@ -30,16 +32,17 @@ export function NativeAutomationBlockDraft({ action, context, ownerId, onChange 
     const draft = createAutomationBlockDraft(action.blocks, true);
     const blocks = draft.graph.blocks.map(block => block.id === draft.rootId
       ? { ...block, parentId: ownerId, content: { buttonDraft: true } } : block);
-    const operations: GraphOperation[] = blocks.map(block => ({ kind: "upsertBlock", block }));
-    const admitted = context.changeLayout(graph => graph.blocks.some(block => block.id === ownerId)
-      ? { graph: { ...graph, blocks: [...graph.blocks, ...blocks] }, operations } : null);
-    if (admitted) {
-      context.collaborationDocument?.transact(() => {
+    const owner = context.graph.blocks.find(block => block.id === ownerId), document = context.collaborationDocument;
+    if (owner && context.fillBlock) {
+      // The button's own, made with its settings: no step of the page's ⌘Z, nor their words.
+      context.fillBlock(owner, {}, { made: blocks });
+      document?.transact(() => {
         for (const block of blocks) {
           const delta = draft.document.getText(`block:${block.id}`).toDelta();
-          if (delta.length) context.collaborationDocument!.getText(`block:${block.id}`).applyDelta(delta);
+          if (delta.length) document.getText(`block:${block.id}`).applyDelta(delta);
         }
-      }, localEditorOrigin);
+      }, buttonsOwnWords);
+      if (document) noteServerCopiedWords(document, blocks.map(({ id }) => ({ sourceId: id, copyId: id })));
       setRootId(draft.rootId);
       onChange({ ...action, sourceBlockId: draft.rootId, blocks: [] });
     }

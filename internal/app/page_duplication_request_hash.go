@@ -25,6 +25,9 @@ func pageDuplicationRequestHash(sourcePageID string, input pageDuplicationInput)
 	if input.Carried {
 		parts = append(parts, "carried")
 	}
+	if input.DestinationDataSourceID != "" {
+		parts = append(parts, "database", input.DestinationDataSourceID, input.DestinationPosition)
+	}
 	parts = append(parts, input.BesideCopyJobIDs...)
 	digest := sha256.Sum256([]byte(strings.Join(parts, "\x00")))
 	return hex.EncodeToString(digest[:])

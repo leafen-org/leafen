@@ -75,6 +75,18 @@ export function blockMenuLine(words: string, groupWords: readonly string[], show
   return withShownName([words, ...groupWords, words].join(" "), shown);
 }
 
+/**
+ * Whether what is typed is all of a row's shown name, its spaces and case set
+ * aside: a row a search finds so lists before every other, whatever words of
+ * theirs stand earlier in the menu ("/임베드" 임베드, not 동기화 블록 by its
+ * "embed").
+ */
+export function namedInFull(query: string, shown: string | undefined): boolean {
+  const bare = (text: string) => folded(text).replace(/\s+/gu, "");
+  const typed = bare(query);
+  return typed !== "" && shown !== undefined && bare(shown) === typed;
+}
+
 /** Whether `word` begins with `query`, letter by letter (searchLetters). */
 export function startsInLetters(word: string, query: string) {
   return searchLetters(word).startsWith(searchLetters(query));
@@ -107,7 +119,7 @@ function fuzzyRuns(needle: string, line: string) {
 // order — else none for a search of words — and else the letters' fuzzy
 // score (fuzzyRuns, its best from any of the line's places holding the
 // search's first letter), kept from 25.
-const ACTION_EXACT = 1_000_000;
+export const ACTION_EXACT = 1_000_000;
 export const ACTION_START = 100_000;
 export const ACTION_WORD = 10_000;
 export const ACTION_INSIDE = 1_000;

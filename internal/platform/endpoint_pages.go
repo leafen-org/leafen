@@ -46,7 +46,7 @@ func (service *Service) servePage(response http.ResponseWriter, request *http.Re
 	}
 	header := response.Header()
 	outbound.SealAnswer(header)
-	if outbound.PageHeaders(header, clean, service.pageFolders(request)...) {
+	if outbound.PageHeaders(header, clean, service.framesOutside(request.Context(), endpoint), service.pageFolders(request, EndpointsPrefix)...) {
 		data = outbound.PageWithShim(data)
 	}
 	header.Set("Cache-Control", "no-cache")
@@ -56,16 +56,16 @@ func (service *Service) servePage(response http.ResponseWriter, request *http.Re
 	}
 }
 
-// pageFolders are the endpoint's own address at each of the server's
-// addresses, for its pages' policy (outbound.PagePolicy).
-func (service *Service) pageFolders(request *http.Request) []string {
+// pageFolders are the endpoint's own folder under a prefix at each of the
+// server's addresses, for its pages' policy (outbound.PagePolicy).
+func (service *Service) pageFolders(request *http.Request, prefix string) []string {
 	folders := []string{}
 	if service.checks.FrameOrigins == nil {
 		return folders
 	}
 	origins, _ := service.checks.FrameOrigins(request)
 	for _, origin := range origins {
-		if folder := appframe.FolderSource(origin, EndpointsPrefix+request.PathValue("slug")+"/"+request.PathValue("key")+"/"); folder != "" {
+		if folder := appframe.FolderSource(origin, prefix+request.PathValue("slug")+"/"+request.PathValue("key")+"/"); folder != "" {
 			folders = append(folders, folder)
 		}
 	}

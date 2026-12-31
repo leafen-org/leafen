@@ -24,6 +24,9 @@ type publicMutationApplyResult struct {
 	// Changed is who a role change was for, read before the change, since a
 	// change back to what the pages above give removes the page's own share.
 	Changed *storedPublicMutationPermission
+	// Connection is the connection the page was shared with, as it reaches the
+	// page now (sharePageWithConnection).
+	Connection *publicMutationNotionConnection
 }
 
 func registerPublicMutationRoutes(event *core.ServeEvent) {
@@ -179,12 +182,25 @@ func applyPublicMutation(
 	case publicMutationActionUnpublishSite:
 		err = unpublishPublicMutationSite(app, result.State, revision, now)
 	case publicMutationActionGrantPermission:
-		err = grantPublicMutationPermissionTelling(ctx, app, authorization, input, now)
+		if err = refuseOffDatabase(app, authorization.Page, input); err != nil {
+			break
+		}
+		if input.PrincipalType == publicMutationPrincipalIntegration {
+			result.Connection, err = sharePageWithConnection(app, authorization, input)
+		} else {
+			err = grantPublicMutationPermissionTelling(ctx, app, authorization, input, now)
+		}
 	case publicMutationActionUpdatePermission:
+		if err := refuseOffDatabase(app, authorization.Page, input); err != nil {
+			return result, err
+		}
 		if changed, readErr := loadPublicMutationPermission(app, result.State, input.PermissionID); readErr == nil {
 			result.Changed = &changed
 		} else if !errors.Is(readErr, sql.ErrNoRows) {
 			return result, readErr
+		}
+		if err := refuseConnectionShareRole(result.Changed); err != nil {
+			return result, err
 		}
 		if err = updateSharedPermissionTelling(app, authorization, result.State, input, result.Changed, now); err == nil {
 			err = dropShareOverrideMatchingAbove(app, authorization.Page, result.State, input.PermissionID)
@@ -239,12 +255,13 @@ func grantPublicMutationPermission(
 	if _, err := app.DB().NewQuery(`
 		INSERT INTO {{leafen_page_permissions}}
 			([[id]],[[workspace_id]],[[page_id]],[[principal_type]],[[principal_id]],[[role]],
-			 [[created_by]],[[created_at]],[[updated_at]],[[invite_message]],[[notify_on_access]])
-		VALUES ({:id},{:workspaceId},{:pageId},{:principalType},{:principalId},{:role},{:actorId},{:now},{:now},{:message},{:notify})
+			 [[created_by]],[[created_at]],[[updated_at]],[[invite_message]],[[notify_on_access]],[[makes_pages]])
+		VALUES ({:id},{:workspaceId},{:pageId},{:principalType},{:principalId},{:role},{:actorId},{:now},{:now},{:message},{:notify},COALESCE({:makesPages},0))
 		ON CONFLICT ([[page_id]],[[principal_type]],[[principal_id]]) DO UPDATE SET
-			[[role]]=excluded.[[role]],[[updated_at]]=excluded.[[updated_at]],[[rule_id]]=''
+			[[role]]=excluded.[[role]],[[updated_at]]=excluded.[[updated_at]],[[rule_id]]='',` + sharePageMakingSetSQL + `
 	`).Bind(dbx.Params{
-		"id": shareID, "workspaceId": authorization.Workspace.WorkspaceID,
+		"makesPages": sharePageMakingAsked(input.CreatePages),
+		"id":         shareID, "workspaceId": authorization.Workspace.WorkspaceID,
 		"pageId": authorization.Page.Id, "principalType": input.PrincipalType,
 		"principalId": input.PrincipalID, "role": input.Role,
 		"actorId": authorization.Workspace.PrincipalID, "now": now.UnixMilli(),
@@ -305,10 +322,10 @@ func updatePublicMutationPermission(
 	app core.App, state storedPublicMutationState, input publicMutationInput, now time.Time,
 ) error {
 	result, err := app.DB().NewQuery(`
-		UPDATE {{leafen_page_permissions}} SET [[role]]={:role},[[updated_at]]={:now}
+		UPDATE {{leafen_page_permissions}} SET [[role]]={:role},[[updated_at]]={:now},` + sharePageMakingSetSQL + `
 		WHERE [[id]]={:id} AND [[workspace_id]]={:workspaceId} AND [[page_id]]={:pageId} AND [[rule_id]]=''
 	`).Bind(dbx.Params{
-		"role": input.Role, "now": now.UnixMilli(), "id": input.PermissionID,
+		"makesPages": sharePageMakingAsked(input.CreatePages), "role": input.Role, "now": now.UnixMilli(), "id": input.PermissionID,
 		"workspaceId": state.WorkspaceID, "pageId": state.PageID,
 	}).Execute()
 	if err != nil {
@@ -388,6 +405,9 @@ func setPublicMutationWebSharing(
 	opening := *input.Enabled && state.ShareLinkID == ""
 	share, token, err := ensurePublicMutationShareLink(app, state, revision, now, false)
 	if err != nil {
+		return state, "", err
+	}
+	if err := share.refuseEndGoneBy(*input.Enabled, input.ExpiresAt, now); err != nil {
 		return state, "", err
 	}
 	// A link turned on again starts at reading, as a new one does; the role it

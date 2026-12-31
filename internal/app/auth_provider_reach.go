@@ -25,7 +25,8 @@ import (
 // is reached on the internet alone, as a link anyone gives the server is
 // (outbound.Public, judged by every address a name resolves to when it is
 // dialed): its settings name no place inside the server's network for the
-// server to knock on and tell its administrators what answered. No provider
+// server to knock on and tell its administrators what answered, nor that the
+// name is one inside (given_addresses.go). No provider
 // is reached at a link-local address, a cloud's metadata address among them.
 // Each request goes alone: no redirect is followed.
 
@@ -48,6 +49,7 @@ func authProviderClient(onNetwork bool) *http.Client {
 func newAuthProviderClient(onNetwork bool) *http.Client {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	dialer := &net.Dialer{Timeout: authProviderWait, KeepAlive: transport.IdleConnTimeout}
+	var reach http.RoundTripper = transport
 	if onNetwork {
 		transport.Proxy = netproxy.ForRequest
 		transport.DialContext = func(ctx context.Context, network, address string) (net.Conn, error) {
@@ -58,10 +60,11 @@ func newAuthProviderClient(onNetwork bool) *http.Client {
 		transport.DialContext = func(ctx context.Context, network, address string) (net.Conn, error) {
 			return outboundPublicDialContext(ctx, network, address, "", net.DefaultResolver.LookupNetIP, dialer.DialContext)
 		}
+		reach = givenAddresses(transport)
 	}
 	return &http.Client{
 		Timeout:   authProviderWait,
-		Transport: transport,
+		Transport: reach,
 		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
 			return http.ErrUseLastResponse
 		},

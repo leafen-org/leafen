@@ -20,8 +20,9 @@ import type { PageTitleBase } from "@/lib/pageTitleFollow";
 import type { TextSpan } from "@/lib/types";
 import { WikiDatabaseView, type WikiDatabaseViews } from "../WikiDatabaseView";
 import { CommentsPanel } from "../CommentsPanel";
-import { AppSidePanel } from "../apps/AppSidePanel";
+import { AppSidePanel, useAppPanel } from "../apps/AppSidePanel";
 import { useCommentLinkOpen } from "../comments/commentLinks";
+import { KeptNewComment } from "../comments/KeptNewComment";
 import { MarginDiscussions } from "../comments/MarginDiscussions";
 import { type DatabaseDescriptionSource, useDatabaseDescription, useTrashedSourcesHead } from "./DatabaseDescription";
 import { useInlineDatabaseHeadLocked } from "../database/databaseHeadLock";
@@ -38,7 +39,9 @@ import {
   useMarginCompose,
   type OpenCommentsDetail,
 } from "../comments/commentPanelEvents";
+import { useOpenedDiscussions } from "../comments/openedDiscussions";
 import { usePageTrashRoot } from "@/lib/pageTrash";
+import { editsPageForUpdates } from "@/lib/pageUpdatesOpened";
 import { PageTrashBanner } from "./PageTrashBanner";
 import { PageArchiveBanner } from "./PageArchiveBanner";
 import { PageGuestBand } from "./PageGuestBand";
@@ -54,6 +57,7 @@ import { PageHeader } from "./PageHeader";
 import { PageHeaderBacklinks } from "./PageHeaderBacklinks";
 import { ReadFailed } from "@/components/ReadFailed";
 import { PageVerifiedBadge, PageVerifyControl, useDatabaseVerification } from "./PageVerification";
+import { PageVerifiedLabel } from "./PageVerifiedLabel";
 import type { PagePresentationChange } from "./pagePresentation";
 import { PageSiteBand, PageTopBands } from "./PageTopBands";
 import { LandingPageBanner } from "./LandingPageBanner";
@@ -65,6 +69,7 @@ import { PageBodyLead, readPageBodyLead } from "./pageBodyLead";
 import { PageCustomizationContext } from "./pageCustomizationContext";
 import styles from "./PageView.module.css";
 import { usePageDiscussionPlace } from "./usePageDiscussionPlace";
+import { usePageOnlyRead } from "./usePageOnlyRead";
 import { usePageScrollPlace } from "@/lib/pageScrollPlace";
 import { holdPageScrollHost } from "@/components/shell/pageScrollHost";
 
@@ -82,7 +87,7 @@ export function PageView({
   unbranded = false,
   hideTopBar = false,
   topBarActions, topBarPath,
-  session,
+  session, discussionsSession = session,
   pages,
   presence,
   onPageChange,
@@ -107,7 +112,6 @@ export function PageView({
   wikiDatabase,
   databaseDescription,
   workspaceGuest = false,
-  canDeleteForever = false,
   landingPage = false,
 }: {
   page: Page;
@@ -131,6 +135,8 @@ export function PageView({
   /** A public page's own tools in its bar (a web link visitor's "댓글"), and its path there (PublicTopBarPath). */
   topBarActions?: ReactNode; topBarPath?: ReactNode;
   session?: Session;
+  /** What the page's discussions are read by when no one is signed in on it: a web link's visitor's (visitorDiscussions.ts). */
+  discussionsSession?: Session;
   pages?: Page[];
   presence?: PagePresenceSnapshot;
   onPageChange?: (page: Page) => void;
@@ -173,8 +179,6 @@ export function PageView({
   databaseDescription?: DatabaseDescriptionSource;
   /** The viewer is a guest in the page's workspace and reads none of its settings. */
   workspaceGuest?: boolean;
-  /** The viewer may delete pages forever: the workspace's owners and admins. */
-  canDeleteForever?: boolean;
   /** The page is its workspace's landing page and the viewer one who can change it. */
   landingPage?: boolean;
 }) {
@@ -190,11 +194,15 @@ export function PageView({
   const [findOpen, setFindOpen] = useState(false);
   const [findFocusTick, setFindFocusTick] = useState(0);
   const [findInitialQuery, setFindInitialQuery] = useState("");
-  const [commentPanel, setCommentPanel] = useState<OpenCommentsDetail | null>(null);
+  const discussions = useOpenedDiscussions(), { open: openDiscussions, closeAll: closeAllDiscussions, close: closeDiscussions } = discussions;
   // An app opened beside the page, in the discussions' place.
-  const [appPanel, setAppPanel] = useState<string | null>(null);
+  const [appPanel, setAppPanel] = useAppPanel();
+  // A page in the trash, or under one, reads as it was and takes no edits
+  // until the trashed page that holds it is restored.
+  const trashRoot = usePageTrashRoot(publicReadOnly ? null : page, pages);
   // "업데이트와 애널리틱스" beside the page.
-  const [updatesAsked, setUpdatesPanel] = useState(false), updatesPanel = useUpdatesBesideShown(updatesAsked, !viewOnly, canComment);
+  const [updatesAsked, setUpdatesPanel] = useState(false);
+  const updatesPanel = useUpdatesBesideShown(updatesAsked, editsPageForUpdates(page, trashRoot, !viewOnly), canComment);
   const docRef = useRef<HTMLDivElement>(null);
   usePageColumn(docRef);
   const bodyLead = useCallback(() => readPageBodyLead(docRef.current), []);
@@ -215,11 +223,9 @@ export function PageView({
             ...(inlineDatabasePage ? { containerId: inlineDatabasePage.blockId } : {}),
             inTrash: page.inTrash,
           };
-  // A page in the trash, or under one, reads as it was and takes no edits
-  // until the trashed page that holds it is restored.
-  const trashRoot = usePageTrashRoot(publicReadOnly ? null : page, pages);
   // While suggesting, the page's title, icon and cover stay as they are; locked, its verification is still offered and its "인증됨" still changes (verifyHeld).
-  const inTrash = Boolean(trashRoot || inlineDatabasePage?.trashBanner), verifyHeld = publicReadOnly || inTrash || viewOnly || Boolean(suggesting?.active), readOnly = verifyHeld || Boolean(lockedForMe);
+  const inTrash = Boolean(trashRoot || inlineDatabasePage?.trashBanner), onlyRead = usePageOnlyRead(page, { userId: session?.user.id, viewOnly, canComment, accessPending, inTrash });
+  const verifyHeld = publicReadOnly || inTrash || viewOnly || onlyRead || Boolean(suggesting?.active), readOnly = verifyHeld || Boolean(lockedForMe);
   // An inline database opened alone heads itself under its own lock, as a full page under its page's (databaseHeadLock.ts).
   const headLocked = useInlineDatabaseHeadLocked(inlineDatabasePage);
   useAppFileEditAccess(page.id, !readOnly, !verifyHeld && Boolean(lockedForMe));
@@ -235,10 +241,10 @@ export function PageView({
     source: databaseDescription?.linked || inlineDatabasePage?.linked || viewBlockPage ? null : databaseDescription?.source ?? null,
     readOnly: verifyHeld, locked: Boolean(lockedForMe) || headLocked, onChange: databaseDescription?.onChange,
   });
-  const isAuthenticatedWikiRoot = page.isWiki && page.wikiRootId === page.id && !publicReadOnly;
+  const isWikiRoot = page.isWiki && page.wikiRootId === page.id;
   // A wiki lays its page on the whole canvas and heads it as a database's,
   // its cover a database's too.
-  const databaseCanvas = Boolean(databasePage || (isAuthenticatedWikiRoot && page.wikiDataSourceId && wikiDatabase));
+  const databaseCanvas = Boolean(databasePage || (isWikiRoot && page.wikiDataSourceId && wikiDatabase));
 
   // An inline database opened alone names the window after itself, its sources as named now.
   const windowTitle = useInlineDatabaseWindowTitle(inlineDatabasePage) ?? page.title;
@@ -287,15 +293,15 @@ export function PageView({
 
   // The page keeps its docked discussions or updates open (pageSidePanelKept); not an inline database alone, on its holder's page.
   const keptPageId = session && !publicReadOnly && !inlineDatabasePage ? page.id : undefined;
-  const sidePanelDocked = usePageSidePanel(commentPanel?.all ? "discussions" : appPanel ? "app" : updatesPanel ? "updates" : null, () => {
-    setCommentPanel((current) => (current?.all ? null : current)); setAppPanel(null); setUpdatesPanel(false);
+  const sidePanelDocked = usePageSidePanel(discussions.all ? "discussions" : appPanel ? "app" : updatesPanel ? "updates" : null, () => {
+    closeAllDiscussions(); setAppPanel(null); setUpdatesPanel(false);
   }, keptPageId);
 
   // An open thread of the page's own is shown in its discussion under the title; anything else opens in the panel.
   const askedThread = useAskedPageThread(page, session), takePageThread = askedThread.take;
   useEffect(() => {
     const beside = keptPageId ? panelOpeningBeside(keptPageId) : null; // Its updates asked from a peek, or the panel kept open (usePageSidePanel).
-    setCommentPanel(beside === "discussions" ? { pageId: page.id, blockId: null, all: true } : null);
+    closeDiscussions(); if (beside === "discussions") openDiscussions({ pageId: page.id, blockId: null, all: true });
     setAppPanel(null); setUpdatesPanel(beside === "updates");
     function onOpenComments(event: Event) {
       const detail = (event as CustomEvent<OpenCommentsDetail>).detail;
@@ -303,11 +309,12 @@ export function PageView({
       if (takePageThread(detail)) return;
       if (detail.all) setUpdatesPanel(false);
       // A new comment on a wide page is written beside its block, where its card will stand.
-      setCommentPanel(takeMarginCompose(detail, canComment) ? null : detail);
+      // A visitor's press on its words opens the card there too, to read.
+      openDiscussions(detail, { beside: takeMarginCompose(detail, canComment || publicReadOnly) });
     }
     window.addEventListener(OPEN_COMMENTS_EVENT, onOpenComments);
     return () => window.removeEventListener(OPEN_COMMENTS_EVENT, onOpenComments);
-  }, [canComment, keptPageId, takeMarginCompose, takePageThread, page.id]);
+  }, [canComment, closeDiscussions, keptPageId, openDiscussions, publicReadOnly, takeMarginCompose, takePageThread, page.id]);
   // A comment's address ("#comment-…") opens its discussion.
   useCommentLinkOpen(session ? commentServiceFor(session, api) : null, page.id);
   // The page's own open threads show under its title whenever it opens;
@@ -319,7 +326,7 @@ export function PageView({
   const commentsHostId = `page-comments-inline-${page.id}-${useId()}`;
   const pageDiscussionShown = page.pageCommentsDisplay !== "off" && Boolean(session) && discussionPlace.shown;
 
-  const outlineEnabled = page.tableOfContentsDisplay !== "off" && !(databaseDescription && !isAuthenticatedWikiRoot) && !inlineDatabasePage;
+  const outlineEnabled = page.tableOfContentsDisplay !== "off" && !(databaseDescription && !isWikiRoot) && !inlineDatabasePage;
   const customization = useMemo(() => ({ outlineEnabled }), [outlineEnabled]);
   return (
     <PageCustomizationContext.Provider value={customization}>
@@ -339,7 +346,7 @@ export function PageView({
           presence={presence}
           session={session}
           // A database has no page discussions of its own: its bar has no comments.
-          onOpenComments={session && !inlineDatabasePage ? () => { setAppPanel(null); setUpdatesPanel(false); setCommentPanel({ pageId: page.id, blockId: null, all: true }); } : undefined}
+          onOpenComments={session && !inlineDatabasePage ? () => { setAppPanel(null); setUpdatesPanel(false); openDiscussions({ pageId: page.id, blockId: null, all: true }); } : undefined}
           onPageChange={onPageChange}
           favorite={favorite}
           onFavoriteChange={onFavoriteChange}
@@ -356,7 +363,7 @@ export function PageView({
           inlineDatabase={inlineDatabasePage?.blockId}
           trailingCrumb={inlineDatabasePage ? { id: inlineDatabasePage.blockId, label: windowTitle, icon: inlineDatabasePage.icon, href: inlineDatabasePage.href } : undefined}
           // Its "인증됨" after its path: a database opened alone has its own (useDatabaseVerification).
-          verifiedMark={publicReadOnly || !session ? undefined : !inlineDatabasePage ? (
+          verifiedMark={publicReadOnly || !session ? (inlineDatabasePage ? undefined : <PageVerifiedLabel page={page} />) : !inlineDatabasePage ? (
             <PageVerifiedBadge page={page} session={session} organizationId={organizationId}
               readOnly={verifyHeld} inTrash={inTrash} onChange={(change) => onPageChange?.({ ...page, ...change })} />
           ) : databaseVerification && !databaseVerification.failed ? (
@@ -371,11 +378,11 @@ export function PageView({
           accessPending={accessPending}
           suggesting={suggesting}
           onStatus={onStatus}
-          onClosePanel={!sidePanelDocked ? undefined : commentPanel?.all ? () => setCommentPanel(null) : appPanel ? () => setAppPanel(null)
+          onClosePanel={!sidePanelDocked ? undefined : discussions.all ? closeAllDiscussions : appPanel ? () => setAppPanel(null)
             : updatesPanel ? () => setUpdatesPanel(false) : undefined}
-          commentsPanelOpen={Boolean(commentPanel?.all)}
-          onOpenUpdatesPanel={session && pages ? () => { setCommentPanel(null); setAppPanel(null); setUpdatesPanel(true); } : undefined}
-          onOpenAppPanel={session ? (appId) => { setCommentPanel(null); setUpdatesPanel(false); setAppPanel(appId); } : undefined}
+          commentsPanelOpen={Boolean(discussions.all)}
+          onOpenUpdatesPanel={session && pages ? () => { closeDiscussions(); setAppPanel(null); setUpdatesPanel(true); } : undefined}
+          onOpenAppPanel={session ? (appId) => { closeDiscussions(); setUpdatesPanel(false); setAppPanel(appId); } : undefined}
         />
       ) : null}
       {!hideTopBar && !publicReadOnly && session ? (
@@ -406,7 +413,7 @@ export function PageView({
             trashRoot={trashRoot}
             session={session}
             onPageMetadataChange={onPageMetadataChange}
-            onPageDeleted={onPageDeleted} canDeleteForever={canDeleteForever}
+            onPageDeleted={onPageDeleted}
           />
           {hideTopBar ? null : <PageSiteBand session={session} workspaceId={page.workspaceId} pageId={page.id} guest={workspaceGuest} />}
         </> : inlineDatabasePage?.trashBanner ?? null}
@@ -431,14 +438,14 @@ export function PageView({
           data-small-text={page.smallText ? "true" : "false"}
           data-full-width={page.fullWidth ? "true" : "false"}
           data-margin-discussions={marginDiscussions ? "true" : undefined}
-          data-all-discussions={commentPanel?.all ? "true" : undefined}
-          data-public-read-only={publicReadOnly ? "true" : undefined}
+          data-all-discussions={discussions.all ? "true" : undefined}
+          data-public-read-only={publicReadOnly ? "true" : undefined} data-only-read={onlyRead ? "true" : undefined}
         >
           {headerDatabase ? (
             <InlineDatabasePageTitle title={headerDatabase.title} titleSpans={headerDatabase.titleSpans as TextSpan[] | undefined} icon={headerDatabase.icon}
               name={headerDatabase.viewBlock ? "none" : headerDatabase.linked || inlineDatabasePage?.onceNamed ? "onceNamed" : "shown"} placeholder={headerDatabase.placeholder}
-              readOnly={readOnly || headLocked} nameTarget={headerDatabase.nameTarget} onTitleChange={headerDatabase.onTitleChange} onTitleShown={headerDatabase.onTitleShown}
-              onIconChange={headerDatabase.onIconChange} uploadTarget={{ workspaceId: page.workspaceId, pageId: page.id }}
+              readOnly={readOnly || headLocked} nameTarget={headerDatabase.nameTarget} onTitleChange={headerDatabase.onTitleChange}
+              onTitleMade={headerDatabase.onTitleMade} onTitleShown={headerDatabase.onTitleShown} onIconChange={headerDatabase.onIconChange} uploadTarget={{ workspaceId: page.workspaceId, pageId: page.id }}
               cover={fullPageHead ? { current: page.cover ?? "", onChange: onPresentationChange } : inlineDatabasePage?.onCoverChange
                 ? { current: inlineDatabasePage.cover, onChange: inlineDatabasePage.onCoverChange } : undefined}
               description={description}
@@ -466,13 +473,13 @@ export function PageView({
             onTitleTyped={onTitleTyped}
             onPresentationChange={onPresentationChange}
             onFocusBody={onFocusBody}
-            readOnly={readOnly}
+            readOnly={readOnly} lockHeld={!verifyHeld && readOnly}
             staticReadOnlySemantics={Boolean(publicSiteSlug)}
             // A full-page database takes no page comment.
-            onOpenComments={page.pageCommentsDisplay !== "off" && session && canComment && !trashRoot && discussionPlace.addInHead && !databaseDescription
+            onOpenComments={page.pageCommentsDisplay !== "off" && session && canComment && !onlyRead && !trashRoot && discussionPlace.addInHead && !databaseDescription
               ? () => setComposingPageComment(true) : undefined}
             // A phone's tools in the title start one in a sheet, a discussion under the title or not (CommentsPanel).
-            onStartComment={page.pageCommentsDisplay !== "off" && session && canComment && !trashRoot && !databaseDescription
+            onStartComment={page.pageCommentsDisplay !== "off" && session && canComment && !onlyRead && !trashRoot && !databaseDescription
               ? () => openComments({ pageId: page.id, blockId: null, compose: true }) : undefined}
             commentsHostId={commentsHostId}
             verifyControl={session && !verifyHeld ? (
@@ -488,35 +495,36 @@ export function PageView({
               />
             ) : undefined}
           />}
-          {isAuthenticatedWikiRoot && page.wikiDataSourceId && wikiDatabase ? (
+          {isWikiRoot && page.wikiDataSourceId && wikiDatabase ? (
             <WikiDatabaseView root={page} wiki={wikiDatabase}>{children}</WikiDatabaseView>
           ) : children}
-          {page.inlineCommentsDisplay !== "minimal" && session && !publicReadOnly && !inlineDatabasePage ? (
-            <MarginDiscussions pageId={page.id} session={session} workspaceId={page.workspaceId}
+          {page.inlineCommentsDisplay !== "minimal" && discussionsSession && !inlineDatabasePage ? (
+            <MarginDiscussions pageId={page.id} session={discussionsSession} workspaceId={page.workspaceId}
               canEditPage={!viewOnly} canComment={canComment} compose={marginCompose.compose} onComposeClose={marginCompose.closeCompose} onStatus={onStatus}
               onActiveChange={setMarginDiscussions} onFitChange={marginCompose.setRoom} />
           ) : null}
         </div>
       </div>
-      {session && commentPanel ? (
+      {session && !publicReadOnly && !inlineDatabasePage ? <KeptNewComment key={page.id} on={page.id} session={session} canComment={canComment} onStatus={onStatus} /> : null}
+      {discussionsSession ? [discussions.all, discussions.one?.asked].map((asked) => asked ? (
         <CommentsPanel
-          key={commentsPanelKey(commentPanel)}
-          {...commentsPanelAsks(commentPanel)}
-          pageId={commentPanel.pageId}
-          docked={commentPanel.all && sidePanelDocked}
+          key={commentsPanelKey(asked)}
+          {...commentsPanelAsks(asked)}
+          pageId={asked.pageId}
+          docked={asked.all && sidePanelDocked}
           workspaceId={page.workspaceId}
           organizationId={organizationId}
-          session={session}
+          session={discussionsSession}
           canEditPage={!viewOnly}
           canComment={canComment}
-          onClose={() => setCommentPanel(null)}
+          onClose={asked.all ? closeAllDiscussions : discussions.closeOne}
           onStatus={onStatus}
         />
-      ) : null}
-      {session && appPanel && !commentPanel
+      ) : null) : null}
+      {session && appPanel && (!discussions.all || sidePanelDocked)
         ? <AppSidePanel key={`${page.id}:${appPanel}`} session={session} appId={appPanel} pageId={page.id} workspaceId={page.workspaceId} organizationId={organizationId}
-          docked={sidePanelDocked} onClose={() => setAppPanel(null)} /> : null}
-      {session && pages && updatesPanel && !commentPanel?.all && !appPanel ? (
+          docked={sidePanelDocked} hidden={Boolean(discussions.all)} onClose={() => setAppPanel(null)} /> : null}
+      {session && pages && updatesPanel && !discussions.all && !appPanel ? (
         <PageUpdatesSidePanel key={page.id} page={page} pages={pages} session={session} canEdit={!viewOnly}
           database={inlineDatabasePage ? { blockId: inlineDatabasePage.blockId, title: windowTitle, href: inlineDatabasePage.href,
             sourceId: inlineDatabasePage.sourceId, titleLabel: inlineDatabasePage.titleLabel } : undefined}

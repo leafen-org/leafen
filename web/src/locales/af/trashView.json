@@ -18,11 +18,12 @@
     "legalHoldError": "’n Aktiewe regsbewaring beskerm hierdie bladsy, so dit kan nie uitgevee word nie. Dit kan uitgevee word sodra die bewaring opgehef is.",
     "legalHoldErrorDatabase": "’n Aktiewe regsbewaring beskerm hierdie databasis, so dit kan nie uitgevee word nie. Dit kan uitgevee word sodra die bewaring opgehef is.",
     "deletePage": "Vee hierdie bladsy permanent uit?",
+    "deletePageDetail": "Dit word 30 dae lank bewaar, en dan is dit vir goed weg. Tot dan neem sy lêers nog berging op. Jy kan die bladsy in Instellings → Sekuriteit → Databewaring herstel of dadelik uitvee.",
     "restoreToPrivate": "Wil jy hierdie bladsy herstel?",
     "restoreToPrivateDetail": "Die ouerbladsy is uitgevee, daarom gaan die bladsy na jou private bladsye en verval die ou toestemmings."
   },
   "toast": {
-    "deletedForever": "Permanent uitgevee",
+    "deletedForever": "Permanent uitgevee. Dit word 30 dae lank bewaar, en dan is dit vir goed weg.",
     "couldntDelete": "Kon nie bladsy uitvee nie",
     "couldntRestore": "Kon nie bladsy herstel nie",
     "deletingAlready": "Hierdie bladsy word reeds permanent uitgevee. Dit verlaat die asblik wanneer dit klaar is.",
@@ -71,5 +72,6 @@
     "removeChoice": "Verwyder {{name}}"
   },
   "deleteForeverNotAllowed": "Jy het nie die nodige toestemming om hierdie bladsy permanent uit te vee nie.",
-  "restoreNotAllowed": "Om hierdie bladsy te herstel, is wysigtoegang nodig. Vra iemand wat dit kan wysig om dit te herstel."
+  "restoreNotAllowed": "Om hierdie bladsy te herstel, is wysigtoegang nodig. Vra iemand wat dit kan wysig om dit te herstel.",
+  "restorePlaceNotAllowed": "Om hierdie bladsy te herstel, is wysigtoegang tot sy spanruimte nodig. Vra iemand wat die spanruimte kan wysig om dit te herstel."
 }

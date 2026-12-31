@@ -22,13 +22,17 @@ var requestLogRedactedQuery = []string{"token", "ticket", "code", "state", "logi
 
 // requestLogRedactedParts are the parts of a path that carry one: a frame with
 // no origin sends nothing with what it asks for but its address
-// (frame_routes.go). The name after a file's pass goes too, a person's file's.
-var requestLogRedactedParts = map[string]bool{"{ticket}": true, "{pass}": true, "{name}": true}
+// (frame_routes.go), and what a take link holds is opened by its address alone
+// (take_links.go). The name after a file's pass goes too, a person's file's.
+var requestLogRedactedParts = map[string]bool{"{ticket}": true, "{pass}": true, "{name}": true, "{token}": true}
 
-// redactedRoutes are the frames' routes with such parts, each by its parts, and
-// the page a device code opens, which logs a browser in.
+// redactedRoutes are the frames' routes with such parts, each by its parts,
+// the page a device code opens, which logs a browser in, and a take link's own.
 var redactedRoutes = sync.OnceValue(func() [][]string {
 	routes := [][]string{strings.Split(deviceCodePagePath+"{ticket}", "/")}
+	for _, path := range []string{takeLinkPagePath, apiRoot + publicTakeAboutPath, apiRoot + publicTakeFilePath} {
+		routes = append(routes, strings.Split(path, "/"))
+	}
 	for _, route := range frameRoutes() {
 		_, path, _ := strings.Cut(route, " ")
 		parts := strings.Split(path, "/")

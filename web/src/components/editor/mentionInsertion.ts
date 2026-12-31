@@ -1,5 +1,6 @@
 import type { MentionItem } from "./blockPickerModel";
 import { displayPreferences } from "@/lib/displayPreferences";
+import { personMentionName } from "@/lib/peopleDirectory";
 import { dateMentionLabel } from "./dateMentions";
 
 /**
@@ -28,7 +29,7 @@ export function mentionInsertion(item: MentionItem): { text: string; attributes:
     }
     case "person":
       // The menu marks the person themself "(나)" after their name; the mention keeps the name alone.
-      return { text: `@${item.label}`, attributes: { mention: "person", userId: item.userId }, spaced: true };
+      return { text: `@${personMentionName(item.userId, item.label)}`, attributes: { mention: "person", userId: item.userId }, spaced: true };
     case "template":
       return { text: `@${item.label}`, attributes: { mention: "template", template: item.template }, spaced: true };
     case "automation":

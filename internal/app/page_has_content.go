@@ -24,6 +24,9 @@ func withPageContents(app core.App, pages []*pageResponse) error {
 	for _, page := range pages {
 		if has, found := contents[page.ID]; found {
 			page.HasContent = boolPointer(has)
+			if page.Content == nil {
+				page.Content = pageContentAnswered("", has)
+			}
 		}
 	}
 	return nil

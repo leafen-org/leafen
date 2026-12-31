@@ -27,16 +27,19 @@ const notionPreviousAPIVersion = "2025-09-03"
 // are lower.
 const notionPreviousVersionBodyLimit = 8 << 20
 
-// serveNotionAtPreviousVersion is the one door an older version's request
+// serveNotionAtPreviousVersion is the one door another version's request
 // passes to the served version: one at 2022-06-28 as the 2025-09-03 requests
-// that do the same (serveNotionAtDatabaseVersion), and one at 2025-09-03 by
-// its names (serveNotionAtSourceVersion).
+// that do the same (serveNotionAtDatabaseVersion), one at 2025-09-03 by its
+// names (serveNotionAtSourceVersion), and one at 2026-12-01 by what it reads
+// another way (serveNotionAtNewestVersion).
 func serveNotionAtPreviousVersion(event *core.RequestEvent, serve func() error) error {
 	switch strings.TrimSpace(event.Request.Header.Get("Notion-Version")) {
 	case notionDatabaseAPIVersion:
 		return serveNotionAtDatabaseVersion(event, func() error { return serveNotionAtSourceVersion(event, serve) })
 	case notionPreviousAPIVersion:
 		return serveNotionAtSourceVersion(event, serve)
+	case notionNewestAPIVersion:
+		return serveNotionAtNewestVersion(event, serve)
 	}
 	return serve()
 }
@@ -46,6 +49,12 @@ func serveNotionAtPreviousVersion(event *core.RequestEvent, serve func() error) 
 func serveNotionAtSourceVersion(event *core.RequestEvent, serve func() error) error {
 	event.Request.Header.Set("Notion-Version", notionCurrentAPIVersion)
 	notionPreviousVersionRequest(event.Request)
+	return serveNotionRenamed(event, serve, notionPreviousVersionAnswer)
+}
+
+// serveNotionRenamed serves a request and gives its JSON answer as renamed
+// makes it.
+func serveNotionRenamed(event *core.RequestEvent, serve func() error, renamed func([]byte) []byte) error {
 	original := event.Response
 	recorder := &notionVersionRecorder{header: http.Header{}, status: http.StatusOK}
 	event.Response = recorder
@@ -57,7 +66,7 @@ func serveNotionAtSourceVersion(event *core.RequestEvent, serve func() error) er
 	}
 	body := recorder.body.Bytes()
 	if notionJSONContent(recorder.header.Get("Content-Type")) {
-		body = notionPreviousVersionAnswer(body)
+		body = renamed(body)
 	}
 	for key, values := range recorder.header {
 		original.Header()[key] = values

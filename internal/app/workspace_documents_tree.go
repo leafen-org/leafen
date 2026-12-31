@@ -71,7 +71,7 @@ func (tree *workspaceDocumentsTree) pagesAbove(batch []storedWorkspaceDocument) 
 		if err := tree.app.DB().NewQuery(`SELECT [[asked]].[[value]] AS [[id]],
 			COALESCE((SELECT [[page]].[[parent_id]] FROM {{leafen_pages}} [[page]]
 				WHERE [[page]].[[id]] = [[asked]].[[value]] AND [[page]].[[workspace]] = {:workspaceId}), '') AS [[parent]],
-			COALESCE((SELECT [[row]].[[page_id]] FROM {{leafen_database_rows}} [[row]]
+			COALESCE((SELECT ` + databaseReadPageSQL("[[row]].[[data_source_id]]", "[[row]].[[page_id]]") + ` FROM {{leafen_database_rows}} [[row]]
 				WHERE [[row]].[[id]] = [[asked]].[[value]]), '') AS [[container]]
 			FROM json_each({:ids}) AS [[asked]]`).
 			Bind(dbx.Params{"ids": string(encoded), "workspaceId": tree.workspaceID}).All(&rows); err != nil {

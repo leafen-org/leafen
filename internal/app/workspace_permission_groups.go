@@ -13,8 +13,9 @@ import (
 )
 
 // A workspace's groups in 설정 → 사람 → 그룹: the people of the workspace
-// read them, and its owner makes
-// one with an icon, a name and its first members ("새 그룹 생성"). They are the same
+// read them, and its owners and its members but the restricted make one with
+// an icon, a name and its first members ("새 그룹 생성"): a member's is theirs
+// to keep, with them in it (workspace_group_owners.go). They are the same
 // permission groups pages and teamspaces are shared with, so a new one
 // changes the organization's policy generation as the admin API's does. The
 // company's groups the workspace's people are on are listed beside them,
@@ -26,7 +27,7 @@ type workspacePermissionGroupItem struct {
 	Icon        string `json:"icon" db:"icon"`
 	MemberCount int    `json:"memberCount" db:"member_count"`
 	CreatedAt   int64  `json:"createdAt" db:"created_at"`
-	// Source is where the group is kept: "workspace" for one its owners
+	// Source is where the group is kept: "workspace" for one its people
 	// made, "company" for a company group, which no one changes here.
 	Source string `json:"source" db:"source"`
 }
@@ -172,16 +173,24 @@ func createWorkspacePermissionGroup(event *core.RequestEvent) error {
 		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the group's name and members.",
 			firstNonempty(workspaceGroupNameProblem(name), workspaceGroupIconProblem)))
 	}
-	access, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceOwner)
+	access, err := authorizeWorkspaceGroups(event.App, user.Id, workspaceID)
 	if err != nil {
+		if refused, answer := workspaceGroupKeepRefusal(event, err); refused {
+			return answer
+		}
 		if isPermissionDenied(err) {
 			return apiError(event, http.StatusNotFound, errorCodeWorkspaceNotFound, "Workspace not found.")
 		}
 		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeWorkspaceMemberMutationFailed,
 			"Couldn't make the group.", "workspace_permission_groups", "authorize", errorCodeWorkspaceMemberMutationFailed, err)
 	}
-	group, err := insertWorkspacePermissionGroup(event.App, access, user.Id, name, icon, members)
+	group, err := insertWorkspacePermissionGroup(event.App, access, name, icon, members)
+	if refused, answer := workspaceGroupKeepRefusal(event, err); refused {
+		return answer
+	}
 	switch {
+	case isPermissionDenied(err):
+		return apiError(event, http.StatusNotFound, errorCodeWorkspaceNotFound, "Workspace not found.")
 	case errors.Is(err, errWorkspacePermissionGroupConflict):
 		return apiError(event, http.StatusConflict, errorCodeWorkspaceGroupNameTaken, "Another group of the workspace has this name.")
 	case errors.Is(err, errWorkspacePermissionGroupMember):
@@ -211,15 +220,24 @@ func uniqueTrimmed(values []string) []string {
 func insertWorkspacePermissionGroup(
 	app core.App,
 	access workspaceAuthorization,
-	actorID, name, icon string,
+	name, icon string,
 	memberIDs []string,
 ) (workspacePermissionGroupItem, error) {
+	actorID, owner := access.PrincipalID, ""
+	if access.Role != workspaceRoleOwner {
+		// A member keeps the group they make, and is in it from the first.
+		owner = actorID
+		memberIDs = uniqueTrimmed(append([]string{owner}, memberIDs...))
+	}
 	release := acquireProductOperationLock(notionAdminSpaceGroupMutationLockNamespace, access.WorkspaceID)
 	defer release()
 	now := time.Now().UTC().UnixMilli()
 	group := workspacePermissionGroupItem{ID: core.GenerateDefaultRandomId(), Name: name, Icon: icon, MemberCount: len(memberIDs), CreatedAt: now,
 		Source: workspaceGroupSourceWorkspace}
 	err := app.RunInTransaction(func(txApp core.App) error {
+		if _, err := authorizeWorkspaceGroups(txApp, actorID, access.WorkspaceID); err != nil {
+			return err
+		}
 		if err := refuseTakenWorkspaceGroupName(txApp, access.WorkspaceID, name, ""); err != nil {
 			return err
 		}
@@ -244,11 +262,15 @@ func insertWorkspacePermissionGroup(
 			return err
 		}
 		for _, memberID := range memberIDs {
+			role := workspaceGroupRoleMember
+			if memberID == owner {
+				role = workspaceGroupRoleOwner
+			}
 			if _, err := txApp.DB().NewQuery(`
 				INSERT INTO {{leafen_workspace_permission_group_members}} (
 					[[group_id]], [[user_id]], [[role]], [[revision]], [[created_at]], [[updated_at]], [[updated_by]]
-				) VALUES ({:groupId}, {:userId}, 'member', 1, {:now}, {:now}, {:actor})
-			`).Bind(dbx.Params{"groupId": group.ID, "userId": memberID, "now": now, "actor": actorID}).Execute(); err != nil {
+				) VALUES ({:groupId}, {:userId}, {:role}, 1, {:now}, {:now}, {:actor})
+			`).Bind(dbx.Params{"groupId": group.ID, "userId": memberID, "role": role, "now": now, "actor": actorID}).Execute(); err != nil {
 				return err
 			}
 		}
@@ -266,16 +288,21 @@ func insertWorkspacePermissionGroup(
 			return err
 		}
 		// The members it was made with are each a line of their own, as a
-		// member added later is (recordWorkspacePermissionGroupChangeAudit):
-		// the log says who came into the group, not only that it was made.
-		for _, memberID := range memberIDs {
-			member := line
-			member.action, member.memberID = "workspace.permission_group.member_add", memberID
+		// member added later is (recordWorkspacePermissionGroupChangeAudit),
+		// and so is its owner: the log says who came into the group and who
+		// keeps it, not only that it was made.
+		member := line
+		member.action = "workspace.permission_group.member_add"
+		for _, member.memberID = range memberIDs {
 			if err := recordWorkspacePermissionGroupAudit(txApp, member); err != nil {
 				return err
 			}
 		}
-		return nil
+		if owner == "" {
+			return nil
+		}
+		member.action, member.memberID = "workspace.permission_group.owner_add", owner
+		return recordWorkspacePermissionGroupAudit(txApp, member)
 	})
 	if errors.Is(err, errNotionAdminSpaceGroupConflict) {
 		err = errWorkspacePermissionGroupConflict

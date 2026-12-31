@@ -1,0 +1,47 @@
+/* The guest invite links still on, over the guests: a name with their count, a
+   grey line, then a line for each link, 8px apart. */
+.links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-block: 23px 9px;
+}
+
+.title {
+  color: var(--text-default);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.count {
+  margin-inline-start: 6px;
+  color: var(--text-tertiary);
+  font-weight: 400;
+}
+
+.note,
+.error {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.error {
+  color: var(--danger);
+}
+
+.more {
+  align-self: flex-start;
+  min-height: 28px;
+  padding: 0 8px;
+  margin-inline-start: -8px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.more:hover {
+  background: var(--bg-hover);
+}

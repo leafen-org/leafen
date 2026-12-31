@@ -51,7 +51,7 @@ const windowsOnThisBuild = new Map();
 // answers 404 where nothing there takes a path: the same list as its
 // serverOnlyFolders (internal/app/web_app_route.go;
 // scripts/check-web-app-boundaries.mjs keeps the two one).
-const SERVER_PAGE_PREFIXES = ["/git/", "/apps-frame/", "/html-frame/", "/app-endpoints/", "/oauth/", "/.well-known/"];
+const SERVER_PAGE_PREFIXES = ["/git/", "/apps-frame/", "/html-frame/", "/held/", "/app-endpoints/", "/oauth/", "/.well-known/"];
 
 // The paths of the services beside the documents — the messenger's, the
 // drive's — are their own, with or without their last slash: slow, failing or

@@ -79,7 +79,7 @@ func mcpDeviceAsk(ctx context.Context, app core.App, request mcpDeviceConnection
 	return personAsk{
 		Question: fmt.Sprintf(mcpDeviceAskQuestion.in(language), appOneLine(request.ClientName, 80), appOneLine(account, 80)) + "\n" +
 			fmt.Sprintf(mcpDeviceAskFrom.in(language), from, when),
-		Effect:   agentConnectEffect(ctx, app, plan.OwnerID, plan.WorkspaceIDs, plan.Lifetime, language) + " " + mcpDeviceAskOwn.in(language),
+		Effect:   agentConnectEffect(ctx, app, plan, language) + " " + mcpDeviceAskOwn.in(language),
 		Language: language,
 	}
 }
@@ -89,7 +89,7 @@ func mcpDeviceAsk(ctx context.Context, app core.App, request mcpDeviceConnection
 func mcpDeviceAccountName(app core.App, ownerID string) string {
 	// dropped read: a name only; unread, the account goes by its id
 	if user, err := app.FindRecordById("users", ownerID); err == nil {
-		return firstNonempty(strings.TrimSpace(user.GetString("name")), user.Email(), ownerID)
+		return firstNonempty(accountNameFor(user, true), ownerID)
 	}
 	return ownerID
 }

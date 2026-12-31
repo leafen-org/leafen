@@ -13,6 +13,39 @@
   vertical-align: -2px;
 }
 
+/* The key of a property that gives access: 14px in a yellow 16px box, 6
+   after its name, whose parts stand 6 apart on a row page, 7 in a head, 4
+   in a pinned property's label and 2 in a property of its own in a layout. */
+.key {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: rgba(255, 205, 75, 0.24);
+  color: var(--c-accent-yellow);
+}
+.key[data-place="head"] {
+  margin-inline-start: -1px;
+}
+:global([data-row-layout-module="property"]) .key[data-place="row"] {
+  margin-inline-start: 4px;
+}
+.key[data-place="pinned"] {
+  margin-inline-start: 2px;
+}
+/* In the name's tip, over its first line. */
+.keyLine {
+  display: flex;
+  gap: 4px;
+}
+.keyLine > svg {
+  flex: none;
+  margin-top: 1px;
+}
+
 .noAccess {
   display: inline-flex;
   align-items: center;

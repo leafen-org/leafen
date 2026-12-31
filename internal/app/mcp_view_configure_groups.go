@@ -1,6 +1,7 @@
 package app
 
 import (
+	"maps"
 	"slices"
 	"strings"
 )
@@ -22,16 +23,17 @@ var mcpViewGroupingAfresh = []string{
 }
 
 // groupKeys are the keys of the groups a view's group by options or status
-// has, by their names, and the group for no value's.
-func (change *mcpViewConfigure) groupKeys(directive string) (map[string]string, string, error) {
-	property, grouped := change.scope.byID[mcpString(change.config["groupBy"])]
+// has — or, by subGroupBy, a board's sub-groups, a status's by their options —
+// by their names, and the group for no value's.
+func (change *mcpViewConfigure) groupKeys(directive, by string) (map[string]string, string, error) {
+	property, grouped := change.scope.byID[mcpString(change.config[by])]
 	if !grouped {
 		return nil, "", mcpInvalid("configure: %s needs the view grouped by an option or status property: GROUP BY it first", directive)
 	}
 	options := property.Options
 	switch property.NativeType {
 	case graphValueTypeStatus:
-		if change.config["groupByMode"] != "option" {
+		if by == "groupBy" && change.config["groupByMode"] != "option" {
 			options = property.Groups
 		}
 	case graphValueTypeSelect, graphValueTypeMultiSelect:
@@ -49,20 +51,24 @@ func (change *mcpViewConfigure) groupKeys(directive string) (map[string]string, 
 	return keys, none, nil
 }
 
-// groupList reads quoted group names and NO VALUE, separated by commas.
-func (change *mcpViewConfigure) groupList(words *mcpViewWords, directive string) ([]string, error) {
-	keys, none, err := change.groupKeys(directive)
+// groupList reads quoted group names and NO VALUE, separated by commas, in
+// parentheses or not; EMPTY is NO VALUE too.
+func (change *mcpViewConfigure) groupList(words *mcpViewWords, directive, by string) ([]string, error) {
+	keys, none, err := change.groupKeys(directive, by)
 	if err != nil {
 		return nil, err
 	}
-	listed := []string{}
+	listed, inside := []string{}, words.mark("(")
 	for {
 		key := ""
-		if words.keyword("NO", "VALUE") {
+		if words.keyword("NO", "VALUE") || words.keyword("EMPTY") {
 			key = none
 		} else if name, ok := words.quoted(); !ok {
 			return nil, change.unreadable(directive, directive+` "Group", "Group", NO VALUE`)
-		} else if key, ok = keys[name]; !ok {
+		} else if key, ok = keys[name]; !ok && (name == "NO VALUE" || name == "EMPTY") {
+			// As fetch names it, in quotes.
+			key = none
+		} else if !ok {
 			names := make([]string, 0, len(keys))
 			for name := range keys {
 				names = append(names, name)
@@ -73,10 +79,86 @@ func (change *mcpViewConfigure) groupList(words *mcpViewWords, directive string)
 		if !slices.Contains(listed, key) {
 			listed = append(listed, key)
 		}
-		if !words.mark(",") {
-			return listed, nil
+		if words.mark(",") {
+			continue
+		}
+		if inside && !words.mark(")") {
+			return nil, change.unreadable(directive, directive+` ("Group", "Group", EMPTY)`)
+		}
+		return listed, nil
+	}
+}
+
+// mcpViewGroupedBy names what a view groups by: its property and what makes
+// one group of its values. The groups' order and the ones hidden are of these
+// groups alone, and go with them.
+func mcpViewGroupedBy(config map[string]any, by string) [3]any {
+	if by != "groupBy" {
+		return [3]any{config[by]}
+	}
+	return [3]any{config[by], config["groupByMode"] == "option", config["dateGroupBy"]}
+}
+
+// groupsNamed reads what may follow a GROUP BY or a SUB GROUP BY in the same
+// directive: ORDER (…), its groups' order, those named first, and HIDE GROUPS
+// (…), the groups hidden in place of those hidden before, or HIDE GROUPS NONE
+// for none. Said of neither, what was kept of them stays while the view
+// groups as before.
+func (change *mcpViewConfigure) groupsNamed(words *mcpViewWords, by string, before [3]any) error {
+	settings := change.config
+	if by == "subGroupBy" {
+		held, _ := settings["subGroup"].(map[string]any)
+		settings = maps.Clone(held)
+		if settings == nil {
+			settings = map[string]any{}
 		}
 	}
+	if by != "chartGroupBy" && before != mcpViewGroupedBy(change.config, by) {
+		for _, key := range []string{"groupOrder", "hiddenGroups", "shownGroups", "pinnedGroups"} {
+			delete(settings, key)
+		}
+	}
+	for by != "chartGroupBy" {
+		switch {
+		case words.keyword("ORDER"):
+			order, err := change.groupList(words, "ORDER", by)
+			if err != nil {
+				return err
+			}
+			settings["groupOrder"], settings["groupSort"] = groupsFirst(order, settings["groupOrder"]), "manual"
+			continue
+		case words.keyword("HIDE", "GROUPS", "NONE"):
+			delete(settings, "hiddenGroups")
+			continue
+		case words.keyword("HIDE", "GROUPS"):
+			hidden, err := change.groupList(words, "HIDE GROUPS", by)
+			if err != nil {
+				return err
+			}
+			settings["hiddenGroups"] = mcpAnyStrings(hidden)
+			continue
+		}
+		break
+	}
+	if by == "subGroupBy" {
+		delete(change.config, "subGroup")
+		if len(settings) > 0 {
+			change.config["subGroup"] = settings
+		}
+	}
+	return nil
+}
+
+// groupsFirst is an order of groups with those named first, the others after
+// in the order they had.
+func groupsFirst(named []string, before any) []any {
+	order := slices.Clone(named)
+	for _, raw := range mcpAnySlice(before) {
+		if key, ok := raw.(string); ok && !slices.Contains(order, key) {
+			order = append(order, key)
+		}
+	}
+	return mcpAnyStrings(order)
 }
 
 // groupSetting reads GROUPS (their order), HIDE GROUPS, SHOW GROUPS, COLOR
@@ -86,21 +168,16 @@ func (change *mcpViewConfigure) groupSetting(words *mcpViewWords) (bool, error) 
 	config := change.config
 	switch {
 	case words.keyword("GROUPS"):
-		order, err := change.groupList(words, "GROUPS")
+		order, err := change.groupList(words, "GROUPS", "groupBy")
 		if err != nil {
 			return true, err
 		}
-		// The groups named come first, the others after in the order they had.
-		before, _ := config["groupOrder"].([]any)
-		for _, raw := range before {
-			if key, ok := raw.(string); ok && !slices.Contains(order, key) {
-				order = append(order, key)
-			}
-		}
-		config["groupOrder"], config["groupSort"] = mcpAnyStrings(order), "manual"
+		config["groupOrder"], config["groupSort"] = groupsFirst(order, config["groupOrder"]), "manual"
+	case words.keyword("HIDE", "GROUPS", "NONE"):
+		delete(config, "hiddenGroups")
 	case words.keyword("HIDE", "GROUPS"), words.keyword("SHOW", "GROUPS"):
 		hide := strings.EqualFold(words.tokens[words.at-2].text, "HIDE")
-		named, err := change.groupList(words, map[bool]string{true: "HIDE GROUPS", false: "SHOW GROUPS"}[hide])
+		named, err := change.groupList(words, map[bool]string{true: "HIDE GROUPS", false: "SHOW GROUPS"}[hide], "groupBy")
 		if err != nil {
 			return true, err
 		}

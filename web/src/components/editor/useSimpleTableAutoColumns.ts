@@ -55,8 +55,8 @@ export function useSimpleTableAutoColumns(
     const apply = () => {
       const grid = scroller.querySelector<HTMLElement>("[role=table]");
       if (!grid) return;
-      const reach = parseFloat(scroller.style.getPropertyValue("--page-wide-reach")) || 0;
-      const inset = parseFloat(getComputedStyle(scroller).paddingInlineStart) - reach;
+      const styles = getComputedStyle(scroller);
+      const inset = parseFloat(styles.paddingInlineStart) - (parseFloat(styles.getPropertyValue("--page-wide-reach")) || 0);
       // A top table on a page whose edges hold its text keeps its inset at its
       // end too (at 1024: 374–905 by the text's 372–907), and so does one on a
       // phone (at 402: 32–370 by the text's 26–376).

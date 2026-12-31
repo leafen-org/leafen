@@ -83,6 +83,23 @@ func normalizeDatabaseRowPagePresentationInput(input *databaseRowPagePresentatio
 		(input.TableOfContentsDisplay == nil || validPageTableOfContentsDisplay(*input.TableOfContentsDisplay))
 }
 
+// authorizeDatabaseRowPageLook is who may change a row page's icon and cover
+// on the page itself: whoever may write the row, while its page isn't locked
+// for them. A button or an automation sets its icon locked or not
+// (interactiveAutomationRowPageIcon).
+func authorizeDatabaseRowPageLook(app core.App, principalID, rowID string) (databaseRowPageAuthority, error) {
+	authority, err := authorizeDatabaseRowOrTemplatePage(app, principalID, rowID, permissionWorkspaceWrite)
+	if err != nil {
+		return authority, err
+	}
+	if locked, err := databaseRowPageLockedFor(app, authority, principalID); err != nil {
+		return authority, err
+	} else if locked {
+		return authority, pageLockedError()
+	}
+	return authority, nil
+}
+
 func updateDatabaseRowPagePresentationFromPage(
 	app core.App,
 	principalID, rowID string,
@@ -96,7 +113,7 @@ func updateDatabaseRowPagePresentationFromPage(
 			response = taken
 			return err
 		}
-		authority, err := authorizeDatabaseRowOrTemplatePage(txApp, principalID, rowID, permissionWorkspaceWrite)
+		authority, err := authorizeDatabaseRowPageLook(txApp, principalID, rowID)
 		if err != nil {
 			return err
 		}
@@ -108,11 +125,6 @@ func updateDatabaseRowPagePresentationFromPage(
 		}
 		if !authority.Template && !input.AsHeld && authority.AuthorityRevision != input.ExpectedAuthorityRevision {
 			return errDatabaseRowPageConflict
-		}
-		if locked, err := databaseRowPageLockedFor(txApp, authority, principalID); err != nil {
-			return err
-		} else if locked {
-			return pageLockedError()
 		}
 		// A new icon or cover meets the DLP policy as a page's does (database_row_page_dlp.go),
 		// and a file it shows is a picture (look_picture_files.go).

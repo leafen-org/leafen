@@ -118,3 +118,16 @@ export function reachSaid(reach: LinkReach, language?: string): { line: string; 
   const fix = word(reach === "unreached" ? "fixAddress" : reach === "quick" ? "keepAddress" : "turnOn");
   return { line, fix, href: serverAdminFromHere("server-tunnel") };
 }
+
+/**
+ * What a service's window that would show another device a QR says in its
+ * place where the address opens on the server's computer alone, and no phone
+ * could open it — the documents' "새 기기 로그인" window's words
+ * (LocalAddressHint.tsx's OutsideAccessFirst): that outside access comes
+ * first, the way there for the server's administrator, and for anyone else
+ * whom to ask.
+ */
+export function outsideAccessFirst(language?: string): { line: string; fix: string; href: string; ask: string } {
+  const word = wordsIn(languageRead(language));
+  return { line: word("devicesFirst"), fix: word("turnOn"), href: serverAdminFromHere("server-tunnel"), ask: word("askAdministrator") };
+}

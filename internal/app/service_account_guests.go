@@ -33,8 +33,9 @@ import (
 // Someone in nothing goes by how their account came to be
 // (account_belongings.go): one the company made or let sign up stays the
 // company's when a page is shared with them, which makes them no more than
-// its organization's guest. A service's administrators making them a guest
-// there is a word on them all the same, and stands.
+// its organization's guest. The company making them a guest of its
+// organization (guest_words.go), or a service's administrators one there, is
+// a word on them all the same, and stands.
 
 // workspaceMemberSQL is true of an account, the expression, that owns or is
 // a member of a workspace of the documents: one the license counts a seat
@@ -72,6 +73,9 @@ type accountBelonging struct {
 	// OrganizationGuest is in an organization as its guest, as whoever a page
 	// was shared with is, from then on.
 	OrganizationGuest bool `db:"organization_guest"`
+	// MadeGuest is one the company made a guest of an organization, by its
+	// word on them (guest_words.go).
+	MadeGuest bool `db:"made_guest"`
 	// CompanyAddress holds a proven address of the company's.
 	CompanyAddress bool `db:"company_address"`
 	// Belongs is whether the account came as the company's own
@@ -92,6 +96,7 @@ type accountBelonging struct {
 func accountBelongingColumns(user string) string {
 	return user + ` AS [[id]], EXISTS (SELECT 1 FROM {{leafen_administrators}} [[admin]] WHERE [[admin]].[[user_id]] = ` + user + `) AS [[administrator]],
 		` + ownWorkspaceSQL(user) + ` AS [[own_workspace]], ` + organizationGuestSQL(user) + ` AS [[organization_guest]],
+		` + guestWordSQL(user) + ` AS [[made_guest]],
 		` + companyAddressSQL(user) + ` AS [[company_address]], ` + accountBelongsSQL(user) + ` AS [[belongs]],
 		EXISTS (SELECT 1 FROM {{` + accountBelongingsTable + `}} [[held_belonging]] WHERE [[held_belonging]].[[user_id]] = ` + user + ` AND [[held_belonging]].[[held]] = 1) AS [[as_before]],
 		COALESCE((SELECT [[came]].[[kind]] FROM {{leafen_account_joins}} [[came]] WHERE [[came]].[[user_id]] = ` + user + `), '') AS [[join_kind]],
@@ -107,14 +112,19 @@ func (belonging accountBelonging) invitedToService() bool {
 // where the documents and the services have them, letIn being whether the
 // company let them into something (accountsLetIn).
 func (belonging accountBelonging) guest(letIn bool, said serviceStandings) bool {
-	if belonging.Administrator || belonging.CompanyAddress || letIn || said.members[belonging.ID] {
+	_, stranger := said.strangers[belonging.ID]
+	if belonging.Administrator || belonging.CompanyAddress || letIn || said.members[belonging.ID] && !stranger {
 		return false
 	}
-	outside, toService := belonging.Belongs == accountFromOutside, belonging.invitedToService()
+	if stranger {
+		return true
+	}
+	// The company's making them a guest says more than how they came, or a workspace of their own.
+	outside, toService := belonging.MadeGuest || belonging.Belongs == accountFromOutside, belonging.invitedToService()
 	if belonging.OwnWorkspace && !outside && !toService {
 		return false
 	}
-	if belonging.Belongs == accountOfCompany && (belonging.AsBefore || !said.guests[belonging.ID]) {
+	if belonging.Belongs == accountOfCompany && !belonging.MadeGuest && (belonging.AsBefore || !said.guests[belonging.ID]) {
 		return false
 	}
 	return outside || belonging.OrganizationGuest || said.guests[belonging.ID] || toService && said.silent[belonging.JoinService]
@@ -124,6 +134,10 @@ func (belonging accountBelonging) guest(letIn bool, said serviceStandings) bool 
 // member of one, who a guest, and which services couldn't say.
 type serviceStandings struct {
 	members, guests, silent map[string]bool
+	// strangers are those whom only having signed up says anything of, by whom
+	// an invitation let them in, "" for no one: set where that isn't the
+	// company's word (companyKnows).
+	strangers map[string]string
 }
 
 // askServiceStandings asks each service that has members of its own how the

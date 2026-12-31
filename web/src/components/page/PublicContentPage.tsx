@@ -2,18 +2,23 @@ import { Suspense, useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { contentLanguageOf, contentWordsOf } from "@/lib/contentLanguage";
 import { lazyScreen } from "@/lib/lazyScreen";
-import { materializeContentGraph, type ContentGraph, type GraphBlock, type GraphDataSource, type GraphView } from "@/contentGraph";
+import { materializeContentGraph, type ContentGraph, type GraphBlock, type GraphDataSource } from "@/contentGraph";
 import { PublicFileUrlContext, publicFileUrlsFor } from "@/lib/publicFileUrls";
-import { writeDatabaseViewChoice } from "@/lib/databaseViewChoice";
 import { inlineDatabaseFullPage, inlineDatabasePageView } from "@/lib/inlineDatabaseFullPage";
 import { StructuredEditor } from "@/StructuredEditor";
 import type { PublicContentPageDocument } from "@/lib/publicContentDocument";
+import type { VisitorDiscussions } from "@/lib/visitorDiscussions";
+import type { Session } from "@/types";
+import { PublicRowPeekContext, usePublicRowPeek } from "@/lib/publicRowPeek";
 import type { PublicContentPageSummary } from "@/publicContentWire.generated";
 import { LinkMentionIconStyles } from "../editor/LinkMentionIconStyles";
 import { PublicMentionIconStyles } from "../editor/PublicMentionIconStyles";
 import { PublicMentionPreview } from "../editor/PublicMentionPreview";
 import { PageView } from "./PageView";
-import { databasePageSource } from "./DatabaseDescription";
+import { PublicPageArea } from "./PublicPageArea";
+import { databasePageSource, wikiPageSource } from "./DatabaseDescription";
+import { choosePublicView, usePublicWiki } from "./usePublicWiki";
+import { useVisitorDiscussionsHeld } from "./useVisitorDiscussionsHeld";
 
 // A shared database row shows its properties; their cells' code comes only
 // for such a page.
@@ -26,9 +31,6 @@ const ignoreFocus = () => {};
 const ignoreAdd = () => {};
 const ignoreParagraph = (_block: GraphBlock, _text: string) => {};
 const ignoreDatabaseTitle = (_source: GraphDataSource, _title: string) => {};
-// A visitor switches a database's views on a published page; the
-// choice lasts the visit and changes nothing of the page.
-const chooseView = (block: GraphBlock, view: GraphView) => writeDatabaseViewChoice(undefined, block.id, view.id);
 // A database published alone draws its name, icon and cover as its owner's opened alone does, none of them changed here.
 const keepDatabase = { changeTitle: ignoreAdd, changeIcon: ignoreAdd, changeCover: ignoreAdd, setLinkedPresentation: ignoreAdd, setPageNameSpans: ignoreAdd };
 
@@ -44,19 +46,24 @@ export function PublicPageBody({
   graph,
   staticReadOnlySemantics,
   onlyBlockId,
+  discussionsSession,
 }: {
   document: PublicContentPageDocument;
   graph: ContentGraph;
   staticReadOnlySemantics: boolean;
   /** A database published alone: its block alone, as the page's body. */
   onlyBlockId?: string;
+  /** What the visitor reads the page's discussions by, where they are shown on it (visitorDiscussions.ts). */
+  discussionsSession?: Session;
 }) {
+  const rowPeek = usePublicRowPeek(graph);
   return (
-    <StructuredEditor
+    <PublicRowPeekContext.Provider value={rowPeek}><StructuredEditor
       pageId={document.page.id}
       showPageOutline={document.page.kind !== "database" && document.page.tableOfContentsDisplay !== "off"}
       workspaceId={document.page.workspaceId}
       session={null}
+      discussionsSession={discussionsSession}
       collaborationDocument={null}
       graph={graph}
       loading={false}
@@ -68,8 +75,8 @@ export function PublicPageBody({
       onAddDatabase={ignoreAdd}
       onChangeParagraph={ignoreParagraph}
       onChangeDatabaseTitle={ignoreDatabaseTitle}
-      onSelectView={chooseView}
-    />
+      onSelectView={choosePublicView}
+    /></PublicRowPeekContext.Provider>
   );
 }
 
@@ -84,6 +91,8 @@ export function PublicContentPage({
   topBarActions,
   topBarPath,
   pages,
+  areaClass,
+  discussions,
 }: {
   document: PublicContentPageDocument;
   sharedToken?: string;
@@ -100,8 +109,13 @@ export function PublicContentPage({
   topBarPath?: ReactNode;
   /** The published pages the visitor reads; given, the page draws its mentions' icons and cards. */
   pages?: readonly PublicContentPageSummary[];
+  /** Where the page's area stands, in a screen with bars of its own (a site's). */
+  areaClass?: string;
+  /** The page's discussions, where its visitors read them (a web link's): marked on its words and blocks and beside its text as its people see them. */
+  discussions?: VisitorDiscussions;
 }) {
-  const graph = useMemo(() => materializeContentGraph(document.graph), [document.graph]);
+  useVisitorDiscussionsHeld(discussions, document);
+  const graph = useMemo(() => materializeContentGraph(document.graph), [document.graph]), rowPeek = usePublicRowPeek(graph);
   // The page is in the language of its words, the visitor's buttons around it in theirs (contentLanguage.ts).
   const { i18n } = useTranslation();
   const contentLanguage = useMemo(() => contentLanguageOf(contentWordsOf(document.page.title, document.graph), i18n.language ?? ""),
@@ -115,7 +129,8 @@ export function PublicContentPage({
   // A database published alone is drawn as its owner's opened alone is: its name heading its views, nothing of its page.
   const alone = useMemo(() => publishedDatabaseAlone(document, graph), [document, graph]);
   const database = fullPageDatabase ? databasePageSource(graph, "database", null)
-    : alone ? databasePageSource(graph, document.page.kind, alone.opened) : undefined;
+    : alone ? databasePageSource(graph, document.page.kind, alone.opened) : wikiPageSource(graph, document.page);
+  const wiki = usePublicWiki(document.page, graph);
   // Files are read through the site when one is shown, else the share or view link.
   const publicFileUrl = useMemo(() => {
     const source = publicSiteSlug
@@ -126,15 +141,18 @@ export function PublicContentPage({
   }, [publicSiteSlug, sharedToken, viewLinkFileKey]);
   return (
     <PublicFileUrlContext.Provider value={publicFileUrl}>
-    <PageView
+    <PublicPageArea className={areaClass}><PageView
       page={document.page}
       onTitleChange={ignoreTitle}
       databasePage={fullPageDatabase || Boolean(alone)}
       inlineDatabasePage={alone?.page}
       databaseDescription={database}
+      wikiDatabase={wiki?.views((shown) => <PublicPageBody document={document} graph={shown} staticReadOnlySemantics={Boolean(publicSiteSlug)}
+        onlyBlockId={shown.blocks[0]?.id} />)}
       onPresentationChange={ignorePresentation}
       onFocusBody={ignoreFocus}
-      publicReadOnly
+      publicReadOnly viewOnly canComment={false}
+      discussionsSession={discussions?.session}
       contentLanguage={contentLanguage}
       sharedToken={sharedToken}
       publicSiteSlug={publicSiteSlug}
@@ -145,9 +163,12 @@ export function PublicContentPage({
       topBarPath={topBarPath}
     >
       {graph.rows.some((row) => row.id === document.page.id)
-        ? <Suspense fallback={null}><PublicRowPageProperties page={document.page} graph={graph} layout={document.pageLayout} /></Suspense> : null}
-      <PublicPageBody document={document} graph={graph} staticReadOnlySemantics={Boolean(publicSiteSlug)} onlyBlockId={alone?.opened.block.id} />
-    </PageView>
+        ? <PublicRowPeekContext.Provider value={rowPeek}><Suspense fallback={null}>
+          <PublicRowPageProperties page={document.page} graph={graph} layout={document.pageLayout} />
+        </Suspense></PublicRowPeekContext.Provider> : null}
+      <PublicPageBody document={document} graph={wiki?.homeGraph ?? graph} staticReadOnlySemantics={Boolean(publicSiteSlug)} onlyBlockId={alone?.opened.block.id}
+        discussionsSession={discussions?.session} />
+    </PageView></PublicPageArea>
     {pages ? (
       <>
         <LinkMentionIconStyles />

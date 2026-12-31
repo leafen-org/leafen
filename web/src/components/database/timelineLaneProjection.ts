@@ -3,6 +3,7 @@ import type { DbProperty, Page } from "@/lib/types";
 import type { TimelineHierarchyRow, TimelineRenderedRow } from "./TimelineRows";
 import { tableGrouper, tableGroupsOf, type TableGroupDescriptor } from "./tableGrouping";
 import { groupLine } from "./viewGroupLines";
+import { copiesPlace } from "./viewRowOrder";
 import { tableGroupPages, tableGroupValueReader } from "./tableGroupValues";
 import { tableGroupsWithCounts, tableHiddenGroupKeys, tableHidesEmptyGroups, tableKeptGroupKeys } from "./tableGroupSettingsModel";
 
@@ -156,4 +157,9 @@ export function projectTimelineLanes({ dated, away: awayRows = [], undated, hier
 /** A timeline's lines by group, which its copies are placed among (copiesPlace): each group's rows under it, else its rows (`rowIds`). */
 export function timelineGroupLines(groups: readonly TimelineGroupLane[], rowIds: readonly string[]): string[][] {
   return groups.length ? groups.map((group) => group.rowIds.map((id) => groupLine(group.key, id))) : [[...rowIds]];
+}
+
+/** Where copies of chosen rows go (copiesPlace): in the order the lanes show, a grouped timeline's groups one after another. */
+export function timelineCopiesPlace(groups: readonly TimelineGroupLane[], rowIds: readonly string[], chosen: readonly string[]) {
+  return copiesPlace(timelineGroupLines(groups, rowIds), chosen, groups.length ? groups.flatMap((group) => group.rowIds) : rowIds);
 }

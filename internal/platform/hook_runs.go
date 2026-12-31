@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"errors"
+	"slices"
 	"time"
 	"unicode/utf8"
 
@@ -29,9 +30,13 @@ const (
 	// hooksAtOnce is how many of an app's calls run at once: one, so they run
 	// in the order they came.
 	hooksAtOnce = 1
-	// hookBusyRest is how long a call waits again after its app, or the
-	// engine, was too busy for it.
-	hookBusyRest = time.Minute
+	// hookBusyRest is how long an app's line rests after the app, or the
+	// engine, was too busy for the call whose turn it is, as its later jobs'
+	// do (laterBusyRest); found busy again, it rests twice as long, up to
+	// hookBusyMost. The call is next again: put off itself, the ones that
+	// came after it went first.
+	hookBusyRest = laterBusyRest
+	hookBusyMost = 30 * time.Second
 	// hooksCleared is how many calls that ended one look clears away.
 	hooksCleared = 200
 )
@@ -71,27 +76,45 @@ func (service *Service) runHooks(ctx *datafiles.Opening, lines *appturns.Turns) 
 
 // runHooksOf runs an app's calls one after another; it says whether it ran
 // out of them, rather than stopping at one whose end it couldn't keep, which
-// waits for the next look.
+// waits for the next look. As it rests for a busy one it holds no place.
 func (service *Service) runHooksOf(ctx *datafiles.Opening, appID string) bool {
-	for !ctx.Over() && !service.held() {
+	rest := time.Duration(0)
+	for !ctx.Over() && service.goesOn(ctx) {
 		each, waits, err := service.nextHook(ctx, appID)
-		if err != nil || waits && !service.runHook(ctx, each) {
+		if err != nil {
 			return false
 		}
 		if !waits {
 			return true
 		}
+		kept, busy := service.runHook(ctx, each)
+		if !busy {
+			if rest = 0; !kept {
+				return false
+			}
+			continue
+		}
+		rest = min(max(2*rest, hookBusyRest), hookBusyMost)
+		select {
+		case <-time.After(rest):
+		case <-ctx.Stopping():
+		}
 	}
 	return false
 }
+
+// hookNow is a call that can run now: its next try's time came, and it isn't
+// one that came before the server's data went on at another one too, left to
+// that one (work_held.go). It takes the time now, and hookRestMost later.
+const hookNow = `(next_at = '' OR next_at <= ? OR next_at > ?) AND NOT EXISTS (SELECT 1 FROM work_held WHERE work_held.app_id = hook_events.app_id AND received_at <= since)`
 
 // hookedApps are the apps that run now and have a call that can run now (as
 // nextHook finds it). The calls of an app that is gone end here, those that
 // wait for a next try too.
 func (service *Service) hookedApps(ctx context.Context) []string {
 	db := service.records()
-	rows, err := db.QueryContext(ctx, `SELECT app_id, max(next_at = '' OR next_at <= ?) FROM hook_events WHERE state = 'waiting' GROUP BY app_id`,
-		stamp(appNow()))
+	rows, err := db.QueryContext(ctx, `SELECT app_id, max(`+hookNow+`) FROM hook_events WHERE state = 'waiting' GROUP BY app_id`,
+		stamp(appNow()), stamp(appNow().Add(hookRestMost)))
 	if err != nil {
 		return nil
 	}
@@ -125,7 +148,8 @@ func (service *Service) nextHook(ctx context.Context, appID string) (waitingHook
 	}
 	each := waitingHook{app: app}
 	err := service.records().QueryRowContext(ctx, `SELECT id, hook, content_type, body, received_at, tries FROM hook_events
-		WHERE state = 'waiting' AND app_id = ? AND (next_at = '' OR next_at <= ?) ORDER BY received_at, rowid LIMIT 1`, appID, stamp(appNow())).
+		WHERE state = 'waiting' AND app_id = ? AND `+hookNow+` ORDER BY received_at, rowid LIMIT 1`,
+		appID, stamp(appNow()), stamp(appNow().Add(hookRestMost))).
 		Scan(&each.id, &each.hook, &each.contentType, &each.body, &each.receivedAt, &each.tries)
 	if errors.Is(err, sql.ErrNoRows) {
 		return waitingHook{}, false, nil
@@ -134,20 +158,30 @@ func (service *Service) nextHook(ctx context.Context, appID string) (waitingHook
 }
 
 // runHook runs the app's action for one call and keeps what came of it; it
-// says whether that was kept, and so whether the call isn't next again.
-func (service *Service) runHook(ctx context.Context, each waitingHook) bool {
+// says whether that was kept, and so whether the call isn't next again, and
+// whether nothing ran, the app or the engine too busy for it: it is next yet.
+func (service *Service) runHook(ctx context.Context, each waitingHook) (kept, busy bool) {
+	mark := func(statement string, values ...any) bool {
+		return service.keepHookEnd(ctx, each, hookEnd{statement: statement, values: values})
+	}
 	settle := func(statement string, values ...any) bool {
-		ctx, done := toSettle(ctx)
-		defer done()
-		_, err := service.records().ExecContext(ctx, `UPDATE hook_events SET `+statement+` WHERE id = ?`, append(values, each.id)...)
-		if err != nil {
-			unsettled("the webhook "+each.hook+"'s", each.app.manifest.ID, err)
+		if mark(statement, values...) {
+			return true
 		}
-		return err == nil
+		// It ran, and how that ended is kept at a look to come: run anew at each, a
+		// call that came before the disk was full was done again twice a minute.
+		service.hookEnds.Store(each.id, hookEnd{statement: statement, values: values})
+		return false
+	}
+	if end, ran := service.hookEnds.Load(each.id); ran {
+		if kept = service.keepHookEnd(ctx, each, end.(hookEnd)); kept {
+			service.hookEnds.Delete(each.id)
+		}
+		return kept, false
 	}
 	hook, declared := each.app.manifest.hook(each.hook)
 	if !declared {
-		return settle(`state = 'gone', error = 'the webhook is gone', ended_at = ?`, stamp(appNow()))
+		return mark(`state = 'gone', error = 'the webhook is gone', ended_at = ?`, stamp(appNow())), false
 	}
 	told := map[string]any{"id": each.id, "key": each.hook, "contentType": each.contentType, "receivedAt": each.receivedAt}
 	if utf8.Valid(each.body) {
@@ -160,25 +194,44 @@ func (service *Service) runHook(ctx context.Context, each waitingHook) bool {
 	stopped := appPaused{}
 	switch {
 	case err == nil:
-		return settle(`state = 'done', tries = ?, ended_at = ?`, tries, stamp(appNow()))
+		return settle(`state = 'done', tries = ?, ended_at = ?`, tries, stamp(appNow())), false
 	case ctx.Err() != nil:
 		// Cut off as the server stops: it waits as it did, for the server to be back.
-		return false
+		return false, false
 	case errors.As(err, &stopped):
 		// It was stopped meanwhile: the call waits for it to run again, untried.
-		return settle(`error = ?`, runFailureCode(err))
+		return mark(`error = ?`, runFailureCode(err)), false
 	case errors.Is(err, errOtherVersion):
 		// It waits as it did, the app's next still.
-		return true
+		return true, false
 	case tooBusy(err):
 		// Nothing ran: busy is no try of it, as a page plugin's call.
-		return settle(`error = ?, next_at = ?`, runFailureCode(err), stamp(appNow().Add(hookBusyRest)))
+		return mark(`error = ?, next_at = ''`, runFailureCode(err)), true
 	case tries < hookTries:
 		// Again a little later each time: a minute, then 4, 9, 16.
-		return settle(`tries = ?, error = ?, next_at = ?`, tries, runFailureCode(err), stamp(appNow().Add(time.Duration(tries*tries)*time.Minute)))
+		return settle(`tries = ?, error = ?, next_at = ?`, tries, runFailureCode(err), stamp(appNow().Add(time.Duration(tries*tries)*time.Minute))), false
 	default:
-		return settle(`state = 'failed', tries = ?, error = ?, ended_at = ?`, tries, runFailureCode(err), stamp(appNow()))
+		return settle(`state = 'failed', tries = ?, error = ?, ended_at = ?`, tries, runFailureCode(err), stamp(appNow())), false
 	}
+}
+
+// hookEnd is what became of a call, as it is kept in its row.
+type hookEnd struct {
+	statement string
+	values    []any
+}
+
+func (service *Service) keepHookEnd(ctx context.Context, each waitingHook, end hookEnd) bool {
+	ctx, done := toSettle(ctx)
+	defer done()
+	err := service.keepNote(ctx, func() error {
+		_, err := service.records().ExecContext(ctx, `UPDATE hook_events SET `+end.statement+` WHERE id = ?`, append(slices.Clone(end.values), each.id)...)
+		return err
+	})
+	if err != nil {
+		unsettled("the webhook "+each.hook+"'s", each.app.manifest.ID, err)
+	}
+	return err == nil
 }
 
 // performHook runs the action of one call; one that panics is a try of it
@@ -198,6 +251,7 @@ func (service *Service) performHook(ctx context.Context, each waitingHook, actio
 // administrators are told of these first, and the calls stay while they
 // can't be.
 func (service *Service) clearHooks(ctx context.Context) {
+	service.clearHookRefusals(ctx)
 	db, week := service.records(), stamp(appNow().Add(-outbound.HookKeep))
 	_, _ = db.ExecContext(ctx, `DELETE FROM hook_events WHERE rowid IN
 		(SELECT rowid FROM hook_events WHERE received_at < ? AND state <> 'waiting' LIMIT ?)`, week, hooksCleared)

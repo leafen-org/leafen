@@ -86,7 +86,7 @@ func accountLinkFirstStep(method, path string) bool {
 	case http.MethodPost:
 		return route == "/account/password" || route == "/account/mfa/totp/enroll" || route == "/account/mfa/totp/confirm" ||
 			route == "/account/sessions/current/second-factor" ||
-			route == addressHandoffIssuePath ||
+			route == addressHandoffIssuePath || route == addressHandoffAppsPath ||
 			// What choosing the password may ask first (password_set_check.go).
 			route == "/account/reauth/passkey" || route == "/account/reauth/sso" || route == "/account/reauth/mail"
 	case http.MethodPut:

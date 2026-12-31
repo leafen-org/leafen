@@ -1,5 +1,6 @@
 import type { MouseEvent } from "react";
 import { inlineDatabaseFullPageHref } from "@/lib/inlineDatabaseFullPage";
+import { mentionedCommentId } from "@/lib/blockAddress";
 import { pageHref } from "@/lib/navigation";
 import { openInSidePeek, openPagePeek } from "@/lib/pagePeek";
 import { personDeactivated } from "@/lib/peopleDirectory";
@@ -85,11 +86,14 @@ export function openTextBlockMention(event: MouseEvent<HTMLElement>, context: {
   // of the database beside it or of one on another page alike.
   const pageId = mention.dataset.mention === "page" ? mention.dataset.pageId : undefined;
   const known = pageId && adapter.session ? pagePreviewKnown(adapter.session, pageId) : undefined;
+  // One of a comment goes to the comment, which the side peek doesn't open at.
+  const ofComment = mentionedCommentId(mention.dataset.mentionBlockId) !== undefined;
   const listed = Boolean(pageId) && (adapter.moveContext?.pages.some((page) => page.id === pageId && !page.inTrash)
     || Boolean(known && !known.inTrash));
   const plainPress = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey;
+  const besideHere = (id: string) => !ofComment && openInSidePeek(id, mention);
   if ((mention.dataset.mention === "page" || mention.dataset.databasePageId) && adapter.readOnly) {
-    if (pageId && listed && plainPress && !event.altKey && openInSidePeek(pageId, mention)) event.preventDefault();
+    if (pageId && listed && plainPress && !event.altKey && besideHere(pageId)) event.preventDefault();
     else if (context.showsRich) openPageMention(event);
     return;
   }
@@ -102,7 +106,7 @@ export function openTextBlockMention(event: MouseEvent<HTMLElement>, context: {
       openPagePeek(pageId);
       return;
     }
-    if (plainPress && listed && openInSidePeek(pageId, mention)) return;
+    if (plainPress && listed && besideHere(pageId)) return;
     const href = mention.getAttribute("href") || pageHref(pageId);
     if (event.metaKey || event.ctrlKey) window.open(href, "_blank", "noopener,noreferrer");
     else pushRoute(href);

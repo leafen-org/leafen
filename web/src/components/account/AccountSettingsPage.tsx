@@ -26,6 +26,7 @@ import emailStyles from "./AccountEmailManagement.module.css";
 import { fieldEnter, fieldEscape } from "@/lib/fieldKeyBoundary";
 import { NAME_FIELD } from "@/lib/nameField";
 import { ListNotice } from "@/components/settings/SettingsRowNotice";
+import { useTypedOver } from "../../../../shared-web/src/typedOver";
 
 /** The account's sections of the settings window. */
 export type AccountSettingsSection = "account" | "preferences" | "notifications" | "servers";
@@ -118,13 +119,15 @@ function AccountOwnSettingsRows({
   }
 
   // A name left blank or unchanged keeps the saved one.
+  const [name, setName, nameGiven] = useTypedOver(profileDisplayName, undefined, () => { saveName(); });
   function saveName() {
-    const saved = profile.snapshot?.displayName ?? session.user.name;
-    if (!profile.displayName.trim()) {
-      profile.setDisplayName(saved);
+    const typed = name.trim();
+    if (!typed || typed === profileDisplayName) {
+      setName(profileDisplayName);
       return;
     }
-    if (profile.displayName.trim() !== saved) void profile.save();
+    nameGiven();
+    void profile.save({ displayName: typed });
   }
 
   if (emailManagementOpen) return <AccountEmailManagement session={session} onSession={onSession} />;
@@ -132,7 +135,7 @@ function AccountOwnSettingsRows({
   return (
     <div className={styles.adminConsole} data-account-console="true">
       <>
-        {/* The picture's circle beside the preferred name, kept when the field is left. */}
+        {/* The picture's circle beside the preferred name, kept when the field is left or goes. */}
         <section className={styles.section} role="region" aria-label={t("navProfile")}>
           <div className={styles.sectionTitle}>{t("navProfile")}</div>
           {/* The profile not read: what failed, with a way to read it again. */}
@@ -161,7 +164,7 @@ function AccountOwnSettingsRows({
                 disabled={profile.loading || profile.busy || profile.locked || profile.held}
                 onClick={() => { setPhotoUploadFirst(false); setProfileIconPickerOpen((current) => !current); }}
               >
-                <PersonAvatar avatar={profile.avatar} name={profile.displayName || profileDisplayName} size={60} />
+                <PersonAvatar avatar={profile.avatar} name={name || profileDisplayName} size={60} />
               </button>
               {profileIconPickerOpen ? (
                 <AccountAvatarPicker
@@ -181,12 +184,12 @@ function AccountOwnSettingsRows({
             <label className={styles.accountProfileName}>
               <span>{t("preferredName")}</span>
               <input
-                value={profile.displayName}
+                value={name}
                 aria-label={t("ariaProfileDisplayName")}
                 placeholder={t("displayNamePlaceholder")}
                 {...NAME_FIELD}
-                disabled={profile.loading || profile.busy || profile.locked || profile.held}
-                onChange={(event) => profile.setDisplayName(event.target.value)}
+                disabled={profile.loading || profile.locked || profile.held}
+                onChange={(event) => setName(event.target.value)}
                 onBlur={saveName}
                 onKeyDown={(event) => { if (fieldEnter(event)) event.currentTarget.blur(); }}
               />

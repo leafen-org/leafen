@@ -23,6 +23,8 @@
   "duplicating": "Дублиране…",
   "duplicateFailed": "Страницата не можа да бъде дублирана",
   "duplicateBusy": "Някой друг дублира тази страница. Опитайте отново след малко.",
+  "take": "Копиране при мен",
+  "takeElsewhere": "В друг сървър на Leafen",
   "sharePanelTitle": "Споделяне на сайта",
   "copyUrl": "Копиране на URL",
   "siteAddress": "Адрес на сайта",

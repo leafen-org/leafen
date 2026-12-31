@@ -15,7 +15,9 @@ import (
 // predecessor ends. Only "only when dates overlap" moves them, by the same working-day or calendar rule a date
 // change follows; spacing kept, or no moving, leaves them. A link that
 // closes a cycle, a row without dates on either end, and a row the change
-// edits itself move nothing — but a row the change makes that a link drawn
+// edits itself move nothing, nor does a link a step back gives a row again
+// (graphRowValue.Restored), whose dates come back with that step's own
+// command — but a row the change makes that a link drawn
 // on a timeline makes follow a bar (a link from the bar's end let go on its
 // "+ 새로 만들기") moves after that bar as any successor drawn to does —
 // made from the day pointed at before the bar's end, it starts after the
@@ -105,7 +107,7 @@ func databaseDependencyLinkMoves(
 		for _, side := range sides {
 			value, written := row.Values[side.property]
 			named := []string{}
-			if !written || !graphRowValueIsCleared(value.Value) && json.Unmarshal(value.Value, &named) != nil {
+			if !written || value.Restored || !graphRowValueIsCleared(value.Value) && json.Unmarshal(value.Value, &named) != nil {
 				continue
 			}
 			linked, err := databaseDependencyLinkedRows(app, owner, pageID, binding, side.column, side.other, row.ID)

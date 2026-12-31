@@ -54,12 +54,19 @@ func kernelNames(file *ast.File) map[string]string {
 	return names
 }
 
-var expressionType = reflect.TypeFor[ast.Expr]()
+var (
+	expressionType = reflect.TypeFor[ast.Expr]()
+	objectType     = reflect.TypeFor[*ast.Object]()
+	scopeType      = reflect.TypeFor[*ast.Scope]()
+)
 
 // unqualify puts the core's own name in place of each name the module reads
-// through the kernel, everywhere in a file parsed without object resolution
-// (whose nodes don't lead back to one another).
+// through the kernel, everywhere in a file: its nodes alone, not what its
+// names resolve to, which leads back to them.
 func unqualify(node reflect.Value, names map[string]string) {
+	if node.Type() == objectType || node.Type() == scopeType {
+		return
+	}
 	switch node.Kind() {
 	case reflect.Pointer, reflect.Interface:
 		if !node.IsNil() {

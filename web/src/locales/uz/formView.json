@@ -187,6 +187,10 @@
   "heldFormTitle": "Bu forma hozir javob qabul qila olmaydi.",
   "heldFormBody": "Ma’lumotlar bazasida ketayotgan o‘zgarish tugagach, u avtomatik ochiladi.",
   "heldNotSent": "Javobingizni hozir yuborib bo‘lmadi. Yozganlaringizning hammasi shu yerda, birozdan keyin yana yuboring.",
+  "movedFormTitle": "Bu forma boshqa serverga ko‘chirildi.",
+  "movedFormBody": "U endi javoblarni {{host}} manzilida qabul qiladi.",
+  "movedFormAsk": "Formani yaratgan kishidan uning yangi manzilini so‘rang.",
+  "movedFormOpen": "Yangi serverda ochish",
   "closedFormTitle": "Bu forma endi ochiq emas yoki o‘chirilgan.",
   "closedFormBody": "Agar bu noto‘g‘ri bo‘lsa, forma egasidan so‘rang.",
   "invalidAnswer": {

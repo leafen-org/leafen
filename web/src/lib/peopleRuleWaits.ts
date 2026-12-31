@@ -19,6 +19,8 @@ export interface PeopleRuleOpening {
   copies: boolean;
   /** The owner chose to leave the database as it is. */
   kept: boolean;
+  /** They are named there right already, by rules an update put back on a moved database (page_rules_put_back.go). */
+  putBack?: boolean;
 }
 
 /** Someone who left the workspace, and the pages a database's page rules opened to them (left_people_pages.go). */
@@ -44,6 +46,8 @@ export type LeftPersonPagesAction = "open" | "close" | "keep";
 export interface PeopleRuleWaits {
   waits: PeopleRuleOpening[];
   waiting: number;
+  /** How many of waiting are over rules put back alone. */
+  putBackWaiting: number;
   left: LeftPersonPages[];
   leftWaiting: number;
   /** How many of leftWaiting a move brought. */
@@ -53,12 +57,12 @@ export interface PeopleRuleWaits {
 }
 
 /** How many of each the owner has yet to choose for. */
-export type PeopleRuleWaitCounts = Pick<PeopleRuleWaits, "waiting" | "leftWaiting" | "movedWaiting" | "rowsWaiting">;
+export type PeopleRuleWaitCounts = Pick<PeopleRuleWaits, "waiting" | "putBackWaiting" | "leftWaiting" | "movedWaiting" | "rowsWaiting">;
 
 /** The state the band over the app follows for all of the person's tabs. */
 export const peopleRuleWaitsTopic = (workspaceId: string) => `people-rule-waits:${workspaceId}`;
 
 /** Tells the band how many are left, read or after a choice (usePeopleRuleWaitsNotice). */
-export function tellPeopleRuleWaits(workspaceId: string, { waiting, leftWaiting, movedWaiting, rowsWaiting = 0 }: PeopleRuleWaitCounts) {
-  tellTabs(peopleRuleWaitsTopic(workspaceId), { waiting, leftWaiting, movedWaiting, rowsWaiting });
+export function tellPeopleRuleWaits(workspaceId: string, { waiting, putBackWaiting = 0, leftWaiting, movedWaiting, rowsWaiting = 0 }: PeopleRuleWaitCounts) {
+  tellTabs(peopleRuleWaitsTopic(workspaceId), { waiting, putBackWaiting, leftWaiting, movedWaiting, rowsWaiting });
 }

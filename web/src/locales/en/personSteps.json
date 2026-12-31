@@ -11,6 +11,7 @@
   "codeTitle": "Keep this recovery code",
   "codeLoading": "Making the recovery code…",
   "codeKept": "I saved this code somewhere other than this server",
+  "codeRemade": "The recovery code was changed elsewhere meanwhile, so a new one was made. Throw away the one you saw before, and keep the one shown now.",
   "show": "Show it",
   "showNote": "It shows only to you, this once. Your agent never sees it.",
   "ended": "This has ended. Ask your agent to prepare it again.",

@@ -2,10 +2,9 @@ package app
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"slices"
 	"strings"
+	"sync"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -33,30 +32,48 @@ import (
 // person's, or the run's that the person took away, which the page leaves
 // out and the run keeps as its own.
 type notionMigrationReportLine struct {
-	text   string
+	text string
+	// own is the run's own of a toggle the page holds with a person's lines in
+	// it (notion_migration_report_toggle_changes.go).
+	own    string
 	person bool
 	away   bool
 }
 
+// notionMigrationReportPageWrite is a report to write on its page: by the run
+// for the person whose move it is, or by Leafen itself as it is told again
+// (Upkeep, notion_migration_report_told_again.go).
+type notionMigrationReportPageWrite struct {
+	JobID, MigrationID, PageID string
+	// Writer is who writes it, and Reader who the page and the pages the report
+	// names are read as.
+	Writer, Reader string
+	// Made is a page this write made.
+	Made      bool
+	Upkeep    bool
+	Markdown  string
+	Authorize func(core.App) (pageAuthorization, error)
+}
+
+// notionMigrationReportWrites keeps one report at a time being written: a
+// report is written from what the one before it left.
+var notionMigrationReportWrites sync.Mutex
+
 // writeNotionMigrationReportPage writes the report's Markdown on its page,
-// keeping what the person changed there; made is a page this write made. A
-// report more than one change takes goes in steps
-// (notion_migration_report_steps.go).
-func (r *durableJobRunner) writeNotionMigrationReportPage(
-	ctx context.Context, job storedJob, migrationID, pageID string, made bool,
-	markdown string, report notionMigrationRunReport,
-) error {
+// keeping what the person changed there. A report more than one change takes
+// goes in steps (notion_migration_report_steps.go).
+func (r *durableJobRunner) writeNotionMigrationReportPage(ctx context.Context, write notionMigrationReportPageWrite) error {
 	written := ""
-	if !made {
+	if !write.Made {
 		if err := r.app.DB().NewQuery(`SELECT [[report_markdown]] FROM {{leafen_notion_migrations}} WHERE [[id]]={:id}`).
-			Bind(dbx.Params{"id": migrationID}).Row(&written); err != nil {
+			Bind(dbx.Params{"id": write.MigrationID}).Row(&written); err != nil {
 			return err
 		}
 	}
 	key := notionMigrationReportLineKeys(r.app)
-	for _, step := range notionMigrationReportSteps(written, markdown, key) {
+	for _, step := range notionMigrationReportSteps(written, write.Markdown, key) {
 		var err error
-		if written, err = r.writeNotionMigrationReportStep(ctx, job, migrationID, pageID, written, step, report, key); err != nil {
+		if written, err = r.writeNotionMigrationReportStep(ctx, write, written, step, key); err != nil {
 			return err
 		}
 	}
@@ -65,28 +82,27 @@ func (r *durableJobRunner) writeNotionMigrationReportPage(
 
 // writeNotionMigrationReportStep writes a report on its page in one change,
 // merged with what the person changed there since the run wrote written,
-// and gives the run's report as it now stands.
+// and gives the run's report as it now stands. The run keeps it in the same
+// change: kept after it, a server stopped between the two took the run's lines
+// for the person's from then on.
 func (r *durableJobRunner) writeNotionMigrationReportStep(
-	ctx context.Context, job storedJob, migrationID, pageID, written, markdown string,
-	report notionMigrationRunReport, key func(string) string,
+	ctx context.Context, write notionMigrationReportPageWrite, written, markdown string, key func(string) string,
 ) (string, error) {
-	// Each version of the report is its own change: one written again once the
-	// run stopped or ended, after a check again, or on what it last wrote
-	// (a reading, another, then the first again) goes through after the first.
-	digest := sha256.Sum256([]byte("notion-migration-report\x00" + job.ID + "\x00" + notionMigrationReportCheck(report) + markdown +
-		"\x00" + written))
-	lines := []notionMigrationReportLine{}
-	result, err := r.ygo.replacePageMarkdown(ctx, r.app, pageMarkdownReplacement{
-		PrincipalID: job.Owner, PublicPageID: pageID, MutationID: "notion-migration-report:" + job.ID + ":" + hex.EncodeToString(digest[:6]),
-		Reader: principalMarkdownReader(job.Owner), PrepareInput: notionMigrationReportInput(job.Owner),
+	lines, kept := []notionMigrationReportLine{}, false
+	keep := func(app core.App) error {
+		_, err := app.DB().NewQuery(`UPDATE {{leafen_notion_migrations}} SET [[report_markdown]]={:markdown} WHERE [[id]]={:id}`).
+			Bind(dbx.Params{"markdown": notionMigrationReportRuns(lines), "id": write.MigrationID}).Execute()
+		kept = err == nil
+		return err
+	}
+	_, err := r.ygo.replacePageMarkdown(ctx, r.app, pageMarkdownReplacement{
+		PrincipalID: write.Writer, PublicPageID: write.PageID, MutationID: "notion-migration-report:" + write.JobID + ":" + newDiagnosticReference(),
+		Reader: principalMarkdownReader(write.Reader), PrepareInput: notionMigrationReportInput(write.Reader),
 		// The page isn't read back after each step: the run keeps its report
 		// from the lines it merged.
-		RequestHash: hex.EncodeToString(digest[:]), AfterUnread: true,
-		Authorize: func(tx core.App) (pageAuthorization, error) {
-			return authorizePageBody(tx, job.Owner, pageID, permissionWorkspaceWrite)
-		},
+		AfterUnread: true, SkipUnchanged: true, Upkeep: write.Upkeep, Authorize: write.Authorize, Within: keep,
 		Next: func(current string) (string, bool, error) {
-			lines = mergeNotionMigrationReport(written, current, markdown, key)
+			lines, kept = mergeNotionMigrationReport(written, current, markdown, key), false
 			page := []string{}
 			for _, line := range lines {
 				if !line.away {
@@ -96,18 +112,14 @@ func (r *durableJobRunner) writeNotionMigrationReportStep(
 			return strings.Join(page, "\n"), true, nil
 		},
 	})
+	if err == nil && !kept {
+		// The page says so already.
+		err = keep(r.app)
+	}
 	if err != nil {
 		return written, err
 	}
-	// A change written before whose report wasn't kept — the run stopped
-	// between the two — is that report, as written.
-	runs := markdown
-	if !result.Receipt.Duplicate {
-		runs = notionMigrationReportRuns(lines)
-	}
-	_, err = r.app.DB().NewQuery(`UPDATE {{leafen_notion_migrations}} SET [[report_markdown]]={:markdown} WHERE [[id]]={:id}`).
-		Bind(dbx.Params{"markdown": runs, "id": migrationID}).Execute()
-	return runs, err
+	return notionMigrationReportRuns(lines), nil
 }
 
 // notionMigrationReportInput prepares the report's Markdown as any a person
@@ -142,7 +154,7 @@ func notionMigrationReportRuns(lines []notionMigrationReportLine) string {
 	runs := []string{}
 	for _, line := range lines {
 		if !line.person {
-			runs = append(runs, line.text)
+			runs = append(runs, cmpOr(line.own, line.text))
 		}
 	}
 	return strings.Join(runs, "\n")
@@ -195,6 +207,7 @@ func mergeNotionMigrationReport(written, current, next string, key func(string) 
 	if slices.Equal(now.keys, base.keys) || slices.ContainsFunc(now.keys, notionMigrationReportTitleAsWords) {
 		return whole()
 	}
+	own := notionMigrationReportToggleChanges(&base, now, after, key)
 	toNow, _ := lineMatches(base.keys, now.keys)
 	toAfter, _ := lineMatches(base.keys, after.keys)
 	merged := []notionMigrationReportLine{}
@@ -214,6 +227,9 @@ func mergeNotionMigrationReport(written, current, next string, key func(string) 
 			merged = append(merged, notionMigrationReportLine{text: now.texts[atNow]})
 		}
 		lastBase, lastNow, lastAfter = index, atNow, atAfter
+	}
+	for index := range merged {
+		merged[index].own = own[merged[index].text]
 	}
 	return merged
 }

@@ -198,7 +198,8 @@ func openRowRoomsOf(app core.App, pageID string) []string {
 	// dropped read: which rooms hear a change only; unread, the rows' rooms read it at their next look
 	if err := app.DB().NewQuery(`
 		SELECT [[id]] FROM {{leafen_database_rows}}
-		WHERE [[page_id]] = {:pageId} AND [[id]] IN (SELECT [[value]] FROM json_each({:rooms}))
+		WHERE ` + databaseReadPageSQL("[[data_source_id]]", "[[page_id]]") + ` = {:pageId}
+			AND [[id]] IN (SELECT [[value]] FROM json_each({:rooms}))
 	`).Bind(dbx.Params{"pageId": pageID, "rooms": string(encoded)}).Column(&rows); err != nil {
 		return nil
 	}

@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { CaretRightFill, DotsHorizontal, Plus } from "../icons";
 import { chipStyle } from "./colors";
 import { GroupPageGlyph, type GroupPage } from "./GroupPageGlyph";
+import { groupPageId, GroupPageName } from "./GroupPageName";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { statusGroupTitle } from "./StatusGroupLabel";
 import { cappedCount } from "@/lib/countCap";
@@ -23,7 +24,8 @@ export type GroupHeadGroup = {
  * place (`onMenu` with `naming`, ViewGroupOptions' GroupRename), list and gallery do: the chip in a
  * press area 3px around it, where it stood;
  * a person's, their avatar and name, gives the group another person
- * (GroupPersonPicker).
+ * (GroupPersonPicker); a relation's, its page's icon and name, opens that page
+ * (GroupPageName), for whoever reads it too.
  */
 export function GroupHeadContent({ group, collapsed, count, onToggle, onMenu, onAdd }: {
   group: GroupHeadGroup; collapsed: boolean;
@@ -38,6 +40,7 @@ export function GroupHeadContent({ group, collapsed, count, onToggle, onMenu, on
     : `${groupName} ${t(group.checkbox ? "propValue:checkbox.checked" : "propValue:checkbox.unchecked")}`;
   // A person's chip, their avatar and name, gives the group another person (ViewGroupOptions' GroupPersonPicker).
   const personChip = Boolean(onMenu && group.person && group.key.startsWith("person:"));
+  const pageId = groupPageId(group);
   const avatar = group.person ? <PersonAvatar className={`${styles.personAvatar} ${styles.tableGroupPerson}`} userId={group.person} name={groupName} size={20} /> : null;
   return (
     <>
@@ -55,16 +58,17 @@ export function GroupHeadContent({ group, collapsed, count, onToggle, onMenu, on
       ) : null}
       {group.sprintPlace ? (
         // "현재:" before the current sprint.
-        <span className={styles.tableGroupPlace} data-table-group-sprint={group.sprintPlace}>
+        <span className={styles.tableGroupPlace} data-table-group-sprint={group.sprintPlace} data-before-page={pageId ? "" : undefined}>
           {t("databaseView:sprintGroupPlace", { place: t(`databaseView:relativeSprints.${group.sprintPlace}`) })}
         </span>
       ) : null}
-      <GroupPageGlyph page={group.page} pixels={16} data-table-group-page />
+      {pageId ? <GroupPageName pageId={pageId} page={group.page} name={groupName} className={styles.tableGroupPageName} />
+        : <GroupPageGlyph page={group.page} pixels={16} data-table-group-page />}
       {group.person && !personChip ? avatar : null}
       {onMenu && (personChip || !group.statusStage && (group.statusOption || group.color)) ? (
         <button type="button" className={styles.tableGroupNameButton} data-table-group-name onClick={(event) => onMenu(event.currentTarget, true)}>
           {personChip ? avatar : null}{groupNameChip(group, groupName)}</button>
-      ) : groupNameChip(group, groupName)}
+      ) : pageId ? null : groupNameChip(group, groupName)}
       <span className={styles.tableGroupTail} data-after-chip={group.color ? "true" : undefined}>
         {count !== undefined ? <span className={styles.tableGroupCount} data-table-group-count>{cappedCount(count)}</span> : null}
         {onMenu ? (

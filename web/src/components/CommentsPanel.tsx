@@ -36,6 +36,10 @@ import { TouchDiscussionSheet } from "./comments/TouchDiscussionSheet";
 import { GoneDiscussionCard, goneDiscussionLink } from "./comments/GoneDiscussionCard";
 import { DiscussionSide } from "./comments/DiscussionSideView";
 import { useListOpensAtEnd } from "./comments/listOpensAtEnd";
+import { useMarkCardReply } from "./comments/markCardReply";
+import { useDockedDiscussions } from "./comments/useDockedDiscussions";
+import { holdNewCommentField } from "./comments/newCommentFields";
+import { newCommentsKept } from "./comments/commentDraftsKept";
 import { giveNewCommentCaret } from "./editor/openedFieldCaret";
 import { focusedOpener } from "@/lib/lastPress";
 import { noteCommentPlaceDrawn } from "@/lib/pagePlacesDrawn";
@@ -49,6 +53,8 @@ export type CommentsPanelProps = Pick<CommentsPanelControllerInput, "tableRowIds
   activeQuiet?: boolean;
   /** Only these threads of the block: the ones on the text that was pressed. */
   threadIds?: readonly string[];
+  /** Opened by the block's 💬 mark (OpenCommentsDetail). */
+  toReply?: boolean;
   /** "All discussions": every thread, resolved ones too, by day and filtered. */
   all?: boolean;
   /** Focuses the new comment's field when the panel opens; a page's discussion shown with the page doesn't. */
@@ -131,6 +137,9 @@ function DiscussionsPanel({
   // On a touch screen the card opened to read a block's discussion, from its
   // side mark or its pressed text, is a "토론" sheet (TouchDiscussionSheet).
   const readSheet = touch && anchored && !input.anchorElement && input.compose !== true && !input.initialQuote?.trim();
+  // Opened on a block's discussions, its card has a new comment kept there under them, as a value's has.
+  const [keptBelow] = useState(() => anchored && canComment && input.compose !== true && !input.threadIds && !input.initialQuote?.trim()
+    && newCommentsKept(input.session.user.id, input.rowId ?? input.pageId).some((place) => place.blockId === input.blockId));
   const drawer = !inline && !docked && !anchored, modal = drawer && (sheet || touch);
   // The words the new comment quotes, in every block they run across.
   const quotePlaces = input.blockId && input.initialQuoteStart !== undefined && input.initialQuoteEnd !== undefined
@@ -213,7 +222,7 @@ function DiscussionsPanel({
     const frame = window.requestAnimationFrame(() => {
       if (!autoFocusRef.current || docked || input.threadIds || input.keepCaret) return;
       if (inline || sheet || input.initialQuote?.trim() || (anchored && input.compose)) giveNewCommentCaret(controller.panelRef.current, () => controller.draftRef.current?.focus());
-      // A block's card opened by its mark leaves the focus on the mark (below).
+      // A block's card opened by its mark leaves the focus on the mark (below), or has it in its reply field (above).
       else if (!anchored || readSheet || (input.activeCommentId && !chose)) controller.panelRef.current?.focus();
     });
     return () => {
@@ -225,9 +234,13 @@ function DiscussionsPanel({
       // sending moved the page 220–344px when the editor scrolled to its focus),
       // only when the closing left it on nothing: a press that closed a card reading a block's threads went on to the
       // page and its caret stays where pressed, and a window opened as it closed keeps it.
-      if (autoFocusRef.current && restore?.isConnected && !sent.current && !leavesFocus) giveFocusBack({ to: restore, keepScroll: true, when: focusOnNothing });
+      if (autoFocusRef.current && restore?.isConnected && !sent.current && !leavesFocus && !leftByReply.current) giveFocusBack({ to: restore, keepScroll: true, when: focusOnNothing });
     };
   }, [anchored, controller.backdropRef, controller.draftRef, controller.panelRef, docked, inline, input.compose, input.initialQuote, modal]);
+  // The one discussion its block's 💬 mark opens has the caret in its reply field
+  // (asked for once where the focus goes back to is read, above).
+  const leftByReply = useMarkCardReply({ asked: anchored && !readSheet && input.toReply === true && canComment, placed: Boolean(anchoredPlace),
+    loading: controller.loading, threads: controller.visibleThreads, panel: controller.panelRef });
   // Under the title, asked to write once it already shows (the page's
   // reactions alone: "댓글 추가" in the head), the field under them takes the
   // caret.
@@ -245,7 +258,7 @@ function DiscussionsPanel({
     return () => window.cancelAnimationFrame(frame);
   }, [autoFocus, controller.draftRef, inline]);
 
-  // A block's card reading its threads leaves its reply fields unfocused,
+  // A block's card reading its threads leaves its reply fields unfocused but for the mark's one (useMarkCardReply),
   // with "댓글 추가" showing; and once its last open thread is resolved or gone it closes,
   // rather than turning into a new comment's field — unless all it showed were begun by reactions (above).
   const showedThreads = useRef(false);
@@ -265,6 +278,8 @@ function DiscussionsPanel({
     const frame = window.requestAnimationFrame(() => controller.draftRef.current?.focus());
     return () => window.cancelAnimationFrame(frame);
   }, [afterReaction, controller.draftRef]);
+  // A new comment's field in a card or a sheet, for what keeps one left (KeptNewComment).
+  useEffect(() => composing && input.blockId ? holdNewCommentField(input.rowId ?? input.pageId, input.blockId, "card") : undefined, [composing, input.blockId, input.pageId, input.rowId]);
   // The block's mark shows its card open, and a new comment being written
   // counts there with a yellow dot.
   useEffect(() => {
@@ -277,6 +292,9 @@ function DiscussionsPanel({
   // is the thread's own (CommentThreadCard).
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const select = useCallback((comment: NativeComment) => setSelectedId(comment.id), []);
+  // Docked, it opens the discussions pressed in the page itself, chosen too.
+  useDockedDiscussions({ docked, target: input.rowId ?? input.pageId, threads: controller.ordered, loading: controller.loading, listRef: controller.listRef,
+    onChoose: (ids) => { controller.showAsked(ids); setSelectedId(ids[0]); } });
   // The text of the threads a card shows stays dark while it is open: those
   // of the pressed text, or all of a block's from its side mark. In "모든 토론", the chosen thread's and the one the
   // pointer last went over.
@@ -299,9 +317,9 @@ function DiscussionsPanel({
   commentsNow.current = controller.comments;
   useEffect(() => {
     // Opened by its mark ("💬 1" by a line where the page has no room for the
-    // margin), a block's card leaves the focus on the mark and its reply
-    // field empty: the mark keeps the focus, a letter typed goes nowhere and rings it, Escape closes the
-    // card; pressed while the page still loads, the caret goes into "댓글 추가".
+    // margin) on several discussions, a block's card leaves the focus on the mark and its reply
+    // fields empty: a letter typed goes nowhere and rings it, Escape closes the
+    // card. On one, the caret is in "댓글 추가" (useMarkCardReply).
     // Opened by pressing its text, the caret stays in the text, the card lit with its reply
     // field empty.
     // Once the caret is in the card's reply field, new comments don't take it; it waits for the card to be placed.
@@ -383,6 +401,7 @@ function DiscussionsPanel({
           + `${inline ? titleStyles.titleDiscussion : ""} ${docked ? allStyles.docked : ""} ${anchored ? cardStyles.card : ""} `
           + `${sheet ? sheetStyles.sheet : ""}`}
         data-side-only={input.sideOnly || undefined}
+        data-kept-below={keptBelow || undefined}
         style={input.sideOnly ? { display: "none" } : readSheet ? undefined : anchored ? { ...anchoredPlace, zIndex, visibility: anchoredPlace && !sending ? undefined : "hidden" }
           : sheet ? { top: sheetTop ?? 0, zIndex, visibility: sheetTop !== null && !sending ? undefined : "hidden" }
           : zIndex === undefined ? undefined : { zIndex }}
@@ -460,14 +479,14 @@ function DiscussionsPanel({
           {!inline && !anchored && controller.ordered.length > 0 && controller.visibleThreads.length === 0 && (
             <div className={styles.empty} role="status">
               {all
-                ? t("commentsPanel:discussions.noMatch")
+                ? <>{t("commentsPanel:discussions.noMatch")}{controller.resolvedCount > 0 && !controller.filter.resolved ? <><br />{t("commentsPanel:discussions.resolvedHere")}</> : null}</>
                 : controller.commentView === "open" ? t("commentsPanel:list.noOpen") : t("commentsPanel:list.noResolved")}
             </div>
           )}
           {composing && (input.compose || input.initialQuote?.trim()) ? null : controller.visibleThreads.map(card)}
         </div>}
-        {/* Under a page's title the new comment's field follows the threads; a block's card writes one alone. */}
-        {(inline || composing) && composer}
+        {/* Under a page's title the new comment's field follows the threads; a block's card writes one alone, or has the one kept there. */}
+        {(inline || composing || keptBelow) && composer}
         {inline ? (
           <DiscussionSide threads={controller.ordered} owner={sideOwner} placeRef={controller.panelRef}>
             {(thread) => <CommentThreadCard comment={thread} controller={controller} userId={input.session.user.id} canEditPage={canEditPage}

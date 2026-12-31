@@ -38,6 +38,19 @@ func publicContentKeptByDLP(app core.App, organizationID string) (*int, error) {
 // — or of one teamspace, by its own switch — that anyone could open were that
 // switch alone off: none while another of the switches keeps them down too.
 func publicContentKeptBy(app core.App, ban publicBan, organizationID, teamspaceID string) (*int, error) {
+	return publicContentKeptIn(app, ban, keptPublicPlace{Organization: organizationID, Teamspace: teamspaceID})
+}
+
+// keptPublicPlace is where what is counted is: an organization, one teamspace
+// of it, or the pages a JSON array names.
+type keptPublicPlace struct{ Organization, Teamspace, Pages string }
+
+func (place keptPublicPlace) params() dbx.Params {
+	return dbx.Params{"organizationId": place.Organization, "teamspaceId": place.Teamspace, "pages": place.Pages}
+}
+
+func publicContentKeptIn(app core.App, ban publicBan, place keptPublicPlace) (*int, error) {
+	organizationID := place.Organization
 	var err error
 	if ban != publicBanSharingSecurity {
 		err = enforceSharingSecurityPublicSharing(app, organizationID)
@@ -51,11 +64,11 @@ func publicContentKeptBy(app core.App, ban publicBan, organizationID, teamspaceI
 	if err != nil {
 		return nil, err
 	}
-	pages, err := countKeptPublicPages(app, organizationID, teamspaceID, time.Now().UTC())
+	pages, err := countKeptPublicPages(app, place, time.Now().UTC())
 	if err != nil {
 		return nil, err
 	}
-	forms, err := countKeptPublicForms(app, organizationID, teamspaceID)
+	forms, err := countKeptPublicForms(app, place)
 	if err != nil {
 		return nil, err
 	}
@@ -94,15 +107,16 @@ func publicContentOpenedLine(opened int, language string) string {
 
 // keptPublicPageSQL is where a published page is of what is counted, its page
 // row at page and its workspace's at workspace: of the organization, in no
-// teamspace with a switch of its own on; or of the one teamspace.
-const keptPublicPageSQL = `(CASE WHEN {:teamspaceId} <> '' THEN [[page]].[[teamspace_id]] = {:teamspaceId}
+// teamspace with a switch of its own on; of the one teamspace; or of the pages named.
+const keptPublicPageSQL = `(CASE WHEN {:pages} <> '' THEN [[page]].[[id]] IN (SELECT [[value]] FROM json_each({:pages}))
+	WHEN {:teamspaceId} <> '' THEN [[page]].[[teamspace_id]] = {:teamspaceId}
 	ELSE [[workspace]].[[organization]] = {:organizationId} AND NOT EXISTS (SELECT 1 FROM {{leafen_teamspaces}} [[teamspace]]
 		WHERE [[teamspace]].[[id]] = [[page]].[[teamspace_id]] AND [[teamspace]].[[disable_publishing]] = 1) END)`
 
 // countKeptPublicPages counts the pages, and the databases published alone,
 // with a web link or a site that opens them, each once: by the conditions
 // authorizePublicSharePages and authorizePublicSitePages open one by.
-func countKeptPublicPages(app core.App, organizationID, teamspaceID string, now time.Time) (int, error) {
+func countKeptPublicPages(app core.App, place keptPublicPlace, now time.Time) (int, error) {
 	rows := []struct {
 		PageID      string `db:"page_id"`
 		ContainerID string `db:"container_id"`
@@ -120,7 +134,7 @@ func countKeptPublicPages(app core.App, organizationID, teamspaceID string, now 
 			AND [[page]].[[owner]] = [[workspace]].[[owner]] AND [[page]].[[notion_import_staging]] = 0
 		WHERE [[link]].[[enabled]] = 1 AND ([[link]].[[web_enabled]] = 1 OR [[site]].[[id]] IS NOT NULL)
 			AND ` + keptPublicPageSQL + ` AND ` + pageOutOfTrashPathSQL("[[page]].[[id]]")).
-		Bind(dbx.Params{"organizationId": organizationID, "teamspaceId": teamspaceID}).All(&rows); err != nil {
+		Bind(place.params()).All(&rows); err != nil {
 		return 0, err
 	}
 	counted := map[[2]string]bool{}
@@ -142,7 +156,7 @@ func countKeptPublicPages(app core.App, organizationID, teamspaceID string, now 
 }
 
 // countKeptPublicForms counts the forms anyone with their link could answer.
-func countKeptPublicForms(app core.App, organizationID, teamspaceID string) (int, error) {
+func countKeptPublicForms(app core.App, place keptPublicPlace) (int, error) {
 	links := []storedFormLink{}
 	if err := app.DB().NewQuery(`
 		SELECT [[form]].[[id]], [[form]].[[owner]], [[form]].[[workspace_id]], [[form]].[[page_id]], [[form]].[[data_source_id]], [[form]].[[view_id]],
@@ -153,7 +167,7 @@ func countKeptPublicForms(app core.App, organizationID, teamspaceID string) (int
 		JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[form]].[[page_id]]
 		WHERE [[form]].[[enabled]] = 1 AND [[form]].[[audience]] = {:web} AND ` + keptPublicPageSQL + `
 			AND ` + pageOutOfTrashPathSQL("[[page]].[[id]]")).
-		Bind(dbx.Params{"organizationId": organizationID, "teamspaceId": teamspaceID, "web": formAudienceWeb}).All(&links); err != nil {
+		Bind(place.params()).Bind(dbx.Params{"web": formAudienceWeb}).All(&links); err != nil {
 		return 0, err
 	}
 	forms := 0

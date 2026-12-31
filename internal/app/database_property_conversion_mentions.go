@@ -36,7 +36,7 @@ func databasePropertyConversionOwnWords(value databasePropertyConversionStored) 
 	words := strings.Builder{}
 	for _, span := range databasePropertyConversionSpans(value.spans) {
 		switch span.Mention {
-		case "page", "database", "person", "date":
+		case "page", "database", "person", "date", graphTemplateMention:
 			mentions = true
 		default:
 			words.WriteString(span.Text)

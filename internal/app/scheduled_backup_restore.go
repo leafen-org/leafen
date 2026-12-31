@@ -205,14 +205,11 @@ func (source scheduledBackupSnapshotSource) assemble(target string) (int64, erro
 			progress.done(0, 1)
 			return nil
 		}
-		content, err := key.reader(source.store, scheduledBackupBlobStorePath(source.root, key.blobName(file.SHA256)))
-		if err != nil {
-			return backupContentUnopened("the snapshot's content for "+file.Path, err)
+		err := source.putFile(stored, target, file)
+		if importFilePath(file.Path) && damagedBackup(err) {
+			progress.done(0, 1)
+			return nil
 		}
-		err = stored.putInDataFolder(target, file.Path, file.Bytes, func(path string) error {
-			return restoreScheduledBackupFile(progress.reader(content), path, file)
-		})
-		content.Close()
 		if err != nil {
 			return err
 		}
@@ -227,6 +224,23 @@ func (source scheduledBackupSnapshotSource) assemble(target string) (int64, erro
 		return 0, err
 	}
 	return bytes, nil
+}
+
+// putFile puts one file of the snapshot in its place, checked; one that
+// isn't as the list says isn't left there.
+func (source scheduledBackupSnapshotSource) putFile(stored *restoredFiles, target string, file scheduledBackupEntry) error {
+	content, err := source.key.reader(source.store, scheduledBackupBlobStorePath(source.root, source.key.blobName(file.SHA256)))
+	if err != nil {
+		return backupContentUnopened("the snapshot's content for "+file.Path, err)
+	}
+	defer content.Close()
+	return stored.putInDataFolder(target, file.Path, file.Bytes, func(path string) error {
+		err := restoreScheduledBackupFile(source.progress.reader(content), path, file)
+		if damagedBackup(err) {
+			_ = os.Remove(path)
+		}
+		return err
+	})
 }
 
 // errBackupListChanged is a snapshot's list that, read again to put its files

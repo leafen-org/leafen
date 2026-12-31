@@ -1,0 +1,305 @@
+{
+  "entry": "从链接导入",
+  "entryAbout": "从另一个 Leafen 分享的链接",
+  "close": "关闭",
+  "cancel": "取消",
+  "paste": {
+    "lead": "请粘贴别人分享给你的链接。页面、频道、文件和应用会分别放到对应的位置。",
+    "field": "分享的链接",
+    "placeholder": "https://…/take/…",
+    "look": "查看内容",
+    "orFile": "收到的是文件？将其拖放到这里，或{{choose}}。",
+    "choose": "选择文件",
+    "dropHere": "拖放到这里",
+    "sending": "正在发送文件… {{percent}}%",
+    "openedWith": "请先检查链接，再查看内容。目前尚未读取任何内容。",
+    "orFileHere": "收到的是文件？请{{choose}}。"
+  },
+  "refused": {
+    "here": "此页面已在此服务器上。",
+    "openHere": "打开页面",
+    "app": "这是 GitHub 上的应用。需要由服务器管理员在“管理应用”中安装。",
+    "appHere": "这是 GitHub 上的应用。你可以在“管理应用”中安装。",
+    "openApps": "打开“管理应用”",
+    "otherTool": "这不是 Leafen 链接。要迁移其他工具中保存的内容，请使用设置中的“导入”。",
+    "openImport": "打开“导入”",
+    "notSecure": "只能从 https 地址下载文件。",
+    "noLink": "请粘贴从 Leafen 分享的链接，其中包含 /take/。",
+    "notShare": "请选择从 Leafen 分享的文件（.leafenshare）。",
+    "tooMany": "你正在同时从多个位置导入。请一分钟后再试。",
+    "notReady": "此服务器尚不支持从链接导入。请更新服务器。",
+    "noWorkspace": "导入文件需要有工作空间。导入链接则不需要。",
+    "failed": "无法导入此内容。请再试一次。"
+  },
+  "reading": {
+    "title": "正在读取其中的内容…",
+    "from": "正在从 {{host}} 读取。",
+    "fromFile": "正在读取文件。",
+    "packing": "另一台服务器正在根据其现有内容生成文件。准备好后会自动继续。"
+  },
+  "from": {
+    "host": "从 {{host}} 分享",
+    "file": "从文件",
+    "listed": "来自 Leafen 的列表",
+    "notSecure": "此地址未加密",
+    "made": "创建于 {{date}}",
+    "shapeOnly": "仅结构，不含内容",
+    "sharers": "分享者的说明"
+  },
+  "ask": {
+    "title": "导入",
+    "contains": "包含的内容",
+    "choose": "要导入的内容",
+    "place": "要放到哪里？",
+    "placeLabel": "放置位置",
+    "placeSearch": "搜索位置…",
+    "placeNone": "没有匹配的位置。",
+    "placeFailed": "无法加载位置。",
+    "placeNowhere": "没有可放置的位置",
+    "roles": "每个角色由谁担任？",
+    "rolesAbout": "分享者的名字不会导入，只会导入他们的角色。你可以留空，稍后再选择。",
+    "roleEmpty": "留空",
+    "roleMine": "全部由我担任",
+    "roleMe": "{{name}}（你）",
+    "roleSearch": "搜索人员…",
+    "roleNone": "没有匹配的人员。",
+    "risky_other": "{{count}} 个可能在计算机上运行程序的文件不会导入。",
+    "riskyTaken_other": "{{count}} 个可能在计算机上运行程序的文件也会导入。",
+    "riskyChoose": "选择文件",
+    "riskyHide": "隐藏",
+    "shut_other": "导入后处于关闭状态：{{list}}。你可以稍后选择要开启哪些。",
+    "noPassword": "导入时绝不会要求输入密码。如果有界面要求输入密码，请不要输入。",
+    "earlier": "你已于 {{date}} 导入过此内容。再次导入会另外添加一份，之前导入的那份保持不变。",
+    "openEarlier": "打开之前导入的那份",
+    "partly": "此内容由版本较新的 Leafen 创建，因此部分内容可能无法导入。",
+    "bring": "导入",
+    "bringSome_other": "导入 {{count}} 项",
+    "updateServer": "打开服务器更新",
+    "comesOn_other": "导入后处于开启状态：{{list}}。Leafen 已审核，可以直接使用。"
+  },
+  "reviewed": {
+    "mark": "Leafen 已审核",
+    "unmarked": "未审核",
+    "none": "Leafen 未审核此内容。",
+    "about": "Leafen 的 AI 智能体已查看其中的内容。这并不保证内容是安全的。",
+    "by": "{{maker}}，{{version}}",
+    "some_other": "{{total}} 项中有 {{count}} 项 Leafen 已审核",
+    "revoked": "Leafen 已撤回此项。",
+    "instead": "此链接提供的内容并不是 Leafen 审核过的内容。在 Leafen 的列表中，同一编号下已审核的是：",
+    "bringInstead": "导入已审核的那一项"
+  },
+  "kinds": {
+    "page": "页面",
+    "workspace": "工作空间",
+    "channel": "即时通讯频道",
+    "files": "文件",
+    "app": "应用",
+    "setup": "在应用中创建的内容",
+    "other": "新类型"
+  },
+  "counts": {
+    "pages_other": "{{count}} 个页面",
+    "databases_other": "{{count}} 个数据库",
+    "rows_other": "{{count}} 行",
+    "files_other": "{{count}} 个文件",
+    "folders_other": "{{count}} 个文件夹",
+    "canvases_other": "{{count}} 个画布",
+    "lists_other": "{{count}} 个列表",
+    "workflows_other": "{{count}} 个工作流",
+    "tabs_other": "{{count}} 个选项卡",
+    "channels_other": "{{count}} 个频道",
+    "documents_other": "{{count}} 个文档",
+    "sheets_other": "{{count}} 个电子表格",
+    "slides_other": "{{count}} 个演示文稿",
+    "other_other": "{{count}} 项其他内容",
+    "items_other": "{{count}} 项",
+    "links_other": "{{count}} 个链接",
+    "templates_other": "{{count}} 个模板",
+    "automations_other": "{{count}} 项自动化",
+    "teamspaces_other": "{{count}} 个团队协作区",
+    "apps_other": "{{count}} 个应用",
+    "setups_other": "{{count}} 项在应用中创建的内容"
+  },
+  "what": {
+    "automation_other": "{{count}} 项自动化",
+    "sends_other": "{{count}} 个会发送内容的按钮",
+    "frame_other": "{{count}} 个嵌入的外部网页",
+    "risky_other": "{{count}} 个可能运行程序的文件"
+  },
+  "risk": {
+    "program": "程序",
+    "macro": "包含宏的文档",
+    "packed": "无法查看内容的压缩包"
+  },
+  "needs": {
+    "app": "此内容需要应用“{{name}}”。",
+    "turnOn": "开启并继续",
+    "turnOnFirst": "立即开启",
+    "install": "安装应用",
+    "comesAfter": "开启或安装后，此内容即会导入。",
+    "ask": "向服务器管理员申请",
+    "asked": "你已向服务器管理员申请。准备就绪后，导入会继续。",
+    "administrator": "这需要服务器管理员批准。",
+    "byAdministrator": "服务器管理员开启或安装后，此内容即会导入。",
+    "off": {
+      "messenger": "即时通讯已关闭。",
+      "drive": "云端硬盘已关闭。",
+      "office": "办公套件已关闭。",
+      "other": "{{name}} 在此服务器上已关闭。"
+    },
+    "nowhere": {
+      "pages": "你在“页面”中尚未加入任何工作空间。创建一个工作空间后，此内容即会导入。",
+      "messenger": "你在即时通讯中尚未加入任何工作空间。创建一个工作空间后，此内容即会导入。"
+    },
+    "open": {
+      "pages": "打开“页面”",
+      "messenger": "打开即时通讯"
+    },
+    "readApp": "已收到应用“{{name}}”。请查看它会使用什么，然后安装，导入就会继续。"
+  },
+  "progress": {
+    "title": "正在导入…",
+    "waiting": "等待中",
+    "file": "正在下载文件：{{got}}/{{size}}",
+    "goesOn": "你可以关闭此窗口。导入会继续进行，完成后收件箱会通知你。",
+    "stop": "停止",
+    "stopAbout": "停止后，目前已导入的内容也会移除。",
+    "closeOnly": "关闭窗口并继续",
+    "undoing": "正在撤消…",
+    "state": {
+      "chosen": "等待导入",
+      "running": "正在导入",
+      "waiting": "等待中",
+      "in": "已完成",
+      "left": "未导入",
+      "undone": "已撤消"
+    },
+    "done": "{{done}}/{{total}}"
+  },
+  "failed": {
+    "title": "无法导入此内容",
+    "goOn": "继续下载",
+    "again": "再试一次",
+    "another": "粘贴其他链接",
+    "canceled": "已停止",
+    "canceledAbout": "未导入任何内容。",
+    "undone": "已撤消",
+    "undoneAbout": "已导入的内容已移至垃圾箱或归档。你可以从那里恢复。",
+    "undoneSome": "你可以移动的内容已移至垃圾箱或归档。你可以从那里恢复。",
+    "stays": "留在这里的部分"
+  },
+  "brought": {
+    "title": "已导入",
+    "titlePartly": "已部分导入",
+    "allIn": "已全部导入。",
+    "open": "打开",
+    "leftOut": "未导入的部分",
+    "unsaid": "其中包含的内容比分享者说明的更多。",
+    "unsaidOff": "已导入但处于关闭状态：{{list}}",
+    "unsaidIn": "一并导入：{{list}}",
+    "unsaidOut": "未导入：{{list}}",
+    "leftCount_other": "{{count}} 项",
+    "again": "重试此项",
+    "undo": "撤消导入",
+    "undoAbout": "导入后更改的内容也会一并移至垃圾箱。",
+    "undoFailed": "无法撤消。请再试一次。",
+    "done": "完成"
+  },
+  "held": {
+    "title": "已导入但处于关闭状态",
+    "lead": "请查看每一项会发送什么、发送到哪里，然后选择要开启的项。开启后对所有人生效。",
+    "own": "如果此文件是你在自己的另一个 Leafen 中创建的，可以全部开启。",
+    "ownOn": "全部开启",
+    "groups": {
+      "automation": "自动运行",
+      "sends": "会发送内容的按钮",
+      "frame": "嵌入的外部网页",
+      "blank": "需要先填写地址"
+    },
+    "about": {
+      "automation": "在设定的时间或发生特定事件时运行。",
+      "sends": "有人点击时向外发送。",
+      "frame": "开启后，打开页面时会连接到该网站。",
+      "blank": "指定发送位置后即会开启。在此之前，它不会运行，也不会通知任何人。"
+    },
+    "to": {
+      "automation_other": "{{count}} 个发送到 {{place}} 的自动化",
+      "sends_other": "{{count}} 个发送到 {{place}} 的按钮",
+      "frame_other": "{{count}} 个嵌入的 {{place}} 网页"
+    },
+    "stays": {
+      "automation_other": "{{count}} 个不向外发送任何内容的自动化",
+      "sends_other": "{{count}} 个不向外发送任何内容的按钮",
+      "frame_other": "{{count}} 个没有地址的嵌入网页",
+      "blank_other": "{{count}} 项尚无发送位置"
+    },
+    "unsaid": "无法事先得知发送位置",
+    "unsaidOf_other": "{{count}} 个无法事先得知发送位置的自动化",
+    "same_other": "用于 {{count}} 处",
+    "toAddress": "发送到",
+    "fromAddress": "连接到",
+    "spelled": "真实地址：{{host}}",
+    "openPlace": "打开 {{where}}",
+    "write": "添加地址",
+    "chooseAll": "选择“{{group}}”中的全部项",
+    "barred": "因你所在组织的设置而保持关闭",
+    "isOn": "已开启",
+    "turnOn_other": "开启 {{count}} 项",
+    "turnOnNone": "开启",
+    "turning": "正在开启…",
+    "later": "稍后",
+    "laterAbout": "如要稍后开启某一项，请点击该项，或打开设置中的“导入”。",
+    "turned_other": "已开启 {{count}} 项。",
+    "someLeft_other": "{{count}} 项未能开启。请再试一次。",
+    "failed": "无法开启这些项。请再试一次。",
+    "readFailed": "无法加载已导入但处于关闭状态的内容。"
+  },
+  "history": {
+    "kind": "已从链接导入",
+    "kindFile": "已从分享的文件导入",
+    "ended": {
+      "done": "{{kind}}，{{time}}",
+      "failed": "未导入，{{time}}",
+      "canceled": "已停止，{{time}}",
+      "undone": "已撤消，{{time}}"
+    },
+    "off_other": "{{count}} 项处于关闭状态",
+    "follow": "查看进度",
+    "answer": "继续",
+    "plain": {
+      "failed": "未导入",
+      "canceled": "已停止",
+      "undone": "已撤消"
+    },
+    "file": "分享的文件",
+    "link": "分享的链接"
+  },
+  "settings": {
+    "title": "从链接导入",
+    "about": "导入从另一个 Leafen 分享的链接或文件（.leafenshare）。"
+  },
+  "changed": {
+    "title": "你打开此窗口后，内容有更改。",
+    "partNew": "新增内容：{{name}}",
+    "partGone": "不再包含：{{name}}",
+    "roleNew": "新角色：{{name}}",
+    "again": "请检查，然后再次选择“导入”。"
+  },
+  "revoked": {
+    "title": "Leafen 已撤回",
+    "by": "由 {{name}} 于 {{date}} 导入。",
+    "byGone": "于 {{date}} 导入，导入者的账号已不存在。",
+    "on": "当前已开启",
+    "lead": "没有自动为你关闭任何项。请查看每一项会发送什么、发送到哪里，然后选择要关闭的项。",
+    "noneOn": "这里没有你可以关闭的项。",
+    "noMore": "这里已没有被撤回的内容。导入已撤消，或内容已重新审核。",
+    "turnOff_other": "关闭 {{count}} 项",
+    "turnOffNone": "关闭",
+    "turnedOff_other": "已关闭 {{count}} 项。",
+    "someOn_other": "仍有 {{count}} 项处于开启状态。请再试一次。",
+    "offFailed": "无法关闭这些项。请再试一次。",
+    "undone": "正在撤消。已导入的内容会移至垃圾箱或归档。",
+    "readFailed": "无法加载 Leafen 已撤回的内容。",
+    "all": "查看已导入的全部内容"
+  }
+}

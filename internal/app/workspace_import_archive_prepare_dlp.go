@@ -69,6 +69,7 @@ func (r *durableJobRunner) scanWorkspaceArchiveDLPTurn(
 func (r *durableJobRunner) publishPreparedWorkspaceArchiveImport(
 	job storedJob,
 	payload workspaceImportJobPayload,
+	db *sql.DB,
 	state workspaceImportArchivePreparationState,
 	archiveSource storedWorkspaceImportSource,
 ) error {
@@ -79,6 +80,12 @@ func (r *durableJobRunner) publishPreparedWorkspaceArchiveImport(
 	payload.Title = state.Title
 	payload.ArchivePages, payload.MissingFiles = workspaceImportArchivePages(state.Descriptor), state.MissingFiles
 	payload.LeftOut = state.LeftOut
+	if payload.Risky, err = broughtFilesLeft(db); err != nil {
+		return err
+	}
+	if payload.Shut, err = countBroughtShut(db); err != nil {
+		return err
+	}
 	payload.Phase = workspaceImportPhaseStaged
 	payload.SourceVerified = true
 	payload.ArchiveFilesReady = source.FileCount == 0
@@ -117,18 +124,11 @@ func (r *durableJobRunner) publishPreparedWorkspaceArchiveImport(
 			}
 			return failedBecause(errDLPPolicyUnavailable, err)
 		}
-		var leaseCount int
-		pageCount, err := workspaceArchiveTargetPages(txApp, current.WorkspaceID, false)
+		ready, err := workspaceArchiveTargetReady(txApp, current, currentPayload)
 		if err != nil {
 			return err
 		}
-		if err := txApp.DB().NewQuery(`
-			SELECT COUNT(*) FROM {{leafen_workspace_archive_import_targets}}
-			WHERE [[workspace_id]] = {:workspaceId} AND [[job_id]] = {:jobId}
-		`).Bind(dbx.Params{"workspaceId": current.WorkspaceID, "jobId": current.ID}).Row(&leaseCount); err != nil {
-			return err
-		}
-		if pageCount != 0 || leaseCount != 1 {
+		if !ready {
 			return workspaceImportTargetNotFreshError(nil, "archive-prepare-publish-freshness")
 		}
 		result, err := txApp.DB().NewQuery(`

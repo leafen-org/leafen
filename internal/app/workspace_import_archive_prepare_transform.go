@@ -107,6 +107,9 @@ func loadWorkspaceImportArchiveTransformRows(
 	if err := ensureWorkspaceImportArchivePageOrder(db); err != nil {
 		return nil, state, false, err
 	}
+	if err := ensureWorkspaceImportArchiveRowPlaces(db); err != nil {
+		return nil, state, false, err
+	}
 	passes, err := workspaceImportArchiveTransformPassesOf(db)
 	if err != nil {
 		return nil, state, false, err
@@ -322,6 +325,9 @@ func workspaceImportArchiveTransformItem(
 		return item, "", err
 	case workspaceExportItemTeamspace:
 		item, err := workspaceImportArchiveTeamspaceItem(db, row.sourceID, row.encoded)
+		return item, "", err
+	case broughtHeldKind:
+		item, err := workspaceImportArchiveHeldItem(db, row.pageID, row.encoded)
 		return item, "", err
 	default:
 		pageID, err := workspaceImportArchiveHostReference(db, row.pageID)

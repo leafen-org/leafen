@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -94,4 +95,50 @@ func rekeyPublicShareGraphSubtree(ctx context.Context, app core.App, linkID stri
 		}
 	}
 	return nil
+}
+
+// dropPublicShareGraphSubtree takes a page out of a link's graph with every
+// page under it at once: the pages under it follow it in the graph's order,
+// so whoever has the link opens none of them from the moment it left, however
+// many there are. A page put elsewhere in the graph a moment ago whose
+// position is not worked out yet goes too where it stood under this one; it
+// is queued already, and joins again as it is settled. One put under this
+// page a moment ago is queued as well, and leaves as it is settled.
+//
+// A page put elsewhere or in the trash has left the graph already, by its
+// table's own trigger, and its place is read from a page still under it.
+func dropPublicShareGraphSubtree(ctx context.Context, app core.App, linkID, pageID string) error {
+	member := struct {
+		Position string `db:"position"`
+		Revision int    `db:"source_revision"`
+	}{}
+	params, under := dbx.Params{"linkId": linkID, "pageId": pageID}, " "+pageID+" "
+	found, err := queryOne(app.DB().NewQuery(`SELECT [[position]], [[source_revision]] FROM {{leafen_public_share_graph_memberships}}
+		WHERE [[share_link_id]] = {:linkId} AND [[page_id]] = {:pageId}`).WithContext(ctx).Bind(params), &member)
+	if err == nil && !found {
+		found, err = queryOne(app.DB().NewQuery(`SELECT [[position]], [[source_revision]] FROM {{leafen_public_share_graph_memberships}}
+			WHERE [[share_link_id]] = {:linkId} AND [[page_id]] IN (`+publicShareGraphChildrenSQL("{:pageId}")+`) AND instr([[position]], {:under}) > 0
+			LIMIT 1`).WithContext(ctx).Bind(dbx.Params{"linkId": linkID, "pageId": pageID, "under": under}), &member)
+		member.Position = member.Position[:strings.Index(member.Position+under, under)] + strings.TrimRight(under, " ")
+	}
+	if err != nil || !found {
+		return err
+	}
+	// The root's position is empty, and every page follows it.
+	if member.Position != "" {
+		for _, state := range []string{"building", "complete"} {
+			if _, err := app.DB().NewQuery(`
+				DELETE FROM {{leafen_public_share_graph_memberships}}
+				WHERE [[share_link_id]] = {:linkId} AND [[source_revision]] = {:revision} AND [[state]] = {:state}
+					AND [[position]] >= {:from} AND [[position]] < {:to}
+			`).WithContext(ctx).Bind(dbx.Params{
+				"linkId": linkID, "revision": member.Revision, "state": state, "from": member.Position + " ", "to": member.Position + "!",
+			}).Execute(); err != nil {
+				return err
+			}
+		}
+	}
+	_, err = app.DB().NewQuery(`DELETE FROM {{leafen_public_share_graph_memberships}}
+		WHERE [[share_link_id]] = {:linkId} AND [[page_id]] = {:pageId}`).WithContext(ctx).Bind(params).Execute()
+	return err
 }

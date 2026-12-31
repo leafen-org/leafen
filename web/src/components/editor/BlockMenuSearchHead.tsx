@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { EdgeFadeRows } from "@/components/EdgeFadeRows";
 import { isMenuMoveKey } from "@/lib/menuKeyboard";
 import styles from "./editorStyles.generated.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
@@ -30,9 +31,10 @@ export function BlockMenuSearch({ inputRef, query, label, ownerProps, onQuery, o
  * their own, the search staying above them as wide as in a short menu (a
  * code block's ⌘/ menu: its search 12 under the menu's top, the scroll bar
  * only beside the rows, from 48 under the top). The row the keys light
- * scrolls there as in every menu (the menu's `useKeyWalkScroll`). Without a
- * search (`head` unset) the rows stand in the menu itself.
+ * scrolls there as in every menu (the menu's `useKeyWalkScroll`), and the end
+ * they run on past fades out (EdgeFadeRows). Without a search (`head` unset)
+ * the rows stand in the menu itself.
  */
 export function BlockMenuList({ head, children }: { head: boolean; children: ReactNode }) {
-  return head ? <div className={styles.blockMenuList} data-block-menu-list>{children}</div> : <>{children}</>;
+  return head ? <EdgeFadeRows className={styles.blockMenuList}>{children}</EdgeFadeRows> : <>{children}</>;
 }

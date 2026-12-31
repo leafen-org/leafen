@@ -190,6 +190,12 @@
   "sortCheckedToUnchecked": "Panga vilivyotiwa tiki → visivyotiwa tiki",
   "propertyAccess": "Ufikiaji wa sifa",
   "propertyAccessRestricted": "Ufikiaji umewekewa mipaka",
+  "propertyGivesAccess": {
+    "edit": "Yeyote aliyetajwa katika {{property}} anaweza kuhariri ukurasa huo.",
+    "comment": "Yeyote aliyetajwa katika {{property}} anaweza kuona ukurasa huo na kutoa maoni kwenye ukurasa huo.",
+    "view": "Yeyote aliyetajwa katika {{property}} anaweza kuona ukurasa huo.",
+    "waits": "Baadhi ya watu ambao tayari wametajwa bado wanasubiri mmiliki wa nafasi ya kazi awafungulie kurasa zao."
+  },
   "propertyNoAccess": "Hakuna ufikiaji",
   "typeTips": {
     "rich_text": "Maandishi unayoweza kuyawekea muundo. Yanafaa kwa muhtasari, madokezo na maelezo.",

@@ -195,6 +195,10 @@
   "heldFormTitle": "Ovaj obrazac trenutačno ne može primati odgovore.",
   "heldFormBody": "Otvorit će se automatski čim završi promjena koja je u tijeku u njegovoj bazi podataka.",
   "heldNotSent": "Odgovor trenutačno nije bilo moguće poslati. Sve što ste napisali još je ovdje, zato ga pošaljite ponovno za koji trenutak.",
+  "movedFormTitle": "Ovaj je obrazac premješten na drugi poslužitelj.",
+  "movedFormBody": "Odgovore sada prima na {{host}}.",
+  "movedFormAsk": "Novu adresu obrasca zatražite od osobe koja ga je izradila.",
+  "movedFormOpen": "Otvori na novom poslužitelju",
   "closedFormTitle": "Obrazac više nije otvoren ili je izbrisan.",
   "closedFormBody": "Ako smatrate da je to pogrešno, pitajte vlasnika obrasca.",
   "invalidAnswer": {

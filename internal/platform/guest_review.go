@@ -36,7 +36,7 @@ func (is opened) guestsAsLet(next Manifest, was opened) {
 		if wanted == nil || asksWithin(wanted, let) || takePart(is.parts, name) == nil {
 			continue
 		}
-		if kept, left := narrow(name, wanted, let, next.Actions); left {
+		if kept, left := narrow(name, wanted, let, runsStill(next.Actions)); left {
 			_, field, _ := strings.Cut(name, ".")
 			putPart(is.parts, map[string]any{"guests": map[string]any{field: kept}}, name)
 		}
@@ -136,7 +136,7 @@ func (service *Service) guestsAskMore(ctx context.Context, pack Package, app *in
 	none := func(string) []byte { return nil }
 	next, was := service.askedOf(ctx, asks, "en", none), service.askedOf(ctx, app.manifest, "en", none)
 	return slices.ContainsFunc(askedRows, func(row askedRow) bool {
-		if row.head != headGuests || row.kind == askedNoGuests || row.kind == askedPublicEndpoints {
+		if row.head != headGuests || slices.Contains([]string{askedNoGuests, askedPublicEndpoints, askedImagesAnywhere, askedFrames}, row.kind) {
 			return false
 		}
 		before := row.asks(was)

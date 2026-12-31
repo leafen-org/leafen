@@ -126,8 +126,10 @@ function columnIndex(reference: string) {
   return index - 1;
 }
 
-// Built-in Excel number formats 14–22 and 45–47 are dates or times.
-const BUILTIN_DATE_FORMATS = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 45, 46, 47]);
+// Built-in Excel number formats 14–22 and 45–47 are dates or times, and so are those East Asian (27–36, 50–58) and Thai
+// (71–81) spreadsheets name by their number alone.
+const BUILTIN_DATE_FORMATS = new Set([[14, 22], [27, 36], [45, 47], [50, 58], [71, 81]].flatMap(([first, last]) =>
+  Array.from({ length: last - first + 1 }, (_, at) => first + at)));
 
 function excelDate(serial: number) {
   const milliseconds = Math.round((serial - 25569) * 86_400_000);
@@ -170,7 +172,7 @@ async function xlsxRows(workbook: Workbook, sheetIndex: number) {
     for (const xf of cellXfs ? childElements(cellXfs, "xf") : []) {
       const id = Number(xf.getAttribute("numFmtId") ?? 0);
       const code = (custom.get(id) ?? "").replace(/"[^"]*"|\[[^\]]*\]|\\./g, "");
-      dateStyles.push(BUILTIN_DATE_FORMATS.has(id) || /[dy]/i.test(code) || /h.*m|m.*s/i.test(code));
+      dateStyles.push((BUILTIN_DATE_FORMATS.has(id) && (id < 27 || !custom.has(id))) || /[dy]/i.test(code) || /h.*m|m.*s/i.test(code));
     }
   }
   // Rows and cells go where the sheet says; the unused ones stay gaps.

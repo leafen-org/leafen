@@ -47,11 +47,16 @@ func normalizeOutboundPublicURL(raw string, maxRunes int, stripFragment bool) (s
 	}
 	parsed.Fragment = ""
 	hostname := strings.ToLower(strings.TrimSuffix(parsed.Hostname(), "."))
-	if hostname == "localhost" || strings.HasSuffix(hostname, ".localhost") {
+	if address, parseErr := netip.ParseAddr(hostname); parseErr == nil {
+		if !outbound.Public(address) {
+			return "", refuse(errOutboundUnsafeDestination, "its host %s is this machine or a private network's address", hostname)
+		}
+	} else if place := placeOfHost(hostname); place == placeThisComputer {
 		return "", refuse(errOutboundUnsafeDestination, "its host is this machine")
-	}
-	if address, parseErr := netip.ParseAddr(hostname); parseErr == nil && !outbound.Public(address) {
-		return "", refuse(errOutboundUnsafeDestination, "its host %s is this machine or a private network's address", hostname)
+	} else if place == placeNetwork {
+		// A name the internet gives no one (network_reach.go), said as it is
+		// given rather than when a call to it finds the network's address.
+		return "", refuse(errOutboundUnsafeDestination, "its host %s is a name of a private network", hostname)
 	}
 	port := parsed.Port()
 	if port != "" {

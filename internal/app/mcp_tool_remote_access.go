@@ -79,11 +79,11 @@ func registerMCPRemoteAccessTool(server *mcp.Server, app core.App) {
 		if !administrator || authority.Scope < userKeyScopeAdmin {
 			return nil, leafenMCPRemoteAccessOutput{}, errors.New("remote access is for the server's administrator, on a connection whose tools and organizations leave it everything")
 		}
-		return leafenMCPRemoteAccess(ctx, app, input)
+		return leafenMCPRemoteAccess(ctx, app, authority, input)
 	})
 }
 
-func leafenMCPRemoteAccess(ctx context.Context, app core.App, input leafenMCPRemoteAccessInput) (*mcp.CallToolResult, leafenMCPRemoteAccessOutput, error) {
+func leafenMCPRemoteAccess(ctx context.Context, app core.App, authority mcpAuthority, input leafenMCPRemoteAccessInput) (*mcp.CallToolResult, leafenMCPRemoteAccessOutput, error) {
 	settings, err := loadServerTunnelSettings(app)
 	if err != nil {
 		return nil, leafenMCPRemoteAccessOutput{}, err
@@ -92,6 +92,10 @@ func leafenMCPRemoteAccess(ctx context.Context, app core.App, input leafenMCPRem
 		return leafenMCPTailscale(ctx, app)
 	}
 	if input.Action == "set_address" {
+		next := serverTunnelSettings{Mode: serverTunnelOwnAddress, Address: strings.TrimRight(strings.TrimSpace(input.Address), "/")}
+		if err := toolGoesOutside(ctx, app, authority, tunnelGoesTo(settings, next, "")...); err != nil {
+			return nil, leafenMCPRemoteAccessOutput{}, err
+		}
 		return leafenMCPSetAddress(ctx, app, input)
 	}
 	if input.Action == "own_domain" {

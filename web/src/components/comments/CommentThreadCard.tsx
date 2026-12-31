@@ -4,18 +4,18 @@ import { useTranslation } from "react-i18next";
 import type { CommentActorProfile } from "@/commentWire.generated";
 import type { NativeComment } from "@/lib/commentService";
 import { CommentCard } from "./CommentCard";
-import type { CommentAttachmentDraft } from "./commentAttachmentDraft";
-import type { CommentDraftStore } from "./commentDraftStore";
+import { useCommentAttachmentDraft } from "./commentAttachmentDraft";
 import type { CommentFieldHandle } from "./CommentRichField";
 import { onCommentPage } from "./commentPageContext";
 import { openDiscussionSide } from "./discussionSide";
 import { useThreadMenuActions } from "./commentMenus";
-import { commentPropertyId, threadQuote } from "./commentModel";
+import { threadQuote } from "./commentModel";
 import { CommentQuoteWords } from "./CommentQuoteWords";
 import { useShownBlockText } from "./shownBlockText";
 import { suggestionFacts } from "./suggestionModel";
 import { NO_REPLIES } from "./threadCardValues";
 import type { useCommentsPanelController } from "./useCommentsPanelController";
+import type { KeptCommentDraftStore } from "./commentDraftsKept";
 
 type CommentsController = ReturnType<typeof useCommentsPanelController>;
 
@@ -76,12 +76,12 @@ export function CommentThreadCard({ controller, onStatus, ...card }: ThreadCardP
       replies={controller.repliesByParent.get(card.comment.id) ?? NO_REPLIES} replying={replying}
       replyDraft={controller.replyDraftOf(card.comment.id)} replyRef={controller.replyRef}
       // Only the box being written sends (CommentReplyComposer); the others' send is off anyway.
-      submittingReply={replying && controller.submittingReply} replyAttachments={controller.replyAttachments} />
+      submittingReply={replying && controller.submittingReply} filesWorkspaceId={controller.filesWorkspaceId} />
   );
 }
 
 const ThreadCard = memo(function ThreadCard({
-  comment, actions, activeBlockId, actorProfiles, replies, replying, replyDraft, replyRef, submittingReply, replyAttachments,
+  comment, actions, activeBlockId, actorProfiles, replies, replying, replyDraft, replyRef, submittingReply, filesWorkspaceId,
   userId, canEditPage, canComment = true, activeCommentId, activeQuiet, beside, under, inWindow, quoteLabel, flat, sideOwner, alone, listed, selected, onSelect, linkTarget, onStatus,
 }: ThreadCardProps & {
   actions: CommentsController["threadActions"];
@@ -89,10 +89,11 @@ const ThreadCard = memo(function ThreadCard({
   actorProfiles: Readonly<Record<string, CommentActorProfile>>;
   replies: readonly NativeComment[];
   replying: boolean;
-  replyDraft: CommentDraftStore;
+  replyDraft: KeptCommentDraftStore;
   replyRef: MutableRefObject<CommentFieldHandle | null>;
   submittingReply: boolean;
-  replyAttachments: CommentAttachmentDraft;
+  /** Where files put in its reply go; none can be without it. */
+  filesWorkspaceId?: string;
 }) {
   // Listed: a comment on text quotes the text and one on a block
   // the block's text; a suggestion quotes nothing over its summary, and the page's own thread nothing, drawn as
@@ -104,10 +105,11 @@ const ThreadCard = memo(function ThreadCard({
   const blockText = useShownBlockText(listed && !suggested && comment.blockId && !textQuote ? comment.blockId : null);
   const listedQuote = !listed ? undefined : suggested ? null : comment.originalGone ? t("originalGone")
     : textQuote ? <CommentQuoteWords body={comment.body} /> : (comment.blockId ? blockText : null) || null;
-  // Listed, a thread on the page's text pressed, or any reopened, opens its
-  // reply row with the caret in it:
-  // the card does as the press says (CommentCard's openReply).
+  // Listed, a thread on the page's text pressed opens its reply row with the
+  // caret in it: the card does as the press says (CommentCard's openReply).
   const { say, changeThreadState, copyThreadLink } = useThreadMenuActions(actions, comment, linkTarget, onStatus);
+  // The files of the reply left in its box stay with its words (commentDraftsKept.ts).
+  const replyAttachments = useCommentAttachmentDraft({ workspaceId: filesWorkspaceId, pageId: linkTarget, kept: replyDraft.files, onError: (message) => say(message, "error") });
   // Under a page's title its "▯ 열기" opens it in a view of its own, drawn as
   // a thread in a block's card is — its replies in its column, its reply row
   // — under its first comment's line, by the title's discussion
@@ -136,16 +138,14 @@ const ThreadCard = memo(function ThreadCard({
       onSubmitReply={() => void actions.submitReply(comment)}
       onToggleResolved={() => {
         actions.toggleResolved(comment);
-        // Reopened in the list it is chosen, the caret in its reply box, the
-        // page and its address left where they are; in its
-        // own view the caret goes into its reply row too, by its card's "다시
-        // 열기" or its own button. A database value's thread reopened in the
-        // list opens its reply row and leaves the focus on the button pressed,
-        // now its "해결", which Enter presses again.
+        // Reopened in the list it is chosen, and the focus stays on the button
+        // pressed, now its "해결": no reply box opens under it, so what is
+        // typed next is no reply, and the page and its address stay where they
+        // are. In its own view the caret goes into its reply row, by its
+        // card's "다시 열기" or its own button.
         if (!comment.resolved) return false;
         onSelect?.(comment);
-        if (onSelect && commentPropertyId(comment.body)) return "row";
-        return Boolean(onSelect || alone);
+        return Boolean(alone);
       }}
       onSettleSuggestion={(decision) => actions.settle(comment, decision)}
       onEditComment={actions.edit} onAttachError={(message) => say(message, "error")}

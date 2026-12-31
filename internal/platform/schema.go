@@ -394,4 +394,14 @@ var steps = []string{`
 	outbound.HidePathsKept("relay_calls"),
 	// The webhook addresses people give Leafen for each app to send to (hook_addresses.go).
 	stepHookAddresses,
+	// The versions whose steps an app's data is about to take (updates_begun.go).
+	stepUpdatesBegun,
+	// The apps whose own work another server may do too (work_held.go).
+	stepWorkHeld,
+	// How many calls each webhook refused, by the day (hook_refused.go).
+	stepHookRefusals,
+	// The websites whose pages may hold an app's screen, and the visits begun there (embed_sites.go).
+	stepEmbedSites,
+	// The signature of each signed package, which goes with it to another server (share_apps.go).
+	stepSignatures,
 }

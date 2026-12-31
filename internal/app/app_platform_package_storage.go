@@ -57,34 +57,40 @@ func keepAppPackageFiles(ctx context.Context, app core.App, files []appPackageFi
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		key := appPackageFileKey(file.SHA256)
-		if exists, err := fsys.Exists(key); err != nil {
-			return err
-		} else if exists {
-			continue
-		}
-		if file.SpoolPath != "" {
-			spooled, err := filesystem.NewFileFromPath(file.SpoolPath)
-			if err != nil {
-				return err
-			}
-			if err := fsys.UploadFile(pacedStoredFile(app, spooled), key); err != nil {
-				return err
-			}
-			continue
-		}
-		if file.Source != nil {
-			held := &filesystem.File{Reader: appSourceFileReader{source: file.Source, name: file.SourceName}, OriginalName: path.Base(file.Path), Size: file.Size}
-			if err := fsys.UploadFile(pacedStoredFile(app, held), key); err != nil {
-				return err
-			}
-			continue
-		}
-		if err := fsys.Upload(file.Data, key); err != nil {
+		if err := keepAppPackageFile(ctx, app, fsys, file); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// keepAppPackageFile puts one of them into the storage, once however many
+// ask for it at the same time (stored_file_turns.go). One kept cut short is
+// written over.
+func keepAppPackageFile(ctx context.Context, app core.App, fsys *filesystem.System, file appPackageFile) error {
+	key := appPackageFileKey(file.SHA256)
+	giveBack, err := takeStoredFileTurn(ctx, key)
+	if err != nil {
+		return err
+	}
+	defer giveBack()
+	if kept, err := fsys.Attributes(key); err == nil && kept.Size == file.Size {
+		return nil
+	} else if err != nil && !errors.Is(err, filesystem.ErrNotFound) {
+		return err
+	}
+	if file.SpoolPath != "" {
+		spooled, err := filesystem.NewFileFromPath(file.SpoolPath)
+		if err != nil {
+			return err
+		}
+		return fsys.UploadFile(pacedStoredFile(app, spooled), key)
+	}
+	if file.Source != nil {
+		held := &filesystem.File{Reader: appSourceFileReader{source: file.Source, name: file.SourceName}, OriginalName: path.Base(file.Path), Size: file.Size}
+		return fsys.UploadFile(pacedStoredFile(app, held), key)
+	}
+	return fsys.Upload(file.Data, key)
 }
 
 // appSourceFileReader reads a file of an fs.FS for the file storage, which

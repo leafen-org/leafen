@@ -374,7 +374,7 @@ export function SelectionToolbarView(props: SelectionToolbarViewProps) {
     </button>
   );
   const showMore = !commentOnly && !row && blockActions && Boolean(openBlockMenu);
-  const commentable = blockActions || Boolean(props.commentAction);
+  const commentable = Boolean(props.commentAction);
   const showActions = commentable || Boolean(suggesting);
   const equationButton = (makeEquation || inertEquation) && <button type="button" className={styles.tbBtn} aria-label={t("selectionToolbar:marks.equation")}
     title={t("selectionToolbar:tips.equation")} data-tip-keys={shortcutTipKeys("inlineEquation")}

@@ -17,6 +17,7 @@ import type { TablePaste } from "./tableCellPaste";
 import { TABLE_CLIPBOARD_BOUNDS, tableClipboardEntry } from "./tableClipboardModel";
 import { tableRowPage } from "./TableGrid";
 import { useChosenRowsAnswered, type ChosenRows } from "./chosenRowsMenu";
+import { useChosenRowsPlace } from "./chosenRowsPlace";
 import { selectedRowMutation, selectedRowsWithValue } from "./tableInteractionModel";
 import { copyTableCells, pastedLines, pastedRowsMade, tableCellsClipboard } from "./tablePasteWrite";
 import type { TableViewOperationContext, TableViewOperations, TableViewSnapshot } from "./TableView";
@@ -83,10 +84,14 @@ export function useTableSelectionActions({
   // The copies go after the last row shown, in the order their rows show, those the filter hides copied too, and the shown ones'
   // are selected in place of their rows (copiesPlace); a copy for each chosen line, placed by the last.
   function duplicateSelected() { duplicateRowsSelectingCopies([...selectedRows], [...selectedRows]); }
-  function duplicateRowsSelectingCopies(chosen: readonly string[], lines?: readonly string[]) {
+  function copiesAt(chosen: readonly string[]) {
     const parents = new Map(projection.rows.map(({ row }) => [row.id, row.parentId ?? null]));
-    const { rowIds: copied, place, shownCount } = copiesPlace(projection.groups.map((group) => group.rows.map(({ row }) => groupLine(groupProperty ? group.key : undefined, row.id))), chosen,
+    return copiesPlace(projection.groups.map((group) => group.rows.map(({ row }) => groupLine(groupProperty ? group.key : undefined, row.id))), chosen,
       allRows.map(({ id }) => id), (left, right) => parents.get(left) === parents.get(right));
+  }
+  useChosenRowsPlace(selectedRows, copiesAt);
+  function duplicateRowsSelectingCopies(chosen: readonly string[], lines?: readonly string[]) {
+    const { rowIds: copied, place, shownCount } = copiesAt(chosen);
     const scope = focusLifecycle.signal;
     void mutate("rows:duplicate", async (context) => {
       const copies = await operations.duplicateRows(copied, context, place);
@@ -116,9 +121,9 @@ export function useTableSelectionActions({
     const cell = first.querySelector<HTMLElement>("[data-table-cell]")?.getBoundingClientRect() ?? row;
     operations.openRowsContextMenuAt({ ...selectedRowsMenu(), byKey: true }, { x: inlineStartX(cell, -8, first), y: row.bottom, top: row.top }, first);
   }
-  // One line of that menu, by its key with the menu shut (rowMenuLineKey): of the row, drawn or, to open it alone, not.
+  // One line of that menu, by its key with the menu shut (rowMenuLineKey): of the first chosen row, drawn or, to open it alone, not.
   function doSelectedMenuLine(line: RowMenuLine) {
-    const first = firstSelectedRow() ?? (line === "new_tab" ? rootRef.current : null);
+    const first = firstSelectedRow() ?? (line === "new_tab" || line === "open" ? rootRef.current : null);
     if (first) doRowMenuLineByKey(line, () => operations.openRowContextMenuFromElement(selectedList[0].id, first));
   }
   // A paste's rows take its values in one step, a locked row keeping its own; its lines past them are new rows in the same step (tablePasteWrite.ts).
@@ -136,8 +141,11 @@ export function useTableSelectionActions({
           nativeBoardQueryBounds),
       row: (id) => now.get(id), shownIds: () => allRows.map(({ id }) => id) }, lines.slice(targetRows.length), pasted.after) : null;
     if (rows) void mutate(`row-paste:${snapshot.dataSource.id}`, async (context) => {
-      const order = rows.order(await operations.pasteRows!(changes, rows.made, context));
-      if (order) updateViewConfig({ rowOrder: order }, `row-order:${snapshot.view.id}`, false);
+      // Placed in the drawing they show in: placed at the server's answer, they stood last to first until then.
+      await operations.pasteRows!(changes, rows.made, context, (ids) => {
+        const order = rows.order(ids);
+        if (order) updateViewConfig({ rowOrder: order }, `row-order:${snapshot.view.id}`, false);
+      });
     });
     else if (changes.length) void mutate(`row-paste:${snapshot.dataSource.id}`, (context) => operations.commitRows(changes, context));
   }

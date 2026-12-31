@@ -19,25 +19,25 @@ import (
 // the one a page above gave it). It names how full access comes to people, not
 // everyone it reaches, by the same sources the access decision reads
 // (page_access_policy.go): a private page's owner; each share at full access
-// on the database's page and on the pages above whose sharing it follows — a
-// person, an address, a group, an app, everyone in the workspace — its own
-// first, then the nearest page's; then its teamspace's roles at full access:
-// the rest of the workspace, its members, its owners. At most
-// databasePropertyAccessHoldersMax are named; More counts the rest.
+// of the database itself, where it is in a page, on its page and on the pages
+// above whose sharing it follows — a person, an address, a group,
+// everyone in the workspace — its own first, then the nearest page's; then
+// its teamspace's roles at full access: the rest of the workspace, its
+// members, its owners. At most databasePropertyAccessHoldersMax are named;
+// More counts the rest.
 
 const (
 	databasePropertyAccessHoldersMax = 20
 
 	propertyAccessHolderPerson           = "person"
 	propertyAccessHolderGroup            = "group"
-	propertyAccessHolderApp              = "app"
 	propertyAccessHolderWorkspace        = "workspace"
 	propertyAccessHolderTeamspaceMembers = "teamspace_members"
 	propertyAccessHolderTeamspaceOwners  = "teamspace_owners"
 )
 
 // DatabasePropertyAccessHolder is one way full access to a database comes:
-// Kind is one of the above. ID is the person's or app's account ("" for an
+// Kind is one of the above. ID is the person's account ("" for an
 // address no account has proved yet) or the group's; Name is
 // theirs, as the share window names them.
 type DatabasePropertyAccessHolder struct {
@@ -73,9 +73,9 @@ func (list *propertyAccessHolderList) add(holder DatabasePropertyAccessHolder) {
 	list.Holders = append(list.Holders, holder)
 }
 
-// loadDatabasePropertyAccessHolders names who has full access to the
-// database page, for someone with full access to it.
-func loadDatabasePropertyAccessHolders(app core.App, actorID, pageID string) (*DatabasePropertyAccessHolders, error) {
+// loadDatabasePropertyAccessHolders names who has full access to the data
+// source's database, on the page, for someone with full access to the page.
+func loadDatabasePropertyAccessHolders(app core.App, actorID, pageID, dataSourceID string) (*DatabasePropertyAccessHolders, error) {
 	authorization, err := authorizePageHolding(app, actorID, pageID, pageAccessRoleFullAccess)
 	if err != nil {
 		return nil, err
@@ -93,7 +93,7 @@ func loadDatabasePropertyAccessHolders(app core.App, actorID, pageID string) (*D
 	if err != nil {
 		return nil, err
 	}
-	if private {
+	if private && holderID != "" {
 		owner, err := loadPublicMutationAccessOwner(ctx, app, holderID)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return nil, err
@@ -102,7 +102,16 @@ func loadDatabasePropertyAccessHolders(app core.App, actorID, pageID string) (*D
 			list.add(DatabasePropertyAccessHolder{Kind: propertyAccessHolderPerson, ID: owner.PrincipalID, Name: owner.Label})
 		}
 	}
-	if err := addPropertyAccessShareHolders(ctx, app, workspaceID, chain, list); err != nil {
+	database, err := sourceDatabaseOnPage(app, dataSourceID, pageID)
+	if err != nil {
+		return nil, err
+	}
+	if database.ContainerID != "" {
+		if err := addPropertyAccessShareHolders(ctx, app, workspaceID, propertyAccessDatabaseShares, []string{database.ContainerID}, list); err != nil {
+			return nil, err
+		}
+	}
+	if err := addPropertyAccessShareHolders(ctx, app, workspaceID, propertyAccessPageShares, chain, list); err != nil {
 		return nil, err
 	}
 	if teamspaceID := page.GetString("teamspace_id"); teamspaceID != "" {
@@ -113,10 +122,18 @@ func loadDatabasePropertyAccessHolders(app core.App, actorID, pageID string) (*D
 	return &list.DatabasePropertyAccessHolders, nil
 }
 
+// propertyAccessPageShares and propertyAccessDatabaseShares are where the
+// shares of a page and of a database in one are kept, by what each is of.
+const (
+	propertyAccessPageShares     = `{{leafen_page_permissions}} [[permission]] JOIN json_each({:chain}) [[step]] ON [[step]].[[value]]=[[permission]].[[page_id]]`
+	propertyAccessDatabaseShares = `{{leafen_database_shares}} [[permission]] JOIN json_each({:chain}) [[step]] ON [[step]].[[value]]=[[permission]].[[container_id]]`
+)
+
 // addPropertyAccessShareHolders adds the shares at full access on the pages
-// of the chain, each principal once where it first comes: the page's own,
-// then the nearest page's above, each page's in the order they were made.
-func addPropertyAccessShareHolders(ctx context.Context, app core.App, workspaceID string, chain []string, list *propertyAccessHolderList) error {
+// of the chain, or on a database, each principal once where it first comes:
+// the page's own, then the nearest page's above, each page's in the order
+// they were made.
+func addPropertyAccessShareHolders(ctx context.Context, app core.App, workspaceID, shares string, chain []string, list *propertyAccessHolderList) error {
 	if len(chain) == 0 {
 		return nil
 	}
@@ -124,20 +141,15 @@ func addPropertyAccessShareHolders(ctx context.Context, app core.App, workspaceI
 	if err != nil {
 		return err
 	}
-	rows := []struct {
-		storedInheritedShare
-		AppName string `db:"app_name"`
-	}{}
+	rows := []storedInheritedShare{}
 	if err := app.DB().NewQuery(`
 		SELECT [[permission]].[[principal_type]],[[permission]].[[principal_id]],
 			` + publicMutationPrincipalColumnsSQL + `,
-			COALESCE((SELECT NULLIF(trim([[app]].[[name]]),'') FROM {{users}} [[app]]
-				WHERE [[permission]].[[principal_type]]='integration' AND [[app]].[[id]]=[[permission]].[[principal_id]]), '') AS [[app_name]],
 			COUNT(*) OVER () AS [[total]]
-		FROM {{leafen_page_permissions}} [[permission]]
-		JOIN json_each({:chain}) [[step]] ON [[step]].[[value]]=[[permission]].[[page_id]]
+		FROM ` + shares + `
 		` + publicMutationPrincipalJoinsSQL + `
 		WHERE [[permission]].[[workspace_id]]={:workspaceId} AND [[permission]].[[role]]='full_access'
+			AND [[permission]].[[principal_type]]!='integration'
 		GROUP BY [[permission]].[[principal_type]],[[permission]].[[principal_id]]
 		ORDER BY MIN([[step]].[[key]]),MIN([[permission]].[[created_at]]),[[permission]].[[principal_id]]
 		LIMIT {:limit}
@@ -152,8 +164,6 @@ func addPropertyAccessShareHolders(ctx context.Context, app core.App, workspaceI
 			holder = DatabasePropertyAccessHolder{Kind: propertyAccessHolderWorkspace}
 		case publicMutationPrincipalGroup:
 			holder = DatabasePropertyAccessHolder{Kind: propertyAccessHolderGroup, ID: row.PrincipalID, Name: row.PrincipalLabel}
-		case publicMutationPrincipalIntegration:
-			holder = DatabasePropertyAccessHolder{Kind: propertyAccessHolderApp, ID: row.PrincipalID, Name: row.AppName}
 		}
 		list.add(holder)
 	}
@@ -169,10 +179,10 @@ func addPropertyAccessShareHolders(ctx context.Context, app core.App, workspaceI
 func addPropertyAccessTeamspaceHolders(app core.App, workspaceID, teamspaceID, pageID string, list *propertyAccessHolderList) error {
 	teamspace := storedTeamspace{}
 	err := app.DB().NewQuery(`
-		SELECT [[id]],[[workspace_id]],[[access]],[[member_page_role]],[[open_page_role]],[[outside_access]],[[archived_at]]
+		SELECT [[id]],[[workspace_id]],[[access]],[[member_page_role]],[[open_page_role]],[[outside_access]],[[archived_at]],[[archived_outside]]
 		FROM {{leafen_teamspaces}} WHERE [[id]]={:id} AND [[workspace_id]]={:workspaceId} AND [[deleted_at]]=0
 	`).Bind(dbx.Params{"id": teamspaceID, "workspaceId": workspaceID}).One(&teamspace)
-	if errors.Is(err, sql.ErrNoRows) || err == nil && teamspace.ArchivedAt != 0 {
+	if errors.Is(err, sql.ErrNoRows) || err == nil && teamspace.shutByArchive() {
 		return nil
 	}
 	if err != nil {

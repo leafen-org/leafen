@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "Nepodarilo sa spustiť tlačidlo",
   "buttonExecutionPropertyClosed": "Toto tlačidlo používa vlastnosť, ktorú nevidíte alebo nemôžete zmeniť, preto sa nespustilo. Požiadajte niekoho s plným prístupom k databáze, aby vám vlastnosť sprístupnil.",
   "buttonExecutionRefused": "Táto vlastnosť tlačidla má akciu, ktorú nie je možné spustiť. Skontrolujte ju cez „Upraviť vlastnosť“.",
+  "buttonExecutionRulesAgain": "Toto tlačidlo sa nespustilo: vlastnosť, ktorú používa jeho filter, zmenila typ. Vyberte filter znova cez „Upraviť vlastnosť“ tohto tlačidla.",
   "buttonExecutionTargetMissing": "Databáza alebo stránka, na ktorú akcia tejto vlastnosti tlačidla odkazuje, sa tu nenachádza. Vyberte ju znova cez „Upraviť vlastnosť“.",
   "calendarWeekdays": {
     "sun": "Ne",
@@ -215,7 +216,6 @@
       "sentDone_other": "Odoslané {{count}}-krát · skončilo"
     },
     "acknowledgedBy": "Potvrdené: {{name}} · {{at}}",
-    "someone": "Niekto",
     "acknowledge": "Potvrdiť",
     "acknowledgeFailed": "Nepodarilo sa potvrdiť. Skúste to znova."
   },
@@ -246,7 +246,6 @@
   "linkPage": "Prepojiť stránku",
   "unlinkPage": "Odpojiť stránku",
   "movePage": "Zmeniť poradie potiahnutím",
-  "buttonUndoFailed": "Nepodarilo sa to vrátiť späť",
   "linkExisting": "Prepojiť existujúcu",
   "addNewPage": "Pridať novú stránku",
   "newRelatedPage": "Vytvoriť novú súvisiacu stránku",

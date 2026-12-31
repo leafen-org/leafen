@@ -11,6 +11,10 @@ import (
 	"unicode"
 )
 
+// normalizeFormSubmissionAnswers are the values an answer's row starts with.
+// One that answers nothing is an answer too, to a form that asks nothing or
+// nothing required: a form that asks for its rows' names took it always, and
+// one that doesn't told whoever left it blank to check what they had typed.
 func normalizeFormSubmissionAnswers(
 	source formSource,
 	answers map[string]any,
@@ -66,9 +70,6 @@ func normalizeFormSubmissionAnswers(
 			return nil, errFormInvalid
 		}
 		values[property.ID] = graphRowValue{Type: property.Type, Value: encoded}
-	}
-	if len(values) == 0 {
-		return nil, formInvalid("answers answers no question")
 	}
 	return values, nil
 }

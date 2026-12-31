@@ -105,7 +105,24 @@ export function stepReaderPageHistory(scope: string, forward: boolean) {
   return Boolean(history && nativeEditorScope(scope) === history && history.step(forward));
 }
 
+/** When what ⌘Z (or ⌘⇧Z) takes next on a page someone reads was done, as Date.now() tells it; none when there is none. */
+export function readerPageHistoryLastAt(scope: string, forward: boolean) {
+  const at = readers.get(scope)?.lastAt(forward);
+  return at === undefined ? undefined : performance.timeOrigin + at;
+}
+
 /** Whether the history of a page someone reads holds a step to take back. */
 export function readerPageHistoryUndoable(scope: string) {
   return readers.get(scope)?.undoable() ?? false;
 }
+
+const pressedToRead = new WeakSet<Event>();
+
+/** Keeps a ⌘Z pressed on words someone only reads from the browser's own undo, which takes back another field's; it stays their page's to take. */
+export function keepReadersUndoPress(event: KeyboardEvent) {
+  event.preventDefault();
+  pressedToRead.add(event);
+}
+
+/** Whether a ⌘Z is one so kept, for the page read. */
+export const readersUndoPress = (event: KeyboardEvent) => pressedToRead.has(event);

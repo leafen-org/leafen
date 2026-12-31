@@ -43,17 +43,24 @@ func deadlineNoticeView(app core.App, principalID string, notice storedDeadlineN
 	acknowledgements := []struct {
 		UserID string `db:"user_id"`
 		Name   string `db:"name"`
+		Email  string `db:"email"`
 		At     int64  `db:"acknowledged_at"`
 	}{}
 	if err := app.DB().NewQuery(`
-		SELECT [[ack]].[[user_id]], COALESCE(NULLIF(trim([[user]].[[name]]), ''), [[user]].[[email]], '') AS [[name]], [[ack]].[[acknowledged_at]]
+		SELECT [[ack]].[[user_id]], COALESCE(` + accountNameSQL("user") + `, '') AS [[name]],
+			COALESCE(` + accountEmailSQL("user") + `, '') AS [[email]], [[ack]].[[acknowledged_at]]
 		FROM {{leafen_deadline_acknowledgements}} [[ack]]
 		LEFT JOIN {{users}} [[user]] ON [[user]].[[id]] = [[ack]].[[user_id]]
 		WHERE [[ack]].[[notice_id]] = {:id} ORDER BY [[ack]].[[acknowledged_at]], [[ack]].[[user_id]]
 	`).Bind(dbx.Params{"id": notice.ID}).All(&acknowledgements); err != nil {
 		return view, err
 	}
+	var failed error
+	emailed := readerEmails(app, true, principalID, notice.WorkspaceID, &failed)
 	for _, acknowledgement := range acknowledgements {
+		if acknowledgement.Name == "" && acknowledgement.Email != "" && emailed(acknowledgement.UserID) {
+			acknowledgement.Name = acknowledgement.Email
+		}
 		view.Acknowledgements = append(view.Acknowledgements, deadlineAcknowledgementWire{
 			UserID: acknowledgement.UserID, Name: acknowledgement.Name, At: acknowledgement.At,
 		})
@@ -61,7 +68,7 @@ func deadlineNoticeView(app core.App, principalID string, notice storedDeadlineN
 			view.AcknowledgedAt = acknowledgement.At
 		}
 	}
-	return view, nil
+	return view, failed
 }
 
 func readDeadlineNotices(event *core.RequestEvent) error {

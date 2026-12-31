@@ -73,6 +73,31 @@ func appAutomationRunAction(app core.App, install storedAppInstall, key, personI
 	return action, err
 }
 
+// refuseInteractiveAutomationAppAction refuses a button's step whose app
+// isn't its presser's to use, or whose action runs from no button: queued all
+// the same, it was dropped unrun and the press said nothing of it.
+func refuseInteractiveAutomationAppAction(app core.App, authorization pageAuthorization, action interactiveAutomationAction) error {
+	tenancy, err := appWorkspaceTenancyOf(app, authorization.Workspace.WorkspaceID)
+	if err != nil {
+		return err
+	}
+	personID := authorization.Workspace.PrincipalID
+	install, _, _, refused := appAutomationAction(app, action.AppInstallID, action.AppAction, personID, tenancy)
+	if refused == nil || storageFailure(refused) {
+		return refused
+	}
+	if install.ID != "" && install.Status == "active" && install.RemovedAt == 0 {
+		if granted, err := appGranted(app, install.ID, tenancy, personID); err != nil {
+			return err
+		} else if !granted {
+			return refuse(&interactiveAutomationLack{Reason: interactiveAutomationPressRefusedApp},
+				"appInstallId names an app you aren't among the people who may use: ask an administrator")
+		}
+	}
+	return refuse(&interactiveAutomationLack{Reason: interactiveAutomationPressRefusedAction},
+		"appAction names no action of an app here that runs from a button: the app is turned off or removed, or the action asks a person first")
+}
+
 // automationAppActionAllowed says the saving person may name the app's
 // action in an automation of this workspace; err is the workspace's
 // organization not read.
@@ -159,13 +184,22 @@ func queueAutomationAppActions(app core.App, candidate databaseAutomationEvaluat
 		}
 		body, _ := json.Marshal(map[string]any{"input": action.AppInput, "via": map[string]string{
 			"kind": via, "automation": definition, "database": candidate.DatabaseID, "page": candidate.RowID}})
+		// One for an app turned off here is kept as let go of, not to run once
+		// the app is on again.
+		status, finished := "waiting", int64(0)
+		if on, err := appOnIn(app, action.AppInstallID, tenancy); err != nil {
+			return err
+		} else if !on {
+			status, finished = appTurnedOff, now.UnixMilli()
+		}
 		if _, err := app.DB().NewQuery(`INSERT OR IGNORE INTO {{leafen_app_hook_events}}
-			([[id]], [[install_id]], [[hook]], [[delivery]], [[content_type]], [[body]], [[status]], [[received_at]], [[kind]], [[topic]], [[person_id]])
-			SELECT {:id}, [[id]], {:key}, {:delivery}, 'application/json', {:body}, 'waiting', {:now}, {:kind}, {:tenancy}, {:person}
+			([[id]], [[install_id]], [[hook]], [[delivery]], [[content_type]], [[body]], [[status]], [[finished_at]], [[received_at]], [[kind]],
+				[[topic]], [[person_id]])
+			SELECT {:id}, [[id]], {:key}, {:delivery}, 'application/json', {:body}, {:status}, {:finished}, {:now}, {:kind}, {:tenancy}, {:person}
 			FROM {{leafen_app_installs}} WHERE [[id]] = {:install} AND [[removed_at]] = 0`).Bind(dbx.Params{
 			"id": security.RandomString(20), "install": action.AppInstallID, "key": action.AppAction,
 			"delivery": automationStableID("haa", outcomeID, action.ID), "body": body, "now": now.UnixMilli(),
-			"kind": appQueueAutomation, "tenancy": tenancy, "person": candidate.ActorID,
+			"kind": appQueueAutomation, "status": status, "finished": finished, "tenancy": tenancy, "person": candidate.ActorID,
 		}).Execute(); err != nil {
 			return err
 		}

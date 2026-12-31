@@ -64,7 +64,9 @@ func leaveOwnPrivatePage(event *core.RequestEvent, actorID, pageID string) error
 			return err
 		}
 		now := time.Now().UTC()
-		if err := writePagePrivateOwnerRole(txApp, current, pageAccessRoleNone, now); err != nil {
+		if err := auditPageSharing(txApp, current, now, func() error {
+			return writePagePrivateOwnerRole(txApp, current, pageAccessRoleNone, now)
+		}); err != nil {
 			return err
 		}
 		next := stored

@@ -83,7 +83,8 @@ func readAccountHistoryRoute(event *core.RequestEvent) error {
 	notFound := func() error {
 		return apiError(event, http.StatusNotFound, errorCodeOrganizationAuditNotFound, "No history to show.")
 	}
-	if _, err := authorizeOrganization(event.App, viewer.Id, organizationID, permissionOrganizationActive); err != nil {
+	membership, err := authorizeOrganization(event.App, viewer.Id, organizationID, permissionOrganizationActive)
+	if err != nil {
 		return refusalUnlessStorage(err, notFound)
 	}
 	if member, err := accountOfOrganization(event.App, organizationID, userID); err != nil {
@@ -126,7 +127,16 @@ func readAccountHistoryRoute(event *core.RequestEvent) error {
 	}
 	// Reads gathered in the last second show too (read_log_buffer.go).
 	flushReadLog(event.App)
-	reader := accountHistoryReader{app: event.App, organizationID: organizationID, userID: userID, viewerID: viewer.Id, scope: scope,
+	// Someone without a name goes by their address to whom the organization's people are listed with theirs.
+	emailShown := audit
+	if !audit && membership.Role != organizationRoleGuest {
+		_, narrow, err := organizationPeopleOfRestricted(event.App, viewer.Id, organizationID, membership.Role)
+		if err != nil {
+			return organizationAuditError(event, err, "account-history-people")
+		}
+		emailShown = !narrow
+	}
+	reader := accountHistoryReader{app: event.App, organizationID: organizationID, userID: userID, viewerID: viewer.Id, scope: scope, emailShown: emailShown,
 		full: map[string]bool{}, readable: map[string]bool{}, titles: map[string]*string{}}
 	items, next, err := reader.page(cursor, limit)
 	if err != nil {
@@ -138,7 +148,7 @@ func readAccountHistoryRoute(event *core.RequestEvent) error {
 			return organizationAuditError(event, err, "account-history-view")
 		}
 	}
-	return event.JSON(http.StatusOK, accountHistoryResponse{UserID: userID, Name: userDisplayName(event.App, userID),
+	return event.JSON(http.StatusOK, accountHistoryResponse{UserID: userID, Name: userDisplayName(event.App, userID, emailShown || viewer.Id == userID),
 		Scope: scope, Items: items, NextCursor: next})
 }
 
@@ -166,6 +176,8 @@ type accountHistoryReader struct {
 	organizationID, userID, viewerID, scope string
 	full, readable                          map[string]bool
 	titles                                  map[string]*string
+	// emailShown: the viewer is shown the addresses of the organization's people.
+	emailShown bool
 }
 
 // page is the history after a cursor, as many items as the viewer may see up
@@ -298,30 +310,106 @@ func (reader accountHistoryReader) audits(position accountHistoryCursor, toMe bo
 	params := dbx.Params{"organization": reader.organizationID, "user": reader.userID, "limit": accountHistoryFetch}
 	rows := []storedOrganizationAuditEvent{}
 	if err := queryAll(reader.app.DB().NewQuery(`SELECT [[id]], [[organization_id]], [[workspace_id]], [[actor_id]], [[action]], [[subject_type]],
-		[[subject_id]], [[metadata_json]], [[created]], `+organizationAuditGonePeopleSQL+` FROM {{leafen_organization_audit_events}}
+		[[subject_id]], [[metadata_json]], [[created]], `+organizationAuditTargetNameSQL+` AS [[target_name]], `+organizationAuditGonePeopleSQL+` FROM {{leafen_organization_audit_events}}
 		WHERE [[organization_id]] = {:organization} AND `+who+` AND `+accountHistoryAfter(position, kind, "[[created]]", "[[id]]", params)+`
 		ORDER BY [[created]] DESC, [[id]] DESC LIMIT {:limit}`).Bind(params), &rows); err != nil {
 		return nil, err
 	}
-	items := make([]accountHistoryItem, 0, len(rows))
+	items, lines := make([]accountHistoryItem, 0, len(rows)), make([]organizationAuditLine, 0, len(rows))
 	for _, row := range rows {
 		metadata := map[string]any{}
 		_ = json.Unmarshal([]byte(row.MetadataJSON), &metadata)
-		forgetGoneOrganizationAuditPeople(metadata, row.PersonGone, row.MemberGone)
+		nameOrganizationAuditPeople(metadata, row)
+		lines = append(lines, organizationAuditLine{Action: row.Action, TargetType: row.TargetType, TargetID: row.TargetID,
+			WorkspaceID: row.WorkspaceID, Metadata: metadata})
 		item := accountHistoryItem{ID: kind + ":" + row.ID, Kind: kind, Action: row.Action, At: row.OccurredAt, WorkspaceID: row.WorkspaceID,
 			TargetType: row.TargetType, TargetID: row.TargetID, Metadata: metadata}
 		if toMe {
-			item.ActorID, item.ActorName = row.ActorID, userDisplayName(reader.app, row.ActorID)
+			item.ActorID, item.ActorName = row.ActorID, userDisplayName(reader.app, row.ActorID, reader.emailShown || row.ActorID == reader.viewerID)
+			// Who asked for one, one isn't told.
+			if reader.scope == "self" {
+				delete(metadata, organizationAuditAskedByKey)
+				delete(metadata, organizationAuditAskedByNameKey)
+			}
 		}
 		switch row.TargetType {
 		case "page", "row", "database_row":
 			item.PageID = row.TargetID
+		case "scope":
+			// A read log's page, whose lines a member who isn't told of the log stays untold of.
+			if page, ok := strings.CutPrefix(row.TargetID, "page:"); ok && reader.scope != "scoped" {
+				item.PageID = page
+			}
 		default:
 			item.PageID, _ = metadata["pageId"].(string)
 		}
+		if item.PageID == "" && (accountHistoryNamesTarget(row.TargetType) || reader.scope == "all" && accountHistoryNamesPlace(row.TargetType)) &&
+			row.TargetName.Valid && !row.PersonGone {
+			item.TargetName = &row.TargetName.String
+		}
 		items = append(items, item)
 	}
+	if err := readOrganizationAuditLines(reader.app, lines); err != nil {
+		return nil, err
+	}
+	for _, item := range items {
+		reader.leaveUnnamed(item)
+	}
 	return items, nil
+}
+
+// leaveUnnamed takes from a line what the history names on its own, or not
+// at all: a read log's page is named, or not, as any page's line is (seen),
+// and one's own history, which outlives being where it was done, names no
+// workspace, teamspace or database, nor the page a setting took.
+func (reader accountHistoryReader) leaveUnnamed(item accountHistoryItem) {
+	if item.TargetType == "scope" && (reader.scope == "self" || reader.title(item.PageID) != nil) {
+		delete(item.Metadata, "name")
+	}
+	if reader.scope != "self" {
+		return
+	}
+	delete(item.Metadata, "workspace")
+	if item.TargetType == "database_property" {
+		delete(item.Metadata, "name")
+		delete(item.Metadata, "database")
+	}
+	changes, _ := item.Metadata["changes"].([]any)
+	for _, change := range changes {
+		if change, ok := change.(map[string]any); ok && accountHistoryPlaceSettings[change["setting"]] {
+			delete(change, "from")
+			delete(change, "to")
+		}
+	}
+}
+
+// accountHistoryPlaceSettings are the settings whose value is what a place or
+// a page is called: one's own history says only that they changed it.
+var accountHistoryPlaceSettings = map[any]bool{"name": true, "domain": true, "landingPage": true}
+
+// accountHistoryNamesTarget says whether a line's target is a person or an
+// invitation, whom the history names as the audit log does: a member's
+// removal said only that someone was removed. A workspace or a teamspace is
+// left unnamed, as one's own history outlives being in it.
+func accountHistoryNamesTarget(targetType string) bool {
+	switch targetType {
+	case "user", "workspace_member", "workspace_owner", "organization_owner", "organization_settings",
+		"organization_membership", "workspace_invitation", "workspace_name_invitation":
+		return true
+	}
+	return false
+}
+
+// accountHistoryNamesPlace says whether a line's target is a place or a
+// group whoever reads the organization's audit log is told by name there, as
+// they are in a person's history: a role changed said neither where nor in
+// what (2026-12-28).
+func accountHistoryNamesPlace(targetType string) bool {
+	switch targetType {
+	case "workspace", "teamspace", "permission_group", "permission_group_member", "organization":
+		return true
+	}
+	return false
 }
 
 // signIns are the account's sign-in attempts.
@@ -369,6 +457,12 @@ func (reader accountHistoryReader) seen(item accountHistoryItem) (accountHistory
 				delete(item.Metadata, "name")
 				delete(item.Metadata, "previousName")
 			}
+		}
+		// The name it had as the line was kept, with the names of the pages it
+		// mentions in it, is a page gone's alone: this one says its own now, as
+		// its reader reads it.
+		if item.TargetName != nil {
+			delete(item.Metadata, "title")
 		}
 	}
 	if reader.scope != "scoped" {

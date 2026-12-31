@@ -59,7 +59,7 @@ func (api *API) listPolicies(response http.ResponseWriter, request *http.Request
 		units, err = api.directory.Units(ctx)
 	}
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	// Every unit after those above it.
@@ -106,7 +106,7 @@ func (api *API) setPolicy(response http.ResponseWriter, request *http.Request) {
 		group := strings.TrimPrefix(wanted.PolicyQuery.Group, "groups/")
 		groups, err := api.groups(ctx)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		if !isGroup(groups, group) {
@@ -120,7 +120,7 @@ func (api *API) setPolicy(response http.ResponseWriter, request *http.Request) {
 		}
 		units, err := api.directory.Units(ctx)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		writeJSON(response, http.StatusOK, groupPolicy(units.Top().ID, group, settingType, value, 0))
@@ -169,7 +169,7 @@ func (api *API) putPriorities(response http.ResponseWriter, request *http.Reques
 	}
 	groups, err := api.groups(request.Context())
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	settingType := strings.TrimPrefix(wanted.Type, "settings/")
@@ -199,7 +199,7 @@ func (api *API) getEffective(response http.ResponseWriter, request *http.Request
 	for _, settingType := range types {
 		value, source, err := api.directory.SettingSource(ctx, person.UserID, settingType)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		row := effectiveSettingWire{Type: "settings/" + settingType, Value: value}
@@ -217,7 +217,7 @@ func (api *API) getEffective(response http.ResponseWriter, request *http.Request
 func (api *API) getDomains(response http.ResponseWriter, request *http.Request) {
 	domains, err := api.directory.Domains(request.Context())
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeJSON(response, http.StatusOK, allowlistedDomainsWire{Domains: append([]string{}, domains...)})
@@ -246,7 +246,7 @@ func customResource(custom directory.CustomDirectory) customDirectoryWire {
 func (api *API) listCustom(response http.ResponseWriter, request *http.Request) {
 	all, err := api.directory.CustomDirectories(request.Context())
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	listed := []customDirectoryWire{}
@@ -264,7 +264,7 @@ func (api *API) putCustom(response http.ResponseWriter, request *http.Request) {
 	}
 	groups, err := api.groups(request.Context())
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	for _, id := range wanted.GroupIDs {

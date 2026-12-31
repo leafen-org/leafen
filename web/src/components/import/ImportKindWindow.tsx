@@ -1,7 +1,7 @@
 import { fileNameInLine, shownFileName } from "../../../../shared-web/src/fileNames";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { CloudUploadIcon, FileText, X } from "@/icons/leafen";
+import { CloudUploadIcon, FileText, RoundCloseIcon, X } from "@/icons/leafen";
 import { useFileDrop } from "@/lib/fileDropTarget";
 import { FILE_IMPORT_SOURCE_MAX_BYTES } from "@/lib/fileImportSources";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
@@ -10,6 +10,7 @@ import type { Session } from "../../types";
 import { useProductPages } from "../product/productPagesContext";
 import { CsvLocationPicker, type CsvImportPlace } from "./CsvImportPlacePicker";
 import { ImportPlaceButton } from "./ImportPlaceButton";
+import { LinkedNotesWay } from "./LinkedNotesWay";
 import { useImportTeamspaces } from "./useImportTeamspaces";
 import styles from "./ImportKindWindow.module.css";
 import { untitledPageDisplayTitle } from "../../lib/pageTitle";
@@ -29,13 +30,17 @@ export type ImportFileKind = { key: "pdf" | "text" | "html" | "word" | "zip"; ic
  * becomes its row. The chosen files take the dashed place's
  * ("선택된 파일"); files chosen in "콘텐츠 가져오기" open the window with them
  */
-export function ImportKindWindow({ kind, initialFiles, session, workspaceId, initialPlace, onContinue, onClose }: {
+export function ImportKindWindow({ kind, initialFiles, session, workspaceId, initialPlace, onContinue, onFolder, onTool, onClose }: {
   kind: ImportFileKind;
   initialFiles?: File[];
   session: Session;
   workspaceId: string;
   initialPlace?: { pageId: string; title: string } | null;
   onContinue(files: File[], place: CsvImportPlace): void;
+  /** Takes a folder dropped here, which comes in as its ZIP whatever the window's kind. */
+  onFolder(folder: FileSystemDirectoryEntry): void;
+  /** Moves a ZIP of linked notes with the tool ("<app id>:<key>") that keeps their links instead. */
+  onTool?(tool: string, file: File): void;
   onClose(): void;
 }) {
   const pageNames = usePageNames();
@@ -72,7 +77,11 @@ export function ImportKindWindow({ kind, initialFiles, session, workspaceId, ini
     else if (next.some((file) => file.size > FILE_IMPORT_SOURCE_MAX_BYTES)) setError(t("importDialog:kindWindow.tooLarge", { size: mebibytes }));
     else { setError(""); setFiles(next); }
   };
-  const dropRef = useFileDrop(add, { onOver: setOver });
+  const dropRef = useFileDrop((list, folders) => {
+    if (!folders.length) add(list);
+    else if (folders.length === 1 && list.length <= 1) onFolder(folders[0]!);
+    else setError(t("importDialog:browse.oneFileAtATime"));
+  }, { onOver: setOver });
   const placePage = place.kind === "page" ? pages.find((candidate) => candidate.id === place.pageId) : undefined;
   // A page the list doesn't hold is a row's, a page; the list names the rest by its kind.
   const placeLabel = placePage ? pageNames.title(placePage) : place.kind === "page" && initialPlace
@@ -84,7 +93,7 @@ export function ImportKindWindow({ kind, initialFiles, session, workspaceId, ini
       <section ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId}
         data-import-kind-window={kind.key}>
         <button type="button" className={styles.close} aria-label={t("importDialog:close")} onClick={onClose}>
-          <X size="small" aria-hidden="true" />
+          <RoundCloseIcon size="small" aria-hidden="true" />
         </button>
         <div className={styles.mark} aria-hidden="true">{kind.icon}</div>
         <h2 id={titleId}>{kind.key === "text" ? t("importDialog:kindWindow.titleText") : t("importDialog:kindWindow.title", { name })}</h2>
@@ -121,6 +130,7 @@ export function ImportKindWindow({ kind, initialFiles, session, workspaceId, ini
           </div>
         )}
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
+        {files.length && onTool ? <LinkedNotesWay files={files} session={session} onTool={onTool} /> : null}
         <div className={styles.label}>{t("importDialog:csvWindow.location")}</div>
         <ImportPlaceButton data-import-kind-place label={placeLabel} isPrivate={place.kind === "private" && !needsPlace} isDatabase={place.kind === "database"}
           emoji={placePage?.iconType === "emoji" ? placePage.icon : null} teamspace={place.kind === "teamspace" ? place : undefined}

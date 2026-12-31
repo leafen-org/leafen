@@ -210,24 +210,13 @@ func rotateMCPOAuthAccessToken(
 			invalid = true
 			return nil
 		}
-		workspaceIDs, err := loadMCPConnectionWorkspaces(txApp, connection.ID)
+		workspaceIDs, err := renewedConnectionWorkspaceIDs(txApp, connection.ID, connection.OwnerID)
 		if err != nil {
 			return err
 		}
 		if len(workspaceIDs) == 0 && !agentReachesWithoutWorkspace(txApp, oauthAgentConnection(connection.OAuthClientID, connection.OAuthResource), connection.OwnerID) {
 			invalid = true
-			now := time.Now().UnixMilli()
-			_, err := txApp.DB().NewQuery(`
-				UPDATE {{leafen_mcp_connections}}
-				SET [[revoked_at]] = {:now}, [[retire_after]] = {:retireAfter}
-				WHERE [[id]] = {:id} AND [[revoked_at]] = 0
-			`).Bind(dbx.Params{
-				"now": now, "retireAfter": now + int64(mcpCredentialRetentionMilliseconds),
-				"id": connection.ID,
-			}).Execute()
-			if err == nil {
-				notifyMCPCredentialRegistryAfterCommit(txApp)
-			}
+			_, err := endConnections(txApp, `[[id]] = {:id}`, dbx.Params{"id": connection.ID}, connectionsEnding{At: time.Now().UnixMilli()})
 			return err
 		}
 		if err := authorizeAgentWorkspaces(txApp, connection.OwnerID, workspaceIDs); err != nil {
@@ -235,18 +224,7 @@ func rotateMCPOAuthAccessToken(
 				return err
 			}
 			invalid = true
-			now := time.Now().UnixMilli()
-			_, err := txApp.DB().NewQuery(`
-				UPDATE {{leafen_mcp_connections}}
-				SET [[revoked_at]] = {:now}, [[retire_after]] = {:retireAfter}
-				WHERE [[id]] = {:id} AND [[revoked_at]] = 0
-			`).Bind(dbx.Params{
-				"now": now, "retireAfter": now + int64(mcpCredentialRetentionMilliseconds),
-				"id": connection.ID,
-			}).Execute()
-			if err == nil {
-				notifyMCPCredentialRegistryAfterCommit(txApp)
-			}
+			_, err := endConnections(txApp, `[[id]] = {:id}`, dbx.Params{"id": connection.ID}, connectionsEnding{At: time.Now().UnixMilli()})
 			return err
 		}
 		// Its organizations' key policy holds the refresh token it sent, made
@@ -318,28 +296,9 @@ func revokeMCPOAuthToken(event *core.RequestEvent) error {
 	tokenHash := mcpTokenHash(strings.TrimSpace(event.Request.Form.Get("token")))
 	clientID := strings.TrimSpace(event.Request.Form.Get("client_id"))
 	if clientID != "" {
-		now := time.Now().UnixMilli()
-		_, err := event.App.DB().NewQuery(`
-			UPDATE {{leafen_mcp_connections}}
-			SET [[revoked_at]] = CASE WHEN [[revoked_at]] = 0 THEN {:now} ELSE [[revoked_at]] END,
-				[[retire_after]] = CASE WHEN [[revoked_at]] = 0 THEN {:retireAfter} ELSE [[retire_after]] END
-			WHERE [[oauth_client_id]] = {:clientId}
-				AND ([[token_hash]] = {:tokenHash} OR [[refresh_token_hash]] = {:tokenHash})
-		`).Bind(dbx.Params{
-			"now": now, "retireAfter": now + int64(mcpCredentialRetentionMilliseconds),
-			"clientId": clientID, "tokenHash": tokenHash,
-		}).Execute()
-		if err != nil {
-			return oauthServerError(event, "revocation failed", err)
-		}
-		// What the revoked connection made ends with it.
-		revoked := []string{}
-		if err := event.App.DB().NewQuery(`SELECT [[id]] FROM {{leafen_mcp_connections}}
-			WHERE [[oauth_client_id]] = {:clientId} AND ([[token_hash]] = {:tokenHash} OR [[refresh_token_hash]] = {:tokenHash})`).
-			Bind(dbx.Params{"clientId": clientID, "tokenHash": tokenHash}).Column(&revoked); err != nil {
-			return oauthServerError(event, "revocation failed", err)
-		}
-		if err := revokeConnectionChildren(event.App, revoked, now); err != nil {
+		// What the connection let in ends with it.
+		if _, err := endConnections(event.App, `[[oauth_client_id]] = {:clientId} AND ([[token_hash]] = {:tokenHash} OR [[refresh_token_hash]] = {:tokenHash})`,
+			dbx.Params{"clientId": clientID, "tokenHash": tokenHash}, connectionsEnding{At: time.Now().UnixMilli()}); err != nil {
 			return oauthServerError(event, "revocation failed", err)
 		}
 		notifyMCPCredentialRegistryAfterCommit(event.App)

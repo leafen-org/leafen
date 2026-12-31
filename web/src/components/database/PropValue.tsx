@@ -5,7 +5,7 @@ import { AppPropertyCell } from "@/components/apps/AppPropertyCell";
 import { Fragment, useContext, useEffect, useMemo, useRef } from "react";
 import { useCellDiscussed } from "./cellCommentsContext";
 import { useTranslation } from "react-i18next";
-import { pageHref } from "@/lib/navigation";
+import { usePageLinkHref, usePagesOpen } from "@/lib/publicPageLinks";
 import { collectPropertyValueSchemaDatabaseIds, type PropertyValueSchemaReadOwner } from "@/lib/propertyValueReadModel";
 import type { DbProperty, Page } from "@/lib/types";
 import { cardShowsPageIcon } from "./CardTitleIcon";
@@ -28,7 +28,7 @@ import { NumberValueDisplay } from "./NumberValueDisplay";
 import { PersonValues } from "./PersonBadge";
 import { useRelatedPageOpener } from "./relatedPageOpen";
 import { normalizePersonIds } from "./people";
-import { rolledUpPageIds, rollupHopDatabaseIds, rollupMayShowCheckboxes, relatedStillNamed, rollupOptionValues, unreadableRelationIds, unseenRelationPlace, valueAsIds } from "./rollup";
+import { rolledUpPageIds, rollupHopDatabaseIds, rollupMayShowCheckboxes, relatedStillNamed, rollupOptionValues, rollupPeople, unreadableRelationIds, unseenRelationPlace, valueAsIds } from "./rollup";
 import { rollupClosed } from "@/lib/closedDatabase";
 import { rollupShownText } from "./rollupDateDisplay";
 import { rollupShownFunction } from "./rollupPolicy";
@@ -39,7 +39,6 @@ import type { TitleIconMode } from "./propertyCellTypes";
 import {
   placePropertySummary,
   runtimeOwnedPropertySummary,
-  verificationPropertySummary,
 } from "./structuredPropertyValues";
 import { uniqueIdAwaitedAttributes, uniqueIdText } from "./uniqueIdText";
 import { mergeStyleModules } from "@/lib/styleModules";
@@ -51,6 +50,7 @@ import { valueAsRead } from "./valueAsRead";
 import { shortUrlParts, useUrlDisplay } from "./urlDisplay";
 import { untitledPageDisplayTitle } from "../../lib/pageTitle";
 import { useCellReadOnly } from "./cellReadOnly";
+import { VerificationValue } from "./VerificationValue";
 import { ReadonlyRelationChip, UnseenRelationChip, type RelationChipWays } from "./ReadonlyRelationChip";
 import { formulaRelatedReady, formulaRelatedSources } from "./formulaRelatedSources";
 import { computedWaits } from "./computedReach";
@@ -58,6 +58,7 @@ import { ComputedWaitMark } from "./ComputedWaitMark";
 import { useDatabasesComing } from "@/lib/databasesComing";
 import { RollupPageLinks } from "./RollupPageLinks";
 import { useRelationChipsDrawn } from "./relationChipsDrawn";
+import { usePeopleNamesRead } from "./viewPeopleNames";
 import { ownWords } from "@/lib/textDirection";
 import { databaseButtonLabel } from "@/lib/databaseButtonConfig";
 import { ReadOwnWay } from "@/components/ReadOwnWay";
@@ -106,7 +107,6 @@ function LeafenPropValue({
   interactive = true,
   linksOpen = interactive,
   onOpenPage,
-  pageHrefForRelation,
   presentation = "default",
   titleIcon = "own",
   checkboxName = false,
@@ -118,8 +118,8 @@ function LeafenPropValue({
   /** Whether a URL, email or phone value opens as a link, as on a board's or gallery's card where nothing else does. */
   linksOpen?: boolean;
   onOpenPage?: (pageId: string) => void;
-  pageHrefForRelation?: (pageId: string) => string;
-  presentation?: "default" | "rowDetail" | "card"; // A card's line lies the frame's way, its words their own (ownWords "cell").
+  /** A card's line lies the frame's way, its words their own (ownWords "cell"); a table's cell only shown is as its property's own cell. */
+  presentation?: "default" | "rowDetail" | "card" | "cell";
   titleIcon?: TitleIconMode;
   /** A card whose values stack names its checkbox beside it, gallery and calendar cards. */
   checkboxName?: boolean;
@@ -127,7 +127,9 @@ function LeafenPropValue({
   const { t } = useTranslation(["propValue", "common", "tableView", "topBar"]);
   const coming = useDatabasesComing();
   const urlDisplay = useUrlDisplay(prop);
-  const openRelated = useRelatedPageOpener();
+  const openRelated = useRelatedPageOpener(), hrefOf = usePageLinkHref(), pagesOpen = usePagesOpen();
+  // A formula or a rollup naming people is worked out again as their names come.
+  usePeopleNamesRead(prop);
   const shownOnly = useCellReadOnly();
   // What a related page's chip does, as this value is now drawn (ReadonlyRelationChip).
   const relationWays = useRef<RelationChipWays>(null!);
@@ -191,7 +193,7 @@ function LeafenPropValue({
       <span className={`${styles.cardField} ${styles.titleValue}`}>
         {showsIcon && (
           <span className={styles.titleValueIcon} aria-hidden="true" data-title-icon={titleIcon}>
-            <PageIconGlyph page={pageIconSource(row)} size={16} emojiBox={18} fallback={titleIcon === "page" ? "file" : "none"} />
+            <PageIconGlyph page={pageIconSource(row)} size={18} fallback={titleIcon === "page" ? "file" : "none"} />
           </span>
         )}
         {row.title ? <span className={styles.titleValueText} data-search-text {...ownWords()}>{titleSpans
@@ -261,20 +263,20 @@ function LeafenPropValue({
       line(pageId, event) {
         event.stopPropagation();
         event.preventDefault();
-        if (event.metaKey || event.ctrlKey) window.open(pageHref(pageId), "_blank", "noopener");
+        if (event.metaKey || event.ctrlKey) window.open(hrefOf(pageId), "_blank", "noopener");
         else openRelated(pageId);
       },
     };
     // Where the value only shows, its pages are links; editable, its press is its picker's (cellReadOnly.ts).
-    const link = Boolean(onOpenPage && (interactive || shownOnly));
+    const link = Boolean(pagesOpen && onOpenPage && (interactive || shownOnly));
     // On a row's page a page is a line pressed as one, for those who only read it too (relatedPageOpen.ts).
-    const pressedLine = presentation === "rowDetail" && !link;
+    const pressedLine = pagesOpen && presentation === "rowDetail" && !link;
     const chips = pages.length + (unseenAt === null ? 0 : 1);
     return (
       <>
         <span className={styles.relationChips} data-readonly="true">
           {pages.map((page, index) => index >= drawnChips ? null : <Fragment key={page.id}>{index === unseenAt ? <UnseenRelationChip /> : null}
-            <ReadonlyRelationChip page={page} href={pageHrefForRelation?.(page.id) ?? pageHref(page.id)}
+            <ReadonlyRelationChip page={page} href={hrefOf(page.id)}
               line={pressedLine} link={link} ways={relationWays} /></Fragment>)}
           {unseenAt === pages.length ? <UnseenRelationChip /> : null}
           {/* The pages after the first, as a compact card counts them (DatabaseCardValues.module.css). */}
@@ -301,8 +303,8 @@ function LeafenPropValue({
   }
   if (prop.type === "files") {
     const files = normalizeFileAttachments(v);
-    // Its chips, or a page layout card's tiles in its style (ReadonlyFilesValue).
-    return files.length === 0 ? null : <ReadonlyFilesValue files={files} place={{ pageId: row.id, propertyId: prop.id, workspaceId: row.workspaceId }} />;
+    // Its chips, a page layout card's tiles in its style or a pinned line's squares (ReadonlyFilesValue).
+    return files.length === 0 ? null : <ReadonlyFilesValue files={files} name={prop.name} place={{ pageId: row.id, propertyId: prop.id, workspaceId: row.workspaceId }} />;
   }
   if (prop.type === "rollup") {
     if (prop.config?.rollupRelationPropertyId && !relationProp) {
@@ -314,7 +316,7 @@ function LeafenPropValue({
     }
     const relatedIds = relationProp ? valueAsIds(row.properties?.[relationProp.id], context.bounds.rollup) : [];
     // Nothing through a database closed to the reader, whose properties never come, nor on a row relating no page while they are awaited.
-    if (rollupClosed(prop, context.propsByDatabaseId, sourceProps) || relationProp && !targetProps.length && !relatedIds.length) return null;
+    if (rollupClosed(prop, context.propsByDatabaseId, sourceProps, row) || relationProp && !targetProps.length && !relatedIds.length) return null;
     if (unreadableRelationIds(relatedIds, pagesById, context.hydratedRelationTargetIds).length > 0) return <span className={styles.cardField} data-rollup-no-access>{t("propValue:noAccess")}</span>;
     if (computedWaits(row, prop, context.propsByDatabaseId, coming, context.bounds.rollup)) return <span className={styles.cardField}><ComputedWaitMark /></span>;
     const target = targetProps.find((property) => property.id === prop.config?.rollupTargetPropertyId);
@@ -328,13 +330,16 @@ function LeafenPropValue({
       .flatMap((id) => pagesById[id] ? [pagesById[id]] : []);
     if (rolledIds?.length && rolledPages.length === rolledIds.length) return (
       <RollupPageLinks pages={rolledPages} readonly asText={!linksOpen && !onOpenPage && !rowDetail}
-        onOpenPage={onOpenPage} hrefOf={pageHrefForRelation} />
+        onOpenPage={onOpenPage} />
     );
     const chips = rollupOptionValues(row, prop, relationProp, target, pagesById, context.bounds.rollup);
     if (chips) return <>{chips.map(({ key, option, status }) => (
       <span key={key} className={styles.chip} style={chipStyle(option.color)} {...ownWords()} data-status-chip={status ? "" : undefined} data-rollup-option>
         <span className={styles.chipText}>{option.name}</span></span>
     ))}</>;
+    // People shown as they are are drawn as a person property's.
+    const people = rollupPeople(row, prop, relationProp, target, pagesById, context.bounds.rollup);
+    if (people) return <PersonValues ids={people} currentUserId={context.userId} />;
     // Checkboxes shown as they are are their boxes.
     const checks = rollupMayShowCheckboxes(targetProps, prop) ? evaluateRollupCheckboxes({
       row, prop, sourceProps, targetProps, pagesById, propsByDb, bounds: context.bounds,
@@ -391,7 +396,7 @@ function LeafenPropValue({
     const formulaPages = (display.pages ?? []).flatMap((id) => pagesById[id] ? [pagesById[id]] : []);
     if (display.pages?.length && formulaPages.length === display.pages.length) return (
       <RollupPageLinks pages={formulaPages} readonly asText={!linksOpen && !onOpenPage && !rowDetail}
-        onOpenPage={onOpenPage} hrefOf={pageHrefForRelation} />
+        onOpenPage={onOpenPage} />
     );
     if (!display.text) return null;
     return (
@@ -438,7 +443,7 @@ function LeafenPropValue({
     // it opens the link, not the card. A URL that holds no link reads as plain
     // text (propertyLinks.ts).
     return (
-      <span className={`${styles.cardField} ${styles.cardLinkField}`} title={shown !== text ? text : undefined} {...ownWords(presentation === "card" ? "ltrCell" : "ltr")}>
+      <span className={`${field} ${styles.cardLinkField}`} title={shown !== text ? text : undefined} {...ownWords(presentation === "card" ? "ltrCell" : "ltr")}>
         {linksOpen && link?.href ? (
           <a
             className={styles.cardLink}
@@ -487,17 +492,7 @@ function LeafenPropValue({
     ) : null;
   }
 
-  if (prop.type === "verification") {
-    const text = verificationPropertySummary(v, {
-      verified: t("tableView:verified"),
-      expired: t("topBar:expired"),
-      verifiedUntil: (date) => t("tableView:verifiedUntil", { date }),
-      expiredAgo: (ago) => t("tableView:verificationExpiredAgo", { ago }),
-    });
-    return text ? (
-      <span className={styles.cardField} data-structured-property="verification">{text}</span>
-    ) : null;
-  }
+  if (prop.type === "verification") return <VerificationValue value={v} marked={rowDetail || presentation === "cell"} />;
 
   if (prop.type === "location" || prop.type === "last_visited_time") {
     const text = runtimeOwnedPropertySummary(prop.type, v);

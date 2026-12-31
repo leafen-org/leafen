@@ -56,12 +56,18 @@ var (
 		netip.MustParseAddr("fd00:c1::a9fe:a9fe"), netip.MustParseAddr("fd00:42::42"), netip.MustParseAddr("100.100.100.200"), netip.MustParseAddr("168.63.129.16")}
 	// siteLocal is IPv6's private range from before unique local addresses.
 	siteLocal = netip.MustParsePrefix("fec0::/10")
-	// setAside are ranges no place on the internet has: "this network" and
-	// what is kept for a use not made yet. 198.18.0.0/15, for measuring
-	// networks, isn't among them: a proxy app on the server's own computer
-	// hands its addresses out for every name it carries, so the internet
-	// itself is there.
-	setAside = []netip.Prefix{netip.MustParsePrefix("0.0.0.0/8"), netip.MustParsePrefix("240.0.0.0/4")}
+	// setAside are ranges no place on the internet has, as IANA's registries of
+	// special addresses list them: "this network", what networks keep for how they
+	// work between themselves — a cloud's metadata address (192.0.0.192) among it —,
+	// the way into IPv6 that was given up, what is thrown away, how routes are
+	// written, and what is kept for a use not made yet. Left out of it:
+	// 198.18.0.0/15, for measuring networks, as a proxy app on the server's own
+	// computer hands its addresses out for every name it carries, so the internet
+	// itself is there; those written in examples (192.0.2.0/24, 198.51.100.0/24,
+	// 203.0.113.0/24, 2001:db8::/32, 3fff::/20), where there is nothing to reach;
+	// and IPv4's few that the internet does carry (AS 112's, AMT's).
+	setAside = []netip.Prefix{netip.MustParsePrefix("0.0.0.0/8"), netip.MustParsePrefix("192.0.0.0/24"), netip.MustParsePrefix("192.88.99.0/24"),
+		netip.MustParsePrefix("240.0.0.0/4"), netip.MustParsePrefix("100::/63"), netip.MustParsePrefix("2001::/23"), netip.MustParsePrefix("5f00::/16")}
 	// translated are IPv6 ranges a translator or a tunnel leads on from to an
 	// address of its own finding, which the one written doesn't say.
 	translated = []netip.Prefix{netip.MustParsePrefix("64:ff9b:1::/48"), netip.MustParsePrefix("2001::/32")}
@@ -108,10 +114,10 @@ func placeOf(address netip.Addr) place {
 		return placeMetadata
 	case address.IsLinkLocalUnicast():
 		return placeLinkLocal
-	case within(setAside):
-		return placeSetAside
 	case within(translated):
 		return placeTranslated
+	case within(setAside):
+		return placeSetAside
 	case address.IsPrivate() || siteLocal.Contains(address):
 		return placePrivate
 	case sharedAddressPrefix.Contains(address):

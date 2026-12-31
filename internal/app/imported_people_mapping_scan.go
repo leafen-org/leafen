@@ -127,10 +127,11 @@ func scanImportedPeople(app core.App, principalID, workspaceID, rawCursor string
 			if err := nameImportedPeople(txApp, workspaceID, result.People); err != nil {
 				return err
 			}
-			if err := placeNamelessImportedPeople(txApp, principalID, result.People); err != nil {
+			if err := suggestImportedPeopleMembers(txApp, authorization, result.People); err != nil {
 				return err
 			}
-			if err := suggestImportedPeopleMembers(txApp, authorization, result.People); err != nil {
+			showImportedPeopleEmails(authorization, result.People)
+			if err := placeNamelessImportedPeople(txApp, principalID, result.People); err != nil {
 				return err
 			}
 		}
@@ -370,9 +371,18 @@ func orderedImportedPeopleSources(found map[string]importedPeopleSource, pageID 
 	return result
 }
 
+// scanImportedPeopleMembers lists the members to map to as the members list
+// does for its reader: a restricted member's are the people they share a
+// place with, and no address but their own (peopleEmailShown).
 func scanImportedPeopleMembers(app core.App, authorization workspaceAuthorization, cursor *importedPeopleScanCursor, result *notionImportedPeopleScanResult) error {
+	params := dbx.Params{"workspaceId": authorization.WorkspaceID, "readerId": authorization.PrincipalID,
+		"afterId": cursor.MemberID, "limit": notionImportedPeopleMembers + 1}
+	seen, err := restrictedPeopleFilter(app, params, authorization.Restricted)
+	if err != nil {
+		return err
+	}
 	rows := []importedPeopleMemberRow{}
-	err := app.DB().NewQuery(`
+	err = app.DB().NewQuery(`
 		SELECT [[user]].[[id]] AS [[user_id]], [[user]].[[name]], [[user]].[[email]],
 			CASE WHEN [[user]].[[id]]=[[workspace]].[[workspace_owner]]
 				OR ` + workspaceOwnerMemberSQL("[[workspace]].[[id]]", "[[user]].[[id]]") + ` THEN 'owner' ELSE 'member' END AS [[role]]
@@ -383,8 +393,8 @@ func scanImportedPeopleMembers(app core.App, authorization workspaceAuthorizatio
 		WHERE [[user]].[[id]]>{:afterId} AND ([[user]].[[id]]=[[workspace]].[[workspace_owner]] OR EXISTS (
 			SELECT 1 FROM {{leafen_workspace_memberships}} [[member]]
 			WHERE [[member]].[[workspace_id]]=[[workspace]].[[id]] AND [[member]].[[user_id]]=[[user]].[[id]] AND [[member]].[[role]]='member'
-		)) ORDER BY [[user]].[[id]] LIMIT {:limit}
-	`).Bind(dbx.Params{"workspaceId": authorization.WorkspaceID, "afterId": cursor.MemberID, "limit": notionImportedPeopleMembers + 1}).All(&rows)
+		))` + seen + ` ORDER BY [[user]].[[id]] LIMIT {:limit}
+	`).Bind(params).All(&rows)
 	if err != nil {
 		return err
 	}
@@ -395,7 +405,8 @@ func scanImportedPeopleMembers(app core.App, authorization workspaceAuthorizatio
 	for _, row := range rows {
 		result.Members = append(result.Members,
 			notionImportedPeopleMember{UserID: row.UserID, DisplayName: importedPeopleOptionalString(row.Name),
-				Email: importedPeopleOptionalString(strings.ToLower(row.Email)), Role: row.Role})
+				Email: importedPeopleOptionalString(peopleEmailShown(authorization.Restricted, authorization.PrincipalID, row.UserID, strings.ToLower(row.Email))),
+				Role:  row.Role})
 	}
 	if result.HasMore {
 		cursor.MemberID = rows[len(rows)-1].UserID
@@ -423,6 +434,11 @@ func suggestImportedPeopleMembers(app core.App, authorization workspaceAuthoriza
 	if err != nil {
 		return err
 	}
+	params := dbx.Params{"workspaceId": authorization.WorkspaceID, "readerId": authorization.PrincipalID, "emails": string(encoded)}
+	seen, err := restrictedPeopleFilter(app, params, authorization.Restricted)
+	if err != nil {
+		return err
+	}
 	rows := []importedPeopleMemberRow{}
 	if err := app.DB().NewQuery(`SELECT [[user]].[[id]] AS [[user_id]], [[user]].[[name]], lower([[user]].[[email]]) AS [[email]]
 		FROM {{users}} [[user]] JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]]={:workspaceId}
@@ -430,8 +446,7 @@ func suggestImportedPeopleMembers(app core.App, authorization workspaceAuthoriza
 			AND [[organization_member]].[[user]]=[[user]].[[id]] AND [[organization_member]].[[status]]='active'
 		WHERE lower([[user]].[[email]]) IN (SELECT [[value]] FROM json_each({:emails})) AND ([[user]].[[id]]=[[workspace]].[[workspace_owner]] OR EXISTS (
 			SELECT 1 FROM {{leafen_workspace_memberships}} [[member]] WHERE [[member]].[[workspace_id]]=[[workspace]].[[id]]
-			AND [[member]].[[user_id]]=[[user]].[[id]] AND [[member]].[[role]]='member'))`).
-		Bind(dbx.Params{"workspaceId": authorization.WorkspaceID, "emails": string(encoded)}).All(&rows); err != nil {
+			AND [[member]].[[user_id]]=[[user]].[[id]] AND [[member]].[[role]]='member'))` + seen).Bind(params).All(&rows); err != nil {
 		return err
 	}
 	byEmail := map[string]importedPeopleMemberRow{}

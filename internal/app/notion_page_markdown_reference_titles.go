@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -106,9 +107,9 @@ func notionMarkdownPreparedTitle(
 // prepareNotionMarkdownSourceTitles names the mentions of the titles tags
 // give databases in input — those its sources take — as prepare names the
 // mentions of the blocks' text, each as a text update of its own while it
-// prepares.
+// prepares, those its writer can't open by the words the source keeps.
 func prepareNotionMarkdownSourceTitles(
-	input graphMutationInput, prepare func(graphMutationInput) (graphMutationInput, error),
+	app core.App, input graphMutationInput, prepare func(graphMutationInput) (graphMutationInput, error),
 ) (graphMutationInput, error) {
 	titled := []int{}
 	texts := len(input.TextUpdates)
@@ -130,6 +131,9 @@ func prepareNotionMarkdownSourceTitles(
 	}
 	for at, index := range titled {
 		source := *prepared.Operations[index].DataSource
+		if err := keepStoredMentionWords(app, prepared.TextUpdates[texts+at].Spans, storedSourceNameSpansSQL, dbx.Params{"id": source.ID}); err != nil {
+			return graphMutationInput{}, err
+		}
 		source.Title, source.TitleSpans, _ = notionMarkdownPreparedTitle(source.Title, prepared.TextUpdates[texts+at].Spans, false,
 			func(spans []graphTextSpan) ([]graphTextSpan, error) { return spans, nil })
 		prepared.Operations[index].DataSource = &source
@@ -151,6 +155,7 @@ func (request pageMarkdownReplacement) preparedRenames(app core.App, renames []n
 		if err != nil {
 			return err
 		}
+		var kept dbx.Params
 		prepare := func(spans []graphTextSpan) ([]graphTextSpan, error) {
 			if request.PrepareInput == nil {
 				return spans, nil
@@ -159,10 +164,21 @@ func (request pageMarkdownReplacement) preparedRenames(app core.App, renames []n
 			if err != nil {
 				return nil, err
 			}
-			return input.TextUpdates[0].Spans, nil
+			return input.TextUpdates[0].Spans, keepStoredMentionWords(txApp, input.TextUpdates[0].Spans, storedTagNameSpansSQL, kept)
 		}
 		for index := range prepared {
 			rename := &prepared[index]
+			kept = dbx.Params{"id": rename.PageID, "source": rename.SourceID, "block": rename.DatabaseBlockID}
+			if rename.DatabaseBlockID == "" && rename.SourceID == "" {
+				// A full-page database with a name of its own keeps its mentions on its block.
+				block, found, err := loadDatabasePageBlock(txApp, current.Workspace.OwnerID, rename.PageID)
+				if err != nil {
+					return err
+				}
+				if found {
+					kept["block"] = block.ID
+				}
+			}
 			if rename.Title, rename.Spans, err = notionMarkdownPreparedTitle(
 				rename.Title, rename.Spans, rename.Trimmed, prepare,
 			); err != nil {

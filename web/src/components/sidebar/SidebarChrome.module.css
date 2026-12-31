@@ -40,6 +40,8 @@
 .sidebar[data-resizing="true"] {
   transition: none;
 }
+/* A finger drags it sideways, and scrolls up and down from it as from
+   anything (followPress). */
 .resizeHandle {
   position: absolute;
   top: 0;
@@ -48,6 +50,7 @@
   z-index: 5;
   width: 6px;
   cursor: col-resize;
+  touch-action: pan-y pinch-zoom;
 }
 .resizeHandle::after {
   content: "";

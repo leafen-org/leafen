@@ -203,6 +203,10 @@
   "heldFormTitle": "Ta obrazec trenutno ne more sprejemati odgovorov.",
   "heldFormBody": "Samodejno se odpre, ko se konča sprememba, ki poteka v njegovi zbirki podatkov.",
   "heldNotSent": "Vašega odgovora zdaj ni bilo mogoče poslati. Vse, kar ste napisali, je še tukaj, zato ga oddajte znova čez trenutek.",
+  "movedFormTitle": "Ta obrazec je bil preseljen na drug strežnik.",
+  "movedFormBody": "Zdaj sprejema odgovore na naslovu {{host}}.",
+  "movedFormAsk": "Za novi naslov vprašajte osebo, ki je obrazec ustvarila.",
+  "movedFormOpen": "Odpri na novem strežniku",
   "closedFormTitle": "Obrazec ni več odprt ali pa je bil izbrisan.",
   "closedFormBody": "Če se vam to zdi napačno, vprašajte lastnika obrazca.",
   "invalidAnswer": {

@@ -7,15 +7,16 @@ import {
   captureErrorFactoryCaller,
   logProductError,
 } from "./lib/safeErrorLog";
-import { dataEpochFor, reportServerRestored, serverWasRestored } from "./lib/dataEpoch";
+import { dataEpochFor, learnedDataEpoch, reportServerRestored, serverGoesOn, serverWasRestored } from "./lib/dataEpoch";
 import { pageLeaving } from "./lib/pageLeaving";
 import { sayAsPageStands } from "./lib/leavingRequests";
 import { askServer, noteServerAnswered, noteServerAway } from "./lib/serverAnswers";
 import { ADDRESS_NOT_LEAFEN_CODE, answerIsNotLeafen, answerRefusesTheWay, noteAddressNotLeafen, pageInPlaceOfAnswer, statusOfAnothersAnswer } from "./lib/addressNotLeafen";
 import { noteAnswerAfterUncertainWrite, noteUncertainWrite } from "./lib/uncertainWrites";
 import { isReadRequest } from "./lib/readRequests";
+import { readsWhatIsKeptHere } from "./lib/readsKeptHere";
 import { refusesChanges } from "./lib/changesElsewhere";
-import { isSignInRequest } from "./lib/signInRequests";
+import { isSignInRequest, namesCopiesHistory } from "./lib/signInRequests";
 import { reportSignInAnswer } from "./lib/signedOutResponse";
 import { noteServerMovedTo, serverChosenForPage, serverPath } from "./lib/serverOrigin";
 import { askWhetherServerMoved, forwardedTo, signInMayGoTo } from "./lib/serverMoveCheck";
@@ -145,6 +146,12 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
   const fetchResponse = options.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => globalThis.fetch(input, init));
   const log = options.log ?? logProductError;
   const batchReads = options.batchReads ?? options.fetch === undefined;
+  // An import from another Leafen asks that server through this too
+  // (lib/liveLeafenArchiveTransferService.ts). What it answers, or doesn't, is no word of the server
+  // this page is on, and its data has a history of its own: naming this one's had it refuse
+  // every change it was asked for, told here as this server restored from a backup (2026-12-30).
+  const ours = options.apiRoot === undefined || serverPath(options.apiRoot) === serverPath(API_ROOT);
+  const noteAway = (sends = false) => { if (ours) noteServerAway(sends); };
 
   function throwLeafenApiError(
     code: string,
@@ -161,6 +168,7 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
       targetId?: unknown;
       fields?: unknown;
       keeping?: unknown;
+      movedTo?: unknown;
     },
   ): never {
     const reference = errorOptions.reference === undefined
@@ -178,6 +186,7 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
     if (typeof errorOptions.causeKey === "string") error.causeKey = errorOptions.causeKey;
     if (typeof errorOptions.targetId === "string") error.targetId = errorOptions.targetId;
     if (typeof errorOptions.keeping === "object" && errorOptions.keeping !== null) error.keeping = errorOptions.keeping as AccountDeletionKeeping;
+    if (typeof errorOptions.movedTo === "string") error.movedTo = errorOptions.movedTo;
     if (Array.isArray(errorOptions.fields)) {
       error.fields = errorOptions.fields.flatMap((field: { name?: unknown } | null) => typeof field?.name === "string" ? [field.name] : []);
     }
@@ -199,9 +208,9 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
   // and what that meets says whether the address still reaches it
   // (serverAnswers.ts askServer).
   function throwAnothersAnswer(status: number, sends = false): never {
-    noteServerAway(sends);
-    if (sends) void askServer();
-    else noteAddressNotLeafen();
+    noteAway(sends);
+    if (ours && sends) void askServer();
+    else if (ours) noteAddressNotLeafen();
     return throwLeafenApiError(ADDRESS_NOT_LEAFEN_CODE, statusOfAnothersAnswer(status),
       `Something other than Leafen answered at this address (${status}).`, { stage: "response" });
   }
@@ -212,7 +221,7 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
   function throwResponseError(body: ErrorEnvelope | null, status: number, retryAfter?: number, text?: string): never {
     if (text !== undefined && answerIsNotLeafen(status, text)) return throwAnothersAnswer(status);
     const code = typeof body?.error?.code === "string" ? body.error.code : REMOTE_ERROR_CODE;
-    noteAdministrationRefused(code);
+    if (ours) noteAdministrationRefused(code);
     const read = answerRefusesTheWay(status, code !== REMOTE_ERROR_CODE) ? statusOfAnothersAnswer(status) : status;
     return throwLeafenApiError(code, read, `Leafen request failed (${status}).`, {
       causeCode: code,
@@ -223,8 +232,18 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
       targetId: body?.error?.target?.id,
       fields: body?.error?.fields,
       keeping: body?.error?.keeping,
+      movedTo: body?.error?.movedTo,
       ...(retryAfter !== undefined ? { retryAfter } : {}),
     });
+  }
+
+  // A read of what this device keeps copies of, from a server whose data is in
+  // another history than they are (lib/readsKeptHere.ts): not taken, it fails as
+  // one the server didn't answer, and the screen shows its copy.
+  function throwCopiesStand(): never {
+    const error = new LeafenTransportError(createReference(), new Error("The server's data is in another history than this device's copies."));
+    captureErrorFactoryCaller(error, throwCopiesStand);
+    throw error;
   }
 
   type SharedReadAsks = { shareWhileOut?: boolean; answerServesMs?: number; askedAt?: (at: number) => void; asksOnly?: boolean };
@@ -295,19 +314,24 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
     if (isSignInRequest(path) && inAppWindow()) headers.set("x-leafen-app-window", "1");
     // Writes name the history the account's copies here are from; a restored
     // server refuses them (lib/dataEpoch.ts). One about who is signed in where
-    // says nothing of the copies and names none (lib/signInRequests.ts).
+    // says nothing of the copies and names none, nor does one that looks after the server (lib/signInRequests.ts).
     const userId = session?.user?.id ?? "";
-    const epoch = userId && !isSignInRequest(path) ? dataEpochFor(userId) : null;
+    const method = (init.method ?? "GET").toUpperCase();
+    const namesEpoch = ours && Boolean(userId) && namesCopiesHistory(path);
+    // A tab that hasn't learned it learns it before its first write.
+    let epoch = !namesEpoch ? null : dataEpochFor(userId) ?? (isReadRequest(method, path) ? null : await learnedDataEpoch(userId));
     if (epoch && !headers.has("x-leafen-data-epoch")) headers.set("x-leafen-data-epoch", epoch);
     // Once the server is known to be restored for the account, a write naming
     // that epoch is refused here as the server would refuse it, without going out
     // (2026-10-29: a tab left on "나중에" asked the server every ten seconds,
     // each refusal a line of the server's log); taking the server's anew names the new
     // epoch. A read goes, a POST's too, as the server answers it whatever the epoch
-    // (lib/readRequests.ts): an invite opens, the page left to copy from shows its images.
-    const method = (init.method ?? "GET").toUpperCase();
-    if (epoch && serverWasRestored(userId) && !isReadRequest(method, path)) {
-      throwResponseError({ error: { code: workspaceMembershipErrorCodes.dataEpochChanged } }, 409);
+    // (lib/readRequests.ts): an invite opens, the page left to copy from shows its images —
+    // but one of what this device keeps copies of, which stand until then (lib/readsKeptHere.ts).
+    const reads = isReadRequest(method, path);
+    if (epoch && serverWasRestored(userId)) {
+      if (!reads) throwResponseError({ error: { code: workspaceMembershipErrorCodes.dataEpochChanged } }, 409);
+      if (readsWhatIsKeptHere(path)) throwCopiesStand();
     }
 
     // A write made as the page goes asks to outlive it, as the browser has room (lib/leavingRequests.ts).
@@ -343,13 +367,13 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
         // given up on or failed: it is told as not known, and the screen
         // reads again once the server answers. A read, a POST's too, is not.
         const uncertain = !isReadRequest(method, path);
-        if (uncertain) noteUncertainWrite();
+        if (ours && uncertain) noteUncertainWrite();
         if (init.signal?.aborted) {
           if (uncertain && cause && typeof cause === "object") Object.assign(cause, { writeUncertain: true });
           throw cause;
         }
-        noteServerAway(method !== "GET" && method !== "HEAD");
-        if (serverChosenForPage()) askWhetherServerMoved();
+        noteAway(method !== "GET" && method !== "HEAD");
+        if (ours && serverChosenForPage()) askWhetherServerMoved();
         const reference = createReference();
         const error = new LeafenTransportError(reference, cause);
         if (uncertain) Object.assign(error, { writeUncertain: true });
@@ -362,7 +386,7 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
         deadline?.clear();
       }
       // The server's clock, which its deadlines are on (lib/serverClock.ts).
-      noteServerClock(response.headers.get("date"), sentAt, Date.now());
+      if (ours) noteServerClock(response.headers.get("date"), sentAt, Date.now());
       // The server's address changed under this page: the old one forwards a
       // request to the same place at the new one, and a browser leaves its
       // sign-in behind on the way, which would read as signed out (2026-11-05:
@@ -370,7 +394,7 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
       // It goes again where the server now answers, and the page moves there
       // when that takes nothing. Only such a forward takes the sign-in along,
       // and never down to a plain address: the page's move hands it over then.
-      const moved = response.redirected && !followedForward ? forwardedTo(asked, response.url) : null;
+      const moved = ours && response.redirected && !followedForward ? forwardedTo(asked, response.url) : null;
       if (moved) {
         reloadWhenAtRest({ shown: true, why: "server-moved" });
         // An app window is pointed at its server by its profile: starting
@@ -397,6 +421,15 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
       // Refused with a token from before its renewal, it goes again with the one held by now.
       const renewed = await renewedSince(response.status, session, requestToken);
       if (renewed) { signRequest(headers, renewed); requestToken = renewed.token; continue; }
+      // A standby that took over goes on from the history these copies are from: what it may lack goes again, and then
+      // this does, but for an answer that stands as it is (lib/dataEpoch.ts serverGoesOn).
+      const goesOn = epoch ? response.headers.get("x-leafen-data-goes-on") : null, goesOnAs = response.headers.get("x-leafen-data-epoch");
+      if (goesOn !== null && goesOnAs && goesOnAs !== epoch) {
+        await serverGoesOn(userId, goesOnAs, Number(goesOn) || 0);
+        epoch = goesOnAs;
+        headers.set("x-leafen-data-epoch", epoch);
+        if (!reads || readsWhatIsKeptHere(path)) continue;
+      }
       const wait = await refusalWait(response, attempt, started);
       if (wait === null && response.status === 429 && method === "GET" && attempt < LIMITED_READ_RETRIES && !await admissionRefusal(response)) {
         const seconds = Math.min(5, Number(response.headers.get("retry-after")) || 2);
@@ -406,6 +439,12 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
       if (wait === null) break;
       await waitUnlessAborted(wait, init.signal);
     }
+    // The server tells a read naming another history than its data is in which one that is.
+    const history = response.headers.get("x-leafen-data-epoch");
+    if (history && epoch && epoch === dataEpochFor(userId) && history !== epoch) {
+      reportServerRestored(userId, history);
+      if (reads && readsWhatIsKeptHere(path)) throwCopiesStand();
+    }
     // A 502, 503 or 504 is told once its body says whose it is (statusSaysServerAway),
     // as is a failed answer not in JSON, which may be another's than Leafen's (answerIsNotLeafen),
     // one that may refuse the way there (answerRefusesTheWay), and a web page in place of an answer.
@@ -413,6 +452,7 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
     const toldByBody = status === 502 || status === 503 || status === 504 || answerRefusesTheWay(status, false)
       || (!response.ok && !/json/iu.test(response.headers.get("content-type") ?? "")) || pageInPlaceOfAnswer(response);
     const noteAnswer = (serverCode: string) => {
+      if (!ours) return;
       if (status === 429 || statusSaysServerAway(status, serverCode)) noteServerAway();
       else {
         noteServerAnswered();
@@ -434,7 +474,7 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
     // edits, read again just after a phone's code sign-in, read null).
     const text = await response.text().catch((cause: unknown) => {
       if (init.signal?.aborted) throw cause;
-      if (toldByBody) noteServerAway();
+      if (toldByBody) noteAway();
       const reference = createReference();
       const error = new LeafenTransportError(reference, cause);
       captureErrorFactoryCaller(error, request);
@@ -447,8 +487,8 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
       const body = responseBodyJSON(text) as ErrorEnvelope | null, code = typeof body?.error?.code === "string" ? body.error.code : "";
       if (answerIsNotLeafen(status, text)) throwAnothersAnswer(status, sends);
       if (answerRefusesTheWay(status, code !== "")) {
-        noteServerAway(sends);
-        void askServer();
+        noteAway(sends);
+        if (ours) void askServer();
       } else if (toldByBody) noteAnswer(code);
       // A refusal of the history the account let go meanwhile (its question answered, the page opening afresh) is past; it tells of that account alone.
       const pastHistory = !epoch || epoch !== dataEpochFor(userId);

@@ -11,6 +11,7 @@
   "codeTitle": "Bu tiklash kodini saqlang",
   "codeLoading": "Tiklash kodi yaratilmoqda…",
   "codeKept": "Bu kodni shu serverdan boshqa joyda saqladim",
+  "codeRemade": "Bu orada tiklash kodi boshqa joyda o‘zgartirildi, shuning uchun yangisi yaratildi. Avval ko‘rgan kodingizni tashlab yuboring, hozir ko‘rsatilganini saqlang.",
   "show": "Ko‘rsatish",
   "showNote": "Bu faqat sizga, shu bir marta ko‘rsatiladi. Agentingiz uni hech qachon ko‘rmaydi.",
   "ended": "Bu so‘rov tugagan. Agentingizdan uni qayta tayyorlashni so‘rang.",

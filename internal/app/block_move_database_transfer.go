@@ -141,6 +141,17 @@ func transferBlockMoveDatabaseItems(
 			return err
 		}
 	}
+	switch lane {
+	case blockMoveDatabaseLaneSource, blockMoveDatabaseLaneView, blockMoveDatabaseLaneProperty,
+		blockMoveDatabaseLaneTemplate, blockMoveDatabaseLaneAutomationDefinition:
+		moved := make([]string, len(items))
+		for index := range items {
+			moved[index] = items[index].EntityID
+		}
+		if err := moveHeldThingsPage(app, fromPageID, toPageID, moved...); err != nil {
+			return err
+		}
+	}
 	if lane == blockMoveDatabaseLaneSource {
 		if err := blockMoveCarriesDeliveries(app, fromPageID, toPageID, items); err != nil {
 			return err

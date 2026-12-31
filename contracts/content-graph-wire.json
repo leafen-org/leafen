@@ -78,6 +78,11 @@
       "value": 200000
     },
     {
+      "goName": "maxGraphTextPieces",
+      "tsName": "textPieces",
+      "value": 10000
+    },
+    {
       "goName": "maxGraphTableWidth",
       "tsName": "tableWidth",
       "value": 349525
@@ -213,6 +218,11 @@
       "goName": "errorCodeGraphDashboardLayoutKept",
       "tsName": "dashboardLayoutKept",
       "value": "LEAFEN_GRAPH_DASHBOARD_LAYOUT_KEPT"
+    },
+    {
+      "goName": "errorCodeGraphSlackStepUnusable",
+      "tsName": "slackStepUnusable",
+      "value": "LEAFEN_GRAPH_SLACK_STEP_UNUSABLE"
     }
   ],
   "enums": [
@@ -768,6 +778,31 @@
         "code"
       ]
     }
+  ],
+  "contentForms": [
+    { "form": "spans", "types": [], "keys": ["caption", "rich"] },
+    { "form": "text", "types": [], "keys": ["color"] },
+    { "form": "text", "types": ["image", "video", "audio", "bookmark", "embed"], "keys": ["url", "source", "name", "metadataUrl"] },
+    { "form": "switch", "types": ["image", "video", "audio", "bookmark", "embed"], "keys": ["captionVisible"] },
+    { "form": "number", "types": ["image", "video", "embed"], "keys": ["width", "height", "sizedWidth", "blockWidth"] },
+    { "form": "switch", "types": ["image", "video", "embed"], "keys": ["fullWidth", "withinOwnSize", "naturalSize"] },
+    { "form": "text", "types": ["image", "video", "embed"], "keys": ["align"] },
+    { "form": "number", "types": ["image"], "keys": ["pixelWidth", "pixelHeight"] },
+    { "form": "text", "types": ["image"], "keys": ["altText", "imageLink"] },
+    { "form": "number", "types": ["video"], "keys": ["videoWidth", "videoHeight"] },
+    { "form": "text", "types": ["bookmark"], "keys": ["title", "description", "iconUrl", "imageUrl", "provider"] },
+    { "form": "text", "types": ["embed"], "keys": ["service", "mapUrl"] },
+    { "form": "text", "types": ["code"], "keys": ["language"] },
+    { "form": "switch", "types": ["code"], "keys": ["wrap"] },
+    { "form": "text", "types": ["equation"], "keys": ["expression"] },
+    { "form": "text", "types": ["callout", "button"], "keys": ["icon", "iconType", "customEmojiId"] },
+    { "form": "text", "types": ["button"], "keys": ["label", "clickEffect"] },
+    { "form": "object", "types": ["button"], "keys": ["buttonActionDocument"] },
+    { "form": "switch", "types": ["to_do"], "keys": ["checked"] },
+    { "form": "switch", "types": ["toggle", "toggle_heading_1", "toggle_heading_2", "toggle_heading_3", "toggle_heading_4"], "keys": ["collapsed"] },
+    { "form": "text", "types": ["synced_block"], "keys": ["syncedBlockId", "syncedPageId"] },
+    { "form": "text", "types": ["link_to_page", "child_page"], "keys": ["childPageId", "databaseContainerId"] },
+    { "form": "number", "types": ["column"], "keys": ["width"] }
   ],
   "valueAliases": [
     {
@@ -1601,6 +1636,60 @@
           "goType": "[]string",
           "tsType": "string[]",
           "optional": true
+        },
+        {
+          "goName": "PageToCome",
+          "jsonName": "pageToCome",
+          "goType": "*graphPageToCome",
+          "tsType": "GraphPageToCome",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "goName": "graphPageToCome",
+      "tsName": "GraphPageToCome",
+      "fields": [
+        {
+          "goName": "BatchID",
+          "jsonName": "batchId",
+          "goType": "string",
+          "tsType": "string"
+        },
+        {
+          "goName": "Moves",
+          "jsonName": "moves",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
+        },
+        {
+          "goName": "KeepsName",
+          "jsonName": "keepsName",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
+        },
+        {
+          "goName": "WithoutContent",
+          "jsonName": "withoutContent",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
+        },
+        {
+          "goName": "BesideRequestIDs",
+          "jsonName": "besideRequestIds",
+          "goType": "[]string",
+          "tsType": "string[]",
+          "optional": true
+        },
+        {
+          "goName": "NamedIn",
+          "jsonName": "namedIn",
+          "goType": "[]string",
+          "tsType": "string[]",
+          "optional": true
         }
       ]
     },
@@ -1722,6 +1811,13 @@
         {
           "goName": "EditableContentOnly",
           "jsonName": "editableContentOnly",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
+        },
+        {
+          "goName": "MakesPages",
+          "jsonName": "makesPages",
           "goType": "bool",
           "tsType": "boolean",
           "optional": true
@@ -1896,6 +1992,13 @@
           "optional": true
         },
         {
+          "goName": "WikiDatabase",
+          "jsonName": "wikiDatabase",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
+        },
+        {
           "goName": "SprintFutureOptionID",
           "jsonName": "sprintFutureOptionId",
           "goType": "string",
@@ -1912,6 +2015,13 @@
         {
           "goName": "SourceInTrash",
           "jsonName": "sourceInTrash",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
+        },
+        {
+          "goName": "OpenRowsAlone",
+          "jsonName": "openRowsAlone",
           "goType": "bool",
           "tsType": "boolean",
           "optional": true
@@ -1949,6 +2059,13 @@
           "jsonName": "fixedPropertyIds",
           "goType": "[]string",
           "tsType": "string[]",
+          "optional": true
+        },
+        {
+          "goName": "TimelineDependency",
+          "jsonName": "timelineDependency",
+          "goType": "*graphTimelineDependency",
+          "tsType": "GraphTimelineDependency",
           "optional": true
         },
         {
@@ -2118,6 +2235,13 @@
           "jsonName": "config",
           "goType": "json.RawMessage",
           "tsType": "Record<string, unknown>"
+        },
+        {
+          "goName": "JoinsWords",
+          "jsonName": "joinsWords",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
         }
       ]
     },
@@ -2165,7 +2289,7 @@
           "goName": "Access",
           "jsonName": "access",
           "goType": "*graphPropertyAccess",
-          "tsType": "{ restricted: boolean; level: \"edit\" | \"edit_values\" | \"view\" | \"view_property\" | \"none\"; editsProperty: boolean; variesByPerson?: boolean }",
+          "tsType": "{ restricted: boolean; level: \"edit\" | \"edit_values\" | \"view\" | \"view_property\" | \"none\"; editsProperty: boolean; variesByPerson?: boolean; leavesEmpty?: boolean }",
           "optional": true
         },
         {
@@ -2180,6 +2304,20 @@
           "jsonName": "verificationPair",
           "goType": "string",
           "tsType": "string",
+          "optional": true
+        },
+        {
+          "goName": "GivesAccess",
+          "jsonName": "givesAccess",
+          "goType": "string",
+          "tsType": "\"view\" | \"comment\" | \"edit\"",
+          "optional": true
+        },
+        {
+          "goName": "GivesAccessWaits",
+          "jsonName": "givesAccessWaits",
+          "goType": "bool",
+          "tsType": "boolean",
           "optional": true
         },
         {
@@ -2402,6 +2540,13 @@
         {
           "goName": "ReadOnlyValues",
           "jsonName": "readOnlyValues",
+          "goType": "[]string",
+          "tsType": "string[]",
+          "optional": true
+        },
+        {
+          "goName": "EmptyValues",
+          "jsonName": "emptyValues",
           "goType": "[]string",
           "tsType": "string[]",
           "optional": true

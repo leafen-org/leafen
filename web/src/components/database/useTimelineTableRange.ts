@@ -138,7 +138,7 @@ export function useTimelineTableRange({ rowsRef, part, items, propertyIds, cells
     onFill: () => {},
     onFillCells: cells?.fill && (({ rows, left, right }, way) => cells.fill!(rowIds(rows), propertyIds.slice(left, right + 1), way)),
   });
-  useRowsOrCells({ gridRef: rowsRef, chosenRows, letCellsGo: range.clear });
+  useRowsOrCells({ gridRef: rowsRef, chosenRows, letCellsGo: range.clear, letRowsGo: () => chooseLines([]), chooseCells: range.ofLines });
   const { cells: covered } = range;
   useLayoutEffect(() => {
     const grid = rowsRef.current;

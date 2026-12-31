@@ -1,4 +1,4 @@
 # Which commit of the messenger, the drive and the office this Leafen is built with (scripts/apps.sh).
-leafen-messenger 82eb77005e21217f0ab1a1d366552ce7cff9a425
-leafen-drive 981b1528519358c34723d057b5662ef2bc861a98
-leafen-office d34ae802e3cf08b382b1524aa85c27069d86dc63
+leafen-messenger 4f3a6db801fd9305e692d80efc5de01e349746af
+leafen-drive f26aec233c39a19a64c5d433f0a883fbbba4431a
+leafen-office 83ae7ce4a74629f08ddeee68fca483fa87345a8c

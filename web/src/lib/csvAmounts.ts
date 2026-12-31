@@ -24,6 +24,12 @@ export function readCSVAmount(value: string): { sign: string; number: number } |
   return Number.isFinite(number) ? { sign: match[1]!, number } : null;
 }
 
+/** An amount so written without its sign ("SGD-320.00" "-320.00"); null for any other cell. */
+export function csvAmountNumberText(value: string): string | null {
+  const match = AMOUNT.exec(value);
+  return match && AMOUNT_SIGNS.has(match[1]!) ? `${match[2]}${match[3]}` : null;
+}
+
 /** Whether filled cells are all amounts in one currency. */
 export function csvAmountsColumn(values: readonly string[]) {
   const signs = new Set<string>();

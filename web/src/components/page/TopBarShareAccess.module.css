@@ -30,7 +30,7 @@
 
 /* The chips and the field, wrapping 2px apart; the role keeps the top right.
    */
-.inviteEntries { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 2px 4px; min-width: 0; min-height: 24px; }
+.inviteEntries { position: relative; display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 2px 4px; min-width: 0; min-height: 24px; }
 .inviteBox[data-has-chips="true"] { padding-inline-start: 4px; }
 
 .inviteBox:focus-within:not([data-quiet="true"]) {
@@ -90,6 +90,28 @@
   font-size: 14px;
   outline: none;
 }
+
+/* What the empty field asks for, longer than the field in some languages. A
+   browser ends a field's own hint in "…" only until the field has the keys,
+   and this one opens with them, its hint cut through a letter: with the keys
+   in it the field shows these words over it in the hint's place. */
+.inviteHint {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 0;
+  display: none;
+  overflow: hidden;
+  color: var(--text-default);
+  font-size: 14px;
+  line-height: 24px;
+  opacity: 0.375;
+  pointer-events: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inviteField:focus::placeholder { opacity: 0; }
+.inviteField:focus:placeholder-shown + .inviteHint { display: block; }
 
 .inviteRole {
   margin-inline-start: auto;
@@ -214,22 +236,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border-radius: 6px;
   background: var(--teamspace-letter-bg);
   color: var(--text-secondary);
   font-size: 15px;
-}
-
-/* "일반 사용 권한" (not a menu group's head) 12px/500 on a 16px line, 13 under the people and 5 over its 48px
-   row, 16px in: a 32px tile with an 18px mark, the choice 4px after it. */
-.generalLabel {
-  padding: 13px 8px 5px;
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
 }
 
 .generalRow {
@@ -299,6 +311,19 @@
   background: transparent;
 }
 
+/* Who the link or an invite lets in is said whole, on a second line in a
+   language whose words run long: only a name someone gave, a workspace's,
+   ends in "…". */
+.generalRow:is([data-share-general-access="web"], [data-share-general-access="invited"]) .generalButton {
+  height: auto;
+  min-height: 28px;
+}
+
+.generalRow:is([data-share-general-access="web"], [data-share-general-access="invited"]) :is(.generalButton span, .generalPlain) {
+  text-align: start;
+  white-space: normal;
+}
+
 /* The foot across the window under a line, 12px in: "고급" and the help,
    both 32px. */
 .foot {
@@ -343,10 +368,11 @@
   background: var(--bg-hover);
 }
 
-/* A phone's, under the people as wide as they are, 20px below: 44px, its words
-   16px 12px in, past the side safe areas. */
+/* A phone's, 20px in from the sheet's sides as its parts are, 12px under the
+   people and 20px over the line of what follows: 44px, its words 16px 12px in. */
 .agentCard[data-phone="true"] {
-  margin: 20px 0 0; padding-inline: calc(12px + var(--phone-safe-start, 0px)) calc(12px + var(--phone-safe-end, 0px));
+  margin-block: 12px 18px;
+  margin-inline: calc(20px + var(--phone-safe-start, 0px)) calc(20px + var(--phone-safe-end, 0px));
   font-size: 16px;
   font-weight: 400;
 }
@@ -630,16 +656,17 @@
 
 .inviteBox[data-has-chips="true"] .inviteEntries > input { flex-basis: 100%; min-width: 60px; height: 20px; padding-inline-start: 2px; }
 
-/* Someone who may only read or comment: what they may do, and asking for more. */
+/* Someone who may only read or comment: what they may do, and asking for more,
+   between the same ends as the invite field and its button. */
 .readStrip {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin: 0 0 8px;
+  margin: 0 8px 8px;
   padding: 8px;
   border-radius: 8px;
-  background: var(--bg-hover);
+  background: var(--bg-subtle);
   color: var(--text-default);
   font-size: 14px;
   line-height: 20px;
@@ -712,4 +739,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+/* Under the role it widens, as its words are: 12px and grey. */
+.roleMenu.roleMenu .rolePages[data-native-menu-item] {
+  color: var(--text-secondary);
+  font-size: 12px;
 }

@@ -55,10 +55,16 @@ type replicationSession struct {
 	handoverPaused atomic.Bool
 	handingOver    time.Time
 	handoverNonce  string
-	askedAt        time.Time
+	// takenAt is when all this server took was in its databases, since it
+	// paused for that asking (replica_handover_taken.go).
+	takenAt time.Time
+	askedAt time.Time
 	// handedOver is a ready answer written: from then on the server takes
 	// no changes until the standby's ownership reaches it.
 	handedOver bool
+	// changed hears of a change gone to the replica, which a beat may say at
+	// once (replica_quiet.go).
+	changed chan struct{}
 	// The beat goes on its own clock (beatLoop); pairSecret is what the
 	// pair signs their direct checks with.
 	stopBeat   context.CancelFunc
@@ -120,9 +126,13 @@ func (runner *replicationRunner) startSession(ctx context.Context, stored stored
 		if err := store.MakeDir(scheduledBackupRootName); err != nil {
 			return nil, err
 		}
+		if err := mendScheduledBackupKeys(ctx, app, store, scheduledBackupRootName); err != nil {
+			return nil, err
+		}
 		if key, err = scheduledBackupKeyIn(store, scheduledBackupRootName, secret, true); err != nil {
 			return nil, err
 		}
+		settleBackupKeyRecord(ctx, app)
 	}
 	keyID := ""
 	if key != nil {
@@ -221,9 +231,9 @@ func (runner *replicationRunner) startSession(ctx context.Context, stored stored
 	}
 	files.comparing.goneThrough(compared.Folders)
 	session = &replicationSession{runner: runner, destination: destination, holder: holder.Holder, store: store, key: key, heard: heard,
-		files: files, ownerCheckedAt: time.Now(), pairSecret: holder.PairSecret, aside: holder.Aside, compareAgain: make(chan struct{}, 1)}
+		files: files, ownerCheckedAt: time.Now(), pairSecret: holder.PairSecret, aside: holder.Aside, compareAgain: make(chan struct{}, 1), changed: make(chan struct{}, 1)}
 	session.client = &replicaStoreClient{store: store, root: scheduledBackupStoreJoin(replicaRoot(), replicaDatabaseName),
-		key: key, spool: leafenTempDir(dataDir), guard: session.guard, mayGo: files.mayGo, kept: holder.Aside.kept(dataDatabaseFile, time.Now())}
+		key: key, spool: leafenTempDir(dataDir), guard: session.guard, mayGo: files.mayGo, kept: holder.Aside.kept(dataDatabaseFile, time.Now()), changed: session.changed}
 	session.database = litestream.NewDB(filepath.Join(dataDir, dataDatabaseFile))
 	session.database.DiskFree = replicaDiskFree
 	replica := litestream.NewReplicaWithClient(session.database, session.client)
@@ -284,10 +294,15 @@ func (session *replicationSession) beatLoop(ctx context.Context) {
 	for {
 		// A defect in one beat is logged; the beat goes on (panic_guard.go).
 		runGuarded(session.runner.app, "replica beat", func() { session.beatOnce(ctx, time.Now()) })
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
+		for waiting := true; waiting; {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				waiting = false
+			case <-session.changed:
+				waiting = !session.runner.lease.saysAtOnce(session.sentUpTo(), time.Now())
+			}
 		}
 	}
 }
@@ -300,6 +315,10 @@ func (session *replicationSession) beatOnce(ctx context.Context, now time.Time) 
 	err, paused := beat.err, beat.paused
 	if paired := lease.pairedNow(); err == nil {
 		session.notePaired(paired)
+	}
+	if standby, _, _ := lease.snapshot(now); standby != nil && standby.Asks && !session.handoverPaused.Load() {
+		// The turn that answers it doesn't wait for its time.
+		session.runner.notify()
 	}
 	// Asked even when the place can't be read — the place failing alone
 	// mustn't stop the primary — but not once another server holds the
@@ -348,6 +367,9 @@ func (session *replicationSession) guard(context.Context) error {
 		return session.movedErr
 	}
 	if sinceBoth(session.ownerCheckedAt, time.Now()) < replicaOwnerCheckEvery {
+		if !session.files.mayGo {
+			return nil
+		}
 		// Between reads, the owner file is at least still there: a place
 		// that went empty (an unmounted share) takes no write.
 		if _, err := session.store.Stat(scheduledBackupStoreJoin(replicaRoot(), replicaOwnerName)); errors.Is(err, fs.ErrNotExist) {

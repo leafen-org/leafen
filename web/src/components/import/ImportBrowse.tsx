@@ -3,9 +3,12 @@ import { useTranslation } from "react-i18next";
 import { CloudUploadIcon, CodeIcon, FileText, PdfFileIcon, TableIcon, WordDocumentIcon } from "@/icons/leafen";
 import { useFileDrop } from "@/lib/fileDropTarget";
 import { CONTENT_BOX_ACCEPT, contentBoxFileKind } from "@/lib/contentBoxFileKind";
-import { FILE_IMPORT_ZIP_MAX_BYTES, type FileImportKind } from "@/lib/fileImportSources";
+import { FILE_IMPORT_ZIP_MAX_BYTES, FileImportTooLargeError, type FileImportKind } from "@/lib/fileImportSources";
+import { folderAsZip } from "@/lib/filesAsZip";
 import { holdsLeafenArchive, isHanjiExportFile } from "@/lib/leafenImportFile";
 import { confirmAction } from "../ConfirmActionDialog";
+import { BringInHere } from "../bringIn/BringInHere";
+import { SHARE_FILE } from "../bringIn/BringInFilePlace";
 import type { Session } from "../../types";
 import type { CsvImportPlace } from "./CsvImportPlacePicker";
 import type { ImportFormat } from "./ImportDialog";
@@ -51,7 +54,7 @@ function importFormatKind(format: ImportFormat): ImportFileKind | null {
  * tools installed apps move content
  * from.
  */
-export function ImportBrowse({ disabled, onFiles, onKindFiles, onCSV, afterDrop, sources, tools, session, workspaceId, initialPlace, initialFormat }: {
+export function ImportBrowse({ disabled, onFiles, onKindFiles, onCSV, afterDrop, sources, tools, onTool, session, workspaceId, initialPlace, initialFormat, onBroughtIn }: {
   disabled: boolean;
   onFiles: (files: FileList | File[]) => void;
   /** Files chosen in a kind's window, with where they go. */
@@ -64,18 +67,24 @@ export function ImportBrowse({ disabled, onFiles, onKindFiles, onCSV, afterDrop,
   sources?: ReactNode;
   /** The tools apps move content from, as cards. */
   tools?: ReactNode;
+  /** Moves a ZIP of linked notes with its tool's card instead (LinkedNotesWay). */
+  onTool?: (tool: string, file: File) => void;
   session: Session;
   workspaceId: string;
   /** The page a kind's window puts its files under at first. */
   initialPlace?: { pageId: string; title: string } | null;
   /** The kind whose window opens at first, as a slash menu's kind asks. */
   initialFormat?: ImportFormat;
+  /** An import by a link began, or ended. */
+  onBroughtIn?: () => void;
 }) {
   const { t } = useTranslation("importDialog");
   const anyFile = useRef<HTMLInputElement>(null);
   const [kind, setKind] = useState<ImportFileKind | null>(() => initialFormat ? importFormatKind(initialFormat) : null);
   const [picked, setPicked] = useState<File[] | undefined>(undefined);
   const [over, setOver] = useState(false);
+  // A file shared from another Leafen goes in as its link would.
+  const [shared, setShared] = useState<File | null>(null);
   // What the chosen files become shows under the place they were chosen, which
   // the settings window may have scrolled away: it comes into view.
   const afterDropRef = useRef<HTMLDivElement>(null);
@@ -98,6 +107,10 @@ export function ImportBrowse({ disabled, onFiles, onKindFiles, onCSV, afterDrop,
     }
     const [only] = files;
     if (!only) return;
+    if (only.name.toLowerCase().endsWith(SHARE_FILE)) {
+      setShared(only);
+      return;
+    }
     const found = contentBoxFileKind(only);
     // An export of the old name keeps the refusal it has.
     if (isHanjiExportFile(only) || found === "csv") {
@@ -116,8 +129,20 @@ export function ImportBrowse({ disabled, onFiles, onKindFiles, onCSV, afterDrop,
     // whatever its name (a ".leafen" file is no kind the box takes).
     void holdsLeafenArchive(only).then((archive) => archive ? onFiles(files) : openKind(), openKind);
   };
-  const dropRef = useFileDrop(choose, { canDrop: (types) => !disabled && types.includes("Files"), onOver: setOver });
   const gigabytes = Math.round(FILE_IMPORT_ZIP_MAX_BYTES / (1024 * 1024 * 1024));
+  // A folder comes in as its ZIP, as if the person had compressed it first.
+  const [folderRead, setFolderRead] = useState("");
+  const chooseFolder = (folder: FileSystemDirectoryEntry) => {
+    setKind(null);
+    setFolderRead(folder.name);
+    void folderAsZip(folder, FILE_IMPORT_ZIP_MAX_BYTES).then((zip) => choose([zip]), (error: unknown) => notice(error instanceof FileImportTooLargeError
+      ? t("browse.dropLimit", { gigabytes }) : t("batch.unreadable"))).finally(() => setFolderRead(""));
+  };
+  const dropRef = useFileDrop((files, folders) => {
+    if (!folders.length) choose(files);
+    else if (folders.length === 1 && files.length <= 1) chooseFolder(folders[0]!);
+    else notice(t("browse.oneFileAtATime"));
+  }, { canDrop: (types) => !disabled && !folderRead && types.includes("Files"), onOver: setOver });
   return (
     <div className={styles.browse} data-import-browse>
       <section className={styles.section}>
@@ -127,15 +152,17 @@ export function ImportBrowse({ disabled, onFiles, onKindFiles, onCSV, afterDrop,
           <CloudUploadIcon size="large" aria-hidden="true" />
           <strong>{t("browse.dropTitle")}</strong>
           <span>
-            {sentencePlaces({ choose: <button type="button" className={styles.choose} disabled={disabled} data-import-choose
+            {sentencePlaces({ choose: <button type="button" className={styles.choose} disabled={disabled || Boolean(folderRead)} data-import-choose
               onClick={() => anyFile.current?.click()}>{t("browse.choose")}</button> }, (at) => t("browse.dropOrChoose", at))}
           </span>
           <small>{t("browse.dropLimit", { gigabytes })}</small>
-          <input ref={anyFile} type="file" accept={CONTENT_BOX_ACCEPT} hidden disabled={disabled}
+          <input ref={anyFile} type="file" accept={`${CONTENT_BOX_ACCEPT},${SHARE_FILE}`} hidden disabled={disabled}
             onChange={(event) => { if (event.currentTarget.files?.length) choose(event.currentTarget.files); event.currentTarget.value = ""; }} />
         </div>
+        {folderRead ? <p className={styles.afterDrop} role="status">{t("tools.phaseReading", { name: folderRead })}</p> : null}
         {afterDrop ? <div ref={afterDropRef} className={styles.afterDrop}>{afterDrop}</div> : null}
       </section>
+      <BringInHere session={session} file={shared} onFileTaken={() => setShared(null)} onChanged={onBroughtIn} />
       <section className={styles.section}>
         <h3>{t("browse.filesTitle")}</h3>
         <p>{t("browse.filesDescription")}</p>
@@ -149,7 +176,8 @@ export function ImportBrowse({ disabled, onFiles, onKindFiles, onCSV, afterDrop,
           ))}
         </div>
         {kind ? <ImportKindWindow kind={kind} initialFiles={picked} session={session} workspaceId={workspaceId} initialPlace={initialPlace}
-          onClose={() => setKind(null)} onContinue={(files, place) => { setKind(null); onKindFiles(files, place); }} /> : null}
+          onFolder={chooseFolder} onClose={() => setKind(null)} onContinue={(files, place) => { setKind(null); onKindFiles(files, place); }}
+          onTool={onTool && ((tool, file) => { setKind(null); onTool(tool, file); })} /> : null}
       </section>
       {sources ? (
         <section className={styles.section}>

@@ -34,7 +34,7 @@ func appRunRequestTenancy(host *appWorkerHost, named string) (string, error) {
 	if err != nil || !known {
 		return "", err
 	}
-	return named, nil
+	return named, appRunsIn(host.app, host.install.ID, named)
 }
 
 // appEndpointPublicTenancy is the organization an unsigned request names

@@ -34,6 +34,9 @@ func createStandbyCode(event *core.RequestEvent) error {
 	if stored.Target == scheduledBackupTargetFolder && syncFolderReplicaPlace(stored.Folder) {
 		return standbyPlaceSlowError(event)
 	}
+	if held, err := heldBeforeOutside(event, goesToStandby()); held {
+		return err
+	}
 	pairSecret, err := ensureReplicaPairSecret(event.App.DataDir())
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeAdministratorReadFailed, "Couldn't make the code.", err)
@@ -143,6 +146,12 @@ func joinAsStandby(event *core.RequestEvent) error {
 	if err != nil {
 		return apiError(event, http.StatusBadRequest, errorCodeStandbyCodeInvalid, "That isn't a standby code.")
 	}
+	// The place is called as it is opened, and a mark is left there: an agent
+	// that read what came from outside asks before that (outside_settings.go).
+	if held, err := heldBeforeOutside(event, backupsGoTo(storedScheduledBackup{}, place)...); held {
+		return err
+	}
+	sayWhere(event, outsideSaysFollows, firstNonempty(backupPlaceAddress(place), place.Folder), code.PrimaryOrigin)
 	store, err := openScheduledBackupStore(event.Request.Context(), event.App, place)
 	if err != nil {
 		return apiErrorFrom(event, http.StatusServiceUnavailable, errorCodeScheduledBackupFolderUnavailable, "Couldn't reach the backup place.", err)
@@ -367,6 +376,7 @@ func projectStandby(app core.App, stored storedScheduledBackup) administratorSta
 	}
 	left := filesLeftOf(app, runner, takeover)
 	projected.LeftFiles, projected.LeftBytes = left.Files, left.Bytes
+	projected.ChangesLeft = projectChangesLeft(app, takeover)
 	if projected.Role == standbyRoleStandby {
 		// Files the primary still waits for from this very server are here as
 		// it takes over (keepLeftBehind).

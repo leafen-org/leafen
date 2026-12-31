@@ -18,13 +18,14 @@ import (
 // says what is true of it:
 //   - a guest invite link (page_guest_links.go): made for one person, who
 //     used it; past its end; turned off — by its maker, or by its
-//     organization keeping guests out or its workspace going; or no page of
+//     organization keeping guests out or its workspace going; no page of
 //     it left to share (each in the trash or deleted, or none its maker may
-//     still share);
+//     still share); or made before the account opening it was taken out
+//     (workspace_taken_out.go), with the page to ask access to;
 //   - an invitation by name (workspace_name_invitations.go): used, withdrawn,
 //     past its seven days, or its workspace being deleted; and, opened by an
 //     account signed in, written for someone of another name
-//     (auth_invitation_take_name.go);
+//     (auth_invitation_take_name.go), or before that account was taken out;
 //   - a workspace's or teamspace's invite link (workspace_invite_links.go,
 //     teamspace_invite_links.go), which has no end: turned off (its
 //     teamspace archived or gone, or whoever turned it on no longer an
@@ -48,10 +49,12 @@ const (
 	pageGuestLinkOff            = "guestLinkOff"
 	pageGuestLinkUnknown        = "guestLinkUnknown"
 	pageGuestLinkNoPages        = "guestLinkNoPages"
+	pageGuestLinkTakenOut       = "guestLinkTakenOut"
 	nameInvitationUsed          = "nameInvitationUsed"
 	nameInvitationWithdrawn     = "nameInvitationWithdrawn"
 	nameInvitationExpired       = "nameInvitationExpired"
 	nameInvitationUnknown       = "nameInvitationUnknown"
+	nameInvitationTakenOut      = "nameInvitationTakenOut"
 	inviteLinkOff               = "inviteLinkOff"
 	inviteLinkUnknown           = "inviteLinkUnknown"
 	inviteLinkExpired           = "inviteLinkExpired"
@@ -67,6 +70,8 @@ var invitationEndedSaid = map[string]string{
 	pageGuestLinkOff:            "This guest invite link was turned off: ask whoever sent it for a new one.",
 	pageGuestLinkUnknown:        "No guest invite link has this code: check the whole link was copied, or ask whoever sent it for a new one.",
 	pageGuestLinkNoPages:        "This guest invite link has no page left to share: tell whoever sent it.",
+	pageGuestLinkTakenOut:       "This guest invite link was made before this account's access was taken away, so it no longer lets it in: ask for access to the page (POST /pages/{pageId}/access-requests), or ask whoever sent it for a new link.",
+	nameInvitationTakenOut:      "This invitation was made before this account was taken out of the workspace, so it no longer lets it in: ask whoever invited you for a new one.",
 	nameInvitationUsed:          "This invitation has been used: ask whoever invited you for a new one.",
 	nameInvitationWithdrawn:     "This invitation was withdrawn: ask whoever invited you for a new one.",
 	nameInvitationExpired:       "This invitation is past its 7 days: ask whoever invited you for a new one.",

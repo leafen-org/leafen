@@ -22,7 +22,8 @@ func readsDatabasePageLaidOut(app core.App, principalID, pageID, dataSourceID st
 		return false, nil
 	}
 	var source string
-	err := app.DB().NewQuery(`SELECT [[id]] FROM {{leafen_data_sources}} WHERE [[id]] = {:source} AND [[page_id]] = {:page}`).
+	err := app.DB().NewQuery(`SELECT [[id]] FROM {{leafen_data_sources}} AS [[source]]
+		WHERE [[id]] = {:source} AND ` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + ` = {:page}`).
 		Bind(dbx.Params{"source": dataSourceID, "page": pageID}).Row(&source)
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil

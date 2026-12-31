@@ -51,13 +51,24 @@ export function restoresToPrivatePages<P extends { id: string; parentId?: string
 }
 
 /**
- * Whether the reader may not bring a page in the trash back: it says so
- * itself (restoreClosed, read with it), or, under the page it went there
- * with, that page does. Its band's restore is dim with why, and the trash
- * window leaves it out.
+ * What keeps the reader from bringing a page in the trash back
+ * (restoreClosedBy, read with it), none when they may: their access to it,
+ * its own or that of the page it went there with, or the teamspace whose top
+ * it goes back to, where they may not put a page. Its band's restore is dim
+ * with why; the trash window leaves out one closed by access, which isn't
+ * theirs to list, and keeps one closed by its place, dim. A page under the
+ * one it went there with comes back to their private pages, which that
+ * page's place doesn't keep from them.
  */
-export function restoreClosedFor(page: Pick<Page, "restoreClosed">, trashRoot: Pick<Page, "restoreClosed"> | null | undefined): boolean {
-  return page.restoreClosed ?? trashRoot?.restoreClosed ?? false;
+export function restoreClosedFor(page: Pick<Page, "restoreClosed" | "restoreClosedBy">,
+  trashRoot: Pick<Page, "restoreClosed" | "restoreClosedBy"> | null | undefined): Page["restoreClosedBy"] {
+  if (page.restoreClosed) return page.restoreClosedBy ?? "access";
+  return trashRoot?.restoreClosed && trashRoot.restoreClosedBy !== "place" ? "access" : undefined;
+}
+
+/** What a dim restore says (restoreClosedFor), a key of the trash's words. */
+export function restoreClosedWords(closed: NonNullable<Page["restoreClosedBy"]>) {
+  return closed === "place" ? "trashView:restorePlaceNotAllowed" as const : "trashView:restoreNotAllowed" as const;
 }
 
 /**

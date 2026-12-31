@@ -36,7 +36,7 @@ func copySettingsSight(app core.App, job storedPageDuplicationJob) *settingsSigh
 		}
 		open := make(map[string]bool, len(tables))
 		for _, table := range tables {
-			open[table.ID] = closer()("page", table.PageID) == mentionOpens
+			open[table.ID] = closer()("page", table.PageID).opens()
 		}
 		return open, nil
 	}
@@ -90,7 +90,7 @@ func (sight *settingsSight) copiedViewConfig(dataSourceID string, raw json.RawMe
 	if ruled, err := sight.hasRules(); err != nil || !ruled || json.Unmarshal(raw, &kept) != nil {
 		return raw, false, err
 	}
-	config, uses, changed, err := sight.viewConfig(dataSourceID, kept)
+	config, uses, changed, err := sight.viewConfigByProperties(dataSourceID, kept)
 	if err != nil || !uses && !changed {
 		return raw, false, err
 	}
@@ -127,16 +127,20 @@ func viewFilterGroupWithoutEmpty(group map[string]any) map[string]any {
 }
 
 // copiedPropertyConfig is a property's settings as a copy keeps them.
-func (sight *settingsSight) copiedPropertyConfig(dataSourceID, propertyType string, raw json.RawMessage) (json.RawMessage, error) {
+func (sight *settingsSight) copiedPropertyConfig(dataSourceID, propertyID, propertyType string, raw json.RawMessage) (json.RawMessage, error) {
 	config := map[string]any{}
 	if json.Unmarshal(raw, &config) != nil {
 		return raw, nil
 	}
-	changed, err := sight.propertyConfig(dataSourceID, propertyType, config)
+	typed, noted := config[formulaTypedNamesKey]
+	changed, err := sight.propertyConfig(dataSourceID, propertyID, propertyType, config)
 	if err != nil || !changed {
 		return raw, err
 	}
 	delete(config, formulaClosedReadsKey)
+	if noted {
+		config[formulaTypedNamesKey] = typed // The copy is read as its names were typed too.
+	}
 	steps, _ := config[buttonPropertyStepsKey].(map[string]any)
 	copiedStepsWithoutClosed(steps, true)
 	return json.Marshal(config)
@@ -144,8 +148,10 @@ func (sight *settingsSight) copiedPropertyConfig(dataSourceID, propertyType stri
 
 // copiedStepsWithoutClosed puts, for each step closed to a copy's maker, one
 // that names nothing there: a property of the button's page, or for a button on
-// a page, a database.
+// a page, a database. One closed because they may not change it is one of its
+// kind with nothing set.
 func copiedStepsWithoutClosed(document map[string]any, onRow bool) {
+	stepsUnsetWithoutEdit(document)
 	actions, _ := document["actions"].([]any)
 	for index, raw := range actions {
 		step, _ := raw.(map[string]any)
@@ -164,9 +170,9 @@ func copiedStepsWithoutClosed(document map[string]any, onRow bool) {
 	}
 }
 
-// closeCopiedSteps puts the steps of the buttons among blocks' contents a job
-// copies as its maker's copy keeps them.
-func closeCopiedSteps(app core.App, jobID string, contents []map[string]any) error {
+// closeCopiedSteps puts the steps of the buttons among the contents of a
+// page's blocks a job copies as its maker's copy keeps them.
+func closeCopiedSteps(app core.App, jobID, pageID string, contents []map[string]any) error {
 	var sight *settingsSight
 	for _, content := range contents {
 		steps, held := content[buttonBlockStepsKey].(map[string]any)
@@ -184,13 +190,30 @@ func closeCopiedSteps(app core.App, jobID string, contents []map[string]any) err
 			}
 			sight = copySettingsSight(app, job)
 		}
-		if closed, err := sight.steps(steps, ""); err != nil {
+		if closed, err := sight.steps(steps, stepsPlace{pageID: pageID}); err != nil {
 			return err
 		} else if closed {
 			copiedStepsWithoutClosed(steps, false)
 		}
 	}
 	return nil
+}
+
+// rowPageBodyStepsAsCopied puts the steps of the buttons in a database page's
+// body as a copy made beside it by actorID keeps them.
+func rowPageBodyStepsAsCopied(app core.App, actorID, sourcePageID string) func([]newRowPageBlock) error {
+	sight := newSettingsSight(app, actorID)
+	return func(body []newRowPageBlock) error {
+		for _, block := range body {
+			steps, _ := block.Content[buttonBlockStepsKey].(map[string]any)
+			if closed, err := sight.steps(steps, stepsPlace{pageID: sourcePageID}); err != nil {
+				return err
+			} else if closed {
+				copiedStepsWithoutClosed(steps, false)
+			}
+		}
+		return nil
+	}
 }
 
 // withCopyClosed adds the properties closed to a copy's reader to those it

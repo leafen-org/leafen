@@ -139,3 +139,30 @@
   inset-block-end: var(--history-database-tail, 0px);
   inset-inline-end: 0;
 }
+
+/* Words a discussion open at the version stands on, marked as the page marks
+   them (CommentAnchorMarks), and at the end of a block one was started on
+   since the entry before a speech bubble on the block's first line, past the
+   column and its outline: 21px past the words, or, where the preview is no
+   wider than the column, in what is left between the outline and its edge
+   (--history-side, usePageHistoryColumnRoom). */
+.document [data-comment-id]:not([data-suggestion]) {
+  padding-bottom: 1px;
+  border-bottom: 2px solid rgba(255, 203, 0, 0.35);
+  background: rgba(255, 203, 0, 0.12);
+}
+
+.commented {
+  position: absolute;
+  top: calc(var(--history-pad-top-now, 0px) + (1lh - 14px) / 2);
+  inset-inline-start: calc(100% + min(21px, var(--history-side, 20px) - 7px));
+  width: 14px;
+  height: 14px;
+  color: var(--text-secondary);
+}
+
+.commented > svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}

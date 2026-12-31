@@ -26,27 +26,22 @@ import (
 // reader's app shows such a mention so: a closed one as an eye crossed out
 // and "사용 권한 없음", to a guest; a missing one as a page and "찾을 수
 // 없음". What else of a page reaches its
-// reader — its graph, its databases' rows — names such a mention with the
-// same marks (content_graph_reader_mentions.go).
+// reader — its graph, its databases' rows — names such a mention with one
+// such mark, whatever its name (content_graph_reader_mentions.go): only the
+// document's places need the length, and it tells it.
 
-// closedMentionMark and missingMentionMark stand, one for each UTF-16 unit
-// of its title, for a mention its reader may not open and one nothing
-// answers to. They are private-use characters: no title is written with
-// them.
+// closedMentionMark and missingMentionMark stand for a mention its reader may
+// not open and one nothing answers to: in the document one for each UTF-16
+// unit of its title, in every other answer one alone. They are private-use
+// characters: no title is written with them.
 const (
 	closedMentionMark  = '\ue000'
 	missingMentionMark = '\ue001'
 )
 
-// mentionMarks is a title's length in mark.
+// mentionMarks is a title's length in mark, for the document alone.
 func mentionMarks(mark rune, title string) string {
 	return strings.Repeat(string(mark), len(utf16.Encode([]rune(title))))
-}
-
-// closedMentionWords is a closed mention's words for its reader: its title's
-// length in no-access marks.
-func closedMentionWords(title string) string {
-	return mentionMarks(closedMentionMark, title)
 }
 
 // closedMentionsSaid is words with each run of a mention's marks in them
@@ -200,9 +195,14 @@ func collaborationUpdateMentions(document *crdt.Doc, update []byte) (targets map
 // database it names; one whose "mention" format was cleaned away still names
 // its target.
 func textRunMention(run crdt.TextRun) (mention, pageID, databaseID string) {
-	mention, _ = run.Attributes["mention"].(string)
-	pageID, _ = run.Attributes["pageId"].(string)
-	databaseID, _ = run.Attributes["databaseId"].(string)
+	return textAttributesMention(run.Attributes)
+}
+
+// textAttributesMention is textRunMention of a run's formatting alone.
+func textAttributesMention(attributes map[string]any) (mention, pageID, databaseID string) {
+	mention, _ = attributes["mention"].(string)
+	pageID, _ = attributes["pageId"].(string)
+	databaseID, _ = attributes["databaseId"].(string)
 	if mention == "" && pageID != "" {
 		mention = "page"
 	} else if mention == "" && databaseID != "" {
@@ -233,8 +233,8 @@ func collaborationReaderUpdates(app core.App, readerID string) func(*crdt.Doc, [
 		closes := closer.closes
 		closed := []string{}
 		for target := range targets {
-			if closes(target.mention, target.id) != mentionOpens {
-				closed = append(closed, target.mention+":"+target.id)
+			if reach := closes(target.mention, target.id); reach != mentionOpens {
+				closed = append(closed, target.mention+":"+target.id+":"+reach.name)
 			}
 		}
 		if len(closed) == 0 && !gone {
@@ -256,7 +256,7 @@ func collaborationReaderUpdates(app core.App, readerID string) func(*crdt.Doc, [
 }
 
 // readerTextRun reads a run of a page's text as its reader reads it: a page
-// or database mention they can't open in marks (unnamedMentionWords). One
+// or database mention they can't open in marks (unnamedMentionPlace). One
 // whose text can't be told (no root) may be a block's, so it is read so too.
 // Words the document has deleted since go out as blanks where nothing tells
 // any more whether they were a mention: they are on their way out of the
@@ -270,11 +270,12 @@ func readerTextRun(closes searchMentionCloser) func(crdt.TextRun) (string, bool)
 		if mention == "" && run.Deleted {
 			return mentionMarks(' ', run.Text), true
 		}
-		reach := searchMentionReach(closes, mention, pageID, databaseID)
+		blockID, _ := run.Attributes["blockId"].(string)
+		reach := searchMentionReach(closes, mention, pageID, databaseID, blockID)
 		if reach == mentionOpens {
 			return "", false
 		}
-		return unnamedMentionWords(reach, run.Text, true), true
+		return unnamedMentionPlace(reach, run.Text), true
 	}
 }
 

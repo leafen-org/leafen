@@ -120,17 +120,22 @@ func authorizePageBodyRoleWithOwnedCopy(
 }
 
 // authorizeDatabaseRowBodyAt admits body changes that need the given role
-// on the row page.
+// on the row page, out of the trash but for a copy under way into it
+// (copy_into_trashed_page.go).
 func authorizeDatabaseRowBodyAt(
 	app core.App, principalID, rowID string, minimum pageAccessRole,
 ) (pageAuthorization, error) {
-	authority, err := authorizeDatabaseRowPage(app, principalID, rowID, permissionWorkspaceWrite)
+	throughTrash, authorizeRow := trashLeftAside(app), authorizeDatabaseRowPage
+	if throughTrash {
+		authorizeRow = authorizeDatabaseRowPageInTrash
+	}
+	authority, err := authorizeRow(app, principalID, rowID, permissionWorkspaceWrite)
 	if err != nil {
 		return pageAuthorization{}, err
 	}
 	if trashed, err := pageInTrashPath(app, authority.ContainerPageID); err != nil {
 		return pageAuthorization{}, err
-	} else if trashed {
+	} else if trashed && !throughTrash {
 		return pageAuthorization{}, pageInTrashError()
 	}
 	rowPage, err := findRecordRemembered(app, pagesCollection, rowID)

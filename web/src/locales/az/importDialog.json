@@ -52,7 +52,7 @@
     "items": [
       "app.notion.com/developers/connections ünvanını açın (Notion-un tərtibatçı alətlərində “Developer connections”) və Notion tələb edərsə, Notion hesabına daxil olun. Bağlantını yalnız həmin Notion iş sahəsinin sahibi yarada bilər (Business və Enterprise planlarında sahiblər üzvlərə də icazə verə bilər), ona görə sahib deyilsinizsə, onu yaratmağı sahibdən xahiş edin.",
       "Siyahıda əvvəllər Leafen üçün yaratdığınız bağlantı varsa, yenisini yaratmaq əvəzinə onu açın (artıq istifadə etmədiyiniz bağlantını öz səhifəsinin “Danger zone” bölməsində silmək olar). Əks halda “New connection” düyməsini basın, “Connection name” sahəsinə Leafen kimi bir ad yazın, “Development workspace” sahəsində köçürüləcək iş sahəsinin olduğundan əmin olun (sonradan dəyişmək mümkün deyil), “Authentication method” altında “API token” seçimini saxlayın, “Token expiration” üçün “No expiration” qalsın və “Create connection” düyməsini basın. Müddəti bitən token sonradan “Dəyişiklikləri yenidən idxal et” əməliyyatını dayandırır. Bağlantı yaratmaq Notion-un tərtibatçı şərtlərini qəbul etmək deməkdir.",
-      "Bağlantının səhifəsində “Content access” bölməsini açın və “Edit access” düyməsini basın. Açılan pəncərədə səhifələr qruplara bölünüb (komanda sahələriniz, sizinlə paylaşılan səhifələr, şəxsi səhifələriniz): hər qrupu açın, köçürmək istədiyiniz ən üst səviyyəli səhifələri işarələyin və “Save” düyməsini basın. Onların altındakı səhifələr də birlikdə köçür.",
+      "Bağlantının səhifəsində “Content access” bölməsini açın və “Edit access” düyməsini basın. Açılan pəncərədə səhifələr qruplara bölünüb (komanda sahələriniz, sizinlə paylaşılan səhifələr, şəxsi səhifələriniz): hər qrupu açın, köçürmək istədiyiniz ən üst səviyyəli səhifələri işarələyin və “Save” düyməsini basın. Onların altındakı səhifələr də birlikdə köçür. Bu bağlantıdan ayrıca çıxarılmış səhifə isə köçmür; o, verilənlər bazasının sətridirsə, Notion bunu bildirmir və Leafen də onun çatışmadığını sizə deyə bilməyə bilər.",
       "“Configuration” bölməsinə qayıdın, “Capabilities” altında “Read content” və “Read comments” seçimlərini işarələyin (“Read comments” olmadan şərhlər gəlmir). Leafen yalnız oxuyur, ona görə “Update content”, “Insert content” və “Insert comments” söndürülmüş qala bilər. “User capabilities” altında “Read user information including email addresses” seçin (Notion-dakı şəxslər e-poçtla Leafen üzvləri ilə uyğunlaşsın və dəvət oluna bilsin deyə). Sonra “API token” yanındakı kopyalama düyməsi ilə tokeni (ntn_…) kopyalayın. Tokenin altında “Expires …” görünürsə, əvvəlcə “New token expiration” üçün “No expiration” seçin və yanındakı yeniləmə düyməsi ilə yeni token yaradın."
     ],
     "token": "Sonra tokeni aşağıdakı “Notion API tokeni” sahəsinə daxil edin."
@@ -145,12 +145,18 @@
     "filesAllIn": "Gəlməyən fayllar artıq öz yerlərindədir.",
     "someFailed_one": "{{total}} fayldan {{failed}} daxil olmadı.",
     "someFailed_other": "{{total}} fayldan {{failed}} daxil olmadı.",
+    "someIn_one": "{{count}} fayl daxil oldu.",
+    "someIn_other": "{{count}} fayl daxil oldu.",
     "unfinished": "“{{names}}” idxalı tamamlanmadı — {{total}} fayldan {{imported}} fayl idxal edildi. Qalan {{remaining}} faylı idxal etmək üçün eyni faylları yenidən eyni yerə seçin.",
     "unfinishedSending": "“{{names}}” idxalı tamamlanmadı — göndərmə {{total}} fayldan {{imported}} faylda dayandı, ona görə hələ heç nə idxal edilməyib. Qalan {{remaining}} faylı göndərib idxal etmək üçün eyni faylları yenidən eyni yerə seçin.",
     "endedShort": "{{total}} fayldan {{imported}} fayl idxal edildi. Qalan {{remaining}} faylı idxal etmək üçün eyni faylları yenidən eyni yerə seçin.",
     "title_one": "İdxal ediləcək {{count}} fayl",
     "title_other": "İdxal ediləcək {{count}} fayl",
     "lossNote": "Hər fayl öz səhifəsinə (CSV öz verilənlər bazasına) çevrilir, ZIP isə qovluqlarını səhifə kimi saxlayır. Formatlaşdırma, linklər, cədvəllər və şəkillər saxlanılır; rənglər, şərhlər və səhifə tərtibatı saxlanılmır.",
+    "reading": "Fayllar oxunur…",
+    "nothingInZip": "Bu ZIP-də idxal etmək üçün fayl yoxdur.",
+    "noPages": "Bu faylların heç biri səhifəyə çevrilə bilmir, ona görə də heç nə idxal edilmədi.",
+    "pdfOnItsOwn": "PDF-dən səhifə yaratmaq üçün onu ZIP-dən çıxarın və ayrıca idxal edin.",
     "start": "Hamısını idxal et",
     "pending": "Gözlənir",
     "converting": "Çevrilir",
@@ -263,6 +269,8 @@
       "page_link_other": "{{count}} səhifə linki — {{why}}",
       "database_template_one": "{{count}} verilənlər bazası şablonu — {{why}}",
       "database_template_other": "{{count}} verilənlər bazası şablonu — {{why}}",
+      "row_one": "{{count}} sətir — {{why}}",
+      "row_other": "{{count}} sətir — {{why}}",
       "what": {
         "page": "Səhifə",
         "page_or_database": "Səhifə və ya verilənlər bazası",
@@ -271,6 +279,7 @@
         "synced_block": "Sinxron blok",
         "page_link": "Səhifə linki",
         "database_template": "Verilənlər bazası şablonu",
+        "row": "Sətir",
         "block": "Blok"
       },
       "why": {
@@ -304,13 +313,14 @@
         "database_unavailable": "Notion-un vermədiyi və ya mənbəyi gəlməyən verilənlər bazası",
         "linked_source_outside": "bu idxalın daxil etmədiyi verilənlər bazasını göstərir — həmin verilənlər bazasını da daxil edərək idxal etsəniz, o da birlikdə gələcək",
         "linked_source_outside_named": "“{{source}}” verilənlər bazasını göstərir; bu idxal onu daxil etməyib — həmin verilənlər bazasını da daxil edərək idxal etsəniz, o da birlikdə gələcək",
-        "linked_source_unavailable": "Notion bu bağlantıya onun göstərdiyi verilənlər bazasını vermədi",
+        "linked_source_unavailable": "Notion bu bağlantıya bu görünüşün orijinal verilənlər bazasını vermədi",
         "view_type_unsupported": "Leafen-də olmayan görünüş tərtibatı",
         "object_name_ambiguous": "bir neçə sətir eyni adı daşıdığı üçün əlaqələndirilmədi",
         "view_setting_omitted": "bəzi görünüş parametrləri gəlmədi",
         "view_property_unresolved": "köçürülməyən bir xüsusiyyətə istinad edən görünüş",
         "stale_hidden_view_property_setting_ignored": "artıq olmayan xüsusiyyətin gizli parametri buraxıldı",
         "view_row_order_unavailable": "Notion əl ilə təyin edilmiş sıranı vermir",
+        "view_subitems_not_said": "alt elementlərin əlaqəsinə bənzəyən əlaqəsi var, amma Notion alt elementlərin aktiv olub-olmadığını bildirmir — onlardan istifadə etmisinizsə, Leafen-də verilənlər bazasının Əlavə parametrlər bölməsində Alt elementləri aktivləşdirin və həmin əlaqəni seçin",
         "view_subitems_relation_unknown": "Notion alt elementlərin hansı əlaqəyə görə yerləşdiyini bildirmir — Leafen-də verilənlər bazasının Əlavə parametrlərində Alt elementləri aktivləşdirin və onu seçin",
         "property_values_preserved": "planın seçiminə uyğun olaraq Notion-un göstərdiyi kimi mətn kimi saxlanıldı",
         "page_not_given": "Notion bu bağlantıya vermədiyi üçün buraxıldı",
@@ -318,7 +328,8 @@
         "moved_not_given": "bu dəfə Notion bu bağlantıya vermədi; köçürüldüyü kimi qaldı",
         "synced_block_not_given": "Notion əslini bu bağlantıya vermədiyi üçün buraxıldı",
         "link_target_not_given": "Notion link verilən səhifəni bu bağlantıya vermədiyi üçün buraxıldı",
-        "template_not_given": "Notion bu bağlantıya vermədiyi üçün buraxıldı"
+        "template_not_given": "Notion bu bağlantıya vermədiyi üçün buraxıldı",
+        "row_not_given": "başqa sətirlərlə əlaqəsi var, lakin Notion bu bağlantıya vermədiyi üçün buraxılıb"
       }
     },
     "notGiven_one": "Notion-un bu bağlantıya vermədikləri: {{count}} — Notion-dan istifadəni dayandırmazdan əvvəl ona baxın.",
@@ -370,7 +381,18 @@
     "formValues_one": "{{count}} forma sahəsinə yazılmış dəyər idxal olunmadı",
     "formValues_other": "{{count}} forma sahələrinə yazılmış dəyər idxal olunmadı",
     "pdfParts_one": "{{count}} PDF hissəsini oxumaq mümkün olmadı",
-    "pdfParts_other": "{{count}} PDF hissəsini oxumaq mümkün olmadı"
+    "pdfParts_other": "{{count}} PDF hissəsini oxumaq mümkün olmadı",
+    "otherFiles_one": "{{count}} fayl səhifəyə çevrilmədi",
+    "otherFiles_other": "{{count}} fayl səhifəyə çevrilmədi",
+    "automationsToChoose_one": "{{count}} avtomatlaşdırma dayandırılmış halda gəldi: aşağıdakıları yenidən seçin, sonra onu aktivləşdirin",
+    "automationsToChoose_other": "{{count}} avtomatlaşdırma dayandırılmış halda gəldi: aşağıdakıları yenidən seçin, sonra onları aktivləşdirin",
+    "buttonsToChoose_one": "{{count}} düymənin yenidən seçilməli əməliyyatları var",
+    "buttonsToChoose_other": "{{count}} düymənin yenidən seçilməli əməliyyatları var"
+  },
+  "chooseAgain": {
+    "actions_one": "əməliyyat {{numbers}}",
+    "actions_other": "əməliyyatlar {{numbers}}",
+    "trigger": "tətikləyicisi və ya aid olduğu görünüş"
   },
   "archive": {
     "targetNotFresh": "Leafen faylı yalnız boş iş sahəsinə idxal edilə bilər. İş sahəsi menyusunda “Yeni iş sahəsi”ni, sonra “Başqa Leafen-dən idxal et”i seçin və fayl oraya idxal olunacaq.",
@@ -392,6 +414,17 @@
     "copied": "İş sahəsinin məzmunu təhlükəsiz kopyalandı",
     "leftOut_one": "Hər şey gəldi, yalnız {{count}} yer boşdur və ya əvvəlkindən sadədir: {{pages}}",
     "leftOut_other": "Hər şey gəldi, yalnız {{count}} yer boşdur və ya əvvəlkindən sadədir: {{pages}}",
+    "lost": {
+      "icon": "ikon",
+      "cover": "qapaq",
+      "style": "üslub",
+      "reactions": "reaksiyalar",
+      "verification": "təsdiq nişanı",
+      "wiki": "viki parametrləri",
+      "times": "tarixlər",
+      "people": "kimin yaratdığı",
+      "formatting": "mətn formatlaşdırması"
+    },
     "openFirstPage": "İlk səhifəni aç",
     "diagnosticId": "Diaqnostik ID: {{id}}",
     "errorDetail": "Texniki detal: {{detail}}",
@@ -406,10 +439,14 @@
     "intoWorkspaceBody": "Bu iş sahəsində artıq səhifələr var, ona görə {{name}} köçürmə kimi daxil olur: hansı səhifənin altına yerləşəcəyini seçin və nəyin köçürüləcəyini yoxlayın; əlaqələri və faylları ilə birlikdə gəlir. Onu bütöv şəkildə ayrı bir iş sahəsi kimi bərpa etmək üçün yeni iş sahəsi yaradın.",
     "intoWorkspaceBodyChoose": "Bu iş sahəsində artıq səhifələr var, ona görə Leafen faylı seçdiyiniz səhifənin altına köçürmə kimi daxil olur, əlaqələri və faylları ilə birlikdə gəlir. Onu bütöv şəkildə ayrı bir iş sahəsi kimi bərpa etmək üçün yeni iş sahəsi yaradın.",
     "intoWorkspace": "Gətir",
+    "againTitle": "Leafen faylını yenidən idxal et",
+    "againBody": "{{name}} daxilindəkilər əvvəllər bu iş sahəsində <place>{{place}}</place> daxilinə gətirilib. Yenidən idxal etdikdə yeni olanlar ora əlavə olunur, faylda dəyişənlər isə yenilənir. Yalnız burada dəyişdikləriniz qalır; faylda da dəyişən yerlərdə faylın versiyası onları əvəz edir və bunun harada olduğunu görəcəksiniz.",
+    "again": "Yenidən idxal et",
     "moveTitle": "Leafen faylını gətirin",
     "moveRefused": "Leafen faylını oxumaq alınmadı. Onu Leafen-dən yenidən ixrac edin və bir daha cəhd edin.",
     "moveRefusedWhy": "Leafen faylını oxumaq alınmadı — {{detail}}. Onu Leafen-dən yenidən ixrac edin və bir daha cəhd edin.",
     "notLeafenFile": "Bu ZIP Leafen faylı deyil. Onu başqa tətbiq ixrac edibsə, İdxalda yuxarıdakı “{{box}}” sahəsinə qoyun.",
+    "fileNewer": "Bu fayl daha yeni Leafen versiyası ilə yaradılıb, ona görə onu burada hələ oxumaq mümkün deyil. Bu serverdə Leafen-i yeniləyin, sonra faylı idxal etmək olar.",
     "fileDamaged": "Leafen faylı zədələnib və ya başqa proqram onu yenidən zip faylına salıb, buna görə oxuna bilmədi. Faylı Leafen-in ixrac etdiyi kimi seçin və ya Leafen-dən yenidən ixrac edin.",
     "fileStopped": "Leafen bu faylı idxal edərkən dayandı. Yenidən cəhd edin.",
     "moveEarlierFailed": "Əvvəllər Leafen fayllarından idxal edilənləri yükləmək alınmadı",
@@ -420,6 +457,11 @@
     "moveAgain": "Yenidən idxal etmək üçün eyni səhifələri Leafen-dən yenidən ixrac edin və İdxal bölməsindəki Leafen kartında həmin faylı seçin."
   },
   "csvWindow": {
+    "notCsv": {
+      "excel": "Bu Excel faylıdır. Excel-də CSV kimi yadda saxlayın, sonra həmin faylı seçin.",
+      "spreadsheet": "Bu elektron cədvəldir. Onu yaradan proqramdan CSV kimi ixrac edin, sonra həmin faylı seçin.",
+      "other": "Bu CSV faylı deyil. CSV kimi saxlanılmış cədvəl seçin."
+    },
     "location": "İdxal yeri",
     "searchPages": "Səhifələri axtar…",
     "searchPagesOrDatabases": "Səhifələri və ya verilənlər bazalarını axtar…",
@@ -537,7 +579,16 @@
     "tooMany_other": "Bir dəfəyə ən çox {{count}} fayl seçə bilərsiniz.",
     "tooLarge": "Hər faylın ölçüsü ən çox {{size}} MiB ola bilər.",
     "remove": "Çıxar: {{name}}",
-    "continue": "Davam et"
+    "continue": "Davam et",
+    "linkedNotes": {
+      "markdown": "Bu qeydlər bir-birinə link verir. Linklərini və şəkillərini saxlamaq üçün onları “İdxal alətləri” plaginindəki Markdown alətləri ilə köçürün. Burada davam etsəniz, [[linklər]] mətn kimi qalır.",
+      "logseq": "Bu qeydlər bir-birinə link verir. Linklərini və şəkillərini saxlamaq üçün onları “İdxal alətləri” plaginindəki Logseq aləti ilə köçürün. Burada davam etsəniz, [[linklər]] mətn kimi qalır."
+    },
+    "linkedNotesMove": {
+      "markdown": "Markdown alətləri ilə köçür",
+      "logseq": "Logseq aləti ilə köçür"
+    },
+    "linkedNotesInstall": "“İdxal alətləri”ni quraşdır"
   },
   "history": {
     "planChanged": "Plan dəyişdi. Yenidən idxal etsəniz, hər şey yeni plana uyğun köçürüləcək.",
@@ -711,7 +762,7 @@
     "phaseStill": "{{time}} ərzində dəyişiklik yoxdur — özü davam edir",
     "phaseReadMadeLater": "{{read}}. Oxuma bitəndə Leafen hamısını birdəfəyə yaradır.",
     "phaseReadChangesLater": "{{read}}. Son tamamlanmış köçürmədəki ({{time}}) hər şey buradadır; oxuma bitəndə yalnız Notion-da dəyişənlər yenilənir.",
-    "tally": "{{made}} yeni yaradıldı · {{changed}} dəyişdirildi · {{kept}} olduğu kimi saxlanıldı",
+    "tally": "Hər blok da sayılmaqla: {{made}} yeni yaradıldı · {{changed}} dəyişdirildi · {{kept}} olduğu kimi saxlanıldı",
     "openReport": "İdxal hesabatını aç",
     "closeAnytime": "Bu pəncərəni bağlaya bilərsiniz. İdxal davam edir; bitəndə və ya dayananda gələnlər qutusuna bildiriş gəlir.",
     "stopped": "İdxal dayandı.",
@@ -742,6 +793,12 @@
     "draftFailed": "İdxalı hazırlamaq mümkün olmadı. Yenidən cəhd edin.",
     "done": "İdxal tamamlandı",
     "moved": "Köçürülən: səhifələr {{pages}} · verilənlər bazaları {{databases}} · sətirlər {{rows}}",
+    "overwritten_one": "{{shown}} yer burada da dəyişdirilmişdi və mənbədəki dəyişikliklə əvəz olundu",
+    "overwritten_other": "{{shown}} yer burada da dəyişdirilmişdi və mənbədəki dəyişikliklərlə əvəz olundu",
+    "overwrittenWas": "Əvvəl:",
+    "overwrittenWasEmpty": "boş",
+    "overwrittenMore_one": "Daha {{shown}} yer idxal hesabatındadır.",
+    "overwrittenMore_other": "Daha {{shown}} yer idxal hesabatındadır.",
     "movedPlanned": "Planda {{pages}} səhifə · {{databases}} verilənlər bazası · {{rows}} sətir var idi.",
     "movedFewer": "Plandan az olanlar Notion-un idxala vermədiyi şeylərdir: skandan sonra Notion-da silinmiş və ya köçürülmüş olanlar və ya bu bağlantı ilə paylaşılmayan mənbə.",
     "movedMore": "Plandan çox olanları iş skandan əlavə tapıb: o, sətirlərin gövdələrinə qədər oxuyur və orada skanın tapmadığı səhifə və verilənlər bazalarını tapır, ya da onlar skandan sonra Notion-da yaradılıb və ya bu bağlantıya əlavə edilib.",
@@ -865,14 +922,17 @@
     "stagingName": "{{name}} tətbiqindən köçürülür",
     "bundleRefused": "Paketi idxal etmək mümkün olmadı. Onu plagində yenidən yaratmağa çalışın.",
     "bundleRefusedWhy": "Paketi idxal etmək mümkün olmadı — {{detail}}. Bunu plagində düzəldin və paketi yenidən yaradın.",
+    "refusalDetails": "Təfərrüatlar",
     "bundleUnreadable": "Plaginin yaratdığı paket faylını oxumaq mümkün olmadı. Onu plagində yenidən yaratmağa çalışın.",
     "bundleNotFitting": "Leafen plaginin yaratdığı paketin bəzi hissələrini idxal edə bilmir. Onu plagində yenidən yaradın, kömək etməsə, plagini yaradana xəbər verin.",
     "bundleStopped": "Leafen paketi idxal edərkən dayandı. Yenidən cəhd edin.",
     "allRoots": "Hamısını seç",
     "moreRoots": "Bunlar da faylın ən üst səviyyəsindədir, amma keçən dəfə idxal edilməyib. İndi idxal etmək istədiklərinizi seçin.",
     "again": "Yeni paketdən yenidən idxal edilir",
-    "againLead": "Son planı yenidən işə salır: yeni olanlar daxil olur, {{name}} daxilində dəyişənlər yenilənir, bu iş sahəsində etdiyiniz dəyişikliklər isə qalır.",
-    "earlier": "Əvvəllər bu alətdən bu iş sahəsinə köçürmüsünüz. Eyni məzmunu yenidən köçürsəniz, həmin idxal davam edir; digər hər şey ayrıca köçürülür.",
+    "renamed_one": "{{count}} qeydin adı və ya yeri dəyişdirilmiş kimi görünür, ona görə də burada iki dəfə var: bir dəfə əvvəlki halı ilə, bir dəfə indiki halı ilə. Köhnəsinə nəsə əlavə etmisinizsə, onu yenisinə keçirin və köhnəsini zibil qutusuna köçürün.",
+    "renamed_other": "{{count}} qeydin adı və ya yeri dəyişdirilmiş kimi görünür, ona görə də hər biri burada iki dəfə var: bir dəfə əvvəlki halı ilə, bir dəfə indiki halı ilə. Köhnələrdən birinə nəsə əlavə etmisinizsə, onu yenisinə keçirin və köhnəsini zibil qutusuna köçürün.",
+    "againLead": "Son planı yenidən işə salır: yeni olanlar daxil olur və {{name}} daxilində dəyişənlər yenilənir. Yalnız bu iş sahəsində dəyişdikləriniz qalır; {{name}} daxilində də dəyişən yerlərdə oradakı versiya onları əvəz edir və bunun harada olduğunu görəcəksiniz.",
+    "earlier": "Əvvəllər bu alətdən bu iş sahəsinə köçürmüsünüz. Eyni məzmunu yenidən köçürsəniz, həmin idxal davam edir; digər hər şey ayrıca köçürülür. İdxal davam edəndə, alətdəki versiyanın da dəyişdiyi yerlərdə burada dəyişdikləriniz onunla əvəz olunur.",
     "earlierFailed": "Bu alətdən əvvəl köçürülənlər yüklənmədi",
     "driveVaults": "Diskinizdəki Obsidian anbarları",
     "driveVaultsFailed": "Diskinizdəki anbarları yükləmək mümkün olmadı",
@@ -886,6 +946,7 @@
       "import": "Paket yoxlanılır və idxal edilir"
     },
     "stagingLead": "Bitdikdə, nəyin köçürüləcəyinin qaralaması görünür. İdxal tamamlandıqdan sonra bu yer silinir.",
+    "stagingLeadAgain": "Paket yüklənəndən sonra sonuncu idxal öz planı ilə davam edir. Paketi saxlayan müvəqqəti iş sahəsi idxal bitəndən sonra silinir.",
     "findTitle": "Daha çox plagin tap",
     "findMore": "Digər alətlərdən məzmun köçürən plaginlər",
     "findFirst": "Obsidian kimi alətlərdən məzmun köçürən plaginlər",

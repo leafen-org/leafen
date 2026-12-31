@@ -15,6 +15,7 @@ import { displayDate } from "@/lib/displayDate";
 import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { listedPageNameKind, untitledPageDisplayTitle } from "@/lib/pageTitle";
 import { ownWords } from "@/lib/textDirection";
+import { LinePieces } from "@/components/LinePieces";
 
 /**
  * A workspace's files for its owners (사용량's pages and files): the largest
@@ -162,7 +163,7 @@ export function AdministratorWorkspaceFiles({ session, workspaceId, onChanged }:
             <div key={person.userId} className={own.item}>
               <span className={own.itemText}>
                 <strong {...ownWords()}>{person.name || person.email || t("workspaceContent.unknownPerson")}</strong>
-                <span>{[person.email, t("workspaceContent.files.personFiles", { count: person.fileCount })].filter(Boolean).join(" · ")}</span>
+                <span><LinePieces pieces={[person.email, t("workspaceContent.files.personFiles", { count: person.fileCount })]} /></span>
               </span>
               <span className={own.tag}>{formatFileSize(person.storageBytes)}</span>
             </div>

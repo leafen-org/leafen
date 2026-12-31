@@ -535,6 +535,13 @@
           "optional": true
         },
         {
+          "goName": "EmptyValues",
+          "jsonName": "emptyValues",
+          "goType": "[]string",
+          "tsType": "string[]",
+          "optional": true
+        },
+        {
           "goName": "ReadOnlyForMe",
           "jsonName": "readOnlyForMe",
           "goType": "bool",

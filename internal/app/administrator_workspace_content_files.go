@@ -86,7 +86,7 @@ func listAdministratorWorkspaceFiles(event *core.RequestEvent) error {
 	rows := []storedAdministratorContentFile{}
 	if err := event.App.DB().NewQuery(`
 		SELECT [[file]].[[id]], [[file]].[[original_name]], [[file]].[[content_type]], [[file]].[[size]], [[file]].[[created_by]],
-			COALESCE((SELECT ` + accountNameSQL("person") + ` FROM {{users}} [[person]]
+			COALESCE((SELECT ` + accountNameOrEmailSQL("person") + ` FROM {{users}} [[person]]
 				WHERE [[person]].[[id]] = [[file]].[[created_by]]), '') AS [[created_by_name]],
 			COALESCE((` + administratorFilePageSQL + `), '') AS [[page_id]],
 			COALESCE((SELECT [[page]].[[title]] FROM {{leafen_pages}} [[page]]
@@ -127,7 +127,7 @@ func listAdministratorWorkspaceFiles(event *core.RequestEvent) error {
 				return administratorContentError(event, err, "file-reference")
 			}
 		}
-		held, err := administratorFileHeld(event.App, workspace, row.CreatedByID)
+		held, err := administratorFileHeld(event.App, workspace, row.ID, row.CreatedByID)
 		if err != nil {
 			return administratorContentError(event, err, "file-hold")
 		}
@@ -179,15 +179,18 @@ func listAdministratorWorkspaceFiles(event *core.RequestEvent) error {
 }
 
 // administratorFileHeld is whether a legal hold keeps a file its maker put
-// in the workspace.
-func administratorFileHeld(app core.App, workspace administratorContentWorkspace, createdBy string) (bool, error) {
+// in the workspace, or what is kept of a comment that had it.
+func administratorFileHeld(app core.App, workspace administratorContentWorkspace, fileID, createdBy string) (bool, error) {
 	err := assertNoActiveLegalHoldForPermanentDelete(app, workspace.OrganizationID, legalHoldDeletionTarget{
 		WorkspaceID: workspace.ID, CustodianUserIDs: []string{createdBy},
 	})
 	if legalHoldFailureCode(err) != "" {
 		return true, nil
 	}
-	return false, err
+	if err != nil {
+		return false, err
+	}
+	return heldCommentFileKeptNow(app, fileID)
 }
 
 // listAdministratorWorkspaceStorage is what each person's files in a
@@ -305,7 +308,7 @@ func deleteAdministratorWorkspaceFile(event *core.RequestEvent) error {
 	}
 	// A file only pages' version history still keeps leaves that history
 	// first, unless a legal hold keeps it, which the deletion then says.
-	held, err := administratorFileHeld(event.App, workspace, record.GetString("created_by"))
+	held, err := administratorFileHeld(event.App, workspace, record.Id, record.GetString("created_by"))
 	if err != nil {
 		return administratorContentError(event, err, "file-hold")
 	}

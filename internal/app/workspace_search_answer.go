@@ -114,7 +114,7 @@ func answerWorkspaceSearchRows(
 		page := pageResponse{
 			ID: row.PageID, WorkspaceID: row.WorkspaceID, Title: row.Title,
 			TeamspaceID: row.TeamspaceID,
-			Content:     row.Content, Revision: row.Revision, Cursor: row.Cursor,
+			Content:     pageContentAnswered(row.Content, true), Revision: row.Revision, Cursor: row.Cursor,
 			ParentID: row.ParentID, Position: row.Position, IsLocked: row.IsLocked, LockedBy: row.LockedBy,
 			InTrash: row.InTrash, TrashedAt: optionalPageTrashTimestamp(row.TrashedAt),
 			ArchivedAt: optionalPageTrashTimestamp(row.ArchivedAt), ArchivedBy: row.ArchivedBy,

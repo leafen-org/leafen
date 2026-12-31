@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "Tlačítko se nepodařilo spustit",
   "buttonExecutionPropertyClosed": "Toto tlačítko používá vlastnost, kterou nevidíte nebo nemůžete měnit, takže se nespustilo. Požádejte někoho s plným přístupem k databázi, aby vám vlastnost zpřístupnil.",
   "buttonExecutionRefused": "Tato vlastnost Tlačítko obsahuje akci, kterou nelze spustit. Zkontrolujte ji v části Upravit vlastnost.",
+  "buttonExecutionRulesAgain": "Toto tlačítko se nespustilo: vlastnost, kterou používá jeho filtr, změnila typ. Vyberte filtr znovu v části Upravit vlastnost tohoto tlačítka.",
   "buttonExecutionTargetMissing": "Databáze nebo stránka, na kterou odkazuje akce této vlastnosti Tlačítko, tu není. Vyberte ji znovu v části Upravit vlastnost.",
   "calendarWeekdays": {
     "sun": "Ne",
@@ -215,7 +216,6 @@
       "sentDone_other": "Odesláno {{count}}krát · ukončeno"
     },
     "acknowledgedBy": "{{name}} potvrdil(a) · {{at}}",
-    "someone": "Někdo",
     "acknowledge": "Potvrdit",
     "acknowledgeFailed": "Nepodařilo se potvrdit. Zkuste to znovu."
   },
@@ -246,7 +246,6 @@
   "linkPage": "Propojit stránku",
   "unlinkPage": "Odpojit stránku",
   "movePage": "Přetažením změníte pořadí",
-  "buttonUndoFailed": "Akci se nepodařilo vrátit zpět",
   "linkExisting": "Propojit existující",
   "addNewPage": "Přidat novou stránku",
   "newRelatedPage": "Vytvořit novou související stránku",

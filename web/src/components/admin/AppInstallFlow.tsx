@@ -6,9 +6,13 @@ import { appPackageRefusal } from "./appPackageRefusal";
 import type { Session } from "@/types";
 import { formatFileSize } from "@/components/database/files";
 import { appText, fetchCatalogApp, fetchGitHubApp, installAppPackage, listInstalledApps, uploadAppPackage } from "./administratorAppsApi";
+import type { AppChange } from "./appInstallWords";
 import { AppPackageReviewDialog } from "./AppPackageReviewDialog";
 import { AppSecretsDialog } from "./AppSecretsDialog";
 import { useAppPackageRead } from "./useAppPackageRead";
+
+/** What was installed: its name, version and address, and what that did to one there (appInstallWords.ts). */
+export type InstalledPlugin = { name: string; version: string; slug: string; change?: AppChange };
 
 // What a just-installed app may need from its administrator before it works.
 const SETUP_KINDS = ["secret", "outsideSignIn", "webhook", "settingSocket", "personCredential"];
@@ -37,7 +41,7 @@ export function AppInstallFlow({ session, catalogId, appId, file, github, name, 
   /** The app's name and version as listed, said while it is read. */
   name?: Record<string, string>;
   version?: string;
-  onInstalled: (name: string) => void;
+  onInstalled: (installed: InstalledPlugin) => void;
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation(["serverConsole", "common"]);
@@ -45,7 +49,7 @@ export function AppInstallFlow({ session, catalogId, appId, file, github, name, 
   const [tenancies, setTenancies] = useState<AppTenancy[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [settingUp, setSettingUp] = useState<{ installId: string; name: string } | null>(null);
+  const [settingUp, setSettingUp] = useState<(InstalledPlugin & { installId: string }) | null>(null);
   // An app in the trash is restored, not installed again: its review says so, as Server › Apps' does.
   const [inTrash, setInTrash] = useState(false);
   // The review's window says it reads the app from the press on, and why it
@@ -79,11 +83,12 @@ export function AppInstallFlow({ session, catalogId, appId, file, github, name, 
     try {
       // A new install opens to every organization's members, the review said so; each organization turns it off in its settings.
       const installed = await installAppPackage(session, review, acceptDataRemovals, personCredentials);
-      const name = appText(installed.name, i18n.language);
+      const done: InstalledPlugin = { name: appText(installed.name, i18n.language), version: installed.version, slug: installed.slug,
+        change: review.installed ? review.installed.change || "update" : undefined };
       if (installed.permissions.some((permission: AppPermission) => SETUP_KINDS.includes(permission.kind))) {
-        setSettingUp({ installId: installed.installId, name });
+        setSettingUp({ ...done, installId: installed.installId });
       } else {
-        onInstalled(name);
+        onInstalled(done);
       }
     } catch (failure) {
       setError(appPackageRefusal(failure, t, t("apps.changeFailed", { context: "plugin" })));
@@ -95,7 +100,7 @@ export function AppInstallFlow({ session, catalogId, appId, file, github, name, 
   if (settingUp) {
     return (
       <AppSecretsDialog session={session} installId={settingUp.installId} name={settingUp.name} tenancies={tenancies}
-        onClose={() => onInstalled(settingUp.name)} />
+        onClose={() => onInstalled(settingUp)} />
     );
   }
   return review || packages.reading ? (

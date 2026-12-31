@@ -7,6 +7,8 @@ import (
 	"os"
 	"sync"
 	"time"
+
+	"modernc.org/sqlite"
 )
 
 // A log a large change left, a gigabyte and more, goes into its file with the
@@ -30,9 +32,9 @@ const (
 	// largeLogLook how often it is looked whether it has the file.
 	largeLogReplica = 2 * time.Minute
 	largeLogLook    = 250 * time.Millisecond
-	// largeLogEmptied is how often it is tried to empty one no replica keeps, and
-	// to write the end of one it does.
-	largeLogEmptied = 40
+	// largeLogTries is for how long each step of it is tried while others hold the
+	// file: a gigabyte's log is read in a minute on a slow disk.
+	largeLogTries = 2 * time.Minute
 )
 
 // largeLogs are the logs being put in their files, by the file's path.
@@ -92,12 +94,21 @@ func leaveLargeLog(ctx context.Context, path string) {
 }
 
 func largeLogInFile(ctx context.Context, path string) error {
-	if err := largeLogPut(ctx, path); err != nil {
+	if err := largeLogTried(ctx, func() (bool, error) { return true, largeLogPut(ctx, path) }); err != nil {
 		return err
 	}
 	// What the replica doesn't keep goes from the disk too, once nobody reads it.
-	for range largeLogEmptied {
-		if emptied, err := EmptyLog(ctx, path); emptied || err != nil {
+	return largeLogTried(ctx, func() (bool, error) { return EmptyLog(ctx, path) })
+}
+
+// largeLogTried does it until it is done, looking again a moment later where it
+// isn't, or another connection holds the file: one that opens a file with such a
+// log reads all of it first, and one that closes last puts all of it in the file,
+// and nobody else gets in until then. Any other failure is one.
+func largeLogTried(ctx context.Context, do func() (done bool, err error)) error {
+	for began := time.Now(); ; {
+		done, err := do()
+		if held := heldElsewhere(err); done && !held || err != nil && !held || time.Since(began) >= largeLogTries {
 			return err
 		}
 		select {
@@ -106,7 +117,12 @@ func largeLogInFile(ctx context.Context, path string) error {
 		case <-time.After(largeLogLook):
 		}
 	}
-	return nil
+}
+
+// heldElsewhere is whether a statement failed for a lock another connection has.
+func heldElsewhere(err error) bool {
+	var refused *sqlite.Error
+	return errors.As(err, &refused) && refused.Code()&0xff == 5 // SQLITE_BUSY
 }
 
 // largeLogPut puts the log in the file, and has it stay whole until the replica
@@ -127,7 +143,8 @@ func largeLogPut(ctx context.Context, path string) (err error) {
 		if err := reader.QueryRowContext(ctx, `SELECT count(*) FROM sqlite_master`).Scan(new(int)); err != nil {
 			return err
 		}
-		if err := largeLogEnd(ctx, db); err != nil {
+		// The end of the log that stays out of the file.
+		if _, err := db.ExecContext(ctx, `INSERT INTO _litestream_seq (id, seq) VALUES (1, 1) ON CONFLICT (id) DO UPDATE SET seq = seq + 1`); err != nil {
 			return err
 		}
 	}
@@ -142,20 +159,4 @@ func largeLogPut(ctx context.Context, path string) (err error) {
 		}
 	}
 	return nil
-}
-
-// largeLogEnd writes the end of the log that stays out of the file, waiting for
-// others' writes a moment.
-func largeLogEnd(ctx context.Context, db *sql.DB) error {
-	for tried := 1; ; tried++ {
-		_, err := db.ExecContext(ctx, `INSERT INTO _litestream_seq (id, seq) VALUES (1, 1) ON CONFLICT (id) DO UPDATE SET seq = seq + 1`)
-		if err == nil || tried == largeLogEmptied {
-			return err
-		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(largeLogLook):
-		}
-	}
 }

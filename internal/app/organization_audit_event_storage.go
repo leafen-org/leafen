@@ -55,7 +55,10 @@ func insertOrganizationAuditEventContext(
 		event.Metadata = map[string]any{}
 	}
 	// A line written while a change goes through a connection names it (organization_audit_what.go).
-	auditConnectionMetadata(app, event.Metadata)
+	auditConnectionMetadata(app, event.ActorID, event.Metadata)
+	if err := keepOrganizationAuditWorkspace(app, event); err != nil {
+		return err
+	}
 	metadata, err := json.Marshal(event.Metadata)
 	if err != nil || len(metadata) > organizationAuditMaxMetadataBytes {
 		return errors.New(errorCodeOrganizationAuditInvalid)

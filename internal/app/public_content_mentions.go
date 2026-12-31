@@ -2,6 +2,7 @@ package app
 
 import (
 	"maps"
+	"slices"
 	"strings"
 	"time"
 
@@ -140,6 +141,10 @@ func projectPublicMentions(
 	// What they name, as the visitor reads it (public_content_names.go).
 	closer := publicReaderCloser(app, reach)
 	publicLinkedPagesAsRead(app, closer, openPages)
+	marks, err := publicPagesMarks(app, authorization, slices.Collect(maps.Keys(openPages)), now)
+	if err != nil {
+		return nil, err
+	}
 	databaseSources, err := publicMentionedDatabasesAsRead(app, closer, openDatabases)
 	if err == nil {
 		err = publicMentionedSourcesNamed(app, closer, openDatabases, sourceIDs)
@@ -154,7 +159,7 @@ func projectPublicMentions(
 			if span["mention"] == "person" {
 				return publicPersonSpan(span, names)
 			}
-			return projectPublicSpan(links, span, pages, openPages, openDatabases, databaseSources)
+			return projectPublicSpan(closer, links, span, pages, openPages, marks, openDatabases, databaseSources)
 		})
 		if changed {
 			projected[index].Value = value
@@ -281,10 +286,12 @@ func publicPersonSpan(span map[string]any, names map[string]string) (map[string]
 }
 
 func projectPublicSpan(
+	closer func() searchMentionCloser,
 	links *pageLinkReads,
 	span map[string]any,
 	live map[string]storedPublicLinkedPage,
 	openPages map[string]storedPublicLinkedPage,
+	marks map[string]publicPageMarks,
 	openDatabases map[string]storedPublicMentionedDatabase, databaseSources map[string][]databaseSourceTitle,
 ) (map[string]any, bool) {
 	pageTarget, databaseTarget := publicSpanTarget(links, span)
@@ -300,19 +307,30 @@ func projectPublicSpan(
 		}
 		text := page.Title
 		// A mention of a block reads its page's title, " - " and the words it
-		// was written with (page_mention_block_anchor.go).
-		if publicSpanString(span, "blockId") != "" && page.Title != "" {
-			text = page.Title + " - " + publicSpanString(span, "text")
+		// was written with (page_mention_block_anchor.go), as this visitor
+		// reads them now where they name what doesn't open to them; one of a
+		// comment, which a public page doesn't show, its page alone.
+		anchor := publicSpanString(span, "blockId")
+		if _, comment := mentionedCommentID(anchor); comment {
+			anchor = ""
+		} else if anchor != "" && page.Title != "" {
+			words := publicSpanString(span, "text")
+			if reach := searchMentionReach(closer(), "page", pageTarget, "", anchor); reach != mentionOpens {
+				words = unnamedMentionWords(reach, true)
+			}
+			text = page.Title + " - " + words
 		}
 		pageKind := ""
 		if readPageKind(page.Kind) == pageKindDatabase {
 			pageKind = pageKindDatabase
 		}
-		return publicSpanWith(span, map[string]any{
-			"text": text, publicMentionIconKey: icon, publicMentionIconTypeKey: iconType,
+		values := publicMentionMarkKeys.values(marks[pageTarget])
+		maps.Copy(values, map[string]any{
+			"text": text, "blockId": anchor, publicMentionIconKey: icon, publicMentionIconTypeKey: iconType,
 			publicMentionHasContentKey: page.HasContent, publicMentionPageKey: "", publicMentionPageKindKey: pageKind,
 			publicMentionViewBlockKey: page.ViewBlock, publicMentionSourceTitlesKey: page.SourceTitles,
 		})
+		return publicSpanWith(span, values)
 	case "database":
 		database, open := openDatabases[databaseTarget]
 		if !open {

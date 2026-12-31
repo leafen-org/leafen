@@ -54,9 +54,8 @@ type mcpCommentSelectionText struct {
 
 // findMCPCommentSelectionBlockForTarget finds the block a selection names,
 // and the words it marks there: none for a selection running past its block.
-// A block holding a mention closed to the agent (closed, nil for none) reads
-// to it as an unknown block, so it names none of its text
-// (mcp_reader_mentions.go); page is how the agent reads the page's Markdown.
+// closed is how the mentions the agent reads stand to it, nil for all open;
+// page is how it reads the page's Markdown.
 func findMCPCommentSelectionBlockForTarget(
 	app core.App,
 	target nativeCommentTarget,
@@ -97,7 +96,13 @@ func findMCPCommentSelectionBlockForTarget(
 // mcpSelectionTexts is a page's text as a selection, or a suggested edit's
 // old_text, is looked for in it: its Markdown as fetch writes it, and its
 // blocks' words in reading order with a blank line between blocks, spaces
-// closed up, blocks holding a mention closed to the agent left out.
+// closed up. A block holding a mention closed to the agent stands in the
+// Markdown alone, as a table's cells do: there the mention is its address,
+// where its words hold the name of what the agent can't open. Until
+// 2026-12-30 it stood in neither, so the words beside such a mention were
+// said not to be in the page, or were taken for the next block's: a comment
+// on them went to the table after them, and a suggested edit was refused for
+// a table row they weren't in.
 type mcpSelectionTexts struct {
 	markdown mcpSelectionMarkdown
 	words    string
@@ -124,13 +129,13 @@ func readMCPSelectionTexts(app core.App, targetID string, document *crdt.Doc, cl
 		ids = append(ids, block.ID)
 	}
 	var written strings.Builder
-	texts, open := mcpSelectionTexts{}, []string{}
-	for _, id := range mcpBlocksInReadingOrder(app, targetID, ids) {
+	texts := mcpSelectionTexts{}
+	ids = mcpBlocksInReadingOrder(app, targetID, ids)
+	for _, id := range ids {
 		ytext := document.GetText(ygoBlockTextRootPrefix + id)
 		if mcpTextHoldsClosed(ytext.ToDelta(), contents[id], closed) {
 			continue
 		}
-		open = append(open, id)
 		text := ytext.ToString()
 		if text == "" {
 			text = mcpCommentLegacyBlockText(contents[id])
@@ -146,7 +151,7 @@ func readMCPSelectionTexts(app core.App, targetID string, document *crdt.Doc, cl
 		written.WriteString(words)
 	}
 	texts.words = written.String()
-	if texts.markdown, err = readMCPSelectionMarkdown(app, page, targetID, document, open, contents); err != nil {
+	if texts.markdown, err = readMCPSelectionMarkdown(app, page, targetID, document, ids, contents); err != nil {
 		return mcpSelectionTexts{}, failedBecause(errMCPToolFailed, err)
 	}
 	return texts, nil

@@ -1,10 +1,6 @@
 package app
 
-import (
-	"fmt"
-
-	"leafen.org/leafen/internal/bugreport"
-)
+import "fmt"
 
 // mcpNativeInstructionsText are what the Leafen-native MCP endpoint tells every
 // connected agent at the start of a session (initialize and server/discover):
@@ -88,7 +84,8 @@ import (
 // reaches named too, pt-PT's come to 1,931 of the 1,948 the check allows; a
 // rule added here is still one the rule above lets in.
 // A screen they send the person to is named as the person's screen names it
-// (mcpNativeInstructionsIn).
+// (mcpNativeInstructionsIn). A rule that sends the agent to a tool is said
+// only to a connection that has it (mcp_instructions_tools.go).
 const mcpNativeInstructionsText = `Leafen is this person's shared workspace and long-term memory, for them and their AI agents.
 
 - Say every line to the person in their language%[1]s, between tool calls too; Leafen's answers are English.
@@ -96,10 +93,9 @@ const mcpNativeInstructionsText = `Leafen is this person's shared workspace and 
 - When a question concerns what they keep in Leafen, search and read Leafen; link %[5]s. Keep new lasting knowledge there, where it fits, else under a page near its work.
 - You work as the person who connected you, their name on changes.
 - %[6]s
-- Do all you can yourself; leave the person only a press only they may make, shown marked on a picture. Secrets: prefer ` + "`%[2]s mcp secret`" + `. Before saying you can't or handing a step over (connecting a folder or tool too), see leafen_operations' groups; do what this connection can.
+- Do all you can yourself; leave the person only a press only they may make, shown marked on a picture.%[8]s
 - Leafen asks before irreversible actions.
-- ` + bugreport.OfferRule + `
-- Unauthorized or moved: ` + "`%[2]s connect --name \"<you>\"`" + ` on Leafen's computer, else POST /api/leafen/v1/mcp/device-connections {"name": "<you>"}, or the person connects you again (%[7]s › %[3]s).`
+%[9]s- Unauthorized or moved: ` + "`%[2]s connect --name \"<you>\"`" + ` on Leafen's computer, else POST /api/leafen/v1/mcp/device-connections {"name": "<you>"}, or the person connects you again (%[7]s › %[3]s).`
 
 // mcpNativeInstructionsIn are the instructions for a person whose Leafen
 // is in language: their language named in the first rule
@@ -112,12 +108,20 @@ const mcpNativeInstructionsText = `Leafen is this person's shared workspace and 
 // connects an agent is named by its line in a menu, as the pages', the
 // services' and the start screen's menus all have it.
 func mcpNativeInstructionsIn(language, serviceTools string) string {
+	return mcpNativeInstructionsHaving(language, serviceTools, mcpInstructionsTools{})
+}
+
+// mcpNativeInstructionsHaving are they for a connection with these tools.
+func mcpNativeInstructionsHaving(language, serviceTools string, tools mcpInstructionsTools) string {
 	words := mcpPagesOnlyWords
 	if serviceTools != "" {
 		words = mcpWithServicesWords(serviceTools)
 	}
+	if tools.keptToPages() {
+		words.tools = mcpKeptToPagesTools
+	}
 	return fmt.Sprintf(mcpNativeInstructionsText, mcpPersonLanguageWords(language), leafenTypedProgram(), mcpScreen(language, "connectAgent"),
-		words.tools, words.link, words.material, words.menu)
+		words.tools, words.link, words.material, words.menu, tools.steps(), tools.report())
 }
 
 // mcpInstructionsWords are the rules' words that differ where the services

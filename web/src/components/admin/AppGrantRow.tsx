@@ -1,9 +1,26 @@
 import { useId } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { PendingCheckbox } from "@/components/PendingCheckbox";
 import type { AppGrant } from "@/appPlatformWire.generated";
 import peopleStyles from "./AppGrantPeopleDialog.module.css";
 import styles from "./AppGrantRow.module.css";
+
+/**
+ * How many people and groups a choice names, in the words every place that
+ * says who may use a page plugin has them: an organization's settings and
+ * the server's list of plugins. One left with no one — its only group was
+ * deleted — says so while it is on; "" where no one was chosen yet.
+ */
+export function grantChosenText(t: TFunction<"serverConsole">, grant: AppGrant | undefined): string {
+  const groups = grant?.groupIds?.length ?? 0;
+  const people = grant?.userIds.length ?? 0;
+  if (groups) {
+    return t("apps.people.openGroups", { groups, count: people,
+      groupsText: t("apps.people.groupsCount", { count: groups }), peopleText: t("apps.people.peopleCount", { count: people }) });
+  }
+  return people || grant?.on ? t("apps.people.open", { count: people }) : "";
+}
 
 /**
  * An organization's line under an app's "사용할 수 있는 사람": its everyone
@@ -24,12 +41,7 @@ export function AppGrantRow({ tenancyKey, tenancyName, grant, disabled, readOnly
 }) {
   const { t } = useTranslation("serverConsole");
   const id = useId();
-  const groups = grant?.groupIds?.length ?? 0;
-  const people = grant?.userIds.length ?? 0;
-  const chosen = groups
-    ? t("apps.people.openGroups", { groups, count: people,
-      groupsText: t("apps.people.groupsCount", { count: groups }), peopleText: t("apps.people.peopleCount", { count: people }) })
-    : people ? t("apps.people.open", { count: people }) : "";
+  const chosen = grantChosenText(t, grant);
   return (
     <span className={styles.grant}>
       <span className={styles.check}>

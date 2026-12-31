@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckIcon, LockIcon, SidebarChevronDown } from "@/icons/leafen";
-import type { DialogTeamspace } from "@/components/teamspace/teamspaceDialogModel";
+import { teamspaceSecurity, type DialogTeamspace } from "@/components/teamspace/teamspaceDialogModel";
+import { TeamspacePlaceName } from "@/components/teamspace/TeamspacePlaceName";
 import { teamspaceGlyph } from "@/components/teamspace/KeptIconGlyph";
 import { placeAround, popoverPlacementStyle, usePopoverPlacement, type PopoverAnchor } from "@/lib/popoverPlacement";
-import { ownWords } from "@/lib/textDirection";
 import type { AddPagePlace } from "./addPageWindowStore";
 import styles from "./AddPageWindow.module.css";
 
@@ -34,7 +34,8 @@ export function AddPagePlaceButton({ labelId, place, teamspaces, open, onPress }
         onClick={(event) => onPress(event.currentTarget)}>
         {placeTeamspace ? <span className={styles.placeGlyph} aria-hidden="true">{teamspaceGlyph(placeTeamspace)}</span>
           : <LockIcon size="regular" aria-hidden="true" />}
-        <span className={styles.placeName}>{placeTeamspace?.name ?? t("privatePages")}</span>
+        <span className={styles.placeName}>{placeTeamspace
+          ? <TeamspacePlaceName name={placeTeamspace.name} isPrivate={teamspaceSecurity(placeTeamspace) === "private"} /> : t("privatePages")}</span>
         <SidebarChevronDown size="tiny" trim aria-hidden="true" />
       </button>
     </span>
@@ -95,7 +96,7 @@ export function AddPagePlaceChooser({ anchor, place, places, canAddPrivate, onPi
               data-add-page-place-choice={row.id} onClick={() => onPick({ kind: "teamspace", teamspaceId: row.id })}>
               <span className={styles.chooserLabel}>
                 <span className={styles.placeGlyph} aria-hidden="true">{teamspaceGlyph(row)}</span>
-                <span className={styles.placeName} {...ownWords()}>{row.name}</span>
+                <span className={styles.placeName}><TeamspacePlaceName name={row.name} isPrivate={teamspaceSecurity(row) === "private"} /></span>
               </span>
               {current ? <CheckIcon size="small" aria-hidden="true" /> : null}
             </button>

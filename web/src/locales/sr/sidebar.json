@@ -185,6 +185,7 @@
     }
   },
   "logOutAll": "Одјави се са свих налога",
+  "logOutAllStillIn": "И даље пријављено: {{accounts}}",
   "settings": "Подешавања",
   "memberCount_one": "{{count}} члан",
   "memberCount_few": "{{count}} члана",
@@ -277,7 +278,6 @@
   "moreMenu": "Још",
   "moreMenuTip": "Библиотека, корпа, још…",
   "phoneTabBar": "Навигација",
-  "phoneMembers": "Чланови",
   "phoneSettings": "Обавештења и подешавања",
   "manualOrderConfirm": "Желите ли да уместо тога користите ручно сортирање?",
   "manualOrderConfirmDetail": "Ручни редослед који сте раније поставили у одељку {{section}} биће уклоњен.",

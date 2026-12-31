@@ -10,6 +10,9 @@ export type PrintedSheet = { width: number; height: number; margin: number };
 /** CSS pixels WebKit lays a printed sheet out in for each of its points (webKitPrintSheets.ts). */
 const PIXELS_PER_POINT = 1.25;
 
+/** Another browser's: 96 of the 72 points of an inch. */
+const OTHERS_PIXELS_PER_POINT = 96 / 72;
+
 function webKitPrints() {
   const agent = navigator.userAgent;
   return /AppleWebKit/u.test(agent) && !/Chrome|Chromium|CriOS|Edg|FxiOS|Android/u.test(agent);
@@ -25,6 +28,11 @@ export function sizeAsWebKitSheet(frame: HTMLIFrameElement, sheet: PrintedSheet)
   if (!webKitPrints()) return;
   frame.style.width = `${(sheet.width - 2 * sheet.margin) * PIXELS_PER_POINT}px`;
   frame.style.height = `${(sheet.height - 2 * sheet.margin) * PIXELS_PER_POINT}px`;
+}
+
+/** How many CSS pixels wide this browser lays out what is printed on the sheet, between its margins. */
+export function printedSheetWidth(sheet: PrintedSheet) {
+  return (sheet.width - 2 * sheet.margin) * (webKitPrints() ? PIXELS_PER_POINT : OTHERS_PIXELS_PER_POINT);
 }
 
 /**

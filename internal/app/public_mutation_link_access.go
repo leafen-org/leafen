@@ -45,7 +45,7 @@ func populatePublicMutationLinkAccess(
 		return err
 	}
 	if !shared {
-		if shared, err = publicMutationOpenOnWeb(ctx, app, keys, params); err != nil {
+		if shared, err = publicMutationOpenOnWeb(ctx, app, state.WorkspaceID, keys, params); err != nil {
 			return err
 		}
 	}
@@ -54,8 +54,20 @@ func populatePublicMutationLinkAccess(
 }
 
 // A page open to the web, by a live link or a published site on it or above
-// it, is no longer only its reader's, whoever else is named on it.
-func publicMutationOpenOnWeb(ctx context.Context, app core.App, keys []string, params dbx.Params) (bool, error) {
+// it, is no longer only its reader's, whoever else is named on it. While the
+// organization keeps publishing off, no link or site opens it.
+func publicMutationOpenOnWeb(ctx context.Context, app core.App, workspaceID string, keys []string, params dbx.Params) (bool, error) {
+	open, err := publicMutationMadeForWeb(ctx, app, keys, params)
+	if err != nil || !open {
+		return false, err
+	}
+	off, err := workspacePublishingTurnedOff(app, workspaceID)
+	return !off, err
+}
+
+// publicMutationMadeForWeb is whether a live link or a published site is on
+// the page or above it, publishing kept off or not.
+func publicMutationMadeForWeb(ctx context.Context, app core.App, keys []string, params dbx.Params) (bool, error) {
 	links := []struct {
 		ExpiresAt string `db:"expires_at"`
 	}{}

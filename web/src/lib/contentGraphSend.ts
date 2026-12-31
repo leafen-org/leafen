@@ -4,7 +4,7 @@ import { newId } from "@/lib/ids";
 import { hearFromLane } from "@/lib/keptChangeWent";
 import type { NativeGraphMutationOutbox } from "@/lib/nativePageMutationBrowser";
 import { rowsMadeBy, whenRowMadeThere } from "@/lib/rowMadeHere";
-import { blockChangeTextOf, type BlockChangeText } from "@/lib/blockChangeText";
+import { blockChangeTextOf, type KeptBlockChangeText } from "@/lib/blockChangeText";
 import { typedGraphChange } from "@/lib/typedDraftSender";
 import { keepTypedChange, settleTypedChange } from "@/lib/typedGraphChanges";
 import type { Session } from "@/types";
@@ -66,7 +66,7 @@ export function sendContentGraphChange(session: Session, pageId: string, operati
  * change still collected is only written down.
  */
 export async function keepContentGraphChange(outbox: NativeGraphMutationOutbox, pageId: string, mutationId: string, operations: GraphOperation[],
-  text?: BlockChangeText, ahead?: boolean): Promise<void> {
+  text?: KeptBlockChangeText, ahead?: boolean): Promise<void> {
   const { templates } = rowsMadeThrough(outbox, pageId, mutationId, ahead ? [] : operations);
   await outbox.keepGraph({ mutationId, operations, pageId, ...text, ...(templates.length ? { rowTemplates: templates } : {}) }, ahead);
 }
@@ -79,7 +79,7 @@ function rowsMadeThrough(outbox: NativeGraphMutationOutbox | undefined, pageId: 
 }
 
 type SendOptions = { mutationId?: string; signal?: AbortSignal; pageKind?: "database"; replacesPage?: true; rowTemplates?: GraphRowTemplateFill[] }
-  & BlockChangeText;
+  & KeptBlockChangeText;
 
 async function sendChange(session: Session, pageId: string, operations: GraphOperation[], options: SendOptions): Promise<ContentGraphDelivery> {
   const mutationId = options.mutationId ?? newId();
@@ -97,7 +97,8 @@ async function sendChange(session: Session, pageId: string, operations: GraphOpe
       rows.reached();
       return receipt;
     }
-    delivery = await outbox.admitAndSendGraph({ mutationId, operations, pageId, ...kind, ...blockChangeTextOf(options), ...templates }, options.signal);
+    delivery = await outbox.admitAndSendGraph({ mutationId, operations, pageId, ...kind, ...blockChangeTextOf(options), ...templates,
+      ...(options.wordsBack ? { wordsBack: options.wordsBack } : {}) }, options.signal);
   } catch (error) {
     rows.reached(false);
     throw error;

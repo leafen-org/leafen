@@ -47,6 +47,17 @@
   text-align: end;
 }
 
+/* A table with nothing to press on its lines: its last column is as the others. */
+.devices[data-read-alone] :is(th, td):last-child {
+  width: 33.3%;
+  text-align: start;
+}
+
+.connectionName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* A time and a place are read whole: they wrap rather than end in "…"
    (2026-10-26: "2026년 10월 26일 오후 6…" in a 1024px window); a device's name
    keeps one line, its whole user agent in the title. */
@@ -256,6 +267,19 @@
   letter-spacing: 0.08em;
 }
 
+/* The code where no other device opens the server: not what the panel is for. */
+.addDeviceCode[data-small] {
+  padding: 4px 8px;
+  font-size: 14px;
+}
+
+/* No QR, outside access in its place, and the code under it. */
+.addDeviceLocal {
+  display: grid;
+  flex: 1 1 200px;
+  gap: 16px;
+}
+
 .addDeviceJoined {
   margin: 0;
   color: var(--text-default);
@@ -264,9 +288,12 @@
 
 /* "등록된 기기" is a line of its own under the name, as "이 기기" is, and
    starts where they do. */
+/* Read whole, as a time and a place are: the agent that connected it is named here. */
 .registered {
   color: var(--text-tertiary);
   font-size: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .locationCredit {

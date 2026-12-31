@@ -2,7 +2,7 @@ import type { ProductStatusSink } from "@/lib/productStatus";
 import { Suspense } from "react";
 import { lazyScreen } from "@/lib/lazyScreen";
 import type { createPageAnalyticsPanelService } from "@/lib/pageAnalyticsPanelService";
-import { pagePathLinks } from "@/lib/pagePath";
+import { pageUpdatePlace } from "@/lib/pagePath";
 import type { Page, Session } from "@/types";
 import type { MovePopoverAnchor } from "./movePopoverPlacement";
 import type { PageExportChoice } from "./PageExportDialog";
@@ -60,7 +60,7 @@ export function RowMenuDialogs({
   const pagesById = pagesByIdOf(pages);
   // A row page's, and a page's under one, path the server names.
   usePathsAboveShown([page], pagesById);
-  const pathLinks = pagePathLinks(page.parentId, pagesById, session.user.id);
+  const pathLinks = pageUpdatePlace(page.parentId, pagesById, session.user.id, page.teamspaceId);
   return (
     <Suspense fallback={null}>
       {exportOpen ? <PageExportDialog policyFor={{ session, workspaceId: page.workspaceId, pageId: page.id }}

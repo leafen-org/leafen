@@ -13,6 +13,7 @@ import { serverComputerContext } from "@/lib/serverComputer";
 import { keepSetupRestoreSignIn, takeSetupRestoreSignIn, type SetupRestoreAgentOutside, type SetupRestoreAgentSecrets,
   type SetupRestoreAgentState } from "@/lib/setupRestore";
 import { setupRestoreAgentSentence } from "@/lib/setupRestoreAgentText";
+import { SetupRestoreSecret } from "./SetupRestoreSecret";
 import styles from "../AuthGate.module.css";
 import own from "./SetupRestore.module.css";
 import agent from "./SetupRestoreAgent.module.css";
@@ -302,7 +303,11 @@ export function SetupRestoreAgent({ setupCode, onBack, onRestored }: {
         <form className={agent.secrets} noValidate onSubmit={(event) => void typeSecrets(event)} data-setup-restore-agent-secrets>
           <strong className={agent.line}>{t("setupRestoreAgentSecretsTitle")}</strong>
           <p className={agent.note}>{t("setupRestoreAgentSecretsNote")}</p>
-          {asks.map((ask) => (
+          {asks.map((ask) => ask.name === "secret" ? (
+            <SetupRestoreSecret key={ask.name} value={secrets.secret ?? ""} disabled={busy} wrong={Boolean(state?.found?.wrongSecret)}
+              note={state?.typed.secret && !state.found?.wrongSecret ? t("setupRestoreAgentTyped") : undefined}
+              onChange={(value) => setSecrets((current) => ({ ...current, secret: value }))} control={{ "data-setup-restore-agent-secret": ask.name }} />
+          ) : (
             <label className={own.field} key={ask.name}>
               <span className={styles.label}>{ask.label}{state?.typed[ask.name] ? ` · ${t("setupRestoreAgentTyped")}` : ""}</span>
               <input className={styles.input} type="password" autoComplete="off" spellCheck={false} disabled={busy}

@@ -70,7 +70,6 @@
   },
   "noRecentViewers": "V tomto období nejsou žádní identifikovaní návštěvníci.",
   "viewersHidden": "Vaše organizace nezobrazuje, kdo si stránku prohlédl; počítají se pouze zobrazení.",
-  "memberFallback": "Člen pracovního prostoru",
   "anonymousSummary_one": "{{count}} anonymní jedinečná návštěva je zahrnuta bez identity návštěvníka.",
   "anonymousSummary_few": "{{count}} anonymní jedinečné návštěvy jsou zahrnuty bez identity návštěvníka.",
   "anonymousSummary_many": "{{count}} anonymní jedinečné návštěvy je zahrnuto bez identity návštěvníka.",

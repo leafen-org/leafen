@@ -29,6 +29,32 @@ import (
 // projection's tables through their own lane, which takes their full-text
 // rows with them. Every page-owned table keeps an index led by its workspace
 // (validateWorkspaceDeletionAccessPaths), which a window and a read use.
+//
+// One table keeps some of them on: what an object that moved to another
+// workspace is named by outlives the one it was named in
+// (workspaceDeletionKeptRowsSQL).
+
+// workspaceDeletionKeptRowsSQL holds for the rows of a table that stay as the
+// workspace they name is deleted, or is "" for a table that keeps none: a data
+// source, comment or file moved to another workspace goes on answering by the
+// ID it was given in this one (notion_object_identity_moved.go), which agents'
+// instructions and integrations name. Deleted with the workspace, it named
+// nothing (2026-12-30).
+func workspaceDeletionKeptRowsSQL(table string) string {
+	if table != "leafen_notion_object_identities" {
+		return ""
+	}
+	return notionIdentityElsewhereSQL("{{" + table + "}}")
+}
+
+// workspaceDeletionRowsSQL is where a table's rows are that go with the workspace.
+func workspaceDeletionRowsSQL(table, key string) string {
+	rows := "{{" + table + "}} WHERE [[" + key + "]] = {:workspaceId}"
+	if kept := workspaceDeletionKeptRowsSQL(table); kept != "" {
+		rows += " AND NOT (" + kept + ")"
+	}
+	return rows
+}
 
 // workspaceDeletionPageLeftoverTables are the page-owned tables the lane
 // clears, in the inventory's order: all but the pages and the search
@@ -57,9 +83,9 @@ func cleanWorkspacePageLeftovers(app core.App, workspaceID string, limit int) (b
 	for _, leftover := range workspaceDeletionPageLeftoverTables {
 		result, err := app.DB().NewQuery(fmt.Sprintf(`
 			DELETE FROM {{%s}} WHERE [[rowid]] IN (
-				SELECT [[rowid]] FROM {{%s}} WHERE [[%s]] = {:workspaceId} LIMIT {:limit}
+				SELECT [[rowid]] FROM %s LIMIT {:limit}
 			)
-		`, leftover.Table, leftover.Table, leftover.Key)).Bind(dbx.Params{
+		`, leftover.Table, workspaceDeletionRowsSQL(leftover.Table, leftover.Key))).Bind(dbx.Params{
 			"workspaceId": workspaceID, "limit": limit,
 		}).Execute()
 		if err != nil {
@@ -80,9 +106,7 @@ func cleanWorkspacePageLeftovers(app core.App, workspaceID string, limit int) (b
 func workspaceDeletionPageLeftoverReads() []string {
 	reads := make([]string, 0, len(workspaceDeletionPageLeftoverTables))
 	for _, leftover := range workspaceDeletionPageLeftoverTables {
-		reads = append(reads, fmt.Sprintf(
-			"SELECT 1 FROM {{%s}} WHERE [[%s]] = {:workspaceId}", leftover.Table, leftover.Key,
-		))
+		reads = append(reads, "SELECT 1 FROM "+workspaceDeletionRowsSQL(leftover.Table, leftover.Key))
 	}
 	return reads
 }

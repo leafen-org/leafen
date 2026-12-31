@@ -69,6 +69,11 @@
   [data-leafen-icon-glyph="sidebar-chevron-right"], [data-leafen-icon-glyph="sheet-chevron-right"]) {
   scale: var(--inline-sign, 1) 1;
 }
+/* The "›" a menu's row ends in, opening more, is one grey in every menu, whatever color the row's words have
+   (:where leaves it to a menu of another grey to say so). */
+:where([role^="menuitem"]) > :where([data-leafen-icon-glyph="caret-right"]:last-child) {
+  color: var(--icon-secondary);
+}
 /* A value a person wrote, read its own way (textDirection.ts ownWords): under
    a right-to-left screen it lines up with the frame's start while it fits — a
    column of names and numbers keeps one edge — and, too long, starts at its
@@ -403,6 +408,7 @@ textarea { resize: none; }
 @property --page-wide-reach { syntax: "*"; inherits: false; }
 @property --page-wide-edge { syntax: "*"; inherits: false; }
 @property --page-wide-gutter-room { syntax: "*"; inherits: false; }
+@property --page-wide-over { syntax: "*"; inherits: false; }
 @property --page-width { syntax: "*"; inherits: false; }
 @property --page-peek-room { syntax: "*"; inherits: false; }
 @property --page-scrollbar-room { syntax: "*"; inherits: false; }

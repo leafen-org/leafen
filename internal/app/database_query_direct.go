@@ -140,7 +140,7 @@ func advanceDatabaseQueryJobTurns(
 ) (databaseQueryTurn, error) {
 	started := time.Now()
 	txApp := withAccessMemo(transaction)
-	contexts := &databaseQueryContextMemo{offLane: offLane}
+	contexts := &databaseQueryContextMemo{offLane: offLane, until: started.Add(databaseQueryJobTurnBudget)}
 	cursor := rawCursor
 	for {
 		turn, err := advanceDatabaseQueryTurnMemo(
@@ -170,6 +170,8 @@ type databaseQueryContextMemo struct {
 	revision int
 	swept    bool
 	offLane  *databaseQueryOffLane
+	// until is when the turn's steps stop working rows out.
+	until time.Time
 }
 
 func (memo *databaseQueryContextMemo) loadScope(
@@ -234,6 +236,7 @@ func (memo *databaseQueryContextMemo) load(app core.App, job storedDatabaseQuery
 		// The related values its steps work out are kept for the steps after
 		// them in this request (database_query_target_window.go).
 		context.TargetValues, context.OffLane = newDatabaseQueryTargetValues(), memo.offLane
+		context.Stop = databaseQueryStop{at: memo.until, least: databaseQueryTurnRows(context), bytes: databaseQueryTurnComputedBytes}
 		memo.key, memo.context = key, context
 	}
 	return memo.context, nil
@@ -317,8 +320,8 @@ func answerDatabaseQueryDirectly(
 		PrincipalID: principalID, ContentOwnerID: scope.authorization.Workspace.OwnerID,
 		WorkspaceID: scope.authorization.Workspace.WorkspaceID, PageID: pageID,
 		DataSourceID: input.DataSourceID, QueryHash: scope.queryHash, State: databaseQueryStateReady,
-		hiddenRows: scope.hiddenRows, mentions: scope.mentions,
 	}
+	job.readAs(scope)
 	if input.ViewID != nil {
 		job.ViewID = *input.ViewID
 	}
@@ -360,7 +363,10 @@ func answerDatabaseQueryDirectly(
 	if order.Mode == databaseNaturalOrderPosition {
 		job.SourcePosition, job.SourceID = after.position, after.id
 	}
-	from, params := databaseQuerySourceScope(job, input)
+	from, params, err := databaseQuerySourceScope(app, job, input)
+	if err != nil {
+		return databaseQueryTurn{}, false, err
+	}
 	for key, value := range prefilter.params {
 		params[key] = value
 	}

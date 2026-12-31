@@ -165,6 +165,7 @@ func notionRichTextFromRuns(
 		if _, leftOut := mention[notionMentionLeftOutKey]; leftOut {
 			continue
 		}
+		tellNotionBundleTextColor(authorization, run.Attributes, annotations)
 		equation, equationOK := notionRichTextStringAttribute(run.Attributes["equation"])
 		if !equationOK {
 			return nil, false, nil
@@ -197,8 +198,8 @@ func notionRichTextFromRuns(
 			item["type"] = "mention"
 			item["mention"] = mention
 			delete(item, "text")
-			// A date mention reads as its date shows.
-			if date, ok := notionDateFields(mention["date"]); ok {
+			// A date mention reads as its date shows, to the migration as it is written.
+			if date, ok := notionDateFields(mention["date"]); ok && !authorization.Identity.Bundle {
 				start, _ := date["start"].(string)
 				end, _ := date["end"].(string)
 				item["plain_text"] = notionMentionDatePlainText(start, end)
@@ -335,7 +336,9 @@ func notionBlockMention(
 		}
 		// One of a block reads with the block's words now
 		// (page_mention_block_anchor.go).
-		if blockID, _ := attributes["blockId"].(string); blockID != "" {
+		anchor, _ := attributes["blockId"].(string)
+		_, comment := mentionedCommentID(anchor)
+		if blockID := anchor; blockID != "" && !comment {
 			return notionBlockMentionReading(app, authorization, target, blockID, content, fileIssuer), true, nil
 		}
 		// It reads with the page's title now, whatever it was written with,
@@ -346,9 +349,13 @@ func notionBlockMention(
 		if title == "" {
 			title = notionUntitledPageMentionTitle
 		}
+		href := fileIssuer.mentionAddress(app, target.PublicID)
+		if address, ok := href.(string); ok && comment {
+			href = address + "#" + anchor
+		}
 		return map[string]any{
 			"type": "page", "page": map[string]any{"id": target.PublicID},
-			notionMentionPlainTextKey: title, notionMentionHrefKey: fileIssuer.mentionAddress(app, target.PublicID),
+			notionMentionPlainTextKey: title, notionMentionHrefKey: href,
 		}, true, nil
 	case "database":
 		databaseID, databaseOK := attributes["databaseId"].(string)
@@ -394,7 +401,7 @@ func notionBlockMention(
 		if title, found, err := databaseContainerTitle(app, databaseID); err != nil {
 			return nil, false, err
 		} else if found && title != "" {
-			mention[notionMentionPlainTextKey] = title
+			mention[notionMentionPlainTextKey] = notionIdentityCloses(app, authorization.Identity)("database", databaseID).said(title, false)
 		}
 		return mention, true, nil
 	case "custom_emoji":
@@ -483,6 +490,9 @@ func notionBlockMention(
 			notionRichTextAttributeActive(attributes["userId"]) ||
 			notionLinkMentionPreviewActive(attributes) {
 			return nil, false, nil
+		}
+		if authorization.Identity.Bundle {
+			value[notionBundleDateKey] = notionBundleKeptMention(attributes)
 		}
 		return map[string]any{"type": "date", "date": value}, true, nil
 	case graphTemplateMention:

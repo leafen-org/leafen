@@ -1,6 +1,8 @@
 import { focusOpener, layersOpened } from "./overlayLayer";
 import { focusMovedSince, giveBackAsked } from "./focusMovedByPerson";
 import { focusAsByKeys } from "./lastPress";
+import { holdForChosenRow } from "./chosenItemFocus";
+import { isTextField } from "./menuKeyboard";
 
 /**
  * The focus given back as a window, menu or question closes, by the twenty-one
@@ -61,6 +63,7 @@ export function giveFocusBack(back: FocusGiveBack): () => void {
     if (focusMovedSince(asked, place)) return;
     if (back.give) { back.give(); return; }
     if (!place?.isConnected) return;
+    holdForChosenRow(place);
     const options: FocusOptions & { focusVisible?: boolean } = {};
     if (back.keepScroll) options.preventScroll = true;
     const ring = back.ring?.();
@@ -71,17 +74,24 @@ export function giveFocusBack(back: FocusGiveBack): () => void {
   return () => window.cancelAnimationFrame(frame);
 }
 
+const writtenIn = (element: Element | null) => isTextField(element) || element instanceof HTMLElement && element.isContentEditable;
+
 /**
  * focusOpener once the closing is painted, by the same rules: not where
  * another window or menu opened meanwhile, which has the focus now
  * (2026-11-25: a row's menu closed by Escape gave its title cell the focus
  * after a right press at once had opened the next menu, and that menu's
  * Escape went to the cell, the menu staying open), nor where the person moved
- * it on since, nor where `when` says no then. Returns what cancels it.
+ * it on since, nor where `when` says no then, nor from a field to write in the
+ * menu's line opened, which took the focus as the menu went: a row's "이름
+ * 바꾸기" from ⌘/ is no layer, and with the focus back on the row the name
+ * typed went nowhere, Delete taking the row. Returns what cancels it.
  */
 export function focusOpenerAfterPaint(control: Place, options?: FocusOptions, when?: () => boolean): () => void {
-  const opened = layersOpened(), asked = giveBackAsked();
+  const opened = layersOpened(), asked = giveBackAsked(), before = document.activeElement;
   const frame = window.requestAnimationFrame(() => {
+    const now = document.activeElement;
+    if (now !== before && now !== control && writtenIn(now)) return;
     if (layersOpened() === opened && when?.() !== false && !focusMovedSince(asked, control)) focusOpener(control, options);
   });
   return () => window.cancelAnimationFrame(frame);

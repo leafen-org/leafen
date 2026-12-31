@@ -12,5 +12,7 @@
   "sendFailed": "Yuborib bo‘lmadi. Qayta urinib ko‘ring.",
   "cantSee": "Ochib bo‘lmaydi",
   "willShare": "Yuborilsa, {{name}} bilan ulashiladi",
+  "willLetComment": "Yuborilsa, {{name}} bunga izoh qoldira oladi",
+  "willLetEdit": "Yuborilsa, {{name}} buni tahrirlay oladi",
   "cantShare": "{{name}} buni ocha olmaydi va uni faqat to‘liq ruxsatga ega odam ulasha oladi. Uni ulashishni to‘liq ruxsatga ega odamdan so‘rang."
 }

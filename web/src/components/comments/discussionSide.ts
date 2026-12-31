@@ -78,3 +78,9 @@ export function useDiscussionSideThread<T extends { id: string }>(threads: reado
   useEffect(() => () => { if (claim?.owner === owner) setClaim(null); }, [owner]);
   return held ? thread : null;
 }
+
+/** Whether the address opens this thread in its own view. */
+export function useDiscussionSideOpen(threadId: string | undefined) {
+  const namedId = discussionSideOf(useSearchParams());
+  return threadId !== undefined && namedId === threadId;
+}

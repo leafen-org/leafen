@@ -74,15 +74,10 @@ func (service *Service) startLater(ctx *datafiles.Opening) {
 	})
 	ctx.Go("the apps' later work", func() {
 		service.guardedLoop("the apps' later work", func() {
-			looked, cleared, held := appNow(), time.Time{}, service.held()
+			looked, cleared := appNow(), time.Time{}
 			for !ctx.Over() {
 				next := appNow().Add(laterLook)
-				if held && !service.held() {
-					// It may go on because it goes on by itself from here, apart from the server that has its data.
-					service.settleRestores(ctx)
-				}
-				held = service.held()
-				if service.works(ctx) && !held {
+				if service.Answers(ctx) && service.goesOn(ctx) {
 					// The clock was put back: a line that failed waits no longer for it.
 					if now := appNow(); now.Round(0).Before(looked.Round(0)) {
 						service.eachLater(func(app *installed) { _ = app.data.clockBack(ctx, now) })
@@ -166,7 +161,7 @@ func (service *Service) runLaterOf(ctx *datafiles.Opening, appID string, row int
 	if row == backRow {
 		kind = pieceRun
 	}
-	for !ctx.Over() && !service.held() {
+	for !ctx.Over() && service.goesOn(ctx) {
 		app := service.appByID(appID)
 		if app == nil || !app.runs() || app.data == nil || app.data.laterNext[row].Load() > appNow().UnixMilli() {
 			return

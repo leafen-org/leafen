@@ -3,11 +3,18 @@
     "label": "Temukan di halaman"
   },
   "input": {
-    "placeholder": "Cari atau ganti…"
+    "placeholder": "Cari atau ganti…",
+    "replacement": "Ganti dengan…"
   },
   "actions": {
     "previous": "Hasil sebelumnya",
     "next": "Hasil berikutnya",
+    "replace": "Ganti",
+    "replaceOne": "Ganti",
+    "replaceAll": "Ganti semua",
     "close": "Tutup pencarian"
-  }
+  },
+  "replaced_other": "{{count}} kecocokan diganti.",
+  "replacedLeft_other": "{{count}} yang tidak dapat diganti di sini, misalnya di judul atau database, tetap seperti semula.",
+  "replaceNone": "Tidak ada yang dapat diganti di sini."
 }

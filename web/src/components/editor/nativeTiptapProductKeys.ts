@@ -23,6 +23,7 @@ import { lineArrowStep } from "@/lib/readingDirection";
 import { takeDomSelection } from "@/lib/tiptapDomSelection";
 import { requestTableCellChoice } from "./useSimpleTableCellSelection";
 import { selectionStopsBefore } from "./nativeTiptapWidgetSelection";
+import { mayComment } from "./mayComment";
 import { spanBlockSelection } from "./blockSelectionKeyboard";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { pastedFiles } from "@/lib/pastedFiles";
@@ -149,6 +150,18 @@ export function nativeTiptapProductKeys(options: {
     if (type === "code" && ids.length > 1) view.dom.blur();
     return true;
   }
+  /**
+   * ⌘⇧M on words chosen in a page one may only comment on: the text takes no
+   * writing there, so the editor hears no key of it but as the page's own, and
+   * the toolbar's one command by key was dropped, with what was typed after it.
+   */
+  function readerComments(view: EditorView, event: KeyboardEvent) {
+    if (view.editable || event.defaultPrevented || imeComposing(event) || !matchesKeyboardShortcut("addComment", event)) return false;
+    takeDomSelection(view);
+    if (view.state.selection.empty || !mayComment(options.adapter()) || !requestEditorSelectionCommand("comment")) return false;
+    event.preventDefault();
+    return true;
+  }
   return Extension.create({ name: "nativeProductKeys", priority: 2000,
     addProseMirrorPlugins() {
       return [new Plugin({ key: lineChosenKey,
@@ -161,7 +174,7 @@ export function nativeTiptapProductKeys(options: {
             return tr.selection.from === from && tr.selection.to === to ? { from, to } : null;
           },
         },
-        props: { handleDOMEvents: { mousedown: (view, event) => shiftPressAcross(view, event)
+        props: { handleDOMEvents: { keydown: (view, event) => readerComments(view, event), mousedown: (view, event) => shiftPressAcross(view, event)
           || blockChoiceTogglePress(view, event, { chosen: options.chosenBlocks, choose: options.chooseBlocks }) },
         handleClick: modifiedPressPlacesCaret, handleKeyDown: (view, event) => {
         if (event.defaultPrevented || imeComposing(view) || !this.editor.isEditable) return false;

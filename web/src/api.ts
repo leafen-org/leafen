@@ -27,6 +27,8 @@ import {
   type DatabaseDependencyEdgeResponse,
   type DatabaseDependencyGraphRequest,
   type DatabaseDependencyGraphResponse,
+  type DatabaseQueryRequest,
+  type DatabaseQueryResponse,
 } from "./databaseQueryWire.generated";
 import {
   organizationOperations,
@@ -101,6 +103,7 @@ import { createDatabasePropertyConversionApi } from "./databasePropertyConversio
 import { createDatabaseDataSourceApi } from "./databaseDataSourceApi";
 import { createWikiApi } from "./wikiApi";
 import { createTrashApi } from "./trashApi";
+import { createBringInApi } from "./bringInApi";
 import { createOrganizationPeopleApi } from "./organizationPeopleApi";
 import { createCommentApi } from "./commentApi";
 import { createNotificationApi } from "./notificationApi";
@@ -148,10 +151,18 @@ export type SyncedBlockLocations = {
 };
 
 export const api = {
-  /** Puts an uploaded file in the empty file block it was sent for, when no screen shows that block (page_file_attach.go). */
-  attachPageBlockFile: (session: Session, pageId: string, blockId: string, fileId: string) => request<unknown>(
+  /**
+   * Puts an uploaded file in the empty file block it was sent for, when no screen shows that block, and in those that
+   * say they wait for the same one (`comingId`, comingFile.ts), as copies of the block do (page_file_attach.go).
+   */
+  attachPageBlockFile: (session: Session, pageId: string, blockId: string, fileId: string, comingId?: string) => request<unknown>(
     `/pages/${encodeURIComponent(pageId)}/blocks/${encodeURIComponent(blockId)}/file-attach`,
-    { method: "PUT", body: JSON.stringify({ fileId }) }, session,
+    { method: "PUT", body: JSON.stringify({ fileId, comingId }) }, session,
+  ),
+  /** Says that the file the blocks wait for (`comingId`) isn't coming: they are empty ones again (page_file_let_go.go). */
+  letGoOfComingFile: (session: Session, pageId: string, blockId: string, comingId: string) => request<unknown>(
+    `/pages/${encodeURIComponent(pageId)}/blocks/${encodeURIComponent(blockId)}/file-attach?comingId=${encodeURIComponent(comingId)}`,
+    { method: "DELETE", keepalive: true }, session,
   ),
   ...createNativePageApi(request),
  ...createPlaceSearchApi(request),
@@ -168,6 +179,7 @@ export const api = {
   ...createWikiApi(request),
   ...createTrashApi(request),
   ...createOrganizationPeopleApi(request),
+  ...createBringInApi(request),
   ...createCommentApi(request),
   ...createNotificationApi(request),
   ...createFileUsageReportApi(request),
@@ -399,7 +411,7 @@ export const api = {
     session: Session,
     pageId: string,
     cursor: string | null = null,
-    options: { rows?: false; text?: true; since?: number; words?: true; signal?: AbortSignal } = {},
+    options: { rows?: false; text?: true; since?: number; words?: true; underMove?: true; signal?: AbortSignal } = {},
   ): Promise<GraphReadResponse> {
     const since: Record<string, string> = options.since === undefined ? {} : { since: String(options.since), blocks: "changed" };
     const query = new URLSearchParams({ limit: String(graphWireBounds.readWindowItems), ...since });
@@ -407,6 +419,7 @@ export const api = {
     if (options.rows === false) query.set("rows", "none");
     if (options.text) query.set("text", "blocks");
     if (options.words) query.set("words", "page");
+    if (options.underMove) query.set("under", "moving");
     return request<GraphReadResponse>(
       `/pages/${encodeURIComponent(pageId)}/content-graph?${query}`,
       options.signal ? { signal: options.signal } : {},
@@ -432,6 +445,18 @@ export const api = {
     { method: databaseQueryOperations.dependencyGraph.method, body: JSON.stringify(input), signal },
     session,
   ),
+  /** How many of a data source's items the person sees; null while a large one is still being counted. */
+  databaseItemCount: async (session: Session, pageId: string, dataSourceId: string, signal?: AbortSignal) => {
+    const input: DatabaseQueryRequest = {
+      dataSourceId, viewId: null, search: null, filterGroup: null, sorts: [], subitemScope: "all", subitemParentId: null,
+      archiveScope: "all", timeZone: "UTC", referenceTime: null, limit: 1, cursor: null, countOnly: true,
+    };
+    return (await request<DatabaseQueryResponse>(
+      databaseQueryOperations.query.path.replace("{pageId}", encodeURIComponent(pageId)),
+      { method: databaseQueryOperations.query.method, body: JSON.stringify(input), signal },
+      session,
+    )).total ?? null;
+  },
   publicContentSnapshot: (
     input: PublicContentSnapshotRequest,
     // A view link made with a secret opens with it, in a header.

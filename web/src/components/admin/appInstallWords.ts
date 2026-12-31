@@ -1,4 +1,5 @@
 import type { AppInstalledRef } from "@/appPlatformWire.generated";
+import type { PlatformSource } from "./platformAppsApi";
 
 /**
  * What installing a package does to the app installed, of either kind, as the
@@ -17,6 +18,14 @@ export const changeWords: Record<AppChange, { title: string; from: string; actio
     acknowledge: "apps.review.acknowledgeFirstDowngrade" },
   unchanged: { title: "apps.review.unchangedTitle", from: "apps.review.unchangedFrom", action: "common:actions.close", acknowledge: "" },
 };
+
+/** Where a version on the app platform came from; "" for one of a list, which its review tells, and one kept before the platform said. */
+export function platformSourceText(source: PlatformSource | undefined, t: (key: string, values?: Record<string, unknown>) => string): string {
+  if (source?.kind === "github") return t("serverConsole:apps.platform.fromGitHub", { repo: source.repo ?? "" });
+  if (source?.kind === "file") return t("serverConsole:apps.platform.fromFile");
+  if (source?.kind !== "link") return "";
+  return source.host ? t("serverConsole:apps.platform.fromLinkOf", { host: source.host }) : t("serverConsole:apps.platform.fromShareFile");
+}
 
 /** The toast's line once it is installed; no change is an app that wasn't there. */
 export function installedLine(change?: AppChange): string {

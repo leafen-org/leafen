@@ -23,6 +23,8 @@
   "duplicating": "Dupliceren…",
   "duplicateFailed": "Kan de pagina niet dupliceren",
   "duplicateBusy": "Iemand is deze pagina aan het dupliceren. Probeer het later opnieuw.",
+  "take": "Kopiëren",
+  "takeElsewhere": "Naar een andere Leafen-server",
   "sharePanelTitle": "Site delen",
   "copyUrl": "URL kopiëren",
   "siteAddress": "Siteadres",

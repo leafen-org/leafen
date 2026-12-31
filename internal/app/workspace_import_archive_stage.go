@@ -178,6 +178,7 @@ func createWorkspaceImportArchiveMap(db *sql.DB, keepIDs bool) error {
 			PRIMARY KEY (kind, source_id)
 		);
 		CREATE TABLE ygo_pages (page_id TEXT PRIMARY KEY);
+		` + broughtGateTable + `
 		CREATE TABLE texts (block_id TEXT PRIMARY KEY, value TEXT NOT NULL);
 		CREATE TABLE text_deltas (block_id TEXT PRIMARY KEY, delta_json TEXT NOT NULL);
 		` + workspaceImportArchivePeopleTable + `
@@ -295,7 +296,11 @@ func validateAndInventoryWorkspaceImportArchive(
 		_ = removeWorkspaceImportSourceFile(filepath.Dir(filepath.Dir(path)), files.FileIndexStorageKey)
 		return workspaceExportArchiveDescriptor{}, storedWorkspaceImportSource{}, err
 	}
-	if err := nameWorkspaceImportArchiveDeletedDatabases(mapping, idSalt); err != nil {
+	err = nameWorkspaceImportArchiveDeletedDatabases(mapping, idSalt)
+	if err == nil {
+		err = orderWorkspaceImportArchiveViews(mapping)
+	}
+	if err != nil {
 		_ = removeWorkspaceImportSourceFile(filepath.Dir(filepath.Dir(path)), files.FileIndexStorageKey)
 		return workspaceExportArchiveDescriptor{}, storedWorkspaceImportSource{}, err
 	}
@@ -412,7 +417,7 @@ func materializeWorkspaceImportArchiveTexts(db *sql.DB) error {
 				blocks.Close()
 				return workspaceImportInputError()
 			}
-			if err := stageWorkspaceImportArchiveBlockText(db, document, blockID); err != nil {
+			if err := stageWorkspaceImportArchiveBlockText(db, document, blockID, func(string, []crdt.Delta) error { return nil }); err != nil {
 				blocks.Close()
 				return workspaceImportStorageError(err)
 			}

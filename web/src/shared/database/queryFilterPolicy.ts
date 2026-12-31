@@ -13,6 +13,7 @@ import {
   relativeDateFilterMatches,
   relativeFilterDay,
 } from "./queryRelativeDate.mjs";
+import { goneOptionNow } from "./queryGoneOptions";
 import { statusFilterOptionIds } from "./queryStatusPolicy.mjs";
 import { rollupShowsValues } from "@/components/database/rollupPolicy";
 import { foldViewSearchText } from "@/lib/viewSearchText";
@@ -130,6 +131,8 @@ function optionTargets(prop: QueryProperty, value: unknown): Set<string> {
   for (const item of values) {
     const raw = String(item ?? "").trim();
     if (!raw) continue;
+    const gone = goneOptionNow(prop.config, raw);
+    if (gone) { if (gone.now) targets.add(gone.now); continue; }
     const lower = raw.toLowerCase();
     targets.add(raw);
     for (const option of selectOptions(prop)) {

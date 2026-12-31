@@ -26,6 +26,7 @@ import type { Page, Session } from "@/types";
 import type { PageTitleBase } from "@/lib/pageTitleFollow";
 import type { TextSpan } from "@/lib/types";
 import { CommentsPanel } from "../CommentsPanel";
+import { KeptNewComment } from "../comments/KeptNewComment";
 import { commentsPanelAsks, commentsPanelKey, OPEN_COMMENTS_EVENT, type OpenCommentsDetail } from "../comments/commentPanelEvents";
 import { type DatabaseDescriptionSource, useDatabaseDescription } from "./DatabaseDescription";
 import { InlineDatabasePageTitle } from "./InlineDatabasePageTitle";
@@ -48,6 +49,7 @@ import { useRowPageSuggesting } from "../database/useRowPageSuggesting";
 import { caretAtPeekTitle, PEEK_TITLE, peekFieldFocused, peekFocusReturn, peekTitleTakesCaret } from "../database/peekFocusReturn";
 import { useSidebarLayout } from "../shell/AppShell";
 import { inlineSign, inlineStartKey } from "@/lib/readingDirection";
+import { followPress } from "../../../../shared-web/src/followPress";
 import { fadesWhileTyping } from "@/lib/typingFade";
 
 /**
@@ -186,7 +188,7 @@ export function PagePeek({
   // Suggesting edits, as on the page opened full: its "…" menu and a block's "편집 내용 제안" turn it on where
   // the reader may comment, not on a locked page; the head waits meanwhile.
   const lockedForMe = lock ? lock.lockedForMe : Boolean(page.isLocked);
-  const suggesting = useRowPageSuggesting(page.id, canComment && !lockedForMe && !inlineDatabaseBlockId && page.kind !== "database");
+  const suggesting = useRowPageSuggesting(page.id, "peek", canComment && !lockedForMe && !inlineDatabaseBlockId && page.kind !== "database");
   const headReadOnly = readOnly || suggesting.active;
   // Locked, its description still shows or hides, as on its own page (useDatabaseDescription).
   const lockedOnly = readOnly && canEdit && lockedForMe;
@@ -203,7 +205,7 @@ export function PagePeek({
   const [titleAsked] = useState(() => !phone && !inlineDatabaseBlockId && !holdingTyping() && peekTitleTakesCaret());
   // Locked, the page still offers its verification to one who may edit it, as a page opened whole (PageView).
   const verifyControl = suggesting.active || (readOnly && !(canEdit && lockedForMe)) ? undefined : (
-    <PageVerifyControl page={page} session={session} onChange={(change) => onPageChange({ ...page, ...change })} />
+    <PageVerifyControl page={page} session={session} unmarked onChange={(change) => onPageChange({ ...page, ...change })} />
   );
 
   // The page makes room for the peek beside it.
@@ -250,16 +252,12 @@ export function PagePeek({
     function stop() {
       setResizing(false);
       resizeStart.current = null;
-      storeRowPeekWidth(width);
     }
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", stop, { once: true });
-    window.addEventListener("pointercancel", stop, { once: true });
-    return () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", stop);
-      window.removeEventListener("pointercancel", stop);
-    };
+    return followPress({
+      moved: move,
+      released: () => { stop(); storeRowPeekWidth(width); },
+      givenUp: () => { stop(); setSideWidth(sideWidth); },
+    });
     // The width while dragging starts from the one shown when it began.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resizing]);
@@ -371,10 +369,10 @@ export function PagePeek({
             {linkedHead ? (
               <InlineDatabasePageTitle title={linkedHead.title} titleSpans={linkedHead.titleSpans as TextSpan[] | undefined} icon={linkedHead.icon}
                 name="onceNamed" nameAsked={titleAsked} placeholder={linkedHead.placeholder} readOnly={headReadOnly}
-                onTitleChange={linkedHead.onTitleChange} onTitleShown={linkedHead.onTitleShown} onIconChange={linkedHead.onIconChange}
+                onTitleChange={linkedHead.onTitleChange} onTitleMade={linkedHead.onTitleMade} onTitleShown={linkedHead.onTitleShown} onIconChange={linkedHead.onIconChange}
                 uploadTarget={{ workspaceId: page.workspaceId, pageId: page.id }} cover={{ current: page.cover ?? "", onChange: onPresentationChange }}
                 description={description} verifyControl={verifyControl} />
-            ) : <PageHeader page={page} readOnly={headReadOnly} onTitleChange={onTitleChange} onTitleTyped={onTitleTyped} compact={mode === "side"}
+            ) : <PageHeader page={page} readOnly={headReadOnly} lockHeld={lockedOnly && !suggesting.active} onTitleChange={onTitleChange} onTitleTyped={onTitleTyped} compact={mode === "side"}
               databaseDescription={databasePeek ? description : undefined}
               onPresentationChange={onPresentationChange} onFocusBody={focusBody} commentsHostId={commentsHostId}
               onOpenComments={pageCommentsAllowed && !databasePeek && canComment && discussionPlace.addInHead ? () => setComposingPageComment(true) : undefined}
@@ -404,6 +402,7 @@ export function PagePeek({
           activeCommentId={askedThread.commentId} activeQuiet={askedThread.quiet}
           canEditPage={canEdit} canComment={canComment} onClose={() => setComposingPageComment(false)} onStatus={actions.onStatus} />
       ) : null}
+      {session && listens ? <KeptNewComment key={page.id} on={page.id} session={session} canComment={canComment} onStatus={actions.onStatus} /> : null}
       {blockComments ? (
         <CommentsPanel key={commentsPanelKey(blockComments)} {...commentsPanelAsks(blockComments)} pageId={page.id} workspaceId={page.workspaceId}
           organizationId={organizationId} session={session} canEditPage={canEdit} canComment={canComment}

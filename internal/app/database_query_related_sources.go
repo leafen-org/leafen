@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"hash/fnv"
+	"slices"
 	"sort"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -43,6 +44,10 @@ type databaseQueryRelatedSources struct {
 	Properties map[string][]storedDatabaseQueryProperty
 	// ReadablePages start with the query's page.
 	ReadablePages []string
+	// Closed are the sources on the query's page that are closed to the
+	// person querying, who reads that page by one database of it, or by
+	// items of one; nil where there are none.
+	Closed *databaseQueryClosedSources
 }
 
 type databaseQueryRelatedSource struct {
@@ -66,8 +71,12 @@ func resolveDatabaseQueryRelatedSources(
 		Targets: map[string]string{}, Properties: map[string][]storedDatabaseQueryProperty{},
 		ReadablePages: []string{job.PageID},
 	}
+	var err error
 	reach := newDatabaseComputedReach()
 	reach.start(job.DataSourceID, properties)
+	for _, expression := range job.formulas {
+		reach.readFormula(job.DataSourceID, expression)
+	}
 	found := map[string]databaseQueryRelatedSource{}
 	looked := map[string]bool{job.DataSourceID: true}
 	for hop := 0; hop <= databaseRollupReachLimit; hop++ {
@@ -98,7 +107,7 @@ func resolveDatabaseQueryRelatedSources(
 		}
 		loading := []databaseQueryRelatedSource{}
 		for _, source := range result.Sources {
-			if !reach.loaded(source.ID) && (everyProperty || len(reach.pending[source.ID]) > 0) {
+			if !reach.loaded(source.ID) && (everyProperty || reach.asked(source.ID)) {
 				loading = append(loading, source)
 			}
 		}
@@ -118,6 +127,9 @@ func resolveDatabaseQueryRelatedSources(
 		if target != job.DataSourceID {
 			result.Targets[propertyID] = target
 		}
+	}
+	if result.Closed, err = loadDatabaseQueryClosedSources(app, job, reach.Targets, result.Sources); err != nil {
+		return result, err
 	}
 	pageAccess := map[string]bool{job.PageID: true}
 	for _, source := range result.Sources {
@@ -151,7 +163,7 @@ func loadDatabaseQueryRelatedSourceRecords(app core.App, owner string, ids []str
 	}
 	sources := []databaseQueryRelatedSource{}
 	err = app.DB().NewQuery(`
-		SELECT [[source]].[[id]], [[source]].[[page_id]] FROM {{leafen_data_sources}} AS [[source]]
+		SELECT [[source]].[[id]], ` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + ` AS [[page_id]] FROM {{leafen_data_sources}} AS [[source]]
 		WHERE +[[source]].[[owner]] = {:owner} AND [[source]].[[id]] IN (SELECT [[value]] FROM json_each({:ids}))
 			AND ` + databaseSourceNotTrashedSQL("[[source]].[[id]]") + `
 		ORDER BY [[source]].[[id]]
@@ -169,16 +181,21 @@ func loadDatabaseQueryRelatedSourceProperties(
 	if !everyProperty {
 		kinds = "[[type]] IN ('relation', 'formula', 'rollup')"
 	}
+	params := dbx.Params{
+		"owner": owner, "pageId": source.PageID, "dataSourceId": source.ID, "limit": maxDatabaseQueryProperties,
+	}
+	pages, err := databasePartPagesSQL(app, params, "pageId")
+	if err != nil {
+		return nil, err
+	}
 	properties := []storedDatabaseQueryProperty{}
-	err := app.DB().NewQuery(`
+	err = app.DB().NewQuery(`
 		SELECT [[id]], [[data_source_id]], [[type]], [[name]], [[position]], [[config]]
 		FROM {{leafen_database_properties}}
-		WHERE [[owner]] = {:owner} AND [[page_id]] = {:pageId} AND [[data_source_id]] = {:dataSourceId}
+		WHERE [[owner]] = {:owner} AND [[page_id]] IN (` + pages + `) AND [[data_source_id]] = {:dataSourceId}
 			AND ` + kinds + ` AND ` + databasePropertyNotTrashedSQL("[[id]]") + `
 		ORDER BY [[position]], [[id]] LIMIT {:limit}
-	`).Bind(dbx.Params{
-		"owner": owner, "pageId": source.PageID, "dataSourceId": source.ID, "limit": maxDatabaseQueryProperties,
-	}).All(&properties)
+	`).Bind(params).All(&properties)
 	return properties, err
 }
 
@@ -205,6 +222,7 @@ func addDatabaseQueryRelatedSources(app core.App, job storedDatabaseQueryJob, co
 	for _, id := range hidden {
 		context.Hidden[id] = true
 	}
+	context.Closed = related.Closed
 	context.Away = newDatabaseQueryRowsAway(app, context.Properties, related.Targets)
 	available := make(map[string]struct{}, len(related.Sources))
 	for _, source := range related.Sources {
@@ -254,16 +272,17 @@ func addDatabaseQueryRelatedSources(app core.App, job storedDatabaseQueryJob, co
 	return nil
 }
 
-// unreadRelations are the relations followed to a source on a page the
-// reading doesn't read.
+// reads is whether the query reads the rows of a related source.
+func (related databaseQueryRelatedSources) reads(source databaseQueryRelatedSource) bool {
+	return slices.Contains(related.ReadablePages, source.PageID) && !related.Closed.holds(source.ID)
+}
+
+// unreadRelations are the relations followed to a source the reading doesn't
+// read.
 func (related databaseQueryRelatedSources) unreadRelations() map[string]bool {
-	readable := make(map[string]bool, len(related.ReadablePages))
-	for _, pageID := range related.ReadablePages {
-		readable[pageID] = true
-	}
 	unread := map[string]bool{}
 	for _, source := range related.Sources {
-		if readable[source.PageID] {
+		if related.reads(source) {
 			continue
 		}
 		for propertyID, target := range related.Targets {
@@ -355,6 +374,9 @@ func databaseQueryJobRevision(app core.App, job storedDatabaseQueryJob) (int, er
 	for _, rowID := range alone {
 		fmt.Fprintf(hash, "alone\x00%s\x00", rowID)
 	}
+	for _, mark := range related.Closed.marks() {
+		fmt.Fprintf(hash, "closed\x00%s\x00", mark)
+	}
 	if view != "" {
 		fmt.Fprintf(hash, "view\x00%s\x00", view)
 	}
@@ -370,7 +392,7 @@ func databaseQueryViewElsewhere(app core.App, job storedDatabaseQueryJob) (strin
 	}
 	config := ""
 	err := app.DB().NewQuery(`
-		SELECT [[config]] FROM {{leafen_database_views}} WHERE [[id]] = {:id} AND [[page_id]] != {:pageId}
+		SELECT [[config]] FROM {{leafen_database_views}} WHERE [[id]] = {:id} AND ` + databaseViewReadPageSQL("{{leafen_database_views}}") + ` != {:pageId}
 	`).Bind(dbx.Params{"id": job.ViewID, "pageId": job.PageID}).Row(&config)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", nil

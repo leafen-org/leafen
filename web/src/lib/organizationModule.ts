@@ -56,7 +56,11 @@ export type OrganizationAdminRolesProps = {
  */
 export type OrganizationSettingsMutate = (
   mutation: OrganizationSettingsMutation,
-  options?: { onRefused?: (reason: string) => void },
+  options?: {
+    onRefused?: (reason: string) => void;
+    /** The member the change is of, as their row showed them, where the settings' first window may not hold them. */
+    member?: OrganizationSettingsMember;
+  },
 ) => Promise<OrganizationSettingsMutationResponse | null>;
 
 export type OrganizationIdentityDomainsProps = {

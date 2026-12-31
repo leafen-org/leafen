@@ -170,11 +170,11 @@ export function typedMarks(runs: readonly SuggestingTextRun[], offset: number): 
   return marks;
 }
 
-/** A formatting shortcut over a range turns its mark on, or off when all of the range has it. */
+/** A formatting key over a range turns its marks on, or off when all of the range has them. */
 export function formatSuggestionMarks(
-  runs: readonly SuggestingTextRun[], start: number, end: number, mark: string,
-): Record<string, boolean> {
+  runs: readonly SuggestingTextRun[], start: number, end: number, marks: Readonly<Record<string, boolean | string>>,
+): Record<string, boolean | string> {
   const covered = runs.filter((run) => run.start < end && start < run.end);
-  const all = covered.length > 0 && covered.every((run) => run.attributes[mark] === true);
-  return { [mark]: !all };
+  const all = covered.length > 0 && covered.every((run) => Object.entries(marks).every(([mark, value]) => run.attributes[mark] === value));
+  return all ? Object.fromEntries(Object.entries(marks).map(([mark, value]) => [mark, typeof value === "string" ? "" : false])) : { ...marks };
 }

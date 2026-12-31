@@ -37,54 +37,6 @@ func newDatabaseQueryComputedTargetState(rowID, propertyID string) *databaseQuer
 	}
 }
 
-// databaseFormulaPropertyReferences are the names an expression's prop()
-// calls read, those of related pages (current.prop("Name")) too. Nothing in a
-// comment is read, a quote in one ("/* don't */") opening no text.
-func databaseFormulaPropertyReferences(expression string) []string {
-	runes := []rune(expression)
-	references := []string{}
-	for index := 0; index < len(runes); {
-		if end := databaseFormulaCommentEnd(runes, index); end >= 0 {
-			index = end
-			continue
-		}
-		if runes[index] == '\'' || runes[index] == '"' {
-			// One never closed is passed alone, so the reading always goes on.
-			_, end := databaseFormulaQuotedValue(runes, index)
-			index = max(end, index+1)
-			continue
-		}
-		if !databaseFormulaWordAt(runes, index, "prop") {
-			index++
-			continue
-		}
-		cursor := index + len([]rune("prop"))
-		for cursor < len(runes) && unicode.IsSpace(runes[cursor]) {
-			cursor++
-		}
-		if cursor >= len(runes) || runes[cursor] != '(' {
-			index++
-			continue
-		}
-		cursor++
-		for cursor < len(runes) && unicode.IsSpace(runes[cursor]) {
-			cursor++
-		}
-		if cursor >= len(runes) || (runes[cursor] != '\'' && runes[cursor] != '"') {
-			index++
-			continue
-		}
-		value, next := databaseFormulaQuotedValue(runes, cursor)
-		if next <= cursor {
-			index++
-			continue
-		}
-		references = append(references, value)
-		index = next
-	}
-	return references
-}
-
 // databaseFormulaQuotedValue is the text quoted at start and the index after
 // it, or start itself where no quote stands or it is never closed.
 func databaseFormulaQuotedValue(runes []rune, start int) (string, int) {
@@ -182,7 +134,14 @@ func databaseComputedRollupDependencies(
 	return result, nil
 }
 
+// computeDatabaseRowPropertyWithSeed works propertyID out on row, a related
+// row read on its own, with the rollups it reads as seed has them: a formula
+// of it reads the pages of the row's relations too, and what they read. Without
+// them a rollup of such formulas over more related rows than are read at once
+// summed to 0.
 func computeDatabaseRowPropertyWithSeed(
+	app core.App,
+	job storedDatabaseQueryJob,
 	row storedDatabaseQueryRow,
 	context databaseQueryContext,
 	seed map[string]databaseComputedValue,
@@ -192,6 +151,26 @@ func computeDatabaseRowPropertyWithSeed(
 	if !ok {
 		return databaseComputedValue{}, errors.New(errorCodeDatabaseQueryInvalid)
 	}
+	related := map[string]storedDatabaseQueryRow{}
+	if !context.readsOwnRow(propertyID) {
+		// The row was read without its relations (loadDatabaseQueryComputedRowsByID).
+		whole, err := loadDatabaseQueryRowsByID(app, job.ContentOwnerID, context.readablePages(job.PageID), []string{row.ID})
+		if err != nil {
+			return databaseComputedValue{}, err
+		}
+		if read, found := whole[row.ID]; found {
+			row = read
+		}
+		closure := newDatabaseRowDependencyClosure(context, map[string]storedDatabaseQueryRow{row.ID: row})
+		closure.most = databaseRowDependencyEveryRow
+		closure.steps = []databaseRowDependencyStep{{rowID: row.ID, propertyID: propertyID}}
+		for id := range seed {
+			closure.done[databaseRowDependencyStep{rowID: row.ID, propertyID: id}] = true
+		}
+		if related, _, err = closure.load(app, job.ContentOwnerID, job.PageID); err != nil {
+			return databaseComputedValue{}, err
+		}
+	}
 	computed := map[string]map[string]databaseComputedValue{row.ID: {}}
 	for id, value := range seed {
 		computed[row.ID][id] = value
@@ -200,6 +179,7 @@ func computeDatabaseRowPropertyWithSeed(
 	resolver := &databaseComputedResolver{
 		context:  context,
 		rows:     map[string]storedDatabaseQueryRow{row.ID: row},
+		base:     related,
 		read:     map[string]bool{row.ID: true},
 		computed: computed,
 		visiting: map[string]bool{}, cyclic: map[string]bool{},
@@ -247,7 +227,7 @@ func advanceDatabaseQueryComputedTarget(
 			return false, nil, err
 		}
 		if frame.RollupIndex >= len(rollups) {
-			computed, err := computeDatabaseRowPropertyWithSeed(row, context, frame.Seed, frame.PropertyID)
+			computed, err := computeDatabaseRowPropertyWithSeed(app, job, row, context, frame.Seed, frame.PropertyID)
 			if err != nil {
 				return false, nil, err
 			}
@@ -406,7 +386,7 @@ func advanceDatabaseQueryComputedTarget(
 						break
 					}
 				} else {
-					computed, err := computeDatabaseRowPropertyWithSeed(target, context, nil, targetID)
+					computed, err := computeDatabaseRowPropertyWithSeed(app, job, target, context, nil, targetID)
 					if err != nil {
 						return false, nil, err
 					}

@@ -23,8 +23,7 @@ import (
 // stays unused, to open again once it answers.
 
 const (
-	// serviceInvitationAnswerWait is how long a service has to answer, or to
-	// take in who came.
+	// serviceInvitationAnswerWait is how long a service has to answer.
 	serviceInvitationAnswerWait = 3 * time.Second
 	// maxAddressServiceInvitations is how many of an address's invitations
 	// are asked about when it signs up without one's link.
@@ -46,8 +45,8 @@ type serviceInvitationsAsked struct {
 	end  account.InvitationEnd
 	told bool
 	err  error
-	// vouched is that whoever sent the invitation is one of the company's
-	// people (invitationVouches).
+	// vouched is that the company knows whoever sent the invitation
+	// (invitationVouches).
 	vouched bool
 	// join is the invitation a sign-up goes by, as it was found then, with
 	// whether it lets in someone from outside (askNewcomerInvitations), and
@@ -176,6 +175,14 @@ func askServiceInvitationsFor(ctx context.Context, app core.App, token, email, u
 			continue
 		}
 		waits, err := serviceInvitationWaits(ctx, invitation)
+		if err == nil && waits && userID != "" {
+			if out, outErr := serviceInvitationTakenOut(ctx, invitation, userID); outErr != nil {
+				err = outErr
+			} else if out {
+				asked.end, asked.told = account.InvitationTakenOut, true
+				continue
+			}
+		}
 		if err == nil && token != "" && (!waits || invitation.ExpiresAt <= time.Now().UnixMilli()) {
 			asked.end, asked.told, err = serviceInvitationEnd(ctx, invitation, userID)
 		}
@@ -229,34 +236,17 @@ func serviceInvitationEnd(ctx context.Context, invitation serviceInvitation, use
 	return end, err == nil, err
 }
 
-// tellServiceArrival tells the service of the invitation the code token
-// opens who came by it, once the server's write is done, whether or not the
-// browser still waits. The person is in whatever the service says: a failure
-// is recorded, and the link opened again tells it once more.
-func tellServiceArrival(ctx context.Context, app core.App, token, userID string, made bool) {
-	if !strings.HasPrefix(token, serviceInvitationTokenPrefix) {
-		return
+// serviceInvitationTakenOut asks the invitation's service, which just said it
+// waits, whether another took the account that opens it out of what it is to
+// since it was made (account.Invitations.TakenOut).
+func serviceInvitationTakenOut(ctx context.Context, invitation serviceInvitation, userID string) (bool, error) {
+	service, mounted := invitingService(invitation.Service)
+	if !mounted || service.Invitations.TakenOut == nil {
+		return false, nil
 	}
-	invitation, err := loadServiceInvitation(app, token)
-	if err == nil {
-		service, mounted := invitingService(invitation.Service)
-		if mounted && service.Invitations.Arrived == nil {
-			return
-		}
-		_, err = answerInTime(context.WithoutCancel(ctx), func(ctx context.Context) (bool, error) {
-			if !mounted {
-				return false, errors.New("the service isn't mounted")
-			}
-			company, err := ofCompany(ctx, app, userID)
-			if err != nil {
-				return false, err
-			}
-			return true, service.Invitations.Arrived(ctx, account.Arrival{ID: invitation.SourceID, UserID: userID, New: made, Company: company})
-		})
-	}
-	if err != nil {
-		logDurableJobDiagnostic(app, errorCodeSignupPolicyUnavailable, newDiagnosticReference(), "", "service_invitation.arrive", invitation.Service, err)
-	}
+	return answerInTime(ctx, func(ctx context.Context) (bool, error) {
+		return service.Invitations.TakenOut(ctx, invitation.SourceID, userID)
+	})
 }
 
 // answerInTime asks a service and waits only so long, whether or not it

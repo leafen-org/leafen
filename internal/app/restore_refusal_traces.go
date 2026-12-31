@@ -58,7 +58,7 @@ var restoreStartedEntries = map[string]bool{
 	"bin": true, "updates": true, "desktop.json": true, "window-background": true,
 	"tmp": true, ".diagnostics": true, ".app-endpoint-bodies": true, "web_push": true, notionImportSecretDirectory: true,
 	appScreenshotsFolder: true, appPagePacksFolder: true,
-	workspaceImportDirectory: true, workspaceExportDirectory: true, instanceProductExportDirectory: true,
+	workspaceImportDirectory: true, workspaceImportFormerDirectory: true, workspaceExportDirectory: true, instanceProductExportDirectory: true, takeLinkDirectory: true,
 	tryapps.MarkName: true,
 }
 
@@ -73,7 +73,7 @@ func restoreEntriesStaying(dataRoot string) ([]string, error) {
 	staying := []string{}
 	for _, entry := range entries {
 		switch name := entry.Name(); name {
-		case "bin", "updates", "desktop.json", "window-background", serverDataLockName:
+		case "bin", "updates", "desktop.json", "window-background", serverDataLockName, keptRoomName:
 			staying = append(staying, name)
 		default:
 			if diskOwnEntry(name) {

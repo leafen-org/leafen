@@ -96,14 +96,15 @@ func (store notionMigrationScanStore) sayNoEmail(people []notionMigrationPerson)
 }
 
 // notionMigrationConfirmNoEmail is what the plan's one question recommends for
-// a person without an e-mail, by why they have none.
-func notionMigrationConfirmNoEmail(why string) string {
+// a person without an e-mail, by why they have none, naming Leafen's screen in
+// language.
+func notionMigrationConfirmNoEmail(why, language string) string {
 	const setting = "“Read user information including email addresses” (its Capabilities in Notion)"
 	const choose = "choose it yourself after one yes, under “User capabilities” " +
 		"on the connection’s own page in Notion (" + notionConnectionsPage + ", the connection Leafen reads with; in their browser that choice is the one step " +
 		"you show them, marked), and run the scan again, and they can be. "
-	const keep = "ecommend keep: their values and what they made show their Notion name, " +
-		"and the owner can match them to a member later in Settings → People → Imported people (설정 → 사람 → 가져온 사용자). Or clear them from person values."
+	keep := "ecommend keep: their values and what they made show their Notion name, " +
+		"and the owner can match them to a member later in " + notionMigrationImportedPeopleScreen(language) + ". Or clear them from person values."
 	switch why {
 	case notionMigrationNoEmailConnection:
 		return "Notion gave no e-mail, as this connection isn’t set to " + setting + ", so they can’t be matched to a member by it or invited: " + choose + "Else r" + keep

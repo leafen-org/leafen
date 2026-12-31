@@ -58,6 +58,9 @@ type networkPart struct {
 	// beside web, and not in it, so that a version that asks for it besides
 	// goes on reading https until the administrator opens this.
 	WebHTTP bool `json:"webHttp,omitzero"`
+	// Emails are those of its relay's addresses people's email addresses may go
+	// to, which the app itself never has (people_emails.go).
+	Emails []string `json:"emails,omitempty"`
 	// Mail lets it send mail (mail.go).
 	Mail *mailPart `json:"mail,omitempty"`
 	// Hooks are the lists of addresses its people give Leafen for it to send
@@ -119,6 +122,9 @@ func (manifest Manifest) checkNetwork() error {
 		return errors.New(`network.webHttp goes with "web": true: addresses of http are read as the web is`)
 	}
 	if err := manifest.checkHookLists(); err != nil {
+		return err
+	}
+	if err := manifest.checkEmails(); err != nil {
 		return err
 	}
 	return manifest.checkDirect()

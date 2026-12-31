@@ -7,6 +7,7 @@ import { readLogErrorCodes, type ReadLog, type ReadLogEvent } from "@/readLogWir
 import { activeDateLocale, shortTimeFields } from "@/lib/i18n";
 import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
+import { unknownPersonLabel } from "@/lib/peopleDirectory";
 import { listedPageNameKind, untitledPageDisplayTitle } from "@/lib/pageTitle";
 import { OPEN_READ_LOG_EVENT, readReadLog, setReadLogReaders, type OpenReadLogDetail } from "@/lib/readLog";
 import styles from "./ReadLogDialog.module.css";
@@ -30,7 +31,8 @@ function EventLine({ event }: { event: ReadLogEvent }) {
   // An app's own account reads "〈앱〉 (앱)" once, as in the page's history: never beside the app's own connection it
   // always reads through.
   const who = event.readerApp && event.readerName ? t("updatesPanel:versions.byApp", { name: event.readerName })
-    : event.readerName || (event.via === "share" ? t("shareLink") : t("someone"));
+    // A reader whose account is gone keeps no name.
+    : event.readerName || (event.readerId ? unknownPersonLabel() : event.via === "share" ? t("shareLink") : t("someone"));
   const client = event.readerApp ? "" : event.client;
   const what = event.kind !== "read" ? t(`kinds.${event.kind}`)
     : event.targetKind === "scope" ? t("wholeWorkspace") : titleWithClosedMentions(event.title, event.titleSpans)

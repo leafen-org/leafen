@@ -148,7 +148,7 @@
       "guest": "Anda ialah tetamu di sini, jadi anda tidak boleh menggunakan pemalam halaman: ia untuk ahli ruang kerja. Pentadbir boleh menambah anda ke ruang kerja sebagai ahli terlebih dahulu.",
       "platformGuest": "Anda ialah tetamu di sini, jadi anda tidak boleh menggunakan aplikasi: aplikasi adalah untuk ahli ruang kerja. Pentadbir boleh menambah anda ke ruang kerja sebagai ahli terlebih dahulu.",
       "openServerApps": "Urus aplikasi pelayan",
-      "notGrantedOrganization": "Anda bukan dalam kalangan orang yang boleh menggunakan pemalam ini dalam organisasi ini. Anda boleh menghidupkannya dalam Tetapan → Organisasi → Pemalam halaman.",
+      "notGrantedOrganization": "Anda bukan dalam kalangan orang yang boleh menggunakan pemalam ini dalam organisasi ini. Dalam Tetapan → Organisasi → Pemalam halaman, anda boleh menghidupkannya atau memilih siapa yang menggunakannya.",
       "notGrantedOrganizationAdmin": "Anda bukan dalam kalangan orang yang boleh menggunakan pemalam ini dalam organisasi ini. Tanya pemilik organisasi atau pentadbir IT.",
       "turnedOff": "Aplikasi ini dimatikan dalam halaman organisasi ini. Tanya pemilik organisasi atau pentadbir IT.",
       "turnedOffManager": "Aplikasi ini dimatikan dalam halaman organisasi ini. Anda boleh menghidupkannya semula dalam Tetapan → Organisasi → Pemalam halaman.",
@@ -199,17 +199,31 @@
     "did": {
       "open": "Apa yang dilakukannya",
       "title": "Apa yang {{name}} lakukan untuk anda",
-      "body": "Apa yang pemalam baru-baru ini lakukan untuk anda di sini. Anda boleh kembalikan halaman yang diubahnya satu demi satu.",
+      "body": "Apa yang pemalam baru-baru ini lakukan untuk anda di sini. Buat asal hanya membatalkan perubahan pada barisnya.",
       "none": "Pemalam belum melakukan apa-apa untuk anda di sini.",
+      "noneChanged": "Pemalam belum mengubah apa-apa untuk anda di sini.",
+      "quietShow": "Tunjukkan tindakan yang tidak mengubah apa-apa",
+      "quietTitle": "Tindakan yang tidak mengubah apa-apa",
       "failed": "Tidak dapat membaca apa yang pemalam lakukan",
       "revert": "Buat asal",
       "reverted": "Dibuat asal",
       "revertFailed": "Halaman tidak dapat dibuat asal",
+      "inTrash": "Dalam Tong Sampah",
+      "readOnly": "Tiada akses edit",
+      "locked": "Halaman ini dikunci. Buka kuncinya, kemudian buat asal.",
+      "madeInTrash": "Dipindahkan ke Tong Sampah",
+      "madeToTrash": "Halaman ini dipindahkan ke Tong Sampah",
+      "madeWithPages_other": "{{count}} halaman di dalamnya turut dipindahkan",
+      "madeWithChanges": "Apa yang berubah sejak halaman ini dibuat turut dipindahkan, termasuk komen",
       "untitled": "Tanpa tajuk",
-      "undo": "Jalankan buat asal",
-      "undoBody": "Cara pemalam membatalkan tindakan ini",
+      "undo": "Buat asal dengan pemalam",
+      "undoBody": "Atau buat asal semuanya dengan cara pemalam itu sendiri",
+      "undoBodyAlone": "Buat asal dengan cara pemalam itu sendiri",
       "undoLabel": "Buat asal",
       "undone": "Dibatalkan oleh pemalam",
+      "undonePartly": "Pemalam berhenti separuh jalan semasa membuat asal perkara ini. Semak sama ada masih ada yang tertinggal.",
+      "undoing": "Pemalam sedang membuat asal perkara ini",
+      "takenBack": "Perkara ini sudah dibuat asal sebelum ini.",
       "outside": "Tindakan itu melibatkan perkara di luar Leafen (seperti e-mel yang dihantar); ia tidak boleh dibuat asal di sini.",
       "nothing": "Tiada apa-apa diubah dalam Leafen.",
       "comment": "Komen pada “{{page}}”: “{{text}}”",
@@ -231,7 +245,8 @@
       "status": {
         "failed": "gagal",
         "running": "berjalan",
-        "halted": "tamat apabila pemalam dihentikan"
+        "halted": "tamat apabila pemalam dihentikan",
+        "turnedOff": "tamat apabila pemalam dimatikan"
       },
       "namesMore_other": "{{names}} dan {{count}} lagi"
     },
@@ -263,13 +278,13 @@
   "personJoined": "Menyertai {{when}}",
   "appPeople": {
     "title": "Pemalam halaman",
-    "installed": "{{name}} telah dipasang",
     "sections": {
-      "usable": "Pemalam halaman yang boleh anda gunakan"
+      "usable": "Pemalam halaman yang boleh anda gunakan",
+      "withoutMe": "Pemalam halaman yang anda tidak boleh gunakan"
     },
     "search": "Cari pemalam",
     "policy": {
-      "admins": "Pentadbir pelayan memasang pemalam halaman dan memilih siapa yang menggunakannya.",
+      "admins": "Pentadbir pelayan memasang pemalam halaman. Pemilik atau pentadbir IT setiap organisasi memilih siapa yang menggunakannya.",
       "manager": "Setelah anda memasang pemalam halaman, semua ahli setiap organisasi boleh terus menggunakannya; pemilik atau pentadbir IT setiap organisasi mematikannya dalam Tetapan → Organisasi → Pemalam halaman."
     },
     "open": "Buka",
@@ -316,6 +331,7 @@
       "serviceLimit": "Satu perkhidmatan boleh mempunyai sehingga 20 kata laluan. Tarik balik kata laluan yang tidak anda gunakan.",
       "serviceNear_other": "Anda boleh mencipta {{count}} kata laluan lagi untuk perkhidmatan ini (sehingga {{limit}} bagi setiap perkhidmatan). Tarik balik yang tidak anda gunakan.",
       "serviceFull": "Perkhidmatan ini telah mencapai had kata laluannya (sehingga {{limit}} bagi setiap perkhidmatan). Tarik balik kata laluan yang tidak anda gunakan sebelum mencipta yang baharu.",
+      "appAddresses": "Alamat aplikasi",
       "serviceNames": {
         "drive": "Drive",
         "messenger": "Messenger",
@@ -376,6 +392,14 @@
     "closeUnsaved": "Tutup tanpa menyimpan?",
     "closeUnsavedDetail": "Perubahan yang dibuat di sini sejak simpanan terakhir akan hilang.",
     "closeWithoutSaving": "Tutup tanpa menyimpan",
+    "leaveUnsaved": "Keluar tanpa menyimpan?",
+    "leaveUnsavedDetail": "Apa yang belum disimpan dalam pemalam ini akan hilang.",
+    "leaveWithoutSaving": "Keluar tanpa menyimpan",
+    "refreshUnsaved": "Muat semula tanpa menyimpan?",
+    "refreshWithoutSaving": "Muat semula tanpa menyimpan",
+    "versionReady": "Versi baharu pemalam tersedia.",
+    "versionChanged": "Pemalam dikembalikan kepada versi terdahulu.",
+    "versionLoses": "Muat semula akan menghilangkan apa yang sedang anda tulis di sini.",
     "editingEnded": "Anda tidak lagi boleh mengedit halaman ini, jadi perubahan di sini tidak akan disimpan.",
     "pageLocked": "Halaman ini dikunci, jadi perubahan di sini tidak akan disimpan. Untuk mengedit, buka kuncinya dari “Dikunci” di bahagian atas halaman.",
     "pageLockedKept": "Halaman ini telah dikunci, jadi perubahan anda tidak disimpan. Buka kuncinya dari “Dikunci” di bahagian atas halaman dan simpan semula, atau muat turun kandungan yang anda cuba simpan.",

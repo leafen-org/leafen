@@ -1,0 +1,92 @@
+{
+  "understood": "OK",
+  "open": "Öffnen",
+  "turnOn": "Aktivieren",
+  "others": "Ansehen, was noch deaktiviert ist",
+  "openSettings": "Einstellungen öffnen",
+  "reading": "Lädt …",
+  "readFailed": "Das konnte nicht geladen werden.",
+  "readAgain": "Erneut versuchen",
+  "pressToOpen": "Zum Öffnen klicken",
+  "pressToTurnOn": "Zum Aktivieren klicken",
+  "off": {
+    "screen": "Diese Einbettung von {{site}} ist deaktiviert",
+    "screenAlone": "Diese Einbettung ist deaktiviert",
+    "picture": "Dieses Bild von {{site}} ist deaktiviert",
+    "pictureAlone": "Dieses Bild ist deaktiviert",
+    "video": "Dieses Video von {{site}} ist deaktiviert",
+    "videoAlone": "Dieses Video ist deaktiviert",
+    "audio": "Diese Audiodatei von {{site}} ist deaktiviert",
+    "audioAlone": "Diese Audiodatei ist deaktiviert",
+    "pdf": "Dieses PDF von {{site}} ist deaktiviert",
+    "pdfAlone": "Dieses PDF ist deaktiviert",
+    "file": "Diese Datei von {{site}} ist deaktiviert",
+    "fileAlone": "Diese Datei ist deaktiviert",
+    "htmlAlone": "Dieses HTML ist deaktiviert",
+    "htmlNamed": "Das HTML „{{name}}“ ist deaktiviert",
+    "appNamed": "Der App-Block „{{name}}“ ist deaktiviert",
+    "appAlone": "Dieser App-Block ist deaktiviert"
+  },
+  "gone": "Was hier war, ist nicht mehr auffindbar.",
+  "barred": "Bleibt durch die Einstellungen deiner Organisation deaktiviert.",
+  "stillOff": "Das ist noch deaktiviert.",
+  "whoTurnsOn": "Wer diese Seite bearbeiten kann, kann das aktivieren.",
+  "whoTurnsOnHtml": "Wer die Seite bearbeiten kann, auf der sich das befindet, kann es aktivieren.",
+  "blank": "Wohin soll gesendet werden?",
+  "blankDetail": "Das wurde ohne Adresse oder Empfänger übernommen. Sobald du etwas davon hinzufügst, ist es aktiviert.",
+  "failed": "Das konnte nicht aktiviert werden. Versuche es erneut.",
+  "button": {
+    "title": "Diesen Button aktivieren?",
+    "titleNamed": "„{{name}}“ aktivieren?",
+    "detail": "Dieser Button wurde mit einem Import übernommen und sendet an einen Ort außerhalb von Leafen. Nach dem Aktivieren funktioniert er für alle."
+  },
+  "automation": {
+    "title": "Diese Automatisierung aktivieren?",
+    "titleNamed": "„{{name}}“ aktivieren?",
+    "detail": "Diese Automatisierung wurde mit einem Import übernommen. Nach dem Aktivieren läuft sie von selbst.",
+    "blankDetail": "Sie wurde ohne Adresse oder Empfänger übernommen. Füge etwas davon hinzu und aktiviere sie dann."
+  },
+  "frame": {
+    "screen": {
+      "title": "Diese Einbettung von einer anderen Website öffnen?",
+      "detail": "Das wurde mit einem Import übernommen. Sobald es geöffnet ist, sehen es alle, die diese Seite sehen, und verbinden sich dabei mit dieser Website."
+    },
+    "picture": {
+      "title": "Dieses Bild von einer anderen Website öffnen?",
+      "detail": "Das wurde mit einem Import übernommen. Sobald es geöffnet ist, sehen es alle, die diese Seite sehen, und verbinden sich dabei mit dieser Website."
+    },
+    "video": {
+      "title": "Dieses Video von einer anderen Website öffnen?",
+      "detail": "Das wurde mit einem Import übernommen. Sobald es geöffnet ist, sehen es alle, die diese Seite sehen, und verbinden sich dabei mit dieser Website."
+    },
+    "audio": {
+      "title": "Diese Audiodatei von einer anderen Website öffnen?",
+      "detail": "Das wurde mit einem Import übernommen. Sobald es geöffnet ist, sehen es alle, die diese Seite sehen, und verbinden sich dabei mit dieser Website."
+    },
+    "pdf": {
+      "title": "Dieses PDF von einer anderen Website öffnen?",
+      "detail": "Das wurde mit einem Import übernommen. Sobald es geöffnet ist, sehen es alle, die diese Seite sehen, und verbinden sich dabei mit dieser Website."
+    },
+    "file": {
+      "title": "Diese Datei von einer anderen Website öffnen?",
+      "detail": "Dieser Dateilink wurde mit einem Import übernommen. Sobald er geöffnet ist, können ihn alle verwenden, die diese Seite sehen."
+    }
+  },
+  "html": {
+    "title": "Dieses HTML öffnen?",
+    "titleNamed": "„{{name}}“ öffnen?",
+    "detail": "Dieses HTML wurde mit einem Import übernommen. Es kann nichts in Leafen lesen, aber sich mit anderen Websites verbinden. Gib darin niemals ein Passwort ein."
+  },
+  "app": {
+    "title": "Diesen App-Block aktivieren?",
+    "titleNamed": "App-Block „{{name}}“ aktivieren?",
+    "detail": "Er wurde mit einem Import übernommen. Nach dem Aktivieren läuft die App mit den Einstellungen, die mit übernommen wurden."
+  },
+  "step": {
+    "off": "Deaktiviert: {{type}}",
+    "offTo": "Deaktiviert: {{type}} an {{site}}",
+    "blank": "Noch kein Empfänger: {{type}}",
+    "fill": "Empfänger hinzufügen",
+    "replace": "Durch eigene Angabe ersetzen"
+  }
+}

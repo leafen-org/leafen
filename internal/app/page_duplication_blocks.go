@@ -125,7 +125,7 @@ func copyPageDuplicationBlockWindow(
 	if err := pageDuplicationDatabaseBlocks(app, job, blocks); err != nil {
 		return err
 	}
-	if err := remapPageDuplicationBlockContents(app, job.ID, blocks); err != nil {
+	if err := remapPageDuplicationBlockContents(app, job.ID, item.SourcePageID, blocks); err != nil {
 		return err
 	}
 	if err := nameDuplicatedDatabaseBlock(app, job, item.SourcePageID, blocks); err != nil {

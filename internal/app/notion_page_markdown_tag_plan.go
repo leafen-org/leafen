@@ -37,16 +37,35 @@ type notionMarkdownTagPlan struct {
 	Spans, SourceSpans map[string][]graphTextSpan
 }
 
+// notionMarkdownDeleting is what a write may take off its page: with Allowed,
+// the sub-pages, databases and meeting notes its Markdown leaves out — but no
+// page or database where KeepsPages holds the writer from them
+// (notionMarkdownReader.KeepsPages).
+type notionMarkdownDeleting struct {
+	Allowed, KeepsPages bool
+}
+
+// goesToTrash says whether taking a reference off its page puts a page or a
+// database in the trash: a linked view goes alone, its source database
+// staying where it is, and a meeting note is the page's own content.
+func (reference notionMarkdownReference) goesToTrash() bool {
+	return reference.Tag == "page" || reference.Tag == "database" && !reference.linkedView()
+}
+
+func (reference notionMarkdownReference) linkedView() bool {
+	return reference.Tag == "database" && reference.Inline && !reference.Several && !reference.OwnSource
+}
+
 // planNotionMarkdownTags resolves the tags of Markdown written to a page
 // against the sub-pages and databases its current Markdown names, a page
 // tag naming a page of site elsewhere mentioning it, any other refused
 // (notionMarkdownElsewhereError). Those left out go only when deleting
-// content is allowed.
+// them is allowed.
 func planNotionMarkdownTags(
 	items []workspaceImportStagedItem,
 	current []notionMarkdownReference,
 	unknown map[string]string,
-	allowDeleting bool,
+	deleting notionMarkdownDeleting,
 	site *notionMarkdownSitePages,
 ) (notionMarkdownTagPlan, error) {
 	plan := notionMarkdownTagPlan{
@@ -155,27 +174,38 @@ func planNotionMarkdownTags(
 	if len(fresh) > 0 {
 		return plan, notionMarkdownNewUnknownError{addresses: fresh, lines: freshLines}
 	}
-	missing := []notionMarkdownReference{}
+	missing, kept := []notionMarkdownReference{}, false
 	for _, reference := range current {
-		if !used[reference.BlockID] {
-			missing = append(missing, reference)
+		if used[reference.BlockID] {
+			continue
+		}
+		held := deleting.KeepsPages && reference.goesToTrash()
+		if held || !deleting.Allowed {
+			missing, kept = append(missing, reference), kept || held
 		}
 	}
-	if len(missing) > 0 && !allowDeleting {
+	if len(missing) > 0 {
 		var message strings.Builder
 		fmt.Fprintf(&message, "This change would delete %d page(s), database(s) or meeting note(s) inside the page:\n", len(missing))
 		for _, reference := range missing {
 			// A linked view goes alone, its source database staying where it is:
 			// told "database", a person asked for a yes feared for its rows.
-			if reference.Tag == "database" && reference.Inline && !reference.Several && !reference.OwnSource {
+			if reference.linkedView() {
 				fmt.Fprintf(&message, "- linked view of database %q (id: %s): only this view goes; its database and rows stay\n", reference.Title, reference.ID)
 				continue
 			}
 			fmt.Fprintf(&message, "- %s: %q (id: %s)\n", reference.Tag, reference.Title, reference.ID)
 		}
-		message.WriteString("\nTo go on, do one of these:\n1. Keep them in the content with <page url=\"...\"> or " +
-			"<database url=\"...\"> tags; for one inside a synced block, leave that synced block's reference empty " +
-			"instead.\n2. Set allow_deleting_content: true to delete them.")
+		keep := "eep them in the content with <page url=\"...\"> or <database url=\"...\"> tags; for one inside a synced " +
+			"block, leave that synced block's reference empty instead."
+		if kept {
+			// allow_deleting_content isn't named: with it, this comes again.
+			message.WriteString("\nThis token is held to the pages chosen on its page, so its writes take no page or database away with " +
+				"them, allow_deleting_content or not: k" + keep + " Its person deletes one in Leafen; leafen_update_page with command " +
+				"trash puts one page in the trash by its ID, and with restore takes it back out.")
+		} else {
+			message.WriteString("\nTo go on, do one of these:\n1. K" + keep + "\n2. Set allow_deleting_content: true to delete them.")
+		}
 		return plan, errors.New(message.String())
 	}
 	return plan, nil

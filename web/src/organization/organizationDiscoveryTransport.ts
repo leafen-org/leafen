@@ -20,14 +20,13 @@ import { sha256Hex } from "@/lib/browserCrypto";
 
 const organizationDiscoveryMaximumItems = organizationDiscoveryBounds.maximumItems;
 const organizationDiscoveryMaximumBytes = organizationDiscoveryBounds.maximumBytes;
-const organizationDiscoveryDownloadChunkWindow = organizationDiscoveryBounds.downloadChunkWindow;
 const organizationDiscoveryPollMilliseconds = 250;
 const organizationDiscoveryFormats = new Set<string>(Object.values(organizationDiscoveryExportFormats));
 const organizationDiscoveryPhases = new Set<string>(Object.values(organizationDiscoveryExportPhases));
 const organizationDiscoveryStatuses = new Set<string>(Object.values(organizationDiscoveryExportStatuses));
 const organizationDiscoveryRuns = new WeakMap<
   Session,
-  Map<string, Promise<Awaited<ReturnType<typeof downloadOrganizationDiscoveryExport>>>>
+  Map<string, Promise<Awaited<ReturnType<typeof downloadOrganizationDiscoveryBundle>>>>
 >();
 const organizationDiscoverySignalIdentities = new WeakMap<AbortSignal, number>();
 let organizationDiscoveryNextSignalIdentity = 1;
@@ -76,9 +75,11 @@ function organizationDiscoveryRunKey(
     query: (input.query ?? "").normalize("NFKC").trim(),
     userIds: identifiers(input.userIds),
     workspaceIds: identifiers(input.workspaceIds),
+    legalHoldId: input.legalHoldId?.trim() ?? "",
     since: input.since?.trim() ?? "",
     until: input.until?.trim() ?? "",
     includeTrashed: input.includeTrashed ?? true,
+    extent: input.extent ?? "",
     format: input.format?.trim().toLowerCase() ?? "jsonl",
     signalIdentity,
   });
@@ -95,8 +96,8 @@ const discoveryExportPath = (organizationId: string, exportId: string) =>
     .replace("{organizationId}", encodeURIComponent(organizationId))
     .replace("{exportId}", encodeURIComponent(exportId));
 
-const discoveryDownloadPath = (organizationId: string, exportId: string) =>
-  organizationDiscoveryOperations.downloadExport.path
+const discoveryBundlePath = (organizationId: string, exportId: string) =>
+  organizationDiscoveryOperations.downloadBundle.path
     .replace("{organizationId}", encodeURIComponent(organizationId))
     .replace("{exportId}", encodeURIComponent(exportId));
 
@@ -265,52 +266,32 @@ async function waitForOrganizationDiscoveryExport(
   }
 }
 
-function organizationDiscoveryItemIdentity(item: unknown): string {
-  if (
-    typeof item !== "object"
-    || item === null
-    || !("type" in item)
-    || !("id" in item)
-    || typeof item.type !== "string"
-    || typeof item.id !== "string"
-    || item.type.length === 0
-    || item.id.length === 0
-  ) {
-    throw new Error("Discovery export item identity is invalid.");
-  }
-  return `${item.type}:${item.id}`;
-}
+type OrganizationDiscoveryDownload = {
+  export: OrganizationDiscoveryExport;
+  file: Blob | null;
+  filename: string;
+  items: number;
+  unreadBlocks: number;
+};
 
-function organizationDiscoveryItemCount(content: string, format: "jsonl" | "json"): number {
-  const items: unknown[] = format === "json"
-    ? (() => {
-      const decoded: unknown = JSON.parse(content);
-      if (!Array.isArray(decoded)) throw new Error("Discovery JSON artifact is not an array.");
-      return decoded;
-    })()
-    : content === ""
-      ? []
-      : content.split("\n").map((line) => JSON.parse(line) as unknown);
-  const identities = new Set<string>();
-  for (const item of items) {
-    const identity = organizationDiscoveryItemIdentity(item);
-    if (identities.has(identity)) throw new Error("Discovery export item identity repeated.");
-    identities.add(identity);
-  }
-  return items.length;
-}
-
-async function downloadOrganizationDiscoveryExport(
+/**
+ * Takes a made file as a person reads it: an archive of a document, the
+ * people's names and the items, in this screen's language and time zone. One
+ * that nothing matched isn't taken at all, so the audit log doesn't say it was.
+ * A file starts with when it was of and what was searched for, and one that
+ * hasn't some blocks' words ends by saying so: notes on the file, which the
+ * server counts with its items.
+ */
+async function downloadOrganizationDiscoveryBundle(
   session: Session,
   value: OrganizationDiscoveryExport,
   signal?: AbortSignal,
-): Promise<{ export: OrganizationDiscoveryExport; bytes: Uint8Array; text: string }> {
+): Promise<OrganizationDiscoveryDownload> {
   const fence = captureOrganizationDiscoverySession(session);
   const completed = assertOrganizationDiscoveryIdentity(value, value.organizationId, value.id);
   if (
     completed.status !== organizationDiscoveryExportStatuses.completed
     || completed.contentSha256.length !== 64
-    || organizationDiscoveryDownloadChunkWindow < 1
   ) {
     throwLeafenApiError(
       organizationDiscoveryErrorCodes.unavailable,
@@ -319,8 +300,13 @@ async function downloadOrganizationDiscoveryExport(
       { stage: "organization-discovery-download" },
     );
   }
+  const unreadBlocks = completed.unreadBlocks ?? 0;
+  const notes = (unreadBlocks > 0 ? 1 : 0) + (completed.itemCount > 0 ? 1 : 0);
+  const items = completed.itemCount - notes;
+  if (completed.itemCount === 0) return { export: completed, file: null, filename: "", items, unreadBlocks };
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const response = await requestBinaryResponse(
-    discoveryDownloadPath(completed.organizationId, completed.id),
+    `${discoveryBundlePath(completed.organizationId, completed.id)}?${new URLSearchParams({ timeZone }).toString()}`,
     session,
     { signal },
   );
@@ -329,11 +315,9 @@ async function downloadOrganizationDiscoveryExport(
   assertOrganizationDiscoverySession(session, fence, signal);
   const digest = await sha256Hex(bytes);
   assertOrganizationDiscoverySession(session, fence, signal);
-  if (
-    bytes.byteLength !== completed.byteCount
-    || bytes.byteLength > organizationDiscoveryMaximumBytes
-    || digest !== completed.contentSha256
-  ) {
+  // A proxy in between may mark the tag weak (W/"…") or take it off, the bytes being the same.
+  const expected = /"sha256:([0-9a-f]{64})"$/u.exec(response.headers.get("etag") ?? "")?.[1];
+  if (expected && digest !== expected) {
     throwLeafenApiError(
       organizationDiscoveryErrorCodes.unavailable,
       500,
@@ -341,28 +325,14 @@ async function downloadOrganizationDiscoveryExport(
       { stage: "organization-discovery-download" },
     );
   }
-  let text = "";
-  let itemCount = -1;
-  try {
-    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    itemCount = organizationDiscoveryItemCount(text, completed.format);
-  } catch {
-    throwLeafenApiError(
-      organizationDiscoveryErrorCodes.unavailable,
-      500,
-      "Discovery export content is malformed.",
-      { stage: "organization-discovery-download" },
-    );
-  }
-  if (itemCount !== completed.itemCount) {
-    throwLeafenApiError(
-      organizationDiscoveryErrorCodes.unavailable,
-      500,
-      "Discovery export item count does not match its receipt.",
-      { stage: "organization-discovery-download" },
-    );
-  }
-  return { export: completed, bytes, text };
+  const named = /filename\*=UTF-8''([^;]+)/u.exec(response.headers.get("content-disposition") ?? "")?.[1];
+  return {
+    export: completed,
+    file: new Blob([bytes], { type: "application/zip" }),
+    filename: named ? decodeURIComponent(named) : `evidence-${completed.id}.zip`,
+    items,
+    unreadBlocks,
+  };
 }
 
 export async function runOrganizationDiscoveryExport(
@@ -394,7 +364,7 @@ export async function runOrganizationDiscoveryExport(
         session, organizationId, admitted.id, admitted.revision, signal,
       );
     assertOrganizationDiscoverySession(session, fence, signal);
-    const downloaded = await downloadOrganizationDiscoveryExport(session, completed, signal);
+    const downloaded = await downloadOrganizationDiscoveryBundle(session, completed, signal);
     assertOrganizationDiscoverySession(session, fence, signal);
     return downloaded;
   })();

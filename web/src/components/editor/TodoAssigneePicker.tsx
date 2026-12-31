@@ -18,6 +18,7 @@ import { SelfMark } from "@/components/people/SelfMark";
 import { fieldEnter, fieldEscape } from "@/lib/fieldKeyBoundary";
 import { focusOpenedField } from "./openedFieldCaret";
 import { peopleAnsweredFor, personTextHolds } from "@/lib/peopleSearchAnswer";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * A to-do's "담당자 추가" list: the people
@@ -156,8 +157,8 @@ export function TodoAssigneePicker({ triggerRef, assignees, snapshot, session, p
             {({ labelProps }) => <>
             <PersonAvatar className={styles.personAvatar} userId={person.id} name={person.label} size={20} />
             <span className={styles.peopleOptionText}>
-              <span {...labelProps}>{person.label}{person.id === me ? <SelfMark className={styles.peopleOptionMe} text={t("propertyCell:youMark")} /> : null}</span>
-              {person.id !== me && personDistinction(person.id) ? <span>{personDistinction(person.id)}</span> : null}
+              <span {...labelProps} {...ownWords()}>{person.label}{person.id === me ? <SelfMark className={styles.peopleOptionMe} text={t("propertyCell:youMark")} /> : null}</span>
+              {person.id !== me && personDistinction(person.id) ? <span {...ownWords()}>{personDistinction(person.id)}</span> : null}
             </span>
             </>}
           </NativePickerOption>

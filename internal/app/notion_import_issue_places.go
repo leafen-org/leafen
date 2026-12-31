@@ -152,7 +152,8 @@ func loadNotionImportIssuePlaces(app core.App, jobID, migrationID string, shown 
 		), [[counted]] AS (
 			SELECT [[item_kind]], [[reason]], CASE [[reason]] WHEN {:outside} THEN [[subject]] ELSE '' END AS [[source]],
 				[[page_source_id]], MAX([[page_id]]) AS [[page_id]], MAX([[page_title]]) AS [[page_title]], [[subject]],
-				CASE [[item_kind]] WHEN 'not_given' THEN [[issue_id]] ELSE '' END AS [[object]], COUNT(*) AS [[issue_count]]
+				CASE [[item_kind]] WHEN 'not_given' THEN [[issue_id]] ELSE '' END AS [[object]], MIN([[issue_id]]) AS [[issue_source_id]],
+				COUNT(*) AS [[issue_count]]
 			FROM [[kinds]]
 			GROUP BY 1, 2, 3, [[page_source_id]], [[subject]], [[object]]
 		), [[templated]] AS (
@@ -173,7 +174,7 @@ func loadNotionImportIssuePlaces(app core.App, jobID, migrationID string, shown 
 					THEN COALESCE(NULLIF([[leafen_page]].[[title]], ''), [[templated]].[[page_title]])
 					ELSE COALESCE([[template_name]], [[staged_template]], '') END AS [[page_title]],
 				[[template_id]] IS NOT NULL OR [[staged_template]] IS NOT NULL AS [[in_template]],
-				[[templated]].[[subject]], [[templated]].[[object]], [[templated]].[[issue_count]]
+				[[templated]].[[subject]], [[templated]].[[object]], [[templated]].[[issue_source_id]], [[templated]].[[issue_count]]
 			FROM [[templated]]
 			LEFT JOIN {{leafen_pages}} AS [[leafen_page]] ON [[leafen_page]].[[id]]=[[templated]].[[page_id]]
 		), [[ranked]] AS (
@@ -185,7 +186,7 @@ func loadNotionImportIssuePlaces(app core.App, jobID, migrationID string, shown 
 		)
 		SELECT [[item_kind]], [[reason]], [[page_id]], [[page_title]], [[in_template]],
 			CASE WHEN ` + notionImportIssueOnItselfSQL + ` THEN '' ELSE [[subject]] END AS [[block_type]],
-			` + notionImportIssueOnItselfSQL + ` AS [[on_itself]], [[issue_count]], [[places]], [[object]], [[page_source_id]]
+			` + notionImportIssueOnItselfSQL + ` AS [[on_itself]], [[issue_count]], [[places]], [[object]], [[page_source_id]], [[issue_source_id]]
 		FROM [[ranked]] WHERE [[place]] <= CASE [[item_kind]] WHEN 'not_given' THEN {:notGivenShown} ELSE {:shown} END
 		ORDER BY [[item_kind]], [[reason]], [[source]], [[place]]
 	`).Bind(params).All(&rows)
@@ -209,6 +210,14 @@ func notionImportNotWholeWithPages(app core.App, readerID, jobID, migrationID st
 	}
 	issues, err := loadNotionImportIssuePlaces(app, jobID, migrationID, notionImportNotWholePagesShown)
 	if err != nil {
+		return err
+	}
+	hearing := newNotionMigrationPersonHearing(app, readerID, "")
+	made, err := loadNotionMigrationPlanMade(app, jobID, notionMigrationPlan{})
+	if err != nil {
+		return err
+	}
+	if issues, err = notionImportIssuePlacesTold(hearing, &notionMigrationPlanTold{hearing: hearing, made: made}, issues); err != nil {
 		return err
 	}
 	places := notionImportIssuePlacesOf(issues)
@@ -237,6 +246,9 @@ func notionImportNotWholeWithPages(app core.App, readerID, jobID, migrationID st
 		}
 		item.PagesTotal = found.Total
 		for _, place := range found.Items {
+			if place.Shut {
+				place.BlockType = ""
+			}
 			kind := kinds[place.PageID]
 			item.Pages = append(item.Pages, notionImportNotWholePage{
 				PageID: place.PageID, PageTitle: place.PageTitle, PageKind: kind.Kind, ViewBlock: kind.ViewBlock,

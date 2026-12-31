@@ -113,9 +113,8 @@ func reviseBlockSuggestionThread(
 	}
 	text, lines := suggestionNewLines(document, row.BlockID, ids, threadID)
 	body, _ := pageSuggestionThread(row)
-	body.Suggestion.Text, body.Suggestion.Blocks = suggestionSummary(text), len(ids)
-	body.Suggestion.Head, body.Suggestion.Lines = lines.Head, lines.Lines
-	if len(ids) == 0 && text == "" {
+	body.Suggestion.holdBlocks(text, lines, len(ids))
+	if len(ids) == 0 && text.text == "" {
 		body.Suggestion.State = suggestionStateWithdrawn
 	}
 	if row, err = rewriteSuggestionThread(app, row, body, time.Now().UTC()); err != nil {

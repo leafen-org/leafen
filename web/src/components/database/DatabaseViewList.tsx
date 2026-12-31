@@ -58,10 +58,10 @@ export function DatabaseViewList({ views, activeId, label, open, readOnly, actio
   const items: Array<GraphView | typeof LEAD | typeof ADD | typeof SOURCE> = [...listed,
     ...(onAddView ? [ADD as typeof ADD] : []), ...(onAddSource ? [SOURCE as typeof SOURCE] : [])];
   const text = (item: typeof items[number]) => item === LEAD ? lead?.label ?? "" : item === ADD ? labels.newView : item === SOURCE ? t("newDataSource") : viewDisplayName(item);
-  // Its search heads the list whenever there are views to choose between —
-  // but for a wiki's, its Home among them, which has none however many views
-  // it holds, from "홈 ⌄" or from a view's own picker.
-  const searchable = !lead && views.length > 1;
+  // Its search heads the list, of one view too — but for a wiki's, its Home
+  // among them, which has none however many views it holds, from "홈 ⌄" or
+  // from a view's own picker.
+  const searchable = !lead;
   // A new source going beside the database counts nothing toward its views.
   const sourceBeside = sourceGoesBeside(useContext(DatabaseDataSourcesContext), "own");
   // Its search lights the first view it finds, never "새 보기" under them (searchLights).
@@ -114,8 +114,8 @@ export function DatabaseViewList({ views, activeId, label, open, readOnly, actio
     {/* A search that names no view says so over "새 보기", nothing lit. */}
     {query.trim() && shown.length === 0 && !leadShown && <div className={styles.noResults}>{t("viewSearchNoResults")}</div>}
     {items.map(item => item === LEAD ? lead && <div key={LEAD} {...reorder.row(LEAD, () => !readOnly)} className={styles.row} data-view-list-lead>
-      {/* Home moves and is renamed as a view is: its handle, and "⋯" with "이름 바꾸기". */}
-      {readOnly ? <span className={`${styles.tool} ${styles.handle}`} aria-hidden="true" /> : handle(LEAD, lead.label)}
+      {/* Home moves and is renamed as a view is: its handle, and "⋯" with "이름 바꾸기"; to one who changes neither it stands as a view does. */}
+      {!readOnly && handle(LEAD, lead.label)}
       <NativeMenuItem itemKey={LEAD} state={menu.state} className={styles.item} aria-current={lead.current ? "true" : undefined}>
         {() => <>{lead.icon}<span className={styles.itemName}>{lead.label}</span>
           {lead.current && <CheckIcon size="small" aria-hidden="true" className={styles.current} />}</>}

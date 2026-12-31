@@ -71,7 +71,7 @@ func mcpExplainArgumentsRefusal(ctx context.Context, next mcp.MethodHandler, cal
 	words := mcpArgumentsRefusalWords(tool, detail, arguments, mapped)
 	// A page's file given where the tool takes none: where it comes from (mcp_file_references.go).
 	var given any
-	if tool != "notion-get-file-download-urls" && json.Unmarshal(call.Params.Arguments, &given) == nil && mcpNamesFileBlock(given) {
+	if tool != "notion-get-file-download-urls" && tool != "notion-get-file-content" && json.Unmarshal(call.Params.Arguments, &given) == nil && mcpNamesFileBlock(given) {
 		words += " " + mcpFileBlockWay
 	}
 	explained := *answer

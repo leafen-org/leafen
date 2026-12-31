@@ -18,11 +18,12 @@
     "legalHoldError": "此页面受到有效依法保留的保护，因此无法删除。解除保留后即可删除。",
     "legalHoldErrorDatabase": "此数据库受到有效依法保留的保护，因此无法删除。解除保留后即可删除。",
     "deletePage": "要永久删除此页面吗？",
+    "deletePageDetail": "此页面会保留 30 天，之后将彻底消失，无法再恢复。在此之前，其文件仍会占用存储空间。在这 30 天内，你可以在 设置 → 安全 → 数据保留 中恢复它，或立即将其删除。",
     "restoreToPrivate": "恢复此页面？",
     "restoreToPrivateDetail": "其上级页面已被删除，因此该页面将移至你的私人页面，原有权限将被移除。"
   },
   "toast": {
-    "deletedForever": "已永久删除",
+    "deletedForever": "已永久删除。它会保留 30 天，之后将彻底消失，无法再恢复。",
     "couldntDelete": "无法删除页面",
     "couldntRestore": "无法恢复页面",
     "deletingAlready": "此页面已在永久删除中。完成后它将从垃圾箱中移除。",
@@ -66,5 +67,6 @@
     "removeChoice": "移除 {{name}}"
   },
   "deleteForeverNotAllowed": "你没有永久删除此页面所需的权限。",
-  "restoreNotAllowed": "恢复此页面需要编辑权限。请让拥有编辑权限的人来恢复它。"
+  "restoreNotAllowed": "恢复此页面需要编辑权限。请让拥有编辑权限的人来恢复它。",
+  "restorePlaceNotAllowed": "恢复此页面需要其所在团队协作区的编辑权限。请让可以编辑该团队协作区的人来恢复。"
 }

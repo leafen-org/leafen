@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strconv"
@@ -232,7 +233,7 @@ func serveNotionCommentCreate(event *core.RequestEvent) error {
 	}
 	body, err := notionCommentBodyFromRequest(
 		event.App, target.Identity, target.Page, input.RichText,
-		notionCommentMarkdownOf(event, input.Markdown, input.MarkdownVersion), attachmentIDs, &shown,
+		notionCommentMarkdownOf(event, input.Markdown, notionAPIReadingOf(event.Request).markdownVersion(input.MarkdownVersion)), attachmentIDs, &shown,
 	)
 	if err != nil {
 		return notionCommentAPIError(event, err)
@@ -316,20 +317,24 @@ func serveNotionCommentUpdate(event *core.RequestEvent, publicCommentID string) 
 	}
 	body, err := notionCommentBodyFromRequest(
 		event.App, target.Identity, target.Page, input.RichText,
-		notionCommentMarkdownOf(event, input.Markdown, input.MarkdownVersion),
+		notionCommentMarkdownOf(event, input.Markdown, notionAPIReadingOf(event.Request).markdownVersion(input.MarkdownVersion)),
 		existingBody.AttachmentIDs, existingBody.Notion,
 	)
+	if err == nil {
+		body, err = commentKeptMentions(row.BodyJSON, body)
+	}
 	if err != nil {
 		return notionCommentAPIError(event, err)
 	}
+	authorize, release := namingCommentConnection(event.Request.Context(), func(txApp core.App) (commentAuthorization, error) {
+		return target.authorizeCurrent(txApp, permissionWorkspaceWrite)
+	})
+	defer release()
 	_, err = updateCommentRecordForTarget(
 		event.App, target.Identity.PrincipalID, target.nativeTarget(), row.ID, commentUpdateInput{
 			RequestID:        "notion-comment-request-" + uuid.NewString(),
 			ExpectedRevision: row.Revision, Body: body,
-		},
-		func(txApp core.App) (commentAuthorization, error) {
-			return target.authorizeCurrent(txApp, permissionWorkspaceWrite)
-		},
+		}, authorize,
 	)
 	if err != nil {
 		return notionCommentAPIError(event, err)
@@ -358,7 +363,7 @@ func serveNotionCommentDelete(event *core.RequestEvent, publicCommentID string) 
 	if err != nil {
 		return notionCommentAPIError(event, err)
 	}
-	if err := deleteNotionCommentRecord(event.App, target, row, deletedAt); err != nil {
+	if err := deleteNotionCommentRecord(event.Request.Context(), event.App, target, row, deletedAt); err != nil {
 		return notionCommentAPIError(event, err)
 	}
 	return event.JSON(http.StatusOK, response)
@@ -368,14 +373,17 @@ func serveNotionCommentDelete(event *core.RequestEvent, publicCommentID string) 
 // what stays of it and its replies in their discussion
 // (deleteCommentKeepingReplies); a discussion that lost its first comment
 // keeps its marks (moveCommentThreadMarks).
-func deleteNotionCommentRecord(app core.App, target notionCommentTarget, comment storedComment, deletedAt string) error {
-	authorize := func(txApp core.App) (commentAuthorization, error) {
+func deleteNotionCommentRecord(
+	ctx context.Context, app core.App, target notionCommentTarget, comment storedComment, deletedAt string,
+) error {
+	authorize, release := namingCommentConnection(ctx, func(txApp core.App) (commentAuthorization, error) {
 		authorization, err := target.authorizeCurrent(txApp, permissionWorkspaceWrite)
 		if err == nil && authorization.Page.Workspace.WorkspaceID != target.Identity.WorkspaceID {
 			return commentAuthorization{}, permissionDenied()
 		}
 		return authorization, err
-	}
+	})
+	defer release()
 	var handover commentHandover
 	var handedOver bool
 	err := app.RunInTransaction(func(txApp core.App) error {
@@ -390,7 +398,7 @@ func deleteNotionCommentRecord(app core.App, target notionCommentTarget, comment
 		if err != nil || !notionCommentMetadataOwnedBy(currentBody, target.Identity) {
 			return errCommentNotFound
 		}
-		handover, handedOver, err = deleteCommentKeepingReplies(txApp, current, deletedAt)
+		handover, handedOver, err = deleteCommentKeepingReplies(txApp, current, target.Identity.PrincipalID, deletedAt)
 		return err
 	})
 	if err == nil && handedOver {

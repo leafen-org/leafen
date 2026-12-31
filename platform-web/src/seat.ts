@@ -45,18 +45,22 @@ import { PACKAGED_ORIGINS } from "@leafen/shared-web/packagedOrigins";
 import { serverPath } from "@leafen/shared-web/serverOrigin";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import type { Asking } from "./allow";
+import { followLets, givenNow, letsSaid } from "./appNow";
 import { asPressed, pressedToOpen } from "./appPress";
 import { windowsNeedRoom } from "./appWindow";
 import { savedByPage } from "./deviceSaves";
+import { footRoom, onFootRoom } from "./footSaid";
 import { element } from "./parts";
 import { sayNewVersion } from "./newVersion";
+import { openingLine } from "./opening";
 import { placePath } from "./places";
 import { withLocation } from "./location";
 import { loginsByPage, openLogins, type CarriedLogin } from "./login";
 import type { AppLoginBy, AppLoginCame } from "@leafen/shared-web/appLogins";
 import { refusal } from "./refusals";
 import { drawScreen } from "./screen";
-import { contextSaid, withApp, wordsIn } from "./words";
+import type { Ways } from "./ways";
+import { withApp, wordsIn } from "./words";
 import type { ScreenFiles } from "./whole";
 
 /** How the person reads: their language and the way they have dates written. */
@@ -103,6 +107,9 @@ function tellPage(message: object): void {
     window.parent.postMessage(message, "*");
   }
 }
+
+/** Tells the page that what stands in this place is to be seen: why the app isn't there, as much as its screen once drawn. */
+export const seatSays = (): void => tellPage({ leafen: "seat", type: "shown" });
 
 let pageReads = "";
 /**
@@ -158,7 +165,7 @@ export function seatOfAddress(path: string): string {
   return /^\/a\/[^/]+\/_\/place\/(block\/[A-Za-z0-9_-]+|propertyEditor\/[A-Za-z0-9_-]+|panel)$/u.exec(path)?.[1] ?? "";
 }
 
-type SeatApp = Asking & { screen: string; files: ScreenFiles; digest?: string; logins?: readonly CarriedLogin[]; can: { rooms: boolean; invite: boolean } };
+type SeatApp = Asking & { screen: string; files: ScreenFiles; ways?: Ways | null; digest?: string; readying?: boolean; logins?: readonly CarriedLogin[]; can: { rooms: boolean; invite: boolean } };
 
 /** Draws an app's screen at a place of a page. */
 export function openSeat(app: SeatApp, seat: string, place: HTMLElement, session: Session, reader: Reader): void {
@@ -206,7 +213,7 @@ export function openSeat(app: SeatApp, seat: string, place: HTMLElement, session
   let asked = 0;
   let toldLine = -1;
   const fit = () => {
-    const line = notice.hidden ? 0 : Math.ceil(notice.getBoundingClientRect().height);
+    const line = (notice.hidden ? 0 : Math.ceil(notice.getBoundingClientRect().height)) + footRoom();
     if (line !== toldLine) {
       toldLine = line;
       tell("line", { height: line });
@@ -214,11 +221,12 @@ export function openSeat(app: SeatApp, seat: string, place: HTMLElement, session
     if (asked) tell("resize", { height: Math.min(highest, Math.max(lowest, asked + line)) });
   };
   new ResizeObserver(fit).observe(notice);
+  onFootRoom(fit);
   const inner = element("div", undefined, "seat");
   // What the screen leaves in this browser is of the workspace the page says it is in, known once it said.
   let placeSaid = () => {};
   const where = new Promise<void>((said) => { placeSaid = said; });
-  const told = () => context && { ...reader, can: withLocation(app.can, false, "denied"), ...context, place: context.place ?? (seat === "panel" ? "panel" : "block") };
+  const told = () => context && { ...reader, can: withLocation(app.can, false, "denied"), ...letsSaid(app), ...context, place: context.place ?? (seat === "panel" ? "panel" : "block") };
   windowsNeedRoom(() => {
     const was = window.innerHeight, room = roomForWindow();
     if (was >= room) return () => undefined;
@@ -226,7 +234,7 @@ export function openSeat(app: SeatApp, seat: string, place: HTMLElement, session
     return () => { if (asked) fit(); else tell("resize", { height: was }); };
   });
   const screen = drawScreen(inner, {
-    slug: app.slug, name: app.name, address: app.screen, files: app.files, session, context: told, held: app.held, workspace: () => where.then(() => context?.workspaceId),
+    slug: app.slug, name: app.name, address: app.screen, files: app.files, ways: app.ways, session, context: told, app, workspace: () => where.then(() => context?.workspaceId),
     from: () => Object.fromEntries(Object.entries({ page: context?.pageId, block: context?.blockId }).filter((each): each is [string, string] => Boolean(each[1]))),
     asks: () => lead(withApp(text.waits, app.name), text.answer),
     asksAnew: () => {
@@ -242,11 +250,17 @@ export function openSeat(app: SeatApp, seat: string, place: HTMLElement, session
       if (pressed) tell("navigate", { path: placePath(app.slug, open) });
       return pressed;
     },
+    given: async () => {
+      await givenNow(app, session);
+      screen.retell();
+    },
     installed: app.digest,
     pressed: () => tell("pressed"),
     beside: !editorSeat,
+    // A database's cell has no room for a word over it.
+    readying: !editorSeat && app.readying,
     // A block says it opens over its place till the app's screen is drawn (the pages' PlatformSeatFrame).
-    ...(seat.startsWith("block/") ? { shown: () => tell("shown") } : {}),
+    ...(seat.startsWith("block/") ? { opening: openingLine(language, app.readying), shown: seatSays } : {}),
     newer: () => {
       // A database's cell shows a value, takes no press and holds nothing typed: it draws the new version itself.
       if (context?.place === "propertyCell") {
@@ -296,7 +310,14 @@ export function openSeat(app: SeatApp, seat: string, place: HTMLElement, session
     },
   });
   place.replaceChildren(notice, inner);
-  if (app.uses.some((use) => use.here) && !app.allowed) lead(withApp(app.outgrown ? text.outgrown : text.notAllowed, app.name), text.allow);
+  const sayLet = () => lead(withApp(app.outgrown ? text.outgrown : text.notAllowed, app.name), text.allow);
+  if (app.uses.some((use) => use.here) && !app.allowed) sayLet();
+  // Let or taken back meanwhile, wherever: it draws here anew with what it is let, as below, and is told of the rest.
+  followLets(app, session, (had) => {
+    if (app.allowed && !had) return window.location.reload();
+    if (had && !app.allowed) sayLet();
+    screen.retell();
+  });
   // Allowed meanwhile on the app's own page — in the phone's browser, or
   // another tab — the app draws here anew as the person comes back.
   document.addEventListener("visibilitychange", () => {
@@ -343,7 +364,8 @@ export function openSeat(app: SeatApp, seat: string, place: HTMLElement, session
         return;
       }
       showLine();
-      screen.say(contextSaid(told()));
+      screen.retell();
+      screen.told();
     } else if (message.type === "props" && context) {
       context = { ...context, props: message.props };
       screen.say({ leafen: "props", props: message.props });

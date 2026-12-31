@@ -53,6 +53,10 @@ const naming = (key: string, { value = "names", name }: { value?: "names" | "det
 /** How a connection goes, "tls", "https" or "tcp", in the reader's words. */
 export const overText = (over: string | undefined, t: Translate) => t(over === "tcp" ? "apps.platform.overPlain" : "apps.platform.overEncrypted");
 
+/** An action by its name, with what it does where the server says it: opened to other apps, or one of an agent's that can't be undone. */
+const actionSaid = (item: PlatformAskedItem, t: Translate) =>
+  sentenceWith((name) => actionText(name, item.does === "managers" ? undefined : item.does, t), [<Named key="name">{item.name ?? item.key}</Named>]);
+
 /** An address with what goes there, which the review's head leaves to the details. */
 function address(item: PlatformAskedItem, t: Translate, few: boolean): ReactNode {
   const carried = [...(item.secrets ?? []), ...(item.carries ?? [])];
@@ -80,6 +84,7 @@ const WORDS: Record<PlatformAskedKind, Words> = {
   uses: naming("apps.platform.askUses", { name: (item, t) => platformUseText({ service: item.key, may: item.does === "change" ? "change" : "read", title: item.name }, t) }),
   links: naming("apps.platform.askLinks"),
   units: whole((_, t) => t("apps.platform.reviewUnits")),
+  peopleByEmail: whole((_, t) => t("apps.platform.askPeopleByEmail")),
   tables: naming("apps.platform.reviewTables"),
   events: naming("apps.platform.reviewEvents"),
   follows: naming("apps.platform.reviewFollows"),
@@ -87,6 +92,7 @@ const WORDS: Record<PlatformAskedKind, Words> = {
   driveMakes: naming("apps.platform.reviewDriveMakes"),
   sharedDrives: whole((_, t) => t("apps.platform.reviewSharedDrives")),
   noOutside: whole((_, t) => t("apps.platform.askNoOutside")),
+  standsOpen: naming("apps.platform.askStandsOpen", { name: (item, t) => t(`apps.platform.standsOpenAt.${item.key}`, { defaultValue: item.name ?? item.key }) }),
   webrtc: whole((_, t) => t("apps.platform.reviewWebRTC")),
   web: whole((_, t) => t("apps.platform.reviewWeb")),
   webHttp: whole((_, t) => t("apps.platform.reviewWebHttp")),
@@ -95,6 +101,7 @@ const WORDS: Record<PlatformAskedKind, Words> = {
   outsidePages: (items, say) => (items[0]?.key === "*" ? whole((_, t) => t("apps.platform.reviewOutsideAnywhere")) : naming("apps.platform.reviewOutsidePages"))(items, say),
   privateNetwork: whole((_, t) => t("apps.platform.privateNetworkNote")),
   relay: naming("apps.platform.askRelay", { name: address }),
+  emails: naming("apps.platform.askEmails", { name: address }),
   addresses: naming("apps.platform.askAddresses", { name: (item, t) => (
     <><Named>{item.name ?? item.key}</Named>{item.may?.length ? noted("", listed(item.may.map((each) => t(`apps.platform.addresses.may.${each}`, { defaultValue: each })))) : null}</>
   ) }),
@@ -134,15 +141,17 @@ const WORDS: Record<PlatformAskedKind, Words> = {
   guestReaches: naming("apps.platform.askGuestReaches", { name: address }),
   guests: whole((item, t) => t(item.address ? "apps.platform.reviewGuestsAddress" : "apps.platform.reviewGuests", { count: item.count })),
   publicEndpoints: naming("apps.platform.reviewPublicEndpoints"),
+  imagesAnywhere: naming("apps.platform.reviewImagesAnywhere"),
+  frames: naming("apps.platform.reviewFrames"),
   files: whole((item, t) => t(item.does === "managers" ? "apps.platform.reviewFilesManaged" : "apps.platform.reviewFiles")),
   plugins: whole((_, t) => t("apps.platform.reviewPlugins")),
   device: naming("apps.platform.reviewDevice", { name: (item, t) => t(`apps.platform.device.${item.key}`, { defaultValue: item.key }) }),
-  agentDoes: naming("apps.platform.askAgentDoes"),
-  agentAsks: naming("apps.platform.askAgentAsks"),
+  agentDoes: naming("apps.platform.askAgentDoes", { name: actionSaid }),
+  agentAsks: naming("apps.platform.askAgentAsks", { name: actionSaid }),
   // An older server says only that agents change nothing in it, naming no action.
   agentReads: (items, say) => (items.every((item) => item.name) ? naming("apps.platform.askAgentReads") : whole((_, t) => t("apps.platform.agentReads")))(items, say),
   notices: whole((_, t) => t("apps.platform.sendsNotices")),
-  opens: naming("apps.platform.links.opens", { name: (item, t) => sentenceWith((name) => actionText(name, item.does === "managers" ? undefined : item.does, t), [<Named key="name">{item.name ?? item.key}</Named>]) }),
+  opens: naming("apps.platform.links.opens", { name: actionSaid }),
   called: naming("apps.platform.askCalled"),
   blocks: naming("apps.platform.reviewBlocks"),
   sidePanel: whole((_, t) => t("apps.platform.reviewSidePanel")),

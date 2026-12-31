@@ -10,6 +10,8 @@
   "unreachableCreatePage": "Nije bilo moguće stvoriti stranicu: poslužitelj nije dostupan.",
   "unreachableSave": "Nije bilo moguće spremiti promjenu: poslužitelj nije dostupan.",
   "backend": {
+    "changedElsewhere": "Postavke su u međuvremenu promijenjene drugdje pa ovo nije spremljeno. Provjerite kakve su sada i pokušajte ponovno.",
+    "changedElsewhereFirst": "Ovo je u međuvremenu već promijenjeno drugdje.",
     "groupNameTaken": "Druga grupa već ima taj naziv.",
     "groupCompanyKept": "Ovo je grupa tvrtke koju održava imenik tvrtke ili administrator poslužitelja. Ne može se mijenjati u radnom prostoru.",
     "workspaceAdminRequired": "Potrebna je ovlast administratora radnog prostora.",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "URL za prijavu davatelja identiteta mora počinjati s https://.",
     "samlCertificateInvalid": "Certifikat za potpisivanje mora biti jedan X.509 certifikat u PEM formatu koji počinje s -----BEGIN CERTIFICATE-----.",
     "samlEnforcementNeedsSso": "Uključite SAML SSO prije nego što ga učinite obaveznim.",
+    "agentWayOutside": "Ovaj je preglednik prijavio agent koji je u zadnja 24 sata čitao sadržaj izvana. Dok ta 24 sata ne isteknu, odavde se ništa ne može poslati van ni otvoriti većem broju ljudi. Zamolite agenta da to učini, a Leafen će najprije pitati vas. Ili se odjavite pa se prijavite sami.",
     "legalHoldKeeps": "Ovo je zaštićeno pravnim zadržavanjem pa se ne može izbrisati. Možete to izbrisati nakon što se zadržavanje ukine.",
     "memberDeactivated": "Ovaj je račun deaktiviran u organizaciji pa se ne može dodati. Administrator organizacije mora ga najprije ponovno aktivirati.",
     "samlLinkedWorkspaceInvalid": "Povezani radni prostor mora biti jedan od radnih prostora organizacije.",

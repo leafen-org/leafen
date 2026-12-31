@@ -80,14 +80,19 @@ type databaseComputedResolver struct {
 	now time.Time
 	// leaves are the related values, one by one, of the rollup just evaluated.
 	leaves []any
-	// unstored are the formula results holding a number that is not finite,
-	// which their stored values can't (databaseFormulaOutput), by row and property:
-	// another formula reads them as they are (prop() of 1e308 * 10 is Infinity).
+	// unstored are the formula results their stored values don't hold whole
+	// (databaseFormulaOutput), by row and property: a number that is not
+	// finite, and a page, whose database they leave out. Another formula reads
+	// them as they are (prop() of 1e308 * 10 is Infinity, and the pages
+	// prop("Rel") gives are read on with .prop()).
 	unstored map[string]any
 	// failed are the formulas that failed, by row and property, with what
 	// failed them: another formula reading one fails too
 	// (empty(prop("round(2, 0.5)")) is no value).
 	failed map[string]error
+	// keepsMentions reads a title or text cell that mentions a page or a
+	// database as rich text, for a button's or an automation's run.
+	keepsMentions bool
 	// sight is which values a button's or an automation's run reads
 	// (interactive_automation_closed_values.go); nil reads them all.
 	sight *interactiveAutomationSight
@@ -106,6 +111,9 @@ func (resolver *databaseComputedResolver) formulaEnvironment(row storedDatabaseQ
 		property: func(name string) (any, error) {
 			reference, ok := resolver.context.formulaPropertyNamed(property.DataSourceID, name)
 			if !ok {
+				if err := resolver.sight.names(property.DataSourceID); err != nil {
+					return nil, err
+				}
 				return nil, errDatabaseFormulaMissingProperty
 			}
 			return resolver.formulaProperty(row, reference)
@@ -116,7 +124,10 @@ func (resolver *databaseComputedResolver) formulaEnvironment(row storedDatabaseQ
 			}
 			related, loaded := resolver.row(page.ID)
 			property, found := resolver.context.formulaPropertyNamed(page.DataSourceID, name)
-			if !loaded || !found {
+			if !found {
+				return "", resolver.sight.names(page.DataSourceID)
+			}
+			if !loaded {
 				return "", nil
 			}
 			return resolver.formulaProperty(related, property)
@@ -254,7 +265,7 @@ func (resolver *databaseComputedResolver) evaluate(
 		if number, ok := result.(float64); ok && math.IsNaN(number) {
 			text = "NaN"
 		}
-		if databaseFormulaHoldsNonFinite(result) {
+		if databaseFormulaHoldsUnstored(result) {
 			if resolver.unstored == nil {
 				resolver.unstored = map[string]any{}
 			}
@@ -337,7 +348,7 @@ func (resolver *databaseComputedResolver) evaluateDatabaseRollup(
 			values = append(values, true)
 			continue
 		}
-		value := databaseRollupTargetValue(targetProperty, target)
+		value := databaseRollupTargetValue(targetProperty, resolver.sight.noted(target, targetProperty))
 		if targetProperty.Type == graphValueTypeFormula || targetProperty.Type == graphValueTypeRollup {
 			var err error
 			value, err = resolver.evaluate(target, targetProperty)

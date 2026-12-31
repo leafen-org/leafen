@@ -108,7 +108,10 @@ func normalizeInteractiveAutomationAction(
 	added map[string]string,
 ) error {
 	if action.Closed {
-		return automationRefused("closed is a step's that uses a property this account can't see: it is kept as it is, in the button or automation it is in")
+		return automationRefused("closed is a step's that this account can't see or change: it is kept as it is, in the button or automation it is in")
+	}
+	if action.Held != "" {
+		return normalizeHeldStep(action, variables)
 	}
 	if action.SourceBlockID != "" && action.Type != interactiveAutomationActionInsertBlocks {
 		return automationRefused("sourceBlockId goes only with type insert_blocks")
@@ -276,7 +279,8 @@ func normalizeInteractiveAutomationValue(
 		}
 	case "variable":
 		value.Name = strings.TrimSpace(value.Name)
-		if _, exists := variables[value.Name]; !exists {
+		_, exists := variables[value.Name]
+		if _, untold := variables[heldVariables]; !exists && !untold {
 			return automationRefused("name %q is no variable an earlier define_variables step names", value.Name)
 		}
 	case "execution_time", "execution_date":
@@ -334,6 +338,11 @@ func normalizeInteractiveAutomationBlock(
 			Block: &graphBlock{ID: "draft", Type: block.Type}}}, TextUpdates: []graphTextUpdate{{BlockID: "draft", Spans: spans}}}
 		if err := validateContentGraphCompoundInput(&input); err != nil {
 			return automationRefused("content.rich %s", firstNonempty(strings.TrimPrefix(refusalReason(err), "textUpdates[0]."), "holds a span a page's text doesn't"))
+		}
+	}
+	if caption, exists := object["caption"]; exists {
+		if encoded, _ := json.Marshal(caption); !graphContentSpans.holds(encoded) {
+			return automationRefused("content.caption is %s", graphContentSpans)
 		}
 	}
 	block.Content, _ = json.Marshal(object)

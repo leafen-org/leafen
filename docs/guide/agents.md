@@ -227,7 +227,7 @@ There are two kinds of connection:
 | --- | --- | --- |
 | What it is | Your shadow: it works as you | A key for one workspace: it works as you too |
 | What it may do | Everything you can — read, edit and, if you are an administrator, manage | What you can, with the tools you leave on on its page |
-| Where | All your workspaces, those you join later too | One workspace, and the pages you choose on its page |
+| Where | All your workspaces, those you join later too, and the databases of the page plugins you use | One workspace, and the pages you choose on its page |
 | Made by | Connecting an agent (the text, `leafen connect`, a code from another computer, a chat app's connector) | **Create key** on Agents, or **MCP tokens** in the developer tools |
 | History | Your name | Your name |
 
@@ -253,6 +253,13 @@ along.
   reaches several workspaces and a request doesn't say which (a new page with
   no parent, say), the agent picks one from what it works on or knows, and
   asks you only when it can't tell.
+- **In your page plugins' databases.** An agent connection reads and changes a
+  page plugin's databases as far as you may on its screen; what the plugin
+  shows no one, and what you can only view there, stay so for it. To keep it
+  out, choose **Page plugins it can use** in the connection's “…” menu on
+  **Agents**, and leave the plugin out: that closes its databases and tools to
+  the connection at once. An MCP token or an app you let in reaches a plugin's
+  databases only where you chose its workspace.
 - **Within your organization's policy.** An organization's **Organization key
   policy** on **Agents** can stop members from making keys, hold what keys may
   do lower, and require keys to expire.
@@ -298,12 +305,23 @@ only says where it is now. Press **Copy** and paste them where you chose.
 ## See and disconnect agents
 
 **Connected agents**, in Settings → **Agents**, lists each agent with its
-workspaces, when its key ends and when it was last used. Open its menu
+workspaces, when its key ends and when it was last used, and which agent
+connected it, where one did. The list is the same in whichever workspace you
+open it: one that doesn't reach that workspace says so. Open its menu
 to disconnect it; it can't read or change the workspace until it connects
-again. When you connect an agent again and Leafen goes in beside an earlier
+again. One whose key ran out reads **Expired** and stays until you disconnect it.
+
+What an agent let in for you ends with it: the agents it connected, the
+logins it allowed, and the tokens and app passwords it made. The question
+before you disconnect it says what else ends, by name; the browser you do it
+in stays logged in. An agent you connected yourself on the screen of a login
+it allowed stays, and the question names it, so you can disconnect it too.
+
+When you connect an agent again and Leafen goes in beside an earlier
 connection, the agent asks you once whether to remove the earlier one if it
 no longer works or you won't use it; on your yes it disconnects it here and
-takes it out of its own settings. A workspace's administrators
+takes it out of its own settings, asking you first where more ends with it.
+A workspace's administrators
 see **All agent keys**, every key and OAuth connection that reaches the
 workspace, without their values, and can end any of them at once.
 

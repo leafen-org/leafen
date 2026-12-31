@@ -1,3 +1,5 @@
+import { isShownPictureCopy } from "@/lib/offlineFiles";
+import { ShowsWhenConnected } from "../ShowsWhenConnected";
 import { useTranslation } from "react-i18next";
 import type { CommentAttachment } from "@/commentWire.generated";
 import { useWorkspaceFile } from "@/lib/fileUrls";
@@ -40,6 +42,7 @@ export function CommentPictureView({ pictures, at, onStep, onClose }: {
   const labels = useViewLabels(shown?.name ?? "");
   if (!shown) return null;
   return <ImagePreviewDialog {...labels} src={file.url} alt={shown.name} square onClose={onClose}
+    failure={file.away ? <ShowsWhenConnected boxed /> : undefined} downloads={!isShownPictureCopy(file.url)}
     steps={{
       at, count: pictures.length,
       go: (by) => onStep(Math.max(0, Math.min(pictures.length - 1, at + by))),

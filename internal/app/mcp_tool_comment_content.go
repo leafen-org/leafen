@@ -12,10 +12,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-const (
-	mcpCommentMaximumRichTextItems = 100
-	mcpCommentMaximumTextRunes     = 32_768
-)
+const mcpCommentMaximumTextRunes = 32_768
 
 type mcpCommentSpan struct {
 	Text          string `json:"text"`
@@ -82,8 +79,8 @@ func mcpCommentBody(
 	if err != nil {
 		return nil, err
 	}
-	if len(spans) == 0 && len(attachments) == 0 || len(spans) > mcpCommentMaximumRichTextItems {
-		return nil, mcpInvalid("the comment has no text, or more than %d pieces of rich text", mcpCommentMaximumRichTextItems)
+	if len(spans) == 0 && len(attachments) == 0 || len(spans) > maxGraphTextPieces {
+		return nil, mcpInvalid("the comment has no text, or more than %d pieces of rich text", maxGraphTextPieces)
 	}
 	textRunes := 0
 	for _, span := range spans {
@@ -131,7 +128,7 @@ func mcpCommentMarkdownSpans(
 		return nil, mcpInvalid("%s", read[refused].Text)
 	}
 	if strings.TrimSpace(words) == "" {
-		return nil, mcpInvalid("the comment needs words, in at most %d pieces of rich text", mcpCommentMaximumRichTextItems)
+		return nil, mcpInvalid("the comment needs words, in at most %d pieces of rich text", maxGraphTextPieces)
 	}
 	if read == nil {
 		read = []graphTextSpan{{Text: words}}
@@ -151,8 +148,8 @@ func mcpCommentMarkdownSpans(
 		}
 		spans = append(spans, mcpCommentSpanFromText(span))
 	}
-	if len(spans) > mcpCommentMaximumRichTextItems || strings.TrimSpace(mcpCommentSpanText(spans)) == "" {
-		return nil, mcpInvalid("the comment needs words, in at most %d pieces of rich text", mcpCommentMaximumRichTextItems)
+	if len(spans) > maxGraphTextPieces || strings.TrimSpace(mcpCommentSpanText(spans)) == "" {
+		return nil, mcpInvalid("the comment needs words, in at most %d pieces of rich text", maxGraphTextPieces)
 	}
 	said.add(tagged)
 	return spans, nil
@@ -206,8 +203,8 @@ func mcpCommentRichTextSpans(
 	current pageAuthorization,
 	richText []map[string]any,
 ) ([]mcpCommentSpan, error) {
-	if len(richText) == 0 || len(richText) > mcpCommentMaximumRichTextItems {
-		return nil, mcpInvalid("rich_text has from 1 to %d items", mcpCommentMaximumRichTextItems)
+	if len(richText) == 0 || len(richText) > notionRequestMaximumRichTextItems {
+		return nil, mcpInvalid("rich_text has from 1 to %d items", notionRequestMaximumRichTextItems)
 	}
 	// Its links and its page and database mentions are pointed here as a
 	// comment's Markdown's are (notion_address_links_here.go): at what a
@@ -407,7 +404,7 @@ func populateMCPCommentMention(
 		target, allowed, err := authorizePageMentionTarget(app, actorID, "", workspaceID, pageID, allows)
 		span.Mention, span.PageID, span.Text = "page", pageID, plain
 		if span.Text == "" && err == nil && allowed {
-			span.Text = target.Title
+			span.Text = target.titleFor(app, principalMentionCloser(app, actorID, workspaceID, allows))
 		}
 		// Unnamed, as page text keeps an ID no page answers to ("Untitled").
 		if span.Text == "" {

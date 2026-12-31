@@ -1,7 +1,9 @@
 import { request } from "./apiTransport";
 import type { Session } from "./types";
+import { unknownPersonLabel } from "./lib/peopleDirectory";
 import {
   teamspacePaths,
+  type TeamspaceJoinRequestStatesResponse,
   type TeamspaceManagementResponse,
   type TeamspaceMutationInput,
   type TeamspaceMutationResponse,
@@ -20,6 +22,9 @@ function withCursor(path: string, values: Record<string, string | undefined>) {
   const query = search.toString();
   return query ? `${path}?${query}` : path;
 }
+
+/** Someone without a name, whose address the reader isn't shown, comes with none. */
+const named = <Option extends { label: string }>(option: Option): Option => option.label ? option : { ...option, label: unknownPersonLabel() };
 
 export function createTeamspaceApi() {
   return {
@@ -65,7 +70,17 @@ export function createTeamspaceApi() {
       ),
       { method: "GET", signal },
       session,
-    ),
+    ).then((read) => ({
+      ...read, principalOptions: read.principalOptions.map(named),
+      ...read.listedPrincipals ? { listedPrincipals: read.listedPrincipals.map(named) } : {},
+    })),
+    /** How the join requests named stand, those the reader answers. */
+    readTeamspaceJoinRequests: (session: Session, workspaceId: string, ids: readonly string[], signal?: AbortSignal) =>
+      request<TeamspaceJoinRequestStatesResponse>(
+        withCursor(pathForWorkspace(teamspacePaths.readTeamspaceJoinRequests, workspaceId), { ids: ids.join(",") }),
+        { method: "GET", signal },
+        session,
+      ),
     mutateTeamspace: (
       session: Session,
       workspaceId: string,

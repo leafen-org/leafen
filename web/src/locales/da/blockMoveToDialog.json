@@ -17,5 +17,12 @@
   "toast": {
     "locked": "Siden er låst",
     "moveFailed": "Kunne ikke flytte blok"
+  },
+  "underWay": {
+    "moving": "Flytter blokke",
+    "copying": "Duplikerer blokke",
+    "moved": "Blokke flyttet",
+    "copied": "Blokke duplikeret",
+    "dismiss": "Luk"
   }
 }

@@ -14,18 +14,23 @@ import (
 )
 
 // A group opened from 설정 → 사람 → 그룹: its name, members and teamspaces
-// for the people of the workspace, and, for its owner, renaming it, adding and
-// removing members and deleting it — the changes the admin API makes, from
-// the owner's session. Each changes the organization's policy generation and
-// is audited.
+// for the people of the workspace, and, for those who keep it
+// (workspace_group_owners.go), renaming it, adding and removing members and
+// deleting it, and for the workspace's owners saying who owns it — the
+// changes the admin API makes, from a person's session. Each changes the
+// organization's policy generation and is audited.
 
 type workspacePermissionGroupMember struct {
 	UserID string `json:"userId" db:"user_id"`
+	// Role is "owner" for one who keeps the group beside the workspace's owners, else "member".
+	Role string `json:"role" db:"role"`
 }
 
 type workspacePermissionGroupDetail struct {
 	workspacePermissionGroupItem
 	Members []workspacePermissionGroupMember `json:"members"`
+	// CanManage says the reader keeps the group: its name, icon and people, and deleting it.
+	CanManage bool `json:"canManage"`
 	// The teamspaces the group is in that the reader sees, by name — the
 	// window's 팀스페이스 tab.
 	Teamspaces []workspacePermissionGroupTeamspace `json:"teamspaces"`
@@ -44,6 +49,10 @@ type workspacePermissionGroupChange struct {
 	// Members to add, and to remove, by user ID.
 	Add    []string `json:"add"`
 	Remove []string `json:"remove"`
+	// People of the group to make its owners, and owners to make members
+	// again, by user ID: a workspace owner's to say.
+	AddOwners    []string `json:"addOwners"`
+	RemoveOwners []string `json:"removeOwners"`
 }
 
 var errWorkspacePermissionGroupMissing = errors.New("workspace permission group not found")
@@ -64,7 +73,13 @@ func workspacePermissionGroupPath(event *core.RequestEvent) (string, string, boo
 }
 
 func workspacePermissionGroupError(event *core.RequestEvent, err error, stage string) error {
+	if refused, answer := workspaceGroupKeepRefusal(event, err); refused {
+		return answer
+	}
+	var owners workspaceGroupOwnerRefusal
 	switch {
+	case errors.As(err, &owners):
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the group's owners.", owners.problem))
 	case isPermissionDenied(err):
 		return apiError(event, http.StatusNotFound, errorCodeWorkspaceNotFound, "Workspace not found.")
 	case errors.Is(err, errWorkspacePermissionGroupMissing):
@@ -98,6 +113,7 @@ func readWorkspacePermissionGroup(event *core.RequestEvent) error {
 	}
 	detail, err := loadWorkspacePermissionGroupDetail(event.App, workspaceID, groupID)
 	if err == nil {
+		detail.CanManage = detail.keptBy(access)
 		detail.Teamspaces, err = loadWorkspacePermissionGroupTeamspaces(event.App, access, groupID)
 	}
 	if err != nil {
@@ -120,7 +136,7 @@ func loadWorkspacePermissionGroupDetail(app core.App, workspaceID, groupID strin
 		return detail, err
 	}
 	err = app.DB().NewQuery(`
-		SELECT [[user_id]] FROM (` + workspaceGroupPeopleSQL("{:workspaceId}", "{:groupId}") + `)
+		SELECT [[user_id]], [[role]] FROM (` + workspaceGroupPeopleSQL("{:workspaceId}", "{:groupId}") + `)
 		ORDER BY [[created_at]], [[user_id]]
 	`).Bind(dbx.Params{"workspaceId": workspaceID, "groupId": groupID}).All(&detail.Members)
 	detail.MemberCount = len(detail.Members)
@@ -172,7 +188,8 @@ func workspacePermissionGroupReaderParams(access workspaceAuthorization, more db
 }
 
 // changeWorkspacePermissionGroup renames a group, changes its icon, or adds
-// and removes its members, for the workspace's owner.
+// and removes its members, for whoever keeps it, and says who owns it for
+// the workspace's owners.
 func changeWorkspacePermissionGroup(event *core.RequestEvent) error {
 	user, ok := authenticatedUser(event)
 	if !ok {
@@ -189,6 +206,7 @@ func changeWorkspacePermissionGroup(event *core.RequestEvent) error {
 			firstNonempty(requestBodyProblem("group change", err), queryPathProblem)))
 	}
 	add, remove := uniqueTrimmed(input.Add), uniqueTrimmed(input.Remove)
+	addOwners, removeOwners := uniqueTrimmed(input.AddOwners), uniqueTrimmed(input.RemoveOwners)
 	name := ""
 	if input.Name != nil {
 		name = strings.TrimSpace(*input.Name)
@@ -203,19 +221,14 @@ func changeWorkspacePermissionGroup(event *core.RequestEvent) error {
 			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the group's icon.", workspaceGroupIconProblem))
 		}
 	}
-	access, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceOwner)
-	if err != nil {
-		return workspacePermissionGroupError(event, err, "authorize")
-	}
 	release := acquireProductOperationLock(notionAdminSpaceGroupMutationLockNamespace, workspaceID)
 	defer release()
+	var access workspaceAuthorization
 	err = event.App.RunInTransaction(func(txApp core.App) error {
-		before, err := loadWorkspacePermissionGroupDetail(txApp, workspaceID, groupID)
-		if err != nil {
+		var before workspacePermissionGroupDetail
+		var err error
+		if access, before, err = authorizeWorkspaceGroup(txApp, user.Id, workspaceID, groupID); err != nil {
 			return err
-		}
-		if before.Source == workspaceGroupSourceCompany {
-			return errWorkspaceGroupCompanyKept
 		}
 		now := time.Now().UTC().UnixMilli()
 		if input.Icon != nil && icon != before.Icon {
@@ -240,12 +253,21 @@ func changeWorkspacePermissionGroup(event *core.RequestEvent) error {
 		if err := addWorkspacePermissionGroupMembers(txApp, workspaceID, groupID, user.Id, add, now); err != nil {
 			return err
 		}
+		if len(remove) > 0 {
+			if err := noteTakenOutWithGroups(txApp, workspaceID, "", user.Id, []string{groupID}, remove, now); err != nil {
+				return err
+			}
+		}
 		for _, userID := range remove {
 			if _, err := txApp.DB().NewQuery(`
 				DELETE FROM {{leafen_workspace_permission_group_members}} WHERE [[group_id]] = {:groupId} AND [[user_id]] = {:userId}
 			`).Bind(dbx.Params{"groupId": groupID, "userId": userID}).Execute(); err != nil {
 				return err
 			}
+		}
+		made, unmade, err := setWorkspaceGroupOwners(txApp, access, groupID, addOwners, removeOwners, now)
+		if err != nil {
+			return err
 		}
 		// Who the group's shares reach changed (people_change_graphs.go).
 		if len(add)+len(remove) > 0 {
@@ -261,9 +283,9 @@ func changeWorkspacePermissionGroup(event *core.RequestEvent) error {
 			return err
 		}
 		return finishWorkspacePermissionGroupChange(txApp, access, now, func() error {
-			return recordWorkspacePermissionGroupChangeAudit(
-				txApp, access, user.Id, groupID, before, name, input.Icon != nil && icon != before.Icon, add, remove, now,
-			)
+			return recordWorkspacePermissionGroupChangeAudit(txApp, access, groupID, before, workspacePermissionGroupChanged{
+				name: name, icon: input.Icon != nil && icon != before.Icon, added: add, removed: remove, owners: made, ownersNoMore: unmade,
+			}, now)
 		})
 	})
 	if err != nil {
@@ -271,6 +293,7 @@ func changeWorkspacePermissionGroup(event *core.RequestEvent) error {
 	}
 	detail, err := loadWorkspacePermissionGroupDetail(event.App, workspaceID, groupID)
 	if err == nil {
+		detail.CanManage = detail.keptBy(access)
 		detail.Teamspaces, err = loadWorkspacePermissionGroupTeamspaces(event.App, access, groupID)
 	}
 	if err != nil {
@@ -317,8 +340,8 @@ func addWorkspacePermissionGroupMembers(app core.App, workspaceID, groupID, acto
 	return nil
 }
 
-// deleteWorkspacePermissionGroup deletes a group for the workspace's owner;
-// what was shared with it no longer reaches its members.
+// deleteWorkspacePermissionGroup deletes a group for whoever keeps it; what
+// was shared with it no longer reaches its members.
 func deleteWorkspacePermissionGroup(event *core.RequestEvent) error {
 	user, ok := authenticatedUser(event)
 	if !ok {
@@ -328,16 +351,10 @@ func deleteWorkspacePermissionGroup(event *core.RequestEvent) error {
 	if !valid {
 		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the group.", queryPathProblem))
 	}
-	access, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceOwner)
-	if err != nil {
-		return workspacePermissionGroupError(event, err, "authorize")
-	}
 	// A company group isn't a workspace's to delete, and a key's call asks
-	// its person only for a group there is (user_key_acting_ask.go).
-	if held, err := loadWorkspacePermissionGroupDetail(event.App, workspaceID, groupID); err != nil {
-		return workspacePermissionGroupError(event, err, "delete")
-	} else if held.Source == workspaceGroupSourceCompany {
-		return workspacePermissionGroupError(event, errWorkspaceGroupCompanyKept, "delete")
+	// its person only for a group there is and they keep (user_key_acting_ask.go).
+	if _, _, err := authorizeWorkspaceGroup(event.App, user.Id, workspaceID, groupID); err != nil {
+		return workspacePermissionGroupError(event, err, "authorize")
 	}
 	if userKeyAsksWhereItActs(event) {
 		if asked, err := askBeforeActing(event); asked {
@@ -346,8 +363,15 @@ func deleteWorkspacePermissionGroup(event *core.RequestEvent) error {
 	}
 	release := acquireProductOperationLock(notionAdminSpaceGroupMutationLockNamespace, workspaceID)
 	defer release()
-	err = event.App.RunInTransaction(func(txApp core.App) error {
+	err := event.App.RunInTransaction(func(txApp core.App) error {
+		access, _, err := authorizeWorkspaceGroup(txApp, user.Id, workspaceID, groupID)
+		if err != nil {
+			return err
+		}
 		now := time.Now().UTC().UnixMilli()
+		if err := noteTakenOutWithGroups(txApp, workspaceID, "", user.Id, []string{groupID}, nil, now); err != nil {
+			return err
+		}
 		result, err := txApp.DB().NewQuery(`
 			UPDATE {{leafen_workspace_permission_groups}}
 			SET [[deleted_at]] = {:now}, [[revision]] = [[revision]] + 1, [[updated_at]] = {:now}, [[updated_by]] = {:actor}

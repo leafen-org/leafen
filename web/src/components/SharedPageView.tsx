@@ -8,6 +8,7 @@ import { publicContentPageWindow } from "@/lib/publicContentDocument";
 import { createSharedPageContentService } from "@/lib/publicContentService";
 import { PublicPageHrefContext } from "@/lib/publicPageLinks";
 import { PublicPageSourceContext, type PublicPageSource } from "@/lib/publicPageSource";
+import { visitorDiscussions } from "@/lib/visitorDiscussions";
 import { pushRoute, useSearchParams } from "@/lib/router";
 import { isServerUnreachable, retryWhenServerMayAnswer } from "@/lib/serverReach";
 import { isUncertainWrite } from "@/lib/uncertainWrites";
@@ -33,6 +34,7 @@ export function SharedPageView({ token, session = null }: { token: string; sessi
   const requestedPageId = searchParams.get("page") || undefined;
   const peekPageId = searchParams.get("p") || undefined;
   const service = useMemo(() => createSharedPageContentService(token), [token]);
+  const discussions = useMemo(() => visitorDiscussions(service.discussions), [service]);
   const { state, page, reload } = usePublicContentDocument(service, requestedPageId, peekPageId);
   const pageLinkHref = useMemo(() => (pageId: string) => sharedPageHref(token, pageId), [token]);
   const sourceRevision = state.status === "ready" ? state.document.sourceRevision : undefined;
@@ -112,9 +114,9 @@ export function SharedPageView({ token, session = null }: { token: string; sessi
     <PublicPageHrefContext.Provider value={pageLinkHref}>
       <PublicPageSourceContext.Provider value={pageSource}>
         {linkRole ? <SharedPageLinkAccess token={token} pageId={page.page.id} role={linkRole} session={session} /> : null}
-        <PublicContentPage document={page} sharedToken={token} pages={state.document.pages}
+        <PublicContentPage document={page} sharedToken={token} pages={state.document.pages} discussions={discussions}
           topBarPath={<PublicTopBarPath page={page.page} pages={state.document.pages} hrefOf={linkHref} />}
-          topBarActions={<><PublicDiscussionsButton pageId={page.page.id} read={service.discussions} />
+          topBarActions={<><PublicDiscussionsButton pageId={page.page.id} discussions={discussions} />
             {session ? null : <SharedPageMore token={token} pageId={page.page.id} />}</>} />
       </PublicPageSourceContext.Provider>
     </PublicPageHrefContext.Provider>

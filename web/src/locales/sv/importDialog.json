@@ -52,7 +52,7 @@
     "items": [
       "Öppna app.notion.com/developers/connections (”Utvecklaranslutningar” i Notions utvecklarverktyg) och logga in på Notion om det efterfrågas. Bara en ägare av den Notion-arbetsytan kan skapa en anslutning (i Business och Enterprise kan ägare låta även medlemmar göra det), så om du inte är ägare ber du en ägare att skapa den.",
       "Om listan redan har en anslutning som du skapade för Leafen tidigare öppnar du den i stället för att skapa en ny (en du inte längre använder kan raderas under ”Riskzon” på dess sida). Annars klickar du på ”Ny anslutning”, skriver ett namn som Leafen i ”Anslutningsnamn”, kontrollerar att ”Utvecklingsarbetsyta” är arbetsytan som ska flyttas (det går inte att ändra senare), behåller ”API-token” under ”Autentiseringsmetod”, låter ”Tokenens utgångstid” stå på ”Ingen utgångstid” och klickar på ”Skapa anslutning”. En token som upphör att gälla gör att ”Importera ändringar igen” inte fungerar senare. Att skapa en anslutning innebär att du godkänner Notions utvecklarvillkor.",
-      "Öppna ”Innehållsåtkomst” på anslutningens sida och klicka på ”Redigera åtkomst”. I fönstret som öppnas ligger sidor i grupper (dina teamutrymmen, sidor som delats med dig, dina privata sidor): öppna varje grupp, markera de översta sidorna som ska flyttas och klicka på ”Spara”. Sidor under dem följer med.",
+      "Öppna ”Innehållsåtkomst” på anslutningens sida och klicka på ”Redigera åtkomst”. I fönstret som öppnas ligger sidor i grupper (dina teamutrymmen, sidor som delats med dig, dina privata sidor): öppna varje grupp, markera de översta sidorna som ska flyttas och klicka på ”Spara”. Sidor under dem följer med. En sida som har tagits bort för sig från den här anslutningen följer inte med, och om den är en rad i en databas säger Notion inte det, och då kan Leafen kanske inte tala om för dig att den saknas.",
       "Tillbaka i ”Konfiguration” markerar du ”Läs innehåll” och ”Läs kommentarer” under ”Funktioner” (utan ”Läs kommentarer” kommer inga kommentarer med). Leafen läser bara, så ”Uppdatera innehåll”, ”Infoga innehåll” och ”Infoga kommentarer” kan vara avstängda. Under ”Användarfunktioner” väljer du ”Läs användarinformation inklusive e-postadresser” (så att personer i Notion matchas mot Leafen-medlemmar via e-post och kan bjudas in). Kopiera sedan tokenen (ntn_…) med kopieringsknappen bredvid ”API-token”. Om ”Upphör …” visas under tokenen ställer du först in ”Utgångstid för ny token” på ”Ingen utgångstid” och skapar en ny token med uppdateringsknappen bredvid."
     ],
     "token": "Ange sedan tokenen i fältet ”Notion API-token” nedan."
@@ -145,12 +145,18 @@
     "filesAllIn": "De filer som inte kom med ligger nu på sina platser.",
     "someFailed_one": "{{failed}} av {{total}} kom inte in.",
     "someFailed_other": "{{failed}} av {{total}} kom inte in.",
+    "someIn_one": "{{count}} kom in.",
+    "someIn_other": "{{count}} kom in.",
     "unfinished": "Importen av ”{{names}}” slutfördes inte – {{imported}} av {{total}} har importerats. Välj samma filer till samma plats igen för att importera de återstående {{remaining}}.",
     "unfinishedSending": "Importen av ”{{names}}” slutfördes inte – överföringen stannade vid {{imported}} av {{total}}, så ingenting har importerats ännu. Välj samma filer till samma plats igen för att skicka de återstående {{remaining}} och importera dem.",
     "endedShort": "{{imported}} av {{total}} har importerats. Välj samma filer till samma plats igen för att importera de återstående {{remaining}}.",
     "title_one": "{{count}} fil att importera",
     "title_other": "{{count}} filer att importera",
     "lossNote": "Varje fil blir en egen sida (en CSV en egen databas) och en ZIP behåller sina mappar som sidor. Formatering, länkar, tabeller och bilder behålls; färger, kommentarer och sidlayout behålls inte.",
+    "reading": "Läser in filerna …",
+    "nothingInZip": "Den här ZIP-filen innehåller inga filer att importera.",
+    "noPages": "Ingen av de här filerna kan bli en sida, så inget importerades.",
+    "pdfOnItsOwn": "Ta ut en PDF ur ZIP-filen och importera den separat för att göra den till en sida.",
     "start": "Importera alla",
     "pending": "Väntar",
     "converting": "Konverterar",
@@ -263,6 +269,8 @@
       "page_link_other": "{{count}} sidlänkar – {{why}}",
       "database_template_one": "{{count}} databasmall – {{why}}",
       "database_template_other": "{{count}} databasmallar – {{why}}",
+      "row_one": "{{count}} rad – {{why}}",
+      "row_other": "{{count}} rader – {{why}}",
       "what": {
         "page": "Sida",
         "page_or_database": "Sida eller databas",
@@ -271,6 +279,7 @@
         "synced_block": "Synkroniserat block",
         "page_link": "Sidlänk",
         "database_template": "Databasmall",
+        "row": "Rad",
         "block": "Block"
       },
       "why": {
@@ -304,13 +313,14 @@
         "database_unavailable": "en databas som Notion inte skickade med, eller vars källa inte kom med",
         "linked_source_outside": "visar en databas som den här importen inte tog med – importera med databasen inkluderad så följer den med",
         "linked_source_outside_named": "visar ”{{source}}”, en databas som den här importen inte tog med – importera med databasen inkluderad så följer den med",
-        "linked_source_unavailable": "Notion gav inte den här anslutningen åtkomst till databasen som visas där",
+        "linked_source_unavailable": "Notion gav inte den här anslutningen den ursprungliga databasen för den här vyn",
         "view_type_unsupported": "en vylayout som Leafen inte har",
         "object_name_ambiguous": "flera rader har samma namn, så den länkades inte",
         "view_setting_omitted": "vissa vyinställningar kom inte med",
         "view_property_unresolved": "en vy som hänvisar till en egenskap som inte kom med",
         "stale_hidden_view_property_setting_ignored": "utelämnade en dold inställning för en egenskap som inte finns längre",
         "view_row_order_unavailable": "Notion skickar inte med en ordning som angetts för hand",
+        "view_subitems_not_said": "det finns en relation som liknar den för underobjekt, men Notion säger inte om underobjekt är påslagna – om du använde dem slår du på Underobjekt i databasens Fler inställningar i Leafen och väljer relationen",
         "view_subitems_relation_unknown": "Notion säger inte vilken relation som gör att underobjekten hamnar under ett överordnat objekt – aktivera Underobjekt i databasens Fler inställningar i Leafen och välj den",
         "property_values_preserved": "behölls som text så som Notion visade den, enligt planen",
         "page_not_given": "utelämnat, eftersom Notion inte gav den här anslutningen åtkomst",
@@ -318,7 +328,8 @@
         "moved_not_given": "Notion gav inte den här anslutningen åtkomst den här gången; kvar som vid den tidigare flytten",
         "synced_block_not_given": "utelämnat, eftersom Notion inte gav den här anslutningen originalet",
         "link_target_not_given": "utelämnat, eftersom Notion inte gav den här anslutningen sidan som länken leder till",
-        "template_not_given": "utelämnat, eftersom Notion inte gav den här anslutningen åtkomst"
+        "template_not_given": "utelämnat, eftersom Notion inte gav den här anslutningen åtkomst",
+        "row_not_given": "andra rader har en relation till dem, men de utelämnades eftersom Notion inte gav den här anslutningen åtkomst till dem"
       }
     },
     "notGiven_one": "Inte lämnat till den här anslutningen av Notion: {{count}} – titta på det innan du avslutar Notion.",
@@ -370,7 +381,18 @@
     "formValues_one": "{{count}} ifyllt värde i ett formulärfält importerades inte",
     "formValues_other": "{{count}} ifyllda värden i formulärfält importerades inte",
     "pdfParts_one": "{{count}} del av en PDF kunde inte läsas",
-    "pdfParts_other": "{{count}} delar av en PDF kunde inte läsas"
+    "pdfParts_other": "{{count}} delar av en PDF kunde inte läsas",
+    "otherFiles_one": "{{count}} fil blev inte en sida",
+    "otherFiles_other": "{{count}} filer blev inte sidor",
+    "automationsToChoose_one": "{{count}} automatisering kom med pausad: välj följande igen och slå sedan på den",
+    "automationsToChoose_other": "{{count}} automatiseringar kom med pausade: välj följande igen och slå sedan på dem",
+    "buttonsToChoose_one": "{{count}} knapp har åtgärder som måste väljas igen",
+    "buttonsToChoose_other": "{{count}} knappar har åtgärder som måste väljas igen"
+  },
+  "chooseAgain": {
+    "actions_one": "åtgärd {{numbers}}",
+    "actions_other": "åtgärder {{numbers}}",
+    "trigger": "dess utlösare eller vyn som den gäller för"
   },
   "archive": {
     "targetNotFresh": "En Leafen-fil kan bara importeras till en tom arbetsyta. I arbetsytemenyn väljer du ”Ny arbetsyta” och sedan ”Importera från en annan Leafen”, så importeras den dit.",
@@ -392,6 +414,17 @@
     "copied": "Arbetsytans innehåll har kopierats på ett säkert sätt",
     "leftOut_one": "Allt kom med utom {{count}} ställe, som är tomt eller enklare än det var: {{pages}}",
     "leftOut_other": "Allt kom med utom {{count}} ställen, som är tomma eller enklare än de var: {{pages}}",
+    "lost": {
+      "icon": "ikon",
+      "cover": "omslag",
+      "style": "stil",
+      "reactions": "reaktioner",
+      "verification": "verifiering",
+      "wiki": "wikiinställningar",
+      "times": "datum",
+      "people": "vem som skapade den",
+      "formatting": "textformatering"
+    },
     "openFirstPage": "Öppna första sidan",
     "diagnosticId": "Diagnostik-ID: {{id}}",
     "errorDetail": "Teknisk information: {{detail}}",
@@ -406,10 +439,14 @@
     "intoWorkspaceBody": "Den här arbetsytan har redan sidor, så {{name}} kommer in som en flytt: välj sidan den ska ligga under och kontrollera vad som flyttas, så följer dess relationer och filer med. Vill du återställa hela filen som en egen arbetsyta skapar du en ny arbetsyta.",
     "intoWorkspaceBodyChoose": "Den här arbetsytan har redan sidor, så en Leafen-fil kommer in som en flytt, under en sida du väljer, med sina relationer och filer. Vill du återställa en hel fil som en egen arbetsyta skapar du en ny arbetsyta.",
     "intoWorkspace": "Importera den",
+    "againTitle": "Ta in en Leafen-fil igen",
+    "againBody": "Innehållet i {{name}} har tidigare tagits in i <place>{{place}}</place> i den här arbetsytan. Om du tar in det igen läggs det som är nytt till där, och det som har ändrats i filen uppdateras. Det du bara har ändrat här finns kvar. Där filen också har ändrats tar filens version över, och du får se var det skedde.",
+    "again": "Ta in den igen",
     "moveTitle": "Importera en Leafen-fil",
     "moveRefused": "Det gick inte att läsa Leafen-filen. Exportera den från Leafen igen och försök en gång till.",
     "moveRefusedWhy": "Det gick inte att läsa Leafen-filen – {{detail}}. Exportera den från Leafen igen och försök en gång till.",
     "notLeafenFile": "Den här ZIP-filen är inte en Leafen-fil. Om en annan app exporterade den lägger du den i ”{{box}}” ovan under Importera.",
+    "fileNewer": "Den här filen har skapats med en nyare version av Leafen, så den går inte att läsa här än. Uppdatera Leafen på den här servern, så går den att importera.",
     "fileDamaged": "Leafen-filen är skadad eller har zippats om av ett annat program, så den gick inte att läsa. Välj filen som Leafen exporterade den, eller exportera den från Leafen igen.",
     "fileStopped": "Leafen avbröts när den importerade den här filen. Försök igen.",
     "moveEarlierFailed": "Det gick inte att läsa in det som importerades från Leafen-filer tidigare",
@@ -420,6 +457,11 @@
     "moveAgain": "Om du vill importera igen, exportera samma sidor från Leafen igen och välj den filen på Leafen-kortet i Importera."
   },
   "csvWindow": {
+    "notCsv": {
+      "excel": "Det här är en Excel-fil. Spara den som CSV i Excel och välj sedan den filen.",
+      "spreadsheet": "Det här är ett kalkylark. Exportera det som CSV från programmet som skapade det och välj sedan den filen.",
+      "other": "Det här är inte en CSV-fil. Välj en tabell som sparats som CSV."
+    },
     "location": "Importplats",
     "searchPages": "Sök sidor …",
     "searchPagesOrDatabases": "Sök sidor eller databaser …",
@@ -537,7 +579,16 @@
     "tooMany_other": "Du kan välja upp till {{count}} filer åt gången.",
     "tooLarge": "Varje fil får vara högst {{size}} MiB.",
     "remove": "Ta bort {{name}}",
-    "continue": "Fortsätt"
+    "continue": "Fortsätt",
+    "linkedNotes": {
+      "markdown": "De här anteckningarna länkar till varandra. Flytta dem med Markdown-verktyg, i tillägget Importverktyg, för att behålla länkarna och bilderna. Om du fortsätter här blir [[länkar]] kvar som text.",
+      "logseq": "De här anteckningarna länkar till varandra. Flytta dem med Logseq-verktyget, i tillägget Importverktyg, för att behålla länkarna och bilderna. Om du fortsätter här blir [[länkar]] kvar som text."
+    },
+    "linkedNotesMove": {
+      "markdown": "Flytta med Markdown-verktyg",
+      "logseq": "Flytta med Logseq-verktyget"
+    },
+    "linkedNotesInstall": "Installera Importverktyg"
   },
   "history": {
     "planChanged": "Planen har ändrats. Om du importerar igen flyttas sakerna enligt den nya planen.",
@@ -711,7 +762,7 @@
     "phaseStill": "oförändrat i {{time}} – det fortsätter av sig självt",
     "phaseReadMadeLater": "{{read}}. Leafen skapar allt när läsningen är klar.",
     "phaseReadChangesLater": "{{read}}. Allt från den senaste slutförda flytten ({{time}}) finns redan här; när läsningen är klar ändras bara det som har ändrats i Notion.",
-    "tally": "{{made}} skapade · {{changed}} ändrade · {{kept}} oförändrade",
+    "tally": "Med alla block inräknade: {{made}} skapade · {{changed}} ändrade · {{kept}} oförändrade",
     "openReport": "Öppna importrapporten",
     "closeAnytime": "Du kan stänga det här fönstret. Importen fortsätter, och inkorgen får besked när den avslutas eller stoppas.",
     "stopped": "Importen har stoppats.",
@@ -742,6 +793,12 @@
     "draftFailed": "Det gick inte att förbereda importen. Försök igen.",
     "done": "Importen klar",
     "moved": "Flyttade sidor {{pages}} · databaser {{databases}} · rader {{rows}}",
+    "overwritten_one": "{{shown}} ställe som också hade ändrats här ersattes av källans ändring",
+    "overwritten_other": "{{shown}} ställen som också hade ändrats här ersattes av källans ändringar",
+    "overwrittenWas": "Före:",
+    "overwrittenWasEmpty": "tomt",
+    "overwrittenMore_one": "{{shown}} till finns i importrapporten.",
+    "overwrittenMore_other": "{{shown}} till finns i importrapporten.",
     "movedPlanned": "I planen: sidor {{pages}} · databaser {{databases}} · rader {{rows}}.",
     "movedFewer": "Det som saknas jämfört med planen är det Notion inte gav körningen: borttaget eller flyttat i Notion sedan skanningen, eller en källa som inte delats med den här anslutningen.",
     "movedMore": "Det som är mer än planen hittade körningen utöver skanningen: den läser inuti radernas innehåll, där den hittade sidor och databaser som skanningen inte hittade, eller så har de skapats i Notion eller lagts till i den här anslutningen efter skanningen.",
@@ -865,14 +922,17 @@
     "stagingName": "Flyttar från {{name}}",
     "bundleRefused": "Det gick inte att importera paketet. Försök att skapa det igen i tillägget.",
     "bundleRefusedWhy": "Det gick inte att importera paketet – {{detail}}. Åtgärda det i tillägget och skapa det igen.",
+    "refusalDetails": "Detaljer",
     "bundleUnreadable": "Det gick inte att läsa paketfilen som tillägget skapade. Försök att skapa den igen i tillägget.",
     "bundleNotFitting": "Leafen kan inte importera vissa delar av paketet som tillägget skapade. Skapa det igen i tillägget, och säg till den som skapade tillägget om det inte hjälper.",
     "bundleStopped": "Leafen avbröts när paketet skulle importeras. Försök igen.",
     "allRoots": "Markera alla",
     "moreRoots": "Dessa ligger också högst upp i filen, men importerades inte förra gången. Välj vilka du vill importera nu.",
     "again": "Importerar igen från det nya paketet",
-    "againLead": "Kör den senaste planen igen: det som är nytt tas in, det som har ändrats i {{name}} uppdateras och det du har ändrat i den här arbetsytan behålls.",
-    "earlier": "Du har tidigare flyttat från det här verktyget till den här arbetsytan. Om du flyttar samma innehåll igen fortsätter den importen; allt annat flyttas separat.",
+    "renamed_one": "{{count}} anteckning verkar ha bytt namn eller flyttats, så den finns här två gånger: en gång som den var och en gång som den är nu. Om du har lagt till något i den tidigare för du över det till den senare och flyttar den tidigare till papperskorgen.",
+    "renamed_other": "{{count}} anteckningar verkar ha bytt namn eller flyttats, så var och en finns här två gånger: en gång som den var och en gång som den är nu. Om du har lagt till något i en tidigare för du över det till den senare och flyttar den tidigare till papperskorgen.",
+    "againLead": "Kör den senaste planen igen: det som är nytt tas in och det som har ändrats i {{name}} uppdateras. Det du bara har ändrat i den här arbetsytan finns kvar. Där {{name}} också har ändrats tar versionen därifrån över, och du får se var det skedde.",
+    "earlier": "Du har tidigare flyttat från det här verktyget till den här arbetsytan. Om du flyttar samma innehåll igen fortsätter den importen; allt annat flyttas separat. När den fortsätter ersätts det du har ändrat här på de ställen där verktygets version också har ändrats.",
     "earlierFailed": "Det gick inte att läsa in det som tidigare flyttades från det här verktyget",
     "driveVaults": "Obsidian-valv i Drive",
     "driveVaultsFailed": "Det gick inte att läsa in valven i Drive",
@@ -886,6 +946,7 @@
       "import": "Kontrollerar och importerar paketet"
     },
     "stagingLead": "När det är klart visas ett utkast över det som flyttas. Den här platsen raderas när importen är klar.",
+    "stagingLeadAgain": "När paketet är inne fortsätter den senaste importen med sin plan. Den tillfälliga arbetsytan som innehåller paketet raderas när importen är klar.",
     "findTitle": "Hitta fler tillägg",
     "findMore": "Tillägg som flyttar från andra verktyg",
     "findFirst": "Tillägg som flyttar från verktyg som Obsidian",

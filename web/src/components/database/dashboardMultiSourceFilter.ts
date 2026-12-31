@@ -1,4 +1,5 @@
 import type { DbProperty, ViewFilter } from "@/lib/types";
+import { goneOptionName, ruleNotThere } from "@/shared/database/queryGoneOptions";
 import { statusGroupsFromConfig, statusOptionsFromConfig } from "@/shared/database/queryStatusPolicy.mjs";
 import type { DashboardFilterSource } from "./dashboardFilterSources";
 
@@ -86,7 +87,7 @@ function valueByName(value: unknown, property: DbProperty): unknown {
   const options = property.type === "status" ? statusOptionsFromConfig(property.config)
     : ((property.config as { options?: { id: string; name: string }[] } | undefined)?.options ?? []);
   const groups = property.type === "status" ? statusGroupsFromConfig(property.config) : [];
-  const named = (item: unknown) => [...options, ...groups].find(({ id }) => id === item)?.name ?? item;
+  const named = (item: unknown) => [...options, ...groups].find(({ id }) => id === item)?.name ?? goneOptionName(property.config, item) ?? item;
   return Array.isArray(value) ? value.map(named) : named(value);
 }
 
@@ -101,6 +102,8 @@ export function filterForSource<F>(filter: F, sourceProperties: readonly DbPrope
   if (!own) return null;
   if (own.id === filter.propertyId) return filter;
   const first = properties.find(({ id }) => id === filter.propertyId);
+  // One that isn't there is for none of its sources.
+  if (ruleNotThere(filter, first)) return null;
   return { ...filter, propertyId: own.id, value: first ? valueByName(filter.value, first) : filter.value };
 }
 

@@ -65,6 +65,9 @@ type pageAuthorization struct {
 	// its rows, their values and pages, not its views, properties or name
 	// (database_share_access.go).
 	ContentOnly bool
+	// MakesPages says the person changes a database by a share that lets its
+	// readers make pages in it: new items alone (share_page_making.go).
+	MakesPages bool
 	// HeldBy is the held way back that leaves the page open to read alone,
 	// AccessRole then no wider than to view; roleApart is the person's role
 	// apart from it (undo_hold_reading.go).

@@ -359,7 +359,12 @@ func loadNotionMarkdownReferences(
 			}
 			reference.SourceID, reference.OwnSource = database.DataSourceID, database.SourcePageID == pageID
 			if reference.Linked = database.Kind == databaseContainerKindLinked; reference.Linked {
-				reference.OwnTitle = strings.TrimSpace(mapString(block.Content, "linkedTitle"))
+				// A mention closed to the reader in it reads as in any name (nameAsClosed).
+				spans, err := json.Marshal(block.Content["linkedTitleSpans"])
+				if err != nil {
+					return nil, err
+				}
+				reference.OwnTitle = strings.TrimSpace(nameAsClosed(closes, mapString(block.Content, "linkedTitle"), decodeStoredTextSpans(string(spans))))
 			}
 			if reference.URL, err = linkTo(pageID); err != nil {
 				return nil, err
@@ -377,6 +382,10 @@ func loadNotionMarkdownReferences(
 			reference.URL = notionMentionURL(reader.Origin, reference.ID)
 		default:
 			continue
+		}
+		// Where its title is said as words alone.
+		if words, hid := spansAsRead(closes, reference.Spans); hid {
+			reference.Title = strings.TrimSpace(words)
 		}
 		references[block.ID] = reference
 	}
@@ -408,7 +417,7 @@ func loadNotionMarkdownDatabase(
 	rows := []notionMarkdownDatabase{}
 	if err := app.DB().NewQuery(`
 		SELECT [[container]].[[id]] AS [[container_id]], [[container]].[[kind]], [[source]].[[title]], [[source]].[[id]] AS [[data_source_id]],
-			[[source]].[[page_id]] AS [[source_page_id]]
+			` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + ` AS [[source_page_id]]
 		FROM {{leafen_database_containers}} AS [[container]]
 		JOIN {{leafen_database_container_sources}} AS [[membership]]
 			ON [[membership]].[[container_id]] = [[container]].[[id]] AND [[membership]].[[owner]] = [[container]].[[owner]]

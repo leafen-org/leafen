@@ -10,6 +10,8 @@
   "unreachableCreatePage": "Sayfa oluşturulamadı: sunucuya ulaşılamıyor.",
   "unreachableSave": "Değişiklik kaydedilemedi: sunucuya ulaşılamıyor.",
   "backend": {
+    "changedElsewhere": "Ayarlar bu arada başka bir yerde değiştirildi, bu yüzden değişiklik kaydedilmedi. Ayarların şu anki haline bakıp tekrar deneyin.",
+    "changedElsewhereFirst": "Bu ayar, bu sırada başka bir yerde zaten değiştirildi.",
     "groupNameTaken": "Bu adı zaten başka bir grup kullanıyor.",
     "groupCompanyKept": "Bu grup, şirket dizini veya bir sunucu yöneticisi tarafından yönetilen bir şirket grubudur. Bir çalışma alanında değiştirilemez.",
     "workspaceAdminRequired": "Çalışma alanı yöneticisi erişimi gerekiyor.",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "Kimlik sağlayıcısının oturum açma URL'si https:// ile başlamalıdır.",
     "samlCertificateInvalid": "İmzalama sertifikası, -----BEGIN CERTIFICATE----- ile başlayan PEM biçiminde tek bir X.509 sertifikası olmalıdır.",
     "samlEnforcementNeedsSso": "Zorunlu kılmadan önce SAML SSO'yu açın.",
+    "agentWayOutside": "Bu tarayıcıda oturumu bir ajan açtı ve bu ajan son bir gün içinde dışarıdan içerik okudu. O bir gün dolana kadar buradan dışarıya hiçbir şey gönderilemez ve hiçbir şey daha fazla kişiye açılamaz. Bunu yapmasını ajandan isteyin, Leafen önce size sorar. Ya da oturumu kapatıp kendiniz oturum açın.",
     "legalHoldKeeps": "Yasal saklama bunu koruduğu için silinemez. Saklama kaldırıldığında silebilirsiniz.",
     "memberDeactivated": "Bu hesap kuruluşta devre dışı bırakıldığı için eklenemiyor. Önce bir kuruluş yöneticisinin hesabı yeniden etkinleştirmesi gerekir.",
     "samlLinkedWorkspaceInvalid": "Bağlı çalışma alanı, kuruluşun çalışma alanlarından biri olmalıdır.",

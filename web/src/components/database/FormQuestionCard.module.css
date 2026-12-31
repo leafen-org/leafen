@@ -9,12 +9,14 @@
    30px line, its answer a 576×38 field 18px under the title (a date's
    10px), 12px above the card's end — 120 tall, a date's 112 — and its "⋯"
    10px down and in. Its edge is a faint blue ring inside, 1.25px inside
-   and out under the pointer and while its options are open — not for the
-   focus in it: a caret in its name, or its "⋯" given the focus back as its
-   options close, leaves the card unmarked and the "⋯" hidden. */
+   and out under the pointer, and in the full blue while its options are open
+   — not for the focus in it: a caret in its name, or its "⋯" given the focus
+   back as its options close, leaves the card unmarked and the "⋯" hidden. */
 .questionCard {
   position: relative;
   display: grid;
+  /* As wide as the card, whatever it holds: a line's words wrap in it, an option's row ends in it. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   padding: 22px 12px 12px;
   border-radius: 12px;
@@ -23,10 +25,8 @@
   transition: box-shadow 0.3s;
 }
 
-.questionCard:hover,
-.questionCard[data-menu-open="true"] {
-  box-shadow: 0 0 0 1.25px var(--blue-text-tertiary), inset 0 0 0 1.25px var(--blue-text-tertiary);
-}
+.questionCard:hover { box-shadow: 0 0 0 1.25px var(--blue-text-tertiary), inset 0 0 0 1.25px var(--blue-text-tertiary); }
+.questionCard[data-menu-open="true"] { box-shadow: 0 0 0 1.25px var(--accent-blue), inset 0 0 0 1.25px var(--accent-blue); }
 
 /* As wide as the card's column and no wider (a grid item would grow to its
    longest line), so a long name wraps inside the card. */
@@ -39,8 +39,9 @@
   margin-bottom: 2px;
 }
 /* The name and its "*" with 10px either side, all of it taking a press to the
-   name; the "*" on the name's last line. */
-.questionTitleField { display: inline-flex; align-items: flex-end; min-width: 0; max-width: 100%; padding-inline: 10px; cursor: text; }
+   name; the name leaves the "*" its 12. */
+.questionTitleField { position: relative; display: inline-flex; min-width: 0; max-width: 100%; padding-inline: 10px; cursor: text; }
+.questionTitleField[data-required] { padding-inline-end: 22px; }
 .questionTitle {
   flex: 0 1 auto;
   min-width: 1ch;
@@ -62,8 +63,26 @@
 }
 
 /* A required question's "*" is grey in the builder, as the respondent's
-   before "보내기", right after the name. */
-.questionRequired { color: var(--text-tertiary); font-size: 24px; font-weight: 400; line-height: 30px; }
+   before "보내기", right after the name's last letter, on whichever line that
+   is: a field's text has no place for it, so the same words, unseen, lie over
+   the name's lines and the "*" stands after them, taking no width of its own.
+   They fill the field's own box, laid as the screen reads, and read their own
+   way in it: an English name under a Hebrew screen has its "*" on its right. */
+.questionTitleEnd {
+  position: absolute;
+  top: 0;
+  inset-inline: 10px 22px;
+  color: transparent;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 30px;
+  overflow-wrap: break-word;
+  pointer-events: none;
+  user-select: none;
+  white-space: pre-wrap;
+}
+.questionTitleCopy { display: block; }
+.questionRequired { display: inline-block; width: 0; color: var(--text-tertiary); font-weight: 400; }
 
 .questionMenuButton {
   position: absolute;
@@ -79,8 +98,9 @@
   opacity: 0;
 }
 
+/* Blue dots on a faint blue ground. */
 .questionCard:hover .questionMenuButton,
-.questionCard[data-menu-open="true"] .questionMenuButton { opacity: 1; background: color-mix(in srgb, var(--accent-blue-ground) 14%, transparent); color: var(--text-default); }
+.questionCard[data-menu-open="true"] .questionMenuButton { opacity: 1; background: color-mix(in srgb, var(--accent-blue-ground) 14%, transparent); color: var(--accent-blue); }
 
 .questionMenuButton:hover,
 .questionMenuButton[aria-expanded="true"] { background: var(--bg-hover); }
@@ -100,6 +120,8 @@
   outline: none;
   resize: none;
 }
+/* The answer's field, or a checkbox's bar, 8 under a description. */
+.questionDescription + .questionAnswer { margin-top: 0; }
 
 .questionAnswer {
   display: flex;
@@ -150,6 +172,8 @@
   resize: none;
 }
 .questionCheckboxLabel::placeholder { color: var(--text-disabled); }
+/* On one line, cut short by the field's end. */
+.questionAnswerWords { min-width: 0; overflow: hidden; white-space: nowrap; }
 /* A picked field's ⌃⌄ 6px from its end, in the field's own color. */
 .questionAnswer > svg {
   flex: none;
@@ -199,8 +223,9 @@
 .questionChoiceMark[data-multiple="true"] { border-radius: 4px; }
 /* An option the builder edits: a 32px row, its name to type over, and a way
    to remove it on pointing. */
+/* A new one being typed is a caret after its mark, on no ground of its own. */
 .questionChoice[data-editable]:hover,
-.questionChoice[data-editable]:focus-within { background: var(--bg-hover); }
+.questionChoice[data-editable]:focus-within:not([data-new-option]) { background: var(--bg-hover); }
 .questionChoiceName {
   flex: 1 1 auto;
   min-width: 0;
@@ -248,21 +273,22 @@
 .questionChoice:focus-within :is(.questionChoiceDrag, .questionChoiceTool),
 .questionChoice[data-dragging] :is(.questionChoiceDrag, .questionChoiceTool) { opacity: 1; }
 .questionChoiceTool:hover { background: var(--bg-hover); color: var(--text-default); }
+/* "+ 옵션 추가" 16 in from the card, 8 in to its "+" and as much after its words, grey under the pointer too. */
 .questionAddOption {
   display: inline-flex;
   align-self: flex-start;
   align-items: center;
-  gap: 8px;
-  height: 28px;
+  gap: 4px;
+  max-width: calc(100% - 4px);
+  min-height: 28px;
   margin-block: 4px 0;
-  margin-inline: 10px 0;
-  padding-block: 0;
-  padding-inline: 2px 6px;
+  margin-inline: 4px 0;
+  padding: 0 8px;
   border-radius: 6px;
   color: var(--text-tertiary);
   font-size: 14px;
 }
-.questionAddOption:hover { background: var(--bg-hover); color: var(--text-default); }
+.questionAddOption:hover { background: var(--bg-hover); }
 
 .questionMenu,
 .questionMoveMenu {
@@ -295,13 +321,15 @@
 .questionOption > :last-child:not(.questionOptionName):not(svg:first-child) { flex: none; }
 
 .questionOption:hover:not(:disabled) { background: var(--bg-hover); }
-/* A row's chosen way on its right, grey, with the way it opens. */
+/* A row's chosen way on its right and the "›" it opens by, in the greys of the settings panel's (DatabaseViewSettingsPanel.module.css). */
 .questionOptionValue {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  color: var(--text-secondary);
+  color: var(--text-tertiary);
 }
+.questionOptionValue > svg,
+.questionOption[aria-haspopup] > svg:last-child { color: var(--icon-tertiary); }
 /* "질문 옵션": a 42 tall head across the window (14 over its title, 16 in), then its rows 4 in from the window's edges, 28 tall
    and 1 apart; the lines between their groups 12 in, 9 from row to row across them; 4 under the last row. */
 .questionOptions { padding: 0 4px 4px; gap: 1px; }
@@ -341,6 +369,7 @@
    title, 8 in and 12 round on no ground. */
 .questionFiles {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 8px;

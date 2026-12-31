@@ -219,6 +219,14 @@ export function useTableCellRange(options: {
     };
   }
 
+  /** The cells of these lines in one column, from the first's: the lines' own, others among them left out. */
+  function ofLines(named: readonly string[], column: number) {
+    const { lines, columns } = latest.current, rows = named.map((line) => lines.indexOf(line)).filter((row) => row >= 0), last = rows[rows.length - 1];
+    if (rows.length < 2) return;
+    const made = rangeOf({ row: rows[0], column }, { row: last, column }, lines, columns);
+    setRange(made && (last - rows[0] === rows.length - 1 ? made : { ...made, rows: new Set(named) }));
+  }
+
   /** A range starts at the chosen cell; another cell chosen lets it go. */
   function chosen(row: number, column: number) {
     if (range && (range.anchor.line !== latest.current.lines[row] || range.anchor.column !== latest.current.columns[column])) setRange(null);
@@ -247,5 +255,5 @@ export function useTableCellRange(options: {
     return { ...area, rows };
   }
 
-  return { cells, inRange, keyDown, pointerDown, fillPointerDown, paste, chosen, clear: () => setRange(null) };
+  return { cells, inRange, keyDown, pointerDown, fillPointerDown, paste, chosen, ofLines, clear: () => setRange(null) };
 }

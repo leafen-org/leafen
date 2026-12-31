@@ -9,23 +9,49 @@
 }
 /* With a row open in the side peek, the page behind keeps its own column
    (pageColumn.module.css) and scrolls sideways. A database's own page keeps it too but only
-   its view moves sideways, under its one bar (OwnPageViewBar);
-   its head stays, its hidden options' row folding beside the peek while its title keeps the page's own width as if a scrollbar stood, the
+   its view moves sideways, under one bar: a table's, a board's and a timeline's its own (OwnPageViewBar), the others' the page's.
+   Its head stays — its cover and bands at what shows of the page, its title and its views' row (DatabaseViewTabs) where they
+   stand — its hidden options' row folding beside the peek while its title keeps the page's own width as if a scrollbar stood, the
    peek's room with it. The scroll and the page carry the room's mark themselves (usePageColumn). */
-.scroll[data-side-row-peek-room="true"]:not([data-phone="true"]):not([data-database-canvas="true"]) { overflow-x: auto; }
+.scroll[data-side-row-peek-room="true"]:not([data-phone="true"], [data-view-has-bar="true"]) { overflow-x: auto; }
+.scroll[data-side-row-peek-room="true"][data-database-canvas="true"]:not([data-phone="true"]) {
+  --head-place: sticky;
+}
+.scroll > :not(.doc, :global([data-page-outline-slot])) {
+  position: var(--head-place, relative);
+  inset-inline-start: 0;
+}
+/* The head's margin is only the way it may go along the page, its width being its own. */
 .doc[data-side-row-peek-room="true"][data-database-page="true"]:not([data-phone="true"]) {
   --head-room: calc(var(--page-width) + var(--page-peek-room, 0px) - var(--page-scrollbar-room, 0px) - 206px);
   --head-fold: calc(var(--page-width) - 95px);
+  --head-way: -100vw;
+  --head-start: var(--content-pad);
+  --head-over: 8;
+  --head-written: calc(var(--page-width) - var(--content-pad) - 24px);
 }
-.doc > :global([data-page-header-root]) {
+.doc > :global(:is([data-page-header-root], [data-inline-database-page-title])) {
+  position: var(--head-place, relative);
+  inset-inline-start: var(--head-start, 0);
+  z-index: var(--head-over, auto);
   width: var(--head-room, auto);
+  margin-inline-end: var(--head-way, 0);
 }
-.doc > :global(:not([data-page-header-root])),
-.doc > :global([data-page-header-root]) > * {
+.doc > :global(:not([data-page-header-root], [data-inline-database-page-title])),
+.doc > :global(:is([data-page-header-root], [data-inline-database-page-title])) > * {
+  --head-place: initial;
+  --head-start: initial;
+  --head-over: initial;
   --head-room: initial;
+  --head-way: initial;
 }
 .doc > :global(:not([data-page-header-root])) {
   --head-fold: initial;
+}
+/* Its name or its description, while it is written in, breaks its lines where the page's shown part ends: the head stays,
+   so its caret ran on under the peek and the page went after it to its far end, the view gone from sight. */
+.doc > :global(:is([data-page-header-root], [data-inline-database-page-title])) > :global(:is([contenteditable="true"]:focus, :has([contenteditable="true"]:focus))) {
+  max-inline-size: var(--head-written, none);
 }
 .doc[data-database-page="true"]:not(:global(:is([data-phone="true"], [data-touch="true"]) *)) :global([data-page-header-controls]) { margin-inline-end: -104px; max-width: var(--head-fold, none); }
 /* A page's text column:
@@ -241,6 +267,7 @@
   outline: none;
 }
 .findBar {
+  flex-wrap: wrap;
   position: fixed;
   top: calc(var(--topbar-height) + 8px);
   inset-inline-end: 18px;
@@ -258,7 +285,7 @@
 }
 .findInputWrap {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 100px;
   align-items: center;
   min-width: 0;
   gap: 7px;
@@ -284,6 +311,68 @@
   font-size: 12px;
   line-height: 20px;
   text-align: end;
+}
+/* What the matches become, in a row of its own under what is looked for. */
+.findReplace {
+  display: grid;
+  flex: 1 0 100%;
+  gap: 6px;
+  padding: 2px 4px 4px;
+}
+.findReplace input {
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  padding-inline: 8px;
+  border: 0;
+  border-radius: 6px;
+  outline: none;
+  background: var(--name-field-bg);
+  box-shadow: var(--name-field-ring);
+  color: var(--text-default);
+  font-size: 14px;
+  line-height: 20px;
+}
+.findReplace input:focus {
+  box-shadow: var(--name-field-ring-focus);
+}
+.findActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.findNote {
+  flex: 1 1 auto;
+  padding-inline-start: 4px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 16px;
+}
+.findAction {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding-inline: 10px;
+  border-radius: 4px;
+  color: var(--text-default);
+  font-size: 14px;
+}
+.findAction:hover,
+.findAction:focus-visible {
+  background: var(--bg-hover);
+}
+.findActionMain,
+.findActionMain:hover,
+.findActionMain:focus-visible {
+  background: var(--accent-blue);
+  color: #fff;
+}
+.findAction:disabled {
+  cursor: default;
+  opacity: 0.45;
 }
 .findButton {
   display: inline-flex;
@@ -484,7 +573,7 @@
    without it, not the banner's 44 — the banner stands over the page's own
    space above its title. The banner stays over it, its buttons pressable. */
 .scroll > :global([data-row-trash-banner]) {
-  position: relative;
+  position: var(--head-place, relative);
   z-index: 1;
 }
 .scroll > :global([data-row-trash-banner]) + :global([data-page-outline-slot]) + .doc[data-has-cover="false"] {

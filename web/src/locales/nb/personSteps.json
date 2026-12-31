@@ -11,6 +11,7 @@
   "codeTitle": "Ta vare på gjenopprettingskoden",
   "codeLoading": "Lager gjenopprettingskoden …",
   "codeKept": "Jeg har lagret denne koden et annet sted enn på denne serveren",
+  "codeRemade": "Gjenopprettingskoden ble endret et annet sted i mellomtiden, så det ble laget en ny. Kast den du så før, og ta vare på den som vises nå.",
   "show": "Vis den",
   "showNote": "Den vises bare til deg, denne ene gangen. Agenten din ser den aldri.",
   "ended": "Dette er avsluttet. Be agenten din om å forberede det på nytt.",

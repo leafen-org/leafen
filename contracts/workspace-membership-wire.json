@@ -5,9 +5,11 @@
     { "goName": "workspaceChangeProbe", "tsName": "changeProbe", "method": "POST", "path": "/workspaces/{workspaceId}/change-probe" },
     { "goName": "workspaceMemberList", "tsName": "listMembers", "method": "GET", "path": "/workspaces/{workspaceId}/members" },
     { "goName": "workspaceMemberMembershipsRead", "tsName": "readMemberMemberships", "method": "GET", "path": "/workspaces/{workspaceId}/members/{userId}/memberships" },
+    { "goName": "workspaceMemberLeftBehindRead", "tsName": "readMemberLeftBehind", "method": "GET", "path": "/workspaces/{workspaceId}/members/{userId}/left-behind" },
     { "goName": "workspaceGuestList", "tsName": "listGuests", "method": "GET", "path": "/workspaces/{workspaceId}/guests" },
     { "goName": "workspaceMemberCandidateList", "tsName": "listMemberCandidates", "method": "GET", "path": "/workspaces/{workspaceId}/member-candidates" },
     { "goName": "workspaceGuestPagesList", "tsName": "listGuestPages", "method": "GET", "path": "/workspaces/{workspaceId}/guests/pages" },
+    { "goName": "workspaceGuestLeftOpen", "tsName": "readGuestLeftOpen", "method": "GET", "path": "/workspaces/{workspaceId}/guests/left-open" },
     { "goName": "workspaceGuestRemove", "tsName": "removeGuests", "method": "POST", "path": "/workspaces/{workspaceId}/guests/remove" },
     { "goName": "workspaceMemberAdd", "tsName": "addMemberByEmail", "method": "POST", "path": "/workspaces/{workspaceId}/members" },
     { "goName": "workspaceMemberInvitationList", "tsName": "listMemberInvitations", "method": "GET", "path": "/workspaces/{workspaceId}/invitations" },
@@ -368,6 +370,8 @@
         { "goName": "AppInstallID", "jsonName": "appInstallId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "AppSlug", "jsonName": "appSlug", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Staging", "jsonName": "staging", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "MoveState", "jsonName": "moveState", "goType": "string", "tsType": "\"sending\" | \"moved\"", "optional": true },
+        { "goName": "MovedTo", "jsonName": "movedTo", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "PageAnalyticsEnabled", "jsonName": "pageAnalyticsEnabled", "goType": "*bool", "tsType": "boolean", "optional": true },
         { "goName": "PageAnalyticsAnonymousTrackingEnabled", "jsonName": "pageAnalyticsAnonymousTrackingEnabled", "goType": "*bool", "tsType": "boolean", "optional": true },
         { "goName": "TeamspaceRevision", "jsonName": "teamspaceRevision", "goType": "*int", "tsType": "number", "optional": true },
@@ -384,7 +388,7 @@
         { "goName": "TeamspaceID", "jsonName": "teamspaceId", "goType": "string", "tsType": "string" },
         { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
         { "goName": "TitleSpans", "jsonName": "titleSpans", "goType": "[]graphTextSpan", "tsType": "import(\"./lib/modelTypes/content\").TextSpan[]", "optional": true },
-        { "goName": "Content", "jsonName": "content", "goType": "string", "tsType": "string" },
+        { "goName": "Content", "jsonName": "content", "goType": "*string", "tsType": "string", "optional": true },
         { "goName": "Revision", "jsonName": "revision", "goType": "int", "tsType": "number" },
         { "goName": "Cursor", "jsonName": "cursor", "goType": "int", "tsType": "number" },
         { "goName": "ParentID", "jsonName": "parentId", "goType": "string", "tsType": "string" },
@@ -393,6 +397,7 @@
         { "goName": "InTrash", "jsonName": "inTrash", "goType": "bool", "tsType": "boolean" },
         { "goName": "TrashedAt", "jsonName": "trashedAt", "goType": "*string", "tsType": "string", "optional": true },
         { "goName": "RestoreClosed", "jsonName": "restoreClosed", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "RestoreClosedBy", "jsonName": "restoreClosedBy", "goType": "string", "tsType": "\"access\" | \"place\"", "optional": true },
         { "goName": "DeleteClosed", "jsonName": "deleteClosed", "goType": "string", "tsType": "\"access\" | \"place\"", "optional": true },
         { "goName": "HoldsNothing", "jsonName": "holdsNothing", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "ArchivedAt", "jsonName": "archivedAt", "goType": "*string", "tsType": "string", "optional": true },
@@ -445,6 +450,15 @@
       ]
     },
     {
+      "goName": "pageBlocksMoving",
+      "tsName": "PageBlocksMoving",
+      "fields": [
+        { "goName": "Percent", "jsonName": "percent", "goType": "int", "tsType": "number" },
+        { "goName": "Copying", "jsonName": "copying", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "GoingBack", "jsonName": "goingBack", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
       "goName": "pageActionAccessResponse",
       "tsName": "PageActionAccess",
       "fields": [
@@ -454,7 +468,9 @@
         { "goName": "Busy", "jsonName": "busy", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "CopyPercent", "jsonName": "copyPercent", "goType": "*int", "tsType": "number", "optional": true },
         { "goName": "CopyTopWritten", "jsonName": "copyTopWritten", "goType": "bool", "tsType": "boolean", "optional": true },
-        { "goName": "AboveClosed", "jsonName": "aboveClosed", "goType": "bool", "tsType": "boolean", "optional": true }
+        { "goName": "BlocksMoving", "jsonName": "blocksMoving", "goType": "*pageBlocksMoving", "tsType": "PageBlocksMoving", "optional": true },
+        { "goName": "AboveClosed", "jsonName": "aboveClosed", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Databases", "jsonName": "databases", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true }
       ]
     },
     {
@@ -749,6 +765,7 @@
         { "goName": "UpdatedAt", "jsonName": "updatedAt", "goType": "int64", "tsType": "number" },
         { "goName": "App", "jsonName": "app", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Restricted", "jsonName": "restricted", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Suspended", "jsonName": "suspended", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "IdentityManaged", "jsonName": "identityManaged", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "TeamspaceCount", "jsonName": "teamspaceCount", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "Teamspaces", "jsonName": "teamspaces", "goType": "[]workspaceMemberTeamspace", "tsType": "WorkspaceMemberTeamspace[]", "optional": true },
@@ -765,6 +782,15 @@
         { "goName": "Teamspaces", "jsonName": "teamspaces", "goType": "[]workspaceMemberTeamspace", "tsType": "WorkspaceMemberTeamspace[]" },
         { "goName": "GroupCount", "jsonName": "groupCount", "goType": "int", "tsType": "number" },
         { "goName": "Groups", "jsonName": "groups", "goType": "[]workspaceMemberGroup", "tsType": "WorkspaceMemberGroup[]" }
+      ]
+    },
+    {
+      "goName": "workspaceMemberLeftBehindResponse",
+      "tsName": "WorkspaceMemberLeftBehindResponse",
+      "fields": [
+        { "goName": "UserID", "jsonName": "userId", "goType": "string", "tsType": "string" },
+        { "goName": "PrivatePages", "jsonName": "privatePages", "goType": "int", "tsType": "number" },
+        { "goName": "GuestPages", "jsonName": "guestPages", "goType": "int", "tsType": "number" }
       ]
     },
     {
@@ -844,7 +870,8 @@
         { "goName": "Email", "jsonName": "email", "goType": "string", "tsType": "string" },
         { "goName": "Avatar", "jsonName": "avatar", "goType": "*string", "tsType": "string | null" },
         { "goName": "PageCount", "jsonName": "pageCount", "goType": "int", "tsType": "number" },
-        { "goName": "App", "jsonName": "app", "goType": "bool", "tsType": "boolean", "optional": true }
+        { "goName": "App", "jsonName": "app", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Suspended", "jsonName": "suspended", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {
@@ -864,6 +891,27 @@
         { "goName": "Pages", "jsonName": "pages", "goType": "[]workspaceGuestPage", "tsType": "WorkspaceGuestPage[]" },
         { "goName": "NoAccess", "jsonName": "noAccess", "goType": "int", "tsType": "number" },
         { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "workspaceGuestWebLink",
+      "tsName": "WorkspaceGuestWebLink",
+      "fields": [
+        { "goName": "PageID", "jsonName": "pageId", "goType": "string", "tsType": "string", "optional": true, "about": "The page it is of; none for a page you can't open." },
+        { "goName": "DatabaseID", "jsonName": "databaseId", "goType": "string", "tsType": "string", "optional": true, "about": "The database of that page it shows alone." },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Link", "jsonName": "link", "goType": "bool", "tsType": "boolean", "about": "Anyone with the page's link opens it." },
+        { "goName": "Site", "jsonName": "site", "goType": "bool", "tsType": "boolean", "about": "It is published as a site." },
+        { "goName": "Closable", "jsonName": "closable", "goType": "bool", "tsType": "boolean", "about": "You may take it off the web: POST /pages/{pageId}/public-mutations with set_web_sharing or unpublish_site." }
+      ]
+    },
+    {
+      "goName": "workspaceGuestLeftOpenResponse",
+      "tsName": "WorkspaceGuestLeftOpenResponse",
+      "fields": [
+        { "goName": "WorkspaceID", "jsonName": "workspaceId", "goType": "string", "tsType": "string" },
+        { "goName": "WebPages", "jsonName": "webPages", "goType": "int", "tsType": "number", "about": "How many pages the guests open now stay open to them once taken out, as anyone opens them on the web." },
+        { "goName": "WebLinks", "jsonName": "webLinks", "goType": "[]workspaceGuestWebLink", "tsType": "WorkspaceGuestWebLink[]", "about": "The web links and sites that open them, up to 50." }
       ]
     },
     {

@@ -95,7 +95,7 @@ func exchangePasskeyApp(event *core.RequestEvent) error {
 		if remaining <= 0 {
 			return errPasskeyInvalid
 		}
-		token, err := newBrowserSessionToken(user, receipt.SessionID, generation, time.Duration(remaining)*time.Millisecond)
+		token, err := newBrowserSessionToken(tx, user, receipt.SessionID, generation, time.Duration(remaining)*time.Millisecond)
 		if err != nil {
 			return err
 		}

@@ -2,6 +2,7 @@ import { api } from "@/api";
 import { moveDatabaseRowPage, movePageIntoDatabase, readDatabaseRowPage } from "@/databaseRowPageApi";
 import { newId } from "@/lib/ids";
 import { commitNativePageMetadata } from "@/lib/nativePageMetadata";
+import type { DurableJobCutRow } from "@/durableJobWire.generated";
 import type { Session } from "@/types";
 import type { ContentGraph, GraphBlock, GraphRow } from "@/contentGraph";
 import type { PageGraphStore } from "@/lib/pageGraphStore";
@@ -101,6 +102,12 @@ export function cutRowsPasted(adapter: () => NativeEditorGraphAdapter) {
       recordInNativeEditorScope(scope, `cut-rows-pasted:${rows[0].rowId}:${Date.now()}`, (forward) => stepCutRows(adapter, session, rows, drawn, forward));
     },
   };
+}
+
+/** The step of the cut items the server brought here by itself (cutRowsToCome.ts), as cutRowsPasted makes it of those brought from here. */
+export function cutRowsStep(adapter: () => NativeEditorGraphAdapter, session: Session, came: readonly DurableJobCutRow[]) {
+  const rows = came.map((row): CutRow => ({ ...row, spot: null })), drawn: CutDrawn = { blocks: [], rows: [] };
+  return (forward: boolean) => stepCutRows(adapter, session, rows, drawn, forward);
 }
 
 // The items' blocks as drawn when they went back, which ⌘⇧Z shows again, and their rows when they came out again, which ⌘Z shows.

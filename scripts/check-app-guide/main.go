@@ -54,7 +54,7 @@ const (
 var leftOut = map[string]string{
 	"leafen_operations":            "a tool of the server's for agents, not a worker's",
 	"the worker's hostFree":        "ask gives back what it read, and store and load say when it is called",
-	"the screen's connection":      "leafen-doc.js's own, which joinDoc is made with",
+	"the screen's connection":      "leafen-doc.js's own, which joinDoc is made with (leafen-room.js)",
 	"a screen's only_here":         "what stands beside a link the page shows, no refusal",
 	"a screen's only_here_ask":     "as only_here, to someone who may ask the administrator",
 	"a screen's guest_link_gone":   "said by the page to whoever opened the link: no screen is open",

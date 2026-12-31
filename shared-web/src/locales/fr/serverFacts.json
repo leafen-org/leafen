@@ -6,6 +6,8 @@
   "notOpening": "Les liens sont créés avec {{address}}, mais lorsque le serveur a vérifié, Leafen ne s’ouvrait pas à cette adresse. Ils s’ouvriront dès qu’un administrateur aura corrigé l’adresse.",
   "quick": "Il s’agit d’une adresse temporaire : elle change chaque fois que Leafen redémarre (après une mise à jour, ou un redémarrage de cet ordinateur ou de Docker) et lorsque le tunnel est désactivé puis réactivé ; les agents, téléphones et liens qui l’utilisent cessent alors de fonctionner. Pour une adresse qui reste, utilisez votre propre domaine, votre propre tunnel Cloudflare ou Tailscale dans Administration du serveur → Accès depuis l’extérieur.",
   "quickAway": "Il s’agit d’une adresse temporaire : elle change à chaque redémarrage de Leafen (après une mise à jour, ou un redémarrage de l’ordinateur sur lequel Leafen tourne ou de Docker) et lorsque le tunnel est désactivé puis réactivé ; les agents, téléphones et liens qui l’utilisent cessent alors de fonctionner. Pour une adresse permanente, utilisez votre propre domaine, votre propre tunnel Cloudflare ou Tailscale dans Administration du serveur → Accès depuis l’extérieur.",
+  "devicesFirst": "Les téléphones et les autres ordinateurs pourront ouvrir ce serveur une fois l’accès externe activé.",
+  "askAdministrator": "Demandez à l’administrateur du serveur d’activer l’accès externe.",
   "turnOn": "Activer l’accès externe",
   "fixAddress": "Modifier l’adresse",
   "keepAddress": "Définir une adresse permanente"

@@ -7,7 +7,7 @@ import { refuseViewQueryGrowth } from "@/lib/viewQueryBound";
 import { askingLinkedViewHere } from "@/lib/databaseStarterLinked";
 import { ownQueriesJoined, ownQuery, ownQueryLeft, splitViewChange, viewAsSaved, withOwnQuery, withQueryTakenBack, type OwnQuery } from "./databasePersonalQuery";
 import { readOwnQuery, writeOwnQuery } from "./databasePersonalQueryStore";
-import { askRemoveSortAfterDrop, viewShowsSorted } from "./sortedViewDrop";
+import { askRemoveSortAfterDrop, dropAsksAboutSort, viewShowsSorted } from "./sortedViewDrop";
 import { viewKeepsOwnRowOrder } from "./viewRowOrder";
 
 // The writers' ways that save a view given them, besides updateView: a row
@@ -132,7 +132,7 @@ export function useDatabasePersonalQueries<Table extends ViewWriter, Board exten
     if (writer.moveRows) wrapped.moveRows = (rows, view, rowIds, isCurrent, values, withDates) => {
       const placed = asSaved(view);
       const moved = writer.moveRows!(rows, placed, rowIds, isCurrent, values, withDates);
-      if (placed && viewShowsSorted(view)) void askRemoveSortAfterDrop().then((remove) => { if (remove) removeSorts(placed); });
+      if (placed && dropAsksAboutSort(view, Boolean(values))) void askRemoveSortAfterDrop().then((remove) => { if (remove) removeSorts(placed); });
       return moved;
     };
     // A row a row's "+" made beside it in such a view asks the same

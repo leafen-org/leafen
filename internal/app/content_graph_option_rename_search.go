@@ -39,7 +39,7 @@ func writeDatabasePropertyRecordFound(app core.App, owner, workspaceID, pageID, 
 		return err
 	}
 	if prefixed {
-		if err := markDatabaseUniqueIDRowsSearchDirty(app, workspaceID, property.ID); err != nil {
+		if err := markDatabasePropertyRowsSearchDirty(app, property.ID); err != nil {
 			return err
 		}
 	}

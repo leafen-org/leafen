@@ -1,7 +1,6 @@
 package app
 
 import (
-	"fmt"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -15,10 +14,7 @@ func validateWorkspaceDeletionTerminalResidue(app core.App, workspaceID string) 
 			authority.Disposition == workspaceDeletionAuthorityProjection || !retiredAreaTableHeld(app, authority.Table) {
 			continue
 		}
-		queries = append(queries, fmt.Sprintf(
-			"SELECT COUNT(*) AS [[count]] FROM {{%s}} WHERE [[%s]] = {:workspaceId}",
-			authority.Table, authority.Key,
-		))
+		queries = append(queries, "SELECT COUNT(*) AS [[count]] FROM "+workspaceDeletionRowsSQL(authority.Table, authority.Key))
 	}
 	var residue int
 	query := "SELECT COALESCE(SUM([[count]]), 0) FROM (" + strings.Join(queries, " UNION ALL ") + ")"

@@ -105,26 +105,27 @@ func resumeFollowUp(app core.App, kept keptAfterwork, write func(core.App) error
 // leaves to write: its marked links out of the bodies they are in, and, for
 // one moved under the page holding its database (holderID), its block at
 // that page's body's end, once the row has left that body, where the record
-// had the same ID.
-type databasePageLeft struct{ ownerID, workspaceID, actorID, pageID, holderID string }
+// had the same ID — or where the block holding its place (placeID) stands.
+type databasePageLeft struct{ ownerID, workspaceID, actorID, pageID, holderID, placeID string }
 
 func (left databasePageLeft) write(txApp core.App) error {
 	if err := dropWikiPageLinks(txApp, left.ownerID, left.workspaceID, left.actorID, left.pageID); err != nil || left.holderID == "" {
 		return err
 	}
-	return placeChildPageBlock(
-		txApp, left.ownerID, left.workspaceID, left.holderID, left.pageID, left.actorID, pageBodyPlacement{Type: "end"},
-	)
+	return placeConvertedPage(txApp, left.ownerID, left.workspaceID, left.holderID, left.pageID, left.actorID, left.placeID)
 }
 
 func (left databasePageLeft) kept() keptAfterwork {
 	return keptAfterwork{Kind: followUpDatabasePageLeft, Input: afterworkInput(
-		left.ownerID, left.workspaceID, left.actorID, left.pageID, left.holderID,
+		left.ownerID, left.workspaceID, left.actorID, left.pageID, left.holderID, left.placeID,
 	)}
 }
 
 func resumeDatabasePageLeft(app core.App, input []string) {
 	left := databasePageLeft{ownerID: input[0], workspaceID: input[1], actorID: input[2], pageID: input[3], holderID: input[4]}
+	if len(input) > 5 {
+		left.placeID = input[5]
+	}
 	resumeFollowUp(app, left.kept(), left.write)
 }
 

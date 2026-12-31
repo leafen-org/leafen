@@ -31,7 +31,8 @@ func searchMCPMemories(ctx context.Context, app core.App, query string, limit in
 	case err == nil:
 		workspaceIDs = append(workspaceIDs, workspace.WorkspaceID)
 	case errors.Is(err, errMCPWorkspaceRequired):
-		for _, reached := range authority.ApprovedWorkspaces {
+		own, _ := authority.ownApprovedWorkspaces()
+		for _, reached := range own {
 			workspaceIDs = append(workspaceIDs, reached.ID)
 		}
 	default:

@@ -126,6 +126,7 @@
   },
   "page": {
     "leaveAsk": "Rostdan ham bu sahifadan chiqmoqchimisiz?",
+    "leaveUnsaved": "Kiritgan o‘zgarishlaringiz saqlanmasligi mumkin.",
     "leave": "Sahifadan chiqish",
     "stay": "Sahifada qolish",
     "useCamera": "{{site}}ga kamerangizdan foydalanishga ruxsat berasizmi?",

@@ -184,6 +184,10 @@ func processCommentDeletionTurn(app core.App, job *storedCommentDeletion) error 
 		if item.Deleted {
 			continue
 		}
+		if err := keepHeldComment(app, storedComment{ID: item.CommentID, WorkspaceID: job.WorkspaceID},
+			heldCommentDeleted, job.ActorID); err != nil {
+			return err
+		}
 		if err := deleteProductFileCommentReferences(
 			app, job.WorkspaceID, job.PageID, item.CommentID,
 		); err != nil {
@@ -288,7 +292,8 @@ func deleteCommentRecordForTarget(
 	}
 	response := commentDeletionResponse{}
 	var handover commentHandover
-	var handedOver bool
+	var handedOver, kept bool
+	key := commentDeletionKey{actorID: actorID, requestID: input.RequestID}
 	err = app.RunInTransaction(func(txApp core.App) error {
 		authorization, err := authorize(txApp)
 		if err == nil && authorization.Target != target {
@@ -360,7 +365,16 @@ func deleteCommentRecordForTarget(
 		}).Execute(); err != nil {
 			return err
 		}
-		if handover, handedOver, err = deleteCommentKeepingReplies(txApp, root, now); err != nil {
+		// For whoever deletes it to take back (comment_deletions_kept.go).
+		if input.Undoable {
+			deletion, err := readCommentToKeep(txApp, root, key)
+			if err != nil {
+				return err
+			}
+			commentDeletionsKept(txApp).keep(deletion)
+			kept = true
+		}
+		if handover, handedOver, err = deleteCommentKeepingReplies(txApp, root, actorID, now); err != nil {
 			return err
 		}
 		recordCommentWebhookEvent(txApp, eventWebhookCommentDeleted, root, actorID)
@@ -369,6 +383,9 @@ func deleteCommentRecordForTarget(
 			txApp, actorID, job.WorkspaceID, pageID, input.RequestID, hash, "delete", response,
 		)
 	})
+	if err != nil && kept {
+		commentDeletionsKept(app).letGo(key)
+	}
 	if err == nil && handedOver {
 		moveCommentThreadMarks(app, actorID, handover, authorize)
 	}

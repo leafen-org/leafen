@@ -77,6 +77,26 @@ func (service *Service) endLeftRunning(ctx context.Context, app string) {
 	}
 }
 
+// endCutOff ends the runs that were under way as the server stopped, as it
+// starts. They may have done something, so they aren't run again but where
+// the app says that done twice is the same (schedule.Repeatable): such a one
+// waits once more (tries), and no more than once, so that one the server went
+// down of doesn't take it down for good. What came back with a backup is
+// passed over before (passTimes).
+func (service *Service) endCutOff(ctx context.Context) {
+	for _, app := range service.installedApps() {
+		for _, each := range app.manifest.Schedules {
+			if each.Repeatable {
+				// dropped write: one that can't be put down ends below, as any other
+				_, _ = service.records().ExecContext(ctx, `UPDATE schedule_runs SET state = 'waiting', tries = tries + 1
+					WHERE state = 'running' AND tries = 0 AND app_id = ? AND schedule = ?`, actorID(app.manifest.ID), each.Key)
+			}
+		}
+	}
+	// dropped write: what still says it is under way ends as its app's next batch begins (endLeftRunning)
+	_, _ = service.records().ExecContext(ctx, `UPDATE schedule_runs SET state = 'failed', error = 'the server stopped', ended_at = ? WHERE state = 'running'`, stamp(appNow()))
+}
+
 // runBatch runs what waits of an app, as many side by side as an app may have
 // under way where the server has room (later_line.go; elsewhere the second
 // waits its turn there), and returns once it is done.
@@ -157,24 +177,27 @@ func turnOf(due, userID string) int64 {
 	return int64(hash.Sum64() >> 1)
 }
 
-// settleRun keeps where a run stands now, and why.
-func (service *Service) settleRun(ctx context.Context, each waitingRun, state, why string) {
+// settleRun keeps where a run stands now, and why; it says whether it was kept.
+func (service *Service) settleRun(ctx context.Context, each waitingRun, state, why string) bool {
 	ctx, done := toSettle(ctx)
 	defer done()
-	if _, err := service.records().ExecContext(ctx, `UPDATE schedule_runs SET state = ?, error = ?, ended_at = ? WHERE app_id = ? AND schedule = ? AND user_id = ? AND due_at = ?`,
-		state, why, stamp(appNow()), each.app, each.schedule, each.user, each.due); err != nil {
+	err := service.keepNote(ctx, func() error {
+		_, err := service.records().ExecContext(ctx, `UPDATE schedule_runs SET state = ?, error = ?, ended_at = ? WHERE app_id = ? AND schedule = ? AND user_id = ? AND due_at = ?`,
+			state, why, stamp(appNow()), each.app, each.schedule, each.user, each.due)
+		return err
+	})
+	if err != nil {
 		unsettled("the schedule "+each.schedule+"'s", each.app, err)
 	}
+	return err == nil
 }
 
 // runOne makes one run, and keeps what came of it.
 func (service *Service) runOne(ctx context.Context, each waitingRun) {
-	settle := func(state, why string) {
+	settle := func(state, why string) bool {
 		// Cut off as the server stops, one that didn't come to its end stays as
 		// it stands: under way, or waiting still (startSchedules).
-		if ctx.Err() == nil || state == "done" {
-			service.settleRun(ctx, each, state, why)
-		}
+		return ctx.Err() != nil && state != "done" || service.settleRun(ctx, each, state, why)
 	}
 	// A run that panics fails alone, saying where its panic was logged (guard.go).
 	defer func() {
@@ -196,8 +219,11 @@ func (service *Service) runOne(ctx context.Context, each waitingRun) {
 	person, clock := account.Identity{}, time.Local
 	// It is under way once it has its place, no sooner: one the server stopped
 	// on while it waited for it did nothing, and goes when the server is back.
+	// One whose beginning can't be kept doesn't begin (errUnnoted).
 	stands := func(context.Context, *installed) error {
-		settle("running", "")
+		if !settle("running", "") {
+			return errUnnoted
+		}
 		return nil
 	}
 	if each.user != "" {
@@ -207,12 +233,12 @@ func (service *Service) runOne(ctx context.Context, each waitingRun) {
 			return
 		}
 		clock = service.clock(ctx, each.user)
+		begins := stands
 		stands = func(ctx context.Context, app *installed) error {
 			if _, may := service.scheduledAs(ctx, app, each.schedule, each.user); !may {
 				return errPersonMayNot
 			}
-			settle("running", "")
-			return nil
+			return begins(ctx, app)
 		}
 	}
 	told := map[string]any{"schedule": map[string]string{"key": each.schedule, "due": due.In(clock).Format(time.RFC3339)}}
@@ -277,6 +303,16 @@ func (service *Service) scheduledAs(ctx context.Context, app *installed, key, us
 	return person, err == nil
 }
 
+// wantsUnasked is what a person lets an app do for it to run as them with no
+// request of theirs: all it asks to do in the server's services. Another app
+// it asks for holds no run back, nor does an invitation: without their leave
+// the mail gives its date alone.
+func (service *Service) wantsUnasked(ctx context.Context, app *installed) account.AppAccess {
+	wants := asking(service.uses(ctx, app.manifest, ""))
+	delete(wants, account.AppInvitations)
+	return wants
+}
+
 // unaskedAs is the person an app runs as with no request of theirs, at a set
 // time or for a database it follows: who may use it and lets it all it asks
 // for as them now, else errPersonMayNot. Any other error is a read that failed
@@ -293,10 +329,7 @@ func (service *Service) unaskedAs(ctx context.Context, app *installed, userID st
 	if err != nil {
 		return unread(err)
 	}
-	wants := asking(service.uses(ctx, app.manifest, ""))
-	// Nor does an invitation: without their leave the mail gives its date alone.
-	delete(wants, account.AppInvitations)
-	if !may || !held.Covers(wants) || service.checks.Accounts == nil {
+	if !may || !held.Covers(service.wantsUnasked(ctx, app)) || service.checks.Accounts == nil {
 		return account.Identity{}, errPersonMayNot
 	}
 	found, err := service.checks.Accounts(ctx, account.AccountsWanted{IDs: []string{userID}, Most: 1})

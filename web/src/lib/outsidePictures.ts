@@ -3,7 +3,7 @@ import { request } from "@/apiTransport";
 import { loadSession } from "./authSessionStore";
 import { coverCredit } from "./coverCredit";
 import { isActiveServerOrigin, serverPath } from "./serverOrigin";
-import { isServerUnreachable, retryWhenServerMayAnswer, triesInRow } from "./serverReach";
+import { answeredUnlessAway, isServerUnreachable, retryWhenServerMayAnswer, triesInRow } from "./serverReach";
 import { subscribeSessionGenerationReset } from "./sessionGeneration";
 
 // A picture another site keeps — a picture block's, a bookmark's, a cover,
@@ -21,13 +21,15 @@ import { subscribeSessionGenerationReset } from "./sessionGeneration";
 
 /**
  * Where a picture shows: "" while it isn't known, `failedStatus` over 0 where
- * there is none, `off` where the server reaches no site outside its network.
+ * there is none, `off` where the server reaches no site outside its network,
+ * `away` while the server itself can't be asked.
  */
-export type PicturePlace = { readonly url: string; readonly failedStatus: number; readonly off?: boolean };
+export type PicturePlace = { readonly url: string; readonly failedStatus: number; readonly off?: boolean; readonly away?: boolean };
 
 type Answer = { pictures: Record<string, { shown?: string; own?: boolean; failed?: number; off?: boolean }> };
 
 const NOT_KNOWN: PicturePlace = { url: "", failedStatus: 0 };
+const NOT_ASKED: PicturePlace = { url: "", failedStatus: 0, away: true };
 // The most asked about at once, as the server takes (outsidePicturesAskMost).
 const ASK_MOST = 100;
 // A picture not to be had is asked about again this much later, where it is drawn anew.
@@ -46,6 +48,8 @@ const tries = triesInRow();
 let timer = 0;
 let asking: AbortController | null = null;
 let stopRetry: (() => void) | null = null;
+// Whether the server could last not be asked.
+let away = false;
 
 /** Whether a picture's address is another site's, to be shown by the server. */
 export function isOutsidePicture(address: string): boolean {
@@ -92,39 +96,61 @@ async function ask() {
   if (!asked.length) return;
   const controller = new AbortController();
   asking = controller;
-  let told = 0;
+  const answer = request<Answer>("/outside-image/addresses", {
+    method: "POST",
+    body: JSON.stringify({ pictures: asked.map((url) => ({ url, ...(signatures.has(url) ? { t: signatures.get(url) } : {}) })) }),
+    signal: controller.signal,
+  }, loadSession() ?? undefined);
   try {
-    const answer = await request<Answer>("/outside-image/addresses", {
-      method: "POST",
-      body: JSON.stringify({ pictures: asked.map((url) => ({ url, ...(signatures.has(url) ? { t: signatures.get(url) } : {}) })) }),
-      signal: controller.signal,
-    }, loadSession() ?? undefined);
-    tries.inRow = 0;
-    for (const address of asked) {
-      const place = answer.pictures[address];
-      if (!place) {
-        // Not read yet: asked about again after the others.
-        const places = wanted.get(address);
-        if (places) { wanted.delete(address); wanted.set(address, places); }
-        continue;
-      }
-      told += 1;
-      // A drawing's address may name a part of it.
-      const part = /#.+$/u.exec(address)?.[0] ?? "";
-      keep(address, place.shown ? `${serverPath(place.shown)}${part}` : place.own ? address : "", place.shown || place.own ? 0 : place.failed || 502, place.off);
-    }
+    await answeredUnlessAway(answer);
   } catch (error) {
     if (controller.signal.aborted) return;
-    asking = null;
     if (isServerUnreachable(error)) {
+      if (!away) {
+        away = true;
+        tell();
+      }
       stopRetry = retryWhenServerMayAnswer(() => askSoon(), tries);
+      // Another request's failure may have said so while this one's answer was on its way.
+      void answer.then((late) => { if (!controller.signal.aborted) take(asked, late); }, () => undefined);
       return;
     }
+    asking = null;
     for (const address of asked) keep(address, "", 502);
-    told = asked.length;
+    tell();
+    askAboutTheRest(true);
+    return;
   }
-  if (asking === controller) asking = null;
-  if (told) tell();
+  if (!controller.signal.aborted) take(asked, await answer);
+}
+
+// Keeps and tells what the server said of those it was asked about.
+function take(asked: string[], answer: Answer) {
+  asking = null;
+  stopRetry?.();
+  stopRetry = null;
+  tries.inRow = 0;
+  const back = away;
+  away = false;
+  let told = false;
+  for (const address of asked) {
+    const place = answer.pictures[address];
+    if (!place) {
+      // Not read yet: asked about again after the others.
+      const places = wanted.get(address);
+      if (places) { wanted.delete(address); wanted.set(address, places); }
+      continue;
+    }
+    told = true;
+    // A drawing's address may name a part of it.
+    const part = /#.+$/u.exec(address)?.[0] ?? "";
+    keep(address, place.shown ? `${serverPath(place.shown)}${part}` : place.own ? address : "", place.shown || place.own ? 0 : place.failed || 502, place.off);
+  }
+  if (told || back) tell();
+  askAboutTheRest(told);
+}
+
+function askAboutTheRest(told: boolean) {
   if ([...wanted.keys()].some((address) => !known.has(address))) askSoon(told ? 0 : AGAIN_MS);
 }
 
@@ -147,9 +173,9 @@ function want(address: string) {
 /** Where a picture on another site shows; null for any other address, which shows as it is. */
 export function useOutsidePicture(address: string): PicturePlace | null {
   const outside = isOutsidePicture(address);
-  const place = useSyncExternalStore(hear, () => outside ? known.get(address) : undefined);
+  const place = useSyncExternalStore(hear, () => outside ? known.get(address) ?? (away ? NOT_ASKED : NOT_KNOWN) : null);
   useEffect(() => outside ? want(address) : undefined, [address, outside]);
-  return outside ? place ?? NOT_KNOWN : null;
+  return place;
 }
 
 /**
@@ -215,6 +241,8 @@ export async function withItsPictures<Answer extends { pictures?: Record<string,
 
 // Another sign-in or server has its own addresses for them.
 subscribeSessionGenerationReset(() => {
+  asking?.abort();
+  asking = null;
   known.clear();
   tell();
   if (wanted.size) askSoon();

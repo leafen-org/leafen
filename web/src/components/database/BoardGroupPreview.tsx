@@ -6,7 +6,7 @@ import { SidebarPagePicker } from "@/components/sidebar/SidebarPagePicker";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { useDataSourceName } from "./useDataSourceName";
 import type { GraphProperty, GraphView } from "@/contentGraph";
-import { ArrowUpRightIcon, CenterPeekIcon, DatabaseCylinderIcon, DotsHorizontal, FilterIcon, Plus, Search, X } from "@/icons/leafen";
+import { ArrowUpRightIcon, CenterPeekIcon, DatabaseCylinderIcon, DotsHorizontal, FilterIcon, Plus, RoundCloseIcon, Search } from "@/icons/leafen";
 import { pageHref } from "@/lib/navigation";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { useOverlayLayer } from "@/lib/overlayLayer";
@@ -30,6 +30,7 @@ import { useFirstTableSettings } from "./firstTableView";
 import { applyView, type QueryBounds } from "./query";
 import styles from "./BoardGroupPreview.module.css";
 import { useRowDisplayTitle } from "./untitledRowName";
+import { usePagesOpen } from "@/lib/publicPageLinks";
 
 type PreviewGroup = { key: string; label: string; color?: string; statusStage?: StatusStage; statusOption?: boolean; rows: readonly Page[] };
 
@@ -145,7 +146,7 @@ export function BoardGroupPreview({ group, properties, groupPropertyId, context,
     return () => { observer.disconnect(); window.clearTimeout(giveUp); };
   }, [underRow]);
   const openRow = (rowId: string) => { setUnderRow(true); onOpenRow(rowId); };
-  const firstTable = useFirstTableSettings(databaseSourceId);
+  const firstTable = useFirstTableSettings(databaseSourceId), pagesOpen = usePagesOpen();
   const columns = boardGroupPreviewColumns(properties, groupPropertyId, firstTable);
   const needle = query.trim().toLocaleLowerCase();
   // Its rows stand in the order of the view it opened from, which keeps its own (viewRowOrder.ts): a chart's
@@ -177,10 +178,10 @@ export function BoardGroupPreview({ group, properties, groupPropertyId, context,
                     kind: row.kind, notionIcon: row.notionIcon, hasContent: row.hasContent }} size={16} emojiBox={18} /></span>
                   <span className={styles.titleText}>{rowTitle(row)}</span>
                 </span>
-                <button type="button" className={styles.openRow} aria-label={t("databaseView:peekModes.center")} onClick={() => openRow(row.id)}
+                {pagesOpen ? <button type="button" className={styles.openRow} aria-label={t("databaseView:peekModes.center")} onClick={() => openRow(row.id)}
                   data-board-group-preview-open-row={row.id}>
                   <CenterPeekIcon size="regular" aria-hidden="true" /><span>{t("tableView:openRowLabel")}</span>
-                </button>
+                </button> : null}
               </td>
             ) : (
               <td key={property.id}><PropValue context={context} row={row} prop={property} interactive={false} /></td>
@@ -250,7 +251,7 @@ export function BoardGroupPreview({ group, properties, groupPropertyId, context,
               </button>
             ) : null}
             <button type="button" className={styles.close} aria-label={t("common:actions.close")} onClick={onClose}>
-              <X size="tiny" aria-hidden="true" />
+              <RoundCloseIcon size="tiny" aria-hidden="true" />
             </button>
           </span>
         </div>

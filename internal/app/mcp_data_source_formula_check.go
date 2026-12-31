@@ -63,7 +63,8 @@ func keepMCPFormulas(
 			if err != nil {
 				return mcpFormulaRefusal(err)
 			}
-			if kept, err = writer.sight.formulaKept(kept, storedFormulaOf(before[property.ID]), dataSourceID); err != nil {
+			formula := keptFormulaOf(storedFormulaSettings(before[property.ID]))
+			if kept, err = writer.sight.formulaKept(kept, formula.typed, formula, dataSourceID); err != nil {
 				return err
 			}
 		}

@@ -143,10 +143,7 @@
 
 /* A row's name reads a step fainter than its value, in the third text colour. */
 .row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  composes: row from "./NameValueRow.module.css";
   min-height: 28px;
   color: var(--text-tertiary);
   font-size: 14px;
@@ -161,11 +158,6 @@
   min-height: 32px;
   color: var(--text-tertiary);
   font-size: 14px;
-}
-
-/* A choice reads as its value and a chevron (AppSelect "value"). */
-.row [data-app-select] {
-  max-width: 60%;
 }
 
 .scale {
@@ -199,14 +191,16 @@
 
 .footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
   padding: 16px 24px 24px;
 }
 
+/* Three of them ("취소", "다운로드", "내보내기") are wider than the card in some languages: the last goes on to a line of its own. */
 .secondary,
 .primary {
-  height: 28px;
+  min-height: 28px;
   padding: 0 8px;
   border-radius: 6px;
   font-size: 14px;

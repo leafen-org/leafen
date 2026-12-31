@@ -13,7 +13,16 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-const notificationArchiveStatusComplete = "complete"
+const (
+	notificationArchiveStatusComplete = "complete"
+
+	// The notifications named, as when the mode is left out, or every line of
+	// the inbox read already, however many, the unread ones staying.
+	notificationArchiveModeSelected = "selected"
+	notificationArchiveModeRead     = "read"
+	// What an earlier archive request of the person's put away comes back.
+	notificationArchiveModeUndo = "undo"
+)
 
 var (
 	errNotificationArchiveInvalid         = errors.New(errorCodeCommentNotificationArchiveInvalid)
@@ -22,7 +31,9 @@ var (
 
 type normalizedNotificationArchiveInput struct {
 	RequestID       string
+	Mode            string
 	NotificationIDs []string
+	Undoes          string
 	RequestHash     string
 }
 
@@ -55,8 +66,27 @@ func normalizeNotificationArchiveInput(
 	if !validCommentIdentifier(requestID) {
 		return normalizedNotificationArchiveInput{}, notificationRequestIDRefusal(errNotificationArchiveInvalid)
 	}
-	if err := notificationIDsRefusal(errNotificationArchiveInvalid, input.NotificationIDs, notificationArchiveSelectedSize); err != nil {
-		return normalizedNotificationArchiveInput{}, err
+	mode, undoes := strings.TrimSpace(input.Mode), strings.TrimSpace(input.Undoes)
+	if (mode == notificationArchiveModeUndo) != (undoes != "") {
+		return normalizedNotificationArchiveInput{}, refuse(errNotificationArchiveInvalid,
+			"undoes is the requestId of the archive request that mode %s undoes, and goes with it alone", notificationArchiveModeUndo)
+	}
+	switch mode {
+	case "", notificationArchiveModeSelected:
+		mode = notificationArchiveModeSelected
+		if err := notificationIDsRefusal(errNotificationArchiveInvalid, input.NotificationIDs, notificationArchiveSelectedSize); err != nil {
+			return normalizedNotificationArchiveInput{}, err
+		}
+	case notificationArchiveModeRead, notificationArchiveModeUndo:
+		if len(input.NotificationIDs) > 0 {
+			return normalizedNotificationArchiveInput{}, refuse(errNotificationArchiveInvalid,
+				"notificationIds goes with mode %s alone: %s archives every read notification of the inbox, and %s brings back all its request archived",
+				notificationArchiveModeSelected, notificationArchiveModeRead, notificationArchiveModeUndo)
+		}
+	default:
+		return normalizedNotificationArchiveInput{}, refuse(errNotificationArchiveInvalid,
+			"mode is %s (the default, with notificationIds), %s (every read notification of the inbox) or %s (with undoes), not %q",
+			notificationArchiveModeSelected, notificationArchiveModeRead, notificationArchiveModeUndo, mode)
 	}
 	seen := make(map[string]struct{}, len(input.NotificationIDs))
 	for _, rawID := range input.NotificationIDs {
@@ -68,11 +98,13 @@ func normalizeNotificationArchiveInput(
 		ids = append(ids, id)
 	}
 	sort.Strings(ids)
-	digest := sha256.Sum256([]byte(strings.Join(
-		append([]string{"notification-archive", workspaceID}, ids...), "\x00",
-	)))
+	of := []string{"notification-archive", workspaceID}
+	if mode != notificationArchiveModeSelected {
+		of = append(of, "mode", mode, undoes)
+	}
+	digest := sha256.Sum256([]byte(strings.Join(append(of, ids...), "\x00")))
 	return normalizedNotificationArchiveInput{
-		RequestID: requestID, NotificationIDs: ids, RequestHash: hex.EncodeToString(digest[:]),
+		RequestID: requestID, Mode: mode, NotificationIDs: ids, Undoes: undoes, RequestHash: hex.EncodeToString(digest[:]),
 	}, nil
 }
 
@@ -126,18 +158,8 @@ func settleNotificationArchive(
 			}
 			return nil
 		}
-		candidates, err := selectNotificationArchiveCandidates(
-			txApp, actorID, workspaceID, normalized.NotificationIDs,
-		)
-		if err != nil {
-			return err
-		}
-		ids, err := visibleNotificationArchiveIDs(txApp, actorID, workspaceID, candidates)
-		if err != nil {
-			return err
-		}
 		now := time.Now().UTC().UnixMilli()
-		changed, err := updateNotificationsArchived(txApp, actorID, workspaceID, ids, now)
+		changed, err := archiveNotificationsAsked(txApp, actorID, workspaceID, normalized, now)
 		if err != nil {
 			return err
 		}
@@ -161,6 +183,59 @@ func settleNotificationArchive(
 	return response, err
 }
 
+// archiveNotificationsAsked archives what the request asks for, or brings back
+// what an earlier one archived, and says how many.
+func archiveNotificationsAsked(
+	app core.App, actorID, workspaceID string, asked normalizedNotificationArchiveInput, now int64,
+) (int, error) {
+	if asked.Mode == notificationArchiveModeUndo {
+		return unarchiveNotificationsOf(app, actorID, workspaceID, asked.Undoes, now)
+	}
+	if asked.Mode == notificationArchiveModeRead {
+		lines, err := readInboxLines(app, actorID, workspaceID)
+		if err != nil {
+			return 0, err
+		}
+		asked.NotificationIDs = lines
+	}
+	candidates, err := selectNotificationArchiveCandidates(app, actorID, workspaceID, asked.NotificationIDs)
+	if err != nil {
+		return 0, err
+	}
+	ids, err := visibleNotificationArchiveIDs(app, actorID, workspaceID, candidates)
+	if err != nil {
+		return 0, err
+	}
+	return updateNotificationsArchived(app, actorID, workspaceID, ids, now)
+}
+
+// unarchiveNotificationsOf brings back what the person's request archived, by
+// the moment it did: one brought back since, or archived anew, stays as it is.
+func unarchiveNotificationsOf(app core.App, actorID, workspaceID, requestID string, now int64) (int, error) {
+	receipt, found, err := loadNotificationArchiveReceipt(app, actorID, requestID)
+	if err != nil {
+		return 0, err
+	}
+	if !found || receipt.WorkspaceID != workspaceID {
+		return 0, refuse(errNotificationArchiveInvalid, "undoes names no archive request of yours in this workspace")
+	}
+	if _, err := authorizeCommentNotificationScope(app, actorID, workspaceID); err != nil {
+		return 0, err
+	}
+	result, err := app.DB().NewQuery(`
+		UPDATE {{leafen_notifications}} SET [[archived_at]]=0,[[updated_at]]={:now}
+		WHERE [[workspace_id]]={:workspaceId} AND [[user_id]]={:userId} AND [[archived_at]]={:archivedAt}
+	`).Bind(dbx.Params{
+		"workspaceId": workspaceID, "userId": actorID, "archivedAt": receipt.ArchivedAt, "now": now,
+	}).Execute()
+	if err != nil {
+		return 0, err
+	}
+	noteDesktopNotices(app, actorID)
+	changed, err := result.RowsAffected()
+	return int(changed), err
+}
+
 func loadNotificationArchiveReceipt(
 	app core.App,
 	actorID string,
@@ -178,6 +253,25 @@ func loadNotificationArchiveReceipt(
 		return storedNotificationArchiveReceipt{}, false, nil
 	}
 	return row, err == nil, err
+}
+
+// readInboxLines are the lines of a person's inbox that read as read there: a
+// line is its newest notification, so one a reply made unread again isn't
+// one, though what it stands for was read.
+func readInboxLines(app core.App, actorID, workspaceID string) ([]string, error) {
+	params, err := notificationInboxTab{personalOnly: true, state: notificationInboxStateInbox}.params(app, workspaceID, actorID)
+	if err != nil {
+		return nil, err
+	}
+	ids := []string{}
+	err = app.DB().NewQuery(`
+		SELECT [[id]] FROM {{leafen_notifications}}
+		INDEXED BY [[idx_leafen_notifications_user_activity]]
+		WHERE [[workspace_id]]={:workspaceId} AND [[user_id]]={:userId} AND [[read_at]] != 0
+			AND ` + notificationInboxStateCondition(notificationInboxStateInbox) + `
+			AND ` + notificationGroupedAwaySQL() + `
+	`).Bind(params).Column(&ids)
+	return ids, err
 }
 
 func selectNotificationArchiveCandidates(

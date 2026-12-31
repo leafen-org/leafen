@@ -9,7 +9,7 @@ import type {
   OrganizationPeopleSearchTransportOptions,
 } from "./lib/organizationPeopleSearch";
 import { createOrganizationPeopleSearchTransport, INVITED_PERSON_STATUS } from "./lib/organizationPeopleSearch";
-import { addLookedUpPeople, directoryPeopleCount } from "./lib/peopleDirectory";
+import { addLookedUpPeople, askForPeopleFound, directoryPeopleCount } from "./lib/peopleDirectory";
 
 type Request = <T>(
   path: string,
@@ -50,6 +50,7 @@ export function createOrganizationPeopleApi(request: Request) {
         addLookedUpPeople(directoryPeopleCount() + invited.length,
           invited.map((person) => ({ userId: person.userId, email: person.email, invitee: true })));
       }
+      askForPeopleFound(response.people.map((person) => person.userId));
       return {
         organizationId: response.organizationId,
         query: response.query,

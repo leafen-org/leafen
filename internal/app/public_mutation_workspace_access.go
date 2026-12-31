@@ -34,8 +34,9 @@ func populatePublicMutationWorkspaceAccess(
 		PageID string `db:"page_id"`
 		Role   string `db:"role"`
 		Hide   bool   `db:"hide_from_search"`
+		Makes  bool   `db:"makes_pages"`
 	}{}
-	if err := app.DB().NewQuery(`SELECT [[id]],[[page_id]],[[role]],[[hide_from_search]] FROM {{leafen_page_permissions}}
+	if err := app.DB().NewQuery(`SELECT [[id]],[[page_id]],[[role]],[[hide_from_search]],[[makes_pages]] FROM {{leafen_page_permissions}}
  WHERE [[workspace_id]]={:workspace} AND [[principal_type]]='workspace' AND [[principal_id]]={:workspace}
  AND [[page_id]] IN (` + joinSQL(keys) + `)`).WithContext(ctx).Bind(params).All(&rows); err != nil {
 		return err
@@ -44,7 +45,7 @@ func populatePublicMutationWorkspaceAccess(
 	for _, row := range rows {
 		if row.PageID == state.PageID {
 			state.WorkspacePermission = &publicMutationPermission{ID: row.ID, PrincipalType: publicMutationPrincipalWorkspace,
-				PrincipalID: state.WorkspaceID, PrincipalLabel: state.WorkspaceName, Role: row.Role, HideFromSearch: row.Hide}
+				PrincipalID: state.WorkspaceID, PrincipalLabel: state.WorkspaceName, Role: row.Role, HideFromSearch: row.Hide, CreatePages: row.Makes && sharePageMakingRole(row.Role)}
 		} else if role := pageAccessRoleFromTeamspaceRole(row.Role); role > best {
 			best = role
 		}

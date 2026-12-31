@@ -132,7 +132,7 @@ func loadWorkspaceExportInventoryWindowForJob(
 	if err != nil {
 		return workspaceExportInventoryChunk{}, "", false, err
 	}
-	stored, documents, byteBounded, err := materializeWorkspaceExportYgoRowsWithinBudget(app, stored)
+	stored, documents, byteBounded, err := materializeWorkspaceExportYgoRowsWithinBudget(app, stored, payload.whole())
 	if err != nil {
 		return workspaceExportInventoryChunk{}, "", false, err
 	}
@@ -190,7 +190,20 @@ func loadWorkspaceExportInventoryWindowForJob(
 			return workspaceExportInventoryChunk{}, "", false, err
 		}
 	}
-	files, omitted, omittedPages, err := snapshotWorkspaceExportFiles(app, authorization.WorkspaceID, items)
+	if !payload.whole() {
+		if items, err = standingWorkspaceExportItems(app, job.Owner, items); err != nil {
+			return workspaceExportInventoryChunk{}, "", false, err
+		}
+	}
+	named := items
+	if archive {
+		shut, err := heldAsArchived(app, job.Owner, authorization.WorkspaceID, items)
+		if err != nil {
+			return workspaceExportInventoryChunk{}, "", false, err
+		}
+		named = slices.Concat(items, shut)
+	}
+	files, omitted, omittedPages, err := snapshotWorkspaceExportFiles(app, authorization.WorkspaceID, named)
 	if err != nil {
 		return workspaceExportInventoryChunk{}, "", false, err
 	}
@@ -220,10 +233,12 @@ func loadWorkspaceExportInventoryWindowForJob(
 // out and read back: a page's state was held in hexadecimal three times more
 // besides — the line made of the value, that line's copy as bytes and the
 // value read back from them (2026-12-22: exporting a page of 35 MB stored took
-// in 2.05 GB, 1.79 GB so).
+// in 2.05 GB, 1.79 GB so). One of an archive a person exports is as it stands,
+// without what was deleted from it (whole, workspace_export_archive_standing.go).
 func materializeWorkspaceExportYgoRowsWithinBudget(
 	app core.App,
 	rows []storedWorkspaceExportInventoryItem,
+	whole bool,
 ) ([]storedWorkspaceExportInventoryItem, []map[string]any, bool, error) {
 	documents := make([]map[string]any, len(rows))
 	estimatedBytes := 0
@@ -244,25 +259,19 @@ func materializeWorkspaceExportYgoRowsWithinBudget(
 					return nil, nil, false, newWorkspaceExportFailure(errorCodeWorkspaceExportDocumentTooLarge)
 				}
 			}
-			state, found, err := loadMaterializedYgoDocument(app, rows[index].PageID)
-			if err != nil {
-				return nil, nil, false, err
-			}
-			structural, structuralFound, err := loadMaterializedYgoStructuralDocument(app, rows[index].PageID)
+			states, err := workspaceExportYgoStates(app, rows[index].PageID, whole)
 			if err != nil {
 				return nil, nil, false, err
 			}
 			value := map[string]any{
 				"pageId": rows[index].PageID, "formatVersion": float64(ygoDocumentFormatVersion),
 			}
-			if found {
-				value["stateHex"] = hex.EncodeToString(state.State)
-			}
-			if structuralFound {
-				value["structuralStateHex"] = hex.EncodeToString(structural.State)
+			nextBytes += len(rows[index].PageID) + 96
+			for field, state := range states {
+				value[field] = hex.EncodeToString(state)
+				nextBytes += 2 * len(state)
 			}
 			documents[index] = value
-			nextBytes += 2*len(state.State) + 2*len(structural.State) + len(rows[index].PageID) + 96
 		} else {
 			if rows[index].Kind == workspaceExportItemTemplate {
 				payload, err := workspaceExportTemplatePayloadWithBody(app, rows[index].Payload)
@@ -282,6 +291,27 @@ func materializeWorkspaceExportYgoRowsWithinBudget(
 	return rows, documents, false, nil
 }
 
+// workspaceExportYgoStates are the states of a page's text and structure
+// documents, those it has, by the field each goes in: all that is stored of
+// them (whole), or as they stand.
+func workspaceExportYgoStates(app core.App, pageID string, whole bool) (map[string][]byte, error) {
+	if !whole {
+		return standingYgoStates(app, pageID)
+	}
+	states := map[string][]byte{}
+	if text, found, err := loadMaterializedYgoDocument(app, pageID); err != nil {
+		return nil, err
+	} else if found {
+		states["stateHex"] = text.State
+	}
+	if structural, found, err := loadMaterializedYgoStructuralDocument(app, pageID); err != nil {
+		return nil, err
+	} else if found {
+		states["structuralStateHex"] = structural.State
+	}
+	return states, nil
+}
+
 func attachWorkspaceExportRowValues(
 	app core.App,
 	owner string,
@@ -290,7 +320,7 @@ func attachWorkspaceExportRowValues(
 ) error {
 	valuesByRow := map[string]map[string]any{}
 	for pageID, rowIDs := range rowIDsByPage {
-		values, err := loadGraphRowValues(app, owner, pageID, rowIDs)
+		values, err := loadGraphRowValuesAhead(app, owner, pageID, rowIDs)
 		if err != nil {
 			return err
 		}

@@ -1,3 +1,4 @@
+import { openedByPressScript } from "../../../../shared-web/src/openedByPress";
 import { comesBackScript, readTabRest } from "../../../../shared-web/src/tabRest";
 import { readTabState } from "../../../../shared-web/src/tabState";
 import type { PlaceInUse } from "../placeInUse";
@@ -112,11 +113,13 @@ export function windowRow(side: WindowSide, start: TabsStart, reads: RowPages, n
     return { id, address, profile, user, own, first: (own ? tabAccountScript(profile, user, origin) : "") + (seen ? comesBackScript(seen, origin) : "") };
   }
 
-  // Has the window show the tab shown, its page opened where it has none or taken to the address the tab was given.
-  function open() {
+  // Has the window show the tab shown, its page opened where it has none or taken to the address the tab was given. An
+  // app's page hears that a press of the person's opened it: what they type next goes into it (platform-web openedFocus.ts).
+  function open(pressed = false) {
     const tab = shownTab(tabs);
     if (isStartTab(tab)) return void side.show(null).catch(() => undefined);
-    const place = placeOf(tab);
+    const place = placeOf(tab), app = reads.appOf(tab.address);
+    if (pressed && app.startsWith("/a/")) place.first += openedByPressScript(app, new URL(tab.address).origin);
     if (!pages.has(tab.id) && !place.own && !reads.isService(tab.address)) {
       // One of another server's pages: the window's own page goes to that server, and asks for it then.
       void side.show(null).then(() => side.openElsewhere(tab.profile, tab.user, tab.address)).catch(() => undefined);
@@ -149,12 +152,12 @@ export function windowRow(side: WindowSide, start: TabsStart, reads: RowPages, n
     hearing.forEach((hear) => hear());
   }
 
-  function change(next: WindowTabs, again = false) {
+  function change(next: WindowTabs, again = false, pressed = again) {
     const before = shownTab(tabs), was = tabs;
     put(next);
     for (const { id } of was.tabs) if (pages.has(id) && !next.tabs.some((tab) => tab.id === id)) forget(id);
     const shown = shownTab(next);
-    if (again || shown.id !== before.id || shown.address !== before.address) open();
+    if (again || shown.id !== before.id || shown.address !== before.address) open(pressed);
   }
 
   // The start screen is its server's account used last. The pages' tabs, the app's own, say themselves whose they are,
@@ -277,7 +280,7 @@ export function windowRow(side: WindowSide, start: TabsStart, reads: RowPages, n
       const said = readTabRest(answer, Number((parsed(answer) as { ask?: unknown } | null)?.ask));
       put(restTab(tabs, id, said?.seen ?? null));
       // Pressed as it went: it opens again.
-      if (tabs.shown === id) open();
+      if (tabs.shown === id) open(true);
     } catch {
       // It stays awake, and is asked again at the next look.
     } finally {
@@ -354,7 +357,7 @@ export function windowRow(side: WindowSide, start: TabsStart, reads: RowPages, n
       look();
       endSignIns();
     }),
-    side.on("leafen:tabs-picked", (id) => change(showTab(tabs, id))),
+    side.on("leafen:tabs-picked", (id) => change(showTab(tabs, id), false, true)),
     side.on("leafen:tabs-servers", signedIn),
   ];
   // The server the window's own page is on is kept in the pages' storage, which tells of each change.
@@ -363,7 +366,8 @@ export function windowRow(side: WindowSide, start: TabsStart, reads: RowPages, n
   open();
   return {
     tabs: () => tabs,
-    change: (next) => change(next),
+    // Pressed in the row, or gone to by its keys; one shown as the one before it closed is no press of theirs on it.
+    change: (next) => change(next, false, tabs.shown === HOME || next.tabs.some(({ id }) => id === tabs.shown)),
     inUse,
     openOnWeb: (tab) => void side.openOnWeb(placeOf(tab)).catch(() => undefined),
     follow: (hear) => {

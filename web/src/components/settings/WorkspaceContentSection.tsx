@@ -1,7 +1,8 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AdministratorWorkspaceFiles } from "@/components/admin/AdministratorWorkspaceFiles";
 import { AdministratorWorkspacePages } from "@/components/admin/AdministratorWorkspacePages";
+import { useSettingsStepTab } from "./settingsSteps";
 import { NativeTab, useNativeTabs } from "@/lib/nativeTabs";
 import type { Session, Workspace } from "@/types";
 import { SettingsSectionTitle } from "./SettingsSectionTitle";
@@ -21,7 +22,7 @@ type ContentTab = typeof TABS[number];
  */
 export function WorkspaceContentSection({ session, workspace }: { session: Session; workspace: Workspace }) {
   const { t } = useTranslation(["workspaceSettingsDialog", "serverConsole"]);
-  const [tab, setTab] = useState<ContentTab>("pages");
+  const [tab, setTab] = useSettingsStepTab<ContentTab>("content", "pages");
   const tabListRef = useRef<HTMLDivElement>(null);
   const tabList = useNativeTabs<ContentTab>({
     tabs: TABS.map((key) => ({ key, text: t(`serverConsole:workspaceContent.tabs.${key}`) })),

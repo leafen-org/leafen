@@ -5,10 +5,14 @@
 // name, once they said so — never whom the window listed, nor what was typed in
 // it.
 //
+// Whom to choose for what is the app's to say (title), and stands under
+// Leafen's own heading as what the app wrote, by its name.
+//
 // The whole of it goes by the keyboard: the typing stays in the field while the
 // arrows move through the list and Enter chooses, as in any field that
 // completes what is typed.
 import type { Session } from "@leafen/shared-web/authWire.generated";
+import { seen } from "@leafen/shared-web/askedWords";
 import { fieldEnter, imeComposing } from "@leafen/shared-web/fieldKeyBoundary";
 import { initials } from "@leafen/shared-web/initials";
 import { serverPath } from "@leafen/shared-web/serverOrigin";
@@ -28,6 +32,16 @@ const pickedMost = 200;
 /** How long a pause in the typing is before the server is asked, in milliseconds. */
 const typedFor = 120;
 
+/** The most letters of what an app says they are chosen for. */
+const titleMost = 80;
+
+/** What an app says people are chosen for, on one line: "" for nothing, undefined for what is no such line. */
+export function titleAsked(title: unknown): string | undefined {
+  if (title === undefined || title === null) return "";
+  const line = typeof title === "string" ? seen(title) : undefined;
+  return line === undefined || [...line].length > titleMost ? undefined : line;
+}
+
 /** How many people an app's ask lets be chosen: one, unless it says more. */
 export const mostAsked = (most: unknown): number => (typeof most === "number" && Number.isFinite(most) ? Math.min(pickedMost, Math.max(1, Math.floor(most))) : 1);
 
@@ -36,12 +50,12 @@ export const mostAsked = (most: unknown): number => (typeof most === "number" &&
  * they closed the window or another stands; not_pressed where the app asked
  * without a press of theirs a moment ago.
  */
-export async function pickPeople(app: { slug: string; name: string }, most: number, session: Session, language: string): Promise<Picked[] | null | "not_pressed"> {
+export async function pickPeople(app: { slug: string; name: string }, most: number, title: string, session: Session, language: string): Promise<Picked[] | null | "not_pressed"> {
   if (!(await pressedInApp())) return "not_pressed";
   if (await windowBusy()) return null;
   const text = wordsIn(language, "pick");
   const many = most > 1;
-  const title = withNames(many ? text.title : text.titleOne, { app: app.name });
+  const heading = withNames(many ? text.title : text.titleOne, { app: app.name });
   const chosen = new Map<string, Picked>();
   let came: Picked[] | null = null;
 
@@ -55,8 +69,15 @@ export async function pickPeople(app: { slug: string; name: string }, most: numb
   const list = element("ul", undefined, "pick-list");
   list.id = "pick-list";
   list.setAttribute("role", "listbox");
-  list.setAttribute("aria-label", title);
+  list.setAttribute("aria-label", heading);
   list.setAttribute("aria-multiselectable", String(many));
+  // The app's words alone in an element of their own, apart from whose they are said to be.
+  const asks = title ? element("p", undefined, "pick-asks") : undefined;
+  if (asks) {
+    asks.id = "pick-asks";
+    asks.append(element("span", withNames(text.asks, { app: app.name }), "muted"), ownWords(element("span", title)));
+    find.setAttribute("aria-describedby", asks.id);
+  }
   const said = element("p", text.reading, "muted");
   said.setAttribute("role", "status");
   const chips = element("div", undefined, "pick-chosen");
@@ -195,7 +216,7 @@ export async function pickPeople(app: { slug: string; name: string }, most: numb
       toggle([...chosen.values()].at(-1) as Picked);
     }
   });
-  await openWindow({ asked: true, language, label: title, name: { pick: "people" }, first: () => find, draw: (over) => {
+  await openWindow({ asked: true, language, label: heading, name: { pick: "people" }, first: () => find, draw: (over) => {
     close = () => over.close(true);
     choose.addEventListener("click", () => {
       came = [...chosen.values()];
@@ -205,7 +226,7 @@ export async function pickPeople(app: { slug: string; name: string }, most: numb
     const acts = element("div", undefined, "acts");
     acts.append(...(many ? [choose] : []), cancel);
     over.card.classList.add("pick-window");
-    over.card.append(element("h2", title), ...(many ? [element("p", withNames(text.upTo, { count: String(most) }), "muted pick-most")] : []), chips, find, list, said, acts);
+    over.card.append(element("h2", heading), ...(asks ? [asks] : []), ...(many ? [element("p", withNames(text.upTo, { count: String(most) }), "muted pick-most")] : []), chips, find, list, said, acts);
     count();
     read();
   } });

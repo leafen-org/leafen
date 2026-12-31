@@ -293,6 +293,11 @@ func deliverDeadlineNotice(ctx context.Context, app core.App, notice storedDeadl
 		} else if trashed {
 			return settle("done", notice.NextAt, notice.Rounds, 0)
 		}
+		if waits, err := workspaceHoldsBundle(txApp, page.GetString("workspace")); err != nil {
+			return err
+		} else if waits {
+			return settle("done", notice.NextAt, notice.Rounds, 0)
+		}
 		recipients, err := deadlineRecipients(txApp, notice)
 		if err != nil {
 			return err
@@ -332,7 +337,7 @@ func deliverDeadlineNotice(ctx context.Context, app core.App, notice storedDeadl
 				Kind: "system", PageID: notice.PageID, BlockID: notice.RowID, Title: title,
 				Target:     databaseRowPageTarget(notice.RowID),
 				OccurredAt: now.UnixMilli(), Personal: true,
-			}.saying(language, saidWords{}, deadlinePreview(deadlineKeyText(notice.DeadlineKey), deadline, location, now), ""))
+			}.saying(language, saidWords{}, deadlinePreview(deadlineKeyText(notice.DeadlineKey), deadline, location, now), moveSource{}))
 		}
 		if len(projections) == 0 {
 			return settle("done", notice.NextAt, notice.Rounds, 0)

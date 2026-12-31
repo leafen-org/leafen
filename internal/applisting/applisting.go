@@ -10,6 +10,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"image"
 	_ "image/jpeg"
@@ -25,6 +26,8 @@ import (
 	"strings"
 
 	_ "golang.org/x/image/webp"
+
+	"leafen.org/leafen/internal/appbuild"
 )
 
 // The devices an app may be made for.
@@ -76,12 +79,12 @@ func Read(folder string) (map[string][]Shot, error) {
 		if match == nil {
 			return nil, fmt.Errorf("%s: name screenshots mobile-1.png, desktop-1.png … (PNG, JPEG or WebP)", entry.Name())
 		}
-		data, err := os.ReadFile(filepath.Join(folder, entry.Name()))
+		data, err := appbuild.ReadAtMost(filepath.Join(folder, entry.Name()), MaxShotBytes)
+		if errors.Is(err, appbuild.ErrOver) {
+			return nil, fmt.Errorf("%s is over %d MiB", entry.Name(), MaxShotBytes>>20)
+		}
 		if err != nil {
 			return nil, err
-		}
-		if len(data) > MaxShotBytes {
-			return nil, fmt.Errorf("%s is over %d MiB", entry.Name(), MaxShotBytes>>20)
 		}
 		if kind := http.DetectContentType(data); kind != "image/png" && kind != "image/jpeg" && kind != "image/webp" {
 			return nil, fmt.Errorf("%s isn't a PNG, JPEG or WebP picture", entry.Name())

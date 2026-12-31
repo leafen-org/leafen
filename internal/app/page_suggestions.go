@@ -75,10 +75,17 @@ type suggestionThreadFacts struct {
 	// the new block before the block ends; rejecting it keeps the block
 	// (page_suggestion_split_join.go).
 	AtStart bool `json:"atStart,omitzero"`
-	// Removed are the blocks a removal suggests away, whose words Lines
-	// lists by block (page_suggestion_removals.go).
+	// Removed are the blocks a removal suggests away, and Struck the lines it
+	// takes words from alone, which stay (page_suggestion_removals.go). Lines
+	// lists the words of them all by block, in the page's order, and Types,
+	// beside them, the kind of each that has no words of its own.
 	Removed []string `json:"removed,omitempty"`
+	Struck  []string `json:"struck,omitempty"`
+	Types   []string `json:"types,omitempty"`
 	State   string   `json:"state,omitempty"`
+	// Mentions are the page and database mentions among its words
+	// (page_suggestion_words_kept.go), none for a thread kept before they were.
+	Mentions []suggestionMention `json:"mentions,omitzero"`
 	// Settled are its blocks' words as it settled (suggestionSettledWordsOf).
 	Settled []suggestionSettledBlock `json:"settled,omitempty"`
 }
@@ -97,13 +104,6 @@ func pageSuggestionThread(row storedComment) (suggestionThreadBody, bool) {
 		return body, true
 	}
 	return suggestionThreadBody{}, false
-}
-
-func suggestionSummary(text string) string {
-	if runes := []rune(text); len(runes) > suggestionSummaryRunes {
-		return string(runes[:suggestionSummaryRunes])
-	}
-	return text
 }
 
 func registerPageSuggestionRoutes(event *core.ServeEvent, ygo *pocketBaseYgoPersistence) {
@@ -188,6 +188,10 @@ func (p *pocketBaseYgoPersistence) createSuggestionRoute(event *core.RequestEven
 	if err := event.BindBody(&input); err != nil {
 		return commentAPIError(event, commentBodyRefused("suggestion request", err), persistentWriteComment)
 	}
+	// What is suggested is read at once by whoever may comment, a guest too.
+	if err := refuseSuggestingToReaders(event.App, user.Id, surface); err != nil {
+		return suggestionSurfaceAPIError(event, surface, err)
+	}
 	response, err := p.createSuggestion(user.Id, surface, input)
 	if err != nil {
 		return suggestionSurfaceAPIError(event, surface, err)
@@ -196,7 +200,7 @@ func (p *pocketBaseYgoPersistence) createSuggestionRoute(event *core.RequestEven
 	if !response.Duplicate && response.Comment.ID == strings.TrimSpace(input.ID) {
 		status = http.StatusCreated
 	}
-	return event.JSON(status, response)
+	return event.JSON(status, newCommentAsRead(event.App, user.Id, response))
 }
 
 func (p *pocketBaseYgoPersistence) resolveSuggestionRoute(event *core.RequestEvent, surface suggestionSurface) error {
@@ -215,7 +219,7 @@ func (p *pocketBaseYgoPersistence) resolveSuggestionRoute(event *core.RequestEve
 	if err != nil {
 		return suggestionSurfaceAPIError(event, surface, err)
 	}
-	return event.JSON(http.StatusOK, response)
+	return event.JSON(http.StatusOK, newCommentAsRead(event.App, user.Id, response))
 }
 
 func (p *pocketBaseYgoPersistence) createSuggestion(
@@ -290,9 +294,11 @@ func (p *pocketBaseYgoPersistence) createSuggestion(
 			return err
 		}
 		root := ygoBlockTextRootPrefix + input.BlockID
-		if current := document.GetText(root).ToString(); current != input.ExpectedText {
+		read := suggestionTextRead(document.GetText(root), input.ExpectedText, readerCloser(txApp, actorID))
+		if current := read.text(); current != input.ExpectedText {
 			return &suggestionTextChanged{current: current}
 		}
+		start, end := read.at[start], read.at[end]
 		runs := suggestionTextRuns(document.GetText(root))
 		threads, err := suggestionThreadsNear(txApp, authorization.Target, runs, start, end, blockSuggestion)
 		if err != nil {
@@ -307,7 +313,7 @@ func (p *pocketBaseYgoPersistence) createSuggestion(
 			body, isSuggestion := pageSuggestionThread(threads[id])
 			kindOf := body.Suggestion.Kind == kind || kind == textSuggestionInsert && body.Suggestion.Kind == textSuggestionReplace
 			return isSuggestion && kindOf && body.Suggestion.State == "" && !threads[id].Resolved &&
-				len(body.Suggestion.Removed) == 0 &&
+				!body.Suggestion.removal() &&
 				threads[id].AuthorID == actorID && (threads[id].BlockID == input.BlockID || id == blockSuggestion ||
 				kind == textSuggestionInsert && suggestionRunsHold(runs, id))
 		}
@@ -378,7 +384,7 @@ func (p *pocketBaseYgoPersistence) resolveSuggestion(
 	// A removal takes its blocks away as it is accepted (page_suggestion_removals.go).
 	if removed, err := p.suggestionRemovedBlocks(actorID, surface, commentID); err != nil {
 		return commentMutationResponse{}, err
-	} else if len(removed) > 0 {
+	} else if removed.removal() {
 		return p.resolveRemovalSuggestion(actorID, surface, commentID, removed, input, hash, accept)
 	}
 	// A suggested break or new blocks settle with the body's other content
@@ -448,6 +454,7 @@ func checkSuggestionSettle(
 	if row.Revision != expectedRevision {
 		return storedComment{}, suggestionThreadBody{}, errCommentRevisionConflict
 	}
+	body.Suggestion.keepMentions(app, row)
 	body.Suggestion.Settled = suggestionSettledWordsOf(app, row)
 	return row, body, nil
 }

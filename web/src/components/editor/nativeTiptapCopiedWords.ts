@@ -6,6 +6,7 @@ import { LEAFEN_BLOCKS_MIME, LEAFEN_WORDS_MIME, writeTextWithMime } from "@/lib/
 import { copiedBlockContent, copiedWords } from "@/lib/clipboardServer";
 import { EDITOR_CLIPBOARD_BOUNDS } from "./editorClipboardPolicy";
 import type { TextSpan } from "@/lib/types";
+import { closedLinesChosen } from "./closedToggleLines";
 import { copiedLinkWords } from "./addressWords";
 import { fragmentToNativeRichText, nativeRichTextToFragment } from "./nativeTiptapInline";
 import { nativeAtomShownText, nodeLink, shownWordsSerializer } from "./nativeTiptapSchema";
@@ -50,10 +51,21 @@ function overLines(fragment: Fragment) {
 /** A line words copied over lines run over: its block, and the words of it chosen when not all (null). */
 export type CopiedLine = { id: string; words: TextSpan[] | null };
 
+/** The words chosen, with the lines of a closed toggle chosen whole at their end: a cut takes those too. */
+function chosenRange(state: EditorState, titled = false) {
+  const { from, to } = state.selection;
+  return { from, to: closedLinesChosen(state, titled)?.to ?? to };
+}
+
+function chosenSlice(state: EditorState) {
+  const { from, to } = chosenRange(state);
+  return to === state.selection.to ? state.selection.content() : state.doc.slice(from, to, true);
+}
+
 // The lines a choice of words runs over, each by its block: one whose words
 // it runs through, a block holding where it starts left out; a table whole.
-function chosenLines(state: EditorState) {
-  const { from, to } = state.selection;
+function chosenLines(state: EditorState, titled: boolean) {
+  const { from, to } = chosenRange(state, titled);
   const lines: (CopiedLine & { table?: true })[] = [];
   state.doc.nodesBetween(from, to, (node, pos) => {
     if (node.type.name !== "nativeBlock") return !node.isTextblock;
@@ -95,8 +107,8 @@ export const NativeTiptapCopiedWords = Extension.create<{ linesCopy(lines: reado
     // Other apps take words over lines as a copy of the lines they run over
     // gives them (copiedLines); within a line or a table, its mentions as
     // their chips show them (nativeAtomShownText).
-    const over = (state: EditorState, cut = false) => {
-      const many = overLines(state.selection.content().content), lines = chosenLines(state);
+    const over = (state: EditorState, cut = false, titled = false) => {
+      const many = overLines(chosenSlice(state).content), lines = chosenLines(state, titled);
       if (!lines.length || lines.length === 1 && (!many || lines[0].table)) return null;
       const copied = this.options.linesCopy(lines, cut);
       // One line's words with what is no line of text stay the editor's own, but for a sub-page or a database.
@@ -122,15 +134,15 @@ export const NativeTiptapCopiedWords = Extension.create<{ linesCopy(lines: reado
     const copy = (view: EditorView, event: Event) => {
       // Cut only where the words go: a reader's ⌘X copies.
       const cut = event.type === "cut" && view.editable;
-      const data = (event as ClipboardEvent).clipboardData, lines = data ? over(view.state, cut) : null;
-      const titled = data ? titleBodyCopy(this.editor) : null;
+      const data = (event as ClipboardEvent).clipboardData, titled = data ? titleBodyCopy(this.editor) : null;
+      const lines = data ? over(view.state, cut, titled !== null) : null;
       if (data && (lines || titled)) {
         const markdown = lines?.markdown ?? text(view.state), html = lines?.html ?? `<p>${escapeHtml(markdown)}</p>`;
         const words = titled ? `# ${titled.words}\n\n${markdown}` : markdown;
         const blocks = lines?.blocks?.(words, titled?.words);
         let own = blocks ?? "";
         copying = blocks === undefined;
-        try { if (copying) own = view.serializeForClipboard(titled?.slice ?? view.state.selection.content()).dom.innerHTML; } finally { copying = false; }
+        try { if (copying) own = view.serializeForClipboard(titled?.slice ?? chosenSlice(view.state)).dom.innerHTML; } finally { copying = false; }
         if (writeTextWithMime(data, words, blocks === undefined ? LEAFEN_WORDS_MIME : LEAFEN_BLOCKS_MIME, own,
           titled ? titleHeadingHtml(html, titled.words) : html, EDITOR_CLIPBOARD_BOUNDS)) {
           event.preventDefault();

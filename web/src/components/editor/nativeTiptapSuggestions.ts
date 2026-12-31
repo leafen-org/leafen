@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { Extension } from "@tiptap/core";
 import type { Editor } from "@tiptap/core";
 import { Plugin, EditorState, TextSelection, type Transaction } from "@tiptap/pm/state";
@@ -16,14 +17,17 @@ import { createNativeSuggestedDraft } from "./nativeTiptapSuggestedDraft";
 import { drawSuggestedBreak } from "./nativeTiptapSuggestedBreak";
 import { BLOCK_TEXT_ROOT_PREFIX } from "@/lib/blockTextEditing";
 import { SuggestingInputQueue } from "./suggestingInputQueue";
-import { SuggestingHistory } from "./suggestingHistory";
+import { SuggestingHistory, type SuggestingOp } from "./suggestingHistory";
 import { onlyStruckRemoved, struckCrossing } from "./suggestedStruckText";
 import { SUGGESTING_BLOCK_TYPES, suggestedBreakTaken, suggestedNextBlock, suggestedSplitBlock, suggestingTextRuns } from "./suggestingInputModel";
 import type { SuggestingMode } from "./suggestingMode";
 import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
 import { compositionEnds, fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { takeDomSelection } from "@/lib/tiptapDomSelection";
+import { suggestedIn, suggestionLeftWords } from "./suggestedRemoval";
+import { chosenOverLines, chosenWordsOver, suggestedRemovalOver, takesWordsOut } from "./suggestedRemovalOverLines";
 import { CELL_PASTE, createSuggestingCells, suggestingCellAt } from "./suggestingCells";
+import { blocksAround, insideNotDrawn } from "./closedToggleLines";
 
 // The list blocks whose empty item Enter ends (unlist).
 const LIST_KINDS: ReadonlySet<string> = new Set(["bulleted_list_item", "numbered_list_item", "to_do"]);
@@ -38,7 +42,7 @@ export function createNativeTiptapSuggestions(options: {
   const queues = new Map<string, SuggestingInputQueue>();
   // What was suggested here, as ⌘Z and ⌘⇧Z take it back and make it again.
   const history = new SuggestingHistory((blockId, ops) => !active() ? Promise.resolve(null)
-    : cells.owns(blockId) ? cells.replay(ops) : queue(blockId).replay(ops));
+    : cells.owns(blockId) ? cells.replay(ops) : ops.some(op => op.in) ? replayOverLines(blockId, ops) : queue(blockId).replay(ops));
   // A simple table's cells, whose words are their row's (suggestingCells.ts); the key that took letters out of one.
   let cellKey: "backspace" | "delete" | null = null;
   const cells = createSuggestingCells({
@@ -107,7 +111,7 @@ export function createNativeTiptapSuggestions(options: {
     if (value) return value;
     const document = options.adapter().collaborationDocument!;
     value = new SuggestingInputQueue({ document, blockId, after: drawn.get(blockId),
-      record: (ops, kind, askedAt) => history.record(blockId, ops, kind, askedAt), barrier: () => history.barrier(),
+      record: (ops, kind, askedAt, over) => history.record(blockId, ops, kind, askedAt, over), barrier: () => history.barrier(),
       takeBack: id => options.mode()?.takeBack?.(id) ?? Promise.resolve(false),
       graphChanged: () => { void options.adapter().graphSync?.reread(); },
       suggest: async edit => {
@@ -283,9 +287,70 @@ export function createNativeTiptapSuggestions(options: {
    */
   function remove(blockIds: readonly string[]) {
     if (!active() || blockIds.length === 0) return false;
-    queueMicrotask(() => { if (active()) queue(blockIds[0]).remove(blockIds.slice(1)); });
+    queueMicrotask(() => { if (active()) queue(blockIds[0]).remove({ blockIds: blockIds.slice(1) }); });
     moved = false;
     return true;
+  }
+  /**
+   * Words chosen from one line on into another and deleted are one
+   * suggestion too, with the tables, dividers and pictures between them
+   * (suggestedRemovalOver; before, the keys did nothing and said nothing).
+   * The page shows them struck once its text does. The caret goes where the
+   * key leaves it: before the words, or after them for Delete. Typed, pasted
+   * or composed over (`typed`), what is typed next goes in at the first
+   * word, in a line that stays.
+   */
+  function removeOver(view: EditorView, how: "back" | "forward" | "typed") {
+    const { state } = view, { from, to } = state.selection, graph = new Map(options.adapter().graph.blocks.map(block => [block.id, block]));
+    const chosen = suggestedRemovalOver(state, { typed: how === "typed", suggestedIn: id => drawn.has(id) || suggestedIn(graph.get(id)) });
+    const parts = chosen.parts.map(({ block, start, end }) => ({ blockId: block.nativeId, queue: queue(block.nativeId), selection: draft(block.nativeId).select(start, end) }));
+    const [first, ...rest] = chosen.order;
+    if (first) {
+      // What was asked for before in the other lines is suggested first: this names their words as they are then.
+      const after = Promise.all(rest.map(id => Promise.all([drawn.get(id), queues.get(id)?.reached()])));
+      queue(first).remove({ blockIds: rest, parts, after });
+    }
+    const left = suggestionLeftWords(chosen.left);
+    if (left) options.mode()?.say?.(left);
+    if (!first && how !== "typed") return chosen;
+    view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, how === "forward" ? to : from)).scrollIntoView());
+    moved = false;
+    return chosen;
+  }
+  /** Enter over lines suggests them away and goes on in the line after: the one they end in where words of it stay, a new one where none do. */
+  function breakOver(view: EditorView) {
+    const { from, to } = view.state.selection, { whole } = removeOver(view, "typed");
+    const at = (pos: number) => { view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos)).scrollIntoView()); return target(view.state); };
+    const last = at(to), first = last && !whole.includes(last.block.nativeId) ? null : at(from);
+    const here = first && at(first.contentFrom + first.node.content.size), kind = here?.block.container.attrs.kind;
+    const next = here && suggestedNextBlock(kind, here.block.container.attrs.props.collapsed === true);
+    if (next) suggestBreak(view, here, next, suggestedSplitBlock(kind));
+    moved = false;
+  }
+  /** What is typed over lines goes in where they began, the lines suggested away. */
+  function typeOver(view: EditorView, text: string) {
+    if (!chosenOverLines(view.state)) return false;
+    removeOver(view, "typed");
+    view.dispatch(view.state.tr.insertText(text));
+    return true;
+  }
+  /**
+   * Takes an edit over lines back: a removal's suggestion rejected, and the
+   * person's own words it took out put back in their lines; formatting taken
+   * off each line, or put on again.
+   */
+  async function replayOverLines(blockId: string, ops: readonly SuggestingOp[]) {
+    const made: SuggestingOp[] = [];
+    for (let at = 0; at < ops.length;) {
+      const line = (op: SuggestingOp) => op.in ?? blockId, id = line(ops[at]);
+      let end = at + 1;
+      while (end < ops.length && line(ops[end]) === id) end++;
+      const again = await queue(id).replay(ops.slice(at, end));
+      if (!again) return null;
+      made.push(...again.map(op => ({ ...op, in: id })));
+      at = end;
+    }
+    return ops.some(op => op.type === "thread") ? [] : made; // a rejected suggestion is not made again (suggestingReplay.ts)
   }
   function propose(before: EditorState, after: EditorState) {
     if (suggestingCellAt(before)) { cells.propose(before, after, null); return; }
@@ -313,12 +378,24 @@ export function createNativeTiptapSuggestions(options: {
     if (here?.block.nativeId === blockId && waiting?.busy) { waiting.place(draft(blockId).select(here.start, here.start)); moved = false; }
   }
 
-  function format(marks: Record<string, boolean | string>) {
+  /** Formatting for words chosen over lines is suggested line by line, its key (`turns`) taking it off again where all of them have it. */
+  function formatOver(marks: Record<string, boolean | string>, turns: boolean) {
+    const { parts, inside } = chosenWordsOver(editor.state), over = newId();
+    const lines = parts.map(({ block, start, end }) => ({ start, end, queue: queue(block.nativeId), blockId: block.nativeId }));
+    const off = turns && lines.every(line => line.queue.formatted(line.start, line.end, marks));
+    for (const line of lines) {
+      if (off || !line.queue.formatted(line.start, line.end, marks)) line.queue.formatWith(draft(line.blockId).select(line.start, line.end), marks, off, over);
+    }
+    if (inside) options.mode()?.say?.(i18next.t("commentsPanel:suggestion.leftUnformatted"));
+    moved = false; return true;
+  }
+  function format(marks: Record<string, boolean | string>, turns = false) {
     if (!active()) return false;
+    if (chosenOverLines(editor.state)) return formatOver(marks, turns);
     const selected = target(editor.state);
     if (!selected || selected.start === selected.end) return false;
     const intent = queue(selected.block.nativeId);
-    intent.formatWith(draft(selected.block.nativeId).select(selected.start, selected.end), marks); moved = false; return true;
+    intent.formatWith(draft(selected.block.nativeId).select(selected.start, selected.end), marks, turns); moved = false; return true;
   }
   /**
    * Suggests a mention "@" picked in place of the text it was picked with
@@ -351,6 +428,11 @@ export function createNativeTiptapSuggestions(options: {
       return [new Plugin({
         filterTransaction: (tr, state) => {
           if (!active() || !tr.docChanged || tr.getMeta(nativeProjectionMeta)) return true;
+          // Words over lines cut, or taken out by a key of its own (a Mac's ⌃H): they are suggested away.
+          if (chosenOverLines(state) && takesWordsOut(tr)) {
+            if (!handled.has(tr)) { handled.add(tr); queueMicrotask(() => { if (active()) removeOver(editor.view, "back"); }); }
+            return false;
+          }
           const after = afterState(state, tr), first = target(state), last = target(after);
           const firstCell = suggestingCellAt(state), lastCell = suggestingCellAt(after);
           // An edit in a cell stays in it, as typing there does.
@@ -399,9 +481,17 @@ export function createNativeTiptapSuggestions(options: {
               if (chordLetter(event) === "y" || event.shiftKey) history.redo(); else history.undo();
               moved = false; return true;
             }
+            if ((event.key === "Backspace" || event.key === "Delete") && chosenOverLines(view.state)) {
+              removeOver(view, event.key === "Delete" ? "forward" : "back"); return true;
+            }
             // In a cell, Tab and Enter move between cells, and the key that takes letters out is told.
             if (suggestingCellAt(view.state)) { cellKey = event.key === "Backspace" ? "backspace" : event.key === "Delete" ? "delete" : null; return false; }
             if (event.key === "Tab") return true;
+            if (chosenOverLines(view.state)) {
+              const mark = shortcutTextMark(event);
+              if (mark) return format({ [mark]: true }, true);
+              if (fieldEnter(event) && !event.shiftKey) { breakOver(view); return true; }
+            }
             const selected = target(view.state);
             if (!selected) return false;
             const crossed = struckCrossing(view.state, event);
@@ -415,15 +505,17 @@ export function createNativeTiptapSuggestions(options: {
             }
             if (fieldEnter(event) && !event.shiftKey) {
               const kind = selected.block.container.attrs.kind;
-              const next = suggestedNextBlock(kind, selected.block.container.attrs.props.collapsed === true);
+              const next = suggestedNextBlock(kind, insideNotDrawn(selected.block.container, blocksAround(view.state.doc.resolve(selected.block.contentFrom))));
               if (unlists(selected)) unlist(view, selected, here => { if (next) suggestBreak(view, here, next, suggestedSplitBlock(kind)); });
               else if (next) suggestBreak(view, selected, next, suggestedSplitBlock(kind));
               moved = false; return true;
             }
             return false;
           },
+          handleTextInput: (view, _from, _to, text) => active() && !imeComposing(view) && typeOver(view, text),
           handlePaste: (view, event) => {
             if (!active()) return false;
+            if (chosenOverLines(view.state) && event.clipboardData?.getData("text/plain")) removeOver(view, "typed");
             // The whole text: a suggestion longer than the server keeps is refused when sent, never cut.
             const selected = target(view.state), text = (event.clipboardData?.getData("text/plain") ?? "").replace(/\r\n?/gu, "\n");
             // A cell takes pasted words on its one line.
@@ -446,8 +538,20 @@ export function createNativeTiptapSuggestions(options: {
           },
           handleDrop: () => active(),
           handleDOMEvents: {
+            // Words put in with no key of their own (an emoji picked, dictation): the browser would take the lines out itself.
+            beforeinput: (view, event) => {
+              if (!active() || imeComposing(event) || event.inputType !== "insertText" || !event.data) return false;
+              takeDomSelection(view);
+              if (!typeOver(view, event.data)) return false;
+              event.preventDefault(); return true;
+            },
             pointerdown: () => { moved = true; return false; },
-            compositionstart: () => { compositionEnd.settle(); if (active()) composition = editor.state; return false; },
+            compositionstart: view => {
+              compositionEnd.settle();
+              if (!active()) return false;
+              if (chosenOverLines(view.state)) removeOver(view, "typed");
+              composition = editor.state; return false;
+            },
             blur: () => { compositionEnd.settle(); return false; },
             compositionend: () => {
               if (composition) { ended = composition; compositionEnd.ended(); }
@@ -459,6 +563,11 @@ export function createNativeTiptapSuggestions(options: {
     },
   });
   return { extension, active, format, mention, slash, remove, lineBelow,
+    /** ⌘Z or ⌘⇧Z with no caret in the words, as after chosen blocks were suggested away: takes the step where it was done after `since`. */
+    step(forward: boolean, since = -Infinity) {
+      if (!active() || (history.lastAt(forward) ?? -Infinity) <= since) return false;
+      return forward ? history.redo() : history.undo();
+    },
     deferProjection: () =>
       active() && (!!composition || compositionPending || proposals > 0 || drawn.size > 0 || cells.busy() ||
         [...queues.values()].some(queue => queue.busy)),

@@ -109,6 +109,10 @@ type writeConnectionGate struct {
 	closing   chan struct{}          // closed once waits end by closingBy
 	closingBy time.Time
 	closed    bool
+	// unproved says its defense is asked for before it is lent again (sqlite_defense.go).
+	unproved bool
+	// written is how many holders changed something (dataWritten).
+	written uint64
 }
 
 type writeConnectionWaiter struct {
@@ -261,6 +265,15 @@ func (gate *writeConnectionGate) Driver() driver.Driver { return gate.opener.Dri
 // lock what is left until end.
 func (gate *writeConnectionGate) lend(end time.Time) (driver.Conn, error) {
 	gate.mu.Lock()
+	unproved := gate.unproved
+	gate.mu.Unlock()
+	if unproved {
+		if err := gate.proveDefense(); err != nil {
+			gate.giveBack(false)
+			return nil, err
+		}
+	}
+	gate.mu.Lock()
 	conn := gate.conn
 	gate.mu.Unlock()
 	if conn != nil && !conn.IsValid() {
@@ -360,6 +373,8 @@ type writeConnectionHolder struct {
 	shortened bool
 	bad       bool
 	done      bool
+	// wrote says it changed a row (dataWritten).
+	wrote bool
 	// stop is what the statements that bring no context of their own run
 	// under (interruptWriteStatementsOn).
 	stop atomic.Pointer[context.Context]
@@ -413,19 +428,19 @@ func (holder *writeConnectionHolder) noted(err error) error {
 
 func (holder *writeConnectionHolder) Prepare(query string) (driver.Stmt, error) {
 	stmt, err := holder.conn.Prepare(query)
-	return holder.prepared(stmt, err)
+	return holder.prepared(query, stmt, err)
 }
 
 func (holder *writeConnectionHolder) PrepareContext(ctx context.Context, query string) (driver.Stmt, error) {
 	stmt, err := holder.conn.PrepareContext(ctx, query)
-	return holder.prepared(stmt, err)
+	return holder.prepared(query, stmt, err)
 }
 
-func (holder *writeConnectionHolder) prepared(stmt driver.Stmt, err error) (driver.Stmt, error) {
+func (holder *writeConnectionHolder) prepared(query string, stmt driver.Stmt, err error) (driver.Stmt, error) {
 	if err != nil {
 		return nil, holder.noted(err)
 	}
-	return &writeConnectionStatement{Stmt: stmt, holder: holder}, nil
+	return &writeConnectionStatement{Stmt: stmt, holder: holder, query: query, writes: statementWrites(query)}, nil
 }
 
 func (holder *writeConnectionHolder) Begin() (driver.Tx, error) {
@@ -440,12 +455,14 @@ func (holder *writeConnectionHolder) BeginTx(ctx context.Context, opts driver.Tx
 func (holder *writeConnectionHolder) ExecContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Result, error) {
 	ctx = holder.statementContext(ctx)
 	result, err := onceFree(holder, ctx, func() (driver.Result, error) { return holder.conn.ExecContext(ctx, query, args) })
+	holder.ran(statementWrites(query), result, err)
 	return result, holder.noted(err)
 }
 
 func (holder *writeConnectionHolder) QueryContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Rows, error) {
 	ctx = holder.statementContext(ctx)
 	rows, err := onceFree(holder, ctx, func() (driver.Rows, error) { return holder.conn.QueryContext(ctx, query, args) })
+	holder.asked(query, statementWrites(query), err)
 	return rows, holder.noted(err)
 }
 
@@ -474,6 +491,9 @@ func (holder *writeConnectionHolder) Close() error {
 	holder.gate.mu.Lock()
 	if holder.gate.holder == holder {
 		holder.gate.holder = nil
+	}
+	if holder.wrote {
+		holder.gate.written++
 	}
 	holder.gate.mu.Unlock()
 	if holder.shortened && !holder.bad && holder.conn.setBusyTimeout(sqliteBusyTimeout) != nil {

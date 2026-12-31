@@ -7,8 +7,10 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
+	"syscall"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -78,7 +80,7 @@ func listScheduledBackupSnapshots(event *core.RequestEvent) error {
 		}
 		defer closeScheduledBackupStore(store)
 		store = heard.over(store)
-		snapshots, err := listBackupSnapshotsIn(store, secret)
+		snapshots, err := listOwnBackupSnapshotsIn(store, secret, schedule.LastSnapshot)
 		if err != nil {
 			return nil, err
 		}
@@ -95,7 +97,13 @@ func listScheduledBackupSnapshots(event *core.RequestEvent) error {
 		apiErrorBecause(event, backupFailureReason(err, secrets...), backupFailureCause(err))
 		return apiErrorFrom(event, http.StatusServiceUnavailable, snapshotListErrorCode(err), "Couldn't read the backups: "+backupFailureReason(err, secrets...)+".", err)
 	}
-	list.Snapshots = snapshots
+	own := 0
+	for _, snapshot := range snapshots {
+		if !snapshot.OtherServer {
+			own++
+		}
+	}
+	list.Snapshots, list.Missing = snapshots, scheduledBackupsMissing(schedule, own)
 	return event.JSON(http.StatusOK, list)
 }
 
@@ -106,13 +114,22 @@ type errBackupWritersUnread struct{ error }
 // listBackupSnapshotsIn lists a place's whole snapshots, newest first: when
 // each was made, how much it holds, whether it is sealed and opens with the
 // secret given, and whether its list is damaged, which nothing opens. A
-// place with no backups yet lists none.
+// place with no backups yet lists none, and one that isn't there itself
+// fails with why (backupPlaceGone; 2026-12-30: a folder whose disk was taken
+// out read as one never backed up to).
 func listBackupSnapshotsIn(store scheduledBackupStore, secret scheduledBackupSecret) ([]administratorScheduledBackupSnapshot, error) {
-	snapshots := []administratorScheduledBackupSnapshot{}
+	return listOwnBackupSnapshotsIn(store, secret, "")
+}
+
+// listOwnBackupSnapshotsIn lists the place this server makes its backups in,
+// last the one it made last.
+func listOwnBackupSnapshotsIn(store scheduledBackupStore, secret scheduledBackupSecret, last string) ([]administratorScheduledBackupSnapshot, error) {
+	snapshots, secret := []administratorScheduledBackupSnapshot{}, secret.forOneLook()
 	root := scheduledBackupStoreJoin(scheduledBackupRootName, scheduledBackupSnapshotsName)
 	entries, err := store.List(root)
-	if errors.Is(err, fs.ErrNotExist) {
-		return snapshots, nil
+	// A file standing where the folder was has no folder in it (ENOTDIR).
+	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
+		return snapshots, backupPlaceGone(store)
 	}
 	if err != nil {
 		return nil, err
@@ -144,7 +161,22 @@ func listBackupSnapshotsIn(store scheduledBackupStore, secret scheduledBackupSec
 		}
 		snapshots = append(snapshots, item)
 	}
-	sort.Slice(snapshots, func(left, right int) bool { return snapshots[left].Name > snapshots[right].Name })
+	sort.Slice(snapshots, func(left, right int) bool { return snapshots[left].Name < snapshots[right].Name })
+	names := make([]string, len(snapshots))
+	for index := range snapshots {
+		names[index] = snapshots[index].Name
+	}
+	// One a clock that ran ahead named for a time still to come is older than those made since. The server's
+	// last is the newest there, too soon after a start to tell which clock is wrong; by its name alone where
+	// none is: a server whose data was put back knows one made before.
+	now := time.Now()
+	if len(names) == 0 || names[len(names)-1] <= scheduledBackupNameAhead(now) {
+		last = ""
+	}
+	names = scheduledBackupSnapshotsAsMade(names, last, now)
+	slices.SortFunc(snapshots, func(left, right administratorScheduledBackupSnapshot) int {
+		return slices.Index(names, right.Name) - slices.Index(names, left.Name)
+	})
 	return snapshots, nil
 }
 
@@ -439,11 +471,12 @@ func answerRestoreRequest(event *core.RequestEvent, schedule storedScheduledBack
 // how long it can be undone.
 func projectScheduledBackupWithRestore(app core.App, stored storedScheduledBackup) administratorScheduledBackup {
 	projected := projectScheduledBackup(stored)
+	projected.Protection.CodeMadeAt = backupCodeMadeAt(app, stored)
 	// A folder's count is this server's alone: another server's backups
 	// there aren't among the ones it keeps, and the screen says they are
 	// there, left as they are (scheduled_backup_writer.go).
 	if own, others, read := folderSnapshotsOf(app, stored.Folder); projected.Target == scheduledBackupTargetFolder && read {
-		projected.Snapshots, projected.SnapshotsMissing = own, max(stored.SnapshotCount-own, 0)
+		projected.Snapshots, projected.SnapshotsMissing = own, scheduledBackupsMissing(stored, own)
 		projected.OtherServerSnapshots = others
 	}
 	// What runs now, as far as it has got (backup_progress.go), and a
@@ -460,6 +493,8 @@ func projectScheduledBackupWithRestore(app core.App, stored storedScheduledBacku
 		return projected
 	}
 	projected.RestoreRestart = restoreRestartMode(app)
+	// A restore's window says the data it puts aside stays under them.
+	projected.LegalHold = errors.As(assertNoLegalHoldInFolder(context.Background(), app.DataDir()), new(serverHeldError))
 	// Each service's file, as it opened and was last put back alone (backup_restore_service_screen.go).
 	projected.Services = projectDataServices(app)
 	if pending != nil {
@@ -475,8 +510,10 @@ func projectScheduledBackupWithRestore(app core.App, stored storedScheduledBacku
 		restoredAt := time.UnixMilli(state.RestoredAt).UTC()
 		projected.RestoredAt, projected.RestoredSnapshot, projected.RestoredWithout = restoredAt.Format(time.RFC3339), state.Snapshot, state.Without
 		if state.Before != "" {
-			until, backup := asideUntil(asideOf(restoreWorkDir(app.DataDir()), *state), stored)
-			projected.RestoreUndoUntil, projected.RestoreUndoUntilBackup = until.UTC().Format(time.RFC3339), backup
+			aside := asideOf(restoreWorkDir(app.DataDir()), *state)
+			until, backup := asideUntil(aside, stored)
+			projected.RestoreUndoUntil, projected.RestoreUndoUntilBackup, projected.RestoreUndoHeld = until.UTC().Format(time.RFC3339), backup, aside.Held
+			projected.RestoredOver = readRestoredOver(app, *state)
 		}
 	}
 	projected.RestoreKept, projected.RestoreUndoKeeps = projectRestoreAsides(app, stored), state != nil && state.Before != "" && state.keptLong()
@@ -487,8 +524,9 @@ func projectScheduledBackupWithRestore(app core.App, stored storedScheduledBacku
 // once a scheduled backup has succeeded after it.
 func releaseRestoreKeepAfterBackup(app core.App) error {
 	_, state, err := readRestoreStatus(app.DataDir())
-	if err != nil || state == nil || state.Before == "" || state.keptLong() {
+	work := restoreWorkDir(app.DataDir())
+	if err != nil || state == nil || state.Before == "" || state.keptLong() || asideOf(work, *state).Held {
 		return err
 	}
-	return releaseRestoreKeep(restoreWorkDir(app.DataDir()), *state)
+	return releaseRestoreKeep(work, *state)
 }

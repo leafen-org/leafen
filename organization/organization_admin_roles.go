@@ -97,7 +97,7 @@ func (adminRoleStore) Members(app core.App, organizationID string) (map[string]l
 func (adminRoleStore) Groups(app core.App, organizationID string) ([]leafen.OrganizationAdminGroup, error) {
 	groups := []leafen.OrganizationAdminGroup{}
 	err := app.DB().NewQuery(`
-		SELECT [[named]].[[group_id]], [[group]].[[display_name]] AS [[name]], [[named]].[[role]],
+		SELECT [[named]].[[group_id]], ` + leafen.CompanyGroupCalledInOrgSQL("[[group]]", "{:organizationId}") + ` AS [[name]], [[named]].[[role]],
 			(SELECT COUNT(*) FROM {{leafen_company_group_members}} [[seat]]
 				JOIN {{leafen_organization_memberships}} [[membership]] ON [[membership]].[[user]] = [[seat]].[[user_id]]
 					AND [[membership]].[[organization]] = [[named]].[[organization_id]] AND [[membership]].[[status]] = {:active}

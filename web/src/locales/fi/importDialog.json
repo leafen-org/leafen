@@ -52,7 +52,7 @@
     "items": [
       "Avaa app.notion.com/developers/connections (Notionin kehittäjätyökalujen ”Kehittäjäyhteydet”) ja kirjaudu Notioniin, jos se sitä pyytää. Vain siirrettävän Notion-työtilan omistaja voi luoda yhteyden (Business- ja Enterprise-tilauksissa omistajat voivat sallia sen myös jäsenille), joten jos et ole omistaja, pyydä omistajaa luomaan se.",
       "Jos luettelossa on jo aiemmin Leafenille tekemäsi yhteys, avaa se uuden luomisen sijaan (yhteyden, jota et enää käytä, voi poistaa sen sivun ”Vaaravyöhyke”-osiossa). Muussa tapauksessa napsauta ”Uusi yhteys”, kirjoita kenttään ”Yhteyden nimi” nimi, esimerkiksi Leafen, varmista, että ”Kehitystyötila” on siirrettävä työtila (sitä ei voi vaihtaa myöhemmin), jätä kohdan ”Todennusmenetelmä” valinnaksi ”API-tunnus” ja kohdan ”Tunnuksen vanheneminen” valinnaksi ”Ei vanhene” ja napsauta ”Luo yhteys”. Jos tunnus vanhenee, ”Tuo muutokset uudelleen” ei enää myöhemmin toimi. Yhteyden luominen tarkoittaa Notionin kehittäjäehtojen hyväksymistä.",
-      "Avaa yhteyden sivulla ”Sisällön käyttöoikeus” ja napsauta ”Muokkaa käyttöoikeutta”. Avautuvassa ikkunassa sivut ovat ryhmissä (tiimitilasi, kanssasi jaetut sivut, yksityiset sivusi): avaa jokainen ryhmä, rastita siirrettävät ylätason sivut ja napsauta ”Tallenna”. Niiden alasivut tulevat mukana.",
+      "Avaa yhteyden sivulla ”Sisällön käyttöoikeus” ja napsauta ”Muokkaa käyttöoikeutta”. Avautuvassa ikkunassa sivut ovat ryhmissä (tiimitilasi, kanssasi jaetut sivut, yksityiset sivusi): avaa jokainen ryhmä, rastita siirrettävät ylätason sivut ja napsauta ”Tallenna”. Niiden alasivut tulevat mukana. Sivu, joka on erikseen poistettu tästä yhteydestä, ei tule mukana, ja jos se on tietokannan rivi, Notion ei ilmoita siitä eikä Leafen välttämättä pysty kertomaan, että se puuttuu.",
       "Palaa kohtaan ”Määritykset” ja rastita kohdassa ”Oikeudet” ”Lue sisältöä” ja ”Lue kommentteja” (ilman valintaa ”Lue kommentteja” kommentteja ei tule). Leafen vain lukee, joten ”Päivitä sisältöä”, ”Lisää sisältöä” ja ”Lisää kommentteja” voivat jäädä pois päältä. Valitse kohdassa ”Käyttäjätietojen oikeudet” ”Lue käyttäjätiedot, mukaan lukien sähköpostiosoitteet” (jotta Notionin henkilöt yhdistetään sähköpostiosoitteen perusteella Leafenin jäseniin ja heidät voidaan kutsua). Kopioi sitten tunnus (ntn_…) kohdan ”API-tunnus” vieressä olevalla kopiointipainikkeella. Jos tunnuksen alla lukee ”Vanhenee …”, aseta ensin kohdan ”Uuden tunnuksen vanheneminen” arvoksi ”Ei vanhene” ja luo uusi tunnus sen vieressä olevalla päivityspainikkeella."
     ],
     "token": "Lisää sitten tunnus alla olevaan kenttään ”Notionin API-tunnus”."
@@ -145,12 +145,18 @@
     "filesAllIn": "Aiemmin puuttuneet tiedostot ovat nyt paikoillaan.",
     "someFailed_one": "{{failed}}/{{total}} kohde ei tullut perille.",
     "someFailed_other": "{{failed}}/{{total}} kohdetta ei tullut perille.",
+    "someIn_one": "{{count}} tiedosto tuotiin.",
+    "someIn_other": "{{count}} tiedostoa tuotiin.",
     "unfinished": "Tiedostojen ”{{names}}” tuonti ei valmistunut – {{imported}}/{{total}} tuotu. Valitse samat tiedostot samaan paikkaan uudelleen, niin loput {{remaining}} tuodaan.",
     "unfinishedSending": "Tiedostojen ”{{names}}” tuonti ei valmistunut – lähetys pysähtyi kohtaan {{imported}}/{{total}}, joten mitään ei ole vielä tuotu. Valitse samat tiedostot samaan paikkaan uudelleen, niin loput {{remaining}} lähetetään ja tuodaan.",
     "endedShort": "{{imported}}/{{total}} tuotu. Valitse samat tiedostot samaan paikkaan uudelleen, niin loput {{remaining}} tuodaan.",
     "title_one": "{{count}} tuotava tiedosto",
     "title_other": "{{count}} tuotavaa tiedostoa",
     "lossNote": "Jokaisesta tiedostosta tulee oma sivu (CSV-tiedostosta oma tietokanta), ja ZIP-tiedosto säilyttää kansionsa sivuina. Muotoilu, linkit, taulukot ja kuvat säilyvät; värit, kommentit ja sivun asettelu eivät.",
+    "reading": "Luetaan tiedostoja…",
+    "nothingInZip": "Tässä ZIP-paketissa ei ole tuotavia tiedostoja.",
+    "noPages": "Yhdestäkään näistä tiedostoista ei voi tulla sivua, joten mitään ei tuotu.",
+    "pdfOnItsOwn": "Poimi PDF ZIP-paketista ja tuo se erikseen, niin siitä tulee sivu.",
     "start": "Tuo kaikki",
     "pending": "Odottaa",
     "converting": "Muunnetaan",
@@ -263,6 +269,8 @@
       "page_link_other": "{{count}} sivulinkkiä — {{why}}",
       "database_template_one": "{{count}} tietokantamalli — {{why}}",
       "database_template_other": "{{count}} tietokantamallia — {{why}}",
+      "row_one": "{{count}} rivi – {{why}}",
+      "row_other": "{{count}} riviä – {{why}}",
       "what": {
         "page": "Sivu",
         "page_or_database": "Sivu tai tietokanta",
@@ -271,6 +279,7 @@
         "synced_block": "Synkronoitu lohko",
         "page_link": "Sivulinkki",
         "database_template": "Tietokantamalli",
+        "row": "Rivi",
         "block": "Lohko"
       },
       "why": {
@@ -304,13 +313,14 @@
         "database_unavailable": "tietokanta, jota Notion ei antanut tai jonka tietolähde ei tullut",
         "linked_source_outside": "näyttää tietokannan, jota tämä tuonti ei ottanut mukaan – tuo uudelleen tietokanta mukaan lukien, niin se tulee mukana",
         "linked_source_outside_named": "näyttää tietokannan ”{{source}}”, jota tämä tuonti ei ottanut mukaan – tuo uudelleen tietokanta mukaan lukien, niin se tulee mukana",
-        "linked_source_unavailable": "Notion ei antanut tälle yhteydelle sen näyttämää tietokantaa",
+        "linked_source_unavailable": "Notion ei antanut tälle yhteydelle tämän näkymän alkuperäistä tietokantaa",
         "view_type_unsupported": "näkymän asettelu, jota Leafenissä ei ole",
         "object_name_ambiguous": "usealla rivillä on sama nimi, joten sitä ei linkitetty",
         "view_setting_omitted": "jotkin näkymäasetukset eivät tulleet",
         "view_property_unresolved": "näkymä, joka viittaa ominaisuuteen, jota ei tullut",
         "stale_hidden_view_property_setting_ignored": "poistuneen ominaisuuden piilotusasetus jätettiin pois",
         "view_row_order_unavailable": "Notion ei anna käsin asetettua järjestystä",
+        "view_subitems_not_said": "tietokannassa on relaatio, joka muistuttaa alikohteiden relaatiota, mutta Notion ei kerro, ovatko alikohteet käytössä – jos käytit niitä, ota Alikohteet käyttöön tietokannan kohdassa Lisäasetukset Leafenissä ja valitse relaatio",
         "view_subitems_relation_unknown": "Notion ei kerro, mikä relaatio sijoittaa alakohteet yläkohteidensa alle – ota Leafenissä alakohteet käyttöön tietokannan Lisäasetuksissa ja valitse relaatio",
         "property_values_preserved": "säilytettiin tekstinä sellaisena kuin Notion näytti sen, suunnitelman valinnan mukaan",
         "page_not_given": "jätetty pois, koska Notion ei antanut tälle yhteydelle pääsyä",
@@ -318,7 +328,8 @@
         "moved_not_given": "Notion ei antanut tällä kertaa pääsyä tälle yhteydelle; jätetty sellaiseksi kuin aiemmin siirrettiin",
         "synced_block_not_given": "jätetty pois, koska Notion ei antanut alkuperäistä lohkoa tälle yhteydelle",
         "link_target_not_given": "jätetty pois, koska Notion ei antanut linkin kohdesivua tälle yhteydelle",
-        "template_not_given": "jätetty pois, koska Notion ei antanut tälle yhteydelle pääsyä"
+        "template_not_given": "jätetty pois, koska Notion ei antanut tälle yhteydelle pääsyä",
+        "row_not_given": "muilla riveillä on relaatioita tähän sisältöön, mutta se jätettiin pois, koska Notion ei antanut sitä tälle yhteydelle"
       }
     },
     "notGiven_one": "Notion ei antanut tälle yhteydelle: {{count}} — katso se läpi, ennen kuin luovut Notionista.",
@@ -370,7 +381,18 @@
     "formValues_one": "{{count}} lomakekenttään kirjoitettu arvo jäi tuomatta",
     "formValues_other": "{{count}} lomakekenttään kirjoitettua arvoa jäi tuomatta",
     "pdfParts_one": "{{count}} PDF:n osa ei ollut luettavissa",
-    "pdfParts_other": "{{count}} PDF:n osaa ei ollut luettavissa"
+    "pdfParts_other": "{{count}} PDF:n osaa ei ollut luettavissa",
+    "otherFiles_one": "{{count}} tiedostosta ei tullut sivua",
+    "otherFiles_other": "{{count}} tiedostosta ei tullut sivuja",
+    "automationsToChoose_one": "{{count}} automaatio tuli keskeytettynä: valitse alla mainitut uudelleen ja ota se sitten käyttöön",
+    "automationsToChoose_other": "{{count}} automaatiota tuli keskeytettyinä: valitse alla mainitut uudelleen ja ota ne sitten käyttöön",
+    "buttonsToChoose_one": "{{count}} painikkeessa on toimintoja, jotka on valittava uudelleen",
+    "buttonsToChoose_other": "{{count}} painikkeessa on toimintoja, jotka on valittava uudelleen"
+  },
+  "chooseAgain": {
+    "actions_one": "toiminto {{numbers}}",
+    "actions_other": "toiminnot {{numbers}}",
+    "trigger": "sen käynnistin tai näkymä, jota se koskee"
   },
   "archive": {
     "targetNotFresh": "Leafen-tiedoston voi tuoda vain tyhjään työtilaan. Valitse työtilan valikosta ”Luo työtila” ja sitten ”Tuo toisesta Leafenistä”, niin tuonti tapahtuu siellä.",
@@ -392,6 +414,17 @@
     "copied": "Työtilan sisältö kopioitu turvallisesti",
     "leftOut_one": "Kaikki muu tuotiin paitsi {{count}} kohta, joka on tyhjä tai yksinkertaisempi kuin ennen: {{pages}}",
     "leftOut_other": "Kaikki muu tuotiin paitsi {{count}} kohtaa, jotka ovat tyhjiä tai yksinkertaisempia kuin ennen: {{pages}}",
+    "lost": {
+      "icon": "kuvake",
+      "cover": "kansi",
+      "style": "tyyli",
+      "reactions": "reaktiot",
+      "verification": "vahvistus",
+      "wiki": "wikin asetukset",
+      "times": "päivämäärät",
+      "people": "sivun luoja",
+      "formatting": "tekstin muotoilu"
+    },
     "openFirstPage": "Avaa ensimmäinen sivu",
     "diagnosticId": "Diagnostiikka-ID: {{id}}",
     "errorDetail": "Tekniset tiedot: {{detail}}",
@@ -406,10 +439,14 @@
     "intoWorkspaceBody": "Tässä työtilassa on jo sivuja, joten {{name}} tuodaan siirtona. Valitse sivu, jonka alle se sijoitetaan, ja tarkista siirrettävät kohteet; se tulee mukaan relaatioineen ja tiedostoineen. Jos haluat palauttaa sen kokonaisena omana työtilanaan, luo uusi työtila.",
     "intoWorkspaceBodyChoose": "Tässä työtilassa on jo sivuja, joten Leafen-tiedosto tuodaan siirtona valitsemasi sivun alle relaatioineen ja tiedostoineen. Jos haluat palauttaa sen kokonaisena omana työtilanaan, luo uusi työtila.",
     "intoWorkspace": "Tuo se",
+    "againTitle": "Tuo Leafen-tiedosto uudelleen",
+    "againBody": "Tiedoston {{name}} sisältö on tuotu aiemmin tässä työtilassa kohteeseen <place>{{place}}</place>. Kun tuot sen uudelleen, uudet asiat lisätään sinne ja tiedostossa muuttuneet päivitetään. Se, mitä olet muuttanut vain täällä, säilyy. Siellä, missä myös tiedosto on muuttunut, tiedoston versio tulee tilalle, ja näet, missä niin kävi.",
+    "again": "Tuo se uudelleen",
     "moveTitle": "Tuo Leafen-tiedosto",
     "moveRefused": "Leafen-tiedoston lukeminen epäonnistui. Vie tiedosto Leafenistä uudelleen ja yritä vielä kerran.",
     "moveRefusedWhy": "Leafen-tiedoston lukeminen epäonnistui – {{detail}}. Vie tiedosto Leafenistä uudelleen ja yritä vielä kerran.",
     "notLeafenFile": "Tämä ZIP ei ole Leafen-tiedosto. Jos toinen sovellus vei sen, laita se Tuonnissa yllä olevaan ”{{box}}”-kohtaan.",
+    "fileNewer": "Tämä tiedosto on tehty uudemmalla Leafen-versiolla, joten sitä ei voi vielä lukea täällä. Päivitä Leafen tällä palvelimella, niin tiedoston voi tuoda.",
     "fileDamaged": "Leafen-tiedosto on vahingoittunut tai toinen ohjelma on pakannut sen uudelleen, joten sitä ei voitu lukea. Valitse tiedosto sellaisena kuin Leafen vei sen, tai vie se Leafenistä uudelleen.",
     "fileStopped": "Leafen pysähtyi tuodessaan tätä tiedostoa. Yritä uudelleen.",
     "moveEarlierFailed": "Aiemmin Leafen-tiedostoista tuodun lataaminen epäonnistui",
@@ -420,6 +457,11 @@
     "moveAgain": "Jos haluat tuoda uudelleen, vie samat sivut Leafenistä uudelleen ja valitse kyseinen tiedosto Tuonnin Leafen-kortista."
   },
   "csvWindow": {
+    "notCsv": {
+      "excel": "Tämä on Excel-tiedosto. Tallenna se CSV-muodossa Excelissä ja valitse sitten kyseinen tiedosto.",
+      "spreadsheet": "Tämä on laskentataulukko. Vie se CSV-muodossa ohjelmasta, jolla se tehtiin, ja valitse sitten kyseinen tiedosto.",
+      "other": "Tämä ei ole CSV-tiedosto. Valitse taulukko, joka on tallennettu CSV-muodossa."
+    },
     "location": "Tuontisijainti",
     "searchPages": "Hae sivuja…",
     "searchPagesOrDatabases": "Hae sivuja tai tietokantoja…",
@@ -537,7 +579,16 @@
     "tooMany_other": "Voit valita enintään {{count}} tiedostoa kerrallaan.",
     "tooLarge": "Jokainen tiedosto voi olla enintään {{size}} MiB.",
     "remove": "Poista {{name}}",
-    "continue": "Jatka"
+    "continue": "Jatka",
+    "linkedNotes": {
+      "markdown": "Nämä muistiinpanot linkittyvät toisiinsa. Siirrä ne Markdown-työkaluilla Tuontityökalut-lisäosassa, jotta niiden linkit ja kuvat säilyvät. Jos jatkat tästä, [[linkit]] jäävät tekstiksi.",
+      "logseq": "Nämä muistiinpanot linkittyvät toisiinsa. Siirrä ne Logseq-työkalulla Tuontityökalut-lisäosassa, jotta niiden linkit ja kuvat säilyvät. Jos jatkat tästä, [[linkit]] jäävät tekstiksi."
+    },
+    "linkedNotesMove": {
+      "markdown": "Siirrä Markdown-työkaluilla",
+      "logseq": "Siirrä Logseq-työkalulla"
+    },
+    "linkedNotesInstall": "Asenna Tuontityökalut"
   },
   "history": {
     "planChanged": "Suunnitelma on muuttunut. Uudelleen tuominen siirtää kohteet uuden suunnitelman mukaisesti.",
@@ -711,7 +762,7 @@
     "phaseStill": "muuttumaton jo {{time}} – jatkuu itsestään",
     "phaseReadMadeLater": "{{read}}. Leafen luo kaiken kerralla, kun lukeminen päättyy.",
     "phaseReadChangesLater": "{{read}}. Kaikki viimeksi valmistuneesta siirrosta ({{time}}) on täällä; kun lukeminen päättyy, päivittyy vain se, mikä on muuttunut Notionissa.",
-    "tally": "{{made}} uutta · {{changed}} muutettua · {{kept}} jätetty ennalleen",
+    "tally": "Myös jokainen lohko laskettuna: {{made}} uutta · {{changed}} muutettua · {{kept}} jätetty ennalleen",
     "openReport": "Avaa tuontiraportti",
     "closeAnytime": "Voit sulkea tämän ikkunan. Tuonti jatkuu, ja postilaatikkosi saa ilmoituksen, kun se päättyy tai pysähtyy.",
     "stopped": "Tuonti pysähtyi.",
@@ -742,6 +793,12 @@
     "draftFailed": "Tuonnin valmistelu epäonnistui. Yritä uudelleen.",
     "done": "Tuonti valmis",
     "moved": "Siirretty: sivut {{pages}} · tietokannat {{databases}} · rivit {{rows}}",
+    "overwritten_one": "{{shown}} kohta, jota oli muutettu myös täällä, korvattiin lähteen muutoksella",
+    "overwritten_other": "{{shown}} kohtaa, joita oli muutettu myös täällä, korvattiin lähteen muutoksilla",
+    "overwrittenWas": "Ennen:",
+    "overwrittenWasEmpty": "tyhjä",
+    "overwrittenMore_one": "Tuontiraportissa on vielä {{shown}} muu.",
+    "overwrittenMore_other": "Tuontiraportissa on vielä {{shown}} muuta.",
     "movedPlanned": "Suunnitelmassa oli sivuja {{pages}} · tietokantoja {{databases}} · rivejä {{rows}}.",
     "movedFewer": "Suunnitelmaa pienempi määrä johtuu siitä, ettei Notion antanut ajolle kaikkea: kohteet on poistettu tai siirretty Notionissa skannauksen jälkeen, tai lähdettä ei ole jaettu tälle yhteydelle.",
     "movedMore": "Suunnitelmaa suurempi määrä on sitä, mitä ajo löysi skannauksen lisäksi: se lukee myös rivien sisällön ja löysi sieltä sivuja ja tietokantoja, joita skannaus ei löytänyt, tai ne on luotu Notionissa tai lisätty tähän yhteyteen skannauksen jälkeen.",
@@ -865,14 +922,17 @@
     "stagingName": "Siirretään kohteesta {{name}}",
     "bundleRefused": "Paketin tuonti epäonnistui. Yritä luoda se uudelleen lisäosassa.",
     "bundleRefusedWhy": "Paketin tuonti epäonnistui – {{detail}}. Korjaa se lisäosassa ja luo se uudelleen.",
+    "refusalDetails": "Lisätiedot",
     "bundleUnreadable": "Lisäosan tekemää pakettitiedostoa ei voitu lukea. Yritä luoda se uudelleen lisäosassa.",
     "bundleNotFitting": "Leafen ei voi tuoda joitakin lisäosan tekemän paketin osia. Luo se uudelleen lisäosassa, ja jos siitä ei ole apua, kerro lisäosan tekijälle.",
     "bundleStopped": "Leafen pysähtyi pakettia tuotaessa. Yritä uudelleen.",
     "allRoots": "Valitse kaikki",
     "moreRoots": "Nämä ovat myös tiedoston ylimmällä tasolla, mutta niitä ei viime kerralla tuotu. Valitse haluamasi ja tuo ne nyt.",
     "again": "Tuodaan uudelleen uudesta paketista",
-    "againLead": "Suorittaa edellisen suunnitelman uudelleen: uudet asiat tuodaan, kohteessa {{name}} muuttuneet päivitetään ja tässä työtilassa tekemäsi muutokset säilyvät.",
-    "earlier": "Olet aiemmin siirtänyt tästä työkalusta sisältöä tähän työtilaan. Saman sisällön siirtäminen uudelleen jatkaa kyseistä tuontia; muu sisältö siirretään erikseen.",
+    "renamed_one": "{{count}} muistiinpano on ilmeisesti nimetty uudelleen tai siirretty, joten se on täällä kahdesti: kerran sellaisena kuin se oli ja kerran sellaisena kuin se on nyt. Jos lisäsit jotain aiempaan, vie se myöhempään ja siirrä aiempi roskakoriin.",
+    "renamed_other": "{{count}} muistiinpanoa on ilmeisesti nimetty uudelleen tai siirretty, joten kukin niistä on täällä kahdesti: kerran sellaisena kuin se oli ja kerran sellaisena kuin se on nyt. Jos lisäsit jotain johonkin aiempaan, vie se myöhempään ja siirrä aiempi roskakoriin.",
+    "againLead": "Suorittaa edellisen suunnitelman uudelleen: uudet asiat tuodaan ja kohteessa {{name}} muuttuneet päivitetään. Se, mitä olet muuttanut vain tässä työtilassa, säilyy. Siellä, missä myös {{name}} on muuttunut, sen versio tulee tilalle, ja näet, missä niin kävi.",
+    "earlier": "Olet aiemmin siirtänyt tästä työkalusta sisältöä tähän työtilaan. Saman sisällön siirtäminen uudelleen jatkaa kyseistä tuontia; muu sisältö siirretään erikseen. Kun tuonti jatkuu, täällä tekemäsi muutokset korvataan niissä kohdissa, joissa myös työkalun versio on muuttunut.",
     "earlierFailed": "Tästä työkalusta aiemmin siirrettyjen kohteiden lataaminen epäonnistui",
     "driveVaults": "Obsidian-holvit Drivessasi",
     "driveVaultsFailed": "Ei voitu ladata Drivessasi olevia holveja",
@@ -886,6 +946,7 @@
       "import": "Tarkistetaan ja tuodaan pakettia"
     },
     "stagingLead": "Kun se valmistuu, näkyviin tulee luonnos siitä, mikä siirtyy. Tämä paikka poistetaan, kun tuonti on valmis.",
+    "stagingLeadAgain": "Kun paketti on perillä, se jatkaa edellistä tuontia sen suunnitelman mukaan. Paketin sisältävä väliaikainen työtila poistetaan, kun tuonti on valmis.",
     "findTitle": "Etsi lisää lisäosia",
     "findMore": "Lisäosat, jotka siirtävät sisältöä muista työkaluista",
     "findFirst": "Lisäosat, jotka siirtävät sisältöä esimerkiksi Obsidianista",

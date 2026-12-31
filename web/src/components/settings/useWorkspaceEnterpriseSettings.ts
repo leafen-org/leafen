@@ -13,7 +13,7 @@ import {
   loadWorkspaceEnterpriseSettingsSnapshot,
 } from "@/lib/workspaceEnterpriseSettings";
 import { loadWorkspaceOrganizationContext } from "@/lib/workspaceOrganizationContext";
-import type { Organization } from "@/organizationWire.generated";
+import type { Organization, OrganizationSharingSecurityPolicy } from "@/organizationWire.generated";
 import type { Session, Workspace } from "@/types";
 
 type EnterpriseHookState = {
@@ -212,6 +212,11 @@ export function useWorkspaceEnterpriseSettings({
     ),
   ), [contextKey, session, signal, visibleState.requestGeneration, workspace.organizationId]);
   const refresh = useCallback(() => setRefreshGeneration((value) => value + 1), []);
+  // The security settings as they are saved now, changed here or elsewhere. They alone are taken, with nothing read
+  // again: while a read was out after each save, the next switch pressed did nothing and said nothing.
+  const sharingSecuritySaved = useCallback((sharingSecurity: OrganizationSharingSecurityPolicy) => setState((current) => (
+    current.contextKey === contextKey && current.snapshot ? { ...current, snapshot: { ...current.snapshot, sharingSecurity } } : current
+  )), [contextKey]);
 
   return {
     ...visibleState,
@@ -223,6 +228,7 @@ export function useWorkspaceEnterpriseSettings({
     refresh,
     service,
     sessionIdentity,
+    sharingSecuritySaved,
     signal,
   };
 }

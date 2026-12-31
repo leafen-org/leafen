@@ -208,12 +208,13 @@ function queryKey(view: GraphView) {
 const propertiesKeys = new WeakMap<readonly GraphProperty[], string>();
 
 // What a query reads of the properties: each one's type and settings, not
-// its name, nor the names it had that a rename keeps (formerNames).
+// its name, nor the names it had that a rename keeps (formerNames) and the
+// databases it led to (formerRelationDatabaseIds).
 function propertiesKey(properties: readonly GraphProperty[]) {
   let key = propertiesKeys.get(properties);
   if (key === undefined) {
     key = JSON.stringify(properties.map((property) => {
-      const { formerNames: _formerNames, ...config } = (property.config ?? {}) as Record<string, unknown>;
+      const { formerNames: _formerNames, formerRelationDatabaseIds: _formerRelations, ...config } = (property.config ?? {}) as Record<string, unknown>;
       return [property.id, property.dataSourceId, property.type, config];
     }));
     propertiesKeys.set(properties, key);

@@ -28,6 +28,8 @@ export interface NativeGraphMutation {
   words?: string;
   /** The page's text written before the change that goes with it, as `words`. */
   typing?: string;
+  /** What takes back the text written with the change were the server to refuse it, as `words`, never sent (blockChangesRefused.ts). */
+  wordsBack?: string;
   /**
    * The page becomes a full-page database with the change that makes its
    * database, in the same write, kept with it: a second write after it,
@@ -310,8 +312,8 @@ export type NativeGraphLaneEvent =
   | { kind: "made"; pageId: string }
   // What the page shows isn't what the server holds: it is read again.
   | { kind: "merged"; pageId: string }
-  // A graph mutation the server answered, taking or refusing it (`refused`, and why).
-  | { kind: "answered"; mutationId: string; pageId: string; refused?: true; error?: unknown }
+  // A graph mutation the server answered, taking or refusing it (`refused`, and why), another tab's turn too (`elsewhere`).
+  | { kind: "answered"; mutationId: string; pageId: string; refused?: true; error?: unknown; elsewhere?: true }
   // A kept change the server refused for good, dropped from the device;
   // `settings` when it was the page's title, icon or other setting, and
   // `written` the entry as it was kept (for what it wrote: refusedEditsNotice.ts),
@@ -379,6 +381,7 @@ export function validateGraphMutation(
     pageId: boundedIdentity(input.pageId, bounds.maxPageIdCharacters, "pageId"),
     ...(typeof input.words === "string" && input.words ? { words: input.words } : {}),
     ...(typeof input.typing === "string" && input.typing ? { typing: input.typing } : {}),
+    ...(typeof input.wordsBack === "string" && input.wordsBack ? { wordsBack: input.wordsBack } : {}),
     ...(input.pageKind === "database" ? { pageKind: input.pageKind, ...(input.replacesPage === true ? { replacesPage: true as const } : {}) } : {}),
     ...(start ? { start } : {}),
     ...(rowTemplates.length ? { rowTemplates } : {}),
@@ -407,6 +410,7 @@ export function graphMutationOf(
       pageId: String(value.pageId ?? ""),
       ...(typeof value.words === "string" ? { words: value.words } : {}),
       ...(typeof value.typing === "string" ? { typing: value.typing } : {}),
+      ...(typeof value.wordsBack === "string" ? { wordsBack: value.wordsBack } : {}),
       ...(value.pageKind === "database" ? { pageKind: value.pageKind, ...(value.replacesPage === true ? { replacesPage: true as const } : {}) } : {}),
       ...(value.start !== undefined ? { start: value.start as NativeDatabaseStart } : {}),
       ...(value.rowTemplates !== undefined ? { rowTemplates: value.rowTemplates as GraphRowTemplateFill[] } : {}),

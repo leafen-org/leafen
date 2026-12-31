@@ -1,0 +1,92 @@
+{
+  "understood": "OK",
+  "open": "Otwórz",
+  "turnOn": "Włącz",
+  "others": "Zobacz, co jeszcze jest wyłączone",
+  "openSettings": "Otwórz ustawienia",
+  "reading": "Wczytywanie…",
+  "readFailed": "Nie udało się tego wczytać.",
+  "readAgain": "Spróbuj ponownie",
+  "pressToOpen": "Naciśnij, aby otworzyć",
+  "pressToTurnOn": "Naciśnij, aby włączyć",
+  "off": {
+    "screen": "Ta osadzona witryna ({{site}}) jest wyłączona",
+    "screenAlone": "Ta osadzona witryna jest wyłączona",
+    "picture": "Ten obraz z witryny {{site}} jest wyłączony",
+    "pictureAlone": "Ten obraz jest wyłączony",
+    "video": "To wideo z witryny {{site}} jest wyłączone",
+    "videoAlone": "To wideo jest wyłączone",
+    "audio": "To nagranie audio z witryny {{site}} jest wyłączone",
+    "audioAlone": "To nagranie audio jest wyłączone",
+    "pdf": "Ten plik PDF z witryny {{site}} jest wyłączony",
+    "pdfAlone": "Ten plik PDF jest wyłączony",
+    "file": "Ten plik z witryny {{site}} jest wyłączony",
+    "fileAlone": "Ten plik jest wyłączony",
+    "htmlAlone": "Ten HTML jest wyłączony",
+    "htmlNamed": "HTML „{{name}}” jest wyłączony",
+    "appNamed": "Blok aplikacji „{{name}}” jest wyłączony",
+    "appAlone": "Ten blok aplikacji jest wyłączony"
+  },
+  "gone": "Nie można już znaleźć tego, co tu było.",
+  "barred": "Ustawienia Twojej organizacji nie pozwalają tego włączyć.",
+  "stillOff": "Nadal jest to wyłączone.",
+  "whoTurnsOn": "Może to włączyć osoba, która może edytować tę stronę.",
+  "whoTurnsOnHtml": "Może to włączyć osoba, która może edytować stronę, na której się to znajduje.",
+  "blank": "Dokąd ma wysyłać?",
+  "blankDetail": "Zaimportowano to bez adresu i odbiorcy. Gdy dodasz adres lub odbiorcę, od razu będzie włączone.",
+  "failed": "Nie udało się tego włączyć. Spróbuj ponownie.",
+  "button": {
+    "title": "Włączyć ten przycisk?",
+    "titleNamed": "Włączyć przycisk „{{name}}”?",
+    "detail": "Ten przycisk pochodzi z importu i wysyła w miejsce poza Leafen. Po włączeniu będzie działać dla wszystkich."
+  },
+  "automation": {
+    "title": "Włączyć tę automatyzację?",
+    "titleNamed": "Włączyć przycisk „{{name}}”?",
+    "detail": "Ta automatyzacja pochodzi z importu. Po włączeniu będzie uruchamiać się sama.",
+    "blankDetail": "Zaimportowano ją bez adresu i odbiorcy. Dodaj adres lub odbiorcę, a potem ją włącz."
+  },
+  "frame": {
+    "screen": {
+      "title": "Otworzyć tę osadzoną witrynę zewnętrzną?",
+      "detail": "To pochodzi z importu. Po otwarciu zobaczą to wszyscy, którzy widzą tę stronę, i połączą się przy tym z tamtą witryną."
+    },
+    "picture": {
+      "title": "Otworzyć ten obraz z innej witryny?",
+      "detail": "To pochodzi z importu. Po otwarciu zobaczą to wszyscy, którzy widzą tę stronę, i połączą się przy tym z tamtą witryną."
+    },
+    "video": {
+      "title": "Otworzyć to wideo z innej witryny?",
+      "detail": "To pochodzi z importu. Po otwarciu zobaczą to wszyscy, którzy widzą tę stronę, i połączą się przy tym z tamtą witryną."
+    },
+    "audio": {
+      "title": "Otworzyć to nagranie audio z innej witryny?",
+      "detail": "To pochodzi z importu. Po otwarciu zobaczą to wszyscy, którzy widzą tę stronę, i połączą się przy tym z tamtą witryną."
+    },
+    "pdf": {
+      "title": "Otworzyć ten plik PDF z innej witryny?",
+      "detail": "To pochodzi z importu. Po otwarciu zobaczą to wszyscy, którzy widzą tę stronę, i połączą się przy tym z tamtą witryną."
+    },
+    "file": {
+      "title": "Otworzyć ten plik z innej witryny?",
+      "detail": "Ten link do pliku pochodzi z importu. Po otwarciu będą mogli z niego korzystać wszyscy, którzy widzą tę stronę."
+    }
+  },
+  "html": {
+    "title": "Otworzyć ten HTML?",
+    "titleNamed": "Otworzyć „{{name}}”?",
+    "detail": "Ten HTML pochodzi z importu. Nie może niczego odczytać w Leafen, ale może łączyć się z innymi witrynami. Nigdy nie wpisuj w nim hasła."
+  },
+  "app": {
+    "title": "Włączyć ten blok aplikacji?",
+    "titleNamed": "Włączyć blok aplikacji „{{name}}”?",
+    "detail": "Ten blok pochodzi z importu. Po włączeniu aplikacja będzie działać z ustawieniami, które zaimportowano razem z nim."
+  },
+  "step": {
+    "off": "Wyłączone: {{type}}",
+    "offTo": "Wyłączone: {{type}} do {{site}}",
+    "blank": "Jeszcze bez odbiorcy: {{type}}",
+    "fill": "Dodaj odbiorcę",
+    "replace": "Zastąp własnym"
+  }
+}

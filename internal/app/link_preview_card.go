@@ -4,21 +4,13 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
-	"html"
-	"image"
-	"image/color"
 	"image/png"
 	"io/fs"
 	"net/http"
-	"strings"
 	"sync"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"golang.org/x/image/draw"
-	"golang.org/x/image/font"
-	"golang.org/x/image/font/gofont/gobold"
-	"golang.org/x/image/font/opentype"
-	"golang.org/x/image/math/fixed"
+	"leafen.org/leafen/internal/linkcard"
 	"leafen.org/leafen/web"
 )
 
@@ -38,11 +30,8 @@ import (
 // published to the web (link_preview_page.go).
 
 const (
-	linkPreviewCardPath   = "/link-preview.png"
-	linkPreviewCardWidth  = 1200
-	linkPreviewCardHeight = 630
-	linkPreviewIconFile   = "icon-512.png"
-	linkPreviewIconSide   = 400
+	linkPreviewCardPath = "/link-preview.png"
+	linkPreviewIconFile = "icon-512.png"
 )
 
 // The line a server's card says under its name: Leafen's, as its own site
@@ -74,14 +63,16 @@ func loadLinkPreviewNaming(app core.App, request *http.Request) linkPreviewNamin
 			COALESCE((SELECT [[alias]] FROM {{leafen_server_identity}} WHERE [[id]] = 'current'), '') AS [[server_alias]]
 		FROM {{leafen_server_settings}} WHERE [[id]] = 'default'
 	`), &stored)
-	language := requestTextLanguageIn(app, request)
-	if stored.Admin != "" {
-		// dropped read: words' language only; unread, the request's language is used
-		if chosen, err := serverTextLanguage(app, stored.Admin, request); err == nil {
-			language = chosen
-		}
-	}
-	return linkPreviewNaming{Name: stored.Name, Alias: stored.Alias, Language: language}
+	return linkPreviewNaming{Name: stored.Name, Alias: stored.Alias, Language: textLanguageOfCode(personLanguageCode(app, stored.Admin, request))}
+}
+
+// serviceCardLanguage is the language of a link's card for a service beside the
+// documents (account.Checks.CardLanguage), by the same rule as the server's own.
+func serviceCardLanguage(app core.App, request *http.Request) string {
+	administrator := ""
+	// dropped read: the card's language only; unread, it is the reader's
+	_ = app.DB().NewQuery(`SELECT [[setup_admin_id]] FROM {{leafen_server_settings}} WHERE [[id]] = 'default'`).Row(&administrator)
+	return personLanguageCode(app, administrator, request)
 }
 
 // title is the server's name as its people read it: its administrators'
@@ -105,40 +96,9 @@ func withServerCard(event *core.RequestEvent, document string) string {
 // appDocumentWithServerCard heads the app's document with the server's card.
 func appDocumentWithServerCard(document, origin string, naming linkPreviewNaming) string {
 	title := naming.title()
-	line := linkPreviewProductLine[naming.Language]
-	picture := linkPreviewCardURL(origin)
-	alt := title + " — Leafen"
-	locale := "en_US"
-	if naming.Language == accountLanguageKo {
-		locale = "ko_KR"
-	}
-	head := []string{
-		`<meta property="og:type" content="website" />`,
-		`<meta property="og:site_name" content="Leafen" />`,
-		`<meta property="og:title" content="` + html.EscapeString(title) + `" />`,
-		`<meta property="og:description" content="` + html.EscapeString(line) + `" />`,
-		`<meta name="description" content="` + html.EscapeString(line) + `" />`,
-		`<meta property="og:url" content="` + html.EscapeString(origin+"/") + `" />`,
-		`<meta property="og:locale" content="` + locale + `" />`,
-		`<meta property="og:image" content="` + html.EscapeString(picture) + `" />`,
-		`<meta property="og:image:type" content="image/png" />`,
-		`<meta property="og:image:width" content="1200" />`,
-		`<meta property="og:image:height" content="630" />`,
-		`<meta property="og:image:alt" content="` + html.EscapeString(alt) + `" />`,
-		`<meta name="twitter:card" content="summary_large_image" />`,
-		`<meta name="twitter:title" content="` + html.EscapeString(title) + `" />`,
-		`<meta name="twitter:description" content="` + html.EscapeString(line) + `" />`,
-		`<meta name="twitter:image" content="` + html.EscapeString(picture) + `" />`,
-		`<meta name="twitter:image:alt" content="` + html.EscapeString(alt) + `" />`,
-	}
-	return strings.Replace(document, "</head>", "    "+strings.Join(head, "\n    ")+"\n  </head>", 1)
+	return linkcard.Card{SiteName: "Leafen", Title: title, Description: linkPreviewProductLine[naming.Language], URL: origin + "/",
+		Language: naming.Language, Picture: linkPreviewCardURL(origin), PictureAlt: title + " — Leafen"}.Head(document)
 }
-
-// The card's font: Go's own, for Leafen's name.
-var linkPreviewFont = sync.OnceValue(func() *opentype.Font {
-	bold, _ := opentype.Parse(gobold.TTF)
-	return bold
-})
 
 // The card's picture is drawn once from the icon; its address names the
 // icon, so a card read again after the icon changed is the new one (a
@@ -181,52 +141,9 @@ func serveLinkPreviewCard(event *core.RequestEvent) error {
 	return event.Blob(http.StatusOK, "image/png", linkPreviewCardDrawn.picture)
 }
 
-var (
-	linkPreviewPaper = color.RGBA{0xF7, 0xF6, 0xF3, 0xFF}
-	linkPreviewInk   = color.RGBA{0x37, 0x35, 0x2F, 0xFF}
-)
-
-// drawLinkPreviewCard draws the card: the server's icon, large, on Leafen's
-// paper, and Leafen's name under it, centered, so a messenger that shows the
-// middle of it as a square keeps both.
+// drawLinkPreviewCard draws the card: the server's icon, and Leafen's name under it.
 func drawLinkPreviewCard() ([]byte, error) {
-	card := image.NewRGBA(image.Rect(0, 0, linkPreviewCardWidth, linkPreviewCardHeight))
-	draw.Draw(card, card.Bounds(), image.NewUniform(linkPreviewPaper), image.Point{}, draw.Src)
-	const iconTop = 66
-	if icon, err := png.Decode(bytes.NewReader(linkPreviewIcon())); err == nil {
-		left := (linkPreviewCardWidth - linkPreviewIconSide) / 2
-		draw.CatmullRom.Scale(card, image.Rect(left, iconTop, left+linkPreviewIconSide, iconTop+linkPreviewIconSide),
-			icon, icon.Bounds(), draw.Over, nil)
-	}
-	if bold := linkPreviewFont(); bold != nil {
-		drawLinkPreviewLine(card, bold, "Leafen", 56, 552, linkPreviewInk)
-	}
-	return encodeLinkPreviewCard(card)
-}
-
-// drawLinkPreviewLine draws one centered line at baseline y, made smaller
-// until it fits the card with room on each side.
-func drawLinkPreviewLine(card *image.RGBA, typeface *opentype.Font, text string, size float64, baseline int, ink color.Color) {
-	const room = linkPreviewCardWidth - 2*72
-	for ; size >= 24; size -= 4 {
-		face, err := opentype.NewFace(typeface, &opentype.FaceOptions{Size: size, DPI: 72, Hinting: font.HintingFull})
-		if err != nil {
-			return
-		}
-		width := font.MeasureString(face, text).Ceil()
-		if width <= room || size-4 < 24 {
-			drawer := font.Drawer{Dst: card, Src: image.NewUniform(ink), Face: face,
-				Dot: fixed.P((linkPreviewCardWidth-width)/2, baseline)}
-			drawer.DrawString(text)
-			_ = face.Close()
-			return
-		}
-		_ = face.Close()
-	}
-}
-
-func encodeLinkPreviewCard(card image.Image) ([]byte, error) {
-	encoded := bytes.Buffer{}
-	err := (&png.Encoder{CompressionLevel: png.BestCompression}).Encode(&encoded, card)
-	return encoded.Bytes(), err
+	// dropped read: an icon that didn't read leaves the name alone on the card
+	icon, _ := png.Decode(bytes.NewReader(linkPreviewIcon()))
+	return linkcard.Draw(icon, "Leafen")
 }

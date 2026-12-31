@@ -119,5 +119,5 @@ func pageGuestLinkMissingSaid(missing pageGuestLinkMissing) string {
 		return fmt.Sprintf("Workspace %s isn't one of yours, or isn't there.", missing.id)
 	}
 	return fmt.Sprintf("No guest invite link you may turn off has the ID %s: only its maker or an owner of its workspace turns one off "+
-		"(GET /pages/{pageId}/page-guest-links lists a page's).", missing.id)
+		"(GET /workspaces/{workspaceId}/page-guest-links lists those you may turn off, GET /pages/{pageId}/page-guest-links a page's).", missing.id)
 }

@@ -2,6 +2,7 @@
   "main": {
     "failed": "Programu hii haikufunguka.",
     "opening": "Inafungua…",
+    "readying": "Inaandaa programu hii…",
     "again": "Jaribu tena",
     "unreachable": "Leafen haikujibu.",
     "app_not_found": "Hakuna programu iliyosakinishwa kwenye anwani hii.",
@@ -29,7 +30,13 @@
     "outAnyone": "Kinachotumwa nje: programu hii inaweza kutuma popote kwenye intaneti kile inachokiona hapa.",
     "outSome": "Kinachotumwa nje: programu hii inaweza kutuma kile inachokiona hapa kwenda mahali msimamizi wako alikoruhusu.",
     "outPlaces": "Kinachotumwa nje: programu hii inaweza kutuma kile inachokiona hapa kwenda anwani hizi.",
-    "outNone": "Kinachotumwa nje: hakuna. Programu hii haitumi nje ya seva kile inachokiona hapa.",
+    "outEmails": "Barua pepe za watu: programu hii inaweza kuifanya Leafen itume anwani za barua pepe za watu wa hapa kwenye maeneo haya, na yenyewe haizioni kamwe.",
+    "outEmailsSet": "mahali palipowekwa na msimamizi wako",
+    "outNone": "Kinachotumwa nje: yenyewe, programu hii haitumi nje ya seva chochote inachokiona hapa.",
+    "standsOpen": "Inachoandika mahali ambapo tayari pako wazi kwa watu wa nje ({places}) kinaweza kuonekana hapo, na kiungo inachoandika hufunguka mtu anapokibonyeza.",
+    "standsPages": "kurasa zilizochapishwa kwenye wavuti",
+    "standsDrive": "faili na folda ambazo mtu yeyote aliye na kiungo anaweza kuzifungua",
+    "standsMessenger": "chaneli zenye wageni au mashirika mengine, au zilizounganishwa na Slack",
     "button": "Inachoweza kufanya",
     "notices": "Niarifu",
     "location": "Iruhusu ijue nilipo",
@@ -100,8 +107,10 @@
   "address": {
     "title": "{app}: ongeza anwani",
     "lead": "Hii itaingia kwenye orodha “{name}”. Programu hufanya huko tu unachokitia alama, na inaweza kuona jina na anwani.",
+    "filled": "{app} imejaza hii. Ikague, na ubadilishe kisicho sahihi kabla ya kuiongeza.",
     "name": "Jina",
     "address": "Anwani",
+    "goes": "Huunganisha na",
     "hint": "Ikiwa kuna njia, programu huunganishwa chini ya njia hiyo pekee. Ili kukagua bandari pekee, weka hosti na bandari, kama vile nas.example.com:22.",
     "label": "Kinachoweza kufanywa na programu",
     "read": "Kusoma",
@@ -199,6 +208,18 @@
     "replace": "Badilisha",
     "keep": "Baki na {was}"
   },
+  "server": {
+    "moved": "Data ya seva hii imehamishiwa kwenye seva nyingine. Mabadiliko yaliyofanywa hapa hayahifadhiwi.",
+    "movedNoAddress": "Data ya seva hii imehamishiwa kwenye seva nyingine. Mabadiliko yaliyofanywa hapa hayahifadhiwi. Fungua Leafen kwenye anwani ya seva iliyochukua data.",
+    "openMoved": "Fungua seva mpya",
+    "paused": "Seva hii haiwezi kufikia eneo lake la nakala rudufu kwa sasa, na seva yake ya akiba inaweza kuchukua nafasi, kwa hivyo haikubali mabadiliko hadi iweze kulifikia.",
+    "handingOver": "Seva hii inakabidhi kazi kwa seva yake ya akiba sasa hivi, kwa hivyo haikubali mabadiliko.",
+    "standby": "Hii ni seva ya akiba: inafuata seva nyingine na haikubali mabadiliko yake yenyewe, kwa kuwa data yake, zikiwemo akaunti na wasimamizi, hubadilishwa inapochukua nafasi.",
+    "standbyOf": "Hii ni seva ya akiba ya {address}: haikubali mabadiliko yake yenyewe, kwa kuwa itakapochukua nafasi, data ya seva hiyo nyingine itawekwa mahali pa data yake, pamoja na akaunti na wasimamizi.",
+    "openPrimary": "Fungua seva kuu",
+    "another": "Sasa kuna seva nyingine ya Leafen kwenye anwani hii. Kipindi chako cha kuingia na chochote ambacho bado hakijahifadhiwa vinabaki kwenye kifaa hiki, na kila kitu kitaendelea chenyewe seva yako itakaporudi.",
+    "anotherGo": "Tumia seva hii"
+  },
   "guest": {
     "busy": "Kuna watu wengi mno hapa sasa hivi. Jaribu tena baada ya dakika moja.",
     "gone": "Kiungo hiki hakiwezi kutumika tena. Mwombe aliyekutumia akupe kipya.",
@@ -207,14 +228,22 @@
     "unreachable": "Leafen haikujibu. Jaribu tena baada ya muda mfupi.",
     "logIn": "Ingia",
     "closed": "Hakuna anayeweza kuingia kwa kiungo hiki sasa hivi.",
+    "notOnSite": "Hii haiwezi kufunguliwa kwenye tovuti hii kwa sasa.",
     "host": "Programu “{app}” kwenye seva {server}.",
     "hostUnnamed": "Programu “{app}” kwenye seva hii.",
-    "contact": "Maswali:"
+    "contact": "Maswali:",
+    "moved": "Ukurasa huu umehamia anwani mpya.",
+    "openMoved": "Fungua kwenye anwani mpya",
+    "movedNoAddress": "Ukurasa huu umehamia anwani mpya. Mwombe aliyekutumia kiungo hiki akupe anwani hiyo mpya.",
+    "movedLink": "Ukurasa huu umehamia anwani mpya. Fungua tena kiungo ulichotumiwa.",
+    "notNow": "Hiki hakiwezi kufunguliwa hapa kwa sasa. Jaribu tena baada ya muda."
   },
   "guests": {
     "letTitle": "Ruhusu viungo vya mwaliko katika {app}?",
     "letBody": "Kila mtu anayetumia {app} ataweza kutengeneza kiungo cha mwaliko kinachomruhusu mtu asiye na akaunti kuingia katika mojawapo ya vyumba vyake kwa muda. Yeyote anayekuja kwa kiungo hicho hufikia chumba hicho pekee, na hafikii data yoyote ya Leafen.",
     "letBack": "Unaweza kuizima wakati wowote: fungua programu hii katika Usimamizi wa seva → Programu.",
+    "asksAgain": "Ukiruhusu hili, watu {people} wataulizwa tena kama wanaruhusu programu. Hadi kila mmoja ajibu, programu haitamfanyia chochote kwa wakati uliopangwa wala hifadhidata inapobadilika.",
+    "asksAgainOne": "Ukiruhusu hili, mtu 1 ataulizwa tena kama anaruhusu programu. Hadi ajibu, programu haitamfanyia chochote kwa wakati uliopangwa wala hifadhidata inapobadilika.",
     "let": "Ruhusu na utengeneze kiungo",
     "askTitle": "Mwombe msimamizi aruhusu viungo vya mwaliko?",
     "askBody": "{app} inaweza kutengeneza viungo vya mwaliko msimamizi wa seva hii akiruhusu.",
@@ -241,6 +270,10 @@
     "body": "Kivinjari chako hakikuruhusu programu kunakili haya. Nakili hapa.",
     "copy": "Nakili"
   },
+  "shut": {
+    "line": "Ambavyo msimamizi wa seva hajaviwasha kwa programu hii:",
+    "close": "Funga"
+  },
   "needs": {
     "title": "{app} inahitaji {other}",
     "not_approved": "Msimamizi wa seva hajaruhusu {app} itumie {other}.",
@@ -251,6 +284,8 @@
     "what": "Ilichokuwa karibu kufanya huko: {action}",
     "let": "Ruhusu",
     "letBody": "Kisha {app} itaweza kutumia {other}, kwa kila mtu anayeiruhusu mwenyewe.",
+    "asksAgain": "Ukiruhusu hili, watu {people} wataulizwa tena kama wanaruhusu programu. Hadi kila mmoja ajibu, programu haitamfanyia chochote kwa wakati uliopangwa wala hifadhidata inapobadilika.",
+    "asksAgainOne": "Ukiruhusu hili, mtu 1 ataulizwa tena kama anaruhusu programu. Hadi ajibu, programu haitamfanyia chochote kwa wakati uliopangwa wala hifadhidata inapobadilika.",
     "manage": "Fungua Usimamizi wa seva → Programu",
     "ask": "Mwombe msimamizi",
     "askBack": "Utapata arifa atakapojibu.",
@@ -275,8 +310,10 @@
     "not_declared": "Toleo hili la {app} halitumii sehemu hiyo.",
     "not_approved": "Msimamizi wa seva hajawasha sehemu hiyo.",
     "not_set": "Msimamizi wa seva bado hajasanidi mahitaji yake.",
+    "other_server": "Huenda seva nyingine pia ina data hii, kwa hivyo hili limesitishwa hadi msimamizi wa seva aamue.",
     "guests": "Hii haiwezi kutumika bila akaunti.",
     "link_room": "Kiungo chako cha mwaliko kinakuingiza kwenye chumba chake pekee.",
+    "embedded": "Hii haiwezi kutumika mahali ambapo programu inaonyeshwa kwenye tovuti nyingine.",
     "by_upload": "Skrini ya programu haiwezi kuwasha kamera au maikrofoni. Picha na video huchukuliwa unapozipakia.",
     "no_camera": "Skrini ya programu haiwezi kuwasha kamera wala maikrofoni.",
     "location_declined": "Ulichagua programu hii isijue ulipo. Unaweza kubadilisha hilo katika “Inachoweza kufanya”, kwenye menyu ya aikoni ya programu kwenye skrini ya kuanza.",
@@ -290,6 +327,8 @@
     "other": "Haiwezi kutumika sasa.",
     "open": "Washa",
     "wide": "Ikishawashwa, kile ambacho watu wanaandika kwenye {app} kinaweza kutumwa popote nje ya Leafen, na kilichokwisha kutumwa hakiwezi kurudishwa.",
+    "asksAgain": "Ukiwasha hili, watu {people} wataulizwa tena kama wanaruhusu programu. Hadi kila mmoja ajibu, programu haitamfanyia chochote kwa wakati uliopangwa wala hifadhidata inapobadilika.",
+    "asksAgainOne": "Ukiwasha hili, mtu 1 ataulizwa tena kama anaruhusu programu. Hadi ajibu, programu haitamfanyia chochote kwa wakati uliopangwa wala hifadhidata inapobadilika.",
     "openMail": "Fungua Usimamizi wa seva → Uwasilishaji wa barua pepe",
     "wants": "Bado haijawekwa: {names}",
     "serviceOff": "{service} imezimwa kwenye seva hii.",
@@ -305,12 +344,15 @@
     "openManage": "Fungua usimamizi wa programu",
     "endpointsShut": "Endpoint ambazo bado hazijafunguliwa: {names}",
     "endpoint": "{name}: ikishafunguliwa, humjibu mtu yeyote, bila kuingia. Ni juu ya {app} kukagua nani anayekuja.",
+    "endpointImages": "Picha zake zinaweza kuonekana kwenye tovuti nyingine pia.",
+    "endpointFrames": "Kurasa zake huonyesha tovuti nyingine ndani yake.",
     "endpointShort": "Pia hupata anwani fupi {address}.",
     "endpointOpen": "Fungua kwa mtu yeyote"
   },
   "parts": {
     "files": "Faili za programu",
     "units": "Idara za Drive",
+    "people.byEmail": "Kutafuta watu kwa barua pepe",
     "plugins": "Msimbo wa wengine",
     "jobs": "Kazi zinazofanywa baadaye",
     "notices": "Arifa",
@@ -321,6 +363,7 @@
     "network.hooks": "Kutuma kwa webhook",
     "network.outside": "Kufungua kurasa za nje",
     "network.relay": "Huduma za nje",
+    "network.emails": "Kutuma nje barua pepe za watu",
     "network.sockets": "Huduma za nje",
     "network.direct": "Huduma za nje",
     "network.oauth": "Akaunti za nje",
@@ -333,6 +376,9 @@
     "guests.actions": "Watu wasio na akaunti",
     "guests.files": "Faili kutoka kwa watu wasio na akaunti",
     "uses.pages": "Kurasa",
+    "uses.pages.change": "Kubadilisha kurasa",
+    "tables": "Majedwali yake katika Kurasa",
+    "events": "Kujulishwa mabadiliko ya majedwali yake",
     "uses.messenger": "Messenger",
     "uses.drive": "Drive",
     "uses.apps": "Programu nyingine",
@@ -355,6 +401,7 @@
   "pick": {
     "title": "{app}: Chagua watu",
     "titleOne": "{app}: Chagua mtu",
+    "asks": "Kwa maneno ya {app}",
     "upTo": "Unaweza kuchagua hadi {count}. Programu itajulishwa tu watu utakaowachagua.",
     "find": "Jina au anwani ya barua pepe",
     "reading": "Inatafuta…",
@@ -369,6 +416,11 @@
     "remove": "Ondoa {name}",
     "cancel": "Ghairi",
     "failed": "Watu hawakuweza kusomwa."
+  },
+  "share": {
+    "title": "Shiriki kwa kiungo",
+    "close": "Funga",
+    "failed": "Imeshindwa kufungua hapa. Angalia muunganisho wako na ujaribu tena."
   },
   "manage": {
     "title": "{app}: Dhibiti",
@@ -592,12 +644,15 @@
     "file_kept": "Faili hii haiwezi kunakiliwa, au folda haiipokei.",
     "guest_link_closed": "Hakuna anayeweza kuingia kwa kiungo hiki sasa hivi.",
     "guest_link_needed": "Unaweza kufanya hivi tu kwa kiungo ulichotumiwa.",
+    "embedded": "Huwezi kuingia kwenye akaunti mahali ambapo programu inaonyeshwa kwenye tovuti nyingine.",
     "not_pressed": "Hii huendeshwa tu baada ya kubonyeza.",
     "too_many_files": "Umechagua faili nyingi kuliko zinazoweza kuchaguliwa kwa wakati mmoja.",
     "guest_files_full": "Hakuna faili zaidi zinazoweza kuwekwa kwenye programu hii kwa sasa.",
     "guest_files_closed": "Hakuna faili zinazoweza kuwekwa kwenye programu hii sasa hivi.",
     "guest_no_files": "Programu hii haipokei faili kutoka kwa watu wasio na akaunti.",
     "oauth_closed": "Kuingia kulifungwa kabla ya kukamilika.",
-    "too_many_accounts": "Una idadi yote ya akaunti ambazo programu hii inaweza kuwa nazo hapa. Kwanza tenganisha moja."
+    "too_many_accounts": "Una idadi yote ya akaunti ambazo programu hii inaweza kuwa nazo hapa. Kwanza tenganisha moja.",
+    "server_moved": "Seva imehamia anwani mpya, kwa hivyo hakuna kinachohifadhiwa hapa.",
+    "server_paused": "Hakuna kinachoweza kuhifadhiwa kwenye seva hii kwa sasa."
   }
 }

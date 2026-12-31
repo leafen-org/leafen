@@ -88,7 +88,14 @@ func searchOrganizationPeople(event *core.RequestEvent) error {
 			return err
 		}
 		restricted := false
-		if workspaceID != "" {
+		if workspaceID == "" {
+			// Named no workspace, one who is a restricted member wherever they
+			// are a member finds whom those workspaces' pickers show them.
+			if within, narrow, err = organizationPeopleOfRestricted(txApp, user.Id, organizationID, authorization.Role); err != nil {
+				return err
+			}
+			restricted = narrow
+		} else {
 			member, err := authorizeWorkspace(txApp, user.Id, workspaceID, permissionWorkspaceRead)
 			if err != nil && !isPermissionDenied(err) {
 				return err
@@ -96,7 +103,7 @@ func searchOrganizationPeople(event *core.RequestEvent) error {
 			restricted = err != nil || member.Restricted
 			narrow = err == nil && member.Restricted
 		}
-		order := organizationPeopleOrder{Locale: locale, EmailShown: !narrow}
+		order := organizationPeopleOrder{Locale: locale, EmailShown: !narrow && !appTokenCall(event), ReaderID: user.Id}
 		if rows, err = readOrganizationPeopleInNameOrder(txApp, organizationID, query, within, kind == "people", order); err != nil {
 			return err
 		}
@@ -104,8 +111,9 @@ func searchOrganizationPeople(event *core.RequestEvent) error {
 		if err = fillOrganizationPeople(txApp, rows); err != nil || !withInvitees || len(rows) >= limit {
 			return err
 		}
-		// A restricted member is offered only the people they share a place with.
-		if restricted {
+		// A restricted member is offered only the people they share a place with; an invitee has
+		// no name to be found by, so one not shown others' addresses finds none by what is typed.
+		if restricted || query != "" && !order.EmailShown {
 			return nil
 		}
 		invitees, missing, err := peopleValueInviteesToPick(txApp, workspaceID, query, limit-len(rows))

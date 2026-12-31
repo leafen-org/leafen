@@ -60,7 +60,7 @@ export function PropertyAccessShareRules({ session, workspaceId, pageId, databas
       const property = properties.find((candidate) => key(candidate) === key(rule));
       return property ? <button key={key(rule)} type="button" className={`${parts.row} ${rulesStyles.ruleOpen}`}
         data-share-property-rule={rule.defaultLevel} disabled={disabled} onClick={() => setOpen(property)}>
-        {parts.icon(<PropertyIcon property={{ type: property.type, config: { icon: property.icon } }} size="regular" />)}
+        {parts.icon(<PropertyIcon property={{ type: property.type, config: { icon: property.icon } }} size={parts.phone ? "regular" : "small"} />)}
         <span className={rulesStyles.ruleName}>{property.name}</span>
         <span className={rulesStyles.ruleLevel}>{levelText(t, rule.defaultLevel).label}</span>
         <ChevronRight size="small" aria-hidden="true" />

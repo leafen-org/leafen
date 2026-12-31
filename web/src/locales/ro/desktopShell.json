@@ -126,6 +126,7 @@
   },
   "page": {
     "leaveAsk": "Sigur vrei să părăsești această pagină?",
+    "leaveUnsaved": "Este posibil ca modificările pe care le-ai făcut să nu fie salvate.",
     "leave": "Părăsește pagina",
     "stay": "Rămâi pe pagină",
     "useCamera": "Permiți ca {{site}} să-ți folosească camera?",

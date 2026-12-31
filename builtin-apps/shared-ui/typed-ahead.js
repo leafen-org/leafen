@@ -19,6 +19,9 @@ const givenMs = 200;
 /** How long after the keys it may tell what it kept, or of one that still came to it: a browser has a key heard before a message. */
 const toldMs = 500;
 
+/** How long the editor may take to say that what it was given changed its file. */
+const saysMs = 1_000;
+
 /** As much of what was typed as tells which it is. */
 const cut = (words) => ([...words].length > 24 ? `${[...words].slice(0, 24).join("")}…` : words);
 
@@ -27,7 +30,7 @@ const cut = (words) => ([...words].length > 24 ? `${[...words].slice(0, 24).join
  * given. `words` are Leafen's of it (typedAhead, screen-words.js). `say` has
  * the bar say what became of a key, as keptKeys.js tells it, with the words
  * for it: the question where it goes, or that a paste has to wait. `unsaved`
- * hears whether anything is kept, as that changes, `put` that some of it is in
+ * hears whether anything is kept, or on its way to the editor, as that changes, `put` that some of it is in
  * the file now, and `over` that no more is kept. `fromWindow` takes what was
  * typed over Leafen's window before the screen was there too. The keys it
  * answers say what they still ask (`asks`), and are the editor's only once
@@ -49,12 +52,14 @@ export function keepWhileOpening(stage, { words, say, unsaved, put = () => undef
   }, {
     label: words.field, ...rest, windowOver: () => !hasKeys() || windowOver(),
     ahead: {
-      keep: (kept) => tell(wordsOf(kept).length > 0),
+      // What the editor was given a moment ago may be in it or not: closed by then, the window would go with it, unasked.
+      keep: (kept) => tell(wordsOf(kept).length > 0 || (handing && any)),
       done: () => any && put(),
       stop: () => {
         gone = true;
         ended();
-        tell(false);
+        if (any) setTimeout(tell, saysMs, false);
+        else tell(false);
       },
     },
   });
@@ -76,7 +81,7 @@ export function keepWhileOpening(stage, { words, say, unsaved, put = () => undef
       handing = true;
       taker = take;
       any ||= wordsOf(kept).length > 0;
-      return take(kept, rests);
+      return Promise.resolve(take(kept, rests)).finally(() => { handing = false; });
     }, drawn),
   });
 }

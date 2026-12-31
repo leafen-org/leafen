@@ -27,6 +27,8 @@
   "creating": "Ustvarjanje …",
   "restricted": "Vaša organizacija dovoljuje, da nove delovne prostore z domeno vaše e-pošte ustvarjajo le lastniki in skrbniki. Prosite skrbnika, da vas povabi v delovni prostor.",
   "join": {
+    "windowTitle": "Pridruži se delovnemu prostoru",
+    "creationKept": "Nove delovne prostore lahko ustvarjajo samo lastniki in skrbniki vaše organizacije.",
     "title": "Delovni prostori, ki se jim lahko pridružite",
     "members_one": "{{count}} član",
     "members_two": "{{count}} člana",
@@ -35,6 +37,7 @@
     "join": "Pridruži se",
     "joining": "Pridruževanje …",
     "disabled": "Pravila tega strežnika ne dovoljujejo dodajanja članov v delovne prostore.",
+    "closed": "Temu delovnemu prostoru se ni več mogoče pridružiti na podlagi domene vašega e-poštnega naslova.",
     "failed": "Pridružitev delovnemu prostoru ni uspela. Poskusite znova.",
     "loadFailed": "Ni bilo mogoče naložiti delovnih prostorov, ki se jim lahko pridružite"
   }

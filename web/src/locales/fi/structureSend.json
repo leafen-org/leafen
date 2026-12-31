@@ -12,5 +12,7 @@
   "sendFailed": "Lähettäminen epäonnistui. Yritä uudelleen.",
   "cantSee": "Ei voi avata",
   "willShare": "Kun lähetät, jaat sen henkilölle {{name}}",
+  "willLetComment": "Kun lähetät, {{name}} voi kommentoida sitä",
+  "willLetEdit": "Kun lähetät, {{name}} voi muokata sitä",
   "cantShare": "{{name}} ei voi avata tätä, ja vain henkilö, jolla on täydet käyttöoikeudet, voi jakaa sen. Pyydä henkilöä, jolla on täydet käyttöoikeudet, jakamaan se."
 }

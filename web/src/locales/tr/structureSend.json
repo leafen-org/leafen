@@ -12,5 +12,7 @@
   "sendFailed": "Gönderilemedi. Tekrar deneyin.",
   "cantSee": "Açamıyor",
   "willShare": "Gönderince {{name}} ile paylaşılır",
+  "willLetComment": "Gönderdiğinizde {{name}} buna yorum yapabilir",
+  "willLetEdit": "Gönderdiğinizde {{name}} bunu düzenleyebilir",
   "cantShare": "{{name}} bunu açamıyor ve yalnızca tam erişimi olan biri paylaşabilir. Tam erişimi olan birinden bunu paylaşmasını isteyin."
 }

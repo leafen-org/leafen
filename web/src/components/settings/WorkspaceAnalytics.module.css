@@ -224,12 +224,15 @@
   font: inherit;
 }
 
-.memberName {
+/* A long email goes on under itself where the table has no room for it: it made the table, and the numbers and the graph
+   over it, wider than a phone's screen. */
+.memberName,
+.memberEmail {
   display: block;
+  overflow-wrap: anywhere;
 }
 
 .memberEmail {
-  display: block;
   color: var(--text-tertiary);
   font-size: 12px;
 }

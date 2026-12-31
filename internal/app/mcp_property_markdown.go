@@ -241,7 +241,8 @@ func mcpPropertyMention(app core.App, workspaceID string, span graphTextSpan) (m
 		// A block's mention names the block where its page's ID stands, which
 		// the write anchors at the block again (page_mention_block_anchor.go).
 		id, err := notionPagePublicID(app, span.PageID)
-		if span.BlockID != "" {
+		// A comment's names its page: no mention the API takes names a comment.
+		if _, comment := mentionedCommentID(span.BlockID); span.BlockID != "" && !comment {
 			id, err = notionBlockPublicID(app, workspaceID, span.BlockID)
 		}
 		if err != nil {

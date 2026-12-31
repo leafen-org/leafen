@@ -17,6 +17,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/clockback"
 )
 
 const (
@@ -209,7 +210,8 @@ func (runner *releaseManifestRunner) runTurn(ctx context.Context) (time.Duration
 		return 0, err
 	}
 	now := time.Now().UTC()
-	if due := time.UnixMilli(state.NextCheckAt); due.After(now) {
+	// One further away than the next can be was set by a clock that ran ahead and was put back.
+	if due := time.UnixMilli(state.NextCheckAt); due.After(now) && !clockback.Ahead(due, now.Add(releaseManifestInterval+releaseManifestJitter)) {
 		return min(due.Sub(now), releaseManifestIdleDelay), nil
 	}
 	current, _, _ := currentReleaseNotice(runner.app)

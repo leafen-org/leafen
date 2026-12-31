@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"slices"
 	"strings"
@@ -18,7 +19,8 @@ import (
 // member reads it; the owner's member directory with emails and roles stays
 // the settings' (workspace_member_directory.go). A guest, who reads only the
 // pages shared with them, asks for the people those pages show by their IDs
-// and hears of the workspace's owner and members among them.
+// and hears of the workspace's owner and members among them, and of the
+// guests their person picker offers (workspacePeopleNamed).
 
 const (
 	workspacePeopleDirectoryPath  = "/workspaces/{workspaceId}/people"
@@ -102,10 +104,8 @@ func workspacePeopleSQL() string {
 		UNION SELECT [[user_id]] FROM {{leafen_workspace_memberships}} WHERE [[workspace_id]] = {:workspaceId})`
 }
 
-// lookupWorkspacePeople names the people asked for by ID who are the
-// workspace's owner or members, for its members and for its guests; and,
-// for a member who isn't restricted, its guests and former guests; and the workspace's
-// connections' bots and its invitees among them.
+// lookupWorkspacePeople names the people asked for by ID, as the reader is
+// told of them (workspacePeopleTold).
 func lookupWorkspacePeople(event *core.RequestEvent) error {
 	user, ok := authenticatedUser(event)
 	if !ok {
@@ -132,94 +132,14 @@ func lookupWorkspacePeople(event *core.RequestEvent) error {
 	if !allowed {
 		return apiError(event, http.StatusNotFound, errorCodeWorkspaceNotFound, "Workspace not found.")
 	}
-	encoded, err := json.Marshal(ids)
+	people, err := workspacePeopleTold(event.App, user.Id, workspaceID, ids)
 	if err != nil {
-		return err
-	}
-	people := []workspacePerson{}
-	if err := event.App.DB().NewQuery(workspacePeopleSQL() + `
-		AND [[user]].[[id]] IN (SELECT [[value]] FROM json_each({:ids}))
-		ORDER BY [[user]].[[id]]
-	`).Bind(dbx.Params{"workspaceId": workspaceID, "ids": string(encoded)}).All(&people); err != nil {
-		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeWorkspaceNotFound,
-			"Couldn't read the workspace's people.", "workspace_people", "lookup", errorCodeWorkspaceNotFound, err)
-	}
-	// Its guests asked for, named for a member as Settings › People › Guests
-	// names them: its guests by a share.
-	guests := []workspacePerson{}
-	if member, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceRead); err == nil && !member.Restricted {
-		if err := event.App.DB().NewQuery(workspaceGuestSharesSQL + `
-			SELECT [[user]].[[id]] AS [[user_id]], [[user]].[[name]] AS [[display_name]], [[user]].[[profile_avatar]] AS [[avatar]],
-				[[user]].[[created]] AS [[joined_at]],
-				` + organizationSuspendedSQL("[[user]].[[id]]") + ` AS [[suspended]]
-			FROM {{users}} [[user]]
-			WHERE [[user]].[[id]] IN (SELECT [[value]] FROM json_each({:ids}))
-				AND [[user]].[[id]] IN (SELECT [[account_id]] FROM [[guest_share]] WHERE [[account_id]] IS NOT NULL)
-			ORDER BY [[user]].[[id]]
-		`).Bind(dbx.Params{"workspaceId": workspaceID, "ids": string(encoded)}).All(&guests); err != nil {
-			return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeWorkspaceNotFound,
-				"Couldn't read the workspace's people.", "workspace_people", "lookup-guests", errorCodeWorkspaceNotFound, err)
+		stage, unread := "lookup", (workspacePeopleUnread{})
+		if errors.As(err, &unread) {
+			stage, err = unread.stage, unread.err
 		}
-		// And its former guests, named as deactivated.
-		former, err := lookupFormerPeople(event.App, workspaceID, ids)
-		if err != nil {
-			return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeWorkspaceNotFound,
-				"Couldn't read the workspace's people.", "workspace_people", "lookup-former", errorCodeWorkspaceNotFound, err)
-		}
-		guests = append(guests, former...)
-	} else if err != nil && !isPermissionDenied(err) {
 		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeWorkspaceNotFound,
-			"Couldn't read the workspace's people.", "workspace_people", "lookup-guests", errorCodeWorkspaceNotFound, err)
-	}
-	// The workspace's connections' bots its person values name.
-	bots, err := loadPeopleValueBots(event.App, workspaceID, ids)
-	if err != nil {
-		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeWorkspaceNotFound,
-			"Couldn't read the workspace's people.", "workspace_people", "lookup-bots", errorCodeWorkspaceNotFound, err)
-	}
-	people = append(people, guests...)
-	// An app's own account among them is named as a connection is.
-	known := make([]string, 0, len(people))
-	for _, person := range people {
-		known = append(known, person.UserID)
-	}
-	apps, err := integrationAccountUsers(event.App, known)
-	if err != nil {
-		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeWorkspaceNotFound,
-			"Couldn't read the workspace's people.", "workspace_people", "lookup-apps", errorCodeWorkspaceNotFound, err)
-	}
-	for index := range people {
-		people[index].Bot = apps[people[index].UserID]
-	}
-	for _, id := range ids {
-		if bot, found := bots[id]; found {
-			people = append(people, workspacePerson{UserID: bot.ID, DisplayName: bot.Name, Avatar: bot.Icon, Bot: true})
-		}
-	}
-	// And the people invited into its person values, by their addresses, and
-	// the Notion people and integrations a migration kept, by their Notion
-	// names (notion_imported_people.go).
-	invitees, err := loadPeopleValueInvitees(event.App, workspaceID, ids)
-	if err == nil {
-		var invited []workspacePerson
-		if invited, err = peopleValueInviteePeople(event.App, invitees); err == nil {
-			people = append(people, invited...)
-		}
-	}
-	if err == nil {
-		var imported []workspacePerson
-		if imported, err = lookupNotionImportedPeople(event.App, workspaceID, ids); err == nil {
-			people = append(people, imported...)
-		}
-	}
-	// And the people a copy from another workspace brought in its values,
-	// for a reader of the copy (workspace_carried_people.go).
-	if err == nil {
-		people, err = withWorkspaceCarriedPeople(event.App, user.Id, workspaceID, ids, people)
-	}
-	if err != nil {
-		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeWorkspaceNotFound,
-			"Couldn't read the workspace's people.", "workspace_people", "lookup-invitees", errorCodeWorkspaceNotFound, err)
+			"Couldn't read the workspace's people.", "workspace_people", stage, errorCodeWorkspaceNotFound, err)
 	}
 	return event.JSON(http.StatusOK, map[string]any{"people": people})
 }

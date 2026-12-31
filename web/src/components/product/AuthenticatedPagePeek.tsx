@@ -15,6 +15,7 @@ import { pushRoute, routeInfoFromPath, usePathname, useSearchParams } from "@/li
 import type { Page, Session } from "@/types";
 import type { PageTitleBase } from "@/lib/pageTitleFollow";
 import type { TextSpan } from "@/lib/types";
+import { useClosedWhileCopiesStand } from "./useClosedWhileCopiesStand";
 import { usePageActionAccess } from "@/lib/pageActionAccessContext";
 import { useRowHasOpener } from "@/components/database/databaseRowOpeners";
 import { FullRowAtItsAddress } from "@/components/database/FullRowAtItsAddress";
@@ -81,7 +82,9 @@ export function AuthenticatedPagePeek({
   // An inline database it shows alone (inlineDatabasePeekHref), its page holding it.
   const database = usePeekedInlineDatabase(search);
   const shownPageId = database?.pageId ?? pageId;
-  const page = peeked ? pages.find((candidate) => candidate.id === shownPageId && !candidate.inTrash) : undefined;
+  const listed = peeked ? pages.find((candidate) => candidate.id === shownPageId && !candidate.inTrash) : undefined;
+  // One taken away while this device's copies go on listing it closes, as one that left the list does.
+  const page = useClosedWhileCopiesStand(session, listed?.id ?? null, database?.blockId) ? undefined : listed;
   // Read for a page this peek opens: a database row a view opens isn't one,
   // and its read stood in line with the row page's.
   const access = usePageActionAccess(shownPageId ?? "", Boolean(page));

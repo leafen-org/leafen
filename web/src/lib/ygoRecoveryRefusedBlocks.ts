@@ -11,20 +11,38 @@ import { parsedYgoRecoveryMetadata, ygoRecoveryId, type YgoRecoveryMetadata } fr
 // said so. The copy notes such blocks, and what was written in them is told of
 // until it is copied (pageGoneNotice.ts).
 
-function changeRefusedBlocks(userId: string, pageId: string, change: (kept: readonly string[]) => readonly string[]): Promise<void> {
+// Whether the page has a copy here to note it in.
+function changeNotes(userId: string, pageId: string, change: (stored: YgoRecoveryMetadata) => YgoRecoveryMetadata): Promise<boolean> {
   const id = ygoRecoveryId(userId, pageId);
-  return withNativeOfflineLegacyDatabase((database) => new Promise<void>((resolve, reject) => {
+  let noted = false;
+  return withNativeOfflineLegacyDatabase((database) => new Promise<boolean>((resolve, reject) => {
     const transaction = database.transaction(NATIVE_OFFLINE_YGO_STORE, "readwrite"), store = transaction.objectStore(NATIVE_OFFLINE_YGO_STORE);
     const request = store.get(id);
     request.onsuccess = () => {
       const stored = parsedYgoRecoveryMetadata(request.result, id);
-      if (!stored) return;
-      const { refusedBlocks = [], ...rest } = stored, next = change(refusedBlocks);
-      store.put({ ...rest, ...(next.length ? { refusedBlocks: [...next] } : {}) } satisfies YgoRecoveryMetadata);
+      if (stored) store.put(change(stored));
+      noted = stored !== null;
     };
-    transaction.oncomplete = () => resolve();
+    transaction.oncomplete = () => resolve(noted);
     transaction.onerror = transaction.onabort = () => reject(transaction.error);
   }));
+}
+
+async function changeRefusedBlocks(userId: string, pageId: string, change: (kept: readonly string[]) => readonly string[]): Promise<void> {
+  await changeNotes(userId, pageId, ({ refusedBlocks = [], ...rest }) => {
+    const next = change(refusedBlocks);
+    return { ...rest, ...(next.length ? { refusedBlocks: [...next] } : {}) };
+  });
+}
+
+/**
+ * Notes that a page made here was refused, its workspace moved to another
+ * server: the server knows no such page, and what was written in it isn't told
+ * of as a deleted page's, after a start over too (pageGoneNotice.ts), its
+ * title with it. False with no copy here to note it in.
+ */
+export function noteMadeInMovedWorkspace(userId: string, pageId: string, title: string): Promise<boolean> {
+  return changeNotes(userId, pageId, (stored) => ({ ...stored, movedAway: { title: title || stored.movedAway?.title || "" } }));
 }
 
 /**

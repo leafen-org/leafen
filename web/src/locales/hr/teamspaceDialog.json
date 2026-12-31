@@ -236,9 +236,34 @@
     "inviteLinkLoadFailed": "Nije moguće učitati pozivnu poveznicu.",
     "inviteLinkChangeFailed": "Nije moguće promijeniti pozivnu poveznicu. Pokušajte ponovno."
   },
+  "archivedAsk": {
+    "card_one": "Ponovno otvoriti {{count}} arhivirani timski prostor?",
+    "card_few": "Ponovno otvoriti {{count}} arhivirana timska prostora?",
+    "card_other": "Ponovno otvoriti {{count}} arhiviranih timskih prostora?",
+    "cardBody": "Pristup za radni prostor sada je zatvoren. Odaberite hoćete li ga otvoriti ili ostaviti zatvorenim.",
+    "title": "Ponovno otvoriti arhivirane timske prostore za radni prostor?",
+    "body": "Kad sada arhivirate timski prostor, njegove stranice ostaju otvorene za radni prostor. Ovi su timski prostori arhivirani prije toga i njihove stranice mogu otvoriti samo osobe koje su u njima. Ostaju zatvoreni, osim ako ih odlučite otvoriti.",
+    "gives": {
+      "view": "Ako se otvori, svaki član radnog prostora može pregledavati",
+      "comment": "Ako se otvori, svaki član radnog prostora može pregledavati i komentirati",
+      "edit": "Ako se otvori, svaki član radnog prostora može uređivati",
+      "full_access": "Ako se otvori, svaki član radnog prostora ima puni pristup"
+    },
+    "open": "Ponovno otvori",
+    "openNamed": "Ponovno otvori timski prostor {{name}}",
+    "keepShut": "Ostavi zatvoreno",
+    "keepShutNamed": "Ostavi timski prostor {{name}} zatvorenim",
+    "keepAllShut": "Ostavi sve zatvoreno",
+    "later": "Kasnije",
+    "opened": "Stranice u timskom prostoru {{name}} ponovno su otvorene za radni prostor.",
+    "keptShut": "Timski prostor {{name}} ostaje zatvoren za radni prostor.",
+    "keptAllShut_one": "{{count}} timski prostor ostaje zatvoren za radni prostor.",
+    "keptAllShut_few": "{{count}} timska prostora ostaju zatvorena za radni prostor.",
+    "keptAllShut_other": "{{count}} timskih prostora ostaje zatvoreno za radni prostor."
+  },
   "archiveConfirm": {
     "title": "Arhivirati ovaj timski prostor?",
-    "body": "Svaki član gubi pristup, a timski prostor nestaje iz bočnih traka. Za nastavak upišite njegovo ime.",
+    "body": "Timski prostor nestaje iz bočne trake svakog člana. Tko sada može otvoriti njegove stranice, i dalje ih može otvoriti putem poveznice ili pretrage. Za nastavak upišite ime timskog prostora.",
     "nameLabel": "Naziv timskog prostora",
     "mismatch": "Za nastavak upišite „{{name}}”",
     "confirm": "Arhiviraj timski prostor"

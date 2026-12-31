@@ -27,6 +27,7 @@ func registerCommentRoutes(event *core.ServeEvent, ygo *pocketBaseYgoPersistence
 		commentDeletionContinueMethod, apiRoot+commentDeletionContinuePath, continueCommentDeletionRoute,
 	).Bind(requestBodyLimit(1024))
 	registerDatabaseRowCommentRoutes(event, ygo)
+	registerCommentRestoreRoutes(event)
 	registerPropertyDiscussionRoutes(event)
 	registerCommentReactionRoutes(event)
 	registerCommentThreadStateRoutes(event)
@@ -74,6 +75,9 @@ func commentAPIError(
 		return apiError(event, http.StatusBadRequest, errorCodeCommentParentScope, "The reply's parent comment isn't on this page.")
 	case errors.Is(err, errCommentBlockScope):
 		return apiError(event, http.StatusBadRequest, errorCodeCommentBlockScope, "The comment block isn't on this page.")
+	case errors.Is(err, errCommentDeletionNotKept):
+		return apiError(event, http.StatusNotFound, errorCodeCommentNotFound,
+			"Only who deleted a comment with undoable can take that back, by the deletion's requestId, within a day and while the server still keeps it.")
 	case errors.Is(err, errCommentNotFound):
 		return apiError(event, http.StatusNotFound, errorCodeCommentNotFound, "Comment not found.")
 	case errors.Is(err, errCommentIDConflict):
@@ -147,7 +151,7 @@ func answerNewPageComment(event *core.RequestEvent, ygo *pocketBaseYgoPersistenc
 	if response.Duplicate {
 		status = http.StatusOK
 	}
-	return event.JSON(status, response)
+	return event.JSON(status, newCommentAsRead(event.App, userID, response))
 }
 
 func updateComment(event *core.RequestEvent) error {

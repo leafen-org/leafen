@@ -155,6 +155,8 @@ func (service *Service) adminAccount(response http.ResponseWriter, request *http
 
 // answerConnections answers what the administrator set for an app, as it stands now.
 func (service *Service) answerConnections(response http.ResponseWriter, ctx context.Context, app *installed, identity account.Identity, more map[string]any) {
+	// What went to an address, or by an account, that isn't the app's any more.
+	cutShut(app.manifest.ID)
 	service.doorsAnswered(context.WithoutCancel(ctx), app, identity.UserID)
 	language := service.language(ctx, identity.UserID)
 	settings, credentials := service.connectionsOf(ctx, app, language)

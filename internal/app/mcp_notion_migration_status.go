@@ -189,15 +189,25 @@ func leafenMCPNotionMigrationStatusOf(
 		if output.LossGroups = notionMigrationToolLossesSaid(app, ownerID, migration, language); len(output.LossGroups) > 0 {
 			output.Next += " loss_groups is what " + migration.Source + "'s export couldn't carry here, each by its say; the report page folds under each where it was."
 		}
+		hearing := newNotionMigrationPersonHearing(app, ownerID, migration.WorkspaceID)
 		// dropped read: a report's file groups only; unread, none are listed this time
 		if settled, err := notionMigrationIssuesSettled(app, migration.ID); err == nil {
 			// dropped read: a report's file groups only; unread, none are listed this time
-			if files, counts, err := loadNotionMigrationReportFiles(app, migration.ImportJobID, migration.ID, settled); err == nil {
+			files, counts, err := loadNotionMigrationReportFiles(app, migration.ImportJobID, migration.ID, settled)
+			columns := map[string][]string{}
+			if err == nil {
+				columns, err = loadNotionMigrationFileColumns(app, migration.ImportJobID, files)
+			}
+			if files = notionMigrationFilesTold(hearing, columns, files); err == nil && hearing.err == nil {
 				output.FileGroups = notionMigrationReportGroupsSaid(notionMigrationReportFileGroups(
 					notionMigrationReportDetails{Files: files, FileCounts: counts}, text))
 			}
 		}
-		if read, err := notionMigrationFormatsLeftAll(app, migration.ImportJobID); err == nil && len(read) > 0 {
+		read, err := notionMigrationFormatsLeftAll(app, migration.ImportJobID)
+		if err == nil {
+			read, err = notionMigrationFormatsLeftTold(hearing, read)
+		}
+		if err == nil && len(read) > 0 {
 			groups := notionMigrationFormatsLeftGroups(language, read)
 			left, output.FormatsLeftTotal = read, notionMigrationReportGroupsCount(groups)
 			output.FormatsLeftGroups = notionMigrationFormatsLeftGroupsSaid(groups)

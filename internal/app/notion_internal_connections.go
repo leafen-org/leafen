@@ -339,6 +339,10 @@ func createInternalConnection(event *core.RequestEvent) error {
 	if err != nil {
 		return internalConnectionError(event, err, "create-secret")
 	}
+	by, err := letInByOf(event)
+	if err != nil {
+		return internalConnectionError(event, err, "create")
+	}
 	encoded, _ := json.Marshal(capabilities)
 	id, grantID := security.RandomString(24), security.RandomString(24)
 	err = event.App.RunInTransaction(func(txApp core.App) error {
@@ -374,7 +378,13 @@ func createInternalConnection(event *core.RequestEvent) error {
 		if err != nil {
 			return err
 		}
-		return addInternalConnectionOwnerRow(txApp, id, workspaceID, user.Id, user.Id)
+		if err := addInternalConnectionOwnerRow(txApp, id, workspaceID, user.Id, user.Id); err != nil {
+			return err
+		}
+		if err := by.noteKeyWith(txApp, grantID, user.Id); err != nil {
+			return err
+		}
+		return goesOutside(txApp, goesToKey(keySaysInternal, workspaceID, name))
 	})
 	if err != nil {
 		return internalConnectionError(event, err, "create")

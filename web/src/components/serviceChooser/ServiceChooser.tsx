@@ -6,6 +6,10 @@ import { hearAppsOnServer } from "@/lib/appsChangedEvents";
 import { followAccountUsed } from "@/lib/authSessionStore";
 import type { AdministratorUpdateSettings } from "@/administratorWire.generated";
 import SyncStatusBadge from "@/components/SyncStatusBadge";
+import { useHeldAppWorkNotice } from "@/components/admin/useHeldAppWorkNotice";
+import { useBackupNotice } from "@/components/admin/BackupFailureNotice";
+import type { BackupSection } from "@/components/admin/backupStanding";
+import { useSteadyBand } from "@/components/shell/useSteadyBand";
 import { useAppUpdateNotice } from "@/components/product/AppUpdateNotice";
 import { useFirstRun } from "@/components/product/useFirstRun";
 import { useNativeSyncStatus } from "@/components/product/useNativeSyncStatus";
@@ -24,7 +28,7 @@ import { onWindowReturn } from "@/lib/windowReturn";
 import { isServicePlace } from "@/components/auth/commonSignIn";
 import type { Session } from "@/types";
 import css from "./ServiceChooser.module.css";
-import { SERVER_ADMIN_PATH, serverAdminAddress, serverAdminSections } from "@/components/serverAdmin/serverAdminModel";
+import { SERVER_ADMIN_PATH, serverAdminAddress, serverAdminHref, serverAdminSections } from "@/components/serverAdmin/serverAdminModel";
 import { DesktopPreferences, usePreferencesAhead } from "./DesktopPreferences";
 import { usePagesAtLaunch } from "./pagesAtLaunch";
 import { useServiceLooksAhead } from "./driveLookAhead";
@@ -35,6 +39,7 @@ import { StartScreen, type Opening, type OpenPlace } from "@/components/startScr
 import { useStartPlaces } from "@/components/startScreen/startPlaces";
 import { useKnownServices, useServiceTurnedOff } from "@/lib/serverServices";
 import { useChooserLinks } from "./ChooserLinks";
+import { movedAway, MovedWorkspacesBand } from "./MovedWorkspacesBand";
 import { holdOpenOnServer } from "../../../../shared-web/src/openOnServer";
 
 /**
@@ -59,8 +64,11 @@ import { holdOpenOnServer } from "../../../../shared-web/src/openOnServer";
  * it does there (SyncStatusBadge). In the app's window, the window still
  * hands the menu bar, which shows the account's notifications, the person's
  * choices for them (appNotices.ts); the app's own update says itself over it
- * as it did over the pages (AppUpdateNotice); the app's own preferences (⌘,
- * on a Mac, Ctrl+, on Windows, or the tray's 환경설정…) open over it.
+ * as it did over the pages (AppUpdateNotice), and so do the server's backups
+ * that fail or are off to its administrators (BackupFailureNotice.tsx), who
+ * may open the messenger or the drive from here and never the pages; the app's
+ * own preferences (⌘, on a Mac, Ctrl+, on Windows, or the tray's 환경설정…) open
+ * over it.
  */
 export function ServiceChooser({ session, onSession, outbox, inApp }: {
   session: Session;
@@ -82,6 +90,8 @@ export function ServiceChooser({ session, onSession, outbox, inApp }: {
   const [administratorRead, setAdministratorRead] = useState(first.administrator !== undefined);
   // Whether it, and the mark on the administrator's link, are known: read, or kept.
   const [administratorKnown, setAdministratorKnown] = useState(first.administrator !== undefined);
+  // The servers this one's workspaces have all moved to, said over the places.
+  const [away, setAway] = useState<ReturnType<typeof movedAway>>([]);
   // The app's own server's version, as its administrators read it.
   const [updates, setUpdates] = useState<AdministratorUpdateSettings | null>(null);
   // A newer version of the server marks the server management link as it marks its Updates section (updatesSeen.ts).
@@ -121,6 +131,7 @@ export function ServiceChooser({ session, onSession, outbox, inApp }: {
       void api.bootstrap(session, null, controller.signal, { pageLimit: 1 }).then((answer) => {
         stop();
         setWorkspaceIds(answer.workspaces.map(({ id }) => id));
+        setAway(movedAway(answer.workspaces));
         keepStartScreen(session.user.id, { hasWorkspace: answer.workspaces.length > 0 });
         setFirstWorkspace(answer.workspaces[0] ? { id: answer.workspaces[0].id, guest: answer.workspaces[0].guest === true } : null);
       }, () => undefined);
@@ -228,6 +239,13 @@ export function ServiceChooser({ session, onSession, outbox, inApp }: {
   const appUpdate = useAppUpdateNotice(updates?.newer && updates.security && updates.latestVersion ? { version: updates.latestVersion } : null,
     () => setPreferences(true), session);
 
+  // What the apps do on their own waits for an administrator's word after a restore.
+  const heldAppWork = useHeldAppWorkNotice(session, administrator && administratorRead);
+  // The server's backups that keep failing, or are off, over the places for its administrators, as over the pages.
+  const openBackups = useCallback((section: BackupSection = "data") => void openBeside(
+    serverAdminHref({ section: `server-${section}`, ...(section === "data" ? { part: "scheduled-backup" } : {}) }), setPlace), [openBeside]);
+  const backups = useSteadyBand(useBackupNotice(session, administrator, openBackups, administratorRead), "", { noNextPage: true });
+
   // The app's preferences open here; another section of the settings in
   // place, a server's at the server management page.
   useEffect(() => (inApp ? onDesktopSettingsCommand((asked) => {
@@ -257,6 +275,9 @@ export function ServiceChooser({ session, onSession, outbox, inApp }: {
   return (
     <main className={css.screen} data-desktop-landing data-service-chooser={inApp ? "app" : "browser"}>
       {appUpdate.notice ? <div className={css.band} data-desktop-landing-band>{appUpdate.notice}</div> : null}
+      {heldAppWork ? <div className={css.band}>{heldAppWork}</div> : null}
+      {away.length ? <div className={css.band}><MovedWorkspacesBand moved={away} /></div> : null}
+      {backups ? <div className={css.band} data-app-band="">{backups}</div> : null}
       <StartScreen session={session} inApp={inApp} places={places} placesKnown={answering !== null && serviceApps.known && administratorRead} first={first} keep={keepPart}
         administrator={administrator} platform={serviceApps.platform} linkTo={linkTo} open={inApp ? openInWindow : openPath} openOnWeb={openPath}
         links={links} linkFailed={place === "failed" ? t("openFailed") : ""} />

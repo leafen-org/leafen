@@ -39,7 +39,7 @@ const (
 // began.
 var productFileBringingJobs = []string{
 	notionImportJobKind, workspaceImportJobKind, pageDuplicationJobKind, rowPageDatabaseCopyJobKind, blockMoveJobKind,
-	pageWorkspaceMoveJobKind, workspaceExportJobKind, instanceProductExportJobKind, administratorBackupJobKind,
+	pageWorkspaceMoveJobKind, movedOwnSettingsJobKind, workspaceExportJobKind, instanceProductExportJobKind, administratorBackupJobKind,
 }
 
 // productFilesLook is where a look at the files without an upload is, and when

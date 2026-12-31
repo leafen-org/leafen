@@ -1,3 +1,4 @@
+import { databaseButtonWays, type DatabaseButtonWays } from "@/lib/databaseButtonRuns";
 import type { PlaceSearchResponse } from "@/administratorWire.generated";
 import type { ProductStatusSink } from "@/lib/productStatus";
 import type { Dispatch, SetStateAction } from "react";
@@ -14,7 +15,7 @@ import {
 } from "@/contentGraph";
 import { distinctGraphPropertyNames, graphPropertiesAfterCommit } from "@/lib/graphFormulaReferences";
 import { withButtonLabelSettled } from "@/lib/databaseButtonConfig";
-import { rowValueOf, sendRowValues, type RowValuesAnswer } from "@/lib/rowValuesKept";
+import { rowValueOf, sendRowValues, type RowValuesAnswer, type RowValuesWrite } from "@/lib/rowValuesKept";
 import { holdRowTypedIn } from "@/lib/rowTypedIn";
 import { typedRowValueIn, typedRowValueSent } from "@/lib/rowValuesTyped";
 import { heldTypedWrites } from "@/lib/typedWrites";
@@ -29,7 +30,6 @@ import type { CopiesPlace, PastedPlace } from "@/components/database/viewRowOrde
 import {
   graphDataSourceAuthorityPageId, graphOperationsAuthorityPageId, persistGraphOperationRuns, rowsWithinLimits, saveRowsShownAtOnce, saveShownAtOnce,
 } from "@/lib/nativeGraphAuthority";
-import type { InteractiveAutomationExecuteInput, InteractiveAutomationExecuteResponse } from "@/interactiveAutomationWire.generated";
 import type { Session } from "@/types";
 import type { PageGraphStore } from "@/lib/pageGraphStore";
 import { rowDatesOnWritersClock } from "@/lib/writerClock";
@@ -40,6 +40,7 @@ import { propertyDeletion } from "@/lib/relatedPropertyDeletion";
 import { rowMoveStep, saveRowMove, stepRowMove, type RowMoveStep } from "@/lib/nativeRowMoveSteps";
 import { persistRowParts } from "@/lib/graphChangeParts";
 import { createTableRowSteps, type RecordRows, type RowStep } from "@/lib/nativeTableRowSteps";
+import type { RowsPutIn } from "@/lib/nativeTableRowsPasted";
 import { givenBack, sameCell, sameValue } from "@/lib/valueSteps";
 import { datesMovedBy, type RecordDatesShown } from "@/lib/datesShownAhead";
 import { viewWriteFollowingTitle } from "@/lib/databaseTitleShown";
@@ -62,9 +63,10 @@ export type NativeTableProductAdapter = {
   fillCreatedRow(rowId: string, fill: (held: GraphRow) => GraphRow): void;
   /**
    * `typed`: a value typed into its cell, saved once the typing ends
-   * (lib/typedWrites.ts); `typedOn`, the title or text its field says it was typed on (lib/rowValuesTyped.ts).
+   * (lib/typedWrites.ts); `typedOn`, the title or text its field says it was typed on (lib/rowValuesTyped.ts);
+   * `options`, those a value picks that are made with it.
    */
-  commitRows(rows: readonly GraphRow[], isCurrent: () => boolean, typed?: boolean, typedOn?: TitleValue | null): Promise<void>;
+  commitRows(rows: readonly GraphRow[], isCurrent: () => boolean, typed?: boolean, typedOn?: TitleValue | null, options?: RowValuesWrite["options"]): Promise<void>;
   /**
    * Saves a row's title as commitRows does, shown at once and a step of ⌘Z,
    * through the row's page's route over the title it was typed on (`read`),
@@ -91,8 +93,7 @@ export type NativeTableProductAdapter = {
    * sort goes, true when it asks (useDatabasePersonalQueries, sortedViewDrop.ts).
    */
   rowMadeBeside?(view: GraphView): boolean;
-  /** Saves properties and, when given, the view that shows them, in one step for the table. */
-  /** `from` names the view a new property is made from: only it shows the property, of the database's tables. */
+  /** Saves properties and, when given, the view that shows them, in one step for the table; `from`, the view a new property is made from, alone shows it, of the database's tables. */
   commitProperties(properties: readonly GraphProperty[], isCurrent: () => boolean, view?: GraphView, from?: string): Promise<void>;
   deleteProperties(propertyIds: readonly string[], isCurrent: () => boolean): Promise<void>;
   /** `asked`: the person already answered `trashAsks` for them. */
@@ -115,26 +116,23 @@ export type NativeTableProductAdapter = {
   /**
    * A paste's rows: those it fills (`changed`) take their values and its lines past them are rows made after
    * `afterRowId` (`made`: the values each new row starts with, `seeds` theirs all), one step of ⌘Z; gives the rows made.
+   * What the paste changes with them, their place in a view keeping its own order, is drawn with them (`alongside`).
    */
   pasteRows?(source: GraphDataSource, changed: readonly GraphRow[], made: { parentId: string | null; afterRowId: string | null;
     seeds: Readonly<Record<string, unknown>>; rows: readonly GraphRow["values"][] }, isCurrent: () => boolean,
-    subitemPair?: { parentPropertyId: string; childrenPropertyId: string }): Promise<readonly string[]>;
+    subitemPair?: { parentPropertyId: string; childrenPropertyId: string }, alongside?: (rowIds: readonly string[]) => void): Promise<readonly string[]>;
   /** Puts properties back or forward as a step of the page's ⌘Z history. */
   stepProperties?(from: readonly GraphProperty[], to: readonly GraphProperty[]): Promise<boolean>;
-  /** Duplicates the rows, in the order given, and says which rows are their copies: drawn at once, the server making them behind (rowCopiesHere.ts). */
-  /** Given the view they're copied in, a view that keeps its own order keeps the copies where `place` says (viewRowOrder.ts), else after the last row. */
+  /** Duplicates the rows, in the order given, and says which rows are their copies: drawn at once, the server making them behind (rowCopiesHere.ts); in a view keeping its own order where `place` says (viewRowOrder.ts), else after the last row. */
   duplicateRows(rowIds: readonly string[], isCurrent: () => boolean, inView?: GraphView, place?: CopiesPlace | PastedPlace): Promise<string[]>;
+  /** Puts in what was pasted among the rows (nativeTableRowsPasted.ts). */ putRowsIn?: RowsPutIn;
   /** A person's change to the view's settings (`step`) is a step of the page's ⌘Z; one a program makes is not. */
   updateView(view: GraphView, isCurrent: () => boolean, step?: boolean): Promise<void>;
   /** Says the view was shown, once this page's writes are saved; the page is read again when the server wrote its fallback (useShownViewFallback). */
   viewShown?(view: GraphView): Promise<void>;
-  /** Runs a row's database button on the server; once it ran, the page is read again. */
-  runButton?(
-    rowId: string,
-    propertyId: string,
-    input: InteractiveAutomationExecuteInput,
-    signal?: AbortSignal,
-  ): Promise<InteractiveAutomationExecuteResponse>;
+  /** Runs a row's database button, and says where it runs (databaseButtonRuns.ts); none where nothing is run. */
+  runButton?: DatabaseButtonWays["runButton"];
+  buttonPlace?: DatabaseButtonWays["buttonPlace"];
   /** The organization whose people a person cell picks from. */
   organizationId?: string;
   searchPeople?(
@@ -247,7 +245,7 @@ export function createNativeTableProductAdapter({
     return saved && aboutsSaved;
   }
   const moveWrites = { graph, pageId, persist, setGraph, editedBy: session?.user.id };
-  const rowSteps = createTableRowSteps({ graph, pageId, persist, rereadGraph, session, setGraph, setMessage, recordRows, store: graphStore });
+  const rowSteps = createTableRowSteps({ graph, pageId, persist, rereadGraph, session, setGraph, setMessage, recordRows, store: graphStore, workspaceId });
 
   // Each save of values is a step of the page's ⌘Z; taking one back or making it again saves without a step of
   // its own. The step is there as the edit shows, so a ⌘Z right after typing
@@ -256,7 +254,8 @@ export function createNativeTableProductAdapter({
   // A value typed into its cell goes through the row's page, kept on the device at each key, in its database's turn (rowValuesTyped.ts);
   // a refused one reads the graph again.
   // `refusedRows` is given the rows of a change the server refused among others it took: the step keeps the others' values.
-  async function saveRows(rows: readonly GraphRow[], isCurrent: () => boolean, record: boolean, typed = false, typedOn?: TitleValue | null, refusedRows = new Set<string>()) {
+  async function saveRows(rows: readonly GraphRow[], isCurrent: () => boolean, record: boolean, typed = false, typedOn?: TitleValue | null,
+    refusedRows = new Set<string>(), options?: RowValuesWrite["options"]) {
     const changes = peopleRowsWritten(graph, rowsWithinLimits(graph, rows.map((row) => rowDatesOnWritersClock(rowChange(graph.rows, row)))));
     if (!changes.length) return false;
     let written = false;
@@ -279,7 +278,7 @@ export function createNativeTableProductAdapter({
       if (pageId) void rereadGraph?.(pageId);
       return false;
     };
-    const writeAlone = (reader: Session) => Promise.all(changes.map((change) => sendRowValues(reader, change.id, { values: change.values },
+    const writeAlone = (reader: Session) => Promise.all(changes.map((change) => sendRowValues(reader, change.id, { values: change.values, ...(options ? { options } : {}) },
       graphDataSourceAuthorityPageId(graph, pageId, change.dataSourceId)))).then(() => true, (error: unknown) => { refusal = error; return refused(); });
     const persisted = alone ? async () => (written = await (typed && changes.length === 1
       ? heldAlone.hold(`${changes[0].id}/${Object.keys(changes[0].values).join()}`, () => writeAlone(alone)) : writeAlone(alone)))
@@ -289,6 +288,9 @@ export function createNativeTableProductAdapter({
       (error) => { refusal = error; })
       .then((saved) => saved || refused()))
       : async (operations: GraphOperation[]) => (written = await persistRows(operations, typed, refusedRows));
+    // The options they pick, made with them, show at once too.
+    if (alone && options) setGraph((current) => ({ ...current, properties: current.properties.map((property) => options[property.id]
+      ? { ...property, config: { ...property.config, options: [...(property.config.options as unknown[] | undefined ?? []), ...options[property.id]] } } : property) }));
     const shown = await saveRowsShownAtOnce(graph, pageId, changes, persisted, isCurrent, setGraph, session?.user.id);
     datesAnswered?.();
     if (!written) withdraw?.(refusedRows.size ? ({ rowId }) => refusedRows.has(rowId) : undefined);
@@ -296,8 +298,8 @@ export function createNativeTableProductAdapter({
     return written;
   }
 
-  async function commitRows(rows: readonly GraphRow[], isCurrent: () => boolean, typed = false, typedOn?: TitleValue | null) {
-    await saveRows(rows, isCurrent, true, typed, typedOn);
+  async function commitRows(rows: readonly GraphRow[], isCurrent: () => boolean, typed = false, typedOn?: TitleValue | null, options?: RowValuesWrite["options"]) {
+    await saveRows(rows, isCurrent, true, typed, typedOn, undefined, options);
   }
 
   // Written through the row's page over the title it was typed on, kept in the outbox behind the page's other changes (rowValuesKept.ts);
@@ -424,16 +426,7 @@ export function createNativeTableProductAdapter({
     searchPeople: session
       ? (input, options) => api.searchOrganizationPeople(session, { ...input, ...(workspaceId ? { workspaceId, invitees: true } : {}) }, options)
       : undefined,
-    runButton: session ? async (rowId, propertyId, input, signal) => {
-      const row = graph.rows.find(({ id }) => id === rowId);
-      const authorityPageId = row ? graphDataSourceAuthorityPageId(graph, pageId, row.dataSourceId) : null;
-      if (!row || !authorityPageId) throw new Error("A database button runs on its row's page.");
-      const response = await api.executeDatabaseButton(session, {
-        pageId: authorityPageId, dataSourceId: row.dataSourceId, rowId, propertyId,
-      }, input, signal);
-      if (pageId && rereadGraph) await rereadGraph(pageId);
-      return response;
-    } : undefined,
+    ...(session ? databaseButtonWays({ graph, pageId, session, rereadGraph }) : {}),
     // Rows made, trashed and brought back, taken away as made, and duplicated (nativeTableRowSteps.ts).
     ...rowSteps,
     // A paste's step takes its rows to the trash and puts back what the rows it filled held; made again, both come back.
@@ -444,7 +437,7 @@ export function createNativeTableProductAdapter({
       return stepped && restored;
     },
     // Taken as the press found the table: what it shows on the way (its rows, the values) is its own (tableCellPaste.ts).
-    async pasteRows(source, changed, made, isCurrent, subitemPair) {
+    async pasteRows(source, changed, made, isCurrent, subitemPair, alongside) {
       if (!isCurrent()) return [];
       const rows = peopleRowsWritten(graph, rowsWithinLimits(graph, changed.map((row) => rowDatesOnWritersClock(rowChange(graph.rows, row)))));
       const values = valueChangesOf(graph, rows).filter(({ before, after }) => !sameCell(before, after));
@@ -457,6 +450,7 @@ export function createNativeTableProductAdapter({
       const refused = new Set<string>();
       const filled = rows.length ? saveRows(rows, () => true, false, false, undefined, refused) : Promise.resolve(true);
       const placed = pasted.make();
+      if (step.rowIds.length) alongside?.(step.rowIds);
       if (!await filled && !refused.size) for (const { id } of rows) refused.add(id);
       datesAnswered?.();
       for (const id of await placed) refused.add(id);

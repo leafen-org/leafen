@@ -1,7 +1,7 @@
 // The page area (AppShell's main) holding a page's scroll as a child of its
 // own, told so by the scroll as it is put in and taken out: the page area
 // then lays its children in a column, the scroll taking what the bars over
-// it leave (AppShell.module.css). A ":has()" on the page area did it, which
+// it leave (pageArea.module.css). A ":has()" on the page area did it, which
 // Chrome worked out again at each element put in anywhere in the page — each
 // new line of a long page.
 const held = new WeakMap<HTMLElement, number>();

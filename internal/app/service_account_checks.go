@@ -62,9 +62,13 @@ func accountChecks(app core.App) account.Checks {
 			return limit
 		},
 		WorkHeld:     func() bool { return serverWorkHeld(app) },
+		MadeAt:       serverProgramMadeAt(),
 		DataHistory:  func(context.Context) (account.DataHistory, error) { return serviceDataHistory(app) },
 		PublicOrigin: publicServerOrigin, OutwardOrigin: outwardServerOrigin,
 		HandOnOrigin: handOnOrigin,
+		KnownOrigin: func(request *http.Request, elsewhere bool) string {
+			return knownServerOrigin(app, request, elsewhere)
+		},
 		RootNameHeld: func(name string) bool { return rootNameHeld(app, name) },
 		FrameOrigins: framingOrigins,
 		Language: func(ctx context.Context, userID string) (string, error) {
@@ -76,13 +80,24 @@ func accountChecks(app core.App) account.Checks {
 		LanguageAsked: func(request *http.Request) string {
 			return languageCodeFor(app, "", "", requestLanguageCode(request))
 		},
+		CardLanguage: func(request *http.Request) string { return serviceCardLanguage(app, request) },
 		EmailNotices: func(_ context.Context, userID string) (bool, bool, error) {
 			settings, err := loadNotificationSettings(app, userID)
 			return settings.EmailActivity, settings.EmailAlways, err
 		},
-		Clock: func(_ context.Context, userID string) *time.Location { return personLocation(app, userID) },
+		Clock:      func(_ context.Context, userID string) *time.Location { return personLocation(app, userID) },
+		DateFormat: func(_ context.Context, userID string) string { return loadAccountDateFormat(app, userID) },
 		SessionAlive: func(_ context.Context, identity account.Identity) (bool, error) {
 			return serviceSignInAlive(app, identity)
+		},
+		MaySendOutside: func(_ context.Context, identity account.Identity) (bool, error) {
+			return signInMaySendOutside(app, identity)
+		},
+		GivenNow: func(_ context.Context, kind string, ids []string) ([]account.OutsidePlace, error) {
+			return linksGivingNow(app, kind, ids)
+		},
+		AskedOutside: func(ctx context.Context, identity account.Identity, service, place string) (bool, error) {
+			return signInAskedOutside(ctx, app, identity, service, place)
 		},
 		SignIns: func(_ context.Context, by account.Identity, userIDs []string, before time.Time, limit int) ([]account.SignIn, error) {
 			return serviceSignIns(app, by, userIDs, before, limit)
@@ -160,6 +175,7 @@ func accountChecks(app core.App) account.Checks {
 		GitHubPackage: func(ctx context.Context, address, kind string) (account.GitHubPackage, error) {
 			return serviceGitHubPackage(ctx, app, address, kind)
 		},
+		ReadsAsLeafen: readsAsLeafen,
 		VersionChange: serviceVersionChange,
 		NeedsLeafen:   needsLeafen,
 		BugReport: func(ctx context.Context, userID, address string, input json.RawMessage) (json.RawMessage, error) {

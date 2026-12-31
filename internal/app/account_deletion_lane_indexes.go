@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -27,7 +28,7 @@ import (
 // of the cleanup's lanes and last step. The inventory check has found every
 // one of their tables in the schema by then.
 func validateAccountDeletionLaneIndexes(app core.App) error {
-	lanes := append(append([]administratorAccountCleanupTable{}, administratorAccountCleanupTables...), administratorAccountLastStepTables...)
+	lanes := slices.Concat(administratorAccountCleanupTables, administratorAccountLastStepTables, administratorAccountUnnamedTables)
 	tables := make([]string, 0, len(lanes))
 	for _, lane := range lanes {
 		tables = append(tables, lane.Table)

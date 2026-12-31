@@ -63,7 +63,7 @@ func graphCaptionProblem(field string, caption []graphTextSpan) string {
 			return fmt.Sprintf("%s[%d] %s", field, index, problem)
 		}
 	}
-	return fmt.Sprintf("%s holds at most %d characters of words, in at most 100 pieces", field, maxGraphTextCharacters)
+	return fmt.Sprintf("%s holds at most %s", field, graphRichTextMost(maxGraphTextCharacters))
 }
 
 // graphValueSpansProblem says why the formatting beside a property's value
@@ -82,7 +82,17 @@ func graphValueSpansProblem(valueType string, spans []graphTextSpan) string {
 			return fmt.Sprintf("spans[%d] %s", index, problem)
 		}
 	}
-	return fmt.Sprintf("spans hold at most %d characters of words, in at most 100 pieces", words)
+	return "spans hold at most " + graphRichTextMost(words)
+}
+
+// graphDescriptionSpansProblem says why a database's description isn't
+// written in its spans: a span refused and why, more than a text holds, or
+// texts that don't spell it.
+func graphDescriptionSpansProblem(spans []graphTextSpan) string {
+	if validGraphBlockCaption(spans) {
+		return "descriptionSpans' texts must spell description"
+	}
+	return "descriptionS" + strings.TrimPrefix(graphValueSpansProblem(graphValueTypeRichText, spans), "s")
 }
 
 // graphCaptionOrColorProblem says which of a file block's two the request

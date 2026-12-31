@@ -103,30 +103,35 @@ func workspaceImportArchiveCommentItem(
 	// person not paired is the importing person's, as another tool's is, and
 	// opens with the name the move brings for them (2026-12-02: such a
 	// comment read as written by the person who moved the workspace, its
-	// writer named nowhere).
+	// writer named nowhere) — or with "알 수 없는 사용자" where nothing names
+	// them (workspace_import_archive_writers.go).
 	// One its workspace kept by name a move brings again, by that name
 	// (workspace_move_kept_people.go), which the comment opens with already.
 	writer, err := workspaceImportArchiveKeptOr(db, value.KeptAuthorID, value.AuthorID)
 	if err != nil {
 		return workspaceImportStagedItem{}, err
 	}
-	authorID, err := workspaceImportArchiveAccount(db, writer)
+	person, standIn, known, err := workspaceImportArchiveWriter(db, writer)
 	if err != nil {
 		return workspaceImportStagedItem{}, err
 	}
-	keptAuthor := ""
-	if authorID == "" {
+	authorID, keptAuthor := "", ""
+	if known && standIn == nil {
+		authorID = person
+	} else if known {
 		// Kept so that matching them to a member later makes it theirs.
-		if person, standIn, known, err := workspaceImportArchivePerson(db, writer); err != nil {
-			return workspaceImportStagedItem{}, err
-		} else if known && standIn != nil {
-			keptAuthor = person
-		}
+		keptAuthor = person
 	}
 	author := strings.TrimSpace(value.Author)
-	if author == "" && authorID == "" && !workspaceImportKeptPerson(writer) {
-		if author, err = workspaceImportArchivePersonName(db, writer); err != nil {
-			return workspaceImportStagedItem{}, err
+	if author == "" && standIn != nil && !workspaceImportKeptPerson(writer) {
+		author, _ = standIn["displayName"].(string)
+		if author == "" && workspaceImportArchiveConnectionWrote(value.Body) {
+			// It reads by the name its connection wrote it by.
+			keptAuthor = importedCommentAuthorByName
+		} else if author == "" {
+			if author, err = workspaceImportArchiveUnknownWriter(db); err != nil {
+				return workspaceImportStagedItem{}, err
+			}
 		}
 	}
 	if author != "" {

@@ -186,6 +186,14 @@ func authorizeProductFileDeletePolicy(
 	); err != nil {
 		return err
 	}
+	if held, err := heldCommentFileKeptNow(app, record.Id); err != nil {
+		return err
+	} else if held && authorization.Role != workspaceRoleOwner {
+		// A hold isn't anyone else's to know of (page_trash_legal_holds.go).
+		return errFileReferenced
+	} else if held {
+		return errLegalHoldPreventsPermanentDelete
+	}
 	referenced, err := findActiveProductFileReference(app, record.Id)
 	if err != nil {
 		return err
@@ -214,12 +222,12 @@ func findLiveProductFileReference(app core.App, fileID string) (bool, error) {
 	return findProductFileReference(app, fileID, false)
 }
 
-// findProductFileReference asks every holder of a file: those found by its ID
-// (productFileHeldSQL), then the records naming it in their text.
+// findProductFileReference asks everything that uses a file: what is found by
+// its ID (productFileUsedSQL), then the records naming it in their text.
 func findProductFileReference(app core.App, fileID string, history bool) (bool, error) {
-	held, err := findHeldProductFile(app, fileID, history)
-	if err != nil || held {
-		return held, err
+	used, err := findUsedProductFile(app, fileID, history)
+	if err != nil || used {
+		return used, err
 	}
 	named := 0
 	err = app.DB().NewQuery(`SELECT ` + productFileNamedInRecordsSQL("{:fileId}",
@@ -230,8 +238,17 @@ func findProductFileReference(app core.App, fileID string, history bool) (bool, 
 // findHeldProductFile asks the holders found by the file's own ID, as a write
 // that people wait for, or that lets many files go, does.
 func findHeldProductFile(app core.App, fileID string, history bool) (bool, error) {
+	return askProductFile(app, fileID, history, productFileHeldSQL)
+}
+
+// findUsedProductFile is findHeldProductFile by who uses the file.
+func findUsedProductFile(app core.App, fileID string, history bool) (bool, error) {
+	return askProductFile(app, fileID, history, productFileUsedSQL)
+}
+
+func askProductFile(app core.App, fileID string, history bool, asked func(fileID, address, workspaceID string, history bool) string) (bool, error) {
 	var found int
-	err := app.DB().NewQuery(`SELECT ` + productFileHeldSQL("{:fileId}", "{:fileAddress}",
+	err := app.DB().NewQuery(`SELECT ` + asked("{:fileId}", "{:fileAddress}",
 		"(SELECT [[workspace]] FROM {{leafen_files}} WHERE [[id]] = {:fileId})", history)).Bind(dbx.Params{
 		"fileId": fileID, "fileAddress": productFilePresentationWithID(productFilePresentationPrefix, fileID),
 	}).Row(&found)
@@ -272,7 +289,10 @@ func completeProductFileDelete(
 			result = receipt
 			return nil
 		}
-		referenced, err := findHeldProductFile(txApp, receipt.FileID, true)
+		referenced, err := findUsedProductFile(txApp, receipt.FileID, true)
+		if err == nil && !referenced {
+			referenced, err = heldCommentFileKeptNow(txApp, receipt.FileID)
+		}
 		if err != nil {
 			return err
 		}

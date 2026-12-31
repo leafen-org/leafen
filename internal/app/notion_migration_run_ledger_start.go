@@ -50,7 +50,10 @@ func notionMigrationLedgerFrom(stopped *notionImportJobPayload, stoppedJob strin
 // ledger or the job already has.
 func (r *durableJobRunner) startNotionMigrationRunFromLedger(job storedJob, payload notionImportJobPayload) error {
 	for _, stoppedJob := range payload.LedgerFrom {
-		if err := recordNotionMigrationLedger(r.app, payload.MigrationID, stoppedJob); err != nil {
+		if err := keepNotionMigrationStoppedRelations(r.app, payload.MigrationID, stoppedJob); err != nil {
+			return err
+		}
+		if err := recordNotionMigrationLedger(r.app, payload.MigrationID, stoppedJob, notionMigrationLedgerRecording{Stopped: true}); err != nil {
 			return err
 		}
 	}

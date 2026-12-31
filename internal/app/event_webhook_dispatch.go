@@ -65,6 +65,35 @@ func dispatchEventWebhookEvents(app core.App, now time.Time) error {
 	})
 }
 
+// dispatchRestoredWebhookEvents hands out what still waited to be as a backup
+// was made, for the deliveries to be settled unsent with the others
+// (settleUnsent): one that can't be is let go of, as it isn't to go either way.
+// An upload's expiry, told when it comes, waits on.
+func dispatchRestoredWebhookEvents(txApp core.App, now time.Time) error {
+	events := []storedEventWebhookEvent{}
+	if err := txApp.DB().NewQuery(`SELECT [[sequence]], [[id]], [[workspace_id]], [[type]], [[entity_id]],
+			[[entity_type]], [[page_id]], [[authors_json]], [[data_json]], [[occurred_at]]
+		FROM {{leafen_webhook_events}} WHERE [[dispatched]] = 0 AND ([[type]] != {:expiry} OR [[dispatch_after]] <= {:now}) ORDER BY [[sequence]]`).
+		Bind(dbx.Params{"now": now.UnixMilli(), "expiry": eventWebhookFileUploadExpired}).All(&events); err != nil {
+		return err
+	}
+	subscriptions := map[string][]storedEventWebhookSubscription{}
+	for _, event := range events {
+		err := guardedError(txApp, "webhook event", func() error {
+			return dispatchEventWebhookEvent(txApp, event, subscriptions, now)
+		})
+		if err == nil {
+			continue
+		}
+		txApp.Logger().Warn("leafen restore: an event a webhook waited for has no record of staying unsent", "type", event.Type, "error", err)
+		if _, err := txApp.DB().NewQuery(`UPDATE {{leafen_webhook_events}} SET [[dispatched]] = 1 WHERE [[sequence]] = {:sequence}`).
+			Bind(dbx.Params{"sequence": event.Sequence}).Execute(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // dispatchEventWebhookEvent makes an event's delivery for each subscription
 // of its workspace that hears of it, the workspace's subscriptions read once
 // a turn into subscriptions.

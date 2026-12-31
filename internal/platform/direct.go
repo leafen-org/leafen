@@ -63,11 +63,17 @@ var ownFileKinds = []string{"script", "style", "img", "font", "media"}
 // the addresses its screen reaches directly where the server lets it, and its
 // person (out: carriesOut).
 func (service *Service) pageRules(request *http.Request, app *installed, ticket string, out bool) string {
+	return service.rulesFor(request, app.manifest, ticket, service.directNow(request.Context(), app, out))
+}
+
+// rulesFor is the policy of a page of an app's by its manifest, at a ticket's
+// folder, whose screen reaches these addresses itself.
+func (service *Service) rulesFor(request *http.Request, manifest Manifest, ticket string, outside []directEntry) string {
 	direct := map[string][]string{}
 	if service.checks.FrameOrigins != nil {
 		origins, _ := service.checks.FrameOrigins(request)
 		for _, origin := range origins {
-			folder := appframe.FolderSource(origin, service.ticketFolder(app.manifest.Slug, ticket))
+			folder := appframe.FolderSource(origin, service.ticketFolder(manifest.Slug, ticket))
 			if folder == "" {
 				continue
 			}
@@ -78,21 +84,19 @@ func (service *Service) pageRules(request *http.Request, app *installed, ticket 
 	}
 	// The rooms' sockets, for an app that has rooms (rooms.go), and the same
 	// address asked by plain requests where a proxy stops them (appframe.Live).
-	if app.manifest.Realtime != nil {
+	if manifest.Realtime != nil {
 		if origin, err := service.origin(request); err == nil {
 			socket := strings.Replace(strings.Replace(origin, "https://", "wss://", 1), "http://", "ws://", 1)
 			direct["connect"] = append(direct["connect"], socket+RoomsPrefix, origin+RoomsPrefix)
 		}
 	}
-	if out && app.manifest.Network != nil && !service.throughServer(request.Context()) {
-		for _, entry := range app.manifest.Network.Direct {
-			for _, kind := range entry.Kinds {
-				direct[kind] = append(direct[kind], appframe.CSPSource(entry.URL))
-			}
+	for _, entry := range outside {
+		for _, kind := range entry.Kinds {
+			direct[kind] = append(direct[kind], appframe.CSPSource(entry.URL))
 		}
 	}
 	rules := frameRules
-	if app.manifest.computes() {
+	if manifest.computes() {
 		rules = openCompute(rules)
 	}
 	if len(direct) == 0 {

@@ -59,6 +59,10 @@ func run() int {
 	// office, the platform's installed apps — as the desktop app mounts them
 	// (internal/servicemount).
 	servicemount.Mount()
+	// What is checked for the reviewed list is looked through by the services that would bring it in.
+	if len(words) > 0 && words[0] == "share" {
+		return app.RunShareCommand("leafen", words[1:])
+	}
 	if err := app.Execute(app.New()); err != nil {
 		return commandline.Failed(err)
 	}

@@ -17,5 +17,12 @@
   "toast": {
     "locked": "Sayfa kilitli",
     "moveFailed": "Blok taşınamadı"
+  },
+  "underWay": {
+    "moving": "Bloklar taşınıyor",
+    "copying": "Bloklar çoğaltılıyor",
+    "moved": "Bloklar taşındı",
+    "copied": "Bloklar çoğaltıldı",
+    "dismiss": "Kapat"
   }
 }

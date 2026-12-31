@@ -61,6 +61,8 @@ export function FilterPicks({ label, placeholder, leads, picks, others, empty, v
     const next = chosen.includes(id) ? chosen.filter((item) => item !== id) : [...chosen, id];
     onChange(next.length ? next.map(filterPickValue) : undefined);
   };
+  // One chosen in the list, the letters that found it go, and the list is whole again for the next.
+  const choose = (id: string) => { toggle(id); setQuery(""); };
   const shown = useMemo(() => {
     const words = query.trim().toLocaleLowerCase(), listed = unlisted.size ? all.filter((pick) => !unlisted.has(pick.id)) : all;
     return pages ? relationPagesFound(listed, query, filterPickLabel) : words ? listed.filter((pick) => pick.label.toLocaleLowerCase().includes(words)) : listed;
@@ -74,7 +76,7 @@ export function FilterPicks({ label, placeholder, leads, picks, others, empty, v
   };
   // The first lit, the arrows moving it and Enter choosing it, as the options' list.
   const listRef = useRef<HTMLDivElement>(null);
-  const walk = useFilterListWalk({ listRef, count: shown.length, content: shown, onChoose: (index) => toggle(shown[index]!.id) });
+  const walk = useFilterListWalk({ listRef, count: shown.length, content: shown, onChoose: (index) => choose(shown[index]!.id) });
   const { litIndex } = walk;
   const { drawn } = useFilterPickWindow(shown, { size: 28, gap: 1, lit: litIndex, listRef });
   const row = (line: PickerWindowLine) => {
@@ -82,7 +84,7 @@ export function FilterPicks({ label, placeholder, leads, picks, others, empty, v
     const option = (
       <button key={pick.id} id={`filter-pick-${pick.id}`} type="button" role="option" aria-selected={picked} className={styles.editorOption}
         aria-setsize={drawn.windowed ? shown.length : undefined} aria-posinset={drawn.windowed ? index + 1 : undefined}
-        data-filter-pick={pick.id} data-page={pick.page && icon ? "" : undefined} {...walk.line(index)} onClick={() => toggle(pick.id)}>
+        data-filter-pick={pick.id} data-page={pick.page && icon ? "" : undefined} {...walk.line(index)} onClick={() => choose(pick.id)}>
         {icon ? <span className={styles.editorPickIcon} aria-hidden="true">{icon}</span> : null}
         <span className={styles.editorPickLabel}>{pick.label}{pickNote(pick)}</span>
         {picked ? <CheckIcon size="small" className={styles.editorPickCheck} aria-hidden="true" /> : null}

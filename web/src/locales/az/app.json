@@ -60,12 +60,17 @@
     "textNoAddress": "Bu serverin məlumatları başqa serverə köçürülüb. Burada edilən dəyişikliklər saxlanılmır. Məlumatları öz üzərinə götürən serverin ünvanında Leafen-i açın.",
     "open": "Yeni serveri aç",
     "paused": "Bu server hazırda ehtiyat nüsxə yerinə çata bilmir və ehtiyat server onu əvəz edə bilər, buna görə çatana qədər dəyişiklikləri qəbul etmir.",
+    "handingOver": "Bu server hazırda işini ehtiyat serverinə ötürür, ona görə dəyişiklikləri qəbul etmir.",
     "standby": "Bu, ehtiyat serverdir: başqa serveri izləyir və özündə dəyişiklik qəbul etmir, çünki onu əvəz edəndə buradakı məlumatlar, o cümlədən hesablar və administratorlar, həmin serverinkilərlə əvəz olunur.",
     "standbyOf": "Bu, {{address}} ünvanındakı serverin ehtiyat serveridir: özündə dəyişiklik qəbul etmir, çünki onu əvəz edəndə buradakı məlumatlar, o cümlədən hesablar və administratorlar, həmin serverinkilərlə əvəz olunur.",
     "openPrimary": "Əsas serveri aç",
     "tookOver": "Bu server cavab vermir və ehtiyat serveri {{address}} onu əvəz edib.",
     "openPair": "Orada davam et",
+    "another": "Bu ünvanda indi başqa Leafen serveri var. Girişiniz və hələ yadda saxlanmamış hər şey bu cihazda qalır, öz serveriniz qayıdanda isə hər şey avtomatik davam edir.",
+    "anotherGo": "Bu serverdən istifadə et",
     "workspace": "Bu iş sahəsi başqa serverə köçürülüb və artıq burada dəyişiklikləri qəbul etmir.",
+    "workspaceAt": "Bu iş sahəsi başqa serverə ({{address}}) köçüb və burada artıq dəyişiklik qəbul etmir.",
+    "startScreen": "{{workspaces}} başqa serverə ({{address}}) köçüb.",
     "workspaceSending": "Bu iş sahəsi başqa serverə köçürülür və burada dəyişiklikləri qəbul etmir."
   },
   "properAddress": {
@@ -110,6 +115,7 @@
     "formHome": "Hazırda bu server yalnız öz şəbəkəsində (eyni ofis və ya ev) açılır. Linki göndərsəniz də, ondan kənarda heç kim bu formanı aça bilməz.",
     "appLoopback": "Hazırda bu server yalnız Leafen-in işlədiyi kompüterdə açılır. Link olsa da, başqa heç kim bu tətbiqi aça bilməz.",
     "appHome": "Hazırda bu server yalnız eyni şəbəkədə (ofisinizdə və ya evinizdə) açılır. Link olsa da, ondan kənarda heç kim bu tətbiqi aça bilməz.",
+    "devicesFirst": "Kənardan giriş aktivləşdirildikdən sonra telefonlar və başqa kompüterlər bu serveri aça bilər.",
     "askAdministrator": "Server administratorundan kənardan girişi aktivləşdirməsini xahiş edin.",
     "turnOn": "Kənardan girişi aktivləşdir",
     "keepAddress": "Dəyişməyən ünvan təyin et"

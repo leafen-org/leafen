@@ -13,15 +13,16 @@ import (
 // sent, a page or database mention among them in its target's title as
 // written. Each reader reads a notice as they read the page it is about
 // (content_graph_reader_mentions.go): a mention they can't open — in the
-// line's spans, in the comment the notice came from or the title of the
-// database page or full-page database it names, as they stand now — keeps marks in place of its words
-// (unnamedMentionWords), wherever those stand in the title and the line.
-// The inbox says them so: in a comment's or
+// line's spans, in the comment the notice came from (a suggested edit's line
+// is the words it holds now, page_suggestion_words_kept.go) or the title of
+// the database page or full-page database it names, as they stand now —
+// keeps marks in place of its words (unnamedMentionWords), wherever those
+// stand in the title and the line. The inbox says them so: in a comment's or
 // a page's line the crossed-out eye and "사용 권한 없음" ("찾을 수 없음" for
-// one nothing answers to), in a database page's title "@찾을 수 없음". A notice's email, push, Slack message and desktop notice
-// say them in those words (notificationLineAsItStands,
-// notificationEmailHeadline), and an agent's inbox "Untitled", as all it
-// reads does (mcp_reader_mentions.go).
+// one nothing answers to), in a database page's title "@찾을 수 없음". A
+// notice's email, push, Slack message and desktop notice say them in those
+// words (notificationLineAsItStands, notificationEmailHeadline), and an
+// agent's inbox "Untitled", as all it reads does (mcp_reader_mentions.go).
 
 // noticeWords is what of one notice its reader reads in words: the title,
 // the line, and the line's spans when the notice keeps them. ItemID is the
@@ -34,7 +35,7 @@ type noticeWords struct {
 // noticesAsRead puts notices as their reader reads them. said, when not "",
 // stands for a closed mention in place of its marks.
 func noticesAsRead(app core.App, closer func() searchMentionCloser, notices []noticeWords, said string) {
-	rows, comments := []any{}, []any{}
+	rows, comments, commentIDs := []any{}, []any{}, []string{}
 	for _, notice := range notices {
 		for _, id := range []string{notice.PageID, notice.BlockID, notice.ItemID} {
 			if id != "" {
@@ -42,16 +43,17 @@ func noticesAsRead(app core.App, closer func() searchMentionCloser, notices []no
 			}
 		}
 		if notice.CommentID != "" {
-			comments = append(comments, notice.CommentID)
+			comments, commentIDs = append(comments, notice.CommentID), append(commentIDs, notice.CommentID)
 		}
 	}
 	titles := noticeRowTitleSpans(app, rows)
 	bodies := noticeCommentSpans(app, comments)
+	suggestions := newSuggestionReader(app, closer, said == "").threadsOf(commentIDs)
 	words := func(text string, reach mentionReach) string {
-		if said != "" {
+		if said != "" && !reach.opens() {
 			return said
 		}
-		return unnamedMentionWords(reach, text, true)
+		return unnamedMentionWords(reach, said == "")
 	}
 	for _, notice := range notices {
 		closed := map[string]mentionReach{}
@@ -65,9 +67,14 @@ func noticesAsRead(app core.App, closer func() searchMentionCloser, notices []no
 		if notice.Spans != nil && strings.Contains(*notice.Spans, `"mention"`) {
 			spans := []graphTextSpan{}
 			if json.Unmarshal([]byte(*notice.Spans), &spans) == nil {
-				marked := false
+				marked, line := false, strings.TrimSpace(spelledName(spans))
 				for index, span := range spans {
-					reach := searchMentionReach(closer(), span.Mention, span.PageID, span.DatabaseID)
+					// One kept "Untitled", as its writer couldn't read its name.
+					if name := mentionNameNow(closer(), span.Mention, span.PageID, span.DatabaseID, span.Text, false); name != "" {
+						spans[index].Text, marked = name, true
+						continue
+					}
+					reach := spanMentionReach(closer(), span)
 					if span.Text == "" || reach == mentionOpens {
 						continue
 					}
@@ -76,12 +83,20 @@ func noticesAsRead(app core.App, closer func() searchMentionCloser, notices []no
 				}
 				if encoded, err := json.Marshal(spans); err == nil && marked {
 					*notice.Spans = string(encoded)
+					if notice.Preview != nil && *notice.Preview == line {
+						*notice.Preview = strings.TrimSpace(spelledName(spans))
+					}
 				}
 			}
 		}
-		if notice.Preview != nil {
-			*notice.Preview = noticeWordsAsRead(*notice.Preview, closed, words)
+		if notice.Preview == nil {
+			continue
 		}
+		if facts, suggested := suggestions[notice.CommentID]; suggested {
+			*notice.Preview = firstNonempty(commentNotificationPreview(facts.Text), commentNotificationWordless)
+			continue
+		}
+		*notice.Preview = noticeWordsAsRead(*notice.Preview, closed, words)
 	}
 }
 
@@ -89,7 +104,7 @@ func noticesAsRead(app core.App, closer func() searchMentionCloser, notices []no
 // can't open, with how it stands to them.
 func noticeClosedTexts(spans []graphTextSpan, closer func() searchMentionCloser, closed map[string]mentionReach) {
 	for _, span := range spans {
-		if reach := searchMentionReach(closer(), span.Mention, span.PageID, span.DatabaseID); span.Text != "" && reach != mentionOpens {
+		if reach := spanMentionReach(closer(), span); span.Text != "" && reach != mentionOpens {
 			closed[span.Text] = reach
 		}
 	}
@@ -230,7 +245,7 @@ func notificationEmailItemsAsRead(app core.App, readerID string, items []storedN
 	}
 	rowChangeNoticesShown(app, readerID, changes)
 	noticesAsRead(app, readerCloser(app, readerID), notices, "")
-	notificationItemsSuggested(app, items)
+	notificationItemsSuggested(newSuggestionReader(app, readerCloser(app, readerID), true), items)
 	// What it names — its database item (notificationItemOf), else its page —
 	// is named while untitled by its kind (page_name_kind.go): a full-page
 	// database "새 데이터베이스".

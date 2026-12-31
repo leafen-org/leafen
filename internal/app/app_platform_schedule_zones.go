@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -94,15 +95,29 @@ func appSchedulePerson(event *core.RequestEvent) (string, bool, error) {
 }
 
 // personAppSchedules are the per-person schedules of the apps the person
-// uses, with whether each runs for them: the administrator's turned-off
-// ones aren't listed.
+// uses and still may (appScheduledPeople), with whether each runs for them:
+// the administrator's turned-off ones aren't listed.
 func personAppSchedules(app core.App, userID string) ([]appPersonScheduleWire, error) {
-	installIDs := []string{}
-	if err := app.DB().NewQuery(`SELECT DISTINCT [[connection]].[[install_id]] FROM {{leafen_app_connections}} [[connection]]
+	used := []struct {
+		InstallID  string `db:"install_id"`
+		TenancyKey string `db:"tenancy_key"`
+	}{}
+	if err := app.DB().NewQuery(`SELECT DISTINCT [[connection]].[[install_id]], [[connection]].[[tenancy_key]] FROM {{leafen_app_connections}} [[connection]]
 		JOIN {{leafen_app_installs}} [[install]] ON [[install]].[[id]] = [[connection]].[[install_id]]
 		WHERE [[connection]].[[user_id]] = {:user} AND [[install]].[[removed_at]] = 0 ORDER BY [[connection]].[[install_id]]`).
-		Bind(dbx.Params{"user": userID}).Column(&installIDs); err != nil {
+		Bind(dbx.Params{"user": userID}).All(&used); err != nil {
 		return nil, err
+	}
+	installIDs := []string{}
+	for _, each := range used {
+		if slices.Contains(installIDs, each.InstallID) {
+			continue
+		}
+		if may, err := (appHolder{each.InstallID, each.TenancyKey, userID}).mayUse(app); err != nil {
+			return nil, err
+		} else if may {
+			installIDs = append(installIDs, each.InstallID)
+		}
 	}
 	schedules := []appPersonScheduleWire{}
 	for _, installID := range installIDs {

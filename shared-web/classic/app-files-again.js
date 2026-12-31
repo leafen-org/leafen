@@ -14,10 +14,10 @@
 // included (2026-12-14). Such a module's error names its file. A file of the
 // start that didn't come names itself as its element — a page a browser kept
 // from an older build names modules the server no longer has too. Each such
-// file is fetched anew past the browser's cache, and once the server has
-// answered for one the page loads again, which then reads it whole; a server
-// that doesn't answer is asked again a little later, and when the device is
-// back online. A style sheet of the start that didn't come is asked for so
+// file, and each of which next to nothing came (emptyModules), is fetched
+// anew past the browser's cache, and once the server has answered for one
+// the page loads again, which then reads it whole; a server that doesn't
+// answer is asked again a little later, and when the device is back online. A style sheet of the start that didn't come is asked for so
 // after the app drew too: the app draws without it, and the person may be at
 // work in the page, so once it comes it is drawn again in its place rather
 // than with a load again (2026-12-16: a sheet a proxy answered 502 for left a
@@ -27,6 +27,7 @@
   // app drew: the build's to say (shared-web/build/appFiles.mjs).
   const assets = /*__LEAFEN_ASSETS__*/ "/assets/";
   const drawing = /*__LEAFEN_DRAWN__*/ "#root:not(:empty)";
+  /*__LEAFEN_EMPTY_MODULES__*/ const emptyModules = () => Promise.resolve([]);
   // How long the files that failed are waited for before the page loads again all the same.
   const FETCH_AGAIN_MS = 5000;
   // How soon the server is asked again, growing to the most.
@@ -79,6 +80,15 @@
     void ask().then(() => done(answered));
   });
 
+  // A module that came empty says nothing itself, and what takes from it fails in its own name.
+  const hearEmpty = async () => {
+    if (drawn()) return;
+    for (const address of await emptyModules()) {
+      failedFiles.add(address);
+      failing = true;
+    }
+  };
+
   // Loads the page again by itself, once in RELOAD_ONCE_MS, while nothing is drawn.
   const reloadOnce = () => {
     try {
@@ -107,6 +117,7 @@
     clearTimeout(lookTimer);
     if (looking || !failing || drawn() && failedSheets.size === 0) return;
     looking = true;
+    await hearEmpty();
     const answered = await fetchAgain();
     looking = false;
     if (drawn()) {
@@ -135,6 +146,7 @@
     failing = true;
     void look();
   }, true);
+  addEventListener("load", () => void hearEmpty().then(look));
   addEventListener("online", () => {
     if (looking) return;
     lookWait = FIRST_LOOK_MS;

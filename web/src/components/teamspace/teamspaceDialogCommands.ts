@@ -28,7 +28,7 @@ type WriteInput = Omit<TeamspaceMutationInput, "requestId">;
 export function teamspaceDialogCommands({ execute, selected, settings, teamspaces, fields }: {
   /** Sends a write after those before it; one read as it goes out sees the teamspace as their answers left it. */
   execute(input: WriteInput | ((latest: (teamspace: DialogTeamspace) => DialogTeamspace) => WriteInput), success: string,
-    make?: MakeOnce): Promise<TeamspaceMutationResponse | false>;
+    how?: { make?: MakeOnce; asLeft?: boolean }): Promise<TeamspaceMutationResponse | false>;
   selected: DialogTeamspace | undefined;
   settings: TeamspaceSettings | null;
   teamspaces: readonly DialogTeamspace[];
@@ -51,7 +51,8 @@ export function teamspaceDialogCommands({ execute, selected, settings, teamspace
         openPageRole: current.openPageRole, membersCanInvite: current.membersCanInvite,
         membersCanEditSidebar: current.membersCanEditSidebar, ...changes,
       };
-    }, success);
+      // Its name and its description are saved as their field is left.
+    }, success, { asLeft: Object.keys(changes).every((field) => field === "name" || field === "description") });
     showTeamspaceChange(teamspace.id, changes, saved);
     return saved;
   }
@@ -106,7 +107,7 @@ export function teamspaceDialogCommands({ execute, selected, settings, teamspace
       action: "create", expectedRevision: 0, name: name.trim(), icon: icon.trim(),
       description: description.trim(), access, memberPageRole, openPageRole,
       membersCanInvite, membersCanEditSidebar,
-    }, success, make); },
+    }, success, { make }); },
     saveWith,
     saveSelectedWith,
     changeSecurity,

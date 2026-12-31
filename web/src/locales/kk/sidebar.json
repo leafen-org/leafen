@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "Барлық тіркелгіден шығу",
+  "logOutAllStillIn": "Әлі де кірулі тіркелгілер: {{accounts}}",
   "settings": "Параметрлер",
   "memberCount_one": "{{count}} мүше",
   "memberCount_other": "{{count}} мүше",
@@ -267,7 +268,6 @@
   "moreMenu": "Қосымша",
   "moreMenuTip": "Кітапхана, Себет, қосымша…",
   "phoneTabBar": "Навигация",
-  "phoneMembers": "Мүшелер",
   "phoneSettings": "Хабарландырулар мен параметрлер",
   "manualOrderConfirm": "Оның орнына қолмен сұрыптауды қолданасыз ба?",
   "manualOrderConfirmDetail": "Бұрын {{section}} бөлімінде қолмен қойған реттілігіңіз жойылады.",

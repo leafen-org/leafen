@@ -1,13 +1,21 @@
 /* "〈도구〉에서 옮기기": the Notion window's frame (NotionMigrationWindow),
    with Leafen's app mark under the tool's line and the app's screen below. */
 .body {
-  display: grid;
+  display: flex;
   flex: 1 1 auto;
+  flex-direction: column;
   gap: 10px;
   min-width: 0;
   min-height: 0;
   padding: 10px 20px 20px;
   overflow: auto;
+}
+
+/* Each as tall as what it holds: on a phone the window is taller than that,
+   and rows sharing its height out drew a run's lines some 100px apart
+   (2026-12-30). What is left stays under them, over the foot. */
+.body > * {
+  flex: none;
 }
 
 .mark {
@@ -94,7 +102,7 @@
   bottom: -20px;
   display: flex;
   justify-content: flex-end;
-  margin-block: 0 -20px;
+  margin-block: auto -20px;
   margin-inline: -20px;
   padding: 10px 20px 14px;
   border-top: 1px solid var(--border-default);

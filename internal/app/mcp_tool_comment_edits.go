@@ -182,6 +182,9 @@ func updateMCPNotionComment(ctx context.Context, app core.App, input notionMCPUp
 	if err != nil {
 		return nil, notionMCPUpdateCommentOutput{}, mcpReasoned(err)
 	}
+	if written, err = commentKeptMentions(row.BodyJSON, written); err != nil {
+		return nil, notionMCPUpdateCommentOutput{}, failedBecause(errMCPToolFailed, err)
+	}
 	// The new words take the old ones' place; what the comment is on — the
 	// words it quotes, the property it is on — and its files stay, as a
 	// person's edit and the public API's keep them: notion-get-comments gives
@@ -212,8 +215,10 @@ func updateMCPNotionComment(ctx context.Context, app core.App, input notionMCPUp
 		return nil, notionMCPUpdateCommentOutput{}, failedBecause(errMCPToolFailed, err)
 	}
 	_, requestID := mcpCommentMutationIDs(authority)
+	authorize, release := namingCommentConnection(ctx, mcpCommentAuthorize(authority, target))
+	defer release()
 	response, err := updateCommentRecordForTarget(app, authority.PrincipalID, target.Authorization.Target, row.ID,
-		commentUpdateInput{RequestID: requestID, ExpectedRevision: row.Revision, Body: merged}, mcpCommentAuthorize(authority, target))
+		commentUpdateInput{RequestID: requestID, ExpectedRevision: row.Revision, Body: merged}, authorize)
 	if err != nil {
 		return nil, notionMCPUpdateCommentOutput{}, mcpCommentError(err)
 	}
@@ -239,8 +244,10 @@ func deleteMCPNotionComment(ctx context.Context, app core.App, input notionMCPDe
 	publicID := mcpCommentID(app, row.WorkspaceID, row.ID)
 	_, requestID := mcpCommentMutationIDs(authority)
 	commentTarget := target.Authorization.Target
+	authorize, release := namingCommentConnection(ctx, mcpCommentAuthorize(authority, target))
+	defer release()
 	response, err := deleteCommentRecordForTarget(app, authority.PrincipalID, commentTarget, commentTarget.Kind+":"+commentTarget.ID, row.ID,
-		commentDeleteInput{RequestID: requestID, ExpectedRevision: row.Revision}, mcpCommentAuthorize(authority, target))
+		commentDeleteInput{RequestID: requestID, ExpectedRevision: row.Revision}, authorize)
 	for turn := 0; err == nil && response.Deletion.Status == commentDeletionStatusPending && turn < mcpCommentDeletionTurns; turn++ {
 		response, err = continueCommentDeletion(app, authority.PrincipalID, commentTarget.StoragePageID, response.Deletion.ID)
 	}

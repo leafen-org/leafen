@@ -15,6 +15,9 @@ const PARTS = {
   wholeTable: null, band1Vert: "odd-col", band2Vert: "even-col", band1Horz: "odd-row", band2Horz: "even-row", firstCol: "first-col",
   lastCol: "last-col", firstRow: "first-row", lastRow: "last-row", neCell: "ne-cell", nwCell: "nw-cell", seCell: "se-cell", swCell: "sw-cell",
 };
+/** Whether a document is laid out as Word 2010 and older lay one out, by its settings (word/settings.xml): a file without the setting was made before Word 2010 wrote it. */
+export const laidOutAsOlder = (settings) => !(Number(/<\w+:compatSetting\b(?=[^>]*:name="compatibilityMode")[^>]*:val="(\d+)"/u.exec(settings ?? "")?.[1]) >= 15);
+
 const ofRows = /Row$|Horz$/u;
 const ofColumns = /Col$|Vert$/u;
 const partNames = new Set(Object.values(PARTS));
@@ -46,7 +49,8 @@ const linesRead = new Map([[undefined, undefined]]);
 function lineWritten(value) {
   if (!linesRead.has(value)) {
     const [, width, kind, color] = /^([\d.]+)pt (\S+) (.+)$/u.exec(value) ?? [];
-    linesRead.set(value, width ? { width: Number(width), kind, color } : null);
+    // One that says no color is black, as one of the file's own choice is.
+    linesRead.set(value, width ? { width: Number(width), kind, color: /^(?:null|undefined)$/u.test(color) ? "black" : color } : null);
   }
   return linesRead.get(value);
 }

@@ -1,4 +1,4 @@
-import { titleWithClosedMentions } from "@/lib/closedMentions";
+import { plainTitleOf, titleWithClosedMentions } from "@/lib/closedMentions";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -370,7 +370,7 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
           properties={shownProperties} editing={draftEditing} onAddProperty={addProperty} onNewProperty={onNewProperty} onPropertyMenu={madeProperty.open} onNewRelation={onNewRelation}
           candidates={addCandidates} busy={busy} canReset={saved.revision !== 0}
           onApply={() => void apply()} onReset={() => void reset()} onLeave={() => void leave()}
-          wide={wide ? { previewLabel: t("previewOf", { title: row?.title || untitledPageDisplayTitle(row ?? "page") }), previewRef: previewButton,
+          wide={wide ? { previewLabel: t("previewOf", { title: plainTitleOf(row) || untitledPageDisplayTitle(row ?? "page") }), previewRef: previewButton,
             previewDisabled: previewRows.length === 0, onPreview: () => { setPreviewQuery(""); setMenu({ kind: "preview" }); },
             previewMenu: menu?.kind === "preview" ? (
               <SidebarActionMenu button={previewButton} label={t("moduleMenu")} width={300} data={PAGE_SEARCH}
@@ -397,7 +397,7 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
           <span className={styles.barName}><DatabaseCylinderIcon size="regular" aria-hidden="true" /><span>{titleWithClosedMentions(title) || untitledPageDisplayTitle("database")}</span></span>
           <button ref={previewButton} type="button" className={styles.previewPicker} aria-haspopup="menu" disabled={previewRows.length === 0}
             onClick={() => { setPreviewQuery(""); setMenu({ kind: "preview" }); }} data-layout-preview-picker>
-            {t("previewOf", { title: row?.title || untitledPageDisplayTitle(row ?? "page") })}<ChevronDown size="tiny" aria-hidden="true" />
+            {t("previewOf", { title: plainTitleOf(row) || untitledPageDisplayTitle(row ?? "page") })}<ChevronDown size="tiny" aria-hidden="true" />
           </button>
         </div>
         <div className={styles.barActions}>

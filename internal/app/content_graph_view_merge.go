@@ -14,11 +14,11 @@ import (
 // each config key the writer changed takes the writer's value, the rest
 // keep their stored value, and a key both changed differently is a
 // conflict, but for the view's own order of rows, which merges row by row
-// (rebaseViewRowOrder). Settings are compared as the screens read them, so one kept in
-// another shape of the same meaning (a filter group without its empty list
-// of groups) is no change. A replayed update finds its own values and
-// changes nothing. A dashboard's layout merged out of shape is a conflict
-// too.
+// (rebaseViewRowOrder), and a dashboard's layout, widget by widget
+// (rebaseDashboardLayout). Settings are compared as the screens read them,
+// so one kept in another shape of the same meaning (a filter group without
+// its empty list of groups) is no change. A replayed update finds its own
+// values and changes nothing.
 
 var errGraphViewConflict = graphConflictError(errorCodeGraphViewConflict, "The view settings changed elsewhere. Try again.")
 
@@ -45,6 +45,9 @@ func resolveGraphViewUpdates(app core.App, pageID string, operations []graphOper
 		}
 		rebased, err := rebaseViewRowOrder(app, *update, current)
 		if err != nil {
+			return nil, err
+		}
+		if rebased, err = rebaseDashboardLayout(rebased, current); err != nil {
 			return nil, err
 		}
 		merged, err := mergeGraphView(rebased.Base, rebased.View, current)
@@ -122,13 +125,6 @@ func mergeGraphView(base, next graphDatabaseView, current databaseViewAuthority)
 	}
 	if merged.Config, err = json.Marshal(config); err != nil {
 		return graphDatabaseView{}, err
-	}
-	// A dashboard's rows and their sizes are one layout: the writer's rows
-	// kept with sizes someone gave other rows meanwhile is a conflict, not
-	// a layout anyone asked for.
-	if validateDashboardLayoutSizes(parseDashboardViewConfig(next.Config)) == nil &&
-		validateDashboardLayoutSizes(parseDashboardViewConfig(merged.Config)) != nil {
-		return graphDatabaseView{}, errGraphViewConflict
 	}
 	return merged, nil
 }

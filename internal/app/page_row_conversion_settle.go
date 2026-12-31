@@ -27,7 +27,7 @@ func (p *pocketBaseYgoPersistence) settleDatabasePageLeft(
 		ownerID: authority.OwnerID, workspaceID: authority.WorkspaceID, actorID: request.PrincipalID, pageID: authority.RowID,
 	}
 	if request.ParentID == request.ContainerPageID {
-		left.holderID = request.ParentID
+		left.holderID, left.placeID = request.ParentID, request.PlaceID
 	}
 	if err := p.runKeptFollowUp(left.kept(), left.write); err != nil {
 		return err

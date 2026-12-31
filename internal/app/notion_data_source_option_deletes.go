@@ -67,3 +67,32 @@ func takeNotionOptionDeletes(propertyName string, object map[string]json.RawMess
 func withNotionOptionDeletes(options []map[string]any, marks []map[string]any) []map[string]any {
 	return append(options, marks...)
 }
+
+// notionDataSourceOptionsNamed tells whether a request's settings of a kind
+// (raw) list its options, an empty list too.
+func notionDataSourceOptionsNamed(raw json.RawMessage) bool {
+	object := map[string]json.RawMessage{}
+	if json.Unmarshal(raw, &object) != nil {
+		return false
+	}
+	_, named := object["options"]
+	return named
+}
+
+// databaseOptionsLeftBehind marks deleted the options a column had (before)
+// that a new status made of it by its type alone doesn't have (kept): its
+// default options are what was asked for.
+func databaseOptionsLeftBehind(before, kept []map[string]any) []map[string]any {
+	stays := make(map[string]bool, len(kept))
+	for _, option := range kept {
+		id, _ := option["id"].(string)
+		stays[id] = true
+	}
+	marks := []map[string]any{}
+	for _, option := range before {
+		if id, _ := option["id"].(string); id != "" && !stays[id] {
+			marks = append(marks, map[string]any{"id": id, databaseOptionDeleteKey: true})
+		}
+	}
+	return marks
+}

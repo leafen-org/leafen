@@ -69,6 +69,10 @@ chosen, and **Delete option**, which asks "Delete this option?" first.
 **+ Add option** starts an empty one: Enter keeps it and starts the next,
 and leaving it empty drops it.
 
+A property that changes type keeps its question, without what is set for
+another type. A question whose property became a type a form can't ask isn't
+asked, nor are the ones that show only for answers it no longer gives.
+
 A question asking a Status or Rollup property, or another type a form can't
 ask, is not offered.
 
@@ -126,12 +130,19 @@ for another such reason, the form says "This form can't take responses right
 now." and opens again automatically. A response being written stays as it is, to
 submit a moment later.
 
+A form whose workspace moved to another server takes no responses at its old
+address, which says "This form moved to another server." Once the form is open
+to **Anyone on the web with link** on the new server too, and that server has a
+public address, the old one says it and opens it with a button; until then it
+says to ask whoever made the form
+([Moving one workspace](../self-hosting.md#moving-one-workspace)).
+
 **Preview** shows the form as a respondent sees it, and it is the form itself:
 **Submit** there sends a real answer, a new row of the database like any
 other's. It opens at an address of its own, a step in the browser's history
 as it opens and as it closes: **Back** opens it again, and so does the
-address opened again. **Edit form** in it goes to the form's view in its
-database.
+address opened again. A form is changed in its view in the database, not
+from where it is filled out.
 
 What you change in the form saves by itself, also as you go to another page
 or close the tab. Away from the server it stays on your device and saves once

@@ -87,8 +87,13 @@ var (
 type appWorkerConn struct {
 	child *appengine.Child
 	used  time.Time
-	// halted is set when an emergency stop ends the call it runs.
-	halted bool
+	// tenancy is the organization of the call it runs, "" while it runs none,
+	// and halted what ended that call: an emergency stop, or the app turned
+	// off there.
+	tenancy string
+	halted  error
+	// end ends what the call it runs waits for from outside.
+	end context.CancelFunc
 	// starting is set until it runs its first call (app_platform_worker_start.go).
 	starting bool
 }
@@ -112,8 +117,8 @@ type appWorkerPool struct {
 	// starting counts each app's workers that are starting, and placing its
 	// calls waiting for one of the server's places (app_platform_worker_start.go).
 	starting, placing map[string]int
-	// halts counts each app's emergency stops: a call that came before one
-	// doesn't start after it.
+	// halts counts each app's emergency stops, and the times it was turned off
+	// in each organization: a call that came before one doesn't start after it.
 	halts map[string]int
 }
 
@@ -162,10 +167,12 @@ func startAppWorkerInProcess() (*appWorkerConn, error) {
 
 type appWorkerCall struct {
 	InstallID string
-	Wasm      []byte
-	Function  string
-	Input     []byte
-	Timeout   time.Duration
+	// Tenancy is the organization the call is for, "" for none.
+	Tenancy  string
+	Wasm     []byte
+	Function string
+	Input    []byte
+	Timeout  time.Duration
 	// MemoryPages is the call's memory in 64 KB pages; 0 is the platform's.
 	MemoryPages uint32
 	// Long is a long-running worker's call (app_platform_long_runs.go).
@@ -209,9 +216,9 @@ func appWorkerHosts(host appWorkerAnswers) map[string]appengine.HostFunc {
 // with host; a worker that breaks or runs past its time is ended.
 func (pool *appWorkerPool) call(ctx context.Context, call appWorkerCall, host appWorkerAnswers) ([]byte, error) {
 	pool.mu.Lock()
-	halts := pool.halts[call.InstallID]
+	halts := pool.haltsOf(call)
 	pool.mu.Unlock()
-	if err := pool.reserve(ctx, call.InstallID, halts); err != nil {
+	if err := pool.reserve(ctx, call, halts); err != nil {
 		return nil, err
 	}
 	if err := pool.place(ctx, call.InstallID); err != nil {
@@ -223,11 +230,11 @@ func (pool *appWorkerPool) call(ctx context.Context, call appWorkerCall, host ap
 	// worker is free (2026-11-03 audit: two waiting calls ran their whole
 	// time after it).
 	pool.mu.Lock()
-	halted := pool.halts[call.InstallID] != halts
+	halted := pool.haltsOf(call).since(halts)
 	pool.mu.Unlock()
-	if halted {
+	if halted != nil {
 		pool.unreserve(call.InstallID)
-		return nil, errAppWorkerHalted
+		return nil, halted
 	}
 	if call.Ready != nil {
 		if err := call.Ready(); err != nil {
@@ -242,13 +249,24 @@ func (pool *appWorkerPool) call(ctx context.Context, call appWorkerCall, host ap
 	// The app's place comes back however the call ends.
 	defer pool.give(call.InstallID, conn)
 	defer pool.up(call.InstallID, conn)
+	// One halted since, before this worker was known to run the call.
+	pool.mu.Lock()
+	conn.tenancy, conn.halted = call.Tenancy, pool.haltsOf(call).since(halts)
+	halted = conn.halted
+	pool.mu.Unlock()
+	if halted != nil {
+		return nil, halted
+	}
 	output, err := pool.exchange(conn, call, func(ctx context.Context, name string, payload []byte) ([]byte, error) {
 		// A module that calls the server runs: its compiling is behind it.
 		pool.up(call.InstallID, conn)
 		return host(ctx, name, payload)
 	})
-	if conn.halted {
-		return nil, errAppWorkerHalted
+	pool.mu.Lock()
+	halted = conn.halted
+	pool.mu.Unlock()
+	if halted != nil {
+		return nil, halted
 	}
 	return output, err
 }
@@ -263,8 +281,9 @@ const appWorkerSlotWait = 10 * time.Second
 // reserve takes one of the app's calls at once, waiting in turn for one to
 // end first when they are all taken; the app's place is taken before the
 // server's, so an app waiting holds none of the server's places. A wait the
-// app's emergency stop reaches ends with it.
-func (pool *appWorkerPool) reserve(ctx context.Context, installID string, halts int) error {
+// app's emergency stop reaches, or its being turned off, ends with it.
+func (pool *appWorkerPool) reserve(ctx context.Context, call appWorkerCall, halts appWorkerHalts) error {
+	installID := call.InstallID
 	patience, ticket := pool.patience(installID, appWorkerSlotWait), int64(0)
 	leave := func() {
 		waiting := slices.DeleteFunc(pool.waiting[installID], func(each int64) bool { return each == ticket })
@@ -276,10 +295,10 @@ func (pool *appWorkerPool) reserve(ctx context.Context, installID string, halts 
 	}
 	for {
 		pool.mu.Lock()
-		if pool.halts[installID] != halts {
+		if halted := pool.haltsOf(call).since(halts); halted != nil {
 			leave()
 			pool.mu.Unlock()
-			return errAppWorkerHalted
+			return halted
 		}
 		waiting := pool.waiting[installID]
 		if pool.running[installID] < appWorkerLimits.perApp && (len(waiting) == 0 || waiting[0] == ticket) {
@@ -374,23 +393,6 @@ func (pool *appWorkerPool) markBusy(installID string, conn *appWorkerConn) {
 	pool.busy[installID][conn] = true
 }
 
-// halt ends at once every worker of an app the emergency stop reached: the
-// calls it is running fail as ended by it, so do the calls waiting for one,
-// and its idle workers go.
-func (pool *appWorkerPool) halt(installID string) {
-	pool.mu.Lock()
-	defer pool.mu.Unlock()
-	pool.halts[installID]++
-	for conn := range pool.busy[installID] {
-		conn.halted = true
-		go conn.stop()
-	}
-	for _, conn := range pool.idle[installID] {
-		go conn.stop()
-	}
-	delete(pool.idle, installID)
-}
-
 func (pool *appWorkerPool) give(installID string, conn *appWorkerConn) {
 	pool.mu.Lock()
 	defer pool.mu.Unlock()
@@ -399,7 +401,8 @@ func (pool *appWorkerPool) give(installID string, conn *appWorkerConn) {
 	if len(pool.busy[installID]) == 0 {
 		delete(pool.busy, installID)
 	}
-	if conn.child.Stopped() || conn.halted {
+	conn.tenancy, conn.end = "", nil
+	if conn.child.Stopped() || conn.halted != nil {
 		go conn.stop()
 		return
 	}
@@ -423,8 +426,15 @@ func (pool *appWorkerPool) exchange(conn *appWorkerConn, call appWorkerCall, hos
 	if maxOutput == 0 {
 		maxOutput = appWorkerMaxOutput
 	}
+	ctx, end := context.WithCancel(context.Background())
+	defer end()
+	pool.mu.Lock()
+	if conn.end = end; conn.halted != nil {
+		end()
+	}
+	pool.mu.Unlock()
 	// The run counts its host calls itself (appWorkerHost.answer).
-	return conn.child.Run(context.Background(), appengine.Call{Wasm: call.Wasm, Function: call.Function, Input: call.Input,
+	return conn.child.Run(ctx, appengine.Call{Wasm: call.Wasm, Function: call.Function, Input: call.Input,
 		Hosts: appWorkerHosts(host), MaxHostCalls: -1, Timeout: timeout, Long: call.Long, Resident: call.Resident,
 		MemoryPages: pages, MaxOutput: maxOutput, CompiledIn: call.CompiledIn})
 }

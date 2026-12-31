@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { DatabaseRowsAddableContext } from "./databaseNewRowControl";
+import { DatabaseReadersMakePagesContext, DatabaseRowsAddableContext } from "./databaseNewRowControl";
 
 // A view shows its database's archived rows in place of the others while
 // "보관된 페이지 보기" is on for it: its settings item turns to "보관된 페이지 보기에서
@@ -28,4 +28,14 @@ export function useViewOffersNewRows() {
   const addable = useContext(DatabaseRowsAddableContext);
   const archived = useViewingArchivedRows();
   return addable && !archived;
+}
+
+/**
+ * Whether a view makes a new row for whoever has it open: one that offers
+ * them (useViewOffersNewRows) and takes their edits, or is read only to them
+ * while its database lets its readers make pages (DatabaseReadersMakePagesContext).
+ */
+export function useViewTakesNewRows(readOnly: boolean) {
+  const offers = useViewOffersNewRows(), makes = useContext(DatabaseReadersMakePagesContext);
+  return offers && (!readOnly || makes);
 }

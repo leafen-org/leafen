@@ -34,15 +34,21 @@ type workspaceExportMoments struct {
 type workspaceExportMoment struct {
 	// app reads the database as it stood then.
 	app core.App
+	// taken is when that was: all saved by then is in it.
+	taken time.Time
 	// began says the export's parts so far were read at this moment.
 	began bool
-	end   context.CancelFunc
+	// Kept is what an export of another module keeps beside its moment
+	// (organization_kernel_export_moment.go), gone with it.
+	Kept any
+	over <-chan struct{}
+	end  context.CancelFunc
 }
 
 const (
 	workspaceExportMomentsStoreKey = "leafenWorkspaceExportMoments"
-	// workspaceExportMomentsAtOnce is how many exports read at once; each
-	// holds one of the read snapshots' connections.
+	// workspaceExportMomentsAtOnce is how many exports read at once, evidence
+	// exports among them; each holds one of the read snapshots' connections.
 	workspaceExportMomentsAtOnce = 2
 	// workspaceExportMomentLook is how often a moment looks whether its export
 	// still goes on, and how long an export waits before it asks for one again.
@@ -76,7 +82,7 @@ func (moments *workspaceExportMoments) at(app core.App, jobID string) (*workspac
 	if !serverBackgroundOf(app).run("an export's reading", func(ctx context.Context) {
 		ctx, end := context.WithCancel(ctx)
 		defer end()
-		moment.end = end
+		moment.end, moment.over, moment.taken = end, ctx.Done(), time.Now().UTC()
 		ready <- runReadSnapshot(ctx, app, func(snapshot core.App) error {
 			// It begins with its first read.
 			if going, err := workspaceExportGoesOn(snapshot, jobID); err != nil || !going {

@@ -20,7 +20,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const typescript = createRequire(join(root, "web/package.json"))("typescript");
 const target = join(root, "internal/appframe/live.generated.js");
 // Each after those it takes from.
-const FILES = ["liveLineWire.generated.ts", "liveLine.ts", "liveWay.ts", "liveSocket.ts"];
+const FILES = ["liveLineWire.generated.ts", "liveLine.ts", "liveWay.ts", "liveServer.ts", "liveSocket.ts"];
 
 function plain(name) {
   const source = readFileSync(join(root, "shared-web/src", name), "utf8");

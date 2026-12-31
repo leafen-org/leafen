@@ -17,7 +17,8 @@ const SAID = new Set(["unsigned_needs_trust", "slug_taken", "installed_elsewhere
   "address_invalid", "address_name", "address_allow", "address_port_only", "address_self", "address_leafen", "address_metadata", "address_nowhere",
   "address_unfound", "address_closed", "address_too_many", "address_not_found", "address_moved_inside",
   "certificate_none", "certificate_secret", "certificate_size", "certificate_expired", "certificate_early", "certificate_names",
-  "short_invalid", "short_held", "short_taken", "takeout_making", "takeout_no_data", "takeout_gone", "disk_low"]);
+  "short_invalid", "short_held", "short_taken", "takeout_making", "takeout_no_data", "takeout_gone", "disk_low",
+  "embed_site_invalid", "embed_sites_full"]);
 
 /** Why the platform didn't do what was asked, in the reader's words. */
 export function platformRefusalText(failure: unknown, t: Translate, line: string): string {

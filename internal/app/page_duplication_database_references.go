@@ -305,7 +305,7 @@ func pageDuplicationDatabaseReferenceKind(field string) string {
 		return "page"
 	case "sourceContainerId", "sourceBlockId":
 		return "block"
-	case "dataSourceId", "targetDataSourceId", "relationDataSourceId", "relationDatabaseId", "databaseId":
+	case "dataSourceId", "targetDataSourceId", "relationDataSourceId", "relationDatabaseId", "databaseId", databaseRelationFormerTargetsKey:
 		return "data_source"
 	case "viewId", "databaseViewId", "databaseViewIds", "dashboardViewId", "dashboardRows":
 		return "view"
@@ -318,8 +318,8 @@ func pageDuplicationDatabaseReferenceKind(field string) string {
 		"pinned":
 		return "property"
 	// A view's own order of its rows (`rowOrder`, viewRowOrder.ts) names the
-	// copies, so a copied view shows them as its source showed its rows; a
-	// row the copy leaves out (in
+	// copies, so a copied view shows them as its source showed its rows; it
+	// is without the rows the copy leaves out (databaseCopyViewOrder).
 	case "rowId", "rowOrder":
 		return "row"
 	default:

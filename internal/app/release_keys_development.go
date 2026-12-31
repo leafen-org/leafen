@@ -22,4 +22,5 @@ const officialReleaseListURL = ""
 var (
 	appOfficialCatalogURL = ""
 	appOfficialCatalogKey = ""
+	sharedListURL         = ""
 )

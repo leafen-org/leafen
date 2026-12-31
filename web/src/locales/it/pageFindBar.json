@@ -3,11 +3,22 @@
     "label": "Trova nella pagina"
   },
   "input": {
-    "placeholder": "Trova o sostituisci…"
+    "placeholder": "Trova o sostituisci…",
+    "replacement": "Sostituisci con…"
   },
   "actions": {
     "previous": "Risultato precedente",
     "next": "Risultato successivo",
+    "replace": "Sostituisci",
+    "replaceOne": "Sostituisci",
+    "replaceAll": "Sostituisci tutto",
     "close": "Chiudi ricerca"
-  }
+  },
+  "replaced_one": "Sostituita {{count}} occorrenza.",
+  "replaced_many": "Sostituite {{count}} occorrenze.",
+  "replaced_other": "Sostituite {{count}} occorrenze.",
+  "replacedLeft_one": "{{count}} che non si può sostituire qui, ad esempio nel titolo o in un database, resta com'è.",
+  "replacedLeft_many": "{{count}} che non si possono sostituire qui, ad esempio nel titolo o in un database, restano come sono.",
+  "replacedLeft_other": "{{count}} che non si possono sostituire qui, ad esempio nel titolo o in un database, restano come sono.",
+  "replaceNone": "Qui non si può sostituire nulla."
 }

@@ -6,15 +6,18 @@ import { PropertyIcon } from "@/components/database/PropertyIcon";
 import { HoverTip } from "@/components/IconTipButton";
 import { QuestionCircleIcon } from "@/icons/leafen/automationIcons";
 import { GuideFieldHelp } from "@/components/GuideHelp";
-import { webhookUrlValid, type AutomationEditorSurface } from "./automationActionModel";
+import { webAddressFault } from "@/lib/publicWebAddress";
+import { serverComputerContext } from "@/lib/serverComputer";
+import { NEWEST_WEBHOOK_API_VERSION, webhookApiVersion, type AutomationEditorSurface } from "./automationActionModel";
 import editStyles from "./AutomationEditProperty.module.css";
 import styles from "./AutomationWebhookVariables.module.css";
 
 type WebhookAction = Extract<AutomationAction, { type: "send_webhook" }>;
 
 /**
- * A webhook's fields: "URL", the guide's "?" 4 after it, over its field and "유효하지 않은 URL" under one
- * left so, or left empty; each custom header a "키" and a "값" field and a
+ * A webhook's fields: "URL", the guide's "?" 4 after it, over its field and "잘못된 URL" under one
+ * left so, or left empty — under one on this computer or its network, that it is, as the developer
+ * settings' webhook says it; each custom header a "키" and a "값" field and a
  * trash button, "사용자 지정 헤더 추가" under them, a header it adds taking the
  * focus in its "키"; and from an automation or
  * a database's button, under a line, "콘텐츠": a box of checks — "기존 속성
@@ -23,6 +26,8 @@ type WebhookAction = Extract<AutomationAction, { type: "send_webhook" }>;
  * and not to be checked, as it sends nothing ("버튼" disabled, left out when
  * all are checked). The title comes first, the rest by name in the screen's
  * language, wherever they stand in the database. A page's button has none.
+ * One that sends its page in an older version of the public API says so over
+ * them all, with what the newest changes and a button that takes it there.
  */
 export function AutomationWebhookFields({ action, number, surface, properties, propertyLabels, saved = false, onChange }: {
   action: WebhookAction;
@@ -34,7 +39,7 @@ export function AutomationWebhookFields({ action, number, surface, properties, p
   saved?: boolean;
   onChange(action: WebhookAction): void;
 }) {
-  const { t, i18n } = useTranslation("databaseView");
+  const { t, i18n } = useTranslation(["databaseView", "workspaceSettingsDialog"]);
   const [left, setLeft] = useState(false);
   const listed = useMemo(() => {
     const byName = new Intl.Collator(i18n.language).compare;
@@ -44,7 +49,7 @@ export function AutomationWebhookFields({ action, number, surface, properties, p
   // A header just added takes the focus in its "키", for its name to be typed at once.
   const keyToFocus = useRef<number | null>(null);
   // Left empty, it is no address either.
-  const invalid = (left || saved) && !webhookUrlValid(action.url);
+  const fault = left || saved ? webAddressFault(action.url) : null, invalid = fault !== null;
   const header = (headerIndex: number, change: Partial<WebhookAction["headers"][number]>) => onChange({
     ...action,
     headers: action.headers.map((candidate, index) => index === headerIndex ? { ...candidate, ...change } : candidate),
@@ -57,14 +62,24 @@ export function AutomationWebhookFields({ action, number, surface, properties, p
     ...action,
     propertyIds: chosen ? [...action.propertyIds.filter((candidate) => candidate !== id), id] : action.propertyIds.filter((candidate) => candidate !== id),
   });
+  const version = webhookApiVersion(action);
   return (
     <div className={styles.webhook}>
+      {version !== NEWEST_WEBHOOK_API_VERSION ? (
+        <div className={styles.older} data-webhook-older-version={version}>
+          <p>{t("webhookOlderVersion", { version, newest: NEWEST_WEBHOOK_API_VERSION })}</p>
+          <button type="button" className={styles.upgrade} onClick={() => onChange({ ...action, apiVersion: NEWEST_WEBHOOK_API_VERSION })}>
+            {t("webhookUpgradeVersion", { newest: NEWEST_WEBHOOK_API_VERSION })}
+          </button>
+        </div>
+      ) : null}
       <p className={`${editStyles.fieldName} ${styles.urlName}`}>{t("webhookUrlLabel")}<GuideFieldHelp place="webhooks" /></p>
       <span className={styles.box} data-invalid={invalid || undefined}>
         <input className={styles.input} aria-label={t("urlForAction", { number })} data-own-refusal aria-invalid={invalid || undefined} value={action.url}
           onChange={(event) => onChange({ ...action, url: event.target.value })} onBlur={() => setLeft(true)} />
       </span>
-      {invalid ? <p className={styles.error} data-webhook-url-invalid>{t("webhookUrlInvalid")}</p> : null}
+      {invalid ? <p className={styles.error} data-webhook-url-invalid={fault}>
+        {fault === "notPublic" ? t("workspaceSettingsDialog:webhookAddressNotPublic", { context: serverComputerContext() }) : t("webhookUrlInvalid")}</p> : null}
       {action.headers.map((value, headerIndex) => (
         <div key={`${action.id}-header-${headerIndex}`} className={styles.header} data-webhook-header={headerIndex}>
           <label className={styles.headerField}>

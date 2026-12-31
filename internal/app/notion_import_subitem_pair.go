@@ -187,9 +187,10 @@ func notionImportSubitemsSurelyOn(mode, scope string) bool {
 }
 
 // notionImportSubitemsSaid is what a data source's views say of its self
-// relations: whether one shows sub-items nested, or surely does, and the
+// relations: whether one says anything of sub-items, shows sub-items nested, or surely does, and the
 // properties its timelines draw dependencies by.
 type notionImportSubitemsSaid struct {
+	any    bool
 	nested bool
 	sure   bool
 	arrows map[string]bool
@@ -221,6 +222,7 @@ func (linker *notionImportLinker) subitemsSaid(dataSourceKey string) (notionImpo
 		if settings.ArrowsBy != nil && settings.ArrowsBy.PropertyID != "" {
 			said.arrows[notionImportPropertyKey(settings.ArrowsBy.PropertyID)] = true
 		}
+		said.any = said.any || settings.Subtasks != nil
 		if subtasks := settings.Subtasks; subtasks != nil && subtasks.DisplayMode != "disabled" && subtasks.DisplayMode != "flattened" {
 			said.nested = true
 			said.sure = said.sure || notionImportSubitemsSurelyOn(subtasks.DisplayMode, subtasks.FilterScope)
@@ -239,7 +241,7 @@ func (linker *notionImportLinker) tellSubitemPair(
 	if err := linker.guessSubitemPair(converter, said, pairs); err != nil {
 		return err
 	}
-	return linker.takeReadSubitemPair(converter, dataSourceKey, pairs) // notion_migration_formats_subitems.go
+	return linker.takeReadSubitemPair(converter, said, dataSourceKey, pairs) // notion_migration_formats_subitems.go
 }
 
 // guessSubitemPair tells it by what Notion's API gives.

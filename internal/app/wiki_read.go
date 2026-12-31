@@ -77,6 +77,9 @@ func loadWikiPageMetadataSet(app core.App, pageIDs []string) (map[string]wikiPag
 
 func pageRecordResponseWithWiki(app core.App, record *core.Record) (pageResponse, error) {
 	response := pageRecordResponse(record)
+	if err := answerPageContent(app, record, &response); err != nil {
+		return pageResponse{}, err
+	}
 	if record.GetBool("in_trash") {
 		signpost, err := isDatabasePageSignpost(app, record.Id)
 		if err != nil {

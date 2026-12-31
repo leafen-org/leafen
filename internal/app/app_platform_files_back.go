@@ -213,19 +213,6 @@ func putBackAppFileFrom(ctx context.Context, app core.App, source fs.FS, folders
 		// Another version's file.
 		return fs.ErrNotExist
 	}
-	// One cut short gives way.
-	fsys, err := app.NewFilesystem()
-	if err != nil {
-		return err
-	}
-	defer fsys.Close()
-	fsys.SetContext(ctx)
-	key := appPackageFileKey(file.SHA256)
-	if kept, err := fsys.Attributes(key); err == nil && kept.Size != file.Size {
-		if err := fsys.Delete(key); err != nil {
-			return err
-		}
-	}
 	return keepAppPackageFiles(ctx, app, []appPackageFile{{Path: file.Path, Size: file.Size, SHA256: file.SHA256, Source: source, SourceName: name}})
 }
 

@@ -292,9 +292,14 @@ func (from askedFrom) files() []askedItem {
 func (from askedFrom) agents(fits func(agentAction) bool) []askedItem {
 	items := []askedItem{}
 	for _, each := range partOf(from.Agent).Actions {
-		if fits(each) {
-			items = append(items, from.named(each.Action, each.Name, each))
+		if !fits(each) {
+			continue
 		}
+		item := from.named(each.Action, each.Name, each)
+		if from.finalForAgents(each) {
+			item.Does = doesFinal
+		}
+		items = append(items, item)
 	}
 	return items
 }
@@ -407,6 +412,28 @@ func (from askedFrom) endpoints(public bool) []askedItem {
 	for _, endpoint := range from.Endpoints {
 		if !public || endpoint.Public {
 			items = append(items, from.named(endpoint.Key, endpoint.Name, endpoint))
+		}
+	}
+	return items
+}
+
+// imagesAnywhere are those of them whose images other websites may show, once opened.
+func (from askedFrom) imagesAnywhere() []askedItem {
+	items := []askedItem{}
+	for _, endpoint := range from.Endpoints {
+		if endpoint.Images == imagesAnywhere {
+			items = append(items, from.named(endpoint.Key, endpoint.Name, endpoint.Images))
+		}
+	}
+	return items
+}
+
+// frames are those of them whose pages show other websites.
+func (from askedFrom) frames() []askedItem {
+	items := []askedItem{}
+	for _, endpoint := range from.Endpoints {
+		if endpoint.Frames {
+			items = append(items, from.named(endpoint.Key, endpoint.Name, true))
 		}
 	}
 	return items

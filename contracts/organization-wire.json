@@ -11,6 +11,7 @@
     { "goName": "organizationSettingsSnapshot", "tsName": "settingsSnapshot", "method": "GET", "path": "/organizations/{organizationId}/settings-snapshot" },
     { "goName": "organizationSettingsMutation", "tsName": "mutateSettings", "method": "POST", "path": "/organizations/{organizationId}/settings-mutations" },
     { "goName": "organizationSettingsMembers", "tsName": "settingsMembers", "method": "GET", "path": "/organizations/{organizationId}/settings-members" },
+    { "goName": "organizationMemberLeftBehindRead", "tsName": "readMemberLeftBehind", "method": "GET", "path": "/organizations/{organizationId}/settings-members/{membershipId}/left-behind" },
     { "goName": "organizationSettingsGroupMembers", "tsName": "settingsGroupMembers", "method": "GET", "path": "/organizations/{organizationId}/settings-groups/{groupId}/members" },
     { "goName": "organizationSettingsGroupCandidates", "tsName": "settingsGroupCandidates", "method": "GET", "path": "/organizations/{organizationId}/settings-groups/{groupId}/candidates" },
     { "goName": "organizationWorkspaceDirectory", "tsName": "workspaceDirectory", "method": "GET", "path": "/organizations/{organizationId}/workspace-directory" },
@@ -174,6 +175,7 @@
       "goName": "organizationAppGrantWire",
       "tsName": "OrganizationAppGrant",
       "fields": [
+        { "goName": "On", "jsonName": "on", "goType": "*bool", "tsType": "boolean", "optional": true },
         { "goName": "Everyone", "jsonName": "everyone", "goType": "bool", "tsType": "boolean" },
         { "goName": "UserIDs", "jsonName": "userIds", "goType": "[]string", "tsType": "string[]" },
         { "goName": "GroupIDs", "jsonName": "groupIds", "goType": "[]string", "tsType": "string[]" }
@@ -369,7 +371,8 @@
         { "goName": "PendingGuestPrivatePages", "jsonName": "pendingGuestPrivatePages", "goType": "bool", "tsType": "boolean" },
         { "goName": "GuestInviteRequests", "jsonName": "guestInviteRequests", "goType": "bool", "tsType": "boolean" },
         { "goName": "RestrictedPrivatePages", "jsonName": "restrictedPrivatePages", "goType": "bool", "tsType": "boolean" },
-        { "goName": "PublicContentKept", "jsonName": "publicContentKept", "goType": "*int", "tsType": "number", "optional": true }
+        { "goName": "PublicContentKept", "jsonName": "publicContentKept", "goType": "*int", "tsType": "number", "optional": true },
+        { "goName": "WorkspaceCount", "jsonName": "workspaceCount", "goType": "*int", "tsType": "number", "optional": true }
       ]
     },
     {
@@ -457,6 +460,7 @@
         { "goName": "AdminRoles", "jsonName": "adminRoles", "goType": "[]string", "tsType": "OrganizationAdminRole[]" },
         { "goName": "Revision", "jsonName": "revision", "goType": "int", "tsType": "number" },
         { "goName": "WorkspaceCreationPolicy", "jsonName": "workspaceCreationPolicy", "goType": "string", "tsType": "OrganizationWorkspaceCreationPolicy" },
+        { "goName": "WorkspaceCreationRules", "jsonName": "workspaceCreationRules", "goType": "bool", "tsType": "boolean" },
         { "goName": "FeedRetentionDays", "jsonName": "feedRetentionDays", "goType": "int", "tsType": "number", "zeroMeans": "0 keeps the updates feed with no limit by age." },
         { "goName": "AnalyticsRetentionDays", "jsonName": "analyticsRetentionDays", "goType": "int", "tsType": "number", "zeroMeans": "0 keeps page analytics and page views with no limit by age." },
         { "goName": "Capabilities", "jsonName": "capabilities", "goType": "organizationSettingsCapabilities", "tsType": "OrganizationSettingsCapabilities" }
@@ -481,6 +485,7 @@
         { "goName": "CanTransferOwnership", "jsonName": "canTransferOwnership", "goType": "bool", "tsType": "boolean" },
         { "goName": "RequiresContentReassignment", "jsonName": "requiresContentReassignment", "goType": "bool", "tsType": "boolean" },
         { "goName": "TwoStep", "jsonName": "twoStep", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Suspended", "jsonName": "suspended", "goType": "bool", "tsType": "boolean" },
         { "goName": "CreatedAt", "jsonName": "createdAt", "goType": "string", "tsType": "string" },
         { "goName": "UpdatedAt", "jsonName": "updatedAt", "goType": "string", "tsType": "string" }
       ]
@@ -584,6 +589,13 @@
         { "goName": "MemberCount", "jsonName": "memberCount", "goType": "int", "tsType": "number" },
         { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "*string", "tsType": "string | null" },
         { "goName": "HasMore", "jsonName": "hasMore", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "organizationMemberLeftBehindResponse",
+      "tsName": "OrganizationMemberLeftBehind",
+      "fields": [
+        { "goName": "PrivatePages", "jsonName": "privatePages", "goType": "int", "tsType": "number" }
       ]
     },
     {

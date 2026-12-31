@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { dropTargetByPointer, type ElementDropTargetEventBasePayload } from "@/lib/pointerDrag";
 import { boardCardSide, cardCarried } from "./boardCardOwnPlace";
 
-/** What a drag over a column shows: over one of its cards, a card's side it lands on away from them, its end, or a column dragged. */
-export type BoardColumnOver = "card" | "end" | "group" | { card: string; side: "before" | "after" } | null;
+/** What a card's drag over a column shows: over one of its cards, a card's side it lands on away from them, or its end. */
+export type BoardColumnOver = "card" | "end" | { card: string; side: "before" | "after" } | null;
 type DragData = Record<string | symbol, unknown>;
 
 /**
@@ -142,13 +142,12 @@ function joinBoardRoom(column: HTMLElement, dragScope: string) {
  * A board column as a drop target: a card dropped on it, not on one of its
  * cards, lands where boardColumnLanding says — where the column takes it
  * (canTakeCard) — at its index among `rowIds`, the cards it shows, or last
- * (`count`, all its cards); a dragged column lands before this one. A card
- * over the board's own room near it comes to it as well (boardRoomColumn).
+ * (`count`, all its cards). A card over the board's own room near it comes
+ * to it as well (boardRoomColumn).
  */
 export function useBoardColumnDrop(columnRef: RefObject<HTMLElement | null>, columnKey: string, dragScope: string, now: {
   count: number; rowIds: readonly string[]; laneKey?: string;
   onDropAt(groupKey: string, index: number, laneKey?: string): void;
-  onDropGroup(groupKey: string): void;
   canTakeCard?(groupKey: string, laneKey?: string): boolean;
 }): BoardColumnOver {
   const [over, setOver] = useState<BoardColumnOver>(null);
@@ -157,7 +156,7 @@ export function useBoardColumnDrop(columnRef: RefObject<HTMLElement | null>, col
   useEffect(() => {
     const element = columnRef.current;
     if (!element) return;
-    const cardKind = `board-card:${dragScope}`, groupKind = `board-group:${dragScope}`;
+    const cardKind = `board-card:${dragScope}`;
     const takes = () => latest.current.canTakeCard?.(columnKey, latest.current.laneKey) !== false;
     const show = (next: BoardColumnOver) => setOver((current) => sameOver(current, next) ? current : next);
     const drop = (dragged: DragData, y: number) => {
@@ -167,19 +166,18 @@ export function useBoardColumnDrop(columnRef: RefObject<HTMLElement | null>, col
         latest.current.laneKey);
     };
     const overOf = (data: DragData, onColumn: boolean, y: number): BoardColumnOver =>
-      data.kind === groupKind ? "group" : onColumn ? boardColumnLanding(element, y, data) : "card";
+      onColumn ? boardColumnLanding(element, y, data) : "card";
     columnDrops.set(element, { takes, show, drop });
     const leave = joinBoardRoom(element, dragScope);
     const close = dropTargetByPointer({
       element,
-      canDrop: ({ source }) => (source.data.kind === cardKind && takes()) || (source.data.kind === groupKind && source.data.id !== columnKey),
+      canDrop: ({ source }) => source.data.kind === cardKind && takes(),
       onDragEnter: ({ source, location }) => setOver(overOf(source.data, location.current.dropTargets[0]?.element === element, location.current.input.clientY)),
       onDrag: ({ source, location }) => show(overOf(source.data, location.current.dropTargets[0]?.element === element, location.current.input.clientY)),
       onDragLeave: () => setOver(null),
       onDrop: ({ source, location }) => {
         setOver(null);
         if (location.current.dropTargets[0]?.element !== element) return;
-        if (source.data.kind === groupKind) { latest.current.onDropGroup(columnKey); return; }
         drop(source.data, location.current.input.clientY);
       },
     });

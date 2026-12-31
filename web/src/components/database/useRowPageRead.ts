@@ -6,6 +6,7 @@ import { rowNotYetMade } from "@/lib/rowMadeHere";
 import { ROW_FILLED_FROM_TEMPLATE_EVENT } from "@/lib/databaseTemplateRequests";
 import { answeredUnlessAway, isServerUnreachable, retryWhenServerMayAnswer, triesInRow } from "@/lib/serverReach";
 import { followAccess } from "@/lib/workspaceChangeCheck";
+import { itemHeldForNow } from "@/lib/itemHeld";
 import { onRowChanged } from "@/lib/rowChangeWords";
 import type { GraphRow } from "@/contentGraph";
 
@@ -28,7 +29,8 @@ const saysGone = (error: unknown) => error instanceof LeafenApiError && (error.s
  * or not theirs to open, closes with that said; one it couldn't read for any
  * other cause stays open and says so, with the way to read it again: closed
  * by itself after a while over an empty body, it read as a page with nothing
- * in it. Returns the row whose page wasn't read, which the view shows as a
+ * in it. One held for now stays as it shows and is read again soon
+ * (itemHeldForNow). Returns the row whose page wasn't read, which the view shows as a
  * page then says (RowPageUnavailable) rather than as nothing. A row made here that the server doesn't have yet
  * opens at once as made here (showMadeHere), its page read once the server
  * has it (rowMadeHere.ts). The page's body starts its read on the same press
@@ -36,7 +38,11 @@ const saysGone = (error: unknown) => error instanceof LeafenApiError && (error.s
  */
 export function useRowPageRead(
   rowId: string | undefined,
-  service: { refresh(rowId: string): Promise<unknown>; readBodyAhead?(rowId: string): void } | null,
+  service: {
+    refresh(rowId: string): Promise<{ heldBack?: string } | null>;
+    whenLetGo(rowId: string, letGo: () => void): () => void;
+    readBodyAhead?(rowId: string): void;
+  } | null,
   rows: readonly GraphRow[],
   clear: () => void,
   fail: () => void,
@@ -69,12 +75,19 @@ export function useRowPageRead(
     // A read fails at once while the connection is known lost, so the page
     // says it couldn't open rather than reading on a stalled network
     // (answeredUnlessAway).
+    const readOnceLetGo = () => {
+      stopWaiting();
+      stopWaiting = service.whenLetGo(rowId, read);
+    };
     const read = () => {
-      void answeredUnlessAway(service.refresh(rowId)).then(() => {
+      void answeredUnlessAway(service.refresh(rowId)).then((page) => {
         stopWaiting();
-        if (!stopped) setUnread(null);
+        if (stopped) return;
+        setUnread(null);
+        if (itemHeldForNow(page)) readOnceLetGo();
       }, (error) => {
         if (stopped) return;
+        if (itemHeldForNow(null, error)) { readOnceLetGo(); return; }
         const unreachable = isServerUnreachable(error);
         const here = rowsHere.current.some((row) => row.id === rowId);
         const refused = here && !unreachable && !saysGone(error);

@@ -43,8 +43,10 @@ type keyLetGo struct {
 const (
 	keyLetGoOfWorkspace = `ifnull((SELECT [[name]] FROM {{leafen_workspaces}} WHERE [[id]] = t.[[workspace_id]]), t.[[workspace_id]])`
 	keyLetGoOfApp       = `ifnull((SELECT [[slug]] FROM {{leafen_app_installs}} WHERE [[id]] = t.[[install_id]]), t.[[install_id]])`
-	keyLetGoOfPerson    = `ifnull((SELECT coalesce(nullif([[name]], ''), nullif([[email]], ''), [[id]]) FROM {{users}} WHERE [[id]] = t.%s), t.%s)`
 )
+
+// keyLetGoOfPerson names whose it is, its format's one percent sign of its own written twice.
+var keyLetGoOfPerson = `ifnull((SELECT coalesce(nullif(` + strings.ReplaceAll(accountNameOrEmailSQL("users"), "%", "%%") + `, ''), [[id]]) FROM {{users}} WHERE [[id]] = t.%s), t.%s)`
 
 var keyLetGoes = map[administratorCipherColumn]keyLetGo{
 	{"leafen_server_settings", "smtp_password_cipher"}: {keyLetGoClear, `''`, "the mail server's password",
@@ -65,6 +67,8 @@ var keyLetGoes = map[administratorCipherColumn]keyLetGo{
 		"enter it again where the login is set up"},
 	{"leafen_public_share_links", "token_cipher"}: {keyLetGoMark, keyLetGoOfWorkspace, "a page shared to the web: its address, as Share shows it",
 		"the address people have still opens it; Share shows it no more"},
+	// What came in stays; a file that is still to come is said to be gone, and its link pasted again.
+	{bringInsTable, "link_cipher"}: {keyLetGoClear, `''`, "", ""},
 	{"leafen_webhook_subscriptions", "secret_cipher"}: {keyLetGoMark, `t.[[url]]`, "a webhook's signing secret",
 		"make it a new secret and give that to what receives it"},
 	{"leafen_scheduled_backups", "s3_secret_cipher"}: {keyLetGoClear, `''`, "the S3 secret key backups are sent with",
@@ -114,6 +118,8 @@ var keyLetGoes = map[administratorCipherColumn]keyLetGo{
 	{"leafen_workspace_invite_links", "token_cipher"}: {keyLetGoMark, keyLetGoOfWorkspace, "a workspace's invite link",
 		"the link people have still works; turn it off and on for one to copy"},
 	{"leafen_teamspace_invite_links", "token_cipher"}: {keyLetGoMark, keyLetGoOfWorkspace, "a teamspace's invite link",
+		"the link people have still works; turn it off and on for one to copy"},
+	{takeLinksTable, "token_sealed"}: {keyLetGoMark, `t.[[title]]`, "a link other Leafens take something shared by",
 		"the link people have still works; turn it off and on for one to copy"},
 }
 

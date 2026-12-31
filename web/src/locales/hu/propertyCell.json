@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "Nem sikerült futtatni a gombot",
   "buttonExecutionPropertyClosed": "Ez a gomb olyan tulajdonságot használ, amelyet nem láthatsz vagy nem módosíthatsz, ezért nem futott le. Kérj meg valakit, akinek teljes hozzáférése van az adatbázishoz, hogy nyissa meg neked a tulajdonságot.",
   "buttonExecutionRefused": "A gomb tulajdonság egyik művelete nem futtatható. Ellenőrizd a Tulajdonság szerkesztése menüben.",
+  "buttonExecutionRulesAgain": "Ez a gomb nem futott le: a szűrőjében használt egyik tulajdonság típusa megváltozott. Válaszd ki újra a szűrőt a gomb Tulajdonság szerkesztése menüjében.",
   "buttonExecutionTargetMissing": "A gomb tulajdonság művelete által hivatkozott adatbázis vagy oldal nincs itt. Válaszd ki újra a Tulajdonság szerkesztése menüben.",
   "calendarWeekdays": {
     "sun": "V",
@@ -199,7 +200,6 @@
       "sentDone_other": "{{count}} alkalommal elküldve · befejeződött"
     },
     "acknowledgedBy": "{{name}} nyugtázta · {{at}}",
-    "someone": "Valaki",
     "acknowledge": "Nyugtázás",
     "acknowledgeFailed": "Nem sikerült nyugtázni. Próbáld újra."
   },
@@ -228,7 +228,6 @@
   "linkPage": "Oldal összekapcsolása",
   "unlinkPage": "Oldal leválasztása",
   "movePage": "Húzd az átrendezéshez",
-  "buttonUndoFailed": "Nem sikerült visszavonni",
   "linkExisting": "Meglévő oldal összekapcsolása",
   "addNewPage": "Új oldal hozzáadása",
   "newRelatedPage": "Új kapcsolódó oldal létrehozása",

@@ -1,4 +1,4 @@
-import { type CSSProperties, type MutableRefObject, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type MutableRefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LeafenApiError } from "@/apiTransport";
 import { isRefusedForNow } from "@/lib/serverBusy";
@@ -28,6 +28,8 @@ import { useAppFilesKept } from "./useAppFilesKept";
 import { useAppLocation, withoutLocation } from "./useAppLocation";
 import { useAppNewer } from "./useAppNewer";
 import { AppNewerLine } from "./AppNewerLine";
+import { useAppUnsaved } from "./useAppUnsaved";
+import { useAppWays } from "./useAppWays";
 
 // An app drawn in a place of a page — one of its blocks, or beside the page
 // (docs/app-platform.md 2) — in a frame with no origin of its own, with the
@@ -93,6 +95,8 @@ export function AppPlaceFrame({ session, usable, place, opens, shared = false, t
   // Whether the frame holds what a new frame would lose: a file's window
   // whose app hasn't said it has nothing unsaved.
   const holdsEdits = () => Boolean(fileSave?.current && !fileSave.current.nothingToSave);
+  // A file's window asks about its own changes (AppFileOpener); any other place's here.
+  const unsaved = useAppUnsaved(frameRef, place, place !== "fileOpener");
 
   // When the app began opening, for the waiting line (AppFrameBox).
   const loadingSince = useRef(performance.now());
@@ -109,6 +113,7 @@ export function AppPlaceFrame({ session, usable, place, opens, shared = false, t
         tokenRef.current = { token: opened.token ?? "", expiresAt: opened.expiresAt ?? 0 };
         nonceRef.current = randomUUID();
         loadsRef.current = 0;
+        unsaved.fresh();
         setPhase({ kind: "ready", app: opened });
       },
       (failure: unknown) => {
@@ -145,7 +150,7 @@ export function AppPlaceFrame({ session, usable, place, opens, shared = false, t
   // person refreshes; a database's cell shows a value, takes no press and
   // holds nothing typed, so it opens the new version itself.
   const newer = useAppNewer(session, app);
-  const cellRenews = newer && place === "propertyCell";
+  const cellRenews = Boolean(newer) && place === "propertyCell";
   useEffect(() => {
     if (!cellRenews || !app) return;
     forgetSharedAppSessionsDrawnFrom(app.installId, app.digest ?? "");
@@ -155,23 +160,34 @@ export function AppPlaceFrame({ session, usable, place, opens, shared = false, t
   }, [cellRenews]);
   // Refresh opens the frame anew, as the app's version now is; a file's
   // window holding changes not saved loads the page again instead, which asks
-  // first (the screen's setUnsaved).
-  const refresh = () => {
+  // first (the screen's setUnsaved), as any other place does here.
+  const refresh = async () => {
     if (holdsEdits()) {
       reloadKeepingPlace();
       return;
     }
+    if (!await unsaved.mayRefresh()) return;
     if (app && shared) forgetSharedAppSessionsDrawnFrom(app.installId, app.digest ?? "");
     setOpening((value) => value + 1);
   };
-  const newerLine = newer && place !== "propertyCell" ? <AppNewerLine language={i18n.language} onRefresh={refresh} /> : null;
-  const { frameStyle, waiting, onChannelReady, onChannelOpened, onFrameLoad } = useAppFrameReveal(nonceRef.current);
+  const newerLine = newer && place !== "propertyCell" ? <AppNewerLine version={newer} loses={unsaved.loses && !fileSave?.current?.nothingToSave}
+    language={i18n.language} onRefresh={() => void refresh()} /> : null;
+  const { frameStyle, waiting, onChannelReady, onChannelOpened, onFrameLoad, readWords } = useAppFrameReveal(nonceRef.current, {
+    of: usable.installId, frame: frameRef, address: app ? serverPath(app.frameUrl) : "", again: () => setOpening((value) => value + 1), away: () => setPhase({ kind: "unreachable", busy: false }),
+    holds: holdsEdits,
+  });
   const kept = useAppFilesKept(app, frameRef, generation);
   useAppLocation(session, app, frameRef, generation);
+  useAppWays(session, app, frameRef, generation, () => {
+    // The session its place shares says what was open as that one began.
+    if (app) forgetSharedAppSessions(app.installId);
+    setOpening((value) => value + 1);
+  });
   const shownRef = useRef(onShown);
   shownRef.current = onShown;
   useEffect(() => { if (app && !waiting && frameRef.current) shownRef.current?.(frameRef.current); }, [app, generation, waiting]);
-  useEffect(() => {
+  // Heard from the moment the frame is put in the page: one kept on this device is there, and has said its words, before a later effect runs.
+  useLayoutEffect(() => {
     if (!app) return undefined;
     const answer = appCallAnswerer({
       app, session, tokenRef, t, language: i18n.language, fileSave, place: () => placeRef.current.opens,
@@ -194,9 +210,10 @@ export function AppPlaceFrame({ session, usable, place, opens, shared = false, t
         pushRoute(`/apps/${app.slug}${next ? `/${next}` : ""}`);
       },
       notice: (message) => pages?.onStatus?.(message, "default"),
-      frame: () => frameRef.current,
+      frame: () => frameRef.current, readWords,
       extra: (method, params) => {
         const own = placeRef.current.extra;
+        if (method === "setUnsaved" && place !== "fileOpener") return Promise.resolve(unsaved.tell(params));
         if (!own) throw appBridgeRefusal("unknownCall");
         return own(method, params);
       },
@@ -261,6 +278,7 @@ export function AppPlaceFrame({ session, usable, place, opens, shared = false, t
         <AppFrameStopped why={stop} onReopen={() => {
           nonceRef.current = randomUUID();
           loadsRef.current = 0;
+          unsaved.fresh();
           setStop(null);
           setGeneration((value) => value + 1);
         }} />

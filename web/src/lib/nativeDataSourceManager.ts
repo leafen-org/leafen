@@ -47,10 +47,10 @@ export type NativeDataSourceManager = {
   adoptView(viewId: string, saved: GraphView): Promise<boolean>;
   loadPages(query: string, signal: AbortSignal): Promise<Page[]>;
   /**
-   * Whether the reader may take a database's sources from the page, to the trash or into another database: the page's
-   * writers may, and not who edits the database alone (databaseEditableAlone).
+   * Whether the reader may change which sources a database holds — add one or link another's, take one off, to the trash
+   * or into another database: the page's writers may, and not who edits the database alone (databaseEditableAlone).
    */
-  sourcesLeave(block: GraphBlock): boolean;
+  sourcesChange(block: GraphBlock): boolean;
   reread(): Promise<boolean>;
 };
 
@@ -78,12 +78,13 @@ export function createNativeDataSourceManager({
     await rereadGraph(pageId);
     return true;
   }
+  const sourcesChange = (block: GraphBlock) => !databaseEditableAlone(graph, { blockId: block.id });
   return {
-    sourcesLeave: (block) => !databaseEditableAlone(graph, { blockId: block.id }),
+    sourcesChange,
     reread: () => rereadGraph(pageId),
     add: (block, labels) => write(addDataSourceOperations(block, labels.title, labels.titleProperty, labels.view, labels.id, graph, labels.viewId)),
     link: (block, candidate, starter) => write(linkDataSourceOperations(block, graph, candidate, starter)),
-    switchView: (block, viewId, candidate, defaults) => write(switchViewDataSourceOperations(block, graph, viewId, candidate, defaults)),
+    switchView: (block, viewId, candidate, defaults) => write(switchViewDataSourceOperations(block, graph, viewId, candidate, defaults, !sourcesChange(block))),
     unlink: (block, dataSourceId) => write(unlinkDataSourceOperations(block, graph, dataSourceId)),
     // A move or its undoing whose answer never came may have been made: it goes again under its request ID once the
     // server may answer, which answers the move it took (sentUntilAnswered) — never told it couldn't be checked while

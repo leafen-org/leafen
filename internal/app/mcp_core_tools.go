@@ -83,10 +83,10 @@ var mcpNotionListedTools = map[string]bool{
 	"notion-delete-pages": true, "notion-get-async-task": true,
 	// Databases and views.
 	"notion-create-database": true, "notion-update-data-source": true, "notion-create-view": true, "notion-update-view": true,
-	"notion-query-data-sources": true, "notion-query-multiple-data-sources": true, "notion-delete-databases": true,
+	"notion-query-data-sources": true, "notion-delete-databases": true,
 	// Files.
 	"notion-create-file-upload": true, "notion-create-attachment": true, "notion-download-attachment": true,
-	"notion-get-file-download-urls": true, "notion-create-folder": true, "notion-update-folder": true,
+	"notion-get-file-content": true, "notion-get-file-download-urls": true, "notion-create-folder": true, "notion-update-folder": true,
 	// Skills, memory and Custom Agents.
 	"notion-convert-page-to-skill": true, "notion-download-skill": true, "notion-upload-skill": true,
 	"notion-get-enabled-skills": true, "notion-update-enabled-skills": true, "notion-memory-search": true,
@@ -97,6 +97,14 @@ var mcpNotionListedTools = map[string]bool{
 	"notion-calendar-list-calendars": true, "notion-calendar-list-events": true, "notion-calendar-list-coworkers-events": true,
 	"notion-calendar-list-calendar-resources": true, "notion-calendar-list-contacts": true, "notion-calendar-create-events": true,
 	"notion-calendar-update-events": true, "notion-calendar-cancel-events": true,
+}
+
+// mcpFormerTools are tools another took the place of, by its name: called by
+// their own as before, closed where it is, and on no list, as a list offering
+// both had an agent choose.
+var mcpFormerTools = map[string]string{
+	// SQL over several data sources is notion-query-data-sources' SQL.
+	"notion-query-multiple-data-sources": "notion-query-data-sources",
 }
 
 // The tools listed only where they have something to work on: calling an

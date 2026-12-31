@@ -104,6 +104,11 @@ func guestsAmong(ctx context.Context, app core.App, people []accountBelonging, a
 		if err != nil {
 			return nil, err
 		}
+		for _, id := range turn {
+			if by := said.strangers[id]; by != "" {
+				links = append(links, letIn{Person: id, By: by})
+			}
+		}
 		next := []string{}
 		for _, link := range links {
 			letBy[link.By] = append(letBy[link.By], link.Person)
@@ -324,15 +329,16 @@ func keepWorkspacePassedOn(ctx context.Context, app core.App, workspaceID, previ
 		return err
 	}
 	passed := dbx.Params{"workspace": workspaceID, "owner": owner, "starter": starter, "previous": previousID, "now": now}
-	for from, people := range map[string]string{
-		starter:    `SELECT [[user_id]] FROM {{leafen_workspace_memberships}} WHERE [[workspace_id]] = {:workspace}`,
-		previousID: `SELECT [[user_id]] FROM {{` + workspaceLetInTable + `}} WHERE [[workspace_id]] = {:workspace} AND [[by_id]] = {:previous}`,
+	// Whoever started it may be the one it passes from: by both words, then.
+	for _, let := range []struct{ by, people string }{
+		{starter, `SELECT [[user_id]] FROM {{leafen_workspace_memberships}} WHERE [[workspace_id]] = {:workspace}`},
+		{previousID, `SELECT [[user_id]] FROM {{` + workspaceLetInTable + `}} WHERE [[workspace_id]] = {:workspace} AND [[by_id]] = {:previous}`},
 	} {
-		if from == "" || guests[from] {
+		if let.by == "" || guests[let.by] {
 			continue
 		}
 		if _, err := app.DB().NewQuery(`INSERT INTO {{` + workspaceLetInTable + `}} ([[workspace_id]], [[user_id]], [[by_id]], [[kept_at]])
-			SELECT {:workspace}, [[user_id]], {:owner}, {:now} FROM (` + people + `) WHERE [[user_id]] NOT IN ({:owner}, {:starter})
+			SELECT {:workspace}, [[user_id]], {:owner}, {:now} FROM (` + let.people + `) WHERE [[user_id]] NOT IN ({:owner}, {:starter})
 			ON CONFLICT DO NOTHING`).WithContext(ctx).Bind(passed).Execute(); err != nil {
 			return err
 		}

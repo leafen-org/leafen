@@ -1,7 +1,6 @@
 package app
 
 import (
-	"encoding/csv"
 	"regexp"
 	"strings"
 	"unicode/utf8"
@@ -46,12 +45,10 @@ var workspaceImportCSVNameSeparator = regexp.MustCompile(`\s*,\s*`)
 
 // workspaceImportCSVOptionSample is the records the first
 // workspaceImportCSVOptionSampleBytes of a CSV hold, read with its delimiter,
-// the header among them and the last as far as those bytes reach; a record
-// the cut leaves unreadable ends them.
+// the header among them and the last as far as those bytes reach, as the import
+// window counts them.
 func workspaceImportCSVOptionSample(value string) [][]string {
-	reader := csv.NewReader(strings.NewReader(value[:min(len(value), workspaceImportCSVOptionSampleBytes)]))
-	reader.FieldsPerRecord = -1
-	reader.Comma = newWorkspaceImportCSVReader(value).Comma
+	reader := newWorkspaceImportCSVRecords(value[:min(len(value), workspaceImportCSVOptionSampleBytes)], newWorkspaceImportCSVReader(value).Comma)
 	records := [][]string{}
 	for {
 		record, err := reader.Read()

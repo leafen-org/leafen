@@ -6,6 +6,7 @@ import {
   type AccountHistoryPolicy,
   type ViewDisplayPolicy,
   type OrganizationAuditEventList,
+  type OrganizationAuditPeople,
 } from "@/organizationAuditWire.generated";
 import type { Session } from "@/types";
 
@@ -64,6 +65,16 @@ export function listAuditEvents(
   if (cursor) query.set("cursor", cursor);
   const search = query.toString();
   return request<OrganizationAuditEventList>(`${path(organizationAuditOperations.listEvents.path, { organizationId })}${search ? `?${search}` : ""}`,
+    { signal }, sessionOrFail());
+}
+
+/** The people who left and the apps the log still has lines by; of a workspace's own lines, everyone they are by. */
+export function listAuditPeople(organizationId: string, words: string, signal?: AbortSignal, workspaceId = ""): Promise<OrganizationAuditPeople> {
+  const query = new URLSearchParams();
+  if (words) query.set("q", words);
+  if (workspaceId) query.set("workspace", workspaceId);
+  const search = query.toString();
+  return request<OrganizationAuditPeople>(`${path(organizationAuditOperations.listPeople.path, { organizationId })}${search ? `?${search}` : ""}`,
     { signal }, sessionOrFail());
 }
 

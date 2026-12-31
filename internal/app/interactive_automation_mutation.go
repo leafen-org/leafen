@@ -141,43 +141,6 @@ func (plan *interactiveAutomationPlan) addPage(
 	return nil
 }
 
-func (plan *interactiveAutomationPlan) editPages(
-	app core.App,
-	authorization pageAuthorization,
-	action interactiveAutomationAction,
-	properties map[string]interactiveAutomationProperty,
-	variables map[string]json.RawMessage,
-	triggerValues map[string]json.RawMessage,
-	executionTime time.Time,
-) error {
-	databaseID, ids, err := plan.targetRows(app, authorization, action)
-	if err != nil {
-		return err
-	}
-	for _, rowID := range ids {
-		if _, err := plan.setChanges(rowID, databaseID, action.Changes, properties, variables, triggerValues, executionTime); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// editThisPage sets the changes on the row the button is on.
-func (plan *interactiveAutomationPlan) editThisPage(
-	source interactiveAutomationSource,
-	action interactiveAutomationAction,
-	properties map[string]interactiveAutomationProperty,
-	variables map[string]json.RawMessage,
-	triggerValues map[string]json.RawMessage,
-	executionTime time.Time,
-) error {
-	if source.TriggerRowID == "" {
-		return errAutomationNoTriggerRow
-	}
-	_, err := plan.setChanges(source.TriggerRowID, source.TriggerDatabaseID, action.Changes, properties, variables, triggerValues, executionTime)
-	return err
-}
-
 // setChanges sets a step's changes on a row of a database, each a property of
 // it, and says whether it set any.
 func (plan *interactiveAutomationPlan) setChanges(
@@ -337,7 +300,7 @@ func applyInteractiveAutomationPlanSaying(
 	}
 	// Its rows' icons and archives, written after, record changes of their own (announceDatabaseRowPageChange).
 	// A run only adds blocks, so its operations name them all but those placed again (no deltas beside them).
-	parts := graphChangeParts(input, contentGraphMutationHooks{}, graphMutationReceipt{}, nil, before, []pageHistoryGraphDelta{}, placed.ids)
+	parts := graphChangeParts(input, contentGraphMutationHooks{}, graphMutationReceipt{}, before, []pageHistoryGraphDelta{}, placed.ids)
 	// Icons set and pages archived once what the run writes is written, so a refused write leaves them.
 	return true, parts, applyInteractiveAutomationRowPageWrites(app, authorization, plan)
 }

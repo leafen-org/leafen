@@ -2,6 +2,7 @@
   "main": {
     "failed": "Hindi bumukas ang app na ito.",
     "opening": "Binubuksan…",
+    "readying": "Inihahanda ang app na ito…",
     "again": "Subukan muli",
     "unreachable": "Hindi sumagot ang Leafen.",
     "app_not_found": "Walang naka-install na app sa address na ito.",
@@ -29,7 +30,13 @@
     "outAnyone": "Ang lumalabas: maipapadala ng app na ito ang nakikita nito rito saanman sa internet.",
     "outSome": "Ang lumalabas: maipapadala ng app na ito ang nakikita nito rito sa mga lugar na pinayagan ng administrator mo.",
     "outPlaces": "Ang lumalabas: maipapadala ng app na ito ang nakikita nito rito sa mga lugar na ito.",
-    "outNone": "Ang lumalabas: wala. Hindi ipinapadala ng app na ito sa labas ng server ang nakikita nito rito.",
+    "outEmails": "Mga email ng mga tao: puwedeng hilingin ng app na ito sa Leafen na ipadala ang mga email address ng mga tao rito sa mga lugar na ito, at hindi kailanman nakikita ng app mismo ang mga address.",
+    "outEmailsSet": "isang lugar na itinakda ng administrator mo",
+    "outNone": "Ang lumalabas: hindi kusang ipinapadala ng app na ito sa labas ng server ang nakikita nito rito.",
+    "standsOpen": "Ang isinusulat ng app sa mga lugar na bukas na sa mga tao sa labas ({places}) ay makikita roon, at ang link na isinusulat nito ay magbubukas kapag may pumindot.",
+    "standsPages": "mga page na naka-publish sa web",
+    "standsDrive": "mga file at folder na mabubuksan ng sinumang may link",
+    "standsMessenger": "mga channel na may mga bisita o ibang organisasyon, o naka-link sa Slack",
     "button": "Ang maaari nitong gawin",
     "notices": "Abisuhan ako",
     "location": "Hayaan itong malaman kung nasaan ako",
@@ -100,8 +107,10 @@
   "address": {
     "title": "{app}: magdagdag ng address",
     "lead": "Mapupunta ito sa listahang “{name}”. Ang mga nilagyan mo lang ng tsek ang gagawin ng app doon, at makikita nito ang pangalan at ang address.",
+    "filled": "Pinunan ito ng {app}. Suriin ito, at baguhin ang mali bago mo ito idagdag.",
     "name": "Pangalan",
     "address": "Address",
+    "goes": "Kumokonekta sa",
     "hint": "Kung may path, sa ilalim lang nito kumokonekta ang app. Para port lang ang tingnan, maglagay ng host at port, gaya ng nas.example.com:22.",
     "label": "Ang maaaring gawin ng app",
     "read": "Magbasa",
@@ -199,6 +208,18 @@
     "replace": "Lumipat",
     "keep": "Panatilihin ang {was}"
   },
+  "server": {
+    "moved": "Inilipat ang data ng server na ito sa ibang server. Hindi mase-save ang mga pagbabagong ginawa rito.",
+    "movedNoAddress": "Inilipat ang data ng server na ito sa ibang server. Hindi mase-save ang mga pagbabagong ginawa rito. Buksan ang Leafen sa address ng server na tumanggap ng data.",
+    "openMoved": "Buksan ang bagong server",
+    "paused": "Hindi maabot ng server na ito ang lokasyon ng backup nito sa ngayon, at maaaring pumalit ang standby nito, kaya hindi ito tumatanggap ng mga pagbabago hanggang maabot ito muli.",
+    "handingOver": "Ipinapasa na ng server na ito ang trabaho nito sa standby server nito, kaya hindi ito tumatanggap ng mga pagbabago sa ngayon.",
+    "standby": "Ito ay isang standby server: sinusundan nito ang ibang server at hindi tumatanggap ng sariling mga pagbabago, dahil pinapalitan ang data nito, kasama ang mga account at administrator, kapag pumalit ito.",
+    "standbyOf": "Ito ang standby server ng {address}: hindi ito tumatanggap ng sariling mga pagbabago, dahil pinapalitan ng data ng server na iyon ang data nito, kasama ang mga account at administrator, kapag pumalit ito.",
+    "openPrimary": "Buksan ang pangunahing server",
+    "another": "Ibang Leafen server na ang nasa address na ito ngayon. Mananatili sa device na ito ang login mo at ang anumang hindi pa na-save, at kusang magpapatuloy ang lahat kapag bumalik na ang server mo.",
+    "anotherGo": "Gamitin ang server na ito"
+  },
   "guest": {
     "busy": "Masyadong maraming tao rito sa ngayon. Subukan muli pagkalipas ng isang minuto.",
     "gone": "Hindi na magagamit ang link na ito. Humingi ng bago sa nagpadala nito sa iyo.",
@@ -207,14 +228,22 @@
     "unreachable": "Hindi sumagot ang Leafen. Subukan muli sa ilang sandali.",
     "logIn": "Mag-log in",
     "closed": "Walang makakapasok gamit ang link na ito sa ngayon.",
+    "notOnSite": "Hindi ito mabubuksan sa website na ito sa ngayon.",
     "host": "Ang app na “{app}” sa server na {server}.",
     "hostUnnamed": "Ang app na “{app}” sa server na ito.",
-    "contact": "Mga tanong:"
+    "contact": "Mga tanong:",
+    "moved": "Lumipat na sa bagong address ang page na ito.",
+    "openMoved": "Buksan sa bagong address",
+    "movedNoAddress": "Lumipat na sa bagong address ang page na ito. Hingin ang bagong address sa nagpadala sa iyo ng link na ito.",
+    "movedLink": "Lumipat na sa bagong address ang page na ito. Buksan muli ang link na ipinadala sa iyo.",
+    "notNow": "Hindi ito mabubuksan dito sa ngayon. Subukan muli mamaya."
   },
   "guests": {
     "letTitle": "Payagan ang mga link ng imbitasyon sa {app}?",
     "letBody": "Pagkatapos nito, makakagawa ang lahat ng gumagamit ng {app} ng link ng imbitasyon na pansamantalang nagpapapasok ng taong walang account sa isa sa mga room nito. Ang room lang na iyon ang maaabot ng sinumang papasok gamit ang link, at wala sa data ng Leafen.",
     "letBack": "Puwede mo itong i-off kahit kailan: buksan ang app na ito sa Admin ng server → Mga app.",
+    "asksAgain": "Kapag pinayagan ito, tatanungin muli ang {people} tao kung papayagan nila ang isang app. Hangga’t hindi pa sumasagot ang isang tao, walang gagawin ang app sa ngalan niya sa itinakdang oras o kapag may nagbago sa database.",
+    "asksAgainOne": "Kapag pinayagan ito, tatanungin muli ang 1 tao kung papayagan niya ang isang app. Hangga’t hindi pa siya sumasagot, walang gagawin ang app sa ngalan niya sa itinakdang oras o kapag may nagbago sa database.",
     "let": "Payagan at gawin ang link",
     "askTitle": "Humingi sa administrator ng mga link ng imbitasyon?",
     "askBody": "Makakagawa ang {app} ng mga link ng imbitasyon kapag pinayagan ito ng administrator ng server na ito.",
@@ -241,6 +270,10 @@
     "body": "Hindi hinayaan ng browser mo ang app na kopyahin ito. Kopyahin ito dito.",
     "copy": "Kopyahin"
   },
+  "shut": {
+    "line": "Hindi in-on ng administrator ng server para sa app na ito:",
+    "close": "Isara"
+  },
   "needs": {
     "title": "Kailangan ng {app} ang {other}",
     "not_approved": "Hindi pa hinahayaan ng administrator ng server ang {app} na gamitin ang {other}.",
@@ -251,6 +284,8 @@
     "what": "Ang gagawin sana nito roon: {action}",
     "let": "Payagan",
     "letBody": "Magagamit na ng {app} ang {other}, para sa bawat taong mismong magpapahintulot nito.",
+    "asksAgain": "Kapag pinayagan ito, tatanungin muli ang {people} tao kung papayagan nila ang isang app. Hangga’t hindi pa sumasagot ang isang tao, walang gagawin ang app sa ngalan niya sa itinakdang oras o kapag may nagbago sa database.",
+    "asksAgainOne": "Kapag pinayagan ito, tatanungin muli ang 1 tao kung papayagan niya ang isang app. Hangga’t hindi pa siya sumasagot, walang gagawin ang app sa ngalan niya sa itinakdang oras o kapag may nagbago sa database.",
     "manage": "Buksan ang Admin ng server → Mga app",
     "ask": "Humiling sa administrator",
     "askBack": "Makakatanggap ka ng notification kapag sumagot siya.",
@@ -275,8 +310,10 @@
     "not_declared": "Hindi ito ginagamit ng bersyong ito ng {app}.",
     "not_approved": "Hindi pa ito in-on ng administrator ng server.",
     "not_set": "Hindi pa na-set up ng administrator ng server ang mga kailangan nito.",
+    "other_server": "Maaaring nasa ibang server din ang data na ito, kaya naka-hold ito hanggang sa magpasya ang administrator ng server.",
     "guests": "Hindi ito magagamit nang walang account.",
     "link_room": "Sa sarili lang nitong room ka pinapapasok ng link ng imbitasyon mo.",
+    "embedded": "Hindi ito magagamit kapag ipinapakita ang app sa ibang website.",
     "by_upload": "Hindi kayang i-on ng screen ng app ang camera o ang mikropono. Kinukuha ang mga larawan at video habang nag-a-upload ka.",
     "no_camera": "Hindi mai-on ng screen ng isang app ang camera o mikropono.",
     "location_declined": "Pinili mong huwag ipaalam sa app na ito kung nasaan ka. Mababago mo iyon sa “Ang maaari nitong gawin”, sa menu ng icon ng app sa start screen.",
@@ -290,6 +327,8 @@
     "other": "Hindi ito magagamit ngayon.",
     "open": "I-on",
     "wide": "Kapag naka-on na ito, puwedeng mapunta saanman sa labas ng Leafen ang mga isinusulat ng mga tao sa {app}, at hindi na mababawi ang nakalabas na.",
+    "asksAgain": "Kapag in-on ito, tatanungin muli ang {people} tao kung papayagan nila ang isang app. Hangga’t hindi pa sumasagot ang isang tao, walang gagawin ang app sa ngalan niya sa itinakdang oras o kapag may nagbago sa database.",
+    "asksAgainOne": "Kapag in-on ito, tatanungin muli ang 1 tao kung papayagan niya ang isang app. Hangga’t hindi pa siya sumasagot, walang gagawin ang app sa ngalan niya sa itinakdang oras o kapag may nagbago sa database.",
     "openMail": "Buksan ang Admin ng server → Pagpapadala ng email",
     "wants": "Hindi pa naka-set: {names}",
     "serviceOff": "Naka-off ang {service} sa server na ito.",
@@ -305,12 +344,15 @@
     "openManage": "Buksan ang pamamahala ng app",
     "endpointsShut": "Mga endpoint na hindi pa binubuksan: {names}",
     "endpoint": "{name}: kapag nabuksan, sumasagot ito sa kahit sino, nang walang pag-log in. Nasa {app} na ang pagtingin kung sino ang pumapasok.",
+    "endpointImages": "Puwede ring lumabas sa ibang website ang mga larawan ng endpoint na ito.",
+    "endpointFrames": "May ipinapakitang ibang website sa loob ng mga page ng endpoint na ito.",
     "endpointShort": "Magkakaroon din ito ng maikling address na {address}.",
     "endpointOpen": "Buksan sa kahit sino"
   },
   "parts": {
     "files": "Mga file ng app",
     "units": "Mga departamento ng drive",
+    "people.byEmail": "Paghahanap ng mga tao gamit ang email",
     "plugins": "Code na isinulat ng iba",
     "jobs": "Trabahong gagawin sa ibang oras",
     "notices": "Mga abiso",
@@ -321,6 +363,7 @@
     "network.hooks": "Pagpapadala sa mga webhook",
     "network.outside": "Pagbubukas ng mga panlabas na page",
     "network.relay": "Mga panlabas na serbisyo",
+    "network.emails": "Pagpapadala ng mga email address ng mga tao sa labas",
     "network.sockets": "Mga panlabas na serbisyo",
     "network.direct": "Mga panlabas na serbisyo",
     "network.oauth": "Mga panlabas na account",
@@ -333,6 +376,9 @@
     "guests.actions": "Mga taong walang account",
     "guests.files": "Mga file mula sa mga taong walang account",
     "uses.pages": "Mga page",
+    "uses.pages.change": "Pag-edit ng mga page",
+    "tables": "Mga table nito sa mga page",
+    "events": "Pagkaalam sa mga pagbabago sa mga table nito",
     "uses.messenger": "Messenger",
     "uses.drive": "Drive",
     "uses.apps": "Iba pang app",
@@ -355,6 +401,7 @@
   "pick": {
     "title": "{app}: pumili ng mga tao",
     "titleOne": "{app}: pumili ng tao",
+    "asks": "Sa mga salita ng {app}",
     "upTo": "Makakapili ka ng hanggang {count}. Ang mga taong pipiliin mo lang ang ipinapaalam sa app.",
     "find": "Pangalan o email address",
     "reading": "Naghahanap…",
@@ -369,6 +416,11 @@
     "remove": "Alisin si {name}",
     "cancel": "Kanselahin",
     "failed": "Hindi nabasa ang mga tao."
+  },
+  "share": {
+    "title": "Ibahagi gamit ang link",
+    "close": "Isara",
+    "failed": "Hindi ito nabuksan. Tingnan ang koneksyon mo at subukan muli."
   },
   "manage": {
     "title": "{app}: Pamamahala",
@@ -592,12 +644,15 @@
     "file_kept": "Hindi makokopya ang file na ito, o hindi ito tinatanggap ng folder.",
     "guest_link_closed": "Walang makakapasok gamit ang link na ito sa ngayon.",
     "guest_link_needed": "Magagawa mo lang ito gamit ang link na ipinadala sa iyo.",
+    "embedded": "Hindi ka makakapag-log in kapag ipinapakita ang app sa ibang website.",
     "not_pressed": "Tumatakbo lang ito pagkatapos mong pindutin.",
     "too_many_files": "Mas marami ang pinili mong file kaysa sa puwedeng piliin nang minsanan.",
     "guest_files_full": "Hindi na madaragdagan ang mga file sa app na ito sa ngayon.",
     "guest_files_closed": "Walang mailalagay na file sa app na ito sa ngayon.",
     "guest_no_files": "Hindi tumatanggap ang app na ito ng mga file mula sa mga taong walang account.",
     "oauth_closed": "Isinara ang pag-log in bago ito natapos.",
-    "too_many_accounts": "Naabot mo na rito ang dami ng account na puwede sa app na ito. Magdiskonekta muna ng isa."
+    "too_many_accounts": "Naabot mo na rito ang dami ng account na puwede sa app na ito. Magdiskonekta muna ng isa.",
+    "server_moved": "Lumipat na sa bagong address ang server, kaya walang nase-save dito.",
+    "server_paused": "Walang mase-save sa server na ito sa ngayon."
   }
 }

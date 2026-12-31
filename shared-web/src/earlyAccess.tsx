@@ -1,77 +1,34 @@
-// The one way a service in early access — the messenger, the drive, the
-// office — says so: on the start screen, a small orange dot before each such
-// service's name, which says "Early access" in words where it is pointed at,
-// in its menu and to the screen's readers; and the first time a person opens the
-// service on a day of theirs, a small card in a corner of the window saying
-// what early access means there. Inside the service its name stands alone:
-// the card says it, and the mark isn't repeated by the name on every screen.
-// The card stops nothing: no cover, no focus taken, the screen under it in
-// use; its "×" closes it, and the person's account keeps when they did, so it
-// shows on none of their devices again that day — the next day of theirs it
-// shows once more (internal/app/account_early_access.go, through the
-// account's display preferences, which answer the cards closed today: the
-// account's clock decides the day, not this device's). One card at most a
-// service on a page, however many of its screens show the name.
-//
-// A service puts <EarlyAccess service="…" /> in its name's place, which
-// draws nothing there and, the first time, the card; the start screen draws
-// the dot and says the mark's words (earlyAccessMark). The words are this folder's own
-// (locales/<language>/earlyAccess.json), English the source every other
-// language follows; a language without its bundle reads English.
-//
-// The card is drawn straight into the page's body, not through the screen's
-// own tree: a name's place may be a button, which then neither holds the
-// card nor hears its presses.
+// What a service says of a part of it still being tried out: the messenger's
+// calls, in one line where a call is begun (callsTried). The words are this
+// folder's own (locales/<language>/earlyAccess.json), English the source every
+// other language follows; a language without its bundle reads English.
 //
 // A service's own first-time window, as the office's introduction, is put
-// away the same way, but for good (firstTimeWindowClosed,
-// closeFirstTimeWindow): read from the account first, kept in this browser
-// too, and sent again where the account didn't take it.
-import { useEffect } from "react";
+// away for good (firstTimeWindowClosed, closeFirstTimeWindow): read from the
+// account first (internal/app/account_early_access.go, through the account's
+// display preferences), kept in this browser too, and sent again where the
+// account didn't take it.
 import { loadSession } from "./authSessionStore";
-import { makeRoom, sayRoom } from "./cardRoom";
-import { closeMark } from "./closeMark";
-import { standCard } from "./languageKnown";
 import { fetchSignedIn } from "./signedInRequests";
 import { languageRead, wordsFrom } from "./sharedWords";
 import "./earlyAccess.css";
 import en from "./locales/en/earlyAccess.json";
 
-/** The services in early access, by the names the server answers them under. */
-export type EarlyAccessService = "messenger" | "drive" | "office";
-/** The services' own first-time windows the account keeps with the cards. */
+/** The services' own first-time windows the account keeps. */
 export type FirstTimeWindow = "officeIntro";
 
 const wordsIn = wordsFrom(import.meta.glob<{ default: Partial<typeof en> }>("./locales/*/earlyAccess.json", { eager: true }), en);
 
-/** What the start screen's dot before a service's name says: "Early access", in the language shown. */
-export function earlyAccessMark(language?: string): string {
-  return wordsIn(languageRead(language))("mark");
-}
-
-/** That a service is in early access, in one line, where it is turned on: "Early access · Messenger is still early in its development." */
-export function earlyAccessLine(service: EarlyAccessService, language?: string): string {
-  const say = wordsIn(languageRead(language));
-  return `${say("mark")} · ${say(`about.${service}`)}`;
-}
-
-/**
- * For a service's name's place: the first time the person opens the
- * service, the card, until they close it; nothing beside the name.
- */
-export function EarlyAccess({ service }: { service: EarlyAccessService }) {
-  useEffect(() => holdCard(service), [service]);
-  return null;
+/** That calls are still being tried out, in one line, where one is begun. */
+export function callsTried(language?: string): string {
+  return wordsIn(languageRead(language))("calls");
 }
 
 const PREFERENCES = "/api/leafen/v1/account/display-preferences";
-// What the person closed in this browser, by account: a first-time window
-// they put away, and a service's card whose closing the account hasn't taken
-// yet, each with the moment it was closed. A list of names alone is what this
+// What the person closed in this browser, by account: a first-time window they
+// put away, with the moment they did. A list of names alone is what this
 // browser kept before a closing had its moment, read as closed at no moment.
 const CLOSED_KEY = "leafen:early-access-closed";
-
-type Closed = EarlyAccessService | FirstTimeWindow;
 
 function closedKey(userId: string): string {
   return `${CLOSED_KEY}:${encodeURIComponent(userId)}`;
@@ -88,27 +45,15 @@ function closedHere(userId: string): Record<string, number> {
   }
 }
 
-function writeClosedHere(userId: string, closed: Record<string, number>): void {
+/** Keeps here that the person closed it, at a moment: the later of it and one kept before. */
+function keepClosedHere(userId: string, name: FirstTimeWindow, at: number): void {
+  const closed = closedHere(userId);
+  if ((closed[name] ?? -1) >= at) return;
   try {
-    if (Object.keys(closed).length === 0) localStorage.removeItem(closedKey(userId));
-    else localStorage.setItem(closedKey(userId), JSON.stringify(closed));
+    localStorage.setItem(closedKey(userId), JSON.stringify({ ...closed, [name]: at }));
   } catch {
     // A browser that keeps nothing goes by the account alone.
   }
-}
-
-/** Keeps here that the person closed it, at a moment: the later of it and one kept before. */
-function keepClosedHere(userId: string, name: Closed, at: number): void {
-  const closed = closedHere(userId);
-  if ((closed[name] ?? -1) >= at) return;
-  writeClosedHere(userId, { ...closed, [name]: at });
-}
-
-function forgetClosedHere(userId: string, name: Closed): void {
-  const closed = closedHere(userId);
-  if (!(name in closed)) return;
-  delete closed[name];
-  writeClosedHere(userId, closed);
 }
 
 /** The names an answer of the display preferences says stay closed now, or null where it doesn't say. */
@@ -117,40 +62,20 @@ function closedIn(answer: unknown): string[] | null {
   return Array.isArray(earlyAccessCardsClosed) ? earlyAccessCardsClosed.filter((name): name is string => typeof name === "string") : null;
 }
 
-// The reading of what the account closed on its way, which whoever asks meanwhile takes: a service's
-// card and its first-time window ask as its screen starts.
-let closedReading: Promise<string[] | null> | null = null;
-
-/**
- * The cards the account closed today, and the first-time windows it put
- * away, or null where the server didn't say or `signal` stopped the asking.
- */
+/** What the account says stays closed, or null where the server didn't say or `signal` stopped the asking. */
 async function closedOnAccount(signal: AbortSignal): Promise<string[] | null> {
-  closedReading ??= (async () => {
-    const response = await fetchSignedIn(PREFERENCES).catch(() => null);
-    if (!response?.ok) return null;
-    return closedIn(await response.json().catch(() => null));
-  })().finally(() => {
-    closedReading = null;
-  });
-  const closed = await closedReading;
+  const response = await fetchSignedIn(PREFERENCES).catch(() => null);
+  const closed = response?.ok ? closedIn(await response.json().catch(() => null)) : null;
   return signal.aborted ? null : closed;
 }
 
-/**
- * Has the account keep that the person closed a card or window — `at`, for
- * one closed here before that the account didn't take then, the moment it
- * was, which says the day it keeps a card closed. Answers what stays closed
- * now, or null where the account didn't take it.
- */
-async function closeOnAccount(name: Closed, at?: number): Promise<string[] | null> {
-  const response = await fetchSignedIn(PREFERENCES, {
+/** Has the account keep that the person put a window away. */
+async function closeOnAccount(name: FirstTimeWindow): Promise<void> {
+  await fetchSignedIn(PREFERENCES, {
     method: "PATCH",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ earlyAccessCardClosed: name, ...(at ? { earlyAccessCardClosedAt: at } : {}) }),
+    body: JSON.stringify({ earlyAccessCardClosed: name }),
   }).catch(() => null);
-  if (!response?.ok) return null;
-  return closedIn(await response.json().catch(() => null));
 }
 
 /**
@@ -177,115 +102,4 @@ export function closeFirstTimeWindow(name: FirstTimeWindow): void {
   if (!userId) return;
   keepClosedHere(userId, name, Date.now());
   void closeOnAccount(name);
-}
-
-/** A service's card on this page: the screens showing the service's name now, and the way to take the card away once it stands. */
-type Offer = { holders: number; controller: AbortController; takeAway: (() => void) | null };
-const offers = new Map<EarlyAccessService, Offer>();
-
-/**
- * Holds the service's card while a screen shows the service's name: the
- * first offers it, and it goes once none does — not as one screen gives way
- * to the next, which shows the same name. Answers the way to let go.
- */
-function holdCard(service: EarlyAccessService): () => void {
-  const held = offers.get(service);
-  if (held) held.holders += 1;
-  else offerCard(service);
-  return () => {
-    const offer = offers.get(service);
-    if (!offer) return;
-    offer.holders -= 1;
-    setTimeout(() => {
-      if (offers.get(service) !== offer || offer.holders > 0) return;
-      offer.controller.abort();
-      offer.takeAway?.();
-      offers.delete(service);
-      sayRoom();
-    });
-  };
-}
-
-/**
- * Shows the service's card where the person's account hasn't closed it
- * today: read first, so a card closed on another device doesn't show for a
- * moment. One closed on this device whose closing the account didn't take is
- * sent again with its moment, and the account says whether that was today;
- * while the account doesn't take it, it shows no more here.
- */
-function offerCard(service: EarlyAccessService): void {
-  const offer: Offer = { holders: 1, controller: new AbortController(), takeAway: null };
-  offers.set(service, offer);
-  const userId = loadSession()?.user.id;
-  if (!userId) return;
-  const { signal } = offer.controller;
-  void (async () => {
-    let closed = await closedOnAccount(signal);
-    if (signal.aborted || closed === null) return;
-    const closedBefore = closedHere(userId)[service];
-    if (!closed.includes(service) && closedBefore) {
-      closed = await closeOnAccount(service, closedBefore);
-      if (signal.aborted || closed === null) return;
-    }
-    forgetClosedHere(userId, service);
-    if (closed.includes(service)) return;
-    offer.takeAway = standCard((language) => drawCard(service, language, () => closeCard(service)), makeRoom);
-  })();
-}
-
-/**
- * The person closed the card: gone at once, and closed for the rest of their
- * day on the account — kept here too until the account takes it.
- */
-function closeCard(service: EarlyAccessService): void {
-  const offer = offers.get(service);
-  offer?.takeAway?.();
-  if (offer) offer.takeAway = null;
-  sayRoom();
-  const userId = loadSession()?.user.id;
-  if (!userId) return;
-  keepClosedHere(userId, service, Date.now());
-  void closeOnAccount(service).then((closed) => {
-    if (closed?.includes(service)) forgetClosedHere(userId, service);
-  });
-}
-
-let cards = 0;
-
-/** The card: what early access means in the service, and its "×". */
-function drawCard(service: EarlyAccessService, language: string, close: () => void): HTMLElement {
-  const words = wordsIn(language);
-  const titleId = `leafen-early-access-title-${++cards}`;
-  const card = document.createElement("section");
-  card.className = "leafen-early-access-card";
-  card.lang = language;
-  card.dataset.earlyAccessCard = service;
-  card.setAttribute("aria-labelledby", titleId);
-  const head = document.createElement("div");
-  head.className = "leafen-early-access-head";
-  const title = document.createElement("h2");
-  title.id = titleId;
-  title.className = "leafen-early-access-title";
-  title.textContent = words("title");
-  const closer = document.createElement("button");
-  closer.type = "button";
-  closer.className = "leafen-early-access-close";
-  closer.setAttribute("aria-label", words("close"));
-  closer.title = words("close");
-  closer.append(closeMark());
-  closer.addEventListener("click", close);
-  head.append(title, closer);
-  const lines = [`${words(`about.${service}` as const)} ${words("use")}`, ...(service === "messenger" ? [words("calls")] : [])];
-  card.append(head, ...lines.map((line) => {
-    const paragraph = document.createElement("p");
-    paragraph.className = "leafen-early-access-line";
-    paragraph.textContent = line;
-    return paragraph;
-  }));
-  // Its keys are its own: Escape closes it, and none reaches the screen under it.
-  card.addEventListener("keydown", (event) => {
-    event.stopPropagation();
-    if (event.key === "Escape") close();
-  });
-  return card;
 }

@@ -2,6 +2,8 @@ package app
 
 import (
 	"strings"
+
+	"leafen.org/leafen/internal/countwords"
 )
 
 // otherAgentConnectSteps are the steps another agent that runs commands
@@ -18,13 +20,17 @@ func otherAgentConnectSteps(facts agentConnectScriptFacts) string {
 		name += " (if your settings hold a server of that name already, another person's or an earlier one, leave it as it is and " +
 			"add this one beside it as " + facts.Names[1] + ")"
 	}
+	reached := "all your person's workspaces"
+	if facts.Reach.Pages > 0 {
+		reached = "just the " + countwords.Of(facts.Reach.Pages, "page", "pages") + " your person chose"
+	}
 	steps := []string{
 		"Leafen at " + facts.Origin + ": how an agent that runs commands, other than Claude Code and Codex, connects itself with the " +
 			"one-time code " + facts.Code + " (once, within its ten minutes), which its person gave it to connect with. In this order:",
 		"1. If your MCP settings hold a server at " + strings.Join(facts.Reach.Addresses, " or ") + " already, check it with its own " +
 			"header, never printed: a GET of its address's origin + " + check + " answers 204 when Leafen still takes its key for " +
-			"all your person's workspaces, as your person. Then keep it: POST its origin + " + apiRoot + mcpOwnCodePath + " with that " +
-			`header and JSON {"code": "` + facts.Code + `"}, trade nothing, and go on at 3. (403: it reaches less, or works as ` +
+			reached + ", as your person. Then keep it: POST its origin + " + apiRoot + mcpOwnCodePath + " with that " +
+			`header and JSON {"code": "` + facts.Code + `"}, trade nothing, and go on at 3. (403: ` + facts.Reach.others() + `, or works as ` +
 			"another person: leave it as it is and go in beside it. 401: Leafen refuses its key; see 4.)",
 		"2. Otherwise POST " + facts.Origin + apiRoot + mcpConnectionCodeExchangePath + ` with JSON {"code": "` + facts.Code +
 			`", "name": "<your program's name>"}: the name is how you show in your person's settings and on the pages you work ` +
@@ -37,6 +43,7 @@ func otherAgentConnectSteps(facts agentConnectScriptFacts) string {
 		"3. " + agentInstructionLinesAsk(agentOwnInstructionFile, agentOwnInstructionFileHere),
 	}
 	steps = append(steps, strings.Split(agentInstructionLines(facts.LinesOrigin), "\n")...)
+	steps = append(steps, agentKeptPagesTell(facts.Reach, "Leafen's entry")...)
 	steps = append(steps,
 		"4. Never remove or overwrite a connection on your own, not even this Leafen's. Left to do, when you went in beside one: a "+
 			"line to your person that Leafen went in beside an earlier connection. "+agentEntryTidyAsk,

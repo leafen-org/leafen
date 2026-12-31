@@ -2,6 +2,7 @@
   "main": {
     "failed": "Aplikace se neotevřela.",
     "opening": "Otevírání…",
+    "readying": "Aplikace se připravuje…",
     "again": "Zkusit znovu",
     "unreachable": "Leafen neodpověděl.",
     "app_not_found": "Na této adrese není nainstalovaná žádná aplikace.",
@@ -29,7 +30,13 @@
     "outAnyone": "Co odchází ven: tato aplikace může to, co zde vidí, posílat kamkoli na internet.",
     "outSome": "Co odchází ven: tato aplikace může to, co zde vidí, posílat na místa, která povolil váš správce.",
     "outPlaces": "Co odchází ven: tato aplikace může to, co zde vidí, posílat na tato místa.",
-    "outNone": "Co odchází ven: nic. Tato aplikace neposílá to, co zde vidí, mimo server.",
+    "outEmails": "E-maily lidí: tato aplikace může nechat Leafen posílat e-mailové adresy zdejších lidí na tato místa a sama je nikdy neuvidí.",
+    "outEmailsSet": "místo, které nastavil váš správce",
+    "outNone": "Co odchází ven: sama od sebe tato aplikace neodesílá mimo server nic z toho, co zde vidí.",
+    "standsOpen": "Co aplikace píše na místech, která už jsou otevřená lidem zvenčí ({places}), tam mohou vidět i oni, a odkaz, který napíše, se otevře, když na něj někdo klikne.",
+    "standsPages": "stránky publikované na webu",
+    "standsDrive": "soubory a složky přístupné přes odkaz",
+    "standsMessenger": "kanály, ve kterých jsou hosté nebo jiné organizace nebo které jsou připojené ke Slacku",
     "button": "Co může dělat",
     "notices": "Posílat mi oznámení",
     "location": "Povolit jí znát mou polohu",
@@ -100,8 +107,10 @@
   "address": {
     "title": "{app}: přidat adresu",
     "lead": "Přidá se do seznamu „{name}“. Aplikace tam dělá jen to, co zaškrtnete, a vidí název i adresu.",
+    "filled": "Tuto adresu vyplnila aplikace {app}. Než ji přidáte, zkontrolujte ji a opravte, co není správně.",
     "name": "Název",
     "address": "Adresa",
+    "goes": "Připojuje se k:",
     "hint": "U adresy s cestou se aplikace připojuje jen pod tuto cestu. Chcete-li kontrolovat jen port, zadejte hostitele a port, např. nas.example.com:22.",
     "label": "Co může aplikace dělat",
     "read": "Číst",
@@ -199,6 +208,18 @@
     "replace": "Přepnout",
     "keep": "Ponechat {was}"
   },
+  "server": {
+    "moved": "Data tohoto serveru byla přesunuta na jiný server. Změny provedené zde se neukládají.",
+    "movedNoAddress": "Data tohoto serveru byla přesunuta na jiný server. Změny provedené zde se neukládají. Otevřete Leafen na adrese serveru, který data převzal.",
+    "openMoved": "Otevřít nový server",
+    "paused": "Tento server se teď nemůže připojit ke svému umístění zálohy a provoz může převzít jeho pohotovostní server, proto nepřijímá změny, dokud se spojení neobnoví.",
+    "handingOver": "Tento server právě přechází na svůj pohotovostní server, proto nepřijímá změny.",
+    "standby": "Toto je pohotovostní server: sleduje jiný server a nepřijímá vlastní změny, protože při převzetí provozu se jeho data včetně účtů a správců nahradí daty onoho serveru.",
+    "standbyOf": "Toto je pohotovostní server pro {address}: nepřijímá vlastní změny, protože při převzetí provozu se jeho data včetně účtů a správců nahradí daty serveru {address}.",
+    "openPrimary": "Otevřít hlavní server",
+    "another": "Na této adrese je teď jiný server Leafen. Vaše přihlášení i vše, co se ještě neuložilo, zůstává v tomto zařízení, a jakmile bude váš server zpět, vše bude automaticky pokračovat.",
+    "anotherGo": "Použít tento server"
+  },
   "guest": {
     "busy": "Teď je tu příliš mnoho lidí. Zkuste to znovu za minutu.",
     "gone": "Tento odkaz už nelze použít. Požádejte toho, kdo vám ho poslal, o nový.",
@@ -207,14 +228,22 @@
     "unreachable": "Leafen neodpověděl. Zkuste to za chvíli znovu.",
     "logIn": "Přihlásit se",
     "closed": "Přes tento odkaz se teď dovnitř nikdo nedostane.",
+    "notOnSite": "Na tomto webu to teď nelze otevřít.",
     "host": "Aplikace „{app}“ na serveru {server}.",
     "hostUnnamed": "Aplikace „{app}“ na tomto serveru.",
-    "contact": "Dotazy:"
+    "contact": "Dotazy:",
+    "moved": "Tato stránka se přesunula na novou adresu.",
+    "openMoved": "Otevřít na nové adrese",
+    "movedNoAddress": "Tato stránka se přesunula na novou adresu. Požádejte o ni toho, kdo vám tento odkaz poslal.",
+    "movedLink": "Tato stránka se přesunula na novou adresu. Otevřete znovu odkaz, který jste dostali.",
+    "notNow": "Toto zde teď nelze otevřít. Zkuste to po nějaké době znovu."
   },
   "guests": {
     "letTitle": "Povolit pozvánkové odkazy v aplikaci {app}?",
     "letBody": "Každý, kdo používá aplikaci {app}, pak může vytvořit pozvánkový odkaz, který do některé z jejích místností na čas pustí i člověka bez účtu. Kdo přijde přes odkaz, dostane se jen do této místnosti a k žádným datům Leafenu.",
     "letBack": "Kdykoli to můžete vypnout: otevřete tuto aplikaci v části Správa serveru → Aplikace.",
+    "asksAgain": "Po povolení dostanou lidé (celkem {people}) znovu dotaz, zda povolují aplikaci. Dokud daná osoba neodpoví, aplikace jejím jménem nic nedělá v nastavený čas ani při změně databáze.",
+    "asksAgainOne": "Po povolení dostane 1 osoba znovu dotaz, zda povoluje aplikaci. Dokud neodpoví, aplikace jejím jménem nic nedělá v nastavený čas ani při změně databáze.",
     "let": "Povolit a vytvořit odkaz",
     "askTitle": "Požádat správce o pozvánkové odkazy?",
     "askBody": "Aplikace {app} může vytvářet pozvánkové odkazy, jakmile to správce tohoto serveru povolí.",
@@ -241,6 +270,10 @@
     "body": "Váš prohlížeč aplikaci nedovolil zkopírovat tento text. Zkopírujte ho zde.",
     "copy": "Kopírovat"
   },
+  "shut": {
+    "line": "Správce serveru pro tuto aplikaci nezapnul:",
+    "close": "Zavřít"
+  },
   "needs": {
     "title": "Aplikace {app} potřebuje aplikaci {other}",
     "not_approved": "Správce serveru nepovolil, aby aplikace {app} používala aplikaci {other}.",
@@ -251,6 +284,8 @@
     "what": "Co se tam chystala udělat: {action}",
     "let": "Povolit",
     "letBody": "Aplikace {app} pak může používat aplikaci {other} u každého, kdo to sám povolí.",
+    "asksAgain": "Po povolení dostanou lidé (celkem {people}) znovu dotaz, zda povolují aplikaci. Dokud daná osoba neodpoví, aplikace jejím jménem nic nedělá v nastavený čas ani při změně databáze.",
+    "asksAgainOne": "Po povolení dostane 1 osoba znovu dotaz, zda povoluje aplikaci. Dokud neodpoví, aplikace jejím jménem nic nedělá v nastavený čas ani při změně databáze.",
     "manage": "Otevřít Správa serveru → Aplikace",
     "ask": "Požádat správce",
     "askBack": "Až odpoví, dostanete oznámení.",
@@ -275,8 +310,10 @@
     "not_declared": "Tato verze aplikace {app} tuto část nepoužívá.",
     "not_approved": "Správce serveru to zatím nezapnul.",
     "not_set": "Správce serveru ještě nenastavil, co je k tomu potřeba.",
+    "other_server": "Tato data může mít i jiný server, proto je to pozastaveno, dokud správce serveru nerozhodne.",
     "guests": "Bez účtu to nelze používat.",
     "link_room": "Váš pozvánkový odkaz vás pustí jen do své vlastní místnosti.",
+    "embedded": "Tam, kde se aplikace zobrazuje na jiném webu, to nelze používat.",
     "by_upload": "Obrazovka aplikace nemůže zapnout kameru ani mikrofon. Fotky a videa se pořizují při nahrávání.",
     "no_camera": "Obrazovka aplikace nemůže zapnout kameru ani mikrofon.",
     "location_declined": "Rozhodli jste se nesdělit této aplikaci, kde jste. Změnit to můžete v části „Co může dělat“ v nabídce ikony aplikace na úvodní obrazovce.",
@@ -290,6 +327,8 @@
     "other": "Nyní to nelze použít.",
     "open": "Zapnout",
     "wide": "Jakmile to zapnete, může to, co lidé v aplikaci {app} napíšou, odejít kamkoli mimo Leafen, a co odešlo, nelze vzít zpět.",
+    "asksAgain": "Po zapnutí dostanou lidé (celkem {people}) znovu dotaz, zda povolují aplikaci. Dokud daná osoba neodpoví, aplikace jejím jménem nic nedělá v nastavený čas ani při změně databáze.",
+    "asksAgainOne": "Po zapnutí dostane 1 osoba znovu dotaz, zda povoluje aplikaci. Dokud neodpoví, aplikace jejím jménem nic nedělá v nastavený čas ani při změně databáze.",
     "openMail": "Otevřít: Správa serveru → Doručování e-mailů",
     "wants": "Zatím nenastaveno: {names}",
     "serviceOff": "Služba {service} je na tomto serveru vypnutá.",
@@ -305,12 +344,15 @@
     "openManage": "Otevřít správu aplikace",
     "endpointsShut": "Dosud neotevřené koncové body: {names}",
     "endpoint": "{name}: po otevření odpovídá komukoli bez přihlášení. Kontrola, kdo přichází, je na aplikaci {app}.",
+    "endpointImages": "Jeho obrázky se mohou zobrazovat i na jiných webech.",
+    "endpointFrames": "Jeho stránky v sobě zobrazují jiné weby.",
     "endpointShort": "Dostane také krátkou adresu {address}.",
     "endpointOpen": "Otevřít komukoli"
   },
   "parts": {
     "files": "Soubory aplikací",
     "units": "Oddělení na Disku",
+    "people.byEmail": "Hledání lidí podle e-mailu",
     "plugins": "Kód třetích stran",
     "jobs": "Úlohy na později",
     "notices": "Oznámení",
@@ -321,6 +363,7 @@
     "network.hooks": "Odesílání na webhooky",
     "network.outside": "Otevírání externích stránek",
     "network.relay": "Externí služby",
+    "network.emails": "Odesílání e-mailových adres lidí ven",
     "network.sockets": "Externí služby",
     "network.direct": "Externí služby",
     "network.oauth": "Externí účty",
@@ -333,6 +376,9 @@
     "guests.actions": "Lidé bez účtu",
     "guests.files": "Soubory od lidí bez účtu",
     "uses.pages": "Stránky",
+    "uses.pages.change": "Úpravy stránek",
+    "tables": "Její tabulky na stránkách",
+    "events": "Zprávy o změnách v jejích tabulkách",
     "uses.messenger": "Messenger",
     "uses.drive": "Disk",
     "uses.apps": "Jiné aplikace",
@@ -355,6 +401,7 @@
   "pick": {
     "title": "{app}: výběr osob",
     "titleOne": "{app}: výběr osoby",
+    "asks": "Slova aplikace {app}",
     "upTo": "Můžete vybrat nejvýše {count}. Aplikace se dozví jen o lidech, které vyberete.",
     "find": "Jméno nebo e-mailová adresa",
     "reading": "Hledání…",
@@ -369,6 +416,11 @@
     "remove": "Odebrat: {name}",
     "cancel": "Zrušit",
     "failed": "Osoby se nepodařilo načíst."
+  },
+  "share": {
+    "title": "Sdílet odkazem",
+    "close": "Zavřít",
+    "failed": "Nepodařilo se to otevřít. Zkontrolujte připojení a zkuste to znovu."
   },
   "manage": {
     "title": "Správa: {app}",
@@ -592,12 +644,15 @@
     "file_kept": "Tento soubor nelze zkopírovat, nebo ho složka nepřijímá.",
     "guest_link_closed": "Přes tento odkaz se teď dovnitř nikdo nedostane.",
     "guest_link_needed": "To můžete udělat jen přes odkaz, který jste dostali.",
+    "embedded": "Tam, kde se aplikace zobrazuje na jiném webu, se nelze přihlásit.",
     "not_pressed": "Spustí se to, jen když na to kliknete.",
     "too_many_files": "Vybrali jste víc souborů, než kolik jich lze vybrat najednou.",
     "guest_files_full": "Do této aplikace teď nelze nahrát žádné další soubory.",
     "guest_files_closed": "Do této aplikace teď nelze nahrávat žádné soubory.",
     "guest_no_files": "Tato aplikace nepřijímá soubory od lidí bez účtu.",
     "oauth_closed": "Přihlášení bylo zavřeno dříve, než skončilo.",
-    "too_many_accounts": "Máte tu už tolik účtů, kolik jich tato aplikace může mít. Nejprve některý odpojte."
+    "too_many_accounts": "Máte tu už tolik účtů, kolik jich tato aplikace může mít. Nejprve některý odpojte.",
+    "server_moved": "Server se přesunul na novou adresu, takže tady se nic neukládá.",
+    "server_paused": "Na tomto serveru teď nelze nic uložit."
   }
 }

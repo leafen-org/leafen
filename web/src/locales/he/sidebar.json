@@ -185,6 +185,7 @@
     }
   },
   "logOutAll": "התנתקות מכל החשבונות",
+  "logOutAllStillIn": "עדיין מחוברים: {{accounts}}",
   "settings": "הגדרות",
   "memberCount_one": "{{count}} חבר/ה",
   "memberCount_two": "{{count}} חברים",
@@ -277,7 +278,6 @@
   "moreMenu": "עוד",
   "moreMenuTip": "ספרייה, פח האשפה, עוד…",
   "phoneTabBar": "ניווט",
-  "phoneMembers": "חברים",
   "phoneSettings": "התראות והגדרות",
   "manualOrderConfirm": "להשתמש במיון ידני במקום זאת?",
   "manualOrderConfirmDetail": "הסדר הידני שקבעתם בעבר עבור {{section}} ייעלם.",

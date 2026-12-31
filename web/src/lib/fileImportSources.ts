@@ -1,5 +1,6 @@
 import { archiveEntriesUsed } from "./archiveEntriesUsed";
 import { withCsvExportFiles } from "./csvExportFiles";
+import { NotCsvError, notCsvKind } from "./csvFileKind";
 import { readCSVRecords } from "./csvImportModel";
 import { csvTitleAsPageName, withCsvPageMentions } from "./csvPageMentions";
 import { readImportText } from "./importText";
@@ -199,19 +200,34 @@ export async function databaseRowShape(source: FileImportSource) {
 /**
  * An archive's folders, each of which becomes a page, even a folder holding
  * no document or nothing; and its one folder at the top, when everything
- * sits in it, which is the import's own page rather than a page under it.
+ * sits in it, which is the import's own page rather than a page under it —
+ * but a folder compressed on a Mac, its resource forks packed beside it
+ * (`forksBeside`), stays the page it was compressed as, as elsewhere.
  */
 export type ArchiveLayout = { folders: string[]; root: string };
 
-export function archiveLayout(files: readonly string[], named: readonly string[]): ArchiveLayout {
+export function archiveLayout(files: readonly string[], named: readonly string[], forksBeside = false): ArchiveLayout {
   const folders = new Set<string>();
   for (const path of [...files, ...named.map((folder) => `${folder}/`)]) {
     for (let slash = path.indexOf("/"); slash > 0; slash = path.indexOf("/", slash + 1)) folders.add(path.slice(0, slash));
   }
   const tops = new Set([...files, ...folders].map((path) => path.split("/")[0]));
   const [top] = tops;
-  const root = tops.size === 1 && folders.has(top) ? top : "";
+  const root = tops.size === 1 && !forksBeside && folders.has(top) ? top : "";
   return { folders: [...folders].sort(), root };
+}
+
+/**
+ * That layout without the folders whose every file went into a document's
+ * page, as the pictures beside a note do: nothing is left for a page of the
+ * folder to hold. An empty folder, and one with a file no document uses, keep
+ * their page.
+ */
+function withoutSpentFolders(layout: ArchiveLayout, files: readonly string[], used: ReadonlySet<string>): ArchiveLayout {
+  if (!used.size) return layout;
+  const spent = new Set(archiveLayout([...used], []).folders);
+  for (const folder of archiveLayout(files.filter((path) => !used.has(path)), []).folders) spent.delete(folder);
+  return { ...layout, folders: layout.folders.filter((folder) => !spent.has(folder)) };
 }
 
 /**
@@ -291,10 +307,10 @@ export async function collectFileImportSources(files: readonly File[], untitled:
         sources.push({ name: file.name, title: fileImportTitle(file.name, untitled), kind: "markdown", blob: () => Promise.reject(error) });
         continue;
       }
-      const { entries, folders } = directory;
+      const { entries, folders, forksBeside } = directory;
       const key = `${fileIndex}:${file.name}`;
       archives.set(key, entries);
-      layouts.set(key, archiveLayout(entries.map((entry) => entry.name), folders));
+      layouts.set(key, archiveLayout(entries.map((entry) => entry.name), folders, forksBeside));
       const notDocuments: ZipFileEntry[] = [];
       // An export's attachments are its pages' files, not documents (exportAttachments).
       const attached = exportAttachments(entries.map((entry) => entry.name));
@@ -347,6 +363,8 @@ export async function collectFileImportSources(files: readonly File[], untitled:
       const used = notDocuments.length > 0
         ? await archiveEntriesUsed(entries, (entry) => attached?.has(entry.name) || entry.bytes > FILE_IMPORT_SOURCE_MAX_BYTES ? null : fileImportKind(entry.name, "", true), attached !== null)
         : new Set<string>();
+      const spent = new Set(notDocuments.map((entry) => entry.name).filter((name) => used.has(name)));
+      layouts.set(key, withoutSpentFolders(layouts.get(key)!, entries.map((entry) => entry.name), spent));
       for (const entry of notDocuments) {
         if (!used.has(entry.name)) attachments.push({ name: `${file.name}/${entry.name}`, blob: () => entry.blob() });
       }
@@ -454,6 +472,8 @@ async function convertBlob(
       return { format: "markdown", content: head ? `${head}\n\n${body}` : body };
     }
     case "csv": {
+      const other = await notCsvKind(blob, source.archive?.path ?? source.name);
+      if (other) throw new NotCsvError(other);
       const read = await readImportText(blob);
       const text = context?.csvFiles ? await withCsvExportFiles(read, context.csvFiles, leftOut) : read;
       const content = withCsvDataSourceMentions(context?.pageAt ? withCsvPageMentions(text, context.pageAt) : text, context?.importedDatabase);

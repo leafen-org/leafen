@@ -120,11 +120,15 @@ func settlePeopleRuleWaits(app core.App, workspaceID string) error {
 
 // endPeopleRuleWaits ends these waits: whom they were over is named by the
 // runner once more, there too, an invitee's by their register and the people
-// of a workspace moved here by the import that brought it.
+// of a workspace moved here by the import that brought it. The rows a rule
+// put back there names them on already open to them (page_rules_put_back.go).
 func endPeopleRuleWaits(app core.App, workspaceID string, ended []peopleRuleWait) error {
 	accounts := []string{}
 	for _, wait := range ended {
 		accounts = append(accounts, wait.AccountID)
+		if err := openRulesPutBack(app, wait); err != nil {
+			return err
+		}
 		if _, err := app.DB().NewQuery(`DELETE FROM {{leafen_people_rule_waits}}
 			WHERE [[workspace_id]] = {:workspaceId} AND [[data_source_id]] = {:sourceId} AND [[account_id]] = {:account}`).
 			Bind(dbx.Params{"workspaceId": workspaceID, "sourceId": wait.DataSourceID, "account": wait.AccountID}).Execute(); err != nil {
@@ -159,7 +163,7 @@ func endPeopleRuleWaits(app core.App, workspaceID string, ended []peopleRuleWait
 	return nil
 }
 
-// peopleWhoWait are the people the waits are over, by every ID the
+// peopleWhoWait are the people the waits are over, and every ID the
 // workspace's content may still name them by.
 func peopleWhoWait(app core.App, workspaceID string, waits []peopleRuleWait) (peopleTurnedHere, error) {
 	accounts := []string{}
@@ -167,7 +171,7 @@ func peopleWhoWait(app core.App, workspaceID string, waits []peopleRuleWait) (pe
 		accounts = append(accounts, wait.AccountID)
 	}
 	accounts = slices.Compact(slices.Sorted(slices.Values(accounts)))
-	turned := peopleTurnedHere{people: peopleNamedHere{}, makers: map[string]string{}}
+	turned := peopleTurnedHere{people: peopleNamedHere{}, makers: map[string]string{}, waiting: accounts}
 	for _, account := range accounts {
 		invitees := []string{}
 		// One whose account is here may not have been turned at all yet.

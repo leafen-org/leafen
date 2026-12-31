@@ -200,6 +200,12 @@
   "sortCheckedToUnchecked": "Sortuj: zaznaczone → niezaznaczone",
   "propertyAccess": "Dostęp do właściwości",
   "propertyAccessRestricted": "Dostęp ograniczony",
+  "propertyGivesAccess": {
+    "edit": "Każda osoba wskazana we właściwości {{property}} może edytować daną stronę.",
+    "comment": "Każda osoba wskazana we właściwości {{property}} może wyświetlać i komentować daną stronę.",
+    "view": "Każda osoba wskazana we właściwości {{property}} może wyświetlać daną stronę.",
+    "waits": "Niektóre wskazane już osoby wciąż czekają, aż właściciel przestrzeni roboczej otworzy im ich strony."
+  },
   "propertyNoAccess": "Brak dostępu",
   "typeTips": {
     "rich_text": "Tekst, który możesz formatować. Przydatny w podsumowaniach, notatkach i opisach.",

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight } from "@/icons/leafen";
 import { afterNextPaint } from "@/lib/afterPress";
@@ -17,6 +17,7 @@ import { TimelineOffRangeMarkers } from "./database/TimelineOffRangeMarkers";
 import { endMoment, moment } from "./database/timelineDateValues";
 import { scrollInlineTo, useTimelineOwnZoom, useZoomKeepsMiddle } from "./database/timelineHeldPlace";
 import { timelineBarNarrow } from "./database/timelineBarFit";
+import { timelineGround } from "./database/timelineGround";
 import { timelineNearsEnd, timelineSteppedMiddle } from "./database/timelineShownEdge";
 import { useTimelineNow } from "./database/useTimelineNow";
 import { firstViewDateSource, viewDateSources } from "./database/viewDateSource";
@@ -94,11 +95,7 @@ function DatedTimeline({ database, view, rows, colorOf, workspaceId, start, end,
   const lanes = new Map(moves ? rows.filter((mark) => shownDate(valueOf(mark, start))).map((mark, lane) => [mark, lane]) : []);
   const items = placed.map((item) => ({ ...item, lane: lanes.get(item.row) ?? item.lane }));
   const laneCount = moves ? lanes.size : items.length;
-  const firstSaturday = range.hourly ? -1 : range.days.slice(0, 7).findIndex((day) => day.getDay() === 6);
-  const weekends = firstSaturday >= 0 ? {
-    "--timeline-week": `${7 * range.dayWidth}px`, "--timeline-weekend": `${2 * range.dayWidth}px`,
-    "--timeline-weekend-at": `${firstSaturday * range.dayWidth}px`,
-  } as CSSProperties : undefined;
+  const lineColumns = timelineLineColumns(zoom), ground = timelineGround(range.days, range.dayWidth, lineColumns);
   // Its first day shown names its month, and its middle stays there under another zoom.
   const scrolled = (scroller: HTMLElement) => {
     const from = inlineScrolled(scroller) / range.dayWidth;
@@ -139,13 +136,13 @@ function DatedTimeline({ database, view, rows, colorOf, workspaceId, start, end,
         // Near an end of its window it is drawn again around the time in its middle.
         if (timelineNearsEnd(event.currentTarget) && timelineAnchorFor(new Date(center), zoom).getTime() !== anchor.getTime()) setMiddle(center);
       } : undefined}>
-        <div className={`${sheet.timelineCanvas} ${styles.timelineCanvas}`} data-weekends={weekends ? "true" : undefined}
-          style={{ width: range.windowWidth, minWidth: range.windowWidth, maxWidth: range.windowWidth, overflowX: "clip", ...weekends }}>
+        <div className={`${sheet.timelineCanvas} ${styles.timelineCanvas}`} {...ground.marks}
+          style={{ width: range.windowWidth, minWidth: range.windowWidth, maxWidth: range.windowWidth, overflowX: "clip", ...ground.style }}>
           {nowShown ? <div className={sheet.timelineToday} style={{ insetInlineStart: Math.floor(nowOffset) }} /> : null}
           <TimelineDayHeads days={range.days} monthSpans={timelineTopSpans(range.days, zoom, locale)} gridTemplate={gridTemplate}
             dayLabel={(day) => range.hourly ? timelineHourHead(day, locale, range.labelMinutes) : timelineDayLabel(day, zoom, locale)}
-            dayLabelOnTick={timelineDayLabelsOnTick(zoom)} lineColumns={timelineLineColumns(zoom)} todayIndex={todayIndex}
-            dayWidth={range.dayWidth} nowOffset={nowShown ? nowOffset : undefined} wholeDays={firstSaturday >= 0} />
+            dayLabelOnTick={timelineDayLabelsOnTick(zoom)} lineColumns={lineColumns} todayIndex={todayIndex}
+            dayWidth={range.dayWidth} nowOffset={nowShown ? nowOffset : undefined} wholeDays={ground.wholeDays} />
           <div className={sheet.timelineLanes} style={{ gridTemplateColumns: gridTemplate, minHeight: `calc(${laneCount} * var(--timeline-lane))` }}>
             {moves ? (
               <TimelineOffRangeMarkers scrollRef={scrollRef} barElements={bars} items={items.map(lined)}

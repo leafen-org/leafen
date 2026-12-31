@@ -1,4 +1,5 @@
 import { bytesToBase64 } from "./collaborationCrdtCodec";
+import { copiesLetGoElsewhere } from "./dataEpoch";
 import { newId } from "./ids";
 import { localEncryptionMode, localLockOnlineOnly } from "./localLock";
 import { leavingOverflow, leavingTextListName as storageName } from "./nativeLeavingOverflow";
@@ -83,7 +84,7 @@ const sealedTo = (userId: string, pageId: string) => JSON.stringify(["leafen-wri
 
 /** Writes down a page's own text as the page goes, at once, whatever its size; false when it can't be (the lock, no key yet, no storage). */
 export function writeDownPageText(userId: string, pageId: string, update: Uint8Array): boolean {
-  if (typeof localStorage === "undefined" || localEncryptionMode(userId) === "passphrase") return false;
+  if (typeof localStorage === "undefined" || localEncryptionMode(userId) === "passphrase" || copiesLetGoElsewhere(userId)) return false;
   try {
     const sealed = sealWrittenDown(userId, sealedTo(userId, pageId), update);
     if (sealed === null) return false;

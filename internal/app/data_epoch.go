@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -23,8 +24,10 @@ import (
 // person agrees.
 const (
 	dataEpochStoreKey = "leafenDataEpoch"
-	dataEpochHeader   = "X-Leafen-Data-Epoch"
-	dataEpochQuery    = "epoch"
+	// Whether the data was ever put into another history than its first.
+	dataEpochRenewedStoreKey = "leafenDataEpochRenewed"
+	dataEpochHeader          = "X-Leafen-Data-Epoch"
+	dataEpochQuery           = "epoch"
 	// A restore made by the command line leaves this in the new data
 	// folder, as the server isn't running to change the epoch itself.
 	restoreEpochMarkerName = "renew-data-epoch"
@@ -32,11 +35,12 @@ const (
 
 // loadDataEpoch reads the epoch and keeps it at hand for the requests.
 func loadDataEpoch(app core.App) (string, error) {
-	epoch := ""
-	if err := app.DB().NewQuery(`SELECT [[epoch]] FROM {{leafen_data_epoch}} WHERE [[id]] = 'current'`).Row(&epoch); err != nil {
+	epoch, cause := "", ""
+	if err := app.DB().NewQuery(`SELECT [[epoch]], [[cause]] FROM {{leafen_data_epoch}} WHERE [[id]] = 'current'`).Row(&epoch, &cause); err != nil {
 		return "", err
 	}
 	app.Store().Set(dataEpochStoreKey, epoch)
+	app.Store().Set(dataEpochRenewedStoreKey, cause != "")
 	return epoch, nil
 }
 
@@ -69,6 +73,7 @@ func renewDataEpoch(app core.App, now time.Time, epoch, cause string) error {
 		}
 	}
 	app.Store().Set(dataEpochStoreKey, epoch)
+	app.Store().Set(dataEpochRenewedStoreKey, cause != "")
 	return nil
 }
 
@@ -127,33 +132,64 @@ func readRestoreEpochMarker(dataDir string) (bool, restoreEpochMarker) {
 // history. A read changes nothing, a POST's too (requestReads) — a sign-in
 // from another history still opens an invite link, and a device that put
 // off taking the new data still shows its pages to copy from, images too —
-// so it goes through whatever epoch it names. A device that names none
-// (older clients, other programs) is let through.
+// so it goes through whatever epoch it names. Its answer then names the
+// server's, and the device keeps its copies rather than show the answer in
+// their place (web/src/lib/readsKeptHere.ts). Another program that names none
+// is let through. One of Leafen's own screens isn't, once the data was put
+// into another history: it doesn't know which its copies are of
+// (screenNamesNoEpoch).
 func guardDataEpoch(event *core.RequestEvent) error {
 	request := event.Request
 	if !strings.HasPrefix(request.URL.Path, apiRoot+"/") {
 		return event.Next()
 	}
 	live := strings.HasPrefix(request.URL.Path, apiRoot+"/collaboration/")
-	if !live && requestReads(request) {
-		return event.Next()
-	}
 	named := request.Header.Get(dataEpochHeader)
 	if live {
 		named = request.URL.Query().Get(dataEpochQuery)
 	}
 	current := currentDataEpoch(event.App)
-	if named == "" || current == "" || named == current {
+	if !live && requestReads(request) {
+		if named != "" && current != "" && named != current {
+			nameDataEpoch(event, current, named)
+		}
 		return event.Next()
 	}
+	renewed, _ := event.App.Store().Get(dataEpochRenewedStoreKey).(bool)
+	unnamed := named == "" && !(renewed && screenNamesNoEpoch(request, live))
+	if unnamed || current == "" || named == current {
+		return event.Next()
+	}
+	nameDataEpoch(event, current, named)
 	return apiError(event, http.StatusConflict, errorCodeDataEpochChanged,
 		"This server was restored from a backup; this device's copies are from before.")
 }
 
+// screenNamesNoEpoch is whether a change to a page that names no epoch comes
+// from a window of Leafen's own, which sends what this device kept unsent, for
+// its other windows too. One opened on the server's settings alone had never
+// read which history the copies here are of, and sent, unnamed, what another
+// window was asking its person about: lines without the words before them went
+// into the data of a server that had taken over (2026-12-30). A window asks for
+// its sign-in to be renewed with each request (shared-web signedInRequests.ts),
+// and a browser names the page a live connection comes from; a program with a
+// key, an agent and an app do neither at these addresses.
+func screenNamesNoEpoch(request *http.Request, live bool) bool {
+	if live {
+		origin := request.Header.Get("Origin")
+		from, err := url.Parse(origin)
+		return origin != "" && (isPackagedClientOrigin(origin) || err == nil && strings.EqualFold(from.Host, request.Host))
+	}
+	pages := apiRoot + "/pages"
+	return request.Header.Get("X-Leafen-Session-Renew") != "" && (request.URL.Path == pages || strings.HasPrefix(request.URL.Path, pages+"/"))
+}
+
 func registerDataEpochGuard(event *core.ServeEvent) error {
-	if _, err := loadDataEpoch(event.App); err != nil {
+	epoch, err := loadDataEpoch(event.App)
+	if err != nil {
 		return err
 	}
+	loadDataGoesOn(event.App, epoch)
 	event.Router.BindFunc(guardDataEpoch)
 	event.Router.GET(apiRoot+dataEpochChangePath, readDataEpochChange)
 	return nil

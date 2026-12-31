@@ -14,6 +14,13 @@ export function groupLine(group: string | undefined, rowId: string) {
   return group === undefined ? rowId : `${group}${MARK}${rowId}`;
 }
 
+/** The lines each group of a view shows, or, without groups, its rows as one; with those `chosen` rows whole, not lines, each group's rows. */
+export function groupsLines(groups: readonly { key: string; rows: readonly { id: string }[] }[] | null | undefined, rows: readonly { id: string }[],
+  chosen?: readonly string[]): string[][] {
+  const whole = chosen?.every((id) => lineRowId(id) === id);
+  return groups ? groups.map((group) => group.rows.map(({ id }) => whole ? id : groupLine(group.key, id))) : [rows.map(({ id }) => id)];
+}
+
 /**
  * A group's own place among a view's lines: a line of the group with no row.
  * Rows let go over the group where it has no row to land beside — empty, or

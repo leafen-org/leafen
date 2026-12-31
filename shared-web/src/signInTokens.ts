@@ -13,7 +13,7 @@ export function sessionFromStored(value: string | null | undefined): Session | n
 }
 
 // A token's claims: the sign-in it belongs to and its generation, the next at each renewal (0 from before those).
-function tokenClaims(token: string | undefined): { sessionId?: unknown; tokenGeneration?: unknown } {
+function tokenClaims(token: string | undefined): { sessionId?: unknown; tokenGeneration?: unknown; server?: unknown } {
   try {
     return JSON.parse(atob(((token ?? "").split(".")[1] ?? "").replace(/-/g, "+").replace(/_/g, "/"))) ?? {};
   } catch {
@@ -26,6 +26,12 @@ export const tokenGeneration = (token: string | undefined) => Number(tokenClaims
 export function tokenSessionId(token: string | undefined): string {
   const { sessionId } = tokenClaims(token);
   return typeof sessionId === "string" ? sessionId : "";
+}
+
+/** The server that gave a token (its mark, internal/app/server_mark.go), or "" for one that names none: from before marks, or no sign-in's. */
+export function tokenServer(token: string | undefined): string {
+  const { server } = tokenClaims(token);
+  return typeof server === "string" ? server : "";
 }
 
 export function sameSignIn(next: Partial<Session> | null, session: Session): boolean {

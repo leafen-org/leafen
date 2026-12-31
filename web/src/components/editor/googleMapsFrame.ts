@@ -26,7 +26,7 @@ function mapsHost(url: URL) {
 /**
  * A Google Maps short link (maps.app.goo.gl/…, goo.gl/maps/…), what Google's
  * share button gives: its place is known only once the server has followed
- * it (useGoogleMapsShortLink).
+ * it (useMapShortLink).
  */
 export function googleMapsShortLink(url: URL) {
   const host = mapsHost(url);

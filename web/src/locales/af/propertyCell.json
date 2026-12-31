@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "Kon nie die knoppie uitvoer nie",
   "buttonExecutionPropertyClosed": "Hierdie knoppie gebruik ’n eienskap wat jy nie kan sien of verander nie, so dit is nie uitgevoer nie. Vra iemand met volle toegang tot die databasis om die eienskap vir jou oop te stel.",
   "buttonExecutionRefused": "Hierdie knoppie-eienskap het 'n aksie wat nie uitgevoer kan word nie. Kontroleer dit in Wysig eienskap.",
+  "buttonExecutionRulesAgain": "Hierdie knoppie is nie uitgevoer nie: die tipe van ’n eienskap wat in die knoppie se filter gebruik word, het verander. Kies die filter weer in die knoppie se Wysig eienskap.",
   "buttonExecutionTargetMissing": "'n Databasis of bladsy waarna hierdie knoppie-eienskap se aksie verwys, is nie hier nie. Kies dit weer in Wysig eienskap.",
   "calendarWeekdays": {
     "sun": "So",
@@ -199,7 +200,6 @@
       "sentDone_other": "{{count}} keer gestuur · beëindig"
     },
     "acknowledgedBy": "{{name}} het bevestig · {{at}}",
-    "someone": "Iemand",
     "acknowledge": "Bevestig",
     "acknowledgeFailed": "Kon nie bevestig nie. Probeer weer."
   },
@@ -228,7 +228,6 @@
   "linkPage": "Koppel bladsy",
   "unlinkPage": "Ontkoppel bladsy",
   "movePage": "Sleep om te herrangskik",
-  "buttonUndoFailed": "Kon dit nie ongedaan maak nie",
   "linkExisting": "Koppel bestaande",
   "addNewPage": "Voeg nuwe bladsy by",
   "newRelatedPage": "Skep 'n nuwe verwante bladsy",

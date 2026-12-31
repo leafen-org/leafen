@@ -10,7 +10,7 @@ import { useSidebarLayout } from "@/components/shell/AppShell";
 import type { PageAnalyticsPanelService } from "@/lib/pageAnalyticsView";
 import { popoverRectOf } from "@/lib/popoverPlacement";
 import { useProductPagesSelect } from "@/components/product/productPagesStore";
-import { pagePathLinks } from "@/lib/pagePath";
+import { pageUpdatePlace, type PagePlaceLink } from "@/lib/pagePath";
 import { knownPathAboveId } from "@/lib/pagePathPieces";
 import { usePagePathsAbove } from "@/lib/usePagePathsAbove";
 import type { Page, Session } from "@/types";
@@ -34,7 +34,7 @@ import { inlineStartX } from "@/lib/readingDirection";
 import { useSuggestingMode } from "../editor/suggestingMode";
 import { chosenRowsWith } from "./chosenRowsMenu";
 import { longPressKeptForWords, rowMenuLineAsked, rowMenuOpenedByKey, type RowMenuLine } from "./rowMenuByKey";
-import { createRowMenuStore, RowContextMenuSurface, rowElementOf, rowPageReadOf, underItem } from "./RowContextMenuSurface";
+import { createRowMenuStore, RowContextMenuSurface, RowUpdatesPanel, rowElementOf, rowPageReadOf, underItem } from "./RowContextMenuSurface";
 import { focusedOpener } from "@/lib/lastPress";
 import { pressedPoint } from "@/lib/pressedPoint";
 
@@ -92,6 +92,8 @@ export type RowContextMenuOptions = {
   /** Sets a property on several rows, where the view that chose them has no way of its own to. */
   onRowsValue?: (rowIds: readonly string[], property: GraphProperty, value: unknown, spans?: TextSpan[]) => void;
   onOpenMode: (rowId: string, mode: DatabaseRowMenuOpenMode) => void;
+  /** Opens a row as its view opens its pages, by ⌘↵ on the chosen (rowMenuLineKey). */
+  onOpen?: (rowId: string) => void;
   onTrash?: (rowId: string) => Promise<void>;
   onWarm?: (rowId: string) => void;
   /** The foot of a row with no page read (databasePagelessRows.ts). */
@@ -125,6 +127,8 @@ export function useRowContextMenu(options: RowContextMenuOptions): {
     rowId: string, trigger: HTMLElement, extras: RowPageMenuExtras, lock?: DatabaseRowPageLockControl,
   ) => void;
   rowContextMenu: ReactNode;
+  /** A row page's updates and analytics while they are open, drawn once by what holds the view, whichever view it is. */
+  rowUpdatesPanel: ReactNode;
   /** The menu opened from the row's open page, shown with that page. */
   rowPageActionsMenu: ReactNode;
   /** Opens a row page's updates, where the rows have updates and analytics. */
@@ -195,11 +199,12 @@ export function useRowContextMenu(options: RowContextMenuOptions): {
   // menu shut (rowMenuLineAsked): what it opens stands under the row or card, as ⌘/'s menu does.
   const doLine = useCallback((line: RowMenuLine, rowId: string, target: HTMLElement | null) => {
     if (line === "new_tab") { options.onOpenMode(rowId, "new_tab"); return; }
+    if (line === "open") { options.onOpen?.(rowId); return; }
     const element = rowElementOf(target);
     if (!target || !element || options.readOnly || (line === "comment" && !options.comments)) return;
     const chosen = line === "move" ? chosenRowsWith(target, rowId) : null;
     options.onWarm?.(rowId);
-    store.set({ menu: null, byRow: { kind: line, rowId, element, anchor: line === "comment" ? popoverRectOf(element) ?? underItem(target) : underItem(target),
+    store.set({ menu: null, byRow: { kind: line, rowId, element, anchor: line === "comment" ? popoverRectOf(element) ?? underItem(target) : underItem(target, line === "move" ? 0 : undefined),
       rows: chosen ? { ...chosen, titles: chosen.titles ?? [] } : undefined } });
   }, [options, store]);
 
@@ -246,9 +251,9 @@ export function useRowContextMenu(options: RowContextMenuOptions): {
   const namedAbove = analyticsOpen ? knownPathAboveId(analyticsOpen.rowId) : undefined;
   // Read from the page list while its dialog is open: a list read again draws
   // the database under it again only then (productPagesStore.tsx).
-  const pathRead = useProductPagesSelect((productPages) => analytics && analyticsOpen ? JSON.stringify(pagePathLinks(namedAbove || analytics.pageId,
+  const pathRead = useProductPagesSelect((productPages) => analytics && analyticsOpen ? JSON.stringify(pageUpdatePlace(namedAbove || analytics.pageId,
     pagesByIdOf(productPages?.pages ?? []), analytics.session?.user.id)) : "");
-  const pathLinks: Array<{ id: string; title: string; href?: string }> = pathRead ? JSON.parse(pathRead) : [];
+  const pathLinks: PagePlaceLink[] = pathRead ? JSON.parse(pathRead) : [];
   if (analytics?.pathDatabase && !namedAbove) pathLinks.push({ id: analytics.pathDatabase.blockId, title: analytics.pathDatabase.title, href: analytics.pathDatabase.href });
   const updateSnapshot = rowPageReadOf(options, analyticsOpen?.rowId ?? historyVersion?.rowId);
   const titleProperty = updateSnapshot?.properties.find((property) => property.type === "title");
@@ -259,10 +264,10 @@ export function useRowContextMenu(options: RowContextMenuOptions): {
       {analyticsOpen ? <PageAnalyticsPanel key={`${analyticsOpen.rowId}:${analyticsOpen.tab}`} initialTab={analyticsOpen.tab} docked={analytics.docked}
         pageId={analytics.pageId} rowId={analyticsOpen.rowId} workspaceId={analytics.workspaceId}
         service={analytics.service} onClose={() => setAnalyticsOpen(null)}
-        onOpenPageHistory={analytics.session ? (versionId) => {
-          setHistoryVersion({ rowId: analyticsOpen.rowId, versionId: versionId ?? "", title: updateTitle });
-          setAnalyticsOpen(null);
-        } : undefined}
+        // The version opens over it, and closed, or restored, leaves it as it was: the same tab at the same place, for the next line.
+        onOpenPageHistory={analytics.session ? (versionId) => (
+          setHistoryVersion({ rowId: analyticsOpen.rowId, versionId: versionId ?? "", title: updateTitle })
+        ) : undefined}
         updates={analytics.session ? {
           pageTitle: updateTitle,
           path: pathLinks.map(({ title }) => title).join(" / "), pathLinks, session: analytics.session,
@@ -289,7 +294,8 @@ export function useRowContextMenu(options: RowContextMenuOptions): {
     openRowContextMenuFromElement,
     openRowsContextMenuAt,
     openRowPageActions,
-    rowContextMenu: <RowContextMenuSurface {...surface} analyticsPanel={analyticsPanel} />,
+    rowContextMenu: <RowContextMenuSurface {...surface} />,
+    rowUpdatesPanel: analyticsPanel ? <RowUpdatesPanel store={store}>{analyticsPanel}</RowUpdatesPanel> : null,
     rowPageActionsMenu: <RowContextMenuSurface {...surface} page />,
     openRowUpdates,
     topBarUpdates: (rowId, docked) => ({ onOpenUpdates: openRowUpdates && (() => openRowUpdates(rowId)), onClosePanel: docked ? closeAnalytics : undefined }),

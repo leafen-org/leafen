@@ -166,6 +166,38 @@ func TestLeafenTextRunsV1_TellsTheFormattingTextWasPutInto(t *testing.T) {
 	}
 }
 
+// Each format an update puts in is told, one waiting for what comes before it
+// as well, and one the update deletes again isn't.
+func TestLeafenFormatsV1_TellsTheFormatsAnUpdatePutsIn(t *testing.T) {
+	doc := crdt.New()
+	text := doc.GetText("body")
+	doc.Transact(func(txn *crdt.Transaction) { text.Insert(txn, 0, "a picture", nil) })
+	updates := collectUpdates(doc)
+	doc.Transact(func(txn *crdt.Transaction) { text.Format(txn, 2, 7, crdt.Attributes{"link": "https://one.example"}) })
+	doc.Transact(func(txn *crdt.Transaction) { text.Insert(txn, 0, "plain ", nil) })
+	formats := func(update []byte) (told []any) {
+		t.Helper()
+		if err := crdt.FormatsV1(update, func(key string, value any) {
+			if key == "link" && value != nil {
+				told = append(told, value)
+			}
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return told
+	}
+	if told := formats((*updates)[0]); !reflect.DeepEqual(told, []any{"https://one.example"}) {
+		t.Fatalf("put in, without what comes before it: %v", told)
+	}
+	if told := formats((*updates)[1]); told != nil {
+		t.Fatalf("plain words: %v", told)
+	}
+	doc.Transact(func(txn *crdt.Transaction) { text.Delete(txn, 0, text.Len()) })
+	if told := formats(crdt.EncodeStateAsUpdateV1(doc, nil)); told != nil {
+		t.Fatalf("deleted again: %v", told)
+	}
+}
+
 // A string the document split since is told a part at a time, each as it
 // stands, and only the parts rewritten change.
 func TestLeafenRewriteTextRunsV1_ReadsAStringInThePartsItStandsIn(t *testing.T) {

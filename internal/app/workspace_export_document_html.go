@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"net/url"
 	"slices"
 	"strconv"
@@ -46,17 +47,31 @@ type workspaceExportRenderer struct {
 
 // link is where a page or a row page is in the export, or, for one the
 // export leaves out, its page on this server, its ID without dashes as the
-// file names write it. A trashed page stays unlinked, and so does one a
-// printed page names where the server is known by this computer's own address
-// alone: a PDF goes to others, whom that address takes nowhere.
+// file names write it. A trashed page stays unlinked. One a printed page
+// names where the server is known by this computer's own address alone looks
+// a link and opens nothing (workspaceExportUnopened): a PDF goes to others,
+// whom that address takes nowhere.
 func (renderer *workspaceExportRenderer) link(targetID string) string {
 	if href := renderer.exportedLink(targetID); href != "" {
 		return href
 	}
-	if renderer.mode == workspaceExportModePrint && onlyThisComputerOpens(renderer.document.Origin) {
+	address := renderer.document.pageAddress(targetID)
+	if address != "" && renderer.mode == workspaceExportModePrint && onlyThisComputerOpens(renderer.document.Origin) {
+		return workspaceExportUnopened
+	}
+	return address
+}
+
+// workspaceExportUnopened is where a link leads that is drawn as one, its
+// words underlined and its page's icon before them, with no address.
+const workspaceExportUnopened = "leafen:unopened"
+
+// workspaceExportHrefAttr is a link's address in its <a>.
+func workspaceExportHrefAttr(href string) string {
+	if href == workspaceExportUnopened {
 		return ""
 	}
-	return renderer.document.pageAddress(targetID)
+	return ` href="` + workspaceExportEscape(href) + `"`
 }
 
 // onlyThisComputerOpens says whether an address leads to this computer's own
@@ -491,7 +506,8 @@ func workspaceExportTitle(title, untitled string) string {
 
 // pageLinkTarget is the page a sub-page's line or a page link names: its
 // page, or for a link to a database on a page of its own, that page, which
-// the export links as it does the database's sub-page line.
+// the export links as it does the database's sub-page line; for a link to a
+// comment, the page it is on.
 func (renderer *workspaceExportRenderer) pageLinkTarget(block *workspaceExportDocBlock) string {
 	if target := mapString(block.Content, "childPageId"); target != "" {
 		return target
@@ -499,6 +515,22 @@ func (renderer *workspaceExportRenderer) pageLinkTarget(block *workspaceExportDo
 	if container := renderer.document.Containers[mapString(block.Content, "databaseContainerId")]; container != nil {
 		if page := renderer.document.Pages[container.PageID]; page != nil && page.Kind == pageKindDatabase {
 			return page.ID
+		}
+	}
+	if commentID := mapString(block.Content, "commentId"); commentID != "" {
+		return renderer.document.commentPage(commentID)
+	}
+	return ""
+}
+
+// commentPage is the page or database page holding a comment, "" for one the
+// export doesn't hold.
+func (document *workspaceExportDocument) commentPage(commentID string) string {
+	for pageID, comments := range document.Comments {
+		for _, comment := range comments {
+			if comment.ID == commentID {
+				return cmp.Or(comment.RowID, pageID)
+			}
 		}
 	}
 	return ""
@@ -523,7 +555,7 @@ func (renderer *workspaceExportRenderer) pageLinkHTML(block *workspaceExportDocB
 	title := workspaceExportEscape(renderer.linkTitle(block, target))
 	icon := renderer.pageIconOf(target).HTML()
 	if href := renderer.pageLinkHref(block, target); href != "" {
-		title = `<a href="` + workspaceExportEscape(href) + `"` + workspaceExportPageIDAttr(target) + `>` + icon + title + "</a>"
+		title = `<a` + workspaceExportHrefAttr(href) + workspaceExportPageIDAttr(target) + `>` + icon + title + "</a>"
 	} else {
 		title = icon + title
 	}

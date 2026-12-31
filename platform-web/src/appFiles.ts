@@ -5,6 +5,7 @@
 // or a file's ID where its person sees it in the drive, and gets an address its
 // pictures and films take, which the server asks again at each opening.
 import type { Session } from "@leafen/shared-web/authWire.generated";
+import { standingBy } from "@leafen/shared-web/serverBack";
 import { serverPath } from "@leafen/shared-web/serverOrigin";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { pressedInApp, saidYes } from "./appPress";
@@ -44,7 +45,7 @@ export async function passedFile(language: string, asked: { pass?: unknown; name
   if (asked.address === true) return { ok: true, url };
   try {
     const response = await fetch(url);
-    return response.ok ? { ok: true, blob: await response.blob() } : { ok: false, ...refusal(language, "gone") };
+    return response.ok ? { ok: true, blob: await response.blob() } : { ok: false, ...refusal(language, standingBy(response.status) === "away" ? "unreachable" : "gone") };
   } catch {
     return { ok: false, ...refusal(language, "unreachable") };
   }

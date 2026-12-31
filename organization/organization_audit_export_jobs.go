@@ -198,13 +198,16 @@ func organizationAuditExportContent(r *leafen.DurableJobRunner,
 	organizationID, ownerID, exportID string,
 	duplicate bool,
 ) (leafen.OrganizationAuditExportContentResponse, error) {
-	completed, err := leafen.LoadOrganizationAuditExport(app, organizationID, exportID)
-	if err == nil {
+	made := func() (leafen.OrganizationAuditExportContentResponse, error) {
+		completed, err := leafen.LoadOrganizationAuditExport(app, organizationID, exportID)
+		if err != nil {
+			return leafen.OrganizationAuditExportContentResponse{}, err
+		}
 		completed.AuditExport.Duplicate = duplicate
 		return completed, nil
 	}
-	if !errors.Is(err, leafen.ErrOrganizationAuditNotFound) {
-		return leafen.OrganizationAuditExportContentResponse{}, err
+	if response, err := made(); !errors.Is(err, leafen.ErrOrganizationAuditNotFound) {
+		return response, err
 	}
 	job, err := leafen.LoadStoredJob(app, exportID, ownerID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -220,6 +223,9 @@ func organizationAuditExportContent(r *leafen.DurableJobRunner,
 	status := leafen.OrganizationAuditExportStatusPending
 	if job.Status == leafen.DurableJobStatusFailed {
 		status = leafen.OrganizationAuditExportStatusFailed
+	} else if job.Status == leafen.DurableJobStatusCompleted {
+		// It ended since it was looked for above.
+		return made()
 	} else if job.Status != leafen.DurableJobStatusQueued {
 		return leafen.OrganizationAuditExportContentResponse{}, leafen.ErrOrganizationAuditUnavailable
 	} else if job.Processed > 0 || payload.Phase == organizationAuditExportPhasePublish {

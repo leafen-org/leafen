@@ -11,9 +11,10 @@ import { TopBarSharePublishInTrash, TopBarSharePublishNeedsAccess, TopBarShareSi
 import { editedOver, newSiteValues, siteValuesOf, type ShareSiteValues } from "./shareSiteValues";
 import { shareDatabaseOf } from "./useShareRules";
 import {
-  defaultSiteSlug, normalizeSiteSlug, shareChangeTook, siteNavigationCandidates, type ShareMutationOutcome, type SharePage,
+  defaultSiteSlug, shareChangeTook, siteNavigationCandidates, typedSiteSlug, type ShareMutationOutcome, type SharePage,
 } from "./topBarShareModel";
 import { pagesAddress } from "@/lib/pagesAddressSpace.mjs";
+import { publishingOffIn } from "@/lib/pageTurnedOff";
 
 /**
  * What the "게시" tab publishes: the page, or its database opened on its own,
@@ -89,6 +90,18 @@ function publishedSiteHref(state: PublicMutationState | null) {
   return serverUrl(pagesAddress(`/site/${encodeURIComponent(state.site.slug)}`));
 }
 
+/** The page whose tab it is, on the web by the site of the page above it that `page` is (TopBarSiteFromAbove). */
+export type SiteFromAbove = {
+  page: SharePage;
+  /** The page published, or the database published alone, by name. */
+  title: string; database: boolean;
+  /** This page's own address at the site, "" where the page published is closed to the reader. */
+  link: string;
+  /** Whether what is the whole site's is changed here too. */
+  changes: boolean;
+  onLeave(): void;
+};
+
 /**
  * The share window's "게시" tab: the page in the trash, a reader's note, or
  * the site's panel and its style editor. A page in the trash that was never
@@ -97,7 +110,7 @@ function publishedSiteHref(state: PublicMutationState | null) {
  * restore there — only the page's trash band restores it.
  */
 export function TopBarSharePublishTab({ held, site, state, session, page: sharePage, pages, untitled, busy, controlsDisabled, copied, errorCode, setErrorCode,
-  onCopy, runMutation, onRestore, inTrash, close, closeNow, t }: {
+  onCopy, runMutation, onRestore, inTrash, close, closeNow, above, t }: {
   /** What holds the page for now, closing it to its owner too; empty if nothing. */
   held: string;
   site: ShareSiteDraft; state: PublicMutationState | null; session: Session; page: SharePage; pages: SharePage[]; untitled: string;
@@ -108,9 +121,10 @@ export function TopBarSharePublishTab({ held, site, state, session, page: shareP
   /** "복원" for a page in the trash, where the window can restore it. */
   onRestore?: () => void; inTrash: boolean;
   close(): void; closeNow(): void;
+  above?: SiteFromAbove;
   t: ReturnType<typeof useTranslation>["t"];
 }) {
-  const page = publishedSharePage(sharePage);
+  const page = above ? sharePage : publishedSharePage(sharePage);
   const siteLink = typeof window === "undefined" ? "" : publishedSiteHref(state);
   // Where the published panel's last change was made: a refusal of the
   // address row says why under it, any other at the end of the screen it
@@ -135,22 +149,29 @@ export function TopBarSharePublishTab({ held, site, state, session, page: shareP
     message = t(state?.site?.published ? "siteBuilder:updated" : "siteBuilder:published"), address = false) => {
     setChangedAddress(address);
     const values = { ...site.latest(), ...change };
-    return runMutation({ action: "publish_site", ...values, slug: normalizeSiteSlug(values.slug) || values.slug, title: values.title.trim() },
+    return runMutation({ action: "publish_site", ...values, slug: typedSiteSlug(values.slug) || values.slug, title: values.title.trim() },
       message, { address });
   };
 
   return <>
-    {inTrash && !state?.site?.published ? <TopBarSharePublishInTrash onRestore={onRestore} /> : state?.canManage === false ? <TopBarSharePublishNeedsAccess held={held} /> : <TopBarShareSitePanel
+    {inTrash && !state?.site?.published ? <TopBarSharePublishInTrash onRestore={onRestore} /> : state?.canManage === false && !above ? <TopBarSharePublishNeedsAccess held={held} /> : <TopBarShareSitePanel
       busy={busy}
       controlsDisabled={controlsDisabled}
       copied={copied}
       errorCode={errorCode}
-      navigationCandidates={navigationCandidates}
-      onCopy={() => onCopy(siteLink)}
+      pages={pages}
+      above={above}
+      onCopy={() => onCopy(above?.link ?? siteLink)}
       // The page's path edited in the address row.
       onAddressChange={async (slug) => {
         fieldChanged("slug");
         return shareChangeTook(await publishSite({ slug }, t("siteBuilder:addressUpdated"), true));
+      }}
+      // Left as it was, the address says no more of the path that didn't take.
+      onAddressLeft={() => {
+        if (!changedAddress) return;
+        fieldChanged("slug");
+        setErrorCode("");
       }}
       addressError={changedAddress && !site.styling ? errorCode : ""}
       // A link title or description the site can't have says so under its
@@ -176,10 +197,11 @@ export function TopBarSharePublishTab({ held, site, state, session, page: shareP
       }}
       onStyle={() => { setErrorCode(""); site.setStyling(true); }}
       // The tab turning back to "웹에 게시" says it, with no toast.
-      onUnpublish={() => { setChangedAddress(false); void runMutation({ action: "unpublish_site" }); }}
+      onUnpublish={() => { setChangedAddress(false); if (above) above.onLeave(); else void runMutation({ action: "unpublish_site" }); }}
       page={page}
-      publishingAllowed={state?.publishingAllowed ?? true}
-      published={state?.site?.published ?? false}
+      publishingOff={publishingOffIn(state)} onLeaveWindow={close}
+      mayLetTake={!inTrash && state?.canManage !== false && (state?.publishingAllowed ?? true)}
+      published={Boolean(above) || (state?.site?.published ?? false)}
       session={session}
       siteLink={siteLink}
       sitePreview={site.values}
@@ -190,11 +212,11 @@ export function TopBarSharePublishTab({ held, site, state, session, page: shareP
         either closes the editor and the share menu with it. */}
     {site.styling && state?.site?.published ? <SiteStyleEditor
       session={session} page={page} untitled={untitled} siteLink={siteLink} busy={busy} disabled={controlsDisabled}
-      publishingAllowed={state.publishingAllowed ?? true} errorCode={errorCode} navigationCandidates={navigationCandidates}
+      publishingOff={publishingOffIn(state)} errorCode={errorCode} navigationCandidates={navigationCandidates}
       fieldErrors={site.fieldErrors}
       siteTitle={site.values.title} siteSlug={site.values.slug} siteTheme={site.values.theme}
       siteBreadcrumbs={site.values.showBreadcrumbs} siteSearch={site.values.showSearch} siteBranding={site.values.showBranding}
-      siteNavigationPageIds={site.values.navigationPageIds} sitePreview={site.values}
+      siteNavigationPageIds={site.values.navigationPageIds} navigationLeftOut={state.site.navigationLeftOut ?? []} sitePreview={site.values}
       onSlugChange={(slug) => { site.edit({ slug }); fieldChanged("slug"); }}
       onThemeChange={(theme) => site.edit({ theme })} onBreadcrumbsChange={(showBreadcrumbs) => site.edit({ showBreadcrumbs })}
       onSearchChange={(showSearch) => site.edit({ showSearch })} onBrandingChange={(showBranding) => site.edit({ showBranding })}

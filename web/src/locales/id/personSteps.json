@@ -11,6 +11,7 @@
   "codeTitle": "Simpan kode pemulihan ini",
   "codeLoading": "Membuat kode pemulihan…",
   "codeKept": "Saya menyimpan kode ini di tempat lain, bukan di server ini",
+  "codeRemade": "Kode pemulihan sudah diubah di tempat lain, jadi kode baru telah dibuat. Buang kode yang Anda lihat sebelumnya, dan simpan kode yang ditampilkan sekarang.",
   "show": "Tampilkan",
   "showNote": "Hanya Anda yang bisa melihatnya, sekali ini. Agen Anda tidak pernah melihatnya.",
   "ended": "Ini sudah berakhir. Minta agen Anda menyiapkannya lagi.",

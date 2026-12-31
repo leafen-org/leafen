@@ -16,6 +16,7 @@ import { placeBeside, popoverAnchorOf, popoverPlacementStyle, usePopoverPlacemen
 import { placeBesideField } from "./CsvImportPlacePicker";
 import { touchScreen } from "@/lib/screenKind";
 import styles from "./CsvImportDialog.module.css";
+import columnStyles from "./CsvImportColumnsStep.module.css";
 import noticeStyles from "./CsvImportNotice.module.css";
 import pickerStyles from "./CsvImportPlacePicker.module.css";
 
@@ -83,17 +84,17 @@ export function CsvImportColumnsStep({ names, header, onHeader, columns, busy, e
     <>
       <h2 className={styles.title}>{t("importDialog:csvMerge.mapping")}</h2>
       <p className={styles.hint} data-mapping="true">{t("importDialog:csvMerge.mappingHint")}</p>
-      <label className={styles.switchRow}>
+      <label className={columnStyles.switchRow}>
         <SwitchInput checked={header} disabled={busy}
           data-csv-header-row="true" onChange={(event) => onHeader(event.currentTarget.checked)} />
         {t("importDialog:csvWindow.firstRowHeader")}
       </label>
       {/* Only the columns scroll, their heads with them; the buttons stay at the foot. */}
-      <div className={styles.columnsScroll} data-csv-columns-scroll="true">
-        <div className={styles.columns} role="group" aria-label={t("importDialog:csvMerge.mapping")}>
-          <span className={styles.columnsHead}>{t("importDialog:csvMerge.csvColumn")}</span>
+      <div className={columnStyles.columnsScroll} data-csv-columns-scroll="true">
+        <div className={columnStyles.columns} role="group" aria-label={t("importDialog:csvMerge.mapping")}>
+          <span className={columnStyles.columnsHead}>{t("importDialog:csvMerge.csvColumn")}</span>
           <span aria-hidden="true" />
-          <span className={styles.columnsHead}>{t("importDialog:csvMerge.propertyType")}</span>
+          <span className={columnStyles.columnsHead}>{t("importDialog:csvMerge.propertyType")}</span>
           {names.map((name, index) => (
             <ColumnRow key={index} name={name} label={label(index)} type={typeOf(index)} skipped={!(columns.choices[index] ?? "")}
               disabled={busy} column={index} expanded={menu?.column === index}
@@ -132,10 +133,11 @@ function ColumnRow({ name, label, type, skipped, disabled, column, expanded, onO
   // type as its type button's, both 14px in their 32px boxes (phoneWindowType.ts).
   return (
     <>
-      <span className={styles.columnName} role="button" aria-disabled="true" title={name}>{name}</span>
-      <ArrowRight size="small" aria-hidden="true" className={styles.columnArrow} />
-      <button type="button" className={styles.typeButton} disabled={disabled} aria-haspopup="menu" aria-expanded={expanded}
+      <span className={columnStyles.columnName} role="button" aria-disabled="true" title={name}>{name}</span>
+      <ArrowRight size="small" aria-hidden="true" className={columnStyles.columnArrow} />
+      <button type="button" className={columnStyles.typeButton} disabled={disabled} aria-haspopup="menu" aria-expanded={expanded}
         aria-label={`${name}: ${label}`} data-csv-column={column} data-skipped={skipped ? "true" : undefined}
+        data-dated={type === "date" ? "" : undefined}
         onClick={(event) => onOpen(popoverAnchorOf(event.currentTarget))}>
         {type ? <PropertyTypeIcon type={type} /> : <EyeSlashIcon size="small" aria-hidden="true" />}
         <span>{label}</span>
@@ -161,9 +163,9 @@ type TypeAction = {
  * A row's mark: every kind's own, in gray, and "가져오지 않음"'s crossed eye; "새 속성 추가"
  * a plus in the words' color. A date's formats have none.
  */
-const typeMark = (type: PropertyType) => <span aria-hidden="true" className={styles.typeMenuMark}>
+const typeMark = (type: PropertyType) => <span aria-hidden="true" className={columnStyles.typeMenuMark}>
   <PropertyTypeIcon type={type} size="regular" /></span>;
-const skipMark = <span aria-hidden="true" className={styles.typeMenuMark}><EyeSlashIcon size="regular" /></span>;
+const skipMark = <span aria-hidden="true" className={columnStyles.typeMenuMark}><EyeSlashIcon size="regular" /></span>;
 const newPropertyMark = <span aria-hidden="true"><Plus size="regular" /></span>;
 
 function TypeMenu({ anchor, columns, column, typeLabel, onClose }: {

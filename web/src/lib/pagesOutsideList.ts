@@ -6,7 +6,7 @@ import { inlineDatabaseAddressPage } from "./inlineDatabaseAddress";
 import { inlineDatabaseOpenedAlone } from "./inlineDatabaseFullPage";
 import { openPageAsRow } from "./pageBecomingRow";
 import { notePageRead } from "./pageReadAlone";
-import { isPageBusyRefusal } from "./pageBusy";
+import { HELD_READ_AGAIN_MS, isPageBusyRefusal } from "./pageBusy";
 
 // A page the reader may open that their list doesn't hold — an open
 // teamspace's page they haven't joined — opens from search or by its
@@ -47,8 +47,8 @@ export function withOpenedPage(current: Bootstrap, page: Page): Bootstrap {
 // listed in (notePagesTakenAway).
 const takenFrom = new Map<string, string>();
 // A page held a while — moved to another workspace, copied — is read again
-// past its hold, a second apart, for up to two minutes.
-const heldReadPauseMs = 1_000;
+// past its hold, a second apart, for up to two minutes; one whose blocks are
+// on their way opens meanwhile as any page does then (lib/blocksMoving.ts).
 const heldReadTries = 120;
 
 /**
@@ -114,12 +114,12 @@ export function readWholeWhereMoved(session: Session, pageIds: readonly string[]
 async function readPastHold(session: Session, pageId: string) {
   for (let tries = 1; ; tries += 1) {
     try {
-      const page = await api.readPage(session, pageId, undefined, databaseAloneOn(pageId));
+      const page = await api.readPage(session, pageId, undefined, databaseAloneOn(pageId), true);
       notePageRead(page);
       return page;
     } catch (error) {
       if (!isPageBusyRefusal(error) || tries >= heldReadTries) throw error;
-      await new Promise((resolve) => setTimeout(resolve, heldReadPauseMs));
+      await new Promise((resolve) => setTimeout(resolve, HELD_READ_AGAIN_MS));
     }
   }
 }

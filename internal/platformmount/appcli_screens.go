@@ -6,6 +6,8 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"maps"
+	"path"
 	"slices"
 	"strings"
 
@@ -52,6 +54,48 @@ func screenNotes(files map[string][]byte) []string {
 		}
 	}
 	return notes
+}
+
+// sdkModules are the SDK's screen modules that its leafen.js reads apart from
+// itself, and what a screen calls what they are for.
+var sdkModules = []struct {
+	file  string
+	calls []string
+}{{"leafen-room.js", []string{"joinRoom", "joinDoc"}}, {"leafen-doc.js", []string{"joinDoc"}}}
+
+// modulesApart says which of them an app calls and hasn't, as one that took a
+// newer leafen.js alone: its screen opens, and only joining a room fails.
+func modulesApart(files map[string][]byte) []string {
+	const module = "leafen.js"
+	notes := []string{}
+	for _, name := range slices.Sorted(maps.Keys(files)) {
+		if path.Base(name) != module {
+			continue
+		}
+		folder := strings.TrimSuffix(name, module)
+		for _, each := range sdkModules {
+			if _, has := files[folder+each.file]; has || !bytes.Contains(files[name], []byte("./"+each.file)) {
+				continue
+			}
+			if at := slices.IndexFunc(each.calls, func(call string) bool { return callsFrom(files, folder, call) }); at >= 0 {
+				notes = append(notes, fmt.Sprintf("%s goes with %s, which isn't beside it, and %s fails without it: put it there from a "+
+					"Leafen server's /a/_platform/sdk/, or the folder a new `leafen app init` makes", name, each.file, each.calls[at]))
+			}
+		}
+	}
+	return notes
+}
+
+// callsFrom is whether a script or a page of a folder, the SDK's own aside, names something.
+func callsFrom(files map[string][]byte, folder, name string) bool {
+	for file, content := range files {
+		kind := path.Ext(file)
+		if strings.HasPrefix(file, folder) && (kind == ".js" || kind == ".mjs" || kind == ".html") &&
+			!strings.HasPrefix(file, folder+"leafen") && bytes.Contains(content, []byte(name)) {
+			return true
+		}
+	}
+	return false
 }
 
 // saysLanguages says how many languages an app's screen speaks, which isn't

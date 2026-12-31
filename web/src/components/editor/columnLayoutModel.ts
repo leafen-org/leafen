@@ -100,31 +100,46 @@ function columnsOf(graph: ContentGraph, column: GraphBlock) {
   return editorBlockChildren(graph, column.parentId).filter((candidate) => candidate.type === "column");
 }
 
-/** Adds an empty column after this one, splitting its share with it. */
-export function addColumnAfter(graph: ContentGraph, columnId: string) {
-  const column = block(graph, columnId);
-  if (!column || column.type !== "column" || !column.parentId) return null;
+/** A column with no blocks yet beside this one, on the side named, splitting its share with it. */
+function columnBeside(graph: ContentGraph, column: GraphBlock | undefined, side: "left" | "right"): EditorGraphChange & { columnId: string } | null {
+  if (column?.type !== "column" || !column.parentId) return null;
   const columns = columnsOf(graph, column);
   const shares = columnShares(columns);
   const index = columns.findIndex((candidate) => candidate.id === column.id);
-  const half = shares[index] / 2;
+  const half = shares[index] / 2, content = { width: Math.round(half * 100) / 100 };
   const widths = new Map(columns.map((candidate, at) => [candidate.id, at === index ? half : shares[at]]));
-  let addedId = "";
-  let paragraphId = "";
+  const afterId = side === "right" ? column.id : columns[index - 1]?.id ?? null;
+  let columnId = "";
   const change = run(graph, [
     (current) => setWidths(current, widths),
     (current) => {
-      const added = insertEditorBlock(current, column.id, "column", { width: Math.round(half * 100) / 100 });
-      addedId = added.block.id;
-      return added;
-    },
-    (current) => {
-      const paragraph = insertEditorChildBlock(current, addedId, "paragraph");
-      paragraphId = paragraph.block.id;
-      return paragraph;
+      const added = afterId ? insertEditorBlock(current, afterId, "column", content) : insertEditorChildBlock(current, column.parentId, "column", content);
+      columnId = added.block.id;
+      if (afterId) return added;
+      const first = moveEditorBlock(added.graph, added.block.id, column.parentId, null);
+      return first ? { graph: first.graph, operations: [...added.operations, ...first.operations] } : null;
     },
   ]);
-  return change ? { ...change, focusId: paragraphId } : null;
+  return change ? { ...change, columnId } : null;
+}
+
+/** New blocks of these types, in order, in a column of their own beside this one (columnBeside). */
+export function newBlocksBeside(graph: ContentGraph, columnId: string, types: readonly GraphBlock["type"][], side: "left" | "right") {
+  const beside = types.length ? columnBeside(graph, block(graph, columnId), side) : null;
+  if (!beside) return null;
+  const ids: string[] = [];
+  const change = run(beside.graph, types.map((type) => (current) => {
+    const added = insertEditorChildBlock(current, beside.columnId, type);
+    ids.push(added.block.id);
+    return added;
+  }));
+  return change ? { graph: change.graph, operations: [...beside.operations, ...change.operations], ids } : null;
+}
+
+/** Adds an empty column after this one, splitting its share with it. */
+export function addColumnAfter(graph: ContentGraph, columnId: string) {
+  const added = newBlocksBeside(graph, columnId, ["paragraph"], "right");
+  return added ? { graph: added.graph, operations: added.operations, focusId: added.ids[0] } : null;
 }
 
 /** Removes a column of three or more, giving its share to the column beside it. */
@@ -205,6 +220,34 @@ export function tidyColumns(graph: ContentGraph, columnIds: Iterable<string>): E
     operations.push(...moved.operations, ...unwrapped.operations);
   }
   return { graph: current, operations };
+}
+
+/** The columns a change made, and those that gave it room, as they were and as it left them. */
+export function columnsTaken(before: ContentGraph, after: ContentGraph) {
+  const was = new Map(before.blocks.map((candidate) => [candidate.id, candidate]));
+  const columns = after.blocks.filter((candidate) => candidate.type === "column");
+  return { made: columns.filter(({ id }) => !was.has(id)).map(({ id }) => id), narrowed: columns.flatMap((now) => {
+    const then = was.get(now.id);
+    return then && storedWidth(then) !== storedWidth(now) ? [{ then, now }] : [];
+  }) };
+}
+
+/**
+ * Takes back the columns a change made (columnsTaken) once what stood in them
+ * is gone: they go, and with them gone each column that gave them room has
+ * the width it had, unless it was resized since.
+ */
+export function columnsGivenBack(graph: ContentGraph, { made, narrowed }: ReturnType<typeof columnsTaken>): EditorGraphChange {
+  const tidied = tidyColumns(graph, made);
+  if (made.some((id) => block(tidied.graph, id))) return tidied;
+  const wide = new Map(narrowed.flatMap(({ then, now }) => {
+    const column = block(tidied.graph, then.id);
+    if (!column || storedWidth(column) !== storedWidth(now)) return [];
+    const { width: _, ...content } = column.content;
+    return [[column.id, { ...column, content: "width" in then.content ? { ...content, width: then.content.width } : content }] as const];
+  }));
+  return { graph: { ...tidied.graph, blocks: tidied.graph.blocks.map((candidate) => wide.get(candidate.id) ?? candidate) },
+    operations: [...tidied.operations, ...[...wide.values()].map((column) => ({ kind: "upsertBlock", block: column }) as GraphOperation)] };
 }
 
 // New columns weigh alike with no width stored: "/2개의 열" columns and the
@@ -300,41 +343,30 @@ export function insertColumnsAfter(graph: ContentGraph, afterId: string | null, 
 }
 
 /**
- * Drops blocks beside another: beside a block in a column
- * they get a new column next to it, and beside any other block the two sides
- * become a new two-column list. The columns the blocks left are tidied.
+ * Drops blocks beside another: beside a block in a column, or a column
+ * itself, they get a new column next to it, and beside any other block the
+ * two sides become a new two-column list. The columns the blocks left are
+ * tidied.
  */
 export function placeBeside(graph: ContentGraph, targetId: string, blockIds: readonly string[], side: "left" | "right") {
   const target = block(graph, targetId);
-  if (!target || target.type === "column" || target.type === "column_list") return null;
+  if (!target || target.type === "column_list") return null;
   const targetLine = new Set<string>();
   for (let at: GraphBlock | undefined = target; at; at = block(graph, at.parentId)) targetLine.add(at.id);
   const moving = editorSelectionRoots(graph, blockIds).filter((root) => !targetLine.has(root.id));
   if (moving.length === 0) return null;
   const sources = moving.map((root) => root.parentId).filter((id): id is string => Boolean(id));
-  const parent = block(graph, target.parentId);
+  const column = target.type === "column" ? target : block(graph, target.parentId);
   let columnId = "";
   const steps: Step[] = [];
-  if (parent?.type === "column" && block(graph, parent.parentId)?.type === "column_list") {
-    const columns = columnsOf(graph, parent);
-    const shares = columnShares(columns);
-    const index = columns.findIndex((candidate) => candidate.id === parent.id);
-    const half = shares[index] / 2;
-    const widths = new Map(columns.map((candidate, at) => [candidate.id, at === index ? half : shares[at]]));
-    steps.push(
-      (current) => setWidths(current, widths),
-      (current) => {
-        const afterId = side === "right" ? parent.id : columns[index - 1]?.id ?? null;
-        const added = afterId
-          ? insertEditorBlock(current, afterId, "column", { width: Math.round(half * 100) / 100 })
-          : insertEditorChildBlock(current, parent.parentId as string, "column", { width: Math.round(half * 100) / 100 });
-        columnId = added.block.id;
-        if (afterId) return added;
-        const first = moveEditorBlock(added.graph, added.block.id, parent.parentId, null);
-        return first ? { graph: first.graph, operations: [...added.operations, ...first.operations] } : null;
-      },
-    );
-  } else {
+  if (column?.type === "column" && block(graph, column.parentId)?.type === "column_list") {
+    steps.push((current) => {
+      const added = columnBeside(current, column, side);
+      columnId = added?.columnId ?? "";
+      return added;
+    });
+  } else if (target.type === "column") return null;
+  else {
     let listId = "";
     let ids: string[] = [];
     steps.push(

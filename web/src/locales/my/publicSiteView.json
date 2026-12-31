@@ -23,6 +23,8 @@
   "duplicating": "ပုံတူကူးနေသည်…",
   "duplicateFailed": "စာမျက်နှာကို ပုံတူကူး၍ မရပါ",
   "duplicateBusy": "တစ်စုံတစ်ဦး ဤစာမျက်နှာကို ပုံတူကူးနေသည်။ ခဏအကြာတွင် ထပ်စမ်းကြည့်ပါ။",
+  "take": "မိတ္တူယူရန်",
+  "takeElsewhere": "အခြား Leafen ဆာဗာသို့",
   "sharePanelTitle": "ဆိုက်ကို မျှဝေရန်",
   "copyUrl": "URL ကူးယူရန်",
   "siteAddress": "ဆိုက်လိပ်စာ",

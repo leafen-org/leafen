@@ -2,6 +2,7 @@
   "main": {
     "failed": "Aplikasi ini tidak dapat dibuka.",
     "opening": "Membuka…",
+    "readying": "Menyiapkan aplikasi ini…",
     "again": "Coba lagi",
     "unreachable": "Leafen tidak merespons.",
     "app_not_found": "Tidak ada aplikasi yang terinstal di alamat ini.",
@@ -29,7 +30,13 @@
     "outAnyone": "Yang keluar: aplikasi ini dapat mengirim apa yang dilihatnya di sini ke mana saja di internet.",
     "outSome": "Yang keluar: aplikasi ini dapat mengirim apa yang dilihatnya di sini ke tempat yang diizinkan administrator Anda.",
     "outPlaces": "Yang keluar: aplikasi ini dapat mengirim apa yang dilihatnya di sini ke tempat-tempat berikut.",
-    "outNone": "Yang keluar: tidak ada. Aplikasi ini tidak mengirim apa yang dilihatnya di sini ke luar server.",
+    "outEmails": "Email orang: aplikasi ini dapat meminta Leafen mengirim alamat email orang-orang di sini ke tempat-tempat ini, dan aplikasi itu sendiri tidak pernah melihatnya.",
+    "outEmailsSet": "tempat yang ditetapkan administrator Anda",
+    "outNone": "Yang keluar: aplikasi ini tidak mengirim apa yang dilihatnya di sini ke luar server dengan sendirinya.",
+    "standsOpen": "Yang ditulis aplikasi di tempat yang sudah terbuka bagi orang luar ({places}) dapat dilihat di sana, dan tautan yang ditulisnya terbuka saat seseorang mengekliknya.",
+    "standsPages": "halaman yang dipublikasikan ke web",
+    "standsDrive": "file dan folder yang terbuka bagi siapa saja yang memiliki tautannya",
+    "standsMessenger": "saluran yang diikuti tamu atau organisasi lain, atau yang terhubung ke Slack",
     "button": "Yang boleh dilakukan",
     "notices": "Beri tahu saya",
     "location": "Izinkan aplikasi mengetahui lokasi saya",
@@ -100,8 +107,10 @@
   "address": {
     "title": "{app}: tambahkan alamat",
     "lead": "Ini masuk ke daftar “{name}”. Di sana aplikasi hanya melakukan yang Anda centang, dan dapat melihat nama serta alamatnya.",
+    "filled": "{app} mengisi alamat ini. Periksa, dan ubah yang tidak benar sebelum Anda menambahkannya.",
     "name": "Nama",
     "address": "Alamat",
+    "goes": "Terhubung ke",
     "hint": "Jika alamat memiliki path, aplikasi hanya terhubung di bawah path itu. Untuk memeriksa port saja, masukkan host dan port, seperti nas.example.com:22.",
     "label": "Yang boleh dilakukan aplikasi",
     "read": "Membaca",
@@ -199,6 +208,18 @@
     "replace": "Beralih",
     "keep": "Tetap gunakan {was}"
   },
+  "server": {
+    "moved": "Data server ini telah dipindahkan ke server lain. Perubahan yang dibuat di sini tidak disimpan.",
+    "movedNoAddress": "Data server ini telah dipindahkan ke server lain. Perubahan yang dibuat di sini tidak disimpan. Buka Leafen di alamat server yang mengambil alih data tersebut.",
+    "openMoved": "Buka server baru",
+    "paused": "Server ini saat ini tidak dapat menjangkau lokasi cadangannya, dan server siaganya mungkin mengambil alih, sehingga server ini tidak menerima perubahan sampai dapat menjangkaunya kembali.",
+    "handingOver": "Server ini sedang beralih ke server siaganya, jadi saat ini tidak menerima perubahan.",
+    "standby": "Ini adalah server siaga: server ini mengikuti server lain dan tidak menerima perubahan sendiri, karena data, akun, dan administratornya diganti saat server ini mengambil alih.",
+    "standbyOf": "Ini adalah server siaga dari {address}: server ini tidak menerima perubahan sendiri, karena data, akun, dan administratornya diganti dengan milik server tersebut saat server ini mengambil alih.",
+    "openPrimary": "Buka server utama",
+    "another": "Server Leafen lain kini berada di alamat ini. Login Anda dan apa pun yang belum tersimpan tetap ada di perangkat ini, dan semuanya akan berlanjut secara otomatis setelah server Anda kembali.",
+    "anotherGo": "Gunakan server ini"
+  },
   "guest": {
     "busy": "Saat ini terlalu banyak orang di sini. Coba lagi dalam satu menit.",
     "gone": "Tautan ini tidak dapat digunakan lagi. Minta tautan baru kepada orang yang mengirimkannya.",
@@ -207,14 +228,22 @@
     "unreachable": "Leafen tidak merespons. Coba lagi sebentar lagi.",
     "logIn": "Masuk",
     "closed": "Saat ini tidak ada yang dapat masuk lewat tautan ini.",
+    "notOnSite": "Ini tidak dapat dibuka di situs web ini saat ini.",
     "host": "Aplikasi “{app}” di server {server}.",
     "hostUnnamed": "Aplikasi “{app}” di server ini.",
-    "contact": "Pertanyaan:"
+    "contact": "Pertanyaan:",
+    "moved": "Halaman ini telah pindah ke alamat baru.",
+    "openMoved": "Buka di alamat baru",
+    "movedNoAddress": "Halaman ini telah pindah ke alamat baru. Tanyakan alamat barunya kepada orang yang mengirimkan tautan ini.",
+    "movedLink": "Halaman ini telah pindah ke alamat baru. Buka lagi tautan yang dikirimkan kepada Anda.",
+    "notNow": "Ini tidak dapat dibuka di sini saat ini. Coba lagi beberapa saat lagi."
   },
   "guests": {
     "letTitle": "Izinkan tautan undangan di {app}?",
     "letBody": "Setiap orang yang menggunakan {app} kemudian dapat membuat tautan undangan yang memungkinkan seseorang tanpa akun masuk ke salah satu ruangnya untuk sementara. Siapa pun yang datang lewat tautan itu hanya dapat masuk ke ruang tersebut dan tidak dapat mengakses data Leafen apa pun.",
     "letBack": "Anda dapat menonaktifkannya kapan saja: buka aplikasi ini di Admin server → Aplikasi.",
+    "asksAgain": "Mengizinkannya akan menanyakan lagi kepada {people} orang apakah akan mengizinkan sebuah aplikasi. Bagi orang yang belum menjawab, aplikasi itu tidak melakukan apa pun atas namanya, baik pada waktu yang ditentukan maupun saat database berubah.",
+    "asksAgainOne": "Mengizinkannya akan menanyakan lagi kepada 1 orang apakah akan mengizinkan sebuah aplikasi. Sampai orang itu menjawab, aplikasi itu tidak melakukan apa pun atas namanya, baik pada waktu yang ditentukan maupun saat database berubah.",
     "let": "Izinkan dan buat tautan",
     "askTitle": "Minta administrator mengizinkan tautan undangan?",
     "askBody": "{app} dapat membuat tautan undangan setelah administrator server ini mengizinkannya.",
@@ -241,6 +270,10 @@
     "body": "Browser Anda tidak mengizinkan aplikasi menyalin ini. Salin di sini.",
     "copy": "Salin"
   },
+  "shut": {
+    "line": "Tidak diaktifkan untuk aplikasi ini oleh administrator server:",
+    "close": "Tutup"
+  },
   "needs": {
     "title": "{app} memerlukan {other}",
     "not_approved": "Administrator server belum mengizinkan {app} menggunakan {other}.",
@@ -251,6 +284,8 @@
     "what": "Yang hendak dilakukannya di sana: {action}",
     "let": "Izinkan",
     "letBody": "{app} kemudian dapat menggunakan {other} untuk setiap orang yang mengizinkannya sendiri.",
+    "asksAgain": "Mengizinkannya akan menanyakan lagi kepada {people} orang apakah akan mengizinkan sebuah aplikasi. Bagi orang yang belum menjawab, aplikasi itu tidak melakukan apa pun atas namanya, baik pada waktu yang ditentukan maupun saat database berubah.",
+    "asksAgainOne": "Mengizinkannya akan menanyakan lagi kepada 1 orang apakah akan mengizinkan sebuah aplikasi. Sampai orang itu menjawab, aplikasi itu tidak melakukan apa pun atas namanya, baik pada waktu yang ditentukan maupun saat database berubah.",
     "manage": "Buka Admin server → Aplikasi",
     "ask": "Minta ke administrator",
     "askBack": "Anda akan menerima notifikasi saat administrator menjawab.",
@@ -275,8 +310,10 @@
     "not_declared": "Versi {app} ini tidak menggunakannya.",
     "not_approved": "Administrator server belum mengaktifkannya.",
     "not_set": "Administrator server belum menyiapkan yang dibutuhkannya.",
+    "other_server": "Server lain mungkin juga memiliki data ini, jadi ini ditahan sampai administrator server memutuskan.",
     "guests": "Ini tidak dapat digunakan tanpa akun.",
     "link_room": "Tautan undangan Anda hanya membawa Anda ke ruangnya sendiri.",
+    "embedded": "Ini tidak dapat digunakan di dalam aplikasi yang ditampilkan di situs web lain.",
     "by_upload": "Layar aplikasi tidak dapat mengaktifkan kamera atau mikrofon. Foto dan video diambil saat Anda mengunggahnya.",
     "no_camera": "Layar aplikasi tidak dapat mengaktifkan kamera atau mikrofon.",
     "location_declined": "Anda memilih untuk tidak memberi tahu lokasi Anda kepada aplikasi ini. Anda dapat mengubahnya di “Yang boleh dilakukan”, di menu ikon aplikasi pada layar awal.",
@@ -290,6 +327,8 @@
     "other": "Ini tidak dapat digunakan sekarang.",
     "open": "Aktifkan",
     "wide": "Setelah diaktifkan, apa yang ditulis orang di {app} dapat terkirim ke mana saja di luar Leafen, dan yang sudah terkirim tidak dapat ditarik kembali.",
+    "asksAgain": "Mengaktifkannya akan menanyakan lagi kepada {people} orang apakah akan mengizinkan sebuah aplikasi. Bagi orang yang belum menjawab, aplikasi itu tidak melakukan apa pun atas namanya, baik pada waktu yang ditentukan maupun saat database berubah.",
+    "asksAgainOne": "Mengaktifkannya akan menanyakan lagi kepada 1 orang apakah akan mengizinkan sebuah aplikasi. Sampai orang itu menjawab, aplikasi itu tidak melakukan apa pun atas namanya, baik pada waktu yang ditentukan maupun saat database berubah.",
     "openMail": "Buka Admin server → Pengiriman email",
     "wants": "Belum diatur: {names}",
     "serviceOff": "{service} dinonaktifkan di server ini.",
@@ -305,12 +344,15 @@
     "openManage": "Buka pengelolaan aplikasi",
     "endpointsShut": "Endpoint yang belum dibuka: {names}",
     "endpoint": "{name}: setelah dibuka, endpoint ini menjawab siapa saja, tanpa login. Memeriksa siapa yang datang adalah tanggung jawab {app}.",
+    "endpointImages": "Gambar dari endpoint ini juga dapat tampil di situs web lain.",
+    "endpointFrames": "Halaman dari endpoint ini menampilkan situs web lain di dalamnya.",
     "endpointShort": "Endpoint ini juga mendapat alamat pendek {address}.",
     "endpointOpen": "Buka untuk siapa saja"
   },
   "parts": {
     "files": "File aplikasi",
     "units": "Departemen Drive",
+    "people.byEmail": "Mencari orang berdasarkan email",
     "plugins": "Kode buatan orang lain",
     "jobs": "Pekerjaan yang dilakukan nanti",
     "notices": "Pemberitahuan",
@@ -321,6 +363,7 @@
     "network.hooks": "Mengirim ke webhook",
     "network.outside": "Membuka halaman eksternal",
     "network.relay": "Layanan eksternal",
+    "network.emails": "Mengirim email orang ke luar",
     "network.sockets": "Layanan eksternal",
     "network.direct": "Layanan eksternal",
     "network.oauth": "Akun eksternal",
@@ -333,6 +376,9 @@
     "guests.actions": "Orang tanpa akun",
     "guests.files": "File dari orang tanpa akun",
     "uses.pages": "Halaman",
+    "uses.pages.change": "Mengubah halaman",
+    "tables": "Tabel miliknya di halaman",
+    "events": "Mengetahui perubahan di tabel miliknya",
     "uses.messenger": "Messenger",
     "uses.drive": "Drive",
     "uses.apps": "Aplikasi lain",
@@ -355,6 +401,7 @@
   "pick": {
     "title": "{app}: pilih orang",
     "titleOne": "{app}: pilih satu orang",
+    "asks": "Kata-kata dari {app}",
     "upTo": "Anda dapat memilih hingga {count} orang. Hanya orang yang Anda pilih yang diberitahukan kepada aplikasi.",
     "find": "Nama atau alamat email",
     "reading": "Mencari…",
@@ -369,6 +416,11 @@
     "remove": "Hapus {name}",
     "cancel": "Batalkan",
     "failed": "Tidak dapat membaca daftar orang."
+  },
+  "share": {
+    "title": "Bagikan lewat tautan",
+    "close": "Tutup",
+    "failed": "Ini tidak dapat dibuka. Periksa koneksi Anda, lalu coba lagi."
   },
   "manage": {
     "title": "{app}: Kelola",
@@ -592,12 +644,15 @@
     "file_kept": "File ini tidak dapat disalin, atau foldernya tidak menerima file ini.",
     "guest_link_closed": "Saat ini tidak ada yang dapat masuk lewat tautan ini.",
     "guest_link_needed": "Anda hanya dapat melakukan ini lewat tautan yang dikirimkan kepada Anda.",
+    "embedded": "Anda tidak dapat login di dalam aplikasi yang ditampilkan di situs web lain.",
     "not_pressed": "Ini hanya berjalan setelah Anda mengklik untuk menjalankannya.",
     "too_many_files": "Anda memilih lebih banyak file daripada yang dapat dipilih sekaligus.",
     "guest_files_full": "Untuk saat ini tidak ada lagi file yang dapat dimasukkan ke aplikasi ini.",
     "guest_files_closed": "Saat ini file tidak dapat dimasukkan ke aplikasi ini.",
     "guest_no_files": "Aplikasi ini tidak menerima file dari orang tanpa akun.",
     "oauth_closed": "Login ditutup sebelum selesai.",
-    "too_many_accounts": "Jumlah akun Anda di sini sudah mencapai batas aplikasi ini. Putuskan salah satunya dulu."
+    "too_many_accounts": "Jumlah akun Anda di sini sudah mencapai batas aplikasi ini. Putuskan salah satunya dulu.",
+    "server_moved": "Server telah pindah ke alamat baru, jadi tidak ada yang disimpan di sini.",
+    "server_paused": "Saat ini tidak ada yang dapat disimpan di server ini."
   }
 }

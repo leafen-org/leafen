@@ -1,0 +1,92 @@
+{
+  "understood": "OK",
+  "open": "Buɗe",
+  "turnOn": "Kunna",
+  "others": "Duba sauran abubuwan da suka shigo a kashe",
+  "openSettings": "Buɗe saituna",
+  "reading": "Ana lodawa…",
+  "readFailed": "Ba a iya loda wannan ba.",
+  "readAgain": "Sake gwadawa",
+  "pressToOpen": "Ku danna don buɗewa",
+  "pressToTurnOn": "Ku danna don kunnawa",
+  "off": {
+    "screen": "Wannan abin da aka saka daga {{site}} a kashe yake",
+    "screenAlone": "Wannan abin da aka saka a kashe yake",
+    "picture": "Wannan hoton daga {{site}} a kashe yake",
+    "pictureAlone": "Wannan hoton a kashe yake",
+    "video": "Wannan bidiyon daga {{site}} a kashe yake",
+    "videoAlone": "Wannan bidiyon a kashe yake",
+    "audio": "Wannan sautin daga {{site}} a kashe yake",
+    "audioAlone": "Wannan sautin a kashe yake",
+    "pdf": "Wannan PDF daga {{site}} a kashe yake",
+    "pdfAlone": "Wannan PDF a kashe yake",
+    "file": "Wannan fayil daga {{site}} a kashe yake",
+    "fileAlone": "Wannan fayil a kashe yake",
+    "htmlAlone": "Wannan HTML a kashe yake",
+    "htmlNamed": "HTML “{{name}}” a kashe yake",
+    "appNamed": "Tubalin manhaja “{{name}}” a kashe yake",
+    "appAlone": "Wannan tubalin manhaja a kashe yake"
+  },
+  "gone": "Ba a ƙara samun abin da yake nan a da ba.",
+  "barred": "Saitunan ƙungiyarku sun hana a kunna wannan.",
+  "stillOff": "Har yanzu a kashe yake.",
+  "whoTurnsOn": "Mai iya gyara wannan shafin zai iya kunna shi.",
+  "whoTurnsOnHtml": "Mai iya gyara shafin da yake ciki zai iya kunna shi.",
+  "blank": "Ina za a aika?",
+  "blankDetail": "Ya shigo ba tare da adireshi ko mai karɓa ba. Da zarar kun ƙara ɗaya, zai kunnu.",
+  "failed": "Ba a iya kunna shi ba. Ku sake gwadawa.",
+  "button": {
+    "title": "A kunna wannan maɓallin?",
+    "titleNamed": "A kunna “{{name}}”?",
+    "detail": "An shigo da wannan maɓallin ne, kuma yana aikawa zuwa wani wuri da ba na Leafen ba. Da zarar an kunna shi, zai yi aiki ga kowa."
+  },
+  "automation": {
+    "title": "A kunna wannan aikin atomatik?",
+    "titleNamed": "A kunna “{{name}}”?",
+    "detail": "An shigo da wannan aikin atomatik ne. Da zarar an kunna shi, zai riƙa gudana da kansa.",
+    "blankDetail": "Ya shigo ba tare da adireshi ko mai karɓa ba. Ku ƙara ɗaya, sannan ku kunna shi."
+  },
+  "frame": {
+    "screen": {
+      "title": "A buɗe wannan abin da aka saka daga wani shafin yanar gizo?",
+      "detail": "An shigo da shi ne. Da zarar an buɗe shi, duk wanda ya duba wannan shafi zai same shi, kuma zai haɗu da wannan shafin yanar gizo."
+    },
+    "picture": {
+      "title": "A buɗe wannan hoton daga wani shafin yanar gizo?",
+      "detail": "An shigo da shi ne. Da zarar an buɗe shi, duk wanda ya duba wannan shafi zai same shi, kuma zai haɗu da wannan shafin yanar gizo."
+    },
+    "video": {
+      "title": "A buɗe wannan bidiyon daga wani shafin yanar gizo?",
+      "detail": "An shigo da shi ne. Da zarar an buɗe shi, duk wanda ya duba wannan shafi zai same shi, kuma zai haɗu da wannan shafin yanar gizo."
+    },
+    "audio": {
+      "title": "A buɗe wannan sautin daga wani shafin yanar gizo?",
+      "detail": "An shigo da shi ne. Da zarar an buɗe shi, duk wanda ya duba wannan shafi zai same shi, kuma zai haɗu da wannan shafin yanar gizo."
+    },
+    "pdf": {
+      "title": "A buɗe wannan PDF daga wani shafin yanar gizo?",
+      "detail": "An shigo da shi ne. Da zarar an buɗe shi, duk wanda ya duba wannan shafi zai same shi, kuma zai haɗu da wannan shafin yanar gizo."
+    },
+    "file": {
+      "title": "A buɗe wannan fayil daga wani shafin yanar gizo?",
+      "detail": "An shigo da wannan hanyar haɗin fayil ne. Da zarar an buɗe ta, duk wanda ya duba wannan shafi zai iya amfani da ita."
+    }
+  },
+  "html": {
+    "title": "A buɗe wannan HTML?",
+    "titleNamed": "A buɗe “{{name}}”?",
+    "detail": "An shigo da wannan HTML ne. Ba zai iya karanta komai a cikin Leafen ba, amma zai iya haɗuwa da wasu shafukan yanar gizo. Kada ku taɓa rubuta kalmar sirri a cikinsa."
+  },
+  "app": {
+    "title": "A kunna wannan tubalin manhaja?",
+    "titleNamed": "A kunna tubalin manhaja “{{name}}”?",
+    "detail": "An shigo da shi ne. Da zarar an kunna shi, manhajar za ta gudana da saitunan da suka zo tare da shi."
+  },
+  "step": {
+    "off": "A kashe: {{type}}",
+    "offTo": "A kashe: {{type}} zuwa {{site}}",
+    "blank": "Babu mai karɓa tukuna: {{type}}",
+    "fill": "Ƙara mai karɓa",
+    "replace": "Maye gurbinsa da nawa"
+  }
+}

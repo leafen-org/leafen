@@ -1,9 +1,31 @@
+import { FollowedTextarea } from "@/components/FollowedField";
 import { SwitchMark } from "@/components/Switch";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  AlignLeftIcon, ArrowDown, ArrowLeft, ArrowLineDownIcon, ArrowLineUpIcon, ArrowsLeftRight, ArrowsUpDownStackedIcon, ArrowUp, BulletedListIcon, CalendarIcon, CheckIcon,
-  ChevronDown, ChevronRight, ChevronUpDown, ClockIcon, Copy, DatabaseCylinderIcon, DataPathIcon, DotsHorizontal, HashIcon, MoreAppsIcon, Trash, X
+  AlignLeftIcon,
+  ArrowDown,
+  ArrowLeft,
+  ArrowLineDownIcon,
+  ArrowLineUpIcon,
+  ArrowsLeftRight,
+  ArrowsUpDownStackedIcon,
+  ArrowUp,
+  BulletedListIcon,
+  CalendarIcon,
+  CheckIcon,
+  ChevronDown,
+  ChevronRight,
+  ChevronUpDown,
+  ClockIcon,
+  Copy,
+  DatabaseCylinderIcon,
+  DataPathIcon,
+  DotsHorizontal,
+  HashIcon,
+  MoreAppsIcon,
+  RoundCloseIcon,
+  Trash,
 } from "@/icons/leafen";
 import { ArrowsApartHorizontalIcon } from "@/icons/leafen/formQuestionIcons";
 import type { GraphProperty } from "@/contentGraph";
@@ -25,6 +47,7 @@ import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 import { ownWords } from "@/lib/textDirection";
 import { PICKS_LETTERS } from "@/lib/useDragReorder";
+import { wordsTogether } from "../../../../shared-web/src/writtenTogether";
 
 /**
  * A question of the form: a card with the question and a "응답자의 답변" field;
@@ -119,11 +142,13 @@ export function FormQuestionCard({
     [menuOpen, displayOpen], undefined, { kind: "picker", restoreFocus: false, onEscape: () => setDisplayOpen(false), onOutsidePress: () => setDisplayOpen(false), inside: () => [displayRow.current] });
   const [pointed, setPointed] = useState<string | null>(null);
   const pick = (key: string, first: boolean) => ({ "data-active": (pointed ?? (first ? key : null)) === key ? "" : undefined, onMouseEnter: () => setPointed(key) });
-  // What is being typed shows as typed, before its property's new name comes back.
-  const [typing, setTyping] = useState<string | null>(null);
+  // What is being typed shows as typed, over what its property's name says for it: trimmed, or a key behind. `given`
+  // are the names it had or was given meanwhile; another is another person's, and comes in among what is typed.
+  const [typing, setTyping] = useState<{ words: string; given: readonly string[] } | null>(null);
   // Whether the question kept its own name when this typing began (an API form's "Title", an import's).
   const ownAtStart = useRef(false);
-  const label = typing ?? formQuestionLabel(question, property);
+  const called = formQuestionLabel(question, property);
+  const label = !typing ? called : typing.given.includes(called) ? typing.words : wordsTogether(typing.given.at(-1)!, typing.words, called);
   const typeName = property.type === "select" || property.type === "multi_select" ? t("formView:newQuestionTypes.choice")
     : property.type === "title" ? t("formView:titleKind") : property.type === "relation" ? t("formView:relationKind")
       : localizedPropertyTypeLabel(property.type);
@@ -151,7 +176,7 @@ export function FormQuestionCard({
       <div className={styles.questionTitleRow}>
         {/* A press beside the name, in its 10px either side or on its "*", puts the caret at that end of it; further off
             it does not. */}
-        <span className={styles.questionTitleField} {...{ [PICKS_LETTERS]: "" }} onMouseDown={(event) => {
+        <span className={styles.questionTitleField} data-required={question.required || undefined} {...{ [PICKS_LETTERS]: "" }} onMouseDown={(event) => {
           const input = title.current;
           if (!input || event.target === input) return;
           event.preventDefault();
@@ -163,21 +188,28 @@ export function FormQuestionCard({
         }}>
           {/* A long name runs on to more lines inside the card, staying one line of text, as the form's title does:
               no Enter, a pasted line break a space. */}
-          <textarea ref={title} rows={1} className={styles.questionTitle} value={label} aria-label={t("formView:label")} {...ownWords()}
+          <FollowedTextarea oneLine ref={title} rows={1} className={styles.questionTitle} words={label} aria-label={t("formView:label")} {...ownWords()}
             onBlur={() => setTyping(null)} onKeyDown={(event) => { if (fieldEnter(event)) event.preventDefault(); }}
-            onChange={(event) => {
-              const typed = event.target.value.replace(/[\r\n]+/gu, " ");
+            onWords={(typed) => {
               if (typing === null) ownAtStart.current = question.ownLabel === true;
-              setTyping(typed);
+              const calls = (name: string) => setTyping({ words: typed, given: [...(typing?.given.slice(-32) ?? []), called, name] });
               // In step with its property, as a new question starts: the property takes every title typed. Another
               // property's name is told apart ("Third (1)", formQuestionRenamed), the question keeping the title typed;
               // an emptied title leaves the property's name until the next letter. Only a property it cannot rename lets
               // the question go its own way.
-              if (!question.syncWithPropertyName || !onRename) return onChange({ label: typed, syncWithPropertyName: false });
+              if (!question.syncWithPropertyName || !onRename) { calls(typed); return onChange({ label: typed, syncWithPropertyName: false }); }
               const named = typed.trim() ? onRename(typed) : undefined;
-              onChange({ label: typed, ownLabel: ownAtStart.current || (named !== undefined && named.trim() !== typed.trim()) || undefined });
+              const ownLabel = ownAtStart.current || (named !== undefined && named.trim() !== typed.trim()) || undefined;
+              calls(ownLabel ? typed : named ?? property.name);
+              onChange({ label: typed, ownLabel });
             }} />
-          {question.required ? <span className={styles.questionRequired} aria-label={t("formView:answerRequired")}>*</span> : null}
+          {question.required ? (
+            <span className={styles.questionTitleEnd}>
+              <span className={styles.questionTitleCopy} {...ownWords()}>
+                <span aria-hidden="true">{label}</span><span className={styles.questionRequired} aria-label={t("formView:answerRequired")}>*</span>
+              </span>
+            </span>
+          ) : null}
         </span>
         <button ref={menuButton} type="button" className={styles.questionMenuButton} aria-label={t("formView:editQuestion")}
           title={t("formView:editQuestion")} aria-haspopup="dialog" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
@@ -185,9 +217,9 @@ export function FormQuestionCard({
         </button>
       </div>
       {describes ? (
-        <textarea className={styles.questionDescription} rows={1} value={question.description} {...ownWords()}
+        <FollowedTextarea className={styles.questionDescription} rows={1} words={question.description} {...ownWords()}
           placeholder={t("formView:addDescription")} aria-label={t("formView:questionDescription")}
-          onChange={(event) => onChange({ description: event.target.value, showDescription: true })} />
+          onWords={(description) => onChange({ description, showDescription: true })} />
       ) : null}
       {/* A question of several answers — a multi-select's, a person's, a page's — says how many its respondent may pick, its
           most or as many as they like. */}
@@ -217,12 +249,13 @@ export function FormQuestionCard({
         // "체크박스 라벨(선택 사항)" (an 18px box 10px in, the words 12px after).
         <div className={styles.questionAnswer} data-kind="checkbox" {...{ [PICKS_LETTERS]: "" }}>
           <span className={styles.questionCheckbox} aria-hidden="true" />
-          <textarea className={styles.questionCheckboxLabel} rows={1} value={question.checkboxLabel ?? ""} {...ownWords()}
+          <FollowedTextarea className={styles.questionCheckboxLabel} rows={1} words={question.checkboxLabel ?? ""} {...ownWords()}
             placeholder={t("formView:checkboxLabelPlaceholder")} aria-label={t("formView:checkboxLabel")}
-            onChange={(event) => onChange({ checkboxLabel: event.target.value })} />
+            onWords={(checkboxLabel) => onChange({ checkboxLabel })} />
         </div>
       ) : <div className={styles.questionAnswer} aria-hidden="true" data-kind={property.type} data-long={question.longAnswer === true || undefined} {...{ [PICKS_LETTERS]: "" }}>
-        {choice ? <>{t("formView:choose")}<ChevronDown size="small" /></> : <>{t("formView:answerPlaceholder")}
+        <span className={styles.questionAnswerWords}>{t(choice ? "formView:choose" : "formView:answerPlaceholder")}</span>
+        {choice ? <ChevronDown size="small" /> : <>
           {/* A field its respondent picks into — a date's, a place's, a person's, a page's — ends in ⌃⌄. */}
           {property.type === "date" || property.type === "place" || property.type === "person" || property.type === "relation"
             ? <ChevronUpDown size="small" /> : null}</>}
@@ -234,13 +267,13 @@ export function FormQuestionCard({
             <div className={formStyles.addMenuHeader}>
               <button type="button" aria-label={t("common:actions.back")} data-form-property-back onClick={() => setPropertyOpen(false)}><ArrowLeft size="small" aria-hidden="true" /></button>
               <span className={formStyles.addMenuHeaderTitle}>{t("formView:propertyEdit")}</span>
-              <button type="button" aria-label={t("common:actions.close")} onClick={() => { setPropertyOpen(false); setMenuOpen(false); }}><X size="tiny" aria-hidden="true" /></button>
+              <button type="button" aria-label={t("common:actions.close")} onClick={() => { setPropertyOpen(false); setMenuOpen(false); }}><RoundCloseIcon size="tiny" aria-hidden="true" /></button>
             </div>
             <DatabasePropertyEditPanel property={graphProperty} editing={editing} layoutCard onClose={() => setPropertyOpen(false)} />
           </> : <>
           <div className={`${formStyles.addMenuHeader} ${styles.questionMenuHead}`}>
             <span>{t("formView:questionOptions")}</span>
-            <button type="button" aria-label={t("common:actions.close")} onClick={() => setMenuOpen(false)}><X size="tiny" aria-hidden="true" /></button>
+            <button type="button" aria-label={t("common:actions.close")} onClick={() => setMenuOpen(false)}><RoundCloseIcon size="tiny" aria-hidden="true" /></button>
           </div>
           {toggle(<MarkOf d={REQUIRED_MARK} />, t("formView:answerRequired"), question.required, (on) => onChange({ required: on }), "required")}
           {toggle(<AlignLeftIcon aria-hidden="true" />, t("formView:description"), describes,

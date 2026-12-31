@@ -131,12 +131,13 @@ func applyDatabaseSprintMutation(
 	return applyDatabaseSprintMutationWith(ctx, ygo, actorID, pageID, mutationID, appendBlocks, databaseSprintMutationExtras{}, build)
 }
 
-// databaseSprintMutationExtras are what turning sprints on adds to its
-// mutation, before the database is known as a Sprints database: the ID
-// property whose numbers it writes, and the sprints it makes, with their icon.
+// databaseSprintMutationExtras are what a sprint action adds to its
+// mutation: the ID property whose numbers it writes, before the database is
+// known as a Sprints database, and what fills the pages of the sprints it
+// makes, rows its operations name.
 type databaseSprintMutationExtras struct {
 	numberPropertyID string
-	newSprintIDs     []string
+	fill             func(txApp core.App) error
 }
 
 func applyDatabaseSprintMutationWith(
@@ -150,7 +151,7 @@ func applyDatabaseSprintMutationWith(
 	digest := sha256.Sum256([]byte("database-sprint\x00" + pageID + "\x00" + mutationID))
 	_, err := ygo.applyContentGraphMutationContext(ctx, actorID, pageID, graphMutationInput{MutationID: mutationID},
 		contentGraphMutationHooks{
-			StructuralAppend: appendBlocks, StepsKeepGraph: true, // its step: the icons of new sprints, rows it names
+			StructuralAppend: appendBlocks, StepsKeepGraph: true, // its step: the pages of new sprints, rows it names
 			ResolveRequestHash: func(core.App, pageAuthorization, *crdt.Doc) (string, error) {
 				return hex.EncodeToString(digest[:]), nil
 			},
@@ -163,12 +164,10 @@ func applyDatabaseSprintMutationWith(
 				return preparation, err
 			},
 			AfterApply: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) error {
-				for _, sprintID := range extras.newSprintIDs {
-					if _, err := setRowPageRecordIcon(txApp, sprintID, "", pageID, "", databaseSprintIcon, nativeIconType); err != nil {
-						return err
-					}
+				if extras.fill == nil {
+					return nil
 				}
-				return nil
+				return extras.fill(txApp)
 			},
 		})
 	return err
@@ -260,13 +259,21 @@ func databaseSprintUnfinished(app core.App, dataSourceID, statusPropertyID strin
 	return map[string]any{"propertyId": statusPropertyID, "operator": "does_not_equal", "value": []any{done}}, nil
 }
 
+// databaseSprintColumnWidth is how wide a sprint view starts one column.
+type databaseSprintColumnWidth struct {
+	PropertyID string
+	Width      int
+}
+
 // databaseSprintBoardViewConfigs are the Sprint board's three views: the
 // current sprint's board by status
 // showing names, assignees and sub-tasks, its columns without counts;
 // sprint planning's table by sprint, empty sprints shown, showing all but
 // the sub-item properties; the backlog's table of name,
-// status, assignee and sprint. Each has its own icon, lists those first
-// and the rest by name, and starts with its filter bar closed.
+// status, assignee and sprint, narrow enough to show whole beside the
+// sidebar, its tasks counted under their names. Each has its own icon, lists
+// those first and the rest by name, starts with its filter bar closed, and
+// shows the newest tasks first, as a view added to a database does.
 func databaseSprintBoardViewConfigs(app core.App, stored storedDatabaseSprints, roles databaseTaskRoles) (map[string]json.RawMessage, error) {
 	unfinished, err := databaseSprintUnfinished(app, stored.DataSourceID, roles.StatusPropertyID)
 	if err != nil {
@@ -327,31 +334,49 @@ func databaseSprintBoardViewConfigs(app core.App, stored storedDatabaseSprints, 
 		}
 		return hidden
 	}
+	widths := func(columns ...databaseSprintColumnWidth) map[string]int {
+		set := map[string]int{}
+		for _, column := range columns {
+			if column.PropertyID != "" {
+				set[column.PropertyID] = column.Width
+			}
+		}
+		return set
+	}
 	return map[string]json.RawMessage{
 		// Its board shows no counts, its later groups' neither: a board's count
 		// is one for the view.
 		"current": databaseSprintJSON(map[string]any{
-			"icon": databaseSprintCurrentViewIcon, "groupBy": roles.StatusPropertyID, "quickFilters": filters["current"]["quickFilters"],
+			databaseViewRowOrderKey: []string{},
+			"icon":                  databaseSprintCurrentViewIcon, "groupBy": roles.StatusPropertyID, "quickFilters": filters["current"]["quickFilters"],
 			"filterBarHidden": true, "groupCountsHidden": true,
 			"propertyOrder":     order(title, roles.AssigneePropertyID, pair.Children, roles.StatusPropertyID, roles.DueDatePropertyID, stored.TaskSprintPropertyID),
 			"visibleProperties": ids(title, roles.AssigneePropertyID, pair.Children),
 		}),
 		"planning": databaseSprintJSON(map[string]any{
-			"icon": "meeting:gray", "groupBy": stored.TaskSprintPropertyID, "filterBarHidden": true, "hideEmptyGroups": false,
+			databaseViewRowOrderKey: []string{},
+			"icon":                  "meeting:gray", "groupBy": stored.TaskSprintPropertyID, "filterBarHidden": true, "hideEmptyGroups": false,
 			"quickFilters": filters["planning"]["quickFilters"], "filterGroup": filters["planning"]["filterGroup"],
 			"propertyOrder":    order(title, roles.StatusPropertyID, roles.AssigneePropertyID),
 			"hiddenProperties": ids(pair.Parent, pair.Children),
+			"propertyWidths": widths(databaseSprintColumnWidth{title, 259}, databaseSprintColumnWidth{roles.StatusPropertyID, 142},
+				databaseSprintColumnWidth{roles.AssigneePropertyID, 180}),
 		}),
 		"backlog": databaseSprintJSON(map[string]any{
-			"icon": "inbox:gray", "quickFilters": filters["backlog"]["quickFilters"], "filterBarHidden": true,
+			databaseViewRowOrderKey: []string{},
+			"icon":                  "inbox:gray", "quickFilters": filters["backlog"]["quickFilters"], "filterBarHidden": true,
 			"propertyOrder": order(title, roles.StatusPropertyID, roles.AssigneePropertyID, stored.TaskSprintPropertyID),
 			// A table lists what it hides, so a property added later shows.
 			"hiddenProperties": except(ids(title, roles.StatusPropertyID, roles.AssigneePropertyID, stored.TaskSprintPropertyID)),
+			"propertyWidths": widths(databaseSprintColumnWidth{title, 271}, databaseSprintColumnWidth{roles.StatusPropertyID, 131},
+				databaseSprintColumnWidth{roles.AssigneePropertyID, 125}, databaseSprintColumnWidth{stored.TaskSprintPropertyID, 116}),
+			"calculations": map[string]string{title: "count_all"},
 		}),
 		// A sprint page's second view: its tasks in a table by assignee,
 		// showing their names and status ("담당자별").
 		"byAssignee": databaseSprintJSON(map[string]any{
-			"groupBy": roles.AssigneePropertyID, "filterBarHidden": true,
+			databaseViewRowOrderKey: []string{},
+			"groupBy":               roles.AssigneePropertyID, "filterBarHidden": true,
 			"propertyOrder":    order(title, roles.StatusPropertyID),
 			"hiddenProperties": except(ids(title, roles.StatusPropertyID)),
 		}),
@@ -383,6 +408,8 @@ func enableDatabaseSprints(
 	// What turning sprints on makes is named in the language of the person
 	// turning them on.
 	names := generatedNamesFor(ctx, app, actorID).Sprints
+	// dropped read: words' language only; unread, they are in English
+	language, _ := accountLanguageCodeIn(ctx, app, actorID)
 	statusType := ""
 	if _, err := queryRow(app.DB().NewQuery(`
 		SELECT [[type]] FROM {{leafen_database_properties}}
@@ -553,7 +580,7 @@ func enableDatabaseSprints(
 		return err
 	}
 	err = applyDatabaseSprintMutationWith(ctx, ygo, actorID, stored.SprintsPageID, "sprint-create-"+id("sprints-mutation"), true,
-		databaseSprintMutationExtras{numberPropertyID: properties.Number, newSprintIDs: []string{currentID, nextID, futureID}},
+		databaseSprintMutationExtras{numberPropertyID: properties.Number},
 		func(databasePageRecords) ([]graphOperation, error) {
 			property := func(propertyID, kind, name, position string, config any) graphOperation {
 				return graphOperation{Kind: graphOperationKindUpsertProperty, Property: &graphProperty{
@@ -581,7 +608,7 @@ func enableDatabaseSprints(
 				property(properties.Status, graphValueTypeStatus, names.Status, databaseSprintStatusPosition, statusConfig),
 				{Kind: graphOperationKindUpsertView, View: &graphDatabaseView{
 					ID: views.All, DataSourceID: stored.SprintsDataSourceID, Type: graphViewTypeTable,
-					Name: names.AllSprints, Position: "v0", Config: databaseSprintJSON(databaseSprintAllViewConfig(properties)),
+					Name: names.AllSprints, Position: "v0", Config: databaseSprintJSON(databaseSprintAllViewConfig(properties, language)),
 				}},
 				{Kind: graphOperationKindUpsertView, View: &graphDatabaseView{
 					ID: views.Timeline, DataSourceID: stored.SprintsDataSourceID, Type: graphViewTypeTimeline,
@@ -647,8 +674,27 @@ func enableDatabaseSprints(
 	if err != nil {
 		return err
 	}
-	now := time.Now().UnixMilli()
-	_, err = app.DB().NewQuery(`
+	// Sprints are on with their template and the first sprints filled from it,
+	// or not at all: the same request sent again finishes them.
+	return app.RunInTransaction(func(txApp core.App) error {
+		if err := storeDatabaseSprints(txApp, stored); err != nil {
+			return err
+		}
+		if err := makeDatabaseSprintTemplate(ctx, txApp, stored, actorID, "m", true); err != nil {
+			return err
+		}
+		start, err := loadDatabaseSprintStart(txApp, stored, actorID)
+		if err != nil {
+			return err
+		}
+		// The current one last: lists of a database's pages give the latest
+		// written first (web relationPageOrder.ts).
+		return start.fill(txApp, []string{futureID, nextID, currentID})
+	})
+}
+
+func storeDatabaseSprints(app core.App, stored storedDatabaseSprints) error {
+	_, err := app.DB().NewQuery(`
 		INSERT INTO {{leafen_database_sprints}}
 			([[data_source_id]], [[owner]], [[workspace_id]], [[page_id]], [[sprints_page_id]], [[board_page_id]],
 			 [[sprints_data_source_id]], [[task_sprint_property_id]], [[sprint_tasks_property_id]],
@@ -667,12 +713,9 @@ func enableDatabaseSprints(
 		"status": stored.StatusPropertyID, "dates": stored.DatesPropertyID, "views": stored.ViewsJSON,
 		"weeks": stored.DurationWeeks, "weekday": stored.StartWeekday, "incomplete": stored.IncompleteTasks,
 		"automatic": stored.Automatic, "zone": stored.TimeZone, "sequence": stored.SprintSequence,
-		"rollover": stored.NextRolloverAt, "requestId": input.RequestID, "now": now,
+		"rollover": stored.NextRolloverAt, "requestId": stored.LastRequestID, "now": time.Now().UnixMilli(),
 	}).Execute()
-	if err != nil {
-		return err
-	}
-	return seedDatabaseSprintPageBodies(ctx, app, stored, actorID, []string{currentID, nextID, futureID})
+	return err
 }
 
 // updateDatabaseSprintSettings changes the cadence for the sprints that

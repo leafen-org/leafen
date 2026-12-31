@@ -408,7 +408,8 @@ func (writer *workspaceExportDocumentWriter) writePrint(output io.Writer) error 
 			return err
 		}
 	}
-	_, err = io.WriteString(output, workspaceExportHTMLDocument(title, workspaceExportPrintSheetsCSS(title, sheets)+head, body.String()+tail))
+	head = workspaceExportPrintSheetsCSS(title, sheets) + workspaceExportCodeColorsHead(body.String()) + head
+	_, err = io.WriteString(output, workspaceExportHTMLDocument(title, head, body.String()+tail))
 	return err
 }
 

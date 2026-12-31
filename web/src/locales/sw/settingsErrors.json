@@ -10,6 +10,8 @@
   "unreachableCreatePage": "Imeshindwa kuunda ukurasa: seva haipatikani.",
   "unreachableSave": "Imeshindwa kuhifadhi mabadiliko: seva haipatikani.",
   "backend": {
+    "changedElsewhere": "Mipangilio ilibadilishwa mahali pengine kwa wakati huo, kwa hiyo hii haikuhifadhiwa. Angalia jinsi ilivyo sasa na ujaribu tena.",
+    "changedElsewhereFirst": "Hii tayari imebadilishwa mahali pengine kwa wakati huo.",
     "groupNameTaken": "Kikundi kingine tayari kina jina hili.",
     "groupCompanyKept": "Hiki ni kikundi cha kampuni, kinachotunzwa na saraka ya kampuni au msimamizi wa seva. Hakiwezi kubadilishwa katika nafasi ya kazi.",
     "workspaceAdminRequired": "Ruhusa ya msimamizi wa nafasi ya kazi inahitajika.",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "URL ya kuingia ya mtoa utambulisho lazima ianze na https://.",
     "samlCertificateInvalid": "Cheti cha kusaini lazima kiwe cheti kimoja cha X.509 katika muundo wa PEM, kikianza na -----BEGIN CERTIFICATE-----.",
     "samlEnforcementNeedsSso": "Washa SAML SSO kabla ya kuifanya iwe lazima.",
+    "agentWayOutside": "Wakala ndiye aliyeingia kwenye akaunti katika kivinjari hiki, na amesoma maudhui kutoka nje ndani ya siku moja iliyopita. Hadi siku hiyo iishe, hakuna kinachoweza kutumwa nje au kufunguliwa kwa watu zaidi kutoka hapa. Mwombe wakala afanye hivyo, na Leafen itakuuliza kwanza. Au toka kisha uingie mwenyewe.",
     "legalHoldKeeps": "Zuio la kisheria linalinda hili, kwa hivyo haliwezi kufutwa. Unaweza kufuta baada ya zuio hilo kuondolewa.",
     "memberDeactivated": "Akaunti hii imezimwa katika shirika, hivyo haiwezi kuongezwa. Msimamizi wa shirika lazima aiwashe tena kwanza.",
     "samlLinkedWorkspaceInvalid": "Nafasi ya kazi iliyounganishwa lazima iwe moja ya nafasi za kazi za shirika.",

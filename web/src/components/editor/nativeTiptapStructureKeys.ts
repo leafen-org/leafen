@@ -6,6 +6,8 @@ import { projectedBlocks, type NativeProjectedBlock } from "./nativeTiptapBindin
 import { BACKSPACE_KEYS } from "./nativeTiptapMergeKeys";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
 import { keepsItsBlocks } from "./outdentBoundary";
+import { drawnInside } from "./blockOccurrences";
+import { blocksAround } from "./closedToggleLines";
 
 const positionOf = (block: NativeProjectedBlock) => block.contentFrom - 2;
 function childrenOf(block: NativeProjectedBlock) {
@@ -81,6 +83,10 @@ export function nativeTiptapNestingTransaction(state: EditorState, blocks: reado
     // A table's children are its rows: Tab after one does nothing, the caret
     // staying (TAB_INTO_BLOCK_TYPES).
     if (!previous || !TAB_INTO_BLOCK_TYPES.has(previous.container.attrs.kind)) return null;
+    // Nor into one too deep to draw its lines: the line went out of sight, and
+    // what was typed on went into the line before. The window on that one's
+    // lines (InnerBlocksWindow) takes them deeper.
+    if (!drawnInside(previous.container.attrs.kind, blocksAround(state.doc.resolve(previous.contentFrom)))) return null;
     // Tab takes the line one level in, but what it holds stays where the
     // reader sees it: its lines follow it in the block before, the toggle
     // left empty; a closed toggle's hidden lines go in with it (toggles,

@@ -12,7 +12,7 @@ import { rememberCalloutChange } from "./calloutGraphModel";
 import {
   duplicateEditorBlocks, editorBlockById, editorSelectionOwnsDatabase, editorSelectionRoots, insertEditorBlock,
   insertEditorChildBlock, insertEditorTabBlock, insertEditorTableBlock, NEW_TABLE_SIZE, insertEditorTabItem,
-  moveEditorBlock, removeEditorBlocks, replaceEditorBlocks, updateEditorBlock,
+  moveEditorBlock, removeEditorBlocks, replaceEditorBlocks, fillEditorBlock, updateEditorBlock,
 } from "./editorGraphModel";
 import { makesViewsOfSourcesElsewhere } from "./blockViewCopies";
 import { newSimpleTableWidths } from "./simpleTableColumns";
@@ -45,6 +45,7 @@ import type {
   EditorBlockSpot, EditorCommit, EditorDatabaseAdapters, EditorGraphSync, EditorMoveContext, NativeEditorGraphAdapter,
 } from "./editorRuntimeTypes";
 import { placeServerDuplicates } from "./serverDuplicatePlaces";
+import { leavePageDuplicates } from "./serverPageDuplicates";
 import { copyDatabasesInPlaces } from "./serverDatabaseCopies";
 import { buttonsNamePageCopies, copyRootsOnServer, noteCopiedRootsWords } from "./serverRootCopies";
 import { bringCutDatabase } from "./cutDatabasePaste";
@@ -55,7 +56,9 @@ import { databaseStandingNow, noteDatabaseTurned } from "./databaseTurnStanding"
 import { isPageBlock } from "./pageBlock";
 import { keepTextTurnedIntoPages } from "./turnedPageOperations";
 import type { TurnReader } from "./turnedBlockText";
+import { placedAsShown } from "./editorBlockIndex";
 import { localGraphChanges } from "./localGraphChanges";
+import type { BlockChangeWords } from "@/lib/blockChangesRefused";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
 const textBlockTypes = new Set<string>(graphTextBlockTypes);
@@ -146,7 +149,7 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
 
   function send(
     next: ContentGraph, operations: readonly GraphOperation[], openPageId?: string, database?: DatabaseStart,
-    recordHistory = true,
+    recordHistory = true, stepWords?: BlockChangeWords,
   ) {
     if (!canWrite() || operations.length === 0) return false;
     keepTextTurnedIntoPages(input.collaborationDocument, current, operations);
@@ -172,7 +175,7 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
         ? { ...operation, block: { ...operation.block, baseContent: old.content } } : operation;
     });
     current = next;
-    localChanges.tell(previous, next, operations, recordHistory);
+    const words = localChanges.tell(previous, next, operations, recordHistory) ?? stepWords;
     const document = input.collaborationDocument;
     if (recordHistory && document && operations.some((operation) => operation.kind === "deleteBlock")) {
       const present = new Set(next.blocks.map((block) => block.id));
@@ -188,7 +191,7 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
     // Blocks made, removed or moved go to the server soon (EditorCommit).
     const reshapes = operations.some((operation) => operation.kind === "deleteBlock" || operation.kind === "moveBlock"
       || (operation.kind === "upsertBlock" && before.get(operation.block.id)?.parentId !== operation.block.parentId));
-    input.commit(next, operations, { reshapes });
+    input.commit(next, operations, { reshapes, words });
     // A linked view pasted from a page whose source this one doesn't hold reads
     // the page again once saved, the source's rows with it (blockViewCopies.ts).
     if (makesViewsOfSourcesElsewhere(previous, operations)) void input.graphSync?.flush().then((saved) => saved && input.graphSync?.reread());
@@ -250,6 +253,9 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
       return;
     }
     const follow = async () => {
+      // Sent with the words this change is still writing in its lines (textBehindBlockChanges.ts): sent at once, they went
+      // apart, ahead of a slow answer, and the lines stood emptied for everyone before the server had said yes.
+      if (!openPageId) await nextPaint();
       // One the server didn't take reads the list as it is, which puts back what showed ahead of it.
       if (!(await sync.flush())) { await refresh(); return; }
       if (openPageId && database && input.session) {
@@ -433,6 +439,7 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
       return current;
     },
     readOnly: input.readOnly,
+    buttonPlace: input.session && input.graphSync ? { session: input.session, pageId: input.pageId } : null,
     fixedBody: input.fixedBody ?? false,
     collaborationDocument: input.collaborationDocument,
     mentionSnapshot: input.mentionSnapshot ?? null,
@@ -453,9 +460,9 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
       const result = updateEditorBlock(current, placedAsShown(current, block), content);
       if (commit(result.graph, result.operations)) rememberCalloutChange(block, content);
     },
-    fillBlock(block, content) {
-      const result = updateEditorBlock(current, placedAsShown(current, block), content);
-      if (send(result.graph, withoutStaleAnchors(result.operations), undefined, undefined, false)) localChanges.tellFill(block.id, new Set([block.type]), content);
+    fillBlock(block, content, parts) {
+      const result = fillEditorBlock(current, placedAsShown(current, block), content, parts);
+      if (send(result.graph, withoutStaleAnchors(result.operations), undefined, undefined, false)) localChanges.tellFill(block.id, new Set([block.type]), content, parts && result.graph);
     },
     observeFilledBlocks: localChanges.observeFills,
     setToggleCollapsed(blocks, collapsed) {
@@ -564,18 +571,22 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
         if (!await sync.flush() || !canWrite()) return [];
         const roots = selectedRootsInOrder(current, new Set(blockIds)), pages = roots.map((root) => isPageBlock(root) ? context?.pages.find((page) => page.id === root.id) : undefined);
         if (!session || !sync || !canWrite() || roots.length === 0 || roots.some((root, index) => isPageBlock(root) && !pages[index])) return [];
-        // A page is copied as its menu copies it, shown in the list at once and the list read once it is made
-        // (usePageMenuActions), a part of this step; a full-page database's line without content, its database
-        // without its pages, as its menu's "콘텐츠 제외 복제".
+        // Several pages are left to the server at once, in their places (serverPageDuplicates.ts). One is copied as
+        // its menu copies it, shown in the list at once and the list read once it is made (usePageMenuActions), a part
+        // of this step; a full-page database's line without content, its database without its pages, as its menu's
+        // "콘텐츠 제외 복제".
+        const left = leavePageDuplicates({ roots, session, sync, pageId: input.pageId, graph: () => current, put: (next, operations) => send(next, operations, undefined, undefined, false),
+          isPage: (index) => !!pages[index], withoutContent: (index) => pages[index]!.kind === "database" && options?.withoutContent === true });
         const copyPage = context?.pageMenu?.onDuplicatePage, pageCopies: string[] = [], onMade = (jobId: string) => { pageCopies.push(jobId); };
-        const copies = await copyRootsOnServer(createBlockMoveService(session), roots, { pageId: input.pageId, signal: input.signal,
-          withoutContent: options?.withoutContent, isPage: (index) => !!pages[index], copyPage: async (index, besideCopies) => {
+        const service = createBlockMoveService(session), copyOwn = (requestId?: string) => copyRootsOnServer(service, roots, { pageId: input.pageId, signal: input.signal,
+          withoutContent: options?.withoutContent, requestId, isPage: (index) => !!pages[index], copyPage: left ? null : async (index, besideCopies) => {
             const page = pages[index]!, pageOptions = { onMade, besideCopies, ...(page.kind === "database" && options?.withoutContent ? { withoutContent: true } : {}) };
             return copyPage ? (await asPartOfStep(() => copyPage(page, input.signal, pageOptions))).id
               : (await duplicateNativePage(session, page, input.signal, pageOptions)).targetRootPageId;
           } });
-        if (options?.oneStep) await placeServerDuplicates(sync, roots, copies);
-        const read = sync.reread();
+        const copies = left ? await left.beside(copyOwn, !!options?.oneStep) : await copyOwn() as string[];
+        if (options?.oneStep && !left) await placeServerDuplicates(sync, roots, copies);
+        const read = left?.alone ? Promise.resolve(true) : sync.reread();
         if (options?.oneStep && copies.length) {
           // The page takes in what the server made as it hears of it, or once
           // it is read; a ⌘Z waiting takes them then, not after the reading.
@@ -609,8 +620,8 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
       const tidied = tidyColumns(result.graph, [source]);
       commit(tidied.graph, [...result.operations, ...tidied.operations]);
     },
-    restoreGraph(graph, operations) {
-      send(graph, withoutStaleAnchors(operations), undefined, undefined, false);
+    restoreGraph(graph, operations, words) {
+      send(graph, withoutStaleAnchors(operations), undefined, undefined, false, words);
     },
     turnDatabaseIntoPage(blockId, store) {
       turnDatabase(blockId, "page", store);
@@ -623,16 +634,4 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
       return result ? commit(result.graph, result.operations) : false;
     },
   };
-}
-
-/**
- * A block a view hands back to be written, in the place the graph has it:
- * a view keeps the block it was drawn with while only its place changes (a
- * line made renumbers the places through the page, useNativeTiptapNode),
- * and its content is written where the block stands now.
- */
-function placedAsShown(graph: ContentGraph, block: GraphBlock): GraphBlock {
-  const live = graph.blocks.find(candidate => candidate.id === block.id);
-  return live && (live.parentId !== block.parentId || live.afterId !== block.afterId || live.position !== block.position)
-    ? { ...block, parentId: live.parentId, afterId: live.afterId, position: live.position } : block;
 }

@@ -101,7 +101,7 @@ func (r *durableJobRunner) beginRowPageSubPageCopy(job storedJob, payload rowPag
 		admission, err = admitPageDuplicationInPlace(app, payload.ActorID, next.SourcePageID, pageDuplicationInput{
 			// Named by the job, so a turn after a stop finds the copy it began.
 			RequestID: job.ID + ":page:" + strconv.Itoa(payload.SubPageNext), DestinationParentID: job.PageID,
-		}, next.PlaceholderID, "", false)
+		}, next.PlaceholderID, "", false, job.Created)
 		if err != nil {
 			if waits, waitErr := copyWaitsOutHold(app, job.ID, err, next.SourcePageID, job.PageID); waitErr != nil || waits {
 				return waitErr

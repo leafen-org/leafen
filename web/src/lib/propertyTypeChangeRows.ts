@@ -1,5 +1,8 @@
 import type { GraphProperty, GraphRowValue } from "@/contentGraph";
+import { writtenNumberMarks } from "@/components/database/numberFormat";
 import { propertyTextLink } from "@/components/database/propertyLinks";
+import { commaIsDecimal, sharedDecimalMark } from "./decimalMark";
+import { readWrittenNumber, writtenNumberTexts } from "./writtenNumber";
 
 const TEXT_TYPES = new Set(["rich_text", "url", "email", "phone"]);
 const OPTION_TYPES = new Set(["select", "status"]);
@@ -62,10 +65,14 @@ function mentionedPeople(cell: GraphRowValue): GraphRowValue {
   return { type: "person", value: ids.length ? ids : null };
 }
 
-function cellOfType(type: GraphProperty["type"], text: string): GraphRowValue {
-  if (TEXT_TYPES.has(type)) return { type, value: text || null };
-  const number = type === "number" && text.trim() ? Number(text) : NaN;
-  return { type, value: Number.isFinite(number) ? number : null };
+/** How a column's words read as numbers, all in the decimal mark they show, as the server reads them (database_property_conversion_numbers.go). */
+function numbersOf(words: readonly string[]) {
+  const marks = writtenNumberMarks(), settled = sharedDecimalMark(words.flatMap(writtenNumberTexts));
+  return (text: string) => readWrittenNumber(text, (number) => commaIsDecimal(number, marks, settled)) ?? null;
+}
+
+function cellOfType(type: GraphProperty["type"], text: string, numberOf: ((text: string) => number | null) | undefined): GraphRowValue {
+  return { type, value: TEXT_TYPES.has(type) ? text || null : numberOf?.(text) ?? null };
 }
 
 /**
@@ -81,16 +88,17 @@ export function rowsWhileTypeChanges<Row extends { values: Record<string, GraphR
 ): Row[] {
   const changed = saved.flatMap((next) => {
     const was = before.find((property) => property.id === next.id);
-    return was && was.type !== next.type ? [{ was, next }] : [];
+    if (!was || was.type === next.type) return [];
+    return [{ was, next, numberOf: next.type === "number" ? numbersOf(rows.map((row) => valueText(was, row.values[was.id]?.value))) : undefined }];
   });
   if (!changed.length) return rows;
   return rows.map((row) => {
     let values = row.values;
-    for (const { was, next } of changed) {
+    for (const { was, next, numberOf } of changed) {
       const cell = row.values[was.id];
       if (!cell || cell.type === next.type) continue;
       const shown = typesKeepTheirCells(was.type, next.type) ? keptCell(cell, next.type)
-        : next.type === "person" ? mentionedPeople(cell) : cellOfType(next.type, valueText(was, cell.value));
+        : next.type === "person" ? mentionedPeople(cell) : cellOfType(next.type, valueText(was, cell.value), numberOf);
       if (shown !== cell) values = { ...values, [was.id]: shown };
     }
     return values === row.values ? row : { ...row, values };

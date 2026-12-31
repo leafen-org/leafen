@@ -26,7 +26,9 @@ type workspaceImportArchiveExecer interface {
 
 // stageWorkspaceImportArchiveBlockText stages one block's text from its page
 // document.
-func stageWorkspaceImportArchiveBlockText(db workspaceImportArchiveExecer, document *crdt.Doc, blockID string) error {
+func stageWorkspaceImportArchiveBlockText(
+	db workspaceImportArchiveExecer, document *crdt.Doc, blockID string, gate func(string, []crdt.Delta) error,
+) error {
 	text := document.GetText(ygoBlockTextRootPrefix + blockID)
 	plain := text.ToString()
 	if plain == "" {
@@ -36,6 +38,9 @@ func stageWorkspaceImportArchiveBlockText(db workspaceImportArchiveExecer, docum
 		return err
 	}
 	deltas := text.ToDelta()
+	if err := gate(blockID, deltas); err != nil {
+		return err
+	}
 	if len(deltas) == 1 && len(deltas[0].Attributes) == 0 {
 		if _, isText := deltas[0].Insert.(string); isText {
 			return nil
@@ -87,6 +92,12 @@ func workspaceImportArchiveBlockText(db *sql.DB, sourceID string) (string, json.
 			deltas[index].Attributes[attribute] = targetID
 		}
 		if deltas[index].Attributes != nil {
+			if link, _ := deltas[index].Attributes["link"].(string); link != "" {
+				if link, err = workspaceImportArchivePageLink(db, link); err != nil {
+					return "", nil, err
+				}
+				deltas[index].Attributes["link"] = link
+			}
 			if err := workspaceImportArchiveMention(db, deltas[index].Attributes); err != nil {
 				return "", nil, err
 			}
@@ -129,6 +140,9 @@ var workspaceImportArchiveTextAttributes = map[string]bool{
 	"bold": true, "italic": true, "underline": true, "strikethrough": true, "code": true, "color": true,
 	"link": true, "equation": true, "mention": true, "pageId": true, "databaseId": true, "userId": true,
 	"date": true, "customEmojiId": true, "commentId": true,
+	// What Leafen's own writes beside those of what is shared (pages_bring_in_lines.go).
+	"background": true, "blockId": true, "dateStartUnset": true, "dateEnd": true, "dateTimeZone": true, "dateReminder": true, "dateFormat": true,
+	"dateTimeFormat": true, "iconUrl": true, "provider": true, "description": true, "imageUrl": true, "template": true,
 }
 
 // workspaceImportArchiveAuthoredText reads a block's "text": its plain

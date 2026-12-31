@@ -1,7 +1,9 @@
 import { compareGraphOrder, type ContentGraph, type GraphBlock, type GraphOperation, type GraphView } from "@/contentGraph";
 import { ownViewsOf, viewsToMakeAgain, withoutViewsOfGone } from "./blockViewCopies";
+import { editorDescendantIds } from "./editorBlockIndex";
 import { editorBlockMoves } from "./editorBlockMoves";
 import { applyEditorContentDelta, editorContentEqual } from "./editorContentDelta";
+import { stepWithPagesCome } from "./editorHistoryPagesToCome";
 
 type Place = { parentId: string | null; afterId: string | null; siblings: readonly string[] };
 
@@ -27,7 +29,7 @@ type BlockEdit = {
   // back with it (ownViewsOf).
   beforeViews?: GraphView[]; afterViews?: GraphView[];
 };
-type EditorGraphEdit = { blocks: BlockEdit[] };
+type EditorGraphEdit = { blocks: BlockEdit[]; named?: ReadonlySet<string> };
 
 export type EditorHistory = {
   past: EditorGraphEdit[];
@@ -93,7 +95,7 @@ export function recordEditorHistory(
       merged.set(edit.id, first ? { ...edit, before: first.before, beforePlace: first.beforePlace, beforeViews: first.beforeViews,
         moved: first.moved || edit.moved } : edit);
     }
-    past = [...past.slice(0, -1), { blocks: [...merged.values()] }];
+    past = [...past.slice(0, -1), { ...previous, blocks: [...merged.values()] }];
   } else past = [...past, { blocks }];
   return { past: past.slice(-limit), present: next, future: [], publication: [] };
 }
@@ -269,7 +271,38 @@ export function redoEditorHistory(history: EditorHistory): EditorHistory {
 }
 
 export function remoteGraphRebase(history: EditorHistory, remote: ContentGraph): EditorHistory {
-  return { ...history, present: remote, publication: [] };
+  return { ...history, ...withPagesCome(history, remote), present: remote, publication: [] };
+}
+
+/** The steps with the pages the server made in their blocks' places since (stepWithPagesCome), whose places every step names by them. */
+function withPagesCome({ past, future }: EditorHistory, graph: ContentGraph): Pick<EditorHistory, "past" | "future"> {
+  const places = new Map<string, string>();
+  const come = (edits: EditorGraphEdit[]) => {
+    let changed = false;
+    const steps = edits.map((edit) => {
+      const now = stepWithPagesCome(edit, graph);
+      if (!now) return edit;
+      changed = true;
+      for (const [from, page] of now.places) places.set(from, page);
+      return now.step;
+    });
+    return changed ? steps : edits;
+  };
+  const steps = { past: come(past), future: come(future) };
+  if (!places.size) return steps;
+  const named = (id: string) => places.get(id) ?? id;
+  const place = (at: Place): Place => at.siblings.some((id) => places.has(id)) || at.parentId && places.has(at.parentId)
+    ? { parentId: at.parentId && named(at.parentId), afterId: at.afterId && named(at.afterId), siblings: siblingsNamed(at.siblings, named) } : at;
+  const known = new Map<readonly string[], readonly string[]>();
+  const siblingsNamed = (siblings: readonly string[], name: (id: string) => string) => {
+    let list = known.get(siblings);
+    if (!list) known.set(siblings, list = siblings.map(name));
+    return list;
+  };
+  const renamed = (edits: EditorGraphEdit[]) => edits.map((edit) => ({ ...edit, blocks: edit.blocks.map((change) => ({
+    ...change, id: named(change.id), beforePlace: place(change.beforePlace), afterPlace: place(change.afterPlace),
+  })) }));
+  return { past: renamed(steps.past), future: renamed(steps.future) };
 }
 
 /**
@@ -285,8 +318,38 @@ export function fillEditorHistory(history: EditorHistory, blockId: string, kinds
   const fill = (block: GraphBlock | null) => block?.id === blockId && kinds.has(block.type)
     ? { ...block, content: { ...block.content, ...content } } : block;
   const edits = (list: EditorGraphEdit[]) => list.map((edit) => edit.blocks.some((change) => change.id === blockId)
-    ? { blocks: edit.blocks.map((change) => change.id === blockId ? { ...change, before: fill(change.before), after: fill(change.after) } : change) }
+    ? { ...edit, blocks: edit.blocks.map((change) => change.id === blockId ? { ...change, before: fill(change.before), after: fill(change.after) } : change) }
     : edit);
   return { ...history, past: edits(history.past), future: edits(history.future) };
 }
 
+/**
+ * Blocks kept inside another as its own parts — what a button's step puts on the page, shown in the button's settings
+ * alone — are made and removed as no step either, `graph` the page as it stands since: they go into the step that made
+ * the block they are in, which takes them away with it and brings them back as they are now. Read as a peer's, they
+ * kept a button on the page as the ⌘Z of its making came to it.
+ */
+export function fillEditorParts(history: EditorHistory, blockId: string, kinds: ReadonlySet<string>, graph: ContentGraph): EditorHistory {
+  const inside = editorDescendantIds(graph, [blockId]);
+  const parts = graph.blocks.filter((block) => block.id !== blockId && inside.has(block.id));
+  const stand = parts.length ? places(graph) : new Map<string, Place>(), nowhere: Place = { parentId: null, afterId: null, siblings: [] };
+  const made = parts.map((block): BlockEdit => ({ id: block.id, before: null, after: block, beforePlace: nowhere, afterPlace: stand.get(block.id)!, moved: false }));
+  const edits = (list: EditorGraphEdit[]) => list.map((edit) => {
+    const owner = edit.blocks.find((change) => change.id === blockId);
+    if (!owner?.after || !kinds.has(owner.after.type) || owner.before && kinds.has(owner.before.type)) return edit;
+    // The parts it had, gone or changed since.
+    const had = new Set([blockId]);
+    for (const { id, before, after } of edit.blocks) if (!before && after?.parentId && had.has(after.parentId)) had.add(id);
+    return { ...edit, blocks: [...edit.blocks.filter(({ id }) => id === blockId || !had.has(id) && !inside.has(id)), ...made] };
+  });
+  return { ...history, past: edits(history.past), future: edits(history.future) };
+}
+
+/** A step loses its changes to these blocks, which the server refused, as if never made: the `back`th newest one done (`past`), or undone (`future`). */
+export function withoutRefusedEdits(history: EditorHistory, side: "past" | "future", back: number, ids: ReadonlySet<string>): EditorHistory {
+  const steps = [...history[side]], index = side === "past" ? steps.length - 1 - back : back, step = steps[index];
+  if (!step) return history;
+  const blocks = step.blocks.filter(({ id }) => !ids.has(id));
+  steps.splice(index, 1, ...(blocks.length ? [{ ...step, blocks }] : []));
+  return { ...history, [side]: steps };
+}

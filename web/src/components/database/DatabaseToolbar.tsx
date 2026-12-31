@@ -29,6 +29,7 @@ import { addDatabaseShortcut } from "@/components/sidebar/SidebarDatabaseShortcu
 import { useOptionalProductToast } from "@/lib/productToast";
 import { personValue, storePersonValue } from "@/lib/browserStorage";
 import { confirmAction, confirmActions } from "@/components/ConfirmActionDialog";
+import { templateDatabaseHref } from "@/lib/templateDatabasePlace";
 import { DatabaseToolbarControls } from "./DatabaseToolbarControls";
 import { DatabaseTemplateEditor, templateBandDatabaseIcon } from "./DatabaseTemplateEditor";
 import { DatabaseTemplateMenu, type DatabaseTemplateMenuActions } from "./DatabaseTemplateMenu";
@@ -41,6 +42,7 @@ import {
   type DatabaseToolbarOperations,
   type DatabaseToolbarSnapshot,
 } from "./useDatabaseToolbarController";
+import { withoutRulesNotThere } from "@/shared/database/queryGoneOptions";
 import { advancedFilterCount, appliedFilterItems, type DatabaseToolbarCommands, type DatabaseToolbarMenu, type ViewSettingsStartScreen } from "./databaseToolbarModel";
 import { useTemplateDisplayName } from "./untitledRowName";
 import { keptPageTemplate, newPageTemplate, VIEW_DEFAULT_TEMPLATE, viewDefaultTemplate, withViewDefaultTemplate } from "./viewDefaultTemplate";
@@ -55,6 +57,7 @@ import { cardSubitemFilter } from "./subitemFilterScope";
 import { useViewingArchivedRows } from "./databaseArchivedRowsContext";
 import { DatabaseNewRowControlContext, DatabaseRowsAddableContext } from "./databaseNewRowControl";
 import { useTemplateAddress } from "./useTemplateAddress";
+import { DatabaseSearchAskedContext } from "./wikiViewsContext";
 import { usePageLayoutTabFilter, usePageLayoutTabMode } from "./pageLayoutTabEnvironment";
 import { templateRepeats } from "./templateRepeatModel";
 import { isFreshDatabase, leaveFreshDatabase, settleFreshDatabase } from "@/lib/freshDatabases";
@@ -88,6 +91,7 @@ export function DatabaseToolbar({
   session = null,
   commandsRef,
   blockId,
+  ownBlockId,
   onCopyViewLink,
   onEditLayout,
   formBarSlotRef,
@@ -118,6 +122,8 @@ export function DatabaseToolbar({
   commandsRef?: MutableRefObject<DatabaseToolbarCommands | null>;
   /** The database block: inline, "»" folds its tools for this person (see `minimized`); a linked view's "←" opens its start panel. */
   blockId?: string;
+  /** The block the database itself stands at on its page; none for a view of another page's. */
+  ownBlockId?: string;
   /** Copies a link that opens the page on this view. */
   onCopyViewLink?(viewId: string): void;
   /** Opens the layout editor of the database's pages ("추가 설정 › 페이지 레이아웃 사용자 지정"). */
@@ -142,7 +148,7 @@ export function DatabaseToolbar({
   useEffect(() => {
     if (!justMade) settleFreshDatabase(snapshot.dataSource.id);
   }, [justMade, snapshot.dataSource.id]);
-  // A widget's head keeps its few tools however narrow (DatabaseDashboardWidgets). A
+  // A widget's head keeps its few tools however narrow, but for its search (viewTools). A
   // database just made, on its own page too, shows only settings and "새로 만들기"
   // (and "⤢" in a page) while its start panel is open and till it first changes;
   // drawn again — come back to its page through its parent's link, or its block
@@ -173,7 +179,8 @@ export function DatabaseToolbar({
   const searchRef = useRef<HTMLInputElement>(null);
   // Each of its buttons is a stop of Tab and ⇧Tab, in the order they stand, and the arrow keys move
   // nowhere.
-  const [searchOpen, setSearchOpen] = useState(Boolean(search));
+  const searchAsked = useContext(DatabaseSearchAskedContext);
+  const [searchOpen, setSearchOpen] = useState(Boolean(search) || searchAsked);
   // Another view shows with its search put away.
   const searchedView = useRef(snapshot.activeView.id);
   useEffect(() => {
@@ -299,19 +306,20 @@ export function DatabaseToolbar({
   const kindTools = viewType === "chart" ? { sort: false, automations: false, search: phone }
     : viewType === "map" ? { sort: false }
     : viewType === "dashboard" ? { filter: phone || dashboardLayoutOf(snapshot.activeView).length > 0, sort: false, automations: false, search: false } : undefined;
-  // A widget's head: outside Edit mode its filter, sort, search and New; in Edit mode its filter, sort and settings; never "전체 페이지로
-  // 열기"; Home's "내 작업" all five and New.
+  // A widget's head: outside Edit mode its filter, sort, search — in a widget under 320 wide only while it searches — and New; in Edit
+  // mode its filter, sort and settings; never "전체 페이지로 열기"; Home's "내 작업" all five and New.
   // A layout builder's data tab: its filter and sort alone, at its tabs' end.
   const viewTools = widget === "home" ? { ...kindTools, automations: false } :
     widget ? { ...kindTools, automations: false, openFullPage: false,
-      ...(widget === "view" ? { settings: false } : { search: false }) }
+      ...(widget === "view" ? { settings: false } : {}),
+      ...(widget === "edit" || (!phone && !search && !searchOpen && rowWidth > 0 && rowWidth < CRAMPED_DATABASE_ROW) ? { search: false } : {}) }
     : builderTab ? { ...kindTools, search: false } : kindTools;
   const automationCount = useDatabaseAutomationCount(snapshot.dataSource.id, snapshot.dataSource.automationCount, automation?.service);
   const folded = minimized && Boolean(changeMinimized) && !phone && !form;
   // A row page's data tab has no settings to take "새로 만들기" in: it keeps it however narrow (its narrowest seen, "» 새로 만들기 ⌄").
   const cramped = !widget && !phone && tabMode !== "page" && rowWidth > 0 && rowWidth < CRAMPED_DATABASE_ROW;
   const newRowControl = useContext(DatabaseNewRowControlContext), rowsAddable = useContext(DatabaseRowsAddableContext);
-  const newRow = snapshot.writable && rowsAddable && !viewingArchived && !folded && !form && viewType !== "dashboard" && widget !== "edit" && !builderTab;
+  const newRow = (snapshot.writable || snapshot.readersMakePages === true) && rowsAddable && !viewingArchived && !folded && !form && viewType !== "dashboard" && widget !== "edit" && !builderTab;
   docksRef.current = (menu) => !phone && settingsDocked(menu, { ownPage: ownPage && !widget, narrowNew: newRow && cramped, viewType });
   const editingTemplate = snapshot.templates.find((template) => template.id === editingTemplateId);
   const sorts = Array.isArray(snapshot.activeView.config.sorts) ? snapshot.activeView.config.sorts : [];
@@ -325,19 +333,21 @@ export function DatabaseToolbar({
   const filterBar = structureWritable || (!structureLocked && Boolean(onOwnQueryChange)) ? filterBarSurface : null;
   // A board's, gallery's or calendar's sub-item option colors the filter icon alone (cardSubitemFilter).
   const subitemFilter = cardSubitemFilter(snapshot.activeView, snapshot.taskConfiguration.subitems);
-  const quickFilterCount = Array.isArray(snapshot.activeView.config.quickFilters) ? snapshot.activeView.config.quickFilters.length : 0;
+  // Some of its rules may not be there (ruleNotThere).
+  const filtersThere = withoutRulesNotThere(snapshot.activeView.config, snapshot.properties);
+  const quickFilterCount = Array.isArray(filtersThere.quickFilters) ? filtersThere.quickFilters.length : 0;
   // A relation tab's pages, which the page's layout sets, are its filter:
   // "필터" lit, it shows the bar with that pill, as does an empty tab's "필터
   // 편집하기" (PageLayoutTabFilterContext).
   const tabFilter = usePageLayoutTabFilter();
   const tabFiltered = tabFilter?.viewId === snapshot.activeView.id;
-  const filterNames = [...(tabFiltered && tabFilter ? [tabFilter.label] : []), ...appliedFilterItems(snapshot.activeView.config)
+  const filterNames = [...(tabFiltered && tabFilter ? [tabFilter.label] : []), ...appliedFilterItems(filtersThere)
     .flatMap((id) => id === null ? [null] : snapshot.properties.find((property) => property.id === id)?.name ?? [])];
   showTabFilters.current = tabFiltered && filterBar && !phone ? () => { if (!filterBar.shown) filterBar.toggle(); } : null;
   // So does "정렬" while the view has sorts, whose pill leads the bar: showing it, it opens their editor at the pill.
   const toggleToolbarMenu: typeof controller.toggleMenu = (menu, trigger, modality) => {
     if (menu === "view" && (blockId && closeShownDatabaseStartPanel(blockId) || closeSettingsPlaceWindow(toolbarRef.current))) return;
-    if (!phone && (menu === "filter" && (quickFilterCount > 0 || advancedFilterCount(snapshot.activeView.config) > 0 || tabFiltered || filterBar?.keptEmpty) || menu === "sort" && sorts.length > 0) && filterBar) {
+    if (!phone && (menu === "filter" && (quickFilterCount > 0 || advancedFilterCount(filtersThere) > 0 || tabFiltered || filterBar?.keptEmpty) || menu === "sort" && sorts.length > 0) && filterBar) {
       controller.closeMenu(false);
       // Opened by its sorts the bar stays for this visit to the view alone, as one a sort just picked opens; by the filter button, across visits.
       if (menu === "sort" && !filterBar.shown) filterBar.editSorts(trigger); else filterBar.toggle();
@@ -445,7 +455,7 @@ export function DatabaseToolbar({
     defaultTemplateId: viewDefault?.id,
     templates: snapshot.templates.map((template) => template.id in templateContent
       ? { ...template, hasContent: templateContent[template.id] } : template),
-    writable: snapshot.writable, templatesWritable,
+    writable: snapshot.writable || snapshot.readersMakePages === true, templatesWritable,
     // The menu goes as the row comes: what is typed next goes to the new page.
     onCreateRow: (templateId) => {
       controller.closeMenu(false);
@@ -476,7 +486,7 @@ export function DatabaseToolbar({
         tabIndex={-1}
       >
         {/* Who may only read the database sees neither the sprint's progress nor what completes it. */}
-        {snapshot.writable && <DatabaseSprintCompleteAction activeViewId={snapshot.activeView.id} writable={structureWritable} rows={snapshot.rows} cramped={cramped}
+        {snapshot.writable && <DatabaseSprintCompleteAction activeViewId={snapshot.activeView.id} writable={structureWritable} rows={snapshot.rows}
           properties={snapshot.properties} statusPropertyId={snapshot.taskConfiguration.tasks?.statusPropertyId}
           onSettings={() => {
             const trigger = toolbarRef.current?.querySelector<HTMLElement>("[data-database-settings-trigger]");
@@ -484,9 +494,9 @@ export function DatabaseToolbar({
             setPropertyStart((current) => ({ screen: "sprints", request: (current?.request ?? 0) + 1 }));
             if (!viewSettingsOpen) toggleMenu("view", trigger, "pointer");
           }} />}
-        <DatabaseToolbarControls filterCount={advancedFilterCount(snapshot.activeView.config) + quickFilterCount + (subitemFilter ? 1 : 0) +
+        <DatabaseToolbarControls filterCount={advancedFilterCount(filtersThere) + quickFilterCount + (subitemFilter ? 1 : 0) +
           (tabFiltered ? 1 : 0)}
-          filtersApplied={appliedFilterItems(snapshot.activeView.config).length > 0 || Boolean(subitemFilter) || tabFiltered}
+          filtersApplied={appliedFilterItems(filtersThere).length > 0 || Boolean(subitemFilter) || tabFiltered}
           openMenu={starterOpen || startPanelShown ? "view" : controller.openMenu} readOnly={!structureWritable} ownQuery={Boolean(onOwnQueryChange)} unsavedQuery={ownQueryChanged(snapshot.activeView, ownQuery)}
           unsavedFilters={Boolean(ownQuery) && !sameViewQuery(filterPart(snapshot.activeView.config), filterPart(ownQuery!.saved.config))}
           unsavedSorts={Boolean(ownQuery) && !sameViewQuery({ sorts: snapshot.activeView.config.sorts }, { sorts: ownQuery!.saved.config.sorts })}
@@ -582,6 +592,7 @@ export function DatabaseToolbar({
         <DatabaseTemplateEditor session={session} template={editingTemplate} focusTitle={editingMade}
           databaseTitle={databaseDisplayTitle(snapshot.dataSource)}
           databaseIcon={templateBandDatabaseIcon(databasePage, snapshot.dataSource, snapshot.workspaceId)}
+          databasePlace={{ href: templateDatabaseHref(snapshot.pageId, databasePage?.kind === "database" ? undefined : ownBlockId), here: true }}
           properties={snapshot.properties} propertyCells={snapshot.templatePropertyCells}
           writable={snapshot.writable} workspaceId={snapshot.workspaceId}
           pageId={snapshot.pageId} dataSourceId={snapshot.dataSource.id}

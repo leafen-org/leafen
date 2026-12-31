@@ -134,6 +134,8 @@ func notionBlockContent(blockType string, children *notionShape, update bool) *n
 		headers := []notionShapeField{
 			notionField("has_column_header", notionBlockBooleanShape),
 			notionField("has_row_header", notionBlockBooleanShape),
+			// Taken empty alone (normalizeNotionTableBlockMutation).
+			notionField("merged_cells", notionArrayOf(notionAnyShape).opt()),
 		}
 		if update {
 			return with(headers...)

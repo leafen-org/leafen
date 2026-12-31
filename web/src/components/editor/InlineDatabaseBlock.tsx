@@ -1,8 +1,9 @@
-import { Suspense, useContext, useEffect, useState } from "react";
-import { databaseEditableAlone, databaseEditsContentOnly } from "@/lib/databaseEditableAlone";
+import { Suspense, useContext, useEffect, useMemo, useState } from "react";
+import { databaseEditableAlone, databaseEditsContentOnly, sourcesReadersMakePagesIn } from "@/lib/databaseEditableAlone";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { lazyScreen, withLoadDeadline } from "@/lib/lazyScreen";
 import { DatabaseCommentAccessContext } from "@/components/database/cellCommentsContext";
+import { NO_SOURCES, SourcesReadersMakePagesInContext } from "@/components/database/databaseNewRowControl";
 import { graphReadBy, ofDataSource } from "@/components/database/graphSourceSlices";
 import { compareGraphOrder, type ContentGraph, type GraphBlock } from "@/contentGraph";
 import { isDashboardWidget } from "@/lib/dashboardLayout";
@@ -22,6 +23,7 @@ import { blockItemText } from "./blockItemLabels";
 import { LinkedSourceNoAccess } from "./LinkedSourceNoAccess";
 import { asPartOfStep } from "./pageUndo";
 import { useShareInlineDatabaseAlone } from "./inlineDatabaseAlone";
+import { mayComment } from "./mayComment";
 import { SuggestingModeContext } from "./suggestingMode";
 
 // A database's views (tables, boards, calendars, charts and their menus) come
@@ -123,9 +125,18 @@ function readInlineDatabaseViews(graph: ContentGraph, block: GraphBlock) {
 export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props: BlockItemProps }) {
   const { adapter, staticReadOnlySemantics } = props;
   const { memberIds, views, dashboardWidgets } = inlineDatabaseViews(adapter.graph, block);
-  // One being moved back takes no change till it is, the page around it does (lib/heldDatabases.ts).
+  // The view this person last chose here, else the block's saved one; in a
+  // peek the address's view doesn't choose it (chosenDatabaseView).
+  useDatabaseViewChoices();
+  const inPeek = useContext(SuggestingModeContext).inPeek === true;
+  const activeView = chosenDatabaseView(views, adapter.session?.user.id, block.id, block.content.viewId, !inPeek);
+  const dataSourceId = activeView?.dataSourceId ?? memberIds[0];
+  // One being moved back takes no change till it is, the page around it does
+  // (lib/heldDatabases.ts): a database any of whose own sources is, and a
+  // view linked to one, the block's other tabs staying as they are.
   const heldDatabases = useHeldDatabases(adapter.session?.user.id, adapter.pageId);
-  const held = heldDatabases.length > 0 && memberIds.some((id) => heldDatabases.includes(id));
+  const held = heldDatabases.length > 0 && [...databaseBlockMembers(block).own, dataSourceId,
+    ...(activeView?.type === "dashboard" ? dashboardWidgets.map((view) => view.dataSourceId) : [])].some((id) => heldDatabases.includes(id));
   // A page being suggested leaves its databases as they are: their rows,
   // cells and menus take edits at once (a cell typed in while suggesting
   // changes for all, ⌘/ and "⋯" on a row open their full menus).
@@ -134,7 +145,10 @@ export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props
   // Shared to edit its content alone, its structure stays as it is: a locked database's.
   const contentOnly = sharedToEdit && databaseEditsContentOnly(adapter.graph, block.id);
   const readOnly = held || adapter.readOnly && !adapter.database.writableWhileSuggesting && !sharedToEdit;
-  const commentable = !held && ((adapter.database.canComment ?? !readOnly) || sharedToEdit);
+  // One read only to them may take new pages of theirs, its rules' to offer them (databaseSourceRules.tsx).
+  const { databaseContainers } = adapter.graph;
+  const makesPagesIn = useMemo(() => sourcesReadersMakePagesIn({ databaseContainers, blocks: [block] }, block.id), [block, databaseContainers]);
+  const commentable = !held && (mayComment(adapter) || sharedToEdit);
   // A copy's top shows its body before its own databases are copied into it
   // (page_duplication_top_first.go): one still to come says it is coming, as
   // a copy's place does ("불러오는 중...", nativeTiptapCopyIndicator.ts).
@@ -142,11 +156,6 @@ export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props
   // One of several left with one by the trash goes by that one, its first gone or not (databaseNamingSourceIds).
   const naming = databaseNamingSourceIds(block);
   const titleSource = adapter.graph.dataSources.find((candidate) => candidate.id === (naming.length === 1 ? naming[0] : memberIds[0]));
-  // The view this person last chose here, else the block's saved one; in a
-  // peek the address's view doesn't choose it (chosenDatabaseView).
-  useDatabaseViewChoices();
-  const inPeek = useContext(SuggestingModeContext).inPeek === true;
-  const activeView = chosenDatabaseView(views, adapter.session?.user.id, block.id, block.content.viewId, !inPeek);
   // Opened alone in a peek it is drawn on the page under it too: the copy
   // that shows takes what is asked of the block (shownBlockCopy).
   const alone = adapter.fixedBody === true;
@@ -175,7 +184,6 @@ export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props
     return subscribeDatabaseStartPanel(take);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [alone, block.id, phone]);
-  const dataSourceId = activeView?.dataSourceId ?? memberIds[0];
   const source = adapter.graph.dataSources.find((candidate) => candidate.id === dataSourceId);
   const properties = ofDataSource(adapter.graph.properties, dataSourceId);
   const rows = ofDataSource(adapter.graph.rows, dataSourceId);
@@ -272,7 +280,8 @@ export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props
           onTitleChange: (title, spans, typedOn) => viewAdapter.changeTitle(source, title, spans as typeof source.titleSpans, typedOn),
           onIconChange: (icon, iconType) => viewAdapter.changeIcon(source, { icon, iconType }) }} /></Suspense></>;
   }
-  return <>{start}<DatabaseCommentAccessContext.Provider value={commentable}><Suspense fallback={<div data-inline-database-loading aria-busy="true" contentEditable={false}
+  return <>{start}<DatabaseCommentAccessContext.Provider value={commentable}>
+    <SourcesReadersMakePagesInContext.Provider value={held ? NO_SOURCES : makesPagesIn}><Suspense fallback={<div data-inline-database-loading aria-busy="true" contentEditable={false}
     style={{ minHeight: 120 }} />}><InlineDatabase block={block} source={source} titleSource={titleSource} dataSources={adapter.graph.dataSources}
     filterGraph={graphReadBy(adapter.graph,
       [...memberIds, ...views.map((view) => view.dataSourceId), ...dashboardWidgets.map((view) => view.dataSourceId)])}
@@ -286,7 +295,7 @@ export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props
     configurationReady={!adapter.database.pendingToolbarDataSourceIds.has(source.id)}
     fullPageHref={adapter.fixedBody || staticReadOnlySemantics || !adapter.session
       ? undefined : inlineDatabaseFullPageHref(adapter.pageId, block.id, activeView.id)}
-    ownPage={adapter.fixedBody} pageLock={adapter.fixedBody ? adapter.database.pageLock : undefined} /></Suspense></DatabaseCommentAccessContext.Provider>
+    ownPage={adapter.fixedBody} pageLock={adapter.fixedBody ? adapter.database.pageLock : undefined} /></Suspense></SourcesReadersMakePagesInContext.Provider></DatabaseCommentAccessContext.Provider>
     {band && adapter.fixedBody && !readOnly && adapter.session && viewAdapter.setStarterBand ? <Suspense fallback={null}>
       <DatabaseStartBand session={adapter.session} band={band}
         // A template of several sources (the CRM's) made samples in each, which the band's pill sends away together.

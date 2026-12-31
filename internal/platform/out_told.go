@@ -21,6 +21,14 @@ type outTo struct {
 	Anyone  bool     `json:"anyone,omitempty"`
 	Unnamed bool     `json:"unnamed,omitempty"`
 	Places  []string `json:"places,omitempty"`
+	// Emails are where people's email addresses may go (network.emails), "" for
+	// one named no more than as the administrator's choice. The app never sees
+	// those, so they are told apart from what it does.
+	Emails []string `json:"emails,omitempty"`
+	// Others says the line counts where the other apps it works with could send
+	// what it tells them, as it does wherever it is worked out now: one kept
+	// before told only of those that reach anyone (fillToldOut).
+	Others bool `json:"others,omitempty"`
 }
 
 // none says nothing the app sees goes out.
@@ -28,6 +36,9 @@ func (now outTo) none() bool { return !now.Anyone && !now.Unnamed && len(now.Pla
 
 // within says that one told what told says was told of all of it.
 func (now outTo) within(told outTo) bool {
+	if slices.ContainsFunc(now.Emails, func(place string) bool { return !slices.Contains(told.Emails, place) }) {
+		return false
+	}
 	switch {
 	case now.none(), told.Anyone:
 		return true
@@ -51,6 +62,12 @@ type outTold struct {
 	// Places are the first of those named, and More how many there are beside.
 	Places []string `json:"places,omitempty"`
 	More   int      `json:"more,omitempty"`
+	// Stands are the services it changes things in, whose places people opened
+	// to those outside show what it writes there (standsOpenAt): said beside the
+	// line, and no further way out than it says.
+	Stands []string `json:"stands,omitempty"`
+	// Emails are where people's email addresses may go, "" for one the administrator chose.
+	Emails []string `json:"emails,omitempty"`
 }
 
 // mostPlacesTold is how many places the line names.
@@ -62,79 +79,51 @@ func (now outTo) line(told outTo) outTold {
 	case now.none():
 		return outTold{To: "none"}
 	case now.Anyone:
-		return outTold{To: "anyone"}
+		return outTold{To: "anyone", Emails: now.Emails}
 	case now.Unnamed:
-		return outTold{To: "some"}
+		return outTold{To: "some", Emails: now.Emails}
 	}
 	places := slices.Clone(now.Places)
 	slices.SortStableFunc(places, func(one, other string) int {
 		return cmp.Compare(slices.Index(told.Places, one), slices.Index(told.Places, other))
 	})
-	return outTold{To: "some", Places: places[:min(len(places), mostPlacesTold)], More: max(len(places)-mostPlacesTold, 0)}
+	return outTold{To: "some", Places: places[:min(len(places), mostPlacesTold)], More: max(len(places)-mostPlacesTold, 0), Emails: now.Emails}
+}
+
+// beside says with the line where what the app writes is seen from outside all
+// the same (standsOpenAt), but where it may go anywhere as it is.
+func (line outTold) beside(manifest Manifest) outTold {
+	if line.To != "anyone" {
+		line.Stands = writesIn(manifest)
+	}
+	return line
 }
 
 // same says a screen showed this very line.
 func (line outTold) same(shown outTold) bool {
-	return line.To == shown.To && line.More == shown.More && slices.Equal(line.Places, shown.Places)
+	return line.To == shown.To && line.More == shown.More && slices.Equal(line.Places, shown.Places) && slices.Equal(line.Emails, shown.Emails)
 }
 
+// outTo is where what an app sees could go as things stand.
 func (service *Service) outTo(ctx context.Context, app *installed) outTo {
-	manifest := app.manifest
-	if service.outsideClosed(ctx) {
-		// Every way out is shut by the server's switch, but those outside reaches in by.
-		manifest.Network = nil
-		if manifest.Realtime != nil {
-			rooms := *manifest.Realtime
-			rooms.WebRTC, manifest.Realtime = false, &rooms
-		}
-	}
-	network := partOf(manifest.Network)
-	if len(manifest.anywhere()) > 0 || service.sendsThrough(ctx, manifest) {
-		return outTo{Anyone: true}
-	}
-	// Guests are people the app tells itself, whom the administrator lets in.
-	now := outTo{Unnamed: network.Mail != nil || len(manifest.Endpoints) > 0 || service.guestsOn(ctx, app)}
-	add := func(address string, private bool) {
-		at, err := url.Parse(address)
-		switch {
-		case err != nil || at.Host == "" || private:
-			// One the administrator sets, or on the private network, isn't told to everyone.
-			now.Unnamed = true
-		case !slices.Contains(now.Places, at.Host):
-			now.Places = append(now.Places, at.Host)
-		}
-	}
+	return service.looksOut(ctx).of(app)
+}
+
+// emailsGoTo are the hosts people's email addresses may go to, "" for one the
+// administrator sets or on the private network, which isn't told to everyone.
+func (manifest Manifest) emailsGoTo() []string {
+	network, hosts := partOf(manifest.Network), []string{}
 	for _, entry := range network.Relay {
-		add(entry.URL, entry.PrivateNetwork || atSetting(entry.URL))
-	}
-	for _, socket := range manifest.socketReach("en") {
-		if socket.Setting != "" {
-			now.Unnamed = true
+		if !slices.Contains(network.Emails, entry.URL) {
 			continue
 		}
-		add(socket.URL, socket.PrivateNetwork)
+		host := ""
+		if at, err := url.Parse(entry.URL); err == nil && !entry.PrivateNetwork && !atSetting(entry.URL) {
+			host = at.Host
+		}
+		if !slices.Contains(hosts, host) {
+			hosts = append(hosts, host)
+		}
 	}
-	for _, entry := range network.Direct {
-		add(entry.URL, false)
-	}
-	for _, address := range network.Outside.Under {
-		add(address, false)
-	}
-	if now.none() && len(manifest.Uses.Apps) > 0 {
-		// The other apps it tells of what it sees, which it can't name the ways of.
-		now.Unnamed = true
-	}
-	return now
-}
-
-// sendsThrough says an app is let work with one that could send on, to anyone, what it tells it.
-func (service *Service) sendsThrough(ctx context.Context, manifest Manifest) bool {
-	wide := service.wideApps(manifest)
-	if len(wide) == 0 {
-		return false
-	}
-	links, err := readLinks(ctx, service.records(), `let = 1 AND (caller_id = ? OR callee_id = ?)`, manifest.ID, manifest.ID)
-	return err != nil || slices.ContainsFunc(links, func(each link) bool {
-		return slices.ContainsFunc(wide, func(app *installed) bool { return each.Caller == app.manifest.ID || each.Callee == app.manifest.ID })
-	})
+	return hosts
 }

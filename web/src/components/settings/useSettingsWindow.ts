@@ -7,6 +7,7 @@ import { onReloadKeepingPlace, takeKeptPlace } from "@/lib/reloadKeepingPlace";
 import { legacySettingsAddress, type SettingsSection, type SettingsWindowState } from "./settingsWindowModel";
 import { onSettingsWindowRequest } from "./settingsWindowRequest";
 import { mayLeaveSettings, settingsChangesUnsaved } from "./settingsUnsaved";
+import { followSettingsSteps, keepSettingsPlaceForBack, leaveSettingsSteps, settingsOnStep, takeSettingsStep } from "./settingsSteps";
 import { openServerAdmin, serverAdminAddress } from "@/components/serverAdmin/serverAdminModel";
 
 /**
@@ -18,11 +19,12 @@ import { openServerAdmin, serverAdminAddress } from "@/components/serverAdmin/se
 function showSettings(next: SettingsWindowState | null) {
   if (next && serverAdminAddress(next)) {
     openedByAddress = null;
+    keepSettingsPlaceForBack();
     settingsWindowStore.set(null);
     openServerAdmin(next);
     return;
   }
-  settingsWindowStore.set(next);
+  settingsWindowStore.set(next && takeSettingsStep(next));
 }
 
 // The window an address opened, whose address is gone by then, stays through
@@ -48,7 +50,7 @@ function keptWindow(kept: SettingsWindowState | null): SettingsWindowState | nul
 export function useSettingsWindow(pathname: string, loaded: boolean) {
   // The product opening anew comes back with the window an address opened.
   useState(() => {
-    openedByAddress = keptWindow(takeKeptPlace<SettingsWindowState>("settingsWindow")) ?? openedByAddress;
+    openedByAddress = keptWindow(takeKeptPlace<SettingsWindowState>("settingsWindow")) ?? openedByAddress ?? settingsOnStep();
     if (openedByAddress && !settingsWindowStore.get()) settingsWindowStore.set(openedByAddress);
   });
   useEffect(() => () => settingsWindowStore.set(openedByAddress), []);
@@ -93,10 +95,29 @@ export function useSettingsWindow(pathname: string, loaded: boolean) {
     openedByAddress = null;
     setState(lit?.length && serverAdminAddress({ section }) ? { section, lit } : { section });
   }, []);
+  // The account's email page over its section, and back from it.
+  const email = useCallback((shown: boolean) => {
+    openedByAddress = null;
+    setState(shown ? { section: "account", email: true } : { section: "account" });
+  }, []);
+  // Closed as something else opens; a phone's way back from that shows it again.
   const close = useCallback(() => {
     openedByAddress = null;
+    keepSettingsPlaceForBack();
     setState(null);
   }, []);
+  // Closed on the page under it, the steps a phone took in it with it.
+  const leave = useCallback(() => {
+    openedByAddress = null;
+    setState(null);
+    leaveSettingsSteps();
+  }, []);
+  // A phone's steps in it, gone over by the browser's back and forward.
+  useEffect(() => followSettingsSteps((state) => {
+    if (state) rememberOpener();
+    openedByAddress = null;
+    settingsWindowStore.set(state);
+  }), [rememberOpener]);
 
   // A link going to a place here closes it (closeWindowsForLink), at once
   // when no change is left unsaved, or once the person lets the changes go.
@@ -133,5 +154,5 @@ export function useSettingsWindow(pathname: string, loaded: boolean) {
     ? open(asked.section as SettingsSection, { part: asked.part }) : open()), [open]);
   // A screen without the window's hold asks for a section (requestSettingsWindow).
   useEffect(() => onSettingsWindowRequest((requested) => { rememberOpener(); openedByAddress = null; setState(requested); }), [rememberOpener]);
-  return useMemo(() => ({ open, select, close, opener }), [close, open, select]);
+  return useMemo(() => ({ open, select, email, close, leave, opener }), [close, email, leave, open, select]);
 }

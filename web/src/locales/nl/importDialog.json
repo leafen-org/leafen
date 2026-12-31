@@ -52,7 +52,7 @@
     "items": [
       "Open app.notion.com/developers/connections (“Ontwikkelaarskoppelingen” in de ontwikkelaarstools van Notion) en log in bij Notion als daarom wordt gevraagd. Alleen een eigenaar van die Notion-workspace kan een koppeling maken (in Business en Enterprise kunnen eigenaren dit ook aan leden toestaan). Ben je dat niet, vraag dan een eigenaar om de koppeling te maken.",
       "Staat er al een koppeling in de lijst die je eerder voor Leafen hebt gemaakt, open die dan in plaats van een nieuwe te maken (een koppeling die je niet meer gebruikt, kun je op de pagina ervan verwijderen in de “Gevarenzone”). Klik anders op “Nieuwe koppeling”, typ een naam zoals Leafen bij “Koppelingsnaam”, controleer of “Ontwikkelworkspace” de workspace is die je wilt verplaatsen (dit kun je later niet wijzigen), laat “API-token” staan bij “Authenticatiemethode” en “Geen vervaldatum” bij “Vervaldatum van token”, en klik op “Koppeling maken”. Met een token dat verloopt, werkt “Wijzigingen opnieuw importeren” later niet meer. Met het maken van een koppeling ga je akkoord met de ontwikkelaarsvoorwaarden van Notion.",
-      "Open op de pagina van de koppeling “Inhoudstoegang” en klik op “Toegang bewerken”. In het venster dat opent, staan pagina's in groepen (je teamspaces, pagina's die met je zijn gedeeld, je privépagina's): open elke groep, vink de bovenste pagina's aan die je wilt verplaatsen en klik op “Opslaan”. Pagina's daaronder gaan mee.",
+      "Open op de pagina van de koppeling “Inhoudstoegang” en klik op “Toegang bewerken”. In het venster dat opent, staan pagina's in groepen (je teamspaces, pagina's die met je zijn gedeeld, je privépagina's): open elke groep, vink de bovenste pagina's aan die je wilt verplaatsen en klik op “Opslaan”. Pagina's daaronder gaan mee. Een pagina die apart van deze koppeling is losgemaakt, gaat niet mee, en als het een rij van een database is, meldt Notion dat niet en kan Leafen je misschien niet vertellen dat die ontbreekt.",
       "Ga terug naar “Configuratie” en vink onder “Mogelijkheden” “Inhoud lezen” en “Opmerkingen lezen” aan (zonder “Opmerkingen lezen” komen er geen opmerkingen mee). Leafen leest alleen, dus “Inhoud bijwerken”, “Inhoud invoegen” en “Opmerkingen invoegen” mogen uit blijven. Kies onder “Gebruikersmogelijkheden” “Gebruikersinformatie lezen, inclusief e-mailadressen” (zo worden Notion-personen via e-mail aan Leafen-leden gekoppeld en kunnen ze worden uitgenodigd). Kopieer daarna het token (ntn_…) met de kopieerknop naast “API-token”. Staat er “Verloopt …” onder het token, stel dan eerst “Vervaldatum van nieuw token” in op “Geen vervaldatum” en maak een nieuw token met de vernieuwknop ernaast."
     ],
     "token": "Vul daarna het token in het veld “Notion API-token” hieronder in."
@@ -145,12 +145,18 @@
     "filesAllIn": "De bestanden die niet waren meegekomen, staan nu op hun plek.",
     "someFailed_one": "{{failed}} van {{total}} is niet binnengekomen.",
     "someFailed_other": "{{failed}} van {{total}} zijn niet binnengekomen.",
+    "someIn_one": "{{count}} bestand is binnengekomen.",
+    "someIn_other": "{{count}} bestanden zijn binnengekomen.",
     "unfinished": "Het importeren van “{{names}}” is niet voltooid — {{imported}} van {{total}} geïmporteerd. Kies dezelfde bestanden opnieuw voor dezelfde locatie om de resterende {{remaining}} te importeren.",
     "unfinishedSending": "Het importeren van “{{names}}” is niet voltooid — het verzenden stopte bij {{imported}} van {{total}}, dus er is nog niets geïmporteerd. Kies dezelfde bestanden opnieuw voor dezelfde locatie om de resterende {{remaining}} te verzenden en te importeren.",
     "endedShort": "{{imported}} van {{total}} geïmporteerd. Kies dezelfde bestanden opnieuw voor dezelfde locatie om de resterende {{remaining}} te importeren.",
     "title_one": "{{count}} bestand om te importeren",
     "title_other": "{{count}} bestanden om te importeren",
     "lossNote": "Elk bestand wordt een eigen pagina (een CSV een eigen database), en een ZIP behoudt zijn mappen als pagina's. Opmaak, links, tabellen en afbeeldingen blijven behouden; kleuren, opmerkingen en paginalay-out niet.",
+    "reading": "Bestanden lezen…",
+    "nothingInZip": "Deze ZIP bevat geen bestanden om te importeren.",
+    "noPages": "Geen van deze bestanden kan een pagina worden, dus er is niets geïmporteerd.",
+    "pdfOnItsOwn": "Haal een PDF uit de ZIP en importeer die apart om er een pagina van te maken.",
     "start": "Alles importeren",
     "pending": "Wachtend",
     "converting": "Bezig met omzetten",
@@ -263,6 +269,8 @@
       "page_link_other": "{{count}} paginalinks — {{why}}",
       "database_template_one": "{{count}} databasesjabloon — {{why}}",
       "database_template_other": "{{count}} databasesjablonen — {{why}}",
+      "row_one": "{{count}} rij — {{why}}",
+      "row_other": "{{count}} rijen — {{why}}",
       "what": {
         "page": "Pagina",
         "page_or_database": "Pagina of database",
@@ -271,6 +279,7 @@
         "synced_block": "Gesynchroniseerd blok",
         "page_link": "Paginalink",
         "database_template": "Databasesjabloon",
+        "row": "Rij",
         "block": "Blok"
       },
       "why": {
@@ -304,13 +313,14 @@
         "database_unavailable": "een database die Notion niet heeft meegegeven, of waarvan de bron niet is meegekomen",
         "linked_source_outside": "toont een database die deze import niet heeft meegenomen — importeer met die database erbij, dan komt dit ook mee",
         "linked_source_outside_named": "toont “{{source}}”, een database die deze import niet heeft meegenomen — importeer met die database erbij, dan komt dit ook mee",
-        "linked_source_unavailable": "Notion heeft deze koppeling de database die erin wordt getoond niet gegeven",
+        "linked_source_unavailable": "Notion heeft deze koppeling de oorspronkelijke database van deze weergave niet gegeven",
         "view_type_unsupported": "een weergavelay-out die Leafen niet heeft",
         "object_name_ambiguous": "meerdere rijen hebben dezelfde naam, dus er is geen koppeling gemaakt",
         "view_setting_omitted": "sommige weergave-instellingen zijn niet meegekomen",
         "view_property_unresolved": "een weergave die een eigenschap noemt die niet is meegekomen",
         "stale_hidden_view_property_setting_ignored": "een verborgen instelling van een eigenschap die niet meer bestaat, is weggelaten",
         "view_row_order_unavailable": "Notion geeft geen handmatig ingestelde volgorde",
+        "view_subitems_not_said": "de database heeft een relatie die lijkt op die van de subitems, maar Notion geeft niet aan of ze aanstaan — als je ze hebt gebruikt, schakel dan in Leafen Subitems in bij Meer instellingen van de database en kies die relatie",
         "view_subitems_relation_unknown": "Notion geeft niet aan welke relatie de subitems nest — schakel in Leafen Subitems in bij Meer instellingen van de database en kies die relatie",
         "property_values_preserved": "bewaard als tekst zoals Notion het toonde, zoals in het plan gekozen",
         "page_not_given": "weggelaten, omdat Notion deze koppeling er geen toegang toe gaf",
@@ -318,7 +328,8 @@
         "moved_not_given": "Notion gaf deze koppeling er dit keer geen toegang toe; gelaten zoals eerder overgezet",
         "synced_block_not_given": "weggelaten, omdat Notion deze koppeling geen toegang tot het origineel gaf",
         "link_target_not_given": "weggelaten, omdat Notion deze koppeling geen toegang gaf tot de pagina waarnaar wordt verwezen",
-        "template_not_given": "weggelaten, omdat Notion deze koppeling er geen toegang toe gaf"
+        "template_not_given": "weggelaten, omdat Notion deze koppeling er geen toegang toe gaf",
+        "row_not_given": "andere rijen hebben er een relatie mee, maar ze zijn weggelaten, omdat Notion deze koppeling er geen toegang toe gaf"
       }
     },
     "notGiven_one": "Niet door Notion aan deze koppeling gegeven: {{count}} — bekijk dit voordat je Notion opzegt.",
@@ -370,7 +381,18 @@
     "formValues_one": "{{count}} ingevulde waarde in een formulierveld is niet geïmporteerd",
     "formValues_other": "{{count}} ingevulde waarden in formuliervelden zijn niet geïmporteerd",
     "pdfParts_one": "{{count}} deel van een pdf kon niet worden gelezen",
-    "pdfParts_other": "{{count}} delen van een pdf konden niet worden gelezen"
+    "pdfParts_other": "{{count}} delen van een pdf konden niet worden gelezen",
+    "otherFiles_one": "{{count}} bestand is geen pagina geworden",
+    "otherFiles_other": "{{count}} bestanden zijn geen pagina's geworden",
+    "automationsToChoose_one": "{{count}} automatisering is gepauzeerd meegekomen: kies het volgende opnieuw en schakel deze dan in",
+    "automationsToChoose_other": "{{count}} automatiseringen zijn gepauzeerd meegekomen: kies het volgende opnieuw en schakel ze dan in",
+    "buttonsToChoose_one": "{{count}} knop heeft acties die je opnieuw moet kiezen",
+    "buttonsToChoose_other": "{{count}} knoppen hebben acties die je opnieuw moet kiezen"
+  },
+  "chooseAgain": {
+    "actions_one": "actie {{numbers}}",
+    "actions_other": "acties {{numbers}}",
+    "trigger": "de trigger of de weergave waarvoor deze geldt"
   },
   "archive": {
     "targetNotFresh": "Een Leafen-bestand kan alleen in een lege workspace worden geïmporteerd. Kies in het workspacemenu “Nieuwe workspace” en daarna “Importeren uit een andere Leafen”; daar wordt het geïmporteerd.",
@@ -392,6 +414,17 @@
     "copied": "Workspace-inhoud veilig gekopieerd",
     "leftOut_one": "Alles is binnengekomen, behalve {{count}} plek, die leeg is of eenvoudiger dan voorheen: {{pages}}",
     "leftOut_other": "Alles is binnengekomen, behalve {{count}} plekken, die leeg zijn of eenvoudiger dan voorheen: {{pages}}",
+    "lost": {
+      "icon": "pictogram",
+      "cover": "omslag",
+      "style": "stijl",
+      "reactions": "emoji-reacties",
+      "verification": "verificatie",
+      "wiki": "wiki-instellingen",
+      "times": "datums",
+      "people": "wie de pagina heeft gemaakt",
+      "formatting": "tekstopmaak"
+    },
     "openFirstPage": "Eerste pagina openen",
     "diagnosticId": "Diagnostische ID: {{id}}",
     "errorDetail": "Technisch detail: {{detail}}",
@@ -406,10 +439,14 @@
     "intoWorkspaceBody": "Deze workspace heeft al pagina's, dus {{name}} komt binnen als verplaatsing: kies de pagina waaronder het komt en controleer wat er wordt verplaatst; de relaties en bestanden komen mee. Maak een nieuwe workspace om het in zijn geheel als eigen workspace te herstellen.",
     "intoWorkspaceBodyChoose": "Deze workspace heeft al pagina's, dus een Leafen-bestand komt binnen als verplaatsing, onder een pagina die je kiest, met zijn relaties en bestanden. Maak een nieuwe workspace om er een in zijn geheel als eigen workspace te herstellen.",
     "intoWorkspace": "Binnenhalen",
+    "againTitle": "Leafen-bestand opnieuw importeren",
+    "againBody": "De inhoud van {{name}} is al eerder geïmporteerd in <place>{{place}}</place> in deze workspace. Als je het bestand opnieuw importeert, komt daar bij wat nieuw is en wordt bijgewerkt wat in het bestand is gewijzigd. Wat je alleen hier hebt gewijzigd, blijft staan; waar het bestand ook is gewijzigd, komt de versie uit het bestand ervoor in de plaats, en je krijgt te zien waar dat was.",
+    "again": "Opnieuw importeren",
     "moveTitle": "Leafen-bestand binnenhalen",
     "moveRefused": "Kan het Leafen-bestand niet lezen. Exporteer het opnieuw uit Leafen en probeer het nog eens.",
     "moveRefusedWhy": "Kan het Leafen-bestand niet lezen — {{detail}}. Exporteer het opnieuw uit Leafen en probeer het nog eens.",
     "notLeafenFile": "Deze ZIP is geen Leafen-bestand. Als een andere app het heeft geëxporteerd, zet het dan in “{{box}}” hierboven bij Importeren.",
+    "fileNewer": "Dit bestand is gemaakt met een nieuwere versie van Leafen en kan hier daarom nog niet worden gelezen. Werk Leafen op deze server bij, dan kan het worden geïmporteerd.",
     "fileDamaged": "Het Leafen-bestand is beschadigd of door een ander programma opnieuw gezipt, waardoor het niet kon worden gelezen. Kies het bestand zoals Leafen het heeft geëxporteerd, of exporteer het opnieuw uit Leafen.",
     "fileStopped": "Leafen is gestopt tijdens het importeren van dit bestand. Probeer het opnieuw.",
     "moveEarlierFailed": "Kan wat eerder uit Leafen-bestanden is geïmporteerd niet laden.",
@@ -420,6 +457,11 @@
     "moveAgain": "Om opnieuw te importeren, exporteer je dezelfde pagina's opnieuw uit Leafen en kies je dat bestand op de Leafen-kaart in Importeren."
   },
   "csvWindow": {
+    "notCsv": {
+      "excel": "Dit is een Excel-bestand. Sla het op als CSV in Excel en kies daarna dat bestand.",
+      "spreadsheet": "Dit is een spreadsheet. Exporteer deze als CSV vanuit het programma waarin die is gemaakt en kies daarna dat bestand.",
+      "other": "Dit is geen CSV-bestand. Kies een tabel die als CSV is opgeslagen."
+    },
     "location": "Importlocatie",
     "searchPages": "Pagina's zoeken…",
     "searchPagesOrDatabases": "Pagina's of databases zoeken…",
@@ -537,7 +579,16 @@
     "tooMany_other": "Je kunt maximaal {{count}} bestanden tegelijk kiezen.",
     "tooLarge": "Elk bestand mag maximaal {{size}} MiB groot zijn.",
     "remove": "{{name}} verwijderen",
-    "continue": "Doorgaan"
+    "continue": "Doorgaan",
+    "linkedNotes": {
+      "markdown": "Deze notities verwijzen naar elkaar. Verplaats ze met Markdown-tools, in de plug-in Importtoolbox, om hun links en afbeeldingen te behouden. Als je hier doorgaat, blijven [[links]] als tekst staan.",
+      "logseq": "Deze notities verwijzen naar elkaar. Verplaats ze met de Logseq-tool, in de plug-in Importtoolbox, om hun links en afbeeldingen te behouden. Als je hier doorgaat, blijven [[links]] als tekst staan."
+    },
+    "linkedNotesMove": {
+      "markdown": "Met Markdown-tools verplaatsen",
+      "logseq": "Met de Logseq-tool verplaatsen"
+    },
+    "linkedNotesInstall": "Importtoolbox installeren"
   },
   "history": {
     "planChanged": "Het plan is gewijzigd. Als je opnieuw importeert, wordt alles verplaatst zoals het nieuwe plan aangeeft.",
@@ -711,7 +762,7 @@
     "phaseStill": "al {{time}} ongewijzigd — het gaat vanzelf verder",
     "phaseReadMadeLater": "{{read}}. Leafen maakt alles aan zodra het lezen klaar is.",
     "phaseReadChangesLater": "{{read}}. Alles van de laatste voltooide verhuizing ({{time}}) staat hier al; na het lezen verandert alleen wat in Notion is gewijzigd.",
-    "tally": "{{made}} nieuw gemaakt · {{changed}} gewijzigd · {{kept}} ongewijzigd gelaten",
+    "tally": "Elk blok meegeteld: {{made}} nieuw gemaakt · {{changed}} gewijzigd · {{kept}} ongewijzigd gelaten",
     "openReport": "Importrapport openen",
     "closeAnytime": "Je kunt dit venster sluiten. Het importeren gaat door, en je inbox laat weten wanneer het eindigt of stopt.",
     "stopped": "De import is gestopt.",
@@ -742,6 +793,12 @@
     "draftFailed": "Kan de import niet voorbereiden. Probeer het opnieuw.",
     "done": "Import voltooid",
     "moved": "Verplaatst: {{pages}} pagina's · {{databases}} databases · {{rows}} rijen",
+    "overwritten_one": "{{shown}} plek die hier ook was gewijzigd, is vervangen door de wijziging van de bron",
+    "overwritten_other": "{{shown}} plekken die hier ook waren gewijzigd, zijn vervangen door de wijzigingen van de bron",
+    "overwrittenWas": "Eerder:",
+    "overwrittenWasEmpty": "leeg",
+    "overwrittenMore_one": "Nog {{shown}} staat in het importrapport.",
+    "overwrittenMore_other": "Nog {{shown}} staan in het importrapport.",
     "movedPlanned": "Het plan had pagina's {{pages}} · databases {{databases}} · rijen {{rows}}.",
     "movedFewer": "Wat onder het plan blijft, heeft Notion deze uitvoering niet gegeven: wat sinds de scan in Notion is verwijderd of verplaatst, of een bron die niet met deze koppeling is gedeeld.",
     "movedMore": "Wat meer is dan het plan, vond de import boven op de scan: de import leest ook de inhoud van rijen en vond daar pagina's en databases die de scan niet vond, of ze zijn sinds de scan in Notion gemaakt of aan deze koppeling toegevoegd.",
@@ -865,14 +922,17 @@
     "stagingName": "Verplaatsen vanuit {{name}}",
     "bundleRefused": "Kan de bundel niet importeren. Maak hem opnieuw in de plug-in.",
     "bundleRefusedWhy": "Kan de bundel niet importeren — {{detail}}. Los het in de plug-in op en maak hem opnieuw.",
+    "refusalDetails": "Details",
     "bundleUnreadable": "Kan het bundelbestand dat de plug-in heeft gemaakt niet lezen. Probeer het opnieuw in de plug-in te maken.",
     "bundleNotFitting": "Leafen kan sommige onderdelen van de bundel die de plug-in heeft gemaakt niet importeren. Maak hem opnieuw in de plug-in en laat het de maker van de plug-in weten als dat niet helpt.",
     "bundleStopped": "Leafen is gestopt tijdens het importeren van de bundel. Probeer het opnieuw.",
     "allRoots": "Alles selecteren",
     "moreRoots": "Deze staan ook bovenaan in het bestand, maar zijn de vorige keer niet geïmporteerd. Kies welke je nu wilt importeren.",
     "again": "Opnieuw importeren vanuit de nieuwe bundel",
-    "againLead": "Voert het laatste plan opnieuw uit: wat er nieuw is komt binnen, wat er in {{name}} is gewijzigd wordt bijgewerkt, en wat je in deze workspace hebt gewijzigd blijft staan.",
-    "earlier": "Je hebt eerder van deze tool naar deze workspace verplaatst. Als je dezelfde inhoud opnieuw verplaatst, gaat die import verder; al het andere wordt apart verplaatst.",
+    "renamed_one": "{{count}} notitie lijkt hernoemd of verplaatst en staat hier daarom twee keer: één keer zoals die was en één keer zoals die nu is. Als je iets aan de eerdere hebt toegevoegd, neem dat dan over in de latere en verplaats de eerdere naar de prullenbak.",
+    "renamed_other": "{{count}} notities lijken hernoemd of verplaatst, dus elke notitie staat hier twee keer: één keer zoals die was en één keer zoals die nu is. Als je iets aan een eerdere hebt toegevoegd, neem dat dan over in de latere en verplaats de eerdere naar de prullenbak.",
+    "againLead": "Voert het laatste plan opnieuw uit: wat nieuw is, komt binnen en wat in {{name}} is gewijzigd, wordt bijgewerkt. Wat je alleen in deze workspace hebt gewijzigd, blijft staan; waar {{name}} ook is gewijzigd, komt de versie daarvan ervoor in de plaats, en je krijgt te zien waar dat was.",
+    "earlier": "Je hebt eerder van deze tool naar deze workspace verplaatst. Als je dezelfde inhoud opnieuw verplaatst, gaat die import verder; al het andere wordt apart verplaatst. Als de import verdergaat, wordt wat je hier hebt gewijzigd vervangen waar de versie van de tool ook is gewijzigd.",
     "earlierFailed": "Kan wat eerder uit deze tool is verplaatst niet laden",
     "driveVaults": "Obsidian-kluizen in je drive",
     "driveVaultsFailed": "Kan de kluizen in je drive niet laden",
@@ -886,6 +946,7 @@
       "import": "De bundel controleren en importeren"
     },
     "stagingLead": "Als het klaar is, verschijnt een concept van wat er wordt verplaatst. Deze plek wordt verwijderd zodra de import klaar is.",
+    "stagingLeadAgain": "Zodra de bundel binnen is, gaat de laatste import verder met het bijbehorende plan. De tijdelijke workspace met de bundel wordt verwijderd zodra de import klaar is.",
     "findTitle": "Meer plug-ins zoeken",
     "findMore": "Plug-ins die inhoud uit andere tools verplaatsen",
     "findFirst": "Plug-ins die inhoud uit tools zoals Obsidian verplaatsen",

@@ -27,12 +27,15 @@ import { searchSettings } from "./settingsWindowSearch";
 import { SettingsSearchResults } from "./SettingsSearchResults";
 import { useFoundSettingsRow, type FoundSettingsRow } from "./settingsFoundRow";
 import { useSettingsRowWrap } from "./settingsRowWrap";
+import { useSelectedInSight } from "./useSelectedInSight";
 import { useSettingsPartReveal } from "./useSettingsPartReveal";
+import { backSettingsStep } from "./settingsSteps";
 import {
-  LEAFEN_OWN_SETTINGS_SECTIONS,
+  PHONE_SETTINGS_SECTIONS,
   settingsGroups,
   visibleSettingsSection,
   type SettingsAccess,
+  type SettingsPlace,
   type SettingsSection,
   type SettingsWindowState,
 } from "./settingsWindowModel";
@@ -47,7 +50,7 @@ import styles from "./SettingsWindow.module.css";
 import { SettingsPageTitle } from "./SettingsSectionTitle";
 import { serverDisplayName } from "@/lib/serverName";
 import { useSidebarLayout } from "@/components/shell/AppShell";
-import { PHONE_SETTINGS_SECTIONS, SettingsPhoneDangerZone, SettingsPhoneHead, phoneMoreGroups, SettingsPhoneMore, SettingsPhoneSection, useSettingsPhoneScreenFocus } from "./SettingsPhoneScreen";
+import { SettingsPhoneDangerZone, SettingsPhoneHead, phoneMoreGroups, SettingsPhoneMore, SettingsPhoneSection, useSettingsPhoneScreenFocus } from "./SettingsPhoneScreen";
 import { AccountSecurityShareProvider } from "@/components/account/AccountSecurityShare";
 import touchHead from "./SettingsTouchHead.module.css";
 import touchWindow from "./SettingsTouchWindow.module.css";
@@ -58,7 +61,12 @@ type SettingsWindowProps = {
   state: SettingsWindowState;
   /** Shows a section; the server management page's are its own, opening there with the rows found (`lit`) lit. */
   onSelect: (section: SettingsSection, lit?: string[]) => void;
+  /** Shows the account's email page, or its section again. */
+  onEmail: (shown: boolean) => void;
+  /** Closes it as something else opens, which a phone's way back leads back from. */
   onClose: () => void;
+  /** Closes it on the page under it. */
+  onLeave: () => void;
   session: Session;
   onSession: (session: Session | null) => void;
   localLockSettings: BrowserLocalLockSettings;
@@ -69,6 +77,8 @@ type SettingsWindowProps = {
   onImported: () => void;
   onWorkspaceChange: (workspace: Workspace) => void;
   onWorkspaceDeleted: (workspaceId: string) => void | Promise<void>;
+  /** The person left the workspace shown: the window closes on the home of another. */
+  onWorkspaceLeft: () => Promise<void>;
   onWorkspaceRefresh: () => Promise<void>;
   /** The server's settings, for its administrators only; whether the server has said if the account is one (false while it is read). */
   administratorSettings: AdministratorSettings | null; administratorKnown?: boolean;
@@ -86,12 +96,13 @@ export function SettingsWindow(windowProps: SettingsWindowProps) {
   const props: SettingsWindowProps = {
     ...windowProps,
     onClose: () => void mayLeaveSettings().then((leave) => { if (leave) windowProps.onClose(); }),
+    onLeave: () => void mayLeaveSettings().then((leave) => { if (leave) windowProps.onLeave(); }),
     onSelect: (section, lit) => {
       if (section === current) windowProps.onSelect(section, lit);
       else void mayLeaveSettings(section).then((leave) => { if (leave) windowProps.onSelect(section, lit); });
     },
   };
-  const { onClose } = props;
+  const { onLeave } = props;
   const labels = useSettingsLabels();
   const dialogRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -102,7 +113,7 @@ export function SettingsWindow(windowProps: SettingsWindowProps) {
   // it first (the invite field) — and returns to its opener. On a phone,
   // which has no search there, the window itself takes it (overlayLayer.ts).
   const { phone, touch } = useSidebarLayout(true);
-  const { zIndex } = useOverlayLayer(true, { kind: "dialog", searchKeys: "p-over", ref: dialogRef, modalOwned: () => [dialogRef.current?.parentElement], onEscape: onClose,
+  const { zIndex } = useOverlayLayer(true, { kind: "dialog", searchKeys: "p-over", ref: dialogRef, modalOwned: () => [dialogRef.current?.parentElement], onEscape: onLeave,
     initialFocus: phone ? dialogRef : searchRef, returnFocusRef: windowProps.opener });
 
   const workspace = props.workspace ?? null;
@@ -115,7 +126,7 @@ export function SettingsWindow(windowProps: SettingsWindowProps) {
   });
   return (
     <div className={styles.overlay} style={{ zIndex }} data-settings-window>
-      <Backdrop className={styles.backdrop} onClick={onClose} />
+      <Backdrop className={styles.backdrop} onClick={onLeave} />
       <section
         ref={dialogRef}
         className={`${styles.dialog} ${touch && !phone ? touchWindow.window : ""}`}
@@ -128,7 +139,7 @@ export function SettingsWindow(windowProps: SettingsWindowProps) {
           <SettingsLayout {...props} workspace={workspace} workspaceAccess={workspace ? workspaceAccess : null} searchRef={searchRef} phone={phone}
             touchList={touch && !phone} />
         </InSettingsContext.Provider>
-        {phone ? null : <button type="button" className={styles.close} aria-label={labels.close} onClick={onClose}>
+        {phone ? null : <button type="button" className={styles.close} aria-label={labels.close} onClick={onLeave}>
           <X size="regular" aria-hidden="true" />
         </button>}
       </section>
@@ -150,13 +161,12 @@ function SettingsLayout({
   ...props
 }: SettingsWindowProps & { workspace: Workspace | null; workspaceAccess: WorkspaceSettingsAccess | null; searchRef: RefObject<HTMLInputElement | null>; phone: boolean; touchList: boolean }) {
   const { t } = useTranslation("workspaceSettingsDialog");
-  const labels = useSettingsLabels(touchList);
+  const labels = useSettingsLabels();
   const titleId = useId();
   const navRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const [foundRow, setFoundRow] = useState<FoundSettingsRow | null>(null);
-  const [emailManagementOpen, setEmailManagementOpen] = useState(false);
   const { onSession } = props;
   // The server says whether it has the app platform; a certified build has
   // none, and the App Store edition says why there.
@@ -195,13 +205,11 @@ function SettingsLayout({
       (workspaceAccess.canViewEnterprise === null && workspaceAccess.enterprise.loading)
       || (workspaceAccess.canReadOrganization === null && workspaceAccess.organizationSettings.loading))));
   const section = visibleSettingsSection(props.state.section, access);
-  useEffect(() => { setEmailManagementOpen(false); }, [section, props.session.user.id]);
+  const emailManagementOpen = section === "account" && props.state.email === true;
   // A phone lays the person's own sections on one long screen (SettingsPhoneScreen.tsx),
   // opening at the one asked for; another section is a screen of its own,
-  // whose "‹" goes back to the long screen's rows it was opened from.
+  // whose "‹" goes back to the screen it was opened from, where that was left (settingsSteps.ts).
   const phoneRoot = phone && (PHONE_SETTINGS_SECTIONS as readonly SettingsSection[]).includes(section);
-  const [phoneOpenedFrom, setPhoneOpenedFrom] = useState<SettingsSection | null>(null);
-  const [phoneReveal, setPhoneReveal] = useState<{ section: SettingsSection; part: string; at: number } | null>(null);
   // The press that opens the window draws its frame — the list, the search,
   // the head and the section's title — on its own frame, and the section's
   // content in a draw after it (React's deferred value, which yields to the
@@ -225,27 +233,25 @@ function SettingsLayout({
   // there and then, even at the top already. A part or found
   // row brought into sight in that frame puts it back first, measured from
   // the top.
-  const scrollStart = useRef<((now?: boolean) => void) | null>(null);
-  useLayoutEffect(() => {
-    const stop = scrollStartBeforePaint([panelRef.current]);
-    scrollStart.current = stop;
-    return () => stop();
-  }, [section, emailManagementOpen]);
-  const scrollStartNow = useCallback(() => scrollStart.current?.(true), []);
+  useLayoutEffect(() => scrollStartBeforePaint([panelRef.current]), [section, emailManagementOpen]);
   // A link to a part of the section (an organization's SSO, say) opens at that part (useSettingsPartReveal).
-  const revealed = phoneRoot && !emailManagementOpen
-    ? phoneReveal?.section === section ? phoneReveal : { part: `section-${section}`, at: 0 } : undefined;
+  const revealed: Partial<SettingsPlace> | undefined = props.state.step?.place
+    ?? (phoneRoot && !emailManagementOpen ? { part: `section-${section}` } : undefined);
   const part = props.state.section === section ? props.state.part ?? revealed?.part : undefined;
   // Asked for once more, the same place as before, it is shown anew: each ask is a state of its own.
-  const revealedAt = revealed?.at;
-  const shownBy = useMemo(() => ({ section, revealedAt, asked: props.state }), [section, revealedAt, props.state]);
-  useSettingsPartReveal(panelRef, part, shownBy, scrollStartNow);
+  const shownBy = useMemo(() => ({ section, asked: props.state }), [section, props.state]);
+  useSettingsPartReveal(panelRef, part, shownBy, props.state.part ? undefined : revealed?.at);
   // A screen that asks for a row lit opens at it lit, as a found row is.
   const lit = props.state.lit;
   useEffect(() => {
     if (lit?.length) setFoundRow({ section: props.state.section, titles: lit, picked: Date.now() });
   }, [lit, props.state.section]);
-  useFoundSettingsRow(panelRef, foundRow, section, scrollStartNow);
+  useFoundSettingsRow(panelRef, foundRow, section);
+  // Another section opens with the row it was asked for lit, or with none.
+  const openSection = (item: SettingsSection, rows?: string[]) => {
+    setFoundRow(rows ? { section: item, titles: rows, picked: Date.now() } : null);
+    props.onSelect(item, rows);
+  };
   const readAgain = useSettingsReadAgain(panelRef, workspaceAccess, props.onWorkspaceRefresh, section);
   // A found row reads as its page does, with the values the page puts in
   // (2026-11-06: "서버 이름" showed "비우면 {{alias}}입니다").
@@ -253,23 +259,7 @@ function SettingsLayout({
     alias: serverDisplayName({ name: "", alias: props.administratorSettings?.serverAlias ?? "" }),
     workspace: workspace?.name ?? "",
   };
-  // The section shown stays in sight in the list, which scrolls sideways on a
-  // phone, also once the sections the person's access adds have come in.
-  const sectionList = settingsGroups(access).flatMap((group) => group.sections).join();
-  useEffect(() => {
-    const nav = navRef.current;
-    if (!nav) return;
-    const revealSelection = () => nav.querySelector("[aria-current='page']")?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    // The observer's first notice, once the frame drawing the section has
-    // laid it out and before it paints, brings the item in sight: brought
-    // there as the draw ended, it made the browser work out the new section's
-    // styles and layout there and then. Crossing the phone
-    // boundary changes the scroll axis without selecting another section:
-    // later notices keep the current item reachable in that new layout too.
-    const observer = new ResizeObserver(revealSelection);
-    observer.observe(nav);
-    return () => observer.disconnect();
-  }, [section, sectionList]);
+  useSelectedInSight(navRef, section, settingsGroups(access).flatMap((group) => group.sections).join());
   useSettingsRowWrap(panelRef, section);
   const displayName = props.session.user.name || props.session.user.email.split("@")[0] || "?";
   // The account's section is named as the list names it, by the person.
@@ -303,7 +293,7 @@ function SettingsLayout({
       onAccountDeleted={accountDeleted}
       localLockSettings={props.localLockSettings}
       emailManagementOpen={emailOpen}
-      onEmailManagementChange={setEmailManagementOpen}
+      onEmailManagementChange={props.onEmail}
     />
   );
   let content: ReactNode = null;
@@ -315,8 +305,9 @@ function SettingsLayout({
     content = <WorkspaceAIConnections session={props.session} workspace={null} onNavigate={(path) => { props.onClose(); pushRouteClosingWindow(path); }} />;
   } else if (section === "import" && workspace) {
     content = <ImportSettingsSection session={props.session} workspaceId={workspace.id} workspaceName={workspace.name} destination={props.state.importPlace}
-      asked={props.state} initialSource={props.state.importSource} arrival={props.state.importArrival}
-      onNewWorkspaceFromLeafen={(file) => { props.onClose(); requestWorkspaceCreateFrom("leafen", file); }}
+      asked={props.state} initialSource={props.state.importSource} arrival={props.state.importArrival} tool={props.state.importTool}
+      byLink={props.state.importedByLink}
+      onNewWorkspaceFromLeafen={(file) => { props.onLeave(); requestWorkspaceCreateFrom("leafen", file); }}
       onNavigate={(path) => { props.onClose(); pushRouteClosingWindow(path); }} />;
   } else if (workspace && workspaceAccess) {
     content = (
@@ -330,8 +321,9 @@ function SettingsLayout({
         workspaces={props.workspaces}
         onWorkspaceChange={props.onWorkspaceChange}
         onWorkspaceDeleted={props.onWorkspaceDeleted}
+        onWorkspaceLeft={props.onWorkspaceLeft}
         onWorkspaceRefresh={props.onWorkspaceRefresh}
-        onSelectSection={props.onSelect}
+        onSelectSection={openSection}
         serverAdministrator={props.administratorSettings !== null}
         part={part}
         appRow={props.state.section === section ? props.state.appRow : undefined}
@@ -348,7 +340,11 @@ function SettingsLayout({
     {labels.subtitle(section, access)}<SettingsOrganizationName section={section} access={access} /><SettingsSubtitleGuide section={section} />
     {/* "개발자 도구 열기 ↗" at the subtitle's end. */}
     {section === "developer" ? <a href={developerToolsHref("start")} className={styles.subtitleLink} data-developer-tools-open
-      onClick={(event) => { event.preventDefault(); props.onClose(); pushRouteClosingWindow(developerToolsHref("start")); }}>
+      onClick={(event) => {
+        // Opened in a tab of its own, the settings stay as they are.
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault(); props.onClose(); pushRouteClosingWindow(developerToolsHref("start"));
+      }}>
       {t("developerTools.open")}<ArrowUpRightIcon size="small" aria-hidden="true" /></a> : null}
   </p> : null;
 
@@ -358,15 +354,17 @@ function SettingsLayout({
     // The account's email page is a screen of its own here too, its "‹" back to the account's place.
     const emailShown = phoneRoot && emailManagementOpen;
     const listShown = phoneRoot && !emailShown;
-    const back = emailShown ? () => { setEmailManagementOpen(false); setPhoneReveal({ section, part: "section-account", at: Date.now() }); }
-      : phoneRoot || !phoneOpenedFrom ? props.onClose
-      : () => { setPhoneReveal({ section: phoneOpenedFrom, part: "phone-more", at: Date.now() }); props.onSelect(phoneOpenedFrom); };
-    // 사람 opened on its own (the drawer's "멤버") is the phone's "멤버": that title, "완료" in place of "‹".
-    const membersScreen = section === "people" && !phoneOpenedFrom;
+    const back = () => {
+      if (backSettingsStep()) return;
+      if (emailShown) props.onEmail(false);
+      else props.onLeave();
+    };
+    // 사람 opened on its own (the drawer's row) has "완료" in place of "‹": no screen is behind it.
+    const peopleAlone = section === "people" && (props.state.step?.depth ?? 1) === 1;
     return (
       <>
-        <SettingsPhoneHead titleId={titleId} onBack={membersScreen ? undefined : back} onDone={membersScreen ? props.onClose : undefined}
-          title={emailShown ? t("emailManagementTitle") : listShown ? labels.title : membersScreen ? t("peopleTabMembers") : labels.section(section)} />
+        <SettingsPhoneHead titleId={titleId} onBack={peopleAlone ? undefined : back} onDone={peopleAlone ? props.onLeave : undefined}
+          title={emailShown ? t("emailManagementTitle") : listShown ? labels.title : labels.section(section)} />
         <div ref={panelRef} className={styles.panel} role="region" aria-labelledby={titleId} data-settings-phone={listShown ? "list" : "screen"}>
           <div className={styles.content} data-settings-content={emailShown ? "account" : section}>
             {listShown ? <>
@@ -378,11 +376,10 @@ function SettingsLayout({
                   </SettingsPhoneSection>
                 ))}
               </AccountSecurityShareProvider>
-              {phoneRestShown ? <SettingsPhoneDangerZone session={props.session} onDeleted={accountDeleted} workspace={workspace} owned={props}
-                onNavigate={(path) => { props.onClose(); pushRouteClosingWindow(path); }} /> : null}
+              {phoneRestShown ? <SettingsPhoneDangerZone session={props.session} onDeleted={accountDeleted} workspace={workspace} owned={props} /> : null}
               {phoneRestShown ? <SettingsPhoneMore groups={phoneMoreGroups(access)}
                 newVersion={props.administratorSettings?.updates.marked === true}
-                onOpen={(item) => { setPhoneOpenedFrom(section); setFoundRow(null); props.onSelect(item); }} /> : null}
+                onOpen={openSection} /> : null}
             </> : emailShown ? contentDrawn ? <Fragment key={readAgain}>{accountContent("account", true)}</Fragment> : null : <>
               {/* The head names the screen; a section's link at its title's end and the line under it stay (사람's not). */}
               <div className={styles.titleAction} data-settings-title-action />
@@ -421,11 +418,7 @@ function SettingsLayout({
             results={searchResults}
             noResults={labels.noResults(query)}
             accountIcon={<PersonAvatar className={styles.navAvatar} avatar={avatar} name={displayName} size={20} />}
-            onOpen={(section, rows) => {
-              setQuery("");
-              setFoundRow(rows === undefined ? null : { section, titles: rows, picked: Date.now() });
-              props.onSelect(section, rows);
-            }}
+            onOpen={(section, rows) => { setQuery(""); openSection(section, rows); }}
           />
         ) : <div className={styles.navGroups} data-pending={listPending ? "true" : undefined} inert={listPending}>{settingsGroups(access).map((group) => (
           <div key={group.id} className={styles.navGroup} data-settings-group={group.id}>
@@ -438,13 +431,13 @@ function SettingsLayout({
                 data-settings-section={item}
                 data-active={item === section ? "true" : undefined}
                 aria-current={item === section ? "page" : undefined}
-                onClick={() => { setFoundRow(null); props.onSelect(item); }}
-                data-leafen-own={LEAFEN_OWN_SETTINGS_SECTIONS.has(item) ? "" : undefined}
+                onClick={() => openSection(item)}
               >
                 {item === "account" ? (
                   <PersonAvatar className={styles.navAvatar} avatar={avatar} name={displayName} size={touchList ? 22 : 20} />
                 ) : <SettingsSectionIcon section={item} size={touchList ? "wide" : "regular"} />}
-                <span className={styles.navLabel} data-settings-nav-label>{item === "account" ? displayName : labels.section(item)}</span>
+                <span className={item === "account" ? `${styles.navLabel} ${styles.navPerson}` : styles.navLabel} data-settings-nav-label>
+                  {item === "account" ? displayName : labels.section(item)}</span>
                 {/* The server management page opens on its own: its line says so, and marks a newer version (updatesSeen.ts). */}
                 {item === SERVER_ADMIN_LINE && props.administratorSettings?.updates.marked ? (
                   <span className={styles.updateMarker} data-update-available aria-label={labels.newVersion} />
@@ -460,7 +453,7 @@ function SettingsLayout({
           + `${touchList ? touchHead.head : ""}`}
           data-settings-content={section} data-settings-touch={touchList || undefined}>
           {section === "account" && emailManagementOpen ? <div id={titleId} className={styles.breadcrumb}>
-            <button type="button" onClick={() => setEmailManagementOpen(false)}>{labels.section("account")}</button>
+            <button type="button" onClick={() => props.onEmail(false)}>{labels.section("account")}</button>
             <span aria-hidden="true">/</span><span>{t("emailManagementTitle")}</span>
           </div> : <>
             <h2 id={titleId} className={styles.title}>{labels.section(section)}</h2>

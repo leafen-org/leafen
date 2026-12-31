@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { formSubmitterAccesses, type FormSubmitterAccess } from "@/formWire.generated";
 import { SwitchMark } from "@/components/Switch";
-import { AnonymousPersonIcon, CheckIcon, ChevronRight, CodeIcon, LinkIcon, LockedDocumentIcon, PersonCircleIcon } from "@/icons/leafen";
+import { AnonymousPersonIcon, CheckIcon, ChevronDown, ChevronRight, CodeIcon, LinkIcon, LockedDocumentIcon, PersonCircleIcon } from "@/icons/leafen";
 import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
 import { placeAround, popoverPlacementStyle, popoverRectOf, type PopoverRect, usePopoverPlacement } from "@/lib/popoverPlacement";
 import type { FormAudience } from "@/lib/types";
@@ -13,11 +13,12 @@ import { LocalAddressHint } from "@/components/product/LocalAddressHint";
 import { EmbedCodeScreen } from "@/components/page/TopBarSitePublished";
 import { formEmbedCode } from "@/lib/socialShare";
 import { phoneScreen } from "@/lib/screenKind";
-import { useFormPublishing } from "./useFormPublishing";
+import { useFormPublishingOff } from "./useFormPublishingOff";
 import { FormSharePhoneSheet } from "./FormSharePhoneSheet";
 import styles from "./FormView.module.css";
 import own from "./FormShareMenu.module.css";
 import { ownWords } from "@/lib/textDirection";
+import { TurnedOffNote } from "@/components/page/TurnedOffNote";
 
 // What a signed-in respondent may do on the page their response creates, as
 // the share menu names each level.
@@ -72,7 +73,7 @@ function useFormShareChoices({ pageId, workspaceName, webDisabled }: Pick<FormSh
   const { t } = useTranslation("formView");
   // The account signed in here, whose being the server's administrator offers outside access.
   const [session] = useState(loadSession);
-  const publishing = useFormPublishing(session, pageId);
+  const publishingOff = useFormPublishingOff(session, pageId), publishing = !publishingOff;
   const audienceLabel = (value: FormAudience) => value === "workspace"
     ? workspaceName ? t("audienceWorkspaceNamed", { workspace: workspaceName }) : t("audienceWorkspace")
     : t(value === "web" ? "audienceWeb" : "audienceNone");
@@ -92,7 +93,7 @@ function useFormShareChoices({ pageId, workspaceName, webDisabled }: Pick<FormSh
     const tag = audiences.find((choice) => choice.value === value)?.tag;
     return tag ? <span className={own.shareTag} data-tone={tag.tone} data-form-share-tag>{tag.text}</span> : null;
   };
-  return { session, publishing, audienceShown, audienceTag, audiences, accesses };
+  return { session, publishing, publishingOff, audienceShown, audienceTag, audiences, accesses };
 }
 
 /**
@@ -107,7 +108,7 @@ function FormSharePopover({
   onAudience, onAnonymous, onSubmitterAccess, onCopy, onClose, choices,
 }: FormShareMenuProps & { choices: FormShareChoices }) {
   const { t } = useTranslation("formView");
-  const { session, publishing, audienceShown, audienceTag, audiences, accesses } = choices;
+  const { session, publishing, publishingOff, audienceShown, audienceTag, audiences, accesses } = choices;
   const menu = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<{ list: "audience" | "access"; anchor: PopoverRect } | null>(null);
   const [embedding, setEmbedding] = useState(false);
@@ -119,7 +120,8 @@ function FormSharePopover({
     <button type="button" className={own.shareRow} aria-haspopup="menu" aria-expanded={open?.list === list} disabled={disabled}
       aria-disabled={held || undefined} data-form-share-row={list}
       onClick={(event) => { if (!held) setOpen(open?.list === list ? null : { list, anchor: popoverRectOf(event.currentTarget)! }); }}>
-      {icon}<span>{label}</span><span className={own.shareRowValue}>{value}</span>{tag}<ChevronRight size="small" aria-hidden="true" />
+      {icon}<span>{label}</span><span className={own.shareRowValue}>{value}</span>{tag}
+      {open?.list === list ? <ChevronDown size="small" aria-hidden="true" /> : <ChevronRight size="small" aria-hidden="true" />}
     </button>
   );
   // A form closed or kept to its workspace again goes back from the code to the window.
@@ -156,14 +158,15 @@ function FormSharePopover({
         t(submitterAccessLabels[anonymous ? formSubmitterAccesses.none : submitterAccess].replace("formView:", "")), false, anonymous)}
       </>}
       <div className={own.shareLink}>
-        <input readOnly value={link} aria-label={t("formLink")} onFocus={(event) => event.currentTarget.select()} data-form-link />
+        <span className={own.shareAddress}><input readOnly value={link} aria-label={t("formLink")} onFocus={(event) => event.currentTarget.select()} data-form-link /></span>
         <button type="button" disabled={!canCopy || saving || audience === "none"} onClick={onCopy} data-form-copy-link>
           <LinkIcon size="regular" aria-hidden="true" />{t("copyLink")}
         </button>
       </div>
       {webDisabled && audience === "web" ? <p className={styles.error} role="alert">{t("referenceAudienceRequired")}</p> : null}
       {/* Its organization or teamspace keeps publishing off: said as the page's share window says it. */}
-      {publishing ? null : <p className={own.publishingOff} data-form-publishing-off>{t("topBar:publishingTurnedOff")}</p>}
+      {publishingOff ? <TurnedOffNote what="publishing" off={publishingOff} shut={audience === "web" ? t("topBar:webShutForm") : ""} onOpen={onClose}
+        className={own.publishingOff} data-form-publishing-off="" /> : null}
       {/* Open to anyone with its link on a server no one outside opens: said here, where it is chosen (LocalAddressHint `purpose`). */}
       {audience === "web" ? <LocalAddressHint session={session} address={link || undefined} purpose="form" /> : null}
       {error ? <p className={styles.error} role="alert">{error}</p> : null}

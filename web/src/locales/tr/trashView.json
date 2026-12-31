@@ -18,11 +18,12 @@
     "legalHoldError": "Etkin bir yasal saklama bu sayfayı koruduğu için silinemiyor. Saklama kaldırıldığında sayfa silinebilir.",
     "legalHoldErrorDatabase": "Etkin bir yasal saklama bu veritabanını koruduğu için silinemiyor. Saklama kaldırıldığında silinebilir.",
     "deletePage": "Bu sayfa kalıcı olarak silinsin mi?",
+    "deletePageDetail": "30 gün saklanır, ardından geri getirilemeyecek şekilde yok olur. O zamana kadar dosyaları depolamada yer kaplamaya devam eder. Sayfayı Ayarlar → Güvenlik → Veri saklama bölümünde geri yükleyebilir veya hemen silebilirsiniz.",
     "restoreToPrivate": "Bu sayfa geri yüklensin mi?",
     "restoreToPrivateDetail": "Üst sayfası silindiği için bu sayfa özel sayfalarınıza taşınır ve eski izinleri kaldırılır."
   },
   "toast": {
-    "deletedForever": "Kalıcı olarak silindi",
+    "deletedForever": "Kalıcı olarak silindi. 30 gün saklanır, ardından geri getirilemeyecek şekilde yok olur.",
     "couldntDelete": "Sayfa silinemedi",
     "couldntRestore": "Sayfa geri yüklenemedi",
     "deletingAlready": "Bu sayfa zaten kalıcı olarak siliniyor. İşlem bittiğinde çöp kutusundan kalkar.",
@@ -71,5 +72,6 @@
     "removeChoice": "{{name}} öğesini kaldır"
   },
   "deleteForeverNotAllowed": "Bu sayfayı kalıcı olarak silmek için sahip olmadığınız bir izin gerekiyor.",
-  "restoreNotAllowed": "Bu sayfayı geri yüklemek için düzenleme erişimi gerekir. Düzenleyebilen birinden sayfayı geri yüklemesini isteyin."
+  "restoreNotAllowed": "Bu sayfayı geri yüklemek için düzenleme erişimi gerekir. Düzenleyebilen birinden sayfayı geri yüklemesini isteyin.",
+  "restorePlaceNotAllowed": "Bu sayfayı geri yüklemek için ekip alanında düzenleme erişimi gerekir. Ekip alanını düzenleyebilen birinden sayfayı geri yüklemesini isteyin."
 }

@@ -13,7 +13,11 @@ import "regexp"
 // of another origin to it in its sandbox. Every page of the platform's apps
 // has it, and every page of a page plugin that didn't declare WebRTC.
 var NoWebRTC = []byte(`// Leafen: this app's pages have no WebRTC (a page plugin that needs it declares realtime.webrtc).
-(() => {
+(` + noPeers + `)();
+`)
+
+// noPeers is what it does, for a page they are taken from while it is open as well (Narrow).
+const noPeers = `() => {
   const names = ["RTCPeerConnection", "webkitRTCPeerConnection", "RTCDataChannel", "RTCRtpSender", "RTCRtpReceiver",
     "RTCRtpTransceiver", "RTCIceCandidate", "RTCSessionDescription", "RTCDtlsTransport", "RTCIceTransport", "RTCSctpTransport"];
   for (const name of names) {
@@ -34,8 +38,7 @@ var NoWebRTC = []byte(`// Leafen: this app's pages have no WebRTC (a page plugin
     if (record.type === "attributes") watch(record.target);
     else record.addedNodes.forEach(watch);
   })).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["src", "srcdoc", "data"] });
-})();
-`)
+}`
 
 var (
 	headTag = regexp.MustCompile(`(?i)<head(\s[^>]*)?>`)
@@ -45,11 +48,20 @@ var (
 // WithFirstScript puts the script at address first in an app's page, after
 // those given to be written in the page itself.
 func WithFirstScript(page []byte, address string, written ...[]byte) []byte {
-	tag := []byte{}
-	for _, script := range written {
-		tag = append(append(append(tag, "<script>"...), script...), "</script>"...)
+	return putFirst(page, append(asWritten(written), `<script src="`+address+`"></script>`...))
+}
+
+// WithWritten puts the scripts given first in a page, written in it.
+func WithWritten(page []byte, scripts ...[]byte) []byte {
+	return putFirst(page, asWritten(scripts))
+}
+
+func asWritten(scripts [][]byte) []byte {
+	tags := []byte{}
+	for _, script := range scripts {
+		tags = append(append(append(tags, "<script>"...), script...), "</script>"...)
 	}
-	return putFirst(page, append(tag, `<script src="`+address+`"></script>`...))
+	return tags
 }
 
 // putFirst puts tags first in a page's head.

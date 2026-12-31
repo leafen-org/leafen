@@ -1,15 +1,17 @@
-import { useContext, useId, useSyncExternalStore } from "react";
+import { useContext, useEffect, useId, useSyncExternalStore } from "react";
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import type { GraphBlock } from "@/contentGraph";
 import { bulletGlyph, markAttributes, quoteSize } from "@/lib/blockMarkerFormats";
 import { ToggleCaretIcon } from "@/icons/leafen";
 import { blockTextDirection, TEXT_DIRECTION_BLOCK_TYPES, wordsDirection, wordsNameDirection } from "@/lib/textDirection";
 import { numberedListMarkerColumn, type NumberedListMarker } from "@/lib/numberedList";
-import { heldByPageLock } from "./heldControlPress";
+import { pressChoosesTodo } from "./heldControlPress";
 import { CodeBlock } from "./CodeBlock";
 import { CalloutIcon } from "./CalloutIcon";
-import { blockItemText, blockTypePlaceholder, blockTypeReadPlaceholder } from "./blockItemLabels";
+import { blockItemText, blockTypePlaceholder, blockTypeReadPlaceholder, namedWhileEmpty } from "./blockItemLabels";
+import { endComposition } from "./closedToggleLines";
 import { useCaretInsideNode } from "./nativeTiptapCaretInside";
+import type { NativeTiptapGraphIndex } from "./nativeTiptapGraphIndex";
 import { useTellLineWay, useWordlessLineDirection } from "./nativeTiptapLineWay";
 import { NativeTiptapReactContext, useNativeTiptapNode } from "./nativeTiptapReactContext";
 import { lineEndingSuggestion, suggestedBreakOf } from "./suggestingInputModel";
@@ -17,15 +19,25 @@ import { useSuggestingActive } from "./suggestingMode";
 import { TodoTaskLine } from "./TodoTaskChips";
 import styles from "./editorStyles.generated.module.css";
 
+/** Whether the caret, the text holding the focus, stands in what the block with this line holds. */
+function caretInChildren({ editor, getPos, node }: NodeViewProps) {
+  const line = getPos();
+  if (line === undefined || !editor.view.hasFocus()) return false;
+  const { from } = editor.state.selection;
+  return from >= line + node.nodeSize && from < editor.state.doc.resolve(line).after();
+}
+
 /** Block chrome surrounds contentDOM; it never reads or replaces typed HTML. */
-// Blocks that name themselves while empty wherever the caret is (a toggle
-// heading by its heading's name); an empty text
-// line shows its hint only under the caret, so a line nested in one of these
-// doesn't take its parent's. An empty code block shows none.
-// An empty to-do shows its hint only on the caret's line, as a paragraph,
-// while a list item, a heading, a quote or a toggle shows its own always.
-const PLACEHOLDER_ALWAYS = new Set(["heading_1", "heading_2", "heading_3", "heading_4", "toggle_heading_1", "toggle_heading_2",
-  "toggle_heading_3", "toggle_heading_4", "bulleted_list_item", "numbered_list_item", "quote", "callout", "toggle"]);
+/**
+ * Whether a line is all an empty callout holds: one made on the screen has no
+ * words of its own, only its icon, and its first line in it.
+ */
+function emptyCalloutLine({ editor, getPos }: NodeViewProps, block: GraphBlock, { byId, children }: NativeTiptapGraphIndex) {
+  const at = block.type === "paragraph" && byId.get(block.parentId ?? "")?.type === "callout" ? getPos() : undefined;
+  if (at === undefined || children.get(block.parentId!)?.length !== 1 || children.get(block.id)?.length) return false;
+  const $at = editor.state.doc.resolve(at);
+  return $at.depth > 2 && $at.node($at.depth - 2).firstChild?.type.name === "nativeWidget";
+}
 
 export function NativeTiptapTextView(props: NodeViewProps) {
   const { adapter, graphIndex, block, controller, occurrenceId } = useNativeTiptapNode(props);
@@ -47,6 +59,9 @@ export function NativeTiptapTextView(props: NodeViewProps) {
   // line), and for its children's side (NativeTiptapChildrenView).
   const reads = wordless ?? (direction === "auto" ? wordsDirection(words) : direction);
   useTellLineWay(props.editor, occurrenceId, block && TEXT_DIRECTION_BLOCK_TYPES.has(block.type) ? reads : undefined);
+  // A toggle closed by a key or by someone else ends the syllable being composed in its lines as a press on its arrow does.
+  const closed = block?.content.collapsed === true;
+  useEffect(() => { if (closed && caretInChildren(props)) endComposition(props.editor.view); }, [closed]);
   if (!block) return <NodeViewWrapper><NodeViewContent /></NodeViewWrapper>;
   const suggestedBreak = suggestedBreakOf(adapter.graph, block, lineEndingSuggestion(
     props.node.lastChild?.marks.find(mark => mark.type.name === "nativeAnnotation")?.attrs.stringValue));
@@ -58,7 +73,10 @@ export function NativeTiptapTextView(props: NodeViewProps) {
   // reader goes from one to the next, here and on a published page alike.
   const level = block ? /^(?:toggle_)?heading_([1-4])$/u.exec(block.type)?.[1] : undefined;
   const tag = code ? "code" : level ? `h${Number(level) + 1}` as "h2" | "h3" | "h4" | "h5" : "div";
-  const namesItself = PLACEHOLDER_ALWAYS.has(block.type);
+  const reading = adapter.readOnly && !suggesting;
+  // To who only reads it, an empty callout's one line says the callout's name.
+  const named = reading && emptyCalloutLine(props, block, graphIndex) ? "callout" : block.type;
+  const namesItself = namedWhileEmpty(named);
   const editable = <NodeViewContent<"code" | "div" | "h2" | "h3" | "h4" | "h5"> as={tag} className={styles.editable}
     id={block.type === "to_do" ? textId : undefined}
     style={code ? { whiteSpace: "inherit" } : undefined}
@@ -84,7 +102,7 @@ export function NativeTiptapTextView(props: NodeViewProps) {
     // too, where a mention can be made.
     // A page only read, or locked, has no caret and asks for nothing: only
     // the blocks that name themselves do there.
-    data-placeholder={adapter.readOnly && !suggesting ? namesItself ? blockTypeReadPlaceholder(block.type) : undefined : block.id === adapter.pagePlaceholderBlockId && !suggesting
+    data-placeholder={reading ? blockTypeReadPlaceholder(named) : block.id === adapter.pagePlaceholderBlockId && !suggesting
       ? blockItemText("block.pagePlaceholder")
       : block.type === "paragraph" && (suggesting || block.parentId && graphIndex.byId.get(block.parentId)?.type === "template")
         ? blockItemText("block.insertPlaceholder")
@@ -106,7 +124,7 @@ export function NativeTiptapTextView(props: NodeViewProps) {
       {/* Named by its own line's words (aria-labelledby its text, no label or
           tooltip of its own; an empty to-do's box has an empty name). */}
       <input type="checkbox" contentEditable={false} checked={block.content.checked === true} disabled={adapter.readOnly}
-        data-held-by-lock={heldByPageLock(adapter) ? "" : undefined}
+        data-press-to-block={pressChoosesTodo(adapter, suggesting) ? "" : undefined}
         aria-labelledby={textId}
         onChange={event => adapter.updateBlock(block, { checked: event.currentTarget.checked })} />
       <TodoTaskLine adapter={adapter} block={block} run={controller.run}>{editable}</TodoTaskLine></div>
@@ -121,6 +139,8 @@ export function NativeTiptapTextView(props: NodeViewProps) {
         data-leaves-handles=""
         aria-label={blockItemText(block.content.collapsed === true ? "toggle.open" : "toggle.close")}
         aria-expanded={block.content.collapsed !== true}
+        // A press that closes the toggle holding the caret leaves the focus in the text, the caret going to this line (closedToggleLines.ts).
+        onMouseDown={(event) => { if (block.content.collapsed !== true && caretInChildren(props)) { event.preventDefault(); endComposition(props.editor.view); } }}
         onClick={() => adapter.setToggleCollapsed([block], block.content.collapsed !== true)}>
         <ToggleCaretIcon className={styles.toggleCaretIcon} size="tiny" aria-hidden="true" /></button>{editable}</div>
     : editable;

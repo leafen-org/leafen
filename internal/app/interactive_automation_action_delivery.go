@@ -3,6 +3,7 @@ package app
 import (
 	"net/mail"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -69,6 +70,10 @@ func normalizeInteractiveAutomationDeliveryAction(action *interactiveAutomationA
 			return automationRefused("url is a public http or https address the webhook is sent to, not a private or local one")
 		}
 		action.URL = normalized
+		if action.APIVersion != "" && !slices.Contains(interactiveAutomationWebhookAPIVersions, action.APIVersion) {
+			return automationRefused("apiVersion is %s, the version of the public API whose page the webhook sends",
+				strings.Join(interactiveAutomationWebhookAPIVersions, " or "))
+		}
 		seenProperties := map[string]struct{}{}
 		for index := range action.PropertyIDs {
 			action.PropertyIDs[index] = strings.TrimSpace(action.PropertyIDs[index])

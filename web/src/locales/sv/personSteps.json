@@ -11,6 +11,7 @@
   "codeTitle": "Spara den här återställningskoden",
   "codeLoading": "Skapar återställningskoden …",
   "codeKept": "Jag har sparat den här koden någon annanstans än på den här servern",
+  "codeRemade": "Återställningskoden ändrades på annat håll under tiden, så en ny har skapats. Släng den du såg förut och spara den som visas nu.",
   "show": "Visa den",
   "showNote": "Den visas bara för dig och bara den här gången. Agenten ser den aldrig.",
   "ended": "Det här har avslutats. Be din agent förbereda det igen.",

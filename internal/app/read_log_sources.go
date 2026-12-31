@@ -32,7 +32,7 @@ func recordAPIReads(app core.App, identity notionOAuthBearerIdentity, reads []co
 		connection = "notion:" + identity.GrantID
 	}
 	recordContentReads(app, identity.WorkspaceID,
-		contentReader{UserID: identity.PrincipalID, Via: contentReadViaAPI, Client: identity.ClientID, Connection: connection}, reads)
+		contentReader{UserID: identity.PrincipalID, Via: contentReadViaAPI, Client: identity.ClientID, Connection: connection, Agent: pageHistoryConnectionOf(app).agent}, reads)
 }
 
 // contentReadOfPage is a page record read on its own: a database item's
@@ -110,11 +110,14 @@ func recordExportReads(app core.App, userID string, job workspaceExportJob) {
 		app.Logger().Warn("leafen read log: an export's reads not all recorded", "job", job.ID, "error", failed)
 	}
 	recordContentReads(app, job.WorkspaceID, contentReader{UserID: userID, Via: contentReadViaExport, Client: job.Format}, reads)
+	noteOutsideExport(app, contentReaderOf(app, userID), job, reads)
 }
 
 // recordMCPReads records what an agent's connection was given.
 func recordMCPReads(app core.App, authority mcpAuthority, workspaceID string, reads []contentRead) {
-	recordContentReads(app, workspaceID, contentReader{UserID: authority.PrincipalID, Via: contentReadViaMCP, Client: authority.ClientName, Connection: "mcp:" + authority.ConnectionID}, reads)
+	reader := agentContentReader(authority)
+	reader.UserID, reader.Client = authority.PrincipalID, authority.ClientName
+	recordContentReads(app, workspaceID, reader, reads)
 }
 
 // readLogConnectionNames are the names of the connections and tokens of the

@@ -25,7 +25,12 @@ export function readServerAdministrator(session: Session): Promise<boolean> {
 }
 
 export function useServerAdministrator(session: Session | null | undefined, ask = true) {
-  const [administrator, setAdministrator] = useState(false);
+  return useServerAdministratorKnown(session, ask) === true;
+}
+
+/** useServerAdministrator for what waits until it is known: null until then. */
+export function useServerAdministratorKnown(session: Session | null | undefined, ask = true): boolean | null {
+  const [administrator, setAdministrator] = useState<boolean | null>(null);
   useEffect(() => {
     if (!session || !ask) return undefined;
     let live = true;

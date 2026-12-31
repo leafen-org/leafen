@@ -18,9 +18,11 @@ type storedWorkspaceMembership struct {
 func registerWorkspaceMembershipRoutes(event *core.ServeEvent, roomInvalidator workspaceRoomInvalidator) {
 	event.Router.Route(workspaceMemberListMethod, apiRoot+workspaceMemberListPath, readWorkspaceMemberDirectory)
 	event.Router.Route(workspaceMemberMembershipsReadMethod, apiRoot+workspaceMemberMembershipsReadPath, readWorkspaceMemberMemberships)
+	event.Router.Route(workspaceMemberLeftBehindReadMethod, apiRoot+workspaceMemberLeftBehindReadPath, readWorkspaceMemberLeftBehind)
 	event.Router.Route(workspaceGuestListMethod, apiRoot+workspaceGuestListPath, readWorkspaceGuestDirectory)
 	event.Router.Route(workspaceMemberCandidateListMethod, apiRoot+workspaceMemberCandidateListPath, readWorkspaceMemberCandidates)
 	event.Router.Route(workspaceGuestPagesListMethod, apiRoot+workspaceGuestPagesListPath, readWorkspaceGuestPages)
+	event.Router.Route(workspaceGuestLeftOpenMethod, apiRoot+workspaceGuestLeftOpenPath, readWorkspaceGuestLeftOpen)
 	event.Router.Route(workspaceGuestRemoveMethod, apiRoot+workspaceGuestRemovePath, removeWorkspaceGuests).
 		Bind(requestBodyLimit(workspaceGuestRemoveMaxBodyBytes))
 	event.Router.GET(apiRoot+"/workspaces/{workspaceId}/people.csv", exportWorkspacePeople)

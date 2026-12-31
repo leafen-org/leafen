@@ -17,9 +17,12 @@ export type PackagedLinkTarget = { server: string; path: string };
  * pressed in the menu bar, a command search's pick —: its path, the server's
  * profile and the account it opens as, "" for the one used there last
  * (desktop/service_window.go). `pressed`: it is the sign-out's, opened by a
- * press of "Log out" in one of the window's tabs (window_tab_signs_out.go).
+ * press of "Log out" in one of the window's tabs (window_tab_signs_out.go);
+ * `signsOut`: the press of "Log out" beside another account in one, or of
+ * "Log out of all accounts": the profile and account to sign out, none for
+ * all, with that `tab` and the path it shows (signOutTurns.ts).
  */
-export type WindowPlace = { profile: string; user: string; path: string; pressed?: boolean };
+export type WindowPlace = { profile: string; user: string; path: string; pressed?: boolean; signsOut?: boolean; tab?: string };
 
 const OPEN_LINK_EVENT = "leafen:open-link";
 const MAX_LINK = 4096;

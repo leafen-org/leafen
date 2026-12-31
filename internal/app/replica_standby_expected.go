@@ -106,14 +106,23 @@ func (session *standbySession) databasesHere() bool {
 }
 
 // neverHere is that what the replica holds of a database not here yet doesn't
-// make one, nil where it does and the database is on its way.
+// make one, nil where it does and the database is on its way. It is asked once
+// the primary is still. Of one the replica holds nothing of, nothing more comes
+// then but from a primary that runs and doesn't reach the place: one that
+// answers this server itself.
 func (session *standbySession) neverHere(ctx context.Context, client *replicaStoreClient, name string) (*replicaReach, error) {
 	if session.copyHere(name) {
 		return nil, nil
 	}
 	last, err := replicaLastFile(ctx, client, 0)
-	if err != nil || last == nil {
+	if err != nil {
 		return nil, err
+	}
+	if last == nil {
+		if session.direct == replicaDirectReached {
+			return nil, nil
+		}
+		return &replicaReach{name: name}, nil
 	}
 	if _, err = replicaRestorePlan(ctx, client, last.MaxTXID); errors.Is(err, litestream.ErrTxNotAvailable) {
 		return &replicaReach{name: name}, nil

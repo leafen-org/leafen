@@ -12,6 +12,7 @@ import type {
   GraphViewType,
 } from "./contentGraphWire.generated";
 import { graphManagedFileBlockTypes } from "./contentGraphWire.generated";
+import { blockRead } from "@/lib/blockContentRead";
 import { graphPositionBetween } from "@/lib/graphPosition";
 import { newId } from "@/lib/ids";
 import { rowWritesJoined } from "@/lib/rowPlaceKept";
@@ -43,6 +44,7 @@ export type {
   GraphMutationInput,
   GraphMutationReceipt,
   GraphPageMutationReceipt,
+  GraphPageToCome,
   GraphTextSpan,
   GraphTextUpdate,
   GraphOperation,
@@ -107,7 +109,7 @@ export function materializeContentGraph(items: GraphReadItem[]): ContentGraph {
     rows: [],
   };
   for (const item of items) {
-    if (item.kind === "block") graph.blocks.push(item.value as GraphBlock);
+    if (item.kind === "block") graph.blocks.push(blockRead(item.value as GraphBlock));
     if (item.kind === "databaseContainer") graph.databaseContainers.push(item.value as GraphDatabaseContainer);
     if (item.kind === "dataSource") graph.dataSources.push(item.value as GraphDataSource);
     if (item.kind === "view") graph.views.push(item.value as GraphView);

@@ -289,6 +289,17 @@ func applyContentGraphTextUpdates(
 		written = append(written, graphTextUpdate{BlockID: edit.blockID, Spans: edit.spans})
 	}
 	keptPeople := graphTextKeptPeople(app, document, pageID, written, effectiveDeletedBlockIDs)
+	// A text given whole over the one its block has changes in place (graph_text_in_place.go).
+	effectiveUpdates = slices.DeleteFunc(effectiveUpdates, func(update graphTextUpdate) bool {
+		text := document.GetText(ygoBlockTextRootPrefix + update.BlockID)
+		if _, copied := copiedDeltas[update.BlockID]; copied || replacing == graphTextIntoEmpty || text.Len() == 0 {
+			return false
+		}
+		if edit, changes := suggestions.inPlace(text.ToDelta(), update, keptPeople); changes {
+			edits = append(edits, edit)
+		}
+		return true
+	})
 	var details crdt.UpdateDetails
 	unsubscribe := document.OnUpdateDetails(func(value crdt.UpdateDetails) { details = value })
 	document.Transact(func(transaction *crdt.Transaction) {

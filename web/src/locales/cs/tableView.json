@@ -200,6 +200,12 @@
   "sortCheckedToUnchecked": "Seřadit zaškrtnuté → nezaškrtnuté",
   "propertyAccess": "Přístup k vlastnosti",
   "propertyAccessRestricted": "Přístup omezen",
+  "propertyGivesAccess": {
+    "edit": "Kdo je uveden ve vlastnosti {{property}}, může příslušnou stránku upravovat.",
+    "comment": "Kdo je uveden ve vlastnosti {{property}}, může příslušnou stránku zobrazit a komentovat.",
+    "view": "Kdo je uveden ve vlastnosti {{property}}, může příslušnou stránku zobrazit.",
+    "waits": "Někteří lidé, kteří už jsou uvedeni, stále čekají, až jim vlastník pracovního prostoru jejich stránky otevře."
+  },
   "propertyNoAccess": "Bez přístupu",
   "typeTips": {
     "rich_text": "Text, který můžete formátovat. Hodí se na souhrny, poznámky a popisy.",

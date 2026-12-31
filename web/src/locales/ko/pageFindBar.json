@@ -3,11 +3,18 @@
     "label": "페이지에서 찾기"
   },
   "input": {
-    "placeholder": "찾기 또는 바꾸기…"
+    "placeholder": "찾기 또는 바꾸기…",
+    "replacement": "바꿀 말…"
   },
   "actions": {
     "previous": "이전 일치 항목",
     "next": "다음 일치 항목",
+    "replace": "바꾸기",
+    "replaceOne": "바꾸기",
+    "replaceAll": "모두 바꾸기",
     "close": "찾기 닫기"
-  }
+  },
+  "replaced_other": "{{count}}개를 바꿨습니다.",
+  "replacedLeft_other": "제목이나 데이터베이스처럼 여기서 바꿀 수 없는 {{count}}개는 그대로입니다.",
+  "replaceNone": "여기에는 바꿀 수 있는 글이 없습니다."
 }

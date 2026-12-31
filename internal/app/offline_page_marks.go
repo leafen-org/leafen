@@ -18,7 +18,8 @@ import (
 // each page's changes stand: its blocks and its databases by the page's last
 // change, its text by its text's. It reads again only the pages that moved,
 // their text as what its copy lacks (collaboration_state_vector.go). A page
-// no longer open to the person has no mark, and its copy stays as it was.
+// no longer open to the person has no mark: one closed to them has its copy
+// let go by an answer of its own (closed_copies.go), any other keeps it.
 
 const (
 	offlinePageMarksPath = apiRoot + "/offline-page-marks"

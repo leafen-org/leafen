@@ -8,6 +8,7 @@ import { BACKSPACE_KEYS, joinBackward } from "./nativeTiptapMergeKeys";
 import { blockSpec, isBlockType } from "@/lib/blockSemantics";
 import { nativeTiptapInstance, newNativeTiptapAttrs } from "./nativeTiptapIdentity";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
+import { blocksAround, insideNotDrawn } from "./closedToggleLines";
 
 /** Native block policies use PM transactions; the engine owns editable DOM. */
 export const NativeTiptapKeys = Extension.create({
@@ -118,15 +119,17 @@ export const NativeTiptapKeys = Extension.create({
         const made = block.type.create(newNativeTiptapAttrs("paragraph", {}, instance), state.schema.nodes.nativeText.create(null, tail));
         const callout = tr.doc.nodeAt(position)!;
         const groupAt = position + 1 + callout.firstChild!.nodeSize;
-        const insertedAt = groupAt + 1;
-        if (callout.childCount > 1) tr.insert(insertedAt, made);
+        // One too deep to draw its lines has the new one after it, where it shows.
+        const beside = insideNotDrawn(block, blocksAround(point));
+        const insertedAt = beside ? position + callout.nodeSize : groupAt + 1;
+        if (beside || callout.childCount > 1) tr.insert(insertedAt, made);
         else tr.insert(groupAt, state.schema.nodes.nativeChildren.create(null, made));
         tr.setSelection(TextSelection.create(tr.doc, insertedAt + 2));
         view.dispatch(tr.scrollIntoView());
         return true;
       }
       if (!leaveCode && policy.toggle && point.parentOffset === point.parent.content.size) {
-        const closed = block.attrs.props.collapsed === true;
+        const closed = insideNotDrawn(block, blocksAround(point));
         // A closed toggle list goes on as another; a closed toggle heading is
         // followed by a plain line beside it, taking the caret (the next
         // letter goes into that line).

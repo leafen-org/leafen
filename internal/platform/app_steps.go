@@ -91,7 +91,8 @@ func (data *appData) taken(ctx context.Context) (int, error) {
 
 // takeSteps brings an app's file up to its version's steps, and keeps a digest
 // of each it took. Digests that aren't written — the server stopped between
-// the two — leave those steps unknown, as those of before are.
+// the two — are as the install is finished (updates_begun.go), and leave those
+// steps unknown where the start itself took them, as those of before are.
 func (service *Service) takeSteps(ctx context.Context, data *appData, manifest Manifest) error {
 	// The platform's own tables first, as the app's steps are held off them.
 	if err := service.keepHidden(ctx, data, manifest); err != nil {
@@ -108,7 +109,12 @@ func (service *Service) takeSteps(ctx context.Context, data *appData, manifest M
 	if err != nil {
 		return err
 	}
-	if from == len(manifest.Storage.Migrations) {
+	return service.keepStepDigests(ctx, manifest, from)
+}
+
+// keepStepDigests keeps a digest of each step the app's data took after the first from.
+func (service *Service) keepStepDigests(ctx context.Context, manifest Manifest, from int) error {
+	if from >= len(manifest.Storage.Migrations) {
 		return nil
 	}
 	ctx = context.WithoutCancel(ctx)

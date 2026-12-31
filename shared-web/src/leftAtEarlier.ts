@@ -28,7 +28,7 @@ export async function saysWhatWasLeft(): Promise<void> {
   let card: (() => void) | null = null;
   const follow = () => {
     const now = leftNoted(), user = loadSession()?.user.id;
-    const says = now !== null && now.from === note.from && user !== undefined;
+    const says = now !== null && now.from === note.from && user !== undefined && (now.users.length > 0 || now.over.includes(user));
     if (says === (card !== null)) return;
     card?.();
     // The Leafen app tries again by itself as it starts: nothing is opened there.

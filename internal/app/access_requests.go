@@ -82,20 +82,6 @@ func accessRequestRoleVerb(role pageAccessRole) string {
 	return "view"
 }
 
-func accessRequestRoleFromName(name string) pageAccessRole {
-	switch name {
-	case publicMutationRoleView:
-		return pageAccessRoleView
-	case publicMutationRoleComment:
-		return pageAccessRoleComment
-	case publicMutationRoleEdit:
-		return pageAccessRoleEdit
-	case publicMutationRoleFullAccess:
-		return pageAccessRoleFullAccess
-	}
-	return pageAccessRoleNone
-}
-
 // authorizeRequestedPageRole is a person's role on a page asked for, as its
 // Share menu decides it (authorizePublicMutationAccess): a database's page
 // past reading by its own sharing authority — its database's page or its own
@@ -218,11 +204,11 @@ func approvedGuestInvite(ctx context.Context) bool {
 }
 
 func requestPageAccess(app core.App, requesterID, pageID, roleName string) (accessRequestResponse, error) {
-	wanted := accessRequestRoleFromName(roleName)
+	wanted := pageAccessRoleFromTeamspaceRole(roleName)
 	if requesterID == "" || pageID == "" {
 		return accessRequestResponse{}, refuse(errAccessRequestInvalid, "the page ID in the path is empty")
 	}
-	if wanted == pageAccessRoleNone || wanted == pageAccessRoleFullAccess {
+	if !pageLinkRoles[roleName] {
 		return accessRequestResponse{}, refuse(errAccessRequestInvalid, "role is view, comment or edit, not %q", roleName)
 	}
 	page, err := app.FindRecordById(pagesCollection, pageID)
@@ -302,8 +288,8 @@ func requestGuestInvite(
 		return accessRequestResponse{}, refuse(errAccessRequestInvalid, "principalType is user or email, not %q", input.PrincipalType)
 	case input.PrincipalID == "" || len(input.PrincipalID) > accessRequestEmailRunes:
 		return accessRequestResponse{}, refuse(errAccessRequestInvalid, "principalId names the person or address, 1–%d characters", accessRequestEmailRunes)
-	case accessRequestRoleFromName(input.Role) == pageAccessRoleNone:
-		return accessRequestResponse{}, refuse(errAccessRequestInvalid, "role is view, comment, edit or full_access, not %q", input.Role)
+	case pageAccessRoleFromTeamspaceRole(input.Role) == pageAccessRoleNone:
+		return accessRequestResponse{}, refuse(errAccessRequestInvalid, "role is %s, not %q", publicMutationRoles, input.Role)
 	}
 	if input.PrincipalType == publicMutationPrincipalEmail {
 		if _, ok := normalizeWorkspaceMemberEmail(input.PrincipalID); !ok {
@@ -315,6 +301,9 @@ func requestGuestInvite(
 		return accessRequestResponse{}, refuse(errAccessRequestInvalid, "message is text of at most %d characters", accessRequestMessageRunes)
 	}
 	authorization, err := authorizeGuestInviteRequester(app, requesterID, pageID, input.DatabaseID)
+	if err == nil && input.DatabaseID == "" {
+		err = refuseContentEditOffDatabase(app, authorization.Page, input.Role)
+	}
 	if err != nil {
 		return accessRequestResponse{}, err
 	}
@@ -439,12 +428,12 @@ func grantAccessRequest(ctx context.Context, app core.App, deciderID string, req
 	switch request.Kind {
 	case accessRequestKindMembership:
 		_, err := admitWorkspaceMember(app, workspaceMemberAdmissionRequest{
-			ActorID: deciderID, WorkspaceID: request.WorkspaceID, UserID: request.RequesterID,
+			ActorID: deciderID, WorkspaceID: request.WorkspaceID, UserID: request.RequesterID, AskedBy: request.RequesterID,
 		})
 		return err
 	case accessRequestKindMember:
 		_, err := admitWorkspaceMember(app, workspaceMemberAdmissionRequest{
-			ActorID: deciderID, WorkspaceID: request.WorkspaceID, Email: request.PrincipalID, ResolveByEmail: true,
+			ActorID: deciderID, WorkspaceID: request.WorkspaceID, Email: request.PrincipalID, ResolveByEmail: true, AskedBy: request.RequesterID,
 		})
 		return err
 	case accessRequestKindGuest:
@@ -467,26 +456,12 @@ func grantAccessRequest(ctx context.Context, app core.App, deciderID string, req
 		return err
 	}
 	if found {
-		if publicMutationRoleRank(existing.Role) >= publicMutationRoleRank(request.Role) {
+		if pageShareRoleRank(existing.Role) >= pageShareRoleRank(request.Role) {
 			return nil
 		}
 		return raiseAccessRequestShare(ctx, app, deciderID, request, existing.ID)
 	}
 	return grantAccessRequestShare(ctx, app, deciderID, request, principalType, principalID)
-}
-
-func publicMutationRoleRank(role string) int {
-	switch role {
-	case publicMutationRoleView:
-		return 1
-	case publicMutationRoleComment:
-		return 2
-	case publicMutationRoleEdit:
-		return 3
-	case publicMutationRoleFullAccess:
-		return 4
-	}
-	return 0
 }
 
 type accessRequestShare struct {
@@ -529,7 +504,7 @@ func existingAccessRequestShare(app core.App, request storedAccessRequest) (acce
 	}
 	best := shares[0]
 	for _, share := range shares[1:] {
-		if publicMutationRoleRank(share.Role) > publicMutationRoleRank(best.Role) {
+		if pageShareRoleRank(share.Role) > pageShareRoleRank(best.Role) {
 			best = share
 		}
 	}

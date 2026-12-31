@@ -44,6 +44,10 @@ type databaseFormulaPeople struct {
 	// emailsOnlyOf is the one person whose email a restricted member reads:
 	// their own (showEmailsTo); "" for everyone's.
 	emailsOnlyOf string
+	// readerID is whose reading it is, who is named whom their screen names
+	// (told); "" names everyone. named is read as the first is asked about.
+	readerID string
+	named    *peopleNamed
 	// languages holds the languages read so far of whoever queries
 	// (database_query_search_dates.go).
 	languages map[string]string
@@ -77,6 +81,9 @@ func (people *databaseFormulaPeople) name(id string) string {
 				name = strings.TrimSpace(bots[id].Name)
 			}
 		}
+	} else if told, err := people.told(id); err != nil || !told {
+		// dropped read: a person's name as a formula reads it; unread, the formula reads the id's name as none this time
+		name = ""
 	} else if people.app != nil && peopleValueInviteeIDShape(id) {
 		// Someone invited reads by the address, as the app names them
 		// (people_value_invitees.go), or as the account that proved it.
@@ -107,6 +114,32 @@ func (people *databaseFormulaPeople) name(id string) string {
 	}
 	people.names[id] = name
 	return name
+}
+
+// told is whether the reader is named the person: someone invited, by the
+// address, only as who reads others' is; else as their screen names people by
+// their IDs (workspacePeopleNamed), where the rest read as someone unknown.
+func (people *databaseFormulaPeople) told(id string) (bool, error) {
+	if people.app == nil || people.readerID == "" || authorWithoutAccount(id) || validImportedPeopleSourceID(id) {
+		return true, nil
+	}
+	if people.named == nil {
+		named, err := workspacePeopleNamed(people.app, people.readerID, people.workspaceID)
+		if err != nil {
+			return false, err
+		}
+		people.named = named
+	}
+	if people.named.everyone {
+		return true, nil
+	}
+	if peopleValueInviteeIDShape(id) {
+		invitees, err := loadPeopleValueInvitees(people.app, people.workspaceID, []string{id})
+		if id = invitees[id].AccountID; err != nil || id == "" {
+			return false, err
+		}
+	}
+	return people.named.person(id)
 }
 
 // showEmails lets formulas read people's emails, for a reader who is a
@@ -146,7 +179,7 @@ func (people *databaseFormulaPeople) email(id string) string {
 	email := ""
 	// dropped read: a person's email as a formula reads it; unread, the formula reads none this time
 	if record, err := people.app.FindRecordById("users", id); err == nil {
-		email = strings.TrimSpace(record.Email())
+		email = visibleAccountEmail(strings.TrimSpace(record.Email()))
 	}
 	people.emails[id] = email
 	return email
@@ -237,6 +270,11 @@ func (resolver *databaseComputedResolver) formulaProperty(
 			return "", nil
 		}
 		return resolver.context.People.personReference(id, "", resolver.context.FormulaTime.Language), nil
+	}
+	// What a run writes or tells of a title or text cell keeps its mentions,
+	// for each reader to read as they may.
+	if cell := row.Values[property.ID]; resolver.keepsMentions && querySpansHoldMention(cell.Spans) {
+		return databaseFormulaRich(cell.Spans), nil
 	}
 	value := databaseQueryRawValue(databaseValueAsRead(property.Type, property.Config, row.Values[property.ID].Value, row.CreatedBy))
 	if value == nil {

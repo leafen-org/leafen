@@ -6,6 +6,7 @@ import type { RunAppActionAutomationAction } from "@/lib/types";
 import styles from "./automationActionEditor.module.css";
 import { noted } from "@/lib/sentenceGap";
 import { AppSelect } from "@/components/AppSelect";
+import { FollowedInput } from "@/components/FollowedField";
 
 /**
  * "앱 동작 실행" (Leafen): one of an installed app's actions that
@@ -72,8 +73,8 @@ export function AutomationAppActionFields({ action, apps, number, onChange }: {
           return (
             <label key={field.key} className={styles.fieldLabel}>
               <span aria-hidden="true">{label(field)}</span>
-              <input aria-label={label(field)} data-automation-app-field={field.key}
-                value={typeof value === "string" ? value : ""} onChange={(event) => set(field.key, event.target.value)} />
+              <FollowedInput aria-label={label(field)} data-automation-app-field={field.key}
+                words={typeof value === "string" ? value : ""} onWords={(words) => set(field.key, words)} />
             </label>
           );
         }

@@ -125,7 +125,7 @@ func takePageDuplicationDatabasePageFiles(
 	}
 	if state.Kind == "data_source" {
 		// Read as the copy reads its files (copyPageDuplicationFile).
-		reader := pageAccessSubject(personAccessSubject(job.ActorID))
+		reader := job.sourceReader()
 		if job.SourcePublicLinkID != "" {
 			workspace, err := app.FindRecordById(workspacesCollection, job.sourceWorkspace())
 			if err != nil {

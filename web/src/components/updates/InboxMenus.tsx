@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import {
-  ArchiveIcon, AtIcon, CheckIcon, ClockIcon, InboxDiscussionsIcon, InboxPermissionsIcon, LightningIcon, MailIcon,
+  ArchiveIcon, ArchiveReadIcon, AtIcon, CheckIcon, ClockIcon, InboxDiscussionsIcon, InboxPermissionsIcon, LightningIcon, MailIcon,
   SparkleBurstIcon, TeamspaceIcon, MarkUnreadIcon,
 } from "@/icons/leafen";
 import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
@@ -98,13 +98,15 @@ export function InboxFilterMenu({ anchor, state, own, hidden, onState, onToggleT
   );
 }
 
-/** "추가 작업": mark everything read, or archive everything. */
-export function InboxMoreMenu({ anchor, canMarkRead, canArchive, onMarkAllRead, onArchiveAll, onClose }: {
+/** "추가 작업": mark everything read, archive everything, or, with anything read, that alone. */
+export function InboxMoreMenu({ anchor, canMarkRead, canArchive, canArchiveRead, onMarkAllRead, onArchiveAll, onArchiveRead, onClose }: {
   anchor: HTMLElement;
   canMarkRead: boolean;
   canArchive: boolean;
+  canArchiveRead: boolean;
   onMarkAllRead: () => void;
   onArchiveAll: () => void;
+  onArchiveRead: () => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation("updatesPanel");
@@ -120,6 +122,11 @@ export function InboxMoreMenu({ anchor, canMarkRead, canArchive, onMarkAllRead, 
         <ArchiveIcon size="regular" aria-hidden="true" />
         <span>{t("inbox.archiveAll")}</span>
       </button>
+      {canArchiveRead ? <button type="button" role="menuitem" className={styles.menuItem} data-inbox-archive-read
+        onClick={() => { onClose(); onArchiveRead(); }}>
+        <ArchiveReadIcon size="regular" aria-hidden="true" />
+        <span>{t("inbox.archiveRead")}</span>
+      </button> : null}
     </InboxMenu>
   );
 }

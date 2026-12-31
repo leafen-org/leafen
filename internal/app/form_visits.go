@@ -30,7 +30,8 @@ func formVisitView(app core.App, id string) (workspaceID, pageID string, ok bool
 		PageID      string `db:"page_id"`
 	}{}
 	err = app.DB().NewQuery(`
-		SELECT [[workspace_id]], [[page_id]] FROM {{leafen_database_views}} WHERE [[id]] = {:id} AND [[type]] = 'form'
+		SELECT [[workspace_id]], ` + databaseViewReadPageSQL("{{leafen_database_views}}") + ` AS [[page_id]]
+		FROM {{leafen_database_views}} WHERE [[id]] = {:id} AND [[type]] = 'form'
 	`).Bind(dbx.Params{"id": id}).One(&stored)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", "", false, nil

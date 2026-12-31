@@ -68,10 +68,17 @@ export const THREAD_FIELDS: ReadonlySet<string> = new Set(["commentId", "suggest
  * a comment belongs to the place it was left on.
  */
 export function withoutThreadMarks<Span extends object>(spans: readonly Span[]): Span[] {
-  return spans.map((span) => {
-    if (!Object.keys(span).some((key) => THREAD_FIELDS.has(key))) return span;
-    return Object.fromEntries(Object.entries(span).filter(([key]) => !THREAD_FIELDS.has(key))) as Span;
-  });
+  return withoutFields(spans, (key) => THREAD_FIELDS.has(key));
+}
+
+/** Words as a cut block back on its own page holds them: their comments kept, no suggested edit on them. */
+export function withoutSuggestionMarks<Span extends object>(spans: readonly Span[]): Span[] {
+  return withoutFields(spans, (key) => key !== "commentId" && THREAD_FIELDS.has(key));
+}
+
+function withoutFields<Span extends object>(spans: readonly Span[], goes: (key: string) => boolean): Span[] {
+  return spans.map((span) => Object.keys(span).some(goes)
+    ? Object.fromEntries(Object.entries(span).filter(([key]) => !goes(key))) as Span : span);
 }
 
 // The formatting a format suggestion changes, which it keeps as it was
@@ -150,8 +157,8 @@ function otherServerLink(link: string, server: string | null) {
 // names, a comment's thread, a suggested edit's, and what a published page
 // read of them for its visitor.
 const SERVER_FIELDS = ["pageId", "blockId", "databaseId", "customEmojiId", "userId", "commentId", "suggestion", "suggestionId",
-  "suggestionBefore", "suggestionAlso", "unavailable", "mentionIcon", "mentionIconType", "mentionHasContent", "mentionPageId", "mentionPageKind",
-  "mentionViewBlock", "mentionSourceTitles", "customEmojiPublic"] as const;
+  "suggestionBefore", "suggestionAlso", "unavailable", "mentionIcon", "mentionIconType", "mentionHasContent", "mentionWiki",
+  "mentionVerifiedAt", "mentionVerificationExpiresAt", "mentionPageId", "mentionPageKind", "mentionViewBlock", "mentionSourceTitles", "customEmojiPublic"] as const;
 const SERVER_MENTIONS = new Set(["page", "database", "person", "custom_emoji"]);
 
 /** The fields of a span, as a page's text or a table's cell keeps it, that say what it names. */

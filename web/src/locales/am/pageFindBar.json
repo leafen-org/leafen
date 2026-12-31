@@ -3,11 +3,20 @@
     "label": "በገጽ ውስጥ ፍለጋ"
   },
   "input": {
-    "placeholder": "ፈልግ ወይም ተካ…"
+    "placeholder": "ፈልግ ወይም ተካ…",
+    "replacement": "በዚህ ተካ…"
   },
   "actions": {
     "previous": "ቀዳሚ ተዛማጅ",
     "next": "ቀጣይ ተዛማጅ",
+    "replace": "ተካ",
+    "replaceOne": "ተካ",
+    "replaceAll": "ሁሉንም ተካ",
     "close": "ፍለጋን ዝጋ"
-  }
+  },
+  "replaced_one": "{{count}} ተዛማጅ ተተክቷል።",
+  "replaced_other": "{{count}} ተዛማጆች ተተክተዋል።",
+  "replacedLeft_one": "እዚህ ሊተካ የማይችል {{count}} ተዛማጅ፣ ለምሳሌ በርዕሱ ወይም በዳታቤዝ ውስጥ ያለው፣ እንዳለ ይቀራል።",
+  "replacedLeft_other": "እዚህ ሊተኩ የማይችሉ {{count}} ተዛማጆች፣ ለምሳሌ በርዕሱ ወይም በዳታቤዝ ውስጥ ያሉት፣ እንዳሉ ይቀራሉ።",
+  "replaceNone": "እዚህ ሊተካ የሚችል ነገር የለም።"
 }

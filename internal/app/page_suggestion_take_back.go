@@ -370,7 +370,7 @@ func (back *suggestionTakeBack) revise(app core.App, room string, facts *suggest
 			held(block.Text)
 		}
 	}
-	if before == back.letters && back.lost == 0 || len(facts.Removed) > 0 || back.row.BlockID == "" {
+	if before == back.letters && back.lost == 0 || facts.removal() || back.row.BlockID == "" {
 		return nil
 	}
 	if cell, _ := suggestionCellOf(facts.Field); cell > 0 {

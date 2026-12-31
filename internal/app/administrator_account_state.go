@@ -89,6 +89,12 @@ func applyAdministratorAccountStateMutation(event *core.RequestEvent, requestID 
 					return "", err
 				}
 			}
+			if status != state.Status {
+				actor, _ := authenticatedUser(event)
+				if err := accountStandingChanged(txApp, targetID, actor.Id, time.Now().UTC().UnixMilli()); err != nil {
+					return "", err
+				}
+			}
 			return status, nil
 		})
 }

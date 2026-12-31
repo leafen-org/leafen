@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { FollowedInput, FollowedTextarea } from "@/components/FollowedField";
 import { SwitchMark } from "@/components/Switch";
 import { ChevronRight, PaintBrushIcon, TitlePropertyIcon } from "@/icons/leafen";
 import { useFormSettings } from "@/lib/formSettingsBridge";
@@ -55,19 +56,19 @@ export function FormSubmitSettings({ viewId, locked }: { viewId: string; locked:
         {/* "Aa 텍스트", empty on a new form with the default word as its hint. */}
         <label className={`${styles.row} ${styles.textRow}`}>
           <TitlePropertyIcon size="regular" aria-hidden="true" /><span className={styles.rowLabel}>{t("formView:buttonTextRow")}</span>
-          <input className={styles.input} value={submit.buttonLabel} placeholder={t("formView:defaults.submit")} disabled={off} maxLength={512}
-            onChange={(event) => change({ buttonLabel: event.target.value })} />
+          <FollowedInput className={styles.input} words={submit.buttonLabel} placeholder={t("formView:defaults.submit")} disabled={off} maxLength={512}
+            onWords={(buttonLabel) => change({ buttonLabel })} />
         </label>
       </div>
       <div className={`${styles.group} ${styles.titleGroup}`}>
         <div className={styles.section}>{t("formView:confirmationTitleRow")}</div>
-        <input className={styles.field} value={submit.confirmationTitle} disabled={off} aria-label={t("formView:confirmationTitleRow")}
-          maxLength={512} onChange={(event) => change({ confirmationTitle: event.target.value })} />
+        <FollowedInput className={styles.field} words={submit.confirmationTitle} disabled={off} aria-label={t("formView:confirmationTitleRow")}
+          maxLength={512} onWords={(confirmationTitle) => change({ confirmationTitle })} />
       </div>
       <div className={`${styles.group} ${styles.bodyGroup}`}>
         <div className={styles.section}>{t("formView:confirmationBodyRow")}</div>
-        <textarea className={styles.field} rows={3} value={submit.confirmationBody} disabled={off} aria-label={t("formView:confirmationBodyRow")}
-          maxLength={2048} onChange={(event) => change({ confirmationBody: event.target.value })} />
+        <FollowedTextarea className={styles.field} rows={3} words={submit.confirmationBody} disabled={off} aria-label={t("formView:confirmationBodyRow")}
+          maxLength={2048} onWords={(confirmationBody) => change({ confirmationBody })} />
       </div>
       <div className={styles.divider} role="separator" />
       <div className={`${styles.group} ${styles.buttonsGroup}`}>

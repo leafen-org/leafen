@@ -7,6 +7,7 @@ import { activeDateLocale } from "@/lib/i18n";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { PeopleSearchFailed } from "@/components/people/PeopleSearchFailed";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
+import { TouchInviteField } from "@/components/people/TouchInviteField";
 import { ChevronLeft, EnvelopeIcon, UserPlusIcon, XMarkIcon } from "@/icons/leafen";
 import { organizationModule } from "@/lib/organizationModule";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
@@ -275,10 +276,6 @@ export function WorkspaceAddMembersDialog({
     </div>
   );
 
-  // A chip's × leaves the focus with no field, the next key going nowhere. A touch screen's field keeps it,
-  // its keyboard up.
-  const chipRemoved = () => { if (phone || wide) inputRef.current?.focus(); };
-
   // A press in the field brings back the list a press on a row or Escape closed; a
   // press anywhere else in the window closes it (the message box twice, the title once), a row's press keeping the
   // field's focus until it is picked. A touch screen's rows stay as they were.
@@ -286,52 +283,58 @@ export function WorkspaceAddMembersDialog({
   function fieldPressed(target: Element) {
     if (target.closest("button")) return;
     inputRef.current?.focus();
-    if (listFollowsPresses && typed) setListOpen(true);
+    if (typed) setListOpen(true);
   }
 
-  const fieldBox = (
+  // The people and addresses chosen, in the field before the words being typed.
+  const chips = [
+    ...chosenPeople.map((person) => ({ key: `user:${person.userId}`, label: person.name, removeLabel: t("addMembersRemove", { email: person.name }),
+      onRemove: () => setChosenPeople((current) => current.filter((other) => other.userId !== person.userId)) })),
+    ...chosen.map((email) => ({ key: email, label: chipNames[email] ?? email, removeLabel: t("addMembersRemove", { email: chipNames[email] ?? email }),
+      onRemove: () => setChosen((current) => current.filter((other) => other !== email)) })),
+  ];
+  const input = (
+    <input ref={inputRef} value={query} placeholder={chosen.length || chosenPeople.length ? "" : t(phone || wide ? "memberPhoneSearch" : request ? "memberRequestSearch" : "addMembersSearch")} aria-label={t("addMembersSearch")}
+      // An address field: a phone's email keyboard, small letters.
+      inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+      autoComplete="off" disabled={busy} role="combobox" aria-expanded={shownList} aria-controls={listId} {...refused()}
+      onBlur={() => { if (listFollowsPresses) setListOpen(false); }}
+      // An address a comma, semicolon or space ends, or a pasted list's, turns into a chip; the other words stay as
+      // typed.
+      {...takesValues((value) => typing(take(value, false).rest), typing)}
+      onKeyDown={(event) => {
+        if (imeComposing(event)) return;
+        if (event.key === "Escape" && shownList) { event.preventDefault(); event.stopPropagation(); setListOpen(false); return; }
+        if (event.key === "Backspace" && !query && chosen.length) { setChosen((current) => current.slice(0, -1)); return; }
+        if (event.key === "Backspace" && !query && chosenPeople.length) { setChosenPeople((current) => current.slice(0, -1)); return; }
+        if (event.key === "ArrowDown" && shownList && pickable.length) { event.preventDefault(); setActive((index) => (index + 1) % pickable.length); return; }
+        if (event.key === "ArrowUp" && shownList && pickable.length) { event.preventDefault(); setActive((index) => (index - 1 + pickable.length) % pickable.length); return; }
+        if (fieldEnter(event)) {
+          event.preventDefault();
+          if (shownList && pickable[active]) pick(pickable[active], true);
+          else if (typed && EMAIL.test(typed)) { take(query); setQuery(""); }
+          else void send();
+        }
+      }} />
+  );
+  // A touch screen's is the one its "사람 초대" has; a chip's × leaves the caret in it, the keyboard up.
+  const fieldBox = phone || wide ? (
+    <TouchInviteField inputRef={inputRef} chips={chips} chipData="data-add-members-chip" disabled={busy} data={{ "data-add-members-field": "" }}>
+      {input}
+    </TouchInviteField>
+  ) : (
     <div className={`${styles.field} ${request ? requestStyles.field : ""}`} data-add-members-field
       onClick={(event) => fieldPressed(event.target as Element)}>
-      {chosenPeople.map((person) => (
-        <span key={person.userId} className={styles.chip} data-add-members-chip={`user:${person.userId}`}>
-          <span {...ownWords()}>{person.name}</span>
-          <button type="button" aria-label={t("addMembersRemove", { email: person.name })} disabled={busy} data-focus-leaves
-            onClick={() => { setChosenPeople((current) => current.filter((other) => other.userId !== person.userId)); chipRemoved(); }}>
+      {chips.map((chip) => (
+        <span key={chip.key} className={styles.chip} data-add-members-chip={chip.key}>
+          <span {...ownWords()}>{chip.label}</span>
+          {/* Its × leaves the focus with no field, the next key going nowhere. */}
+          <button type="button" aria-label={chip.removeLabel} disabled={busy} data-focus-leaves onClick={chip.onRemove}>
             <XMarkIcon size="small" aria-hidden="true" />
           </button>
         </span>
       ))}
-      {chosen.map((email) => (
-        <span key={email} className={styles.chip} data-add-members-chip={email}>
-          <span>{chipNames[email] ?? email}</span>
-          <button type="button" aria-label={t("addMembersRemove", { email: chipNames[email] ?? email })} disabled={busy} data-focus-leaves
-            onClick={() => { setChosen((current) => current.filter((other) => other !== email)); chipRemoved(); }}>
-            <XMarkIcon size="small" aria-hidden="true" />
-          </button>
-        </span>
-      ))}
-      <input ref={inputRef} value={query} placeholder={chosen.length || chosenPeople.length ? "" : t(phone || wide ? "memberPhoneSearch" : request ? "memberRequestSearch" : "addMembersSearch")} aria-label={t("addMembersSearch")}
-        // An address field: a phone's email keyboard, small letters.
-        inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
-        autoComplete="off" disabled={busy} role="combobox" aria-expanded={shownList} aria-controls={listId} {...refused()}
-        onBlur={() => { if (listFollowsPresses) setListOpen(false); }}
-        // An address a comma, semicolon or space ends, or a pasted list's, turns into a chip; the other words stay as
-        // typed.
-        {...takesValues((value) => typing(take(value, false).rest), typing)}
-        onKeyDown={(event) => {
-          if (imeComposing(event)) return;
-          if (event.key === "Escape" && shownList) { event.preventDefault(); event.stopPropagation(); setListOpen(false); return; }
-          if (event.key === "Backspace" && !query && chosen.length) { setChosen((current) => current.slice(0, -1)); return; }
-          if (event.key === "Backspace" && !query && chosenPeople.length) { setChosenPeople((current) => current.slice(0, -1)); return; }
-          if (event.key === "ArrowDown" && shownList && pickable.length) { event.preventDefault(); setActive((index) => (index + 1) % pickable.length); return; }
-          if (event.key === "ArrowUp" && shownList && pickable.length) { event.preventDefault(); setActive((index) => (index - 1 + pickable.length) % pickable.length); return; }
-          if (fieldEnter(event)) {
-            event.preventDefault();
-            if (shownList && pickable[active]) pick(pickable[active], true);
-            else if (typed && EMAIL.test(typed)) { take(query); setQuery(""); }
-            else void send();
-          }
-        }} />
+      {input}
     </div>
   );
   // The suggestions float under the field, over what follows, so typing leaves the dialog still.
@@ -395,7 +398,8 @@ export function WorkspaceAddMembersDialog({
 
   // A touch screen's: what is found stands in the screen's rows under the role (WorkspaceAddMembersPhone).
   if (phone || wide) return <WorkspaceAddMembersTouch wide={!phone} dialogRef={dialogRef} titleId={titleId} listId={listId} zIndex={zIndex} request={request}
-    busy={busy} loading={loading} view={view} onView={setView} field={fieldBox} suggestions={listOpen || !typed ? suggestions : []}
+    // Its "초대" waits for someone picked or words typed, as "사람 초대"'s does.
+    busy={busy} waiting={loading || !ready && !typed} view={view} onView={setView} field={fieldBox} suggestions={listOpen || !typed ? suggestions : []}
     activeKey={pickable[active]?.key} onPick={pick} unfound={listOpen ? unfoundWords : ""} search={search}
     error={error} errorId={errorId}
     role={<AddMembersRoleRow value={role} roles={roles} wide={!phone} disabled={busy} onChange={setRole} />}

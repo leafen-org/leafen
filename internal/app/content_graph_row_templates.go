@@ -22,7 +22,9 @@ import (
 // A body the device copied from the template itself and shows at once
 // (rowTemplateHere.ts) comes along as its blocks and their words, written as
 // the row page's own change from the person, as the route takes one; the
-// template then fills the rest without its body.
+// template then fills the rest without its body. A body with no template named
+// is the row's own: lines pasted in a table, each a row, what a line held its
+// body (web lib/nativeTableRowsPasted.ts).
 //
 // A template chosen on the empty body of such a row's page before the
 // server has the row goes the same way (web lib/rowTemplateChosenHere.ts): a
@@ -48,7 +50,7 @@ const maxRowTemplateTimeZoneBytes = 64
 // takeRowTemplateFills reads the templates the rows a change writes start
 // from or were chosen for, and takes them off the input, which the rest knows without them.
 // Each names a row the change writes (upsertRow), once; a body copied on the
-// device names the template it was copied from.
+// device names the template it was copied from, one of the row's own none.
 func takeRowTemplateFills(input *graphMutationInput) ([]graphRowTemplateFill, map[string]string, error) {
 	fills := input.RowTemplates
 	input.RowTemplates = nil
@@ -78,8 +80,8 @@ func takeRowTemplateFills(input *graphMutationInput) ([]graphRowTemplateFill, ma
 		if len(fill.TemplateID) > maxGraphIdentifierLength || len(fill.TimeZone) > maxRowTemplateTimeZoneBytes {
 			return nil, nil, refused("rowTemplates[].templateId is one of the database's templates and timeZone an IANA name")
 		}
-		if (len(fill.Blocks) > 0 || fill.Words != "") && fill.TemplateID == "" {
-			return nil, nil, refused("rowTemplates[].blocks are the body of the template templateId names")
+		if len(fill.Blocks) == 0 && fill.Words != "" {
+			return nil, nil, refused("rowTemplates[].words are the words of its blocks")
 		}
 		if len(fill.Blocks) > maxGraphMutationOperations {
 			return nil, nil, refused("rowTemplates[].blocks hold at most as many blocks as one change")
@@ -114,6 +116,9 @@ func (p *pocketBaseYgoPersistence) fillRowMadeFromTemplate(
 	event *core.RequestEvent, principalID, mutationID string, fill graphRowTemplateFill, dataSourceID string,
 ) error {
 	templateID := fill.TemplateID
+	if templateID == "" && len(fill.Blocks) > 0 {
+		return p.writeRowBodyMadeHere(event, principalID, mutationID, fill)
+	}
 	if templateID == "" {
 		var err error
 		if templateID, err = databaseDefaultTemplateID(event.App, dataSourceID); err != nil || templateID == "" {
@@ -121,7 +126,8 @@ func (p *pocketBaseYgoPersistence) fillRowMadeFromTemplate(
 		}
 	}
 	bodyHere := len(fill.Blocks) > 0
-	err := p.fillDatabaseRowFromTemplate(event.Request.Context(), event.App, principalID, fill.RowID, templateID, fill.TimeZone, bodyHere)
+	stored := bringingStored(event.Request.Context())
+	err := p.fillDatabaseRowFromTemplate(stored, event.App, principalID, fill.RowID, templateID, fill.TimeZone, bodyHere)
 	// A view's default gone since gives way to its database's, if it has one;
 	// a body copied here stays as the person saw it (below).
 	if fill.OrDefault && !bodyHere && errors.Is(err, errDatabaseRowTemplateNotFound) {
@@ -129,7 +135,7 @@ func (p *pocketBaseYgoPersistence) fillRowMadeFromTemplate(
 		if defaultErr != nil || defaultID == "" {
 			return defaultErr
 		}
-		err = p.fillDatabaseRowFromTemplate(event.Request.Context(), event.App, principalID, fill.RowID, defaultID, fill.TimeZone, false)
+		err = p.fillDatabaseRowFromTemplate(stored, event.App, principalID, fill.RowID, defaultID, fill.TimeZone, false)
 	}
 	// A template gone since the device copied it leaves the body the person saw.
 	if err != nil && !(bodyHere && errors.Is(err, errDatabaseRowTemplateNotFound)) {
@@ -138,7 +144,14 @@ func (p *pocketBaseYgoPersistence) fillRowMadeFromTemplate(
 	if !bodyHere {
 		return nil
 	}
-	return errors.Join(err, p.writeRowBodyMadeHere(event, principalID, mutationID, fill))
+	// The template's blocks as they are now, and what the device made of each.
+	made, readErr := templateBodyCopies(event.App, templateID, fill.Blocks)
+	if err = errors.Join(err, readErr, p.writeRowBodyMadeHere(event, principalID, mutationID, fill)); err != nil {
+		return err
+	}
+	return p.runFollowUp(func(txApp core.App) error {
+		return copyHeldFieldsOfBlocks(txApp, principalID, templateID, fill.RowID, made)
+	})
 }
 
 // writeRowBodyMadeHere writes the body a device copied from a template into
@@ -154,7 +167,13 @@ func (p *pocketBaseYgoPersistence) writeRowBodyMadeHere(event *core.RequestEvent
 	for index := range fill.Blocks {
 		input.Operations = append(input.Operations, graphOperation{Kind: graphOperationKindUpsertBlock, Block: &fill.Blocks[index]})
 	}
+	if err := refusePagesToComeOfKey(event.Request.Context(), p.app, fill.RowID, input.Operations); err != nil {
+		return err
+	}
 	words, _, err := takeGraphMutationText(&input)
+	if err == nil {
+		err = refuseAppWords(event.Request.Context(), words)
+	}
 	if err != nil {
 		return err
 	}
@@ -162,11 +181,14 @@ func (p *pocketBaseYgoPersistence) writeRowBodyMadeHere(event *core.RequestEvent
 	if err != nil {
 		return err
 	}
+	if err := refuseMisformedGraphBlocks(input.Operations); err != nil {
+		return err
+	}
 	if err := validateContentGraphCompoundInput(&input); err != nil {
 		return err
 	}
 	sent := graphSentBlocks(input.Operations)
-	if err := restoreGraphWriteAsStored(p.app, &input); err != nil {
+	if err := restoreGraphWriteAsStored(p.app, principalID, &input); err != nil {
 		return err
 	}
 	if err := appGraphWriteInMadeNames(p.app, event.Get(userKeyAuthorityKey), &input); err != nil {

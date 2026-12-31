@@ -25,7 +25,9 @@ import { suggestedRemovalBlocks } from "./suggestedRemoval";
 import { suggestedNextBlock } from "./suggestingInputModel";
 import { useSuggestingMode } from "./suggestingMode";
 import { codeMenu } from "./codeBlockMenu";
+import { useDrawnBlock } from "./HeldFrame";
 import { useBlockImageMenu } from "./useBlockImageMenu";
+import { mayComment } from "./mayComment";
 import { useBlockFileMenu } from "./useBlockFileMenu";
 import { useBlockDatabaseMenu } from "./useBlockDatabaseMenu";
 import { linkedPageIdOf, useBlockPageMenu, useLinkedPageOpens } from "./useBlockPageMenu";
@@ -97,7 +99,7 @@ function AwakeReadOnlyBlockHandle({ adapter, block, row, onSelect, drawn, woken 
   const removable = suggesting.active && controller && suggestedRemovalBlocks([block]).length > 0;
   const addable = suggesting.active && controller && suggestedNextBlock(block.type, true) !== null;
   // A line with no words of its own takes none (wordlessBlock).
-  const commentable = Boolean(adapter.session) && (adapter.database.canComment ?? !adapter.readOnly) && !wordlessBlock(adapter, block);
+  const commentable = mayComment(adapter) && !wordlessBlock(adapter, block);
   // Someone who may edit the page, read only only while suggesting or under its lock.
   const editor = adapter.database.writableWhileSuggesting === true || adapter.database.lockableUnderPageLock === true;
 
@@ -120,8 +122,9 @@ function AwakeReadOnlyBlockHandle({ adapter, block, row, onSelect, drawn, woken 
     if (toast) toast.notify(message, tone);
     else adapter.moveContext?.onStatus?.(message, tone === "error" ? "error" : "success");
   };
-  const imageMenu = useBlockImageMenu(adapter, block, () => setOpen(false), notify, () => row.current?.closest("[data-block-id]") ?? null);
-  const fileMenu = useBlockFileMenu(adapter, block, () => setOpen(false), notify, () => button.current);
+  const live = useDrawnBlock(adapter, block);
+  const imageMenu = useBlockImageMenu(live.adapter, live.block, () => setOpen(false), notify, () => row.current?.closest("[data-block-id]") ?? null);
+  const fileMenu = useBlockFileMenu(live.adapter, live.block, () => setOpen(false), notify, () => button.current);
   // An inline database's own menu for someone who may unlock the page, its foot under it (useBlockDatabaseMenu).
   const databaseMenu = useBlockDatabaseMenu(adapter, block, () => setOpen(false), notify, open);
   const pageMenu = useBlockPageMenu(adapter, block, () => setOpen(false), notify, open);

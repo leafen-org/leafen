@@ -101,14 +101,14 @@ export function personPageHref(rowId: string) {
 
 /**
  * Opens a member's profile — in a new tab with Cmd or Ctrl, in the peek it
- * was pressed in (openPersonInPeek) — where the open workspace has profiles
+ * was pressed in, or the one showing the page `of` (openPersonInPeek) — where the open workspace has profiles
  * and knows them; false where it doesn't.
  */
-export function openPersonProfile(userId: string, newTab = false, pressed?: Element | null) {
+export function openPersonProfile(userId: string, newTab = false, pressed?: Element | null, of?: string) {
   if (!personName(userId) || !current?.settings.directory) return false;
   const href = personProfileHref(userId);
   if (newTab) window.open(href, "_blank", "noopener,noreferrer");
-  else if (!openPersonInPeek(userId, pressed)) pushRoute(href);
+  else if (!openPersonInPeek(userId, pressed, of)) pushRoute(href);
   return true;
 }
 

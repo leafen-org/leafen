@@ -3,11 +3,20 @@
     "label": "Maghanap sa page"
   },
   "input": {
-    "placeholder": "Maghanap o magpalit…"
+    "placeholder": "Maghanap o magpalit…",
+    "replacement": "Palitan ng…"
   },
   "actions": {
     "previous": "Nakaraang tugma",
     "next": "Susunod na tugma",
+    "replace": "Palitan",
+    "replaceOne": "Palitan",
+    "replaceAll": "Palitan lahat",
     "close": "Isara ang paghahanap"
-  }
+  },
+  "replaced_one": "Napalitan ang {{count}} tugma.",
+  "replaced_other": "Napalitan ang {{count}} na tugma.",
+  "replacedLeft_one": "{{count}} tugma ang hindi mapapalitan dito, gaya ng nasa pamagat o database, kaya mananatili sa dati.",
+  "replacedLeft_other": "{{count}} na tugma ang hindi mapapalitan dito, gaya ng nasa pamagat o database, kaya mananatili sa dati.",
+  "replaceNone": "Walang mapapalitan dito."
 }

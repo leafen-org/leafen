@@ -11,23 +11,27 @@ import { ServiceNotHere } from "@/components/ServiceNotHere";
 import {
   authAddressSpent, authLinkWaitsWhileSignedIn, invitationBesideDeviceLink, keepLinkStillToSay, linkLeftAtSignIn,
   linkLeftWhileSignedIn, openedAtPath, settleLinkLeftWhileSignedIn, signedInAuthAddress, signInAddressHeldForInvitation,
+  signInAddressUnderPages,
   type LinkLeftWhileSignedIn,
 } from "@/components/auth/initialAuthEntry";
 import { SignedInLinkNotice } from "@/components/auth/SignedInLinkNotice";
 import { goOnByInvitationSignedIn, goOnByLeftInvitation } from "@/components/auth/takeSignupInvitation";
 import { deviceLinkGoesToService, leaveForDeviceLinkService, ownDeviceLinkRetired } from "@/components/auth/ownDeviceLink";
 import { loadAuthenticatedSession, SignedInCodeAhead } from "@/components/auth/authenticatedModules";
+import { BoxFaultToast } from "@/components/BoxFaultToast";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ProductLoadingScreen } from "@/components/loading/ProductLoadingScreen";
 import { SharedPageLoading } from "@/components/SharedPageLoading";
 import { GuestAppLoading } from "@/components/apps/GuestAppLoading";
 import { PublicFormLoading } from "@/components/forms/PublicFormLoading";
-import { GuestAppView, PublicFormPage, PublicSiteView, SharedPageView, ViewLinkView } from "@/components/publicEntryScreens";
+import { GuestAppView, PublicFormPage, PublicSiteView, SharedPageView, TakePage, ViewLinkView } from "@/components/publicEntryScreens";
 import { PageAnalyticsRuntimeProvider } from "@/lib/pageAnalyticsRuntime";
 import { ProductToastProvider, useProductToast } from "@/lib/productToast";
 import { SlowScreenLoadNotice } from "@/components/product/SlowScreenLoadNotice";
 import { PAGES_PATH, replaceRoute, routeInfoFromPath, usePathname } from "@/lib/router";
 import { fetchRuntimeConfig, refreshRuntimeConfig } from "@/lib/runtimeConfigService";
+import { useAnotherServerHere } from "@/lib/anotherServer";
+import { goOnWithout } from "../../shared-web/src/passedOver";
 import { retryWhenServerMayAnswer } from "@/lib/serverReach";
 import { clearSessionIfCurrent, followSessionRenewals, followStoredSession, loadSession, signedInAgain } from "@/lib/authSessionStore";
 import { rememberReauthReturnPath, signedInSignInAddressGoesTo, signOutComesBackTo } from "@/lib/reauthReturnPath";
@@ -55,7 +59,9 @@ import {
 import type { Session } from "@/types";
 import { i18next } from "@/i18n";
 import { standaloneConsent } from "@/lib/standaloneConsent";
+import { followQuickSearchSignOut } from "@/lib/quickSearchPlace";
 import { quickSearchWithoutSearch } from "@/lib/quickSearchWindow";
+import { useStillSignedIn } from "@/lib/stillSignedIn";
 
 // The screens the address opens as the page loads, each drawn with its start and opened by no press (lazyScreen `entry`).
 const AuthenticatedSession = lazyScreen(() => loadAuthenticatedSession().then((module) => ({
@@ -204,6 +210,7 @@ function ProductApp({ initialSession }: { initialSession: Session | null }) {
   const { dismissErrors, dismissMessage, notify } = useProductToast();
   useEffect(() => {
     if (!session || authLink) return undefined;
+    if (signInAddressUnderPages(pathname)) { replaceRoute(PAGES_PATH); return undefined; }
     const action = signedInAuthAddress(pathname);
     // A service's invitation in the sign-in's address is taken before the address goes on (goOnByInvitationSignedIn).
     if (action === "home" && signInAddressHeldForInvitation()) return undefined;
@@ -226,6 +233,7 @@ function ProductApp({ initialSession }: { initialSession: Session | null }) {
   useEffect(() => { if (!session) setAuthLink(false); }, [session]);
   // Signed out, the command search's window has no search to open (quickSearchWindow.ts).
   useEffect(() => { if (!session) quickSearchWithoutSearch(); }, [session]);
+  useEffect(() => (session ? followQuickSearchSignOut(session) : undefined), [session]);
   // The sign-out's address with nobody signed in has nothing to end: it is the sign-in that comes back to its place.
   useEffect(() => { if (!session && isSignOutAddress(pathname)) replaceRoute(signInAddress(signOutComesBackTo() ?? undefined)); }, [pathname, session]);
   // Another account signing in beside this one, in a window over the page; a
@@ -242,6 +250,8 @@ function ProductApp({ initialSession }: { initialSession: Session | null }) {
   // ended isn't said over the sign-in screen (2026-11-06: "댓글을 불러오지
   // 못했습니다" stayed up after another device ended the session).
   useEffect(() => { if (!session) dismissErrors(); }, [dismissErrors, session]);
+  // What "모든 계정에서 로그아웃" left signed in.
+  useStillSignedIn();
   const formService = useMemo(
     () => createNativeFormService(api, () => session),
     [session],
@@ -333,6 +343,12 @@ function ProductApp({ initialSession }: { initialSession: Session | null }) {
     }); });
   }, [session]);
 
+  // A public address opens for anyone at the server that is here: a sign-in another server gave is passed over on this
+  // page (lib/anotherServer.ts), as its address may be a new server's by now.
+  const another = useAnotherServerHere();
+  const publicAddress = route.kind === "share" || route.kind === "form";
+  useEffect(() => { if (session && another && publicAddress) goOnWithout(session.token); }, [another, publicAddress, session]);
+
   if (route.kind === "share") {
     return <Suspense fallback={<SharedPageLoading />}><SharedPageView token={route.shareId} session={session} /></Suspense>;
   }
@@ -345,6 +361,8 @@ function ProductApp({ initialSession }: { initialSession: Session | null }) {
   if (route.kind === "appGuest") {
     return <Suspense fallback={<GuestAppLoading />}><GuestAppView /></Suspense>;
   }
+  // What a link lets other Leafens take, and how, for whoever has it.
+  if (route.kind === "take") return <Suspense fallback={null}><TakePage token={route.takeToken} /></Suspense>;
   // Signed in, a form's link opens as a page of the app (MemberFormPage).
   if (route.kind === "form" && !session && !formSignIn) {
     return (
@@ -462,6 +480,7 @@ export default function App({ initialSession }: { initialSession: Session | null
         <ProductToastProvider>
           <RuntimeConfigLifecycle />
           <SlowScreenLoadNotice />
+          <BoxFaultToast />
           {passkeyBrowserEntry
             ? <Suspense fallback={<ProductLoadingScreen source="auth" />}><PasskeyBrowserPage initialSession={initialSession} /></Suspense>
             : appSignInBrowserEntry

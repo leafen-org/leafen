@@ -20,7 +20,7 @@ func (in *workspaceMoveIn) access(event *core.RequestEvent) error {
 	}
 	in.mu.Unlock()
 	directory := filepath.Join(event.App.DataDir(), workspaceImportDirectory)
-	key := "workspace-move-" + slot.code.ID + ".access.ndjson"
+	key := workspaceMoveFilePrefix + slot.code.ID + ".access.ndjson"
 	sum, size, err := stageWorkspaceImportArchiveBytes(directory, key, workspaceMoveInBody(event))
 	if err != nil || size > workspaceMoveBundleBytes {
 		if err == nil {
@@ -55,7 +55,7 @@ func (in *workspaceMoveIn) keptAccess(app core.App, slot *workspaceMoveInSlot, s
 		}
 		kept.File = &workspaceMoveAccessFile{StorageKey: staged.StorageKey, SHA256: staged.SHA256, Bytes: staged.Bytes}
 	} else {
-		key := "workspace-move-" + slot.code.ID + ".access.ndjson"
+		key := workspaceMoveFilePrefix + slot.code.ID + ".access.ndjson"
 		sum, size, err := writeWorkspaceMoveAccessListed(filepath.Join(app.DataDir(), workspaceImportDirectory, key), sent)
 		if err != nil {
 			return nil, err
@@ -75,6 +75,9 @@ func (in *workspaceMoveIn) keptAccess(app core.App, slot *workspaceMoveInSlot, s
 		}
 		if line.Site != nil {
 			kept.Sites = append(kept.Sites, *line.Site)
+		}
+		if line.Form != nil {
+			kept.Forms = append(kept.Forms, *line.Form)
 		}
 		return true, nil
 	})

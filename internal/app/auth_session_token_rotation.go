@@ -56,6 +56,9 @@ const (
 type authSessionTokenState struct {
 	// Held is the generation of the token the request came with.
 	Held int64 `db:"-"`
+	// Unnamed says that token names no server, as those from before marks
+	// (server_mark.go): the next request that takes a new one gets it named.
+	Unnamed bool `db:"-"`
 	// Generation is the one the device last showed it holds.
 	Generation int64 `db:"token_generation"`
 	// Issued is the newest handed out: Generation, or one more while the
@@ -70,6 +73,9 @@ type authSessionTokenState struct {
 	ExpiresAt int64 `db:"expires_at"`
 	// Method is how the sign-in was made (account_link_sign_in.go).
 	Method string `db:"sign_in_method"`
+	// MadeBy is the agent's connection the sign-in is answered for by, ""
+	// for a person's own (outside_made_ways.go).
+	MadeBy string `db:"-"`
 	// RequestID names what made it: the sign-in it comes from, for one on its
 	// way from the server's earlier address (address_handoff_arrives.go).
 	RequestID string `db:"request_id"`
@@ -125,6 +131,9 @@ func admittedBrowserSession(app core.App, token string, ownerID string) (string,
 		return "", authSessionTokenState{}, err
 	}
 	state.Held = tokenGenerationOf(claims)
+	named, _ := claims[serverMarkClaim].(string)
+	mark := currentServerMark(app)
+	state.Unnamed = mark != "" && named != mark
 	if !state.taken(time.Now().UTC().UnixMilli()) {
 		return "", authSessionTokenState{}, errAuthSessionInvalid
 	}

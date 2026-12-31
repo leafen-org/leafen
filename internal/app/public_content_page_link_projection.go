@@ -31,6 +31,23 @@ type storedPublicLinkedPage struct {
 	SourceTitles []databaseSourceTitle `db:"-"`
 }
 
+// publicLinkMarkKeys are the keys a page link, or a page's mention, tells
+// its page's marks by (publicPageMarks): that it is a wiki, and how it is
+// verified.
+type publicLinkMarkKeys struct{ Wiki, VerifiedAt, VerificationExpiresAt string }
+
+var (
+	publicPageLinkMarkKeys = publicLinkMarkKeys{"childPageWiki", "childPageVerifiedAt", "childPageVerificationExpiresAt"}
+	publicMentionMarkKeys  = publicLinkMarkKeys{"mentionWiki", "mentionVerifiedAt", "mentionVerificationExpiresAt"}
+)
+
+// values are the marks under the keys, an empty one for each the page lacks.
+func (keys publicLinkMarkKeys) values(mark publicPageMarks) map[string]any {
+	return map[string]any{
+		keys.Wiki: mark.WikiSource != "", keys.VerifiedAt: mark.VerifiedAt, keys.VerificationExpiresAt: mark.VerificationExpiresAt,
+	}
+}
+
 // publicPageLinkTarget reads a page link's target, preferring childPageId.
 func publicPageLinkTarget(content map[string]any) string {
 	for _, key := range []string{"childPageId", "pageId"} {
@@ -117,6 +134,10 @@ func projectPublicPageLinks(
 			opened = append(opened, target)
 		}
 	}
+	marks, err := publicPagesMarks(app, authorization, opened, now)
+	if err != nil {
+		return nil, err
+	}
 	titleSpans := publicTitlesSpansAsRead(app, closer, opened)
 	projected := append([]graphReadItem(nil), items...)
 	for index, target := range targets {
@@ -137,7 +158,7 @@ func projectPublicPageLinks(
 				}
 			} else if opens[target] {
 				spans := publicNameSpansAsRead(closer, linked.Title, linked.Spans)
-				linked.Title = publicNameAsRead(closer, linked.Title, linked.Spans)
+				linked.Title = databaseNameAsRead(closer, linked.Title, linked.Spans)
 				next = publicLinkTargetContent(content, linked)
 				if linked.Kind == publicLinkKindDB && len(spans) > 0 {
 					next[publicPageLinkTitleSpansKey] = publicSpanValues(spans)
@@ -146,7 +167,7 @@ func projectPublicPageLinks(
 				if len(linked.Sources) > 1 {
 					sources := make([]databaseSourceTitle, len(linked.Sources))
 					for at, source := range linked.Sources {
-						sources[at] = databaseSourceTitle{Title: publicNameAsRead(closer, source.Title, source.Spans), Linked: source.Linked}
+						sources[at] = databaseSourceTitle{Title: databaseNameAsRead(closer, source.Title, source.Spans), Linked: source.Linked}
 					}
 					next["childPageTitle"], next[publicPageLinkSourceTitlesKey] = "", sources
 				}
@@ -185,6 +206,12 @@ func projectPublicPageLinks(
 			delete(next, publicPageLinkSourceTitlesKey)
 			if len(page.SourceTitles) > 0 {
 				next[publicPageLinkSourceTitlesKey] = page.SourceTitles
+			}
+			for key, value := range publicPageLinkMarkKeys.values(marks[target]) {
+				delete(next, key)
+				if !publicSpanValueEmpty(value) {
+					next[key] = value
+				}
 			}
 		}
 		value := make(map[string]any, len(items[index].Value))

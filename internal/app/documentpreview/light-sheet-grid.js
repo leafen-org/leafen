@@ -4,8 +4,11 @@
 // each of its rows in each of its columns, hundreds of thousands of them.
 import { showUnreadable } from "./light-sheet-book.js";
 import { cellDrawer, wordsOf } from "./light-sheet-cell.js";
+import { cellsCopied } from "./light-sheet-copied.js";
 import { hiddenRowsOf, shownRows } from "./light-sheet-hidden.js";
+import { sheetRange } from "./light-sheet-range.js";
 import { lettersOf, rowsByWords } from "./light-sheet-rows.js";
+import { sheetStays } from "./light-sheet-stays.js";
 import { wordsIn } from "./light-sheet-tools.js";
 import { unreadRows } from "./light-sheet-unread.js";
 
@@ -52,7 +55,7 @@ export function afterFrame() {
 export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = false, folded = null, google = false) {
   if (!ws) {
     showUnreadable(grid, say);
-    return { zoom() {}, stop() {}, find: () => [], cell: () => null, reach: () => null, holds: () => false, drawUsed: async () => {}, chosen: () => null, choose: () => null, corner: () => null };
+    return { zoom() {}, stop() {}, find: () => [], cell: () => null, reach: () => null, stays: { rows: 0, columns: 0 }, holds: () => false, drawUsed: async () => {}, chosen: () => null, range: () => null, copied: () => null, choose: () => null, corner: () => null };
   }
   grid.classList.remove("unreadable");
   // A sheet the file has from the right (light-sheet.js).
@@ -144,6 +147,13 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
   };
   // One of them, drawn (light-sheet-cell.js).
   const cell = cellDrawer({ data, spans, cells, lines, looks, lookOf, basePoints, rowHeight, columnWidth, empty, lastColumns, letters, byWords, fromRight, google, used, dress: sizes.dress });
+  // What the file has stay in view as the sheet is scrolled, in the office's (light-sheet-stays.js).
+  const held = google && !used && !folded ? sizes.stays : null;
+  let heldLines = 0;
+  // Rows folded are no row of the sheet's, and nothing stays where any are.
+  while (held && heldLines < lastRows && lines.rowAt(heldLines) < held.rows) heldLines += 1;
+  const stays = sheetStays({ grid, table, lines: heldLines, columns: Math.min(held?.columns ?? 0, lastColumns), numbersPx, lettersPx,
+    row: (line) => rows[line], width: columnWidth, zoomOf: () => zoom });
   const addColumns = (count) => {
     for (; columnCount < count; columnCount += 1) {
       const c = columnCount;
@@ -160,6 +170,7 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
         letter.classList.toggle("hides-before", c > 0 && !columnWidth(c - 1));
         letter.classList.toggle("hides-after", !columnWidth(c + 1));
       }
+      stays.column(letter, c);
       head.append(letter);
     }
     for (const fold of folds) fold.colSpan = columnCount + 1;
@@ -188,8 +199,16 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
         number.classList.toggle("hides-before", r > 0 && lines.lineOf(r - 1) < 0);
         number.classList.toggle("hides-after", r + 1 < sheetRows && lines.lineOf(r + 1) < 0);
       }
+      stays.line(number, rowCount);
       row.append(number);
     }
+  };
+  const stand = (td, line, c) => {
+    stays.column(td, c, td.colSpan);
+    stays.line(td, line, td.rowSpan);
+    stays.words(td, c);
+    stays.merged(td, line, c);
+    return td;
   };
   // A line's cells as far as the columns drawn; and those of a row above that one merged down to this stands in, whose
   // place the others are beside. A cell of the range chosen is lit as it comes.
@@ -206,8 +225,8 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
         if (above >= 0 && above < line) fillLine(above);
         continue;
       }
-      const td = cell(r, c);
-      if (whole && r >= whole.r && r <= whole.to.r && c >= whole.c && c <= whole.to.c) (td.classList.add("in-range"), ranged.push(td));
+      const td = stand(cell(r, c), line, c);
+      block.light(td, r, c);
       rows[line].append(td);
     }
   };
@@ -289,6 +308,8 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
     const [left, top, width, height] = [Math.abs(grid.scrollLeft), grid.scrollTop, grid.clientWidth, grid.clientHeight];
     drawIn((left + width * views) / zoom, (top + height * views) / zoom);
     fillLines(...linesNear(0, views));
+    fillLines(0, stays.lines - 1);
+    stays.place();
     const wantColumns = Math.ceil((left + width * 2) / zoom / Math.max(columnPx, 8));
     const wantRows = Math.ceil((top + height * 2) / zoom / Math.max(rowPx, 8));
     if (wantColumns > Math.max(aheadColumns, columnCount)) aheadColumns = Math.min(lastColumns, wantColumns + 8);
@@ -299,13 +320,13 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
   const onResize = () => fill();
   let chosen = null;
   const lit = [];
-  // A range chosen whole (a named range gone to) and its cells drawn, lit until another cell is chosen.
-  let whole = null;
-  const ranged = [];
+  // More than one, chosen at once.
+  const block = sheetRange({ grid, merges: ws["!merges"] ?? [], cells, rows, letters: head, lineOf: lines.lineOf,
+    choose: (r, c) => choosePlace(r, c, true), drags: google && !used });
   grid.replaceChildren(table);
   fill();
 
-  const choosePlace = (r, c) => {
+  const choosePlace = (r, c, still = false) => {
     const key = covered.get(`${r},${c}`) ?? `${r},${c}`;
     const [top, left] = key.split(",").map(Number);
     if (lines.lineOf(top) >= 0 && lines.lineOf(top) < rowCount) fillLine(lines.lineOf(top));
@@ -316,8 +337,7 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
       Object.assign(td.dataset, { r: String(top), c: String(left) });
     }
     if (!td) return;
-    whole = null;
-    ranged.splice(0).forEach((cell) => cell.classList.remove("in-range"));
+    block.clear();
     chosen?.classList.remove("chosen");
     lit.splice(0).forEach((th) => th?.classList.remove("lit"));
     chosen = td;
@@ -325,15 +345,23 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
     for (let i = 0; i < td.colSpan; i += 1) lit.push(head.cells[left + 1 + i]);
     for (let i = 0; i < td.rowSpan; i += 1) lit.push(body.rows[lines.lineOf(top) + i]?.cells[0]);
     lit.forEach((th) => th?.classList.add("lit"));
+    stays.place();
     const value = data[top]?.[left];
     choose({ r: top, c: left, formula: value?.f ? `=${value.f}` : null, text: td.firstChild ? td.textContent : wordsOf(value) });
     // The rows two views' worth round it are as tall as their words before it is scrolled to, so it stays where it comes.
     if (lines.lineOf(top) >= 0) later.around(lines.lineOf(top), 2 * Math.ceil(grid.clientHeight / zoom / Math.max(rowPx, 8)));
-    td.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (!still) td.scrollIntoView({ block: "nearest", inline: "nearest" });
   };
+  const chosenPlace = () => (chosen ? { r: Number(chosen.dataset.r), c: Number(chosen.dataset.c) } : null);
+  const onPress = (event) => block.press(event, chosenPlace());
+  // Cells are what the mouse chooses there, and no words: those picked before, by Select all, are let go of.
+  const onMouse = (event) => block.pressed() && event.button === 0 && event.target.closest?.("td") && (event.preventDefault(), getSelection()?.removeAllRanges(), grid.focus({ preventScroll: true }));
   const onClick = (event) => {
     const td = event.target.closest?.("td");
-    if (td && grid.contains(td)) choosePlace(Number(td.dataset.r), Number(td.dataset.c));
+    if (!td || !grid.contains(td)) return;
+    if (!block.pressed()) choosePlace(Number(td.dataset.r), Number(td.dataset.c));
+    // A cell part of which was out of view as it was pressed comes into it once the press is over.
+    else if (!block.now()) chosen?.scrollIntoView({ block: "nearest", inline: "nearest" });
   };
   const moves = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, fromRight ? 1 : -1], ArrowRight: [0, fromRight ? -1 : 1] };
   // An arrow moves one cell; with ⌘ (Ctrl) it goes to the used cells' edge that way, or the sheet's first row or column.
@@ -367,12 +395,7 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
   const drawnCell = (r, c) => cells.get(`${r},${c}`) ?? null;
   const chooseRange = (r, c, to) => {
     choosePlace(r, c);
-    whole = to ? { r, c, to } : null;
-    for (let row = r; to && row <= to.r && lines.lineOf(row) < rowCount; row += 1) for (let column = c; filled[lines.lineOf(row)] && column <= to.c; column += 1) {
-      const cell = cells.get(`${row},${column}`);
-      if (cell) ranged.push(cell);
-    }
-    ranged.forEach((cell) => cell.classList.add("in-range"));
+    if (to) block.set({ r, c }, to);
     return chosen;
   };
   // A cell to be shown is drawn with a view's worth past it, so that it can be scrolled to wherever in the view.
@@ -387,6 +410,8 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
   const resize = new ResizeObserver(onResize);
   resize.observe(grid);
   grid.addEventListener("scroll", onScroll);
+  grid.addEventListener("pointerdown", onPress);
+  grid.addEventListener("mousedown", onMouse);
   grid.addEventListener("click", onClick);
   grid.addEventListener("keydown", onKey);
   return {
@@ -399,7 +424,12 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
       table.style.setProperty("--cell-over", `calc(var(--grid-line) / ${Math.min(1, value)})`);
       fill();
     },
-    chosen: () => (chosen ? { r: Number(chosen.dataset.r), c: Number(chosen.dataset.c) } : null),
+    // How many rows and columns stay as the sheet is scrolled, for what stands over them (light-sheet-drawing.js).
+    stays: { rows: heldLines ? held.rows : 0, columns: held?.columns ?? 0 },
+    chosen: chosenPlace,
+    // The cells chosen at once, where they are more than one; and those chosen as they are copied.
+    range: () => block.now(),
+    copied: () => (chosen ? cellsCopied({ data, merges: ws["!merges"] ?? [], filtered: (r) => Boolean(ws["!autofilter"]) && lines.lineOf(r) < 0 }, block.now() ?? { ...chosenPlace(), to: chosenPlace() }) : null),
     choose: chooseRange,
     find: (wanted) => wordsIn(ws, covered, wanted),
     holds: () => data.some((row) => row?.some((value) => value && value.t !== "z")),
@@ -429,15 +459,19 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
         byWords.forget(r);
         tableHeight += rowHeight(r);
         body.rows[line].style.height = `${rowHeight(r)}px`;
+        if (line < stays.lines) stays.place();
         for (let c = 0; c < filled[line]; c += 1) {
           const old = cells.get(`${r},${c}`);
           if (!old) continue;
-          const td = cell(r, c);
+          const td = stand(cell(r, c), line, c);
           old.replaceWith(td);
-          if (ranged.includes(old)) (td.classList.add("in-range"), ranged.splice(ranged.indexOf(old), 1, td));
+          block.again(old, td, r, c);
         }
       }
+      stays.place();
+      const was = block.now();
       if (chosen && !chosen.isConnected) choosePlace(Number(chosen.dataset.r), Number(chosen.dataset.c));
+      if (was && !block.now()) block.set(was, was.to, was.from);
     },
     // Every row and column the sheet uses drawn, as printing it on paper wants: in long turns, few frames between, as it
     // is waited for; `atOnce` with none between, for what prints now.
@@ -456,8 +490,12 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
     },
     stop() {
       stopped = true;
+      stays.stop();
       resize.disconnect();
       grid.removeEventListener("scroll", onScroll);
+      block.stop();
+      grid.removeEventListener("pointerdown", onPress);
+      grid.removeEventListener("mousedown", onMouse);
       grid.removeEventListener("click", onClick);
       grid.removeEventListener("keydown", onKey);
     },

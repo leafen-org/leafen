@@ -3,11 +3,11 @@ package app
 import (
 	"archive/zip"
 	"bufio"
-	"bytes"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -15,6 +15,8 @@ import (
 	"path/filepath"
 	"strings"
 	"unicode/utf8"
+
+	"leafen.org/leafen/internal/bringin"
 )
 
 const workspaceImportArchiveFileKind = "file"
@@ -167,9 +169,7 @@ func inventoryWorkspaceImportArchiveFiles(
 
 func decodeWorkspaceImportArchiveFile(raw []byte, fileSalt string, expectedOffset int64) (workspaceImportArchiveFile, error) {
 	source := workspaceExportFileLine{}
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.DisallowUnknownFields()
-	if decoder.Decode(&source) != nil || decoder.Decode(&struct{}{}) != io.EOF {
+	if bringin.ReadJSON(raw, &source, jsonv2.RejectUnknownMembers(true)) != nil {
 		return workspaceImportArchiveFile{}, workspaceImportInvalid(
 			"not one file's line: id, offset, name, bytes, sha256, scope and contentType, and nothing else")
 	}
@@ -191,11 +191,7 @@ func decodeWorkspaceImportArchiveFile(raw []byte, fileSalt string, expectedOffse
 	if reason != "" {
 		return workspaceImportArchiveFile{}, workspaceImportInvalid(reason)
 	}
-	input := fileUploadPrepareInput{
-		RequestID: "archive-file", WorkspaceID: "archive-workspace",
-		Name: source.Name, Size: source.Bytes, ContentType: source.ContentType,
-	}
-	if normalizeProductFileUploadInput(&input) != nil || input.ContentType != source.ContentType {
+	if kept, err := keptArchiveFile(source.Name, source.Bytes, source.ContentType); err != nil || kept.ContentType != source.ContentType {
 		return workspaceImportArchiveFile{}, workspaceImportInvalid("contentType isn't the type Leafen keeps for a file of that name")
 	}
 	return workspaceImportArchiveFile{

@@ -50,10 +50,15 @@ func namesAsked(object map[string]any) []string {
 		case map[string]any:
 			return len(held) == 0
 		case bool:
-			return !held && slices.Contains(misnamedArchived, fieldPlain(name))
+			return !held && falseAsksNothing(name)
 		}
 		return false
 	})
+}
+
+// falseAsksNothing is whether a name held false asks for what is done without it.
+func falseAsksNothing(name string) bool {
+	return slices.Contains(misnamedArchived, fieldPlain(name))
 }
 
 // misnamedField is the name of reads that name is plainly meant for, or "".
@@ -108,9 +113,11 @@ func misnamedField(name string, reads []string, given func(string) bool) string 
 	return ""
 }
 
+var fieldJoins = strings.NewReplacer("_", "", "-", "")
+
 // fieldPlain is a name in small letters without what joins its words.
 func fieldPlain(name string) string {
-	return strings.NewReplacer("_", "", "-", "").Replace(strings.ToLower(name))
+	return fieldJoins.Replace(strings.ToLower(name))
 }
 
 // fieldWords are a name's words — userIds, user_ids and user-id alike — in

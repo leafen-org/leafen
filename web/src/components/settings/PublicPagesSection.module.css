@@ -16,6 +16,8 @@
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* A moved workspace's note over its public pages: the settings' quiet words, one line or two. */
 .moved { margin: 0 0 12px; color: var(--text-secondary); font-size: 14px; line-height: 20px; }
+/* One page no one opens now, by its teamspace's switch, under its address. */
+.shut { display: block; margin-top: 2px; color: var(--text-tertiary); font-size: 12px; line-height: 16px; white-space: normal; }
 /* The tiles over the lists: each at least
    200px, growing to fill its row 14px from the next, so three share a wide
    window and fewer a narrow one; 16px in on its quiet line with an 8px
@@ -78,9 +80,11 @@ table.table { margin-top: 14px; border-top: 1px solid var(--border-subtle); tabl
 /* Each cell keeps to its column: words longer than it end in "…" at the
    column's end, as the page's title does, and never run over the next
    column's (the "⋯" cell holds its menu, which drops out past it). Every
-   column stays at every width — the developer tokens' table, whose look
-   this one wears, hides its own third and fifth columns on a narrow screen. */
+   column stays at every width, on one line — the developer tokens' table, whose
+   look this one wears, wraps its words and hides two of its columns in a
+   narrow settings box. */
 .table th, .table td:not(.actions) { overflow: hidden; text-overflow: ellipsis; }
+table.table th, table.table td { white-space: nowrap; overflow-wrap: normal; }
 table.table th:nth-child(3), table.table td:nth-child(3), table.table th:nth-child(5), table.table td:nth-child(5) { display: table-cell; }
 /* The "⋯" ends 8px inside the table's end at every width: where its column is narrower than it, it reaches back over
    the date's end rather than past the table. */

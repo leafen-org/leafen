@@ -1,7 +1,7 @@
 /* "게스트 초대 링크" in "고급" (Leafen's own): the section's rows 8px in, as
    the agents' section; its form a column of 32px lines, each a 12px name and
-   its value; a link made shows once in a field beside "링크 복사"; each link
-   still usable is a line of its role, end and pages, "링크 끄기" at its end. */
+   its value; a link made shows once in a field beside "링크 복사"; the links
+   still usable are GuestInviteLinkRow's lines. */
 .body {
   display: flex;
   flex-direction: column;
@@ -159,42 +159,4 @@
   color: var(--danger);
   font-size: 12px;
   line-height: 16px;
-}
-
-.link {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  font-size: 13px;
-}
-
-.linkText {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-inline-size: 0;
-}
-
-.linkText > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.linkPages {
-  color: var(--text-secondary);
-  font-size: 12px;
-}
-
-/* A link that lets no one in now: its words go quiet, and why stands whole under them. */
-.link[data-stopped] .linkText > span:first-child {
-  color: var(--text-secondary);
-}
-
-.linkText > .linkStopped {
-  color: var(--text-default);
-  font-size: 12px;
-  line-height: 16px;
-  white-space: normal;
 }

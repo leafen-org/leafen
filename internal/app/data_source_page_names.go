@@ -175,7 +175,7 @@ func dataSourcePageNamesFor(ctx context.Context, app core.App, readerID, dataSou
 		listed = ` AND ` + databaseSourceNotTrashedSQL("[[source]].[[id]]")
 	}
 	err := app.DB().NewQuery(`
-		SELECT [[source]].[[owner]], [[source]].[[workspace_id]], [[source]].[[page_id]] FROM {{leafen_data_sources}} AS [[source]]
+		SELECT [[source]].[[owner]], [[source]].[[workspace_id]], ` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + ` AS [[page_id]] FROM {{leafen_data_sources}} AS [[source]]
 		WHERE [[source]].[[id]] = {:id}` + listed).
 		Bind(dbx.Params{"id": dataSourceID}).One(&source)
 	if errors.Is(err, sql.ErrNoRows) {

@@ -12,7 +12,7 @@ import type {
   PublicMutationRole,
   PublicMutationShareUnlink,
 } from "@/publicMutationWire.generated";
-import { sharePermissionLabel, TopBarSharePermissionPicker } from "./TopBarSharePermissionPicker";
+import { sharePermissionLabel, TopBarSharePermissionPicker, type ShareRoleChoice } from "./TopBarSharePermissionPicker";
 import { ShareRowTip, ShareRowTipPage } from "./ShareRowTip";
 import { SharePersonMark } from "./SharePersonMark";
 import { shareParentTitle, sharePrincipalNote, shareTeamspaceName } from "./topBarShareModel";
@@ -22,10 +22,47 @@ import inherited from "./TopBarShareInherited.module.css";
 import access from "./TopBarShareAccess.module.css";
 import { useMenuButtonTrigger } from "@/lib/menuButtonTrigger";
 import { useSidebarLayout } from "@/components/shell/AppShell";
-import { sharePhoneStyles as phoneCss } from "./TopBarSharePhone";
+import { SharePhoneGroupRow, SharePhonePerson, SharePhonePersonText, sharePhoneStyles as phoneCss } from "./TopBarSharePhone";
 import { nameInitial } from "@/lib/nameInitial";
 import { KeptIconGlyph } from "@/components/teamspace/KeptIconGlyph";
 import { ownWords } from "@/lib/textDirection";
+
+/** What the window may change of someone the page has from above it. */
+export type SharedAboveChanges = {
+  disabled: boolean; readOnly: boolean;
+  /** A database's own window: what its page gives them is the page's to lower or take away, and more is given here, by a share of the database's own. */
+  widensOnly?: boolean;
+  /** What the teamspace's members have on the page: one of them is offered nothing under it. */
+  teamspaceMemberRole?: PublicMutationRole | "none";
+  /** What the page may give them instead (DATABASE_SHARE_ROLES on a full-page database); a page's roles otherwise. */
+  roles?: ShareRoleChoice[];
+  /** teamspace: the person is one of the teamspace's members with a role of their own (group.teamspace). */
+  onChange(person: PublicMutationInheritedPerson, role: PublicMutationRole | null, teamspace?: boolean): void;
+  /** Lets one of them make pages in the database, by a share of its own at the role they have; none on a page that is no database. */
+  onPages?(person: PublicMutationInheritedPerson, makes: boolean): void;
+};
+
+/** What gives someone the page, as their row and menu name it: the page above, the one over a database for its items, or the teamspace. */
+export function sharedAboveTitle(group: PublicMutationInheritedGroup, person: PublicMutationInheritedPerson) {
+  if (person.fromTitle?.trim()) return shareParentTitle({ title: person.fromTitle }).trim();
+  return group.teamspace ? shareTeamspaceName(group.pageTitle) : shareParentTitle({ title: group.pageTitle, database: group.database });
+}
+
+/** The role of someone the page has from above it, and its menu, which says what a change does: in their row, and as the invite field finds them. */
+export function TopBarShareInheritedRole({ group, person, phoneRow, disabled, readOnly, widensOnly = false, teamspaceMemberRole, roles, onChange, onPages }:
+  { group: PublicMutationInheritedGroup; person: PublicMutationInheritedPerson;
+    /** On a phone their row, which heads the sheet its "⋯" opens. */
+    phoneRow?: ReactNode } & SharedAboveChanges) {
+  const { t } = useTranslation("topBar");
+  return <TopBarSharePermissionPicker more={Boolean(phoneRow)} person={phoneRow} value={person.role} roles={roles} disabled={disabled} readOnly={readOnly} note={t("teamspaceRoleNote")}
+    {...(widensOnly ? { minimumRole: person.role, removeDisabled: true }
+      : group.teamspace && teamspaceMemberRole && teamspaceMemberRole !== "none"
+        ? { minimumRole: teamspaceMemberRole, removeDisabled: true } : {})}
+    current={<Trans t={t} i18nKey="topBar:pageAccessVia" values={{ title: sharedAboveTitle(group, person) }} components={{ b: <strong /> }} />}
+    pages={onPages ? { makes: false, onChange: makes => onPages(person, makes) } : undefined}
+    onChange={next => { if (next !== person.role && next !== "none") onChange(person, next, group.teamspace); }}
+    onRemove={() => onChange(person, null, group.teamspace)} />;
+}
 
 /**
  * The people a page inherits from the pages above it: a row per page, "〈page〉에 초대된 사용자 ·
@@ -36,16 +73,14 @@ import { ownWords } from "@/lib/textDirection";
  * One closed to the reader has the mark and words of a page out of their
  * sight in its place.
  */
-export function TopBarShareInheritedGroups({ groups, disabled, readOnly, pageIcon, teamspaceIcon = "", teamspaceMemberRole, onChange, loadPeople }: {
-  groups: readonly PublicMutationInheritedGroup[]; disabled: boolean; readOnly: boolean;
+export function TopBarShareInheritedGroups({
+  groups, disabled, readOnly, widensOnly = false, pageIcon, teamspaceIcon = "", teamspaceMemberRole, roles, onChange, onPages, loadPeople,
+}: SharedAboveChanges & {
+  groups: readonly PublicMutationInheritedGroup[];
   /** The page's own icon. */
   pageIcon(pageId: string): ReactNode;
   /** The page's teamspace's icon, for the row of its members with roles of their own (group.teamspace). */
   teamspaceIcon?: string;
-  /** What the teamspace's members have on the page: one of them is offered nothing under it. */
-  teamspaceMemberRole?: PublicMutationRole | "none";
-  /** teamspace: the person is one of the teamspace's members with a role of their own (group.teamspace). */
-  onChange(person: PublicMutationInheritedPerson, role: PublicMutationRole | null, teamspace?: boolean): void;
   /** Everyone a page above gives, or the teamspace's members with roles of their own, read as its row opens past the first ones shown. */
   loadPeople?(pageAboveId: string): Promise<PublicMutationInheritedPerson[]>;
 }) {
@@ -76,16 +111,9 @@ export function TopBarShareInheritedGroups({ groups, disabled, readOnly, pageIco
       : group.database ? <TableIcon size="small" aria-hidden="true" /> : pageIcon(group.pageId);
     const page = <ShareRowTipPage icon={icon} />;
     return <Fragment key={group.pageId}>
-      {/* A phone's is a person's row: the page's icon in a 40px circle, the title
-          and "›", and under it how many with their role. */}
-      {phone ? <button type="button" className={`${phoneCss.person} ${inherited.phoneGroup}`} aria-expanded={expanded}
-        onClick={() => toggle(group)} data-share-row data-share-inherited-group={group.pageId}>
-        <span className={`${phoneCss.avatar} ${inherited.phoneGroupIcon}`} aria-hidden="true">{icon}</span>
-        <span className={phoneCss.personText}>
-          <span className={phoneCss.personName}><span>{t("inheritedGroup", { title })}</span><ChevronRight size="small" aria-hidden="true" /></span>
-          <span className={phoneCss.personRole}>{t("inheritedPeople", { count: group.count })} · {groupRole(group)}</span>
-        </span>
-      </button> : <button type="button" className={`${styles.shareRow} ${inherited.groupRow}`} aria-expanded={expanded}
+      {phone ? <SharePhoneGroupRow icon={icon} name={t("inheritedGroup", { title })} count={t("inheritedPeople", { count: group.count })}
+        role={groupRole(group)} expanded={expanded} onPress={() => toggle(group)} data={{ "data-share-inherited-group": group.pageId }} />
+        : <button type="button" className={`${styles.shareRow} ${inherited.groupRow}`} aria-expanded={expanded}
         onClick={() => toggle(group)} data-share-row data-share-inherited-group={group.pageId}>
         <span className={inherited.groupLead} aria-hidden="true">
           <ChevronRight size="regular" className={inherited.groupChevron} />
@@ -106,27 +134,34 @@ export function TopBarShareInheritedGroups({ groups, disabled, readOnly, pageIco
         group.people).map(person => { const note = sharePrincipalNote({ principalType: person.principalType, label: person.label,
           email: person.email, principalId: person.principalId },
           t);
+      if (phone) {
+        const face = person.principalType === "user" || person.userId
+          ? <PersonAvatar className={phoneCss.avatar} userId={person.userId || person.principalId} name={person.label} size={40} />
+          : <span className={`${phoneCss.avatar} ${styles.shareAvatar}`}>{nameInitial(person.label)}</span>;
+        const text = <SharePhonePersonText name={person.label} you={false} role={sharePermissionLabel(person.role, t)}
+          guest={<SharePersonMark guest={person.guest} restricted={person.restricted} />} />;
+        return <SharePhonePerson key={`${person.principalType}:${person.principalId}`} face={face} data={{ "data-share-inherited-person": person.principalType }}>
+          {text}
+          <TopBarShareInheritedRole group={group} person={person} phoneRow={<>{face}{text}</>} disabled={disabled} readOnly={readOnly} widensOnly={widensOnly}
+            teamspaceMemberRole={teamspaceMemberRole} roles={roles} onChange={onChange} onPages={onPages} />
+        </SharePhonePerson>;
+      }
       return <div key={`${person.principalType}:${person.principalId}`}
         className={`${styles.shareRow} ${inherited.person}`} data-share-row data-share-inherited-person={person.principalType}>
         {person.principalType === "user" || person.userId
           ? <PersonAvatar className={styles.shareAvatar} userId={person.userId || person.principalId} name={person.label} size={32} />
           : <span className={styles.shareAvatar}>{nameInitial(person.label)}</span>}
         <ShareRowTip className={styles.shareText}
-          text={<Trans t={t} i18nKey="topBar:rowTipInherited" values={{ title }} components={{ page }} />}>
+          text={widensOnly ? t("rowTipHasAccess", { name: person.label })
+            : <Trans t={t} i18nKey="topBar:rowTipInherited" values={{ title }} components={{ page }} />}>
           <span className={inherited.name}><span {...ownWords()}>{person.label}</span>
             <SharePersonMark guest={person.guest} restricted={person.restricted} /></span>
           {note ? <span>{note}</span> : null}</ShareRowTip>
-        {/* Its menu says what a change does. */}
-        <TopBarSharePermissionPicker value={person.role} disabled={disabled} readOnly={readOnly} note={t("teamspaceRoleNote")}
-          {...(group.teamspace && teamspaceMemberRole && teamspaceMemberRole !== "none"
-            ? { minimumRole: teamspaceMemberRole, removeDisabled: true } : {})}
-          current={<Trans t={t} i18nKey="topBar:pageAccessVia" values={{ title: person.fromTitle?.trim() ? shareParentTitle({ title: person.fromTitle }).trim() : title }}
-            components={{ b: <strong /> }} />}
-          onChange={next => { if (next !== person.role && next !== "none") onChange(person, next, group.teamspace); }}
-          onRemove={() => onChange(person, null, group.teamspace)} />
+        <TopBarShareInheritedRole group={group} person={person} disabled={disabled} readOnly={readOnly} widensOnly={widensOnly}
+          teamspaceMemberRole={teamspaceMemberRole} roles={roles} onChange={onChange} onPages={onPages} />
       </div>; }) : null}
       {expanded && !loaded[group.pageId] && group.count > group.people.length
-        ? <p className={inherited.more}>{t("inheritedMore", { count: group.count - group.people.length })}</p> : null}
+        ? <p className={phone ? phoneCss.groupMore : inherited.more}>{t("inheritedMore", { count: group.count - group.people.length })}</p> : null}
     </Fragment>;
   })}</>;
 }

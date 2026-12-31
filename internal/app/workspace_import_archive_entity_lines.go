@@ -2,13 +2,17 @@ package app
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"unicode/utf8"
+
+	"leafen.org/leafen/internal/bringin"
 )
 
 // A page's text document comes in a bundle on a line of its own, its state
@@ -42,6 +46,43 @@ func workspaceImportArchiveLineBytes() int64 {
 	return max(limit/32, workspaceImportArchiveDirectBytes)
 }
 
+// workspaceImportArchivePartBytes is what an object or a list of a line comes
+// to in memory, read, gone through and kept: an empty one is two bytes in the
+// file, so 9 MB of them held 2.2 GB (2026-12-30).
+const workspaceImportArchivePartBytes = 800
+
+// workspaceImportArchiveLineParts is how many of them a line may hold: an
+// eighth of the memory planned for, never under 100,000 — a template of
+// thousands of blocks, or a page's worth deleted at once, holds far fewer.
+func workspaceImportArchiveLineParts() int {
+	limit, _ := serverMemoryLimit()
+	return int(max(limit/8/workspaceImportArchivePartBytes, 100_000))
+}
+
+// jsonPartsOver says whether what is written as JSON holds more than most
+// objects and lists, sixteen plain values counted as one, before any of it is
+// read into memory.
+func jsonPartsOver(raw []byte, most int) bool {
+	parts, plain, words := 0, 0, false
+	for at := 0; at < len(raw); at++ {
+		switch letter := raw[at]; {
+		case letter == '"':
+			words = !words
+		case words && letter == '\\':
+			at++
+		case words:
+		case letter == '{' || letter == '[':
+			parts++
+		case letter == ',':
+			plain++
+		}
+		if parts+plain/16 > most {
+			return true
+		}
+	}
+	return false
+}
+
 // workspaceImportArchiveYgoStateBytes is the largest text document state a
 // line may bring: the largest the server takes whole on its own
 // (ygoDocumentHeldMost).
@@ -69,12 +110,65 @@ func readWorkspaceImportArchiveLine(
 		return nil, workspaceImportInputError()
 	}
 	if int64(len(line)) > limit {
-		return nil, workspaceImportInvalid(fmt.Sprintf("the line is longer than %d bytes", limit))
+		return nil, workspaceImportInvalid(fmt.Sprintf(
+			"%s is longer than %d bytes, the most this server reads at once with its memory",
+			workspaceImportArchiveLineOf(line), limit))
 	}
 	if len(line) < 2 || line[len(line)-1] != '\n' || !utf8.Valid(line[:len(line)-1]) {
 		return nil, workspaceImportInvalid(workspaceImportArchiveLineShape)
 	}
 	return line, nil
+}
+
+// workspaceImportArchiveLineOf names what a line too long to read whole holds,
+// by its kind and ID ("the row 879cca87-…"), so whoever brings the bundle in
+// finds it where it came from. It looks no further than what was read of the
+// line: a bundle says what stands before an ID and how long it is, and the
+// rest of such a line is more than this server's memory is for.
+func workspaceImportArchiveLineOf(begun []byte) string {
+	decoder, kind, id, inside := json.NewDecoder(bytes.NewReader(begun)), "", "", false
+	_, err := decoder.Token()
+	for err == nil && id == "" && decoder.More() {
+		var key json.Token
+		if key, err = decoder.Token(); err != nil {
+			break
+		}
+		skipped := json.RawMessage{}
+		switch {
+		case !inside && key == "kind":
+			err = decoder.Decode(&kind)
+		case !inside && key == "value":
+			inside = true
+			_, err = decoder.Token()
+		case inside && key == "id":
+			err = decoder.Decode(&id)
+		default:
+			err = decoder.Decode(&skipped)
+		}
+	}
+	if _, held := emptyWorkspaceExportCounts()[kind]; !held || !validWorkspaceImportArchiveGraphID(id) {
+		return "the line"
+	}
+	return "the " + kind + " " + id
+}
+
+// readWorkspaceImportArchiveEntity reads what a line says, one way for all that
+// read it: the import, the door what is shared comes in by and whoever looks it
+// through for the reviewed list (bringin.ReadJSON).
+func readWorkspaceImportArchiveEntity(line []byte) (workspaceImportArchiveEntity, error) {
+	if most := workspaceImportArchiveLineParts(); jsonPartsOver(line, most) {
+		return workspaceImportArchiveEntity{}, workspaceImportInvalid(fmt.Sprintf("the line holds more than %d objects and lists", most))
+	}
+	entity := workspaceImportArchiveEntity{}
+	if bringin.ReadJSON(line, &entity) != nil || entity.Value == nil {
+		return workspaceImportArchiveEntity{}, workspaceImportInvalid("not an object with kind and value, each name in it once")
+	}
+	// Where a state lies is what the reader of a text document's line found
+	// (readWorkspaceImportArchiveYgoLine), under any letters it is read by.
+	maps.DeleteFunc(entity.Value, func(field string, _ any) bool {
+		return entity.Kind == workspaceExportItemYgo && saidFields[entity.Kind][broughtLineFields[bringin.FoldedLetters(field)]] == saidReading
+	})
+	return entity, nil
 }
 
 // workspaceImportArchiveYgoPlace is where a state's hexadecimal lies in the
@@ -153,7 +247,7 @@ func readWorkspaceImportArchiveYgoLine(
 
 // value reads the line's value after its head, to the line's end.
 func (lines *workspaceImportArchiveYgoLineReader) value() (map[string]any, error) {
-	value := map[string]any{}
+	value, said := map[string]any{}, map[string]bool{}
 	for first := true; ; first = false {
 		sign, err := lines.byte()
 		if err != nil {
@@ -180,6 +274,10 @@ func (lines *workspaceImportArchiveYgoLineReader) value() (map[string]any, error
 		if sign, err := lines.byte(); err != nil || sign != ':' {
 			return nil, errWorkspaceImportArchiveYgoLineOther
 		}
+		if said[key] {
+			return nil, errWorkspaceImportArchiveYgoLineOther
+		}
+		said[key] = true
 		switch key {
 		case "pageId":
 			if sign, err := lines.byte(); err != nil || sign != '"' {

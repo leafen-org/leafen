@@ -77,6 +77,6 @@ export function useTableGridChoice({ gridRef, lines, items, properties, part, ch
         context: valueContext, names }), (values) => latest.current?.(values));
     },
   });
-  useRowsOrCells({ gridRef, chosenRows, letCellsGo: cellRange.clear });
+  useRowsOrCells({ gridRef, chosenRows, letCellsGo: cellRange.clear, letRowsGo: () => onSelectAll?.([]), chooseCells: cellRange.ofLines });
   return { cellRange, chooseRows };
 }

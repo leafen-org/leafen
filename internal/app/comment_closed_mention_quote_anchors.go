@@ -16,7 +16,7 @@ import (
 // taken out since. A first comment whose quote holds such marks, that is no
 // suggested edit, whose thread no words of its page carry (as the screen
 // reads it lost, comment_original_gone.go), and whose places' words are the
-// words its quote names now (commentQuoteNames) takes its mark as a new
+// words its quote names now (commentQuoteStands) takes its mark as a new
 // thread's does: by its writer, as no edit, kept in its page's history as
 // their comment mark. Any other stays as it is: one whose words were changed
 // or taken out since names no words where it was left.

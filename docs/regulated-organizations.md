@@ -62,7 +62,8 @@ instead: one workspace, with the pages and tools chosen on its page (Settings �
 Agents → MCP address and keys → **Create key**, then **Open its
 page** in the key's **…** menu under **Connected agents**, or under the
 developer tools' **MCP tokens**). The person sees each
-connection and ends it. What also holds it in:
+connection and ends it, and with it the agents it connected, the logins it
+allowed and the tokens and app passwords it made. What also holds it in:
 
 - Settings → Enterprise controls → **Data loss prevention**: sensitive terms
   checked as pages, rows, comments and files are written and as apps call out

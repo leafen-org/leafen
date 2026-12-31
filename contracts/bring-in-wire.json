@@ -1,0 +1,445 @@
+{
+  "schemaVersion": 1,
+  "name": "bring-in",
+  "description": "What goes from one Leafen to another by a link: the links a person makes (take-links), what anyone with one reads (public/take), what a person brings in (bring-ins), and the signed list of what Leafen reviewed (shared-list). What a file and its parts say of themselves is internal/bringin's, whose types the generator reads as Go writes them (shared), so neither side of a link has them otherwise.",
+  "operations": [
+    { "goName": "takeLinkOffer", "tsName": "offer", "method": "POST", "path": "/take-links/offer" },
+    { "goName": "takeLinkCreate", "tsName": "createLink", "method": "POST", "path": "/take-links" },
+    { "goName": "takeLinkList", "tsName": "listLinks", "method": "GET", "path": "/take-links" },
+    { "goName": "takeLinkRead", "tsName": "readLink", "method": "GET", "path": "/take-links/{linkId}" },
+    { "goName": "takeLinkRenew", "tsName": "renewLink", "method": "POST", "path": "/take-links/{linkId}/renew" },
+    { "goName": "takeLinkEnd", "tsName": "endLink", "method": "DELETE", "path": "/take-links/{linkId}" },
+    { "goName": "takeLinkFile", "tsName": "linkFile", "method": "GET", "path": "/take-links/{linkId}/file" },
+    { "goName": "takeLinkSubmission", "tsName": "submission", "method": "POST", "path": "/take-links/{linkId}/submission" },
+    { "goName": "publicTakeAbout", "tsName": "readTake", "method": "GET", "path": "/public/take/{token}" },
+    { "goName": "publicTakeFile", "tsName": "takeFile", "method": "GET", "path": "/public/take/{token}/file" },
+    { "goName": "publicTakeAt", "tsName": "takeAt", "method": "GET", "path": "/public/take-at" },
+    { "goName": "bringInCreate", "tsName": "bringIn", "method": "POST", "path": "/bring-ins" },
+    { "goName": "bringInList", "tsName": "listBringIns", "method": "GET", "path": "/bring-ins" },
+    { "goName": "bringInRead", "tsName": "readBringIn", "method": "GET", "path": "/bring-ins/{bringInId}" },
+    { "goName": "bringInPlaces", "tsName": "places", "method": "GET", "path": "/bring-ins/{bringInId}/places" },
+    { "goName": "bringInStart", "tsName": "start", "method": "POST", "path": "/bring-ins/{bringInId}/start" },
+    { "goName": "bringInAskAdministrator", "tsName": "askAdministrator", "method": "POST", "path": "/bring-ins/{bringInId}/ask-administrator" },
+    { "goName": "bringInHeld", "tsName": "held", "method": "GET", "path": "/bring-ins/{bringInId}/held" },
+    { "goName": "bringInHeldOpen", "tsName": "openHeld", "method": "POST", "path": "/bring-ins/{bringInId}/held/open" },
+    { "goName": "bringInHeldClose", "tsName": "closeHeld", "method": "POST", "path": "/bring-ins/{bringInId}/held/close" },
+    { "goName": "pageHeldThings", "tsName": "heldOnPage", "method": "GET", "path": "/pages/{pageId}/held-things" },
+    { "goName": "pageHeldThingsOpen", "tsName": "openHeldOnPage", "method": "POST", "path": "/pages/{pageId}/held-things/open" },
+    { "goName": "bringInUndo", "tsName": "undo", "method": "POST", "path": "/bring-ins/{bringInId}/undo" },
+    { "goName": "bringInStop", "tsName": "stop", "method": "DELETE", "path": "/bring-ins/{bringInId}" },
+    { "goName": "sharedListEntries", "tsName": "listShared", "method": "GET", "path": "/shared-list" },
+    { "goName": "sharedListRevoked", "tsName": "listRevoked", "method": "GET", "path": "/shared-list/revoked" },
+    { "goName": "sharedListEntry", "tsName": "readShared", "method": "GET", "path": "/shared-list/{entryId}" },
+    { "goName": "sharedListPicture", "tsName": "sharedPicture", "method": "GET", "path": "/shared-list/{entryId}/pictures/{n}" }
+  ],
+  "bounds": [
+    { "goName": "bringInMaxBodyBytes", "tsName": "bodyBytes", "value": 262144 },
+    { "goName": "takeLinkTitleRunes", "tsName": "titleRunes", "value": 200 },
+    { "goName": "takeLinkWordsRunes", "tsName": "wordsRunes", "value": 1000 },
+    { "goName": "takeLinkRoleNameRunes", "tsName": "roleNameRunes", "value": 60 },
+    { "goName": "takeLinkListWindow", "tsName": "linkWindow", "value": 100 },
+    { "goName": "bringInLinkRunes", "tsName": "addressRunes", "value": 2048 },
+    { "goName": "bringInPlaceWordsRunes", "tsName": "placeWordsRunes", "value": 200 },
+    { "goName": "bringInPlaceWindow", "tsName": "placeWindow", "value": 50 },
+    { "goName": "bringInListWindow", "tsName": "bringInWindow", "value": 100 },
+    { "goName": "sharedListWindow", "tsName": "sharedWindow", "value": 50 },
+    { "goName": "sharedListWordsRunes", "tsName": "sharedWordsRunes", "value": 200 },
+    { "goName": "takeLinkSubmissionRunes", "tsName": "submissionRunes", "value": 2000 }
+  ],
+  "errors": [
+    { "goName": "errorCodeBringInNotReady", "tsName": "notReady", "value": "LEAFEN_BRING_IN_NOT_READY" },
+    { "goName": "errorCodeBringInInvalid", "tsName": "invalid", "value": "LEAFEN_BRING_IN_INVALID" },
+    { "goName": "errorCodeBringInNotFound", "tsName": "notFound", "value": "LEAFEN_BRING_IN_NOT_FOUND" },
+    { "goName": "errorCodeBringInNotAllowed", "tsName": "notAllowed", "value": "LEAFEN_BRING_IN_NOT_ALLOWED" },
+    { "goName": "errorCodeBringInState", "tsName": "state", "value": "LEAFEN_BRING_IN_STATE" },
+    { "goName": "errorCodeHeldThingNotFound", "tsName": "heldNotFound", "value": "LEAFEN_HELD_THING_NOT_FOUND" },
+    { "goName": "errorCodeHeldShut", "tsName": "heldShut", "value": "LEAFEN_HELD_SHUT" },
+    { "goName": "errorCodeBringInFailed", "tsName": "failed", "value": "LEAFEN_BRING_IN_FAILED" },
+    { "goName": "errorCodeBringInNoLeafen", "tsName": "noLeafen", "value": "LEAFEN_BRING_IN_NO_LEAFEN" },
+    { "goName": "errorCodeBringInGone", "tsName": "gone", "value": "LEAFEN_BRING_IN_GONE" },
+    { "goName": "errorCodeBringInMoved", "tsName": "moved", "value": "LEAFEN_BRING_IN_MOVED" },
+    { "goName": "errorCodeBringInOwnComputer", "tsName": "ownComputer", "value": "LEAFEN_BRING_IN_OWN_COMPUTER" },
+    { "goName": "errorCodeBringInNoOutside", "tsName": "noOutside", "value": "LEAFEN_BRING_IN_NO_OUTSIDE" },
+    { "goName": "errorCodeBringInBusy", "tsName": "busy", "value": "LEAFEN_BRING_IN_BUSY" },
+    { "goName": "errorCodeBringInBrokeOff", "tsName": "brokeOff", "value": "LEAFEN_BRING_IN_BROKE_OFF" },
+    { "goName": "errorCodeBringInNoFile", "tsName": "noFile", "value": "LEAFEN_BRING_IN_NO_FILE" },
+    { "goName": "errorCodeBringInTooLarge", "tsName": "tooLarge", "value": "LEAFEN_BRING_IN_TOO_LARGE" },
+    { "goName": "errorCodeBringInNoRoom", "tsName": "noRoom", "value": "LEAFEN_BRING_IN_NO_ROOM" },
+    { "goName": "errorCodeBringInUnknown", "tsName": "unknown", "value": "LEAFEN_BRING_IN_UNKNOWN" },
+    { "goName": "errorCodeBringInWaited", "tsName": "waited", "value": "LEAFEN_BRING_IN_WAITED" },
+    { "goName": "errorCodeBringInFileLost", "tsName": "fileLost", "value": "LEAFEN_BRING_IN_FILE_LOST" },
+    { "goName": "errorCodeBringInNoLink", "tsName": "noLink", "value": "LEAFEN_BRING_IN_NO_LINK" },
+    { "goName": "errorCodeBringInHere", "tsName": "here", "value": "LEAFEN_BRING_IN_HERE" },
+    { "goName": "errorCodeBringInApp", "tsName": "app", "value": "LEAFEN_BRING_IN_APP" },
+    { "goName": "errorCodeBringInOtherTool", "tsName": "otherTool", "value": "LEAFEN_BRING_IN_OTHER_TOOL" },
+    { "goName": "errorCodeBringInNotSecure", "tsName": "notSecure", "value": "LEAFEN_BRING_IN_NOT_SECURE" },
+    { "goName": "errorCodeBringInTooMany", "tsName": "tooMany", "value": "LEAFEN_BRING_IN_TOO_MANY" },
+    { "goName": "errorCodeTakeLinkInvalid", "tsName": "linkInvalid", "value": "LEAFEN_TAKE_LINK_INVALID" },
+    { "goName": "errorCodeTakeLinkNotFound", "tsName": "linkNotFound", "value": "LEAFEN_TAKE_LINK_NOT_FOUND" },
+    { "goName": "errorCodeTakeLinkNotAllowed", "tsName": "linkNotAllowed", "value": "LEAFEN_TAKE_LINK_NOT_ALLOWED" },
+    { "goName": "errorCodeTakeLinkPacking", "tsName": "linkPacking", "value": "LEAFEN_TAKE_LINK_PACKING" },
+    { "goName": "errorCodeTakeLinkOff", "tsName": "linkOff", "value": "LEAFEN_TAKE_LINK_OFF" },
+    { "goName": "errorCodeTakeLinkFailed", "tsName": "linkFailed", "value": "LEAFEN_TAKE_LINK_FAILED" },
+    { "goName": "errorCodeTakeLinkLimited", "tsName": "linkLimited", "value": "LEAFEN_TAKE_LINK_LIMITED" },
+    { "goName": "errorCodeTakeLinkFileLost", "tsName": "linkFileLost", "value": "LEAFEN_TAKE_LINK_FILE_LOST" },
+    { "goName": "errorCodeTakeLinkChanged", "tsName": "linkChanged", "value": "LEAFEN_TAKE_LINK_CHANGED" },
+    { "goName": "errorCodeTakeLinkUnpublished", "tsName": "linkUnpublished", "value": "LEAFEN_TAKE_LINK_UNPUBLISHED" },
+    { "goName": "errorCodeSharedListInvalid", "tsName": "listInvalid", "value": "LEAFEN_SHARED_LIST_INVALID" },
+    { "goName": "errorCodeSharedListNotFound", "tsName": "listNotFound", "value": "LEAFEN_SHARED_LIST_NOT_FOUND" },
+    { "goName": "errorCodeSharedListNotAllowed", "tsName": "listNotAllowed", "value": "LEAFEN_SHARED_LIST_NOT_ALLOWED" },
+    { "goName": "errorCodeSharedListFailed", "tsName": "listFailed", "value": "LEAFEN_SHARED_LIST_FAILED" }
+  ],
+  "values": [
+    { "tsName": "TakeLinkState", "goType": "takeLinkState", "values": [
+      { "goName": "takeLinkPacking", "value": "packing" },
+      { "goName": "takeLinkOn", "value": "on" },
+      { "goName": "takeLinkStopped", "value": "stopped" },
+      { "goName": "takeLinkFailed", "value": "failed" },
+      { "goName": "takeLinkOff", "value": "off" }
+    ] },
+    { "tsName": "TakeLinkFollows", "goType": "takeLinkFollows", "values": [
+      { "goName": "takeLinkAsMade", "value": "made" },
+      { "goName": "takeLinkFollowing", "value": "on" },
+      { "goName": "takeLinkWithSite", "value": "site" }
+    ] },
+    { "tsName": "TakeReach", "goType": "takeReach", "values": [
+      { "goName": "takeReachAnywhere", "value": "anywhere" },
+      { "goName": "takeReachNetwork", "value": "network" },
+      { "goName": "takeReachHere", "value": "here" }
+    ] },
+    { "tsName": "BringInState", "goType": "bringInState", "values": [
+      { "goName": "bringInReading", "value": "reading" },
+      { "goName": "bringInAsking", "value": "asking" },
+      { "goName": "bringInRunning", "value": "running" },
+      { "goName": "bringInWaiting", "value": "waiting" },
+      { "goName": "bringInDone", "value": "done" },
+      { "goName": "bringInFailed", "value": "failed" },
+      { "goName": "bringInCanceled", "value": "canceled" },
+      { "goName": "bringInUndoing", "value": "undoing" },
+      { "goName": "bringInUndone", "value": "undone" }
+    ] },
+    { "tsName": "BringInPartState", "goType": "bringInPartState", "values": [
+      { "goName": "bringInPartNew", "value": "new" },
+      { "goName": "bringInPartUnknown", "value": "unknown" },
+      { "goName": "bringInPartNeeds", "value": "needs" },
+      { "goName": "bringInPartChosen", "value": "chosen" },
+      { "goName": "bringInPartLeft", "value": "left" },
+      { "goName": "bringInPartRunning", "value": "running" },
+      { "goName": "bringInPartWaiting", "value": "waiting" },
+      { "goName": "bringInPartIn", "value": "in" },
+      { "goName": "bringInPartUndone", "value": "undone" }
+    ] }
+  ],
+  "shared": {
+    "source": "internal/bringin/bringin.go",
+    "types": ["Thing", "Role", "AppRef", "Need", "JoinEnd", "Join", "RiskyFile", "Count", "Contents", "Part", "About", "OfferedRole", "Offer", "Place", "LeftOut", "Held"],
+    "values": ["RiskyKind", "HeldWhat", "HeldState"]
+  },
+  "records": [
+    {
+      "goName": "bringInSaid", "tsName": "Said", "about": "Why something failed, by its code and in the words asked.json has, and as a sentence for a screen that has none.",
+      "fields": [
+        { "goName": "Code", "jsonName": "code", "goType": "string", "tsType": "string" },
+        { "goName": "Means", "jsonName": "means", "goType": "string", "tsType": "string" },
+        { "goName": "Of", "jsonName": "of", "goType": "map[string]meant.Value", "tsType": "AskedLine[\"of\"]", "optional": true },
+        { "goName": "Text", "jsonName": "text", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "takeLinkOfferRequest", "tsName": "TakeLinkOfferRequest",
+      "fields": [
+        { "goName": "Things", "jsonName": "things", "goType": "[]bringin.Thing", "tsType": "Thing[]" },
+        { "goName": "ShapeOnly", "jsonName": "shapeOnly", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "takeLinkOfferResponse", "tsName": "TakeLinkOffers", "about": "follows is what a link of these would be: made, or site where all of them are on the web. canFollow says its maker may have it give what they are now.",
+      "fields": [
+        { "goName": "Offers", "jsonName": "offers", "goType": "[]bringin.Offer", "tsType": "Offer[]" },
+        { "goName": "Reach", "jsonName": "reach", "goType": "takeReach", "tsType": "TakeReach" },
+        { "goName": "Follows", "jsonName": "follows", "goType": "takeLinkFollows", "tsType": "TakeLinkFollows" },
+        { "goName": "CanFollow", "jsonName": "canFollow", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "takeLinkCreateRequest", "tsName": "TakeLinkCreateRequest",
+      "fields": [
+        { "goName": "Things", "jsonName": "things", "goType": "[]bringin.Thing", "tsType": "Thing[]" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "Words", "jsonName": "words", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ShapeOnly", "jsonName": "shapeOnly", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Roles", "jsonName": "roles", "goType": "[]bringin.Role", "tsType": "Role[]", "optional": true },
+        { "goName": "Follow", "jsonName": "follow", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "takeLinkRenewRequest", "tsName": "TakeLinkRenewRequest", "about": "Makes the link's file again of what is there now. follow turns giving what is there now on, or off, which leaves it as of this moment; not given, it stays as it was.",
+      "fields": [
+        { "goName": "Follow", "jsonName": "follow", "goType": "*bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "takeLink", "tsName": "TakeLink", "about": "state is how it stands now: stopped is one that gives nothing until what stopped it (failure) is over. canFollow says its maker may turn follows on.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Address", "jsonName": "address", "goType": "string", "tsType": "string" },
+        { "goName": "State", "jsonName": "state", "goType": "takeLinkState", "tsType": "TakeLinkState" },
+        { "goName": "Things", "jsonName": "things", "goType": "[]bringin.Thing", "tsType": "Thing[]" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "Words", "jsonName": "words", "goType": "string", "tsType": "string" },
+        { "goName": "ShapeOnly", "jsonName": "shapeOnly", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Follows", "jsonName": "follows", "goType": "takeLinkFollows", "tsType": "TakeLinkFollows" },
+        { "goName": "CanFollow", "jsonName": "canFollow", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Roles", "jsonName": "roles", "goType": "[]bringin.Role", "tsType": "Role[]" },
+        { "goName": "About", "jsonName": "about", "goType": "*bringin.About", "tsType": "About | null" },
+        { "goName": "Bytes", "jsonName": "bytes", "goType": "int64", "tsType": "number" },
+        { "goName": "MadeAt", "jsonName": "madeAt", "goType": "int64", "tsType": "number" },
+        { "goName": "Reach", "jsonName": "reach", "goType": "takeReach", "tsType": "TakeReach" },
+        { "goName": "Failure", "jsonName": "failure", "goType": "*bringInSaid", "tsType": "Said", "optional": true }
+      ]
+    },
+    {
+      "goName": "takeLinkListResponse", "tsName": "TakeLinks",
+      "fields": [
+        { "goName": "Links", "jsonName": "links", "goType": "[]takeLink", "tsType": "TakeLink[]" }
+      ]
+    },
+    {
+      "goName": "publicTakeAtResponse", "tsName": "TakeAt",
+      "fields": [
+        { "goName": "Token", "jsonName": "token", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "bringInCreateRequest", "tsName": "BringInCreateRequest", "about": "One of the three is given: what was pasted, an upload whose parts are all sent and which wasn't ended in a file, or one of the reviewed list by its ID.",
+      "fields": [
+        { "goName": "Link", "jsonName": "link", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "UploadID", "jsonName": "uploadId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Listed", "jsonName": "listed", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "bringInFrom", "tsName": "BringInFrom",
+      "fields": [
+        { "goName": "Host", "jsonName": "host", "goType": "string", "tsType": "string" },
+        { "goName": "Secure", "jsonName": "secure", "goType": "bool", "tsType": "boolean" },
+        { "goName": "File", "jsonName": "file", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Listed", "jsonName": "listed", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "bringInEarlier", "tsName": "BringInEarlier",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "At", "jsonName": "at", "goType": "int64", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "reviewedTakenBack", "tsName": "ReviewedTakenBack",
+      "fields": [
+        { "goName": "Why", "jsonName": "why", "goType": "string", "tsType": "string" },
+        { "goName": "At", "jsonName": "at", "goType": "int64", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "reviewedShare", "tsName": "Reviewed", "about": "What of Leafen's signed list this server found a part to be, by its own count of the part's bytes: what a file or its server says never makes one.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "Version", "jsonName": "version", "goType": "string", "tsType": "string" },
+        { "goName": "Maker", "jsonName": "maker", "goType": "string", "tsType": "string" },
+        { "goName": "Revoked", "jsonName": "revoked", "goType": "*reviewedTakenBack", "tsType": "ReviewedTakenBack | null" }
+      ]
+    },
+    {
+      "goName": "bringInPart", "tsName": "BringInPart", "about": "needs are those of Leafen's list where it reviewed the part. unsaid is what was found in it past what its file said of it, by this server's own count: it came in as the rest did, its risky files left out.",
+      "fields": [
+        { "goName": "N", "jsonName": "n", "goType": "int", "tsType": "number" },
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "Holds", "jsonName": "holds", "goType": "bringin.Contents", "tsType": "Contents" },
+        { "goName": "Place", "jsonName": "place", "goType": "*bringin.Place", "tsType": "Place | null" },
+        { "goName": "Placed", "jsonName": "placed", "goType": "bool", "tsType": "boolean" },
+        { "goName": "State", "jsonName": "state", "goType": "bringInPartState", "tsType": "BringInPartState" },
+        { "goName": "Needs", "jsonName": "needs", "goType": "[]bringin.Need", "tsType": "Need[]" },
+        { "goName": "WaitsAdministrator", "jsonName": "waitsAdministrator", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Done", "jsonName": "done", "goType": "int", "tsType": "number" },
+        { "goName": "Total", "jsonName": "total", "goType": "int", "tsType": "number" },
+        { "goName": "Opens", "jsonName": "opens", "goType": "string", "tsType": "string" },
+        { "goName": "LeftOut", "jsonName": "leftOut", "goType": "[]bringin.LeftOut", "tsType": "LeftOut[]" },
+        { "goName": "Unsaid", "jsonName": "unsaid", "goType": "*bringin.Contents", "tsType": "Contents | null" },
+        { "goName": "Reviewed", "jsonName": "reviewed", "goType": "*reviewedShare", "tsType": "Reviewed | null" },
+        { "goName": "Failure", "jsonName": "failure", "goType": "*bringInSaid", "tsType": "Said", "optional": true }
+      ]
+    },
+    {
+      "goName": "bringInFile", "tsName": "BringInFile", "about": "How far a file is on its way here, in bytes.",
+      "fields": [
+        { "goName": "Got", "jsonName": "got", "goType": "int64", "tsType": "number" },
+        { "goName": "Size", "jsonName": "size", "goType": "int64", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "bringIn", "tsName": "BringIn", "about": "packing says the other server is making its file now, and is asked again by itself. before is what the window showed, while what the link gives changed since and has to be chosen again. reviewedInstead is what Leafen's list has under the number this file goes by, where this file isn't it: no word of who made this one. about is all in the file's own words: reviewedTitle is what the list calls the whole, \"\" where a part of it wasn't reviewed, and roles are those it asks for by the names to show, the list's where it reviewed them.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "State", "jsonName": "state", "goType": "bringInState", "tsType": "BringInState" },
+        { "goName": "From", "jsonName": "from", "goType": "bringInFrom", "tsType": "BringInFrom" },
+        { "goName": "About", "jsonName": "about", "goType": "*bringin.About", "tsType": "About | null" },
+        { "goName": "Before", "jsonName": "before", "goType": "*bringin.About", "tsType": "About | null" },
+        { "goName": "ReviewedTitle", "jsonName": "reviewedTitle", "goType": "string", "tsType": "string" },
+        { "goName": "Roles", "jsonName": "roles", "goType": "[]bringin.Role", "tsType": "Role[]" },
+        { "goName": "Packing", "jsonName": "packing", "goType": "bool", "tsType": "boolean" },
+        { "goName": "ReviewedInstead", "jsonName": "reviewedInstead", "goType": "*reviewedShare", "tsType": "Reviewed | null" },
+        { "goName": "Earlier", "jsonName": "earlier", "goType": "[]bringInEarlier", "tsType": "BringInEarlier[]" },
+        { "goName": "Parts", "jsonName": "parts", "goType": "[]bringInPart", "tsType": "BringInPart[]" },
+        { "goName": "Shut", "jsonName": "shut", "goType": "int", "tsType": "number" },
+        { "goName": "File", "jsonName": "file", "goType": "*bringInFile", "tsType": "BringInFile | null" },
+        { "goName": "Failure", "jsonName": "failure", "goType": "*bringInSaid", "tsType": "Said", "optional": true }
+      ]
+    },
+    {
+      "goName": "bringInListResponse", "tsName": "BringIns",
+      "fields": [
+        { "goName": "BringIns", "jsonName": "bringIns", "goType": "[]bringIn", "tsType": "BringIn[]" }
+      ]
+    },
+    {
+      "goName": "bringInPlacesResponse", "tsName": "BringInPlaces",
+      "fields": [
+        { "goName": "Places", "jsonName": "places", "goType": "[]bringin.Place", "tsType": "Place[]" }
+      ]
+    },
+    {
+      "goName": "bringInStartPart", "tsName": "BringInStartPart",
+      "fields": [
+        { "goName": "N", "jsonName": "n", "goType": "int", "tsType": "number" },
+        { "goName": "Place", "jsonName": "place", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Take", "jsonName": "take", "goType": "[]string", "tsType": "string[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "bringInStartRequest", "tsName": "BringInStartRequest", "about": "The parts chosen, and which account takes each role: a part not named is left.",
+      "fields": [
+        { "goName": "Parts", "jsonName": "parts", "goType": "[]bringInStartPart", "tsType": "BringInStartPart[]" },
+        { "goName": "People", "jsonName": "people", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true }
+      ]
+    },
+    {
+      "goName": "bringInHeldResponse", "tsName": "BringInHeld",
+      "fields": [
+        { "goName": "Held", "jsonName": "held", "goType": "[]bringin.Held", "tsType": "Held[]" }
+      ]
+    },
+    {
+      "goName": "heldOnPage", "tsName": "HeldOnPage", "about": "A thing that came in shut, where a page has it: by the ID the page names it by. value is what an open one was — the fields that go back in a block's content, or a step whole for who may change it — and bringIn what it came with, whose window has the rest.",
+      "fields": [
+        { "goName": "Thing", "jsonName": "thing", "goType": "bringin.Held", "tsType": "Held" },
+        { "goName": "BringIn", "jsonName": "bringIn", "goType": "string", "tsType": "string" },
+        { "goName": "BlockID", "jsonName": "blockId", "goType": "string", "tsType": "string" },
+        { "goName": "MayOpen", "jsonName": "mayOpen", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Value", "jsonName": "value", "goType": "json.RawMessage", "tsType": "Record<string, unknown>", "optional": true }
+      ]
+    },
+    {
+      "goName": "pageHeldThingsResponse", "tsName": "PageHeldThings",
+      "fields": [
+        { "goName": "Things", "jsonName": "things", "goType": "[]heldOnPage", "tsType": "HeldOnPage[]" }
+      ]
+    },
+    {
+      "goName": "pageHeldThingsOpenRequest", "tsName": "PageHeldThingsOpen",
+      "fields": [
+        { "goName": "IDs", "jsonName": "ids", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "bringInHeldChosen", "tsName": "BringInHeldChosen", "about": "What to open, or to shut again.",
+      "fields": [
+        { "goName": "IDs", "jsonName": "ids", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "sharedEntry", "tsName": "SharedEntry", "about": "One of the reviewed list. pictures are this server's own addresses of them (sharedListPicture), never where their maker keeps them. fits says this server can take it now, and why what is in the way.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Version", "jsonName": "version", "goType": "string", "tsType": "string" },
+        { "goName": "Kinds", "jsonName": "kinds", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Uses", "jsonName": "uses", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "Words", "jsonName": "words", "goType": "string", "tsType": "string" },
+        { "goName": "Maker", "jsonName": "maker", "goType": "string", "tsType": "string" },
+        { "goName": "Repo", "jsonName": "repo", "goType": "string", "tsType": "string" },
+        { "goName": "License", "jsonName": "license", "goType": "string", "tsType": "string" },
+        { "goName": "Updated", "jsonName": "updated", "goType": "string", "tsType": "string" },
+        { "goName": "NeedsLeafen", "jsonName": "needsLeafen", "goType": "string", "tsType": "string" },
+        { "goName": "Holds", "jsonName": "holds", "goType": "bringin.Contents", "tsType": "Contents" },
+        { "goName": "Needs", "jsonName": "needs", "goType": "[]bringin.Need", "tsType": "Need[]" },
+        { "goName": "Bytes", "jsonName": "bytes", "goType": "int64", "tsType": "number" },
+        { "goName": "Pictures", "jsonName": "pictures", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Fits", "jsonName": "fits", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Why", "jsonName": "why", "goType": "*bringInSaid", "tsType": "Said", "optional": true }
+      ]
+    },
+    {
+      "goName": "sharedListResponse", "tsName": "SharedEntries",
+      "fields": [
+        { "goName": "Entries", "jsonName": "entries", "goType": "[]sharedEntry", "tsType": "SharedEntry[]" },
+        { "goName": "FetchedAt", "jsonName": "fetchedAt", "goType": "int64", "tsType": "number" },
+        { "goName": "Stale", "jsonName": "stale", "goType": "bool", "tsType": "boolean" },
+        { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "sharedRevokedItem", "tsName": "SharedRevokedItem", "about": "What came in here of an entry the list took back: a part, who brought it in, empty once their account is gone, and when, and what of it is kept shut or open now.",
+      "fields": [
+        { "goName": "BringIn", "jsonName": "bringIn", "goType": "string", "tsType": "string" },
+        { "goName": "Part", "jsonName": "part", "goType": "int", "tsType": "number" },
+        { "goName": "Entry", "jsonName": "entry", "goType": "reviewedShare", "tsType": "Reviewed" },
+        { "goName": "Why", "jsonName": "why", "goType": "string", "tsType": "string" },
+        { "goName": "At", "jsonName": "at", "goType": "int64", "tsType": "number" },
+        { "goName": "By", "jsonName": "by", "goType": "string", "tsType": "string" },
+        { "goName": "BroughtAt", "jsonName": "broughtAt", "goType": "int64", "tsType": "number" },
+        { "goName": "Held", "jsonName": "held", "goType": "[]bringin.Held", "tsType": "Held[]" }
+      ]
+    },
+    {
+      "goName": "sharedRevokedResponse", "tsName": "SharedRevoked",
+      "fields": [
+        { "goName": "Items", "jsonName": "items", "goType": "[]sharedRevokedItem", "tsType": "SharedRevokedItem[]" }
+      ]
+    },
+    {
+      "goName": "takeLinkSubmissionRequest", "tsName": "TakeLinkSubmissionRequest",
+      "fields": [
+        { "goName": "Use", "jsonName": "use", "goType": "string", "tsType": "string" },
+        { "goName": "Words", "jsonName": "words", "goType": "string", "tsType": "string" },
+        { "goName": "License", "jsonName": "license", "goType": "string", "tsType": "string" },
+        { "goName": "Repo", "jsonName": "repo", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "takeLinkSubmissionText", "tsName": "TakeLinkSubmissionText",
+      "fields": [
+        { "goName": "Path", "jsonName": "path", "goType": "string", "tsType": "string" },
+        { "goName": "Text", "jsonName": "text", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "takeLinkSubmissionFile", "tsName": "TakeLinkSubmissionFile",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "SHA256", "jsonName": "sha256", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "takeLinkSubmissionResponse", "tsName": "TakeLinkSubmission", "about": "What to put in a repository of one's own (repository/…) and in the list's (list/…) to have a link's file reviewed, and what would keep it off the list as it is. Nothing is sent anywhere.",
+      "fields": [
+        { "goName": "Files", "jsonName": "files", "goType": "[]takeLinkSubmissionText", "tsType": "TakeLinkSubmissionText[]" },
+        { "goName": "Share", "jsonName": "share", "goType": "takeLinkSubmissionFile", "tsType": "TakeLinkSubmissionFile" },
+        { "goName": "Steps", "jsonName": "steps", "goType": "[]bringInSaid", "tsType": "Said[]" },
+        { "goName": "Problems", "jsonName": "problems", "goType": "[]bringInSaid", "tsType": "Said[]" }
+      ]
+    }
+  ]
+}

@@ -44,6 +44,11 @@ type AppPasswordPath struct {
 	// Name says what a program reaches there, as the person's screen shows
 	// it beside the address: a protocol's name, such as "WebDAV".
 	Name string
+	// Wanted, when set, says whether there is anything of theirs for the
+	// person to reach there now: the installed apps may have none that takes
+	// an app password, and their screen doesn't offer one then. One they
+	// made before stays listed, to revoke.
+	Wanted func(ctx context.Context, userID string) bool
 }
 
 // checkServiceAppPasswordPaths refuses, as a service is mounted, a path
@@ -100,7 +105,9 @@ func listServiceAppPasswords(ctx context.Context, app core.App, userID, origin s
 	for _, service := range servicesTakingAppPasswords(ctx) {
 		entry := appPasswordAppWire{Service: service.Name, AppName: map[string]string{"en": serviceCalled(service)},
 			Endpoints: []appPasswordEndpointWire{}, Passwords: []appPasswordWire{}}
+		wanted := false
 		for _, path := range service.AppPasswordPaths {
+			wanted = wanted || path.Wanted == nil || path.Wanted(ctx, userID)
 			entry.Endpoints = append(entry.Endpoints, appPasswordEndpointWire{Key: path.Path, Name: map[string]string{"en": path.Name},
 				Address: strings.TrimRight(origin, "/") + path.Path})
 		}
@@ -121,14 +128,16 @@ func listServiceAppPasswords(ctx context.Context, app core.App, userID, origin s
 				ID: row.ID, Name: row.Name, Hint: row.Hint, CreatedAt: row.CreatedAt, LastUsedAt: row.LastUsedAt,
 			})
 		}
-		listed = append(listed, entry)
+		if wanted || len(entry.Passwords) > 0 {
+			listed = append(listed, entry)
+		}
 	}
 	return listed, nil
 }
 
 // createServiceAppPassword makes a password for a service that takes them
 // now, answering it this once.
-func createServiceAppPassword(ctx context.Context, app core.App, userID, serviceName, name string) (appPasswordWire, string, error) {
+func createServiceAppPassword(ctx context.Context, app core.App, userID, serviceName, name string, by letInBy) (appPasswordWire, string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || utf8.RuneCountInString(name) > appPasswordNameMaxRunes || strings.ContainsAny(name, "\r\n") {
 		return appPasswordWire{}, "", errAppPasswordInvalid
@@ -153,7 +162,13 @@ func createServiceAppPassword(ctx context.Context, app core.App, userID, service
 			"id": created.ID, "service": serviceName, "user_id": userID, "name": name,
 			"secret_hash": appPasswordHash(secret), "hint": created.Hint, "created_at": created.CreatedAt,
 		}).Execute()
-		return err
+		if err != nil {
+			return err
+		}
+		if err := by.note(tx, serviceAppPasswordsTable, created.ID, userID); err != nil {
+			return err
+		}
+		return goesOutside(tx, goesToKey(keySaysPassword, serviceName, name))
 	})
 	if err != nil {
 		return appPasswordWire{}, "", err
@@ -202,6 +217,15 @@ func serviceAppPasswordSignIn(event *core.RequestEvent, service Service) (accoun
 			return account.Identity{}, true, serviceAppPasswordAnswer(event, status, message)
 		}
 		if signedIn {
+			way, err := madeWayOfPassword(event.App, serviceAppPasswordsTable, identity.PasswordID, identity.UserID)
+			if err == nil {
+				err = comeByMadeWay(event, way)
+			}
+			if err != nil {
+				status, _, message := answeredFailure(event, http.StatusInternalServerError, errorCodeUserKeyFailed,
+					"Leafen couldn't read the app password.", err, diagnosticSourcePosition(0))
+				return account.Identity{}, true, serviceAppPasswordAnswer(event, status, message)
+			}
 			return identity, false, nil
 		}
 		appPasswordRefused(event.App, event.Request, misses, username, appPasswordDoor{Service: service.Name}, now)

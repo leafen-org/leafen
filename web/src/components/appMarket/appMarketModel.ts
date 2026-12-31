@@ -1,5 +1,5 @@
 import type { AppCatalogBrowse, AppCatalogEntry, UsableApp } from "@/appPlatformWire.generated";
-import { appDeveloperName, appText } from "@/components/admin/administratorAppsApi";
+import { appMaker, appText, type AppMaker } from "@/components/admin/administratorAppsApi";
 import type { InstalledServiceApp } from "@/components/serviceChooser/installedServiceApps";
 import { type MarketInstalled, unlistedInstalled } from "./appMarketInstalled";
 import { entryLanguages, leafensOwn } from "./appMarketLanguages";
@@ -25,7 +25,7 @@ export type MarketApp = {
   name: string;
   summary: string;
   /** Who made it, in the reader's words ("리펜 제공" or "<developer> 제작"). */
-  maker: { builtin: true } | { builtin: false; developer: string };
+  maker: AppMaker;
   iconUrl?: string;
   category: string;
   /** Known from the administrator's list: an app on the app platform or a page plugin. */
@@ -162,7 +162,7 @@ export function marketApps({ browse, installed, cards, usable, language }: {
     return {
       key: keyOf(entry.catalogId, entry.id), catalogId: entry.catalogId, catalogName: entry.catalogName, builtin: entry.catalogKind === "builtin", id: entry.id,
       name: appText(entry.name, language), summary: appText(entry.summary, language),
-      maker: entry.catalogKind === "builtin" ? { builtin: true } : { builtin: false, developer: appDeveloperName(entry.developer, language) },
+      maker: appMaker(entry.developer, { builtin: entry.catalogKind === "builtin", claimed: entry.developerClaimed }, language),
       iconUrl: entry.iconUrl, category: entry.category, kind: entry.kind, version: entry.version, installedVersion: entry.installedVersion || undefined,
       minLeafen: entry.minLeafen, reviewed: entry.reviewed, network: entry.network, updated: entry.updated, devices: listedDevices(entry),
       languages: entryLanguages(entry), leafens: leafensOwn(entry), installed: Boolean(entry.installedVersion),
@@ -209,12 +209,16 @@ export function inPlace(app: MarketApp, place: MarketPlace) {
   return place.kind === "page-plugin" || (onShelf(app, place.shelf) && (!app.devices || app.devices.includes(place.device)));
 }
 
-/** The apps where the list stands that the search and the filters leave. */
+/**
+ * The apps where the list stands that the search and the filters leave. A
+ * search reads an app's tags too, which hold what people call a thing by
+ * where its words have another name for it ("옵시디언" for Obsidian).
+ */
 export function filtered(apps: readonly MarketApp[], place: MarketPlace, filters: MarketFilters, query: string) {
   const words = query.trim().toLowerCase();
   return apps.filter((app) => inPlace(app, place)
     && (!filters.category || app.category === filters.category)
     && (!filters.noNetwork || app.network === "none")
     && !filters.hiddenCatalogs.includes(app.catalogId)
-    && (!words || [app.name, app.summary, app.maker.builtin ? "" : app.maker.developer, app.catalogName].join(" ").toLowerCase().includes(words)));
+    && (!words || [app.name, app.summary, app.maker.builtin ? "" : app.maker.developer, app.catalogName, ...app.entry.tags].join(" ").toLowerCase().includes(words)));
 }

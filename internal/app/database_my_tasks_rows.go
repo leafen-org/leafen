@@ -28,26 +28,33 @@ type myTaskRow struct {
 // myTaskRowsFrom is where My tasks reads a task database's rows ([[row]])
 // from: those whose says, out of the archive and the trash, past after, with
 // the row's page record ([[row_record]]), its own page's times ([[page]]),
-// its assignee's value ([[assignee]]) and joins joined; it binds what it
-// reads in params.
-func myTaskRowsFrom(principalID, owner string, database storedMyTaskDatabase, roles databaseTaskRoles, whose myTasksWhose,
-	after myTasksCursor, joins string, params dbx.Params,
-) string {
+// its assignee's value ([[assignee]]) and joins joined, given the pages the
+// values stand on; it binds what it reads in params.
+func myTaskRowsFrom(app core.App, principalID, owner string, database storedMyTaskDatabase, roles databaseTaskRoles, whose myTasksWhose,
+	after myTasksCursor, joins func(pages string) string, params dbx.Params,
+) (string, error) {
 	params["owner"], params["pageId"], params["dataSourceId"] = owner, database.PageID, database.DataSourceID
 	params["everyone"], params["assigneeId"], params["principal"] = whose != myTasksOwn, roles.AssigneePropertyID, principalID
+	pages, err := databaseSourcePartPagesSQL(app, params, "pageId", database.DataSourceID)
+	if err != nil {
+		return "", err
+	}
 	return `
 		FROM {{leafen_database_rows}} AS [[row]]
 		LEFT JOIN {{leafen_pages}} AS [[row_record]] ON [[row_record]].[[id]] = [[row]].[[id]]
 		LEFT JOIN {{leafen_database_row_pages}} AS [[page]] ON [[page]].[[row_id]] = [[row]].[[id]]
 		LEFT JOIN {{leafen_database_row_values}} AS [[assignee]]
 			ON [[assignee]].[[row_id]] = [[row]].[[id]] AND [[assignee]].[[property_id]] = {:assigneeId}
-				AND [[assignee]].[[owner]] = {:owner} AND [[assignee]].[[page_id]] = {:pageId}` + joins + `
-		WHERE [[row]].[[owner]] = {:owner} AND [[row]].[[page_id]] = {:pageId} AND [[row]].[[data_source_id]] = {:dataSourceId}
+				AND [[assignee]].[[owner]] = {:owner} AND [[assignee]].[[page_id]] IN (` + pages + `)` + joins(pages) + `
+		WHERE [[row]].[[owner]] = {:owner} AND [[row]].[[page_id]] IN (` + pages + `) AND [[row]].[[data_source_id]] = {:dataSourceId}
 			AND ({:everyone} OR COALESCE(json_valid([[assignee]].[[value]])
 				AND EXISTS (SELECT 1 FROM json_each([[assignee]].[[value]]) WHERE [[value]] = {:principal}), 0))
 			AND COALESCE([[row_record]].[[archived_at]], '') = ''
-			AND ` + databaseRowNotTrashedSQL("[[row]].[[id]]") + myTasksAfterSQL(after, params)
+			AND ` + databaseRowNotTrashedSQL("[[row]].[[id]]") + myTasksAfterSQL(after, params), nil
 }
+
+// noMyTaskJoins joins nothing to the rows My tasks reads.
+func noMyTaskJoins(string) string { return "" }
 
 // myTaskRowsSelect is the columns of a row My tasks lists.
 const myTaskRowsSelect = `
@@ -135,7 +142,7 @@ func (sight myTaskSight) doneAndDue(values map[string]any) (string, string, stri
 
 // myTaskRowValues are rows' values as kept, decoded and raw, by row.
 func myTaskRowValues(app core.App, owner, pageID string, rowIDs []string) (map[string]map[string]any, map[string]map[string][]byte, error) {
-	values, err := loadGraphRowValues(app, owner, pageID, rowIDs)
+	values, err := loadGraphRowValuesAhead(app, owner, pageID, rowIDs)
 	if err != nil {
 		return nil, nil, err
 	}

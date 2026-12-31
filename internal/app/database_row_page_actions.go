@@ -249,7 +249,7 @@ func (p *pocketBaseYgoPersistence) applyDatabaseRowDuplicateBatch(
 				if authority.ContainerPageID != preliminary.ContainerPageID {
 					return pageAuthorization{}, errDatabaseRowPageConflict
 				}
-				return authorizeRowDatabase(txApp, principalID, authority, permissionWorkspaceWrite)
+				return authorizeRowCopy(txApp, principalID, authority)
 			},
 			ResolveRequestHash: func(txApp core.App, page pageAuthorization, _ *crdt.Doc) (string, error) {
 				return databaseRowActionKnownHash(txApp, page, "duplicate", mutationID, rowID, input)
@@ -283,7 +283,7 @@ func (p *pocketBaseYgoPersistence) applyDatabaseRowDuplicateBatch(
 					}
 					if err := duplicateDatabaseRowPagePresentationAndBody(
 						txApp, duplicate.SourceID, duplicate.TargetID, authorization.Workspace.WorkspaceID, principalID,
-						pointRowPageBodySyncedCopiesAtRows(txApp, tree.Targets),
+						pointRowPageBodySyncedCopiesAtRows(txApp, tree.Targets), rowPageBodyStepsAsCopied(txApp, principalID, duplicate.SourceID),
 					); err != nil {
 						return err
 					}
@@ -330,16 +330,16 @@ func (p *pocketBaseYgoPersistence) moveDatabaseRowPage(event *core.RequestEvent)
 		return writeDatabaseRowPageActionError(event, rowMoveRefusal(event.App, user.Id, rowID, input, err), "move-authorize")
 	}
 	// An agent's move that opens the page to more people asks its person (agent_page_opening_ask.go).
-	opening := func(parentID string) func() (pageOpening, error) {
+	opening := func(parentID, database string) func() (pageOpening, error) {
 		if input.Preview {
 			parentID = ""
 		}
 		return func() (pageOpening, error) {
-			return pagesMoveOpening(event.App, preliminary.WorkspaceID, parentID, rowID)
+			return pagesMoveOpening(event.App, preliminary.WorkspaceID, parentID, database, rowID)
 		}
 	}
 	if toPage {
-		if asked, err := askBeforeOpening(event, opening(input.TargetPageID)); asked {
+		if asked, err := askBeforeOpening(event, opening(input.TargetPageID, "")); asked {
 			return err
 		}
 		return p.moveDatabaseRowPageOut(event, user.Id, rowID, input, preliminary)
@@ -383,10 +383,9 @@ func (p *pocketBaseYgoPersistence) moveDatabaseRowPage(event *core.RequestEvent)
 			AuthorityRevision: preliminary.AuthorityRevision, DroppedProperties: values.Dropped,
 		})
 	}
-	if targetPageID != preliminary.ContainerPageID {
-		if asked, err := askBeforeOpening(event, opening(targetPageID)); asked {
-			return err
-		}
+	// Another database of its page may be open to more people by itself.
+	if asked, err := askBeforeOpening(event, opening(targetPageID, input.TargetDataSourceID)); asked {
+		return err
 	}
 	accepts := databaseRowPageMoveAccepts(input)
 	if targetPageID != preliminary.ContainerPageID {

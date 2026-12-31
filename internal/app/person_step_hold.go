@@ -221,7 +221,7 @@ func notifyPersonStep(app core.App, step storedPersonStep, operation personStepO
 		WorkspaceID: workspaceID, UserID: step.OwnerID, ActivityKey: activity, Kind: "system",
 		PageID: agentNoticePagePrefix + "person-step",
 		Target: personStepTarget(operation, fields), OccurredAt: step.CreatedAt, Personal: true,
-	}.saying(language, title(operation.titleOf(fields)), by, "")}, step.CreatedAt); err != nil {
+	}.saying(language, title(operation.titleOf(fields)), by, moveSource{})}, step.CreatedAt); err != nil {
 		app.Logger().Warn("leafen person step notice failed", "step", step.ID, "error", err)
 	}
 }

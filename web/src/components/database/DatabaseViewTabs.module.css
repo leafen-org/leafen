@@ -32,7 +32,9 @@
   padding-top: 0;
 }
 /* On a database's own page a timeline starts 4px lower under its source's
-   title than it does without one, as no other view does. */
+   title than it does without one, as no other view does; on a phone it does
+   everywhere. */
+:global([data-phone="true"]) .db[data-placement="inline"] .viewBody[data-view-type="timeline"],
 :global([data-database-page="true"] [data-inline-database-header]) + .db[data-placement="inline"] .viewBody[data-view-type="timeline"] {
   padding-top: 4px;
 }
@@ -66,14 +68,26 @@
 .dbChrome[data-head-shown="true"] {
   max-inline-size: var(--database-head-shown);
 }
+/* On its own page it stays there as the page scrolls its view sideways, as
+   the page's title does (PageView.module.css .doc). */
+:global([data-database-page="true"]) .dbChrome[data-head-shown="true"] {
+  position: sticky;
+  inset-inline-start: 104px;
+  z-index: 7;
+  margin-inline-end: -100vw;
+}
 
 /* The filter bar's row ends with the Sprint board's tasks done and "스프린트
    완료" where its current sprint view puts them: 12 below the tabs and 8
    above the view alone, beside the bar's pills 15 below the tabs, the
-   26px button 1 above their middle. Without them the bar is the row. */
+   26px button 1 above their middle. Where the pills would have under 160
+   beside them they go to the line under the bar's, and wider than the row
+   onto two lines. Without them the bar is the row. */
 .filterRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
+  justify-content: flex-end;
 }
 
 .filterRow:has(> .sprintRow:empty) {
@@ -81,15 +95,18 @@
 }
 
 .filterRow > [data-quick-filter-bar] {
-  flex: 1 1 auto;
+  flex: 1 1 160px;
   min-width: 0;
 }
 
 .sprintRow {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
-  margin-inline-start: auto;
+  justify-content: flex-end;
+  row-gap: 4px;
+  max-width: 100%;
   padding: 12px 0 8px;
 }
 
@@ -108,18 +125,20 @@
 /* The tab line: pills side by side, the chosen one filled, no line
    under them; a second press on the chosen one opens its menu. Its end
    cuts what runs past it, "N개 더 보기" wider than the room kept for it
-   (VIEW_TAB_ROOM), and doesn't scroll. */
+   (VIEW_TAB_ROOM), and its end alone, as a page layout's
+   (DatabaseHeadToolsZone.module.css): a tab's focus ring shows whole over
+   and under it, before the first and 4px past the last. */
 .viewTabs {
   display: flex;
   align-items: center;
   gap: 1px;
   max-width: 100%;
-  overflow: hidden;
+  overflow: visible;
+  clip-path: inset(-8px -4px -8px -8px);
   margin-bottom: 2px;
-  scrollbar-width: none;
 }
-.viewTabs::-webkit-scrollbar {
-  display: none;
+.viewTabs:dir(rtl) {
+  clip-path: inset(-8px -8px -8px -4px);
 }
 .viewTabWrap {
   position: relative;
@@ -430,7 +449,6 @@
 }
 .viewMenuNext {
   margin-inline-start: auto;
-  color: var(--text-tertiary);
 }
 /* A row with a value keeps its name whole and the value gives way, its "›"
    6px after it, as the view settings' rows. */

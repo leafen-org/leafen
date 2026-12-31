@@ -46,8 +46,10 @@
   "errors": [
     { "goName": "errorCodeWorkspaceImportArchiveResumableRequired", "tsName": "archiveResumableRequired", "value": "LEAFEN_WORKSPACE_IMPORT_ARCHIVE_RESUMABLE_REQUIRED" },
     { "goName": "errorCodeWorkspaceImportInvalid", "tsName": "invalid", "value": "LEAFEN_WORKSPACE_IMPORT_INVALID" },
+    { "goName": "errorCodeWorkspaceImportArchiveNewer", "tsName": "archiveNewer", "value": "LEAFEN_WORKSPACE_IMPORT_ARCHIVE_NEWER" },
     { "goName": "errorCodeWorkspaceImportRequestIDReused", "tsName": "requestIdReused", "value": "LEAFEN_WORKSPACE_IMPORT_REQUEST_ID_REUSED" },
     { "goName": "errorCodeWorkspaceImportStateInvalid", "tsName": "stateInvalid", "value": "LEAFEN_WORKSPACE_IMPORT_STATE_INVALID" },
+    { "goName": "errorCodeWorkspaceImportFileGone", "tsName": "fileGone", "value": "LEAFEN_WORKSPACE_IMPORT_FILE_GONE" },
     { "goName": "errorCodeWorkspaceImportUnavailable", "tsName": "unavailable", "value": "LEAFEN_WORKSPACE_IMPORT_UNAVAILABLE" },
     { "goName": "errorCodeWorkspaceImportTargetNotFresh", "tsName": "targetNotFresh", "value": "LEAFEN_WORKSPACE_IMPORT_TARGET_NOT_FRESH" },
     { "goName": "errorCodeWorkspaceImportDatabaseBusy", "tsName": "databaseBusy", "value": "LEAFEN_WORKSPACE_IMPORT_DATABASE_BUSY" },
@@ -70,7 +72,25 @@
         { "goName": "workspaceImportLeftOutMedia", "tsName": "media", "value": "media" },
         { "goName": "workspaceImportLeftOutDrawings", "tsName": "drawings", "value": "drawings" },
         { "goName": "workspaceImportLeftOutFormValues", "tsName": "formValues", "value": "formValues" },
-        { "goName": "workspaceImportLeftOutPdfParts", "tsName": "pdfParts", "value": "pdfParts" }
+        { "goName": "workspaceImportLeftOutPdfParts", "tsName": "pdfParts", "value": "pdfParts" },
+        { "goName": "workspaceImportLeftOutOtherFiles", "tsName": "otherFiles", "value": "otherFiles" },
+        { "goName": "workspaceImportLeftOutAutomations", "tsName": "automationsToChoose", "value": "automationsToChoose" },
+        { "goName": "workspaceImportLeftOutButtons", "tsName": "buttonsToChoose", "value": "buttonsToChoose" }
+      ]
+    },
+    {
+      "tsName": "WorkspaceImportLost",
+      "tsValuesName": "workspaceImportLosts",
+      "values": [
+        { "goName": "workspaceImportLostIcon", "tsName": "icon", "value": "icon" },
+        { "goName": "workspaceImportLostCover", "tsName": "cover", "value": "cover" },
+        { "goName": "workspaceImportLostStyle", "tsName": "style", "value": "style" },
+        { "goName": "workspaceImportLostReactions", "tsName": "reactions", "value": "reactions" },
+        { "goName": "workspaceImportLostVerification", "tsName": "verification", "value": "verification" },
+        { "goName": "workspaceImportLostWiki", "tsName": "wiki", "value": "wiki" },
+        { "goName": "workspaceImportLostTimes", "tsName": "times", "value": "times" },
+        { "goName": "workspaceImportLostPeople", "tsName": "people", "value": "people" },
+        { "goName": "workspaceImportLostFormatting", "tsName": "formatting", "value": "formatting" }
       ]
     },
     {
@@ -218,7 +238,9 @@
         { "goName": "NewProperties", "jsonName": "newProperties", "goType": "[]workspaceCSVMergeNewProperty", "tsType": "WorkspaceCSVMergeNewProperty[]", "optional": true },
         { "goName": "KeepFirstRow", "jsonName": "keepFirstRow", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "DayFirst", "jsonName": "dayFirst", "goType": "bool", "tsType": "boolean", "optional": true },
-        { "goName": "DecimalComma", "jsonName": "decimalComma", "goType": "bool", "tsType": "boolean", "optional": true }
+        { "goName": "DecimalComma", "jsonName": "decimalComma", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "SpacedThousands", "jsonName": "spacedThousands", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "StartsDatabase", "jsonName": "startsDatabase", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {
@@ -295,6 +317,7 @@
         { "goName": "CSVViewName", "jsonName": "csvViewName", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "CSVDayFirst", "jsonName": "csvDayFirst", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "CSVDecimalComma", "jsonName": "csvDecimalComma", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "CSVSpacedThousands", "jsonName": "csvSpacedThousands", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "FillEmptyPage", "jsonName": "fillEmptyPage", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
@@ -329,7 +352,8 @@
         { "goName": "MissingFilePages", "jsonName": "missingFilePages", "goType": "[]workspaceImportMissingFilePage", "tsType": "WorkspaceImportMissingFilePage[]", "optional": true },
         { "goName": "Resumable", "jsonName": "resumable", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "FailedReason", "jsonName": "failedReason", "goType": "*workspaceImportBatchFailure", "tsType": "WorkspaceImportBatchFailure", "optional": true },
-        { "goName": "Into", "jsonName": "into", "goType": "string", "tsType": "\"page\" | \"database\"", "optional": true }
+        { "goName": "Into", "jsonName": "into", "goType": "string", "tsType": "\"page\" | \"database\"", "optional": true },
+        { "goName": "Shut", "jsonName": "shut", "goType": "int", "tsType": "number", "optional": true, "description": "How much of a Leafen file another server made came in turned off: what would send something outside, run by itself or open another site's screen. GET /bring-ins/{id}/held, by the import's own id, lists it." }
       ]
     },
     {
@@ -365,7 +389,11 @@
         { "goName": "PageTitle", "jsonName": "pageTitle", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "What", "jsonName": "what", "goType": "string", "tsType": "string" },
         { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "Why", "jsonName": "why", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "Why", "jsonName": "why", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Lost", "jsonName": "lost", "goType": "[]string", "tsType": "WorkspaceImportLost[]", "optional": true },
+        { "goName": "Database", "jsonName": "database", "goType": "string", "tsType": "string", "optional": true, "description": "The database an automation or a button property to look at again is of, by its title." },
+        { "goName": "Steps", "jsonName": "steps", "goType": "[]int", "tsType": "number[]", "optional": true, "description": "Which of its actions are to be chosen again, counted from 1." },
+        { "goName": "Trigger", "jsonName": "trigger", "goType": "bool", "tsType": "boolean", "optional": true, "description": "What starts an automation, or the view it applies to, is to be chosen again." }
       ]
     },
     {

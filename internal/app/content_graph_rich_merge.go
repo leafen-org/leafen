@@ -200,7 +200,8 @@ func mergeGraphRichText(base, next, current []graphTextSpan) ([]graphTextSpan, e
 		}{
 			{prefixContext + deleted + suffixContext, len([]rune(prefixContext))},
 			{prefixContext, len([]rune(prefixContext))},
-			{suffixContext, 0},
+			// What it takes stands before the text after it: looked for after, a word said twice went for its twin.
+			{suffixContext, -removed},
 		} {
 			if candidate.text == "" {
 				continue
@@ -210,7 +211,7 @@ func mergeGraphRichText(base, next, current []graphTextSpan) ([]graphTextSpan, e
 				continue
 			}
 			position := len([]rune(currentText[:index])) + candidate.offset
-			if position+removed > len(stored) || string(stored[position:position+removed]) != deleted {
+			if position < 0 || position+removed > len(stored) || string(stored[position:position+removed]) != deleted {
 				continue
 			}
 			start = position

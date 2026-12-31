@@ -68,6 +68,9 @@ func registerServerDataLock(pb *pocketbase.PocketBase) {
 			if err := settleTryApps(event.App); err != nil {
 				return err
 			}
+			if processServes(event.App) {
+				return keepRoomForDeleting(event)
+			}
 			return event.Next()
 		},
 	})

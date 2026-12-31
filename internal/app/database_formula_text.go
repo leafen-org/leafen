@@ -67,7 +67,7 @@ func (environment *databaseFormulaEnvironment) textFunction(name string, values 
 		// (empty(formatNumber(prop("n"), "number")) of an empty n
 		// is no value), as the functions of numbers (databaseFormulaNumbersOnly).
 		if slices.Contains(values, nil) {
-			return nil, true, errDatabaseFormulaInvalid
+			return nil, true, errDatabaseFormulaEmptied
 		}
 		result, err := databaseFormulaFormatNumber(values)
 		return result, true, err

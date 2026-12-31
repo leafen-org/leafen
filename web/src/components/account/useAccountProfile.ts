@@ -10,6 +10,7 @@ import { productErrorMessage } from "@/lib/productErrorPresentation";
 import { saveSessionIfCurrent } from "@/lib/authSessionStore";
 import { readAccountOrganizationPolicies } from "@/lib/organizationManagedUserPolicies";
 import { organizationModule } from "@/lib/organizationModule";
+import { useOptionalProductToast } from "@/lib/productToast";
 import type { Session } from "@/types";
 
 function sessionContext(session: Session) {
@@ -28,7 +29,6 @@ export function useAccountProfile(
 ) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const [snapshot, setSnapshot] = useState<AccountProfile | null>(null);
-  const [displayName, setDisplayNameState] = useState(session.user.name);
   const [avatar, setAvatarState] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -40,7 +40,10 @@ export function useAccountProfile(
   const lifecycleGeneration = useRef(0);
   const readGeneration = useRef(0);
   const readAbort = useRef<AbortController | null>(null);
-  const saveAbort = useRef<AbortController | null>(null);
+  // The profile as last read or saved, and whose it is.
+  const kept = useRef<{ profile: AccountProfile; context: string } | null>(null);
+  const lane = useRef<Promise<void>>(Promise.resolve()), photos = useRef(0), shown = useRef(true);
+  const notices = useOptionalProductToast();
   const currentSession = useRef(session);
   const pending = useRef<PendingProfileMutation | null>(null);
   currentSession.current = session;
@@ -50,9 +53,9 @@ export function useAccountProfile(
       && sessionContext(currentSession.current) === context
   ), []);
 
-  const apply = useCallback((profile: AccountProfile) => {
+  const apply = useCallback((profile: AccountProfile, context: string) => {
+    kept.current = { profile, context };
     setSnapshot(profile);
-    setDisplayNameState(profile.displayName);
     setAvatarState(profile.avatar);
   }, []);
 
@@ -66,7 +69,8 @@ export function useAccountProfile(
     const current = () => (
       isCurrent(generation, context) && readGeneration.current === issued
     );
-    setLoading(true);
+    // Read again behind what is known already, its fields stay to be pressed and typed in.
+    setLoading(kept.current?.context !== context);
     setError("");
     try {
       const profile = await api.readAccountProfile(activeSession, controller.signal);
@@ -75,7 +79,7 @@ export function useAccountProfile(
         ? await readAccountOrganizationPolicies(activeSession, controller.signal).catch(() => undefined)
         : null;
       if (current()) {
-        apply(profile);
+        apply(profile, context);
         setLocked(policies ? !policies.profileChanges : false);
         setHeld(policies === undefined);
       }
@@ -96,26 +100,17 @@ export function useAccountProfile(
 
   useEffect(() => {
     const generation = ++lifecycleGeneration.current;
-    saveAbort.current?.abort();
-    saveAbort.current = null;
     pending.current = null;
-    setBusy(false);
+    shown.current = true;
     void refresh();
     return () => {
+      shown.current = false;
       readAbort.current?.abort();
       readAbort.current = null;
-      saveAbort.current?.abort();
-      saveAbort.current = null;
       if (lifecycleGeneration.current === generation) lifecycleGeneration.current += 1;
       readGeneration.current += 1;
     };
   }, [refresh]);
-
-  function setDisplayName(value: string) {
-    setDisplayNameState(value);
-    pending.current = null;
-    setError("");
-  }
 
   function setAvatar(value: string) {
     setAvatarState(value);
@@ -123,59 +118,49 @@ export function useAccountProfile(
     setError("");
   }
 
-  // What is saved is what the fields hold, or what was just chosen there.
-  async function save(next?: { displayName?: string; avatar?: string }) {
-    if (!snapshot || busy) return;
-    const normalizedName = (next?.displayName ?? displayName).trim();
-    const normalizedAvatar = (next?.avatar ?? avatar).trim();
-    if (!normalizedName) {
-      setError(t("errUpdateProfile"));
-      return;
-    }
-    const generation = lifecycleGeneration.current;
-    const context = sessionContext(session);
-    const controller = new AbortController();
-    saveAbort.current?.abort();
-    saveAbort.current = controller;
-    const current = () => (
-      isCurrent(generation, context) && saveAbort.current === controller
-    );
-    const retained = pending.current;
-    const input = retained && retained.displayName === normalizedName
-      && retained.avatar === normalizedAvatar
-      ? retained.input
-      : {
-          requestId: `profile-${newId()}`,
-          baseRevision: snapshot.revision,
-          displayName: normalizedName,
-          avatar: normalizedAvatar,
-        };
-    pending.current = { displayName: normalizedName, avatar: normalizedAvatar, input };
-    setBusy(true);
+  // One saved after another, in the order they were made, each on what the one before it left. A name saves as its field
+  // is left, so the press that leaves it still does what it pressed; only a photo holds the picture's button. One goes
+  // on where the settings close behind it, a refusal then said in a notice.
+  function save(next: { displayName?: string; avatar?: string }) {
+    const asked = session, context = sessionContext(asked);
+    const photo = next.avatar === undefined ? 0 : 1;
+    photos.current += photo;
+    setBusy(photos.current > 0);
     setError("");
+    lane.current = lane.current.then(() => send(next, asked, context)).finally(() => {
+      photos.current -= photo;
+      setBusy(photos.current > 0);
+    });
+    return lane.current;
+  }
+
+  async function send(next: { displayName?: string; avatar?: string }, asked: Session, context: string) {
+    const from = kept.current?.context === context ? kept.current.profile : null;
+    if (!from || sessionContext(currentSession.current) !== context) return;
+    const wanted = { displayName: (next.displayName ?? from.displayName).trim(), avatar: (next.avatar ?? from.avatar).trim() };
+    const retained = pending.current;
+    const input = retained && retained.displayName === wanted.displayName && retained.avatar === wanted.avatar
+      ? retained.input : { requestId: `profile-${newId()}`, baseRevision: from.revision, ...wanted };
+    pending.current = { ...wanted, input };
     try {
-      const result = await api.saveAccountProfile(session, input, controller.signal);
-      if (!current()) return;
+      const { profile } = await api.saveAccountProfile(asked, input);
+      if (sessionContext(currentSession.current) !== context) return;
       pending.current = null;
-      apply(result.profile);
-      const nextSession = {
-        ...session,
-        user: { ...session.user, name: result.profile.displayName },
-      };
-      if (!await saveSessionIfCurrent(session, nextSession) || !current()) return;
+      apply(profile, context);
+      const now = currentSession.current, nextSession = { ...now, user: { ...now.user, name: profile.displayName } };
+      if (!await saveSessionIfCurrent(now, nextSession)) return;
       onSession(nextSession);
     } catch (caught) {
-      if (current()) setError(productErrorMessage(caught, "accountProfile.update"));
-    } finally {
-      if (current()) setBusy(false);
-      if (saveAbort.current === controller) saveAbort.current = null;
+      const said = productErrorMessage(caught, "accountProfile.update");
+      // Said beside its field while that is this account's still; another account's took its place, in a notice.
+      if (shown.current && sessionContext(currentSession.current) === context) setError(said);
+      else notices?.notify(said, "error");
     }
   }
 
   return {
     avatar,
     busy,
-    displayName,
     error,
     held,
     loading,
@@ -183,7 +168,6 @@ export function useAccountProfile(
     refresh,
     save,
     setAvatar,
-    setDisplayName,
     snapshot,
   };
 }

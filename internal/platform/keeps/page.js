@@ -4,8 +4,9 @@
 // (sdk/platform/ui/leafen.js remember, recall, forget, keepFiles, keptFile):
 //
 //   page → here: { leafen: "hello" }                        (answered { leafen: "context", place: "endpoint", open, language, theme, can })
-//              | { leafen: "remember", id, key, text }      (answered { leafen: "result", id, ok, kept })
-//              | { leafen: "recall", id, key }              (answered { …, text? })
+//              | { leafen: "remember", id, key, text, unsent? }  (answered { leafen: "result", id, ok, kept })
+//              | { leafen: "recall", id, key }              (answered { …, text?, version? })
+//              | { leafen: "recall", id, unsent: true }     (answered { …, left? }, a list of { key, text, version })
 //              | { leafen: "forget", id, key? }
 //              | { leafen: "keep-files", id, addresses }    (answered { …, kept, fresh })
 //              | { leafen: "kept-file", id, address }       (answered { …, blob? })
@@ -19,13 +20,16 @@
   const MOST = { texts: 1000, characters: 5e6, name: 200, files: 200, address: 2000, bytes: 2 ** 30, allBytes: 2 ** 31, answerMs: 20000, quietMs: 30000 };
   const frame = () => document.getElementById("page");
   const say = (message) => { const at = frame(); if (at && at.contentWindow) at.contentWindow.postMessage(message, "*"); };
+  // With no names but its own: an app may call a text "toString", or "__proto__".
+  const own = (names) => Object.assign(Object.create(null), names);
   const total = (sizes) => Object.keys(sizes).reduce((sum, name) => sum + sizes[name], 0);
   const bytesOf = (place) => Object.keys(place.files).reduce((sum, address) => sum + place.files[address].size, 0);
 
-  // Whether the endpoint was shut, or opened anew, while this page stands: nothing more is kept for it.
+  // Whether the endpoint was shut for good, or opened anew, while this page stands: nothing more is kept for it.
   let over = false;
+  // Whether it is shut for now: what is here waits, and none of it is handed out till it opens again.
+  let aside = false;
   const ends = async () => {
-    over = true;
     await letGo(folder);
     if (!navigator.serviceWorker) return;
     for (const one of await navigator.serviceWorker.getRegistrations()) {
@@ -33,26 +37,41 @@
       if (scope === folder || told.short && scope === `/${told.short}`) await one.unregister();
     }
   };
+  /** Asks how the endpoint stands, and answers whether it is open as it was; false where nothing was heard, too. */
   const look = async () => {
-    const stands = over ? "" : await standing(folder);
-    if (stands && stands !== told.opening) await ends();
+    const stands = over ? "" : await standing(folder, told.opening);
+    if (!stands) return false;
+    aside = stands === "aside";
+    await putsAside(folder, aside).catch(() => undefined);
+    if (aside || stands === told.opening) return !aside;
+    over = true;
+    // Opened anew, and another page here is of that opening already: what is kept is that one's.
+    const now = await within("readonly", (store) => answered(store("places").get(folder))).catch(() => undefined);
+    if (!now || now.opening !== stands) await ends();
+    return false;
   };
 
-  // The place, emptied of what another opening of the endpoint left, and of the texts another version of the app did.
+  // The place, emptied of what another opening of the endpoint left, and of the texts another version of the app did, but for those that say no server has them yet.
   const place = within("readwrite", async (store) => {
     const found = await answered(store("places").get(folder));
     const same = found && found.opening === told.opening, now = same ? found : { opening: told.opening, texts: {}, files: {} };
+    now.unsent = own(now.unsent);
     if (!same) store("files").delete(allOf(folder));
     if (!same || found.digest !== told.digest) {
-      store("texts").delete(allOf(folder));
-      now.texts = {};
+      const all = Object.keys(own(now.texts));
+      if (!same) store("texts").delete(allOf(folder));
+      now.texts = own({});
+      for (const name of all) {
+        if (name in now.unsent) now.texts[name] = found.texts[name];
+        else store("texts").delete([folder, name]);
+      }
     }
-    store("places").put({ ...now, digest: told.digest, opened: Date.now() }, folder);
+    store("places").put({ ...now, digest: told.digest, version: told.version, opened: Date.now() }, folder);
     return true;
   }).catch(() => false);
   /** Does something with the place as it is written now, where it still is this opening's; `otherwise` where nothing is kept here. */
   const at = async (mode, otherwise, work) => {
-    if (over || !await place) return otherwise;
+    if (over || aside || !await place) return otherwise;
     return within(mode, async (store) => {
       const now = await answered(store("places").get(folder));
       if (!now || now.opening !== told.opening || now.digest !== told.digest && mode === "readwrite") return otherwise;
@@ -61,23 +80,30 @@
   };
 
   const isKey = (key) => typeof key === "string" && key.length > 0 && key.length <= MOST.name;
-  const remember = ({ key, text }) => {
+  const remember = ({ key, text, unsent }) => {
     if (!isKey(key) || typeof text !== "string") return false;
     return at("readwrite", false, (now, store) => {
-      const texts = { ...now.texts, [key]: key.length + text.length };
+      const texts = own(now.texts), marked = own(now.unsent);
+      texts[key] = key.length + text.length;
+      delete marked[key];
+      if (unsent === true) marked[key] = told.version;
       if (total(texts) > MOST.characters || Object.keys(texts).length > MOST.texts) return false;
       store("texts").put(text, [folder, key]);
-      store("places").put({ ...now, texts }, folder);
+      store("places").put({ ...now, texts, unsent: marked }, folder);
       return true;
     });
   };
-  const recall = ({ key }) => (isKey(key) ? at("readonly", undefined, (now, store) => (key in now.texts ? answered(store("texts").get([folder, key])) : undefined)) : undefined);
+  const left = async (now, store, key) => ({ text: await answered(store("texts").get([folder, key])), version: own(now.unsent)[key] || now.version });
+  const recall = ({ key, unsent }) => {
+    if (unsent === true) return at("readonly", {}, async (now, store) => ({ left: await Promise.all(Object.keys(now.unsent || {}).map(async (name) => ({ key: name, ...await left(now, store, name) }))) }));
+    return isKey(key) ? at("readonly", {}, (now, store) => (key in own(now.texts) ? left(now, store, key) : {})) : {};
+  };
   const forget = ({ key }) => at("readwrite", undefined, (now, store) => {
-    const texts = { ...now.texts };
-    if (key === undefined) Object.keys(texts).forEach((name) => delete texts[name]);
-    else delete texts[key];
+    const texts = own(key === undefined ? {} : now.texts), marked = own(key === undefined ? {} : now.unsent);
+    delete texts[key];
+    delete marked[key];
     store("texts").delete(key === undefined ? allOf(folder) : [folder, String(key)]);
-    store("places").put({ ...now, texts }, folder);
+    store("places").put({ ...now, texts, unsent: marked }, folder);
   });
 
   /** An address of the endpoint's, as the page would ask for it; "" for one that isn't. */
@@ -159,7 +185,12 @@
       if (blob) return await hasRoom(blob.size) && await put(address, blob, answer.headers.get("ETag") || "") ? "fresh" : "";
       if (answer.status === 304 || answer.ok) return "";
       // Too many at once, or the server in front of Leafen has none behind it.
-      if (answer.status !== 429 && answer.status < 500) { await drop(address); return ""; }
+      if (answer.status !== 429 && answer.status < 500) {
+        // An endpoint that is shut answers so for each of them: they aren't gone.
+        if (answer.status === 401 && !await look() || over || aside) return "unheard";
+        await drop(address);
+        return "";
+      }
       if (tries >= 2) return "failed";
       await new Promise((later) => setTimeout(later, 1000 * Math.min(60, Number(answer.headers.get("Retry-After")) || 3)));
     }
@@ -189,7 +220,7 @@
 
   const does = {
     remember: async (asked) => ({ kept: await remember(asked) }),
-    recall: async (asked) => { const text = await recall(asked); return text === undefined ? {} : { text }; },
+    recall: async (asked) => recall(asked),
     forget: async (asked) => { await forget(asked); return {}; },
     "keep-files": keepFiles,
     "kept-file": async (asked) => { const blob = await keptFile(asked); return blob ? { blob } : {}; },
@@ -199,9 +230,20 @@
   const context = () => say({ leafen: "context", place: "endpoint", open: open(), language: navigator.language || "en", theme: dark.matches ? "dark" : "light", can: {} });
   // Texts are done in the order they are asked, and files in theirs: a film on its way holds up no text.
   const lines = { texts: Promise.resolve(), files: Promise.resolve() };
+  // Where the app's page may hold other websites, so may this one by its policy, which that page has from it. Once the
+  // app's is here the policy is made narrower for this page alone: its frame goes to no website, which would be answered
+  // here as the app's page is.
+  const stays = () => {
+    if (document.querySelector("meta[http-equiv]")) return;
+    const rule = document.createElement("meta");
+    rule.httpEquiv = "Content-Security-Policy";
+    rule.content = "frame-src 'none'";
+    document.head.append(rule);
+  };
   addEventListener("message", (event) => {
     const at = frame(), asked = event.data;
     if (!at || event.source !== at.contentWindow || typeof asked !== "object" || asked === null) return;
+    stays();
     if (asked.leafen === "hello") { context(); return; }
     if (typeof asked.id !== "number") return;
     const answer = (what) => say({ leafen: "result", id: asked.id, ok: true, ...what });
@@ -214,6 +256,9 @@
   });
   dark.addListener(context);
   addEventListener("hashchange", () => say({ leafen: "open", open: open() }));
+
+  // The app's page is there: one that draws no ground of its own has the browser's white, as in a tab.
+  document.addEventListener("load", (event) => { if (event.target === frame()) event.target.style.backgroundColor = "#fff"; }, true);
 
   // A television's keys, and a keyboard's, go to the app's page.
   const focus = () => { const at = frame(); if (at && document.activeElement !== at) at.focus(); };
@@ -232,8 +277,12 @@
     }
   };
   addEventListener("load", () => {
-    look().then(() => (over ? undefined : minds())).catch(() => undefined);
+    stays();
+    // The worker first, which opens the pages to come: a look takes its while where the line swallows what is asked.
+    minds().catch(() => undefined).then(look);
     setInterval(look, 10 * 60 * 1000);
+    // Opened again, it goes on by itself.
+    setInterval(() => { if (aside) look(); }, 60 * 1000);
   });
   addEventListener("online", look);
 })();

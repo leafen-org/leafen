@@ -10,6 +10,8 @@
   "unreachableCreatePage": "Nie udało się utworzyć strony: nie można połączyć się z serwerem.",
   "unreachableSave": "Nie udało się zapisać zmiany: nie można połączyć się z serwerem.",
   "backend": {
+    "changedElsewhere": "W międzyczasie ustawienia zostały zmienione w innym miejscu, więc tego nie zapisano. Sprawdź, jakie są teraz, i spróbuj ponownie.",
+    "changedElsewhereFirst": "W międzyczasie zmieniono to już w innym miejscu.",
     "groupNameTaken": "Inna grupa ma już tę nazwę.",
     "groupCompanyKept": "To jest grupa firmowa zarządzana przez katalog firmowy lub administratora serwera. Nie można jej zmienić w przestrzeni roboczej.",
     "workspaceAdminRequired": "Wymagane są uprawnienia administratora przestrzeni roboczej.",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "Adres URL logowania dostawcy tożsamości musi zaczynać się od https://.",
     "samlCertificateInvalid": "Certyfikat podpisujący musi być pojedynczym certyfikatem X.509 w formacie PEM, zaczynającym się od -----BEGIN CERTIFICATE-----.",
     "samlEnforcementNeedsSso": "Włącz SAML SSO, zanim zaczniesz go wymagać.",
+    "agentWayOutside": "Tę przeglądarkę zalogował agent, który w ciągu ostatniej doby czytał treści z zewnątrz. Dopóki ta doba nie minie, nie można stąd niczego wysłać na zewnątrz ani udostępnić większej liczbie osób. Poproś agenta, aby to zrobił, a Leafen najpierw zapyta Ciebie. Możesz też wylogować się i zalogować samodzielnie.",
     "legalHoldKeeps": "Chroni to blokada prawna, więc nie można tego usunąć. Usunięcie będzie możliwe po zniesieniu blokady.",
     "memberDeactivated": "To konto jest dezaktywowane w organizacji, więc nie można go dodać. Administrator organizacji musi je najpierw ponownie aktywować.",
     "samlLinkedWorkspaceInvalid": "Połączona przestrzeń robocza musi być jedną z przestrzeni roboczych tej organizacji.",

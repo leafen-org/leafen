@@ -15,7 +15,6 @@ import { ownWords } from "@/lib/textDirection";
 import headStyles from "./ReactedHead.module.css";
 import { CommentAttachmentList } from "./CommentAttachmentList";
 import type { CommentAttachmentDraft } from "./commentAttachmentDraft";
-import type { CommentDraftSource } from "./commentDraftStore";
 import { CommentEditComposer, type CommentEditFiles } from "./CommentEditComposer";
 import { useCommentFileDrop } from "./commentFileDrop";
 import { CommentHoverActions, commentHoverHost, commentUnreadDot, suggestionSettleButtons } from "./CommentHoverActions";
@@ -28,8 +27,9 @@ import { CommentNewLine } from "./CommentNewLine";
 import { discussionShownWhole } from "./discussionListModel";
 import {
   authorLabel,
+  readerLabel,
   commentAuthorFace,
-  commentDraftEmpty,
+  commentPropertyId,
   editedCommentSpans,
   isReactionThread,
   threadQuote,
@@ -46,10 +46,13 @@ import { suggestionFacts } from "./suggestionModel";
 import { SuggestionCardSummary, wrapSuggestionFace } from "./SuggestionSummary";
 import ownReplyStyles from "./ThreadReplyRow.module.css";
 import { TitleThreadReplies } from "./TitleThreadReplies";
+import { useDiscussionSideOpen } from "./discussionSide";
 import { ResolvedThreadCard, ResolvedThreadMark } from "./ResolvedThread";
 import { BesideThreadList, type BesideThreadListHandle } from "./BesideThreadList";
 import { focusReplyBox } from "./replyRowCaret";
-import { followTitleThreadAsks, useTitleThreadAsks } from "./titleThreadReveal";
+import { followThreadAsks, useThreadAsks } from "./titleThreadReveal";
+import { useKeptCommentEdit } from "./useKeptCommentEdit";
+import { draftHolds, type KeptCommentDraftStore } from "./commentDraftsKept";
 
 export function CommentCard({
   comment,
@@ -99,7 +102,7 @@ export function CommentCard({
   replies: readonly NativeComment[];
   replying: boolean;
   /** The words typed in the thread's reply box, which the box alone reads. */
-  replyDraft: CommentDraftSource;
+  replyDraft: KeptCommentDraftStore;
   /** Where the panel finds the box of the reply being written. */
   replyRef?: MutableRefObject<CommentFieldHandle | null>;
   submittingReply: boolean;
@@ -150,11 +153,8 @@ export function CommentCard({
   onStartReply: () => void;
   onReplyDraft: (value: TextSpan[]) => void;
   onSubmitReply: () => void;
-  /**
-   * Resolves or reopens the thread; true when a reopen opens its reply row too, the caret in it, "row" when it opens
-   * the row and leaves the focus on the button pressed.
-   */
-  onToggleResolved: () => boolean | "row" | void;
+  /** Resolves or reopens the thread; true when a reopen opens its reply row too, the caret in it. */
+  onToggleResolved: () => boolean | void;
   /** Accepts or rejects the thread's suggestion. */
   onSettleSuggestion: (decision: "accept" | "reject") => void;
   onEditComment: (comment: NativeComment, spans: readonly TextSpan[], files?: CommentEditFiles) => void;
@@ -201,14 +201,13 @@ export function CommentCard({
   const openSuggestion = suggestion !== null && suggestion.state === null;
   const canResolve = canComment && (canEditPage || isOwn) && !suggestion;
   const powers = useCommentPowers(comment, { userId, canComment, openSuggestion });
-  const [editing, setEditing] = useState(false);
-  const [editDraft, setEditDraft] = useState<TextSpan[]>([]);
+  const edit = useKeptCommentEdit(userId, comment, spans, powers.edit), editing = edit.draft !== null;
   // Flat, its replies fold and open behind their own row
   // (TitleThreadReplies): folded as it is first shown with replies, open when
   // it had none — or when a reply is the comment an address or a notice
   // opened, so it shows.
   const activeReply = Boolean(activeCommentId) && replies.some((reply) => reply.id === activeCommentId);
-  const [repliesOpen, setRepliesOpen] = useState(() => replies.length === 0 || activeReply || !commentDraftEmpty(replyDraft.get()));
+  const [repliesOpen, setRepliesOpen] = useState(() => replies.length === 0 || activeReply || draftHolds(replyDraft));
   useEffect(() => { if (activeReply) setRepliesOpen(true); }, [activeReply]);
   // The new reply its row's press read, its "New" line kept while they stay open.
   const [readNewId, setReadNewId] = useState<string | undefined>(undefined);
@@ -217,40 +216,58 @@ export function CommentCard({
   // takes the caret there again. An open suggestion listed in "모든 토론"
   // has one too.
   const ownReply = Boolean(flat && canComment && !comment.resolved && !reactionThread);
-  const [replyOpen, setReplyOpen] = useState(() => !commentDraftEmpty(replyDraft.get())); // open again over words kept (commentDraftsKept.ts)
+  const [replyOpen, setReplyOpen] = useState(() => draftHolds(replyDraft)); // open again over words kept (commentDraftsKept.ts)
   // Its reply row opened by a press — its "↩", or the thread pressed or
   // reopened as its thread card asks, listed or in its own view — takes the
   // caret once drawn, what is typed from the press going in (replyRowCaret.ts).
   const threadRef = useRef<HTMLDivElement>(null), cardRef = useRef<HTMLElement>(null);
   const besideListRef = useRef<BesideThreadListHandle>(null);
-  const openReplyRow = (caret: boolean) => {
+  const openReply = () => {
     if (!canComment || reactionThread || !(flat || alone)) return;
     if (flat) { setRepliesOpen(true); setReplyOpen(true); }
-    if (caret) focusReplyBox(() => flat ? threadRef.current : cardRef.current);
+    focusReplyBox(() => flat ? threadRef.current : cardRef.current);
     onStartReply();
   };
-  const openReply = () => openReplyRow(true);
   const openOwnReply = ownReply ? openReply : undefined;
   // Files dropped anywhere on the discussion — the whole thread drawn flat,
   // else its card — are its reply's, as pasted ones, while its reply box
   // shows; with none showing, a thread under a page's title with no replies
   // and its box not opened, they go nowhere and not into the page
   // (commentFileDrop).
-  const replyShown = flat ? ownReply && (replyOpen || replying || replies.length > 0) : canComment && !comment.resolved && !reactionThread;
+  const ownRowShown = ownReply && (replyOpen || replies.length > 0);
+  const replyShown = flat ? ownRowShown : canComment && !comment.resolved && !reactionThread;
   const replyTake = !canComment ? undefined : replyShown && replyAttachments?.enabled
     ? (files: File[]) => { if (!replying) onStartReply(); replyAttachments.add(files); } : () => {};
   const threadDrop = useCommentFileDrop(flat ? replyTake : undefined, threadRef);
   const cardDrop = useCommentFileDrop(flat ? undefined : replyTake, cardRef);
   const revealAnchor = () => { if (onRevealAnchor() && !comment.resolved) openReply(); };
-  const toggleResolved = () => { const opens = onToggleResolved(); if (opens) openReplyRow(opens !== "row"); };
+  const toggleResolved = () => { if (onToggleResolved()) openReply(); };
   const listed = listedQuote !== undefined;
+  // Answered in its own view (DiscussionSideView) it stays under the title as it was, no line of the page moving: its
+  // reply row unopened, its first replies folded. Words left unsent there show in its row once that view closes.
+  const inSide = useDiscussionSideOpen(flat && !listed ? comment.id : undefined);
+  const foldedFor = useRef(false);
+  useEffect(() => {
+    if (inSide) {
+      if (replies.length > 0 || replyOpen) return;
+      foldedFor.current = true; setRepliesOpen(false);
+    } else if (foldedFor.current) {
+      foldedFor.current = false;
+      if (draftHolds(replyDraft)) setReplyOpen(true);
+      if (replies.length === 0) setRepliesOpen(true);
+    }
+  }, [inSide, replies.length, replyDraft, replyOpen]);
   // Under a page's title, its thread pressed in "모든 토론" opens its replies
   // and its reply row, the caret left where it was (titleThreadReveal).
-  // Reopened elsewhere, it comes back here opened the same way.
-  const revealAsks = useTitleThreadAsks(comment.id, Boolean(flat && !listed));
+  // Reopened elsewhere, it comes back here opened the same way. So does
+  // another's in "모든 토론", its words pressed in the page
+  // (useDockedDiscussions); its replies shown, it is read.
+  const ofPage = !comment.blockId && !commentPropertyId(comment.body);
+  const revealAsks = useThreadAsks(comment.id, Boolean(flat && (!listed || !ofPage)));
   useEffect(() => {
-    if (!followTitleThreadAsks(comment.id, revealAsks)) return;
+    if (!followThreadAsks(comment.id, revealAsks)) return;
     setRepliesOpen(true); setReplyOpen(true);
+    if (listed) readShown();
   }, [comment.id, revealAsks]);
 
   // A listed thread shows its place when clicked anywhere but on its controls.
@@ -261,15 +278,15 @@ export function CommentCard({
   }
 
   function saveEdit(files?: CommentEditFiles) {
-    const next = editedCommentSpans(editDraft, spans, Boolean(files?.changed));
+    const next = edit.draft && editedCommentSpans(edit.draft, spans, Boolean(files?.changed));
     if (next === null) return;
     if (next) onEditComment(comment, next, files?.changed ? files : undefined);
-    setEditing(false);
+    edit.end();
   }
-  const menu = threadMenuItems(t, {
+  const menu = !powers.keep ? [] : threadMenuItems(t, {
     comment,
     canEdit: powers.edit && !editing && !suggestion && !reactionThread, canDelete: powers.remove,
-    onEdit: () => { setEditDraft(spans); setEditing(true); }, onCopyLink, onThreadState,
+    onEdit: edit.start, onCopyLink, onThreadState,
     onDelete: () => onDeleteComment(comment),
   });
 
@@ -286,12 +303,15 @@ export function CommentCard({
   const newWhole = underTitle && replies.length > 0 && (Boolean(comment.new) || readNewId === comment.id);
   // Its folded replies opened by their row read the thread at once. One the
   // person marked unread stays so.
-  const toggleReplies = () => {
-    if (repliesOpen) { setReadNewId(undefined); setRepliesOpen(false); return; }
-    setRepliesOpen(true);
+  const readShown = () => {
     if (!comment.unread || comment.markedUnread) return;
     setReadNewId(firstNewId ?? (underTitle && comment.new ? comment.id : undefined));
     onThreadState({ unread: false });
+  };
+  const toggleReplies = () => {
+    if (repliesOpen) { setReadNewId(undefined); setRepliesOpen(false); return; }
+    setRepliesOpen(true);
+    readShown();
   };
   const replyCard = (reply: NativeComment) => (<Fragment key={reply.id}>
     {reply.id === firstNewId ? <CommentNewLine shape={flat ? "reply" : "card"} /> : null}
@@ -376,9 +396,9 @@ export function CommentCard({
         {/* A settled suggestion says so only by its thread's "✓ 해결됨", its
             summary as it was, accepted or rejected alike (ResolvedThreadMark). */}
         {suggestion ? <SuggestionCardSummary facts={suggestion} listed={listed} /> : editing ? (
-          <CommentEditComposer boxed={beside} draft={editDraft} workspaceId={comment.workspaceId} pageId={comment.pageId}
+          <CommentEditComposer boxed={beside} draft={edit.draft ?? []} files={edit.files} caret={edit.started} workspaceId={comment.workspaceId} pageId={comment.pageId}
             held={comment.attachments} onAttachError={onAttachError}
-            onDraft={setEditDraft} onCancel={() => setEditing(false)} onSave={saveEdit} />
+            onDraft={edit.change} onCancel={edit.end} onSave={saveEdit} />
         ) : reactedHead ? null : (
           // A comment's words read their own way, each paragraph its own, right under its head (CommentWords.module.css).
           <div className={wordsStyles.commentText} dir="auto" onCopy={copyCommentText}>
@@ -402,8 +422,10 @@ export function CommentCard({
         )}
       </div>
       {/* Replies under the thread's comment, their faces in its column. */}
-      {replies.length > 0 && !flat && (
-        <div className={styles.replies} role="list" aria-label={t("commentsPanel:card.repliesAria", { count: replies.length })} data-comment-replies>
+      {/* In its own view the line over them stands whether it has any. */}
+      {(replies.length > 0 || alone) && !flat && (
+        <div className={styles.replies} role={replies.length > 0 ? "list" : "none"} data-comment-replies
+          aria-label={replies.length > 0 ? t("commentsPanel:card.repliesAria", { count: replies.length }) : undefined}>
           {replies.map(replyCard)}
         </div>
       )}
@@ -413,7 +435,7 @@ export function CommentCard({
       {canComment && !comment.resolved && !reactionThread && !flat && (
         <>
           <PersonAvatar className={`${styles.replyAvatar} ${styles.replyRowAvatar}`} userId={userId} avatar={actorProfiles[userId]?.avatar}
-            name={authorLabel({ ...comment, authorId: userId }, userId, actorProfiles)} size={24} />
+            name={readerLabel(userId, actorProfiles)} size={24} />
           <CommentReplyComposer active={replying} activeRef={replyRef} attachments={replyAttachments} draft={replyDraft}
             inWindow={under || inWindow} toolsShown={beside} pageId={comment.pageId}
             submitting={submittingReply} onStart={onStartReply} onDraft={onReplyDraft}
@@ -429,13 +451,13 @@ export function CommentCard({
   const lineFirst = newWhole ? <CommentNewLine shape="thread" /> : null;
   if (!flat) return <>{lineFirst}{card}</>;
   // The reader's face by the box, in the replies' column.
-  const ownReplyRow = ownReply && (replyOpen || replying || replies.length > 0) ? (
+  const ownReplyRow = ownRowShown ? (
     <div className={ownReplyStyles.row} data-thread-reply-row>
       <PersonAvatar className={`${styles.avatar} ${styles.replyRowAvatar}`} userId={userId} avatar={actorProfiles[userId]?.avatar}
-        name={authorLabel({ ...comment, authorId: userId }, userId, actorProfiles)} size={24} />
+        name={readerLabel(userId, actorProfiles)} size={24} />
       <CommentReplyComposer active={replying} activeRef={replyRef} attachments={replyAttachments} draft={replyDraft}
         underTitle={!listed} pageId={comment.pageId} submitting={submittingReply}
-        onStart={onStartReply} onDraft={onReplyDraft} onSubmit={onSubmitReply} />
+        onStart={() => { setReplyOpen(true); onStartReply(); }} onDraft={onReplyDraft} onSubmit={onSubmitReply} />
     </div>
   ) : null;
   // Listed, the whole thread is chosen and pressed (AllDiscussions).

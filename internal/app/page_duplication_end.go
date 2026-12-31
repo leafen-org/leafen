@@ -26,6 +26,16 @@ func completePageDuplication(app core.App, job storedPageDuplicationJob) error {
 	if err := publishDuplicatedWikis(app, job); err != nil {
 		return err
 	}
+	if err := letUnusedPageDuplicationFilesGo(app, job); err != nil {
+		return err
+	}
+	// The words of a page that came from outside are someone else's in its copy too (outside_reads.go).
+	if err := keepBroughtInCopies(app, job.ID); err != nil {
+		return err
+	}
+	if err := copyHeldFieldsOfJob(app, job.ID); err != nil {
+		return err
+	}
 	// Until now nobody could open the copy's top, so nobody could be told of a
 	// mention on it.
 	if err := markReminderPagesDirty(context.Background(), app, []string{job.TargetRootPageID}, time.Now().UTC()); err != nil {

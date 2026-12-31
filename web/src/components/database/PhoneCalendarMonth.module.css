@@ -1,7 +1,8 @@
 /* A phone's calendar (at 375px): a 42px row with the month 8px in
-   (16px/600) and 24px "‹", "오늘", "›" at its end; 8px under it 24px
-   weekdays (12px gray); weeks 60px high, a line over each, of 44px days —
-   the number in a 28px box, an 8px dot 2px under it. Its days start 1px
+   (16px/600) and 24px "‹", "오늘", "›" at its end; 8px under it the
+   weekdays (12px gray), an 18px line at the top of 24px; weeks 60px high,
+   a line along the top of each, of 44px days — the number in a 28px box, an
+   8px dot 2px under it. Its days start 1px
    into the view and end 8px short of the toolbar's end (at 402pt: lines
    33–369.7 beside tools ending at 378). */
 .calendar {
@@ -59,13 +60,13 @@
 .weekday {
   height: 24px;
   font-size: 12px;
-  line-height: 24px;
+  line-height: 18px;
   text-align: center;
   color: var(--text-tertiary);
 }
 .week {
   padding: 8px 0;
-  box-shadow: var(--border-default) 0 -1px 0 0;
+  box-shadow: inset 0 1px 0 0 var(--border-default);
 }
 .day {
   display: flex;

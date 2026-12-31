@@ -112,6 +112,7 @@
     { "goName": "errorCodeStandbyVersionOlder", "tsName": "standbyVersionOlder", "value": "LEAFEN_STANDBY_VERSION_OLDER" },
     { "goName": "errorCodeStandbyPlaceSlow", "tsName": "standbyPlaceSlow", "value": "LEAFEN_STANDBY_PLACE_SLOW" },
     { "goName": "errorCodeStandbyPrimarySilent", "tsName": "standbyPrimarySilent", "value": "LEAFEN_STANDBY_PRIMARY_SILENT" },
+    { "goName": "errorCodeStandbyHandoverUnsaid", "tsName": "standbyHandoverUnsaid", "value": "LEAFEN_STANDBY_HANDOVER_UNSAID" },
     { "goName": "errorCodeStandbyUntold", "tsName": "standbyUntold", "value": "LEAFEN_STANDBY_UNTOLD" },
     { "goName": "errorCodeServerMoveCodeInvalid", "tsName": "serverMoveCodeInvalid", "value": "LEAFEN_SERVER_MOVE_CODE_INVALID" },
     { "goName": "errorCodeServerMoveNotEmpty", "tsName": "serverMoveNotEmpty", "value": "LEAFEN_SERVER_MOVE_NOT_EMPTY" },
@@ -119,6 +120,7 @@
     { "goName": "errorCodeServerMoveUnreachable", "tsName": "serverMoveUnreachable", "value": "LEAFEN_SERVER_MOVE_UNREACHABLE" },
     { "goName": "errorCodeServerMoveBusy", "tsName": "serverMoveBusy", "value": "LEAFEN_SERVER_MOVE_BUSY" },
     { "goName": "errorCodeServerMoveFailed", "tsName": "serverMoveFailed", "value": "LEAFEN_SERVER_MOVE_FAILED" },
+    { "goName": "errorCodeServerMoveWaited", "tsName": "serverMoveWaited", "value": "LEAFEN_SERVER_MOVE_WAITED" },
     { "goName": "errorCodeServerMoveIncomplete", "tsName": "serverMoveIncomplete", "value": "LEAFEN_SERVER_MOVE_INCOMPLETE" },
     { "goName": "errorCodeServerMoveSameServer", "tsName": "serverMoveSameServer", "value": "LEAFEN_SERVER_MOVE_SAME_SERVER" },
     { "goName": "errorCodeBackupProtectionRequired", "tsName": "backupProtectionRequired", "value": "LEAFEN_BACKUP_PROTECTION_REQUIRED" },
@@ -127,6 +129,7 @@
     { "goName": "errorCodeBackupProtectionLast", "tsName": "backupProtectionLast", "value": "LEAFEN_BACKUP_PROTECTION_LAST" },
     { "goName": "errorCodeBackupPasswordWeak", "tsName": "backupPasswordWeak", "value": "LEAFEN_BACKUP_PASSWORD_WEAK" },
     { "goName": "errorCodeBackupOpenerWrong", "tsName": "backupOpenerWrong", "value": "LEAFEN_BACKUP_OPENER_WRONG" },
+    { "goName": "errorCodeBackupCodeSuperseded", "tsName": "backupCodeSuperseded", "value": "LEAFEN_BACKUP_CODE_SUPERSEDED" },
     { "goName": "errorCodeScheduledBackupWebDAVInvalid", "tsName": "scheduledBackupWebDAVInvalid", "value": "LEAFEN_SCHEDULED_BACKUP_WEBDAV_INVALID" },
     { "goName": "errorCodeScheduledBackupWebDAVUnauthorized", "tsName": "scheduledBackupWebDAVUnauthorized", "value": "LEAFEN_SCHEDULED_BACKUP_WEBDAV_UNAUTHORIZED" },
     { "goName": "errorCodeScheduledBackupS3Invalid", "tsName": "scheduledBackupS3Invalid", "value": "LEAFEN_SCHEDULED_BACKUP_S3_INVALID" },
@@ -217,6 +220,16 @@
       ]
     },
     {
+      "tsName": "AdministratorAccountConnectionKind",
+      "tsValuesName": "administratorAccountConnectionKinds",
+      "values": [
+        { "goName": "administratorAccountConnectionAgent", "tsName": "agent", "value": "agent" },
+        { "goName": "administratorAccountConnectionToken", "tsName": "token", "value": "token" },
+        { "goName": "administratorAccountConnectionApp", "tsName": "app", "value": "app" },
+        { "goName": "administratorAccountConnectionPersonalToken", "tsName": "personalToken", "value": "personalToken" }
+      ]
+    },
+    {
       "tsName": "AdministratorAccountJoinKind",
       "tsValuesName": "administratorAccountJoinKinds",
       "values": [
@@ -303,6 +316,7 @@
       "tsValuesName": "administratorServerMoveOutStates",
       "values": [
         { "goName": "serverMoveOutNone", "tsName": "none", "value": "none" },
+        { "goName": "serverMoveOutWaiting", "tsName": "waiting", "value": "waiting" },
         { "goName": "serverMoveOutCopying", "tsName": "copying", "value": "copying" },
         { "goName": "serverMoveOutFinishing", "tsName": "finishing", "value": "finishing" },
         { "goName": "serverMoveOutMoved", "tsName": "moved", "value": "moved" },
@@ -451,7 +465,8 @@
         { "goName": "administratorAccountCleanupPending", "tsName": "pending", "value": "pending" },
         { "goName": "administratorAccountCleanupWaiting", "tsName": "waiting", "value": "waiting" },
         { "goName": "administratorAccountCleanupCompleted", "tsName": "completed", "value": "completed" },
-        { "goName": "administratorAccountCleanupFailed", "tsName": "failed", "value": "failed" }
+        { "goName": "administratorAccountCleanupFailed", "tsName": "failed", "value": "failed" },
+        { "goName": "administratorAccountCleanupCanceled", "tsName": "canceled", "value": "canceled" }
       ]
     },
     {
@@ -630,11 +645,29 @@
       ]
     },
     {
+      "goName": "administratorAccountConnection",
+      "tsName": "AdministratorAccountConnection",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "AdministratorAccountConnectionKind" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "CreatedAt", "jsonName": "createdAt", "goType": "string", "tsType": "string" },
+        { "goName": "LastUsedAt", "jsonName": "lastUsedAt", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
       "goName": "administratorAccountDevices",
       "tsName": "AdministratorAccountDevices",
       "fields": [
         { "goName": "Join", "jsonName": "join", "goType": "*administratorAccountJoin", "tsType": "AdministratorAccountJoin | null" },
-        { "goName": "Devices", "jsonName": "devices", "goType": "[]administratorAccountDevice", "tsType": "AdministratorAccountDevice[]" }
+        { "goName": "Devices", "jsonName": "devices", "goType": "[]administratorAccountDevice", "tsType": "AdministratorAccountDevice[]" },
+        { "goName": "Connections", "jsonName": "connections", "goType": "[]administratorAccountConnection", "tsType": "AdministratorAccountConnection[]" }
+      ]
+    },
+    {
+      "goName": "administratorAccountLeftBehind",
+      "tsName": "AdministratorAccountLeftBehind",
+      "fields": [
+        { "goName": "PrivatePages", "jsonName": "privatePages", "goType": "int", "tsType": "number" }
       ]
     },
     {
@@ -800,6 +833,15 @@
       ]
     },
     {
+      "goName": "administratorStartTrouble",
+      "tsName": "AdministratorStartTrouble",
+      "fields": [
+        { "goName": "Setting", "jsonName": "setting", "goType": "string", "tsType": "string" },
+        { "goName": "Problem", "jsonName": "problem", "goType": "string", "tsType": "string" },
+        { "goName": "Value", "jsonName": "value", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
       "goName": "administratorServiceList",
       "tsName": "AdministratorServiceList",
       "fields": [
@@ -807,6 +849,7 @@
         { "goName": "SetByEnvironment", "jsonName": "setByEnvironment", "goType": "bool", "tsType": "boolean" },
         { "goName": "SettingMistakes", "jsonName": "settingMistakes", "goType": "[]administratorServicesMistake", "tsType": "AdministratorServicesMistake[]", "optional": true },
         { "goName": "SettingNames", "jsonName": "settingNames", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "StartTroubles", "jsonName": "startTroubles", "goType": "[]administratorStartTrouble", "tsType": "AdministratorStartTrouble[]", "optional": true },
         { "goName": "Restart", "jsonName": "restart", "goType": "string", "tsType": "string" },
         { "goName": "Accounts", "jsonName": "accounts", "goType": "int64", "tsType": "number" }
       ]
@@ -845,7 +888,18 @@
         { "goName": "Through", "jsonName": "through", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "CommandLine", "jsonName": "commandLine", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "FirstSetup", "jsonName": "firstSetup", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "App", "jsonName": "app", "goType": "*administratorAuditApp", "tsType": "AdministratorAuditApp", "optional": true }
+        { "goName": "Unsent", "jsonName": "unsent", "goType": "map[string]int", "tsType": "Partial<Record<\"mail\" | \"webhook\" | \"slack\" | \"push\", number>>", "optional": true },
+        { "goName": "App", "jsonName": "app", "goType": "*administratorAuditApp", "tsType": "AdministratorAuditApp", "optional": true },
+        { "goName": "HandedOn", "jsonName": "handedOn", "goType": "[]administratorAuditHandedOn", "tsType": "AdministratorAuditHandedOn[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "administratorAuditHandedOn",
+      "tsName": "AdministratorAuditHandedOn",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "ToID", "jsonName": "toId", "goType": "string", "tsType": "string" },
+        { "goName": "ToName", "jsonName": "toName", "goType": "string", "tsType": "string" }
       ]
     },
     {
@@ -1074,7 +1128,8 @@
         { "goName": "UnassignedCount", "jsonName": "unassignedCount", "goType": "int", "tsType": "number" },
         { "goName": "Assignments", "jsonName": "assignments", "goType": "[]administratorAccountTransferAssignment", "tsType": "AdministratorAccountTransferAssignment[]" },
         { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "*string", "tsType": "string | null" },
-        { "goName": "ErrorCode", "jsonName": "errorCode", "goType": "string", "tsType": "string" }
+        { "goName": "ErrorCode", "jsonName": "errorCode", "goType": "string", "tsType": "string" },
+        { "goName": "Cancelable", "jsonName": "cancelable", "goType": "bool", "tsType": "boolean" }
       ]
     },
     {
@@ -1482,7 +1537,16 @@
         { "goName": "Revision", "jsonName": "revision", "goType": "int", "tsType": "number" },
         { "goName": "AuthorityRevision", "jsonName": "authorityRevision", "goType": "int64", "tsType": "number" },
         { "goName": "Counts", "jsonName": "counts", "goType": "administratorInstanceReportCounts", "tsType": "AdministratorInstanceReportCounts" },
-        { "goName": "CreatedAt", "jsonName": "createdAt", "goType": "string", "tsType": "string" }
+        { "goName": "CreatedAt", "jsonName": "createdAt", "goType": "string", "tsType": "string" },
+        { "goName": "TakeLinks", "jsonName": "takeLinks", "goType": "*administratorTakeLinks", "tsType": "AdministratorTakeLinks", "optional": true }
+      ]
+    },
+    {
+      "goName": "administratorTakeLinks",
+      "tsName": "AdministratorTakeLinks",
+      "fields": [
+        { "goName": "Files", "jsonName": "files", "goType": "int64", "tsType": "number" },
+        { "goName": "Bytes", "jsonName": "bytes", "goType": "int64", "tsType": "number" }
       ]
     },
     {
@@ -1549,6 +1613,7 @@
         { "goName": "SnapshotsSealed", "jsonName": "snapshotsSealed", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "SnapshotsUnread", "jsonName": "snapshotsUnread", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "SnapshotsUnreadReason", "jsonName": "snapshotsUnreadReason", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "KeysKeptAside", "jsonName": "keysKeptAside", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Lacks", "jsonName": "lacks", "goType": "*administratorReplicaLacks", "tsType": "AdministratorReplicaLacks", "optional": true }
       ]
     },
@@ -1622,8 +1687,11 @@
         { "goName": "RestoreUndoUntil", "jsonName": "restoreUndoUntil", "goType": "string", "tsType": "string" },
         { "goName": "RestoreUndoUntilBackup", "jsonName": "restoreUndoUntilBackup", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "RestoreUndoKeeps", "jsonName": "restoreUndoKeeps", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "RestoreUndoHeld", "jsonName": "restoreUndoHeld", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "LegalHold", "jsonName": "legalHold", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "RestoreKept", "jsonName": "restoreKept", "goType": "[]administratorRestoreAside", "tsType": "AdministratorRestoreAside[]", "optional": true },
         { "goName": "RestoredWithout", "jsonName": "restoredWithout", "goType": "*administratorReplicaLacks", "tsType": "AdministratorReplicaLacks", "optional": true },
+        { "goName": "RestoredOver", "jsonName": "restoredOver", "goType": "*administratorRestoredOver", "tsType": "AdministratorRestoredOver", "optional": true },
         { "goName": "RestoreFailed", "jsonName": "restoreFailed", "goType": "string", "tsType": "string" },
         { "goName": "RestoreFailedAt", "jsonName": "restoreFailedAt", "goType": "string", "tsType": "string" },
         { "goName": "RestoreFailedSnapshot", "jsonName": "restoreFailedSnapshot", "goType": "string", "tsType": "string" },
@@ -1639,6 +1707,7 @@
       "tsName": "AdministratorBackupProtection",
       "fields": [
         { "goName": "Code", "jsonName": "code", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CodeMadeAt", "jsonName": "codeMadeAt", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Password", "jsonName": "password", "goType": "bool", "tsType": "boolean" },
         { "goName": "Required", "jsonName": "required", "goType": "bool", "tsType": "boolean" },
         { "goName": "Opened", "jsonName": "opened", "goType": "bool", "tsType": "boolean" }
@@ -1659,10 +1728,25 @@
       ]
     },
     {
+      "goName": "administratorBackupRecoveryCodeInput",
+      "tsName": "AdministratorBackupRecoveryCodeInput",
+      "fields": [
+        { "goName": "WhenKept", "jsonName": "whenKept", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "administratorBackupRecoveryCodeKeepInput",
+      "tsName": "AdministratorBackupRecoveryCodeKeepInput",
+      "fields": [
+        { "goName": "CodeReceipt", "jsonName": "codeReceipt", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
       "goName": "administratorBackupRecoveryCode",
       "tsName": "AdministratorBackupRecoveryCode",
       "fields": [
         { "goName": "Code", "jsonName": "code", "goType": "string", "tsType": "string" },
+        { "goName": "CodeReceipt", "jsonName": "codeReceipt", "goType": "string", "tsType": "string" },
         { "goName": "Schedule", "jsonName": "schedule", "goType": "administratorScheduledBackup", "tsType": "AdministratorScheduledBackup" }
       ]
     },
@@ -1690,6 +1774,7 @@
         { "goName": "WaitingSeconds", "jsonName": "waitingSeconds", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "LeftFiles", "jsonName": "leftFiles", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "LeftBytes", "jsonName": "leftBytes", "goType": "int64", "tsType": "number", "optional": true },
+        { "goName": "ChangesLeft", "jsonName": "changesLeft", "goType": "*administratorChangesLeft", "tsType": "AdministratorChangesLeft", "optional": true },
         { "goName": "TakeoverAsked", "jsonName": "takeoverAsked", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "ComingFiles", "jsonName": "comingFiles", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "ComingBytes", "jsonName": "comingBytes", "goType": "int64", "tsType": "number", "optional": true },
@@ -1757,7 +1842,18 @@
         { "goName": "Until", "jsonName": "until", "goType": "string", "tsType": "string" },
         { "goName": "UntilBackup", "jsonName": "untilBackup", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Bytes", "jsonName": "bytes", "goType": "int64", "tsType": "number", "optional": true },
-        { "goName": "TookOver", "jsonName": "tookOver", "goType": "bool", "tsType": "boolean", "optional": true }
+        { "goName": "TookOver", "jsonName": "tookOver", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "LegalHold", "jsonName": "legalHold", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Service", "jsonName": "service", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "administratorLegalHold",
+      "tsName": "AdministratorLegalHold",
+      "fields": [
+        { "goName": "Service", "jsonName": "service", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Of", "jsonName": "of", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" }
       ]
     },
     {
@@ -1801,6 +1897,51 @@
         { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Page", "jsonName": "page", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "administratorChangesLeft",
+      "tsName": "AdministratorChangesLeft",
+      "fields": [
+        { "goName": "Since", "jsonName": "since", "goType": "string", "tsType": "string" },
+        { "goName": "Pages", "jsonName": "pages", "goType": "[]administratorChangedPage", "tsType": "AdministratorChangedPage[]" },
+        { "goName": "MorePages", "jsonName": "morePages", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "Comments", "jsonName": "comments", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "Services", "jsonName": "services", "goType": "[]administratorServiceChanges", "tsType": "AdministratorServiceChanges[]" }
+      ]
+    },
+    {
+      "goName": "administratorRestoredOver",
+      "tsName": "AdministratorRestoredOver",
+      "fields": [
+        { "goName": "Since", "jsonName": "since", "goType": "string", "tsType": "string" },
+        { "goName": "People", "jsonName": "people", "goType": "[]administratorPersonWrote", "tsType": "AdministratorPersonWrote[]" },
+        { "goName": "MorePeople", "jsonName": "morePeople", "goType": "int", "tsType": "number", "optional": true }
+      ]
+    },
+    {
+      "goName": "administratorPersonWrote",
+      "tsName": "AdministratorPersonWrote",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Email", "jsonName": "email", "goType": "string", "tsType": "string" },
+        { "goName": "Pages", "jsonName": "pages", "goType": "int", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "administratorChangedPage",
+      "tsName": "AdministratorChangedPage",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "administratorServiceChanges",
+      "tsName": "AdministratorServiceChanges",
+      "fields": [
+        { "goName": "Service", "jsonName": "service", "goType": "string", "tsType": "string" },
+        { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" }
       ]
     },
     {
@@ -1859,6 +2000,7 @@
         { "goName": "Readable", "jsonName": "readable", "goType": "bool", "tsType": "boolean" },
         { "goName": "Damaged", "jsonName": "damaged", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "OtherServer", "jsonName": "otherServer", "goType": "bool", "tsType": "boolean" },
+        { "goName": "OtherCopy", "jsonName": "otherCopy", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Services", "jsonName": "services", "goType": "[]string", "tsType": "string[]", "optional": true }
       ]
     },
@@ -1875,7 +2017,8 @@
         { "goName": "LastRestoreError", "jsonName": "lastRestoreError", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "LastRestoreCause", "jsonName": "lastRestoreCause", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Damaged", "jsonName": "damaged", "goType": "bool", "tsType": "boolean", "optional": true },
-        { "goName": "DamageFound", "jsonName": "damageFound", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "DamageFound", "jsonName": "damageFound", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "LegalHold", "jsonName": "legalHold", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {
@@ -1899,7 +2042,8 @@
       "goName": "administratorScheduledBackupSnapshotList",
       "tsName": "AdministratorScheduledBackupSnapshotList",
       "fields": [
-        { "goName": "Snapshots", "jsonName": "snapshots", "goType": "[]administratorScheduledBackupSnapshot", "tsType": "AdministratorScheduledBackupSnapshot[]" }
+        { "goName": "Snapshots", "jsonName": "snapshots", "goType": "[]administratorScheduledBackupSnapshot", "tsType": "AdministratorScheduledBackupSnapshot[]" },
+        { "goName": "Missing", "jsonName": "missing", "goType": "int", "tsType": "number" }
       ]
     },
     {
@@ -1982,7 +2126,9 @@
         { "goName": "Actual", "jsonName": "actual", "goType": "administratorServerMoveCounts", "tsType": "AdministratorServerMoveCounts" },
         { "goName": "Restart", "jsonName": "restart", "goType": "string", "tsType": "string" },
         { "goName": "People", "jsonName": "people", "goType": "int", "tsType": "number" },
-        { "goName": "ErrorCode", "jsonName": "errorCode", "goType": "string", "tsType": "string" }
+        { "goName": "ErrorCode", "jsonName": "errorCode", "goType": "string", "tsType": "string" },
+        { "goName": "Comes", "jsonName": "comes", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "LegalHold", "jsonName": "legalHold", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {
@@ -1994,7 +2140,18 @@
         { "goName": "StartedAt", "jsonName": "startedAt", "goType": "string", "tsType": "string" },
         { "goName": "Counts", "jsonName": "counts", "goType": "administratorServerMoveCounts", "tsType": "AdministratorServerMoveCounts" },
         { "goName": "ErrorCode", "jsonName": "errorCode", "goType": "string", "tsType": "string" },
-        { "goName": "Release", "jsonName": "release", "goType": "string", "tsType": "string" }
+        { "goName": "Release", "jsonName": "release", "goType": "string", "tsType": "string" },
+        { "goName": "Waits", "jsonName": "waits", "goType": "[]administratorServerMoveWait", "tsType": "AdministratorServerMoveWait[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "administratorServerMoveWait",
+      "tsName": "AdministratorServerMoveWait",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"import\" | \"copy\" | \"move\" | \"upload\" | \"automation\" | \"change\"" },
+        { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" },
+        { "goName": "Done", "jsonName": "done", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "Total", "jsonName": "total", "goType": "int", "tsType": "number", "optional": true }
       ]
     },
     {
@@ -2024,6 +2181,8 @@
         { "goName": "PasskeyElsewhere", "jsonName": "passkeyElsewhere", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
         { "goName": "Alias", "jsonName": "alias", "goType": "string", "tsType": "string" },
+        { "goName": "Holds", "jsonName": "holds", "goType": "[]administratorLegalHold", "tsType": "AdministratorLegalHold[]", "optional": true },
+        { "goName": "HoldCount", "jsonName": "holdCount", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "Backup", "jsonName": "backup", "goType": "*administratorServerResetBackup", "tsType": "AdministratorServerResetBackup | null" },
         { "goName": "Pending", "jsonName": "pending", "goType": "bool", "tsType": "boolean" },
         { "goName": "Restart", "jsonName": "restart", "goType": "string", "tsType": "string" }

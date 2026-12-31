@@ -10,12 +10,13 @@
 // the apps installed here left for it (appDataKept.ts). Nothing here asks the server.
 //
 // What a person writes that a service keeps on the device until its server
-// has it — the messenger's words in a box, a workbook's cells entered while
+// has it — the messenger's and the drive's words in a box, a workbook's cells entered while
 // another is still open — is kept by writtenHere.ts, one value an account and
 // a service, an entry in it for each thing not sent yet. It is counted and
 // asked about as the changes are, goes with a sign-out by hand and stays for
-// its writer once the server ended the sign-in.
-import { letGoOfAppData } from "./appDataKept";
+// its writer once the server ended the sign-in. So does what an installed
+// app's screen left as not sent yet (appDataKept.ts).
+import { forgetAppData, letGoOfAppData, unsentInApps } from "./appDataKept";
 import { letGoOfApps } from "./appFilesKept";
 import { changesLetGo, changesWent, letGoFirst } from "./changesLetGo";
 import { forgetCopiedCells } from "./copiedCells";
@@ -94,12 +95,13 @@ export async function unsentByService(userId: string): Promise<Record<KeepsHere,
   };
   const [written, drive] = await Promise.all([writtenWaiting(userId), within(changed(), CACHES_ANSWER_MS, "What was changed offline couldn't be read in time.")]);
   const of = (service: KeepsHere) => written.reduce((all, { name, waiting }) => all + (name.startsWith(`leafen-${service}-`) ? waiting : 0), 0);
-  return { messenger: of("messenger"), office: of("office"), drive };
+  return { messenger: of("messenger"), office: of("office"), drive: drive + of("drive") };
 }
 
-/** The same, of all of them together. */
+/** The same, of all of them together, and of the apps installed on the server. */
 export async function unsentInServices(userId: string): Promise<number> {
-  return Object.values(await unsentByService(userId)).reduce((all, one) => all + one, 0);
+  const [services, apps] = await Promise.all([unsentByService(userId), unsentInApps(userId)]);
+  return Object.values(services).reduce((all, one) => all + one, apps);
 }
 
 /**
@@ -146,7 +148,7 @@ async function forgetServicesOf(userId: string): Promise<boolean> {
   // The files of the apps opened here are no one's (appFilesKept.ts), but say which apps were: they come again from the
   // server. What the apps' screens left here is the account's, as the services' is.
   void letGoOfApps();
-  const [, written] = await Promise.all([letGoOfAppData(({ user }) => user === userId), forgetWritten(userId)]);
+  const written = (await Promise.all([forgetAppData(userId), forgetWritten(userId)])).every(Boolean);
   if (!canKeep()) return written;
   await alone(async () => {
     for (const { holds, list, changes, answers, tools, workers } of kept) {
@@ -176,14 +178,15 @@ async function forgetServicesOf(userId: string): Promise<boolean> {
  * this browser, whose sign-in the server ended — ran out, or ended from
  * another device — while any app of the server's was open: their files,
  * what screens were told of them and what the installed apps' screens left.
- * What they changed or wrote here stays for them to send, and the list stays
+ * What they changed or wrote here stays for them to send, what such a screen
+ * left as not sent too, and the list stays
  * with what they had asked to be kept, so both are as they left them once the
  * same person signs in again.
  */
 export function letGoOfEndedSignIns(signedIn: readonly string[]): Promise<void> {
   forgetKeptFirstBut(signedIn);
   forgetCopiedCells(signedIn);
-  const apps = letGoOfAppData(({ user }) => !signedIn.includes(user));
+  const apps = letGoOfAppData(({ user }) => !signedIn.includes(user), { butUnsent: true }).then(() => undefined);
   if (!canKeep()) return apps;
   return alone(async () => {
     for (const { holds, list, changes, answers } of kept) {

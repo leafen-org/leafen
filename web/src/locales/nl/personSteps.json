@@ -11,6 +11,7 @@
   "codeTitle": "Bewaar deze herstelcode",
   "codeLoading": "Herstelcode aanmaken…",
   "codeKept": "Ik heb deze code ergens anders dan op deze server opgeslagen",
+  "codeRemade": "De herstelcode is intussen ergens anders gewijzigd, dus er is een nieuwe gemaakt. Gooi de code weg die je eerder zag en bewaar de code die nu wordt getoond.",
   "show": "Tonen",
   "showNote": "Het wordt alleen aan jou getoond, deze ene keer. Je agent ziet het nooit.",
   "ended": "Deze stap is verlopen. Vraag je agent om die opnieuw voor te bereiden.",

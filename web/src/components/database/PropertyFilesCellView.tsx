@@ -3,8 +3,8 @@ import { ImageBrokenIcon, type LeafenIconSize } from "@/icons/leafen";
 import { type MutableRefObject, type ReactNode, type CSSProperties, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { i18next } from "@/i18n";
-import { waitingNoteText } from "@/lib/pendingChoice";
-import { filePreviewWidth, resolveWorkspaceFileUrl, storageKeyFromUrl, useWorkspaceFile, useWorkspaceFileUrl } from "@/lib/fileUrls";
+import { uploadInTabWaitsText } from "@/lib/uploadsInTab";
+import { filePreviewWidth, resolveWorkspaceFileUrl, storageKeyFromUrl, useWorkspaceFile } from "@/lib/fileUrls";
 import { useBackgroundImageFailure } from "@/lib/imageLoadFailure";
 import type { PublicFileUrl } from "@/lib/publicFileUrls";
 import { safeStoredFileUrl } from "@/lib/urls";
@@ -25,7 +25,7 @@ import { ownWords } from "@/lib/textDirection";
 export { fileNameFromUrl };
 
 export function uploadProgressText(progress: UploadProgress) {
-  if (progress.waiting) return waitingNoteText();
+  if (progress.waiting) return uploadInTabWaitsText();
   if (progress.phase === "preparing") return i18next.t("propertyCell:uploadPreparing");
   if (progress.phase === "finalizing") return i18next.t("propertyCell:uploadFinishing");
   if (progress.phase === "complete") return i18next.t("propertyCell:uploadComplete");
@@ -68,14 +68,21 @@ export function FileThumb({ file, className, iconSize }: {
   // A picture that couldn't be loaded, or whose file the server no longer gives,
   // shows a broken picture.
   // Any other file shows a blank page, whatever its kind.
-  const failed = useBackgroundImageFailure(isImage ? url : undefined, isImage ? thumb.failedStatus : 0);
-  const style = isImage && url && !failed ? { backgroundImage: `url("${url.replace(/"/g, '\\"')}")` } : undefined;
+  const { failed, away } = useBackgroundImageFailure(isImage ? url : undefined, isImage ? thumb.failedStatus : 0, isImage && thumb.away);
+  const style = isImage && url && !failed && !away ? { backgroundImage: `url("${url.replace(/"/g, '\\"')}")` } : undefined;
   return (
-    <span className={className} data-image={isImage ? "true" : undefined} data-image-failed={failed ? "true" : undefined} style={style}>
+    <span className={className} data-image={isImage ? "true" : undefined} data-image-failed={failed ? "true" : undefined} style={style} {...waitsWords(away)}>
       {!isImage && <FileBlank size={iconSize} aria-hidden="true" />}
       {failed && <ImageBrokenIcon size={iconSize} aria-hidden="true" />}
     </span>
   );
+}
+
+/** A thumbnail that waits for the server says so to a resting pointer and a screen reader: words have no room in it. */
+export function waitsWords(away: boolean | undefined) {
+  if (!away) return {};
+  const words = i18next.t("blockItem:showsWhenConnected");
+  return { role: "img", title: words, "aria-label": words, "data-shows-when-connected": "" } as const;
 }
 
 /** An address no picture comes from, for one the server refused. */
@@ -99,10 +106,12 @@ function FilePicture({ url, refused, className, words }: { url: string; refused:
  * width, no pill and no name; one that can't be loaded is the browser's
  * 16px broken picture (FilePicture).
  */
-export function FileImagePreview({ file }: { file: FileAttachment }) {
+export function FileImagePreview({ file, className }: { file: FileAttachment;
+  /** Its shape where it is not its own: a pinned line's square (PinnedFiles). */
+  className?: string }) {
   const thumb = useWorkspaceFile(fileAttachmentAddress(file), ["data:image/"], { width: filePreviewWidth(120) });
-  if (!thumb.url && !thumb.failedStatus) return <span className={styles.fileImagePending} aria-hidden="true" />;
-  return <FilePicture className={styles.fileImage} url={thumb.url} refused={Boolean(thumb.failedStatus)} />;
+  if (!thumb.url && !thumb.failedStatus) return <span className={styles.fileImagePending} {...(thumb.away ? waitsWords(true) : { "aria-hidden": true })} />;
+  return <FilePicture className={className ?? styles.fileImage} url={thumb.url} refused={Boolean(thumb.failedStatus)} />;
 }
 
 export function PropertyFileOpenLink({
@@ -119,9 +128,9 @@ export function PropertyFileOpenLink({
   place?: AttachmentPlace;
   children: ReactNode;
 }) {
-  const href = useWorkspaceFileUrl(fileAttachmentAddress(file), ["data:image/", "data:application/pdf"]);
+  const { url: href, away } = useWorkspaceFile(fileAttachmentAddress(file), ["data:image/", "data:application/pdf"]);
   return (
-    <AttachmentOpenLink file={file} href={href} className={className} ariaLabel={ariaLabel} place={place}>
+    <AttachmentOpenLink file={file} href={href} waits={away} className={className} ariaLabel={ariaLabel} place={place}>
       {children}
     </AttachmentOpenLink>
   );
@@ -133,18 +142,18 @@ export function PropertyFileOpenLink({
  * opens as the name does. One that can't be loaded is the browser's 16px
  * broken picture at the line's top, the line 40 high with its 24px ⠿.
  */
-function FileMenuImage({ file, place }: { file: FileAttachment; place?: AttachmentPlace }) {
+export function FileMenuImage({ file, place }: { file: FileAttachment; place?: AttachmentPlace }) {
   const picture = useWorkspaceFile(fileAttachmentAddress(file), ["data:image/"], { width: filePreviewWidth(180) });
   return (
     <PropertyFileOpenLink file={file} className={styles.fileMenuImage} ariaLabel={i18next.t("propertyCell:open", { name: fileNameInLine(file.name) })} place={place}>
       {picture.url || picture.failedStatus
         ? <FilePicture url={picture.url} refused={Boolean(picture.failedStatus)} words={shownFileName(file.name)} />
-        : <span className={styles.fileMenuImageEmpty} />}
+        : <span className={styles.fileMenuImageEmpty}>{picture.away ? i18next.t("blockItem:showsWhenConnected") : null}</span>}
     </PropertyFileOpenLink>
   );
 }
 
-function FileMenuText({ file, place }: { file: FileAttachment; place?: AttachmentPlace }) {
+export function FileMenuText({ file, place }: { file: FileAttachment; place?: AttachmentPlace }) {
   return (
     <PropertyFileOpenLink
       file={file}

@@ -51,6 +51,12 @@
   overflow-wrap: anywhere;
 }
 
+/* What a place said before, under what it says now. */
+.was {
+  display: block;
+  color: var(--text-tertiary);
+}
+
 .page {
   color: var(--text-default);
   text-decoration: underline;

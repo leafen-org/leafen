@@ -30,10 +30,14 @@ var bodyReads = map[string]bool{
 // write's refusal, answered by its reason (answerPageWriteRefusal:
 // page_write_refusal_answers.go), or by the operation that holds its page
 // (answerNamedPageHeld: page_held_refusal.go) — and a key's confirmation
-// (mcp_action_approvals.go) shows the person the request as sent.
+// (mcp_action_approvals.go) shows the person the request as sent, or refuses
+// it where there is no one to ask (outside_made_ways.go); the last door reads
+// what the request names, whatever its operation takes (askingNoOne:
+// outside_last_door.go).
 var notInputs = map[string]bool{
 	"writeAPIErrorWithReference": true, "apiErrorFrom": true, "failureAnswer": true, "answeredFailure": true,
-	"answerPageWriteRefusal": true, "answerNamedPageHeld": true, "requireMCPActionApproval": true,
+	"answerPageWriteRefusal": true, "answerNamedPageHeld": true, "requireMCPActionApproval": true, "refuseMadeWay": true,
+	"askingNoOne": true,
 }
 
 // takesNothing tells a handler's body that reads no request body.

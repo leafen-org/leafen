@@ -5,6 +5,7 @@ import { useNoticeFor } from "@/lib/useNoticeFor";
 import { userFailureText } from "@/lib/settingsErrors";
 import { createNativeTeamspaceBrowser } from "@/lib/nativeTeamspaceBrowser";
 import { useAccessRevision } from "@/lib/workspaceChangeCheck";
+import { requestTeamspacesRead } from "@/lib/workspaceTeamspaces";
 import { canCreateNativeTeamspace, canManageNativeWorkspace } from "@/lib/nativeWorkspaceRolePolicy";
 import type { Session, Workspace } from "@/types";
 import type {
@@ -47,6 +48,9 @@ type UseTeamspaceDialogOptions = {
 function messageFor(cause: unknown, fallback: string, readsAgain = false) {
   return userFailureText(cause, fallback, undefined, readsAgain);
 }
+
+// A workspace's teamspace writes still out: a window opened again right after one closed reads what they leave.
+const writesOut = new Map<string, Promise<unknown>>();
 
 export function useTeamspaceDialog({
   session,
@@ -150,9 +154,12 @@ export function useTeamspaceDialog({
     setPrincipalCursor(result.principalOptionsHaveMore ? result.nextPrincipalCursor ?? null : null);
   }
 
+  const open = useRef(true);
   useEffect(() => {
     const generation = ++browserLifecycleGeneration.current;
+    open.current = true;
     return () => {
+      open.current = false;
       // Development StrictMode replays effects without unmounting state. Defer
       // disposal so the replay can retain this browser while real unmounts
       // still retire every request lane.
@@ -172,7 +179,7 @@ export function useTeamspaceDialog({
     setLoading(true);
     setError(null); setReadFailed(null);
     setNotice(null);
-    void browser.readSnapshot().then((result) => {
+    void Promise.resolve(writesOut.get(workspace.id)).then(() => (current ? browser.readSnapshot() : null)).then((result) => {
       if (current && result) publishSnapshot(result);
     }).catch((cause) => {
       if (current) { const said = messageFor(cause, t("teamspaceDialog:error.load")); setError(said); setReadFailed(said); }
@@ -219,7 +226,9 @@ export function useTeamspaceDialog({
   useEffect(() => {
     if (view !== "manage" || !selected || !canManageSelected && !selected.joined && !selected.visible && !workspaceAdmin) return; // any one's members for the workspace's owner (readTeamspaceManagementState)
     let current = true;
-    setLoading(true); setReadFailed(null);
+    // Read again as one's own role on it changed, the window stays to be pressed meanwhile.
+    if (managedId !== selected.id) setLoading(true);
+    setReadFailed(null);
     void browser.readManagement(selected.id).then((result) => {
       if (current && result) { publishManagement(result); setManagedId(selected.id); }
     }).catch((cause) => {
@@ -334,20 +343,25 @@ export function useTeamspaceDialog({
    * Sends a write after those pressed before it — none is dropped while one is
    * out — and shows its answer; `input` may be read as it goes
    * out, from the teamspace as the earlier answers left it (`latest`).
+   * `asLeft` is one a field sends as it is left, by a press on something
+   * else: the window stays free for what was pressed.
    */
   function execute(input: WriteInput | ((latest: (teamspace: DialogTeamspace) => DialogTeamspace) => WriteInput),
-    success: string, make?: MakeOnce): Promise<TeamspaceMutationResponse | false> {
+    success: string, { make, asLeft = false }: { make?: MakeOnce; asLeft?: boolean } = {}): Promise<TeamspaceMutationResponse | false> {
     const generation = actionGeneration.current;
     const lane = writes.current;
     lane.waiting += 1;
     actionPending.current = true;
-    setActionBusy(true);
+    if (!asLeft) setActionBusy(true);
     setError(null);
     setNotice(null);
     const latest = (teamspace: DialogTeamspace) => ({ ...teamspace, ...written.current.teamspaces.get(teamspace.id) });
     const sent = lane.tail.then(() => send(rebased(typeof input === "function" ? input(latest) : input), success, make, generation));
-    lane.tail = sent.then(() => undefined, () => undefined);
-    void lane.tail.then(() => {
+    const tail = sent.then(() => undefined, () => undefined);
+    lane.tail = tail;
+    writesOut.set(workspace.id, tail);
+    void tail.then(() => {
+      if (writesOut.get(workspace.id) === tail) writesOut.delete(workspace.id);
       lane.waiting -= 1;
       if (lane.waiting === 0 && writes.current === lane) {
         actionPending.current = false;
@@ -366,6 +380,9 @@ export function useTeamspaceDialog({
       if (!result || generation !== actionGeneration.current) return false;
       remember(input, result);
       applyMutation(input, result);
+      // The sidebar and the other lists of teamspaces read theirs at once, a small read, rather than once the workspace's
+      // own read says they moved: in a large workspace that is its whole page list, seconds later.
+      requestTeamspacesRead(workspace.id);
       followTeamspaceMemberChange(input, true, memberFollow);
       setNoticeTarget(input.teamspaceId ?? "");
       setNotice(success);
@@ -375,7 +392,10 @@ export function useTeamspaceDialog({
         // The teamspace's rules are said in the reader's words; a member's row refused, where it was pressed.
         const refusal = teamspaceRefusalKey(input, cause);
         const said = refusal ? t(`teamspaceDialog:${refusal}`) : messageFor(cause, t("teamspaceDialog:error.action"), Boolean(make));
-        if (!followTeamspaceMemberChange(input, false, memberFollow, said)) setError(said);
+        if (followTeamspaceMemberChange(input, false, memberFollow, said)) return false;
+        // The window closed with it still out, a notice says why.
+        if (open.current) setError(said);
+        else notify(said, "error");
       }
       return false;
     }
@@ -392,6 +412,8 @@ export function useTeamspaceDialog({
   }
 
   async function loadMore(kind: "browse" | "archived" | "members" | "requests") {
+    // Words this very press sent as it left their field are answered first.
+    if (writes.current.waiting) await writes.current.tail;
     if (actionPending.current) return;
     const generation = ++actionGeneration.current;
     actionPending.current = true;

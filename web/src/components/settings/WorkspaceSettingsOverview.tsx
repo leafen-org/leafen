@@ -2,11 +2,11 @@ import { Suspense, useId, useRef, useState } from "react";
 import { writeUncertainMark } from "@/lib/settingsErrors";
 import { lazyScreen } from "@/lib/lazyScreen";
 import { useTranslation } from "react-i18next";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { WorkspaceIconGlyph, workspaceIconKind, workspaceIconLetter } from "@/components/page/PageIcon";
 import { PageIconPicker } from "@/components/page/PageIconPicker";
 import { keptIconPicture, keptIconUploadTarget } from "@/components/teamspace/KeptIconGlyph";
 import { keyCameLast } from "@/lib/lastPress";
+import { TakeLinkPart } from "@/components/take/TakeLinkPart";
 import type { Session, Workspace } from "@/types";
 import { normalizeWorkspaceSlug, workspaceUrlPrefix } from "./workspaceSettingsOverviewModel";
 import { WorkspaceAllowedEmailDomains } from "./WorkspaceAllowedEmailDomains";
@@ -52,9 +52,9 @@ export function WorkspaceSettingsOverview({
   canManageWorkspace,
   onWorkspaceChange,
   onWorkspaceDeleted,
-  onOpenPage,
-  onNavigate,
+  onWorkspaceLeft,
   onWorkspaceRefresh,
+  onOpenPage,
 }: {
   session: Session;
   workspace: Workspace;
@@ -62,11 +62,10 @@ export function WorkspaceSettingsOverview({
   canManageWorkspace: boolean;
   onWorkspaceChange: (workspace: Workspace) => void;
   onWorkspaceDeleted: (workspaceId: string) => void | Promise<void>;
+  onWorkspaceLeft: () => Promise<void>;
+  onWorkspaceRefresh: () => Promise<void>;
   /** Leaves the settings for a page, as a landing page just made opens. */
   onOpenPage?: (pageId: string) => void;
-  /** Closes the settings window on another of the app's addresses. */
-  onNavigate?: (path: string) => void;
-  onWorkspaceRefresh: () => Promise<void>;
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
@@ -87,6 +86,7 @@ export function WorkspaceSettingsOverview({
     canManageWorkspace,
     onWorkspaceChange,
     onWorkspaceDeleted,
+    onWorkspaceRefresh,
     message: t,
   });
   // A name typed and not saved stays in its field until saved from its button
@@ -271,22 +271,21 @@ export function WorkspaceSettingsOverview({
             </button>
           </div>
           <WorkspacePeopleCsvExport session={session} workspace={workspace} />
+          <TakeLinkPart place="settings" things={[{ kind: "pages.workspace", id: workspace.id }]} />
         </section>
       ) : null}
       {/* Moving the workspace to another Leafen server, or one here
           (workspace_move_in.go, workspace_move_out.go); its owner moves it. */}
-      {canManageWorkspace ? <WorkspaceMoveSetting session={session} workspace={workspace} /> : null}
+      {canManageWorkspace ? <WorkspaceMoveSetting session={session} workspace={workspace} only={workspaces.length <= 1} /> : null}
       {exportOpen ? (
         <Suspense fallback={null}>
-          <ErrorBoundary scope="workspace-export-dialog">
-            <WorkspaceExportDialog
-              session={session}
-              workspaceId={workspace.id}
-              workspaceName={workspace.name}
-              onClose={() => setExportOpen(false)}
-              onRestoreFocus={() => exportButtonRef.current?.focus()}
-            />
-          </ErrorBoundary>
+          <WorkspaceExportDialog
+            session={session}
+            workspaceId={workspace.id}
+            workspaceName={workspace.name}
+            onClose={() => setExportOpen(false)}
+            onRestoreFocus={() => exportButtonRef.current?.focus()}
+          />
         </Suspense>
       ) : null}
 
@@ -310,7 +309,7 @@ export function WorkspaceSettingsOverview({
       {phone ? null : (
         <section className={styles.section} aria-label={t("dangerZoneTitle")}>
           <div className={styles.sectionTitle}>{t("dangerZoneTitle")}</div>
-          <WorkspaceLeaveRow session={session} workspace={workspace} onNavigate={onNavigate} onWorkspaceRefresh={onWorkspaceRefresh} />
+          <WorkspaceLeaveRow session={session} workspace={workspace} onWorkspaceLeft={onWorkspaceLeft} />
           <WorkspaceDeleteRow session={session} workspace={workspace} workspaces={workspaces} overview={overview} />
         </section>
       )}

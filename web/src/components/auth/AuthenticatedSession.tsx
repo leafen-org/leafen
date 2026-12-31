@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useLayoutEffect, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { lazyScreen } from "@/lib/lazyScreen";
 import { isPackagedClient } from "@/lib/packagedClient";
 import { appWindowHere } from "@/lib/desktopLanding";
@@ -16,6 +16,7 @@ import { createNativePageMutationOutboxBrowser } from "@/lib/nativePageMutationB
 import { graphWriteWaitsForServer } from "@/lib/nativePageMutationFailure";
 import { blockChangeTextOf } from "@/lib/blockChangeText";
 import { createDiagnosticReference } from "@/lib/diagnosticTrace";
+import { hearBlockChangesAnswered } from "@/lib/blockChangesRefused";
 import { keepContentGraphOutbox, sendContentGraphChangeNow } from "@/lib/contentGraphSend";
 import { keptChangeRoutes } from "@/lib/keptChangeRoutes";
 import { sendKeptPageMetadata } from "@/lib/nativePageMetadata";
@@ -26,18 +27,22 @@ import { tellKeptChanges } from "@/lib/pageTextBehindKeptChanges";
 import { holdFormDraftLeft, holdRefusedForms } from "@/lib/formDraftsHeld";
 import { keepTypedDrafts, recoverTypedDrafts, withTypedDraftsDiscarded } from "@/lib/typedDraftSender";
 import { putBackCutPastesLeft } from "@/lib/cutPastes";
+import { followPagesToComeLeft } from "@/lib/pagesToCome";
 import { takeLeftPageText } from "@/lib/leftPageTextSend";
 import { AuthenticatedAccountGates } from "./AuthenticatedAccountGates";
 import LocalLockGate from "../LocalLockGate";
 import { ProductLoadingScreen } from "../loading/ProductLoadingScreen";
 import { ServerRestoredDialog } from "../product/ServerRestoredDialog";
 import { loadAuthenticatedProduct } from "./authenticatedModules";
+import { AnotherServerBand } from "../product/AnotherServerBand";
+import { useAnotherServerHere } from "@/lib/anotherServer";
 import { useSessionProfileSync } from "./useSessionProfileSync";
 import { useAccountOutbox } from "./useAccountOutbox";
 import type { WindowScreen } from "@/components/serviceChooser/ServiceWindow";
 import { useGoesOnOnceSent } from "./useGoesOnOnceSent";
 import { useTabRests } from "./useTabRests";
 import { isAccountPageAddress, isServicePlace, isSignOutAddress, openServicePlace } from "./commonSignIn";
+import { openAnewOnceServerBack } from "../../../../shared-web/src/openAnewOnceBack";
 import { sayWhoseSignIn } from "../../../../shared-web/src/signedInByLink";
 
 const AuthenticatedProduct = lazyScreen(loadAuthenticatedProduct, { entry: true });
@@ -101,7 +106,8 @@ function accountOutbox(now: () => Session) {
     sendPageCreation: (input, signal) => sendPageCreationHere(now(), input, signal),
     userId, waitsForServer: graphWriteWaitsForServer,
     // What a tab gone kept as it was typed goes in as the store opens (lib/typedDraftSender.ts), then the text it wrote down of its pages (lib/leftPageTextSend.ts).
-    takeLeftBeside: (store) => recoverTypedDrafts(userId, store, (draft) => holdFormDraftLeft(userId, draft)).catch(() => undefined).then(() => takeLeftPageText(now())),
+    takeLeftBeside: (store) => recoverTypedDrafts(userId, store, (draft) => holdFormDraftLeft(userId, draft),
+      async (draft) => (await import("@/components/comments/commentDraftsKept")).takeCommentDraftLeft(userId, draft)).catch(() => undefined).then(() => takeLeftPageText(now())),
   }));
 }
 
@@ -130,8 +136,16 @@ export function AuthenticatedSession({ session, onSession }: {
   useLayoutEffect(() => tellKeptChanges(outbox), [outbox]);
   // What a paste of a tab gone since left in the trash goes back where it was cut from (lib/cutPastes.ts).
   useEffect(() => putBackCutPastesLeft(session), [session]);
+  // What the server couldn't bring of the pages one pasted is said (lib/pagesToCome.ts).
+  useEffect(() => followPagesToComeLeft(session), [session]);
   // Every change to a page's content this account makes waits in it (lib/contentGraphSend).
   useEffect(() => keepContentGraphOutbox(session.user.id, outbox), [outbox, session.user.id]);
+  // One refused gives the words of its blocks back, its page closed or this page of the browser opened since too (lib/blockChangesRefused.ts).
+  const sessionNow = useRef(session);
+  useLayoutEffect(() => { sessionNow.current = session; }, [session]);
+  useEffect(() => hearBlockChangesAnswered(outbox.subscribeGraphLane, (...refused) => {
+    void import("@/lib/refusedWordsBack").then(({ putRefusedWordsBack }) => putRefusedWordsBack(sessionNow.current, ...refused)).catch(() => undefined);
+  }), [outbox]);
   // A form the server refuses once it went stays for its builder (lib/formDraftsHeld.ts).
   useEffect(() => holdRefusedForms(outbox), [outbox]);
   useSessionProfileSync(session, onSession);
@@ -179,6 +193,9 @@ export function AuthenticatedSession({ session, onSession }: {
   const serverAdmin = !toServerAdmin && routeInfoFromPath(pathname).kind === "server";
   const accountPage = isAccountPageAddress(pathname);
   const signOutPage = isSignOutAddress(pathname);
+  const another = useAnotherServerHere();
+  // The pages and the server's settings read again by themselves once their server is back.
+  useEffect(() => (accountPage || chooser ? openAnewOnceServerBack() : undefined), [accountPage, chooser]);
   // A move between those screens takes the one left down: what it holds unsaved asks first (lib/screenLeaveAsks.ts).
   useEffect(() => askBeforeLeavingScreens((from, to) => screenAt(from) !== screenAt(to)), []);
   // Its "페이지" card draws the pages on its own frame: their code comes while the chooser shows.
@@ -209,6 +226,7 @@ export function AuthenticatedSession({ session, onSession }: {
             : <AuthenticatedProduct key={unlocks} session={session} onSession={onSession} pageMutationOutbox={outbox} />}
       </AuthenticatedAccountGates>}
     </Suspense>
+    {another && (signOutPage || chooser || serverAdmin || accountPage) ? <AnotherServerBand over /> : null}
     <ServerRestoredDialog mutationOutbox={outbox} session={session} held={!lockSettled || lockAskedAgain} />
     {servicesHere && lockSettled ? <Suspense fallback={null}>
       <ServiceWindow session={session} outbox={outbox}

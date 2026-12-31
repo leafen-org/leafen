@@ -27,6 +27,7 @@
     { "goName": "errorCodeFormNotFound", "tsName": "notFound", "value": "LEAFEN_FORM_NOT_FOUND" },
     { "goName": "errorCodeFormForbidden", "tsName": "forbidden", "value": "LEAFEN_FORM_FORBIDDEN" },
     { "goName": "errorCodeFormConflict", "tsName": "conflict", "value": "LEAFEN_FORM_CONFLICT" },
+    { "goName": "errorCodeFormWordsChanged", "tsName": "wordsChanged", "value": "LEAFEN_FORM_WORDS_CHANGED" },
     { "goName": "errorCodeFormMutationIDReused", "tsName": "mutationIdReused", "value": "LEAFEN_FORM_MUTATION_ID_REUSED" },
     { "goName": "errorCodeFormStorageUnavailable", "tsName": "storageUnavailable", "value": "LEAFEN_FORM_STORAGE_UNAVAILABLE" },
     { "goName": "errorCodeFormDatabaseBusy", "tsName": "databaseBusy", "value": "LEAFEN_FORM_DATABASE_BUSY" },
@@ -173,7 +174,8 @@
       "fields": [
         { "goName": "Audience", "jsonName": "audience", "goType": "string", "tsType": "FormAudience", "optional": true },
         { "goName": "SubmitterAccess", "jsonName": "submitterAccess", "goType": "string", "tsType": "FormSubmitterAccess", "optional": true },
-        { "goName": "Form", "jsonName": "form", "goType": "formViewConfiguration", "tsType": "FormViewConfiguration" }
+        { "goName": "Form", "jsonName": "form", "goType": "formViewConfiguration", "tsType": "FormViewConfiguration" },
+        { "goName": "JoinsWords", "jsonName": "joinsWords", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {

@@ -1,71 +1,15 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import styles from "./editorStyles.generated.module.css";
-import { withLoadDeadline } from "@/lib/lazyScreen";
 import { HtmlDiv } from "@/lib/innerHtml";
+import { drawnDiagram } from "./diagramFrame";
 
-let mermaidModule: typeof import("mermaid").default | null = null;
-let mermaidInitTheme: "dark" | "neutral" | null = null;
-// Diagrams use Mermaid's grey "neutral" theme in the system's sans-serif type
-// (MERMAID_FONT), a node's words in a 120px box and 40px between ranks
-// (EditorNotationBlocks.module.css), in the classic look: Mermaid 12 draws some
-// kinds in its "neo" look unless one is named. The layout is each kind's own, ELK
-// for a flowchart, whose lines run straight, and is not named: naming ELK gives it
-// to a mind map too, which can't be drawn by it. A diagram's own settings still win.
-const MERMAID_FONT = "ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Helvetica, Arial, sans-serif";
 const MERMAID_SOURCE_MAX_TEXT_CHARS = 20_000_000;
-// The code is drawn after a line of settings, so what it can't draw counts
-// the code's lines from 2 and quotes it from a new line ("Parse error on
-// line 4" for a 3-line code, "for text: ⏎x").
-const MERMAID_LEAD = "%%{init: {}}%%\n";
-// A mind map stands as a tree under its root, laid out by dagre.
-const MIND_MAP_LEAD = "%%{init: {\"layout\": \"dagre\"}}%%\n";
 
 function assertMermaidSourceBound(source: string) {
   if (source.length > MERMAID_SOURCE_MAX_TEXT_CHARS) {
     throw new Error("Mermaid source limit exceeded");
   }
-}
-
-async function ensureMermaid(theme: "dark" | "neutral") {
-  if (!mermaidModule) {
-    mermaidModule = (await withLoadDeadline(() => import("mermaid"))).default;
-  }
-  if (mermaidInitTheme !== theme) {
-    mermaidModule.initialize({ startOnLoad: false, theme, look: "classic", securityLevel: "strict", fontFamily: MERMAID_FONT,
-      flowchart: { wrappingWidth: 120, rankSpacing: 40 } });
-    mermaidInitTheme = theme;
-  }
-  return mermaidModule;
-}
-
-/** A diagram's SVG, with no link in it, drawn from its code after its line of settings. */
-async function drawnSvg(theme: "dark" | "neutral", id: string, code: string) {
-  const mermaid = await ensureMermaid(theme);
-  let kind = "";
-  try {
-    kind = mermaid.detectType(code);
-  } catch {
-    // No kind of diagram: drawing it says so, in the words the page shows.
-  }
-  return withoutLinks((await mermaid.render(id, `${kind === "mindmap" ? MIND_MAP_LEAD : MERMAID_LEAD}${code}`)).svg);
-}
-
-/**
- * A diagram's SVG with no link left in it: a node's `click` link, https or
- * javascript:, keeps its node but goes nowhere (Mermaid kept an https one,
- * and a press on the node took the whole tab to it). Parsed as the page
- * parses markup, in a template, whose content runs and fetches nothing.
- */
-function withoutLinks(svg: string) {
-  if (!/<a[\s>]/u.test(svg)) return svg;
-  const holder = document.createElement("template");
-  holder.innerHTML = svg;
-  for (const link of holder.content.querySelectorAll("a")) {
-    link.removeAttribute("href");
-    link.removeAttributeNS("http://www.w3.org/1999/xlink", "href");
-  }
-  return holder.innerHTML;
 }
 
 function currentMermaidTheme(): "dark" | "neutral" {
@@ -79,12 +23,7 @@ function currentMermaidTheme(): "dark" | "neutral" {
  */
 export async function mermaidSvgForPaper(source: string, id: string): Promise<string> {
   assertMermaidSourceBound(source);
-  try {
-    return await drawnSvg("neutral", id, source.trim());
-  } finally {
-    document.getElementById(id)?.remove();
-    document.querySelector(`#d${id}`)?.remove();
-  }
+  return await drawnDiagram("neutral", id, source.trim());
 }
 
 export function MermaidPreview({ source, blockId, onBroken }: { source: string; blockId: string; onBroken?(broken: boolean): void }) {
@@ -117,7 +56,7 @@ export function MermaidPreview({ source, blockId, onBroken }: { source: string; 
         return;
       }
       const uid = `mermaid-${blockId}-${renderId}-${Date.now()}`;
-      drawnSvg(theme, uid, trimmed)
+      drawnDiagram(theme, uid, trimmed)
         .then((drawn) => {
           if (cancelled) return;
           setSvg(drawn);
@@ -125,8 +64,6 @@ export function MermaidPreview({ source, blockId, onBroken }: { source: string; 
         })
         .catch((err: unknown) => {
           if (cancelled) return;
-          document.getElementById(uid)?.remove();
-          document.querySelector(`#d${uid}`)?.remove();
           setSvg(null);
           setError(err instanceof Error ? err.message : String(err));
         });

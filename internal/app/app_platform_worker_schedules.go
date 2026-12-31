@@ -19,12 +19,17 @@ import (
 // for each person still granted the app who has used it there and hasn't
 // turned it off. A schedule runs in the zone its administrator chose, else
 // the one the app declares, else each person's own for a per-person one,
-// else the server's. A stopped app or a schedule its administrator turned
-// off is left out, and minutes the server was down aren't made up.
+// else the server's. A stopped app, an organization that has the app turned
+// off and a schedule its administrator turned off are left out, and minutes
+// missed so or while the server was down aren't made up.
 
 // queueDueAppSchedules adds the schedules due at the given minute.
 func queueDueAppSchedules(app core.App, now time.Time) error {
 	minute := now.Truncate(time.Minute)
+	// The minute the data came back from a backup in is over (restored_set_times.go).
+	if passed, err := setTimesPassed(app, now); err != nil || !minute.After(passed) {
+		return err
+	}
 	installs, err := loadAppInstalls(app, "[[status]] = 'active' AND [[removed_at]] = 0", dbx.Params{})
 	if err != nil {
 		return err
@@ -37,7 +42,7 @@ func queueDueAppSchedules(app core.App, now time.Time) error {
 		if err != nil || len(manifest.Schedules) == 0 {
 			continue
 		}
-		workspaces, err := loadAppWorkspaces(app, install.ID)
+		workspaces, err := loadAppWorkspacesOn(app, install.ID)
 		if err != nil {
 			return err
 		}
@@ -96,8 +101,8 @@ func queueDueAppSchedules(app core.App, now time.Time) error {
 	return nil
 }
 
-// appScheduledPeople are those who used the app in the organization and are
-// still granted it.
+// appScheduledPeople are those who used the app in the organization and
+// still may (appHolder.mayUse).
 func appScheduledPeople(app core.App, installID, tenancyKey string) ([]string, error) {
 	users := []string{}
 	if err := app.DB().NewQuery(`SELECT [[user_id]] FROM {{leafen_app_connections}} WHERE [[install_id]] = {:install} AND [[tenancy_key]] = {:tenancy}
@@ -106,13 +111,9 @@ func appScheduledPeople(app core.App, installID, tenancyKey string) ([]string, e
 	}
 	people := []string{}
 	for _, userID := range users {
-		granted, err := appGranted(app, installID, tenancyKey, userID)
-		if err != nil {
+		if may, err := (appHolder{installID, tenancyKey, userID}).mayUse(app); err != nil {
 			return nil, err
-		}
-		if active, err := accountMayAct(app, userID); err != nil {
-			return nil, err
-		} else if active && granted {
+		} else if may {
 			people = append(people, userID)
 		}
 	}

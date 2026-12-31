@@ -81,17 +81,17 @@ func restorePageHistoryVersion(
 		if err != nil {
 			return err
 		}
-		laterSubPages, err := pageHistoryLaterBlocks(txApp, actorID, pageID, target, input.RestoreDatabases, shape, documents)
+		laterSubPages, err := pageHistoryLaterBlocks(txApp, actorID, pageID, target, input.RestoreDatabases, shape, documents, by)
 		if err != nil {
 			return err
 		}
 		if err := returnMovedPageHistorySubPages(
 			txApp, actorID, authorization.Workspace.WorkspaceID, pageID, input.RequestID, target,
-			input.RestoreDatabases,
+			input.RestoreDatabases, by,
 		); err != nil {
 			return err
 		}
-		databaseReturns, err := bringBackPageHistoryBlocks(txApp, pageID, target)
+		databaseReturns, err := bringBackPageHistoryBlocks(txApp, authorization.Workspace.WorkspaceID, pageID, target)
 		if err != nil {
 			return err
 		}
@@ -126,7 +126,7 @@ func restorePageHistoryVersion(
 		if err := turnInviteesPageNames(txApp, authorization.Workspace.WorkspaceID, pageID); err != nil {
 			return err
 		}
-		if err := bringBackPageHistorySubPages(txApp, actorID, pageID, input.RequestID, target); err != nil {
+		if err := bringBackPageHistorySubPages(txApp, actorID, pageID, input.RequestID, target, by); err != nil {
 			return err
 		}
 		if err := trashPageHistoryLaterSubPages(txApp, actorID, input.RequestID, laterSubPages); err != nil {

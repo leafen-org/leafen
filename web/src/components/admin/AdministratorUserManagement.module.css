@@ -42,6 +42,10 @@
   margin-bottom: 8px;
 }
 
+.cleanupNote {
+  margin: 0 0 8px;
+}
+
 .cleanupHeader span,
 .assignment small {
   color: var(--text-tertiary);

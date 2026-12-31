@@ -313,6 +313,11 @@ func notionBlockObject(
 	if json.Unmarshal([]byte(block.Content), &content) != nil {
 		return nil, errInvalidNotionPageIdentity
 	}
+	if held := newHeldSight(app, block.WorkspaceID); heldIDIn(content) != "" {
+		if held.asAddress(block.Type, content); held.failed != nil {
+			return nil, held.failed
+		}
+	}
 	if block.Type == graphBlockTypeLinkToPage {
 		content = projectNotionLinkToPageContent(app, authorization, content)
 	} else if block.Type == graphBlockTypeSyncedBlock {
@@ -350,6 +355,12 @@ func notionBlockObject(
 	if richTextSupported {
 		externalType, payload = notionBlockPayloadWithRichText(block.Type, content, plainText, richText)
 		notionNumberedListFields(block.Type, content, payload)
+	}
+	if externalType == graphBlockTypeTable {
+		width, _ := notionIntegerContentValue(content["tableWidth"])
+		if payload["merged_cells"], err = notionTableMergedCells(app, block, width); err != nil {
+			return nil, err
+		}
 	}
 	if block.Type == graphBlockTypeTableRow {
 		payload, err = notionTableRowPayload(
@@ -426,7 +437,7 @@ func notionBlockObject(
 		"type":             externalType,
 		externalType:       payload,
 	}
-	return response, nil
+	return response, tellNotionBundleBlock(app, authorization, block, response, payload)
 }
 
 var errNotionTableRowUnreadable = errors.New("Notion-compatible table row cells are unavailable to this reader")

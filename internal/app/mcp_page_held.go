@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -40,6 +41,59 @@ func mcpPageHeld(app core.App, authority mcpAuthority, pageID string) string {
 		return ""
 	}
 	return pageHeldForMember(app, authority.PrincipalID, page.Id)
+}
+
+// mcpWorkspaceMoved is a change refused because its workspace moved to another
+// server, or is on its way there, in the words the app's routes answer it
+// (workspace_moved_answer.go); nil for a workspace that stays, or one this
+// person can't open.
+func mcpWorkspaceMoved(app core.App, principalID, workspaceID string) error {
+	state, to := workspaceMoveTold(app, principalID, workspaceID)
+	if state == "" {
+		return nil
+	}
+	return mcpWorkspaceMovedSaying(state == workspaceMoveMoved, workspaceMovedMessage(state, to))
+}
+
+// mcpWorkspaceMovedSaying says so in the words given: gone, the connection
+// reaches nothing to change there; on its way, held until it stays or went.
+func mcpWorkspaceMovedSaying(gone bool, message string) error {
+	if gone {
+		return mcpDenied("%s", message)
+	}
+	return fmt.Errorf("%w: %s", errMCPPageBusy, message)
+}
+
+// mcpMovedPlaceSaid is a refusal for a page whose workspace moved to another
+// server (pageBusyMessage) with where it went, as one of the workspace itself
+// says it (workspaceMovedMessage): the page's own words go by its state
+// alone. The workspaces the call was let into are asked; where they went to
+// different places, it stays as it was.
+func mcpMovedPlaceSaid(ctx context.Context, app core.App, text string) string {
+	said := pageBusyMessage(pageBusyWorkspaceMoved)
+	if !strings.Contains(text, said) {
+		return text
+	}
+	authority, err := mcpAuthorityFromContext(ctx)
+	if err != nil || authority.used == nil {
+		return text
+	}
+	worked, _ := authority.used.named()
+	place := ""
+	for _, workspace := range worked {
+		state, to := workspaceMoveTold(app, authority.PrincipalID, workspace.ID)
+		if state != workspaceMoveMoved || to == "" || to == place {
+			continue
+		}
+		if place != "" {
+			return text
+		}
+		place = to
+	}
+	if place == "" {
+		return text
+	}
+	return strings.Replace(text, said, workspaceMovedMessage(workspaceMoveMoved, place), 1)
 }
 
 // mcpPageReadRefusal is why a page wasn't opened for reading

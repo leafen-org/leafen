@@ -200,6 +200,9 @@ func updateAdministratorSettings(event *core.RequestEvent) error {
 	if input.ServerName != nil {
 		next.ServerName = *input.ServerName
 	}
+	if held, err := heldBeforeOutside(event, settingsGoTo(input, current, next)...); held {
+		return err
+	}
 	// A key's call that changes a safeguard asks its person once the
 	// settings check out (user_key_acting_ask.go).
 	if asked, err := askBeforeActing(event); asked {

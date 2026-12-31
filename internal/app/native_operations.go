@@ -400,6 +400,8 @@ type nativeOperationResult struct {
 	// (requestReads) for the route it was served by: an app's run counts
 	// the others as its changes (app_platform_run_effects.go).
 	reads bool
+	// leftOut is what an app's change was written without (app_pictures_outside.go).
+	leftOut json.RawMessage
 }
 
 // serverInnerRequestKey marks a request this process sends its own router,

@@ -36,7 +36,7 @@ func checkAskedActionNames(app core.App, routes []nativeRoute) error {
 			continue
 		}
 		operation := route.Method + " " + rule.path
-		if personAppAsksFor(rule) && !mcpActionCalled(operation, nil, accountLanguageEn).Known() {
+		if line, _ := mcpActionCalled(operation, nil, accountLanguageEn); personAppAsksFor(rule) && !line.Known() {
 			unmeant = append(unmeant, operation)
 		}
 		if rule.confirm || rule.asksWhereItOpens || personAppAsksFor(rule) {

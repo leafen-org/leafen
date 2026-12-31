@@ -1,6 +1,8 @@
+import { AnotherServerError, anothersPlace } from "../../../shared-web/src/serverHere";
 import { api } from "@/api";
 import { LeafenApiError } from "@/apiTransport";
 import { pageMissingSignedOut } from "@/components/auth/usePageLoginWall";
+import { letGoOfAnothersSignIns } from "@/lib/anotherServer";
 import { loadSession } from "@/lib/authSessionStore";
 import {
   askAboutRestoredServer, dataEpochFor, listensForServerRestored, noteRestoreChosenHere, readServerDataEpoch,
@@ -29,6 +31,8 @@ async function gone(session: Session, pageId: string): Promise<boolean> {
   return api.readPage(session, pageId).then(
     () => false,
     (error: unknown) => {
+      // The restored data is another server's, which is asked nothing with this sign-in.
+      if (error instanceof AnotherServerError) return pageMissingSignedOut(pageId);
       if (!(error instanceof LeafenApiError)) return false;
       if (error.status === 401) return pageMissingSignedOut(pageId);
       return error.status === 404;
@@ -93,7 +97,8 @@ const RESTORE_LIMIT_MS = 60 * 60 * 1000;
 
 type Wait = {
   session: Session;
-  // The history this account's copies here were from as the wait began.
+  // The history the server's data was in as the wait began: another than the copies' here, for a window whose question
+  // about an earlier restore was put off. Compared with the copies', the server read as back before it had stopped.
   before: string | null;
   // The restore is together and the server starts again.
   restarting: boolean;
@@ -142,6 +147,26 @@ export function stopAwaitingRestoredServer(): void {
   if (waiting) end(waiting);
 }
 
+/** Whether this window waits for the server it had restored, whose new data it then takes itself. */
+export function awaitsRestoredServer(): boolean {
+  return waiting !== null;
+}
+
+/**
+ * Whether the server found back on other data is the one this window waits
+ * for, which then opens it: another of its reads may hear of the new data a
+ * moment before the wait looks, and asked about by itself the question was
+ * answered only for the window to open afresh and ask once more (2026-12-30).
+ */
+export function awaitedServerBack(userId: string, epoch: string | null): boolean {
+  const wait = waiting;
+  if (!wait || wait.handed || wait.over || wait.session.user.id !== userId) return false;
+  if (!epoch) wait.look();
+  else if (changed(wait, epoch)) open(wait, epoch, false);
+  else return false;
+  return true;
+}
+
 /**
  * Whether this page was opened before the restore this window had made, whose
  * data its question about the copies takes: one that asks opens afresh first.
@@ -158,8 +183,9 @@ function end(wait: Wait) {
 }
 
 function startWaiting(session: Session): Wait {
+  const userId = session.user.id;
   const wait: Wait = {
-    session, before: dataEpochFor(session.user.id), restarting: false, wentAway: false, deadline: Date.now() + RESTORE_LIMIT_MS,
+    session, before: serverWasRestored(userId) ? restoredServerEpoch(userId) : dataEpochFor(userId), restarting: false, wentAway: false, deadline: Date.now() + RESTORE_LIMIT_MS,
     timer: 0, handed: false, over: false, look: () => undefined, stopListening: () => undefined,
   };
   waiting = wait;
@@ -183,7 +209,11 @@ function startWaiting(session: Session): Wait {
       }
       if (!response.ok) wait.wentAway = true;
       next();
-    }, () => {
+    }, (error: unknown) => {
+      if (error instanceof AnotherServerError) {
+        void openAsAnother(wait, next);
+        return;
+      }
       wait.wentAway = true;
       next();
     });
@@ -198,6 +228,17 @@ function startWaiting(session: Session): Wait {
   });
   wait.timer = window.setTimeout(wait.look, RESTART_POLL_MS);
   return wait;
+}
+
+// Data brought in from another server makes this one that server, by its own
+// number: the address answers as another server than this window's sign-in is
+// of, which any other window takes for one that is there for a while and goes
+// on waiting for its own (shared-web/src/serverHere.ts). This window asked for
+// it, so its sign-in goes as at a refusal, and it opens on the restored data.
+async function openAsAnother(wait: Wait, lookAgain: () => void): Promise<void> {
+  await letGoOfAnothersSignIns();
+  if (anothersPlace(loadSession()?.token ?? "")) lookAgain();
+  else open(wait, await readServerDataEpoch().catch(() => null), true);
 }
 
 function changed(wait: Wait, epoch: string | null): boolean {

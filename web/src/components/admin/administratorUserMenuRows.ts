@@ -37,7 +37,7 @@ export function administratorUserMenuRows(account: AdministratorManagedAccount, 
     { key: "code", label: tc("users.deviceCode"), disabled: account.status !== "active", data: { "data-administrator-user-action": "code" }, run: act(actions.makeDeviceCode) },
     { key: "disable", label: account.status === "disabled" ? tc("users.restore") : tc("users.disable"), disabled: !mutable, separatorBefore: true,
       data: { "data-administrator-user-action": "disable" }, run: act(actions.setAccountDisabled) },
-    { key: "delete", label: account.status === "deleting" ? tc("users.continueDeletion") : tc("users.delete"),
+    { key: "delete", label: account.cleanupJobId ? tc("users.continueDeletion") : tc("users.delete"),
       data: { "data-administrator-user-action": "delete" }, run: act(actions.startCleanup) },
   ];
 }

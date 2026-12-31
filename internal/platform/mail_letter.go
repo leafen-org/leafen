@@ -57,7 +57,11 @@ func (service *Service) mailWords(ctx context.Context, app *installed, asked mai
 			values.Values, fixed = leadingNowhere(values.Values), "subject"
 		}
 		values.Values = withKept(values.Values, asked.Kept, texts)
-		words, in, err := service.said(ctx, app, tag, values, fixed, "subject", "text")
+		reader := dateReader{}
+		if asked.To.Person != "" && hasDates(values.Values) {
+			reader = service.datesOf(ctx, asked.To.Person)
+		}
+		words, in, err := service.said(ctx, app, tag, reader, values, fixed, "subject", "text")
 		if err != nil {
 			return kept, err
 		}
@@ -68,11 +72,9 @@ func (service *Service) mailWords(ctx context.Context, app *installed, asked mai
 	if kept.ICS != nil {
 		date := *kept.ICS
 		if guest {
-			date.Title, date.Place = unlinked(date.Title), unlinked(date.Place)
+			date.Title, date.Place, date.Text = unlinked(date.Title), unlinked(date.Place), unlinked(date.Text)
 		}
-		if date.PlaceKept != "" {
-			date.Place, date.PlaceKept = saidShort(string(texts[date.PlaceKept]), maxMailSubject), ""
-		}
+		date = date.filled(texts)
 		kept.ICS = &date
 	}
 	if kept.Subject = oneLine(kept.Subject); kept.Subject == "" {
@@ -195,7 +197,7 @@ func (service *Service) mailLetter(ctx context.Context, userID string, due []del
 		return delivery.Letter{}, err
 	}
 	service.mailTried(app, id, userID, kept.Language)
-	return delivery.Letter{Address: address, Write: func(ctx context.Context) (delivery.Mail, error) {
+	return delivery.Letter{Address: address, Still: service.mailStill(appID), Write: func(ctx context.Context) (delivery.Mail, error) {
 		return service.writtenMail(ctx, app, id, address, digest, kept, event, files)
 	}}, nil
 }
@@ -204,24 +206,21 @@ func (service *Service) mailLetter(ctx context.Context, userID string, due []del
 // moment, and nil for none: its organizer is read as the mail goes, so one who
 // took back what they let the app do is in no mail that still waited.
 func (service *Service) mailEvent(ctx context.Context, app *installed, kept keptMail, at string) (*delivery.MailEvent, error) {
-	date := kept.ICS
-	if date == nil {
+	if kept.ICS == nil {
 		return nil, nil
-	}
-	key, err := service.mailKey(ctx)
-	if err != nil {
-		return nil, err
 	}
 	asked, err := time.Parse(time.RFC3339, at)
 	if err != nil {
 		return nil, err
 	}
-	organizer, err := service.organizer(ctx, app, date.Organizer, oneLine(app.manifest.NameIn(kept.Language)))
+	event, err := service.dateEvent(ctx, app, *kept.ICS, asked)
 	if err != nil {
 		return nil, err
 	}
-	event := delivery.MailEvent{UID: keyed(key, "event", app.manifest.ID, date.ID) + "@leafen", Title: date.Title, Place: date.Place,
-		Start: date.Start, End: date.End, Cancelled: date.Cancelled, Asked: asked, Organizer: organizer}
+	event.Organizer, err = service.organizer(ctx, app, kept.ICS.Organizer, oneLine(app.manifest.NameIn(kept.Language)))
+	if err != nil {
+		return nil, err
+	}
 	return &event, event.Check()
 }
 

@@ -15,7 +15,9 @@ import (
 // requests of one can't shut the others out. A request turned away for now holds a ticket, and
 // waiting requests go in the order they came: the first that may go goes
 // (2026-10-18: requests that looked again every 50 ms were overtaken by new
-// ones until their wait ran out).
+// ones until their wait ran out). One that would wait longer than its sender
+// does is turned away at once instead, and each turned away is told when to
+// come again (gate_later.go).
 type Gate struct {
 	mu      sync.Mutex
 	windows map[string]*window
@@ -26,6 +28,8 @@ type Gate struct {
 	tickets uint64
 	// held are the apps whose requests all wait for now (Hold).
 	held map[string]bool
+	// paces are how fast each app answers (gate_later.go).
+	paces map[string]*gatePace
 }
 
 // GateLimits are an app's endpoint limits: requests a minute for each caller, and at once for the app.
@@ -35,6 +39,9 @@ type GateLimits struct {
 	// PlacePerMinute is the requests a minute all of one place's callers
 	// make together, for callers counted with their place (AdmitPlaced).
 	PlacePerMinute int
+	// Wait is how long a request waits for its turn; without it, one is never
+	// turned away for the length of the line.
+	Wait time.Duration
 }
 
 type gateWaiter struct {
@@ -44,7 +51,8 @@ type gateWaiter struct {
 
 // NewGate makes an empty gate.
 func NewGate() *Gate {
-	return &Gate{windows: map[string]*window{}, running: map[string]int{}, waiting: map[string][]gateWaiter{}, held: map[string]bool{}}
+	return &Gate{windows: map[string]*window{}, running: map[string]int{}, waiting: map[string][]gateWaiter{}, held: map[string]bool{},
+		paces: map[string]*gatePace{}}
 }
 
 // GateHoldWait is how long a hold waits for the requests under way: well
@@ -79,7 +87,8 @@ func (gate *Gate) Resume(app string) {
 // Admit counts a request against the caller's minute and the app's requests
 // under way: 0 when it may go on, with release to call after, or the status
 // refusing it — 429 past the minute, 503 while it waits its turn (asking
-// again with the same ticket keeps its place; Leave gives it up).
+// again with the same ticket keeps its place; Leave gives it up), or, with no
+// ticket, where the line is too long for it to have one (GateLimits.Wait).
 func (gate *Gate) Admit(app, caller string, limits GateLimits, now time.Time, ticket *uint64) (func(), int) {
 	return gate.AdmitPlaced(app, caller, "", limits, now, ticket)
 }
@@ -118,6 +127,9 @@ func (gate *Gate) AdmitPlaced(app, caller, place string, limits GateLimits, now 
 	}
 	if ahead || !free(caller) {
 		if *ticket == 0 {
+			if !gate.held[app] && gate.tooLongLocked(app, caller, limits) {
+				return nil, http.StatusServiceUnavailable
+			}
 			gate.tickets++
 			*ticket = gate.tickets
 			gate.waiting[app] = append(gate.waiting[app], gateWaiter{ticket: *ticket, caller: caller})
@@ -138,8 +150,11 @@ func (gate *Gate) AdmitPlaced(app, caller, place string, limits GateLimits, now 
 			}
 		}
 	}
+	// By the wall's clock, which the gate's now may be ahead of.
+	began := time.Now()
 	return func() {
 		gate.mu.Lock()
+		gate.tookLocked(app, time.Since(began), limits.Concurrent)
 		for _, held := range []string{app, key} {
 			gate.running[held]--
 			if gate.running[held] <= 0 {

@@ -9,8 +9,14 @@ import type { Session } from "@/types";
 // DLP policy refused text written in it (ygo_dlp_write_check.go).
 export const DLP_REFUSED_CLOSE_CODE = 4451;
 
-/** The start of the line that holds the refused term, as the close's reason carries it after "dlp:" (ygo_dlp_write_check.go); "" for none. */
+// It closes so too for an address an agent's words would have the screen ask by
+// itself (outside_words_written.go): what holds the page is told as this, a mark
+// no line starts with, and the address.
+const OUTSIDE = "\u0000";
+
+/** What holds the page, as the close's reason says it: the start of the line that holds the refused term after "dlp:" (ygo_dlp_write_check.go), "" for none; or an address (OUTSIDE). */
 export function dlpRefusedLine(reason: string | undefined) {
+  if (reason?.startsWith("outside")) return OUTSIDE + reason.slice("outside:".length);
   return reason?.startsWith("dlp:") ? reason.slice(4) : "";
 }
 
@@ -20,6 +26,7 @@ export function dlpRefusedLine(reason: string | undefined) {
  * asks whether it shows by them (SyncStatusBadge).
  */
 export function dlpHeldNoticeWords(line: string) {
+  if (line.startsWith(OUTSIDE)) return i18next.t("syncStatusBadge:outsideRefusedEdits", { address: line.slice(OUTSIDE.length) });
   return line ? i18next.t("syncStatusBadge:dlpRefusedEditsInLine", { line }) : i18next.t("syncStatusBadge:dlpRefusedEdits");
 }
 

@@ -70,7 +70,6 @@
   },
   "noRecentViewers": "V tem obdobju ni prepoznanih ogledovalcev.",
   "viewersHidden": "Vaša organizacija ne prikazuje, kdo si je ogledal; štejejo se samo ogledi.",
-  "memberFallback": "Član delovnega prostora",
   "anonymousSummary_one": "{{count}} anonimni edinstveni obisk je vključen brez identitete ogledovalca.",
   "anonymousSummary_two": "{{count}} anonimna edinstvena obiska sta vključena brez identitet ogledovalcev.",
   "anonymousSummary_few": "{{count}} anonimni edinstveni obiski so vključeni brez identitet ogledovalcev.",

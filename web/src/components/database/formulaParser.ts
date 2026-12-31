@@ -4,7 +4,7 @@ import { formulaSpans, richValue } from "./formulaRichText";
 import { dateFunction, formulaTimeZone, parseFormulaDate } from "./formulaDates";
 import { formulaFunction } from "./formulaFunctions";
 import { sortedFormulaList } from "./formulaSort";
-import { FormulaRunError, FormulaWorkError } from "./formulaRunError";
+import { FormulaEmptiedError, FormulaRunError, FormulaWorkError } from "./formulaRunError";
 import { formulaLanguage, formulaLocale, type FormulaLocale, type FormulaViewer } from "./formulaLocales";
 import { FORMULA_NAME, MAX_FORMULA_STEPS, type FormulaReference, type FormulaToken, type FormulaValue } from "./formulaSyntax";
 import {
@@ -74,7 +74,7 @@ export class Parser {
         const value = this.evaluate(node.operand, scope);
         if (node.operator === "!") return !toBoolean(value);
         // Of an empty property it fails the formula.
-        if (value == null) throw new Error("- takes only numbers");
+        if (value == null) throw new FormulaEmptiedError("- takes only numbers");
         return -arithmeticNumber(value);
       }
       case "ternary":
@@ -92,15 +92,15 @@ export class Parser {
         } catch (error) {
           // A value after it that fails too is the one named (each).
           const lazy = node.name === "prop" || LAZY_LIST_FUNCTIONS.has(node.name) || ["if", "ifs", "and", "or", "let", "lets"].includes(node.name);
-          if (!(error instanceof RangeError) && !lazy) this.each(node.args.map((arg) => () => this.evaluate(arg, scope)));
-          throw error;
+          const failed = () => { throw error; };
+          return lazy ? failed() : this.each([failed, ...node.args.map((arg) => () => this.evaluate(arg, scope))]);
         }
         if (node.name === "prop") {
           // Only a page has properties: page.prop("Name") reads a related page.
           if (!isFormulaReference(receiver) || receiver.kind !== "page") throw new Error("prop() needs a page");
           const name = toText(node.args[0] ? this.evaluate(node.args[0], scope) : "");
           if (!receiver.databaseId || !this.options.resolveRelatedProp) return "";
-          return formulaValueBudget(formulaPropertyValue(this.options.resolveRelatedProp(receiver, name)));
+          return formulaValueBudget(formulaPropertyValue(receiver.id, name, this.options.resolveRelatedProp(receiver, name)));
         }
         return formulaValueBudget(this.call(node.name, node.args, receiver, true, scope, node));
       }
@@ -111,20 +111,22 @@ export class Parser {
   }
 
   // each works out every value, and when some fail the last one's failure is
-  // theirs; a bound passed stops at once.
+  // theirs; a bound passed stops at once. They fail on an empty value
+  // (FormulaEmptiedError) only when nothing else failed them.
   private each(steps: readonly (() => FormulaValue)[]): FormulaValue[] {
-    let failed = false, last: unknown;
+    let failed = false, emptied = true, last: unknown;
     const values = steps.map((step) => {
       try {
         return step();
       } catch (error) {
         if (error instanceof RangeError) throw error;
         failed = true;
+        emptied &&= error instanceof FormulaEmptiedError;
         last = error;
         return null;
       }
     });
-    if (failed) throw last;
+    if (failed) throw last instanceof FormulaEmptiedError && !emptied ? new Error(last.message) : last;
     return values;
   }
 
@@ -212,7 +214,10 @@ export class Parser {
       return this.eachItem(name, argument(0), expression, scope);
     }
     const values = this.each(Array.from({ length: count }, (_, index) => () => argument(index)));
-    if (name === "prop") return formulaPropertyValue(this.resolveProp(toText(values[0] ?? "")));
+    if (name === "prop") {
+      const property = toText(values[0] ?? "");
+      return formulaPropertyValue(this.options.pageId ?? "", property, this.resolveProp(property));
+    }
     // An id written as a UUID is given without its dashes; the server's databaseFormulaID is the same.
     if (name === "id") return formulaID(!values.length ? this.options.pageId ?? "" : isFormulaReference(values[0]) ? values[0].id : "");
     let result: { value: FormulaValue } | undefined;
@@ -233,23 +238,41 @@ export class Parser {
       const nameNode = args[index];
       const name = nameNode.kind === "identifier" ? nameNode.name : nameNode.kind === "string" ? nameNode.value : "";
       if (!FORMULA_NAME.test(name)) return "";
-      const value = this.evaluate(args[index + 1], bound);
+      const value = this.orEmptied(args[index + 1], bound) ?? null;
       bound = new Map(bound).set(name, value);
     }
     return this.evaluate(args[args.length - 1], bound);
   }
 
+  // orEmptied is a value, or undefined when it fails on an empty one.
+  private orEmptied(node: FormulaNode, scope: Scope): FormulaValue | undefined {
+    try {
+      return this.evaluate(node, scope);
+    } catch (error) {
+      if (error instanceof FormulaEmptiedError) return undefined;
+      throw error;
+    }
+  }
+
+  // eachItem works an expression out for each item. One failing on an empty
+  // value — year(current) of a page with no date — is that item's alone: map
+  // keeps its place with no value, sort leaves it out, and the others read it
+  // as false.
   private eachItem(name: string, value: FormulaValue, expression: FormulaNode, scope: Scope): FormulaValue {
     const items = requireList(value, name);
-    const results: FormulaValue[] = [];
+    const results: FormulaValue[] = [], sorted: FormulaValue[] = [];
     for (let index = 0; index < items.length; index += 1) {
       const item = items[index];
       // sort() without an expression orders the items themselves (formulaSort.ts).
       const result = name === "sort" && expression === EMPTY_FORMULA_NODE ? item
-        : this.evaluate(expression, new Map(scope).set("current", item).set("index", index));
-      const matched = toBoolean(result);
-      if (name === "map" || name === "sort") results.push(result);
-      else if ((name === "filter" || name === "count") && matched) results.push(item);
+        : this.orEmptied(expression, new Map(scope).set("current", item).set("index", index));
+      const matched = result !== undefined && toBoolean(result);
+      if (name === "map") results.push(result ?? null);
+      else if (name === "sort") {
+        if (result === undefined) continue;
+        results.push(result);
+        sorted.push(item);
+      } else if ((name === "filter" || name === "count") && matched) results.push(item);
       else if (name === "find" && matched) return item;
       else if (name === "findIndex" && matched) return index;
       else if (name === "some" && matched) return true;
@@ -261,7 +284,7 @@ export class Parser {
     if (name === "some") return false;
     if (name === "every") return true;
     if (name === "count") return results.length;
-    if (name === "sort") return listValue(sortedFormulaList(items, results, this.viewer.timeZone, this.options.language ?? formulaLanguage()));
+    if (name === "sort") return listValue(sortedFormulaList(sorted, results, this.viewer.timeZone, this.options.language ?? formulaLanguage()));
     return listValue(results);
   }
 }

@@ -12,18 +12,21 @@ import {
 import type { CommentRecord } from "@/commentWire.generated";
 import { CreatedTime } from "@/components/CreatedTime";
 import { AddReactionIcon, DotsHorizontal } from "@/icons/leafen";
-import { pageReactionsAfter, type PageReactionList } from "@/lib/commentReactions";
+import type { PageReactionList } from "@/lib/commentReactions";
+import { commentRecord } from "@/lib/commentService";
 import { hoverRestsAfterLayer } from "@/lib/hoverRest";
-import { newId } from "@/lib/ids";
 import { afterOwnWrites } from "@/lib/ownWritesInFlight";
+import type { ProductStatusTone } from "@/lib/productStatus";
+import { useOptionalProductToast } from "@/lib/productToast";
 import { timeTodayLabel } from "@/lib/relativeTime";
 import type { Session } from "@/types";
 import { PersonAvatar } from "../people/PersonAvatar";
 import { useCommentAttachmentDraft } from "../comments/commentAttachmentDraft";
 import { CommentComposer } from "../comments/CommentComposer";
 import { useCommentDraftStore } from "../comments/commentDraftStore";
-import { commentDraftEmpty, sentCommentSpans } from "../comments/commentModel";
+import { commentDraftEmpty, commentWriterKey, sentCommentSpans } from "../comments/commentModel";
 import type { CommentFieldHandle } from "../comments/CommentRichField";
+import { reactToPageAsStep, resolvePageReactionsAsStep, sendAsStep } from "../comments/discussionSteps";
 import { AddReactionButton, CommentReactionChips, useReactionPicker } from "../comments/CommentReactions";
 import { PageAnalyticsObserver } from "../page/PageAnalyticsObserver";
 import { lazyScreen } from "@/lib/lazyScreen";
@@ -33,6 +36,8 @@ import panelStyles from "../CommentsPanel.module.css";
 import styles from "./FeedPost.module.css";
 import { FeedPostThreads } from "./FeedPostThreads";
 import { FeedPostViewersButton } from "./FeedPostViewers";
+import { RowOpener } from "./RowOpener";
+import { usePagesOpen } from "@/lib/publicPageLinks";
 
 // A post's database live as its page holds it (FeedPostDatabase), its table as read standing in.
 const FeedPostDatabase = lazyScreen(() => import("./FeedPostDatabase").then(({ FeedPostDatabase: Live }) => ({ default: Live })),
@@ -62,7 +67,8 @@ const EDITED_AFTER_MS = 5_000;
  * its reactions and, always, "리액션 추가"; they are the row page's own, shown
  * over its comments there too. Once it has comments, one line stands for
  * them — the faces of who wrote, "답글 N개" and when the last came — opening
- * its discussion over the post, and the comment box is there.
+ * its discussion over the post, and the comment box is there. Who may only
+ * comment does so here as on the page, the feed being read only to them.
  */
 export function FeedPost({
   background,
@@ -81,6 +87,7 @@ export function FeedPost({
   service,
   session,
   readOnly,
+  takesComments,
   onOpen,
   onActions,
 }: {
@@ -108,7 +115,10 @@ export function FeedPost({
   service: FeedPostService | null;
   /** Who reads the feed, for the discussion its line opens. */
   session?: Session;
+  /** Whether its page's toggles and databases stay as they are. */
   readOnly: boolean;
+  /** Whether the feed's posts take the reader's comments and reactions: this one does unless its page is closed to them more. */
+  takesComments: boolean;
   onOpen: () => void;
   /** Opens the row's menu by its "⋯". */
   onActions?: (trigger: HTMLElement) => void;
@@ -127,8 +137,12 @@ export function FeedPost({
   const attachments = useCommentAttachmentDraft({ workspaceId: analytics?.workspaceId, pageId: rowId, onError: () => setSendFailed(true) });
   const [sendFailed, setSendFailed] = useState(false);
   const [reactions, setReactions] = useState<PageReactionList>({ pageReactions: [] });
-  const canReact = !readOnly && Boolean(service);
-  const picker = useReactionPicker((emoji) => void react(emoji, true), analytics);
+  // A post may be closed to the reader more than its feed, which its page's body says as it is read: till then it
+  // takes no comment, and where it couldn't be read the server answers one.
+  const canEdit = !readOnly && (body.status !== "ready" || body.value.canEdit);
+  const canComment = takesComments && Boolean(service) && (body.status === "ready" ? body.value.canComment : body.status === "failed");
+  const pagesOpen = usePagesOpen();
+  const picker = useReactionPicker((emoji) => react(emoji, true), analytics);
   const summaryRef = useRef<HTMLButtonElement>(null);
   const [threadsOpen, setThreadsOpen] = useState(false);
 
@@ -215,27 +229,15 @@ export function FeedPost({
   }
 
   /** Resolves the post's reactions together, from its discussion: they go at once, and come back on a refusal. */
-  async function resolveReactions() {
-    if (!service) return;
-    const before = reactions;
-    setReactions({ pageReactions: [] });
-    try {
-      setReactions(await service.resolveReactions(rowId));
-    } catch {
-      setReactions(before);
-    }
+  function resolveReactions() {
+    const discussion = follow();
+    if (discussion) resolvePageReactionsAsStep({ service: discussion, target: rowId, say }).catch(() => undefined);
   }
 
-  /** Adds or takes back the reader's emoji: shown at once, put back on a refusal. */
-  async function react(emoji: string, reacted: boolean) {
-    if (!service) return;
-    const before = reactions;
-    setReactions(pageReactionsAfter(before, emoji, service.userId, reacted));
-    try {
-      setReactions(await service.setReaction(rowId, emoji, reacted));
-    } catch {
-      setReactions(before);
-    }
+  /** Adds or takes back the reader's emoji, a step of ⌘Z's: shown at once, put back on a refusal. */
+  function react(emoji: string, reacted: boolean) {
+    const discussion = follow();
+    if (discussion) reactToPageAsStep({ service: discussion, target: rowId, say }, service!.userId, emoji, reacted).catch(() => undefined);
   }
 
   /** Changes the post's comments once they are read; before, there are none to change. */
@@ -244,6 +246,28 @@ export function FeedPost({
       ? { status: "ready", value: { ...current.value, items: change(current.value.items), authors: { ...authors, ...current.value.authors } } }
       : current);
   }
+
+  // What is sent or reacted here goes through the row's discussion (commentService.ts), as its page's does, and is a
+  // step of ⌘Z's. From the first of them the post shows its comments and reactions as that has them.
+  const following = useRef<{ from: Set<string>; stop: () => void } | null>(null);
+  useEffect(() => () => { following.current?.stop(); following.current = null; }, [rowId, service]);
+  function follow() {
+    const discussion = service?.discussion;
+    if (!discussion || following.current) return discussion;
+    discussion.readElsewhere(rowId, reactions);
+    const from = new Set<string>();
+    const stop = discussion.subscribe(rowId, () => {
+      const now = discussion.getSnapshot(rowId), there = new Map(now.comments.map((comment) => [comment.id, commentRecord(comment)]));
+      setReactions(now);
+      withItems((items) => [...items.filter(({ id }) => !there.has(id) && !from.has(id)), ...there.values()]
+        .sort((left, right) => left.createdAt.localeCompare(right.createdAt)), { [service!.userId]: service!.userName });
+      for (const id of there.keys()) from.add(id);
+    });
+    following.current = { from, stop };
+    return discussion;
+  }
+  const toast = useOptionalProductToast();
+  const say = (message: string, tone?: ProductStatusTone) => toast?.notify(message, tone);
 
   /**
    * The comment shows under the post as it is sent and the field empties, as
@@ -254,26 +278,18 @@ export function FeedPost({
     const draft = draftStore.get();
     const rich = sentCommentSpans(draft);
     const attachmentIds = attachments.fileIds;
-    if ((commentDraftEmpty(rich) && attachmentIds.length === 0) || attachments.uploading || !service) return;
-    const sentDraft = draft;
-    const id = newId(), now = new Date().toISOString();
+    if ((commentDraftEmpty(rich) && attachmentIds.length === 0) || attachments.uploading) return;
+    const discussion = follow();
+    if (!discussion) return;
     setSendFailed(false);
     draftStore.set([]);
     fieldRef.current?.clear();
-    withItems((items) => [...items, {
-      id, workspaceId: analytics?.workspaceId ?? "", pageId: rowId, blockId: "", parentId: "", authorId: service.userId,
-      body: { rich, ...(attachmentIds.length > 0 ? { attachmentIds: [...attachmentIds] } : {}) },
-      resolved: false, revision: 0, createdAt: now, updatedAt: now, editedAt: "",
-    }], { [service.userId]: service.userName });
-    service.createComment(rowId, rich, attachmentIds, undefined, id).then(({ comment, authors }) => {
-      attachments.clear();
-      withItems((items) => items.map((item) => (item.id === id ? comment : item)), authors);
-    }, () => {
-      withItems((items) => items.filter((item) => item.id !== id));
-      draftStore.set(sentDraft);
-      fieldRef.current?.set(sentDraft);
-      setSendFailed(true);
-    });
+    sendAsStep({ service: discussion, target: rowId, say }, { body: { rich, ...(attachmentIds.length > 0 ? { attachmentIds: [...attachmentIds] } : {}) } })
+      .then(() => attachments.clear(), () => {
+        draftStore.set(draft);
+        fieldRef.current?.set(draft);
+        setSendFailed(true);
+      });
   }
 
   const edited = Boolean(createdAt && updatedAt && Date.parse(updatedAt) - Date.parse(createdAt) > EDITED_AFTER_MS);
@@ -285,7 +301,7 @@ export function FeedPost({
   const commentItems = comments.status === "ready"
     ? comments.value.items.filter((comment) => !resolvedRoots.has(comment.parentId || comment.id))
     : [];
-  const commenters = [...new Set(commentItems.map((comment) => comment.authorId).filter(Boolean))].slice(0, 3);
+  const commenters = [...new Map(commentItems.filter((comment) => comment.authorId).map((comment) => [commentWriterKey(comment), comment]))].slice(0, 3);
   const lastCommentAt = commentItems.reduce((latest, comment) => comment.createdAt > latest ? comment.createdAt : latest, "");
   return (
     <article ref={articleRef} className={styles.post} aria-label={title} data-feed-post={rowId} data-row-id={rowId} data-untitled={untitled && !icon ? "true" : undefined}
@@ -301,7 +317,7 @@ export function FeedPost({
           {/* "리액션" before "⋯": the same picker as "리액션 추가" under it. Pressed, it leaves the focus
               where it was, and the bar goes while the picker is open and after it closes until the
               pointer leaves the card and comes in again (lib/hoverRest.ts). */}
-          {canReact ? (
+          {canComment ? (
             <button type="button" className={styles.action} aria-haspopup="dialog" data-feed-post-react data-press-keeps-focus
               aria-label={t("react")} title={t("react")} onClick={(event) => picker.open(event.currentTarget)}>
               <AddReactionIcon size="small" aria-hidden="true" />
@@ -322,29 +338,29 @@ export function FeedPost({
         </p>
       ) : null}
       {untitled && !icon ? null : <header className={styles.header}>
-        <button type="button" className={styles.title} onClick={onOpen}>
+        <RowOpener className={styles.title} onClick={onOpen}>
           {icon ? <span className={styles.icon}>{icon}</span> : null}
           {untitled ? null : <span className={styles.titleText}>{title}</span>}
-        </button>
+        </RowOpener>
       </header>}
       {properties}
       <FeedPostBodyBox className={styles.body}>
         {body.status === "loading" ? <p className={styles.muted}>{t("loading")}</p> : null}
         {body.status === "failed" ? <p className={styles.muted}>{t("bodyFailed")}</p> : null}
         <FeedPostBlocks blocks={blocks} databases={databases}
-          saveToggle={!readOnly && service ? (block, collapsed, known) => service.setToggleCollapsed(rowId, block, known, collapsed) : undefined}
+          saveToggle={canEdit && service ? (block, collapsed, known) => service.setToggleCollapsed(rowId, block, known, collapsed) : undefined}
           liveDatabase={session && analytics ? (blockId, read) => <Suspense fallback={read}><FeedPostDatabase session={session} rowId={rowId}
-            workspaceId={analytics.workspaceId} blockId={blockId} readOnly={readOnly} fallback={read} /></Suspense> : undefined} />
-        {body.status === "ready" && body.value.truncated ? (
+            workspaceId={analytics.workspaceId} blockId={blockId} readOnly={!canEdit} fallback={read} /></Suspense> : undefined} />
+        {pagesOpen && body.status === "ready" && body.value.truncated ? (
           <button type="button" className={styles.more} onClick={onOpen}>{t("readMore")}</button>
         ) : null}
       </FeedPostBodyBox>
       <section className={styles.comments} aria-label={t("commentsFor", { title })} data-feed-post-comments>
         {comments.status === "failed" ? <p className={styles.muted}>{t("commentsFailed")}</p> : null}
         <CommentReactionChips variant="post" reactions={reactions.pageReactions} userId={service?.userId ?? ""} workspaceId={analytics?.workspaceId}
-          canReact={canReact} className={styles.reactions} onToggle={(emoji, reacted) => void react(emoji, reacted)}
+          canReact={canComment} className={styles.reactions} onToggle={(emoji, reacted) => react(emoji, reacted)}
           onOpenPicker={picker.open}
-          addButton={canReact ? <AddReactionButton className={styles.addReaction} onOpen={picker.open} /> : null}
+          addButton={canComment ? <AddReactionButton className={styles.addReaction} onOpen={picker.open} /> : null}
           /* A post with comments shows no viewers, nor one no one has viewed yet:
              its list would be empty. */
           trailing={views && views.count > 0 && !commentItems.length ? <FeedPostViewersButton viewers={views} /> : null} />
@@ -353,7 +369,8 @@ export function FeedPost({
           <button ref={summaryRef} type="button" className={styles.threadLine} aria-haspopup="dialog" aria-expanded={threadsOpen}
             data-feed-post-thread-line disabled={!session || !analytics} onClick={() => setThreadsOpen(true)}>
             <span className={styles.threadFaces}>
-              {commenters.map((id) => <PersonAvatar key={id} userId={id} name={comments.value.authors[id] || t("unknownAuthor")} size={24} />)}
+              {commenters.map(([key, { authorId: id, writerName }]) => <PersonAvatar key={key} userId={writerName ? null : id}
+                name={writerName || comments.value.authors[id] || t("unknownAuthor")} size={24} />)}
             </span>
             <span className={styles.threadCount}>
               {t(comments.value.nextCursor ? "replyCountMore" : "replyCount", { count: commentItems.length })}
@@ -363,10 +380,12 @@ export function FeedPost({
         ) : null}
         {threadsOpen && session && analytics && summaryRef.current ? (
           <FeedPostThreads rowId={rowId} holderPageId={analytics.pageId} workspaceId={analytics.workspaceId} session={session}
-            canComment={!readOnly} reactions={reactions.pageReactions} onReact={(emoji, reacted) => void react(emoji, reacted)}
-            onResolveReactions={() => void resolveReactions()} anchor={summaryRef.current} onClose={closeThreads} />
+            // A feed locked, or being suggested on, leaves its posts' threads to who may change their pages.
+            canEditPage={body.status === "ready" ? body.value.canEdit : canEdit} canComment={canComment}
+            reactions={reactions.pageReactions} onReact={(emoji, reacted) => react(emoji, reacted)}
+            onResolveReactions={resolveReactions} anchor={summaryRef.current} onClose={closeThreads} />
         ) : null}
-        {!readOnly && service && commentItems.length === 0 && comments.status !== "loading" ? (
+        {canComment && service && commentItems.length === 0 && comments.status !== "loading" ? (
           <div className={`${panelStyles.inlinePanel} ${styles.composer}`} data-feed-post-composer>
             <CommentComposer inline avatarSize={24} attachments={analytics ? attachments : undefined} currentUserId={service.userId}
               currentUserLabel={service.userName} draft={draftStore} fieldRef={fieldRef} pageId={rowId} submitting={false}

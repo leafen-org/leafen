@@ -130,9 +130,9 @@ func mcpWorkdayWorkspaceCalendar(ctx context.Context, app core.App, workspaceID 
 	if err != nil {
 		return "", err
 	}
-	if strings.TrimSpace(workspaceID) == "" && len(authority.WorkspaceIDs) > 1 {
+	if own := authority.ownWorkspaceIDs(); strings.TrimSpace(workspaceID) == "" && len(own) > 1 {
 		codes := map[string]bool{}
-		for _, reached := range authority.WorkspaceIDs {
+		for _, reached := range own {
 			code, err := workspaceWorkdayCalendar(app, reached)
 			if err != nil {
 				return "", failedBecause(errMCPToolFailed, err)

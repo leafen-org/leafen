@@ -185,6 +185,12 @@
   "sortCheckedToUnchecked": "按已勾选 → 未勾选排序",
   "propertyAccess": "属性访问权限",
   "propertyAccessRestricted": "访问受限",
+  "propertyGivesAccess": {
+    "edit": "“{{property}}”中指定的任何人都可以编辑该页面。",
+    "comment": "“{{property}}”中指定的任何人都可以查看并评论该页面。",
+    "view": "“{{property}}”中指定的任何人都可以查看该页面。",
+    "waits": "部分已指定的人员仍在等待工作空间所有者向其开放所在的页面。"
+  },
   "propertyNoAccess": "无访问权限",
   "typeTips": {
     "rich_text": "可设置格式的文本。适合摘要、笔记和描述。",

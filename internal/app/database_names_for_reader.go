@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -25,7 +26,7 @@ const linkedSourceMention = "linkedSource"
 // linkedSourceNamed says whether a source a database shows from another
 // (databaseID) names it to who the closer reads for.
 func linkedSourceNamed(closer func() searchMentionCloser, databaseID string) bool {
-	return closer != nil && databaseID != "" && closer()(linkedSourceMention, databaseID) == mentionOpens
+	return closer != nil && databaseID != "" && closer()(linkedSourceMention, databaseID).opens()
 }
 
 // namedForEveryone is the closer of words kept for whoever comes to read
@@ -40,6 +41,10 @@ func namedForEveryone() searchMentionCloser {
 func mentionHolderPageID(app core.App, mention, targetID string) string {
 	if mention == "database" || mention == linkedSourceMention {
 		return mcpDatabaseHolderPageID(app, targetID)
+	}
+	if mention == blockWordsMention {
+		pageID, _, _ := strings.Cut(targetID, "#")
+		return pageID
 	}
 	return targetID
 }

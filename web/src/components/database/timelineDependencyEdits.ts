@@ -15,6 +15,8 @@ type Run = <Result>(requestKey: string, perform: (context: TimelineViewOperation
  * under the ID it is sent with, and goes again should the server refuse it;
  * a link taken away (its line's ✕, TimelineDependencyArrows) leaves them,
  * every link between the two rows by its ID, and comes back if refused.
+ * Each shows in the row's Blocked by too and is a step of the page's ⌘Z
+ * (nativeTimelineProductAdapter saveLink).
  * Each is told (`noted`) as it shows, with whether the server took it.
  */
 export function timelineDependencyEdits<Window extends LinksWindow>({ readOnly, pairs, edges, revision, setWindow, run, operations, noted }: {
@@ -58,14 +60,15 @@ export function timelineDependencyEdits<Window extends LinksWindow>({ readOnly, 
     remove(successor: string, predecessor: string) {
       const deleteDependency = operations.deleteDependency;
       const taken = edges.filter(between(successor, predecessor));
+      // None while the link is known by its row's Blocked by alone, given back a moment before.
       const ids = taken.flatMap((edge) => edge.id ? [edge.id] : []);
-      if (readOnly || !deleteDependency || !ids.length) return;
+      if (readOnly || !deleteDependency || !pairs.some(([later, earlier]) => later === successor && earlier === predecessor)) return;
       setWindow((current) => ({ ...current, edges: current.edges.filter((edge) => !between(successor, predecessor)(edge)) }));
       const settle = settling({ remove: [successor, predecessor] });
       void run(`dependency:delete:${successor}:${predecessor}`, async (context) => {
         let kept = false;
         try {
-          kept = await deleteDependency(ids, revision, context);
+          kept = await deleteDependency(ids, revision, context, successor, predecessor);
         } finally {
           settle(kept);
         }

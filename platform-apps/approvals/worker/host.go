@@ -101,7 +101,8 @@ type told struct {
 	Input json.RawMessage `json:"input"`
 	Now   string          `json:"now"`
 	// By is what set the run going: "person", "agent", "guest", "schedule",
-	// "job", "hook", "event", "endpoint", "caller", "room" or "longRunning".
+	// "job", "hook", "event", "endpoint", "caller", "room", "longRunning" or
+	// "sharing": someone shares by a link, or brings in, what is set up in the app.
 	// It says who started it, never who wrote what it reads.
 	By string `json:"by"`
 	// Guest is who did where someone with no account set it going, with the
@@ -133,6 +134,10 @@ type told struct {
 	// Can says what the app may do here now, by the manifest's names
 	// ("network.mail", "files" …): go on without what isn't true.
 	Can map[string]bool `json:"can"`
+	// LongRun is how the action the manifest keeps running (longRunning) stands,
+	// in the app's other runs: "running", "waiting" for its turn while other apps
+	// have every place, or "resting" until it begins again by itself.
+	LongRun string `json:"longRun"`
 	// Language is the person's language in Leafen ("en", "ko" …), for the
 	// words a run for them writes them, its questions included.
 	Language string `json:"language"`
@@ -234,13 +239,20 @@ func fail(message string) int32 {
 // leafen_sql's names the reason too ("unique", "changes" … the guide's list),
 // as one of another app's does (callApp), and of a batch the statement that failed, counted from 0; Statement is -1
 // where no one statement did. The functions from Leafen 0.10.3 on say why by
-// one list of names — "not_here", "not_declared", "not_approved", "not_set",
-// "guests", "changes_something", "request", "size", "busy", "too_many",
+// one list of names — "not_here", "not_declared", "not_approved", "asks_again",
+// "not_set", "guests", "changes_something", "request", "size", "busy", "too_many",
 // "disk_low", "gone", "certificate" —, and with "too_many" in how many seconds to ask again.
+// "asks_again" is a run of a person who is to let the app again first, as it could
+// send further than they were told: there is nothing to try again until they do.
 // A call outside (relay and those beside it) that came to nothing says in Cause
 // what stood in its way, from Leafen 1.0.0 on — "dns", "refused", "timeout",
 // "tls", "reset", "http", "port", "redirects", or "" where that isn't known —,
-// and in URL the last address it was at or was sent to.
+// and in URL the last address it was at or was sent to. From Leafen 1.0.2 on it
+// says of a way out that is closed who closed it, so your app can say whom to
+// ask: with "not_approved", "outside_closed" (every app's ways out of this
+// server), "part_closed" (this part of your app) or "data_rules" (an
+// organization's rules keep what this very call takes along); with "not_set",
+// "mail_off" (the server sends no mail).
 type hostRefusal struct {
 	Message    string
 	Reason     string

@@ -107,7 +107,7 @@ func SendHook(ctx context.Context, call Call, address string, body []byte) (Hook
 	began := time.Now()
 	record := Record{Method: HookSent, Path: hookPath, Outcome: "denied", RequestBytes: len(body)}
 	said, err := sendHook(ctx, call, address, body, &record)
-	err = call.ended(err)
+	err = call.ended(err, Way{})
 	record.Took = time.Since(began)
 	return said, record, err
 }
@@ -140,12 +140,10 @@ func sendHook(ctx context.Context, call Call, address string, body []byte, recor
 	}
 	ctx, cancel := context.WithTimeout(ctx, hookTimeout)
 	defer cancel()
-	ctx, release := call.held(ctx, target.Hostname())
-	defer release()
-	if call.Closed != nil {
-		if err := call.Closed(); err != nil {
-			return HookAnswer{}, err
-		}
+	ctx, under := call.held(ctx)
+	defer under.over()
+	if err := under.goes(Way{}, target.Hostname()); err != nil {
+		return HookAnswer{}, err
 	}
 	response, err := call.webOnce(ctx, webAsk{method: http.MethodPost, target: target, headers: http.Header{"Content-Type": {kind}, "Accept": {"*/*"}}, body: body})
 	if err != nil {

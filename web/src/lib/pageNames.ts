@@ -2,10 +2,11 @@ import { useCallback, useLayoutEffect, useMemo, useReducer, useRef, useSyncExter
 import type { Page } from "@/types";
 import type { Page as ModelPage } from "./modelTypes/page";
 import type { TextSpan } from "@/lib/types";
+import { keepingMade } from "./keepingMade";
 import { databaseDisplayTitle, listedPageDisplayTitle, pageDisplayTitle } from "./pageTitle";
 import {
   flushPageNames, followPageName, followPageNames, newerPageName, notePageName, pageNameChangesSince, pageNameVersion,
-  pageNamesVersion, sameName, setListedPages, sourceNameShown, typedPageTitle, typingPageTitle,
+  pageNamesVersion, sameName, setListedPages, sourceNameShown, typedForPage, typedPageTitle,
   type HeldPageName, type PageNameFields,
 } from "./pageNameRecords";
 import { dropTypedName, setListedDatabases, showTypedDatabaseName, showTypedSourceName, typedNameSaved, typedNamesListed } from "./typedSourceNames";
@@ -147,6 +148,7 @@ export function useSourceNamesFollowed(ids: readonly string[]) {
  * answers nothing (the rename box writing its words itself) counts as saved.
  */
 export function typeSourceName(source: { id: string; title: string }, title: string, save: () => void | Promise<boolean>, databases: readonly string[] = []) {
+  if (keepingMade()) return save();
   showTypedSourceName(source.id, title, source.title, databases);
   return savedTyped(source.id, title, save);
 }
@@ -158,6 +160,7 @@ export function typeSourceName(source: { id: string; title: string }, title: str
  * its block, until the list has it once saved; as held again if refused.
  */
 export function typeDatabaseName(block: { id: string; content: Record<string, unknown> }, spans: readonly { text: string }[] | undefined, save: () => void | Promise<boolean>) {
+  if (keepingMade()) return save();
   const spelled = (given: unknown) => (Array.isArray(given) ? given as { text?: unknown }[] : []).map(({ text }) => (typeof text === "string" ? text : "")).join("");
   const title = spelled(spans);
   showTypedDatabaseName(block.id, title, spelled(block.content.pageTitleSpans));
@@ -249,9 +252,12 @@ export function useOwnPageName(id: string | null | undefined, name: HeldPageName
   const spansKey = spans?.length ? JSON.stringify(spans) : "";
   useLayoutEffect(() => {
     // A name held only as a title is typed for the page (drawn over its name
-    // wherever it is named) is not its own: noted, it would stand over the
-    // name typed over, and the typing go on unseen.
-    if (!id || !name || title === typingPageTitle(id)) return;
+    // wherever it is named) is not its own, held a step behind the keys or
+    // their taking back either: noted, it would stand over the name typed
+    // over, and the typing go on unseen. On a slow screen a new row kept
+    // "바로친" for its name as the letters after it came, and what was typed
+    // went in after it: "바로친바로친글".
+    if (!id || !name || typedForPage(id, title)) return;
     const first = opened.current !== id;
     opened.current = id;
     // A change after it is this screen's own, newer than any read: its page's last edit as opened says nothing of it.

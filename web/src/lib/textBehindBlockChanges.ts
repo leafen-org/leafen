@@ -22,18 +22,34 @@ type UpdateSender = WebsocketProvider["_updateHandler"];
 // their way then, and whether it may go; `riding`, the change it went with
 // to the server; `stored`, whether that change stored it, so the room takes
 // it from the server.
-type Batch = { updates: Uint8Array[]; ahead: BlockChangeOnItsWay[]; ready: boolean; riding: string | null; stored: boolean; at: number };
+type Batch = { updates: Uint8Array[]; ahead: BlockChangeOnItsWay[]; ready: boolean; riding: string | null; stored: boolean; at: number;
+  /** Whether the page's copy on this device has it already. */ inCopy?: true };
 
 /**
  * Text that goes to the server with a block change: `going` as the change is
  * sent, `keptWithIt` when the change is kept on this device with the text (the
- * outbox); once answered, `stored` or not — kept with the change to wait for the
- * server, or sent by another tab with it, it is as stored: it goes with it.
+ * outbox); once answered, `stored` or not; `kept` with the change to wait for the
+ * server, it is as stored, going with it, till the change is answered (textOfChangeAnswered).
  */
-export type TextRiding = { text: BlockChangeText; going(keptWithIt: boolean): void; answered(stored: boolean): void };
+export type TextRiding = { text: BlockChangeText; going(keptWithIt: boolean): void; answered(stored: boolean): void; kept(): void };
 
 // The pages whose text waits here, by page, for the change that may take it.
 const holders = new Map<string, (mutationId: string) => TextRiding | null>();
+
+// What the room is to have after all of the text gone with a change kept here, by the change.
+const keptWith = new Map<string, () => void>();
+
+/**
+ * A change kept on this device was answered. The text gone with it is the
+ * server's once it is taken; refused, that text goes to the room, with what
+ * takes it back (blockChangesRefused.ts): without it the server held back all
+ * this tab wrote in the page after it, which it knows only as what comes next.
+ */
+export function textOfChangeAnswered(mutationId: string, refused: boolean) {
+  const send = keptWith.get(mutationId);
+  keptWith.delete(mutationId);
+  if (refused) send?.();
+}
 
 // The text the batches wrote, as one update in base64; null for none.
 function textOf(batches: Batch[]) {
@@ -77,14 +93,14 @@ export function textRidingWith(pageId: string, mutationId: string): TextRiding |
  */
 export function holdTextBehindBlockChanges(provider: WebsocketProvider, document: Y.Doc, pageId: string, kept: (update: Uint8Array) => void) {
   const send: UpdateSender = provider._updateHandler;
-  const batches: Batch[] = [];
+  const batches: Batch[] = [], held = new Set<string>();
   let open: Batch | null = null;
   let limit = 0;
   const sendReady = () => {
     const updates: Uint8Array[] = [];
     while (batches[0]?.ready) {
       const batch = batches.shift()!;
-      for (const update of batch.updates) kept(update);
+      if (!batch.inCopy) for (const update of batch.updates) kept(update);
       if (!batch.stored) updates.push(...batch.updates);
     }
     if (updates.length) send(updates.length === 1 ? updates[0] : Y.mergeUpdates(updates), null);
@@ -138,7 +154,7 @@ export function holdTextBehindBlockChanges(provider: WebsocketProvider, document
     // lines took its whole wait writing them, its words going ahead of the
     // change they rode with, sent a frame later (2026-12-07).
     batch.at = performance.now();
-    batch.ahead = blockChangesOnTheirWay(pageId);
+    batch.ahead = blockChangesOnTheirWay(pageId).filter((change) => !change.settled);
     if (batch.ahead.length) void Promise.all(batch.ahead.map(({ saved }) => saved)).then(() => {
       if (batch.riding || !batches.includes(batch)) return;
       batch.ready = true;
@@ -189,6 +205,16 @@ export function holdTextBehindBlockChanges(provider: WebsocketProvider, document
     const words = withIt < 0 ? null : textOf(going.slice(withIt));
     let unanswered = 0;
     const riding: TextRiding = {
+      kept() {
+        const updates = going.flatMap((batch) => batch.updates);
+        riding.answered(true);
+        keptWith.set(mutationId, () => {
+          batches.unshift({ updates, ahead: [], ready: true, riding: null, stored: false, inCopy: true, at: performance.now() });
+          // After the moment being written now, which goes with it (close).
+          queueMicrotask(sendReady);
+        });
+        held.add(mutationId);
+      },
       text: blockChangeTextOf({ words: words ?? undefined, typing: typing ?? undefined }),
       going(keptWithIt) {
         // Sent to the room while its change waits on this device, it reached the server ahead of its blocks.
@@ -201,8 +227,12 @@ export function holdTextBehindBlockChanges(provider: WebsocketProvider, document
           batch.riding = null;
           batch.ready = true;
           batch.stored = stored;
+          // Answered, the change holds nothing back any more.
+          for (const change of batch.ahead) if (change.mutationId === mutationId) change.settled = true;
         }
-        sendReady();
+        for (const batch of batches) if (batch !== open && !batch.riding && batch.ahead.every((change) => change.settled)) batch.ready = true;
+        // Refused, what takes its words back is being written now (blockChangesRefused.ts) and goes with them.
+        if (stored || !open) sendReady();
       },
     };
     return riding;
@@ -216,6 +246,7 @@ export function holdTextBehindBlockChanges(provider: WebsocketProvider, document
   return () => {
     window.removeEventListener("pagehide", release);
     if (holders.get(pageId) === ride) holders.delete(pageId);
+    for (const mutationId of held) keptWith.delete(mutationId);
     release();
   };
 }

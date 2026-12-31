@@ -60,12 +60,17 @@
     "textNoAddress": "Podaci ovog poslužitelja premješteni su na drugi poslužitelj. Ovdje napravljene promjene neće se spremiti. Otvorite Leafen na adresi poslužitelja koji je preuzeo podatke.",
     "open": "Otvori novi poslužitelj",
     "paused": "Ovaj poslužitelj trenutačno ne može doći do mjesta svojih sigurnosnih kopija, a pričuvni poslužitelj može preuzeti njegovu ulogu, pa ne prihvaća promjene dok pristup opet ne bude moguć.",
+    "handingOver": "Ovaj poslužitelj upravo prepušta ulogu svojem pričuvnom poslužitelju, pa ne prihvaća promjene.",
     "standby": "Ovo je pričuvni poslužitelj: slijedi drugi poslužitelj i ne prima vlastite promjene jer se njegovi podaci, uključujući račune i administratore, zamjenjuju kad preuzme njegovu ulogu.",
     "standbyOf": "Ovo je pričuvni poslužitelj za {{address}}: ne prima vlastite promjene jer se njegovi podaci, uključujući račune i administratore, zamjenjuju podacima tog poslužitelja kad preuzme njegovu ulogu.",
     "openPrimary": "Otvori primarni poslužitelj",
     "tookOver": "Ovaj poslužitelj ne odgovara, a njegovu je ulogu preuzeo pričuvni poslužitelj {{address}}.",
     "openPair": "Nastavi tamo",
+    "another": "Na ovoj je adresi sada drugi Leafen poslužitelj. Vaša prijava i sve što još nije spremljeno ostaju na ovom uređaju, a sve se automatski nastavlja kad se vaš poslužitelj vrati.",
+    "anotherGo": "Koristi ovaj poslužitelj",
     "workspace": "Ovaj je radni prostor premješten na drugi poslužitelj i ovdje više ne prihvaća promjene.",
+    "workspaceAt": "Ovaj je radni prostor premješten na drugi poslužitelj ({{address}}) i ovdje više ne prihvaća promjene.",
+    "startScreen": "Premješteno na drugi poslužitelj ({{address}}): {{workspaces}}.",
     "workspaceSending": "Ovaj se radni prostor premješta na drugi poslužitelj i ovdje ne prihvaća promjene."
   },
   "properAddress": {
@@ -110,6 +115,7 @@
     "formHome": "Za sada se ovaj poslužitelj otvara samo na vlastitoj mreži (isti ured ili dom). Čak i ako pošaljete poveznicu, nitko izvan nje ne može otvoriti ovaj obrazac.",
     "appLoopback": "Za sada se ovaj poslužitelj otvara samo na računalu na kojem Leafen radi. Čak ni s poveznicom nitko drugi ne može otvoriti ovu aplikaciju.",
     "appHome": "Za sada se ovaj poslužitelj otvara samo na istoj mreži (u vašem uredu ili domu). Čak ni s poveznicom nitko izvan nje ne može otvoriti ovu aplikaciju.",
+    "devicesFirst": "Telefoni i druga računala moći će otvoriti ovaj poslužitelj kad se uključi pristup izvana.",
     "askAdministrator": "Zamolite administratora poslužitelja da uključi vanjski pristup.",
     "turnOn": "Uključi pristup izvana",
     "keepAddress": "Postavi stalnu adresu"

@@ -20,5 +20,5 @@ export function TableInsertProperty({ anchor, omit, idSource, onAdd, onClose }: 
 }) {
   return <TableNewPropertyBox omit={omit} idSource={idSource} marker="data-table-insert-property"
     at={() => ({ left: anchor.left, right: anchor.left, top: anchor.top })} element={() => anchor.trigger}
-    onFinish={(chosen) => { onClose(); if (chosen) onAdd(chosen.type, chosen.name, chosen.icon); }} />;
+    onFinish={(chosen) => { onClose(); if (chosen && chosen !== "made") onAdd(chosen.type, chosen.name, chosen.icon); }} />;
 }

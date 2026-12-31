@@ -29,6 +29,9 @@ const (
 	accountDeletionCleared = "account_cleanup"
 	// The cleanup's last step deletes them (administratorAccountLastStepTables).
 	accountDeletionLastStep = "account_last_step"
+	// Kept for the server, without whose they were: the last step empties
+	// that (administratorAccountUnnamedTables).
+	accountDeletionUnnamed = "unnamed"
 	// The account's own state and counters, kept with its users record:
 	// a revision never goes back, and the account stays known as deleted.
 	accountDeletionAccountRecord = "account_record"
@@ -91,6 +94,11 @@ var accountDeletionInventory = []accountDeletionPersonTable{
 	{Table: "leafen_app_requests", Key: "person_id", Disposition: accountDeletionKeptRecord},
 	{Table: "leafen_app_schedule_optouts", Key: "user_id", Disposition: accountDeletionCleared},
 	{Table: appLocationsTable, Key: "user_id", Disposition: accountDeletionCleared},
+	// Their links end, whose files go with them (take_links.go). What they
+	// brought in stays, and how it came, by which what the reviewed list takes
+	// back later is found.
+	{Table: takeLinksTable, Key: "owner", Disposition: accountDeletionCleared},
+	{Table: bringInsTable, Key: "owner", Disposition: accountDeletionUnnamed},
 	{Table: "leafen_auth_address_handoffs", Key: "owner_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_auth_app_sign_ins", Key: "owner_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_auth_audit_events", Key: "owner_id", Disposition: accountDeletionKeptRecord},
@@ -121,6 +129,7 @@ var accountDeletionInventory = []accountDeletionPersonTable{
 	{Table: "leafen_mcp_connections", Key: "owner_id", Disposition: accountDeletionKeptRecord},
 	{Table: "leafen_mcp_consent_principal_revisions", Key: "principal_id", Disposition: accountDeletionAccountRecord},
 	{Table: "leafen_mcp_device_connections", Key: "owner_id", Disposition: accountDeletionCleared},
+	{Table: "leafen_made_through_agents", Key: "owner_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_mcp_oauth_authorizations", Key: "owner_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_mcp_service_approvals", Key: "person_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_mcp_services", Key: "user_id", Disposition: accountDeletionCleared},
@@ -135,6 +144,7 @@ var accountDeletionInventory = []accountDeletionPersonTable{
 	{Table: "leafen_organization_memberships", Key: "user", Disposition: accountDeletionCleared},
 	{Table: "leafen_managed_user_suspensions", Key: "user_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_organizations", Key: "owner", Disposition: accountDeletionTransferred},
+	{Table: guestWordsTable, Key: "user_id", Disposition: accountDeletionAccountRecord},
 	{Table: organizationStartersTable, Key: "user_id", Disposition: accountDeletionKeptRecord},
 	{Table: "leafen_page_person_mentions", Key: "user_id", Disposition: accountDeletionWithParent},
 	{Table: "leafen_passkey_registrations", Key: "user_id", Disposition: accountDeletionCleared},
@@ -212,6 +222,7 @@ var administratorAccountCleanupTables = []administratorAccountCleanupTable{
 	{Table: "leafen_database_shares", Key: "principal_id"},
 	{Table: "leafen_page_favorites", Key: "principal_id"},
 	{Table: "leafen_mcp_device_connections", Key: "owner_id"},
+	{Table: "leafen_made_through_agents", Key: "owner_id"},
 	// The person's sign-in ways, settings, devices and what apps and outside
 	// services keep for them (2026-11-17, accountDeletionInventory).
 	{Table: "leafen_agent_sign_in_requests", Key: "owner_id"},
@@ -289,6 +300,8 @@ var administratorAccountCleanupTables = []administratorAccountCleanupTable{
 	{Table: "leafen_scim_operation_members", Key: "user_id"},
 	// The app passwords they made for a service (service_app_passwords.go).
 	{Table: "leafen_service_app_passwords", Key: "user_id"},
+	// The links other Leafens take their things by (take_links.go).
+	{Table: takeLinksTable, Key: "owner"},
 }
 
 // administratorAccountLastStepTables are the rows the cleanup's last step
@@ -297,6 +310,12 @@ var administratorAccountLastStepTables = []administratorAccountCleanupTable{
 	{Table: "leafen_account_emails", Key: "user_id"},
 	{Table: "leafen_account_photos", Key: "user_id"},
 	{Table: "leafen_administrators", Key: "user_id"},
+}
+
+// administratorAccountUnnamedTables are the rows that last step leaves
+// without whose they were.
+var administratorAccountUnnamedTables = []administratorAccountCleanupTable{
+	{Table: bringInsTable, Key: "owner"},
 }
 
 var errAccountDeletionInventory = errors.New("account deletion inventory doesn't fit this schema")
@@ -361,6 +380,7 @@ func validateAccountDeletionInventory(app core.App) error {
 	}
 	for disposition, tables := range map[string][]administratorAccountCleanupTable{
 		accountDeletionCleared: administratorAccountCleanupTables, accountDeletionLastStep: administratorAccountLastStepTables,
+		accountDeletionUnnamed: administratorAccountUnnamedTables,
 	} {
 		listed := map[string]bool{}
 		for _, table := range tables {
@@ -370,7 +390,7 @@ func validateAccountDeletionInventory(app core.App) error {
 			}
 			listed[key] = true
 			if expected[key] != disposition {
-				return fmt.Errorf("%w: %s is deleted by the cleanup but classed %q", errAccountDeletionInventory, key, expected[key])
+				return fmt.Errorf("%w: %s is one of the cleanup's but classed %q", errAccountDeletionInventory, key, expected[key])
 			}
 			if table.Workspace != "" && (table.Where != "" || !columns[table.Table+"."+table.Workspace]) {
 				return fmt.Errorf("%w: %s is read by a workspace column it hasn't", errAccountDeletionInventory, key)
@@ -378,7 +398,7 @@ func validateAccountDeletionInventory(app core.App) error {
 		}
 		for key, class := range expected {
 			if class == disposition && !listed[key] {
-				return fmt.Errorf("%w: %s is classed %q but the cleanup doesn't delete it", errAccountDeletionInventory, key, class)
+				return fmt.Errorf("%w: %s is classed %q but the cleanup doesn't take it", errAccountDeletionInventory, key, class)
 			}
 		}
 	}

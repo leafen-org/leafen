@@ -111,10 +111,14 @@ account owns, with the plugin's data. People who may use the plugin become its
 members: in a new install, the owners and members of every organization's
 workspaces — never its guests — until an organization turns it off or names
 its people in Settings → Organization → Page plugins (`PUT
-/api/leafen/v1/organizations/{organizationId}/apps/{installId}/grant`); turned
-off, its data there stays for when it is turned on again. A plugin installed
-before new installs opened to every organization keeps each organization's
-choice, closed where none was made. Today a plugin is a plugin of the pages; the
+/api/leafen/v1/organizations/{organizationId}/apps/{installId}/grant`). Turned
+off (`{"on": false}`), its data there stays, and so does whom it is for: turned
+on again (`{"on": true}`), those people and groups may use it, or everyone where
+none were chosen. Only `"everyone": true` opens it to everyone; without
+`"on": true` beside it, that is refused while the plugin is off with people
+chosen. Removed from the server and installed again, a plugin keeps each
+organization's choice too. A plugin installed before new installs opened to
+every organization keeps each organization's choice, closed where none was made. Today a plugin is a plugin of the pages; the
 parts other services give it later are added without breaking a plugin already
 made.
 
@@ -134,9 +138,9 @@ runs them and lists every problem.
 | `minLeafen` | The oldest Leafen that may install it (see [Versions](#versions-and-compatibility)) |
 | `name`, `description` | Text by language tag (`{"en": …, "ko": …}`); names up to 60, descriptions up to 300 characters |
 | `developer` | `name`, an `https` `url`, and `keyFingerprint` when packages are signed |
-| `icon`, `category`, `tags`, `license` | `icon` is a file under `ui/`; `category` is one of `work`, `connectors`, `mail`, `data`, `agents`, `public`, `games`, `personal`, `developer`; up to 8 tags; `license` your source's license as an SPDX expression such as `MIT`, or `LicenseRef-<name>` for a license of your own, as an app on the app platform names it — a plugin naming it another way still installs, `leafen app validate` warns, and Leafen's list of apps waits for that form |
+| `icon`, `category`, `tags`, `license` | `icon` is a file under `ui/`; `category` is one of `work`, `connectors`, `mail`, `data`, `agents`, `public`, `games`, `personal`, `developer`; up to 8 `tags`, which no screen shows: what people may look for the app by, a tool's name in their own language too; `license` your source's license as an SPDX expression such as `MIT`, or `LicenseRef-<name>` for a license of your own, as an app on the app platform names it — a plugin naming it another way still installs, `leafen app validate` warns, and Leafen's list of apps waits for that form |
 | `surfaces` | Where the plugin shows: `fullPage.entry`, its own page; `blocks` (`key`, `name`, `entry`, `defaultHeight` up to 2,000 pixels), blocks people put in pages; `sidePanel.entry`, beside a page (see [Blocks and panels](#blocks-and-panels)); `importSources` (`key`, `name`, `description`, `entry`), cards on the import screen for the tools the plugin moves content from (see [Moving from another tool](#moving-from-another-tool)); `fileOpeners` (`key`, `name`, `types` — extensions such as `.docx` or types such as `application/pdf`, 1–20 — and `entry`), screens that open a file from its block's menu ("Open with") or from a database page's files property: the screen gets `context.file` (`pageId`, `blockId`, `fileId`, `name`, `contentType`, `size`, `canEdit`, `workspaceId`, and `version`, the version opened; `propertyId` for one of a database page's files, whose `blockId` is then empty; `locked` when, opened away from its page, the page's lock keeps the file as it is) and reads the file's bytes, as an `ArrayBuffer`, with `api("GET", "/files/" + fileId)` as the person. With `edit: true` (and `personAccess` openedFile, content or more) the screen also saves: nobody holds a file — anyone who may change the page edits it, and Leafen shows, outside the screen, who else has it open — and `saveFile(bytes)` puts a new file in the block over the version opened; the old file stays in the page's history. When someone saved first, Leafen asks the person, outside the screen, to save over it, keep theirs as a copy in a new block right below (`copied`, where later saves go) or open the latest (the screen opens again with it). `saveFile(bytes, { copy: true })` keeps the bytes as that copy at once, the file opened left as it is — for a screen that asked the person first, as an editor that can't keep all of a file does; `context.file.canSaveCopy` says the Leafen it runs in takes it. Such a screen, for a person who may change the page, also gets `context.file.author` (`name`, the person's display name — no address, id or picture; absent when they have none), the name an editor records new comments and tracked changes under: it is all the screen learns of the person, and it goes into the document they save. While the screen has changes it hasn't saved, it says so with `setUnsaved(true)` (and `setUnsaved(false)` once saved): Leafen asks before its window or the browser tab closes, and before the tab leaves the pages for another of the server's screens (the service chooser at the root, the server's page); when the person keeps the changes instead, the window's frame has the focus again, and the screen gives what was being typed in its caret back. When the person can no longer change the page, the window stays open, says saving has ended, and saves are refused. When an administrator removes the plugin and installs it again while the window holds changes, the window stays and its calls go on with the plugin as installed now; removed for good, the window says so and offers what the screen last tried to save as a file to download. An opener that edits may list `newFiles` (`type`, one of its extensions such as `.docx`; `name`; `template`, a file under `templates/` of at most 10 MB), up to 10: the library's Documents offers them under "New document", copies the template as the person into the end of a page they may change — by default their own private "Documents" page, made if they have none — and opens it with the opener. Its window gives the screen of an opener that edits the focus as the screen shows, so what is typed goes into it; there `closeEditor()` closes the window (asking first about unsaved changes), which a screen calls on Escape while it only reads or before the person has used it. Entries are files under `ui/` |
-| `personAccess` | What the person's token may do through the plugin: `openedFile`, `read`, `content`, `structure` or `admin`, each within what the person may do themselves. `admin` is `structure` and, used by a workspace's owner, that workspace's settings and members; the server's and an organization's administration, and the person's own sign-in, keys and connections, are never a plugin's. `openedFile`, the narrowest, is for file openers: the token a screen gets when a person opens a file with it reads that file, uploads, and saves to that block or to a copy it keeps beside it — nothing else of the person's, the display name its context gives an editing screen aside — and the plugin's own storage; anywhere else the plugin has no token. An injected script in such a screen stops at the document it opened |
+| `personAccess` | What the person's token may do through the plugin: `openedFile`, `read`, `content`, `structure` or `admin`, each within what the person may do themselves. `admin` is `structure` and, used by a workspace's owner, that workspace's settings and members; the server's and an organization's administration, and the person's own sign-in, keys and connections, are never a plugin's, and neither are invitations, their links and the other values that let someone in or move a workspace: an answer that holds one goes to the plugin without it, naming it in `withheld`. So does anyone else's email, whatever the access: people are told by ID and name (`GET /app-people`), and the lists of them — members, guests, the directory, a page's shares — have the address empty; one written in a page or a database's cell is the page's and stays. `openedFile`, the narrowest, is for file openers: the token a screen gets when a person opens a file with it reads that file, uploads, and saves to that block or to a copy it keeps beside it — nothing else of the person's, the display name its context gives an editing screen aside — and the plugin's own storage; anywhere else the plugin has no token. An injected script in such a screen stops at the document it opened |
 | `data` | The data structure's setup files: each entry is `key`, `file` (its setup file under `data/`) and, if needed, `locked`, `hidden` or `perPerson` (see [Data](#data)) |
 | `network` | Outside addresses (see [Reaching outside](#reaching-outside)) |
 | `device` | What the screen may ask for: `geolocation` ([Where the person is](#where-the-person-is)), `clipboard-write`, `fullscreen`. `camera` and `microphone` are still read, and do nothing: browsers give neither to a plugin's screen |
@@ -150,9 +154,14 @@ runs them and lists every problem.
 | `groups` | `true` lets the plugin read the organization's groups — made by hand or kept by SCIM — and which of the people who may use it are in each (`GET /app-groups`, `GET /app-people?groups=`), as a shared vault follows a group |
 | `webAssembly` | `true` lets the screen compile WebAssembly (a document converter, an engine): its frame's scripts take `'wasm-unsafe-eval'`, and the administrator sees it in the review. Without it the frame refuses to compile |
 | `scriptEval` | `true` lets the screen run scripts it makes as it goes — `eval`, `new Function`, inline scripts and handlers — as an office editor does: its frame's scripts take `'unsafe-eval' 'unsafe-inline'`, in the frame with no origin or at an address of its own. The administrator sees it in the review as a high risk. Other limits — the sandbox, the addresses it may reach — stay the same |
-| `settings` | What the administrator gives when installing: an `address` (`key`, `name`, `help`, `defaultPort`) a socket names as `{{setting:KEY}}` (see [Reaching outside](#reaching-outside)) |
+| `settings` | What the administrator gives when installing: an `address` (`key`, `name`, `help`, `defaultPort`) a socket names as `{{setting:mail}}`, `mail` its key (see [Reaching outside](#reaching-outside)) |
 | `credentials` | What each person gives the plugin for themselves, such as a mail account: `key`, `name`, `help` and 1–4 `fields` (`key`, `name`, `secret`) (see [Reaching outside](#reaching-outside)) |
 | `pwa` | The plugin on a home screen: `shortName` (up to 12 characters) and `themeColor` (`#rrggbb`); `offline` is going (see below) |
+
+The `key` of each of these — a block, an action, a setting, a credential and its
+fields, an outside login — starts with a lowercase letter and goes on with
+letters, digits, `-` and `_`, 48 characters at most; a secret's name is
+UPPER_CASE.
 
 `pwa.offline` does nothing and is going: a plugin's frame has no origin, so no service worker reaches it or its
 files, and a plugin doesn't work offline; `validate` warns.
@@ -199,11 +208,13 @@ screen give way to a notice saying why within about a second; what was typed
 in the screen stays, and the plugin shows again as it was when it is given back.
 A screen of the plugin left open as a new version installs — its page, a
 block, the panel beside a page, a file's window — goes on as it was and says,
-within a minute of being in sight, that a new version is available, with
-**Refresh** to open the new version in its place; a file's window holding
-changes it hasn't saved loads the page again instead, which asks first. It
-never opens anew by itself, since the person may be writing in it; a database
-cell, which only shows its value, opens the new version by itself.
+within a minute of being in sight, that a new version is available — or that an
+earlier one was put back —, with **Refresh** to open that version in its place.
+It never opens anew by itself, since the person may be writing in it: a screen
+that said it holds something unsaved (`setUnsaved`) asks first, and over one
+that didn't the line says that what is being written goes, while a field there
+holds what the person typed. A database cell, which only shows its value, opens
+the new version by itself.
 
 ## The screen
 
@@ -231,6 +242,14 @@ styles, fetched or not, come from the server at each opening, compressed
 ([more](platform-apps.md#pictures-sounds-and-fonts), the same for both kinds of
 app). A new version starts anew, and a plugin removed, stopped or taken back
 leaves none of its files.
+
+Where the line drops as the screen opens, Leafen opens it again by itself once
+its page, the scripts and styles written in it, the files those import and its
+first words can all be had, and says meanwhile that it can't be reached, with a
+button to try again. Where one file alone never comes, as one an ad blocker on
+the device keeps back, it opens without that file after some seconds. A screen
+that has opened is never opened anew for that; one that went on to another page
+of its own, which didn't come, opens at its first.
 
 A person can open the screen in its full window: Leafen leaves out its
 sidebar and page header and keeps only its own bar (the plugin's name, "Page plugin" and
@@ -266,7 +285,7 @@ leafen.context;   // { locale, theme, screen, dateFormat, dateWords, path, homeU
 | `kv(request)` | The plugin's temporary store |
 | `storage.get(key)`, `storage.set(key, value)`, `storage.remove(key)`, `storage.keys()` | The person's own lasting store for the plugin, kept on the server: up to 200 keys of 1–100 characters, each value JSON (not null) of up to 16 KB, 256 KB in all; it goes with the person and the plugin |
 | `room(name)`, `guestLink(room, minutes?)`, `reportGuest(guest, options?)` | A ticket to a live room; a public link to a guest room; reporting (and blocking) a guest |
-| `joinRoom(name)` | Joins a room for its messages: `send(text)` to the server (the room's loop or function), `onMessage`, `onClose`, `close` |
+| `joinRoom(name)` | Joins a room for its messages: `send(text)` to the server (the room's loop or function), `onMessage`, `onClose`, `close`; `send` throws `room_closed` once the room is closed |
 | `connectAccount(provider)`, `connectedAccounts()`, `disconnectAccount(provider)` | Outside logins; call `connectAccount` from a click. Where the browser opens no window by a click in the plugin, as Safari doesn't, Leafen asks the person and opens it by their press there |
 | `connectCredential(key)`, `credentials()`, `disconnectCredential(key)` | A person's own credentials: Leafen asks for them in its own window (call it from a click) and answers only which are given, `{enabled, credentials: [{key, connected}]}`; `LEAFEN_APP_CREDENTIALS_OFF` while the administrator has them off |
 | `navigate(path)` | Moves within the plugin; Leafen's address follows, and back and forward reach `onLocation` |
@@ -274,11 +293,22 @@ leafen.context;   // { locale, theme, screen, dateFormat, dateWords, path, homeU
 | `openPage(pageId)` | Opens one of Leafen's pages in Leafen itself |
 | `openLink(url)` | Opens an outside page in a new tab after Leafen asks the person; an address on the Leafen server itself (its `homeUrl`'s origin) opens without asking — one of Leafen's screens, such as `/apps#app-passwords`, in place, a settings address (such as `/settings/people`) in the settings window over the plugin, which stays as it was, a server admin address (such as `/server/tunnel`, or the older `/admin/settings?section=tunnel`) on the server admin page, with its way back to the plugin, anything else the server serves in a new tab (asking first where the browser opens none by a click in the plugin, as Safari doesn't). Answers `true` once it opened, `false` when the person said no or the browser opened no tab |
 | `notice(message)` | A short message Leafen shows outside the frame |
+| `setUnsaved(unsaved)` | Says whether the screen holds something the person wrote that isn't saved yet: `true` as they write, `false` once it is saved. While it does, Leafen asks them before it goes — before **Refresh** opens a new version of the plugin over it, before they go to another page, close the side panel or the window it is in, or close the tab. A plugin that never says so is asked for nothing; the line that offers the new version still warns the person while a field holds what they typed |
 | `words(language?)` | The screen's words in the person's language, from `ui/locales/<language>.json` ([below](#words-in-each-language)) |
 | `printDocument(pdf)` | Prints a PDF the plugin made (up to 96 MB) in Leafen's page — a plugin's frame can't open a print dialog — once the person has used the page |
 | `printPages(pages, {title?})` | Prints pages the plugin drew — each `{svg, width, height}`, an SVG document and its sheet's size in millimetres, up to 96 MB in all — in Leafen's page as `printDocument` does, each page an image on its own sheet: nothing in an SVG runs or loads from elsewhere, so its pictures and fonts go inside as `data:` addresses. `title` is the name the print window offers for a PDF |
 | `downloadFile(data, name, {contentType?})` | Hands the person a file the plugin made (up to 96 MB) as a download — a plugin's frame can't download — when called at the person's click or key in the plugin's frame; in Leafen's desktop app the person chooses where it goes, and `false` says they closed that window without saving |
 | `onTheme(listener)`, `onLocation(listener)` | Theme changes; back and forward within the plugin |
+
+What needs the person's data: `api`, `storage`, `kv`, `room`, `joinRoom`,
+`guestLink` and `reportGuest` go with the person's plugin token, which a plugin
+without `personAccess` doesn't have — they fail with
+`LEAFEN_APP_BRIDGE_NO_DATA_ACCESS`; `"personAccess": "read"` is enough for them
+all but writes by `api`. `action` works without it for an action that runs as the
+plugin (`runAs: "app"`), whose worker isn't told who pressed (`person`, `role`
+and `adminRoles` are left out); one with `runAs: "person"` is refused, and
+`leafen app validate` says so. `relay`, outside logins, `notice` and the rest
+work either way.
 
 A refused call rejects with a `LeafenError` whose `code` is Leafen's error code.
 A call no Leafen server answered — the network is down, or it answers with a page
@@ -300,7 +330,7 @@ isn't pressed with a plugin token either (`403 LEAFEN_USER_KEY_CLOSED`, none of
 its steps run): a person presses it, and the plugin sends through its own
 approved addresses ([Reaching outside](#reaching-outside)).
 
-Leafen draws the plugin's header, confirmations and notices outside the frame. An
+Leafen draws the plugin's header, confirmations and notices outside the frame. A
 plugin never asks for a person's Leafen password.
 
 ### Where the person is
@@ -326,7 +356,8 @@ the original that stands in for a word or a language the plugin lacks.
 files for the frame — and `say("key")`, `say("key", { name })` for
 `{{name}}` and `say("key", { count })` for the plural forms (`key_one`,
 `key_other` …) give the words; the screen's page takes their language and
-direction. `leafen app init --page-plugin` starts them in English and Korean,
+direction. With the line down, `words()` answers once they have come, never in
+English for a language you have. `leafen app init --page-plugin` starts them in English and Korean,
 and `validate`, `build` and `dev` say which languages and words they lack
 without refusing the plugin.
 
@@ -390,7 +421,9 @@ output names `open` — a place in its own screen, as the screen's `navigate`
 takes it, such as `new?draft=<id>` — goes on there: Leafen opens the plugin's
 screen at that place at once, where the person finishes what the line
 started (a draft it made, say). One who moved elsewhere while it ran stays
-there and gets a notice with an Open button instead.
+there and gets a notice with an Open button instead. It leads into the plugin
+alone: an address elsewhere, or a path that climbs out of the plugin's own
+(`../`), opens its first screen.
 
 ### Property editors
 
@@ -452,7 +485,7 @@ a bundle's descriptor named (`source.workspaceId`).
 `importBundle(blob)` hands Leafen the bundle, up to 5 GB; it settles once
 Leafen has taken it. A bundle Leafen refuses rejects it with the import's error
 code and what was wrong, as [Checking a bundle](bundle.md#checking-a-bundle)
-lists, while the window tells the person in their own words. Leafen puts it in a new workspace of its own, then the
+lists, while the window tells the person in their own words, with the same line folded under **Details**. Leafen puts it in a new workspace of its own, then the
 window goes on with the migration — the "as is" draft, where it goes, the run
 and the report, which names the tool and lists its losses — and deletes that
 workspace when the run is done. A bundle whose source id is one of `importSource.earlier`
@@ -529,7 +562,8 @@ An action names a worker function and how it runs:
   request bodies; a screen that sends what a person writes says so as a long
   input nears that.
 - `runAs: "app"` runs as the plugin's account; `"person"` runs with the person's
-  own plugin token, so the worker reaches only what they may.
+  own plugin token, so the worker reaches only what they may, and the plugin
+  needs `personAccess`.
 - `requiresApproval` makes Leafen ask the person, outside the frame, before each
   run; the approval is single-use, bound to that input and lasts ten minutes.
   When they don't allow it, nothing runs and the screen's call fails with
@@ -576,9 +610,50 @@ An action names a worker function and how it runs:
   button: who pressed it); the worker's input adds `via: { kind:
   "automation" | "button", automation, database, page }`.
 - `undo` names another action that undoes this one: people see what a plugin did
-  for them (the plugin's top bar, "What it did") and run it there; it gets
-  `{ run, input }`, `input` being what the undone action ran with. Leafen also
-  lets them revert, page by page, what the plugin changed in Leafen during a run.
+  for them (the plugin's top bar, "What it did") and run it there ("Undo with
+  the plugin"). Its input is `{ run, input, output, rows, pages }`, which Leafen
+  fills in: `input` is what the undone action ran with, `output` what it
+  answered (left out when that was nothing, or over 64 KB as JSON), `rows` the
+  IDs of the database rows it changed, and `pages` those of the other pages it
+  changed or made, each in the order it first did. Take back those, rather than
+  look for the row by what it holds: a row like it may be someone else's.
+
+  ```go
+  //go:wasmexport removeVisit
+  func removeVisit() int32 {
+  	undo := struct {
+  		Rows []string `json:"rows"`
+  	}{}
+  	call, err := leafen.Action(&undo)
+  	if err != nil {
+  		return leafen.Fail("the input isn't JSON")
+  	}
+  	visits, err := leafen.OpenTable(call.Tenancy, "visits")
+  	if err != nil {
+  		return leafen.Fail(err.Error())
+  	}
+  	for _, id := range undo.Rows {
+  		// A row of another table of the plugin's isn't in this one.
+  		if err := visits.Remove(id); err != nil && !errors.Is(err, leafen.ErrNoRow) {
+  			return leafen.Fail(err.Error())
+  		}
+  	}
+  	return 0
+  }
+  ```
+
+  A run made before Leafen 1.0.2 comes with `{ run, input }` alone. An agent
+  passes `run`, the `runId` its call answered with. Leafen also lets people
+  revert, page by page, what the plugin changed in Leafen during a run. A page
+  the run made goes to the trash with what is in it, once they are told what
+  goes: what somebody wrote there since goes only with their yes, and a page
+  locked for them stays until it is unlocked. A run is
+  taken back once, by the plugin or by Leafen, whoever does it: after that
+  neither is offered, and a call of the undo is refused (`409
+  LEAFEN_APP_RUN_TAKEN_BACK`). An undo that fails having changed nothing may be
+  run again; one that fails after a change of its own may not, and the rest is
+  left to Leafen's way. So is the rest of a run Leafen took back some of, a
+  single row or value.
 
 ## Workers
 
@@ -616,7 +691,7 @@ up to 500 characters), and an agent's tool call says "the page plugin refused:" 
 reason — so write it for the person. A trap, a panic or running out of memory is the
 call's failure: `502 LEAFEN_APP_ACTION_FAILED` "The action failed."; the run's
 record says what Leafen knows of why, in the plugin's jobs window and where
-`leafen app dev` runs, and none of the worker's own text. In an
+`leafen app dev` runs, and none of the worker's own text. In a
 plugin's screen, `app.action` gives what Leafen says of a run that failed, ran past
 its time, found the plugin busy or stopped, in the person's language, so a screen
 can show `error.message` whole; `error.code` stays the same.
@@ -695,13 +770,16 @@ On a server or a desktop each worker is a process of its own. On Windows, a
 run that computes for more than two and a half seconds of any ten comes after
 everything else on the computer until it ends.
 A worker marked `"longRunning": true` names a function in `run` that Leafen
-keeps running in each organization the plugin has a workspace in — for a
+keeps running in each organization that uses the plugin — for a
 connection with no webhooks, such as IMAP IDLE or MQTT. Each run is a worker
 process of its own for up to an hour with 600 host calls a minute; it loops,
 resting with `leafen_wait` (Go `leafen.Wait`, Rust `leafen::wait`), and ends
 when told to stop. Leafen starts it again a minute after it returns, at once
 after its hour and after a growing pause when it fails, and stops it with
-the plugin; administrators see it in the jobs window.
+the plugin; administrators see it in the jobs window. A server runs up to
+sixteen at once, fewer on one planned for less than 8 GiB of memory, one at
+fewest: where there are more, they take turns, and one whose hour is up comes
+behind those that wait, which the jobs window says of them.
 A worker marked `"resident": true` keeps its instance between its endpoints'
 calls instead of starting anew for each: a large program starts once, and
 what it holds in memory is still there for the next request — as a cache
@@ -717,12 +795,21 @@ failed webhook, schedule or change run is tried again after 30 seconds, then
 waits for it without counting as a try, and one whose function ran isn't made
 again because the database was busy as its result was noted. Administrators see each plugin's schedules, triggers and
 recent runs in its jobs window, and at each webhook's line in its secrets window
-how many calls failed for good in the last week and why the last one did. Each
+how many calls failed for good in the last week and why the last one did, and
+how many were refused, when the last one came and why it was. Each
 plugin's calls wait behind its own alone, two at once: a slow plugin holds back
 no other's. An emergency stop ends the plugin's running
 calls at once (they show as ended by it); a webhook or schedule call it cut
 waits until the plugin runs again. A plain stop lets running calls finish; one
 still waiting for its turn doesn't start.
+An organization that turns the plugin off has none of its runs from then on,
+however they begin: its schedules, its data's changes, its webhook and public
+addresses (which answer 503), its long-running workers and its rooms. What runs
+there ends at once and shows as ended by it, what it did till then can still be
+reverted, and what waited is let go of. None of it is made up for once the plugin
+is on again there: its next turns are its next ones. Other organizations' runs
+go on, and a run for no organization in particular is told of those that have
+the plugin on, and reaches no other.
 Webhook calls a stopped plugin had taken wait until it runs again too; when it
 has been stopped a week since the last one came they are cleared, and the
 administrators are told how many. While
@@ -813,7 +900,9 @@ An entry marked `locked` goes where people only view it (the plugin's account wr
 a write to it as a person — a `runAs: "person"` action or the person's own
 call — is refused with 403 `LEAFEN_PERMISSION_DENIED`, "You can view this
 database row but not change it."), `hidden` stays the plugin account's own, and
-the rest goes where people edit.
+the rest goes where people edit. The review names each of the first two, and
+each entry made for every person, by what it is called: data no one can see,
+data only the plugin may change, data made in people's private pages.
 Pages the plugin manages are marked so. The plugin's workspace and the teamspace
 people edit take its `name` in the language of the organization's owner; the
 view-only teamspace adds "· view only", and the root pages are named by what
@@ -847,6 +936,18 @@ next time the plugin opens there. Until it has, the plugin's row in Server admin
 → Apps → Installed says why it couldn't, as it does for data that couldn't be made the
 first time. Step keys can't begin `root-` or `teamspace-`.
 
+Going back to an earlier version is installing its package: Leafen keeps only
+the package installed, so keep the ones you published. The review says it is an
+earlier version, and what that version has no place for goes the way above: a
+column to its database's Deleted properties, with what was written in it, a
+database or a page to Trash. Installing a version that has them again brings
+them back with what was written there, rather than making empty ones beside
+them — a column of the same name and type, a database or a page of the same
+name, that the plugin itself put there. A column an administrator or anyone else
+deleted stays deleted, one already there is used as it is, and a database or a
+page gone from Trash for good is made anew. The review says which come back. What
+a person changed in the data meanwhile stays as they left it.
+
 `GET /app-data` (from the screen with `api`, or from a worker with
 `leafen_api`) says where each step's data went in the organization the call
 acts in: `{workspaceId, items: [{key, pageId, blockId, dataSourceId, viewId,
@@ -872,6 +973,10 @@ err = requests.Update(id, map[string]any{"Status": "Approved", "Decided": "2026-
 err = requests.UpdateMany(map[string]map[string]any{id: {"Status": "Paid"}, other: {"Status": "Paid"}})
 err = requests.Remove(other) // to the trash, where people can restore it
 ```
+
+Without a sort, rows come in the order of the table's first view: those someone
+has placed there by hand, then the rest, the newest first. A row just added
+comes before the ones added earlier.
 
 `UpdateMany` (`updateMany`, `update_many`) writes a hundred rows to a call;
 `Remove` (`remove`) takes two. A relation column is written by `Update` too,
@@ -911,8 +1016,8 @@ what the view keeps beside (`id`, `locked`, `multiSource`). The other routes
 refuse a plugin's name the same way where it is plainly meant for one they read
 — `expect` for `expected` — before anything is done; the answer's `fields` say
 which, and what is read. A name that asks nothing of the route is passed over,
-and so is one held empty (`null`, `""`, `[]`, `{}`). A query is looked at
-whatever its size, the other routes in a body up to 64 KB.
+and so is one held empty (`null`, `""`, `[]`, `{}`). A body is looked at whatever
+its size, sent with its length or in chunks.
 
 One row is `GET /database-rows/{rowId}/page`; `POST
 /database-rows/{rowId}/page/values` (`{mutationId, values: {property: {type,
@@ -941,7 +1046,8 @@ the rows that are theirs.
 goes to; the organization's guests, who use no plugin, are none of them — by `id`
 and `name` (never emails), by name a window at a time (100,
 or `?limit=`): call again with `?cursor=` the `nextCursor` while one comes, so
-read on or find someone with `q`, never take the first window for all; from
+read on or find someone with `q`, by a part of their name (no one is found by
+the letters of an email), never take the first window for all; from
 the screen `you` says which of them the plugin acts for. `?ids=<id>,<id>` (up to
 100) asks after particular people, as for the names of those a list shows:
 only those who may still use the plugin there come back. `?page=<id>`, from a
@@ -1016,7 +1122,14 @@ running for them; the plugin's own account has none.
   for every plugin; with it off, an organization's owner or IT admin can turn
   it on for that organization alone, in its settings › Page plugins (`PUT
   /api/leafen/v1/organizations/{organizationId}/apps/settings`, `strict`), and
-  its frames lose direct access while other organizations' keep it.
+  its frames lose direct access while other organizations' keep it. A screen
+  that stands open loses it at once, as it does, with its peer connections, when
+  the plugin is stopped or taken from its person: its requests, sockets and
+  streams there end and new ones are refused, and what the person wrote stays.
+  One that runs a worker, which can't be held to that, opens anew. Its window
+  hears so three seconds before, to save what the person wrote:
+  `addEventListener("message", ({ data }) => { if (data?.leafen === "reopens") save(); })`.
+  Shut and opened again, the addresses are there from the screen's next opening.
 - **Through Leafen** — `network.relay` lists addresses (scheme, host, port and
   path prefix) the screen and workers may call through Leafen. For a service
   that gives each customer a site of its own, the host may start with `*.`:
@@ -1051,17 +1164,29 @@ running for them; the plugin's own account has none.
   token; its screen's `relay` goes through Leafen's window with the person's
   own login, for the organization the screen opened in — the same entries,
   secrets, credentials and limits — and so do its outside logins below.
+- **What a plugin writes in a page** — a picture, a video, a PDF, an embed, a
+  bookmark, an icon or a cover at an address outside is read as someone opens
+  the page, so it goes in only at an address of `network.relay` or, while the
+  screen may go there itself, `network.direct`. Written with other blocks, one
+  that may not becomes a line with a link to its address, the rest stays as
+  sent, and the call's answer says so: a worker's `leafen_api` answer in
+  `leftOut` (`address`, `now`, `why`), the screen's in the `Leafen-Left-Out`
+  header. Asked for alone it is refused (`403`), as is a button that would send
+  outside. An HTML file goes in as a file to open, never as a frame that runs
+  it. Links, and what the page had already, stay as they are.
 - **Addresses the administrator sets** — for a server each organization has its
-  own of, such as its mail server, declare a setting (`settings`: `key`,
-  `type: "address"`, `name`, `help`, `defaultPort`) and a socket entry
-  `{"host": "{{setting:KEY}}", "tls": …, "privateNetwork": …}` without a port.
+  own of, such as its mail server, declare a setting (`settings`: `key`, here
+  `mail`, `type: "address"`, `name`, `help`, `defaultPort`) and a socket entry
+  `{"host": "{{setting:mail}}", "tls": …, "privateNetwork": …}` without a port.
   The approval lists it as an address the administrator sets; the administrator
   gives it (`host` or `host:port`) when installing or in the plugin's settings, and
   until then the socket doesn't open: the worker's `{error}` says the
   administrator hasn't set it yet, by the setting's name, and the run's record
   says "not set". A worker opens it by the setting's name —
-  `leafen_socket_open {host: "{{setting:KEY}}", tls}` — and reaches that address
-  alone, through the same checks as any socket.
+  `leafen_socket_open {host: "{{setting:mail}}", tls}` — and reaches that address
+  alone, through the same checks as any socket. Once the administrator gives another
+  address, or clears it, a socket open at the one before closes, in a run that goes on
+  too, and the next opens at the new one.
 - **A person's own credentials** — for an account each person has there, such
   as their mailbox, declare it in `credentials` (`key`, `name`, `help`,
   `fields`; mark a password `secret`) and name it on the socket or relay
@@ -1112,6 +1237,9 @@ running for them; the plugin's own account has none.
   `X-Leafen-Signature: v1=hex(HMAC(secret, timestamp "." body))` within five
   minutes, or `X-Hub-Signature-256`). Bodies up to 1 MB, 60 calls a minute;
   repeats of a delivery are accepted once. The administrator makes the secret.
+  A call without it, or to an address that isn't there, is answered
+  `401 LEAFEN_APP_HOOK_REFUSED` whatever is wrong with it and doesn't count towards
+  the 60.
   The administrator may also make an address for one organization
   (`…/hooks/<key>?org=<organization>`, with its own secret); calls there run
   for that organization, with `tenancy` in the worker's input. A webhook's
@@ -1142,7 +1270,8 @@ running for them; the plugin's own account has none.
   plugin token would — with `{"endpoint", "method", "path", "query", "headers",
   "body", "person", "tenancy", "address"}`: `path` starts with `/`, `headers`
   are lowercased without cookies (and without the login, but on an opened
-  public endpoint), `address` is the endpoint's as people are shown it,
+  public endpoint), `address` is the endpoint's as people are shown it (on an
+  opened public one, left out while the server knows none of its own),
   `body` is base64 up to 1 MB; a
   larger body (up to 5 GB) is kept as a file in the plugin's workspace, uploaded
   as the person — the organization's storage limit and data rules apply, and
@@ -1190,7 +1319,11 @@ running for them; the plugin's own account has none.
   seconds for another to finish, and up to ten more for one of the plugin's
   workers — counted from when the worker is up, if the request woke the plugin —,
   before the endpoint says it is busy; requests waiting go in the order they
-  came. A stopped plugin answers 503, a busy one 503 with `Retry-After`;
+  came, and one whose turn wouldn't come in that time for those before it is
+  told so at once. A stopped plugin answers 503, a busy one 503 with
+  `Retry-After`: later the more there are, up to a minute, and not the same to
+  everyone, so that a crowd doesn't come back as one, and a page of the
+  endpoint's reads it too;
   so do the server's own refusals there, each with `Retry-After` and a line of
   text — past the server's request limit 429, while it stops 503, near its
   memory limit 429 (503 when it can't read its memory). By default a person's
@@ -1214,7 +1347,10 @@ running for them; the plugin's own account has none.
   messages: the type 5, the length and the text). The server closes a socket
   that sends nothing in its first 30 seconds: `joinRoom` answers the server's
   opening sync at once, and a socket of your own that only listens sends a sync
-  step 2 with an empty update (the bytes 0, 1, 2, 0, 0) as it opens. A room
+  step 2 with an empty update (the bytes 0, 1, 2, 0, 0) as it opens. Once the
+  socket is closed — the connection dropped, or a guest let out — `onClose` says so
+  and `send` throws `room_closed` rather than losing the message without a word:
+  say that something was sent only after `send` returned, and join again to go on. A room
   keeps awareness and a shared document while open; keep anything lasting in
   the plugin workspace. With `realtime.worker` and `function`, stateless messages
   sent to the server run that function, two at once and the rooms taking turns;
@@ -1266,7 +1402,13 @@ running for them; the plugin's own account has none.
 
 Agents connected to Leafen's own MCP server find plugins with `leafen_app_tools`
 and call its actions (all but those marked `tool: false`) with `leafen_app_call`; when a connection's
-owner chooses plugins, their tools are also listed as `app_<slug>__<key>`. An action
+owner chooses plugins, their tools are also listed as `app_<slug>__<key>`. An agent
+connection also opens the plugin's own workspace, listed by
+`leafen_list_workspaces` with its slug as `page_plugin`, with Leafen's own page
+and database tools, as far as its person may there: a `locked` entry it only
+reads, a `hidden` one and another person's own it doesn't see. It reaches the
+workspace once the person has opened the plugin and something is kept there, and
+no longer once its owner leaves the plugin out of the ones it can use. An action
 that needs approval asks the person inside their conversation with the agent,
 never through a link and never by an MCP elicitation form: the agent is told
 to ask its person in the conversation in the words given and, only on their
@@ -1518,4 +1660,4 @@ server; the SDK's error then has one of these codes and a sentence saying why:
 `LEAFEN_APP_BRIDGE_NO_DATA_ACCESS` (no access to Leafen's data here),
 `LEAFEN_APP_BRIDGE_NOT_FOR_GUESTS` (a guest has only the link's room, the store and notices),
 `LEAFEN_APP_BRIDGE_READ_ONLY`, `LEAFEN_APP_BRIDGE_TOO_LARGE` and `LEAFEN_APP_BRIDGE_BLOCK_GONE`
-(a block's `setProps`), `LEAFEN_APP_CREDENTIALS_OFF` and `LEAFEN_APP_APPROVAL_DECLINED`.
+(a block's `setBlockProps`), `LEAFEN_APP_CREDENTIALS_OFF` and `LEAFEN_APP_APPROVAL_DECLINED`.

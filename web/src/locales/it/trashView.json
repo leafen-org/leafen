@@ -18,11 +18,12 @@
     "legalHoldError": "Un blocco a fini legali attivo protegge questa pagina, quindi non può essere eliminata. Potrà essere eliminata una volta rimosso il blocco.",
     "legalHoldErrorDatabase": "Un blocco a fini legali attivo protegge questo database, quindi non può essere eliminato. Potrà essere eliminato una volta rimosso il blocco.",
     "deletePage": "Vuoi eliminare definitivamente questa pagina?",
+    "deletePageDetail": "Resta conservata per 30 giorni, poi scompare per sempre e non si può più recuperare. Fino ad allora i suoi file continuano a occupare spazio di archiviazione. Puoi ripristinarla o eliminarla subito in Impostazioni → Sicurezza → Conservazione dei dati.",
     "restoreToPrivate": "Ripristinare questa pagina?",
     "restoreToPrivateDetail": "La sua pagina superiore è stata eliminata, quindi questa pagina passa alle tue pagine private e le vecchie autorizzazioni vengono rimosse."
   },
   "toast": {
-    "deletedForever": "Eliminata definitivamente",
+    "deletedForever": "Eliminata definitivamente. Resta conservata per 30 giorni, poi scompare per sempre e non si può più recuperare.",
     "couldntDelete": "Impossibile eliminare la pagina",
     "couldntRestore": "Impossibile ripristinare la pagina",
     "deletingAlready": "Questa pagina è già in fase di eliminazione definitiva. Al termine scomparirà dal cestino.",
@@ -76,5 +77,6 @@
     "removeChoice": "Rimuovi {{name}}"
   },
   "deleteForeverNotAllowed": "Per eliminare definitivamente questa pagina serve un'autorizzazione che non hai.",
-  "restoreNotAllowed": "Per ripristinare questa pagina serve il permesso di modifica. Chiedi a chi può modificarla di ripristinarla."
+  "restoreNotAllowed": "Per ripristinare questa pagina serve il permesso di modifica. Chiedi a chi può modificarla di ripristinarla.",
+  "restorePlaceNotAllowed": "Per ripristinare questa pagina serve l'accesso in modifica al suo teamspace. Chiedi a chi può modificare il teamspace di ripristinarla."
 }

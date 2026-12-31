@@ -1,6 +1,10 @@
 package app
 
-import "ganigeorgiev.com/pocketbase/pocketbase/core"
+import (
+	"time"
+
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
+)
 
 // A row whose computed values take the durable dependency path
 // (databaseQueryRequiresDurableDependencies) went through it a step a turn,
@@ -35,32 +39,38 @@ func advanceDatabaseQueryClosureRows(
 	context databaseQueryContext,
 	plan databaseQueryPlan,
 ) (databaseQueryResponse, int, bool, error) {
-	if ahead := context.OffLane.workedOutFor(job); ahead != nil && len(ahead.rows) > 0 {
+	ahead := context.OffLane.workedOutFor(job)
+	if ahead != nil && len(ahead.rows) > 0 {
 		return storeDatabaseQueryClosureRows(app, job, cursor, input, ahead.databaseQueryRowsWorkedOut, ahead.window, ahead.walk)
 	}
-	limit := databaseQuerySourceRowsPerTurn
-	formulas := 0
-	for _, property := range context.Properties {
-		if property.Type == graphValueTypeFormula {
-			formulas++
-		}
+	if ahead == nil && context.OffLane != nil {
+		// Rows read ahead for the job as it no longer stands.
+		context.OffLane.miss()
 	}
-	if formulas > 0 {
-		limit = max(1, databaseQueryFormulaEvaluationsPerTurn/formulas)
+	// Rows whose related rows are too many together are read outside the write
+	// connection, a window of them at a time: five rows a turn of twenty
+	// formulas, their related rows few enough to be read on it, had another
+	// person's change wait 0.25 s beside four such queries (now 0.04 s). The
+	// window's are too many when those of the rows a turn works out however
+	// long they take are more than their part of them. Where they can't be
+	// read there, no more are tried than those.
+	first, window, most := databaseQueryTurnRows(context), databaseQuerySourceRowsPerTurn, databaseRowDependencyClosureRows
+	if context.OffLane == nil || context.OffLane.missed() {
+		window = first
 	}
 	run := 0
-	for run < len(sourceRows) && run < limit &&
+	for run < len(sourceRows) && run < window &&
 		databaseQueryRequiresDurableDependencies(shapes[sourceRows[run].ID], context) {
 		run++
 	}
 	if run == 0 {
 		return databaseQueryResponse{}, 0, false, nil
 	}
-	rows, err := loadDatabaseQueryRowsToWorkOut(app, job, sourceRows[:run])
-	if err != nil {
-		return databaseQueryResponse{}, 0, false, err
+	if first < run {
+		most = most * first / run
 	}
-	worked, within, err := workOutDatabaseQueryRows(app, job, rows, context, plan, databaseRowDependencyClosureRows)
+	started := time.Now()
+	worked, within, err := workOutDatabaseQueryClosureRun(app, job, sourceRows[:min(first, run)], context, plan, most)
 	if err != nil {
 		return databaseQueryResponse{}, 0, false, err
 	}
@@ -69,14 +79,42 @@ func advanceDatabaseQueryClosureRows(
 		return response, status, true, err
 	}
 	if !within && context.OffLane.missed() {
+		// Related rows read for all of them work all of them out.
+		context.Stop = databaseQueryStop{}
+		var rows []storedDatabaseQueryRow
 		if rows, err = loadDatabaseQueryRowsToWorkOut(app, job, sourceRows); err == nil {
 			worked, err = workOutDatabaseQueryRun(app, job, rows, context, plan)
 		}
+	}
+	for last := worked; within && err == nil && len(worked.rows) < run; {
+		context.Stop = context.Stop.after(len(last.rows), last.evaluated)
+		walked := len(worked.rows)
+		next := context.Stop.next(walked, started)
+		if next == 0 {
+			break
+		}
+		last, within, err = workOutDatabaseQueryClosureRun(
+			app, job, sourceRows[walked:min(run, walked+next)], context, plan, databaseRowDependencyClosureRows,
+		)
+		worked.rows, worked.evaluated = append(worked.rows, last.rows...), append(worked.evaluated, last.evaluated...)
 	}
 	if err != nil || len(worked.rows) == 0 {
 		return databaseQueryResponse{}, 0, false, err
 	}
 	return storeDatabaseQueryClosureRows(app, job, cursor, input, worked, len(sourceRows), walk)
+}
+
+// workOutDatabaseQueryClosureRun is workOutDatabaseQueryRows for the rows
+// headers name.
+func workOutDatabaseQueryClosureRun(
+	app core.App, job storedDatabaseQueryJob, headers []storedDatabaseQueryRow, context databaseQueryContext,
+	plan databaseQueryPlan, most int,
+) (databaseQueryRowsWorkedOut, bool, error) {
+	rows, err := loadDatabaseQueryRowsToWorkOut(app, job, headers)
+	if err != nil {
+		return databaseQueryRowsWorkedOut{}, false, err
+	}
+	return workOutDatabaseQueryRows(app, job, rows, context, plan, most)
 }
 
 // storeDatabaseQueryClosureRows stores worked as the turn's rows, of the

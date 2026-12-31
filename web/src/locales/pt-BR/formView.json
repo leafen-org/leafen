@@ -195,6 +195,10 @@
   "heldFormTitle": "Este formulário não pode receber respostas no momento.",
   "heldFormBody": "Ele será aberto automaticamente quando terminar uma alteração em andamento na base de dados dele.",
   "heldNotSent": "Não foi possível enviar sua resposta agora. Tudo o que você escreveu continua aqui, então envie novamente daqui a pouco.",
+  "movedFormTitle": "Este formulário foi movido para outro servidor.",
+  "movedFormBody": "Agora ele recebe respostas em {{host}}.",
+  "movedFormAsk": "Peça o novo endereço a quem criou o formulário.",
+  "movedFormOpen": "Abrir no novo servidor",
   "closedFormTitle": "O formulário não está mais aberto ou foi excluído.",
   "closedFormBody": "Se isso parecer errado, pergunte ao proprietário do formulário.",
   "invalidAnswer": {

@@ -22,7 +22,11 @@ var notionViewConditionLists = map[string][]notionViewCondition{
 		{"greater_than_or_equal_to", "n"}, {"less_than_or_equal_to", "n"}, {"is_empty", "t"}, {"is_not_empty", "t"}},
 	"checkbox": {{"equals", "b"}, {"does_not_equal", "b"}},
 	"select":   {{"equals", "o"}, {"does_not_equal", "o"}, {"is_empty", "t"}, {"is_not_empty", "t"}},
-	"multi":    {{"contains", "o"}, {"does_not_contain", "o"}, {"is_empty", "t"}, {"is_not_empty", "t"}},
+	// A status's where a request names its groups by operators of their own
+	// (notion_view_filter_status_groups.go).
+	notionViewStatusFamily: {{"equals", "o"}, {"does_not_equal", "o"}, {"is_empty", "t"}, {"is_not_empty", "t"},
+		{"group_equals", "g"}, {"group_does_not_equal", "g"}},
+	"multi": {{"contains", "o"}, {"does_not_contain", "o"}, {"is_empty", "t"}, {"is_not_empty", "t"}},
 	"date": {{"equals", "d"}, {"before", "d"}, {"after", "d"}, {"on_or_before", "d"}, {"on_or_after", "d"},
 		{"this_week", "e"}, {"past_week", "e"}, {"past_month", "e"}, {"past_year", "e"},
 		{"next_week", "e"}, {"next_month", "e"}, {"next_year", "e"}, {"is_empty", "t"}, {"is_not_empty", "t"}},
@@ -62,7 +66,7 @@ const notionViewRelativeDays = "`\"today\"`, `\"tomorrow\"`, `\"yesterday\"`, `\
 // (notionViewConditionValueShape).
 var notionViewConditionValueShapes = map[string]string{
 	"t": "`true`", "s": "a string", "n": "a number", "b": "a boolean",
-	"o": "a string or an array", "u": "a string or `\"me\"`", "p": "a string", "e": "an object",
+	"o": "a string or an array", "g": "a string or an array of at least one", "u": "a string or `\"me\"`", "p": "a string", "e": "an object",
 }
 
 func notionViewConditionValueShape(kind string, raw json.RawMessage) string {

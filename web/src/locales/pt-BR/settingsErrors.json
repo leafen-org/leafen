@@ -10,6 +10,8 @@
   "unreachableCreatePage": "Não foi possível criar a página: não é possível acessar o servidor.",
   "unreachableSave": "Não foi possível salvar a alteração: não é possível acessar o servidor.",
   "backend": {
+    "changedElsewhere": "As configurações foram alteradas em outro lugar nesse meio-tempo, então isto não foi salvo. Confira como elas estão agora e tente novamente.",
+    "changedElsewhereFirst": "Isto já foi alterado em outro lugar nesse meio-tempo.",
     "groupNameTaken": "Já existe um grupo com este nome.",
     "groupCompanyKept": "Este é um grupo da empresa, mantido pelo diretório da empresa ou por um administrador do servidor. Ele não pode ser alterado em um espaço de trabalho.",
     "workspaceAdminRequired": "É necessário ter acesso de administrador do espaço de trabalho.",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "O URL de login do provedor de identidade deve começar com https://.",
     "samlCertificateInvalid": "O certificado de assinatura deve ser um único certificado X.509 no formato PEM, começando com -----BEGIN CERTIFICATE-----.",
     "samlEnforcementNeedsSso": "Ative o SAML SSO antes de exigi-lo.",
+    "agentWayOutside": "Um agente fez o login deste navegador e leu conteúdo de fora nas últimas 24 horas. Até essas 24 horas passarem, nada pode ser enviado para fora nem aberto a mais pessoas a partir daqui. Peça ao agente que faça isso, e o Leafen perguntará a você antes. Ou faça logout e faça login por conta própria.",
     "legalHoldKeeps": "Uma retenção legal protege isto, por isso não pode ser excluído. Você poderá excluí-lo quando a retenção for liberada.",
     "memberDeactivated": "Esta conta está desativada na organização e não pode ser adicionada. Um administrador da organização precisa reativá-la primeiro.",
     "samlLinkedWorkspaceInvalid": "O espaço de trabalho vinculado deve ser um dos espaços de trabalho da organização.",

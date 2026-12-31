@@ -1,17 +1,17 @@
 // A service's screens say that the server went to a new build while they
-// stay open (newVersion.ts followNewBuild): a small card in the corner the
-// early-access card stands in, over it where both show, in the documents'
+// stay open (newVersion.ts followNewBuild): a small card in the window's
+// corner, over the one saying whose sign-in it is where both show, in the documents'
 // words — "A new version of the app is available", Refresh, and the press
 // that puts it away — until the person takes it, as the documents' own notice
 // stays. The card stops nothing: no cover, no focus taken. Refresh loads the
 // page again, at the place its address names; the page is never loaded again
 // by itself, as the person may be writing in it.
 //
-// It takes the corner's look and place as each service gives them to the
-// early-access card (earlyAccess.css: its surface, ink, line, layer and
-// offset), so a service has it as it starts, with one line: sayNewBuild. An
+// It takes the corner's look and place as each service gives them
+// (newBuildCard.css: its surface, ink, line, layer and offset), so a service has it as it starts, with one line: sayNewBuild. An
 // installed app's page says a new version of the app the same way, in the
 // same corner (showNewVersionCard).
+import { makeRoomOver } from "./cardRoom";
 import { closeMark } from "./closeMark";
 import { standCard } from "./languageKnown";
 import { followNewBuild } from "./newVersion";
@@ -24,7 +24,7 @@ import "./newBuildCard.css";
  */
 export function sayNewBuild(base: string): void {
   if (typeof window === "undefined") return;
-  followNewBuild(base, () => void standCard(drawCard));
+  followNewBuild(base, () => void standCard(drawCard, makeRoomOver));
 }
 
 /**
@@ -33,7 +33,9 @@ export function sayNewBuild(base: string): void {
  * it is open (platform-web newVersion.ts).
  */
 export function showNewVersionCard(language: string): void {
-  document.body.append(drawCard(language));
+  const card = drawCard(language);
+  document.body.append(card);
+  makeRoomOver(card);
 }
 
 function drawCard(language: string): HTMLElement {

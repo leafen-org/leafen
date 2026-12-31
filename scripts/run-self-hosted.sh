@@ -97,7 +97,7 @@ if [ -n "${LEAFEN_UNSPLASH_ACCESS_KEY:-}" ]; then
   cover_key_option=' --env LEAFEN_UNSPLASH_ACCESS_KEY'
 fi
 
-for variable in LEAFEN_PLACE_SEARCH_PROVIDER LEAFEN_PLACE_SEARCH_URL LEAFEN_PLACE_SEARCH_API_KEY LEAFEN_PLACE_SEARCH_API_KEY_ID LEAFEN_PLACE_SEARCH_DISABLED LEAFEN_SERVICES; do
+for variable in LEAFEN_PLACE_SEARCH_PROVIDER LEAFEN_PLACE_SEARCH_URL LEAFEN_PLACE_SEARCH_API_KEY LEAFEN_PLACE_SEARCH_API_KEY_ID LEAFEN_PLACE_SEARCH_DISABLED LEAFEN_SERVICES LEAFEN_CALLS_UDP_PORT LEAFEN_CALLS_PUBLIC_ADDRESS; do
   # Only these fixed environment names are expanded; their values never enter
   # command arguments or --print output.
   if printenv "$variable" >/dev/null 2>&1; then
@@ -105,6 +105,21 @@ for variable in LEAFEN_PLACE_SEARCH_PROVIDER LEAFEN_PLACE_SEARCH_URL LEAFEN_PLAC
     cover_key_option="$cover_key_option --env $variable"
   fi
 done
+
+# The one UDP port the messenger's calls come by is published with its own
+# number: calls tell people that number (docs/self-hosting.md, "Calls from
+# other networks"). What is no port is published by none, and the server says
+# so once it runs.
+calls_port=$(printf '%s' "${LEAFEN_CALLS_UDP_PORT:-}" | tr -d '[:space:]')
+case $calls_port in
+  '' | 0* | *[!0-9]* | ??????*) ;;
+  *)
+    if [ "$calls_port" -le 65535 ]; then
+      set -- "$@" -p "$calls_port:$calls_port/udp"
+      cover_key_option="$cover_key_option -p $calls_port:$calls_port/udp"
+    fi
+    ;;
+esac
 
 printf '%s\n' "Leafen memory policy: $memory_limit (hard and swap limits are equal)." >&2
 if [ "$print_only" = true ]; then

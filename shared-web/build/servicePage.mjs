@@ -11,10 +11,14 @@
 //   at the head they held the whole page back, and a browser that had none
 //   of the service's files yet stayed on its own blank ground for as long as
 //   they took, half a second to a second and a half on a NAS;
-// - its build files kept whole in a browser (appFiles.mjs).
+// - its build files kept whole in a browser (appFiles.mjs), each of its
+//   modules reading only whole (wholeModules.mjs);
+// - its hover styles where a pointer hovers alone (hoverOnHoverDevices.mjs).
 import { readFileSync } from "node:fs";
 import { appFilesAgain, inPage } from "./appFiles.mjs";
 import { groundOf } from "./ground.mjs";
+import { hoverOnHoverDevices } from "./hoverOnHoverDevices.mjs";
+import { wholeModules } from "./wholeModules.mjs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const LOOK_PLACE = "/*__LEAFEN_LOOK__*/ {}";
@@ -89,6 +93,9 @@ function groundFirst(sheets) {
   };
 }
 
+/** Its style sheets: what a pointer's resting shows waits for no finger's tap (shared-web/src/fingerTaps.ts). */
+const hovering = { name: "leafen-hover", config: () => ({ css: { postcss: { plugins: [hoverOnHoverDevices({ tapped: true })] } } }) };
+
 /**
  * A service's page: `look` is what it looks by, the pages' look where it
  * has no choice of its own; `ground` the paths of its style sheets that say
@@ -98,5 +105,5 @@ function groundFirst(sheets) {
  * @param {{ look?: ServiceLook, ground: string[], drawn?: string }} service
  */
 export function servicePage({ look = PAGES_LOOK, ground, drawn }) {
-  return [appFilesAgain({ drawn }), firstLook(look), groundFirst(ground)];
+  return [wholeModules(), appFilesAgain({ drawn }), firstLook(look), groundFirst(ground), hovering];
 }

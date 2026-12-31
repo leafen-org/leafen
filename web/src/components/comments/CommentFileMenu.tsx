@@ -1,6 +1,6 @@
 import { arrangeMenu } from "@/lib/menuOrder";
 import { MenuPartRows } from "../menuRowsInOrder";
-import { useRef, useState, type MouseEvent, type RefObject } from "react";
+import { useRef, useState, type ComponentProps, type MouseEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { DownloadCircleIcon, OpenInNew, Trash } from "@/icons/leafen";
@@ -31,47 +31,38 @@ export function downloadCommentFile(url: string, name: string) {
  * there and when. It opens where it was pressed; from the keyboard, under
  * its "⋯".
  */
-export function useCommentFileMenu({ head, url, name, canRemove, editor, onRemove, host }: {
+export function CommentFileMenu({ at, head, url, name, canRemove, editor, onRemove, onClose, host }: {
+  at: { x: number; y: number };
   head: string;
   url: string;
   name: string;
   canRemove: boolean;
   editor?: CommentFileEditor;
   onRemove: () => void;
+  onClose: () => void;
   /** What holds the "⋯": a press there is no press outside the menu. */
   host: RefObject<HTMLElement | null>;
 }) {
   const { t } = useTranslation("commentsPanel");
-  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
-  const menuOpen = menuAt !== null;
   const menuRef = useRef<HTMLDivElement>(null);
-  const close = () => setMenuAt(null);
-  const place = usePopoverPlacement(menuRef, menuAt ? (size, viewport) => placeAtPoint(menuAt, size, viewport) : null,
-    [menuAt], undefined, { kind: "menu", onEscape: close, onOutsidePress: close, inside: () => [host.current] });
+  const place = usePopoverPlacement(menuRef, (size, viewport) => placeAtPoint(at, size, viewport),
+    [at], undefined, { kind: "menu", onEscape: onClose, onOutsidePress: onClose, inside: () => [host.current] });
   const parts = arrangeMenu("row", [
     ...(canRemove ? [{ id: "delete", line: "delete" as const, label: t("attachments.delete"), icon: <Trash size="regular" aria-hidden="true" />, hint: "Del", choose: onRemove }] : []),
     { id: "view", line: "view-original" as const, label: t("attachments.viewOriginal"), icon: <OpenInNew size="regular" aria-hidden="true" />, hint: "", choose: () => openCommentFile(url) },
     { id: "download", line: "download" as const, label: t("attachments.downloadItem"), icon: <DownloadCircleIcon size="regular" aria-hidden="true" />, hint: "", choose: () => downloadCommentFile(url, name) },
   ], (action) => action.line);
-  const picker = useNativeMenu({ items: parts.flatMap((part) => part.rows), open: menuOpen, menuRef, label: head, quietOnPointer: true,
-    keyOf: item => item.id, textOf: item => item.label, onAction: item => { close(); item.choose(); } });
+  const picker = useNativeMenu({ items: parts.flatMap((part) => part.rows), open: true, menuRef, label: head, quietOnPointer: true,
+    keyOf: item => item.id, textOf: item => item.label, onAction: item => { onClose(); item.choose(); } });
 
-  /** The "⋯" pressed: the menu opens at the press, or under it from the keyboard; pressed again, it closes. */
-  const toggle = (event: MouseEvent<HTMLElement>) => {
-    event.stopPropagation();
-    if (menuOpen) { close(); return; }
-    const box = event.currentTarget.getBoundingClientRect();
-    setMenuAt(event.detail === 0 ? { x: inlineStartX(box, 0, event.currentTarget), y: box.bottom + 4 } : { x: event.clientX, y: event.clientY + 1 });
-  };
-
-  const menu = menuOpen && typeof document !== "undefined" ? createPortal(
+  return createPortal(
     <>
-      <Backdrop under="menu" className={styles.menuBackdrop} style={popoverBackdropStyle(place)} onClick={close} />
+      <Backdrop under="menu" className={styles.menuBackdrop} style={popoverBackdropStyle(place)} onClick={onClose} />
       <div {...picker.menuProps} ref={menuRef} className={styles.menu} style={popoverPlacementStyle(place)}
         onKeyDown={(event) => {
           // "Del" deletes it from the comment, as the menu says.
           if (canRemove && (event.key === "Delete" || event.key === "Backspace")) {
-            event.preventDefault(); close(); onRemove(); return;
+            event.preventDefault(); onClose(); onRemove(); return;
           }
           picker.menuProps.onKeyDown?.(event);
         }}>
@@ -84,7 +75,18 @@ export function useCommentFileMenu({ head, url, name, canRemove, editor, onRemov
       </div>
     </>,
     document.body,
-  ) : null;
+  );
+}
 
-  return { menuOpen, toggle, menu };
+/** The menu of the "⋯" `host` holds: whether it is open, the press that opens it, and it. */
+export function useCommentFileMenu({ host, ...file }: Omit<ComponentProps<typeof CommentFileMenu>, "at" | "onClose">) {
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  /** The "⋯" pressed: the menu opens at the press, or under it from the keyboard; pressed again, it closes. */
+  const toggle = (event: MouseEvent<HTMLElement>) => {
+    event.stopPropagation();
+    if (at) { setAt(null); return; }
+    const box = event.currentTarget.getBoundingClientRect();
+    setAt(event.detail === 0 ? { x: inlineStartX(box, 0, event.currentTarget), y: box.bottom + 4 } : { x: event.clientX, y: event.clientY + 1 });
+  };
+  return { menuOpen: at !== null, toggle, menu: at ? <CommentFileMenu at={at} host={host} {...file} onClose={() => setAt(null)} /> : null };
 }

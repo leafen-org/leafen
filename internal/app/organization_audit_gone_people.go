@@ -16,10 +16,22 @@ var organizationAuditPersonSQL = `COALESCE(NULLIF(json_extract({{leafen_organiza
 	CASE WHEN {{leafen_organization_audit_events}}.[[subject_type]] IN ('user', 'workspace_member', 'workspace_owner', 'organization_owner')
 		THEN {{leafen_organization_audit_events}}.[[subject_id]] END)`
 
-// organizationAuditGonePeopleSQL is two columns: whether the person a line is
-// about has deleted their account since (never on that deletion's own line),
-// and whether the member it names has. A deleted account keeps its record
-// with no name and an address no reader sees (deletedAccountEmail).
+// organizationAuditAskedByKey is, on a member's or an invitation's line, the
+// account of who asked for them, where an owner's approval of a request added
+// or invited them (grantAccessRequest): the actor is the owner, and the line
+// named no one who asked. The line keeps the account alone, and a reader is
+// given their name now (organizationAuditAskedByNameKey), none once the
+// account is gone.
+const (
+	organizationAuditAskedByKey     = "askedBy"
+	organizationAuditAskedByNameKey = "askedByName"
+)
+
+// organizationAuditGonePeopleSQL is three columns: whether the person a line
+// is about has deleted their account since (never on that deletion's own
+// line), whether the member it names has, and the name of who asked for the
+// person it is about. A deleted account keeps its record with no name and an
+// address no reader sees (deletedAccountEmail).
 var organizationAuditGonePeopleSQL = `CASE WHEN {{leafen_organization_audit_events}}.[[action]] = 'user.deleted' THEN 0
 		ELSE COALESCE((SELECT 0 FROM {{users}} [[person]] WHERE [[person]].[[id]] = ` + organizationAuditPersonSQL + `
 				AND ` + accountKeptSQL("person") + `),
@@ -27,7 +39,10 @@ var organizationAuditGonePeopleSQL = `CASE WHEN {{leafen_organization_audit_even
 	COALESCE((SELECT 0 FROM {{users}} [[member]]
 			WHERE [[member]].[[id]] = json_extract({{leafen_organization_audit_events}}.[[metadata_json]], '$.memberId')
 				AND ` + accountKeptSQL("member") + `),
-		COALESCE(json_extract({{leafen_organization_audit_events}}.[[metadata_json]], '$.memberId'), '') <> '') AS [[member_gone]]`
+		COALESCE(json_extract({{leafen_organization_audit_events}}.[[metadata_json]], '$.memberId'), '') <> '') AS [[member_gone]],
+	COALESCE((SELECT ` + accountNameOrEmailSQL("asker") + ` FROM {{users}} [[asker]]
+			WHERE [[asker]].[[id]] = json_extract({{leafen_organization_audit_events}}.[[metadata_json]], '$.` + organizationAuditAskedByKey + `')
+				AND ` + accountKeptSQL("asker") + `), '') AS [[asked_by_name]]`
 
 // accountKeptSQL is whether an account is still there, not deleted.
 func accountKeptSQL(alias string) string {
@@ -37,16 +52,19 @@ func accountKeptSQL(alias string) string {
 // organizationAuditPersonKeys are what a line keeps of the person it is about.
 var organizationAuditPersonKeys = []string{"name", "email", "previousEmail", "renamedFrom"}
 
-// forgetGoneOrganizationAuditPeople takes a deleted account's name and email
-// off a line's metadata; its ids stay, which the screen reads as "알 수 없는
-// 사용자".
-func forgetGoneOrganizationAuditPeople(metadata map[string]any, personGone, memberGone bool) {
-	if personGone {
+// nameOrganizationAuditPeople takes a deleted account's name and email off a
+// line's metadata — its ids stay, which the screen reads as "알 수 없는 사용자"
+// — and puts in who asked for the person it is about.
+func nameOrganizationAuditPeople(metadata map[string]any, row storedOrganizationAuditEvent) {
+	if row.AskedByName != "" {
+		metadata[organizationAuditAskedByNameKey] = row.AskedByName
+	}
+	if row.PersonGone {
 		for _, key := range organizationAuditPersonKeys {
 			delete(metadata, key)
 		}
 	}
-	if memberGone {
+	if row.MemberGone {
 		delete(metadata, "member")
 	}
 }

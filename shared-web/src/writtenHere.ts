@@ -24,9 +24,9 @@ export const STORE = "written";
 
 /** The services' names for what they keep here. */
 export const writtenNames = [
-  "leafen-messenger-offline-drafts", "leafen-messenger-unanswered-sends", "leafen-messenger-begun-uploads",
+  "leafen-messenger-offline-drafts", "leafen-messenger-unanswered-sends", "leafen-messenger-begun-uploads", "leafen-messenger-words-left",
   "leafen-office-entered-cells", "leafen-office-unsent-saves", "leafen-office-unsent-copies", "leafen-office-typed-ahead",
-  "leafen-office-cells-left-out",
+  "leafen-office-cells-left-out", "leafen-drive-words-left",
 ] as const;
 export type WrittenName = (typeof writtenNames)[number];
 
@@ -212,24 +212,33 @@ function carry(name: WrittenName, userId: string): Promise<void> {
 
 /** What an account keeps here of a service, entry by entry; none where nothing could be read, nor read in time. */
 export async function readWritten<T>(name: WrittenName, userId: string): Promise<Written<T>> {
-  const reading = carry(name, userId).then(() => (byEntry.has(name) ? readEntries<T>(name, userId, null) : read<T>(keyOf(name, userId))));
-  return (await within<Written<T> | undefined>(reading, undefined)) ?? {};
+  return (await readWrittenAnswered<T>(name, userId, null)) ?? {};
+}
+
+/**
+ * Those named that an account keeps here of a service (all of them for null), undefined where they couldn't be read, nor
+ * in time: what is here is unknown then, not none, and nothing is to be put in its place as if there were none.
+ */
+export function readWrittenAnswered<T>(name: WrittenName, userId: string, entries: string[] | null): Promise<Written<T> | undefined> {
+  return within(carry(name, userId).then(() => (byEntry.has(name) ? readEntries<T>(name, userId, entries) : read<T>(keyOf(name, userId)))), undefined);
 }
 
 /** One entry an account keeps here of a service, undefined where there is none or it couldn't be read in time. */
-export function readWrittenEntry<T>(name: WrittenName, userId: string, entry: string): Promise<T | undefined> {
-  return within(carry(name, userId).then(async () => (byEntry.has(name) ? await readEntries<T>(name, userId, [entry]) : await read<T>(keyOf(name, userId)))[entry]), undefined);
-}
+export const readWrittenEntry = async <T>(name: WrittenName, userId: string, entry: string): Promise<T | undefined> =>
+  (await readWrittenAnswered<T>(name, userId, [entry]))?.[entry];
 
 /** The names of the entries an account keeps here of a service, none of them read; none where they couldn't be read in time. */
 export async function writtenEntries(name: WrittenName, userId: string): Promise<string[]> {
   if (!byEntry.has(name)) return Object.keys(await readWritten(name, userId));
-  return within(carry(name, userId).then(() => entryNames(name, userId)), []);
+  return (await within(carry(name, userId).then(() => entryNames(name, userId)), null)) ?? [];
 }
 
-async function entryNames(name: WrittenName, userId: string): Promise<string[]> {
+/** What is read with no database open: none where this browser has no such thing, else unknown. */
+const unopened = () => (typeof indexedDB === "undefined" ? {} : undefined);
+
+async function entryNames(name: WrittenName, userId: string): Promise<string[] | null> {
   const db = await open();
-  if (!db) return [];
+  if (!db) return unopened() ? [] : null;
   const under = `${keyOf(name, userId)}:`;
   return new Promise((resolve) => {
     try {
@@ -240,17 +249,17 @@ async function entryNames(name: WrittenName, userId: string): Promise<string[]> 
         const own = keys.result.map((key) => String(key).slice(under.length));
         resolve([...new Set([...own, ...Object.keys(entriesOf(before.result))])]);
       };
-      reading.onabort = () => resolve(cutOff(reading) ? entryNames(name, userId) : []);
+      reading.onabort = () => resolve(cutOff(reading) ? entryNames(name, userId) : null);
     } catch {
-      resolve([]);
+      resolve(null);
     }
   });
 }
 
 /** Of writing kept an entry a key, those named (all of them for null), what an earlier version kept as one value beside them. */
-async function readEntries<T>(name: WrittenName, userId: string, entries: string[] | null): Promise<Written<T>> {
+async function readEntries<T>(name: WrittenName, userId: string, entries: string[] | null): Promise<Written<T> | undefined> {
   const db = await open();
-  if (!db) return {};
+  if (!db) return unopened();
   const under = `${keyOf(name, userId)}:`;
   return new Promise((resolve) => {
     try {
@@ -273,23 +282,23 @@ async function readEntries<T>(name: WrittenName, userId: string, entries: string
         }
         resolve(found);
       };
-      reading.onabort = () => resolve(cutOff(reading) ? readEntries(name, userId, entries) : {});
+      reading.onabort = () => resolve(cutOff(reading) ? readEntries(name, userId, entries) : undefined);
     } catch {
-      resolve({});
+      resolve(undefined);
     }
   });
 }
 
-async function read<T>(key: string): Promise<Written<T>> {
+async function read<T>(key: string): Promise<Written<T> | undefined> {
   const db = await open();
-  if (!db) return {};
+  if (!db) return unopened();
   return new Promise((resolve) => {
     try {
       const transaction = db.transaction(STORE, "readonly"), reading = transaction.objectStore(STORE).get(key);
       reading.onsuccess = () => resolve(entriesOf<T>(reading.result));
-      transaction.onabort = () => resolve(cutOff(transaction) ? read(key) : {});
+      transaction.onabort = () => resolve(cutOff(transaction) ? read(key) : undefined);
     } catch {
-      resolve({});
+      resolve(undefined);
     }
   });
 }
@@ -463,9 +472,9 @@ async function write(key: string, changes: Change[]): Promise<boolean> {
  * rejects where they couldn't be read within the wait: what waits is unknown then, never none.
  */
 export async function writtenWaiting(userId: string): Promise<{ name: WrittenName; waiting: number }[]> {
-  const names = (name: WrittenName) => carry(name, userId).then(() => (byEntry.has(name) ? entryNames(name, userId) : read(keyOf(name, userId)).then(Object.keys)));
-  const all = await Promise.all(writtenNames.map((name) => within<string[] | null>(names(name), null)));
-  if (all.includes(null)) throw new Error("What waits on this device to be sent couldn't be read in time.");
+  const names = (name: WrittenName) => carry(name, userId).then(() => (byEntry.has(name) ? entryNames(name, userId) : read(keyOf(name, userId)).then((all) => all && Object.keys(all))));
+  const all = await Promise.all(writtenNames.map((name) => within<string[] | null | undefined>(names(name), null)));
+  if (all.some((one) => !one)) throw new Error("What waits on this device to be sent couldn't be read in time.");
   return writtenNames.map((name, at) => ({ name, waiting: all[at]?.length ?? 0 }));
 }
 

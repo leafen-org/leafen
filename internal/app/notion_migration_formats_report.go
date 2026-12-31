@@ -17,14 +17,11 @@ import (
 // read it and couldn't save the view it is of — a line for each kind and
 // why with how many, the ones it is folded under it
 // (notion_migration_report_groups.go), and the agent's status says the same
-// lines (formats_left_groups). What it matched isn't listed. A simple table
-// block's colors and column widths, which no reading brings, stay a line of
-// their own.
+// lines (formats_left_groups). What it matched isn't listed.
 
 var notionMigrationFormatsReportText = map[string]map[string]string{
 	accountLanguageKo: {
 		"head":                           "Notion이 연결에 주지 않는 꾸밈 중 맞추지 못한 것 %d개:",
-		"tables":                         "간단한 표 블록의 색·열 너비: Notion이 연결에 주지 않아 기본값으로 두었습니다.",
 		"page":                           "페이지",
 		"database_page":                  "전체 페이지 데이터베이스",
 		"rows":                           "데이터베이스 행 %d개",
@@ -48,7 +45,6 @@ var notionMigrationFormatsReportText = map[string]map[string]string{
 	},
 	accountLanguageEn: {
 		"head":                           "%d things Notion doesn’t give a connection that the run couldn’t match:",
-		"tables":                         "A simple table block’s colors and column widths: Notion doesn’t give them to a connection, so they are at their defaults.",
 		"page":                           "Page",
 		"database_page":                  "Full-page database",
 		"rows":                           "%d database rows",
@@ -92,7 +88,7 @@ var notionMigrationFormatsLeftGroupText = map[string]map[string]string{
 		notionMigrationViewTemplateLeft: "그 보기에만 정한 기본 템플릿을 %s 보기 %d개",
 		"row_order":                     "손으로 정한 행 순서를 %s 보기 %d개",
 		// What a reading left that has no words of its own here, by its name.
-		"other":                          "%[3]s을(를) %[1]s 보기 %[2]d개",
+		"other":                          "%[3]s을 %[1]s 보기 %[2]d개",
 		"not_read":                       "Notion에서 읽지 못한",
 		"not_matched":                    "읽었지만 맞추지 못한",
 		notionMigrationViewUnsaved:       "읽었지만 그 보기를 저장하지 못한(그 사이 보기가 바뀌었거나 리펜이 받지 않음)",
@@ -162,6 +158,11 @@ func notionMigrationFormatsLeftGroupsWith(language string, left []leafenMCPNotio
 			named, weight = countwords.Sprintf(grouped["rowsItem"], title, item.Count), item.Count
 		}
 		key := item.Kind + "\x00" + item.Reason + "\x00" + words
+		if item.Closed {
+			title = grouping.addClosed(key, item.point, weight)
+			lines[key] = fmt.Sprintf("%s: %s (%s)", kind, title, cmpOr(text[item.Reason], text["not_matched"]))
+			continue
+		}
 		grouping.add(key, named, weight)
 		lines[key] = fmt.Sprintf("%s: %s (%s)", kind, title, cmpOr(text[item.Reason], text["not_matched"]))
 	}
@@ -204,7 +205,6 @@ func renderNotionMigrationFormatsLeft(line func(string, ...any), language string
 	if text == nil {
 		text = notionMigrationFormatsReportText[accountLanguageEn]
 	}
-	line("- %s", text["tables"])
 	if len(details.FormatsLeft) == 0 {
 		return 0
 	}

@@ -146,6 +146,12 @@
   min-height: 40px;
   padding-bottom: 8px;
 }
+/* Its icon stays by its first line as the name wraps to more. */
+.card[data-board-draft-card] [data-board-draft-title] > .cardTitleIcon {
+  align-self: flex-start;
+  align-items: center;
+  height: 1lh;
+}
 .boardDraftTitle {
   flex: 1;
   min-width: 0;
@@ -155,4 +161,7 @@
   background: transparent;
   color: var(--text-default);
   font: inherit;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
 }

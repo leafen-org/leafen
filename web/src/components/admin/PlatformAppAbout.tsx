@@ -8,7 +8,7 @@ import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
 import { openServicePlace } from "@/components/auth/commonSignIn";
 import { AppSampleMark } from "@/components/appMarket/AppSampleMark";
-import { appDeveloperName } from "./administratorAppsApi";
+import { appMaker, makerText } from "./administratorAppsApi";
 import { AppRowIcon } from "./AppRowIcon";
 import { AppRowMenu } from "./AppRowMenu";
 import { administratorUserStyles as rowStyles } from "./administratorUserManagementStyles";
@@ -18,17 +18,21 @@ import { PlatformAppRoomsDialog } from "./PlatformAppRoomsDialog";
 import { PlatformAppDoors } from "./PlatformAppDoors";
 import { PlatformAppGroupsDialog } from "./PlatformAppGroupsDialog";
 import { PlatformAppDoesDialog } from "./PlatformAppDoesDialog";
+import { PlatformAppEmbedDialog } from "./PlatformAppEmbedDialog";
 import { PlatformAppGuestActs } from "./PlatformAppGuestActs";
 import { PlatformAppNetworkDialog } from "./PlatformAppNetworkDialog";
 import { appEventLabel } from "./appPermissionWords";
+import { platformSourceText } from "./appInstallWords";
 import { runFailure } from "./appRunWords";
 import { PlatformAppLinks } from "./PlatformAppLinks";
 import { outsideHost } from "./outsideAddress";
 import { PlatformAppManagers } from "./PlatformAppManagers";
+import { TakeLinkPart } from "@/components/take/TakeLinkPart";
 import { platformUseText } from "./PlatformAppUses";
 import { chosenText, PlatformAppPeopleDialog } from "./PlatformAppWho";
 import { newerVersionOf, tooNewVersionOf } from "@/components/manageApps/managedAppsModel";
 import { platformRefusalText } from "./platformRefusals";
+import { asksAgainText } from "./platformAsksAgain";
 import { selfUpdateText, tooNewText } from "./selfUpdateWords";
 import { ReadFailed } from "@/components/ReadFailed";
 import { changePlatformApp, keepPlatformChange, reaches, readServerPlatformApps, SERVER_PLATFORM_APPS as LIST, setPlatformGuests, type PlatformApp, type PlatformGuestsSaid,
@@ -110,6 +114,7 @@ export function PlatformAppAbout({ session, slug, catalog, busy, onUpdate, onChe
   const [roomsOf, setRoomsOf] = useState<PlatformApp | null>(null);
   const [networkOf, setNetworkOf] = useState<PlatformApp | null>(null);
   const [doesOf, setDoesOf] = useState<PlatformApp | null>(null);
+  const [embedding, setEmbedding] = useState(false);
   const [turn, setTurn] = useState(0);
   const adopt = useAppsListReading<PlatformOverview | null>(session, LIST, readServerPlatformApps, (read) => { setOverview(read); setUnread(""); },
     (failure) => setUnread(settingsErrorMessage(failure, t("apps.platform.readFailed"))), turn);
@@ -146,7 +151,7 @@ export function PlatformAppAbout({ session, slug, catalog, busy, onUpdate, onChe
     setChanging(app.id);
     try {
       const { address } = await setPlatformGuests(session, app.id, said);
-      took(app, { guestsOn: said !== "off", addressOn: address });
+      took(app, { guestsOn: said !== "off", addressOn: address, addressShut: false });
       announceAppsChanged();
     } catch (failure) {
       onFailed(platformRefusalText(failure, t, t("apps.changeFailed")));
@@ -171,10 +176,9 @@ export function PlatformAppAbout({ session, slug, catalog, busy, onUpdate, onChe
   const tooNew = tooNewVersionOf(app, catalog);
   const held = busy || changing === app.id;
   const facts = [t("apps.kind.service-app"), t("apps.version", { version: app.version }),
-    ...(app.developer ? [t("apps.by", { developer: appDeveloperName(app.developer, i18n.language) })] : []),
+    ...(app.developer ? [makerText(appMaker(app.developer, { claimed: app.developerClaimed }, i18n.language), t)] : []),
     t(app.signedBy ? "apps.platform.signed" : "apps.platform.unsigned"),
-    ...(app.source?.kind === "github" ? [t("apps.platform.fromGitHub", { repo: app.source.repo ?? "" })]
-      : app.source?.kind === "file" ? [t("apps.platform.fromFile")] : []),
+    ...[platformSourceText(app.source, t)].filter(Boolean),
     ...(app.source?.reviewed ? [] : [t("apps.market.detail.notReviewed")])];
   const { who } = app;
   const chosenGroups = ((who ? who.groups : app.audience) ?? []).map((id) => groups.find((group) => group.ID === id)?.Name ?? "").filter(Boolean);
@@ -202,11 +206,12 @@ export function PlatformAppAbout({ session, slug, catalog, busy, onUpdate, onChe
             </span>
           ) : null}
           {tooNew ? <span className={styles.trashNote} data-platform-app-needs-leafen={tooNew.minLeafen}>{tooNewText(tooNew, t)}</span> : null}
-          {app.problem ? <span className={styles.trashNote}>{t("apps.platform.unavailable")}</span> : null}
+          {app.problem ? <span className={styles.trashNote}>{t(app.dataAhead ? "apps.platform.dataAhead" : "apps.platform.unavailable")}</span> : null}
           {app.failed ? <span className={styles.runError}>{t("apps.platform.failedRun", { name: app.failed.name, date: displayDate(app.failed.at) })}</span> : null}
           {(app.trouble ?? []).map((each) => (
             <span key={each.name} className={styles.trashNote}>{t("apps.platform.trouble", { name: each.name, skipped: each.skipped, failed: each.failed })}</span>
           ))}
+          {app.longRunWaits ? <span className={styles.trashNote} data-platform-app-long-run-waits={app.longRunWaits}>{t("apps.platform.longRunWaits", { count: app.longRunWaits })}</span> : null}
         </span>
         <span className={styles.appControls}>
           {newer ? (
@@ -291,7 +296,18 @@ export function PlatformAppAbout({ session, slug, catalog, busy, onUpdate, onChe
                 : app.addressOn ? <span className={own.pages} data-platform-app-address="open">{t("apps.platform.inviteLinksAddressOpen")}</span>
                   // Given to some alone since, its address is shut till they say it is open all the same.
                   : app.byAddress && app.guestsOn && audienceOf(app) === "groups"
-                    ? <span className={own.pages} data-platform-app-address="shut">{t("apps.platform.inviteLinksAddressGroups")}</span> : null}
+                    ? <span className={own.pages} data-platform-app-address="shut">{t(app.addressShut ? "apps.platform.inviteLinksAddressShut" : "apps.platform.inviteLinksAddressGroups")}</span>
+                    : !app.guestsOn && app.guestsAskAgain ? <span className={own.pages} data-platform-asks-again={app.guestsAskAgain}>{asksAgainText("let", app.guestsAskAgain, t)}</span> : null}
+              {app.embed ? (
+                <>
+                  <span className={own.title}>{t("apps.platform.embed.title")}</span>
+                  <span data-platform-app-embeds>
+                    <button type="button" className={`${styles.inlineLink} ${own.value}`} disabled={held} onClick={() => setEmbedding(true)}>
+                      {app.embed.sites.length ? app.embed.sites.map((site) => site.slice("https://".length)).join(" · ") : t("apps.platform.embed.none")}
+                    </button>
+                  </span>
+                </>
+              ) : null}
               <PlatformAppGuestActs app={app} contact={overview.mail?.contact || overview.mail?.contactName || ""} />
             </>
           ) : null}
@@ -313,6 +329,12 @@ export function PlatformAppAbout({ session, slug, catalog, busy, onUpdate, onChe
               </span>
             </>
           ) : null}
+          {app.workHeld && app.schedules?.length ? (
+            <>
+              <span className={own.title}>{t("apps.platform.workTitle")}</span>
+              <span data-platform-app-work-held>{t("apps.platform.workHeld")}</span>
+            </>
+          ) : null}
           {app.later?.length ? (
             <>
               <span className={own.title}>{t("apps.platform.laterTitle")}</span>
@@ -330,6 +352,7 @@ export function PlatformAppAbout({ session, slug, catalog, busy, onUpdate, onChe
             </>
           ) : null}
           {app.inPages ? <span className={own.pages} data-platform-app-in-pages>{t("apps.platform.offInPages")}</span> : null}
+          <div className={own.take}><TakeLinkPart place="settings" things={[{ kind: "apps.app", id: app.slug }]} /></div>
         </div>
       </div>
       {choosing?.who ? (
@@ -350,10 +373,14 @@ export function PlatformAppAbout({ session, slug, catalog, busy, onUpdate, onChe
       ) : null}
       {callsOf ? <PlatformAppCallsDialog session={session} app={callsOf} onClose={() => setCallsOf(null)} /> : null}
       {exportOf ? <PlatformAppExportDialog session={session} app={exportOf} onClose={() => setExportOf(null)} /> : null}
+      {embedding && app.embed ? (
+        <PlatformAppEmbedDialog session={session} app={app} embed={app.embed} onClose={() => setEmbedding(false)}
+          onChanged={(embed) => { took(app, { embed }); announceAppsChanged(); }} />
+      ) : null}
       {doesOf ? <PlatformAppDoesDialog session={session} app={doesOf} onClose={() => setDoesOf(null)} /> : null}
       {roomsOf ? <PlatformAppRoomsDialog session={session} app={roomsOf} onClose={() => setRoomsOf(null)} /> : null}
       {networkOf ? (
-        <PlatformAppNetworkDialog session={session} app={networkOf} onClose={() => setNetworkOf(null)} onChanged={(changed) => took(networkOf, changed)} />
+        <PlatformAppNetworkDialog session={session} app={networkOf} now={app} onClose={() => setNetworkOf(null)} onChanged={(changed) => took(networkOf, changed)} />
       ) : null}
     </>
   );

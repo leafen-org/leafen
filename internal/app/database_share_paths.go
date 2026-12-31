@@ -254,7 +254,21 @@ func databaseSharedWithPrincipals(app core.App, principals pageSharePrincipals, 
 func authorizeImportedDatabaseAlone(
 	app core.App, principalID, pageID, sourceID string, authorization pageAuthorization, err error,
 ) (pageAuthorization, error) {
-	if sourceID == "" || !isPermissionDenied(err) || pageAccessHeld(err) != "" {
+	shared, sharedErr := authorizeSourceEditedAlone(app, principalID, pageID, sourceID, authorization, err)
+	if sharedErr == nil && shared.ContentOnly {
+		return pageAuthorization{}, err
+	}
+	return shared, sharedErr
+}
+
+// authorizeSourceEditedAlone admits someone a page refused who edits a data
+// source's own database alone, by its own shares or its page's content edit,
+// ContentOnly saying which of it. Any other refusal, or a source that isn't
+// one of a database's own on the page, stays as it was.
+func authorizeSourceEditedAlone(
+	app core.App, principalID, pageID, sourceID string, authorization pageAuthorization, err error,
+) (pageAuthorization, error) {
+	if sourceID == "" || !isPermissionDenied(err) || pageAccessHeld(err) != "" || isGuestMFARequired(err) {
 		return authorization, err
 	}
 	database, lookupErr := dataSourceOwnDatabase(app, sourceID)
@@ -262,11 +276,8 @@ func authorizeImportedDatabaseAlone(
 		return pageAuthorization{}, cmp.Or(lookupErr, err)
 	}
 	shared, sharedErr := authorizeInlineDatabase(app, principalID, pageID, database.ContainerID, pageAccessRoleEdit)
-	if sharedErr != nil && !isPermissionDenied(sharedErr) {
-		return pageAuthorization{}, sharedErr
-	}
-	if sharedErr != nil || shared.ContentOnly {
+	if isPermissionDenied(sharedErr) && pageAccessHeld(sharedErr) == "" {
 		return pageAuthorization{}, err
 	}
-	return shared, nil
+	return shared, sharedErr
 }

@@ -2,7 +2,9 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useWorkspaceAIConnections } from "@/components/settings/useWorkspaceAIConnections";
+import { AgentReachChoice } from "@/components/settings/AgentReachChoice";
 import { KeyLifetimeRow } from "@/components/settings/KeyLifetimeRow";
+import { type AgentReach, REACHES_ALL, reachPageIds, reachUndecided } from "@/lib/agentReach";
 import { type AgentKeyLifetime, keyLifetimeOffered, useHeldKeyDays } from "@/lib/heldKeyDays";
 import { connectionKey } from "@/lib/agentConnection";
 import { changeMcpToken, rememberMcpTokenKey } from "@/lib/mcpTokens";
@@ -15,7 +17,8 @@ import own from "./DeveloperConnectionDialog.module.css";
 /**
  * "+ 새 MCP 토큰" on its tab (a token an MCP client sends as a bearer, with
  * no sign-in): its name and
- * how long it lives, a year unless chosen, or with no expiry, as an agent's key may — then straight to the token's
+ * how long it lives, a year unless chosen, or with no expiry, as an agent's key may, and whether it
+ * reaches every page or only ones chosen here, held to them from its first moment — then straight to the token's
  * page, which shows the key until it is
  * left and chooses its tools. It acts as the person who makes it, with every
  * tool on, as the settings' manual tokens do. It is laid out as the new
@@ -33,6 +36,8 @@ export function DeveloperMcpTokenDialog({ session, workspace, onClose, onMade }:
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [lifetime, setLifetime] = useState<AgentKeyLifetime>("1y");
+  const [reach, setReach] = useState<AgentReach>(REACHES_ALL);
+  const [picking, setPicking] = useState(false);
   // Within the days the workspace's organization holds keys to, the longest unless chosen.
   const heldDays = useHeldKeyDays(session, workspace.id);
   // The token it sends as its bearer, held for its page to show.
@@ -77,11 +82,16 @@ export function DeveloperMcpTokenDialog({ session, workspace, onClose, onMade }:
               className={own.input} data-developer-mcp-token-description onChange={(event) => setDescription(event.target.value)} />
             <span className={`${dialogStyles.fieldNote} ${own.note}`}>{t("developerTools.mcpTokenDescriptionHint")}</span>
           </label>
+          <AgentReachChoice forKey session={session} workspaceId={workspace.id} reach={reach} onChange={setReach}
+            picking={picking} onPicking={setPicking} />
           <div className={own.lifetime}><KeyLifetimeRow value={lifetime} onChange={setLifetime} heldDays={heldDays} endless /></div>
           {connections.error ? <div className={dialogStyles.error} role="alert">{connections.error}</div> : null}
           <div className={dialogStyles.dialogActions}>
             <button type="button" className={`${dialogStyles.primary} ${own.create}`} disabled={busy || !name.trim()} data-developer-mcp-token-create
-              onClick={() => void connections.createManualConnection({ clientName: name.trim(), expiresIn: keyLifetimeOffered(lifetime, heldDays, true) })}>{t("developerTools.mcpTokenCreate")}</button>
+              onClick={() => {
+                if (reachUndecided(reach)) return setPicking(true);
+                void connections.createManualConnection({ clientName: name.trim(), expiresIn: keyLifetimeOffered(lifetime, heldDays, true), pageIds: reachPageIds(reach) });
+              }}>{t("developerTools.mcpTokenCreate")}</button>
           </div>
         </div>
       </section>

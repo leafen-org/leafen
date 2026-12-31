@@ -181,6 +181,7 @@ func saveOrganizationUserKeyPolicy(event *core.RequestEvent) error {
 	}); err != nil {
 		event.App.Logger().Warn("leafen key policy audit failed", "error", err)
 	}
+	tellOrganizationKeysChanged(event.App, authorization.OrganizationID)
 	return event.JSON(http.StatusOK, input)
 }
 
@@ -199,13 +200,20 @@ var userKeyConfirmations = struct {
 	entries map[string]userKeyConfirmation
 }{entries: map[string]userKeyConfirmation{}}
 
+// userKeyRequestHash is one for a call and the same call sent again: its
+// method, address and body as its caller sent it (nativeBodyAsSent).
+func userKeyRequestHash(event *core.RequestEvent, asSent []byte) string {
+	digest := sha256.Sum256(append([]byte(event.Request.Method+" "+event.Request.URL.RequestURI()+"\x00"), asSent...))
+	return hex.EncodeToString(digest[:])
+}
+
 func requireUserKeyConfirmation(event *core.RequestEvent, key userKeyAuthority, rule userKeyRule, body []byte) (bool, error) {
-	digest := sha256.Sum256(append([]byte(event.Request.Method+" "+event.Request.URL.RequestURI()+"\x00"), body...))
-	request := hex.EncodeToString(digest[:])
+	body = nativeBodyAsSent(event, body)
+	request := userKeyRequestHash(event, body)
 	if key.personApp() {
 		return requireMCPActionApproval(event, key, rule, request, body)
 	}
-	if asks, err := mcpTokenAsksAction(event.App, key.ConnectionID); err != nil {
+	if asks, _, err := mcpConnectionAsks(event.App, key.ConnectionID, mcpAskedKind(event.Request.Method+" "+rule.path)); err != nil {
 		return true, apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn't check the key.", err)
 	} else if asks || rule.everyTime {
 		return requireMCPActionApproval(event, key, rule, request, body)

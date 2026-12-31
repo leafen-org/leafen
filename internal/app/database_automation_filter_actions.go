@@ -14,6 +14,28 @@ type databaseAutomationFilterProgress struct {
 	DocumentHash string                        `json:"documentHash"`
 	Progress     interactiveAutomationProgress `json:"progress"`
 	ChangedRows  int                           `json:"changedRows"`
+	// At and ActorID are the time the run has, and who set it off, in all its turns.
+	At      int64  `json:"at,omitzero"`
+	ActorID string `json:"actorId,omitempty"`
+	// SetOffBy are the agents behind the run, in all its turns too.
+	SetOffBy []automationSetOffBy `json:"setOffBy,omitempty"`
+}
+
+// databaseAutomationTurnsOf are the runs of a job that began and have turns to
+// come, by the ID of the outcome each ends in.
+func databaseAutomationTurnsOf(app core.App, jobID string) (map[string]databaseAutomationFilterProgress, error) {
+	stored, payload, turns := "", map[string]json.RawMessage{}, map[string]databaseAutomationFilterProgress{}
+	if err := app.DB().NewQuery(`SELECT [[payload_json]] FROM {{leafen_jobs}} WHERE [[id]] = {:id}`).
+		Bind(dbx.Params{"id": jobID}).Row(&stored); err != nil {
+		return nil, err
+	}
+	if json.Unmarshal([]byte(stored), &payload) != nil {
+		return nil, errDatabaseAutomationUnavailable
+	}
+	if raw := payload["filterActionProgress"]; len(raw) > 0 && json.Unmarshal(raw, &turns) != nil {
+		return nil, errDatabaseAutomationUnavailable
+	}
+	return turns, nil
 }
 
 type databaseAutomationFilterMutationError struct{ cause error }
@@ -69,7 +91,7 @@ func advanceDatabaseAutomationFilteredActions(app core.App, doc *crdt.Doc, state
 	if found && held.DocumentHash != normalized.DocumentHash {
 		return false, false, "", automationRunRefused("the automation's steps were changed while its run waited between turns")
 	}
-	held.DocumentHash = normalized.DocumentHash
+	held.DocumentHash, held.At, held.ActorID, held.SetOffBy = normalized.DocumentHash, candidate.EventCreated, candidate.ActorID, candidate.SetOffBy
 	if held.Progress.NextAction < len(normalized.Document.Actions) {
 		action := normalized.Document.Actions[held.Progress.NextAction]
 		if action.SourceBlockID != "" || action.Type == interactiveAutomationActionShowConfirmation {
@@ -83,6 +105,11 @@ func advanceDatabaseAutomationFilteredActions(app core.App, doc *crdt.Doc, state
 	plan, actions, err := planInteractiveAutomationActionTurn(app, auth, source, normalized.Document, outcomeID, reference, held.Progress, false)
 	if err != nil {
 		return false, false, "", err
+	}
+	if unasked, err := candidate.opensUnasked(app, plan); err != nil {
+		return false, false, "", err
+	} else if unasked {
+		return false, false, "", errDatabaseAutomationUnasked
 	}
 	scanner, err := state.dlpScanner(app, auth)
 	if err != nil {
@@ -102,7 +129,7 @@ func advanceDatabaseAutomationFilteredActions(app core.App, doc *crdt.Doc, state
 	if err != nil {
 		return false, false, "", &databaseAutomationFilterMutationError{err}
 	}
-	deliveries, err := admitDatabaseAutomationDeliveries(app, candidate, actions, outcomeID, reference)
+	deliveries, err := admitDatabaseAutomationDeliveries(app, candidate, actions, outcomeID, reference, nil)
 	if err != nil {
 		return false, false, "", &databaseAutomationFilterMutationError{err}
 	}

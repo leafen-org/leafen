@@ -66,7 +66,6 @@
   },
   "noRecentViewers": "Keine identifizierten Betrachter/-innen in diesem Zeitraum.",
   "viewersHidden": "Deine Organisation zeigt nicht an, wer die Seite aufgerufen hat; es werden nur Aufrufe gezählt.",
-  "memberFallback": "Workspace-Mitglied",
   "anonymousSummary_one": "{{count}} anonymer eindeutiger Besuch ist ohne Betrachteridentität enthalten.",
   "anonymousSummary_other": "{{count}} anonyme eindeutige Besuche sind ohne Betrachteridentitäten enthalten.",
   "pageIdentifiedHistory": "Deinen Aufrufverlauf anzeigen",

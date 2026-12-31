@@ -40,7 +40,7 @@ func (service *Service) readForHere(data []byte) (Package, error) {
 // minLeafenOf is the oldest Leafen a package's manifest names, read apart
 // from the rest of it, "" for none.
 func minLeafenOf(data []byte) string {
-	if len(data) > maxPackageBytes {
+	if len(data) > MaxPackageBytes {
 		return ""
 	}
 	archive, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))

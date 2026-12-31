@@ -34,7 +34,7 @@ var errOrganizationAdminGroup = organizationSettingsRefused(
 // "" for one it has no more.
 func organizationAdminGroupName(app core.App, organizationID, groupID string) (string, error) {
 	name := ""
-	err := app.DB().NewQuery(`SELECT [[company]].[[display_name]] FROM {{leafen_company_groups}} [[company]]
+	err := app.DB().NewQuery(`SELECT ` + companyGroupCalledInOrganizationSQL("[[company]]", "{:organizationId}") + ` FROM {{leafen_company_groups}} [[company]]
 		WHERE [[company]].[[id]] = {:id} AND [[company]].[[deleted_at]] = 0
 			AND (` + organizationCompanyGroupSQL("[[company]].[[id]]", "{:organizationId}") + `
 				OR EXISTS (SELECT 1 FROM {{` + organizationAdminGroupsTable + `}} [[named]]

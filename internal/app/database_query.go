@@ -89,7 +89,11 @@ func prepareDatabaseQueryRequest(
 type databaseQueryScope struct {
 	authorization pageAuthorization
 	hiddenRows    []string
-	queryHash     string
+	// onlyRows are all the principal reads of a source closed to them, by
+	// the items they open alone (database_rows_alone_access.go); nil for one
+	// that is open to them.
+	onlyRows  []string
+	queryHash string
 	// mentions is whose reading its cells' mentions are read by, which
 	// names the query apart too (database_query_reader_mentions.go).
 	mentions databaseQueryMentions
@@ -103,6 +107,11 @@ func loadDatabaseQueryScope(
 	mentions databaseQueryMentions,
 ) (databaseQueryScope, error) {
 	authorization, err := authorizeSourceReader(app, principalID, pageID, canonical.DataSourceID) // or its database shared alone
+	var onlyRows []string
+	if isPermissionDenied(err) && pageAccessHeld(err) == "" && !isGuestMFARequired(err) && mentions.screen {
+		// Closed to them, by the items they open alone, as a view linked to it shows it.
+		authorization, onlyRows, err = loadDatabaseRowsAlone(app, principalID, pageID, canonical.DataSourceID)
+	}
 	if isPermissionDenied(err) {
 		return databaseQueryScope{}, graphNotFoundError()
 	}
@@ -111,13 +120,15 @@ func loadDatabaseQueryScope(
 	}
 	// An unlinked item the principal has no role in stays out of the query,
 	// and a change in which those are starts it anew.
-	hiddenRows, err := databaseQueryHiddenRows(app, principalID, canonical.DataSourceID)
-	if err != nil {
+	var hiddenRows []string
+	if onlyRows != nil {
+		queryHash = databaseQueryHashWithHiddenRows(queryHash, append([]string{"only"}, onlyRows...))
+	} else if hiddenRows, err = databaseQueryHiddenRows(app, principalID, canonical.DataSourceID); err != nil {
 		return databaseQueryScope{}, err
 	}
 	queryHash = databaseQueryHashWithHiddenRows(queryHash, hiddenRows)
 	return databaseQueryScope{
-		authorization: authorization, hiddenRows: hiddenRows,
+		authorization: authorization, hiddenRows: hiddenRows, onlyRows: onlyRows,
 		queryHash: mentions.withMentionsHash(queryHash), mentions: mentions,
 	}, nil
 }
@@ -138,7 +149,6 @@ func advanceDatabaseQueryJobTurn(
 		return databaseQueryTurn{}, err
 	}
 	authorization, queryHash := scope.authorization, scope.queryHash
-	hiddenRows := scope.hiddenRows
 	job := storedDatabaseQueryJob{}
 	var err error
 	if rawCursor == "" || cursor.JobID == "" {
@@ -146,7 +156,7 @@ func advanceDatabaseQueryJobTurn(
 		if err != nil {
 			return databaseQueryTurn{}, err
 		}
-		job.hiddenRows, job.mentions = hiddenRows, scope.mentions
+		job.readAs(scope)
 		if cursor, err = databaseQueryJobCursor(app, job, cursor, canonical, contexts); err != nil {
 			return databaseQueryTurn{}, err
 		}
@@ -156,7 +166,7 @@ func advanceDatabaseQueryJobTurn(
 			return databaseQueryTurn{}, err
 		}
 	}
-	job.hiddenRows, job.mentions = hiddenRows, scope.mentions
+	job.readAs(scope)
 	if job.State == databaseQueryStatePending {
 		sourceRevision, err := contexts.jobRevision(app, job)
 		if err != nil {
@@ -286,38 +296,16 @@ func advanceDatabaseQuery(
 		); err != nil {
 			return databaseQueryResponse{}, 0, err
 		}
-		boundedRows, dependencyIDs, err := boundedDatabaseQueryWindowRows(sourceRows, context)
+		walked, evaluated, err := workOutDatabaseQueryWindow(app, job, sourceRows, context, plan)
 		if err != nil {
 			return databaseQueryResponse{}, 0, err
 		}
-		dependencyIDs = context.visibleRowIDs(dependencyIDs)
-		dependencyValues, err := loadDatabaseQueryValues(
-			app, job.ContentOwnerID, context.readablePages(job.PageID), dependencyIDs,
-		)
-		if err != nil {
-			return databaseQueryResponse{}, 0, err
-		}
-		dependencyRows, err := databaseQueryDependencyRows(
-			app, job.ContentOwnerID, context.readablePages(job.PageID), dependencyIDs, dependencyValues,
-		)
-		if err != nil {
-			return databaseQueryResponse{}, 0, err
-		}
-		context.warmMentions(databaseQueryWindowCells(boundedRows, dependencyValues))
-		evaluated, evaluatedRows, err := evaluateDatabaseQueryRows(
-			boundedRows, dependencyRows,
-			context, plan, job.PrincipalID, job.PageID,
-		)
-		if err != nil {
-			return databaseQueryResponse{}, 0, err
-		}
-		boundedRows = boundedRows[:evaluatedRows]
-		finished := !sourceWindowTruncated && len(boundedRows) == len(sourceRows)
+		finished := !sourceWindowTruncated && walked == len(sourceRows)
 		if !finished {
 			walk = databaseQueryWalk{}
 		}
 		complete := finished && walk.end
-		job, err = storeDatabaseQueryTurn(app, job, boundedRows, evaluated, complete, walk)
+		job, err = storeDatabaseQueryTurn(app, job, sourceRows[:walked], evaluated, complete, walk)
 		if err != nil {
 			return databaseQueryResponse{}, 0, err
 		}
@@ -498,7 +486,7 @@ func databaseQueryHiddenRows(app core.App, principalID, dataSourceID string) ([]
 			UNION
 			SELECT [[child]].[[id]] FROM [[under]] CROSS JOIN {{leafen_database_rows}} AS [[child]]
 				INDEXED BY [[idx_leafen_database_rows_subitem_order]] ON [[child]].[[subitem_parent_id]] = [[under]].[[id]]
-			WHERE ` + databaseSourceRowsSQL("[[child]]", "{:dataSourceId}") + `
+			WHERE ` + databaseSourceRowsReadSQL("[[child]]", "{:dataSourceId}") + `
 		)
 		SELECT [[id]] FROM [[under]] ORDER BY [[id]]
 	`).Bind(dbx.Params{"unlinked": string(encoded), "dataSourceId": dataSourceID}).Column(&hidden)

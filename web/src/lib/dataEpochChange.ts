@@ -19,3 +19,13 @@ export type DataEpochChange = {
 export function readDataEpochChange(session: Session, signal?: AbortSignal) {
   return request<DataEpochChange>("/data-epoch", { signal }, session);
 }
+
+/**
+ * What a page is to the person on the server as its data is now
+ * (data_epoch_page.go): one they read, one taken away from them since the
+ * change, or one they don't read for any other reason, which the server may
+ * not even have; undefined from a server before 1.0.2, which doesn't say.
+ */
+export function readPageSinceEpochChange(session: Session, pageId: string, signal?: AbortSignal) {
+  return request<DataEpochChange & { page?: "open" | "taken" | "closed" }>(`/data-epoch?page=${encodeURIComponent(pageId)}`, { signal }, session);
+}

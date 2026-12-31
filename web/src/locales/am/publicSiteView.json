@@ -23,6 +23,8 @@
   "duplicating": "በማባዛት ላይ…",
   "duplicateFailed": "ገጹን ማባዛት አልተቻለም",
   "duplicateBusy": "ሌላ ሰው ይህን ገጽ በማባዛት ላይ ነው። ከጥቂት ጊዜ በኋላ እንደገና ይሞክሩ።",
+  "take": "ቅጂ ውሰድ",
+  "takeElsewhere": "ወደ ሌላ የLeafen አገልጋይ",
   "sharePanelTitle": "ጣቢያ ማጋራት",
   "copyUrl": "URL ቅዳ",
   "siteAddress": "የጣቢያ አድራሻ",

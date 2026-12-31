@@ -21,10 +21,11 @@ import (
 // either closed — there, not the reader's to open — or missing: nothing
 // answers to its ID (a page deleted for good, an ID an import or an API
 // wrote). How an unnamed mention reads is decided here (unnamedMentionWords):
-//   - on a person's screen, in marks the app draws for such a mention: a
+//   - on a person's screen, in one mark the app draws for such a mention: a
 //     closed one an eye crossed out and
 //     "사용 권한 없음", a missing one a page and "찾을 수 없음", each in its
-//     own formatting (collaboration_reader_mentions.go);
+//     own formatting — in the page's document alone in as many as its name
+//     has characters (unnamedMentionPlace);
 //   - through the Public API or MCP, "Untitled", as Notion's API gives an
 //     integration a mention of a page it can't reach and of one that isn't
 //     there alike (seen 2026-11-09) — an agent's Markdown, comment or cell, a
@@ -35,30 +36,64 @@ import (
 //     its own rule (notion_page_markdown_mentions.go).
 
 // mentionReach is how what a page or database mention names stands to its
-// reader.
-type mentionReach uint8
+// reader. One that isn't mentionOpens doesn't read by the words it keeps.
+type mentionReach struct {
+	standing mentionStanding
+	// name is, for one that opens, its name as the reader reads it, a mention
+	// in it closed to them in marks; "" where it holds none
+	// (mention_names_inside.go).
+	name string
+}
+
+type mentionStanding uint8
 
 const (
+	mentionStandsOpen mentionStanding = iota
+	mentionStandsClosed
+	mentionStandsMissing
+)
+
+var (
 	// mentionOpens: the reader may open it.
-	mentionOpens mentionReach = iota
+	mentionOpens = mentionReach{}
 	// mentionClosed: it is there, not the reader's to open.
-	mentionClosed
+	mentionClosed = mentionReach{standing: mentionStandsClosed}
 	// mentionMissing: nothing answers to its ID.
-	mentionMissing
+	mentionMissing = mentionReach{standing: mentionStandsMissing}
 )
 
 // unnamedMentionWords is the words of a mention its reader can't open, for
-// their screen (marks one for each UTF-16 unit of its words, so the text
-// keeps its length) or for an API or MCP ("Untitled").
-func unnamedMentionWords(reach mentionReach, written string, screen bool) string {
-	switch {
-	case !screen:
-		return notionUnresolvedMentionTitle
-	case reach == mentionMissing:
-		return mentionMarks(missingMentionMark, written)
-	default:
-		return mentionMarks(closedMentionMark, written)
+// their screen (one mark, whatever the name) or for an API or MCP
+// ("Untitled"); of one that opens, its name as they read it, what in it they
+// can't open so. It is given no name of one closed, so no answer tells how
+// long one is: two pages closed to a reader read the same, to the byte.
+func unnamedMentionWords(reach mentionReach, screen bool) string {
+	if reach.name != "" {
+		return reach.said("", screen)
 	}
+	if !screen {
+		return notionUnresolvedMentionTitle
+	}
+	return string(unnamedMentionMark(reach))
+}
+
+// unnamedMentionMark is the mark such a mention stands in on a screen.
+func unnamedMentionMark(reach mentionReach) rune {
+	if reach == mentionMissing {
+		return missingMentionMark
+	}
+	return closedMentionMark
+}
+
+// unnamedMentionPlace is the marks of such a mention in a page's document
+// alone (collaboration_reader_mentions.go): one for each UTF-16 unit of its
+// words as written, as the document counts its places by them. One that opens
+// is by its name as they read it, as long (fittedMentionWords).
+func unnamedMentionPlace(reach mentionReach, written string) string {
+	if reach.name != "" {
+		return fittedMentionWords(reach.name, written)
+	}
+	return mentionMarks(unnamedMentionMark(reach), written)
 }
 
 // wordsReader is who reads: a person, or an agent through its token.
@@ -178,10 +213,15 @@ func mcpReaderCloser(app core.App, authority mcpAuthority) func() searchMentionC
 // database with no page holding it — is missing to every reader.
 func memoMentionCloser(pageClosed func(pageID string) bool, app core.App) searchMentionCloser {
 	known := map[string]mentionReach{}
-	return func(mention, targetID string) mentionReach {
+	var closes searchMentionCloser
+	closes = func(mention, targetID string) mentionReach {
 		key := mention + ":" + targetID
 		if reach, seen := known[key]; seen {
 			return reach
+		}
+		if mention == nameNowMention {
+			known[key] = openMentionNamed(app, closes, targetID)
+			return known[key]
 		}
 		pageID := mentionHolderPageID(app, mention, targetID)
 		reach := mentionOpens
@@ -193,10 +233,15 @@ func memoMentionCloser(pageClosed func(pageID string) bool, app core.App) search
 			if !pageRecordExists(app, pageID) {
 				reach = mentionMissing
 			}
+		default:
+			// Named so while its name is read, which may name it in turn.
+			known[key] = mentionOpens
+			reach = openMentionReach(closes, mentionedNameSpans(app, mention, targetID, pageID))
 		}
 		known[key] = reach
 		return reach
 	}
+	return closes
 }
 
 // pageRecordExists reports a page, a database page among them, by its ID;
@@ -269,6 +314,15 @@ func mcpCellAsRead(closed searchMentionCloser, property storedNotionDatabaseRowP
 	return property
 }
 
+// mcpBlockWords is a block's words as an agent reads them, in plain text: a
+// mention closed to it reads as in a title (mcpRowTitleAsRead), where the
+// page's Markdown leaves it unnamed.
+func mcpBlockWords(closed searchMentionCloser, document *crdt.Doc, blockID string) string {
+	spans, _ := rowPageBlockTextAsItStands(document, blockID, false)
+	words, _ := spansAsRead(closed, spans)
+	return words
+}
+
 // mcpRowsAsRead puts queried rows' cells as an agent reads them, before any
 // answer is made of them: a mention closed to it reads "Untitled", in a
 // title or text cell's words and spans alike, and a relation names only the
@@ -303,7 +357,7 @@ func mcpRowsAsRead(app core.App, authority mcpAuthority, workspaceID string, row
 			if encoded, err := json.Marshal(words); err == nil {
 				spans := slices.Clone(value.Spans)
 				for index := range spans {
-					spans[index].Text = searchMentionWords(closed, spans[index].Mention, spans[index].PageID, spans[index].DatabaseID, spans[index].Text)
+					spans[index].Text = searchMentionWords(closed, spans[index])
 				}
 				value.Value, value.Spans = encoded, spans
 				row.Values[propertyID] = value
@@ -401,10 +455,7 @@ func mcpTextHoldsClosed(deltas []crdt.Delta, content string, closed searchMentio
 		return false
 	}
 	for _, delta := range deltas {
-		mention, _ := delta.Attributes["mention"].(string)
-		pageID, _ := delta.Attributes["pageId"].(string)
-		databaseID, _ := delta.Attributes["databaseId"].(string)
-		if searchMentionReach(closed, mention, pageID, databaseID) == mentionClosed {
+		if attributesMentionReach(closed, delta.Attributes).holdsClosed() {
 			return true
 		}
 	}
@@ -416,7 +467,7 @@ func mcpTextHoldsClosed(deltas []crdt.Delta, content string, closed searchMentio
 	}{}
 	_ = json.Unmarshal([]byte(content), &stored)
 	for _, span := range stored.Rich {
-		if searchMentionReach(closed, span.Mention, span.PageID, span.DatabaseID) == mentionClosed {
+		if spanMentionReach(closed, span).holdsClosed() {
 			return true
 		}
 	}

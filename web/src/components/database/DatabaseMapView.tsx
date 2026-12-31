@@ -36,6 +36,7 @@ import { useRowDisplayTitle } from "./untitledRowName";
 import { useDatabaseOwnPage } from "./databaseFullPageLink";
 import { mapHeightOf } from "./MapHeightChoice";
 import { placePropertySummary } from "./structuredPropertyValues";
+import { RowOpener } from "./RowOpener";
 
 function isPlaceValue(value: unknown): value is PlacePropertyValue {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
@@ -236,9 +237,9 @@ export function MapView({
             const color = pinColor(row)?.color;
             const tinted = color && color !== "default" ? color : undefined;
             return (
-              <button
+              <RowOpener
                 key={row.id}
-                type="button"
+                mark
                 className={styles.pin}
                 style={{ left: `${left}px`, top: `${top}px`, ...(tinted ? { "--pin-color": `var(--c-accent-${tinted})` } : {}) }}
                 aria-label={labels.openMapRow(title, place)}
@@ -247,7 +248,7 @@ export function MapView({
                 onClick={(event) => { const mode = rowOpenModeOfClick(event); onOpenRow(row.id, mode === "default" ? undefined : mode); }}
               >
                 <MapPinMark />
-              </button>
+              </RowOpener>
             );
           })}
           {allPoints.length === 0 ? <p className={styles.quietStatus} role="status">{labels.mapEmpty}</p> : null}

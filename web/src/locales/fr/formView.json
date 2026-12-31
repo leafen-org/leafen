@@ -195,6 +195,10 @@
   "heldFormTitle": "Ce formulaire ne peut pas recevoir de réponses pour le moment.",
   "heldFormBody": "Il s’ouvrira automatiquement une fois terminée une modification en cours dans sa base de données.",
   "heldNotSent": "Impossible d’envoyer votre réponse pour le moment. Tout ce que vous avez écrit est encore là : soumettez-la de nouveau dans un instant.",
+  "movedFormTitle": "Ce formulaire a été déplacé vers un autre serveur.",
+  "movedFormBody": "Il accepte désormais les réponses sur {{host}}.",
+  "movedFormAsk": "Demandez la nouvelle adresse du formulaire à la personne qui l’a créé.",
+  "movedFormOpen": "Ouvrir sur le nouveau serveur",
   "closedFormTitle": "Ce formulaire n’est plus ouvert ou a été supprimé.",
   "closedFormBody": "Si cela vous semble anormal, contactez le propriétaire du formulaire.",
   "invalidAnswer": {

@@ -191,7 +191,7 @@ func (tiers workspaceSearchTiers) tellClosed(placeIDs []string, hidden map[strin
 		UNION ALL
 		SELECT [[row_page]].[[row_id]], [[holder]].[[id]], [[holder]].[[teamspace_id]], [[holder]].[[private_owner_id]] FROM json_each({:ids}) [[place]]
 		CROSS JOIN {{leafen_database_row_pages}} [[row_page]] ON [[row_page]].[[row_id]] = [[place]].[[value]]
-		CROSS JOIN {{leafen_pages}} [[holder]] ON [[holder]].[[id]] = [[row_page]].[[container_page_id]]
+		CROSS JOIN {{leafen_pages}} [[holder]] ON [[holder]].[[id]] = ` + databaseReadPageSQL("[[row_page]].[[data_source_id]]", "[[row_page]].[[container_page_id]]") + `
 		UNION ALL
 		SELECT [[container]].[[id]], [[holder]].[[id]], [[holder]].[[teamspace_id]], [[holder]].[[private_owner_id]] FROM json_each({:ids}) [[place]]
 		CROSS JOIN {{leafen_database_containers}} [[container]] ON [[container]].[[id]] = [[place]].[[value]] AND [[container]].[[kind]] = 'source'

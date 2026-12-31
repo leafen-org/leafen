@@ -4,13 +4,15 @@
 // picture with all of it shrunk into the shape, the parts cut off showing. So before either reads the file, each use
 // that crops a PNG, JPEG or GIF is given a picture of the part it shows, and no crop. What else a use crops — a fill of
 // tiles, a picture drawn in its SVG form, another kind of picture, room added beside it — is drawn as it was. An older
-// Word picture (VML) is given one the same way.
+// Word picture (VML) is given one the same way. And a photo behind a slide is given without its camera's mark: a browser
+// turns a picture behind a page by it whatever its style says, where one in it is drawn as its pixels are (light.css).
 
 const BLIP_FILL = /<(\w+):blipFill\b[^>]*>[\s\S]*?<\/\1:blipFill>/gu;
 // An older Word picture (VML) says its crop on the picture itself, each side a fraction, in 65536ths where it ends in f.
 const VML_PICTURE = /<v:imagedata\b[^>]*?\/?>/gu;
 const VML_CROPS = /\s(?:cropleft|croptop|cropright|cropbottom)="[^"]*"/gu;
 const VML_ID = /\br:id="([^"]+)"/u;
+const BEHIND = /<p:bg\b[\s\S]*?<\/p:bg>/u;
 const CROP = /<a:srcRect\b([^>]*?)\/>/u;
 const EMBED = /\br:embed="([^"]+)"/u;
 const RELATIONSHIP = /<Relationship\b([^>]*?)\/?>/gu;
@@ -54,9 +56,23 @@ function resolved(folder, target) {
   return out.join("/");
 }
 
+/**
+ * A photo's bytes without its camera's mark of which way up it was held (a JPEG's Exif part), which the browser would turn
+ * it by: a file's picture is drawn as its pixels are and turned as the file says (light.css).
+ */
+function asItsPixels(bytes) {
+  for (let at = 2; bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[at] === 0xff && bytes[at + 1] !== 0xda; at += 2 + bytes[at + 2] * 256 + bytes[at + 3]) {
+    if (bytes[at + 1] !== 0xe1 || String.fromCharCode(...bytes.subarray(at + 4, at + 8)) !== "Exif") continue;
+    const plain = bytes.slice();
+    plain[at + 4] = 0;
+    return plain;
+  }
+  return bytes;
+}
+
 /** The picture of what a crop leaves of one: its bytes and their kind, or null where it can't be read. */
 async function shownPart(bytes, type, [left, top, right, bottom]) {
-  const picture = await createImageBitmap(new Blob([bytes], { type })).catch(() => null);
+  const picture = await createImageBitmap(new Blob([asItsPixels(bytes)], { type })).catch(() => null);
   if (!picture) return null;
   const { width, height } = picture;
   const x = Math.round((width * left) / 100000);
@@ -74,8 +90,8 @@ async function shownPart(bytes, type, [left, top, right, bottom]) {
 }
 
 /**
- * The file's bytes with each cropped picture given as what it shows (kind "docx" or "pptx"); the bytes given where
- * nothing in it is cropped. JSZip is to be loaded (light-ready.js).
+ * The file's bytes with each cropped picture given as what it shows (kind "docx" or "pptx"), and a photo behind a slide as
+ * its pixels are; the bytes given where it has neither. JSZip is to be loaded (light-ready.js).
  */
 export async function picturesAsShown(data, kind) {
   const zip = await globalThis.JSZip.loadAsync(data);
@@ -104,7 +120,8 @@ export async function picturesAsShown(data, kind) {
   let pngMade = false;
   for (const name of [...names].filter((each) => PARTS[kind].test(each))) {
     const xml = await zip.file(name).async("string");
-    if (!xml.includes("srcRect")) continue;
+    const behind = EMBED.exec(BEHIND.exec(xml)?.[0] ?? "")?.[1];
+    if (!behind && !xml.includes("srcRect")) continue;
     const folder = name.slice(0, name.lastIndexOf("/") + 1);
     const relsName = `${folder}_rels/${name.slice(folder.length)}.rels`;
     let rels = await zip.file(relsName)?.async("string");
@@ -114,6 +131,14 @@ export async function picturesAsShown(data, kind) {
       const id = attribute(attributes, "Id");
       const target = attribute(attributes, "Target");
       if (id && target && attribute(attributes, "TargetMode") !== "External") targets.set(id, target);
+    }
+    const ground = targets.has(behind) && zip.file(resolved(folder, targets.get(behind)));
+    if (ground) {
+      const bytes = await ground.async("uint8array"), plain = asItsPixels(bytes);
+      if (plain !== bytes) {
+        zip.file(ground.name, plain);
+        changed = true;
+      }
     }
     // What each use that crops is drawn from instead, by the use as written; made first, as making a picture waits.
     const instead = new Map();

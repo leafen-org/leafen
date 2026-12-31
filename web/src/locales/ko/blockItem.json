@@ -28,6 +28,10 @@
   "uploadingFile": "{{fileName}} 업로드 중",
   "uploadPreparing": "준비 중",
   "uploadUploading": "업로드 중",
+  "uploadWhenConnected": "연결되면 업로드합니다",
+  "uploadLostIfClosed": "연결되면 업로드합니다. 그 전에 닫으면 사라집니다.",
+  "showsWhenConnected": "연결되면 보입니다",
+  "opensWhenConnected": "연결되면 열 수 있습니다",
   "viewDataSource": "데이터 소스 보기",
   "block": {
     "aria": "{{type}} 블록",
@@ -378,13 +382,46 @@
     "createdPages_other": "{{count}}개의 페이지가 생성되었습니다.",
     "editedPages_other": "{{count}}개의 페이지가 편집되었습니다.",
     "ran": "버튼 자동화를 실행했습니다.",
+    "leftReadOnly_other": "편집할 수 없는 페이지 {{count}}개는 그대로 두었습니다.",
+    "leftGuest_other": "게스트는 페이지를 보관할 수 없어 {{count}}개를 그대로 두었습니다.",
     "open": "열기",
     "failed": "버튼을 실행하지 못했습니다.",
     "refused": "버튼에 실행할 수 없는 동작이 있습니다. 버튼 설정을 확인하세요.",
+    "rulesAgain": "이 버튼의 필터가 쓰는 속성의 유형이 바뀌어 실행하지 않았습니다. 버튼 편집에서 필터를 다시 선택하세요.",
     "targetMissing": "버튼의 동작이 가리키는 데이터베이스나 페이지가 여기 없습니다. 버튼 편집에서 다시 선택하세요.",
+    "notAllowedPage": "이 버튼을 실행할 권한이 없습니다. 공유한 사람에게 이 페이지의 편집 권한을 요청하세요.",
+    "notAllowedDatabase": "이 버튼을 실행할 권한이 없습니다. 공유한 사람에게 “{{name}}”의 편집 권한을 요청하세요.",
+    "notAllowedUntitled": "이 버튼을 실행할 권한이 없습니다. 공유한 사람에게 버튼이 쓰는 데이터베이스의 편집 권한을 요청하세요.",
+    "notAllowedMissing": "버튼이 쓰는 데이터베이스나 페이지가 없거나 열 수 없어 실행할 수 없습니다. 이 페이지를 편집하는 사람에게 알리세요.",
+    "notAllowedTrash": "휴지통에 있는 페이지의 버튼은 실행할 수 없습니다. 페이지를 복원한 뒤 실행하세요.",
+    "notAllowedApp": "이 버튼이 실행하는 플러그인을 사용할 수 있는 사람에 들어 있지 않습니다. 관리자에게 물어보세요.",
+    "notAllowedAction": "이 버튼이 실행하는 플러그인 동작을 지금은 버튼에서 실행할 수 없습니다. 이 페이지를 편집하는 사람에게 알리세요.",
+    "notAllowedPages": "버튼이 편집할 페이지가 모두 편집할 수 없는 페이지라 아무것도 바꾸지 않았습니다. 공유한 사람에게 편집 권한을 요청하세요.",
     "propertyClosed": "볼 수 없거나 바꿀 수 없는 속성을 사용하는 버튼이라 실행하지 않았습니다. 데이터베이스에 전체 허용 권한이 있는 사람에게 그 속성을 사용할 수 있게 해 달라고 하세요.",
     "icon": "버튼 아이콘",
-    "undoFailed": "삽입한 블록이 바뀌어서 실행 취소할 수 없습니다."
+    "undoRefused": "버튼이 한 일을 되돌릴 수 없습니다. 그 뒤에 바뀐 블록이나 지금은 고칠 수 없는 페이지가 있습니다.",
+    "undoUnreached": "버튼이 한 일을 되돌리지 못했습니다. 잠시 뒤 다시 시도하세요.",
+    "redoRefused": "버튼이 한 일을 다시 할 수 없습니다. 지금은 고칠 수 없는 페이지가 있습니다.",
+    "redoUnreached": "버튼이 한 일을 다시 하지 못했습니다. 잠시 뒤 다시 시도하세요.",
+    "unsent": {
+      "atStep": "{{steps}}번째 동작: {{why}}",
+      "mailOff": "이 서버는 아직 메일을 보내지 않아 메일이 가지 않았습니다. 관리자가 서버 관리 → 이메일 전송에서 메일을 설정해야 합니다.",
+      "mailSettings": "메일 설정 열기",
+      "mailFailed": "메일 서버가 답하지 않거나 받지 않아 메일을 보내지 못했습니다.",
+      "mailOften": "게스트가 누른 버튼은 메일을 1분에 10통까지만 보내서 이번 메일은 보내지 않았습니다. 1분 뒤에 다시 누르세요.",
+      "mailUncertain": "메일을 넘기는 중에 연결이 끊겨, 메일이 갔는지 알 수 없습니다. 다시 보내지는 않습니다.",
+      "webhookOff": "워크스페이스 설정에서 자동화의 웹훅 동작을 허용하지 않아 웹훅을 보내지 않았습니다.",
+      "webhookAddress": "웹훅 주소를 찾을 수 없어 보내지 못했습니다.",
+      "webhookUnreachable": "웹훅 주소에 연결하지 못했습니다.",
+      "webhookTimeout": "웹훅 주소가 제때 답하지 않았습니다.",
+      "webhookRefused": "웹훅 주소가 받지 않았습니다(응답 {{status}}).",
+      "webhookFailed": "웹훅을 보내지 못했습니다.",
+      "slackOff": "이 동작이 쓰는 Slack 연결이 서버에 없어 메시지를 보내지 못했습니다.",
+      "slackFailed": "Slack이 메시지를 받지 않았습니다.",
+      "outsideOff": "이 서버의 외부 연결이 꺼져 있어 보내지 못했습니다. 관리자가 서버 관리 → 외부에서 접속에서 켤 수 있습니다.",
+      "failed": "보내지 못했습니다.",
+      "retrying": "리펜이 한동안 스스로 다시 보냅니다."
+    }
   },
   "database": {
     "fullPagePlacement": "전체 페이지",
@@ -397,6 +434,7 @@
     "duplicating": "복제 중…",
     "duplicateFailed": "블록을 복제하지 못했습니다",
     "cutPutBack": "붙여넣지 못한 항목을 잘라낸 곳에 되돌려 놓았습니다",
+    "pagesLeftLinks": "복사하지 못한 페이지는 원래 페이지로 가는 링크로 남겨 놓았습니다",
     "cutInTrash": "붙여넣지 못한 항목이 휴지통에 있습니다. 휴지통에서 복원할 수 있습니다",
     "turnFailed": "데이터베이스를 전환하지 못했습니다",
     "copying": "불러오는 중…"
@@ -522,6 +560,7 @@
     "namedEmbed": "{{name}} 임베드",
     "options": "붙여넣은 링크 옵션",
     "pasteAs": "붙여넣기 형식",
+    "preview": "미리 보기",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -619,6 +658,8 @@
     "loading": "HTML을 불러오는 중…",
     "off": "이 조직은 사용자 HTML을 꺼 두었습니다.",
     "failed": "HTML을 불러오지 못했습니다.",
+    "stopped": "이 파일의 스크립트가 오류로 멈췄습니다.",
+    "stoppedSaying": "이 파일의 스크립트가 오류로 멈췄습니다: {{error}}",
     "more": "더 보기",
     "phoneTitle": "HTML",
     "phoneChoose": "파일 선택"
@@ -637,6 +678,7 @@
   },
   "blockEmpty": {
     "missing": "가져오기에서 빠진 “{{name}}” — 여기에 넣으세요",
+    "coming": "“{{name}}” 업로드 중",
     "upload": "업로드",
     "link": "링크",
     "chooseFile": "파일 선택",
@@ -696,5 +738,11 @@
       "codepen": "공개된 CodePen 링크를 넣으세요",
       "replit": "Replit 프로젝트 링크를 넣으세요"
     }
+  },
+  "innerBlocks": {
+    "openInside_one": "안쪽 블록 {{count}}개 열기",
+    "openInside_other": "안쪽 블록 {{count}}개 열기",
+    "inside": "안쪽 블록",
+    "openCopy": "동기화 블록 내용 열기"
   }
 }

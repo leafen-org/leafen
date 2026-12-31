@@ -131,6 +131,12 @@ func deletePageDuplicationTarget(app core.App, job storedPageDuplicationJob, pag
 	); err != nil {
 		return err
 	}
+	if err := removeCopiedPropertyAccess(app, job.ID, target.Id); err != nil {
+		return err
+	}
+	if err := markCopiedRowsGone(app, job.ID, job.WorkspaceID, target.Id); err != nil {
+		return err
+	}
 	return app.Delete(target)
 }
 

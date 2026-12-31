@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type Pointer
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { AspectRatioIcon, CheckIcon, ChevronDown } from "@/icons/leafen";
+import { followPress } from "../../../../shared-web/src/followPress";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { ownPresses } from "@/lib/ownPresses";
 import { CornerMark } from "./BlockCornerHandles";
@@ -63,8 +64,8 @@ export function ImageCropDialog({ src, initial, onClose, onSave, busy = false, e
     const rect = stage.current?.getBoundingClientRect(); if (!rect?.width || !rect.height) return;
     const x = event.clientX, y = event.clientY, before = crop;
     const move = (next: globalThis.PointerEvent) => setCrop(changed(before, handle, (next.clientX - x) / rect.width, (next.clientY - y) / rect.height));
-    const end = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", end); gesture.current = null; };
-    gesture.current = end; window.addEventListener("pointermove", move); window.addEventListener("pointerup", end);
+    const end = () => { gesture.current = null; };
+    gesture.current = followPress({ moved: move, released: end, givenUp: () => { end(); setCrop(before); } });
   }
   function keys(handle: Handle, event: KeyboardEvent<HTMLElement>) {
     if (busy) return;

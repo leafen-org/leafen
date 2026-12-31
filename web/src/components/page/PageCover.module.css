@@ -14,6 +14,10 @@
      height place moves (PageCover's backgroundPositionY). */
   background-position-x: center;
 }
+/* Its picture waits for the server, which it says over the ground a picture on its way has (ShowsWhenConnected). */
+.cover[data-away] {
+  background-color: var(--bg-secondary);
+}
 /* In a peek 20vh up to 280px, side or center. */
 .cover[data-compact="true"] {
   height: calc(var(--page-window-height, 100vh) * 0.2);

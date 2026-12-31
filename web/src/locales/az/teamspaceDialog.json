@@ -234,9 +234,32 @@
     "inviteLinkLoadFailed": "Dəvət linki yüklənə bilmədi.",
     "inviteLinkChangeFailed": "Dəvət linki dəyişdirilə bilmədi. Yenidən cəhd edin."
   },
+  "archivedAsk": {
+    "card_one": "{{count}} arxivlənmiş komanda sahəsi yenidən açılsın?",
+    "card_other": "{{count}} arxivlənmiş komanda sahəsi yenidən açılsın?",
+    "cardBody": "Hazırda iş sahəsi üçün qapalıdır. Açılmasını və ya qapalı qalmasını seçin.",
+    "title": "Arxivlənmiş komanda sahələri iş sahəsi üçün yenidən açılsın?",
+    "body": "İndən sonra arxivləşdirdiyiniz komanda sahəsinin səhifələri iş sahəsi üçün açıq qalır. Bu komanda sahələri isə əvvəl arxivlənib və səhifələrini yalnız həmin sahələrdəki insanlar aça bilər. Siz açmağı seçməsəniz, onlar qapalı qalır.",
+    "gives": {
+      "view": "Açılsa, iş sahəsinin hər bir üzvü baxa bilər",
+      "comment": "Açılsa, iş sahəsinin hər bir üzvü baxa və şərh yaza bilər",
+      "edit": "Açılsa, iş sahəsinin hər bir üzvü redaktə edə bilər",
+      "full_access": "Açılsa, iş sahəsinin hər bir üzvünün tam girişi olur"
+    },
+    "open": "Yenidən aç",
+    "openNamed": "{{name}} komanda sahəsini yenidən aç",
+    "keepShut": "Qapalı saxla",
+    "keepShutNamed": "{{name}} komanda sahəsini qapalı saxla",
+    "keepAllShut": "Hamısını qapalı saxla",
+    "later": "Sonra",
+    "opened": "{{name}} komanda sahəsindəki səhifələr yenidən iş sahəsi üçün açıqdır.",
+    "keptShut": "{{name}} komanda sahəsi iş sahəsi üçün qapalı qalır.",
+    "keptAllShut_one": "{{count}} komanda sahəsi iş sahəsi üçün qapalı qalır.",
+    "keptAllShut_other": "{{count}} komanda sahəsi iş sahəsi üçün qapalı qalır."
+  },
   "archiveConfirm": {
     "title": "Bu komanda sahəsi arxivləşdirilsin?",
-    "body": "Bütün üzvlər giriş imkanını itirir və komanda sahəsi onların yan panelindən yox olur. Davam etmək üçün adını yazın.",
+    "body": "Komanda sahəsi bütün üzvlərin yan panelindən yox olur. Onun səhifələrini hazırda aça bilən hər kəs onları yenə də linklə və ya axtarışda aça bilər. Davam etmək üçün komanda sahəsinin adını yazın.",
     "nameLabel": "Komanda sahəsinin adı",
     "mismatch": "Davam etmək üçün “{{name}}” yazın",
     "confirm": "Komanda sahəsini arxivləşdir"

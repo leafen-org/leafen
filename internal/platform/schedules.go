@@ -1,6 +1,7 @@
 package platform
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -14,6 +15,8 @@ import (
 
 	"leafen.org/leafen/internal/appkv"
 	"leafen.org/leafen/internal/appturns"
+	"leafen.org/leafen/internal/clockback"
+	"leafen.org/leafen/internal/keptroom"
 )
 
 // What an app does at set times (its manifest's schedules), with no one at
@@ -23,7 +26,8 @@ import (
 // let it all it asks to, and haven't turned the schedule off on the app's
 // page; what needs their yes each time isn't asked then. Runs wait in
 // platform.db, so one the server was down for goes once it is back, an hour
-// late at most, and never twice.
+// late at most, and never twice but where the server's clock is put back
+// (clock_back.go), or the app says that twice is the same (Repeatable).
 
 // schedule is a time an app does something at.
 type schedule struct {
@@ -36,6 +40,9 @@ type schedule struct {
 	PerPerson bool `json:"perPerson,omitempty"`
 	// TimeZone is the zone an app's own schedule runs in, the server's without.
 	TimeZone string `json:"timeZone,omitempty"`
+	// Repeatable says that a run done twice is the same as done once, so that one
+	// the server stopped in the middle of is done once more (endCutOff).
+	Repeatable bool `json:"repeatable,omitempty"`
 }
 
 const (
@@ -94,13 +101,17 @@ func (service *Service) startSchedules() {
 				panicLog.Error("leafen apps: what trying apps left here couldn't be let go of, and is at the next start", "service", Name, "error", err)
 			}
 		})
-		guarded("the apps' data that came back", func() { service.settleRestores(ctx) })
+		// A version whose steps a stop cut off stands or doesn't, so each app has its data.
+		guarded("the versions a stop cut off", func() { service.finishUpdates(ctx) })
+		guarded("the apps' data that came back", func() { service.startsOwnWork(ctx) })
 		service.startLater(ctx)
 		service.startTakeouts(ctx)
+		for _, app := range service.installedApps() {
+			service.readySoon(app)
+		}
 		ctx.Go("the schedules", func() {
 			guarded("the schedules' start", func() {
-				// One the server stopped in the middle of may have done something: it isn't run again.
-				_, _ = service.records().ExecContext(ctx, `UPDATE schedule_runs SET state = 'failed', error = 'the server stopped', ended_at = ? WHERE state = 'running'`, stamp(appNow()))
+				service.endCutOff(ctx)
 				// One that came due more than lateRuns before the server was on again isn't run: its moment passed while it was off.
 				// One that waits its turn while the server runs goes however late it gets (runOne).
 				_, _ = service.records().ExecContext(ctx, `UPDATE schedule_runs SET state = 'skipped', error = 'the server was off when it came due', ended_at = ?
@@ -118,7 +129,7 @@ func (service *Service) startSchedules() {
 					defer ticks.Stop()
 					for ticked := true; !ctx.Over(); {
 						if service.Answers(ctx) {
-							if !service.held() {
+							if service.goesOn(ctx) {
 								service.runHooks(ctx, lines)
 							}
 							// What is cleared and kept is looked at on the tick alone: a call that came wakes the runner for itself.
@@ -130,6 +141,7 @@ func (service *Service) startSchedules() {
 								service.ServerSet(ctx, "")
 								service.endNobody(ctx)
 								// The actions apps keep running, and their stores' keys that ran out (live.go).
+								service.tellLongRuns(ctx)
 								service.keepLongRuns(ctx)
 								appkv.Default.Sweep(appNow())
 							}
@@ -156,7 +168,7 @@ func (service *Service) startSchedules() {
 							lookedRevoked = time.Now()
 						}
 						// What comes due is queued each minute, a batch of runs under way or not.
-						if !service.held() {
+						if service.goesOn(ctx) {
 							service.queueDue(ctx, appNow())
 						}
 						// The guests' sessions and links that ended go (guests.go).
@@ -167,7 +179,7 @@ func (service *Service) startSchedules() {
 						// Someone who left the group an app is given to, or whose account was turned off, leaves its rooms (audience.go).
 						service.endTakenBack(ctx, service.installedApps()...)
 						service.endLeft(ctx)
-						if !service.held() {
+						if service.goesOn(ctx) {
 							service.runWaiting(ctx)
 						}
 					}
@@ -197,6 +209,14 @@ func (service *Service) queueDue(ctx context.Context, now time.Time) {
 		}
 		written = true
 	}
+	if clockback.Ahead(looked, minute) {
+		goesOn := false
+		if looked, goesOn = service.goesOnBack(ctx, looked, now); !goesOn {
+			return
+		}
+	} else {
+		service.looked.back.Over()
+	}
 	if looked.IsZero() {
 		looked = minute.Add(-time.Minute)
 	}
@@ -209,16 +229,29 @@ func (service *Service) queueDue(ctx context.Context, now time.Time) {
 	if !looked.Before(minute) {
 		return
 	}
-	scheduled := false
+	scheduled, unkept := false, error(nil)
 	for _, app := range service.installedApps() {
-		if !app.runs() {
+		if !app.runs() || service.leaves(app) {
 			continue
 		}
 		for _, each := range app.manifest.Schedules {
 			scheduled = true
-			service.queueSchedule(ctx, app, each, looked, minute)
+			unkept = cmp.Or(service.queueSchedule(ctx, app, each, looked, minute), unkept)
 		}
 	}
+	if unkept != nil {
+		// What came due couldn't be put down, for want of disk space most of
+		// all: it is looked for again at the next look, as what came due while
+		// the server was off is — gone past, it never ran, and no one was told.
+		service.looked.at = looked
+		if keptroom.Full(unkept) {
+			service.holdTimes(ctx, &service.looked.held, minute)
+		} else if ctx.Err() == nil {
+			unsettled("what came due at "+stamp(minute), "every app", unkept)
+		}
+		return
+	}
+	service.letTimesGo(ctx, &service.looked.held)
 	service.looked.at = minute
 	if scheduled {
 		_, _ = db.ExecContext(ctx, `INSERT INTO schedule_clock (id, at) VALUES (1, ?) ON CONFLICT (id) DO UPDATE SET at = excluded.at`, stamp(minute))
@@ -235,6 +268,10 @@ func (service *Service) queueDue(ctx context.Context, now time.Time) {
 type scheduleLook struct {
 	mu sync.Mutex
 	at time.Time
+	// back is the clock found put back, and waited for (clock_back.go).
+	back clockback.Back
+	// held is what came due and waits for disk space to be put down (disk_room.go).
+	held timesHeld
 }
 
 // dueIn is the latest minute after looked, up to minute, a schedule comes due at on a clock.
@@ -247,10 +284,13 @@ func dueIn(parsed *cron.Schedule, clock *time.Location, looked, minute time.Time
 	return time.Time{}, false
 }
 
-func (service *Service) queueSchedule(ctx context.Context, app *installed, each schedule, looked, minute time.Time) {
+// queueSchedule puts down the runs of a schedule that came due after looked, up
+// to minute; asked again, it is the same runs. Its error is what kept them
+// from being put down.
+func (service *Service) queueSchedule(ctx context.Context, app *installed, each schedule, looked, minute time.Time) error {
 	parsed, err := cron.NewSchedule(each.Cron)
 	if err != nil {
-		return
+		return nil
 	}
 	// Whose run came due, and when, is found out before the write below begins:
 	// it reads everyone's clock, and most minutes nothing is due.
@@ -265,7 +305,7 @@ func (service *Service) queueSchedule(ctx context.Context, app *installed, each 
 		clock := time.Local
 		if each.TimeZone != "" {
 			if clock, err = time.LoadLocation(each.TimeZone); err != nil {
-				return
+				return nil
 			}
 		}
 		if due, comes := dueIn(parsed, clock, looked, minute); comes {
@@ -273,19 +313,24 @@ func (service *Service) queueSchedule(ctx context.Context, app *installed, each 
 		}
 	}
 	if len(whose) == 0 {
-		return
+		return nil
 	}
 	// The people whose run came due go in at once, in one write.
-	tx, err := service.records().BeginTx(ctx, nil)
-	if err != nil {
-		return
-	}
-	defer func() { _ = tx.Commit() }()
-	for index, userID := range whose {
-		due := stamp(came[index])
-		_, _ = tx.ExecContext(ctx, `INSERT INTO schedule_runs (app_id, schedule, user_id, due_at, state, turn) VALUES (?, ?, ?, ?, 'waiting', ?)
-			ON CONFLICT DO NOTHING`, actorID(app.manifest.ID), each.Key, userID, due, turnOf(due, userID))
-	}
+	return service.keepNote(ctx, func() error {
+		tx, err := service.records().BeginTx(ctx, nil)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = tx.Rollback() }()
+		for index, userID := range whose {
+			due := stamp(came[index])
+			if _, err := tx.ExecContext(ctx, `INSERT INTO schedule_runs (app_id, schedule, user_id, due_at, state, turn) VALUES (?, ?, ?, ?, 'waiting', ?)
+				ON CONFLICT DO NOTHING`, actorID(app.manifest.ID), each.Key, userID, due, turnOf(due, userID)); err != nil {
+				return err
+			}
+		}
+		return tx.Commit()
+	})
 }
 
 // clock is a person's clock, the server's when theirs isn't known. It is kept

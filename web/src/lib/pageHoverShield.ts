@@ -114,6 +114,9 @@ function backdropElement(): HTMLElement {
   Object.assign(backdrop.style, { display: "none", position: "fixed", inset: "0", background: "transparent",
     cursor: "default", userSelect: "none" });
   backdrop.style.setProperty("-webkit-user-select", "none");
+  // With parts cut out of it (clip), Chrome turned the page under it with a wheel that was the backdrop's: under a new
+  // comment's card the page rolled away. The wheel ends here; a pinch (ctrlKey) is the browser's.
+  backdrop.addEventListener("wheel", (event) => { if (!event.ctrlKey) event.preventDefault(); }, { passive: false });
   overlayRoot().appendChild(backdrop);
   return backdrop;
 }

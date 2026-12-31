@@ -9,6 +9,7 @@ import (
 
 	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/appframe"
+	"leafen.org/leafen/internal/nothingdone"
 	"leafen.org/leafen/internal/outbound"
 	"leafen.org/leafen/internal/signinreturn"
 	"leafen.org/leafen/internal/webscreens"
@@ -46,10 +47,12 @@ func (service *Service) Routes(checks account.Checks) http.Handler {
 	mux.HandleFunc("POST "+fromCatalogRoute, service.installFromCatalog)
 	mux.HandleFunc("POST "+fromCatalogRoute+"/check", onlyLooks(service.checkFromCatalog))
 	mux.HandleFunc("POST "+fromGitHubRoute, service.fromGitHub)
+	mux.HandleFunc("POST "+broughtRoute, service.installBrought)
+	mux.HandleFunc("POST "+broughtRoute+"/check", onlyLooks(service.checkBrought))
 	mux.HandleFunc("GET "+mailStopPath+"{link}", service.mailStopPage)
 	mux.HandleFunc("POST "+mailStopPath+"{link}", service.stopMails)
 	mux.HandleFunc("GET "+ownPrefix+"keeps/worker.js", keepsWorkerFile)
-	mux.HandleFunc("GET "+ownPrefix+"keeps/stands/{slug}/{key}/", service.sayKeeps)
+	mux.HandleFunc("GET "+keepsStands+"{slug}/{key}/", service.sayKeeps)
 	mux.HandleFunc("GET "+ownPrefix+"guide", guide)
 	mux.HandleFunc("GET "+ownPrefix+"sdk/{file...}", sdkFile)
 	mux.HandleFunc("POST "+ownPrefix+"api/apps/check", onlyLooks(service.checkApp))
@@ -63,7 +66,9 @@ func (service *Service) Routes(checks account.Checks) http.Handler {
 	})
 	mux.HandleFunc("GET "+Prefix+"{slug}/"+manifestFile, service.homeScreenManifest)
 	mux.HandleFunc("GET "+Prefix+"{slug}/_/info", service.info)
+	mux.HandleFunc("GET "+Prefix+"{slug}/"+cardPicture, service.linkCardPicture)
 	mux.HandleFunc(screenFilesRoute, service.uiFile)
+	mux.HandleFunc(waysRoute, service.followWays)
 	mux.HandleFunc("POST "+Prefix+"{slug}/_/actions/{action}", service.action)
 	mux.HandleFunc("GET "+Prefix+"{slug}/_/files/{id}", service.personFile)
 	mux.HandleFunc(passedFilesRoute, service.servePassed)
@@ -131,9 +136,11 @@ func (service *Service) Routes(checks account.Checks) http.Handler {
 	mux.HandleFunc("GET "+Prefix+"{slug}", func(response http.ResponseWriter, request *http.Request) {
 		http.Redirect(response, request, Prefix+request.PathValue("slug")+"/", http.StatusPermanentRedirect)
 	})
+	mux.HandleFunc("GET "+Prefix+"{slug}/_/embed", service.embeddedPage(screens))
 	// Every other address of an app is its page: the platform's frame, which
 	// draws the app's screen inside it, or says that no app is here or that
-	// it isn't given to the person.
+	// it isn't given to the person. It comes to everyone alike, but of an app
+	// open to anyone with its address, whose page says what it is (link_card.go).
 	mux.HandleFunc("GET "+Prefix+"{slug}/{rest...}", func(response http.ResponseWriter, request *http.Request) {
 		if !slugPattern.MatchString(request.PathValue("slug")) {
 			http.NotFound(response, request)
@@ -147,9 +154,17 @@ func (service *Service) Routes(checks account.Checks) http.Handler {
 			places.ServeHTTP(response, page)
 			return
 		}
-		screens.ServeHTTP(response, page)
+		card, says := service.linkCard(request)
+		if !says {
+			screens.ServeHTTP(response, page)
+			return
+		}
+		if card.unlisted {
+			response.Header().Set("X-Robots-Tag", "noindex")
+		}
+		screens.ServePage(response, page, card.head)
 	})
-	return service.countedWhileServed(service.audited(mux))
+	return service.countedWhileServed(nothingdone.Answers(service.audited(mux)))
 }
 
 // refuse answers an error in the platform's shape.
@@ -158,6 +173,15 @@ func refuse(response http.ResponseWriter, status int, code, message string) {
 	response.Header().Set("Cache-Control", "no-store")
 	response.WriteHeader(status)
 	_ = json.NewEncoder(response).Encode(refusalBody(code, message))
+}
+
+// refuseNo answers a host function's no at a screen, with its cause where it has one.
+func refuseNo(response http.ResponseWriter, status int, no *hostNo) {
+	body := refusalBody(no.Reason, no.Message)
+	if no.Cause != "" {
+		body["cause"] = no.Cause
+	}
+	refuseAs(response, &account.AppRefusal{Status: status, Body: body})
 }
 
 // refuseAs answers a refusal made elsewhere.
@@ -332,9 +356,11 @@ func (service *Service) info(response http.ResponseWriter, request *http.Request
 		refuse(response, http.StatusInternalServerError, "app_unread", "The app's files couldn't be read.")
 		return
 	}
-	answer(response, map[string]any{"slug": slug, "name": app.manifest.NameIn(service.language(request.Context(), identity.UserID)),
-		"version": app.manifest.Version, "digest": app.digest, "screen": service.screenAddress(slug, identity.UserID, screen), "device": app.manifest.frameDevice(),
-		"files":    map[string]any{"folder": service.screenAddress(slug, identity.UserID, ""), "sizes": sizes},
+	answer(response, map[string]any{"slug": slug, "id": app.manifest.ID, "name": app.manifest.NameIn(service.language(request.Context(), identity.UserID)),
+		"version": app.manifest.Version, "digest": app.digest, "readying": service.isReadied(slug), "screen": service.screenAddress(slug, identity.UserID, screen), "device": app.manifest.frameDevice(),
+		"files": map[string]any{"folder": service.screenAddress(slug, identity.UserID, ""), "sizes": sizes},
+		// What its screen reaches outside by itself as it opens, null for one that asks for none of it; the page follows it there (screen_ways.go).
+		"ways":     service.waysAtFirst(request, app, identity.UserID),
 		"icon":     service.screenAddress(slug, identity.UserID, app.manifest.Icon),
 		"manifest": service.manifestAddress(slug, identity.UserID),
 		// Whether it sends to webhooks its people give it: the window of what it does shows them (hook_give.go).
@@ -343,8 +369,10 @@ func (service *Service) info(response http.ResponseWriter, request *http.Request
 		"can":     guestCan{Rooms: app.manifest.Realtime != nil, Invite: app.manifest.Guests != nil}.with(service.canFor(request.Context(), app, identity.UserID)),
 		"actions": app.manifest.Actions, "uses": uses, "allowed": allowed, "held": held, "asGuest": asGuest, "guestPlaces": partOf(app.manifest.Guests).Places,
 		// Where what it sees could go, and whether that is further than they were told as they let it, which asks them again (out_consent.go).
-		"out": service.outTo(request.Context(), app).line(told), "outgrown": outgrown && len(asking(uses)) > 0,
+		"out": service.outTo(request.Context(), app).line(told).beside(app.manifest), "outgrown": outgrown && len(asking(uses)) > 0,
 		"reviewed": app.source.Reviewed,
+		// What the administrator hasn't turned on, said over its screen: an app may not look at can.
+		"shut": app.accessesShut(),
 		// The logins that go by the registration the app carries now, whose answer comes to the person's own computer.
 		"logins": service.carriedLogins(request.Context(), app),
 		// What they said of its asking where they are, null for one that doesn't (location.go).

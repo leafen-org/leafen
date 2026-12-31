@@ -42,11 +42,14 @@ type workspaceExportPageFilter struct {
 	// TeamspacesOnly keeps it to the teamspaces' pages, leaving private pages
 	// out (workspaceExportLeavesPrivatePagesOut).
 	TeamspacesOnly bool
+	// NoDocuments leaves out the pages' text documents: what other Leafens are
+	// let take has its words written out (pages_bring_in_lines.go).
+	NoDocuments bool
 }
 
 func newWorkspaceExportPageFilter(job storedJob, payload workspaceExportJobPayload) workspaceExportPageFilter {
 	return workspaceExportPageFilter{JobID: job.ID, SharedRows: workspaceExportRendersDocuments(payload.Format),
-		TeamspacesOnly: workspaceExportLeavesPrivatePagesOut(payload)}
+		TeamspacesOnly: workspaceExportLeavesPrivatePagesOut(payload), NoDocuments: payload.Shared}
 }
 
 // workspaceExportLeavesPrivatePagesOut reports a readable workspace export
@@ -54,10 +57,11 @@ func newWorkspaceExportPageFilter(job storedJob, payload workspaceExportJobPaylo
 // and leaves out the private ones, the exporter's own and those shared with
 // them out of someone else's, which a page export keeps in one "개인 페이지
 // & 공유된 페이지" folder, as one kind. A workspace archive, which moves and restores
-// a workspace, always takes them.
+// a workspace, always takes them, but for one other Leafens are let take
+// (pages_bring_in_reading.go).
 func workspaceExportLeavesPrivatePagesOut(payload workspaceExportJobPayload) bool {
-	return payload.Scope.Kind == workspaceExportScopeWorkspace && payload.Options.LeavePrivatePagesOut &&
-		(payload.Format == workspaceExportFormatHTML || payload.Format == workspaceExportFormatMarkdownCSV)
+	return payload.Scope.Kind == workspaceExportScopeWorkspace && (payload.Shared || payload.Options.LeavePrivatePagesOut &&
+		(payload.Format == workspaceExportFormatHTML || payload.Format == workspaceExportFormatMarkdownCSV))
 }
 
 func (filter workspaceExportPageFilter) sql(alias string) string {

@@ -86,6 +86,9 @@ func mcpInlineTextTags(repair *notionMarkdownRepair, text string, values *mcpInl
 		written, attributes := text[found[4]:found[5]], text[found[6]:found[7]]
 		name, closing := strings.ToLower(written), found[3] > found[2]
 		known := notionMarkdownVersion2Tags[name] || notionMarkdownVersion1Tags[name] != "" || name == "summary"
+		if written == name && !closing && !notionMarkdownEscapedAt(text, found[0]) && notionMarkdownRepairAttributes.MatchString(attributes) {
+			repair.dateWords(name, attributes)
+		}
 		switch {
 		case notionMarkdownEscapedAt(text, found[0]), written == name && notionMarkdownVersion2Tags[name]:
 		case known && !notionMarkdownHTMLTag(name) && !notionMarkdownRepairAttributes.MatchString(attributes):

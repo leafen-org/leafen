@@ -22,13 +22,14 @@ import type { DatabaseToolbarCommands } from "./databaseToolbarModel";
 import { galleryPresentationPage } from "./galleryViewModel";
 import type { DatabaseRowMoveTarget } from "./DatabaseRowMenu";
 import { rowValuesReadOnly } from "./rowValuesLocked";
+import { effectiveOpenPageIn } from "./databaseViewShared";
 import { moveRowPageAsking } from "./rowPagesMove";
 import { selectedRowsWithValue } from "./tableInteractionModel";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
 import { useDatabaseRowActions } from "./useDatabaseRowActions";
 import { useRowPageDockedPanel } from "./useRowPageDockedPanel";
 import { useRowContextMenu, type RowContextMenuOptions } from "./useRowContextMenu";
-import { useRowPageUnderPageLock } from "./rowPageUnderPageLock";
+import { rowPageSharedToEdit, useRowPageUnderPageLock } from "./rowPageUnderPageLock";
 import { useRowPageReads } from "./useRowPageReads";
 import { moveRefusalWords } from "@/lib/moveRefusalWords";
 import { propertiesWrittenOn } from "@/lib/propertyAccess";
@@ -149,16 +150,19 @@ export function useViewMountRowMenu({
   const underLock = useRowPageUnderPageLock({ holderPageId: holderPageId ?? pageId, readOnlyHere, held: rowPageHeld, snapshot: rowPageSnapshot, service });
   // People's rows have a menu of their own for whoever writes their values (databasePagelessRows.ts).
   const menuWritable = !rowsReadOnly && (Boolean(menuService) || pageless !== null);
-  const pageMenuWritable = menuWritable || underLock;
+  // A row by its place in the rows (placesById): the menu drawn ahead reads its row as each change comes, and
+  // looking it up through 50,000 rows each time held a large CSV merge's every change for some 10 ms (CPU ×2).
+  const viewRowAt = (rowId: string) => rowId ? placesById(rows, rowIdOf).get(rowId) ?? -1 : -1;
+  // So does one shared with its reader to edit on its own, over a view they only read.
+  const ownEdits = underLock || rowPageSharedToEdit({ readOnlyHere: readOnly, held: rowPageHeld, row: rows[viewRowAt(rowPageSnapshot?.row.id ?? "")],
+    snapshot: rowPageSnapshot, service });
+  const pageMenuWritable = menuWritable || ownEdits;
   // A guest archives no row (archivesPages): its row menus offer no "보관".
   const archives = archivesPages(useWorkspaceGuest(workspaceId));
   const copyLinks = async (rowIds: readonly string[], href: (rowId: string) => string) => {
     if (await copyText(rowIds.map((rowId) => serverUrl(href(rowId))).join("\n"))) notify(t("toast.copiedLink"), "success");
     else notify(t("toast.couldntCopyLink"), "error");
   };
-  // A row by its place in the rows (placesById): the menu drawn ahead reads its row as each change comes, and
-  // looking it up through 50,000 rows each time held a large CSV merge's every change for some 10 ms (CPU ×2).
-  const viewRowAt = (rowId: string) => rowId ? placesById(rows, rowIdOf).get(rowId) ?? -1 : -1;
   const viewRowPage = (rowId: string) => {
     const position = viewRowAt(rowId);
     return position < 0 ? undefined : galleryPresentationPage({ row: rows[position], titleProperty, workspaceId, position });
@@ -189,6 +193,7 @@ export function useViewMountRowMenu({
     onFavorite: menuService ? setRowFavorite : undefined,
     onPresentation: menuWritable && menuService ? changeRowPresentation : undefined,
     onOpenMode: (rowId, mode) => openRow(rowId, mode, true),
+    onOpen: (rowId) => openRow(rowId, effectiveOpenPageIn(activeView)),
     onCopyLink: (rowId) => copyLinks([rowId], pageless.link),
     onCopyLinks: (rowIds) => copyLinks(rowIds, pageless.link),
     foot: pageless.foot,
@@ -218,6 +223,7 @@ export function useViewMountRowMenu({
       save: async (level) => (await api.saveDatabaseRowNotificationPreference(session, rowId, level)).level,
     }) : undefined,
     onOpenMode: (rowId, mode) => openRow(rowId, mode, true),
+    onOpen: (rowId) => openRow(rowId, effectiveOpenPageIn(activeView)),
     // A published page's visitor has no account: no favorites to keep, and the rows' own addresses, a member's, ask them to sign in.
     onCopyLink: session ? copyRowLink : undefined,
     onCopyLinks: session ? (rowIds) => copyLinks(rowIds, pageHref) : undefined,
@@ -257,7 +263,7 @@ export function useViewMountRowMenu({
   // A full row page makes room for them, as StandaloneRowPage's does (useRowPageDockedPanel); opened from the trash or a template, it keeps none.
   const sidePanel = useRowPageDockedPanel({ rowId: selectedRowId, whole: rowPageFull, read: Boolean(rowPageSnapshot), keep: false,
     updates: { open: rowMenu.analyticsShown, close: rowMenu.closeAnalytics }, all: rowPageAll });
-  return { rowActions, rowMenu, rowWritable, trashRows, analyticsDocked: sidePanel.docked, sidePanel, rowPageWritable: rowWritable || underLock, rowPageReadOnly: readOnly && !underLock };
+  return { rowActions, rowMenu, rowWritable, trashRows, analyticsDocked: sidePanel.docked, sidePanel, rowPageWritable: rowWritable || ownEdits, rowPageReadOnly: readOnly && !ownEdits };
 }
 
 // A row's page read for its menu, a comment on it or its updates, beside the

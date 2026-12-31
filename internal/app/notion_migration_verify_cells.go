@@ -138,11 +138,14 @@ func (v *notionMigrationVerifier) cells() error {
 				reason = notionMigrationVerifyPlanChanged
 			}
 		}
-		row := cmpOr(strings.TrimSpace(cell.Row), untitled)
+		row, related := cmpOr(strings.TrimSpace(cell.Row), untitled), []string{}
+		if cell.Type == graphValueTypeRelation {
+			related = graphRelationRowIDs(json.RawMessage(cell.Value))
+		}
 		v.differ(notionMigrationVerifyDifference{
 			Kind: notionMigrationVerifyKindCell, Setting: notionMigrationVerifyEmptyInNotion, NotionID: notionMigrationVerifyDatabase(cell.Database), ID: cell.RowID,
 			Title: row + " · " + cell.Name, Notion: "", Leafen: notionMigrationVerifyCellValue(v.language, cell, titles, untitled),
-			Reason: reason,
+			Reason: reason, About: notionMigrationVerifyRowNamed(cell.RowID, cell.Column, related...),
 		})
 	}
 	return nil
@@ -198,9 +201,13 @@ func (v *notionMigrationVerifier) cellRowTitles(cells []notionMigrationVerifyCel
 // notionMigrationVerifyCellValue is a cell's value as the check says it: its
 // words, its options' and related rows' names, a date, its files' names.
 func notionMigrationVerifyCellValue(language string, cell notionMigrationVerifyCell, titles map[string]string, untitled string) string {
+	return notionMigrationVerifyCut(notionMigrationCellWords(language, cell, titles, untitled))
+}
+
+func notionMigrationCellWords(language string, cell notionMigrationVerifyCell, titles map[string]string, untitled string) string {
 	var decoded any
 	if json.Unmarshal([]byte(cell.Value), &decoded) != nil {
-		return notionMigrationVerifyCut(cell.Value)
+		return cell.Value
 	}
 	names := map[string]string{}
 	if notionMigrationOptionTypes[cell.Type] {
@@ -218,6 +225,17 @@ func notionMigrationVerifyCellValue(language string, cell notionMigrationVerifyC
 			}
 			return cmpOr(names[value], value)
 		case map[string]any:
+			if cell.Type == graphValueTypePerson {
+				// Never by their address: the check's words stand in the report,
+				// which more read than ran the move (notion_migration_people_report.go).
+				id, _ := value["id"].(string)
+				for _, field := range []string{"name", "displayName"} {
+					if called, _ := value[field].(string); notionMigrationPersonName(called) != "" {
+						return called
+					}
+				}
+				return cmpOr(notionUserPlaceholder(language, id), "…")
+			}
 			for _, field := range []string{"name", "displayName", "email", "start", "state", "address"} {
 				if text, ok := value[field].(string); ok && text != "" {
 					if end, ok := value["end"].(string); ok && field == "start" && end != "" {
@@ -238,9 +256,9 @@ func notionMigrationVerifyCellValue(language string, cell notionMigrationVerifyC
 		for _, item := range list {
 			said = append(said, name(item))
 		}
-		return notionMigrationVerifyCut(strings.Join(said, ", "))
+		return strings.Join(said, ", ")
 	}
-	return notionMigrationVerifyCut(name(decoded))
+	return name(decoded)
 }
 
 // notionMigrationVerifyCut shortens what the check says of a value.

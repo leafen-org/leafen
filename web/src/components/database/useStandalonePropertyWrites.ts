@@ -3,7 +3,9 @@ import { emptyContentGraph, type ContentGraph, type GraphOperation, type GraphPr
 import type { DatabaseRowPageSnapshot } from "@/databaseRowPageWire.generated";
 import { sendContentGraphChange } from "@/lib/contentGraphSend";
 import { withoutDeletedProperties } from "@/lib/databaseDeletedProperties";
+import { withSavedLeftEmpty } from "@/lib/computedLeftEmpty";
 import { databasesAsked } from "@/lib/databasesComing";
+import { propertyGiving, propertyGivingAsHeld } from "@/lib/propertyAccess";
 import { withPropertyBases } from "@/lib/propertyBase";
 import { propertyEditRecorder } from "@/lib/propertyEditRecorder";
 import { propertiesStepped, recordPropertiesEdited } from "@/lib/propertyEditSteps";
@@ -13,6 +15,7 @@ import type { Session } from "@/types";
 import { notePageHistoryStep, type NotedStep } from "../editor/pageUndo";
 import { createPropertySteps, type PropertyStepPlace } from "../product/propertySteps";
 import { databasesAskedBy } from "./computedReach";
+import { graphRowPageAccess } from "./galleryViewModel";
 
 /** The properties a row page read carries, as the row page draws them. */
 export function standaloneRowProperties(snapshot: DatabaseRowPageSnapshot): GraphProperty[] {
@@ -23,8 +26,10 @@ export function standaloneRowProperties(snapshot: DatabaseRowPageSnapshot): Grap
     name: property.name,
     position: property.position || `p${String(index).padStart(4, "0")}`,
     config: property.config ?? {},
+    ...(property.access ? { access: property.access } : {}),
     ...(property.sprintManaged ? { sprintManaged: property.sprintManaged } : {}),
     ...(property.verificationPair ? { verificationPair: property.verificationPair } : {}),
+    ...propertyGiving(property),
   }));
 }
 
@@ -44,6 +49,7 @@ export function standaloneRow(snapshot: DatabaseRowPageSnapshot): GraphRow {
     updatedAt: snapshot.row.updatedAt || undefined,
     lastEditedBy: snapshot.row.lastEditedBy || undefined,
     values: snapshot.row.values as GraphRow["values"],
+    ...graphRowPageAccess(snapshot.row),
   };
 }
 
@@ -57,15 +63,17 @@ function withGraph(snapshot: DatabaseRowPageSnapshot, graph: ContentGraph): Data
   const held = new Map(snapshot.properties.map((property) => [property.id, property]));
   return {
     ...snapshot,
-    row: { ...snapshot.row, values: (graph.rows[0]?.values ?? snapshot.row.values) as DatabaseRowPageSnapshot["row"]["values"] },
-    properties: graph.properties.map(({ id, name, type, config, position }) => ({ ...held.get(id), id, name, type, config: config ?? {}, position })),
+    row: { ...snapshot.row, values: (graph.rows[0]?.values ?? snapshot.row.values) as DatabaseRowPageSnapshot["row"]["values"], emptyValues: graph.rows[0]?.emptyValues },
+    properties: graph.properties.map(({ id, name, type, config, position }) => propertyGivingAsHeld(held.get(id),
+      { ...held.get(id), id, name, type, config: config ?? {}, position })),
   };
 }
 
 /**
  * A row page as read, with the changes to its database's properties made
  * since: a property's new type shows its value as the type will keep it, as
- * a table's cells do till the server's answer.
+ * a table's cells do till the server's answer, and a formula saved is empty
+ * till the row is read again where it may read what the rules hide (withSavedLeftEmpty).
  */
 function withPropertyChanges(snapshot: DatabaseRowPageSnapshot, operations: readonly GraphOperation[]): DatabaseRowPageSnapshot {
   const saved = operations.flatMap((operation) => operation.kind === "upsertProperty" ? [operation.property] : []);
@@ -77,12 +85,14 @@ function withPropertyChanges(snapshot: DatabaseRowPageSnapshot, operations: read
       properties = withoutDeletedProperties(properties, [operation.propertyDeletion.id]);
     } else if (operation.kind === "upsertProperty" && operation.property.dataSourceId === snapshot.row.dataSourceId) {
       const { id, name, type, config, position } = operation.property;
-      const changed = { ...properties.find((property) => property.id === id), id, name, type, config: config ?? {}, position };
+      const held = properties.find((property) => property.id === id);
+      const changed = propertyGivingAsHeld(held, { ...held, id, name, type, config: config ?? {}, position });
       properties = properties.some((property) => property.id === id)
         ? properties.map((property) => property.id === id ? changed : property) : [...properties, changed];
     }
   }
-  return { ...snapshot, row: row as unknown as DatabaseRowPageSnapshot["row"], properties };
+  const changed = { ...snapshot, row: row as unknown as DatabaseRowPageSnapshot["row"], properties };
+  return { ...changed, row: { ...changed.row, emptyValues: withSavedLeftEmpty(graphOf(snapshot), graphOf(changed)).rows[0]?.emptyValues } };
 }
 
 export type StandalonePropertyWrites = {
@@ -164,7 +174,10 @@ export function useStandalonePropertyWrites(input: {
     const steps = createPropertySteps({
       get session() { return latest.current.session; },
       graph, record, drop,
-      setGraph: (update) => latest.current.show((current) => current && withGraph(current, update(graphOf(current)))),
+      setGraph: (update) => latest.current.show((current) => {
+        const made = graphOf(current);
+        return current && withGraph(current, withSavedLeftEmpty(made, update(made)));
+      }),
       commit: (holder, operations) => taken(send(holder, operations)),
       // What a step sends is read again as the last of it is answered (onItsWay).
       holding: (_pageId, task) => onItsWay(task), reread: () => Promise.resolve(null),

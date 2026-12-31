@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "Alle accounts uitloggen",
+  "logOutAllStillIn": "Nog ingelogd: {{accounts}}",
   "settings": "Instellingen",
   "memberCount_one": "{{count}} lid",
   "memberCount_other": "{{count}} leden",
@@ -267,7 +268,6 @@
   "moreMenu": "Meer",
   "moreMenuTip": "Bibliotheek, Prullenbak, meer…",
   "phoneTabBar": "Navigatie",
-  "phoneMembers": "Leden",
   "phoneSettings": "Meldingen en instellingen",
   "manualOrderConfirm": "Wil je in plaats daarvan handmatig sorteren?",
   "manualOrderConfirmDetail": "De handmatige volgorde die je eerder in {{section}} hebt ingesteld, komt te vervallen.",

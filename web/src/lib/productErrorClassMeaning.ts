@@ -86,6 +86,20 @@ export function meaningFor(
     "safe-after-action",
     { key: "meanings.sameFileRefusedAgain" },
   );
+  if (classification === "workspace-import-file-newer") return result(
+    { key: "meanings.importFileMadeByLaterLeafen" },
+    deniedEffect,
+    { key: "meanings.updateServerToImportFile" },
+    "safe-after-action",
+    { key: "meanings.importFileAgainOnceUpdated" },
+  );
+  if (classification === "workspace-import-file-gone") return result(
+    { key: "meanings.importFileGoneFromServer" },
+    deniedEffect,
+    { key: "meanings.importFromFileAgain" },
+    "safe-after-action",
+    { key: "meanings.importFromFileAgain" },
+  );
   if (classification === "workspace-import-target-not-fresh") return result(
     { key: "meanings.workspaceAlreadyHasContentForArchive" },
     deniedEffect,
@@ -216,6 +230,13 @@ export function meaningFor(
     { key: "correctable.organizationPasswordTwoStep" },
     deniedEffect,
     { key: "correctable.organizationPasswordTwoStepNext" },
+    "safe-after-action",
+    { key: "meanings.safeTryAgainAfterCorrectingDetails" },
+  );
+  if (classification === "agent-way-outside") return result(
+    { key: "correctable.agentWayOutside" },
+    deniedEffect,
+    { key: "correctable.agentWayOutsideNext" },
     "safe-after-action",
     { key: "meanings.safeTryAgainAfterCorrectingDetails" },
   );

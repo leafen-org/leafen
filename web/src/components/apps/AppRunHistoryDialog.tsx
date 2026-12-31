@@ -9,14 +9,19 @@ import {
 } from "@/appPlatformWire.generated";
 import { newId } from "@/lib/ids";
 import { appText } from "@/components/admin/administratorAppsApi";
-import { pageHistoryRevertStatus } from "@/components/PageHistoryRevertButtons";
+import { pageHistoryRevertKept, pageHistoryRevertStatus } from "@/components/PageHistoryRevertButtons";
+import { PageHistoryRevertPanel, type PageHistoryRevertAsk } from "@/components/PageHistoryRevertPanel";
 import { activeDateLocale } from "@/lib/i18n";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
-import { listPageHistoryVersions, revertPageHistoryChanges } from "@/lib/pageHistoryService";
+import { notePageHistoryRevert } from "@/lib/pageHistoryRevertSteps";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
+import type { PageHistoryRevertResponse } from "@/pageHistoryWire.generated";
 import type { Session } from "@/types";
 import dialogStyles from "../admin/AdministratorApps.module.css";
 import { runAppMenuAction } from "./appMenuAction";
+import { AppRunFailed, appRunPageHere, AppRunPageState } from "./AppRunPageState";
+import { AppRunUndo, runsReadAgain } from "./AppRunUndo";
+import { AppRunsQuiet } from "./AppRunsQuiet";
 import styles from "./AppRunHistoryDialog.module.css";
 import { listedPageNameKind, untitledPageDisplayTitle } from "../../lib/pageTitle";
 import { listed } from "@/lib/sentenceGap";
@@ -42,20 +47,29 @@ export function AppRunHistoryDialog({ session, usable, name, onClose }: {
   const closeRef = useRef<HTMLButtonElement>(null);
   const [runs, setRuns] = useState<AppRunHistory[] | null>(null);
   const [next, setNext] = useState("");
+  // Whether some runs changed nothing (AppRunsQuiet).
+  const [quiet, setQuiet] = useState(false);
   const [busy, setBusy] = useState("");
   const [done, setDone] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
+  // The line whose button couldn't do it: said there, not under the list.
+  const [failedAt, setFailedAt] = useState("");
+  // The page of a run whose undoing its window asks about, and what takes back each made here.
+  const [reverting, setReverting] = useState<(PageHistoryRevertAsk & { key: string }) | null>(null);
+  const [takeBack, setTakeBack] = useState<Record<string, () => Promise<boolean>>>({});
+  // The pages a run made that were undone here, by run and page.
+  const [gone, setGone] = useState<Record<string, boolean>>({});
   const { zIndex } = useOverlayLayer(true, {
     kind: "dialog", ref: dialogRef, modalOwned: () => [overlayRef.current], onEscape: () => { if (!busy) onClose(); }, initialFocus: closeRef,
   });
 
   // The runs from the cursor on, or a run's next pages and comments.
-  const runsPath = (cursor: string) => `${appPlatformOperations.runHistory.path.replace("{installId}", encodeURIComponent(usable.installId))}?${
-    new URLSearchParams({ tenancy: usable.tenancyKey, ...(cursor ? { cursor } : {}) })}`;
+  const runsPath = (cursor: string, nothing = false) => `${appPlatformOperations.runHistory.path.replace("{installId}", encodeURIComponent(usable.installId))}?${
+    new URLSearchParams({ tenancy: usable.tenancyKey, ...(nothing ? { changed: "nothing" } : {}), ...(cursor ? { cursor } : {}) })}`;
   useEffect(() => {
     let live = true;
     request<AppRunHistoryList>(runsPath(""), { method: appPlatformOperations.runHistory.method }, session).then(
-      (listed) => { if (live) { setRuns(listed.runs); setNext(listed.nextCursor ?? ""); } },
+      (listed) => { if (live) { setRuns(listed.runs); setNext(listed.nextCursor ?? ""); setQuiet(Boolean(listed.changedNothing)); } },
       (failure) => { if (live) setError(settingsErrorMessage(failure, t("appHost.did.failed"))); },
     );
     return () => { live = false; };
@@ -65,6 +79,7 @@ export function AppRunHistoryDialog({ session, usable, name, onClose }: {
 
   async function more(run?: AppRunHistory) {
     setBusy(run ? `${run.id}/more` : "more");
+    setFailedAt("");
     setError("");
     try {
       if (!run) {
@@ -97,24 +112,26 @@ export function AppRunHistoryDialog({ session, usable, name, onClose }: {
     }
   }
 
-  async function revert(run: AppRunHistory, pageId: string, versionId: string, through: number) {
-    const key = `${run.id}/${pageId}`;
-    setBusy(key);
-    setError("");
-    try {
-      const history = await listPageHistoryVersions(session, pageId);
-      const result = await revertPageHistoryChanges(session, pageId, versionId, { baseRevision: history.snapshotFrontier, connection: true, through });
-      setDone((current) => ({ ...current, [key]: pageHistoryRevertStatus(t, result, name, "app") }));
-    } catch (failure) {
-      setError(settingsErrorMessage(failure, t("appHost.did.revertFailed")));
-    } finally {
-      setBusy("");
-    }
+  function reverted({ key, pageId, versionId }: PageHistoryRevertAsk & { key: string }, result: PageHistoryRevertResponse) {
+    setReverting(null);
+    const said = pageHistoryRevertStatus(t, result, name, "app");
+    setDone((current) => ({ ...current, [key]: said }));
+    if (result.reverted === 0) return;
+    const undo = notePageHistoryRevert(session, pageId, versionId, result, {
+      // Undone, the page stands as the run left it, to undo again.
+      told: (flipped, forward) => setDone((current) => ({ ...current, [key]: forward ? said : pageHistoryRevertKept(t, flipped) })),
+      failed: (failure) => {
+        setFailedAt(key);
+        setError(settingsErrorMessage(failure, t("appHost.did.revertFailed")));
+      },
+    });
+    setTakeBack((current) => ({ ...current, [key]: undo }));
   }
 
   async function deleteComment(run: AppRunHistory, comment: AppRunComment) {
     const key = `${run.id}/comment/${comment.commentId}`;
     setBusy(key);
+    setFailedAt(key);
     setError("");
     try {
       await api.deleteComment(session, comment.pageId, comment.commentId, { requestId: newId(), expectedRevision: comment.revision });
@@ -129,13 +146,16 @@ export function AppRunHistoryDialog({ session, usable, name, onClose }: {
   async function undo(run: AppRunHistory) {
     if (!run.undoAction) return;
     setBusy(run.id);
+    setFailedAt(run.id);
     setError("");
-    const ok = await runAppMenuAction({
+    await runAppMenuAction({
       session, usable: usable as UsableApp, action: run.undoAction, label: t("appHost.did.undoLabel"),
       input: { run: run.id, input: run.undoInput ?? {} }, t, language: i18n.language,
       notice: (message, tone) => { if (tone === "error") setError(message); },
     });
-    if (ok) setDone((current) => ({ ...current, [run.id]: t("appHost.did.undone") }));
+    // Undone, refused or broken off, the server says how the run stands, and lists what its undo changed.
+    const listed = await request<AppRunHistoryList>(runsPath(""), { method: appPlatformOperations.runHistory.method }, session).catch(() => null);
+    if (listed) setRuns((current) => runsReadAgain(current ?? [], listed.runs));
     setBusy("");
   }
 
@@ -144,6 +164,8 @@ export function AppRunHistoryDialog({ session, usable, name, onClose }: {
   const via = (run: AppRunHistory) => run.place
     ? t(`appHost.did.place.${run.place}`, { defaultValue: run.place })
     : t(`appHost.did.via.${run.trigger}`, { defaultValue: run.trigger });
+  const ran = (run: AppRunHistory) => [when(run.created), via(run),
+    ...(run.status === "ok" ? [] : [t(`appHost.did.status.${run.status}`, { defaultValue: run.status })])].join(" · ");
   // A database's changed rows by their names; another page by its title.
   const changed = (page: AppRunPage) => {
     if (!page.rows.length) return titleWithClosedMentions(page.title) || untitledPageDisplayTitle(listedPageNameKind(page));
@@ -155,6 +177,7 @@ export function AppRunHistoryDialog({ session, usable, name, onClose }: {
     const count = page.rowCount ?? page.rows.length;
     return count > 3 ? t("appHost.did.namesMore", { names: listed(named), count: count - 3 }) : listed(named);
   };
+  const failedHere = (key: string) => error && failedAt === key ? <AppRunFailed>{error}</AppRunFailed> : null;
   return createPortal(
     <div ref={overlayRef} className={dialogStyles.overlay} style={{ zIndex }} data-app-run-history>
       <Backdrop className={dialogStyles.backdrop} disabled={Boolean(busy)} onClick={onClose} />
@@ -168,19 +191,34 @@ export function AppRunHistoryDialog({ session, usable, name, onClose }: {
                 <li key={run.id} data-app-run={run.id} data-status={run.status}>
                   <span className={styles.head}>
                     <strong>{appText(run.actionName, i18n.language) || run.action}</strong>
-                    <span>{[when(run.created), via(run), ...(run.status === "ok" ? [] : [t(`appHost.did.status.${run.status}`, { defaultValue: run.status })])].join(" · ")}</span>
+                    <span>{ran(run)}</span>
                   </span>
                   {run.pages.map((page) => {
                     const key = `${run.id}/${page.pageId}`;
                     return (
                       <span key={page.pageId} className={styles.page} data-app-run-page={page.pageId}>
                         <span className={styles.pageTitle} title={page.rows.length ? titleWithClosedMentions(page.title) : undefined}>{changed(page)}</span>
-                        {done[key] ? <span className={styles.done} role="status">{done[key]}</span>
-                          // Taken back by this person before: said so, not offered again.
-                          : page.reverted ? <span className={styles.done} data-app-run-reverted>{t("appHost.did.reverted")}</span> : (
+                        {done[key] ? <>
+                          <span className={styles.done} role="status">{done[key]}</span>
+                          {takeBack[key] ? <button type="button" className={dialogStyles.secondary} disabled={Boolean(busy)} data-app-run-revert-undo onClick={() => {
+                            const undo = takeBack[key];
+                            setBusy(key);
+                            setError("");
+                            setTakeBack(({ [key]: _taken, ...rest }) => rest);
+                            void undo().finally(() => setBusy(""));
+                          }}>{t("updatesPanel:versions.undoRevert")}</button> : null}
+                        </>
+                          : appRunPageHere(page) ? (
+                          <AppRunPageState session={session} usable={usable} name={name} run={run} page={page} busy={Boolean(busy)}
+                            onStands={(undone) => setGone((current) => ({ ...current, [key]: undone }))} />
+                        ) : (
                           <button type="button" className={dialogStyles.secondary} disabled={Boolean(busy)} data-app-run-revert
-                            onClick={() => void revert(run, page.pageId, page.versionId, page.through)}>{t("appHost.did.revert")}</button>
+                            onClick={() => {
+                              setError("");
+                              setReverting({ key, pageId: page.pageId, versionId: page.versionId, connection: name, through: page.through, run: true });
+                            }}>{t("appHost.did.revert")}</button>
                         )}
+                        {failedHere(key)}
                       </span>
                     );
                   })}
@@ -195,6 +233,7 @@ export function AppRunHistoryDialog({ session, usable, name, onClose }: {
                           <button type="button" className={dialogStyles.secondary} disabled={Boolean(busy)} data-app-run-comment-delete
                             onClick={() => void deleteComment(run, comment)}>{t("appHost.did.commentDelete")}</button>
                         ) : null}
+                        {failedHere(key)}
                       </span>
                     );
                   })}
@@ -204,34 +243,33 @@ export function AppRunHistoryDialog({ session, usable, name, onClose }: {
                         onClick={() => void more(run)}>{t("appHost.more")}</button>
                     </span>
                   ) : null}
-                  {run.undoAction ? (
-                    <span className={styles.page}>
-                      <span className={styles.pageTitle}>{t("appHost.did.undoBody")}</span>
-                      {done[run.id] ? <span className={styles.done} role="status">{done[run.id]}</span> : (
-                        <button type="button" className={dialogStyles.secondary} disabled={Boolean(busy)} data-app-run-undo
-                          onClick={() => void undo(run)}>{t("appHost.did.undo")}</button>
-                      )}
-                    </span>
-                  ) : null}
+                  <AppRunUndo run={run} busy={Boolean(busy)} onUndo={() => void undo(run)}
+                    reverted={run.pages.some((page) => page.reverted || Boolean(done[`${run.id}/${page.pageId}`] || gone[`${run.id}/${page.pageId}`]))} />
+                  {failedHere(run.id)}
                   {run.externalEffect ? <span className={styles.outside} data-app-run-outside>{t("appHost.did.outside")}</span> : null}
                   {!run.pages.length && !run.comments.length && run.writes > 0
                     ? <span className={styles.none} data-app-run-unlisted>{t("appHost.did.unlisted")}</span> : null}
-                  {!run.pages.length && !run.comments.length && !run.writes && !run.undoAction && !run.externalEffect
+                  {!run.pages.length && !run.comments.length && !run.writes && !run.undoAction && !run.undone && !run.externalEffect
                     ? <span className={styles.none}>{t("appHost.did.nothing")}</span> : null}
                 </li>
               ))}
             </ul>
-          ) : <p className={dialogStyles.note} data-app-runs-none>{t("appHost.did.none")}</p>
+          ) : <p className={dialogStyles.note} data-app-runs-none>{t(quiet ? "appHost.did.noneChanged" : "appHost.did.none")}</p>
         ) : null}
         {next ? (
           <button type="button" className={`${dialogStyles.secondary} ${dialogStyles.listMore}`} disabled={Boolean(busy)} data-app-runs-more
             onClick={() => void more()}>{t("appHost.more")}</button>
+        ) : quiet ? (
+          <AppRunsQuiet disabled={Boolean(busy)} list={(cursor) => request<AppRunHistoryList>(runsPath(cursor, true), { method: appPlatformOperations.runHistory.method }, session)}
+            head={(run) => ({ name: appText(run.actionName, i18n.language) || run.action, when: ran(run) })} />
         ) : null}
-        {error ? <div className={dialogStyles.error} role="alert">{error}</div> : null}
+        {error && !failedAt ? <div className={dialogStyles.error} role="alert">{error}</div> : null}
         <div className={dialogStyles.dialogActions}>
           <button ref={closeRef} type="button" className={dialogStyles.secondary} disabled={Boolean(busy)} onClick={onClose}>{t("actions.close")}</button>
         </div>
       </section>
+      {reverting ? <PageHistoryRevertPanel key={reverting.key} session={session} ask={reverting} compact
+        onClose={() => setReverting(null)} onReverted={(result) => reverted(reverting, result)} /> : null}
     </div>,
     document.body,
   );

@@ -11,5 +11,6 @@ func pageShareUnlinkNamesNoOne() error {
 	return publicMutationFieldsRefused([]string{publicMutationFieldPrincipalType, publicMutationFieldPrincipalID},
 		"unlink changes one inherited access, and with it the page stops following the pages above: principalType and "+
 			"principalId name whose, as state.inheritedGroups[].people in GET /pages/{pageId}/public-mutations lists them, and role is what they keep, "+
-			"left out for none; every other inherited access stays, as the page's own")
+			"left out for none; every other inherited access stays, as the page's own. To stop following the pages above with everyone's "+
+			"access as it is, and so leave the site a page above is published as, the action is "+pageShareInheritanceDetach+", which names no one")
 }

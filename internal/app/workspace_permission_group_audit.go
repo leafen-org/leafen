@@ -39,7 +39,7 @@ func recordWorkspacePermissionGroupAudit(app core.App, line workspacePermissionG
 	if line.memberID != "" {
 		// By account too: the name goes from the line with the account
 		// (organization_audit_gone_people.go).
-		metadata["member"], metadata["memberId"] = userDisplayName(app, line.memberID), line.memberID
+		metadata["member"], metadata["memberId"] = userDisplayName(app, line.memberID, true), line.memberID
 	}
 	if line.from != "" && line.to != "" && line.from != line.to {
 		metadata["from"], metadata["to"] = line.from, line.to
@@ -65,24 +65,36 @@ func workspacePermissionGroupAuditName(app core.App, groupID string) (string, er
 	return name, err
 }
 
+// workspacePermissionGroupChanged is what one change did to a group: the name
+// it asked for, whether its icon changed, the people asked in and out of it,
+// and those whose role in it changed.
+type workspacePermissionGroupChanged struct {
+	name                 string
+	icon                 bool
+	added, removed       []string
+	owners, ownersNoMore []string
+}
+
 // recordWorkspacePermissionGroupChangeAudit writes a group change's lines: a
 // rename or a new icon as the group's update, and each member it took or
-// lost as a line of its own, as the organization's groups write theirs.
+// lost, and each owner, as a line of its own, as the organization's groups
+// write theirs.
 func recordWorkspacePermissionGroupChangeAudit(
-	app core.App, access workspaceAuthorization, actorID, groupID string,
-	before workspacePermissionGroupDetail, name string, iconChanged bool, add, remove []string, now int64,
+	app core.App, access workspaceAuthorization, groupID string,
+	before workspacePermissionGroupDetail, change workspacePermissionGroupChanged, now int64,
 ) error {
 	line := workspacePermissionGroupAuditLine{
 		organizationID: access.Organization.OrganizationID, workspaceID: access.WorkspaceID,
-		actorID: actorID, groupID: groupID, at: now,
+		actorID: access.PrincipalID, groupID: groupID, at: now,
 	}
+	name := change.name
 	had := map[string]bool{}
 	for _, member := range before.Members {
 		had[member.UserID] = true
 	}
 	renamed := name != "" && name != before.Name
 	wrote := false
-	if renamed || iconChanged {
+	if renamed || change.icon {
 		update := line
 		update.action = "workspace.permission_group.update"
 		if renamed {
@@ -93,20 +105,23 @@ func recordWorkspacePermissionGroupChangeAudit(
 		}
 		wrote = true
 	}
-	for _, change := range []struct {
-		action string
-		users  []string
-		want   bool
+	any := func(string) bool { return true }
+	for _, told := range []struct {
+		action   string
+		users    []string
+		happened func(string) bool
 	}{
-		{"workspace.permission_group.member_add", add, false},
-		{"workspace.permission_group.member_remove", remove, true},
+		{"workspace.permission_group.member_add", change.added, func(userID string) bool { return !had[userID] }},
+		{"workspace.permission_group.member_remove", change.removed, func(userID string) bool { return had[userID] }},
+		{"workspace.permission_group.owner_add", change.owners, any},
+		{"workspace.permission_group.owner_remove", change.ownersNoMore, any},
 	} {
-		for _, userID := range change.users {
-			if had[userID] != change.want {
+		for _, userID := range told.users {
+			if !told.happened(userID) {
 				continue
 			}
 			member := line
-			member.action, member.memberID = change.action, userID
+			member.action, member.memberID = told.action, userID
 			if err := recordWorkspacePermissionGroupAudit(app, member); err != nil {
 				return err
 			}

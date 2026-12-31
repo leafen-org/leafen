@@ -234,9 +234,32 @@
     "inviteLinkLoadFailed": "Nem sikerült betölteni a meghívólinket.",
     "inviteLinkChangeFailed": "Nem sikerült módosítani a meghívólinket. Próbáld újra."
   },
+  "archivedAsk": {
+    "card_one": "Újra megnyitod {{count}} archivált csapattér oldalait?",
+    "card_other": "Újra megnyitod {{count}} archivált csapattér oldalait?",
+    "cardBody": "Az oldalak most zárva vannak a munkaterület előtt. Döntsd el, hogy újra megnyíljanak, vagy zárva maradjanak.",
+    "title": "Újra megnyitod az archivált csapattereket a munkaterület előtt?",
+    "body": "Ha most archiválsz egy csapatteret, az oldalai nyitva maradnak a munkaterület előtt. Az alábbi csapattereket még e változás előtt archiválták, és az oldalaikat csak a bennük lévő személyek tudják megnyitni. Zárva maradnak a munkaterület előtt, hacsak nem döntesz a megnyitásuk mellett.",
+    "gives": {
+      "view": "Megnyitás után a munkaterület minden tagja megtekintheti az oldalakat",
+      "comment": "Megnyitás után a munkaterület minden tagja megtekintheti az oldalakat, és megjegyzést írhat hozzájuk",
+      "edit": "Megnyitás után a munkaterület minden tagja szerkesztheti az oldalakat",
+      "full_access": "Megnyitás után a munkaterület minden tagja teljes hozzáférést kap az oldalakhoz"
+    },
+    "open": "Újbóli megnyitás",
+    "openNamed": "{{name}} újbóli megnyitása",
+    "keepShut": "Zárva hagyás",
+    "keepShutNamed": "{{name}} zárva hagyása",
+    "keepAllShut": "Összes zárva hagyása",
+    "later": "Később",
+    "opened": "{{name}} oldalai újra nyitva vannak a munkaterület előtt.",
+    "keptShut": "{{name}} zárva marad a munkaterület előtt.",
+    "keptAllShut_one": "{{count}} csapattér zárva marad a munkaterület előtt.",
+    "keptAllShut_other": "{{count}} csapattér zárva marad a munkaterület előtt."
+  },
   "archiveConfirm": {
     "title": "Archiválod ezt a csapatteret?",
-    "body": "Minden tag elveszíti a hozzáférését, és a csapattér eltűnik az oldalsávjukból. A folytatáshoz írd be a nevét.",
+    "body": "A csapattér eltűnik minden tag oldalsávjából. Aki most meg tudja nyitni az oldalait, ezután is megnyithatja őket, linkkel vagy a keresőből. A folytatáshoz írd be a csapattér nevét.",
     "nameLabel": "Csapattér neve",
     "mismatch": "A folytatáshoz írd be: „{{name}}”",
     "confirm": "Csapattér archiválása"

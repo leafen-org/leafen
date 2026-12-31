@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import { appText } from "../admin/administratorAppsApi";
 import { AppPlaceFrame } from "../apps/AppPlaceFrame";
+import { appPlaceMayGo } from "../apps/useAppUnsaved";
 import type { UsableApp, UsableAppImportSource } from "../../appPlatformWire.generated";
 import type { Session } from "../../types";
 import { ToolImportPhaseBody } from "./ToolImportPhaseBody";
@@ -27,16 +28,25 @@ import { DRIVE_VAULT_CARD } from "./vaultCards";
 // Above the screen of the card that moves Obsidian vaults, while the drive
 // answers, the vaults in the person's drive: one picked opens the screen
 // again with its folder's ZIP handed in (importSource.driveFolder), as a ZIP
-// the person chose.
+// the person chose; a ZIP chosen before the window opened (LinkedNotesWay) is
+// handed in the same way, with no name but its own.
 
-export function ToolImportWindow({ usable, source, onClose, session, workspaceId }: {
+export function ToolImportWindow({ usable, source, file, onClose: close, session, workspaceId }: {
   usable: UsableApp;
   source: UsableAppImportSource;
+  /** The export to open with, chosen already. */
+  file?: File;
   onClose(): void;
   session: Session;
   workspaceId: string;
 }) {
   const { t, i18n } = useTranslation(["importDialog", "common"]);
+  // What the plugin's screen has unsaved asks first (useAppUnsaved.ts).
+  const onClose = () => {
+    const waits = appPlaceMayGo("importSource");
+    if (waits) void waits.then((go) => { if (go) close(); });
+    else close();
+  };
   const titleId = useId();
   const dialogRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -60,7 +70,7 @@ export function ToolImportWindow({ usable, source, onClose, session, workspaceId
   }, [handOff]);
   const onDone = useCallback(() => { void finish(); }, [finish]);
   const driveVaults = useServiceAnswers("drive") && `${usable.appId}:${source.key}` === DRIVE_VAULT_CARD;
-  const [handed, setHanded] = useState<{ id: string; name: string; file: File; turn: number } | null>(null);
+  const [handed, setHanded] = useState<{ id: string; name: string; file: File; turn: number } | null>(file ? { id: "", name: "", file, turn: 0 } : null);
 
   const window_ = (
     <div className={importStyles.overlay} style={{ zIndex }} data-tool-import-window={`${usable.appId}:${source.key}`}>

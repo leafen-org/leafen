@@ -124,16 +124,8 @@ has:
   goes first, and the line under the icon says so.
 - An icon for each other service that is on — **Messenger**, **Drive**,
   **Office** — and one for each app its administrator installed that you may
-  use. **Messenger**, **Drive** and **Office** have a small orange dot before
-  their names, which says **Early access** when you point at it, at the top of
-  the icon's menu and to a screen reader: they are early in their development, for seeing how they will work
-  rather than for everyday work yet, and what you make in them stays in the
-  versions that follow. The first time you open each on a day, a small
-  card in a corner of its window says so once more (the messenger's adds
-  that calls are still being tried out); its close button closes it on all
-  your devices for the rest of that day, in your account's time zone. An older
-  server that doesn't run the messenger shows its icon as under construction;
-  pressing it says so under its name.
+  use. An older server that doesn't run the messenger shows its icon as under
+  construction; pressing it says so under its name.
 - A red number on an icon counts the notifications waiting unread there, and
   a blue dot, for the server's administrators, says a newer version of the app
   is out.

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"github.com/gorilla/websocket"
 )
 
 // A server whose data lives elsewhere takes no changes of its own: one whose
@@ -215,8 +216,17 @@ func refuseChangesWhenMoved(event *core.RequestEvent) error {
 	if reading && (method == http.MethodOptions || !dataMovedAway(event.App) || !readTakenForData(event)) {
 		return event.Next()
 	}
-	if !reading && replicaOwnerUnknown(event.App) && !changeAllowedWhileStopped(path) && !appScreenOpens(event) && !mcpCallKeptApart(event, false) {
-		awaitReplicaOwner(event.Request.Context(), event.App)
+	if !reading && !changeAllowedWhileStopped(path) && !appScreenOpens(event) {
+		if replicaOwnerUnknown(event.App) && !mcpCallKeptApart(event, false) {
+			awaitReplicaOwner(event.Request.Context(), event.App)
+		}
+		// Counted before it is asked below whether changes are taken: one a
+		// handover doesn't refuse, it waits for (replica_handover_taken.go). A
+		// line opened to write over, a canvas's, isn't one: it stays open for
+		// hours, and what comes over it is taken or not as it comes.
+		if changes := changesUnderWayOf(event.App); changes != nil && !websocket.IsWebSocketUpgrade(event.Request) {
+			defer changes.begin(event)()
+		}
 	}
 	away := serverAwayOf(event.App)
 	if reading {
@@ -227,8 +237,11 @@ func refuseChangesWhenMoved(event *core.RequestEvent) error {
 	}
 	if away == nil {
 		if replicationPaused(event.App) && !changeAllowedWhileStopped(path) && !appScreenOpens(event) && !mcpCallKeptApart(event, false) {
-			return refuseInOwnForm(event, awayRefusal(errorCodeServerPaused,
-				"This server can't reach its backup place, where its standby may take over; changes wait until it can.", ""))
+			why := "This server can't reach its backup place, where its standby may take over; changes wait until it can."
+			if serverHandingOver(event.App) {
+				why = "This server is switching to its standby; changes wait until it has."
+			}
+			return refuseInOwnForm(event, awayRefusal(errorCodeServerPaused, why, ""))
 		}
 		return event.Next()
 	}

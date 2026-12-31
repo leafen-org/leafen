@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -73,6 +74,9 @@ var calledAsks = refusedCall(http.StatusForbidden, "asks_person", "This needs th
 // callReplyHeaders are the headers of an answer a worker is told.
 var callReplyHeaders = []string{"Content-Range", "Etag", "Location", "Range", "Retry-After"}
 
+// leftOutHeader names what the pages wrote another way than an app asked.
+const leftOutHeader = "Leafen-Left-Out"
+
 // callReply is an answer as a worker reads it: JSON in body, words in text,
 // anything else in blob, its bytes in base64 as leafen_sql gives them.
 func callReply(came account.AppAnswer) ([]byte, error) {
@@ -85,6 +89,10 @@ func callReply(came account.AppAnswer) ([]byte, error) {
 	}
 	if len(header) > 0 {
 		reply["header"] = header
+	}
+	// What of its change went in another way, as it may not have it read outside (internal/app/app_pictures_outside.go).
+	if said, err := strconv.Unquote(came.Header.Get(leftOutHeader)); err == nil && json.Valid([]byte(said)) {
+		reply["leftOut"] = json.RawMessage(said)
 	}
 	switch {
 	case len(came.Body) == 0:
@@ -145,14 +153,13 @@ func (service *Service) callWithin(ctx context.Context, made account.AppCall) (a
 }
 
 // caller is the host function leafen_call for one run of an installed app's
-// worker, made for the request a person ran the action with (none for a
-// schedule's run). A request its person is asked about first waits for them
+// worker, which goes by the name given (by), made for the request a person ran
+// the action with (none for a schedule's run). A request its person is asked about first waits for them
 // (asks.go): the worker is told so with status 202 and the name it waits by —
 // but in a run another app called, which asks no one. A path of another app's
 // runs one of its actions (app_calls.go).
-func (service *Service) caller(ctx context.Context, run performance, person account.Identity, reads bool) appengine.HostFunc {
+func (service *Service) caller(run performance, by account.App, person account.Identity, reads bool) appengine.HostFunc {
 	app, made, asks := run.app, run.made, run.asks
-	by := actor(app, service.language(ctx, person.UserID))
 	return func(ctx context.Context, payload []byte) ([]byte, error) {
 		asked := callRequest{}
 		address := (*url.URL)(nil)
@@ -170,6 +177,9 @@ func (service *Service) caller(ctx context.Context, run performance, person acco
 		method := strings.ToUpper(asked.Method)
 		if method == "" {
 			method = http.MethodGet
+		}
+		if err := run.sealedCall(asked, method, address.Path); err != nil {
+			return nil, err
 		}
 		if strings.HasPrefix(address.Path, Prefix) && asked.As == "" && !asked.Person {
 			came := service.callAction(ctx, run, method, address.Path, asked.header("Idempotency-Key"), body)
@@ -224,6 +234,9 @@ func (service *Service) caller(ctx context.Context, run performance, person acco
 		if err != nil {
 			return nil, err
 		}
+		if shut := service.shutAt(app, address.Path, came, reads || person.Grade == account.GradeRead); shut != nil {
+			return callReply(*shut)
+		}
 		if came.Asks != nil {
 			if run.called != nil {
 				return callReply(calledAsks)
@@ -248,4 +261,34 @@ func (service *Service) waitFor(ctx context.Context, call account.AppCall, organ
 	}
 	asks.add(waiting)
 	return json.Marshal(map[string]any{"status": http.StatusAccepted, "waiting": waiting.ID})
+}
+
+// shutAt is a service's refusal as what it is where the administrator keeps
+// from the app what it asked: not_approved, which nobody's letting it changes,
+// in place of the person not having let it (not_allowed) or of a key that only
+// reads. nil where the refusal is another's.
+func (service *Service) shutAt(app *installed, path string, came account.AppAnswer, reads bool) *account.AppAnswer {
+	if came.Status != http.StatusForbidden || service.checks.Apps.ServiceAt == nil {
+		return nil
+	}
+	part := "uses." + service.checks.Apps.ServiceAt(path)
+	shut := app.keptShut(part)
+	if shut == nil && !reads && scopeRefused(came.Body) {
+		shut = app.keptShut(part + "." + string(account.AppChanges))
+	}
+	if shut == nil {
+		return nil
+	}
+	said := refusedCall(http.StatusForbidden, reasonNotApproved, shut.Error())
+	return &said
+}
+
+// scopeRefused says an answer refuses a change for the key it came by only reading.
+func scopeRefused(body []byte) bool {
+	said := struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}{}
+	return json.Unmarshal(body, &said) == nil && said.Error.Code == "LEAFEN_USER_KEY_SCOPE"
 }

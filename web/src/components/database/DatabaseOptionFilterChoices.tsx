@@ -1,4 +1,4 @@
-import { Fragment, useContext, useEffect, useRef, useState } from "react";
+import { Fragment, type MouseEvent, useContext, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, XMarkIcon } from "@/icons/leafen";
@@ -16,10 +16,11 @@ import selectStyles from "./MenuSelect.module.css";
 import styles from "./DatabaseQuickFilterBar.module.css";
 import ownStyles from "./DatabaseOptionFilterChoices.module.css";
 import windowStyles from "./DatabaseOptionFilterWindow.module.css";
-import { useFilterListWalk } from "./useFilterListWalk";
+import { FILTER_LIST_WITH_KEYS, useFilterListWalk } from "./useFilterListWalk";
 import listStyles from "./filterChoiceList.module.css";
 import { mergeStyleModules } from "@/lib/styleModules";
 import { ownWords } from "@/lib/textDirection";
+import { chosenOptionsNow, goneOptionName } from "@/shared/database/queryGoneOptions";
 import { optionsFound } from "./optionSearch";
 
 type Option = { id?: string; name?: string; color?: string };
@@ -39,8 +40,7 @@ export function chosenFilterOptions(value: unknown): Set<string> {
  * options under a search, a status's groups and options.
  *
  * In the window in the middle of a touch screen wider than a phone
- * (`inWindow`, QuickFilterSheet) the same list, its first row lit, under a
- * phone's white field of chips and "ⓧ" — whose press takes the filter away
+ * (`inWindow`, QuickFilterSheet) the same list under a phone's white field of chips and "ⓧ" — whose press takes the filter away
  * (`onCleared`), its value left as it was — in a touch screen's sizes.
  */
 export function OptionFilterChoices({ property, value, inWindow = false, onChoose, onCleared }: {
@@ -53,10 +53,11 @@ export function OptionFilterChoices({ property, value, inWindow = false, onChoos
   onCleared?(): void;
 }) {
   const s = inWindow ? inWindowStyles : styles;
+  const chosen = chosenOptionsNow(property.config, chosenFilterOptions(value));
   return property.type === "status"
-    ? <StatusFilterChoices property={property} chosen={chosenFilterOptions(value)} s={s} litFirst={inWindow}
+    ? <StatusFilterChoices property={property} chosen={chosen} s={s} inWindow={inWindow}
       onChoose={(next) => onChoose(next.length ? next : undefined)} />
-    : <SelectFilterChoices property={property} chosen={chosenFilterOptions(value)} s={s} inWindow={inWindow} onChoose={onChoose} onCleared={onCleared} />;
+    : <SelectFilterChoices property={property} chosen={chosen} s={s} inWindow={inWindow} onChoose={onChoose} onCleared={onCleared} />;
 }
 
 /**
@@ -80,10 +81,10 @@ export function OptionFilterRuleValue({ property, value, onChange }: {
     ? (size, viewport) => placeAround(popoverRectOf(buttonRef.current)!, size, viewport, { gap: 0, align: "start", alignFallback: true })
     : null, [open], undefined, { kind: "menu", restoreFocus: false, onEscape: () => { setOpen(false); buttonRef.current?.focus({ preventScroll: true }); },
     onOutsidePress: () => setOpen(false), inside: () => [buttonRef.current] });
-  const chips = optionChips(property, chosenFilterOptions(value), t);
-  // Its search takes the keys as it opens: from an advanced rule's "옵션 선택" a letter typed goes into its
-  // search.
-  useEffect(() => { if (open) panelRef.current?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true }); }, [open]);
+  const chips = optionChips(property, chosenOptionsNow(property.config, chosenFilterOptions(value)), t);
+  // Its search takes the keys as it opens, or a status's list, which has none: from an advanced rule's "옵션 선택" a
+  // letter typed goes into its search.
+  useEffect(() => { if (open) panelRef.current?.querySelector<HTMLElement>(`input, ${FILTER_LIST_WITH_KEYS}`)?.focus({ preventScroll: true }); }, [open]);
   return (
     <span className={selectStyles.menuSelect} data-notion-select="">
       <button ref={buttonRef} type="button" className={`${selectStyles.menuSelectButton} ${styles.ruleOptionsButton}`} data-notion-select-button=""
@@ -115,8 +116,8 @@ export function OptionFilterRuleValue({ property, value, onChange }: {
 
 // The chips a rule's button shows, in the order it names them: an option
 // as itself, a status group as its options (a group standing alone by its
-// name in the reader's language), and what the property no longer has as
-// what it names.
+// name in the reader's language), and what the property no longer has by the
+// name it had.
 function optionChips(property: DbProperty, chosen: ReadonlySet<string>, t: (key: string) => string) {
   const options = (Array.isArray(property.config?.options) ? property.config.options : []) as Option[];
   const groups = property.type === "status" ? statusGroupColumns(property.config) : [];
@@ -134,7 +135,8 @@ function optionChips(property: DbProperty, chosen: ReadonlySet<string>, t: (key:
       const key = statusGroupLabelKey(groups, group);
       add(group.id, key ? t(key) : group.name, group.color);
     } else if (option) add(option.id ?? value, option.name ?? value, option.color);
-    else add(value, value);
+    // One a status no longer has shows none: its rule goes on, and takes no page.
+    else if (property.type !== "status") add(value, goneOptionName(property.config, value) ?? value);
   }
   return chips;
 }
@@ -165,9 +167,11 @@ function SelectFilterChoices({ property, chosen, s, inWindow, onChoose, onCleare
     if (on) { next.delete(id); if (option.name) next.delete(option.name); } else next.add(id);
     onChoose([...next]);
   };
+  // One chosen in the list, the letters that found it go, and the list is whole again for the next.
+  const choose = (option: Option) => { toggle(option); setQuery(""); };
   // The option the list lights: its first as it opens and as the search changes, moved by ↑↓, chosen by Enter.
   const listRef = useRef<HTMLDivElement>(null);
-  const walk = useFilterListWalk({ listRef, count: matching.length, content: `${query}\n${options.length}`, onChoose: (index) => toggle(matching[index]!) });
+  const walk = useFilterListWalk({ listRef, count: matching.length, content: `${query}\n${options.length}`, onChoose: (index) => choose(matching[index]!) });
   const { litIndex } = walk;
   // Under its search the list scrolls alone; a middle window scrolls whole.
   const apart = !statesOnly && !inWindow;
@@ -207,7 +211,7 @@ function SelectFilterChoices({ property, chosen, s, inWindow, onChoose, onCleare
           const on = isOn(option);
           return (
             <button key={id} id={`filter-option-${id}`} type="button" role="option" aria-selected={on} className={s.editorOption}
-              data-quick-filter-option={id} {...(statesOnly ? {} : walk.line(index))} onClick={() => toggle(option)}>
+              data-quick-filter-option={id} {...(statesOnly ? {} : walk.line(index))} onClick={() => choose(option)}>
               <span className={s.editorOptionBox} data-checked={on ? "true" : undefined} aria-hidden="true">
               </span>
               {statesOnly ? <span {...ownWords()}>{option.name}</span>
@@ -282,54 +286,76 @@ function statusChoices(property: DbProperty, chosen: ReadonlySet<string>) {
  * its tick. Options folded as it opens (statusFilterFolded) wait under "기타
  * 상태 옵션 N개", the status mark before it, a line over it as over "선택 취소"; its
  * press opens them in their groups' places and it leaves. What it folded
- * stays so while it is open, ticks and all. In a touch screen's middle
- * window (`litFirst`) its first row is lit as it opens, the light following
- * the finger or pointer over the rows.
+ * stays so while it is open, ticks and all.
+ *
+ * Its first row is lit as it opens, as under a select's search
+ * (useFilterListWalk), and with no search to hold the keys the list holds
+ * them itself: what it opens in gives it the focus (FILTER_LIST_WITH_KEYS)
+ * and a press on a row leaves it there, ↑↓ moving the light and Enter or
+ * Space ticking its row. A touch screen's middle window (`inWindow`) leaves
+ * the focus where it was.
  */
-function StatusFilterChoices({ property, chosen, s, litFirst, onChoose }: {
+function StatusFilterChoices({ property, chosen, s, inWindow, onChoose }: {
   property: DbProperty;
   chosen: ReadonlySet<string>;
   /** Its classes, a middle window's with the desktop's (inWindowStyles). */
   s: Readonly<Record<string, string>>;
-  litFirst: boolean;
+  inWindow: boolean;
   onChoose(next: string[]): void;
 }) {
   const { t } = useTranslation(["propertyCell", "databaseView"]);
   const labels = databaseViewLabels();
   const { groups, membersOf, optionOn, groupOn, toggle } = statusChoices(property, chosen);
   const [folded, setFolded] = useState(() => statusFilterFolded(property.config, chosen));
-  // The row lit, by its key: the first group's as it opens.
-  const [lit, setLit] = useState(() => (litFirst ? groups[0]?.id : undefined));
-  const row = (key: string, on: boolean, content: React.ReactNode, onClick: () => void, data: Record<string, string>, nested = false) => (
-    <button key={key} type="button" role="option" aria-selected={on} className={s.editorOption}
-      data-nested={nested ? "true" : undefined} data-lit={litFirst && lit === key ? "true" : undefined}
-      onPointerMove={litFirst ? () => { if (lit !== key) setLit(key); } : undefined} onClick={onClick} {...data}>
-      <span className={s.editorOptionBox} data-checked={on ? "true" : undefined} aria-hidden="true">
-      </span>
-      {content}
-    </button>
-  );
+  const shownOf = (groupId: string) => membersOf(groupId).filter((option) => !folded.has(option.id));
+  // Its rows from the top, a group before its options.
+  const targets = groups.flatMap((group) => [{ kind: "group" as const, id: group.id }, ...shownOf(group.id).map(({ id }) => ({ kind: "option" as const, id }))]);
+  const listRef = useRef<HTMLDivElement>(null), listId = useId();
+  const choose = (index: number) => onChoose(toggle(targets[index]!));
+  const walk = useFilterListWalk({ listRef, count: targets.length, content: targets.length, onChoose: choose });
+  const row = (target: { kind: "group" | "option"; id: string }, on: boolean, content: React.ReactNode, data: Record<string, string>) => {
+    const index = targets.findIndex(({ kind, id }) => kind === target.kind && id === target.id);
+    return (
+      <button key={target.id} id={`${listId}-${index}`} type="button" role="option" aria-selected={on} className={s.editorOption} tabIndex={inWindow ? undefined : -1}
+        data-nested={target.kind === "option" ? "true" : undefined} {...walk.line(index)} onClick={() => choose(index)} {...data}>
+        <span className={s.editorOptionBox} data-checked={on ? "true" : undefined} aria-hidden="true">
+        </span>
+        {content}
+      </button>
+    );
+  };
+  // The first it had folded is lit, and the keys go to the list from the row that leaves.
+  const unfold = () => {
+    const all = groups.flatMap((group) => [group.id, ...membersOf(group.id).map(({ id }) => id)]);
+    walk.light(all.findIndex((id) => folded.has(id)));
+    setFolded(new Set());
+    if (!inWindow) listRef.current?.focus({ preventScroll: true });
+  };
+  const keys = inWindow ? {} : {
+    tabIndex: 0, "data-filter-list-keys": "", "aria-activedescendant": walk.litIndex < 0 ? undefined : `${listId}-${walk.litIndex}`,
+    onKeyDown: walk.onKeyDown,
+    onMouseDown: (event: MouseEvent) => { event.preventDefault(); listRef.current?.focus({ preventScroll: true }); },
+  };
   return (
     <div className={s.editorOptions}>
-      <div role="listbox" aria-multiselectable="true" aria-label={labels.filterValueFor(property.name)} className={s.editorStatusList}>
+      <div role="listbox" aria-multiselectable="true" aria-label={labels.filterValueFor(property.name)} className={`${s.editorStatusList} ${ownStyles.statusList}`}
+        ref={listRef} {...keys}>
         {groups.map((group, index) => {
           const key = statusGroupLabelKey(groups, group);
           return (
             <Fragment key={group.id}>
-              {row(group.id, groupOn(group),
+              {row({ kind: "group", id: group.id }, groupOn(group),
                 <StatusGroupLabel stage={statusStageOf(index, groups.length)} color={group.color} label={key ? t(`propertyCell:${key}`) : group.name} />,
-                () => onChoose(toggle({ kind: "group", id: group.id })), { "data-quick-filter-status-group": group.id })}
-              {membersOf(group.id).filter((option) => !folded.has(option.id)).map((option) => row(
-                option.id, optionOn(option),
+                { "data-quick-filter-status-group": group.id })}
+              {shownOf(group.id).map((option) => row({ kind: "option", id: option.id }, optionOn(option),
                 <span className={s.editorChip} style={chipStyle(option.color)} data-status-chip=""><span className={s.editorChipText} {...ownWords()}>{option.name}</span></span>,
-                () => onChoose(toggle({ kind: "option", id: option.id })), { "data-quick-filter-option": option.id }, true,
-              ))}
+                { "data-quick-filter-option": option.id }))}
             </Fragment>
           );
         })}
       </div>
       {folded.size ? (
-        <button type="button" className={`${s.editorClear} ${ownStyles.folded}`} onClick={() => setFolded(new Set())} data-quick-filter-folded="">
+        <button type="button" className={`${s.editorClear} ${ownStyles.folded}`} onClick={unfold} data-quick-filter-folded="">
           <PropertyTypeIcon type="status" size="regular" />{t("databaseView:otherStatusOptions", { count: folded.size })}
         </button>
       ) : null}

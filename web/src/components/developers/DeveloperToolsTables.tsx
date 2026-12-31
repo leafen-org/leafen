@@ -85,18 +85,19 @@ function Table({ columns, empty, children, rows, sortedBy, shares }: {
    *  (DeveloperTokenTables.module.css). */
   shares?: { columns: readonly number[]; minWidth: number };
 }) {
-  return (
+  // Empty, the table keeps its head over a line under it, outside what scrolls sideways: a table scrolled to its rows'
+  // buttons as the last of them went, on a phone, would take the line out of the window.
+  return (<>
     <div className={styles.tableScroll}>
       <table className={shares ? `${styles.table} ${shared.table}` : styles.table} style={shares ? { minWidth: shares.minWidth } : undefined}>
         {shares ? <colgroup>{shares.columns.map((share, index) => <col key={index} style={{ width: `${share}%` }} />)}</colgroup> : null}
         <thead><tr>{columns.map((column) => <th key={column} scope="col" aria-sort={column === sortedBy ? "descending" : undefined}>
           {column}{column === sortedBy ? <ArrowDown size="tiny" aria-hidden="true" className={styles.sortMark} /> : null}</th>)}</tr></thead>
-        <tbody>
-          {rows ? children : <tr><td className={styles.empty} colSpan={columns.length}>{empty}</td></tr>}
-        </tbody>
+        <tbody>{children}</tbody>
       </table>
     </div>
-  );
+    {rows ? null : <div className={styles.none} data-developer-list-empty>{empty}</div>}
+  </>);
 }
 
 // The tokens' and the MCP tokens' columns: 이름 · 워크스페이스 · 기능 · 상태 · 생성 날짜 · 최근 사용 일자
@@ -237,8 +238,8 @@ export function DeveloperConnectionsTab({ session, workspace, creating, onCreati
                 onClick={() => pushRoute(developerConnectionHref(internal.id))}
                 onKeyDown={(event) => { if (fieldEnter(event)) pushRoute(developerConnectionHref(internal.id)); }}>
                 <td>
-                  <span className={styles.connection}>
-                    <ConnectionMark name={internal.name} icon={internal.icon} />
+                  <span className={styles.connection} data-mark="row">
+                    <ConnectionMark name={internal.name} icon={internal.icon} size="row" />
                     <span>
                       <strong {...ownWords()}>{internal.name}</strong>
                       <small>{capabilitySummary(internal)}</small>
@@ -260,8 +261,8 @@ export function DeveloperConnectionsTab({ session, workspace, creating, onCreati
               onClick={() => pushRoute(developerConnectionHref(app.id))}
               onKeyDown={(event) => { if (fieldEnter(event)) pushRoute(developerConnectionHref(app.id)); }}>
               <td>
-                <span className={styles.connection}>
-                  <ConnectionMark name={app.name} />
+                <span className={styles.connection} data-mark="row">
+                  <ConnectionMark name={app.name} size="row" />
                   <span>
                     <strong {...ownWords()}>{app.name}</strong>
                     <small>{app.actsAs === "integration" ? t("appActsAsIntegration") : t("appActsAsPerson")} · {listed(app.redirectUris)}</small>
@@ -360,7 +361,7 @@ export function DeveloperMcpTokensTab({ session, workspace }: { session: Session
     const controller = new AbortController();
     const current = () => ({ sessionIdentity: identity, userId: session.user.id, requestGeneration: 1 });
     listAllMCPConnections({ session, sessionIdentity: identity, requestGeneration: 1, signal: controller.signal, current })
-      .then((snapshot) => setConnections(snapshot.connections.filter((connection) => connection.status === "active")))
+      .then((snapshot) => setConnections(snapshot.connections.filter((connection) => connection.status !== "revoked")))
       .catch((failure) => { if (!controller.signal.aborted) setError(settingsErrorMessage(failure, t("developerTools.mcpLoadFailed"))); });
     return () => controller.abort();
   }, [generation, identity, session, t]);
@@ -407,6 +408,7 @@ export function DeveloperMcpTokensTab({ session, workspace }: { session: Session
                     {connection.kind === "token" ? connection.capabilities?.length ? <small data-mcp-connection-capabilities>
                       {listed(connection.capabilities.map((capability) => t(`developerTools.internal.capability.${capability}`)))}</small> : null
                       : connection.description ? <small>{connection.description}</small> : null}
+                    {connection.status === "expired" ? <small data-mcp-connection-expired>{t("tokenStatusExpired")}</small> : null}
                   </span>
                 </span>
               </td>

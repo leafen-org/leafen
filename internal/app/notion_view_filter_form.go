@@ -114,13 +114,17 @@ func (scope notionViewFilterScope) pickCondition(family string, raw json.RawMess
 type notionViewFilterForm struct {
 	family, computedKind, rollupMatch, rollupKind, condition, path string
 	value                                                          json.RawMessage
+	// groups are those a status's rule names beside its options, by
+	// groupsCondition (notion_view_filter_status_groups.go).
+	groupsCondition string
+	groups          json.RawMessage
 }
 
 // viewFilterForm checks the form of the filter key names at filterPath
 // (body.filter, body.filter.and[0], body.quick_filters.Due), before any
 // property is looked up, as Notion's API checks it.
 func (scope notionViewFilterScope) viewFilterForm(key string, raw json.RawMessage, filterPath string) (notionViewFilterForm, error) {
-	form := notionViewFilterForm{family: notionViewConditionFamily(key), path: filterPath + "." + key}
+	form, kindNamed := notionViewFilterForm{family: scope.conditionFamily(key), path: filterPath + "." + key}, key
 	if key == "rollup" || key == "formula" {
 		kind, matchCondition, match, matchPath, isMatch, err := scope.notionViewRollupMatchCondition(raw, form.path)
 		if key != "rollup" {
@@ -130,7 +134,8 @@ func (scope notionViewFilterScope) viewFilterForm(key string, raw json.RawMessag
 		case err != nil:
 			return form, err
 		case isMatch:
-			form.family, raw, form.rollupMatch, form.computedKind, form.rollupKind = notionViewConditionFamily(kind), matchCondition, match, notionViewRollupEach, kind
+			form.family, raw, form.rollupMatch, form.computedKind, form.rollupKind = scope.conditionFamily(kind), matchCondition, match, notionViewRollupEach, kind
+			kindNamed = kind
 			form.path += "." + matchPath
 		default:
 			if form.family, form.computedKind, raw, err = scope.notionViewComputedCondition(key, raw, form.path); err != nil {
@@ -144,9 +149,17 @@ func (scope notionViewFilterScope) viewFilterForm(key string, raw json.RawMessag
 	if form.family == "" || !notionViewJSONObject(raw) {
 		return form, notionViewFilterInvalid("the view filter %q must hold its conditions", key)
 	}
+	if err := scope.statusGroupsUnasked(kindNamed, raw, form.path); err != nil {
+		return form, err
+	}
 	var err error
 	if form.condition, form.value, err = scope.pickCondition(form.family, raw, form.path); err != nil {
 		return form, err
+	}
+	if form.groupsCondition, form.groups = scope.groupsBeside(form, raw); form.groups != nil {
+		if err := scope.conditionForm(notionViewProperty{}, form.family, form.groupsCondition, form.groups, form.path); err != nil {
+			return form, err
+		}
 	}
 	return form, scope.conditionForm(notionViewProperty{}, form.family, form.condition, form.value, form.path)
 }
@@ -158,6 +171,9 @@ func (scope notionViewFilterScope) addViewFilterForm(group *databaseQueryFilterG
 		return err
 	}
 	filter, err := scope.nativeViewCondition(property, form.family, form.condition, form.value, form.path)
+	if err == nil {
+		filter, err = scope.withGroupsBeside(property, form, filter)
+	}
 	if err != nil {
 		return err
 	}

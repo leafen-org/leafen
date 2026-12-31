@@ -15,6 +15,7 @@ import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { inlineDatabaseShownView } from "./useBlockDatabaseMenu";
 import { childPageBlockPageId } from "./pageBlock";
 import { lockedForMeHere } from "@/lib/pageUnlockSession";
+import { linesOfKeptPages } from "./pagesKeptHere";
 
 /**
  * What the block menu of several chosen blocks shows beyond its common rows
@@ -62,10 +63,12 @@ function ownHead(kind: SeveralBlockKind, view: string | undefined) {
  * icons together, code blocks their language ("언어 ›", none of it checked);
  * no other of a block's own rows (open, rename, copy code, caption) stays.
  * A sub-page first names the delete "휴지통으로 이동" with no key (a line, an
- * inline database or a full-page database's line first, "삭제 Del"). Asked
- * as the menu opens.
+ * inline database or a full-page database's line first, "삭제 Del"). A page
+ * the reader surely can't edit (`keeps`) among them neither turns nor takes
+ * an icon, as a locked one. Asked as the menu opens.
  */
-export function blockMenuSeveral(adapter: NativeEditorGraphAdapter, selectedIds: readonly string[], close: () => void): BlockMenuSeveral | undefined {
+export function blockMenuSeveral(adapter: NativeEditorGraphAdapter, selectedIds: readonly string[], close: () => void,
+  keeps: (pageId: string) => boolean): BlockMenuSeveral | undefined {
   if (selectedIds.length < 2) return undefined;
   const roots = selectedRootsInOrder(adapter.graph, new Set(selectedIds));
   const first = roots[0];
@@ -74,13 +77,13 @@ export function blockMenuSeveral(adapter: NativeEditorGraphAdapter, selectedIds:
   const alike = kinds.every((kind) => kind === lead);
   const viewType = lead === "inline_database" ? inlineDatabaseShownView(adapter, first)?.type : undefined;
   const view = viewType ? i18next.t(`databaseView:viewTypes.${viewType}`) : undefined;
-  const editable = !adapter.readOnly;
+  const editable = !adapter.readOnly, kept = linesOfKeptPages(roots, keeps);
   // A page locked for the reader keeps its icon from its own menu too (useBlockPageMenu).
-  const icons = editable && alike && (lead === "callout" || lead === "child_page" || lead === "database_page")
+  const icons = editable && !kept && alike && (lead === "callout" || lead === "child_page" || lead === "database_page")
     && roots.every((root) => root.type === "callout" || !lockedForMeHere(adapter.moveContext?.pages.find((page) => page.id === childPageBlockPageId(root))));
   return {
     // A page locked for the reader turns into nothing, as its own menu says (blockTurnRule.ts).
-    shape: { ...shape, turn: shape.turn && !locked },
+    shape: { ...shape, turn: shape.turn && !locked && !kept },
     head: alike ? ownHead(lead, view)
       : view ? i18next.t("blockHandle:menu.blockCountView", { count: roots.length, view }) : i18next.t("blockHandle:menu.blockCount", { count: roots.length }),
     deleteToTrash: lead === "child_page",

@@ -79,7 +79,8 @@ func updateAccountHistoryPolicyRoute(event *core.RequestEvent) error {
 		}
 		return insertOrganizationAuditEvent(txApp, organizationAuditEvent{
 			OrganizationID: authorization.OrganizationID, ActorID: authorization.PrincipalID, Action: "account_history.policy",
-			TargetType: "organization", TargetID: authorization.OrganizationID, Metadata: map[string]any{"scopedView": input.ScopedView}, OccurredAt: now,
+			TargetType: "organization", TargetID: authorization.OrganizationID, OccurredAt: now,
+			Metadata: map[string]any{"scopedView": input.ScopedView, "from": current.ScopedView, "to": input.ScopedView},
 		})
 	}
 	// A key's call asks its person only for a change that would be made
@@ -87,7 +88,9 @@ func updateAccountHistoryPolicyRoute(event *core.RequestEvent) error {
 	err := rehearseBeforeAsking(event, change)
 	if err == nil {
 		if unchanged {
-			askingNoOne(event)
+			if held, askErr := askingNoOne(event); held {
+				return askErr
+			}
 		}
 		if asked, askErr := askBeforeActing(event); asked {
 			return askErr

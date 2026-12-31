@@ -92,7 +92,7 @@ func planLegacyTemplateUse(
 	lastSibling := map[string]string{}
 	digestRows := make([]any, 0, len(blocks))
 	for index, block := range blocks {
-		shown, err := sight.rawBlock(block.Type, json.RawMessage(block.Content))
+		shown, err := sight.rawBlock(authorization.Page.Id, block.Type, json.RawMessage(block.Content))
 		if err != nil {
 			return interactiveAutomationPlan{}, "", err
 		}

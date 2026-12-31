@@ -32,7 +32,7 @@ export function useMembershipRequestSend(session: Session, workspaceId: string, 
     setError("");
     try {
       await api.requestWorkspaceMembership(session, workspaceId, request.signal, message);
-      if (!request.signal.aborted) onStatus({ canRequest: true, pending: true });
+      if (!request.signal.aborted) onStatus({ ...status, canRequest: true, pending: true });
     } catch (failure) {
       if (!request.signal.aborted) setError(settingsErrorMessage(failure, t("requestDecideFailed")));
     } finally {

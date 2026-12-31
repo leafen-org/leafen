@@ -25,10 +25,8 @@ func copyPageDuplicationTaskFeatures(
 	app core.App, job storedPageDuplicationJob, items []storedPageDuplicationItem,
 ) error {
 	for _, item := range items {
-		sourceIDs := []string{}
-		if err := app.DB().NewQuery(`
-			SELECT [[id]] FROM {{leafen_data_sources}} WHERE [[page_id]] = {:sourcePageId} ORDER BY [[id]]
-		`).Bind(dbx.Params{"sourcePageId": item.SourcePageID}).Column(&sourceIDs); err != nil {
+		sourceIDs, err := pageDuplicationSourceIDs(app, item.SourcePageID)
+		if err != nil {
 			return err
 		}
 		if err := copyDatabaseTaskFeatures(app, job.ID, job.OwnerID, job.WorkspaceID, sourceIDs); err != nil {
@@ -47,14 +45,30 @@ func copyPageDuplicationTaskFeatures(
 	return nil
 }
 
+// pageDuplicationSourceIDs are the data sources on a page a copy copies.
+func pageDuplicationSourceIDs(app core.App, sourcePageID string) ([]string, error) {
+	sourceIDs := []string{}
+	err := app.DB().NewQuery(`
+		SELECT [[id]] FROM {{leafen_data_sources}} WHERE [[page_id]] = {:sourcePageId} ORDER BY [[id]]
+	`).Bind(dbx.Params{"sourcePageId": sourcePageID}).Column(&sourceIDs)
+	return sourceIDs, err
+}
+
+// blockCopySourceIDs are the data sources a block copy copies.
+func blockCopySourceIDs(app core.App, jobID string) ([]string, error) {
+	sourceIDs := []string{}
+	err := app.DB().NewQuery(`
+		SELECT [[data_source_id]] FROM {{leafen_block_move_database_scopes}} WHERE [[job_id]] = {:jobId}
+		ORDER BY [[data_source_id]]
+	`).Bind(dbx.Params{"jobId": jobID}).Column(&sourceIDs)
+	return sourceIDs, err
+}
+
 // copyBlockCopyTaskFeatures gives the databases a block copy made the
 // settings of the databases they copy.
 func copyBlockCopyTaskFeatures(app core.App, job storedBlockMoveJob) error {
-	sourceIDs := []string{}
-	if err := app.DB().NewQuery(`
-		SELECT [[data_source_id]] FROM {{leafen_block_move_database_scopes}} WHERE [[job_id]] = {:jobId}
-		ORDER BY [[data_source_id]]
-	`).Bind(dbx.Params{"jobId": job.ID}).Column(&sourceIDs); err != nil {
+	sourceIDs, err := blockCopySourceIDs(app, job.ID)
+	if err != nil {
 		return err
 	}
 	if err := copyDatabaseTaskFeatures(app, job.ID, job.OwnerID, job.WorkspaceID, sourceIDs); err != nil {

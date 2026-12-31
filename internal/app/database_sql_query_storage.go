@@ -407,21 +407,7 @@ func projectDatabaseSQLSourceRows(
 				values = mcpDatabasePropertyParts(authority, stored, facts[row.ID])
 				parts[column.PropertyID] = values
 			}
-			value := values[column.Part]
-			switch normalizeNotionDatabaseRowPagePropertyType(property.Type) {
-			case graphValueTypeTitle, graphValueTypeRichText:
-				if len(named) > 0 {
-					value = databaseSQLTextValue(stored, value, named[0])
-				}
-			case graphValueTypeDate, graphValueTypeCreatedTime, graphValueTypeLastEditedTime:
-				value = databaseSQLTimeText(value, authority.clock())
-			case graphValueTypeCreatedBy, graphValueTypeLastEditedBy:
-				// As the SQL rows name them (notionPersonSQLPrefix).
-				if address, named := value.(string); named {
-					value = notionPersonSQLPrefix + notionPersonReferenceID(address)
-				}
-			}
-			projected = append(projected, value)
+			projected = append(projected, databaseSQLPartValue(authority, stored, values[column.Part], named...))
 		}
 		encoded, err := databaseSQLStagedJSON(projected) // as compared, and as kept (database_sql_query_kept_values.go)
 		if err != nil {

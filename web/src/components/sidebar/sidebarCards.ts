@@ -21,7 +21,9 @@ export type SidebarCardId = "outside-address" | "connect-agent" | "invite-member
 export type SidebarCardFacts = {
   /** Whether this person administers the server. */
   administrator: boolean | null;
-  /** Whether the server has an address people reach it at from outside. */
+  /** Whether the server has an address for people outside, reached at it yet or not. */
+  addressChosen: boolean | null;
+  /** Whether people outside reach it at that address. */
   outsideAddress: boolean | null;
   /** Whether this person has an agent connected, in any workspace. */
   agentConnected: boolean | null;
@@ -49,8 +51,9 @@ const unknownOr = (value: boolean | null, holds: (known: boolean) => boolean) =>
 /** The lines, in the order they take the place. */
 export const SIDEBAR_CARDS: readonly SidebarCardRule[] = [
   // 1. The outside address, for the administrator while there is none: phones, other devices and the chat apps need it.
+  //    One chosen that isn't reached yet is not asked for again: where links are made says what keeps it from opening.
   { id: "outside-address", shownTo: ({ restricted }) => !restricted,
-    due: (facts) => facts.administrator === false ? false : facts.administrator === null ? null : unknownOr(facts.outsideAddress, (on) => !on),
+    due: (facts) => facts.administrator === false ? false : facts.administrator === null ? null : unknownOr(facts.addressChosen, (chosen) => !chosen),
     gone: (facts) => facts.administrator === true && facts.outsideAddress === true, away: "person", pressPutsAway: false },
   // 2. Connecting an agent, for anyone with none connected.
   { id: "connect-agent", shownTo: ({ restricted }) => !restricted,

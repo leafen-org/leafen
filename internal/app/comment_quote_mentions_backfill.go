@@ -88,7 +88,7 @@ func keepPageQuoteMentions(app core.App, rows []storedComment) (int, error) {
 		if !anchor.onWords() {
 			continue
 		}
-		if err := keepCommentQuoteMentions(app, record.ID, mentions); err != nil {
+		if err := keepCommentQuoteMentions(app, record.ID, mentions, nil); err != nil {
 			return kept, err
 		}
 		kept++

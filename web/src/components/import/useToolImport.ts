@@ -15,6 +15,8 @@ import type { NativeNotionMigration } from "../../notionImportWire.generated";
 import type { Session } from "../../types";
 import { createWorkspaceDeletionDriver } from "../settings/workspaceDeletionDriver";
 import { announceWorkspaceListChanged } from "@/lib/workspaceListEvents";
+import { broughtInOff } from "../bringIn/bringInModel";
+import { moveCarriedOn, sourceCarriedOn } from "./bundleCarriedOn";
 import { toolsCarriedOn } from "./vaultCards";
 
 // "다른 도구에서 가져오기" (docs/bundle.md): the tool's app hands Leafen a workspace bundle; Leafen,
@@ -95,7 +97,7 @@ export async function clearLeftBundlePlaces(session: Session, workspaceId: strin
 }
 
 /** An app's bundle refused: the app made it, and makes it again; the window
- *  says why in the person's words, not the format's English (toolBundleRefusal). */
+ *  says why in the person's words (toolBundleRefusal), the format's English folded under them. */
 const toolBundleRefused = { plain: "importDialog:tools.bundleRefused", why: "importDialog:tools.bundleRefusedWhy", explain: toolBundleRefusal };
 
 /** A bundle refused: the person's words for the window, and what the app that made it is told (toolBundleFinding). */
@@ -108,9 +110,11 @@ const sameBundleOrigin = (recorded: string, origin: string) => recorded === orig
 
 export type ToolImportPhase =
   | { kind: "app" }
-  | { kind: "staging"; step: "place" | "upload" | "import"; percent: number }
+  /** `again`: the bundle runs a move made before again, with no draft of what moves shown first. */
+  | { kind: "staging"; step: "place" | "upload" | "import"; percent: number; again?: boolean }
   | { kind: "migrate"; source: BundleSource; earlier: NativeNotionMigration | null }
-  | { kind: "failed"; message: string };
+  /** `finding`: what a refused bundle got wrong, as its maker is told (toolBundleFinding). */
+  | { kind: "failed"; message: string; finding?: string };
 
 export function useToolImport({ session, workspaceId, label, tool, originOf = nativeArchiveSourceId, sameOrigin = sameBundleOrigin, refused = toolBundleRefused }: {
   session: Session;
@@ -129,6 +133,9 @@ export function useToolImport({ session, workspaceId, label, tool, originOf = na
 }) {
   const { t } = useTranslation("importDialog");
   const [phase, setPhase] = useState<ToolImportPhase>({ kind: "app" });
+  // The import that tells what of a file from elsewhere came in turned off, and whether its run is done.
+  const [broughtOff, setBroughtOff] = useState("");
+  const [ended, setEnded] = useState(false);
   // The sources the person moved from this tool into the workspace before.
   const [earlier, setEarlier] = useState<BundleSource[] | undefined>(undefined);
   // That read failing is said with a way to read again: the app is not told
@@ -162,12 +169,17 @@ export function useToolImport({ session, workspaceId, label, tool, originOf = na
       // the failure line shows those as they are, and any other error as its
       // reason-less fallback.
       const origin = await originOf(file).catch(async (caught: unknown) => {
-        throw new BundleRefused(refused.explain ? await refused.explain(t, { stage: "read", file })
+        throw new BundleRefused(refused.explain ? await refused.explain(t, { stage: "read", file, why: caught })
           : caught instanceof Error ? t(refused.why, { detail: caught.message.replace(/\.$/u, "") }) : t(refused.plain),
         toolBundleFinding({ stage: "read", file }, caught));
       });
-      let known = earlier?.find((item) => item.origin !== undefined && sameOrigin(item.origin, origin)) ?? null;
+      let known = sourceCarriedOn(earlier ?? [], origin, sameOrigin);
+      // A source moved before goes on with the migration it ran.
+      const connectionId = known?.connectionId;
+      const before = connectionId ? moveCarriedOn((await api.notionMigrations(session, workspaceId)).items, connectionId) : null;
+      const again = before !== null;
       if (known) {
+        if (live.current) setPhase({ kind: "staging", step: "place", percent: 0, again });
         known = await api.bundleSource(session, workspaceId, known.connectionId);
         if (known.stagingWorkspaceName) await removeWorkspace(known.stagingWorkspaceId, known.stagingWorkspaceName);
       }
@@ -178,11 +190,11 @@ export function useToolImport({ session, workspaceId, label, tool, originOf = na
         ? await moveWhenCleared(() => api.moveBundleSource(session, workspaceId, known.connectionId, place.id))
         : await api.createBundleSource(session, workspaceId, { requestId: newId(), stagingWorkspaceId: place.id, label, tool, origin });
       unbound = null;
-      setPhase({ kind: "staging", step: "upload", percent: 0 });
+      setPhase({ kind: "staging", step: "upload", percent: 0, again });
       let job = await localWorkspaceArchiveImport.run({
         file, requestId: newId(), session, workspaceId: place.id,
         onProgress: (progress) => {
-          if (live.current) setPhase({ kind: "staging", step: "upload", percent: (progress.receivedBytes / Math.max(progress.archiveBytes, 1)) * 100 });
+          if (live.current) setPhase({ kind: "staging", step: "upload", percent: (progress.receivedBytes / Math.max(progress.archiveBytes, 1)) * 100, again });
         },
       });
       while (job.status !== "completed") {
@@ -192,23 +204,19 @@ export function useToolImport({ session, workspaceId, label, tool, originOf = na
             : job.errorDetail ? t(refused.why, { detail: job.errorDetail.replace(/\.$/u, "") }) : t(refused.plain),
           toolBundleFinding({ stage: "import", job }, null));
         }
-        if (live.current) setPhase({ kind: "staging", step: "import", percent: (job.processedItems / Math.max(job.totalItems, 1)) * 100 });
+        if (live.current) setPhase({ kind: "staging", step: "import", percent: (job.processedItems / Math.max(job.totalItems, 1)) * 100, again });
         await new Promise((resolve) => setTimeout(resolve, jobPollMs));
         job = await api.workspaceImportJob(session, place.id, job.id);
       }
-      // A source moved before goes on with the migration it ran. One left
-      // before its plan was agreed — its window closed at the draft — has no
-      // plan to run again: the new bundle starts its draft as a first move
-      // does (2026-12-09: it ran a plan never saved, refused, and stopped).
-      let before: NativeNotionMigration | null = null;
-      if (known) {
-        const migrations = await api.notionMigrations(session, workspaceId);
-        before = migrations.items.find((item) => item.connectionId === source.connectionId && item.runState !== "") ?? null;
+      if (live.current) {
+        setBroughtOff(broughtInOff(job));
+        setPhase({ kind: "migrate", source: { ...source, stagingWorkspaceName: name }, earlier: before });
       }
-      if (live.current) setPhase({ kind: "migrate", source: { ...source, stagingWorkspaceName: name }, earlier: before });
     } catch (caught) {
       if (unbound) await removeWorkspace(unbound.id, unbound.name).catch(() => undefined);
-      if (live.current) setPhase({ kind: "failed", message: userErrorText(caught, t(refused.plain)) });
+      if (live.current) {
+        setPhase({ kind: "failed", message: userErrorText(caught, t(refused.plain)), ...(caught instanceof BundleRefused ? { finding: caught.forApp } : {}) });
+      }
       // The app that handed it on hears what was wrong, for whoever makes it.
       throw caught instanceof BundleRefused ? new Error(caught.forApp) : caught;
     }
@@ -217,9 +225,10 @@ export function useToolImport({ session, workspaceId, label, tool, originOf = na
   /** The run is done: the workspace that held the bundle goes. */
   const finish = useCallback(async () => {
     if (phase.kind !== "migrate") return;
+    setEnded(true);
     await removeWorkspace(phase.source.stagingWorkspaceId, phase.source.stagingWorkspaceName ?? "").catch(() => undefined);
   }, [phase, removeWorkspace]);
 
   const origins = (earlier ?? []).flatMap((item) => item.origin ? [item.origin] : []);
-  return { phase, earlier: origins, ready: earlier !== undefined, earlierFailed, readEarlierAgain, handOff, finish };
+  return { phase, earlier: origins, ready: earlier !== undefined, earlierFailed, readEarlierAgain, handOff, finish, broughtOff, ended };
 }

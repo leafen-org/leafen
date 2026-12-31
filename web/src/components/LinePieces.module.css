@@ -1,0 +1,22 @@
+/* A line's pieces under a screen read from the right (LinePieces): each keeps its whole width while there is room and
+   is else cut at its own end, what follows it given only the room it leaves. */
+.line,
+.rest {
+  display: flex;
+  min-width: 0;
+}
+.rest {
+  flex: 1 1 0;
+  overflow: hidden;
+}
+.piece {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dot {
+  flex: none;
+  white-space: pre;
+}

@@ -28,13 +28,14 @@ import (
 // (page_history_linked_source_access.go).
 
 // pageHistoryDatabaseSources names the sources an inline database block
-// shows, its own and then those it links, when it shows two or more.
+// shows, its own out of the trash (pageHistoryShownSources) and then those it
+// links, when it shows two or more.
 func pageHistoryDatabaseSources(app core.App, blockID string, entry structuralBlockMetadata) ([]pageHistoryDatabaseWire, error) {
 	content, read := pageHistoryDatabaseContent(entry)
 	if !read || entry.Type != graphBlockTypeInlineDatabase {
 		return nil, nil
 	}
-	own := content.ownDataSourceIDs()
+	own := pageHistoryShownSources(entry, content)
 	linked := content.linkedMemberList()
 	if len(own)+len(linked) < 2 {
 		return nil, nil

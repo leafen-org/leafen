@@ -21,9 +21,10 @@ const aboutDoor = "door:"
 // doorTitles are the parts people meet, as a notice of a request names one:
 // the window has its own words for them in every language.
 var doorTitles = map[string]worded{
-	"files": {"App files", "앱 파일"}, "units": {"The drive’s departments", "드라이브의 부서"}, "plugins": {"Code others wrote", "다른 사람이 만든 코드"}, "jobs": {"Work done later", "나중에 하는 일"},
+	"files": {"App files", "앱 파일"}, "units": {"The drive’s departments", "드라이브의 부서"}, "people.byEmail": {"Finding people by email", "이메일로 사람 찾기"}, "plugins": {"Code others wrote", "다른 사람이 만든 코드"}, "jobs": {"Work done later", "나중에 하는 일"},
 	"notices": {"Notices", "알림"}, "schedules": {"Work at set times", "정한 시각에 하는 일"}, "network.mail": {"Mail", "메일"}, "network.web": {"Reading the internet", "인터넷 읽기"}, "network.webHttp": {"Reading unprotected addresses", "보호되지 않은 주소 읽기"},
 	hooksDoor:         {"Sending to webhooks", "웹훅으로 보내기"},
+	emailsDoor:        {"Sending people’s emails out", "사람들의 이메일 보내기"},
 	"network.outside": {"Opening external pages", "외부 페이지 열기"}, "network.relay": {"External services", "외부 서비스"}, "network.sockets": {"External services", "외부 서비스"},
 	"network.oauth": {"External accounts", "외부 계정"}, "credentials": {"External accounts", "외부 계정"}, "realtime": {"Live rooms", "실시간 방"}, "realtime.keep": {"Kept rooms", "방 보관"},
 	"guests": {"People without an account", "계정 없는 사람"}, "guests.byAddress": {"People without an account", "계정 없는 사람"}, "guests.actions": {"People without an account", "계정 없는 사람"},
@@ -75,6 +76,10 @@ type explained struct {
 	// Wide tells the administrator who opens it there that by it what the app
 	// knows can go anywhere (wideDoors), as an install's review says of it.
 	Wide bool `json:"wide,omitempty"`
+	// Sends tells them what it could send then, and where to (sendsOnceOpen).
+	Sends string `json:"sends,omitempty"`
+	// AsksAgain tells them how many people opening it asks again (asks_again.go).
+	AsksAgain int `json:"asksAgain,omitempty"`
 }
 
 // explainPart answers a person's page why a part doesn't work: GET
@@ -114,11 +119,18 @@ func (service *Service) explainPart(response http.ResponseWriter, request *http.
 	switch {
 	case administrator && service.opensHere(app, told.Part):
 		told.May, told.Wide = "let", slices.Contains(app.whole.wideDoors(), told.Part)
+		told.Sends = service.sendsOnceOpen(ctx, app, told.Part, service.language(ctx, identity.UserID))
+		again := service.countsAgain(ctx)
+		if told.AsksAgain = again.byDoor(app, told.Part); again.unread != nil {
+			refuse(response, http.StatusInternalServerError, "app_unread", "What people let the app do couldn't be read.")
+			return
+		}
 	case administrator && waits.givenHere():
 		told.May, told.Elsewhere = "give", waits.wants(givesAddress) && service.connectsElsewhere(ctx, app)
 		for index, each := range told.Wants {
 			if endpoint, declared := app.manifest.endpointCalled(endpointKind + each.Key); declared && each.Kind == givesEndpoint {
 				told.Wants[index].Short = service.wishedShort(ctx, app, endpoint)
+				told.Wants[index].Images, told.Wants[index].Frames = endpoint.Images == imagesAnywhere, endpoint.Frames
 			}
 		}
 	case keeps && !administrator && waits.kept():
@@ -187,6 +199,7 @@ func (service *Service) doorsAnswered(ctx context.Context, app *installed, by st
 // well (startSchedules), for what was set while the server was off, or by a way
 // that tells nobody.
 func (service *Service) ServerSet(ctx context.Context, by string) {
+	service.waysMoved.all()
 	if !service.works(ctx) {
 		return
 	}
@@ -224,8 +237,11 @@ func (service *Service) whyShut(ctx context.Context, app *installed, name string
 
 // setAt is the page of Server admin where what a part waits for is set, for one
 // that waits for a setting of the server's and not for the app's own page: mail,
-// for a mail server.
+// for a mail server, or for a word on all the apps.
 func setAt(door, why string) string {
+	if why == whyOtherServer {
+		return adminPage("")
+	}
 	if door == "network.mail" && why == reasonNotSet {
 		return "/server/email"
 	}

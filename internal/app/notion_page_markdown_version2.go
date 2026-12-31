@@ -241,13 +241,16 @@ func notionMarkdownEdgeSpace(text string) bool {
 
 // version2ListRun writes the bulleted or numbered items starting blocks as
 // one list's tags, each its <li>, when one of them is a tag, or when they
-// are numbered in letters or roman numerals (places, by block); used is
-// how many blocks it wrote, none when they stay lines. Numbered items in
-// one format stand in one <ol>, from the first one's number, up to one whose
-// own start breaks the count, which opens its own.
+// are numbered in letters or roman numerals (places, by block); no lines
+// when they stay plain ones. items is how many it read as the list: those
+// after the first of plain ones stay plain too, so they aren't read again
+// from each of them (2026-12-30: each item read the rest of its list, 1,000
+// of them half a million). Numbered items in one format stand in one <ol>,
+// from the first one's number, up to one whose own start breaks the count,
+// which opens its own.
 func (w *notionMarkdownWriter) version2ListRun(
 	blocks []workspaceExportMarkdownBlock, places []notionMarkdownListPlace, prefix string,
-) (lines []string, used int) {
+) (lines []string, items int) {
 	list := notionMarkdownListOf(blocks[0].Type)
 	if list == "" {
 		return nil, 0
@@ -270,7 +273,7 @@ func (w *notionMarkdownWriter) version2ListRun(
 			(notionMarkdownBlockColorSuffix(block.Content) != "" || notionMarkdownEdgeSpace(texts[len(texts)-1]) || text == "")
 	}
 	if !tagged || len(texts) == 0 {
-		return nil, 0
+		return nil, len(texts)
 	}
 	lines = []string{prefix + "<" + list + ">"}
 	if list == "ol" {

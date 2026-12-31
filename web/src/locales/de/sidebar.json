@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "Von allen Konten abmelden",
+  "logOutAllStillIn": "Noch angemeldet: {{accounts}}",
   "settings": "Einstellungen",
   "memberCount_one": "{{count}} Mitglied",
   "memberCount_other": "{{count}} Mitglieder",
@@ -267,7 +268,6 @@
   "moreMenu": "Mehr",
   "moreMenuTip": "Bibliothek, Papierkorb, mehr …",
   "phoneTabBar": "Navigation",
-  "phoneMembers": "Mitglieder",
   "phoneSettings": "Benachrichtigungen & Einstellungen",
   "manualOrderConfirm": "Stattdessen manuelle Sortierung verwenden?",
   "manualOrderConfirmDetail": "Deine zuvor in {{section}} festgelegte manuelle Reihenfolge geht verloren.",

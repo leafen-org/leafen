@@ -7,6 +7,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"leafen.org/leafen/internal/account"
+	"leafen.org/leafen/internal/servedfiles"
 )
 
 // The narrow counts of their own — an agent's sign-in asked for, a program's
@@ -99,6 +100,21 @@ func requestAddressHoldersOf(request *http.Request) requestHolders {
 func requestPublicCaller(request *http.Request) account.Caller {
 	holders := requestAddressHoldersOf(request)
 	return account.Caller{Own: holders.own, Place: holders.shared, PlaceTimes: requestLimitHiddenShare, Hidden: requestAddressHidden(request)}
+}
+
+// countedFileReader is a request with no sign-in whose files, on their way to
+// whoever asked, are counted as theirs (servedfiles.Hold), by whom any request
+// open to anyone counts as.
+func countedFileReader(request *http.Request) *http.Request {
+	return request.WithContext(servedfiles.Counted(request.Context(), func() map[string]int { return requestPublicCaller(request).Counts() }))
+}
+
+// countFileReader is countedFileReader for a request to the documents' own
+// files, where it came with no sign-in.
+func countFileReader(event *core.RequestEvent) {
+	if event.Auth == nil {
+		event.Request = countedFileReader(event.Request)
+	}
 }
 
 // requestHolderLimiter counts one kind of request by its holders: limit in

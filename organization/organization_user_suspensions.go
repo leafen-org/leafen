@@ -61,7 +61,7 @@ func suspendOrganizationManagedUser(event *core.RequestEvent) error {
 			return err
 		}
 		if before == 0 {
-			if err := leafen.PeopleMembershipChangedEverywhere(txApp, userID, authorization.PrincipalID); err != nil {
+			if err := leafen.AccountStandingChanged(txApp, userID, authorization.PrincipalID, now); err != nil {
 				return err
 			}
 		}
@@ -127,17 +127,18 @@ func unsuspendOrganizationManagedUser(event *core.RequestEvent) error {
 			return authorizeManagedUserTarget(txApp, authorization, userID)
 		}
 		// No other suspension left: People shows them by their membership again.
+		now := time.Now().UTC().UnixMilli()
 		var still int
 		if err := txApp.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_managed_user_suspensions}} WHERE [[user_id]] = {:userId}`).
 			Bind(dbx.Params{"userId": userID}).Row(&still); err != nil {
 			return err
 		}
 		if still == 0 {
-			if err := leafen.PeopleMembershipChangedEverywhere(txApp, userID, authorization.PrincipalID); err != nil {
+			if err := leafen.AccountStandingChanged(txApp, userID, authorization.PrincipalID, now); err != nil {
 				return err
 			}
 		}
-		return recordManagedUserAudit(txApp, authorization, "managed_user.unsuspend", userID, nil, time.Now().UTC().UnixMilli())
+		return recordManagedUserAudit(txApp, authorization, "managed_user.unsuspend", userID, nil, now)
 	}
 	// A key's call asks its person only for a lift that would be made
 	// (internal/app/user_key_acting_ask.go).

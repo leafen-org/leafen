@@ -151,9 +151,8 @@ func pagePermanentDeleteError(event *core.RequestEvent, err error, stage string)
 		apiErrorAbout(event, &apiErrorTarget{Kind: "page", ID: strings.TrimSpace(event.Request.PathValue("pageId"))})
 		apiErrorBecause(event, "", busy)
 		status, code, message = http.StatusLocked, errorCodePageBusy, pageBusyMessage(busy)
-	case errors.Is(err, errPageDeletionForGoodClosed):
-		status, code, message = http.StatusForbidden, errorCodePermissionDenied,
-			refusalMessage("The page can't be deleted for good.", refusalReason(err))
+	case deletionForGoodRefusal("page", err) != "":
+		status, code, message = http.StatusForbidden, errorCodePermissionDenied, deletionForGoodRefusal("page", err)
 	case isPermissionDenied(err):
 		status, code, message = http.StatusNotFound,
 			errorCodePageNotFound, "Page not found."
@@ -171,8 +170,7 @@ func pagePermanentDeleteError(event *core.RequestEvent, err error, stage string)
 // the trash and no legal hold keeps it, or one under way already goes on.
 func pagePermanentDeleteReady(app core.App, actorID, pageID string) error {
 	if hold, err := loadPageDeletionHold(app, pageID); err == nil {
-		_, err := authorizeWorkspace(app, actorID, hold.WorkspaceID, permissionWorkspaceOwner)
-		return err
+		return hold.openTo(app, personAccessSubject(actorID))
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}

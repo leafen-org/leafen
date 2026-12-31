@@ -28,6 +28,10 @@
   "uploadingFile": "正在上传 {{fileName}}",
   "uploadPreparing": "准备中",
   "uploadUploading": "上传中",
+  "uploadWhenConnected": "恢复联网后上传",
+  "uploadLostIfClosed": "恢复联网后上传。如果在此之前关闭，文件将会丢失。",
+  "showsWhenConnected": "恢复联网后显示",
+  "opensWhenConnected": "恢复联网后打开",
   "viewDataSource": "查看数据源",
   "block": {
     "aria": "{{type}}区块",
@@ -374,13 +378,46 @@
     "createdPages_other": "已创建 {{count}} 个页面。",
     "editedPages_other": "已编辑 {{count}} 个页面。",
     "ran": "按钮的自动化已运行。",
+    "leftReadOnly_other": "有 {{count}} 个页面你无法编辑，已保持原样。",
+    "leftGuest_other": "访客无法归档页面，因此有 {{count}} 个页面已保持原样。",
     "open": "打开",
     "failed": "无法运行按钮。",
     "refused": "此按钮包含无法运行的操作。请检查按钮设置。",
+    "rulesAgain": "此按钮未运行：其筛选条件使用的某个属性更改了类型。请在“编辑按钮”中重新选择筛选条件。",
     "targetMissing": "此按钮的操作指向的数据库或页面不在此处。请在按钮设置中重新选择。",
+    "notAllowedPage": "你没有运行此按钮的权限。请向分享此页面的人索取该页面的编辑权限。",
+    "notAllowedDatabase": "你没有运行此按钮的权限。请向分享者索取“{{name}}”的编辑权限。",
+    "notAllowedUntitled": "你没有运行此按钮的权限。请向分享者索取此按钮所用数据库的编辑权限。",
+    "notAllowedMissing": "此按钮无法运行：它使用的某个数据库或页面不存在，或你无法打开。请告知编辑此页面的人。",
+    "notAllowedTrash": "垃圾箱中页面上的按钮无法运行。请先恢复该页面。",
+    "notAllowedApp": "你不在可以使用此按钮所运行插件的人员之列。请联系管理员。",
+    "notAllowedAction": "此按钮所运行的插件操作目前无法通过按钮运行。请告知编辑此页面的人。",
+    "notAllowedPages": "未更改任何内容：此按钮要编辑的页面，你都无法编辑。请向分享者索取编辑权限。",
     "propertyClosed": "此按钮使用了你无法查看或更改的属性，因此没有运行。请让拥有数据库全部权限的人向你开放该属性。",
     "icon": "按钮图标",
-    "undoFailed": "插入的区块已更改，撤消无法将其移除。"
+    "undoRefused": "无法撤消此按钮执行的操作：它添加的某个区块之后有更改，或某个页面你目前无法更改。",
+    "undoUnreached": "未能撤消此按钮执行的操作。请稍后再试。",
+    "redoRefused": "无法重做此按钮执行的操作：某个页面你目前无法更改。",
+    "redoUnreached": "未能重做此按钮执行的操作。请稍后再试。",
+    "unsent": {
+      "atStep": "第 {{steps}} 步：{{why}}",
+      "mailOff": "此服务器尚不能发送电子邮件，因此没有发出邮件。管理员可在服务器管理 → 电子邮件投递中进行设置。",
+      "mailSettings": "打开邮件设置",
+      "mailFailed": "邮件服务器没有响应或没有接收这封邮件，因此邮件未发送。",
+      "mailOften": "由访客按下的按钮每分钟最多发送 10 封邮件，因此这封邮件未发送。请在一分钟后再按一次。",
+      "mailUncertain": "邮件发送过程中连接中断，因此它可能已经发出，也可能没有发出。不会再次发送。",
+      "webhookOff": "此工作空间的设置不允许在自动化中使用 Webhook 操作，因此没有发送 Webhook。",
+      "webhookAddress": "无法找到 Webhook 的地址，因此未发送。",
+      "webhookUnreachable": "无法连接到 Webhook 的地址。",
+      "webhookTimeout": "Webhook 的地址没有及时响应。",
+      "webhookRefused": "Webhook 的地址没有接收（应答为 {{status}}）。",
+      "webhookFailed": "无法发送 Webhook。",
+      "slackOff": "此步骤使用的 Slack 连接不在这台服务器上，因此消息未发送。",
+      "slackFailed": "Slack 没有接收这条消息。",
+      "outsideOff": "此服务器与外部服务的连接已关闭，因此未发送任何内容。管理员可以在服务器管理 → 从外部访问中将其开启。",
+      "failed": "无法发送。",
+      "retrying": "Leafen 会继续尝试发送一段时间。"
+    }
   },
   "database": {
     "fullPagePlacement": "整页",
@@ -393,6 +430,7 @@
     "duplicating": "正在创建副本…",
     "duplicateFailed": "无法为区块创建副本",
     "cutPutBack": "无法粘贴的内容已回到剪切前的位置",
+    "pagesLeftLinks": "无法复制的页面会保留为指向原页面的链接",
     "cutInTrash": "无法粘贴的内容在垃圾箱中。你可以从那里恢复",
     "turnFailed": "无法转换数据库",
     "copying": "正在加载…"
@@ -518,6 +556,7 @@
     "namedEmbed": "嵌入 {{name}}",
     "options": "粘贴链接选项",
     "pasteAs": "粘贴为",
+    "preview": "预览",
     "url": "网址"
   },
   "pastedBlocks": {
@@ -615,6 +654,8 @@
     "loading": "正在加载 HTML…",
     "off": "此组织已关闭用户 HTML。",
     "failed": "无法加载 HTML",
+    "stopped": "此文件中的脚本因出错而停止。",
+    "stoppedSaying": "此文件中的脚本因出错而停止：{{error}}",
     "more": "更多",
     "phoneTitle": "HTML",
     "phoneChoose": "选择文件"
@@ -633,6 +674,7 @@
   },
   "blockEmpty": {
     "missing": "“{{name}}”未随导入一同带入——请在此处添加",
+    "coming": "正在上传“{{name}}”",
     "upload": "上传",
     "link": "链接",
     "chooseFile": "选择文件",
@@ -692,5 +734,10 @@
       "codepen": "使用公开 CodePen 的链接",
       "replit": "使用 Replit 项目的链接"
     }
+  },
+  "innerBlocks": {
+    "openInside_other": "打开内部的 {{count}} 个区块",
+    "inside": "内部的区块",
+    "openCopy": "打开同步区块的内容"
   }
 }

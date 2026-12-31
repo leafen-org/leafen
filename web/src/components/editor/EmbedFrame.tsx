@@ -1,6 +1,6 @@
 import { type ReactNode, useRef, useState } from "react";
 import type { GraphBlock } from "@/contentGraph";
-import { BlockCornerHandles, frameShareStyle, PictureHandlePlace, type BlockBoxSize } from "./BlockCornerHandles";
+import { BlockCornerHandles, framePastColumn, frameShareStyle, PictureHandlePlace, type BlockBoxSize } from "./BlockCornerHandles";
 import { embedBoxFrameWidth, embedBoxWidth, embedNarrowed, fileBlockAlignment } from "./blockFileMenuModel";
 import { keptWidthPatch, useKeptFrameShare } from "./frameKeptWidth";
 import { ImageBlockTools } from "./ImageBlockTools";
@@ -33,7 +33,7 @@ export function useEmbedSize(adapter: NativeEditorGraphAdapter, block: GraphBloc
     figureRef, align, height,
     figureProps: {
       "data-align": align, "data-sized": width && width < 100 || box ? "true" : undefined,
-      "data-boxed": box && !width ? "true" : undefined, "data-resizing": dragged ? "true" : undefined,
+      "data-boxed": box && !width ? "true" : undefined, "data-resizing": dragged ? "true" : undefined, ...framePastColumn(width),
       style: width && width !== 100 ? frameShareStyle(width, "embed") : box ? { width: embedBoxFrameWidth(box) } : undefined,
     },
     onSize: setDragged,

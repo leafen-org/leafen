@@ -27,12 +27,15 @@
   "creating": "Creating…",
   "restricted": "Your organization lets only its owners and admins create new workspaces with your email’s domain. Ask an admin to invite you to a workspace.",
   "join": {
+    "windowTitle": "Join a workspace",
+    "creationKept": "Only your organization’s owners and admins can create new workspaces.",
     "title": "Workspaces you can join",
     "members_one": "{{count}} member",
     "members_other": "{{count}} members",
     "join": "Join",
     "joining": "Joining…",
     "disabled": "This server’s policy doesn’t let members be added to workspaces.",
+    "closed": "This workspace can no longer be joined by your email’s domain.",
     "failed": "Couldn’t join the workspace. Try again.",
     "loadFailed": "Couldn’t load the workspaces you can join"
   }

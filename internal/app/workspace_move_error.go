@@ -11,6 +11,10 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
+// errWorkspaceMoveNoAnswer is a new server that takes no workspace at any
+// address its code names.
+var errWorkspaceMoveNoAnswer = errors.New("no answer")
+
 // errWorkspaceMoveOlder is a new server older than this one.
 var errWorkspaceMoveOlder = errors.New("the new server is older than this one; update it first")
 
@@ -23,6 +27,10 @@ func workspaceMoveCheckRefused(event *core.RequestEvent, err error) error {
 		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMoveCodeInvalid, "That move code isn't open any more; make a new one there.")
 	case errors.Is(err, errWorkspaceMoveOlder):
 		return apiError(event, http.StatusConflict, errorCodeWorkspaceMoveVersionOlder, "The new server is older than this one; update it first, then use the same code again or make a new one there.")
+	case errors.Is(err, errWorkspaceMoveNotPublic):
+		return apiErrorWithCause(event, http.StatusBadGateway, errorCodeWorkspaceMoveNotPublic,
+			"The server the code is from didn't answer at a public address, where alone a guest of this server, or someone who signed up on their own, can move a workspace; check that the internet reaches it.",
+			"workspace_move", "check", errorCodeWorkspaceMoveNotPublic, err)
 	}
 	return apiErrorWithCause(event, http.StatusBadGateway, errorCodeWorkspaceMoveFailed,
 		"The server the code is from didn't answer; check its address is reachable from here.", "workspace_move", "check", errorCodeWorkspaceMoveFailed, err)

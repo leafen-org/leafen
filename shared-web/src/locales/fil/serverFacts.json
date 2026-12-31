@@ -6,6 +6,8 @@
   "notOpening": "Ginagawa ang mga link gamit ang {{address}}, pero nang suriin ng server, hindi nagbukas doon ang Leafen. Magbubukas ang mga ito kapag naayos na ng administrator ang address.",
   "quick": "Pansamantalang address ito: nagbabago ito sa tuwing magsisimula muli ang Leafen (pagkatapos ng update, o kapag ni-restart ang computer na ito o ang Docker) at kapag in-off at in-on ang tunnel, at pagkatapos ay hindi na gagana ang mga agent, telepono, at link na gumagamit nito. Para sa address na hindi nagbabago, gamitin ang sarili mong domain, sarili mong Cloudflare tunnel o Tailscale sa Admin ng server → Pag-access mula sa labas.",
   "quickAway": "Pansamantalang address ito: nagbabago ito sa tuwing magsisimulang muli ang Leafen (pagkatapos ng update, o kapag nag-restart ang computer na pinapatakbuhan ng Leafen o ang Docker) at kapag in-off at in-on ang tunnel, at pagkatapos ay hihinto sa paggana ang mga agent, phone at link na gumagamit nito. Para sa address na hindi nagbabago, gamitin ang sarili mong domain, ang sarili mong Cloudflare tunnel o Tailscale sa Admin ng server → Pag-access mula sa labas.",
+  "devicesFirst": "Mabubuksan ng mga telepono at iba pang computer ang server na ito kapag naka-on na ang access mula sa labas.",
+  "askAdministrator": "Hilingin sa administrator ng server na i-on ang panlabas na access.",
   "turnOn": "I-on ang access mula sa labas",
   "fixAddress": "Palitan ang address",
   "keepAddress": "Magtakda ng permanenteng address"

@@ -55,14 +55,12 @@ func readerPresenceState(state []byte) []byte {
 // screen's to say. Only the page's presence goes on: what the room is told
 // beside it (the page's new position, its comments' revision) is the server's
 // own to tell (ygo_room_publication.go). The colour and the key of a face
-// come of the person and the screen's client (pagePresenceModel.ts).
+// come of the person and the screen's client (pagePresenceModel.ts). One
+// without a name goes with none, never by their address: the room holds
+// guests, who aren't shown it, and each screen names them as it may.
 func namedPresenceState(user *core.Record) func(state []byte) []byte {
-	label := strings.TrimSpace(user.GetString("name"))
-	if label == "" {
-		label = strings.TrimSpace(user.Email())
-	}
 	who := map[string]string{"userId": user.Id}
-	if label != "" {
+	if label := strings.TrimSpace(user.GetString("name")); label != "" {
 		who["label"] = label
 	}
 	identity, _ := json.Marshal(who)

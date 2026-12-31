@@ -386,7 +386,11 @@ the page. Leafen lists only the services it can draw from their link; a link
 it cannot draw becomes a bookmark instead, and a link to a video file, a
 picture, a sound or a PDF becomes that kind's block. **HTML** embeds an uploaded HTML
 file in a sandboxed frame, marked as user HTML; an organization can turn
-these off.
+these off. What the file keeps in its `localStorage` — a score, a setting — is
+there again when the same person opens the page on the same device, apart from
+every other file and block; on a published page it lasts while the window is
+open. It goes when that person logs out. A file whose script stops on an error
+says so in a line under its frame.
 An embed the block API makes of a link that answers with a picture takes the
 picture's size (one under 100 px on a side shows as a picture).
 An embed of an address ending as a picture's that keeps no size of its own,

@@ -3,11 +3,22 @@
     "label": "Căutare în pagină"
   },
   "input": {
-    "placeholder": "Caută sau înlocuiește…"
+    "placeholder": "Caută sau înlocuiește…",
+    "replacement": "Înlocuiește cu…"
   },
   "actions": {
     "previous": "Rezultatul anterior",
     "next": "Rezultatul următor",
+    "replace": "Înlocuiește",
+    "replaceOne": "Înlocuiește",
+    "replaceAll": "Înlocuiește tot",
     "close": "Închide căutarea"
-  }
+  },
+  "replaced_one": "Am înlocuit {{count}} potrivire.",
+  "replaced_few": "Am înlocuit {{count}} potriviri.",
+  "replaced_other": "Am înlocuit {{count}} de potriviri.",
+  "replacedLeft_one": "{{count}} potrivire care nu poate fi înlocuită aici, de exemplu în titlu sau într-o bază de date, rămâne așa cum este.",
+  "replacedLeft_few": "{{count}} potriviri care nu pot fi înlocuite aici, de exemplu în titlu sau într-o bază de date, rămân așa cum sunt.",
+  "replacedLeft_other": "{{count}} de potriviri care nu pot fi înlocuite aici, de exemplu în titlu sau într-o bază de date, rămân așa cum sunt.",
+  "replaceNone": "Aici nu se poate înlocui nimic."
 }

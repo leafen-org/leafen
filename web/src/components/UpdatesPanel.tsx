@@ -19,6 +19,7 @@ import {
 import { deadlineNoticeIdOf } from "@/lib/deadlines";
 import { useWeekStartDay } from "@/lib/displayPreferences";
 import { pageHref } from "@/lib/navigation";
+import { useProductToast } from "@/lib/productToast";
 import { pushRoute } from "@/lib/router";
 import { standaloneConsent } from "@/lib/standaloneConsent";
 import { unansweredReadText } from "@/lib/unansweredRead";
@@ -30,6 +31,7 @@ import { InboxFilterMenu, InboxMoreMenu, InboxPageNotifyMenu } from "./updates/I
 import { InboxRow } from "./updates/InboxRow";
 import { InboxPhoneBar, InboxPhoneEmpty, InboxPhoneFoot } from "./updates/InboxPhoneFrame";
 import { askPageDiscussions } from "./comments/commentPanelEvents";
+import { noteChangeStep } from "./editor/pageChangeSteps";
 import { InboxResizeHandle } from "./updates/InboxResizeHandle";
 import { INBOX_WIDTH } from "./updates/inboxDock";
 import {
@@ -41,6 +43,7 @@ import {
   filterInboxTypes,
   groupNotificationActivities,
   guestAskIdOf,
+  teamspaceJoinRequestIdOf,
   inboxSection,
   noticeNotifyPageId,
   notificationActivities,
@@ -54,6 +57,7 @@ import { useUpdatesPanelController } from "./updates/useUpdatesPanelController";
 import { useAccessRequestDecisions } from "./updates/useAccessRequestDecisions";
 import { useDeadlineAcknowledgements } from "./updates/useDeadlineAcknowledgements";
 import { useGuestAsks } from "./updates/useGuestAsks";
+import { useTeamspaceJoinAnswers } from "./updates/useTeamspaceJoinAnswers";
 import { useWorkspaceActivityController } from "./updates/useWorkspaceActivityController";
 import { WorkspaceActivityFeed } from "./updates/WorkspaceActivityFeed";
 import { focusedOpener } from "@/lib/lastPress";
@@ -121,7 +125,8 @@ export function UpdatesPanel({
   workspaceIcon,
   workspaceName = "",
 }: UpdatesPanelProps) {
-  const { t } = useTranslation(["updatesPanel", "common"]);
+  const { t } = useTranslation(["updatesPanel", "common", "rowMenu"]);
+  const { notify } = useProductToast();
   const inline = placement === "sidebar-inline";
   const sheet = placement === "phone";
   const wideTouch = touch && placement === "sidebar";
@@ -164,6 +169,8 @@ export function UpdatesPanel({
   const deadlines = useDeadlineAcknowledgements(noticeIds);
   const guestAskIds = useMemo(() => activities.map(({ notification }) => guestAskIdOf(notification)).filter(Boolean), [activities]);
   const guestAsks = useGuestAsks(guestAskIds, session);
+  const joinIds = useMemo(() => activities.map(({ notification }) => teamspaceJoinRequestIdOf(notification)).filter(Boolean), [activities]);
+  const joins = useTeamspaceJoinAnswers({ requestIds: joinIds, session, workspaceId });
   const profiles = useMemo(
     () => actorProfilesById(controller.snapshot.actorProfiles),
     [controller.snapshot.actorProfiles],
@@ -281,6 +288,16 @@ export function UpdatesPanel({
     if (!docked) onClose();
   }
 
+  // It asks nothing first, and is taken back by the notice's button or ⌘Z.
+  function archiveRead() {
+    const { saving, step } = controller.archiveRead();
+    const noted = noteChangeStep("inbox", saving, step);
+    void saving.then((done) => {
+      if (done) notify(t("updatesPanel:inbox.archivedRead"), "default", { label: t("rowMenu:actions.undo"), icon: "none", onClick: () => { noted?.drop(true); void step(false); } });
+      else notify(t("updatesPanel:inbox.archiveReadFailed"), "error");
+    });
+  }
+
   function openActivity(activity: NotificationActivity) {
     void controller.markRead(activity.notification.id);
     const target = activity.notification.target;
@@ -395,8 +412,8 @@ export function UpdatesPanel({
             <ul className={styles.sectionList}>
               {group.items.map((activity) => (
                 <InboxRow key={activity.id} activity={activity} profiles={profiles} now={now} readerId={session.user.id}
-                  readerName={session.user.name.trim() || session.user.email} workspaceIcon={workspaceIcon}
-                  archived={state === "archived"} requests={requests} deadlines={deadlines} guestAsks={guestAsks}
+                  readerName={session.user.name.trim() || session.user.email} workspaceId={workspaceId} workspaceIcon={workspaceIcon}
+                  archived={state === "archived"} requests={requests} deadlines={deadlines} guestAsks={guestAsks} joins={joins}
                   closed={closedLines.has(activity.notification.id)}
                   onOpen={() => { if (!closedLines.has(activity.notification.id)) openActivity(activity); }}
                   pageSettingsOpen={pageMenu?.rowId === activity.id}
@@ -424,8 +441,9 @@ export function UpdatesPanel({
       ) : null}
       {menu?.kind === "more" ? (
         <InboxMoreMenu anchor={menu.anchor} canMarkRead={controller.snapshot.unreadCount > 0}
-          canArchive={controller.snapshot.items.length > 0}
+          canArchive={controller.snapshot.items.length > 0} canArchiveRead={controller.canArchiveRead}
           onMarkAllRead={() => void controller.markAllRead()} onArchiveAll={() => void controller.archiveAll()}
+          onArchiveRead={archiveRead}
           onClose={() => setMenu(null)} />
       ) : null}
       {!inline && onWidthChange ? <InboxResizeHandle width={width} onWidthChange={onWidthChange} onClose={onClose} /> : null}

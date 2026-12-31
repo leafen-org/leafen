@@ -23,6 +23,8 @@
   "duplicating": "複製中…",
   "duplicateFailed": "ページを複製できませんでした",
   "duplicateBusy": "他のユーザーがこのページを複製しています。しばらくしてから、もう一度お試しください。",
+  "take": "受け取る",
+  "takeElsewhere": "別のLeafenで受け取る",
   "sharePanelTitle": "サイトを共有",
   "copyUrl": "URLをコピー",
   "siteAddress": "サイトのアドレス",

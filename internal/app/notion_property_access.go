@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -27,7 +28,7 @@ type notionRowPropertyAccess struct {
 // database has none.
 func newNotionRowPropertyAccess(app core.App, readerID string, authority databaseRowPageAuthority,
 	stored []storedNotionDatabaseRowPageProperty) (*notionRowPropertyAccess, error) {
-	reader, err := newDatabasePropertyAccessReader(app, readerID, []string{authority.DataSourceID})
+	reader, err := newDatabasePropertyAccessReaderOfRows(app, readerID, []string{authority.DataSourceID}, []string{authority.RowID})
 	if err != nil || reader == nil {
 		return nil, err
 	}
@@ -85,10 +86,7 @@ func (access *notionRowPropertyAccess) redact(rows []storedNotionDatabaseRowPage
 		if !values {
 			rows[index].ValueType, rows[index].Value, rows[index].Spans = sql.NullString{}, sql.NullString{}, sql.NullString{}
 			rows[index].Closed = true
-			// A formula keeps the kind of its result for its empty value.
-			if normalizeNotionDatabaseRowPagePropertyType(rows[index].Type) != graphValueTypeFormula {
-				delete(computed, rows[index].ID)
-			}
+			delete(computed, rows[index].ID)
 			empty[rows[index].ID] = true
 		}
 	}
@@ -105,13 +103,12 @@ func projectNotionRowProperty(app core.App, authorization notionDatabaseRowPageA
 		officialType := notionDatabaseRowPageOfficialPropertyType(propertyType)
 		var value any
 		// A formula reads as its result's kind with no value, as Notion's
-		// (seen 2026-10-12: "formula": {"type": "number", "number": null}).
-		if result, found := computed[stored.ID]; found && propertyType == graphValueTypeFormula {
-			if projected, err := notionDatabaseRowPageFormulaValue(stored, result, false); err == nil {
-				if kind, ok := projected["type"].(string); ok {
-					value = map[string]any{"type": kind, kind: nil}
-				}
-			}
+		// (seen 2026-10-12: "formula": {"type": "number", "number": null}): the
+		// kind its expression gives, as the kind of the value there is would
+		// tell of what it reads.
+		if propertyType == graphValueTypeFormula {
+			kind := notionFormulaResultType(stored.FormulaResult)
+			value = map[string]any{"type": kind, kind: nil}
 		}
 		return notionDatabaseRowPageProjectedProperty{ID: stored.ID, PublicID: stored.publicID(), Name: stored.Name, Type: officialType,
 			PageValue: map[string]any{"id": stored.publicID(), "type": officialType, officialType: value}}, nil
@@ -138,7 +135,12 @@ func (scope notionViewFilterScope) withoutWithheld(app core.App, readerID, dataS
 		return scope, err
 	}
 	kept, withheld := make([]notionViewProperty, 0, len(scope.ordered)), map[string]struct{}{}
+	sight, narrower := newSettingsSight(app, readerID), false
 	for _, property := range scope.ordered {
+		if err := property.withoutWithheldOptions(sight); err != nil {
+			return scope, err
+		}
+		narrower = narrower || property.OptionsWithheld
 		hidden, err := notionSchemaPropertyHidden(reader, dataSourceID, property.ID)
 		if err != nil {
 			return scope, err
@@ -149,7 +151,7 @@ func (scope notionViewFilterScope) withoutWithheld(app core.App, readerID, dataS
 			kept = append(kept, property)
 		}
 	}
-	if len(withheld) == 0 {
+	if len(withheld) == 0 && !narrower {
 		return scope, nil
 	}
 	narrowed := newNotionViewFilterScope(kept)
@@ -158,7 +160,31 @@ func (scope notionViewFilterScope) withoutWithheld(app core.App, readerID, dataS
 	narrowed.userToNative, narrowed.rowToNative = scope.userToNative, scope.rowToNative
 	narrowed.userToPublic, narrowed.rowToPublic = scope.userToPublic, scope.rowToPublic
 	narrowed.wholePropertyLists, narrowed.refusesUnknownOptions = scope.wholePropertyLists, scope.refusesUnknownOptions
+	narrowed.statusGroups = scope.statusGroups
 	return narrowed, nil
+}
+
+// withoutWithheldOptions leaves out of a view's property the options its
+// reader doesn't see, its own and those of the property a rollup rolls up.
+func (property *notionViewProperty) withoutWithheldOptions(sight *settingsSight) error {
+	for _, held := range []struct {
+		propertyID string
+		options    *[]notionViewOption
+	}{{property.ID, &property.Options}, {property.RolledID, &property.RolledOptions}} {
+		if *held.options == nil {
+			continue
+		}
+		seen, err := sight.optionsOf(held.propertyID)
+		if err != nil {
+			return err
+		}
+		if seen.all {
+			continue
+		}
+		property.OptionsWithheld = true
+		*held.options = slices.DeleteFunc(slices.Clone(*held.options), func(option notionViewOption) bool { return !seen.sees(option.ID) })
+	}
+	return nil
 }
 
 // notionPropertyAccessError answers a refusal under the rules: a filter or

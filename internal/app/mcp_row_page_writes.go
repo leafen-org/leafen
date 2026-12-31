@@ -32,6 +32,26 @@ func mcpPageResponse(app core.App, pageID string) (pageResponse, error) {
 	return page, err
 }
 
+// onClock puts the times of the page answered on the clock of the person the
+// connection acts for, as every time an agent is given (person_clock.go).
+func (output mcpPageMutationOutput) onClock(ctx context.Context) mcpPageMutationOutput {
+	authority, err := mcpAuthorityFromContext(ctx)
+	if err != nil {
+		return output
+	}
+	page, clock := &output.Page, authority.clock()
+	for _, at := range []*string{&page.CreatedAt, &page.UpdatedAt, &page.VerifiedAt, &page.VerificationExpiresAt} {
+		*at = personClockMillisOf(*at, clock)
+	}
+	for _, at := range []**string{&page.TrashedAt, &page.ArchivedAt} {
+		if *at != nil {
+			told := personClockMillisOf(**at, clock)
+			*at = &told
+		}
+	}
+	return output
+}
+
 // mcpPageRecordResponse is a page record as MCP's tools answer with it, its
 // trash state the one trash rule's (mcpPageTrashState).
 func mcpPageRecordResponse(app core.App, record *core.Record) (pageResponse, error) {

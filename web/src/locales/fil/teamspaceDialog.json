@@ -234,9 +234,32 @@
     "inviteLinkLoadFailed": "Hindi na-load ang link ng imbitasyon.",
     "inviteLinkChangeFailed": "Hindi nabago ang link ng imbitasyon. Subukan muli."
   },
+  "archivedAsk": {
+    "card_one": "Buksan muli sa workspace ang mga page ng {{count}} naka-archive na teamspace?",
+    "card_other": "Buksan muli sa workspace ang mga page ng {{count}} na naka-archive na teamspace?",
+    "cardBody": "Hindi bukas sa workspace ang mga page nito ngayon. Piliin kung bubuksan muli ang mga ito o pananatilihing hindi bukas.",
+    "title": "Buksan muli sa workspace ang mga page ng mga naka-archive na teamspace?",
+    "body": "Kapag nag-archive ka ng teamspace ngayon, nananatiling bukas sa workspace ang mga page nito. Na-archive ang mga teamspace na ito bago ang pagbabagong iyon, at ang mga taong nasa loob lang ng mga ito ang makakapagbukas ng mga page. Mananatiling hindi bukas sa workspace ang mga page maliban kung pipiliin mong buksan ang mga ito.",
+    "gives": {
+      "view": "Kapag binuksan, maaaring tumingin ang bawat miyembro ng workspace",
+      "comment": "Kapag binuksan, maaaring tumingin at magkomento ang bawat miyembro ng workspace",
+      "edit": "Kapag binuksan, maaaring mag-edit ang bawat miyembro ng workspace",
+      "full_access": "Kapag binuksan, may buong access ang bawat miyembro ng workspace"
+    },
+    "open": "Buksan muli ang mga page",
+    "openNamed": "Buksan muli ang mga page ng {{name}}",
+    "keepShut": "Panatilihing hindi bukas",
+    "keepShutNamed": "Panatilihing hindi bukas ang mga page ng {{name}}",
+    "keepAllShut": "Panatilihing hindi bukas ang lahat",
+    "later": "Mamaya",
+    "opened": "Bukas na muli sa workspace ang mga page sa {{name}}.",
+    "keptShut": "Nananatiling hindi bukas sa workspace ang mga page sa {{name}}.",
+    "keptAllShut_one": "Nananatiling hindi bukas sa workspace ang mga page ng {{count}} teamspace.",
+    "keptAllShut_other": "Nananatiling hindi bukas sa workspace ang mga page ng {{count}} na teamspace."
+  },
   "archiveConfirm": {
     "title": "I-archive ang teamspace na ito?",
-    "body": "Mawawalan ng access ang bawat miyembro, at mawawala ang teamspace sa kanilang mga sidebar. Para magpatuloy, i-type ang pangalan nito.",
+    "body": "Mawawala ang teamspace sa sidebar ng bawat miyembro. Mabubuksan pa rin ang mga page nito ng sinumang nakakapagbukas ng mga ito ngayon, sa pamamagitan ng link o sa paghahanap. Para magpatuloy, i-type ang pangalan ng teamspace.",
     "nameLabel": "Pangalan ng teamspace",
     "mismatch": "I-type ang “{{name}}” para magpatuloy",
     "confirm": "I-archive ang teamspace"

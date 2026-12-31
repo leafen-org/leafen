@@ -185,6 +185,12 @@
   "sortCheckedToUnchecked": "チェック済み→未チェックの順に並べ替え",
   "propertyAccess": "プロパティアクセス",
   "propertyAccessRestricted": "アクセスが制限されています",
+  "propertyGivesAccess": {
+    "edit": "「{{property}}」に指定されたユーザーは誰でも、そのページを編集できます。",
+    "comment": "「{{property}}」に指定されたユーザーは誰でも、そのページを閲覧し、コメントできます。",
+    "view": "「{{property}}」に指定されたユーザーは誰でも、そのページを閲覧できます。",
+    "waits": "すでに指定されているユーザーの一部は、ワークスペースオーナーが該当のページを開けるようにするのを待っています。"
+  },
   "propertyNoAccess": "アクセス権なし",
   "typeTips": {
     "rich_text": "書式を設定できるテキストです。要約やメモ、説明に適しています。",

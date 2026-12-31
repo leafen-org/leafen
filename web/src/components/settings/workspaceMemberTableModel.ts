@@ -1,11 +1,13 @@
+import { unknownPersonLabel } from "@/lib/peopleDirectory";
+
 export type WorkspaceMemberSortKey = "user" | "role";
 export type WorkspaceMemberSort = { key: WorkspaceMemberSortKey; descending: boolean };
 
 type SortableMember = { userId: string; role: string };
 
-/** How a people table names a member: their name, else their email, else their account. */
-export function workspaceMemberLabel(member: { displayName: string; email: string; userId: string }) {
-  return member.displayName.trim() || member.email.trim() || member.userId;
+/** How a people table names a member: their name, else their email, else as anyone the app has no name of. */
+export function workspaceMemberLabel(member: { displayName: string; email: string }) {
+  return member.displayName.trim() || member.email.trim() || unknownPersonLabel();
 }
 
 /**

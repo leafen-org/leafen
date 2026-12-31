@@ -115,7 +115,11 @@
         { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"database\"", "optional": true },
         { "goName": "ViewBlock", "jsonName": "viewBlock", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "SourceTitles", "jsonName": "sourceTitles", "goType": "[]databaseSourceTitle", "tsType": "Array<string | { title: string; linked: true }>", "optional": true },
-        { "goName": "Opening", "jsonName": "opening", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "Opening", "jsonName": "opening", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "IsWiki", "jsonName": "isWiki", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "WikiDataSourceID", "jsonName": "wikiDataSourceId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "VerifiedAt", "jsonName": "verifiedAt", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "VerificationExpiresAt", "jsonName": "verificationExpiresAt", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {
@@ -240,7 +244,8 @@
         { "goName": "Body", "jsonName": "body", "goType": "any", "tsType": "unknown" },
         { "goName": "Resolved", "jsonName": "resolved", "goType": "bool", "tsType": "boolean" },
         { "goName": "CreatedAt", "jsonName": "createdAt", "goType": "string", "tsType": "string" },
-        { "goName": "EditedAt", "jsonName": "editedAt", "goType": "string", "tsType": "string" }
+        { "goName": "EditedAt", "jsonName": "editedAt", "goType": "string", "tsType": "string" },
+        { "goName": "WriterName", "jsonName": "writerName", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {

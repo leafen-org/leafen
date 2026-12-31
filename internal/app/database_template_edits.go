@@ -66,7 +66,7 @@ func noteOwnDatabasePageEdited(ctx context.Context, app core.App, pageID, actorI
 	if own, err := pageIsDatabase(ctx, app, pageID); err != nil || !own {
 		return false, err
 	}
-	if err := notePageContentEdited(ctx, app, pageID, actorID); err != nil {
+	if err := notePageEditedBeside(ctx, app, pageID, actorID); err != nil {
 		return false, err
 	}
 	return true, recordConnectionPageEdit(ctx, app, pageID)

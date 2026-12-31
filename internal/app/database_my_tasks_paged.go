@@ -188,18 +188,22 @@ func readDatabaseMyTasksWindow(ctx context.Context, app core.App, principalID st
 	// The cursor's own database goes on past its row; the databases after
 	// it from their first.
 	fromPage, fromSource, past := after.Page, after.Source, ">="
+	page, err := databaseRowReadPageSQL(app, "[[source]].[[id]]", "[[source]].[[page_id]]")
+	if err != nil {
+		return response, err
+	}
 	for {
 		databases := []storedMyTaskDatabase{}
 		if err := app.DB().NewQuery(`
-			SELECT [[feature]].[[data_source_id]], [[source]].[[page_id]], [[feature]].[[tasks_json]], [[source]].[[title]],
+			SELECT [[feature]].[[data_source_id]], ` + page + ` AS [[page_id]], [[feature]].[[tasks_json]], [[source]].[[title]],
 				COALESCE([[source]].[[icon]], '') AS [[icon]], COALESCE(NULLIF([[source]].[[icon_type]], ''), 'none') AS [[icon_type]]
 			FROM {{leafen_database_task_features}} AS [[feature]]
 			JOIN {{leafen_data_sources}} AS [[source]] ON [[source]].[[id]] = [[feature]].[[data_source_id]]
 			WHERE [[feature]].[[workspace_id]] = {:workspaceId} AND [[feature]].[[owner]] = {:owner}
 				AND json_extract([[feature]].[[tasks_json]], '$.enabled') = 1
 				AND ` + databaseSourceNotTrashedSQL("[[source]].[[id]]") + `
-				AND ([[source]].[[page_id]], [[feature]].[[data_source_id]]) ` + past + ` ({:fromPage}, {:fromSource})
-			ORDER BY [[source]].[[page_id]], [[feature]].[[data_source_id]] LIMIT {:limit}
+				AND (` + page + `, [[feature]].[[data_source_id]]) ` + past + ` ({:fromPage}, {:fromSource})
+			ORDER BY ` + page + `, [[feature]].[[data_source_id]] LIMIT {:limit}
 		`).Bind(dbx.Params{
 			"workspaceId": workspace.WorkspaceID, "owner": workspace.OwnerID, "fromPage": fromPage, "fromSource": fromSource,
 			"limit": myTasksWindowDatabases,

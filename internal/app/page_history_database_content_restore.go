@@ -44,39 +44,43 @@ type pageHistoryDatabaseRestore struct {
 	// authorize lets a wiki change that holds the page make it
 	// (wiki_database_back.go); nil for the person's own restore.
 	authorize func(core.App) (pageAuthorization, error)
+	// kept is what stays as it is, closed to the person's changes
+	// (page_history_restore_stays.go).
+	kept []pageHistoryRevertKept
 }
 
 func (plan pageHistoryDatabaseRestore) hasEffects() bool {
 	return len(plan.propertiesBack)+len(plan.propertiesAway)+len(plan.rowsBack)+len(plan.rowsAway) > 0
 }
 
-// restorePageHistoryDatabaseContents restores them and names the sources it
-// left as they are now (pageHistoryKeptSourceNames). The database of a wiki
+// restorePageHistoryDatabaseContents restores them and answers what it left
+// as it is. The database of a wiki
 // the restore took back is as the version had it already, its pages' places
 // the page's own (backed).
 func (p *pocketBaseYgoPersistence) restorePageHistoryDatabaseContents(
 	ctx context.Context, actorID, pageID, versionID string, input pageHistoryRestoreRequest, backed map[string]struct{},
-) ([]string, error) {
+) (pageHistoryRestoreLeft, error) {
+	left := pageHistoryRestoreLeft{}
 	version, err := loadPageHistoryVersion(p.app, pageID, versionID)
 	if err != nil {
-		return nil, err
+		return left, err
 	}
 	state, err := materializePageHistoryVersion(p.app, pageID, version.VersionCursor)
 	if err != nil {
-		return nil, err
+		return left, err
 	}
 	owner, err := pageHistoryDatabaseOwner(p.app, pageID)
 	if err != nil {
-		return nil, err
+		return left, err
 	}
 	if input.DatabaseID != "" {
 		if err := p.linkPageHistoryMovedSources(ctx, actorID, pageID, input.RequestID, input.DatabaseID, owner, state); err != nil {
-			return nil, err
+			return left, err
 		}
 	}
 	scopes, err := pageHistoryDatabaseScopes(p.app, pageID, state, input.DatabaseID)
 	if err != nil {
-		return nil, err
+		return left, err
 	}
 	for sourceID := range backed {
 		delete(scopes, sourceID)
@@ -95,10 +99,10 @@ func (p *pocketBaseYgoPersistence) restorePageHistoryDatabaseContents(
 		if err == nil {
 			err = p.applyPageHistoryDatabaseRestore(ctx, actorID, pageID, input.RequestID, plan)
 		}
-		failed = errors.Join(failed, err)
+		left.Kept, failed = append(left.Kept, plan.kept...), errors.Join(failed, err)
 	}
-	kept, err := pageHistoryKeptSourceNames(p.app, scopes)
-	return kept, errors.Join(failed, err)
+	left.Sources, err = pageHistoryKeptSourceNames(p.app, actorID, pageID, scopes)
+	return left, errors.Join(failed, err)
 }
 
 func (p *pocketBaseYgoPersistence) applyPageHistoryDatabaseRestore(
@@ -143,7 +147,19 @@ func (p *pocketBaseYgoPersistence) applyPageHistoryDatabaseRestoreChange(
 	requestHash := hex.EncodeToString(digest[:])
 	historyRows := make([]pageHistoryRowChange, 0, len(effects.rowsBack)+len(effects.rowsAway))
 	for _, root := range effects.rowsBack {
-		historyRows = append(historyRows, pageHistoryRowChange{ID: root, Change: pageHistoryChangeRowRestored})
+		// Its sub-items come back with it.
+		back := []string{}
+		if err := p.app.DB().NewQuery(`SELECT [[row_id]] FROM {{leafen_database_row_trash}}
+			INDEXED BY [[idx_leafen_database_row_trash_root]] WHERE [[root_row_id]]={:root} ORDER BY [[row_id]]`).
+			Bind(dbx.Params{"root": root}).Column(&back); err != nil {
+			return err
+		}
+		if len(back) == 0 {
+			back = append(back, root)
+		}
+		for _, id := range back {
+			historyRows = append(historyRows, pageHistoryRowChange{ID: id, Change: pageHistoryChangeRowRestored})
+		}
 	}
 	for _, row := range effects.rowsAway {
 		historyRows = append(historyRows, pageHistoryRowChange{ID: row.RowID, Change: pageHistoryChangeRowTrashed})
@@ -342,8 +358,8 @@ func planPageHistoryDataSourceRestore(app core.App, plan *pageHistoryDatabaseRes
 
 // planPageHistoryPropertyRestore plans the version's properties back and
 // reports the type each property the version had takes. One whose rule keeps
-// it from whoever restores stays as it is, and so do its values where they
-// may not change them.
+// it from whoever restores stays as it is, and is told where they see it; its
+// values are each row's to ask of (leavePageHistoryRestoredValues).
 func planPageHistoryPropertyRestore(
 	app core.App, plan *pageHistoryDatabaseRestore, actorID, pageID string, kept pageHistoryDatabaseState, keepProperties bool,
 ) (map[string]string, error) {
@@ -377,15 +393,24 @@ func planPageHistoryPropertyRestore(
 	types := map[string]string{}
 	for _, current := range properties {
 		property, inVersion := keptByID[current.ID]
+		now := pageHistoryDatabaseProperty{
+			ID: current.ID, Type: current.Type, Name: current.Name, Position: current.Position, Config: pageHistoryDatabaseJSON(current.Config),
+		}
 		if err := reader.refusePropertyEdit(plan.sourceID, current.ID); storageFailure(err) {
 			return nil, err
 		} else if err != nil {
-			level, err := reader.level(plan.sourceID, current.ID, nil)
-			if err != nil {
-				return nil, err
-			}
-			if propertyAccessEditsValues(level) && inVersion && current.Deleted == 0 && current.Deleting == 0 && current.Type == property.Type {
+			if inVersion && current.Deleted == 0 && current.Deleting == 0 && current.Type == property.Type {
 				types[property.ID] = property.Type
+			}
+			differs := inVersion && (current.Deleted != 0 || !pageHistorySameProperty(property, now)) ||
+				!inVersion && current.Deleted == 0 && current.Type != graphValueTypeTitle
+			if keepProperties || current.Deleting != 0 || !differs {
+				continue
+			}
+			if shown, err := reader.propertyShown(plan.sourceID, current.ID); err != nil {
+				return nil, err
+			} else if shown {
+				plan.kept = append(plan.kept, pageHistoryRevertKept{Field: "properties." + current.ID, Reason: pageHistoryRevertNotAllowed})
 			}
 			continue
 		}
@@ -408,9 +433,7 @@ func planPageHistoryPropertyRestore(
 		types[property.ID] = property.Type
 		if current.Deleted != 0 {
 			plan.propertiesBack = append(plan.propertiesBack, property.ID)
-		} else if pageHistorySameProperty(property, pageHistoryDatabaseProperty{
-			ID: current.ID, Type: current.Type, Name: current.Name, Position: current.Position, Config: pageHistoryDatabaseJSON(current.Config),
-		}) {
+		} else if pageHistorySameProperty(property, now) {
 			continue
 		}
 		plan.schema = append(plan.schema, graphOperation{Kind: graphOperationKindUpsertProperty, Property: &graphProperty{

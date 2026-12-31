@@ -45,7 +45,8 @@ const (
 // something waiting, before their files open.
 func chooseCatchingUp(app core.App) error {
 	waiting := []string{}
-	if err := app.DB().NewQuery(`SELECT DISTINCT [[service]] FROM {{` + serviceAccountWaitsTable + `}}`).Column(&waiting); err != nil {
+	if err := app.DB().NewQuery(`SELECT DISTINCT [[service]] FROM {{` + serviceAccountWaitsTable + `}}
+		WHERE [[kind]] NOT IN (` + serviceArrivalKinds + `)`).Column(&waiting); err != nil {
 		return err
 	}
 	for _, service := range mountedServices {
@@ -105,10 +106,14 @@ func serviceCaughtUp(ctx context.Context, app core.App, request *http.Request, s
 }
 
 // catchServicesUp has each service that is catching up told what waited for
-// it, behind the start.
+// it, behind the start, and each, once it hears, who came by its invitations
+// and it has yet to take in (service_arrivals.go).
 func catchServicesUp(app core.App) {
 	for _, service := range servicesOn() {
 		caught := catchingUp(app, service.Name)
+		if caught == nil && service.Invitations.Arrived != nil {
+			tellArrivalsKept(app, service.Name)
+		}
 		// A service of several paths hears by one of them.
 		if caught == nil || !hearsOfAccounts(service) {
 			continue
@@ -120,6 +125,7 @@ func catchServicesUp(app core.App) {
 				app.Store().Remove(serviceCatchingUpStoreKey + service.Name)
 				close(caught)
 				datafiles.BeginNow(service.Name)
+				tellArrivalsKept(app, service.Name)
 			}
 		}
 		if datafiles.Maintenance(service.Name) != nil {

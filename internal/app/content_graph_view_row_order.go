@@ -166,7 +166,7 @@ func withDatabaseViewRowOrder(config json.RawMessage, order []string) (json.RawM
 	if err := json.Unmarshal(config, &settings); err != nil {
 		return nil, err
 	}
-	written, err := json.Marshal(order)
+	written, err := json.Marshal(append([]string{}, order...)) // [] where it places none, never null
 	if err != nil {
 		return nil, err
 	}

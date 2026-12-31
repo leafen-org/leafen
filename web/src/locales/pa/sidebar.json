@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "ਸਾਰੇ ਖਾਤਿਆਂ ਤੋਂ ਲੌਗ ਆਊਟ ਕਰੋ",
+  "logOutAllStillIn": "ਅਜੇ ਵੀ ਲੌਗ ਇਨ: {{accounts}}",
   "settings": "ਸੈਟਿੰਗਾਂ",
   "memberCount_one": "{{count}} ਮੈਂਬਰ",
   "memberCount_other": "{{count}} ਮੈਂਬਰ",
@@ -267,7 +268,6 @@
   "moreMenu": "ਹੋਰ",
   "moreMenuTip": "ਲਾਇਬ੍ਰੇਰੀ, ਰੱਦੀ, ਹੋਰ…",
   "phoneTabBar": "ਨੈਵੀਗੇਸ਼ਨ",
-  "phoneMembers": "ਮੈਂਬਰ",
   "phoneSettings": "ਸੂਚਨਾਵਾਂ ਅਤੇ ਸੈਟਿੰਗਾਂ",
   "manualOrderConfirm": "ਇਸ ਦੀ ਥਾਂ ਮੈਨੂਅਲ ਕ੍ਰਮ ਵਰਤਣਾ ਹੈ?",
   "manualOrderConfirmDetail": "{{section}} ਵਿੱਚ ਤੁਸੀਂ ਪਹਿਲਾਂ ਜੋ ਮੈਨੂਅਲ ਕ੍ਰਮ ਸੈੱਟ ਕੀਤਾ ਸੀ, ਉਹ ਹਟ ਜਾਵੇਗਾ।",

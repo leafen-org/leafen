@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"slices"
@@ -107,7 +106,9 @@ func (r *durableJobRunner) startWorkspaceImport(
 	dayOrders := []workspaceImportCSVDayOrderNote{}
 	reading := &workspaceImportCSVReading{
 		unread: &workspaceImportCSVUnread{}, clock: personLocation(app, ownerID),
-		screenDayFirst: input.CSVDayFirst, decimalComma: input.CSVDecimalComma, dayOrders: &dayOrders,
+		screenDayFirst: input.CSVDayFirst, dayOrders: &dayOrders,
+		marks:  numberMarks{decimalComma: input.CSVDecimalComma, spacedThousands: input.CSVSpacedThousands},
+		pageAt: admission.PageAt,
 	}
 	// A CSV merge naming no column's property gets them here, by the
 	// columns' headers, after the request is known by what it sent.
@@ -115,17 +116,33 @@ func (r *durableJobRunner) startWorkspaceImport(
 	if err != nil {
 		return "", false, &workspaceImportAdmitError{stage: "existing-page-own", err: err}
 	}
+	// An app's is held as it is read (app_imports_outside.go).
+	items, sayLeftOut := holdAppImportItems(app, workspaceID, admission.TargetPageID, items)
+	held, err := readsOutsideHeld(app)
+	if err != nil {
+		return "", false, &workspaceImportAdmitError{stage: "outside", err: err}
+	}
+	var reached []string
+	if held {
+		items = importReaches(items, &reached)
+	}
 	var inline []string
 	source, err := stageWorkspaceImportSource(app.DataDir(), jobID, input.Format, workspaceImportInlineDatabasesOf(items, &inline))
 	if err != nil {
 		return "", false, &workspaceImportAdmitError{stage: "stage", err: err}
 	}
+	sayLeftOut()
 	removeStaged := true
 	defer func() {
 		if removeStaged {
 			_ = removeWorkspaceImportSourceFile(app.DataDir(), source.StorageKey)
 		}
 	}()
+	if held {
+		if err := settleImport(app, workspaceID, admission, reached, mergeRows); err != nil {
+			return "", false, &workspaceImportAdmitError{stage: "outside", err: err}
+		}
+	}
 
 	duplicate := false
 	identityReused := false
@@ -147,7 +164,7 @@ func (r *durableJobRunner) startWorkspaceImport(
 			return "", false, &workspaceImportAdmitError{stage: "place", err: err}
 		}
 	}
-	payload, _ := json.Marshal(workspaceImportJobPayload{
+	payload, err := jobPayload(app, workspaceImportJobPayload{
 		SchemaVersion: payloadVersion, Format: input.Format, Title: input.Title,
 		ParentPageID: input.ParentPageID, TeamspaceID: input.TeamspaceID, DataSourceID: input.DataSourceID,
 		Phase: workspaceImportPhaseStaged, RootPageID: admission.TargetPageID,
@@ -161,6 +178,9 @@ func (r *durableJobRunner) startWorkspaceImport(
 		BatchJobID:          admission.BatchJobID, ReservedRootPageID: admission.ReservedRootPageID,
 		FillsPlace: admission.FillsPlace, PlaceTitle: placeTitle, InlineDatabases: inline,
 	})
+	if err != nil {
+		return "", false, &workspaceImportAdmitError{stage: "payload", err: err}
+	}
 	err = app.RunInTransaction(func(txApp core.App) error {
 		currentAuthorization, authErr := authorizeWorkspaceImportAdmission(
 			txApp, ownerID, workspaceID, admission.TargetPageID, input.DataSourceID, admission.MergeDataSourceID,
@@ -268,6 +288,9 @@ func (r *durableJobRunner) startWorkspaceImport(
 	}
 	if !duplicate {
 		removeStaged = false
+		if admission.BatchJobID == "" {
+			tellReplicaImportCame(app, source.StorageKey)
+		}
 	}
 	return jobID, duplicate, nil
 }

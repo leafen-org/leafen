@@ -69,10 +69,10 @@ workspace's own lines of the audit log under Settings → **Organization**.
 | Role | What it may do |
 | --- | --- |
 | Compliance admin | View the audit log and the data loss prevention rules, run content search, and manage legal holds. |
-| People admin | View and manage the organization's members, guests and groups. |
+| People admin | Deactivate or remove the organization's members and guests, and manage its groups. They don't add people: a workspace's owner does. |
 | IT admin | Manage identity, security and integrations across the organization. |
-| Analytics viewer | View members, content and search analytics in the organization's workspaces. |
-| Billing admin | Manage the organization's storage and file usage. |
+| Analytics viewer | View members, content and search analytics in the organization's workspaces they are in, under Settings → **Analytics**. How long analytics are kept is the owner's to set. |
+| Billing admin | View the organization's storage and file usage and set its storage limit, under Settings → **Usage**. |
 
 The owner gives a role with **Add member**, or with **Add company group**
 where the organization has company groups. A company group's people, those who
@@ -163,7 +163,12 @@ them in its own way.
    server's administrators, the connection's administrators and the owner
    of an organization that takes its people. A person's name is the user's display
    name, else its formatted name, else its given and family names, else the
-   part of the address before the @.
+   part of the address before the @. Their title, their place in the company
+   (the enterprise extension), `userType`, their work and mobile numbers in
+   `phoneNumbers` and the first address in `emails` that isn't the primary are
+   kept too, for the messenger's profiles, where a workspace turns them on.
+   That other address may be on any domain; only one on the connection's
+   verified domains is a login of theirs.
 5. **Company groups**: the groups the directory sent, the ones logins fill
    and the ones made here are lists of people, not permissions; each app uses
    them its own way. A server needs no connection to have them: **Company
@@ -304,39 +309,111 @@ Settings → **Enterprise controls** (under **Admin**):
   the notice back. Compliance admins see the rules here without changing them.
 - **Audit log**: **Audit record retention** keeps records by default; **Open
   audit log** goes to the log.
-- **eDiscovery**: **Create evidence export** searches the organization's
-  pages, blocks, comments and file details, the trash included, and downloads
-  the result as a file. A database's rows come as pages, each with the
+- **Evidence exports** (eDiscovery): **Create evidence export** searches the
+  organization's pages, blocks, comments and file details, the trash included,
+  and downloads the result as one archive of three files. The document opens in
+  any browser and reads page by page: what each says, its comments, files and
+  earlier versions, who wrote them and when, in your language and time zone,
+  with what was searched for at its top. The table has the people in it by
+  name, email and ID. The original items are one JSON object a line, their
+  times in UTC and their digest in the document, for a program or an expert to
+  read; the rest of this entry says what is in them, and the API gives them
+  alone too. A database's rows come as pages, each with the
   property values it keeps (not a formula's or a rollup's result, which is
-  worked out when read). Each page's earlier wording from its version history
+  worked out when read). A block has everything it says as `plainText`:
+  headings, lists, to-dos and code as well as paragraphs, a table row's cells,
+  captions, equations and an inline database's name. A page and a block say who
+  made them (`createdBy`, `createdByName`) and who last changed them and when
+  (`lastEditedBy`, `lastEditedByName`, `lastEditedAt`), as their menus do, with
+  the agent or integration it was done through (`lastEditedThrough`); a search
+  for a person finds what they made and what they last changed. Each page's earlier
+  wording from its version history
   comes along as `page_version` items, one for every minute that changed its
-  words or name, with when and by whom. A search nothing matches says so and
-  saves no file.
+  words or name, with when and by whom. A comment has its words as `plainText`
+  too, who wrote it, its files by name and its reactions; a comment deleted or
+  edited while a legal hold covered it comes as a `deleted_comment` or a
+  `comment_version` item, as it was, with who deleted or replaced it and when
+  (`deletedBy`, `deletedAt`, `replacedBy`, `replacedAt`). One that went with
+  its page or database item says so (`deletedWith`) and not who: the audit log
+  names who deleted the page. A page deleted for good and kept for its 30 days
+  says when and by whom, and when it is removed from the server
+  (`permanentlyDeletedAt`, `permanentlyDeletedBy`, `removedForGoodAt`). A
+  search that leaves out the trash leaves these
+  out as well. With search text, **What to include** decides how much of what
+  it is found on comes. **Whole pages**, the default, takes each page the
+  text is on whole, wherever on it it was found — its name, a property, a
+  block, a comment, a file or an earlier version —, so it reads with what is
+  around it: other people's writing there comes along, and what holds the
+  text is marked `matched`. The pages under it come only where the text is on
+  them too. **Only the parts with the search text** takes the blocks, comments
+  and file details that hold it, a database item's values that do and an
+  earlier version's lines that do, and says how many values
+  (`propertiesLeftOut`) and lines (`linesLeftOut`) it left out. People can go
+  on writing while an export is made: all of it is the organization's content
+  at one moment, soon after it was asked for. What was deleted after that is
+  still in it, and what was written after isn't. The items start with a
+  `search` item: that moment (`asOf`), the text, the people and dates asked
+  for, and which of the two it is (`extent`, `page` or `match`, as the API
+  takes it), and the document says them at its top. If the server restarts
+  while an export is being made, it starts over at a new moment. If whoever
+  asked for it loses the role that lets them, it stops. An export holds
+  at most 20,000 items or 16 MB, and one of more isn't made. A search
+  nothing matches says so and saves no file, and neither the count of those
+  made nor the audit log has it. Where a page's text can't be
+  read, the items end with an `unread_blocks` item: how many blocks' words they
+  haven't, and on which pages. The document and the settings say that number
+  too. The audit log's line for an export says what it was asked for: the
+  words, whose, of which legal hold.
 - **Legal holds**: **Create legal hold** keeps pages and database items from
   being deleted for good when someone deletes them: all of the organization's,
   those of chosen workspaces, those chosen people made or edited, or chosen
-  pages with the pages and database items under them, while they are under
-  them: one moved elsewhere is no longer kept. Rows a linked view shows
+  pages with the pages and database items under them. One moved out from under
+  a held page, or to another workspace, another organization's too, stays kept
+  with what is under it until the hold is released, or stops keeping what it
+  was moved out of. Moving it isn't refused, and nobody is told. The hold's
+  evidence has it while it is in a workspace of the hold's organization, and a
+  workspace with one in it can't be deleted. Rows a linked view shows
   are kept with the page holding their database, not with the page showing the
-  view. It doesn't stop edits, or deleting properties and comments. Its pages
+  view. It doesn't stop edits, or deleting properties and comments. But the
+  original of a comment deleted or edited during the hold — one on a held page,
+  or written by a held person anywhere — is kept separately, with its files and
+  reactions, and only an evidence export shows it: to everyone else the comment
+  is deleted, and nobody is told. What was deleted before the hold can't be
+  brought back. Once the hold is released, what was kept is permanently deleted
+  30 days after the comment was deleted or edited. A workspace holding a comment
+  by a held person, or one kept for a hold, can't be deleted while the hold is
+  active. Pressing a hold shows what it keeps by name and workspace, who started
+  it and when, and who released it. While it is active you can add to it or take
+  something out there, one at least staying in it, and make an evidence export
+  of just what it keeps. A hold takes more of the kind it was made of:
+  workspaces, people or pages. The audit log says what each hold was made to
+  keep, and what was added or taken out. A hold's pages
   are picked from this organization's workspaces only. In the trash, a held page says the hold keeps
   it to the workspace's owner and to the organization's compliance admins.
 - **Notion-compatible Admin API**: the legal hold, workspace export and managed
   user session operations of Notion's Admin API, at the address and with the
-  tokens this section gives.
+  tokens this section gives. A token with `user-analytics:read` or
+  `content-analytics:read` also has a workspace's analytics made into a CSV or
+  JSONL file: what each member and guest did, or how each page was seen, over
+  up to a year of days (`POST /admin/v1/analytics/user_activity/reports` and
+  `…/content_pages/reports`). They hold the numbers Settings → **Analytics**
+  shows whoever made the token, about the pages that person can open, and are
+  kept for 30 days.
 
-Settings → **Security** holds the workspace's switches, such as **Disable
+Settings → **Security** holds the organization's switches, such as **Disable
 public forms, page links and sites**, **Disable duplicating pages to other
 workspaces**, **Disable page exports**, view links for agents and **User
-HTML**. With **Disable duplicating pages to other workspaces** on, a page's
-**Move to** shows the other workspaces dimmed, with the reason beside them:
-the page neither moves nor is duplicated there.
+HTML**. They rule every workspace of the organization, whichever one the
+settings were opened from: with more than one, the page says how many. With
+**Disable duplicating pages to other workspaces** on, a page's **Move to**
+shows the other workspaces dimmed, with the reason beside them: the page
+neither moves nor is duplicated there.
 
 ## The records Leafen keeps
 
 | Record | Where | Who reads it |
 | --- | --- | --- |
-| Organization audit log | Settings → **Organization** → **Audit log** | Owners and compliance admins. A workspace's owner reads that workspace's lines there — its members, guests, teamspaces, sharing and settings, not the reads, edits and deletions for good of its pages, which each page's read log, the workspace's updates and the deleted pages under **Security** → **Data retention** show. Filter by person, kind and dates; **Export CSV**. A change made through an agent's or an integration's connection names it beside the person, an answer it gives an anonymous form being no one's; a form opened or closed says to whom before and after, a data loss prevention change which switches it turned (the sensitive terms by their number only), and an agent's database query which databases it read. |
+| Organization audit log | Settings → **Organization** → **Audit log** | Owners and compliance admins. A workspace's owner reads that workspace's lines there — its members, guests, teamspaces, sharing and settings, not the reads, edits and deletions for good of its pages, which each page's read log, the workspace's updates and the deleted pages under **Security** → **Data retention** show. Filter by person, by any number of kinds — only those, or everything but them — and by dates; **Export CSV** takes the same lines. A page or file someone opened reads **Content read**, one that only came up in a list, a search or a preview **Shown in a list or preview**, and one person's reads of the same thing within ten minutes show as one line, each kept in the export. A change made through an agent's or an integration's connection names it beside the person, an answer it gives an anonymous form being no one's; a form opened or closed says to whom before and after, a data loss prevention change which switches it turned (the sensitive terms by their number only), and an agent's database query which databases it read. |
 | Server audit log | Server admin → **Audit log** | Server administrators: logins and their attempts, device codes, setup and administrator changes, every change an administrator makes to the server (outside access, apps, backups, continuous replication, the standby server's code, pairing and takeover), a standby taking over, a restore and its undoing (kept in the data the restore brought back, naming the backup, and the app or service whose data alone it was), an agent connected with an administrator's rights, and what someone in no workspace, whom no organization's log covers, answered an agent that asked to connect, with the agents they connected. What is done to an app or a page plugin — installed, updated, stopped, removed or its data deleted, who can use it and who manages it, a part of it turned on or off, an address, a secret or an account given to it, a request about it declined, its data exported and that export downloaded — names the app and says what changed: who can use it by how many people and groups, and a secret by its name, never its value. An app updated automatically, or stopped by the server, is the server's own line. A setting changed, or something done to an account, through an agent names the agent beside the person. Workspace member and ownership changes aren't here: its first line says they are in the organization audit log, with **Open organization audit log** for one who reads it. |
 | Server administrator log | Settings → **Security** → **Server administrator log** | The workspace's owner and its organization's admins: what server administrators opened or changed in this workspace before its content was its owners' to see. What the owners open or change in **Usage** → **Pages and files** is in the organization audit log. |
 | Request log | Server admin → **Audit log** → **Request log** | Server administrators, to find out what went wrong. |

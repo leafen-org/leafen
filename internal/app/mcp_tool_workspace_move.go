@@ -35,27 +35,44 @@ type leafenMCPWorkspaceMoveOutput struct {
 	// many each: a person matched takes theirs along, one not matched leaves
 	// them here (workspace_move_kept_pages.go).
 	PrivatePages []workspaceMoveKeptPages `json:"private_pages"`
-	Sending      workspaceMoveOutStatus   `json:"sending"`
-	Receiving    workspaceMoveInStatus    `json:"receiving"`
-	Instructions string                   `json:"instructions"`
+	// Waits is what goes on in the workspace now, which a move waits for
+	// (workspace_move_wait.go).
+	Waits []workspaceMoveWait `json:"waits,omitempty"`
+	// Public is what the workspace has open to the web here, which arrives
+	// closed on the new server (workspace_move_public.go).
+	Public       *workspaceMovePublic   `json:"public,omitempty"`
+	Sending      workspaceMoveOutStatus `json:"sending"`
+	Receiving    workspaceMoveInStatus  `json:"receiving"`
+	Instructions string                 `json:"instructions"`
 }
 
 // leafenMCPWorkspaceMoveInstructions guide a workspace's move, the screens
 // named in the person's words (mcp_screen_names.go).
 func leafenMCPWorkspaceMoveInstructions(language string) string {
 	return "A workspace moves to a Leafen server that people already use, of this version or newer, into an empty workspace there. " +
-		"The person makes that empty workspace on the new server, opens its " + mcpScreen(language, "settings", "general", "workspaceMove", "workspaceMoveIn") +
+		"The person makes that empty workspace on the new server, and invites the people they share this one with to it (Settings, People) before pasting the code: " +
+		"only those who have joined there can be matched, so say this first. They open its " + mcpScreen(language, "settings", "general", "workspaceMove", "workspaceMoveIn") +
 		", and pastes the code into this workspace's " + mcpScreen(language, "workspaceMoveOut") + " themselves: never ask for the code in the chat. " +
-		"The screen offers each person here the account there with the same email; someone not matched is added by name and email, to be matched under " +
+		"The screen offers each person here the account there with the same email, and the person moving it the account that made the code; it names who isn't matched and " +
+		"what they leave behind, reads the accounts again once someone has joined, and asks once before the move starts. Someone not matched is added by name and email, to be matched under " +
 		mcpScreen(language, "settings", "import") + " once they have an account there. Left to do: matching the rest with the person, and that to them. " +
 		"A guest (people role 'guest', someone pages here are shared with who isn't a member) matched stays a guest there with those pages; one not matched " +
 		"keeps them by their email there, and comes in as a guest once an account there proves that address. " +
+		"A move begins once what goes on in the workspace is done: at sending.step 'wait' it waits for sending.waits (imports, copies, moves, uploads, automations, " +
+		"with how far they are), the workspace accepts changes as before, it begins by itself, and DELETE on its move-out cancels it; sending.errorCode '" + errorCodeWorkspaceMoveWaited + "' is one that " +
+		"waited a day in vain for what waits names. Left to do then: finishing or canceling that work with the person, and starting again. " +
 		"From the start of the move the workspace accepts no changes here. Its pages, files, comments, mentions, who made what and its pages' edit history go, " +
-		"with the IDs they have here. private_pages names whose private pages the person doesn't open, and how many: those of someone matched go to " +
+		"with the IDs they have here, and with each person what they set for themselves: the notifications they chose for pages and databases, their favorites, sidebar, My tasks and profile — of someone not matched " +
+		"once they are; what is in people's inboxes stays here, where they can still read it. private_pages names whose private pages the person doesn't open, and how many: those of someone matched go to " +
 		"their account there, those of someone not matched stay here, where they still open them. Left to do before the move: which go and which stay, " +
-		"said to the person. A server the workspace was moved or imported to before refuses it, " +
-		"and a code made on this same server is refused when it is checked, since the workspace is already here. sending.report compares the counts on both " +
-		"sides once it has moved. sending.step 'unheard' means the new server hasn't answered since sending.unheardSince and may have the workspace " +
+		"said to the person. public counts what the workspace has open to the web: links are pages with a web link, sites pages published as one, forms those anyone with their link may answer. " +
+		"All of it arrives closed on the new server, a form open to the workspace's members alone, to be opened again there. Until then the pages and sites still open here; a form takes no responses here from the start of the move, " +
+		"and once it has moved its address says so, with its new address while it is open to the web there. Left to do: saying before the move how many there are and that they are opened again by hand, and after it, " +
+		"on the new server, each that receiving.moved names. A server the workspace was moved or imported to before refuses it, " +
+		"and a code made on this same server is refused when it is checked, since the workspace is already here. sending.report has the counts on both " +
+		"sides once it has moved; only with compared did both servers count what went, and a count smaller there, or leftOut, is what isn't there: say it. " +
+		"Without compared, say that the counts couldn't be compared, never that everything is there. sending.errorCode '" + errorCodeWorkspaceMoveIncomplete + "' is a move " +
+		"that stopped as less arrived than went, sending.report saying how much of what; everything is still here, taking changes. sending.step 'unheard' means the new server hasn't answered since sending.unheardSince and may have the workspace " +
 		"already: the person opens it, looks, and says where the workspace is in this workspace's settings; 'apart' means it is on both servers and each " +
 		"took changes, sending.apart naming the pages, for the person to choose where it goes on. Neither deletes anything. On the new server, receiving.state 'importing' with jobStatus 'completed' means the workspace has moved in, with its counts; " +
 		"'failed' means it did not. The workspace stays here, read-only; deleting it is the person's own decision."
@@ -86,7 +103,7 @@ func registerMCPWorkspaceMoveTool(server *mcp.Server, app core.App) {
 			return nil, leafenMCPWorkspaceMoveOutput{}, err
 		}
 		window := mcpAnswerWindowOf(listing, "people", people)
-		pages, files, comments, err := countWorkspaceMoveContents(app, workspace.WorkspaceID)
+		holds, err := countWorkspaceMoveContents(app, workspace.WorkspaceID, nil)
 		if err != nil {
 			return nil, leafenMCPWorkspaceMoveOutput{}, err
 		}
@@ -94,11 +111,19 @@ func registerMCPWorkspaceMoveTool(server *mcp.Server, app core.App) {
 		if err != nil {
 			return nil, leafenMCPWorkspaceMoveOutput{}, err
 		}
+		waits, err := workspaceMoveWaitsOf(app, workspace.WorkspaceID)
+		if err != nil {
+			return nil, leafenMCPWorkspaceMoveOutput{}, err
+		}
+		public, err := workspaceMovePublicOf(app, workspace.WorkspaceID)
+		if err != nil {
+			return nil, leafenMCPWorkspaceMoveOutput{}, err
+		}
 		output := leafenMCPWorkspaceMoveOutput{
 			WorkspaceID: workspace.WorkspaceID, Release: ReleaseVersion(), PeopleTotal: len(people),
 			PeopleByRole: mcpAnswerGroupsOf(people, func(person workspaceMovePerson) string { return person.Role }, nil),
 			People:       window.Items, NextCursor: window.NextCursor,
-			Holds: workspaceMoveCounts{Pages: pages, Files: files, Comments: comments}, PrivatePages: stays,
+			Holds: holds, PrivatePages: stays, Waits: waits, Public: public,
 			Sending: readWorkspaceMoveOut(app, workspace.WorkspaceID), Instructions: leafenMCPWorkspaceMoveInstructions(mcpScreenLanguage(app, authority.owner())),
 		}
 		jobs, ok := app.Store().Get(durableJobRunnerStoreKey).(*durableJobRunner)
@@ -111,6 +136,7 @@ func registerMCPWorkspaceMoveTool(server *mcp.Server, app core.App) {
 		in.mu.Unlock()
 		output.Receiving = in.project(app, workspace.PrincipalID, workspace.WorkspaceID, slot)
 		output.Receiving.Code = ""
+		output.Sending.Release = "" // said once, above
 		if listing.List != "" {
 			output.Instructions = window.said() + " " + output.Instructions
 		}

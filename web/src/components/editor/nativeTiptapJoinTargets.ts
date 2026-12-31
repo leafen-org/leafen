@@ -2,6 +2,7 @@ import type { Editor } from "@tiptap/core";
 import { Fragment, type Node } from "@tiptap/pm/model";
 import type { Transaction } from "@tiptap/pm/state";
 import type { NativeProjectedBlock } from "./nativeTiptapBinding";
+import { insideNotDrawn } from "./closedToggleLines";
 import { nativeTiptapTextFields } from "./nativeTiptapTextFields";
 
 // What a line's start and end join with (nativeTiptapMergeKeys): the text
@@ -40,11 +41,15 @@ export function hiddenCode(block: NativeProjectedBlock) {
   return block.node.type.name === "nativeCode" && String(props?.language ?? "").trim() === "mermaid" && props?.previewFormat === "preview";
 }
 
+/** Whether a line isn't drawn, a block around it not drawing its own (insideNotDrawn): the joins pass over it, and it takes no words out of sight. */
 export function hidden(byId: Map<string, NativeProjectedBlock>, block: NativeProjectedBlock) {
-  for (let id = block.projectionParentId; id; id = byId.get(id)?.projectionParentId ?? null) {
-    if (byId.get(id)?.container.attrs.props?.collapsed === true) return true;
+  const around: NativeProjectedBlock[] = [];
+  for (let at = block.projectionParentId; at; at = around[0]!.projectionParentId) {
+    const holder = byId.get(at);
+    if (!holder) break;
+    around.unshift(holder);
   }
-  return false;
+  return around.some(({ container }, index) => insideNotDrawn(container, index + 1));
 }
 
 export function within(byId: Map<string, NativeProjectedBlock>, block: NativeProjectedBlock, ancestorId: string) {

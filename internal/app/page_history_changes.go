@@ -96,7 +96,7 @@ func listPageHistoryChanges(event *core.RequestEvent) error {
 		}
 		// Each page of changes reads the changes of at most limit versions.
 		low := max(since.VersionCursor, through-limit+1, 1)
-		changes, err := pageHistoryChangesBetween(txApp, pageID, start, low, through)
+		changes, err := pageHistoryChangesBetween(txApp, pageID, start, low, through, pageHistoryAsksComments(event))
 		if err != nil {
 			return err
 		}
@@ -160,9 +160,10 @@ func pageHistoryChangesVersionError(err error) error {
 
 // pageHistoryChangesBetween lists the changes of a page's versions from low
 // through through, newest first, its history starting at start. A version
-// that only marked words with a discussion lists none, though the page's
-// state it leaves is the one the next version changes.
-func pageHistoryChangesBetween(app core.App, pageID string, start, low, through int) ([]pageHistoryChangeWire, error) {
+// that only marked words with a discussion lists it with the page's comments
+// alone (pageHistoryListedChange), though the page's state it leaves is the
+// one the next version changes.
+func pageHistoryChangesBetween(app core.App, pageID string, start, low, through int, comments bool) ([]pageHistoryChangeWire, error) {
 	if low > through {
 		return []pageHistoryChangeWire{}, nil
 	}
@@ -207,7 +208,8 @@ func pageHistoryChangesBetween(app core.App, pageID string, start, low, through 
 			continue
 		}
 		add := func(change pageHistoryChangeWire) {
-			if version.Source == pageHistoryVersionCommentMarks {
+			change, listed := pageHistoryListedChange(version, change, comments)
+			if !listed {
 				return
 			}
 			change.VersionID, change.ActorID, change.CreatedAt = version.ID, version.ActorID, version.CreatedAt

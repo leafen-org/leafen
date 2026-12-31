@@ -1,7 +1,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { readMyTasksToTheEnd, saveMyTaskSources } from "@/databaseToolbarConfigApi";
-import type { DatabaseMyTask } from "@/databaseToolbarConfigWire.generated";
+import { readMyTaskSources, readMyTasksToTheEnd, saveMyTaskSources } from "@/databaseToolbarConfigApi";
+import type { DatabaseMyTask, DatabaseMyTaskSources } from "@/databaseToolbarConfigWire.generated";
 import { displayDate } from "@/lib/displayDate";
 import { dateKey, rangeArrow, shownDate, shownEndDate } from "@/components/database/dateUtils";
 import { dueOf } from "@/components/myTasks/myTaskDue";
@@ -12,6 +12,7 @@ import { CalendarIcon, CheckboxIcon, Plus, TaskPileIcon } from "@/icons/leafen";
 import { PageIconGlyph } from "@/components/page/PageIcon";
 import { MyTaskSourcesDialog } from "@/components/myTasks/MyTaskSourcesDialog";
 import { pickedMyTaskSources, useMyTasksRead } from "@/components/myTasks/useMyTasksRead";
+import { useTaskChangesHeard, type TasksReadEnd } from "@/components/myTasks/useTaskChangesHeard";
 import { HomeSectionHead } from "./HomeRecents";
 import { taskHref } from "./homeTaskHref";
 import styles from "./HomeView.module.css";
@@ -56,23 +57,32 @@ function dueText(task: DatabaseMyTask) {
  * them from (pickedMyTaskSources), for Home's "예정된 이벤트" — only the
  * reader's, never someone else's or one assigned to no one. All of them, read a window at a
  * time (readMyTasksToTheEnd): the first shows at once, then the whole list;
- * read again, the list in view stays until the whole list replaces it.
+ * read again, the list in view stays until the whole list replaces it. Its
+ * databases changed elsewhere are read again as the list below it does
+ * (useTaskChangesHeard), its sources read at once with that list's (sameTaskReads.ts).
  */
 export function useHomeMyTasks(session: Session, workspaceId: string): { load: Load; reload(): void } {
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const shown = useRef(load);
   shown.current = load;
   const [attempt, setAttempt] = useState(0), [tries] = useState(triesInRow);
+  const [sources, setSources] = useState<DatabaseMyTaskSources | null>(null);
+  const [readEnd, setReadEnd] = useState<TasksReadEnd | null>(null);
   const key = `${session.user.id}\u0000${workspaceId}`;
   useEffect(() => {
-    const controller = new AbortController();
+    const controller = new AbortController(), began = performance.now();
+    const ended = () => setReadEnd({ attempt, at: performance.now(), took: performance.now() - began });
     let stopRetry: (() => void) | undefined;
+    // Which databases to hear changes of; unread, the next read asks again.
+    readMyTaskSources(session, workspaceId, controller.signal).then((read) => { if (!controller.signal.aborted) setSources(read); }, () => undefined);
     // Reading again keeps this workspace's tasks in view until the answer.
     const inView = shown.current.state === "ready" && lastRead.get(key) === shown.current;
     if (!inView) setLoad({ state: "loading" });
     readMyTasksToTheEnd(session, workspaceId, { signal: controller.signal, own: true,
       onFirst: (first) => { if (!inView && !controller.signal.aborted) setLoad({ state: "ready", tasks: first }); } })
       .then((tasks) => {
+        if (controller.signal.aborted) return;
+        ended();
         const ready: Ready = { state: "ready", tasks };
         lastRead.set(key, ready);
         setLoad(ready);
@@ -80,7 +90,9 @@ export function useHomeMyTasks(session: Session, workspaceId: string): { load: L
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         if (!isServerUnreachable(error)) {
-          setLoad({ state: "failed" });
+          ended();
+          // Those in view stay where a read again is refused.
+          if (!inView) setLoad({ state: "failed" });
           return;
         }
         // Without its server Home shows the tasks it last read, or that they
@@ -94,6 +106,7 @@ export function useHomeMyTasks(session: Session, workspaceId: string): { load: L
     };
   }, [attempt, key, session, tries, workspaceId]);
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
+  useTaskChangesHeard(sources, readEnd, attempt, reload);
   return { load, reload };
 }
 

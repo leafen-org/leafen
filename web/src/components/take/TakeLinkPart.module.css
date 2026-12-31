@@ -1,0 +1,19 @@
+/* The one window's part that lets other Leafens take something, in the pages' own colours (shared-web takeLink.css). */
+.part {
+  --leafen-take-accent: var(--accent-blue-ground);
+  --leafen-take-accent-ink: var(--accent-blue-text);
+  --leafen-take-link: var(--accent-blue);
+  --leafen-take-warning: var(--c-bg-yellow);
+  --leafen-take-danger: var(--danger);
+  color: var(--text-default);
+}
+/* In the settings, a row of the section's among the others. */
+.part[data-place="settings"] {
+  margin-block-start: 14px;
+}
+/* In the share window, under a line across, its rows in line with the window's. */
+.part[data-place="share"] {
+  margin-block-start: 4px;
+  padding: 10px 12px 12px;
+  border-block-start: 1px solid var(--menu-divider);
+}

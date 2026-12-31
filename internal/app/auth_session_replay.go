@@ -14,6 +14,8 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
+
+	"leafen.org/leafen/internal/keptroom"
 )
 
 var (
@@ -115,6 +117,8 @@ func issueBrowserSessionWithReplayInTransaction(
 	replay authSessionReplayIdentity,
 	proof authSessionProof,
 ) (sessionResponse, error) {
+	// Who is to make room on a full disk signs in first.
+	defer keptroom.MakingRoom()()
 	response := sessionResponse{}
 	now := time.Now().UTC()
 	nowMillis := now.UnixMilli()
@@ -154,6 +158,19 @@ func issueBrowserSessionWithReplayInTransaction(
 		}
 	}
 
+	// One that goes on in another's place was let in as that one was.
+	if metadata.TakesPlaceOf != "" {
+		if err := app.DB().NewQuery(`SELECT [[created_by_connection]] FROM {{leafen_auth_sessions}} WHERE [[id]] = {:id}`).
+			Bind(dbx.Params{"id": metadata.TakesPlaceOf}).Row(&metadata.CreatedByConnection); err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return response, err
+		}
+	}
+	// A login an agent let in isn't, once that agent is disconnected.
+	if holds, err := connectionLineageHolds(app, metadata.CreatedByConnection); err != nil {
+		return response, err
+	} else if !holds {
+		return response, errAuthSessionInvalid
+	}
 	sessionID := authSessionIDPrefix + security.RandomString(authSessionIDRandomLength)
 	deadline, err := managedUserSessionDeadline(app, user, now)
 	if err != nil {
@@ -161,7 +178,7 @@ func issueBrowserSessionWithReplayInTransaction(
 	}
 	duration := signInLasts(proof.Method, deadline, now)
 	expiresAt := now.Add(duration).UnixMilli()
-	token, err := newBrowserSessionToken(user, sessionID, 0, duration)
+	token, err := newBrowserSessionToken(app, user, sessionID, 0, duration)
 	if err != nil {
 		return response, err
 	}
@@ -180,6 +197,9 @@ func issueBrowserSessionWithReplayInTransaction(
 		if replay.RequestID != "" && isSQLiteConstraintError(err) {
 			return response, fmt.Errorf("%w: %v", errAuthSessionReplayRace, err)
 		}
+		return response, err
+	}
+	if err := passMadeInLogin(app, metadata.CameOf, sessionID); err != nil {
 		return response, err
 	}
 	notifyAuthSessionCleanupAfterCommit(app)
@@ -237,7 +257,7 @@ func replayBrowserSession(
 		return sessionResponse{}, false, errAuthSessionRequestIDReused
 	}
 	remaining := time.Duration(row.ExpiresAt-nowMillis) * time.Millisecond
-	token, err := newBrowserSessionToken(user, row.ID, row.Issued, remaining)
+	token, err := newBrowserSessionToken(app, user, row.ID, row.Issued, remaining)
 	if err != nil {
 		return sessionResponse{}, false, err
 	}

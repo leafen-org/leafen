@@ -24,19 +24,20 @@ const MARGIN_COLUMN_INSET = 6;
  * The stretches of the page that wide content fills across the cards'
  * column, from `origin` down, where the cards make way for it: an
  * overflowing simple table's whole block, a wide board's groups (its
- * scroller less the 15px its bar takes under them), a wide table's head (its
- * rows may lie under a card) and a timeline's whole box.
+ * scroller less the 15px its bar takes under them), a wide table from its
+ * database's title line to the last line it draws (its sideways bar left out)
+ * and a timeline's whole box.
  */
 export function marginObstacles(page: HTMLElement, origin: number, columnStart: number): MarginObstacle[] {
   const obstacles: MarginObstacle[] = [];
   for (const wide of page.querySelectorAll<HTMLElement>('[data-page-wide="true"]')) {
     const box = wide.getBoundingClientRect();
     if (box.right <= columnStart) continue;
-    const simpleTable = wide.closest<HTMLElement>('[data-block-type="table"]');
-    const head = wide.matches("[data-table-scroll]") ? wide.querySelector<HTMLElement>("[data-table-head]") : null;
-    const area = simpleTable?.getBoundingClientRect() ?? head?.getBoundingClientRect() ?? box;
-    const bottom = wide.matches("[data-board-scroll]") ? box.bottom - 15 : area.bottom;
-    obstacles.push({ top: Math.round(area.top - origin), bottom: Math.round(bottom - origin) });
+    const area = wide.closest<HTMLElement>('[data-block-type="table"]')?.getBoundingClientRect() ?? box;
+    const lines = wide.matches("[data-table-scroll]") ? wide.querySelector<HTMLElement>(':scope > [role="grid"]') : null;
+    const top = lines ? (wide.closest<HTMLElement>("[data-database-view]") ?? wide).getBoundingClientRect().top : area.top;
+    const bottom = lines ? lines.getBoundingClientRect().bottom : wide.matches("[data-board-scroll]") ? box.bottom - 15 : area.bottom;
+    obstacles.push({ top: Math.round(top - origin), bottom: Math.round(bottom - origin) });
   }
   return obstacles.sort((left, right) => left.top - right.top);
 }
@@ -77,7 +78,7 @@ export function docMarginRoom(doc: HTMLElement, page: HTMLElement, width = page.
 }
 
 export type MarginCard = { id: string; anchorTop: number; height: number };
-/** A stretch of the page a wide table or board fills across the cards' column. */
+/** A stretch of the page wide content fills across the cards' column. */
 export type MarginObstacle = { top: number; bottom: number };
 
 /**

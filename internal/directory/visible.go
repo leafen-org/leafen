@@ -183,6 +183,9 @@ func (directory *Directory) Finding(ctx context.Context) (bool, error) {
 // directory at all, and delegates nothing to a colleague.
 func (sight Sight) On() bool { return !sight.off }
 
+// FindsEveryone says whether they find all of the people here, but any an administrator hid.
+func (sight Sight) FindsEveryone() bool { return !sight.off && !sight.custom && !sight.outside }
+
 // ListsProfiles and ListsSharedContacts say what the contacts' page lists
 // of the organization: its people, and the outside contacts its
 // administrators share. Finding by name or address goes by neither.

@@ -92,7 +92,8 @@ export function selectedBefore(access: SuggestingQueueAccess, chars: readonly (S
 /**
  * What a suggestion did to characters read before it (`before`): those it
  * suggested away or formatted, the person's own suggested ones it took out
- * or formatted as they are. Characters next to each other doing the same
+ * or formatted as they are, and those they already suggested other formatting
+ * for. Characters next to each other doing the same
  * are one op; words a key took out (`key`) keep it.
  */
 export function suggestedOps(access: SuggestingQueueAccess, before: readonly CharacterBefore[], marks?: SuggestedMarks, key?: SuggestingKey): SuggestingOp[] {
@@ -122,7 +123,7 @@ export function suggestedOps(access: SuggestingQueueAccess, before: readonly Cha
     if (!was && (now.suggestion === "delete" || now.suggestion === "format")) {
       op = { type: "marked", range: { start: char.start, end: char.end }, how: now.suggestion,
         ...(now.suggestion === "format" ? { marks } : keyed) };
-    } else if (was === "insert" && now.suggestion === "insert" && marks) {
+    } else if (marks && (was === "insert" && now.suggestion === "insert" || was === "format" && now.suggestion !== "delete")) {
       const changed = Object.keys(marks).some(mark => (char.attributes[mark] ?? false) !== (now[mark] ?? false));
       if (changed) op = { type: "restyled", range: { start: char.start, end: char.end }, from: restyledFrom(char.attributes), to: marks };
     }

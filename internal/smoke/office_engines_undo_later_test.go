@@ -144,4 +144,129 @@ var undoneLater = map[string][]string{
 	"native_pdf_words_read_again": {
 		"DROP INDEX idx_leafen_file_text_extracts_again",
 	},
+	// What goes along with a data source to another page, as it was before a
+	// database's page rules went too.
+	"native_page_rules_follow_database": {
+		"DROP TRIGGER leafen_database_settings_follow_source",
+		"CREATE TRIGGER `leafen_database_settings_follow_source`\n" +
+			"\t\tAFTER UPDATE OF `page_id` ON `leafen_data_sources`\n" +
+			"\t\tWHEN OLD.`page_id` IS NOT NEW.`page_id` AND NEW.`page_id` != '' BEGIN\n" +
+			"\t\t\tUPDATE `leafen_database_task_features` SET `page_id` = NEW.`page_id`\n" +
+			"\t\t\tWHERE `data_source_id` = NEW.`id` AND `page_id` != NEW.`page_id`;\n" +
+			"\t\t\tUPDATE `leafen_database_sprints` SET `page_id` = NEW.`page_id`\n" +
+			"\t\t\tWHERE `data_source_id` = NEW.`id` AND `page_id` != NEW.`page_id`;\n" +
+			"\t\tEND",
+	},
+	// Shares' roles checked again, content edit among them: made again from
+	// what is there, as it was before. Nothing to undo.
+	"native_page_share_content_edit": nil,
+	// Which shares of a database that read it make pages in it.
+	"native_share_page_making": {
+		"ALTER TABLE leafen_page_permissions DROP COLUMN makes_pages",
+		"ALTER TABLE leafen_database_shares DROP COLUMN makes_pages",
+	},
+	// The checks of one time against another, let go of. A table without them
+	// takes every row it took with them, and run again it leaves such a table
+	// as it is: nothing to undo.
+	"native_time_order_checks_let_go": nil,
+	// How many calls page plugins' hooks refused.
+	"native_app_hook_refusals": {
+		"DROP TABLE leafen_app_hook_refusals",
+	},
+	// What an agent's connection made or allowed beside connections and logins.
+	"native_made_through_agents": {
+		"DROP TABLE leafen_made_through_agents",
+		"DROP INDEX idx_leafen_notion_personal_access_tokens_made_by",
+		"DROP INDEX idx_leafen_app_passwords_made_by",
+		"DROP INDEX idx_leafen_service_app_passwords_made_by",
+		"ALTER TABLE leafen_mcp_connections DROP COLUMN expiry_noted",
+		"ALTER TABLE leafen_notion_personal_access_tokens DROP COLUMN created_by_connection",
+		"ALTER TABLE leafen_app_passwords DROP COLUMN created_by_connection",
+		"ALTER TABLE leafen_service_app_passwords DROP COLUMN created_by_connection",
+	},
+	// It only makes the template each Sprints database's sprints start from,
+	// and run again finds it there: nothing to undo.
+	"native_sprint_database_templates": nil,
+	// The comments kept for a legal hold, their files first.
+	"native_held_comments": {
+		"DROP TABLE leafen_held_comment_files",
+		"DROP TABLE leafen_held_comments",
+	},
+	// The pages a content search being made has found.
+	"native_organization_discovery_found": {"DROP TABLE leafen_organization_discovery_found"},
+	// They give what a view and a sprint table from before lack, and run again
+	// find it there: nothing to undo.
+	"native_views_own_order":     nil,
+	"native_sprint_table_widths": nil,
+	// When another last took someone out of a teamspace.
+	"native_teamspace_taken_out": {"ALTER TABLE leafen_teamspace_members DROP COLUMN taken_out_at"},
+	// What runs of page plugins answered, for their undo, and which were undone.
+	"native_app_run_undos": {
+		"DROP TABLE leafen_app_run_undos",
+		"ALTER TABLE leafen_app_runs DROP COLUMN undo_output",
+	},
+	// How a text column made a number reads its words. What templates hold,
+	// converted with it, is as a change of type leaves it now.
+	"native_property_conversion_number_marks": {"ALTER TABLE leafen_database_property_conversions DROP COLUMN number_marks"},
+	// It has search read again the rows of databases that lost a property: nothing to undo.
+	"native_deleted_property_values_search": nil,
+	// How far the buttons a changed property is set by are converted, and
+	// where a workspace's buttons are found.
+	"native_property_conversion_buttons": {
+		"ALTER TABLE leafen_database_property_conversions DROP COLUMN buttons",
+		"DROP INDEX idx_leafen_blocks_buttons",
+		"DROP INDEX idx_leafen_database_properties_buttons",
+	},
+	// How far the databases whose pages are to be as verified as their cells
+	// say have come. What they name since, and naming no property deleted for
+	// good, is as one made now does, and run again it finds none left.
+	"native_verification_follow": {
+		"DROP INDEX idx_leafen_data_sources_verification_follow",
+		"ALTER TABLE leafen_data_sources DROP COLUMN verification_follow",
+	},
+	// Whether an archived teamspace goes on letting in the rest of its workspace.
+	"native_teamspace_archived_outside": {"ALTER TABLE leafen_teamspaces DROP COLUMN archived_outside"},
+	// How a directory says its people are reached, and what kind of employee they are.
+	"native_scim_people_contact": {
+		"ALTER TABLE leafen_sso_people DROP COLUMN user_type",
+		"ALTER TABLE leafen_sso_people DROP COLUMN work_phone",
+		"ALTER TABLE leafen_sso_people DROP COLUMN mobile_phone",
+		"ALTER TABLE leafen_sso_people DROP COLUMN email_type",
+		"ALTER TABLE leafen_sso_people DROP COLUMN alternate_email",
+		"ALTER TABLE leafen_sso_people DROP COLUMN alternate_email_type",
+	},
+	// What an import's report is made of, kept beside it.
+	"native_notion_migration_report_makings": {"DROP TABLE leafen_notion_migration_report_makings"},
+	// Whom the company made a guest of an organization, by its word.
+	"native_guest_words": {
+		"DROP TRIGGER leafen_organization_guest_words_member",
+		"DROP TRIGGER leafen_organization_guest_words_admitted",
+		"DROP TABLE leafen_organization_guest_words",
+	},
+	// Which pages left what a legal hold keeps them by.
+	"native_legal_hold_moved_pages": {
+		"DROP TRIGGER leafen_legal_hold_moved_page",
+		"DROP TRIGGER leafen_legal_hold_moved_database",
+		"DROP TRIGGER leafen_legal_hold_moved_sub_item",
+		"DROP TRIGGER leafen_legal_hold_moved_sub_item_gone",
+		"DROP TRIGGER leafen_legal_hold_moved_wiki",
+		"DROP VIEW leafen_legal_hold_leaving_kept",
+		"DROP TABLE leafen_organization_legal_hold_moved_pages",
+		"DROP TABLE leafen_legal_hold_leaving",
+	},
+	// It makes anew the index of the access requests that wait, and run again
+	// makes it the same: nothing to undo.
+	"native_database_access_requests_apart": nil,
+	// The links by which things go to other Leafens, what was brought in by one and what of it is kept shut.
+	"native_share_by_link": {
+		"DROP TRIGGER trg_leafen_bring_ins_workspace_delete",
+		"DROP TABLE leafen_take_link_kept",
+		"DROP TABLE leafen_take_links",
+		"DROP TABLE leafen_bring_in_parts",
+		"DROP TABLE leafen_bring_ins",
+		"DROP TABLE leafen_shared_lists",
+		"DROP TABLE leafen_held_things",
+		"DROP TABLE leafen_brought_pages",
+		"DROP TABLE leafen_outside_reads",
+	},
 }

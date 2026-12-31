@@ -40,6 +40,7 @@
 
 import { isTextField } from "./menuKeyboard";
 import { focusAsByKeys, keyCameLast } from "./lastPress";
+import { holdForChosenRow } from "./chosenItemFocus";
 import { requestsInFlight } from "./requestDeadline";
 import { shutBehindModal } from "./modalFocus";
 
@@ -393,6 +394,7 @@ export function lockedOpener(): HTMLElement | null {
 export function focusWhenFree(control: HTMLElement, ring?: boolean) {
   if (!control.isConnected || typeof window === "undefined") return;
   if (!locked(control)) {
+    holdForChosenRow(control);
     // Its ring shows when a key came last, in WebKit too (lastPress.ts), or, with its tip, where its layer says so (ringsAfterPress).
     if (ring) focusAsByKeys(control, { preventScroll: true });
     else control.focus({ preventScroll: true, focusVisible: ring ?? keyCameLast() } as FocusOptions);

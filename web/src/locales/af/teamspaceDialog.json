@@ -234,9 +234,32 @@
     "inviteLinkLoadFailed": "Kon nie die uitnodigingskakel laai nie.",
     "inviteLinkChangeFailed": "Kon nie die uitnodigingskakel verander nie. Probeer weer."
   },
+  "archivedAsk": {
+    "card_one": "Stel {{count}} geargiveerde spanruimte weer oop?",
+    "card_other": "Stel {{count}} geargiveerde spanruimtes weer oop?",
+    "cardBody": "Die bladsye is nou vir die werkruimte gesluit. Kies of hulle weer oopgestel word of gesluit bly.",
+    "title": "Stel geargiveerde spanruimtes weer vir die werkruimte oop?",
+    "body": "As jy nou ’n spanruimte argiveer, bly sy bladsye vir die werkruimte oop. Hierdie spanruimtes is voor dié verandering geargiveer, en net die mense in so ’n spanruimte kan sy bladsye oopmaak. Hulle bly vir die werkruimte gesluit, tensy jy kies om hulle oop te stel.",
+    "gives": {
+      "view": "As dit oopgestel word, kan elke lid van die werkruimte die bladsye sien",
+      "comment": "As dit oopgestel word, kan elke lid van die werkruimte die bladsye sien en kommentaar lewer",
+      "edit": "As dit oopgestel word, kan elke lid van die werkruimte die bladsye wysig",
+      "full_access": "As dit oopgestel word, het elke lid van die werkruimte volle toegang tot die bladsye"
+    },
+    "open": "Stel weer oop",
+    "openNamed": "Stel {{name}} weer oop",
+    "keepShut": "Moenie oopstel nie",
+    "keepShutNamed": "Moenie {{name}} oopstel nie",
+    "keepAllShut": "Moenie enigeen oopstel nie",
+    "later": "Later",
+    "opened": "Die bladsye in {{name}} is weer vir die werkruimte oop.",
+    "keptShut": "{{name}} bly vir die werkruimte gesluit.",
+    "keptAllShut_one": "{{count}} spanruimte bly vir die werkruimte gesluit.",
+    "keptAllShut_other": "{{count}} spanruimtes bly vir die werkruimte gesluit."
+  },
   "archiveConfirm": {
     "title": "Argiveer hierdie spanruimte?",
-    "body": "Elke lid verloor toegang, en die spanruimte verdwyn uit hulle sybalke. Om voort te gaan, tik die naam daarvan in.",
+    "body": "Die spanruimte verdwyn uit elke lid se sybalk. Wie sy bladsye nou kan oopmaak, kan dit steeds doen, met ’n skakel of deur te soek. Tik die spanruimte se naam om voort te gaan.",
     "nameLabel": "Spanruimtenaam",
     "mismatch": "Tik asseblief “{{name}}” om voort te gaan",
     "confirm": "Argiveer spanruimte"

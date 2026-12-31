@@ -185,6 +185,7 @@
     }
   },
   "logOutAll": "Deconectează-te de la toate conturile",
+  "logOutAllStillIn": "Încă ești conectat la: {{accounts}}",
   "settings": "Setări",
   "memberCount_one": "{{count}} membru",
   "memberCount_few": "{{count}} membri",
@@ -277,7 +278,6 @@
   "moreMenu": "Mai multe",
   "moreMenuTip": "Bibliotecă, Coș, mai multe…",
   "phoneTabBar": "Navigare",
-  "phoneMembers": "Membri",
   "phoneSettings": "Notificări și setări",
   "manualOrderConfirm": "Treci la sortarea manuală?",
   "manualOrderConfirmDetail": "Ordinea manuală setată anterior în {{section}} se va pierde.",

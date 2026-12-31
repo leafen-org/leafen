@@ -26,7 +26,9 @@ import (
 // it. Someone the item doesn't open to is given it by a share of their own,
 // as its share menu does, and only by someone who may share it (full
 // access), from the screen: a key or an agent shares through the share
-// itself first, which asks its own scope and confirmation. It works on any
+// itself first, which asks its own scope and confirmation. Someone who only
+// reads it is given to answer on it the same way, and by anyone else is sent
+// it as they are (database_row_send_opens.go). It works on any
 // database with a person property; people do it from an item's menu, agents
 // with leafen_send.
 
@@ -49,92 +51,18 @@ func registerRowSendRoutes(event *core.ServeEvent) {
 }
 
 // rowSendProperties are the item's database's person properties, in its order,
-// that show whoever sends it.
+// that show whoever sends it; a deleted one names nobody.
 func rowSendProperties(app core.App, readerID, dataSourceID string) ([]rowSendPropertyWire, error) {
 	properties := []rowSendPropertyWire{}
 	err := app.DB().NewQuery(`
 		SELECT [[id]], [[name]] FROM {{leafen_database_properties}}
-		WHERE [[data_source_id]] = {:sourceId} AND [[type]] = {:person}
+		WHERE [[data_source_id]] = {:sourceId} AND [[type]] = {:person} AND ` + databasePropertyNotTrashedSQL("[[id]]") + `
 		ORDER BY [[position]], [[id]]
 	`).Bind(dbx.Params{"sourceId": dataSourceID, "person": graphValueTypePerson}).All(&properties)
 	if err != nil {
 		return nil, err
 	}
 	return shownProperties(app, readerID, properties, func(property rowSendPropertyWire) string { return property.ID })
-}
-
-// rowSendMembers are a window of the workspace's people — its owner and
-// members — by the name they go by (their email when they have none), from
-// after on; only, when given, is the one person asked for.
-func rowSendMembers(app core.App, workspaceID, only string, after textIDCursor, limit int) ([]rowSendTargetWire, error) {
-	workspace, err := app.FindRecordById(workspacesCollection, workspaceID)
-	if err != nil {
-		return nil, err
-	}
-	people := []struct {
-		ID   string `db:"id"`
-		Name string `db:"name"`
-	}{}
-	err = app.DB().NewQuery(`
-		SELECT [[id]], [[name]] FROM (
-			SELECT [[user]].[[id]], COALESCE(NULLIF(trim([[user]].[[name]]), ''), [[user]].[[email]], '') AS [[name]]
-			FROM {{users}} [[user]]
-			WHERE [[user]].[[id]] = {:ownerId} OR [[user]].[[id]] IN (
-				SELECT [[user_id]] FROM {{leafen_workspace_memberships}} WHERE [[workspace_id]] = {:workspaceId}))
-		WHERE ({:only} = '' OR [[id]] = {:only})
-			AND ({:afterId} = '' OR [[name]] > {:afterName} OR ([[name]] = {:afterName} AND [[id]] > {:afterId}))
-		ORDER BY [[name]], [[id]] LIMIT {:limit}
-	`).Bind(dbx.Params{
-		"ownerId": workspacePermissionOwnerID(workspace), "workspaceId": workspaceID, "only": only,
-		"afterName": after.At, "afterId": after.ID, "limit": limit,
-	}).All(&people)
-	targets := make([]rowSendTargetWire, 0, len(people))
-	for _, person := range people {
-		targets = append(targets, rowSendTargetWire{UserID: person.ID, Name: person.Name})
-	}
-	return targets, err
-}
-
-func readRowSendTargets(event *core.RequestEvent) error {
-	user, ok := authenticatedUser(event)
-	if !ok {
-		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
-	}
-	item, err := authorizeDatabaseRowPage(event.App, user.Id, strings.TrimSpace(event.Request.PathValue("rowId")), permissionWorkspaceRead)
-	if err != nil {
-		return rowSendError(event, err, "item")
-	}
-	properties, err := rowSendProperties(event.App, user.Id, item.DataSourceID)
-	if err != nil {
-		return rowSendError(event, err, "properties")
-	}
-	after, err := decodeTextIDCursor(event.Request.URL.Query().Get("cursor"))
-	if err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeRowSendInvalid, "Give the nextCursor of the last list, or none to start.")
-	}
-	targets, err := rowSendMembers(event.App, item.WorkspaceID, "", after, rowSendTargetsWindow+1)
-	if err != nil {
-		return rowSendError(event, err, "members")
-	}
-	next := ""
-	if len(targets) > rowSendTargetsWindow {
-		targets = targets[:rowSendTargetsWindow]
-		next = encodeTextIDCursor(targets[len(targets)-1].Name, targets[len(targets)-1].UserID)
-	}
-	for index := range targets {
-		role, err := databaseRowPageAccessRole(event.App, targets[index].UserID, item)
-		if err != nil {
-			return rowSendError(event, err, "reach")
-		}
-		targets[index].CanSee = role >= pageAccessRoleComment
-	}
-	role, err := databaseRowPageAccessRole(event.App, user.Id, item)
-	if err != nil {
-		return rowSendError(event, err, "role")
-	}
-	return event.JSON(http.StatusOK, rowSendTargetsResponse{
-		Properties: properties, Targets: targets, CanShare: role >= pageAccessRoleFullAccess, NextCursor: next,
-	})
 }
 
 // rowSendStoredValue is a row's stored value of a property, nil for none;
@@ -198,10 +126,11 @@ func rowSendTask(ctx context.Context, app core.App, actorID, account string, ite
 }
 
 // sendRow sends a database item to a member: names them in a person
-// property, shares it with them first when they can't open it and the
-// sender may share it (mayShare: a send from the screen), makes the task to
-// look at it when asked, and leaves the word as a comment.
-func sendRow(ctx context.Context, app core.App, actorID, rowID string, input rowSendRequest, mayShare bool, now time.Time) (rowSendResponse, error) {
+// property, as the sender's own change of that value would, shares it with
+// them first when they can't open or answer on it and the sender may share
+// it, makes the task to look at it when asked, and leaves the word as a
+// comment.
+func sendRow(ctx context.Context, app core.App, actorID, rowID string, input rowSendRequest, way rowSendWay, now time.Time) (rowSendResponse, error) {
 	item, err := authorizeDatabaseRowPage(app, actorID, strings.TrimSpace(rowID), permissionWorkspaceWrite)
 	if err != nil {
 		return rowSendResponse{}, err
@@ -223,55 +152,56 @@ func sendRow(ctx context.Context, app core.App, actorID, rowID string, input row
 	if property == "" {
 		return rowSendResponse{}, errRowSendNoProperty
 	}
-	account, name := strings.TrimSpace(input.To), ""
+	account, name, found := strings.TrimSpace(input.To), "", false
 	if account != "" {
-		members, err := rowSendMembers(app, item.WorkspaceID, account, textIDCursor{}, 1)
+		shown, err := workspacePeopleShown(app, actorID, item.WorkspaceID)
+		if err != nil {
+			return rowSendResponse{}, err
+		}
+		members, err := rowSendMembers(app, item.WorkspaceID, account, shown, textIDCursor{}, 1)
 		if err != nil {
 			return rowSendResponse{}, err
 		}
 		for _, member := range members {
-			name = member.Name
+			name, found = member.Name, true
 		}
 	}
-	if account == "" || name == "" {
+	if account == "" || !found {
 		return rowSendResponse{}, errRowSendNoTarget
 	}
-	// Who can't open it gets it shared by someone who may share it.
+	// Who can't open it is given it by someone who may share it, or by the
+	// property's rule as it names them; one who only reads it is sent it
+	// either way (database_row_send_opens.go).
 	role, err := databaseRowPageAccessRole(app, account, item)
 	if err != nil {
 		return rowSendResponse{}, err
 	}
-	share := account != actorID && role < pageAccessRoleComment
-	if share {
-		if sender, err := databaseRowPageAccessRole(app, actorID, item); err != nil || sender < pageAccessRoleFullAccess {
-			return rowSendResponse{}, errors.Join(errRowSendUnseen, err)
+	sender, err := databaseRowPageAccessRole(app, actorID, item)
+	if err != nil {
+		return rowSendResponse{}, err
+	}
+	giving, err := readRowSendGiving(app, item, way.Shares && account != actorID && sender >= pageAccessRoleFullAccess)
+	if err != nil {
+		return rowSendResponse{}, err
+	}
+	opening, err := giving.opens(app, item.RowID, account, property, role)
+	if err != nil {
+		return rowSendResponse{}, err
+	}
+	if role < pageAccessRoleView && opening.Role < pageAccessRoleView {
+		if sender < pageAccessRoleFullAccess {
+			return rowSendResponse{}, errRowSendUnseen
 		}
-		if !mayShare {
-			return rowSendResponse{}, errRowSendKeyShare
-		}
+		return rowSendResponse{}, errRowSendKeyShare
 	}
 	persistence, ok := app.Store().Get(ygoPersistenceStoreKey).(*pocketBaseYgoPersistence)
 	if !ok || persistence == nil {
 		return rowSendResponse{}, errors.New("collaboration storage unavailable")
 	}
-	response := rowSendResponse{}
-	if share {
-		kind := "comment"
-		if taskLike, err := rowSendTaskLike(app, item.DataSourceID); err != nil {
-			return response, err
-		} else if taskLike {
-			kind = "edit"
-		}
-		if err := changeDatabaseRowPagePermissionNotifying(app, actorID, item.RowID,
-			databaseRowPagePermissionInput{Action: "grant", PrincipalID: account, Role: kind}, now, false); err != nil {
-			return response, err
-		}
-		response.Shared = true
-	}
 	// They join the people the property names.
 	stored, err := rowSendStoredValue(app, item.RowID, property)
 	if err != nil {
-		return response, err
+		return rowSendResponse{}, err
 	}
 	named := graphRelationRowIDs(stored)
 	present := false
@@ -290,6 +220,22 @@ func sendRow(ctx context.Context, app core.App, actorID, rowID string, input row
 		ID: item.RowID, DataSourceID: item.DataSourceID, Position: item.Position, SubitemParentID: parent,
 		Values: map[string]graphRowValue{property: {Type: graphValueTypePerson, Value: encoded}},
 	}}}
+	// Asked before anything is shared: a value that isn't the sender's to
+	// change opens the item to no one.
+	if err := refuseRowValueWrites(app, actorID, way.InApp, operations); err != nil {
+		return rowSendResponse{}, err
+	}
+	if err := refuseMentionGoingOutside(app, item.WorkspaceID, []string{account}); err != nil {
+		return rowSendResponse{}, err
+	}
+	response := rowSendResponse{}
+	if opening.Share {
+		if err := changeDatabaseRowPagePermissionNotifying(app, actorID, item.RowID,
+			databaseRowPagePermissionInput{Action: "grant", PrincipalID: account, Role: pageAccessRoleName(opening.Role)}, now, false); err != nil {
+			return response, err
+		}
+		response.Shared = true
+	}
 	hash := ""
 	apply := func(pageID string, change []graphOperation) error {
 		body, _ := json.Marshal(change)
@@ -301,6 +247,7 @@ func sendRow(ctx context.Context, app core.App, actorID, rowID string, input row
 		_, err := persistence.applyContentGraphMutationContext(ctx, actorID, pageID,
 			graphMutationInput{MutationID: "row-send-" + changeHash[:32]},
 			contentGraphMutationHooks{
+				EnforcePageLock: way.InApp,
 				// Someone the item alone is shared with to edit changes it as on its own page.
 				Authorize: func(txApp core.App) (pageAuthorization, error) {
 					authorization, err := authorizePageBody(txApp, actorID, pageID, permissionWorkspaceWrite)
@@ -342,8 +289,8 @@ func sendRow(ctx context.Context, app core.App, actorID, rowID string, input row
 	}
 	response.Notified = account != actorID
 	// The task too, where its database doesn't open to them, from a sender
-	// who may share it; then it names them, so they hear of it.
-	if response.TaskID != "" && account != actorID {
+	// who may share it, as the item; then it names them, so they hear of it.
+	if response.TaskID != "" && account != actorID && way.Shares {
 		task, err := authorizeDatabaseRowPage(app, actorID, response.TaskID, permissionWorkspaceRead)
 		if storageFailure(err) {
 			return response, err
@@ -374,11 +321,18 @@ func sendRow(ctx context.Context, app core.App, actorID, rowID string, input row
 			return response, err
 		}
 	}
-	// The word, on the item.
+	if response.TaskID != "" && account != actorID {
+		if response.TaskUnseen, err = rowSendTaskUnseen(app, actorID, account, name, response.TaskID); err != nil {
+			return response, err
+		}
+	}
+	// The word, on the item. Whoever reads the item reads it: one without a
+	// name isn't told there by the address the sender is shown.
+	said := firstNonEmptyString(userDisplayName(app, account, false), personWithoutName(account, generatedNameLanguage(ctx, app, actorID)))
 	if message == "" {
 		message = map[bool]string{true: "보냈습니다.", false: "Sent to you."}[rowSendKorean(ctx, app, actorID)]
 	}
-	commentBody, err := encodeNotionStoredCommentBody(notionStoredCommentBody{Type: "rich_text", Rich: []mcpCommentSpan{{Text: "→ " + name + ": " + message}}})
+	commentBody, err := encodeNotionStoredCommentBody(notionStoredCommentBody{Type: "rich_text", Rich: []mcpCommentSpan{{Text: "→ " + said + ": " + message}}})
 	if err != nil {
 		return response, err
 	}
@@ -401,7 +355,7 @@ func sendRow(ctx context.Context, app core.App, actorID, rowID string, input row
 // status, so one sent it gets to change it, not only to answer on it.
 func rowSendTaskLike(app core.App, dataSourceID string) (bool, error) {
 	var count int
-	_, err := queryRow(app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_database_properties}} WHERE [[data_source_id]] = {:sourceId} AND [[type]] = 'status'`).
+	_, err := queryRow(app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_database_properties}} WHERE [[data_source_id]] = {:sourceId} AND [[type]] = 'status' AND `+databasePropertyNotTrashedSQL("[[id]]")).
 		Bind(dbx.Params{"sourceId": dataSourceID}), &count)
 	return count > 0, err
 }
@@ -416,7 +370,8 @@ func sendRowRoute(event *core.RequestEvent) error {
 		return rowSendError(event, bodyRefusal(errRowSendInvalid, "send", err), "body")
 	}
 	_, keyed := userKeyOf(event)
-	response, err := sendRow(withRequestLanguage(event.Request.Context(), event.Request), event.App, user.Id, event.Request.PathValue("rowId"), input, !keyed, time.Now().UTC())
+	response, err := sendRow(withRequestLanguage(event.Request.Context(), event.Request), event.App, user.Id, event.Request.PathValue("rowId"), input,
+		rowSendWay{Shares: !keyed, InApp: true}, time.Now().UTC())
 	if err != nil {
 		return rowSendError(event, err, "send")
 	}

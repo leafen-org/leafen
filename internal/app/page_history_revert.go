@@ -2,12 +2,9 @@ package app
 
 import (
 	"context"
-	"crypto/sha256"
 	"database/sql"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"slices"
 	"sort"
@@ -25,21 +22,10 @@ import (
 const pageHistoryRevertPageBlock = "page"
 
 var (
-	errPageHistoryRevertInvalid  = errors.New(errorCodePageHistoryInvalid)
-	errPageHistoryRevertNoBlocks = errors.New("page history revert changes no blocks")
+	errPageHistoryRevertInvalid   = errors.New(errorCodePageHistoryInvalid)
+	errPageHistoryRevertNotUndone = errors.New("page history revert can't be undone")
+	errPageHistoryRevertNoBlocks  = errors.New("page history revert changes no blocks")
 )
-
-// pageHistoryRevertHashPrefix marks a receipt as a revert's, not a restore's:
-// both keep the version they acted on, and the app's "한 일" says a change
-// its person took back stays taken back (2026-11-06: reopened, it offered the
-// undo again).
-const pageHistoryRevertHashPrefix = "revert:"
-
-func pageHistoryRevertRequestHash(pageID, versionID string, baseRevision int, connection bool, through int64) string {
-	value := fmt.Sprintf("page-history-revert\x00%s\x00%s\x00%d\x00%t\x00%d", pageID, versionID, baseRevision, connection, through)
-	digest := sha256.Sum256([]byte(value))
-	return pageHistoryRevertHashPrefix + hex.EncodeToString(digest[:])
-}
 
 // pageHistoryChangeProblem is why a page can't be brought back to a version,
 // or have one's changes taken back, as asked.
@@ -59,19 +45,33 @@ func revertPageHistoryVersionRoute(event *core.RequestEvent, ygo *pocketBaseYgoP
 	if err := event.BindBody(&input); err != nil {
 		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, refusalMessage("Check the revert request.", bodyRefusalReason("revert", err)))
 	}
-	input.RequestID = strings.TrimSpace(input.RequestID)
+	input.RequestID, input.Undoes = strings.TrimSpace(input.RequestID), strings.TrimSpace(input.Undoes)
+	if input.DryRun {
+		// It counts at the page as it is now, and says which that is.
+		input.BaseRevision = max(input.BaseRevision, 1)
+	}
+	itemsProblem := pageHistoryRevertItemsProblem(input.Items)
 	if pageID == "" || versionID == "" || input.RequestID == "" ||
-		len([]rune(input.RequestID)) > 255 || input.BaseRevision < 1 {
-		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, refusalMessage("Check the revert request.", pageHistoryChangeProblem(input.RequestID, "", input.BaseRevision)))
+		len([]rune(input.RequestID)) > 255 || input.BaseRevision < 1 || itemsProblem != "" {
+		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, refusalMessage("Check the revert request.",
+			firstNonempty(itemsProblem, pageHistoryChangeProblem(input.RequestID, "", input.BaseRevision))))
 	}
 	storeRoomTypingBeforeRevert(event, pageID)
-	response, err := revertPageHistoryVersion(event.Request.Context(), event.App, ygo, user.Id, pageID, versionID, input)
+	revert := revertPageHistoryVersion
+	if input.DryRun {
+		revert = previewPageHistoryRevert
+	}
+	response, err := revert(event.Request.Context(), event.App, ygo, user.Id, pageID, versionID, input)
 	var requestError *graphRequestError
 	switch {
 	case errors.As(err, &requestError) || isDLPPolicyDecisionError(err) || errors.Is(err, context.Canceled):
 		return writeGraphError(event, err, "page-history-revert", errorCodePageHistoryFailed, "Couldn't revert the changes.")
 	case errors.Is(err, errPageHistoryRevertInvalid):
 		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, "This version wasn't made through a connection.")
+	case errors.Is(err, errAppRunTakenBack):
+		return apiError(event, http.StatusConflict, errorCodeAppRunTakenBack, "This was undone already.")
+	case errors.Is(err, errPageHistoryRevertNotUndone):
+		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, "undoes names no revert of this version you made that can be undone.")
 	case errors.Is(err, errPageHistoryRevertTooFar):
 		return apiError(event, http.StatusConflict, errorCodePageHistoryRevertTooFar,
 			"These changes are too far back to revert one by one. Restore a version instead.")
@@ -85,8 +85,12 @@ func revertPageHistoryVersion(
 	ctx context.Context, app core.App, ygo *pocketBaseYgoPersistence,
 	actorID, pageID, versionID string, input pageHistoryRevertRequest,
 ) (pageHistoryRevertResponse, error) {
-	requestHash := pageHistoryRevertRequestHash(pageID, versionID, input.BaseRevision, input.Connection, input.Through)
-	response := pageHistoryRevertResponse{Kept: []pageHistoryRevertKept{}}
+	response := pageHistoryRevertResponse{Kept: []pageHistoryRevertKept{}, Counts: pageHistoryRevertCounts{RowNames: []string{}}}
+	undone, err := loadPageHistoryRevertUndone(app, actorID, pageID, versionID, input)
+	if err != nil {
+		return response, err
+	}
+	requestHash := pageHistoryRevertRequestHash(pageID, versionID, input, undone)
 	// A repeated request answers as the first did, and goes on with one its
 	// page's change left unfinished (page_history_revert_finish.go).
 	if existing, err := loadPageHistoryRestoreReceipt(app, actorID, input.RequestID); err == nil {
@@ -112,7 +116,16 @@ func revertPageHistoryVersion(
 
 	// Only the version that made the page, with nothing after it: the page
 	// itself stays, and nothing else of it is there to revert.
-	if made, err := revertOnlyPageMaking(app, actorID, pageID, versionID, input, requestHash, &response); made || err != nil {
+	if undone == nil {
+		if made, err := revertOnlyPageMaking(app, actorID, pageID, versionID, input, requestHash, &response); made || err != nil {
+			return response, err
+		}
+	}
+
+	// What an app's run did is taken back once (app_run_undos.go).
+	release, err := revertingAppRuns(app, pageID, versionID, input)
+	defer release()
+	if err != nil {
 		return response, err
 	}
 
@@ -127,7 +140,7 @@ func revertPageHistoryVersion(
 		} else if frontier != input.BaseRevision {
 			return errPageHistoryRevisionChanged
 		}
-		plan, err = planPageHistoryRevertAt(txApp, pageID, target, input)
+		plan, err = planPageHistoryRevertAt(txApp, pageID, target, input, undone)
 		return err
 	}
 	finish := func(txApp core.App, authorization pageAuthorization) error {
@@ -154,8 +167,8 @@ func revertPageHistoryVersion(
 	explicitStarts := map[string]struct{}{}
 	// Blocks it brings back keep their making (page_history_restore_returning_blocks.go).
 	returning := map[string]pageBlockMaker{}
-	_, err := ygo.applyStoredContentGraphMutationContext(ctx, actorID, pageID, graphMutationInput{
-		MutationID: "page-history-revert:" + requestHash[:32],
+	_, err = ygo.applyStoredContentGraphMutationContext(ctx, actorID, pageID, graphMutationInput{
+		MutationID: "page-history-revert:" + pageHistoryRevertRequestDigest(requestHash)[:32],
 	}, contentGraphMutationHooks{
 		PrepareInput: func(txApp core.App, authorization pageAuthorization, _ *crdt.Doc, change graphMutationInput) (graphMutationInput, error) {
 			if err := makePlan(txApp); err != nil {

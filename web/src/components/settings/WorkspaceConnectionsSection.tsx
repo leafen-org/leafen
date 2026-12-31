@@ -4,6 +4,7 @@ import { ChevronDown, ChevronRight, Plus, Settings } from "@/icons/leafen";
 import { confirmAction } from "@/components/ConfirmActionDialog";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { usePopoverAppear } from "@/lib/popoverAppear";
+import { useSettingsStepTab } from "./settingsSteps";
 import { NativeTab, useNativeTabs } from "@/lib/nativeTabs";
 import {
   listWorkspacePersonalAccessTokens,
@@ -62,7 +63,8 @@ export function WorkspaceConnectionsSection({
   onOpenDeveloper: () => void;
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");
-  const [view, setView] = useState<View>("installed");
+  const [view, setView] = useSettingsStepTab<View>("connections", "installed");
+  const viewedIn = useRef(workspace.id);
   const [appCount, setAppCount] = useState(0);
   const [state, setState] = useState<WorkspaceConnections | null>(null);
   const [tokens, setTokens] = useState<PersonalAccessToken[] | null>(null);
@@ -98,13 +100,15 @@ export function WorkspaceConnectionsSection({
   }, [session, t, workspace.id]);
 
   useEffect(() => {
-    setView("installed");
+    // Another workspace opens at its installed ones; the way back to a phone's screen keeps the one left (settingsSteps.ts).
+    if (viewedIn.current !== workspace.id) setView("installed");
+    viewedIn.current = workspace.id;
     setState(null);
     setTokens(null);
     const controller = new AbortController();
     void load(controller.signal);
     return () => controller.abort();
-  }, [load]);
+  }, [load, setView, workspace.id]);
 
   useEffect(() => {
     if (view !== "all-tokens") return;
@@ -218,7 +222,7 @@ export function WorkspaceConnectionsSection({
         <section className={settingsStyles.section} role="region" aria-label={t("connectionsInstalledTitle")}>
           <div className={settingsStyles.sectionTitle}>{t("connectionsInstalledTitle")}</div>
           <p className={settingsStyles.organizationMeta}>{t("connectionsInstalledDescription")}</p>
-          <WorkspaceAppAccounts session={session} workspace={workspace} canManage={Boolean(manage)} onCount={setAppCount} />
+          <WorkspaceAppAccounts session={session} workspace={workspace} canManage={Boolean(manage)} date={date} onCount={setAppCount} />
           {mine.services ? <MCPServiceRows session={session} services={mine.services} onChanged={mine.reload}
             onReconnect={(again) => setAdding({ again })} onManage={setManaging} /> : null}
           {mine.nextCursor ? (
@@ -233,7 +237,7 @@ export function WorkspaceConnectionsSection({
                 <span className={styles.icon} aria-hidden="true">{nameInitial(connection.name)}</span>
                 <span className={styles.text}>
                   <strong {...ownWords()}>{connection.name}</strong>
-                  <span>{t("connectionAddedBy", { name: connection.installedBy.name || t("connectionUnknownPerson"), date: date(connection.createdAt) })} · {reach(connection)}</span>
+                  <span>{t("connectionAddedBy", { name: connection.installedBy.name || t("auditUnknownPerson"), date: date(connection.createdAt) })} · {reach(connection)}</span>
                   <KeyRefusalNotice refusal={connection.keyRefusal} next={refusalNext(connection)} workspaces={workspace.name} />
                 </span>
                 <span className={styles.actions}>

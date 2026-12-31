@@ -1,6 +1,6 @@
 import type { CommentActorProfile } from "@/commentWire.generated";
 import type { NativeComment } from "@/lib/commentService";
-import { authorLabel, commentPropertyId, isReactionThread, richTextSpans, spansToPlainTextSafe } from "./commentModel";
+import { commentPropertyId, commentWriterKey, commentWriterOfKey, isReactionThread, richTextSpans, spansToPlainTextSafe } from "./commentModel";
 import { commentBlockIds } from "./commentQuotePlaces";
 import { suggestionFacts, suggestionSummary } from "./suggestionModel";
 
@@ -17,12 +17,10 @@ export type DiscussionFilter = {
   people: readonly string[];
 };
 
-export const EVERY_DISCUSSION: DiscussionFilter = {
-  comments: true, suggestions: true, unread: true, read: true, resolved: true, people: [],
+/** What "모든 토론" starts with, docked beside a page and on a phone alike: the open ones. */
+export const OPEN_DISCUSSIONS: DiscussionFilter = {
+  comments: true, suggestions: true, unread: true, read: true, resolved: false, people: [],
 };
-
-/** What a phone's "모든 토론" starts with: the open ones. */
-export const OPEN_DISCUSSIONS: DiscussionFilter = { ...EVERY_DISCUSSION, resolved: false };
 
 /** Whether a filter differs from the one it started as. */
 export function filterChanged(filter: DiscussionFilter, from: DiscussionFilter) {
@@ -44,7 +42,7 @@ export function discussionShown(root: NativeComment, replies: readonly NativeCom
   if (discussionWithdrawn(root)) return false;
   if (suggestionFacts(root) ? !filter.suggestions : !filter.comments) return false;
   if (root.resolved ? !filter.resolved : root.unread ? !filter.unread : !filter.read) return false;
-  return filter.people.length === 0 || [root, ...replies].some((comment) => filter.people.includes(comment.authorId));
+  return filter.people.length === 0 || [root, ...replies].some((comment) => filter.people.includes(commentWriterKey(comment)));
 }
 
 const commentTime = (comment: NativeComment) => Date.parse(comment.createdAt ?? "") || 0;
@@ -158,9 +156,9 @@ export function discussionsInScope(
   return threads.filter((comment) => !comment.blockId && !commentPropertyId(comment.body));
 }
 
-/** The people who wrote in the discussions, first ones first. */
+/** The people who wrote in the discussions (commentWriterKey), first ones first. */
 export function discussionPeople(comments: readonly NativeComment[]) {
-  return [...new Set(comments.map((comment) => comment.authorId).filter(Boolean))];
+  return [...new Set(comments.map(commentWriterKey).filter(Boolean))];
 }
 
 /** A person a discussions filter offers: their name, `self` the reader. */
@@ -175,7 +173,7 @@ export function discussionFilterPeople(
   ids: readonly string[], userId: string, profiles: Readonly<Record<string, CommentActorProfile>>,
 ): DiscussionPerson[] {
   return ids.map((id) => ({
-    id, label: authorLabel({ authorId: id } as NativeComment, userId, profiles), ...(userId && id === userId ? { self: true } : {}),
+    id, label: commentWriterOfKey(id, userId, profiles).name, ...(userId && id === userId ? { self: true } : {}),
   }));
 }
 

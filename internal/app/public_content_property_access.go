@@ -18,16 +18,17 @@ import (
 // person-property exceptions read the rows' values, then as anyone is shown
 // them; what either hides is named where its column shows.
 func redactPublicGraphItems(
-	app core.App, authorization publicVisibilityAuthorization, items []graphReadItem,
+	app core.App, authorization publicVisibilityAuthorization, pageID string, items []graphReadItem,
 ) ([]graphReadItem, error) {
 	if authorization.ViewerID == "" {
-		return redactGraphItemsForReader(app, "", items)
+		return redactGraphItemsForReader(app, "", pageID, items)
 	}
-	made, err := redactGraphItemsForReader(app, authorization.ViewerID, items)
+	made, err := redactGraphItemsForReader(app, authorization.ViewerID, pageID, items)
 	if err != nil {
 		return nil, err
 	}
-	hidden := map[string][]string{}
+	// What the maker isn't shown, by row: their hidden values and what they are left empty of.
+	unshown := map[string]map[string][]string{"hiddenValues": {}, "emptyValues": {}}
 	columns := []string{}
 	for _, item := range made {
 		id, _ := item.Value["id"].(string)
@@ -35,16 +36,18 @@ func redactPublicGraphItems(
 		case graphReadKindProperty:
 			columns = append(columns, id)
 		case graphReadKindRow:
-			if ids, _ := item.Value["hiddenValues"].([]string); len(ids) > 0 {
-				hidden[id] = ids
+			for key, rows := range unshown {
+				if ids, _ := item.Value[key].([]string); len(ids) > 0 {
+					rows[id] = ids
+				}
 			}
 		}
 		// The maker's marks of what they may change aren't the visitor's.
-		for _, key := range []string{"access", "hiddenValues", "readOnlyValues", "readOnlyForMe"} {
+		for _, key := range []string{"access", "hiddenValues", "emptyValues", "readOnlyValues", "readOnlyForMe"} {
 			delete(item.Value, key)
 		}
 	}
-	shown, err := redactGraphItemsForReader(app, "", made)
+	shown, err := redactGraphItemsForReader(app, "", pageID, made)
 	if err != nil {
 		return nil, err
 	}
@@ -59,17 +62,22 @@ func redactPublicGraphItems(
 	}
 	for _, item := range shown {
 		id, _ := item.Value["id"].(string)
-		if item.Kind != graphReadKindRow || len(hidden[id]) == 0 {
+		if item.Kind != graphReadKindRow {
 			continue
 		}
-		named, _ := item.Value["hiddenValues"].([]string)
-		for _, property := range hidden[id] {
-			if !left[property] && !slices.Contains(named, property) {
-				named = append(named, property)
+		for key, rows := range unshown {
+			if len(rows[id]) == 0 {
+				continue
 			}
+			named, _ := item.Value[key].([]string)
+			for _, property := range rows[id] {
+				if !left[property] && !slices.Contains(named, property) {
+					named = append(named, property)
+				}
+			}
+			sort.Strings(named)
+			item.Value[key] = named
 		}
-		sort.Strings(named)
-		item.Value["hiddenValues"] = named
 	}
 	return shown, nil
 }

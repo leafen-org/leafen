@@ -279,6 +279,9 @@ func (r *durableJobRunner) publishWorkspaceImport(job storedJob, payload workspa
 }
 
 func (r *durableJobRunner) cleanupPublishedWorkspaceImport(job storedJob, payload workspaceImportJobPayload) error {
+	if payload.KeepIDs && payload.Arrived == nil {
+		return r.countWorkspaceMoveArrival(job, payload) // workspace_move_compared.go
+	}
 	// A moved workspace's pages' history goes in once its pages are in.
 	if payload.History != nil && !payload.History.Done {
 		return r.applyWorkspaceMoveHistoryTurn(job, payload)

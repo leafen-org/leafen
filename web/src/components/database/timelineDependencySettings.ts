@@ -1,9 +1,12 @@
-import type { GraphProperty, GraphView } from "@/contentGraph";
+import type { GraphDataSource, GraphProperty, GraphView } from "@/contentGraph";
 
 /** Native binding wins over a former view picker. Explicit imported/API
- * arrows_by still works when the source has no native dependency setting. */
-export function timelineDependencySettings(view: GraphView, properties: readonly GraphProperty[]) {
-  const native = view.timelineDependency;
+ * arrows_by still works when the source has no native dependency setting.
+ * The binding is its source's, which says it whatever its views are: a view
+ * just turned into a timeline or put in here says none of its own until the
+ * page is read again. */
+export function timelineDependencySettings(view: GraphView, source: GraphDataSource, properties: readonly GraphProperty[]) {
+  const native = source.timelineDependency ?? view.timelineDependency;
   const propertyId = native
     ? native.enabled ? native.predecessorPropertyId : ""
     : typeof view.config.dependencyProperty === "string" ? view.config.dependencyProperty : "";

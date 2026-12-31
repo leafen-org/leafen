@@ -207,11 +207,11 @@ func (r *durableJobRunner) createWorkspaceCSVMerge(event *core.RequestEvent) err
 	return r.admitWorkspaceImport(event, user.Id, destination.WorkspaceID, workspaceImportAdmission{
 		Input: workspaceImportInput{
 			RequestID: input.RequestID, Format: workspaceImportFormatCSV, Title: destination.Title, CSV: input.CSV,
-			CSVKeepFirstRow: input.KeepFirstRow, CSVDayFirst: input.DayFirst, CSVDecimalComma: input.DecimalComma,
+			CSVKeepFirstRow: input.KeepFirstRow, CSVDayFirst: input.DayFirst, CSVDecimalComma: input.DecimalComma, CSVSpacedThousands: input.SpacedThousands,
 		},
 		TargetPageID: destination.PageID, Append: true,
 		MergeDataSourceID: destination.DataSourceID, MergeColumns: input.ColumnPropertyIDs,
-		MergeNewProperties: input.NewProperties,
+		MergeNewProperties: input.NewProperties, MergeStartsDatabase: input.StartsDatabase,
 	})
 }
 
@@ -234,6 +234,7 @@ func (r *durableJobRunner) mergeWorkspaceImportCSV(
 		Input: workspaceImportInput{
 			RequestID: input.RequestID, Format: workspaceImportFormatCSV, Locale: input.Locale, Title: destination.Title,
 			CSV: input.CSV, CSVKeepFirstRow: input.CSVKeepFirstRow, CSVDayFirst: input.CSVDayFirst,
+			CSVDecimalComma: input.CSVDecimalComma, CSVSpacedThousands: input.CSVSpacedThousands,
 		},
 		TargetPageID: destination.PageID, Append: true, MergeDataSourceID: destination.DataSourceID,
 	})
@@ -255,6 +256,12 @@ func workspaceImportAdmissionHash(workspaceID string, admission workspaceImportA
 		}
 		if input.CSVDecimalComma {
 			version += "-decimal-comma"
+		}
+		if input.CSVSpacedThousands {
+			version += "-spaced-thousands"
+		}
+		if admission.MergeStartsDatabase {
+			version += "-starts-database"
 		}
 		if len(admission.MergeColumns) == 0 {
 			// Its columns go by their headers, whose blank ones the locale

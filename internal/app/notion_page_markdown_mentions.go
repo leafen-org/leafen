@@ -1,6 +1,7 @@
 package app
 
 import (
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"slices"
@@ -29,17 +30,17 @@ func (reader notionMarkdownReader) mentions(app core.App, workspaceID string, fa
 		}
 		return ok
 	}
-	people, targets := map[string]string{}, readerMentionTargets(app, failed)
+	people, targets, closer := map[string]string{}, readerMentionTargets(app, failed), reader.closer(app)
 	mentions := notionMarkdownMentions{
 		Origin: reader.Origin, APIForm: reader.APIForm, Version2: reader.Version2, Discussions: reader.Discussions,
 		PageMissing: func(pageID string) bool { return targets.missing(app, pageID) },
-		PageTitle:   func(pageID string) string { return reader.mentionPageTitle(app, workspaceID, targets, pageID) },
+		PageTitle:   func(pageID string) string { return reader.mentionPageTitle(app, workspaceID, targets, closer, pageID) },
 		DatabaseTitle: func(databaseID string) string {
 			title, _, err := databaseContainerTitle(app, databaseID)
 			if err != nil && *failed == nil {
 				*failed = err
 			}
-			return title
+			return mentionedNameFor(app, closer, "database", databaseID, mentionHolderPageID(app, "database", databaseID), title)
 		},
 		SyncedPage: askedOnce(func(blockID string) string {
 			pageID := ""
@@ -57,6 +58,12 @@ func (reader notionMarkdownReader) mentions(app core.App, workspaceID string, fa
 		}),
 		SyncedBlocks: func(blockID string) ([]workspaceExportMarkdownBlock, bool) {
 			return notionMarkdownSyncedBlocks(app, blockID, readable, reader)
+		},
+		SyncedClosed: func(blockID string) bool {
+			pageID := ""
+			err := app.DB().NewQuery(`SELECT [[page_id]] FROM {{leafen_blocks}} WHERE [[id]] = {:id}`).Bind(dbx.Params{"id": blockID}).Row(&pageID)
+			// dropped read: a notice only; unread otherwise, the reference says nothing more than before
+			return errors.Is(err, sql.ErrNoRows) || err == nil && !readable(pageID)
 		},
 		SyncedPageBody: func(pageID string) notionMarkdownSyncedPage {
 			return notionMarkdownSyncedPageBody(app, pageID, readable, reader.InternalIDs, failed)
@@ -226,9 +233,13 @@ func notionMarkdownPublicMentionInput(
 			return graphMutationInput{}, err
 		}
 		// A caption's and a table cell's mentions are its block's, which
-		// prepare after.
+		// prepare after. A cell's :name: is the emoji it names by then: a
+		// row holding one of none was refused as no row (2026-12-30).
 		captions, put := notionMarkdownSpanFields(input.Operations)
 		if err := notionMarkdownPublicMentions(captions); err != nil {
+			return graphMutationInput{}, err
+		}
+		if err := resolveNotionMarkdownCustomEmojis(app, current.Workspace.WorkspaceID, captions); err != nil {
 			return graphMutationInput{}, err
 		}
 		if err := put(); err != nil {
@@ -265,7 +276,12 @@ func narrowedMarkdownMentionInput(
 	principalID string, reaches func(core.App, pageAuthorization) bool,
 ) func(core.App, pageAuthorization, *crdt.Doc, graphMutationInput) (graphMutationInput, error) {
 	return func(app core.App, current pageAuthorization, _ *crdt.Doc, input graphMutationInput) (graphMutationInput, error) {
+		// A page is asked of once a check, however often the text names it:
+		// asked again at each mention, 4,500 of them held the write, and
+		// every other save, over a second (2026-12-30).
+		app = withAccessMemo(app)
 		allows := func(target pageAuthorization) bool { return reaches == nil || reaches(app, target) }
+		closer := principalMentionCloser(app, principalID, current.Workspace.WorkspaceID, allows)
 		// A caption's and a table cell's mentions are checked as its block's
 		// text is.
 		captions, put := notionMarkdownSpanFields(input.Operations)
@@ -282,7 +298,7 @@ func narrowedMarkdownMentionInput(
 					}
 					continue
 				}
-				if err := principalDatabaseMention(app, principalID, current, span, allows); err != nil {
+				if err := principalDatabaseMention(app, principalID, current, span, allows, closer); err != nil {
 					return graphMutationInput{}, err
 				}
 				if span.Mention != "page" {
@@ -317,23 +333,19 @@ func narrowedMarkdownMentionInput(
 				}
 				if !allowed {
 					// A page of the workspace the writer can't reach stays
-					// linked to it with its title, which only a reader who may
-					// open it reads, as the Public API's writes keep one
-					// (notionMentionPreparation.pageMention); one that isn't
-					// there stays a mention of it named "Untitled", as
-					// Notion's MCP keeps one (seen 2026-11-11).
-					now, workspaceID, there := pageMentionTargetNow(app, span.PageID)
-					if !there || workspaceID != current.Workspace.WorkspaceID {
-						if !keepUnresolvedPageMention(span, span.PageID) {
-							span.Mention, span.DatabaseID, span.Text = "page", "", notionUnresolvedMentionTitle
-						}
-						continue
+					// linked to it, and one that isn't there a mention of it,
+					// as Notion's MCP keeps one (seen 2026-11-11): both are
+					// kept "Untitled", as the writer knows neither's name.
+					// Whoever may open the page reads its name now.
+					_, workspaceID, there := pageMentionTargetNow(app, span.PageID)
+					if there && workspaceID == current.Workspace.WorkspaceID || !keepUnresolvedPageMention(span, span.PageID) {
+						span.Mention, span.DatabaseID, span.Text = "page", "", notionUnresolvedMentionTitle
 					}
-					target.Title = now
+					continue
 				}
 				// A page with no title is named as Notion's API names one
 				// ("New page"), whatever its writer's language.
-				if span.Text = target.Title; span.Text == "" {
+				if span.Text = target.titleFor(app, closer); span.Text == "" {
 					span.Text = notionUntitledPageMentionTitle
 				}
 			}
@@ -485,6 +497,7 @@ func notionMarkdownSyncedBlocks(app core.App, blockID string, readable func(stri
 	if err != nil { // dropped read: a read's words only; unread, the synced block reads as one the reader can't open
 		return nil, false
 	}
+	reader.originals.notePage(app, owner, pageID)
 	blocks := make([]workspaceExportMarkdownBlock, 0, len(rows))
 	for _, row := range rows {
 		block := workspaceExportMarkdownBlock{
@@ -496,6 +509,7 @@ func notionMarkdownSyncedBlocks(app core.App, blockID string, readable func(stri
 				block.Content["text"], block.Spans = text, spans
 			}
 		}
+		reader.originals.noteText(row.ID, block.Spans)
 		blocks = append(blocks, block)
 	}
 	return blocks, more

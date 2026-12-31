@@ -15,15 +15,16 @@ import type { Comment } from "@/lib/types";
 import type { Session } from "@/types";
 import { onCommentRevision } from "./commentRevisionEvents";
 import { onCommentRefresh } from "./commentRefreshEvents";
-import { afterOwnWrites, sendInOrder } from "./ownWritesInFlight";
+import { afterOwnWrites, afterSends, sendInOrder } from "./ownWritesInFlight";
 import { onNoticeArrival } from "./noticeArrivals";
 import { keptComments, keptProfiles } from "./commentKept";
 import { readThread, withThreadUnread } from "./commentThreadUnread";
 import { announceOwnSuggestion, type PressMarked } from "./ownSuggestionEvents";
 import { readWholeCommentPage } from "./commentPageReads";
 import { heldCommentRead } from "./commentHeldReads";
-import { commentsAfterDelete, withGoneThreadRepliesKept } from "./commentThreadHandover";
+import { withGoneThreadRepliesKept } from "./commentThreadHandover";
 import * as reactions from "./commentReactions";
+import * as removals from "./commentRemovals";
 import {
   commentPatched, commentRestored, suggestionOpened, suggestionRemovedBlocks, suggestionRestored, suggestionSettled, type CommentPatch, type SuggestionDecision,
 } from "./commentPatches";
@@ -31,7 +32,7 @@ import { endSuggestionSettling, showSuggestionSettling } from "./suggestionSettl
 import { databaseRowCommentTransport } from "./commentRowTransport";
 import { errorField } from "@/lib/errorField";
 
-export type NativeComment = Comment & Pick<CommentRecord, "originalGone"> & {
+export type NativeComment = Comment & Pick<CommentRecord, "originalGone" | "writerName"> & {
   /** The workspace files the comment holds, as they are now. */
   attachments?: readonly CommentAttachment[];
   /** Each emoji with the people who used it, in their places (reactionPlaces, commentReactions.ts). */
@@ -60,6 +61,9 @@ export type CommentPageSnapshot = {
   sourceRevision: number | null;
 };
 
+/** A new comment: a reply with its `parentId`, else a discussion begun, on a block with its `blockId`. */
+export type CommentToSend = { blockId?: string | null; body: CommentBody; parentId?: string | null };
+
 type PageOwner = {
   controller: AbortController | null;
   flight: Promise<void> | null;
@@ -87,14 +91,14 @@ const EMPTY_SNAPSHOT: CommentPageSnapshot = Object.freeze({
 // Suggesting reads the page's threads again once typing pauses.
 const SUGGESTION_RELOAD_DELAY_MS = 1500;
 
-function nativeComment(record: CommentRecord): NativeComment {
+export function nativeComment(record: CommentRecord): NativeComment {
   return {
     id: record.id,
     workspaceId: record.workspaceId,
     pageId: record.pageId,
     blockId: record.blockId || null,
     parentId: record.parentId || null,
-    authorId: record.authorId,
+    authorId: record.authorId, writerName: record.writerName || undefined,
     body: record.body,
     resolved: record.resolved,
     ...(record.attachments?.length ? { attachments: record.attachments } : {}),
@@ -106,6 +110,17 @@ function nativeComment(record: CommentRecord): NativeComment {
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
     editedAt: record.editedAt || undefined,
+  };
+}
+
+/** The record a comment shown is of. */
+export function commentRecord(comment: NativeComment): CommentRecord {
+  const { id, workspaceId, pageId, blockId, parentId, authorId, writerName, body, resolved, revision, createdAt, updatedAt, editedAt } = comment;
+  const { attachments, reactions, reactionPlaces } = comment;
+  return {
+    id, workspaceId, pageId, writerName, revision, blockId: blockId ?? "", parentId: parentId ?? "", authorId: authorId ?? "",
+    body: body as CommentBody, resolved: Boolean(resolved), createdAt: createdAt ?? "", updatedAt: updatedAt ?? "", editedAt: editedAt ?? "",
+    attachments: attachments && [...attachments], reactions: [...reactions], reactionPlaces: reactionPlaces && [...reactionPlaces],
   };
 }
 
@@ -128,6 +143,7 @@ export class CommentService {
   private readonly turnedHere = new Map<string, number>();
 
   private readonly reactionStore: reactions.CommentReactionStore;
+  private readonly removalStore: removals.CommentRemovalStore;
 
   constructor(
     readonly session: Session,
@@ -139,8 +155,21 @@ export class CommentService {
       comments: (pageId) => this.owner(pageId).snapshot.comments,
       pageReactions: (pageId) => this.owner(pageId).snapshot,
       replace: (pageId, comment) => this.replace(pageId, comment),
-      land: (pageId, record) => this.replace(pageId, nativeComment(record)),
+      land: (pageId, record) => this.replace(pageId, this.whereShown(pageId, nativeComment(record))),
       showPageReactions: (pageId, pageReactions, pageReactionPlaces) => this.publish(pageId, { pageReactions, pageReactionPlaces }),
+    };
+    this.removalStore = {
+      session, transport, gone: new Map(),
+      supersedeRead: (pageId) => this.supersedeRead(pageId),
+      comments: (pageId) => this.owner(pageId).snapshot.comments,
+      show: (pageId, comments, deletedHere) => this.publish(pageId, { comments, ...(deletedHere ? { pendingDeletion: this.owner(pageId).snapshot.pendingDeletion } : {}) }),
+      movedOn: (pageId, commentId) => this.movedOn(pageId, commentId),
+      land: (pageId, record) => this.landRestored(pageId, nativeComment(record)),
+      deleting: (pageId, deletion) => {
+        this.publish(pageId, { pendingDeletion: deletion.status === "pending" ? deletion : null });
+        if (deletion.status === "pending") void this.drainDeletion(pageId, deletion.id);
+      },
+      refused: (pageId, error) => this.throwAfterRevisionRefresh(pageId, error),
     };
   }
 
@@ -179,6 +208,7 @@ export class CommentService {
 
   private async throwAfterRevisionRefresh(pageId: string, error: unknown): Promise<never> {
     if (errorCode(error) === commentErrorCodes.revisionConflict || errorCode(error) === commentErrorCodes.notFound) {
+      await afterSends(pageId);
       await this.load(pageId, true).catch(() => {});
     }
     throw error;
@@ -229,6 +259,8 @@ export class CommentService {
       // Nor before this tab's own comment changes on their way have landed:
       // read sooner, the list would show them undone (ownWritesInFlight.ts).
       await afterOwnWrites();
+      // Those begun since too: one just sent or brought back left the screen until it was read again.
+      await afterSends(pageId);
       owner.refreshQueued = false;
       const reached = owner.snapshot.sourceRevision;
       const needed = owner.refreshTo;
@@ -253,6 +285,11 @@ export class CommentService {
       return;
     }
     owner.snapshot = { ...owner.snapshot, sourceRevision: null };
+  }
+
+  /** What a screen of its own read of a page's reactions (a feed's card), for what is done there before they are read here. */
+  readElsewhere(pageId: string, { pageReactions, pageReactionPlaces }: reactions.PageReactionList) {
+    if (this.owner(pageId).snapshot.sourceRevision === null) this.publish(pageId, { pageReactions, pageReactionPlaces });
   }
 
   load(pageId: string, restart = false): Promise<void> {
@@ -312,13 +349,14 @@ export class CommentService {
 
   async create(
     pageId: string,
-    input: { blockId?: string | null; body: CommentBody; parentId?: string | null },
+    input: CommentToSend,
+    id = newId(),
   ) {
     this.supersedeRead(pageId);
     // It shows in its thread as it is sent, at Enter, and
     // goes again if the server refuses it (2026-11-07: it came only with the
     // server's answer, seconds later under load).
-    const id = newId(), now = new Date().toISOString();
+    const now = new Date().toISOString();
     this.merge(pageId, {
       id, workspaceId: this.owner(pageId).snapshot.comments[0]?.workspaceId ?? "", pageId,
       blockId: input.blockId ?? "", parentId: input.parentId ?? "", authorId: this.session.user.id,
@@ -332,8 +370,13 @@ export class CommentService {
         ...(input.blockId ? { blockId: input.blockId } : {}),
         ...(input.parentId ? { parentId: input.parentId } : {}),
       }));
-      return this.merge(pageId, { ...response.comment, createdAt: now });
+      const sent = { ...response.comment, createdAt: now }, shown = this.owner(pageId).snapshot.comments.find((comment) => comment.id === id);
+      // Taken back meanwhile, it stays gone; reacted to or edited, it keeps what it shows till that is answered.
+      if (!shown) return this.replace(pageId, nativeComment(sent));
+      return this.merge(pageId, { ...sent, reactions: [...shown.reactions], reactionPlaces: shown.reactionPlaces && [...shown.reactionPlaces],
+        ...(this.updating.has(id) ? { body: shown.body as CommentBody, resolved: Boolean(shown.resolved) } : {}) });
     } catch (error) {
+      this.removalStore.gone.delete(id);
       const owner = this.owner(pageId);
       this.publish(pageId, { comments: owner.snapshot.comments.filter((comment) => comment.id !== id) });
       return this.throwAfterRevisionRefresh(pageId, error);
@@ -443,7 +486,7 @@ export class CommentService {
       const latest = shown();
       // A later change on its way keeps what it shows; the answer doesn't say what the reader has read.
       return this.replace(pageId, sending.count > 1 && latest ? { ...latest, revision: sending.confirmed.revision }
-        : { ...sending.confirmed, new: latest?.new, markedUnread: latest?.markedUnread });
+        : this.whereShown(pageId, { ...sending.confirmed, new: latest?.new, markedUnread: latest?.markedUnread }));
     } catch (error) {
       const latest = shown();
       if (sending.count === 1 && latest) this.replace(pageId, restore(latest, sending.confirmed));
@@ -482,6 +525,11 @@ export class CommentService {
     return reactions.resolvePageReactions(this.reactionStore, pageId);
   }
 
+  /** Those brought back, at once. */
+  reopenPageReactions(pageId: string, before: reactions.PageReactionList, resolved: Promise<string | undefined>) {
+    return reactions.reopenPageReactions(this.reactionStore, pageId, before, resolved);
+  }
+
   /**
    * Sets the person's own state of a thread, given by its first comment. The
    * thread shows it at once; a refusal puts back what it showed before.
@@ -504,28 +552,54 @@ export class CommentService {
     }
   }
 
+  /** Shows a comment in place of the one with its ID; one deleted here meanwhile stays gone, what was said of it kept. */
   private replace(pageId: string, comment: NativeComment) {
-    const owner = this.owner(pageId);
-    this.publish(pageId, {
-      comments: owner.snapshot.comments.map((item) => item.id === comment.id ? comment : item),
-    });
+    const owner = this.owner(pageId), gone = this.removalStore.gone.get(comment.id);
+    if (gone) gone.comment = comment;
+    else this.publish(pageId, { comments: owner.snapshot.comments.map((item) => item.id === comment.id ? comment : item) });
     return comment;
   }
 
-  async remove(pageId: string, comment: NativeComment) {
-    this.supersedeRead(pageId);
-    const response = await this.transport.deleteComment(this.session, pageId, comment.id, {
-      requestId: newId(),
-      expectedRevision: comment.revision,
-    }).catch((error) => this.throwAfterRevisionRefresh(pageId, error));
-    const owner = this.owner(pageId);
-    // The comment alone goes; its replies stay in their discussion.
-    this.publish(pageId, {
-      comments: commentsAfterDelete(owner.snapshot.comments, comment.id),
-      pendingDeletion: response.deletion.status === "pending" ? response.deletion : null,
-    });
-    if (response.deletion.status === "pending") void this.drainDeletion(pageId, response.deletion.id);
-    return response.deletion;
+  /** An answer for a comment, sent before a hand-over of its discussion that shows already: it keeps its place there, and what goes with that. */
+  private whereShown(pageId: string, answered: NativeComment): NativeComment {
+    const shown = this.owner(pageId).snapshot.comments.find((item) => item.id === answered.id);
+    if (!shown || shown.parentId === answered.parentId) return answered;
+    return { ...answered, parentId: shown.parentId, blockId: shown.blockId, body: shown.body, resolved: shown.resolved };
+  }
+
+  /** A discussion was handed over by a deletion here, or its taking back: a turn of it made here is as this left it still (leftHere). */
+  private movedOn(pageId: string, id?: string) {
+    const comment = id && (this.removalStore.gone.get(id)?.comment ?? this.owner(pageId).snapshot.comments.find((item) => item.id === id));
+    if (!comment) return;
+    const turned = this.turnedHere.get(comment.id);
+    if (turned !== undefined) this.turnedHere.set(comment.id, turned + 1);
+    this.replace(pageId, { ...comment, revision: comment.revision + 1 });
+  }
+
+  /** A deletion taken back, as the server has it: a turn of its thread made here is as this left it still (leftHere). */
+  private landRestored(pageId: string, comment: NativeComment) {
+    const turned = this.turnedHere.get(comment.id);
+    const before = this.owner(pageId).snapshot.comments.find((item) => item.id === comment.id);
+    if (turned !== undefined && before) this.turnedHere.set(comment.id, turned + comment.revision - before.revision);
+    // Its discussion changed elsewhere meanwhile, it may stand elsewhere in it than shown.
+    if (before && (before.parentId !== comment.parentId || before.blockId !== comment.blockId)) this.refresh(pageId);
+    return this.replace(pageId, comment);
+  }
+
+  /** Deletes a comment alone, gone at once (commentRemovals.ts). */
+  remove(pageId: string, comment: NativeComment, how?: { requestId: string; undoable: boolean }) {
+    return removals.removeComment(this.removalStore, pageId, comment, how);
+  }
+
+  /** Takes back a deletion made here, by its request, the comment there again at once (commentRemovals.ts). */
+  restore(pageId: string, commentId: string, undoes: string) {
+    return removals.restoreComment(this.removalStore, pageId, commentId, undoes);
+  }
+
+  /** Whether an answer deleted here has nothing left of its discussion to come back to. */
+  discussionGone(pageId: string, commentId: string) {
+    const gone = this.removalStore.gone.get(commentId);
+    return Boolean(gone?.comment.parentId) && !this.owner(pageId).snapshot.comments.some(({ id }) => id === gone?.comment.parentId || gone?.thread.includes(id));
   }
 
   private async drainDeletion(pageId: string, jobId: string) {

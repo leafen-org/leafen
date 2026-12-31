@@ -6,6 +6,7 @@ import {
   createFileDownloadCapabilityResolver,
   type FileDownloadCapabilityResolver,
 } from "./fileDownloadCapability";
+import { offlineShown } from "./offlinePill";
 import { SHOWN_PICTURE_WIDTH, cachedWorkspaceFileObjectUrl, evictCachedWorkspaceFiles, keepShownWorkspacePicture } from "./offlineFiles";
 import { usePublicFileUrl } from "./publicFileUrls";
 import { subscribeSessionGenerationReset } from "./sessionGeneration";
@@ -13,6 +14,7 @@ import { createWorkspaceFileDownloadUrl } from "./storage";
 import { errorField } from "./errorField";
 import { type FilePreviewWidth, withPreviewWidth } from "./filePreviewWidth";
 import { useOutsidePicture } from "./outsidePictures";
+import { onServerAnswersAgain, serverAway } from "./serverAnswers";
 import { NOT_ANSWERED, answeredWithin, isServerUnreachable, retryWhenServerMayAnswer, triesInRow } from "./serverReach";
 import { serverPath } from "./serverOrigin";
 import { safeStoredFileUrl } from "./urls";
@@ -47,6 +49,8 @@ type ResolvedWorkspaceFileUrl = {
 };
 
 type WorkspaceFileUrlServiceOptions = {
+  /** The top bar says the connection is lost: a file none is kept of isn't asked for. */
+  away?: () => boolean;
   cachedFile?: typeof cachedWorkspaceFileObjectUrl;
   currentSession?: typeof loadSession;
   downloadUrl?: typeof createWorkspaceFileDownloadUrl;
@@ -110,7 +114,8 @@ export function createWorkspaceFileUrlService(options: WorkspaceFileUrlServiceOp
   const downloadUrl = options.downloadUrl ?? createWorkspaceFileDownloadUrl;
   const evictCached = options.evictCached ?? evictCachedWorkspaceFiles;
   const now = options.now ?? Date.now;
-  const online = options.online ?? (() => typeof navigator === "undefined" || navigator.onLine !== false);
+  const away = options.away ?? offlineShown;
+  const online = options.online ?? (() => (typeof navigator === "undefined" || navigator.onLine !== false) && !serverAway());
   const cache = new Map<string, SignedUrlCacheEntry>();
   const pendingByFileId = new Map<string, Set<Promise<FileDownloadCapability>>>();
   let epoch = 0;
@@ -197,6 +202,7 @@ export function createWorkspaceFileUrlService(options: WorkspaceFileUrlServiceOp
         releaseOfflineObjectUrl(cached);
         throw signedUrlContextChanged();
       }
+      if (away()) return { url: "" };
     }
     try {
       const answer = await answeredWithin(signed(fileId), FILE_URL_ANSWER_WAIT_MS);
@@ -359,19 +365,14 @@ function scheduleMountedRefresh(run: MountedSignedUrlRefreshJob["run"], dueAt: n
 
 type WorkspaceFileUrlOptions = { enabled?: boolean; trustedFreshCapability?: boolean; width?: FilePreviewWidth };
 
-// The small pictures a page shows — icons, emoji, a file's thumbnail, asked
-// at the smallest preview — are kept on this device as they are shown, once
-// each, so a page kept here shows them without the server as it shows its
-// text (2026-11-11: offline a table's picture icons were a plain file glyph).
-// Larger pictures and files are kept with a page kept for offline use.
-const shownPicturesKept = new Set<string>();
+// The pictures a page shows — icons, thumbnails, its cover and the pictures in
+// it — are kept on this device as they are shown, so a page kept here shows
+// them without the server as it shows its text (2026-11-11: offline a table's
+// picture icons were a plain file glyph; 2026-12-30: a page's own pictures
+// were empty grey boxes). Files are kept with a page kept for offline use.
 function keepShownPicture(fileId: string, url: string, width: FilePreviewWidth | undefined) {
-  const userId = loadSession()?.user?.id;
-  if (width !== SHOWN_PICTURE_WIDTH || !userId || !url || url.startsWith("blob:")) return;
-  const key = `${userId}\0${fileId}`;
-  if (shownPicturesKept.has(key)) return;
-  shownPicturesKept.add(key);
-  void keepShownWorkspacePicture(fileId, serverPath(withPreviewWidth(url, width)));
+  if (!width || !url || url.startsWith("blob:")) return;
+  void keepShownWorkspacePicture(fileId, async () => serverPath(withPreviewWidth((await workspaceFileUrlService.signed(fileId)).url, width)), width);
 }
 
 /**
@@ -393,7 +394,9 @@ export function useWorkspaceFileUrl(
  * file gone (404) or damaged (409) — which a picture's place draws as a
  * picture that couldn't be loaded. A linked picture drawn at a width shows
  * where the server shows it (lib/outsidePictures.ts); opened and downloaded,
- * with no width, it is its own address.
+ * with no width, it is its own address. `away` says there is no address
+ * because the server can't be reached and this device keeps no copy: it comes
+ * by itself once the server answers, which the place says (ShowsWhenConnected).
  */
 export function useWorkspaceFile(
   value: string | undefined,
@@ -417,12 +420,14 @@ export function useWorkspaceFile(
     return trustedFreshCapability || !fileId ? safeUrl : "";
   });
   const [failedStatus, setFailedStatus] = useStateUnlessSame(0);
+  const [away, setAway] = useStateUnlessSame(false);
 
   useEffect(() => {
     const prefixes = dataPrefixKey ? dataPrefixKey.split("\0") : [];
     const nextSafeUrl = safeStoredFileUrl(managedFileValueLocator(value), prefixes);
     const fileId = storageKeyFromUrl(nextSafeUrl);
     setFailedStatus(0);
+    setAway(false);
 
     // An address known without the server reads nothing, not even the sign-in.
     if (publicFileUrl && fileId) {
@@ -452,9 +457,12 @@ export function useWorkspaceFile(
     const resolveAndSchedule = (lateByMs = 0): Promise<void> => {
       if (!cancelled && lateByMs >= FILE_CAPABILITY_REFRESH_WINDOW_MS) setResolvedUrl("");
       return workspaceFileUrlService.resolve(fileId).then((resolved) => {
+        const earlierCopy = offlineObjectUrl;
         if (resolved.url.startsWith("blob:")) offlineObjectUrl = resolved.url;
         if (!cancelled && sameIdentity(requestIdentity, currentIdentity(loadSession))) {
           setResolvedUrl(resolved.url);
+          setAway(!resolved.url);
+          if (earlierCopy && earlierCopy !== offlineObjectUrl) URL.revokeObjectURL(earlierCopy);
           keepShownPicture(fileId, resolved.url, width);
           // None while the server can't be reached: asked again when it may
           // answer, or in a few seconds — a network that stopped sends no
@@ -473,6 +481,15 @@ export function useWorkspaceFile(
             timer = window.setTimeout(again, FILE_URL_RETRY_MS);
             cancelScheduledRefresh = stop;
           }
+          // A copy as another place showed it may be smaller than this one
+          // draws, and one shown whole here may be a picture's preview: the
+          // file itself comes once the server answers.
+          if (resolved.url.startsWith("blob:") && width !== SHOWN_PICTURE_WIDTH) {
+            cancelScheduledRefresh = onServerAnswersAgain(() => {
+              cancelScheduledRefresh();
+              if (!cancelled) void resolveAndSchedule();
+            });
+          }
           if (resolved.expiresAt !== undefined) {
             cancelScheduledRefresh = scheduleMountedRefresh(
               resolveAndSchedule,
@@ -485,6 +502,7 @@ export function useWorkspaceFile(
       }).catch((error: unknown) => {
         if (cancelled) return;
         setResolvedUrl("");
+        setAway(false);
         const status = fileAccessErrorStatus(error) ?? 0;
         if (status >= 400) setFailedStatus(status);
       });
@@ -499,5 +517,5 @@ export function useWorkspaceFile(
     };
   }, [value, dataPrefixKey, enabled, trustedFreshCapability, publicFileUrl, width]);
 
-  return outside ?? { url: withPreviewWidth(resolvedUrl, options.width), failedStatus };
+  return outside ?? { url: withPreviewWidth(resolvedUrl, options.width), failedStatus, away };
 }

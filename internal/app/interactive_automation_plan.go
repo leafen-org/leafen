@@ -14,13 +14,16 @@ import (
 )
 
 type interactiveAutomationSource struct {
-	Kind                string
-	ID                  string
-	Document            json.RawMessage
-	Position            string
-	ParentID            string
-	TriggerDatabaseID   string
-	TriggerRowID        string
+	Kind              string
+	ID                string
+	Document          json.RawMessage
+	Position          string
+	ParentID          string
+	TriggerDatabaseID string
+	TriggerRowID      string
+	// TriggerSnapshotJSON is what that page held as the run read it, for what
+	// it works out again later (interactive_automation_write_again.go); "" has
+	// it read as it is now (interactiveAutomationTriggerRowValues).
 	TriggerSnapshotJSON string
 	// Label is a database button's name as its cells show it now, where its
 	// document's own may be the one it had as its steps were saved.
@@ -94,10 +97,21 @@ type interactiveAutomationPlan struct {
 	interactiveAutomationStepResults
 	// The pages its relation values name (interactive_automation_relations.go).
 	interactiveAutomationRelationTargets
+	// What it read of the values it writes on other pages (interactive_automation_write_again.go).
+	interactiveAutomationReadCells
+	// run is the steps' run, and variableCells what its variables were worked
+	// out from (interactive_automation_variables.go).
+	run           *interactiveAutomationStepsRun
+	variableCells map[string]interactiveAutomationVariableCells
 	// The options its values name (interactive_automation_options.go), and
-	// whether one named none, which left its page's property as it was.
+	// whether one named none, or no person, which left its page's property as
+	// it was.
 	options  interactiveAutomationOptions
 	leftAsIs bool
+	// The rows its values were to go into and may not, by why, and the first
+	// told of (interactive_automation_row_values_rights.go).
+	left     interactiveAutomationLeftPages
+	leftEdit string
 	// pageID is the page the run belongs to, and databasePages the page
 	// holding each database its actions read or write.
 	pageID        string
@@ -193,6 +207,15 @@ func loadInteractiveAutomationSource(
 	if err != nil {
 		return interactiveAutomationSource{}, err
 	}
+	// Closed to the presser, it isn't there for them.
+	open, err := buttonPropertiesOpenTo(app, authorization.Workspace.PrincipalID, locator.RowID,
+		[]interactiveAutomationButton{{ID: row.ID, DatabaseID: locator.DatabaseID}})
+	if err != nil {
+		return interactiveAutomationSource{}, err
+	}
+	if len(open) == 0 {
+		return interactiveAutomationSource{}, errInteractiveAutomationNotFound
+	}
 	var config struct {
 		Document json.RawMessage `json:"button"`
 	}
@@ -226,10 +249,11 @@ func planInteractiveAutomationActions(
 	if err != nil {
 		return interactiveAutomationPlan{}, err
 	}
-	triggerValues, err := loadInteractiveAutomationTriggerValues(app, authorization, source)
+	trigger, err := interactiveAutomationTriggerRowValues(app, authorization, source)
 	if err != nil {
 		return interactiveAutomationPlan{}, err
 	}
+	begun := progress.kept()
 	plan := interactiveAutomationPlan{
 		Rows: map[string]*plannedInteractiveAutomationRow{},
 		Effects: interactiveAutomationEffects{
@@ -246,9 +270,10 @@ func planInteractiveAutomationActions(
 	variables := progress.seed(&plan)
 	run := interactiveAutomationStepsRun{
 		app: app, authorization: authorization, source: source, properties: properties, variables: variables,
-		triggerValues: triggerValues, executionID: executionID, executionTime: executionTime,
-		blockIndex: progress.BlockIndex, pageIndex: progress.PageIndex,
+		triggerValues: interactiveAutomationTriggerCells(trigger), executionID: executionID, executionTime: executionTime,
+		blockIndex: progress.BlockIndex, pageIndex: progress.PageIndex, begin: progress.NextAction,
 	}
+	plan.run = &run
 	for index, action := range document.Actions {
 		// A turn plans the steps from the run's next one (planInteractiveAutomationActionTurn).
 		plan.step = index + 1
@@ -258,7 +283,8 @@ func planInteractiveAutomationActions(
 	}
 	progress.BlockIndex, progress.PageIndex = run.blockIndex, run.pageIndex
 	plan.progress = progress
-	return plan, nil
+	plan.noteWritten()
+	return plan, plan.keepForWriting(source, trigger, phaseOfRun{document, executionID, executionTime, begun})
 }
 
 // loadInteractiveAutomationProperties reads the properties of the databases a
@@ -266,7 +292,8 @@ func planInteractiveAutomationActions(
 func loadInteractiveAutomationProperties(
 	app core.App, authorization pageAuthorization, source interactiveAutomationSource, document interactiveAutomationDocument, first int,
 ) (map[string]interactiveAutomationProperty, error) {
-	databaseIDs := map[string]struct{}{}
+	// Those whose pages a step edits or archives, the others only added to.
+	databaseIDs, aimed := map[string]struct{}{}, map[string]bool{}
 	if source.TriggerDatabaseID != "" {
 		databaseIDs[source.TriggerDatabaseID] = struct{}{}
 	}
@@ -278,6 +305,7 @@ func loadInteractiveAutomationProperties(
 		}
 		if interactiveAutomationAimsAtPages(action) {
 			databaseIDs[automationTargetDatabaseID(action)] = struct{}{}
+			aimed[automationTargetDatabaseID(action)] = true
 		}
 	}
 	if len(databaseIDs) == 0 {
@@ -325,7 +353,7 @@ func loadInteractiveAutomationProperties(
 		if found.ID == source.TriggerDatabaseID {
 			return nil, automationNotFound("the database the button is in isn't on its page")
 		}
-		if err := authorizeInteractiveAutomationTargetPage(app, authorization, found.PageID); errors.Is(err, errInteractiveAutomationNotFound) {
+		if err := authorizeInteractiveAutomationTargetDatabase(app, authorization, found.PageID, found.ID, !aimed[found.ID]); errors.Is(err, errInteractiveAutomationNotFound) {
 			words := automationDatabaseClosedWords(app, authorization.Workspace.PrincipalID, found.PageID)
 			return nil, refusalKeepingHold(err, refusalOnPage(automationDatabaseGone(document.Actions, first, found.ID, words), found.PageID))
 		} else if err != nil {
@@ -358,36 +386,6 @@ func interactiveAutomationPropertiesOf(app core.App, owner string, databaseIDs [
 	}
 	for _, row := range rows {
 		result[row.ID] = row
-	}
-	return result, nil
-}
-
-func loadInteractiveAutomationTriggerValues(
-	app core.App, authorization pageAuthorization, source interactiveAutomationSource,
-) (map[string]json.RawMessage, error) {
-	result := map[string]json.RawMessage{}
-	if source.TriggerRowID == "" {
-		return result, nil
-	}
-	if source.TriggerSnapshotJSON != "" {
-		values := map[string]graphRowValue{}
-		if json.Unmarshal([]byte(source.TriggerSnapshotJSON), &values) != nil {
-			return nil, errAutomationTriggerValues
-		}
-		for propertyID, value := range values {
-			result[propertyID] = append(json.RawMessage(nil), value.Value...)
-		}
-		return result, nil
-	}
-	rows := []interactiveAutomationRowValue{}
-	if err := app.DB().NewQuery(`SELECT [[property_id]], [[type]], [[value]] FROM {{leafen_database_row_values}}
-		WHERE [[owner]] = {:owner} AND [[page_id]] = {:pageId} AND [[row_id]] = {:rowId}`).Bind(dbx.Params{
-		"owner": authorization.Workspace.OwnerID, "pageId": authorization.Page.Id, "rowId": source.TriggerRowID,
-	}).All(&rows); err != nil {
-		return nil, err
-	}
-	for _, row := range rows {
-		result[row.PropertyID] = json.RawMessage(row.Value)
 	}
 	return result, nil
 }

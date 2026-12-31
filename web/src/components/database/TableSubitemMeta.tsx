@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { GraphRow } from "@/contentGraph";
 import { SubitemCountIcon, SubitemParentIcon } from "@/icons/leafen";
 import type { SubitemFilterScope } from "./subitemFilterScope";
+import { RowOpener } from "./RowOpener";
 import styles from "./TableSubitemMeta.module.css";
 
 /** A table showing sub-items as a flattened list: what its "포함" keeps, each parent's count and each row's parent's title. */
@@ -39,9 +40,9 @@ export function TableSubitemMeta({ row, flat, onOpenParent }: {
   const parentId = row.subitemParentId;
   if (!parentId) return null;
   return (
-    <button type="button" className={styles.parent} data-subitem-parent-id={parentId}
+    <RowOpener className={styles.parent} data-subitem-parent-id={parentId}
       aria-label={t("openParentInSidePeek")} onClick={() => onOpenParent(parentId)}>
       <SubitemParentIcon size="small" aria-hidden="true" /><span>{flat.titles.get(parentId) ?? ""}</span>
-    </button>
+    </RowOpener>
   );
 }

@@ -18,11 +18,12 @@
     "legalHoldError": "O reținere legală activă protejează această pagină, așa că nu poate fi ștearsă. Va putea fi ștearsă după ridicarea reținerii.",
     "legalHoldErrorDatabase": "O reținere legală activă protejează această bază de date, așa că nu poate fi ștearsă. Va putea fi ștearsă după ridicarea reținerii.",
     "deletePage": "Ștergi această pagină definitiv?",
+    "deletePageDetail": "Se păstrează 30 de zile, apoi dispare pentru totdeauna. Până atunci, fișierele ei ocupă în continuare spațiu de stocare. O poți restaura sau o poți șterge imediat din Setări → Securitate → Păstrarea datelor.",
     "restoreToPrivate": "Restaurezi această pagină?",
     "restoreToPrivateDetail": "Pagina părinte a fost ștearsă, așa că pagina ajunge în paginile tale private, iar permisiunile vechi se pierd."
   },
   "toast": {
-    "deletedForever": "Șters definitiv",
+    "deletedForever": "Ștearsă definitiv. Se păstrează 30 de zile, apoi dispare pentru totdeauna.",
     "couldntDelete": "Nu s-a putut șterge pagina",
     "couldntRestore": "Nu s-a putut restaura pagina",
     "deletingAlready": "Această pagină este deja în curs de ștergere definitivă. Va dispărea din coșul de gunoi după finalizare.",
@@ -76,5 +77,6 @@
     "removeChoice": "Elimină {{name}}"
   },
   "deleteForeverNotAllowed": "Ștergerea definitivă a acestei pagini necesită o permisiune pe care nu o ai.",
-  "restoreNotAllowed": "Restaurarea acestei pagini necesită acces de editare. Roagă pe cineva care o poate edita să o restaureze."
+  "restoreNotAllowed": "Restaurarea acestei pagini necesită acces de editare. Roagă pe cineva care o poate edita să o restaureze.",
+  "restorePlaceNotAllowed": "Ca să restaurezi această pagină, ai nevoie de acces de editare la spațiul ei de echipă. Roagă pe cineva care poate edita spațiul de echipă să o restaureze."
 }

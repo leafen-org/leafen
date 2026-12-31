@@ -148,7 +148,7 @@
       "guest": "Anda adalah tamu di sini, sehingga tidak dapat menggunakan plugin halaman: plugin halaman untuk anggota ruang kerja. Administrator dapat menambahkan Anda ke ruang kerja sebagai anggota terlebih dahulu.",
       "platformGuest": "Anda adalah tamu di sini, sehingga tidak dapat menggunakan aplikasi: aplikasi untuk anggota ruang kerja. Administrator dapat menambahkan Anda ke ruang kerja sebagai anggota terlebih dahulu.",
       "openServerApps": "Kelola aplikasi server",
-      "notGrantedOrganization": "Anda tidak termasuk orang yang dapat menggunakan plugin ini di organisasi ini. Anda dapat mengaktifkannya di Pengaturan → Organisasi → Plugin halaman.",
+      "notGrantedOrganization": "Anda tidak termasuk orang yang boleh menggunakan plugin ini di organisasi ini. Di Pengaturan → Organisasi → Plugin halaman, Anda dapat mengaktifkannya atau memilih siapa yang menggunakannya.",
       "notGrantedOrganizationAdmin": "Anda tidak termasuk orang yang dapat menggunakan plugin ini di organisasi ini. Tanyakan kepada pemilik organisasi atau admin IT.",
       "turnedOff": "Aplikasi ini dinonaktifkan di halaman organisasi ini. Minta bantuan pemilik organisasi atau admin IT.",
       "turnedOffManager": "Aplikasi ini dinonaktifkan di halaman organisasi ini. Anda dapat mengaktifkannya kembali di Pengaturan → Organisasi → Plugin halaman.",
@@ -199,17 +199,31 @@
     "did": {
       "open": "Yang dilakukan",
       "title": "Yang dilakukan {{name}} untuk Anda",
-      "body": "Apa yang baru-baru ini dilakukan plugin untuk Anda di sini. Anda dapat mengurungkan perubahan pada halaman yang diubahnya satu per satu.",
+      "body": "Apa yang baru-baru ini dilakukan plugin untuk Anda di sini. Urungkan hanya membatalkan perubahan pada barisnya.",
       "none": "Plugin belum melakukan apa pun untuk Anda di sini.",
+      "noneChanged": "Plugin belum mengubah apa pun untuk Anda di sini.",
+      "quietShow": "Tampilkan tindakan yang tidak mengubah apa pun",
+      "quietTitle": "Tindakan yang tidak mengubah apa pun",
       "failed": "Tidak dapat membaca apa yang dilakukan plugin",
       "revert": "Urungkan",
       "reverted": "Diurungkan",
       "revertFailed": "Tidak dapat mengembalikan halaman",
+      "inTrash": "Di Tempat Sampah",
+      "readOnly": "Tidak ada akses edit",
+      "locked": "Halaman ini dikunci. Buka kuncinya, lalu urungkan.",
+      "madeInTrash": "Dipindahkan ke Tempat Sampah",
+      "madeToTrash": "Halaman ini dipindahkan ke Tempat Sampah",
+      "madeWithPages_other": "{{count}} halaman di dalamnya juga ikut dipindahkan",
+      "madeWithChanges": "Yang berubah sejak halaman ini dibuat juga ikut dipindahkan, termasuk komentar",
       "untitled": "Tanpa judul",
-      "undo": "Urungkan",
-      "undoBody": "Fitur urungkan milik plugin untuk tindakan ini",
+      "undo": "Urungkan dengan plugin",
+      "undoBody": "Atau urungkan semuanya dengan cara plugin itu sendiri",
+      "undoBodyAlone": "Urungkan dengan cara plugin itu sendiri",
       "undoLabel": "Urungkan",
       "undone": "Diurungkan oleh plugin",
+      "undonePartly": "Plugin berhenti di tengah jalan saat mengurungkan ini. Periksa apakah masih ada yang tersisa.",
+      "undoing": "Plugin sedang mengurungkan ini",
+      "takenBack": "Ini sudah diurungkan sebelumnya.",
       "outside": "Tindakan ini menjangkau ke luar Leafen (misalnya email yang dikirim); hal itu tidak dapat diurungkan di sini.",
       "nothing": "Tidak mengubah apa pun di Leafen.",
       "comment": "Komentar di “{{page}}”: “{{text}}”",
@@ -231,7 +245,8 @@
       "status": {
         "failed": "gagal",
         "running": "berjalan",
-        "halted": "berakhir saat plugin dihentikan"
+        "halted": "berakhir saat plugin dihentikan",
+        "turnedOff": "berakhir saat plugin dinonaktifkan"
       },
       "namesMore_other": "{{names}} dan {{count}} lainnya"
     },
@@ -263,13 +278,13 @@
   "personJoined": "Bergabung {{when}}",
   "appPeople": {
     "title": "Plugin halaman",
-    "installed": "{{name}} terinstal",
     "sections": {
-      "usable": "Plugin halaman yang dapat Anda gunakan"
+      "usable": "Plugin halaman yang dapat Anda gunakan",
+      "withoutMe": "Plugin halaman yang tidak dapat Anda gunakan"
     },
     "search": "Cari plugin",
     "policy": {
-      "admins": "Administrator server menginstal plugin halaman dan memilih siapa yang memakainya.",
+      "admins": "Administrator server menginstal plugin halaman. Pemilik atau admin IT setiap organisasi memilih siapa yang menggunakannya.",
       "manager": "Setelah Anda menginstal plugin halaman, semua anggota setiap organisasi dapat langsung memakainya; pemilik atau admin IT setiap organisasi dapat menonaktifkannya di Pengaturan → Organisasi → Plugin halaman."
     },
     "open": "Buka",
@@ -316,6 +331,7 @@
       "serviceLimit": "Layanan dapat memiliki hingga 20 kata sandi. Cabut yang tidak Anda gunakan.",
       "serviceNear_other": "Anda dapat membuat {{count}} kata sandi lagi untuk layanan ini (hingga {{limit}} per layanan). Cabut yang tidak Anda gunakan.",
       "serviceFull": "Layanan ini telah mencapai batas kata sandi (maksimal {{limit}} per layanan). Cabut salah satu yang tidak Anda gunakan sebelum membuat yang baru.",
+      "appAddresses": "Alamat aplikasi",
       "serviceNames": {
         "drive": "Drive",
         "messenger": "Messenger",
@@ -376,6 +392,14 @@
     "closeUnsaved": "Tutup tanpa menyimpan?",
     "closeUnsavedDetail": "Perubahan yang dibuat di sini sejak penyimpanan terakhir akan hilang.",
     "closeWithoutSaving": "Tutup tanpa menyimpan",
+    "leaveUnsaved": "Keluar tanpa menyimpan?",
+    "leaveUnsavedDetail": "Yang belum tersimpan di plugin ini akan hilang.",
+    "leaveWithoutSaving": "Keluar tanpa menyimpan",
+    "refreshUnsaved": "Muat ulang tanpa menyimpan?",
+    "refreshWithoutSaving": "Muat ulang tanpa menyimpan",
+    "versionReady": "Versi baru plugin tersedia.",
+    "versionChanged": "Plugin dikembalikan ke versi sebelumnya.",
+    "versionLoses": "Jika dimuat ulang, yang sedang Anda tulis di sini akan hilang.",
     "editingEnded": "Anda tidak dapat lagi mengedit halaman ini, sehingga perubahan di sini tidak akan disimpan.",
     "pageLocked": "Halaman ini terkunci, jadi perubahan di sini tidak akan disimpan. Untuk mengedit, buka kuncinya dari “Terkunci” di bagian atas halaman.",
     "pageLockedKept": "Halaman ini terkunci, jadi perubahan Anda tidak disimpan. Buka kuncinya dari “Terkunci” di bagian atas halaman lalu simpan lagi, atau unduh yang tadi ingin Anda simpan.",

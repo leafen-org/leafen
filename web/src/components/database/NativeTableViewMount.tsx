@@ -1,5 +1,6 @@
 "use client";
 
+import { ArchivedTeamspaceRows } from "./archivedTeamspaceRows";
 import { useContext, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { commitRelationProperty, RELATION_CREATION_BOUNDS, relationDatabaseOptions, type RelationDatabaseOption } from "@/lib/relationPropertyCreationModel";
 import { madeAfterPaint } from "./madeAfterPaint";
@@ -298,11 +299,11 @@ export function NativeTableViewMount({
       },
       commitRows: (changed, context, typed, typedOn) => adapter?.commitRows(changed, () => isCurrent(context), typed, typedOn) ?? Promise.resolve(),
       // A paste's rows made past those it fills are named among the rows made here, as createRow's are.
-      pasteRows: adapter?.pasteRows ? async (changed, made, context) => {
-        const ids = await adapter.pasteRows!(dataSource, changed, made, () => isCurrent(context), subitemPairRef.current);
-        if (ids.length && !made.parentId && (grouped || loadLimit !== undefined)) setRowWindow({ ...windowRef.current, made: new Set([...windowRef.current.made, ...ids]) });
-        return ids;
-      } : undefined,
+      pasteRows: adapter?.pasteRows ? (changed, made, context, alongside) =>
+        adapter.pasteRows!(dataSource, changed, made, () => isCurrent(context), subitemPairRef.current, (ids) => {
+          if (!made.parentId && (grouped || loadLimit !== undefined)) setRowWindow({ ...windowRef.current, made: new Set([...windowRef.current.made, ...ids]) });
+          alongside?.(ids);
+        }) : undefined,
       moveRows: adapter?.moveRows ? (moved, next, rowIds, context, values) => adapter.moveRows!(moved, next, rowIds, () => isCurrent(context), values) : undefined,
       rowMadeBeside: adapter?.rowMadeBeside ? (placed) => adapter.rowMadeBeside!(placed) : undefined,
       commitProperties: (changed, context, shownIn) => adapter?.commitProperties(changed, () => isCurrent(context), shownIn, context.viewId) ?? Promise.resolve(),
@@ -336,6 +337,8 @@ export function NativeTableViewMount({
   // A row whose value's editor is open, gone from these rows, closes it (useHeldCellEditor).
   const inSource = useHeldRowSource(rows);
   return <HeldRowSourceContext.Provider value={inSource}>
-    <TableView snapshot={snapshot} operations={operations} readOnly={readOnly || !adapter} staticReadOnlySemantics={staticReadOnlySemantics} />
+    <ArchivedTeamspaceRows workspaceId={workspaceId} pageId={dataSource.pageId ?? pageId}>
+      <TableView snapshot={snapshot} operations={operations} readOnly={readOnly || !adapter} staticReadOnlySemantics={staticReadOnlySemantics} />
+    </ArchivedTeamspaceRows>
   </HeldRowSourceContext.Provider>;
 }

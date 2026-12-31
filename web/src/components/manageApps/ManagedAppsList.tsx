@@ -73,7 +73,8 @@ export function ManagedAppsList({ managed, list, groups, inviteLinksBlocked, bus
   const facts = (app: PlatformApp) => [t("manageApps.installedApp"), app.paused ? t("manageApps.paused") : audience(app), managedByText(app.managers, named), keptData(app), keptFiles(app),
     ...(app.takesGuests && !app.paused ? [inviteLinks(app)] : []),
     ...(waitingDoors(app).length ? [t("serverConsole:apps.platform.rowDoors", { count: waitingDoors(app).length })] : []),
-    ...(app.problem ? [t("serverConsole:apps.platform.unavailable")] : []),
+    ...(app.longRunWaits ? [t("serverConsole:apps.platform.rowLongRunWaits")] : []),
+    ...(app.problem ? [t(app.dataAhead ? "serverConsole:apps.platform.dataAhead" : "serverConsole:apps.platform.unavailable")] : []),
     tooNew(app)];
   return (
     <>

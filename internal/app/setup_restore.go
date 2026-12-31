@@ -70,6 +70,8 @@ func (input setupRestoreInput) firstSetup() string {
 type setupRestorePlace struct {
 	Replica   administratorReplica                   `json:"replica"`
 	Snapshots []administratorScheduledBackupSnapshot `json:"snapshots"`
+	// Files are the backup files there (setup_restore_file.go).
+	Files []setupRestoreFile `json:"files,omitempty"`
 }
 
 type setupRestoreResult struct {
@@ -93,6 +95,7 @@ func registerSetupRestoreRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+"/setup/restore", requestSetupRestore)
 	event.Router.POST(apiRoot+"/setup/restore/sign-in", signInAfterSetupRestore)
 	event.Router.POST(apiRoot+"/setup/restore/progress", readSetupRestoreProgress)
+	registerSetupRestoreUploadRoutes(event)
 	registerSetupRestoreAgentRoutes(event)
 }
 
@@ -145,6 +148,19 @@ func (input setupRestoreInput) place(app core.App) (storedScheduledBackup, bool)
 // The place's secrets come as typed, not sealed in a database.
 func setupRestoreSecretAsGiven(value string) (string, error) { return value, nil }
 
+// unsaid is why a place couldn't be read, for its answer to say, with none of
+// the secrets given in it.
+func (input setupRestoreInput) unsaid(err error) error {
+	return setupRestoreReason{err, backupFailureReason(err, input.WebDAVPassword, input.S3SecretKey, input.S3AccessKey)}
+}
+
+type setupRestoreReason struct {
+	error
+	reason string
+}
+
+func (said setupRestoreReason) Unwrap() error { return said.error }
+
 func (input setupRestoreInput) secret() scheduledBackupSecret {
 	return scheduledBackupSecret{Code: strings.TrimSpace(input.Code), Password: input.Password}
 }
@@ -178,7 +194,11 @@ func answerSetupRestoreError(event *core.RequestEvent, err error) error {
 	if errors.As(err, &refusal) {
 		// Its reason apart from its words too, as a restore followed by its
 		// watch has it (setupRestoreFailureOf).
-		apiErrorBecause(event, backupFailureReason(refusal.cause), backupFailureCause(refusal.cause))
+		reason, cleaned := backupFailureReason(refusal.cause), setupRestoreReason{}
+		if errors.As(refusal.cause, &cleaned) {
+			reason = cleaned.reason
+		}
+		apiErrorBecause(event, reason, backupFailureCause(refusal.cause))
 		return apiErrorFrom(event, refusal.status, refusal.code, refusal.message, refusal.cause)
 	}
 	return apiErrorFrom(event, http.StatusInternalServerError, errorCodeScheduledBackupRestoreFailed, "Couldn't restore the backup.", err)
@@ -198,19 +218,15 @@ func setupRestoreInputOf(event *core.RequestEvent) (setupRestoreInput, error) {
 }
 
 // openSetupRestorePlace opens the place the input names
-// (openSetupRestoreStore), once the first setup is let through.
-func openSetupRestorePlace(event *core.RequestEvent) (setupRestoreInput, storedScheduledBackup, scheduledBackupStore, error) {
-	input, err := setupRestoreInputOf(event)
-	if err != nil {
-		return input, storedScheduledBackup{}, nil, err
-	}
+// (openSetupRestoreStore).
+func openSetupRestorePlace(event *core.RequestEvent, input setupRestoreInput) (storedScheduledBackup, scheduledBackupStore, error) {
 	// Read apart from the request: a restore may go on past its answer.
 	place, store, err := openSetupRestoreAnswering(context.WithoutCancel(event.Request.Context()), event.App, input)
 	if err != nil && !errors.Is(err, errSetupRestoreNothing) {
 		_ = answerSetupRestoreError(event, err)
-		return input, place, nil, errSetupRestoreAnswered
+		return place, nil, errSetupRestoreAnswered
 	}
-	return input, place, store, err
+	return place, store, err
 }
 
 // openSetupRestoreStore opens the place the input names. A folder that is
@@ -229,9 +245,12 @@ func openSetupRestoreStore(ctx context.Context, app core.App, input setupRestore
 			return place, nil, errSetupRestoreNothing
 		}
 	}
+	if place.Target == scheduledBackupTargetS3 {
+		place.S3PathStyle = s3AsksByPath(ctx, place.S3Endpoint, place.S3Bucket, place.S3PathStyle)
+	}
 	store, err := openScheduledBackupStoreWith(ctx, place, setupRestoreSecretAsGiven, scheduledBackupSpool(app))
 	if err != nil {
-		return place, nil, refuseSetupRestore(http.StatusServiceUnavailable, snapshotListErrorCode(err), "Couldn't read the backup place.", nil)
+		return place, nil, refuseSetupRestore(http.StatusServiceUnavailable, snapshotListErrorCode(err), "Couldn't read the backup place.", input.unsaid(err))
 	}
 	return place, store, nil
 }
@@ -261,14 +280,20 @@ func openSetupRestoreAnswering(ctx context.Context, app core.App, input setupRes
 func findSetupRestorePlace(ctx context.Context, app core.App, input setupRestoreInput) (setupRestorePlace, error) {
 	place, _ := input.place(app)
 	result, err := readBackupPlaceAnswering(app, place, func(heard *replicaPlaceHeard) (setupRestorePlace, error) {
+		files := []setupRestoreFile{}
+		if place.inFolder() {
+			files = setupRestoreFilesIn(place.Folder)
+		}
 		_, store, err := openSetupRestoreStore(ctx, app, input)
-		if errors.Is(err, errSetupRestoreNothing) {
-			return setupRestorePlace{Replica: administratorReplica{Owner: replicaOwnerNone}, Snapshots: []administratorScheduledBackupSnapshot{}}, nil
+		if errors.Is(err, errSetupRestoreNothing) || err != nil && len(files) > 0 {
+			return setupRestorePlace{Replica: administratorReplica{Owner: replicaOwnerNone}, Snapshots: []administratorScheduledBackupSnapshot{}, Files: files}, nil
 		} else if err != nil {
 			return setupRestorePlace{}, err
 		}
 		defer closeScheduledBackupStore(store)
-		return listSetupRestorePlace(ctx, app, input, heard.over(store))
+		found, err := listSetupRestorePlace(ctx, app, input, heard.over(store))
+		found.Files = files
+		return found, err
 	})
 	if placeSilent(err) {
 		err = refuseSetupRestore(http.StatusServiceUnavailable, snapshotListErrorCode(err), "Couldn't read the backups.", err)
@@ -280,12 +305,13 @@ func findSetupRestorePlace(ctx context.Context, app core.App, input setupRestore
 // replica, if it has one, and its snapshots, newest first.
 func listSetupRestorePlace(ctx context.Context, app core.App, input setupRestoreInput, store scheduledBackupStore) (setupRestorePlace, error) {
 	result := setupRestorePlace{Replica: administratorReplica{Owner: replicaOwnerNone}, Snapshots: []administratorScheduledBackupSnapshot{}}
-	snapshots, err := listBackupSnapshotsIn(store, input.secret())
+	secret := input.secret().forOneLook()
+	snapshots, err := listBackupSnapshotsIn(store, secret)
 	if err != nil {
-		return result, refuseSetupRestore(http.StatusServiceUnavailable, snapshotListErrorCode(err), "Couldn't read the backups.", nil)
+		return result, refuseSetupRestore(http.StatusServiceUnavailable, snapshotListErrorCode(err), "Couldn't read the backups.", input.unsaid(err))
 	}
 	result.Snapshots = snapshots
-	if source, err := readReplicaSource(store, input.secret()); err == nil {
+	if source, err := readReplicaSource(store, secret); err == nil {
 		result.Replica = source.describe(ctx, app)
 	} else if errors.Is(err, errBackupPlaceCut) {
 		return result, refuseSetupRestore(http.StatusServiceUnavailable, snapshotListErrorCode(err), "Couldn't read the backups.", nil)
@@ -308,7 +334,14 @@ func readSetupRestorePlace(event *core.RequestEvent) error {
 // requestSetupRestore restores what the screen chose and starts the server
 // again on it, apart from the request (setup_restore_apart.go).
 func requestSetupRestore(event *core.RequestEvent) error {
-	input, place, store, err := openSetupRestorePlace(event)
+	input, err := setupRestoreInputOf(event)
+	if err != nil {
+		return nil
+	}
+	if strings.HasPrefix(strings.TrimSpace(input.Choice), setupRestoreChoiceFile) {
+		return requestSetupRestoreApart(event, input, storedScheduledBackup{}, nil)
+	}
+	place, store, err := openSetupRestorePlace(event, input)
 	if errors.Is(err, errSetupRestoreNothing) {
 		return apiError(event, http.StatusNotFound, errorCodeScheduledBackupSnapshotUnavailable, "There are no Leafen backups in that folder.")
 	}
@@ -337,7 +370,11 @@ func restartAfterSetupRestore(app core.App, restart string) {
 // server held stays aside, as a restore keeps the data from before.
 func stageSetupRestore(ctx context.Context, app core.App, input setupRestoreInput, place storedScheduledBackup, store scheduledBackupStore) error {
 	choice := strings.TrimSpace(input.Choice)
-	if choice != setupRestoreChoiceReplica && !restoreSnapshotNameValid(choice) {
+	file, ofFile := input.setupRestoreFilePath(app)
+	if strings.HasPrefix(choice, setupRestoreChoiceFile) && !ofFile {
+		return refuseSetupRestore(http.StatusNotFound, errorCodeScheduledBackupSnapshotUnavailable, "That backup file isn't there.", nil)
+	}
+	if !ofFile && choice != setupRestoreChoiceReplica && !restoreSnapshotNameValid(choice) {
 		return refuseSetupRestore(http.StatusBadRequest, errorCodeScheduledBackupInputInvalid, "Choose a backup to restore.", nil)
 	}
 	work := restoreWorkDir(app.DataDir())
@@ -355,6 +392,13 @@ func stageSetupRestore(ctx context.Context, app core.App, input setupRestoreInpu
 	// a restore in the app does (backup_progress.go).
 	progress := startBackupProgress(app, backupProgressStoreKey, backupProgressKindRestore, "")
 	defer endBackupProgress(app, backupProgressStoreKey, progress)
+	if ofFile {
+		err := stageSetupFileRestore(withBackupProgress(ctx, progress), app, input, file, work)
+		if err == nil && input.Target == setupRestoreTargetFile {
+			_ = dropSetupRestoreUpload(app) // dropped error: a day on it goes with the work folder's rest
+		}
+		return err
+	}
 	if choice == setupRestoreChoiceReplica {
 		return stageSetupReplicaRestore(withBackupProgress(ctx, progress), app, store, place, input, work)
 	}

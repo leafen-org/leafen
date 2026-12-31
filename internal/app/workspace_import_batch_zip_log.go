@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -263,7 +262,7 @@ func (r *durableJobRunner) addWorkspaceImportZipLogParts(
 		}
 		files[item.FileID] = record
 	}
-	_, err = r.ygo.applyContentGraphMutationContext(context.Background(), job.Owner, pageID,
+	_, err = r.ygo.applyContentGraphMutationContext(r.writes(), job.Owner, pageID,
 		graphMutationInput{MutationID: "workspace-import-log-parts:" + job.ID},
 		contentGraphMutationHooks{
 			Authorize: func(tx core.App) (pageAuthorization, error) {
@@ -278,10 +277,11 @@ func (r *durableJobRunner) addWorkspaceImportZipLogParts(
 					return contentGraphMutationPreparation{}, err
 				}
 				operations := []graphOperation{}
-				// The box, the debugging toggle, the mappings heading, then this.
-				if len(log.unreferenced) > 0 && len(order) >= 4 {
+				// Its heading is the one before the last, the output files': how
+				// many lines come before it goes by what the import left out.
+				if len(log.unreferenced) > 0 && len(order) >= 2 {
 					operations = append(operations, workspaceImportZipLogAttachmentOperations(
-						identity, order[3], text, zipName, log.unreferenced, files)...)
+						identity, order[len(order)-2], text, zipName, log.unreferenced, files)...)
 				}
 				if len(order) > 0 {
 					tail := order[len(order)-1]

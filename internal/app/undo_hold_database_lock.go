@@ -384,12 +384,18 @@ func heldDatabaseBlocksOn(app core.App, pageID string) (map[string]bool, map[str
 }
 
 // heldDatabasesShownOn are the data sources being taken back that the page's
-// blocks show, their own or linked, which take no change on a page that
-// takes others (pageBusyDatabaseMovingBack).
-func heldDatabasesShownOn(app core.App, pageID string) ([]string, error) {
+// blocks show, which take no change on a page that takes others: those the
+// page's own hold names (busy, pageBusyDatabaseMovingBack), its own or linked,
+// and those of other pages its linked databases show the reader — not one
+// closed to them, whose block says so and nothing of a hold.
+func heldDatabasesShownOn(app core.App, pageID, busy string, linked linkedDatabaseReadScope) ([]string, error) {
+	others := workspaceExportSortedKeys(linked.heldApart)
+	if busy != pageBusyDatabaseMovingBack {
+		return others, nil
+	}
 	held, err := heldDatabasesOn(app, pageID)
 	if err != nil || len(held) == 0 {
-		return nil, err
+		return others, err
 	}
 	shown := []string{}
 	err = app.DB().NewQuery(`
@@ -397,7 +403,8 @@ func heldDatabasesShownOn(app core.App, pageID string) ([]string, error) {
 		JOIN {{leafen_database_containers}} [[container]] ON [[container]].[[id]]=[[membership]].[[container_id]]
 		WHERE [[container]].[[page_id]]={:pageId}
 	`).Bind(dbx.Params{"pageId": pageID}).Column(&shown)
-	return slices.DeleteFunc(shown, func(id string) bool { return !held[id] }), err
+	shown = slices.DeleteFunc(shown, func(id string) bool { return !held[id] || linked.heldApart[id] != "" })
+	return append(shown, others...), err
 }
 
 // applyStructuralGraphMutation writes a change of a page's blocks. The block

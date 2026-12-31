@@ -19,13 +19,14 @@ import (
 func loadPublicContentSearchRows(
 	app core.App,
 	authorization publicVisibilityAuthorization,
+	keptEdits map[string]publicRowEdits,
 	query, sort, cursor string,
 ) ([]storedPublicContentPage, error) {
 	// A body holds the query's keywords as the app's search reads them; a query of no word, nothing.
 	loose := strings.TrimSpace(workspaceSearchMatchFor(foldSearchText(query)).Loose)
 	bodies := &publicSiteSearchBodies{app: app, authorization: authorization, loose: loose}
 	if _, byTime := publicSiteSearchTimeOrders[sort]; byTime {
-		return loadPublicSiteSearchRowsByTime(app, authorization, query, bodies, sort, cursor)
+		return loadPublicSiteSearchRowsByTime(app, authorization, keptEdits, query, bodies, sort, cursor)
 	}
 	rows, limit := []storedPublicContentPage{}, maxPublicContentSearchResults+1
 	stage, after, _ := strings.Cut(cursor, "\x00")

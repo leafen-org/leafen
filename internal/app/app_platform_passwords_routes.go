@@ -92,11 +92,17 @@ func createAppPasswordRoute(event *core.RequestEvent) error {
 	}
 	var password appPasswordWire
 	var secret string
-	var err error
+	by, err := letInByOf(event)
+	if err != nil {
+		return appPasswordFailure(event, err)
+	}
 	if service != "" {
-		password, secret, err = createServiceAppPassword(event.Request.Context(), event.App, user.Id, service, input.Name)
+		password, secret, err = createServiceAppPassword(event.Request.Context(), event.App, user.Id, service, input.Name, by)
 	} else {
-		password, secret, err = createAppPassword(event.App, user.Id, input.InstallID, input.Tenancy, input.Name)
+		password, secret, err = createAppPassword(event.App, user.Id, input.InstallID, input.Tenancy, input.Name, by)
+	}
+	if errors.Is(err, errLetInByEnded) {
+		return letInByEndedAnswer(event)
 	}
 	if err != nil {
 		return appPasswordFailure(event, err)

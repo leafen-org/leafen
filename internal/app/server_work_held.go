@@ -15,16 +15,17 @@ import (
 // whether its standby took over meanwhile (replica_start_hold.go). That work
 // is the mail, pushes, Slack messages and webhooks that fall due, the
 // automations' and the repeating templates' schedules and runs, reminders,
-// digests and notices, the jobs, and the installed apps' schedules, hooks and
-// long runs. What such a server holds is the data another server goes on
-// with, or may: a server its standby took over from, started again, sent
-// each mail that fell due and ran each automation beside the server that took
-// over, so people got everything twice (2026-12-16). Its work waits, looked
-// at again every couple of seconds, and goes on from where it was once the
-// server takes changes of its own again; a moved server's never goes, its
-// data being from before the move. The pair's own care — the replica, the
-// backups, the standby's following and what administrators are told of them
-// — isn't held: it is how the pair goes on.
+// digests and notices, the jobs, the files fetched from the addresses given
+// for them, and the installed apps' schedules, hooks and long runs. What such
+// a server holds is the data another server goes on with, or may: a server
+// its standby took over from, started again, sent each mail that fell due and
+// ran each automation beside the server that took over, so people got
+// everything twice (2026-12-16). Its work waits, looked at again every couple
+// of seconds, and goes on from where it was once the server takes changes of
+// its own again; a moved server's never goes, its data being from before the
+// move. The pair's own care — the replica, the backups, the standby's
+// following and what administrators are told of them — isn't held: it is how
+// the pair goes on.
 
 // serverWorkHeldLook is how often held work looks whether it may go on.
 const serverWorkHeldLook = 2 * time.Second

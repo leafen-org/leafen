@@ -228,11 +228,11 @@ func (reading *databaseQueryMentionReading) spansAsRead(spans []graphTextSpan) (
 	var read []graphTextSpan
 	var words strings.Builder
 	for index, span := range spans {
-		if reach := searchMentionReach(reading.closer(), span.Mention, span.PageID, span.DatabaseID); reach != mentionOpens {
+		if reach := spanMentionReach(reading.closer(), span); reach != mentionOpens {
 			if read == nil {
 				read = slices.Clone(spans)
 			}
-			read[index].Text = unnamedMentionWords(reach, span.Text, reading.screen)
+			read[index].Text = unnamedMentionWords(reach, reading.screen)
 		}
 	}
 	if read == nil {

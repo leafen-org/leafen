@@ -58,6 +58,14 @@ type mcpDatabaseRowFacts struct {
 // them (mcp_page_computed_values.go); empty values are left out, and so are
 // those the principal may not see under the properties' access rules.
 func mcpDatabasePageFetchProperties(app core.App, authority mcpAuthority, row databaseRowPageAuthority) (map[string]any, error) {
+	return mcpDatabasePageReadProperties(app, authority, row, nil)
+}
+
+// mcpDatabasePageReadProperties are they, and, put in queried when it is
+// given, the same values as a query of SQL gives them.
+func mcpDatabasePageReadProperties(
+	app core.App, authority mcpAuthority, row databaseRowPageAuthority, queried map[string]any,
+) (map[string]any, error) {
 	app = withAccessMemo(app) // one page's read: its related rows are judged from what is read of them at once
 	stored, err := loadStoredNotionDatabaseRowPageProperties(app, row)
 	if err != nil {
@@ -101,7 +109,13 @@ func mcpDatabasePageFetchProperties(app core.App, authority mcpAuthority, row da
 				property.Value.String = string(read)
 			}
 		}
-		for part, value := range mcpFetchedCellParts(property, mcpDatabasePropertyParts(authority, property, facts)) {
+		parts := mcpDatabasePropertyParts(authority, property, facts)
+		if queried != nil {
+			for part, value := range parts {
+				queried[mcpDatabaseColumnName(property, part)] = databaseSQLPartValue(authority, property, value, mentions)
+			}
+		}
+		for part, value := range mcpFetchedCellParts(property, parts) {
 			values[mcpDatabaseColumnName(property, part)] = value
 		}
 		if markdown, written := mcpTextCellMarkdown(property, mentions); written {

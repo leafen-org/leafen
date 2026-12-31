@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import { readOrganizationSettingsMembers } from "@/organizationSettingsApi";
+import { useSettingsStepTab } from "./settingsSteps";
 import { NativeTab, useNativeTabs } from "@/lib/nativeTabs";
 import type { Session } from "@/types";
 
@@ -80,7 +81,7 @@ export function WorkspaceOrganizationSettings({
   const AdminRoles = organizationModule()?.AdminRoles;
   // Its owner and admins also see its workspaces and the page plugins it uses, each a tab of its own beside the rest.
   const administers = organization.role === "owner" || organization.adminRoles.length > 0;
-  const [tab, setTab] = useState<OrganizationTab>(() => tabOfPart(part));
+  const [tab, setTab] = useSettingsStepTab<OrganizationTab>("organization", tabOfPart(part));
   useEffect(() => { if (part) setTab(tabOfPart(part)); }, [part]);
   const tabListRef = useRef<HTMLDivElement>(null);
   const tabList = useNativeTabs<OrganizationTab>({
@@ -131,6 +132,7 @@ export function WorkspaceOrganizationSettings({
             membersNext={snapshot.membersNextCursor}
             readAt={snapshotRead}
             userId={userId}
+            serverAdministrator={serverAdministrator}
             disabled={mutating}
             mutate={mutate}
           />

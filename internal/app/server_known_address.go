@@ -16,7 +16,8 @@ import (
 
 // A link in a mail is read by someone other than whoever asked for the mail, and
 // anyone can write any Host on a request: a reset asked for with a Host of the
-// asker's own would mail the person's token to the asker's server. So a mail
+// asker's own would mail the person's token to the asker's server. So a mail,
+// and whatever else someone else reads or the server keeps (knownServerOrigin),
 // takes an address the server knows is its own, and an answer to the asker
 // (outwardServerOrigin) may stay as the request sees it. Nothing new to set up:
 // the server knows the address written or chosen, the address a connection really
@@ -44,11 +45,19 @@ func mailServerOrigin(app core.App, request *http.Request) string {
 		}
 		return "http://" + request.Host
 	}
+	origin, _ := administratorOrigin(app, request.Host)
+	return origin
+}
+
+// administratorOrigin is the address an administrator's browser has had the
+// server open at: the one at host, where one was (named), else the one used
+// last, one people elsewhere can reach before this computer's own; "" for none.
+func administratorOrigin(app core.App, host string) (origin string, named bool) {
 	used := []string{}
-	// dropped read: an address for a mail's links only; unread, the request's own is used
+	// dropped read: an address for a link only; unread, none is known
 	if err := app.DB().NewQuery(`SELECT [[origin]] FROM {{leafen_server_administrator_addresses}}
 		ORDER BY [[used_at]] DESC, [[origin]]`).Column(&used); err != nil {
-		return ""
+		return "", false
 	}
 	loopback := ""
 	reachable := ""
@@ -57,8 +66,8 @@ func mailServerOrigin(app core.App, request *http.Request) string {
 		if err != nil {
 			continue
 		}
-		if strings.EqualFold(parsed.Host, request.Host) {
-			return origin
+		if strings.EqualFold(parsed.Host, host) {
+			return origin, true
 		}
 		switch isLoopback := mcpLoopbackHost(parsed.Host); {
 		case isLoopback && loopback == "":
@@ -68,9 +77,42 @@ func mailServerOrigin(app core.App, request *http.Request) string {
 		}
 	}
 	if reachable != "" {
-		return reachable
+		return reachable, false
 	}
-	return loopback
+	return loopback, false
+}
+
+// knownServerOrigin is the server's address for what someone other than whoever
+// made the request reads, or what is kept (account.Checks.KnownOrigin): as the
+// answer to the request names it (publicServerOrigin; for a link to hand on to
+// people elsewhere, handOnOrigin) where the server knows that address as its
+// own, else the chosen or written one, else the one an administrator used last.
+// What came in by a tunnel came to the tunnel's address, whatever it names.
+func knownServerOrigin(app core.App, request *http.Request, elsewhere bool) string {
+	configured, seen := configuredPublicOrigin(), publicServerOrigin
+	if elsewhere {
+		if configured = othersLinkOrigin(); configured != "" {
+			return configured
+		}
+		seen = requestArrivalOrigin
+	}
+	origin, err := seen(request)
+	known := err == nil && (origin == standingStartAddress() || origin == requestChosenOrigin(request) || EarlierAddressOf(request) != "" ||
+		!passedTunnelDoor(request) && requestHostIsConnection(request))
+	if !known {
+		used, named := administratorOrigin(app, request.Host)
+		switch {
+		case err == nil && named && !passedTunnelDoor(request):
+		case configured != "":
+			origin = configured
+		default:
+			origin = used
+		}
+	}
+	if parsed, err := url.Parse(origin); elsewhere && (err != nil || mcpLoopbackHost(parsed.Host)) {
+		return ""
+	}
+	return origin
 }
 
 // requestHostIsConnection is whether the request's Host names the address its

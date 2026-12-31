@@ -45,8 +45,9 @@ const followed = new WeakMap();
 
 /**
  * Tells the page of what links in `root`: `links.over(link)` as the pointer comes to rest on one, null as it leaves it,
- * `links.press(link)` as one is pressed, null as anything else is, and `links.close()` as a key is. One the page says it
- * follows (`links.may(address)`) is shown to be one by the pointer alone. Drawn into anew, a place tells the page of its last drawing.
+ * `links.press(link)` as one is pressed, null as anything else is, and `links.close()` as a key is. A chosen cell that
+ * links is pressed by Enter, `links.press(link, true)`, and followed by Alt+Enter, `links.follow(link)`. One the page says
+ * it follows (`links.may(address)`) is shown to be one by the pointer alone. Drawn into anew, a place tells the page of its last drawing.
  */
 export function followLinked(root, links) {
   followed.get(root)?.close();
@@ -84,5 +85,17 @@ export function followLinked(root, links) {
     told().press(link);
   });
   // Escape is the page's, which knows whether it closes the box alone.
-  root.addEventListener("keydown", ({ key }) => key === "Escape" || told().close());
+  root.addEventListener("keydown", (event) => {
+    const { key, altKey, shiftKey, ctrlKey, metaKey, repeat } = event;
+    const cell = key === "Enter" && !shiftKey && !ctrlKey && !metaKey ? event.target.closest(".grid")?.querySelector("td.chosen") : null;
+    const link = cell && linkOf(cell);
+    if (!link) return void (key === "Escape" || told().close());
+    event.preventDefault();
+    if (repeat) return;
+    // Scrolled away since it was chosen, it comes in sight, as its box stands by it.
+    cell.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (!altKey) told().press(link, true);
+    else if (link.place) link.go();
+    else told().follow(link);
+  });
 }

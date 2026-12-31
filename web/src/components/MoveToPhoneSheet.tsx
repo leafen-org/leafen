@@ -10,6 +10,7 @@ import { PageIconGlyph } from "./page/PageIcon";
 import { PlaceLine } from "./PlaceLine";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { MoveTeamspaceGlyph } from "./MoveDestinationRow";
+import { TeamspacePlaceName } from "./teamspace/TeamspacePlaceName";
 import { isMoveListDatabase, rankedAmongPages, type MoveListDatabaseRow } from "./moveSearchOrder";
 
 /**
@@ -65,7 +66,9 @@ export function MoveToPhoneSheet({ query, onQuery, placeholder, notice, destinat
               icon={destination.type === "page" ? <PageIconGlyph page={destination.page} size={20} emojiBox={22} />
                 : destination.place.teamspaceId ? <MoveTeamspaceGlyph place={destination.place} />
                   : <PersonAvatar userId={owner.id} name={owner.name} size={20} />}
-              label={destination.label} description={destination.type === "page" && destination.where.length ? <PlaceLine place={destination.where} /> : undefined}
+              label={destination.type === "place" && destination.place.teamspaceId
+                ? <TeamspacePlaceName name={destination.label} isPrivate={destination.place.isPrivate} /> : destination.label}
+              description={destination.type === "page" && destination.where.length ? <PlaceLine place={destination.where} /> : undefined}
               onPress={() => onChoose(destination)} data={{ "data-move-destination": destination.id }} />
           ))}
           {onMore && group === groups[groups.length - 1].group ? <PhoneSheetRow more={false} muted icon={<ArrowDown size="regular" />}

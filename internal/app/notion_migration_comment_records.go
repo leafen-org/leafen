@@ -37,6 +37,12 @@ func createNotionMigrationComments(
 	if err != nil {
 		return 0, err
 	}
+	writers := map[string]string{}
+	if bundle != "" {
+		if writers, err = notionMigrationBundleWriters(app, job.WorkspaceID, bundle, comments, members); err != nil {
+			return 0, err
+		}
+	}
 	threads, started, created := map[string]string{}, map[string]bool{}, 0
 	location := personLocation(app, job.Owner)
 	language, _ := serverTextLanguage(app, job.Owner, nil) // dropped read: words only; unread, they take the default language
@@ -138,7 +144,12 @@ func createNotionMigrationComments(
 			if err := keepNotionMigrationCommentTime(app, id, comment.CreatedTime); err != nil {
 				return created, err
 			}
-			if err := keepWorkspaceImportCommentAuthor(app, workspaceImportStagedComment{ID: id, KeptAuthor: importedCommentAuthorByName}); err != nil {
+			writer := importedCommentAuthorByName
+			if bundle != "" {
+				// None for one the person bringing the bundle wrote.
+				writer = writers[comment.ID]
+			}
+			if err := keepWorkspaceImportCommentAuthor(app, workspaceImportStagedComment{ID: id, KeptAuthor: writer}); err != nil {
 				return created, err
 			}
 		}

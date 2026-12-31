@@ -36,7 +36,9 @@
 .buttonAction[data-unnamed="true"] {
   color: var(--text-tertiary);
 }
-.buttonAction:hover {
+.buttonAction:hover,
+/* At work: its run going, or being taken back or done again by the keys. */
+.buttonAction[aria-busy="true"] {
   background: var(--button-outline-hover);
 }
 .buttonBlock[data-imported-partial="true"] .buttonAction {
@@ -50,6 +52,12 @@
 }
 .buttonBlock[data-imported-partial="true"] .buttonAction:hover {
   background: color-mix(in srgb, var(--bg-app) 70%, var(--bg-hover));
+}
+/* Not the reader's to run: faded, its tip and a press saying why. */
+.buttonAction[data-button-barred="true"] {
+  background: transparent;
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 /* No actions: a red mark after the name. */
 .buttonIdleMark {
@@ -212,7 +220,7 @@
   padding-block: 0;
   padding-inline: 14px 8px;
   border-radius: 10px;
-  background: var(--bg-app);
+  background: var(--bg-element);
   box-shadow: 0 0 0 1px var(--border-secondary), 0 2px 4px rgba(0, 0, 0, 0.04);
   font-weight: 500;
 }

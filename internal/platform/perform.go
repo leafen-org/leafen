@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"strings"
 	"time"
@@ -12,6 +13,7 @@ import (
 	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/appengine"
 	"leafen.org/leafen/internal/datafiles"
+	"leafen.org/leafen/internal/nothingdone"
 )
 
 // errAppBusy is an action that found no place among its app's calls in time.
@@ -51,6 +53,11 @@ type performance struct {
 	app    *installed
 	person account.Identity
 	action string
+	// found is its app as it was last found to stand while it goes, which each
+	// thing it asks goes by (run_now.go), and let what its person let the app do
+	// as it began.
+	found *foundApp
+	let   account.AppAccess
 	// by is what set it going (started_by.go), and guest who did where it is a guest.
 	by    string
 	guest *toldGuest
@@ -83,6 +90,8 @@ type performance struct {
 	// guest who came by a link set going, or may have: neither calls another app.
 	called *calledBy
 	guests bool
+	// sealed is a run that has its app's own data and files alone (sealed_runs.go).
+	sealed bool
 	// stands says, once the run has its places, that whom it is for still lets
 	// it, where that may have changed as it waited; nil where nothing else lets it.
 	stands func(ctx context.Context, app *installed) error
@@ -189,6 +198,7 @@ func (service *Service) perform(ctx context.Context, run performance) ([]byte, e
 		}
 		defer leave()
 	}
+	run.found = &foundApp{}
 	// now is on the person's clock, the server's for the app's own run: the
 	// worker has no clock of theirs.
 	clock := time.Local
@@ -197,15 +207,29 @@ func (service *Service) perform(ctx context.Context, run performance) ([]byte, e
 	}
 	// anew says its person is to be asked again what they let the app do (out_consent.go).
 	anew := false
-	told := map[string]any{"action": run.action, "now": appNow().In(clock).Format(time.RFC3339), "by": run.by, "can": service.canFor(ctx, run.app, run.person.UserID)}
+	can := service.canFor(ctx, run.app, run.person.UserID)
+	if run.sealed {
+		can = sealedCan(can)
+	}
+	if run.long != nil {
+		run.long.tells(can)
+	}
+	told := map[string]any{"action": run.action, "now": appNow().In(clock).Format(time.RFC3339), "by": run.by, "can": can}
 	if run.guest != nil {
 		told["guest"] = run.guest
+	}
+	if stands := service.longRunState(run.app); stands != "" && run.by != byLongRunning {
+		told["longRun"] = stands
 	}
 	for name, value := range run.told {
 		told[name] = value
 	}
 	if run.person.UserID != "" {
 		person := map[string]any{"id": run.person.UserID, "name": run.person.Name}
+		if run.sealed && reads {
+			// What it gives goes to people elsewhere: no one's name is told it.
+			person["name"] = ""
+		}
 		if manages, said := service.toldManages(ctx, run); said {
 			person["manages"] = manages
 		}
@@ -214,6 +238,8 @@ func (service *Service) perform(ctx context.Context, run performance) ([]byte, e
 		if _, given := told["language"]; !given && !strings.HasPrefix(run.person.UserID, "guest:") {
 			told["language"] = service.language(ctx, run.person.UserID)
 		}
+	}
+	if run.person.UserID != "" && !run.sealed {
 		workspaces, err := service.workspaces(ctx, run.app, run.person.UserID)
 		if err != nil {
 			return nil, errUnread
@@ -240,7 +266,7 @@ func (service *Service) perform(ctx context.Context, run performance) ([]byte, e
 			if err != nil {
 				return nil, errUnread
 			}
-			told["allowed"], anew = held, outgrown && len(service.asked(ctx, run.app.manifest)) > 0
+			told["allowed"], run.let, anew = held, held, outgrown && len(service.asked(ctx, run.app.manifest)) > 0
 		}
 	}
 	input, err := json.Marshal(told)
@@ -254,60 +280,12 @@ func (service *Service) perform(ctx context.Context, run performance) ([]byte, e
 	if anew {
 		asks.askAnew()
 	}
-	manifest := run.app.manifest
 	ctx = ofSteps(ctx, len(run.app.whole.Storage.Migrations))
-	// The package's digest names the worker, whose bytes are read only for a child that hasn't got it.
-	worker := func() ([]byte, error) {
-		wasm, found, err := service.file(ctx, manifest.Slug, manifest.Worker)
-		if err == nil && !found {
-			err = errors.New("the package has no such file")
-		}
-		return wasm, err
-	}
-	runSQL, caller, notify := run.app.data.run, run.person, service.notifier(run.app, run.person)
-	if reads {
-		runSQL, caller.Grade = run.app.data.runReading, account.GradeRead
-		notify = func(context.Context, []byte) ([]byte, error) {
-			return nil, saysNo(reasonChanges, "the manifest says this action only reads (reads): it sends no notice")
-		}
-	}
-	sql := func(ctx context.Context, payload []byte) ([]byte, error) {
-		return runSQL(ctx, payload, func(ctx context.Context, statements []appStatement) error {
-			return service.laterStatements(ctx, run, caller, statements, reads)
-		})
-	}
-	filler := service.credentials(run.app, run.person)
-	sockets, socketHosts := service.sockets(ctx, run, filler, reads)
-	defer sockets.CloseAll()
-	hosts := map[string]appengine.HostFunc{
-		"leafen_sql":    sql,
-		"leafen_call":   service.caller(ctx, run, caller, reads),
-		"leafen_notify": notify,
-		"leafen_people": service.standing(run.app),
-		"leafen_relay":  service.relayer(run, filler, reads),
-		"leafen_kv":     service.kv(run.app, run.person, reads),
-		"leafen_wait":   wait(run.long),
-		// A worker that keeps a room's loop is one module with its other
-		// actions: those reach no room, and the loop's own replace these.
-		"leafen_room_next":    outsideRoom,
-		"leafen_room_send":    outsideRoom,
-		"leafen_room_listing": noRoom,
-		"leafen_body_read":    noBody,
-	}
-	for name, host := range socketHosts {
-		hosts[name] = host
-	}
-	for name, host := range service.openedHosts(ctx, run, caller, reads) {
-		hosts[name] = host
-	}
-	for name, host := range run.hosts {
-		hosts[name] = host
-	}
-	hosts = service.knows(run, caller, hosts)
-	call := appengine.Call{Owner: manifest.Slug, Unhurried: run.unattended(), Module: run.app.digest + ":" + manifest.Worker, Open: worker,
-		Function: run.action, Input: input, Hosts: guardedHosts(hosts), Unknown: guardedUnknown, Timeout: time.Duration(manifest.TimeoutSeconds) * time.Second,
-		MemoryPages: uint32(service.runMemory(manifest, run.loop)) * 16, Reads: reads, Ready: service.ready(run),
-		CompiledIn: compiled.In(datafiles.Scratch(service.folder, ""), manifest.Slug, run.app.digest)}
+	hosts, done := service.hostsOf(ctx, run, reads)
+	defer done()
+	call := service.workerOf(ctx, run, hosts)
+	call.Function, call.Input, call.Reads, call.Ready, call.Unhurried = run.action, input, reads, service.ready(run), run.unattended()
+	call.Timeout = time.Duration(run.app.manifest.TimeoutSeconds) * time.Second
 	if run.later != nil {
 		call.Timeout = laterRunLimit
 	}
@@ -317,10 +295,74 @@ func (service *Service) perform(ctx context.Context, run performance) ([]byte, e
 	if run.long != nil {
 		call.Long, call.Timeout, call.MaxHostCalls = true, appengine.MaxLongCall, longRunHostCalls
 	}
+	// What an app's code does from here a refusal doesn't take back.
+	nothingdone.Did(ctx)
 	output, err := service.tried(run, &call, func() ([]byte, error) { return engine.Run(ctx, call) })
 	// What an action that failed asked for isn't asked.
 	if err != nil {
 		service.dropRun(context.WithoutCancel(ctx), asks.all())
 	}
 	return output, err
+}
+
+// hostsOf are the host functions of a run, by the same names whichever it is,
+// and what ends what they hold.
+func (service *Service) hostsOf(ctx context.Context, run performance, reads bool) (hosts map[string]appengine.HostFunc, done func()) {
+	runSQL, caller := run.app.data.run, run.person
+	if reads {
+		runSQL, caller.Grade = run.app.data.runReading, account.GradeRead
+	}
+	filler, by := service.credentials(run), actor(run.app, service.language(ctx, caller.UserID))
+	sockets, socketHosts := service.sockets(ctx, run, filler, reads)
+	made := map[string]hostMaker{
+		"leafen_sql": func(run performance) appengine.HostFunc {
+			return func(ctx context.Context, payload []byte) ([]byte, error) {
+				return runSQL(ctx, payload, func(ctx context.Context, statements []appStatement) error {
+					return service.laterStatements(ctx, run, caller, statements, reads)
+				})
+			}
+		},
+		"leafen_call": func(run performance) appengine.HostFunc { return service.caller(run, by, caller, reads) },
+		"leafen_notify": func(run performance) appengine.HostFunc {
+			if !reads {
+				return service.notifier(run.app, run.person)
+			}
+			return func(context.Context, []byte) ([]byte, error) {
+				return nil, saysNo(reasonChanges, "the manifest says this action only reads (reads): it sends no notice")
+			}
+		},
+		"leafen_relay": func(run performance) appengine.HostFunc { return service.relayer(run, filler, reads) },
+		"leafen_kv":    func(run performance) appengine.HostFunc { return service.kv(run.app, run.person, reads) },
+	}
+	maps.Copy(made, socketHosts)
+	maps.Copy(made, service.openedHosts(run, caller, reads))
+	hosts = service.madeNow(run, made)
+	maps.Copy(hosts, map[string]appengine.HostFunc{
+		"leafen_wait": wait(run.long),
+		// A worker that keeps a room's loop is one module with its other
+		// actions: those reach no room, and the loop's own replace these.
+		"leafen_room_next":    outsideRoom,
+		"leafen_room_send":    outsideRoom,
+		"leafen_room_listing": noRoom,
+		"leafen_body_read":    noBody,
+	})
+	maps.Copy(hosts, run.hosts)
+	return guardedHosts(run.sealedTo(service.knows(run, caller, hosts))), sockets.CloseAll
+}
+
+// workerOf is the call of a run's worker with these host functions, whatever
+// it is called for: the package's digest names the worker, whose bytes are
+// read only for a child that hasn't got it.
+func (service *Service) workerOf(ctx context.Context, run performance, hosts map[string]appengine.HostFunc) appengine.Call {
+	manifest := run.app.manifest
+	worker := func() ([]byte, error) {
+		wasm, found, err := service.file(ctx, manifest.Slug, manifest.Worker)
+		if err == nil && !found {
+			err = errors.New("the package has no such file")
+		}
+		return wasm, err
+	}
+	return appengine.Call{Owner: manifest.Slug, Module: run.app.digest + ":" + manifest.Worker, Open: worker, Hosts: hosts, Unknown: guardedUnknown,
+		MemoryPages: uint32(service.runMemory(manifest, run.loop)) * 16,
+		CompiledIn:  compiled.In(datafiles.Scratch(service.folder, ""), manifest.Slug, run.app.digest)}
 }

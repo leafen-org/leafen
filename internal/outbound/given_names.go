@@ -27,6 +27,11 @@ type GivenNames struct {
 	Inside error
 	// Nowhere is what is told of a name the server finds nothing public at.
 	Nowhere error
+	// Unsaid, when set, is told instead of Nowhere where what the name leads to
+	// isn't known just now, for one who gives up for good what is nowhere. It
+	// comes of how the name was asked for, not of what it leads to: its name
+	// server doesn't answer, or a proxy asked for the server finds nothing.
+	Unsaid error
 	// Off, when set, says instead why the server asks for no name at all now,
 	// nil while it does.
 	Off func(host string) error
@@ -55,7 +60,21 @@ func (given GivenNames) RoundTrip(request *http.Request) (*http.Response, error)
 			return nil, off
 		}
 	}
+	if given.Unsaid != nil && unsaid(request, err) {
+		return nil, given.Unsaid
+	}
 	return nil, given.Nowhere
+}
+
+// unsaid says whether what a name leads to isn't known just now. By a proxy it
+// never is: the names inside are refused before it is asked, and it says of
+// every other the same that it didn't connect, whether for good or for now.
+func unsaid(request *http.Request, err error) bool {
+	if lookup := (*net.DNSError)(nil); errors.As(err, &lookup) && !lookup.IsNotFound {
+		return true
+	}
+	proxy, unread := netproxy.ForURL(request.URL)
+	return unread != nil || proxy != nil
 }
 
 // leadsNowhere says whether err is that a host's name leads to nothing public:

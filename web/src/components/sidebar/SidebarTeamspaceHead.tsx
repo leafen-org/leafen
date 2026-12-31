@@ -1,8 +1,9 @@
-import { LockIcon, Plus, SidebarChevronRight } from "@/icons/leafen";
+import { Plus, SidebarChevronRight } from "@/icons/leafen";
 import { HoverTip } from "@/components/IconTipButton";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { DialogTeamspace } from "@/components/teamspace/teamspaceDialogModel";
+import { teamspaceSecurity, type DialogTeamspace } from "@/components/teamspace/teamspaceDialogModel";
+import { TeamspaceLock } from "@/components/teamspace/TeamspacePlaceName";
 import { teamspaceGlyph } from "@/components/teamspace/KeptIconGlyph";
 import { usePageTreeRowContext } from "./pageTreeContext";
 import { teamspaceTopDropPlan } from "./pageTreeModel";
@@ -141,10 +142,10 @@ export function SidebarTeamspaceHead({
  */
 function TeamspacePrivateMark({ teamspace }: { teamspace: Pick<DialogTeamspace, "access" | "isDefault"> }) {
   const { t } = useTranslation("teamspaceDialog");
-  if (teamspace.isDefault || teamspace.access !== "private") return null;
+  if (teamspaceSecurity(teamspace) !== "private") return null;
   return (
     <HoverTip label={t("head.privateTip")} width={210} className={styles.teamspacePrivateMark}>
-      <LockIcon size="small" aria-hidden="true" data-sidebar-teamspace-private="true" />
+      <TeamspaceLock />
     </HoverTip>
   );
 }

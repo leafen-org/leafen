@@ -13,22 +13,24 @@ import { buttonsNameCopies } from "./pastedButtonSteps";
  * Each copied alone, its button went on adding them to the first database. A
  * page among them is copied after them by `copyPage`, as its menu copies it,
  * and names their copies by that copy's job; a button copied beside it names
- * the page's once both are here (buttonsNamePageCopies).
+ * the page's once both are here (buttonsNamePageCopies). Without it the
+ * pages are left out (serverPageDuplicates.ts); `requestId` is what the
+ * blocks' copy is asked under.
  */
 export async function copyRootsOnServer(service: BlockMoveService, roots: readonly GraphBlock[],
-  { pageId, signal, withoutContent, isPage, copyPage }: {
-    pageId: string; signal: AbortSignal; withoutContent?: boolean;
-    isPage: (index: number) => boolean; copyPage: (index: number, besideCopies: readonly string[]) => Promise<string>;
-  }): Promise<string[]> {
-  const copies: string[] = [], beside: string[] = [], own = [...roots.keys()].filter((index) => !isPage(index)), [first, ...rest] = own;
+  { pageId, signal, withoutContent, requestId, isPage, copyPage }: {
+    pageId: string; signal: AbortSignal; withoutContent?: boolean; requestId?: string;
+    isPage: (index: number) => boolean; copyPage: ((index: number, besideCopies: readonly string[]) => Promise<string>) | null;
+  }): Promise<(string | undefined)[]> {
+  const copies: (string | undefined)[] = Array.from(roots, () => undefined), beside: string[] = [], own = [...roots.keys()].filter((index) => !isPage(index)), [first, ...rest] = own;
   if (first !== undefined) {
     const made = await service.copy({ blockId: roots[first]!.id, followingBlockIds: rest.map((index) => roots[index]!.id),
-      destinationPageId: pageId, sourcePageId: pageId, signal, withoutContent });
+      destinationPageId: pageId, sourcePageId: pageId, signal, withoutContent, requestId });
     beside.push(made.jobId);
     const ids = made.targetBlockIds ?? [made.targetBlockId];
     own.forEach((index, at) => { copies[index] = ids[at]!; });
   }
-  for (const index of roots.keys()) if (isPage(index)) copies[index] = await copyPage(index, beside);
+  if (copyPage) for (const index of roots.keys()) if (isPage(index)) copies[index] = await copyPage(index, beside);
   return copies;
 }
 

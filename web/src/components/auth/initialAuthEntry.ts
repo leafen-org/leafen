@@ -1,5 +1,7 @@
 import { APP_COMPUTER_MARK_PARAM } from "@/lib/appComputerMark";
 import { consumeAuthCallbackCredential } from "@/lib/authCallbackCredential";
+import { appServerEntry } from "@/lib/appServerEntry";
+import { PAGES_PATH } from "@/lib/pagesEntrance";
 import { dropSignupInvitationFromAddress, isJoinPath, readSignupInvitation } from "@/lib/signupInvitation";
 import { isSignupAddress } from "./signupAddress";
 import { isSignInAddress } from "./commonSignIn";
@@ -196,6 +198,22 @@ export function authAddressSpent(pathname: string): boolean {
 export function signedInAuthAddress(pathname: string): "home" | "gate" | null {
   if (pathname === "/setup" || pathname === "/setup/" || /^\/device(?:\/|$)/u.test(pathname) || isSignupAddress(pathname) || isSignInAddress(pathname)) return "home";
   return SIGNED_IN_GATE_LINKS.has(pathname) ? "gate" : null;
+}
+
+/** Whether an address is one of the sign-in's written under the pages' own (/pages/login), where someone signed out signs in all the same: signed in, they go on to the pages. */
+export const signInAddressUnderPages = (pathname: string) =>
+  pathname.startsWith(`${PAGES_PATH}/`) && signedInAuthAddress(pathname.slice(PAGES_PATH.length)) === "home";
+
+/**
+ * Whether the page was opened to sign in at the server that is here: at an address of the sign-in side — to sign in or
+ * up, set the server up, join by a code or an invitation, or finish a step a mail or provider sent back — or as the
+ * app's window on the app's own server, whose shell handed it the code that sets the server up, as its person chose to
+ * start new on this computer, or the capability that signs its owner in (appServerEntry.ts).
+ */
+export function opensSignInSide(): boolean {
+  const { setupCode, capability } = appServerEntry();
+  return signedInAuthAddress(initialAuthEntry.pathname) !== null || isJoinPath(initialAuthEntry.pathname) || initialInvitation !== ""
+    || Boolean(setupCode || capability);
 }
 
 // The links read here as the page loads — an invitation, a workspace's

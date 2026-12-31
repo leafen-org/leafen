@@ -32,7 +32,7 @@ import (
 const agentEntryTidyAsk = "Look at the earlier one: if Leafen refuses its key, or it is an earlier connection to this Leafen you won't use any more, " +
 	"ask your person once whether to remove it, and only on their yes remove it — while its key still works, first disconnect it with that key " +
 	"(DELETE this Leafen's address, the one this text gave, + " + apiRoot + mcpOwnConnectionPath + " — not the entry's own address, which may no " +
-	"longer reach it —, its header read from your settings and never printed), " +
+	"longer reach it —, its header read from your settings and never printed; where agents or logins it let in end with it, Leafen has you ask that first), " +
 	"then take it out of your settings (claude mcp remove <its name> --scope user; Codex: its [mcp_servers.<its name>] table). " +
 	"Another person's connection, or another Leafen's, that works stays as it is: it is not your person's to remove."
 

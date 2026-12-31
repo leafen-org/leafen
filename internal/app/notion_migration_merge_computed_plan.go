@@ -266,12 +266,18 @@ var notionMigrationComputedBesideText = map[string]string{
 
 // notionMigrationComputedBesideLines are the report's lines for the
 // agenda's formulas and rollups kept beside their target's, their names the
-// source's words (notionMigrationReportWords); name gives a database's.
-func notionMigrationComputedBesideLines(language string, summary notionMigrationSummary, name func(string) string) []string {
+// source's words (notionMigrationReportWords); name gives a database's — and
+// how many are closed to some who read them (told).
+func notionMigrationComputedBesideLines(
+	language string, summary notionMigrationSummary, told *notionMigrationPlanTold, name func(string) string,
+) (lines []string, unsaid int) {
 	text := cmpOr(notionMigrationComputedBesideText[language], notionMigrationComputedBesideText[accountLanguageEn])
-	lines := []string{}
 	for _, issue := range summary.Issues {
 		if issue.Code != notionMigrationAgendaComputedBeside {
+			continue
+		}
+		if open, _ := told.property(issue.SourceID, issue.PropertyID); !open {
+			unsaid++
 			continue
 		}
 		property := issue.PropertyID
@@ -287,5 +293,5 @@ func notionMigrationComputedBesideLines(language string, summary notionMigration
 		}
 		lines = append(lines, countwords.Sprintf(text, name(issue.SourceTitle), notionMigrationReportWords(property), notionMigrationReportWords(issue.Detail)))
 	}
-	return lines
+	return lines, unsaid
 }

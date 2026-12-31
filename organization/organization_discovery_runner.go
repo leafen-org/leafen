@@ -22,16 +22,31 @@ func applyOrganizationDiscoveryExport(r *leafen.DurableJobRunner, ctx context.Co
 	if err != nil {
 		return failOrganizationDiscoveryExportJob(r.App(), job, leafen.ErrorCodeOrganizationDiscoveryUnavailable, err)
 	}
-	switch payload.Phase {
-	case leafen.OrganizationDiscoveryExportPhaseCapture:
-		err = captureOrganizationDiscoveryExport(r, job)
-	case leafen.OrganizationDiscoveryExportPhasePublish:
-		err = publishOrganizationDiscoveryExport(r, job)
-	default:
-		err = errOrganizationDiscoveryUnavailable
+	moment, err := organizationDiscoveryMomentAt(r.App(), job.ID)
+	// As many exports reading as may, or the server stopping.
+	if errors.Is(err, leafen.ErrExportMomentsTaken) || errors.Is(err, context.Canceled) {
+		return r.WaitForExportMoment(job)
+	}
+	if err == nil && !moment.began {
+		payload, err = payload.fromTheStart(moment)
+	}
+	if err == nil {
+		switch payload.Phase {
+		case leafen.OrganizationDiscoveryExportPhaseCapture:
+			err = captureOrganizationDiscoveryExport(r, job, payload, moment)
+		case leafen.OrganizationDiscoveryExportPhasePublish:
+			err = publishOrganizationDiscoveryExport(r, job)
+		default:
+			err = errOrganizationDiscoveryUnavailable
+		}
 	}
 	if err == nil {
 		return nil
+	}
+	// The moment went as it was read, the server stopping: the export starts
+	// over at another.
+	if moment != nil && moment.Over() {
+		return r.WaitForExportMoment(job)
 	}
 	// A store busy or unavailable is the job runner's to try again from where the export was, never counted
 	// (jobs_settle.go): one such turn failed the export.
@@ -46,11 +61,70 @@ func applyOrganizationDiscoveryExport(r *leafen.DurableJobRunner, ctx context.Co
 	} else if leafen.IsPermissionDenied(err) {
 		code = leafen.ErrorCodePermissionDenied
 	}
-	return failOrganizationDiscoveryExportJob(r.App(), job, code, err)
+	if err := failOrganizationDiscoveryExportJob(r.App(), job, code, err); err != nil {
+		return err
+	}
+	leafen.LetExportMomentGo(r.App(), job.ID)
+	return nil
 }
 
-func captureOrganizationDiscoveryExport(r *leafen.DurableJobRunner, job leafen.StoredJob) error {
-	return r.App().RunInTransaction(func(txApp core.App) error {
+// captureOrganizationDiscoveryExport reads the export's next window at its
+// moment, holding no write, and then keeps it in a short one.
+func captureOrganizationDiscoveryExport(
+	r *leafen.DurableJobRunner, job leafen.StoredJob, payload organizationDiscoveryExportJobPayload, moment *organizationDiscoveryMoment,
+) error {
+	kept := organizationDiscoveryKept{items: job.Processed, chunks: job.ChunkCount, bytes: job.CapturedBytes}
+	if !moment.began {
+		kept = organizationDiscoveryKept{}
+	}
+	doing := organizationDiscoveryDoing(moment, payload)
+	items, next, done, err := nextOrganizationDiscoveryWindow(moment.App(), payload, doing)
+	if err != nil {
+		return err
+	}
+	if doing.finding {
+		if err := moment.found.note(items); err != nil {
+			return err
+		}
+		if items = nil; done {
+			next, done = next.wholePages(), false
+		}
+	}
+	if len(items) > leafen.OrganizationDiscoveryItemsPerTurn {
+		return errOrganizationDiscoveryUnavailable
+	}
+	rows := []any{}
+	if len(items) > 0 {
+		rows = payload.searchNote(kept.items)
+	}
+	for _, item := range items {
+		rows = append(rows, item)
+	}
+	fragment, err := serializeOrganizationDiscoveryFragment(rows, payload.Format, kept.items)
+	if err != nil {
+		return err
+	}
+	hasher, err := leafen.RestoreExportContentHasher(payload.ContentHashState, errOrganizationDiscoveryUnavailable)
+	if err != nil {
+		return err
+	}
+	_, _ = hasher.Write([]byte(fragment))
+	if next.ContentHashState, err = leafen.EncodeExportContentHasher(hasher, errOrganizationDiscoveryUnavailable); err != nil {
+		return err
+	}
+	if next.Revision++; done {
+		next.Phase = leafen.OrganizationDiscoveryExportPhasePublish
+	}
+	kept.items += len(rows)
+	kept.bytes += int64(len(fragment))
+	ending, err := organizationDiscoveryEnding(payload.Format, kept.items)
+	if err != nil {
+		return err
+	}
+	if kept.items > leafen.OrganizationDiscoveryMaximumItems || kept.bytes+int64(len(ending)) > leafen.OrganizationDiscoveryMaximumBytes {
+		return errOrganizationDiscoveryTooLarge
+	}
+	err = r.App().RunInTransaction(func(txApp core.App) error {
 		current, err := leafen.LoadStoredJob(txApp, job.ID, "")
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && current.Status != leafen.DurableJobStatusQueued) {
 			return nil
@@ -58,78 +132,37 @@ func captureOrganizationDiscoveryExport(r *leafen.DurableJobRunner, job leafen.S
 		if err != nil {
 			return err
 		}
-		payload, err := validOrganizationDiscoveryExportJob(current, "")
-		if err != nil || payload.Phase != leafen.OrganizationDiscoveryExportPhaseCapture {
-			return errOrganizationDiscoveryUnavailable
-		}
-		// What an earlier form captured would not match what this one
-		// captures next (organizationDiscoveryExportPayloadFormat).
-		if payload.FormatVersion != organizationDiscoveryExportPayloadFormat {
-			return errOrganizationDiscoverySourceChanged
-		}
-		if err := recheckOrganizationDiscoveryAuthority(txApp, current.Owner, payload); err != nil {
+		if err := recheckOrganizationDiscoveryAuthority(txApp, current.Owner, payload.OrganizationID); err != nil {
 			return err
 		}
-		items, nextPayload, done, err := nextOrganizationDiscoveryWindow(txApp, payload)
-		if err != nil {
-			return err
-		}
-		if len(items) > leafen.OrganizationDiscoveryItemsPerTurn {
-			return errOrganizationDiscoveryUnavailable
-		}
-		hasher, err := leafen.RestoreExportContentHasher(payload.ContentHashState, errOrganizationDiscoveryUnavailable)
-		if err != nil {
-			return err
-		}
-		now := time.Now().UTC()
-		if done {
-			nextPayload.Phase = leafen.OrganizationDiscoveryExportPhasePublish
-			nextPayload.Revision++
-			nextPayload.ContentHashState, err = leafen.EncodeExportContentHasher(hasher, errOrganizationDiscoveryUnavailable)
-			if err != nil {
+		if !moment.began {
+			if err := dropOrganizationDiscoveryChunks(txApp, current.ID); err != nil {
 				return err
 			}
-			return updateOrganizationDiscoveryProgress(txApp, current, nextPayload, current.Processed,
-				current.ChunkCount, current.CapturedBytes, now)
 		}
-		nextItemCount := current.Processed + len(items)
-		if nextItemCount > leafen.OrganizationDiscoveryMaximumItems {
-			return errOrganizationDiscoveryTooLarge
-		}
-		fragment, err := serializeOrganizationDiscoveryFragment(items, payload.Format, current.Processed)
+		now := time.Now().UTC()
+		added, err := insertOrganizationDiscoveryChunks(txApp, current.ID, kept.chunks, fragment, len(rows), now.UnixMilli())
 		if err != nil {
 			return err
 		}
-		closingBytes := int64(0)
-		if payload.Format == leafen.OrganizationDiscoveryExportFormatJSON {
-			closingBytes = 1
-			if nextItemCount == 0 {
-				closingBytes = 2
-			}
-		}
-		nextBytes := current.CapturedBytes + int64(len(fragment))
-		if nextBytes+closingBytes > leafen.OrganizationDiscoveryMaximumBytes {
-			return errOrganizationDiscoveryTooLarge
-		}
-		if fragment != "" {
-			_, _ = hasher.Write([]byte(fragment))
-		}
-		addedChunks, err := insertOrganizationDiscoveryChunks(
-			txApp, current.ID, current.ChunkCount, fragment, len(items), now.UnixMilli(),
-		)
-		if err != nil {
-			return err
-		}
-		nextPayload.Revision++
-		nextPayload.ContentHashState, err = leafen.EncodeExportContentHasher(hasher, errOrganizationDiscoveryUnavailable)
-		if err != nil {
-			return err
-		}
-		return updateOrganizationDiscoveryProgress(
-			txApp, current, nextPayload, nextItemCount,
-			current.ChunkCount+addedChunks, nextBytes, now,
-		)
+		return updateOrganizationDiscoveryProgress(txApp, job, next, kept.items, kept.chunks+added, kept.bytes, now)
 	})
+	if err == nil {
+		moment.began = true
+	}
+	return err
+}
+
+// organizationDiscoveryKept is what an export has of its file so far.
+type organizationDiscoveryKept struct {
+	items, chunks int
+	bytes         int64
+}
+
+func dropOrganizationDiscoveryChunks(app core.App, exportID string) error {
+	_, err := app.DB().NewQuery(`DELETE FROM {{leafen_organization_discovery_export_chunks}} WHERE [[export_id]]={:exportId}`).
+		Bind(dbx.Params{"exportId": exportID}).Execute()
+	return err
 }
 
 func updateOrganizationDiscoveryProgress(
@@ -174,26 +207,15 @@ func updateOrganizationDiscoveryProgress(
 	return nil
 }
 
-func recheckOrganizationDiscoveryAuthority(
-	app core.App, owner string, payload organizationDiscoveryExportJobPayload,
-) error {
-	if _, err := leafen.AuthorizeOrganization(
-		app, owner, payload.OrganizationID, leafen.PermissionOrganizationContentSearch,
-	); err != nil {
-		return err
-	}
-	revision, err := loadOrganizationDiscoveryRevision(app, payload.OrganizationID)
-	if err != nil {
-		return err
-	}
-	if revision != payload.SourceRevision {
-		return errOrganizationDiscoverySourceChanged
-	}
-	return nil
+// recheckOrganizationDiscoveryAuthority reads whether the export's maker still
+// may make it, as things are now.
+func recheckOrganizationDiscoveryAuthority(app core.App, owner, organizationID string) error {
+	_, err := leafen.AuthorizeOrganization(app, owner, organizationID, leafen.PermissionOrganizationContentSearch)
+	return err
 }
 
 func publishOrganizationDiscoveryExport(r *leafen.DurableJobRunner, job leafen.StoredJob) error {
-	return r.App().RunInTransaction(func(txApp core.App) error {
+	err := r.App().RunInTransaction(func(txApp core.App) error {
 		current, err := leafen.LoadStoredJob(txApp, job.ID, "")
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && current.Status != leafen.DurableJobStatusQueued) {
 			return nil
@@ -205,11 +227,12 @@ func publishOrganizationDiscoveryExport(r *leafen.DurableJobRunner, job leafen.S
 		if err != nil || payload.Phase != leafen.OrganizationDiscoveryExportPhasePublish {
 			return errOrganizationDiscoveryUnavailable
 		}
-		if err := recheckOrganizationDiscoveryAuthority(txApp, current.Owner, payload); err != nil {
+		if err := recheckOrganizationDiscoveryAuthority(txApp, current.Owner, payload.OrganizationID); err != nil {
 			return err
 		}
-		suffix, err := organizationDiscoverySuffix(payload.Format, current.Processed)
-		if err != nil || current.CapturedBytes+int64(len(suffix)) > leafen.OrganizationDiscoveryMaximumBytes {
+		suffix, said, err := organizationDiscoverySuffix(payload, current.Processed)
+		if err != nil || current.CapturedBytes+int64(len(suffix)) > leafen.OrganizationDiscoveryMaximumBytes ||
+			current.Processed+said > leafen.OrganizationDiscoveryMaximumItems {
 			return errOrganizationDiscoveryTooLarge
 		}
 		hasher, err := leafen.RestoreExportContentHasher(payload.ContentHashState, errOrganizationDiscoveryUnavailable)
@@ -221,7 +244,7 @@ func publishOrganizationDiscoveryExport(r *leafen.DurableJobRunner, job leafen.S
 		}
 		now := time.Now().UTC().UnixMilli()
 		addedChunks, err := insertOrganizationDiscoveryChunks(
-			txApp, current.ID, current.ChunkCount, suffix, 0, now,
+			txApp, current.ID, current.ChunkCount, suffix, said, now,
 		)
 		if err != nil {
 			return err
@@ -245,7 +268,7 @@ func publishOrganizationDiscoveryExport(r *leafen.DurableJobRunner, job leafen.S
 			"id": current.ID, "organizationId": payload.OrganizationID, "ownerId": current.Owner,
 			"mutationId": payload.MutationID, "requestHash": payload.RequestHash,
 			"format": payload.Format, "filter": string(filterJSON), "revision": revision,
-			"itemCount": current.Processed, "byteCount": current.CapturedBytes + int64(len(suffix)),
+			"itemCount": current.Processed + said, "byteCount": current.CapturedBytes + int64(len(suffix)),
 			"chunkCount": current.ChunkCount + addedChunks, "sha256": digest,
 			"sourceRevision": payload.SourceRevision, "createdAt": current.Created, "completedAt": now,
 		}).Execute()
@@ -267,6 +290,10 @@ func publishOrganizationDiscoveryExport(r *leafen.DurableJobRunner, job leafen.S
 		}
 		return nil
 	})
+	if err == nil {
+		leafen.LetExportMomentGo(r.App(), job.ID)
+	}
+	return err
 }
 
 func failOrganizationDiscoveryExportJob(app core.App, job leafen.StoredJob, code string, cause error) error {
@@ -280,9 +307,7 @@ func failOrganizationDiscoveryExportJob(app core.App, job leafen.StoredJob, code
 		if err != nil {
 			return err
 		}
-		if _, err := txApp.DB().NewQuery(`
-			DELETE FROM {{leafen_organization_discovery_export_chunks}} WHERE [[export_id]]={:exportId}
-		`).Bind(dbx.Params{"exportId": current.ID}).Execute(); err != nil {
+		if err := dropOrganizationDiscoveryChunks(txApp, current.ID); err != nil {
 			return err
 		}
 		result, err := txApp.DB().NewQuery(`

@@ -97,3 +97,38 @@ func rowValueHeld(app core.App, rowID, propertyID string) (raw string, found boo
 	}
 	return value.String, err == nil && value.Valid, err
 }
+
+// notionPeopleValueWithinLimit is the people a value names (by their IDs,
+// ids) as a property limited to one person takes them: the newest version is
+// refused more than one, naming the property, and an older version and an
+// agent (mcp_people_limit.go) have the first of them. Those the row holds
+// from before the limit, written back, stay as they are.
+func notionPeopleValueWithinLimit(
+	app core.App, authorization notionDatabaseRowPageAuthorization, property storedNotionDatabaseRowPageProperty, values []any, ids map[string]struct{},
+) ([]any, error) {
+	if len(values) < 2 || !notionPropertyHoldsOne(property.Config) {
+		return values, nil
+	}
+	if authorization.Identity.OnePersonHeld {
+		return nil, notionDatabaseRowPageRequestInvalid(
+			"Property %q is limited to one person, and this names %d: name one.", property.Name, len(values),
+		)
+	}
+	held, err := notionPeopleValueHeld(app, authorization.Authority.RowID, property.ID)
+	if err != nil {
+		return nil, err
+	}
+	if peopleAllHeld(held, ids) {
+		return values, nil
+	}
+	return values[:1], nil
+}
+
+func peopleAllHeld(held map[string]any, ids map[string]struct{}) bool {
+	for id := range ids {
+		if held[id] == nil {
+			return false
+		}
+	}
+	return true
+}

@@ -38,10 +38,13 @@ func (runner *replicationRunner) takeOver(ctx context.Context, session *standbyS
 	if err := errors.Join(requireRestoreSwitch(app.DataDir()), requireStoragePart(app.DataDir(), session.files())); err != nil {
 		return err
 	}
-	// A primary that still answers hands over first, so nothing it took is
-	// lost; one that doesn't answer in time is taken over as it stands.
+	session.tellings.end()
+	// A primary that still runs hands over first, so nothing it took is lost,
+	// and isn't taken over until it says so (askHandover); one that stopped is
+	// taken over as it stands.
 	var ready replicaHandoverReady
-	if session.primary.Holder != "" && session.watch.still(time.Now()) < replicaPauseAfter {
+	still := session.watch.still(time.Now())
+	if session.primary.Holder != "" && still < replicaPauseAfter {
 		var err error
 		if ready, err = session.askHandover(ctx); err != nil {
 			return err
@@ -137,14 +140,27 @@ func (runner *replicationRunner) takeOver(ctx context.Context, session *standbyS
 	if err != nil {
 		return err
 	}
+	// What came is read here, before this server changes any of it.
+	asOf, held := takeoverAsOf(lacks.asOf), map[string]replicaHeld(nil)
+	if ready.TXID == 0 {
+		if held, err = heldAsTakenOver(ctx, staged, asOf); err != nil {
+			app.Logger().Warn("standby: what the databases that came hold of the last minutes wasn't read; what stayed on the primary is told by the time", "error", err)
+			held = nil
+		}
+	}
 	now := time.Now()
 	if err := leaveRestoreNote(staged, work, pendingRestore{
 		Without: lacks.project(),
 		Kind:    restoreKindRestore, Phase: restorePhaseReady, Snapshot: standbySnapshotPrefix + now.UTC().Format("20060102T150405Z"),
 		Source: restoreStagedName, Keep: restoreBeforePrefix + restoreStamp(now), RequestedAt: now.UnixMilli(), TakesOver: true, Handed: handed,
+		GoesOn: session.goesOnFrom(ready, lacks.asOf, still),
 	}, func() error {
 		note := map[string]any{"at": now.UnixMilli(), "from": session.primary.Origin, "reach": session.primary.Reach,
 			"leftFiles": left.Files, "leftBytes": left.Bytes, "leftBy": scheduledBackupWriterNamed(previous.Holder)}
+		// One that said it sent all it had left nothing: only the rest are asked what else they took (replica_left_changes.go).
+		if ready.TXID == 0 {
+			note["asOf"], note[takeoverHeldName] = asOf, held
+		}
 		if untold {
 			note["untold"] = takeoverUntold{Version: taken.Version, AsOf: projectReplicaReaches(lacks.asOf)}
 		}

@@ -13,6 +13,18 @@
   display: none;
 }
 
+/* Rules to be chosen again, said over them in the unfinished chip's red, as wide as they are. */
+.again {
+  box-sizing: border-box;
+  width: 0;
+  min-width: 100%;
+  margin: 0;
+  padding: 10px 12px 2px;
+  color: var(--danger);
+  font-size: 12px;
+  line-height: 16px;
+}
+
 .remove {
   display: flex;
   align-items: center;

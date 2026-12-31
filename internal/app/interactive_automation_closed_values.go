@@ -16,7 +16,9 @@ import (
 //
 // A button pressed by someone a property is closed to doesn't run, and says
 // whom to ask; a property that shows them its name alone reads as empty, as
-// its cell reads to them. An automation, which no one watches run, doesn't
+// its cell reads to them, and a formula that reads one gives nothing, as a
+// formula property that does is empty to them: worked out from the empty value
+// it wrote another number than there is. An automation, which no one watches run, doesn't
 // go on without a value its steps were made to read: it stops and tells whoever
 // it runs as why (databaseAutomationPausedReasonProperty), and one can't be
 // saved or turned on by someone who doesn't see what it reads
@@ -36,9 +38,17 @@ type interactiveAutomationSight struct {
 	// unattended is an automation's run, which reads no value as empty.
 	unattended bool
 	readers    map[string]*databasePropertyAccessReader
+	values     *databaseValueSight
 	// refused is what stopped the run's reading, which a formula that goes on
 	// past a value it can't read gives no way around.
 	refused error
+	// cells are those the turn read, for the variables worked out from them (noted).
+	cells interactiveAutomationVariableCells
+	// unread counts the values read as empty though closed to the reader, and
+	// unreadVariables names the variables a step set from one, the run's own
+	// (interactiveAutomationProgress).
+	unread          int
+	unreadVariables map[string]bool
 }
 
 func newInteractiveAutomationSight(app core.App, authorization pageAuthorization, source interactiveAutomationSource) *interactiveAutomationSight {
@@ -80,11 +90,66 @@ func (sight *interactiveAutomationSight) reads(dataSourceID, propertyID string, 
 		sight.refused = errAutomationValueClosed
 		return false, errAutomationValueClosed
 	}
+	sight.unread++
 	return false, nil
+}
+
+// names is whether a name the run reads a database page by, which names no
+// property of it, may be told to name none: where some property there is closed
+// to whoever it runs as, it stops as reading that one does.
+func (sight *interactiveAutomationSight) names(dataSourceID string) error {
+	if sight == nil || dataSourceID == "" {
+		return nil
+	}
+	if sight.values == nil {
+		sight.values = newDatabaseValueSight(sight.app, sight.readerID)
+	}
+	if hides, err := sight.values.hidesProperty(dataSourceID); err != nil || !hides {
+		return err
+	}
+	sight.refused = errAutomationValueClosed
+	return errAutomationValueClosed
+}
+
+// variableRead counts a variable a step reads that was set from a value closed
+// to the reader.
+func (sight *interactiveAutomationSight) variableRead(name string) {
+	if sight != nil && sight.unreadVariables[name] {
+		sight.unread++
+	}
+}
+
+// variablesRead does so for those a formula names.
+func (sight *interactiveAutomationSight) variablesRead(expression string) {
+	if len(sight.unreadVariables) == 0 {
+		return
+	}
+	root, err := parseDatabaseFormula(expression)
+	if err != nil {
+		return // Its evaluation says so.
+	}
+	named := map[string]bool{}
+	for stack := []*databaseFormulaNode{root}; len(stack) > 0; {
+		node := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if node == nil {
+			continue
+		}
+		if node.kind == databaseFormulaNodeIdentifier {
+			named[node.text] = true
+		}
+		stack = append(stack, node.children...)
+	}
+	for name := range sight.unreadVariables {
+		if named[name] || named[automationVariableFormulaName(name)] {
+			sight.unread++
+		}
+	}
 }
 
 // readsOf is reads for a page a run's formulas read.
 func (sight *interactiveAutomationSight) readsOf(row storedDatabaseQueryRow, property storedDatabaseQueryProperty) (bool, error) {
+	row = sight.noted(row, property)
 	return sight.reads(property.DataSourceID, property.ID, func() (*databasePropertyAccessRow, error) {
 		return &databasePropertyAccessRow{ID: row.ID, CreatedBy: row.CreatedBy, People: func(propertyID string) []string {
 			return peopleInValue(row.Values[propertyID].Value)
@@ -108,6 +173,9 @@ func (formulas *interactiveAutomationFormulas) triggerPropertyValue(propertyID s
 		}
 	}
 	value, ok := values[propertyID]
+	if formulas != nil {
+		formulas.sight.note(formulas.source.TriggerRowID, propertyID, string(value))
+	}
 	if !ok {
 		return nil, automationNotFound("propertyId names a property the page that set off the run has no value of")
 	}

@@ -26,8 +26,9 @@ import (
 // (server_owner_schema.go), and an owner lost for good is named again only
 // on the server's own computer, by `leafen account set-owner`
 // (account_owner_command.go): whoever holds that computer holds the server.
-// Every change is kept in the server audit log, and the accounts' open
-// screens learn it at once (noteServerSettingsChangedTo). This is the one
+// Every change is kept in the server audit log, the accounts' open screens
+// learn it at once (noteServerSettingsChangedTo), and whoever is given a
+// role is told in their inbox (server_role_notices.go). This is the one
 // place these rules are decided, for the server's page, its API and the
 // agents that use them.
 
@@ -122,11 +123,21 @@ func updateAdministratorAccountRole(event *core.RequestEvent) error {
 				if state.Status != administratorAccountStatusActive {
 					return "", errAdministratorAccountDisabled
 				}
-				return state.Status, grantServerAdministrator(txApp, targetID)
+				already, err := isAdministrator(txApp, targetID)
+				if err != nil || already {
+					return state.Status, err
+				}
+				if err := grantServerAdministrator(txApp, targetID); err != nil {
+					return "", err
+				}
+				actor, _ := authenticatedUser(event)
+				return state.Status, tellServerRole(txApp, serverAdministratorActivityPrefix, actor.Id, targetID)
 			}
-			_, err := txApp.DB().NewQuery(`DELETE FROM {{leafen_administrators}} WHERE [[user_id]] = {:userId}`).
-				Bind(dbx.Params{"userId": targetID}).Execute()
-			return state.Status, err
+			if _, err := txApp.DB().NewQuery(`DELETE FROM {{leafen_administrators}} WHERE [[user_id]] = {:userId}`).
+				Bind(dbx.Params{"userId": targetID}).Execute(); err != nil {
+				return "", err
+			}
+			return state.Status, untellServerRole(txApp, serverAdministratorActivityPrefix, targetID)
 		})
 }
 
@@ -155,7 +166,11 @@ func handOnServerOwnership(event *core.RequestEvent) error {
 				return "", err
 			}
 			noteServerSettingsChangedTo(txApp, []string{actor.Id, targetID})
-			return state.Status, nil
+			// The one who hands it on was told of theirs as they got it, if they did.
+			if err := untellServerRole(txApp, serverOwnerActivityPrefix, actor.Id); err != nil {
+				return "", err
+			}
+			return state.Status, tellServerRole(txApp, serverOwnerActivityPrefix, actor.Id, targetID)
 		})
 }
 

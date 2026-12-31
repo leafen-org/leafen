@@ -70,6 +70,40 @@
   font-size: 12px;
 }
 
+/* Why a line's button couldn't do it, under the line. */
+.failed {
+  flex: 1 0 100%;
+  color: var(--danger);
+  font-size: 12px;
+}
+
+/* The app's own undo says what it does beside its button, on as many lines as
+   it takes; what came of it stands in its place. */
+.undoBody {
+  flex: 1 1 140px;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.undone {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+/* The runs that changed nothing, once asked for, under those that did and
+   scrolled apart from them. */
+.quietTitle {
+  margin: 12px 0 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.runs.quiet {
+  max-height: 200px;
+}
+
 .outside {
   color: var(--text-secondary);
   font-size: 12px;

@@ -132,11 +132,11 @@ func (service *Service) letLocation(response http.ResponseWriter, request *http.
 // guestLocation answers a guest's page whether the app still asks where they
 // are and their visit stands: GET /a/<slug>/_/guest/location.
 func (service *Service) guestLocation(response http.ResponseWriter, request *http.Request) {
-	app, _, ok := service.guestHere(response, request)
+	app, visit, ok := service.guestHere(response, request)
 	if !ok {
 		return
 	}
-	if !app.manifest.asksLocation() {
+	if !app.manifest.asksLocation() || visit.site != "" {
 		refuse(response, http.StatusConflict, "location_not_asked", "The app isn't let ask where people are.")
 		return
 	}

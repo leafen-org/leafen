@@ -85,10 +85,10 @@ export function keepKeys(stage, told, { over = {}, label = "", windowOver = () =
   let lastKey = 0;
   /**
    * The last press picked words in what is read, and nothing was pressed since: the editor has them picked only where the
-   * place it told says so (`picks`), with which they are. Known by
+   * place it told says so (`picks`), with which they are (`words`, but for a sheet's cells). Known by
    * the press, dragged or made twice: what is read may be drawn anew right after, its words picked no more. `down`, where it began.
    */
-  let picked = false, down = null, picks = false;
+  let picked = false, down = null, picks = false, words = "";
   // What is kept now is told once whatever changes it at once has: a word being typed, a place pressed.
   let soon = false;
   const remember = () => {
@@ -108,6 +108,7 @@ export function keepKeys(stage, told, { over = {}, label = "", windowOver = () =
   const press = (place) => {
     letters();
     picks = Boolean(place?.picks);
+    words = place?.words ?? "";
     kept.push({ place });
     remember();
   };
@@ -139,15 +140,32 @@ export function keepKeys(stage, told, { over = {}, label = "", windowOver = () =
   /** What was picked in what is read has been told to do something: it is picked there no more, and an editor that waits for that comes. */
   const letsGo = () => getSelection()?.isCollapsed === false && takeKeys(true);
   /** A shortcut waits for its turn: what was typed before it is in the file when it is done, and what is typed after it isn't. */
-  const command = ({ key, code, shiftKey, altKey, ctrlKey, metaKey }) => {
+  const command = ({ key, code, shiftKey, altKey, ctrlKey, metaKey, cut }) => {
     // A letter still being made is ended by the keys' leaving it, as the editor ends one for its shortcuts.
     if (composing && document.activeElement === field) (field.blur(), field.focus({ preventScroll: true }));
     letters();
     picked = false;
-    kept.push({ command: { key, code, shiftKey, altKey, ctrlKey, metaKey } });
+    kept.push({ command: { key, code, shiftKey, altKey, ctrlKey, metaKey, ...(cut ? { cut } : {}) } });
     letsGo();
     // Only that the editor isn't there yet: nothing was typed by it.
     told("nothing");
+  };
+  /**
+   * What is picked, and the editor will have picked too, is cut: it is out of the file in its turn, as the editor cuts it, and
+   * on the clipboard at once, which a browser lets a page do only as the person asks. As words alone: how they are drawn to
+   * be read, some over a page's picture and not to be seen themselves, isn't how they are written.
+   */
+  const cuts = (event) => {
+    event.stopImmediatePropagation();
+    event.preventDefault();
+    if (!picks || state === "nowhere" || event.repeat) return;
+    const alone = (copy) => words && (copy.preventDefault(), copy.clipboardData.setData("text/plain", words));
+    addEventListener("copy", alone, true);
+    const copied = document.execCommand("copy");
+    removeEventListener("copy", alone, true);
+    if (!copied) return;
+    command({ key: "x", code: "KeyX", shiftKey: false, altKey: false, ctrlKey: false, metaKey: false, cut: true });
+    picks = false;
   };
   const on = (kind, heard) => addEventListener(kind, heard, { capture: true, signal: stop.signal });
   on("keydown", (event) => {
@@ -172,13 +190,14 @@ export function keepKeys(stage, told, { over = {}, label = "", windowOver = () =
     // Once the editor is there and only a place is waited for, its shortcuts are heard by its menus.
     if (state !== "nowhere" || !(ctrlKey || metaKey)) event.stopImmediatePropagation();
     if (ctrlKey || metaKey) {
-      // The browser's own go on; those that would do something with what is kept don't.
-      if (event.target === field && /^[a-z]$/iu.test(key) && !/^[rtwnlpf]$/iu.test(key)) event.preventDefault();
+      if (/^x$/iu.test(key) && !shiftKey && !event.altKey) return cuts(event);
+      // The browser's own go on, a copy of what is picked too; those that would do something with what is kept don't.
+      if (event.target === field && /^[a-z]$/iu.test(key) && !(picks && /^c$/iu.test(key)) && !/^[rtwnlpf]$/iu.test(key)) event.preventDefault();
       return;
     }
     lastKey = performance.now();
     const letter = key.length === 1;
-    if (letter || moves.has(key) || key === "Process") picked = false;
+    if (letter || moves.has(key) || key === "Process") picked = picks = false;
     if (event.isComposing || key === "Process") return;
     if (state !== "nowhere" && (letter || changes.has(key))) told("kept");
     // The keys are the field's still while the editor is given what was kept: written there, by an input method too.
@@ -221,6 +240,8 @@ export function keepKeys(stage, told, { over = {}, label = "", windowOver = () =
       else told("nothing");
     });
   }
+  // By the browser's menu; by the keys, a browser with nothing of its own picked tells of no cut.
+  on("cut", (event) => ours(event) && cuts(event));
   on("pointerdown", (event) => {
     if (!event.isTrusted || !(event.target instanceof Element) || !stage.contains(event.target)) return;
     picked = picks = false;

@@ -2,21 +2,25 @@ import type { PopoverRect } from "@/lib/popoverPlacement";
 import { type KeyboardEvent, type MouseEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "@/lib/router";
-import { buttonResultRequiresConfirmation, type ButtonConfirmationChallenge } from "@/lib/buttonExecutionContract";
-import { buttonActionsRefused, buttonFirstLink, buttonPropertyClosed, buttonRunNoticeOffers, buttonRunNoticeText, buttonTargetMissing, dispatchButtonClientOutcomes, openButtonLinkAtPress }
-  from "@/lib/buttonExecution";
+import { buttonResultRequiresConfirmation } from "@/lib/buttonExecutionContract";
+import {
+  buttonActionsRefused, buttonRulesAgain, buttonExecutionCanRestart, buttonFirstLink, buttonNotAllowed, buttonPagesReadOnly, buttonPropertyClosed, buttonRunNoticeOffers, buttonRunNoticeText,
+  buttonTargetMissing, dispatchButtonClientOutcomes, openButtonLinkAtPress,
+} from "@/lib/buttonExecution";
+import { sayButtonUnsent } from "@/lib/buttonUnsent";
+import { buttonRefusedAtPress, buttonRefusedWords, useButtonRefused } from "@/lib/buttonsRefused";
 import { pageHref } from "@/lib/navigation";
 import { databaseButtonActions, databaseButtonLabel } from "@/lib/databaseButtonConfig";
 import { useOptionalProductToast } from "@/lib/productToast";
 import type { DbProperty, Page } from "@/lib/types";
 import { automationActionsProblem } from "../automation/automationActionsProblem";
 import { DatabaseButtonCellEditor } from "./DatabaseButtonCellEditor";
-import { ButtonConfirmationDialog } from "../automation/ButtonConfirmationDialog";
+import { askButtonQuestion, readyButtonQuestion, settleButtonQuestion } from "../automation/ButtonQuestionHost";
 import { evaluateFormulaRun, evaluateRollupCheckboxes, evaluateRollupWithComputedDisplay, formulaDisplay } from "./formula";
 import { FormulaErrorValue } from "./FormulaErrorValue";
 import { RichTextCellText } from "./RichTextCellText";
 import { rollupClosed } from "@/lib/closedDatabase";
-import { rolledUpPageIds, rollupHopDatabaseIds, rollupMayShowCheckboxes, rollupOptionValues, unreadableRelationIds, valueAsIds } from "./rollup";
+import { rolledUpPageIds, rollupHopDatabaseIds, rollupMayShowCheckboxes, rollupOptionValues, rollupPeople, unreadableRelationIds, valueAsIds } from "./rollup";
 import { rollupShownFunction } from "./rollupPolicy";
 import { chipStyle } from "./colors";
 import { rollupShownText } from "./rollupDateDisplay";
@@ -42,8 +46,10 @@ import { RollupPageLinks } from "./RollupPageLinks";
 import { PersonBadge } from "./PersonBadge";
 import { readOnlyStop, useCellReadOnly } from "./cellReadOnly";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { ButtonShutError } from "@/lib/heldThings";
 import { lastPressBeganOn } from "@/lib/lastPress";
-import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
+import { askHeldSteps } from "@/components/bringIn/heldSteps";
+import { noteButtonRun, type ButtonRunStep } from "@/components/editor/buttonRunSteps";
 import { ownWords } from "@/lib/textDirection";
 import { ReadOwnWay } from "@/components/ReadOwnWay";
 
@@ -76,7 +82,7 @@ export function PlaceCell({ row, prop, value, onInput, context, operations }: Pr
           {/* One picker while it is open: a save starts a new request
               generation, and keying it by that drew a new picker over the
               words being typed. */}
-          <PlacePicker key={`${row.id}/${prop.id}`} value={place} large={large} onLarge={setLarge} offer={<PlaceSearchOffer />}
+          <PlacePicker key={`${row.id}/${prop.id}`} value={place} large={large} onLarge={setLarge} offer={(onAsk) => <PlaceSearchOffer onAsk={onAsk} />}
  search={operations.searchPlaces ? (query,signal) => operations.searchPlaces!(query,signal,context) : undefined}
  onChange={onInput} onRemove={() => {
             onInput(null);
@@ -88,6 +94,8 @@ export function PlaceCell({ row, prop, value, onInput, context, operations }: Pr
   );
 }
 
+type ButtonRun = { executionId: string; canUndo: boolean; opened: boolean; step: ButtonRunStep };
+
 export function DatabaseButtonCell({ row, prop, snapshot, operations, context }: {
   row: Page;
   prop: DbProperty;
@@ -97,10 +105,14 @@ export function DatabaseButtonCell({ row, prop, snapshot, operations, context }:
   const toast = useOptionalProductToast();
   const [running, setRunning] = useState(false);
   // A template's button shows as the pages made from it will have it, a press running nothing: a template is
-  // no page its steps may act on.
-  const readOnly = useCellReadOnly() || snapshot.templateValues === true;
-  const [challenge, setChallenge] = useState<ButtonConfirmationChallenge | null>(null);
+  // no page its steps may act on. Nor does one of a version or a preview run.
+  const place = snapshot.templateValues ? null : operations.buttonPlace?.(row.id) ?? null, shownOnly = useCellReadOnly();
+  const readOnly = snapshot.templateValues === true || shownOnly && !place;
+  // The run's question is up, over the app (ButtonQuestionHost).
+  const [asking, setAsking] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  // A run being made, the questions it stops for among it.
+  const runStep = useRef<ButtonRun | null>(null);
   const label = databaseButtonLabel(prop);
   const actions = databaseButtonActions(prop);
   const configured = actions.length > 0;
@@ -109,6 +121,12 @@ export function DatabaseButtonCell({ row, prop, snapshot, operations, context }:
   const unfinished = configured && automationActionsProblem(actions, "database_button", properties) !== null;
   const [editing, setEditing] = useState(false);
   const structureLocked = useDatabaseStructureLocked();
+  // One that can't be run is faded, its tip and a press of it saying why: its row only read, or a step of it not theirs
+  // to do. A lock leaves it to run where the row's values are only shown, and so does a row's own share in a table
+  // only read.
+  const asked = useButtonRefused(place, prop.id, JSON.stringify(prop.config?.button ?? null));
+  const lack = asked && (asked.reason !== "row" || place?.rowId || !row.editableForMe) ? asked : place && row.readOnlyForMe ? { reason: "row" as const } : null;
+  const barred = lack ? buttonRefusedWords(lack) : "";
 
   // A run goes on whatever rows change meanwhile, the cell writing with the
   // table's latest ways (cellTakesLatestWays): it stays pressed until its
@@ -116,8 +134,14 @@ export function DatabaseButtonCell({ row, prop, snapshot, operations, context }:
   // session starts it afresh.
   useEffect(() => {
     setRunning(false);
-    setChallenge(null);
+    setAsking(false);
   }, [context.dataSourceId, context.pageId, context.sessionIdentity]);
+
+  // Pressed again by itself once a step of it is turned on, when the press before is over.
+  const [again, setAgain] = useState(0);
+  const pressAgain = useRef(() => {});
+  pressAgain.current = () => void execute();
+  useLayoutEffect(() => { if (again) pressAgain.current(); }, [again]);
 
   async function execute(confirmationToken?: string, cancel = false) {
     if (!configured || running) return;
@@ -125,37 +149,64 @@ export function DatabaseButtonCell({ row, prop, snapshot, operations, context }:
     const linkAtPress = !confirmationToken && !cancel && openButtonLinkAtPress(actions);
     const request = capturePropertyCellRequest(context);
     setRunning(true);
+    // One step of the page's ⌘Z from the press on, whatever is asked in between.
+    const run: ButtonRun = runStep.current ??= { executionId: "", canUndo: false, opened: false, step: noteButtonRun({ pageId: context.pageId ?? row.id, busy: setRunning,
+      turn: (input) => operations.turnButton(row.id, prop.id, run.executionId, input), notify: (said, tone) => toast?.notify(said, tone) }) };
+    const over = () => { runStep.current = null; void run.step.done(run.canUndo); };
+    const settle = () => { setAsking(false); settleButtonQuestion(run.executionId); };
+    if (actions.some(({ type }) => type === "show_confirmation")) readyButtonQuestion();
     try {
       const result = await operations.runButton(row.id, prop.id, confirmationToken, { signal: request.signal, ...(cancel ? { cancel: true } : {}) }, context);
       // It says how many tasks or pages it made and changed, with the first to
       // open — the run happened even when the table was read again meanwhile.
+      if (result) {
+        run.executionId = result.executionId;
+        run.canUndo ||= (buttonResultRequiresConfirmation(result) ? result.canUndo : result.notice?.canUndo) === true;
+      }
+      if (result && buttonResultRequiresConfirmation(result)) run.step.asks(); else over();
       const notice = result && !buttonResultRequiresConfirmation(result) && !result.replayed ? result.notice : undefined;
-      const message = notice ? buttonRunNoticeText(notice.createdPageIds.length, notice.editedPageIds.length, notice.tasks, notice.unchanged) : "";
+      const message = notice ? buttonRunNoticeText(notice.createdPageIds.length, notice.editedPageIds.length, notice.tasks, notice.unchanged, notice.left) : "";
       const first = notice?.createdPageIds[0] ?? notice?.editedPageIds[0];
       // One that opened a page, a form or a link says what it did alone, or with the way to the page it changed (buttonRunNoticeOffers).
       const offers = buttonRunNoticeOffers(result?.clientOutcomes ?? [], linkAtPress);
+      run.opened ||= !offers.undo;
       // A webhook of it that didn't go through says the run failed in place of what it did, in a plain notice with no
-      // way to open or undo.
-      if (notice?.failed) toast?.notify(t("propertyCell:buttonExecutionFailed"));
-      else if (message) toast?.notify(message, "default", [
+      // way to open or undo; an email or a Slack message that didn't, beside it.
+      const unsent = result && !result.replayed ? (buttonResultRequiresConfirmation(result) ? result.unsent : result.notice?.unsent) ?? [] : [];
+      if (message && !unsent.some(({ stopped }) => stopped)) toast?.notify(message, "default", [
         // Not to the page one is on, as on the row's own page.
         ...(first && offers.open && !window.location.href.includes(first) ? [{ icon: "open" as const, label: t("blockItem:button.open"), onClick: () => router.push(pageHref(first)) }] : []),
-        ...(notice?.canUndo && offers.undo && result ? [{ icon: "undo" as const, label: t("blockItem:undo"), onClick: () => operations.undoButton(row.id, prop.id, result.executionId)
-          .catch((error: unknown) => operations.notify(heldRefusalReason(error) || t("propertyCell:buttonUndoFailed"), "error")) }] : []),
+        ...(notice?.canUndo && !run.opened && result ? [{ icon: "undo" as const, label: t("blockItem:undo"), onClick: () => void run.step.takeBack() }] : []),
       ]);
+      void sayButtonUnsent(toast, unsent, actions.length);
       // What it opens opens as its notice shows: the table read again after a run that made or changed rows is that
       // run's own doing, and a page its steps added opened nowhere.
       if (result && !result.replayed) dispatchButtonClientOutcomes(result.clientOutcomes ?? [], { navigate: router.push }, linkAtPress);
+      if (!result) settle();
       if (request.signal.aborted || !result) return;
       if (buttonResultRequiresConfirmation(result)) {
-        setChallenge(result);
+        setAsking(true);
+        askButtonQuestion({ challenge: result, answer: (confirmed) => execute(result.confirmationToken, !confirmed) });
         return;
       }
-      setChallenge(null);
+      settle();
     } catch (error) {
+      // An answer that didn't reach the server leaves its question up, to be given again.
+      const ended = buttonExecutionCanRestart(error);
+      if (ended || !confirmationToken) over();
+      if (ended) settle();
+      // A step of it came in turned off: it asks once, as the button is pressed, and goes on as it is turned on.
+      if (error instanceof ButtonShutError) {
+        const answer = await askHeldSteps(error.session, error.pageId, prop.config?.button, { name: label });
+        if (answer === "on") setAgain((n) => n + 1);
+        else if (answer === "settings" && !structureLocked) setEditing(true);
+        return;
+      }
       // One its server won't run says where to fix it.
-      if (!request.signal.aborted) operations.notify(t(buttonPropertyClosed(error) ? "propertyCell:buttonExecutionPropertyClosed" : buttonTargetMissing(error) ? "propertyCell:buttonExecutionTargetMissing"
-        : buttonActionsRefused(error) ? "propertyCell:buttonExecutionRefused" : "propertyCell:buttonExecutionFailed"), "error");
+      if (request.signal.aborted) return;
+      operations.notify(buttonNotAllowed(error) ? await buttonRefusedAtPress(place, prop.id)
+        : t(buttonPagesReadOnly(error) ? "blockItem:button.notAllowedPages" : buttonPropertyClosed(error) ? "propertyCell:buttonExecutionPropertyClosed" : buttonTargetMissing(error) ? "propertyCell:buttonExecutionTargetMissing"
+        : buttonRulesAgain(error) ? "propertyCell:buttonExecutionRulesAgain" : buttonActionsRefused(error) ? "propertyCell:buttonExecutionRefused" : "propertyCell:buttonExecutionFailed"), "error");
     } finally {
       if (!request.signal.aborted) setRunning(false);
       request.abort();
@@ -172,24 +223,19 @@ export function DatabaseButtonCell({ row, prop, snapshot, operations, context }:
         type="button"
         className={styles.databaseButtonCell}
         aria-busy={running || undefined}
-        disabled={running}
-        data-button-link={buttonFirstLink(actions)}
-        {...readOnlyStop(readOnly)}
-        onClick={() => { if (readOnly) return; if (unfinished) setEditing(true); else void execute(); }}
+        aria-disabled={running || undefined}
+        data-button-link={barred ? undefined : buttonFirstLink(actions)}
+        data-database-button=""
+        data-button-barred={barred ? "true" : undefined}
+        data-icon-tip={barred || undefined}
+        {...readOnlyStop(readOnly || Boolean(barred))}
+        onClick={() => { if (running) return; if (barred) operations.notify(barred, "info"); else if (readOnly) return; else if (unfinished) setEditing(true); else void execute(); }}
       >
         <span>{label}</span>
       </button>
-      {editing || challenge ? <CellPickerHeld openerRef={buttonRef} /> : null}
+      {editing || asking ? <CellPickerHeld openerRef={buttonRef} /> : null}
       {editing ? <DatabaseButtonCellEditor property={prop} properties={properties ?? [prop]} pagesById={snapshot.pagesById} readOnly={structureLocked}
         onSave={(config) => void operations.updateProperty(prop.id, { config }, context)} onClose={() => setEditing(false)} /> : null}
-      {challenge && (
-        <ButtonConfirmationDialog
-          challenge={challenge}
-          busy={running}
-          onCancel={() => void execute(challenge.confirmationToken, true)}
-          onConfirm={() => void execute(challenge.confirmationToken)}
-        />
-      )}
     </>
   );
 }
@@ -361,7 +407,7 @@ export function RollupCell({ row, prop, onOpenPage, snapshot, operations, contex
     return <span className={styles.rollupValue} data-rollup-broken="relation">{t("propertyCell:unavailable")}</span>;
   }
   const relatedIds = relationProp ? valueAsIds(row.properties?.[relationProp.id], snapshot.formulaBounds.rollup) : [];
-  if (rollupClosed(prop, snapshot.propertiesByDataSourceId, sourceProps)) return <span className={styles.rollupValue} data-computed-empty=""> </span>;
+  if (rollupClosed(prop, snapshot.propertiesByDataSourceId, sourceProps, row)) return <span className={styles.rollupValue} data-computed-empty=""> </span>;
   if (unreadableRelationIds(relatedIds, snapshot.pagesById, snapshot.hydratedRelationTargetIds).length > 0) {
     return <span className={styles.rollupValue} data-rollup-no-access>{t("propertyCell:noAccess")}</span>;
   }
@@ -394,6 +440,14 @@ export function RollupCell({ row, prop, onOpenPage, snapshot, operations, contex
         <span key={key} className={styles.chip} style={chipStyle(option.color)} {...ownWords()} data-status-chip={status ? "" : undefined}><span className={styles.chipText}>{option.name}</span></span>
       ))}
     </span>;
+  }
+  // People shown as they are are drawn as a person property's.
+  const people = rollupPeople(row, prop, relationProp,
+    targetProps.find((property) => property.id === prop.config?.rollupTargetPropertyId), snapshot.pagesById, snapshot.formulaBounds.rollup);
+  if (people) {
+    return <span className={styles.computedPeopleOrPages}><span className={styles.peopleReadonly} data-rollup-people>
+      {people.map((id, index) => <PersonBadge key={`${id}:${index}`} id={id} currentUserId={snapshot.userId} />)}
+    </span></span>;
   }
   // Checkboxes shown as they are are their boxes.
   const checks = targetReady && rollupMayShowCheckboxes(targetProps, prop) ? evaluateRollupCheckboxes({

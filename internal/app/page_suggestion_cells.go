@@ -210,9 +210,11 @@ func (p *pocketBaseYgoPersistence) createCellSuggestion(
 			return commentInvalid("the table row has no cell %d (field counts from 0)", cell-1)
 		}
 		document := suggestionCellDocument(spans)
-		if current := document.GetText(suggestionCellRoot).ToString(); current != input.ExpectedText {
+		read := suggestionTextRead(document.GetText(suggestionCellRoot), input.ExpectedText, readerCloser(txApp, actorID))
+		if current := read.text(); current != input.ExpectedText {
 			return &suggestionTextChanged{current: current, cell: true}
 		}
+		start, end := read.at[start], read.at[end]
 		runs := suggestionTextRuns(document.GetText(suggestionCellRoot))
 		// An insert goes on with a replacement whose new words are still to come (page_suggestion_cell_kept.go).
 		goingOn := ""

@@ -3,6 +3,8 @@ package app
 import (
 	"database/sql"
 	"errors"
+	"fmt"
+	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -53,4 +55,29 @@ func workspaceGuestKeysOf(app core.App, workspaceID string, keys []string) ([]st
 		}
 	}
 	return resolved, nil
+}
+
+// refuseNotWorkspaceGuests refuses a removal that names someone who isn't
+// among the workspace's guests (found), as the request named them: a person
+// asked to take out an ID no one there has would be asked for nothing.
+func refuseNotWorkspaceGuests(app core.App, workspaceID string, named, found []string) error {
+	others := []string{}
+	for _, raw := range named {
+		key, err := workspaceGuestKeyOf(app, workspaceID, raw)
+		if err != nil {
+			return err
+		}
+		if !slices.Contains(found, key) {
+			others = append(others, fmt.Sprintf("%.80q", raw))
+		}
+	}
+	if len(others) == 0 {
+		return nil
+	}
+	said := strings.Join(others[:min(len(others), 3)], ", ")
+	if more := len(others) - 3; more > 0 {
+		said += fmt.Sprintf(" and %d more", more)
+	}
+	return refuse(errWorkspaceGuestRemoveInvalid, "guests names %s, not a guest of this workspace: GET /workspaces/{workspaceId}/guests lists them, "+
+		"and a member is taken out with DELETE /workspaces/{workspaceId}/members/{userId}", said)
 }

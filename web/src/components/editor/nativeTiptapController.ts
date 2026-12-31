@@ -1,4 +1,5 @@
 import { afterNextPaint } from "@/lib/afterPress";
+import { caretOfFocus } from "@/lib/caretOfFocus";
 import { pageTitleJoin, rowTitleCaretAtEnd, rowTitleUndo } from "@/lib/inlineDatabaseRequests";
 import { databaseRedoCaret } from "./databaseRedoCaret";
 import { focusEditableNextFrame } from "./focus";
@@ -26,7 +27,6 @@ import { AppleTouchPlainText } from "./appleTouchPlainText";
 import { CompositionEndKey } from "./compositionEndKey";
 import { NativeTiptapWidgetSelection } from "./nativeTiptapWidgetSelection";
 import { CaretLetsBlocksGo } from "./caretLetsBlocksGo";
-import { caretOutOfClosedToggle } from "./closedToggleLines";
 import { NativeTiptapDomRead } from "./nativeTiptapDomRead";
 import { NativeTiptapCaretScroll } from "./nativeTiptapCaretScroll";
 import { keyLineSteps, typedUndoStart, typingOverLines } from "./nativeTiptapUndoStart";
@@ -65,6 +65,8 @@ import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
 import { CARET_SCROLL_MARGIN, CARET_SCROLL_THRESHOLD, keepCaretClear } from "./nativeTiptapCaretClear";
 import { caretFromField, pressesFromFields } from "./pressedFromField";
 import { letViewRowsGo } from "@/lib/stepRowChoice";
+import { showStepped } from "./steppedInSight";
+import { keepReadersUndoPress } from "./readerPageHistory";
 
 /**
  * What a person holds when an action begins or ends: a caret, blocks chosen
@@ -126,10 +128,11 @@ export function createNativeTiptapController(
   let owner: ReturnType<typeof createNativeEditorUndoOwner<Held>> | null = null;
   function acquireHistory() {
     if (!document || owner || getAdapter().readOnly) return;
-    owner = createNativeEditorUndoOwner<Held>(getAdapter, saved => {
+    owner = createNativeEditorUndoOwner<Held>(getAdapter, (saved, changed) => {
       sync();
+      if (changed && isCurrent()) showStepped(editor.view.dom, changed, saved?.caret === true);
       if (!saved || !isCurrent() || databaseRedo.placed()) return;
-      if (saved.text) editor.view.dispatch(caretOutOfClosedToggle(restoreNativeTiptapSelection(editor.state.tr, document, saved.text, saved.marks))
+      if (saved.text) editor.view.dispatch(restoreNativeTiptapSelection(editor.state.tr, document, saved.text, saved.marks)
         .setMeta(nativeProjectionMeta, true).setMeta("addToHistory", false));
       options.chooseBlocks?.(saved.chosen);
       if (saved.chosen.length || !saved.text) letGoOfText();
@@ -168,14 +171,16 @@ export function createNativeTiptapController(
    * shows nothing out of focus, goes once the frame is painted: taken away
    * at the press, it laid out the page the paste had just changed (2026-11-15:
    * a 1,031-block page at CPU ×2). A syllable started meanwhile over the
-   * chosen blocks drops it itself (useBlockSelectionKeys).
+   * chosen blocks drops it itself (useBlockSelectionKeys). What stands in the
+   * text and took the focus meanwhile keeps its own caret: a table's cell
+   * chosen again by the step that took back what was typed on it.
    */
   function letGoOfText() {
     editor.view.dom.blur();
     afterNextPaint(() => {
       if (editor.isDestroyed || editor.view.hasFocus()) return;
-      const shown = window.getSelection();
-      if (shown?.anchorNode && editor.view.dom.contains(shown.anchorNode)) shown.removeAllRanges();
+      const shown = window.getSelection(), at = shown?.anchorNode, text = editor.view.dom;
+      if (at && text.contains(at) && !caretOfFocus(at, text)) shown!.removeAllRanges();
     });
   }
   /** Pasted blocks are chosen with no caret, copied blocks shown (pastedBlocksShown), and a Redo chooses them again. */
@@ -212,12 +217,12 @@ export function createNativeTiptapController(
           key: `${first.block.nativeId}/${first.field}`,
           from: startState.selection.from - first.contentFrom, to: after.selection.to - last.contentFrom, time: transaction.time,
         } : undefined;
-      const start = held(startState), keyed = keySteps.joins(transaction, structural && !typing), joined = typedOver.joins(transaction, typing) ?? keyed;
+      const start = held(startState), keyed = keySteps.joins(transaction, structural && !typing, after), joined = typedOver.joins(transaction, typing) ?? keyed;
       let ran = false; const once = () => { ran = true; change(); };
       if (joined) owner?.follow(joined, once, () => heldAfter(start, after));
       if (ran) return;
       const made = owner?.run(once, structural, start, () => heldAfter(start, after), capture, typedOver.composition(transaction));
-      typedOver.made(made, before, transaction); keySteps.made(made, transaction);
+      typedOver.made(made, before, transaction); keySteps.made(made, before, transaction);
     },
     undo: historyStep,
   }) : null;
@@ -256,10 +261,11 @@ export function createNativeTiptapController(
         // targets; the engine must not start a text drag of its own from it.
         dragstart: (_view, event) => event.target instanceof Element && !!event.target.closest("[data-native-drag-source]"),
         // PM skips editing keymaps when editable=false. Consume browser Undo
-        // here so a readonly selection cannot undo another editable DOM.
+        // here so a readonly selection cannot undo another editable DOM; what
+        // the reader did on the page is still taken back (Editor.tsx).
         keydown: (_view, event) => {
           if (canInput() || !primaryModifier(event) || !["z", "y"].includes(chordLetter(event))) return false;
-          event.preventDefault();
+          keepReadersUndoPress(event);
           return true;
         },
       } },
@@ -280,7 +286,7 @@ export function createNativeTiptapController(
       NativeTiptapMergeKeys.configure({ pageId: () => initial.pageId, undo: () => { owner?.undo(false); },
         removeWith: (blockId, change) => heldRun(() => { change(); getAdapter().remove([blockId]); }), withNextUndo: step => owner?.withNext(step) }),
       NativeTiptapInputRules.configure({ enabled: () => !suggestions.active() }), NativeTiptapClipboard.configure({
-        ...(options.onPasteRefused ? { onRefused: options.onPasteRefused } : {}), onBlocksPasted: choosePasted, onDatabasesPasted: pasteDatabases, workspaceId: () => getAdapter().workspaceId }),
+        ...(options.onPasteRefused ? { onRefused: options.onPasteRefused } : {}), onBlocksPasted: choosePasted, onDatabasesPasted: pasteDatabases, page: getAdapter }),
       NativeTiptapCopiedWords.configure({ linesCopy: (lines, cut) => copiedLines(getAdapter(), lines, cut) }), access, suggestions.extension,
       nativeTiptapProductKeys({ adapter: getAdapter, selectBlocks: options.selectBlocks, chooseBlocks: options.chooseBlocks, chosenBlocks: options.chosenBlocks,
         choosePasted, run: heldRun, follow: (change, step) => canWrite() ? owner?.followOrRun(change, step) ?? null : null,
@@ -368,7 +374,7 @@ export function createNativeTiptapController(
     editor,
     sync,
     suggestFormat: suggestions.format,
-    suggestMention: suggestions.mention, suggestSlash: suggestions.slash, suggestRemoval: suggestions.remove, suggestLineBelow: suggestions.lineBelow,
+    suggestMention: suggestions.mention, suggestSlash: suggestions.slash, suggestRemoval: suggestions.remove, stepSuggestions: suggestions.step, suggestLineBelow: suggestions.lineBelow,
     /** Menus/layout commands enter the same causal native history as typing; `givesBack`, what their Undo gives back (phoneSheetUndoCaret.ts). */
     run(change: () => void, givesBack?: (held: Held) => Held) {
       if (canWrite()) heldRun(change, givesBack);

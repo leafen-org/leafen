@@ -10,7 +10,8 @@ import (
 // in): a page's file — a block's,
 // the page's icon or cover, a row's, a comment's, one its databases'
 // settings show (settings_file_references.go), one its trash or templates
-// keep — to who may read that page, one its versions keep to who may read those
+// keep, one a step that came in shut and was turned on gives
+// (held_things_files.go) — to who may read that page, one its versions keep to who may read those
 // (page_history_contents_access.go); the workspace's own — its
 // emojis, its public sites' pictures and its icon — to every member, a
 // group's icon too and a teamspace's to who may see the teamspace (to every
@@ -53,6 +54,13 @@ func memberProductFileOpen(app core.App, principalID, workspaceID, fileID, creat
 	}
 	if coverOpen, err = myTaskCoverFileOpen(app, principalID, workspaceID, fileID); err != nil || coverOpen {
 		return coverOpen, err
+	}
+	if !held.Referenced {
+		opened, err := openedStepsGiving(app, workspaceID, fileID)
+		if err != nil {
+			return false, err
+		}
+		held.Referenced = len(opened) > 0
 	}
 	if held.Referenced {
 		if _, err := authorizeReferencedProductFileReadAt(app, principalID, workspaceID, fileID, true); err == nil {

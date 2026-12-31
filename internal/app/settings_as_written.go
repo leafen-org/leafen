@@ -17,27 +17,35 @@ import (
 // may take away or move, whole; they can't change it, nor make a step that
 // uses such a property, or reads one whose values they don't see, for someone
 // else to press. A formula names a closed property by its ID to them, and
-// what they write names it by that: it goes on naming it as it did.
+// what they write names it by that: it goes on naming it as it did. A view's
+// order of its rows, read without those that don't open to them, keeps them
+// where they stand (settings_row_order.go).
 
 // keepClosedSettings puts back, in the changes of views, properties and
-// buttons a person makes, what is closed to them.
-func keepClosedSettings(app core.App, principalID, pageID string, operations []graphOperation) ([]graphOperation, error) {
+// buttons a person makes, what is closed to them. imported says the changes are
+// those of a Leafen file they import (settings_as_imported.go), nil for others.
+func keepClosedSettings(
+	app core.App, principalID, pageID string, operations []graphOperation, imported *importedSettings,
+) ([]graphOperation, error) {
 	if principalID == "" || !slices.ContainsFunc(operations, holdsSettings) {
 		return operations, nil
 	}
 	sight := newSettingsSight(app, principalID)
-	ruled, err := sight.hasRules()
-	if err != nil || !ruled && !slices.ContainsFunc(operations, holdsOtherTablesNames) {
-		return operations, err
-	}
 	sight.pageID = pageID
+	if imported != nil {
+		sight.imported, sight.opens = imported, tablesOpenToImport(app, principalID, imported.jobID)
+	}
+	var err error
 	kept := slices.Clone(operations)
 	for index, operation := range operations {
 		at := fmt.Sprintf("operations[%d]", index)
 		switch {
 		case operation.View != nil:
 			view := *operation.View
-			if view.Config, err = sight.keepView(view.ID, view.DataSourceID, nil, view.Config); err == nil {
+			if view.Config, err = sight.keepView(view.ID, view.DataSourceID, nil, view.Config); err != nil {
+				break
+			}
+			if _, view.Config, err = sight.keepRowOrder(view.ID, view.DataSourceID, nil, view.Config); err == nil {
 				kept[index].View = &view
 			}
 		case operation.ViewUpdate != nil:
@@ -46,11 +54,18 @@ func keepClosedSettings(app core.App, principalID, pageID string, operations []g
 			if update.View.Config, err = sight.keepView(update.View.ID, update.Base.DataSourceID, base, next); err != nil {
 				break
 			}
-			if update.Base.Config, err = sight.keepView(update.View.ID, update.Base.DataSourceID, base, base); err == nil {
+			if update.Base.Config, err = sight.keepView(update.View.ID, update.Base.DataSourceID, base, base); err != nil {
+				break
+			}
+			if update.Base.Config, update.View.Config, err = sight.keepRowOrder(update.View.ID, update.Base.DataSourceID,
+				update.Base.Config, update.View.Config); err == nil {
 				kept[index].ViewUpdate = &update
 			}
 		case operation.Property != nil:
 			property := *operation.Property
+			if err = sight.refuseClosedPairChange(property, at+".property.config"); err != nil {
+				break
+			}
 			if property.Config, err = sight.keepProperty(property, property.Config, at+".property.config"); err != nil {
 				break
 			}
@@ -79,15 +94,18 @@ func keepClosedSettings(app core.App, principalID, pageID string, operations []g
 
 func holdsSettings(operation graphOperation) bool {
 	return operation.View != nil || operation.ViewUpdate != nil || operation.Property != nil &&
-		(operation.Property.Type == graphValueTypeButton || operation.Property.Type == graphValueTypeFormula || operation.Property.Type == graphValueTypeRelation) ||
+		(operation.Property.Type == graphValueTypeButton || operation.Property.Type == graphValueTypeFormula || operation.Property.Type == graphValueTypeRelation || holdsOptions(operation)) ||
 		operation.Block != nil && operation.Block.Type == graphBlockTypeButton
 }
 
-// holdsOtherTablesNames is whether a change is of settings that may name the
-// properties of another database, which closes them with no rule anywhere
-// (settings_closed_tables.go): any but a view's.
-func holdsOtherTablesNames(operation graphOperation) bool {
-	return holdsSettings(operation) && operation.View == nil && operation.ViewUpdate == nil
+// holdsOptions is whether a change is of a property's settings that hold
+// options, which only a rule closes to its writer.
+func holdsOptions(operation graphOperation) bool {
+	if operation.Property == nil {
+		return false
+	}
+	_, options := optionTypes[operation.Property.Type]
+	return options
 }
 
 // keepView is a view's settings as written with what is closed to the writer
@@ -107,7 +125,7 @@ func (sight *settingsSight) keepView(viewID, dataSourceID string, base, written 
 	if err != nil || stored == nil {
 		return written, err
 	}
-	shown, _, changed, err := sight.viewConfig(dataSourceID, stored)
+	shown, _, changed, err := sight.viewConfigByProperties(dataSourceID, stored)
 	if err != nil || !changed {
 		return written, err
 	}
@@ -135,6 +153,14 @@ func (sight *settingsSight) keepView(viewID, dataSourceID string, base, written 
 		}
 		if graphViewValuesEqual(graphViewMergeValue(shownRead, key), graphViewMergeValue(nextRead, key)) {
 			next[key] = value
+			continue
+		}
+		if by := viewGroupedBy(key); by != "" {
+			seen, seenErr := sight.optionsOf(mapString(stored, by))
+			if seenErr != nil {
+				return written, seenErr
+			}
+			next[key] = seen.groupsKept(next[key], value)
 			continue
 		}
 		switch kept := value.(type) {
@@ -263,9 +289,38 @@ func viewFilterGroupHolds(group map[string]any) bool {
 	})
 }
 
+// refuseClosedPairChange refuses a relation another pair on the database it
+// leads to than it has, or a name for the other side, where that side is closed
+// to the writer: it is a property there, which their change would make, rename
+// or delete. A name is refused whatever it is, or it would tell them the one
+// the other side has.
+func (sight *settingsSight) refuseClosedPairChange(property graphProperty, at string) error {
+	next := map[string]any{}
+	if property.Type != graphValueTypeRelation || json.Unmarshal(property.Config, &next) != nil {
+		return nil
+	}
+	stored, err := sight.storedSettings(`SELECT [[config]] FROM {{leafen_database_properties}} WHERE [[id]] = {:id} AND [[type]] = 'relation'`, property.ID)
+	if err != nil || stored == nil || mapString(next, "relationDatabaseId") != mapString(stored, "relationDatabaseId") ||
+		mapString(next, "reciprocalName") == "" && mapString(next, "relatedPropertyId") == mapString(stored, "relatedPropertyId") {
+		return err
+	}
+	if closed, err := sight.pairClosed(stored, property.DataSourceID); err != nil || !closed {
+		return err
+	}
+	return &graphRequestError{
+		status: http.StatusForbidden, code: errorCodeGraphPropertyAccessDenied, message: "You can't change this property.",
+		reason: at + " changes the related property, which this account can't see: someone who can see it can change it",
+	}
+}
+
 // keepProperty is a property's settings as written with what is closed to the
 // writer put back.
 func (sight *settingsSight) keepProperty(property graphProperty, written json.RawMessage, at string) (json.RawMessage, error) {
+	if _, options := optionTypes[property.Type]; options {
+		if seen, err := sight.optionsOf(property.ID); err != nil || seen.all {
+			return written, err
+		}
+	}
 	stored, err := sight.storedSettings(`SELECT [[config]] FROM {{leafen_database_properties}} WHERE [[id]] = {:id}`, property.ID)
 	if err != nil {
 		return written, err
@@ -275,7 +330,7 @@ func (sight *settingsSight) keepProperty(property graphProperty, written json.Ra
 		return written, nil
 	}
 	if property.Type == graphValueTypeButton {
-		return sight.keepSteps(next, stored, buttonPropertyStepsKey, property.DataSourceID, written, at)
+		return sight.keepSteps(property.ID, next, stored, buttonPropertyStepsKey, property.DataSourceID, written, at)
 	}
 	shown := map[string]any{}
 	if copied, err := settingObject(stored); err == nil {
@@ -283,13 +338,20 @@ func (sight *settingsSight) keepProperty(property graphProperty, written json.Ra
 	}
 	_, told := next[formulaClosedReadsKey]
 	delete(next, formulaClosedReadsKey)
-	changed, err := sight.propertyConfig(property.DataSourceID, property.Type, shown)
+	changed, err := sight.propertyConfig(property.DataSourceID, property.ID, property.Type, shown)
 	if err != nil {
 		return written, err
 	}
 	// What a relation's old pair was called is no name for another's.
 	if property.Type == graphValueTypeRelation && mapString(stored, "relatedPropertyId") != mapString(next, "relatedPropertyId") {
 		return written, nil
+	}
+	if _, options := optionTypes[property.Type]; options && changed {
+		seen, err := sight.optionsOf(property.ID)
+		if err != nil {
+			return written, err
+		}
+		seen.optionsKept(next, stored)
 	}
 	if changed {
 		for key, value := range stored {
@@ -300,7 +362,7 @@ func (sight *settingsSight) keepProperty(property graphProperty, written json.Ra
 	}
 	// One changed elsewhere goes on reading what is closed to them, as it named it.
 	if expression := mapString(next, "formula"); property.Type == graphValueTypeFormula && expression != "" {
-		kept, err := sight.formulaKept(expression, storedFormulaText(stored), property.DataSourceID)
+		kept, err := sight.formulaKept(expression, formulaTypedNames(next), keptFormulaOf(stored), property.DataSourceID)
 		if err != nil {
 			return written, err
 		}
@@ -328,7 +390,7 @@ func (sight *settingsSight) keepButtonBlock(blockID string, written json.RawMess
 			return written, err
 		}
 	}
-	return sight.keepSteps(next, stored, buttonBlockStepsKey, "", written, at)
+	return sight.keepSteps(blockID, next, stored, buttonBlockStepsKey, "", written, at)
 }
 
 // stepsHoldClosed is whether a button's settings hold a step closed to who
@@ -339,30 +401,59 @@ func stepsHoldClosed(settings map[string]any, key string) bool {
 	return slices.ContainsFunc(actions, func(raw any) bool { step, _ := raw.(map[string]any); return step[settingClosedKey] == true })
 }
 
+// stepClosedToWriter is whether a step written of a data source uses a
+// property whose values its writer doesn't see, or reads another page's by a
+// name that tells them of none: which of the two, they aren't told.
+func (sight *settingsSight) stepClosedToWriter(step any, dataSourceID string) (bool, error) {
+	if closed, err := sight.closed(step, dataSourceID, unseen); err != nil || closed {
+		return closed, err
+	}
+	settings, _ := step.(map[string]any)
+	return sight.stepReadsClosed(settings, dataSourceID)
+}
+
 // keepSteps puts back, in a button's settings as written, each step closed to
 // the writer as it is kept, and refuses a step of theirs that uses a property
 // whose values they don't see. A button made of one they read — pasted,
 // duplicated — holds nothing in such a step's place, as a copy does
-// (copy_closed_settings.go).
+// (copy_closed_settings.go), and one a Leafen file brings, in the place of each
+// step closed to its importer too (settings_as_imported.go).
 func (sight *settingsSight) keepSteps(
-	next, stored map[string]any, key, dataSourceID string, written json.RawMessage, at string,
+	id string, next, stored map[string]any, key, dataSourceID string, written json.RawMessage, at string,
 ) (json.RawMessage, error) {
+	// A button a file brings that stands here is one the import wrote before it
+	// was stopped, written again as it was then.
+	if sight.imported != nil {
+		stored = nil
+	}
 	holdsClosed := stepsHoldClosed(next, key)
-	if ruled, err := sight.hasRules(); err != nil || !ruled && !holdsClosed {
+	if ruled, err := sight.hasRules(); err != nil || !ruled && !holdsClosed && len(stepFormulas(next[key], nil)) == 0 {
 		return written, err
 	}
 	document, _ := next[key].(map[string]any)
 	actions, _ := document["actions"].([]any)
-	if stored == nil && holdsClosed {
+	left := func() (json.RawMessage, error) {
+		if sight.imported != nil {
+			steps := []int{}
+			for index, raw := range actions {
+				if step, _ := raw.(map[string]any); step[settingClosedKey] == true {
+					steps = append(steps, index+1)
+				}
+			}
+			sight.imported.stepsLeft(id, steps)
+		}
 		copiedStepsWithoutClosed(document, key == buttonPropertyStepsKey)
+		return json.Marshal(next)
+	}
+	if stored == nil && holdsClosed {
 		var err error
-		if written, err = json.Marshal(next); err != nil {
+		if written, err = left(); err != nil {
 			return nil, err
 		}
 	}
 	keptDocument, _ := stored[key].(map[string]any)
 	kept, _ := keptDocument["actions"].([]any)
-	restored := false
+	restored, closes := false, false
 	for index, raw := range actions {
 		step, _ := raw.(map[string]any)
 		if step == nil {
@@ -383,16 +474,23 @@ func (sight *settingsSight) keepSteps(
 		if place >= 0 && graphViewValuesEqual(kept[place], raw) {
 			continue
 		}
-		closed, err := sight.closed(step, dataSourceID, unseen)
+		closed, err := sight.stepClosedToWriter(step, dataSourceID)
 		if err != nil {
 			return nil, err
+		}
+		if closed && sight.imported != nil {
+			step[settingClosedKey], closes = true, true
+			continue
 		}
 		if closed {
 			return nil, &graphRequestError{
 				status: http.StatusForbidden, code: errorCodeGraphPropertyAccessDenied, message: "You can't use this property.",
-				reason: fmt.Sprintf("%s.%s.actions[%d] uses a property this account can't see: someone with full access to the database can open the property to it", at, key, index),
+				reason: fmt.Sprintf("%s.%s.actions[%d] uses a property this account can't see, or names one that isn't there: someone with full access to the database can open the property to it", at, key, index),
 			}
 		}
+	}
+	if closes {
+		return left()
 	}
 	if !restored {
 		return written, nil

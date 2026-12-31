@@ -15,6 +15,7 @@ import { useProductToast } from "@/lib/productToast";
 import { developerConnectionHref } from "@/lib/router";
 import { serverUrl } from "@/lib/serverOrigin";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
+import { ownWords } from "@/lib/textDirection";
 import type { Session, Workspace } from "@/types";
 import { connectionErrorMessage } from "./connectionRefusal";
 import styles from "./InternalConnectionShare.module.css";
@@ -109,7 +110,7 @@ function SharePopup({ session, workspace, connectionId, anchor, onClose }: {
                   <button key={person.userId} type="button" role="option" aria-selected={false} className={styles.suggestion}
                     data-connection-owner-pick={person.userId} onClick={() => { setPicked(person); setQuery(""); searchRef.current?.focus(); }}>
                     <PersonAvatar userId={person.userId} size={22} />
-                    <span>{person.displayName || person.email}</span>
+                    <span {...ownWords()}>{person.displayName || person.email}</span>
                   </button>
                 ))}
               </div>
@@ -125,7 +126,7 @@ function SharePopup({ session, workspace, connectionId, anchor, onClose }: {
                 <span className={styles.name}>{owner.name}
                   {owner.id === session.user.id ? <span className={styles.me}> {t("developerTools.me")}</span> : null}
                   {owner.creator ? <span className={styles.badge}>{t("developerTools.internal.creator")}</span> : null}</span>
-                {owner.email ? <span className={styles.note}>{owner.email}</span> : null}
+                {owner.email ? <span className={styles.note} {...ownWords("ltr")}>{owner.email}</span> : null}
               </span>
               <button type="button" className={styles.role} aria-haspopup="menu" aria-expanded={menu?.owner.id === owner.id}
                 data-connection-owner-role onClick={(event) => {

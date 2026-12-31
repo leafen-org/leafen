@@ -29,16 +29,30 @@ const pageTreeLegalHoldScan = 100
 // judges them; without the module a page's own ask refuses every deletion
 // while any hold is active.
 func workspaceLegalHoldActive(app core.App, workspaceID string) (bool, error) {
-	if !tableKnown(app, organizationLegalHoldsTable) || organizationPolicy.PermanentDeleteHold == nil {
+	if organizationPolicy.PermanentDeleteHold == nil {
 		return false, nil
 	}
-	var active int
+	return legalHoldActiveOverWorkspace(app, workspaceID)
+}
+
+// legalHoldActiveOverWorkspace reports whether the workspace's organization
+// has a legal hold active, the organization module there or not, or a page in
+// it is kept by another's (legal_hold_moved_pages.go).
+func legalHoldActiveOverWorkspace(app core.App, workspaceID string) (bool, error) {
+	if !tableKnown(app, organizationLegalHoldsTable) {
+		return false, nil
+	}
+	moved := ""
+	if tableKnown(app, legalHoldMovedPagesTable) {
+		moved = ` OR ` + legalHoldMovedPageInWorkspaceSQL("{:workspaceId}")
+	}
+	var active bool
 	err := app.DB().NewQuery(`
-		SELECT COUNT(*) FROM {{leafen_organization_legal_holds}} AS [[hold]]
-		JOIN {{leafen_workspaces}} AS [[workspace]] ON [[workspace]].[[organization]] = [[hold]].[[organization_id]]
-		WHERE [[workspace]].[[id]] = {:workspaceId} AND [[hold]].[[status]] = 'active'
-	`).Bind(dbx.Params{"workspaceId": workspaceID}).Row(&active)
-	return active > 0, err
+		SELECT EXISTS (SELECT 1 FROM {{leafen_organization_legal_holds}} AS [[hold]]
+			JOIN {{leafen_workspaces}} AS [[workspace]] ON [[workspace]].[[organization]] = [[hold]].[[organization_id]]
+			WHERE [[workspace]].[[id]] = {:workspaceId} AND [[hold]].[[status]] = 'active')` + moved).
+		Bind(dbx.Params{"workspaceId": workspaceID}).Row(&active)
+	return active, err
 }
 
 // pageTreeKeptByLegalHold names the pages of the tree a permanent deletion of

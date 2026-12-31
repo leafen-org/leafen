@@ -24,6 +24,26 @@ export function useRowPageUnderPageLock({ holderPageId, readOnlyHere, held, snap
   service: unknown;
 }) {
   const holderLocked = usePageLockedForMe(holderPageId);
-  const editsOwnPage = snapshot?.accessRole === "edit" || snapshot?.accessRole === "full_access";
-  return holderLocked && readOnlyHere && !held && editsOwnPage && Boolean(service);
+  return holderLocked && readOnlyHere && !held && editsRowPage(snapshot) && Boolean(service);
+}
+
+/**
+ * Whether the page of a row opened over a view its reader only reads takes
+ * their edits all the same: the row is shared with them to edit on its own
+ * (editableForMe, as its cells in the view read it, rowValuesReadOnly), one
+ * they made there among them. The database's properties stay its editors'
+ * there, as on the row's own address (databaseWritable).
+ */
+export function rowPageSharedToEdit({ readOnlyHere, held, row, snapshot, service }: {
+  readOnlyHere: boolean;
+  held: boolean;
+  row: { id: string; editableForMe?: boolean } | undefined;
+  snapshot: DatabaseRowPageSnapshot | null;
+  service: unknown;
+}) {
+  return readOnlyHere && !held && row?.editableForMe === true && row.id === snapshot?.row.id && editsRowPage(snapshot) && Boolean(service);
+}
+
+function editsRowPage(snapshot: DatabaseRowPageSnapshot | null) {
+  return snapshot?.accessRole === "edit" || snapshot?.accessRole === "full_access";
 }

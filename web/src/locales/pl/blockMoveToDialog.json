@@ -17,5 +17,12 @@
   "toast": {
     "locked": "Strona jest zablokowana",
     "moveFailed": "Nie udało się przenieść bloku"
+  },
+  "underWay": {
+    "moving": "Przenoszenie bloków",
+    "copying": "Duplikowanie bloków",
+    "moved": "Przeniesiono bloki",
+    "copied": "Zduplikowano bloki",
+    "dismiss": "Zamknij"
   }
 }

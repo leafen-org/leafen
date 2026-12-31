@@ -13,6 +13,8 @@ import { errorField } from "@/lib/errorField";
 
 export type FormTransportAuthority = "public" | "member";
 
+const FORM_MOVED_CODE = "LEAFEN_WORKSPACE_MOVED";
+
 export interface PublicFormService {
   getDefinition(
     token: string,
@@ -85,6 +87,17 @@ export function publicFormErrorStatus(error: unknown) {
 export function publicFormLinkUnknown(error: unknown) {
   const fields = errorField(error, "fields");
   return publicFormErrorStatus(error) === 404 && Array.isArray(fields) && fields.includes("token");
+}
+
+/**
+ * A form whose workspace moved to another server (the server's form_moved.go):
+ * its address there, or the server's for one of its workspace's people, "" where
+ * the server names none; undefined for a form that didn't move.
+ */
+export function publicFormMovedTo(error: unknown): string | undefined {
+  if (publicFormErrorStatus(error) !== 410 || errorField(error, "code") !== FORM_MOVED_CODE) return undefined;
+  const address = errorField(error, "movedTo");
+  return typeof address === "string" && /^https?:\/\//u.test(address) ? address : "";
 }
 
 export function publicFormFailureReference(

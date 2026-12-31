@@ -14,6 +14,14 @@
   margin-top: var(--settings-row-gap, 24px);
 }
 
+/* Which workspaces the rows under it rule, when they are more than one. */
+.reach {
+  margin: 0 0 16px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 /* The words in a row's description that open 요청's list, in its own grey. */
 .requestsLink {
   padding: 0;

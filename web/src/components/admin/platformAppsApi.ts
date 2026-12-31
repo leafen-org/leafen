@@ -7,6 +7,7 @@ import type { AskedLine } from "../../../../shared-web/src/askedWords";
 import type { PlatformAskedBox, PlatformAskedLine, PlatformDoor, PlatformDriveFor, PlatformPerson, PlatformToGive, PlatformUnready, PlatformWho } from "./platformAskedApi";
 import type { PlatformLeftManaged, PlatformManagers } from "./platformManagersApi";
 import type { PlatformRemoved, PlatformTaken, PlatformUntaken } from "./platformExportApi";
+import type { PlatformAskedAgain } from "./platformAsksAgain";
 import { platformAnswered as answered } from "./platformAnswered";
 import { fetchSignedIn } from "../../../../shared-web/src/signedInRequests";
 
@@ -33,6 +34,8 @@ export type PlatformLinkedApp = { id: string; slug?: string; name: string };
 export type PlatformLink = {
   caller: PlatformLinkedApp; callee: PlatformLinkedApp; action: string; name: string; does?: PlatformDoes;
   state?: "missing" | "unopened" | "off" | "paused"; on: boolean;
+  /** How many people letting it asks again (platformAsksAgain.ts). */
+  asksAgain?: number;
 };
 /** What an action does: only reads, changes something, or changes what can't be undone. */
 export type PlatformDoes = "read" | "change" | "final";
@@ -45,11 +48,15 @@ export type PlatformUseNamed = Pick<PlatformUse, "service" | "may"> & Partial<Pi
 export type PlatformAgent = { asks?: string[]; does?: string[] };
 
 /**
- * Where an installed version came from: a catalog, a GitHub release or a
- * package's file ("" for one installed before the platform kept it), and
- * whether Leafen reviewed it — a version from the official catalog alone.
+ * Where an installed version came from: a catalog, a GitHub release, a
+ * package's file or a link someone shared it by, with the server's host the
+ * link is of ("" for one installed before the platform kept it), and whether
+ * Leafen reviewed it — a version from the official catalog alone.
  */
-export type PlatformSource = { kind: "catalog" | "github" | "file" | ""; catalog?: string; catalogName?: string; repo?: string; tag?: string; reviewed: boolean };
+export type PlatformSource = { kind: "catalog" | "github" | "file" | "link" | ""; host?: string; catalog?: string; catalogName?: string; repo?: string; tag?: string; reviewed: boolean };
+
+/** The websites whose pages may show an app's screen, how many there may be, and the address their pages hold, none where others open the server at none of https. */
+export type PlatformEmbed = { sites: string[]; most: number; page?: string };
 
 /** An app the platform installed, as its administration answers it. */
 export type PlatformApp = {
@@ -63,6 +70,8 @@ export type PlatformApp = {
   /** Its icon's address, from its package (a server path). */
   icon?: string;
   developer?: string;
+  /** It reads as Leafen's while Leafen didn't review the app. */
+  developerClaimed?: boolean;
   /** The fingerprint of the key its package is signed by, "" for one trusted unsigned. */
   signedBy?: string;
   /** The company groups whose people may use it; none is every account, the server's guests with guests alone. */
@@ -72,9 +81,14 @@ export type PlatformApp = {
   who?: PlatformWho;
   /** The parts of it the administrator opens one by one: those off, and the ways out that reach anyone. */
   doors?: PlatformDoor[];
+  /** An app it works with could send on what it tells that one, and one tells it what that one reads. */
+  sendsBy?: boolean;
+  told?: boolean;
   /** Whether it shows in pages (blocks, a side panel, menu lines), where each organization may turn it off in its own. */
   inPages?: boolean;
   problem?: string;
+  /** That is as its data is a later version's, which opens it once installed again. */
+  dataAhead?: boolean;
   /** Why it doesn't run: "administrator" (paused here), "refusals" (paused by the server) or "revoked". */
   paused?: string;
   revoked?: string;
@@ -82,9 +96,13 @@ export type PlatformApp = {
   agent?: PlatformAgent;
   notices?: boolean;
   schedules?: string[];
+  /** What it does at set times, or keeps running, waits for the administrator's word (`laterHeld`). */
+  workHeld?: boolean;
   failed?: { name: string; at: string; error: string };
   source?: PlatformSource;
   trouble?: { name: string; skipped: number; failed: number }[];
+  /** While what it keeps running waits for its turn: how many apps' the server keeps running at a time. */
+  longRunWaits?: number;
   /** The outside addresses it reaches through Leafen, with the secrets each carries as set. */
   network?: PlatformRelay[];
   /** The TCP and TLS addresses it opens; the addresses the administrator sets for them; whether people may give it their credentials. */
@@ -110,9 +128,14 @@ export type PlatformApp = {
   /** It declares guests, and the administrator lets it take them: its own setting (guestsBlocked beside the apps blocks every app's). */
   takesGuests?: boolean;
   guestsOn?: boolean;
-  /** Its version opens to anyone with the app's address too, and the administrator lets it. */
+  /** How many people letting it take them asks again (platformAsksAgain.ts). */
+  guestsAskAgain?: number;
+  /** Its version opens to anyone with the app's address too, and the administrator lets it, or had before who uses the app changed. */
   byAddress?: boolean;
   addressOn?: boolean;
+  addressShut?: boolean;
+  /** The websites whose pages may show its screen; none for a version that says nothing of it. */
+  embed?: PlatformEmbed;
   /** What its guests may do once let in, beside being in its rooms. */
   guestActs?: PlatformGuestAct[];
   /** How many megabytes a file they put in may take, and all of theirs together; none where they put in none. */
@@ -148,7 +171,9 @@ export type PlatformHookAddress = { id: string; list?: string; name: string; hos
   stopped?: "refused" | "left" | "unread" | "resting"; until?: string };
 export type PlatformHook = { key: string; name?: string; verify: string; address: string; made: boolean; waiting?: number;
   /** The calls of the last week its action failed for good, and why the last one did (appRunWords). */
-  failed?: number; lastError?: string; last?: string };
+  failed?: number; lastError?: string; last?: string;
+  /** The calls it refused in the last days, and when and why the last one was (AppHookRefused.tsx). */
+  refused?: number; refusedLast?: string; refusedWhy?: string };
 /** A change that runs an app: its types, the app's table it is about, and the changes of the last week it lost, as a webhook's failed calls. */
 export type PlatformEvent = { key: string; types: string[]; table?: string; failed?: number; lastError?: string };
 /** An action an app runs later: how many wait, are on hold or weren't run after a restore, and those of the last week that failed for good, with why the last did. */
@@ -218,12 +243,17 @@ export type PlatformOverview = {
   tellsAsked?: boolean;
   /** The server blocks every app's guest links, whatever each app's guestsOn says. */
   guestsBlocked: boolean;
+  /** How many people the switch over every app's guest links, or over their ways out, asks again as it goes off (platformAsksAgain.ts). */
+  guestBlockAsksAgain?: number; outsideAsksAgain?: number;
   /** The mail the apps send, for the server whole; none from a server before it. */
   mail?: PlatformMail;
   /** The server shuts every app's ways out, undefined on one without the switch. */
   outsideClosed?: boolean;
-  /** How much of what the apps had planned on another server waits for the administrator's word, and that they said to leave it. */
-  laterHeld?: number; laterStopped?: boolean;
+  /**
+   * How much of what the apps do on their own waits for the administrator's word, as another server may do it too, and that
+   * they said to leave it. Without `workHeld` it is only what the apps had planned: they do the rest.
+   */
+  laterHeld?: number; workHeld?: boolean; laterStopped?: boolean;
 };
 
 /** How many mails the apps send in a day, how many went in the last 24 hours, whom the server says to ask, and whether it has mail settings. */
@@ -242,6 +272,10 @@ export type PlatformPackageAbout = {
   /** Its manifest's id. */
   id?: string;
   slug: string; name: string; version: string; developer?: string; signedBy: string;
+  /** Its name, and its maker's, read as Leafen's own while Leafen didn't review it. */
+  nameClaimed?: boolean; developerClaimed?: boolean;
+  /** Where one a link brought is from. */
+  source?: PlatformSource;
   /** Its source's license, as its manifest names it: an SPDX expression or LicenseRef-<name>; none where it names none. */
   license?: string;
   /** Its uses and network are for an older server's answer (platformAsksBefore.ts): the lines of the list mark an update themselves. */
@@ -266,6 +300,8 @@ export type PlatformPackageAbout = {
   guestLinks?: PlatformGuestsLine;
   /** Whether people may give it the accounts of theirs it asks for, the box as it opens (internal/platform/people_give.go); none where it asks nothing anew, and from an older server. */
   peopleGive?: { ticked: boolean };
+  /** Whom installing it asks again, by its boxes (platformAsksAgain.ts). */
+  asksAgain?: PlatformAskedAgain[];
   /** From a catalog: its newest version, where this server is too old for that one and is offered this. */
   newer?: AppCatalogNewer;
 };
@@ -290,8 +326,9 @@ export type PlatformGuestsSaid = "off" | "on" | "address";
 export async function readPlatformApps(session: Session): Promise<PlatformOverview> {
   const overview = await answered<Partial<PlatformOverview>>(await fetchFromPlatform("/a/_platform/api/admin", {}, session));
   return { apps: overview.apps ?? [], removed: overview.removed ?? [], groups: overview.groups ?? [], guestsBlocked: overview.guestsBlocked === true,
-    outsideClosed: overview.outsideClosed, laterHeld: overview.laterHeld ?? 0, laterStopped: overview.laterStopped === true, mail: overview.mail,
-    leftManaged: overview.leftManaged, taken: overview.taken, tellsAsked: overview.tellsAsked };
+    outsideClosed: overview.outsideClosed, laterHeld: overview.laterHeld ?? 0, workHeld: overview.workHeld === true, laterStopped: overview.laterStopped === true, mail: overview.mail,
+    leftManaged: overview.leftManaged, taken: overview.taken, tellsAsked: overview.tellsAsked,
+    guestBlockAsksAgain: overview.guestBlockAsksAgain, outsideAsksAgain: overview.outsideAsksAgain };
 }
 
 /** The name the installed apps' list is kept and held by in the tab (appsChangedEvents.ts): one list for every screen that shows it. */
@@ -350,6 +387,13 @@ export async function setPlatformGuests(session: Session, appId: string, said: P
   }, session));
 }
 
+/** Names a website whose pages may show an app's screen, or takes it away: the websites as they stand after it. */
+export async function setPlatformEmbed(session: Session, appId: string, site: string, on: boolean) {
+  return answered<{ embed: PlatformEmbed }>(await fetchSignedIn("/a/_platform/api/admin/embed", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ app: appId, site, on }),
+  }, session));
+}
+
 /** Lets an app (by "app:" and its slug) run another's actions, every one it asks for that can be undone, or cuts it off. */
 export async function setPlatformLink(session: Session, appId: string, to: string, on: boolean) {
   return answered<{ links: PlatformLink[] }>(await fetchSignedIn("/a/_platform/api/admin/link", {
@@ -378,13 +422,6 @@ export async function setPlatformOutsideClosed(session: Session, closed: boolean
   }, session));
 }
 
-/** Whether this server does what its apps had planned on the server its data came from. */
-export async function answerPlatformLater(session: Session, run: boolean) {
-  return answered<{ laterHeld: number; laterStopped: boolean }>(await fetchSignedIn("/a/_platform/api/admin/later", {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ run }),
-  }, session));
-}
-
 /** A member's request to let an app take guests, or use another app: "" while it waits, else how it was answered, by whom and when; blocked while the server blocks every app's. */
 export type PlatformGuestAsk = { id: string; answer: "" | "allowed" | "declined"; answeredBy?: string; answeredByName?: string; answeredAt?: string; blocked?: boolean;
   /** It is about another app, and allowing it takes more than a word: Server admin › Apps is where. */
@@ -393,6 +430,10 @@ export type PlatformGuestAsk = { id: string; answer: "" | "allowed" | "declined"
   at?: string;
   /** What allowing it opens, told as an install's review tells it. */
   opens?: PlatformAskedLine[];
+  /** What the app could send out of the server then, and where to, in the server's words. */
+  sends?: string;
+  /** How many people allowing it asks again (platformAsksAgain.ts). */
+  asksAgain?: number;
   /** Who asked to use the app, whom allowing it gives it to. */
   people?: PlatformPerson[] };
 
@@ -412,9 +453,11 @@ export async function answerPlatformGuestAsk(session: Session, id: string, allow
  * One of an app's endpoints. A public one an administrator opened answers
  * anyone, and may have a short address, /tv: short is the one it has —
  * shortHeld once Leafen itself has something there, where it leads nowhere —,
- * and wish the one the app asks for, "" where another has it.
+ * and wish the one the app asks for, "" where another has it. With images, other
+ * websites may show its images too, and with frames its pages show other
+ * websites inside them.
  */
-export type PlatformEndpoint = { key: string; name: string; address: string; public?: boolean; open?: boolean; short?: string; shortHeld?: boolean; wish?: string };
+export type PlatformEndpoint = { key: string; name: string; address: string; public?: boolean; open?: boolean; short?: string; shortHeld?: boolean; wish?: string; images?: boolean; frames?: boolean };
 
 /** Opens one of an app's public endpoints to anyone, with the short address given or none, or shuts it again. */
 export async function setPlatformEndpointOpen(session: Session, appId: string, endpoint: string, open: boolean, short?: string) {

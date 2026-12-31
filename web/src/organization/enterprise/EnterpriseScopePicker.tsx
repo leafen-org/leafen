@@ -13,7 +13,8 @@ import { pagePlace, type Place } from "@/lib/pagePath";
 import styles from "./EnterpriseScopePicker.module.css";
 import { ReadFailed } from "@/components/ReadFailed";
 
-export type EnterpriseScopeChoice = { id: string; label: string; detail?: string; place?: Place };
+/** within: the workspace a page is in, where the organization has several. */
+export type EnterpriseScopeChoice = { id: string; label: string; detail?: string; place?: Place; within?: string };
 export type EnterpriseScopeKind = "workspace" | "custodian" | "page";
 
 /**
@@ -60,18 +61,21 @@ export function EnterpriseScopePicker({ kind, organizationId, workspaces, select
       return workspaces.filter((workspace) => matches(workspace.name)).slice(0, 8)
         .map((workspace) => ({ id: workspace.id, label: workspace.name }));
     }
-    // Each page with where it sits, so two pages of one name tell apart
-    // (2026-11-06: two "시작하기"). Only this
+    // Each page with its workspace, where there are several, and where it sits,
+    // so two pages of one name tell apart (2026-11-06: two "시작하기"). Only this
     // organization's: the workspace open behind the settings may be another
     // organization's of the same person, whose pages a hold here can't keep
     // (the server refuses them).
     const pages = productPages?.pages ?? [];
     const pagesById = pagesByIdOf(pages), outOfTrash = outOfTrashIn(pages);
-    const ours = new Set(workspaces.map((workspace) => workspace.id));
+    const ours = new Map(workspaces.map((workspace) => [workspace.id, workspace.name]));
     return pages
       .filter((page) => ours.has(page.workspaceId) && outOfTrash(page) && matches(pageNames.title(page)))
       .slice(0, 8)
-      .map((page) => ({ id: page.id, label: pageNames.title(page), place: pagePlace(page, pagesById) }));
+      .map((page) => ({
+        id: page.id, label: pageNames.title(page), place: pagePlace(page, pagesById),
+        within: workspaces.length > 1 ? ours.get(page.workspaceId) : undefined,
+      }));
   }, [kind, people, productPages?.pages, query, workspaces, pageNames]);
 
   // The workspace open behind the settings is another organization's: its pages aren't offered here.
@@ -86,6 +90,7 @@ export function EnterpriseScopePicker({ kind, organizationId, workspaces, select
           {selected.map((choice) => (
             <li key={choice.id}>
               {choice.label}
+              {choice.within ? <small>{choice.within}</small> : null}
               <button type="button" aria-label={t("enterpriseScopeRemove", { name: choice.label })}
                 onClick={() => onChange(selected.filter((other) => other.id !== choice.id))}>×</button>
             </li>
@@ -95,13 +100,16 @@ export function EnterpriseScopePicker({ kind, organizationId, workspaces, select
       <input type="search" value={query} placeholder={t("enterpriseScopeSearch")} aria-label={label}
         onChange={(event) => setQuery(event.target.value)} />
       <ul className={styles.results}>
-        {open.map((result) => (
-          <li key={result.id}>
-            <button type="button" onClick={() => { onChange([...selected, result]); setQuery(""); }}>
-              <span>{result.label}</span>{result.place?.length ? <small><PlaceLine place={result.place} /></small> : result.detail ? <small>{result.detail}</small> : null}
-            </button>
-          </li>
-        ))}
+        {open.map((result) => {
+          const place = [...(result.within ? [result.within] : []), ...(result.place ?? [])];
+          return (
+            <li key={result.id}>
+              <button type="button" onClick={() => { onChange([...selected, result]); setQuery(""); }}>
+                <span>{result.label}</span>{place.length ? <small><PlaceLine place={place} /></small> : result.detail ? <small>{result.detail}</small> : null}
+              </button>
+            </li>
+          );
+        })}
         {kind === "custodian" && failed ? (
           <li><ReadFailed message={t("enterpriseScopePeopleLoadFailed")} onRetry={() => setSearchTurn((turn) => turn + 1)} /></li>
         ) : open.length === 0 ? (

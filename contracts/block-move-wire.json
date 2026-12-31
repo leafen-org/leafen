@@ -114,7 +114,8 @@
       "fields": [
         { "goName": "Revision", "jsonName": "revision", "goType": "int", "tsType": "number" },
         { "goName": "Discovered", "jsonName": "discovered", "goType": "int", "tsType": "number" },
-        { "goName": "Moved", "jsonName": "moved", "goType": "int", "tsType": "number" }
+        { "goName": "Moved", "jsonName": "moved", "goType": "int", "tsType": "number" },
+        { "goName": "Percent", "jsonName": "percent", "goType": "int", "tsType": "number" }
       ]
     },
     {

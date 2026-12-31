@@ -70,8 +70,10 @@
 .frame { flex: 1; min-height: 0; width: 100%; border: 0; display: block; }
 /* An HTML file's preview: its page (HtmlEmbedBlock .page) over the window's body, the pixel it reaches past either side cut. */
 .htmlFrame { flex: 1; min-height: 0; overflow: hidden; }
+.htmlFrame + .htmlStopped { flex: none; padding: 8px 16px; border-top: 1px solid var(--border-default); }
 .htmlMark { flex: none; padding: 1px 6px; border-radius: 4px; background: var(--bg-hover); color: var(--text-secondary); font-size: 12px; font-weight: 600; }
 .previewFailed { margin: 40px 16px; color: var(--text-secondary); font-size: 14px; text-align: center; }
+.previewAgain { margin-inline-start: 12px; font-size: 14px; }
 /* Said once the person can no longer change the page: the app reads on, saving stops. */
 .editingEnded { margin: 0; padding: 8px 16px; border-bottom: 1px solid var(--border-default); color: var(--text-secondary); font-size: 13px; }
 /* Said once the app is gone from the server while the window holds changes, with them to download. */

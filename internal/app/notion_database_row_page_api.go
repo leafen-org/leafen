@@ -203,6 +203,10 @@ func notionDatabaseRowPageObject(
 	if err != nil {
 		return nil, err
 	}
+	publicURL, err := notionPagePublicURL(app, origin, authorization.Identity, authority.RowID)
+	if err != nil {
+		return nil, err
+	}
 	return map[string]any{
 		"object":           "page",
 		"id":               identities.PageID,
@@ -218,7 +222,7 @@ func notionDatabaseRowPageObject(
 		"is_locked":        authority.Locked,
 		"properties":       notionPropertyObjects(properties),
 		"url":              notionRowPageObjectURL(origin, identities.PageID, properties),
-		"public_url":       nil,
+		"public_url":       publicURL,
 	}, nil
 }
 

@@ -92,11 +92,11 @@ func fetchMCPBlock(ctx context.Context, app core.App, block storedNotionBlock, i
 		if document, found, err := readPageText(app, block.PageID); err != nil {
 			return nil, notionMCPFetchOutput{}, failedBecause(errMCPToolFailed, err)
 		} else if found {
-			var spans []graphTextSpan
-			spans, words = rowPageBlockTextAsItStands(document, block.ID, false)
+			spans, stored := rowPageBlockTextAsItStands(document, block.ID, false)
+			words = mcpBlockWords(mcpReaderCloses(app, authority), document, block.ID)
 			mentions := mcpPropertyMentions(app, authority, workspace.WorkspaceID)
 			mentions.Discussions = own
-			written = mcpPropertyMarkdown(words, spans, mentions)
+			written = mcpPropertyMarkdown(stored, spans, mentions)
 		}
 	}
 	reader := mcpMarkdownReader(authority)
@@ -127,9 +127,13 @@ func fetchMCPBlock(ctx context.Context, app core.App, block storedNotionBlock, i
 		}
 	}
 	recordMCPReads(app, authority, workspace.WorkspaceID, []contentRead{{Kind: "page", ID: block.PageID, How: contentReadOpen}})
+	notice, err := outsideNotice(app, block.PageID)
+	if err != nil {
+		return nil, notionMCPFetchOutput{}, failedBecause(errMCPToolFailed, err)
+	}
 	return nil, notionMCPFetchOutput{
 		Metadata: notionMCPFetchMetadata{Type: "block"}, Title: title, URL: address,
-		Text: mcpFetchPageHead(address, asOf) + fmt.Sprintf("<page url=\"%s\">\n%s%s\n<properties>\n%s\n</properties>\n%s\n</page>",
+		Notice: notice, Text: mcpFetchPageHead(address, asOf) + fmt.Sprintf("<page url=\"%s\">\n%s%s\n<properties>\n%s\n</properties>\n%s\n</page>",
 			mcpFetchAttribute(address), discussions, mcpAncestorPathText(ancestors), properties, content),
 	}, nil
 }

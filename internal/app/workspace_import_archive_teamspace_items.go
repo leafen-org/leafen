@@ -75,7 +75,7 @@ func (r *durableJobRunner) applyWorkspaceArchiveTeamspaces(
 			})
 		}
 		if item.Teamspace.Archived && made != "" {
-			if err := r.archiveWorkspaceArchiveTeamspace(job, item.Teamspace.ID, made); err != nil {
+			if err := r.archiveWorkspaceArchiveTeamspace(job, item.Teamspace.ID, made, item.Teamspace.ArchivedOpen); err != nil {
 				return err
 			}
 		}
@@ -110,10 +110,12 @@ func (r *durableJobRunner) applyWorkspaceArchiveTeamspaces(
 // archiveWorkspaceArchiveTeamspace archives a made Teamspace that was
 // archived where it was exported, once its pages are in, through the
 // ordinary archive change, the importer its archiver as for an archived
-// page. One archived already — this turn retried — is left as it is, and so
-// is one the change refuses, kept as a live Teamspace rather than stopping
-// the import.
-func (r *durableJobRunner) archiveWorkspaceArchiveTeamspace(job storedJob, archivedID, madeID string) error {
+// page. One archived already — this turn retried — isn't archived again, and
+// one the change refuses is kept as a live Teamspace rather than stopping the
+// import. One shut to the rest of its workspace there, or of an archive from
+// before that was said, is shut here, in a turn retried too: a server that
+// stopped after the archiving, which opens it, hadn't shut it yet.
+func (r *durableJobRunner) archiveWorkspaceArchiveTeamspace(job storedJob, archivedID, madeID string, open bool) error {
 	row := struct {
 		ArchivedAt int64 `db:"archived_at"`
 		Revision   int   `db:"revision"`
@@ -127,18 +129,25 @@ func (r *durableJobRunner) archiveWorkspaceArchiveTeamspace(job storedJob, archi
 		}
 		return err
 	}
-	if row.ArchivedAt != 0 {
+	if row.ArchivedAt == 0 {
+		_, _, err := executeTeamspaceMutation(context.Background(), r.app, r.rooms, job.Owner, job.WorkspaceID,
+			teamspaceMutationInput{
+				// Not the making request's prefix, which the import's cleanup and
+				// a move's places read as the Teamspaces made.
+				RequestID: "workspace-import-archived:" + job.ID + ":" + archivedID,
+				Action:    teamspaceActionArchive, TeamspaceID: madeID, ExpectedRevision: row.Revision,
+			})
+		if errors.Is(err, errTeamspaceNotFound) || errors.Is(err, errTeamspaceConflict) || errors.Is(err, errTeamspaceInvalid) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+	}
+	if open {
 		return nil
 	}
-	_, _, err := executeTeamspaceMutation(context.Background(), r.app, r.rooms, job.Owner, job.WorkspaceID,
-		teamspaceMutationInput{
-			// Not the making request's prefix, which the import's cleanup and
-			// a move's places read as the Teamspaces made.
-			RequestID: "workspace-import-archived:" + job.ID + ":" + archivedID,
-			Action:    teamspaceActionArchive, TeamspaceID: madeID, ExpectedRevision: row.Revision,
-		})
-	if errors.Is(err, errTeamspaceNotFound) || errors.Is(err, errTeamspaceConflict) || errors.Is(err, errTeamspaceInvalid) {
-		return nil
-	}
+	_, err := r.app.DB().NewQuery(`UPDATE {{leafen_teamspaces}} SET [[archived_outside]]={:unsaid} WHERE [[id]]={:id} AND [[archived_at]]!=0`).
+		Bind(dbx.Params{"unsaid": teamspaceArchivedOutsideUnsaid, "id": madeID}).Execute()
 	return err
 }

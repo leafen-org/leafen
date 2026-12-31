@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "@/api";
 import type { WorkspaceInviteLink } from "@/accessRequestWire.generated";
 import { workspaceInviteAddress } from "@/components/settings/WorkspaceInviteLinkControls";
+import { useReadWhileReady } from "@/lib/useReadWhileReady";
 import type { Session } from "@/types";
 
 /**
@@ -24,6 +25,14 @@ export function useTeamspaceInviteLink(session: Session, workspaceId: string, te
     });
     return () => controller.abort();
   }, [allowed, attempt, session, teamspaceId, workspaceId]);
+  // Another owner turns it off, and the one held here opens nothing any more.
+  const changes = useRef(0);
+  useReadWhileReady(Boolean(link?.enabled), async (signal) => {
+    if (!teamspaceId) return;
+    const before = changes.current;
+    const now = await api.readTeamspaceInviteLink(session, workspaceId, teamspaceId, signal).catch(() => null);
+    if (now && !signal.aborted && before === changes.current) setLink(now);
+  });
   return {
     link,
     /** The link couldn't be read; `retry` reads it again. */
@@ -32,7 +41,12 @@ export function useTeamspaceInviteLink(session: Session, workspaceId: string, te
     address: link?.enabled && link.token ? workspaceInviteAddress(link.token) : null,
     async set(enabled: boolean) {
       if (!teamspaceId) return;
-      setLink(await api.setTeamspaceInviteLink(session, workspaceId, teamspaceId, enabled));
+      changes.current += 1;
+      try {
+        setLink(await api.setTeamspaceInviteLink(session, workspaceId, teamspaceId, enabled));
+      } finally {
+        changes.current += 1;
+      }
     },
   };
 }

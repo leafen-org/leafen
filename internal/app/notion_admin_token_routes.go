@@ -46,10 +46,19 @@ func createNotionAdminTokenRoute(event *core.RequestEvent) error {
 	if err := event.BindBody(&input); err != nil {
 		return writeNotionAdminTokenError(event, bodyRefusal(errNotionAdminTokenInvalid, "token", err), "create-bind")
 	}
+	if _, err := normalizeNotionAdminTokenCreate(input); err != nil {
+		return writeNotionAdminTokenError(event, err, "create")
+	}
+	if held, answer := heldBeforeKey(event, keySaysAdmin, authorization.OrganizationID, input.Label); held {
+		return answer
+	}
 	response, err := createNotionAdminToken(
 		event.Request.Context(), event.App, authorization, input,
 	)
 	if err != nil {
+		return writeNotionAdminTokenError(event, err, "create")
+	}
+	if err := noteKeyMade(event, event.App, response.AdminToken.ID); err != nil {
 		return writeNotionAdminTokenError(event, err, "create")
 	}
 	status := http.StatusCreated

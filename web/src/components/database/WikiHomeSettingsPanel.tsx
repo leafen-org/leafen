@@ -1,7 +1,7 @@
 "use client";
 
-import { type RefObject, useEffect, useRef, useState } from "react";
-import { FileText, X } from "@/icons/leafen";
+import { type RefObject, useEffect, useRef } from "react";
+import { FileText, RoundCloseIcon } from "@/icons/leafen";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { databaseViewLabels } from "./databaseViewLabels";
 import { PanelHeadBox, PanelHeading } from "./panelHead";
@@ -9,6 +9,7 @@ import { useDockedPanelTop } from "./useDockedPanelTop";
 import dockColumn from "./dockedPanelColumn.module.css";
 import styles from "./DatabaseViewSettingsPanel.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { useTypedOver } from "../../../../shared-web/src/typedOver";
 
 /**
  * A wiki's Home's settings, which its "⋯" "이름 바꾸기" opens: the view
@@ -26,7 +27,7 @@ export function WikiHomeSettingsPanel({ name, placeholder, dockRef, onRename, on
   onClose(): void;
 }) {
   const labels = databaseViewLabels();
-  const [value, setValue] = useState(name || placeholder);
+  const [value, setValue, given] = useTypedOver(name || placeholder, undefined, () => { keep(value); });
   const panelRef = useRef<HTMLDivElement>(null);
   const dockTop = useDockedPanelTop(dockRef, true, panelRef);
   // The page narrows beside it, as beside a view's settings.
@@ -38,16 +39,18 @@ export function WikiHomeSettingsPanel({ name, placeholder, dockRef, onRename, on
   // Docked beside the page as a view's settings are, a press beside it closes it and goes on to what it pressed,
   // as theirs does (useDatabaseToolbarController's docked panel).
   useOverlayLayer(true, { kind: "side-peek", closesAfterClick: false, ref: panelRef, onEscape: onClose, onOutsidePress: onClose });
-  const keep = (next: string) => {
+  function keep(next: string) {
     const kept = next.trim() === placeholder ? "" : next.trim();
-    if (kept !== name) onRename(kept);
-  };
+    if (kept === name) return;
+    given();
+    onRename(kept);
+  }
   return (
     <div ref={panelRef} className={`${styles.panel} ${dockColumn.column}`} role="dialog" aria-label={labels.viewSettingsLabel}
       data-docked-panel="true" data-wiki-home-settings style={dockTop === null ? undefined
         : { top: `max(var(--page-panel-top, var(--topbar-height)), ${dockTop}px)` }}>
       <button type="button" className={styles.close} aria-label={labels.closeViewSettings} onClick={onClose}>
-        <X size="tiny" aria-hidden="true" />
+        <RoundCloseIcon size="tiny" aria-hidden="true" />
       </button>
       <PanelHeadBox>
         <div className={styles.panelBody} data-panel-body data-edge-fade=""><div className={styles.panelContent}>

@@ -47,6 +47,11 @@ workspace you make.
 **Number format** sets the separators numbers and currencies show with:
 **Default** (your language's), **1,000,000.00** or **1.000.000,00**.
 
+Where you write a decimal comma, a number you type can still have a decimal
+point, as other programs write one: "0.125" is 0,125. A number that reads both
+ways goes by your format: "1.234" is one thousand two hundred thirty-four where
+you part thousands with points.
+
 ## Dates and the week
 
 - **Date format** sets how a new **@** date mention reads: **Full date**,

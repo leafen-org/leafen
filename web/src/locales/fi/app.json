@@ -60,12 +60,17 @@
     "textNoAddress": "Tämän palvelimen tiedot siirrettiin toiselle palvelimelle. Täällä tehtyjä muutoksia ei säilytetä. Avaa Leafen sen palvelimen osoitteessa, joka otti tiedot haltuunsa.",
     "open": "Avaa uusi palvelin",
     "paused": "Tämä palvelin ei juuri nyt saa yhteyttä varmuuskopiosijaintiinsa, ja sen varapalvelin saattaa ottaa hallinnan, joten se ei ota vastaan muutoksia, ennen kuin yhteys palautuu.",
+    "handingOver": "Tämä palvelin on juuri nyt siirtämässä hallintaa varapalvelimelleen, joten se ei ota vastaan muutoksia.",
     "standby": "Tämä on varapalvelin: se seuraa toista palvelinta eikä ota vastaan omia muutoksia, sillä sen tiedot, käyttäjätilit ja ylläpitäjät mukaan lukien, korvataan, kun se ottaa hallinnan.",
     "standbyOf": "Tämä on palvelimen {{address}} varapalvelin: se ei ota vastaan omia muutoksia, koska sen tiedot, käyttäjätilit ja ylläpitäjät mukaan lukien, korvataan kyseisen palvelimen tiedoilla, kun se ottaa hallinnan.",
     "openPrimary": "Avaa pääpalvelin",
     "tookOver": "Tämä palvelin ei vastaa, ja sen varapalvelin {{address}} on ottanut hallinnan.",
     "openPair": "Jatka siellä",
+    "another": "Tässä osoitteessa on nyt toinen Leafen-palvelin. Kirjautumisesi ja kaikki, mitä ei ole vielä tallennettu, pysyvät tällä laitteella, ja kaikki jatkuu automaattisesti, kun oma palvelimesi on taas käytössä.",
+    "anotherGo": "Käytä tätä palvelinta",
     "workspace": "Tämä työtila siirrettiin toiselle palvelimelle, eikä se enää ota vastaan muutoksia täällä.",
+    "workspaceAt": "Tämä työtila on siirtynyt toiselle palvelimelle ({{address}}) eikä ota enää vastaan muutoksia täällä.",
+    "startScreen": "Siirtynyt toiselle palvelimelle ({{address}}): {{workspaces}}.",
     "workspaceSending": "Tätä työtilaa siirretään toiselle palvelimelle, eikä se ota vastaan muutoksia täällä."
   },
   "properAddress": {
@@ -110,6 +115,7 @@
     "formHome": "Tämä palvelin avautuu toistaiseksi vain omassa verkossaan (samassa toimistossa tai kotona). Vaikka lähettäisit linkin, kukaan sen ulkopuolella ei voi avata tätä lomaketta.",
     "appLoopback": "Tämä palvelin avautuu toistaiseksi vain tietokoneella, jolla Leafen pyörii. Kukaan muu ei voi avata tätä sovellusta edes linkillä.",
     "appHome": "Tämä palvelin avautuu toistaiseksi vain omassa verkossaan (samassa toimistossa tai kotona). Kukaan sen ulkopuolella ei voi avata tätä sovellusta edes linkillä.",
+    "devicesFirst": "Puhelimet ja muut tietokoneet voivat avata tämän palvelimen, kun yhteys ulkopuolelta on sallittu.",
     "askAdministrator": "Pyydä palvelimen ylläpitäjää sallimaan yhteys ulkopuolelta.",
     "turnOn": "Salli yhteys ulkopuolelta",
     "keepAddress": "Aseta pysyvä osoite"

@@ -52,7 +52,7 @@
     "items": [
       "Ku buɗe app.notion.com/developers/connections (“Developer connections” a cikin kayan aikin haɓakawa na Notion) kuma ku shiga Notion idan ya neme ku. Mai wannan wurin aikin na Notion ne kaɗai zai iya yin haɗi (a Business da Enterprise, masu shi na iya barin mambobi ma), don haka idan ba ku ne mai shi ba, ku nemi mai shi ya yi shi.",
       "Idan jerin yana da haɗi da kuka yi wa Leafen a baya, ku buɗe shi maimakon ƙirƙirar sabo (wanda ba ku ƙara amfani da shi ba ana iya goge shi a “Danger zone” na shafinsa). Idan ba haka ba, ku danna “New connection”, ku rubuta suna kamar Leafen a “Connection name”, ku tabbatar “Development workspace” shi ne wurin aikin da za a matsar da shi (ba za a iya canza shi daga baya ba), ku bar “API token” a ƙarƙashin “Authentication method”, ku bar “Token expiration” a “No expiration” kuma ku danna “Create connection”. Token ɗin da wa'adinsa zai ƙare zai hana “Sake shigo da canje-canje” daga baya. Ƙirƙirar haɗi na nufin yarda da sharuɗɗan masu haɓakawa na Notion.",
-      "A shafin haɗin, ku buɗe “Content access” kuma ku danna “Edit access”. A tagar da za ta buɗe, shafuka suna cikin rukunoni (sararin ƙungiyoyinku, shafukan da aka raba muku, shafukanku na sirri): ku buɗe kowane rukuni, ku yi wa shafukan matakin farko da za a matsar alama kuma ku danna “Save”. Shafukan da ke ƙarƙashinsu za su bi su.",
+      "A shafin haɗin, ku buɗe “Content access” kuma ku danna “Edit access”. A tagar da za ta buɗe, shafuka suna cikin rukunoni (sararin ƙungiyoyinku, shafukan da aka raba muku, shafukanku na sirri): ku buɗe kowane rukuni, ku yi wa shafukan matakin farko da za a matsar alama kuma ku danna “Save”. Shafukan da ke ƙarƙashinsu za su bi su. Amma shafin da aka cire shi kaɗai daga wannan haɗin ba zai bi su ba, kuma idan layi ne na rumbun bayanai, Notion ba ya faɗin haka, kuma wataƙila Leafen ba zai iya gaya muku cewa shafin ba ya nan ba.",
       "Ku koma “Configuration”, ku yi wa “Read content” da “Read comments” alama a ƙarƙashin “Capabilities” (ba tare da “Read comments” ba, babu sharhi da zai zo). Leafen yana karantawa kawai, don haka “Update content”, “Insert content” da “Insert comments” na iya kasancewa a kashe. A ƙarƙashin “User capabilities”, ku zaɓi “Read user information including email addresses” (don mutanen Notion su dace da mambobin Leafen ta imel kuma a iya gayyatar su). Sannan ku kwafi token ɗin (ntn_…) da maɓallin kwafi da ke gefen “API token”. Idan “Expires …” ya bayyana a ƙarƙashin token ɗin, ku fara saita “New token expiration” zuwa “No expiration”, sannan ku yi sabon token da maɓallin sabuntawa da ke gefensa."
     ],
     "token": "Sannan ku saka token ɗin a filin “Token ɗin API na Notion” da ke ƙasa."
@@ -145,12 +145,18 @@
     "filesAllIn": "Fayilolin da ba a shigo da su ba yanzu suna wurarensu.",
     "someFailed_one": "{{failed}} cikin {{total}} bai shigo ba.",
     "someFailed_other": "{{failed}} cikin {{total}} ba su shigo ba.",
+    "someIn_one": "Fayil {{count}} ya shigo.",
+    "someIn_other": "Fayiloli {{count}} sun shigo.",
     "unfinished": "Shigowar “{{names}}” ba ta ƙare ba — an shigo da {{imported}} cikin {{total}}. Ku sake zaɓar waɗannan fayilolin don wannan wurin, don shigo da sauran {{remaining}}.",
     "unfinishedSending": "Shigowar “{{names}}” ba ta ƙare ba — aikawa ta tsaya a {{imported}} cikin {{total}}, don haka har yanzu ba a shigo da komai ba. Ku sake zaɓar waɗannan fayilolin don wannan wurin, don aika sauran {{remaining}} a shigo da su.",
     "endedShort": "An shigo da {{imported}} cikin {{total}}. Ku sake zaɓar waɗannan fayilolin don wannan wurin, don shigo da sauran {{remaining}}.",
     "title_one": "Fayil {{count}} don shigo da shi",
     "title_other": "Fayiloli {{count}} don shigo da su",
     "lossNote": "Kowane fayil yana zama shafinsa (CSV kuma rumbun bayanansa), ZIP kuma yana riƙe manyan fayilolinsa a matsayin shafuka. Ana riƙe tsarin rubutu, hanyoyin haɗi, tebura da hotuna; ba a riƙe launuka, sharhi da shimfiɗar shafi.",
+    "reading": "Ana karanta fayilolin…",
+    "nothingInZip": "Wannan ZIP ɗin ba shi da fayilolin da za a shigo da su.",
+    "noPages": "Babu ɗaya daga cikin waɗannan fayilolin da zai iya zama shafi, don haka ba a shigo da komai ba.",
+    "pdfOnItsOwn": "Ku fitar da PDF daga cikin ZIP ɗin, sannan ku shigo da shi shi kaɗai domin ya zama shafi.",
     "start": "Shigo da duka",
     "pending": "Ana jira",
     "converting": "Ana canzawa",
@@ -263,6 +269,8 @@
       "page_link_other": "Hanyoyin haɗin shafi {{count}} — {{why}}",
       "database_template_one": "Samfurin rumbun bayanai {{count}} — {{why}}",
       "database_template_other": "Samfuran rumbun bayanai {{count}} — {{why}}",
+      "row_one": "Layi {{count}} — {{why}}",
+      "row_other": "Layuka {{count}} — {{why}}",
       "what": {
         "page": "Shafi",
         "page_or_database": "Shafi ko rumbun bayanai",
@@ -271,6 +279,7 @@
         "synced_block": "Tubali daidaitacce",
         "page_link": "Hanyar haɗin shafi",
         "database_template": "Samfurin rumbun bayanai",
+        "row": "Layi",
         "block": "Tubali"
       },
       "why": {
@@ -304,13 +313,14 @@
         "database_unavailable": "rumbun bayanai da Notion bai bayar ba, ko wanda tushensa bai zo ba",
         "linked_source_outside": "yana nuna rumbun bayanan da wannan shigowar ba ta ɗauka ba — idan kuka shigo da rumbun bayanan ma, zai zo tare",
         "linked_source_outside_named": "yana nuna “{{source}}”, rumbun bayanan da wannan shigowar ba ta ɗauka ba — idan kuka shigo da rumbun bayanan ma, zai zo tare",
-        "linked_source_unavailable": "Notion bai ba wa wannan haɗin rumbun bayanan da yake nunawa ba",
+        "linked_source_unavailable": "Notion bai ba wa wannan haɗin rumbun bayanai na asali na wannan kallon ba",
         "view_type_unsupported": "shimfiɗar kallon da Leafen ba shi da ita",
         "object_name_ambiguous": "layuka da yawa suna da suna ɗaya, don haka ba a haɗa shi ba",
         "view_setting_omitted": "wasu saitunan kallo ba su zo ba",
         "view_property_unresolved": "kallon da ke ambaton wata sifa da ba ta zo ba",
         "stale_hidden_view_property_setting_ignored": "an tsallake ɓoyayyen saitin wata sifa da babu ita yanzu",
         "view_row_order_unavailable": "Notion ba ya ba da jerin da aka tsara da hannu",
+        "view_subitems_not_said": "yana da dangantaka da ta yi kama da ta ƙananan abubuwansa, amma Notion bai faɗi ko suna a kunne ba — idan kun yi amfani da su, ku kunna Ƙananan abubuwa a Ƙarin saituna na rumbun bayanan a Leafen, sannan ku zaɓi wannan dangantakar",
         "view_subitems_relation_unknown": "Notion ba ya faɗin wace dangantaka ke sa ƙananan abubuwa a ƙarƙashin wasu — ku kunna Ƙananan abubuwa a Ƙarin saituna na rumbun bayanai a Leafen ku zaɓe ta",
         "property_values_preserved": "an ajiye shi a matsayin rubutu kamar yadda Notion ya nuna shi, bisa zaɓin shirin",
         "page_not_given": "an bari a waje, domin wannan haɗin bai samu daga Notion ba",
@@ -318,7 +328,8 @@
         "moved_not_given": "a wannan karon wannan haɗin bai samu daga Notion ba; an bari yadda aka matsar a baya",
         "synced_block_not_given": "an bari a waje, domin wannan haɗin bai samu tubalin asali daga Notion ba",
         "link_target_not_given": "an bari a waje, domin wannan haɗin bai samu shafin da ake nufi daga Notion ba",
-        "template_not_given": "an bari a waje, domin wannan haɗin bai samu daga Notion ba"
+        "template_not_given": "an bari a waje, domin wannan haɗin bai samu daga Notion ba",
+        "row_not_given": "akwai dangantaka daga wasu layuka, amma an bari saboda wannan haɗin bai samu daga Notion ba"
       }
     },
     "notGiven_one": "Abin da Notion bai ba wannan haɗin ba: {{count}} — ku duba shi kafin ku daina amfani da Notion gaba ɗaya.",
@@ -370,7 +381,18 @@
     "formValues_one": "Ba a shigo da ƙima {{count}} da aka rubuta a filin fom ba",
     "formValues_other": "Ba a shigo da ƙimomi {{count}} da aka rubuta a filayen fom ba",
     "pdfParts_one": "Ba a iya karanta sashe {{count}} na PDF ba",
-    "pdfParts_other": "Ba a iya karanta sassan PDF {{count}} ba"
+    "pdfParts_other": "Ba a iya karanta sassan PDF {{count}} ba",
+    "otherFiles_one": "Fayil {{count}} bai zama shafi ba",
+    "otherFiles_other": "Fayiloli {{count}} ba su zama shafuka ba",
+    "automationsToChoose_one": "An shigo da aikin atomatik {{count}} a dakace: ku sake zaɓar abubuwan da ke ƙasa, sannan ku kunna shi",
+    "automationsToChoose_other": "An shigo da ayyukan atomatik {{count}} a dakace: ku sake zaɓar abubuwan da ke ƙasa, sannan ku kunna su",
+    "buttonsToChoose_one": "Maɓalli {{count}} yana da matakan da za a sake zaɓa",
+    "buttonsToChoose_other": "Maɓallai {{count}} suna da matakan da za a sake zaɓa"
+  },
+  "chooseAgain": {
+    "actions_one": "mataki {{numbers}}",
+    "actions_other": "matakai {{numbers}}",
+    "trigger": "mai jawonsa ko kallon da ya shafa"
   },
   "archive": {
     "targetNotFresh": "Ana iya shigo da fayil ɗin Leafen ne kawai a wurin aiki mara komai. A menu na wurin aiki, ku zaɓi “Sabon wurin aiki”, sannan “Shigo da shi daga wani Leafen”, za a shigo da shi a can.",
@@ -392,6 +414,17 @@
     "copied": "An kwafa abubuwan da ke cikin wurin aiki cikin aminci",
     "leftOut_one": "Komai ya shigo sai wuri {{count}}, wanda yake fanko ko ya fi sauƙi da yadda yake a da: {{pages}}",
     "leftOut_other": "Komai ya shigo sai wurare {{count}}, waɗanda suke fanko ko suka fi sauƙi da yadda suke a da: {{pages}}",
+    "lost": {
+      "icon": "alama",
+      "cover": "murfi",
+      "style": "salo",
+      "reactions": "martani",
+      "verification": "alamar tabbatarwa",
+      "wiki": "saitunan wiki",
+      "times": "kwanakin wata",
+      "people": "mai ƙirƙira",
+      "formatting": "tsarin rubutu"
+    },
     "openFirstPage": "Buɗe shafi na farko",
     "diagnosticId": "ID na tantancewa: {{id}}",
     "errorDetail": "Bayanin fasaha: {{detail}}",
@@ -406,10 +439,14 @@
     "intoWorkspaceBody": "Wannan wurin aikin yana da shafuka tuni, don haka {{name}} zai shigo ne kamar ana matsar da shi: ku zaɓi shafin da zai shiga ƙarƙashinsa ku duba abin da za a matsar, zai zo da dangantakarsa da fayilolinsa. Don maido da shi gaba ɗaya a matsayin wurin aiki na kansa, ku ƙirƙiri sabon wurin aiki.",
     "intoWorkspaceBodyChoose": "Wannan wurin aikin yana da shafuka tuni, don haka fayil ɗin Leafen yana shigowa ne kamar ana matsar da shi, ƙarƙashin shafin da kuka zaɓa, tare da dangantakarsa da fayilolinsa. Don maido da shi gaba ɗaya a matsayin wurin aiki na kansa, ku ƙirƙiri sabon wurin aiki.",
     "intoWorkspace": "Kawo shi",
+    "againTitle": "Sake kawo fayil ɗin Leafen",
+    "againBody": "An taɓa kawo abin da ke cikin {{name}} cikin <place>{{place}}</place> a wannan wurin aikin. Sake kawo shi zai ƙara sabbin abubuwa a can kuma zai sabunta abin da ya canza a fayil ɗin. Abin da kuka canza a nan kaɗai zai tsaya; inda fayil ɗin ma ya canza, sigar fayil ɗin za ta maye gurbin taku, kuma za ku ga inda hakan ya faru.",
+    "again": "Sake kawo shi",
     "moveTitle": "Kawo fayil ɗin Leafen",
     "moveRefused": "Ba a iya karanta fayil ɗin Leafen ba. Ku sake fitar da shi daga Leafen sannan a sake gwadawa.",
     "moveRefusedWhy": "Ba a iya karanta fayil ɗin Leafen ba — {{detail}}. Ku sake fitar da shi daga Leafen sannan a sake gwadawa.",
     "notLeafenFile": "Wannan ZIP ɗin ba fayil ɗin Leafen ba ne. Idan wata manhaja ta fitar da shi, saka shi cikin “{{box}}” da ke sama a Shigo da.",
+    "fileNewer": "An yi wannan fayil da sabar Leafen mai sabuwar siga, don haka ba za a iya karanta shi a nan ba tukuna. Ku sabunta Leafen a wannan sabar, sannan za a iya shigo da shi.",
     "fileDamaged": "Fayil ɗin Leafen ya lalace ko kuma wata manhaja ta sake matse shi, don haka ba a iya karanta shi ba. Ku zaɓi fayil ɗin yadda Leafen ya fitar da shi, ko kuma ku sake fitar da shi daga Leafen.",
     "fileStopped": "Leafen ya tsaya yayin shigo da wannan fayil ɗin. Ku sake gwadawa.",
     "moveEarlierFailed": "Ba a iya loda abin da aka shigo da shi daga fayilolin Leafen a baya ba",
@@ -420,6 +457,11 @@
     "moveAgain": "Don sake shigo da su, ku sake fitar da waɗannan shafukan daga Leafen sannan ku zaɓi wannan fayil a kan katin Leafen a cikin Shigo da."
   },
   "csvWindow": {
+    "notCsv": {
+      "excel": "Wannan fayil ɗin Excel ne. Ku ajiye shi a matsayin CSV a cikin Excel, sannan ku zaɓi wannan fayil ɗin.",
+      "spreadsheet": "Wannan takardar lissafi ce. Ku fitar da ita a matsayin CSV daga manhajar da ta ƙirƙira ta, sannan ku zaɓi wannan fayil ɗin.",
+      "other": "Wannan ba fayil ɗin CSV ba ne. Ku zaɓi tebur da aka ajiye a matsayin CSV."
+    },
     "location": "Wurin shigowa",
     "searchPages": "Nemo shafuka…",
     "searchPagesOrDatabases": "Nemo shafuka ko rumbunan bayanai…",
@@ -537,7 +579,16 @@
     "tooMany_other": "Za ku iya zaɓar har zuwa fayiloli {{count}} a lokaci ɗaya.",
     "tooLarge": "Kowane fayil zai iya kaiwa har zuwa {{size}} MiB.",
     "remove": "Cire {{name}}",
-    "continue": "Ci gaba"
+    "continue": "Ci gaba",
+    "linkedNotes": {
+      "markdown": "Waɗannan bayanan kula suna da hanyoyin haɗi zuwa juna. Ku matsar da su da kayan aikin Markdown, a cikin plugin ɗin Kayan aikin shigowa, don a riƙe hanyoyin haɗinsu da hotunansu. Idan kuka ci gaba a nan, [[links]] za su kasance a matsayin rubutu.",
+      "logseq": "Waɗannan bayanan kula suna da hanyoyin haɗi zuwa juna. Ku matsar da su da kayan aikin Logseq, a cikin plugin ɗin Kayan aikin shigowa, don a riƙe hanyoyin haɗinsu da hotunansu. Idan kuka ci gaba a nan, [[links]] za su kasance a matsayin rubutu."
+    },
+    "linkedNotesMove": {
+      "markdown": "Matsar da su da kayan aikin Markdown",
+      "logseq": "Matsar da su da kayan aikin Logseq"
+    },
+    "linkedNotesInstall": "Shigar da Kayan aikin shigowa"
   },
   "history": {
     "planChanged": "Shirin ya canza. Sake shigowa zai matsar da abubuwa yadda sabon shirin ya ce.",
@@ -711,7 +762,7 @@
     "phaseStill": "bai canza ba har {{time}} — yana ci gaba da kansa",
     "phaseReadMadeLater": "{{read}}. Leafen zai ƙirƙiri komai gaba ɗaya da zarar an gama karatu.",
     "phaseReadChangesLater": "{{read}}. Komai na matsarwar ƙarshe da aka kammala ({{time}}) yana nan; da zarar an gama karatu, abin da ya canza a Notion ne kaɗai zai canza.",
-    "tally": "an ƙirƙira {{made}} · an canza {{changed}} · an bar {{kept}} yadda suke",
+    "tally": "Har da ƙidaya kowane tubali: an ƙirƙira {{made}} · an canza {{changed}} · an bar {{kept}} yadda suke",
     "openReport": "Buɗe rahoton shigowa",
     "closeAnytime": "Za ku iya rufe wannan tagar. Shigowar za ta ci gaba, kuma akwatin saƙonku zai sanar da ku idan ta ƙare ko ta tsaya.",
     "stopped": "Shigowar ta tsaya.",
@@ -742,6 +793,12 @@
     "draftFailed": "Ba a iya shirya shigowar ba. Ku sake gwadawa.",
     "done": "An kammala shigo da bayanai",
     "moved": "An matsar da shafuka {{pages}} · rumbunan bayanai {{databases}} · layuka {{rows}}",
+    "overwritten_one": "An maye gurbin wuri {{shown}} da aka canza a nan ma da canjin tushen",
+    "overwritten_other": "An maye gurbin wurare {{shown}} da aka canza a nan ma da canje-canjen tushen",
+    "overwrittenWas": "A da:",
+    "overwrittenWasEmpty": "fanko",
+    "overwrittenMore_one": "Akwai ƙarin wuri {{shown}} a rahoton shigowa.",
+    "overwrittenMore_other": "Akwai ƙarin wurare {{shown}} a rahoton shigowa.",
     "movedPlanned": "Shirin ya ƙunshi shafuka {{pages}} · rumbunan bayanai {{databases}} · layuka {{rows}}.",
     "movedFewer": "Abin da ya gaza shirin shi ne abin da Notion bai ba wannan aikin ba: an goge shi ko an matsar da shi a Notion tun bayan binciken, ko tushe ne da ba a raba da wannan haɗin ba.",
     "movedMore": "Abin da ya wuce shirin shi ne abin da aikin ya samu fiye da binciken: yana karanta cikin jikin layuka, inda ya sami shafuka da rumbunan bayanai da binciken bai samu ba, ko kuma an ƙirƙire su a Notion ko an ƙara su ga wannan haɗin tun bayan binciken.",
@@ -865,14 +922,17 @@
     "stagingName": "Ana matsarwa daga {{name}}",
     "bundleRefused": "Ba a iya shigo da tarin ba. Ku gwada sake ƙirƙirar shi a cikin plugin ɗin.",
     "bundleRefusedWhy": "Ba a iya shigo da tarin ba — {{detail}}. Gyara shi a cikin plugin ɗin sannan ku sake ƙirƙirar shi.",
+    "refusalDetails": "Bayani",
     "bundleUnreadable": "Ba a iya karanta fayil ɗin tarin da plugin ɗin ya yi ba. Ku gwada sake ƙirƙirar shi a cikin plugin ɗin.",
     "bundleNotFitting": "Leafen ba zai iya shigo da wasu ɓangarori na tarin da plugin ɗin ya yi ba. Ku sake ƙirƙirar shi a cikin plugin ɗin, kuma idan hakan bai taimaka ba, ku gaya wa wanda ya yi plugin ɗin.",
     "bundleStopped": "Leafen ya tsaya yayin shigo da tarin. Ku sake gwadawa.",
     "allRoots": "Zaɓi duka",
     "moreRoots": "Waɗannan ma suna a matakin farko na fayil ɗin, amma ba a shigo da su a karon da ya gabata ba. Ku zaɓi waɗanda za a shigo da su yanzu.",
     "again": "Ana sake shigo da shi daga sabon tarin",
-    "againLead": "Yana sake gudanar da shirin na ƙarshe: sabbin abubuwa suna shigowa, abin da ya canza a {{name}} ana sabunta shi, kuma abin da kuka canza a wannan wurin aiki yana nan.",
-    "earlier": "Kun taɓa matsar da bayanai daga wannan kayan aiki zuwa wannan wurin aiki. Sake matsar da abun ciki ɗaya yana ci gaba da waccan shigowar; duk wani abu dabam ana matsar da shi daban.",
+    "renamed_one": "Da alama an sake sunan bayanin kula {{count}} ko an matsar da shi, don haka yana nan sau biyu: sau ɗaya yadda yake a da, sau ɗaya kuma yadda yake yanzu. Idan kun ƙara wani abu a tsohon, ku kai shi cikin sabon, sannan ku matsar da tsohon zuwa kwandon shara.",
+    "renamed_other": "Da alama an sake sunan bayanan kula {{count}} ko an matsar da su, don haka kowannensu yana nan sau biyu: sau ɗaya yadda yake a da, sau ɗaya kuma yadda yake yanzu. Idan kun ƙara wani abu a wani tsoho, ku kai shi cikin sabonsa, sannan ku matsar da tsohon zuwa kwandon shara.",
+    "againLead": "Yana sake gudanar da shirin na ƙarshe: sabbin abubuwa suna shigowa, kuma ana sabunta abin da ya canza a {{name}}. Abin da kuka canza a wannan wurin aiki kaɗai yana tsayawa; inda {{name}} ma ya canza, sigarsa za ta maye gurbin taku, kuma za ku ga inda hakan ya faru.",
+    "earlier": "Kun taɓa matsar da bayanai daga wannan kayan aiki zuwa wannan wurin aiki. Sake matsar da abun ciki ɗaya yana ci gaba da waccan shigowar; duk wani abu dabam ana matsar da shi daban. Idan ta ci gaba, za a maye gurbin abin da kuka canza a nan duk inda sigar kayan aikin ma ta canza.",
     "earlierFailed": "Ba a iya loda abin da aka matsar daga wannan kayan aiki a baya ba",
     "driveVaults": "Ma'ajiyoyin Obsidian a Drive ɗinku",
     "driveVaultsFailed": "Ba a iya loda ma'ajiyoyin da ke cikin Drive ɗinku ba",
@@ -886,6 +946,7 @@
       "import": "Ana duba da shigo da tarin"
     },
     "stagingLead": "Idan an gama, daftarin abin da za a matsar zai bayyana. Ana goge wannan wurin idan shigowar ta ƙare.",
+    "stagingLeadAgain": "Da zarar tarin ya shigo, zai ci gaba da shigowar ƙarshe bisa shirinta. Za a goge wurin aiki na wucin gadi da ke ɗauke da tarin da zarar an gama shigowar.",
     "findTitle": "Nemo ƙarin plugins",
     "findMore": "Plugins da ke ɗauko abun ciki daga wasu kayan aiki",
     "findFirst": "Plugins da ke ɗauko abun ciki daga kayan aiki irin su Obsidian",

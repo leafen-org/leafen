@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -93,8 +94,9 @@ func readAppTenancyGroupsRoute(event *core.RequestEvent) error {
 	if !authorizeAdministratorRequest(event) {
 		return nil
 	}
+	user, _ := authenticatedUser(event)
 	query := event.Request.URL.Query()
-	groups, next, err := appGrantGroupWindow(event.App, strings.TrimSpace(query.Get("tenancy")), query.Get("cursor"))
+	groups, next, err := appGrantGroupWindow(event.App, strings.TrimSpace(query.Get("tenancy")), user.Id, query.Get("cursor"))
 	if errors.Is(err, errAppGroupCursorInvalid) {
 		return apiError(event, http.StatusBadRequest, errorCodeAppPlatformInputInvalid, "Start the list again.")
 	}
@@ -170,7 +172,7 @@ func respondAppPackageReview(event *core.RequestEvent, hash string, newer *appCa
 	}
 	review := appPackageReviewWire{
 		PackageHash: stored.Hash, AppID: manifest.ID, Slug: manifest.Slug, Version: manifest.Version, IconURL: appPackageIcon(event.App, stored.Hash, manifest),
-		Name: manifest.Name, Description: appTextOrEmpty(manifest.Description), Developer: appDeveloper(manifest, stored.KeyFingerprint),
+		Name: manifest.Name, Description: appTextOrEmpty(manifest.Description), Developer: appDeveloper(event.App, manifest, stored.Hash, stored.KeyFingerprint),
 		Trust: stored.Trust, Size: stored.Size, FileCount: stored.FileCount, Permissions: appPackagePermissions(event.App, stored.Hash, manifest),
 		PermissionsHash: appPermissionsHash(manifest), NeedsLeafen: appNeedsLeafen(manifest), NameLooksLike: appNameLooksLike(event.App, manifest, stored.Trust),
 		DeveloperLooksLike: appDeveloperLooksLike(event.App, manifest, stored), Newer: newer,
@@ -219,6 +221,12 @@ func installAppRoute(event *core.RequestEvent) error {
 	} else if revoked {
 		return apiError(event, http.StatusConflict, errorCodeAppRevoked, "That version was revoked by its catalog.")
 	}
+	if held, err := heldBeforeInstalling(event, input.PackageHash, outsideSaysInstall); held || err != nil {
+		if held {
+			return err
+		}
+		return appPlatformFailure(event, err)
+	}
 	previous, err := appInstalledBefore(event.App, input.PackageHash)
 	if err != nil {
 		return appPlatformFailure(event, err)
@@ -259,8 +267,17 @@ func setAppStatusRoute(event *core.RequestEvent) error {
 	// isn't rehearsed, as a stopped app's cleanups run once it is
 	// (user_key_acting_ask.go).
 	if userKeyAsksWhereItActs(event) {
-		if _, err := appInstallStatusRefusal(event.App, event.Request.PathValue("installId"), input.Status); err != nil {
+		installID := event.Request.PathValue("installId")
+		install, err := appInstallStatusRefusal(event.App, installID, input.Status)
+		if err != nil {
 			return appPlatformFailure(event, err)
+		}
+		if input.Status == "active" {
+			if refused, err := sayAppGoesTo(event, install.PackageHash, outsideSaysAppRuns); refused {
+				return err
+			} else if err != nil {
+				return appPlatformFailure(event, err)
+			}
 		}
 		if asked, err := askBeforeActing(event); asked {
 			return err
@@ -289,6 +306,17 @@ func setAppGrantsRoute(event *core.RequestEvent) error {
 	if userKeyAsksWhereItActs(event) {
 		if err := appGrantsRefusal(event.App, installID, input.Grants); err != nil {
 			return appPlatformFailure(event, err)
+		}
+		if slices.ContainsFunc(input.Grants, appGrantOn) {
+			install, err := loadAppInstall(event.App, installID)
+			if err != nil {
+				return appPlatformFailure(event, err)
+			}
+			if refused, err := sayAppGoesTo(event, install.PackageHash, outsideSaysAppOpen); refused {
+				return err
+			} else if err != nil {
+				return appPlatformFailure(event, err)
+			}
 		}
 		if asked, err := askBeforeActing(event); asked {
 			return err
@@ -347,9 +375,19 @@ func restoreAppRoute(event *core.RequestEvent) error {
 		return nil
 	}
 	user, _ := authenticatedUser(event)
+	installID := event.Request.PathValue("installId")
+	install, err := loadAppInstall(event.App, installID)
+	if err != nil {
+		return appPlatformFailure(event, err)
+	}
+	if held, err := heldBeforeInstalling(event, install.PackageHash, outsideSaysAppRuns); held {
+		return err
+	} else if err != nil {
+		return appPlatformFailure(event, err)
+	}
 	// Its people join its teamspaces again.
 	giveTurnsBack(event.Request)
-	install, err := restoreApp(event.App, event.Request.PathValue("installId"), user.Id)
+	install, err = restoreApp(event.App, installID, user.Id)
 	if err != nil {
 		return appPlatformFailure(event, err)
 	}
@@ -433,7 +471,7 @@ func projectAppInstall(app core.App, install storedAppInstall) (appInstallWire, 
 	}
 	wire := appInstallWire{
 		InstallID: install.ID, AppID: install.AppID, Slug: install.Slug, Version: manifest.Version, Name: manifest.Name, Languages: languages,
-		Description: appTextOrEmpty(manifest.Description), Developer: appDeveloper(manifest, stored.KeyFingerprint), Trust: stored.Trust,
+		Description: appTextOrEmpty(manifest.Description), Developer: appDeveloper(app, manifest, install.PackageHash, stored.KeyFingerprint), Trust: stored.Trust,
 		Status: install.Status, Permissions: appPackagePermissions(app, install.PackageHash, manifest), PermissionsHash: install.PermissionsHash,
 		PackageHash: install.PackageHash, Grants: grants, InstalledAt: install.InstalledAt, InstalledBy: install.InstalledBy,
 		UpdatedAt: install.UpdatedAt, RemovedAt: install.RemovedAt, PurgeAt: appPurgeAt(install.RemovedAt),

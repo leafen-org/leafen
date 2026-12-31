@@ -12,5 +12,7 @@
   "sendFailed": "Göndərmək mümkün olmadı. Yenidən cəhd edin.",
   "cantSee": "Aça bilmir",
   "willShare": "Göndərildikdə {{name}} ilə paylaşılacaq",
+  "willLetComment": "Göndərildikdə {{name}} buna şərh yaza biləcək",
+  "willLetEdit": "Göndərildikdə {{name}} bunu redaktə edə biləcək",
   "cantShare": "{{name}} bunu aça bilmir və yalnız tam girişi olan şəxs onu paylaşa bilər. Tam girişi olan şəxsdən onu paylaşmasını xahiş edin."
 }

@@ -103,7 +103,7 @@ func (v *notionMigrationVerifier) rows() error {
 	for _, group := range groups {
 		// A database the run didn't make — left out by the plan, or one Notion
 		// didn't give, which the import reports — has nothing to compare.
-		if _, made := v.sources[group.Database]; !made && !v.merged[notionMigrationVerifyDatabase(group.Database)] {
+		if _, made := v.sources[group.Database]; !made && v.merged[notionMigrationVerifyDatabase(group.Database)] == "" {
 			continue
 		}
 		kind := notionMigrationVerifyKindRows
@@ -120,9 +120,14 @@ func (v *notionMigrationVerifier) rows() error {
 			reason = notionMigrationVerifyTrashed
 		}
 		database := notionMigrationVerifyDatabase(group.Database)
+		page, err := v.databasePage(group.Database)
+		if err != nil {
+			return err
+		}
 		v.differ(notionMigrationVerifyDifference{
 			Kind: kind, Setting: notionMigrationVerifySettingCount, NotionID: database, ID: v.sources[group.Database], Title: v.titles[database],
 			Notion: fmt.Sprint(group.Total), Leafen: fmt.Sprint(group.Made), Reason: reason,
+			About: notionMigrationVerifyPageNamed(page),
 		})
 	}
 	return nil

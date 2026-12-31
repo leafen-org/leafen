@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { earlyAccessLine } from "../../../../shared-web/src/earlyAccess";
 import type { SwitchedService } from "./ServiceOffDialog";
 import { StartQuestion } from "./StartQuestion";
 import own from "./StartQuestion.module.css";
@@ -12,10 +11,9 @@ const WORDS = {
 } as const;
 
 /**
- * "메신저를 켤까요?": what a service never on here is, in a line, that it is in
- * early access, and that the drive comes on with the office, whose files are
- * kept there — and its button, which turns it on for everyone on the server at
- * once. It stays up while the service comes on, and says why where it didn't.
+ * "메신저를 켤까요?": what a service never on here is, in a line, and that the
+ * drive comes on with the office, whose files are kept there — and its button,
+ * which turns it on for everyone on the server at once. It stays up while the service comes on, and says why where it didn't.
  */
 export function ServiceOnDialog({ service, withDrive, busy, slow, error, onConfirm, onClose }: {
   service: SwitchedService;
@@ -28,12 +26,11 @@ export function ServiceOnDialog({ service, withDrive, busy, slow, error, onConfi
   onConfirm(): void;
   onClose(): void;
 }) {
-  const { t, i18n } = useTranslation("desktopLanding");
+  const { t } = useTranslation("desktopLanding");
   return (
     <StartQuestion title={t(WORDS[service].title)} action={t(busy ? "start.on.turning" : "manageApps.turnOn")} tone="primary"
       busy={busy} error={error} onConfirm={onConfirm} onClose={onClose} data={{ "data-start-on": service }}>
       <p>{t(WORDS[service].what)}</p>
-      <p className={own.early} data-start-on-early="">{earlyAccessLine(service, i18n.resolvedLanguage)}</p>
       {withDrive ? <p data-start-on-drive="">{t("start.on.withDrive")}</p> : null}
       {slow ? <p className={own.quiet} role="status" data-start-on-slow="">{t("start.on.slow")}</p> : null}
     </StartQuestion>

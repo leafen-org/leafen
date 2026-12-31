@@ -59,7 +59,10 @@ func applyNotionDatabaseRow(
 		if err != nil || !change.Changed {
 			return false, err
 		}
-		return true, updateNotionMigrationRow(app, job, payload, source, rowID, change, mappings, structuralDocuments, place)
+		if err := updateNotionMigrationRow(app, job, payload, source, rowID, change, mappings, structuralDocuments, place); err != nil {
+			return true, err
+		}
+		return true, takeNotionMigrationSource(app, payload, job.ID, source.SourceID, "row")
 	}
 	dataSourceID, found := mappings.nativeID(source.ParentSourceID, "data_source")
 	if place != nil && place.DataSourceID != "" {
@@ -200,6 +203,9 @@ func applyNotionDatabaseRow(
 	if err != nil {
 		return false, err
 	}
+	if err := remindNotionImportRows(app, job, pageID, operations, false); err != nil {
+		return false, err
+	}
 	if icon != "" {
 		if err := updateDatabaseRowPagePresentation(app, rowID, job.WorkspaceID, pageID, job.Owner, icon, iconType); err != nil {
 			return false, err
@@ -209,6 +215,9 @@ func applyNotionDatabaseRow(
 		if err := applyNotionImportRowCover(app, rowID, job.WorkspaceID, job.Owner, cover); err != nil {
 			return false, err
 		}
+	}
+	if err := lockNotionImportRow(app, rowID, job.WorkspaceID, values); err != nil {
+		return false, err
 	}
 	// Notion gives no archive time, so an archived row is archived by the
 	// person importing it when it arrives, as a workspace archive does.

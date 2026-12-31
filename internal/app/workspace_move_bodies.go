@@ -2,8 +2,6 @@ package app
 
 import (
 	"encoding/json"
-	"errors"
-	"fmt"
 	"net/http"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -17,7 +15,8 @@ import (
 // and fewer there ends the move failed, the old workspace taking changes
 // again with everything still in it. An import that says what it had to leave
 // out isn't held to the counts: the new workspace's owner reads there which
-// places those are.
+// places those are. The workspace's pages, database items, files and comments
+// are held to the same (workspace_move_compared.go).
 
 // errorCodeWorkspaceMoveIncomplete is a move whose bodies didn't all arrive.
 const errorCodeWorkspaceMoveIncomplete = "LEAFEN_WORKSPACE_MOVE_INCOMPLETE"
@@ -85,9 +84,12 @@ func countWorkspaceMoveBodies(app core.App, workspaceID string) (workspaceMoveBo
 	return bodies, err
 }
 
-// workspaceMoveArrived is what the new server says came in, once it has.
+// workspaceMoveArrived is what the new server says came in, once it has:
+// counted as its pages were first shown there, before anyone changed them.
 type workspaceMoveArrived struct {
 	workspaceMoveBodies
+	// Counts is nil from a version that doesn't count them.
+	Counts *workspaceMoveCounts `json:"counts,omitempty"`
 	// LeftOut are the places its import had to leave out, which it names there.
 	LeftOut int `json:"leftOut,omitzero"`
 }
@@ -123,7 +125,7 @@ func (in *workspaceMoveIn) status(event *core.RequestEvent) error {
 	return event.JSON(http.StatusOK, status)
 }
 
-// workspaceMoveArrivedOf counts what a move brought in.
+// workspaceMoveArrivedOf is what a move brought in, as its import counted it.
 func workspaceMoveArrivedOf(app core.App, slot *workspaceMoveInSlot) (*workspaceMoveArrived, error) {
 	job, err := loadStoredJob(app, slot.jobID, slot.ownerID)
 	if err != nil {
@@ -133,37 +135,18 @@ func workspaceMoveArrivedOf(app core.App, slot *workspaceMoveInSlot) (*workspace
 	if err != nil {
 		return nil, err
 	}
+	if payload.Arrived != nil {
+		arrived := *payload.Arrived
+		arrived.LeftOut = payload.LeftOut.Count
+		return &arrived, nil
+	}
+	// Brought in by a version that didn't count it then.
 	bodies, err := countWorkspaceMoveBodies(app, slot.workspaceID)
 	return &workspaceMoveArrived{workspaceMoveBodies: bodies, LeftOut: payload.LeftOut.Count}, err
 }
 
-// workspaceMoveShort is what is missing where a move arrived, or nil.
-func workspaceMoveShort(sent *workspaceMoveBodies, arrived *workspaceMoveArrived) error {
-	if sent == nil || arrived == nil || arrived.LeftOut > 0 || arrived.Blocks >= sent.Blocks && arrived.Pages >= sent.Pages {
-		return nil
-	}
-	return fmt.Errorf("%d of %d blocks and %d of %d pages with words arrived", arrived.Blocks, sent.Blocks, arrived.Pages, sent.Pages)
-}
-
-// workspaceMoveSentBodies are the bodies in a move's bundle, as its export
-// counted them.
-func workspaceMoveSentBodies(app core.App, jobID, actorID string) (*workspaceMoveBodies, error) {
-	job, err := loadStoredJob(app, jobID, actorID)
-	if err != nil {
-		return nil, err
-	}
-	payload := workspaceExportJobPayload{}
-	if err := json.Unmarshal([]byte(job.PayloadJSON), &payload); err != nil {
-		return nil, err
-	}
-	if payload.Taken == nil {
-		return nil, errors.New("the bundle has no counts")
-	}
-	return &payload.Taken.Bodies, nil
-}
-
 // keptWorkspaceMoveSent are the counts kept with a move handed over.
-func keptWorkspaceMoveSent(app core.App, workspaceID string) (*workspaceMoveBodies, error) {
+func keptWorkspaceMoveSent(app core.App, workspaceID string) (*workspaceMoveSent, error) {
 	stored := ""
 	if err := app.DB().NewQuery(`SELECT [[report_json]] FROM {{leafen_workspace_moves_out}} WHERE [[workspace_id]] = {:id}`).
 		Bind(dbx.Params{"id": workspaceID}).Row(&stored); err != nil {

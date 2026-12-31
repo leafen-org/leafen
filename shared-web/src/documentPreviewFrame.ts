@@ -8,6 +8,7 @@
 import { frameLinks } from "./frameLinks";
 import { LEADS_OUT } from "./linkOut";
 import { officeReadingWords } from "./officeReadingWords";
+import { previewCame } from "./previewCame";
 
 const PREVIEW_PATH = "/api/leafen/v1/document-preview/index.html";
 const SAID = "leafen:document-preview";
@@ -28,6 +29,8 @@ export type ShutWords = { sealedTitle: string; sealedBody: string; sealedWrong: 
 export function drawInPreviewFrame(place: HTMLElement, file: { kind: FramedKind; name: string; bytes: Uint8Array }, how: {
   title: string; language: string; dark: boolean; words: ShutWords; /** How wide a page stands where the frame has the room. */ width: number;
   onDone: (state: "shown" | "shut" | "failed") => void; onEscape: () => void;
+  /** The preview's page doesn't come, its server out of reach, which asks for it at once; and, null, it is had again. */
+  onAway: (again: (() => void) | null) => void;
 }): () => void {
   const frame = document.createElement("iframe");
   frame.setAttribute("sandbox", "allow-scripts");
@@ -41,17 +44,20 @@ export function drawInPreviewFrame(place: HTMLElement, file: { kind: FramedKind;
   const links = frameLinks(() => frame, how.language);
   const hear = (event: MessageEvent) => {
     if (event.source !== frame.contentWindow) return;
+    if (came.takes(event.data)) return;
     const said = typeof event.data?.type === "string" ? (event.data.type as string) : "";
     if (said && links.hear(event.data)) return;
     if (said === `${SAID}:ready`) {
-      void words.then((own) => frame.contentWindow?.postMessage({ type: SAID, ext: file.kind, data, name: file.name, language: how.language,
-        theme: how.dark ? "dark" : "light", width: how.width, links: LEADS_OUT, words: { ...own, ...how.words } }, "*", [data as ArrayBuffer]));
+      came.ready(() => void words.then((own) => frame.contentWindow?.postMessage({ type: SAID, ext: file.kind, data, name: file.name, language: how.language,
+        theme: how.dark ? "dark" : "light", width: how.width, links: LEADS_OUT, words: { ...own, ...how.words } }, "*", [data as ArrayBuffer])));
     } else if (said === `${SAID}:shown` || said === `${SAID}:shut` || said === `${SAID}:failed`) how.onDone(said.slice(SAID.length + 1) as "shown" | "shut" | "failed");
     else if (said === `${SAID}:escape` && !links.escape()) how.onEscape();
   };
   window.addEventListener("message", hear);
+  const came = previewCame(frame, { away: (is) => how.onAway(is ? () => came.now() : null), failed: () => how.onDone("failed") });
   place.replaceChildren(frame);
   return () => {
+    came.stop();
     window.removeEventListener("message", hear);
     links.stop();
     frame.remove();

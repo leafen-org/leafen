@@ -132,6 +132,7 @@ func (taker *replicaLeftTaker) turn(ctx context.Context) (time.Duration, error) 
 		return 0, ctx.Err()
 	}
 	session.runner.setLeftBehind(left)
+	failure = errors.Join(failure, taker.hearChangesLeft(ctx, entries))
 	switch {
 	case failure != nil:
 		return 0, failure

@@ -32,7 +32,9 @@ func registerMCPSendTool(server *mcp.Server, app core.App) {
 		Description: "Passes a database item to a member of the workspace, as its menu's \"Send\" does: names them in one of its person " +
 			"properties (the database's first unless you name one), so they hear of it as a person property tells anyone it names, " +
 			"leaves the message as a comment on it, and with confirm_task_in makes them a task in that database to look at it. Someone " +
-			"the item doesn't open to isn't sent it: share it with them first, or put it where they can open it. The role relations " +
+			"the item doesn't open to isn't sent it, unless a page-level rule of that property opens it to whoever it names: share it " +
+			"with them first, or put it where they can open it. It shares nothing itself: where the new task doesn't open to them yet, " +
+			"taskUnseen in the answer says so and how to share it. The role relations " +
 			"(From, To and the like) stay as they are. Nothing leaves Leafen: it makes no mail or chat.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input leafenMCPSendInput) (*mcp.CallToolResult, rowSendResponse, error) {
 		authority, err := mcpAuthorityFromContext(ctx)
@@ -44,15 +46,26 @@ func registerMCPSendTool(server *mcp.Server, app core.App) {
 		if err != nil {
 			return nil, rowSendResponse{}, mcpSendItemRefusal(app, authority.PrincipalID, item, err)
 		}
+		// Sending changes the item: said before whom it names, so one who only
+		// reads it hears the same whoever that is.
+		if _, err := authorizeDatabaseRowPage(app, authority.PrincipalID, item, permissionWorkspaceWrite); err != nil {
+			if storageFailure(err) {
+				return nil, rowSendResponse{}, failedBecause(errMCPToolFailed, err)
+			}
+			if isPermissionDenied(err) || errors.Is(err, errDatabaseRowPageNotFound) {
+				return nil, rowSendResponse{}, mcpDenied("this account only reads that item, and sending it changes it: it names them in one of its properties")
+			}
+			return nil, rowSendResponse{}, mcpReasoned(err)
+		}
 		// Agents know people by the IDs the Notion-compatible tools give,
 		// by their email or by their name.
-		to, err := mcpSendRecipient(app, row.WorkspaceID, input.To)
+		to, err := mcpSendRecipient(app, authority.PrincipalID, row.WorkspaceID, input.To)
 		if err != nil {
 			return nil, rowSendResponse{}, err
 		}
 		response, err := sendRow(ctx, app, authority.PrincipalID, item, rowSendRequest{
 			To: to, Property: input.Property, Message: input.Message, ConfirmTaskIn: mcpReferenceID(input.ConfirmTaskIn),
-		}, false, time.Now().UTC())
+		}, rowSendWay{}, time.Now().UTC())
 		if err != nil {
 			if errors.Is(err, errRowSendInvalid) {
 				return nil, rowSendResponse{}, fmt.Errorf("%w: confirm_task_in has to be a database of this workspace the person can open, with a person property", errRowSendInvalid)
@@ -68,14 +81,19 @@ func registerMCPSendTool(server *mcp.Server, app core.App) {
 	})
 }
 
-// mcpSendRecipient is the workspace member to names.
-func mcpSendRecipient(app core.App, workspaceID, to string) (string, error) {
+// mcpSendRecipient is the workspace member to names, of those the sender is
+// shown (workspacePeopleShown): anyone else is told of as no one is.
+func mcpSendRecipient(app core.App, senderID, workspaceID, to string) (string, error) {
 	given := strings.TrimSpace(to)
 	if given == "" {
 		return "", mcpInvalid("to names whom to send it to: a member's user ID, as notion-get-users lists it, or their email or name")
 	}
+	shown, err := workspacePeopleShown(app, senderID, workspaceID)
+	if err != nil {
+		return "", failedBecause(errMCPToolFailed, err)
+	}
 	reference := leafenPersonReference(given)
-	if members, err := rowSendMembers(app, workspaceID, reference, textIDCursor{}, 1); err != nil {
+	if members, err := rowSendMembers(app, workspaceID, reference, shown, textIDCursor{}, 1); err != nil {
 		return "", failedBecause(errMCPToolFailed, err)
 	} else if len(members) == 1 {
 		return reference, nil
@@ -92,6 +110,11 @@ func mcpSendRecipient(app core.App, workspaceID, to string) (string, error) {
 			return "", failedBecause(errMCPToolFailed, err)
 		}
 	}
+	params := dbx.Params{"ownerId": workspacePermissionOwnerID(workspace), "workspaceId": workspaceID, "given": given, "account": account}
+	kept, err := shown.keptSQL("[[user]].[[id]]", params)
+	if err != nil {
+		return "", failedBecause(errMCPToolFailed, err)
+	}
 	people := []struct {
 		ID   string `db:"id"`
 		Name string `db:"name"`
@@ -100,11 +123,20 @@ func mcpSendRecipient(app core.App, workspaceID, to string) (string, error) {
 		SELECT [[user]].[[id]], [[user]].[[name]] FROM {{users}} [[user]]
 		WHERE ([[user]].[[id]] = {:ownerId} OR [[user]].[[id]] IN (
 				SELECT [[user_id]] FROM {{leafen_workspace_memberships}} WHERE [[workspace_id]] = {:workspaceId}))
-			AND ([[user]].[[id]] = {:account} OR lower(trim([[user]].[[name]])) = lower({:given}))
+			AND ([[user]].[[id]] = {:account} OR lower(trim([[user]].[[name]])) = lower({:given}))` + kept + `
 		ORDER BY [[user]].[[name]], [[user]].[[id]] LIMIT 6
-	`).Bind(dbx.Params{"ownerId": workspacePermissionOwnerID(workspace), "workspaceId": workspaceID, "given": given, "account": account}).All(&people); err != nil {
+	`).Bind(params).All(&people); err != nil {
 		return "", failedBecause(errMCPToolFailed, err)
 	}
+	at := people[:0]
+	for _, person := range people {
+		if named, err := shown.names(app, person.ID); err != nil {
+			return "", failedBecause(errMCPToolFailed, err)
+		} else if named {
+			at = append(at, person)
+		}
+	}
+	people = at
 	switch len(people) {
 	case 1:
 		return people[0].ID, nil

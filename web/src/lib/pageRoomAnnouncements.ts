@@ -2,6 +2,7 @@ import type { WebsocketProvider } from "y-websocket";
 import { announceAutomationRevision, announcedAutomationRevision } from "./automationRevisionEvents";
 import { announceCommentRevision } from "./commentRevisionEvents";
 import { announcedGraphCursor, type GraphCursorWord } from "./graphCursorWord";
+import { announceHeldRevision, announcedHeldRevision } from "./heldThings";
 import { announcedGraphReaderRevision, announceGraphReaderWord } from "./graphReaderEvents";
 import { announcedPageUpdatesRevision, announcePageUpdatesRevision } from "./pageUpdatesRevisionEvents";
 import { announcedDatabaseSettings, announceDatabaseSettingsRevision } from "./databaseSettingsRevisionEvents";
@@ -21,8 +22,9 @@ function announcedCommentRevision(state: unknown) {
  * automations as theirs (lib/automationRevisionEvents.ts), their settings
  * and templates as theirs, a template's room naming its database's page
  * (lib/databaseSettingsRevisionEvents.ts), and what its updates panel lists
- * as their revision (lib/pageUpdatesRevisionEvents.ts) — each told on when it
- * moves on.
+ * as their revision (lib/pageUpdatesRevisionEvents.ts), and what of the
+ * workspace came in turned off and was turned on or off since as theirs
+ * (lib/heldThings.ts) — each told on when it moves on.
  */
 export function hearRoomAnnouncements(awareness: WebsocketProvider["awareness"], pageId: string,
   graphCursor: GraphCursorWord & { tell(cursor: number): void }, stopped: () => boolean) {
@@ -30,6 +32,7 @@ export function hearRoomAnnouncements(awareness: WebsocketProvider["awareness"],
   let automationRevision = 0;
   let updatesRevision = 0;
   let settingsRevision = 0;
+  let heldRevision = 0;
   const readerRevisions = { rows: 0, external: 0 };
   awareness.on("change", () => {
     if (stopped()) return;
@@ -37,6 +40,7 @@ export function hearRoomAnnouncements(awareness: WebsocketProvider["awareness"],
     let comments = 0;
     let automations = 0;
     let updates = 0;
+    let held = 0;
     let settings: ReturnType<typeof announcedDatabaseSettings> = null;
     const readers = { rows: 0, external: 0 };
     for (const state of awareness.getStates().values()) {
@@ -44,6 +48,7 @@ export function hearRoomAnnouncements(awareness: WebsocketProvider["awareness"],
       comments = Math.max(comments, announcedCommentRevision(state));
       automations = Math.max(automations, announcedAutomationRevision(state));
       updates = Math.max(updates, announcedPageUpdatesRevision(state));
+      held = Math.max(held, announcedHeldRevision(state));
       const told = announcedDatabaseSettings(state);
       if (told && told.revision > (settings?.revision ?? 0)) settings = told;
       readers.rows = Math.max(readers.rows, announcedGraphReaderRevision(state, "leafenRows"));
@@ -65,6 +70,10 @@ export function hearRoomAnnouncements(awareness: WebsocketProvider["awareness"],
     if (updates > updatesRevision) {
       updatesRevision = updates;
       announcePageUpdatesRevision(pageId, updates);
+    }
+    if (held > heldRevision) {
+      heldRevision = held;
+      announceHeldRevision(pageId, held);
     }
     for (const kind of ["rows", "external"] as const) {
       if (readers[kind] <= readerRevisions[kind]) continue;

@@ -38,16 +38,17 @@ export type TypedDraft = {
   /**
    * What it writes: "page:<id>:title", "row:<rowId>:<propertyId>", a name
    * typed in its field ("name:<record>"), a page's content changes
-   * collected as typed ("change:<mutationId>", typedDraftSender.ts), or a
-   * form in its builder ("form:<viewId>").
+   * collected as typed ("change:<mutationId>", typedDraftSender.ts), a
+   * form in its builder ("form:<viewId>"), or a comment not sent
+   * ("comment:<its field>", commentDraftsKept.ts).
    */
   recordKey: string;
   /**
    * How it goes out when its tab is gone (typedDraftSender.ts): as a page's
    * title, as one of a row's values, as a change of a page's content, or as
-   * a form's saving.
+   * a form's saving; a comment's words stay on this device, in its field.
    */
-  kind: "pageTitle" | "rowValue" | "graph" | "form";
+  kind: "pageTitle" | "rowValue" | "graph" | "form" | "comment";
   /** A row's value: the row, its property and the property's type; its words are `value`'s. */
   row?: { rowId: string; propertyId: string; type: string };
   /** A change of a page's content: what it writes, as it goes to `hostPageId`. */

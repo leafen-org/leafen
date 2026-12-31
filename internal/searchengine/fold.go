@@ -23,7 +23,7 @@ func Fold(value string) string {
 
 // FoldLetters is text as search compares it, either side, before its
 // letters are composed again (the documents' screen folds the same way,
-// foldSearchLetters in web/src/lib/textMatch.ts): in its compatibility form
+// foldSearchLetters in shared-web/src/searchFold.ts): in its compatibility form
 // ("ｃａｆｅ" is "cafe", "ﬁle" "file", "ﾘｽﾃｨﾝｸﾞ" "リスティング"), lower case,
 // the final sigma as σ and ß as ss, without its diacritic marks in any
 // script — accents, the Cyrillic breve ("иод" finds "йод"), Greek tonos,

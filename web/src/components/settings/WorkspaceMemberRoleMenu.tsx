@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetRow } from "@/components/shell/PhoneSheet";
-import { CheckIcon, PersonIcon, PersonKeyIcon, PersonSlashIcon } from "@/icons/leafen";
+import { CheckIcon, PersonIcon, PersonKeyIcon, PersonSlashIcon, ShieldCheckIcon } from "@/icons/leafen";
 import { useMenuButtonTrigger } from "@/lib/menuButtonTrigger";
 import { NativeActionMenu, NativeActionMenuItem } from "@/lib/nativeActionMenu";
 import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
@@ -23,11 +23,16 @@ export type WorkspaceMemberRole = "owner" | "member" | "restricted";
  * It opens from the button's start, right under it, with person
  * marks: a key for the owner, a slash for removing.
  */
-export function WorkspaceMemberRoleMenu({ value, label, disabled, restrictable, own = false, onChange, onRemove }: {
+export function WorkspaceMemberRoleMenu({ value, label, disabled, restrictable, own = false, onChange, onRemove, onOpenAdminRoles }: {
   value: WorkspaceMemberRole; label: string; disabled: boolean; restrictable: boolean;
   /** The person's own line: its last row leaves the workspace. */
   own?: boolean;
   onChange(role: WorkspaceMemberRole): void; onRemove(): void;
+  /**
+   * Opens 조직's admin roles, for who gives them: this menu's roles are the workspace's, and someone looking here for
+   * "결제 관리자" or "분석 열람자" found nothing saying they are the organization's.
+   */
+  onOpenAdminRoles?: () => void;
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const trigger = useRef<HTMLButtonElement>(null), menu = useRef<HTMLDivElement>(null);
@@ -43,7 +48,7 @@ export function WorkspaceMemberRoleMenu({ value, label, disabled, restrictable, 
   if (phone || touch) {
     const Choice = phone ? RolePhoneScreen : WorkspaceMemberRoleTouchWindow;
     return <Choice value={value} label={label} disabled={disabled} restrictable={restrictable} own={own} roles={roles}
-      onChange={onChange} onRemove={onRemove} />;
+      onChange={onChange} onRemove={onRemove} onOpenAdminRoles={onOpenAdminRoles} />;
   }
   return <>
     <button {...buttonProps} ref={trigger} className={styles.button} aria-label={label} data-workspace-member-role={value}>
@@ -60,6 +65,11 @@ export function WorkspaceMemberRoleMenu({ value, label, disabled, restrictable, 
           <span className={styles.text}><span>{workspaceMemberRoleName(t, role)}</span>
             <span>{t(role === "owner" ? "memberRoleOwnerDescription" : role === "member" ? "memberRoleMemberDescription" : "memberRoleRestrictedDescription")}</span></span>
         </NativeActionMenuItem>)}
+        {onOpenAdminRoles ? <NativeActionMenuItem id="admin-roles" aria-label={t("memberRoleAdminRoles")} data-member-admin-roles=""
+          onClick={() => { state.close(); onOpenAdminRoles(); }}>
+          <ShieldCheckIcon size="regular" aria-hidden="true" />
+          <span className={styles.text}><span>{t("memberRoleAdminRoles")}</span><span>{t("memberRoleAdminRolesDescription")}</span></span>
+        </NativeActionMenuItem> : null}
         <NativeActionMenuItem id="remove" onClick={() => { state.close(); onRemove(); }}>
           <PersonSlashIcon size="regular" aria-hidden="true" /><span>{t(own ? "memberLeaveWorkspace" : "memberRemoveFromWorkspace")}</span>
         </NativeActionMenuItem>
@@ -80,9 +90,9 @@ export function workspaceMemberRoleName(t: (key: string) => string, role: Worksp
  * "워크스페이스에서 제거" (on one's own line "워크스페이스 나가기"). A
  * pressed row closes it and does what the computer's menu does.
  */
-function RolePhoneScreen({ value, label, disabled, restrictable, own, roles, onChange, onRemove }: {
+function RolePhoneScreen({ value, label, disabled, restrictable, own, roles, onChange, onRemove, onOpenAdminRoles }: {
   value: WorkspaceMemberRole; label: string; disabled: boolean; restrictable: boolean; own: boolean;
-  roles: WorkspaceMemberRole[]; onChange(role: WorkspaceMemberRole): void; onRemove(): void;
+  roles: WorkspaceMemberRole[]; onChange(role: WorkspaceMemberRole): void; onRemove(): void; onOpenAdminRoles?: () => void;
 }) {
   const { t } = useTranslation(["workspaceSettingsDialog", "common"]);
   const [open, setOpen] = useState(false);
@@ -104,6 +114,9 @@ function RolePhoneScreen({ value, label, disabled, restrictable, own, roles, onC
               data={{ "data-member-role-option": role }}
               onPress={() => { close(); if (role !== value) onChange(role); }} />
           ))}
+          {onOpenAdminRoles ? <PhoneSheetRow label={t("memberRoleAdminRoles")} description={t("memberRoleAdminRolesDescription")}
+            icon={<ShieldCheckIcon size="regular" />} data={{ "data-member-admin-roles": "" }}
+            onPress={() => { close(); onOpenAdminRoles(); }} /> : null}
           <PhoneSheetRow more={false} danger label={t(own ? "memberLeaveWorkspace" : "memberRemoveFromWorkspace")}
             icon={<PersonSlashIcon size="regular" />} data={{ "data-member-role-remove": "" }}
             onPress={() => { close(); onRemove(); }} />

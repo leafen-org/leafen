@@ -12,7 +12,7 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 // afresh for every cell, three 300-row sources with a relation each took
 // 4.0 s of a NAS-class server's time to snapshot, 0.9 s kept).
 func runDatabaseSQLQueryStep(app core.App, step func(core.App) error) error {
-	return app.RunInTransaction(func(txApp core.App) error { return step(withAccessMemo(txApp)) })
+	return readInTransaction(app, func(txApp core.App) error { return step(withAccessMemo(txApp)) })
 }
 
 // A SQL query's table holds no column for a formula or a rollup

@@ -22,6 +22,7 @@ import { recordCacheMeta, recordCacheTables } from "./recordCacheKeys";
 import {
   cacheWorkspaceFilesForOffline,
   clearOfflineWorkspaceFileCache,
+  evictCachedWorkspaceFiles,
   hasCachedWorkspaceFiles,
 } from "./offlineFiles";
 import { serverIdentity } from "./serverOrigin";
@@ -50,6 +51,7 @@ const GRAPH_BLOCKS_ID = "__leafen_content_graph_blocks_v1__:";
 const ITEMS_PER_RECORD = 1_000;
 const KEPT_PART_TABLES = 8;
 const READ_STEP = 100;
+const KEPT_PAGES_STEP = 500;
 
 type GraphRest = Omit<ContentGraph, "blocks" | "rows"> & { rows?: ContentGraph["rows"] };
 type StoredGraphRows = { readonly rows: readonly ContentGraph["rows"][number][] };
@@ -348,23 +350,34 @@ export function createLocalFirstProductCache(
     });
   });
 
-  const dropGraph = async (identity: LocalFirstSnapshotIdentity): Promise<void> => {
+  // A page its reader no longer gets to: its copy goes, and with it the files and pictures kept here of it — its icon
+  // and cover as `last` shown, where the list kept here has let the page go already.
+  const dropGraph = async (identity: LocalFirstSnapshotIdentity, last: PagePictures | null = null): Promise<void> => {
     const graph = await readGraph(identity);
-    const protectedIds = [
-      identity.key,
-      ...(graph?.value.graph.dataSources.map(({ id }) => id) ?? []),
-    ];
-    await cache.mutations.replaceTable(
-      identity.principalId,
-      graphTable(identity),
-      [],
-      { propagateFailure: true },
-    );
-    await Promise.all(protectedIds.map((id) => cache.setOfflinePin(
-      identity.principalId,
-      id,
-      false,
-    )));
+    const pictures = last ?? await keptPagePictures(identity.principalId, identity.key).catch(() => null);
+    const files = graph ? managedFileKeys(graph.value.graph, pictures) : [];
+    // The text goes whether or not they could.
+    if (files.length) await evictCachedWorkspaceFiles(files, identity.principalId).catch(() => undefined);
+    await forgetGraph(identity, graph);
+  };
+
+  // A page's copy and all that is kept beside it — its stamp, its own reads (its title in them), its place among the
+  // copies and its pin — but its files, which other pages may show.
+  const forgetGraph = async (identity: LocalFirstSnapshotIdentity, read?: LocalFirstSnapshot<CachedContentGraph> | null): Promise<void> => {
+    const graph = read === undefined ? await readGraph(identity).catch(() => null) : read;
+    await cache.mutations.settleTerminalAbsence(identity.principalId, { pageIds: [identity.key] });
+    await Promise.all((graph?.value.graph.dataSources ?? []).map(({ id }) => cache.setOfflinePin(identity.principalId, id, false)));
+  };
+
+  // The pages with a copy here, the last read first.
+  const keptPageIds = async (userId: string): Promise<string[]> => {
+    const ids: string[] = [];
+    for (let cursorId: string | null = null; ;) {
+      const step: { nextCursorId: string | null; pageIds: string[] } = await cache.listCachedBlockPageIds(userId, { cursorId, limit: KEPT_PAGES_STEP });
+      ids.push(...step.pageIds);
+      if (step.nextCursorId === null || !step.pageIds.length) return ids;
+      cursorId = step.nextCursorId;
+    }
   };
 
   const setPin = async (userId: string, pageId: string, pinned: boolean) => {
@@ -430,7 +443,15 @@ export function createLocalFirstProductCache(
       userId, recordCacheMeta.templateDrafts(), change, { propagateFailure: true }),
   };
 
+  // What the server answered last, for one that takes its data over (answeredLately.ts); it goes with the person's copies.
+  const answeredLately = {
+    read: (userId: string, slot: number) => cache.getMeta<unknown>(userId, recordCacheMeta.answeredLately(slot)),
+    change: (userId: string, slot: number, change: (stored: unknown) => unknown) => cache.mutations.updateMeta<unknown>(
+      userId, recordCacheMeta.answeredLately(slot), change, { propagateFailure: true }),
+  };
+
   return {
+    answeredLately,
     bootstrap: { dropCache: dropBootstrap, readCache: readBootstrap, writeCache: writeBootstrap },
     rowPage,
     templateDrafts,
@@ -450,6 +471,8 @@ export function createLocalFirstProductCache(
     },
     graph: {
       dropCache: dropGraph,
+      forgetCopy: (identity: LocalFirstSnapshotIdentity) => forgetGraph(identity),
+      keptPageIds,
       readCache: readGraph,
       writeCache: writeGraph,
       /** The revision of the page's copy kept here, read without the copy; null when none is kept. */

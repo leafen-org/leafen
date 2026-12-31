@@ -3,11 +3,18 @@
     "label": "Cari dalam halaman"
   },
   "input": {
-    "placeholder": "Cari atau ganti…"
+    "placeholder": "Cari atau ganti…",
+    "replacement": "Ganti dengan…"
   },
   "actions": {
     "previous": "Padanan sebelumnya",
     "next": "Padanan seterusnya",
+    "replace": "Ganti",
+    "replaceOne": "Ganti",
+    "replaceAll": "Ganti semua",
     "close": "Tutup carian"
-  }
+  },
+  "replaced_other": "{{count}} padanan diganti.",
+  "replacedLeft_other": "{{count}} padanan yang tidak boleh diganti di sini, seperti dalam tajuk atau pangkalan data, kekal seperti sedia ada.",
+  "replaceNone": "Tiada apa-apa di sini yang boleh diganti."
 }

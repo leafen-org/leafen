@@ -30,7 +30,8 @@ import { SidePeekContext } from "./databaseRowOpeners";
 import { templateBodyPlaceholder } from "./databaseViewShared";
 import { WikiDatabaseView } from "@/components/WikiDatabaseView";
 import { readDatabaseViewChoice, useDatabaseViewChoices } from "@/lib/databaseViewChoice";
-import { wikiDatabaseLayout, wikiDatabaseViews } from "@/lib/wikiDatabaseLayout";
+import { turningWikiViews, wikiDatabaseLayout, wikiDatabaseViews } from "@/lib/wikiDatabaseLayout";
+import { wikiByItsGraph, wikiStillTurning } from "@/lib/turningWikis";
 import { databasePageSource, type DatabaseDescriptionSource, type DatabasePageSourceWrites, wikiPageSource } from "@/components/page/DatabaseDescription";
 
 /** A database shown alone in a database page's body: its name, as its page's title, and icon. */
@@ -203,6 +204,7 @@ export function RowPageBodyEditor({
         throw error;
       }
     },
+    say: (message) => onStatus(message, "default"),
     takeBack: (suggestionId) => takeBackOwnSuggestion((ownPage ? commentServiceFor : databaseRowCommentServiceFor)(session, api), rowId, suggestionId),
     own: (suggestionId) => isOwnOpenSuggestion((ownPage ? commentServiceFor : databaseRowCommentServiceFor)(session, api), rowId, session.user.id, suggestionId),
   }), [onStatus, onSuggestingChange, ownPage, peek, rowId, session, suggesting]);
@@ -252,7 +254,10 @@ export function RowPageBodyEditor({
   useAppFileEditAccess(onlyBlockId ? "" : rowId, bodyEdits, !bodyEdits && lockKeeps && body.graphCanEdit && !suggesting);
   const viewChoices = useDatabaseViewChoices();
   const starter = onDatabaseStarted ? pageStarterOpensWhole(body.editorActions.pageStarter, onDatabaseStarted) : body.editorActions.pageStarter;
-  const wikiSourceId = wiki?.isWiki && wiki.wikiRootId === wiki.id ? wiki.wikiDataSourceId : undefined;
+  // A page turned into a wiki meanwhile is one from its graph's word, before its record says so (lib/turningWikis.ts).
+  const wikiPage = wiki ?? (ownPage && !onlyBlockId ? presentAs : undefined);
+  const wikiRoot = useMemo(() => wikiPage && wikiByItsGraph(wikiPage, graph), [graph, wikiPage]);
+  const wikiSourceId = wikiRoot?.isWiki && wikiRoot.wikiRootId === wikiRoot.id ? wikiRoot.wikiDataSourceId : undefined;
   const wikiLayout = useMemo(() => wikiDatabaseLayout(graph, wikiSourceId, (blockId) => readDatabaseViewChoice(session.user.id, blockId)),
     // A choice made here or in another view draws it again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -266,6 +271,8 @@ export function RowPageBodyEditor({
       readOnly={shownReadOnly || suggesting}
       databasesWritable={suggesting && !readOnly && body.graphCanEdit}
       databasesLockable={databasesLockable && body.graphCanEdit && !suggesting}
+      // One who may only comment, or whose page is locked or being suggested on, comments on it as on a page of its own.
+      canComment={body.graphCanEdit || body.graphCanSuggest}
       rowComments={!template && !ownPage}
       starterHint={template ? templateBodyPlaceholder() : undefined}
       pageStarter={pageStarter}
@@ -319,9 +326,9 @@ export function RowPageBodyEditor({
           onChange={(title, spans, typedOn) => body.databaseViewAdapter.changeTitle(opened.titleSource, title, spans, typedOn)}
           onIconChange={(icon) => body.databaseViewAdapter.changeIcon(opened.titleSource, icon)} />
       ) : null}
-      {wikiLayout && wiki ? (
-        <WikiDatabaseView root={wiki} wiki={wikiDatabaseViews(wikiLayout, graph, readOnly || !body.graphCanEdit || suggesting,
-          body.databaseViewAdapter, editor(wikiLayout.databaseGraph, wikiLayout.block.id))}>{editor(wikiLayout.homeGraph, null)}</WikiDatabaseView>
+      {wikiRoot && (wikiLayout || wikiStillTurning(wikiRoot)) ? (
+        <WikiDatabaseView root={wikiRoot} wiki={wikiLayout ? wikiDatabaseViews(wikiLayout, graph, readOnly || !body.graphCanEdit || suggesting,
+          body.databaseViewAdapter, editor(wikiLayout.databaseGraph, wikiLayout.block.id)) : turningWikiViews}>{editor(wikiLayout?.homeGraph ?? graph, null)}</WikiDatabaseView>
       ) : editor(shownGraph, onlyBlockId ?? null)}
       {databasePickerOpen && (
         <PageBodyDatabasePicker actions={body.editorActions} onClose={() => setDatabasePickerOpen(false)} />

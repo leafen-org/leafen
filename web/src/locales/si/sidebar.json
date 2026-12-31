@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "සියලුම ගිණුම්වලින් පිටවන්න",
+  "logOutAllStillIn": "තවමත් පිවිස සිටින ගිණුම්: {{accounts}}",
   "settings": "සැකසීම්",
   "memberCount_one": "සාමාජිකයින් {{count}} දෙනෙක්",
   "memberCount_other": "සාමාජිකයින් {{count}} දෙනෙක්",
@@ -267,7 +268,6 @@
   "moreMenu": "තව",
   "moreMenuTip": "පුස්තකාලය, කුණු කූඩය, තව…",
   "phoneTabBar": "සංචාලනය",
-  "phoneMembers": "සාමාජිකයින්",
   "phoneSettings": "දැනුම්දීම් සහ සැකසීම්",
   "manualOrderConfirm": "ඒ වෙනුවට අතින් සැකසූ අනුපිළිවෙළ භාවිත කරන්නද?",
   "manualOrderConfirmDetail": "ඔබ මීට පෙර {{section}} හි අතින් සැකසූ අනුපිළිවෙළ ඉවත් වේ.",

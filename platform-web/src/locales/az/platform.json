@@ -2,6 +2,7 @@
   "main": {
     "failed": "Bu tətbiq açılmadı.",
     "opening": "Açılır…",
+    "readying": "Bu tətbiq hazırlanır…",
     "again": "Yenidən cəhd et",
     "unreachable": "Leafen cavab vermədi.",
     "app_not_found": "Bu ünvanda quraşdırılmış tətbiq yoxdur.",
@@ -29,7 +30,13 @@
     "outAnyone": "Kənara göndərilənlər: bu tətbiq burada gördüklərini internetdə istənilən yerə göndərə bilər.",
     "outSome": "Kənara göndərilənlər: bu tətbiq burada gördüklərini administratorunuzun icazə verdiyi yerlərə göndərə bilər.",
     "outPlaces": "Kənara göndərilənlər: bu tətbiq burada gördüklərini bu yerlərə göndərə bilər.",
-    "outNone": "Kənara göndərilənlər: heç nə. Bu tətbiq burada gördüklərini serverdən kənara göndərmir.",
+    "outEmails": "İnsanların e-poçt ünvanları: bu tətbiq buradakı insanların e-poçt ünvanlarını Leafen vasitəsilə bu yerlərə göndərtdirə bilər, özü isə onları heç vaxt görmür.",
+    "outEmailsSet": "administratorunuzun təyin etdiyi yer",
+    "outNone": "Kənara göndərilənlər: bu tətbiq burada gördüklərindən heç nəyi öz-özünə serverdən kənara göndərmir.",
+    "standsOpen": "Kənardakı insanlara artıq açıq olan yerlərdə ({places}) yazdıqları orada görünə bilər, yazdığı link isə kimsə onu basanda açılır.",
+    "standsPages": "vebdə dərc edilmiş səhifələr",
+    "standsDrive": "linki olan hər kəsə açıq fayl və qovluqlar",
+    "standsMessenger": "qonaqların və ya başqa təşkilatların olduğu, yaxud Slack-ə qoşulmuş kanallar",
     "button": "Nə edə bilər",
     "notices": "Mənə bildir",
     "location": "Harada olduğumu bilməsinə icazə ver",
@@ -100,8 +107,10 @@
   "address": {
     "title": "{app}: ünvan əlavə edin",
     "lead": "Bu, “{name}” siyahısına əlavə olunur. Tətbiq orada yalnız işarələdiklərinizi edir, adı və ünvanı görə bilər.",
+    "filled": "Bunu {app} doldurub. Əlavə etməzdən əvvəl yoxlayın və düzgün olmayanı dəyişin.",
     "name": "Ad",
     "address": "Ünvan",
+    "goes": "Qoşulduğu ünvan:",
     "hint": "Yol göstərilsə, tətbiq yalnız həmin yolun altına qoşulur. Yalnız portu yoxlamaq üçün host və port daxil edin, məsələn, nas.example.com:22.",
     "label": "Tətbiqin edə biləcəkləri",
     "read": "Oxumaq",
@@ -199,6 +208,18 @@
     "replace": "Hesabı dəyiş",
     "keep": "{was} qalsın"
   },
+  "server": {
+    "moved": "Bu serverin məlumatları başqa serverə köçürülüb. Burada edilən dəyişikliklər saxlanılmır.",
+    "movedNoAddress": "Bu serverin məlumatları başqa serverə köçürülüb. Burada edilən dəyişikliklər saxlanılmır. Leafen-i məlumatları öz üzərinə götürən serverin ünvanında açın.",
+    "openMoved": "Yeni serveri aç",
+    "paused": "Bu server hazırda ehtiyat nüsxə yerinə çata bilmir və ehtiyat server onu əvəz edə bilər, buna görə də çatana qədər dəyişiklikləri qəbul etmir.",
+    "handingOver": "Bu server hazırda işini ehtiyat serverinə ötürür, ona görə dəyişiklikləri qəbul etmir.",
+    "standby": "Bu, ehtiyat serverdir: başqa serveri izləyir və özü heç bir dəyişiklik qəbul etmir, çünki onu əvəz edəndə bütün məlumatlarının, o cümlədən hesablarının və administratorlarının üzərinə yazılır.",
+    "standbyOf": "Bu, {address} ünvanının ehtiyat serveridir: özü heç bir dəyişiklik qəbul etmir, çünki həmin serveri əvəz edəndə bütün məlumatlarının, o cümlədən hesablarının və administratorlarının yerinə onun məlumatları yazılır.",
+    "openPrimary": "Əsas serveri aç",
+    "another": "Bu ünvanda indi başqa Leafen serveri var. Girişiniz və hələ yadda saxlanmamış hər şey bu cihazda qalır, öz serveriniz qayıdanda isə hər şey avtomatik davam edir.",
+    "anotherGo": "Bu serverdən istifadə et"
+  },
   "guest": {
     "busy": "Hazırda burada həddindən çox adam var. Bir dəqiqə sonra yenidən cəhd edin.",
     "gone": "Bu linkdən artıq istifadə etmək mümkün deyil. Onu göndərən şəxsdən yenisini istəyin.",
@@ -207,14 +228,22 @@
     "unreachable": "Leafen cavab vermədi. Bir az sonra yenidən cəhd edin.",
     "logIn": "Daxil ol",
     "closed": "Hazırda bu linklə heç kim girə bilmir.",
+    "notOnSite": "Bunu hazırda bu vebsaytda açmaq mümkün deyil.",
     "host": "“{app}” tətbiqi {server} serverində.",
     "hostUnnamed": "“{app}” tətbiqi bu serverdə.",
-    "contact": "Suallar:"
+    "contact": "Suallar:",
+    "moved": "Bu səhifə yeni ünvana köçüb.",
+    "openMoved": "Yeni ünvanda aç",
+    "movedNoAddress": "Bu səhifə yeni ünvana köçüb. Yeni ünvanı bu linki sizə göndərən şəxsdən istəyin.",
+    "movedLink": "Bu səhifə yeni ünvana köçüb. Sizə göndərilən linki yenidən açın.",
+    "notNow": "Bunu hazırda burada açmaq mümkün deyil. Bir müddət sonra yenidən cəhd edin."
   },
   "guests": {
     "letTitle": "{app} tətbiqində dəvət linklərinə icazə verilsin?",
     "letBody": "Onda {app} tətbiqindən istifadə edən hər kəs hesabı olmayan birini tətbiqin otaqlarından birinə müvəqqəti buraxan dəvət linki yarada bilər. Linklə gələn şəxs yalnız həmin otağa girə bilir və Leafen-in heç bir məlumatına çata bilmir.",
     "letBack": "Bunu istənilən vaxt deaktiv edə bilərsiniz: bu tətbiqi Server idarəetməsi → Tətbiqlər bölməsində açın.",
+    "asksAgain": "İcazə verilsə, {people} nəfərdən tətbiqə icazə verib-vermədiyi yenidən soruşulacaq. Hər biri cavab verənə qədər tətbiq müəyyən vaxtda və ya verilənlər bazası dəyişəndə onun adından heç nə etmir.",
+    "asksAgainOne": "İcazə verilsə, 1 nəfərdən tətbiqə icazə verib-vermədiyi yenidən soruşulacaq. Bu şəxs cavab verənə qədər tətbiq müəyyən vaxtda və ya verilənlər bazası dəyişəndə onun adından heç nə etmir.",
     "let": "İcazə ver və linki yarat",
     "askTitle": "Dəvət linkləri üçün administratora müraciət edilsin?",
     "askBody": "Bu serverin administratoru icazə verəndən sonra {app} dəvət linkləri yarada bilər.",
@@ -241,6 +270,10 @@
     "body": "Brauzeriniz tətbiqə bunu kopyalamağa icazə vermədi. Burada kopyalayın.",
     "copy": "Kopyala"
   },
+  "shut": {
+    "line": "Server administratoru bu tətbiq üçün bunları aktivləşdirməyib:",
+    "close": "Bağla"
+  },
   "needs": {
     "title": "{app} üçün {other} lazımdır",
     "not_approved": "Serverin administratoru {app} tətbiqinə {other} tətbiqindən istifadə etməyə icazə verməyib.",
@@ -251,6 +284,8 @@
     "what": "Orada edəcəyi iş: {action}",
     "let": "İcazə ver",
     "letBody": "Onda {app}, özü icazə verən hər şəxs üçün, {other} tətbiqindən istifadə edə bilər.",
+    "asksAgain": "İcazə verilsə, {people} nəfərdən tətbiqə icazə verib-vermədiyi yenidən soruşulacaq. Hər biri cavab verənə qədər tətbiq müəyyən vaxtda və ya verilənlər bazası dəyişəndə onun adından heç nə etmir.",
+    "asksAgainOne": "İcazə verilsə, 1 nəfərdən tətbiqə icazə verib-vermədiyi yenidən soruşulacaq. Bu şəxs cavab verənə qədər tətbiq müəyyən vaxtda və ya verilənlər bazası dəyişəndə onun adından heç nə etmir.",
     "manage": "Server idarəetməsi → Tətbiqlər bölməsini aç",
     "ask": "Administratora müraciət et",
     "askBack": "Cavab veriləndə sizə bildiriş gələcək.",
@@ -275,8 +310,10 @@
     "not_declared": "{app} tətbiqinin bu versiyası bundan istifadə etmir.",
     "not_approved": "Serverin administratoru onu aktivləşdirməyib.",
     "not_set": "Server administratoru hələ bunun üçün lazım olanı qurmayıb.",
+    "other_server": "Bu məlumatlar başqa serverdə də ola bilər, ona görə serverin administratoru qərar verənə qədər bu iş gözləmədədir.",
     "guests": "Hesab olmadan bundan istifadə etmək mümkün deyil.",
     "link_room": "Dəvət linkiniz sizi yalnız öz otağına buraxır.",
+    "embedded": "Tətbiqin başqa vebsaytda göstərildiyi yerdə bundan istifadə etmək mümkün deyil.",
     "by_upload": "Tətbiqin ekranı kameranı və ya mikrofonu aça bilmir. Şəkillər və videolar yüklədiyiniz zaman çəkilir.",
     "no_camera": "Tətbiqin ekranı kameranı və ya mikrofonu aça bilməz.",
     "location_declined": "Bu tətbiqin harada olduğunuzu bilməsinə icazə verməmisiniz. Bunu başlanğıc ekranındakı tətbiq ikonunun menyusunda, “Nə edə bilər” bölməsində dəyişə bilərsiniz.",
@@ -290,6 +327,8 @@
     "other": "Hazırda bundan istifadə etmək mümkün deyil.",
     "open": "Aktivləşdir",
     "wide": "Aktivləşdirildikdən sonra insanların {app} tətbiqində yazdıqları Leafen-dən kənarda istənilən yerə gedə bilər və kənara gedəni geri qaytarmaq mümkün deyil.",
+    "asksAgain": "Aktivləşdirilsə, {people} nəfərdən tətbiqə icazə verib-vermədiyi yenidən soruşulacaq. Hər biri cavab verənə qədər tətbiq müəyyən vaxtda və ya verilənlər bazası dəyişəndə onun adından heç nə etmir.",
+    "asksAgainOne": "Aktivləşdirilsə, 1 nəfərdən tətbiqə icazə verib-vermədiyi yenidən soruşulacaq. Bu şəxs cavab verənə qədər tətbiq müəyyən vaxtda və ya verilənlər bazası dəyişəndə onun adından heç nə etmir.",
     "openMail": "Server idarəetməsi → E-poçt göndərilməsini aç",
     "wants": "Hələ təyin edilməyib: {names}",
     "serviceOff": "{service} bu serverdə deaktiv edilib.",
@@ -305,12 +344,15 @@
     "openManage": "Tətbiqin idarəetməsini aç",
     "endpointsShut": "Hələ açılmamış endpoint-lər: {names}",
     "endpoint": "{name}: açıldıqdan sonra girişsiz hər kəsə cavab verir. Kimin gəldiyini yoxlamaq {app} tətbiqinin öz işidir.",
+    "endpointImages": "Şəkilləri başqa vebsaytlarda da göstərilə bilər.",
+    "endpointFrames": "Səhifələri öz içində başqa vebsaytları göstərir.",
     "endpointShort": "Ona {address} qısa ünvanı da verilir.",
     "endpointOpen": "Hər kəsə aç"
   },
   "parts": {
     "files": "Tətbiq faylları",
     "units": "Diskin şöbələri",
+    "people.byEmail": "İnsanları e-poçtla tapma",
     "plugins": "Başqalarının yazdığı kod",
     "jobs": "Sonradan görülən işlər",
     "notices": "Bildirişlər",
@@ -321,6 +363,7 @@
     "network.hooks": "Webhook-lara göndərmək",
     "network.outside": "Xarici səhifələri açma",
     "network.relay": "Xarici xidmətlər",
+    "network.emails": "İnsanların e-poçt ünvanlarını kənara göndərmə",
     "network.sockets": "Xarici xidmətlər",
     "network.direct": "Xarici xidmətlər",
     "network.oauth": "Xarici hesablar",
@@ -333,6 +376,9 @@
     "guests.actions": "Hesabı olmayanlar",
     "guests.files": "Hesabı olmayanların faylları",
     "uses.pages": "Səhifələr",
+    "uses.pages.change": "Səhifələri dəyişdirmə",
+    "tables": "Səhifələrdəki öz cədvəlləri",
+    "events": "Öz cədvəllərindəki dəyişikliklərdən xəbərdar olma",
     "uses.messenger": "Messencer",
     "uses.drive": "Disk",
     "uses.apps": "Digər tətbiqlər",
@@ -355,6 +401,7 @@
   "pick": {
     "title": "{app}: insanları seçin",
     "titleOne": "{app}: şəxs seçin",
+    "asks": "{app} tətbiqinin sözləri ilə",
     "upTo": "Ən çox {count} nəfər seçə bilərsiniz. Tətbiqə yalnız seçdiyiniz insanlar bildirilir.",
     "find": "Ad və ya e-poçt ünvanı",
     "reading": "Axtarılır…",
@@ -369,6 +416,11 @@
     "remove": "Çıxar: {name}",
     "cancel": "Ləğv et",
     "failed": "İnsanları oxumaq mümkün olmadı."
+  },
+  "share": {
+    "title": "Linklə paylaş",
+    "close": "Bağla",
+    "failed": "Bunu açmaq mümkün olmadı. Bağlantınızı yoxlayıb yenidən cəhd edin."
   },
   "manage": {
     "title": "{app}: idarəetmə",
@@ -592,12 +644,15 @@
     "file_kept": "Bu fayl kopyalana bilməz və ya qovluq onu qəbul etmir.",
     "guest_link_closed": "Hazırda bu linklə heç kim girə bilmir.",
     "guest_link_needed": "Bunu yalnız sizə göndərilən linklə edə bilərsiniz.",
+    "embedded": "Tətbiqin başqa vebsaytda göstərildiyi yerdə hesaba daxil olmaq mümkün deyil.",
     "not_pressed": "Bu yalnız siz basdıqdan sonra işləyir.",
     "too_many_files": "Bir dəfəyə seçilə biləndən çox fayl seçdiniz.",
     "guest_files_full": "Hazırda bu tətbiqə daha çox fayl yükləmək mümkün deyil.",
     "guest_files_closed": "Hazırda bu tətbiqə fayl yükləmək mümkün deyil.",
     "guest_no_files": "Bu tətbiq hesabı olmayanlardan fayl qəbul etmir.",
     "oauth_closed": "Giriş tamamlanmadan bağlandı.",
-    "too_many_accounts": "Burada bu tətbiqin icazə verdiyi qədər hesabınız var. Əvvəlcə birinin bağlantısını kəsin."
+    "too_many_accounts": "Burada bu tətbiqin icazə verdiyi qədər hesabınız var. Əvvəlcə birinin bağlantısını kəsin.",
+    "server_moved": "Server yeni ünvana köçüb, ona görə burada heç nə yadda saxlanılmır.",
+    "server_paused": "Hazırda bu serverdə heç nəyi yadda saxlamaq mümkün deyil."
   }
 }

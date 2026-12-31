@@ -110,7 +110,8 @@
 }
 
 /* The first step's fields scroll from the window's top, its button staying
-   at the foot, 32px under the last field scrolled to its end. */
+   at the foot, 32px under the last field scrolled to its end. Each keeps its
+   height in a window too low for them all. */
 .sourceScroll {
   display: flex;
   flex: 1 1 0%;
@@ -120,6 +121,10 @@
   padding-block: 52px 8px;
   padding-inline: 24px calc(13% - 24px);
   overflow-y: auto;
+}
+
+.sourceScroll > * {
+  flex-shrink: 0;
 }
 
 /* As wide as its words and centered in itself: one line sits at
@@ -377,115 +382,11 @@
   background: var(--bg-hover);
 }
 
-.switchRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 24px;
-  color: var(--text-secondary);
-  font-size: 14px;
-  line-height: 20px;
-  cursor: pointer;
-}
-
-/* Two equal columns (145 at 1440, halves of the step at
-   any width) with a 16px arrow between, 8px apart; a column's type a 32px
-   field with a 1px border, 2px 6px in, its secondary mark a 16px box drawn at
-   1.2 (19.2), 8px before the name, the name up to a 12px
-   secondary chevron at its end, cut where it runs past ("날짜 • 전체 날짜"
-   too). */
-.columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr);
-  column-gap: 8px;
-  row-gap: 8px;
-  align-items: center;
-}
-
-/* Many columns scroll here alone, the heads with them, as wide as the step
-   so the bar runs at its edge, the buttons 24px under it; a short window keeps them two columns and scrolls the
-   step. */
-.columnsScroll {
-  flex: 1 1 0%;
-  min-height: calc(18px + 2 * (8px + 32px));
-  margin-top: 32px;
-  margin-inline: -24px;
-  padding-inline: 24px;
-  overflow-y: auto;
-}
-
-.columnsHead {
-  color: var(--text-secondary);
-  font-size: 12px;
-  line-height: 18px;
-}
-
-.columnName {
-  height: 32px;
-  padding: 0 8px;
-  overflow: hidden;
-  border-radius: 4px;
-  box-shadow: inset 0 0 0 1px var(--border-default);
-  color: var(--text-tertiary);
-  font-size: 14px;
-  line-height: 32px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.columnArrow {
-  justify-self: center;
-  color: var(--icon-tertiary, var(--text-tertiary));
-}
-
-.typeButton {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  height: 32px;
-  padding: 2px 6px;
-  border: 1px solid var(--button-outline);
-  border-radius: 4px;
-  background: var(--bg-element);
-  color: var(--text-default);
-  font: inherit;
-  font-size: 14px;
-  text-align: start;
-  cursor: pointer;
-}
-
-.typeButton > svg {
-  flex: none;
-  color: var(--icon-secondary);
-}
-
-.typeButton > svg:first-child {
-  margin-inline-end: 8px;
-  transform: scale(1.2);
-}
-
-.typeButton > span {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.typeButton[data-skipped="true"] {
-  color: var(--text-secondary);
-}
-
-/* A type menu row's mark, in gray. */
-.typeMenuMark {
-  color: var(--icon-secondary);
-}
-
 /* A phone's window scrolls as one, the steps at their full height over the
    table, their buttons held at its foot while they are in view. */
 @media (max-width: 599px) {
   .dialog { flex-direction: column; width: min(1000px, 100%); height: min(650px, 100%); overflow-y: auto; }
-  .side, .sourceScroll, .columnsScroll { flex: none; min-height: 0; overflow: visible; }
+  .side, .sourceScroll { flex: none; min-height: 0; overflow: visible; }
   /* Stacked over the table, the first step keeps 24px on either side as the column step. */
   .sourceScroll, .side[data-step="source"] > .foot { padding-inline-end: 24px; }
   .side[data-step="source"] > .error { margin-inline-end: 24px; }

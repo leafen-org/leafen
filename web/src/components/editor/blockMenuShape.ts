@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { GraphBlockType } from "@/contentGraph";
 import { blockKindTurns, type SeveralBlockKind } from "./blockTurnRule";
 
@@ -67,6 +68,13 @@ export function blockKindsTakeColor(kinds: readonly SeveralBlockKind[]) {
 /** A block's color as it is drawn: none on a kind that takes none (blockKindsTakeColor). */
 export function drawnBlockColor(block: { type: string; content: { color?: unknown } }) {
   return typeof block.content.color === "string" && blockKindsTakeColor([block.type as GraphBlockType]) ? block.content.color : undefined;
+}
+
+/** What a quote's line and ground are drawn in, by the color it is given: its words' or the background's (EditorBlocks). */
+export function quoteLook(block: { type: string; content: { color?: unknown } }) {
+  const [, name, ground] = block.type === "quote" && /^(gray|brown|orange|yellow|green|blue|purple|pink|red)(_background)?$/u.exec(drawnBlockColor(block) ?? "") || [];
+  if (!name) return undefined;
+  return { [ground ? "--quote-ground" : "--quote-line"]: ground ? `var(--c-bg-${name})` : `var(--c-${name})` } as CSSProperties;
 }
 
 /**

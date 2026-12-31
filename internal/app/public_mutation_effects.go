@@ -316,6 +316,17 @@ func settlePublicMutationRoutingEffect(
 	if effect.Cursor != "" && json.Unmarshal([]byte(effect.Cursor), &cursor) != nil {
 		return errPublicMutationFailed
 	}
+	// A page unlinked or put elsewhere since its first window was taken in has
+	// left the graph with what was under it: the rest of that stays out too.
+	if cursor.PageID != "" {
+		position, err := publicShareGraphMemberPosition(context.Background(), app, payload.LinkID, cursor.PageID)
+		if err != nil {
+			return err
+		}
+		if position == "" && cursor.PageID != effect.PageID {
+			return touchPublicMutationEffect(app, effect.ID, "")
+		}
+	}
 	if cursor.PageID == "" {
 		err := app.DB().NewQuery(`
 			SELECT [[page_id]] AS [[id]] FROM {{leafen_public_share_graph_memberships}}

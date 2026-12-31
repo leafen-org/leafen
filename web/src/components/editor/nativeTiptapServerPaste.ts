@@ -1,20 +1,23 @@
 import { newId } from "@/lib/ids";
 import { cutLeftWords } from "@/lib/cutPastes";
+import { serverMakesPagesToCome } from "@/lib/runtimeConfigService";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { blockItemText } from "./blockItemLabels";
+import { pasteCutRows } from "./cutRowsToCome";
 import type { GraphBlock } from "@/contentGraph";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import type { PastedBlock } from "./markdownPaste";
 import type { createNativeEditorUndoOwner } from "./nativeEditorUndoOwner";
 import { requestEditorCopyIndicators, type CopyPlace } from "./nativeTiptapCopyIndicator";
+import { followCutPlaces, pagesLeftToServer } from "./pagesToComePaste";
 import { buttonsNameCopies, linesNameCopies, pastedButtons, pastedWithin } from "./pastedButtonSteps";
 import { pasteBlocksAfter, pastedSpot, pastePlace, placePastedLines, standsAt } from "./pastedBlocksPut";
-import { withFilesBroughtTo } from "./pastedFileCopies";
-import { copyPastedDatabases, madeOnServer, pastesCut, serverPasted, type ServerPasted } from "./serverPastedBlocks";
+import { pastedHere } from "./cutBlocksBack";
+import { copyPastedDatabases, databaseCopyRequests, madeOnServer, pageToComeOf, pastesCut, pastesCutItemsAlone, serverPasted, type ServerPasted } from "./serverPastedBlocks";
 import { dispatchPastedBlocksMenu, type PastedBlocksMenuRequest } from "./textBlockClipboardModel";
 
 /** What the editor's controller lends a paste of blocks the server makes. */
-type PasteCore<Held> = {
+export type PasteCore<Held> = {
   adapter(): NativeEditorGraphAdapter;
   owner(): Pick<ReturnType<typeof createNativeEditorUndoOwner<Held>>, "run" | "follow" | "aside" | "holds" | "adoptServerBlocks" | "withNext"> | null;
   canWrite(): boolean;
@@ -49,28 +52,34 @@ export type ServerPastePlace = {
  */
 export function pasteServerBlocks<Held>(core: PasteCore<Held>, pasted: readonly PastedBlock[], { afterId, emptyLine = false, titleStep, source }: ServerPastePlace): string[] {
   if (!core.canWrite()) return [];
-  const getAdapter = core.adapter, status = getAdapter().moveContext?.onStatus, blocks = withFilesBroughtTo(pasted, getAdapter().workspaceId);
-  const place = pastePlace(getAdapter(), afterId, emptyLine, !!titleStep), items = serverPasted(blocks);
+  const getAdapter = core.adapter, status = getAdapter().moveContext?.onStatus, blocks = pastedHere(pasted, getAdapter());
+  const place = pastePlace(getAdapter(), afterId, emptyLine, !!titleStep);
+  if (pastesCutItemsAlone(blocks) && serverMakesPagesToCome()) return pasteCutRows(core, blocks, place);
+  const fromServer = serverPasted(blocks), requests = databaseCopyRequests(fromServer);
+  // The sub-pages go in with the lines, theirs to come whatever becomes of this page (lib/pagesToCome.ts); the rest is brought from here.
+  const { toCome, follow } = pagesLeftToServer(getAdapter(), blocks, fromServer, requests), items = fromServer.filter((item) => !toCome.has(item.block));
   const placed = new Map<PastedBlock, string>(), waiting = new Map<ServerPasted, string>(items.map((item) => [item, ""])), indicators = newId();
   const coming = new Map<PastedBlock, { id: string; parentId: string | null }>();
   let gone = false;
-  const spotOf = (item: ServerPasted) => pastedSpot(getAdapter(), place, placed, coming, item);
+  const spotOf = (item: ServerPasted) => { followCutPlaces(getAdapter().graph, toCome, placed); return pastedSpot(getAdapter(), place, placed, coming, item); };
   // Each one still to come holds its place after the block it will follow, or first inside its own, till it is drawn there.
   const holdPlaces = () => requestEditorCopyIndicators(indicators, gone ? [] : [...waiting].flatMap(([item, until]): CopyPlace[] => {
     const { afterId: after, parentId: inside } = spotOf(item), held = until ? { until } : {};
     return after ? [{ after, ...held }] : inside ? [{ inside, ...held }] : [];
   }));
   const stands = (id: string | null | undefined): id is string => !!id && getAdapter().graph.blocks.some((block) => block.id === id);
-  const made = () => blocks.map((block) => placed.get(block)).filter(stands);
+  const made = () => { followCutPlaces(getAdapter().graph, toCome, placed); return blocks.map((block) => placed.get(block)).filter(stands); };
   const after = () => core.choosing(made());
   // The empty line pasted on goes once a block takes its place.
   const takePlace = () => { if (stands(place.replacing) && made().length) getAdapter().remove([place.replacing]); };
   const start = core.held(), undoOwner = core.owner();
-  if (titleStep && blocks.some((block) => !madeOnServer(block))) undoOwner?.withNext((forward) => queueMicrotask(() => titleStep(forward)));
-  let step = undoOwner?.run(() => { placePastedLines(getAdapter(), place, blocks).forEach((id, block) => placed.set(block, id)); takePlace(); }, true, start, after) ?? null;
+  if (titleStep && blocks.some((block) => !madeOnServer(block) || toCome.has(block))) undoOwner?.withNext((forward) => queueMicrotask(() => titleStep(forward)));
+  let step = undoOwner?.run(() => { placePastedLines(getAdapter(), place, blocks, toCome).forEach((id, block) => placed.set(block, id)); takePlace(); }, true, start, after) ?? null;
   let chosen = made();
   if (chosen.length) core.choosePasted(chosen, true);
   holdPlaces();
+  // Left chosen as they were, the paste's blocks are chosen with what came since; one gone from the page left nothing of the choice.
+  const stillChosen = () => { const now = core.chosenBlocks(); return !chosen.length || chosen.every((id) => now?.has(id) || !stands(id)) && [...now ?? []].every((id) => chosen.includes(id)); };
   const arrived = (item: ServerPasted, id: string | null) => {
     waiting.delete(item);
     coming.delete(item.block);
@@ -101,9 +110,7 @@ export function pasteServerBlocks<Held>(core: PasteCore<Held>, pasted: readonly 
     }
     step = taken ?? step;
     holdPlaces();
-    // Still chosen as they were left, the paste's blocks are chosen with it.
-    const now = core.chosenBlocks();
-    if (!chosen.length || now?.size === chosen.length && chosen.every((one) => now.has(one))) core.choosePasted(chosen = made());
+    if (stillChosen()) core.choosePasted(chosen = made());
   };
   const spot = (item: ServerPasted, id: string | null) => {
     const where = spotOf(item);
@@ -141,12 +148,21 @@ export function pasteServerBlocks<Held>(core: PasteCore<Held>, pasted: readonly 
     naming = true;
     void nameCopies().catch(() => undefined).finally(() => { naming = false; });
   };
-  void copyPastedDatabases(getAdapter, items, spot, arrived, { wanted: () => core.canWrite() && !undone(), undone, copied }).then(({ refused, cut }) => {
+  // A page cut comes under its own ID: chosen till then, it is chosen as it comes.
+  let left = [...toCome.keys()].some((block) => pageToComeOf(block)?.moves);
+  const chooseCut = () => {
+    if (!left || !core.canWrite() || undone()) return;
+    if (stillChosen() && chosen.some((id) => !stands(id))) { core.choosePasted(chosen = made()); if (step) step.after = after(); }
+    window.setTimeout(chooseCut, 100);
+  };
+  chooseCut();
+  const allCame = follow().finally(() => { left = false; });
+  void copyPastedDatabases(getAdapter, items, spot, arrived, { wanted: () => core.canWrite() && !undone(), undone, copied, requests }).then(async ({ refused, cut }) => {
     if (cut) status?.(cutLeftWords(cut), "error");
     else if (refused) status?.(heldRefusalReason(refused) || blockItemText("database.duplicateFailed"), "error");
     // From another page they offer to sync with or link to where they came from, as other blocks do;
     // cut, nothing is left there to sync with, and nothing is offered.
-    else if (!undone() && made().length && source && !pastesCut(blocks)) dispatchPastedBlocksMenu({ blockIds: made(), source });
+    else if (source && !pastesCut(blocks) && (await allCame, core.canWrite()) && !undone() && made().length) dispatchPastedBlocksMenu({ blockIds: made(), source });
   }).finally(() => requestEditorCopyIndicators(indicators, []));
   return chosen;
 }

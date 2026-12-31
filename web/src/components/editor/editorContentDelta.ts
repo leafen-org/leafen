@@ -1,7 +1,7 @@
 import { applyTextOperationToSpans, createTextOperation } from "@/lib/textOperations";
 import type { TextSpan } from "@/lib/types";
 
-/** Wire JSON object key order carries no product meaning. */
+/** Wire JSON object key order carries no product meaning, and a key of no value (`undefined`, one a change drops) isn't on the wire at all. */
 export function editorContentEqual(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
@@ -9,8 +9,8 @@ export function editorContentEqual(a: unknown, b: unknown): boolean {
     return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((item, index) => editorContentEqual(item, b[index]));
   }
   const first = a as Record<string, unknown>, last = b as Record<string, unknown>;
-  const keys = Object.keys(first);
-  return keys.length === Object.keys(last).length && keys.every(key => Object.hasOwn(last, key) && editorContentEqual(first[key], last[key]));
+  return Object.keys(first).every(key => editorContentEqual(first[key], last[key]))
+    && Object.keys(last).every(key => last[key] === undefined || first[key] !== undefined);
 }
 
 function richSpans(value: unknown): value is TextSpan[] {

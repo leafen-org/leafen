@@ -106,12 +106,13 @@ func authorizeFormQuestion(event *core.RequestEvent, token, propertyID, property
 		}
 		byForm = member
 	case formAudienceWeb:
-		if err := authorizeFormDefinition(event.App, principalID, link); err != nil {
-			return formFileGrant{}, err
-		}
 		byForm = true
 	default:
 		return formFileGrant{}, errFormNotFound
+	}
+	// One it doesn't open for — held, moved to another server — says so here too.
+	if err := authorizeFormDefinition(event.App, principalID, link); err != nil {
+		return formFileGrant{}, err
 	}
 	var authorization pageAuthorization
 	if byForm {

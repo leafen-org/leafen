@@ -290,6 +290,8 @@ func appDataChangesIn(changes []appDataChangeWire, before map[string]appDataStep
 			change.Name = appDataWrittenName(named, change.Name)
 		}
 		rename(next, change.Added)
+		rename(next, change.Returned)
+		rename(next, change.There)
 		rename(next, change.Converted)
 		rename(old, change.Removed)
 	}

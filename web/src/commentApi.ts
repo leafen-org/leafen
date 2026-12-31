@@ -8,8 +8,10 @@ import {
   type CommentListResponse,
   type CommentMutationResponse,
   type CommentReactionInput,
+  type CommentRestoreInput,
   type CommentThreadStateInput,
   type CommentUpdateInput,
+  type PageReactionResolveInput,
   type PageReactionResponse,
   type PropertyDiscussionListResponse,
   type SuggestionCreateInput,
@@ -119,6 +121,21 @@ export function createCommentApi(request: JsonRequest) {
       );
     },
 
+    /** Takes back the person's own deletion of a database row's comment. */
+    restoreDatabaseRowComment(
+      session: Session,
+      rowId: string,
+      commentId: string,
+      input: CommentRestoreInput,
+      signal?: AbortSignal,
+    ) {
+      return request<CommentMutationResponse>(
+        rowCommentPath(commentOperations.restoreDatabaseRowComment.path, rowId, commentId),
+        { method: commentOperations.restoreDatabaseRowComment.method, body: JSON.stringify(input), signal },
+        session,
+      );
+    },
+
     /** Adds or takes back the person's emoji on a database row's comment. */
     setDatabaseRowCommentReaction(
       session: Session,
@@ -134,11 +151,11 @@ export function createCommentApi(request: JsonRequest) {
       );
     },
 
-    /** Resolves a database row's page's reactions together. */
-    resolveDatabaseRowPageReactions(session: Session, rowId: string, signal?: AbortSignal) {
+    /** Resolves a database row's page's reactions together, or brings back those it resolved. */
+    resolveDatabaseRowPageReactions(session: Session, rowId: string, input: PageReactionResolveInput, signal?: AbortSignal) {
       return request<PageReactionResponse>(
         rowPath(commentOperations.resolveDatabaseRowPageReactions.path, rowId),
-        { method: commentOperations.resolveDatabaseRowPageReactions.method, body: "{}", signal },
+        { method: commentOperations.resolveDatabaseRowPageReactions.method, body: JSON.stringify(input), signal },
         session,
       );
     },
@@ -269,6 +286,21 @@ export function createCommentApi(request: JsonRequest) {
       );
     },
 
+    /** Takes back the person's own deletion of a comment, named by its request. */
+    restoreComment(
+      session: Session,
+      pageId: string,
+      commentId: string,
+      input: CommentRestoreInput,
+      signal?: AbortSignal,
+    ) {
+      return request<CommentMutationResponse>(
+        commentPath(commentOperations.restoreComment.path, pageId, commentId),
+        { method: commentOperations.restoreComment.method, body: JSON.stringify(input), signal },
+        session,
+      );
+    },
+
     /** Adds or takes back the person's emoji on a comment. */
     setCommentReaction(
       session: Session,
@@ -285,10 +317,10 @@ export function createCommentApi(request: JsonRequest) {
     },
 
     /** Resolves a page's reactions together ("해결" on them). */
-    resolvePageReactions(session: Session, pageId: string, signal?: AbortSignal) {
+    resolvePageReactions(session: Session, pageId: string, input: PageReactionResolveInput, signal?: AbortSignal) {
       return request<PageReactionResponse>(
         pagePath(commentOperations.resolvePageReactions.path, pageId),
-        { method: commentOperations.resolvePageReactions.method, body: "{}", signal },
+        { method: commentOperations.resolvePageReactions.method, body: JSON.stringify(input), signal },
         session,
       );
     },

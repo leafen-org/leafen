@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"leafen.org/leafen/internal/meant"
@@ -38,9 +39,10 @@ var mcpActionCurrentReads = map[string]mcpActionCurrentRead{
 	"PUT /organizations/{organizationId}/apps/{installId}/grant": func(read func(string) map[string]any, values map[string]string, _ map[string]any) map[string]any {
 		row := mcpActionListItem(read("/organizations/" + values["organizationId"] + "/apps")["apps"], "installId", values["installId"])
 		if grant, chosen := row["grant"].(map[string]any); chosen {
+			grant["on"] = row["on"]
 			return grant
 		} else if row != nil {
-			return map[string]any{"everyone": row["on"], "userIds": []any{}, "groupIds": []any{}}
+			return map[string]any{"on": row["on"], "everyone": row["on"], "userIds": []any{}, "groupIds": []any{}}
 		}
 		return nil
 	},
@@ -57,6 +59,30 @@ var mcpActionCurrentReads = map[string]mcpActionCurrentRead{
 			return nil
 		}
 		return map[string]any{"required": workspace["required"]}
+	},
+	// For how long the updates feed and page analytics are kept stands among the organization's settings.
+	"POST /organizations/{organizationId}/settings-mutations": func(read func(string) map[string]any, values map[string]string, body map[string]any) map[string]any {
+		field, sets := map[any]string{organizationSettingsActionFeedRetention: "feedRetentionDays", organizationSettingsActionAnalyticsRetention: "analyticsRetentionDays"}[body["action"]]
+		if !sets {
+			return nil
+		}
+		organization, _ := read("/organizations/" + values["organizationId"] + "/settings-snapshot")["organization"].(map[string]any)
+		if days, kept := organization[field].(float64); kept {
+			return map[string]any{"value": strconv.Itoa(int(days))}
+		}
+		return nil
+	},
+	// An organization's limit stands in the list of them.
+	"PUT /organizations/{organizationId}/storage-policy": func(read func(string) map[string]any, values map[string]string, _ map[string]any) map[string]any {
+		organization := mcpActionListItem(read("/organizations")["organizations"], "id", values["organizationId"])
+		if organization == nil {
+			return nil
+		}
+		return map[string]any{"storageLimitBytes": organization["storageLimitBytes"]}
+	},
+	"PUT /admin/backups/schedule": func(read func(string) map[string]any, _ map[string]string, _ map[string]any) map[string]any {
+		schedule, _ := read("/admin/backups/schedule")["schedule"].(map[string]any)
+		return schedule
 	},
 	"PUT /admin/sso/connections/{connectionId}/saml": func(read func(string) map[string]any, values map[string]string, _ map[string]any) map[string]any {
 		connection := mcpActionListItem(read("/admin/sso")["connections"], "id", values["connectionId"])
@@ -96,10 +122,10 @@ var mcpActionCurrentReads = map[string]mcpActionCurrentRead{
 // can't be read; current reads a path as the asking token does.
 func mcpActionNow(current func(path string) map[string]any, operation, path string, pathValues [][2]string, body map[string]any) map[string]any {
 	method, _, _ := strings.Cut(operation, " ")
-	if current == nil || method != "PUT" && method != "PATCH" {
+	read, found := mcpActionCurrentReads[operation]
+	if current == nil || !found && method != "PUT" && method != "PATCH" {
 		return nil
 	}
-	read, found := mcpActionCurrentReads[operation]
 	if !found {
 		return current(path)
 	}

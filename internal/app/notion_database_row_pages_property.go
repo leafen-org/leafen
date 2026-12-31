@@ -134,7 +134,7 @@ func loadNotionDatabaseRowPagesPropertyWith(
 		if err != nil {
 			return nil, err
 		}
-		reader, err := newDatabasePropertyAccessReader(app, source.principalID, []string{source.dataSourceID})
+		reader, err := newDatabasePropertyAccessReaderOfRows(app, source.principalID, []string{source.dataSourceID}, rowIDs)
 		if err != nil {
 			return nil, err
 		}
@@ -171,22 +171,27 @@ func loadStoredNotionDatabasePropertyDefinitions(
 	app core.App,
 	authority databaseRowPageAuthority,
 ) ([]storedNotionDatabaseRowPageProperty, error) {
+	params := dbx.Params{
+		"ownerId": authority.OwnerID, "workspaceId": authority.WorkspaceID,
+		"pageId": authority.ContainerPageID, "dataSourceId": authority.DataSourceID,
+		"limit": maxDatabaseQueryProperties + 1,
+	}
+	pages, err := databasePartPagesSQL(app, params, "pageId")
+	if err != nil {
+		return nil, err
+	}
 	rows := []storedNotionDatabaseRowPageProperty{}
-	err := app.DB().NewQuery(`
+	err = app.DB().NewQuery(`
 		SELECT [[property]].[[id]], [[property]].[[type]], [[property]].[[name]], [[property]].[[config]]
 		FROM {{leafen_database_properties}} AS [[property]]
 		WHERE [[property]].[[owner]]={:ownerId}
 			AND [[property]].[[workspace_id]]={:workspaceId}
-			AND [[property]].[[page_id]]={:pageId}
+			AND [[property]].[[page_id]] IN (` + pages + `)
 			AND [[property]].[[data_source_id]]={:dataSourceId}
 			AND ` + databasePropertyNotTrashedSQL("[[property]].[[id]]") + `
 		ORDER BY [[property]].[[position]], [[property]].[[id]]
 		LIMIT {:limit}
-	`).Bind(dbx.Params{
-		"ownerId": authority.OwnerID, "workspaceId": authority.WorkspaceID,
-		"pageId": authority.ContainerPageID, "dataSourceId": authority.DataSourceID,
-		"limit": maxDatabaseQueryProperties + 1,
-	}).All(&rows)
+	`).Bind(params).All(&rows)
 	if err != nil {
 		return nil, err
 	}
@@ -201,22 +206,30 @@ func loadStoredNotionDatabaseRowsValues(
 	authority databaseRowPageAuthority,
 	rowIDs []string,
 ) (map[[2]string]storedGraphRowValue, error) {
+	params := dbx.Params{
+		"ownerId": authority.OwnerID, "pageId": authority.ContainerPageID, "workspaceId": authority.WorkspaceID,
+	}
+	pages, err := databasePartPagesSQL(app, params, "pageId")
+	if err != nil {
+		return nil, err
+	}
 	values := make(map[[2]string]storedGraphRowValue, len(rowIDs))
 	for start := 0; start < len(rowIDs); start += 500 {
 		encoded, err := json.Marshal(rowIDs[start:min(start+500, len(rowIDs))])
 		if err != nil {
 			return nil, err
 		}
+		params["rowIds"] = string(encoded)
 		stored := []storedGraphRowValue{}
 		if err := app.DB().NewQuery(`
 			SELECT [[row_id]], [[property_id]], [[type]], [[value]], [[spans]]
 			FROM {{leafen_database_row_values}}
-			WHERE [[owner]]={:ownerId} AND [[page_id]]={:pageId} AND [[workspace_id]]={:workspaceId}
+			WHERE [[owner]]={:ownerId} AND [[page_id]] IN (` + pages + `) AND [[workspace_id]]={:workspaceId}
 				AND [[row_id]] IN (SELECT [[value]] FROM json_each({:rowIds}))
-		`).Bind(dbx.Params{
-			"ownerId": authority.OwnerID, "pageId": authority.ContainerPageID,
-			"workspaceId": authority.WorkspaceID, "rowIds": string(encoded),
-		}).All(&stored); err != nil {
+		`).Bind(params).All(&stored); err != nil {
+			return nil, err
+		}
+		if stored, err = withGraphCellsAhead(app, authority.ContainerPageID, rowIDs[start:min(start+500, len(rowIDs))], stored); err != nil {
 			return nil, err
 		}
 		for _, value := range stored {

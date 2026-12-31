@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -27,6 +28,9 @@ type runner struct {
 	log              Log
 	held             func() bool
 	wake             chan struct{}
+	// back has what the outbox holds go on by a clock put back, once putBack says one was (clock_back.go).
+	back    func(ctx context.Context, now time.Time) error
+	putBack atomic.Bool
 	// life is when it may send (RunWhile), nil for as long as the server runs.
 	life Life
 
@@ -168,12 +172,16 @@ func (runner *runner) run(ctx context.Context, done chan struct{}) {
 // guardedTurn takes a turn under the log's guard: a defect in it is the
 // turn's error, and the runner comes back as after any failed turn.
 func (runner *runner) guardedTurn(ctx context.Context, now time.Time) (turn Turn, err error) {
-	if runner.log.Guard == nil {
-		return runner.turn(ctx, now)
-	}
-	err = runner.log.Guard(runner.operation+" turn", func() (err error) {
-		turn, err = runner.turn(ctx, now)
+	taken := func() (err error) {
+		if err = runner.goOnBack(ctx, now); err == nil {
+			turn, err = runner.turn(ctx, now)
+		}
 		return err
-	})
+	}
+	if runner.log.Guard == nil {
+		err = taken()
+		return turn, err
+	}
+	err = runner.log.Guard(runner.operation+" turn", taken)
 	return turn, err
 }

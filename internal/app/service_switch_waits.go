@@ -125,7 +125,8 @@ func tellServiceWaits(ctx context.Context, app core.App, service Service) error 
 	for {
 		waits := []serviceWait{}
 		if err := app.DB().NewQuery(`SELECT [[id]], [[user_id]], [[kind]], [[name]], [[photo_type]], [[photo]], [[created_at]]
-			FROM {{` + serviceAccountWaitsTable + `}} WHERE [[service]] = {:service} ORDER BY [[created_at]], [[id]] LIMIT {:most}`).
+			FROM {{` + serviceAccountWaitsTable + `}} WHERE [[service]] = {:service} AND [[kind]] NOT IN (` + serviceArrivalKinds + `)
+			ORDER BY [[created_at]], [[id]] LIMIT {:most}`).
 			WithContext(ctx).Bind(dbx.Params{"service": service.Name, "most": serviceWaitsAtOnce}).All(&waits); err != nil {
 			return err
 		}

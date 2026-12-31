@@ -45,8 +45,10 @@ func legalHoldCustodianKeepsPageSQL(hold, custodian, page string) string {
 
 // legalHoldCustodianKeepsWorkspaceSQL is true, in SQL, when the custodian the
 // hold names keeps anything in the workspace (workspace, an SQL value): the
-// workspace can't go whole while it does. Each kind is read along the index
-// of its workspace and the person.
+// workspace can't go whole while it does. A comment they wrote is one: on a
+// page that isn't theirs it is kept as the page goes (held_comments.go), but
+// not as the workspace does. Each kind is read along the index of its
+// workspace and the person.
 func legalHoldCustodianKeepsWorkspaceSQL(hold, custodian, workspace string) string {
 	by := func(table, index, workspaceColumn, personColumn string) string {
 		return `EXISTS (SELECT 1 FROM {{` + table + `}} AS [[custodian_item]] INDEXED BY [[` + index + `]]
@@ -62,6 +64,7 @@ func legalHoldCustodianKeepsWorkspaceSQL(hold, custodian, workspace string) stri
 			OR ` + by("leafen_pages", "idx_leafen_pages_workspace_last_edited_by_id", "workspace", "last_edited_by") + `
 			OR ` + by("leafen_blocks", "idx_leafen_blocks_workspace_created_by_page", "workspace_id", "created_by") + `
 			OR ` + by("leafen_blocks", "idx_leafen_blocks_workspace_last_edited_by_page", "workspace_id", "last_edited_by") + `
+			OR ` + by("leafen_comments", "idx_leafen_comments_workspace_author", "workspace_id", "author_id") + `
 			OR EXISTS (` + interactions + ` AND ` + legalHoldMadeOrEditedSQL("[[custodian_interaction]]") + `)))
 		OR (` + hold + `.[[notion_admin_version]] != 0 AND EXISTS (` + interactions + `
 			AND ` + legalHoldInteractionChosenSQL(hold, "[[custodian_interaction]]") + `)))`

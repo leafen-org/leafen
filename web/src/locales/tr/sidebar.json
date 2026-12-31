@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "Tüm hesaplarda oturumu kapat",
+  "logOutAllStillIn": "Oturumu hâlâ açık olanlar: {{accounts}}",
   "settings": "Ayarlar",
   "memberCount_one": "{{count}} üye",
   "memberCount_other": "{{count}} üye",
@@ -267,7 +268,6 @@
   "moreMenu": "Daha fazla",
   "moreMenuTip": "Kitaplık, çöp kutusu, daha fazla…",
   "phoneTabBar": "Gezinme",
-  "phoneMembers": "Üyeler",
   "phoneSettings": "Bildirimler ve ayarlar",
   "manualOrderConfirm": "Bunun yerine manuel sıralama kullanılsın mı?",
   "manualOrderConfirmDetail": "{{section}} bölümünde daha önce ayarladığınız manuel sıralama kaldırılır.",

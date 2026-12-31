@@ -123,9 +123,7 @@ func readPageShareRoles(app core.App, workspaceID, principalID string, pageIDs [
 		Role   int    `db:"role"`
 	}{}
 	if err := app.DB().NewQuery(`
-		SELECT [[permission]].[[page_id]], MAX(CASE [[permission]].[[role]]
-			WHEN 'view' THEN 1 WHEN 'comment' THEN 2
-			WHEN 'edit' THEN 3 WHEN 'full_access' THEN 4 ELSE 0 END) AS [[role]]
+		SELECT [[permission]].[[page_id]], MAX(` + pageShareRoleRankSQL("[[permission]].[[role]]") + `) AS [[role]]
 		FROM {{leafen_page_permissions}} [[permission]]
 		INDEXED BY [[idx_leafen_page_permissions_actor_page]]
 		WHERE ` + principals.condition("[[permission]]", "workspaceId", params) + `
@@ -141,21 +139,28 @@ func readPageShareRoles(app core.App, workspaceID, principalID string, pageIDs [
 	return roles, nil
 }
 
-// primedPageShareRole is the widest role the shares of the pages give, when
-// a read scope holds each page's.
-func primedPageShareRole(app core.App, workspaceID, principalID string, pageIDs []string) (int, bool) {
+// primedPageShareRole is the widest role the shares of the pages give on
+// the page, one of them, when a read scope holds each page's.
+func primedPageShareRole(app core.App, workspaceID, principalID, pageID string, pageIDs []string) (int, bool, error) {
 	holder, ok := app.(accessMemoHolder)
 	if !ok || len(pageIDs) == 0 {
-		return 0, false
+		return 0, false, nil
 	}
 	memo := holder.accessMemo()
 	role := 0
 	for _, id := range pageIDs {
 		entry, known := memo[pageShareRoleMemoKey{workspaceID, principalID, id}]
 		if !known {
-			return 0, false
+			return 0, false, nil
 		}
-		role = max(role, entry.value.(int))
+		given := pageAccessRole(entry.value.(int))
+		if id != pageID {
+			var err error
+			if given, err = roleGivenBelow(app, given, id); err != nil {
+				return 0, false, err
+			}
+		}
+		role = max(role, int(given))
 	}
-	return role, true
+	return role, true, nil
 }

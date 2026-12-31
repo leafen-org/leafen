@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
-import type { ContentGraph, GraphRow } from "@/contentGraph";
+import type { ContentGraph, GraphOperation, GraphRow } from "@/contentGraph";
 import { storedTimeZone, writtenDateRange } from "@/components/database/dateUtils";
+import { dependencyShiftsOf, rowsLinkedAnew } from "@/lib/dependencyShiftShown";
 import { rowPlace } from "@/lib/rowPlaceKept";
 import { replaceItems } from "@/lib/rowsReplaced";
 import { sameCell } from "@/lib/valueSteps";
@@ -39,9 +40,16 @@ export function sameHeld(shown: Cell, held: Cell) {
  * moved along (a new row's dates are its making's, not such a change). A
  * date written where the row held none is one too: left out, cells pasted
  * over an empty date column took two ⌘Z, the dates first and then the rest.
+ * So is a link written (rowsLinkedAnew), which may move a task at its other
+ * end: the server's command for the dates it moved is the step of the link,
+ * whether this screen saw them coming or not. `operations`, how the change
+ * goes where it goes as another write than its rows (a link drawn on a timeline).
  */
-export function datesMovedBy(graph: ContentGraph, changes: readonly GraphRow[], setGraph: Dispatch<SetStateAction<ContentGraph>>): DatesMoved {
-  const moved = changes.flatMap((change) => {
+export function datesMovedBy(graph: ContentGraph, changes: readonly GraphRow[], setGraph: Dispatch<SetStateAction<ContentGraph>>,
+  operations: readonly GraphOperation[] = changes.map((row) => ({ kind: "upsertRow", row }))): DatesMoved {
+  const linked = rowsLinkedAnew(operations);
+  const along = linked.length ? [...dependencyShiftsOf(graph, operations)].map(([id, values]) => ({ id, values })) : [];
+  const moved = [...changes, ...along].flatMap((change) => {
     const shown = graph.rows[rowPlace(graph.rows, change.id)];
     const dates = shown ? Object.entries(change.values).filter(([propertyId, after]) => {
       const held = shown.values[propertyId];
@@ -49,7 +57,8 @@ export function datesMovedBy(graph: ContentGraph, changes: readonly GraphRow[], 
     }) : [];
     return dates.length ? [{ rowId: change.id, dates: dates.map(([propertyId, after]) => ({ propertyId, before: shown.values[propertyId], after })) }] : [];
   });
-  return { rowIds: moved.map(({ rowId }) => rowId), show: (forward) => setGraph((current) => {
+  const answered = new Set(changes.map(({ id }) => id));
+  return { rowIds: [...new Set([...moved.flatMap(({ rowId }) => answered.has(rowId) ? [rowId] : []), ...linked])], show: (forward) => setGraph((current) => {
     const rows = new Map<number, GraphRow>();
     for (const { rowId, dates } of moved) {
       const at = rowPlace(current.rows, rowId), row = current.rows[at];

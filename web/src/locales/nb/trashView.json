@@ -17,12 +17,13 @@
   "confirm": {
     "legalHoldError": "En aktiv lagringsplikt beskytter denne siden, så den kan ikke slettes. Den kan slettes når lagringsplikten er opphevet.",
     "legalHoldErrorDatabase": "Denne databasen er beskyttet av en aktiv lagringsplikt og kan ikke slettes. Den kan slettes når lagringsplikten er opphevet.",
-    "deletePage": "Vil du slette denne siden for godt?",
+    "deletePage": "Vil du slette denne siden permanent?",
+    "deletePageDetail": "Den beholdes i 30 dager, og først deretter er den borte for godt. Frem til da tar filene på siden fortsatt opp lagringsplass. Du kan gjenopprette siden eller slette den med en gang i Innstillinger → Sikkerhet → Dataoppbevaring.",
     "restoreToPrivate": "Vil du gjenopprette denne siden?",
     "restoreToPrivateDetail": "Overordnet side er slettet, så siden havner blant de private sidene dine, og de gamle tillatelsene fjernes."
   },
   "toast": {
-    "deletedForever": "Slettet for godt",
+    "deletedForever": "Slettet permanent. Den beholdes i 30 dager og er deretter borte for godt.",
     "couldntDelete": "Kunne ikke slette siden",
     "couldntRestore": "Kunne ikke gjenopprette siden",
     "deletingAlready": "Denne siden er allerede i ferd med å slettes for godt. Den forsvinner fra papirkurven når det er ferdig.",
@@ -71,5 +72,6 @@
     "removeChoice": "Fjern {{name}}"
   },
   "deleteForeverNotAllowed": "Sletting av denne siden for godt krever en tillatelse du ikke har.",
-  "restoreNotAllowed": "Å gjenopprette denne siden krever redigeringstilgang. Be noen som kan redigere den, om å gjenopprette den."
+  "restoreNotAllowed": "Å gjenopprette denne siden krever redigeringstilgang. Be noen som kan redigere den, om å gjenopprette den.",
+  "restorePlaceNotAllowed": "Å gjenopprette denne siden krever redigeringstilgang til teamområdet. Be noen som kan redigere teamområdet, om å gjenopprette den."
 }

@@ -62,7 +62,8 @@
   user-select: none;
 }
 /* A picture that could not come keeps room for what says so. */
-.imageFrame[data-failed="true"] {
+.imageFrame[data-failed="true"],
+.imageFrame[data-away="true"] {
   min-width: 120px;
   min-height: 44px;
 }

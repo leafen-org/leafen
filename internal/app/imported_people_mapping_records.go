@@ -16,7 +16,9 @@ import (
 // hold (nameWorkspacePeopleApart), but the records that name who did
 // something: their reactions, the pages, database pages and blocks they made,
 // those they last changed while that edit stands (the stand-in editor's rule,
-// notionImportedAuthorsOf, importedBlockAuthorsOf), the moved comments they
+// notionImportedAuthorsOf, importedBlockAuthorsOf), the pages and databases
+// they verified or own the verification of, which pages they follow
+// and their favorites (giveMovedOwnSettings), the moved comments they
 // wrote, which keep their words and time — the line naming them included —
 // and the versions of a moved page's history they made. None of it is an
 // edit: no page reads as changed by the mapping (2026-12-02: a person matched
@@ -67,6 +69,9 @@ func mapImportedPeoplePairs(app core.App, workspaceID string, pairs map[string]s
 		return nil
 	}
 	if err := carryClosingsToAccounts(app, workspaceID, pairs, time.Now().UTC().UnixMilli()); err != nil {
+		return err
+	}
+	if err := giveMovedOwnSettings(app, workspaceID, pairs); err != nil {
 		return err
 	}
 	encoded, err := json.Marshal(pairs)
@@ -155,6 +160,23 @@ func mapImportedPeoplePairs(app core.App, workspaceID string, pairs map[string]s
 			WHERE [[workspace_id]] = {:workspaceId} AND [[id]] IN (SELECT [[comment_id]] FROM {{leafen_imported_comment_authors}}
 				WHERE [[source_id]] IN ` + sources + `)`,
 		`DELETE FROM {{leafen_imported_comment_authors}} WHERE [[source_id]] IN ` + sources + ` AND [[comment_id]] IN (` + comments + `)`,
+		// Who verified a page or a database, and owns it: a page's by its
+		// database's property follows its value (workspace_archive_verification.go).
+		`UPDATE {{leafen_database_row_values}} SET [[value]] = json_set([[value]], '$.verified_by', ` + target("json_extract({{leafen_database_row_values}}.[[value]], '$.verified_by')") + `)
+			WHERE ([[row_id]], [[property_id]]) IN (SELECT [[cell]].[[row_id]], [[cell]].[[property_id]] FROM {{leafen_data_sources}} AS [[source]]
+				JOIN {{leafen_database_properties}} AS [[property]] ON [[property]].[[owner]] = [[source]].[[owner]]
+					AND [[property]].[[page_id]] = [[source]].[[page_id]] AND [[property]].[[data_source_id]] = [[source]].[[id]] AND [[property]].[[type]] = 'verification'
+				JOIN {{leafen_database_row_values}} AS [[cell]] ON [[cell]].[[owner]] = [[source]].[[owner]] AND [[cell]].[[page_id]] = [[source]].[[page_id]]
+					AND [[cell]].[[property_id]] = [[property]].[[id]]
+				WHERE [[source]].[[workspace_id]] = {:workspaceId} AND json_extract([[cell]].[[value]], '$.verified_by') IN ` + sources + `)`,
+		`UPDATE {{leafen_pages}} SET [[verified_by]] = ` + target("{{leafen_pages}}.[[verified_by]]") + `
+			WHERE [[workspace]] = {:workspaceId} AND [[verified_by]] IN ` + sources,
+		`UPDATE {{leafen_data_sources}} SET [[verified_by]] = ` + target("{{leafen_data_sources}}.[[verified_by]]") + `
+			WHERE [[workspace_id]] = {:workspaceId} AND [[verified_by]] IN ` + sources,
+		`UPDATE OR IGNORE {{leafen_wiki_page_owners}} SET [[user_id]] = ` + target("{{leafen_wiki_page_owners}}.[[user_id]]") + `
+			WHERE [[user_id]] IN ` + sources + ` AND [[page_id]] IN (SELECT [[id]] FROM {{leafen_pages}} WHERE [[workspace]] = {:workspaceId})`,
+		`DELETE FROM {{leafen_wiki_page_owners}}
+			WHERE [[user_id]] IN ` + sources + ` AND [[page_id]] IN (SELECT [[id]] FROM {{leafen_pages}} WHERE [[workspace]] = {:workspaceId})`,
 		`UPDATE {{leafen_page_history_versions}} SET [[actor_id]] = ` + target("{{leafen_page_history_versions}}.[[actor_id]]") + `
 			WHERE [[workspace_id]] = {:workspaceId} AND [[actor_id]] IN ` + sources,
 	} {

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
@@ -138,6 +139,7 @@ func getMCPUsers(
 			return nil, notionMCPGetUsersOutput{}, failedBecause(errMCPToolFailed, err)
 		}
 		results := []map[string]any{}
+		// They are read with the email the connection's person is shown alone.
 		if found && mcpDirectoryUserMatches(user, query) {
 			projected, err := notionUserObjectFromFields(
 				user.ID, user.Name, user.Avatar, user.Email, user.EmailVerified, requestOriginFromContext(ctx),
@@ -160,11 +162,15 @@ func getMCPUsers(
 	if err != nil {
 		return nil, notionMCPGetUsersOutput{}, mcpInvalid("start_cursor is the next_cursor this tool gave for the same query")
 	}
+	// Each with their email as the connection's person is shown it, and found
+	// by it only then: a restricted member's agent their own alone (readerEmails).
+	var failed error
+	emailed := readerEmails(app, true, authority.PrincipalID, workspace.WorkspaceID, &failed)
 	rows, err := loadMCPUserDirectoryMatches(
 		ctx, app, authority.PrincipalID, workspace.WorkspaceID,
-		cursor.AfterUserID, limit+1, query,
+		cursor.AfterUserID, limit+1, query, emailed,
 	)
-	if err != nil || len(rows) == 0 {
+	if err = cmp.Or(err, failed); err != nil || len(rows) == 0 {
 		return nil, notionMCPGetUsersOutput{}, failedBecause(errMCPToolFailed, err)
 	}
 	permissionCursor := rows[0].PermissionCursor
@@ -173,10 +179,6 @@ func getMCPUsers(
 	}
 	results := make([]map[string]any, 0, limit)
 	internalIDs := make([]string, 0, limit+1)
-	// Each with their email as the connection's person is shown it: a
-	// restricted member's agent their own alone (readerEmails).
-	var failed error
-	emailed := readerEmails(app, true, authority.PrincipalID, workspace.WorkspaceID, &failed)
 	for _, row := range rows {
 		if !row.ID.Valid || !row.Email.Valid || !row.EmailVerified.Valid {
 			continue
@@ -237,11 +239,13 @@ func mcpDirectoryUserMatches(user storedNotionDirectoryUser, query string) bool 
 }
 
 // loadMCPUserDirectoryMatches reads want of the workspace's people past
-// afterUserID who answer query (mcpDirectoryUserMatches), a window at a time
-// of those who may (loadNotionUserDirectoryRows), with the workspace's
+// afterUserID who answer query (mcpDirectoryUserMatches), by their email only
+// where emailed says the reader is shown it (findsByAddress), a window at a
+// time of those who may (loadNotionUserDirectoryRows), with the workspace's
 // permission cursor: the cursor's row alone when none do.
 func loadMCPUserDirectoryMatches(
 	ctx context.Context, app core.App, principalID, workspaceID, afterUserID string, want int, query string,
+	emailed func(userID string) bool,
 ) ([]storedNotionDirectoryPageRow, error) {
 	if peopleSearchTyped(query) == "" {
 		return loadNotionUserDirectoryRows(ctx, app, principalID, workspaceID, afterUserID, want, "")
@@ -262,9 +266,11 @@ func loadMCPUserDirectoryMatches(
 				continue
 			}
 			read, afterUserID = read+1, row.ID.String
-			if len(kept) < want && mcpDirectoryUserMatches(storedNotionDirectoryUser{
-				ID: row.ID.String, Name: row.Name.String, Email: row.Email.String,
-			}, query) {
+			person := storedNotionDirectoryUser{ID: row.ID.String, Name: row.Name.String}
+			if emailed(person.ID) {
+				person.Email = row.Email.String
+			}
+			if len(kept) < want && mcpDirectoryUserMatches(person, query) {
 				kept = append(kept, row)
 			}
 		}

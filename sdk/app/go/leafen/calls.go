@@ -9,7 +9,7 @@ import "encoding/json"
 type ActionCall struct {
 	Action string          `json:"action"`
 	Input  json.RawMessage `json:"input"`
-	// The person who ran it, and the organization it ran in.
+	// The person who ran it ("" on the screen of an app without personAccess), and the organization it ran in.
 	Person  string `json:"person"`
 	Tenancy string `json:"tenancy"`
 	// Their role in that organization (owner, admin, member, guest…) and the

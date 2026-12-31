@@ -189,3 +189,15 @@ export function siblingPlace(index: number, id: string) {
 export function editorBlockChildrenNow(graph: ContentGraph, parentId: string | null): readonly GraphBlock[] {
   return childIndex(graph).byParent.get(parentId) ?? [];
 }
+
+/**
+ * A block a view hands back to be written, in the place the graph has it:
+ * a view keeps the block it was drawn with while only its place changes (a
+ * line made renumbers the places through the page, useNativeTiptapNode),
+ * and its content is written where the block stands now.
+ */
+export function placedAsShown(graph: ContentGraph, block: GraphBlock): GraphBlock {
+  const live = graph.blocks.find(candidate => candidate.id === block.id);
+  return live && (live.parentId !== block.parentId || live.afterId !== block.afterId || live.position !== block.position)
+    ? { ...block, parentId: live.parentId, afterId: live.afterId, position: live.position } : block;
+}

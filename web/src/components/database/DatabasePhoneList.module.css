@@ -132,7 +132,7 @@
 :global([data-phone="true"]) .listGroupHead:not(:first-child) {
   padding-top: 0;
 }
-:global([data-phone="true"]) .listGroupHead .tableGroupLabel:not([data-table-group-chip="true"]) {
+:global([data-phone="true"]) .listGroupHead :is(.tableGroupLabel:not([data-table-group-chip="true"]), [data-group-page-name]) {
   font-size: 15px;
 }
 :global([data-phone="true"]) .listNew {

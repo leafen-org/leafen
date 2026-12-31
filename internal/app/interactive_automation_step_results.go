@@ -74,6 +74,9 @@ func normalizeInteractiveAutomationAddedPageTarget(action *interactiveAutomation
 			return automationRefused("pageId and target aren't both named: target added_page opens the page its step adds")
 		}
 	case interactiveAutomationActionEditPages:
+		if databaseID == "" {
+			databaseID = action.DatabaseID // The step that adds it came in shut, and tells no database yet (held_things_write.go).
+		}
 		target.DatabaseID, action.DatabaseID = databaseID, databaseID
 	default:
 		return automationRefused("target added_page goes with open_page and edit_pages")
@@ -91,9 +94,17 @@ func (progress *interactiveAutomationProgress) seed(plan *interactiveAutomationP
 	if progress.AddedPages == nil {
 		progress.AddedPages = map[string]string{}
 	}
+	if progress.VariableCells == nil {
+		progress.VariableCells = map[string]interactiveAutomationVariableCells{}
+	}
+	if progress.UnreadVariables == nil {
+		progress.UnreadVariables = map[string]bool{}
+	}
+	plan.variableCells = progress.VariableCells
 	plan.addedPages, plan.editedAdded = progress.AddedPages, map[string]bool{}
 	if plan.formulas != nil {
 		plan.formulas.addedPages, plan.formulas.rows = progress.AddedPages, plan.Rows
+		plan.formulas.sight.unreadVariables = progress.UnreadVariables
 	}
 	return progress.Variables
 }
@@ -102,6 +113,7 @@ func (progress *interactiveAutomationProgress) seed(plan *interactiveAutomationP
 // plan its steps from again.
 func (progress interactiveAutomationProgress) kept() interactiveAutomationProgress {
 	progress.Variables, progress.AddedPages = maps.Clone(progress.Variables), maps.Clone(progress.AddedPages)
+	progress.VariableCells, progress.UnreadVariables = maps.Clone(progress.VariableCells), maps.Clone(progress.UnreadVariables)
 	return progress
 }
 
@@ -239,6 +251,9 @@ func (formulas *interactiveAutomationFormulas) bindAddedPages(scope databaseForm
 			for _, cell := range row.Values {
 				if cell.Type == graphValueTypeTitle {
 					title, _ := databaseQueryRawValue(json.RawMessage(cell.Value)).(string)
+					if _, words, hid := formulas.spansAsRead(cell.Spans); hid {
+						title = words
+					}
 					reference.Name = databaseFormulaTrim(title)
 				}
 			}
@@ -329,8 +344,10 @@ func (formulas *interactiveAutomationFormulas) addedPageField(
 			WHERE [[owner]] = {:owner} AND [[data_source_id]] = {:databaseId}`).Bind(dbx.Params{
 			"owner": formulas.authorization.Workspace.OwnerID, "databaseId": row.DatabaseID,
 		}).All(&names)
+		named := false
 		for _, property := range names {
 			if property.Name == name {
+				named = true
 				// A page an earlier turn wrote holds its template's values too.
 				reads, err := formulas.sight.reads(row.DatabaseID, property.ID, func() (*databasePropertyAccessRow, error) {
 					return storedPropertyAccessRow(formulas.app, rowID)
@@ -338,11 +355,18 @@ func (formulas *interactiveAutomationFormulas) addedPageField(
 				if err != nil {
 					return nil, err
 				}
-				if cell, set := row.Values[property.ID]; set && reads {
-					return databaseFormulaInput(databaseQueryRawValue(json.RawMessage(cell.Value))), nil
+				if _, set := row.Values[property.ID]; set && reads {
+					values, err := formulas.addedPageAsRead(row)
+					if value, held := values[property.ID]; err == nil && held {
+						return databaseFormulaInput(databaseQueryRawValue(value.Value)), nil
+					}
+					return "", err
 				}
 			}
 		}
-		return "", nil
+		if named {
+			return "", nil
+		}
+		return "", formulas.sight.names(row.DatabaseID)
 	}
 }

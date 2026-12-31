@@ -23,6 +23,8 @@
   "duplicating": "Dupliciranje…",
   "duplicateFailed": "Nije moguće duplicirati stranicu",
   "duplicateBusy": "Netko upravo duplicira ovu stranicu. Pokušajte ponovno za trenutak.",
+  "take": "Kopiraj k sebi",
+  "takeElsewhere": "Na drugi Leafenov poslužitelj",
   "sharePanelTitle": "Podijeli web-mjesto",
   "copyUrl": "Kopiraj URL",
   "siteAddress": "Adresa web-mjesta",

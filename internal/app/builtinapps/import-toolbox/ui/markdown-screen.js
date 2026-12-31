@@ -6,6 +6,7 @@
 // the words of every card that moves one (vaultFailed); an export's, of an
 // export.
 import { connect } from "./leafen-app-sdk.js";
+import { lossLine } from "./losses.js";
 import { markdownToolBundle } from "./markdown-tools.js";
 import { countsLine, say, strings } from "./strings.js";
 import { nameScreen } from "./screen-words.js";
@@ -52,7 +53,7 @@ async function prepare(file, vaultName = "") {
     $("summary-again").hidden = !(app.context.importSource?.earlier ?? []).includes(made.sourceId);
     $("summary-losses").replaceChildren(...made.losses.map((loss) => {
       const item = document.createElement("li");
-      item.textContent = `${loss.what} ${loss.count} — ${loss.why}`;
+      item.textContent = lossLine(loss, [text.lossCsv]);
       return item;
     }));
     $("summary").hidden = false;

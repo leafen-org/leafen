@@ -52,7 +52,7 @@
     "items": [
       "Buka app.notion.com/developers/connections (“Koneksi pengembang” di alat pengembang Notion) dan masuk ke Notion jika diminta. Hanya pemilik ruang kerja Notion itu yang dapat membuat koneksi (di paket Business dan Enterprise, pemilik juga dapat mengizinkan anggota), jadi jika Anda bukan pemilik, minta seorang pemilik membuatnya.",
       "Jika daftar sudah memuat koneksi yang pernah Anda buat untuk Leafen, buka koneksi itu alih-alih membuat yang baru (koneksi yang tidak lagi dipakai dapat dihapus di “Zona berbahaya” pada halamannya). Jika belum ada, klik “Koneksi baru”, ketik nama seperti Leafen di “Nama koneksi”, pastikan “Ruang kerja pengembangan” adalah ruang kerja yang akan dipindahkan (ini tidak dapat diubah nanti), biarkan “Token API” terpilih di bagian “Metode autentikasi”, biarkan “Kedaluwarsa token” tetap “Tanpa kedaluwarsa”, lalu klik “Buat koneksi”. Token yang kedaluwarsa membuat “Impor perubahan lagi” berhenti berfungsi nanti. Membuat koneksi berarti menyetujui ketentuan pengembang Notion.",
-      "Di halaman koneksi, buka “Akses konten” dan klik “Edit akses”. Di jendela yang terbuka, halaman berada dalam beberapa grup (ruang tim Anda, halaman yang dibagikan kepada Anda, halaman privat Anda): buka setiap grup, centang halaman teratas yang akan dipindahkan, lalu klik “Simpan”. Halaman di bawahnya ikut terbawa.",
+      "Di halaman koneksi, buka “Akses konten” dan klik “Edit akses”. Di jendela yang terbuka, halaman berada dalam beberapa grup (ruang tim Anda, halaman yang dibagikan kepada Anda, halaman privat Anda): buka setiap grup, centang halaman teratas yang akan dipindahkan, lalu klik “Simpan”. Halaman di bawahnya ikut terbawa. Halaman yang pernah dikeluarkan secara terpisah dari koneksi ini tidak ikut terbawa, dan jika halaman itu baris database, Notion tidak memberitahukannya sehingga Leafen mungkin tidak dapat memberi tahu Anda bahwa baris itu tidak ada.",
       "Kembali ke “Konfigurasi”, centang “Baca konten” dan “Baca komentar” di bagian “Kemampuan” (tanpa “Baca komentar”, komentar tidak ikut masuk). Leafen hanya membaca, jadi “Perbarui konten”, “Sisipkan konten”, dan “Sisipkan komentar” boleh dibiarkan nonaktif. Di bagian “Kemampuan pengguna”, pilih “Baca informasi pengguna termasuk alamat email” (agar orang di Notion cocok dengan anggota Leafen lewat email dan dapat diundang). Lalu salin token (ntn_…) dengan tombol salin di samping “Token API”. Jika di bawah token muncul “Kedaluwarsa …”, atur dulu “Kedaluwarsa token baru” ke “Tanpa kedaluwarsa”, lalu buat token baru dengan tombol segarkan di sampingnya."
     ],
     "token": "Lalu masukkan token ke kolom “Token API Notion” di bawah."
@@ -139,11 +139,16 @@
     "filesRetrying": "Mengirim ulang…",
     "filesAllIn": "File yang tadinya tidak ikut masuk kini sudah ada di tempatnya.",
     "someFailed_other": "{{failed}} dari {{total}} tidak masuk.",
+    "someIn_other": "{{count}} file diimpor.",
     "unfinished": "Impor “{{names}}” tidak selesai — {{imported}} dari {{total}} telah diimpor. Pilih lagi file yang sama untuk tempat yang sama guna mengimpor {{remaining}} sisanya.",
     "unfinishedSending": "Impor “{{names}}” tidak selesai — pengiriman berhenti di {{imported}} dari {{total}}, jadi belum ada yang diimpor. Pilih lagi file yang sama untuk tempat yang sama guna mengirim {{remaining}} sisanya dan mengimpornya.",
     "endedShort": "{{imported}} dari {{total}} diimpor. Pilih lagi file yang sama untuk tempat yang sama guna mengimpor {{remaining}} sisanya.",
     "title_other": "{{count}} file untuk diimpor",
     "lossNote": "Setiap file menjadi halamannya sendiri (CSV menjadi database tersendiri), dan ZIP mempertahankan folder sebagai halaman. Pemformatan, tautan, tabel, dan gambar dipertahankan; warna, komentar, dan tata letak halaman tidak.",
+    "reading": "Membaca file…",
+    "nothingInZip": "ZIP ini tidak berisi file untuk diimpor.",
+    "noPages": "Tidak satu pun file ini dapat menjadi halaman, sehingga tidak ada yang diimpor.",
+    "pdfOnItsOwn": "Keluarkan PDF dari ZIP lalu impor secara terpisah agar menjadi halaman.",
     "start": "Impor semua",
     "pending": "Menunggu",
     "converting": "Mengonversi",
@@ -235,6 +240,7 @@
       "synced_block_other": "{{count}} blok tersinkron — {{why}}",
       "page_link_other": "{{count}} tautan halaman — {{why}}",
       "database_template_other": "{{count}} templat database — {{why}}",
+      "row_other": "{{count}} baris — {{why}}",
       "what": {
         "page": "Halaman",
         "page_or_database": "Halaman atau database",
@@ -243,6 +249,7 @@
         "synced_block": "Blok tersinkron",
         "page_link": "Tautan halaman",
         "database_template": "Templat database",
+        "row": "Baris",
         "block": "Blok"
       },
       "why": {
@@ -276,13 +283,14 @@
         "database_unavailable": "database yang tidak diberikan Notion, atau yang sumbernya tidak ikut terbawa",
         "linked_source_outside": "menampilkan database yang tidak diambil oleh impor ini — sertakan database itu saat mengimpor agar yang ini ikut terbawa",
         "linked_source_outside_named": "menampilkan “{{source}}”, database yang tidak diambil oleh impor ini — sertakan database itu saat mengimpor agar yang ini ikut terbawa",
-        "linked_source_unavailable": "Notion tidak memberi koneksi ini database yang ditampilkannya",
+        "linked_source_unavailable": "Notion tidak memberi koneksi ini database asli dari tampilan ini",
         "view_type_unsupported": "tata letak tampilan yang tidak dimiliki Leafen",
         "object_name_ambiguous": "beberapa baris memiliki nama yang sama, jadi tidak ditautkan",
         "view_setting_omitted": "beberapa pengaturan tampilan tidak ikut terbawa",
         "view_property_unresolved": "tampilan yang menyebut properti yang tidak ikut terbawa",
         "stale_hidden_view_property_setting_ignored": "melewatkan pengaturan tersembunyi dari properti yang sudah tidak ada",
         "view_row_order_unavailable": "Notion tidak memberikan urutan yang diatur secara manual",
+        "view_subitems_not_said": "ada relasi yang tampak seperti milik sub-item, tetapi Notion tidak menyebutkan apakah sub-item aktif — jika Anda memakainya, aktifkan Sub-item di Pengaturan lainnya database itu di Leafen lalu pilih relasi tersebut",
         "view_subitems_relation_unknown": "Notion tidak menyebutkan relasi mana yang menaungi sub-item — aktifkan Sub-item di Pengaturan lainnya database di Leafen lalu pilih relasi itu",
         "property_values_preserved": "disimpan sebagai teks seperti yang ditampilkan Notion, sesuai pilihan rencana",
         "page_not_given": "tidak disertakan, karena Notion tidak memberikannya kepada koneksi ini",
@@ -290,7 +298,8 @@
         "moved_not_given": "kali ini tidak diberikan Notion kepada koneksi ini; dibiarkan seperti saat dipindahkan",
         "synced_block_not_given": "tidak disertakan, karena Notion tidak memberikan aslinya kepada koneksi ini",
         "link_target_not_given": "tidak disertakan, karena Notion tidak memberikan halaman yang dituju kepada koneksi ini",
-        "template_not_given": "tidak disertakan, karena Notion tidak memberikannya kepada koneksi ini"
+        "template_not_given": "tidak disertakan, karena Notion tidak memberikannya kepada koneksi ini",
+        "row_not_given": "ditautkan oleh baris lain lewat relasi, tetapi dilewati karena tidak diberikan Notion kepada koneksi ini"
       }
     },
     "notGiven_other": "Tidak diberikan Notion kepada koneksi ini: {{count}} — periksa dulu sebelum Anda berhenti menggunakan Notion.",
@@ -326,7 +335,14 @@
     "media_other": "{{count}} video, audio, dan sematan tidak diimpor",
     "drawings_other": "{{count}} gambar tidak diimpor",
     "formValues_other": "{{count}} nilai yang diketik di kolom formulir tidak diimpor",
-    "pdfParts_other": "{{count}} bagian PDF tidak dapat dibaca"
+    "pdfParts_other": "{{count}} bagian PDF tidak dapat dibaca",
+    "otherFiles_other": "{{count}} file tidak menjadi halaman",
+    "automationsToChoose_other": "{{count}} automasi masuk dalam keadaan dijeda: pilih kembali hal berikut, lalu aktifkan",
+    "buttonsToChoose_other": "{{count}} tombol memiliki tindakan yang perlu dipilih kembali"
+  },
+  "chooseAgain": {
+    "actions_other": "tindakan {{numbers}}",
+    "trigger": "pemicunya atau tampilan tempat automasi berlaku"
   },
   "archive": {
     "targetNotFresh": "File Leafen hanya dapat diimpor ke ruang kerja yang kosong. Di menu ruang kerja, pilih “Buat ruang kerja baru”, lalu “Impor dari Leafen lain”, dan file akan diimpor ke sana.",
@@ -347,6 +363,17 @@
     "progress": "Progres impor ruang kerja Leafen",
     "copied": "Konten ruang kerja disalin dengan aman",
     "leftOut_other": "Semuanya masuk kecuali {{count}} tempat, yang kini kosong atau lebih sederhana daripada aslinya: {{pages}}",
+    "lost": {
+      "icon": "ikon",
+      "cover": "sampul",
+      "style": "gaya",
+      "reactions": "reaksi",
+      "verification": "verifikasi",
+      "wiki": "pengaturan wiki",
+      "times": "tanggal",
+      "people": "pembuatnya",
+      "formatting": "format teks"
+    },
     "openFirstPage": "Buka halaman pertama",
     "diagnosticId": "ID diagnostik: {{id}}",
     "errorDetail": "Detail teknis: {{detail}}",
@@ -360,10 +387,14 @@
     "intoWorkspaceBody": "Ruang kerja ini sudah memiliki halaman, jadi {{name}} masuk sebagai pemindahan: pilih halaman tempat ia diletakkan dan periksa apa yang dipindahkan, dan relasi serta filenya ikut terbawa. Untuk memulihkannya utuh sebagai ruang kerja tersendiri, buat ruang kerja baru.",
     "intoWorkspaceBodyChoose": "Ruang kerja ini sudah memiliki halaman, jadi file Leafen masuk sebagai pemindahan, di bawah halaman yang Anda pilih, beserta relasi dan filenya. Untuk memulihkannya secara utuh sebagai ruang kerja tersendiri, buat ruang kerja baru.",
     "intoWorkspace": "Masukkan",
+    "againTitle": "Masukkan file Leafen lagi",
+    "againBody": "Isi {{name}} pernah dimasukkan ke <place>{{place}}</place> di ruang kerja ini. Memasukkannya lagi akan menambahkan yang baru di sana dan memperbarui yang berubah di file. Yang hanya Anda ubah di sini tetap ada; jika file juga berubah di tempat yang sama, versi file akan menggantikannya, dan Anda akan melihat di mana saja itu terjadi.",
+    "again": "Masukkan lagi",
     "moveTitle": "Masukkan file Leafen",
     "moveRefused": "Tidak dapat membaca file Leafen. Ekspor ulang dari Leafen lalu coba sekali lagi.",
     "moveRefusedWhy": "Tidak dapat membaca file Leafen — {{detail}}. Ekspor ulang dari Leafen lalu coba sekali lagi.",
     "notLeafenFile": "ZIP ini bukan file Leafen. Jika diekspor oleh aplikasi lain, letakkan di “{{box}}” di atas pada Impor.",
+    "fileNewer": "File ini dibuat dengan Leafen versi lebih baru, jadi belum dapat dibaca di sini. Perbarui Leafen di server ini agar file ini dapat diimpor.",
     "fileDamaged": "File Leafen rusak atau dikompres ulang oleh program lain sehingga tidak dapat dibaca. Pilih file sebagaimana diekspor Leafen, atau ekspor ulang dari Leafen.",
     "fileStopped": "Leafen berhenti saat memasukkan file ini. Coba lagi.",
     "moveEarlierFailed": "Tidak dapat memuat yang diimpor dari file Leafen sebelumnya",
@@ -374,6 +405,11 @@
     "moveAgain": "Untuk mengimpor lagi, ekspor ulang halaman yang sama dari Leafen dan pilih file itu di kartu Leafen pada Impor."
   },
   "csvWindow": {
+    "notCsv": {
+      "excel": "Ini file Excel. Simpan sebagai CSV di Excel, lalu pilih file itu.",
+      "spreadsheet": "Ini spreadsheet. Ekspor sebagai CSV dari program yang membuatnya, lalu pilih file itu.",
+      "other": "Ini bukan file CSV. Pilih tabel yang disimpan sebagai CSV."
+    },
     "location": "Lokasi impor",
     "searchPages": "Cari halaman…",
     "searchPagesOrDatabases": "Cari halaman atau database…",
@@ -482,7 +518,16 @@
     "tooMany_other": "Anda dapat memilih hingga {{count}} file sekaligus.",
     "tooLarge": "Setiap file dapat berukuran hingga {{size}} MiB.",
     "remove": "Hapus {{name}}",
-    "continue": "Lanjutkan"
+    "continue": "Lanjutkan",
+    "linkedNotes": {
+      "markdown": "Catatan ini saling bertaut. Pindahkan dengan Alat Markdown di plugin Kotak Alat Impor agar tautan dan gambarnya tetap terjaga. Jika Anda melanjutkan di sini, [[tautan]] tetap sebagai teks.",
+      "logseq": "Catatan ini saling bertaut. Pindahkan dengan alat Logseq di plugin Kotak Alat Impor agar tautan dan gambarnya tetap terjaga. Jika Anda melanjutkan di sini, [[tautan]] tetap sebagai teks."
+    },
+    "linkedNotesMove": {
+      "markdown": "Pindahkan dengan Alat Markdown",
+      "logseq": "Pindahkan dengan alat Logseq"
+    },
+    "linkedNotesInstall": "Instal Kotak Alat Impor"
   },
   "history": {
     "planChanged": "Rencana telah berubah. Mengimpor lagi akan memindahkan item sesuai rencana baru.",
@@ -614,7 +659,7 @@
     "phaseStill": "tidak berubah selama {{time}} — prosesnya tetap berjalan sendiri",
     "phaseReadMadeLater": "{{read}}. Leafen membuat semuanya sekaligus setelah pembacaan selesai.",
     "phaseReadChangesLater": "{{read}}. Semua dari pemindahan terakhir yang selesai ({{time}}) sudah ada di sini; setelah pembacaan selesai, hanya yang berubah di Notion yang ikut berubah.",
-    "tally": "{{made}} dibuat baru · {{changed}} diubah · {{kept}} dibiarkan seperti semula",
+    "tally": "Termasuk setiap blok: {{made}} dibuat baru · {{changed}} diubah · {{kept}} dibiarkan seperti semula",
     "openReport": "Buka laporan impor",
     "closeAnytime": "Anda dapat menutup jendela ini. Impor terus berjalan, dan kotak masuk Anda akan menerima kabar saat impor selesai atau berhenti.",
     "stopped": "Impor berhenti.",
@@ -645,6 +690,10 @@
     "draftFailed": "Tidak dapat menyiapkan impor. Coba lagi.",
     "done": "Impor selesai",
     "moved": "Dipindahkan: halaman {{pages}} · database {{databases}} · baris {{rows}}",
+    "overwritten_other": "{{shown}} tempat yang juga diubah di sini diganti dengan perubahan dari sumber",
+    "overwrittenWas": "Sebelumnya:",
+    "overwrittenWasEmpty": "kosong",
+    "overwrittenMore_other": "{{shown}} lainnya ada di laporan impor.",
     "movedPlanned": "Rencana: halaman {{pages}} · database {{databases}} · baris {{rows}}.",
     "movedFewer": "Yang kurang dari rencana adalah yang tidak diberikan Notion saat proses berjalan: dihapus atau dipindahkan di Notion sejak pemindaian, atau sumber yang tidak dibagikan ke koneksi ini.",
     "movedMore": "Yang melebihi rencana adalah yang ditemukan proses ini di luar pemindaian: proses membaca isi baris, tempat ia menemukan halaman dan database yang tidak ditemukan pemindaian, atau yang dibuat di Notion atau ditambahkan ke koneksi ini sejak pemindaian itu.",
@@ -751,14 +800,16 @@
     "stagingName": "Memindahkan dari {{name}}",
     "bundleRefused": "Tidak dapat mengimpor bundel. Coba buat lagi di plugin.",
     "bundleRefusedWhy": "Tidak dapat mengimpor bundel — {{detail}}. Perbaiki di plugin, lalu buat lagi.",
+    "refusalDetails": "Detail",
     "bundleUnreadable": "Tidak dapat membaca file bundel yang dibuat plugin. Coba buat lagi di plugin.",
     "bundleNotFitting": "Leafen tidak dapat mengimpor beberapa bagian dari bundel yang dibuat plugin. Buat lagi di plugin, dan jika masih tidak berhasil, beri tahu pembuat plugin.",
     "bundleStopped": "Leafen berhenti saat mengimpor bundel. Coba lagi.",
     "allRoots": "Pilih semua",
     "moreRoots": "Ini juga berada di tingkat atas file, tetapi tidak diimpor terakhir kali. Pilih mana saja yang ingin diimpor sekarang.",
     "again": "Mengimpor lagi dari bundel baru",
-    "againLead": "Menjalankan rencana terakhir lagi: yang baru akan masuk, yang berubah di {{name}} diperbarui, dan yang Anda ubah di ruang kerja ini tetap dipertahankan.",
-    "earlier": "Anda pernah memindahkan konten dari alat ini ke ruang kerja ini. Memindahkan konten yang sama lagi akan melanjutkan impor tersebut; konten lainnya dipindahkan secara terpisah.",
+    "renamed_other": "{{count}} catatan tampaknya diganti namanya atau dipindahkan, jadi masing-masing ada dua di sini: satu seperti sebelumnya dan satu seperti sekarang. Jika Anda menambahkan sesuatu ke halaman yang lama, pindahkan isi itu ke halaman yang baru, lalu pindahkan halaman yang lama ke Tempat Sampah.",
+    "againLead": "Menjalankan rencana terakhir lagi: yang baru akan masuk, dan yang berubah di {{name}} diperbarui. Yang hanya Anda ubah di ruang kerja ini tetap ada; jika {{name}} juga berubah di tempat yang sama, versinya akan menggantikannya, dan Anda akan melihat di mana saja itu terjadi.",
+    "earlier": "Anda pernah memindahkan konten dari alat ini ke ruang kerja ini. Memindahkan konten yang sama lagi akan melanjutkan impor tersebut; konten lainnya dipindahkan secara terpisah. Saat impor itu dilanjutkan, yang Anda ubah di sini akan diganti di tempat versi alat tersebut juga berubah.",
     "earlierFailed": "Tidak dapat memuat apa yang sebelumnya dipindahkan dari alat ini",
     "driveVaults": "Vault Obsidian di Drive Anda",
     "driveVaultsFailed": "Tidak dapat memuat vault di Drive Anda",
@@ -771,6 +822,7 @@
       "import": "Memeriksa dan mengimpor bundel"
     },
     "stagingLead": "Setelah selesai, draf konten yang dipindahkan akan muncul. Tempat ini dihapus setelah impor selesai.",
+    "stagingLeadAgain": "Setelah bundel masuk, impor terakhir dilanjutkan dengan rencananya. Ruang kerja sementara yang menampung bundel dihapus setelah impor selesai.",
     "findTitle": "Temukan plugin lainnya",
     "findMore": "Plugin yang memindahkan konten dari alat lain",
     "findFirst": "Plugin yang memindahkan konten dari alat seperti Obsidian",

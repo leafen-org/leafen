@@ -55,6 +55,25 @@ func signOutFromTab(place TabPlace, address string) {
 	links.openPlace(WindowPlace{Profile: place.Profile, User: place.User, Path: signOutPath + "?" + asked.Encode(), Pressed: pressed})
 }
 
+// SignOut has the window's own page sign out accounts other than the asking
+// tab's alone (web/src/lib/signOutTurns.ts): one on a profile, everyone there
+// with no user named, everyone in the app with no profile either. Done in the
+// tab, "Log out of all accounts" ended with the first account, which took its
+// tabs with it, that one too, and the others stayed signed in with nothing
+// said.
+func (*Tabs) SignOut(ctx context.Context, profile, user string) error {
+	if _, err := tabsWindow(ctx); err != nil {
+		return err
+	}
+	tabs.mu.Lock()
+	tab := tabs.shown
+	tabs.mu.Unlock()
+	place := WindowPlace{Profile: profile, User: user, Path: tabs.pathShown(tab), SignsOut: true, Tab: tab}
+	tabs.ask(TabOpen{Address: "/", From: "app"})
+	links.openPlace(place)
+	return nil
+}
+
 // pathShown is the path on its server of the place a tab shows, "/" for a tab
 // that is gone.
 func (t *windowTabs) pathShown(id string) string {

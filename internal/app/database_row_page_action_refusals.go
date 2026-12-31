@@ -13,6 +13,9 @@ func writeDatabaseRowPageActionError(event *core.RequestEvent, err error, stage 
 	if answered, err := answerDecisionHeld(event, err); answered {
 		return err
 	}
+	if words := deletionForGoodRefusal("page", err); words != "" {
+		return apiError(event, http.StatusForbidden, errorCodePermissionDenied, words)
+	}
 	var requestError *graphRequestError
 	switch {
 	case errors.Is(err, errDatabaseRowPageReadOnly):

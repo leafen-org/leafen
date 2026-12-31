@@ -7,14 +7,24 @@ var saidCatalog = map[string]saidLineWords{
 	"beside":                    {ko: "{{first}} · {{then}}", en: "{{first}} · {{then}}"},
 	"after":                     {ko: "{{first}} {{then}}", en: "{{first}} {{then}}"},
 	"importDone":                {ko: "가져오기를 마쳤습니다", en: "Your import is done"},
+	"importNamed":               {ko: "“{{name}}”", en: "“{{name}}”"},
 	"importStopped":             {ko: "가져오기를 끝내지 못했습니다", en: "Your import didn’t finish"},
 	"importStoppedLine":         {ko: "설정의 가져오기에서 까닭을 볼 수 있습니다.", en: "Settings → Import says why."},
+	"importPartsLeft":           {ko: "항목 {{count}}개는 가져오지 못했습니다.", en: "{{count}} items didn’t come in.", one: "{{count}} item didn’t come in."},
+	"importNeedsService":        {ko: "{{name}}님의 요청: {{service}} 켜기", en: "{{name}} asks you to turn on {{service}}"},
+	"importNeedsApp":            {ko: "{{name}}님의 요청: “{{app}}” 설치", en: "{{name}} asks you to install “{{app}}”"},
+	"importNeedsLine":           {ko: "공유 링크로 가져오는 데 필요합니다. 눌러서 확인하세요.", en: "It’s needed to import something from a shared link. Open this to review it."},
+	"importChanged":             {ko: "가져오려던 것이 바뀌었습니다", en: "What you’re importing has changed"},
+	"importChangedLine":         {ko: "공유한 사람이 그 사이에 내용을 바꿨습니다. 눌러서 새 내용을 확인하고 다시 선택하세요.", en: "The person who shared it changed it in the meantime. Open this to see what it is now and choose again."},
 	"importEndingSame":          {ko: "원본과 대조해 다른 곳이 없습니다.", en: "Checked against Notion, nothing differs."},
 	"importEndingDiffers":       {ko: "원본과 대조해 다른 곳이 {{count}}개 있습니다.", en: "Checked against Notion, {{count}} things differ.", one: "Checked against Notion, {{count}} thing differs."},
 	"importEndingLeft":          {ko: "그대로 옮기지 못한 것이 {{count}}개 있습니다.", en: "{{count}} things couldn’t come as they were.", one: "{{count}} thing couldn’t come as it was."},
+	"importEndingChoose":        {ko: "동작을 다시 선택해야 하는 자동화와 버튼이 {{count}}개 있습니다.", en: "{{count}} automations and buttons have actions to choose again.", one: "{{count}} automation or button has actions to choose again."},
 	"importEndingBoth":          {ko: "원본과 대조해 다른 곳이 {{count}}개, 그대로 옮기지 못한 것이 {{left}}개 있습니다.", en: "Checked against Notion, {{count}} things differ. Couldn’t come as they were: {{left}}.", one: "Checked against Notion, {{count}} thing differs. Couldn’t come as they were: {{left}}."},
 	"importEndingNotGiven":      {ko: "그중 {{count}}개는 Notion이 이 연결에 주지 않았으니, Notion을 닫기 전에 먼저 확인하세요.", en: "Notion didn’t give {{count}} of them to this connection: look at those before you close Notion.", one: "Notion didn’t give {{count}} of them to this connection: look at it before you close Notion."},
 	"importEndingShort":         {ko: "파일 {{count}}개는 가져오지 못했습니다.", en: "{{count}} files didn’t come in.", one: "{{count}} file didn’t come in."},
+	"importEndingOther":         {ko: "파일 {{count}}개는 페이지로 만들지 않았습니다: {{names}}.", en: "{{count}} files didn’t become pages: {{names}}.", one: "{{count}} file didn’t become a page: {{names}}."},
+	"importEndingNamesMore":     {ko: "{{names}} 외 {{more}}개", en: "{{names}} and {{more}} more"},
 	"importEndingReport":        {ko: "보고서에서 옮긴 것을 확인하세요.", en: "The report says what moved."},
 	"importEndingWhere":         {ko: "까닭과 자리는 보고서에 있습니다.", en: "The report says why and where."},
 	"importEndingInSettings":    {ko: "무엇인지 설정의 가져오기에서 볼 수 있습니다.", en: "Settings → Import says what they are."},
@@ -48,7 +58,7 @@ var saidCatalog = map[string]saidLineWords{
 	"stepEnterAgentLine":        {ko: "에이전트가 준비했습니다. 설정에서 직접 넣고 저장하면 켜집니다.", en: "An agent prepared it. Enter it yourself in Settings and save to turn it on."},
 	"stepShowLine":              {ko: "{{name}}(에이전트)가 요청했습니다. 설정에서 열면 나에게만 보입니다.", en: "{{name}} asked for it. It shows only to you when you open it in Settings."},
 	"stepShowAgentLine":         {ko: "에이전트가 요청했습니다. 설정에서 열면 나에게만 보입니다.", en: "An agent asked for it. It shows only to you when you open it in Settings."},
-	"steps.backupSchedule":      {ko: "예약 백업", en: "Scheduled backups"},
+	"steps.backupSchedule":      {ko: "정기 백업", en: "Scheduled backups"},
 	"steps.backupRecoveryCode":  {ko: "백업 복구 코드", en: "Backup recovery code"},
 	"steps.backupPassword":      {ko: "백업 비밀번호", en: "Backup password"},
 	"steps.standbyCode":         {ko: "예비 서버 코드", en: "Standby server code"},
@@ -147,6 +157,9 @@ var (
 	saysImportDone                = saidWords{Key: "importDone"}
 	saysImportStopped             = saidWords{Key: "importStopped"}
 	saysImportStoppedLine         = saidWords{Key: "importStoppedLine"}
+	saysImportNeedsLine           = saidWords{Key: "importNeedsLine"}
+	saysImportChanged             = saidWords{Key: "importChanged"}
+	saysImportChangedLine         = saidWords{Key: "importChangedLine"}
 	saysImportEndingSame          = saidWords{Key: "importEndingSame"}
 	saysImportEndingReport        = saidWords{Key: "importEndingReport"}
 	saysImportEndingWhere         = saidWords{Key: "importEndingWhere"}
@@ -255,6 +268,26 @@ func saysAfter(first saidWords, then saidWords) saidWords {
 	return saidWords{Key: "after", Of: map[string]saidWords{"first": first, "then": then}}
 }
 
+// saysImportNamed says "“{{name}}”".
+func saysImportNamed(name saidWords) saidWords {
+	return saidWords{Key: "importNamed", Of: map[string]saidWords{"name": name}}
+}
+
+// saysImportPartsLeft says "{{count}} items didn’t come in.".
+func saysImportPartsLeft(count int) saidWords {
+	return saidWords{Key: "importPartsLeft", Of: map[string]saidWords{"count": saidCount(count)}}
+}
+
+// saysImportNeedsService says "{{name}} asks you to turn on {{service}}".
+func saysImportNeedsService(name saidWords, service saidWords) saidWords {
+	return saidWords{Key: "importNeedsService", Of: map[string]saidWords{"name": name, "service": service}}
+}
+
+// saysImportNeedsApp says "{{name}} asks you to install “{{app}}”".
+func saysImportNeedsApp(name saidWords, app saidWords) saidWords {
+	return saidWords{Key: "importNeedsApp", Of: map[string]saidWords{"name": name, "app": app}}
+}
+
 // saysImportEndingDiffers says "Checked against Notion, {{count}} things differ.".
 func saysImportEndingDiffers(count int) saidWords {
 	return saidWords{Key: "importEndingDiffers", Of: map[string]saidWords{"count": saidCount(count)}}
@@ -263,6 +296,11 @@ func saysImportEndingDiffers(count int) saidWords {
 // saysImportEndingLeft says "{{count}} things couldn’t come as they were.".
 func saysImportEndingLeft(count int) saidWords {
 	return saidWords{Key: "importEndingLeft", Of: map[string]saidWords{"count": saidCount(count)}}
+}
+
+// saysImportEndingChoose says "{{count}} automations and buttons have actions to choose again.".
+func saysImportEndingChoose(count int) saidWords {
+	return saidWords{Key: "importEndingChoose", Of: map[string]saidWords{"count": saidCount(count)}}
 }
 
 // saysImportEndingBoth says "Checked against Notion, {{count}} things differ. Couldn’t come as they were: {{left}}.".
@@ -278,6 +316,16 @@ func saysImportEndingNotGiven(count int) saidWords {
 // saysImportEndingShort says "{{count}} files didn’t come in.".
 func saysImportEndingShort(count int) saidWords {
 	return saidWords{Key: "importEndingShort", Of: map[string]saidWords{"count": saidCount(count)}}
+}
+
+// saysImportEndingOther says "{{count}} files didn’t become pages: {{names}}.".
+func saysImportEndingOther(count int, names saidWords) saidWords {
+	return saidWords{Key: "importEndingOther", Of: map[string]saidWords{"count": saidCount(count), "names": names}}
+}
+
+// saysImportEndingNamesMore says "{{names}} and {{more}} more".
+func saysImportEndingNamesMore(names saidWords, more saidWords) saidWords {
+	return saidWords{Key: "importEndingNamesMore", Of: map[string]saidWords{"names": names, "more": more}}
 }
 
 // saysExportDoneLine says "Open it to download the {{format}} file.".

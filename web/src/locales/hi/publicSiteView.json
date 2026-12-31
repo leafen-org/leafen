@@ -23,6 +23,8 @@
   "duplicating": "डुप्लिकेट हो रहा है…",
   "duplicateFailed": "पेज को डुप्लिकेट नहीं किया जा सका",
   "duplicateBusy": "इस पेज को कोई और डुप्लिकेट कर रहा है। थोड़ी देर बाद फिर से कोशिश करें।",
+  "take": "कॉपी लें",
+  "takeElsewhere": "किसी दूसरे Leafen सर्वर में",
   "sharePanelTitle": "साइट शेयर करें",
   "copyUrl": "URL कॉपी करें",
   "siteAddress": "साइट का पता",

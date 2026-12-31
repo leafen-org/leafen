@@ -44,6 +44,9 @@ func notionProviderMentionReference(mention notionProviderMention) map[string]an
 			return map[string]any{"mention": "database", "databaseId": notionImportPendingDatabasePrefix + id}
 		}
 	case "date":
+		if kept := notionBundleMentionDate(mention.Date.Kept); kept != nil {
+			return kept
+		}
 		start, end, timeZone := strings.TrimSpace(mention.Date.Start), "", ""
 		if mention.Date.End != nil {
 			end = strings.TrimSpace(*mention.Date.End)

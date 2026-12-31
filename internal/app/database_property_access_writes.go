@@ -82,15 +82,22 @@ func refusePropertyAccessChanges(app core.App, principalID string, operations []
 	return nil
 }
 
+// refusePropertyEdit refuses a change of a property by whoever may not edit its
+// values. A formula that reads what they don't see by a name that told them of
+// nothing as they typed it is theirs to mend (formula_typed_names.go).
 func (reader *databasePropertyAccessReader) refusePropertyEdit(dataSourceID, propertyID string) error {
 	if !reader.restricted(dataSourceID, propertyID) {
 		return nil
 	}
-	level, err := reader.level(dataSourceID, propertyID, nil)
+	level, err := reader.ownLevel(dataSourceID, propertyID, nil)
 	if err != nil {
 		return err
 	}
-	if level != propertyAccessEdit {
+	hidden, err := reader.readsHidden(dataSourceID, propertyID, nil, true)
+	if err != nil {
+		return err
+	}
+	if level != propertyAccessEdit || hidden {
 		return propertyAccessDeniedError()
 	}
 	return nil
@@ -179,7 +186,7 @@ func (reader *databasePropertyAccessReader) refuseRowChange(row *graphDatabaseRo
 			return peopleInValue(value.Value)
 		}
 		return nil
-	}}
+	}, Made: made}
 	for propertyID, value := range row.Values {
 		if !reader.restricted(row.DataSourceID, propertyID) {
 			continue
@@ -263,7 +270,7 @@ func withoutHiddenPageDuplicationCells(app core.App, actorID string, rows []page
 		if err != nil {
 			return nil, err
 		}
-		if role == pageAccessRoleNone {
+		if role.Role == pageAccessRoleNone {
 			if visitor == nil {
 				if visitor, err = newDatabasePropertyAccessReader(app, "", sources); err != nil {
 					return nil, err
@@ -299,7 +306,7 @@ func withoutUneditableValues(app core.App, principalID, dataSourceID string, val
 	for rowID, rowValues := range values {
 		accessRow := &databasePropertyAccessRow{ID: rowID, People: func(propertyID string) []string {
 			return peopleInValue(rowValues[propertyID].Value)
-		}}
+		}, Made: true}
 		hidden := []string{}
 		for propertyID := range rowValues {
 			if !reader.restricted(dataSourceID, propertyID) {

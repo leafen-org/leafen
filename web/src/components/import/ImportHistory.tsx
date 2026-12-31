@@ -8,6 +8,8 @@ import { productErrorMessage } from "@/lib/productErrorPresentation";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import { activePersistentGeneratedLabels } from "@/lib/persistentGeneratedLabels";
 import { api } from "../../api";
+import { BringInRows } from "../bringIn/BringInRows";
+import type { BringIns } from "../bringIn/useBringIns";
 import type { Session } from "../../types";
 import { workspaceImportFormats, workspaceImportStatuses, type WorkspaceImportJob } from "../../workspaceImportWire.generated";
 import { newId } from "../../lib/ids";
@@ -29,6 +31,7 @@ import { ImportNotWholeLines } from "./ImportNotWholeLines";
 import { requestSettingsWindow } from "@/components/settings/settingsWindowRequest";
 import { IMPORTED_PEOPLE_PART } from "@/lib/importedPeopleMappingView";
 import { bundleSourceWord } from "@/lib/bundleSourceWords";
+import { moveSourceName } from "@/lib/moveSourceName";
 import type { NotionImportArrival } from "./useNotionImportController";
 import type { ImportRecords } from "./useImportRecords";
 import { NotionMigrationTimeLeft } from "./NotionMigrationTimeLeft";
@@ -56,7 +59,11 @@ const endedMigrations = (items: readonly NativeNotionMigration[]) =>
  * the imports and moves going on, each saying how far it is and stopping
  * there; one that ends there goes to "완료됨".
  */
-export function ImportHistory({ onOpenNotion, onRunStarted, records, session, view, workspaceId }: {
+export function ImportHistory({ bringIns, onOpenBringIn, onOpenNotion, onRunStarted, records, session, view, workspaceId }: {
+  /** What the person imported by a link, into any workspace or service. */
+  bringIns?: BringIns;
+  /** Opens the window of one of those, which stands over whichever tab its row goes to. */
+  onOpenBringIn(id: string, from: HTMLElement): void;
   /** Opens the Notion window: to connect with another token, or to follow a run going on. */
   onOpenNotion?: (arrival?: NotionImportArrival) => void;
   /** A run again began from a row: it goes on under "N개 진행 중". */
@@ -101,10 +108,12 @@ export function ImportHistory({ onOpenNotion, onRunStarted, records, session, vi
     : records.migrations.filter((migration) => rerunning[migration.id] || endedMigrations([migration]).length > 0);
   const jobs = running ? records.runningJobs : records.jobs.filter((job) => FINISHED.has(job.status));
   const time = new Intl.DateTimeFormat(activeDateLocale(), { dateStyle: "long", timeStyle: "short" });
-  const list = jobs.length === 0 && migrations.length === 0
+  const shared = running ? bringIns?.going ?? [] : bringIns?.ended ?? [];
+  const list = jobs.length === 0 && migrations.length === 0 && shared.length === 0
     ? (running ? null : <p className={historyStyles.empty} data-import-history-empty>{t("history.empty")}</p>)
     : (
       <ul className={historyStyles.list} data-import-history={view}>
+        {bringIns && shared.length ? <BringInRows imports={shared} onOpen={onOpenBringIn} /> : null}
         {migrations.map((migration) => (
           // A run that ended says when it ended; a plan saved since doesn't
           // move it. One going on says when it began.
@@ -258,7 +267,7 @@ function MigrationRow({ migration, onChanged, onOpenNotion, onRerun, rerunFailed
   // (2026-11-07: "12971개 중 12971개" stood an hour while the comments came);
   // the last run's job, until the new one is read, says nothing.
   const going = job?.status === nativeNotionImportStatuses.queued || job?.status === nativeNotionImportStatuses.running;
-  const progress = running && job && going ? notionMigrationRunProgress(t, job, migration.source ?? "") : null;
+  const progress = running && job && going ? notionMigrationRunProgress(t, job, moveSourceName(migration)) : null;
   const report = migration.runReport;
   const comments = running || migration.runState !== "done" ? ""
     : report.commentsUnavailable ? (migration.source ? "" : t("migration.commentsUnavailable"))
@@ -278,7 +287,7 @@ function MigrationRow({ migration, onChanged, onOpenNotion, onRerun, rerunFailed
     <li className={historyStyles.row} data-import-history-migration={running ? "running" : stopped ? "stopped" : "done"}>
       <span className={`${historyStyles.main} ${historyStyles.named}`}>
         <strong>{migration.roots[0]?.title?.trim() || t("history.migration")}{migration.roots.length > 1 ? ` ${t("history.rootsMore", { count: migration.roots.length - 1 })}` : ""}</strong>
-        <span>{migration.source ? t("history.toolMigration", { name: migration.source }) : t("history.migration")} · {status} · {when}</span>
+        <span>{migration.source ? t("history.toolMigration", { name: moveSourceName(migration) }) : t("history.migration")} · {status} · {when}</span>
       </span>
       <span className={historyStyles.actions}>
         {/* A run going on opens its window, as its card on "둘러보기";
@@ -346,7 +355,7 @@ function MigrationRow({ migration, onChanged, onOpenNotion, onRerun, rerunFailed
           <small data-import-history-rerun-lead>{notionMigrationTakesText(t, againMinutes)}</small>
         ) : null}
         {/* The step it stopped at, why, and what trying again does. */}
-        {stopped && !canceled && job ? <NotionMigrationStopLines compact job={job} migration={migration} source={migration.source ?? ""} /> : null}
+        {stopped && !canceled && job ? <NotionMigrationStopLines compact job={job} migration={migration} source={moveSourceName(migration)} /> : null}
         {/* Comments a finished run left in Notion, as its window and report say
             (2026-11-13: a run that skipped most blocks' comments said only "완료"). */}
         {comments ? <small data-import-history-comments-left>{comments}</small> : null}
@@ -391,13 +400,13 @@ function MigrationRow({ migration, onChanged, onOpenNotion, onRerun, rerunFailed
         {!running && migration.runState === "done" && (report.peopleMailUnsent ?? 0) > 0 ? (
           <PeopleMailLine text={t("history.peopleMailUnsent", { count: report.peopleMailUnsent })} />
         ) : null}
-        {!running && migration.runState === "done" ? <ImportEnded ended={migration.ended} tool={migration.source ?? ""} /> : null}
+        {!running && migration.runState === "done" ? <ImportEnded ended={migration.ended} tool={moveSourceName(migration)} /> : null}
         {/* Another tool's next state comes as a new bundle, from its card. */}
-        {migration.source && !running ? <small>{t(bundleSourceWord(migration.sourceTool, "importAgain"), { name: migration.source })}</small> : null}
+        {migration.source && !running ? <small>{t(bundleSourceWord(migration.sourceTool, "importAgain"), { name: moveSourceName(migration) })}</small> : null}
       </span>
       {/* A canceled run's are not in the report; its window says what it left. */}
       {!running && !canceled && job && (job.report.notGivenIssues ?? 0) + job.report.blockIssues + job.report.propertyIssues + job.report.viewIssues > 0 ? (
-        <div className={historyStyles.issues}><NotionImportNotGiven job={job} /><NotionImportBlockIssues job={job} source={migration.source ?? ""} /></div>
+        <div className={historyStyles.issues}><NotionImportNotGiven job={job} /><NotionImportBlockIssues job={job} source={moveSourceName(migration)} /></div>
       ) : null}
     </li>
   );

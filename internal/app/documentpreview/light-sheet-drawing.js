@@ -121,6 +121,15 @@ function plainPicture(book, relations, { element, title }) {
 export function layThings({ XLSX, book, shown, grid, view, part, things, chart, ready, failed }) {
   const relations = relationsOf(book, part);
   const over = Object.assign(document.createElement("div"), { className: "over" });
+  // One that stands on rows or columns that stay as the sheet is scrolled stays with them (light-sheet-stays.js).
+  const staying = new Map();
+  const overOf = (from) => {
+    const [across, down] = [from && from.c < view.stays.columns, from && from.r < view.stays.rows];
+    if (!across && !down) return over;
+    const kind = `over${across ? " stays-c" : ""}${down ? " stays-r" : ""}`;
+    if (!staying.has(kind)) staying.set(kind, Object.assign(document.createElement("div"), { className: kind }));
+    return staying.get(kind);
+  };
   let drawer = null;
   let stopped = false;
   const laid = things.map((thing) => {
@@ -130,7 +139,7 @@ export function layThings({ XLSX, book, shown, grid, view, part, things, chart, 
     if (thing.kind !== "pic") box.setAttribute("role", thing.kind === "chart" ? "img" : "group");
     // Where one that links leads, for what tells the page of it (light-linked.js).
     box.leads = thing.link ? leadsOf(XLSX, book, shown, relations.get(thing.link)?.to) : null;
-    over.append(box);
+    overOf(thing.from).append(box);
     return { thing, box, size: "", drawing: null, near: false, done: Promise.resolve() };
   });
 
@@ -155,7 +164,7 @@ export function layThings({ XLSX, book, shown, grid, view, part, things, chart, 
       let drawing = plainPicture(book, relations, thing);
       if (!drawing) {
         if (thing.kind === "chart") await ready;
-        drawer ??= import("./light-sheet-pieces.js").then(({ pieceDrawer }) => pieceDrawer(XLSX, book, part, chart));
+        drawer ??= Promise.all([import("./light-sheet-pieces.js"), import("./light-sheet-chart.js")]).then(([{ pieceDrawer }, { chartOfCells }]) => pieceDrawer(book, part, (root) => chartOfCells(XLSX, book, root, chart)));
         drawing = await (await drawer)(thing.element, wide, tall);
       }
       if (stopped || one.size !== mine) return void drawing.dispose?.();
@@ -199,6 +208,7 @@ export function layThings({ XLSX, book, shown, grid, view, part, things, chart, 
   const table = grid.querySelector("table");
   const grows = new ResizeObserver(place);
   grid.append(over);
+  table.before(...staying.values());
   place();
   grows.observe(table);
   for (const { box } of laid) seen.observe(box);
@@ -214,6 +224,7 @@ export function layThings({ XLSX, book, shown, grid, view, part, things, chart, 
       seen.disconnect();
       for (const { drawing } of laid) drawing?.dispose?.();
       over.remove();
+      for (const one of staying.values()) one.remove();
     },
   };
 }

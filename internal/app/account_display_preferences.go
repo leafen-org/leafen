@@ -33,9 +33,8 @@ import (
 // the newest Leafen version they saw in Server admin → Updates, which
 // then marks the lines to it no more for them (account_update_seen.go), the
 // bars over a landing page they closed (account_landing_bands.go), and when
-// they closed each service's early-access card, which stays closed for the
-// rest of their day, and the office's introduction (account_early_access.go),
-// and whether the app list shows the apps in English too beside those in
+// they closed the office's introduction, and each service's early-access card
+// on an earlier release's screen (account_early_access.go), and whether the app list shows the apps in English too beside those in
 // their language (account_english_apps.go).
 
 const (
@@ -66,8 +65,9 @@ type accountDisplayPreferences struct {
 	UpdateSeenVersion string `json:"-"`
 	// The landing pages whose bar the person closed, one a workspace.
 	LandingBandsClosed []closedLandingBand `json:"landingBandsClosed"`
-	// The services whose early-access card the person closed on their today,
-	// on their own clock, and the office's introduction once they closed it.
+	// The office's introduction once the person closed it, and the services
+	// whose early-access card they closed on their today, on their own clock,
+	// on an earlier release's screen.
 	EarlyAccessCardsClosed []string `json:"earlyAccessCardsClosed"`
 	// The app list shows the apps in English too ("영어 앱도 보기").
 	EnglishAppsShown bool `json:"englishAppsShown"`
@@ -90,8 +90,8 @@ type accountDisplayPreferencesInput struct {
 	UpdateSeenVersion       *string `json:"updateSeenVersion"`
 	// One bar closed is added to those kept.
 	LandingBandClosed *closedLandingBand `json:"landingBandClosed"`
-	// One early-access card closed, now: a service's stays closed for the
-	// rest of the person's day, the office's introduction for good.
+	// The office's introduction closed, for good; or a service's early-access
+	// card, on an earlier release's screen, for the rest of the person's day.
 	EarlyAccessCardClosed *string `json:"earlyAccessCardClosed"`
 	// When it was closed, in Unix milliseconds, for a closing a device kept
 	// while the account couldn't take it: the day it falls on is the one it
@@ -103,7 +103,12 @@ type accountDisplayPreferencesInput struct {
 
 // accountNumberFormats are the "숫자 형식": the separators of the person's
 // language, "1,000,000.00" or "1.000.000,00".
-var accountNumberFormats = map[string]struct{}{"default": {}, "comma_period": {}, "period_comma": {}}
+const (
+	accountNumberFormatPoint = "comma_period"
+	accountNumberFormatComma = "period_comma"
+)
+
+var accountNumberFormats = map[string]struct{}{"default": {}, accountNumberFormatPoint: {}, accountNumberFormatComma: {}}
 
 func validAccountNumberFormat(format string) bool {
 	_, ok := accountNumberFormats[format]

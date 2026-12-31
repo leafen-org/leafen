@@ -5,6 +5,7 @@ import type { DatabaseRowPageSnapshot } from "@/databaseRowPageWire.generated";
 import { holdingTyping } from "@/lib/pageTitleFocus";
 import { ROW_PAGE_READING } from "@/lib/rowPageHandoff";
 import { DatabaseRowPage } from "./DatabaseRowPage";
+import { graphRowPageAccess } from "./galleryViewModel";
 import { openingTakesTitleCaret } from "./peekFocusReturn";
 import type { RowPageTopBarActions } from "./RowPageTopBarItems";
 
@@ -73,7 +74,7 @@ function rowPageAsViewHolds(row: GraphRow, properties: readonly GraphProperty[],
       id: row.id, containerPageId, dataSourceId: row.dataSourceId, subitemParentId: row.subitemParentId,
       position: row.position, values: row.values as DatabaseRowPageSnapshot["row"]["values"],
       // What the reader may not see or change, as the view holds it, holds here too.
-      ...(row.hiddenValues ? { hiddenValues: row.hiddenValues } : {}), ...(row.readOnlyValues ? { readOnlyValues: row.readOnlyValues } : {}),
+      ...graphRowPageAccess(row),
       icon: row.icon ?? "", iconType: (row.iconType ?? "none") as DatabaseRowPageSnapshot["row"]["iconType"],
       cover: row.cover ?? "", coverPosition: row.coverPosition ?? 50, font: "default", smallText: row.smallText ?? false, fullWidth: row.fullWidth ?? false, tableOfContentsDisplay: "default",
       favorite: false, locked: false, unlockedForMe: false, archivedAt: row.archivedAt ?? "", archivedBy: row.archivedBy ?? "", trashedAt: "", trashedBy: "",

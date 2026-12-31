@@ -72,6 +72,27 @@ export function textsAfterLeavingBlocks(draw: (types: ReadonlySet<unknown>) => v
   };
 }
 
+/** The origin of words taken back as the server refused their change (blockChangesRefused.ts): no step of the page's history, and sent as what is written here. */
+export const refusedWordsOrigin = Symbol("leafen-refused-words");
+
+const typingOver = new WeakSet<Y.Doc>();
+
+/**
+ * Writes the letters typed over chosen lines apart from what the lines' going
+ * wrote, as an undo item of their own in the same step: the server refusing
+ * that, the lines come back and the letters stay (refusedBlockSteps.ts).
+ */
+export function writeTypedOver(document: Y.Doc, change: () => void) {
+  undoManagers.get(document)?.stopCapturing();
+  typingOver.add(document);
+  try { document.transact(change, localEditorOrigin); } finally { typingOver.delete(document); }
+}
+
+/** Whether what is being written are such letters. */
+export function writesTypedOver(document: Y.Doc) {
+  return typingOver.has(document);
+}
+
 /**
  * How long after the first key of a run what is typed still goes back with it, one Undo: typed on and on, words come
  * off a few letters at a time, as the lines quick keys make do (KEY_LINES_JOIN_MS) and a name typed (nameRunSteps).

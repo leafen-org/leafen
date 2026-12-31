@@ -98,7 +98,7 @@ func (session *replicationSession) serviceDatabase(dataDir string, file datafile
 		return nil
 	}
 	client := serviceReplicaClient(session.store, session.key, file.Name)
-	client.spool, client.guard, client.mayGo = leafenTempDir(dataDir), session.guard, session.files.mayGo
+	client.spool, client.guard, client.mayGo, client.changed = leafenTempDir(dataDir), session.guard, session.files.mayGo, session.changed
 	client.kept = session.aside.kept(file.Name, time.Now())
 	database := litestream.NewDB(path)
 	database.DiskFree = replicaDiskFree
@@ -196,14 +196,26 @@ func replicaServiceNames(store scheduledBackupStore) ([]string, error) {
 	for _, file := range datafiles.Services() {
 		names = append(names, file.Name)
 	}
+	there, err := replicaServicesThere(store)
+	for _, name := range there {
+		if !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
+	return names, err
+}
+
+// replicaServicesThere are those the replica holds something of.
+func replicaServicesThere(store scheduledBackupStore) ([]string, error) {
 	entries, err := store.List(scheduledBackupStoreJoin(replicaRoot(), replicaServicesName))
 	if errors.Is(err, fs.ErrNotExist) {
-		return names, nil
+		return nil, nil
 	} else if err != nil {
-		return names, err
+		return nil, err
 	}
+	names := []string{}
 	for _, entry := range entries {
-		if entry.Dir && datafiles.ServiceName(entry.Name) && !slices.Contains(names, entry.Name) {
+		if entry.Dir && datafiles.ServiceName(entry.Name) {
 			names = append(names, entry.Name)
 		}
 	}
@@ -275,16 +287,20 @@ type standbyService struct {
 // followServices starts following each service's file the replica holds
 // that the standby doesn't follow yet: one the primary began sending after
 // the standby paired — a service's file the primary registered while it
-// ran, an app it installed — is followed from then on. A replica's folder
-// that can't be read now is read again at the next turn.
-func (session *standbySession) followServices(ctx context.Context, app core.App) {
-	names, _ := replicaServiceNames(session.store)
+// ran, an app it installed — is followed from then on. One nobody used yet has
+// nothing there, and nothing of it is asked for. It answers what couldn't be
+// read: a turn reads that again at the next, and a takeover, after which
+// nothing of it comes, doesn't go on without it.
+func (session *standbySession) followServices(ctx context.Context, app core.App) error {
+	names, err := replicaServicesThere(session.store)
+	unread := []error{err}
 	for _, name := range names {
 		if session.followsService(name) {
 			continue
 		}
 		client := serviceReplicaClient(session.store, session.key, name)
 		if _, txid, err := replicaLatestChange(ctx, client); err != nil || txid == 0 {
+			unread = append(unread, err)
 			continue
 		}
 		followCtx, cancel := context.WithCancel(context.Background())
@@ -297,6 +313,7 @@ func (session *standbySession) followServices(ctx context.Context, app core.App)
 			})
 		}()
 	}
+	return errors.Join(unread...)
 }
 
 // servicesFollowedTo says whether the standby has followed each service's
@@ -317,7 +334,7 @@ func (session *standbySession) servicesFollowedTo(ctx context.Context, app core.
 		}
 	}
 	if missing {
-		session.followServices(ctx, app)
+		_ = session.followServices(ctx, app)
 	}
 	return reached
 }

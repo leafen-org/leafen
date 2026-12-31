@@ -10,10 +10,16 @@ package app
 // draw them (an emoji icon from its attribute, a page's icon in its header's
 // box over its cover's foot, the cover the column's width with no margin or
 // rounding, 2026-11-14), text and block colors in its export's colors (2026-11-14: green
-// named teal, a text's background lighter than a block's),
+// named teal, a text's background lighter than a block's), code at the
+// text's size on a pale ground, colored where its language is known
+// (workspace_export_document_code.go),
 // and they print cleanly: within the page's inch of margin, a
 // database fills the width with fixed columns whose words, people and times
-// wrap, where on screen a person and a time stay on one line.
+// wrap, where on screen a person and a time stay on one line; a table's row
+// goes to the next sheet whole unless it is taller than one; and what is
+// drawn behind words (a callout's color, a highlight, a code's ground, an
+// option's) prints, which a print window leaves out unless it is told to
+// keep such colors or the document asks for them, as this one does.
 const workspaceExportDocumentCSS = `
 :root{color-scheme:light;--text:rgb(55,53,47);--ink:rgb(44,44,43);--muted:rgba(55,53,47,.6);--line:rgba(55,53,47,.09);--soft:#f7f6f3}
 *{box-sizing:border-box}
@@ -23,7 +29,7 @@ font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI Variable Di
 .page+.page{break-before:page;margin-top:2em}
 .page-title,.page-body{color:var(--ink)}
 .page-cover-image{display:block;object-fit:cover;width:100%;max-height:30vh}
-.page-header-icon{font-size:3rem;margin-bottom:1rem}
+.page-header-icon{font-size:3rem;line-height:1.2;margin-bottom:1rem}
 .page-header-icon-with-cover{margin-top:-.72em;margin-inline-start:.07em}
 .page-header-icon img{border-radius:3px}
 h1,h2,h3{letter-spacing:-.01em;line-height:1.2;font-weight:600;margin-bottom:0}
@@ -46,9 +52,9 @@ blockquote{font-size:1em;margin:1em 0;padding-left:1em;border-left:3px solid var
 hr{display:block;width:100%;height:1px;border:0;border-bottom:1px solid var(--line);background:transparent}
 .code,code{background:rgba(135,131,120,.15);border-radius:3px;padding:.2em .4em;font-size:85%;tab-size:2}
 code{color:#eb5757}
-.code{padding:1.5em 1em;font-family:SFMono-Regular,Menlo,Consolas,"PT Mono","Liberation Mono",Courier,monospace}
+.code{background:rgb(245,242,240);font-size:1rem;padding:1.5em 1em;font-family:SFMono-Regular,Menlo,Consolas,"PT Mono","Liberation Mono",Courier,monospace}
 .code-wrap{white-space:pre-wrap;word-break:break-all}
-.code>code{background:none;padding:0;font-size:100%;color:inherit}
+.code>code{background:none;padding:0;font:inherit;color:inherit}
 figure{margin:1.25em 0;break-inside:avoid}
 figcaption{opacity:.5;font-size:85%;margin-top:.5em}
 figure.image img{max-width:100%;height:auto}
@@ -97,7 +103,6 @@ time{opacity:.5}
 td>.user,td>time{white-space:nowrap}
 .user-icon{width:1.5em;height:1.5em;border-radius:100%;margin-inline-end:.5rem}.user-icon-inner{font-size:.8em}
 .text-icon{border:1px solid #000;text-align:center}
-p>.user{opacity:.5}
 .equation,.notion-text-equation-token{font-family:"Times New Roman",serif}
 .table_of_contents-item{display:block;font-size:.875rem;line-height:1.3;padding-inline:.125rem;padding-block:.375rem}
 .table_of_contents-indent-1{margin-inline-start:1.5rem}
@@ -124,7 +129,7 @@ p>.user{opacity:.5}
 .highlight-pink,.block-color-pink{color:rgb(193,76,138);fill:rgb(193,76,138)}
 .highlight-red,.block-color-red{color:rgb(207,81,72);fill:rgb(207,81,72)}
 mark{color:inherit;background:none}
-[class*="_background"]{border-radius:3px}
+[class*="_background"]:not(.callout){border-radius:3px}
 .highlight-gray_background{background:rgba(42,28,0,.07)}
 .highlight-brown_background{background:rgba(139,46,0,.086)}
 .highlight-orange_background{background:rgba(224,101,1,.129)}
@@ -143,9 +148,9 @@ mark{color:inherit;background:none}
 .block-color-purple_background{background:rgb(243,235,249)}
 .block-color-pink_background{background:rgb(250,233,241)}
 .block-color-red_background{background:rgb(252,233,231)}
-@media print{body{max-width:none;margin:0}img{max-height:100vh;object-fit:contain}
+@media print{:root{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{max-width:none;margin:0}img{max-height:100vh;object-fit:contain}
 table.collection-content{width:100%;table-layout:fixed}table.collection-content th,table.collection-content td{overflow-wrap:anywhere}
 table.collection-content td>.user,table.collection-content td>time{white-space:pre-wrap}
-.collection-content-wrapper{overflow-x:visible}details>summary{list-style:none}}
+.collection-content-wrapper{overflow-x:visible}tr{break-inside:avoid}}
 @page{margin:1in}
 `

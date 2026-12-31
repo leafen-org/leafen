@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/linkcard"
 	"leafen.org/leafen/web"
 )
 
@@ -201,16 +202,6 @@ func publicHeadTitleOrProduct(title string) string {
 // web's search-indexing panel say the same (publicMutationStrings), in every
 // language.
 
-// publicHeadSiteName names where a public page lives: the server a Leafen
-// page's address is on.
-func publicHeadSiteName(origin string) string {
-	host := origin
-	if parsed, err := url.Parse(origin); err == nil && parsed.Host != "" {
-		host = parsed.Host
-	}
-	return host + " on Leafen"
-}
-
 // publicPageDescription is the words a public page's head describes it
 // with: the text of its first block that has any —
 // a heading or a list item as well as a paragraph, the blocks before it
@@ -246,7 +237,7 @@ func publicPreviewDocumentHTML(document, title, description, origin, pageURL, im
 	}
 	head := []string{
 		`<meta property="og:type" content="article" />`,
-		`<meta property="og:site_name" content="` + html.EscapeString(publicHeadSiteName(origin)) + `" />`,
+		`<meta property="og:site_name" content="` + html.EscapeString(linkcard.SiteOn(origin)) + `" />`,
 		`<meta property="og:title" content="` + html.EscapeString(title) + `" />`,
 		`<meta property="og:url" content="` + html.EscapeString(pageURL) + `" />`,
 	}

@@ -117,9 +117,10 @@ export function followFramePresses(): void {
   });
 }
 
-/** Hears of each press in a frame. */
-export function onFramePress(listener: (frame: HTMLIFrameElement) => void): void {
+/** Hears of each press in a frame; answers how to stop. */
+export function onFramePress(listener: (frame: HTMLIFrameElement) => void): () => void {
   heard.add(listener);
+  return () => void heard.delete(listener);
 }
 
 /** When a frame last told of a press in it (performance.now()), if it ever did. */

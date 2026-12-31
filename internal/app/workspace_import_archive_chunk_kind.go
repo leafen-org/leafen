@@ -18,6 +18,7 @@ func workspaceImportArchiveChunkKind(chunk workspaceImportStagedChunk) (string, 
 		{"row-block-trash", func(item workspaceImportStagedItem) bool { return item.RowBlockTrash != nil }},
 		{"automations", func(item workspaceImportStagedItem) bool { return item.Automation != nil }},
 		{"teamspaces", func(item workspaceImportStagedItem) bool { return item.Teamspace != nil }},
+		{"held", func(item workspaceImportStagedItem) bool { return item.Held != nil }},
 	}
 	name := "operations"
 	for _, kind := range kinds {

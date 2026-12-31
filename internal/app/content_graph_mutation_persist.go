@@ -20,7 +20,6 @@ type contentGraphMutationRecord struct {
 	hooks                                                                 contentGraphMutationHooks
 	receipt                                                               *graphMutationReceipt
 	dateCommand                                                           *databaseDateCommand
-	sprintRowsMade                                                        []string
 	historyDatabases                                                      *pageHistoryDatabaseCapture
 	historyRows                                                           *pageHistoryRowCapture
 	historyGraphDeltas                                                    []pageHistoryGraphDelta
@@ -40,7 +39,7 @@ func (m contentGraphMutationRecord) persist(operationContext context.Context, tx
 	m.receipt.StateVector = base64.StdEncoding.EncodeToString(stateVector)
 	err := storeGraphMutationReceipt(
 		operationContext, txApp, m.contentOwnerID, m.pageID, m.requestHash, *m.receipt, m.dateCommand,
-		graphChangeParts(m.input, m.hooks, *m.receipt, m.sprintRowsMade, m.historyDatabases, m.historyGraphDeltas, m.placedAgain), m.hooks.moveMade(), m.createdAt,
+		graphChangeParts(m.input, m.hooks, *m.receipt, m.historyDatabases, m.historyGraphDeltas, m.placedAgain), m.hooks.moveMade(), m.createdAt,
 	)
 	if err != nil {
 		return err
@@ -120,10 +119,18 @@ func (m contentGraphMutationRecord) persist(operationContext context.Context, tx
 	if err != nil {
 		return err
 	}
+	made := []string{}
 	for _, change := range rows {
-		if m.hooks.PersonChange && change.Change == pageHistoryChangeRowAdded {
+		if change.Change != pageHistoryChangeRowAdded {
+			continue
+		}
+		if m.hooks.PersonChange {
 			*m.addedRows = append(*m.addedRows, change.ID)
 		}
+		made = append(made, change.ID)
+	}
+	if err := shareMadePagesWithMaker(txApp, m.automationAuthorization, m.principalID, made, time.UnixMilli(m.createdAt)); err != nil {
+		return err
 	}
 	// A page a person adds to a wiki goes last under the page above it (wiki_page_links.go).
 	if err := placeAddedWikiPagesLast(txApp, *m.addedRows); err != nil {
@@ -133,6 +140,7 @@ func (m contentGraphMutationRecord) persist(operationContext context.Context, tx
 	return recordPageHistoryGraphMutation(
 		txApp, m.pageID, m.teller, update, m.historyGraphDeltas, databases, rows,
 		workspaceActivityGraphContext{Databases: m.historyDatabases, Rows: m.historyRows, LockOnly: m.lockOnly, CommentMarks: m.hooks.CommentMarks,
+			KeepsEdits:  m.hooks.PreserveRowEditStamps,
 			Maintenance: m.hooks.LeafenOwn, BecameDatabase: m.input.PageKind != nil && *m.input.PageKind == pageKindDatabase, PagesMadeRows: m.hooks.PagesMadeRows, WikiHome: m.hooks.WikiHomeMade},
 	)
 }

@@ -278,6 +278,29 @@ func databaseSprintTable(records databasePageRecords, dataSourceID, viewID strin
 	return view, err == nil && exists && view.DataSourceID == dataSourceID && view.Type == graphViewTypeTable, err
 }
 
+// placeNewDatabaseSprints puts the sprints made, in the order of their
+// numbers, last in the table of all sprints and in their timeline: rows a
+// view hasn't placed show newest first, which would turn them round.
+func placeNewDatabaseSprints(records databasePageRecords, stored storedDatabaseSprints, made []string) ([]graphOperation, error) {
+	operations, views := []graphOperation{}, stored.views()
+	for _, viewID := range []string{views.All, views.Timeline} {
+		view, exists, err := loadDatabaseViewRecord(records.app, records.pageID, viewID)
+		if err != nil {
+			return nil, err
+		}
+		placed, _ := view.Config[databaseViewRowOrderKey].([]any)
+		if !exists || len(placed) == 0 {
+			continue
+		}
+		for _, id := range made {
+			placed = append(placed, id)
+		}
+		view.Config[databaseViewRowOrderKey] = placed
+		operations = append(operations, databaseSprintViewOperation(viewID, view))
+	}
+	return operations, nil
+}
+
 func databaseSprintViewOperation(viewID string, view databaseViewAuthority) graphOperation {
 	return graphOperation{Kind: graphOperationKindUpsertView, View: &graphDatabaseView{
 		ID: viewID, DataSourceID: view.DataSourceID, ContainerID: view.ContainerID, Type: view.Type,

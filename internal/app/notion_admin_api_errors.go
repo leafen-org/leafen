@@ -158,6 +158,9 @@ type notionAdminPublicAPIErrorBody struct {
 	Status  int    `json:"status"`
 	Code    string `json:"code"`
 	Message string `json:"message"`
+	// AdditionalData says more of an analytics request's refusal
+	// (notionAdminToolError).
+	AdditionalData map[string]any `json:"additional_data,omitempty"`
 }
 
 type notionAdminAuthorizationFailure struct {
@@ -204,12 +207,15 @@ func notionAdminPublicAPIError(
 // ({"object": "error", …}; adminApiPublicError in its published definition,
 // version 2026-06-01) rather than its own ({"type": "error", …};
 // adminApiError): listing workspaces, a workspace's people and their credit
-// usage, its permission groups and credit access policies, and updating a
-// custom agent. Legal holds, workspace exports, sessions, MCP client
+// usage, its permission groups and credit access policies, its analytics
+// reports, and updating a custom agent. Legal holds, workspace exports, sessions, MCP client
 // connections, personal access tokens and every other custom agent request
 // answer in the Admin API's own, so one writer decides it for all of them
 // (2026-12-10: the custom agent requests answered in the public shape).
 func notionAdminPublicErrorRoute(request *http.Request) bool {
+	if strings.HasPrefix(request.URL.Path, notionAdminAPIAnalyticsPath+"/") {
+		return true
+	}
 	value, found := strings.CutPrefix(request.URL.Path, notionAdminAPISpacesPath)
 	if !found || value == "" {
 		return found
@@ -278,9 +284,11 @@ func writeNotionAdminError(
 		position,
 	)
 	if public {
-		return event.JSON(status, notionAdminPublicAPIErrorBody{
-			Object: "error", Status: status, Code: code, Message: message,
-		})
+		body := notionAdminPublicAPIErrorBody{Object: "error", Status: status, Code: code, Message: message}
+		if refused := (&notionAdminToolError{}); errors.As(cause, &refused) {
+			body.AdditionalData = refused.additionalData()
+		}
+		return event.JSON(status, body)
 	}
 	return event.JSON(status, notionAdminAPIErrorBody{
 		Type: "error", Status: status, Code: code, Message: message,
@@ -311,6 +319,17 @@ func resolveNotionAdminAPIAuthorization(
 		return notionAdminIdentity{}, &notionAdminAuthorizationFailure{
 			Status: http.StatusForbidden, Code: notionAdminErrorMissingScope,
 			Message: notionAdminMissingScopeMessage + " It needs " + capability + ".",
+		}
+	}
+	// What a token an agent made reads, an export's pages, that agent has read (outside_made_keys.go).
+	way, err := madeWayOfKey(event.App, identity.TokenID, identity.CreatedBy)
+	if err == nil {
+		err = comeByMadeWay(event, way)
+	}
+	if err != nil {
+		return notionAdminIdentity{}, &notionAdminAuthorizationFailure{
+			Status: http.StatusUnauthorized, Code: notionAdminErrorUnauthorized,
+			Message: notionAdminUnauthorizedMessage, Cause: err,
 		}
 	}
 	return identity, nil

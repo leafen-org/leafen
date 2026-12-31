@@ -34,7 +34,7 @@ func moveMCPPagesIntoDataSource(
 	rawDataSource string,
 	rawPageIDs, written []string,
 	values mcpRowMoveValues,
-	askOpening func(ctx context.Context, workspaceID, parentID string, pageIDs []string) (context.Context, error),
+	askOpening func(ctx context.Context, workspaceID, parentID, database string, pageIDs []string) (context.Context, error),
 ) (*mcp.CallToolResult, notionMCPMovePagesOutput, error) {
 	dataSourceID, ok := mcpLocalDataSourceID(app, rawDataSource)
 	pageIDs, valid := normalizeMCPMovePageIDs(rawPageIDs, "")
@@ -101,7 +101,7 @@ func moveMCPPagesIntoDataSource(
 		titles[index] = mcpRowTitleAsRead(app, mcpReaderCloses(app, authority), pageID, page.Page.GetString("title"))
 	}
 	// Each admitted, the person is asked what the move opens them to.
-	if ctx, err = askOpening(ctx, workspace.WorkspaceID, containerPageID, pageIDs); err != nil {
+	if ctx, err = askOpening(ctx, workspace.WorkspaceID, containerPageID, dataSourceID, pageIDs); err != nil {
 		return nil, notionMCPMovePagesOutput{}, err
 	}
 	persistence, err := mcpPageMovePersistence(app)

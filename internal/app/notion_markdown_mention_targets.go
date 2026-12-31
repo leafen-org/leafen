@@ -32,7 +32,14 @@ type notionMarkdownMentionedPage struct {
 	ID           string `db:"id"`
 	Title        string `db:"title"`
 	DataSourceID string `db:"data_source_id"`
+	// Mentions is whether its name may hold a mention: a full-page database's
+	// may be its source's.
+	Mentions bool `db:"mentions"`
 }
+
+// notionMarkdownMentionedSQL reads the mentioned pages.
+var notionMarkdownMentionedSQL = `SELECT [[id]], [[title]], [[data_source_id]],
+	([[kind]] = '` + pageKindDatabase + `' OR ` + mentionSpansSQL("[[title_spans]]") + `) AS [[mentions]] FROM {{leafen_pages}} WHERE [[id]] `
 
 // readerMentionTargets is what a reader's Markdown reads of its mentions'
 // targets; a failure to read the trash is kept in failed. What it couldn't
@@ -80,8 +87,7 @@ func learnMentionedPages(app core.App, pages map[string]*notionMarkdownMentioned
 		}
 		rows := []notionMarkdownMentionedPage{}
 		// dropped read: a read's names only; unread, the mentions go as kept
-		if err := app.DB().NewQuery(`SELECT [[id]], [[title]], [[data_source_id]] FROM {{leafen_pages}}
-			WHERE [[id]] IN (` + strings.Join(placeholders, ",") + `)`).Bind(params).All(&rows); err != nil {
+		if err := app.DB().NewQuery(notionMarkdownMentionedSQL + `IN (` + strings.Join(placeholders, ",") + `)`).Bind(params).All(&rows); err != nil {
 			return
 		}
 		for _, pageID := range part {
@@ -102,7 +108,7 @@ func (targets notionMarkdownMentionTargets) page(app core.App, pageID string) (n
 		return *stored, true
 	}
 	stored := notionMarkdownMentionedPage{}
-	err := app.DB().NewQuery(`SELECT [[id]], [[title]], [[data_source_id]] FROM {{leafen_pages}} WHERE [[id]] = {:id}`).
+	err := app.DB().NewQuery(notionMarkdownMentionedSQL + `= {:id}`).
 		Bind(dbx.Params{"id": pageID}).One(&stored)
 	// dropped read: unread, the mention is read as one whose page isn't there; the read is the reader's, nothing is written
 	return stored, err == nil

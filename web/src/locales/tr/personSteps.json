@@ -11,6 +11,7 @@
   "codeTitle": "Bu kurtarma kodunu saklayın",
   "codeLoading": "Kurtarma kodu oluşturuluyor…",
   "codeKept": "Bu kodu bu sunucu dışında bir yere kaydettim",
+  "codeRemade": "Kurtarma kodu bu arada başka bir yerde değiştirildi, bu yüzden yeni bir kod oluşturuldu. Daha önce gördüğünüz kodu atın, şimdi gösterileni saklayın.",
   "show": "Göster",
   "showNote": "Yalnızca size ve yalnızca bu seferlik gösterilir. Ajanınız bunu asla görmez.",
   "ended": "Bu sona erdi. Ajanınızdan yeniden hazırlamasını isteyin.",

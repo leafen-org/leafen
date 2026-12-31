@@ -9,7 +9,7 @@ import { leavingPageBoxes, leavingPageHeld, onLeavingPageGone } from "@/lib/page
  *
  * Hidden, its boxes stand: marked `data-page-left`, it is out of the page
  * area's flow, clipped to nothing and its contents skipped
- * (content-visibility: hidden, AppShell.module.css), so the screen's frame
+ * (content-visibility: hidden, pageArea.module.css), so the screen's frame
  * neither lays it out nor takes its boxes down; they go with the page after
  * the paint. What is skipped takes no focus, no pointer and no find, as
  * display: none (focus in it moves to the document, as there). Each part

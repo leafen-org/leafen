@@ -1,4 +1,3 @@
-import { leafenAppWords } from "@/lib/leafenAppWords";
 import { request } from "@/apiTransport";
 import {
   appPlatformOperations,
@@ -334,31 +333,28 @@ export function fetchCatalogApp(session: Session, catalogId: string, appId: stri
   }, session);
 }
 
-/** Leafen's own apps name their maker as the language writes Leafen. */
-export function appDeveloperName(name: string, language: string) {
-  return name === "Leafen" && language.startsWith("ko") ? "리펜" : name;
-}
+/** Who an app is from, as appMaker reads it: `itsWord` says the name is the app's own word, which nothing shows is so. */
+export type AppMaker = { builtin: true } | { builtin: false; developer: string; itsWord: boolean };
 
 /**
- * Who an app is from, in one phrase on every screen: a built-in app is
- * "리펜 제공" (Leafen's), as its card says; any other is "<developer> 제작"
- * (2026-11-05: its frame's bar said "리펜 제작", an agent's page "Leafen 제작").
- * The caller says it with its own words: serverConsole:apps.trust.builtin, or
- * its "by" line with the developer.
+ * Who an app is from, in one phrase on every screen (makerText): a built-in
+ * app is "리펜 제공" (Leafen's), as its card says; any other is "<developer>
+ * 제작", Leafen's own as the language writes Leafen (2026-11-05: its frame's
+ * bar said "리펜 제작", an agent's page "Leafen 제작"). Anyone can name Leafen
+ * in a package, so one whose name reads as Leafen's while Leafen didn't review
+ * it (`claimed`, the server's answer) is told as the package's word, and so is
+ * any from outside the lists where it is asked about (`outside`).
  */
-export function appMaker(developer: string, builtin: boolean | undefined, language: string) {
-  return builtin ? { builtin: true as const } : { builtin: false as const, developer: appDeveloperName(developer, language) };
+export function appMaker(developer: string, { builtin, claimed, outside }: { builtin?: boolean; claimed?: boolean; outside?: boolean }, language: string): AppMaker {
+  if (builtin) return { builtin: true };
+  const itsWord = Boolean(claimed || outside);
+  return { builtin: false, developer: !itsWord && developer === "Leafen" && language.startsWith("ko") ? "리펜" : developer, itsWord };
 }
 
-/**
- * An app's words in the reader's language: its own, else, for Leafen's own
- * apps, their catalog's in that language (lib/leafenAppWords.ts), else its
- * English, else its first.
- */
-export function appText(text: Record<string, string>, language: string) {
-  const base = language.split("-")[0];
-  const own = text[language] ?? text[base];
-  if (own !== undefined) return own;
-  const english = text.en ?? Object.values(text)[0] ?? "";
-  return (text.en !== undefined ? leafenAppWords(text.en, language) : undefined) ?? english;
+/** The phrase; `by` is the screen's own line for a maker, where it has one. */
+export function makerText(maker: AppMaker, t: (key: string, values?: Record<string, unknown>) => string, by = "serverConsole:apps.by") {
+  return maker.builtin ? t("serverConsole:apps.trust.builtin") : t(maker.itsWord ? "serverConsole:apps.byItsWord" : by, { developer: maker.developer });
 }
+
+// An app's words in the reader's language, for the apps' screens beside the rest of this.
+export { appText } from "@/lib/leafenAppWords";

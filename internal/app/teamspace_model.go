@@ -18,6 +18,7 @@ type storedTeamspace struct {
 	DisableGuests         bool   `db:"disable_guests"`
 	DisableExport         bool   `db:"disable_export"`
 	ArchivedAt            int64  `db:"archived_at"`
+	ArchivedOutside       int    `db:"archived_outside"` // teamspace_archived_outside.go
 	Revision              int    `db:"revision"`
 	CreatedBy             string `db:"created_by"`
 	UpdatedBy             string `db:"updated_by"`

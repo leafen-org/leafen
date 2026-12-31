@@ -171,6 +171,7 @@
     }
   },
   "logOutAll": "Đăng xuất tất cả các tài khoản",
+  "logOutAllStillIn": "Vẫn đang đăng nhập: {{accounts}}",
   "settings": "Cài đặt",
   "memberCount_other": "{{count}} thành viên",
   "workspaceExportPhase_scope": "Đang kiểm tra nội dung cần xuất",
@@ -257,7 +258,6 @@
   "moreMenu": "Tùy chọn khác",
   "moreMenuTip": "Thư viện, Thùng rác và mục khác…",
   "phoneTabBar": "Điều hướng",
-  "phoneMembers": "Thành viên",
   "phoneSettings": "Thông báo & cài đặt",
   "manualOrderConfirm": "Chuyển sang sắp xếp thủ công?",
   "manualOrderConfirmDetail": "Thứ tự thủ công bạn đặt trước đó trong {{section}} sẽ bị xóa.",

@@ -23,6 +23,8 @@
   "duplicating": "අනුපිටපත් කරමින්…",
   "duplicateFailed": "පිටුව අනුපිටපත් කළ නොහැකි විය",
   "duplicateBusy": "යමෙක් මෙම පිටුව අනුපිටපත් කරමින් සිටී. මොහොතකින් නැවත උත්සාහ කරන්න.",
+  "take": "පිටපතක් ගන්න",
+  "takeElsewhere": "වෙනත් Leafen සේවාදායකයකට",
   "sharePanelTitle": "අඩවිය බෙදාගන්න",
   "copyUrl": "URL පිටපත් කරන්න",
   "siteAddress": "අඩවි ලිපිනය",

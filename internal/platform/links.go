@@ -92,6 +92,8 @@ type linkView struct {
 	// State is why it doesn't work now, "" where it does; On whether the administrator lets it.
 	State string `json:"state,omitempty"`
 	On    bool   `json:"on"`
+	// AsksAgain is how many people letting the pair's actions asks again (asks_again.go), of a pair with none let.
+	AsksAgain int `json:"asksAgain,omitempty"`
 }
 
 type linkedApp struct {
@@ -146,19 +148,15 @@ func viewOf(caller, callee linkedApp, opened openedAction, held link, state, lan
 	return linkView{Caller: caller, Callee: callee, Action: held.Action, Name: name, Does: does, State: state, On: held.On}
 }
 
-// keepLinks writes what installing a package does to the links: those the
+// linksLeft is what installing a package does to the links held: those the
 // app asks for are let, those it asks for no longer go, and those it is
 // called by hold to it as it is installed now — each action that can't be
 // undone only where the administrator ticked it (open), none with the apps
 // whose box they left empty (said.cut), and those with the ones they ticked
 // (said.joined) whatever stood before. What else they cut before stays cut.
-func (service *Service) keepLinks(ctx context.Context, tx *sql.Tx, pack Package, by string, said installAnswers) error {
-	id, now := pack.Manifest.ID, stamp(appNow())
-	held, err := readLinks(ctx, tx, `caller_id = ? OR callee_id = ?`, id, id)
-	if err != nil {
-		return err
-	}
-	keep := func(asked link, callee *Manifest, key string) error {
+func (service *Service) linksLeft(pack Package, held []link, said installAnswers) (kept, gone []link) {
+	id := pack.Manifest.ID
+	keep := func(asked link, callee *Manifest, key string) {
 		at := slices.IndexFunc(held, func(each link) bool { return each.ticked() == asked.ticked() })
 		if at >= 0 {
 			asked = held[at]
@@ -185,33 +183,47 @@ func (service *Service) keepLinks(ctx context.Context, tx *sql.Tx, pack Package,
 		if slices.Contains(said.cut, asked.Caller) || slices.Contains(said.cut, asked.Callee) {
 			asked.On = false
 		}
-		_, err := tx.ExecContext(ctx, `INSERT INTO app_links (caller_id, callee_id, action, does, let, bound, callee_key, set_by, set_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (caller_id, callee_id, action) DO UPDATE SET does = excluded.does, let = excluded.let,
-			bound = excluded.bound, callee_key = excluded.callee_key, set_by = excluded.set_by, set_at = excluded.set_at`,
-			asked.Caller, asked.Callee, asked.Action, asked.Does, asked.On, asked.Bound, asked.Key, by, now)
-		return err
+		kept = append(kept, asked)
 	}
-	for calleeID, actions := range pack.Manifest.Uses.Apps {
+	for _, calleeID := range sortedKeys(pack.Manifest.Uses.Apps) {
 		callee, key := (*Manifest)(nil), ""
 		if app := service.appByID(calleeID); app != nil {
 			callee, key = &app.manifest, app.signedBy
 		}
-		for _, action := range actions {
-			if err := keep(link{Caller: id, Callee: calleeID, Action: action}, callee, key); err != nil {
-				return err
-			}
+		for _, action := range pack.Manifest.Uses.Apps[calleeID] {
+			keep(link{Caller: id, Callee: calleeID, Action: action}, callee, key)
 		}
 	}
 	for _, each := range held {
 		switch {
 		case each.Caller == id && !pack.Manifest.Uses.runs(each.Callee, each.Action):
-			if _, err := tx.ExecContext(ctx, `DELETE FROM app_links WHERE caller_id = ? AND callee_id = ? AND action = ?`, each.Caller, each.Callee, each.Action); err != nil {
-				return err
-			}
+			gone = append(gone, each)
 		case each.Callee == id:
-			if err := keep(each, &pack.Manifest, pack.SignedBy); err != nil {
-				return err
-			}
+			keep(each, &pack.Manifest, pack.SignedBy)
+		}
+	}
+	return kept, gone
+}
+
+// keepLinks writes what installing a package does to the links (linksLeft).
+func (service *Service) keepLinks(ctx context.Context, tx *sql.Tx, pack Package, by string, said installAnswers) error {
+	id, now := pack.Manifest.ID, stamp(appNow())
+	held, err := readLinks(ctx, tx, `caller_id = ? OR callee_id = ?`, id, id)
+	if err != nil {
+		return err
+	}
+	kept, gone := service.linksLeft(pack, held, said)
+	for _, each := range kept {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO app_links (caller_id, callee_id, action, does, let, bound, callee_key, set_by, set_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (caller_id, callee_id, action) DO UPDATE SET does = excluded.does, let = excluded.let,
+			bound = excluded.bound, callee_key = excluded.callee_key, set_by = excluded.set_by, set_at = excluded.set_at`,
+			each.Caller, each.Callee, each.Action, each.Does, each.On, each.Bound, each.Key, by, now); err != nil {
+			return err
+		}
+	}
+	for _, each := range gone {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM app_links WHERE caller_id = ? AND callee_id = ? AND action = ?`, each.Caller, each.Callee, each.Action); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -227,6 +239,34 @@ func dropLinks(ctx context.Context, db executor, appID string) error {
 
 // errFinalAtInstall refuses to let an action that can't be undone but as its app is installed.
 var errFinalAtInstall = errors.New("an action that can't be undone is let only as the app is installed or updated")
+
+// linksTurned are the links by which an app runs these of another's actions,
+// as they stand once let or cut, of those held now: without the ones that
+// can't be undone, which are let only as an app is installed.
+func (service *Service) linksTurned(caller *installed, calleeID string, actions []string, links []link, on bool) []link {
+	callee, left := service.appByID(calleeID), []link{}
+	for _, action := range actions {
+		held := link{Caller: caller.manifest.ID, Callee: calleeID, Action: action}
+		if at := slices.IndexFunc(links, func(other link) bool { return other.ticked() == held.ticked() }); at >= 0 {
+			held = links[at]
+		}
+		held.On = on
+		if callee != nil {
+			opened, _ := callee.manifest.opened(action)
+			if on && opened.Does == doesFinal && held.Does != doesFinal {
+				continue
+			}
+			if on {
+				held.Bound, held.Key = true, callee.signedBy
+				if opened.Does != "" {
+					held.Does = opened.Does
+				}
+			}
+		}
+		left = append(left, held)
+	}
+	return left
+}
 
 // letLink lets an app run another's action, or cuts it; every action of the
 // other app's it asks for without one named, those that can't be undone apart.
@@ -249,37 +289,19 @@ func (service *Service) letLink(ctx context.Context, caller *installed, calleeID
 	}
 	relinked := service.watchLinks(ctx, caller.manifest.ID)
 	defer func() { relinked(by) }()
-	callee, let, turned := service.appByID(calleeID), 0, []string{}
-	for _, each := range asked {
-		held := link{Caller: caller.manifest.ID, Callee: calleeID, Action: each}
-		if at := slices.IndexFunc(links, func(other link) bool { return other.Action == each }); at >= 0 {
-			held = links[at]
-		}
-		was := held.On
-		held.On = on
-		if callee != nil {
-			opened, _ := callee.manifest.opened(each)
-			if on && opened.Does == doesFinal && held.Does != doesFinal {
-				continue
-			}
-			if on {
-				held.Bound, held.Key = true, callee.signedBy
-				if opened.Does != "" {
-					held.Does = opened.Does
-				}
-			}
-		}
+	left, turned := service.linksTurned(caller, calleeID, asked, links, on), []string{}
+	for _, held := range left {
 		if _, err := service.records().ExecContext(ctx, `INSERT INTO app_links (caller_id, callee_id, action, does, let, bound, callee_key, set_by, set_at)
 			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (caller_id, callee_id, action) DO UPDATE SET does = excluded.does, let = excluded.let,
 			bound = excluded.bound, callee_key = excluded.callee_key, set_by = excluded.set_by, set_at = excluded.set_at`,
 			held.Caller, held.Callee, held.Action, held.Does, held.On, held.Bound, held.Key, by, stamp(appNow())); err != nil {
 			return err
 		}
-		if let++; was != on {
-			turned = append(turned, each)
+		if was := slices.ContainsFunc(links, func(each link) bool { return each.ticked() == held.ticked() && each.On }); was != on {
+			turned = append(turned, held.Action)
 		}
 	}
-	if let == 0 {
+	if len(left) == 0 {
 		return errFinalAtInstall
 	}
 	service.notedLinks(ctx, by, caller, calleeID, turned, on)

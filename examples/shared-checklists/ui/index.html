@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Checklists</title>
+<style>
+  body { font: 16px/1.5 -apple-system, "Segoe UI", sans-serif; margin: 24px; max-inline-size: 640px; }
+  [data-theme="dark"] body { background: #191919; color: #d4d4d4; }
+  form { display: flex; gap: 8px; margin-block-end: 16px; }
+  input[name] { flex: 1; font: inherit; padding: 4px 8px; }
+  ul { list-style: none; padding: 0; } li { margin: 4px 0; }
+  img { max-inline-size: 100%; } button { font: inherit; margin-inline-end: 8px; }
+</style>
+<body>
+<h1 data-say="title">Checklists</h1>
+<form id="add">
+  <input name="title" autocomplete="off" required maxlength="200" data-say-label="name" aria-label="Name" placeholder="Name">
+  <input name="lines" autocomplete="off" maxlength="2000" data-say-label="lines" aria-label="Things to tick, with commas" placeholder="Things to tick, with commas">
+  <button data-say="add">Add</button>
+</form>
+<p id="problem" role="alert"></p>
+<div id="lists"></div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

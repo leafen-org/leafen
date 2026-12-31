@@ -15,13 +15,23 @@ import (
 // what the visitor may not see, by the profile a comment's author shows
 // (public_content_discussions.go) — no address.
 
-// publicGraphPeople is the profiles of the people a published read's rows name.
-func publicGraphPeople(app core.App, items []graphReadItem) ([]commentActorProfile, error) {
+// publicGraphPeople is the profiles of the people a published read's rows
+// name: whoever made or last edited a row, and of those its values name — a
+// value holds whatever ID it was given — the workspace's people, as a mention
+// on the page names them (personMentionNames), and those it keeps by name.
+func publicGraphPeople(app core.App, workspaceID string, items []graphReadItem) ([]commentActorProfile, error) {
 	seen, ids := map[string]bool{}, []string{}
+	valued, given := map[string]bool{}, []string{}
 	add := func(id string) {
 		if id = strings.TrimSpace(id); id != "" && !seen[id] {
 			seen[id] = true
 			ids = append(ids, id)
+		}
+	}
+	give := func(id string) {
+		if id = strings.TrimSpace(id); id != "" && !valued[id] {
+			valued[id] = true
+			given = append(given, id)
 		}
 	}
 	for _, item := range items {
@@ -39,15 +49,24 @@ func publicGraphPeople(app core.App, items []graphReadItem) ([]commentActorProfi
 			switch cell["type"] {
 			case "person":
 				for _, id := range peopleInGraphValue(cell) {
-					add(id)
+					give(id)
 				}
 			case "verification":
 				if verification, ok := cell["value"].(map[string]any); ok {
 					if id, ok := verification["verified_by"].(string); ok {
-						add(id)
+						give(id)
 					}
 				}
 			}
+		}
+	}
+	names, err := personMentionNames(app, workspaceID, given)
+	if err != nil {
+		return nil, err
+	}
+	for _, id := range given {
+		if names[id] != "" || validImportedPeopleSourceID(id) {
+			add(id)
 		}
 	}
 	return readCanonicalActorProfiles(app, ids)

@@ -84,7 +84,7 @@ func (out *workspaceMoveOut) export(ctx context.Context, actorID, workspaceID st
 		var err error
 		result, err = admitWorkspaceExportInTransaction(txApp, workspaceExportAdmissionInput{
 			ActorID: actorID, WorkspaceID: workspaceID, Format: workspaceExportFormatNativeArchive,
-			Scope: workspaceExportScope{Kind: workspaceExportScopeWorkspace}, Options: options, CarriedPrivateOf: carried,
+			Scope: workspaceExportScope{Kind: workspaceExportScopeWorkspace}, Options: options, CarriedPrivateOf: carried, Moves: true,
 			RequestID: func(revision string) string {
 				return workspaceMoveBundleRequest(txApp, actorID, workspaceID, "workspace-move:"+revision+workspaceMoveCarriedKey(carried))
 			},
@@ -201,8 +201,7 @@ func workspaceMoveAsk(ctx context.Context, code serverMoveCode, origin, method, 
 	if contentType != "" {
 		request.Header.Set("Content-Type", contentType)
 	}
-	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	response, err := client.Do(request)
+	response, err := workspaceMoveClient(code).Do(request)
 	if err != nil {
 		cancel()
 		return nil, err

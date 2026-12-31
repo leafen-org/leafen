@@ -139,13 +139,17 @@ func blockMovePagesAsTheyStand(app core.App, principalID string, pageIDs ...stri
 // authorizeBlockMovePages judges the person's access to the pages a move or
 // copy goes between as they stand: one another move holds, it waits its turn.
 // Blocks don't leave a page whose content is being replaced: the replacement
-// is taking them away.
+// is taking them away. One a copy under way begins (goesOn) goes into a page in
+// the trash too (copy_into_trashed_page.go).
 func authorizeBlockMovePages(
-	app core.App, actorID, sourcePageID, destinationPageID string, sourceRequirement permissionRequirement,
+	app core.App, actorID, sourcePageID, destinationPageID string, sourceRequirement permissionRequirement, goesOn bool,
 ) (source, destination pageAuthorization, err error) {
 	asTheyStand, err := blockMovePagesAsTheyStand(app, actorID, sourcePageID, destinationPageID)
 	if err != nil {
 		return source, destination, err
+	}
+	if goesOn {
+		leaveTrashAside(asTheyStand)
 	}
 	defer func() {
 		// One whose way back is held has no turn to wait for (undo_hold_reading.go).

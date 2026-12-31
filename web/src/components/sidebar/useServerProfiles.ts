@@ -14,8 +14,7 @@ import {
   listDeviceAccounts,
   openDeviceAccount,
   signOutOfDeviceAccount,
-  signOutOfEveryServer,
-  signOutOfOtherServers,
+  signOutOfEveryAccount,
   subscribeDeviceAccounts,
   type DeviceAccount,
 } from "@/lib/deviceAccounts";
@@ -203,17 +202,10 @@ export function useServerProfiles({ session, workspaces, workspacesShown }: {
     void signOutOfDeviceAccount(profileId).then(refresh);
   }, [refresh]);
 
-  // Every other server account this app is signed in to, ended one by one.
-  const signOutOthers = useCallback(async () => {
-    await signOutOfOtherServers();
-    refresh();
-  }, [refresh]);
-
-  // A page a server serves: each other server's accounts in turn, then here
-  // (remoteSignOut.ts).
+  // Every account on this device, this one too (deviceAccounts.ts).
   const signOutEverywhere = useCallback(() => {
-    void signOutOfEveryServer().then(refresh);
+    void signOutOfEveryAccount().then(refresh);
   }, [refresh]);
 
-  return { active, activeAt, others, packaged, open, refresh, signOut, signOutOthers, signOutEverywhere };
+  return { active, activeAt, others, packaged, open, refresh, signOut, signOutEverywhere };
 }

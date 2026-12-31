@@ -199,6 +199,11 @@ func registerAccount(event *core.RequestEvent) error {
 		if err := takeJoinInvitation(event.Request.Context(), txApp, record, input.Invitation, time.Now()); err != nil {
 			return err
 		}
+		if joined.Service != "" {
+			if err := keepServiceArrival(txApp, input.Invitation, record.Id, true); err != nil {
+				return err
+			}
+		}
 		if !requiresVerification {
 			response, _, _, err = beginMFAChallengeInTransaction(
 				txApp, record, browserSessionMetadataFromEvent(event), false,
@@ -256,7 +261,7 @@ func registerAccount(event *core.RequestEvent) error {
 	if input.Invitation != "" {
 		recheckCollaborationAccessAfterCommit(event.App)
 		if joined.Service != "" {
-			tellServiceArrival(event.Request.Context(), event.App, input.Invitation, record.Id, true)
+			tellServiceArrival(event.Request, event.App, input.Invitation, record.Id)
 		}
 	}
 	if requiresVerification {

@@ -120,7 +120,7 @@ export function PageUpdateDiscussion({ entry, pageId, page, icon, meta, actorPro
         {comments.map((comment) => (
           <a key={comment.id} className={styles.updateComment} href={link(comment)} onClick={onFollow} data-page-update-comment={comment.id}>
             <span className={styles.updateCommentAuthor}>{authorLabel(comment, userId, actorProfiles)}</span>
-            <span className={styles.updateCommentText}>{renderCommentRichText(richTextSpans(comment.body))}</span>
+            <span className={styles.updateCommentText}>{renderCommentRichText(richTextSpans(comment.body), { people: false })}</span>
           </a>
         ))}
         <button type="button" className={styles.updateReply} data-page-update-reply={root.id}

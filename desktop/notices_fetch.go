@@ -175,13 +175,21 @@ const serverAnswersWithin = 20 * time.Second
 // askServer sends the request to the server, over a connection showing the
 // identity remembered there when there is one. One with a sign-in goes to that
 // address alone: sent on to another it would go without the sign-in, what it
-// carries with it, to whoever is there (sentOnTo).
+// carries with it, to whoever is there (sentOnTo). Nor does it go to another
+// server that is at the address for now (server_here.go).
 func askServer(profile, identity string, request *http.Request) (*http.Response, error) {
 	return askServerWithin(profile, identity, request, serverAnswersWithin)
 }
 
 // askServerWithin is askServer for an answer the server may hold.
 func askServerWithin(profile, identity string, request *http.Request, within time.Duration) (*http.Response, error) {
+	return askItsServer(request, func(request *http.Request) (*http.Response, error) {
+		return askWhoever(profile, identity, request, within)
+	})
+}
+
+// askWhoever sends the request to whichever server answers at the address.
+func askWhoever(profile, identity string, request *http.Request, within time.Duration) (*http.Response, error) {
 	if identity == "" {
 		client := &http.Client{Timeout: within}
 		if request.Header.Get("Authorization") != "" {

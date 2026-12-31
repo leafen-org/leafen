@@ -14,7 +14,7 @@ import (
 // url=…></mention>" said nothing of what it was (2026-11-26, an agent's
 // real use); the words a mention is written with are not read back, its
 // address alone names it (notion_page_markdown_mentions.go).
-func (reader notionMarkdownReader) mentionPageTitle(app core.App, workspaceID string, targets notionMarkdownMentionTargets, pageID string) string {
+func (reader notionMarkdownReader) mentionPageTitle(app core.App, workspaceID string, targets notionMarkdownMentionTargets, closer func() searchMentionCloser, pageID string) string {
 	stored, found := targets.page(app, pageID)
 	if !found {
 		return ""
@@ -22,7 +22,7 @@ func (reader notionMarkdownReader) mentionPageTitle(app core.App, workspaceID st
 	title := stored.Title
 	switch {
 	case stored.DataSourceID != "":
-		title = databaseRowPageTitleAsMentioned(app, reader.PrincipalID, pageID)
+		title = databaseRowPageTitleAsMentioned(app, closer, pageID)
 	// Only a title with a ":" may hold a custom emoji, which its record's
 	// spans say; any other reads no record (2026-11-25).
 	case strings.Contains(stored.Title, ":"):
@@ -30,6 +30,9 @@ func (reader notionMarkdownReader) mentionPageTitle(app core.App, workspaceID st
 		if record, err := app.FindRecordById(pagesCollection, pageID); err == nil {
 			title = notionTitleWithoutMissingCustomEmoji(app, reader.PrincipalID, workspaceID, stored.Title, ordinaryPageTitleSpans(record))
 		}
+	}
+	if stored.Mentions && stored.DataSourceID == "" {
+		title = mentionedNameFor(app, closer, "page", pageID, pageID, title)
 	}
 	if title != "" || !reader.NamesUntitled {
 		return title
@@ -39,7 +42,7 @@ func (reader notionMarkdownReader) mentionPageTitle(app core.App, workspaceID st
 	if err != nil {
 		return title
 	}
-	return mcpUntitledPageName(app, reader.closer(app), reader.PrincipalID, record)
+	return mcpUntitledPageName(app, closer, reader.PrincipalID, record)
 }
 
 // closer is what the reader's names are read by: the pages it may open

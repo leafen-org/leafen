@@ -1,8 +1,10 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -13,11 +15,19 @@ import (
 // A confirmation pauses at this action. Earlier effects stay committed. The
 // variables and execution time belong to the run, not each confirmation retry.
 type interactiveAutomationProgress struct {
+	interactiveAutomationSettled
 	NextAction int                        `json:"nextAction"`
 	Done       bool                       `json:"done"`
 	Variables  map[string]json.RawMessage `json:"variables,omitempty"`
-	BlockIndex int                        `json:"blockIndex"`
-	PageIndex  int                        `json:"pageIndex"`
+	// VariableCells are what the variables were worked out from
+	// (interactive_automation_variables.go).
+	VariableCells map[string]interactiveAutomationVariableCells `json:"variableCells,omitempty"`
+	// UnreadVariables are those worked out from a value closed to whoever runs
+	// it, which a later step reads as closed too
+	// (interactive_automation_closed_values.go).
+	UnreadVariables map[string]bool `json:"unreadVariables,omitempty"`
+	BlockIndex      int             `json:"blockIndex"`
+	PageIndex       int             `json:"pageIndex"`
 	// AddedPages are the pages its add steps made, by step, for the steps
 	// after them (interactive_automation_step_results.go).
 	AddedPages     map[string]string `json:"addedPages,omitempty"`
@@ -27,9 +37,13 @@ type interactiveAutomationProgress struct {
 	UndoRows map[string]interactiveAutomationUndoRow `json:"undoRows,omitempty"`
 	// UndoArchives are the rows the run archived, each with the page
 	// holding its database, for "실행 취소" (interactive_automation_archive.go).
-	UndoArchives      map[string]string                   `json:"undoArchives,omitempty"`
-	UndoHistoryCursor int                                 `json:"undoHistoryCursor"`
-	Undone            bool                                `json:"undone,omitzero"`
+	UndoArchives      map[string]string `json:"undoArchives,omitempty"`
+	UndoHistoryCursor int               `json:"undoHistoryCursor"`
+	Undone            bool              `json:"undone,omitzero"`
+	// Turns are the times it was taken back or done again, TakenBack what the
+	// last undo took back (interactive_automation_turns.go).
+	Turns             int                                 `json:"turns,omitzero"`
+	TakenBack         *interactiveAutomationTakenBack     `json:"takenBack,omitempty"`
 	PendingCopyJob    string                              `json:"pendingCopyJob,omitempty"`
 	CopyCursor        string                              `json:"copyCursor,omitempty"`
 	CopyJobs          []string                            `json:"copyJobs,omitempty"`
@@ -42,13 +56,21 @@ type interactiveAutomationProgress struct {
 	// UndoIcons are the row pages whose icon the run set, with the icon each had
 	// (interactive_automation_page_icon.go).
 	UndoIcons map[string]interactiveAutomationUndoIcon `json:"undoIcons,omitempty"`
+	// left are the rows this phase, or the undo, left as they were
+	// (interactive_automation_row_page_rights.go); its answer says how many.
+	left interactiveAutomationLeftPages
 }
 
 // interactiveAutomationOtherPageWrite is a phase's change to one other page.
 type interactiveAutomationOtherPageWrite struct {
-	Phase      string           `json:"phase"`
+	Phase string `json:"phase"`
+	// From is the page whose button or automation writes.
+	From       string           `json:"from,omitempty"`
 	PageID     string           `json:"pageId"`
 	Operations []graphOperation `json:"operations"`
+	// Again works its values out again where they were worked out from what
+	// pages hold (interactive_automation_write_again.go).
+	Again *interactiveAutomationWriteAgain `json:"again,omitempty"`
 }
 
 // mutationID names the write on its page, the same for every retry of the
@@ -63,15 +85,23 @@ func (write interactiveAutomationOtherPageWrite) mutationID() string {
 // for a button's run, not a database automation's
 // (contentGraphMutationHooks.AutomationWrite).
 func applyInteractiveAutomationOtherPages(
-	ygo *pocketBaseYgoPersistence, principalID string, writes []interactiveAutomationOtherPageWrite, automation bool,
+	ctx context.Context, ygo *pocketBaseYgoPersistence, principalID string, writes []interactiveAutomationOtherPageWrite, automation bool,
+	kept func(core.App, []interactiveAutomationWrittenAgain) error,
 ) error {
 	for _, write := range writes {
 		if len(write.Operations) == 0 {
 			continue
 		}
-		if _, err := ygo.applyContentGraphMutation(principalID, write.PageID,
+		if write.Again != nil {
+			if err := applyInteractiveAutomationWriteAgain(ctx, ygo, principalID, write, automation, kept); err != nil {
+				return err
+			}
+			continue
+		}
+		if _, err := ygo.applyContentGraphMutationContext(ctx, principalID, write.PageID,
 			graphMutationInput{MutationID: write.mutationID(), Operations: write.Operations},
-			contentGraphMutationHooks{PersonChange: true, AutomationWrite: automation}); err != nil {
+			contentGraphMutationHooks{PersonChange: true, AutomationWrite: automation,
+				AfterApply: func(app core.App, _ pageAuthorization, _ *crdt.Doc) error { return write.carryBroughtIn(app) }}); err != nil {
 			return err
 		}
 	}
@@ -91,6 +121,16 @@ type storedInteractiveAutomationResult struct {
 func saveInteractiveAutomationResult(app core.App, row storedInteractiveAutomationExecution, found bool,
 	response interactiveAutomationExecuteResponse, progress *interactiveAutomationProgress) error {
 	encoded, err := json.Marshal(storedInteractiveAutomationResult{response, progress})
+	if err == nil && len(encoded) > interactiveAutomationMaxResultBytes && progress != nil {
+		// What works its writes out again is needed only while they are made, which
+		// this process has at hand: a run kept without it is kept all the same.
+		kept := *progress
+		kept.OtherPages = slices.Clone(progress.OtherPages)
+		for index := range kept.OtherPages {
+			kept.OtherPages[index].Again = nil
+		}
+		encoded, err = json.Marshal(storedInteractiveAutomationResult{response, &kept})
+	}
 	if err != nil || len(encoded) > interactiveAutomationMaxResultBytes {
 		return failedBecause(errInteractiveAutomationUnavailable, err)
 	}
@@ -131,19 +171,19 @@ func interactiveAutomationBlockFingerprints(app core.App, pageID string, doc *cr
 	return result, nil
 }
 
+// interactiveAutomationUndoInput removes the blocks a run added, or, keepBlocks,
+// leaves them to whoever asks.
 func interactiveAutomationUndoInput(app core.App, pageID string, doc *crdt.Doc,
-	progress *interactiveAutomationProgress) (graphMutationInput, error) {
+	progress *interactiveAutomationProgress, keepBlocks bool) (graphMutationInput, error) {
 	input := graphMutationInput{}
 	switch {
-	case progress != nil && progress.Undone:
-		return input, automationRunRefused("it was undone already")
 	case progress != nil && progress.PendingCopyJob != "":
 		return input, automationRunRefused("it is still copying its blocks; undo waits for that to finish")
 	case progress == nil || (len(progress.UndoBlocks) == 0 && len(progress.CopyJobs) == 0 && len(progress.UndoRows) == 0 && len(progress.UndoArchives) == 0 &&
 		len(progress.UndoIcons) == 0):
 		return input, automationRunRefused("it changed nothing to undo")
 	}
-	if len(progress.UndoBlocks) == 0 && len(progress.CopyJobs) == 0 {
+	if keepBlocks || len(progress.UndoBlocks) == 0 && len(progress.CopyJobs) == 0 {
 		return input, nil
 	}
 	undoBlocks := make(map[string]string, len(progress.UndoBlocks))

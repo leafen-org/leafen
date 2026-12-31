@@ -6,6 +6,8 @@
 // through `patterns` and `handle`, what a tool reads its own way: its links
 // between notes, embeds, highlights, references and tags.
 
+import { LineRuns } from "./line-runs.js";
+
 const COMMON = [
   ["code", /^`([^`]+)`/u], ["image", /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/u], ["link", /^\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/u],
   ["autolink", /^<(https?:\/\/[^>]+)>/u], ["url", /^https?:\/\/[^\s<>)\]]+/u], ["bold", /^(\*\*|__)(?=\S)([\s\S]+?\S)\1/u],
@@ -18,20 +20,24 @@ export function decoded(address) {
 }
 
 /**
- * The runs of a line. A tool's `patterns` ([name, regexp at the start]) are
- * tried before the common ones; `handle(name, found, marks, at)` takes what
- * they match — and a link to something that isn't a web address, and a
- * picture — with `at.add(text, marks)` and `at.walk(text, marks)`, and
+ * A name as it is looked for among others: neither its case nor how its
+ * letters are written tells two apart, as a Mac writes the names it packs with
+ * each letter in its parts (é, 가) where a note's link has it whole.
+ */
+export const nameKey = (name) => name.normalize("NFC").toLowerCase();
+
+/**
+ * The words of a line, or of several, with what they show (line-runs.js). A
+ * tool's `patterns` ([name, regexp at the start]) are tried before the common
+ * ones; `handle(name, found, marks, at)` takes what they match — and a link
+ * to something that isn't a web address, and a picture — with
+ * `at.add(text, marks)`, `at.walk(text, marks)` and `at.show(shown)`, and
  * answers true when it did. An underscore inside a word stays the word's.
  */
-export function markdownRuns(source, { patterns = [], handle = () => false } = {}) {
-  const runs = [];
-  const add = (insert, attributes) => {
-    if (!insert) return;
-    const last = runs.at(-1);
-    if (last && JSON.stringify(last.attributes ?? {}) === JSON.stringify(attributes ?? {})) last.insert += insert;
-    else runs.push(attributes && Object.keys(attributes).length ? { insert, attributes } : { insert });
-  };
+export function markdownLines(source, { patterns = [], handle = () => false, losses = null } = {}) {
+  const lines = new LineRuns(losses);
+  const add = (insert, marks) => lines.add(insert, marks);
+  const show = (shown) => lines.show(shown);
   const all = [...patterns, ...COMMON];
   const walk = (text, marks) => {
     let at = 0;
@@ -50,7 +56,7 @@ export function markdownRuns(source, { patterns = [], handle = () => false } = {
       if (!matched) { plain += rest[0]; at += 1; continue; }
       const [name, found] = matched;
       flush();
-      if (!handle(name, found, marks, { add, walk })) {
+      if (!handle(name, found, marks, { add, walk, show })) {
         switch (name) {
           case "code": add(found[1], { ...marks, code: true }); break;
           case "image": add(found[1] || found[2], marks); break;
@@ -72,15 +78,11 @@ export function markdownRuns(source, { patterns = [], handle = () => false } = {
     flush();
   };
   walk(source, {});
-  if (runs.length) {
-    runs[0].insert = runs[0].insert.replace(/^\s+/u, "");
-    runs[runs.length - 1].insert = runs[runs.length - 1].insert.replace(/\s+$/u, "");
-  }
-  return runs.filter((run) => run.insert.length > 0);
+  return lines;
 }
 
 /**
- * A link to a page as runs, with `at` as markdownRuns hands it: the page's
+ * A link to a page as runs, with `at` as markdownLines hands it: the page's
  * mention (`mention`, its attributes), after the link's own words where the
  * writer showed it by other words than the page's name — a mention shows the
  * page's title, which would put that name where the writer wrote other words.

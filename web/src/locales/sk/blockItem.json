@@ -31,6 +31,10 @@
   "uploadingFile": "Nahráva sa {{fileName}}",
   "uploadPreparing": "Pripravuje sa",
   "uploadUploading": "Nahráva sa",
+  "uploadWhenConnected": "Nahrá sa, keď budete znova online",
+  "uploadLostIfClosed": "Nahrá sa, keď budete znova online. Ak toto zavriete skôr, súbor sa stratí.",
+  "showsWhenConnected": "Zobrazí sa, keď budete znova online",
+  "opensWhenConnected": "Otvorí sa, keď budete znova online",
   "viewDataSource": "Zobraziť zdroj údajov",
   "block": {
     "aria": "Blok: {{type}}",
@@ -422,13 +426,52 @@
     "editedPages_many": "{{count}} stránok bolo upravených.",
     "editedPages_other": "{{count}} stránok bolo upravených.",
     "ran": "Automatizácia tlačidla sa vykonala.",
+    "leftReadOnly_one": "{{count}} stránka, ktorú nemôžete upravovať, zostala bez zmeny.",
+    "leftReadOnly_few": "{{count}} stránky, ktoré nemôžete upravovať, zostali bez zmeny.",
+    "leftReadOnly_many": "{{count}} stránky, ktorú nemôžete upravovať, zostalo bez zmeny.",
+    "leftReadOnly_other": "{{count}} stránok, ktoré nemôžete upravovať, zostalo bez zmeny.",
+    "leftGuest_one": "Hostia nemôžu archivovať stránky, preto {{count}} stránka zostala bez zmeny.",
+    "leftGuest_few": "Hostia nemôžu archivovať stránky, preto {{count}} stránky zostali bez zmeny.",
+    "leftGuest_many": "Hostia nemôžu archivovať stránky, preto {{count}} stránky zostalo bez zmeny.",
+    "leftGuest_other": "Hostia nemôžu archivovať stránky, preto {{count}} stránok zostalo bez zmeny.",
     "open": "Otvoriť",
     "failed": "Tlačidlo sa nepodarilo spustiť.",
     "refused": "Toto tlačidlo obsahuje akciu, ktorú nemožno spustiť. Skontrolujte jeho nastavenia.",
+    "rulesAgain": "Toto tlačidlo sa nespustilo: vlastnosť, ktorú používa jeho filter, zmenila typ. Vyberte filter znova cez „Upraviť tlačidlo“.",
     "targetMissing": "Databáza alebo stránka, na ktorú odkazuje akcia tohto tlačidla, sa tu nenachádza. Vyberte ju znova v nastaveniach tlačidla.",
+    "notAllowedPage": "Nemáte povolenie spustiť toto tlačidlo. Požiadajte toho, kto stránku zdieľal, o prístup na jej úpravy.",
+    "notAllowedDatabase": "Nemáte povolenie spustiť toto tlačidlo. Požiadajte toho, kto stránku zdieľal, o prístup na úpravy „{{name}}“.",
+    "notAllowedUntitled": "Nemáte povolenie spustiť toto tlačidlo. Požiadajte toho, kto stránku zdieľal, o prístup na úpravy databázy, ktorú tlačidlo používa.",
+    "notAllowedMissing": "Toto tlačidlo sa nedá spustiť: databáza alebo stránka, ktorú používa, neexistuje alebo ju nemôžete otvoriť. Dajte vedieť niekomu, kto túto stránku upravuje.",
+    "notAllowedTrash": "Tlačidlo na stránke, ktorá je v koši, sa nedá spustiť. Najprv stránku obnovte.",
+    "notAllowedApp": "Nepatríte medzi ľudí, ktorí môžu používať plugin, ktorý toto tlačidlo spúšťa. Obráťte sa na správcu.",
+    "notAllowedAction": "Akcia pluginu, ktorú toto tlačidlo spúšťa, sa teraz nedá spustiť z tlačidla. Dajte vedieť niekomu, kto túto stránku upravuje.",
+    "notAllowedPages": "Nič sa nezmenilo: nemôžete upravovať žiadnu zo stránok, ktoré toto tlačidlo upravuje. Požiadajte toho, kto ich zdieľal, o prístup na úpravy.",
     "propertyClosed": "Toto tlačidlo používa vlastnosť, ktorú nevidíte alebo nemôžete zmeniť, preto sa nespustilo. Požiadajte niekoho s plným prístupom k databáze, aby vám vlastnosť sprístupnil.",
     "icon": "Ikona tlačidla",
-    "undoFailed": "Vložené bloky sa medzitým zmenili, preto sa ich vloženie nedá vrátiť späť."
+    "undoRefused": "To, čo tlačidlo urobilo, sa nedá vrátiť späť: blok, ktorý pridalo, sa odvtedy zmenil alebo niektorú zo stránok teraz nemôžete meniť.",
+    "undoUnreached": "Nepodarilo sa vrátiť späť, čo tlačidlo urobilo. Skúste to znova o chvíľu.",
+    "redoRefused": "To, čo tlačidlo urobilo, sa nedá urobiť znova: niektorú zo stránok teraz nemôžete meniť.",
+    "redoUnreached": "Nepodarilo sa znova urobiť, čo tlačidlo urobilo. Skúste to znova o chvíľu.",
+    "unsent": {
+      "atStep": "Krok {{steps}}: {{why}}",
+      "mailOff": "Tento server zatiaľ neodosiela e-maily, takže žiadny e-mail neodišiel. Správca nastaví poštu servera v časti Správa servera → Doručovanie e-mailov.",
+      "mailSettings": "Otvoriť nastavenia pošty",
+      "mailFailed": "Poštový server neodpovedal alebo e-mail neprijal, takže e-mail nebol odoslaný.",
+      "mailOften": "Tlačidlo, ktoré stláčajú hostia, odošle najviac 10 e-mailov za minútu, takže tento nebol odoslaný. Stlačte ho znova o minútu.",
+      "mailUncertain": "Pripojenie sa prerušilo počas odosielania e-mailu, takže nie je isté, či odišiel. Znova sa neodosiela.",
+      "webhookOff": "Nastavenia tohto pracovného priestoru nepovoľujú akcie webhooku v automatizáciách, takže žiadny webhook nebol odoslaný.",
+      "webhookAddress": "Adresa webhooku sa nedá nájsť, takže webhook nebol odoslaný.",
+      "webhookUnreachable": "Nepodarilo sa pripojiť na adresu webhooku.",
+      "webhookTimeout": "Adresa webhooku neodpovedala včas.",
+      "webhookRefused": "Adresa webhooku to neprijala (odpovedala stavom {{status}}).",
+      "webhookFailed": "Nepodarilo sa odoslať webhook.",
+      "slackOff": "Pripojenie k Slacku, ktoré tento krok používa, na tomto serveri nie je, takže správa nebola odoslaná.",
+      "slackFailed": "Slack správu neprijal.",
+      "outsideOff": "Tento server má vypnuté pripojenia navonok, preto sa nič neodoslalo. Správca ich môže zapnúť v časti Správa servera → Prístup zvonku.",
+      "failed": "Nepodarilo sa to odoslať.",
+      "retrying": "Leafen sa to ešte chvíľu pokúša odoslať."
+    }
   },
   "database": {
     "fullPagePlacement": "celá stránka",
@@ -441,6 +484,7 @@
     "duplicating": "Duplikuje sa…",
     "duplicateFailed": "Bloky sa nepodarilo duplikovať",
     "cutPutBack": "Čo sa nepodarilo prilepiť, je späť tam, odkiaľ to bolo vystrihnuté",
+    "pagesLeftLinks": "Stránky, ktoré sa nepodarilo skopírovať, zostali ako odkazy na pôvodné stránky",
     "cutInTrash": "Čo sa nepodarilo prilepiť, je v koši. Odtiaľ to môžete obnoviť",
     "turnFailed": "Databázu sa nepodarilo zmeniť",
     "copying": "Načítava sa…"
@@ -605,6 +649,7 @@
     "namedEmbed": "Vložený obsah: {{name}}",
     "options": "Možnosti vloženého odkazu",
     "pasteAs": "Prilepiť ako",
+    "preview": "Náhľad",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -702,6 +747,8 @@
     "loading": "Načítava sa HTML…",
     "off": "Táto organizácia vypnula používateľské HTML.",
     "failed": "HTML sa nepodarilo načítať",
+    "stopped": "Skript v tomto súbore sa zastavil s chybou.",
+    "stoppedSaying": "Skript v tomto súbore sa zastavil s chybou: {{error}}",
     "more": "Viac",
     "phoneTitle": "HTML",
     "phoneChoose": "Vybrať súbor"
@@ -720,6 +767,7 @@
   },
   "blockEmpty": {
     "missing": "Súbor „{{name}}“ neprišiel s importom – pridajte ho sem",
+    "coming": "Nahráva sa súbor „{{name}}“",
     "upload": "Nahrať",
     "link": "Odkaz",
     "chooseFile": "Vybrať súbor",
@@ -779,5 +827,13 @@
       "codepen": "Použite odkaz na verejný CodePen",
       "replit": "Použite odkaz na projekt Replit"
     }
+  },
+  "innerBlocks": {
+    "openInside_one": "Otvoriť {{count}} blok vnútri",
+    "openInside_few": "Otvoriť {{count}} bloky vnútri",
+    "openInside_many": "Otvoriť {{count}} bloku vnútri",
+    "openInside_other": "Otvoriť {{count}} blokov vnútri",
+    "inside": "Bloky vnútri",
+    "openCopy": "Otvoriť obsah synchronizovaného bloku"
   }
 }

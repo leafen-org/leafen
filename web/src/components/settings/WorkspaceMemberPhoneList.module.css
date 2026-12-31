@@ -1,6 +1,7 @@
 /* The phone member lines: the name and address 10px under and over a
    line under each, 63px with both, the face 10px in and 6px before the
-   words, the role ending 2px from the screen's end, all centred down the line. */
+   words, the role ending 2px from the screen's end, all centred down the
+   line. A role that would leave the words less than 96px goes under them. */
 /* Across the screen: out past the phone settings' 18px sides (SettingsWindow.module.css). */
 .list {
   display: flex;
@@ -10,6 +11,7 @@
 
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding-block: 10px;
@@ -23,21 +25,36 @@
 
 .text {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 96px;
   flex-direction: column;
   min-width: 0;
 }
 
+/* Someone who can't sign in here now is faint, as in the table; what may be done with them isn't. */
+.row[data-muted="true"] > :is(.avatar, .text) {
+  opacity: 0.55;
+}
+
+/* An invitation is known by its address alone: its buttons go under the words
+   rather than cut it, or leave what it waits on less than 160px. What is left
+   of the line after the face and its gap is the most an address takes. */
+.row[data-invitation] .text {
+  flex-basis: auto;
+  min-width: 160px;
+  max-width: calc(100% - 34px);
+}
+
+.row[data-invitation] .name {
+  flex-basis: auto;
+}
+
 .nameLine {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
+  composes: nameLine from "../people/NameTag.module.css";
+  column-gap: 4px;
 }
 
 .name {
-  flex: 0 1 auto;
-  min-width: 0;
+  composes: nameFirst from "../people/NameTag.module.css";
   overflow: hidden;
   color: var(--text-default);
   font-size: 16px;
@@ -51,12 +68,7 @@
   color: var(--text-secondary);
 }
 
-/* The role's tag beside the name: the owner's in the shared grey, a
-   restricted member's "제한됨" in the shared yellow. */
-.tag {
-  composes: tag phone gray from "../people/NameTag.module.css";
-}
-
+/* A restricted member's "제한됨" beside the name, in the shared yellow. */
 .restrictedTag {
   composes: tag phone yellow from "../people/NameTag.module.css";
 }
@@ -75,9 +87,11 @@
   color: var(--danger);
 }
 
-/* What an invitation waits on is said whole beside its two buttons, on a
-   second line where it needs one. */
+/* What an invitation waits on is said whole, on a second line where it needs
+   one; it is as wide as the address leaves it, asking for no width itself. */
 .waits {
+  width: 0;
+  min-width: 100%;
   text-overflow: clip;
   white-space: normal;
 }
@@ -85,8 +99,12 @@
 .role {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 4px;
+  max-width: 100%;
+  margin-inline-start: auto;
   font-size: 14px;
 }
 

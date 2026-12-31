@@ -24,6 +24,7 @@ import { emptyPlaceCamera } from "./placePickerView";
 import mapStyles from "./DatabaseMapView.module.css";
 import styles from "./PlacePicker.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { useTypedOver } from "../../../../shared-web/src/typedOver";
 
 // The map, 4px in from the window's sides and 168 high: 232 wide in a table
 // cell's 240 window, 543 in a row page's 551. The map takes the window's
@@ -62,13 +63,13 @@ export function PlacePicker({ value, onChange, onRemove, search, isCurrent = () 
   /** Makes the map larger or back; without it the map keeps its size. */
   onLarge?: (large: boolean) => void;
   /** A line offered under the window where no search is on (PlaceSearchOffer). */
-  offer?: ReactNode;
+  offer?: (onAsk: () => () => void) => ReactNode;
 }) {
   const { t } = useTranslation(["propertyCell", "mapView"]);
   const config = useRuntimeMapConfig();
   const tileConfig=config.map;
-  const [name, setName] = useState(value?.name ?? "");
-  const [address, setAddress] = useState(value?.address ?? "");
+  const [name, setName, nameGiven] = useTypedOver(value?.name ?? "", undefined, () => { keepText(); });
+  const [address, setAddress, addressGiven] = useTypedOver(value?.address ?? "", undefined, () => { keepText(); });
   const [camera, setCamera] = useState(() => startCamera(value));
   const [viewport, setViewport] = useState(VIEWPORT);
   // The map's element: it is drawn again after a search's places have stood in its place.
@@ -92,12 +93,16 @@ export function PlacePicker({ value, onChange, onRemove, search, isCurrent = () 
 
   function pick(left: number, top: number) {
     const { lat, lon } = inverseMercator(screenToWorld(left, top, camera, viewport));
+    nameGiven();
+    addressGiven();
     onChange({ lat: Number(lat.toFixed(6)), lon: Number(lon.toFixed(6)), name: text(name), address: text(address) });
   }
 
   // The name and address are kept with a point once there is one.
   function keepText() {
     if (!value || (text(name) === (value.name ?? null) && text(address) === (value.address ?? null))) return;
+    nameGiven();
+    addressGiven();
     onChange({ ...value, name: text(name), address: text(address) });
   }
 
@@ -123,7 +128,7 @@ export function PlacePicker({ value, onChange, onRemove, search, isCurrent = () 
   return (
     <div className={styles.picker} data-place-picker data-large={large || undefined}>
       <PlaceSearchControls search={search} enabled={config.placeSearchEnabled} isCurrent={isCurrent} located={Boolean(value)} offer={offer}
-        onPick={(next)=>{setName(next.name??"");setAddress(next.address??"");setCamera(startCamera(next));onChange(next);}}>
+        onPick={(next)=>{setName(next.name??"");nameGiven();setAddress(next.address??"");addressGiven();setCamera(startCamera(next));onChange(next);}}>
         <div className={styles.band}>
           <input className={styles.bandInput} value={name} placeholder={t("propertyCell:placeName")} aria-label={t("propertyCell:placeName")}
             onChange={(event) => setName(event.currentTarget.value)} onBlur={keepText}

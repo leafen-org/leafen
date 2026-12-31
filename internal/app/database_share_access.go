@@ -28,15 +28,22 @@ type databaseShareRoleMemoKey struct{ workspaceID, pageID, containerID, principa
 // made, changed, copied and put in the trash, their values,
 // icons and pages, while its views, properties, name, icon, cover and
 // description stay as they are — edit for its content, its structure read
-// only (ContentOnly). Its shares are ranked by halves so content edit sits
-// between comment and edit: databaseShareRoleRanksSQL.
-const databaseShareRoleRanksSQL = `CASE [[share]].[[role]]
-	WHEN 'view' THEN 2 WHEN 'comment' THEN 4 WHEN 'content_edit' THEN 5 WHEN 'edit' THEN 6 WHEN 'full_access' THEN 8 ELSE 0 END`
+// only (ContentOnly).
+var databaseShareRoleRanksSQL = pageShareRoleRankSQL("[[share]].[[role]]")
 
 // databaseShareRoleOfRank is the role a rank gives, and whether it is
 // content edit.
 func databaseShareRoleOfRank(rank int) (pageAccessRole, bool) {
-	return pageAccessRole((rank + 1) / 2), rank == 5
+	if pageAccessRole(rank) == pageAccessRoleContentEdit {
+		return pageAccessRoleEdit, true
+	}
+	return pageAccessRole(rank), false
+}
+
+// databaseShareRoleBelowSQL is the role a database's own share, bound as
+// share, gives its items.
+func databaseShareRoleBelowSQL(share string) string {
+	return `CASE ` + share + `.[[role]] WHEN 'content_edit' THEN 'edit' ELSE ` + share + `.[[role]] END`
 }
 
 // databaseShareRole is the widest role a database's own shares give a
@@ -93,7 +100,8 @@ func databaseSharedHereSQL(share string) string {
 }
 
 // authorizeInlineDatabase authorizes a person on a database in a page: the
-// role the page gives them, or the database's own shares' where wider. With
+// role the page gives them — content edit of the page is edit of its
+// content —, or the database's own shares' where wider. With
 // no role on the page, its shares alone admit them to the database, and
 // nothing else of the page (DatabaseOnly names it). Its role is theirs
 // whatever minimum was asked, which only refuses, as a page's.
@@ -104,23 +112,45 @@ func authorizeInlineDatabase(
 		return pageAuthorization{}, permissionDenied()
 	}
 	app = withAccessMemo(app)
-	if held, err := pageHoldsDatabase(app, pageID, containerID); err != nil || !held {
-		return pageAuthorization{}, cmp.Or(err, permissionDenied())
+	inline, err := pageHoldsDatabase(app, pageID, containerID)
+	if err != nil {
+		return pageAuthorization{}, err
 	}
 	authorization, err := pageAccessToRead(authorizePageAccessRole(app, principalID, pageID, pageAccessRoleView))
+	// A full-page database is its page, shared as one: past what the page
+	// gives, it is asked here for its content alone (page_content_edit.go).
+	if !inline {
+		if err == nil && authorization.AccessRole != pageAccessRoleContentEdit {
+			err = permissionDenied()
+		}
+		if err == nil {
+			err = refuseDatabaseOffPage(app, pageID, containerID)
+		}
+		if err != nil {
+			return pageAuthorization{}, err
+		}
+	}
 	if err == nil {
+		// Its page was asked to be read: past that, a workspace moving or moved to another server takes none of it
+		// (workspace_move_fence.go). Unasked, an agent's new item went into the database left behind, told as made.
+		if err := workspaceMoveFence(app, authorization.Page.GetString("workspace"), minimum); err != nil {
+			return pageAuthorization{}, err
+		}
 		// Held to read alone, its database is too, whatever role either's shares give (undo_hold_reading.go).
 		held, err := inlineDatabaseHold(app, authorization, pageID, containerID)
 		if err != nil {
 			return pageAuthorization{}, err
 		}
 		authorization = authorization.apartFromHold()
-		if authorization.AccessRole < pageAccessRoleFullAccess {
+		if authorization.AccessRole == pageAccessRoleContentEdit {
+			authorization.AccessRole, authorization.ContentOnly = pageAccessRoleEdit, true
+		}
+		if inline && authorization.AccessRole < pageAccessRoleFullAccess {
 			shared, contentOnly, err := databaseShareGrant(app, authorization.Page.GetString("workspace"), pageID, containerID, principalID)
 			if err != nil {
 				return pageAuthorization{}, err
 			}
-			if shared > authorization.AccessRole {
+			if shared > authorization.AccessRole || shared == authorization.AccessRole && authorization.ContentOnly && !contentOnly {
 				authorization.AccessRole, authorization.Source = shared, pageAccessSource{Kind: pageAccessFromShares}
 				authorization.ContentOnly = contentOnly
 			}
@@ -158,6 +188,16 @@ func authorizeDatabaseAlone(
 	if err != nil {
 		return pageAuthorization{}, err
 	}
+	return admitToDatabaseAlone(app, principalID, page, fences, containerID, minimum, role, contentOnly)
+}
+
+// admitToDatabaseAlone admits someone to a database of a page closed to them
+// by the role they have in the database alone, as authorizeDatabaseAlone says.
+func admitToDatabaseAlone(
+	app core.App, principalID string, page *core.Record, fences pageFences, containerID string,
+	minimum, role pageAccessRole, contentOnly bool,
+) (pageAuthorization, error) {
+	pageID := page.Id
 	if role < minimum || role == pageAccessRoleNone {
 		return pageAuthorization{}, permissionDenied()
 	}
@@ -227,22 +267,30 @@ func dataSourceOwnDatabase(app core.App, dataSourceID string) (sourceDatabase, e
 // rowSharedDatabase is the database whose own shares give a database item's
 // page what they give the database (decideRowPageRole), as every list of
 // items asks it — a search's too: its data source's own database, in the
-// page holding the item. None for an item whose sharing is unlinked from its
-// database's — its own shares alone open it, whatever the database's give
-// (database_row_unlinked_access.go) — nor for one whose source's own
-// database is in another page, but where a move under way has the two parts of
-// the one database stand apart (heldApart).
+// page holding the item (sourceDatabaseOnPage). None for an item whose
+// sharing is unlinked from its database's — its own shares alone open it,
+// whatever the database's give (database_row_unlinked_access.go).
 func rowSharedDatabase(app core.App, rowID, dataSourceID, containerPageID string) (sourceDatabase, error) {
-	database, err := dataSourceOwnDatabase(app, dataSourceID)
+	database, err := sourceDatabaseOnPage(app, dataSourceID, containerPageID)
 	if err != nil || database.ContainerID == "" {
 		return sourceDatabase{}, err
 	}
-	if database.PageID != containerPageID {
-		if apart, err := heldApart(app, database.PageID, containerPageID); err != nil || !apart {
-			return sourceDatabase{}, err
-		}
-	}
 	if unlinked, err := pageShareUnlinked(app, rowID); err != nil || unlinked {
+		return sourceDatabase{}, err
+	}
+	return database, nil
+}
+
+// sourceDatabaseOnPage is the database whose own shares give what they give
+// it to a data source and its items on a page: the one the source is an own
+// source of, on that page. None for one in another page, but where a move
+// under way has the two parts of the one database stand apart (heldApart).
+func sourceDatabaseOnPage(app core.App, dataSourceID, pageID string) (sourceDatabase, error) {
+	database, err := dataSourceOwnDatabase(app, dataSourceID)
+	if err != nil || database.ContainerID == "" || database.PageID == pageID {
+		return database, err
+	}
+	if apart, err := heldApart(app, database.PageID, pageID); err != nil || !apart {
 		return sourceDatabase{}, err
 	}
 	return database, nil

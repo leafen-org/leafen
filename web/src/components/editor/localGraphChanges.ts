@@ -1,10 +1,15 @@
 import type { ContentGraph, GraphOperation } from "@/contentGraph";
 import { graphChangesCarried } from "./graphChangesCarried";
+import type { BlockChangeWords } from "@/lib/blockChangesRefused";
 
-type LocalGraphListener = (before: ContentGraph, after: ContentGraph, operations: readonly GraphOperation[]) => void;
+/** Hears a change of the page's blocks; answers what it wrote in their words, for the server's answer to it. */
+export type LocalGraphListener = (before: ContentGraph, after: ContentGraph, operations: readonly GraphOperation[]) => BlockChangeWords | undefined | void;
 
-/** Hears what is written to blocks as no step of the history: the block, the kinds of block it holds for, and what was written. */
-export type BlockFillListener = (blockId: string, kinds: ReadonlySet<string>, content: Record<string, unknown>) => void;
+/**
+ * Hears what is written to blocks as no step of the history: the block, the kinds of block it holds for, and what was
+ * written; `graph`, the page as it stands then, where the blocks inside it were made or removed with it as its own parts.
+ */
+export type BlockFillListener = (blockId: string, kinds: ReadonlySet<string>, content: Record<string, unknown>, graph?: ContentGraph) => void;
 
 // By page document, the history its blocks' changes made here go to (nativeEditorUndoOwner),
 // and what hears those that are no step of it.
@@ -26,6 +31,16 @@ export function localGraphSteps(document: object | null) {
   return document && made.get(document) || NONE;
 }
 
+/** Whether this person's last few changes here took the block out of the page, or put it in, the latest of them; null for neither. */
+export function blockPutHere(document: object | null, blockId: string): "in" | "out" | null {
+  const holds = (graph: ContentGraph) => graph.blocks.some((block) => block.id === blockId);
+  for (const { before, after } of [...localGraphSteps(document).steps].reverse()) {
+    const now = holds(after);
+    if (now !== holds(before)) return now ? "in" : "out";
+  }
+  return null;
+}
+
 /**
  * Where an editor's adapter tells the changes made through it: to the history
  * of its page document, whichever of the page's adapters makes them. The page
@@ -44,17 +59,17 @@ export function localGraphChanges(document: object | null) {
       listeners.set(key, listener);
       return () => { if (listeners.get(key) === listener) listeners.delete(key); };
     },
-    /** `step`: a change the history takes as one of its steps. */
-    tell(before: ContentGraph, after: ContentGraph, operations: readonly GraphOperation[], step = true) {
+    /** `step`: a change the history takes as one of its steps. Answers what it wrote in the words of its blocks, where the history keeps that. */
+    tell(before: ContentGraph, after: ContentGraph, operations: readonly GraphOperation[], step = true): BlockChangeWords | undefined {
       const { count, steps } = localGraphSteps(key);
       made.set(key, { count: count + 1, steps: [...steps.slice(-7), { before, after }] });
       // A change a request of its own carries is no step of the history (graphChangesCarried.ts).
-      if (step && !graphChangesCarried()) listeners.get(key)?.(before, after, operations);
+      return step && !graphChangesCarried() ? listeners.get(key)?.(before, after, operations) || undefined : undefined;
     },
     observeFills(listener: BlockFillListener) {
       fillListeners.set(key, listener);
       return () => { if (fillListeners.get(key) === listener) fillListeners.delete(key); };
     },
-    tellFill: ((blockId, kinds, content) => fillListeners.get(key)?.(blockId, kinds, content)) as BlockFillListener,
+    tellFill: ((blockId, kinds, content, graph) => fillListeners.get(key)?.(blockId, kinds, content, graph)) as BlockFillListener,
   };
 }

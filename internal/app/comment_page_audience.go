@@ -83,10 +83,10 @@ func pageReadersWithin(app core.App, pageID, otherID string) (bool, error) {
 		}
 	}
 	// Its web link, and a link that brings guests in to it.
-	if web, _, err := pageChainOnWeb(app, workspaceID, chain); err != nil {
+	if web, err := pageChainOnWeb(app, workspaceID, chain); err != nil {
 		return false, err
 	} else if web {
-		if otherWeb, _, err := pageChainOnWeb(app, workspaceID, otherChain); err != nil || !otherWeb {
+		if otherWeb, err := pageChainOnWeb(app, workspaceID, otherChain); err != nil || !otherWeb {
 			return false, err
 		}
 	}
@@ -151,4 +151,18 @@ func pageGuestLinksBringing(app core.App, workspaceID string, chain, otherChain 
 		}
 	}
 	return false, nil
+}
+
+// pageChainOnWeb says whether a page on the chain (the page first, then the
+// pages above it) has its web link on and unexpired, which shows its comments;
+// a site shows none.
+func pageChainOnWeb(app core.App, workspaceID string, chain []string) (bool, error) {
+	ends := []string{}
+	if err := app.DB().NewQuery(`SELECT [[expires_at]] FROM {{leafen_public_share_links}} WHERE [[workspace_id]] = {:workspaceId}
+			AND [[web_enabled]] = 1 AND [[root_page_id]] IN (SELECT [[value]] FROM json_each({:chain}))`).
+		Bind(dbx.Params{"workspaceId": workspaceID, "chain": listedIDs(chain)}).Column(&ends); err != nil {
+		return false, err
+	}
+	now := time.Now().UTC()
+	return slices.ContainsFunc(ends, func(at string) bool { return !publicVisibilityExpired(at, now) }), nil
 }

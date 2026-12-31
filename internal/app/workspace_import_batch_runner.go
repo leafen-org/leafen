@@ -204,6 +204,9 @@ func (r *durableJobRunner) settleWorkspaceImportBatchChildren(
 				detail = workspaceImportJobErrorDetail(child, childPayload)
 			}
 		}
+		if state == workspaceImportBatchItemFailed && workspaceImportBatchAgain(r.app.DataDir(), item, code) {
+			state, detail = workspaceImportBatchItemReceived, ""
+		}
 		if err := r.app.RunInTransaction(func(txApp core.App) error {
 			message := item.Message
 			if detail != "" {
@@ -243,13 +246,26 @@ func (r *durableJobRunner) settleWorkspaceImportBatchChildren(
 		}); err != nil {
 			return nil, err
 		}
-		if state != workspaceImportBatchItemImported {
+		if state != workspaceImportBatchItemImported && state != workspaceImportBatchItemReceived {
 			if err := r.takeBackWorkspaceImportBatchEmptyPage(ctx, job, payload, item); err != nil {
 				return nil, err
 			}
 		}
 	}
 	return going, nil
+}
+
+// workspaceImportBatchAgain says whether a document that ended because the
+// file its import made of it was gone goes in once more: the batch has its
+// text still, and what had come in was taken out. It is so on a server the
+// data was brought to in the middle of it (import_files_carried.go). The code
+// stays on the document until it is in, so it is once more and no further.
+func workspaceImportBatchAgain(appDir string, item storedWorkspaceImportBatchItem, code string) bool {
+	if code != errorCodeWorkspaceImportFileGone || item.ErrorCode == code {
+		return false
+	}
+	_, err := readWorkspaceImportBatchText(appDir, item)
+	return err == nil
 }
 
 // workspaceImportBatchEmptyRowPage reports a database's row page with no
@@ -276,8 +292,16 @@ func (r *durableJobRunner) completeWorkspaceImportBatch(job storedJob) error {
 		return err
 	}
 	if payload, err := decodeWorkspaceImportPayload(job); err == nil {
-		if err := r.writeWorkspaceImportBatchLog(job, payload); err != nil {
+		if payload, err = r.noteWorkspaceImportBatchOtherFiles(job, payload, ""); err != nil {
+			return err
+		}
+		logPageID, err := r.writeWorkspaceImportBatchLog(job, payload)
+		if err != nil {
 			r.app.Logger().Warn("workspace import log page not made", "jobId", job.ID, "error", err)
+		} else if logPageID != "" {
+			if _, err := r.noteWorkspaceImportBatchOtherFiles(job, payload, logPageID); err != nil {
+				return err
+			}
 		}
 	}
 	return r.finishWorkspaceImportBatch(job, durableJobStatusCompleted, workspaceImportPhaseCompleted, "")

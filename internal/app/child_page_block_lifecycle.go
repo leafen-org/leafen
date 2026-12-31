@@ -394,7 +394,7 @@ func placeMadeChildPageBlock(
 	); err != nil || input.ParentID == "" || input.Imported {
 		return err
 	}
-	return notePageContentEdited(context.Background(), app, input.ParentID, actorID)
+	return notePageEditedBeside(context.Background(), app, input.ParentID, actorID)
 }
 
 // placeChildPageCopy puts a copied page's block right after the block of the
@@ -416,5 +416,5 @@ func placeChildPageCopy(app core.App, ownerID, workspaceID, parentPageID, source
 	if err := placeChildPageBlock(app, ownerID, workspaceID, parentPageID, copyPageID, actorID, placement, activity...); err != nil || parentPageID == "" {
 		return err
 	}
-	return notePageContentEdited(context.Background(), app, parentPageID, actorID)
+	return notePageEditedBeside(context.Background(), app, parentPageID, actorID)
 }

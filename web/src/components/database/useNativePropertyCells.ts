@@ -28,6 +28,12 @@ import { valueAsRead } from "./valueAsRead";
 import { rowValuesReadOnly } from "./rowValuesLocked";
 import { rowPlace } from "@/lib/rowPlaceKept";
 import { sayValueNotSaved } from "./valueNotSaved";
+import { makeRowFrom, relatedRowStart } from "./useDefaultTemplateRows";
+import { useProductPages } from "@/components/product/productPagesContext";
+import { selectOptionsAdded } from "@/lib/selectOptionsAdded";
+import type { DatabaseRowPageNewOption, DatabaseRowPageValue } from "@/databaseRowPageWire.generated";
+import { keepMadeRowValue } from "@/lib/rowValuesTyped";
+import { peopleOwnValue } from "./peopleSourceCells";
 
 const propertyCellSchemaReadOwner = Object.freeze({ request: () => false, retire: () => {} });
 const NO_ORGANIZATION_PROFILES: PropertyCellEnvironment["snapshot"]["organizationProfiles"] = [];
@@ -86,6 +92,7 @@ export function useNativePropertyCells({
   requestGeneration,
   rows,
   workspaceId,
+  addOptionsOnly: optionsOnly = false,
 }: {
   adapter?: NativeTableProductAdapter;
   /**
@@ -93,6 +100,12 @@ export function useNativePropertyCells({
    * ways, so locking draws no other cells, and write nothing (cellReadOnly.ts).
    */
   readOnly?: boolean;
+  /**
+   * The rows taking edits are those shared with their reader to edit on their own (editableForMe), the database theirs
+   * to read only, as a `readOnly` view's are: a select's options are theirs to add to, each going with the value that
+   * picks it, and no more.
+   */
+  addOptionsOnly?: boolean;
   contextIdentity: string;
   currentUserId?: string;
   dataSource: GraphDataSource;
@@ -137,8 +150,12 @@ export function useNativePropertyCells({
     snapshotIdentity: filterSnapshotIdentity,
     userId: currentUserId,
   }), [contextIdentity, currentUserId, filterSnapshotIdentity, hydratedRelationTargetIds, pagesById, propertiesByDataSourceId]);
-  const latest = useRef({ adapter, contextIdentity, properties, readOnly, requestGeneration, rows, graphRows: filterGraph.rows });
-  latest.current = { adapter, contextIdentity, properties, readOnly, requestGeneration, rows, graphRows: filterGraph.rows };
+  const session = useProductPages()?.session;
+  const latest = useRef({ adapter, contextIdentity, properties, readOnly, requestGeneration, rows, graphRows: filterGraph.rows, graphProperties: filterGraph.properties, session });
+  latest.current = { adapter, contextIdentity, properties, readOnly, requestGeneration, rows, graphRows: filterGraph.rows, graphProperties: filterGraph.properties, session };
+  const addOptionsOnly = useMemo(() => optionsOnly || readOnly && rows.some((row) => row.editableForMe), [optionsOnly, readOnly, rows]);
+  // The options a cell just added there, going with the value that picks them.
+  const newOptions = useRef(new Map<string, DatabaseRowPageNewOption[]>());
   const valueWrites = useRef(new Map<string, symbol>());
   const buttonRuns = useRef(new Map<string, string>());
   // Rows a relation cell just made, named next by what was typed.
@@ -185,6 +202,8 @@ export function useNativePropertyCells({
       const ownerFill = ownerProperty && currentUserId && (canonicalValue as { state?: unknown } | null)?.state === "verified"
         && (!Array.isArray(owners) || owners.length === 0)
         ? { [ownerId]: { type: "person" as const, value: [currentUserId] } } : {};
+      const options = newOptions.current.get(propertyId);
+      newOptions.current.delete(propertyId);
       const key = `${rowId}:${propertyId}`, intent = Symbol(key);
       valueWrites.current.set(key, intent);
       // The value alone, the row's others as someone else may have changed them
@@ -192,7 +211,8 @@ export function useNativePropertyCells({
       return adapter.commitRows([{
         ...row,
         values: { [property.id]: { type: property.type, value: canonicalValue, ...(spans?.length ? { spans } : {}) }, ...ownerFill },
-      }], () => !valueScope.signal.aborted && valueWrites.current.get(key) === intent, typed || property.type === "number", typedOn)
+      }], () => !valueScope.signal.aborted && valueWrites.current.get(key) === intent, typed || property.type === "number", typedOn,
+        options && { [propertyId]: options })
         .finally(() => { if (valueWrites.current.get(key) === intent) valueWrites.current.delete(key); });
     };
     return {
@@ -205,12 +225,25 @@ export function useNativePropertyCells({
         currentGeneration,
       },
       operations: {
+        addOptionsOnly, relationShownFixed: addOptionsOnly,
         setValue: (rowId, property, value) => commitValue(rowId, property, value),
         setTextValue: (rowId, property, value, _context, spans, typedOn) => commitValue(rowId, property, value, spans, true, typedOn),
+        // Among People's own values its About goes another way, unkept (peopleSourceCells.ts).
+        keepMadeValue: (rowId, { id: propertyId, type }, value, _context, spans, typedOn) => {
+          const current = latest.current, row = rowNow(rowId);
+          if (!row || rowValuesReadOnly(current.readOnly, row, type) || peopleOwnValue({ dataSources: [dataSource], properties: [...current.properties] }, row, propertyId)) return;
+          keepMadeRowValue({ rowId, propertyId, value: { type, value, ...(spans?.length ? { spans } : {}) } as DatabaseRowPageValue,
+            hostPageId: dataSource.pageId || pageId, before: row.values[propertyId], typedOn });
+        },
         // A property's settings are worked out from those its cell shows: from others read since, they are not written over them.
         updateProperty: (propertyId, patch, context) => {
           const current = latest.current;
           const property = current.properties.find((candidate) => candidate.id === propertyId);
+          if (addOptionsOnly) {
+            const added = selectOptionsAdded(property?.config, patch.config);
+            if (added.length) newOptions.current.set(propertyId, added);
+            return;
+          }
           if (!property || current.readOnly || current.requestGeneration !== context.generation) return sayValueNotSaved();
           return adapter.commitProperties([{
             ...property,
@@ -237,8 +270,9 @@ export function useNativePropertyCells({
         },
         // A button's run keeps its id while its question waits, so the answer
         // confirms that run; cancelling forgets it.
+        buttonPlace: adapter.buttonPlace,
         runButton: async (rowId, propertyId, confirmationToken, options) => {
-          if (!adapter.runButton || latest.current.readOnly) return null;
+          if (!adapter.runButton) return null;
           const key = `${rowId}:${propertyId}`;
           const executionId = buttonRuns.current.get(key) ?? newId();
           buttonRuns.current.set(key, executionId);
@@ -253,9 +287,9 @@ export function useNativePropertyCells({
             throw error;
           }
         },
-        undoButton: async (rowId, propertyId, executionId) => {
+        turnButton: async (rowId, propertyId, executionId, input) => {
           if (!adapter.runButton) throw new Error("This view can't run buttons.");
-          await adapter.runButton(rowId, propertyId, { executionId, undo: true });
+          return (await adapter.runButton(rowId, propertyId, { executionId, ...input })).effects?.left;
         },
         discardButton: (rowId, propertyId) => { buttonRuns.current.delete(`${rowId}:${propertyId}`); },
         loadRelation: () => {},
@@ -266,7 +300,8 @@ export function useNativePropertyCells({
           const source = dataSources.find((candidate) => candidate.id === dataSourceId);
           const current = () => !options.signal?.aborted;
           if (!source || !current() || latest.current.readOnly) return null;
-          const row = await adapter.createRow(source, null, null, current, {});
+          const start = relatedRowStart(latest.current.session, source, latest.current.graphProperties, options.fromDefault);
+          const row = await makeRowFrom(start, () => adapter.createRow(source, null, null, current, start?.values ?? {}), adapter.fillCreatedRow);
           if (!row) return null;
           relatedRows.current.set(row.id, row);
           const made: Page = { id: row.id, workspaceId, parentType: "database", parentId: source.id, kind: "page", title: "", iconType: "none", position: 0 };
@@ -289,7 +324,7 @@ export function useNativePropertyCells({
         getCurrentFiles: (rowId, propertyId) => normalizeFileAttachments(rowNow(rowId)?.values[propertyId]?.value),
       },
     };
-  }, [adapter, contextIdentity, currentUserId, dataSource.id, dataSources, notify, pageId, requestGeneration, valueScope, workspaceId]);
+  }, [adapter, addOptionsOnly, contextIdentity, currentUserId, dataSource.id, dataSources, notify, pageId, requestGeneration, valueScope, workspaceId]);
   // The cells' snapshot is made again as rows change, their ways only as the
   // view does, so a cell that reads its own row alone is not drawn again for
   // another row's change (PropertyCell).

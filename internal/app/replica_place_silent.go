@@ -310,8 +310,9 @@ func (session *replicationSession) placeBeat(ctx context.Context, now time.Time)
 			// A defect in it is logged; the next beat asks again (panic_guard.go).
 			runGuarded(session.runner.app, "replica place beat", func() {
 				err := session.guard(ctx)
-				beat = replicaPlaceBeat{err: err, paused: session.runner.lease.beatIfDue(session.store, session.holder,
-					replicaJoinTokenNow(session.runner.app.DataDir()), pairReach(session.runner.app), session.filesLeft(now), session.behindFor(replicaSendingSaid, now), now, err == nil)}
+				says := replicaBeatSays{joinToken: replicaJoinTokenNow(session.runner.app.DataDir()), reach: pairReach(session.runner.app), waiting: session.filesLeft(now),
+					behind: session.behindFor(replicaSendingSaid, now), histories: dataHistories(session.runner.app), sent: session.sentUpTo(), listed: session.files.lastPiece()}
+				beat = replicaPlaceBeat{err: err, paused: session.runner.lease.beatIfDue(session.store, session.holder, says, now, err == nil)}
 			})
 			asked <- beat
 		})

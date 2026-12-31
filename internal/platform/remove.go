@@ -13,6 +13,7 @@ import (
 
 	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/datafiles"
+	"leafen.org/leafen/internal/keptroom"
 )
 
 // Removing an app ends it — its screen, its actions, what people let it do
@@ -96,12 +97,14 @@ func (service *Service) removedApps(ctx context.Context, language, userID string
 
 // remove ends an installed app, keeping its data.
 func (service *Service) remove(ctx context.Context, slug, by string) error {
+	defer keptroom.MakingRoom()()
 	service.installing.Lock()
 	defer service.installing.Unlock()
 	app, held := service.app(slug)
 	if !held {
 		return nil
 	}
+	service.stopReadying(slug)
 	// First what people let it do: an app is gone only once it may act as no one.
 	if end := service.checks.Apps.End; end != nil {
 		if err := end(ctx, actorID(app.manifest.ID), ""); err != nil {
@@ -113,7 +116,7 @@ func (service *Service) remove(ctx context.Context, slug, by string) error {
 	// The modules brought in among its files are let go of as all it was let is: installed again, whoever manages it runs each first anew.
 	if err := errors.Join(service.dropAsks(ctx, actorID(app.manifest.ID), ""), offErr, service.dropSchedules(ctx, actorID(app.manifest.ID), ""),
 		service.dropLocations(ctx, actorID(app.manifest.ID), ""), service.dropFollows(ctx, app.manifest.ID, ""),
-		service.dropToldOut(ctx, app.manifest.ID, ""),
+		service.dropToldOut(ctx, app.manifest.ID, ""), service.endHeldWork(ctx, app.manifest.ID),
 		service.forgetCode(ctx, app.manifest.ID)); err != nil {
 		return err
 	}
@@ -122,6 +125,7 @@ func (service *Service) remove(ctx context.Context, slug, by string) error {
 	}); err != nil {
 		return err
 	}
+	cutShut(app.manifest.ID)
 	service.noted(ctx, by, account.Administered{What: account.AppRemoved, App: app.audited()})
 	service.didWithHanded(ctx, managedApp{id: app.manifest.ID, slug: slug, names: app.manifest.Name}, didRemove, by, managedNote{})
 	// What it asked to be mailed doesn't go any more. A mail this misses is dropped at its turn (mailLetter).
@@ -171,6 +175,10 @@ func (service *Service) keepRemoved(ctx context.Context, app *installed, by stri
 	if _, err := tx.ExecContext(ctx, `DELETE FROM apps WHERE slug = ?`, slug); err != nil {
 		return err
 	}
+	// A version of it that was begun and couldn't be finished goes with it.
+	if err := dropBegun(ctx, tx, slug); err != nil {
+		return err
+	}
 	// What was opened to it isn't kept: installed again, it asks anew.
 	if _, err := tx.ExecContext(ctx, `DELETE FROM app_doors WHERE app_id = ?`, app.manifest.ID); err != nil {
 		return err
@@ -194,6 +202,7 @@ type emptied struct {
 // empty takes everything out of a removed app's file, and deletes its files
 // in the drive for good; the slug is free then.
 func (service *Service) empty(ctx context.Context, slug, by string) (emptied, error) {
+	defer keptroom.MakingRoom()()
 	service.installing.Lock()
 	defer service.installing.Unlock()
 	done := emptied{}
@@ -235,6 +244,10 @@ func (service *Service) empty(ctx context.Context, slug, by string) (emptied, er
 	}
 	// So do the numbers its lists of addresses gave, which its data alone held (dropConnections).
 	if _, err := service.db.ExecContext(ctx, `DELETE FROM app_settings WHERE app_id = ? AND substr(key, -1) = '`+listAt+`'`, left.AppID); err != nil {
+		return done, err
+	}
+	// And the addresses its setups brought, which its data alone named.
+	if _, err := service.db.ExecContext(ctx, `DELETE FROM addresses_held WHERE app_id = ?`, left.AppID); err != nil {
 		return done, err
 	}
 	// So do the IDs of the accounts deleted meanwhile, which its tables may have named.
@@ -300,6 +313,17 @@ func (service *Service) namedApp(response http.ResponseWriter, request *http.Req
 	return identity, asked.App, true
 }
 
+// refuseDeleting answers a deletion that failed, saying of a disk with no room
+// for it that it is that: only room mends it.
+func refuseDeleting(response http.ResponseWriter, err error, code, message string) {
+	if keptroom.Full(err) {
+		refuse(response, http.StatusInsufficientStorage, reasonDiskLow, message+
+			" The server's disk is almost full. Ask the server's administrator to free space; this works again once there is room.")
+		return
+	}
+	refuse(response, http.StatusInternalServerError, code, message)
+}
+
 // adminRemove removes an installed app.
 func (service *Service) adminRemove(response http.ResponseWriter, request *http.Request) {
 	identity, id, ok := service.namedApp(response, request)
@@ -312,7 +336,7 @@ func (service *Service) adminRemove(response http.ResponseWriter, request *http.
 		return
 	}
 	if err := service.remove(request.Context(), slug, identity.UserID); err != nil {
-		refuse(response, http.StatusInternalServerError, "remove_failed", "The app wasn't removed.")
+		refuseDeleting(response, err, "remove_failed", "The app wasn't removed.")
 		return
 	}
 	answer(response, map[string]any{"ok": true})
@@ -335,7 +359,7 @@ func (service *Service) adminEmpty(response http.ResponseWriter, request *http.R
 	}
 	done, err := service.empty(request.Context(), slug, identity.UserID)
 	if err != nil {
-		refuse(response, http.StatusInternalServerError, "empty_failed", "The app's data wasn't deleted.")
+		refuseDeleting(response, err, "empty_failed", "The app's data wasn't deleted.")
 		return
 	}
 	answer(response, map[string]any{"ok": true, "filesKept": done.FilesKept, "filesLater": done.FilesLater})
@@ -375,6 +399,12 @@ func (service *Service) Departure() account.Departure {
 		}
 		// What their changes in other apps were answered: a name of theirs still runs nothing twice.
 		if _, err := service.db.ExecContext(ctx, `UPDATE app_requests SET answer = NULL WHERE user_id = ?`, departed.UserID); err != nil {
+			return err
+		}
+		if _, err := service.db.ExecContext(ctx, `UPDATE addresses_held SET opened_by = '' WHERE opened_by = ?`, departed.UserID); err != nil {
+			return err
+		}
+		if _, err := service.db.ExecContext(ctx, `DELETE FROM apps_brought WHERE brought_by = ?`, departed.UserID); err != nil {
 			return err
 		}
 		_, err := service.db.ExecContext(ctx, `DELETE FROM app_people WHERE user_id = ?`, departed.UserID)

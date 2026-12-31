@@ -11,6 +11,7 @@ import styles from "./SettingsItemRows.module.css";
 import { styles as settingsStyles } from "./workspaceSettingsOverviewStyles";
 import { ListNotice, TableRowNotice } from "./SettingsRowNotice";
 import { KeyRefusalTableRow } from "./KeyRefusalNotice";
+import { connectedByWords, withConnectionLetIn } from "./connectionLetIn";
 import { ownWords } from "@/lib/textDirection";
 
 /**
@@ -40,13 +41,15 @@ export function WorkspaceAgentKeys({ session, workspace }: { session: Session; w
   }, [load]);
 
   async function end(key: WorkspaceAgentKey) {
-    if (!await confirmAction({ message: t("agentDisconnectConfirm", { name: key.name }), detail: t("allAgentKeysEndDetail"),
+    if (!await confirmAction({ message: t("agentDisconnectConfirm", { name: key.name }), detail: withConnectionLetIn(t("allAgentKeysEndDetail"), key.name, key.letIn, t),
       confirmLabel: t("disconnect"), danger: true })) return;
     setBusy(key.id);
     setRowNotice(key.id, null);
     try {
       await disconnectWorkspaceAgentKey(session, workspace.id, key.id);
       setKeys((current) => current?.filter((item) => item.id !== key.id) ?? current);
+      // What it let in ended with it: those rows go too.
+      await load();
     } catch (failure) {
       setRowNotice(key.id, settingsErrorMessage(failure, t("connectionDisconnectFailed", { name: key.name })));
     } finally {
@@ -75,7 +78,10 @@ export function WorkspaceAgentKeys({ session, workspace }: { session: Session; w
             {keys.map((key) => (
               <Fragment key={key.id}>
                 <tr data-workspace-agent-key={key.id} data-status={key.status}>
-                  <td className={table.name} {...ownWords()}>{key.name}</td>
+                  <td className={table.name}>
+                    <span {...ownWords()}>{key.name}</span>
+                    {key.connectedBy ? <div className={styles.by} data-agent-key-by>{connectedByWords(key.connectedBy, t)}</div> : null}
+                  </td>
                   <td {...ownWords()}>{key.person.name || t("connectionUnknownPerson")}</td>
                   <td>{date(key.createdAt)}</td>
                   <td>{key.lastUsedAt ? date(key.lastUsedAt) : t("personalAccessTokenNeverUsed")}</td>

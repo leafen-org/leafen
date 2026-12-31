@@ -138,8 +138,22 @@
   border-radius: 6px;
 }
 
-.boxes[data-kind="spare"] {
+.boxes[data-kind="spare"],
+.boxes[data-kind="access"][data-starts="ticked"] {
   border-color: var(--border-default);
+}
+
+/* What an app reads and where it sends, both on: said by the boxes it comes of. */
+.sends {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--c-bg-orange);
+  color: var(--text-default);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 /* What a part does, where the part has no name over it: one sentence, the names in it among its words. */

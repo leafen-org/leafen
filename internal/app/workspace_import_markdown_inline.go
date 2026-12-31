@@ -131,6 +131,9 @@ func workspaceImportAutoLinkAddress(address string) string {
 // and otherwise the text it was written as.
 func (reader *workspaceImportMarkdownReader) link(spans *workspaceImportInlineParser, link *ast.Link, style workspaceImportInlineStyle) {
 	destination := string(link.Destination)
+	if pageID := reader.batchPage(link); pageID != "" {
+		destination = workspaceImportPageReference + pageID
+	}
 	pageID, page := strings.CutPrefix(strings.TrimSpace(destination), workspaceImportPageReference)
 	if !page {
 		pageID, page = strings.CutPrefix(strings.TrimSpace(destination), workspaceImportSubPageReference)
@@ -166,6 +169,21 @@ func (reader *workspaceImportMarkdownReader) link(spans *workspaceImportInlinePa
 		written += ` "` + string(link.Title) + `"`
 	}
 	spans.emit(written+")", style)
+}
+
+// batchPage is the page of the document's batch a link names by its file's
+// place, or "" (workspace_import_batch_links.go). A link on a picture is the
+// picture's, as the screen reads one (web lib/importReferences.ts LINK).
+func (reader *workspaceImportMarkdownReader) batchPage(link *ast.Link) string {
+	if reader.reading == nil || reader.reading.pageAt == nil {
+		return ""
+	}
+	for child := link.FirstChild(); child != nil; child = child.NextSibling() {
+		if _, picture := child.(*ast.Image); picture {
+			return ""
+		}
+	}
+	return reader.reading.pageAt(string(link.Destination))
 }
 
 // workspaceImportMarkdownLinkTarget is a [text](address) link's address: a

@@ -21,7 +21,7 @@ import (
 // commentThreadBodyKeys are the parts of a first comment's body that are its
 // discussion's rather than its own: what the discussion was left on.
 var commentThreadBodyKeys = []string{
-	"quote", "quoteStart", "quoteEnd", "quoteField", "quoteBlocks", "propertyId", "propertyName",
+	"quote", "quoteStart", "quoteEnd", "quoteField", "quoteBlocks", commentQuoteMentionsPart, "propertyId", "propertyName",
 }
 
 // commentHandover is a discussion that lost its first comment: the comment
@@ -37,10 +37,18 @@ type commentHandover struct {
 // comment's first reply becomes the discussion's first comment, the others
 // its replies; a reply's own replies, which only the API can make, go to its
 // parent. The handover is the discussion's new first comment, if one took
-// over; a comment changed since current was read is not deleted.
+// over; a comment changed since current was read is not deleted. actorID is
+// who deletes it.
 func deleteCommentKeepingReplies(
-	txApp core.App, current storedComment, deletedAt string,
+	txApp core.App, current storedComment, actorID, deletedAt string,
 ) (commentHandover, bool, error) {
+	// What a legal hold covers is kept apart first (held_comments.go).
+	if err := keepHeldComment(txApp, current, heldCommentDeleted, actorID); err != nil {
+		return commentHandover{}, false, err
+	}
+	if err := noteCommentNotices(txApp, current); err != nil {
+		return commentHandover{}, false, err
+	}
 	children := []storedComment{}
 	if err := txApp.DB().NewQuery(`
 		SELECT [[id]],[[workspace_id]],[[page_id]],[[target_kind]],[[target_id]],

@@ -67,11 +67,11 @@ func (mover *notionBundleMover) taskFeatures() error {
 			continue
 		}
 		for index, here := range current {
-			if last == "" && here != "null" {
-				settings[index] = nil
-				continue
+			mapped := workspaceImportArchiveTaskSetting(names.held, settings[index])
+			if last == "" && here != "null" && !(index == 0 && notionBundleSubitemsOfRun(here, mapped)) {
+				mapped = nil
 			}
-			settings[index] = workspaceImportArchiveTaskSetting(names.held, settings[index])
+			settings[index] = mapped
 		}
 		place := workspaceImportSettingsPlace{authorization: mover.authorization, sourceID: source.Native, pageID: pageID, now: mover.now}
 		pairs, err := publishWorkspaceArchiveTaskFeatures(names.app, place, settings[0], settings[1], settings[2])

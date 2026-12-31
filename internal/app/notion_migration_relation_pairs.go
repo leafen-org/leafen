@@ -6,7 +6,7 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 )
 
-// A run again writes a row's relations as Notion gives them now
+// A run again writes a row's relations Notion changed as it gives them now
 // (notionImportLinker.row), and a two-way relation's other side changes with
 // it, as any writer's change of one does (database_relation_pairs.go): the
 // rows the row now names name it back, and those that named it and that it no
@@ -32,9 +32,9 @@ import (
 // (notionImportLinkSourceSQL). A relation that names only what the run
 // doesn't bring is emptied as well, as the first run leaves it, and so is a
 // column beside it that a split made and it names none of now
-// (notionImportLinker.siblingValues). Relations take the source's value on
-// every run, so this follows the rule of a changed cell
-// (notion_migration_rerun_emptied.go).
+// (notionImportLinker.siblingValues). This follows the rule of a changed cell
+// (notion_migration_rerun_emptied.go); one the source left as it was keeps
+// what it holds here (notion_migration_relations_here.go).
 
 // rowValues are a row's staged values and, on a run again, each relation the
 // source emptied since — or a property the plan turns into objects — with no
@@ -44,12 +44,7 @@ func (linker *notionImportLinker) rowValues(source storedNotionSource) (map[stri
 	if err := json.Unmarshal([]byte(source.Text), &values); err != nil || linker.payload.MigrationRerunSince <= 0 {
 		return values, err
 	}
-	kept, err := notionMigrationLedgerState(linker.app, linker.payload.MigrationID, source.SourceID, "row")
-	before := map[string]notionDatabaseRowValuePlan{}
-	if err != nil || kept == "" || json.Unmarshal([]byte(kept), &before) != nil {
-		return values, err
-	}
-	for propertySource, value := range before {
+	for propertySource, value := range linker.relations.givenBefore() {
 		if _, given := values[propertySource]; given || notionImportRowSpecialKey(propertySource) ||
 			value.Type != graphValueTypeRelation && !linker.run.linkedLater(propertySource) {
 			continue
@@ -63,6 +58,7 @@ func (linker *notionImportLinker) rowValues(source storedNotionSource) (map[stri
 // those another property of the row put in the same column; on a run again,
 // none empties the column, unless another put some there.
 func (linker *notionImportLinker) relationValue(rowValues map[string]graphRowValue, propertyID string, targets []string) error {
+	linker.relations.reads(propertyID)
 	if len(targets) == 0 {
 		if _, written := rowValues[propertyID]; !written && linker.payload.MigrationRerunSince > 0 {
 			rowValues[propertyID] = graphRowValue{Type: graphValueTypeRelation, Value: graphRowValueCleared}
@@ -86,11 +82,14 @@ func (linker *notionImportLinker) relationValue(rowValues map[string]graphRowVal
 // database's rows and the row it is under: its relations written alone took
 // every sub-item out from under its parent, on each run again.
 func (linker *notionImportLinker) writeRow(
-	batch *structuralMutationBatch, pageID, rowSource string, operations []graphOperation,
+	batch *structuralMutationBatch, pageID string, source storedNotionSource, operations []graphOperation,
 	externalRows map[string]graphEntityReference, shared map[string][]string,
 ) error {
 	owner := linker.payload.AuthorityOwnerID
-	if err := linker.keepSharedHolders(operations, rowSource, externalRows); err != nil {
+	if err := linker.keepSharedHolders(operations, source.SourceID, externalRows); err != nil {
+		return err
+	}
+	if left, err := linker.takeRelations(operations[0].Row, source, externalRows); err != nil || left {
 		return err
 	}
 	operations, err := keepGraphRowPlaces(linker.app, owner, operations)
@@ -113,6 +112,9 @@ func (linker *notionImportLinker) writeRow(
 		return err
 	}
 	for _, payload := range links {
+		if err := linker.otherSideStood(payload); err != nil {
+			return err
+		}
 		mirrored, err := databaseRelationPairLinkOperations(linker.app, owner, payload)
 		if err != nil || len(mirrored) == 0 {
 			if err != nil {

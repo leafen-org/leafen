@@ -30,32 +30,41 @@ type workspaceMoveInStatus struct {
 	// another once it is empty.
 	Undoing bool `json:"undoing,omitzero"`
 	// What the old server knows of it (workspace_move_in_heard.go): where
-	// that server is, that it may not have heard the workspace is here, and
-	// that its owner goes on with it there.
+	// that server is, that it may not have heard the workspace is here, that
+	// its owner goes on with it there, and that it does as less arrived here
+	// than it sent.
+	// Comes says the old server is finishing what goes on in the workspace
+	// before it sends it.
+	Comes     bool   `json:"comes,omitzero"`
 	From      string `json:"from,omitempty"`
 	Unheard   bool   `json:"unheard,omitzero"`
 	KeptThere bool   `json:"keptThere,omitzero"`
+	Short     bool   `json:"short,omitzero"`
 	// Shown says its pages are shown here; Changed is what changed here
 	// since, told to the old server alone.
 	Shown   bool                  `json:"shown,omitzero"`
 	Changed *workspaceMoveChanged `json:"changed,omitempty"`
 }
 
+func (status *workspaceMoveInStatus) take(counts workspaceMoveCounts) {
+	status.Pages, status.Files, status.Comments = counts.Pages, counts.Files, counts.Comments
+}
+
 func (in *workspaceMoveIn) project(app core.App, readerID, workspaceID string, slot *workspaceMoveInSlot) workspaceMoveInStatus {
 	if slot == nil {
 		// Whether the workspace is empty, which alone takes a workspace moved here.
 		status := workspaceMoveInStatus{State: "none"}
-		status.Pages, status.Files, status.Comments = workspaceMoveContentsShown(app, workspaceID)
+		status.take(workspaceMoveContentsShown(app, workspaceID))
 		status.Undoing = workspaceMoveUndoing(app, workspaceID)
 		if status.Pages > 0 {
 			status.Moved = readWorkspaceMovedSummary(app, readerID, workspaceID)
 		}
 		return status
 	}
-	status := workspaceMoveInStatus{State: slot.state, ExpiresAt: time.UnixMilli(slot.code.Expires).UTC().Format(time.RFC3339), JobID: slot.jobID,
+	status := workspaceMoveInStatus{State: slot.state, ExpiresAt: time.UnixMilli(slot.expires()).UTC().Format(time.RFC3339), JobID: slot.jobID,
 		Unasked: slot.heldSince.Load() != 0}
 	if slot.state == workspaceMoveInWaiting {
-		status.Code = slot.encoded
+		status.Code, status.Comes = slot.encoded, time.Since(time.UnixMilli(slot.comesAt.Load())) < 3*workspaceMoveWaitSaid
 	}
 	if slot.jobID != "" {
 		// dropped read: a status's words only; unread, the job's state isn't added this time
@@ -68,7 +77,7 @@ func (in *workspaceMoveIn) project(app core.App, readerID, workspaceID string, s
 			}
 		}
 	}
-	status.Pages, status.Files, status.Comments = workspaceMoveContentsShown(app, slot.workspaceID)
+	status.take(workspaceMoveContentsShown(app, slot.workspaceID))
 	if status.JobStatus == durableJobStatusCompleted {
 		status.Moved = readWorkspaceMovedSummary(app, readerID, slot.workspaceID)
 	}

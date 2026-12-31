@@ -1,12 +1,12 @@
 /* What "양식 공유" holds, its window's frame being the builder's menus' (FormView.module.css .shareMenu):
-   rows 32 tall (2 0 out, 0 8 in) of a 20 icon, the name and the choice in grey
-   with › (16, pale); the link a 30 tall box beside "폼 링크 복사하기", 8 in all round. */
+   rows 28 tall, 33 from one to the next, of a 20 icon, the name and the choice in grey
+   with › (16, pale), ⌄ while its list is open; the link a 30 tall box beside "폼 링크 복사하기", 8 in all round. */
 .shareRow {
   display: flex;
   align-items: center;
   gap: 8px;
   height: 28px;
-  margin: 2px 0;
+  margin-block: 2px 3px;
   padding: 0 8px;
   border-radius: 6px;
   color: var(--text-default);
@@ -17,6 +17,8 @@
 .shareRow:hover:not(:disabled, [aria-disabled="true"]),
 .shareRow[aria-expanded="true"] { background: var(--bg-hover); }
 .shareRow:disabled { opacity: .5; cursor: default; }
+/* A web form's answers are no one's by themselves: the switch alone is greyed (Switch.module.css), its name reads as ever. */
+.shareRow[role="switch"]:disabled { opacity: 1; }
 .shareRow[aria-disabled="true"] { cursor: default; }
 .shareRow > svg:first-child { flex: none; }
 .shareRow > span:nth-of-type(1) { flex: 1 0 auto; }
@@ -42,21 +44,29 @@
   margin: 8px;
 }
 
-.shareLink > input {
+.shareAddress {
+  display: flex;
   min-width: 0;
   flex: 1;
-  padding-block: 7px;
-  padding-inline: 7px 1px;
-  border: 0; box-shadow: var(--name-field-ring);
-  border-inline-end: 0;
+  box-shadow: var(--name-field-ring);
   border-start-start-radius: 6px;
   border-start-end-radius: 0;
   border-end-end-radius: 0;
   border-end-start-radius: 6px;
   background: var(--name-field-bg);
-  color: var(--text-default);
+}
+/* Grey, a long address fading out before the button. */
+.shareAddress > input {
+  min-width: 0;
+  flex: 1;
+  padding-block: 7px;
+  padding-inline: 7px 1px;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
   font-size: 14px;
   outline: none;
+  mask-image: linear-gradient(calc(270deg * var(--inline-sign, 1)), transparent 0, #000 24px);
 }
 
 .shareLink > button {
@@ -119,8 +129,8 @@
   line-height: 14px;
 }
 
-.shareTag[data-tone="public"] { background: rgb(251 243 219); color: rgb(203 145 47); }
-.shareTag[data-tone="private"] { background: var(--bg-subtle); color: var(--icon-secondary); }
+.shareTag[data-tone="public"] { background: var(--tag-public-bg); color: var(--tag-public-text); }
+.shareTag[data-tone="private"] { background: var(--tag-private-bg); color: var(--tag-private-text); }
 .shareCheck { margin-inline-start: auto; }
 
 /* "양식 공유"'s word that the organization keeps publishing off, as the page's share window's (TopBarShare.module.css shareSecurityNote). */

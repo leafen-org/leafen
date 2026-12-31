@@ -18,6 +18,7 @@ import (
 // the connection's, the page's discussions named in it.
 func mcpWriteReader(app core.App, authority mcpAuthority, pageID string) (notionMarkdownReader, error) {
 	reader := mcpMarkdownReader(authority)
+	reader.KeepsPages = authority.PagesNarrowed
 	var err error
 	reader.Discussions, reader.Threads, err = mcpWriteDiscussions(app, authority, pageID)
 	return reader, err

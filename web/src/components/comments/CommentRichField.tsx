@@ -1,16 +1,19 @@
 import { useMemo, type Ref } from "react";
 import { fieldEscape } from "@/lib/fieldKeyBoundary";
 import type { TextSpan } from "@/lib/types";
-import { RichTextCellEditor, type RichTextCellHandle } from "@/components/database/RichTextCellEditor";
+import { RichTextCellEditor, type RichTextCellChange, type RichTextCellHandle } from "@/components/database/RichTextCellEditor";
 import { commentBoxSends, useDisplayPreferences } from "@/lib/displayPreferences";
 import { layerOpenOver, routeOverlayKeyDown } from "@/lib/overlayLayer";
 import { phoneScreen } from "@/lib/screenKind";
 import { appReadsFromRight, wordsNameDirection } from "@/lib/textDirection";
+import { historyPageOf, requestPageUndo } from "@/components/editor/pageUndo";
 import { useCommentMentionSnapshot } from "./commentMentionContext";
 import { useCommentPage } from "./commentPageContext";
 import styles from "../CommentsPanel.module.css";
 
 export type CommentFieldHandle = RichTextCellHandle;
+
+const wordsOf = (change: RichTextCellChange): TextSpan[] => change.spans ?? (change.value ? [{ text: change.value }] : []);
 
 /**
  * A comment's text box: ⌘B, ⌘I, ⌘U, ⌘⇧S and
@@ -19,7 +22,8 @@ export type CommentFieldHandle = RichTextCellHandle;
  * the account makes Enter break the line; Shift+Enter breaks it. An edit
  * saves the same way. On a phone the keyboard's
  * return breaks the line in every one, new, reply or edit, and the box's
- * button sends it.
+ * button sends it. ⌘Z takes back what was typed in it, and once it is empty
+ * the page's last step.
  */
 export function CommentRichField({
   ariaLabel,
@@ -33,6 +37,7 @@ export function CommentRichField({
   placeholder,
   spans,
   onChange,
+  onMade,
   onEscape,
   onFocus,
   onSubmit,
@@ -55,6 +60,8 @@ export function CommentRichField({
   placeholder?: string;
   spans: readonly TextSpan[];
   onChange: (spans: TextSpan[]) => void;
+  /** Its words with letters an input method still makes among them, kept with its draft alone (CommentDraftSource made). */
+  onMade?: (spans: TextSpan[]) => void;
   /** Escape, once the @ menu is closed: true when the box took it, false to
    * leave it to what the box sits in. Without it the key passes on. */
   onEscape?: () => boolean;
@@ -96,7 +103,10 @@ export function CommentRichField({
       toolbarLayout="row"
       handleRef={handleRef}
       onFocus={onFocus}
-      onChange={(change) => onChange(change.spans ?? (change.value ? [{ text: change.value }] : []))}
+      onChange={(change) => onChange(wordsOf(change))}
+      onMade={onMade && ((change) => onMade(wordsOf(change)))}
+      // What was typed in it first; then, empty, what was done before it on the page: the comment just sent from it.
+      onStepBeyond={(forward) => Boolean(onPage) && requestPageUndo(historyPageOf(onPage!), forward)}
       onKeyDown={(event) => {
         if (commentBoxSends(event, enterAddsNewLine || phoneScreen())) {
           event.stopPropagation();

@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "Αποσύνδεση από όλους τους λογαριασμούς",
+  "logOutAllStillIn": "Παραμένει η σύνδεση σε: {{accounts}}",
   "settings": "Ρυθμίσεις",
   "memberCount_one": "{{count}} μέλος",
   "memberCount_other": "{{count}} μέλη",
@@ -267,7 +268,6 @@
   "moreMenu": "Περισσότερα",
   "moreMenuTip": "Βιβλιοθήκη, Κάδος, περισσότερα…",
   "phoneTabBar": "Πλοήγηση",
-  "phoneMembers": "Μέλη",
   "phoneSettings": "Ειδοποιήσεις και ρυθμίσεις",
   "manualOrderConfirm": "Να χρησιμοποιηθεί η χειροκίνητη ταξινόμηση;",
   "manualOrderConfirmDetail": "Η χειροκίνητη σειρά που είχατε ορίσει στην ενότητα {{section}} θα καταργηθεί.",

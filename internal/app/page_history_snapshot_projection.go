@@ -41,6 +41,11 @@ type pageHistoryEventEnvelope struct {
 	Databases pageHistoryDatabaseChanges `json:"databases,omitempty"`
 	// Rows are its databases' rows the change added, edited or removed.
 	Rows []pageHistoryRowChange `json:"rows,omitempty"`
+	// KeepsEdits is a change the server wrote after a person's — a relation's
+	// other side on another page, an ID numbered — whose rows and databases
+	// keep when and by whom they were last edited
+	// (contentGraphMutationHooks.PreserveRowEditStamps).
+	KeepsEdits bool `json:"keepsEdits,omitempty"`
 }
 
 type pageHistoryGraphCapture struct {

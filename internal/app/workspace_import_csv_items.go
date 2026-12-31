@@ -41,11 +41,15 @@ func buildWorkspaceImportCSVItems(
 		propertyIDs[index] = security.RandomString(15)
 		columns[index] = &workspaceCSVMergeColumn{property: workspaceCSVMergeProperty{
 			ID: propertyIDs[index], Type: types[index], Config: "{}",
-		}, clock: reading.importerClock(), decimalComma: reading.decimalCommas(), newDatabase: true}
+		}, clock: reading.importerClock(), newDatabase: true}
 		// A date column reads its days of two numbers in one order
-		// (workspace_import_csv_day_order.go).
-		if types[index] == graphValueTypeDate {
+		// (workspace_import_csv_day_order.go), a number column its cells in
+		// one decimal mark (workspace_import_csv_numbers.go).
+		switch types[index] {
+		case graphValueTypeDate:
 			columns[index].dayOrder = reading.dayOrder(headers[index], workspaceImportCSVColumnCells(rows, index), formats[index])
+		case graphValueTypeNumber:
+			columns[index].marks = reading.numberMarks(workspaceImportCSVColumnCells(rows, index))
 		}
 	}
 	counting := false
@@ -63,7 +67,7 @@ func buildWorkspaceImportCSVItems(
 			var spans []graphTextSpan
 			switch {
 			case types[column] == graphValueTypeNumber && formats[column] == "percent":
-				parsed, ok = workspaceImportCSVPercentValue(value, reading.decimalCommas())
+				parsed, ok = workspaceImportCSVPercentValue(value, property.marks)
 			case types[column] == graphValueTypeFiles:
 				parsed, ok = workspaceImportCSVFilesValue(value)
 			case types[column] == graphValueTypeURL && chosen:
@@ -288,7 +292,7 @@ func workspaceImportCSVValue(valueType, value string, clock *time.Location, orde
 		parsed = graphTextWithin(value, maxGraphTextCharacters)
 	case graphValueTypeNumber:
 		var ok bool
-		parsed, ok = parseWorkspaceImportCSVNumber(value, false)
+		parsed, ok = parseWorkspaceImportCSVNumber(value, numberMarks{})
 		if !ok {
 			return nil, false
 		}

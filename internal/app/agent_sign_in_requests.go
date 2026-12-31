@@ -256,6 +256,8 @@ func answerAgentSignInWait(event *core.RequestEvent, stored agentSignInRequest) 
 // reads the log sees an agent let that browser in, not a code typed there.
 func claimAgentSignIn(event *core.RequestEvent, stored agentSignInRequest, replaceOldest bool) error {
 	metadata := browserSessionMetadataFromEvent(event)
+	// It ends with the agent that allowed it (mcp_connection_children.go).
+	metadata.CreatedByConnection = stored.DecidedBy
 	session := sessionResponse{}
 	err := event.App.RunInTransaction(func(txApp core.App) error {
 		user, err := txApp.FindRecordById("users", stored.OwnerID)
@@ -263,6 +265,9 @@ func claimAgentSignIn(event *core.RequestEvent, stored agentSignInRequest, repla
 			return refusedUnlessStorage(errDeviceCodeInvalid, err)
 		}
 		session, err = issueAuthenticatedBrowserSessionInTransaction(txApp, user, metadata, replaceOldest, authSessionMethodDevice, "", "")
+		if errors.Is(err, errAuthSessionInvalid) {
+			return errDeviceCodeInvalid
+		}
 		if err != nil {
 			return err
 		}
@@ -281,7 +286,7 @@ func claimAgentSignIn(event *core.RequestEvent, stored agentSignInRequest, repla
 		)
 	})
 	if err != nil {
-		if _, auditErr := recordAuthAttempt(event.App, authAuditAttempt{
+		if _, auditErr := recordSignInTry(event.App, event.Request, authAuditAttempt{
 			OwnerID: stored.OwnerID, Method: authAuditMethodAgentSignIn, Phase: authAuditPhaseVerify,
 			Outcome: authAuditOutcomeFailure, ReasonCode: deviceCodeFailureCode(err), ReasonStatus: deviceCodeFailureStatus(err),
 			Metadata: metadata,
@@ -291,6 +296,7 @@ func claimAgentSignIn(event *core.RequestEvent, stored agentSignInRequest, repla
 		return deviceCodeAPIError(event, err)
 	}
 	recheckCollaborationAccessAfterCommit(event.App)
+	noteMCPConnectionsChanged(event.App, stored.OwnerID)
 	return event.JSON(http.StatusCreated, session)
 }
 
@@ -342,6 +348,12 @@ func findWaitingAgentSignIn(app core.App, typed string) (agentSignInRequest, boo
 // connection; approved, it answers the number the screen that asked takes
 // and until when (agent_sign_in_number.go), and the person's inbox says so.
 func decideAgentSignIn(app core.App, request agentSignInRequest, yes bool, ownerID, clientName, byConnection, in string) (agentSignInApproval, error) {
+	// An agent disconnected as it was on its way lets nobody in any more.
+	if holds, err := connectionLineageHolds(app, byConnection); err != nil {
+		return agentSignInApproval{}, err
+	} else if !holds {
+		return agentSignInApproval{}, errAgentSignInMissing
+	}
 	now := time.Now()
 	status, approval := "declined", agentSignInApproval{Until: request.ExpiresAt}
 	if yes {
@@ -409,7 +421,7 @@ func notifyAgentSignInApproved(app core.App, request agentSignInRequest, ownerID
 		ID: appNoticeID("agent-sign-in", request.ID, ownerID), EventID: appNoticeID("agent-sign-in-event", request.ID),
 		WorkspaceID: workspaceID, UserID: ownerID, ActivityKey: agentSignInNoticeKind + request.ID, Kind: "system",
 		PageID: agentSignInNoticePage, Target: "/settings?section=account", OccurredAt: now, Personal: true,
-	}.saying(language, saysSignInApproved(agent), agentSignInDeviceSaid(request), "")}, now); err != nil {
+	}.saying(language, saysSignInApproved(agent), agentSignInDeviceSaid(request), moveSource{})}, now); err != nil {
 		app.Logger().Warn("leafen agent sign-in notice failed", "request", request.ID, "error", err)
 	}
 }

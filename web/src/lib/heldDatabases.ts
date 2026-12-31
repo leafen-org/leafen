@@ -2,10 +2,11 @@ import { useCallback, useSyncExternalStore } from "react";
 import type { GraphReadResponse } from "@/contentGraph";
 import type { Session } from "@/types";
 
-// The databases a move stuck on its way back holds on a page that takes
-// other edits, as the page's own read says them
-// (GraphReadResponse.heldDatabases, the server's undo_hold_database_lock.go):
-// by data source, each read only wherever the page shows it till it is back.
+// The databases a move stuck on its way back holds that a page taking other
+// edits shows, its own or another page's it links, as the page's own read says
+// them (GraphReadResponse.heldDatabases, the server's
+// undo_hold_database_lock.go): by data source, each read only wherever the
+// page shows it till it is back.
 
 const NONE: readonly string[] = [];
 // By person and page, those with any.
@@ -21,6 +22,12 @@ export function noteHeldDatabases(session: Session, pageId: string, { heldDataba
   if (next.length) told.set(key, next);
   else told.delete(key);
   for (const listener of listeners) listener();
+}
+
+/** Whether any of these data sources is held on a page, as last read. */
+export function anyDatabaseHeld(session: Session, pageId: string, dataSourceIds: readonly string[]) {
+  const held = told.get(keyOf(session.user.id, pageId)) ?? NONE;
+  return dataSourceIds.some((id) => held.includes(id));
 }
 
 /** The data sources held on a page, as last read. */

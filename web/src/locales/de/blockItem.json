@@ -29,6 +29,10 @@
   "uploadingFile": "{{fileName}} wird hochgeladen",
   "uploadPreparing": "Wird vorbereitet",
   "uploadUploading": "Wird hochgeladen",
+  "uploadWhenConnected": "Wird hochgeladen, sobald du wieder online bist",
+  "uploadLostIfClosed": "Wird hochgeladen, sobald du wieder online bist. Wenn du dies vorher schließt, geht die Datei verloren.",
+  "showsWhenConnected": "Wird angezeigt, sobald du wieder online bist",
+  "opensWhenConnected": "Öffnet sich, sobald du wieder online bist",
   "viewDataSource": "Datenquelle ansehen",
   "block": {
     "aria": "{{type}}-Block",
@@ -390,13 +394,48 @@
     "editedPages_one": "{{count}} Seite wurde bearbeitet.",
     "editedPages_other": "{{count}} Seiten wurden bearbeitet.",
     "ran": "Die Button-Automatisierung wurde ausgeführt.",
+    "leftReadOnly_one": "{{count}} Seite, die du nicht bearbeiten kannst, blieb unverändert.",
+    "leftReadOnly_other": "{{count}} Seiten, die du nicht bearbeiten kannst, blieben unverändert.",
+    "leftGuest_one": "Gäste können keine Seiten archivieren, daher blieb {{count}} Seite unverändert.",
+    "leftGuest_other": "Gäste können keine Seiten archivieren, daher blieben {{count}} Seiten unverändert.",
     "open": "Öffnen",
     "failed": "Der Button konnte nicht ausgeführt werden.",
     "refused": "Dieser Button enthält eine Aktion, die nicht ausgeführt werden kann. Überprüfe seine Einstellungen.",
+    "rulesAgain": "Dieser Button wurde nicht ausgeführt: Eine Eigenschaft, die sein Filter verwendet, hat jetzt einen anderen Typ. Wähle den Filter unter „Button bearbeiten“ erneut aus.",
     "targetMissing": "Eine Datenbank oder Seite, auf die die Aktion dieses Buttons verweist, ist hier nicht vorhanden. Wähle sie in den Einstellungen des Buttons erneut aus.",
+    "notAllowedPage": "Du hast keine Berechtigung, diesen Button auszuführen. Bitte die Person, die diese Seite geteilt hat, um Bearbeitungszugriff darauf.",
+    "notAllowedDatabase": "Du hast keine Berechtigung, diesen Button auszuführen. Bitte die Person, die die Seite geteilt hat, um Bearbeitungszugriff auf „{{name}}“.",
+    "notAllowedUntitled": "Du hast keine Berechtigung, diesen Button auszuführen. Bitte die Person, die die Seite geteilt hat, um Bearbeitungszugriff auf die Datenbank, die der Button verwendet.",
+    "notAllowedMissing": "Dieser Button kann nicht ausgeführt werden: Eine Datenbank oder Seite, die er verwendet, ist nicht vorhanden, oder du kannst sie nicht öffnen. Sag einer Person Bescheid, die diese Seite bearbeitet.",
+    "notAllowedTrash": "Ein Button auf einer Seite im Papierkorb kann nicht ausgeführt werden. Stelle zuerst die Seite wieder her.",
+    "notAllowedApp": "Du gehörst nicht zu den Personen, die das Plugin verwenden dürfen, das dieser Button ausführt. Wende dich an einen Admin.",
+    "notAllowedAction": "Die Plugin-Aktion, die dieser Button ausführt, kann derzeit nicht über einen Button ausgeführt werden. Sag einer Person Bescheid, die diese Seite bearbeitet.",
+    "notAllowedPages": "Nichts wurde geändert: Du kannst keine der Seiten bearbeiten, die dieser Button bearbeitet. Bitte die Person, die sie geteilt hat, um Bearbeitungszugriff.",
     "propertyClosed": "Dieser Button verwendet eine Eigenschaft, die du weder sehen noch ändern kannst, und wurde daher nicht ausgeführt. Bitte eine Person mit Vollzugriff auf die Datenbank, dir Zugriff auf die Eigenschaft zu geben.",
     "icon": "Button-Icon",
-    "undoFailed": "Die eingefügten Blöcke haben sich geändert. Sie konnten mit „Rückgängig“ nicht entfernt werden."
+    "undoRefused": "Was der Button getan hat, kann nicht rückgängig gemacht werden: Ein von ihm hinzugefügter Block wurde seitdem geändert, oder du darfst eine der Seiten derzeit nicht ändern.",
+    "undoUnreached": "Was der Button getan hat, konnte nicht rückgängig gemacht werden. Versuche es gleich noch einmal.",
+    "redoRefused": "Was der Button getan hat, kann nicht wiederholt werden: Du darfst eine der Seiten derzeit nicht ändern.",
+    "redoUnreached": "Was der Button getan hat, konnte nicht wiederholt werden. Versuche es gleich noch einmal.",
+    "unsent": {
+      "atStep": "Schritt {{steps}}: {{why}}",
+      "mailOff": "Dieser Server versendet noch keine E-Mails, deshalb wurde keine E-Mail gesendet. Ein Admin richtet den Versand unter Serververwaltung → E-Mail-Versand ein.",
+      "mailSettings": "E-Mail-Einstellungen öffnen",
+      "mailFailed": "Der Mailserver hat nicht geantwortet oder die E-Mail nicht angenommen, deshalb wurde sie nicht gesendet.",
+      "mailOften": "Ein Button, auf den Gäste klicken, sendet höchstens 10 E-Mails pro Minute, deshalb wurde diese nicht gesendet. Klicke in einer Minute noch einmal darauf.",
+      "mailUncertain": "Die Verbindung brach ab, während die E-Mail gesendet wurde, deshalb kann sie gesendet worden sein oder auch nicht. Sie wird nicht erneut gesendet.",
+      "webhookOff": "Die Einstellungen dieses Workspaces erlauben keine Webhook-Aktionen in Automatisierungen, deshalb wurde kein Webhook gesendet.",
+      "webhookAddress": "Die Adresse des Webhooks kann nicht gefunden werden, deshalb wurde er nicht gesendet.",
+      "webhookUnreachable": "Zur Adresse des Webhooks konnte keine Verbindung hergestellt werden.",
+      "webhookTimeout": "Die Adresse des Webhooks hat nicht rechtzeitig geantwortet.",
+      "webhookRefused": "Die Adresse des Webhooks hat ihn nicht angenommen (Antwort: {{status}}).",
+      "webhookFailed": "Der Webhook konnte nicht gesendet werden.",
+      "slackOff": "Die Slack-Verbindung, die dieser Schritt nutzt, gibt es auf diesem Server nicht, deshalb wurde die Nachricht nicht gesendet.",
+      "slackFailed": "Slack hat die Nachricht nicht angenommen.",
+      "outsideOff": "Die externen Verbindungen dieses Servers sind deaktiviert, daher wurde nichts gesendet. Ein Admin kann sie unter Serververwaltung → Zugriff von außen aktivieren.",
+      "failed": "Konnte nicht gesendet werden.",
+      "retrying": "Leafen versucht noch eine Weile weiter, es zu senden."
+    }
   },
   "database": {
     "fullPagePlacement": "Ganze Seite",
@@ -409,6 +448,7 @@
     "duplicating": "Wird dupliziert …",
     "duplicateFailed": "Die Blöcke konnten nicht dupliziert werden",
     "cutPutBack": "Was nicht eingefügt werden konnte, ist wieder dort, wo es ausgeschnitten wurde",
+    "pagesLeftLinks": "Seiten, die nicht kopiert werden konnten, bleiben als Links zu den Originalen erhalten",
     "cutInTrash": "Was nicht eingefügt werden konnte, ist im Papierkorb. Du kannst es von dort wiederherstellen",
     "turnFailed": "Die Datenbank konnte nicht umgewandelt werden",
     "copying": "Lädt …"
@@ -547,6 +587,7 @@
     "namedEmbed": "{{name}}-Einbettung",
     "options": "Optionen für eingefügten Link",
     "pasteAs": "Einfügen als",
+    "preview": "Vorschau",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -644,6 +685,8 @@
     "loading": "HTML wird geladen …",
     "off": "Diese Organisation hat Nutzer-HTML deaktiviert.",
     "failed": "HTML konnte nicht geladen werden",
+    "stopped": "Ein Skript in dieser Datei wurde mit einem Fehler beendet.",
+    "stoppedSaying": "Ein Skript in dieser Datei wurde mit einem Fehler beendet: {{error}}",
     "more": "Mehr",
     "phoneTitle": "HTML",
     "phoneChoose": "Datei auswählen"
@@ -662,6 +705,7 @@
   },
   "blockEmpty": {
     "missing": "„{{name}}“ wurde beim Import nicht übernommen – füge es hier hinzu",
+    "coming": "„{{name}}“ wird hochgeladen",
     "upload": "Hochladen",
     "link": "Link",
     "chooseFile": "Datei auswählen",
@@ -721,5 +765,11 @@
       "codepen": "Nutze einen Link zu einem öffentlichen CodePen",
       "replit": "Nutze einen Link zu einem Replit-Projekt"
     }
+  },
+  "innerBlocks": {
+    "openInside_one": "{{count}} enthaltenen Block öffnen",
+    "openInside_other": "{{count}} enthaltene Blöcke öffnen",
+    "inside": "Enthaltene Blöcke",
+    "openCopy": "Inhalt des synchronisierten Blocks öffnen"
   }
 }

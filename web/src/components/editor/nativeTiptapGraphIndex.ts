@@ -19,7 +19,8 @@ export function nativeTiptapGraphIndex(blocks: readonly GraphBlock[]): NativeTip
 /** Whether a block changed only in its place among its siblings. */
 export function sameBesidePlace(next: GraphBlock, last: GraphBlock) {
   return next.id === last.id && next.parentId === last.parentId && next.type === last.type && next.content === last.content
-    && next.baseContent === last.baseContent && next.restorePageConversion === last.restorePageConversion;
+    && next.baseContent === last.baseContent && next.restorePageConversion === last.restorePageConversion
+    && !next.pageToCome === !last.pageToCome;
 }
 
 // Blocks a node view draws from the whole page: a synced block and its
@@ -112,7 +113,7 @@ function readBeside(index: NativeTiptapGraphIndex, known: GraphReads, id: string
   if (copied || readsWholeGraph(block)) return [index];
   const reads: unknown[] = [];
   const add = (shown: GraphBlock | undefined) => {
-    if (shown) reads.push(shown.id, shown.parentId, shown.type, shown.content, shown.baseContent, shown.restorePageConversion);
+    if (shown) reads.push(shown.id, shown.parentId, shown.type, shown.content, shown.baseContent, shown.restorePageConversion, !shown.pageToCome);
     else reads.push(undefined);
   };
   add(block);

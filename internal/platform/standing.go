@@ -23,8 +23,11 @@ var errOtherwise = errors.New("the app stands otherwise now")
 // it stands.
 func (service *Service) change(slug string, write func(now *installed) (*installed, error)) (*installed, error) {
 	next, err := service.changeOne(slug, write)
-	if changed := service.checks.Apps.Changed; err == nil && changed != nil {
-		changed()
+	if err == nil {
+		service.appsChanged()
+	}
+	if err == nil && next != nil {
+		service.readySoon(next)
 	}
 	return next, err
 }

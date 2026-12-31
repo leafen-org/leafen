@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "An kasa gudanar da maɓallin",
   "buttonExecutionPropertyClosed": "Wannan maɓallin yana amfani da sifar da ba za ku iya gani ko canzawa ba, don haka bai yi aiki ba. Ku nemi mai cikakken izini a rumbun bayanan ya buɗe muku sifar.",
   "buttonExecutionRefused": "Wannan sifar maɓalli tana da aikin da ba zai iya gudana ba. Ku duba shi a Gyara sifa.",
+  "buttonExecutionRulesAgain": "Ba a gudanar da wannan maɓallin ba: an canza nau'in wata sifa da tacewarsa ke amfani da ita. Ku sake zaɓar tacewar a Gyara sifa na maɓallin.",
   "buttonExecutionTargetMissing": "Rumbun bayanai ko shafin da aikin wannan sifar maɓalli ke nufi ba ya nan. Ku sake zaɓar shi a Gyara sifa.",
   "calendarWeekdays": {
     "sun": "Lah",
@@ -199,7 +200,6 @@
       "sentDone_other": "An aika sau {{count}} · an kammala"
     },
     "acknowledgedBy": "Tabbatarwar {{name}} · {{at}}",
-    "someone": "Wani",
     "acknowledge": "Tabbatar",
     "acknowledgeFailed": "Ba a iya tabbatarwa ba. Ku sake gwadawa."
   },
@@ -228,7 +228,6 @@
   "linkPage": "Haɗa shafi",
   "unlinkPage": "Cire haɗin shafi",
   "movePage": "Ja don sake tsari",
-  "buttonUndoFailed": "Ba a iya janye wannan ba",
   "linkExisting": "Haɗa da abin da ke akwai",
   "addNewPage": "Ƙara sabo",
   "newRelatedPage": "Ƙirƙiri sabon shafi mai dangantaka",

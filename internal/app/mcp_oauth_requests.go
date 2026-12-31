@@ -246,7 +246,17 @@ func approveMCPOAuthConsent(event *core.RequestEvent) error {
 	if (len(workspaceIDs) == 0 && !oauthAgentReachesServices(event.App, user.Id, client.ID, request.Resource)) || len(workspaceIDs) != len(input.WorkspaceIDs) {
 		return apiError(event, http.StatusBadRequest, errorCodeMCPOAuthRequestInvalid, "Choose at least one workspace.")
 	}
+	// Another agent let in asks for itself (connectionLine); an app doesn't.
+	if !oauthAgentConnection(client.ID, request.Resource) {
+		if held, answer := heldBeforeKey(event, keySaysApp, client.ID, client.ClientName); held {
+			return answer
+		}
+	}
 	code, err := deterministicMCPOAuthCode(event.App, request.ID)
+	if err != nil {
+		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeMCPOAuthFailed, "Couldn't approve the MCP connection.", err)
+	}
+	by, err := letInByOf(event)
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeMCPOAuthFailed, "Couldn't approve the MCP connection.", err)
 	}
@@ -355,8 +365,10 @@ func approveMCPOAuthConsent(event *core.RequestEvent) error {
 			"redirect_uri": request.RedirectURI, "resource": request.Resource, "scope": request.Scope,
 			"code_hash": mcpTokenHash(code), "code_challenge": request.CodeChallenge,
 			"workspace_hash": workspaceHash, "created": created, "expires_at": request.ExpiresAt,
-			"created_by_connection": approvingConnection(event),
 		}).Execute(); err != nil {
+			return err
+		}
+		if err := by.note(txApp, mcpOAuthAuthorizationsTable, request.ID, ownerID); err != nil {
 			return err
 		}
 		for _, workspaceID := range workspaceIDs {
@@ -379,6 +391,9 @@ func approveMCPOAuthConsent(event *core.RequestEvent) error {
 	}
 	if waitingFull {
 		return apiError(event, http.StatusConflict, errorCodeMCPOAuthRequestCapacity, "Too many approved connections are still waiting for their agents. Try again in a few minutes.")
+	}
+	if errors.Is(err, errLetInByEnded) {
+		return letInByEndedAnswer(event)
 	}
 	if connectionsFull {
 		return apiError(event, http.StatusConflict, errorCodeMCPConnectionCapacity, "This account reached its MCP connection limit. Disconnect one you no longer use, then try again.")
@@ -490,13 +505,4 @@ func encodeMCPOAuthConsentCursor(cursor mcpOAuthConsentCursor) (string, error) {
 		return "", err
 	}
 	return base64.RawURLEncoding.EncodeToString(data), nil
-}
-
-// approvingConnection is the connection whose key approved a sign-in, so the
-// agent's connection ends with it; none for a person on the screen.
-func approvingConnection(event *core.RequestEvent) string {
-	if key, keyed := userKeyOf(event); keyed {
-		return key.ConnectionID
-	}
-	return ""
 }

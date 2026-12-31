@@ -454,7 +454,12 @@ func (a *ygoRoomAuthorization) signalChangedLocked() {
 func (a *ygoRoomAuthorization) socketPerson(token string) (*core.Record, pageHistoryConnection, error) {
 	if !strings.HasPrefix(token, userKeyPrefix) {
 		user, err := a.app.FindAuthRecordByToken(token, core.TokenTypeAuth)
-		return user, pageHistoryConnection{}, err
+		if err != nil {
+			return user, pageHistoryConnection{}, err
+		}
+		// What is read on a login an agent allowed, that agent has read (outside_made_ways.go).
+		way, err := madeWayOfLogin(a.app, token, user.Id)
+		return user, pageHistoryConnection{agent: way.Agent, way: way.Kind}, err
 	}
 	key, found, err := findUserKey(a.app, token)
 	if err == nil && !found {
@@ -464,5 +469,5 @@ func (a *ygoRoomAuthorization) socketPerson(token string) (*core.Record, pageHis
 		return nil, pageHistoryConnection{}, err
 	}
 	user, err := a.app.FindRecordById("users", key.OwnerID)
-	return user, pageHistoryConnection{Name: pageHistoryConnectionLabel(key.Name, "API"), ID: "mcp:" + key.ConnectionID, App: key.ofApp()}, err
+	return user, userKeyPageHistoryConnection(key, nil), err
 }

@@ -14,7 +14,7 @@ import (
 // A page's comment notifications go on one line of the inbox: one that
 // comes while the one before it on the same page
 // is still unread and in the inbox joins it, the newest standing for them all
-// with its comment's words and, over two discussions or more, "토론 N건". A
+// with its comment's words and, over two discussions or more still open, "토론 N건". A
 // line read or archived before the next comment came stays as it is; the next
 // begins a new line, unless it is a reply in the same discussion that came
 // soon after the comment before it (notificationGroupReadReplyWindow): that
@@ -179,7 +179,8 @@ func notificationLogicalPage(target string) string {
 }
 
 // markNotificationGroups names, on each listed line, the notifications it
-// stands for and how many discussions they are in.
+// stands for and how many discussions still open they are in: the line opens
+// on those, and a resolved one counted was looked for there in vain.
 func markNotificationGroups(
 	app core.App, userID, workspaceID string, personalOnly bool,
 	listed []storedNotificationInboxRecord, items []notificationInboxRecord,
@@ -212,9 +213,12 @@ func markNotificationGroups(
 		}
 		roots := []string{}
 		if err := app.DB().NewQuery(`
-			SELECT DISTINCT CASE WHEN [[parent_id]] = '' THEN [[id]] ELSE [[parent_id]] END
-			FROM {{leafen_comments}}
-			WHERE +[[workspace_id]] = {:workspaceId} AND ` + notificationIDListSQL("comments") + `
+			SELECT [[root]].[[id]] FROM {{leafen_comments}} [[root]]
+			WHERE [[root]].[[resolved]] = 0 AND [[root]].[[id]] IN (
+				SELECT CASE WHEN [[parent_id]] = '' THEN [[id]] ELSE [[parent_id]] END
+				FROM {{leafen_comments}}
+				WHERE +[[workspace_id]] = {:workspaceId} AND ` + notificationIDListSQL("comments") + `
+			)
 		`).Bind(dbx.Params{"workspaceId": workspaceID, "comments": notificationIDList(commentIDs)}).Column(&roots); err != nil {
 			return err
 		}

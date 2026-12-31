@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "Tidak dapat menjalankan tombol",
   "buttonExecutionPropertyClosed": "Tombol ini menggunakan properti yang tidak dapat Anda lihat atau ubah, jadi tombol tidak berjalan. Minta seseorang yang memiliki akses penuh ke database untuk membuka properti itu bagi Anda.",
   "buttonExecutionRefused": "Properti tombol ini memiliki tindakan yang tidak dapat dijalankan. Periksa di Edit properti.",
+  "buttonExecutionRulesAgain": "Tombol ini tidak dijalankan: properti yang digunakan filternya telah berubah jenis. Pilih lagi filternya di Edit properti pada tombol itu.",
   "buttonExecutionTargetMissing": "Database atau halaman yang dituju tindakan properti tombol ini tidak ada di sini. Pilih lagi di Edit properti.",
   "calendarWeekdays": {
     "sun": "Min",
@@ -191,7 +192,6 @@
       "sentDone_other": "Terkirim {{count}} kali · berakhir"
     },
     "acknowledgedBy": "{{name}} mengonfirmasi · {{at}}",
-    "someone": "Seseorang",
     "acknowledge": "Konfirmasi",
     "acknowledgeFailed": "Tidak dapat mengonfirmasi. Coba lagi."
   },
@@ -219,7 +219,6 @@
   "linkPage": "Tautkan",
   "unlinkPage": "Lepas tautan",
   "movePage": "Seret untuk mengurutkan ulang",
-  "buttonUndoFailed": "Tidak dapat mengurungkannya",
   "linkExisting": "Tautkan yang ada",
   "addNewPage": "Tambahkan halaman baru",
   "newRelatedPage": "Buat halaman terkait baru",

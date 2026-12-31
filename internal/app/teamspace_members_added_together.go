@@ -86,20 +86,25 @@ func addTeamspaceMembersTogether(app core.App, actorID, workspaceID, teamspaceID
 		for _, row := range rows {
 			added = append(added, row.PrincipalID)
 		}
+		// None of them had a place before.
+		auditOf := func(personID string, response teamspaceMutationResponse) map[string]any {
+			input.PrincipalID = personID
+			metadata := teamspaceMutationAuditMetadata(input, response)
+			teamspaceMemberAuditMetadata(metadata, actorID, "user", personID, userDisplayName(txApp, personID, true), "", teamspaceMemberRoleMember)
+			return metadata
+		}
 		response := memberMutationResponse(teamspace, pointer(projectTeamspaceMember(rows[0])))
 		response.Action = teamspaceActionAddMember
-		input.PrincipalID = rows[0].PrincipalID
 		if receiptID, err = keepTeamspaceMutationTurn(txApp, authority, input.RequestID, requestHash, &response,
-			teamspaceMutationAuditMetadata(input, response), now); err != nil {
+			auditOf(rows[0].PrincipalID, response), now); err != nil {
 			return err
 		}
 		// The others' lines beside the one the receipt keeps.
 		for _, row := range rows[1:] {
-			input.PrincipalID = row.PrincipalID
 			if err := insertOrganizationAuditEvent(txApp, organizationAuditEvent{
 				ID: security.RandomString(15), OrganizationID: authority.Workspace.Organization.OrganizationID,
 				WorkspaceID: workspaceID, ActorID: actorID, Action: "teamspace." + teamspaceActionAddMember,
-				TargetType: "teamspace", TargetID: teamspaceID, Metadata: teamspaceMutationAuditMetadata(input, response), OccurredAt: now,
+				TargetType: "teamspace", TargetID: teamspaceID, Metadata: auditOf(row.PrincipalID, response), OccurredAt: now,
 			}); err != nil {
 				return err
 			}

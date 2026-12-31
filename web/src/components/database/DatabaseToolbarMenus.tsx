@@ -15,7 +15,7 @@ import type { DatabaseAutomationService } from "@/databaseAutomationApi";
 import { isDashboardWidget } from "@/lib/dashboardLayout";
 import type { DbProperty, DbView, FilterGroup, Page, ViewFilter } from "@/lib/types";
 import { NativeChoiceGrid } from "@/lib/nativeChoiceGrid";
-import { CenterPeekIcon, CheckIcon, FullPagePeekIcon, SidePeekIcon, X } from "@/icons/leafen";
+import { CenterPeekIcon, CheckIcon, FullPagePeekIcon, RoundCloseIcon, SidePeekIcon } from "@/icons/leafen";
 import { databaseDisplayTitle } from "../editor/databaseTitles";
 import { DatabaseAutomationPanel } from "./DatabaseAutomationPanel";
 import { useSettingsFirstAutomation } from "./settingsFirstAutomation";
@@ -46,7 +46,8 @@ import { databaseViewLabels } from "./databaseViewLabels";
 import { defaultOpenPageIn, effectiveOpenPageIn, renamedView, viewOwnName, ViewTypeIcon } from "./databaseViewShared";
 import { MenuSelect } from "./MenuSelect";
 import { offersInitialLoad, shownInitialLoadLimit, TABLE_INITIAL_LOAD_OPTIONS } from "./queryProjection";
-import { LAYOUT_VIEW_TYPES, layoutViewTypes, propertyPickerOrder, type DatabaseToolbarMenu, type ViewSettingsStartScreen } from "./databaseToolbarModel";
+import { withoutRulesNotThere } from "@/shared/database/queryGoneOptions";
+import { advancedFilterCount, LAYOUT_VIEW_TYPES, layoutViewTypes, propertyPickerOrder, type DatabaseToolbarMenu, type ViewSettingsStartScreen } from "./databaseToolbarModel";
 import { DatabaseTouchFilterMenu } from "./DatabaseTouchFilterMenu";
 import styles from "./databaseSheet";
 import { PhoneSheet } from "../shell/PhoneSheet";
@@ -450,7 +451,7 @@ export function DatabaseToolbarMenus({
       {/* A widget's: "필터 ✕" over its filters' list, its picker alone till it has one. */}
       {!inPanel && (quickFilters.length > 0 || advanced.count > 0) ? <div className={styles.widgetFiltersHead}>
         <strong>{labels.filters}</strong>
-        <button type="button" className={styles.widgetFiltersClose} aria-label={t("closeMenu")} onClick={() => onClose()}><X size="tiny" aria-hidden="true" /></button>
+        <button type="button" className={styles.widgetFiltersClose} aria-label={t("closeMenu")} onClick={() => onClose()}><RoundCloseIcon size="tiny" aria-hidden="true" /></button>
       </div> : null}
       <DatabaseFilterSettings view={activeView} properties={filterProperties} snapshot={filterSnapshot}
         writable={writable || Boolean(viewSettings?.locked)}
@@ -533,7 +534,8 @@ export function DatabaseToolbarMenus({
   }
   const content = contentFor(openMenu);
   if (phone && (openMenu === "filter" || openMenu === "sort")) {
-    const filters = phoneFilterCount(activeView, advanced.count);
+    const there = withoutRulesNotThere(activeView.config, properties);
+    const filters = phoneFilterCount({ ...activeView, config: there }, advancedFilterCount(there) ? advanced.count : 0);
     return (
       <PhoneSheet title={openMenu === "filter" ? labels.sheetFilters(filters) : viewSorts(activeView).length ? labels.sorts : labels.sheetNewSort}
         label={dialogLabels[openMenu]} sheetRef={menuRef} zIndex={menuStyle?.zIndex as number | undefined} onClose={onClose} tone="settings"

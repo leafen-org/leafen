@@ -3,11 +3,22 @@
     "label": "Buscar en la página"
   },
   "input": {
-    "placeholder": "Buscar o reemplazar…"
+    "placeholder": "Buscar o reemplazar…",
+    "replacement": "Reemplazar con…"
   },
   "actions": {
     "previous": "Coincidencia anterior",
     "next": "Siguiente coincidencia",
+    "replace": "Reemplazar",
+    "replaceOne": "Reemplazar",
+    "replaceAll": "Reemplazar todo",
     "close": "Cerrar búsqueda"
-  }
+  },
+  "replaced_one": "Se reemplazó {{count}} coincidencia.",
+  "replaced_many": "Se reemplazaron {{count}} coincidencias.",
+  "replaced_other": "Se reemplazaron {{count}} coincidencias.",
+  "replacedLeft_one": "{{count}} coincidencia que no se puede reemplazar aquí, como en el título o en una base de datos, queda como está.",
+  "replacedLeft_many": "{{count}} coincidencias que no se pueden reemplazar aquí, como en el título o en una base de datos, quedan como están.",
+  "replacedLeft_other": "{{count}} coincidencias que no se pueden reemplazar aquí, como en el título o en una base de datos, quedan como están.",
+  "replaceNone": "Aquí no se puede reemplazar nada."
 }

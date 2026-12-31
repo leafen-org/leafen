@@ -4,20 +4,21 @@ import { PeopleSearchFailed, type PeopleSearch } from "@/components/people/Peopl
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetHeadButton, PhoneSheetRow } from "@/components/shell/PhoneSheet";
 import { OfflineInWindow } from "@/components/shell/OfflineInWindow";
-import { CheckIcon, ChevronRight, EnvelopeLetterIcon, LinkIcon, Search, XMarkIcon } from "@/icons/leafen";
+import { CheckIcon, ChevronRight, EnvelopeLetterIcon, LinkIcon, Search } from "@/icons/leafen";
 import { QuestionCircleIcon } from "@/icons/leafen/automationIcons";
 import { SheetWindowContext } from "@/components/shell/sheetWindow";
 import { phoneScreen } from "@/lib/screenKind";
 import { InvalidInviteNote, type ShareAlreadyShared } from "./TopBarShareInviteField";
 import { INVITE_GUIDE } from "./TopBarShareHead";
 import { askDiscardInvite } from "./shareDiscardQuestion";
-import { publicMutationRoles, type PublicMutationPrincipalOption, type PublicMutationRole } from "@/publicMutationWire.generated";
-import { sharePermissionDescription, sharePermissionLabel } from "./TopBarSharePermissionPicker";
+import type { PublicMutationPrincipalOption, PublicMutationRole } from "@/publicMutationWire.generated";
+import { PAGE_SHARE_ROLES, sharePermissionDescription, sharePermissionLabel, type ShareRoleChoice } from "./TopBarSharePermissionPicker";
 import { isInviteAddress, type SelectedPrincipal } from "./topBarShareModel";
 import css from "./TopBarSharePhone.module.css";
 import inviteCss from "./TopBarSharePhoneInvite.module.css";
 import { SharePersonMark } from "./SharePersonMark";
 import { SelfMark } from "@/components/people/SelfMark";
+import { TouchInviteField } from "@/components/people/TouchInviteField";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { nameInitial } from "@/lib/nameInitial";
 import { ownWords } from "@/lib/textDirection";
@@ -65,6 +66,28 @@ export function SharePhonePerson({ face, children, data }: { face: ReactNode; ch
 }
 
 /**
+ * The row of those someone or something above gives the page to, a person's
+ * row: its mark in a 40px circle, its name and "›", and under it how many
+ * with their role; pressed, it opens to them.
+ */
+export function SharePhoneGroupRow({ icon, name, count, role, expanded, onPress, data }: {
+  icon: ReactNode; name: string; count: string; role: string; expanded: boolean; onPress(): void; data: Record<`data-${string}`, string>;
+}) {
+  return <button type="button" className={`${css.person} ${css.group}`} aria-expanded={expanded} onClick={onPress} data-share-row {...data}>
+    <SharePhoneGroupMark>{icon}</SharePhoneGroupMark>
+    <span className={css.personText}>
+      <span className={css.personName}><span>{name}</span><ChevronRight size="small" aria-hidden="true" /></span>
+      <span className={css.personRole}>{count} · {role}</span>
+    </span>
+  </button>;
+}
+
+/** A group's mark where a person's face stands: in a 40px circle of the general access tile's tint. */
+export function SharePhoneGroupMark({ children }: { children: ReactNode }) {
+  return <span className={`${css.avatar} ${css.groupMark}`} aria-hidden="true">{children}</span>;
+}
+
+/**
  * The invite screen: "취소" and
  * "초대" at its head; the field, the people chosen as chips in it; "사용 권한
  * 수준" with the role, its choices in a sheet over it; then "사용자 선택",
@@ -83,13 +106,15 @@ export function SharePhonePerson({ face, children, data }: { face: ReactNode; ch
  * Leaving with someone chosen or typed asks first.
  */
 export function SharePhoneInvite({ query, onQuery, chips, onRemoveChip, candidates, onToggle, addressRows, invalidInvites, alreadyShared, onGuestLink,
-  role, onRole, disabled, busy, peopleSearch, selfId, onSubmit, onCancel }: {
+  role, roles: offered = PAGE_SHARE_ROLES, onRole, disabled, busy, peopleSearch, selfId, onSubmit, onCancel }: {
   query: string; onQuery(next: string, composing: boolean): void; chips: SelectedPrincipal[]; onRemoveChip(chip: SelectedPrincipal): void;
   candidates: PublicMutationPrincipalOption[]; onToggle(option: PublicMutationPrincipalOption): void;
   addressRows: boolean; invalidInvites: string[]; alreadyShared: ShareAlreadyShared[];
   /** Makes a guest invite link for one with no address, where the page may have guests (TopBarShareAccessPanel). */
   onGuestLink?: () => void;
   role: PublicMutationRole; onRole(next: PublicMutationRole): void; disabled: boolean; busy: boolean; peopleSearch: PeopleSearch;
+  /** The roles it offers, as the computer's field does (TopBarShareInviteField). */
+  roles?: ShareRoleChoice[];
   selfId: string; onSubmit(): void; onCancel(): void;
 }) {
   const { t } = useTranslation(["topBar", "common"]);
@@ -125,12 +150,9 @@ export function SharePhoneInvite({ query, onQuery, chips, onRemoveChip, candidat
     action={{ label: t("topBar:inviteSend"), onPress: onSubmit, disabled: disabled || busy || (!query.trim() && !chips.length) }}
     data={{ "data-share-invite-step": "", "data-share-phone-invite": "" }}>
     <div className={inviteCss.screen} data-window={wide ? "true" : undefined}>
-      <div className={inviteCss.inviteField} data-chips={chips.length ? "true" : undefined}>
-        {chips.map(chip => <span key={keyOf(chip)} className={inviteCss.chip} data-share-invite-chip>
-          <span {...ownWords()}>{chip.label}</span>
-          <button type="button" aria-label={t("topBar:removeInviteChip", { name: chip.label })} disabled={disabled}
-            onClick={() => { onRemoveChip(chip); input.current?.focus(); }}><XMarkIcon size="tiny" aria-hidden="true" /></button>
-        </span>)}
+      <TouchInviteField inputRef={input} disabled={disabled} chipData="data-share-invite-chip"
+        chips={chips.map(chip => ({ key: keyOf(chip), label: chip.label, removeLabel: t("topBar:removeInviteChip", { name: chip.label }),
+          onRemove: () => onRemoveChip(chip) }))}>
         {/* An email field: the
             email keyboard, small letters with "@", "." and ".com" (iPhone Safari's with "@" and "."). */}
         <input ref={input} type="email" value={query} placeholder={chips.length ? "" : t("topBar:phoneInvitePlaceholder")} disabled={disabled}
@@ -140,7 +162,7 @@ export function SharePhoneInvite({ query, onQuery, chips, onRemoveChip, candidat
             if (event.key === "Backspace" && !query && chips.length) { event.preventDefault(); onRemoveChip(chips[chips.length - 1]); }
             if (fieldEnter(event)) { event.preventDefault(); onSubmit(); }
           }} />
-      </div>
+      </TouchInviteField>
       <InvalidInviteNote names={invalidInvites} />
       <p className={inviteCss.screenLabel}>{t("topBar:inviteAccessLevel")}</p>
       <button type="button" className={inviteCss.screenRow} disabled={disabled} data-share-invite-role={role} onClick={() => setRoles(true)}>
@@ -153,7 +175,8 @@ export function SharePhoneInvite({ query, onQuery, chips, onRemoveChip, candidat
           {row.userId ? <PersonAvatar className={inviteCss.screenAvatar} userId={row.userId} name={row.label} size={28} />
             : <span className={inviteCss.screenAvatar} aria-hidden="true">{nameInitial(row.label)}</span>}
           <span className={inviteCss.screenLabelText} {...ownWords()}>{row.label}
-            {row.isYou ? <SelfMark className={inviteCss.screenYou} text={t("topBar:youMark")} /> : null}</span>
+            {row.isYou ? <SelfMark className={inviteCss.screenYou} text={t("topBar:youMark")} /> : null}
+            {row.from ? <small className={inviteCss.screenFrom} {...ownWords()} data-share-from-above>{row.from}</small> : null}</span>
           <SharePersonMark guest={row.guest} restricted={row.restricted} />
           <span className={inviteCss.screenRole}>{row.roleLabel}</span>
         </div>)}
@@ -187,11 +210,11 @@ export function SharePhoneInvite({ query, onQuery, chips, onRemoveChip, candidat
     {roles ? <PhoneSheet size="half" headEven closeButton title={t("topBar:changeAccess")} onClose={() => setRoles(false)}
       data={{ "data-share-invite-roles": "" }}>
       <PhoneSheetGroup>
-        {[publicMutationRoles.fullAccess, publicMutationRoles.edit, publicMutationRoles.comment, publicMutationRoles.view].map(choice =>
+        {offered.map(choice =>
           <PhoneSheetRow key={choice} label={sharePermissionLabel(choice, t)} description={sharePermissionDescription(choice, t) || undefined} more={false}
             value={role === choice ? <CheckIcon size="small" aria-hidden="true" /> : undefined}
             data={{ "data-share-role": choice, "data-checked": role === choice ? "true" : undefined }}
-            onPress={() => { setRoles(false); onRole(choice); }} />)}
+            onPress={() => { setRoles(false); if (choice !== "none") onRole(choice); }} />)}
       </PhoneSheetGroup>
     </PhoneSheet> : null}
   </PhoneSheet></SheetWindowContext.Provider>;

@@ -19,6 +19,7 @@
     { "goName": "teamspaceInviteLinkUpdate", "tsName": "updateTeamspaceInviteLink", "method": "PUT", "path": "/workspaces/{workspaceId}/teamspaces/{teamspaceId}/invite-link" },
     { "goName": "pageGuestLinkCreate", "tsName": "createPageGuestLink", "method": "POST", "path": "/workspaces/{workspaceId}/page-guest-links" },
     { "goName": "pageGuestLinkList", "tsName": "listPageGuestLinks", "method": "GET", "path": "/pages/{pageId}/page-guest-links" },
+    { "goName": "pageGuestLinkWorkspaceList", "tsName": "listWorkspacePageGuestLinks", "method": "GET", "path": "/workspaces/{workspaceId}/page-guest-links" },
     { "goName": "pageGuestLinkRevoke", "tsName": "revokePageGuestLink", "method": "POST", "path": "/page-guest-links/{linkId}/revoke" }
   ],
   "bounds": [
@@ -58,7 +59,7 @@
       "fields": [
         { "goName": "PrincipalType", "jsonName": "principalType", "goType": "string", "tsType": "\"user\" | \"email\"" },
         { "goName": "PrincipalID", "jsonName": "principalId", "goType": "string", "tsType": "string" },
-        { "goName": "Role", "jsonName": "role", "goType": "string", "tsType": "\"view\" | \"comment\" | \"edit\" | \"full_access\"" },
+        { "goName": "Role", "jsonName": "role", "goType": "string", "tsType": "\"view\" | \"comment\" | \"content_edit\" | \"edit\" | \"full_access\"" },
         { "goName": "Message", "jsonName": "message", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "DatabaseID", "jsonName": "databaseId", "goType": "string", "tsType": "string", "optional": true }
       ]
@@ -82,7 +83,7 @@
       "goName": "accessRequestDecisionInput",
       "tsName": "AccessRequestDecisionInput",
       "fields": [
-        { "goName": "Role", "jsonName": "role", "goType": "string", "tsType": "\"view\" | \"comment\" | \"edit\" | \"full_access\"", "optional": true }
+        { "goName": "Role", "jsonName": "role", "goType": "string", "tsType": "\"view\" | \"comment\" | \"content_edit\" | \"edit\" | \"full_access\"", "optional": true }
       ]
     },
     {
@@ -104,7 +105,7 @@
         { "goName": "PrincipalType", "jsonName": "principalType", "goType": "string", "tsType": "\"user\" | \"email\"", "optional": true },
         { "goName": "PrincipalID", "jsonName": "principalId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "PrincipalLabel", "jsonName": "principalLabel", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "Role", "jsonName": "role", "goType": "string", "tsType": "\"view\" | \"comment\" | \"edit\" | \"full_access\" | \"member\"" },
+        { "goName": "Role", "jsonName": "role", "goType": "string", "tsType": "\"view\" | \"comment\" | \"content_edit\" | \"edit\" | \"full_access\" | \"member\"" },
         { "goName": "CreatedAt", "jsonName": "createdAt", "goType": "int64", "tsType": "number" },
         { "goName": "DecidedBy", "jsonName": "decidedBy", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "DecidedAt", "jsonName": "decidedAt", "goType": "int64", "tsType": "number", "optional": true },
@@ -142,7 +143,9 @@
           "jsonName": "pending",
           "goType": "bool",
           "tsType": "boolean"
-        }
+        },
+        { "goName": "Guest", "jsonName": "guest", "goType": "bool", "tsType": "boolean",
+          "about": "Something in the workspace is shared with you: you are its guest, not only a reader of a page anyone with its web link opens." }
       ]
     },
     {
@@ -176,6 +179,7 @@
         { "goName": "Icon", "jsonName": "icon", "goType": "string", "tsType": "string" },
         { "goName": "Member", "jsonName": "member", "goType": "bool", "tsType": "boolean" },
         { "goName": "Pending", "jsonName": "pending", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Asks", "jsonName": "asks", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "TeamspaceID", "jsonName": "teamspaceId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "TeamspaceName", "jsonName": "teamspaceName", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "TeamspaceIcon", "jsonName": "teamspaceIcon", "goType": "string", "tsType": "string", "optional": true },

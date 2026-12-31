@@ -138,24 +138,6 @@ export function boardMoveGroupValue<Value>({
   return sourceGroupId === targetGroupId ? currentValue : replacementValue;
 }
 
-export function reorderBoardOptionsById(
-  options: readonly BoardOption[],
-  sourceId: string,
-  beforeId: string | null,
-) {
-  const next = options.map((option) => ({ ...option }));
-  const sourceIndex = next.findIndex((option) => option.id === sourceId);
-  if (sourceIndex < 0) return next;
-  const [source] = next.splice(sourceIndex, 1);
-  if (!beforeId) {
-    next.push(source);
-    return next;
-  }
-  const targetIndex = next.findIndex((option) => option.id === beforeId);
-  next.splice(targetIndex < 0 ? next.length : targetIndex, 0, source);
-  return next;
-}
-
 export function projectBoardColumns<Row>({
   rows,
   options,

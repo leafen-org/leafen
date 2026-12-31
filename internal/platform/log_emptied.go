@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"leafen.org/leafen/internal/datafiles"
+	"leafen.org/leafen/internal/keptroom"
 )
 
 // What the platform lets go of is gone from its files. platform.db is opened
@@ -45,7 +45,7 @@ func (service *Service) emptyLogSoon(path string) {
 			}
 			// What is let go of from here on is another moment's.
 			service.emptying.Delete(path)
-			if emptied, _ := datafiles.EmptyLog(opening, path); emptied {
+			if emptied, _ := keptroom.EmptyLog(opening, path); emptied {
 				return
 			}
 			if _, soon := service.emptying.LoadOrStore(path, true); soon {

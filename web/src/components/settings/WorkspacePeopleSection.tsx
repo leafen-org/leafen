@@ -5,30 +5,36 @@ import { api } from "@/api";
 import { ImportedPeopleMapping } from "@/components/ImportedPeopleMapping";
 import { keptByPlatformApp } from "@/components/apps/workspaceApp";
 import { OpenInNew } from "@/icons/leafen";
+import { useSettingsStepTab } from "./settingsSteps";
 import { NativeTab, useNativeTabs } from "@/lib/nativeTabs";
+import { canMakeNativeWorkspaceGroups } from "@/lib/nativeWorkspaceRolePolicy";
 import { organizationModule } from "@/lib/organizationModule";
 import { PEOPLE_DIRECTORY_HREF, usePeopleProfileSettings } from "@/lib/peopleProfiles";
 import { useAccessRevision } from "@/lib/workspaceChangeCheck";
-import { useNoticeFor } from "@/lib/useNoticeFor";
+import { useProductToast } from "@/lib/productToast";
 import type { Session, Workspace } from "@/types";
 import { workspaceMembershipBounds, type WorkspaceGuestDirectoryItem } from "@/workspaceMembershipWire.generated";
 import { styles } from "./workspaceSettingsOverviewStyles";
 import { EmptyLineReadFailed } from "./SettingsRowNotice";
 import { useWorkspacePeople } from "./useWorkspacePeople";
+import { useWorkspaceLeaving } from "./useWorkspaceLeaving";
 import { useWholeWorkspaceMembers } from "./useWholeWorkspaceMembers";
 import { useWorkspaceInvitationWindows, useWholeWorkspaceInvitations } from "./useWorkspaceInvitations";
 import { useWorkspaceMemberWindows } from "./useWorkspaceMemberWindows";
 import { workspaceMemberLabel, type WorkspaceMemberSort } from "./workspaceMemberTableModel";
 import type { WorkspaceMemberDirectoryItem } from "@/workspaceMembershipWire.generated";
 import { GuestInviteSecurityNote } from "./GuestInviteSecurityNote";
+import { WorkspaceGuestLinks } from "./WorkspaceGuestLinks";
 import { WorkspaceGuestList } from "./WorkspaceGuestList";
 import { WorkspaceInviteLinkControls } from "./WorkspaceInviteLinkControls";
 import { WorkspaceMemberTable } from "./WorkspaceMemberTable";
 import { WorkspaceAddMembersDialog, type WorkspaceAddMembersResult } from "./WorkspaceAddMembersDialog";
-import { addWorkspaceMembers, type MemberAddNotice } from "./workspaceMemberAdds";
+import { addWorkspaceMembers } from "./workspaceMemberAdds";
+import { invitationsMailFollow, useInvitationToast } from "./useInvitationToast";
 import addMembersStyles from "./WorkspaceAddMembersDialog.module.css";
 import { workspaceMemberRoleName } from "./WorkspaceMemberRoleMenu";
 import { WorkspaceGroupsTab } from "./WorkspaceGroupsTab";
+import { WaitingRequestsLine } from "./WaitingRequestsLine";
 import { WorkspaceRequestsSection } from "./WorkspaceRequestsSection";
 import { readEveryWindow } from "@/lib/listWindows";
 import { WorkspacePeopleCsvIconButton } from "./WorkspacePeopleCsvExport";
@@ -57,7 +63,10 @@ export function WorkspacePeopleSection({
   initialTab,
   onNavigate,
   onOpenApps,
+  onOpenApp,
   onOpenSecurity,
+  onOpenAdminRoles,
+  onWorkspaceLeft,
   onWorkspaceRefresh,
   session,
   workspace,
@@ -68,10 +77,16 @@ export function WorkspacePeopleSection({
   initialTab?: "requests";
   /** Opens the security settings at who invites whom, from the guests' note and the touch "요청" tab's. */
   onOpenSecurity?: () => void;
+  /** Opens 조직's admin roles, for the organization's owner, who gives them. */
+  onOpenAdminRoles?: () => void;
   /** Closes the settings window on another of the app's addresses. */
   onNavigate?(path: string): void;
   /** Opens 서버 → 앱, for a server administrator. */
   onOpenApps?: () => void;
+  /** Opens the row in 연결 of an app installed as its own account, where an owner changes or disconnects it. */
+  onOpenApp?: (userId: string) => void;
+  /** The person left the workspace from their own row. */
+  onWorkspaceLeft: () => Promise<void>;
   onWorkspaceRefresh: () => Promise<void>;
   session: Session;
   workspace: Workspace;
@@ -80,6 +95,8 @@ export function WorkspacePeopleSection({
   const { phone, touch } = useSidebarLayout(true);
   const touchTabs = touch && !phone;
   const people = useWorkspacePeople({ onWorkspaceRefresh, session, workspace });
+  const leaving = useWorkspaceLeaving({ session, workspace, onWorkspaceLeft });
+  const busyActions = leaving.busy ? new Set([...people.busyActions, `remove:${session.user.id}`]) : people.busyActions;
   const [memberQuery, setMemberQuery] = useState("");
   const [memberAddError, setMemberAddError] = useState("");
   const [memberAddOpen, setMemberAddOpen] = useState(addAsked !== null);
@@ -90,7 +107,7 @@ export function WorkspacePeopleSection({
   // The members' first window, by name; all of them where the workspace has no more.
   const members = people.snapshot?.members ?? [];
   const membersWhole = !people.snapshot?.membersNext;
-  const [chosenTab, setTab] = useState<PeopleTab | null>(touchTabs ? initialTab ?? null : null);
+  const [chosenTab, setTab] = useSettingsStepTab<PeopleTab | null>("people", touchTabs ? initialTab ?? null : null);
   const tab = chosenTab ?? "members";
   // Every member, read whole only where they are all needed: the groups tab, the add window, the imported people's choices.
   const [mappingWanted, setMappingWanted] = useState(false);
@@ -99,27 +116,12 @@ export function WorkspacePeopleSection({
   const allMembers = everyone ?? members;
   // How many invitations wait, and all of them, read whole past their first window where an address is looked for.
   const invitationCount = people.snapshot?.invitationCount ?? 0;
-  // The people the last add named, and the line saying what it did, held to
-  // how they stand — a member, an invitation waiting — so it goes once that is
-  // otherwise: an invitation accepted or cancelled, a request let in, a
-  // member removed (lib/useNoticeFor).
-  const [addedPeople, setAddedPeople] = useState<{ all: readonly string[]; invited: readonly string[] }>({ all: [], invited: [] });
-  const { invitations, reading: invitationsReading } = useWholeWorkspaceInvitations({ session, workspaceId: workspace.id, snapshot: people.snapshot,
-    wanted: memberAddOpen || addedPeople.all.length > 0 });
-  const addedStanding = JSON.stringify(addedPeople.all.map((key) => {
-    const userId = key.startsWith("user:") ? key.slice("user:".length) : "";
-    const email = key.toLowerCase();
-    return [
-      allMembers.some((member) => userId ? member.userId === userId : member.email.toLowerCase() === email),
-      // As the add left them until the invitations are read whole.
-      !userId && (invitationsReading ? addedPeople.invited.includes(key) : invitations.some((invitation) => invitation.email.toLowerCase() === email)),
-    ];
-  }));
-  const [memberAddNotice, setMemberAddNotice] = useNoticeFor<MemberAddNotice>(addedStanding);
-  // An invitation whose mail the server then couldn't send reads so here as its row does.
-  const memberAddNoticeText = memberAddNotice?.mailFailedText && invitations.some((invitation) =>
-    invitation.mailFailed && memberAddNotice.mailed?.includes(invitation.email.toLowerCase()))
-    ? memberAddNotice.mailFailedText : memberAddNotice?.text ?? "";
+  const { invitations } = useWholeWorkspaceInvitations({ session, workspaceId: workspace.id, snapshot: people.snapshot, wanted: memberAddOpen });
+  // What the last add said, in the toast an add leaves wherever it is made (useInvitationToast): the table stays
+  // where it is, and an invitation no mail carries has its link there to copy.
+  const invitationToast = useInvitationToast();
+  const { dismissMessage } = useProductToast();
+  const [memberAddSaid, setMemberAddSaid] = useState("");
   // Imported people map to the owner and the members, not to apps.
   const mappingMembers = useMemo(() => allMembers
     .filter((member) => !member.app && (member.role === "owner" || member.role === "member"))
@@ -156,6 +158,7 @@ export function WorkspacePeopleSection({
   // nothing about adding members: only the people they share a place with
   // are listed to them.
   const restricted = people.snapshot?.currentMember.restricted === true;
+  const canMakeGroups = canManage || Boolean(people.snapshot) && !restricted && canMakeNativeWorkspaceGroups(workspace);
   // "사람 디렉토리 보기 ↗" over the link row while the workspace keeps its people list.
   const profiles = usePeopleProfileSettings();
   const directoryShown = Boolean(onNavigate) && Boolean(people.snapshot) && !restricted && profiles?.workspaceId === workspace.id && profiles.settings.directory;
@@ -168,7 +171,7 @@ export function WorkspacePeopleSection({
   // 설정 → 서버 → 앱, so nobody adds or asks to add anyone here.
   const appManaged = Boolean(workspace.appInstallId);
   const reasonShown = !restricted && (appManaged || Boolean(people.snapshot && memberAddsDisabled));
-  const currentError = memberAddError || people.error;
+  const currentError = memberAddError || leaving.error || people.error;
   const [guestCount, setGuestCount] = useState<number | null>(null);
   const [groupCount, setGroupCount] = useState<number | null>(null);
   const [requestCount, setRequestCount] = useState<number | null>(null);
@@ -214,7 +217,6 @@ export function WorkspacePeopleSection({
   // window with their addresses.
   async function upgradeGuests(guests: WorkspaceGuestDirectoryItem[]) {
     setMemberAddError("");
-    setMemberAddNotice(null);
     if (guests.some((guest) => !guest.userId)) {
       setAddInitial(guests.map((guest) => guest.email));
       setMemberAddOpen(true);
@@ -227,10 +229,10 @@ export function WorkspacePeopleSection({
 
   async function addMembers(emails: string[], message: string, picked: readonly { userId: string }[] = [], restricted = false): Promise<WorkspaceAddMembersResult> {
     setMemberAddError("");
-    setMemberAddNotice(null);
     const result = await addWorkspaceMembers(people.addMembers, t, emails, message, picked, restricted);
-    setAddedPeople({ all: result.added, invited: result.invited });
-    if (result.follow) setMemberAddNotice(result.follow);
+    setMemberAddSaid(result.notice);
+    invitationToast(result.notice, result.signupToken, undefined,
+      invitationsMailFollow(session, workspace.id, result.follow?.mailed ?? [], result.follow?.mailFailedText ?? ""));
     return { added: result.added, error: result.error };
   }
 
@@ -274,7 +276,7 @@ export function WorkspacePeopleSection({
     </a>
   );
 
-  const tabActions = tab === "groups" ? (canManage ? (
+  const tabActions = tab === "groups" ? (canMakeGroups ? (
     <button type="button" className={addMembersStyles.trigger} data-group-create onClick={() => setGroupCreateOpen(true)}>
       {t("groupCreate")}
     </button>
@@ -291,14 +293,10 @@ export function WorkspacePeopleSection({
       id="people"
       className={styles.section}
       aria-label={t("navWorkspaceMembers")}
-      aria-busy={people.loading || people.busyActions.size > 0}
+      aria-busy={people.loading || busyActions.size > 0}
     >
 
       {currentError ? <div className={styles.notice} role="alert">{currentError}</div> : null}
-
-      {memberAddNoticeText && !currentError ? (
-        <div className={styles.notice} data-tone="neutral" role="status">{memberAddNoticeText}</div>
-      ) : null}
 
       {reasonShown ? (
         <div id={memberAddsReasonId} className={styles.notice} data-tone="neutral" data-app-workspace-members={appManaged ? "" : undefined}>
@@ -346,13 +344,15 @@ export function WorkspacePeopleSection({
       {tab === "requests" ? (
         <WorkspaceRequestsSection session={session} workspace={workspace} touchTab onOpenSecurity={onOpenSecurity} />
       ) : tab === "groups" ? (
-        <WorkspaceGroupsTab session={session} workspace={workspace} members={allMembers} membersReading={!membersWhole && !everyone} canManage={canManage}
+        <WorkspaceGroupsTab session={session} workspace={workspace} members={allMembers} membersReading={!membersWhole && !everyone} canNameOwners={canManage}
           createOpen={groupCreateOpen} onCreateOpenChange={setGroupCreateOpen} onCount={setGroupCount} />
       ) : <>
       {tab === "guests" ? <>
+        {people.snapshot && !canManage && !restricted ? <WaitingRequestsLine kind="guest" session={session} workspaceId={workspace.id} again="" /> : null}
         {onOpenSecurity && !touch ? <GuestInviteSecurityNote onOpenSecurity={onOpenSecurity} /> : null}
+        <WorkspaceGuestLinks session={session} workspace={workspace} />
         <WorkspaceGuestList key={guestReload} session={session} workspace={workspace} query={memberQuery}
-          canManage={canManage && !appManaged} onCount={setGuestCount}
+          canManage={canManage && !appManaged} onCount={setGuestCount} onOpenApp={canManage ? onOpenApp : undefined}
           onUpgrade={canManage && memberAddsEnabled && !appManaged ? (guests) => void upgradeGuests(guests) : undefined} />
       </> : <>
 
@@ -371,15 +371,18 @@ export function WorkspacePeopleSection({
         <WorkspaceMemberTable members={filteredMembers} invitations={filteredInvitations} session={session} workspace={workspace}
           emptyText={t("noSearchResults")} sort={memberSort} onSort={setMemberSort} ownerCount={ownerCount}
           pending={listedMembers.pending} ended={listedMembers.ended} readMore={listRead.readMore} failure={listRead.failure} onRetry={listRead.retry}
-          canManage={canManage} restrictable={organizationModule()?.restrictMember !== undefined} busyActions={people.busyActions}
+          canManage={canManage} restrictable={organizationModule()?.restrictMember !== undefined} busyActions={busyActions}
           onOwner={(userId, owner) => void people.setOwner(userId, owner)}
           onRestrict={(userId, restricted) => void people.restrictMember(userId, restricted)}
-          onRemove={(userId) => void people.removeMember(userId)}
+          onRemove={(userId) => void (userId === session.user.id ? leaving.leave() : people.removeMember(userId))} onOpenApp={canManage ? onOpenApp : undefined}
+          onOpenAdminRoles={onOpenAdminRoles}
           onCancelInvitation={(invitationId) => {
-            setMemberAddNotice(null);
+            dismissMessage(memberAddSaid);
             void people.cancelInvitation(invitationId);
           }} />
       ) : null}
+      {people.snapshot && !canManage && !restricted ? <WaitingRequestsLine kind="member" session={session} workspaceId={workspace.id}
+        again={memberAddSaid} /> : null}
       {people.loading && members.length === 0 && !people.readFailed ? (
         <div className={styles.emptyState}>{t("loadingMembers")}</div>
       ) : null}
@@ -391,8 +394,9 @@ export function WorkspacePeopleSection({
       ) : null}
       </>}
 
-      {/* A member maps the imported people of the pages they may change; the owner, the workspace's. */}
-      {(canManage || (people.snapshot?.currentMember.role === "member" && !restricted)) && tab === "members" ? <ImportedPeopleMapping
+      {/* A member maps the imported people of the pages they may change; the owner, the workspace's.
+          One moved to another server maps them there: here the list was refused, and said the owner had no permission. */}
+      {!workspace.moveState && (canManage || (people.snapshot?.currentMember.role === "member" && !restricted)) && tab === "members" ? <ImportedPeopleMapping
         bounds={people.importedPeopleBounds}
         members={mappingMembers}
         ownPagesOnly={!canManage}

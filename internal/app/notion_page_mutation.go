@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -19,6 +20,7 @@ func serveNotionPageCreate(event *core.RequestEvent, ygo *pocketBaseYgoPersisten
 	if err := bindNotionStrictJSON(event, &input); err != nil {
 		return notionBindRefused(event, err)
 	}
+	input.MarkdownVersion = notionAPIReadingOf(event.Request).markdownVersion(input.MarkdownVersion)
 	if input.AllowAsync {
 		if input.Markdown == nil {
 			return notionPageValidationError(event, "allow_async requires markdown")
@@ -262,7 +264,11 @@ func serveNotionPageUpdate(
 	// on the page as the erase and the template leave it: erase_content takes
 	// a title, icon, cover, lock or trash beside it (seen 2026-11-14).
 	title, titleSpans, titleChanged, err := notionOrdinaryPageTitle(input.Properties.object(),
-		notionNameMentions(event.App, authorization.Identity, authorization.Page))
+		keepingMentionWords(event.App, notionNameMentions(event.App, authorization.Identity, authorization.Page),
+			storedPageTitleSpansSQL, dbx.Params{"id": authorization.Page.Page.Id}))
+	if storageFailure(err) {
+		return notionRequestNotCompleted(event, err)
+	}
 	if err != nil {
 		if answered, missing := notionUserMissingAnswer(event, err); missing {
 			return answered

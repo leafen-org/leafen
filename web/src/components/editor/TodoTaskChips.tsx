@@ -9,6 +9,7 @@ import { localIsoDate } from "./mentionCalendarModel";
 import { blockItemText } from "./blockItemLabels";
 import { DateMentionEditor, type DateMentionTarget } from "./DateMentionEditor";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
+import { heldMark } from "./heldControlPress";
 import { TodoAssigneePicker } from "./TodoAssigneePicker";
 import {
   todoAssignees, todoAssigneesChange, todoDue, todoDueChange, todoDueLabel, todoDueOnReaderClock, useTodoMenuPreview, type TodoDue,
@@ -78,7 +79,7 @@ function TodoTaskChips({ adapter, block, run }: TaskProps) {
   if (!editable && !assignees.length && !due) return null;
   const addPerson = editable && !assignees.length && !preview?.userId, addDue = editable && !due && !preview?.due;
   return (
-    <span ref={rootRef} className={styles.chips} contentEditable={false} data-todo-task data-editable={editable ? "true" : undefined}
+    <span ref={rootRef} className={styles.chips} contentEditable={false} data-press-to-block={heldMark(adapter)} data-todo-task data-editable={editable ? "true" : undefined}
       data-adds={addPerson || addDue ? "true" : undefined}>
       {addPerson ? (
         <button ref={addPeopleRef} type="button" className={styles.add} data-edit-control aria-label={blockItemText("todo.addAssignee")}

@@ -37,7 +37,8 @@ type replicaLeftSender struct {
 	files  *replicaLeftFiles
 	marks  replicaLeftMarks
 	listed bool
-	// heard is when it began or last had an answer.
+	// began is when it began, and heard when it did or last had an answer.
+	began time.Time
 	heard time.Time
 	// answer is what of it the other wants.
 	answer replicaLeftAnswer
@@ -58,7 +59,7 @@ func (runner *replicationRunner) startLeftBehind(ctx context.Context, fence *rep
 	}
 	runner.leavingWait.Go(func() {
 		defer runner.leaving.Store(false)
-		sender := &replicaLeftSender{app: runner.app, heard: time.Now(), sent: map[int]time.Time{}, show: runner.setLeftBehind}
+		sender := &replicaLeftSender{app: runner.app, began: time.Now(), heard: time.Now(), sent: map[int]time.Time{}, show: runner.setLeftBehind}
 		defer runner.setLeftBehind(replicaServerLeft{})
 		defer sender.close()
 		defer func() { sender.files.drop() }()
@@ -106,7 +107,7 @@ func (sender *replicaLeftSender) turn(ctx context.Context) (done bool, pause tim
 		if err != nil {
 			return false, 0, err
 		}
-		if files.count == 0 {
+		if files.count == 0 && !sender.changesDue(fence) {
 			return true, 0, settleReplicaFence(dataDir)
 		}
 		if sender.marks, err = markReplicaLeft(files); err != nil {
@@ -134,6 +135,17 @@ func (sender *replicaLeftSender) turn(ctx context.Context) (done bool, pause tim
 	if source.owner == nil || source.owner.Holder == holder.Holder || !source.readable {
 		return false, replicaLeftSendWait, nil
 	}
+	if sender.changesDue(fence) {
+		if err := sender.sayChanges(ctx, source, writer, fence); err != nil {
+			return false, 0, err
+		}
+	}
+	if sender.files.count == 0 {
+		if sender.changesDue(fence) {
+			return false, replicaLeftSendEvery, nil
+		}
+		return true, 0, settleReplicaFence(dataDir)
+	}
 	if !sender.listed {
 		if err := sender.list(source, writer); err != nil {
 			return false, 0, err
@@ -155,6 +167,10 @@ func (sender *replicaLeftSender) turn(ctx context.Context) (done bool, pause tim
 	}
 	sender.heard = time.Now()
 	if sender.answer.asks == 0 {
+		// It has the files, and may not have asked yet what else this one took.
+		if sender.changesDue(fence) {
+			return false, replicaLeftSendEvery, nil
+		}
 		if err := removeReplicaLeft(source.store, source.key, writer); err != nil {
 			return false, 0, err
 		}

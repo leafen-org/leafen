@@ -7,6 +7,8 @@ import { filePreviewWidth, useWorkspaceFile, useWorkspaceFileUrl } from "@/lib/f
 import { useImageLoadFailure } from "@/lib/imageLoadFailure";
 import { nativeWorkspaceFileLocator } from "@/lib/workspaceFileTransport";
 import { formatFileSize } from "../database/files";
+import { ShowsWhenConnected } from "../ShowsWhenConnected";
+import { waitsWords } from "../database/PropertyFilesCellView";
 import { ImageLoadFailure } from "../editor/ImageLoadFailure";
 import { HoverTip } from "../IconTipButton";
 import styles from "./CommentAttachments.module.css";
@@ -92,7 +94,7 @@ function CommentImage({ file, small, rest, onOpen, tools }: {
   const { t } = useTranslation("commentsPanel");
   const shown = useWorkspaceFile(nativeWorkspaceFileLocator(file.id), ["data:image/"], { width: filePreviewWidth(small ? 48 : 240) });
   const url = shown.url;
-  const failure = useImageLoadFailure(url, shown.failedStatus);
+  const failure = useImageLoadFailure(url, shown.failedStatus, shown.away);
   const picture = useRef<HTMLImageElement>(null);
   if (failure.failed) {
     return (
@@ -100,6 +102,10 @@ function CommentImage({ file, small, rest, onOpen, tools }: {
         <ImageLoadFailure url={url} refused={shown.failedStatus} />
       </div>
     );
+  }
+  if (failure.away) {
+    return <span className={styles.imagePlaceholder} data-small={small || undefined} data-comment-attachment={file.id} {...(small ? waitsWords(true) : {})}>
+      {small ? null : <ShowsWhenConnected small />}</span>;
   }
   if (!url) return <span className={styles.imagePlaceholder} data-small={small || undefined} data-comment-attachment={file.id} aria-hidden="true" />;
   const face = (

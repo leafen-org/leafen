@@ -27,6 +27,7 @@ type storedPageHistoryRestoreReceipt struct {
 	RequestHash       string `db:"request_hash"`
 	RestoredVersionID string `db:"restored_version_id"`
 	Revision          int    `db:"revision"`
+	CreatedAt         int64  `db:"created_at"`
 }
 
 func loadPageHistoryRestoreReceipt(
@@ -35,7 +36,7 @@ func loadPageHistoryRestoreReceipt(
 	receipt := storedPageHistoryRestoreReceipt{}
 	err := app.DB().NewQuery(`
 		SELECT [[actor_id]],[[page_id]],[[request_id]],[[request_hash]],
-			[[restored_version_id]],[[revision]]
+			[[restored_version_id]],[[revision]],[[created_at]]
 		FROM {{leafen_page_history_restore_receipts}}
 		WHERE [[actor_id]]={:actorId} AND [[request_id]]={:requestId}
 	`).Bind(dbx.Params{"actorId": actorID, "requestId": requestID}).One(&receipt)

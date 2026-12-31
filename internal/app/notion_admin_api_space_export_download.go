@@ -23,6 +23,14 @@ const (
 	notionAdminSpaceExportDownloadLifetime  = 5 * time.Minute
 )
 
+// notionAdminDownloadKind tells one kind of file's download addresses from
+// another's: neither takes the other's.
+type notionAdminDownloadKind struct{ prefix, domain string }
+
+var notionAdminSpaceExportDownloadKind = notionAdminDownloadKind{
+	prefix: notionAdminSpaceExportDownloadPrefix, domain: notionAdminSpaceExportDownloadDomain,
+}
+
 type notionAdminSpaceExportDownloadClaim struct {
 	Version        int    `json:"v"`
 	OrganizationID string `json:"o"`
@@ -40,21 +48,12 @@ func notionAdminSpaceExportDownloadURL(
 	exportJobID string,
 ) (string, int64, error) {
 	expiresAt := time.Now().UTC().Add(notionAdminSpaceExportDownloadLifetime).UnixMilli()
-	claim := notionAdminSpaceExportDownloadClaim{
-		Version:        notionAdminSpaceExportDownloadVersion,
+	token, err := notionAdminSpaceExportDownloadKind.token(secret, notionAdminSpaceExportDownloadClaim{
 		OrganizationID: identity.OrganizationID, TokenID: identity.TokenID,
 		WorkspaceID: workspaceID, ExportJobID: exportJobID, ExpiresAt: expiresAt,
-	}
-	payload, err := json.Marshal(claim)
+	})
 	if err != nil {
 		return "", 0, err
-	}
-	encoded := base64.RawURLEncoding.EncodeToString(payload)
-	signature := notionAdminSpaceExportDownloadSignature(secret, encoded)
-	token := notionAdminSpaceExportDownloadPrefix + "." + encoded + "." +
-		base64.RawURLEncoding.EncodeToString(signature)
-	if len(token) > notionAdminSpaceExportDownloadMaxLength {
-		return "", 0, errNotionAdminSpaceExportUnavailable
 	}
 	publicWorkspaceID, err := notionCompatibleWorkspaceID(workspaceID)
 	if err != nil {
@@ -86,10 +85,8 @@ func serveNotionAdminSpaceExportDownload(
 	if err != nil {
 		return notionAdminSpaceExportError(event, notionAdminInvalid(errNotionAdminSpaceExportInvalid, "The workspace ID should be a UUID."))
 	}
-	claim, secret, err := decodeNotionAdminSpaceExportDownloadClaim(
-		event.App, values[0], workspaceID, exportJobID, time.Now().UTC(),
-	)
-	if err != nil {
+	claim, secret, err := notionAdminSpaceExportDownloadKind.claim(event.App, values[0], exportJobID, time.Now().UTC())
+	if err != nil || claim.WorkspaceID != workspaceID {
 		return notionAdminSpaceExportError(event, errNotionAdminTokenUnauthorized)
 	}
 	artifact, err := authorizeNotionAdminSpaceExportDownload(
@@ -144,18 +141,32 @@ func authorizeNotionAdminSpaceExportDownload(
 	return artifact, err
 }
 
-func decodeNotionAdminSpaceExportDownloadClaim(
-	app core.App,
-	token string,
-	workspaceID string,
-	exportJobID string,
-	now time.Time,
+// token is what a download address carries: what it opens, signed with the
+// secret of the token it was given to.
+func (kind notionAdminDownloadKind) token(secret string, claim notionAdminSpaceExportDownloadClaim) (string, error) {
+	claim.Version = notionAdminSpaceExportDownloadVersion
+	payload, err := json.Marshal(claim)
+	if err != nil {
+		return "", err
+	}
+	encoded := base64.RawURLEncoding.EncodeToString(payload)
+	token := kind.prefix + "." + encoded + "." + base64.RawURLEncoding.EncodeToString(kind.signature(secret, encoded))
+	if len(token) > notionAdminSpaceExportDownloadMaxLength {
+		return "", errNotionAdminSpaceExportUnavailable
+	}
+	return token, nil
+}
+
+// claim reads what a download address carries for the job it names, and the
+// secret it was signed with; unauthorized for one that isn't good.
+func (kind notionAdminDownloadKind) claim(
+	app core.App, token, exportJobID string, now time.Time,
 ) (notionAdminSpaceExportDownloadClaim, string, error) {
 	if len(token) == 0 || len(token) > notionAdminSpaceExportDownloadMaxLength {
 		return notionAdminSpaceExportDownloadClaim{}, "", errNotionAdminTokenUnauthorized
 	}
 	parts := strings.Split(token, ".")
-	if len(parts) != 3 || parts[0] != notionAdminSpaceExportDownloadPrefix {
+	if len(parts) != 3 || parts[0] != kind.prefix {
 		return notionAdminSpaceExportDownloadClaim{}, "", errNotionAdminTokenUnauthorized
 	}
 	payload, err := base64.RawURLEncoding.DecodeString(parts[1])
@@ -167,7 +178,7 @@ func decodeNotionAdminSpaceExportDownloadClaim(
 	decoder.DisallowUnknownFields()
 	if decoder.Decode(&claim) != nil || claim.Version != notionAdminSpaceExportDownloadVersion ||
 		claim.OrganizationID == "" || len(claim.TokenID) != 15 ||
-		claim.WorkspaceID != workspaceID || claim.ExportJobID != exportJobID ||
+		claim.WorkspaceID == "" || claim.ExportJobID != exportJobID ||
 		claim.ExpiresAt <= now.UnixMilli() {
 		return notionAdminSpaceExportDownloadClaim{}, "", errNotionAdminTokenUnauthorized
 	}
@@ -179,14 +190,14 @@ func decodeNotionAdminSpaceExportDownloadClaim(
 		return notionAdminSpaceExportDownloadClaim{}, "", refusedUnlessStorage(errNotionAdminTokenUnauthorized, err)
 	}
 	signature, err := base64.RawURLEncoding.DecodeString(parts[2])
-	if err != nil || !hmac.Equal(signature, notionAdminSpaceExportDownloadSignature(secret, parts[1])) {
+	if err != nil || !hmac.Equal(signature, kind.signature(secret, parts[1])) {
 		return notionAdminSpaceExportDownloadClaim{}, "", errNotionAdminTokenUnauthorized
 	}
 	return claim, secret, nil
 }
 
-func notionAdminSpaceExportDownloadSignature(secret string, payload string) []byte {
+func (kind notionAdminDownloadKind) signature(secret, payload string) []byte {
 	mac := hmac.New(sha256.New, []byte(secret))
-	_, _ = mac.Write([]byte(notionAdminSpaceExportDownloadDomain + "\x00" + payload))
+	_, _ = mac.Write([]byte(kind.domain + "\x00" + payload))
 	return mac.Sum(nil)
 }

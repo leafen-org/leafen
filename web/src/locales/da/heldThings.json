@@ -1,0 +1,92 @@
+{
+  "understood": "OK",
+  "open": "Åbn",
+  "turnOn": "Slå til",
+  "others": "Se, hvad der ellers kom med, men er slået fra",
+  "openSettings": "Åbn indstillinger",
+  "reading": "Indlæser …",
+  "readFailed": "Kunne ikke indlæse dette.",
+  "readAgain": "Prøv igen",
+  "pressToOpen": "Tryk for at åbne",
+  "pressToTurnOn": "Tryk for at slå til",
+  "off": {
+    "screen": "Denne integrering fra {{site}} er slået fra",
+    "screenAlone": "Denne integrering er slået fra",
+    "picture": "Dette billede fra {{site}} er slået fra",
+    "pictureAlone": "Dette billede er slået fra",
+    "video": "Denne video fra {{site}} er slået fra",
+    "videoAlone": "Denne video er slået fra",
+    "audio": "Denne lyd fra {{site}} er slået fra",
+    "audioAlone": "Denne lyd er slået fra",
+    "pdf": "Denne PDF fra {{site}} er slået fra",
+    "pdfAlone": "Denne PDF er slået fra",
+    "file": "Denne fil fra {{site}} er slået fra",
+    "fileAlone": "Denne fil er slået fra",
+    "htmlAlone": "Denne HTML er slået fra",
+    "htmlNamed": "HTML'en ”{{name}}” er slået fra",
+    "appNamed": "Appblokken ”{{name}}” er slået fra",
+    "appAlone": "Denne appblok er slået fra"
+  },
+  "gone": "Det, der var her, kan ikke findes længere.",
+  "barred": "Din organisations indstillinger holder dette slået fra.",
+  "stillOff": "Det er stadig slået fra.",
+  "whoTurnsOn": "En person, der kan redigere denne side, kan slå det til.",
+  "whoTurnsOnHtml": "En person, der kan redigere den side, det er på, kan slå det til.",
+  "blank": "Hvor skal det sendes hen?",
+  "blankDetail": "Den kom med uden adresse eller modtager. Når du tilføjer en, er den slået til.",
+  "failed": "Kunne ikke slå den til. Prøv igen.",
+  "button": {
+    "title": "Vil du slå denne knap til?",
+    "titleNamed": "Vil du slå ”{{name}}” til?",
+    "detail": "Denne knap kom med i en import og sender til et sted uden for Leafen. Når den er slået til, virker den for alle."
+  },
+  "automation": {
+    "title": "Vil du slå denne automatisering til?",
+    "titleNamed": "Vil du slå ”{{name}}” til?",
+    "detail": "Denne automatisering kom med i en import. Når den er slået til, kører den af sig selv.",
+    "blankDetail": "Den kom med uden adresse eller modtager. Tilføj en, og slå så automatiseringen til."
+  },
+  "frame": {
+    "screen": {
+      "title": "Vil du åbne denne integrering fra et andet websted?",
+      "detail": "Det kom med i en import. Når det er åbnet, vises det for alle, der ser denne side, og de opretter forbindelse til det websted."
+    },
+    "picture": {
+      "title": "Vil du åbne dette billede fra et andet websted?",
+      "detail": "Det kom med i en import. Når det er åbnet, vises det for alle, der ser denne side, og de opretter forbindelse til det websted."
+    },
+    "video": {
+      "title": "Vil du åbne denne video fra et andet websted?",
+      "detail": "Det kom med i en import. Når det er åbnet, vises det for alle, der ser denne side, og de opretter forbindelse til det websted."
+    },
+    "audio": {
+      "title": "Vil du åbne denne lyd fra et andet websted?",
+      "detail": "Det kom med i en import. Når det er åbnet, vises det for alle, der ser denne side, og de opretter forbindelse til det websted."
+    },
+    "pdf": {
+      "title": "Vil du åbne denne PDF fra et andet websted?",
+      "detail": "Det kom med i en import. Når det er åbnet, vises det for alle, der ser denne side, og de opretter forbindelse til det websted."
+    },
+    "file": {
+      "title": "Vil du åbne denne fil fra et andet websted?",
+      "detail": "Dette fillink kom med i en import. Når det er åbnet, kan alle, der ser denne side, bruge det."
+    }
+  },
+  "html": {
+    "title": "Vil du åbne denne HTML?",
+    "titleNamed": "Vil du åbne ”{{name}}”?",
+    "detail": "Denne HTML kom med i en import. Den kan ikke læse noget i Leafen, men den kan oprette forbindelse til andre websteder. Indtast aldrig en adgangskode i den."
+  },
+  "app": {
+    "title": "Vil du slå denne appblok til?",
+    "titleNamed": "Vil du slå appblokken ”{{name}}” til?",
+    "detail": "Den kom med i en import. Når den er slået til, kører appen med de indstillinger, der kom med den."
+  },
+  "step": {
+    "off": "Slået fra: {{type}}",
+    "offTo": "Slået fra: {{type}} til {{site}}",
+    "blank": "Ingen modtager endnu: {{type}}",
+    "fill": "Tilføj modtager",
+    "replace": "Erstat med min egen"
+  }
+}

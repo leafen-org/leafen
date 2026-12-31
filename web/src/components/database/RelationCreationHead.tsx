@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, X } from "../icons";
+import { RoundCloseIcon } from "@/icons/leafen";
+import { ArrowLeft } from "../icons";
 import styles from "./RelationPropertyCreationDialog.module.css";
 
 /**
@@ -25,7 +26,7 @@ export function RelationCreationHead({ title, busy, onBack, onCancel }: {
       <strong>{title}</strong>
       <button type="button" className={styles.relationCreateClose} aria-label={t("propertyTypeConfig:cancelRelationCreation")}
         disabled={busy} onClick={(event) => onCancel(event.detail === 0)}>
-        <X size="tiny" aria-hidden="true" />
+        <RoundCloseIcon size="tiny" aria-hidden="true" />
       </button>
     </div>
   );

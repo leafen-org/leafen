@@ -249,6 +249,7 @@ func (tiers workspaceSearchTiers) pathsUnder(titled map[string]uint64, hidden ma
 			CROSS JOIN {{leafen_pages}} [[placed]] ON [[placed]].[[id]] = [[place]].[[value]]
 			CROSS JOIN {{leafen_database_row_pages}} [[row_page]] ON [[row_page]].[[owner]] = [[placed]].[[owner]]
 				AND [[row_page]].[[workspace_id]] = {:workspaceId} AND [[row_page]].[[container_page_id]] = [[placed]].[[id]]
+				AND ` + databaseReadPageSQL("[[row_page]].[[data_source_id]]", "[[row_page]].[[container_page_id]]") + ` = [[placed]].[[id]]
 			UNION ALL
 			SELECT [[row_page]].[[row_id]], [[container]].[[id]], TRUE FROM json_each({:ids}) [[place]]
 			CROSS JOIN {{leafen_database_containers}} [[container]] ON [[container]].[[id]] = [[place]].[[value]]
@@ -256,7 +257,8 @@ func (tiers workspaceSearchTiers) pathsUnder(titled map[string]uint64, hidden ma
 			CROSS JOIN {{leafen_database_container_sources}} [[member]] ON [[member]].[[workspace_id]] = {:workspaceId}
 				AND [[member]].[[container_id]] = [[container]].[[id]]
 			CROSS JOIN {{leafen_database_row_pages}} [[row_page]] ON [[row_page]].[[owner]] = [[member]].[[owner]]
-				AND [[row_page]].[[workspace_id]] = {:workspaceId} AND [[row_page]].[[container_page_id]] = [[container]].[[page_id]]
+				AND [[row_page]].[[workspace_id]] = {:workspaceId} AND [[row_page]].[[container_page_id]] IN ([[container]].[[page_id]],
+					(SELECT [[stand]].[[other]] FROM (` + heldDatabaseStandsSQL + `) [[stand]] WHERE [[stand]].[[source_id]] = [[member]].[[data_source_id]]))
 				AND [[row_page]].[[data_source_id]] = [[member]].[[data_source_id]]
 		`).Bind(dbx.Params{"workspaceId": tiers.workspaceID, "ids": string(encoded)}).All(&held); err != nil {
 			return nil, nil, false, err

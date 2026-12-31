@@ -58,7 +58,7 @@ function publicRowValueContext(row: GraphRow, graph: ContentGraph, workspaceId: 
  * pinned properties and "세부 정보 보기" under the title, then the page's modules — its body after them, as the page draws
  * it, under its tabs where it has them — and the details panel, a column at the window's right from its top to its
  * foot, 385 wide, its "»" in the header's row, or on a phone a whole screen "페이지 정보". The line over the body closes
- * them, as a member's page draws it.
+ * them where the page has a body.
  */
 export function PublicRowPageProperties({ page, graph, layout }: { page: Page; graph: ContentGraph; layout?: DatabasePageLayout }) {
   const row = graph.rows.find((candidate) => candidate.id === page.id);
@@ -86,13 +86,13 @@ export function PublicRowPageProperties({ page, graph, layout }: { page: Page; g
   );
   // The body's line stands nearer the property list than anything else the layout puts over the body.
   const over = layout ? layout.page.filter((module) => module.kind !== "content" && module.kind !== "comments").at(-1)?.kind : "properties";
-  const bodyLine = <div className={layoutStyles.bodyLine} data-row-page-body-line={over === "properties" ? "list" : ""} />;
-  if (!layout) return <><div className={detailIds.length ? undefined : layoutStyles.publicLayout} data-public-row-properties={row.id}>
+  const bodyLine = graph.blocks.length ? <div className={layoutStyles.bodyLine} data-row-page-body-line={over === "properties" ? "list" : ""} /> : null;
+  if (!layout) return <><div className={`${layoutStyles.publicRow} ${detailIds.length ? "" : layoutStyles.publicLayout}`} data-public-row-properties={row.id}>
     {list({ headed: true })}</div>{bodyLine}</>;
   const placed = pageLayoutPlacedProperties(layout);
   const icons = layout.options.propertyIcons;
   return (<>
-    <div className={layoutStyles.publicLayout} data-public-row-properties={row.id}>
+    <div className={`${layoutStyles.publicRow} ${layoutStyles.publicLayout}`} data-public-row-properties={row.id}>
       <RowPagePinnedProperties pinned={layout.heading.pinned} properties={properties} labels={layout.heading.labels} icons={icons}
         values={row.values} valueRow={valueRow} propertyValueContext={context} details={details} />
       <PageLayoutTabProviders environment={tabEnvironment}>

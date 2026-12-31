@@ -18,6 +18,7 @@ import { NativeActionMenuItem, NativeMenuHeader, NativeMenuSection } from "@/lib
 import { SidebarProfileOptions, type ProfileMenuOptions, type ProfileAction } from "./SidebarProfileOptions";
 import { useWorkspaceOrderDrag } from "./useWorkspaceOrderDrag";
 import { openAppInTenancy } from "@/components/apps/appTenancyChoice";
+import { LinePieces } from "@/components/LinePieces";
 import { markSwitcherEntry } from "./switcherEntry";
 import { nameInitial } from "@/lib/nameInitial";
 import { openOwnSpaceHere, useOwnSpaceOffer } from "@/lib/ownSpaceHere";
@@ -346,12 +347,13 @@ function ProfileHeader({ profile, actions, showHost, sameHeads, options, onOptio
   const trigger = useRef<HTMLDivElement | HTMLAnchorElement>(null);
   const server = profileServer(profile, t("profiles.thisDevice"));
   const head = profileHead(profile, showHost, t("profiles.thisDevice"));
-  const label = sameHeads.has(head) && profile.accountEmail && !head.includes(profile.accountEmail) ? `${head} · ${profile.accountEmail}` : head;
+  const pieces = sameHeads.has(head) && profile.accountEmail && !head.includes(profile.accountEmail) ? [head, profile.accountEmail] : [head];
+  const label = pieces.join(" · ");
   const detail = [showHost ? "" : server, profile.accountEmail, showHost ? profile.host : ""].filter((part) => part && !label.includes(part)).join(" · ");
   const open = options?.id === profile.id;
   return <>
     <NativeMenuHeader className={styles.profileHeader}>
-      <span className={styles.profileLabel} title={detail || undefined} data-profile-label>{label}</span>
+      <span className={styles.profileLabel} title={detail || undefined} data-profile-label><LinePieces pieces={pieces} /></span>
 
       {open ? <SidebarProfileOptions options={options} actions={actions} onClose={() => onOptions(null)} /> : null}
     </NativeMenuHeader>

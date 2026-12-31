@@ -46,7 +46,7 @@ func (name linkedPageName) goesByMadeName() bool {
 
 // opensTo reports a reader the database its source is from opens to.
 func (name linkedPageName) opensTo(closer func() searchMentionCloser) bool {
-	return name.SourceID != "" && closer()("database", name.SourceID) == mentionOpens
+	return name.SourceID != "" && closer()("database", name.SourceID).opens()
 }
 
 // madeNameNow is the name the page goes by now: the one it was made with

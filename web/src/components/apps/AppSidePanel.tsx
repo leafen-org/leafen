@@ -11,21 +11,26 @@ import { usePagesApps } from "./platformPageApps";
 import { useAppDataOfWorkspaces } from "./useAppDataOfWorkspaces";
 import { PlatformSeatFrame } from "./PlatformSeatFrame";
 
+export { useAppPanel } from "./useAppPanel";
+
 // An app beside a page (docs/app-platform.md 2), docked where the
 // page's discussions dock and closed by the bar's "»" the same way: the app
 // knows the page it is beside and reads it with what the app may read. Where
 // it can't dock (a phone, pageSidePanelDocks) it is a sheet over the page,
 // closed by its own "완료". A platform app's panel is the platform's place
 // for it (PlatformSeatFrame), as its blocks are; one it has that doesn't
-// draw here says why as the platform knows it (usePagesAppAvailability).
+// draw here says why as the platform knows it (usePagesAppAvailability). Docked,
+// it stays under a comment opened over it, out of sight (`hidden`), with what
+// was being written in it.
 
-export function AppSidePanel({ session, appId, pageId, workspaceId, organizationId, docked = true, onClose }: {
+export function AppSidePanel({ session, appId, pageId, workspaceId, organizationId, docked = true, hidden = false, onClose }: {
   session: Session;
   appId: string;
   pageId: string;
   workspaceId: string;
   organizationId?: string;
   docked?: boolean;
+  hidden?: boolean;
   onClose(): void;
 }) {
   const { t, i18n } = useTranslation("common");
@@ -59,7 +64,7 @@ export function AppSidePanel({ session, appId, pageId, workspaceId, organization
   }
   return (
     <aside className={styles.panel} role="complementary" aria-label={name || mark} data-app-side-panel={appId}
-      data-page-side-panel="docked">
+      style={hidden ? { display: "none" } : undefined} data-page-side-panel={hidden ? undefined : "docked"}>
       <div className={styles.header}>
         <span className={styles.title}>{name}</span>
         <span className={styles.mark}>{mark}</span>

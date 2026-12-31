@@ -71,7 +71,7 @@ func scanNotionMigrationComments(
 // the listing's time, as the listing is already there to answer with; a
 // query's matches are not asked again.
 func notionConnectionCommentsNext(
-	ctx context.Context, client notionProviderClient, roots []notionImportRoot, input leafenMCPNotionMigrationSourcesInput,
+	ctx context.Context, client notionProviderClient, roots []notionImportRoot, input leafenMCPNotionMigrationSourcesInput, language string,
 ) string {
 	if len(roots) == 0 || strings.TrimSpace(input.Query) != "" || strings.TrimSpace(input.Cursor) != "" {
 		return ""
@@ -82,16 +82,22 @@ func notionConnectionCommentsNext(
 		return ""
 	}
 	return " Notion keeps comments from this connection, so none would come: before the scan " +
-		notionConnectionCommentsTick(notionConnectionPage(ctx, client)) + " If they'd rather not, plan comments \"skip\"."
+		notionConnectionCommentsTick(notionConnectionPage(ctx, client), language) + " If they'd rather not, plan comments \"skip\"."
 }
 
 // notionConnectionCommentsTick is how the agent turns "Read comments" on
-// for the connection: itself, on the connection's page, after one yes.
-func notionConnectionCommentsTick(page string) string {
+// for the connection: itself, on the connection's page, after one yes. A
+// person whose language is Korean may read that page in it, so its Korean
+// names stand beside the English ones for them alone.
+func notionConnectionCommentsTick(page, language string) string {
+	places, tick := "", ""
+	if language == accountLanguageKo {
+		places, tick = " (a Korean screen reads “구성”, “기능”)", " (“댓글 읽기”)"
+	}
 	return "turn on its “Read comments” yourself. Left to do first: one question to the person, in their language, carrying that “Read " +
 		"comments” gets ticked for this connection in their Notion so its comments come, and that Leafen only reads, so “Update content”, " +
 		"“Insert content” and “Insert comments” stay as they are. On their yes, open the connection’s own page, " + page + ", " + agentInTheirBrowser +
-		"; on its “Configuration” tab under “Capabilities” (a Korean screen reads “구성”, “기능”), tick “Read comments” (“댓글 읽기”), " +
+		"; on its “Configuration” tab under “Capabilities”" + places + ", tick “Read comments”" + tick + ", " +
 		"and a line says when it’s done. In their browser that tick is the one step left to them: shown on that page, marked, and waited for."
 }
 

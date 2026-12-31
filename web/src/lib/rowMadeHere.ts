@@ -58,6 +58,21 @@ const startsFrom = new Map<string, GraphRowTemplateFill>();
 // making (rowMadeNamingTemplate): the template, or the database whose
 // default the server names as it makes the row.
 const namedFrom = new Map<string, RowNamingTemplate>();
+// What the server had of each row made here from a template once it filled it (noteRowFilled).
+const filledWith = new Map<string, GraphRow["values"]>();
+
+/**
+ * Notes a row made here as the server filled it from its template: the
+ * values the row wasn't sent with — its template not read here yet, as one
+ * of a database a relation leads to, or words that name who uses it — are of
+ * its making as much as those it was, for the ⌘Z that takes it away as it
+ * was made (nativeTableRowSteps.ts): taken for someone's change, they kept
+ * the row there.
+ */
+export function noteRowFilled(rowId: string, values: GraphRow["values"]) { filledWith.set(rowId, values); }
+
+/** The values a row made here from a template had once the server filled it (noteRowFilled). */
+export function rowFilledWith(rowId: string) { return filledWith.get(rowId); }
 
 /** A template a row's making names: one by id, or its database's default as the server names it. */
 export type RowNamingTemplate = { templateId: string } | { dataSourceId: string };
@@ -224,7 +239,8 @@ export function makeRowsHere(rows: readonly GraphRow[], principalId: string | un
     keepHeldTypingAsTitle(row.id, Object.entries(row.values).find(([, value]) => value?.type === "title")?.[0]);
     if (template) {
       startsFrom.set(row.id, { ...template, rowId: row.id });
-      namedFrom.set(row.id, template.templateId ? { templateId: template.templateId } : { dataSourceId: row.dataSourceId });
+      // One made with a body of its own (a line pasted, nativeTableRowsPasted.ts) names none.
+      if (template.templateId || !template.blocks) namedFrom.set(row.id, template.templateId ? { templateId: template.templateId } : { dataSourceId: row.dataSourceId });
     }
   }
   announce();
@@ -427,7 +443,8 @@ export function rowPageMadeHere(session: Session, row: GraphRow, properties: rea
       .map(({ id, name, type, config, position, access }) => ({ id, name, type, config: config ?? {}, position, ...(access ? { access } : {}) })),
     accessRole: "edit",
     workspaceId,
-    databaseWritable: true,
+    // One its database's reader made is theirs alone to edit (madeByReader).
+    databaseWritable: row.editableForMe !== true,
   };
   keepRowPageReads(session, row.id, { page: snapshot });
   pagesMadeHere.set(row.id, snapshot);

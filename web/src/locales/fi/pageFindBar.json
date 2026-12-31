@@ -3,11 +3,20 @@
     "label": "Etsi sivulta"
   },
   "input": {
-    "placeholder": "Etsi tai korvaa…"
+    "placeholder": "Etsi tai korvaa…",
+    "replacement": "Korvaa tekstillä…"
   },
   "actions": {
     "previous": "Edellinen osuma",
     "next": "Seuraava osuma",
+    "replace": "Korvaa",
+    "replaceOne": "Korvaa",
+    "replaceAll": "Korvaa kaikki",
     "close": "Sulje haku"
-  }
+  },
+  "replaced_one": "Korvattiin {{count}} osuma.",
+  "replaced_other": "Korvattiin {{count}} osumaa.",
+  "replacedLeft_one": "{{count}} osuma, jota ei voi korvata täällä, esimerkiksi otsikossa tai tietokannassa, jää ennalleen.",
+  "replacedLeft_other": "{{count}} osumaa, joita ei voi korvata täällä, esimerkiksi otsikossa tai tietokannassa, jää ennalleen.",
+  "replaceNone": "Täällä ei voi korvata mitään."
 }

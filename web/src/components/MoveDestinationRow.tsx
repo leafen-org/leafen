@@ -12,6 +12,7 @@ import type { MoveDestination, MoveGroup, MoveListRow } from "./pageMoveDialogMo
 import type { MoveListDatabaseRow } from "./moveSearchOrder";
 import styles from "./MoveToDialog.module.css";
 import { teamspaceGlyph } from "@/components/teamspace/KeptIconGlyph";
+import { TeamspacePlaceName } from "@/components/teamspace/TeamspacePlaceName";
 import { keysFocusHolder } from "@/lib/lastPress";
 import { ownWords } from "@/lib/textDirection";
 
@@ -59,7 +60,8 @@ export function MoveDestinationRow<T>({
       </span>
       <span className={styles.text}>
         <span {...labelProps} {...(onToggle || destination.type !== "page" ? ownWords() : undefined)}>
-          {onToggle || destination.type !== "page" ? destination.label : <MiddleTitle title={destination.label} />}{destination.type === "place" && !destination.place.teamspaceId
+          {destination.type === "place" && destination.place.teamspaceId ? <TeamspacePlaceName name={destination.label} isPrivate={destination.place.isPrivate} />
+            : onToggle || destination.type !== "page" ? destination.label : <MiddleTitle title={destination.label} />}{destination.type === "place" && !destination.place.teamspaceId
             ? <LockIcon className={styles.privateLock} size="small" aria-hidden="true" /> : null}</span>
         {destination.disabledReason ? <span {...descriptionProps}>{destination.disabledReason}</span>
           : place ? <span {...placeProps}><PlaceLine place={place} /></span> : null}

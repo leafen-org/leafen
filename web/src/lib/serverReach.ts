@@ -2,7 +2,7 @@ import { LeafenApiError, LeafenTransportError, REMOTE_ERROR_CODE, statusSaysServ
 import { createDiagnosticReference } from "./diagnosticTrace";
 import { offlineShown, onOfflineShownChange } from "./offlinePill";
 import { pacingAfterWait, type TriesInRow } from "./retryPacing";
-import { answerWaitMs, onServerAnswersAgain, onServerAway, serverAway } from "./serverAnswers";
+import { answeredAgainWithin, answerWaitMs, askServer, onServerAnswersAgain, onServerAway, serverAway } from "./serverAnswers";
 import { isRefusedForNow } from "./serverBusy";
 import { changeRefusedHere } from "./changesElsewhere";
 import { ADDRESS_NOT_LEAFEN_CODE } from "./addressNotLeafen";
@@ -43,7 +43,24 @@ export function nothingWhileAway(error: unknown): null {
   throw error;
 }
 
+/**
+ * Whether the server is away, asked now unless that is known: what the
+ * browser fetches itself, a picture or a file's bytes, only says that it
+ * failed.
+ */
+export async function serverWentAway(): Promise<boolean> {
+  if (!serverAway()) await askServer();
+  return serverAway();
+}
+
+/** Whether a file's reading failed for the server not answering: its address's asking (isServerUnreachable), or its own fetch. */
+export async function fileWaitsForServer(error: unknown): Promise<boolean> {
+  return isServerUnreachable(error) || (error instanceof TypeError && await serverWentAway());
+}
+
 const RETRY_INTERVAL_MS = 30_000;
+// How long after its read failed a screen may start to wait: it looks for a copy kept here first, or draws, on a slow device.
+const WAIT_STARTS_WITHIN_MS = 10_000;
 
 export { triesInRow, type TriesInRow } from "./retryPacing";
 
@@ -56,6 +73,12 @@ export { triesInRow, type TriesInRow } from "./retryPacing";
  * as often as the server seemed to come back). A reader that asks again
  * after each try gives its `tries` (triesInRow, one for the reader), so its
  * pause goes on doubling from one wait to the next. Returns the stop.
+ *
+ * A wait may start after the server is back: a write on its way failed, the
+ * read beside it was given up for that and answered a moment later, and the
+ * screen looked for its kept copy before it waited. Nothing says it again,
+ * and the screen stood as it was, a value the server had refused still in
+ * it, until the half minute passed. Such a wait goes on as one that heard it.
  */
 export function retryWhenServerMayAnswer(retry: () => void, tries?: TriesInRow): () => void {
   // Asked for after a try that waited: the first retry goes a pause after it.
@@ -72,6 +95,7 @@ export function retryWhenServerMayAnswer(retry: () => void, tries?: TriesInRow):
   const timer = window.setInterval(again, RETRY_INTERVAL_MS);
   const stopAnswers = onServerAnswersAgain(() => again());
   const stopBar = onOfflineShownChange((shown) => { if (!shown) again(); });
+  if (!offlineShown() && answeredAgainWithin(WAIT_STARTS_WITHIN_MS)) again();
   return () => {
     pacing.dispose();
     stopAnswers();

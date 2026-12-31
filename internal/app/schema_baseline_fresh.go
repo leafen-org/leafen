@@ -113,6 +113,26 @@ func applySchemaFreshBaseline(txApp core.App, pending []productMigration) (int, 
 	return held, nil
 }
 
+// schemaFreshBaselineTakes is how many of pending a new database takes in one
+// step, as applySchemaFreshBaseline finds: none where it doesn't fit.
+func schemaFreshBaselineTakes(app core.App, pending []productMigration) (int, error) {
+	if schemaFreshBaselineSource == nil {
+		return 0, nil
+	}
+	baseline, err := schemaFreshBaselineSource()
+	if err != nil {
+		return 0, err
+	}
+	var users int
+	if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{users}}`).Row(&users); err != nil || users > 0 {
+		return 0, err
+	}
+	if differs, err := schemaBaselineReplacedDiffers(app, baseline); err != nil || differs != "" {
+		return 0, err
+	}
+	return schemaFreshBaselineHeld(baseline, pending), nil
+}
+
 // schemaFreshBaselineHeld is how many of migrations, from the schema
 // baseline on, the new data folders' baseline holds: none when it names
 // others, or more than there are.

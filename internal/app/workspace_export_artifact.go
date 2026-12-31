@@ -63,21 +63,23 @@ func buildWorkspaceExportArtifact(
 		return storedWorkspaceExportArtifact{}, "", workspaceExportStorageFailure(err)
 	}
 	defer os.Remove(temporaryPath)
+	wanted := &workspaceExportWanted{ctx: ctx, app: app, jobID: job.ID, looked: time.Now()}
+	output := workspaceExportWantedFile{wanted, temporary}
 
 	contentType := workspaceExportArchiveMIME
 	suffix := ".leafen.zip"
 	if payload.Format == workspaceExportFormatNativeArchive {
-		err = writeNativeWorkspaceExportV2(app, temporary, job, payload)
+		err = writeNativeWorkspaceExportV2(app, output, job, payload)
 	} else if payload.Format == workspaceExportFormatPageNativeArchive {
-		err = writeNativeWorkspaceExportV2(app, temporary, job, payload)
+		err = writeNativeWorkspaceExportV2(app, output, job, payload)
 	} else if payload.Format == workspaceExportFormatPageMarkdown || payload.Format == workspaceExportFormatNotionMarkdown {
 		contentType = "text/markdown; charset=utf-8"
 		suffix = ".md"
-		err = writeWorkspaceExportMarkdown(ctx, app, temporary, job, payload)
+		err = writeWorkspaceExportMarkdown(ctx, app, output, job, payload)
 	} else if payload.Format == workspaceExportFormatDatabaseCSV {
 		contentType = "text/csv; charset=utf-8"
 		suffix = ".csv"
-		err = writeWorkspaceExportDatabaseCSV(ctx, app, temporary, job, payload)
+		err = writeWorkspaceExportDatabaseCSV(ctx, app, output, job, payload)
 	} else if payload.Format == workspaceExportFormatMarkdownCSV || payload.Format == workspaceExportFormatHTML {
 		contentType = workspaceExportZipContentType
 		suffix = "-markdown-csv.zip"
@@ -87,12 +89,12 @@ func buildWorkspaceExportArtifact(
 			suffix = "-html.zip"
 		}
 		if err == nil {
-			err = writeWorkspaceExportDocuments(ctx, app, temporary, job, payload)
+			err = writeWorkspaceExportDocuments(ctx, app, output, job, payload)
 		}
 	} else if payload.Format == workspaceExportFormatPrintHTML {
 		contentType = "text/html; charset=utf-8"
 		suffix = "-print.html"
-		err = writeWorkspaceExportDocuments(ctx, app, temporary, job, payload)
+		err = writeWorkspaceExportDocuments(ctx, app, output, job, payload)
 	} else {
 		err = newWorkspaceExportFailure(errorCodeWorkspaceExportFormatUnsupported)
 	}
@@ -107,7 +109,7 @@ func buildWorkspaceExportArtifact(
 	if err := temporary.Close(); err != nil {
 		return storedWorkspaceExportArtifact{}, "", workspaceExportStorageFailure(err)
 	}
-	digest, bytes, err := fileSHA256(temporaryPath)
+	digest, bytes, err := wanted.fileSHA256(temporaryPath)
 	if err != nil || bytes <= 0 {
 		if err != nil {
 			return storedWorkspaceExportArtifact{}, "", workspaceExportStorageFailure(err)
@@ -121,7 +123,7 @@ func buildWorkspaceExportArtifact(
 		Format: payload.Format, Filename: filename, ContentType: contentType,
 		Bytes: bytes, SHA256: digest,
 	}
-	existingDigest, existingBytes, existingErr := fileSHA256(finalPath)
+	existingDigest, existingBytes, existingErr := wanted.fileSHA256(finalPath)
 	if existingErr == nil {
 		if existingBytes != bytes || existingDigest != digest {
 			return storedWorkspaceExportArtifact{}, "", newWorkspaceExportFailure(errorCodeWorkspaceExportArtifactInvalid)

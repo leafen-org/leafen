@@ -1,3 +1,4 @@
+import { listedPageIcon } from "../page/PageIcon";
 import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { Fragment, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -163,7 +164,7 @@ export function WorkspaceActivityFeed({ controller, pages, actorId, now, onOpen 
         // Made through an app or an agent, its person is named with it, as
         // the page's history names them ("내가 〈app〉을 통해").
         const through = item.through ?? "";
-        const actor: ActivityActorParts = bot ? { who: app ? person : integration, bold: true, tail: ko ? koreanActorSubject("service") : "" }
+        const actor: ActivityActorParts = bot ? { who: app ? person : integration, bold: true, tail: ko ? koreanActorSubject("service", app ? person : integration) : "" }
           : through ? { who: person, bold: !self, among: (who) => sentencePlaces({ who },
             (at) => t(`updatesPanel:inbox.activity.${self ? "selfThrough" : "otherThrough"}`, { connection: through, object: KOREAN_OBJECT_PAIR, subject, ...at })) }
           : integration ? ko
@@ -176,6 +177,8 @@ export function WorkspaceActivityFeed({ controller, pages, actorId, now, onOpen 
         // marked as the page is (workspace_activity_page_block.go).
         const pageBlock = item.entityType === "block" && item.kind === "page";
         const linePage = item.entityType === "page" || pageBlock ? page : undefined;
+        // One the reader's list doesn't hold, as a database's page, by the icon it came with.
+        const lineMark = linePage ?? (item.icon ? listedPageIcon(undefined, { icon: item.icon, iconType: item.iconType ?? "" }, controller.data.workspaceId) : undefined);
         // A thing with no name is called what its kind is (activityNames.ts), a database's page as its path calls it (`untitledName`).
         const untitled = item.entityType === "block" && !pageBlock ? t(`updatesPanel:inbox.activity.kinds.${item.kind}`,{defaultValue:t("common:labels.untitled")})
           : item.untitledName?.trim() || untitledActivityName(pageBlock ? "page" : item.entityType, item.kind, linePage,
@@ -235,7 +238,7 @@ export function WorkspaceActivityFeed({ controller, pages, actorId, now, onOpen 
                 : <Trans t={t} i18nKey={did} context={context}
                   values={{ name: actor.who, title, previousName }}
                   components={{ actor: <ActivityActor parts={actor}/>,
-                    target: <ActivityTarget page={linePage} href={href} onOpen={follow}/> }}/>}
+                    target: <ActivityTarget page={lineMark} href={href} onOpen={follow}/> }}/>}
               </span>
               <span className={rowStyles.trail}>
                 <span>{activityTime(item.occurredAt, now, (key, options) => t(`updatesPanel:${key}`, options))}</span>

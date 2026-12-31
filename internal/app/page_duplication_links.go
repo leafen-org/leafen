@@ -68,7 +68,8 @@ func collectPageDuplicationLink(link string, pageIDs, blockIDs map[string]struct
 // block), or "" for one naming nothing the copy carries.
 func pageDuplicationLinkCopy(link string, pages, blocks map[string]string) string {
 	part, blockID := pageDuplicationLinkPart(link)
-	if part == "" {
+	// A link to a comment leads to the page it was left on, as its mention does.
+	if part == "" || notionMarkdownCommentAnchor(link) != "" {
 		return ""
 	}
 	pageID, err := pageLinkPartKnown(part, func(id string) (bool, error) { return pages[id] != "" || blocks[id] != "", nil })
@@ -121,7 +122,11 @@ func collectPageDuplicationTextTargets(attributes map[string]any, pageIDs, block
 // named by its copy — or nil when none does.
 func pageDuplicationTextCopyAttributes(attributes map[string]any, pages, blocks map[string]string) map[string]any {
 	changed := map[string]any{}
-	if pageID, ok := pageDuplicationString(attributes["pageId"]); ok && pages[pageID] != "" {
+	anchor, _ := pageDuplicationString(attributes["blockId"])
+	// A mention of a comment on the page copied leads to it still, on the page
+	// it was left on: a copy carries no comments.
+	_, comment := mentionedCommentID(anchor)
+	if pageID, ok := pageDuplicationString(attributes["pageId"]); ok && pages[pageID] != "" && !comment {
 		changed["pageId"] = pages[pageID]
 		if blockID, ok := pageDuplicationString(attributes["blockId"]); ok && blocks[blockID] != "" {
 			changed["blockId"] = blocks[blockID]

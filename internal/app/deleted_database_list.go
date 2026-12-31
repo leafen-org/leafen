@@ -85,7 +85,7 @@ func readDeletedDatabaseWindow(app core.App, userID, workspaceID, raw string) ([
 	stored := []storedDeletedDatabase{}
 	if err := app.DB().NewQuery(`
 		SELECT [[block_id]],[[owner]],[[workspace_id]],[[page_id]],[[data_source_ids]],[[block_content]],[[title]],
-			[[deleted_at]],[[expires_at]]
+			[[deleted_by]],[[deleted_at]],[[expires_at]]
 		FROM {{leafen_deleted_databases}} INDEXED BY [[idx_leafen_deleted_databases_workspace]]
 		WHERE [[workspace_id]]={:workspaceId} AND NOT ` + deletionHeldSQL("[[block_id]]") + ` ` + keyset + `
 		ORDER BY [[deleted_at]] DESC,[[block_id]] LIMIT {:limit}
@@ -104,13 +104,13 @@ func readDeletedDatabaseWindow(app core.App, userID, workspaceID, raw string) ([
 		if takeLeft {
 			item := stored[left]
 			merged = append(merged, deletedDatabaseCandidate{containerID: item.BlockID, item: deletedDatabase{BlockID: item.BlockID, Title: item.Title,
-				PageID: item.PageID, DeletedAt: item.DeletedAt, ExpiresAt: item.ExpiresAt}})
+				PageID: item.PageID, DeletedBy: item.DeletedBy, DeletedAt: item.DeletedAt, ExpiresAt: item.ExpiresAt}})
 			left++
 			continue
 		}
 		item := containers[right]
 		listed := deletedDatabase{BlockID: item.RootBlockID, Title: item.Title,
-			PageID: item.PageID, DeletedAt: item.DeletedAt, ExpiresAt: item.ExpiresAt}
+			PageID: item.PageID, DeletedBy: item.DeletedBy, DeletedAt: item.DeletedAt, ExpiresAt: item.ExpiresAt}
 		owned := 0
 		if item.InPlace {
 			if owned, err = databaseOwnSourceCount(app, item.ContainerID); err != nil {
@@ -164,13 +164,23 @@ func readDeletedDatabaseWindow(app core.App, userID, workspaceID, raw string) ([
 				continue
 			}
 		}
-		if _, err := authorizePageBody(app, userID, entry.item.PageID, permissionWorkspaceWrite); err != nil {
-			if isPermissionDenied(err) {
-				continue
-			}
+		authorization, err := authorizePageBody(app, userID, entry.item.PageID, permissionWorkspaceWrite)
+		if isPermissionDenied(err) {
+			continue
+		}
+		if err != nil {
 			return nil, "", err
 		}
+		// The trash's filters ask both of a database as of a page; one kept
+		// from before says no one who deleted it.
+		entry.item.TeamspaceID = authorization.Page.GetString("teamspace_id")
+		if entry.item.DeletedBy == "" {
+			entry.item.DeletedBy = authorization.Page.GetString("last_edited_by")
+		}
 		if err := nameDeletedDatabaseRowHolder(app, userID, &entry.item); err != nil {
+			return nil, "", err
+		}
+		if entry.item.DeleteClosed, err = deletionForGoodClosedBy(refuseDatabaseDeletionForGood(app, userID, entry.item.PageID)); err != nil {
 			return nil, "", err
 		}
 		kept = append(kept, entry)

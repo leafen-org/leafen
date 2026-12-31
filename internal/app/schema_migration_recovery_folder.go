@@ -46,7 +46,7 @@ import (
 //
 // It leaves out what a folder snapshot leaves out (scheduledBackupLeftOut,
 // scheduledBackupMachineOnly): the log database, the backups and work
-// folders, exports and imports under way, and this machine's own parts. A
+// folders, exports under way, and this machine's own parts. A
 // service's file, which a folder snapshot copies apart, comes along as it
 // lies with what SQLite keeps beside it: nothing writes it before the
 // documents' upgrade is done (datafiles.Upgrade), so it is as it was.

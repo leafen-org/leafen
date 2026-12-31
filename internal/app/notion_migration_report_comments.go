@@ -4,6 +4,9 @@ import (
 	"fmt"
 	"strings"
 
+	"ganigeorgiev.com/pocketbase/dbx"
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
 	"leafen.org/leafen/internal/countwords"
 )
 
@@ -59,10 +62,11 @@ var notionMigrationReportPageThreads = map[string]string{
 
 // notionMigrationReportCommentLines are the report's lines on comments: those
 // that didn't move — none given, those Notion didn't give, a stop — which the
-// report says among the first things, and how many moved (none, when the run
-// asked and Notion gave none) with what Notion's comments lack and the
+// report says among the first things, and that none moved, when the run
+// asked and Notion gave none, with what Notion's comments lack and the
 // resolved discussions left, said later — only when the run's plan brought
-// comments.
+// comments. How many moved it says with what moved
+// (notionMigrationReportCommentsMoved).
 func notionMigrationReportCommentLines(
 	language string, text map[string]string, report notionMigrationRunReport, tool string, resolved notionMigrationResolvedLeft,
 	pageThreads int,
@@ -70,9 +74,8 @@ func notionMigrationReportCommentLines(
 	if report.CommentsUnavailable {
 		return []string{text["comments"]}, nil
 	}
-	if report.CommentsImported > 0 {
-		said = append(said, countwords.Sprintf(text["commentsDone"], report.CommentsImported))
-	} else if tool == "" && report.CommentsUnreadable == 0 && !report.CommentsStopped && notionMigrationCommentsAsked(report) {
+	if tool == "" && report.CommentsImported == 0 && report.CommentsUnreadable == 0 && !report.CommentsStopped &&
+		notionMigrationCommentsAsked(report) {
 		said = append(said, cmpOr(notionMigrationReportCommentsNone[language], notionMigrationReportCommentsNone[accountLanguageEn]))
 	}
 	if report.CommentsUnreadable > 0 {
@@ -92,6 +95,58 @@ func notionMigrationReportCommentLines(
 		said = append(said, strings.TrimSpace(line))
 	}
 	return missed, said
+}
+
+// notionMigrationReportToolComments says how many of a tool's bundle's
+// comments moved and by whose name they read, and how many of them the
+// bundle doesn't say the writer of.
+var notionMigrationReportToolComments = map[string]map[string]string{
+	accountLanguageKo: {
+		"done":    "댓글 %d개를 옮겼습니다. 다른 사람이 쓴 댓글은 쓴 사람의 이름으로 보이고, 이름과 시각이 댓글 첫 줄에 있습니다.",
+		"unknown": "그중 %d개는 파일에 쓴 사람의 이름이 없어 ‘알 수 없는 사용자’로 보입니다.",
+	},
+	accountLanguageEn: {
+		"done":    "%d comments moved. One someone else wrote shows its writer’s name, and says who wrote it and when on its first line.",
+		"unknown": "Comments shown as by “Unknown user”, as the file doesn’t name who wrote them: %d.",
+	},
+}
+
+// notionMigrationReportCommentsMoved is the report's line on the comments
+// that moved, among what moved (2026-12-30: it stood under what didn't, and
+// said each comment names its writer where none did).
+func notionMigrationReportCommentsMoved(
+	language string, text map[string]string, report notionMigrationRunReport, tool string, unknown int,
+) []string {
+	if report.CommentsUnavailable || report.CommentsImported == 0 {
+		return nil
+	}
+	if tool == "" {
+		return []string{countwords.Sprintf(text["commentsDone"], report.CommentsImported)}
+	}
+	words := notionMigrationReportToolComments[language]
+	if words == nil {
+		words = notionMigrationReportToolComments[accountLanguageEn]
+	}
+	line := countwords.Sprintf(words["done"], report.CommentsImported)
+	if unknown > 0 {
+		line += " " + fmt.Sprintf(words["unknown"], unknown)
+	}
+	return []string{line}
+}
+
+// notionMigrationUnknownWriters counts the comments a migration moved whose
+// writer nothing names.
+func notionMigrationUnknownWriters(app core.App, workspaceID, migrationID string) (int, error) {
+	count := 0
+	err := app.DB().NewQuery(`
+		SELECT COUNT(*) FROM {{leafen_notion_migration_ledger}} AS [[ledger]]
+		JOIN {{leafen_imported_comment_authors}} AS [[kept]] ON [[kept]].[[comment_id]]=[[ledger]].[[native_id]]
+		WHERE [[ledger]].[[migration_id]]={:migrationId} AND [[ledger]].[[kind]]={:kind}
+			AND instr([[kept]].[[source_id]], '` + workspaceImportPersonPrefix + `')=1
+			AND NOT EXISTS (SELECT 1 FROM {{leafen_workspace_moved_people}} AS [[person]]
+				WHERE [[person]].[[workspace_id]]={:workspaceId} AND [[person]].[[person_id]]=[[kept]].[[source_id]] AND [[person]].[[name]]!='')
+	`).Bind(dbx.Params{"workspaceId": workspaceID, "migrationId": migrationID, "kind": notionMigrationLedgerComment}).Row(&count)
+	return count, err
 }
 
 func notionMigrationReportResolvedSentence(language string, resolved notionMigrationResolvedLeft) string {

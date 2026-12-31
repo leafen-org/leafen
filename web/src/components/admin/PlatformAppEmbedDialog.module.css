@@ -1,0 +1,72 @@
+/* The websites whose pages may show an app's screen (PlatformAppEmbedDialog.tsx), a row for each, and the code their pages have. */
+.sites {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sites > li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 0;
+  border-top: 1px solid var(--border-default);
+  font-size: 13px;
+}
+
+.sites bdi {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  align-items: center;
+}
+
+.add > label {
+  grid-column: 1 / -1;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.add > input {
+  height: 30px;
+  min-width: 0;
+  padding: 1px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--name-field-bg);
+  box-shadow: var(--name-field-ring);
+  color: var(--text-default);
+  font: inherit;
+  font-size: 13px;
+}
+
+.code {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.code > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.code > code {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--bg-hover);
+  color: var(--text-default);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: start;
+  overflow-wrap: anywhere;
+  user-select: all;
+}

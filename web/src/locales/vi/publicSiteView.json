@@ -23,6 +23,8 @@
   "duplicating": "Đang nhân bản…",
   "duplicateFailed": "Không thể nhân bản trang",
   "duplicateBusy": "Ai đó đang nhân bản trang này. Vui lòng thử lại sau giây lát.",
+  "take": "Lấy bản sao",
+  "takeElsewhere": "Vào một Leafen khác",
   "sharePanelTitle": "Chia sẻ trang web",
   "copyUrl": "Sao chép URL",
   "siteAddress": "Địa chỉ trang web",

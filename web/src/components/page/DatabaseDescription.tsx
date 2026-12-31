@@ -3,10 +3,11 @@ import { useTranslation } from "react-i18next";
 import type { ContentGraph, GraphBlock, GraphDataSource } from "@/contentGraph";
 import { InfoFillIcon } from "@/icons/leafen";
 import type { TitleValue } from "@/lib/titleMerge";
+import { madeWordsKept } from "@/lib/typedGraphChanges";
 import type { TextSpan } from "@/lib/types";
 import headerStyles from "./PageHeader.module.css";
 import styles from "./DatabaseDescription.module.css";
-import { RichTextCellEditor } from "../database/RichTextCellEditor";
+import { RichTextCellEditor, type RichTextCellChange } from "../database/RichTextCellEditor";
 import { inlineDatabaseViews } from "../editor/InlineDatabaseBlock";
 import { untitledDataSourceTitle } from "../editor/databaseTitles";
 import { chosenDatabaseView, useDatabaseViewChoices } from "@/lib/databaseViewChoice";
@@ -57,7 +58,9 @@ export type DatabasePageSourceWrites = {
 
 /** What a database page shows of its database's description: its button over the title and its field under it. */
 /** Its head's control, its field, and the control's words and press for a phone's sheet (usePageHeadSheet). */
-export type DatabaseDescriptionParts = { control: ReactNode; field: ReactNode; sheet?: { label: string; toggle(): void } };
+export type DatabaseDescriptionParts = { control: ReactNode; field: ReactNode; sheet?: { label: string; toggle(): void };
+  /** Whether this reader has its control but for the database's lock. */
+  offered: boolean };
 
 /**
  * The database a page shows as its own, whose description sits under its
@@ -195,7 +198,7 @@ export function useDatabaseDescription({ source, readOnly, locked = false, onCha
   const field = shown ? <DescriptionField key={sourceId} text={text} spans={source?.descriptionSpans as TextSpan[] | undefined} editable={editable} autoFocus={adding}
     label={t("databaseDescription")} placeholder={t("descriptionPlaceholder")}
     onChange={onChange} onWriting={setWriting} /> : null;
-  return { control, field, sheet: toggles && source ? { label, toggle } : undefined };
+  return { control, field, sheet: toggles && source ? { label, toggle } : undefined, offered: !readOnly && Boolean(onChange && source) };
 }
 
 /**
@@ -208,16 +211,18 @@ export function useDatabaseDescription({ source, readOnly, locked = false, onCha
 function DescriptionField({ text, spans, editable, autoFocus, label, placeholder, onChange, onWriting }: {
   text: string; spans: readonly TextSpan[] | undefined; editable: boolean; autoFocus: boolean;
   label: string; placeholder: string; onChange?: (change: DatabaseDescriptionChange, typedOn?: TitleValue) => void; onWriting: (writing: boolean) => void }) {
+  const [madeKept] = useState(() => madeWordsKept("description"));
   if (!editable) {
     return <RichTextCellEditor spans={spans} value={text} multiline readOnly ariaLabel={label} className={styles.field}
       placeholder={placeholder} dataAttributes={{ "data-database-description": "" }} commitOn="blur" onChange={() => {}} />;
   }
+  const write = (next: RichTextCellChange) => onChange?.({ description: next.value,
+    descriptionSpans: next.spans?.length ? next.spans as DatabaseDescriptionChange["descriptionSpans"] : undefined },
+  next.typedOn && { title: next.typedOn.value, spans: next.typedOn.spans });
   return (
     <RichTextCellEditor spans={spans} value={text} multiline textCell pastedMarks follows autoFocus={autoFocus} ariaLabel={label}
       className={styles.field} placeholder={placeholder} dataAttributes={{ "data-database-description": "" }} commitOn="input"
-      onChange={(next) => onChange?.({ description: next.value,
-        descriptionSpans: next.spans?.length ? next.spans as DatabaseDescriptionChange["descriptionSpans"] : undefined },
-        next.typedOn && { title: next.typedOn.value, spans: next.typedOn.spans })}
+      onChange={(next) => { madeKept.ended(); write(next); }} onMade={onChange && ((next) => madeKept.made(next, () => write(next)))}
       onFocus={() => onWriting(true)} onFinish={() => onWriting(false)} />
   );
 }

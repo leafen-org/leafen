@@ -5,10 +5,12 @@ import { useTranslation } from "react-i18next";
 import { openPageShare, PUBLIC_CONTENT_CHANGED_EVENT } from "@/components/page/pageShareEvents";
 import { PageIconGlyph } from "@/components/page/PageIcon";
 import { TitleWithCustomEmoji } from "@/components/page/TitleWithCustomEmoji";
+import { TurnedOffNote, useOpenTurnedOff } from "@/components/page/TurnedOffNote";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { ChevronLeft, ChevronRight, Copy, DotsHorizontal as More, GlobeIcon, PageLinkIcon, Settings } from "@/icons/leafen";
 import { titleWithClosedMentions } from "@/lib/closedMentions";
+import { takeOffWeb } from "@/lib/publicContentOff";
 import { usePageSharingRevision } from "@/lib/pageSharingEvents";
 import { pageHref } from "@/lib/navigation";
 import { useOverlayLayer } from "@/lib/overlayLayer";
@@ -33,10 +35,7 @@ import { styles as settingsStyles } from "./workspaceSettingsOverviewStyles";
 import { ListNotice } from "./SettingsRowNotice";
 import { activeDateLocale } from "@/lib/i18n";
 import { useCopyNotice } from "@/lib/copyNotice";
-import { newId } from "@/lib/ids";
-import { databaseShareSubject, publicMutationService } from "@/lib/publicMutationService";
-import { publicMutationActions } from "@/publicMutationWire.generated";
-import { listed } from "@/lib/sentenceGap";
+import { joinSentences, listed } from "@/lib/sentenceGap";
 import { ownWords } from "@/lib/textDirection";
 
 type Kind = "sites" | "forms" | "links";
@@ -58,7 +57,7 @@ const KINDS: Array<{ kind: Kind; title: string; empty: string }> = [
  * are left out. A workspace moved to another server says above them that
  * what it made public still opens here until the same page is made public
  * there, and each site or link can be taken down here (workspace_move_
- * follow.go on the server).
+ * follow.go on the server), and that its forms take no answers here.
  */
 export function PublicPagesSection({
   session,
@@ -113,14 +112,8 @@ export function PublicPagesSection({
 
   // A moved workspace's site taken down, or its link turned off, here alone.
   async function turnOff(item: PublicContentItem, kind: Kind) {
-    const signal = new AbortController().signal;
     try {
-      const subject = item.databaseId ? databaseShareSubject(item.pageId, item.databaseId) : item.pageId;
-      const { state } = await publicMutationService.state(session, subject, signal);
-      await publicMutationService.mutate(session, subject, kind === "sites"
-        ? { requestId: newId(), expectedRevision: state.revision, action: publicMutationActions.unpublishSite }
-        : { requestId: newId(), expectedRevision: state.revision, action: publicMutationActions.setWebSharing, enabled: false }, signal);
-      window.dispatchEvent(new Event(PUBLIC_CONTENT_CHANGED_EVENT));
+      await takeOffWeb(session, item, kind === "sites" ? "site" : "link");
       setContent(await listAllWorkspacePublicContent(session, workspace.id));
     } catch (failure) {
       setError(settingsErrorMessage(failure, t("publicTurnOffFailed")));
@@ -159,18 +152,21 @@ export function PublicPagesSection({
           strokeLinejoin="round" aria-hidden="true"><path d="M3.5 11V1.4M.9 4 3.5 1.4 6.1 4" /></svg> : null}</button>
     </th>
   );
-  const kind = KINDS.find((entry) => entry.kind === open);
+  const kind = KINDS.find((entry) => entry.kind === open), off = content?.turnedOff ?? [];
 
   // The address stays on its chip while a toast says it was copied.
-  const notice = useCopyNotice();
+  const notice = useCopyNotice(), openTurnedOff = useOpenTurnedOff();
   function copy(path: string) {
     return notice(serverUrl(path));
   }
 
   return (
     <div data-public-pages>
-      {moved && content && content.sites.length + content.links.length > 0
-        ? <p className={rowStyles.moved} role="note" data-public-moved>{t("publicMovedNotice")}</p> : null}
+      {/* What was made public stays listed while security settings keep it shut, and says so: it opens again as they are changed. */}
+      {off.length > 0 ? <TurnedOffNote what="publishing" off={off} shut={t("publicShutNotice")} className={rowStyles.moved} role="note" data-public-shut="" /> : null}
+      {moved && !off.length && content && content.sites.length + content.links.length + content.forms.length > 0
+        ? <p className={rowStyles.moved} role="note" data-public-moved>{joinSentences([
+          content.sites.length + content.links.length ? t("publicMovedNotice") : "", content.forms.length ? t("publicMovedForms") : ""])}</p> : null}
       {kind ? (
         <section className={settingsStyles.section} role="region" aria-label={t(kind.title)}>
           {/* The list beside an empty scroll bar's room, at its end and under it (PublicPagesSection.module.css .list). */}
@@ -219,6 +215,7 @@ export function PublicPagesSection({
                             {`${window.location.host}${item.path}`}
                           </button>
                         ) : t("publicLinkInShareMenu")}
+                        {item.turnedOff?.length ? <small className={rowStyles.shut} data-public-shut-teamspace>{t("publicShutTeamspace")}</small> : null}
                       </td>
                       <td>
                         <span className={rowStyles.person}>
@@ -248,6 +245,13 @@ export function PublicPagesSection({
                               onOpenPage(item.databaseId ?? item.pageId);
                               openPageShare({ pageId: item.pageId, tab: kind.kind === "sites" ? "publish" : "share" });
                             }}><Settings size="small" aria-hidden="true" />{t("publicSettings")}</button>
+                            {/* The teamspace that keeps it shut, for who changes that. */}
+                            {item.turnedOff?.filter((one) => one.canChange).map((one) => (
+                              <button key={one.by} type="button" role="menuitem" className={menu.item} data-public-turned-off={one.by} onClick={() => {
+                                setMenuFor("");
+                                openTurnedOff(one);
+                              }}><Settings size="small" aria-hidden="true" />{t("topBar:turnedOffOpenTeamspace")}</button>
+                            ))}
                             {moved && (kind.kind === "sites" || kind.kind === "links") ? (
                               <button type="button" role="menuitem" className={menu.item} data-public-turn-off onClick={() => {
                                 setMenuFor("");

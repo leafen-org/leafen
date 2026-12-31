@@ -10,8 +10,8 @@ import type { AppChange } from "./appInstallWords";
 import { PlatformAppReviewDialog, type PlatformReview, type PlatformReviewed } from "./PlatformAppReviewDialog";
 import { changePlatformApp, setPlatformGuests, type PlatformPackageAbout } from "./platformAppsApi";
 import {
-  checkPlatformFromCatalog, checkPlatformPackage, installPlatformFromCatalog, installPlatformGitHub, installPlatformPackage, readPlatformGitHub,
-  type PlatformGitHubRelease, type PlatformInstallAnswers,
+  checkPlatformBrought, checkPlatformFromCatalog, checkPlatformPackage, installPlatformBrought, installPlatformFromCatalog, installPlatformGitHub, installPlatformPackage, readPlatformGitHub,
+  type PlatformBrought, type PlatformGitHubRelease, type PlatformInstallAnswers,
 } from "./platformAppsInstall";
 import type { PlatformInstalled } from "./platformAskedApi";
 import { PlatformRefused } from "./platformAnswered";
@@ -33,8 +33,9 @@ function aboutFacts(about: PlatformPackageAbout, outside: PlatformReview["outsid
   return {
     id: about.id, name: about.name, version: about.version, developer: about.developer, signedBy: about.signedBy, license: about.license,
     asks: about.asks ?? asksBefore(about), olderServer: !about.asks, uses: about.uses, links: about.links, guestLinks: about.guestLinks, peopleGive: about.peopleGive,
-    reviewed: about.reviewed, reads: about.reads, boxes: about.boxes, unready: about.unready, toGive: about.toGive,
-    drive: about.drive, description: about.description, changes: about.changes, who: about.who,
+    reviewed: about.reviewed, reads: about.reads, boxes: about.boxes, unready: about.unready, toGive: about.toGive, asksAgain: about.asksAgain,
+    drive: about.drive, description: about.description, changes: about.changes, who: about.who, source: about.source,
+    nameClaimed: about.nameClaimed, developerClaimed: about.developerClaimed,
     installedVersion: about.installed?.version, change: about.installed && (about.installed.change || "update"), revoked: about.revoked, newer: about.newer, outside,
   };
 }
@@ -72,6 +73,8 @@ export function usePlatformAppInstall(session: Session, { installed }: {
   /** chooseAgain: another file chosen, for one that couldn't be read. */
   fromFile: (file: File, chooseAgain?: () => void) => void;
   fromGitHub: (release: PlatformGitHubRelease, read: GitHubRead) => void;
+  /** One a link brought, which waits for the administrator (internal/platform/share_install.go). */
+  fromLink: (brought: PlatformBrought) => void;
   dialog: ReactNode;
 } {
   const { t, i18n } = useTranslation("serverConsole");
@@ -122,6 +125,15 @@ export function usePlatformAppInstall(session: Session, { installed }: {
     }, (failure) => platformRefusalText(failure, t, t("apps.market.github.readFailed")));
   }
 
+  // What a link brought, read like any package: Leafen's own list answers for one it has, and says so.
+  function fromLink(brought: PlatformBrought) {
+    begin();
+    packages.read({ source: "link", name: brought.name, detail: "" }, async (signal) => {
+      const about = await checkPlatformBrought(session, brought, signal);
+      return { review: { slug: about.slug, facts: aboutFacts(about, about.reviewed ? undefined : "file"), install: (answers) => installPlatformBrought(session, brought, about.digest, answers) } };
+    }, (failure) => platformRefusalText(failure, t, t("apps.reading.linkFailed")));
+  }
+
   async function install({ chosen, ...answers }: PlatformReviewed) {
     if (!review) return;
     setBusy(true);
@@ -164,5 +176,5 @@ export function usePlatformAppInstall(session: Session, { installed }: {
     <PlatformAppReviewDialog session={session} review={review?.facts ?? null} reading={reading} onReadAgain={again} busy={busy} error={error}
       onInstall={(answers) => void install(answers)} onClose={() => { packages.stop(); setReview(null); }} />
   ) : null;
-  return { fromCatalog, fromFile, fromGitHub, dialog };
+  return { fromCatalog, fromFile, fromGitHub, fromLink, dialog };
 }

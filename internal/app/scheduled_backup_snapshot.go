@@ -27,8 +27,10 @@ import (
 // whole, and a file's content takes its name only once copied, so a folder
 // another program syncs never shows a part as the whole.
 const (
-	scheduledBackupRootName         = "Leafen backups"
-	scheduledBackupSnapshotsName    = "snapshots"
+	scheduledBackupRootName      = "Leafen backups"
+	scheduledBackupSnapshotsName = "snapshots"
+	// scheduledBackupSnapshotLayout names a snapshot by when it was begun, so they sort by it.
+	scheduledBackupSnapshotLayout   = "20060102T150405Z"
 	scheduledBackupBlobsName        = "blobs"
 	scheduledBackupManifestName     = "snapshot.json"
 	scheduledBackupDatabaseName     = "data.db.gz"
@@ -42,13 +44,14 @@ const (
 
 // What of the data folder a snapshot leaves out: the database, written apart
 // at one moment; the log database; what PocketBase leaves out of its own
-// backups; and the work folders of exports and imports, which make again.
+// backups; and the work folders of exports, which make again. Of the
+// imports' it holds the files of those under way (import_files_carried.go).
 var scheduledBackupLeftOut = map[string]bool{
 	"data.db": true, "data.db-wal": true, "data.db-shm": true, "data.db-journal": true,
 	"auxiliary.db": true, "auxiliary.db-wal": true, "auxiliary.db-shm": true, "auxiliary.db-journal": true,
 	core.LocalBackupsDirName: true, core.LocalTempDirName: true, leafenTempDirName: true, core.LocalNotifyDirName: true,
 	core.LocalAutocertCacheDirName: true, "lost+found": true,
-	workspaceExportDirectory: true, instanceProductExportDirectory: true, workspaceImportDirectory: true, "tmp": true,
+	workspaceExportDirectory: true, instanceProductExportDirectory: true, workspaceImportFormerDirectory: true, "tmp": true,
 }
 
 type scheduledBackupManifest struct {
@@ -85,6 +88,9 @@ type scheduledBackupOutcome struct {
 	// are, and why the first couldn't (scheduled_backup_writer.go).
 	WritersUnread    int
 	WritersUnreadWhy error
+	// The damaged keys kept at the place since this server's last backup
+	// there, "" for none (scheduled_backup_keys_damaged.go).
+	KeysKeptAside string
 }
 
 func scheduledBackupBlobPath(root, digest string) string {
@@ -127,7 +133,10 @@ func writeScheduledBackupSnapshotWith(ctx context.Context, app core.App, store s
 	if secret.Opened {
 		return scheduledBackupOutcome{}, errScheduledBackupPlaceOpened
 	}
-	if foreign, err := scheduledBackupPlaceForeign(store, root, secret); err != nil {
+	if err := mendScheduledBackupKeys(ctx, app, store, root); err != nil {
+		return scheduledBackupOutcome{}, err
+	}
+	if foreign, err := scheduledBackupPlaceForeign(app, store, root, secret); err != nil {
 		return scheduledBackupOutcome{}, err
 	} else if foreign {
 		return scheduledBackupOutcome{}, errScheduledBackupPlaceForeign
@@ -140,10 +149,11 @@ func writeScheduledBackupSnapshotWith(ctx context.Context, app core.App, store s
 			return scheduledBackupOutcome{}, err
 		}
 		key = found
+		settleBackupKeyRecord(ctx, app)
 	}
-	name := now.UTC().Format("20060102T150405Z")
+	name := now.UTC().Format(scheduledBackupSnapshotLayout)
 	for suffix := 2; scheduledBackupStoreExists(store, scheduledBackupStoreJoin(snapshots, name)); suffix++ {
-		name = fmt.Sprintf("%s-%d", now.UTC().Format("20060102T150405Z"), suffix)
+		name = fmt.Sprintf("%s-%d", now.UTC().Format(scheduledBackupSnapshotLayout), suffix)
 	}
 	// Which snapshots are this server's, read before its own is written
 	// (scheduled_backup_writer.go).
@@ -169,6 +179,13 @@ func writeScheduledBackupSnapshotWith(ctx context.Context, app core.App, store s
 	if err := writeScheduledBackupWriter(store, incomplete, ownership.writers.own); err != nil {
 		return scheduledBackupOutcome{}, err
 	}
+	server, err := scheduledBackupServerOf(app)
+	if err != nil {
+		return scheduledBackupOutcome{}, err
+	}
+	if err := writeScheduledBackupServer(store, incomplete, server); err != nil {
+		return scheduledBackupOutcome{}, err
+	}
 
 	dataRoot, err := filepath.Abs(app.DataDir())
 	if err != nil {
@@ -178,7 +195,7 @@ func writeScheduledBackupSnapshotWith(ctx context.Context, app core.App, store s
 	// the SQLite files as they are before they are copied.
 	progress := backupProgressFrom(ctx)
 	if progress != nil {
-		progress.total(countScheduledBackupFiles(ctx, dataRoot))
+		progress.total(countScheduledBackupFiles(ctx, app, dataRoot))
 		progress.total(countScheduledBackupDataFiles(dataRoot))
 	}
 	progress.step(backupProgressStepFiles, 0, 0)
@@ -237,10 +254,11 @@ func writeScheduledBackupSnapshotWith(ctx context.Context, app core.App, store s
 	if key != nil {
 		sealedEarlier = sealEarlierScheduledBackups(ctx, app, store, root, keep, key, ownership, now)
 	}
-	pruned, err := pruneScheduledBackups(store, root, app.DataDir(), keep, key, ownership, now)
+	pruned, err := pruneScheduledBackups(store, root, app.DataDir(), name, keep, key, ownership, now)
 	if err != nil {
 		return scheduledBackupOutcome{}, err
 	}
+	nameServerOfScheduledBackups(store, root, pruned.own, server)
 	packed, err := scheduledBackupPackedBytes(store, scheduledBackupStoreJoin(snapshots, name), key, services)
 	if err != nil {
 		return scheduledBackupOutcome{}, err
@@ -248,6 +266,7 @@ func writeScheduledBackupSnapshotWith(ctx context.Context, app core.App, store s
 	return scheduledBackupOutcome{
 		Snapshot: name, ManifestSHA256: digest, AddedBytes: kept.added + packed, Snapshots: len(pruned.own),
 		SealedEarlier: sealedEarlier, WritersUnread: pruned.unread, WritersUnreadWhy: pruned.unreadWhy,
+		KeysKeptAside: backupKeysKeptAsideSinceLast(app, store, root),
 	}, nil
 }
 

@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"leafen.org/leafen/internal/countwords"
@@ -11,10 +12,12 @@ import (
 // computed, so none were kept to count.
 var notionMigrationReportComputedText = map[string]map[string]string{
 	accountLanguageKo: {
+		"closed":       "일부 사람에게 닫힌 속성 %d개는 이름과 값을 적지 않았습니다. 그 데이터베이스에 그대로 있습니다.",
 		"keptDeleted":  "계산 속성이라 값은 따로 남기지 않았습니다. 정의는 데이터베이스의 \"삭제된 속성\"에 남아 있어, 복원하면 다시 계산됩니다.",
 		"keptProperty": "보기가 이 속성으로 묶거나 날짜를 정해 그대로 두었습니다(계산 속성이라 값은 계속 계산됩니다).",
 	},
 	accountLanguageEn: {
+		"closed":       "Closed to some people, so without their names and values here: %d. They stay in their databases.",
 		"keptDeleted":  "A computed property: its values aren’t kept. Its definition stays in the database’s Deleted properties and computes again on restore.",
 		"keptProperty": "A view groups or dates by it, so it stays where it was (a computed property, its values go on being computed).",
 	},
@@ -33,10 +36,12 @@ func renderNotionMigrationReportReported(
 	if computedText == nil {
 		computedText = notionMigrationReportComputedText[accountLanguageEn]
 	}
+	// Those closed to some who read the report are counted alone.
+	open := slices.DeleteFunc(slices.Clone(report.Reported), func(reported notionMigrationReportedProperty) bool { return reported.Closed })
 	if len(report.Reported) == 0 {
 		return
 	}
-	properties := report.Reported[:min(len(report.Reported), notionMigrationReportListShown)]
+	properties := open[:min(len(open), notionMigrationReportListShown)]
 	lines := make([][]string, len(properties))
 	for index, reported := range properties {
 		for _, value := range reported.Values[:min(len(reported.Values), notionMigrationReportValues)] {
@@ -85,8 +90,12 @@ func renderNotionMigrationReportReported(
 			line("- "+text["more"], rest)
 		}
 	}
-	if rest := len(report.Reported) - len(properties); rest > 0 {
+	if rest := len(open) - len(properties); rest > 0 {
 		line("")
 		line("- "+text["more"], rest)
+	}
+	if closed := len(report.Reported) - len(open); closed > 0 {
+		line("")
+		line(computedText["closed"], closed)
 	}
 }

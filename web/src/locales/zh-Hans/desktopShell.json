@@ -126,6 +126,7 @@
   },
   "page": {
     "leaveAsk": "确定要离开此页面吗？",
+    "leaveUnsaved": "你所做的更改可能不会保存。",
     "leave": "离开页面",
     "stay": "留在页面",
     "useCamera": "允许 {{site}} 使用你的摄像头吗？",

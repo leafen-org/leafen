@@ -3,11 +3,20 @@
     "label": "Sayfada bul"
   },
   "input": {
-    "placeholder": "Bul veya değiştir…"
+    "placeholder": "Bul veya değiştir…",
+    "replacement": "Şununla değiştir…"
   },
   "actions": {
     "previous": "Önceki eşleşme",
     "next": "Sonraki eşleşme",
+    "replace": "Değiştir",
+    "replaceOne": "Değiştir",
+    "replaceAll": "Tümünü değiştir",
     "close": "Aramayı kapat"
-  }
+  },
+  "replaced_one": "{{count}} eşleşme değiştirildi.",
+  "replaced_other": "{{count}} eşleşme değiştirildi.",
+  "replacedLeft_one": "Örneğin başlıkta veya bir veritabanında olduğu için burada değiştirilemeyen {{count}} eşleşme olduğu gibi kalır.",
+  "replacedLeft_other": "Örneğin başlıkta veya bir veritabanında oldukları için burada değiştirilemeyen {{count}} eşleşme olduğu gibi kalır.",
+  "replaceNone": "Burada değiştirilebilecek bir şey yok."
 }

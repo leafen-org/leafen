@@ -399,9 +399,10 @@ func slackNotificationText(app core.App, userID string, item storedNotificationE
 	if err != nil {
 		return "", err
 	}
-	item = notificationItemSuggested(app, item)
+	item = notificationItemSuggested(app, userID, item)
 	lines := []string{notificationEmailHeadline(language, item, notificationEmailItemActor(language, actors, item))}
-	if preview := notificationEmailLine(notificationLineAsItStands(item.Preview, item.PreviewSpans, language, accountLocation(app, userID), time.Now()), notificationEmailPreviewRunes); preview != "" {
+	line := notificationLineAsItStands(item.Preview, item.PreviewSpans, language, personLanguageCode(app, userID, nil), accountLocation(app, userID), time.Now())
+	if preview := notificationEmailLine(line, notificationEmailPreviewRunes); preview != "" {
 		lines = append(lines, preview)
 	}
 	if origin := othersLinkOrigin(); origin != "" && strings.HasPrefix(item.Target, "/") {

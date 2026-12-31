@@ -166,7 +166,7 @@ func createDatabaseRowComment(event *core.RequestEvent, ygo *pocketBaseYgoPersis
 	if response.Duplicate {
 		status = http.StatusOK
 	}
-	return event.JSON(status, response)
+	return event.JSON(status, newCommentAsRead(event.App, user.Id, response))
 }
 
 // listDatabaseRowCommentRecords pages one row's comments oldest first with

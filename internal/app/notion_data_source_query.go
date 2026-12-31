@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -81,6 +82,10 @@ func serveNotionDataSourceQuery(event *core.RequestEvent, publicID string) error
 		return notionDataSourceReadError(event, err)
 	}
 	scope = scope.withTimestampSorts()
+	scope.statusGroups = notionAPIReadingOf(event.Request).StatusGroups
+	if name, unknown := notionUnknownAnsweredProperty(event.Request.URL.Query(), scope); unknown {
+		return notionPageValidationError(event, fmt.Sprintf("No property of this data source has the name or ID %q, which filter_properties names.", name))
+	}
 	filterGroup, err := scope.nativeViewFilterGroup(input.Filter)
 	if err != nil {
 		return notionDataSourceMutationError(event, err)
@@ -169,7 +174,7 @@ func serveNotionDataSourceQuery(event *core.RequestEvent, publicID string) error
 			}
 		}
 	}
-	wanted := notionDataSourceQueryProperties(event.Request.URL.Query())
+	answered := notionAnsweredProperties(event.Request)
 	results := make([]any, 0, len(answer))
 	recordAPIReads(event.App, workspace.Identity, sortedReadIDs("row", contentReadList, answer))
 	pages, err := loadNotionDatabaseRowPageResponses(event, workspace.Identity, answer, permissionWorkspaceRead)
@@ -177,9 +182,7 @@ func serveNotionDataSourceQuery(event *core.RequestEvent, publicID string) error
 		return notionDataSourceReadError(event, err)
 	}
 	for _, page := range pages {
-		if wanted != nil {
-			page["properties"] = notionDataSourceQuerySelectedProperties(page["properties"], wanted)
-		}
+		page["properties"] = answered(page["properties"])
 		results = append(results, page)
 	}
 	var nextCursor any
@@ -209,7 +212,7 @@ func serveNotionDataSourceQuery(event *core.RequestEvent, publicID string) error
 // properties by name or by public ID, encoded or not (seen 2026-11-09: Notion
 // takes "Num", "y%7C%3B%5C" and "y|;\"); nil keeps every property.
 func notionDataSourceQueryProperties(query url.Values) map[string]struct{} {
-	names := append(query["filter_properties[]"], query["filter_properties"]...)
+	names := notionFilterPropertyNames(query)
 	if len(names) == 0 {
 		return nil
 	}
@@ -219,6 +222,50 @@ func notionDataSourceQueryProperties(query url.Values) map[string]struct{} {
 		wanted[notionPropertyIDKey(name)] = struct{}{}
 	}
 	return wanted
+}
+
+func notionFilterPropertyNames(query url.Values) []string {
+	return append(query["filter_properties[]"], query["filter_properties"]...)
+}
+
+// notionAnsweredProperties picks the properties a query or a search gives of
+// each database page: those filter_properties names, or without it every one,
+// or the title alone where the request's version gives that.
+func notionAnsweredProperties(request *http.Request) func(properties any) any {
+	wanted := notionDataSourceQueryProperties(request.URL.Query())
+	switch {
+	case wanted != nil:
+		return func(properties any) any { return notionDataSourceQuerySelectedProperties(properties, wanted) }
+	case notionAPIReadingOf(request).TitlesAlone:
+		return notionTitleAlone
+	}
+	return func(properties any) any { return properties }
+}
+
+// notionUnknownAnsweredProperty is the first name in a data source query's
+// filter_properties that no property of it has, which every version refuses; a
+// search, whose pages come of many data sources, passes it over at each.
+func notionUnknownAnsweredProperty(query url.Values, scope notionViewFilterScope) (string, bool) {
+	for _, name := range notionFilterPropertyNames(query) {
+		if _, found := scope.named(name); !found {
+			return name, true
+		}
+	}
+	return "", false
+}
+
+func notionTitleAlone(properties any) any {
+	title := notionPropertyObjects{}
+	all, ok := properties.(notionPropertyObjects)
+	if !ok {
+		all, _ = properties.(map[string]any)
+	}
+	for name, value := range all {
+		if object, _ := value.(map[string]any); object["type"] == "title" {
+			title[name] = value
+		}
+	}
+	return title
 }
 
 func notionDataSourceQuerySelectedProperties(properties any, wanted map[string]struct{}) notionPropertyObjects {

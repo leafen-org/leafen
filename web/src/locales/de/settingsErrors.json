@@ -10,6 +10,8 @@
   "unreachableCreatePage": "Seite konnte nicht erstellt werden: Der Server ist nicht erreichbar.",
   "unreachableSave": "Änderung konnte nicht gespeichert werden: Der Server ist nicht erreichbar.",
   "backend": {
+    "changedElsewhere": "Die Einstellungen wurden inzwischen anderswo geändert, deshalb wurde dies nicht gespeichert. Sieh dir an, wie sie jetzt sind, und versuche es erneut.",
+    "changedElsewhereFirst": "Dies wurde inzwischen bereits anderswo geändert.",
     "groupNameTaken": "Eine andere Gruppe verwendet diesen Namen bereits.",
     "groupCompanyKept": "Dies ist eine Unternehmensgruppe, die vom Verzeichnis des Unternehmens oder von einem Server-Admin verwaltet wird. Sie kann in einem Workspace nicht geändert werden.",
     "workspaceAdminRequired": "Workspace-Admin-Zugriff ist erforderlich.",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "Die Anmelde-URL des Identitätsanbieters muss mit https:// beginnen.",
     "samlCertificateInvalid": "Das Signaturzertifikat muss ein einzelnes X.509-Zertifikat im PEM-Format sein, das mit -----BEGIN CERTIFICATE----- beginnt.",
     "samlEnforcementNeedsSso": "Aktiviere SAML-SSO, bevor du es verpflichtend machst.",
+    "agentWayOutside": "Ein Agent hat diesen Browser angemeldet und innerhalb des letzten Tages Inhalte von außen gelesen. Bis dieser Tag vorbei ist, kann von hier aus nichts nach außen gesendet oder für mehr Personen geöffnet werden. Bitte den Agenten, es zu tun, dann fragt Leafen dich vorher. Oder melde dich ab und selbst wieder an.",
     "legalHoldKeeps": "Ein Legal Hold schützt dies, daher kann es nicht gelöscht werden. Sobald der Legal Hold aufgehoben ist, kannst du es löschen.",
     "memberDeactivated": "Dieses Konto ist in der Organisation deaktiviert und kann daher nicht hinzugefügt werden. Ein Admin der Organisation muss es zuerst wieder aktivieren.",
     "samlLinkedWorkspaceInvalid": "Der verknüpfte Workspace muss einer der Workspaces der Organisation sein.",

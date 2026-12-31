@@ -1,6 +1,8 @@
+import { useMemo, useSyncExternalStore } from "react";
 import { i18next } from "@/i18n";
 import type { Page } from "@/types";
-import { pageMapOf } from "./pageIndex";
+import { pageLookup, pageMapOf } from "./pageIndex";
+import { knownPathPage, pagePathsVersion, subscribePagePaths } from "./pagePathPieces";
 import { actorLabel, LEAFEN_SYSTEM_USER_ID } from "./peopleDirectory";
 import { dayLabel } from "./relativeTime";
 
@@ -28,6 +30,23 @@ export function pageArchiveRoot<P extends { id: string; parentId?: string | null
     current = current.parentId ? pageById(current.parentId) : undefined;
   }
   return null;
+}
+
+/**
+ * Whether a page of the reader's list is archived, itself or with a page
+ * above it, as a line naming it in another page draws it — above it past the
+ * list too, a database's page as the path read above the page names it, as
+ * the trash is followed there (usePageTrashRoot).
+ */
+export function usePageArchived(page: Page | null | undefined, pages: readonly Page[]): boolean {
+  const version = useSyncExternalStore(subscribePagePaths, pagePathsVersion, pagePathsVersion);
+  return useMemo(() => {
+    if (!page) return false;
+    const listed = pageLookup(pages);
+    return pageArchiveRoot(page, (id) => listed(id) ?? knownPathPage(id)) !== null;
+    // The pieces above are read by the paths' version.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, pages, version]);
 }
 
 /** Whether a page is in a search's content state: a verified one is live and its verification current (isPageVerified). */

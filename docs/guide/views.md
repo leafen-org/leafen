@@ -108,6 +108,20 @@ like **Past**, **Next** or **This** with a number of **Days**, **Weeks**,
 rollup's filter also chooses whether **Any**, **None** or **Every** related
 value has to match.
 
+A Select or Multi-select filter by an option that was deleted stops filtering:
+its pill goes, and the view shows what its other filters leave. It is still
+kept, and is back once the property has an option of that name again. A Status
+filter by an option that is gone goes on, names the option and shows no page,
+until you choose another. A button or an automation that looks for a deleted
+option finds no page by it, so it never edits more than before.
+
+A filter whose property became another type stops filtering too where it says
+something the new type hasn't, "Stage is Done" on what is a text now: the view
+shows every page the other filters leave, and the filter is back once the
+property has its type again. "Is empty" goes on by any type, and a text's
+filter as the text becomes a URL, an email or a phone. The API and agents read
+such a view the same way.
+
 ### Sort
 
 Press **Sort** in the toolbar, choose a property and a direction

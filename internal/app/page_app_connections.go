@@ -22,6 +22,7 @@ import (
 
 func registerPageAppConnectionRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+publicMutationAppConnectionsPath, readPageAppConnections)
+	event.Router.GET(apiRoot+publicMutationPageAgentsPath, readPageAgents)
 	event.Router.POST(apiRoot+publicMutationAppConnectionChangePath, changePageAppConnection).
 		Bind(requestBodyLimit(publicMutationMaxBodyBytes))
 	event.Router.POST(apiRoot+publicMutationAgentGrantScopePath, changePageAgentGrantScope).
@@ -49,7 +50,8 @@ func authorizePageAppConnections(app core.App, actorID, pageID string) (pageAuth
 			return pageAuthorization{}, false, err
 		}
 		containerID := ""
-		if err := app.DB().NewQuery(`SELECT [[page_id]] FROM {{leafen_database_templates}} WHERE [[id]] = {:id}`).
+		if err := app.DB().NewQuery(`SELECT ` + databaseReadPageSQL("[[data_source_id]]", "[[page_id]]") + `
+			FROM {{leafen_database_templates}} WHERE [[id]] = {:id}`).
 			Bind(dbx.Params{"id": pageID}).Row(&containerID); err != nil {
 			return pageAuthorization{}, false, err
 		}
@@ -201,16 +203,17 @@ func changePageAppConnection(event *core.RequestEvent) error {
 			return errPublicMutationRevisionConflict
 		}
 		now := time.Now().UTC()
-		if notion {
-			err = changePageNotionConnection(txApp, current, input.GrantID, input.Action == "connect")
-		} else if isDatabaseTemplatePageRecord(current.Page) {
-			err = publicMutationRefused("a database template takes no app's share; connect the app on its database's page")
-		} else if input.Action == "connect" {
-			err = connectPageApp(txApp, current, input.PrincipalID, now)
-		} else {
-			err = disconnectPageApp(txApp, current, input.ShareID)
-		}
-		if err != nil {
+		if err := auditPageSharing(txApp, current, now, func() error {
+			switch {
+			case notion:
+				return changePageNotionConnection(txApp, current, input.GrantID, input.Action == "connect")
+			case isDatabaseTemplatePageRecord(current.Page):
+				return publicMutationRefused("a database template takes no app's share; connect the app on its database's page")
+			case input.Action == "connect":
+				return connectPageApp(txApp, current, input.PrincipalID, now)
+			}
+			return disconnectPageApp(txApp, current, input.ShareID)
+		}); err != nil {
 			return err
 		}
 		next := stored

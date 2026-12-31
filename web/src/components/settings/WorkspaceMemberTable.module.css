@@ -44,6 +44,12 @@
   contain: inline-size;
 }
 
+/* It stays in sight in a table scrolled sideways. */
+.members .emptyRow > span {
+  position: sticky;
+  inset-inline-start: 4px;
+}
+
 /* The columns' room (WorkspaceMemberTableRoom): each word as its cell draws
    it, 20px from the column's start, then its chevron or an invitation's two
    actions, taking no height. */
@@ -173,6 +179,11 @@
 
 .invitationCell {
   grid-column: span 3;
+}
+
+/* Someone who can't sign in here now is faint, as the organization's member list has them; what may be done with them isn't. */
+[data-muted="true"] > .userCell {
+  opacity: 0.55;
 }
 
 /* A person's second line: their address, or what an invitation waits on. */

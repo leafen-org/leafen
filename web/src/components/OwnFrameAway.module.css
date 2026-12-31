@@ -1,0 +1,12 @@
+.away {
+  composes: state from "./apps/AppPlaceFrame.module.css";
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  padding-block: 48px;
+  text-align: center;
+}
+
+.action {
+  composes: action from "./apps/AppPlaceFrame.module.css";
+}

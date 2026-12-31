@@ -43,6 +43,9 @@ type databaseRecordMutationOptions struct {
 	// RowVersionsBy is whom the rows' pages' versions are by when not the
 	// writer: Leafen for its own upkeep (content_graph_mutation_leafen_own.go).
 	RowVersionsBy string
+	// Verifications are the Verification pairs the write makes, each named by
+	// its data source ahead of its rows (database_verification_links.go).
+	Verifications *databaseVerificationLinks
 }
 
 func applyDatabaseGraphMutationWithRowReferences(

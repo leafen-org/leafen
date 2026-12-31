@@ -115,7 +115,7 @@ func copiedNamedFiles(app core.App, jobID string, fileIDs []string) (copies map[
 		if copies[fileID] != "" {
 			continue
 		}
-		record, err := personAccessSubject(job.ActorID).readWorkspaceFile(app, fileID)
+		record, err := job.sourceReader().readWorkspaceFile(app, fileID)
 		if isPermissionDenied(err) || errors.Is(err, sql.ErrNoRows) {
 			continue
 		}

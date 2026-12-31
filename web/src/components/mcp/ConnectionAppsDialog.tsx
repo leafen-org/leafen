@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { request } from "@/apiTransport";
 import { appPlatformOperations, type AppConnectionApps } from "@/appPlatformWire.generated";
-import { appMaker, appText } from "@/components/admin/administratorAppsApi";
+import { appMaker, appText, makerText } from "@/components/admin/administratorAppsApi";
 import { PendingCheckbox } from "@/components/PendingCheckbox";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
@@ -95,9 +95,9 @@ export function ConnectionAppsDialog({ session, connectionId, name, onClose }: {
                         ? [...chosenIds, app.installId] : chosenIds.filter((id) => id !== app.installId))} />
                     <span className={styles.secretName}>
                       <strong>{appText(app.name, i18n.language)}</strong>
-                      <span>{[((maker) => maker.builtin ? t("serverConsole:apps.trust.builtin") : t("connectionApps.by", { developer: maker.developer }))(
-                        appMaker(app.developer, app.builtin, i18n.language)), app.organization,
-                        t("connectionApps.tools", { count: app.tools })].filter(Boolean).join(" · ")}</span>
+                      <span>{[makerText(appMaker(app.developer, { builtin: app.builtin, claimed: app.developerClaimed }, i18n.language), t, "connectionApps.by"), app.organization,
+                        app.tools || !app.databases ? t("connectionApps.tools", { count: app.tools }) : "",
+                        app.databases ? t("connectionApps.databases") : ""].filter(Boolean).join(" · ")}</span>
                     </span>
                   </label>
                 )) : <p className={styles.note}>{t("connectionApps.none")}</p>}

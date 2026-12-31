@@ -5,8 +5,10 @@ import { SendIcon } from "@/components/icons";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { api } from "@/api";
 import { loadSession } from "@/lib/authSessionStore";
+import { useLinkTakenOutOf } from "@/lib/linkTakenOut";
 import { resetDocumentChrome } from "@/lib/documentChrome";
 import { PAGES_PATH, replaceRoute } from "@/lib/router";
+import { AppUnavailableNotice, useAppAvailability } from "@/components/apps/AppUnavailable";
 import { openWorkspaceApp, type WorkspaceApp } from "@/components/apps/workspaceApp";
 import { onWindowReturn } from "@/lib/windowReturn";
 import { usePageFloat } from "@/lib/pageFloats";
@@ -90,7 +92,7 @@ function Brand() {
  * card to ask for it over a faded page outline, and who they are signed in as. A page of an app's own workspace is asked of nobody: its
  * people are those who may use the app, so the card says who chooses them
  * and opens the app, which lets in one who may (2026-11-08: it offered a
- * request no one receives).
+ * request no one receives); to one who may not, it says so there (AppDoor).
  */
 export function PageNoAccess({ pageId, workspaceName, app, account, onAddAccount, onRequest, onCheckAccess }: {
   pageId: string;
@@ -107,6 +109,9 @@ export function PageNoAccess({ pageId, workspaceName, app, account, onAddAccount
   const [outcome, setOutcome] = useState<AccessRequestOutcome | "busy" | "">("");
   const requested = outcome === "requested";
   const unproven = useUnprovenAddress(account);
+  const takenOut = useLinkTakenOutOf(pageId);
+  // The card covers the sidebar: without this the way out was the address bar, or the name in the corner.
+  const leave = <button type="button" className={styles.leave} data-route-no-access-leave onClick={() => replaceRoute(PAGES_PATH)}>{t("noAccessBackToContent")}</button>;
   // A page they lost keeps no name in the window.
   useEffect(() => { resetDocumentChrome(); }, []);
   // Access may come while the card is up: coming back to the window looks, and
@@ -139,9 +144,8 @@ export function PageNoAccess({ pageId, workspaceName, app, account, onAddAccount
           components={{ name: <span className={styles.workspaceName} /> }} /></h1>
         {app ? <>
           <p>{t(app.platform ? "noAccessPlatformBody" : "noAccessAppBody")}</p>
-          <button type="button" className={styles.request} data-route-open-app={app.slug} onClick={() => openWorkspaceApp(app)}>
-            {t(app.platform ? "noAccessOpenPlatform" : "noAccessOpenApp")}
-          </button>
+          <AppDoor app={app} />
+          {leave}
         </> : <>
           <p>{t("noAccessBody")}</p>
           <button type="button" className={styles.request} data-route-access-request disabled={outcome === "busy"}
@@ -151,18 +155,41 @@ export function PageNoAccess({ pageId, workspaceName, app, account, onAddAccount
             }}>
             {t("requestAccess")}
           </button>
+          {leave}
           {outcome && outcome !== "busy" ? <p className={styles.outcome} data-route-access-request-outcome={accessRequestKind(outcome)}>
             {accessRequestWords(outcome, (kind) => t(`accessRequest_${kind}`))}</p> : null}
           {/* A guest invite link lets in only with its code after "#", which a chat app pasting it may cut off, leaving
               this card: it says so under the request at every page's address, so it tells no one which pages have such a
-              link (Leafen's own, as the links are). */}
-          <p className={styles.inviteHint} data-route-no-access-invite-hint>{t("noAccessInviteHint")}</p>
+              link (Leafen's own, as the links are). One that did come whole, but was made before this account's access
+              was taken away, says that instead. */}
+          <p className={styles.inviteHint} data-route-no-access-invite-hint={takenOut ? "taken-out" : ""}>
+            {t(takenOut ? "noAccessLinkTakenOut" : "noAccessInviteHint")}</p>
           {unproven ? <p className={styles.inviteHint} data-route-no-access-unproven><Trans t={t} i18nKey="noAccessUnproven" values={{ account: unproven }}
             components={{ name: <span className={styles.accountName} /> }} /></p> : null}
         </>}
       </div>}
       <SignedInAs account={account} onAddAccount={onAddAccount} />
     </WholeWindowScreen>
+  );
+}
+
+/**
+ * The way into the app whose workspace the page is in. A page plugin they may
+ * not use has none: a button there led only to a page saying so, and the card
+ * says it itself, with the way to the settings for one who chooses its people.
+ */
+function AppDoor({ app }: { app: WorkspaceApp }) {
+  const { t } = useTranslation("routeState");
+  const [session] = useState(loadSession);
+  const availability = useAppAvailability(session, { slug: app.slug }, "", !app.platform);
+  if (!app.platform && availability && availability.state !== "usable") {
+    return <div className={styles.appDoor}><AppUnavailableNotice compact availability={availability} session={session} /></div>;
+  }
+  return (
+    <button type="button" className={styles.request} data-route-open-app={app.slug} disabled={!app.platform && availability === undefined}
+      onClick={() => openWorkspaceApp(app)}>
+      {t(app.platform ? "noAccessOpenPlatform" : "noAccessOpenApp")}
+    </button>
   );
 }
 

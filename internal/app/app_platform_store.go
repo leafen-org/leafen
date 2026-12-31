@@ -141,6 +141,18 @@ func loadAppInstall(app core.App, installID string) (storedAppInstall, error) {
 	return installs[0], nil
 }
 
+// appInstallBuiltin says whether an install is one of the apps Leafen ships:
+// screens say "리펜 제공" for it, as its card does.
+func appInstallBuiltin(app core.App, install storedAppInstall) bool {
+	var trust string
+	// dropped read: unread, the app shows as not one of Leafen's own — its
+	// label goes and it isn't told whether the person administers the
+	// server; it gains nothing.
+	_, _ = queryRow(app.DB().NewQuery(`SELECT [[trust]] FROM {{leafen_app_packages}} WHERE [[hash]] = {:hash}`).
+		Bind(dbx.Params{"hash": install.PackageHash}), &trust)
+	return trust == appTrustBuiltin
+}
+
 // appNeedsLeafen is the manifest's minLeafen when this server is older (leafenNeeded).
 func appNeedsLeafen(manifest appManifest) string { return leafenNeeded(manifest.MinLeafen) }
 
@@ -229,6 +241,9 @@ func installAppPackageOver(app core.App, packageHash, acceptHash, actorID string
 				"permissions_hash": permissions, "status": "active", "installed_by": actorID, "installed_at": now,
 				"updated_by": actorID, "updated_at": now, "open_by_default": true,
 			}).Execute()
+			if err == nil {
+				err = takeUpAppGrants(tx, result, now)
+			}
 		} else {
 			result = existing[0]
 			// Nothing would change for its people, and the trash would still take it.
@@ -372,6 +387,9 @@ func setAppInstallStatusWith(
 // first ends its running calls at once (appEmergencyCleanups).
 // appGrantCleanups end what people it was taken back from still have open, "" for every app.
 var appRemovalCleanups, appStopCleanups, appEmergencyCleanups, appGrantCleanups []func(installID string)
+
+// appTurnOffCleanups end at once what an app runs in an organization, as it is turned off there.
+var appTurnOffCleanups []func(installID, tenancyKey string)
 
 func removeAppInstall(app core.App, installID, actorID string) error {
 	defer func() {

@@ -3,6 +3,7 @@ import { pageLookup } from "@/lib/pageArchive";
 import { parentLockHolds } from "@/components/moveRefusedDestinations";
 import { lockedForMeHere } from "@/lib/pageUnlockSession";
 import { usePageTrashRoot } from "@/lib/pageTrash";
+import { editsPageForUpdates } from "@/lib/pageUpdatesOpened";
 import { barOffersShare, shareAsksEdit } from "@/lib/pageReaderChrome";
 import { pageChangeLanded, sayPageChangeFailure } from "@/lib/pageChangeFailureWords";
 import { Suspense, useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -63,6 +64,8 @@ import { untitledPageDisplayTitle, usePageNames } from "@/lib/pageNames";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { usePageBusy } from "@/lib/pageBusy";
 import { usePageCopyProgress } from "@/lib/pageCopyProgress";
+import { useBlocksMoving } from "@/lib/blocksMoving";
+import { BlocksMovingPercent } from "./BlocksMoving";
 import { PageCopyPercent } from "./PageCopying";
 import { useInlineDatabaseAlone } from "../editor/inlineDatabaseAlone";
 import { useInlineDatabaseShownIn } from "@/lib/inlineDatabaseMovedShown";
@@ -210,7 +213,7 @@ export function TopBar({
   // Cmd/Ctrl+Shift+P with no block selected, and no window over the product (pageMoveKey), moves the page; with a row's peek open, or its own
   // page shown, its row (RowPeekAddTo). Not in the trash (as the page view reads it), nor locked for the reader — the page, or the database
   // opened alone — whose menu has no 옮기기, nor under a page locked for them (parentLockHolds).
-  const inTrash = Boolean(usePageTrashRoot(page, pages ?? (page ? [page] : undefined)));
+  const trashRoot = usePageTrashRoot(page, pages ?? (page ? [page] : undefined)), inTrash = Boolean(trashRoot);
   const movable = Boolean(page && session && onPageChange && !inTrash && canEdit && databaseAlone?.holder !== false), canMove = movable &&
     !(databaseAlone ? aloneLock?.lock.locked && !aloneLock.lock.unlockedForMe :
       (page?.isLocked && !lockForMe?.unlockedForMe) || (page && parentLockHolds(page, pageLookup(pages ?? [page]))));
@@ -238,7 +241,7 @@ export function TopBar({
   const { mobile, phone, touch } = useSidebarLayout(standalone);
   // A page an operation holds for now (lib/pageBusy.ts) shows no app's mark.
   const busy = usePageBusy(page?.id);
-  const copyPercent = usePageCopyProgress(page?.id);
+  const copyPercent = usePageCopyProgress(page?.id), blocksMoving = useBlocksMoving(page?.id);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -362,7 +365,7 @@ export function TopBar({
           {/* A published page's bar draws its title's custom emoji, as a member's path (TitleWithCustomEmoji). */}
           <TitleWithCustomEmoji text={pageTitle} named={{ title, titleSpans }} />
         </TopBarTitleCrumb>}
-        {page ? verifiedMark : null}
+        {verifiedMark}
         {page && movable && !phone && !page.parentId && !page.teamspaceId && onlyReader === true ? (
           <TopBarPrivatePlace onMove={(from) => {
             setMenuOpen(false);
@@ -390,9 +393,9 @@ export function TopBar({
         {!standalone && page && session ? (
           <>
             {suggesting?.active ? <SuggestingPill compact={sidePanelOpen} onStop={() => suggesting.onChange(false)} /> : null}
-            {copyPercent !== null ? <PageCopyPercent percent={copyPercent} /> :
+            {copyPercent !== null ? <PageCopyPercent percent={copyPercent} /> : blocksMoving ? <BlocksMovingPercent moving={blocksMoving} /> :
               barEditedTimeShown(docked) && !suggesting?.active ?
-                <PageEditedTime page={page} database={inlineDatabase} session={session} canEdit={canEdit} onOpenUpdates={() => {
+                <PageEditedTime page={page} database={inlineDatabase} session={session} canEdit={editsPageForUpdates(page, trashRoot, canEdit)} onOpenUpdates={() => {
               setShareOpen(false);
               if (onOpenUpdatesPanel) onOpenUpdatesPanel();
               else setMenuOpen("updates");

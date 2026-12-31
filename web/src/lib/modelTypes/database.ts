@@ -348,4 +348,8 @@ export interface DbProperty extends Timestamped {
   publicOrder?: number;
   /** Its values are closed to the reader, whose steps and conditions can't use it. */
   valuesClosed?: true;
+  /** What a page rule that goes by it gives whoever it names (propertyGivesAccess). */
+  givesAccess?: "view" | "comment" | "edit";
+  /** It names someone it hasn't given it yet: the workspace's owner is asked first. */
+  givesAccessWaits?: boolean;
 }

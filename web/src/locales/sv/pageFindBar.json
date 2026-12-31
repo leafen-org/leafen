@@ -3,11 +3,20 @@
     "label": "Sök på sidan"
   },
   "input": {
-    "placeholder": "Sök eller ersätt …"
+    "placeholder": "Sök eller ersätt …",
+    "replacement": "Ersätt med …"
   },
   "actions": {
     "previous": "Föregående träff",
     "next": "Nästa träff",
+    "replace": "Ersätt",
+    "replaceOne": "Ersätt",
+    "replaceAll": "Ersätt alla",
     "close": "Stäng sök"
-  }
+  },
+  "replaced_one": "Ersatte {{count}} träff.",
+  "replaced_other": "Ersatte {{count}} träffar.",
+  "replacedLeft_one": "{{count}} träff som inte kan ersättas här, till exempel i titeln eller i en databas, lämnas som den är.",
+  "replacedLeft_other": "{{count}} träffar som inte kan ersättas här, till exempel i titeln eller i en databas, lämnas som de är.",
+  "replaceNone": "Inget här kan ersättas."
 }

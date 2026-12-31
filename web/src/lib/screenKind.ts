@@ -19,9 +19,9 @@
 // menus drawn into the body are reached as the frame's own parts are. Only
 // the rules drawn before the script runs (index.html's bars, the body's
 // ground in globals.css) keep the same queries as media rules.
+import { TOUCH_SCREEN_QUERY } from "../../../shared-web/src/touchScreen";
 import { appleTouchDevice } from "./iosViewport";
 
-export const TOUCH_SCREEN_QUERY = "(hover: none) and (pointer: coarse)";
 export const PHONE_WIDTH_QUERY = "(max-width: 599px)";
 /** A screen a phone's size, held upright or on its side. */
 export const PHONE_SCREEN_QUERY = "(max-device-width: 599px), (max-device-height: 599px)";

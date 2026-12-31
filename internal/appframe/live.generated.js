@@ -525,6 +525,7 @@ function closeAsQuiet(server) {
     if (!closeQuietLines(server, QUIET_MS))
         window.setTimeout(() => closeAsQuiet(server), QUIET_MS);
 }
+const liveServer = { opens: () => null, closed: () => null };
 const LONG_OPENING_MS = 8_000;
 const SAME_OPENING_MS = 3_500;
 class LiveSocket extends EventTarget {
@@ -555,10 +556,24 @@ class LiveSocket extends EventTarget {
         this.url = address.href;
         this.offers = typeof protocols === "string" ? [protocols] : [...protocols];
         this.server = address.origin.replace(/^ws/u, "http");
-        if (goesByRequests(this.server))
-            this.byRequests();
+        const begin = () => {
+            if (goesByRequests(this.server))
+                this.byRequests();
+            else
+                this.bySocket();
+        };
+        const told = liveServer.opens(this.offers, this.server);
+        if (!told)
+            begin();
         else
-            this.bySocket();
+            void told.then((its) => {
+                if (this.state !== 0)
+                    return;
+                if (its)
+                    begin();
+                else
+                    this.cut();
+            });
     }
     get readyState() { return this.state === 1 && this.socket ? this.socket.readyState : this.state; }
     get binaryType() { return this.kind; }
@@ -630,7 +645,7 @@ class LiveSocket extends EventTarget {
         socket.onclose = ({ code, reason, wasClean }) => {
             window.clearTimeout(this.late);
             if (this.state !== 0)
-                return this.closed(code, reason, wasClean);
+                return this.closedByServer(code, reason, wasClean);
             this.socket = null;
             void findStopped(this.server).then((stopped) => {
                 if (this.state !== 0)
@@ -639,7 +654,7 @@ class LiveSocket extends EventTarget {
                     return this.byRequests();
                 if (failed)
                     this.dispatchEvent(new Event("error"));
-                this.closed(code, reason, wasClean);
+                this.closedByServer(code, reason, wasClean);
             });
         };
     }
@@ -662,13 +677,19 @@ class LiveSocket extends EventTarget {
                 const said = typeof data === "string" ? data : this.kind === "arraybuffer" ? data.buffer : new Blob([data]);
                 this.dispatchEvent(new MessageEvent("message", { data: said, origin: this.server }));
             },
-            closed: (code, reason) => (code === NO_WORD ? this.cut() : this.closed(code, reason, true)),
+            closed: (code, reason) => (code === NO_WORD ? this.cut() : this.closedByServer(code, reason, true)),
         });
     }
     opened(protocol) {
         this.protocol = protocol;
         this.state = 1;
         this.dispatchEvent(new Event("open"));
+    }
+    closedByServer(code, reason, wasClean) {
+        const told = liveServer.closed(code, this.offers, this.server);
+        if (!told)
+            return this.closed(code, reason, wasClean);
+        void told.then((its) => (its ? this.closed(code, reason, wasClean) : this.cut()));
     }
     closed(code, reason, wasClean) {
         if (this.state === 3)

@@ -230,9 +230,13 @@ func mcpSearchPathWorkspaces(ctx context.Context) (func(workspaceID, path string
 	if len(authority.WorkspaceIDs) < 2 {
 		return func(_, path string) string { return path }, nil
 	}
+	// Beside page plugins' alone, its one keeps the compatible shape.
+	alone := authority.ownWorkspaceIDs()
 	names := map[string]string{}
 	for _, workspace := range authority.ApprovedWorkspaces {
-		names[workspace.ID] = workspace.Name
+		if len(alone) != 1 || workspace.ID != alone[0] {
+			names[workspace.ID] = workspace.Name
+		}
 	}
 	return func(workspaceID, path string) string {
 		name := strings.TrimSpace(names[workspaceID])

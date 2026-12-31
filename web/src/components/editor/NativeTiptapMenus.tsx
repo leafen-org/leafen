@@ -522,7 +522,7 @@ export function NativeTiptapMenus() {
     unavailable: pageInUnavailable(adapter.moveContext.pages, adapter.pageId, i18next.t("blockHandle:turnPageIn.unavailable")),
     onHold: holdMenu, onChoose: pageId => void putLineInPage(pageId),
   } : undefined;
-  const menuTodo = menu ? adapter.graph.blocks.find((block) => block.id === menu.blockId && block.type === "to_do") : undefined;
+  const menuBlock = menu ? adapter.graph.blocks.find((block) => block.id === menu.blockId) : undefined, menuTodo = menuBlock?.type === "to_do" ? menuBlock : undefined;
   // The touch tools' "+" and picture open the phone's "블록 삽입" sheet, in
   // the middle of a wider screen.
   const MenuLayer = menu?.explicit && !menu.line ? TouchSheetLayout : Fragment;
@@ -540,8 +540,8 @@ export function NativeTiptapMenus() {
       onClose={() => close(true)} onPickEmoji={insertEmoji}
       customEmoji={adapter.workspaceId && !adapter.readOnly ? { workspaceId: adapter.workspaceId, onPick: insertCustomEmoji, onHold: holdMenu } : undefined}
       onPickMention={pickMention} onPickBlock={pickBlock} onInline={inline} pageIn={pageIn} suggesting={suggesting.active}
-      currentType={menu ? adapter.graph.blocks.find((block) => block.id === menu.blockId)?.type : undefined}
-      madeHere={menu ? slashMadeHere(adapter.graph, adapter.graph.blocks.find((block) => block.id === menu.blockId)?.parentId ?? null) : undefined}
+      currentType={menuBlock?.type} currentColor={typeof menuBlock?.content.color === "string" ? menuBlock.content.color : undefined}
+      madeHere={menu ? slashMadeHere(adapter.graph, menuBlock?.parentId ?? null) : undefined}
       task={menuTodo && !suggesting.active ? todoMenuTask(menuTodo.content) : undefined} /></MenuLayer>
     {addPage && adapter.moveContext && <BlockMoveToDialog blockId={addPage.range.blockId} sourcePageId={adapter.pageId}
       workspaceId={adapter.workspaceId} pages={adapter.moveContext.pages} session={adapter.moveContext.session}

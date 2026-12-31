@@ -12,7 +12,9 @@ import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { undoesPasteUnderMenu } from "./pasteMenuUndo";
 import { editorBlockChildren } from "./editorBlockIndex";
 import { api } from "@/api";
-import { blockIsPageItself, blockLinkTarget } from "@/lib/blockAddress";
+import { blockIsPageItself, blockLinkTarget, commentAddress, commentLinkId } from "@/lib/blockAddress";
+import { CommentLinkCard } from "@/components/comments/CommentLinkCard";
+import { useCommentLink } from "./commentLink";
 import { pastedLinkBlockTypes, providerEmbedUrl } from "./mediaEmbeds";
 import { readLinkedPicture } from "./mediaLinkBlock";
 import { embedServiceForLink } from "./embedServices";
@@ -66,15 +68,22 @@ export function PastedLinkMenu({ adapter, block, url: pasted, place, onClose, an
   anchor?: SlashMenuAnchor;
 }) {
   const pageNames = usePageNames();
-  const menuRef = useRef<HTMLDivElement>(null);
-  const placement = usePopoverPlacement(menuRef, anchor ? (size, viewport) => placeAround(popoverRectAt(anchor), size, viewport) : null, [anchor], undefined, false);
-  // A menu at the caret: a press beside it goes on to the page whole (pressGoesOn), as beside the ":" menu.
-  const layer = useOverlayLayer(true, { kind: "caret-menu", ref: menuRef, onEscape: () => onClose(true), onOutsidePress: () => onClose(false) });
+  const menuRef = useRef<HTMLDivElement>(null), boxRef = useRef<HTMLDivElement>(null);
   const url = pasted.startsWith("#") ? `${serverOrigin()}${pagesPagePath(encodeURIComponent(adapter.pageId))}${pasted}`
     : pasted.startsWith("/") ? serverAddress(pasted) : pasted;
-  const mail = /^mailto:/iu.test(url), phone = /^tel:/iu.test(url);
   // Only this server's addresses name a page (pageLinks.ts), a database item's among them.
   const ownPageId = pageIdFromPageHref(url);
+  // A heading makes no block of what is pasted in it ("멘션 · URL" for any
+  // address); a toggle heading does.
+  const makesBlocks = !/^heading_\d$/u.test(block.type);
+  // One to a comment can be its card, which shows over the choices while they
+  // are asked, or a mention of it (commentLink.tsx).
+  const commentId = ownPageId ? pastedCommentId(url) : undefined, boxed = makesBlocks && commentId !== undefined;
+  const comment = useCommentLink(adapter, commentId);
+  const placement = usePopoverPlacement(boxed ? boxRef : menuRef, anchor ? (size, viewport) => placeAround(popoverRectAt(anchor), size, viewport) : null, [anchor], undefined, false);
+  // A menu at the caret: a press beside it goes on to the page whole (pressGoesOn), as beside the ":" menu.
+  const layer = useOverlayLayer(true, { kind: "caret-menu", ref: menuRef, onEscape: () => onClose(true), onOutsidePress: () => onClose(false) });
+  const mail = /^mailto:/iu.test(url), phone = /^tel:/iu.test(url);
   const page = ownPageId ? adapter.moveContext?.pages.find((candidate) => candidate.id === ownPageId && !candidate.inTrash) : undefined;
   // An address at the page itself (blockAddress.ts) names the page, not a block on it.
   const pastedBlock = ownPageId ? pastedBlockId(url) : null;
@@ -82,9 +91,6 @@ export function PastedLinkMenu({ adapter, block, url: pasted, place, onClose, an
   const toast = useOptionalProductToast();
   // The blocks it can make by its address's ending: ".ogg" a video's or a sound's (pastedLinkBlockTypes).
   const assets = pastedLinkBlockTypes(url), asset = assets.length > 0;
-  // A heading makes no block of what is pasted in it ("멘션 · URL" for any
-  // address); a toggle heading does.
-  const makesBlocks = !/^heading_\d$/u.test(block.type);
   function current() {
     return !adapter.readOnly && adapter.isCurrent() && !adapter.signal.aborted && place.find() !== null;
   }
@@ -110,8 +116,9 @@ export function PastedLinkMenu({ adapter, block, url: pasted, place, onClose, an
       if (row) title = rowTitle(row.row.values) || untitledPageDisplayTitle("page");
     }
     if (title === null) return void mentionWebPage();
-    // A space follows it, the caret after that, between words too.
-    mention([{ text: title, mention: "page", pageId: ownPageId }, { text: " " }]);
+    // A space follows it, the caret after that, between words too. One of a
+    // comment keeps its page's title alone: what it says is read for each reader.
+    mention([{ text: title, mention: "page", pageId: ownPageId, ...(commentId ? { blockId: commentAddress(commentId) } : {}) }, { text: " " }]);
   }
 
   // A web page is mentioned by its title and icon, read from the page,
@@ -181,6 +188,10 @@ export function PastedLinkMenu({ adapter, block, url: pasted, place, onClose, an
 
   const actions: Array<{ id: string; label: string; choose(): void }> = [];
   function option(id: string, label: string, choose: () => void) { actions.push({ id, label, choose }); }
+  // No card of a comment the reader can't read, or gone.
+  const previews = boxed && syncsHere(adapter, page?.workspaceId)
+    && (!comment.read || comment.linked !== null && comment.pageId === ownPageId);
+  if (previews) option("comment-card", blockItemText("pastedLink.preview"), () => becomeBlock("link_to_page", { commentId }));
   if (ownPageId) option("page-mention", blockItemText("mention.label"), () => void mentionPage());
   else if (mail || phone || isExternalPastedWebUrl(url)) option("external-mention", blockItemText("mention.label"), () => void mentionWebPage());
   if (makesBlocks && ownPageId && linkedBlockId && syncsHere(adapter, page?.workspaceId)) option("synced-block", blockItemText("synced.block"), () => void syncLinkedBlock());
@@ -222,9 +233,9 @@ export function PastedLinkMenu({ adapter, block, url: pasted, place, onClose, an
   // NativeMenuItem): pasted by ⌘V after letters typed, after a press in the
   // line, or after ↑ and End, the lit row is grey with no ring, and ↓ moves
   // the grey on, unringed.
-  return (
+  const menu = (
     <div {...picker.menuProps} ref={menuRef} className={styles.pastedUrlMenu} data-ringless="true"
-      style={{ ...popoverPlacementStyle(placement), zIndex: layer.zIndex }} contentEditable={false}
+      style={boxed ? undefined : { ...popoverPlacementStyle(placement), zIndex: layer.zIndex }} contentEditable={false}
       onMouseDown={(event) => event.preventDefault()} onKeyDown={event => {
         if (!undoesPasteUnderMenu(event, adapter.pageId, onClose)) { picker.menuProps.onKeyDown?.(event); layer.onKeyDown(event); }
         event.stopPropagation();
@@ -235,6 +246,14 @@ export function PastedLinkMenu({ adapter, block, url: pasted, place, onClose, an
       </NativeMenuItem>)}
     </div>
   );
+  if (!boxed) return menu;
+  return <div ref={boxRef} className={styles.pastedCommentBox} style={{ ...popoverPlacementStyle(placement), zIndex: layer.zIndex }} contentEditable={false}>
+    {previews ? <div className={styles.pastedCommentCard} aria-hidden="true">
+      {comment.linked ? <CommentLinkCard linked={comment.linked} page={comment.page} userId={comment.userId} />
+        : <div className={styles.commentLinkToCome}>{blockItemText("pageLink.comment")}</div>}
+    </div> : null}
+    {menu}
+  </div>;
 }
 
 function linkHost(url: string) {
@@ -266,6 +285,15 @@ function pastedBlockId(url: string) {
     return blockLinkTarget(new URL(url, window.location.href).hash);
   } catch {
     return null;
+  }
+}
+
+/** The comment a pasted link to a page names in its fragment, if any. */
+function pastedCommentId(url: string) {
+  try {
+    return commentLinkId(new URL(url, window.location.href).hash);
+  } catch {
+    return undefined;
   }
 }
 

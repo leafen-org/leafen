@@ -208,8 +208,11 @@ func pageTitleSpansInputAsStored(app core.App, writerID, pageID string, input pa
 		input.TitleSpans = &spans
 		return input, nil
 	}
-	names := newRestoredNames()
-	words, restored := restoreNameAsStored(app, names, nil, input.Title, spans)
+	names := newRestoredNames(readerCloser(app, writerID))
+	if spansHoldMarks(spans) {
+		names.readPageName(app, pageID)
+	}
+	words, restored := restoreNameAsStored(names, nil, input.Title, spans)
 	input.Title, input.TitleSpans = words, &restored
 	return input, names.failed
 }
@@ -304,7 +307,7 @@ func ordinaryPagesTitleSpansAsReadBy(app core.App, closer func() searchMentionCl
 	stored := make(map[string][]graphTextSpan, len(rows))
 	for _, row := range rows {
 		if spans := decodeStoredTextSpans(row.Spans); len(spans) > 0 && spelledName(spans) == row.Title {
-			read, _ := typedSpansAsRead(spans, closer)
+			read, _ := nameSpansAsRead(spans, closer)
 			stored[row.ID] = read
 		}
 	}
@@ -327,7 +330,7 @@ func pageTitleSpansAsReadBy(app core.App, closer func() searchMentionCloser, pag
 	if !held {
 		return nil
 	}
-	if read, _ := typedSpansAsRead(spans, closer); spelledName(read) == title {
+	if read, _ := nameSpansAsRead(spans, closer); spelledName(read) == title {
 		return read
 	}
 	return nil
@@ -361,7 +364,7 @@ func namedPagesTitleSpansAsReadBy(app core.App, closer func() searchMentionClose
 			continue
 		}
 		spans, _ := pageNameSpans(app, id)
-		if read, _ := typedSpansAsRead(spans, closer); len(read) > 0 && spelledName(read) == page.Title {
+		if read, _ := nameSpansAsRead(spans, closer); len(read) > 0 && spelledName(read) == page.Title {
 			page.TitleSpans = read
 		}
 	}

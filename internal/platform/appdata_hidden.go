@@ -15,8 +15,8 @@ import (
 )
 
 // The platform's own tables in an app's file. What an app does later, the
-// links it made, the text its people wrote for its mails and its rooms'
-// documents go with its data — kept or undone in
+// links it made, the text its people wrote for its mails, what it says of its
+// guests' places and its rooms' documents go with its data — kept or undone in
 // one batch with it, in the same backup, restored to the same moment —, and
 // they say who a run is for and whom a link lets in, so the app's SQL neither
 // reads nor changes them: their names start with hiddenPrefix, which the
@@ -61,7 +61,8 @@ var hiddenNames = func() []string {
 
 // needsHidden says a version keeps something in the platform's tables of its app's file.
 func (manifest Manifest) needsHidden() bool {
-	return len(manifest.Jobs) > 0 || manifest.Guests != nil && len(manifest.Guests.Actions) > 0 || partOf(manifest.Realtime).Keep != "" ||
+	guests := partOf(manifest.Guests)
+	return len(manifest.Jobs) > 0 || len(guests.Actions) > 0 || len(guests.Places) > 0 || partOf(manifest.Realtime).Keep != "" ||
 		len(partOf(partOf(manifest.Network).Mail).GuestsSay) > 0
 }
 

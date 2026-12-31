@@ -33,6 +33,16 @@ export class FormulaRunError extends Error {
 /** A failure in a function's own work, named with the function's call; an operator meeting it names nothing. */
 export class FormulaWorkError extends Error {}
 
+/**
+ * An empty value given to a function of numbers or dates, or to a "-". It
+ * stops at the item it is of: a list function working its expression out for
+ * each item, and let() a name's value, take it as that item's or that name's
+ * having no value, so one page with no date leaves the sum of the others;
+ * anywhere else it fails the formula. The server holds it the same way
+ * (database_formula_runtime_failures.go errDatabaseFormulaEmptied).
+ */
+export class FormulaEmptiedError extends Error {}
+
 // A pattern that repeats a group holding a repetition — "(a+)+", "(a+)?",
 // "(ab+)*c", "([a-z]+)*" — which is refused, its matching taking time
 // growing past any bound; an escaped sign or one in a class repeats nothing

@@ -58,10 +58,14 @@ create automations." A database in the trash takes no automations.
 | **Any property edited** | any property of a watched row changes; adding it replaces the property triggers ("Replace other triggers?") |
 | **Every…** | on a schedule |
 
-**Page added** waits about four seconds after the row is made, then runs with
-the row as it is: a name or value typed into it meanwhile counts, for the
-conditions beside **Page added** too, and those first edits set off no
-property trigger of their own.
+An automation waits a moment before it runs — about three seconds after an
+edit, four after a row is added — and runs once, with the row as it is then:
+a number typed digit by digit counts as the number, not as each digit, and a
+name typed into a new row counts for the conditions beside **Page added** too,
+setting off no property trigger of its own. The conditions are judged by those
+values as well, and a value put back to what it was sets off nothing. The wait
+starts at the first edit and later ones don't put it off; an edit made once the
+automation has run waits for a run of its own.
 
 Rows added by **Merge with CSV** set off **Page added** like any other, unless
 the CSV adds more than 5,000 rows: then the import runs none of the database's
@@ -99,6 +103,11 @@ top: ticking a group ticks its options, and the trigger reads like
 automation will never run", its chip goes back to **frequency** (a preset picked
 from it starts the schedule afresh), and **Enable** waits until it can run.
 
+Times that pass while the server is off are made up for once: started again
+after ten days, it runs a daily automation one time, for the last of the
+mornings it missed, and next at its usual time. Only the runs it made count
+toward **Number of runs**.
+
 ## Actions
 
 The list starts with telling someone (**Tell someone**), then changing and
@@ -131,13 +140,22 @@ names: **Whoever triggered** (the person whose edit ran it), **Page creator**,
 **Time triggered**, **Date triggered** and **Trigger page**. A scheduled run
 has no triggering person or row.
 
+What an automation or a button works out from pages — a formula such as
+`Stock - Sold`, people or options it adds to those there — it works out from
+what they hold as it writes it. A value someone changed a moment before is
+counted, never set back, and two runs at once count one after the other.
+
 **Send webhook**'s address — http or https — must be on the open internet;
 an address on this computer or a private network shows "Invalid URL". The **?** after **URL**
 opens this section in a new tab. Under **Content**,
 **Select all existing properties** checks every property but buttons, which
 send nothing; a property added later is sent only once it is checked too. A
 database's **Button** property has the same **Content**; a Button block sends
-its page with all of its properties. An automation takes at
+its page with all of its properties. The page goes out as one version of the
+Notion-compatible API gives it: a new action's is 2026-12-01, and an action
+saved before that keeps 2026-03-11 and says so over its fields, with **Change to
+2026-12-01**. What changes for the receiver is a person without a name, whose
+`name` is then `null`. An automation takes at
 most 5 webhook actions. A workspace owner can turn webhook actions off in the
 workspace's settings (**Allow webhook actions in automations**).
 
@@ -150,6 +168,23 @@ one, the action has no channel to choose. **Send mail…** names its **To**,
 up, the step says so in red and the automation can't be turned on until an
 administrator sets it up or the step is taken out.
 
+### When a property changes type
+
+What an action sets a property to, what an action's filter compares it with
+and what a condition waits for change type with the property, as its rows'
+values do: a filter for the option Done becomes one for the text "Done".
+Where the new type has no such comparison, "over 5" on what is now a text for
+one, or the rule could take in a page it didn't before, as a row whose words
+are no number is empty once its text is one, it stays as it was and asks to be
+chosen again: the action's filter turns red ("The type of Amount changed, so
+its filter rule needs choosing again. This action won't run until then.") and a
+condition's card says "Choose the Amount condition again". Until it is chosen
+the action takes in no page, a button that has it says so when it is pressed,
+and the condition never comes true. A rule written after the change is the new
+type's. An action that edits a page and is left
+with no value for the property asks for one too. **Undo** after the change
+puts each back as it was.
+
 ### When an action fails
 
 An action that can't run marks its step red ("Fix any errors or remove
@@ -160,7 +195,12 @@ notification, email or webhook couldn't be sent after several tries."
 Notifications, emails and webhooks are tried up to 5 times, waiting from
 30 seconds up to 30 minutes between tries. An automation runs with the
 access of whoever last saved or turned it on; if that person can no longer
-edit the database, it pauses until someone who can turns it back on. One
+edit the database, it pauses until someone who can turns it back on. Rows
+whose page is shared on its own go by that person's access to each: it
+doesn't run for a row they can't open, and leaves a row they can only read
+as it is while it changes the others and its other actions go on. For it to
+run on every row, someone who can open and edit them all turns it off and
+on, or changes it. One
 whose email step finds the server's email turned off pauses at once with
 that reason. Whoever last saved or turned on a paused automation gets a
 notice in their inbox naming it, its database and the reason. One that adds to
@@ -174,7 +214,8 @@ once the page takes changes again.
 
 1. On a page, type `/button` and choose **Button** ("Run several
    steps with one click").
-2. Name it (it shows "New button" until you do) and choose its icon.
+2. Type its name — the settings open with the cursor in it; it shows "New
+   button" until you do — and choose its icon.
 3. Under **Actions**, press **New action**. A Button block offers
    **Send notification to…**, **Send mail…**,
    **Send Slack notification to…**, **Edit pages in…**, **Insert blocks**,
@@ -185,7 +226,8 @@ once the page takes changes again.
      **Below button**, **At top of page** or **At bottom of page**;
    - **Show confirmation**: asks before the next actions run, with a
      **Confirmation message** ("Continue?"), and **Continue** and **Cancel**
-     button texts;
+     button texts. It asks over whatever is open by then, a page an action
+     before it opened too;
    - **Open page, form, or URL**: opens a page, a form or an address. Before
      you type, its list offers the pages you visited lately under **Pages**
      and the forms you opened lately — a form's builder or the form itself —
@@ -197,12 +239,55 @@ once the page takes changes again.
      too.
 4. Press **Done**.
 
+Whoever reads the page can press its buttons, and each action runs with their
+own access, not that of whoever made the button: one that adds a page to a
+database runs for everyone who can add pages there, so a page only you edit can
+still take everyone's requests. **Insert blocks** needs edit access to the page,
+a database's **Button** property edit access to its row, and a plugin's action
+being among the people who may use that plugin. A button with an action you
+can't do is faded; resting the pointer on it, or pressing it, says which access
+to ask for. Nobody presses a button on a published page.
+
+What a press asks, sends and works out is what whoever presses it may read: an
+email, a message or a question names no page they can't open, and an action
+that needs a property closed to them doesn't run.
+
+A lock keeps nothing from a button or an automation: both change what whoever
+runs them can edit, a locked page or database too. Lock a page to keep its text
+as it is while its buttons go on working.
+
 Pressing the button runs its actions in order. **Whoever clicked** and
 **This page** name the person and the page in its messages and values. When
 a webhook it sends doesn't go through, its notice says "Couldn't run the
-button" in place of what it made and changed, and it stops there: what the
-actions before that webhook did stays done, and the actions after it don't
-run. The same holds for a database's **Button** property.
+button" in place of what it made and changed, with which action it was and
+why, and it stops there: what the actions before that webhook did stays done,
+and the actions after it don't run. An email or a Slack message that isn't
+sent stops nothing: a notice beside the button's own names the action and the
+reason. On a server whose email isn't set up that is every email action, and
+the server's administrator gets a button there that opens the mail settings.
+The same holds for a database's **Button** property. For guests, one button
+sends at most 10 emails a minute, all of them together: an email over that isn't
+sent, and the notice says so. An agent's or an
+integration's press is told in the answer's `unsent`, and one saving a button
+with an email action such a server can't send is refused with
+`LEAFEN_DATABASE_AUTOMATION_EMAIL_OFF`.
+
+`⌘Z` (`Ctrl+Z`) takes a press back whole — the pages it edited, added,
+archived or gave an icon, and the blocks it inserted — with the notice still
+there or gone, and `⌘⇧Z` (`Ctrl+Shift+Z`) does it again, all but blocks it put
+on a locked page, which another press adds; the notice's **Undo** is the same as
+`⌘Z`. What someone else changed since stays as they have it, and an
+email, a message or a webhook that went isn't taken back or sent again. If a
+database it wrote in is one you can't change any more, nothing is taken back
+and a notice says so. A button's own settings are changed only in its settings:
+`⌘Z` on the page doesn't touch them. An agent or an integration sends the
+run's `executionId` again with `undo` or `redo`.
+
+A button changes a row — its values, its icon, whether it is archived —
+only where the person pressing it may: a row they can only read stays as it
+is, and guests archive nothing. The rest is done, and the notice says how many
+pages were left as they were (an agent reads it in the answer's
+`effects.left`). A button left with nothing else to do doesn't run.
 
 A button one of whose actions lacks what it needs — what to add or edit, a
 property to set, or a formula that can't run — shows ⚠ after its name (a
@@ -227,7 +312,8 @@ A Button property puts a button in every row of a database. Add it like any
 property ([Properties](properties.md#button-button)), then press
 **Edit automation** in its column menu to choose its actions, as for a Button
 block. Pressing a row's button runs the actions for that row: **This page**
-is the row. The name at the top of that window is the button's own: every
+is the row, and **Edit property…** sets one of its properties — choose the
+property, then its value. The name at the top of that window is the button's own: every
 row's button shows it, and the column keeps its name. Until you give one, the
 button shows the column's name.
 
@@ -250,7 +336,8 @@ An agent with the `structure` scope manages a database's automations through
 the native API, for example `GET /api/leafen/v1/pages/{pageId}/databases/{databaseId}/automations`
 to list them and `POST /api/leafen/v1/pages/{pageId}/databases/{databaseId}/automations`
 to make one; `leafen_operations` lists these operations with their contracts,
-and `leafen_call` runs them. A Button block runs with
+and `leafen_call` runs them. `GET /api/leafen/v1/pages/{pageId}/buttons/refused`
+lists the buttons of a page you can't press, with why. A Button block runs with
 `POST /api/leafen/v1/pages/{pageId}/buttons/{blockId}/execute`; its content's
 `clickEffect` is `"confetti"` for the burst, left out for none. See
 [Building on Leafen](../developers.md#find-the-operations).
@@ -263,6 +350,8 @@ and `leafen_call` runs them. A Button block runs with
   that has one opens its settings instead of running.
 - An automation's summary names the property a person action changes, and a
   card for a deleted property names the property.
+- A button's and an automation's values, filters and conditions change type
+  with the property they name.
 - People automations can't edit members' own properties (name, about,
   membership type).
 - The automations list has no help card about retried triggers.

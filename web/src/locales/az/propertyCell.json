@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "Düyməni işə salmaq mümkün olmadı",
   "buttonExecutionPropertyClosed": "Bu düymə görə və ya dəyişə bilmədiyiniz xüsusiyyətdən istifadə edir, ona görə işə düşmədi. Verilənlər bazasına tam girişi olan birindən xüsusiyyəti sizə açmasını xahiş edin.",
   "buttonExecutionRefused": "Bu düymə xüsusiyyətində işə salına bilməyən əməliyyat var. Onu “Xüsusiyyəti redaktə et” bölməsində yoxlayın.",
+  "buttonExecutionRulesAgain": "Bu düymə işə salınmadı: filtrinin istifadə etdiyi xüsusiyyətin növü dəyişib. Filtri düymənin “Xüsusiyyəti redaktə et” bölməsində yenidən seçin.",
   "buttonExecutionTargetMissing": "Bu düymə xüsusiyyətinin əməliyyatının yönəldiyi verilənlər bazası və ya səhifə burada deyil. Onu “Xüsusiyyəti redaktə et” bölməsində yenidən seçin.",
   "calendarWeekdays": {
     "sun": "B",
@@ -199,7 +200,6 @@
       "sentDone_other": "{{count}} dəfə göndərildi · bitdi"
     },
     "acknowledgedBy": "{{name}} təsdiqlədi · {{at}}",
-    "someone": "Kimsə",
     "acknowledge": "Təsdiqlə",
     "acknowledgeFailed": "Təsdiqləmək mümkün olmadı. Yenidən cəhd edin."
   },
@@ -228,7 +228,6 @@
   "linkPage": "Səhifəni əlaqələndir",
   "unlinkPage": "Səhifənin əlaqəsini kəs",
   "movePage": "Yenidən sıralamaq üçün sürüklə",
-  "buttonUndoFailed": "Geri qaytarmaq alınmadı",
   "linkExisting": "Mövcudu əlaqələndir",
   "addNewPage": "Yenisini əlavə et",
   "newRelatedPage": "Yeni əlaqəli səhifə yarat",

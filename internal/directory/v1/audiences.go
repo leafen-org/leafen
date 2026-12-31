@@ -39,14 +39,14 @@ func (api *API) audienceResource(ctx context.Context, audience directory.TargetA
 func (api *API) listAudiences(response http.ResponseWriter, request *http.Request) {
 	all, err := api.directory.Audiences(request.Context())
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	listed := []audienceWire{}
 	for _, audience := range all {
 		resource, err := api.audienceResource(request.Context(), audience)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		listed = append(listed, resource)
@@ -60,7 +60,7 @@ func (api *API) getAudience(response http.ResponseWriter, request *http.Request)
 	ctx := request.Context()
 	all, err := api.directory.Audiences(ctx)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	at := slices.IndexFunc(all, func(audience directory.TargetAudience) bool { return audience.ID == request.PathValue("id") })
@@ -74,13 +74,13 @@ func (api *API) getAudience(response http.ResponseWriter, request *http.Request)
 func (api *API) writeAudience(response http.ResponseWriter, ctx context.Context, audience directory.TargetAudience) {
 	resource, err := api.audienceResource(ctx, audience)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	members := []audienceMemberWire{}
 	groups, err := api.groups(ctx)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	for _, group := range groups {
@@ -91,7 +91,7 @@ func (api *API) writeAudience(response http.ResponseWriter, ctx context.Context,
 	for ids := range slices.Chunk(audience.Users, account.MostAccounts) {
 		people, err := api.accounts(ctx, account.AccountsWanted{IDs: ids, Most: len(ids)})
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		for _, person := range people {
@@ -114,7 +114,7 @@ func (api *API) putAudience(response http.ResponseWriter, request *http.Request)
 	audience := directory.TargetAudience{ID: request.PathValue("id"), Name: wanted.Name, Description: wanted.Description, Groups: wanted.GroupIDs}
 	groups, err := api.groups(ctx)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	for _, id := range wanted.GroupIDs {

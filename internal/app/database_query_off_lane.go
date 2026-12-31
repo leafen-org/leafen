@@ -159,7 +159,7 @@ func workOutDatabaseQueryRowsAhead(
 	if err != nil {
 		return nil, err
 	}
-	job.hiddenRows, job.mentions = scope.hiddenRows, scope.mentions
+	job.readAs(scope)
 	revision, err := databaseQueryJobRevision(app, job)
 	if err != nil {
 		return nil, err

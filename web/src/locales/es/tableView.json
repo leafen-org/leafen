@@ -195,6 +195,12 @@
   "sortCheckedToUnchecked": "Ordenar: marcados → sin marcar",
   "propertyAccess": "Acceso a la propiedad",
   "propertyAccessRestricted": "Acceso restringido",
+  "propertyGivesAccess": {
+    "edit": "Cualquier persona que figure en {{property}} puede editar esa página.",
+    "comment": "Cualquier persona que figure en {{property}} puede ver esa página y comentarla.",
+    "view": "Cualquier persona que figure en {{property}} puede ver esa página.",
+    "waits": "Algunas personas que ya figuran ahí siguen esperando a que un propietario del espacio de trabajo les abra las páginas en las que figuran."
+  },
   "propertyNoAccess": "Sin acceso",
   "typeTips": {
     "rich_text": "Texto al que puedes aplicar formato. Ideal para resúmenes, notas y descripciones.",

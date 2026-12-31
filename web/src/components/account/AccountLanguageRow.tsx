@@ -9,6 +9,7 @@ import { createAccountLanguageService } from "@/lib/accountLanguageService";
 import { isPhoneApp } from "@/lib/packagedOrigins";
 import { userErrorText, writeUncertainMark } from "@/lib/settingsErrors";
 import { useShownChanges } from "@/lib/shownChanges";
+import { showInScreen } from "@/lib/scrollStartBeforePaint";
 import type { Session } from "@/types";
 import { styles } from "./accountSettingsStyles";
 
@@ -91,7 +92,7 @@ export function AccountLanguageSection({ session, asked }: { session: Session; a
   const { t } = useTranslation("workspaceSettingsDialog");
   const [refused, setRefused] = useState("");
   const section = useRef<HTMLElement>(null);
-  useEffect(() => { if (asked) section.current?.scrollIntoView({ block: "nearest" }); }, [asked]);
+  useEffect(() => { if (asked) showInScreen(section.current, "nearest"); }, [asked]);
   if (isPhoneApp()) return null;
   return (
     <section ref={section} className={styles.section} role="region" aria-label={t("languageField")} data-account-language>

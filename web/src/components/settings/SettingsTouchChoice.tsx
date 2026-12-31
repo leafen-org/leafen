@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckIcon } from "@/icons/leafen";
 import type { MenuSelectOption, MenuSelectSearch } from "@/components/database/MenuSelect";
+import { choiceLabel } from "@/components/LinePieces";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetRow, phoneSheetStyles as sheetStyles } from "@/components/shell/PhoneSheet";
 import { pickerWindowBox, pickerWindowLine, usePickerWindow } from "@/lib/usePickerWindow";
 import selectStyles from "@/components/database/MenuSelect.module.css";
@@ -54,7 +55,7 @@ export function SettingsTouchChoice({ ariaLabel, value, options, disabled, place
         aria-label={ariaLabel} aria-describedby={describedBy} aria-haspopup="dialog" aria-expanded={open} disabled={none}
         onClick={() => setOpen(true)}>
         {selected?.icon ? <span className={selectStyles.menuSelectIcon} aria-hidden="true">{selected.icon}</span> : null}
-        <span className={selectStyles.menuSelectLabel} data-placeholder={placeheld ? "true" : undefined}>{placeheld ? placeholder : shown}</span>
+        <span className={selectStyles.menuSelectLabel} data-placeholder={placeheld ? "true" : undefined}>{placeheld ? placeholder : choiceLabel(selected, shown)}</span>
         <SettingsChevron />
       </button>
       {open ? <SettingsChoiceSheet title={ariaLabel} value={value} options={options} search={search}
@@ -63,9 +64,10 @@ export function SettingsTouchChoice({ ariaLabel, value, options, disabled, place
   );
 }
 
-/** The sheet a settings choice rises on (above): a settings filter's too (SettingsFilterChip). */
-export function SettingsChoiceSheet({ title, value, options, search, onPick, onClose }: {
+/** The sheet a settings choice rises on (above): a settings filter's too (SettingsFilterChip). `several` are ticked and unticked on a sheet that stays. */
+export function SettingsChoiceSheet({ title, value, options, search, several, onPick, onClose }: {
   title: string; value: string; options: MenuSelectOption[]; search?: MenuSelectSearch;
+  several?: { values: readonly string[]; onChange(values: string[]): void };
   onPick(value: string): void; onClose(): void;
 }) {
   const { t } = useTranslation("common");
@@ -100,14 +102,23 @@ export function SettingsChoiceSheet({ title, value, options, search, onPick, onC
   }, []);
   const longest = groups.reduce((at, group, index) => group.options.length > (groups[at]?.options.length ?? 0) ? index : at, 0);
   const long = groups[longest]?.options ?? [];
-  const chosenAt = long.findIndex((option) => option.value === value);
+  const ticked = (option: MenuSelectOption) => (several ? several.values.includes(option.value) : option.value === value);
+  const press = (option: MenuSelectOption) => {
+    if (several) {
+      several.onChange(ticked(option) ? several.values.filter((other) => other !== option.value) : [...several.values, option.value]);
+      return;
+    }
+    if (!ticked(option)) onPick(option.value);
+    onClose();
+  };
+  const chosenAt = long.findIndex(ticked);
   const lines = usePickerWindow({ scrollRef, open: true, count: long.length, keyAt: (index) => long[index].value,
     sizeAt: (index) => (long[index].description ? 66 : 45) - (index === long.length - 1 ? 1 : 0), focused: chosenAt });
   const row = (option: MenuSelectOption) => (
-    <PhoneSheetRow key={option.value} label={option.label} description={option.description || undefined} icon={option.icon} more={false}
-      disabled={option.disabled} value={option.value === value ? <CheckIcon size="regular" aria-hidden="true" /> : undefined}
-      data={{ "data-settings-choice": option.value, "data-chosen": option.value === value ? "true" : undefined }}
-      onPress={() => { if (option.value !== value) onPick(option.value); onClose(); }} />
+    <PhoneSheetRow key={option.value} label={choiceLabel(option)} description={option.description || undefined} icon={option.icon} more={false}
+      disabled={option.disabled} value={ticked(option) ? <CheckIcon size="regular" aria-hidden="true" /> : undefined}
+      data={{ "data-settings-choice": option.value, "data-chosen": ticked(option) ? "true" : undefined }}
+      onPress={() => press(option)} />
   );
   return (
     <PhoneSheet title={title} tone="settings" onClose={onClose} action={{ label: t("actions.done"), onPress: onClose }}

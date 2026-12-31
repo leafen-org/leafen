@@ -99,7 +99,8 @@ type File struct {
 	Kept   func(ctx context.Context, db *sql.DB, each func(KeptFile) error) error
 	Called func(ctx context.Context, db *sql.DB, key string) (string, error)
 	// Names, when set, names the other files of the set its records say there
-	// are, as the platform's its apps': a copy that lacks one can tell.
+	// are, as the platform's its apps': a copy that lacks one can tell, and a
+	// backup copies the file after them (EachToCopy).
 	Names func(ctx context.Context, db *sql.DB) ([]string, error)
 	// Holds is what people keep in the file, by the words they count it in: what
 	// the server says it holds (Holding). An empty list, not nil, for a file with
@@ -288,20 +289,56 @@ func Services() []File {
 	return slices.Clone(registered)
 }
 
-// ToCopy are the services' files in the order a backup copies them, one after
-// another: as they were registered, but for those copied last.
-func ToCopy() []File {
-	files := Services()
-	slices.SortStableFunc(files, func(a, b File) int {
+// toCopy are the services' files in the order a backup copies them, one after
+// another: as they were registered, but for those whose records name others of
+// the set after those, and those copied last.
+//
+// An app's version is in two files, its own data's steps and the platform's
+// record of it. Copied before the platform's, the app's is at the version the
+// record says or at one before it, which its server brings up to it as it
+// opens; the other way about, a version installed between the two left the app
+// restored with data its version couldn't open (2026-12-29).
+func toCopy() []File {
+	turn := func(file File) int {
 		switch {
-		case a.CopiedLast == b.CopiedLast:
-			return 0
-		case a.CopiedLast:
+		case file.CopiedLast:
+			return 2
+		case file.Names != nil:
 			return 1
 		}
-		return -1
-	})
+		return 0
+	}
+	files := Services()
+	slices.SortStableFunc(files, func(a, b File) int { return turn(a) - turn(b) })
 	return files
+}
+
+// EachToCopy has each of the services' files copied for a backup, in their
+// order (toCopy), those registered meanwhile too: an app installed as the
+// others are copied is named in the platform's copy, so its file goes along.
+// each says whether there was a file to copy; one its service hadn't made yet
+// is looked for once more after the others.
+func EachToCopy(each func(File) (made bool, err error)) error {
+	copied, again := map[string]bool{}, []File{}
+	for {
+		files := toCopy()
+		at := slices.IndexFunc(files, func(file File) bool { return !copied[file.Service] })
+		if at < 0 {
+			break
+		}
+		copied[files[at].Service] = true
+		if made, err := each(files[at]); err != nil {
+			return err
+		} else if !made {
+			again = append(again, files[at])
+		}
+	}
+	for _, file := range again {
+		if _, err := each(file); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Lookup is a service's file, false for a service that registered none.

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"database/sql"
 	"encoding/json"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -29,13 +30,28 @@ func legalHoldRowPageProperties(app core.App, pageIDs []string) (map[string]map[
 	if err != nil {
 		return nil, err
 	}
+	// A person's Email in People is read from their account and never kept there
+	// (people_database.go): it is no empty one.
+	emails := make(map[string]map[string]graphRowValue, len(authorities))
+	for _, authority := range authorities {
+		emails[authority.RowID] = map[string]graphRowValue{}
+	}
+	if err := peopleAutomationSnapshotEmails(app, emails); err != nil {
+		return nil, err
+	}
+	rows := make([]legalHoldRowValues, 0, len(authorities))
 	for _, authority := range authorities {
 		stored, err := loadStoredNotionDatabaseRowPageProperties(app, authority)
 		if err != nil {
 			return nil, err
 		}
+		people := []string{authority.CreatedBy, authority.LastEditedBy}
 		properties := make(map[string]any, len(stored))
 		for _, property := range stored {
+			if email, read := emails[authority.RowID][property.ID]; read {
+				property.ValueType = sql.NullString{String: email.Type, Valid: true}
+				property.Value = sql.NullString{String: string(email.Value), Valid: true}
+			}
 			value, kept, err := legalHoldKeptPropertyValue(app, authority, property)
 			if err != nil {
 				return nil, err
@@ -47,10 +63,12 @@ func legalHoldRowPageProperties(app core.App, pageIDs []string) (map[string]map[
 				return nil, errNotionDatabaseRowPageProjectionInvalid
 			}
 			properties[property.Name] = value
+			people = append(people, legalHoldValuePeople(property)...)
 		}
 		result[authority.RowID] = properties
+		rows = append(rows, legalHoldRowValues{workspaceID: authority.WorkspaceID, properties: properties, people: people})
 	}
-	return result, nil
+	return result, nameLegalHoldValues(app, rows)
 }
 
 // legalHoldKeptPropertyValue is one property's kept value in the row, as
@@ -72,10 +90,17 @@ func legalHoldKeptPropertyValue(
 		if err != nil {
 			return nil, false, err
 		}
-		if spans := databaseStoredSpans(stored.Spans.String); len(spans) > 0 {
+		spans := databaseStoredSpans(stored.Spans.String)
+		if len(spans) > 0 {
 			text, _ = spansAsRead(nil, spans)
 		}
-		return kept(notionPageTitleRichText(text))
+		value, _, err := kept(notionPageTitleRichText(text))
+		// The form's text is one piece whatever is in it; where it links to is
+		// beside it.
+		if links := evidenceSpanLinks(spans); len(links) > 0 {
+			value["links"] = links
+		}
+		return value, true, err
 	case graphValueTypeRelation:
 		related := []string{}
 		if stored.Value.Valid && json.Unmarshal([]byte(stored.Value.String), &related) != nil {
@@ -87,7 +112,7 @@ func legalHoldKeptPropertyValue(
 			if !own {
 				id = rowID
 			}
-			pages = append(pages, map[string]any{"id": id})
+			pages = append(pages, map[string]any{"id": id, "page_id": rowID})
 		}
 		value, _, err := kept(pages)
 		value["has_more"] = false
@@ -103,7 +128,8 @@ func legalHoldKeptPropertyValue(
 		return kept(value)
 	}
 	// The rest read the same for every reader: a person and the row's maker
-	// by their IDs alone, a date without a zone on the server's clock.
+	// by their IDs, which nameLegalHoldValues names, a date without a zone on
+	// the server's clock.
 	authorization := notionDatabaseRowPageAuthorization{
 		Identity:  notionOAuthBearerIdentity{WorkspaceID: authority.WorkspaceID},
 		Authority: authority,

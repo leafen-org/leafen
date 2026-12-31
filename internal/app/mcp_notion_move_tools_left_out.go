@@ -34,7 +34,8 @@ func mcpNotionMoveToolsLeftOut(app core.App, authority mcpAuthority) string {
 		return mcpNotionMoveCannot
 	}
 	writable := 0
-	for _, workspaceID := range authority.WorkspaceIDs {
+	own := authority.ownWorkspaceIDs()
+	for _, workspaceID := range own {
 		// dropped read: which tools are listed only; unread, the workspace isn't counted writable, the narrower side
 		if _, err := authorizeWorkspace(app, authority.owner(), workspaceID, permissionWorkspaceWrite); err == nil {
 			writable++
@@ -43,7 +44,7 @@ func mcpNotionMoveToolsLeftOut(app core.App, authority mcpAuthority) string {
 	if writable == 0 {
 		return mcpNotionMoveCannot
 	}
-	for _, workspaceID := range authority.WorkspaceIDs {
+	for _, workspaceID := range own {
 		if !mcpNotionMoveDoneIn(app, authority.owner(), workspaceID) {
 			return ""
 		}

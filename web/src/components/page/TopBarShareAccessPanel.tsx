@@ -3,17 +3,16 @@ import type { PeopleSearch } from "@/components/people/PeopleSearchFailed";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import type { WorkspaceApp } from "@/appRegistrationWire.generated";
 import { ChevronLeft, InfoIcon, LinkIcon, Settings, X } from "@/icons/leafen";
 import { useSidebarLayout } from "@/components/shell/AppShell";
-import { publicMutationRoles, type PublicMutationInheritedPerson, type PublicMutationOtherAccess, type PublicMutationPermission,
+import { publicMutationPrincipalTypes, publicMutationRoles, type PublicMutationInheritedPerson, type PublicMutationOtherAccess, type PublicMutationPageAgents, type PublicMutationPermission,
   type PublicMutationPrincipalOption, type PublicMutationRole, type PublicMutationState } from "@/publicMutationWire.generated";
 import { ShareAdvancedCount, TopBarShareAdvanced } from "./TopBarShareAdvanced";
 import { TopBarShareGuestLinks } from "./TopBarShareGuestLinks";
 import type { PageRulesAccess } from "./TopBarSharePageRules";
 import type { WebLinkRole } from "./TopBarShareWebRole";
 import { TopBarShareGeneralAccess, type GeneralAccessChange } from "./TopBarShareGeneralAccess";
-import { TopBarShareInheritedGroups, TopBarShareUnlinkBanner } from "./TopBarShareInherited";
+import { TopBarShareInheritedGroups, TopBarShareInheritedRole, TopBarShareUnlinkBanner, type SharedAboveChanges } from "./TopBarShareInherited";
 import { TopBarShareInviteField, type ShareAlreadyShared } from "./TopBarShareInviteField";
 import { TopBarShareTeamspace, type TeamspaceShareGroup } from "./TopBarShareTeamspace";
 import { DATABASE_SHARE_ROLES, sharePermissionLabel, shareRoleRank, TopBarSharePermissionPicker, type ShareRoleChoice } from "./TopBarSharePermissionPicker";
@@ -38,6 +37,8 @@ import { nameInitial } from "@/lib/nameInitial";
 import { ownWords } from "@/lib/textDirection";
 import { sharesThroughDevice } from "./shareThroughDevice";
 import { pagesPagePath } from "@/lib/pagesAddressSpace.mjs";
+import { guestsOffIn, outsideEmailOffIn, publishingOffIn, webLinkMade } from "@/lib/pageTurnedOff";
+import { TurnedOffNote } from "./TurnedOffNote";
 
 /**
  * Sharing presentation has no transport or authority of its own. The people and
@@ -45,14 +46,15 @@ import { pagesPagePath } from "@/lib/pagesAddressSpace.mjs";
  * link's copy, then what is seldom needed.
  */
 export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, visible, focusRequest, inputRef, dialogRef, draft, onDraft, addressRows, invalidInvites,
-  chips, onRemoveChip, candidates, onToggle, alreadyShared, inviting, onBack, onOpenInvite, role, onRole, onInvite, peopleSearch, searchingPeople, onPermission, onRemove,
-  message, onMessage, onGeneralAccess, writeNote, onWorkspaceRole, onHideFromSearch, onWebRole, expiresAt, onExpiry, advanced, onAdvanced, loadApps,
+  chips, onRemoveChip, candidates, onToggle, alreadyShared, inviting, onBack, onOpenInvite, role, onRole, onInvite, peopleSearch, searchingPeople,
+  onPermission, onPermissionPages, onInheritedPages, onWorkspacePages, onRemove,
+  message, onMessage, onGeneralAccess, writeNote, onWorkspaceRole, onHideFromSearch, onWebRole, expiresAt, onExpiry, advanced, onAdvanced, loadAgents,
   database, onAgentGrantScope, pageRules, propertyRules, onCopy, editRequest, pageTitle, subjectTitle, privateTop, onPrivateOwnerRole,
-  onInheritedChange, onParentDefaults, onRelink, onTeamspaceRole, pageIcon, addressHint,
+  onInheritedChange, onParentDefaults, onRelink, onTeamspaceRole, pageIcon, addressHint, onLeave,
   loadInheritedPeople, policyRefused = false, loading = false, inTrash = false, pageRowsFixed = false, held = "" }: {
   /** What holds the page for now, closing its sharing to its owner too; empty if nothing. */
   held?: string;
-  /** A database's own window: its page's people, teamspace and owner are the page's, changed in the page's window only. */
+  /** A database's own window: what its page gives its people, teamspace and owner is changed in the page's window only. */
   pageRowsFixed?: boolean;
   /** The page's sharing is still being read: the rows it will show keep their place (2026-11-06: on a slow network they came in later and pushed "고급" and the copy link down under the pointer). */
   loading?: boolean;
@@ -69,14 +71,18 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
   role: PublicMutationRole; onRole(next: PublicMutationRole): void; onInvite(): void;
   /** The search past the people read, and whether its answer is still to come (usePrincipalSearch). */
   peopleSearch: PeopleSearch; searchingPeople: boolean;
-  onPermission(permission: PublicMutationPermission, role: PublicMutationRole): void; onRemove(permission: PublicMutationPermission): void;
+  onPermission(permission: PublicMutationPermission, role: PublicMutationRole): void;
+  /** A database's share letting its people make pages in it, or no longer: its own, someone's from a page above, or everyone's in the workspace. */
+  onPermissionPages(permission: PublicMutationPermission, makes: boolean): void;
+  onInheritedPages(person: PublicMutationInheritedPerson, makes: boolean): void; onWorkspacePages(makes: boolean): void;
+  onRemove(permission: PublicMutationPermission): void;
   message: string; onMessage(next: string): void;
   onGeneralAccess(change: GeneralAccessChange): Promise<boolean>;
   /** Words of the last change made on a row ("general" or "permission:<id>"), said under that row. */
   writeNote?: { at: string; text: string }; onWorkspaceRole(role: PublicMutationRole): void; onHideFromSearch(hide: boolean): void; expiresAt: string; onExpiry(expiresAt: string): void;
   onWebRole(role: WebLinkRole): void;
   /** "고급" is a screen of its own; its apps are read as it opens. */
-  advanced: boolean; onAdvanced(next: boolean): void; loadApps(signal: AbortSignal): Promise<WorkspaceApp[]>; database: boolean;
+  advanced: boolean; onAdvanced(next: boolean): void; loadAgents(signal: AbortSignal): Promise<PublicMutationPageAgents>; database: boolean;
   onAgentGrantScope(scope: "full_access" | "access"): void; pageRules: PageRulesAccess;
   /** The organization module's "속성 사용 권한" in "고급", where it is attached. */
   propertyRules: ReactNode;
@@ -89,6 +95,8 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
   subjectTitle?: string;
   /** Said under "링크 복사" where the address opens on this computer alone (LocalAddressHint). */
   addressHint: ReactNode;
+  /** The window closes, for a setting opened from it. */
+  onLeave(): void;
   /** The title of the page at the top of the pages above it, where the reader sees one: a private page's owner has their access by it. */
   privateTop?: string;
   /** A private page's owner's role here, or none (null), changed as anyone's from a page above. */
@@ -128,9 +136,13 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
   // until it is restored: the window reads it — the field and "공유하기"
   // greyed, every role as words — while "고급" and "링크 복사" stay; the server refuses its changes too.
   const shares = manages && !inTrash;
-  // A database opened on its own shows its page's rows as they are: a change there would be the page's, not the database's.
-  // Its own people and invites have its roles, content edit among them.
-  const pageShares = shares && !pageRowsFixed, ownRoles = pageRowsFixed ? DATABASE_SHARE_ROLES : undefined;
+  // A database opened on its own shows its page's rows as they are: a change there would be the page's, not the
+  // database's. One of the page's people is given more there all the same, by a share of the database's own (widensOnly).
+  // A database's shares, its own or a full-page one's as its page, have its roles, content edit among them.
+  const pageShares = shares && !pageRowsFixed, ownRoles = state?.contentEdit ? DATABASE_SHARE_ROLES : undefined;
+  // One kept for a connection before a page was shared with one as its menu does opens nothing: its row says so and only takes it off.
+  const opensNothing = (permission: PublicMutationPermission) => permission.principalType === publicMutationPrincipalTypes.integration;
+  const rolesOf = (permission: PublicMutationPermission) => opensNothing(permission) ? [permission.role] : ownRoles;
   // A guest or a restricted member without full access reads only their own
   // line of the people, whether they read, comment or edit (the server sends
   // no other); how the page is open and "고급" stay, as words.
@@ -149,18 +161,27 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
   const readStrip = state && !manages && editRequest && (state.viewerRole === publicMutationRoles.view || state.viewerRole === publicMutationRoles.comment)
     ? <div className={access.readStrip} data-share-read-strip>
       <span>{t(state.viewerRole === publicMutationRoles.comment ? "readOnlyStripComment" : "readOnlyStrip")}</span>{editRequest}</div> : null;
-  if (advanced && !inviting) return <TopBarShareAdvanced state={state} loadApps={loadApps} database={database} disabled={disabled || !manages}
+  if (advanced && !inviting) return <TopBarShareAdvanced state={state} loadAgents={loadAgents} database={database} disabled={disabled || !manages}
     pageRules={pageRules} propertyRules={propertyRules} guestLinks={shares && state && !guestManager
       ? <TopBarShareGuestLinks workspaceId={state.workspaceId} pageId={state.pageId} disabled={disabled}
-        guestsAllowed={state.guestsAllowed !== false} startMaking={guestLinkFirst} /> :
+        guestsOff={guestsOffIn(state)} startMaking={guestLinkFirst} onLeave={onLeave} /> :
       null}
       onAgentGrantScope={onAgentGrantScope} onBack={() => onAdvanced(false)} />;
+  // What security settings keep off, and whose switch it is: people from outside, over the people; the web, under general access.
+  const outsideOff = guestsOffIn(state) ?? outsideEmailOffIn(state), publishingOff = publishingOffIn(state);
+  const invitesOff = shares && outsideOff ? <TurnedOffNote what={state?.guestsAllowed === false ? "guests" : "external_email"} off={outsideOff} onOpen={onLeave}
+    className={`${styles.shareSecurityNote} ${policyRefused ? styles.shareSecurityNoteRefused : ""}`}
+    role={policyRefused ? "alert" : undefined} data-share-invites-limited="" /> : null;
+  const publishingNote = shares && publishingOff ? <TurnedOffNote what="publishing" off={publishingOff} onOpen={onLeave}
+    shut={state?.site?.published ? t("webShutSite") : ""} className={styles.shareSecurityNote} data-share-publishing-off="" /> : null;
   const owner = state?.accessOwner;
   const teamspace = state?.teamspace ?? null;
   // The full access row is the one line of the person it names: a share of their own beside it is not drawn again
   // (2026-12-02: a new owner read "full access" and "can edit" for themselves), and with no one holding the page by
   // their role — a teamspace's page its workspace's owner can't open — there is no such row (publicMutationFullAccessHolder).
-  const holderShown = Boolean(state && !ownLineOnly && owner?.principalId);
+  // Nor where the page's row names them already, as a database's window does a private page's owner (databasePageShareGroup).
+  const holderShown = Boolean(state && !ownLineOnly && owner?.principalId
+    && !state.inheritedGroups?.some(group => group.people.some(person => (person.userId || person.principalId) === owner.principalId)));
   const people = sharesByPerson(state?.permissions ?? []).map(item => namedShare(item, t)).filter(item => !holderShown
     || (item.principalUserId || (item.principalType === "user" ? item.principalId : "")) !== owner?.principalId);
   // Their own line first.
@@ -172,15 +193,17 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
   // is already theirs: a share of their own, or the owner's row.
   const viewerRole = state && !ownFirst.mine.length && !owner?.isCurrent && state.viewerRole ? state.viewerRole : null;
   const viewerName = currentUser.name || currentUser.email || "";
+  // Everyone in the workspace making pages, so does a member with no line of their own.
+  const viewerPages = { makes: state?.workspacePermission?.createPages === true && state.viewerGuest !== true };
   // Where they share the page, its menu opens:
   // headed by that group, the roles below theirs and "제거" greyed — there is no share of theirs to lower or
   // take away — and a line that choosing a role here sets one of their own over what they have from above.
   const viewerPicker = (person?: ReactNode) => viewerRole ? <TopBarSharePermissionPicker more={Boolean(person)} person={person}
-    value={viewerRole} minimumRole={viewerRole} removeDisabled disabled={disabled} readOnly={!shares} note={t("teamspaceRoleNote")}
+    value={viewerRole} roles={ownRoles} pages={viewerPages} minimumRole={viewerRole} removeDisabled disabled={disabled} readOnly={!shares} note={t("teamspaceRoleNote")}
     current={state?.viewerAccess ? groupAccess(state.viewerAccess) : undefined}
     onChange={() => undefined} onRemove={() => undefined} /> : null;
   const viewerText = <SharePhonePersonText name={viewerName} you guest={<SharePersonMark guest={state?.viewerGuest} />}
-    role={viewerRole ? sharePermissionLabel(viewerRole, t) : ""} />;
+    role={viewerRole ? sharePermissionLabel(viewerRole, t, viewerPages.makes) : ""} />;
   // Every person's menu heads with where their role comes from. The full access row's is held — a private page's
   // owner's on their page, else the workspace owner's on every page — which
   // no choice here changes: their menu shows it, greyed. The workspace
@@ -198,9 +221,16 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
     : <Trans t={t} i18nKey={other.source === "workspace" ? "topBar:everyoneAccessVia" : "topBar:teamspaceAccessVia"} values={{ name: other.label }}
       components={{ b: <strong /> }} />;
   // A share's menu names the group the person has the page by where it gives as much as the share does; else the page's own share. The role it heads with is what they have.
+  // Its people making pages in the database: a switch where shares of it are changed here and say so (contentEdit,
+  // the server's word for a database with items of its own), else as its words read.
+  const everyoneMakes = state?.workspacePermission?.createPages === true;
+  const pagesOf = (permission: PublicMutationPermission) => ({ makes: permission.createPages === true, given: everyoneMakes && !permission.guest,
+    onChange: state?.contentEdit && !pageRuleSaid(permission, t) && !opensNothing(permission) ? (makes: boolean) => onPermissionPages(permission, makes) : undefined });
   const heldBy = (permission: PublicMutationPermission) => {
     const other = permission.otherAccess;
-    return other && shareRoleRank(other.role) >= shareRoleRank(permission.role)
+    // One that lets its person make pages gives more than the same role without: it is the share's own to name.
+    const ownPages = permission.createPages === true && other?.role === permission.role && !(other.source === "workspace" && everyoneMakes);
+    return other && !ownPages && shareRoleRank(other.role) >= shareRoleRank(permission.role)
       ? { current: groupAccess(other), currentRole: other.role } : { current: pageAccess };
   };
   // A private page's owner has it by the private page at the top, which their menu names, as the page above is named
@@ -213,7 +243,7 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
   const holderAccess = privateOwner
     ? <Trans t={t} i18nKey="topBar:pageAccessVia" values={{ title: holderTop }} components={{ b: <strong /> }} /> : ownerAccess;
   const holderRole = owner?.role ?? publicMutationRoles.fullAccess;
-  const ownerPicker = (person?: ReactNode) => <TopBarSharePermissionPicker more={Boolean(person)} person={person} value={holderRole}
+  const ownerPicker = (person?: ReactNode) => <TopBarSharePermissionPicker more={Boolean(person)} person={person} value={holderRole} roles={ownRoles}
     disabled={disabled} readOnly={!pageShares} held={!privateOwner} current={holderAccess}
     note={privateOwner && holderTop !== pageTitle && !state?.shareUnlink ? t("teamspaceRoleNote") : undefined}
     onChange={role => { if (privateOwner && role !== "none") onPrivateOwnerRole(role); }}
@@ -224,6 +254,9 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
   const differsNote = state?.shareDiffers && !state.shareUnlink ? <div className={inherited.banner} role="note" data-share-differs>
     <span><Trans t={t} i18nKey={database ? "topBar:differsFromDatabase" : "topBar:differsFrom"} values={{ title: shareParentTitle({ title: state.shareDiffers.parentTitle, database: state.shareDiffers.parentDatabase }) }}
       components={{ page: <a className={inherited.bannerLink} href={shareParentHref(state.shareDiffers, currentUser.id)} /> }} /></span></div> : null;
+  // What may be changed of someone the page has from above, in their row and where the invite field finds them.
+  const aboveChanges: SharedAboveChanges = { disabled, readOnly: !shares || guestManager, widensOnly: pageRowsFixed, teamspaceMemberRole: state?.teamspace?.role,
+    roles: ownRoles, onChange: onInheritedChange, onPages: state?.contentEdit ? onInheritedPages : undefined };
   // An unlinked page's name in its band and "기본값 보기" go where its parent's opens (shareUnlinkDefaultsHref).
   const unlinkHref = state?.shareUnlink ? shareUnlinkDefaultsHref(state.shareUnlink, currentUser.id) : "";
   // A phone's: the field opens
@@ -239,13 +272,13 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
         const you = shareIsYou(permission, currentUser);
         const guest = <SharePersonMark guest={permission.guest} restricted={permission.restricted} />;
         const text = <SharePhonePersonText name={permission.principalLabel} you={you} guest={guest}
-          role={ruled || sharePermissionLabel(permission.role, t)} />;
+          role={ruled || (opensNothing(permission) ? t("integration") : sharePermissionLabel(permission.role, t, permission.createPages))} />;
         return <SharePhonePerson key={permission.id} face={face(permission.principalUserId || permission.principalId, permission.principalLabel, permission.principalUserId ? "user" : permission.principalType)}
           data={{ "data-share-permission-row": permission.principalType }}>
           {text}
           {/* A page-level rule's share changes with its rule. */}
-          <TopBarSharePermissionPicker more value={permission.role} disabled={disabled || Boolean(ruled)} readOnly={!shares} {...heldBy(permission)} roles={ownRoles}
-            minimumRole={keptRole(permission)}
+          <TopBarSharePermissionPicker more value={permission.role} disabled={disabled || Boolean(ruled)} readOnly={!shares} {...heldBy(permission)} roles={rolesOf(permission)}
+            pages={pagesOf(permission)} minimumRole={keptRole(permission)}
             person={<>{face(permission.principalUserId || permission.principalId, permission.principalLabel, permission.principalUserId ? "user" : permission.principalType)}{text}</>}
             onChange={next => { if (next !== "none") onPermission(permission, next); }} onRemove={ruled ? undefined : () => onRemove(permission)}
             extra={permission.signupToken ? <PhoneSheetGroup>
@@ -264,13 +297,9 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
       {manages ? <SharePhoneSearch disabled={disabled || !shares} onOpen={onOpenInvite} /> : null}
       {inviting ? <SharePhoneInvite query={draft} onQuery={onDraft} chips={chips} onRemoveChip={onRemoveChip} candidates={candidates} onToggle={onToggle}
         addressRows={addressRows} invalidInvites={invalidInvites} alreadyShared={alreadyShared} onGuestLink={searchingPeople ? undefined : guestLink}
-        role={role} onRole={onRole} disabled={disabled} busy={busy} peopleSearch={peopleSearch}
+        role={role} roles={ownRoles} onRole={onRole} disabled={disabled} busy={busy} peopleSearch={peopleSearch}
         selfId={currentUser.id} onSubmit={onInvite} onCancel={onBack} /> : null}
-      {shares && (state?.guestsAllowed === false || state?.externalEmailAllowed === false) ?
-        <p className={`${styles.shareSecurityNote} ${policyRefused ? styles.shareSecurityNoteRefused : ""}`}
-          role={policyRefused ? "alert" : undefined} data-share-invites-limited>
-        {t(state?.guestsAllowed === false ? "guestsTurnedOff" : "externalEmailTurnedOff")}
-      </p> : null}
+      {invitesOff}
       {readStrip}
       {state?.shareUnlink ? <TopBarShareUnlinkBanner key={state.pageId} unlink={state.shareUnlink} database={database} href={unlinkHref}
         disabled={disabled || !shares} onDefaults={() => onParentDefaults(unlinkHref)} onRestore={onRelink} /> : null}
@@ -284,23 +313,21 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
         {ownerPicker(<>{face(owner?.principalId, owner?.label ?? "")}{ownerText}</>)}
       </SharePhonePerson> : null}
       {ownFirst.others.map(phoneRow)}
-      <TopBarShareInheritedGroups groups={state?.inheritedGroups ?? []} disabled={disabled} readOnly={!pageShares || guestManager} pageIcon={pageIcon}
-        teamspaceIcon={state?.teamspace?.icon} teamspaceMemberRole={state?.teamspace?.role}
-        onChange={onInheritedChange} loadPeople={loadInheritedPeople} />
-      {teamspace && !ownLineOnly ? <TopBarShareTeamspace teamspace={teamspace} disabled={disabled} readOnly={!pageShares} linked={!state?.shareUnlink} onChange={onTeamspaceRole} /> : null}
+      <TopBarShareInheritedGroups groups={state?.inheritedGroups ?? []} {...aboveChanges} pageIcon={pageIcon} teamspaceIcon={state?.teamspace?.icon} loadPeople={loadInheritedPeople} />
+      {teamspace && !ownLineOnly ? <TopBarShareTeamspace teamspace={teamspace} roles={ownRoles} disabled={disabled} readOnly={!pageShares} linked={!state?.shareUnlink} onChange={onTeamspaceRole} /> : null}
       {manages && !ownLineOnly ? <AgentAccessCard userId={currentUser.id} database={database} phone /> : null}
       <div className={phoneCss.foot}>
         <MenuPartTitle name="link" className={phoneCss.partTitle} />
-        {!state && loading ? <div aria-hidden="true" data-share-loading><div className={phoneCss.sectionLabel}>{t("generalAccess")}</div><div className={phoneCss.general} /></div> : null}
-        {state ? <TopBarShareGeneralAccess state={state} disabled={disabled} readOnly={!shares || guestManager}
-          onAccess={onGeneralAccess} note={writeNote?.at === "general" ? writeNote.text : ""} onRole={onWorkspaceRole}
+        {!state && loading ? <div aria-hidden="true" data-share-loading><div className={phoneCss.general} /></div> : null}
+        {state ? <TopBarShareGeneralAccess state={state} roles={ownRoles} disabled={disabled} readOnly={!shares || guestManager}
+          onAccess={onGeneralAccess} note={writeNote?.at === "general" ? writeNote.text : ""} onRole={onWorkspaceRole} onPages={state.contentEdit ? onWorkspacePages : undefined}
           onHideFromSearch={onHideFromSearch} onWebRole={onWebRole}
           expiresAt={expiresAt} onExpiry={onExpiry} /> : null}
-        {shares && state?.publishingAllowed === false ? <p className={styles.shareSecurityNote} data-share-publishing-off>{t("publishingTurnedOff")}</p> : null}
+        {publishingNote}
         <button type="button" className={phoneCss.copy} data-menu-item data-share-copy-link onClick={onCopy}>{t(sharesThroughDevice() ? "shareLink" : "copyLink")}</button>
         {/* What a web link or a site lets anyone see, under "링크 복사" ("링크 공유" on a phone, shareThroughDevice.ts) on a touch screen. */}
-        {state?.webSharingEnabled || state?.inheritedWebLink || state?.site?.published ? <p className={phoneCss.webNote} data-share-web-note>
-          <InfoIcon size="small" aria-hidden="true" /><span>{t("webLinkNote")}</span></p> : null}
+        {webLinkMade(state) || state?.published ? <p className={phoneCss.webNote} data-share-web-note={publishingOff ? "shut" : "open"}>
+          <InfoIcon size="small" aria-hidden="true" /><span>{t(publishingOff ? "webShutPage" : "webLinkNote")}</span></p> : null}
         {addressHint}
         <button ref={advancedButton} type="button" className={phoneCss.advanced} data-share-advanced-open data-focus-leaves onClick={() => onAdvanced(true)}>
           <Settings size="regular" aria-hidden="true" /> {t("advanced")}
@@ -311,12 +338,13 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
   }
   // A page-level rule's share changes with its rule.
   const permissionPicker = (permission: PublicMutationPermission) => pageRuleSaid(permission, t)
-    ? <span className={styles.sharePermission} data-share-rule-role>{sharePermissionLabel(permission.role, t)}</span>
-    : <TopBarSharePermissionPicker value={permission.role} disabled={disabled} readOnly={!shares} {...heldBy(permission)} roles={ownRoles}
+    ? <span className={styles.sharePermission} data-share-rule-role>{sharePermissionLabel(permission.role, t, permission.createPages)}</span>
+    : <TopBarSharePermissionPicker value={permission.role} disabled={disabled} readOnly={!shares} {...heldBy(permission)} roles={rolesOf(permission)} pages={pagesOf(permission)}
       minimumRole={keptRole(permission)}
       onChange={next => { if (next !== "none") onPermission(permission, next); }} onRemove={() => onRemove(permission)} />;
   // Who has it already keeps their role's menu while searching.
   const alreadySharedRole = (row: ShareAlreadyShared) => {
+    if (row.above) return <TopBarShareInheritedRole {...row.above} {...aboveChanges} />;
     if (row.key === `owner:${owner?.principalId}`) return ownerPicker();
     const permission = state?.permissions.find(item => item.id === row.key);
     return permission ? permissionPicker(permission) : null;
@@ -338,11 +366,12 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
           ? <PersonAvatar className={styles.shareAvatar} userId={permission.principalUserId || permission.principalId} name={permission.principalLabel} size={32} />
           : <span className={styles.shareAvatar}>{nameInitial(permission.principalLabel)}</span>}
         {/* An invitation nobody has come in by opens to no one yet, an account that says the address is its own neither. */}
-        <ShareRowTip className={styles.shareText} text={invited ? t("invitationWaits", { address: permission.principalLabel }) : roleTip(permission.principalLabel, permission.role)}>
+        <ShareRowTip className={styles.shareText} text={invited ? t("invitationWaits", { address: permission.principalLabel })
+          : opensNothing(permission) ? note : roleTip(permission.principalLabel, permission.role)}>
           <span className={inherited.name}><span {...ownWords()} data-own-tip="">{permission.principalLabel}{shareIsYou(permission, currentUser)
             ? <SelfMark className={styles.shareYou} text={t("youMark")} /> : null}</span>
             <SharePersonMark guest={permission.guest} restricted={permission.restricted} /></span>
-          {note || permission.signupToken ? <span>{note}
+          {note || permission.signupToken ? <span {...(note === permission.principalEmail ? ownWords("ltr") : undefined)}>{note}
             {/* Where the server sends no mail, the link to hand on; under the address so the row stays face, name and role. */}
             {permission.signupToken ? <>{note ? " · " : null}<button type="button" className={access.inviteLinkCopy} data-share-invite-copy onClick={() => void copyInviteLink(permission)}>
               {t("copyInviteLink")}
@@ -366,11 +395,7 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
       message={message} onMessage={onMessage} lockedReason={manages ? undefined : held || t("inviteNeedsFullAccess")}
       peopleSearch={peopleSearch}
       onGuestLink={searchingPeople ? undefined : guestLink} /> : null}
-    {shares && (state?.guestsAllowed === false || state?.externalEmailAllowed === false) ?
-      <p className={`${styles.shareSecurityNote} ${policyRefused ? styles.shareSecurityNoteRefused : ""}`}
-        role={policyRefused ? "alert" : undefined} data-share-invites-limited>
-      {t(state?.guestsAllowed === false ? "guestsTurnedOff" : "externalEmailTurnedOff")}
-    </p> : null}
+    {invitesOff}
     {!inviting ? <>
       {readStrip}
       {state?.shareUnlink ? <TopBarShareUnlinkBanner key={state.pageId} unlink={state.shareUnlink} database={database} href={unlinkHref}
@@ -394,18 +419,16 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
         {ownerPicker()}
       </div> : null}
       {ownFirst.others.map(permissionRow)}
-      <TopBarShareInheritedGroups groups={state?.inheritedGroups ?? []} disabled={disabled} readOnly={!pageShares || guestManager} pageIcon={pageIcon}
-        teamspaceIcon={state?.teamspace?.icon} teamspaceMemberRole={state?.teamspace?.role}
-        onChange={onInheritedChange} loadPeople={loadInheritedPeople} />
-      {teamspace && !ownLineOnly ? <TopBarShareTeamspace teamspace={teamspace} disabled={disabled} readOnly={!pageShares} linked={!state?.shareUnlink} onChange={onTeamspaceRole} /> : null}
+      <TopBarShareInheritedGroups groups={state?.inheritedGroups ?? []} {...aboveChanges} pageIcon={pageIcon} teamspaceIcon={state?.teamspace?.icon} loadPeople={loadInheritedPeople} />
+      {teamspace && !ownLineOnly ? <TopBarShareTeamspace teamspace={teamspace} roles={ownRoles} disabled={disabled} readOnly={!pageShares} linked={!state?.shareUnlink} onChange={onTeamspaceRole} /> : null}
       {manages && !ownLineOnly ? <AgentAccessCard userId={currentUser.id} database={database} /> : null}
       <div className={headCss.part}><MenuPartTitle name="link" className={headCss.partTitle} /></div>
-      {!state && loading ? <div aria-hidden="true" data-share-loading><div className={access.generalLabel}>{t("generalAccess")}</div><div className={access.generalRow} /></div> : null}
-      {state ? <TopBarShareGeneralAccess state={state} disabled={disabled} readOnly={!shares || guestManager}
-        onAccess={onGeneralAccess} note={writeNote?.at === "general" ? writeNote.text : ""} onRole={onWorkspaceRole}
+      {!state && loading ? <div aria-hidden="true" data-share-loading><div className={access.generalRow} /></div> : null}
+      {state ? <TopBarShareGeneralAccess state={state} roles={ownRoles} disabled={disabled} readOnly={!shares || guestManager}
+        onAccess={onGeneralAccess} note={writeNote?.at === "general" ? writeNote.text : ""} onRole={onWorkspaceRole} onPages={state.contentEdit ? onWorkspacePages : undefined}
         onHideFromSearch={onHideFromSearch} onWebRole={onWebRole}
         expiresAt={expiresAt} onExpiry={onExpiry} /> : null}
-      {shares && state?.publishingAllowed === false ? <p className={styles.shareSecurityNote} data-share-publishing-off>{t("publishingTurnedOff")}</p> : null}
+      {publishingNote}
       <div className={headCss.linkActions}>
         <button type="button" className={access.copyButton} data-menu-item data-share-copy-link onClick={onCopy}>
           <LinkIcon size="tiny" aria-hidden="true" /> {t("copyLink")}

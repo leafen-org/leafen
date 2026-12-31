@@ -19,6 +19,7 @@ import {
 import { triggerPropertyOptions, triggerSentence, triggerSentenceText } from "./automationTriggerConditions";
 import { listed, together } from "@/lib/sentenceGap";
 import { automationDocumentActions, labelKey } from "@/components/automation/automationActionModel";
+import { filterRulesAgain } from "@/components/automation/automationRulesAgain";
 
 /** What an automation's trigger and actions name in its own database. */
 export type DatabaseAutomationReferences = {
@@ -52,7 +53,7 @@ function automationTriggerConditionBroken(
   condition: EventTriggerConditionDraft,
   references: DatabaseAutomationReferences,
 ) {
-  return condition.type === "property_edited" && condition.propertyId !== "" && !property(references, condition.propertyId);
+  return condition.type === "property_edited" && condition.propertyId !== "" && (!property(references, condition.propertyId) || condition.again === true);
 }
 
 function automationActionBroken(action: AutomationAction, references: DatabaseAutomationReferences) {
@@ -60,6 +61,7 @@ function automationActionBroken(action: AutomationAction, references: DatabaseAu
   const target = action.type === "add_page" ? action.databaseId
     : (action.type === "edit_pages" || action.type === "archive_pages") && action.target.type !== "this_page" ? action.target.databaseId : "";
   if (target && references.goneDatabases?.has(target)) return true;
+  if ((action.type === "edit_pages" || action.type === "archive_pages") && filterRulesAgain(action.target.filter).length) return true;
   const gone = (propertyId: string) => !property(references, propertyId);
   if (action.type === "edit_property") {
     const edited = property(references, action.propertyId);
@@ -112,9 +114,13 @@ export function databaseAutomationBroken(
   );
 }
 
-/** Whether an automation waits on or uses a property closed to its reader, who is told no more of it: neither theirs to open nor to turn on. */
+/**
+ * Whether an automation waits on or uses a property closed to its reader, who is told no more of it: neither theirs to open nor to turn on.
+ * A step closed because the reader may not change it is only told by its kind.
+ */
 export function automationUsesClosed(automation: DatabaseAutomationDefinition) {
-  const closed = (value: unknown) => Array.isArray(value) && value.some((item) => (item as { closed?: boolean } | null)?.closed === true);
+  const closed = (value: unknown) => Array.isArray(value)
+    && value.some((item) => { const step = item as { closed?: boolean; closedWithoutEdit?: boolean } | null; return step?.closed === true && !step.closedWithoutEdit; });
   return closed((automation.trigger as { conditions?: unknown } | null)?.conditions)
     || closed((automation.actionDocument as { actions?: unknown } | null)?.actions);
 }
@@ -189,7 +195,7 @@ function recipientName(source: InteractiveAutomationRecipientSource, summary: Su
 
 function actionText(action: AutomationAction, summary: Summary) {
   const { t, references } = summary;
-  if (action.closed) return t("databaseView:automationSummary.closedPropertyUsed");
+  if (action.closed && !action.closedWithoutEdit) return t("databaseView:automationSummary.closedPropertyUsed");
   if (action.type === "edit_property") {
     const edited = property(references, action.propertyId);
     if (!edited) return t("databaseView:automationSummary.deletedPropertyEdit");
@@ -215,6 +221,7 @@ function actionText(action: AutomationAction, summary: Summary) {
   // "페이지 아이콘 편집", whatever icon.
   if (action.type === "set_page_icon") return t("databaseView:automationSummary.setPageIcon");
   if (action.type === "send_notification") {
+    if (action.closed) return t("databaseView:automationSummary.send_notification");
     // A person property's says its name, people picked how many they are, who
     // runs it among them.
     const sources = action.recipientSources ?? [];
@@ -245,6 +252,7 @@ function triggerText(trigger: AutomationTriggerDraft, summary: Summary) {
     if (!condition.propertyId) return t("databaseView:automationSummary.anyPropertyEdited");
     const edited = property(references, condition.propertyId);
     if (!edited) return t("databaseView:automationSummary.deletedPropertyEdited");
+    if (condition.again) return t("databaseView:automationSummary.conditionAgain", { name: edited.name });
     // What it names the edit leaves, as its card says (automationTriggerConditions.ts): people by their names, the reader's
     // own too, not "나", joined with "및".
     const options = triggerPropertyOptions(edited as DbProperty);

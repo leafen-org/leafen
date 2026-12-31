@@ -3,22 +3,38 @@ import type { Page } from "@/types";
 export type TrashPerson = { userId: string; label: string };
 export type TrashFilterState = { editors: TrashPerson[]; inPages: string[]; teamspaces: string[] };
 
-/** The trash's filters start with the reader's own pages. */
+/** The trash's filters start with the reader: the pages they edited last, and their own private ones whoever threw them away. */
 export function initialTrashFilters(reader: TrashPerson): TrashFilterState {
   return { editors: [reader], inPages: [], teamspaces: [] };
 }
 
-/** Whether a trashed page passes the trash's filters. */
-export function trashFilterMatches(page: Page, filters: TrashFilterState, pagesById: Record<string, Page>) {
-  const editor = page.lastEditedBy || page.createdBy;
-  if (filters.editors.length && !filters.editors.some((person) => person.userId === editor)) return false;
-  if (filters.teamspaces.length && !filters.teamspaces.includes(page.teamspaceId ?? "")) return false;
+/**
+ * What the filters ask of a line of the trash, whatever it is: who edited it
+ * last — whoever threw it away — whose private page it is or was on, its
+ * teamspace, and the page it sits in.
+ */
+export type TrashFilterLine = { editor?: string; owner?: string; teamspaceId?: string; parentId?: string | null };
+
+/** Who made a page outside the teamspaces: a private page of theirs, which another given edit may throw away. */
+export function privatePageOwner(page: Pick<Page, "createdBy" | "teamspaceId"> | undefined) {
+  return page && !page.teamspaceId ? page.createdBy : undefined;
+}
+
+/** A trashed page's, a database's row among them, as the filters ask it. */
+export function trashedPageLine(page: Page): TrashFilterLine {
+  return { editor: page.lastEditedBy || page.createdBy, owner: privatePageOwner(page), teamspaceId: page.teamspaceId, parentId: page.parentId };
+}
+
+/** Whether a line passes the trash's filters, all of them; `above` is the page a page sits in. */
+export function trashFilterMatches(line: TrashFilterLine, filters: TrashFilterState, above: (pageId: string) => string | null | undefined) {
+  if (filters.editors.length && !filters.editors.some(({ userId }) => userId === line.editor || userId === line.owner)) return false;
+  if (filters.teamspaces.length && !filters.teamspaces.includes(line.teamspaceId ?? "")) return false;
   if (filters.inPages.length) {
     const seen = new Set<string>();
-    let parentId = page.parentId;
+    let parentId = line.parentId;
     while (parentId && !seen.has(parentId) && !filters.inPages.includes(parentId)) {
       seen.add(parentId);
-      parentId = pagesById[parentId]?.parentId ?? null;
+      parentId = above(parentId);
     }
     if (!parentId || !filters.inPages.includes(parentId)) return false;
   }

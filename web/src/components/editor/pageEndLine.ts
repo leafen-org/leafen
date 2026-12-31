@@ -1,5 +1,6 @@
 import type { ContentGraph, GraphBlock } from "@/contentGraph";
 import { TEXT_BLOCK_TYPES } from "@/lib/blockSemantics";
+import { drawnInside } from "./blockOccurrences";
 import { editorBlockChildren } from "./editorBlockIndex";
 
 /**
@@ -17,7 +18,7 @@ export function pageEndLine(graph: ContentGraph, text: (block: GraphBlock) => st
   if (!phoneFinger) {
     return last?.type === "paragraph" && !text(last) && editorBlockChildren(graph, last.id).length === 0 ? last.id : null;
   }
-  while (last && last.content.collapsed !== true) {
+  for (let deep = 1; last && last.content.collapsed !== true && drawnInside(last.type, deep); deep += 1) {
     const child: GraphBlock | undefined = editorBlockChildren(graph, last.id).at(-1);
     if (!child) break;
     last = child;

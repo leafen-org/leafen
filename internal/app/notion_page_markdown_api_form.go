@@ -357,7 +357,7 @@ func (w *notionMarkdownWriter) apiSyncedBlock(block workspaceExportMarkdownBlock
 		if page := syncedCopyPage(block.Content); page != "" {
 			return w.syncedPageReference(page, block.ID, indent, true) // notion_page_markdown_synced_page.go
 		}
-		lines := []string{indent + `<synced_block_reference url="` + address(w.syncedAddress(syncedBlockNamed(original, block.ID))) + `">`}
+		lines := []string{indent + `<synced_block_reference url="` + address(w.syncedAddress(syncedBlockNamed(original, block.ID))) + `"` + w.syncedClosedNotice(original, address) + `>`}
 		lines = append(lines, notionMarkdownEachIndented(indent+"\t", w.syncedOriginal(original))...)
 		return append(lines, indent+"</synced_block_reference>")
 	}

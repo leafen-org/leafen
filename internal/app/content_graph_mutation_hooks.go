@@ -9,11 +9,21 @@ import (
 // change the page, how its input and document are prepared and checked — and
 // what preparing the mutation leaves for applying it (content_graph_mutation_owner.go).
 type contentGraphMutationHooks struct {
-	Authorize func(core.App) (pageAuthorization, error)
+	// ClosesForm says the change is a form's own save that leaves it closed to
+	// the web, whose visitors see nothing of it (formsShown).
+	ClosesForm bool
+	// StandsAlready says all the change writes is what the server holds, put
+	// elsewhere: a template's values in its new row (refuseGoingOutside).
+	StandsAlready bool
+	Authorize     func(core.App) (pageAuthorization, error)
 	// BesideHeldDatabase opens the write to a page one of whose databases
 	// alone is stuck being moved back (undo_hold_database_lock.go).
-	BesideHeldDatabase    bool
-	PrepareInput          func(core.App, pageAuthorization, *crdt.Doc, graphMutationInput) (graphMutationInput, error)
+	BesideHeldDatabase bool
+	PrepareInput       func(core.App, pageAuthorization, *crdt.Doc, graphMutationInput) (graphMutationInput, error)
+	// AuthorizeInput authorizes the change PrepareInput made, where Authorize
+	// answers for who may ask for one at all and not for what it changes: the
+	// change is then made by what this gives.
+	AuthorizeInput        func(core.App, pageAuthorization, graphMutationInput) (pageAuthorization, error)
 	BeforeApply           func(core.App, pageAuthorization, *crdt.Doc) error
 	BeforeApplyOperations func(core.App, pageAuthorization, *crdt.Doc, []graphOperation) error
 	ApplyAdditionalText   func(core.App, pageAuthorization) (string, error)
@@ -118,6 +128,9 @@ type contentGraphMutationHooks struct {
 	// with the rest (validateStructuralGraphPlaces), to go where they are
 	// seen after it (applyStoredContentGraphMutation).
 	StoredBlocks bool
+	// ImportedSettings is the import of a Leafen file the write is of, whose
+	// buttons' steps are kept as settings_as_imported.go says.
+	ImportedSettings *importedSettings
 	// SuppressAutomationEvents keeps system rewrites, such as property type
 	// conversion, from firing row automations or notifications.
 	SuppressAutomationEvents bool
@@ -215,6 +228,11 @@ type contentGraphMutationHooks struct {
 	// each side as it was, even one a copy left naming a side that doesn't
 	// name it back, which that work would take over.
 	RelationPairsAsWritten bool
+	// RowsFollow marks a file's import, which writes its databases' rows in
+	// changes after the one that makes their views: a view it leaves without
+	// an order, of more rows than a view places, stays so
+	// (newViewsKeepOwnOrder).
+	RowsFollow bool
 	// MirrorsRelationPair marks the write of a two-way relation's other side
 	// that a change to a row of another data source asked for: it reaches
 	// rows its causer may not change themselves — a page they only view or
@@ -343,4 +361,21 @@ func (hooks *contentGraphMutationHooks) checkGivenFiles(
 	}
 	return checkGraphFileGives(app, authorization.Workspace.PrincipalID, authorization.Page.GetString("workspace"),
 		authorization.Page.Id, operations)
+}
+
+// preparedInput is the change as PrepareInput makes it, by whom
+// AuthorizeInput then authorizes it.
+func (hooks *contentGraphMutationHooks) preparedInput(
+	app core.App, authorization pageAuthorization, doc *crdt.Doc, input graphMutationInput,
+) (pageAuthorization, graphMutationInput, error) {
+	var err error
+	if hooks.PrepareInput != nil {
+		if input, err = hooks.PrepareInput(app, authorization, doc, input); err != nil {
+			return authorization, input, err
+		}
+	}
+	if hooks.AuthorizeInput != nil {
+		authorization, err = hooks.AuthorizeInput(app, authorization, input)
+	}
+	return authorization, input, err
 }

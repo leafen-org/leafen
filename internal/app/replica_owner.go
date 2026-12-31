@@ -84,6 +84,10 @@ type replicaFence struct {
 	// Handed is that this server had sent all it held as the other took over,
 	// and took no change since.
 	Handed bool `json:"handed,omitempty"`
+	// ChangesSaid is that the other was told what this server took that didn't
+	// reach it, and Changes what that is, nil for nothing (replica_left_changes.go).
+	ChangesSaid bool                      `json:"changesSaid,omitempty"`
+	Changes     *administratorChangesLeft `json:"changes,omitempty"`
 }
 
 // nothingAlone is whether what a standby holds of its own is nowhere else but

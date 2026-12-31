@@ -14,3 +14,16 @@ const SIGN_IN_REQUEST = /^\/(?:auth|local-owner|account\/(?:sessions|device-code
 export function isSignInRequest(path: string): boolean {
   return SIGN_IN_REQUEST.test(path);
 }
+
+// The requests that look after the server itself: its backups, a restore and
+// taking one back, its standby, a move to another server, its update. What
+// this device keeps a copy of has no part in them, and they are what an
+// administrator presses when the data went wrong: refused for the copies'
+// history, a second restore pressed and confirmed did nothing but bring up
+// the question about the copies (2026-12-30).
+const SERVER_CARE_REQUEST = /^\/admin\/(?:backups|server-move|server-version)(?:[/?]|$)/u;
+
+/** Whether a request to `path` (under the API root) is a change to what this device keeps copies of, so that a write names the history they are from (lib/dataEpoch.ts). */
+export function namesCopiesHistory(path: string): boolean {
+  return !isSignInRequest(path) && !SERVER_CARE_REQUEST.test(path);
+}

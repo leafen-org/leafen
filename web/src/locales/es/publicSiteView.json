@@ -23,6 +23,8 @@
   "duplicating": "Duplicando…",
   "duplicateFailed": "No se pudo duplicar la página",
   "duplicateBusy": "Alguien está duplicando esta página. Inténtalo de nuevo en unos segundos.",
+  "take": "Llevarse una copia",
+  "takeElsewhere": "A otro Leafen",
   "sharePanelTitle": "Compartir sitio",
   "copyUrl": "Copiar URL",
   "siteAddress": "Dirección del sitio",

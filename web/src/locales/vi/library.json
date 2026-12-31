@@ -15,7 +15,7 @@
   "columns": {
     "name": "Tên trang",
     "creator": "Người tạo",
-    "source": "Nguồn",
+    "source": "Vị trí",
     "edited": "Sửa gần nhất",
     "visited": "Truy cập gần nhất",
     "created": "Thời gian tạo",

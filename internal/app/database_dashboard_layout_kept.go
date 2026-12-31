@@ -1,6 +1,10 @@
 package app
 
-import "ganigeorgiev.com/pocketbase/pocketbase/core"
+import (
+	"encoding/json"
+
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
+)
 
 // A dashboard holding widgets keeps its layout: turned into another one, its
 // widgets and where they stand would go without a word. The view settings
@@ -12,7 +16,10 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 // dashboard with itself as its first widget, and ⌘Z takes both back in one
 // change. So a dashboard goes back to the layout of its only widget as that
 // widget leaves with it. One someone else gave another widget meanwhile
-// stays.
+// stays, and so does one a screen from before turns into its only widget's
+// layout: it writes the same, but for the settings of the layout it leaves,
+// which a layout chosen keeps for its return and ⌘Z does not touch
+// (keepsLeftLayout).
 func keepDashboardWidgets(app core.App, pageID string, operations []graphOperation) error {
 	leaving := map[string]struct{}{}
 	for _, operation := range operations {
@@ -42,7 +49,8 @@ func keepDashboardWidgets(app core.App, pageID string, operations []graphOperati
 			}
 			widgets++
 			_, leaves := leaving[id]
-			comesBack = leaves && view.Type == operation.View.Type && view.DataSourceID == operation.View.DataSourceID
+			comesBack = leaves && view.Type == operation.View.Type && view.DataSourceID == operation.View.DataSourceID &&
+				!keepsLeftLayout(stored.Config, operation.View.Config)
 		}
 		if widgets == 0 || (widgets == 1 && comesBack) {
 			continue
@@ -52,4 +60,12 @@ func keepDashboardWidgets(app core.App, pageID string, operations []graphOperati
 			index, operation.View.ID, widgets, operation.View.Type)
 	}
 	return nil
+}
+
+// keepsLeftLayout tells whether a view was given the settings of a layout it
+// leaves to keep, as each layout chosen for it does (layoutSettings,
+// viewLayoutDefaults.ts).
+func keepsLeftLayout(stored map[string]any, written json.RawMessage) bool {
+	config, err := databaseJSONObject(written)
+	return err == nil && !graphViewValuesEqual(graphViewMergeValue(config, "layoutSettings"), graphViewMergeValue(stored, "layoutSettings"))
 }

@@ -77,6 +77,14 @@ func appStoppedSince(installID string, since time.Time) bool {
 	return ok && !stopped.(time.Time).Before(since)
 }
 
+// appEndpointBusy answers a request that found no turn at the app, or no
+// worker of its free: when to come again is by how many do (outbound.Gate).
+func appEndpointBusy(event *core.RequestEvent, installID string, ticket *uint64) error {
+	appEndpointGates.Leave(installID, ticket)
+	event.Response.Header().Set("Retry-After", strconv.Itoa(appEndpointGates.Later(installID, 0, time.Now())))
+	return appEndpointPlain(event, http.StatusServiceUnavailable, "The app is busy; try again in a moment.")
+}
+
 // appEndpointRunFailed answers a run that failed as the client should take
 // it when the app was stopped under it or a call of its own was refused;
 // answered is false when it was neither.

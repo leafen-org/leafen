@@ -488,7 +488,7 @@ func pagePreviewNames(app core.App, readerID, pageID string, stored map[string]p
 			PageID      string `db:"page_id"`
 		}{}
 		if err := app.DB().NewQuery(`
-			SELECT [[container]].[[block_id]] AS [[id]], [[container]].[[id]] AS [[container_id]], COALESCE([[source]].[[page_id]], '') AS [[page_id]]
+			SELECT [[container]].[[block_id]] AS [[id]], [[container]].[[id]] AS [[container_id]], COALESCE(` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + `, '') AS [[page_id]]
 			FROM {{leafen_database_containers}} [[container]]
 			LEFT JOIN {{leafen_data_sources}} [[source]] ON [[source]].[[id]] = ` + searchFirstSourceSQL("[[container]]") + `
 			WHERE [[container]].[[page_id]] = {:pageId} AND [[container]].[[block_id]] IN (SELECT [[value]] FROM json_each({:ids}))
@@ -502,18 +502,16 @@ func pagePreviewNames(app core.App, readerID, pageID string, stored map[string]p
 		}
 		// By the name it keeps of its own, else its first source's, as the
 		// reader has it (databaseNameFrom).
-		closer := readerCloser(app, readerID)
-		read, err := databaseContainerNamesFor(app, closer, containers)
+		read, listed, err := databaseContainerNamesAsRead(app, readerCloser(app, readerID), containers)
 		if err != nil {
 			return nil, err
 		}
 		for _, source := range sources {
 			name := read[source.ContainerID]
-			title, spans := name.Title, name.Spans
-			if len(name.Sources) > 0 {
-				title, spans = name.Sources[0].Title, name.Sources[0].Spans
+			if several := listed[source.ContainerID]; len(several) > 0 {
+				name = several[0].Title
 			}
-			names[source.ID] = pagePreviewName{name: databaseNameAsRead(closer, title, spans), pageID: source.PageID}
+			names[source.ID] = pagePreviewName{name: name, pageID: source.PageID}
 		}
 	}
 	read := make(map[string]string, len(rows))
@@ -594,14 +592,16 @@ func pagePreviewSpans(spans []graphTextSpan, closes searchMentionCloser) []pageP
 		if customEmojiSpanNeverHad(span) {
 			text = ""
 		}
-		reach := searchMentionReach(closes, span.Mention, span.PageID, span.DatabaseID)
-		closed := reach != mentionOpens
-		if closed {
+		reach := spanMentionReach(closes, span)
+		closed := !reach.opens()
+		if reach.opens() {
+			text = reach.said(text, true)
+		} else {
 			// One nothing answers to keeps its not-found marks, for the app
 			// to say so.
 			text = ""
 			if reach == mentionMissing {
-				text = unnamedMentionWords(reach, span.Text, true)
+				text = unnamedMentionWords(reach, true)
 			}
 		}
 		whole := pagePreviewMentions(span.Mention) || graphTextSpanIsEquation(span)

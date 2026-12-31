@@ -57,7 +57,7 @@ func normalizeWorkspaceSettingsInput(input *workspaceSettingsInput, request *htt
 	case input.RequestID == "" || len([]rune(input.RequestID)) > maxWorkspaceSettingsRequestIDLength:
 		return workspaceSettingsRefused("requestId is a new id of yours, 1–%d characters, so the same change sent again isn't made twice", maxWorkspaceSettingsRequestIDLength)
 	case input.BaseRevision < 0:
-		return workspaceSettingsRefused("baseRevision is the workspace's settingsRevision as GET /bootstrap reads it (workspaces[], left out while it is 0), 0 or more")
+		return workspaceSettingsRefused("baseRevision is the workspace's settingsRevision as GET /bootstrap reads it (workspaces[]), 0 or more; send 0 where it isn't there, before the settings were ever changed")
 	case input.Patch.Name == nil && input.Patch.Icon == nil && input.Patch.Domain == nil && input.Patch.LandingPageID == nil:
 		return workspaceSettingsRefused(`patch is empty: what changes goes in patch, {"patch": {"name": "…"}}, one or more of name, icon, domain and landingPageId`)
 	}
@@ -266,6 +266,10 @@ func updateWorkspaceSettings(event *core.RequestEvent) error {
 
 		workspace := authorization.Workspace
 		changed := false
+		was := map[string]string{}
+		for _, field := range []string{"name", "icon", "domain", workspaceLandingPageField} {
+			was[field] = workspace.GetString(field)
+		}
 		if input.Patch.Name != nil && workspace.GetString("name") != *input.Patch.Name {
 			workspace.Set("name", *input.Patch.Name)
 			changed = true
@@ -308,6 +312,16 @@ func updateWorkspaceSettings(event *core.RequestEvent) error {
 			}
 			workspace.Set("domain", *input.Patch.Domain)
 			changed = true
+		}
+
+		for _, field := range []string{"name", "icon", "domain"} {
+			if given := workspace.GetString(field); given == "" || given == was[field] {
+				continue
+			}
+			if err := refuseNamingWorkspace(txApp, workspace.Id, was["name"]); err != nil {
+				return err
+			}
+			break
 		}
 
 		now := time.Now().UTC().UnixMilli()
@@ -355,7 +369,8 @@ func updateWorkspaceSettings(event *core.RequestEvent) error {
 				OrganizationID: authorization.Organization.OrganizationID,
 				WorkspaceID:    workspaceID, ActorID: user.Id,
 				Action: "workspace.settings.update", TargetType: "workspace", TargetID: workspaceID,
-				Metadata:   map[string]any{"requestId": input.RequestID, "revision": nextRevision},
+				Metadata: map[string]any{"requestId": input.RequestID, "revision": nextRevision,
+					"changes": workspaceSettingsAuditChanges(txApp, was, workspace)},
 				OccurredAt: now,
 			}); err != nil {
 				return err
@@ -392,7 +407,7 @@ func updateWorkspaceSettings(event *core.RequestEvent) error {
 	}
 	if errors.Is(err, errWorkspaceSettingsRevisionConflict) {
 		return apiError(event, http.StatusConflict, errorCodeWorkspaceSettingsRevisionConflict, "The workspace settings changed since they were read: "+
-			"baseRevision is the workspace's settingsRevision as GET /bootstrap reads it now (workspaces[], left out while it is 0). Read it again, then send the change.")
+			"baseRevision is the workspace's settingsRevision as GET /bootstrap reads it now (workspaces[]), 0 where it isn't there. Read it again, then send the change.")
 	}
 	if errors.Is(err, errWorkspaceSettingsDomainInUse) {
 		return apiError(event, http.StatusConflict, errorCodeWorkspaceSettingsDomainInUse, "This workspace domain is already in use.")

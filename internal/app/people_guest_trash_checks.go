@@ -11,8 +11,8 @@ import (
 
 // Someone stops being a guest when the last page shared with them goes to
 // the trash — the page itself, or a page above it, its database row or its
-// database (workspaceGuestSharesSQL goes by the one trash rule,
-// pageOutOfTrashPathSQL) — and is one again when it comes back. The
+// database (workspaceGuestSharesSQL, by guestShareStandsSQL) — and is one
+// again when it comes back. The
 // baseline's trigger marked a workspace for People's look
 // (people_guest_rows.go) only when a shared page itself went to the trash;
 // a page above it, whose shares are not its own, went unmarked. A trigger
@@ -46,6 +46,15 @@ func peopleGuestCheckSQL(workspace string) string {
 				AND EXISTS (SELECT 1 FROM {{leafen_page_permissions}} [[share]]
 					WHERE [[share]].[[workspace_id]] = [[checked]].[[id]] AND [[share]].[[principal_type]] IN ('user', 'email'))
 			ON CONFLICT ([[workspace_id]]) DO UPDATE SET [[dirty]] = 1;`
+}
+
+// checkPeopleGuests marks the workspace for People's look as a page there is
+// deleted for good, or comes back from that: a database's page shared on its
+// own stands while the page holding the database is in the trash alone
+// (guestShareStandsSQL), so its guest goes with this, which no trigger tells.
+func checkPeopleGuests(app core.App, workspaceID string) error {
+	_, err := app.DB().NewQuery(peopleGuestCheckSQL("{:workspaceId}")).Bind(dbx.Params{"workspaceId": workspaceID}).Execute()
+	return err
 }
 
 func peopleGuestTrashTriggerStatements() []string {

@@ -11,6 +11,7 @@
   "codeTitle": "Guarde este código de recuperação",
   "codeLoading": "A criar o código de recuperação…",
   "codeKept": "Guardei este código num local que não este servidor",
+  "codeRemade": "Entretanto, o código de recuperação foi alterado noutro local, por isso foi criado um novo. Deite fora o que viu antes e guarde o que é mostrado agora.",
   "show": "Ver",
   "showNote": "Só lhe é mostrado a si, desta única vez. O seu agente nunca o vê.",
   "ended": "Isto já terminou. Peça ao seu agente para o preparar novamente.",

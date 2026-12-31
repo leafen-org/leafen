@@ -11,6 +11,7 @@
   "codeTitle": "Zachowaj ten kod odzyskiwania",
   "codeLoading": "Tworzenie kodu odzyskiwania…",
   "codeKept": "Ten kod został zapisany poza tym serwerem",
+  "codeRemade": "W międzyczasie kod odzyskiwania zmieniono gdzie indziej, więc utworzono nowy. Wyrzuć ten, który był widoczny wcześniej, i zachowaj ten wyświetlany teraz.",
   "show": "Pokaż",
   "showNote": "Zobaczysz go tylko Ty, i to tylko raz. Twój agent go nie widzi.",
   "ended": "To zostało zakończone. Poproś swojego agenta o przygotowanie tego ponownie.",

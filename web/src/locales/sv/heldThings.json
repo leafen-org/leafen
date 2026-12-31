@@ -1,0 +1,92 @@
+{
+  "understood": "OK",
+  "open": "Öppna",
+  "turnOn": "Aktivera",
+  "others": "Se vad mer som kom med men är inaktiverat",
+  "openSettings": "Öppna inställningar",
+  "reading": "Läser in …",
+  "readFailed": "Det gick inte att läsa in det här.",
+  "readAgain": "Försök igen",
+  "pressToOpen": "Tryck för att öppna",
+  "pressToTurnOn": "Tryck för att aktivera",
+  "off": {
+    "screen": "Den här inbäddningen från {{site}} är inaktiverad",
+    "screenAlone": "Den här inbäddningen är inaktiverad",
+    "picture": "Den här bilden från {{site}} är inaktiverad",
+    "pictureAlone": "Den här bilden är inaktiverad",
+    "video": "Den här videon från {{site}} är inaktiverad",
+    "videoAlone": "Den här videon är inaktiverad",
+    "audio": "Det här ljudet från {{site}} är inaktiverat",
+    "audioAlone": "Det här ljudet är inaktiverat",
+    "pdf": "Den här PDF-filen från {{site}} är inaktiverad",
+    "pdfAlone": "Den här PDF-filen är inaktiverad",
+    "file": "Den här filen från {{site}} är inaktiverad",
+    "fileAlone": "Den här filen är inaktiverad",
+    "htmlAlone": "Den här HTML-koden är inaktiverad",
+    "htmlNamed": "HTML-koden ”{{name}}” är inaktiverad",
+    "appNamed": "Appblocket ”{{name}}” är inaktiverat",
+    "appAlone": "Det här appblocket är inaktiverat"
+  },
+  "gone": "Det som fanns här går inte längre att hitta.",
+  "barred": "Din organisations inställningar håller det här inaktiverat.",
+  "stillOff": "Det är fortfarande inaktiverat.",
+  "whoTurnsOn": "Någon som kan redigera den här sidan kan aktivera det.",
+  "whoTurnsOnHtml": "Någon som kan redigera sidan det finns på kan aktivera det.",
+  "blank": "Vart ska det skickas?",
+  "blankDetail": "Den kom med utan adress eller mottagare. När du lägger till en aktiveras den.",
+  "failed": "Det gick inte att aktivera den. Försök igen.",
+  "button": {
+    "title": "Vill du aktivera den här knappen?",
+    "titleNamed": "Vill du aktivera ”{{name}}”?",
+    "detail": "Den här knappen kom med i en import och skickar till ett ställe utanför Leafen. När den är aktiverad fungerar den för alla."
+  },
+  "automation": {
+    "title": "Vill du aktivera den här automatiseringen?",
+    "titleNamed": "Vill du aktivera ”{{name}}”?",
+    "detail": "Den här automatiseringen kom med i en import. När den är aktiverad körs den av sig själv.",
+    "blankDetail": "Den kom med utan adress eller mottagare. Lägg till en och aktivera sedan automatiseringen."
+  },
+  "frame": {
+    "screen": {
+      "title": "Vill du öppna den här inbäddningen från en annan webbplats?",
+      "detail": "Det kom med i en import. När det är öppnat visas det för alla som ser den här sidan, och de ansluter till den webbplatsen."
+    },
+    "picture": {
+      "title": "Vill du öppna den här bilden från en annan webbplats?",
+      "detail": "Det kom med i en import. När det är öppnat visas det för alla som ser den här sidan, och de ansluter till den webbplatsen."
+    },
+    "video": {
+      "title": "Vill du öppna den här videon från en annan webbplats?",
+      "detail": "Det kom med i en import. När det är öppnat visas det för alla som ser den här sidan, och de ansluter till den webbplatsen."
+    },
+    "audio": {
+      "title": "Vill du öppna det här ljudet från en annan webbplats?",
+      "detail": "Det kom med i en import. När det är öppnat visas det för alla som ser den här sidan, och de ansluter till den webbplatsen."
+    },
+    "pdf": {
+      "title": "Vill du öppna den här PDF-filen från en annan webbplats?",
+      "detail": "Det kom med i en import. När det är öppnat visas det för alla som ser den här sidan, och de ansluter till den webbplatsen."
+    },
+    "file": {
+      "title": "Vill du öppna den här filen från en annan webbplats?",
+      "detail": "Den här fillänken kom med i en import. När den är öppnad kan alla som ser den här sidan använda den."
+    }
+  },
+  "html": {
+    "title": "Vill du öppna den här HTML-koden?",
+    "titleNamed": "Vill du öppna ”{{name}}”?",
+    "detail": "Den här HTML-koden kom med i en import. Den kan inte läsa något i Leafen, men den kan ansluta till andra webbplatser. Ange aldrig ett lösenord i den."
+  },
+  "app": {
+    "title": "Vill du aktivera det här appblocket?",
+    "titleNamed": "Vill du aktivera appblocket ”{{name}}”?",
+    "detail": "Det kom med i en import. När det är aktiverat körs appen med inställningarna som kom med det."
+  },
+  "step": {
+    "off": "Inaktiverat: {{type}}",
+    "offTo": "Inaktiverat: {{type}} till {{site}}",
+    "blank": "Ingen mottagare än: {{type}}",
+    "fill": "Lägg till mottagare",
+    "replace": "Ersätt med min egen"
+  }
+}

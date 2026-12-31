@@ -1,4 +1,4 @@
-import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useMemo, useRef, type Dispatch, type SetStateAction } from "react";
 import { LeafenApiError } from "@/apiTransport";
 import type { ContentGraph } from "@/contentGraph";
 import {
@@ -10,12 +10,14 @@ import { externalPagesDiffer, pagesMovedOn, readExternalRevisions, type External
 import {
   externalChangesShowOtherSources,
   externalDataSourceIds,
+  leadsToClosedSource,
   mergeExternalContentGraph,
   withExternalChanges,
 } from "@/lib/externalContentGraph";
 import { onWindowReturn } from "@/lib/windowReturn";
 import { afterOwnWrites } from "@/lib/ownWritesInFlight";
 import { onGraphReaderWord } from "@/lib/graphReaderEvents";
+import { followAccess } from "@/lib/workspaceChangeCheck";
 import type { Session } from "@/types";
 import { withCopiesOnTheirWay } from "@/lib/copiesOnTheirWay";
 
@@ -26,12 +28,16 @@ const EXTERNAL_REFRESH_INTERVAL_MS = 20_000;
  * own graph. The server tells this page's room when they do
  * (lib/graphReaderEvents.ts), and the page then asks for the latest change of
  * those pages; it also asks every twenty seconds while visible, and whenever
- * the window comes back. When only their changes moved on, it reads what
+ * the window comes back or the reader's access may have changed: a database
+ * taken from them or given back says nothing in the page, whose relations to
+ * it went on naming its rows some while, and stayed closed until a reload
+ * once it was theirs again (leadsToClosedSource). When only their changes moved on, it reads what
  * those changes changed of the rows it shows, when they say, and replaces
  * those rows where they stand (2026-11-25: one value typed in a source of
  * 5,000 rows had a page linking it read its whole graph, 51 windows, some
  * 8 seconds on a NAS-class server, before it drew the value). When one went
- * to the trash or came back (or a page left, as after losing access), or the
+ * to the trash or came back, a database shown of it was held or is back (or a
+ * page left, as after losing access), or the
  * changes don't say, it reads the page again and takes only the other-page
  * sources from it: a source whose page is in the trash shows to read only.
  */
@@ -46,7 +52,9 @@ export function useExternalGraphRefresh({
   session: Session;
   setGraph: Dispatch<SetStateAction<ContentGraph>>;
 }) {
-  const watching = pageId !== null && externalDataSourceIds(graph, pageId).size > 0;
+  const { blocks, databaseContainers, dataSources, properties } = graph;
+  const watching = useMemo(() => pageId !== null && (externalDataSourceIds({ dataSources }, pageId).size > 0
+    || leadsToClosedSource({ blocks, databaseContainers, dataSources, properties })), [blocks, databaseContainers, dataSources, pageId, properties]);
   // The graph as drawn, which a read of changes is weighed against.
   const shown = useRef(graph);
   useEffect(() => {
@@ -116,11 +124,13 @@ export function useExternalGraphRefresh({
     const timer = window.setInterval(() => void check(), EXTERNAL_REFRESH_INTERVAL_MS);
     const stopReturn = onWindowReturn(() => void check());
     const stopWord = onGraphReaderWord("external", pageId, () => void check());
+    const stopAccess = followAccess(() => void check());
     return () => {
       cancelled = true;
       window.clearInterval(timer);
       stopReturn();
       stopWord();
+      stopAccess();
     };
   }, [pageId, session, setGraph, watching]);
 }

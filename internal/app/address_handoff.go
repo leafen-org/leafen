@@ -26,7 +26,8 @@ import (
 // the earlier address end once their new ones are used
 // (address_handoff_arrives.go). The page at the earlier address also hands
 // over the push subscription its address held, which ends with it, so the
-// new address asks to turn notifications on again. A page with no sign-in
+// new address asks to turn notifications on again. So does what the installed
+// apps had not sent yet (address_handoff_apps.go). A page with no sign-in
 // kept, or one the server refuses, just goes on to the new address. Requests
 // other than page loads are redirected as before.
 
@@ -49,6 +50,7 @@ var errAddressHandoffInvalid = errors.New(errorCodeDeviceCodeInvalid)
 
 func registerAddressHandoffRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+addressHandoffIssuePath, issueAddressHandoff)
+	event.Router.POST(apiRoot+addressHandoffAppsPath, handAddressHandoffApps).Bind(requestBodyLimit(addressHandoffAppsMost))
 	event.Router.POST(apiRoot+addressHandoffExchangePath, exchangeAddressHandoff)
 	event.Router.GET(apiRoot+addressHandoffArrivePath, serveAddressHandoffArrival)
 }
@@ -225,7 +227,7 @@ func exchangeAddressHandoff(event *core.RequestEvent) error {
 				return err
 			}
 			if again {
-				session, err := arriving.session(user)
+				session, err := arriving.session(txApp, user)
 				response.Session = &session
 				return err
 			}
@@ -245,6 +247,9 @@ func exchangeAddressHandoff(event *core.RequestEvent) error {
 			return apiError(event, http.StatusBadRequest, errorCodeDeviceCodeInvalid, "That pass isn't one this server gave, or it was used or ran out.")
 		}
 		return deviceCodeAPIError(event, err)
+	}
+	if response.AppsUnsent = addressHandoffApps.of(mcpTokenHash(pass)); response.AppsUnsent != "" {
+		response.From = from
 	}
 	// Passkeys are an address's: ones made at the earlier address only ask
 	// for one here.

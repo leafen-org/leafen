@@ -17,6 +17,11 @@ func deleteDatabaseSourceProjection(
 	app core.App,
 	owner, workspaceID, pageID, sourceID string,
 ) error {
+	if err := keepHeldCommentsOfRows(app, workspaceID, `SELECT [[id]] FROM {{leafen_database_rows}}
+		WHERE [[owner]] = {:goingOwner} AND [[page_id]] = {:goingPage} AND [[data_source_id]] = {:goingSource}`,
+		dbx.Params{"goingOwner": owner, "goingPage": pageID, "goingSource": sourceID}); err != nil {
+		return err
+	}
 	if err := deleteProductFileSourceReferences(app, workspaceID, pageID, sourceID); err != nil {
 		return err
 	}
@@ -93,6 +98,9 @@ func deleteDatabasePropertyProjection(
 	if err := deleteProductFileRowReferences(app, workspaceID, pageID, "", id); err != nil {
 		return err
 	}
+	if err := keepDeletedRelationTargets(app, owner, pageID, id); err != nil {
+		return err
+	}
 	if _, err := app.DB().NewQuery(`
 		DELETE FROM {{leafen_database_relation_property_targets}}
 		WHERE [[owner]] = {:owner} AND [[page_id]] = {:pageId} AND [[property_id]] = {:id};
@@ -120,6 +128,9 @@ func deleteDatabaseRowProjection(
 	app core.App,
 	owner, workspaceID, pageID, actorID, id string,
 ) error {
+	if err := keepHeldCommentsOfRows(app, workspaceID, "{:goingRow}", dbx.Params{"goingRow": id}); err != nil {
+		return err
+	}
 	// Other pages' relations let go of it; this page's below.
 	if err := admitGoneRelationTargetWork(
 		app, owner, workspaceID, actorID, "gone:"+pageID+":"+id, []string{id}, nil,

@@ -65,7 +65,7 @@ func notionImportSubitemFamilies(app core.App, dataSourceID string, pair *databa
 // order; a view that keeps the database's one order, or shows none nested,
 // stays as it is.
 func (converter *notionImportViewConverter) placeSubitems(viewType string, config map[string]any) error {
-	if converter.lacks(1) || !converter.subitemsNest || !notionImportShowsSubitemsNested(viewType, config) {
+	if converter.lacks(1) || converter.ordersLater || !converter.subitemsNest || !notionImportShowsSubitemsNested(viewType, config) {
 		return nil
 	}
 	families, err := converter.subitemFamilies()

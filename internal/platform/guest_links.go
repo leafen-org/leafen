@@ -122,8 +122,9 @@ func (service *Service) makeOwnLink(ctx context.Context, run performance, open s
 }
 
 // othersOrigin is the address people elsewhere open the server at, or for a
-// run that answers a request the one it came to, "" where no one but this
-// computer opens it.
+// run that answers a request the one it came to, where the server knows that as
+// its own (account.Checks.KnownOrigin): the link goes to someone else, as in a
+// mail to whoever a guest names. "" where no one but this computer opens it.
 func (service *Service) othersOrigin(run performance) string {
 	service.notices.mu.Lock()
 	server := service.notices.server
@@ -133,10 +134,10 @@ func (service *Service) othersOrigin(run performance) string {
 			return origin
 		}
 	}
-	if run.made == nil {
+	if run.made == nil || service.checks.KnownOrigin == nil {
 		return ""
 	}
-	return service.handOnOrigin(run.made)
+	return strings.TrimRight(service.checks.KnownOrigin(run.made, true), "/")
 }
 
 // dropOwnLink takes a link back: it opens nothing more, and whoever came by it

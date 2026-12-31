@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+
+	"leafen.org/leafen/internal/bringin"
 )
 
 // A Leafen file's descriptor (leafen/archive.json) is read here, for the
@@ -20,6 +22,9 @@ import (
 
 var errWorkspaceImportArchiveDescriptorWindow = errors.New("the descriptor is larger than its reader window")
 
+// Said twice, one reader takes the one and another the other (bringin.ReadJSON).
+var errWorkspaceImportArchiveDescriptorTwice = errors.New("the descriptor says something of itself twice")
+
 func readWorkspaceImportArchiveDescriptor(entries map[string]*zip.File) (workspaceExportArchiveDescriptor, error) {
 	refused := workspaceImportInvalid(workspaceExportDescriptorPath +
 		" isn't a descriptor this Leafen reads: its format, version, streams (records, bytes and SHA-256 of each entry) or counts")
@@ -33,6 +38,9 @@ func readWorkspaceImportArchiveDescriptor(entries map[string]*zip.File) (workspa
 	}
 	defer reader.Close()
 	descriptor, err := decodeWorkspaceImportArchiveDescriptor(reader)
+	if err == nil && descriptor.Format == workspaceExportArchiveFormat && descriptor.FormatVersion > workspaceExportArchiveFormatVersion {
+		return workspaceExportArchiveDescriptor{}, workspaceImportArchiveNewer(descriptor.FormatVersion)
+	}
 	if err != nil || !validWorkspaceImportArchiveDescriptor(descriptor, entries) {
 		return workspaceExportArchiveDescriptor{}, refused
 	}
@@ -67,7 +75,7 @@ func (w *workspaceImportArchiveDescriptorWindow) Read(p []byte) (int, error) {
 }
 
 // decodeWorkspaceImportArchiveDescriptor reads the descriptor to its end — the
-// entry's own reader checks its length and CRC there — as json.Unmarshal
+// entry's own reader checks its length and CRC there — as bringin.ReadJSON
 // would, but for the scope's top page ids.
 func decodeWorkspaceImportArchiveDescriptor(reader io.Reader) (workspaceExportArchiveDescriptor, error) {
 	window := &workspaceImportArchiveDescriptorWindow{reader: reader, allowed: workspaceExportReaderWindowBytes}
@@ -81,6 +89,9 @@ func decodeWorkspaceImportArchiveDescriptor(reader io.Reader) (workspaceExportAr
 		key, err := workspaceImportArchiveDescriptorKey(decoder)
 		if err != nil {
 			return workspaceExportArchiveDescriptor{}, err
+		}
+		if _, twice := rest[key]; twice || key == "scope" && scoped {
+			return workspaceExportArchiveDescriptor{}, errWorkspaceImportArchiveDescriptorTwice
 		}
 		if key == "scope" {
 			if scope, err = decodeWorkspaceImportArchiveScope(decoder, window); err != nil {
@@ -106,7 +117,7 @@ func decodeWorkspaceImportArchiveDescriptor(reader io.Reader) (workspaceExportAr
 		return workspaceExportArchiveDescriptor{}, err
 	}
 	descriptor := workspaceExportArchiveDescriptor{}
-	if err := json.Unmarshal(encoded, &descriptor); err != nil {
+	if err := bringin.ReadJSON(encoded, &descriptor); err != nil {
 		return workspaceExportArchiveDescriptor{}, err
 	}
 	if scoped {
@@ -118,7 +129,7 @@ func decodeWorkspaceImportArchiveDescriptor(reader io.Reader) (workspaceExportAr
 func decodeWorkspaceImportArchiveScope(
 	decoder *json.Decoder, window *workspaceImportArchiveDescriptorWindow,
 ) (workspaceExportArchiveScope, error) {
-	scope := workspaceExportArchiveScope{}
+	scope, said := workspaceExportArchiveScope{}, map[string]bool{}
 	if err := expectWorkspaceImportArchiveDelim(decoder, '{'); err != nil {
 		return scope, err
 	}
@@ -127,6 +138,10 @@ func decodeWorkspaceImportArchiveScope(
 		if err != nil {
 			return scope, err
 		}
+		if said[key] {
+			return scope, errWorkspaceImportArchiveDescriptorTwice
+		}
+		said[key] = true
 		switch key {
 		case "kind":
 			err = decoder.Decode(&scope.Kind)

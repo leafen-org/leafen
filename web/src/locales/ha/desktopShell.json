@@ -126,6 +126,7 @@
   },
   "page": {
     "leaveAsk": "Kun tabbata kuna son barin wannan shafin?",
+    "leaveUnsaved": "Wataƙila ba za a ajiye canje-canjen da kuka yi ba.",
     "leave": "Bar shafi",
     "stay": "Zauna a shafi",
     "useCamera": "A bar {{site}} ya yi amfani da kyamararku?",

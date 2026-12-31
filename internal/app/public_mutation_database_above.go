@@ -64,15 +64,16 @@ func (above databaseAbove) bind(params dbx.Params) dbx.Params {
 // JSON list {:pages}, then the own shares of the database bound as
 // {:aboveDatabase} in the page {:aboveDatabasePage} (databaseAbove.bind;
 // none bound empty), with an empty page of theirs — the group naming the
-// database names where they come from — and content edit as the edit it
-// gives the database's items. Each has the columns a page's share has that
-// the window reads.
+// database names where they come from. Content edit is the role it gives
+// below: edit of a database's items. Each has the columns a page's share has
+// that the window reads.
 func sharesAboveSQL() string {
-	return `(SELECT [[id]],[[workspace_id]],[[page_id]],[[principal_type]],[[principal_id]],[[role]],[[created_at]]
+	return `(SELECT [[id]],[[workspace_id]],[[page_id]],[[principal_type]],[[principal_id]],
+			` + roleGivenBelowSQL("[[role]]", "[[page_id]]") + ` AS [[role]],[[created_at]]
 		FROM {{leafen_page_permissions}} WHERE [[page_id]] IN (SELECT [[value]] FROM json_each({:pages}))
 		UNION ALL
 		SELECT [[share]].[[id]],[[share]].[[workspace_id]],'',[[share]].[[principal_type]],[[share]].[[principal_id]],
-			CASE [[share]].[[role]] WHEN 'content_edit' THEN 'edit' ELSE [[share]].[[role]] END,[[share]].[[created_at]]
+			` + databaseShareRoleBelowSQL("[[share]]") + `,[[share]].[[created_at]]
 		FROM {{leafen_database_shares}} [[share]] INDEXED BY [[idx_leafen_database_shares_page]]
 		WHERE [[share]].[[page_id]]={:aboveDatabasePage} AND [[share]].[[container_id]]={:aboveDatabase}
 			AND ` + databaseSharedHereSQL("[[share]]") + `)`
@@ -124,13 +125,12 @@ func dropShareOverrideMatchingAbove(app core.App, page *core.Record, state store
 	_, err = app.DB().NewQuery(`
 		DELETE FROM {{leafen_page_permissions}}
 		WHERE [[id]]={:id} AND [[workspace_id]]={:workspaceId} AND [[page_id]]={:pageId} AND [[rule_id]]=''
-			AND [[principal_type]]!='workspace'
+			AND [[principal_type]]!='workspace' AND [[makes_pages]]=0
 			AND [[role]]=(
 				SELECT [[above]].[[role]] FROM ` + sharesAboveSQL() + ` [[above]]
 				JOIN {{leafen_page_permissions}} [[own]] ON [[own]].[[id]]={:id}
 				WHERE [[above]].[[workspace_id]]={:workspaceId} AND ` + sameShareholderSQL("[[own]]", "[[above]]") + `
-				ORDER BY CASE [[above]].[[role]] WHEN 'view' THEN 1 WHEN 'comment' THEN 2
-					WHEN 'edit' THEN 3 WHEN 'full_access' THEN 4 ELSE 0 END DESC
+				ORDER BY ` + pageShareRoleRankSQL("[[above]].[[role]]") + ` DESC
 				LIMIT 1)
 	`).Bind(above.bind(dbx.Params{
 		"id": permissionID, "workspaceId": state.WorkspaceID, "pageId": state.PageID, "pages": string(encoded),

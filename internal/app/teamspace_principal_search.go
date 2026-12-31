@@ -31,23 +31,29 @@ func authorizeTeamspacePeople(app core.App, principalID, workspaceID, teamspaceI
 
 // projectTeamspacePrincipalOptions is the workspace's people and groups as a
 // teamspace's people are added from them. A restricted member is marked, a
-// yellow "제한됨".
+// yellow "제한됨", and as a reader is shown no address but their own
+// (readerEmails).
 func projectTeamspacePrincipalOptions(
-	app core.App, workspaceID string, options []storedWorkspacePrincipalOption,
+	app core.App, workspaceID, readerID string, options []storedWorkspacePrincipalOption,
 ) ([]teamspacePrincipalOption, error) {
+	var failed error
+	addressed := readerEmails(app, true, readerID, workspaceID, &failed)
 	restricted, err := workspaceRestrictedMembers(app, workspaceID)
 	if err != nil {
 		return nil, err
 	}
 	projected := make([]teamspacePrincipalOption, 0, len(options))
 	for _, option := range options {
+		if option.Email != "" && !addressed(option.PrincipalID) {
+			option.Email = ""
+		}
 		projected = append(projected, teamspacePrincipalOption{
 			PrincipalType: option.PrincipalType, PrincipalID: option.PrincipalID, Label: option.Label,
 			Email: option.Email, WorkspaceOwner: option.WorkspaceOwner,
 			Restricted: option.PrincipalType == "user" && restricted[option.PrincipalID],
 		})
 	}
-	return projected, nil
+	return projected, failed
 }
 
 // nameTeamspacePeoplePastWindow names the members and the askers a management
@@ -86,14 +92,15 @@ func nameTeamspacePeoplePastWindow(
 	if err != nil {
 		return err
 	}
-	response.ListedPrincipals, err = projectTeamspacePrincipalOptions(app, workspaceID, listed)
+	response.ListedPrincipals, err = projectTeamspacePrincipalOptions(app, workspaceID, readerID, listed)
 	return err
 }
 
 // readTeamspacePrincipalsNamed is the management read of a name typed in a
-// teamspace's "초대": the workspace's people and groups whose name or address
-// holds it (searchWorkspacePrincipals), past the first window of them that
-// the read of its people gives, and nothing else of the teamspace's.
+// teamspace's "초대": the workspace's people and groups whose name, or address
+// where the reader is shown it, holds it (searchWorkspacePrincipals), past the
+// first window of them that the read of its people gives, and nothing else of
+// the teamspace's.
 func readTeamspacePrincipalsNamed(
 	ctx context.Context, app core.App, principalID, workspaceID, teamspaceID, words string,
 ) (teamspaceManagementResponse, error) {
@@ -113,12 +120,18 @@ func readTeamspacePrincipalsNamed(
 		if err != nil {
 			return err
 		}
-		options, err := searchWorkspacePrincipals(ctx, txApp, workspaceID, principalID, strings.TrimSpace(words), teamspaceManagementWindow, false)
+		shown, err := othersEmailsShown(txApp, principalID, workspaceID)
+		if err != nil {
+			return err
+		}
+		options, err := searchWorkspacePrincipals(
+			ctx, txApp, workspaceID, principalID, strings.TrimSpace(words), teamspaceManagementWindow, false, shown,
+		)
 		if err != nil {
 			return err
 		}
 		response.SnapshotRevision, response.Teamspace, response.Decision = directory.PermissionRevision, projectTeamspace(teamspace), decision
-		response.PrincipalOptions, err = projectTeamspacePrincipalOptions(txApp, workspaceID, options)
+		response.PrincipalOptions, err = projectTeamspacePrincipalOptions(txApp, workspaceID, principalID, options)
 		return err
 	})
 	return response, err

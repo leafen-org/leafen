@@ -1,6 +1,9 @@
 package app
 
-import "encoding/json"
+import (
+	"bytes"
+	"encoding/json"
+)
 
 // UnmarshalJSON keeps a block's type object, such as "heading_1" or
 // "callout", as Notion sent it, so the importer can convert every block type
@@ -29,5 +32,8 @@ func (object *notionProviderObject) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	object.Payload = fields[object.Type]
+	if bytes.Contains(data, []byte(`"`+notionBundleKeyPrefix)) {
+		object.told = bytes.Clone(data)
+	}
 	return nil
 }

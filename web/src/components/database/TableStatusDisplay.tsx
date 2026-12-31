@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import type { GraphProperty } from "@/contentGraph";
 import { CheckSquareOutlineIcon, SelectChoiceIcon, type LeafenIconSize } from "@/icons/leafen";
 import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
+import { touchScreen } from "@/lib/screenKind";
 import { CheckIcon } from "../icons";
 import { statusAfterCheckboxClick, statusCheckboxState } from "./propertyStatusPolicy";
 import styles from "./databaseSheet";
@@ -9,7 +10,8 @@ import styles from "./databaseSheet";
 /**
  * A status column's cell shown as a checkbox, and a page's value so
  * (rowPageStatusDisplay.ts): checked when finished, a dash while in
- * progress; a click finishes it, or sets it back.
+ * progress; a click finishes it, or sets it back. On a touch screen its
+ * whole cell is the box's to press, as a checkbox's is (PropertyCheckboxCell).
  */
 export function TableStatusCheckbox({ property, value, readOnly, wide = false, label, onChange }: {
   property: Pick<GraphProperty, "config"> | { config?: unknown };
@@ -23,7 +25,7 @@ export function TableStatusCheckbox({ property, value, readOnly, wide = false, l
   const ref = useRef<HTMLInputElement>(null);
   const state = statusCheckboxState(property.config, value);
   useLayoutEffect(() => { if (ref.current) ref.current.indeterminate = state === "mixed"; }, [state]);
-  const Pressed = wide ? "label" : "span";
+  const Pressed = wide || touchScreen() ? "label" : "span";
   return (
     <Pressed className={styles.cellCheck} data-status-checkbox={state}>
       <input ref={ref} type="checkbox" aria-label={label} checked={state === "checked"} disabled={readOnly}

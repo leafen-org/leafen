@@ -11,6 +11,7 @@
   "codeTitle": "Sačuvajte ovaj kod za oporavak",
   "codeLoading": "Izrada koda za oporavak…",
   "codeKept": "Ovaj je kod spremljen negdje izvan ovog poslužitelja",
+  "codeRemade": "Kod za oporavak u međuvremenu je promijenjen drugdje, pa je izrađen novi. Bacite onaj koji ste vidjeli prije, a sačuvajte ovaj koji se sada prikazuje.",
   "show": "Prikaži",
   "showNote": "Prikazuje se samo vama, i to samo ovaj put. Vaš ga agent nikada ne vidi.",
   "ended": "Ovaj je zahtjev završen. Zamolite svog agenta da ga ponovno pripremi.",

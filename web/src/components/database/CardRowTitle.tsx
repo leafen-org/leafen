@@ -13,6 +13,7 @@ import { useRowDisplayTitle } from "./untitledRowName";
 import { useCardTitleFit } from "./cardTitleFit";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { keysLedFocus } from "@/lib/lastPress";
+import { usePagesOpen } from "@/lib/publicPageLinks";
 import { keepRightPress } from "@/lib/desktopTextMenu";
 import { PICKS_LETTERS } from "@/lib/useDragReorder";
 
@@ -76,6 +77,8 @@ export function CardRowTitle({ row, icon, editingIcon, className, readOnly, inli
   typed.current = draft;
   const title = useRowDisplayTitle()(row);
   const writable = !readOnly && !row.isLocked;
+  // A view link's reader has none of the menu's ways: its rows open nowhere (usePagesOpen).
+  const menu = usePagesOpen() ? onMenu : undefined;
   // A title with line breaks keeps them until it is changed here.
   const shown = titleOnOneLine(row.title ?? "");
   const open = () => { name.opened({ title: row.title ?? "", spans: row.titleSpans }); setDraft(began.current = shown); };
@@ -140,7 +143,7 @@ export function CardRowTitle({ row, icon, editingIcon, className, readOnly, inli
   }
   // A card's tools name themselves over it, the "⋯" as what its menu does.
   const above = inline ? undefined : "top";
-  const tools = writable || onMenu ? <span className={inline ? styles.inlineTools : styles.cardTools}
+  const tools = writable || menu ? <span className={inline ? styles.inlineTools : styles.cardTools}
     data-row-card-tools onClick={event => event.stopPropagation()} onKeyDown={event => { if (!pageChord(event)) event.stopPropagation(); }}
     onPointerDown={event => event.stopPropagation()} onContextMenu={keepRightPress}>
     {writable && (draft !== null || opensBeside) && onOpenSide ? <button type="button" aria-label={t("openInSidePeek")} title={t("openInSidePeek")} data-row-title-open-side
@@ -152,8 +155,8 @@ export function CardRowTitle({ row, icon, editingIcon, className, readOnly, inli
         if (busy) return;
         finished.current = false; fromKeyboard.current = keysLedFocus(event.currentTarget); caretAt.current = undefined; open();
       }}><Pencil size="small" aria-hidden="true" /></button>}
-    {!inline && onMenu && <button type="button" aria-label={t("rowMenu", { title })}
-      title={t("cardMenuTip")} data-tip-side="top" onClick={event => onMenu(event.currentTarget)}>
+    {!inline && menu && <button type="button" aria-label={t("rowMenu", { title })}
+      title={t("cardMenuTip")} data-tip-side="top" onClick={event => menu(event.currentTarget)}>
       <DotsHorizontal size="small" aria-hidden="true" /></button>}
   </span> : null;
   const openSide = onOpenSide && draft !== null ? <span className={styles.inlineOpen} data-row-card-tools onClick={event => event.stopPropagation()}

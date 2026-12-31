@@ -48,7 +48,7 @@ export function blockUploadErrorMessage(
   identity: UploadErrorIdentity,
 ) {
   if (identity === "too_large") return i18next.t("blockItem:uploadFileTooLarge");
-  // An upload isn't kept to send later: offline, it says so once, in words.
+  // One that goes to no block (a copy of another workspace's file) isn't sent later: offline, it says so once, in words.
   if (isServerUnreachable(error) && !changeRefusedHere(error)) return i18next.t("blockItem:uploadServerUnreachable", { fileName });
   const reason = uploadRefusalReason(error);
   if (reason) return reason;

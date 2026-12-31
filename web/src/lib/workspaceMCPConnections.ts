@@ -71,10 +71,11 @@ export function createWorkspaceMCPConnectionService(
       context: WorkspaceMCPConnectionContext,
       publishAccepted: (connection: MCPConnection) => void,
       // How long the key lives (a year unless chosen); it does what its
-      // person may with the tools its page leaves on.
-      options: Pick<MCPConnectionInput, "expiresIn"> & { clientName?: string } = {},
+      // person may with the tools its page leaves on, everywhere they reach
+      // in the workspace or only on the pages named.
+      options: Pick<MCPConnectionInput, "expiresIn" | "pageIds"> & { clientName?: string } = {},
     ) {
-      const key = `${createKey(context)}\u0000${options.expiresIn ?? ""}`;
+      const key = `${createKey(context)}\u0000${options.expiresIn ?? ""}\u0000${options.pageIds?.join(" ") ?? ""}`;
       const current = createInflight.get(key);
       if (current) return current;
       const requestId = pendingRequestIds.get(key) ?? resolved.createRequestId();
@@ -89,6 +90,7 @@ export function createWorkspaceMCPConnectionService(
             clientName: options.clientName ?? "Manual MCP token",
             workspaceIds: [context.workspaceId],
             ...(options.expiresIn ? { expiresIn: options.expiresIn } : {}),
+            ...(options.pageIds ? { pageIds: options.pageIds } : {}),
           },
           context.signal,
         ), context.workspaceId);

@@ -20,7 +20,7 @@ body:
     attributes:
       label: Leafen version
       description: Settings › Server › Updates shows it to an administrator.
-      placeholder: 1.0.1
+      placeholder: 1.0.2
     validations:
       required: true
   - type: input

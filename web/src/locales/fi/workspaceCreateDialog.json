@@ -27,12 +27,15 @@
   "creating": "Luodaan…",
   "restricted": "Organisaatiosi sallii vain omistajiensa ja ylläpitäjiensä luoda uusia työtiloja sähköpostisi verkkotunnuksella. Pyydä ylläpitäjää kutsumaan sinut työtilaan.",
   "join": {
+    "windowTitle": "Liity työtilaan",
+    "creationKept": "Vain organisaatiosi omistajat ja ylläpitäjät voivat luoda uusia työtiloja.",
     "title": "Työtilat, joihin voit liittyä",
     "members_one": "{{count}} jäsen",
     "members_other": "{{count}} jäsentä",
     "join": "Liity",
     "joining": "Liitytään…",
     "disabled": "Tämän palvelimen käytäntö ei salli jäsenten lisäämistä työtiloihin.",
+    "closed": "Tähän työtilaan ei voi enää liittyä sähköpostiosoitteesi verkkotunnuksen perusteella.",
     "failed": "Työtilaan liittyminen epäonnistui. Yritä uudelleen.",
     "loadFailed": "Työtiloja, joihin voit liittyä, ei voitu ladata"
   }

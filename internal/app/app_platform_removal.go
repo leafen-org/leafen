@@ -317,10 +317,7 @@ func retireAppAccounts(app core.App, workspaces []storedAppWorkspace) error {
 					return err
 				}
 			}
-			if _, err := tx.DB().NewQuery(`UPDATE {{leafen_mcp_connections}} SET [[revoked_at]] = {:now}, [[retire_after]] = {:retireAfter}
-				WHERE [[owner_id]] = {:user} AND [[revoked_at]] = 0`).Bind(dbx.Params{
-				"now": now, "retireAfter": now + int64(mcpCredentialRetentionMilliseconds), "user": workspace.AccountID,
-			}).Execute(); err != nil {
+			if _, err := endConnections(tx, `[[owner_id]] = {:user}`, dbx.Params{"user": workspace.AccountID}, connectionsEnding{At: now, Unsaid: true}); err != nil {
 				return err
 			}
 			if _, err := tx.DB().NewQuery(`UPDATE {{leafen_integration_accounts}} SET [[removed_at]] = {:now}
@@ -328,7 +325,6 @@ func retireAppAccounts(app core.App, workspaces []storedAppWorkspace) error {
 				return err
 			}
 		}
-		notifyMCPCredentialRegistryAfterCommit(tx)
 		return nil
 	})
 }

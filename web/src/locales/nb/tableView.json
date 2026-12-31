@@ -190,6 +190,12 @@
   "sortCheckedToUnchecked": "Sorter avmerket → ikke avmerket",
   "propertyAccess": "Egenskapstilgang",
   "propertyAccessRestricted": "Tilgang begrenset",
+  "propertyGivesAccess": {
+    "edit": "Alle som er oppgitt i {{property}}, kan redigere den siden.",
+    "comment": "Alle som er oppgitt i {{property}}, kan se den siden og kommentere den.",
+    "view": "Alle som er oppgitt i {{property}}, kan se den siden.",
+    "waits": "Noen personer som allerede er oppgitt, venter fortsatt på at en eier av arbeidsområdet skal åpne sidene deres for dem."
+  },
   "propertyNoAccess": "Ingen tilgang",
   "typeTips": {
     "rich_text": "Tekst du kan formatere. Egner seg for sammendrag, notater og beskrivelser.",

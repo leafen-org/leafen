@@ -252,14 +252,22 @@ export function hrefOfPageMadeIn(parentId: string, pageId: string, database = fa
 
 /**
  * A person pressed in a peek, beside the page or in its middle, opens in
- * that peek (a person mention in a side or a center peek). Gives whether it
+ * that peek (a person mention in a side or a center peek). So does one
+ * pressed in a card over the page, of the page the peek shows (`of`: a
+ * discussion's card under its line or value). Gives whether it
  * opened there.
  */
-export function openPersonInPeek(userId: string, pressed: Element | null | undefined): boolean {
-  const mode = pressed?.closest(SIDE_PEEK) ? "side" : pressed?.closest(CENTER_PEEK) ? "center" : null;
+export function openPersonInPeek(userId: string, pressed: Element | null | undefined, of?: string): boolean {
+  const mode = pressed?.closest(SIDE_PEEK) ? "side" : pressed?.closest(CENTER_PEEK) ? "center" : peekShowing(of);
   if (!mode) return false;
   pushRoute(pagePeekHref(userId, mode));
   return true;
+}
+
+/** How the peek the address names shows `pageId`: beside the page, in its middle, or not at all. */
+function peekShowing(pageId: string | undefined) {
+  const search = new URLSearchParams(window.location.search), mode = peekModeOf(search.get("pm"));
+  return pageId && mode !== "full" && peekedPageId(search.get("p")) === pageId ? mode : null;
 }
 
 /**

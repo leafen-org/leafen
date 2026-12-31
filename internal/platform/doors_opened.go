@@ -9,6 +9,8 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+
+	"leafen.org/leafen/internal/account"
 )
 
 // What the administrator opened to an app, kept apart from what its manifest
@@ -43,7 +45,7 @@ func openedWhole(manifest Manifest, closed []string) opened {
 func (was opened) carried(manifest Manifest) opened {
 	next, tree := opened{parts: map[string]any{}}, asksOf(manifest)
 	for part, asks := range tree {
-		if narrowed, left := narrow(part, asks, was.parts[part], manifest.Actions); left {
+		if narrowed, left := narrow(part, asks, was.parts[part], runsStill(manifest.Actions)); left {
 			next.parts[part] = narrowed
 		}
 	}
@@ -54,6 +56,11 @@ func (was opened) carried(manifest Manifest) opened {
 // lets is a manifest as an app runs by it: each part that opens something as
 // wide as it was opened, and the rest as it is.
 func (was opened) lets(manifest Manifest) Manifest {
+	return was.letsAs(manifest, runsStill(manifest.Actions))
+}
+
+// letsAs is lets, with which things opened otherwise than the manifest asks them stay (narrow).
+func (was opened) letsAs(manifest Manifest, stays func(kept, asked any) bool) Manifest {
 	if asksWithin(asksOf(manifest), was.parts) {
 		return manifest
 	}
@@ -64,7 +71,7 @@ func (was opened) lets(manifest Manifest) Manifest {
 		if freeParts[part] {
 			continue
 		}
-		narrowed, left := narrow(part, asks, was.parts[part], manifest.Actions)
+		narrowed, left := narrow(part, asks, was.parts[part], stays)
 		if !left {
 			delete(tree, part)
 			continue
@@ -84,8 +91,9 @@ func (was opened) lets(manifest Manifest) Manifest {
 // narrow is what a part of a manifest asks held to what was opened of it,
 // false for nothing: what asks no more as it is, a thing in a list that asks
 // more as it was opened, by its key, and an object by each of its parts. at is
-// the part's name; actions are the manifest's, without which nothing runs.
-func narrow(at string, next, was any, actions []string) (any, bool) {
+// the part's name; stays says whether a thing kept as it was opened stays, for
+// one asked so.
+func narrow(at string, next, was any, stays func(kept, asked any) bool) (any, bool) {
 	if asksWithin(next, was) {
 		return next, true
 	}
@@ -99,7 +107,7 @@ func narrow(at string, next, was any, actions []string) (any, bool) {
 		for field, asks := range next {
 			if name := at + "." + field; wordParts[field] || freeParts[name] {
 				left[field] = asks
-			} else if narrowed, stays := narrow(name, asks, before[field], actions); stays {
+			} else if narrowed, some := narrow(name, asks, before[field], stays); some {
 				left[field] = narrowed
 			}
 		}
@@ -113,7 +121,7 @@ func narrow(at string, next, was any, actions []string) (any, bool) {
 				if !asksWithin(wordless(each), wordless(before[at])) {
 					kept = before[at]
 				}
-				if runsStill(kept, actions) {
+				if stays(kept, each) {
 					left = append(left, kept)
 				}
 			}
@@ -147,11 +155,14 @@ func sameThing(one, other any) bool {
 	return false
 }
 
-// runsStill says a thing as it was opened names no action the version has no more.
-func runsStill(thing any, actions []string) bool {
-	each, _ := thing.(map[string]any)
-	action, named := each["action"].(string)
-	return !named || slices.Contains(actions, action)
+// runsStill says a thing as it was opened names no action a version has no
+// more: actions are the version's, without which nothing runs.
+func runsStill(actions []string) func(thing, asked any) bool {
+	return func(thing, _ any) bool {
+		each, _ := thing.(map[string]any)
+		action, named := each["action"].(string)
+		return !named || slices.Contains(actions, action)
+	}
 }
 
 // waits says a version asks more than was opened, but for the parts it goes
@@ -236,7 +247,8 @@ func (app *installed) shutDoors() []doorView {
 	return shut
 }
 
-// partNamed is a part of a manifest by its name, as JSON reads it: true for a name in a list that has it.
+// partNamed is a part of a manifest by its name, as JSON reads it: true for a
+// name in a list that has it, and for the changing of a service asked to change.
 func partNamed(tree map[string]any, name string) any {
 	node := any(tree)
 	for rest := name; rest != ""; {
@@ -246,6 +258,11 @@ func partNamed(tree map[string]any, name string) any {
 			node, rest = held[field], inner
 		case []any:
 			return slices.Contains(held, any(rest))
+		case string:
+			if rest != string(account.AppChanges) || held != rest {
+				return nil
+			}
+			return true
 		default:
 			return nil
 		}
@@ -283,10 +300,16 @@ func (service *Service) adminDoors(response http.ResponseWriter, request *http.R
 		refuse(response, http.StatusBadRequest, said["error"].(string), said["message"].(string))
 		return
 	}
-	next, err := service.setDoor(request.Context(), app, asked.Door, *asked.Open, identity.UserID)
+	service.pressDoor(response, request, app, asked.Door, *asked.Open, identity)
+}
+
+// pressDoor opens or closes a part, and answers with those that aren't open.
+func (service *Service) pressDoor(response http.ResponseWriter, request *http.Request, app *installed, door string, open bool, identity account.Identity) {
+	next, err := service.setDoor(request.Context(), app, door, open, identity.UserID)
 	switch {
 	case errors.Is(err, errAroundShut):
-		refuse(response, http.StatusConflict, "door_around_shut", "Open the part it is in first: "+asked.Door[:strings.LastIndex(asked.Door, ".")]+".")
+		around, _ := doorAround(door)
+		refuse(response, http.StatusConflict, "door_around_shut", "Open the part it is in first: "+around.name+".")
 		return
 	case errors.Is(err, errOtherwise):
 		refuse(response, http.StatusConflict, "app_changed", "The app was changed meanwhile: look again.")
@@ -298,6 +321,22 @@ func (service *Service) adminDoors(response http.ResponseWriter, request *http.R
 	answer(response, map[string]any{"ok": true, "doors": next.shutDoors()})
 }
 
+// withDoors is an app as it stands once the administrator opened these parts
+// of it as its version asks them, or closed them.
+func (app *installed) withDoors(open bool, names ...string) (*installed, error) {
+	asks, is := asksOf(app.whole), opened{parts: copyParts(app.opened.parts), closed: app.opened.closed}
+	for _, name := range names {
+		if !open {
+			is.shut(asks, name)
+		} else if err := is.open(asks, name); err != nil {
+			return nil, err
+		}
+	}
+	changed := *app
+	changed.opened, changed.manifest = is, is.lets(app.whole)
+	return &changed, nil
+}
+
 // setDoor opens a part of an app's manifest as its version asks it, or closes it, as the administrator says.
 func (service *Service) setDoor(ctx context.Context, app *installed, door string, open bool, by string) (*installed, error) {
 	service.installing.Lock()
@@ -307,19 +346,15 @@ func (service *Service) setDoor(ctx context.Context, app *installed, door string
 		if now == nil || now.digest != app.digest {
 			return nil, errOtherwise
 		}
-		asks, is := asksOf(now.whole), opened{parts: copyParts(now.opened.parts), closed: now.opened.closed}
-		if !open {
-			is.shut(asks, door)
-		} else if err := is.open(asks, door); err != nil {
+		changed, err := now.withDoors(open, door)
+		if err != nil {
 			return nil, err
 		}
-		changed := *now
-		changed.opened, changed.manifest = is, is.lets(now.whole)
-		if err := keepOpened(ctx, service.db, now.whole.ID, is, by); err != nil || !asksPeopleAnew(now, &changed) {
-			return &changed, err
+		if err := keepOpened(ctx, service.db, now.whole.ID, changed.opened, by); err != nil || !asksPeopleAnew(now, changed) {
+			return changed, err
 		}
 		// Opening the part it asks people by lets them answer, as its review does.
-		return &changed, letPeopleGive(ctx, service.db, now.whole.ID, nil, by)
+		return changed, letPeopleGive(ctx, service.db, now.whole.ID, nil, by)
 	})
 	if err != nil {
 		return nil, err
@@ -331,8 +366,11 @@ func (service *Service) setDoor(ctx context.Context, app *installed, door string
 	return next, nil
 }
 
-// doorsChanged ends what an app has under way by a part closed to it.
+// doorsChanged ends what an app has under way by a part closed to it, and has
+// what it keeps running hear what it may do now.
 func (service *Service) doorsChanged(ctx context.Context, app *installed) {
+	cutShut(app.manifest.ID)
+	defer service.tellAnew(context.WithoutCancel(ctx), app)
 	if app.manifest.Realtime == nil {
 		service.closeRooms(app.manifest.ID)
 	}
@@ -361,6 +399,10 @@ func putPart(tree, from map[string]any, name string) {
 		field, rest, nested := strings.Cut(name, ".")
 		if !nested {
 			at[field] = held
+			return
+		}
+		if asks, changing := from[field].(string); changing {
+			at[field] = asks
 			return
 		}
 		if _, list := from[field].([]any); list {

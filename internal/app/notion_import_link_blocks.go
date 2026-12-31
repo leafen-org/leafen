@@ -35,7 +35,10 @@ func stageNotionLinkBlock(
 			content["caption"] = caption
 		}
 	}
-	if url := content["url"].(string); !validGraphExternalFileURL(url) {
+	// A bundle's bookmark never given its address stays the empty one it is.
+	if content["url"] == "" && block.Type == graphBlockTypeBookmark && block.Kept != nil {
+		delete(content, "url")
+	} else if url := content["url"].(string); !validGraphExternalFileURL(url) {
 		if blueprint {
 			return stagedNotionSource{}, "", errors.New(errorCodeNotionImportProviderFailed)
 		}

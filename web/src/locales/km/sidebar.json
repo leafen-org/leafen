@@ -171,6 +171,7 @@
     }
   },
   "logOutAll": "ចាកចេញពីគណនីទាំងអស់",
+  "logOutAllStillIn": "នៅតែចូលគណនី៖ {{accounts}}",
   "settings": "ការកំណត់",
   "memberCount_other": "សមាជិក {{count}} នាក់",
   "workspaceExportPhase_scope": "កំពុងពិនិត្យអ្វីត្រូវនាំចេញ",
@@ -257,7 +258,6 @@
   "moreMenu": "ច្រើនទៀត",
   "moreMenuTip": "បណ្ណាល័យ, ធុងសំរាម, ច្រើនទៀត…",
   "phoneTabBar": "ការរុករក",
-  "phoneMembers": "សមាជិក",
   "phoneSettings": "ការជូនដំណឹង និងការកំណត់",
   "manualOrderConfirm": "ប្តូរមកប្រើការតម្រៀបដោយដៃវិញឬ?",
   "manualOrderConfirmDetail": "ការតម្រៀបដោយដៃដែលអ្នកបានកំណត់ពីមុនក្នុង {{section}} នឹងត្រូវបាត់ទៅ។",

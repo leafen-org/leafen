@@ -62,7 +62,7 @@
 .tableGroupToggle[aria-expanded="true"] svg {
   transform: rotate(90deg);
 }
-/* A related page's group is titled with a page's glyph. */
+/* A page out of the reader's sight, its glyph before its words. */
 .tableGroupHeaderInner svg[data-table-group-page] {
   flex: none;
   margin-inline-end: 4px;
@@ -71,11 +71,18 @@
 .tableGroupHeaderInner [data-table-group-checkbox] {
   margin-inline-end: 7px;
 }
-/* "현재:" before a sprint's page. */
+/* "현재:" before a sprint's page, the page's 20px icon right after it. */
 .tableGroupPlace {
   flex: none;
   margin-inline-end: 6px;
   color: var(--text-default);
+}
+.tableGroupPlace[data-before-page] {
+  margin-inline-end: 0;
+}
+/* A relation's page, pressed to open it (GroupPageName): its icon where a chip stands. */
+.tableGroupPageName {
+  margin-inline: -3px;
 }
 .tableGroupLabel {
   overflow: hidden;
@@ -179,12 +186,13 @@
 }
 /* A grouped list's rows 31 apart and its "+ 새 페이지" 1 under the last (at
    1440: 30px rows at 215.4 and 246.4 under a head at 180.4, "+ 새 페이지" at
-   277.4; a list without groups keeps 32). */
+   277.4; a list without groups keeps 32); a phone's is as tall as without
+   groups (DatabasePhoneList). */
 .list[data-grouped="true"] .listTreeRow {
   min-height: 31px;
   padding-bottom: 0;
 }
-.list[data-grouped="true"] .listGroupAdd {
+.list[data-grouped="true"]:not(:global([data-phone="true"]) *) .listGroupAdd {
   height: 31px;
   border-top: 1px solid transparent;
   background-clip: padding-box;
@@ -253,8 +261,9 @@
 /* A phone shows them always, their marks 18px. */
 :global([data-touch="true"]) .tableGroupAction { opacity: 1; }
 :global([data-touch="true"]) .tableGroupAction svg { width: 18px; height: 18px; }
-/* A group's "+ 새 페이지" is a 37px line 12px over the next group; with
-   calculations those 12px come after them, a 35px line right under it. */
+/* A group's "+ 새 페이지" is the line it is under a table without groups
+   (DatabaseTableSelection), 12px over the next group, 13px on a phone; with
+   calculations that room comes after them, a 35px line right under it. */
 .newRowRail[data-table-group-new-row="true"] {
   padding-bottom: 12px;
 }
@@ -264,10 +273,23 @@
 [data-table-rows] > [data-table-group-line="summary"] {
   padding-bottom: 12px;
 }
-.newRowRail[data-table-group-new-row="true"] .newRowGutterCell,
-.newRowRail[data-table-group-new-row="true"] .newRowCell {
-  height: 37px;
-  min-height: 37px;
+:global([data-phone="true"]) [data-table-rows]:not([data-group-sums="true"]) > .newRowRail[data-table-group-new-row="true"],
+:global([data-phone="true"]) [data-table-rows] > [data-table-group-line="summary"] {
+  padding-bottom: 13px;
+}
+/* An open row's "+ 새 하위 항목" is a line of the table: the rows' rule under it, from 8px
+   before where the table starts to its end. */
+.newRowRail[data-table-new-subitem="true"] > .newRowCell {
+  position: relative;
+}
+.newRowRail[data-table-new-subitem="true"] > .newRowCell::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: -8px 0;
+  height: 1px;
+  background: var(--table-grid-border);
+  pointer-events: none;
 }
 /* "+ 신규 그룹" under a table's last group (at 1440): 4px into a 38px line,
    2px in from where the table starts (x 376 for a table at 374) and kept

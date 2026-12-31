@@ -23,6 +23,9 @@ function rowWidthStep(width: number) {
  * reading, by its step (rowWidthStep).
  */
 export function databaseToolsRowWidth(row: HTMLElement): { column: HTMLElement | null; read(): number } {
+  // A dashboard's widget: its tools stand in its head, no wider than they are, so its card is read.
+  const card = row.closest("[data-dashboard-widget]")?.querySelector<HTMLElement>("[data-dashboard-widget-body]");
+  if (card) return { column: card, read: () => rowWidthStep(card.offsetWidth) };
   // The block box: the text column and its 6px either side, an inline
   // row sitting 4px in from the column and a full-width one cut back to it.
   // In a page's column block its own row is all the room it has, and a

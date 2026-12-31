@@ -12,7 +12,8 @@ import styles from "./AppSelect.module.css";
 export type AppSelectChange = { target: { value: string }; currentTarget: { value: string } };
 
 type OptionProps = { value?: string | number; disabled?: boolean; children?: ReactNode;
-  "data-description"?: string; "data-trigger-label"?: string; "data-group"?: string; "data-wraps"?: boolean };
+  "data-description"?: string; "data-trigger-label"?: string; "data-group"?: string; "data-wraps"?: boolean;
+  "data-pieces"?: readonly string[] };
 
 function textOf(node: ReactNode): string {
   if (node === null || node === undefined || typeof node === "boolean") return "";
@@ -31,10 +32,12 @@ function optionsOf(children: ReactNode): MenuSelectOption[] {
     const label = textOf(props.children);
     // An option's `data-description` shows under its name in the list, as a closed choice names only the value;
     // `data-trigger-label` is what a closed choice says instead of its name, `data-group` the heading it falls under;
-    // `data-wraps` lets a line that says something rather than names a choice run on to more lines.
+    // `data-wraps` lets a line that says something rather than names a choice run on to more lines; `data-pieces` are its
+    // name's parts where one of them is an email.
     const description = props["data-description"], triggerLabel = props["data-trigger-label"], group = props["data-group"];
     return [{ value: String(props.value ?? label), label, disabled: Boolean(props.disabled), ...(description ? { description } : {}),
-      ...(triggerLabel ? { triggerLabel } : {}), ...(group ? { group } : {}), ...(props["data-wraps"] ? { wraps: true } : {}) }];
+      ...(triggerLabel ? { triggerLabel } : {}), ...(group ? { group } : {}), ...(props["data-wraps"] ? { wraps: true } : {}),
+      ...(props["data-pieces"] ? { pieces: props["data-pieces"] } : {}) }];
   });
 }
 

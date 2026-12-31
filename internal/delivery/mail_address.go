@@ -160,7 +160,7 @@ func (outbox *MailOutbox) holdBack(ctx context.Context, lease string, row stored
 	_, err := outbox.queue.Store.DB().NewQuery(`
 		UPDATE ` + outbox.table() + `
 		SET [[status]] = 'pending', [[next_attempt_at]] = MAX([[due_at]], {:until}), [[error_code]] = {:reason},
-			[[lease_token]] = '', [[lease_until]] = 0, [[updated_at]] = {:now}
+			[[lease_token]] = '', [[lease_until]] = 0, [[updated_at]] = MAX([[created_at]], {:now})
 		WHERE [[notification_id]] = {:id} AND [[status]] = 'claimed' AND [[lease_token]] = {:lease}
 	`).WithContext(ctx).Bind(dbx.Params{
 		"until": settled.Until.UnixMilli(), "reason": settled.Held, "id": row.NotificationID, "lease": lease, "now": now.UnixMilli(),

@@ -16,6 +16,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
 	"leafen.org/leafen/internal/mediadoor"
+	"leafen.org/leafen/internal/sendroom"
 )
 
 // addressCertificates answers the handshakes of one HTTPS listener of the
@@ -179,11 +180,11 @@ func takeTLSPort(port int, config *tls.Config) (net.Listener, error) {
 		}
 		return mediadoor.Split(tls.NewListener(conns, config)), nil
 	}
-	listener, err := tls.Listen("tcp", net.JoinHostPort("", strconv.Itoa(port)), config)
+	listener, err := net.Listen("tcp", net.JoinHostPort("", strconv.Itoa(port)))
 	if err != nil {
 		return nil, err
 	}
-	return mediadoor.Split(listener), nil
+	return mediadoor.Split(tls.NewListener(sendroom.Keep(listener), config)), nil
 }
 
 // addressPortHeld is a port another program holds, which the address

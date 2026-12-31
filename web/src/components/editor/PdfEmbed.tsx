@@ -32,8 +32,8 @@ export function PdfEmbed({ adapter, block, nested }: { adapter: NativeEditorGrap
       <PdfViewer source={source} fileName={pdfFileName(block, source.externalURL)} boxRef={pagesRef} />
       {source.previewURL && adapter.readOnly && !(source.managed && adapter.session) ? <div className={styles.pdfActions} data-reader-file-actions><button type="button"
         onClick={fileActions.open}>{blockItemText("common.openNewTab")}</button></div> : null}
-      {fileActions.error ? <span className={styles.pdfStatus} role="alert" data-error>
-        {blockItemText(fileActions.blocked ? "file.downloadBlocked" : "file.loadFailed")}</span> : null}
+      {fileActions.failure ? <span className={styles.pdfStatus} role="alert" data-error>
+        {blockItemText(fileActions.failure)}</span> : null}
     </EmbedFrame>
   );
 }

@@ -27,7 +27,8 @@ func loadWorkspaceExportTeamspaceWindow(
 				'disableExport', json(CASE WHEN [[disable_export]] THEN 'true' ELSE 'false' END),
 				'membersCanInvite', json(CASE WHEN [[members_can_invite]] THEN 'true' ELSE 'false' END),
 				'membersCanEditSidebar', json(CASE WHEN [[members_can_edit_sidebar]] THEN 'true' ELSE 'false' END),
-				'archived', json(CASE WHEN [[archived_at]] != 0 THEN 'true' ELSE 'false' END)
+				'archived', json(CASE WHEN [[archived_at]] != 0 THEN 'true' ELSE 'false' END),
+				'archivedOpen', json(CASE WHEN [[archived_at]] != 0 AND [[archived_outside]] = 1 THEN 'true' ELSE 'false' END)
 			) AS [[payload]]
 		FROM {{leafen_teamspaces}}
 		WHERE [[workspace_id]]={:workspaceId} AND [[deleted_at]]=0 AND [[id]]>{:afterId}

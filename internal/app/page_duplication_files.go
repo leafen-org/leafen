@@ -71,6 +71,11 @@ func advancePageDuplicationFiles(
 		if err != nil {
 			return err
 		}
+		if left, err := leaveClosedPageDuplicationFile(app, expected, task); err != nil {
+			return err
+		} else if left {
+			continue
+		}
 		if err := copyPageDuplicationFile(ctx, app, expected, task, pageDuplicationPhaseCopying, func(app core.App) (storedPageDuplicationFile, error) {
 			return nextPageDuplicationFile(app, expected.ID)
 		}); err != nil {
@@ -309,7 +314,7 @@ func copyPageDuplicationFile(
 	}
 	// A visitor's copy reads the site's files as the system
 	// (system_job_access.go), the site still open to it (sourceReadable).
-	reader := pageAccessSubject(personAccessSubject(expected.ActorID))
+	reader := expected.sourceReader()
 	if expected.SourcePublicLinkID != "" {
 		if err := expected.sourceReadable(app); err != nil {
 			return err

@@ -10,10 +10,12 @@ import (
 
 // Who wrote a comment an import or a move brought from someone with no
 // account here. The comment is the account's of who brought it, and opens
-// with its writer's name and time (commentAuthorLine), which the screen shows
-// and an agent or an API client doesn't read as its author: told each such
-// comment was its own person's, an agent gave one person's words to another
-// (2026-12-22). The tools and the public API name the writer in the author's
+// with its writer's name and time (commentAuthorLine), which an agent or an
+// API client doesn't read as its author: told each such comment was its own
+// person's, an agent gave one person's words to another (2026-12-22). Nor
+// does a person: the comment stood under the name and face of who brought it,
+// to everyone in the workspace. The app names the writer over the comment
+// (attachCommentWriters), and the tools and the public API in the author's
 // place: by the ID the workspace keeps them by where the import kept one
 // (imported_comment_authors.go), else by the name the comment opens with.
 // Only a comment the server's own records say was brought is read so — a
@@ -92,6 +94,32 @@ func importedCommentWriters(app core.App, workspaceID string, bodies map[string]
 		}
 	}
 	return writers, nil
+}
+
+// attachCommentWriters names on comment records who wrote each that was
+// brought from someone with no account here.
+func attachCommentWriters(app core.App, records []commentRecord) error {
+	byWorkspace := map[string]map[string]json.RawMessage{}
+	for _, record := range records {
+		bodies := byWorkspace[record.WorkspaceID]
+		if bodies == nil {
+			bodies = map[string]json.RawMessage{}
+			byWorkspace[record.WorkspaceID] = bodies
+		}
+		bodies[record.ID] = record.Body
+	}
+	for workspaceID, bodies := range byWorkspace {
+		writers, err := importedCommentWriters(app, workspaceID, bodies)
+		if err != nil {
+			return err
+		}
+		for index := range records {
+			if records[index].WorkspaceID == workspaceID {
+				records[index].WriterName = writers[records[index].ID].Name
+			}
+		}
+	}
+	return nil
 }
 
 // commentAuthorLineName is the name a brought comment opens with

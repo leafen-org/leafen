@@ -1,7 +1,6 @@
 package app
 
 import (
-	"encoding/json"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -26,7 +25,7 @@ import (
 func writeRowPageDatabaseCopyJob(
 	app core.App, actorID, sourcePageID, workspaceID, targetPageID string, databases []rowPageOwnDatabase, subPages []rowPageSubPageCopy,
 ) error {
-	payload, err := json.Marshal(rowPageDatabaseCopyPayload{
+	payload, err := jobPayload(app, rowPageDatabaseCopyPayload{
 		ActorID: actorID, SourcePageID: sourcePageID, Databases: databases, Copies: map[string]string{}, SubPages: subPages,
 	})
 	if err != nil {

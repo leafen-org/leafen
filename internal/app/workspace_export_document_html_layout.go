@@ -127,19 +127,28 @@ func (renderer *workspaceExportRenderer) columnListHTML(block *workspaceExportDo
 
 // syncedHTML writes what a synced block shows.
 func (renderer *workspaceExportRenderer) syncedHTML(block *workspaceExportDocBlock) string {
-	return renderer.synced(block, renderer.blocksHTML)
+	return renderer.synced(block, renderer.blocksHTML, func(words string) string {
+		return `<p class="">` + workspaceExportEscape(words) + `</p>`
+	})
 }
 
 // synced writes what a synced block shows: an original's own blocks, and a
-// copy's its original's — its own, of none, where the export holds no
-// original — unless those are being written around it already
+// copy's its original's — one outside the export as
+// workspace_export_synced_outside.go has it, and what says writes where it
+// can't be shown; its own, of none, where it names none — unless those are being written around it already
 // (synced_copies_written.go).
 func (renderer *workspaceExportRenderer) synced(
-	block *workspaceExportDocBlock, blocks func([]*workspaceExportDocBlock) string,
+	block *workspaceExportDocBlock, blocks func([]*workspaceExportDocBlock) string, says func(words string) string,
 ) string {
 	written := ""
 	copies := renderer.document.drawn().copies
-	source := renderer.document.BlockByID[mapString(block.Content, "syncedBlockId")]
+	originalID := mapString(block.Content, "syncedBlockId")
+	source := renderer.document.BlockByID[originalID]
+	if source == nil {
+		if outside := renderer.document.outside(originalID); outside != nil {
+			return renderer.drawOutside(outside, originalID, blocks, says)
+		}
+	}
 	if source == nil {
 		copies.original(block.ID, func() { written = blocks(renderer.children[block.ID]) })
 		return written
@@ -269,7 +278,7 @@ func (renderer *workspaceExportRenderer) breadcrumbHTML(pageID string) string {
 		seen[page.ID] = true
 		title := workspaceExportEscape(workspaceExportTitle(page.Title, renderer.untitled))
 		if href := renderer.link(page.ID); href != "" && page.ID != pageID {
-			title = `<a href="` + workspaceExportEscape(href) + `">` + title + "</a>"
+			title = `<a` + workspaceExportHrefAttr(href) + `>` + title + "</a>"
 		}
 		trail = append([]string{title}, trail...)
 	}

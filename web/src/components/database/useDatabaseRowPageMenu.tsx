@@ -107,7 +107,7 @@ function rowPageShares(session: Session, rowId: string): PageConnectionShares {
  * stand among them (usePageMenu).
  */
 export function useDatabaseRowPageMenu({
-  page, query, busy, readOnly, archived, pageStyle, lock, suggesting, notifyLevel, notifyLevels = ROW_NOTIFY_LEVELS, notifyBusy, onNotifyLevel, onNotifyRetry,
+  page, query, busy, readOnly, archived, pageStyle, lock, suggesting, notifyLevel, notifyLevels = ROW_NOTIFY_LEVELS, onNotifyLevel, onNotifyRetry,
   moveTargets, searchMoveTargets, onMove, onOpenMove, onCopyLink, onDuplicate, onArchive, onTrash,
   onImport, onExport, onAnalytics, onHistory, onCustomizeLayout, onClose,
 }: {
@@ -124,7 +124,6 @@ export function useDatabaseRowPageMenu({
   notifyLevel: DatabaseRowNotificationLevel | null;
   /** The levels the row offers, in its menu's order. */
   notifyLevels?: readonly DatabaseRowNotificationLevel[];
-  notifyBusy: boolean;
   onNotifyLevel?: (level: DatabaseRowNotificationLevel) => void;
   /** The "Notify me" choice couldn't be read; choosing the row reads it again. */
   onNotifyRetry?: () => void;
@@ -230,7 +229,7 @@ export function useDatabaseRowPageMenu({
     submenu: "notify", label: notifyLabel, icon: <Bell size="regular" aria-hidden="true" />, width: 300,
     value: notifyLevel ? shownLevel(notifyLevel)
       : onNotifyRetry ? t("rowMenu:notify.loadFailed") : "",
-    disabled: busy || notifyBusy || (!notifyLevel && !onNotifyRetry), onChoose: !notifyLevel && onNotifyRetry ? onNotifyRetry : undefined,
+    disabled: busy || (!notifyLevel && !onNotifyRetry), onChoose: !notifyLevel && onNotifyRetry ? onNotifyRetry : undefined,
     data: { "data-row-notify-level": notifyLevel ?? "", ...(onNotifyRetry && !notifyLevel ? { "data-read-failed": "" } : {}) },
     panel: (row, close) => (
       <RowMenuChoiceSubmenu row={row} label={notifyLabel} value={notifyLevel}
@@ -240,7 +239,7 @@ export function useDatabaseRowPageMenu({
     // A search lists the choices under its name, once read.
     sections: notifyLevel ? (show, searching) => searching ? [{
       rows: notifyLevels.map((level) => item(show, `notify-${level}`, levelLabel(level), null, () => onNotifyLevel(level),
-        { disabled: notifyBusy, role: "menuitemradio", checked: notifyLevel === level, trailing: menuCheck(notifyLevel === level),
+        { role: "menuitemradio", checked: notifyLevel === level, trailing: menuCheck(notifyLevel === level),
           data: { "data-page-notify-choice": level } })),
     }] : [] : undefined,
   } : null;
@@ -355,7 +354,7 @@ export function useDatabaseRowPageMenu({
     notify: onNotifyLevel ? {
       value: notifyLevel ? shownLevel(notifyLevel)
         : onNotifyRetry ? t("rowMenu:notify.loadFailed") : "",
-      current: notifyLevel, disabled: notifyBusy,
+      current: notifyLevel, disabled: false,
       choices: notifyLevels.map((level) => ({ value: level, label: levelLabel(level) })),
       onChoose: (level) => onNotifyLevel(level as DatabaseRowNotificationLevel), onRetry: onNotifyRetry,
     } : undefined,

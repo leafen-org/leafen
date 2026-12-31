@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import { useTranslation } from "react-i18next";
+import { makerText } from "@/components/admin/administratorAppsApi";
 import { AppRowIcon } from "@/components/admin/AppRowIcon";
 import type { MarketAction, MarketApp } from "./appMarketModel";
 import { AppEnglishMark } from "./AppEnglishMark";
@@ -85,7 +86,7 @@ export function MarketRow({ app, onOpen, onPress }: { app: MarketApp; onOpen(app
   );
 }
 
-/** Who made an app, in one phrase on every screen: "리펜 제공" or "<developer> 제작". */
+/** Who made an app, in one phrase on every screen (makerText). */
 export function makerWords(app: MarketApp, t: (key: string, values?: Record<string, unknown>) => string) {
-  return app.maker.builtin ? t("apps.trust.builtin") : t("apps.by", { developer: app.maker.developer });
+  return makerText(app.maker, t);
 }

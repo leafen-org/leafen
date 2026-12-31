@@ -115,6 +115,7 @@ func (scope notionViewFilterScope) nativeQuickFilter(property notionViewProperty
 		return databaseQueryFilter{}, err
 	}
 	group := databaseQueryFilterGroup{Conjunction: databaseQueryConjunctionAnd}
+	scope.oneRule = true
 	if err := scope.addNativeViewFilter(&group, encoded, 2, "body.quick_filters."+key); err != nil {
 		return databaseQueryFilter{}, notionViewQuickFilterRefusal(key, err)
 	}
@@ -183,7 +184,7 @@ func (scope notionViewFilterScope) officialQuickFilters(raw []json.RawMessage) a
 		if json.Unmarshal(item, &filter) != nil || filter.PropertyID == "" {
 			continue
 		}
-		projected := scope.officialViewCondition(filter)
+		projected := scope.officialViewConditions(filter, false)
 		if projected != nil && databaseQueryFilterAwaitsValue(filter) {
 			projected = map[string]any{}
 		}

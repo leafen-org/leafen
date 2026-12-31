@@ -57,6 +57,7 @@ type peer struct {
 	ownerKey            string        // Leafen fork: ConnectionConfig.WriteQueueKey, whose connection it is (awareness_holders.go)
 	parts               []byte        // Leafen fork: a message coming in several frames, as far as it came (parts.go); read loop only
 	writeGateDeletes    bool          // Leafen fork: a write that only deletes passes a closed gate
+	writeStopped        func() bool   // Leafen fork: ConnectionConfig.WriteStopped
 	writeGateTag        uint64        // Leafen fork: ConnectionConfig.WriteGateTag; 0 = the peer isn't told
 	writeGate           func() bool   // Leafen fork: asked before each inbound document write; false drops it
 	gateDropped         atomic.Bool   // Leafen fork: the gate dropped a write the room didn't hold; the peer closes once it opens
@@ -318,10 +319,11 @@ func (p *peer) handleMessage(data []byte) {
 func (p *peer) applySyncUpdate(subType int, update, payload []byte) {
 	// Leafen fork: a writable peer whose access changed since the socket
 	// opened (writeGate) is answered as a read-only one.
-	gated := !p.readOnly && p.writeGate != nil && !p.writeGate()
+	stopped := !p.readOnly && p.writeStopped != nil && p.writeStopped()
+	gated := stopped || !p.readOnly && p.writeGate != nil && !p.writeGate()
 	// Leafen fork: what only deletes goes through a closed gate, whatever of
 	// the peer's was dropped before it: it builds on none of that.
-	deletes := gated && p.writeGateDeletes && onlyDeletes(update)
+	deletes := gated && !stopped && p.writeGateDeletes && onlyDeletes(update)
 	if p.readOnly || gated && !deletes {
 		held := (gated || (p.hocuspocusFraming && subType == ygsync.MsgSyncStep2)) && p.roomHolds(update)
 		if p.hocuspocusFraming {
@@ -777,14 +779,14 @@ func (p *peer) handleDisconnect() {
 		// on persistDone (it would block forever).
 		//
 		// IDLE RESIDENCY (#183). When Server.RoomIdleTimeout > 0, a still-empty
-		// room whose flush succeeded is NOT evicted: instead we stamp
-		// rm.idleSince and leave it resident (persistStop stays open, worker
-		// stays alive) so a rejoin reuses the warm in-memory doc with no
-		// reload. This only changes what happens on the safe (flushOK) path;
-		// a flush failure still leaves the room alive exactly as before
-		// (evict stays false), matching pre-#183 behaviour, and does NOT stamp
-		// idleSince — an unflushed room isn't safely idle. RoomIdleTimeout==0
-		// evicts when stillEmpty && flushOK and no caller is inside the room.
+		// room is NOT evicted: instead we stamp rm.idleSince and leave it
+		// resident (persistStop stays open, worker stays alive) so a rejoin
+		// reuses the warm in-memory doc with no reload. One whose flush failed is
+		// stamped too: the sweeper's eviction flushes again and keeps a room it
+		// couldn't, and left unstamped the room stayed for good (Leafen fork).
+		// RoomIdleTimeout==0 evicts when stillEmpty && flushOK and no caller is
+		// inside the room; one whose flush failed goes once it is stored
+		// (unsaved.go).
 		stillEmpty := false
 		evict := false
 		handOff := false
@@ -793,10 +795,10 @@ func (p *peer) handleDisconnect() {
 			p.server.rmu.Lock()
 			rm.mu.Lock()
 			stillEmpty = len(rm.peers) == 0
-			if stillEmpty && flushOK {
-				if idleTimeout > 0 {
-					rm.idleSince = time.Now()
-				} else if rm.inflight == 0 && rm.epoch == epoch && rm.lastPeerHooks == 1 {
+			if stillEmpty && idleTimeout > 0 {
+				rm.idleSince = time.Now()
+			} else if stillEmpty && flushOK {
+				if rm.inflight == 0 && rm.epoch == epoch && rm.lastPeerHooks == 1 {
 					evict = true // only this leave's OnLastPeer is pending
 				} else {
 					// A caller inside the room would lose its later writes, and one
@@ -1109,7 +1111,17 @@ func (p *peer) closeQueueLocked() {
 // and had no backpressure mechanism.
 func (p *peer) runWriter() {
 	defer close(p.writerDone)
-	for data := range p.writeCh {
+	// Leafen fork: a peer sent nothing for a while is pinged (quiet_ping.go).
+	var quiet *time.Timer
+	if wait := p.server.quietPing(); wait > 0 {
+		quiet = time.NewTimer(wait)
+		defer quiet.Stop()
+	}
+	for {
+		data, open := p.nextWrite(quiet)
+		if !open {
+			return
+		}
 		if data == nil {
 			// close-directive sentinel (#104 G1): flush is done; emit the WS
 			// close control frame on this goroutine, then stop.

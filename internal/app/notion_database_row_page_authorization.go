@@ -263,6 +263,21 @@ func authorizeNotionDataSourceParentReach(
 	requirement permissionRequirement,
 	anyTrash bool,
 ) (notionDatabaseRowPageAuthorization, error) {
+	return authorizeNotionDataSourceParentAs(app, identity, dataSourceID, anyTrash,
+		func(container notionDataSourceParentAuthority) (pageAuthorization, error) {
+			return authorizePageBody(app, identity.PrincipalID, container.PageID, requirement)
+		})
+}
+
+// authorizeNotionDataSourceParentAs is authorizeNotionDataSourceParentReach
+// with the person's own part of it decided by personal.
+func authorizeNotionDataSourceParentAs(
+	app core.App,
+	identity notionOAuthBearerIdentity,
+	dataSourceID string,
+	anyTrash bool,
+	personal func(notionDataSourceParentAuthority) (pageAuthorization, error),
+) (notionDatabaseRowPageAuthorization, error) {
 	load := loadNotionDataSourceParentAuthority
 	if anyTrash {
 		load = loadNotionDataSourceParentAuthorityAnyTrash
@@ -271,7 +286,7 @@ func authorizeNotionDataSourceParentReach(
 	if err != nil {
 		return notionDatabaseRowPageAuthorization{}, err
 	}
-	page, err := authorizePageBody(app, identity.PrincipalID, container.PageID, requirement)
+	page, err := personal(container)
 	if isPermissionDenied(err) || err == nil && (page.Page.GetBool("in_trash") && !anyTrash ||
 		page.Workspace.WorkspaceID != identity.WorkspaceID ||
 		!notionOAuthIdentityAllowsPage(app, identity, page)) {
@@ -286,7 +301,9 @@ func authorizeNotionDataSourceParentReach(
 }
 
 // authorizeNotionDataSourceItemParent is the data source a new item goes
-// in: one whose page the person may edit.
+// in: one whose page the person may edit, or whose items alone, or that a
+// share lets them make pages in, as an item made on the screen
+// (authorizeSourceItemMaking).
 func authorizeNotionDataSourceItemParent(
 	app core.App,
 	identity notionOAuthBearerIdentity,
@@ -304,7 +321,11 @@ func authorizeNotionDataSourceItemParentReach(
 	dataSourceID string,
 	anyTrash bool,
 ) (notionDatabaseRowPageAuthorization, error) {
-	return authorizeNotionDataSourceParentReach(app, identity, dataSourceID, permissionWorkspaceWrite, anyTrash)
+	return authorizeNotionDataSourceParentAs(app, identity, dataSourceID, anyTrash,
+		func(container notionDataSourceParentAuthority) (pageAuthorization, error) {
+			page, err := authorizePageBody(app, identity.PrincipalID, container.PageID, permissionWorkspaceWrite)
+			return authorizeSourceItemMaking(app, identity.PrincipalID, container.PageID, container.DataSource, page, err)
+		})
 }
 
 // loadNotionDataSourceParentAuthority reads a data source's database out of
@@ -342,7 +363,7 @@ func readNotionDataSourceParentAuthority(
 			ON [[container]].[[id]]=[[membership]].[[container_id]]
 			AND [[container]].[[owner]]=[[source]].[[owner]]
 			AND [[container]].[[workspace_id]]=[[source]].[[workspace_id]]
-			AND [[container]].[[page_id]]=[[source]].[[page_id]]
+			AND [[container]].[[page_id]]=` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + `
 			AND [[container]].[[kind]]='source'
 		WHERE [[source]].[[workspace_id]]={:workspaceId} AND [[source]].[[id]]={:dataSourceId}
 			AND NOT EXISTS (

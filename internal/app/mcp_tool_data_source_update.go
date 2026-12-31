@@ -30,7 +30,9 @@ const (
 type notionMCPUpdateDataSourceInput struct {
 	DataSourceID string `json:"data_source_id" jsonschema:"The data source's collection:// URL or ID"`
 	Title        string `json:"title,omitempty" jsonschema:"New data source title, not empty"`
-	Statements   string `json:"statements,omitempty" jsonschema:"Semicolon-separated statements, names in double quotes, a type's options and other text in single quotes: ADD COLUMN \"Priority\" SELECT('High':red, 'Medium':yellow, 'Low') (types as notion-create-database's schema writes them); DROP COLUMN \"Name\" (to Deleted properties); RENAME COLUMN \"Old\" TO \"New\"; ALTER COLUMN \"Name\" SET <type> to change its type or options; SET NUMBER FORMAT 'dollar' on a formula or rollup sets its format alone. For SELECT, MULTI_SELECT and STATUS, SET lists the options to keep: leaving out one pages hold is refused. ALTER COLUMN \"Name\" ADD OPTION 'New':blue adds one option without the others (a status's 'New':blue:in_progress), and ALTER COLUMN \"Name\" DROP OPTION 'Old' deletes one, clearing it from its pages. An option listed again keeps its id, takes the color given (default without one) and, in a STATUS, keeps its group when none is given"`
+	// Description is the words under its title (mcp_data_source_description.go).
+	Description *string `json:"description,omitempty" jsonschema:"New words under the title, inline Markdown; \"\" takes them away"`
+	Statements  string  `json:"statements,omitempty" jsonschema:"Semicolon-separated statements, names in double quotes, a type's options and other text in single quotes: ADD COLUMN \"Priority\" SELECT('High':red, 'Medium':yellow, 'Low') (types as notion-create-database's schema writes them); DROP COLUMN \"Name\" (to Deleted properties); RENAME COLUMN \"Old\" TO \"New\"; ALTER COLUMN \"Name\" SET <type> to change its type or options; SET NUMBER FORMAT 'dollar' on a formula or rollup sets its format alone. For SELECT, MULTI_SELECT and STATUS, SET lists the options to keep: leaving out one pages hold is refused. ALTER COLUMN \"Name\" ADD OPTION 'New':blue adds one option without the others (a status's 'New':blue:in_progress), and ALTER COLUMN \"Name\" DROP OPTION 'Old' deletes one, clearing it from its pages. An option listed again keeps its id, takes the color given (default without one) and, in a STATUS, keeps its group when none is given"`
 	// PageLayout is Notion's page_layout (mcp_data_source_page_layout.go).
 	PageLayout *notionMCPPageLayout `json:"page_layout,omitempty" jsonschema:"Not with statements, which go in a call before it. Replaces the layout every page in the data source uses. Fetch the data source first for its current layout (<page-layout>, none meaning the original one), then edit it; refer to properties by name. Example: {\"main\":[{\"type\":\"title\",\"pinnedProperties\":[\"Status\"]},{\"type\":\"properties\"},{\"type\":\"discussions\"},{\"type\":\"editor\"}],\"sidebar\":[{\"type\":\"property\",\"property\":\"Owner\"}]}"`
 	// IsInline turns the database holding it (mcp_data_source_inline.go).
@@ -69,7 +71,7 @@ func registerMCPDataSourceUpdateTool(server *mcp.Server, app core.App) {
 		Name: "notion-update-data-source", Title: "Update a Leafen data source",
 		// Each field's own description says how it goes; this names them once
 		// (mcp_tool_list_weight.go).
-		Description: "Update a data source's title; its properties and a select's options (statements); the layout every page in it " +
+		Description: "Update a data source's title and description; its properties and a select's options (statements); the layout every page in it " +
 			"uses (page_layout); or whether its database shows inline (is_inline), the database keeping its address and data source. " +
 			"Answers with its database as fetch gives it, its schema and SQLite table as they are now, and warnings naming each " +
 			"two-way relation's other side it made.",
@@ -102,9 +104,12 @@ func updateMCPDataSource(
 	if ok && statementsErr != nil {
 		return nil, notionMCPDatabaseAnswer{}, statementsErr
 	}
-	if !ok || (title == "" && len(statements) == 0 && input.PageLayout == nil && input.IsInline == nil) ||
+	if err := mcpDescriptionFits(input.Description); err != nil {
+		return nil, notionMCPDatabaseAnswer{}, err
+	}
+	if !ok || (title == "" && input.Description == nil && len(statements) == 0 && input.PageLayout == nil && input.IsInline == nil) ||
 		(input.Title != "" && title == "") || utf8.RuneCountInString(title) > maxGraphTitleRunes {
-		return nil, notionMCPDatabaseAnswer{}, mcpInvalid("data_source_id as notion-fetch gives it (collection://…), and a title of at most %d characters, statements (ADD COLUMN, DROP COLUMN, RENAME COLUMN, ALTER COLUMN … SET …), a page_layout or is_inline to change", maxGraphTitleRunes)
+		return nil, notionMCPDatabaseAnswer{}, mcpInvalid("data_source_id as notion-fetch gives it (collection://…), and a title of at most %d characters, a description, statements (ADD COLUMN, DROP COLUMN, RENAME COLUMN, ALTER COLUMN … SET …), a page_layout or is_inline to change", maxGraphTitleRunes)
 	}
 	location, err := loadMCPDataSourceLocation(app, dataSourceID)
 	if err != nil {
@@ -135,9 +140,9 @@ func updateMCPDataSource(
 		return nil, notionMCPDatabaseAnswer{}, failedBecause(errMCPToolFailed, err)
 	}
 	receipt := graphMutationReceipt{}
-	if title != "" || len(statements) > 0 {
+	if title != "" || input.Description != nil || len(statements) > 0 {
 		if receipt, err = applyMCPDataSourceStatements(
-			ctx, app, persistence, authority, workspace, location, dataSourceID, title, statements,
+			ctx, app, persistence, authority, workspace, location, dataSourceID, title, input.Description, statements,
 		); err != nil {
 			return nil, notionMCPDatabaseAnswer{}, err
 		}
@@ -176,23 +181,23 @@ func updateMCPDataSource(
 	return nil, answer, nil
 }
 
-// applyMCPDataSourceStatements changes a data source's title and schema as
-// one content graph change, answering with its receipt.
+// applyMCPDataSourceStatements changes a data source's title, description and
+// schema as one content graph change, answering with its receipt.
 func applyMCPDataSourceStatements(
 	ctx context.Context, app core.App, persistence *pocketBaseYgoPersistence, authority mcpAuthority,
-	workspace workspaceAuthorization, location mcpDataSourceLocation, dataSourceID, title string,
+	workspace workspaceAuthorization, location mcpDataSourceLocation, dataSourceID, title string, description *string,
 	statements []mcpDataSourceUpdateStatement,
 ) (graphMutationReceipt, error) {
 	seed := mcpCallSeed()
 	identity := mcpDataSourceUpdateIDs(authority.ConnectionID, seed, len(statements))
 	identity.Renamed = mcpAskedRenamesIn(ctx)
-	requestHash, err := mcpDataSourceUpdateRequestHash(dataSourceID, title, statements)
+	requestHash, err := mcpDataSourceUpdateRequestHash(dataSourceID, title, description, statements)
 	if err != nil {
 		return graphMutationReceipt{}, failedBecause(errMCPToolFailed, err)
 	}
 	dropped, changed := []string{}, 0
 	expectedSources := 0
-	if title != "" {
+	if title != "" || description != nil {
 		expectedSources = 1
 	}
 	receipt, err := persistence.applyContentGraphMutationContext(
@@ -223,7 +228,7 @@ func applyMCPDataSourceStatements(
 			ResolveRequestHash: func(core.App, pageAuthorization, *crdt.Doc) (string, error) {
 				return requestHash, nil
 			},
-			Prepare: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) (contentGraphMutationPreparation, error) {
+			Prepare: func(txApp core.App, authorized pageAuthorization, _ *crdt.Doc) (contentGraphMutationPreparation, error) {
 				operations, drops, err := mcpDataSourceUpdateOperations(
 					txApp, authority, location, identity, title, statements,
 				)
@@ -231,6 +236,9 @@ func applyMCPDataSourceStatements(
 				// Its title renames the source alone (full_page_database_own_name.go).
 				if err == nil && title != "" {
 					operations, err = keepFullPageDatabaseOwnName(txApp, location.OwnerID, location.PageID, location.ID, title, operations)
+				}
+				if err == nil {
+					operations, err = describeMCPDataSource(txApp, authority, authorized, location.ID, description, operations)
 				}
 				dropped = drops
 				return contentGraphMutationPreparation{Operations: operations}, err
@@ -302,14 +310,15 @@ func mcpDataSourceUpdateIDs(
 }
 
 func mcpDataSourceUpdateRequestHash(
-	dataSourceID, title string,
+	dataSourceID, title string, description *string,
 	statements []mcpDataSourceUpdateStatement,
 ) (string, error) {
 	payload, err := json.Marshal(struct {
 		DataSourceID string                         `json:"data_source_id"`
 		Title        string                         `json:"title,omitempty"`
+		Description  *string                        `json:"description,omitempty"`
 		Statements   []mcpDataSourceUpdateStatement `json:"statements"`
-	}{DataSourceID: dataSourceID, Title: title, Statements: statements})
+	}{DataSourceID: dataSourceID, Title: title, Description: description, Statements: statements})
 	if err != nil {
 		return "", err
 	}

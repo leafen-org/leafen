@@ -107,9 +107,56 @@ func mcpReachPages(app core.App, ids []string) (map[string]*core.Record, error) 
 	return pages, nil
 }
 
+// reachesWorkspaces is whether a connection reaches a workspace: one it was
+// given, though the call at hand is held to another of them (within). nil is
+// for every workspace its person is in: a connection made for all of them,
+// none refused it, and a person reading for themselves.
+func (authority mcpAuthority) reachesWorkspaces() func(workspaceID string) bool {
+	if authority.whole != nil {
+		authority = *authority.whole
+	}
+	if authority.asPerson || authority.AllWorkspaces && len(authority.clientUnapproved) == 0 && len(authority.keyPolicyRefused) == 0 {
+		return nil
+	}
+	return func(workspaceID string) bool { return slices.Contains(authority.WorkspaceIDs, workspaceID) }
+}
+
+// mcpAuthorityKeepInWorkspaces takes out of pages a connection's person may
+// open those of a workspace the connection doesn't reach: a mention there
+// names what the connection can't fetch.
+func mcpAuthorityKeepInWorkspaces(app core.App, authority mcpAuthority, open map[string]bool) error {
+	reaches := authority.reachesWorkspaces()
+	ids := make([]string, 0, len(open))
+	for id, opens := range open {
+		if opens {
+			ids = append(ids, id)
+		}
+	}
+	if reaches == nil || len(ids) == 0 {
+		return nil
+	}
+	pages, err := mcpReachPages(app, ids)
+	if err == nil && len(pages) < len(ids) {
+		err = mcpReachDatabasesThroughPages(app, ids, pages)
+	}
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if page := pages[id]; page == nil || !reaches(page.GetString("workspace")) {
+			delete(open, id)
+		}
+	}
+	return nil
+}
+
 // mcpAuthorityKeepReached leaves, of pages a token's person may read or
-// open, those the token reaches.
+// open, those the token reaches: in a workspace it was given, and where it is
+// held to chosen pages, under them.
 func mcpAuthorityKeepReached(app core.App, authority mcpAuthority, open map[string]bool) (map[string]bool, error) {
+	if err := mcpAuthorityKeepInWorkspaces(app, authority, open); err != nil {
+		return nil, err
+	}
 	if !authority.PagesNarrowed || len(open) == 0 {
 		return open, nil
 	}

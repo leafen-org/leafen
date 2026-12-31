@@ -1,4 +1,5 @@
 import { fileTransferBounds } from "@/fileTransferWire.generated";
+import { composedWords } from "./composedPastes";
 
 /**
  * Reads the files of an ordinary ZIP (stored or deflated, ZIP64 included),
@@ -18,7 +19,9 @@ import { fileTransferBounds } from "@/fileTransferWire.generated";
 export const ZIP_ENTRY_READ_MAX_BYTES = 512 * 1024 * 1024;
 
 export type ZipFileEntry = {
-  /** The entry's path inside the archive, with "/" separators. */
+  /** The entry's path inside the archive, with "/" separators, its letters
+   * composed: a Mac packs names with each in its parts, where a document's
+   * link has them whole. */
   name: string;
   bytes: number;
   /** The file's bytes, in memory. */
@@ -53,10 +56,21 @@ async function sliceBytes(blob: Blob, start: number, end: number) {
   return new Uint8Array(await blob.slice(start, end).arrayBuffer());
 }
 
-/** Hidden files, folders and macOS resource forks are not content. */
+/** The folder macOS packs a compressed folder's resource forks in, beside it. */
+const FORKS_FOLDER = "__MACOSX";
+/** What Windows adds to a folder on its own: its pictures' small ones and how it looks; and the picture macOS shows one with. */
+const FOLDER_KEEPINGS = new Set(["thumbs.db", "ehthumbs.db", "desktop.ini", "icon\r"]);
+
+/**
+ * What a computer adds on its own is not content: hidden files and folders
+ * (".DS_Store", "._note.md"), the folder macOS packs its resource forks in,
+ * and what either keeps in a folder. It is neither brought in nor counted
+ * among what wasn't.
+ */
 function zipEntryIsContent(name: string) {
-  if (!name || name.endsWith("/") || name.startsWith("__MACOSX/")) return false;
-  return !name.split("/").some((part) => part.startsWith("."));
+  if (!name || name.endsWith("/")) return false;
+  const parts = name.split("/");
+  return !parts.some((part) => part.startsWith(".") || part === FORKS_FOLDER) && !FOLDER_KEEPINGS.has(parts.at(-1)!.toLowerCase());
 }
 
 // Inflates a deflated entry into a Blob, failing once it passes the size it
@@ -87,10 +101,12 @@ function zipFolderIsContent(name: string) {
 }
 
 /**
- * The archive's files, and the folders it names on their own (without the
- * trailing "/"), which an empty folder has only there.
+ * The archive's files, the folders it names on their own (without the
+ * trailing "/"), which an empty folder has only there, the names of its
+ * hidden folders, which aren't content but say what made it (".obsidian"),
+ * and whether macOS packed its resource forks beside what was compressed.
  */
-export async function readZipDirectory(blob: Blob): Promise<{ entries: ZipFileEntry[]; folders: string[] }> {
+export async function readZipDirectory(blob: Blob): Promise<{ entries: ZipFileEntry[]; folders: string[]; hiddenFolders: Set<string>; forksBeside: boolean }> {
   const tailStart = Math.max(0, blob.size - 65_557);
   const tail = await sliceBytes(blob, tailStart, blob.size);
   const tailView = new DataView(tail.buffer, tail.byteOffset, tail.byteLength);
@@ -125,6 +141,8 @@ export async function readZipDirectory(blob: Blob): Promise<{ entries: ZipFileEn
   const view = new DataView(central.buffer, central.byteOffset, central.byteLength);
   const entries: ZipFileEntry[] = [];
   const folders: string[] = [];
+  const hiddenFolders = new Set<string>();
+  let forksBeside = false;
   let offset = 0;
   for (let index = 0; index < count; index += 1) {
     if (offset + 46 > central.byteLength || u32(view, offset) !== 0x02014b50) {
@@ -138,7 +156,7 @@ export async function readZipDirectory(blob: Blob): Promise<{ entries: ZipFileEn
     const extraLength = u16(view, offset + 30);
     const commentLength = u16(view, offset + 32);
     let localOffset = u32(view, offset + 42);
-    const name = utf8.decode(central.subarray(offset + 46, offset + 46 + nameLength)).replace(/\\/g, "/");
+    const name = composedWords(utf8.decode(central.subarray(offset + 46, offset + 46 + nameLength))).replace(/\\/g, "/");
     if (bytes === 0xffffffff || compressedBytes === 0xffffffff || localOffset === 0xffffffff) {
       // A ZIP64 entry's sizes and place are in its extra field, those its
       // record leaves at their largest, in order.
@@ -158,7 +176,9 @@ export async function readZipDirectory(blob: Blob): Promise<{ entries: ZipFileEn
       if (localOffset === 0xffffffff) localOffset = next();
     }
     offset += 46 + nameLength + extraLength + commentLength;
+    if (name.startsWith(`${FORKS_FOLDER}/`)) forksBeside = true;
     if (zipFolderIsContent(name)) folders.push(name.slice(0, -1));
+    for (const folder of name.split("/").slice(0, -1)) if (folder.startsWith(".")) hiddenFolders.add(folder);
     if (!zipEntryIsContent(name)) continue;
     if (flags & 1) throw new ZipReadError("Encrypted ZIP archives are not supported.");
     if (method !== 0 && method !== 8) throw new ZipReadError("The ZIP archive uses an unsupported compression.");
@@ -187,5 +207,5 @@ export async function readZipDirectory(blob: Blob): Promise<{ entries: ZipFileEn
       },
     });
   }
-  return { entries, folders };
+  return { entries, folders, hiddenFolders, forksBeside };
 }

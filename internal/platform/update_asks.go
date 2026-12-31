@@ -25,18 +25,24 @@ const runSeconds = 10
 // copy is kept before its steps run (store.go). What it opens to other apps
 // counts where one uses it (othersLose). A place of its own for its files,
 // what it does later by itself and how long its rooms are kept reach no
-// further than the app, and a place of its guests' too opens nothing to them.
+// further than the app, and a place of its guests' too opens nothing to them;
+// neither does saying other websites may hold its screen, till the
+// administrator names one (embed_sites.go). What of it goes to other servers
+// by a link (share) goes by a press of those who manage it, and comes in while
+// the app reaches nothing (sealed_runs.go).
 // One of a part's own is named with it (realtime.keep).
 var freeParts = map[string]bool{
 	"schema": true, "id": true, "slug": true, "version": true, "minLeafen": true, "name": true, "description": true, "developer": true,
 	"icon": true, "license": true, "changes": true, "why": true, "devices": true, "screen": true, "worker": true, "actions": true, "reads": true,
-	"storage": true, "forApps": true, "files": true, "jobs": true, "optional": true, "realtime.keep": true, "guests.places": true,
+	"storage": true, "forApps": true, "files": true, "jobs": true, "optional": true, "share": true, "realtime.keep": true, "guests.places": true, "guests.embed": true,
 }
 
 // wordParts are what the other parts say in words alone, or how a thing they
-// had is drawn and called: another word, or another height, asks nothing.
+// had is drawn and called: another word, or another height, asks nothing. What
+// an app says an action does (agent.actions.does) is its word on itself: it
+// lets an agent do no more.
 var wordParts = map[string]bool{
-	"name": true, "about": true, "help": true, "keywords": true, "input": true, "names": true,
+	"name": true, "about": true, "help": true, "keywords": true, "input": true, "names": true, "does": true,
 	"height": true, "defaultHeight": true, "entry": true, "screen": true,
 }
 

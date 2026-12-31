@@ -176,7 +176,7 @@ func (names publicViewNames) page(pageID string) (bool, error) {
 		FROM {{leafen_block_page_references}} [[reference]]
 		JOIN {{leafen_database_rows}} [[row]] ON [[row]].[[id]] = [[reference]].[[source_page_id]]
 		WHERE [[reference]].[[workspace_id]] = {:workspaceId} AND [[reference]].[[target_page_id]] = {:targetId}
-			AND ([[row]].[[page_id]] = {:rootId} OR [[row]].[[id]] = {:rootId})
+			AND (` + databaseReadPageSQL("[[row]].[[data_source_id]]", "[[row]].[[page_id]]") + ` = {:rootId} OR [[row]].[[id]] = {:rootId})
 			AND substr([[reference]].[[block_id]], 1, length({:prefix})) = {:prefix}
 	`).Bind(dbx.Params{
 		"workspaceId": names.authorization.WorkspaceID, "targetId": pageID,
@@ -208,17 +208,26 @@ func (names publicViewNames) databaseHolding(query, id string) (bool, error) {
 			RowID      string `db:"row_id"`
 			PropertyID string `db:"property_id"`
 		}{}
+		params := dbx.Params{
+			"owner": names.authorization.Workspace.GetString("owner"), "rootId": names.authorization.RootPageID,
+			"containerId": containerID,
+		}
+		pages, err := databasePartPagesSQL(names.app, params, "rootId")
+		if err != nil {
+			return false, err
+		}
+		page, err := databaseRowReadPageSQL(names.app, databaseValueSourceSQL, "[[page_id]]")
+		if err != nil {
+			return false, err
+		}
 		// Its databases' pages' values by the page, its own by its key.
 		if err := names.app.DB().NewQuery(`
 			SELECT [[row_id]], [[property_id]] FROM {{leafen_database_row_values}}
-			WHERE [[owner]] = {:owner} AND [[page_id]] = {:rootId} AND instr([[spans]], {:containerId}) > 0
+			WHERE [[owner]] = {:owner} AND [[page_id]] IN (` + pages + `) AND ` + page + ` = {:rootId} AND instr([[spans]], {:containerId}) > 0
 			UNION ALL
 			SELECT [[row_id]], [[property_id]] FROM {{leafen_database_row_values}}
 			WHERE [[row_id]] = {:rootId} AND +[[owner]] = {:owner} AND instr([[spans]], {:containerId}) > 0
-		`).Bind(dbx.Params{
-			"owner": names.authorization.Workspace.GetString("owner"), "rootId": names.authorization.RootPageID,
-			"containerId": containerID,
-		}).All(&cells); err != nil {
+		`).Bind(params).All(&cells); err != nil {
 			return false, err
 		}
 		for _, cell := range cells {
@@ -234,7 +243,7 @@ func (names publicViewNames) databaseHolding(query, id string) (bool, error) {
 // value: the page listed there, or the link's own, and the value shown.
 func (names publicViewNames) cellShown(rowID, propertyID string) (bool, error) {
 	row, found, err := loadPublicFileRow(names.app, names.authorization, rowID)
-	if err != nil || !found || row.Unlinked && rowID != names.authorization.RootPageID {
+	if err != nil || !found || row.Apart && rowID != names.authorization.RootPageID {
 		return false, err
 	}
 	return publicPropertyShown(names.app, names.authorization, row.SourceID, rowID, propertyID)

@@ -48,6 +48,11 @@ func (name workspaceFileName) fileID() (string, bool) {
 	return id, workspaceExportFileRecordIDPattern.MatchString(id)
 }
 
+// marked is whether it is an archive's own name for one of its files.
+func (name workspaceFileName) marked() bool {
+	return strings.HasPrefix(name.Text, workspaceImportArchiveFileMarkerPrefix)
+}
+
 // addressed is whether the text can only be a file's name: its address here.
 func (name workspaceFileName) addressed() bool {
 	return !name.Look || strings.HasPrefix(strings.TrimSpace(name.Text), productFilePresentationPrefix)

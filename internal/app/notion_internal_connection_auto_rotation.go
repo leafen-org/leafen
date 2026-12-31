@@ -254,7 +254,7 @@ func noticeInternalConnectionOwners(
 			ID: appNoticeID("connection-token-"+kind, row.ID, stamp, person), EventID: appNoticeID("connection-token-"+kind+"-event", row.ID, stamp),
 			WorkspaceID: row.WorkspaceID, UserID: person, ActivityKey: "connection-token-" + kind + ":" + row.ID + ":" + stamp, Kind: "system",
 			PageID: internalConnectionNoticePage, Target: "/developers/connections/" + row.ID, OccurredAt: now, Personal: true,
-		}.saying(language, title(saidText(appOneLine(row.Name, 80))), line(day), ""))
+		}.saying(language, title(saidText(appOneLine(row.Name, 80))), line(day), moveSource{}))
 	}
 	if len(notices) == 0 {
 		return nil

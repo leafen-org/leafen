@@ -102,7 +102,7 @@ export function FieldLinks({ field }: { field: LinkField }) {
   useEffect(() => {
     const dom = editor.view.dom as HTMLElement;
     // A text's own links: a mention or a page's card (a child page, a link
-    // to a page) opens through its own handler (2026-11-07: a view link's
+    // to a page or a comment) opens through its own handler (2026-11-07: a view link's
     // child page, whose card goes nowhere, opened a new tab from here) — an
     // outside page's mention too, though its link wraps it, its card being
     // its own (LinkMentionPreview) — and a linked picture with its label
@@ -118,7 +118,7 @@ export function FieldLinks({ field }: { field: LinkField }) {
     // in a tab rather than saving it).
     const linkOf = (target: EventTarget | null) => {
       const link = target instanceof Element
-        && !target.closest("[data-mention], [data-page-card], [data-image-link], [data-image-link-label], a[download]")
+        && !target.closest("[data-mention], [data-page-card], [data-comment-link-card], [data-image-link], [data-image-link-label], a[download]")
         ? target.closest<HTMLAnchorElement>("a[href]") : null;
       return link && !inCode(link) ? link : null;
     };

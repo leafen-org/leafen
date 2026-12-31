@@ -36,7 +36,7 @@ func publicMutationFieldsRefused(fields []string, reason string) error {
 }
 
 // publicMutationRoles is what a share's role may be, as a refusal names it.
-const publicMutationRoles = "view, comment, edit or full_access"
+const publicMutationRoles = "view, comment, edit or full_access, or content_edit on a full-page database"
 
 func validatePublicMutationInput(input publicMutationInput) error {
 	// A site's publish says every field at fault at once, what every change
@@ -124,7 +124,7 @@ func publicMutationActionRefusal(input publicMutationInput) error {
 			return publicMutationFieldRefused(publicMutationFieldEnabled,
 				"enabled is true or false: whether anyone with the link opens the page")
 		case !validPublicMutationExpiry(input.ExpiresAt):
-			return publicMutationFieldRefused(publicMutationFieldExpiresAt, "expiresAt is left out, or a time as RFC 3339 writes it")
+			return publicMutationFieldRefused(publicMutationFieldExpiresAt, "expiresAt is left out, or a time still to come as RFC 3339 writes it")
 		case input.Role != "" && !pageLinkRoles[input.Role]:
 			return publicMutationFieldRefused(publicMutationFieldRole,
 				"role is left out, or view, comment or edit for anyone with the link")
@@ -150,9 +150,17 @@ func publicMutationActionRefusal(input publicMutationInput) error {
 			return publicMutationFieldRefused(publicMutationFieldRole, "role is %s", publicMutationRoles)
 		case input.PrincipalType != publicMutationPrincipalWorkspace && input.HideFromSearch != nil:
 			return publicMutationFieldRefused(publicMutationFieldHideFromSearch, "hideFromSearch goes only with a share to the workspace")
-		case input.PrincipalType == publicMutationPrincipalWorkspace && (input.InviteMessage != "" || input.NotifyOnAccess != nil && *input.NotifyOnAccess):
+		case sharePageMakingRefusal(input) != nil:
+			return sharePageMakingRefusal(input)
+		case input.PrincipalType == publicMutationPrincipalWorkspace && len(publicMutationPersonFieldsSent(input)) > 0:
 			return publicMutationFieldsRefused(publicMutationPersonFieldsSent(input),
 				"inviteMessage and notifyOnAccess go with a share to a person, not to the workspace")
+		case input.PrincipalType == publicMutationPrincipalIntegration && len(publicMutationPersonFieldsSent(input)) > 0:
+			return publicMutationFieldsRefused(publicMutationPersonFieldsSent(input),
+				"inviteMessage and notifyOnAccess go with a share to a person, not to a connection")
+		case input.PrincipalType == publicMutationPrincipalIntegration && input.CreatePages != nil && *input.CreatePages:
+			return publicMutationFieldRefused(publicMutationFieldCreatePages,
+				"createPages goes with a share to people: a connection makes pages where its capabilities let it")
 		}
 		// Words that are no address would reach no one yet read as an invite.
 		if input.PrincipalType == publicMutationPrincipalEmail {
@@ -167,6 +175,7 @@ func publicMutationActionRefusal(input publicMutationInput) error {
 		case !validPublicMutationRole(input.Role):
 			return publicMutationFieldRefused(publicMutationFieldRole, "role is %s", publicMutationRoles)
 		}
+		return sharePageMakingRefusal(input)
 	case publicMutationActionRemovePermission:
 		if input.PermissionID == "" {
 			return publicMutationFieldRefused(publicMutationFieldPermissionID, "permissionId is empty: it names the share to remove")

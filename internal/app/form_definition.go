@@ -121,7 +121,7 @@ func authorizeFormDefinition(
 			return err
 		} else if member {
 			_, err := formAnswerAuthority(app, link)
-			return err
+			return movedFormForPerson(app, principalID, link, err)
 		}
 		authorization, err := authorizePage(app, principalID, link.PageID, permissionWorkspaceRead)
 		if err != nil || authorization.Workspace.OwnerID != link.Owner ||
@@ -131,16 +131,17 @@ func authorizeFormDefinition(
 			}
 			return refusedUnlessStorage(errFormNotFound, err)
 		}
-		return nil
+		return movedFormForPerson(app, principalID, link, refuseMovedForm(app, link))
 	}
 	if link.Audience != formAudienceWeb {
 		return errFormNotFound
 	}
 	// It opens as its answer goes in (formAnswerAuthority): a form that
-	// would refuse the answer says so before it is filled in.
-	authority, err := formAnswerAuthority(app, link)
-	if err != nil {
-		return err
+	// would refuse the answer says so before it is filled in. One that moved
+	// says so once nothing else kept it from the web (form_moved.go).
+	authority, moved := formAnswerAuthority(app, link)
+	if moved != nil && !errors.As(moved, new(*formMovedError)) {
+		return moved
 	}
 	// A form open to anyone with its link is published to the web, and stays
 	// down while the organization has publishing turned off.
@@ -157,7 +158,7 @@ func authorizeFormDefinition(
 	} else if security.DisablePublishing {
 		return errFormNotFound
 	}
-	return nil
+	return moved
 }
 
 func publicFormProperty(property storedFormProperty) (formPublicProperty, error) {

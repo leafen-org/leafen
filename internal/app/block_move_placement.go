@@ -160,7 +160,7 @@ func admitBlockMoveReturns(
 		if !admission.Admitted {
 			continue
 		}
-		payload, err := json.Marshal(blockMovePlacement{
+		payload, err := jobPayload(app, blockMovePlacement{
 			Placed: true, After: next.After, AfterSource: next.AfterSource, Then: returns[index+1:], ThenRequestID: requestID,
 		})
 		if err != nil {

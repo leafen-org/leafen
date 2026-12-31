@@ -68,10 +68,9 @@ function sprintChangesNote(changes: DatabaseSprintChanges, t: (key: string, opti
 // tasks done and "스프린트 완료", which opens the sprint's summary
 // (DatabaseSprintCompleteDialog); a completion says what it changed, with
 // the sprint it planned to open. Sprints that start and end by themselves
-// (automatic) take neither, nor does a row with room for settings alone
-// (`cramped`, the toolbar down to its settings).
-export function DatabaseSprintCompleteAction({ activeViewId, writable, cramped, rows, properties, statusPropertyId, onSettings }: {
-  activeViewId: string; writable: boolean; cramped: boolean; rows: readonly GraphRow[]; properties: readonly GraphProperty[]; statusPropertyId: unknown;
+// (automatic) take neither.
+export function DatabaseSprintCompleteAction({ activeViewId, writable, rows, properties, statusPropertyId, onSettings }: {
+  activeViewId: string; writable: boolean; rows: readonly GraphRow[]; properties: readonly GraphProperty[]; statusPropertyId: unknown;
   /** Opens the sprints' settings, where automatic sprints turn on. */
   onSettings(): void;
 }) {
@@ -85,7 +84,7 @@ export function DatabaseSprintCompleteAction({ activeViewId, writable, cramped, 
   const [failed, setFailed] = useState(false);
 
   const current = state?.sprints.find(({ status }) => status === "current");
-  if (!surface || !state?.enabled || state.settings.automatic || cramped || !showsCurrentSprint(state, activeViewId) || !row) return null;
+  if (!surface || !state?.enabled || state.settings.automatic || !showsCurrentSprint(state, activeViewId) || !row) return null;
   const progress = current ? sprintProgress(rows, properties, state.taskSprintPropertyId, current.id, statusPropertyId) : null;
 
   // The next sprint starts on the first start day after the current one's

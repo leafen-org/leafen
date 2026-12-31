@@ -13,10 +13,12 @@
   },
   "errors": {
     "invalid": "LEAFEN_INTERACTIVE_AUTOMATION_INVALID",
+    "chooseAgain": "LEAFEN_INTERACTIVE_AUTOMATION_CHOOSE_AGAIN",
     "notFound": "LEAFEN_INTERACTIVE_AUTOMATION_NOT_FOUND",
     "unsupported": "LEAFEN_INTERACTIVE_AUTOMATION_UNSUPPORTED",
     "conflict": "LEAFEN_INTERACTIVE_AUTOMATION_CONFLICT",
     "propertyHidden": "LEAFEN_INTERACTIVE_AUTOMATION_PROPERTY_HIDDEN",
+    "notAllowed": "LEAFEN_INTERACTIVE_AUTOMATION_NOT_ALLOWED",
     "storageUnavailable": "LEAFEN_INTERACTIVE_AUTOMATION_STORAGE_UNAVAILABLE",
     "databaseBusy": "LEAFEN_INTERACTIVE_AUTOMATION_DATABASE_BUSY",
     "unavailable": "LEAFEN_INTERACTIVE_AUTOMATION_UNAVAILABLE"
@@ -59,6 +61,11 @@
       "name": "targetDatabaseRead",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/automation-targets/{dataSourceId}"
+    },
+    {
+      "name": "pageButtonsRefused",
+      "method": "GET",
+      "path": "/pages/{pageId}/buttons/refused"
     }
   ],
   "blockInsertionPositions": [
@@ -66,5 +73,23 @@
     "button_below",
     "page_top",
     "page_bottom"
-  ]
+  ],
+  "pressRefusals": ["page", "row", "database", "missing", "trash", "app", "action"],
+  "unsentReasons": [
+    "email_off",
+    "email_failed",
+    "email_uncertain",
+    "email_often",
+    "webhook_off",
+    "webhook_address",
+    "webhook_unreachable",
+    "webhook_timeout",
+    "webhook_refused",
+    "webhook_failed",
+    "slack_off",
+    "slack_failed",
+    "outside_off",
+    "failed"
+  ],
+  "webhookApiVersions": ["2026-03-11", "2026-12-01"]
 }

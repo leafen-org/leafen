@@ -11,4 +11,7 @@ var (
 	LegalHoldPagePathSQL                = legalHoldPagePathSQL
 	LegalHoldPageScopeKeepsSQL          = legalHoldPageScopeKeepsSQL
 	LegalHoldPageTreeSQL                = legalHoldPageTreeSQL
+	LegalHoldMovedPagesInSQL            = legalHoldMovedPagesInSQL
+	LegalHoldMovedPagesWorkspacesSQL    = legalHoldMovedPagesWorkspacesSQL
+	HeldCommentsKeepWorkspaceSQL        = heldCommentsKeepWorkspaceSQL
 )

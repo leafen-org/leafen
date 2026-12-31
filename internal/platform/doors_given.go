@@ -246,6 +246,10 @@ type ungivenView struct {
 	DefaultPort int    `json:"defaultPort,omitzero"`
 	// Short is the short address an endpoint is opened with there, for the administrator who opens it (wishedShort).
 	Short string `json:"short,omitempty"`
+	// Images says that its images show on other websites too, once open.
+	Images bool `json:"images,omitempty"`
+	// Frames says that its pages show other websites inside them.
+	Frames bool `json:"frames,omitempty"`
 }
 
 // told are those a part waits for as the window tells them, in a language. The

@@ -190,32 +190,3 @@ func noteInteractiveAutomationUndoArchives(progress *interactiveAutomationProgre
 		progress.UndoArchives[archive.RowID] = archive.PageID
 	}
 }
-
-// restoreInteractiveAutomationArchives takes back the archives of a button's
-// run: each row it archived that is archived still comes back to its views.
-// The notice offers "실행 취소" after an archive too.
-func restoreInteractiveAutomationArchives(app core.App, authorization pageAuthorization, progress *interactiveAutomationProgress) error {
-	if progress == nil || len(progress.UndoArchives) == 0 {
-		return nil
-	}
-	ids := make([]string, 0, len(progress.UndoArchives))
-	for id := range progress.UndoArchives {
-		ids = append(ids, id)
-	}
-	sort.Strings(ids)
-	at := time.Now().UTC().Format(time.RFC3339Nano)
-	for _, id := range ids {
-		changed, err := applyDatabaseRowPageArchiveState(
-			app, id, authorization.Workspace.WorkspaceID, progress.UndoArchives[id], authorization.Workspace.PrincipalID, false, at,
-		)
-		if err != nil {
-			return err
-		}
-		if changed {
-			if err := announceDatabaseRowPageChange(app, id); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}

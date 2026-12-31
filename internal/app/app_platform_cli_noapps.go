@@ -19,6 +19,12 @@ func RunAppCommand(string, []string) int {
 	return 1
 }
 
+// RunShareCommand says this build checks and makes no list of what is shared.
+func RunShareCommand(string, []string) int {
+	fmt.Fprintln(os.Stderr, "Error: this Leafen build has no commands for the reviewed list")
+	return 1
+}
+
 // StartTryServer starts none: a build without apps has none to try.
 func StartTryServer(context.Context, tryapps.Start) (*tryapps.Started, error) {
 	return nil, errors.New("this Leafen build has no app platform")

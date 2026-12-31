@@ -2,7 +2,7 @@ package app
 
 import (
 	"cmp"
-	"database/sql"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -256,22 +256,22 @@ func authorizeDatabaseRowPageRead(app core.App, principalID, rowID string) (data
 // its fence first, and the workspace owner's list of them judges it here as
 // it judges a row of a source out of the trash (personReadsListedPage).
 func authorizeTrashedSourceRowPageRecord(app core.App, principalID string, rowPage *core.Record) (pageAuthorization, error) {
-	place := trashedSourcePlace{}
-	err := app.DB().NewQuery(`
-		SELECT [[owner]], [[workspace_id]], [[data_source_id]], [[page_id]] FROM {{leafen_database_rows}}
-		WHERE [[id]] = {:rowId} AND [[owner]] = {:ownerId} AND [[workspace_id]] = {:workspaceId}
-			AND [[data_source_id]] = {:sourceId}
-	`).Bind(dbx.Params{
-		"rowId": rowPage.Id, "ownerId": rowPage.GetString("owner"), "workspaceId": rowPage.GetString("workspace"),
-		"sourceId": rowPage.GetString("data_source_id"),
-	}).One(&place)
-	if errors.Is(err, sql.ErrNoRows) {
-		return pageAuthorization{}, permissionDenied()
-	}
+	place, err := databaseRowPlace(app, rowPage.Id)
 	if err != nil {
 		return pageAuthorization{}, err
 	}
-	container, _, err := trashedSourceContainer(app, principalID, rowPage.Id, place, permissionWorkspaceRead)
+	if place.OwnerID != rowPage.GetString("owner") || place.WorkspaceID != rowPage.GetString("workspace") ||
+		place.DataSourceID != rowPage.GetString("data_source_id") {
+		return pageAuthorization{}, permissionDenied()
+	}
+	life, withSource, err := itemTrashLifeWithSource(app, rowPage.Id, place)
+	if err != nil {
+		return pageAuthorization{}, err
+	}
+	if !withSource || life.TrashedAt == "" {
+		return pageAuthorization{}, permissionDenied()
+	}
+	container, err := authorizeTrashedSourceContainer(app, principalID, place, permissionWorkspaceRead)
 	if errors.Is(err, errDatabaseRowPageNotFound) {
 		return pageAuthorization{}, permissionDenied()
 	}
@@ -279,6 +279,60 @@ func authorizeTrashedSourceRowPageRecord(app core.App, principalID string, rowPa
 		return pageAuthorization{}, err
 	}
 	return pageAuthorization{Workspace: container.Workspace, Page: rowPage, AccessRole: container.AccessRole}, nil
+}
+
+type databaseRowPlaceMemoKey struct{ rowID string }
+
+// databaseRowPlace is where a database item sits, read from the item itself:
+// nothing for one that is not there. It is read once a read scope; many may be
+// read ahead together (primeTrashedSourceRows).
+func databaseRowPlace(app core.App, rowID string) (trashedSourcePlace, error) {
+	return remembered(app, databaseRowPlaceMemoKey{rowID}, func() (trashedSourcePlace, error) {
+		places, err := readDatabaseRowPlaces(app, []string{rowID})
+		return places[rowID], err
+	})
+}
+
+func readDatabaseRowPlaces(app core.App, rowIDs []string) (map[string]trashedSourcePlace, error) {
+	encoded, err := json.Marshal(rowIDs)
+	if err != nil {
+		return nil, err
+	}
+	stored := []struct {
+		RowID string `db:"id"`
+		trashedSourcePlace
+	}{}
+	if err := app.DB().NewQuery(`
+		SELECT [[id]], [[owner]], [[workspace_id]], [[data_source_id]], [[page_id]] FROM {{leafen_database_rows}}
+		WHERE [[id]] IN (SELECT [[value]] FROM json_each({:rows}))
+	`).Bind(dbx.Params{"rows": string(encoded)}).All(&stored); err != nil {
+		return nil, err
+	}
+	places := make(map[string]trashedSourcePlace, len(stored))
+	for _, row := range stored {
+		places[row.RowID] = row.trashedSourcePlace
+	}
+	return places, nil
+}
+
+// primeTrashedSourceRows reads into a read scope's memo, at once, what
+// authorizing the pages of data sources in the trash asks of each: where it
+// sits and its life with its trash. Asked one at a time, the trash's
+// legal-hold list took 6.8 s for one data source of 10,000 pages there.
+func primeTrashedSourceRows(app core.App, rowIDs []string) error {
+	holder, ok := app.(accessMemoHolder)
+	if !ok || len(rowIDs) == 0 {
+		return nil
+	}
+	places, err := readDatabaseRowPlaces(app, rowIDs)
+	if err != nil {
+		return err
+	}
+	memo := holder.accessMemo()
+	for _, rowID := range rowIDs {
+		memo[databaseRowPlaceMemoKey{rowID}] = accessMemoEntry{value: places[rowID]}
+	}
+	return primePageLivesRemembered(app, rowIDs)
 }
 
 // restoreTrashedSourceRow takes the page of a data source in the trash out of
@@ -314,14 +368,14 @@ func (p *pocketBaseYgoPersistence) restoreTrashedSourceRow(
 // own trash event holds it keeps that event's 30 days, as from the row trash;
 // one in the trash only with its source becomes a trash event of its own,
 // since its source went there, so its 30 days hold it alone and, brought
-// back, it is in the trash on its own. Like deleting a page from the trash, it
-// needs the workspace owner's authority, and a legal hold refuses it.
+// back, it is in the trash on its own. Who may is as for a page in the trash
+// (page_permanent_delete_access.go), and a legal hold refuses it.
 func deleteTrashedSourceRowForever(
 	app core.App, userID, rowID string, input databaseRowPageActionInput,
 ) (databaseRowPageActionResponse, error) {
 	response := databaseRowPageActionResponse{RowID: rowID, Status: databaseRowPageDeletionCompleted}
 	err := app.RunInTransaction(func(txApp core.App) error {
-		authority, sent, err := trashedSourceRowAuthoritySent(txApp, userID, rowID, permissionWorkspaceOwner)
+		authority, sent, err := authorizeTrashedSourceRowDeletionForGood(txApp, userID, rowID)
 		if err != nil {
 			return err
 		}

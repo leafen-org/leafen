@@ -12,8 +12,8 @@ import (
 
 // The Notion-compatible API and MCP stay at the Notion API versions they
 // support now — notionCurrentAPIVersion for the public API (and
-// notionPreviousAPIVersion and notionDatabaseAPIVersion, turned into it at the
-// door) and
+// notionPreviousAPIVersion, notionDatabaseAPIVersion and
+// notionNewestAPIVersion, turned into it at the door) and
 // notionAdminAPIVersion for the admin API — and don't follow newer ones.
 // Agents and new programs use Leafen's own API and MCP; imports read Notion
 // at the versions the provider client names (notion_provider*.go).
@@ -40,6 +40,21 @@ type notionOAuthBearerIdentity struct {
 	IssuedAt   int64
 	// Origin is the address the request came by, for the avatars it reads.
 	Origin string
+	// names is, for an agent's connection held to some pages or workspaces,
+	// whether it reaches a page a mention names; nil for one that isn't. What
+	// it writes names no other (authorizeNotionPageMentionTarget).
+	names func(core.App, pageAuthorization) bool
+	// Bundle is the migration reading a staged bundle, told what the API
+	// leaves out of a date (notion_bundle_dates.go).
+	Bundle bool
+	// OnePersonHeld refuses a second person in a property limited to one
+	// (notionAPIReading).
+	OnePersonHeld bool
+}
+
+// reachesNamed is whether a mention may name a page to the identity.
+func (identity notionOAuthBearerIdentity) reachesNamed(app core.App, page pageAuthorization) bool {
+	return notionOAuthIdentityAllowsPage(app, identity, page) && (identity.names == nil || identity.names(app, page))
 }
 
 func parseNotionOAuthAccessClaims(event *core.RequestEvent, token string) (notionOAuthAccessClaims, error) {

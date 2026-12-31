@@ -122,7 +122,7 @@ func admitDataSourceMove(
 	if forms != 0 && !spec.MoveViews {
 		return "", notionDataSourceMoveInvalid("Turn off the data source's shared forms before moving it to another page.")
 	}
-	payload, err := json.Marshal(map[string]any{"dataSourceMove": dataSourceMovePayload{
+	payload, err := jobPayload(app, map[string]any{"dataSourceMove": dataSourceMovePayload{
 		DataSourceID: origin.DataSource, ViewID: spec.ViewID, ViewName: spec.ViewName, NewDatabase: spec.NewDatabase,
 		MoveViews: spec.MoveViews, Back: spec.Back, Asked: ask.Hash,
 	}})

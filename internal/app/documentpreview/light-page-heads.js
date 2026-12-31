@@ -3,18 +3,21 @@
 // which footnotes are named where. docx-preview draws these for the pages it makes itself, and the number the file
 // was last saved with; what it needs told is marked in the document it read before it draws it (markModel).
 import { directed, layDirections } from "./light-direction.js";
+import { standDrawn } from "./light-doc-charts.js";
+import { tellFloats } from "./light-doc-floats.js";
 import { latinNamer } from "./light-latin.js";
 import { lettered, rubies } from "./light-letters.js";
 import { linksAsWord } from "./light-links.js";
 import { footnotesOf, markNotes, numbersHeld, written } from "./light-notes.js";
 import { bordersSaid, wearBorders } from "./light-page-borders.js";
 import { linkPictures, picturesLinked } from "./light-picture-links.js";
-import { moreThanWords, settled } from "./light-settled.js";
+import { CHANGE, moreThanWords, settled } from "./light-settled.js";
 import { markTabs, standTabs } from "./light-tabs.js";
+import { endsSaid, markUnseen } from "./light-unseen.js";
 
 // Letters no file has, standing where a page's number, or how many pages there are, is to be.
-const PAGE = "\ue0f0";
-const PAGES = "\ue0f1";
+export const PAGE = "\ue0f0";
+export const PAGES = "\ue0f1";
 
 const add = (element, name) => { element.className = [element.className, name].filter(Boolean).join(" "); };
 
@@ -60,6 +63,7 @@ export function markModel(model, tableStyle, worn) {
   const notes = [model.footnotesPart, model.endnotesPart].flatMap((part) => part?.notes ?? []);
   for (const element of [model.documentPart.body, ...around, ...notes]) rubies(element);
   linksAsWord(model);
+  for (const element of [model.documentPart.body, ...around, ...notes]) markUnseen(element);
   mark(model.documentPart.body);
   markNotes(model);
   markTabs(model, [model.documentPart.body, ...around, ...notes]);
@@ -102,9 +106,10 @@ const simpleField = /<(\w+):fldSimple((?:\s+[\w:]+=(?:"[^"]*"|'[^']*'))*)\s*(\/?
  * words it last showed: docx-preview leaves out one written the short way (<w:fldSimple>), words and all; whose letters
  * it would leave out are said in ones it keeps (light-letters.js); whose text says which font its Latin letters go on in
  * (light-latin.js), and which way it reads, in words docx-preview keeps (light-direction.js); whose linked pictures are
- * what a link shows (light-picture-links.js); and, with `way`, whose
- * suggested changes are all accepted or rejected (light-settled.js), `told` where they are more than words, and its
- * styles as they are written. The bytes as they came where nothing is to change.
+ * what a link shows (light-picture-links.js); whose paragraphs' ends put in or taken out are said in them (light-unseen.js);
+ * whose charts and shapes are clear pictures, `told` of what is to be drawn there (light-doc-charts.js), and of what floats, by its number there (light-doc-floats.js);
+ * and, with `way`, whose suggested changes are all accepted or rejected (light-settled.js), `told` where they are more
+ * than words, and its styles as they are written. The bytes as they came where nothing is to change.
  */
 export async function wholeFields(data, way = null, told = {}) {
   const zip = await globalThis.JSZip.loadAsync(data);
@@ -124,7 +129,10 @@ export async function wholeFields(data, way = null, told = {}) {
     const whole = asSettled(written);
     if (name === "word/document.xml") told.borders = bordersSaid(whole, whole.includes(":pgBorders") ? await zip.file("word/settings.xml")?.async("string") : "");
     const linked = picturesLinked(whole) ? linkPictures(whole, await zip.file(name.replace(/([^/]+)$/u, "_rels/$1.rels"))?.async("string")) : whole;
-    const xml = directed(await latin(lettered(name.endsWith("notes.xml") ? numbersHeld(linked) : linked, !way)));
+    // What else is said of the words is for docx-preview, which a shape's are not drawn by.
+    const drawn = tellFloats(await standDrawn(zip, name, linked, told.drawings ??= []), told.floats ??= []);
+    const held = lettered(name.endsWith("notes.xml") ? numbersHeld(drawn) : drawn, !way);
+    const xml = directed(await latin(way ? held : endsSaid(held)));
     if (xml !== written) {
       found = true;
       zip.file(name, xml);
@@ -138,10 +146,13 @@ export async function wholeFields(data, way = null, told = {}) {
       return empty ? begun + mark(w, "end") : begun;
     }).replace(/<\/(\w+):fldSimple>/gu, (_, w) => mark(w, "end")));
   }
+  // A shape's words are drawn as they are once settled.
+  if (!way) told.more ||= told.drawings?.some(({ written }) => CHANGE.test(written ?? ""));
   return found ? zip.generateAsync({ type: "uint8array", compression: "STORE" }) : data;
 }
 
-function letterOf(says) {
+/** The letter that stands for what a field, by what it says it is, counts; "" for another. */
+export function letterOf(says) {
   const name = /^\s*([a-z]+)/iu.exec(says)?.[1].toUpperCase();
   return name === "PAGE" ? PAGE : name === "NUMPAGES" ? PAGES : "";
 }
@@ -234,11 +245,14 @@ export async function pageHeads(model, root, again, borders = []) {
         const first = page === sections[at];
         number += 1;
         if (first && starts[at] && numbers[at]?.start != null) number = numbers[at].start;
+        // Told by the page too, for the shapes on it (light-doc-charts.js).
+        const counted = { page: written(number, numbers[at]?.format), pages: String(pages.length) };
+        Object.assign(page.dataset, { countedPage: counted.page, countedPages: counted.pages });
         // An even page is one of an even number, whatever its place among the pages.
         if (!first || (even && !firsts.has(page))) wear(page, ofPage(at, number));
         for (const part of [headOf(page), footOf(page)]) {
           for (const place of part?.querySelectorAll("[data-counts]") ?? []) {
-            place.textContent = place.dataset.counts === "page" ? written(number, numbers[at]?.format) : String(pages.length);
+            place.textContent = counted[place.dataset.counts];
           }
         }
       });

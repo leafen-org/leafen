@@ -33,7 +33,7 @@ func mcpNotionIdentity(authority mcpAuthority, workspaceID string) notionOAuthBe
 	return notionOAuthBearerIdentity{
 		PrincipalID: authority.PrincipalID, ClientID: mcpNotionIdentityClientPrefix + authority.ClientID,
 		GrantID: authority.ConnectionID, WorkspaceID: workspaceID,
-		Scopes: append([]string{}, notionOAuthDefaultScopes...),
+		Scopes: append([]string{}, notionOAuthDefaultScopes...), names: mcpMentionReaches(authority),
 	}
 }
 
@@ -167,20 +167,28 @@ func updateMCPDatabasePage(
 	if len(input.Properties) == 0 && !input.Verification.given() {
 		return mcpDatabasePageError(app.RunInTransaction(present))
 	}
+	mutationID, asked := mcpRowWriteChange(ctx)
 	now := time.Now()
 	sent := mcpSentReferences{}
-	return sent.pageError(writeNotionDatabaseRowPageValues(
-		ctx, persistence, identity, row.Authority, "mcp-row-update:"+newDiagnosticReference(), true,
+	err = sent.pageError(writeNotionDatabaseRowPageValues(
+		ctx, persistence, identity, row.Authority, mutationID, asked, true,
 		func(txApp core.App, current notionDatabaseRowPageAuthorization) (notionRequestProperties, error) {
 			if input.Verification.given() {
 				values, err := mcpVerificationProperty(txApp, current, input.Verification, now)
 				return sortedNotionRequestProperties(values), err
+			}
+			if err := mcpRowStillAsRead(txApp, authority, current, input.Expected); err != nil {
+				return notionRequestProperties{}, err
 			}
 			values, err := mcpDatabasePageProperties(txApp, authority, current, input.Properties, sent, said)
 			return sortedNotionRequestProperties(values), err
 		},
 		present,
 	))
+	if asked != "" && errors.Is(err, errMCPMutationIDReused) {
+		return mcpRowWriteKeyTaken("a page of its database")
+	}
+	return err
 }
 
 // applyMCPPageTemplate applies one of a database page's templates, as
@@ -217,6 +225,10 @@ func applyMCPPageTemplate(
 	if err != nil {
 		return nil, mcpPageMutationOutput{}, err
 	}
+	leftOut, err := mcpTemplateValuesLeftOut(app, authority, row.Container.WorkspaceID, listed, templateID)
+	if err != nil {
+		return nil, mcpPageMutationOutput{}, failedBecause(errMCPPageUpdateFailed, err)
+	}
 	if err := mcpDatabasePageError(applyNotionDatabaseRowPageTemplate(
 		ctx, app, persistence, identity, current.Page.Id, notionDatabaseRowPageTemplateApplication{
 			Template: notionPageTemplateRequest{Type: "template_id", TemplateID: templateID},
@@ -233,14 +245,15 @@ func applyMCPPageTemplate(
 	if err != nil {
 		return nil, mcpPageMutationOutput{}, failedBecause(errMCPPageUpdateFailed, err)
 	}
-	truncated := false
-	if page.Content, truncated, err = mcpPageBodyMarkdownRead(app, mcpMarkdownReader(authority), current.Workspace.OwnerID, pageID); err != nil {
+	content, truncated, err := mcpPageBodyMarkdownRead(app, mcpMarkdownReader(authority), current.Workspace.OwnerID, pageID)
+	if err != nil {
 		return nil, mcpPageMutationOutput{}, failedBecause(errMCPPageUpdateFailed, err)
 	}
+	page.Content = &content
 	return nil, mcpPageMutationOutput{
 		Page:      page,
 		Receipt:   mutationReceiptResponse{MutationID: mutationID, Cursor: page.Cursor},
-		Truncated: truncated,
+		Truncated: truncated, Warnings: leftOut,
 	}, nil
 }
 
@@ -371,11 +384,15 @@ func createMCPDatabasePages(
 		return notionMCPCreatePagesOutput{}, failedBecause(errMCPToolFailed, err)
 	}
 	origin, _ := mcpServerURL(authority.Resource, "")
-	moved := make([]mcpCreatePageMoves, len(definitions))
+	moved, leftOut := make([]mcpCreatePageMoves, len(definitions)), make([][]mcpMarkdownWarning, len(definitions))
+	// By the call's connection, which is asked once about all that the rows send outside (gatherOutside).
+	called := connectionNamedApp{App: app, connection: pageHistoryConnectionName(app, ctx)}
+	asksOutside, checked := gatherOutside(ctx)
+	defer checked()
 	for index, definition := range definitions {
 		// A body it refuses stops the call before any page is made, as
 		// Notion's does, the pages it moves in found first (mcpCreateRowContent).
-		if moved[index], err = mcpCreateRowContent(app, authority, workspace, location, definition, origin, len(definitions), index); err != nil {
+		if moved[index], err = mcpCreateRowContent(called, authority, workspace, location, definition, origin, len(definitions), index); err != nil {
 			return notionMCPCreatePagesOutput{}, err
 		}
 		if presentations[index], _, err = mcpPagePresentation(
@@ -393,26 +410,36 @@ func createMCPDatabasePages(
 				)
 			}
 			templates[index] = notionPageTemplateRequest{Type: "template_id", TemplateID: templateID}
+			if leftOut[index], err = mcpTemplateValuesLeftOut(app, authority, location.WorkspaceID, listed, templateID); err != nil {
+				return notionMCPCreatePagesOutput{}, failedBecause(errMCPToolFailed, err)
+			}
 		}
 	}
 	sent, said := mcpSentReferences{}, make([]mcpMarkdownSaid, len(definitions))
-	if err := app.RunInTransaction(func(txApp core.App) error {
+	if err := called.RunInTransaction(func(txApp core.App) error {
 		for index, definition := range definitions {
 			properties, err := mcpDatabasePageProperties(txApp, authority, parent, definition.Properties, sent, &said[index])
 			if err != nil {
 				return mcpCreatePagesItemRefusal(sent.pageError(err), len(definitions), index)
 			}
-			if _, _, err := planNotionDatabaseRowPageRequestValues(txApp, parent, sortedNotionRequestProperties(properties), true); err != nil {
+			values, _, err := planNotionDatabaseRowPageRequestValues(txApp, parent, sortedNotionRequestProperties(properties), true)
+			if err != nil {
 				return mcpCreatePagesItemRefusal(sent.pageError(err), len(definitions), index)
+			}
+			if err := refuseNewPageGoingOutside(txApp, presentations[index], values); err != nil {
+				return mcpCreatePagesItemRefusal(mcpReasoned(err), len(definitions), index)
 			}
 		}
 		return nil
 	}); err != nil {
 		return notionMCPCreatePagesOutput{}, sent.pageError(err)
 	}
+	if err := asksOutside(called); err != nil {
+		return notionMCPCreatePagesOutput{}, mcpReasoned(err)
+	}
 	// All of them in one change, their bodies after (mcp_database_pages_rows.go).
 	return makeMCPDatabaseRows(ctx, app, persistence, authority, parent, location.ID, definitions, mcpDatabaseRowsPlan{
-		templates: templates, presentations: presentations, moved: moved, sent: sent, said: said,
+		templates: templates, leftOut: leftOut, presentations: presentations, moved: moved, sent: sent, said: said,
 	})
 }
 
@@ -434,9 +461,12 @@ func (sent mcpSentReferences) pageError(err error) error {
 	requestError := &notionDatabaseRowPageRequestError{}
 	typeError := &notionDatabaseRowPagePropertyTypeError{}
 	missingUser := &notionDatabaseRowPageUserMissing{}
+	changed := mcpRowValueChanged{}
 	switch {
 	case err == nil:
 		return nil
+	case errors.As(err, &changed):
+		return changed
 	case errors.Is(err, errMCPToolInvalid), errors.Is(err, errMCPScopeDenied), errors.Is(err, errMCPPageMissing):
 		// Said as it was made, not as the write passed it on.
 		for own := err; own != nil; own = errors.Unwrap(own) {

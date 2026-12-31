@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowLeft, CheckIcon, ChevronLeft, iconAtSize, SheetChevronRight } from "@/icons/leafen";
 import { appleTouchDevice } from "@/lib/iosViewport";
 import { useOpeningPress } from "@/lib/openingPress";
-import { Backdrop, topLayerZIndex } from "@/lib/overlayLayer";
+import { Backdrop, escapeLayerOver, topLayerZIndex } from "@/lib/overlayLayer";
 import { holdSheetLayer, sheetLayerTop } from "@/lib/sheetLayers";
 import frameStyles from "./PhoneSheet.module.css";
 import rowStyles from "./PhoneSheetRows.module.css";
@@ -87,28 +87,36 @@ export function usePhoneSheetHead(head: SheetHead | null) {
 }
 
 // Open sheets, the last on top. An Escape nothing inside them took closes
-// the top one; where the
-// focus goes as it closes, sheetFocusReturn.ts says.
-const openSheets: Array<{ close(): void }> = [];
+// the window opened over the top one, as a property's icons, and with none
+// the top one itself; where the focus goes as it closes, sheetFocusReturn.ts
+// says.
+const openSheets: Array<{ close(): void; drawn(): HTMLElement | null }> = [];
 let listening = false;
 
 function escapeTopSheet(event: globalThis.KeyboardEvent) {
   if (event.key !== "Escape" || event.defaultPrevented || imeComposing(event)) return;
-  const top = openSheets.at(-1);
-  if (!top) return;
+  if (!phoneSheetOpen()) return;
   event.preventDefault();
-  top.close();
+  closeTopSheet(event);
+}
+
+/** Closes the top sheet, or what is open over it, as an Escape does: the phone's way back too (settingsSteps.ts). */
+export function closeTopSheet(event: globalThis.KeyboardEvent) {
+  const top = openSheets.at(-1);
+  if (top && !escapeLayerOver(top.drawn(), event, true)) top.close();
 }
 
 /** Whether a sheet is open: an Escape nothing inside takes is then the top sheet's (escapeTopSheet). */
 export const phoneSheetOpen = () => openSheets.length > 0;
 
-function useSheetEscape(onClose: () => void) {
+function useSheetEscape(onClose: () => void, sheet: () => HTMLElement | null) {
   const close = useRef(onClose);
   close.current = onClose;
-  const own = useRef<{ close(): void } | null>(null);
+  const drawn = useRef(sheet);
+  drawn.current = sheet;
+  const own = useRef<(typeof openSheets)[number] | null>(null);
   useEffect(() => {
-    const entry = { close: () => close.current() };
+    const entry = { close: () => close.current(), drawn: () => drawn.current() };
     own.current = entry;
     const giveFocusBack = followSheetFocus();
     openSheets.push(entry);
@@ -235,7 +243,8 @@ export function PhoneSheet({ title, label, size = "full", head = true, start, ti
   bodyClassName?: string;
 }) {
   const { t } = useTranslation("common");
-  const { onTop, overAnother } = useSheetEscape(onClose);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const { onTop, overAnother } = useSheetEscape(onClose, () => bodyRef.current?.parentElement ?? null);
   const shadePress = useShadePress(onClose, overAnother);
   // A half sheet opens out to a whole one when pushed up (useSheetDrag), and on an Android phone opens whole
   // when a soft keyboard is up as it opens: the keyboard goes as the press leaves its field, and the rows take the room.
@@ -248,7 +257,6 @@ export function PhoneSheet({ title, label, size = "full", head = true, start, ti
   const windowed = useInSheetWindow() && size !== "half";
   const edgeDrag = size !== "screen" && !halfOpen && !windowed ? dragDown : {};
   // Its rows pull it down too, once they stand at their top (sheetBodyDrag.ts).
-  const bodyRef = useRef<HTMLDivElement>(null);
   useSheetBodyDrag(bodyRef, size !== "screen" && !halfOpen && !windowed, onClose, settle);
   useSheetRise(bodyRef, size === "full" && !windowed);
   // A keyboard that shortens the window leaves a half sheet the height it had without one (PhoneSheet.module.css).
@@ -368,7 +376,8 @@ export function PhoneSheetMenu({ label, zIndex, marks, className, onClose, child
   className?: string;
   onClose(): void; children: ReactNode;
 }) {
-  useSheetEscape(onClose);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useSheetEscape(onClose, () => menuRef.current);
   const opening = useOpeningPress();
   const layerIndex = useSheetLayer(zIndex);
   const layer: CSSProperties | undefined = layerIndex === undefined ? undefined : { zIndex: layerIndex };
@@ -376,7 +385,6 @@ export function PhoneSheetMenu({ label, zIndex, marks, className, onClose, child
   const context = useMemo(() => ({ layer: layerIndex ?? 1000, tone, marks, nameHead: () => undefined }), [layerIndex, tone, marks]);
   const windowed = useInSheetWindow();
   // A field in it typed in under a soft keyboard leaves it where it stood (sheetMenuKeyboard.ts).
-  const menuRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => holdSheetMenuOverKeyboard(menuRef.current), []);
   // A short list goes over a darker shade than a sheet, on both phones (PhoneSheet.module.css).
   const menu = (

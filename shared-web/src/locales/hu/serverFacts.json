@@ -6,6 +6,8 @@
   "notOpening": "A linkek ezzel a címmel készülnek: {{address}}, de amikor a szerver ellenőrizte, a Leafen ott nem nyílt meg. Akkor fognak megnyílni, ha egy rendszergazda kijavítja a címet.",
   "quick": "Ez egy ideiglenes cím: minden alkalommal megváltozik, amikor a Leafen újraindul (frissítés után, vagy amikor újraindítod ezt a számítógépet vagy a Dockert), valamint amikor az alagutat kikapcsolod és visszakapcsolod, és ilyenkor az ezt használó ügynökök, telefonok és linkek már nem működnek. Állandó címhez használd a saját domainedet, a saját Cloudflare-alagutadat vagy a Tailscale-t itt: Szerverfelügyelet → Hozzáférés kívülről.",
   "quickAway": "Ez egy ideiglenes cím: minden alkalommal megváltozik, amikor a Leafen újraindul (frissítés után, illetve a Leafent futtató számítógép vagy a Docker újraindításakor), valamint amikor az alagutat kikapcsolod és visszakapcsolod, és ilyenkor az ezt használó ügynökök, telefonok és linkek már nem működnek. Állandó címhez használd a saját domainedet, a saját Cloudflare-alagutadat vagy a Tailscale-t itt: Szerverfelügyelet → Hozzáférés kívülről.",
+  "devicesFirst": "A telefonok és más számítógépek akkor tudják megnyitni ezt a szervert, ha a külső hozzáférés be van kapcsolva.",
+  "askAdministrator": "Kérd meg a szerver rendszergazdáját, hogy kapcsolja be a külső hozzáférést.",
   "turnOn": "Külső hozzáférés bekapcsolása",
   "fixAddress": "Cím módosítása",
   "keepAddress": "Állandó cím beállítása"

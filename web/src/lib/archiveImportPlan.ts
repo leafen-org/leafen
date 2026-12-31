@@ -13,6 +13,7 @@ import {
   type ImportAssetUploader,
   type ImportReference,
 } from "./importReferences";
+import { composedWords } from "./composedPastes";
 import { exportedFileAt, exportedFileName, exportedPageFile } from "./csvExportFiles";
 import { exportedFileNames } from "./pageMarkdownImportModel";
 import type { ZipFileEntry } from "./zipArchiveReader";
@@ -287,6 +288,22 @@ export function archiveConversionContext({
           references.set(href, missingFileReference(name));
           onMissing?.(path, name);
         }
+      }
+      return references;
+    },
+  };
+}
+
+/** For files chosen together, not in a ZIP: they link each other by their names, as those of one folder do. */
+export function looseConversionContext(files: readonly { name: string; pageId: string }[], uploadAsset: ImportAssetUploader): FileImportConversionContext {
+  const pages = new Map(files.map(({ name, pageId }) => [composedWords(name), pageId]));
+  return {
+    uploadAsset,
+    async references(hrefs) {
+      const references = new Map<string, ImportReference>();
+      for (const href of hrefs) {
+        const pageId = isRelativeImportHref(href) ? pages.get(resolveArchivePath("", href) ?? "") : undefined;
+        if (pageId) references.set(href, { kind: "page", pageId });
       }
       return references;
     },

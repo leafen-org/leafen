@@ -11,17 +11,21 @@ import { SwitchInput } from "@/components/Switch";
 import { IconTipButton } from "@/components/IconTipButton";
 import { QuestionCircleIcon } from "@/icons/leafen/automationIcons";
 import { PageIconGlyph } from "./PageIcon";
+import type { PublicMutationSiteLeftOut } from "@/publicMutationWire.generated";
 import type { Session } from "@/types";
 import {
   SITE_IMAGE_TYPES, SiteImageThumbnail, useSiteImageUpload, validGoogleAnalyticsId, type SitePreviewSettings,
 } from "./TopBarShareSitePreview";
-import { pageTitle, type SharePage } from "./topBarShareModel";
+import { pageTitle, shareParentTitle, type SharePage } from "./topBarShareModel";
 import { TitleWithCustomEmoji } from "./TitleWithCustomEmoji";
+import { OwnFrameAway } from "../OwnFrameAway";
 import { ShareErrorLine, type ShareFieldErrors } from "./ShareErrorLine";
 import frame from "./SiteStyleEditor.module.css";
 import controls from "./SiteStylePanelControls.module.css";
 import screens from "./SiteStylePanelScreens.module.css";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
+import type { TurnedOff } from "@/lib/pageTurnedOff";
+import { TurnedOffNote } from "./TurnedOffNote";
 
 // The editor's styles by what they draw: its frame (the bar, the site and
 // the settings panel), the settings' own controls, and the "제목" screen.
@@ -52,7 +56,8 @@ export function SiteStyleEditor(props: {
   siteLink: string;
   busy: boolean;
   disabled: boolean;
-  publishingAllowed: boolean;
+  /** What keeps publishing off, where something does. */
+  publishingOff: TurnedOff;
   /** Why the editor's last publish didn't take (shareErrorText), at its panel's end (ShareErrorLine), grey while its outcome isn't known. */
   errorCode: string;
   /**
@@ -70,6 +75,8 @@ export function SiteStyleEditor(props: {
   siteSearch: boolean;
   siteBranding: boolean;
   siteNavigationPageIds: string[];
+  /** The pages of its header that are in the site no more (public_site_navigation.go). */
+  navigationLeftOut: PublicMutationSiteLeftOut[];
   sitePreview: SitePreviewSettings;
   onSlugChange(value: string): void;
   onThemeChange(value: SiteTheme): void;
@@ -99,9 +106,14 @@ export function SiteStyleEditor(props: {
   // Its titles draw their custom emoji, as the site does (TitleWithCustomEmoji).
   const drawn = (text: string, page: SharePage) => <TitleWithCustomEmoji text={text} named={page} workspaceId={page.workspaceId} />;
   const host = (() => { try { return new URL(props.siteLink).host; } catch { return props.siteLink; } })();
-  const shortcuts = props.siteNavigationPageIds
-    .map((id) => props.navigationCandidates.find((candidate) => candidate.id === id))
-    .filter((candidate): candidate is SharePage => Boolean(candidate));
+  // A page of the header the site hasn't any more — in the trash, moved out, unlinked, or gone for good — keeps its row, to be
+  // taken off: the header leaves it out until it is back.
+  const leftOut = props.navigationLeftOut;
+  const shortcuts = props.siteNavigationPageIds.flatMap((id): { id: string; title: ReactNode; gone: boolean }[] => {
+    const left = leftOut.find((page) => page.pageId === id), candidate = props.navigationCandidates.find((page) => page.id === id);
+    if (left) return [{ id, title: left.deleted ? t("siteBuilder:shortcutDeleted") : shareParentTitle(left), gone: true }];
+    return candidate ? [{ id, title: drawn(pageTitle(candidate, props.untitled), candidate), gone: false }] : [];
+  });
   // The shortcut rows move by their handles.
   const reorder = useDragReorder("site-shortcut", (dragged, target, side) => {
     const rest = props.siteNavigationPageIds.filter((id) => id !== dragged);
@@ -113,7 +125,7 @@ export function SiteStyleEditor(props: {
   const query = pickQuery.trim().toLocaleLowerCase();
   const found = query ? unpicked.filter((candidate) => pageTitle(candidate, props.untitled).toLocaleLowerCase().includes(query)) : unpicked;
   const analyticsValid = validGoogleAnalyticsId(preview.googleAnalyticsId);
-  const canPublish = !props.disabled && props.publishingAllowed && Boolean(props.siteSlug.trim()) && analyticsValid;
+  const canPublish = !props.disabled && !props.publishingOff && Boolean(props.siteSlug.trim()) && analyticsValid;
   const headerDefault = props.siteBreadcrumbs && props.siteSearch && props.siteBranding && preview.allowDuplicate && preview.showShare && !shortcuts.length;
 
   // A site without a title of its own goes by its page's, as the site draws it (PublicSiteView).
@@ -160,7 +172,8 @@ export function SiteStyleEditor(props: {
 
   const settings = <>
     {heading(t("siteBuilder:editorSettings"), false)}
-    {props.publishingAllowed ? null : <p className={css.help} data-share-publishing-off="true">{t("topBar:publishingTurnedOff")}</p>}
+    {props.publishingOff ? <TurnedOffNote what="publishing" off={props.publishingOff} shut={t("topBar:webShutSite")}
+      className={css.help} data-share-publishing-off="true" /> : null}
     <span className={css.label}>{t("siteBuilder:previewShare")}</span>
     <div className={css.card} data-site-editor-preview-card>
       <button type="button" className={css.cardOpen} onClick={() => open("share")} aria-label={t("siteBuilder:previewShare")}>
@@ -260,16 +273,18 @@ export function SiteStyleEditor(props: {
       </IconTipButton>
     </span>
     <p className={css.help} data-site-shortcuts-help>{t("siteBuilder:shortcutsHelp")}</p>
-    {shortcuts.map((candidate, index) => {
-      return <div key={candidate.id} className={css.shortcut} data-site-shortcut={candidate.id} {...reorder.row(candidate.id)}>
+    {shortcuts.map((shortcut, index) => {
+      return <div key={shortcut.id} className={css.shortcut} data-site-shortcut={shortcut.id} data-gone={shortcut.gone ? "true" : undefined}
+        {...reorder.row(shortcut.id)}>
         <span className={css.handle} aria-label={t("siteBuilder:moveShortcut")} role="button" tabIndex={props.disabled ? -1 : 0}
-          {...reorder.handle(candidate.id, !props.disabled && shortcuts.length > 1,
+          {...reorder.handle(shortcut.id, !props.disabled && shortcuts.length > 1,
             { above: shortcuts[index - 1]?.id, below: shortcuts[index + 1]?.id })}>
           <DragHandleIcon size="small" aria-hidden="true" />
         </span>
-        <span className={css.shortcutTitle}>{drawn(pageTitle(candidate, props.untitled), candidate)}</span>
+        <span className={css.shortcutTitle}>{shortcut.title}
+          {shortcut.gone ? <small data-site-shortcut-gone>{t("siteBuilder:shortcutLeftOut")}</small> : null}</span>
         <button type="button" className={css.remove} aria-label={t("siteBuilder:removeShortcut")} disabled={props.disabled}
-          onClick={() => props.onToggleNavigation(candidate.id)}><X size="small" aria-hidden="true" /></button>
+          onClick={() => props.onToggleNavigation(shortcut.id)}><X size="small" aria-hidden="true" /></button>
       </div>;
     })}
     {/* "+ 페이지 추가" is a tinted button under the
@@ -351,6 +366,7 @@ export function SiteStyleEditor(props: {
             </span>
           </div>
           {props.siteLink ? <iframe ref={setFrame} className={css.site} title={title} src={sitePreviewSrc(props.siteLink)} /> : null}
+          <OwnFrameAway frame={frame} />
         </div>
         <aside className={css.panel} data-site-editor-screen={screen}
           onKeyDown={(event) => { if (fieldEscape(event) && (faviconOpen || picking)) { event.preventDefault(); setFaviconOpen(false); setPicking(false); } }}>

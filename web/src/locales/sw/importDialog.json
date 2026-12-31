@@ -52,7 +52,7 @@
     "items": [
       "Fungua app.notion.com/developers/connections (“Developer connections” kwenye zana za wasanidi za Notion) na uingie kwenye Notion ikiwa itakuuliza. Ni mmiliki wa nafasi hiyo ya kazi ya Notion pekee anayeweza kuunda muunganisho (katika mipango ya Business na Enterprise, wamiliki wanaweza kuwaruhusu wanachama pia), kwa hivyo kama wewe si mmiliki, mwombe mmiliki auunde.",
       "Ikiwa kwenye orodha tayari kuna muunganisho uliouunda kwa ajili ya Leafen awali, ufungue badala ya kuunda mpya (ule usioutumia tena unaweza kufutwa kwenye “Danger zone” ya ukurasa wake). Vinginevyo, bofya “New connection”, andika jina kama vile Leafen kwenye “Connection name”, hakikisha “Development workspace” ndiyo nafasi ya kazi unayotaka kuhamisha (haiwezi kubadilishwa baadaye), acha “API token” kwenye “Authentication method”, acha “Token expiration” kwenye “No expiration” na ubofye “Create connection”. Tokeni inayoisha muda huzuia “Ingiza mabadiliko tena” baadaye. Kuunda muunganisho kunamaanisha kukubali masharti ya Notion ya wasanidi.",
-      "Kwenye ukurasa wa muunganisho, fungua “Content access” na ubofye “Edit access”. Katika dirisha linalofunguka, kurasa zimepangwa katika vikundi (nafasi zako za timu, kurasa zilizoshirikiwa nawe, kurasa zako za faragha): fungua kila kikundi, weka tiki kwenye kurasa za ngazi ya juu unazotaka kuhamisha na ubofye “Save”. Kurasa zilizo chini yake zitakuja pamoja.",
+      "Kwenye ukurasa wa muunganisho, fungua “Content access” na ubofye “Edit access”. Katika dirisha linalofunguka, kurasa zimepangwa katika vikundi (nafasi zako za timu, kurasa zilizoshirikiwa nawe, kurasa zako za faragha): fungua kila kikundi, weka tiki kwenye kurasa za ngazi ya juu unazotaka kuhamisha na ubofye “Save”. Kurasa zilizo chini yake zitakuja pamoja. Lakini ukurasa ulioondolewa peke yake kwenye muunganisho huu hauji, na ikiwa ni safu mlalo ya hifadhidata, Notion haisemi hivyo na huenda Leafen isiweze kukuambia kwamba haupo.",
       "Rudi kwenye “Configuration”, weka tiki kwenye “Read content” na “Read comments” chini ya “Capabilities” (bila “Read comments” hakuna maoni yatakayoletwa). Leafen husoma tu, kwa hivyo “Update content”, “Insert content” na “Insert comments” zinaweza kubaki zimezimwa. Chini ya “User capabilities”, chagua “Read user information including email addresses” (ili watu wa Notion walinganishwe na wanachama wa Leafen kwa barua pepe na waweze kualikwa). Kisha nakili tokeni (ntn_…) kwa kitufe cha kunakili kilicho kando ya “API token”. Ikiwa “Expires …” inaonekana chini ya tokeni, kwanza weka “New token expiration” kuwa “No expiration” na utengeneze tokeni mpya kwa kitufe cha kuonyesha upya kilicho kando yake."
     ],
     "token": "Kisha weka tokeni katika sehemu ya “Tokeni ya API ya Notion” iliyo chini."
@@ -145,12 +145,18 @@
     "filesAllIn": "Faili ambazo hazikuja sasa ziko katika nafasi zao.",
     "someFailed_one": "Kati ya {{total}}, {{failed}} haikuingia.",
     "someFailed_other": "Kati ya {{total}}, {{failed}} hazikuingia.",
+    "someIn_one": "Faili {{count}} imeingia.",
+    "someIn_other": "Faili {{count}} zimeingia.",
     "unfinished": "Uingizaji wa “{{names}}” haukukamilika — {{imported}} kati ya {{total}} zimeingizwa. Chagua faili zile zile kwa mahali pale pale tena ili kuingiza {{remaining}} zilizobaki.",
     "unfinishedSending": "Uingizaji wa “{{names}}” haukukamilika — utumaji ulisimama katika {{imported}} kati ya {{total}}, kwa hiyo hakuna kilichoingizwa bado. Chagua faili zile zile kwa mahali pale pale tena ili kutuma {{remaining}} zilizobaki na kuziingiza.",
     "endedShort": "{{imported}} kati ya {{total}} zimeingizwa. Chagua faili zile zile kwa mahali pale pale tena ili kuingiza {{remaining}} zilizobaki.",
     "title_one": "Faili {{count}} ya kuingiza",
     "title_other": "Faili {{count}} za kuingiza",
     "lossNote": "Kila faili huwa ukurasa wake (CSV huwa hifadhidata yake), na ZIP huhifadhi folda zake kama kurasa. Muundo, viungo, majedwali na picha huhifadhiwa; rangi, maoni na mpangilio wa ukurasa hazihifadhiwi.",
+    "reading": "Inasoma faili…",
+    "nothingInZip": "ZIP hii haina faili za kuingiza.",
+    "noPages": "Hakuna faili yoyote kati ya hizi inayoweza kuwa ukurasa, kwa hiyo hakuna kilichoingizwa.",
+    "pdfOnItsOwn": "Toa PDF kwenye ZIP na uiingize peke yake ili iwe ukurasa.",
     "start": "Ingiza yote",
     "pending": "Inasubiri",
     "converting": "Inabadilisha",
@@ -263,6 +269,8 @@
       "page_link_other": "Viungo vya kurasa {{count}} — {{why}}",
       "database_template_one": "Kiolezo cha hifadhidata {{count}} — {{why}}",
       "database_template_other": "Violezo vya hifadhidata {{count}} — {{why}}",
+      "row_one": "Safu mlalo {{count}} — {{why}}",
+      "row_other": "Safu mlalo {{count}} — {{why}}",
       "what": {
         "page": "Ukurasa",
         "page_or_database": "Ukurasa au hifadhidata",
@@ -271,6 +279,7 @@
         "synced_block": "Bloku iliyosawazishwa",
         "page_link": "Kiungo cha ukurasa",
         "database_template": "Kiolezo cha hifadhidata",
+        "row": "Safu mlalo",
         "block": "Bloku"
       },
       "why": {
@@ -311,6 +320,7 @@
         "view_property_unresolved": "mwonekano unaotaja sifa ambayo haikuja",
         "stale_hidden_view_property_setting_ignored": "imeacha mpangilio uliofichwa wa sifa ambayo haipo tena",
         "view_row_order_unavailable": "Notion haitoi mpangilio uliowekwa kwa mkono",
+        "view_subitems_not_said": "ina uhusiano unaofanana na ule wa vipengee vyake vidogo, lakini Notion haisemi kama vimewashwa — ikiwa ulivitumia, washa Vipengee vidogo katika Mipangilio zaidi ya hifadhidata hiyo katika Leafen na uchague uhusiano huo",
         "view_subitems_relation_unknown": "Notion haisemi uhusiano upi unaoweka vipengee vidogo ndani — washa Vipengee vidogo katika Mipangilio zaidi ya hifadhidata hiyo katika Leafen na uchague huo",
         "property_values_preserved": "imehifadhiwa kama maandishi kama Notion ilivyoonyesha, kama mpango ulivyochagua",
         "page_not_given": "bila kuingizwa, kwa kuwa Notion haikuupa muunganisho huu",
@@ -318,7 +328,8 @@
         "moved_not_given": "safari hii Notion haikuupa muunganisho huu; hali imeachwa kama ilivyokuwa baada ya kuhamishwa",
         "synced_block_not_given": "bila kuingizwa, kwa kuwa Notion haikuupa muunganisho huu bloku asili",
         "link_target_not_given": "bila kuingizwa, kwa kuwa Notion haikuupa muunganisho huu ukurasa unaolengwa",
-        "template_not_given": "bila kuingizwa, kwa kuwa Notion haikuupa muunganisho huu"
+        "template_not_given": "bila kuingizwa, kwa kuwa Notion haikuupa muunganisho huu",
+        "row_not_given": "kuna uhusiano kutoka safu mlalo nyingine, lakini haikuwezekana kuleta kwa sababu Notion haikutoa data yake kwa muunganisho huu"
       }
     },
     "notGiven_one": "Kitu ambacho Notion haikuupa muunganisho huu: {{count}} — kiangalie kabla hujaacha kabisa kutumia Notion.",
@@ -370,7 +381,18 @@
     "formValues_one": "Thamani {{count}} iliyoandikwa kwenye sehemu ya fomu haikuingizwa",
     "formValues_other": "Thamani {{count}} zilizoandikwa kwenye sehemu za fomu hazikuingizwa",
     "pdfParts_one": "Sehemu {{count}} ya PDF haikuweza kusomwa",
-    "pdfParts_other": "Sehemu {{count}} za PDF hazikuweza kusomwa"
+    "pdfParts_other": "Sehemu {{count}} za PDF hazikuweza kusomwa",
+    "otherFiles_one": "Faili {{count}} haikugeuka kuwa ukurasa",
+    "otherFiles_other": "Faili {{count}} hazikugeuka kuwa kurasa",
+    "automationsToChoose_one": "Otomatiki {{count}} imeingia ikiwa imesimamishwa: chagua tena yafuatayo, kisha uiwashe",
+    "automationsToChoose_other": "Otomatiki {{count}} zimeingia zikiwa zimesimamishwa: chagua tena yafuatayo, kisha uziwashe",
+    "buttonsToChoose_one": "Kitufe {{count}} kina vitendo vya kuchagua tena",
+    "buttonsToChoose_other": "Vitufe {{count}} vina vitendo vya kuchagua tena"
+  },
+  "chooseAgain": {
+    "actions_one": "kitendo {{numbers}}",
+    "actions_other": "vitendo {{numbers}}",
+    "trigger": "kichocheo chake au mwonekano ambao inahusu"
   },
   "archive": {
     "targetNotFresh": "Faili ya Leafen inaweza kuingizwa tu kwenye nafasi ya kazi tupu. Kwenye menyu ya nafasi ya kazi, chagua “Nafasi mpya ya kazi”, kisha “Ingiza kutoka Leafen nyingine”, na itaingizwa hapo.",
@@ -392,6 +414,17 @@
     "copied": "Imenakili maudhui ya nafasi ya kazi kwa usalama",
     "leftOut_one": "Kila kitu kimeingia isipokuwa sehemu {{count}}, ambayo ni tupu au imerahisishwa kuliko ilivyokuwa: {{pages}}",
     "leftOut_other": "Kila kitu kimeingia isipokuwa sehemu {{count}}, ambazo ni tupu au zimerahisishwa kuliko zilivyokuwa: {{pages}}",
+    "lost": {
+      "icon": "aikoni",
+      "cover": "jalada",
+      "style": "mtindo",
+      "reactions": "maitikio",
+      "verification": "alama ya uthibitisho",
+      "wiki": "mipangilio ya wiki",
+      "times": "tarehe",
+      "people": "aliyeuunda",
+      "formatting": "muundo wa maandishi"
+    },
     "openFirstPage": "Fungua ukurasa wa kwanza",
     "diagnosticId": "ID ya utambuzi: {{id}}",
     "errorDetail": "Maelezo ya kiufundi: {{detail}}",
@@ -406,10 +439,14 @@
     "intoWorkspaceBody": "Nafasi hii ya kazi tayari ina kurasa, kwa hiyo {{name}} inaingia kama uhamisho: chagua ukurasa itakaoingia chini yake na angalia kinachohamishwa, na itakuja na mahusiano na faili zake. Ili kuirejesha yote kama nafasi ya kazi inayojitegemea, unda nafasi mpya ya kazi.",
     "intoWorkspaceBodyChoose": "Nafasi hii ya kazi tayari ina kurasa, kwa hiyo faili ya Leafen inaingia kama uhamisho, chini ya ukurasa unaochagua, pamoja na mahusiano na faili zake. Ili kuirejesha yote kama nafasi ya kazi inayojitegemea, unda nafasi mpya ya kazi.",
     "intoWorkspace": "Ilete ndani",
+    "againTitle": "Ingiza faili ya Leafen tena",
+    "againBody": "Yaliyomo katika {{name}} yaliingizwa hapo awali kwenye <place>{{place}}</place> katika nafasi hii ya kazi. Kuyaingiza tena kutaongeza yaliyo mapya huko na kusasisha yaliyobadilika kwenye faili. Ulichobadilisha hapa pekee kitabaki; mahali ambapo faili pia ilibadilika, toleo la faili litachukua nafasi yake, na utaona ni wapi.",
+    "again": "Ingiza tena",
     "moveTitle": "Leta faili ya Leafen",
     "moveRefused": "Imeshindwa kusoma faili ya Leafen. Ihamishe nje tena kutoka Leafen na ujaribu tena.",
     "moveRefusedWhy": "Imeshindwa kusoma faili ya Leafen — {{detail}}. Ihamishe nje tena kutoka Leafen na ujaribu tena.",
     "notLeafenFile": "ZIP hii si faili ya Leafen. Ikiwa ilihamishwa nje na programu nyingine, iweke kwenye “{{box}}” hapo juu katika Ingiza.",
+    "fileNewer": "Faili hii iliundwa kwenye seva ya Leafen yenye toleo jipya zaidi, kwa hiyo bado haiwezi kusomwa hapa. Sasisha Leafen kwenye seva hii, na itaweza kuingizwa.",
     "fileDamaged": "Faili ya Leafen imeharibika au imefungwa kwa ZIP tena na programu nyingine, kwa hiyo haikuweza kusomwa. Chagua faili kama ilivyohamishwa nje na Leafen, au ihamishe nje tena kutoka Leafen.",
     "fileStopped": "Leafen ilisimama ilipokuwa ikiingiza faili hii. Jaribu tena.",
     "moveEarlierFailed": "Imeshindwa kupakia kile kilichoingizwa kutoka faili za Leafen awali",
@@ -420,6 +457,11 @@
     "moveAgain": "Ili kuingiza tena, hamisha nje kurasa zilezile kutoka Leafen tena na uchague faili hiyo kwenye kadi ya Leafen katika Ingiza."
   },
   "csvWindow": {
+    "notCsv": {
+      "excel": "Hii ni faili ya Excel. Ihifadhi kama CSV katika Excel, kisha uchague faili hiyo.",
+      "spreadsheet": "Hii ni lahajedwali. Ihamishe nje kama CSV kutoka programu iliyoitengeneza, kisha uchague faili hiyo.",
+      "other": "Hii si faili ya CSV. Chagua jedwali lililohifadhiwa kama CSV."
+    },
     "location": "Mahali pa kuingizia",
     "searchPages": "Tafuta kurasa…",
     "searchPagesOrDatabases": "Tafuta kurasa au hifadhidata…",
@@ -537,7 +579,16 @@
     "tooMany_other": "Unaweza kuchagua hadi faili {{count}} kwa wakati mmoja.",
     "tooLarge": "Kila faili inaweza kuwa hadi {{size}} MiB.",
     "remove": "Ondoa {{name}}",
-    "continue": "Endelea"
+    "continue": "Endelea",
+    "linkedNotes": {
+      "markdown": "Noti hizi zimeunganishwa kwa viungo. Zihamishe kwa Zana za Markdown katika programu-jalizi ya Zana za Uingizaji ili zibaki na viungo na picha zake. Ukiendelea hapa, [[viungo]] vitabaki kuwa maandishi.",
+      "logseq": "Noti hizi zimeunganishwa kwa viungo. Zihamishe kwa zana ya Logseq katika programu-jalizi ya Zana za Uingizaji ili zibaki na viungo na picha zake. Ukiendelea hapa, [[viungo]] vitabaki kuwa maandishi."
+    },
+    "linkedNotesMove": {
+      "markdown": "Hamisha kwa Zana za Markdown",
+      "logseq": "Hamisha kwa zana ya Logseq"
+    },
+    "linkedNotesInstall": "Sakinisha Zana za Uingizaji"
   },
   "history": {
     "planChanged": "Mpango umebadilika. Kuingiza tena kutahamisha vitu kama mpango mpya unavyosema.",
@@ -711,7 +762,7 @@
     "phaseStill": "haijabadilika kwa {{time}} — inaendelea yenyewe",
     "phaseReadMadeLater": "{{read}}. Leafen itaunda vyote kwa pamoja usomaji ukiisha.",
     "phaseReadChangesLater": "{{read}}. Kila kitu cha uhamishaji wa mwisho uliokamilika ({{time}}) kipo hapa; usomaji ukiisha, kitakachobadilika ni kile tu kilichobadilika katika Notion.",
-    "tally": "{{made}} zilizoundwa mpya · {{changed}} zilizobadilishwa · {{kept}} zilizoachwa kama zilivyokuwa",
+    "tally": "Kwa kuhesabu kila bloku pia: {{made}} zilizoundwa mpya · {{changed}} zilizobadilishwa · {{kept}} zilizoachwa kama zilivyokuwa",
     "openReport": "Fungua ripoti ya uingizaji",
     "closeAnytime": "Unaweza kufunga dirisha hili. Uingizaji unaendelea, na utapata arifa kwenye kikasha chako utakapoisha au kusimama.",
     "stopped": "Uingizaji umesimama.",
@@ -742,6 +793,12 @@
     "draftFailed": "Imeshindwa kuandaa uingizaji. Jaribu tena.",
     "done": "Uingizaji umekamilika",
     "moved": "Zilizohamishwa: kurasa {{pages}} · hifadhidata {{databases}} · safu mlalo {{rows}}",
+    "overwritten_one": "Mahali {{shown}} palipobadilishwa hapa pia pamewekwa badiliko la chanzo",
+    "overwritten_other": "Mahali {{shown}} palipobadilishwa hapa pia pamewekwa mabadiliko ya chanzo",
+    "overwrittenWas": "Awali:",
+    "overwrittenWasEmpty": "tupu",
+    "overwrittenMore_one": "Mahali {{shown}} zaidi pamo katika ripoti ya uingizaji.",
+    "overwrittenMore_other": "Mahali {{shown}} zaidi pamo katika ripoti ya uingizaji.",
     "movedPlanned": "Mpango ulikuwa na kurasa {{pages}} · hifadhidata {{databases}} · safu mlalo {{rows}}.",
     "movedFewer": "Kilicho pungufu ya mpango ni kile ambacho Notion haikukitoa wakati wa uhamishaji: kilifutwa au kuhamishwa katika Notion tangu skani, au ni chanzo ambacho hakijashirikiwa na muunganisho huu.",
     "movedMore": "Kilicho zaidi ya mpango ni kile ambacho uhamishaji ulikikuta zaidi ya skani: husoma ndani ya maudhui ya safu mlalo, ambako ulikuta kurasa na hifadhidata ambazo skani haikuzipata, au zilitengenezwa katika Notion au kuongezwa kwenye muunganisho huu tangu skani.",
@@ -865,14 +922,17 @@
     "stagingName": "Inahamishwa kutoka {{name}}",
     "bundleRefused": "Imeshindwa kuingiza kifurushi. Jaribu kukitengeneza tena kwenye programu-jalizi.",
     "bundleRefusedWhy": "Imeshindwa kuingiza kifurushi — {{detail}}. Kirekebishe kwenye programu-jalizi na ukitengeneze tena.",
+    "refusalDetails": "Maelezo",
     "bundleUnreadable": "Imeshindwa kusoma faili ya kifurushi iliyoundwa na programu-jalizi. Jaribu kukitengeneza tena kwenye programu-jalizi.",
     "bundleNotFitting": "Leafen haiwezi kuingiza sehemu kadhaa za kifurushi kilichoundwa na programu-jalizi. Kitengeneze tena kwenye programu-jalizi, na kama hiyo haisaidii, mweleze mtengenezaji wa programu-jalizi.",
     "bundleStopped": "Leafen ilisimama ilipokuwa ikileta kifurushi. Jaribu tena.",
     "allRoots": "Chagua zote",
     "moreRoots": "Hizi pia ziko kwenye ngazi ya juu kabisa ya faili, lakini hazikuingizwa mara iliyopita. Chagua yoyote ili uingize sasa.",
     "again": "Inaingiza tena kutoka kwenye kifurushi kipya",
-    "againLead": "Inaendesha mpango wa mwisho tena: vipya huingia, kilichobadilika katika {{name}} husasishwa, na ulichobadilisha katika nafasi hii ya kazi kinabaki.",
-    "earlier": "Umehamisha kutoka zana hii hadi kwenye nafasi hii ya kazi hapo awali. Kuhamisha maudhui yale yale tena kunaendeleza uingizaji huo; chochote kingine huhamishwa kivyake.",
+    "renamed_one": "Noti {{count}} inaonekana kuwa imebadilishwa jina au imehamishwa, kwa hivyo iko hapa mara mbili: mara moja kama ilivyokuwa na mara moja kama ilivyo sasa. Ikiwa uliongeza kitu kwenye ukurasa wa zamani, kipeleke kwenye ukurasa mpya, kisha uhamishe ule wa zamani kwenye Tupio.",
+    "renamed_other": "Noti {{count}} zinaonekana kuwa zimebadilishwa majina au zimehamishwa, kwa hivyo kila moja iko hapa mara mbili: mara moja kama ilivyokuwa na mara moja kama ilivyo sasa. Ikiwa uliongeza kitu kwenye ukurasa wa zamani, kipeleke kwenye ukurasa wake mpya, kisha uhamishe ule wa zamani kwenye Tupio.",
+    "againLead": "Inaendesha mpango wa mwisho tena: vipya huingia, na kilichobadilika katika {{name}} husasishwa. Ulichobadilisha katika nafasi hii ya kazi pekee kinabaki; mahali ambapo {{name}} pia ilibadilika, toleo lake huchukua nafasi yake, na utaona ni wapi.",
+    "earlier": "Umehamisha kutoka zana hii hadi kwenye nafasi hii ya kazi hapo awali. Kuhamisha maudhui yale yale tena kunaendeleza uingizaji huo; chochote kingine huhamishwa kivyake. Uingizaji huo ukiendelea, toleo la zana huchukua nafasi ya ulichobadilisha hapa mahali ambapo toleo hilo pia lilibadilika.",
     "earlierFailed": "Imeshindwa kupakia yaliyohamishwa kutoka zana hii awali",
     "driveVaults": "Hazina za Obsidian kwenye Drive yako",
     "driveVaultsFailed": "Imeshindwa kupakia hazina zilizo kwenye Drive yako",
@@ -886,6 +946,7 @@
       "import": "Inakagua na kuingiza kifurushi"
     },
     "stagingLead": "Inapomaliza, rasimu ya kile kitakachohamishwa itaonekana. Mahali hapa hufutwa uingizaji ukikamilika.",
+    "stagingLeadAgain": "Kifurushi kikishaingia, kinaendeleza uingizaji wa mwisho kwa mpango wake. Nafasi ya kazi ya muda inayohifadhi kifurushi hufutwa uingizaji ukikamilika.",
     "findTitle": "Tafuta programu-jalizi zaidi",
     "findMore": "Programu-jalizi zinazohamisha kutoka zana nyingine",
     "findFirst": "Programu-jalizi zinazohamisha kutoka zana kama Obsidian",

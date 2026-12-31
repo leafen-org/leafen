@@ -6,6 +6,8 @@
   "notOpening": "Poveznice se izrađuju pomoću adrese {{address}}, ali kada je poslužitelj provjerio, Leafen se na njoj nije otvorio. Otvarat će se kada administrator ispravi adresu.",
   "quick": "Ovo je privremena adresa: mijenja se svaki put kad se Leafen ponovno pokrene (nakon ažuriranja ili ponovnog pokretanja ovog računala ili Dockera) i kad se tunel isključi i uključi, a tada agenti, telefoni i poveznice koji je koriste prestaju raditi. Za adresu koja ostaje stalna upotrijebite vlastitu domenu, vlastiti Cloudflare tunel ili Tailscale u odjeljku Administracija poslužitelja → Pristup izvana.",
   "quickAway": "Ovo je privremena adresa: mijenja se svaki put kad Leafen ponovno krene (nakon ažuriranja ili ponovnog pokretanja računala na kojem Leafen radi ili Dockera) i kad se tunel isključi i ponovno uključi, a tada agenti, telefoni i poveznice koje je koriste prestaju raditi. Za adresu koja ostaje ista upotrijebite vlastitu domenu, vlastiti Cloudflare tunel ili Tailscale u odjeljku Administracija poslužitelja → Pristup izvana.",
+  "devicesFirst": "Telefoni i druga računala moći će otvoriti ovaj poslužitelj kad se uključi pristup izvana.",
+  "askAdministrator": "Zamolite administratora poslužitelja da uključi vanjski pristup.",
   "turnOn": "Uključi pristup izvana",
   "fixAddress": "Promijeni adresu",
   "keepAddress": "Postavi stalnu adresu"

@@ -8,6 +8,7 @@ import { commentDraftEmpty } from "./commentModel";
 import { useCommentDraft } from "./commentDraftStore";
 import type { OpenCommentsDetail } from "./commentPanelEvents";
 import styles from "./MarginDiscussions.module.css";
+import { holdNewCommentField } from "./newCommentFields";
 import { usePendingCommentMark } from "./pendingCommentMark";
 import { commentTextPlaces } from "./commentQuotePlaces";
 import { useCommentsPanelController } from "./useCommentsPanelController";
@@ -29,7 +30,7 @@ export function MarginCommentDraft({ detail, pageId, rowId, session, workspaceId
   session: Session;
   workspaceId?: string;
   onStatus?: ProductStatusSink;
-  /** Whether the reader may comment on the page. */
+  /** Whether the reader may comment on the page: no longer, the words marked for it look as the others do. */
   canComment: boolean;
   /** Its draft is put away: the field is left, its card resting. */
   kept: boolean;
@@ -44,13 +45,17 @@ export function MarginCommentDraft({ detail, pageId, rowId, session, workspaceId
   const controller = useCommentsPanelController({ pageId, rowId, blockId: detail.blockId, session, workspaceId, onStatus, canComment,
     initialQuote: detail.initialQuote, initialQuoteStart: detail.initialQuoteStart, initialQuoteEnd: detail.initialQuoteEnd,
     initialQuotePlaces: detail.initialQuotePlaces });
-  usePendingCommentMark(detail.blockId && detail.initialQuoteStart !== undefined && detail.initialQuoteEnd !== undefined
+  usePendingCommentMark(canComment && detail.blockId && detail.initialQuoteStart !== undefined && detail.initialQuoteEnd !== undefined
     ? commentTextPlaces(detail.blockId, detail.initialQuoteStart, detail.initialQuoteEnd, detail.initialQuotePlaces) : null,
   kept ? "kept" : "writing");
   const { draftRef } = controller;
   const [sending, setSending] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  useEffect(() => detail.blockId ? holdNewCommentField(rowId ?? pageId, detail.blockId, "margin") : undefined, [detail.blockId, pageId, rowId]);
+  // One come back resting — the page opened again, the window widened — takes no caret till it is taken up.
+  const resting = useRef(kept && focusTurn === 0);
   useEffect(() => {
+    if (resting.current) { resting.current = false; return undefined; }
     const frame = window.requestAnimationFrame(() => giveNewCommentCaret(box.current, () => draftRef.current?.focus()));
     return () => window.cancelAnimationFrame(frame);
   }, [draftRef, focusTurn]);

@@ -232,7 +232,7 @@ export function PageHistoryAuthorName({ author, actorLabel }: {
   // An integration works as its own bot: the history names it alone.
   if (author.integration) return <>{author.connectionName}</>;
   // A person made it through the connection, and a person's name takes "님이" here as in the
-  // updates' "… 통해" line (koreanParticles.ts); the connection's name keeps the pair.
+  // updates' "… 통해" line (koreanParticles.ts); the connection's name takes the one that fits it.
   return (
     <>
       {t("updatesPanel:versions.byConnection", {

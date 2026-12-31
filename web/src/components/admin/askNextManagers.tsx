@@ -31,10 +31,10 @@ export async function askNextManagers(session: Session, person?: { id: string; n
   document.body.append(host);
   const root = createRoot(host);
   return new Promise((resolve) => {
-    const answer = (goOn: boolean) => {
+    const answer = (goOn: boolean | null) => {
       root.unmount();
       host.remove();
-      resolve(goOn);
+      resolve(goOn ?? false);
     };
     root.render(<NextManagers session={session} apps={apps} person={person} onAnswer={answer} />);
   });
@@ -44,7 +44,7 @@ function NextManagers({ session, apps, person, onAnswer }: {
   session: Session;
   apps: readonly PlatformManaged[];
   person?: { id: string; name: string };
-  onAnswer(goOn: boolean): void;
+  onAnswer(goOn: boolean | null): void;
 }) {
   const { t } = useTranslation(["serverConsole", "common"]);
   const titleId = useId(), group = useId();

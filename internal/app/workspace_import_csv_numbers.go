@@ -1,68 +1,49 @@
 package app
 
-import (
-	"regexp"
-	"strings"
-)
+import "strings"
 
-// A CSV cell's number reads as its importer writes numbers, as a number
-// typed into a cell does (web numberFormat.ts readTypedNumber): where they
-// write a decimal comma — their language's, or the account's "1.000.000,00"
-// — the CSV window says so (decimalComma, csvDecimalComma) and the point
-// and the comma swap roles first, so "169,64" is 169.64 and "2.150.000,00"
-// 2150000; read as written in English they came in as 16964 and nothing,
-// saying nothing. Then a comma is the decimal mark before its last one or two
-// digits, the whole number before it digits alone or grouped in threes by
-// points or by commas ("1,234,56" 1234.56), or before more digits after a
-// whole number grouped by points ("1.234,567" 1234.567); before one or two
-// digits after a whole number grouped otherwise it is no number
-// ("12,3456,78"); any other comma is a thousands mark left out ("1,234"
-// 1234). web/src/lib/csvImportModel.ts reads the same.
+// A CSV's numbers read each as the same words typed into a cell
+// (written_number.go), its unit left out ("2시간" 2), in its column's decimal
+// mark, as the CSV window reads them (web/src/lib/csvNumbers.ts). A file from
+// another program is written in that program's marks, not its importer's, so
+// the column says which its decimal mark is (decimal_mark.go): with a "0.125"
+// in it "1.234" is 1.234 whoever brings it, with a "169,64" 1234. Only a
+// column whose cells all read two ways is read as its importer writes
+// numbers, which the window says (decimalComma and spacedThousands,
+// csvDecimalComma and csvSpacedThousands); one holding both kinds reads each
+// cell as it shows, the rest as its importer writes. Read the importer's way
+// whatever the cells said, a "0.125" from another program came in as 125 for
+// one who writes a decimal comma, saying nothing.
 
-var (
-	workspaceImportCSVGroupedPattern = regexp.MustCompile(`^\d{1,3}(?:\.\d{3})+$|^\d{1,3}(?:,\d{3})+$`)
-	workspaceImportCSVFewDigits      = regexp.MustCompile(`^\d{1,2}$`)
-	workspaceImportCSVAllDigits      = regexp.MustCompile(`^\d*$`)
-)
-
-// workspaceImportCSVNumberText is a number's text with a point for its
-// decimal mark and no thousands marks, read so; false for none.
-func workspaceImportCSVNumberText(text string, decimalComma bool) (string, bool) {
-	if decimalComma {
-		text = strings.Map(func(mark rune) rune {
-			switch mark {
-			case '.':
-				return ','
-			case ',':
-				return '.'
+// workspaceImportCSVNumberMarks is how a number column of these cells reads,
+// brought by one who writes numbers with marks.
+func workspaceImportCSVNumberMarks(cells []string, marks numberMarks) numberMarks {
+	return marks.in(func(yield func(string) bool) {
+		for _, cell := range cells {
+			number, _ := workspaceImportCSVWithoutCurrency(cell)
+			for text := range writtenNumberTexts(number) {
+				if !yield(text) {
+					return
+				}
 			}
-			return mark
-		}, text)
-	}
-	sign := ""
-	if strings.HasPrefix(text, "-") || strings.HasPrefix(text, "+") {
-		sign, text = text[:1], text[1:]
-	}
-	if comma := strings.LastIndex(text, ","); comma >= 0 {
-		whole, fraction := text[:comma], text[comma+1:]
-		grouped := workspaceImportCSVGrouped(whole)
-		decimal := sign + strings.NewReplacer(".", "", ",", "").Replace(whole) + "." + fraction
-		if workspaceImportCSVFewDigits.MatchString(fraction) {
-			return decimal, grouped
 		}
-		if fraction != "" && workspaceImportCSVAllDigits.MatchString(fraction) && strings.Contains(whole, ".") && grouped {
-			return decimal, true
-		}
-	}
-	return sign + strings.ReplaceAll(text, ",", ""), true
+	})
 }
 
-// workspaceImportCSVGrouped is whether a whole number is digits alone, or
-// one to three digits then groups of three, all parted by points or all by
-// commas.
-func workspaceImportCSVGrouped(whole string) bool {
-	if !strings.ContainsAny(whole, ".,") {
-		return workspaceImportCSVAllDigits.MatchString(whole)
+// workspaceImportCSVWithoutCurrency is a cell's number without its currency
+// ("₩１９，５００" "19,500", "SGD320.00" "320.00", and "SEK", whose E would be
+// an exponent), nor the point that ends a shortened word ("Rs.1,234" 1234, not
+// the 0.1234 a cell takes from it, where whoever types it sees so); false for
+// one signed twice.
+func workspaceImportCSVWithoutCurrency(value string) (string, bool) {
+	text := numberWordPoint.ReplaceAllString(strings.TrimSpace(asciiDigitsText(value)), "$1")
+	// An amount as a ZIP's currency column holds one ("SGD320.00", "CHF -12.25").
+	if amount := workspaceImportCSVAmountPattern.FindStringSubmatch(text); amount != nil && workspaceImportCSVAmountSigns[amount[1]] != "" {
+		return amount[2] + amount[3], true
 	}
-	return workspaceImportCSVGroupedPattern.MatchString(whole)
+	match := workspaceImportCSVCurrencyPattern.FindStringSubmatch(text)
+	if match == nil {
+		return text, true
+	}
+	return match[1] + match[2] + match[3], match[1] == "" || match[2] == ""
 }

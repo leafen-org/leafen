@@ -128,10 +128,10 @@
 /* The search under the head: 266px, 12px in and 8px down, its words 6px
    in. */
 .search {
+  display: block;
   box-sizing: border-box;
-  width: calc(100% - 16px);
+  width: 100%;
   height: 28px;
-  margin: 8px 8px 4px;
   padding: 0 6px;
   border: 0;
   border-radius: 6px;
@@ -140,15 +140,17 @@
   color: var(--text-default);
   font-size: 14px;
 }
+/* Focused, a 2px ring half in and half out. */
 .search:focus { outline: none; box-shadow: var(--name-field-ring-focus); }
-/* The search a database opened alone starts with: "입력 값 지우기" over its end,
-   2px in, its words 6px in and up to 26px from its end while it holds any;
-   focused, a 2px ring half in and half out. 12px under it the first row. */
-.searchBox { position: relative; display: block; margin: 8px; }
-.searchBox > .search { display: block; width: 100%; margin: 0; }
-.searchBox > .search:focus { box-shadow: var(--name-field-ring-focus); }
+/* "입력 값 지우기" stands over its end, 2px in, its words 6px in and up to 26px
+   from its end while it holds any. */
+.searchBox { position: relative; display: block; margin: 8px 8px 4px; }
 .search[data-filled] { padding-inline-end: 26px; }
-.searchBox + .rows > .start:first-child { margin-top: 12px; }
+/* What stands first under it keeps its own room past those 4px. */
+.searchBox[data-leads="false"] + .rows { display: flow-root; }
+/* The one a new database starts with: 12px under it the first row. */
+.searchBox[data-leads="true"] { margin-bottom: 8px; }
+.searchBox[data-leads="true"] + .rows > .start:first-child { margin-top: 12px; }
 /* The sources' lists, alike in each screen that lists them: a gray
    heading 14px under what is over it, then the sources 1px apart, 9px
    under it — 45px with their place on a second line in the paler gray, 28

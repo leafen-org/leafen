@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"leafen.org/leafen/internal/account"
+	"leafen.org/leafen/internal/nothingdone"
 	"leafen.org/leafen/internal/outbound"
 )
 
@@ -55,6 +56,8 @@ func (service *Service) tokenRequest(ctx context.Context, app *installed, provid
 		// Such a login's token address needn't be among what the app reaches: Leafen alone asks it.
 		entries = append(entries, outbound.Entry{URL: provider.TokenURL})
 	}
+	// A code is taken once.
+	nothingdone.Did(ctx)
 	return outbound.TokenRequest(ctx, entries, provider, client.ID, secret, form, relayErrors)
 }
 

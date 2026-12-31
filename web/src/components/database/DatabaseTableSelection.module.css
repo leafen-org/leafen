@@ -225,7 +225,6 @@
 .selectionIconAction svg,
 .selectionMenuItem svg,
 .subitemToggle svg,
-.summaryMenuItem .check svg,
 .peopleOption .check svg,
 .filesMenuItem button svg,
 .relationOption .check svg,
@@ -521,25 +520,6 @@ button.subitemToggle:focus-visible {
   composes: popover from "./TableCalculationMenu.module.css";
   position: fixed;
   z-index: 53;
-}
-.summaryMenuItem {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  min-height: 28px;
-  padding: 0 7px;
-  border-radius: 4px;
-  color: var(--text-default);
-  font-size: 13px;
-  text-align: start;
-}
-.summaryMenuItem:hover,
-.summaryMenuItem:focus-visible,
-.summaryMenuItem[data-active="true"] {
-  background: var(--bg-hover);
-  outline: none;
 }
 .rowCount {
   padding: 8px;

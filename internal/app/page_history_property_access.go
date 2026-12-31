@@ -101,17 +101,23 @@ func (access *pageHistoryPropertyAccess) redactValues(rowID string, values map[s
 		}
 	}
 	for _, propertyID := range hidden {
+		// One worked out for the version says it is empty: with none, its
+		// preview works it out itself, from what the reader was given.
+		if kind := values[propertyID].Type; kind == graphValueTypeFormula || kind == graphValueTypeRollup {
+			values[propertyID] = pageHistoryRowValue{Type: kind, Value: json.RawMessage(`""`)}
+			continue
+		}
 		delete(values, propertyID)
 	}
 	return nil
 }
 
 // redactPageHistorySnapshot applies the rules to a version as it stood, and
-// leaves out of its databases the linked sources the reader may not read
+// leaves out of it the sources on other pages the reader may not read
 // now (page_history_linked_source_access.go) and the unlinked items the
 // reader has no role in now (database_row_unlinked_access.go).
 func redactPageHistorySnapshot(app core.App, readerID, pageID string, response *pageHistorySnapshotResponse) error {
-	if err := hidePageHistoryUnreadableLinkedSources(app, readerID, pageID, response); err != nil {
+	if err := hidePageHistoryUnreadableSources(app, readerID, pageID, response); err != nil {
 		return err
 	}
 	rowIDs := []string{}
@@ -153,7 +159,7 @@ func redactPageHistorySnapshot(app core.App, readerID, pageID string, response *
 	if err := redactPageHistoryPropertyValues(app, readerID, pageID, response); err != nil {
 		return err
 	}
-	return pageHistorySettingsAsShown(app, readerID, response)
+	return pageHistorySettingsAsShown(app, readerID, pageID, response)
 }
 
 // redactPageHistoryPropertyValues leaves out of a version the values of the

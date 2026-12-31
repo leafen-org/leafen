@@ -237,8 +237,8 @@ export function PhonePeopleFilterValue({ property, value, snapshot, onChange, on
 
 /**
  * A relation filter's pages as the desktop's list gives them (useFilterPages):
- * "이 페이지" first where the view names one — a template's own page by its
- * name, "이 템플릿" beside it — or a sprint relation's places, then the related
+ * a sprint relation's places first, then "이 페이지" where the view names one
+ * — a template's own page by its name, "이 템플릿" beside it — then the related
  * database's pages in the relation picker's order.
  */
 export function PhonePagesFilterValue({ property, value, snapshot, onChange, onClear }: {

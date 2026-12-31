@@ -8,6 +8,7 @@ import { useBoardColumnDrop, type BoardCardDrop } from "./boardColumnDrop";
 import type { BoardBucket } from "./boardViewModel";
 import { chipStyle } from "./colors";
 import { GroupPageGlyph } from "./GroupPageGlyph";
+import { groupPageId, GroupPageName } from "./GroupPageName";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { useViewOffersNewRows } from "./databaseArchivedRowsContext";
 import styles from "./databaseSheet";
@@ -17,7 +18,7 @@ import { ownWords } from "@/lib/textDirection";
 /** A folded sub-group's part of a column, none of its cards drawn: a card let go on the sub-group's name goes first among them, in the column it is let go in (boardRoomColumn). */
 function FoldedCell({ columnKey, laneKey, drop }: { columnKey: string; laneKey: string; drop: BoardCardDrop }) {
   const cellRef = useRef<HTMLDivElement>(null);
-  const over = useBoardColumnDrop(cellRef, columnKey, drop.dragScope, { count: 0, rowIds: [], laneKey, onDropAt: drop.onDropAt, onDropGroup: () => {}, canTakeCard: drop.canTakeCard });
+  const over = useBoardColumnDrop(cellRef, columnKey, drop.dragScope, { count: 0, rowIds: [], laneKey, onDropAt: drop.onDropAt, canTakeCard: drop.canTakeCard });
   return <div ref={cellRef} className={`${styles.boardCol} ${laneStyles.foldedCell}`} data-board-part="folded" data-card-group={columnKey} data-subgroup-id={laneKey}>
     {over === "end" && <div className={`${styles.boardDropLine} ${laneStyles.foldedLine}`} aria-hidden="true" />}
   </div>;
@@ -119,12 +120,14 @@ export function BoardLanes<Row extends { id: string }>({ columns, lanes, laneKey
   );
 }
 
-/** A sub-group's name as its head shows it: a status's mark or option, an option's chip, no value's words, or its value's. */
+/** A sub-group's name as its head shows it: a status's mark or option, an option's chip, a relation's page (GroupPageName), no value's words, or its value's. */
 function laneName<Row>(lane: BoardBucket<Row>, person = false) {
   if (person) return <span className={styles.boardValueGroup}>
     <PersonAvatar className={styles.personAvatar} userId={lane.key} name={lane.label} size={20} />
     <span className={styles.boardColName} {...ownWords()}>{lane.label}</span>
   </span>;
+  const pageId = groupPageId(lane);
+  if (pageId) return <GroupPageName pageId={pageId} page={lane.page} name={lane.label} className={laneStyles.lanePage} />;
   return statusGroupTitle(lane, lane.label) ?? (lane.color ? <span className={styles.chip} style={chipStyle(lane.color)}><span className={styles.chipText} {...ownWords()}>{lane.label}</span></span>
     : lane.key === "__none" ? <span className={styles.boardNoGroup}>{lane.label}</span>
     : <span className={styles.boardValueGroup}><GroupPageGlyph page={lane.page} pixels={18} />{lane.label}</span>);

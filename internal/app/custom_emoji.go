@@ -281,6 +281,11 @@ func renameCustomEmoji(event *core.RequestEvent) error {
 		if !available {
 			return errCustomEmojiNameConflict
 		}
+		if fileID != current.FileID {
+			if err := refuseNewEmojiPicture(txApp, authorization.Workspace, current); err != nil {
+				return err
+			}
+		}
 		now := time.Now().UTC().UnixMilli()
 		updated, err := txApp.DB().Update(customEmojisTable, dbx.Params{
 			"name": name, "name_key": nameKey, "file_id": fileID, "revision": current.Revision + 1,

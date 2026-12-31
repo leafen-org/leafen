@@ -13,6 +13,7 @@ import (
 // module, which registers their routes.
 func registerOrganizationAuditRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+organizationAuditEventListPath, listOrganizationAuditEventsRoute)
+	event.Router.GET(apiRoot+organizationAuditPeopleListPath, listOrganizationAuditPeopleRoute)
 	// An account's history and who sees what of it (account_history.go).
 	event.Router.GET(apiRoot+accountHistoryReadPath, readAccountHistoryRoute)
 	event.Router.GET(apiRoot+accountHistoryPolicyReadPath, readAccountHistoryPolicyRoute)

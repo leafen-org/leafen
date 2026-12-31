@@ -1,9 +1,12 @@
 import { useEffect, type RefObject } from "react";
+import { showInScreen } from "@/lib/scrollStartBeforePaint";
 import styles from "./SettingsWindow.module.css";
 
 /**
  * A row picked from the settings search, by the section it is in and its
  * title, then the titles of the rows that draw it, shown while it isn't drawn.
+ * One a list names by who made it, two of which may read the same (an app), is
+ * picked by its `data-settings-row`.
  */
 export type FoundSettingsRow = { section: string; titles: string[]; picked: number };
 
@@ -19,6 +22,8 @@ const LIT_MS = 5000;
 function settingsRowNamed(content: Element, title: string): HTMLElement | null {
   const wanted = title.trim();
   if (!wanted) return null;
+  const keyed = content.querySelector<HTMLElement>(`[data-settings-row="${CSS.escape(wanted)}"]`);
+  if (keyed) return keyed;
   // Its words, or its own words beside a mark it holds: a row's badge
   // ("패스키" with "권장됨"), a tab's count ("그룹" with its number) — 2026-12-03:
   // neither was lit as found.
@@ -58,10 +63,9 @@ function settingsRowNamed(content: Element, title: string): HTMLElement | null {
  * below, one already in sight stays where it is. It waits
  * for the section's reads to draw the row, and once lit stays in sight while
  * the reads above it draw (2026-12-03: 에이전트's "MCP 서버 URL" went 330px
- * down, out of sight), until the person scrolls or acts. `beforeReveal` puts
- * the section at its top first if it isn't yet, the row measured from there.
+ * down, out of sight), until the person scrolls or acts.
  */
-export function useFoundSettingsRow(panelRef: RefObject<HTMLElement | null>, found: FoundSettingsRow | null, section: string, beforeReveal: () => void) {
+export function useFoundSettingsRow(panelRef: RefObject<HTMLElement | null>, found: FoundSettingsRow | null, section: string) {
   useEffect(() => {
     const panel = panelRef.current;
     if (!panel || !found || found.section !== section) return undefined;
@@ -91,8 +95,7 @@ export function useFoundSettingsRow(panelRef: RefObject<HTMLElement | null>, fou
       const fold = row.closest("details");
       if (fold && !fold.open) fold.open = true;
       row.classList.add(styles.foundRow);
-      beforeReveal();
-      row.scrollIntoView({ block: "nearest" });
+      showInScreen(row, "nearest");
       lit = row;
       unlit = window.setTimeout(() => row.classList.remove(styles.foundRow), LIT_MS);
     };
@@ -112,5 +115,5 @@ export function useFoundSettingsRow(panelRef: RefObject<HTMLElement | null>, fou
       window.clearTimeout(unlit);
       lit?.classList.remove(styles.foundRow);
     };
-  }, [beforeReveal, found, panelRef, section]);
+  }, [found, panelRef, section]);
 }

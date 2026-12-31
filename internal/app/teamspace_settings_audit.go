@@ -23,16 +23,6 @@ func teamspaceAuditTargetType(workspaceID string, response teamspaceMutationResp
 	return "teamspace"
 }
 
-// teamspaceSettingsAuditBefore reads the settings a change of them starts
-// from; nil for a change of a teamspace.
-func teamspaceSettingsAuditBefore(app core.App, authority teamspaceAuthority, action string) (*storedTeamspaceSettings, error) {
-	if action != teamspaceActionSetDefaults && action != teamspaceActionUpdateSettings {
-		return nil, nil
-	}
-	settings, err := loadTeamspaceSettings(app, authority)
-	return &settings, err
-}
-
 // addTeamspaceSettingsAudit puts what a settings change changed on its audit
 // line's metadata, as "from" and "to": the default teamspaces' names in their
 // order, or whether only owners make teamspaces.

@@ -60,12 +60,17 @@
     "textNoAddress": "Les données de ce serveur ont été déplacées vers un autre serveur. Les modifications effectuées ici ne sont pas conservées. Ouvrez Leafen à l’adresse du serveur qui a repris les données.",
     "open": "Ouvrir le nouveau serveur",
     "paused": "Ce serveur ne parvient pas à joindre son emplacement de sauvegarde pour le moment, et son serveur de secours pourrait prendre le relais ; il n’accepte donc aucune modification tant que l’accès n’est pas rétabli.",
+    "handingOver": "Ce serveur est en train de passer le relais à son serveur de secours ; il n’accepte donc aucune modification pour le moment.",
     "standby": "Ceci est un serveur de secours : il suit un autre serveur et n’accepte aucune modification directe, car ses données, y compris les comptes et les administrateurs, sont remplacées lorsqu’il prend le relais.",
     "standbyOf": "Ceci est le serveur de secours de {{address}} : il n’accepte aucune modification directe, car, lorsqu’il prend le relais, ses données, y compris les comptes et les administrateurs, sont remplacées par celles de l’autre serveur.",
     "openPrimary": "Ouvrir le serveur principal",
     "tookOver": "Ce serveur ne répond pas, et son serveur de secours {{address}} a pris le relais.",
     "openPair": "Continuer là-bas",
+    "another": "Un autre serveur Leafen se trouve maintenant à cette adresse. Votre connexion et tout ce qui n’est pas encore enregistré restent sur cet appareil, et tout reprendra automatiquement dès que votre serveur sera de retour.",
+    "anotherGo": "Utiliser ce serveur",
     "workspace": "Cet espace de travail a été déplacé vers un autre serveur et n’accepte plus de modifications ici.",
+    "workspaceAt": "Cet espace de travail a été déplacé vers un autre serveur ({{address}}) et n’accepte plus de modifications ici.",
+    "startScreen": "Désormais sur un autre serveur ({{address}}) : {{workspaces}}.",
     "workspaceSending": "Cet espace de travail est en cours de déplacement vers un autre serveur et n’accepte pas de modifications ici."
   },
   "properAddress": {
@@ -110,6 +115,7 @@
     "formHome": "Pour l’instant, ce serveur ne s’ouvre que sur son propre réseau (le même bureau ou la même maison). Même si vous envoyez le lien, personne à l’extérieur ne peut ouvrir ce formulaire.",
     "appLoopback": "Pour l’instant, ce serveur ne s’ouvre que sur l’ordinateur où Leafen s’exécute. Même avec un lien, personne d’autre ne peut ouvrir cette application.",
     "appHome": "Pour l’instant, ce serveur ne s’ouvre que sur le même réseau (votre bureau ou votre domicile). Même avec un lien, personne à l’extérieur ne peut ouvrir cette application.",
+    "devicesFirst": "Les téléphones et les autres ordinateurs pourront ouvrir ce serveur une fois l’accès externe activé.",
     "askAdministrator": "Demandez à l’administrateur du serveur d’activer l’accès externe.",
     "turnOn": "Activer l’accès externe",
     "keepAddress": "Définir une adresse permanente"

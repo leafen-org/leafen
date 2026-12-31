@@ -15,6 +15,6 @@ export async function trashHeldDatabase(adapter: NativeEditorGraphAdapter, block
   trash: (block: GraphBlock) => void, toast: ReturnType<typeof useOptionalProductToast>) {
   const ids = [block.id];
   const databases = removedDatabasePages(adapter.graph, ids, adapter.moveContext?.pages ?? []);
-  if (!await confirmBlockRemoval(adapter.graph, ids, { session: adapter.session ?? null, databases })) return;
+  if (!await confirmBlockRemoval(adapter.graph, ids, { session: adapter.session ?? null, databases, pageOf: () => adapter.pageId })) return;
   removeBlocksAnnounced({ graph: adapter.graph, moveContext: adapter.moveContext, remove: () => trash(block) }, ids, (step) => step(), toast);
 }

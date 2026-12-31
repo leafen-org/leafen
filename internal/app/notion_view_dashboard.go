@@ -9,6 +9,7 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/google/uuid"
+	"github.com/reearth/ygo/crdt"
 )
 
 // Official dashboard widgets are views created with the dashboard's view_id
@@ -199,7 +200,7 @@ func serveNotionViewCreateWidget(
 	if err != nil {
 		return err
 	}
-	config, err := notionViewUpdatedConfig(event.App, identity.PrincipalID, created, string(owner), input.Filter, input.Sorts, input.QuickFilters, input.Configuration)
+	config, err := notionViewUpdatedConfig(event, identity.PrincipalID, created, string(owner), input.Filter, input.Sorts, input.QuickFilters, input.Configuration)
 	if err == nil {
 		config, err = notionAPICreatedViewConfig(event.App, identity.PrincipalID, created, config)
 	}
@@ -212,13 +213,9 @@ func serveNotionViewCreateWidget(
 	if err != nil {
 		return notionDataSourceMutationError(event, err)
 	}
-	layout, err := dashboardLayoutWithWidget(parseDashboardViewConfig([]byte(dashboard.Config)), input.Placement, created.ID)
+	placed, err := notionDashboardWithWidget(event.App, dashboard, input.Placement, created.ID)
 	if err != nil {
 		return notionDataSourceMutationError(event, err)
-	}
-	dashboardConfig, err := dashboardConfigWithLayout(dashboard.Config, layout)
-	if err != nil {
-		return notionViewReadError(event, err)
 	}
 	siblings, err := notionViewSiblings(event.App, identity.WorkspaceID, dashboard.ContainerID, source.InternalID)
 	if err != nil {
@@ -233,14 +230,44 @@ func serveNotionViewCreateWidget(
 		return notionViewReadError(event, err)
 	}
 	operations := []graphOperation{
-		notionViewOperation(dashboard, dashboard.Name, dashboard.Position, dashboardConfig),
+		placed,
 		notionViewOperation(created, name, position, config),
 	}
 	if err := applyNotionViewMutationLinking(event, ygo, identity, created.PageID, created.SourcePageID, "create", operations,
-		nil, notionViewLinkInput(holder, source.InternalID, member)); err != nil {
+		nil, func(txApp core.App, authorization pageAuthorization, doc *crdt.Doc, written graphMutationInput) (graphMutationInput, error) {
+			// Its place among the rows as they stand when it is written: one made beside another
+			// request's from the rows read before wrote that one's widget out of them.
+			placed, err := notionDashboardWithWidget(txApp, dashboard, input.Placement, created.ID)
+			if err != nil {
+				return written, err
+			}
+			written.Operations = append([]graphOperation{placed}, written.Operations[1:]...)
+			if link := notionViewLinkInput(holder, source.InternalID, member); link != nil {
+				return link(txApp, authorization, doc, written)
+			}
+			return written, nil
+		}); err != nil {
 		return notionDataSourceMutationError(event, err)
 	}
 	return answerNotionWrittenView(event, created)
+}
+
+// notionDashboardWithWidget writes a dashboard, as it is now, with a widget
+// where its placement asks.
+func notionDashboardWithWidget(app core.App, dashboard notionViewLocation, placement json.RawMessage, widgetID string) (graphOperation, error) {
+	now, err := loadNotionViewLocationByID(app, dashboard.WorkspaceID, dashboard.ID)
+	if err != nil {
+		return graphOperation{}, err
+	}
+	layout, err := dashboardLayoutWithWidget(parseDashboardViewConfig([]byte(now.Config)), placement, widgetID)
+	if err != nil {
+		return graphOperation{}, err
+	}
+	config, err := dashboardConfigWithLayout(now.Config, layout)
+	if err != nil {
+		return graphOperation{}, err
+	}
+	return notionViewOperation(now, now.Name, now.Position, config), nil
 }
 
 // notionWidgetDeleteOperations removes a widget and takes it out of its

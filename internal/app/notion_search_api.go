@@ -96,6 +96,7 @@ func serveNotionSearch(event *core.RequestEvent) error {
 		return notionPageValidationError(event, message)
 	}
 	identity := workspace.Identity
+	answered := notionAnsweredProperties(event.Request)
 	var (
 		incomplete, refused bool
 		next                any
@@ -119,6 +120,12 @@ func serveNotionSearch(event *core.RequestEvent) error {
 			object, err := notionSearchObject(event, identity, candidate)
 			if err != nil {
 				return err
+			}
+			// filter_properties keeps the properties it names, as a data
+			// source query's does. A page of no database holds its title
+			// alone, whatever is named, and a data source its whole schema.
+			if candidate.Kind == notionSearchRowPage {
+				object["properties"] = answered(object["properties"])
 			}
 			results = append(results, object)
 			// A page or an item found comes with its properties, which is reading them.

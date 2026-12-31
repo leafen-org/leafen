@@ -1,3 +1,4 @@
+import type { PagePlaceLink } from "@/lib/pagePath";
 import { X } from "@/icons/leafen";
 "use client";
 
@@ -55,7 +56,7 @@ export function PageAnalyticsPanel({
   onOpenPageHistory?(versionId?: string): void;
   service: PageAnalyticsPanelService;
   /** The page's updates, read from its history: its title, where it is, and who reads them. */
-  updates?: { pageTitle: string; path: string; pathLinks?: ReadonlyArray<{ id: string; title: string; href?: string }>; session: Session;
+  updates?: { pageTitle: string; path: string; pathLinks?: readonly PagePlaceLink[]; session: Session;
     /** A database row's title property's name, its title change's label. */
     titleLabel?: string;
     /** A database row's properties, whose values its updates show. */

@@ -11,7 +11,7 @@ import { OPEN_SEND_ITEM_EVENT, readSendTargets, sendRow, type OpenSendItemDetail
 import styles from "./SendItemDialog.module.css";
 import { AppSelect } from "@/components/AppSelect";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
-import { signedInPersonId } from "@/lib/peopleDirectory";
+import { signedInPersonId, unknownPersonLabel } from "@/lib/peopleDirectory";
 import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
 import { untitledPageDisplayTitle } from "../../lib/pageTitle";
 import { SelfMark } from "@/components/people/SelfMark";
@@ -20,7 +20,9 @@ import { SelfMark } from "@/components/people/SelfMark";
  * "보내기" (Leafen's own): pass a
  * database row to a member with a word, naming them in one of its person
  * properties. Someone who can't open it gets it shared by a sender with full
- * access; for anyone else the window says why it can't go.
+ * access, and someone who only reads it is let answer on it, which the window
+ * says first; for anyone else it says why it can't go. What a send lets them
+ * do besides is the server's answer (gains), by the property that names them.
  */
 export function SendItemDialog({ detail, onClose }: { detail: OpenSendItemDetail; onClose(): void }) {
   const { rowId, title } = detail;
@@ -65,6 +67,13 @@ export function SendItemDialog({ detail, onClose }: { detail: OpenSendItemDetail
       .sort((a, b) => Number(b.userId === me) - Number(a.userId === me));
   }, [me, query, targets]);
 
+  const namedIn = property || targets?.properties[0]?.id || "";
+  const gains = chosen ? chosen.gainsNamedIn?.[namedIn] ?? chosen.gains ?? "" : "";
+  const cantGo = Boolean(chosen && !chosen.canSee && !gains);
+  // What sending changes for them: given the item, let to comment or edit; nothing said where it changes nothing.
+  const change = !chosen ? null : cantGo ? "cantShare" as const : !chosen.canSee ? "willShare" as const
+    : gains === "edit" ? "willLetEdit" as const : gains === "comment" ? "willLetComment" as const : null;
+
   async function send() {
     if (!chosen || busy) return;
     setBusy(true);
@@ -73,11 +82,11 @@ export function SendItemDialog({ detail, onClose }: { detail: OpenSendItemDetail
       await sendRow(rowId, {
         to: chosen.userId, message: message.trim(), ...(property ? { property } : {}),
       });
-      notify(t("sent", { name: chosen.name }));
+      notify(t("sent", { name: chosen.name || unknownPersonLabel() }));
       onClose();
     } catch (error) {
       setFailed(error instanceof LeafenApiError && error.code === structureErrorCodes.unseen
-        ? t("cantShare", { name: chosen.name })
+        ? t("cantShare", { name: chosen.name || unknownPersonLabel() })
         : writeRefusalText(error, t("sendFailed")));
     } finally {
       setBusy(false);
@@ -100,7 +109,7 @@ export function SendItemDialog({ detail, onClose }: { detail: OpenSendItemDetail
               <button type="button" role="option" aria-selected={chosen?.userId === target.userId} className={styles.target}
                 data-send-target={target.userId} onClick={() => setChosen(target)}>
                 <PersonAvatar userId={target.userId} name={target.name} size={20} />
-                <span className={styles.name}>{target.name || t("untitled")}{target.userId === me
+                <span className={styles.name}>{target.name || unknownPersonLabel()}{target.userId === me
                   ? <SelfMark className={styles.me} text={t("propertyCell:youMark")} /> : null}</span>
                 {!target.canSee ? <span className={styles.noAccount} data-send-cant-see>{t("cantSee")}</span> : null}
               </button>
@@ -120,15 +129,13 @@ export function SendItemDialog({ detail, onClose }: { detail: OpenSendItemDetail
           {t("message")}
           <textarea className={styles.message} value={message} maxLength={2000} rows={3} onChange={(event) => setMessage(event.target.value)} data-send-message />
         </label>
-        {chosen && !chosen.canSee ? (
-          <p className={targets?.canShare ? styles.note : styles.reason} data-send-share-note>
-            {t(targets?.canShare ? "willShare" : "cantShare", { name: chosen.name })}
-          </p>
+        {chosen && change ? (
+          <p className={cantGo ? styles.reason : styles.note} data-send-share-note={change}>{t(change, { name: chosen.name || unknownPersonLabel() })}</p>
         ) : null}
         {failed ? <p className={styles.reason} role="alert">{failed}</p> : null}
         <div className={styles.actions}>
           <button type="button" className={styles.cancel} onClick={onClose} disabled={busy}>{t("common:actions.cancel")}</button>
-          <button type="button" className={styles.primary} onClick={() => void send()} disabled={busy || !chosen || (!chosen.canSee && !targets?.canShare)} data-send-submit>{t("send")}</button>
+          <button type="button" className={styles.primary} onClick={() => void send()} disabled={busy || !chosen || cantGo} data-send-submit>{t("send")}</button>
         </div>
       </div>
     </div>,

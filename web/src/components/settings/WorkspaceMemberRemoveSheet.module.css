@@ -51,6 +51,8 @@
   color: var(--text-secondary);
   font-size: 15px;
   line-height: 20px;
+  /* What they leave behind and what stays open to them start lines of their own. */
+  white-space: pre-line;
 }
 
 .remove,

@@ -17,7 +17,9 @@ import { PeekHalo } from "./PeekHalo";
 import { CardChoiceHalo } from "./cardSelection";
 import { sameOwnRowValues } from "./memoizedViewItems";
 import { TimelineResizeEdge } from "./TimelineResizeEdge";
+import { RowOpener } from "./RowOpener";
 import { ownWords } from "@/lib/textDirection";
+import { requestPageTitleFocus } from "@/lib/pageTitleFocus";
 
 /** What every bar of a timeline draws alike, the same object while none of it changes (useSteadyFrame). */
 export type TimelineBarFrame = {
@@ -96,6 +98,20 @@ function sameItem(left: TimelineRenderedRow, right: TimelineRenderedRow) {
     && left.start.getTime() === right.start.getTime() && left.end.getTime() === right.end.getTime());
 }
 
+/** A press on a bar being named, beside its name, moves nothing, and leaves the caret in it until the press is let go (openBesideName). */
+function pressBesideName(event: ReactPointerEvent<HTMLElement>) {
+  event.stopPropagation();
+  if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
+}
+
+/** Let go there, the press closes the name as typed and opens the row, the caret at the end of its page's title: what is typed on goes on there. */
+function openBesideName(event: ReactMouseEvent<HTMLElement>, rowId: string, open: () => void) {
+  if (event.target instanceof HTMLInputElement) return;
+  event.currentTarget.querySelector("input")?.blur();
+  requestPageTitleFocus(rowId);
+  open();
+}
+
 /**
  * One bar of a timeline, drawn again only when what it shows changed (its
  * row's page, place, title, dates, color, or the timeline's frame); the
@@ -105,13 +121,28 @@ function sameItem(left: TimelineRenderedRow, right: TimelineRenderedRow) {
  */
 export const TimelineBar = memo(function TimelineBar({ item, title, dateStart, dateEnd, narrow, nameRoom, moving, tint, parentTitle, editingNew,
   dependencyFrom, barRef, frame, context, ways }: TimelineBarProps) {
-  const id = item.row.id, line = item.line ?? id;
+  const id = item.row.id, line = item.line ?? id, naming = editingNew && !frame.readOnly;
   const values = (run: readonly DbProperty[]) => run.length ? <span className={styles.timelineBarMeta} data-timeline-bar-values>
     {/* A bar's people show as their faces alone. */}
     <PersonValueLookArea look="faces">{run.map((property) => (
       <span key={property.id} className={styles.timelineBarProp}><PropValue context={context} row={item.row} prop={property} interactive={false} /></span>
     ))}</PersonValueLookArea>
   </span> : null;
+  // Its name typed in its own place among its values, where it stands once typed.
+  const label = (name: ReactNode) => <span className={styles.timelineBarLabel}>
+    {values(frame.before)}
+    {name && <>
+      <CardTitleIcon row={item.row} show={frame.pageIcons} size={14} className={styles.cardTitleIcon} ownOnly />
+      {name}
+    </>}
+    {frame.flattenedSubtasks && item.row.subitemParentId && (
+      <span className={styles.subitemParentIndicator}>{ways.t("tableView:subitemOf", { title: parentTitle })}</span>
+    )}
+    {frame.hiddenSubtasks && item.childCount > 0 && (
+      <span className={styles.subitemCount}>{ways.t("tableView:subitemCount", { count: item.childCount })}</span>
+    )}
+    {values(frame.after)}
+  </span>;
   return (
     <div
       ref={barRef}
@@ -125,6 +156,7 @@ export const TimelineBar = memo(function TimelineBar({ item, title, dateStart, d
       data-subitem-toggle={item.hasChildren ? "true" : undefined}
       data-moving={moving || undefined}
       data-dates-fixed={frame.datesFixed ? "true" : undefined}
+      data-naming={naming ? "" : undefined}
       // One who only reads it (a published site's visitor) points at a bar
       // that opens and doesn't move, and pointing doesn't tint it: a
       // public timeline changes nothing under the pointer.
@@ -187,9 +219,9 @@ export const TimelineBar = memo(function TimelineBar({ item, title, dateStart, d
           )}
         </>
       )}
-      {editingNew && !frame.readOnly ? <NewRowTitle row={item.row} label={ways.t("timelineView:bar.newTitle")}
-        onCommit={(value, byKey) => ways.commitTitle(item.row, value, byKey)} /> : <button
-        type="button"
+      {naming ? <div className={styles.timelineBarOpen} onPointerDown={pressBesideName}
+        onClick={(event) => openBesideName(event, id, () => ways.click(id, event))}>{label(<NewRowTitle row={item.row}
+        label={ways.t("timelineView:bar.newTitle")} onCommit={(value, byKey) => ways.commitTitle(item.row, value, byKey)} />)}</div> : <RowOpener
         className={styles.timelineBarOpen}
         data-card-own-control
         aria-label={ways.t("timelineView:bar.openAriaLabelWithDates", { title, start: dateStart, end: dateEnd })}
@@ -204,22 +236,10 @@ export const TimelineBar = memo(function TimelineBar({ item, title, dateStart, d
         onContextMenu={(event) => ways.contextMenu(id, event)}
       >
         {frame.resizes && <TimelineResizeEdge side="start" at={item.start} hour={frame.hourColumns} stretching={moving === "start"} onPointerDown={(event) => ways.begin(event, item, "resize-start")} />}
-        <span className={styles.timelineBarLabel}>
-          {values(frame.before)}
-          {frame.titled && <>
-            <CardTitleIcon row={item.row} show={frame.pageIcons} size={14} className={styles.cardTitleIcon} ownOnly />
-            <span className={styles.timelineBarTitle} {...ownWords()}><ArchivedRowTitle archived={Boolean(item.row.archivedAt)}>{title}</ArchivedRowTitle></span>
-          </>}
-          {frame.flattenedSubtasks && item.row.subitemParentId && (
-            <span className={styles.subitemParentIndicator}>{ways.t("tableView:subitemOf", { title: parentTitle })}</span>
-          )}
-          {frame.hiddenSubtasks && item.childCount > 0 && (
-            <span className={styles.subitemCount}>{ways.t("tableView:subitemCount", { count: item.childCount })}</span>
-          )}
-          {values(frame.after)}
-        </span>
+        {label(frame.titled && <span className={styles.timelineBarTitle} {...ownWords()}>
+          <ArchivedRowTitle archived={Boolean(item.row.archivedAt)}>{title}</ArchivedRowTitle></span>)}
         {frame.resizes && <TimelineResizeEdge side="end" at={item.end} hour={frame.hourColumns} stretching={moving === "end"} onPointerDown={(event) => ways.begin(event, item, "resize-end")} />}
-      </button>}
+      </RowOpener>}
     </div>
   );
 }, (previous, next) => {

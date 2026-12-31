@@ -36,15 +36,27 @@ const mcpReachWholeUnits = 240
 // mcpReachLines are the line naming the connection's workspaces and the
 // short one counting them.
 func mcpReachLines(authority mcpAuthority) (whole, short string) {
-	names := make([]string, 0, len(authority.ApprovedWorkspaces))
-	for _, workspace := range authority.ApprovedWorkspaces {
-		names = append(names, fmt.Sprintf("%q", workspace.Name))
+	named := func(workspaces []mcpGovernanceWorkspace) []string {
+		names := make([]string, 0, len(workspaces))
+		for _, workspace := range workspaces {
+			names = append(names, fmt.Sprintf("%q", workspace.Name))
+		}
+		return names
 	}
+	own, plugins := authority.ownApprovedWorkspaces()
+	names := named(own)
 	short = mcpReachShortLine(len(names))
 	if len(names) == 0 {
 		return short, short
 	}
 	whole = "This connection's workspaces: " + strings.Join(names, ", ") + mcpReachChoice(len(names))
+	// The page plugins' beside them, where there is room: none is chosen among
+	// (connection_plugin_workspaces.go), and leafen_list_workspaces names them.
+	if len(plugins) > 0 {
+		if with := whole + " Page plugins' databases: " + strings.Join(named(plugins), ", ") + "."; utf16Length(with) <= mcpReachWholeUnits {
+			return with, short
+		}
+	}
 	if utf16Length(whole) > mcpReachWholeUnits {
 		whole = short
 	}

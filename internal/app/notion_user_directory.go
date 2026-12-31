@@ -232,9 +232,10 @@ func serveNotionUserList(event *core.RequestEvent) error {
 // loadNotionUserDirectoryRows reads a page of the workspace's owner and
 // members by ID past afterUserID, with the workspace's permission cursor
 // (a row of it alone when none follow). With a query, those who may answer it
-// (mcpDirectoryUserMatches): whose name, email or ID holds it as lower()
-// lowers them, or whose name or email holds a letter past ASCII, which
-// may fold to it (peopleSearchWide) — the caller keeps those who do.
+// (mcpDirectoryUserMatches): whose name, ID or email, where the reader is
+// shown it (findsByAddress), holds it as lower() lowers them, or whose name
+// or that email holds a letter past ASCII, which may fold to it
+// (peopleSearchWide) — the caller keeps those who do.
 func loadNotionUserDirectoryRows(
 	ctx context.Context,
 	app core.App,
@@ -265,28 +266,26 @@ func loadNotionUserDirectoryRows(
 		} else if visible == "" {
 			visible = "1"
 		}
+		answers := func(user string) string {
+			email := `CASE WHEN ` + findsByAddressSQL("[["+user+"]].[[id]]", params, !authorization.Restricted, principalID) +
+				` THEN [[` + user + `]].[[email]] ELSE '' END`
+			return `({:query}='' OR instr(lower(` + accountNameSQL(user) + ` || char(10) || ` + email + ` || char(10) || [[` + user + `]].[[id]]),{:query})>0
+				OR ([[` + user + `]].[[name]] || ` + email + `) GLOB {:wide})`
+		}
 		return txApp.DB().NewQuery(`
 			WITH [[page_ids]] AS (SELECT [[listed]].[[id]] FROM (
 				SELECT [[workspace]].[[workspace_owner]] AS [[id]]
 				FROM {{leafen_workspaces}} [[workspace]]
 				JOIN {{users}} [[owner]] ON [[owner]].[[id]]=[[workspace]].[[workspace_owner]]
 				WHERE [[workspace]].[[id]] = {:workspaceId}
-					AND [[workspace]].[[workspace_owner]] > {:afterUserId}
-					AND ({:query}='' OR instr(lower(
-						COALESCE(NULLIF(trim([[owner]].[[name]]),''),[[owner]].[[email]]) || char(10) ||
-						[[owner]].[[email]] || char(10) || [[owner]].[[id]]
-					),{:query})>0 OR ([[owner]].[[name]] || [[owner]].[[email]]) GLOB {:wide})
+					AND [[workspace]].[[workspace_owner]] > {:afterUserId} AND ` + answers("owner") + `
 				UNION ALL
 				SELECT [[membership]].[[user_id]] AS [[id]]
 				FROM {{leafen_workspace_memberships}} [[membership]]
 				JOIN {{users}} [[member]] ON [[member]].[[id]]=[[membership]].[[user_id]]
 				WHERE [[membership]].[[workspace_id]] = {:workspaceId}
 					AND [[membership]].[[role]] = 'member'
-					AND [[membership]].[[user_id]] > {:afterUserId}
-					AND ({:query}='' OR instr(lower(
-						COALESCE(NULLIF(trim([[member]].[[name]]),''),[[member]].[[email]]) || char(10) ||
-						[[member]].[[email]] || char(10) || [[member]].[[id]]
-					),{:query})>0 OR ([[member]].[[name]] || [[member]].[[email]]) GLOB {:wide})
+					AND [[membership]].[[user_id]] > {:afterUserId} AND ` + answers("member") + `
 				) [[listed]] WHERE ` + visible + `
 				ORDER BY [[listed]].[[id]]
 				LIMIT {:pageLimit}
@@ -328,6 +327,10 @@ func serveNotionUserRetrieve(event *core.RequestEvent, publicUserID string) erro
 	)
 	if isPermissionDenied(err) {
 		return notionUnauthorized(event)
+	}
+	// One the token's person isn't named isn't found (readerNamed).
+	if err == nil && found {
+		found, err = readerNamed(event.App, identity.PrincipalID, identity.WorkspaceID, user.ID)
 	}
 	if err != nil {
 		return notionRequestNotCompleted(event, err)

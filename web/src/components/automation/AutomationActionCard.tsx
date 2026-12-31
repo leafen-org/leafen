@@ -27,7 +27,9 @@ export function automationCardWords(label: Element | null | undefined) {
 }
 
 /** A heading's words around its chips: the first (`prefix`), and one after it or, in a language that says it so, before (`suffix`). */
-export type AutomationCardHeading = { before: string; after: string; end?: string; secondFirst?: boolean };
+export type AutomationCardHeading = { before: string; after: string; end?: string; secondFirst?: boolean;
+  /** The words after its chip follow it closely: what a page is added to. */
+  close?: boolean };
 
 /** Handles and menus edit action order; an editor identity fences sibling editors.
  * A heading reads as a sentence around its chip
@@ -111,7 +113,8 @@ export function AutomationActionCard({ id, owner, index, count, title, icon, pre
   const still = bodyless || fixed;
   // A red card's head tips what it lacks (problemTip); a sentence card's mark does.
   const headTip = sentence ? undefined : problemTip;
-  const toggle = (text: string, lead = false) => <button type="button" className={styles.actionTitle} data-lead={lead || undefined} data-head-word
+  const close = heading?.close ? "close" : "";
+  const toggle = (text: string, lead = false, word = "") => <button type="button" className={styles.actionTitle} data-lead={lead || undefined} data-head-word={word}
     aria-label={heading ? title : undefined}
     aria-controls={fieldsId} aria-expanded={!collapsed} onClick={() => setCollapsed(value => !value)}>{text}</button>;
   const moveKeys = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -138,7 +141,7 @@ export function AutomationActionCard({ id, owner, index, count, title, icon, pre
         {/* Words before the chip fold the card only where it has something to fold ("보관 [⌄]" has not). */}
         {before ? after || still ? <span className={styles.actionTitleText} data-head-word>{before}</span> : toggle(before, true) : null}
         {heading?.secondFirst ? suffix : prefix}
-        {after ? still ? <span className={styles.actionTitleText} data-head-word>{after}</span> : toggle(after, Boolean(suffix)) : null}
+        {after ? still ? <span className={styles.actionTitleText} data-head-word={close}>{after}</span> : toggle(after, Boolean(suffix), close) : null}
         {heading?.secondFirst ? prefix : suffix}
         {heading?.end ? <span className={styles.actionTitleText} data-head-word>{heading.end}</span> : null}
         {still ? null : <button type="button" className={styles.actionFold} aria-label={t(collapsed ? "actionExpand" : "actionCollapse", { number: index + 1 })}

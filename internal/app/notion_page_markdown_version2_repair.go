@@ -28,12 +28,10 @@ type notionMarkdownRepair struct {
 	// inline are the block tags, standing in text or on their lines, in
 	// order (trailing).
 	inline []notionMarkdownInlineBlockTag
-	// open is the block tags left open as openTags read them, for the first
-	// openFor of inline: tags are only added to them, and each tag's line
-	// asking for them read them all again — a sixth of the time of an
-	// agent's line added to a page of 5,000 blocks.
-	open    []string
-	openFor int
+	// open is what inline's tags leave open, carried on as they are added.
+	open notionMarkdownOpenTags
+	// strayOpens are the lines read for the tags of a name strayName asks for.
+	strayOpens map[string]*notionMarkdownVersion2OpenScan
 	// parsed is what the reading of the tags says after the warnings above:
 	// their attributes and <details>, in order (attributes).
 	parsed []notionMarkdownWarning
@@ -334,6 +332,7 @@ func (repair *notionMarkdownRepair) text(text string, whole bool, line string) s
 			if opens || name != "a" {
 				repair.check(name, tag, notionMarkdownVersion2AttributeValues(kept))
 			}
+			repair.dateWords(name, kept)
 			repair.dateBody(name, tag, text[found[1]:])
 		}
 		// A block's closing tag that closes none open is its words where it

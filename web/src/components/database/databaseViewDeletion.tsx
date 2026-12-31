@@ -30,13 +30,13 @@ export type ViewDeletion = "view" | "source";
  * "데이터 소스 관리"; the other sends them to the trash. A source with
  * nothing beside it in the database goes with the database alone, as that
  * list has it; one in the trash already, another database's, or one its
- * reader may not take from the page (sourcesLeave) stays where it is. A
+ * reader may not take from the page (sourcesChange) stays where it is. A
  * dashboard goes without asking, unless its source is asked about.
  */
 export async function askViewDeletion(tabs: readonly GraphView[], view: GraphView, surface: DatabaseDataSourcesSurface | null): Promise<ViewDeletion | null> {
   const labels = databaseViewLabels(), form = view.type === "form";
   const source = surface?.own.find(({ id }) => id === view.dataSourceId);
-  if (surface?.sourcesLeave && source && !source.sourceInTrash && surface.own.length > 1 && !tabs.some(ofItsSource(view))) {
+  if (surface?.sourcesChange && source && !source.sourceInTrash && surface.own.length > 1 && !tabs.some(ofItsSource(view))) {
     const answer = await confirmChoice({
       message: labels.deleteLastViewConfirm, ...(form ? { detail: labels.deleteFormViewDetail } : {}),
       icon: <Trash size="card" aria-hidden="true" />, dangerChoices: true, danger: "filled", confirmLabel: labels.removeView,

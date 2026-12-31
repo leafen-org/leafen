@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type {
-  AdministratorAccountDevice, AdministratorAccountDevices as Devices, AdministratorAccountJoinKind, AdministratorManagedAccount,
+import {
+  administratorAccountConnectionKinds, type AdministratorAccountConnection, type AdministratorAccountDevice,
+  type AdministratorAccountDevices as Devices, type AdministratorAccountJoinKind, type AdministratorManagedAccount,
 } from "../../administratorWire.generated";
 import { api } from "../../api";
 import { DeviceMobileIcon, LaptopIcon } from "@/icons/leafen/deviceIcons";
@@ -16,6 +17,7 @@ import { ReadFailed } from "../ReadFailed";
 import { administratorUserStyles as userStyles } from "./administratorUserManagementStyles";
 import { accountChangedMeanwhile } from "./administratorAccountFailures";
 import { shownAddress } from "@/lib/shownAddress";
+import { ownWords } from "@/lib/textDirection";
 
 const joinedVia: Record<AdministratorAccountJoinKind, string> = {
   workspace_email: "users.joinedViaWorkspaceEmail",
@@ -34,11 +36,48 @@ function formatWhen(value: string): string {
   return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat(activeDateLocale(), { dateStyle: "long", timeStyle: "short" }).format(date);
 }
 
+/** The agents and tokens that work as the account, whether its person is there or not. */
+function AccountConnections({ connections }: { connections: readonly AdministratorAccountConnection[] }) {
+  const { t } = useTranslation("serverConsole");
+  const { t: ts } = useTranslation("workspaceSettingsDialog");
+  if (!connections.length) return <div data-administrator-account-connections="0">{t("users.noConnections")}</div>;
+  return (
+    <table className={devices.devices} data-read-alone data-administrator-account-connections={connections.length}>
+      <thead>
+        <tr>
+          <th scope="col">{t("users.connections")}</th>
+          <th scope="col">{ts("developerTools.columns.lastUsed")}</th>
+          <th scope="col">{ts("developerTools.columns.created")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {connections.map((connection, index) => (
+          <tr key={index} data-administrator-account-connection={connection.kind}>
+            <td title={connection.name}>
+              <span className={devices.deviceName}>
+                <span>
+                  <span className={devices.connectionName} {...ownWords()}>{connection.name}</span>
+                  <span className={devices.registered}>{ts(connection.kind === administratorAccountConnectionKinds.personalToken
+                    ? "developerTools.tabs.tokens" : `agents.connectionKind.${connection.kind}`)}</span>
+                </span>
+              </span>
+            </td>
+            <td>{connection.lastUsedAt ? formatWhen(connection.lastUsedAt) : ts("agents.neverUsed")}</td>
+            <td>{formatWhen(connection.createdAt)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 /**
  * An account's way in and its devices, for the server's administrator
  * (account_joins.go): which invitation it came in by, from whom and when,
  * and each signed-in device with its last use and address, ended one at a
- * time at once.
+ * time at once. Under them stand the agents and tokens that work as the
+ * account, read alone: their names, and when they were made and last used
+ * (administrator_account_connections.go).
  */
 export function AdministratorAccountDevices({ session, account, onAccount, onStale }: {
   session: Session;
@@ -66,7 +105,8 @@ export function AdministratorAccountDevices({ session, account, onAccount, onSta
     const controller = new AbortController();
     void load(controller.signal);
     return () => controller.abort();
-  }, [load]);
+    // Read again as the account changes under it, a device signed out elsewhere.
+  }, [load, account.revision]);
 
   async function revoke(device: AdministratorAccountDevice) {
     const name = sessionDevice(device.userAgent)?.name ?? ts("unknownDevice");
@@ -141,6 +181,7 @@ export function AdministratorAccountDevices({ session, account, onAccount, onSta
         </table>
       ) : null}
       {shown && !shown.devices.length ? <div>{t("users.noDevices")}</div> : null}
+      {shown ? <AccountConnections connections={shown.connections} /> : null}
       {shown ? readAgain : null}
       <div className={userStyles.live} data-error={failed ? "true" : undefined} role={failed ? "alert" : "status"} aria-live="polite">{failed || said}</div>
     </div>

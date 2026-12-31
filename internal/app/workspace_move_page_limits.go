@@ -221,6 +221,9 @@ func publishWorkspaceArchiveSettings(
 	if err := publishWorkspaceArchiveWikis(txApp, jobID, authorization, now); err != nil {
 		return err
 	}
+	if err := publishWorkspaceArchiveVerificationPairs(txApp, jobID, authorization, now); err != nil {
+		return err
+	}
 	if err := publishWorkspaceArchiveTaskSettings(txApp, jobID, authorization, now, payload.KeepIDs, &payload.LeftOut); err != nil {
 		return err
 	}
@@ -230,7 +233,7 @@ func publishWorkspaceArchiveSettings(
 // workspaceMoveRole is whether a role a move brings is one a page's row
 // holds; an empty string (the teamspace's own) only where open says it may be.
 func workspaceMoveRole(role string, open bool) bool {
-	return role == teamspacePageRoleNone || validTeamspacePageRole(role) || open && role == ""
+	return role == teamspacePageRoleNone || validPublicMutationRole(role) || open && role == ""
 }
 
 // workspaceMoveTeamspacePlaces puts each paired person, and each group made

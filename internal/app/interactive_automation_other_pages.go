@@ -33,8 +33,11 @@ func queueInteractiveAutomationOtherPageWrites(
 	}
 	now := time.Now().UTC()
 	for _, input := range inputs {
-		write := interactiveAutomationOtherPageWrite{Phase: phase, PageID: input.PageID, Operations: input.Operations}
-		payload, err := json.Marshal(interactiveAutomationOtherPageJobPayload{
+		write := interactiveAutomationOtherPageWrite{Phase: phase, From: authorization.Page.Id, PageID: input.PageID, Operations: input.Operations, Again: plan.again.forPage(input.Operations)}
+		if err := settleWriting(app, authorization.Workspace.WorkspaceID, write.PageID, "", write.Operations); err != nil {
+			return err
+		}
+		payload, err := jobPayload(app, interactiveAutomationOtherPageJobPayload{
 			PrincipalID: authorization.Workspace.PrincipalID, Write: write, SystemAuthored: plan.SystemAuthored,
 		})
 		if err != nil {
@@ -84,7 +87,7 @@ func (r *durableJobRunner) applyInteractiveAutomationOtherPageJob(_ context.Cont
 	payload.Write.PageID = pageID
 	// Only database automations queue these (a button writes at once), and
 	// what they write sets off no automation.
-	if err := applyInteractiveAutomationOtherPages(r.ygo, payload.PrincipalID, []interactiveAutomationOtherPageWrite{payload.Write}, true); err != nil {
+	if err := applyInteractiveAutomationOtherPages(context.Background(), r.ygo, payload.PrincipalID, []interactiveAutomationOtherPageWrite{payload.Write}, true, nil); err != nil {
 		return err
 	}
 	if payload.SystemAuthored {

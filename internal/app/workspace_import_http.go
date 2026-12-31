@@ -19,7 +19,7 @@ func (r *durableJobRunner) getWorkspaceImport(event *core.RequestEvent) error {
 	}
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	jobID := strings.TrimSpace(event.Request.PathValue("jobId"))
-	if err := authorizeWorkspaceImportJob(event.App, user.Id, workspaceID, jobID); isPermissionDenied(err) {
+	if err := authorizeWorkspaceImportReading(event.App, user.Id, workspaceID, jobID); isPermissionDenied(err) {
 		return apiError(event, http.StatusForbidden, errorCodePermissionDenied, "You don't have permission to import.")
 	} else if err != nil {
 		return workspaceImportAPIError(event, err, "authorize-read")
@@ -48,7 +48,7 @@ func (r *durableJobRunner) listWorkspaceImports(event *core.RequestEvent) error 
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
-	if _, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceWrite); isPermissionDenied(err) {
+	if err := authorizeWorkspaceImportReading(event.App, user.Id, workspaceID, ""); isPermissionDenied(err) {
 		return apiError(event, http.StatusForbidden, errorCodePermissionDenied, "You don't have permission to import.")
 	} else if err != nil {
 		return workspaceImportAPIError(event, err, "authorize-list")
@@ -58,6 +58,7 @@ func (r *durableJobRunner) listWorkspaceImports(event *core.RequestEvent) error 
 		SELECT [[id]] FROM {{leafen_jobs}}
 		WHERE [[owner]] = {:owner} AND [[workspace_id]] = {:workspaceId} AND [[kind]] = {:kind}
 			AND COALESCE(json_extract([[payload_json]], '$.batchJobId'), '') = ''
+			AND COALESCE(json_extract([[payload_json]], '$.part'), 0) = 0
 		ORDER BY [[created]] DESC, [[id]] DESC LIMIT {:limit}
 	`).Bind(dbx.Params{
 		"owner": user.Id, "workspaceId": workspaceID, "kind": workspaceImportJobKind,
@@ -243,6 +244,11 @@ func (r *durableJobRunner) workspaceImportResponse(id, owner, workspaceID string
 	if err != nil {
 		return workspaceImportJob{}, err
 	}
+	// What of it is shut until someone here opens it (pages_bring_in_records.go).
+	shut := 0
+	if status == workspaceImportStatusCompleted && payload.Part == 0 {
+		shut = broughtShutCount(payload)
+	}
 	// How it ended, in the words its notice has (import_ending.go).
 	var ended any
 	if said := workspaceImportEnding(payload).said(); status == workspaceImportStatusCompleted && !said.nothing() {
@@ -260,10 +266,10 @@ func (r *durableJobRunner) workspaceImportResponse(id, owner, workspaceID string
 		Duplicate:           duplicate, Created: job.Created, Updated: job.Updated, FailedReason: failedReason,
 		Warning: strings.Join(slices.DeleteFunc([]string{workspaceImportPlaceWarning(payload),
 			workspaceImportLeftOutWarning(leftOut), workspaceImportUnreadWarning(payload.CSVUnread), workspaceImportDayOrderWarning(payload.CSVDayOrders),
-			workspaceImportMissingFilesWarning(missing, missingPages)},
+			workspaceImportMissingFilesWarning(missing, missingPages), broughtShutWarning(job.ID, shut)},
 			func(said string) bool { return said == "" }), " "),
 		UnreadCells: payload.CSVUnread, LeftOut: leftOut, Ended: ended, Resumable: resumable, MissingFiles: missing, MissingFilePages: missingPages,
-		Into: workspaceImportInto(payload),
+		Into: workspaceImportInto(payload), Shut: shut,
 	}, nil
 }
 
@@ -310,6 +316,28 @@ func authorizeWorkspaceImportJob(app core.App, userID, workspaceID, jobID string
 	case payload.DataSourceID != "":
 		_, err = authorizeWorkspaceImportWriter(app, userID, workspaceID, payload.DataSourceID)
 	}
+	return err
+}
+
+// authorizeWorkspaceImportReading lets a person read their imports, one of
+// them or, with no job named, the list. A workspace moving or moved to
+// another server takes no import, and its members read what those before
+// brought and left out as they read its pages: the end of one is told in
+// their inbox, which leads here.
+func authorizeWorkspaceImportReading(app core.App, userID, workspaceID, jobID string) error {
+	var err error
+	if jobID == "" {
+		_, err = authorizeWorkspace(app, userID, workspaceID, permissionWorkspaceWrite)
+	} else {
+		err = authorizeWorkspaceImportJob(app, userID, workspaceID, jobID)
+	}
+	if !isPermissionDenied(err) {
+		return err
+	}
+	if _, moved := workspaceMovedTo(app, workspaceID); !moved {
+		return err
+	}
+	_, err = authorizeWorkspace(app, userID, workspaceID, permissionWorkspaceRead)
 	return err
 }
 

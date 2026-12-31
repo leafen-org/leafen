@@ -82,7 +82,8 @@ func workspaceExportDatabaseArchiveContainerScopeSQL(alias string) string {
 // workspaceExportDatabaseArchiveRoot turns a database's archive's root, the
 // page holding the database, into the full-page database it comes back as.
 type workspaceExportDatabaseArchiveRoot struct {
-	// id is the page the database comes back on, named by its data source:
+	// id is the page the database comes back on, named by its data source as
+	// the exporter reads it (workspace_export_archive_mentions.go):
 	// the archive holds no other page of that ID.
 	id            string
 	holdingPageID string
@@ -95,7 +96,7 @@ type workspaceExportDatabaseArchiveRoot struct {
 }
 
 func loadWorkspaceExportDatabaseArchiveRoot(
-	app core.App, job storedJob, payload workspaceExportJobPayload,
+	app core.App, job storedJob, payload workspaceExportJobPayload, closer func() searchMentionCloser,
 ) (*workspaceExportDatabaseArchiveRoot, error) {
 	if !workspaceExportDatabaseArchive(payload) {
 		return nil, nil
@@ -135,6 +136,9 @@ func loadWorkspaceExportDatabaseArchiveRoot(
 	root.source = map[string]any{"title": source.Title, "icon": source.Icon, "iconType": source.IconType}
 	spans := []any{}
 	if source.TitleSpans != "" && json.Unmarshal([]byte(source.TitleSpans), &spans) == nil && len(spans) > 0 {
+		if archiveSpansAsRead(spans, closer) {
+			root.source["title"] = graphSpansWords(spans)
+		}
 		root.source["titleSpans"] = spans
 	}
 	return root, nil

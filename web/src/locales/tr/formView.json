@@ -187,6 +187,10 @@
   "heldFormTitle": "Bu form şu anda yanıt alamıyor.",
   "heldFormBody": "Veritabanında süren bir değişiklik bitince otomatik olarak açılır.",
   "heldNotSent": "Yanıtınız şu anda gönderilemedi. Yazdığınız her şey hâlâ burada, birazdan yeniden gönderin.",
+  "movedFormTitle": "Bu form başka bir sunucuya taşındı.",
+  "movedFormBody": "Yanıtları artık {{host}} adresinde alıyor.",
+  "movedFormAsk": "Formu oluşturan kişiden yeni adresini isteyin.",
+  "movedFormOpen": "Yeni sunucuda aç",
   "closedFormTitle": "Form artık açık değil veya silinmiş.",
   "closedFormBody": "Bunun yanlış olduğunu düşünüyorsanız formun sahibine sorun.",
   "invalidAnswer": {

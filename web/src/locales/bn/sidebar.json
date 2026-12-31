@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "সব অ্যাকাউন্ট থেকে লগ আউট করুন",
+  "logOutAllStillIn": "এখনও লগ ইন করা আছে: {{accounts}}",
   "settings": "সেটিংস",
   "memberCount_one": "{{count}} জন সদস্য",
   "memberCount_other": "{{count}} জন সদস্য",
@@ -267,7 +268,6 @@
   "moreMenu": "আরও",
   "moreMenuTip": "লাইব্রেরি, ট্র্যাশ, আরও…",
   "phoneTabBar": "নেভিগেশন",
-  "phoneMembers": "সদস্য",
   "phoneSettings": "বিজ্ঞপ্তি ও সেটিংস",
   "manualOrderConfirm": "এর বদলে ম্যানুয়াল ক্রম ব্যবহার করবেন?",
   "manualOrderConfirmDetail": "{{section}}-এ আগে আপনার সেট করা ম্যানুয়াল ক্রমটি মুছে যাবে।",

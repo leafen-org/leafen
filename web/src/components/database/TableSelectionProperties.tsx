@@ -13,6 +13,7 @@ import { DatabasePagelessRowsContext } from "./databasePagelessRows";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
 import { PropertyIcon } from "./PropertyIcon";
 import { graphFilePropertyValue } from "./files";
+import { changeNumberDraft, openNumberDraft, putInField } from "./numberDraft";
 import { numberInputText, parseNumberInput } from "./numberFormat";
 import { propertiesWrittenOn } from "@/lib/propertyAccess";
 import styles from "./databaseSheet";
@@ -317,6 +318,7 @@ function TypedEditor({
   const stored = page.properties?.[property.id];
   const initial = property.type === "number" ? numberInputText(stored, property) : stored == null ? "" : String(stored);
   const [draft, setDraft] = useState(initial);
+  const numberDraft = useRef(openNumberDraft(initial));
   const finished = useRef(false);
   // As in a cell, what was typed is kept when the field closes.
   function finish() {
@@ -326,7 +328,7 @@ function TypedEditor({
       if (property.type !== "number") onValue(property, draft, undefined, undefined, { title: initial, spans: page.propertySpans?.[property.id] });
       else {
         // Words with no number in them empty it and say so, as a cell does (PropertyNumberCell).
-        const number = parseNumberInput(draft, property);
+        const number = parseNumberInput(draft, property, numberDraft.current.grouped);
         if (number === undefined) toast?.notify(t("notANumber"));
         onValue(property, number ?? null);
       }
@@ -338,7 +340,10 @@ function TypedEditor({
       className={plain ? styles.slotTypedMenu : styles.selectionTypedMenu} width={240}>
       <input className={plain ? styles.slotTypedField : styles.selectionTypedField} value={draft} aria-label={property.name}
         inputMode={property.type === "number" ? "decimal" : undefined}
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={(event) => {
+          numberDraft.current = changeNumberDraft(numberDraft.current, event.target.value, putInField(event));
+          setDraft(event.target.value);
+        }}
         onKeyDown={(event) => {
           if (!fieldEnter(event)) return;
           event.preventDefault();

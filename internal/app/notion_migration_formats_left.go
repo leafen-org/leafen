@@ -92,6 +92,10 @@ type leafenMCPNotionFormatLeft struct {
 	// not_read, not_matched or not_saved (read, but the run couldn't save
 	// the view it is of: nothing read of that view came).
 	Reason string `json:"reason"`
+	// It is closed to whom it is told: title and place are left out. point is
+	// its page, for the report (notion_migration_told_report.go).
+	Closed bool `json:"closed,omitempty"`
+	point  string
 }
 
 // notionMigrationDatabasePageLeft is the kind of a full-page database's own

@@ -3,11 +3,20 @@
     "label": "Find på siden"
   },
   "input": {
-    "placeholder": "Find eller erstat …"
+    "placeholder": "Find eller erstat …",
+    "replacement": "Erstat med …"
   },
   "actions": {
     "previous": "Forrige match",
     "next": "Næste match",
+    "replace": "Erstat",
+    "replaceOne": "Erstat",
+    "replaceAll": "Erstat alle",
     "close": "Luk søgning"
-  }
+  },
+  "replaced_one": "Erstattede {{count}} forekomst.",
+  "replaced_other": "Erstattede {{count}} forekomster.",
+  "replacedLeft_one": "{{count}} forekomst, der ikke kan erstattes her, f.eks. i titlen eller i en database, forbliver uændret.",
+  "replacedLeft_other": "{{count}} forekomster, der ikke kan erstattes her, f.eks. i titlen eller i en database, forbliver uændrede.",
+  "replaceNone": "Intet her kan erstattes."
 }

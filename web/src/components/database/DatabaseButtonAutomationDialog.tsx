@@ -1,16 +1,16 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { ButtonClickIcon, X } from "@/icons/leafen";
+import { ButtonClickIcon, RoundCloseIcon } from "@/icons/leafen";
 import type { GraphProperty } from "@/contentGraph";
 import type { DbProperty, DbView, Page } from "@/lib/types";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { DatabaseButtonActionsEditor } from "./DatabaseButtonActionsEditor";
 import styles from "./DatabaseAutomationDialog.module.css";
-import { fieldEnter } from "@/lib/fieldKeyBoundary";
-import { buttonConfigNamed, databaseButtonLabel } from "@/lib/databaseButtonConfig";
+import { databaseButtonLabel } from "@/lib/databaseButtonConfig";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { PhoneButtonAutomationScreen } from "./PhoneButtonAutomationScreen";
+import { useDatabaseButtonName } from "./useDatabaseButtonName";
 
 /**
  * A button property's "자동화 편집": the automation dialog's 500×600 window
@@ -38,37 +38,28 @@ export function DatabaseButtonAutomationDialog({ property, current, properties, 
   onSave(property: GraphProperty): void;
   onClose(): void;
 }) {
-  const name = databaseButtonLabel(property);
   const { t } = useTranslation(["databaseView", "common"]);
   const ref = useRef<HTMLDivElement>(null);
   const phone = useSidebarLayout(true).phone;
   const layer = useOverlayLayer(!phone, { kind: "dialog", ref, onEscape: onClose, shouldRestoreFocus: returnsFocus ? undefined : () => false });
-  const [draftName, setDraftName] = useState(name);
+  const name = useDatabaseButtonName({ property, current, readOnly, onSave });
   const actions = (
     <DatabaseButtonActionsEditor key={property.id} property={property} current={current} onSave={onSave}
       properties={properties} pages={pages} views={views} newWhenEmpty />
   );
-  const rename = () => {
-    const live = current() ?? property;
-    const next = draftName.trim();
-    if (!next || readOnly) { setDraftName(databaseButtonLabel(live)); return; }
-    if (next !== databaseButtonLabel(live)) onSave({ ...live, config: buttonConfigNamed(live.config, next) });
-  };
   if (typeof document === "undefined") return null;
   if (phone) return <PhoneButtonAutomationScreen property={property} current={current} readOnly={readOnly} actions={actions} onSave={onSave} onDone={onClose} />;
   return createPortal(
     <>
       <Backdrop className={styles.backdrop} style={layer.zIndex === undefined ? undefined : { zIndex: layer.zIndex - 1 }} onClick={onClose} />
-      <div ref={ref} className={styles.dialog} role="dialog" aria-modal="true" aria-label={draftName.trim() || name || t("databaseView:buttonNamePlaceholder")}
+      <div ref={ref} className={styles.dialog} role="dialog" aria-modal="true" aria-label={name.shown.trim() || databaseButtonLabel(property) || t("databaseView:buttonNamePlaceholder")}
         style={layer.zIndex === undefined ? undefined : { zIndex: layer.zIndex }} data-automation-dialog data-button-automation-dialog onKeyDown={layer.onKeyDown}>
-        <button type="button" className={`${styles.close} ${styles.buttonClose}`} aria-label={t("common:actions.close")} onClick={() => { rename(); onClose(); }}>
-          <X size="tiny" aria-hidden="true" />
+        <button type="button" className={`${styles.close} ${styles.buttonClose}`} aria-label={t("common:actions.close")} onClick={() => { name.save(); onClose(); }}>
+          <RoundCloseIcon size="tiny" aria-hidden="true" />
         </button>
         <header className={`${styles.head} ${styles.buttonHead}`}>
-          <input className={`${styles.name} ${styles.buttonName}`} value={draftName} maxLength={100} readOnly={readOnly}
-            aria-label={t("databaseView:buttonAutomationName")} placeholder={t("databaseView:buttonNamePlaceholder")}
-            onChange={(event) => setDraftName(event.currentTarget.value)} onBlur={rename}
-            onKeyDown={(event) => { if (fieldEnter(event)) event.currentTarget.blur(); }} />
+          <input {...name.field} className={`${styles.name} ${styles.buttonName}`}
+            aria-label={t("databaseView:buttonAutomationName")} placeholder={t("databaseView:buttonNamePlaceholder")} />
         </header>
         <div className={`${styles.body} ${styles.buttonBody}`}>
           <section className={`${styles.section} ${styles.buttonTrigger}`} aria-label={t("databaseView:automationTrigger")}>
@@ -86,7 +77,7 @@ export function DatabaseButtonAutomationDialog({ property, current, properties, 
           </section>
         </div>
         <footer className={`${styles.foot} ${styles.wideFoot}`}>
-          <button type="button" className={`${styles.save} ${styles.wideSave}`} data-button-automation-save onClick={() => { rename(); onClose(); }}>
+          <button type="button" className={`${styles.save} ${styles.wideSave}`} data-button-automation-save onClick={() => { name.save(); onClose(); }}>
             {t("common:actions.save")}
           </button>
         </footer>

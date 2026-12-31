@@ -126,7 +126,7 @@ export function WorkspaceGroupAddMembers({ groupName, candidates, find, reading 
                 <button type="button" onClick={() => pickByPointer(member.userId)}>
                   <PersonAvatar userId={member.userId} name={member.displayName} size={20} />
                   <span {...ownWords()}>{member.displayName}</span>
-                  <span className={styles.choiceEmail}>{member.email}</span>
+                  <span className={styles.choiceEmail} {...ownWords("ltr")}>{member.email}</span>
                 </button>
               </li>
             ))}

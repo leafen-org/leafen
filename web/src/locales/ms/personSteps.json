@@ -11,6 +11,7 @@
   "codeTitle": "Simpan kod pemulihan ini",
   "codeLoading": "Membuat kod pemulihan…",
   "codeKept": "Saya menyimpan kod ini di tempat lain, bukan pada pelayan ini",
+  "codeRemade": "Sementara itu, kod pemulihan telah ditukar di tempat lain, jadi kod baharu telah dibuat. Buang kod yang anda lihat sebelum ini, dan simpan kod yang ditunjukkan sekarang.",
   "show": "Tunjuk",
   "showNote": "Ia hanya ditunjukkan kepada anda, sekali ini sahaja. Ejen anda tidak pernah melihatnya.",
   "ended": "Ini sudah tamat. Minta ejen anda menyediakannya semula.",

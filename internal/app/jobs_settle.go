@@ -91,6 +91,10 @@ func (r *durableJobRunner) settleReadyJobTurn(ctx context.Context, jobID string,
 			return nil
 		}
 	}
+	// One that brings in what a link gives ends the part it was at, and goes on with the rest (bring_in_jobs.go).
+	if queued && job.Kind == bringInJobKind {
+		return r.settleBringIn(job, applyErr)
+	}
 	// Page copies, block moves and wiki changes read their own kind and count
 	// what else failed among their attempts.
 	if handled, recoveryErr := scheduleReversibleStructuralFailure(

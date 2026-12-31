@@ -10,6 +10,8 @@
   "unreachableCreatePage": "Kan de pagina niet aanmaken: de server kan niet worden bereikt.",
   "unreachableSave": "Kan de wijziging niet opslaan: de server kan niet worden bereikt.",
   "backend": {
+    "changedElsewhere": "De instellingen zijn ondertussen elders gewijzigd, dus dit is niet opgeslagen. Controleer hoe ze er nu voor staan en probeer het opnieuw.",
+    "changedElsewhereFirst": "Dit was ondertussen al elders gewijzigd.",
     "groupNameTaken": "Er bestaat al een groep met deze naam.",
     "groupCompanyKept": "Dit is een bedrijfsgroep die wordt beheerd door de directory van het bedrijf of door een serverbeheerder. De groep kan niet in een workspace worden gewijzigd.",
     "workspaceAdminRequired": "Toegang als workspacebeheerder is vereist.",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "De inlog-URL van de identiteitsprovider moet met https:// beginnen.",
     "samlCertificateInvalid": "Het ondertekeningscertificaat moet één X.509-certificaat in PEM-vorm zijn, beginnend met -----BEGIN CERTIFICATE-----.",
     "samlEnforcementNeedsSso": "Schakel SAML SSO in voordat je het vereist.",
+    "agentWayOutside": "Een agent heeft deze browser ingelogd en in het afgelopen etmaal inhoud van buiten gelezen. Tot dat etmaal voorbij is, kan hiervandaan niets naar buiten worden verzonden of voor meer mensen worden opengesteld. Vraag de agent om het te doen, dan vraagt Leafen het eerst aan jou. Of log uit en log zelf weer in.",
     "legalHoldKeeps": "Een bewaarplicht beschermt dit, dus het kan niet worden verwijderd. Zodra de bewaarplicht is opgeheven, kun je het verwijderen.",
     "memberDeactivated": "Dit account is gedeactiveerd in de organisatie en kan daarom niet worden toegevoegd. Een organisatiebeheerder moet het eerst opnieuw activeren.",
     "samlLinkedWorkspaceInvalid": "De gekoppelde workspace moet een van de workspaces van de organisatie zijn.",

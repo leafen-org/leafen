@@ -6,10 +6,11 @@ import { useTranslation } from "react-i18next";
 import type { DbProperty, Page } from "@/lib/types";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { placeAround, popoverPlacementStyle, usePopoverPlacement, type PopoverRect } from "@/lib/popoverPlacement";
-import { CheckIcon, ChevronDown, FileText, X } from "@/components/icons";
+import { CheckIcon, ChevronDown, FileText } from "@/components/icons";
+import { RoundCloseIcon } from "@/icons/leafen";
 import { QuestionCircleIcon } from "@/icons/leafen/automationIcons";
 import { RichTextCellText } from "./RichTextCellText";
-import { withFormulaClosedReads } from "./formulaClosedReads";
+import { formulaReadsHidden, withFormulaClosedReads } from "./formulaClosedReads";
 import { formulaEditorPieces, formulaUnderlined, useFormulaPreviewRows } from "./formulaEditorPieces";
 import { formulaNameProblems, formulaNamedProblems } from "./formulaDraftProblems";
 import { evaluateFormulaRun, formulaDisplay, formulaItemText, type FormulaBounds } from "./formula";
@@ -164,6 +165,8 @@ export function FormulaEditorDialog({ prop, props, pagesById, readRows, propsByD
   const preview = useMemo(() => {
     if (!row || syntax || typeProblems.length || !draft.trim() || reads.waits) return null;
     try {
+      // Reading what is hidden from its reader, it is empty for them, as its value is once kept.
+      if (formulaReadsHidden(draftProp, row, props, reads.propsByDb)) return { value: "", run: null, own: false, display: formulaDisplay(row, draftProp, bounds, "", () => "") };
       // Its own name reads the property as saved, as the preview does.
       const { value, run, own } = evaluateFormulaRun({ row, prop: { ...draftProp, id: `${prop.id}\u0000draft` }, props, pagesById: reads.pagesById, propsByDb: reads.propsByDb, bounds });
       return { value, run, own, display: formulaDisplay(row, draftProp, bounds, untitledPageDisplayTitle("page"), () => value) };
@@ -246,7 +249,7 @@ export function FormulaEditorDialog({ prop, props, pagesById, readRows, propsByD
   const typeName = resultType === "list" && itemType ? t(`listTypes.${itemType}`) : resultType ? t(`types.${resultType}`) : null;
 
   const choices = useMemo(() => pageless ? [] : formulaPropertyChoices(props, prop), [pageless, props, prop]);
-  const groups = useMemo(() => formulaSuggestions(draft, cursor, choices, names, propsByDb), [draft, cursor, choices, names, propsByDb]);
+  const groups = useMemo(() => formulaSuggestions(draft, cursor, choices, names, reads.propsByDb), [draft, cursor, choices, names, reads.propsByDb]);
   const enclosing = useMemo(() => groups.length ? "" : formulaEnclosingCall(draft, cursor), [groups, draft, cursor]);
 
   // A modal layer over the cell it opened from: Escape closes its picker,
@@ -381,7 +384,7 @@ export function FormulaEditorDialog({ prop, props, pagesById, readRows, propsByD
               onClick={draft !== kept ? keep : close}>{t(draft !== kept ? "common:actions.save" : "common:actions.done")}</button>
           ) : (
             <button type="button" className={styles.closeButton} aria-label={t("common:actions.close")} data-formula-close onClick={close}>
-              <X size="tiny" aria-hidden="true" />
+              <RoundCloseIcon size="tiny" aria-hidden="true" />
             </button>
           )}
         </header>

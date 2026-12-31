@@ -64,7 +64,6 @@
   },
   "noRecentViewers": "此时间段内没有已识别的查看者。",
   "viewersHidden": "你的组织不显示查看者身份，仅统计浏览次数。",
-  "memberFallback": "工作空间成员",
   "anonymousSummary_other": "其中包含 {{count}} 次不含查看者身份的匿名独立访问。",
   "pageIdentifiedHistory": "显示你的浏览历史",
   "pageIdentifiedHistoryDescription": "可以编辑此页面的人能看到你查看了它的时间。",

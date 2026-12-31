@@ -109,7 +109,7 @@ func stepPageWorkspaceMoveLanes(app core.App, move *storedPageWorkspaceMove, bac
 			break
 		}
 		lane := pageWorkspaceMoveLanes[move.Lane]
-		changed, cursor, full, err := pageWorkspaceMoveWindow(app, *move, lane, directions, back)
+		changed, cursor, full, err := pageWorkspaceMoveWindow(app, *move, lane, directions, back, "")
 		if err != nil {
 			return false, err
 		}
@@ -172,19 +172,13 @@ func pageWorkspaceMoveDirections(app core.App, move storedPageWorkspaceMove, bac
 
 // pageWorkspaceMoveWindow changes one window of a lane's rows and says how
 // many, where it got to, and whether the window was full (the lane may have
-// more).
+// more). only is a condition on them besides, "" for none (page_workspace_move_held.go).
 func pageWorkspaceMoveWindow(
-	app core.App, move storedPageWorkspaceMove, lane pageWorkspaceMoveTable, direction pageWorkspaceMoveDirection, back bool,
+	app core.App, move storedPageWorkspaceMove, lane pageWorkspaceMoveTable, direction pageWorkspaceMoveDirection, back bool, only string,
 ) (int, string, bool, error) {
-	params := dbx.Params{
-		"jobId": move.JobID, "kind": lane.Kind, "from": direction.fromWorkspace, "to": direction.toWorkspace,
-		"fromOwner": direction.fromOwner, "toOwner": direction.toOwner, "toOrganization": direction.toOrganization,
-		"limit": pageWorkspaceMoveWindowRows,
-	}
-	kind := ""
-	if lane.Kind != pageWorkspaceMoveItemAny {
-		kind = ` AND [[item]].[[kind]] = {:kind}`
-	}
+	params := direction.params(move, lane)
+	params["limit"] = pageWorkspaceMoveWindowRows
+	kind := pageWorkspaceMoveKindSQL(lane)
 	if lane.Rule == pageWorkspaceMoveRuleReindex {
 		// The search index takes its pages again once the move ends either way.
 		if back {
@@ -201,32 +195,55 @@ func pageWorkspaceMoveWindow(
 		`).Bind(params).Execute()
 		return pageWorkspaceMoveWindowResult(result, err)
 	}
-	sets, scope := []string{}, ""
+	sets, scope := pageWorkspaceMoveChange(move, lane)
+	if scope == "" {
+		return 0, "", false, nil
+	}
+	result, err := app.DB().NewQuery(`
+		UPDATE {{` + lane.Table + `}} SET ` + sets + ` WHERE [[rowid]] IN (
+			SELECT [[row]].[[rowid]] FROM {{leafen_page_workspace_move_items}} AS [[item]]
+			JOIN {{` + lane.Table + `}} AS [[row]] ON [[row]].[[` + lane.Key + `]] = [[item]].[[item_id]]
+			WHERE [[item]].[[job_id]] = {:jobId}` + kind + scope + only + ` LIMIT {:limit})
+	`).Bind(params).Execute()
+	return pageWorkspaceMoveWindowResult(result, err)
+}
+
+// params names the direction, and the lane's part of the move, for its queries.
+func (direction pageWorkspaceMoveDirection) params(move storedPageWorkspaceMove, lane pageWorkspaceMoveTable) dbx.Params {
+	return dbx.Params{
+		"jobId": move.JobID, "kind": lane.Kind, "from": direction.fromWorkspace, "to": direction.toWorkspace,
+		"fromOwner": direction.fromOwner, "toOwner": direction.toOwner, "toOrganization": direction.toOrganization,
+	}
+}
+
+func pageWorkspaceMoveKindSQL(lane pageWorkspaceMoveTable) string {
+	if lane.Kind == pageWorkspaceMoveItemAny {
+		return ""
+	}
+	return ` AND [[item]].[[kind]] = {:kind}`
+}
+
+// pageWorkspaceMoveChange is what a lane's rows are set to, and which of them
+// ([[row]]) are still where the direction takes them from; "" for a lane this
+// move changes nothing of.
+func pageWorkspaceMoveChange(move storedPageWorkspaceMove, lane pageWorkspaceMoveTable) (sets, scope string) {
+	changes := []string{}
 	if lane.Workspace != "" {
-		sets = append(sets, `[[`+lane.Workspace+`]] = {:to}`)
+		changes = append(changes, `[[`+lane.Workspace+`]] = {:to}`)
 		scope = ` AND [[row]].[[` + lane.Workspace + `]] = {:from}`
 	}
 	if move.ownersDiffer() {
 		for _, owner := range lane.Owners {
-			sets = append(sets, `[[`+owner+`]] = CASE WHEN [[`+owner+`]] = {:fromOwner} THEN {:toOwner} ELSE [[`+owner+`]] END`)
+			changes = append(changes, `[[`+owner+`]] = CASE WHEN [[`+owner+`]] = {:fromOwner} THEN {:toOwner} ELSE [[`+owner+`]] END`)
 		}
 		if lane.Workspace == "" && len(lane.Owners) > 0 {
 			scope = ` AND [[row]].[[` + lane.Owners[0] + `]] = {:fromOwner}`
 		}
 	}
 	if lane.Organization != "" {
-		sets = append(sets, `[[`+lane.Organization+`]] = {:toOrganization}`)
+		changes = append(changes, `[[`+lane.Organization+`]] = {:toOrganization}`)
 	}
-	if scope == "" || len(sets) == 0 {
-		return 0, "", false, nil
-	}
-	result, err := app.DB().NewQuery(`
-		UPDATE {{` + lane.Table + `}} SET ` + strings.Join(sets, ", ") + ` WHERE [[rowid]] IN (
-			SELECT [[row]].[[rowid]] FROM {{leafen_page_workspace_move_items}} AS [[item]]
-			JOIN {{` + lane.Table + `}} AS [[row]] ON [[row]].[[` + lane.Key + `]] = [[item]].[[item_id]]
-			WHERE [[item]].[[job_id]] = {:jobId}` + kind + scope + ` LIMIT {:limit})
-	`).Bind(params).Execute()
-	return pageWorkspaceMoveWindowResult(result, err)
+	return strings.Join(changes, ", "), scope
 }
 
 func pageWorkspaceMoveWindowResult(result sql.Result, err error) (int, string, bool, error) {
@@ -393,6 +410,10 @@ func schedulePageWorkspaceMoveFailure(app core.App, jobID, reference string, app
 	rest, stage := retryRest(job.Attempt), "retry-scheduled"
 	if move.Phase == pageWorkspaceMovePhaseRollingBack {
 		stage = "rollback-retry-scheduled"
+		if err := takePageWorkspaceMoveBackAround(app, move); err != nil {
+			logDurableJobDiagnostic(app, errorCodePageWorkspaceMoveUnavailable, reference, jobID,
+				"page-workspace-move.rollback", "around-held", err)
+		}
 		// Held, its administrators are told after about a day (undo_holds.go).
 		notePageWorkspaceMoveUndoHeld(app, move, reference)
 	}

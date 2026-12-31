@@ -57,6 +57,45 @@ func notificationInboxItemsNow(app core.App, readerID, workspaceID string, items
 	}
 	notificationInboxItemsAsRead(app, readerID, items)
 	notificationInboxItemKinds(app, readerID, items)
+	notificationInboxPageIcons(app, items)
+}
+
+// notificationInboxPageIcons gives each notice the icon of the page it names —
+// its database item, else its page — as the page's head shows it now, for the
+// inbox to draw where the reader's list holds no page for it: a database's
+// items are in no list, so every notice of one drew a blank sheet. The notices
+// are ones the reader may open; a page with no icon of its own is given none.
+func notificationInboxPageIcons(app core.App, items []notificationInboxRecord) {
+	wanted, ids := map[string][]int{}, []string{}
+	for index, item := range items {
+		id := firstNonempty(item.ItemID, item.PageID)
+		if id == "" || item.PageKind != "" || item.ItemIconType != "" {
+			continue
+		}
+		if _, seen := wanted[id]; !seen {
+			ids = append(ids, id)
+		}
+		wanted[id] = append(wanted[id], index)
+	}
+	if len(ids) == 0 {
+		return
+	}
+	pages := []struct {
+		ID       string `db:"id"`
+		Icon     string `db:"icon"`
+		IconType string `db:"icon_type"`
+	}{}
+	// dropped read: marks of a notice only; unread, its page is drawn as one without an icon
+	if err := app.DB().NewQuery(`
+		SELECT [[id]], [[icon]], [[icon_type]] FROM {{leafen_pages}} WHERE [[icon]] != '' AND ` + notificationIDListSQL("ids")).
+		Bind(dbx.Params{"ids": notificationIDList(ids)}).All(&pages); err != nil {
+		return
+	}
+	for _, page := range pages {
+		for _, index := range wanted[page.ID] {
+			items[index].ItemIcon, items[index].ItemIconType = page.Icon, page.IconType
+		}
+	}
 }
 
 // notificationInboxItemKinds says the kind of the page each notice names —

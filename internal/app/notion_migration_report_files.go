@@ -150,6 +150,10 @@ func notionMigrationReportFileGroups(details notionMigrationReportDetails, text 
 func notionMigrationReportFileGroupsWith(details notionMigrationReportDetails, text map[string]string, words func(string) string) []notionMigrationReportGroup {
 	grouping := newNotionMigrationReportGrouping()
 	for _, file := range details.Files {
+		if file.Shut {
+			grouping.addClosed(notionMigrationReportFileWhy(file.ErrorCode), file.PageID, 1)
+			continue
+		}
 		name := text["untitledPage"]
 		if trimmed := strings.TrimSpace(file.Name); trimmed != "" {
 			name = words(trimmed)

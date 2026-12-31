@@ -6,6 +6,8 @@
   "notOpening": "Tautan dibuat dengan {{address}}, tetapi saat server memeriksa, Leafen tidak terbuka di alamat itu. Tautan akan dapat dibuka setelah administrator memperbaiki alamatnya.",
   "quick": "Alamat ini sementara: alamat ini berubah setiap kali Leafen dimulai lagi (setelah pembaruan, atau saat komputer ini atau Docker dimulai ulang) dan saat terowongan dinonaktifkan lalu diaktifkan, lalu agen, ponsel, dan tautan yang memakainya berhenti berfungsi. Untuk alamat yang tetap, gunakan domain Anda sendiri, terowongan Cloudflare Anda sendiri, atau Tailscale di Admin server → Akses dari luar.",
   "quickAway": "Ini alamat sementara: alamat ini berubah setiap kali Leafen dijalankan lagi (setelah pembaruan, atau ketika komputer tempat Leafen berjalan atau Docker dimulai ulang) dan saat terowongan dinonaktifkan lalu diaktifkan kembali, lalu agen, ponsel, dan tautan yang memakainya berhenti berfungsi. Untuk alamat yang tetap, gunakan domain Anda sendiri, terowongan Cloudflare Anda sendiri, atau Tailscale di Admin server → Akses dari luar.",
+  "devicesFirst": "Ponsel dan komputer lain dapat membuka server ini setelah akses dari luar aktif.",
+  "askAdministrator": "Minta administrator server mengaktifkan akses luar.",
   "turnOn": "Aktifkan akses dari luar",
   "fixAddress": "Ubah alamat",
   "keepAddress": "Atur alamat tetap"

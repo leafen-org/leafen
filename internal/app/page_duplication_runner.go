@@ -150,6 +150,13 @@ func advancePageDuplication(ctx context.Context, app core.App, jobID string) err
 				}
 			}
 		case pageDuplicationPhaseCopying:
+			// The page under the copy's hand may have been closed to it since
+			// its last turn (page_duplication_closed.go).
+			if left, err := takeBackClosedPageDuplicationItem(txApp, job); err != nil {
+				return err
+			} else if left {
+				break
+			}
 			// Windows go on in one turn while it stays short: the yield after
 			// each window took most of a long page's copy (2026-10-16: 190
 			// windows of a 3,000-paragraph page, 56 s, the work itself 6 s).
@@ -191,6 +198,9 @@ func advancePageDuplication(ctx context.Context, app core.App, jobID string) err
 				return err
 			}
 			if done {
+				if waits, err := pageDuplicationWaitsForDatabase(txApp, job); err != nil || waits {
+					return err
+				}
 				return completePageDuplication(txApp, job)
 			}
 		case pageDuplicationPhaseCompleted, pageDuplicationPhaseFailed:

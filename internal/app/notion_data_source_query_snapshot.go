@@ -181,6 +181,11 @@ func notionQuerySnapshotPage(
 	if err != nil {
 		return nil, "", err
 	}
+	params := dbx.Params{"pageId": pageID, "dataSourceId": dataSourceID, "hidden": string(hidden)}
+	pages, err := databasePartPagesSQL(app, params, "pageId")
+	if err != nil {
+		return nil, "", err
+	}
 	page := []string{}
 	for start := offset; start < len(rows); start += notionQuerySnapshotWindow {
 		window := rows[start:min(start+notionQuerySnapshotWindow, len(rows))]
@@ -188,17 +193,16 @@ func notionQuerySnapshotPage(
 		if err != nil {
 			return nil, "", err
 		}
+		params["ids"] = string(ids)
 		live := []string{}
 		if err := app.DB().NewQuery(`
 			SELECT [[row]].[[id]] FROM {{leafen_database_rows}} AS [[row]]
 			LEFT JOIN {{leafen_pages}} AS [[row_record]] ON [[row_record]].[[id]] = [[row]].[[id]]
 			WHERE [[row]].[[id]] IN (SELECT [[value]] FROM json_each({:ids}))
-				AND [[row]].[[page_id]] = {:pageId} AND [[row]].[[data_source_id]] = {:dataSourceId}
+				AND [[row]].[[page_id]] IN (` + pages + `) AND [[row]].[[data_source_id]] = {:dataSourceId}
 				AND ` + databaseRowNotTrashedSQL("[[row]].[[id]]") + databaseRowArchiveScopeSQL(archiveScope, "[[row_record]]") + `
 				AND [[row]].[[id]] NOT IN (SELECT [[value]] FROM json_each({:hidden}))
-		`).Bind(dbx.Params{
-			"ids": string(ids), "pageId": pageID, "dataSourceId": dataSourceID, "hidden": string(hidden),
-		}).Column(&live); err != nil {
+		`).Bind(params).Column(&live); err != nil {
 			return nil, "", err
 		}
 		found := make(map[string]bool, len(live))

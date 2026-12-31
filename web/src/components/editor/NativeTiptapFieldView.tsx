@@ -11,6 +11,8 @@ import engineStyles from "./NativeTiptap.module.css";
 import { simpleTableCellColor, simpleTableColumnFloor } from "./simpleTableColumns";
 import { mergeSpanAt, simpleTableMergeSpans, tableHasMergedCells, type SimpleTableMergeSpan } from "./simpleTableMerges";
 import { useTableCellPlace } from "./useTableCellPlace";
+import { drawnInside } from "./blockOccurrences";
+import { InnerBlocksRow } from "./InnerBlocksRow";
 import { tableCellColorStyle } from "./blockHandleModel";
 import { useSuggestingActive } from "./suggestingMode";
 import { useShownLineWay } from "./nativeTiptapLineWay";
@@ -129,8 +131,11 @@ function ownLineWords(props: NodeViewProps) {
   return words;
 }
 
+// How many blocks one inside another indent whatever room their lines have left (EditorBlocks.module.css, [data-deep]).
+const INDENTED_DEEP = 8;
+
 export function NativeTiptapChildrenView(props: NodeViewProps) {
-  const { block, graphIndex, occurrenceId } = useNativeTiptapNode(props);
+  const { block, graphIndex, occurrenceId, attrs, ui, depth } = useNativeTiptapNode(props);
   // Its line's side as the line's own view shows it, which turns with the
   // letters typed there and with a line with none (nativeTiptapLineWay.ts).
   const shown = useShownLineWay(props.editor, occurrenceId);
@@ -142,9 +147,14 @@ export function NativeTiptapChildrenView(props: NodeViewProps) {
   // they hold outside their blocks, so they read from the left under an
   // Arabic screen too. Each column's blocks read the
   // frame's way again (NativeTiptapColumnView).
+  if (block && !drawnInside(block.type, depth)) return <NodeViewWrapper className={styles.children} data-native-children="true" data-deep="true">
+    <InnerBlocksRow held={props.node} holderId={attrs.sourceId ? undefined : block.id}
+      open={() => ui.set("inside", { id: attrs.childrenSourceId ?? block.id, words: ownLineWords(props) ?? "" })} />
+  </NodeViewWrapper>;
   const inTabs = block?.type === "tab" || (block?.parentId ? graphIndex.byId.get(block.parentId)?.type === "tab" : false);
   return <NodeViewWrapper className={block?.type === "column_list" ? engineStyles.columns
     : block?.type === "table" || block?.type === "column" || inTabs ? undefined : block?.type === "callout" ? styles.calloutChildren : styles.children}
     dir={block?.type === "column_list" ? "ltr" : undefined}
-    data-native-children="true" data-direction={block ? blockChildrenDirection(block, ownLineWords(props), shown) : undefined}><NodeViewContent /></NodeViewWrapper>;
+    data-native-children="true" data-deep={depth >= INDENTED_DEEP ? "true" : undefined}
+    data-direction={block ? blockChildrenDirection(block, ownLineWords(props), shown) : undefined}><NodeViewContent /></NodeViewWrapper>;
 }

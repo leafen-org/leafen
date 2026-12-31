@@ -82,7 +82,7 @@ var notionJSONRoles = map[string]*notionJSONRole{
 	"view": {
 		keys: []string{"object", "id", "parent", "data_source_id", "name", "type", "created_time", "created_by",
 			"last_edited_time", "last_edited_by", "url", "filter", "sorts", "quick_filters", "configuration", "dashboard_view_id"},
-		members: map[string]string{"parent": "typed", "filter": "filter", "sorts": "sort", "configuration": "view configuration"},
+		members: map[string]string{"parent": "typed", "filter": "filter", "sorts": "sort", "quick_filters": "quick filters", "configuration": "view configuration"},
 	},
 	// A view's configuration in its type's order, whatever order a request
 	// gave it in (seen 2026-11-12), and the objects in it.
@@ -138,8 +138,12 @@ var notionJSONRoles = map[string]*notionJSONRole{
 	"filter": {
 		keys:    []string{"property", "timestamp"},
 		members: map[string]string{"and": "filter", "or": "filter"},
+		each:    "filter condition",
 	},
-	"sort": {keys: []string{"property", "timestamp", "direction"}},
+	// A status's rule that holds options and groups both, a rollup's too.
+	"filter condition": {keys: []string{"equals", "does_not_equal", "group_equals", "group_does_not_equal"}, each: "filter condition"},
+	"quick filters":    {each: "filter"},
+	"sort":             {keys: []string{"property", "timestamp", "direction"}},
 
 	// A page's properties, and a data source's, are in the order their
 	// objects are written (notionPropertyObjects).
@@ -208,14 +212,17 @@ var notionJSONRoles = map[string]*notionJSONRole{
 	"block:pdf":                notionJSONMediaRole,
 	"block:audio":              notionJSONMediaRole,
 	"block:file":               notionJSONMediaRole,
-	"block:table":              {keys: []string{"table_width", "has_column_header", "has_row_header"}},
-	"block:table_row":          {keys: []string{"cells"}},
-	"block:table_of_contents":  {keys: []string{"color"}},
-	"block:link_to_page":       {keys: []string{"type", "*"}},
-	"block:equation":           {keys: []string{"expression"}},
-	"block:child_page":         {keys: []string{"title"}},
-	"block:child_database":     {keys: []string{"title"}},
-	"block:synced_block":       {keys: []string{"synced_from"}, members: map[string]string{"synced_from": "typed"}},
+	"block:table": {keys: []string{"table_width", "has_column_header", "has_row_header", "merged_cells"},
+		members: map[string]string{"merged_cells": "merged cell"}},
+	// As its reference lists them.
+	"merged cell":             {keys: []string{"row_index", "column_index", "row_span", "column_span"}},
+	"block:table_row":         {keys: []string{"cells"}},
+	"block:table_of_contents": {keys: []string{"color"}},
+	"block:link_to_page":      {keys: []string{"type", "*"}},
+	"block:equation":          {keys: []string{"expression"}},
+	"block:child_page":        {keys: []string{"title"}},
+	"block:child_database":    {keys: []string{"title"}},
+	"block:synced_block":      {keys: []string{"synced_from"}, members: map[string]string{"synced_from": "typed"}},
 
 	// A rich text item and the objects in it.
 	"rich text": {

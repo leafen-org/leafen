@@ -5,6 +5,8 @@
 // whole first, or at once where a browser's own menu prints with no time given: the pictures of a deck are read out of
 // the file ahead for that (picturesAhead), and a pointer that leaves the page for that menu has the slides drawn.
 
+import { chartStill } from "./light-chart-said.js";
+
 const SVG = "http://www.w3.org/2000/svg";
 /** How long a slide may take to be whole, in milliseconds: one that can't be is printed as far as it is. */
 const WHOLE_WITHIN = 3_000;
@@ -104,7 +106,7 @@ export function deckPaper({ count, wide, tall, draw, dress }) {
 /** Where what draws a slide puts its charts: each is there whole at once, where on the screen it grows. */
 class Charts extends Set {
   add(chart) {
-    chart.setOption({ animation: false });
+    chartStill(chart);
     return super.add(chart);
   }
 }

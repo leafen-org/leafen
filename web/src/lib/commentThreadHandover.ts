@@ -1,3 +1,4 @@
+import type { GoneComment } from "./commentRemovals";
 import type { CommentPageSnapshot, NativeComment } from "./commentService";
 
 /**
@@ -47,13 +48,46 @@ export function commentsAfterDelete(comments: readonly NativeComment[], deletedI
         blockId: deleted.blockId,
         resolved: deleted.resolved,
         body: bodyWithThreadParts(item.body, deleted.body),
-        revision: item.revision + 1,
         repliesMuted: deleted.repliesMuted,
         markedUnread: deleted.markedUnread,
       };
     }
     return item.parentId === deletedId ? { ...item, parentId: newParent ?? null } : item;
   });
+}
+
+/**
+ * A page's comments once a deletion is taken back: the comment is where it
+ * was in its discussion as that stands now. Said before every comment left
+ * there, it is the first again and the one first meanwhile answers it, what
+ * the discussion was left on going back with its place; else it answers the
+ * first. The server settles it the same way (comment_restore.go).
+ */
+export function commentsAfterRestore(comments: readonly NativeComment[], { comment, thread }: GoneComment): NativeComment[] {
+  const rest = comments.filter((item) => item.id !== comment.id), left = rest.filter((item) => thread.includes(item.id));
+  const roots = new Set(left.map((item) => item.parentId ?? item.id));
+  const first = rest.find((item) => item.id === comment.parentId && !item.parentId)
+    ?? rest.filter((item) => roots.has(item.id) && !item.parentId).sort(earlier)[0];
+  if (!first) return [...rest, comment].sort(earlier);
+  if (comment.parentId === first.id) return [...rest, { ...comment, blockId: first.blockId }].sort(earlier);
+  if (earlier(comment, first) > 0) {
+    return [...rest, { ...comment, parentId: first.id, blockId: first.blockId, resolved: false, body: bodyWithThreadParts(comment.body, {}) }].sort(earlier);
+  }
+  const back = { ...comment, parentId: null, blockId: first.blockId, resolved: first.resolved, body: bodyWithThreadParts(comment.body, first.body),
+    repliesMuted: first.repliesMuted, markedUnread: first.markedUnread };
+  return [...rest.map((item) => {
+    if (item === first) {
+      return { ...item, parentId: comment.id, resolved: false, body: bodyWithThreadParts(item.body, {}),
+        originalGone: undefined, repliesMuted: undefined, markedUnread: undefined };
+    }
+    return item.parentId === first.id ? { ...item, parentId: comment.id } : item;
+  }), back].sort(earlier);
+}
+
+/** The comment that came to begin its discussion, or no longer does, between two states of a page's comments: the server moves its revision on. */
+export function handedOver(before: readonly NativeComment[], after: readonly NativeComment[]): string | undefined {
+  const began = new Map(before.map(({ id, parentId }) => [id, !parentId]));
+  return after.find(({ id, parentId }) => began.has(id) && began.get(id) !== !parentId)?.id;
 }
 
 type GoneThreadRepliesKeeper = (userId: string, pageId: string, before: CommentPageSnapshot, change: Partial<CommentPageSnapshot>) => void;

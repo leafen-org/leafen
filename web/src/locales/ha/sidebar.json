@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "Fita daga dukkan asusu",
+  "logOutAllStillIn": "Har yanzu ba a fitar da su ba: {{accounts}}",
   "settings": "Saituna",
   "memberCount_one": "mamba {{count}}",
   "memberCount_other": "mambobi {{count}}",
@@ -267,7 +268,6 @@
   "moreMenu": "Ƙari",
   "moreMenuTip": "Laburare, kwandon shara, ƙari…",
   "phoneTabBar": "Kewayawa",
-  "phoneMembers": "Mambobi",
   "phoneSettings": "Sanarwa da saituna",
   "manualOrderConfirm": "A yi amfani da tsarawa ta hannu maimakon haka?",
   "manualOrderConfirmDetail": "Tsarawar hannu da kuka yi a baya a {{section}} za ta ɓace.",

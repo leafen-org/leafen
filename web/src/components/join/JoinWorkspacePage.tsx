@@ -32,9 +32,11 @@ function refused(reason: unknown, t: TFunction): JoinState {
 
 /**
  * Where a workspace's invite link opens (/join#key): the workspace it
- * invites to, which joining makes the person a member of at once; a
+ * invites to, which joining makes the person a member of at once, or, for
+ * one taken out of it since the link was made, asks an owner (asks); a
  * member goes on into it. A teamspace's link opens
- * here too: a member of its workspace joins the teamspace at once, anyone
+ * here too: a member of its workspace joins the teamspace at once, or, taken
+ * out of a private one since the link was made, asks its owners (asks); anyone
  * else asks to join the workspace first. An invite link turned off or
  * replaced invites to nothing, and says why where the server says; one that
  * came without its key says it opens only whole.
@@ -82,7 +84,8 @@ export default function JoinWorkspacePage() {
   // While an owner decides, the request is read again every few seconds and
   // when the page shows again, so approving or turning it down shows here as
   // a reload would show it.
-  const waiting = state.kind === "ready" && !state.invite.member && Boolean(state.invite.pending);
+  const waiting = state.kind === "ready" && Boolean(state.invite.pending)
+    && !(state.invite.teamspaceId && state.invite.member ? state.invite.teamspaceMember : state.invite.member);
   useEffect(() => {
     if (!session || !token || !waiting) return;
     const controller = new AbortController();
@@ -158,11 +161,12 @@ export default function JoinWorkspacePage() {
               {t(joined ? "teamspaceJoined" : "teamspaceAlreadyMember")}
             </p>
             <button type="button" className={styles.primary} onClick={() => openInvited(teamspace.workspaceId)}>{t("openTeamspace")}</button>
-          </> : <>
-            <p className={styles.text}>{t("teamspaceBody")}</p>
-            <button type="button" className={styles.primary} disabled={busy} data-join-teamspace="join" onClick={() => void join("joinFailed")}>
-              {t("teamspaceJoin")}
-            </button>
+          </> : teamspace.pending ? (
+            <p className={styles.text} role="status" data-join-teamspace="pending">{t("teamspacePending")}</p>
+          ) : <>
+            <p className={styles.text}>{t(teamspace.asks ? "teamspaceAsksBody" : "teamspaceBody")}</p>
+            <button type="button" className={styles.primary} disabled={busy} data-join-teamspace={teamspace.asks ? "request" : "join"}
+              onClick={() => void join(teamspace.asks ? "requestFailed" : "joinFailed")}>{t(teamspace.asks ? "request" : "teamspaceJoin")}</button>
           </>}
         </> : invite ? <>
           <div className={styles.icon} aria-hidden="true"><WorkspaceIconGlyph icon={invite.icon} size={40} fallback={workspaceIconLetter(invite.name)} /></div>
@@ -173,8 +177,9 @@ export default function JoinWorkspacePage() {
           </> : invite.pending ? (
             <p className={styles.text} role="status">{t("pending")}</p>
           ) : <>
-            <p className={styles.text}>{t("body")}</p>
-            <button type="button" className={styles.primary} disabled={busy} onClick={() => void join("joinFailed")}>{t("join")}</button>
+            <p className={styles.text}>{t(invite.asks ? "asksBody" : "body")}</p>
+            <button type="button" className={styles.primary} disabled={busy} data-join-workspace-by={invite.asks ? "request" : "join"}
+              onClick={() => void join(invite.asks ? "requestFailed" : "joinFailed")}>{t(invite.asks ? "request" : "join")}</button>
           </>}
         </> : null}
         {invite && failure ? <p className={styles.text} role="alert" data-error data-join-failure {...writeUncertainMark(failure)}>{failure}</p> : null}

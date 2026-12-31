@@ -68,7 +68,6 @@
   },
   "noRecentViewers": "U ovom razdoblju nema identificiranih posjetitelja.",
   "viewersHidden": "Vaša organizacija ne prikazuje tko je pregledao; broje se samo pregledi.",
-  "memberFallback": "Član radnog prostora",
   "anonymousSummary_one": "Uključen je {{count}} anonimni jedinstveni posjet bez identiteta posjetitelja.",
   "anonymousSummary_few": "Uključena su {{count}} anonimna jedinstvena posjeta bez identiteta posjetitelja.",
   "anonymousSummary_other": "Uključeno je {{count}} anonimnih jedinstvenih posjeta bez identiteta posjetitelja.",

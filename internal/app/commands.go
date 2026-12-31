@@ -74,7 +74,7 @@ func registerCommands(pb *pocketbase.PocketBase) {
 		}
 	}
 	describeRootCommand(pb.RootCmd)
-	pb.RootCmd.AddCommand(takesTryApps(pocketbasecmd.NewServeCommand(pb, false)))
+	pb.RootCmd.AddCommand(servesUntilRestarted(pb, takesTryApps(pocketbasecmd.NewServeCommand(pb, false))))
 	pb.RootCmd.AddCommand(leafen...)
 }
 

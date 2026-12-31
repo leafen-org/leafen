@@ -14,6 +14,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
 	"leafen.org/leafen/internal/datafiles"
+	"leafen.org/leafen/internal/keptroom"
 	"leafen.org/leafen/internal/storedfiles"
 )
 
@@ -196,6 +197,10 @@ func (watch *dataDiskWatch) read(app core.App) (dataDiskReading, bool) {
 	if watch.files {
 		watch.apart = diskApart(app.DataDir(), free, total)
 	}
+	// What is kept there for deleting is no one's data (kept_room.go).
+	if !watch.apart {
+		free += keptroom.Bytes(app.DataDir())
+	}
 	databases := uint64(0)
 	// Every file of the data set (internal/datafiles) and the log database,
 	// none of them on the large-file folder's disk.
@@ -322,6 +327,7 @@ func notifyServerDiskLow(app core.App, files bool, episode string, free uint64) 
 	now := time.Now().UnixMilli()
 	key := disk + ":" + appNoticeID(disk, episode)
 	projections := []productNotificationProjection{}
+	erasable := erasableLine(context.Background())
 	for _, administrator := range administrators {
 		workspaceID, err := personNoticeInbox(app, administrator, "")
 		// dropped read: a notice only; unread, that administrator's notice is left out
@@ -331,7 +337,7 @@ func notifyServerDiskLow(app core.App, files bool, episode string, free uint64) 
 		projections = append(projections, productNotificationProjection{
 			ID: appNoticeID(disk, episode, administrator), EventID: appNoticeID(disk+"-event", episode),
 			WorkspaceID: workspaceID, UserID: administrator, ActivityKey: key, Kind: "system", Personal: missedInOwnInbox(workspaceID),
-			PageID: agentNoticePagePrefix + disk, Title: dataDiskAmount(free), Preview: largestAppsLine(context.Background(), administrator),
+			PageID: agentNoticePagePrefix + disk, Title: dataDiskAmount(free), Preview: largestAppsLine(context.Background(), administrator) + erasable,
 			Target: serverDiskNoticeTarget, OccurredAt: now,
 		})
 	}
@@ -369,6 +375,34 @@ func largestAppsLine(ctx context.Context, userID string) string {
 		}
 	}
 	return strings.Join(named, " · ")
+}
+
+// erasableLine is what a disk's notice carries after the apps that take most,
+// on a line of its own: how much what was deleted for good holds that an
+// administrator can erase now, the same for each of them (diskNoticeParts); ""
+// for next to nothing.
+func erasableLine(ctx context.Context) string {
+	erasable := int64(0)
+	for _, service := range servicesOn() {
+		if service.Erasable == nil || !serviceAnswers(ctx, service) {
+			continue
+		}
+		// dropped read: a notice only; unread, it says nothing of these
+		if bytes, err := service.Erasable(ctx); err == nil {
+			erasable += bytes
+		}
+	}
+	if erasable < 1<<20 {
+		return ""
+	}
+	return "\n" + dataDiskAmount(uint64(erasable))
+}
+
+// diskNoticeParts are the apps and the amount a disk's notice carries, "" for
+// what there is none of.
+func diskNoticeParts(preview string) (apps, erasable string) {
+	apps, erasable, _ = strings.Cut(preview, "\n")
+	return apps, erasable
 }
 
 func dataDiskAmount(bytes uint64) string {

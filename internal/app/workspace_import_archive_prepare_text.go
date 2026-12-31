@@ -46,7 +46,18 @@ func (r *durableJobRunner) materializeWorkspaceArchiveTextsTurn(
 		if err := nameWorkspaceImportArchiveDeletedDatabases(tx, workspaceImportArchiveIDSalt(job.ID, payload)); err != nil {
 			return err
 		}
+		if err := orderWorkspaceImportArchiveViews(tx); err != nil {
+			return err
+		}
 		if err := validateWorkspaceImportArchiveReferences(tx); err != nil {
+			return err
+		}
+		// Lines a shared part doesn't bring aren't written, and what the door took
+		// out of the others comes after them (pages_bring_in_held.go).
+		if err := countBroughtLines(tx, state.EntityCounts); err != nil {
+			return err
+		}
+		if state.EntityCounts[broughtHeldKind], err = lineBroughtHeld(tx); err != nil {
 			return err
 		}
 		state.Phase = workspaceImportArchivePreparePhaseTransform
@@ -104,6 +115,8 @@ func (r *durableJobRunner) materializeWorkspaceArchiveTextsTurn(
 	if err != nil {
 		return workspaceImportStorageErrorAt(err, "archive-text-block-read")
 	}
+	// Its words may name another site's pictures (pages_bring_in_gate.go).
+	gate := broughtTextGate(tx, ygoSequence, value.PageID)
 	count := 0
 	lastSequence := state.TextBlockSequence
 	for rows.Next() {
@@ -113,7 +126,7 @@ func (r *durableJobRunner) materializeWorkspaceArchiveTextsTurn(
 			rows.Close()
 			return workspaceImportInputError()
 		}
-		if err := stageWorkspaceImportArchiveBlockText(tx, document, blockID); err != nil {
+		if err := stageWorkspaceImportArchiveBlockText(tx, document, blockID, gate); err != nil {
 			rows.Close()
 			return workspaceImportStorageErrorAt(err, "archive-text-insert")
 		}

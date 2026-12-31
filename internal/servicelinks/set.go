@@ -233,20 +233,46 @@ func (set *Set) Reach(ctx context.Context, asker account.Identity, address strin
 	if len(people) == 0 {
 		return []string{}, true, nil
 	}
-	if may, err := set.appMay(ctx, asker, provider.Service, account.AppReads); err != nil {
+	if _, err := set.tells(ctx, asker, provider, path); err != nil {
 		return nil, true, err
-	} else if !may {
-		return nil, true, appRefusal(provider.Service, account.AppReads)
-	}
-	own, err := providerCards(ctx, provider, asker, []string{path})
-	if err != nil {
-		return nil, true, err
-	}
-	if !own[0].CanOpen {
-		return nil, true, Refusal{Reason: NotPermitted, Message: "Who can't open it is told only to someone who can open it."}
 	}
 	cant, err = provider.Reach(ctx, asker, path, people)
 	return cant, true, err
+}
+
+// Guests is those of the people, by their account IDs and in their order, who
+// can't open what an address names and would hold it as guests of its
+// organization, once given access to it (Provider.Guests): told to whoever may
+// give it, and none to someone who only opens it, whom it isn't theirs to know.
+func (set *Set) Guests(ctx context.Context, asker account.Identity, address string, people []string) ([]string, error) {
+	provider, path, ours := set.provider(ctx, address)
+	if !ours || provider.Guests == nil || len(people) == 0 {
+		return []string{}, nil
+	}
+	if own, err := set.tells(ctx, asker, provider, path); err != nil {
+		return nil, err
+	} else if !own.CanShare {
+		return []string{}, nil
+	}
+	return provider.Guests(ctx, asker, path, people)
+}
+
+// tells is the asker's own card of what a path names, where they may be told
+// who can open it: they can themselves, as it says.
+func (set *Set) tells(ctx context.Context, asker account.Identity, provider Provider, path string) (Card, error) {
+	if may, err := set.appMay(ctx, asker, provider.Service, account.AppReads); err != nil {
+		return Card{}, err
+	} else if !may {
+		return Card{}, appRefusal(provider.Service, account.AppReads)
+	}
+	own, err := providerCards(ctx, provider, asker, []string{path})
+	if err != nil {
+		return Card{}, err
+	}
+	if !own[0].CanOpen {
+		return Card{}, Refusal{Reason: NotPermitted, Message: "Who can't open it is told only to someone who can open it."}
+	}
+	return own[0], nil
 }
 
 // providerCards is a provider's cards of its paths for the viewer, a card for

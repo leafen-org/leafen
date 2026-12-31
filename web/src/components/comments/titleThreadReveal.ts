@@ -37,20 +37,32 @@ export function reopenTitleThread(threadId: string) {
   ask(threadId);
 }
 
-/** How many times the thread under a page's title has been asked to show its place; none counted elsewhere. */
-export function useTitleThreadAsks(threadId: string, underTitle: boolean) {
-  return useSyncExternalStore((listener) => {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-  }, () => underTitle ? asks.get(threadId) ?? 0 : 0, () => 0);
+/**
+ * A block's or a value's thread, its words pressed in the page while "모든
+ * 토론" is docked beside it: there it opens its replies and its reply row, the
+ * caret left in the words (useDockedDiscussions).
+ */
+export function revealListedThread(threadId: string) {
+  ask(threadId);
 }
 
 /**
- * Whether the thread under the title has an ask it has not followed — as it
+ * How many times a thread has been asked to show itself where it follows them (`follows`): a page's own
+ * under the page's title, another's in "모든 토론". None counted elsewhere.
+ */
+export function useThreadAsks(threadId: string, follows: boolean) {
+  return useSyncExternalStore((listener) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  }, () => follows ? asks.get(threadId) ?? 0 : 0, () => 0);
+}
+
+/**
+ * Whether the thread has an ask it has not followed — as it
  * is drawn, or as one comes — and it follows them now. Drawn again later,
  * the page opened again, it follows none it followed before.
  */
-export function followTitleThreadAsks(threadId: string, count: number) {
+export function followThreadAsks(threadId: string, count: number) {
   if (count <= (followed.get(threadId) ?? 0)) return false;
   followed.set(threadId, count);
   return true;

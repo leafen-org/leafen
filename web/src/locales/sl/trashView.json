@@ -18,11 +18,12 @@
     "legalHoldError": "Aktivno pravno zadržanje varuje to stran, zato je ni mogoče izbrisati. Ko bo zadržanje sproščeno, jo bo mogoče izbrisati.",
     "legalHoldErrorDatabase": "Aktivno pravno zadržanje varuje to zbirko podatkov, zato je ni mogoče izbrisati. Ko bo zadržanje sproščeno, jo bo mogoče izbrisati.",
     "deletePage": "Želite to stran trajno izbrisati?",
+    "deletePageDetail": "Stran se hrani še 30 dni, nato za vedno izgine. Do takrat njene datoteke še zasedajo prostor v shrambi. Pod Nastavitve → Varnost → Hramba podatkov jo lahko obnovite ali takoj izbrišete.",
     "restoreToPrivate": "Ali želite obnoviti to stran?",
     "restoreToPrivateDetail": "Njena nadrejena stran je bila izbrisana, zato bo ta stran premeščena med vaše zasebne strani, njena stara dovoljenja pa bodo zavržena."
   },
   "toast": {
-    "deletedForever": "Trajno izbrisano",
+    "deletedForever": "Trajno izbrisano. Stran se hrani še 30 dni, nato za vedno izgine.",
     "couldntDelete": "Strani ni bilo mogoče izbrisati",
     "couldntRestore": "Strani ni bilo mogoče obnoviti",
     "deletingAlready": "Ta stran se že trajno briše. Ko bo končano, bo odstranjena iz smeti.",
@@ -81,5 +82,6 @@
     "removeChoice": "Odstrani {{name}}"
   },
   "deleteForeverNotAllowed": "Za trajni izbris te strani potrebujete dovoljenje, ki ga nimate.",
-  "restoreNotAllowed": "Za obnovitev te strani potrebujete pravico urejanja. Prosite nekoga, ki jo lahko ureja, naj jo obnovi."
+  "restoreNotAllowed": "Za obnovitev te strani potrebujete pravico urejanja. Prosite nekoga, ki jo lahko ureja, naj jo obnovi.",
+  "restorePlaceNotAllowed": "Za obnovitev te strani je potreban dostop za urejanje njenega ekipnega prostora. Za obnovitev prosite nekoga, ki lahko ureja ta ekipni prostor."
 }

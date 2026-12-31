@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { Session, Workspace } from "@/types";
 import type { SettingsSection } from "@/components/settings/settingsWindowModel";
 import { SidebarActionMenu, type SidebarMenuRow } from "./SidebarActionMenu";
+import { ArchivedTeamspacesAsk } from "./ArchivedTeamspacesAsk";
 import { SidebarCardSlot } from "./SidebarCardSlot";
 import { styles } from "./sidebarStyles";
 
@@ -18,14 +19,15 @@ export type SidebarFootPlaces = {
 
 /**
  * The places a phone's list ends with, in this order: the library, Leafen's apps after it, the
- * members, "알림과 설정" and the trash. Home is the bar's under it; plans,
- * billing and help Leafen has none of.
+ * people, "알림과 설정" and the trash. Home is the bar's under it; plans,
+ * billing and help Leafen has none of. The people's row opens the settings'
+ * 사람 and has that section's own name.
  */
 export function sidebarFootItems(t: (key: string) => string, places: SidebarFootPlaces & { onOpenMembers?: () => void }) {
   return [
     places.onOpenLibrary ? { key: "library", label: t("library"), Icon: LibraryIcon, run: places.onOpenLibrary } : null,
     places.onOpenApps ? { key: "apps", label: t("appsPlace"), Icon: ServerAppsIcon, run: places.onOpenApps } : null,
-    places.onOpenMembers ? { key: "members", label: t("phoneMembers"), Icon: SharePeopleIcon, run: places.onOpenMembers } : null,
+    places.onOpenMembers ? { key: "members", label: t("workspaceSettingsDialog:navPeople"), Icon: SharePeopleIcon, run: places.onOpenMembers } : null,
     { key: "settings", label: t("phoneSettings"), Icon: Settings, run: places.onOpenSettings },
     places.onOpenTrash ? { key: "trash", label: t("trash"), Icon: Trash, run: places.onOpenTrash } : null,
   ].filter((item) => item !== null);
@@ -90,6 +92,7 @@ export function SidebarFooter({ switcher, places, guest = false, workspace = nul
     );
   }
   return (<>
+    {session ? <ArchivedTeamspacesAsk session={session} workspace={workspace} /> : null}
     {session && onInviteMembers && onOpenSettings
       ? <SidebarCardSlot session={session} workspace={workspace} onInvite={onInviteMembers} onOpenSettings={onOpenSettings} /> : null}
     <div className={styles.footerRow} data-sidebar-footer>

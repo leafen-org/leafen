@@ -1,7 +1,8 @@
 {
   "couldntCreateDatabase": "Det gick inte att skapa databasen",
+  "copyRefused": "Inget kopierades: de markerade blocken är för många eller för djupt kapslade. Kopiera dem i delar.",
   "pasteRefused": "Det här urklippsinnehållet är för stort, för djupt kapslat eller stöds inte. Inget klistrades in. Kopiera ett mindre avsnitt och försök igen.",
-  "pasteOnDatabasePage": "Endast objekt som har kopierats från den här databasen kan klistras in här. Om du vill klistra in något annat öppnar du en sida och klistrar in det där.",
+  "pasteOnDatabasePage": "Det här kan inte klistras in här. Öppna en sida och klistra in det i den.",
   "pasteTooLarge": "Inget klistrades in: en inklistring tar högst {{lines}} rader. Klistra in i delar eller importera det som en fil.",
   "pasteLimits": "Se gränserna",
   "starter": {

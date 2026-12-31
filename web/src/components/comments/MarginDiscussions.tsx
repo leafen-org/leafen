@@ -1,5 +1,5 @@
 import type { ProductStatusSink } from "@/lib/productStatus";
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import type { NativeComment } from "@/lib/commentService";
 import { useOverlayLayer } from "@/lib/overlayLayer";
@@ -13,7 +13,8 @@ import { CommentNewLine } from "./CommentNewLine";
 import { firstNewComment } from "@/lib/commentThreadUnread";
 import { MarginCommentDraft } from "./MarginCommentDraft";
 import { CommentFileDropBox } from "./commentFileDrop";
-import { keepCommentDraft, startNewComment } from "./keptDraftQuestion";
+import { useNewCommentKept } from "./KeptNewComment";
+import { newCommentFieldStands, onNewCommentFields } from "./newCommentFields";
 import { discussionMarks, openComments, setActiveCommentThreads, setMarginThreads, usePropertyDraftRoom, type OpenCommentsDetail } from "./commentPanelEvents";
 import { commentQuotePlacesOf } from "./commentQuotePlaces";
 import { quoteWordsLine } from "./quoteWordsLine";
@@ -23,6 +24,7 @@ import { useRestingCardReaction } from "./restingCardReaction";
 import { focusReplyBox } from "./replyRowCaret";
 import { onOwnSuggestion } from "@/lib/ownSuggestionEvents";
 import { useWordsGoneCard } from "./wordsGoneCard";
+import { useCardsHeldUnderPress } from "./cardsHeldUnderPress";
 import { FoldedDiscussionsCard, foldedCardPlace, openFolded, useFoldedOpenCard } from "./foldedDiscussions";
 import { flashBlock } from "@/lib/blockFlash";
 import { docMarginRoom, marginObstacles, stackMarginCards, type MarginObstacle } from "./marginDiscussionLayout";
@@ -103,6 +105,8 @@ export function MarginDiscussions({ pageId, rowId, session, workspaceId, canEdit
   const [heights, setHeights] = useState<ReadonlyMap<string, number>>(new Map());
   const [obstacles, setObstacles] = useState<readonly MarginObstacle[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
+  // The open discussion of reactions alone whose chip opened it, not its words.
+  const chipOpened = useRef<string | null>(null);
   const column = useRef<HTMLDivElement>(null);
   const openCard = useRef<HTMLDivElement>(null);
   // A new comment written here, which leaving with words in it keeps beside
@@ -114,25 +118,33 @@ export function MarginDiscussions({ pageId, rowId, session, workspaceId, canEdit
   const [draftFocusTurn, setDraftFocusTurn] = useState(0);
   const draftFilled = useRef(false);
   // Holding words, it is the one draft a new comment anywhere asks about
-  // (keptDraftQuestion.tsx): going back opens it with the caret, deleting
-  // it closes it.
-  const owner = useId();
+  // (KeptNewComment): going back opens it with the caret, deleting it closes it.
+  const draftOpenNow = useRef(draftOpen); draftOpenNow.current = draftOpen;
   const setDraftFilled = useCallback((filled: boolean) => {
+    // Deleted at the question, its words gone with its card resting, the card goes too.
+    if (draftFilled.current && !filled && !draftOpenNow.current) setDraft(null);
     draftFilled.current = filled;
-    keepCommentDraft(owner, filled ? {
-      back: () => { setOpenId(null); setDraftOpen(true); setDraftFocusTurn((turn) => turn + 1); },
-      drop: () => { draftFilled.current = false; setDraft(null); },
-    } : null);
-  }, [owner]);
-  useEffect(() => { if (!draft) setDraftFilled(false); }, [draft, setDraftFilled]);
-  useEffect(() => () => keepCommentDraft(owner, null), [owner]);
+  }, []);
+  useEffect(() => { if (!draft) draftFilled.current = false; }, [draft]);
+  // One kept from before — the page left or loaded again, the window narrow meanwhile — stands here resting.
+  const kept = useNewCommentKept(session.user.id, rowId ?? pageId);
+  const keptStands = useSyncExternalStore(onNewCommentFields, () => kept !== null && newCommentFieldStands(rowId ?? pageId, kept.blockId) !== null);
+  useEffect(() => {
+    if (!fit || draft || !kept || !canComment || keptStands) return;
+    setDraft({ ...kept, pageId, compose: true });
+    setDraftOpen(false);
+  }, [canComment, draft, fit, kept, keptStands, pageId]);
   const composing = fit ? draft : null;
-  const draftActive = composing !== null && draftOpen;
+  // Someone turned to only read the page writes none: one holding no words goes, and one with some waits out of sight,
+  // nothing of it on the page, for commenting to come back (useCommentDraftsKeptOnEnd says so and hands them over).
+  const writes = canComment ? draft : null;
+  useEffect(() => { if (!canComment && !draftFilled.current) setDraft(null); }, [canComment]);
+  const draftActive = fit && writes !== null && draftOpen;
   // The caret a card pressed open asks for its reply field, until it has it.
   const pressedReply = useRef<(() => void) | null>(null);
   // A new comment on one of a database page's values counts too, its card under the value (commentPanelEvents).
   const propertyDraft = usePropertyDraftRoom(rowId);
-  const waiting = threads.length > 0 || reactions.length > 0 || draft !== null || propertyDraft;
+  const waiting = threads.length > 0 || reactions.length > 0 || writes !== null || propertyDraft;
   const shown = fit && waiting;
 
   // Whether the page has room beside its text at the text's own width, as
@@ -201,6 +213,7 @@ export function MarginDiscussions({ pageId, rowId, session, workspaceId, canEdit
       setOpenId(pressed[0].id);
       setPressedThreads(pressed.map((thread) => thread.id));
     } else if (reacted && !compose.pressedOnly) {
+      chipOpened.current = null;
       setOpenId(reacted.id);
       setPressedThreads([]);
     }
@@ -255,19 +268,23 @@ export function MarginDiscussions({ pageId, rowId, session, workspaceId, canEdit
     }
   }, [openId]);
   // A new comment asked for beside a block opens its field there and closes
-  // a card that was open. With words kept in another, it asks first
-  // whether to go back to them or delete them; deleted, nothing new opens
+  // a card that was open; one kept, taken up again, has the caret in its words.
   useEffect(() => {
     if (!fit || !compose?.compose || !compose.blockId || compose.pageId !== pageId) return;
     onComposeClose();
-    startNewComment(() => {
-      setDraftFilled(false);
-      setDraft(compose);
-      setDraftOpen(true);
-      setOpenId(null);
-    });
-  }, [compose, fit, onComposeClose, pageId, setDraftFilled]);
-  useEffect(() => { if (!fit) setDraft(null); }, [fit]);
+    setDraft((now) => compose.resumed && now?.blockId === compose.blockId ? now : compose);
+    setDraftOpen(true);
+    setDraftFocusTurn((turn) => turn + 1);
+    setOpenId(null);
+  }, [compose, fit, onComposeClose, pageId]);
+  // With no room left, one being written goes on in a card under its block, and one resting waits there (KeptNewComment).
+  const draftNow = useRef(draft); draftNow.current = draft;
+  useEffect(() => {
+    if (fit) return;
+    const writing = draftOpenNow.current && draftFilled.current ? draftNow.current : null;
+    setDraft(null);
+    if (writing) openComments({ ...writing, resumed: true });
+  }, [fit]);
 
   // Each thread's block top, again whenever the page's blocks move or grow.
   useEffect(() => {
@@ -359,11 +376,17 @@ export function MarginDiscussions({ pageId, rowId, session, workspaceId, canEdit
     pressedReply.current?.();
     pressedReply.current = focusReplyBox(() => openCard.current);
   };
+  // The open card closes as a press on another begins: the cards wait for the press to end before they move (cardsHeldUnderPress.ts).
+  const heldUnderPress = useCardsHeldUnderPress(column);
   const restingReaction = useRestingCardReaction(controller, openCard, openPressed);
+  // A resting reaction's chip pressed opens it, its reaction kept (MarginReactionEntry).
+  const openReaction = (thread: NativeComment) => { chipOpened.current = thread.id; setPressedThreads([]); setOpenId(thread.id); };
   // Its last reaction taken back while open, the words get a new comment's
   // field under them, unmarked, the caret left in the text.
   const writeOnWords = (thread: NativeComment) => {
     setOpenId(null);
+    // Opened by its chip, it goes with its last reaction, and nothing is written there.
+    if (chipOpened.current === thread.id) return;
     const range = quoteRange(thread.body), quote = (thread.body as { quote?: unknown } | null)?.quote;
     openComments({ pageId, blockId: thread.blockId, compose: true, unmarked: true, keepCaret: true,
       initialQuote: typeof quote === "string" ? quote : undefined, initialQuoteStart: range?.start, initialQuoteEnd: range?.end,
@@ -375,13 +398,28 @@ export function MarginDiscussions({ pageId, rowId, session, workspaceId, canEdit
     if (thread.blockId) flashBlock(thread.blockId);
   };
 
+  const draftCard = (top?: number) => composing ? (
+    <div key={`${DRAFT_CARD}:${composing.blockId}:${composing.initialQuoteStart ?? ""}`} ref={draftOpen ? openCard : undefined} hidden={!writes}
+      className={styles.card} data-margin-discussion={DRAFT_CARD} data-margin-draft data-open={draftOpen || undefined}
+      onMouseEnter={() => setDraftHovered(true)} onMouseLeave={() => setDraftHovered(false)}
+      // Taking the field up again opens its card; leaving it emptied closes it.
+      onFocus={() => { if (!draftOpen) { setOpenId(null); setDraftOpen(true); } }}
+      onBlur={(event) => {
+        if (!draftFilled.current && document.hasFocus() && !event.currentTarget.contains(event.relatedTarget as Node | null)) setDraft(null);
+      }}
+      style={{ top: top ?? 0, visibility: top === undefined ? "hidden" : undefined }}>
+      <MarginCommentDraft detail={composing} pageId={pageId} rowId={rowId} session={session} workspaceId={workspaceId} onStatus={onStatus} canComment={canComment}
+        kept={!draftOpen && !draftHovered} focusTurn={draftFocusTurn} onFilledChange={setDraftFilled}
+        onEscapeDraft={() => setDraftOpen(false)} onClose={() => setDraft(null)} />
+    </div>
+  ) : null;
   // With nothing shown for want of room, it says it has discussions to show (docStartGlide.ts).
-  if (!shown) return <div ref={column} className={styles.column} hidden data-margin-discussions-waiting={!fit && waiting ? "true" : undefined} />;
+  if (!shown) return <div ref={column} className={styles.column} hidden data-margin-discussions-waiting={!fit && waiting ? "true" : undefined}>{draftCard()}</div>;
   // A block's reaction chips stand before its cards.
-  const tops = stackMarginCards([...reactions.map((thread) => thread.id), ...threads.map((thread) => thread.id), ...folds.keys(), ...(composing ? [DRAFT_CARD] : [])]
+  const tops = heldUnderPress(stackMarginCards([...reactions.map((thread) => thread.id), ...threads.map((thread) => thread.id), ...folds.keys(), ...(writes ? [DRAFT_CARD] : [])]
     .filter((id) => anchors.has(id)).map((id) => ({
       id, anchorTop: anchors.get(id) ?? 0, height: heights.get(id) ?? COLLAPSED_HEIGHT,
-    })), draftActive ? DRAFT_CARD : openId, obstacles);
+    })), draftActive ? DRAFT_CARD : openId, obstacles));
   // A closed card shows the discussion's first comment and its last reply,
   // with how many replies lie between; pressed anywhere but on
   // a comment's own buttons or words being edited, it opens.
@@ -416,22 +454,10 @@ export function MarginDiscussions({ pageId, rowId, session, workspaceId, canEdit
 
   return (
     <div ref={column} className={styles.column} role="complementary" aria-label={t("margin.label")} data-margin-discussions>
-      {composing ? <div key={`${DRAFT_CARD}:${composing.blockId}:${composing.initialQuoteStart ?? ""}`} ref={draftOpen ? openCard : undefined}
-        className={styles.card} data-margin-discussion={DRAFT_CARD} data-margin-draft data-open={draftOpen || undefined}
-        onMouseEnter={() => setDraftHovered(true)} onMouseLeave={() => setDraftHovered(false)}
-        // Taking the field up again opens its card; leaving it emptied closes it.
-        onFocus={() => { if (!draftOpen) { setOpenId(null); setDraftOpen(true); } }}
-        onBlur={(event) => {
-          if (!draftFilled.current && document.hasFocus() && !event.currentTarget.contains(event.relatedTarget as Node | null)) setDraft(null);
-        }}
-        style={{ top: tops.get(DRAFT_CARD) ?? 0, visibility: tops.has(DRAFT_CARD) ? undefined : "hidden" }}>
-        <MarginCommentDraft detail={composing} pageId={pageId} rowId={rowId} session={session} workspaceId={workspaceId} onStatus={onStatus} canComment={canComment}
-          kept={!draftOpen && !draftHovered} focusTurn={draftFocusTurn} onFilledChange={setDraftFilled}
-          onEscapeDraft={() => setDraftOpen(false)} onClose={() => setDraft(null)} />
-      </div> : null}
+      {draftCard(tops.get(DRAFT_CARD))}
       {reactions.map((thread) => <MarginReactionEntry key={thread.id} thread={thread} controller={controller} userId={session.user.id}
         canComment={canComment} top={tops.get(thread.id)} open={openId === thread.id}
-        entryRef={openId === thread.id && !draftActive ? openCard : undefined} onLastTakenBack={writeOnWords} />)}
+        entryRef={openId === thread.id && !draftActive ? openCard : undefined} onOpen={openReaction} onLastTakenBack={writeOnWords} />)}
       {threads.map((thread) => (
         <div key={thread.id} ref={openId === thread.id && !draftActive ? openCard : undefined} className={styles.card}
           data-margin-discussion={thread.id} data-open={openId === thread.id || undefined}

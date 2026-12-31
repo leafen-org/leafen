@@ -23,8 +23,6 @@ import (
 // read their text. A formula keeps the words it was made from, which come
 // back when it is made words again.
 
-const interactiveAutomationMaxMessageSpans = 200
-
 // How a date mention shows its date (the editor's DATE_MENTION_FORMATS).
 var automationMessageDateFormats = map[string]bool{"full": true, "short": true, "month_day_year": true, "day_month_year": true,
 	"year_month_day": true, "relative": true}
@@ -53,7 +51,7 @@ func normalizeAutomationMessage(action *interactiveAutomationAction) bool {
 // normalizeAutomationMessageSpans checks words with mentions in place and
 // gives their text.
 func normalizeAutomationMessageSpans(spans []interactiveAutomationMessageSpan) (string, bool) {
-	if len(spans) > interactiveAutomationMaxMessageSpans {
+	if len(spans) > maxGraphTextPieces {
 		return "", false
 	}
 	var text strings.Builder
@@ -114,7 +112,7 @@ func normalizeAutomationTextValue(value *interactiveAutomationValueExpression) e
 		return automationRefused("value is the text its spans spell")
 	}
 	if _, ok := normalizeAutomationMessageSpans(value.Spans); !ok {
-		return automationRefused("spans are at most %d, each text or a mention of a person, page or date", interactiveAutomationMaxMessageSpans)
+		return automationRefused("spans are at most %d, each text or a mention of a person, page or date", maxGraphTextPieces)
 	}
 	var text strings.Builder
 	for _, span := range value.Spans {
@@ -130,16 +128,22 @@ func normalizeAutomationTextValue(value *interactiveAutomationValueExpression) e
 // resolveTextValue computes words with mentions as the run gives them, as
 // rich text: a person, a page or a date as its mention, and what the run
 // gives as a message reads it. Its mentions stay mentions where the value is
-// set or said, as a variable's do.
+// set or said, as a variable's do, and all its words are given: a message's
+// bound is a message's alone, and cut the value a property was set to. More
+// words than a text value holds are refused as they come to so many: a step of
+// a thousand mentions of one long text made gigabytes of them first.
 func (formulas *interactiveAutomationFormulas) resolveTextValue(
 	spans []interactiveAutomationMessageSpan, variables map[string]json.RawMessage,
 ) (json.RawMessage, error) {
-	resolved, err := formulas.resolveMessageSpans(interactiveAutomationAction{MessageSpans: spans}, variables)
+	resolved, over, err := formulas.resolvedSpans(interactiveAutomationAction{MessageSpans: spans}, variables, maxGraphTextCharacters)
 	if err != nil {
 		return nil, automationFieldSaidAs(err, "messageSpans", "spans")
 	}
-	text := make([]graphTextSpan, 0, len(resolved.MessageSpans))
-	for _, span := range resolved.MessageSpans {
+	if over {
+		return nil, automationRefused("spans give more than the %d characters a text holds", maxGraphTextCharacters)
+	}
+	text := make([]graphTextSpan, 0, len(resolved))
+	for _, span := range resolved {
 		text = append(text, graphTextSpan{Text: span.Text, Mention: span.Mention, UserID: span.UserID, PageID: span.PageID,
 			Date: span.Date, DateEnd: span.DateEnd, DateTimeZone: span.DateTimeZone, Bold: span.Bold, Italic: span.Italic,
 			Underline: span.Underline, Strikethrough: span.Strikethrough, Code: span.Code, Link: span.Link})
@@ -164,7 +168,7 @@ func (formulas *interactiveAutomationFormulas) resolveMessage(
 		switch raw.(type) {
 		case databaseFormulaRichText, databaseFormulaReference, databaseFormulaDate, []any:
 			dateText := formulas.messageDateText(action.MessageFormula, raw, variables)
-			if spans := automationMessageSpansOf(raw, dateText); hasAutomationMessageMentions(spans) {
+			if spans := formulas.messageSpansOf(raw, dateText); hasAutomationMessageMentions(spans) {
 				action.MessageFormula = ""
 				action.Message, action.MessageSpans = boundedAutomationMessageSpans(spans)
 				return action, nil
@@ -205,9 +209,28 @@ func (formulas *interactiveAutomationFormulas) messageDateText(
 	return databaseFormulaFormat
 }
 
+// messageSpansOf is automationMessageSpansOf with a database's mention, which
+// a message has none of, as one of the page holding it, by the database's
+// name: whoever can't open that page doesn't read the name, and who can goes
+// to it.
+func (formulas *interactiveAutomationFormulas) messageSpansOf(value any, dateText func(any) string) []interactiveAutomationMessageSpan {
+	spans := automationMessageSpansOf(value, dateText)
+	for index, span := range spans {
+		if span.Mention != "database" {
+			continue
+		}
+		spans[index].Mention, spans[index].PageID = "page", mentionHolderPageID(formulas.app, "database", span.PageID)
+		if spans[index].PageID == "" {
+			spans[index] = interactiveAutomationMessageSpan{Text: notionUnresolvedMentionTitle}
+		}
+	}
+	return spans
+}
+
 // automationMessageSpansOf is a value as a message's words: a person or a
 // page as its mention, a date as a date's, rich text's mentions as they are,
-// anything else as format() writes it.
+// anything else as format() writes it. A database's is by its own ID
+// (messageSpansOf).
 func automationMessageSpansOf(value any, dateText func(any) string) []interactiveAutomationMessageSpan {
 	switch typed := value.(type) {
 	case databaseFormulaReference:
@@ -223,6 +246,8 @@ func automationMessageSpansOf(value any, dateText func(any) string) []interactiv
 			switch span.Mention {
 			case "page":
 				spans = append(spans, interactiveAutomationMessageSpan{Text: span.Text, Mention: "page", PageID: span.PageID})
+			case "database":
+				spans = append(spans, interactiveAutomationMessageSpan{Text: span.Text, Mention: "database", PageID: span.DatabaseID})
 			case "person":
 				spans = append(spans, interactiveAutomationMessageSpan{Text: span.Text, Mention: "person", UserID: span.UserID})
 			case "date":
@@ -275,34 +300,61 @@ func boundedAutomationMessageSpans(spans []interactiveAutomationMessageSpan) (st
 	return strings.TrimSpace(text.String()), spans
 }
 
-// resolveMessageSpans puts what each mention of the run reads in its place:
-// a person or a page as its mention, a date as a date's, anything else as
-// format() writes it, and gives the words' text.
+// resolveMessageSpans resolves a message's words (resolvedSpans), as many as
+// a message holds, and gives their text.
 func (formulas *interactiveAutomationFormulas) resolveMessageSpans(
 	action interactiveAutomationAction, variables map[string]json.RawMessage,
 ) (interactiveAutomationAction, error) {
+	resolved, _, err := formulas.resolvedSpans(action, variables, interactiveAutomationMaxMessageRunes)
+	if err != nil {
+		return action, err
+	}
+	action.Message, action.MessageSpans = boundedAutomationMessageSpans(resolved)
+	return action, nil
+}
+
+// resolvedSpans puts what each mention of the run reads in its place: a
+// person or a page as its mention, a date as a date's, anything else as
+// format() writes it. It gathers no words after those that take them past
+// `most` characters, and says so; what the rest reads is worked out still, as
+// one that can't be is refused wherever it stands.
+func (formulas *interactiveAutomationFormulas) resolvedSpans(
+	action interactiveAutomationAction, variables map[string]json.RawMessage, most int,
+) ([]interactiveAutomationMessageSpan, bool, error) {
 	resolved := make([]interactiveAutomationMessageSpan, 0, len(action.MessageSpans))
+	characters, over := 0, false
+	gather := func(span interactiveAutomationMessageSpan) {
+		if over {
+			return
+		}
+		resolved = append(resolved, span)
+		characters += utf8.RuneCountInString(span.Text)
+		// A mention of a page without a name has no characters.
+		over = characters > most || len(resolved) > most
+	}
 	for index, span := range action.MessageSpans {
 		if span.Mention != "automation" {
-			resolved = append(resolved, span)
+			gather(formulas.sentWords(action.Type, span))
 			continue
 		}
 		value, err := formulas.evaluateValue(span.Automation, variables)
 		if err != nil {
-			return action, automationFieldSaidAs(err, "expression", fmt.Sprintf("messageSpans[%d].automation", index))
+			return nil, false, automationFieldSaidAs(err, "expression", fmt.Sprintf("messageSpans[%d].automation", index))
+		}
+		if over {
+			continue
 		}
 		// What it reads keeps the marks its mention had.
-		for _, read := range automationMessageSpansOf(value, formulas.messageDateText(span.Automation, value, variables)) {
+		for _, read := range formulas.messageSpansOf(value, formulas.messageDateText(span.Automation, value, variables)) {
 			read.Bold, read.Italic, read.Underline = read.Bold || span.Bold, read.Italic || span.Italic, read.Underline || span.Underline
 			read.Strikethrough, read.Code = read.Strikethrough || span.Strikethrough, read.Code || span.Code
 			if read.Link == "" && read.Mention == "" {
 				read.Link = span.Link
 			}
-			resolved = append(resolved, read)
+			gather(read)
 		}
 	}
-	action.Message, action.MessageSpans = boundedAutomationMessageSpans(resolved)
-	return action, nil
+	return resolved, over, nil
 }
 
 // automationMessageSpansShaped is whether words hold more than their text:

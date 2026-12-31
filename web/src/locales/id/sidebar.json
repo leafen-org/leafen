@@ -171,6 +171,7 @@
     }
   },
   "logOutAll": "Keluar dari semua akun",
+  "logOutAllStillIn": "Masih login: {{accounts}}",
   "settings": "Pengaturan",
   "memberCount_other": "{{count}} anggota",
   "workspaceExportPhase_scope": "Memeriksa yang akan diekspor",
@@ -257,7 +258,6 @@
   "moreMenu": "Lainnya",
   "moreMenuTip": "Pustaka, Tempat Sampah, lainnya…",
   "phoneTabBar": "Navigasi",
-  "phoneMembers": "Anggota",
   "phoneSettings": "Notifikasi & pengaturan",
   "manualOrderConfirm": "Gunakan urutan manual saja?",
   "manualOrderConfirmDetail": "Urutan manual yang pernah Anda tetapkan di {{section}} akan hilang.",

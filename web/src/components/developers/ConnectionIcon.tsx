@@ -15,11 +15,12 @@ export function markColor(name: string) {
 }
 
 /**
- * A connection's square, 56px in its lists and 64px on its page's 정보 표시:
- * the icon its person picked (connection_icon.go) — a picture filling it, or
- * an emoji — or else its name's first letter on its color.
+ * A connection's square, 18px at its name in the connections' list, 56px in
+ * the MCP tokens' and 64px on its page's 정보 표시: the icon its person picked
+ * (connection_icon.go) — a picture filling it, or an emoji — or else its
+ * name's first letter on its color.
  */
-export function ConnectionMark({ name, icon = "", size = "list" }: { name: string; icon?: string; size?: "list" | "display" }) {
+export function ConnectionMark({ name, icon = "", size = "list" }: { name: string; icon?: string; size?: "row" | "list" | "display" }) {
   const clean = icon.trim();
   const image = safePresentationImage(clean);
   if (image) return <span className={`${styles.mark} ${own.picture}`} data-size={size} data-connection-icon="image" aria-hidden="true"><IconImage src={image} /></span>;

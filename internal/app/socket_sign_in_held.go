@@ -21,6 +21,8 @@ type socketSignIn struct {
 	key       string
 	// workspaces a key reaches; a person's own sign-in reaches theirs.
 	workspaces []string
+	// follows is the workspace a key's socket hears the changes of.
+	follows []string
 }
 
 // socketSignInOf is the sign-in a token names, errAuthSessionInvalid for one
@@ -55,7 +57,13 @@ func (signIn socketSignIn) reaches(workspaceID string) bool {
 func (a *ygoRoomAuthorization) socketSignInEnded(signIn socketSignIn) bool {
 	if signIn.key != "" {
 		key, found, err := findUserKey(a.app, signIn.key)
-		return err == nil && (!found || key.OwnerID != signIn.user.Id)
+		if err != nil || !found || key.OwnerID != signIn.user.Id || !key.takesAPI() {
+			return err == nil
+		}
+		// The workspace it follows, by its organization now.
+		denial, err := userKeyPolicyDenial(a.app, key, userKeyScopeRead, signIn.follows)
+		// dropped read: unread, it hasn't ended; the socket asks again later
+		return err == nil && denial != ""
 	}
 	return errors.Is(openAuthSession(a.app, signIn.sessionID, signIn.user.Id), errAuthSessionInvalid)
 }

@@ -280,6 +280,8 @@ export type InlineDatabasePage = {
   href: string;
   /** The name typed, with its formatting when the field gives it. */
   onTitleChange: (title: string, spans?: GraphDataSource["titleSpans"], typedOn?: TitleValue) => void;
+  /** The same writing, run for letters still being made in it (DatabaseTitleField). */
+  onTitleMade?: InlineDatabasePage["onTitleChange"];
   /**
    * A full page's head — the page is named by its name: the words each key
    * of its rename box leaves, shown wherever the page is named before they
@@ -303,6 +305,7 @@ export function inlineDatabasePageView(
   // icon, its source's staying as they are.
   if (opened.block.content.linkedDatabaseSource === true) {
     const block = opened.block, own = linkedDatabasePresentation(block);
+    const onTitleChange: InlineDatabasePage["onTitleChange"] = (title, titleSpans, typedOn) => adapter.setLinkedPresentation(block, { title, titleSpans }, typedOn);
     return {
       blockId: block.id,
       sourceId: source.id,
@@ -317,7 +320,8 @@ export function inlineDatabasePageView(
       cover: "",
       coverPosition: 50,
       href: inlineDatabaseFullPageHref(page.id, block.id),
-      onTitleChange: (title, titleSpans, typedOn) => adapter.setLinkedPresentation(block, { title, titleSpans }, typedOn),
+      onTitleChange,
+      onTitleMade: onTitleChange,
       onIconChange: (icon) => adapter.setLinkedPresentation(block, { icon }),
     };
   }
@@ -331,6 +335,9 @@ export function inlineDatabasePageView(
   const block = opened.block;
   const name = viewBlock ? { title: source.title, titleSpans: source.titleSpans, own: false }
     : inlineDatabaseName(block, sources.length > 1 ? sources : [source]);
+  const onTitleChange: InlineDatabasePage["onTitleChange"] = name.own
+    ? (title, spans, typedOn) => adapter.setPageNameSpans?.(block, writtenInlineDatabaseName(title, spans as TextSpan[] | undefined, block), typedOn)
+    : (title, spans, typedOn) => adapter.changeTitle(source, title, spans, typedOn);
   const placeholder = viewBlock ? untitledPageDisplayTitle({ kind: "database", viewBlock }) : "placeholder" in name ? name.placeholder : undefined;
   return {
     blockId: block.id,
@@ -347,9 +354,8 @@ export function inlineDatabasePageView(
     cover: source.cover ?? "",
     coverPosition: source.coverPosition ?? 50,
     href: inlineDatabaseFullPageHref(page.id, block.id),
-    onTitleChange: name.own
-      ? (title, spans, typedOn) => adapter.setPageNameSpans?.(block, writtenInlineDatabaseName(title, spans as TextSpan[] | undefined, block), typedOn)
-      : (title, spans, typedOn) => adapter.changeTitle(source, title, spans, typedOn),
+    onTitleChange,
+    onTitleMade: onTitleChange,
     onIconChange: name.own ? (icon) => adapter.setLinkedPresentation(block, { icon }) : (icon) => adapter.changeIcon(source, icon),
     onCoverChange: (change) => adapter.changeCover(source, change),
   };

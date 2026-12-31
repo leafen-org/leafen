@@ -10,6 +10,8 @@
   "unreachableCreatePage": "Sahifani yaratib bo‘lmadi: serverga ulanib bo‘lmayapti.",
   "unreachableSave": "O‘zgarishni saqlab bo‘lmadi: serverga ulanib bo‘lmayapti.",
   "backend": {
+    "changedElsewhere": "Sozlamalar shu orada boshqa joyda o‘zgartirilgan, shuning uchun bu saqlanmadi. Hozir ular qanday ekanini ko‘rib, qayta urinib ko‘ring.",
+    "changedElsewhereFirst": "Bu shu orada allaqachon boshqa joyda o‘zgartirilgan.",
     "groupNameTaken": "Bu nomni boshqa guruh allaqachon ishlatmoqda.",
     "groupCompanyKept": "Bu kompaniya guruhi bo‘lib, uni kompaniya katalogi yoki server administratori boshqaradi. Uni ish maydonida o‘zgartirib bo‘lmaydi.",
     "workspaceAdminRequired": "Ish maydoni administratori huquqi talab qilinadi.",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "Identitet provayderining tizimga kirish URL manzili https:// bilan boshlanishi kerak.",
     "samlCertificateInvalid": "Imzolash sertifikati PEM shaklidagi bitta X.509 sertifikati bo‘lishi kerak va -----BEGIN CERTIFICATE----- bilan boshlanishi kerak.",
     "samlEnforcementNeedsSso": "SAML SSOni majburiy qilishdan oldin uni yoqing.",
+    "agentWayOutside": "Bu brauzerda hisobga agent kirgan va u so‘nggi bir kun ichida tashqaridan kontent o‘qigan. O‘sha bir kun tugamaguncha, bu yerdan tashqariga hech narsa yuborib bo‘lmaydi va hech narsani ko‘proq odamga ochib bo‘lmaydi. Buni bajarishni agentdan so‘rang, Leafen avval sizdan so‘raydi. Yoki hisobdan chiqib, o‘zingiz kiring.",
     "legalHoldKeeps": "Huquqiy saqlash buni himoya qiladi, shuning uchun uni o‘chirib bo‘lmaydi. Saqlash bekor qilingach, uni o‘chirishingiz mumkin.",
     "memberDeactivated": "Bu hisob tashkilotda faolsizlantirilgan, shuning uchun uni qo‘shib bo‘lmaydi. Avval tashkilot administratori uni qayta faollashtirishi kerak.",
     "samlLinkedWorkspaceInvalid": "Ulangan ish maydoni tashkilotning ish maydonlaridan biri bo‘lishi kerak.",

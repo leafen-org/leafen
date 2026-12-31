@@ -195,6 +195,17 @@ const dragging = new WeakSet<EditorView>();
 // Where the pointer is while a drag goes on.
 const pointers = new WeakMap<EditorView, { left: number; top: number }>();
 
+/**
+ * What the editor already has chosen, when the browser's selection read back is that: no drag is choosing it, and nothing
+ * stops it. ⌘Z chose lines again over a picture among them, and reading that back once the picture was drawn cut it to
+ * the line before the picture, which alone the next letter replaced.
+ */
+function alreadyChosen({ selection }: EditorState, $anchor: ResolvedPos, $head: ResolvedPos) {
+  // Read back with words the browser just put in or took out, it stands in the page as it is after them.
+  return selection instanceof TextSelection && selection.$anchor.doc === $anchor.doc
+    && selection.anchor === $anchor.pos && selection.head === $head.pos ? selection : null;
+}
+
 function keptInField(view: EditorView, $anchor: ResolvedPos, $head: ResolvedPos) {
   if (!dragging.has(view) || !KEPT_FIELDS.has($anchor.parent.type.name) || $anchor.sameParent($head)) return null;
   return TextSelection.create(view.state.doc, $anchor.pos, $head.pos > $anchor.pos ? $anchor.end() : $anchor.start());
@@ -454,7 +465,7 @@ export const NativeTiptapWidgetSelection = Extension.create({
           });
           return washed.length ? DecorationSet.create(doc, washed) : null;
         },
-        createSelectionBetween: (view, $anchor, $head) => keptInField(view, $anchor, $head)
+        createSelectionBetween: (view, $anchor, $head) => alreadyChosen(view.state, $anchor, $head) ?? keptInField(view, $anchor, $head)
           ?? stoppedSelection(view.state.doc, $anchor, $head) ?? landedOffText(view, $anchor, $head),
         handleTextInput: (view) => nowhere(view.state),
         handleKeyDown: (view, event) => {

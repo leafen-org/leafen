@@ -150,18 +150,18 @@ func answerWorkspaceChangeProbe(
 			return err
 		}
 		snapshot := snapshots[workspaceID]
-		currentToken, err := sealWorkspaceRefreshToken(user, snapshot)
+		currentToken, err := sealWorkspaceRefreshToken(txApp, user, snapshot)
 		if err != nil {
 			return err
 		}
 		response.WorkspaceRefreshToken = currentToken
-		payload, err := openWorkspaceRefreshToken(user, refreshToken)
-		if err != nil || payload.Snapshot.WorkspaceID != workspaceID || payload.Snapshot.PrincipalID != user.Id {
+		read, ok := listedSnapshotOf(txApp, user, workspaceID, refreshToken)
+		if !ok {
 			response.Decision = workspaceChangeDecisionBootstrapRequired
 			response.Reason = workspaceChangeReasonRefreshTokenInvalid
 			return nil
 		}
-		listed := payload.Snapshot
+		listed := read
 		listed.AccessRevision = snapshot.AccessRevision
 		// Beside the content, nothing of the person's place changed: the
 		// pages changed since are what changed.
@@ -184,7 +184,7 @@ func answerWorkspaceChangeProbe(
 		// page's own changes reach it through its room (2026-10-16: a large
 		// open page read its whole graph again for every page made elsewhere
 		// in the workspace).
-		if contentAside == snapshot && payload.Snapshot.AccessRevision == snapshot.AccessRevision {
+		if contentAside == snapshot && read.AccessRevision == snapshot.AccessRevision {
 			response.Reason = workspaceChangeReasonContentChanged
 		} else {
 			response.Reason = workspaceChangeReasonAuthorityChanged
@@ -198,10 +198,16 @@ func answerWorkspaceChangeProbe(
 // number, read in the answer's own moment with what the person may see then,
 // when they say what changed and some page did or the list's token is behind
 // (a page's body changed alone: none of its pages did, and the list stays).
+// A database page the list doesn't carry comes as its favorite or its share
+// alone: left unsaid, one taken out of the archive stayed out of its reader's
+// list.
 func attachPageChanges(app core.App, principalID, workspaceID string, since int64, behind bool, response *workspaceChangeProbeResponse) error {
 	changes, ok, err := bootstrapPageChanges(app, principalID, workspaceID, since)
-	if err != nil || !ok || (!behind && len(changes.Pages) == 0 && len(changes.RemovedPageIDs) == 0) {
+	if err != nil || !ok {
 		return err
+	}
+	if !behind && len(changes.Pages)+len(changes.RemovedPageIDs)+len(changes.PageFavorites)+len(changes.SharedPageIDs) == 0 {
+		return nil
 	}
 	if changes.SnapshotRevision, err = readBootstrapSnapshotRevision(app); err != nil {
 		return err

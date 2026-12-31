@@ -14,6 +14,19 @@ const shortName = (name) => {
   return letters.length > NAME_LETTERS ? `${letters.slice(0, NAME_LETTERS - 1).join("")}…` : line;
 };
 
+const NAMES_BEFORE = 3;
+
+/**
+ * One kind as a line before the move: what, how many and why; and for the
+ * kinds of `named`, which are of the folder's files, the first of their names
+ * and how many more, for the person to know which.
+ */
+export function lossLine({ what, why, count, places = [] }, named = []) {
+  const names = named.includes(what) ? [...new Set(places.map((place) => place.name).filter(Boolean))] : [];
+  const more = names.length > NAMES_BEFORE ? ` +${names.length - NAMES_BEFORE}` : "";
+  return `${what} ${count}${names.length ? ` (${names.slice(0, NAMES_BEFORE).join(", ")}${more})` : ""} — ${why}`;
+}
+
 export class Losses {
   /** `first` are losses known before a note is read: `{ what, why, count, names }`, the files a drive couldn't read. */
   constructor(first = []) {
@@ -39,6 +52,11 @@ export class Losses {
     this.waiting = [];
     this.last = blockId;
     return blockId;
+  }
+
+  /** Those of a part of the words a block was read with are in a block of that part's own. */
+  moved(places, blockId) {
+    for (const place of places) place.blockId = blockId;
   }
 
   /**

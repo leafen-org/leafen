@@ -190,6 +190,12 @@
   "sortCheckedToUnchecked": "Tsara masu alama → marasa alama",
   "propertyAccess": "Damar shiga sifa",
   "propertyAccessRestricted": "An iyakance dama",
+  "propertyGivesAccess": {
+    "edit": "Duk wanda aka saka sunansa a {{property}} na wani shafi zai iya gyara shafin.",
+    "comment": "Duk wanda aka saka sunansa a {{property}} na wani shafi zai iya duba shafin kuma ya yi sharhi a kansa.",
+    "view": "Duk wanda aka saka sunansa a {{property}} na wani shafi zai iya duba shafin.",
+    "waits": "Wasu mutanen da aka riga aka saka sunayensu har yanzu suna jiran wani mai wurin aiki ya buɗe musu nasu shafukan."
+  },
   "propertyNoAccess": "Babu damar shiga",
   "typeTips": {
     "rich_text": "Rubutun da za ku iya tsara shi. Ya dace da taƙaitawa, bayanan kula da bayanai.",

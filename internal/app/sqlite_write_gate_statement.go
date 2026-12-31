@@ -10,6 +10,8 @@ import (
 type writeConnectionStatement struct {
 	driver.Stmt
 	holder *writeConnectionHolder
+	query  string
+	writes bool
 }
 
 func (stmt *writeConnectionStatement) ExecContext(ctx context.Context, args []driver.NamedValue) (driver.Result, error) {
@@ -19,6 +21,7 @@ func (stmt *writeConnectionStatement) ExecContext(ctx context.Context, args []dr
 	}
 	ctx = stmt.holder.statementContext(ctx)
 	result, err := onceFree(stmt.holder, ctx, func() (driver.Result, error) { return execer.ExecContext(ctx, args) })
+	stmt.holder.ran(stmt.writes, result, err)
 	return result, stmt.holder.noted(err)
 }
 
@@ -29,6 +32,7 @@ func (stmt *writeConnectionStatement) QueryContext(ctx context.Context, args []d
 	}
 	ctx = stmt.holder.statementContext(ctx)
 	rows, err := onceFree(stmt.holder, ctx, func() (driver.Rows, error) { return queryer.QueryContext(ctx, args) })
+	stmt.holder.asked(stmt.query, stmt.writes, err)
 	return rows, stmt.holder.noted(err)
 }
 

@@ -69,7 +69,7 @@ func normalizeDatabaseTemplateTextSpans(value json.RawMessage, spans []graphText
 	}
 	var text string
 	if !graphRichTextFits(spans, maxGraphTextCharacters) {
-		return nil, databaseToolbarRefused("the spans are over %d characters", maxGraphTextCharacters)
+		return nil, databaseToolbarRefused("the spans hold at most %s", graphRichTextMost(maxGraphTextCharacters))
 	}
 	if json.Unmarshal(value, &text) != nil {
 		return nil, databaseToolbarRefused("the property's value in properties isn't text")

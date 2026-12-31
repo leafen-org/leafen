@@ -2,7 +2,7 @@ import { memo, useLayoutEffect, useRef, useState, type MutableRefObject, type Po
 import { createPortal } from "react-dom";
 import { popoverPlacementStyle, usePopoverPlacement, type PopoverRect } from "@/lib/popoverPlacement";
 import { tipRequest } from "@/lib/tipPlacement";
-import type { TimelineDayLabel, TimelineMonthSpan, TimelineNowLabel } from "./timelineViewModel";
+import type { TimelineDayLabel, TimelineLineColumns, TimelineMonthSpan, TimelineNowLabel } from "./timelineViewModel";
 import styles from "./databaseSheet";
 import tickStyles from "./TimelineTicks.module.css";
 import { TimelineTickLines } from "./TimelineTickLines";
@@ -19,7 +19,7 @@ type TimelineDayHeadsProps = {
   dayTip?(day: Date): string;
   dayLabelOnTick?: boolean;
   /** How many columns apart lines run down the days from their ticks, if any (timelineLineColumns). */
-  lineColumns?: number;
+  lineColumns?: TimelineLineColumns;
   todayIndex: number;
   /** A column's width: how far apart the ticks stand. */
   dayWidth: number;
@@ -122,7 +122,7 @@ export const TimelineDayHeads = memo(function TimelineDayHeads(props: TimelineDa
           );
         })}
       </div>
-      {props.lineColumns ? <TimelineTickLines count={props.days.length} every={props.lineColumns} gridTemplate={props.gridTemplate} /> : null}
+      {props.lineColumns ? <TimelineTickLines days={props.days} every={props.lineColumns} gridTemplate={props.gridTemplate} /> : null}
       <DayTipLayer show={showTip} />
     </>
   );

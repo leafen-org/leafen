@@ -36,7 +36,11 @@
  *    that ended a word is not (`endedWord`); where a list alone closes,
  *    `fieldEscape` hears that one too;
  *  - `compositionEnds` publishes what a composition finished before the next
- *    one can start, only the syllable still being composed waiting;
+ *    one can start, only the syllable still being composed waiting; a word
+ *    ended by a key that leaves the field is published once that key has moved
+ *    the focus (web/src/lib/keyBehindWord.ts);
+ *  - a Tab that comes once, in the middle of the word it ends, is pressed
+ *    again as itself once the word has ended (`hearTabInAWord`);
  *  - a key that ended a composition and is not the input method's goes to
  *    an editor's keys in WebKit as in Chrome, past ProseMirror's own guard
  *    for Safari (web/src/components/editor/compositionEndKey.ts).
@@ -195,6 +199,92 @@ export function hearWordEnders(target: Window, inPlace = WEBKIT): void {
 }
 
 if (typeof window !== "undefined") hearWordEnders(window);
+
+// What the browser puts Tab on: what takes the focus in the page's order, shown and not shut.
+const TAB_STOPS = "a[href], button, input, select, textarea, summary, [tabindex], [contenteditable='true'], [contenteditable='plaintext-only']";
+
+// Presses a key where the focus is, as the person pressed it there; what nothing there takes moves the focus on, as the browser's Tab does.
+function pressTab(keydown: KeyboardEventInit) {
+  const at = document.activeElement ?? document.body, key = new KeyboardEvent("keydown", keydown);
+  at.dispatchEvent(key);
+  if (key.defaultPrevented) return;
+  const stops = [...document.querySelectorAll<HTMLElement>(TAB_STOPS)].filter((one) => one.tabIndex >= 0 && !one.matches(":disabled")
+    && !one.closest("[inert]") && one.checkVisibility?.({ visibilityProperty: true }) !== false);
+  const next = keydown.shiftKey ? stops.filter((one) => at.compareDocumentPosition(one) & Node.DOCUMENT_POSITION_PRECEDING && !one.contains(at)).at(-1)
+    : stops.find((one) => at.compareDocumentPosition(one) & Node.DOCUMENT_POSITION_FOLLOWING && !at.contains(one));
+  next?.focus();
+}
+let pressTabAgain = pressTab;
+// What takes an input method's letters itself, apart from the browser's own editing (an EditContext, as a table's chosen
+// cell has): the browser says of its keys that no word is being made, and tells the page of no word's end.
+const apart = new WeakMap<Element, () => boolean>();
+let heardEnd: (() => void) | null = null;
+/** Says that `field` takes them so, and whether a word is being made in it now; null as it takes them no more. */
+export function makesWordsApart(field: Element, making: (() => boolean) | null) {
+  if (making) apart.set(field, making); else apart.delete(field);
+}
+/** Says that a word made so has ended. */
+export function wordEndedApart() { heardEnd?.(); }
+/** An app that sends keys on in their turn itself (the pages' held typing) presses such a Tab its own way. */
+export function pressTabBy(press: typeof pressTab) { pressTabAgain = press; }
+
+/**
+ * Hears, before anyone else on a window, a Tab that comes in the middle of a word. Pressed while an input method makes
+ * one, Tab comes twice: as the input method's (229), which ends the word, and then as itself, which the field, the row or
+ * the list it is in takes. Now and then Windows' Korean in Edge passes it on at once instead: one Tab with its own number
+ * (9), the word still being made, and none after it. A key that comes then is the input method's to every field, so
+ * nobody took it, and the browser did what it does with a Tab: the focus went on to whatever button stood next, and the
+ * next word went nowhere (a row's page, one ⇧Tab in five).
+ *
+ * Such a Tab waits for its word to end, and is then pressed again as itself. Where it comes as itself after all, that one
+ * goes, and one press never goes on twice.
+ */
+export function hearTabInAWord(target: Window): void {
+  // How long a word may take to end once its Tab came (2 ms where it was seen, a busy computer longer: moved on before it,
+  // the focus took the word's last letters along), and how long after it was pressed again the same press may still come.
+  const endsWithin = 300, samePress = 500;
+  let callOff: (() => void) | null = null, pressedAt = -Infinity;
+  target.addEventListener("keyup", (event) => { if (event.key === "Tab" || event.code === "Tab") pressedAt = -Infinity; }, true);
+  target.addEventListener("keydown", (event) => {
+    if (!event.isTrusted || event.key !== "Tab" || event.keyCode === 229) return;
+    const active = document.activeElement, itself = Boolean(active && apart.get(active)?.());
+    if (!event.isComposing && !itself) {
+      callOff?.();
+      if (event.timeStamp - pressedAt < samePress && !event.repeat) { event.preventDefault(); event.stopImmediatePropagation(); }
+      pressedAt = -Infinity;
+      return;
+    }
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    event.preventDefault();
+    // Nothing on the event tells those it reaches that a word is being made there.
+    if (itself) event.stopImmediatePropagation();
+    // One that takes it as it comes, the word still being made, has it alone.
+    let taken = false;
+    Object.defineProperty(event, "preventDefault", { value: () => { taken = true; } });
+    callOff?.();
+    const { key, code, keyCode, which, shiftKey, timeStamp } = event;
+    let timer = 0;
+    const stop = () => {
+      target.clearTimeout(timer);
+      target.removeEventListener("compositionend", ended, true);
+      callOff = heardEnd = null;
+    };
+    const go = () => {
+      stop();
+      if (taken) return;
+      pressedAt = timeStamp;
+      pressTabAgain({ key, code, keyCode, which, shiftKey, bubbles: true, cancelable: true });
+    };
+    // A task on: the field has read the word's last letters by then.
+    const ended = () => { target.clearTimeout(timer); timer = target.setTimeout(go); };
+    target.addEventListener("compositionend", ended, true);
+    timer = target.setTimeout(go, endsWithin);
+    callOff = stop;
+    heardEnd = ended;
+  }, true);
+}
+
+if (typeof window !== "undefined") hearTabInAWord(window);
 
 /** Whether an Escape is the input method's as well: its press ended the word being composed, which it did already. */
 export function endedWord(event: KeyLike): boolean {

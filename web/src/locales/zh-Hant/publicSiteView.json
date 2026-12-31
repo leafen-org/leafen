@@ -23,6 +23,8 @@
   "duplicating": "正在建立副本…",
   "duplicateFailed": "無法建立頁面副本",
   "duplicateBusy": "有人正在複製此頁面，請稍後重新嘗試。",
+  "take": "取得副本",
+  "takeElsewhere": "在另一個 Leafen 取得副本",
   "sharePanelTitle": "分享網站",
   "copyUrl": "複製網址",
   "siteAddress": "網站網址",

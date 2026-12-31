@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"maps"
 	"math"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -28,8 +29,14 @@ const databaseRowDependencyClosureRows = 10 * databaseQueryDependencyRowsPerTurn
 // reached.
 const databaseRowDependencyEveryRow = math.MaxInt
 
-// databaseRowDependencyStep is a computed property worked out on a row.
-type databaseRowDependencyStep struct{ rowID, propertyID string }
+// databaseRowDependencyStep is a computed property worked out on a row, or,
+// with naming, a relation of the row a formula reads and goes on from with
+// the names after it (databaseFormulaNaming).
+type databaseRowDependencyStep struct {
+	rowID, propertyID string
+	naming            *databaseFormulaNaming
+	after             int
+}
 
 // loadDatabaseRowWholeDependencyClosure loads every related row row's
 // computed values read, however many, databaseRowDependencyClosureRows to a
@@ -62,6 +69,24 @@ func loadDatabaseRowFormulaDependencyClosure(
 			closure.reach(databaseQueryStringSlice(row.Values[property.ID].Value))
 		}
 	}
+	rows, _, err := closure.load(app, owner, pageID)
+	return rows, err
+}
+
+// loadDatabaseRowNamedDependencyClosure adds to related, the rows
+// loadDatabaseRowFormulaDependencyClosure read, those such a formula,
+// expression, reads past them.
+func loadDatabaseRowNamedDependencyClosure(
+	app core.App, owner, pageID string, row storedDatabaseQueryRow, context databaseQueryContext,
+	expression string, related map[string]storedDatabaseQueryRow,
+) (map[string]storedDatabaseQueryRow, error) {
+	closure := newDatabaseRowDependencyClosure(context, map[string]storedDatabaseQueryRow{row.ID: row})
+	closure.most, closure.rows = databaseRowDependencyEveryRow, maps.Clone(related)
+	for id := range related {
+		closure.reached[id] = true
+	}
+	naming := closure.namings.naming(databaseFormulaNames(expression), nil)
+	closure.steps = databaseRowSteps(closure.namings.own(context.DataSourceID, naming), row.ID)
 	rows, _, err := closure.load(app, owner, pageID)
 	return rows, err
 }
@@ -114,11 +139,11 @@ func newDatabaseRowsDependencyClosure(
 					closure.reach(databaseQueryStringSlice(row.Values[property.ID].Value))
 				}
 			case graphValueTypeFormula, graphValueTypeRollup:
-				closure.steps = append(closure.steps, databaseRowDependencyStep{row.ID, property.ID})
+				closure.steps = append(closure.steps, databaseRowDependencyStep{rowID: row.ID, propertyID: property.ID})
 			}
 		}
 		for propertyID := range seed {
-			closure.done[databaseRowDependencyStep{row.ID, propertyID}] = true
+			closure.done[databaseRowDependencyStep{rowID: row.ID, propertyID: propertyID}] = true
 		}
 	}
 	return closure
@@ -133,7 +158,7 @@ func loadDatabaseTargetDependencyClosure(
 ) (map[string]storedDatabaseQueryRow, bool, error) {
 	closure := newDatabaseRowDependencyClosure(context, rows)
 	for id := range rows {
-		closure.steps = append(closure.steps, databaseRowDependencyStep{id, propertyID})
+		closure.steps = append(closure.steps, databaseRowDependencyStep{rowID: id, propertyID: propertyID})
 	}
 	return closure.load(app, owner, pageID)
 }
@@ -148,6 +173,7 @@ type databaseRowDependencyClosure struct {
 	pending []string
 	steps   []databaseRowDependencyStep
 	done    map[databaseRowDependencyStep]bool
+	namings *databaseFormulaNamings
 	// most is how many related rows the closure reads, giving up past them.
 	most int
 }
@@ -162,6 +188,7 @@ func newDatabaseRowDependencyClosure(
 	return &databaseRowDependencyClosure{
 		context: context, own: own, rows: map[string]storedDatabaseQueryRow{},
 		reached: reached, done: map[databaseRowDependencyStep]bool{}, most: databaseRowDependencyClosureRows,
+		namings: newDatabaseFormulaNamings(context),
 	}
 }
 
@@ -212,7 +239,7 @@ func (closure *databaseRowDependencyClosure) load(
 				current, found = closure.rows[step.rowID]
 			}
 			if found {
-				next = append(next, closure.context.dependencySteps(current, step.propertyID, closure.reach)...)
+				next = append(next, closure.dependencySteps(current, step)...)
 			}
 		}
 		closure.steps = next
@@ -221,30 +248,29 @@ func (closure *databaseRowDependencyClosure) load(
 }
 
 // dependencySteps reaches the related rows a computed property reads on row
-// and names the computed values it reads on them.
-func (context databaseQueryContext) dependencySteps(
-	row storedDatabaseQueryRow, propertyID string, reach func([]string),
+// and names the computed values, and the relations a formula goes on over,
+// it reads on them.
+func (closure *databaseRowDependencyClosure) dependencySteps(
+	row storedDatabaseQueryRow, step databaseRowDependencyStep,
 ) []databaseRowDependencyStep {
-	property, ok := context.PropertiesByID[propertyID]
+	context := closure.context
+	property, ok := context.PropertiesByID[step.propertyID]
 	if !ok {
 		return nil
 	}
 	if property.Type == graphValueTypeRelation {
-		reach(databaseQueryStringSlice(row.Values[property.ID].Value))
-		return nil
+		ids := databaseQueryStringSlice(row.Values[property.ID].Value)
+		closure.reach(ids)
+		if step.naming == nil {
+			return nil
+		}
+		// The related pages' properties the formula names past the relation,
+		// as current.prop() in a map over them reads them.
+		return databaseRowSteps(closure.namings.over(step), context.visibleRowIDs(ids)...)
 	}
 	config, err := decodeDatabaseComputedConfig(property.Config)
 	if err != nil {
 		return nil
-	}
-	steps := []databaseRowDependencyStep{}
-	onRelated := func(ids []string, target storedDatabaseQueryProperty) {
-		if target.Type != graphValueTypeFormula && target.Type != graphValueTypeRollup {
-			return
-		}
-		for _, id := range context.visibleRowIDs(ids) {
-			steps = append(steps, databaseRowDependencyStep{id, target.ID})
-		}
 	}
 	switch property.Type {
 	case graphValueTypeRollup:
@@ -253,46 +279,26 @@ func (context databaseQueryContext) dependencySteps(
 			return nil
 		}
 		ids := databaseQueryStringSlice(row.Values[relationID].Value)
-		reach(ids)
-		if function != "count" {
-			onRelated(ids, context.PropertiesByID[targetID])
-		}
-		// A relation's pages it shows read by their titles
-		// (relationTitles): their rows are read too.
-		if context.PropertiesByID[targetID].Type == graphValueTypeRelation && databaseRollupShowsValues(function) {
-			for _, id := range context.visibleRowIDs(ids) {
-				steps = append(steps, databaseRowDependencyStep{id, targetID})
+		closure.reach(ids)
+		switch context.PropertiesByID[targetID].Type {
+		case graphValueTypeFormula, graphValueTypeRollup:
+			if function == "count" {
+				return nil
 			}
+		case graphValueTypeRelation:
+			// A relation's pages it shows read by their titles
+			// (relationTitles): their rows are read too.
+			if !databaseRollupShowsValues(function) {
+				return nil
+			}
+		default:
+			return nil
 		}
+		return databaseRowSteps([]databaseRowDependencyStep{{propertyID: targetID}}, context.visibleRowIDs(ids)...)
 	case graphValueTypeFormula:
-		expression := config.Formula
-		if expression == "" {
-			expression = config.Expression
-		}
-		names := databaseFormulaPropertyReferences(expression)
-		for _, name := range names {
-			named, found := context.propertyNamed(property.DataSourceID, name)
-			if !found || named.DataSourceID != property.DataSourceID {
-				continue
-			}
-			switch named.Type {
-			case graphValueTypeFormula, graphValueTypeRollup:
-				steps = append(steps, databaseRowDependencyStep{row.ID, named.ID})
-			case graphValueTypeRelation:
-				ids := databaseQueryStringSlice(row.Values[named.ID].Value)
-				reach(ids)
-				// The related pages' properties it names, as current.prop() in
-				// a map over them reads them.
-				source := databaseRelationTargetSource(named)
-				for _, other := range names {
-					if related, found := context.propertyNamed(source, other); found && related.DataSourceID == source {
-						onRelated(ids, related)
-					}
-				}
-			}
-		}
+		return databaseRowSteps(closure.namings.own(property.DataSourceID, closure.namings.of(property)), row.ID)
 	}
-	return steps
+	return nil
 }
 
 // databaseRelationTargetSource is the data source a relation points to, its

@@ -10,7 +10,7 @@ export type SubitemsPictureRow = {
 };
 
 /**
- * A sub-items setting's picture: a white framed box 9 in above and below,
+ * A sub-items setting's picture: a framed box 9 in above and below,
  * of 24px rows 8 in from its sides — a 24×20 toggle, 12 further in for a
  * sub-item and turned down when open, then 🐔 for a top row or 🐣 for a
  * sub-item 5 before its 12px/500 name; rows the filter leaves out at half

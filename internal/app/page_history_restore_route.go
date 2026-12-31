@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -32,7 +33,9 @@ func restorePageHistoryVersionRoute(event *core.RequestEvent, ygo *pocketBaseYgo
 		// One database alone (page_history_database_alone_restore.go).
 		response, err := admitPageHistoryDatabaseRestore(event.App, user.Id, pageID, versionID, input)
 		if err == nil {
-			response.KeptDatabases, err = ygo.restorePageHistoryDatabaseContents(event.Request.Context(), user.Id, pageID, versionID, input, nil)
+			var left pageHistoryRestoreLeft
+			left, err = ygo.restorePageHistoryDatabaseContents(event.Request.Context(), user.Id, pageID, versionID, input, nil)
+			response.KeptDatabases, response.Kept = left.Sources, left.Kept
 			ygo.notifyJobsAfterCommit()
 		}
 		pageResponseAsRead(event.App, user.Id, &response.Page)
@@ -54,7 +57,8 @@ func restorePageHistoryVersionRoute(event *core.RequestEvent, ygo *pocketBaseYgo
 }
 
 // How long a restore waits for another wiki change of its workspace to end
-// before it asks for its own, which is refused beside one.
+// before it asks for its own, which is refused beside one, and for whatever
+// holds a sub-page it would put in the trash or take out of it.
 const pageHistoryWikiTurnAhead = 10 * time.Second
 
 // restorePageHistoryVersionAs restores a version of a page as what it was, a
@@ -87,9 +91,12 @@ func (p *pocketBaseYgoPersistence) restorePageHistoryVersionAs(
 		return response, refuse(errPageHistoryRestoreConflict, "making the wiki a page again stopped with %s, so nothing was restored and the page is the wiki it was", job.ErrorCode)
 	}
 	if ended {
-		// The restore, or what it answered: a wiki undone for it made it.
+		// The restore, or what it answered: a wiki undone for it made it. One
+		// that has waited long enough for a held sub-page leaves it where it is.
+		until := time.Now().Add(pageHistoryWikiTurnAhead)
 		if err := p.withoutOtherWikiChange(ctx, func() (err error) {
-			response, err = restorePageHistoryVersion(p.app, actorID, pageID, versionID, input, pageHistoryRestoreBy{Names: names})
+			by := pageHistoryRestoreBy{Names: names, LeavesHeld: !time.Now().Before(until)}
+			response, err = restorePageHistoryVersion(p.app, actorID, pageID, versionID, input, by)
 			return err
 		}); err != nil {
 			return response, err
@@ -124,45 +131,52 @@ func (p *pocketBaseYgoPersistence) restorePageHistoryVersionAs(
 	}
 	// The page is the version's by now: what stops here is said so, not as a
 	// restore that changed nothing.
-	response.KeptDatabases, err = p.finishPageHistoryRestore(ctx, actorID, pageID, versionID, input, job)
+	left, err := p.finishPageHistoryRestore(ctx, actorID, pageID, versionID, input, job)
 	if err != nil {
 		return response, fmt.Errorf("%w: %w", errPageHistoryRestoredInPart, err)
 	}
-	response.TrashedSubPages, err = pageHistoryTrashedSubPages(p.app, actorID, input.RequestID)
+	stayed, err := pageHistorySubPagesStayed(p.app, actorID, pageID, versionID, input.RequestID, input.RestoreDatabases)
+	if err != nil {
+		return response, err
+	}
+	response.KeptDatabases, response.Kept = left.Sources, append(stayed, left.Kept...)
+	if response.TrashedSubPages, err = pageHistoryTrashedSubPages(p.app, actorID, input.RequestID); err != nil {
+		return response, err
+	}
+	response.MovedSubPages, err = pageHistorySubPagesLeft(p.app, pageID, versionID, input.RestoreDatabases)
 	return response, err
 }
 
 // finishPageHistoryRestore makes what a restore leaves for after the page is
-// what the version was, and names the databases it left as they are now. A
-// repeated request makes it again.
+// what the version was, and answers what it left as it is. A repeated request
+// makes it again.
 func (p *pocketBaseYgoPersistence) finishPageHistoryRestore(
 	ctx context.Context, actorID, pageID, versionID string, input pageHistoryRestoreRequest, job storedWikiMutation,
-) ([]string, error) {
+) (pageHistoryRestoreLeft, error) {
 	// A version from before 2026-11-21 may hold blocks under a synced
 	// copy, which go where they are seen (applyStoredContentGraphMutation).
 	p.settleStoredBlocks(pageID)
 	// A database page's property values follow its body, as its values
 	// route writes them; a repeated request writes them again.
-	if err := p.restoreDatabaseRowPageHistoryValues(ctx, actorID, pageID, versionID, input.RequestID); err != nil {
-		return nil, err
-	}
-	if !input.RestoreDatabases {
-		return nil, nil
+	values, err := p.restoreDatabaseRowPageHistoryValues(ctx, actorID, pageID, versionID, input.RequestID)
+	left := pageHistoryRestoreLeft{Kept: values}
+	if err != nil || !input.RestoreDatabases {
+		return left, err
 	}
 	// The database of a wiki the restore took back is as the version had it.
 	backed := map[string]struct{}{}
 	if job.Operation == wikiOperationConvert {
 		wiki, err := loadWikiDatabaseOnPage(p.app, job.WorkspaceOwnerID, pageID)
 		if err != nil {
-			return nil, err
+			return left, err
 		}
 		backed = wiki.Sources
 	}
 	// The databases the page holds take the version's views, properties
 	// and rows; a repeated request finishes what one before left.
-	kept, err := p.restorePageHistoryDatabaseContents(ctx, actorID, pageID, versionID, input, backed)
+	databases, err := p.restorePageHistoryDatabaseContents(ctx, actorID, pageID, versionID, input, backed)
 	p.notifyJobsAfterCommit()
-	return kept, err
+	return pageHistoryRestoreLeft{Sources: databases.Sources, Kept: append(values, databases.Kept...)}, err
 }
 
 // finishPageHistoryRestoreLater makes it once the page's change is done, after
@@ -186,12 +200,16 @@ func (p *pocketBaseYgoPersistence) finishPageHistoryRestoreLater(actorID, pageID
 }
 
 // withoutOtherWikiChange asks a restore's step again while a wiki change
-// elsewhere in the page's workspace keeps the page from turning, for a while.
+// elsewhere in the page's workspace keeps the page from turning, or another
+// operation holds one of its sub-pages, for a while.
 func (p *pocketBaseYgoPersistence) withoutOtherWikiChange(ctx context.Context, step func() error) error {
 	until := time.Now().Add(pageHistoryWikiTurnAhead)
 	for {
+		// Whether this is the last, by when it begins: a step told to leave
+		// what is held by then has begun after it.
+		last := !time.Now().Before(until)
 		err := step()
-		if refusalReason(err) != wikiWorkspaceBusyReason || !time.Now().Before(until) {
+		if last || refusalReason(err) != wikiWorkspaceBusyReason && !errors.Is(err, errPageHistorySubPageHeld) {
 			return err
 		}
 		select {

@@ -94,7 +94,7 @@ func notionRowPropertiesWritten(app core.App, authorization notionDatabaseRowPag
 	if err != nil {
 		return nil, err
 	}
-	named, _, err := propertiesNamedTo(app, authorization.Identity.PrincipalID, schema,
+	named, _, err := propertiesNamedTo(app, authorization.Identity.PrincipalID, authorization.Authority.RowID, schema,
 		func(property storedNotionDatabaseRowPageProperty) string { return property.ID })
 	return named, err
 }

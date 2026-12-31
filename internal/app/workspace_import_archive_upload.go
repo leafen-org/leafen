@@ -39,7 +39,7 @@ func (r *durableJobRunner) prepareWorkspaceArchiveImportUpload(event *core.Reque
 	if fresh, err := workspaceImportArchiveTargetFresh(event.App, workspaceID); err != nil {
 		return workspaceImportAPIError(event, err, "archive-upload-freshness")
 	} else if !fresh {
-		return apiError(event, http.StatusConflict, errorCodeWorkspaceImportTargetNotFresh, "A Leafen archive can only be imported into an empty workspace.")
+		return apiError(event, http.StatusConflict, errorCodeWorkspaceImportTargetNotFresh, workspaceArchiveTargetNotFreshMessage)
 	}
 	uploadInput := fileUploadPrepareInput{
 		RequestID: input.RequestID, WorkspaceID: workspaceID, Name: input.Filename,
@@ -319,7 +319,7 @@ func (r *durableJobRunner) workspaceArchiveUploadJob(
 		return workspaceImportJob{}, false, err
 	}
 	if stored.Kind != workspaceImportJobKind || stored.WorkspaceID != workspaceID ||
-		stored.RequestHash != workspaceImportArchiveRequestHash(workspaceID, digest) {
+		stored.RequestHash != workspaceImportArchiveRequestHash(workspaceID, digest, nil) {
 		return workspaceImportJob{}, false, errFileUploadRequestIDReused
 	}
 	job, err := r.workspaceImportResponse(stored.ID, ownerID, workspaceID, true)

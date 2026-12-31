@@ -5,6 +5,7 @@
 // editor opens. A shortcut pressed among it is done in its turn, once the editor's menus are there to answer it, and what
 // is typed after one that opens a box goes in the box. A person who is writing in a field of the page's by now — the
 // file's name at its head — keeps the keys there: the editor has them once they are done with it.
+import { clipboardEvent } from "./clipboardEvent.js";
 import { inPageField, KEPT, leftPageField, opensMs, pressKey, writeInBox } from "./pageField.js";
 import { frame, seenWithin } from "./seenWithin.js";
 import { writeInSheet } from "./sheetTakes.js";
@@ -78,8 +79,10 @@ export async function editorTakes(control, canvas, kind, kept, show, windowOver 
     let heard = false;
     const hears = () => (heard = true);
     canvas.addEventListener("keydown", hears, { once: true });
-    // The engine hears a key told to it on its canvas alone, whichever of the two has the keyboard.
-    pressKey(away() ? document.activeElement ?? canvas : canvas, one);
+    // The engine hears a key told to it on its canvas alone, whichever of the two has the keyboard; and a cut (keptKeys.js),
+    // where the browser tells of one, not of its keys: it puts what it cuts on the clipboard itself, as it is written.
+    if (one.cut) canvas.dispatchEvent(clipboardEvent("cut"));
+    else pressKey(away() ? document.activeElement ?? canvas : canvas, one);
     canvas.removeEventListener("keydown", hears);
     await control.pastes?.settled();
     // The engine hears it as it next draws, and what it is asked before that is done first.

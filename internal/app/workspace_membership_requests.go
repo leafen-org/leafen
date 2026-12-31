@@ -47,7 +47,18 @@ func registerWorkspaceMembershipRequestRoutes(event *core.ServeEvent) {
 		if !ok {
 			return accessRequestError(event, refuse(errAccessRequestInvalid, "message is at most %d characters", accessRequestMessageRunes))
 		}
-		response, err := requestWorkspaceMembership(event.App, user.Id, strings.TrimSpace(event.Request.PathValue("workspaceId")), message)
+		workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
+		// An installed app's person is asked only for a request that would be made (user_key_acting_ask.go).
+		if err := rehearseBeforeAsking(event, func(txApp core.App) error {
+			_, err := requestWorkspaceMembership(txApp, user.Id, workspaceID, message)
+			return err
+		}); err != nil {
+			return accessRequestError(event, err)
+		}
+		if asked, err := askBeforeActing(event); asked {
+			return err
+		}
+		response, err := requestWorkspaceMembership(event.App, user.Id, workspaceID, message)
 		if err != nil {
 			return accessRequestError(event, err)
 		}
@@ -117,6 +128,9 @@ func readWorkspaceMembershipRequestStatus(app core.App, requesterID, workspaceID
 	err := runReadSnapshot(context.Background(), app, func(txApp core.App) error {
 		var err error
 		status.CanRequest, err = canRequestWorkspaceMembership(txApp, requesterID, workspaceID)
+		if err == nil {
+			status.Guest, err = hasGuestShareOfTheirOwn(txApp, requesterID, workspaceID)
+		}
 		if err != nil {
 			return err
 		}

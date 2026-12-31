@@ -1,3 +1,4 @@
+import { addressHere, useForPlayer } from "../../../../shared-web/src/forPlayer";
 import { fileNameInLine, shownFileName } from "../../../../shared-web/src/fileNames";
 import { type ReactNode, useEffect, useState } from "react";
 import type { GraphBlock } from "@/contentGraph";
@@ -5,7 +6,9 @@ import { formatFileSize } from "../database/files";
 import { BlockEmptyLinkPane, BlockEmptyPopover, BlockEmptyUploadPane } from "./BlockEmptyPopover";
 import { i18next } from "@/i18n";
 import { blockItemText } from "./blockItemLabels";
-import { blockUploadProgressLabel, type BlockUploadProgress, type DroppedFileBlockType } from "./fileDrop";
+import { blockUploadProgressLabel, type DroppedFileBlockType } from "./fileDrop";
+import type { BlockUploadJob } from "./blockUploadJobs";
+import { comingFile, stillComing } from "./comingFile";
 import { useMediaBlockUpload } from "./mediaBlockUpload";
 import { safeMediaUrl } from "./mediaBlockUrl";
 import { UnsplashTabMark } from "../page/PageCoverUnsplash";
@@ -15,6 +18,7 @@ import { BlockUnsplashPane, useUnsplashEnabled } from "./BlockUnsplashPane";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import styles from "./editorStyles.generated.module.css";
 import { ownWords } from "@/lib/textDirection";
+import { useServerAwayHere } from "@/lib/serverAwayHere";
 
 function UploadSpinner() {
   return <svg className={emptyStyles.uploadingSpinner} viewBox="0 0 16 16" aria-hidden="true">
@@ -22,8 +26,13 @@ function UploadSpinner() {
   </svg>;
 }
 
-/** "업로드 중", and how far once the server confirmed part of it (a large file's parts; lib/storage.ts). */
-function uploadStatus(progress: BlockUploadProgress) {
+/**
+ * "업로드 중", and how far once the server confirmed part of it (a large file's
+ * parts; lib/storage.ts). With no server to send it to, that it goes once there
+ * is one — and that it goes with this tab, where this device couldn't keep it.
+ */
+function uploadStatus({ progress, keeping, brought }: BlockUploadJob, away: boolean) {
+  if (away) return blockItemText(brought || keeping === "full" || keeping === "none" ? "uploadLostIfClosed" : "uploadWhenConnected");
   const label = blockUploadProgressLabel(progress);
   return progress.phase === "uploading" && progress.percent > 0 && !progress.waiting ? `${label} ${Math.round(progress.percent)}%` : label;
 }
@@ -33,22 +42,27 @@ function uploadStatus(progress: BlockUploadProgress) {
  * once. A picture or video shows from its bytes with a small "업로드 중" in its
  * corner; anything else, or until that shows, a gray row with its name and size.
  */
-export function UploadingMedia({ kind, file, progress }: {
-  /** The file sent, shown as it goes; none for a copy the server makes of another workspace's file (bringBlockFile). */
-  kind: DroppedFileBlockType; file?: File; progress: BlockUploadProgress;
+export function UploadingMedia({ kind, job }: {
+  /** Its file is shown as it goes; none for a copy the server makes of another workspace's file (bringBlockFile). */
+  kind: DroppedFileBlockType; job: BlockUploadJob;
 }) {
+  const { file, read, progress, size } = job;
+  const away = useServerAwayHere(false);
   const visual = kind === "image" || kind === "video";
   const [source, setSource] = useState("");
+  const film = useForPlayer(kind === "video" ? source : "");
   const [shown, setShown] = useState(false);
   const [naturalWidth, setNaturalWidth] = useState(0);
   useEffect(() => {
     if (!visual || !file) return undefined;
-    const url = URL.createObjectURL(file);
+    const url = addressHere(file);
     setSource(url);
     setShown(false);
     return () => URL.revokeObjectURL(url);
   }, [file, visual]);
-  const status = uploadStatus(progress);
+  // One taken up again from this device is read from it as it is shown.
+  useEffect(() => { if (visual && !file) void read?.(); }, [file, read, visual]);
+  const status = uploadStatus(job, away);
   const chip = <span className={emptyStyles.uploadingChip} role="status"><UploadSpinner />{status}</span>;
   return <>
     {!shown ? <div className={emptyStyles.root} contentEditable={false} data-media-uploading={kind}>
@@ -56,14 +70,14 @@ export function UploadingMedia({ kind, file, progress }: {
         <span className={emptyStyles.rowIcon} aria-hidden="true">{emptyRowMark(kind)}</span>
         <span className={emptyStyles.uploadingText}>
           <span className={emptyStyles.uploadingName} {...ownWords()}>{shownFileName(progress.fileName)}</span>
-          <span className={emptyStyles.uploadingMeta}>{file ? `${formatFileSize(file.size)} – ` : null}<UploadSpinner />{status}</span>
+          <span className={emptyStyles.uploadingMeta}>{size ? `${formatFileSize(size)} – ` : null}<UploadSpinner />{status}</span>
         </span>
       </div>
     </div> : null}
-    {kind === "video" && source ? <figure className={styles.videoBlock} contentEditable={false} data-file-source="managed"
+    {kind === "video" && film ? <figure className={styles.videoBlock} contentEditable={false} data-file-source="managed"
       data-media-uploading={kind} style={shown ? undefined : { display: "none" }}>
       <div className={styles.videoFrame}>
-        <video className={styles.videoPlayer} src={source} muted playsInline preload="auto" onLoadedData={() => setShown(true)} />
+        <video className={styles.videoPlayer} src={film} muted playsInline preload="auto" onLoadedData={() => setShown(true)} />
         {chip}
       </div>
     </figure> : null}
@@ -79,11 +93,14 @@ export function UploadingMedia({ kind, file, progress }: {
 }
 
 /**
- * The row of an empty image or file block an import left where a file it
- * couldn't bring in stood: the file's name, to add it again there; none for
- * any other empty block.
+ * The row of an empty image or file block whose file is on its way from
+ * another device (comingFile), or one an import left where a file it couldn't
+ * bring in stood: the file's name, to add it again there; none for any other
+ * empty block.
  */
 export function missingFileRow(block: GraphBlock) {
+  const coming = comingFile(block);
+  if (coming && stillComing(coming)) return blockItemText("blockEmpty.coming", { name: fileNameInLine(coming.name) });
   const name = typeof block.content.name === "string" ? block.content.name.trim() : "";
   if (!name || String(block.content.fileId ?? "").trim() || String(block.content.url ?? "").trim()) return undefined;
   return blockItemText("blockEmpty.missing", { name: fileNameInLine(name) });
@@ -142,7 +159,7 @@ export function MediaUploadForm({
   linkAsTyped?: boolean;
   onLink: (url: string) => string;
 }) {
-  const { progress, error, upload, retry } = useMediaBlockUpload(adapter, block, kind);
+  const { progress, error, upload, retry, save } = useMediaBlockUpload(adapter, block, kind);
   const text = emptyText(kind);
   const image = kind === "image";
   const unsplash = useUnsplashEnabled(image);
@@ -156,6 +173,7 @@ export function MediaUploadForm({
         { id: "link", label: blockItemText("blockEmpty.link") }, ...(unsplash ? [{ id: "unsplash", label: "Unsplash", icon: <UnsplashTabMark /> }] : [])]}
       rowHint={error ? <div className={styles.imageError} role="alert">{error}
         {retry ? <button type="button" className={styles.imageErrorRetry} data-block-upload-retry onClick={retry}>{i18next.t("common:retry")}</button> : null}
+        {save ? <button type="button" className={styles.imageErrorRetry} data-block-upload-save onClick={save}>{blockItemText("common.download")}</button> : null}
       </div> : null}>
       {(tab) => tab === "upload" ? (
         <BlockEmptyUploadPane accept={accept} choose={text.choose} progress={progress} outlined={image} kind={kind}

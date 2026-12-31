@@ -31,12 +31,19 @@ function decodedPathPart(value: string) {
 /** Where a page mention opens: the published page's link, or the app's; at its block for a mention of one. */
 function pageMentionHref(pageId: string, links?: RichtextPageLinks, blockId?: string) {
   const page = links ? links.pageHref(pageId) : pagesPagePath(encodeURIComponent(pageId));
-  return page + blockAnchor(pageId, blockId);
+  return page && page + blockAnchor(pageId, blockId);
+}
+
+/** A mention's link, or none where it opens nothing: it is no link then (opensNoPage). */
+function mentionHref(pageId: string, links?: RichtextPageLinks, blockId?: string) {
+  const href = pageMentionHref(pageId, links, blockId);
+  return href ? `href="${escapeHtml(href)}" ` : "";
 }
 
 /**
  * Where a link opens; on a published page an app page path, or a page's
- * whole address at one of the server's addresses, opens there.
+ * whole address at one of the server's addresses, opens there, or nowhere
+ * at a view link (opensNoPage).
  */
 export function richtextLinkHref(href: string, links?: RichtextPageLinks) {
   const linkedPage = links ? appPagePath(ownPageLinkPath(href) ?? href) : undefined;
@@ -52,18 +59,22 @@ const PUBLIC_MENTION_ICON_TYPES = new Set(["emoji", "icon", "image", "custom_emo
 export function pageMentionHtml(span: TextSpan, pageId: string, html: string, links?: RichtextPageLinks) {
   const blockId = safeMentionIdValue(span.blockId);
   const block = blockId ? ` data-mention-block-id="${escapeHtml(blockId)}"` : "";
-  return `<a href="${escapeHtml(pageMentionHref(pageId, links, blockId))}" data-mention="page" data-page-id="${escapeHtml(pageId)}"`
+  return `<a ${mentionHref(pageId, links, blockId)}data-mention="page" data-page-id="${escapeHtml(pageId)}"`
     + `${block}${publicMentionIconAttributes(span, links)}${mentionServerAttribute()} contenteditable="false">${html}</a>`;
 }
 
 /**
  * A published page's mention shows the icon of the page it names, or without
- * one a lined document for a page holding anything, as the server read it
- * for the visitor (PublicMentionIconStyles draws it).
+ * one a lined document for a page holding anything or a wiki's table, and a
+ * verified page's mark after it, as the server read them for the visitor
+ * (PublicMentionIconStyles draws them).
  */
 function publicMentionIconAttributes(span: TextSpan, links?: RichtextPageLinks) {
   if (!links) return "";
-  const filled = span.mentionHasContent === true ? ' data-mention-has-content="true"' : "";
+  const filled = (span.mentionHasContent === true ? ' data-mention-has-content="true"' : "")
+    + (span.mentionWiki === true ? ' data-mention-wiki="true"' : "")
+    + (span.mentionVerifiedAt ? ` data-mention-verified-at="${escapeHtml(span.mentionVerifiedAt)}"` : "")
+    + (span.mentionVerificationExpiresAt ? ` data-mention-verification-expires-at="${escapeHtml(span.mentionVerificationExpiresAt)}"` : "");
   if (!span.mentionIcon || !PUBLIC_MENTION_ICON_TYPES.has(span.mentionIconType ?? "")) return filled;
   return ` data-mention-icon-type="${escapeHtml(span.mentionIconType ?? "")}" data-mention-icon="${escapeHtml(span.mentionIcon)}"${filled}`;
 }
@@ -78,7 +89,7 @@ export function publicDatabaseMentionHtml(span: TextSpan, databaseId: string, ht
   const pageId = links ? safeMentionIdValue(span.mentionPageId) : undefined;
   if (!links || !pageId) return "";
   const fullPage = span.mentionPageKind === "database" ? ' data-database-page-kind="database"' : "";
-  return `<a href="${escapeHtml(pageMentionHref(pageId, links))}" data-mention="database" data-database-id="${escapeHtml(databaseId)}" `
+  return `<a ${mentionHref(pageId, links)}data-mention="database" data-database-id="${escapeHtml(databaseId)}" `
     + `data-database-page-id="${escapeHtml(pageId)}"${fullPage}${publicMentionIconAttributes(span, links)}${mentionServerAttribute()} contenteditable="false">${html}</a>`;
 }
 
@@ -125,7 +136,7 @@ export function dataSourceMentionHtml(span: TextSpan, dataSourceId: string, html
   const pageId = links ? safeMentionIdValue(span.mentionPageId) : undefined;
   const source = `data-mention="database" data-mention-data-source="${escapeHtml(dataSourceId)}"`;
   if (links && pageId) {
-    return `<a href="${escapeHtml(pageMentionHref(pageId, links))}" ${source} data-database-page-id="${escapeHtml(pageId)}" contenteditable="false">${html}</a>`;
+    return `<a ${mentionHref(pageId, links)}${source} data-database-page-id="${escapeHtml(pageId)}" contenteditable="false">${html}</a>`;
   }
   return `<span ${source}${mentionServerAttribute()} contenteditable="false">${html}</span>`;
 }

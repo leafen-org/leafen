@@ -3,7 +3,7 @@ import { i18next } from "@/i18n";
 import { chartBarShares, chartDrawnGroupStyle, chartValueAxis, linePath, stackedParts } from "./chartGeometry";
 import { chartCategoryAxis } from "./chartCategoryAxis";
 import { CHART_FLAT_NAMES, CHART_SIDE_NAME_WIDTH, CHART_TURNED_BASELINE, chartCategoryNames, chartNameWithin, chartSideNameStep } from "./chartCategoryNames";
-import { chartTickNames, chartTimeAxis } from "./chartTimeAxis";
+import { chartNumberNames, chartTickNames, chartTimeAxis } from "./chartTimeAxis";
 import { chartTimeTickName } from "./chartViewBuckets";
 import { chartLineColor, chartReferenceLineColor } from "./chartViewPalette";
 import type { ChartCategory, ChartData } from "./chartViewSeries";
@@ -12,6 +12,7 @@ import chartStyles from "./chartView.module.css";
 import { useChartWidth } from "./useChartWidth";
 import { ChartLegendItem, LEGEND_ROW, chartLabelWidth, chartLegendRows, chartLabelLine, chartTextWidth } from "./ChartLegend";
 import { ChartTip, type ChartTipAnchor } from "./ChartTip";
+import { chartLabelsClear, type ChartValueLabel } from "./chartValueLabels";
 import { CHART_FACES_TALLER, ChartPersonFaces } from "./ChartPersonFaces";
 
 // Hangul, kana and Han: letters whose line, written out as text, stands taller than a Latin one's.
@@ -217,16 +218,13 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
     ? left + ((value - min) / (max - min)) * (right - left)
     : plotBottom - ((value - min) / (max - min)) * (plotBottom - top);
   const along = (value: number) => place(clamp(value));
-  // Under sideways bars each value is named under its tick, a name that would run past the chart's 10 at either
-  // end pushed in to end there.
-  // Where the room kept for the values beside the bars leaves each tick's share narrower than the widest name and 10,
-  // every step-th tick is named whole — as group names thin out — rather than each cut ("600… 120…" at a phone's 411).
+  // Under sideways bars each value is named under its tick. Where the room kept for the values beside the bars leaves
+  // each tick's share narrower than the widest name and 10 — at a phone's 411 say — every step-th tick is named, as
+  // group names thin out.
   const share = (right - left) / Math.max(ticks.length - 1, 1);
   const nameStep = horizontal ? Math.max(1, Math.ceil((Math.max(0, ...ticks.map((tick) => chartLabelWidth(tickText(tick)))) + 10) / Math.max(share, 1))) : 1;
-  const named = ticks.flatMap((tick, index) => index % nameStep === 0 ? [{ index, at: along(tick), text: tickText(tick) }] : []);
-  const placedNames = horizontal
-    ? chartTickNames(named, { length: share * nameStep * Math.max(named.length - 1, 1), start: 10, end: width - 10 }) : [];
-  const valueNames = horizontal ? ticks.map((_, index) => index % nameStep === 0 ? placedNames[index / nameStep] : { x: 0, text: "" }) : null;
+  const valueNames = horizontal
+    ? chartNumberNames(ticks.map((tick) => ({ at: along(tick), text: tickText(tick) })), { step: nameStep, start: 10, end: width - 10 }) : null;
   const zero = along(includeZero || min > 0 ? Math.max(min, Math.min(0, max)) : min);
   const categoryAxis = horizontal ? sideAxis : continuousAxis(right - left);
   const categoryAt = (value: number) => horizontal ? top + categoryAxis!.position(value) * (plotBottom - top) : left + categoryAxis!.position(value) * (right - left);
@@ -263,7 +261,7 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
   // Along time or a number each tick is named under it and kept inside the chart, or beside it.
   const tickNames = categoryAxis ? horizontal
     ? categoryAxis.ticks.map((tick) => ({ tick, x: left - 8, text: tickName(tick) }))
-    : chartTickNames(categoryAxis.ticks.map((tick) => ({ at: categoryAt(tick), text: tickName(tick) })), { length: right - left, start: 10, end: width - 10 })
+    : (data.timeAxis ? chartTickNames : chartNumberNames)(categoryAxis.ticks.map((tick) => ({ at: categoryAt(tick), text: tickName(tick) })), { length: right - left, start: 10, end: width - 10 })
       .map((name, index) => ({ tick: categoryAxis.ticks[index], ...name })) : null;
 
   // A bar `share` wide around `at`: from its exact start to the pixel, then its rounded-up width on —
@@ -286,20 +284,18 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
   // (chartLabelLine), its baseline 17 under its top: over a column the box ends 1 under the bar's top, its top to the
   // pixel; beside a bar in the middle of the bar as drawn, its baseline 4.5 under that middle (68 by 63.5).
   function valueLabel(key: string, at: number, share: { exact: number; size: number }, value: number, text: string) {
-    if (!inRange(value)) return null;
-    const point = along(value);
+    if (!inRange(value)) return;
+    const point = along(value), reach = Math.abs(point - zero);
     const line = chartLabelLine();
-    return horizontal
-      ? <text key={`label:${key}`} className={chartStyles.dataLabel} data-chart-label={key} x={Math.max(point, zero) + 6}
-        y={crispY(at + share.exact / 2) - share.size / 2 + 12 - line / 2}>{text}</text>
-      : <text key={`label:${key}`} className={chartStyles.dataLabel} data-chart-label={key} x={at} y={Math.round(Math.min(point, zero) - line - 9) + 17}
-        textAnchor="middle">{text}</text>;
+    labels.push(horizontal
+      ? { key, group: key, text, x: Math.max(point, zero) + 6, y: crispY(at + share.exact / 2) - share.size / 2 + 12 - line / 2, beside: true, reach }
+      : { key, group: key, text, x: at, y: Math.round(Math.min(point, zero) - line - 9) + 17, reach });
   }
 
   // Bars, lines and their areas, cut at the plot's edges; a line's points, drawn inside the range alone, are not cut.
   const marks: ReactNode[] = [];
   const points: ReactNode[] = [];
-  const labels: ReactNode[] = [];
+  const labels: ChartValueLabel[] = [];
   // A line with a single point has no line to draw: its point is drawn, as is
   // a point in its legend.
   const isolated = kind === "line" && groups.length === 1;
@@ -332,8 +328,7 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
           data-chart-point={groups[index].key} cx={point.x} cy={point.y} r={isolated || lit ? 3 : 3.5} style={{ fill: line.fill }} />);
         // Lines each label their own points; shares are not labelled.
         if (settings.showDataLabels && (!stacked || style === "side_by_side")) {
-          labels.push(<text key={`label:${line.key}:${index}`} className={chartStyles.dataLabel} data-chart-label={groups[index].key}
-            x={point.x} y={point.y - 8} textAnchor="middle">{point.text}</text>);
+          labels.push({ key: `${line.key}:${index}`, group: groups[index].key, text: point.text, x: point.x, y: point.y - 8, reach: Math.abs(point.y - zero) });
         }
       });
     });
@@ -342,7 +337,7 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
       const at = center(index);
       if (!stacked) {
         marks.push(bar(category.key, at, single, 0, category.value, category.fill, `${category.label}: ${category.formatted}`, category.shade));
-        if (settings.showDataLabels) labels.push(valueLabel(category.key, at, single, category.value, category.formatted));
+        if (settings.showDataLabels) valueLabel(category.key, at, single, category.value, category.formatted);
         return;
       }
       const parts = stackedParts(category, style);
@@ -353,9 +348,9 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
         const text = percent ? `${Math.round(part.to - part.from)}%` : part.segment.formatted;
         marks.push(bar(`${category.key}:${part.segment.key}`, at + offset, share, part.from, part.to, part.segment.fill,
           `${category.label} · ${part.segment.label}: ${text}`));
-        if (settings.showDataLabels && style === "side_by_side") labels.push(valueLabel(`${category.key}:${part.segment.key}`, at + offset, share, part.to, text));
+        if (settings.showDataLabels && style === "side_by_side") valueLabel(`${category.key}:${part.segment.key}`, at + offset, share, part.to, text);
       });
-      if (settings.showDataLabels && style === "normal") labels.push(valueLabel(category.key, at, single, category.value, category.formatted));
+      if (settings.showDataLabels && style === "normal") valueLabel(category.key, at, single, category.value, category.formatted);
     });
   }
 
@@ -440,7 +435,10 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
               transform={horizontal ? `rotate(90 ${labelX} ${labelY})` : undefined}>{line.label}</text>}
           </g>;
         })}
-        {labels}
+        {chartLabelsClear(labels).map((label) => (
+          <text key={`label:${label.key}`} className={chartStyles.dataLabel} data-chart-label={label.group} x={label.x} y={label.y}
+            textAnchor={label.beside ? undefined : "middle"}>{label.text}</text>
+        ))}
         {/* A line's range holding none of the values says nothing: its words are only over bars. */}
         {(empty || (holdsNone && kind !== "line")) && <ChartMessage text={i18next.t(empty ? "chartView:noData" : "chartView:noDataInRange")}
           horizontal={horizontal && !empty} width={width} height={total} />}
@@ -448,7 +446,7 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
           <rect key={`hit:${category.key}`} className={chartStyles.hit} data-chart-hit={category.key} data-opens={onOpen ? "" : undefined} {...slotOf(index)}
             onPointerEnter={() => setHovered(index)} onClick={onOpen ? () => onOpen(category) : undefined} />
         ))}
-        {tickNames ? tickNames.map(({ tick, x, text }) => (
+        {tickNames ? tickNames.map(({ tick, x, text }) => text && (
           <text key={`category-tick:${tick}`} className={chartStyles.axisText} data-chart-category-tick={tick}
             x={x} y={horizontal ? categoryAt(tick) + 4 : plotBottom + 20} textAnchor={horizontal ? "end" : "middle"}>{text}</text>
         )) : horizontal ? groups.map((category, index) => sideNames[index] === null ? null : (

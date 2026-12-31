@@ -86,7 +86,9 @@ func (anchor commentQuoteAnchor) textPlaces(blockID string) []commentTextPlace {
 // thread's id, in the text of the page or database page that holds it; the
 // mark's version names the connection the request came through, as a
 // change's does (namePageHistoryConnection), so the tools that count it name
-// an agent's thread as its own (mcp_version_discussion_edits.go).
+// an agent's thread as its own (mcp_version_discussion_edits.go). One on a
+// whole block or value marks none, and keeps the mentions in its quote alone
+// (comment_whole_quotes.go).
 func (p *pocketBaseYgoPersistence) anchorCommentText(
 	request context.Context,
 	actorID string,
@@ -94,7 +96,18 @@ func (p *pocketBaseYgoPersistence) anchorCommentText(
 	authorize func(core.App) (commentAuthorization, error),
 ) error {
 	anchor := commentQuoteAnchor{}
-	if p == nil || comment.ParentID != "" || comment.BlockID == "" || json.Unmarshal(comment.Body, &anchor) != nil {
+	if p == nil || comment.ParentID != "" || json.Unmarshal(comment.Body, &anchor) != nil {
+		return nil
+	}
+	if anchor.onWhole() {
+		current, err := authorize(p.app)
+		if err != nil {
+			return err
+		}
+		keepWholeQuoteMentions(p.app, current.Target.ID, comment, anchor.Quote)
+		return nil
+	}
+	if comment.BlockID == "" {
 		return nil
 	}
 	places := anchor.textPlaces(comment.BlockID)
@@ -121,7 +134,7 @@ func (p *pocketBaseYgoPersistence) anchorCommentText(
 // markCommentWords marks a thread's words with its id, at its places in the
 // text of the page or database page that holds it (authorization's target)
 // and in its captions and table cells, when the words standing there are the
-// words its quote names (commentQuoteNames); false, nothing changed, when
+// words its quote names (commentQuoteStands); false, nothing changed, when
 // they aren't. The mark is its writer's (actorID).
 func markCommentWords(
 	ctx context.Context, txApp core.App, authorization commentAuthorization, actorID, threadID string,
@@ -132,11 +145,12 @@ func markCommentWords(
 		return false, err
 	}
 	captions := &commentCaptionMarks{pageID: authorization.Target.ID}
-	if named, err := commentQuoteNames(txApp, document, captions, places, quote, readerCloser(txApp, actorID)); err != nil || !named {
+	places, reading, err := commentQuoteStands(txApp, document, captions, places, quote, readerCloser(txApp, actorID))
+	if err != nil || len(places) == 0 {
 		return false, err
 	}
 	// The mentions among the words, kept with the quote once marked (comment_quote_mentions.go).
-	mentions, err := commentQuoteMentionsWithin(txApp, document, captions, places)
+	mentions, err := commentQuoteMentionsWithin(txApp, document, captions, places, reading)
 	if err != nil {
 		return false, err
 	}
@@ -167,7 +181,7 @@ func markCommentWords(
 	if err := captions.mark(txApp, authorization, actorID, places, threadID); err != nil {
 		return false, err
 	}
-	return true, keepCommentQuoteMentions(txApp, threadID, mentions)
+	return true, keepCommentQuoteMentions(txApp, threadID, mentions, places)
 }
 
 // commentAnchorRun is a stretch of text and the threads marked on it, which a

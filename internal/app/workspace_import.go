@@ -9,9 +9,12 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/bringin"
 )
 
 type workspaceImportJobPayload struct {
+	jobConnection
 	SchemaVersion     int      `json:"schemaVersion"`
 	Format            string   `json:"format"`
 	Title             string   `json:"title"`
@@ -70,9 +73,33 @@ type workspaceImportJobPayload struct {
 	// keeps the IDs the bundle gives, which its pages' history names
 	// (workspace_move_history.go).
 	KeepIDs bool `json:"keepIds,omitzero"`
+	// ArchivePlace is where an archive goes in a workspace that has pages, nil
+	// for one that comes into an empty workspace (workspace_import_archive_place.go).
+	ArchivePlace *workspaceImportArchivePlace `json:"archivePlace,omitempty"`
+	// Gate says when what the archive brings comes in shut, "" for an import
+	// begun before there was a door, and BringIn what it is known by there
+	// (pages_bring_in_gate.go).
+	Gate    string `json:"gate,omitempty"`
+	BringIn string `json:"bringIn,omitempty"`
+	// Part is which part of what someone shared this is, 0 for a file imported
+	// by itself, and Take the files that could run on a computer the person
+	// chose to have all the same (pages_bring_in_bring.go).
+	Part int `json:"part,omitempty"`
+	// Roles are who has each role it names here, by the role's ID
+	// (pages_bring_in_roles.go).
+	Roles map[string]string `json:"roles,omitempty"`
+	Take  []string          `json:"take,omitempty"`
+	// Shut is how much came in shut, by what it is, nil where the door was
+	// open.
+	Shut map[bringin.HeldWhat]int `json:"shut,omitempty"`
+	// Risky are those left out for it.
+	Risky []broughtFileLeft `json:"risky,omitempty"`
 	// History is the moved workspace's pages' history, put in place of what
 	// the import wrote once its pages are in.
 	History *workspaceMoveHistorySource `json:"history,omitempty"`
+	// Arrived is what the moved workspace brought, counted once its pages
+	// were in (workspace_move_compared.go).
+	Arrived *workspaceMoveArrived `json:"arrived,omitempty"`
 	// MoveAccess is who could open what on the old server (workspace_move_access.go).
 	MoveAccess *workspaceMoveAccess `json:"moveAccess,omitempty"`
 	// MergeDataSourceID is the database a CSV's rows join: MergeRows of them and MergeNewPropertyIDs.
@@ -139,10 +166,17 @@ type workspaceImportAdmission struct {
 	MergeDataSourceID  string
 	MergeColumns       []string
 	MergeNewProperties []workspaceCSVMergeNewProperty
+	// MergeStartsDatabase is a merge that gives a database just made its
+	// first rows, from the window it opens with: its options come as a new
+	// database's do (workspaceCSVMergeColumn.option).
+	MergeStartsDatabase bool
 	// BatchJobID is the batch this document belongs to, and
 	// ReservedRootPageID the ID the batch gave its new page.
 	BatchJobID         string
 	ReservedRootPageID string
+	// PageAt is the page of the batch a link of its Markdown names, or ""
+	// (workspace_import_batch_links.go); nil outside one.
+	PageAt func(href string) string
 	// ReservedRows are the pages an export brought as this CSV's rows
 	// (workspace_import_csv.go).
 	ReservedRows []workspaceImportReservedRow
@@ -376,7 +410,7 @@ func workspaceImportAPIError(event *core.RequestEvent, err error, stage string) 
 	code := stableWorkspaceImportFailureCode(err)
 	status := http.StatusInternalServerError
 	message := "Couldn't process the import."
-	if code == errorCodeWorkspaceImportInvalid {
+	if refusesWorkspaceImportFile(code) {
 		status, message = http.StatusBadRequest, refusalMessage("Check the import details.", workspaceImportFailureDetail(err))
 	} else if code == errorCodeWorkspaceImportTargetNotFresh {
 		status, message = http.StatusConflict, "The page changed, so the import can't continue."

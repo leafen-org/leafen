@@ -57,3 +57,25 @@ func (s *Server) FlushRoom(ctx context.Context, room string) bool {
 		return false
 	}
 }
+
+// FlushRooms is FlushRoom for every room the server holds, those CloseRoom
+// removed whose worker still stores among them. It answers which of them it
+// couldn't store. (Leafen fork: what an application says it holds, once it
+// takes no more, holds what its rooms took.)
+func (s *Server) FlushRooms(ctx context.Context) (left []string) {
+	s.rmu.RLock()
+	names := make(map[string]struct{}, len(s.rooms)+len(s.retiring))
+	for name := range s.rooms {
+		names[name] = struct{}{}
+	}
+	for name := range s.retiring {
+		names[name] = struct{}{}
+	}
+	s.rmu.RUnlock()
+	for name := range names {
+		if !s.FlushRoom(ctx, name) {
+			left = append(left, name)
+		}
+	}
+	return left
+}

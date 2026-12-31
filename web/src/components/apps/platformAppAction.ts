@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import { pushRoute } from "@/lib/router";
 import type { Session } from "@/types";
 import { fetchSignedIn } from "../../../../shared-web/src/signedInRequests";
+import { goesOnInApp, installedAppAddress } from "./actionGoesOn";
 import type { PlatformPageApp } from "./platformPageApps";
 
 const QUIET_MS = 800;
@@ -10,7 +11,8 @@ const QUIET_MS = 800;
  * Runs one of a platform app's actions from a line it adds to Leafen's own
  * menus — a "/" item, a database row's or a page's "…" menu — as the person,
  * telling the app where it was chosen (page, block, row), and says how it
- * went, as a page plugin's line does (appMenuAction.ts). What the action left
+ * went, as a page plugin's line does (appMenuAction.ts): on in the app where
+ * the action names a place in it (actionGoesOn.ts). What the action left
  * waiting for the person's answer is answered on the app's own page, which
  * the notice leads to: a line never asks it in the page.
  */
@@ -38,8 +40,10 @@ export async function runPlatformAppAction({ session, app, action, label, from, 
     else notice(message, "default");
   }, QUIET_MS);
   const finished = () => { window.clearTimeout(timer); stopRunning?.(); };
+  // Where the person chose the line, to tell whether they are still there when it ends.
+  const chosenAt = window.location.href;
   const where = new URLSearchParams(Object.entries(from).filter((each): each is [string, string] => Boolean(each[1]))).toString();
-  let body: { ok?: boolean; error?: string; message?: string; asks?: unknown[] };
+  let body: { ok?: boolean; error?: string; message?: string; asks?: unknown[]; output?: unknown };
   try {
     const response = await fetchSignedIn(`/a/${app.slug}/_/actions/${action}${where ? `?${where}` : ""}`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input),
@@ -53,6 +57,8 @@ export async function runPlatformAppAction({ session, app, action, label, from, 
   finished();
   const words = { name: label, app: app.name };
   if (body.ok === true) {
+    // What waits for the person's answer is on the app's page too, wherever in it they come in.
+    if (goesOnInApp({ output: body.output, address: (open) => installedAppAddress(app.slug, open), chosenAt, ...words, t, notice, buttons })) return true;
     if (Array.isArray(body.asks) && body.asks.length > 0) {
       if (buttons) {
         notice(t("appPlace.platformWaits", { app: app.name }), "default",

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -81,7 +80,7 @@ func getMCPRowFile(app core.App, authority mcpAuthority, input leafenMCPGetFileI
 	if err != nil {
 		return nil, leafenMCPFileOutput{}, failedBecause(errMCPToolFailed, err)
 	}
-	token, expiresAt, err := sealFileDownloadCapabilityToken(secret, authority.PrincipalID, content.FileID, time.Now().UTC())
+	token, expiresAt, err := sealToolFileToken(app, secret, authority, content.FileID)
 	if err != nil {
 		return nil, leafenMCPFileOutput{}, failedBecause(errMCPToolFailed, err)
 	}

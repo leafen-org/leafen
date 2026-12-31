@@ -38,7 +38,10 @@ var (
 // Code is as written.
 func notionMarkdownVersion2Indents(lines []string) []string {
 	lines = notionMarkdownVersion2QuotedTags(lines)
-	fence := ""
+	// The first tag read copies the lines, and the others are put in that
+	// copy: each copying them all, a page of 4,000 toggles was copied 4,000
+	// times over (2026-12-30).
+	copied, fence := false, ""
 	for index := 0; index < len(lines); index++ {
 		prefix := notionMarkdownVersion2MarkerRun.FindString(lines[index])
 		body := strings.TrimSpace(lines[index][len(prefix):])
@@ -79,7 +82,11 @@ func notionMarkdownVersion2Indents(lines []string) []string {
 			continue
 		}
 		read := notionMarkdownVersion2DedentBody(slices.Clone(lines[index+1:end]), notionMarkdownVersion2Lead(lines[index]))
-		lines = slices.Concat(lines[:index+1], read, lines[end:])
+		if copied && len(read) == end-index-1 {
+			copy(lines[index+1:end], read)
+			continue
+		}
+		lines, copied = slices.Concat(lines[:index+1], read, lines[end:]), true
 	}
 	return lines
 }
@@ -243,6 +250,7 @@ var notionMarkdownVersion2QuoteOpening = regexp.MustCompile(`^(?:[ \t]*>)+ ?`)
 // 2026-11-14: "> <toggle>⏎> \t\tT⏎> \t- a⏎> </toggle>" is a quote holding the
 // toggle "\tT⏎- a" holding "a", "> \tT⏎> \tU" the toggle "T⏎U").
 func notionMarkdownVersion2QuotedTags(lines []string) []string {
+	copied := false
 	for index := 0; index < len(lines); index++ {
 		marks := notionMarkdownVersion2QuoteOpening.FindString(lines[index])
 		if marks == "" || notionMarkdownVersion2TextTagLine.FindString(strings.TrimSpace(lines[index][len(marks):])) == "" {
@@ -265,7 +273,11 @@ func notionMarkdownVersion2QuotedTags(lines []string) []string {
 		for at := range read {
 			read[at] = strings.TrimRight(marks, " ") + " " + read[at]
 		}
-		lines = slices.Concat(lines[:index+1], read, lines[index+end:])
+		if copied && len(read) == end-1 {
+			copy(lines[index+1:index+end], read)
+		} else {
+			lines, copied = slices.Concat(lines[:index+1], read, lines[index+end:]), true
+		}
 		index += len(read)
 	}
 	return lines

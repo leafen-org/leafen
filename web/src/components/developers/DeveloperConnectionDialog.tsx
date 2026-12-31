@@ -33,10 +33,11 @@ import chip from "./InternalConnection.module.css";
  * "신규 연결": its name, the workspace it is made in
  * ("개발 워크스페이스"), then "인증 방법" —
  * "API 토큰", first, an internal connection of this workspace with its own
- * token, opened on its page with the token shown once; or "OAuth", an app
- * with its return addresses and whom it acts as, which sends people to
- * /oauth/authorize for the native API with a key's scope, the
- * address the window shows. A token connection's "토큰 만료" is how long each of its tokens works, none unless chosen;
+ * token, or "OAuth", an app, each opened on its page once made: a token's is
+ * shown there once, and an app's client ID is what its maker needs next. An
+ * app is made with its return addresses and whom it acts as, and sends people
+ * to /oauth/authorize for the native API with a key's scope, the address the
+ * window shows. A token connection's "토큰 만료" is how long each of its tokens works, none unless chosen;
  * where the workspace's organization holds keys to fewer days, only those
  * within them, the longest unless chosen.
  */
@@ -93,11 +94,12 @@ export function DeveloperConnectionDialog({ session, makeInternal, onCreated, on
       const redirectUris = redirects.split(/\s+/u).filter(Boolean);
       const intent = JSON.stringify([name.trim(), redirectUris, actsAs]);
       if (appRequest.current?.intent !== intent) appRequest.current = { intent, requestId: newId() };
-      await request<AppRegistration>(appRegistrationOperations.create.path, {
+      const app = await request<AppRegistration>(appRegistrationOperations.create.path, {
         method: appRegistrationOperations.create.method,
         body: JSON.stringify({ requestId: appRequest.current.requestId, name: name.trim(), redirectUris, actsAs }),
       }, session);
       onCreated();
+      pushRoute(developerConnectionHref(app.id));
     } catch (failure) {
       // An app's registration that went unanswered is sent again, the same,
       // once the server answers (an internal connection is found in the list).

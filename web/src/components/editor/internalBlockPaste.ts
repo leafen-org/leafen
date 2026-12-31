@@ -12,6 +12,7 @@ import {
   type MarkdownPasteBounds,
   type MarkdownPasteContext,
 } from "./markdownPasteBudget";
+import { cutBlockOf } from "./cutBlocksBack";
 import { rowsBackInTables } from "./looseTableRows";
 import type { PastedBlock } from "./markdownPasteTypes";
 import { otherServerBlock, pastedContent, type OtherServerCopy } from "./otherServerBlocks";
@@ -86,7 +87,13 @@ function copyWorkspace(payload: Record<string, unknown>): string | null {
   return source && validId(source.workspaceId) ? source.workspaceId : null;
 }
 
-function normalizeInternalBlocks(values: unknown[], context: MarkdownPasteContext, from: OtherServerCopy | null, workspace: string | null) {
+/** The page of this server a copy's blocks were cut from as blocks; null for copied ones, and for words chosen over lines. */
+function cutFrom(payload: Record<string, unknown>): string | null {
+  const source = isRecord(payload.source) ? payload.source : null;
+  return source?.cut === true && source.words !== true && validId(source.pageId) ? source.pageId : null;
+}
+
+function normalizeInternalBlocks(values: unknown[], context: MarkdownPasteContext, from: OtherServerCopy | null, workspace: string | null, cutPage: string | null) {
   const roots: PastedBlock[] = [];
   const stack: Array<ProcessFrame | FinalizeFrame> = [];
   for (let index = values.length - 1; index >= 0; index--) {
@@ -116,6 +123,7 @@ function normalizeInternalBlocks(values: unknown[], context: MarkdownPasteContex
     // A file it names in its workspace comes with it into another (pastedFileCopies.ts).
     const brings = !from && workspace ? broughtFileOf(block.type, block.content as Record<string, unknown> | undefined, workspace) : null;
     if (brings) block.brings = brings;
+    if (cutPage && validId(value.id)) block.was = cutBlockOf(cutPage, value.id, copied.content as Record<string, unknown> | undefined);
     admitPastedBlock(block, frame.depth, context);
     frame.target.push(block);
     if (!Array.isArray(value.children)) continue;
@@ -155,7 +163,7 @@ export function parseInternalPastedBlocks(
     // first (PastedLinkMenu), its HTML naming the link for other apps alone. One copied here by its keys is the
     // page's mention (copyPageLinkAsMention).
     if (payload.pageLink === true && (from || payload.mention !== true)) return [];
-    return normalizeInternalBlocks(payload.blocks, context, from, from ? null : copyWorkspace(payload));
+    return normalizeInternalBlocks(payload.blocks, context, from, from ? null : copyWorkspace(payload), from ? null : cutFrom(payload));
   } catch (error) {
     if (error instanceof RangeError) throw error;
     return [];

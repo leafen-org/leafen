@@ -17,6 +17,7 @@ import type { PhoneOwnQuery } from "./DatabasePhoneFilterList";
 import { useDragReorder } from "@/lib/useDragReorder";
 import { sameViewQuery } from "./databasePersonalQuery";
 import { useSettingsScreenHead } from "./settingsScreenHead";
+import { useEndsWithItsPill } from "./useFilterBarWindow";
 import styles from "./DatabaseFilterSettings.module.css";
 import pillStyles from "./DatabaseQuickFilterBar.module.css";
 
@@ -93,6 +94,8 @@ export function DatabaseFilterSettings({
     { quickFilters: savedQuick.filter((kept) => isSingleFilter(kept) && kept.propertyId === filter.propertyId) });
   const used = new Set(quick.filter(isSingleFilter).map(({ propertyId }) => propertyId));
   const keys = quick.map(quickFilterKey);
+  useEndsWithItsPill(open, open !== null && keys.includes(open), () => setOpen(null));
+  useEndsWithItsPill(merged ? "advanced" : null, advancedCount > 0, () => setMerged(false));
   const reorder = useDragReorder(FILTER_DRAG, (sourceId, targetId, side) => {
     if (!keys.includes(sourceId) || !keys.includes(targetId)) return;
     const order = keys.filter((key) => key !== sourceId);

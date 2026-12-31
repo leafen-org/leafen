@@ -37,7 +37,7 @@ export function FloatingPageOutline({ adapter }: { adapter:NativeEditorGraphAdap
   // How far under its first mark the page's scroll area goes on, as its list opens.
   const [under,setUnder] = useState<number>();
   const panel = useRef<HTMLDivElement>(null);
-  const {headings,active,jump} = usePageOutlineNavigation(adapter,place,2);
+  const {headings,active,jump} = usePageOutlineNavigation(adapter,place);
   // Fewer than two headings show none: there is nothing to place. Where it
   // stands doesn't change with how many there are: a heading made or pasted
   // laid out the page it had just changed to place it again, inside the

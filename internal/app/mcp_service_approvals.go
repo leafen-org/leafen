@@ -22,9 +22,9 @@ import (
 // hour", the tool runs on that connection meanwhile without asking, and
 // "always" every tool of the service runs without asking from then on
 // (mcp_service_tool_choices.go). A request with no service is Leafen's own
-// action its token asks before, its route as the tool
-// (mcp_action_approvals.go): allowed once or for an hour, never always — its
-// token's page turns the asking off.
+// action its token asks before, its route as the tool with what the question
+// calls it (meant.Hour; mcp_action_approvals.go): allowed once or for an
+// hour, never always — its token's page turns the asking off.
 
 const (
 	mcpServiceApprovalSeconds = 24 * 60 * 60

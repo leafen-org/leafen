@@ -94,14 +94,14 @@ const ALLOWED = [
   [`${OFFICE}/entered.ts`, 'if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)', '⌘Enter ends the letter being put together itself, and sends it with the rest'],
   [`${OFFICE}/drafts.ts`, 'if (event.key === "Enter" && (onMac ? event.metaKey : event.ctrlKey)) done();', '⌘Enter sends the letter being put together with the rest'],
   [`${OFFICE}/menus/SlideDrawing.tsx`, 'if (event.key !== "Escape" && event.key !== "Enter") return;', 'a line being drawn, no words written in it'],
-  [`${OFFICE}/menus/here.ts`, 'const shows = showPlaying() || (event.key === "Enter"', BESIDE],
+  [`${OFFICE}/menus/here.ts`, 'const others = showPlaying() || (event.key === "Enter"', BESIDE],
   [`${OFFICE}/menus/here.ts`, 'if (guard && (event.key === "Enter" || event.key === "Escape"))', BESIDE],
   [`${OFFICE}/menus/slideKeys.ts`, 'if (state === "boxed") return key === "Enter"', BESIDE],
-  [`${OFFICE}/menus/slideKeys.ts`, '(key === "Enter" && !state && paged)', BESIDE],
-  [`${OFFICE}/menus/slideKeys.ts`, 'const takes = deletes.has(event.key) || event.key === "Enter";', BESIDE],
+  [`${OFFICE}/menus/slideKeys.ts`, '(key === "Enter" && (enterPlace.maybe ?', BESIDE],
+  [`${OFFICE}/menus/slideKeys.ts`, 'const enter = event.key === "Enter", takes = enter || deletes.has(event.key);', BESIDE],
   [`${OFFICE}/menus/slideKeys.ts`, '(deletes.has(key) || key === "Enter")', 'comes after imeComposing, asked as the function begins'],
   [`${OFFICE}/cellInHand.ts`, '"CapsLock", "Process"]', BESIDE],
-  [`${OFFICE}/enteredCells.ts`, 'event.key !== "Process" && (event.key.length > 1', BESIDE],
+  [`${OFFICE}/cellKeys.ts`, 'event.key !== "Process" && (event.key.length > 1', BESIDE],
 ]
 
 function sourceFiles(directory) {

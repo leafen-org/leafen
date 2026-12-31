@@ -86,10 +86,14 @@ type setupRestoreAgentTyped struct {
 type setupRestoreAgentFound struct {
 	Replica   bool `json:"replica"`
 	Snapshots int  `json:"snapshots"`
+	// Files is how many backup files are there, each chosen by its name after "file:".
+	Files int `json:"files,omitzero"`
 	// Those besides whose lists are damaged: nothing opens them.
 	Damaged int `json:"damaged,omitzero"`
 	// Some of it opens only with the backups' password or recovery code.
 	Sealed bool `json:"sealed"`
+	// What the person typed for that opened none of it.
+	WrongSecret bool `json:"wrongSecret,omitzero"`
 }
 
 type setupRestoreAgentSession struct {
@@ -352,6 +356,14 @@ func (session *setupRestoreAgentSession) nextAfterFound() string {
 	if session.found.Sealed && !typed.Secret {
 		asks = append(asks, "the backups' password or recovery code")
 	}
+	if session.found.WrongSecret {
+		return "The password or recovery code the person typed opens none of the backups here. Left to do: that to the person, who types it again " +
+			"in the field on Leafen's setup screen; then look again with leafen_restore_find."
+	}
+	if !session.found.Replica && session.found.Snapshots == 0 && session.found.Files > 0 {
+		return "Backup files are here (files). Left to do: which, newest first, to the person, and once they choose, leafen_restore_run with " +
+			"\"file:\" and its name as the choice."
+	}
 	if !session.found.Replica && session.found.Snapshots == 0 {
 		if len(asks) > 0 {
 			return "Nothing could be read here yet. Ask the person to type " + strings.Join(asks, " and ") +
@@ -370,6 +382,9 @@ func (session *setupRestoreAgentSession) nextAfterFound() string {
 	damaged := ""
 	if session.found.Damaged > 0 {
 		damaged = " Nothing opens a snapshot that is damaged, so leave those out."
+	}
+	if session.found.Files > 0 {
+		damaged += " Backup files are here too (files), each chosen by \"file:\" and its name."
 	}
 	if session.found.Replica {
 		return "Here are a continuous replica, which holds the latest changes, and snapshots, earlier points. Left to do: that to the " +
@@ -402,6 +417,14 @@ func (keeper *setupRestoreAgentKeeper) find(ctx context.Context, app core.App, s
 		return result, status, err
 	}
 	found := &setupRestoreAgentFound{Replica: result.Replica.Present, Sealed: result.Replica.Present && !result.Replica.Readable}
+	opened := result.Replica.Sealed && result.Replica.Readable
+	for _, file := range result.Files {
+		if file.Damaged {
+			found.Damaged++
+		} else {
+			found.Files++
+		}
+	}
 	for _, snapshot := range result.Snapshots {
 		// One whose list is damaged opens with no secret, so it asks for none.
 		if snapshot.Damaged {
@@ -410,7 +433,9 @@ func (keeper *setupRestoreAgentKeeper) find(ctx context.Context, app core.App, s
 		}
 		found.Snapshots++
 		found.Sealed = found.Sealed || !snapshot.Readable
+		opened = opened || snapshot.Sealed && snapshot.Readable
 	}
+	found.WrongSecret = found.Sealed && !opened && !input.secret().empty()
 	keeper.mu.Lock()
 	session.found = found
 	status := session.status()
@@ -422,9 +447,10 @@ func (keeper *setupRestoreAgentKeeper) find(ctx context.Context, app core.App, s
 // agent's call: leafen_restore_status follows it.
 func (keeper *setupRestoreAgentKeeper) run(app core.App, session *setupRestoreAgentSession, choice string, takeOver, withoutMissing bool) (setupRestoreAgentStatus, error) {
 	choice = strings.TrimSpace(choice)
-	if choice != setupRestoreChoiceReplica && !restoreSnapshotNameValid(choice) {
+	ofFile := strings.HasPrefix(choice, setupRestoreChoiceFile)
+	if !ofFile && choice != setupRestoreChoiceReplica && !restoreSnapshotNameValid(choice) {
 		return setupRestoreAgentStatus{}, refuseSetupRestore(http.StatusBadRequest, errorCodeScheduledBackupInputInvalid,
-			`Choose "replica" or a snapshot's name from leafen_restore_find.`, nil)
+			`Choose "replica", a snapshot's name or "file:" and a backup file's name, from leafen_restore_find.`, nil)
 	}
 	keeper.mu.Lock()
 	if session.running {
@@ -449,6 +475,9 @@ func (keeper *setupRestoreAgentKeeper) restore(app core.App, session *setupResto
 	ctx := context.Background()
 	// A defect in putting it together is the restore's failure (panic_guard.go).
 	err := guardedError(app, "setup restore", func() error {
+		if strings.HasPrefix(input.Choice, setupRestoreChoiceFile) {
+			return stageSetupRestore(ctx, app, input, storedScheduledBackup{}, nil)
+		}
 		place, store, err := openSetupRestoreAnswering(ctx, app, input)
 		if errors.Is(err, errSetupRestoreNothing) {
 			err = refuseSetupRestore(http.StatusNotFound, errorCodeScheduledBackupSnapshotUnavailable, "There are no Leafen backups in that folder.", nil)

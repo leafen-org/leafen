@@ -123,6 +123,7 @@ func (hub *Hub) lets(held *socket) ygowebsocket.ConnectionConfig {
 	}
 	config.ReadOnly, config.ReadOnlyPresence, config.ReadOnlySilent = held.grant.Reads, true, true
 	config.OwnAwareness, config.AwarenessState = true, held.presence()
+	config.WriteStopped = hub.Stopped
 	if held.grant.Guest() {
 		config.AwarenessView = hub.guestsView
 	}

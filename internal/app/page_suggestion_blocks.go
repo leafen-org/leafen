@@ -271,7 +271,7 @@ func (p *pocketBaseYgoPersistence) createBlockSuggestion(
 				return next, err
 			}
 			text := document.GetText(ygoBlockTextRootPrefix + input.BlockID)
-			if text.ToString() != input.ExpectedText {
+			if suggestionTextRead(text, input.ExpectedText, readerCloser(txApp, actorID)).text() != input.ExpectedText {
 				return next, errSuggestionTextChanged
 			}
 			anchorSuggestion, _ := anchor.Content[graphBlockSuggestionKey].(string)
@@ -367,17 +367,17 @@ func saveBlockSuggestionThread(
 		}
 		text, lines := suggestionNewLines(document, row.BlockID, ids, threadID)
 		body, _ := pageSuggestionThread(row)
-		body.Suggestion.Text, body.Suggestion.Blocks = suggestionSummary(text), len(ids)
-		body.Suggestion.Head, body.Suggestion.Lines = lines.Head, lines.Lines
+		body.Suggestion.holdBlocks(text, lines, len(ids))
 		if row, err = rewriteSuggestionThread(app, row, body, now); err != nil {
 			return storedComment{}, err
 		}
 		return row, advanceCommentPageRevision(app, authorization.Target.StoragePageID)
 	}
 	text, lines := suggestionNewLines(document, input.BlockID, ids, threadID)
-	body, err := json.Marshal(suggestionThreadBody{Rich: []any{}, Suggestion: suggestionThreadFacts{
-		Kind: textSuggestionInsert, Text: suggestionSummary(text), Blocks: len(ids), Head: lines.Head, Lines: lines.Lines, Picked: input.Picked,
-	}})
+	facts := newSuggestionFacts(textSuggestionInsert, text)
+	facts.holdBlocks(text, lines, len(ids))
+	facts.Picked = input.Picked
+	body, err := json.Marshal(suggestionThreadBody{Rich: []any{}, Suggestion: facts})
 	if err != nil {
 		return storedComment{}, err
 	}

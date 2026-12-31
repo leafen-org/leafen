@@ -155,6 +155,13 @@ func loadAdministratorContentPages(
 	params["workspaceId"], params["ownerId"], params["web"] = workspace.ID, workspace.OwnerID, formAudienceWeb
 	params["personId"] = workspace.PersonID
 	params["limit"], params["offset"] = limit, offset
+	// "공개 중" is what opens on the web now: nothing does while the organization
+	// keeps publishing off, nor a page in a teamspace that does.
+	webOff, err := publicSharingTurnedOff(app, workspace.OrganizationID)
+	if err != nil {
+		return nil, err
+	}
+	params["webOff"] = webOff
 	rows := []storedAdministratorContentPage{}
 	// The window is picked first, by what orders the list alone; what each
 	// page listed shows — its trash by the trash's one rule, which walks the
@@ -177,7 +184,7 @@ func loadAdministratorContentPages(
 					AND +[[child]].[[owner]] = [[page]].[[owner]] AND +[[child]].[[notion_import_staging]] = FALSE)
 				OR EXISTS (SELECT 1 FROM {{leafen_data_sources}} [[source]]
 					WHERE [[source]].[[page_id]] = [[page]].[[id]] AND [[source]].[[owner]] = [[page]].[[owner]])) AS [[has_children]],
-			(EXISTS (SELECT 1 FROM {{leafen_public_share_links}} [[link]]
+			NOT {:webOff} AND ` + publicContentOffTeamspaceSQL + ` = '' AND (EXISTS (SELECT 1 FROM {{leafen_public_share_links}} [[link]]
 					WHERE [[link]].[[root_page_id]] = [[page]].[[id]] AND [[link]].[[enabled]] = 1)
 				OR EXISTS (SELECT 1 FROM {{leafen_public_sites}} [[site]]
 					WHERE [[site]].[[root_page_id]] = [[page]].[[id]] AND [[site]].[[published]] = 1)
@@ -190,7 +197,7 @@ func loadAdministratorContentPages(
 				CASE WHEN COALESCE([[page]].[[teamspace_id]], '') != '' THEN 0
 					WHEN ` + administratorContentPrivateOwnerSQL + ` != '' THEN 1 ELSE 2 END AS [[listed_place]],
 				COALESCE([[team]].[[name]], '') AS [[teamspace_name]],
-				COALESCE(` + accountNameSQL("person") + `, '') AS [[private_owner_name]],
+				COALESCE(` + accountNameOrEmailSQL("person") + `, '') AS [[private_owner_name]],
 				COALESCE([[page]].[[data_source_id]], '') != '' AS [[is_row]],
 				[[page]].[[position]] AS [[listed_position]]
 			FROM {{leafen_pages}} [[page]]
@@ -372,7 +379,7 @@ func administratorContentLog(app core.App, workspaceID, cursor string) (administ
 	rows := []storedAdministratorContentEvent{}
 	if err := app.DB().NewQuery(`
 		SELECT [[event]].[[id]], [[event]].[[action]], [[event]].[[actor_id]],
-			` + accountNameSQL("person") + ` AS [[actor_name]],
+			` + accountNameOrEmailSQL("person") + ` AS [[actor_name]],
 			[[event]].[[target_kind]], [[event]].[[target_id]], [[event]].[[target_title]], [[event]].[[created_at]]
 		FROM {{leafen_server_admin_workspace_events}} [[event]]
 		LEFT JOIN {{users}} [[person]] ON [[person]].[[id]] = [[event]].[[actor_id]]

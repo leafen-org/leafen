@@ -50,6 +50,8 @@ export function FeedPostDatabase({ session, rowId, workspaceId, blockId, readOnl
         pageStarter={false}
         showPageOutline={false}
         readOnly={readOnly || !body.graphCanEdit}
+        // One who may comment on its page comments on its cells, as there.
+        canComment={body.graphCanEdit || body.graphCanSuggest}
         pageId={rowId}
         workspaceId={workspaceId}
         session={session}
@@ -61,7 +63,7 @@ export function FeedPostDatabase({ session, rowId, workspaceId, blockId, readOnl
         tableAdapter={body.tableAdapter}
         timelineAdapter={body.timelineAdapter}
         formService={body.formService}
-        loading={body.graphLoading || body.collaboration.status === "loading"}
+        loading={body.graphLoading || body.collaboration.status === "loading"} unavailable={body.graphUnavailable}
         pendingToolbarDataSourceIds={body.pendingToolbarDataSourceIds}
         {...body.editorBridge}
         onAddParagraph={body.editorActions.addParagraph}

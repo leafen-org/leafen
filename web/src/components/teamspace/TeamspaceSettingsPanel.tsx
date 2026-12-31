@@ -1,12 +1,10 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { RenameInPlaceIcon } from "@/icons/leafen";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { confirmAction } from "@/components/ConfirmActionDialog";
 import { AnchoredIconPicker, usePageIconPickerAnchor } from "@/components/page/AnchoredEmojiPicker";
 import { ICON_FIRST_TABS } from "@/components/page/pageIconPickerModel";
 import { useProductToast } from "@/lib/productToast";
-import { requestTeamspacesRead } from "@/lib/workspaceTeamspaces";
 import { keptIconPicture, keptIconUploadTarget, teamspaceGlyph } from "./KeptIconGlyph";
 import { TeamspaceArchiveConfirm } from "./TeamspaceArchiveConfirm";
 import { TeamspaceHeadCount } from "./TeamspaceHeadCount";
@@ -21,7 +19,9 @@ import { ReadFailed } from "@/components/ReadFailed";
 import nameFieldStyles from "../settings/NameInPlaceField.module.css";
 import { caretAtEnd, nameFieldKeyDown } from "../settings/nameInPlaceField";
 import { ownWords } from "@/lib/textDirection";
+import { useShownChanges } from "@/lib/shownChanges";
 import { useTeamspacesShown } from "@/lib/teamspaceShownAtPress";
+import { useSavedAsItGoes } from "../../../../shared-web/src/typedOver";
 
 const NONE_SELECTED: DialogTeamspace[] = [];
 
@@ -53,6 +53,10 @@ export function TeamspaceSettingsPanel({ controller, titleId, initialInvite = fa
   const iconRef = useRef<HTMLButtonElement>(null);
   const iconAnchor = usePageIconPickerAnchor(iconPicking, iconRef);
   const [archiving, setArchiving] = useState(false);
+  // Shown on every way back to its tab while its answer is out.
+  const described = useShownChanges<{ description: string }>();
+  // The window gone over a name still being written, it is kept as if it were left.
+  useSavedAsItGoes(() => { if (renaming !== null) rename(renaming); });
   const { busy, canManageSelected } = controller;
   // A name or icon pressed shows here at once, until its answer is the dialog's (lib/teamspaceShownAtPress.ts).
   const selected = useTeamspacesShown(controller.selected ? [controller.selected] : NONE_SELECTED, true)[0];
@@ -76,7 +80,7 @@ export function TeamspaceSettingsPanel({ controller, titleId, initialInvite = fa
   function rename(value: string) {
     setRenaming(null);
     const name = value.trim();
-    if (name && name !== teamspace.name) void controller.saveSelectedWith({ name }, t("teamspaceDialog:notice.saved"));
+    if (name && name !== selected?.name) void controller.saveSelectedWith({ name }, t("teamspaceDialog:notice.saved"));
   }
 
   // Dim with its tip where one may not leave (TeamspaceLeaveLock).
@@ -96,14 +100,12 @@ export function TeamspaceSettingsPanel({ controller, titleId, initialInvite = fa
     const name = t("teamspaceDialog:notice.joinedName", { name: teamspace.name });
     if (!await controller.join(teamspace, name)) return;
     notify(name, "success");
-    requestTeamspacesRead(controller.workspaceId);
   }
 
   // A request already waiting stands as sent, as the page path's (useTeamspaceCrumbJoin).
   async function request(message: string) {
     const sent = teamspace.requestPending || Boolean(await controller.requestAccess(teamspace, "", message));
     notify(t(sent ? "teamspaceDialog:notice.membershipRequested" : "teamspaceDialog:error.membershipRequest"), sent ? "success" : "error");
-    if (sent) requestTeamspacesRead(controller.workspaceId);
     return sent;
   }
 
@@ -125,20 +127,18 @@ export function TeamspaceSettingsPanel({ controller, titleId, initialInvite = fa
             {teamspaceGlyph(teamspace)}
           </button>
           {iconPicking && iconAnchor ? (
-            <ErrorBoundary scope="teamspace-icon-picker">
-              <AnchoredIconPicker anchor={iconAnchor} marker="teamspace-icon-picker" onClose={() => setIconPicking(false)} picker={{
-                tabOrder: ICON_FIRST_TABS, offerRandom: false, uploadTarget: keptIconUploadTarget(controller.workspaceId, "teamspace"),
-                onPick: (icon) => { setIconPicking(false); void controller.saveSelectedWith({ icon }, t("teamspaceDialog:notice.saved")); },
-                onPickBuiltInIcon: (icon) => { setIconPicking(false); void controller.saveSelectedWith({ icon }, t("teamspaceDialog:notice.saved")); },
-                onPickImage: (value) => {
-                  const icon = keptIconPicture(value);
-                  if (!icon) return;
-                  setIconPicking(false);
-                  void controller.saveSelectedWith({ icon }, t("teamspaceDialog:notice.saved"));
-                },
-                onRemove: () => { setIconPicking(false); void controller.saveSelectedWith({ icon: "" }, t("teamspaceDialog:notice.saved")); },
-              }} />
-            </ErrorBoundary>
+            <AnchoredIconPicker anchor={iconAnchor} marker="teamspace-icon-picker" onClose={() => setIconPicking(false)} picker={{
+              tabOrder: ICON_FIRST_TABS, offerRandom: false, uploadTarget: keptIconUploadTarget(controller.workspaceId, "teamspace"),
+              onPick: (icon) => { setIconPicking(false); void controller.saveSelectedWith({ icon }, t("teamspaceDialog:notice.saved")); },
+              onPickBuiltInIcon: (icon) => { setIconPicking(false); void controller.saveSelectedWith({ icon }, t("teamspaceDialog:notice.saved")); },
+              onPickImage: (value) => {
+                const icon = keptIconPicture(value);
+                if (!icon) return;
+                setIconPicking(false);
+                void controller.saveSelectedWith({ icon }, t("teamspaceDialog:notice.saved"));
+              },
+              onRemove: () => { setIconPicking(false); void controller.saveSelectedWith({ icon: "" }, t("teamspaceDialog:notice.saved")); },
+            }} />
           ) : null}
         </span>
         {renaming !== null ? (
@@ -164,7 +164,7 @@ export function TeamspaceSettingsPanel({ controller, titleId, initialInvite = fa
           onClick={() => setTab(item)} data-teamspace-settings-tab={item}>{t(`teamspaceDialog:settingsTabs.${item}`)}</button>)}
       </nav>
       <div className={styles.body}>
-        {tab === "settings" ? <TeamspaceSettingsGeneral controller={controller} workspaceName={workspaceName}
+        {tab === "settings" ? <TeamspaceSettingsGeneral controller={controller} described={described} workspaceName={workspaceName}
           leaveLock={leaveLock} onLeave={() => void leave()} onArchive={() => setArchiving(true)} /> : null}
         {tab === "members" ? <>
           {/* The server lists the requests to those who answer them (managesTeamspace). */}

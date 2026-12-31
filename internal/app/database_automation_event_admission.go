@@ -3,6 +3,8 @@ package app
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -18,6 +20,8 @@ type plannedDatabaseAutomationEvent struct {
 	EventType          string
 	ChangedPropertyIDs string
 	CapturedFrontier   int
+	// Was is what each property an edit changed held before it (databaseAutomationEdit).
+	Was map[string]string
 	// JobID is the run that evaluates it: a page added waits in its own
 	// (databaseAutomationPageAddedDelay).
 	JobID string
@@ -44,6 +48,7 @@ type databaseAutomationSnapshotValue struct {
 	PropertyID string `db:"property_id"`
 	Type       string `db:"type"`
 	Value      string `db:"value"`
+	Spans      string `db:"spans"`
 }
 
 // prepareDatabaseAutomationEvents is what a change's rows set off. A
@@ -116,10 +121,13 @@ func prepareDatabaseAutomationEvents(
 		if !found {
 			eventType, jobID = databaseAutomationTriggerRowAdded, facts.AddedJobID
 		}
-		propertyIDs := make([]string, 0, len(row.Values))
+		propertyIDs, was := make([]string, 0, len(row.Values)), map[string]string{}
 		for propertyID, value := range row.Values {
-			if found && databaseRowNotificationSameValue(stored[rowID][propertyID], string(value.Value)) {
-				continue
+			if found {
+				if was[propertyID] = stored[rowID][propertyID]; databaseRowNotificationSameValue(was[propertyID], string(value.Value)) {
+					delete(was, propertyID)
+					continue
+				}
 			}
 			propertyIDs = append(propertyIDs, propertyID)
 		}
@@ -133,7 +141,7 @@ func prepareDatabaseAutomationEvents(
 			ID:         automationStableID("hae", authorization.Workspace.OwnerID, authorization.Page.Id, mutationID, rowID),
 			DatabaseID: row.DataSourceID, RowID: rowID, EventType: eventType,
 			ChangedPropertyIDs: strings.Join(propertyIDs, "\x00"),
-			CapturedFrontier:   frontier, JobID: jobID,
+			CapturedFrontier:   frontier, Was: was, JobID: jobID,
 		})
 	}
 	return facts, nil
@@ -193,15 +201,21 @@ func admitDatabaseAutomationEvents(
 	if len(facts.Events) == 0 {
 		return false, nil
 	}
-	snapshots, err := loadDatabaseAutomationEventSnapshots(app, facts.Events)
+	added := slices.DeleteFunc(slices.Clone(facts.Events), func(event plannedDatabaseAutomationEvent) bool {
+		return event.EventType != databaseAutomationTriggerRowAdded
+	})
+	snapshots, err := loadDatabaseAutomationEventSnapshots(app, added)
 	if err != nil {
 		return false, err
 	}
-	return true, insertDatabaseAutomationEvents(app, authorization, actorID, mutationID, requestHash, facts, snapshots)
+	if err := insertDatabaseAutomationEvents(app, authorization, actorID, mutationID, requestHash, facts, snapshots); err != nil {
+		return false, err
+	}
+	return true, holdAutomationsSetOff(app, actorID, facts)
 }
 
-// insertDatabaseAutomationEvents puts a change's events, each with its row's
-// values, and the jobs that evaluate them in the automations' queue: a
+// insertDatabaseAutomationEvents puts a change's events, a page added with its
+// values and an edit with those it changed, and the jobs that evaluate them in the automations' queue: a
 // database page's rows (admitDatabaseAutomationEvents) or People's rows its
 // sync wrote (admitPeopleRowAutomationEvents).
 func insertDatabaseAutomationEvents(
@@ -215,7 +229,11 @@ func insertDatabaseAutomationEvents(
 	counts := map[string]int{}
 	for _, event := range facts.Events {
 		counts[event.JobID]++
-		snapshot, err := json.Marshal(snapshots[event.RowID])
+		var kept any = databaseAutomationEdit{Version: 2, Was: event.Was}
+		if event.EventType == databaseAutomationTriggerRowAdded {
+			kept = snapshots[event.RowID]
+		}
+		snapshot, err := json.Marshal(kept)
 		if err != nil {
 			return err
 		}
@@ -238,9 +256,9 @@ func insertDatabaseAutomationEvents(
 		id, requestID string
 		notBefore     time.Time
 	}{
-		{facts.JobID, requestID, now.Add(durableJobReadyDelay)},
-		// A page added runs a moment later, with what was typed in it
-		// meanwhile (databaseAutomationPageAddedDelay).
+		// Each runs a moment later, with what was typed in the page meanwhile
+		// (database_automation_gathering.go).
+		{facts.JobID, requestID, now.Add(databaseAutomationEditDelay)},
 		{facts.AddedJobID, requestID + ":page-added", now.Add(databaseAutomationPageAddedDelay)},
 	} {
 		if counts[job.id] == 0 {
@@ -271,6 +289,9 @@ func insertDatabaseAutomationEvents(
 func loadDatabaseAutomationEventSnapshots(
 	app core.App, events []plannedDatabaseAutomationEvent,
 ) (map[string]map[string]graphRowValue, error) {
+	if len(events) == 0 {
+		return map[string]map[string]graphRowValue{}, nil
+	}
 	params := dbx.Params{}
 	placeholders := make([]string, 0, len(events))
 	seen := map[string]struct{}{}
@@ -285,7 +306,7 @@ func loadDatabaseAutomationEventSnapshots(
 	}
 	rows := []databaseAutomationSnapshotValue{}
 	err := app.DB().NewQuery(`
-		SELECT [[row_id]], [[property_id]], [[type]], [[value]]
+		SELECT [[row_id]], [[property_id]], [[type]], [[value]], COALESCE([[spans]], '') AS [[spans]]
 		FROM {{leafen_database_row_values}}
 		WHERE [[row_id]] IN (` + strings.Join(placeholders, ",") + `)
 		ORDER BY [[row_id]], [[property_id]]
@@ -298,7 +319,12 @@ func loadDatabaseAutomationEventSnapshots(
 		result[rowID] = map[string]graphRowValue{}
 	}
 	for _, row := range rows {
-		result[row.RowID][row.PropertyID] = graphRowValue{Type: row.Type, Value: json.RawMessage(row.Value)}
+		// With its mentions, which are its words' alone without them: what the
+		// run tells or writes from it would name a page to who can't open it.
+		result[row.RowID][row.PropertyID] = graphRowValue{Type: row.Type, Value: json.RawMessage(row.Value), Spans: databaseStoredSpans(row.Spans)}
+	}
+	if err := putDatabaseCellsAhead(app, nil, slices.Collect(maps.Keys(seen)), result); err != nil {
+		return nil, err
 	}
 	// A People row's Email is its person's, kept with their account.
 	return result, peopleAutomationSnapshotEmails(app, result)

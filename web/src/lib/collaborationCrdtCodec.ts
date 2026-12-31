@@ -241,26 +241,18 @@ function staysApart(previous: TextSpan | undefined, span: TextSpan) {
 // unchanged text, and (2) each run is formatted to its exact target attributes
 // (absent marks explicitly cleared). This makes concurrent edits converge
 // character-by-character and keeps payloads proportional to the actual change.
-export function writeRichTextToYText(text: import("yjs").Text, rich: TextSpan[]) {
+// `caret`, where the writer's caret is in `rich` once they typed, says which of
+// several places a change that reads alike in each was made at (changedEnds).
+export function writeRichTextToYText(text: import("yjs").Text, rich: TextSpan[], caret?: number) {
   const current = text.toString();
   if (text.length !== current.length || rich.some((span) => span.emptyPiece)) {
-    writeUnitsToYText(text, rich);
+    writeUnitsToYText(text, rich, caret);
     formatRichTextInYText(text, rich);
     return;
   }
   const next = spansToPlainText(rich);
   if (current !== next) {
-    let prefix = 0;
-    const maxPrefix = Math.min(current.length, next.length);
-    while (prefix < maxPrefix && current[prefix] === next[prefix]) prefix += 1;
-    let suffix = 0;
-    const maxSuffix = Math.min(current.length - prefix, next.length - prefix);
-    while (
-      suffix < maxSuffix &&
-      current[current.length - 1 - suffix] === next[next.length - 1 - suffix]
-    ) {
-      suffix += 1;
-    }
+    const { prefix, suffix } = changedEnds(current, next, caret);
     const deleteCount = current.length - prefix - suffix;
     const insert = next.slice(prefix, next.length - suffix);
     if (deleteCount > 0) text.delete(prefix, deleteCount);
@@ -268,6 +260,37 @@ export function writeRichTextToYText(text: import("yjs").Text, rich: TextSpan[])
   }
   formatRichTextInYText(text, rich);
 }
+
+/**
+ * How much of a text a change left as it was, from its start and to its end.
+ * Typed beside a letter like it — a space before a space, a dot at a dot, a
+ * "ㅋ" more — the change reads the same made before that letter as after it:
+ * what is after the `caret` once it is made was there before it. Counted from
+ * the start alone, a space typed before someone else's was taken for theirs,
+ * and theirs, now among the words of who typed, went with their own Undo.
+ * A letter of two halves goes whole: one emoji put in another's place, their
+ * first halves alike, left both without one, and Yjs keeps no half.
+ */
+export function changedEnds<Unit>(current: ArrayLike<Unit>, next: ArrayLike<Unit>, caret?: number,
+  same: (left: Unit, right: Unit) => boolean = (left, right) => left === right) {
+  const shorter = Math.min(current.length, next.length);
+  const alike = (most: number, from = 0) => {
+    let count = from;
+    while (count < most && same(current[current.length - 1 - count], next[next.length - 1 - count])) count += 1;
+    return count;
+  };
+  const after = caret === undefined ? 0 : next.length - caret;
+  let suffix = after > 0 && after <= shorter && alike(after) === after ? after : 0;
+  let prefix = 0;
+  while (prefix < shorter - suffix && same(current[prefix], next[prefix])) prefix += 1;
+  suffix = alike(shorter - prefix, suffix);
+  if (prefix > 0 && halfLetter(current[prefix - 1], FIRST_HALF)) prefix -= 1;
+  if (suffix > 0 && halfLetter(current[current.length - suffix], SECOND_HALF)) suffix -= 1;
+  return { prefix, suffix };
+}
+
+const FIRST_HALF = /[\uD800-\uDBFF]/u, SECOND_HALF = /[\uDC00-\uDFFF]/u;
+const halfLetter = (unit: unknown, half: RegExp) => typeof unit === "string" && half.test(unit);
 
 // One position of a text: a character, or an empty piece's embed.
 type TextUnit = string | { emptyPiece: EmptyPiece };
@@ -281,7 +304,7 @@ function sameUnit(left: TextUnit, right: TextUnit) {
  * hold, an embed: the same prefix/suffix diff, by positions, an empty piece
  * one; any other embed counts as one that differs.
  */
-function writeUnitsToYText(text: import("yjs").Text, rich: TextSpan[]) {
+function writeUnitsToYText(text: import("yjs").Text, rich: TextSpan[], caret?: number) {
   const current: TextUnit[] = [];
   for (const delta of text.toDelta() as Array<{ insert: unknown }>) {
     if (typeof delta.insert === "string") current.push(...delta.insert.split(""));
@@ -292,12 +315,7 @@ function writeUnitsToYText(text: import("yjs").Text, rich: TextSpan[]) {
     if (span.emptyPiece) next.push({ emptyPiece: span.emptyPiece });
     else next.push(...span.text.split(""));
   }
-  let prefix = 0;
-  const maxPrefix = Math.min(current.length, next.length);
-  while (prefix < maxPrefix && sameUnit(current[prefix], next[prefix])) prefix += 1;
-  let suffix = 0;
-  const maxSuffix = Math.min(current.length - prefix, next.length - prefix);
-  while (suffix < maxSuffix && sameUnit(current[current.length - 1 - suffix], next[next.length - 1 - suffix])) suffix += 1;
+  const { prefix, suffix } = changedEnds(current, next, caret, sameUnit);
   const deleteCount = current.length - prefix - suffix;
   if (deleteCount > 0) text.delete(prefix, deleteCount);
   let at = prefix, words = "";

@@ -60,11 +60,11 @@ func (walk *mcpAncestorWalk) blocks(pageID, heldID string) error {
 }
 
 // mcpAncestorBlockTitles names the blocks in an ancestor-path by their words
-// as they stand, "" for a column or a column list: only a fetch's text
+// as their agent reads them, "" for a column or a column list: only a fetch's text
 // shows them, and a path leaves them out, so the pages' texts are read for
 // it alone.
-func mcpAncestorBlockTitles(app core.App, ancestors []mcpFetchAncestor) error {
-	documents := map[string]*crdt.Doc{}
+func mcpAncestorBlockTitles(app core.App, authority mcpAuthority, ancestors []mcpFetchAncestor) error {
+	documents, closed := map[string]*crdt.Doc{}, mcpReaderCloses(app, authority)
 	for index := range ancestors {
 		ancestor := &ancestors[index]
 		if ancestor.BlockID == "" || !mcpBlockHoldsWords(ancestor.BlockType) {
@@ -82,7 +82,7 @@ func mcpAncestorBlockTitles(app core.App, ancestors []mcpFetchAncestor) error {
 			document, documents[ancestor.BlockPageID] = loaded, loaded
 		}
 		if document != nil {
-			_, ancestor.Title = rowPageBlockTextAsItStands(document, ancestor.BlockID, false)
+			ancestor.Title = mcpBlockWords(closed, document, ancestor.BlockID)
 		}
 	}
 	return nil

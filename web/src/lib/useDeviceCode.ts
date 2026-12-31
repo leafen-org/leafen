@@ -6,10 +6,12 @@ import type { Session } from "@/types";
 import { changeGoesElsewhere } from "./changesElsewhere";
 import { errorField } from "@/lib/errorField";
 import { leftOnServer } from "@/lib/serverClock";
+import { linkOrigin } from "@/lib/serverOrigin";
 
 // A code another device joins this account with (account_device_codes.go),
-// held while it is shown: a new one before the last runs out, and the one
-// shown ended when it stops showing.
+// held while it is shown: a new one before the last runs out, or once the
+// server's address for others is another (outside access turned on while it is
+// shown), and the one shown ended when it stops showing.
 
 const RENEW_BEFORE_MS = 30_000;
 const RETRY_FIRST_MS = 5_000;
@@ -22,6 +24,7 @@ export function useDeviceCode(session: Session, showing: boolean): {
   const [code, setCode] = useState<AccountDeviceCode | null>(null);
   const [failed, setFailed] = useState<unknown>(null);
   const shown = useRef<AccountDeviceCode | null>(null);
+  const origin = linkOrigin();
   useEffect(() => {
     if (!showing) return undefined;
     let current = true;
@@ -66,6 +69,6 @@ export function useDeviceCode(session: Session, showing: boolean): {
       setCode(null);
       if (last) void api.cancelDeviceCode(session, last.id).catch(() => undefined);
     };
-  }, [session, showing]);
+  }, [session, showing, origin]);
   return { code, failed };
 }

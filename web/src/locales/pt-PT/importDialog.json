@@ -52,7 +52,7 @@
     "items": [
       "Abra app.notion.com/developers/connections («Developer connections» nas ferramentas de programador do Notion) e inicie sessão no Notion se lhe for pedido. Só um proprietário desse espaço de trabalho do Notion pode criar uma ligação (nos planos Business e Enterprise, os proprietários também podem permitir que os membros o façam); se não for proprietário, peça a um que a crie.",
       "Se a lista já tiver uma ligação que criou para o Leafen anteriormente, abra-a em vez de criar uma nova (uma que já não utilize pode ser eliminada na respetiva página, em «Danger zone»). Caso contrário, clique em «New connection», escreva um nome como Leafen em «Connection name», certifique-se de que «Development workspace» é o espaço de trabalho de onde vai mover (não pode ser alterado mais tarde), mantenha «API token» em «Authentication method», deixe «Token expiration» em «No expiration» e clique em «Create connection». Um token que expira impede que «Reimportar alterações» funcione mais tarde. Criar uma ligação significa concordar com os termos para programadores do Notion.",
-      "Na página da ligação, abra «Content access» e clique em «Edit access». Na janela que abre, as páginas estão organizadas em grupos (os seus espaços de equipa, páginas partilhadas consigo, as suas páginas privadas): abra cada grupo, assinale as páginas de topo a mover e clique em «Save». As páginas que estão por baixo vêm com elas.",
+      "Na página da ligação, abra «Content access» e clique em «Edit access». Na janela que abre, as páginas estão organizadas em grupos (os seus espaços de equipa, páginas partilhadas consigo, as suas páginas privadas): abra cada grupo, assinale as páginas de topo a mover e clique em «Save». As páginas que estão por baixo vêm com elas. Uma página retirada individualmente desta ligação não vem com elas e, se for uma linha de uma base de dados, o Notion não o indica, e o Leafen pode não conseguir avisar que está em falta.",
       "De volta a «Configuration», assinale «Read content» e «Read comments» em «Capabilities» (sem «Read comments» não são importados comentários). O Leafen apenas lê, por isso «Update content», «Insert content» e «Insert comments» podem ficar desativados. Em «User capabilities», escolha «Read user information including email addresses» (para que as pessoas do Notion correspondam aos membros do Leafen por e-mail e possam ser convidadas). Depois copie o token (ntn_…) com o botão de copiar ao lado de «API token». Se aparecer «Expires …» por baixo do token, defina primeiro «New token expiration» como «No expiration» e crie um novo token com o botão de atualizar ao lado."
     ],
     "token": "Depois, coloque o token no campo «Token de API do Notion» abaixo."
@@ -151,6 +151,9 @@
     "someFailed_one": "{{failed}} de {{total}} não foi importado.",
     "someFailed_many": "{{failed}} de {{total}} não foram importados.",
     "someFailed_other": "{{failed}} de {{total}} não foram importados.",
+    "someIn_one": "Foi importado {{count}}.",
+    "someIn_many": "Foram importados {{count}}.",
+    "someIn_other": "Foram importados {{count}}.",
     "unfinished": "A importação de «{{names}}» não terminou — {{imported}} de {{total}} importados. Escolha novamente os mesmos ficheiros para o mesmo local para importar os restantes {{remaining}}.",
     "unfinishedSending": "A importação de «{{names}}» não terminou — o envio parou em {{imported}} de {{total}}, pelo que ainda não foi importado nada. Escolha novamente os mesmos ficheiros para o mesmo local para enviar os restantes {{remaining}} e importá-los.",
     "endedShort": "{{imported}} de {{total}} importados. Escolha novamente os mesmos ficheiros para o mesmo local para importar os restantes {{remaining}}.",
@@ -158,6 +161,10 @@
     "title_many": "{{count}} ficheiros para importar",
     "title_other": "{{count}} ficheiros para importar",
     "lossNote": "Cada ficheiro torna-se numa página própria (um CSV, numa base de dados própria), e um ZIP mantém as suas pastas como páginas. A formatação, os links, as tabelas e as imagens são mantidos; as cores, os comentários e o layout da página não.",
+    "reading": "A ler os ficheiros…",
+    "nothingInZip": "Este ZIP não tem ficheiros para importar.",
+    "noPages": "Nenhum destes ficheiros pode tornar-se uma página, por isso nada foi importado.",
+    "pdfOnItsOwn": "Extraia um PDF do ZIP e importe-o à parte para o transformar numa página.",
     "start": "Importar tudo",
     "pending": "A aguardar",
     "converting": "A converter",
@@ -291,6 +298,9 @@
       "database_template_one": "{{count}} modelo de base de dados — {{why}}",
       "database_template_many": "{{count}} modelos de base de dados — {{why}}",
       "database_template_other": "{{count}} modelos de base de dados — {{why}}",
+      "row_one": "{{count}} linha — {{why}}",
+      "row_many": "{{count}} linhas — {{why}}",
+      "row_other": "{{count}} linhas — {{why}}",
       "what": {
         "page": "Página",
         "page_or_database": "Página ou base de dados",
@@ -299,6 +309,7 @@
         "synced_block": "Bloco sincronizado",
         "page_link": "Link de página",
         "database_template": "Modelo de base de dados",
+        "row": "Linha",
         "block": "Bloco"
       },
       "why": {
@@ -332,13 +343,14 @@
         "database_unavailable": "uma base de dados que o Notion não forneceu, ou cuja fonte não foi importada",
         "linked_source_outside": "mostra uma base de dados que esta importação não incluiu — importe incluindo essa base de dados e ela vem também",
         "linked_source_outside_named": "mostra «{{source}}», uma base de dados que esta importação não incluiu — importe incluindo essa base de dados e ela vem também",
-        "linked_source_unavailable": "o Notion não deu a esta ligação a base de dados que ela mostra",
+        "linked_source_unavailable": "o Notion não deu a esta ligação a base de dados original desta vista",
         "view_type_unsupported": "um layout de vista que o Leafen não tem",
         "object_name_ambiguous": "várias linhas têm o mesmo nome, por isso não foi possível associá-la",
         "view_setting_omitted": "algumas definições da vista não foram importadas",
         "view_property_unresolved": "uma vista que se refere a uma propriedade que não foi importada",
         "stale_hidden_view_property_setting_ignored": "deixou de fora uma definição oculta de uma propriedade que já não existe",
         "view_row_order_unavailable": "o Notion não fornece uma ordem definida manualmente",
+        "view_subitems_not_said": "tem uma relação que se parece com a dos subitens, mas o Notion não diz se eles estão ativados — se os usava, ative Subitens em Mais definições da base de dados, no Leafen, e escolha essa relação",
         "view_subitems_relation_unknown": "o Notion não indica que relação aninha os subitens — ative «Subitens» em «Mais definições» da base de dados no Leafen e escolha-a",
         "property_values_preserved": "mantido como texto tal como o Notion o mostrou, conforme escolhido no plano",
         "page_not_given": "ficou de fora, porque o Notion não deu acesso a esta ligação",
@@ -346,7 +358,8 @@
         "moved_not_given": "desta vez, o Notion não deu acesso a esta ligação; fica como estava quando foi movido",
         "synced_block_not_given": "ficou de fora, porque o Notion não deu a esta ligação acesso ao original",
         "link_target_not_given": "ficou de fora, porque o Notion não deu a esta ligação acesso à página de destino",
-        "template_not_given": "ficou de fora, porque o Notion não deu acesso a esta ligação"
+        "template_not_given": "ficou de fora, porque o Notion não deu acesso a esta ligação",
+        "row_not_given": "outras linhas têm relações que apontam para lá, mas o Notion não disponibilizou esse conteúdo a esta ligação, pelo que ficou de fora"
       }
     },
     "notGiven_one": "O Notion não entregou a esta ligação: {{count}} — veja esse item antes de deixar de usar o Notion.",
@@ -414,7 +427,22 @@
     "formValues_other": "{{count}} valores introduzidos em campos de formulário não foram importados",
     "pdfParts_one": "{{count}} parte de um PDF não pôde ser lida",
     "pdfParts_many": "{{count}} partes de um PDF não puderam ser lidas",
-    "pdfParts_other": "{{count}} partes de um PDF não puderam ser lidas"
+    "pdfParts_other": "{{count}} partes de um PDF não puderam ser lidas",
+    "otherFiles_one": "{{count}} ficheiro não se tornou uma página",
+    "otherFiles_many": "{{count}} ficheiros não se tornaram páginas",
+    "otherFiles_other": "{{count}} ficheiros não se tornaram páginas",
+    "automationsToChoose_one": "{{count}} automação veio em pausa: volte a escolher o que está indicado e depois ative-a",
+    "automationsToChoose_many": "{{count}} automações vieram em pausa: volte a escolher o que está indicado e depois ative-as",
+    "automationsToChoose_other": "{{count}} automações vieram em pausa: volte a escolher o que está indicado e depois ative-as",
+    "buttonsToChoose_one": "{{count}} botão tem ações que é preciso voltar a escolher",
+    "buttonsToChoose_many": "{{count}} botões têm ações que é preciso voltar a escolher",
+    "buttonsToChoose_other": "{{count}} botões têm ações que é preciso voltar a escolher"
+  },
+  "chooseAgain": {
+    "actions_one": "ação {{numbers}}",
+    "actions_many": "ações {{numbers}}",
+    "actions_other": "ações {{numbers}}",
+    "trigger": "o respetivo acionador ou a vista a que se aplica"
   },
   "archive": {
     "targetNotFresh": "Um ficheiro Leafen só pode ser importado para um espaço de trabalho vazio. No menu do espaço de trabalho, escolha «Novo espaço de trabalho» e depois «Importar de outro Leafen»; a importação é feita aí.",
@@ -437,6 +465,17 @@
     "leftOut_one": "Tudo foi importado, exceto {{count}} lugar, que ficou vazio ou mais simples do que era: {{pages}}",
     "leftOut_many": "Tudo foi importado, exceto {{count}} lugares, que ficaram vazios ou mais simples do que eram: {{pages}}",
     "leftOut_other": "Tudo foi importado, exceto {{count}} lugares, que ficaram vazios ou mais simples do que eram: {{pages}}",
+    "lost": {
+      "icon": "ícone",
+      "cover": "capa",
+      "style": "estilo",
+      "reactions": "reações",
+      "verification": "verificação",
+      "wiki": "definições da wiki",
+      "times": "datas",
+      "people": "quem a criou",
+      "formatting": "formatação do texto"
+    },
     "openFirstPage": "Abrir a primeira página",
     "diagnosticId": "ID de diagnóstico: {{id}}",
     "errorDetail": "Detalhe técnico: {{detail}}",
@@ -452,10 +491,14 @@
     "intoWorkspaceBody": "Este espaço de trabalho já tem páginas, por isso o conteúdo de {{name}} é movido para cá: escolha a página sob a qual fica e confirme o que é movido; as relações e os ficheiros vêm juntos. Para o restaurar por inteiro como um espaço de trabalho próprio, crie um novo espaço de trabalho.",
     "intoWorkspaceBodyChoose": "Este espaço de trabalho já tem páginas, por isso o conteúdo de um ficheiro Leafen é movido para cá, sob uma página à sua escolha, com as suas relações e ficheiros. Para o restaurar por inteiro como um espaço de trabalho próprio, crie um novo espaço de trabalho.",
     "intoWorkspace": "Importar",
+    "againTitle": "Importar novamente um ficheiro Leafen",
+    "againBody": "O conteúdo de {{name}} já foi importado antes para <place>{{place}}</place> neste espaço de trabalho. Importá-lo novamente adiciona aí o que é novo e atualiza o que mudou no ficheiro. O que só alterou aqui mantém-se; onde o ficheiro também mudou, a versão do ficheiro ocupa o lugar da sua, e verá onde isso aconteceu.",
+    "again": "Importar novamente",
     "moveTitle": "Importar um ficheiro Leafen",
     "moveRefused": "Não foi possível ler o ficheiro Leafen. Exporte-o outra vez do Leafen e tente novamente.",
     "moveRefusedWhy": "Não foi possível ler o ficheiro Leafen — {{detail}}. Exporte-o outra vez do Leafen e tente novamente.",
     "notLeafenFile": "Este ZIP não é um ficheiro do Leafen. Se foi exportado por outra aplicação, coloque-o em «{{box}}», acima, em Importar.",
+    "fileNewer": "Este ficheiro foi criado com um Leafen mais recente, por isso ainda não pode ser lido aqui. Atualize o Leafen neste servidor e já poderá ser importado.",
     "fileDamaged": "O ficheiro do Leafen está danificado ou foi comprimido novamente por outro programa, por isso não foi possível lê-lo. Escolha o ficheiro tal como o Leafen o exportou ou exporte-o novamente a partir do Leafen.",
     "fileStopped": "O Leafen parou enquanto importava este ficheiro. Tente novamente.",
     "moveEarlierFailed": "Não foi possível carregar o que foi importado antes de ficheiros Leafen",
@@ -466,6 +509,11 @@
     "moveAgain": "Para importar novamente, exporte as mesmas páginas outra vez do Leafen e escolha esse ficheiro no cartão Leafen em Importar."
   },
   "csvWindow": {
+    "notCsv": {
+      "excel": "Este é um ficheiro do Excel. Guarde-o como CSV no Excel e, depois, escolha esse ficheiro.",
+      "spreadsheet": "Esta é uma folha de cálculo. Exporte-a como CSV a partir do programa que a criou e, depois, escolha esse ficheiro.",
+      "other": "Este não é um ficheiro CSV. Escolha uma tabela guardada como CSV."
+    },
     "location": "Local de importação",
     "searchPages": "Pesquisar páginas…",
     "searchPagesOrDatabases": "Pesquisar páginas ou bases de dados…",
@@ -592,7 +640,16 @@
     "tooMany_other": "Pode escolher até {{count}} ficheiros de cada vez.",
     "tooLarge": "Cada ficheiro pode ter até {{size}} MiB.",
     "remove": "Remover {{name}}",
-    "continue": "Continuar"
+    "continue": "Continuar",
+    "linkedNotes": {
+      "markdown": "Estas notas têm links entre si. Mova-as com as ferramentas Markdown, no plugin Ferramentas de importação, para manter os links e as imagens. Se continuar aqui, os [[links]] ficam como texto.",
+      "logseq": "Estas notas têm links entre si. Mova-as com a ferramenta Logseq, no plugin Ferramentas de importação, para manter os links e as imagens. Se continuar aqui, os [[links]] ficam como texto."
+    },
+    "linkedNotesMove": {
+      "markdown": "Mover com as ferramentas Markdown",
+      "logseq": "Mover com a ferramenta Logseq"
+    },
+    "linkedNotesInstall": "Instalar Ferramentas de importação"
   },
   "history": {
     "planChanged": "O plano mudou. Importar novamente move os elementos de acordo com o novo plano.",
@@ -808,7 +865,7 @@
     "phaseStill": "sem alterações há {{time}} — continua automaticamente",
     "phaseReadMadeLater": "{{read}}. O Leafen criará tudo quando a leitura terminar.",
     "phaseReadChangesLater": "{{read}}. Tudo o que veio na última migração concluída ({{time}}) já está aqui; quando a leitura terminar, só mudará o que mudou no Notion.",
-    "tally": "{{made}} criados · {{changed}} alterados · {{kept}} mantidos como estavam",
+    "tally": "Contando também cada bloco: {{made}} criados · {{changed}} alterados · {{kept}} mantidos como estavam",
     "openReport": "Abrir o relatório de importação",
     "closeAnytime": "Pode fechar esta janela. A importação continua e a caixa de entrada avisa quando terminar ou parar.",
     "stopped": "A importação parou.",
@@ -839,6 +896,14 @@
     "draftFailed": "Não foi possível preparar a importação. Tente novamente.",
     "done": "Importação concluída",
     "moved": "Páginas movidas {{pages}} · bases de dados {{databases}} · linhas {{rows}}",
+    "overwritten_one": "{{shown}} lugar que também foi alterado aqui foi substituído pela alteração da origem",
+    "overwritten_many": "{{shown}} lugares que também foram alterados aqui foram substituídos pelas alterações da origem",
+    "overwritten_other": "{{shown}} lugares que também foram alterados aqui foram substituídos pelas alterações da origem",
+    "overwrittenWas": "Antes:",
+    "overwrittenWasEmpty": "vazio",
+    "overwrittenMore_one": "Mais {{shown}} está no relatório da importação.",
+    "overwrittenMore_many": "Mais {{shown}} estão no relatório da importação.",
+    "overwrittenMore_other": "Mais {{shown}} estão no relatório da importação.",
     "movedPlanned": "No plano: páginas {{pages}} · bases de dados {{databases}} · linhas {{rows}}.",
     "movedFewer": "O que falta em relação ao plano não foi fornecido pelo Notion: foi eliminado ou movido no Notion desde a análise, ou é uma origem não partilhada com esta ligação.",
     "movedMore": "O que há a mais em relação ao plano foi encontrado durante a importação, para além da análise: ao ler o corpo das linhas, surgiram páginas e bases de dados que a análise não viu, ou que foram criadas no Notion ou adicionadas a esta ligação desde a análise.",
@@ -979,14 +1044,18 @@
     "stagingName": "A mover de {{name}}",
     "bundleRefused": "Não foi possível importar o pacote. Tente criá-lo novamente no plugin.",
     "bundleRefusedWhy": "Não foi possível importar o pacote — {{detail}}. Corrija o problema no plugin e crie-o novamente.",
+    "refusalDetails": "Detalhes",
     "bundleUnreadable": "Não foi possível ler o ficheiro de pacote que o plugin criou. Tente criá-lo novamente no plugin.",
     "bundleNotFitting": "O Leafen não consegue importar algumas partes do pacote que o plugin criou. Crie-o novamente no plugin e, se isso não ajudar, avise quem criou o plugin.",
     "bundleStopped": "O Leafen parou ao importar o pacote. Tente novamente.",
     "allRoots": "Selecionar tudo",
     "moreRoots": "Estes itens também estão no topo do ficheiro, mas não foram importados da última vez. Escolha os que quiser importar agora.",
     "again": "A importar novamente a partir do novo pacote",
-    "againLead": "Volta a executar o último plano: o que é novo entra, o que mudou em {{name}} é atualizado e o que alterou neste espaço de trabalho fica como está.",
-    "earlier": "Já moveu conteúdo desta ferramenta para este espaço de trabalho. Mover o mesmo conteúdo novamente continua essa importação; o resto é movido em separado.",
+    "renamed_one": "{{count}} nota parece ter mudado de nome ou de lugar, por isso está aqui duas vezes: como era antes e como é agora. Se adicionou algo à anterior, passe-o para a nova e mova a anterior para o Lixo.",
+    "renamed_many": "{{count}} notas parecem ter mudado de nome ou de lugar, por isso cada uma está aqui duas vezes: como era antes e como é agora. Se adicionou algo a uma das anteriores, passe-o para a nova correspondente e mova a anterior para o Lixo.",
+    "renamed_other": "{{count}} notas parecem ter mudado de nome ou de lugar, por isso cada uma está aqui duas vezes: como era antes e como é agora. Se adicionou algo a uma das anteriores, passe-o para a nova correspondente e mova a anterior para o Lixo.",
+    "againLead": "Volta a executar o último plano: o que é novo entra e o que mudou em {{name}} é atualizado. O que só alterou neste espaço de trabalho mantém-se; onde {{name}} também mudou, essa versão ocupa o lugar da sua, e verá onde isso aconteceu.",
+    "earlier": "Já moveu conteúdo desta ferramenta para este espaço de trabalho. Mover o mesmo conteúdo novamente continua essa importação; o resto é movido em separado. Quando a continua, o que alterou aqui é substituído onde a versão da ferramenta também mudou.",
     "earlierFailed": "Não foi possível carregar o que já tinha sido movido desta ferramenta",
     "driveVaults": "Cofres do Obsidian na sua unidade",
     "driveVaultsFailed": "Não foi possível carregar os cofres da sua unidade",
@@ -1001,6 +1070,7 @@
       "import": "A verificar e importar o pacote"
     },
     "stagingLead": "Quando terminar, aparece um rascunho do que é movido. Este local é eliminado assim que a importação terminar.",
+    "stagingLeadAgain": "Assim que o carregamento terminar, a última importação continua com o respetivo plano. O espaço de trabalho temporário que contém o pacote é eliminado quando a importação terminar.",
     "findTitle": "Encontrar mais plugins",
     "findMore": "Plugins que migram de outras ferramentas",
     "findFirst": "Plugins que migram de ferramentas como o Obsidian",

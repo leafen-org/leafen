@@ -119,8 +119,11 @@ func claimAdministrator(event *core.RequestEvent) error {
 	if requestContext.Err() != nil || errors.Is(err, context.Canceled) {
 		return apiErrorAndFlush(event, http.StatusServiceUnavailable, errorCodeSetupClaimFailed, "Couldn't create the administrator.")
 	}
+	if storageError, ok := authStorageAPIError(event, err, "setup.claim", "storage-write"); ok {
+		return storageError
+	}
 	if err != nil {
-		return apiError(event, http.StatusConflict, errorCodeSetupClaimFailed, "Couldn't create the administrator.")
+		return apiErrorFrom(event, http.StatusConflict, errorCodeSetupClaimFailed, "Couldn't create the administrator.", err)
 	}
 	// Whoever set the server up goes on to the first run's steps (first_run_state.go).
 	setupKeeperOf(event.App).begin(event.App, administrator.Id)
@@ -257,6 +260,8 @@ func writeAdministratorSession(event *core.RequestEvent, user *core.Record, meta
 	}); err != nil {
 		event.App.Logger().Warn("leafen setup sign-in audit failed", "error", err)
 	}
+	// A backup file being sent here instead isn't needed any more.
+	_ = dropSetupRestoreUpload(event.App) // dropped error: a day on it goes with the work folder's rest
 	return event.JSON(http.StatusCreated, administratorSession{
 		Token: session.Token,
 		User: administratorSessionUser{

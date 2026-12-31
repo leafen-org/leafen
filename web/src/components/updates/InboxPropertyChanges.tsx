@@ -25,10 +25,11 @@ function titleWords(value: unknown) {
 export function InboxPropertyChanges({ changes }: { changes: readonly NotificationPropertyChange[] }) {
   const properties: PageUpdateRecordProperty[] = [];
   const before: RecordValues = {}, after: RecordValues = {};
-  const names: Record<string, string> = {};
+  const names: Record<string, string> = {}, again = new Set<string>();
   let title: NotificationPropertyChange | undefined;
   for (const change of changes) {
     Object.assign(names, change.relationTitles);
+    if (change.again) again.add(change.property.id);
     if (change.property.type === "title") {
       title = change;
       continue;
@@ -49,7 +50,7 @@ export function InboxPropertyChanges({ changes }: { changes: readonly Notificati
           </span>
           <span className={styles.value} data-change={cleared ? "cleared" : undefined}>
             <UpdatePropertyValue property={property} value={cleared ? was : now} was={cleared ? undefined : was} words={words} spans={spans}
-              relation={relation} />
+              relation={relation} again={again.has(property.id)} />
           </span>
         </span>
       ))}

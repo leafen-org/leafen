@@ -4,6 +4,7 @@ import type { DbProperty } from "@/lib/types";
 import { databaseViewLabels } from "./databaseViewLabels";
 import { statusGroupColumns } from "./propertyStatusPolicy";
 import { relativeSprintOf } from "@/shared/database/queryFilterPolicy";
+import { goneOptionName } from "@/shared/database/queryGoneOptions";
 import { isCurrentPageFilterValue, isCurrentUserFilterValue } from "./query";
 import { isRelativeFilterDay } from "@/shared/database/queryRelativeDate.mjs";
 import { relativeFilterDayText } from "./DateFilterDayChoice";
@@ -38,6 +39,9 @@ export function filterValueText(value: unknown, property: DbProperty, pageName?:
     if (typeof item === "string") {
       const option = options.find(({ id, name }) => id === item || name === item);
       if (option) return option.name ?? item;
+      // One that is gone by the name it had, never its ID.
+      const gone = goneOptionName(property.config, item);
+      if (gone !== undefined) return gone;
       return groups.find(({ id, name }) => id === item || name === item)?.name ?? item;
     }
     if (typeof item === "boolean") return property.type === "checkbox" ? (item ? labels.checked : labels.unchecked) : String(item);

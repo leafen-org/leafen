@@ -129,6 +129,10 @@ func (kept *Kept) Worth(listed Listed, installed Installed, later func(version, 
 		*kept = Kept{Left: kept.Left, Package: listed.Package, Since: now.UnixMilli()}
 	}
 	since := now.Sub(time.UnixMilli(kept.At))
+	if since < 0 {
+		// Found by a clock since put back: it is looked at again.
+		since = max(tryAgain, lookAgain)
+	}
 	switch {
 	case listed.NeedsLeafen:
 		return NeedsLeafen

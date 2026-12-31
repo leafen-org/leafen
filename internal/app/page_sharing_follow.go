@@ -45,6 +45,7 @@ func notePageSharingChangedAfterCommit(app core.App, workspaceID string) {
 	}
 	note := func() {
 		publicPagesHearSharing(app, workspaceID)
+		takeLinksHearSites(app)
 		markWaiters(func(waiter *workspacePageListWaiter) {
 			if waiter.workspaceID == workspaceID {
 				waiter.sharing = true

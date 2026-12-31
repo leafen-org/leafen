@@ -1,0 +1,109 @@
+/* "이 에이전트가 볼 곳": its name and what the choice means on the left, the
+   choice at the row's end, the chosen pages under them. */
+.reach {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  container: agent-reach / inline-size;
+}
+
+/* Among a settings group's rows, 24px apart: the group's gap is 10 of them. */
+.inRows {
+  margin-block: 14px;
+}
+
+.inRows:first-child {
+  margin-top: 0;
+}
+
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+
+/* Narrow, the choice goes under what it means: beside it on a phone, what it
+   means stood ten lines tall. */
+@container agent-reach (max-width: 480px) {
+  .head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    justify-items: start;
+  }
+}
+
+.words {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.words strong {
+  color: var(--text-default);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.pages {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Many pages scroll in their own place, what is under them kept in sight. */
+.list {
+  max-height: 156px;
+  margin: 0;
+  padding: 4px 8px;
+  overflow-y: auto;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius);
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 28px;
+  color: var(--text-default);
+  font-size: 14px;
+}
+
+.list li > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.choose {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  color: var(--text-default);
+  font-size: 14px;
+}
+
+.choose:hover {
+  background: var(--bg-hover);
+}

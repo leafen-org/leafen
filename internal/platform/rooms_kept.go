@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -332,13 +333,37 @@ func (kept *keptRooms) settle(appID string) {
 	}
 }
 
+// StoreTaken writes what the kept rooms took and have in memory, and what the
+// webhooks refused, while both go on (app.Service's StoreTaken).
+func (service *Service) StoreTaken(ctx context.Context) error {
+	service.kept.mu.Lock()
+	rooms := make([]*keptRoom, 0, len(service.kept.rooms))
+	for _, room := range service.kept.rooms {
+		rooms = append(rooms, room)
+	}
+	service.kept.mu.Unlock()
+	left := 0
+	for _, room := range rooms {
+		if ctx.Err() != nil || !room.save(false) {
+			left++
+		}
+	}
+	if left > 0 {
+		return fmt.Errorf("%d apps' rooms not written", left)
+	}
+	return service.hookRefusals.Keep()
+}
+
 // keptAnew closes an app's rooms as a version is installed that keeps them
 // where the one before didn't, or no longer does, or otherwise: a room opened
 // as the one is opened anew as the other. A loop goes on as the version it began
 // as, so that no game in play is cut, which it doesn't where the next one is told
-// other than it was (renewLoops), nor where the data took steps (version_runs.go).
+// other than it was (renewLoops), nor where the data took steps (version_runs.go),
+// nor where it would reach less outside than it did, by its own version (losesOut).
 func (service *Service) keptAnew(before, now *installed) {
-	if before != nil && before.whole.TakesStrangers() != now.whole.TakesStrangers() {
+	// What the version before has open outside that isn't open any more ends too.
+	cutShut(now.manifest.ID)
+	if before != nil && (before.whole.TakesStrangers() != now.whole.TakesStrangers() || before.losesOut(now)) {
 		service.renewLoops(now.manifest.ID)
 	}
 	if before != nil && partOf(before.manifest.Realtime).Keep != partOf(now.manifest.Realtime).Keep {

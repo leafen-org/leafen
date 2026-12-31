@@ -15,13 +15,13 @@ import type { PendingSignOutPrompt } from "@/lib/productSignOut";
 import { developerToolsHref, homeAddressAt, pagesStartAt, pushRoute, replaceRoute, usePathname, useSearchParams, type LibraryViewId } from "@/lib/router";
 import { useAppPlatformAvailable, useAppPlatformMissing } from "@/lib/appPlatformAvailability";
 import type { Page, Session, Workspace } from "@/types";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
 import type { SettingsSection } from "@/components/settings/settingsWindowModel";
 import { orderTeamspaces } from "@/components/teamspace/teamspaceDialogModel";
 import type { TeamspaceDialogView } from "@/components/TeamspaceDialog";
 import type { TeamspaceSettingsTab } from "@/components/teamspace/TeamspaceSettingsPanel";
 import type { WorkspaceCreateChoice } from "@/components/WorkspaceCreateDialog";
-import { listJoinableWorkspaces, type NoWorkspaceOffer } from "@/lib/workspaceAllowedEmailDomains";
+import { readWorkspaceOffer, type WorkspaceOffer } from "@/lib/workspaceAllowedEmailDomains";
+import { ArchivedTeamspacesAsk } from "./ArchivedTeamspacesAsk";
 import { AddPageWindowHost } from "./AddPageWindow";
 import { openAddPageWindow } from "./addPageWindowStore";
 import { SidebarFooter } from "./SidebarFooter";
@@ -43,7 +43,7 @@ import { useSidebarTeamspaceActions } from "./useSidebarTeamspaceActions";
 import { useServerProfiles } from "./useServerProfiles";
 import { useWorkspaceNumberKeys } from "./useWorkspaceNumberKeys";
 import { useWorkspaceMembershipAsk } from "./WorkspaceMembershipRequest";
-import { dropHeldWorkspaceFile, onWorkspaceCreateRequest } from "@/lib/openWorkspace";
+import { dropHeldWorkspaceFile, onWorkspaceCreateRequest, type WorkspaceAsk } from "@/lib/openWorkspace";
 import { takeWorkspaceCreateRequest } from "@/lib/startAsks";
 import { SidebarResizeHandle } from "./SidebarResizeHandle";
 import { endSidebarPeek, holdSidebarPeek, releaseSidebarPeek, sidebarWindowOpened, useSidebarPeek } from "./sidebarPeek";
@@ -58,7 +58,7 @@ export type SidebarProps = {
   /** The list has come: until then no workspace is not yet "none" — nor, while it is only what was kept here (workspacesRead false). */
   workspacesShown: boolean; workspacesRead?: boolean;
   /** The list has been read: an empty one means none. */
-  noWorkspaceOffer: NoWorkspaceOffer | null;
+  noWorkspaceOffer: WorkspaceOffer | null;
   pages: Page[];
   /** Pages in the trash with the page above them, for the favorites they keep. */
   trashedPages?: readonly Page[];
@@ -212,6 +212,8 @@ export function Sidebar({
   const noWorkspaceOffer = useSyncExternalStore(settingsWindowStore.subscribe, () => settingsWindowStore.get() ? null : offeredNoWorkspace);
   const trashActive = useSyncExternalStore(trashPanelStore.subscribe, () => trashAddressed || trashPanelStore.get() !== null);
   const [workspaceCreateOpen, setWorkspaceCreateOpen] = useState(false);
+  // What was asked of that window: a start chosen as it opens, or one to join.
+  const [createAsk, setCreateAsk] = useState<WorkspaceAsk | undefined>(undefined);
   const [teamspaceDialogOpen, setTeamspaceDialogOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const openPeopleFromInvite = useCallback(() => {
@@ -245,17 +247,17 @@ export function Sidebar({
   }, [onTeamspaceDialogOpenChange, workspace]);
 
   function changeWorkspaceCreateOpen(next: boolean) {
-    if (!next) openedByOffer.current = false;
+    if (!next) { openedByOffer.current = false; setCreateAsk(undefined); }
     setWorkspaceCreateOpen(next);
     onWorkspaceCreateOpenChange(next);
   }
 
-  const loadJoinable = useCallback((signal: AbortSignal) => listJoinableWorkspaces(session, signal), [session]);
+  const loadOffer = useCallback((signal: AbortSignal) => readWorkspaceOffer(session, signal), [session]);
   // Someone without a workspace, as after leaving their last one, is asked
   // to make or join one. Where they may not make
   // one the page says so, and only a workspace open to them asks.
   // Each offer asks once; while the settings window shows there is none yet.
-  const askedOffer = useRef<NoWorkspaceOffer | null>(null);
+  const askedOffer = useRef<WorkspaceOffer | null>(null);
   // The window this offer opened, not one the person opened: it closes once
   // a workspace comes (2026-11-06: a guest made a member found it still open).
   const openedByOffer = useRef(false);
@@ -264,7 +266,9 @@ export function Sidebar({
   useEffect(() => {
     if (besideWindow || !noWorkspaceOffer || askedOffer.current === noWorkspaceOffer || !pagesStartAt(window.location.pathname)) return;
     askedOffer.current = noWorkspaceOffer;
-    if (!noWorkspaceOffer.creationRestricted || noWorkspaceOffer.joinable) {
+    // The only one to join stands on the start itself (HomeNoWorkspace.tsx).
+    if (!noWorkspaceOffer.creationRestricted || noWorkspaceOffer.workspaces.length > 1) {
+      setCreateAsk(noWorkspaceOffer.workspaces.length ? "join" : undefined);
       changeWorkspaceCreateOpen(true);
       openedByOffer.current = true;
     }
@@ -274,10 +278,8 @@ export function Sidebar({
     changeWorkspaceCreateOpen(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only as the offer ends
   }, [noWorkspaceOffer]);
-  // What a request asked the new workspace to start from, chosen as the window opens.
-  const [createStart, setCreateStart] = useState<WorkspaceCreateChoice | undefined>(undefined);
-  useEffect(() => onWorkspaceCreateRequest((start) => {
-    setCreateStart(start);
+  useEffect(() => onWorkspaceCreateRequest((ask) => {
+    setCreateAsk(ask);
     changeWorkspaceCreateOpen(true);
   }));
   // Another account's "+ New workspace" in the workspace menu came here to start one.
@@ -376,7 +378,7 @@ export function Sidebar({
     onPage: thenClose(() => onCreatePage(undefined, true)),
     onDatabase: () => openAddPageWindow({ place: { kind: "private" }, mode: "database" }),
   };
-  // A phone drawer's "알림과 설정", "멤버" and "휴지통" open over the drawer,
+  // A phone drawer's "알림과 설정", "사람" and "휴지통" open over the drawer,
   // there again at the same scroll as they close.
   const overDrawer = (run: () => void) => () => {
     setUpdatesOpen(false);
@@ -425,7 +427,7 @@ export function Sidebar({
       data-phone={phone ? "true" : undefined}
       data-open={open}
       data-collapsed={collapsed ? peek ?? "true" : undefined}
-      onPointerEnter={peek ? holdSidebarPeek : undefined} onPointerLeave={peek === "out" ? () => releaseSidebarPeek(false) : undefined}
+      onPointerEnter={peek ? holdSidebarPeek : undefined} onPointerLeave={peek === "out" ? releaseSidebarPeek : undefined}
       data-resizing={resizing ? "true" : undefined}
       data-sections-ready={sidebarLayout.loaded && sidebarTeamspaces.loaded ? "true" : undefined}
       aria-label={t("sidebar")}
@@ -447,23 +449,21 @@ export function Sidebar({
       />
       {inbox.rendered && inboxId ? (
         <Suspense fallback={mobile ? <div className={styles.inboxLoading} aria-hidden="true" /> : null}>
-          <ErrorBoundary scope="sidebar-inbox">
-            <UpdatesPanel
-              exiting={inbox.exiting}
-              left={width}
-              onClose={() => setUpdatesOpen(false)}
-              phoneFoot={phone ? <SidebarPhoneFoot guest={guest} newChoices={newChoices} onOpenSearch={openSearch} /> : undefined}
-              pinned={mobile || touch ? null : inbox.pinned}
-              onPinnedChange={inbox.setPinned}
-              width={inbox.width}
-              onWidthChange={inbox.setWidth}
-              pages={pages}
-              placement={phone ? "phone" : mobile ? "sidebar-inline" : "sidebar"} touch={touch}
-              session={session}
-              workspaceId={inboxId} workspaceName={workspace?.name}
-              workspaceIcon={workspace?.icon}
-            />
-          </ErrorBoundary>
+          <UpdatesPanel
+            exiting={inbox.exiting}
+            left={width}
+            onClose={() => setUpdatesOpen(false)}
+            phoneFoot={phone ? <SidebarPhoneFoot guest={guest} newChoices={newChoices} onOpenSearch={openSearch} /> : undefined}
+            pinned={mobile || touch ? null : inbox.pinned}
+            onPinnedChange={inbox.setPinned}
+            width={inbox.width}
+            onWidthChange={inbox.setWidth}
+            pages={pages}
+            placement={phone ? "phone" : mobile ? "sidebar-inline" : "sidebar"} touch={touch}
+            session={session}
+            workspaceId={inboxId} workspaceName={workspace?.name}
+            workspaceIcon={workspace?.icon}
+          />
         </Suspense>
       ) : null}
       {inbox.rendered && inboxId && mobile && !phone ? null : (
@@ -526,6 +526,7 @@ export function Sidebar({
           </PageTreeProvider>
         </>
       )}
+      {phone && !guest ? <ArchivedTeamspacesAsk session={session} workspace={workspace} /> : null}
       {phone ? <SidebarPhoneTabBar guest={guest} inboxUnread={inbox.unread} inboxActive={inbox.active} newChoices={newChoices}
         onOpenHome={homeRow ? thenClose(onOpenHome) : undefined}
         onOpenInbox={() => setUpdatesOpen((current) => !current)} onOpenSearch={openSearch} pageFoot={!open && !inbox.active} />
@@ -538,14 +539,16 @@ export function Sidebar({
       {workspaceCreateOpen && (
         <Suspense fallback={null}>
           <WorkspaceCreateDialog
-            initialChoice={createStart}
-            onClose={() => { setCreateStart(undefined); dropHeldWorkspaceFile(); changeWorkspaceCreateOpen(false); }}
+            initialChoice={createAsk === "join" ? undefined : createAsk}
+            joinFirst={createAsk === "join"}
+            knownOffer={noWorkspaceOffer}
+            onClose={() => { dropHeldWorkspaceFile(); changeWorkspaceCreateOpen(false); }}
             onCreate={async (input) => {
               const workspace = await onCreateWorkspace(input);
               changeWorkspaceCreateOpen(false);
               return workspace;
             }}
-            loadJoinable={loadJoinable}
+            loadOffer={loadOffer}
             onJoin={async (workspaceId) => {
               await onJoinWorkspace(workspaceId);
               changeWorkspaceCreateOpen(false);
@@ -566,17 +569,15 @@ export function Sidebar({
         loadDatabaseSources={loadDatabaseSources} workspace={workspace} onCreateRootPage={onCreateRootPage} onOpenPage={(page, replace) => onOpenPage(page, false, replace)} />
       {teamspaceDialogOpen && workspace && (
         <Suspense fallback={null}>
-          <ErrorBoundary scope="teamspace-dialog">
-            <TeamspaceDialog
-              session={session}
-              workspace={workspace}
-              initialTeamspaceId={teamspaceDialogTargetId}
-              initialView={teamspaceDialogView}
-              initialInvite={teamspaceDialogInvite}
-              initialTab={teamspaceDialogTab}
-              onClose={() => changeTeamspaceDialogOpen(false)}
-            />
-          </ErrorBoundary>
+          <TeamspaceDialog
+            session={session}
+            workspace={workspace}
+            initialTeamspaceId={teamspaceDialogTargetId}
+            initialView={teamspaceDialogView}
+            initialInvite={teamspaceDialogInvite}
+            initialTab={teamspaceDialogTab}
+            onClose={() => changeTeamspaceDialogOpen(false)}
+          />
         </Suspense>
       )}
     </>

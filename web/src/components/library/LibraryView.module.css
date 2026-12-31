@@ -407,6 +407,14 @@
   gap: 12px;
   height: 144px;
 }
+/* In a teamspaces table wider than the window its buttons keep in sight, over the table's middle as far as that is. */
+.teamspaceTable .noResults {
+  inset-inline: 8px;
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding-inline-end: 8px;
+}
 /* The gray outline button: 28px, 8px in, a 1px line, 14px/500,
    an 11px mark 5px before the words. */
 .emptyButton {
@@ -633,9 +641,10 @@
   flex: 0 0 calc(100% * 0.35 + 8px);
 }
 
-/* Its heads' names 30px into their columns. */
+/* Its heads in the secondary colour, their names 30px into their columns. */
 .teamspaceTable .headRow .columnStatic {
   gap: 6px;
+  color: var(--text-secondary);
 }
 
 /* A teamspace's pages read lighter than the teamspaces. */

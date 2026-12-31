@@ -1,6 +1,7 @@
 // Package sharedweb carries the shared layer's words the server draws pages
 // of its own with, in every language they are translated to: read from the
-// catalogs themselves, so a translation needs nothing written again.
+// catalogs themselves, so a translation needs nothing written again. And the
+// script such a page and the screens both run.
 package sharedweb
 
 import "embed"
@@ -25,3 +26,11 @@ var SignInEnded embed.FS
 //
 //go:embed src/locales/*/appLoginReturn.json
 var AppLoginReturn embed.FS
+
+// AppsUnsentMoved is the script by which what the installed apps left in a
+// browser as not sent yet follows its server to a new address, a function of
+// the names it is kept by (src/appDataKept.ts); lines that are only a comment
+// are for who reads it.
+//
+//go:embed src/appsUnsentMoved.js
+var AppsUnsentMoved string

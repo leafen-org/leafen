@@ -136,7 +136,11 @@ type replicationRunner struct {
 	// paused is read by every change the server takes, and hold has those of
 	// its first moments wait (replica_start_hold.go).
 	paused atomic.Bool
-	hold   atomic.Pointer[replicaStartHold]
+	// handingOver is that pause as its standby takes over (serverHandingOver).
+	handingOver atomic.Bool
+	hold        atomic.Pointer[replicaStartHold]
+	// changes are those the server is taking now (replica_handover_taken.go).
+	changes changesUnderWay
 	// standby is what the screen shows of a standby's following, and whether
 	// it was asked to take over now.
 	standby standbyStatus
@@ -479,8 +483,17 @@ func (runner *replicationRunner) notePauseAt(session *replicationSession, left b
 		}
 	}
 	runner.setStatus(func(status *replicationStatus) { status.Paused = paused && status.State != replicationStateMoved })
+	runner.handingOver.Store(session != nil && session.handoverPaused.Load())
 	runner.notePaused(paused)
 	return pausing
+}
+
+// serverHandingOver is whether what this server takes no changes for is its
+// standby, asked to take over: the screens say so, rather than that its place
+// is out of reach.
+func serverHandingOver(app core.App) bool {
+	runner, ok := app.Store().Get(replicationRunnerStoreKey).(*replicationRunner)
+	return ok && runner.handingOver.Load()
 }
 
 // replicationPaused is whether this server takes no changes for now: a

@@ -9,6 +9,7 @@ import { cellSpans } from "@/components/database/richTextCellModel";
 import { useCommentMentionSnapshot } from "@/components/comments/commentMentionContext";
 import { titleOnOneLine } from "./titlePaste";
 import { fieldKey } from "@/lib/fieldKeyBoundary";
+import { composedWordsGoNow } from "@/lib/composedWordsGo";
 
 type Draft = { title: string; spans?: TextSpan[] };
 
@@ -106,14 +107,14 @@ export function useRenameTitleField({ title, spans, placeholder, className, care
     active: !kept && !asTyped, draft: draftKey(draft), initial: draftKey(shown),
     save: () => saveRef.current(written.current), holding: () => handle.current?.composing() === true,
   });
-  // Kept at each key, the words go once the typing pauses or ends; mid-composition they wait for its end.
+  // Kept at each key, the words go once the typing pauses or ends; mid-composition they wait for its end, or the page's.
   const keep = (next: Draft) => {
     const keeping = keptRef.current;
     if (!keeping) return;
     const value = { title: next.title, spans: spansOf(next) }, operations = keeping.operations?.(value);
     typing.key({ recordKey: keeping.recordKey, kind: keeping.kind, hostPageId: keeping.hostPageId, ...(keeping.row ? { row: keeping.row } : {}),
       ...(operations?.length ? { operations } : {}), value, base: keeping.base(savedOn.current) }, () => {
-      if (handle.current?.composing()) return;
+      if (handle.current?.composing() && !composedWordsGoNow()) return;
       if (draftKey(written.current) !== lastSaved.current) saveRef.current(written.current);
       else typing.sent();
     });

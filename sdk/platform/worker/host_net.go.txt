@@ -80,7 +80,20 @@ type relayAsk struct {
 	// Port only looks whether an address of a list takes connections
 	// (listedAt), and sends nothing: no Method, Headers or Body goes with it.
 	Port bool
+	// People are those whose email addresses Leafen writes into Body, by their
+	// IDs, where it has emailOf(id): the app never sees them. The address is one
+	// of network.emails, the run is for a person, and one of them that person
+	// doesn't find here has nothing sent (not_found). A redirect isn't followed.
+	// With "minLeafen": "1.0.2".
+	People []string
 }
+
+// emailOf stands in a call's Body for the email address of someone in its
+// People, which Leafen writes there as the call leaves:
+//
+//	relayOne(relayAsk{Method: "POST", URL: events, Headers: headers, People: []string{id},
+//		Body: `{"attendees": [{"email": "` + emailOf(id) + `"}]}`})
+func emailOf(id string) string { return "{{person:" + id + ".email}}" }
 
 // asked is a call as Leafen takes it, naming what is new in 1.0.0 only where
 // it is used: an older Leafen takes no field it doesn't know.
@@ -97,6 +110,9 @@ func (call relayAsk) asked() map[string]any {
 	}
 	if call.Stays {
 		asked["redirects"] = false
+	}
+	if len(call.People) > 0 {
+		asked["people"] = call.People
 	}
 	return asked
 }

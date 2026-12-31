@@ -12,5 +12,7 @@
   "sendFailed": "Kan het niet verzenden. Probeer het opnieuw.",
   "cantSee": "Kan het niet openen",
   "willShare": "Bij verzenden wordt het gedeeld met {{name}}",
+  "willLetComment": "Na het verzenden kan {{name}} erop reageren",
+  "willLetEdit": "Na het verzenden kan {{name}} het bewerken",
   "cantShare": "{{name}} kan dit niet openen en alleen iemand met volledige toegang kan het delen. Vraag iemand met volledige toegang om het te delen."
 }

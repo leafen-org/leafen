@@ -175,7 +175,7 @@ func graphReaderRooms(app core.App, rooms []string) (map[string]string, []string
 		Page string `db:"page_id"`
 	}{}
 	if err := app.DB().NewQuery(`
-		SELECT [[id]], [[page_id]] FROM {{leafen_database_rows}}
+		SELECT [[id]], ` + databaseReadPageSQL("[[data_source_id]]", "[[page_id]]") + ` AS [[page_id]] FROM {{leafen_database_rows}}
 		WHERE [[id]] IN (SELECT [[value]] FROM json_each({:rooms}))
 	`).Bind(dbx.Params{"rooms": string(encoded)}).All(&rows); err != nil {
 		return nil, nil, err
@@ -215,8 +215,10 @@ func graphReaderPagesReading(app core.App, readers []string, changed map[string]
 	pages := []string{}
 	if err := app.DB().NewQuery(`
 		WITH [[changed]] AS (
-			SELECT [[id]], [[page_id]] FROM {{leafen_data_sources}}
+			SELECT [[id]], ` + dataSourceReadPageSQL + ` FROM {{leafen_data_sources}}
 			WHERE [[page_id]] IN (SELECT [[value]] FROM json_each({:changed}))
+				OR [[id]] IN (SELECT [[stand]].[[source_id]] FROM (` + heldDatabaseStandsSQL + `) [[stand]]
+					WHERE [[stand]].[[home]] IN (SELECT [[value]] FROM json_each({:changed})))
 		), [[readers]] AS (SELECT [[value]] AS [[page_id]] FROM json_each({:readers}))
 		SELECT DISTINCT [[page_id]] FROM (
 			SELECT [[member]].[[page_id]] FROM {{leafen_database_container_sources}} AS [[member]]

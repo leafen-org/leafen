@@ -336,6 +336,11 @@ func mcpDataSourceElement(
 		return "", err
 	}
 	state := map[string]any{"name": mcpDatabaseTitleAsIndexed(app, location.ID, location.Title), "schema": schema, "url": mcpDataSourceURL(app, location.ID)}
+	if state["description"], err = mcpDataSourceDescription(app, authority, location); err != nil {
+		return "", err
+	} else if state["description"] == "" {
+		delete(state, "description")
+	}
 	if len(unqueryable) > 0 {
 		state["notAvailableInQuerySql"] = unqueryable
 	}

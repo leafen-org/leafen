@@ -16,7 +16,9 @@ const nativeServiceSwitchesChecksum = "cff4ded8a9af4cf08256b37acf54cfbc83cd4ea04
 // serviceAccountWaitsTable keeps, for each service that was off, what
 // happened to an account meanwhile: kind serviceWaitChanged, its name or
 // address changed; serviceWaitDeparted, it was deleted, with the name and
-// photo it showed just before.
+// photo it showed just before. For a service that is on too, it keeps whoever
+// came by its invitation until the service has taken them in
+// (service_arrivals.go).
 const serviceAccountWaitsTable = "leafen_service_account_waits"
 
 var serviceSwitchesSchema = []string{

@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"leafen.org/leafen/internal/appengine"
 )
@@ -18,7 +19,8 @@ import (
 // remote or reads off a wall. The manifest only wishes for a name
 // (endpoints[].short); the administrator gives it as they open the endpoint —
 // that name, another or none — and it stands with the endpoint's opening: it
-// ends as the endpoint is shut or the app removed. The server leads a browser
+// ends as the endpoint is shut or the app removed, and is offered again as the
+// endpoint is opened again soon (endpoint_aside.go). The server leads a browser
 // on from it to the endpoint's own address and answers nothing at it
 // (internal/app/root_names.go), so what an endpoint may answer, to whom and
 // how often is decided at the one address.
@@ -93,9 +95,13 @@ func (service *Service) shortRefused(ctx context.Context, app *installed, key, n
 	return shortTaken, nil
 }
 
-// wishedShort is the short address an app wishes for an endpoint of its, "" for
+// wishedShort is the short address an endpoint of an app's is offered as it is
+// opened: the one it had till it was shut, or the one the app wishes for, "" for
 // none, or one it can't have.
 func (service *Service) wishedShort(ctx context.Context, app *installed, endpoint endpointPart) string {
+	if had, err := service.shortBefore(ctx, app, endpoint.Key); err == nil && had != "" {
+		return had
+	}
 	if endpoint.Short == "" {
 		return ""
 	}
@@ -153,33 +159,55 @@ type addressAsked struct {
 	Endpoint string `json:"endpoint"`
 }
 
-// endpointLink is the address of one of an app's endpoints: public once it
-// answers anyone, and then the short address the administrator gave it.
+// endpointLink is the address of one of an app's endpoints, and the short one
+// the administrator gave it.
 type endpointLink struct {
-	URL    string `json:"url"`
-	Public bool   `json:"public"`
-	Short  string `json:"short,omitempty"`
+	URL   string `json:"url"`
+	Short string `json:"short,omitempty"`
+	endpointPaths
+}
+
+// endpointPaths is where an endpoint is on the server, whatever the server's
+// own address: what comes after that, in the endpoint's address and in its
+// short one; public once it answers anyone, and only then has it a short one.
+type endpointPaths struct {
+	Path      string `json:"path"`
+	ShortPath string `json:"shortPath,omitempty"`
+	Public    bool   `json:"public"`
 }
 
 // linkToEndpoint answers a worker's leafen_link for one of its app's own
-// endpoints, for it to tell its people where to open it.
+// endpoints, for it to tell its people where to open it. With no address of
+// the server's (origin) the no it is told says the paths alone: which name the
+// request came by is its asker's word, and never fills in for it.
 func (service *Service) linkToEndpoint(ctx context.Context, app *installed, asked addressAsked, origin string) ([]byte, error) {
 	at := slices.IndexFunc(app.manifest.Endpoints, func(each endpointPart) bool { return each.Key == asked.Endpoint })
 	if at < 0 || asked.Open != "" {
 		return nil, saysNo(reasonRequest, `leafen_link takes {"open": "…"}, or {"endpoint": "…"} with the key of one of the app's own`)
 	}
-	link := endpointLink{URL: origin + endpointPath(app.manifest.Slug, asked.Endpoint)}
+	paths := endpointPaths{Path: endpointPath(app.manifest.Slug, asked.Endpoint)}
 	if app.manifest.Endpoints[at].Public {
 		opened, short, err := service.endpointStanding(ctx, app.manifest.ID, asked.Endpoint)
 		if err != nil {
 			return nil, err
 		}
-		if link.Public = opened; short != "" && !service.rootNameHeld(short) {
-			link.Short = origin + "/" + short
+		if paths.Public = opened; short != "" && !service.rootNameHeld(short) {
+			paths.ShortPath = "/" + short
 		}
+	}
+	if origin == "" {
+		no := saysNo(reasonNotSet, "%s", noAddressElsewhere)
+		no.endpointPaths = &paths
+		return nil, no
+	}
+	link := endpointLink{URL: origin + paths.Path, endpointPaths: paths}
+	if paths.ShortPath != "" {
+		link.Short = origin + paths.ShortPath
 	}
 	return json.Marshal(link)
 }
+
+const noAddressElsewhere = "This server has no address people elsewhere open it at."
 
 // linker is the host function leafen_link for an app: an address its people
 // open it by, wherever they read it — so one only they can come in by, as
@@ -195,11 +223,11 @@ func (service *Service) linker(app *installed) appengine.HostFunc {
 			return nil, saysNo(reasonSize, "open is at most %d bytes", maxNoticeOpen)
 		}
 		origin := service.linkOrigin()
-		if origin == "" {
-			return nil, saysNo(reasonNotSet, "This server has no address people elsewhere open it at.")
-		}
 		if asked.Endpoint != "" {
 			return service.linkToEndpoint(ctx, app, asked, origin)
+		}
+		if origin == "" {
+			return nil, saysNo(reasonNotSet, "%s", noAddressElsewhere)
 		}
 		return json.Marshal(placeMade{URL: origin + appLink(app, asked.Open)})
 	}
@@ -207,7 +235,17 @@ func (service *Service) linker(app *installed) appengine.HostFunc {
 
 // openEndpoint keeps one of an app's public endpoints opened, with its short
 // address or none. A name kept by an endpoint that is no more is let go first.
+// When it was opened names the opening (endpointOpening), and is written to the
+// moment; one shut a while ago is opened as of when it was before (shutEndpoint).
 func (service *Service) openEndpoint(ctx context.Context, app *installed, key, short, by string) error {
+	shut, err := service.shutEndpoint(ctx, app.manifest.ID, key)
+	if err != nil {
+		return err
+	}
+	opened := shut.Opened
+	if opened == "" {
+		opened = appNow().UTC().Format(time.RFC3339Nano)
+	}
 	tx, err := service.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -219,7 +257,10 @@ func (service *Service) openEndpoint(ctx context.Context, app *installed, key, s
 		}
 	}
 	if _, err := tx.ExecContext(ctx, `INSERT INTO endpoint_open (app_id, endpoint, opened_by, opened_at, short) VALUES (?, ?, ?, ?, ?)
-		ON CONFLICT (app_id, endpoint) DO UPDATE SET short = excluded.short`, app.manifest.ID, key, by, stamp(appNow()), short); err != nil {
+		ON CONFLICT (app_id, endpoint) DO UPDATE SET short = excluded.short`, app.manifest.ID, key, by, opened, short); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM platform_settings WHERE key = ?`, shutSetting(app.manifest.ID, key)); err != nil {
 		return err
 	}
 	return tx.Commit()

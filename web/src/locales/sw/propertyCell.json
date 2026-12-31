@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "Imeshindwa kuendesha kitufe",
   "buttonExecutionPropertyClosed": "Kitufe hiki kinatumia sifa usiyoweza kuiona au kuibadilisha, kwa hivyo hakikufanya kazi. Mwombe mtu mwenye ufikiaji kamili wa hifadhidata akufungulie sifa hiyo.",
   "buttonExecutionRefused": "Sifa hii ya kitufe ina kitendo ambacho hakiwezi kuendeshwa. Kiangalie katika Hariri sifa.",
+  "buttonExecutionRulesAgain": "Kitufe hiki hakikuendeshwa: aina ya sifa inayotumiwa na kichujio chake imebadilika. Chagua kichujio tena katika Hariri sifa ya kitufe hiki.",
   "buttonExecutionTargetMissing": "Hifadhidata au ukurasa unaolengwa na kitendo cha sifa hii ya kitufe haupo hapa. Chagua tena katika Hariri sifa.",
   "calendarWeekdays": {
     "sun": "Jpi",
@@ -199,7 +200,6 @@
       "sentDone_other": "Imetumwa mara {{count}} · imeisha"
     },
     "acknowledgedBy": "{{name}} amethibitisha · {{at}}",
-    "someone": "Mtu fulani",
     "acknowledge": "Thibitisha",
     "acknowledgeFailed": "Imeshindwa kuthibitisha. Jaribu tena."
   },
@@ -228,7 +228,6 @@
   "linkPage": "Unganisha ukurasa",
   "unlinkPage": "Tenganisha ukurasa",
   "movePage": "Buruta ili kupanga upya",
-  "buttonUndoFailed": "Imeshindwa kutendua",
   "linkExisting": "Unganisha kilichopo",
   "addNewPage": "Ongeza mpya",
   "newRelatedPage": "Unda ukurasa mpya unaohusiana",

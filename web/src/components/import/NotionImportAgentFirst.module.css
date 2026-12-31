@@ -176,6 +176,11 @@
   font-weight: 600;
 }
 
+/* Why a new token is asked for takes the focus to be read from, not to be pressed. */
+.why {
+  outline: none;
+}
+
 /* Small ways out: "직접 가져오기", "에이전트에게 맡기기", "다른 토큰 사용". */
 .directLink {
   flex: 0 0 auto;

@@ -1,31 +1,12 @@
 /* The phone share sheet's invite screen (SharePhoneInvite in TopBarSharePhone.tsx), apart from the sheet's
-   other screens; its grey fields take the sheet's tint. */
+   other screens; its field is TouchInviteField's. */
 
 /* The invite screen: the field
    on white under the head, then grey headings over flat white rows. */
 .screen {
-  --share-tint: rgba(42, 28, 0, 0.07);
   display: flex;
   flex-direction: column;
   margin: -28px 0 -24px;
-}
-
-:global([data-theme="dark"]) .screen {
-  --share-tint: rgba(255, 255, 243, 0.082);
-}
-
-/* 42 Tall with a line under it; the people chosen
-   are grey chips on their own rows, 6 apart, and the field's words go on a row under them, 67 in all with one row. */
-.inviteField {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding-block: 9px; padding-inline: calc(9px + var(--phone-safe-start, 0px)) calc(9px + var(--phone-safe-end, 0px));
-  box-sizing: border-box;
-  border-top: 1px solid var(--border-subtle);
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--bg-elevated);
 }
 
 /* The line under the head lies on the field's white, not the head's grey:
@@ -33,58 +14,6 @@
    field draws it in the head's place. */
 :global([data-phone-sheet][data-share-phone-invite][data-share-invite-step] > [data-even="true"]) {
   border-bottom: 0;
-}
-
-.inviteField[data-chips="true"] {
-  padding-bottom: 4px;
-}
-
-.inviteField input {
-  flex: 1 0 100%;
-  min-width: 0;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--text-default);
-  font: inherit;
-  font-size: 17px;
-}
-
-/* One grey chip for an address, a member, a guest or a group alike, as on a phone (unlike the desktop's
-   guest colour): 24 tall, 16px words 8 in, a thin 9px cross in 14 six after them and seven from the end. */
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  box-sizing: border-box;
-  max-width: 100%;
-  min-width: 0;
-  height: 24px;
-  padding-block: 0;
-  padding-inline: 8px 7px;
-  border-radius: 4px;
-  background: var(--share-tint);
-  color: var(--text-default);
-  font-size: 16px;
-}
-
-.chip > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.chip button {
-  display: inline-flex;
-  flex: none;
-  width: 14px;
-  height: 14px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--icon-secondary);
 }
 
 /* A heading over a group of rows: its 16.5 line 28.625 under
@@ -164,6 +93,16 @@
   font-size: 15px;
 }
 
+/* Under the name of someone shared with on a page above: which page. */
+.screenFrom {
+  display: block;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+}
+
 /* "ⓘ" help after the lists, a row of its own after a 27 gap with the group's lines, its words in the secondary
    grey. */
 .screenHelp {
@@ -185,7 +124,7 @@
   font-size: 12px;
 }
 
-.screen[data-window="true"] .inviteField + .screenLabel {
+.screen[data-window="true"] > [data-touch-invite-field] + .screenLabel {
   padding-block-start: 9px;
 }
 

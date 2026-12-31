@@ -163,7 +163,8 @@ function walk(directory) {
     } else if (name.endsWith('.json')) {
       const visit = (value, at) => {
         if (typeof value === 'string') shown(`${where} ${at}`, value)
-        else if (value && typeof value === 'object') for (const [key, child] of Object.entries(value)) visit(child, `${at}.${key}`)
+        // An app's tags are what people look for it by, in their own words, and no screen shows them.
+        else if (value && typeof value === 'object') for (const [key, child] of Object.entries(value)) if (`${name}${at}.${key}` !== 'leafen-app.json.tags') visit(child, `${at}.${key}`)
       }
       visit(JSON.parse(readFileSync(path, 'utf8')), '')
     }
@@ -183,7 +184,7 @@ for (const source of sources) {
 // holds an object whose `ko` is Korean words, nor, of a service's, three rows or more of an English and a Korean one side
 // by side. Not so are words a person types, found by any language's; day names no catalog has, kept for every language
 // that has them; and fonts by their own names.
-const heldInCode = new Set(['web/src/lib/pageMenuSearchWords.ts', 'leafen-office/office-web/src/menus/searchIndex.ts', 'web/src/lib/dateWords.ts', 'leafen-office/office-web/src/menus/fontLibrary.ts'])
+const heldInCode = new Set(['web/src/lib/pageMenuSearchWords.ts', 'leafen-office/office-web/src/menus/searchIndex.ts', 'web/src/lib/dateWords.ts', 'leafen-office/office-web/src/menus/fontLibrary.ts', 'leafen-office/office-web/src/hangulFaces.ts'])
 function wordsInCode(directory) {
   for (const name of readdirSync(directory)) {
     const path = join(directory, name)

@@ -30,8 +30,8 @@ const notionImportLinkSourceSQL = `(([[kind]]='property' AND (instr([[text]], '"
 	`OR instr([[text]], '"type":"rollup"')>0)) OR ([[kind]]='row' AND (instr([[text]], '"type":"relation"')>0 ` +
 	`OR [[parent_source_id]] IN (SELECT [[value]] FROM json_each({:objectDatabases})) ` +
 	`OR EXISTS (SELECT 1 FROM {{leafen_notion_migration_ledger}} AS [[before]] WHERE [[before]].[[migration_id]]={:migrationId} ` +
-	`AND [[before]].[[source_id]]={{leafen_notion_import_sources}}.[[source_id]] AND [[before]].[[kind]]='row' ` +
-	`AND instr([[before]].[[state]], '"type":"relation"')>0))))`
+	`AND [[before]].[[source_id]]={{leafen_notion_import_sources}}.[[source_id]] AND ([[before]].[[kind]]='row' ` +
+	`AND instr([[before]].[[state]], '"type":"relation"')>0 OR [[before]].[[kind]]='` + notionMigrationLedgerRelations + `')))))`
 
 const notionImportLinkViewSQL = `[[kind]]='view'`
 
@@ -126,6 +126,9 @@ func newNotionImportLinker(
 }
 
 func (r *durableJobRunner) linkNotionImportChunk(job storedJob, payload notionImportJobPayload) error {
+	if payload.MigrationRerunSince > 0 {
+		payload.overwrote = &payload.Touched.Overwritten
+	}
 	var titles keptObjectTitlesWindow
 	if err := r.app.RunInTransaction(func(txApp core.App) error {
 		current, err := loadStoredJob(txApp, job.ID, "")

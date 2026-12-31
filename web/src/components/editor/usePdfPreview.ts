@@ -1,8 +1,8 @@
 import { shownFileName } from "../../../../shared-web/src/fileNames";
-import { useEffect, useState } from "react";
-import { api } from "../../api";
+import { useEffect, useRef, useState } from "react";
 import { isManagedFileBlock, type GraphBlock } from "../../contentGraph";
-import { createFileDownloadCapabilityResolver } from "../../lib/fileDownloadCapability";
+import { fileWaitsForServer, retryWhenServerMayAnswer, triesInRow } from "../../lib/serverReach";
+import { readStoredFileAt } from "../../lib/storedFileRead";
 import { createPdfPreviewObjectURL, createPdfPreviewObjectURLFromResponse } from "../../lib/pdfPreview";
 import { createUrlMetadataApi, readPublishedLinkedPdf } from "../../urlMetadataApi";
 import { urlMetadataErrorCodes } from "../../urlMetadataWire.generated";
@@ -15,10 +15,14 @@ import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 export type PdfStatus =
   | ""
   | "pdf.loading"
+  | "showsWhenConnected"
   | "pdf.notFound"
   | "pdf.publicUnavailable"
   | "pdf.previewFailed"
   | "pdf.linkPreviewFailed";
+
+/** Being read: one that waits for the server goes on saying so while it is asked for again. */
+const stillWaiting = (status: PdfStatus): PdfStatus => status === "showsWhenConnected" ? status : "pdf.loading";
 
 /** A PDF's name: its kept one, else a link's address's last part, as a linked file's row (MediaBlockContent). */
 export function pdfFileName(block: GraphBlock, externalURL: string) {
@@ -47,6 +51,9 @@ export function usePdfPreview(adapter: NativeEditorGraphAdapter, block: GraphBlo
   const [broken, setBroken] = useState(false);
   // The linked address whose answer was no PDF: the server said so.
   const [notPdfAt, setNotPdfAt] = useState("");
+  // Read again, once the server may answer, a PDF it was away for.
+  const [again, setAgain] = useState(0);
+  const tries = useRef(triesInRow());
 
   useEffect(() => {
     setBroken(false);
@@ -72,8 +79,9 @@ export function usePdfPreview(adapter: NativeEditorGraphAdapter, block: GraphBlo
       }
       let live = true;
       let linkedURL = "";
+      let stopWaiting = () => {};
       const controller = new AbortController();
-      setStatus("pdf.loading");
+      setStatus(stillWaiting);
       setLoading(true);
       void (published ? readPublishedLinkedPdf(published(block.id), controller.signal)
         : createUrlMetadataApi().readLinkedPdf(session!, externalURL, controller.signal))
@@ -85,14 +93,22 @@ export function usePdfPreview(adapter: NativeEditorGraphAdapter, block: GraphBlo
           setStatus("");
           setLoading(false);
         })
-        .catch((error: unknown) => {
+        .catch(async (error: unknown) => {
+          const waits = await fileWaitsForServer(error);
           if (!live) return;
+          if (waits) {
+            setStatus("showsWhenConnected");
+            setLoading(false);
+            stopWaiting = retryWhenServerMayAnswer(() => setAgain((times) => times + 1), tries.current);
+            return;
+          }
           if (error instanceof LeafenApiError && error.code === urlMetadataErrorCodes.notPdf) setNotPdfAt(externalURL);
           setStatus("pdf.linkPreviewFailed");
           setLoading(false);
         });
       return () => {
         live = false;
+        stopWaiting();
         controller.abort();
         if (linkedURL) URL.revokeObjectURL(linkedURL);
       };
@@ -106,22 +122,22 @@ export function usePdfPreview(adapter: NativeEditorGraphAdapter, block: GraphBlo
     }
     let current = true;
     let objectURL = "";
-    // A published page reads the file from its public route.
-    const resolver = publicFileUrl ? null : createFileDownloadCapabilityResolver(
-      () => api.managedFileCapability(adapter.session!, fileId),
-    );
-    setStatus("pdf.loading");
+    let stopWaiting = () => {};
+    setStatus(stillWaiting);
     setLoading(true);
-    void createPdfPreviewObjectURL(async () => (
-      resolver ? (await resolver.resolve()).url : publicFileUrl!(fileId)
-    )).then((url) => {
+    void readStoredFileAt(fileId, publicFileUrl, (address) => createPdfPreviewObjectURL(() => address)).then((url) => {
       objectURL = url;
       if (!current) return URL.revokeObjectURL(url);
       setPreviewURL(url);
       setStatus("");
       setLoading(false);
-    }).catch(() => {
-      if (current) {
+    }).catch(async (error: unknown) => {
+      const waits = await fileWaitsForServer(error);
+      if (current && waits) {
+        setStatus("showsWhenConnected");
+        setLoading(false);
+        stopWaiting = retryWhenServerMayAnswer(() => setAgain((times) => times + 1), tries.current);
+      } else if (current) {
         // Read but no PDF (its bytes don't start as one): the broken box, as one pdf.js can't draw.
         setBroken(true);
         setStatus("");
@@ -130,10 +146,10 @@ export function usePdfPreview(adapter: NativeEditorGraphAdapter, block: GraphBlo
     });
     return () => {
       current = false;
-      resolver?.clear();
+      stopWaiting();
       if (objectURL) URL.revokeObjectURL(objectURL);
     };
-  }, [adapter.session, block.id, externalURL, fileId, managed, idle, publicFileUrl, unopened]);
+  }, [adapter.session, block.id, externalURL, fileId, managed, idle, publicFileUrl, unopened, again]);
 
   return {
     managed, externalURL, unopened, previewURL, status, loading, broken, setBroken,

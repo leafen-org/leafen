@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "Painikkeen suorittaminen epäonnistui",
   "buttonExecutionPropertyClosed": "Tämä painike käyttää ominaisuutta, jota et voi nähdä tai muuttaa, joten sitä ei suoritettu. Pyydä henkilöä, jolla on tietokantaan täydet käyttöoikeudet, avaamaan ominaisuus sinulle.",
   "buttonExecutionRefused": "Tässä painikeominaisuudessa on toiminto, jota ei voi suorittaa. Tarkista se kohdassa Muokkaa ominaisuutta.",
+  "buttonExecutionRulesAgain": "Tätä painiketta ei suoritettu: sen suodattimen käyttämän ominaisuuden tyyppi on muuttunut. Valitse suodatin uudelleen painikkeen kohdassa Muokkaa ominaisuutta.",
   "buttonExecutionTargetMissing": "Tietokanta tai sivu, johon tämän painikeominaisuuden toiminto viittaa, ei ole täällä. Valitse se uudelleen kohdassa Muokkaa ominaisuutta.",
   "calendarWeekdays": {
     "sun": "Su",
@@ -199,7 +200,6 @@
       "sentDone_other": "Lähetetty {{count}} kertaa · päättynyt"
     },
     "acknowledgedBy": "{{name}} kuittasi · {{at}}",
-    "someone": "Joku",
     "acknowledge": "Kuittaa",
     "acknowledgeFailed": "Kuittaaminen epäonnistui. Yritä uudelleen."
   },
@@ -228,7 +228,6 @@
   "linkPage": "Linkitä sivu",
   "unlinkPage": "Irrota sivu",
   "movePage": "Järjestä vetämällä",
-  "buttonUndoFailed": "Kumoaminen epäonnistui",
   "linkExisting": "Linkitä olemassa oleva",
   "addNewPage": "Lisää uusi sivu",
   "newRelatedPage": "Luo uusi liittyvä sivu",

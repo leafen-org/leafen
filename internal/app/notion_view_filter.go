@@ -28,8 +28,13 @@ type notionViewProperty struct {
 	FormulaResult string
 	// Options are a select's, multi-select's or status's options and Groups a
 	// status's groups (notion_view_filter_options.go); nil for any other.
-	// RolledOptions are those of the property a rollup rolls up.
-	Options, Groups, RolledOptions []notionViewOption
+	// RolledOptions and RolledGroups are those of the property a rollup rolls up.
+	Options, Groups, RolledOptions, RolledGroups, Gone []notionViewOption
+	// RolledID is that property's; OptionsWithheld: the reader doesn't see all of them.
+	RolledID        string
+	OptionsWithheld bool
+	// Config is its settings as they are kept.
+	Config string
 }
 
 type notionViewFilterScope struct {
@@ -65,6 +70,11 @@ type notionViewFilterScope struct {
 	// import), nested deeper than its API's requests take, without checking
 	// it as a request's (notionDataSourceFilterShape).
 	readsNotionForm bool
+	// statusGroups has a status filter name its groups by operators of their
+	// own (notion_view_filter_status_groups.go).
+	statusGroups bool
+	// oneRule reads a quick filter, which holds one rule and no compound.
+	oneRule bool
 }
 
 // notionViewPropertyListItems is how many properties the official API's
@@ -399,11 +409,24 @@ func (scope notionViewFilterScope) nativeViewCondition(
 		if err != nil {
 			return databaseQueryFilter{}, err
 		}
-		ids, err := scope.nativeOptionValues(property, values)
+		ids, err := scope.nativeOptionValues(property, condition, values)
 		if err != nil {
 			return databaseQueryFilter{}, err
 		}
 		value = ids
+	case "g":
+		values, err := notionViewGroupValues(raw, path+"."+condition)
+		if errors.Is(err, errNotionViewOptionShape) {
+			return databaseQueryFilter{}, invalid
+		}
+		if err != nil {
+			return databaseQueryFilter{}, err
+		}
+		ids, err := scope.nativeGroupValues(property, values)
+		if err != nil {
+			return databaseQueryFilter{}, err
+		}
+		operator, value = notionViewGroupConditions[condition], ids
 	case "u", "p":
 		// One page or person, as Notion's API takes it: a list is refused
 		// (seen 2026-11-12, "should be a string").
@@ -542,7 +565,7 @@ func (scope notionViewFilterScope) officialViewFilter(group *databaseQueryFilter
 			projected = scope.officialViewFilter(&group.Groups[term.index])
 		} else {
 			filter := group.Filters[term.index]
-			if projected = scope.officialViewCondition(filter); projected != nil {
+			if projected = scope.officialViewConditions(filter, true); projected != nil {
 				held++
 			}
 			if _, unnamed := projected.(notionViewUnnamedCondition); unnamed || databaseQueryFilterAwaitsValue(filter) {
@@ -566,15 +589,10 @@ func (scope notionViewFilterScope) officialViewFilter(group *databaseQueryFilter
 	return map[string]any{conjunction: children}
 }
 
-// notionViewUnnamedCondition is a rule whose condition Notion's API has no
-// words for, a range of days or a span from today ("오늘 기준 지난 1주") set
-// on the screen: a view's filter and quick filters read without it, the rule
-// still counting among its group's rules, as Notion's (seen 2026-11-11).
-type notionViewUnnamedCondition struct{}
-
-// officialViewCondition projects one rule in the official format, or nil for
-// a property the reader can't see.
-func (scope notionViewFilterScope) officialViewCondition(filter databaseQueryFilter) any {
+// officialViewConditionNaming projects one rule in the official format, or
+// nil for a property the reader can't see; grouped says that its values are
+// a status's groups, named by their own operators.
+func (scope notionViewFilterScope) officialViewConditionNaming(filter databaseQueryFilter, grouped bool) any {
 	property, found := scope.byID[filter.PropertyID]
 	stamp, stamped := scope.timestampNamed(filter.PropertyID)
 	if stamped {
@@ -614,6 +632,9 @@ func (scope notionViewFilterScope) officialViewCondition(filter databaseQueryFil
 	case (family == "multi" || family == "people" || family == "relation") && operator == "does_not_equal":
 		operator = "does_not_contain"
 	}
+	if grouped {
+		family, operator = notionViewStatusFamily, "group_"+operator
+	}
 	if _, named := notionViewConditionsByType[family][operator]; family != "" && !named {
 		return notionViewUnnamedCondition{}
 	}
@@ -637,14 +658,20 @@ func (scope notionViewFilterScope) officialViewCondition(filter databaseQueryFil
 				value = ids[0]
 			}
 		}
-		if kind == "o" {
+		if kind == "g" {
+			property.RolledOptions = property.RolledGroups
+		}
+		if kind == "o" || kind == "g" {
+			if property.OptionsWithheld && !property.namesOptions(value) {
+				return nil
+			}
 			value = property.officialOptionValues(value)
 		}
 		if text, _ := value.(string); kind == "d" && len(text) > 10 && text[10] == 'T' {
 			// A time of day reads back as the day it was written on.
 			value = text[:10]
 		}
-		if values, ok := value.([]any); ok && kind == "o" && len(values) == 1 {
+		if values, ok := value.([]any); ok && (kind == "o" || kind == "g") && len(values) == 1 {
 			value = values[0]
 		}
 	}

@@ -16,13 +16,13 @@ import (
 // over its value, the words it gained marked. The row's fan-out keeps each
 // changed property's value from before the change (databaseRowChangedProperty);
 // a follower's notice keeps, for the properties they may see, the value before
-// the first change in its window and after the last (databaseRowNoticeChanges,
+// the first change it takes in and after the last (databaseRowNoticeChanges,
 // kept where a notice's line spans are: these notices have no such line), and
 // the inbox gives them as its reader reads them, each property as it is named
 // now (notificationRowChangesNow).
 
 // databaseRowUpdateActivityPrefix heads a follower's row change notice's key,
-// "database-row-update:<row>:<actor>:<window>".
+// "database-row-update:<row>:<actor>:<what began it>" (database_row_notice_joined.go).
 const databaseRowUpdateActivityPrefix = "database-row-update:"
 
 // databaseRowNoticeValueRunes is how much of a long text value a notice
@@ -81,12 +81,15 @@ func databaseRowStoredValue(kind, value, spans string) pageHistoryRowValue {
 // BeforeWhole and AfterWhole then hold the whole values' fingerprints
 // (databaseRowNoticeWhole), empty for a side kept whole.
 type databaseRowNoticeChange struct {
-	PropertyID  string              `json:"propertyId"`
-	Before      pageHistoryRowValue `json:"before"`
-	After       pageHistoryRowValue `json:"after"`
-	From        int                 `json:"from,omitempty"`
-	BeforeWhole string              `json:"beforeWhole,omitempty"`
-	AfterWhole  string              `json:"afterWhole,omitempty"`
+	PropertyID string              `json:"propertyId"`
+	Before     pageHistoryRowValue `json:"before"`
+	After      pageHistoryRowValue `json:"after"`
+	From       int                 `json:"from,omitempty"`
+	// Again marks a property changed more than once since Before, whose values
+	// between the two aren't shown.
+	Again       bool   `json:"again,omitempty"`
+	BeforeWhole string `json:"beforeWhole,omitempty"`
+	AfterWhole  string `json:"afterWhole,omitempty"`
 }
 
 // databaseRowNoticeChanges is what a follower's notice keeps of a row's changes.
@@ -104,43 +107,19 @@ func decodeDatabaseRowNoticeChanges(stored string) (databaseRowNoticeChanges, bo
 	return kept, true
 }
 
-// loadDatabaseRowNoticeChanges reads the changes the notices with these IDs
-// keep already: a change in the same window joins its notice.
-func loadDatabaseRowNoticeChanges(app core.App, ids []string) (map[string]databaseRowNoticeChanges, error) {
-	kept := map[string]databaseRowNoticeChanges{}
-	if len(ids) == 0 {
-		return kept, nil
-	}
-	rows := []struct {
-		ID    string `db:"id"`
-		Spans string `db:"preview_spans"`
-	}{}
-	if err := app.DB().NewQuery(`
-		SELECT [[id]], [[preview_spans]] FROM {{leafen_notifications}}
-		WHERE ` + notificationIDListSQL("ids")).Bind(dbx.Params{"ids": notificationIDList(ids)}).All(&rows); err != nil {
-		return nil, err
-	}
-	for _, row := range rows {
-		if changes, ok := decodeDatabaseRowNoticeChanges(row.Spans); ok {
-			kept[row.ID] = changes
-		}
-	}
-	return kept, nil
-}
-
 // joinDatabaseRowNoticeChanges puts a change into those a notice keeps, its
 // values whole: a property it already names keeps its value from before the
 // first change and takes the new one; a property back to its value before
 // goes, as it shows no change — judged by the whole values, however long. A
 // long text is kept where it changed (databaseRowNoticeShown): where this
 // change falls in the part kept already, the new value is cut alike; where
-// not, the part where this change is shows its value just before it.
+// not, the part where this change is shows its value just before it. What
+// changed now comes first, the notice's others under it.
 func joinDatabaseRowNoticeChanges(kept databaseRowNoticeChanges, next []databaseRowNoticeChange) databaseRowNoticeChanges {
 	joined := databaseRowNoticeChanges{}
-	index := map[string]int{}
+	keeps := make(map[string]databaseRowNoticeChange, len(kept.Changes))
 	for _, change := range kept.Changes {
-		index[change.PropertyID] = len(joined.Changes)
-		joined.Changes = append(joined.Changes, change)
+		keeps[change.PropertyID] = change
 	}
 	for _, change := range next {
 		differs, long := databaseRowNoticeDiffers(change.Before, change.After)
@@ -148,13 +127,12 @@ func joinDatabaseRowNoticeChanges(kept databaseRowNoticeChanges, next []database
 		if long {
 			from = max(0, differs-databaseRowNoticeLeadRunes)
 		}
-		at, found := index[change.PropertyID]
+		held, found := keeps[change.PropertyID]
 		if !found {
-			index[change.PropertyID] = len(joined.Changes)
 			joined.Changes = append(joined.Changes, databaseRowNoticeShown(change.PropertyID, change.Before, change.After, from))
 			continue
 		}
-		held := joined.Changes[at]
+		delete(keeps, change.PropertyID)
 		if differs >= held.From && differs < held.From+databaseRowNoticeValueRunes {
 			from = held.From
 		}
@@ -164,7 +142,13 @@ func joinDatabaseRowNoticeChanges(kept databaseRowNoticeChanges, next []database
 		} else {
 			shown.BeforeWhole = databaseRowNoticeKeptWhole(held.Before, held.BeforeWhole)
 		}
-		joined.Changes[at] = shown
+		shown.Again = true
+		joined.Changes = append(joined.Changes, shown)
+	}
+	for _, change := range kept.Changes {
+		if _, untouched := keeps[change.PropertyID]; untouched {
+			joined.Changes = append(joined.Changes, change)
+		}
 	}
 	shown := joined.Changes[:0]
 	for _, change := range joined.Changes {
@@ -301,10 +285,18 @@ func notificationRowChangesNow(app core.App, readerID string, items []notificati
 		Where(dbx.In("id", ids...)).All(&properties) != nil {
 		return
 	}
-	named := map[string]notificationChangedProperty{}
+	named, sight := map[string]notificationChangedProperty{}, newSettingsSight(app, readerID)
+	told := map[string][]json.RawMessage{}
+	for _, changes := range kept {
+		for _, change := range changes.Changes {
+			told[change.PropertyID] = append(told[change.PropertyID], change.Before.Value, change.After.Value)
+		}
+	}
 	for _, property := range properties {
+		// dropped read: its options only; unread, a value of it is told without its name
+		config, _ := sight.changedPropertyConfig(property.ID, property.Type, notificationPropertyConfig(property.Config), told[property.ID]...)
 		named[property.ID] = notificationChangedProperty{ID: property.ID, Name: property.Name, Type: property.Type,
-			Position: property.Position, Config: notificationPropertyConfig(property.Config)}
+			Position: property.Position, Config: config}
 	}
 	closer := readerCloser(app, readerID)
 	order := make([]int, 0, len(kept))
@@ -330,7 +322,7 @@ func notificationRowChangesNow(app core.App, readerID string, items []notificati
 			// dropped read: names of a relation's pages only; unread, its change names none, as one closed to the reader
 			titles, _ := relationChangeRowTitles(app, readerID, before[change.PropertyID], after[change.PropertyID])
 			items[index].Changes = append(items[index].Changes, notificationPropertyChange{
-				Property: property, Before: before[change.PropertyID], After: after[change.PropertyID], RelationTitles: titles,
+				Property: property, Before: before[change.PropertyID], After: after[change.PropertyID], Again: change.Again, RelationTitles: titles,
 			})
 		}
 	}

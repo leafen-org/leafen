@@ -118,6 +118,11 @@ func pageMentionBlockWordsIn(document *crdt.Doc, block storedNotionBlock, say fu
 		return expression
 	}
 	spans, _ := rowPageBlockTextAsItStands(document, block.ID, false)
+	return pageMentionSpansWords(spans, say)
+}
+
+// pageMentionSpansWords is what rich text says, its mentions as say has them.
+func pageMentionSpansWords(spans []graphTextSpan, say func(graphTextSpan) string) string {
 	var words strings.Builder
 	for _, span := range spans {
 		switch {
@@ -152,7 +157,8 @@ func pageMentionBlockSayerClosing(app core.App, closer func() searchMentionClose
 	return func(span graphTextSpan) string {
 		switch span.Mention {
 		case "page", "database":
-			if searchMentionReach(closer(), span.Mention, span.PageID, span.DatabaseID) != mentionOpens {
+			reach := spanMentionReach(closer(), span)
+			if !reach.opens() {
 				return "@" + notionUnreachableMentionTitle
 			}
 			name := ""
@@ -162,7 +168,7 @@ func pageMentionBlockSayerClosing(app core.App, closer func() searchMentionClose
 			} else {
 				name, _, _ = pageMentionTargetNow(app, span.PageID)
 			}
-			if name == "" {
+			if name = reach.said(name, false); name == "" {
 				name = notionUnreachableMentionTitle
 			}
 			return "@" + name
@@ -232,7 +238,8 @@ func nameAnchoredPageMention(app core.App, writerID, workspaceID string, span *g
 // Public API's ID, or Leafen's for the MCP tools
 // (mcpBlockAnchor); its words with a mention in them said as "@" and what
 // the reader reads it by. A block gone from the page reads by its own
-// address, as one nothing answers to.
+// address, as one nothing answers to. One of a comment reads by its page's
+// title, at the comment's address there.
 func (reader notionMarkdownReader) blockMention(
 	app core.App, workspaceID string, mentions notionMarkdownMentions, readable func(string) bool,
 ) func(pageAddress, pageID, blockID string) (string, string, bool) {
@@ -261,6 +268,9 @@ func (reader notionMarkdownReader) blockMention(
 		return span.Text
 	}
 	return func(pageAddress, pageID, blockID string) (string, string, bool) {
+		if _, comment := mentionedCommentID(blockID); comment {
+			return pageAddress + "#" + blockID, mentions.PageTitle(pageID), true
+		}
 		// dropped read: words only; unread, the mention reads by its address.
 		block, there, _ := pageMentionAnchorBlock(app, pageID, blockID)
 		switch {
@@ -325,6 +335,9 @@ func readBlockMentionPreview(event *core.RequestEvent) error {
 	}
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	blockID := strings.TrimSpace(event.Request.PathValue("blockId"))
+	if commentID, comment := mentionedCommentID(blockID); comment {
+		return readCommentMentionPreview(event, user.Id, pageID, commentID)
+	}
 	block, found, err := loadStoredNotionBlock(event.App, blockID)
 	found = found && block.PageID == pageID
 	if err == nil && found {

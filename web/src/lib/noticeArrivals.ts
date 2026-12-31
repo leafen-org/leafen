@@ -44,3 +44,27 @@ export function announceUnreadCountChange(workspaceId: string) {
 export function onUnreadCountChange(listener: (workspaceId: string) => void): () => void {
   return follow(UNREAD_CHANGE_EVENT, listener);
 }
+
+const OWN_UNREAD_CHANGE_EVENT = "leafen:inbox-own-unread-change";
+
+/** What the person's own hand in the inbox did to its unread count: by how many it changed, or that none is left. */
+export type OwnUnreadChange = { workspaceId: string; by: number | "none" };
+
+/**
+ * Tells the badge what the person just did to a line of the open inbox — read,
+ * put back to unread, archived — as the line shows it, its write already held
+ * as on its way (ownWritesInFlight.ts), so the count and the line change in
+ * one go (2026-12-28: the badge followed its line two seconds later).
+ */
+export function announceOwnUnreadChange(change: OwnUnreadChange) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent<OwnUnreadChange>(OWN_UNREAD_CHANGE_EVENT, { detail: change }));
+}
+
+/** Follows what the person's own hand in the inbox does to its unread count. */
+export function onOwnUnreadChange(listener: (change: OwnUnreadChange) => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const handle = (event: Event) => listener((event as CustomEvent<OwnUnreadChange>).detail);
+  window.addEventListener(OWN_UNREAD_CHANGE_EVENT, handle);
+  return () => window.removeEventListener(OWN_UNREAD_CHANGE_EVENT, handle);
+}

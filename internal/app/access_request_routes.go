@@ -74,7 +74,18 @@ func createGuestAccessRequestRoute(event *core.RequestEvent) error {
 	if !appTokenCall(event) {
 		ctx = withServerPersonFound(ctx, event.App, user.Id, strings.TrimSpace(input.PrincipalType), strings.TrimSpace(input.PrincipalID))
 	}
-	response, err := requestGuestInvite(ctx, event.App, user.Id, strings.TrimSpace(event.Request.PathValue("pageId")), input)
+	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
+	// An installed app's person is asked only for a request that would be made (user_key_acting_ask.go).
+	if err := rehearseBeforeAsking(event, func(txApp core.App) error {
+		_, err := requestGuestInvite(ctx, txApp, user.Id, pageID, input)
+		return err
+	}); err != nil {
+		return accessRequestError(event, err)
+	}
+	if asked, err := askBeforeActing(event); asked {
+		return err
+	}
+	response, err := requestGuestInvite(ctx, event.App, user.Id, pageID, input)
 	if err != nil {
 		return accessRequestError(event, err)
 	}

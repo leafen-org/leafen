@@ -4,15 +4,20 @@ import { useTranslation } from "react-i18next";
 import type { Session } from "@/types";
 import { styles } from "./topBarStyles";
 import type { SitePreviewSettings } from "./TopBarShareSitePreview";
-import { pageTitle, siteHeadTitle } from "./topBarShareModel";
+import { pageTitle, shareParentTitle, siteHeadTitle } from "./topBarShareModel";
+import { isClosedName } from "@/lib/closedMentions";
+import type { SiteFromAbove } from "./TopBarSharePublishTab";
 import { TopBarSitePublishIntro } from "./TopBarSitePublishIntro";
 import { TopBarSiteIndexing } from "./TopBarSiteIndexing";
 import { TopBarSiteEmbed, TopBarSitePublished, TopBarSiteSocial } from "./TopBarSitePublished";
 import { LocalAddressHint } from "@/components/product/LocalAddressHint";
+import { TakeLinkPart } from "@/components/take/TakeLinkPart";
 import { GlobeIcon, GlobeOffIcon } from "@/icons/leafen";
 import access from "./TopBarShareAccess.module.css";
 import shareStyles from "./TopBarShare.module.css";
 import { ShareErrorLine } from "./ShareErrorLine";
+import { TurnedOffNote } from "./TurnedOffNote";
+import type { TurnedOff } from "@/lib/pageTurnedOff";
 
 /** The tab for someone without full access, or for its owner while the page is held (`held`, what holds it). */
 export function TopBarSharePublishNeedsAccess({ held }: { held: string }) {
@@ -44,17 +49,20 @@ export function TopBarSharePublishInTrash({ onRestore }: { onRestore?: () => voi
 /**
  * The publish tab: the intro before a page is published, then the published
  * site's rows and the screens they open. "사이트 스타일 사용자 지정" opens
- * the site editor over everything (`SiteStyleEditor`).
+ * the site editor over everything (`SiteStyleEditor`). Under either, "다른
+ * 리펜에서 가져가게 하기", which publishing turns neither on nor off.
  */
 export function TopBarShareSitePanel({
+  above,
   addressError,
   busy,
   controlsDisabled,
   copied,
   errorCode,
   failure,
-  navigationCandidates,
+  pages,
   onAddressChange,
+  onAddressLeft,
   onCopy,
   onIndexingChange,
   onSearchDetailsSave,
@@ -67,7 +75,8 @@ export function TopBarShareSitePanel({
   onUnpublish,
   page,
   published,
-  publishingAllowed,
+  publishingOff,
+  onLeaveWindow,
   searchErrors,
   session,
   siteLink,
@@ -75,8 +84,11 @@ export function TopBarShareSitePanel({
   siteTitle,
   siteDescription,
   siteDefaultDescription,
+  mayLetTake,
   untitled,
 }: {
+  /** The page whose panel it is, where the site is that of a page above it, `page` (TopBarSiteFromAbove). */
+  above?: SiteFromAbove;
   /** Why the address typed in the address row can't be the site's (another site has it). */
   addressError: string;
   busy: boolean;
@@ -85,10 +97,13 @@ export function TopBarShareSitePanel({
   errorCode: string;
   /** Why the published panel's last change, other than its address, didn't take: said at the end of the screen it was made on. */
   failure: string;
-  navigationCandidates: SharePage[];
+  /** The workspace's pages, by which the preview names those the page holds. */
+  pages: SharePage[];
   onCopy: () => void;
   /** Publishes the site at the page path typed in the address row, saying whether it took (shareChangeTook). */
   onAddressChange: (slug: string) => Promise<boolean>;
+  /** The path typed there is given up. */
+  onAddressLeft: () => void;
   /** Lets search engines index the site or not, kept at once. */
   onIndexingChange: (value: boolean) => void;
   /** Keeps the site's link title and description ("변경 사항 저장"), saying whether they took (shareChangeTook). */
@@ -104,10 +119,15 @@ export function TopBarShareSitePanel({
   /** Opens the site editor, "사이트 스타일 사용자 지정". */
   onStyle: () => void;
   onUnpublish: () => void;
+  /** Whether the reader may let other Leafens take the page: who may publish it, where publishing isn't closed. */
+  mayLetTake: boolean;
   page: SharePage;
   published: boolean;
   /** Whether the organization lets the page be published to the web. */
-  publishingAllowed: boolean;
+  /** What keeps publishing off, where something does. */
+  publishingOff: TurnedOff;
+  /** Puts the share window away, for the way to that switch. */
+  onLeaveWindow(): void;
   /** Why the link title or description can't be the site's, said under each on the indexing screen (shareFieldErrors). */
   searchErrors: { title?: string; description?: string };
   session: Session;
@@ -124,18 +144,21 @@ export function TopBarShareSitePanel({
   const [screen, setShownScreen] = useState<"list" | "indexing" | "embed" | "social">("list");
   const setScreen = (next: typeof screen) => { onScreenChange(); setShownScreen(next); };
   // A server no one outside opens says so where it is published, before and after (LocalAddressHint `purpose`).
-  const reach = <LocalAddressHint session={session} address={siteLink} className={styles.shareSecurityNote} purpose="publish" />;
+  const link = above?.link ?? siteLink;
+  const reach = <LocalAddressHint session={session} address={link} className={styles.shareSecurityNote} purpose="publish" />;
+  // Published or not: letting other Leafens take the page is apart from the web (takeLink.tsx).
+  const take = !mayLetTake ? null : <TakeLinkPart place="share" things={[{ kind: "pages.page", id: page.siteAddressId || page.id }]} />;
   if (!published) {
     return (<>
       {reach}
       <TopBarSitePublishIntro busy={busy} disabled={controlsDisabled} errorCode={errorCode} onPublish={onPublish} page={page}
-        publishingAllowed={publishingAllowed} subpages={navigationCandidates.filter((candidate) => candidate.parentId === page.id)}
-        untitled={untitled} />
+        publishingOff={publishingOff} onLeaveWindow={onLeaveWindow} pages={pages} untitled={untitled} />
+      {take}
     </>);
   }
-  if (screen === "embed") return <TopBarSiteEmbed siteLink={siteLink} onBack={() => setScreen("list")} />;
+  if (screen === "embed") return <TopBarSiteEmbed siteLink={link} onBack={() => setScreen("list")} />;
   if (screen === "social") {
-    return <TopBarSiteSocial siteLink={siteLink} title={siteTitle || pageTitle(page, untitled)} onBack={() => setScreen("list")} />;
+    return <TopBarSiteSocial siteLink={link} title={above ? pageTitle(above.page, untitled) : siteTitle || pageTitle(page, untitled)} onBack={() => setScreen("list")} />;
   }
   if (screen === "indexing") {
     return (
@@ -148,15 +171,15 @@ export function TopBarShareSitePanel({
   }
   return (<>
     {reach}
-    {publishingAllowed ? null : (
-      <p className={styles.shareSecurityNote} data-share-publishing-off="true">{t("topBar:publishingTurnedOff")}</p>
-    )}
-    <TopBarSitePublished siteLink={siteLink} copied={copied} busy={busy} disabled={controlsDisabled} allowIndexing={sitePreview.allowIndexing}
-      addressError={addressError} onAddressChange={onAddressChange}
-      allowDuplicate={sitePreview.allowDuplicate} onDuplicateChange={onDuplicateChange}
+    {publishingOff ? <TurnedOffNote what="publishing" off={publishingOff} shut={t("topBar:webShutSite")} onOpen={onLeaveWindow}
+      className={styles.shareSecurityNote} data-share-publishing-off="true" /> : null}
+    <TopBarSitePublished siteLink={link} copied={copied} busy={busy} disabled={controlsDisabled} allowIndexing={sitePreview.allowIndexing}
+      addressError={addressError} onAddressChange={above ? undefined : onAddressChange} onAddressLeft={onAddressLeft} changes={above?.changes ?? true}
+      above={above ? isClosedName(above.title) ? "" : shareParentTitle(above) : undefined} allowDuplicate={sitePreview.allowDuplicate} onDuplicateChange={onDuplicateChange}
       onCopy={onCopy} onStyle={onStyle} onIndexing={() => setScreen("indexing")}
       onEmbed={() => setScreen("embed")} onSocial={() => setScreen("social")} onManage={onManageSites}
       onUnpublish={onUnpublish} />
     <ShareErrorLine text={failure} className={styles.shareError} data-site-failure />
+    {take}
   </>);
 }

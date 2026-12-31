@@ -116,7 +116,7 @@ func organizationSettingsAuditMember(app core.App, organizationID, membershipID 
 		Role string `db:"role"`
 		User string `db:"user"`
 	}{}
-	err := app.DB().NewQuery(`SELECT ` + accountNameSQL("account") + ` AS [[name]], [[membership]].[[role]] AS [[role]],
+	err := app.DB().NewQuery(`SELECT ` + accountNameOrEmailSQL("account") + ` AS [[name]], [[membership]].[[role]] AS [[role]],
 		[[account]].[[id]] AS [[user]]
 		FROM {{leafen_organization_memberships}} [[membership]]
 		JOIN {{users}} [[account]] ON [[account]].[[id]] = [[membership]].[[user]]

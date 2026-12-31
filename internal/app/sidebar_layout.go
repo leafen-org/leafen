@@ -118,6 +118,13 @@ func saveSidebarLayoutRoute(event *core.RequestEvent) error {
 		return apiError(event, http.StatusBadRequest, errorCodeSidebarLayoutInvalid, refusalMessage("Check the sidebar layout.",
 			firstNonempty(requestBodyProblem("sidebar layout", err), sidebarLayoutProblem(input))))
 	}
+	// A tab's sections and shortcuts join the one list, as a screen left open
+	// since before it was one sends them; its name goes. An agent or an app
+	// making a tab was answered with a 200 and none.
+	if _, keyed := userKeyOf(event); len(input.Tabs) > 0 && (keyed || apiErrorAgentRequest(event)) {
+		return apiError(event, http.StatusBadRequest, errorCodeSidebarLayoutInvalid, refusalMessage("Check the sidebar layout.",
+			"tabs is []: the sidebar is one list without tabs, so what a tab would hold goes in sections and shortcuts"))
+	}
 	// The revision is the row's, not the layout's own: it isn't kept in it.
 	layout := completeSidebarLayout(input)
 	encoded, err := json.Marshal(layout)
@@ -128,7 +135,7 @@ func saveSidebarLayoutRoute(event *core.RequestEvent) error {
 	// past its size it is refused, saying so.
 	if len(encoded) > sidebarLayoutMaxBodyBytes {
 		return apiError(event, http.StatusBadRequest, errorCodeSidebarLayoutTooLarge,
-			"The sidebar layout is too large to keep (32 KB). Remove shortcuts or tabs you no longer use.")
+			"The sidebar layout is too large to keep (32 KB). Remove shortcuts or sections you no longer use.")
 	}
 	revision, kept, err := keepSidebarLayout(event.App, user.Id, workspaceID, string(encoded), input.Revision)
 	if err != nil {

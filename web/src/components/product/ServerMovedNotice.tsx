@@ -1,28 +1,27 @@
-import { type MouseEvent, useEffect, useState } from "react";
+import { type MouseEvent, useEffect, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { api } from "@/api";
 import { openMovedServer } from "@/lib/profileSwitch";
 import { followAcrossTabs, tellTabs } from "@/lib/followAcrossTabs";
 import { fetchRuntimeConfig } from "@/lib/runtimeConfigService";
 import { isPackagedClient } from "@/lib/packagedClient";
 import { publishedAddressFault, serverOrigin, setEarlierAddresses, setPublishedAddress, type PublishedAddressFault } from "@/lib/serverOrigin";
 import { activePair, followPair, openAtPair, pairPageUrl, servesAsPrimary } from "@/lib/standbyPair";
-import { onWindowReturn } from "@/lib/windowReturn";
 import { onServerStandingChanged } from "@/lib/serverStandingEvents";
 import { serverBandOf } from "../../../../shared-web/src/serverStanding";
 import { useAddressNotLeafen } from "@/lib/addressNotLeafen";
+import { useAnotherServerHere } from "@/lib/anotherServer";
 import { useAddressCarry } from "@/lib/addressCarry";
 import { AddressCarryBand } from "./AddressCarryBand";
-import type { Session } from "@/types";
-import { onWorkspaceMoveSeen } from "@/lib/workspaceMoveSeen";
-import type { WorkspaceMoveOut } from "@/workspaceMoveApi";
+import { AnotherServerBand } from "./AnotherServerBand";
+import type { Session, Workspace } from "@/types";
+import { movedAddress, movedPlace, movedWords, noteWorkspaceStandings, openMovedWorkspace, workspaceStandingOf } from "@/lib/movedWorkspace";
 import styles from "../admin/BackupFailureNotice.module.css";
 
 // A pause is looked at again this often, as it ends by itself, and at once
 // when the server's change socket says whether it takes changes moved.
 const PAUSE_CHECK_MS = 15_000;
 
-type Pair = { moved: boolean; movedTo: string; paused: boolean; standbyOf: string; tookOver: string };
+type Pair = { moved: boolean; movedTo: string; paused: boolean; handingOver: boolean; standbyOf: string; tookOver: string };
 // What the tab that asked tells the others: the pair, and the addresses the config named.
 type Told = { pair: Pair; addresses: { published: string; earlier: string[]; fault?: PublishedAddressFault } | null };
 
@@ -48,7 +47,7 @@ export function useServerPair(): Pair | null {
       const away = unreachable === true || (config.serverMoved === true && config.movedTo === other);
       const tookOver = other && away && await servesAsPrimary(other) ? other : "";
       const told: Told = {
-        pair: { moved: config.serverMoved === true, movedTo: config.movedTo ?? "", paused: config.serverPaused === true,
+        pair: { moved: config.serverMoved === true, movedTo: config.movedTo ?? "", paused: config.serverPaused === true, handingOver: config.serverHandingOver === true,
           standbyOf: config.standbyOf ?? "", tookOver },
         // A tab that only hears keeps the addresses its links are made with as the reader's.
         addresses: unreachable ? null : { published: config.publicAddress ?? "", earlier: config.earlierAddresses ?? [],
@@ -106,29 +105,22 @@ export function serverRefusal(pair: Pair | null): "moved" | "paused" | "standby"
  * server, while that one serves as the primary has been taken over: the app
  * moves there, a page shows the way (lib/standbyPair.ts). Below those, the
  * workspace on screen moving or moved to another server on its own, which
- * takes no changes here (settings/WorkspaceMoveSetting.tsx).
+ * takes no changes here (settings/WorkspaceMoveSetting.tsx): its row in the
+ * list says so, which every open screen reads again as the move begins, ends
+ * or fails (the server's setWorkspaceMove). Read as the workspace opened and
+ * the window came back alone, a window left open went on as if it stayed.
  */
-export function useServerMovedNotice(session: Session, workspaceId: string | undefined, pair: Pair | null) {
+export function useServerMovedNotice(session: Session, workspaces: readonly Workspace[], workspace: Workspace | null, pair: Pair | null) {
   const { t } = useTranslation("app");
-  const [workspaceMove, setWorkspaceMove] = useState<WorkspaceMoveOut | null>(null);
-
-  // Read as the workspace opens and when the window comes back, not on a timer; its settings, open, tell it on.
-  useEffect(() => {
-    setWorkspaceMove(null);
-    if (!workspaceId) return undefined;
-    const controller = new AbortController();
-    const look = () => api.workspaceMoveOut(session, workspaceId, controller.signal).then(setWorkspaceMove, () => undefined);
-    void look();
-    const stopReturn = onWindowReturn(() => void look());
-    const stopSeen = onWorkspaceMoveSeen((seenId, move) => { if (seenId === workspaceId) setWorkspaceMove(move); });
-    return () => { controller.abort(); stopReturn(); stopSeen(); };
-  }, [session, workspaceId]);
+  // Every way to make something in a workspace asks what its row says of its move (lib/movedWorkspace.ts).
+  useLayoutEffect(() => { noteWorkspaceStandings(workspaces); }, [workspaces]);
 
   // Something other than Leafen answers at this address (a temporary one gone as Leafen started again): the
   // band says the address doesn't reach Leafen, not that a page is missing or the service failing, and takes
   // the new address to go on there; it stays while that goes on, as the new address answers (AddressCarryBand).
   const notLeafen = useAddressNotLeafen();
   const carry = useAddressCarry();
+  const another = useAnotherServerHere();
 
   // A page goes on there signed in; the app follows on its own or adds that server.
   const goOnAt = (event: MouseEvent, origin: string, inApp: () => void) => {
@@ -136,6 +128,7 @@ export function useServerMovedNotice(session: Session, workspaceId: string | und
     if (isPackagedClient()) inApp();
     else void openAtPair(origin, session.token);
   };
+  if (another && !carry.stage) return <AnotherServerBand />;
   if (notLeafen || carry.stage || carry.failure) return <AddressCarryBand session={session} />;
   if (pair?.tookOver && !pair.moved) {
     const text = t("serverMoved.tookOver", { address: pair.tookOver });
@@ -166,7 +159,7 @@ export function useServerMovedNotice(session: Session, workspaceId: string | und
     );
   }
   if (band?.kind === "paused") {
-    const text = t("serverMoved.paused");
+    const text = t(band.handingOver ? "serverMoved.handingOver" : "serverMoved.paused");
     return (
       <div className={styles.notice} role="alert" data-server-paused>
         <span className={styles.text} title={text}>{text}</span>
@@ -187,15 +180,16 @@ export function useServerMovedNotice(session: Session, workspaceId: string | und
       </div>
     );
   }
-  if (workspaceMove?.state === "moved" || workspaceMove?.state === "sending") {
-    const movedTo = workspaceMove.movedTo ?? "";
-    const text = t(workspaceMove.state === "moved" ? "serverMoved.workspace" : "serverMoved.workspaceSending");
+  const standing = workspaceStandingOf(workspace);
+  if (standing) {
+    const movedTo = movedAddress(standing);
+    const text = movedWords(standing);
     return (
-      <div className={styles.notice} role="alert" data-workspace-moved={workspaceMove.state}>
+      <div className={styles.notice} role="alert" data-workspace-moved={standing.state}>
         <span className={styles.text} title={text}>{text}</span>
-        {workspaceMove.state === "moved" && /^https?:\/\//u.test(movedTo) ? (
-          <a className={styles.action} href={movedTo} rel="noreferrer"
-            onClick={(event) => { event.preventDefault(); openMovedServer(movedTo); }}>{t("serverMoved.open")}</a>
+        {movedTo ? (
+          <a className={styles.action} href={`${movedTo}${movedPlace()}`} rel="noreferrer"
+            onClick={(event) => { event.preventDefault(); openMovedWorkspace(movedTo); }}>{t("serverMoved.open")}</a>
         ) : null}
       </div>
     );

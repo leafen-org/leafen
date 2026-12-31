@@ -190,6 +190,12 @@
   "sortCheckedToUnchecked": "Sortera markerade → omarkerade",
   "propertyAccess": "Egenskapsåtkomst",
   "propertyAccessRestricted": "Åtkomst begränsad",
+  "propertyGivesAccess": {
+    "edit": "Alla som anges i {{property}} kan redigera den sidan.",
+    "comment": "Alla som anges i {{property}} kan visa den sidan och kommentera den.",
+    "view": "Alla som anges i {{property}} kan visa den sidan.",
+    "waits": "Vissa personer som redan har angetts väntar fortfarande på att en ägare av arbetsytan ska öppna deras sidor för dem."
+  },
   "propertyNoAccess": "Ingen åtkomst",
   "typeTips": {
     "rich_text": "Text som du kan formatera. Bra för sammanfattningar, anteckningar och beskrivningar.",

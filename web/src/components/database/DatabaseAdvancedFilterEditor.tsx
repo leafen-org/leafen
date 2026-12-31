@@ -6,13 +6,14 @@ import type { DbProperty, FilterGroup, FilterOperator, ViewFilter } from "@/lib/
 import { DatabaseFilterValueInput } from "./DatabaseFilterValueInput";
 import { databasePropertyOptions, filterOperatorChange } from "./DatabaseFilterEditors";
 import { MenuSelect, MenuSelectCaret } from "./MenuSelect";
-import { NO_VALUE_FILTERS, dateFilterLabels, rollupMatchChoices, rollupMatchPatch } from "./databaseFilterLabels";
+import { NO_VALUE_FILTERS, RULE_LIST_WIDTH, dateFilterLabels, rollupMatchChoices, rollupMatchPatch } from "./databaseFilterLabels";
 import {
   dateFilterRelativeValue, defaultOperator, defaultValue, effectiveFilterOperator, filterOperatorLabel, filterOperatorsFor,
   filterAsksRollupMatch, filterPropertyForComparison, RULE_PROPERTY_SEARCH_FROM,
 } from "./databaseFilterPolicy";
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import { filterGroupAt, toolbarListFit, updateFilterGroupAt } from "./databaseToolbarModel";
+import { ruleAsShown } from "@/shared/database/queryRuleOfType";
 import { databaseViewLabels } from "./databaseViewLabels";
 import { dateFilterShowsPart, isDateFilterProperty } from "./DateFilterEditor";
 import { FilterActionMenu, type FilterAction } from "./FilterActionMenu";
@@ -189,7 +190,7 @@ function AddTerm({ root, path, properties, onCommit }: Omit<NodeProps, "snapshot
 }
 
 /** A rule's property, its condition and value, and its "⋯", each in its column. */
-function RuleCells({ filter, properties, snapshot, onChange, actions }: {
+function RuleCells({ filter: written, properties, snapshot, onChange, actions }: {
   filter: ViewFilter;
   properties: DbProperty[];
   snapshot: DatabaseFilterSnapshot;
@@ -197,8 +198,9 @@ function RuleCells({ filter, properties, snapshot, onChange, actions }: {
   actions: FilterAction[];
 }) {
   const labels = databaseViewLabels();
-  const selected = properties.find((candidate) => candidate.id === filter.propertyId) ?? properties[0];
+  const selected = properties.find((candidate) => candidate.id === written.propertyId) ?? properties[0];
   if (!selected) return null;
+  const filter = ruleAsShown(written, selected);
   const prop = filterPropertyForComparison(selected, properties);
   const operator = effectiveFilterOperator(prop, filter.operator);
   const relative = operator === "relative_to_today";
@@ -222,7 +224,7 @@ function RuleCells({ filter, properties, snapshot, onChange, actions }: {
         <div className={styles.propertyCell} data-filter-date-part>
           {property}
           <MenuSelect className={styles.datePart} buttonClassName={styles.choice} ariaLabel={dateFilterLabels().datePartFor(prop.name)}
-            value={filter.datePart === "end" ? "end" : "start"} plain
+            value={filter.datePart === "end" ? "end" : "start"} plain menuMinWidth={RULE_LIST_WIDTH} menuClassName={styles.partList}
             options={(["start", "end"] as const).map((part) => ({ value: part, label: dateFilterLabels().parts[part] }))}
             onChange={(part) => onChange({ datePart: part === "end" ? "end" : undefined })} />
         </div>
@@ -231,13 +233,14 @@ function RuleCells({ filter, properties, snapshot, onChange, actions }: {
         {/* A rollup asks which of its values first, at the condition's start. */}
         {rollupMatch ? (
           <MenuSelect className={styles.operator} buttonClassName={styles.choice} ariaLabel={labels.filterRollupMatch}
-            value={filter.rollupMatch ?? "any"} plain options={rollupMatchChoices().map(({ key, label }) => ({ value: key, label }))}
+            value={filter.rollupMatch ?? "any"} plain menuMinWidth={RULE_LIST_WIDTH} menuClassName={styles.partList}
+            options={rollupMatchChoices().map(({ key, label }) => ({ value: key, label }))}
             onChange={(key) => onChange(rollupMatchPatch(key))} />
         ) : null}
         {/* Its conditions as a pill's: a list 190 wide right under it, 28px rows a pixel apart 4px in, the chosen
             one lit and unticked. */}
         <MenuSelect className={styles.operator} buttonClassName={styles.choice} ariaLabel={labels.filterCondition} value={operator}
-          plain menuMinWidth={190}
+          plain menuMinWidth={RULE_LIST_WIDTH}
           options={filterOperatorsFor(prop).map((value) => ({ value, label: filterOperatorLabel(value, prop) }))}
           onChange={(value) => onChange(filterOperatorChange(filter, prop, value as FilterOperator, true))} />
         {!NO_VALUE_FILTERS.has(operator) ? (

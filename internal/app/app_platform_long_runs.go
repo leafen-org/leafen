@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -14,18 +15,21 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
 	"leafen.org/leafen/internal/appengine"
+	"leafen.org/leafen/internal/appturns"
 )
 
 // Long-running workers (docs/app-platform.md 12): a worker the manifest
 // marks longRunning — approved with the app — keeps its run function going
-// in each organization the app has a workspace in: a mail sync holding an
+// in each organization that has it on and a workspace of it: a mail sync holding an
 // IMAP connection, a stream without webhooks. Each run is a worker process
 // of its own for up to an hour, with its host calls counted by the minute;
 // leafen_wait lets it rest and tells it when to stop (the app stopped, the
 // hour is nearly up). A run that ends is started again — a minute after it
 // returns, at once after its hour, after a growing pause when it fails —
-// and nothing runs while the app is stopped. One of a version another was
-// installed over is told to stop, and the next is that version's.
+// and nothing runs while the app is stopped. Where there are more than run at
+// once (appLongRunsAtOnce) they take turns, by the hour (appturns.Next). One
+// of a version another was installed over is told to stop, and the next is
+// that version's, in its place.
 
 const (
 	// A run lasts as long as the engine lets a long call run.
@@ -44,14 +48,17 @@ type appLongRun struct {
 	packageHash string
 
 	stopping   atomic.Bool
+	turnedOff  atomic.Bool
 	stopSignal chan struct{}
 	cancel     context.CancelFunc
 	started    time.Time
 	running    bool
 	restarts   int
-	nextStart  time.Time
-	lastError  string
-	lastRunID  string
+	// nextStart is the moment the next may begin from, by which it has its
+	// turn; of one under way it is the moment that one had it by.
+	nextStart time.Time
+	lastError string
+	lastRunID string
 }
 
 var appLongRuns = struct {
@@ -100,29 +107,27 @@ func reconcileAppLongRuns(app core.App, now time.Time) error {
 	if serverWorkHeld(app) {
 		installs = nil
 	}
-	type due struct {
+	type wantedRun struct {
 		install  storedAppInstall
 		manifest appManifest
-		run      *appLongRun
-		ctx      context.Context
+		function string
+	}
+	type due struct {
+		wantedRun
+		run *appLongRun
+		ctx context.Context
 	}
 	background := appPlatformBackgroundOf(app)
 	starting := []due{}
-	wanted := map[string]bool{}
+	wanted := map[string]wantedRun{}
 	appLongRuns.Lock()
-	running := 0
-	for _, run := range appLongRuns.runs {
-		if run.running {
-			running++
-		}
-	}
 	for _, install := range installs {
 		_, manifest, err := loadAppPackage(app, install.PackageHash)
 		// dropped read: a turn of the long-run upkeep; unread, this app's runs wait for the next turn
 		if err != nil {
 			continue
 		}
-		workspaces, err := loadAppWorkspaces(app, install.ID)
+		workspaces, err := loadAppWorkspacesOn(app, install.ID)
 		if err != nil {
 			appLongRuns.Unlock()
 			return err
@@ -133,7 +138,7 @@ func reconcileAppLongRuns(app core.App, now time.Time) error {
 			}
 			for _, workspace := range workspaces {
 				key := appLongRunKey(install.ID, worker.Name, workspace.TenancyKey)
-				wanted[key] = true
+				wanted[key] = wantedRun{install: install, manifest: manifest, function: worker.Run}
 				run := appLongRuns.runs[key]
 				if run == nil {
 					run = &appLongRun{installID: install.ID, tenancy: workspace.TenancyKey, worker: worker.Name, function: worker.Run, nextStart: now}
@@ -142,21 +147,11 @@ func reconcileAppLongRuns(app core.App, now time.Time) error {
 				if run.packageHash != install.PackageHash {
 					run.stop()
 				}
-				if !run.running && !now.Before(run.nextStart) && running < appLongRunsAtOnce() {
-					// Ready to be stopped before it begins.
-					// A run ends with the server too.
-					ctx, cancel := context.WithTimeout(background.ctx, appLongRunLifetime)
-					run.running, run.started, run.cancel, run.stopSignal = true, now, cancel, make(chan struct{})
-					run.packageHash, run.function = install.PackageHash, worker.Run
-					run.stopping.Store(false)
-					running++
-					starting = append(starting, due{install: install, manifest: manifest, run: run, ctx: ctx})
-				}
 			}
 		}
 	}
 	for key, run := range appLongRuns.runs {
-		if wanted[key] {
+		if _, is := wanted[key]; is {
 			continue
 		}
 		run.stop()
@@ -164,11 +159,36 @@ func reconcileAppLongRuns(app core.App, now time.Time) error {
 			delete(appLongRuns.runs, key)
 		}
 	}
+	for _, key := range nextAppLongRuns(now) {
+		run, next := appLongRuns.runs[key], wanted[key]
+		// Ready to be stopped before it begins.
+		// A run ends with the server too.
+		ctx, cancel := context.WithTimeout(background.ctx, appLongRunLifetime)
+		run.running, run.started, run.cancel, run.stopSignal = true, now, cancel, make(chan struct{})
+		run.packageHash, run.function = next.install.PackageHash, next.function
+		run.stopping.Store(false)
+		run.turnedOff.Store(false)
+		starting = append(starting, due{wantedRun: next, run: run, ctx: ctx})
+	}
 	appLongRuns.Unlock()
 	for _, next := range starting {
 		next.run.begin(next.ctx, app, next.install, next.manifest, background)
 	}
 	return nil
+}
+
+// nextAppLongRuns is whose turn it is among the runs that aren't under way;
+// one told to stop holds its place until it ends. appLongRuns is locked.
+func nextAppLongRuns(now time.Time) []string {
+	due, running := map[string]time.Time{}, 0
+	for key, run := range appLongRuns.runs {
+		if run.running {
+			running++
+		} else {
+			due[key] = run.nextStart
+		}
+	}
+	return appturns.Next(due, now, appLongRunsAtOnce()-running)
 }
 
 // begin runs the function once on a worker of its own, then sets when it
@@ -189,7 +209,7 @@ func (run *appLongRun) begin(ctx context.Context, app core.App, install storedAp
 		run.running, run.lastRunID = false, runID
 		switch {
 		case run.stopping.Load():
-			run.nextStart = now
+			// Its turn goes on, as the version installed, before those that wait.
 		case err != nil && now.Sub(started) < appLongRunLifetime-appLongRunWaitMax:
 			run.restarts++
 			run.lastError = appOneLine(err.Error(), 300)
@@ -219,6 +239,32 @@ func (run *appLongRun) stop() {
 	close(run.stopSignal)
 	cancel := run.cancel
 	time.AfterFunc(appLongRunGrace, cancel)
+}
+
+// cut ends the run at once: its app was turned off where it runs.
+func (run *appLongRun) cut() {
+	if !run.running {
+		return
+	}
+	run.turnedOff.Store(true)
+	run.stop()
+	run.cancel()
+}
+
+// cutAppLongRuns ends the runs an app has in an organization it is turned off
+// in; the upkeep starts them again once it is on (reconcileAppLongRuns).
+func cutAppLongRuns(installID, tenancyKey string) {
+	appLongRuns.Lock()
+	defer appLongRuns.Unlock()
+	for key, run := range appLongRuns.runs {
+		if run.installID != installID || run.tenancy != tenancyKey {
+			continue
+		}
+		run.cut()
+		if !run.running {
+			delete(appLongRuns.runs, key)
+		}
+	}
 }
 
 // stopAppLongRuns stops an app's runs when it stops or goes.
@@ -279,21 +325,23 @@ func (host *appWorkerHost) wait(payload []byte) ([]byte, error) {
 func appLongRunStates(installID string) []appLongRunWire {
 	appLongRuns.Lock()
 	defer appLongRuns.Unlock()
-	states := []appLongRunWire{}
-	for _, run := range appLongRuns.runs {
+	now := time.Now()
+	next, states := nextAppLongRuns(now), []appLongRunWire{}
+	for key, run := range appLongRuns.runs {
 		if run.installID != installID {
 			continue
 		}
-		status := "waiting"
-		if run.running {
-			status = "running"
-		} else if run.restarts > 0 {
-			status = "failing"
-		}
-		state := appLongRunWire{Worker: run.worker, TenancyKey: run.tenancy, Status: status, Restarts: run.restarts, LastError: run.lastError}
-		if run.running {
-			state.StartedAt = run.started.UnixMilli()
-		} else {
+		state := appLongRunWire{Worker: run.worker, TenancyKey: run.tenancy, Status: "waiting", Restarts: run.restarts, LastError: run.lastError}
+		switch {
+		case run.running:
+			state.Status, state.StartedAt = "running", run.started.UnixMilli()
+		case !now.Before(run.nextStart) && !slices.Contains(next, key):
+			// It would run by now, had others not all the places.
+			state.Status = "queued"
+		default:
+			if run.restarts > 0 {
+				state.Status = "failing"
+			}
 			state.NextStart = run.nextStart.UnixMilli()
 		}
 		states = append(states, state)

@@ -65,13 +65,23 @@ func (r *durableJobRunner) commitNotionDiscoveryTakingOver(
 			if takeover == nil {
 				continue
 			}
+			history := ""
+			if takeover.source.History != nil {
+				kept, err := json.Marshal(takeover.source.History)
+				if err != nil {
+					return err
+				}
+				history = string(kept)
+			}
 			if _, err := txApp.DB().NewQuery(`
 				UPDATE {{leafen_notion_import_sources}}
 				SET [[source_id]] = {:newSourceId}, [[kind]] = {:kind}, [[parent_source_id]] = {:parentSourceId},
 					[[parent_kind]] = {:parentKind}, [[position]] = {:position}, [[title]] = {:title}, [[text]] = {:text},
-					[[discovery_status]] = {:discoveryStatus}
+					[[discovery_status]] = {:discoveryStatus},
+					[[history]] = CASE WHEN {:history} = '' THEN [[history]] ELSE {:history} END
 				WHERE [[job_id]] = {:jobId} AND [[source_id]] = {:sourceId}
 			`).Bind(dbx.Params{
+				"history":         history,
 				"discoveryStatus": cmp.Or(takeover.source.DiscoveryStatus, "complete"),
 				"jobId":           job.ID, "sourceId": takeover.sourceID, "newSourceId": takeover.source.SourceID,
 				"kind": takeover.source.Kind, "parentSourceId": takeover.source.ParentSourceID,

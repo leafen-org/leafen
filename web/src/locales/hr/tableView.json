@@ -195,6 +195,12 @@
   "sortCheckedToUnchecked": "Sortiraj označeno → neoznačeno",
   "propertyAccess": "Pristup svojstvu",
   "propertyAccessRestricted": "Pristup ograničen",
+  "propertyGivesAccess": {
+    "edit": "Svaka osoba navedena u svojstvu {{property}} može uređivati tu stranicu.",
+    "comment": "Svaka osoba navedena u svojstvu {{property}} može pregledavati i komentirati tu stranicu.",
+    "view": "Svaka osoba navedena u svojstvu {{property}} može pregledavati tu stranicu.",
+    "waits": "Neke već navedene osobe još čekaju da im vlasnik radnog prostora otvori njihove stranice."
+  },
   "propertyNoAccess": "Nema pristupa",
   "typeTips": {
     "rich_text": "Tekst koji možete oblikovati. Dobar je za sažetke, bilješke i opise.",

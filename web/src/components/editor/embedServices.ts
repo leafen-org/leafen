@@ -1,6 +1,6 @@
 import { blockItemText } from "./blockItemText";
 import { googleMapsFrame, googleMapsShortLink } from "./googleMapsFrame";
-import { openStreetMapPageAlone } from "./openStreetMapFrame";
+import { mapPageAlone } from "./mapPageAlone";
 import { safeUrl } from "./richtextUrlPolicy";
 
 /**
@@ -88,7 +88,7 @@ export const EMBED_SERVICES: readonly EmbedService[] = [
     window: { submit: "map", hint: true, placeholder: "https://www.google.com/maps…" },
     ownBlock: true,
     // A short link is its own frame's name until the server has followed it
-    // (useGoogleMapsShortLink); the embed draws no frame till then.
+    // (useMapShortLink); the embed draws no frame till then.
     frame: (url) => googleMapsShortLink(url) ? url.toString() : googleMapsFrame(url),
   },
   {
@@ -316,12 +316,11 @@ export function embedServiceFrame(raw: string, serviceId?: unknown): string | nu
  * A link a site refuses to be framed by, made a bookmark however it is given
  * as an embed — Replit's (replit.com/@replit/Python: from the "/replit"
  * block, a plain embed's link field and the paste menu's "Repl 임베드", each
- * a bookmark card), and a map site's page that has no map to frame
- * (openStreetMapPageAlone).
+ * a bookmark card), and a map site's page no frame draws (mapPageAlone).
  * Where a link is taken, embedBecomesBookmark asks this and tells the person.
  */
 export function embedLinkMakesBookmark(raw: string, serviceId?: unknown) {
   const target = embedService(serviceId) ?? embedServiceForLink(raw);
-  if (!target) return openStreetMapPageAlone(raw);
+  if (!target) return mapPageAlone(raw);
   return target.id === "replit" && Boolean(embedServiceFrame(raw, target.id));
 }

@@ -82,7 +82,7 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 		"leafen_notion_agents", "leafen_notion_agent_permissions",
 		"leafen_notion_agent_settings", "leafen_notion_agent_usage_periods",
 		"leafen_organization_dlp_policies", "leafen_organization_user_key_policies", "leafen_organization_domains", "leafen_organization_legal_hold_mutations",
-		"leafen_organization_legal_hold_scopes", "leafen_organization_legal_holds",
+		"leafen_organization_legal_hold_scopes", "leafen_organization_legal_holds", legalHoldMovedPagesTable,
 		"leafen_mcp_enterprise_member_access",
 		"leafen_organization_mcp_approved_clients", "leafen_organization_mcp_workspace_policies",
 		"leafen_organization_admin_roles", "leafen_organization_admin_groups", "leafen_organization_group_members", "leafen_organization_groups",
@@ -143,6 +143,8 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 		companyGroupChangesTable, ssoDirectoryReceiptsTable, ssoDirectoryProblemsTable)
 	add(instanceProductExportIncluded, "the workspace a verified domain's single sign-on newcomers join, which an organization names", workspaceSSOArrivalsTable)
 	add(instanceProductExportExcluded, "who a connection's administrators suspended; another server's administrators decide their own", managedUserSuspensionsTable)
+	add(instanceProductExportIncluded, "what people imported here from other Leafens, by whose parts' digests what the reviewed list revokes later is found",
+		bringInsTable, bringInPartsTable)
 	filePolicy := definitions["leafen_files"]
 	filePolicy.OmittedColumns = map[string]struct{}{"blob": {}}
 	definitions["leafen_files"] = filePolicy
@@ -151,6 +153,7 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 		"leafen_custom_emojis":            {"workspace_import_job_id"},
 		"leafen_organization_legal_holds": {"notion_admin_token_id"},
 		"leafen_public_share_links":       {"token_digest", "token_cipher"},
+		bringInsTable:                     {"link_cipher"},
 	} {
 		policy := definitions[table]
 		policy.OmittedColumns = map[string]struct{}{}
@@ -170,7 +173,7 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 		"_authOrigins", "_collections", "_externalAuths", "_mfas", "_migrations", "_otps", "_params",
 		"_superusers", "users", "leafen_account_emails", "leafen_unproven_account_emails", "leafen_workspace_trusted_account_emails", "leafen_signup_invitations", serviceInvitationsTable, "leafen_account_email_challenges", "leafen_passkeys", "leafen_passkey_registrations", "leafen_account_password_state", "leafen_account_preferences", "leafen_account_display_preferences",
 		"leafen_account_profile_state", "leafen_account_profile_receipts", "leafen_account_photos", "leafen_switcher_keys",
-		"leafen_administrators", "leafen_administrator_account_states", "leafen_account_joins", accountBelongingsTable, workspaceLetInTable, organizationStartersTable, "leafen_organization_user_suspensions", "leafen_auth_audit_events", signInPlacesTable, "leafen_auth_messages",
+		"leafen_administrators", "leafen_administrator_account_states", "leafen_account_joins", accountBelongingsTable, workspaceLetInTable, organizationStartersTable, guestWordsTable, "leafen_organization_user_suspensions", "leafen_auth_audit_events", signInPlacesTable, "leafen_auth_messages",
 		"leafen_auth_mfa_challenges", "leafen_auth_mfa_factors", "leafen_auth_mfa_recovery_codes",
 		"leafen_auth_provider_exchanges", "leafen_auth_provider_choices", "leafen_auth_provider_identities", "leafen_auth_provider_redirects", "leafen_auth_provider_states",
 		"leafen_auth_sessions", "leafen_saml_assertions", "leafen_saml_completions", "leafen_saml_domains",
@@ -208,16 +211,22 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 		"leafen_app_packages", "leafen_app_package_files", "leafen_app_installs", "leafen_app_grants", "leafen_app_audit_events",
 		"leafen_app_connections", "leafen_app_delegations", "leafen_app_workspaces", "leafen_app_data",
 		"leafen_app_secrets", "leafen_app_relay_log", "leafen_app_platform_settings", "leafen_app_oauth_states", "leafen_app_oauth_tokens",
-		"leafen_app_hook_secrets", "leafen_app_hook_events", "leafen_app_runs", "leafen_app_run_versions", "leafen_action_approvals", "leafen_app_schedule_states",
+		"leafen_app_hook_secrets", "leafen_app_hook_events", "leafen_app_runs", "leafen_app_run_versions", appRunUndosTable, "leafen_action_approvals", "leafen_app_schedule_states",
 		"leafen_app_guest_settings", "leafen_app_guest_links", "leafen_mcp_connection_apps",
 		"leafen_app_catalogs", "leafen_app_catalog_packages", appCatalogPackagePartsTable, "leafen_app_usage", "leafen_app_data_reads",
 		"leafen_app_person_storage", "leafen_app_requests", "leafen_app_allowlist", "leafen_app_consents",
 		"leafen_app_setting_values", "leafen_app_credential_policies", "leafen_app_person_credentials", "leafen_app_person_data",
-		"leafen_app_approval_allowances", "leafen_app_oversight", "leafen_app_schedule_optouts", appLocationsTable, "leafen_app_hook_org_secrets",
+		"leafen_app_approval_allowances", "leafen_app_oversight", "leafen_app_schedule_optouts", appLocationsTable, "leafen_app_hook_org_secrets", appHookRefusalsTable,
 		"leafen_app_guest_reports", "leafen_app_guest_blocks", "leafen_app_strict_tenancies", "leafen_app_passwords",
 		"leafen_app_endpoint_limits", "leafen_app_endpoint_usage", "leafen_app_endpoint_files", "leafen_app_endpoint_public",
 		"leafen_platform_apps_off", "leafen_platform_app_events",
 	)
+	add(instanceProductExportExcluded, "comments a legal hold keeps apart once they are deleted or changed, which only a content search's file tells; a backup has them",
+		heldCommentsTable, heldCommentFilesTable)
+	add(instanceProductExportIncluded, "what came in shut with pages imported by a link, whose address or value only these rows hold, and which pages came so",
+		heldThingsTable, broughtPagesTable)
+	add(instanceProductExportExcluded, "the links this server's people gave their things to other Leafens by, with the file each gives and those it gave just before; another server's links are its own", takeLinksTable, takeLinkKeptTable)
+	add(instanceProductExportExcluded, "the signed lists of what Leafen reviewed, as last fetched; each server fetches its own", sharedListsTable)
 	add(instanceProductExportExcluded, "which pages made on a screen are still drafts; one a whole-server copy carries arrives as a page kept", pageDraftsTable)
 	add(instanceProductExportExcluded, "operational continuation, delivery, cache, or rebuildable projection",
 		"leafen_file_text_extracts", "leafen_product_afterwork_left", "leafen_page_people_count",
@@ -250,8 +259,8 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 		"leafen_file_upload_parts", "leafen_file_uploads", "leafen_file_usage_report_jobs",
 		"leafen_file_usage_report_workspace_results", "leafen_form_submission_admission_logical_ids", "leafen_form_file_uploads",
 		"leafen_form_submission_admission_windows", "leafen_health_write_probes", "leafen_job_chunks",
-		"leafen_job_effects", "leafen_jobs", "leafen_mcp_connection_workspaces", "leafen_mcp_connections", "leafen_mcp_inbox_shown",
-		"leafen_mcp_connection_codes", "leafen_mcp_device_connections", "leafen_account_device_codes", "leafen_auth_address_handoffs", "leafen_auth_app_sign_ins", "leafen_mcp_admin_authority_revisions", "leafen_mcp_connection_owner_revisions",
+		"leafen_job_effects", "leafen_jobs", "leafen_mcp_connection_workspaces", "leafen_mcp_connections", "leafen_mcp_inbox_shown", outsideReadsTable,
+		"leafen_mcp_connection_codes", "leafen_mcp_device_connections", "leafen_made_through_agents", "leafen_account_device_codes", "leafen_auth_address_handoffs", "leafen_auth_app_sign_ins", "leafen_mcp_admin_authority_revisions", "leafen_mcp_connection_owner_revisions",
 		"leafen_imported_people_mapping_items", "leafen_imported_people_mapping_jobs",
 		"leafen_mcp_consent_authority_revision", "leafen_mcp_consent_principal_revisions",
 		"leafen_bootstrap_authority_revision", "leafen_access_revision", "leafen_bootstrap_visibility_projection_jobs",
@@ -265,12 +274,12 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 		"leafen_notion_personal_access_token_revisions",
 		"leafen_notion_credit_access_revisions",
 		"leafen_notion_agent_revisions",
-		"leafen_notion_import_connections", "leafen_notion_migrations", "leafen_notion_migration_ledger", "leafen_notion_import_kept_mappings", "leafen_notion_migration_issues", "leafen_notion_migration_scan_items", "leafen_notion_migration_formats", "leafen_notion_import_file_tasks", "leafen_notion_import_retention_runs",
+		"leafen_notion_import_connections", "leafen_notion_migrations", "leafen_notion_migration_ledger", "leafen_notion_import_kept_mappings", "leafen_notion_migration_issues", "leafen_notion_migration_scan_items", "leafen_notion_migration_formats", "leafen_notion_migration_report_makings", "leafen_notion_import_file_tasks", "leafen_notion_import_retention_runs",
 		"leafen_bundle_import_sources", "leafen_bundle_import_ids", "leafen_bundle_import_versions",
 		"leafen_organization_audit_events", "leafen_read_log_places", "leafen_workspace_activity",
 		"leafen_page_history_packing", pageHistoryNamingTable, "leafen_graph_journal_trim",
 		"leafen_organization_audit_export_artifacts", "leafen_organization_audit_exports",
-		"leafen_organization_discovery_exports", "leafen_organization_discovery_export_chunks",
+		"leafen_organization_discovery_exports", "leafen_organization_discovery_export_chunks", organizationDiscoveryFoundTable,
 		"leafen_organization_list_projection",
 		"leafen_organization_storage_policy_receipts",
 		"leafen_organization_settings_receipts",
@@ -296,7 +305,7 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 		"leafen_block_move_items", "leafen_block_move_jobs", "leafen_block_move_parts",
 		"leafen_undo_holds", "leafen_undo_split_pages", pageStateChangesTable,
 		"leafen_page_permanent_delete_items", "leafen_page_permanent_delete_jobs",
-		"leafen_trash_empty_items", "leafen_trash_empty_jobs", "leafen_page_trash_retention_waits",
+		"leafen_trash_empty_items", "leafen_trash_empty_jobs", "leafen_page_trash_retention_waits", legalHoldLeavingTable,
 		"leafen_scim_operation_members", "leafen_scim_operation_organizations", "leafen_scim_operations", "leafen_search_dirty", "leafen_search_pages", "leafen_search_chunks", "leafen_search_cell_person_mentions", "leafen_search_pages_fts", "leafen_search_pages_fts_config", "leafen_search_pages_fts_content",
 		"leafen_search_pages_fts_data", "leafen_search_pages_fts_docsize", "leafen_search_pages_fts_idx",
 		"leafen_search_workspace_state", "leafen_schema_migrations", "leafen_schema_migration_checks",

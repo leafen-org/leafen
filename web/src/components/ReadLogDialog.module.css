@@ -15,14 +15,11 @@
 
 .failure { margin: 0; color: var(--danger); font-size: 13px; line-height: 1.45; }
 
-/* Who may read the log, and the choice of it: the words keep their one line
-   and the choice takes what is left, its value cut short with "…", as a row
-   of a phone sheet does. */
+/* Who may read the log, and the choice of it. */
 .readersRow {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; color: var(--text-default); font-size: 14px;
+  composes: row from "./NameValueRow.module.css";
+  min-height: 32px; color: var(--text-default); font-size: 14px;
 }
-.readersRow > span:first-child { flex: none; white-space: nowrap; }
-.readersRow > [data-app-select] { flex: 0 1 auto; min-width: 0; }
 
 .since { margin: -4px 0 0; color: var(--text-tertiary); font-size: 12px; }
 

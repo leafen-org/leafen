@@ -61,6 +61,7 @@ type mcpInboxNotice struct {
 	CommentID   string `db:"comment_id" json:"-"`
 	ActorID     string `db:"actor_id" json:"-"`
 	Actor       string `db:"actor" json:"from,omitempty"`
+	ActorEmail  string `db:"actor_email" json:"-"`
 	Title       string `db:"title" json:"where"`
 	// Preview is the notice's line, and Says its headline in words
 	// (mcp_inbox_words.go): every notice has both, its line empty when it
@@ -145,7 +146,7 @@ func loadMCPInboxNotices(ctx context.Context, app core.App, authority mcpAuthori
 	if err != nil {
 		return nil, err
 	}
-	location := accountLocation(app, authority.PrincipalID)
+	screens, location := personLanguageCode(app, authority.PrincipalID, nil), accountLocation(app, authority.PrincipalID)
 	window := limit * 2
 	kept := make([]mcpInboxNotice, 0, limit)
 	// The notices go with their lines as they stand now, as the app's inbox
@@ -156,13 +157,13 @@ func loadMCPInboxNotices(ctx context.Context, app core.App, authority mcpAuthori
 		mcpInboxNoticesAsRead(app, authority, kept)
 		mcpInboxNoticesResolved(app, kept)
 		for index := range kept {
-			preview := notificationLineAsItStands(kept[index].Preview, kept[index].PreviewSpans, language, location, now)
+			preview := notificationLineAsItStands(kept[index].Preview, kept[index].PreviewSpans, language, screens, location, now)
 			if runes := []rune(strings.TrimSpace(preview)); len(runes) > mcpInboxPreviewRunes {
 				preview = string(runes[:mcpInboxPreviewRunes]) + "…"
 			}
 			kept[index].Preview = preview
 		}
-		mcpInboxNoticesSaid(app, kept, language)
+		mcpInboxNoticesSaid(app, authority, kept, language)
 		mcpInboxAutomationPages(app, kept, language)
 		return kept
 	}
@@ -171,7 +172,7 @@ func loadMCPInboxNotices(ctx context.Context, app core.App, authority mcpAuthori
 		if err := app.DB().NewQuery(`
 			SELECT [[notification]].[[id]], [[notification]].[[workspace_id]], [[notification]].[[kind]], [[notification]].[[activity_key]],
 				[[notification]].[[page_id]], [[notification]].[[block_id]], [[notification]].[[comment_id]], [[notification]].[[actor_id]],
-				COALESCE(NULLIF(trim([[user]].[[name]]), ''), [[user]].[[email]], '') AS [[actor]],
+				COALESCE(` + accountNameSQL("user") + `, '') AS [[actor]], COALESCE(` + accountEmailSQL("user") + `, '') AS [[actor_email]],
 				[[notification]].[[title]], [[notification]].[[preview]], [[notification]].[[preview_spans]], [[notification]].[[target]], [[notification]].[[occurred_at]]
 			FROM {{leafen_notifications}} [[notification]]
 			LEFT JOIN {{users}} [[user]] ON [[user]].[[id]] = [[notification]].[[actor_id]]

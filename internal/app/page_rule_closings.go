@@ -22,12 +22,16 @@ import (
 // them only after they left was never closed. The rows a rule didn't open to
 // someone where a workspace moved from are closed to them here alike, by the
 // ID they go by until they are matched to an account
-// (workspace_move_rules_in.go).
+// (workspace_move_rules_in.go), and those a rule an update put back on its
+// database would open wait closed for the workspace's owner
+// (page_rules_put_back.go): what a rule gives them there already stays beside
+// the closing, no wider.
 
 const pageRuleClosingsTable = "leafen_page_rule_closings"
 
 // ensurePageRuleClosingsTable makes the table of rows closed to whom: Role is
-// what a rule's share let them do there, "" where they had none, and NamedBy
+// what a rule's share let them do there, "" where they had none, or would let
+// them where the owner is asked, and NamedBy
 // the ID the row names them by yet, for someone a move brought by name.
 func ensurePageRuleClosingsTable(app core.App) error {
 	for _, statement := range []string{
@@ -182,32 +186,52 @@ func deletePageRuleShares(app core.App, ids []string) error {
 }
 
 // withoutClosedPageRuleRows leaves out of what the rules give within a scope
-// the rows closed to someone, and forgets a row closed to someone the rules
-// don't name on it any more: but one a move brought by name, whom the row
-// names by that until they are named as who they are.
+// the rows closed to someone — but for what a rule gives them there already —,
+// and forgets a row closed to someone the rules don't name on it any more: but
+// one a move brought by name, whom the row names by that until they are named
+// as who they are.
 func withoutClosedPageRuleRows(
 	app core.App, dataSourceID string, scope databasePageRuleScope, desired map[databasePageRuleGrant]databasePageRuleWanted,
 ) (map[databasePageRuleGrant]databasePageRuleWanted, error) {
 	if desired == nil && scope.rowID != "" {
 		return nil, nil
 	}
-	closed := []pageRuleClosing{}
+	closed := []struct {
+		pageRuleClosing
+		// Held is what a rule of the database gives them there beside it.
+		Held string `db:"held"`
+	}{}
 	from := `{{leafen_page_rule_closings}} [[closing]] JOIN {{leafen_database_rows}} [[row]] ON [[row]].[[id]] = [[closing]].[[page_id]]
 		WHERE [[closing]].[[page_id]] = {:rowId} AND [[row]].[[data_source_id]] = {:sourceId}`
+	params := dbx.Params{"sourceId": dataSourceID}
 	if scope.rowID == "" {
-		from = `{{leafen_data_sources}} [[source]]
-			CROSS JOIN {{leafen_database_rows}} [[row]] ON [[row]].[[owner]] = [[source]].[[owner]] AND [[row]].[[page_id]] = [[source]].[[page_id]]
-				AND [[row]].[[data_source_id]] = [[source]].[[id]]
+		source, found, err := loadDatabasePageRuleSource(app, dataSourceID)
+		if err != nil || !found {
+			return desired, err
+		}
+		from = `{{leafen_database_rows}} [[row]]
 			CROSS JOIN {{leafen_page_rule_closings}} [[closing]] ON [[closing]].[[page_id]] = [[row]].[[id]]
-			WHERE [[source]].[[id]] = {:sourceId}`
+			WHERE ` + databasePageRuleRowsSQL
+		params["owner"], params["pageId"] = source.Owner, source.PageID
 	}
-	if err := app.DB().NewQuery(`SELECT [[closing]].[[page_id]], [[closing]].[[person_id]], [[closing]].[[named_by]] FROM ` + from +
-		inScope("[[closing]].[[person_id]]")).Bind(scope.params(dbx.Params{"sourceId": dataSourceID})).All(&closed); err != nil {
+	if err := app.DB().NewQuery(`SELECT [[closing]].[[page_id]], [[closing]].[[person_id]], [[closing]].[[named_by]],
+			COALESCE((SELECT [[share]].[[role]] FROM {{leafen_page_permissions}} [[share]]
+				JOIN {{leafen_database_page_rules}} [[rule]] ON [[rule]].[[id]] = [[share]].[[rule_id]] AND [[rule]].[[data_source_id]] = [[row]].[[data_source_id]]
+				WHERE [[share]].[[page_id]] = [[closing]].[[page_id]] AND [[share]].[[principal_type]] = 'user'
+					AND [[share]].[[principal_id]] = [[closing]].[[person_id]] AND [[share]].[[rule_id]] != ''), '') AS [[held]] FROM ` + from +
+		inScope("[[closing]].[[person_id]]")).Bind(scope.params(params)).All(&closed); err != nil {
 		return nil, err
 	}
 	for _, closing := range closed {
 		key, change := databasePageRuleGrant{PageID: closing.PageID, PrincipalID: closing.PersonID}, ""
-		_, named := desired[key]
+		want, named := desired[key]
+		if named && closing.Held != "" {
+			if pageAccessRoleFromTeamspaceRole(want.role) > pageAccessRoleFromTeamspaceRole(closing.Held) {
+				want.role = closing.Held
+				desired[key] = want
+			}
+			continue
+		}
 		delete(desired, key)
 		switch {
 		case desired == nil, !named && closing.NamedBy == "":
@@ -227,7 +251,8 @@ func withoutClosedPageRuleRows(
 
 // openPageRuleRowsAgain opens to someone the rows closed to them that were
 // open before, each as it was, where a rule still names them there, no other
-// share is theirs and the row isn't in the trash; counting only, it says how
+// share is theirs but a rule's narrower one and the row isn't in the trash;
+// counting only, it says how
 // many those are. The shares are from the moment given, that they left: they
 // aren't of someone named there since.
 func openPageRuleRowsAgain(app core.App, workspaceID, userID string, from int64, count bool) (int, error) {
@@ -274,7 +299,8 @@ func openPageRuleRowsAgain(app core.App, workspaceID, userID string, from int64,
 		}
 		params := dbx.Params{"workspaceId": workspaceID, "principalId": userID, "from": from, "now": time.Now().UTC().UnixMilli(), "openings": string(encoded)}
 		those := ` FROM json_each({:openings}) [[opening]] WHERE NOT EXISTS (SELECT 1 FROM {{leafen_page_permissions}}
-			WHERE [[page_id]] = json_extract([[opening]].[[value]], '$.p') AND ` + pageShareNamesAccountSQL("principalId") + `)
+			WHERE [[page_id]] = json_extract([[opening]].[[value]], '$.p') AND ` + pageShareNamesAccountSQL("principalId") + `
+				AND NOT ([[rule_id]] != '' AND ` + pageShareRoleRankSQL("[[role]]") + ` < ` + pageShareRoleRankSQL("json_extract([[opening]].[[value]], '$.r')") + `))
 			AND NOT EXISTS (SELECT 1 FROM {{leafen_database_row_trash}} WHERE [[row_id]] = json_extract([[opening]].[[value]], '$.p'))`
 		if count {
 			some := 0
@@ -289,7 +315,8 @@ func openPageRuleRowsAgain(app core.App, workspaceID, userID string, from int64,
 				([[id]], [[workspace_id]], [[page_id]], [[principal_type]], [[principal_id]], [[role]], [[created_by]], [[created_at]], [[updated_at]], [[rule_id]])
 			SELECT json_extract([[opening]].[[value]], '$.i'), {:workspaceId}, json_extract([[opening]].[[value]], '$.p'), 'user', {:principalId},
 				json_extract([[opening]].[[value]], '$.r'), json_extract([[opening]].[[value]], '$.b'), {:from}, {:now}, json_extract([[opening]].[[value]], '$.l')` + those + `
-			ON CONFLICT ([[page_id]], [[principal_type]], [[principal_id]]) DO NOTHING`).Bind(params).Execute()
+			ON CONFLICT ([[page_id]], [[principal_type]], [[principal_id]]) DO UPDATE SET [[role]] = excluded.[[role]], [[rule_id]] = excluded.[[rule_id]],
+				[[updated_at]] = excluded.[[updated_at]]`).Bind(params).Execute()
 		if err != nil {
 			return 0, err
 		}

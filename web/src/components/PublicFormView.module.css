@@ -206,8 +206,8 @@
   background: var(--bg-hover);
 }
 
-/* A phone's form: 40 in from either side at any phone width, its head 76 under
-   the bar (28 of its head's own room and 48), and its end at the top — the
+/* A phone's form, a member's or a visitor's: 40 in from either side at any phone width, its head 76 under
+   the bar (28 of its head's own room and 48), and a member's end at the top — the
    picture 24 under the bar, the rest spaced as on a computer. A desktop
    window as narrow is 40 in as well (.page), keeping the computer's head. */
 :global([data-phone="true"]) .page {
@@ -215,13 +215,21 @@
   padding-inline: var(--form-page-inline);
 }
 
-:global([data-phone="true"]) .page[data-place="app"] {
+:global([data-phone="true"]) .page:is([data-public-form], [data-place="app"]):not(:has(> [data-form-cover])) {
   padding-top: 76px;
 }
 
 :global([data-phone="true"]) .page[data-place="app"][data-centered]:has(> [data-form-confirmation]) {
   align-items: flex-start;
   padding-top: 24px;
+}
+
+/* 25 under "제출", at the start of its column. */
+.caution {
+  margin: 25px 0 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .error {

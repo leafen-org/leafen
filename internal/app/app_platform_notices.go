@@ -98,15 +98,6 @@ func notifyAppAdministrators(app core.App, install storedAppInstall, activityKey
 	return notifyAppPeople(app, install, administrators, "", activityKey, preview, appNoticeAdministratorTarget)
 }
 
-// appLocalText is an app's text in the language given, else English, else
-// the first language it has.
-func appLocalText(text map[string]string, language string) string {
-	if value := text[language]; value != "" {
-		return value
-	}
-	return appDisplayName(appManifest{Name: text})
-}
-
 // appNoticeRequest is what a worker's leafen_notify sends: a line of text for
 // a person who may use the app, and the place in the app it opens.
 type appNoticeRequest struct {

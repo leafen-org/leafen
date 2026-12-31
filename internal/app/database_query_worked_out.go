@@ -3,14 +3,24 @@ package app
 import (
 	"net/http"
 	"sort"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
+// databaseQueryAnswerTime is how long one answer of a query in the source's
+// order goes on working its rows out. It ended after the formulas a turn of a
+// job evaluates, however soon that was: a table of twenty formulas gave five
+// rows an answer, each answer reading the source anew, and an app 50 ms away
+// had the first hundred rows after twenty of them (1.3 s; now one answer,
+// 0.08 s). The rows are read in a snapshot, which no one's change waits for,
+// and formulas slow enough to take this long end the answer early.
+const databaseQueryAnswerTime = 200 * time.Millisecond
+
 // workOutDatabaseQueryDirectRows works out a page's rows of a query answered
-// in the source's order: those walked, from the first, and those of them the
-// query keeps. None is walked when the query takes its job
-// (workOutDatabaseQueryRunNow).
+// in the source's order: those walked, from the first, as many as its time
+// and a page's bytes let it, and those of them the query keeps. None is
+// walked when the query takes its job (workOutDatabaseQueryRunNow).
 func workOutDatabaseQueryDirectRows(
 	app core.App, job storedDatabaseQueryJob, rows []storedDatabaseQueryRow, context databaseQueryContext, plan databaseQueryPlan,
 ) ([]storedDatabaseQueryRow, []databaseQueryEvaluatedRow, error) {
@@ -31,23 +41,62 @@ func workOutDatabaseQueryDirectRows(
 	if err := hydrateDatabaseQueryRows(app, job.ContentOwnerID, job.PageID, rows); err != nil {
 		return nil, nil, err
 	}
+	context.Stop = databaseQueryStop{
+		at: time.Now().Add(databaseQueryAnswerTime), least: databaseQueryTurnRows(context), bytes: databaseQueryResultPageBytes,
+	}
+	walked, kept, err := workOutDatabaseQueryWindow(app, job, rows, context, plan)
+	return rows[:walked], kept, err
+}
+
+// workOutDatabaseQueryWindow works out rows whose values are read, from the
+// first, up to where the context has them stop: how many it walked, and
+// those the query keeps. The rows they relate to are read first for those a
+// turn works out however long they take, then for as many as the time left is
+// enough for (databaseQueryStop.next).
+func workOutDatabaseQueryWindow(
+	app core.App, job storedDatabaseQueryJob, rows []storedDatabaseQueryRow, context databaseQueryContext, plan databaseQueryPlan,
+) (int, []databaseQueryEvaluatedRow, error) {
+	started, walked, kept := time.Now(), 0, make([]databaseQueryEvaluatedRow, 0, len(rows))
+	run := len(rows)
+	if databaseQueryReadsRelated(context) {
+		run = databaseQueryTurnRows(context)
+	}
+	for walked < len(rows) && run > 0 {
+		count, evaluated, err := workOutDatabaseQueryWindowRun(app, job, rows[walked:min(len(rows), walked+run)], context, plan)
+		if err != nil {
+			return 0, nil, err
+		}
+		walked, kept = walked+count, append(kept, evaluated...)
+		context.Stop = context.Stop.after(count, evaluated)
+		run = context.Stop.next(walked, started)
+	}
+	return walked, kept, nil
+}
+
+// workOutDatabaseQueryWindowRun works out the rows, from the first, whose
+// related rows are read together: how many it walked, one at least, and those
+// the query keeps.
+func workOutDatabaseQueryWindowRun(
+	app core.App, job storedDatabaseQueryJob, rows []storedDatabaseQueryRow, context databaseQueryContext, plan databaseQueryPlan,
+) (int, []databaseQueryEvaluatedRow, error) {
 	bounded, dependencyIDs, err := boundedDatabaseQueryWindowRows(rows, context)
 	if err != nil {
-		return nil, nil, err
+		return 0, nil, err
 	}
 	dependencyIDs = context.visibleRowIDs(dependencyIDs)
 	dependencyValues, err := loadDatabaseQueryValues(app, job.ContentOwnerID, context.readablePages(job.PageID), dependencyIDs)
 	if err != nil {
-		return nil, nil, err
+		return 0, nil, err
 	}
 	dependencyRows, err := databaseQueryDependencyRows(
 		app, job.ContentOwnerID, context.readablePages(job.PageID), dependencyIDs, dependencyValues,
 	)
 	if err != nil {
-		return nil, nil, err
+		return 0, nil, err
 	}
+	context.warmMentions(databaseQueryWindowCells(bounded, dependencyValues))
 	evaluated, count, err := evaluateDatabaseQueryRows(bounded, dependencyRows, context, plan, job.PrincipalID, job.PageID)
-	return bounded[:count], evaluated, err
+	return count, evaluated, err
 }
 
 // workOutDatabaseQueryRunNow is workOutDatabaseQueryRun in the read snapshot

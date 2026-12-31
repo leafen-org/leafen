@@ -52,7 +52,7 @@
     "items": [
       "app.notion.com/developers/connections ይክፈቱ (በNotion የገንቢ መሣሪያዎች ውስጥ “Developer connections”) እና Notion ከጠየቀ ይግቡ። ግንኙነት መፍጠር የሚችለው የዚያ የNotion የስራ ቦታ ባለቤት ብቻ ነው (በBusiness እና Enterprise ላይ ባለቤቶች ለአባላትም ሊፈቅዱ ይችላሉ)፣ ስለዚህ እርስዎ ባለቤት ካልሆኑ ባለቤቱን እንዲፈጥሩት ይጠይቁ።",
       "ዝርዝሩ ከዚህ በፊት ለLeafen የሰሩት ግንኙነት ካለው፣ አዲስ ከመስራት ይልቅ ያንኑ ይክፈቱ (ከእንግዲህ የማይጠቀሙበትን በገጹ “Danger zone” ውስጥ መሰረዝ ይቻላል)። ካልሆነ “New connection”ን ጠቅ ያድርጉ፣ በ“Connection name” ውስጥ እንደ Leafen ያለ ስም ይጻፉ፣ “Development workspace” የሚዛወረው የስራ ቦታ መሆኑን ያረጋግጡ (በኋላ ሊቀየር አይችልም)፣ በ“Authentication method” ስር “API token”ን እንዳለ ይተዉ፣ “Token expiration”ን በ“No expiration” ላይ ይተዉ እና “Create connection”ን ጠቅ ያድርጉ። ጊዜው የሚያልቅ ቶከን በኋላ “ለውጦችን እንደገና አስገባ” እንዳይሰራ ያደርጋል። ግንኙነት መፍጠር ማለት በNotion የገንቢ ውሎች መስማማት ነው።",
-      "በግንኙነቱ ገጽ ላይ “Content access”ን ይክፈቱ እና “Edit access”ን ጠቅ ያድርጉ። በሚከፈተው መስኮት ውስጥ ገጾች በቡድን ተቀምጠዋል (የቡድን ቦታዎችዎ፣ ለእርስዎ የተጋሩ ገጾች፣ የግል ገጾችዎ)፦ እያንዳንዱን ቡድን ይክፈቱ፣ የሚዛወሩትን የላይኛ ደረጃ ገጾች ምልክት ያድርጉባቸው እና “Save”ን ጠቅ ያድርጉ። በእነሱ ስር ያሉ ገጾች አብረው ይመጣሉ።",
+      "በግንኙነቱ ገጽ ላይ “Content access”ን ይክፈቱ እና “Edit access”ን ጠቅ ያድርጉ። በሚከፈተው መስኮት ውስጥ ገጾች በቡድን ተቀምጠዋል (የቡድን ቦታዎችዎ፣ ለእርስዎ የተጋሩ ገጾች፣ የግል ገጾችዎ)፦ እያንዳንዱን ቡድን ይክፈቱ፣ የሚዛወሩትን የላይኛ ደረጃ ገጾች ምልክት ያድርጉባቸው እና “Save”ን ጠቅ ያድርጉ። በእነሱ ስር ያሉ ገጾች አብረው ይመጣሉ። ከእነዚህ መካከል ከዚህ ግንኙነት በተናጠል የተወገደ ገጽ ግን አይመጣም፤ ገጹ የዳታቤዝ ረድፍ ከሆነ ደግሞ Notion ይህን አይናገርም፣ Leafenም ገጹ እንደጎደለ ሊነግርዎ ላይችል ይችላል።",
       "ወደ “Configuration” ተመልሰው በ“Capabilities” ስር “Read content” እና “Read comments” ላይ ምልክት ያድርጉ (ያለ “Read comments” አስተያየቶች አይመጡም)። Leafen የሚያነብ ብቻ ስለሆነ “Update content”፣ “Insert content” እና “Insert comments” እንደጠፉ ሊቆዩ ይችላሉ። በ“User capabilities” ስር “Read user information including email addresses”ን ይምረጡ (የNotion ሰዎች በኢሜይል ከLeafen አባላት ጋር እንዲዛመዱ እና እንዲጋበዙ)። ከዚያ ከ“API token” አጠገብ ባለው የመቅጃ አዝራር ቶከኑን (ntn_…) ይቅዱ። በቶከኑ ስር “Expires …” ከታየ፣ መጀመሪያ “New token expiration”ን ወደ “No expiration” ይቀይሩ እና ከአጠገቡ ባለው የማደሻ አዝራር አዲስ ቶከን ይፍጠሩ።"
     ],
     "token": "ከዚያ ቶከኑን ከታች ባለው “የNotion API ቶከን” መስክ ውስጥ ያስገቡ።"
@@ -145,12 +145,18 @@
     "filesAllIn": "ያልመጡት ፋይሎች አሁን በቦታቸው ናቸው።",
     "someFailed_one": "ከ{{total}} ውስጥ {{failed}} አልገባም።",
     "someFailed_other": "ከ{{total}} ውስጥ {{failed}} አልገቡም።",
+    "someIn_one": "{{count}} ገብቷል።",
+    "someIn_other": "{{count}} ገብተዋል።",
     "unfinished": "“{{names}}” ማስገባት አልተጠናቀቀም — ከ{{total}} ውስጥ {{imported}} ገብተዋል። ቀሪውን {{remaining}} ለማስገባት ተመሳሳይ ፋይሎችን ለተመሳሳይ ቦታ እንደገና ይምረጡ።",
     "unfinishedSending": "“{{names}}” ማስገባት አልተጠናቀቀም — መላክ ከ{{total}} ውስጥ በ{{imported}} ላይ ቆመ፣ ስለዚህ እስካሁን ምንም አልገባም። ቀሪውን {{remaining}} ለመላክና ለማስገባት ተመሳሳይ ፋይሎችን ለተመሳሳይ ቦታ እንደገና ይምረጡ።",
     "endedShort": "ከ{{total}} ውስጥ {{imported}} ገብተዋል። ቀሪውን {{remaining}} ለማስገባት ተመሳሳይ ፋይሎችን ለተመሳሳይ ቦታ እንደገና ይምረጡ።",
     "title_one": "የሚገባ {{count}} ፋይል",
     "title_other": "የሚገቡ {{count}} ፋይሎች",
     "lossNote": "እያንዳንዱ ፋይል የራሱ ገጽ ይሆናል (CSV የራሱ ዳታቤዝ)፣ ZIP ደግሞ አቃፊዎቹን እንደ ገጾች ይይዛል። ቅርጸት፣ አገናኞች፣ ሰንጠረዦች እና ምስሎች ይቀመጣሉ፤ ቀለሞች፣ አስተያየቶች እና የገጽ አቀማመጥ ግን አይቀመጡም።",
+    "reading": "ፋይሎቹን በማንበብ ላይ…",
+    "nothingInZip": "በዚህ ZIP ውስጥ ሊገባ የሚችል ምንም ፋይል የለም።",
+    "noPages": "ከእነዚህ ፋይሎች አንዳቸውም ገጽ መሆን ስለማይችሉ ምንም አልገባም።",
+    "pdfOnItsOwn": "PDFን ገጽ ለማድረግ ከZIP ውስጥ አውጥተው ለብቻው ያስገቡት።",
     "start": "ሁሉንም አስገባ",
     "pending": "በመጠባበቅ ላይ",
     "converting": "በመቀየር ላይ",
@@ -263,6 +269,8 @@
       "page_link_other": "{{count}} የገጽ አገናኞች — {{why}}",
       "database_template_one": "{{count}} የዳታቤዝ አብነት — {{why}}",
       "database_template_other": "{{count}} የዳታቤዝ አብነቶች — {{why}}",
+      "row_one": "{{count}} ረድፍ — {{why}}",
+      "row_other": "{{count}} ረድፎች — {{why}}",
       "what": {
         "page": "ገጽ",
         "page_or_database": "ገጽ ወይም ዳታቤዝ",
@@ -271,6 +279,7 @@
         "synced_block": "የተመሳሰለ ብሎክ",
         "page_link": "የገጽ አገናኝ",
         "database_template": "የዳታቤዝ አብነት",
+        "row": "ረድፍ",
         "block": "ብሎክ"
       },
       "why": {
@@ -304,13 +313,14 @@
         "database_unavailable": "Notion ያልሰጠው ወይም ምንጩ ያልመጣ ዳታቤዝ",
         "linked_source_outside": "ይህ ማስገባት ያልወሰደውን ዳታቤዝ ያሳያል — ያንን ዳታቤዝ አካትተው ካስገቡ አብሮ ይመጣል",
         "linked_source_outside_named": "ይህ ማስገባት ያልወሰደውን “{{source}}” የተባለውን ዳታቤዝ ያሳያል — ያንን ዳታቤዝ አካትተው ካስገቡ አብሮ ይመጣል",
-        "linked_source_unavailable": "Notion ለዚህ ግንኙነት የሚያሳየውን ዳታቤዝ አልሰጠም",
+        "linked_source_unavailable": "Notion የዚህን እይታ ዋና ዳታቤዝ ለዚህ ግንኙነት አልሰጠም",
         "view_type_unsupported": "Leafen የሌለው የእይታ አቀማመጥ",
         "object_name_ambiguous": "ብዙ ረድፎች ተመሳሳይ ስም ስላላቸው አልተገናኘም",
         "view_setting_omitted": "አንዳንድ የእይታ ቅንብሮች አልመጡም",
         "view_property_unresolved": "ያልመጣን ንብረት የሚጠቅስ እይታ",
         "stale_hidden_view_property_setting_ignored": "የጠፋ ንብረት የተደበቀ ቅንብር ተትቷል",
         "view_row_order_unavailable": "Notion በእጅ የተዘጋጀ ቅደም ተከተል አይሰጥም",
+        "view_subitems_not_said": "የንዑስ ንጥሎቹን የሚመስል ግንኙነት አለው፣ ነገር ግን ንዑስ ንጥሎቹ በርተው እንደሆነ Notion አይናገርም — ይጠቀሙባቸው ከነበረ፣ በLeafen ውስጥ በዳታቤዙ “ተጨማሪ ቅንብሮች” ውስጥ “ንዑስ ንጥሎች”ን ያብሩና ይህን ግንኙነት ይምረጡ",
         "view_subitems_relation_unknown": "Notion ንዑስ ንጥሎቹን የሚያቅፈው የትኛው ግንኙነት እንደሆነ አይገልጽም — በLeafen ውስጥ በዳታቤዙ ተጨማሪ ቅንብሮች ውስጥ ንዑስ ንጥሎችን ያብሩና ግንኙነቱን ይምረጡ",
         "property_values_preserved": "በእቅዱ በተመረጠው መሠረት Notion እንዳሳየው እንደ ጽሑፍ ተጠብቋል",
         "page_not_given": "Notion ለዚህ ግንኙነት ስላልሰጠ አልተካተተም",
@@ -318,7 +328,8 @@
         "moved_not_given": "በዚህ ጊዜ Notion ለዚህ ግንኙነት አልሰጠም፤ ከዚህ በፊት እንደተዛወረው ቀርቷል",
         "synced_block_not_given": "Notion ዋናውን ለዚህ ግንኙነት ስላልሰጠ አልተካተተም",
         "link_target_not_given": "Notion አገናኙ የሚያመለክተውን ገጽ ለዚህ ግንኙነት ስላልሰጠ አልተካተተም",
-        "template_not_given": "Notion ለዚህ ግንኙነት ስላልሰጠ አልተካተተም"
+        "template_not_given": "Notion ለዚህ ግንኙነት ስላልሰጠ አልተካተተም",
+        "row_not_given": "ሌሎች ረድፎች በግንኙነት ንብረት ወደዚህ ያመለክታሉ፣ ነገር ግን Notion ለዚህ ግንኙነት ስላልሰጠ ማካተት አልተቻለም"
       }
     },
     "notGiven_one": "Notion ለዚህ ግንኙነት ያልሰጠው፦ {{count}} — Notionን መጠቀም ከማቆምዎ በፊት ይመልከቱት።",
@@ -370,7 +381,18 @@
     "formValues_one": "{{count}} በቅጽ መስክ የተየበ እሴት አልገባም",
     "formValues_other": "{{count}} በቅጽ መስኮች የተየቡ እሴቶች አልገቡም",
     "pdfParts_one": "{{count}} የPDF ክፍል ሊነበብ አልተቻለም",
-    "pdfParts_other": "{{count}} የPDF ክፍሎች ሊነበቡ አልተቻለም"
+    "pdfParts_other": "{{count}} የPDF ክፍሎች ሊነበቡ አልተቻለም",
+    "otherFiles_one": "{{count}} ፋይል ወደ ገጽ አልተቀየረም",
+    "otherFiles_other": "{{count}} ፋይሎች ወደ ገጾች አልተቀየሩም",
+    "automationsToChoose_one": "{{count}} አውቶሜሽን ለአፍታ እንደቆመ ገብቷል፦ የሚከተሉትን እንደገና ይምረጡ፣ ከዚያ ያብሩት",
+    "automationsToChoose_other": "{{count}} አውቶሜሽኖች ለአፍታ እንደቆሙ ገብተዋል፦ የሚከተሉትን እንደገና ይምረጡ፣ ከዚያ ያብሯቸው",
+    "buttonsToChoose_one": "{{count}} አዝራር እንደገና የሚመረጡ እርምጃዎች አሉት",
+    "buttonsToChoose_other": "{{count}} አዝራሮች እንደገና የሚመረጡ እርምጃዎች አሏቸው"
+  },
+  "chooseAgain": {
+    "actions_one": "እርምጃ {{numbers}}",
+    "actions_other": "እርምጃዎች {{numbers}}",
+    "trigger": "ቀስቃሹ ወይም የሚተገበርበት እይታ"
   },
   "archive": {
     "targetNotFresh": "የLeafen ፋይል ወደ ባዶ የስራ ቦታ ብቻ ሊገባ ይችላል። በስራ ቦታ ምናሌ ውስጥ “አዲስ የስራ ቦታ” ይምረጡ፣ ከዚያ “ከሌላ Leafen አስገባ” ይምረጡ፤ ወደዚያ ይገባል።",
@@ -392,6 +414,17 @@
     "copied": "የስራ ቦታ ይዘቱ በአስተማማኝ ሁኔታ ተቀድቷል",
     "leftOut_one": "ከ{{count}} ቦታ በስተቀር ሁሉም ገብቷል፤ ይህ ቦታ ባዶ ነው ወይም ከነበረው የቀለለ ነው፦ {{pages}}",
     "leftOut_other": "ከ{{count}} ቦታዎች በስተቀር ሁሉም ገብቷል፤ እነዚህ ቦታዎች ባዶ ናቸው ወይም ከነበሩት የቀለሉ ናቸው፦ {{pages}}",
+    "lost": {
+      "icon": "አዶ",
+      "cover": "ሽፋን",
+      "style": "ቅጥ",
+      "reactions": "ምላሾች",
+      "verification": "የማረጋገጫ ምልክት",
+      "wiki": "የዊኪ ቅንብሮች",
+      "times": "ቀኖች",
+      "people": "ማን እንደፈጠረው",
+      "formatting": "የጽሑፍ ቅርጸት"
+    },
     "openFirstPage": "የመጀመሪያውን ገጽ ክፈት",
     "diagnosticId": "የምርመራ መታወቂያ፦ {{id}}",
     "errorDetail": "የቴክኒክ ዝርዝር መረጃ፦ {{detail}}",
@@ -406,10 +439,14 @@
     "intoWorkspaceBody": "ይህ የስራ ቦታ አስቀድሞ ገጾች አሉት፣ ስለዚህ {{name}} እንደ ማንቀሳቀስ ይገባል፦ የሚሄድበትን ገጽ ይምረጡ እና ምን እንደሚንቀሳቀስ ያረጋግጡ፤ ከግንኙነቶቹ እና ፋይሎቹ ጋር ይመጣል። በሙሉ እንደራሱ የስራ ቦታ ለመመለስ አዲስ የስራ ቦታ ይፍጠሩ።",
     "intoWorkspaceBodyChoose": "ይህ የስራ ቦታ አስቀድሞ ገጾች አሉት፣ ስለዚህ የLeafen ፋይል እንደ ማንቀሳቀስ፣ እርስዎ በሚመርጡት ገጽ ስር፣ ከግንኙነቶቹ እና ፋይሎቹ ጋር ይገባል። አንዱን በሙሉ እንደራሱ የስራ ቦታ ለመመለስ አዲስ የስራ ቦታ ይፍጠሩ።",
     "intoWorkspace": "አስገባ",
+    "againTitle": "የLeafen ፋይልን እንደገና ማስገባት",
+    "againBody": "በ{{name}} ውስጥ ያለው ከዚህ በፊት በዚህ የስራ ቦታ ውስጥ ወደ <place>{{place}}</place> ገብቷል። እንደገና ሲያስገቡት አዲስ የሆነው እዚያ ይጨመራል፣ በፋይሉ ውስጥ የተቀየረውም ይዘመናል። እዚህ ብቻ የቀየሩት እንዳለ ይቆያል፤ ፋይሉም በተቀየረበት ቦታ ግን የፋይሉ ስሪት ይተካዋል፣ ይህ የት እንደሆነም ያያሉ።",
+    "again": "እንደገና አስገባ",
     "moveTitle": "የLeafen ፋይል ማስገባት",
     "moveRefused": "የLeafen ፋይልን ማንበብ አልተቻለም። ከLeafen እንደገና ወደ ውጭ ይላኩት እና እንደገና ይሞክሩ።",
     "moveRefusedWhy": "የLeafen ፋይልን ማንበብ አልተቻለም — {{detail}}። ከLeafen እንደገና ወደ ውጭ ይላኩት እና እንደገና ይሞክሩ።",
     "notLeafenFile": "ይህ ZIP የLeafen ፋይል አይደለም። ሌላ መተግበሪያ ካወጣው፣ ከላይ በማስገቢያ ክፍል ውስጥ ባለው “{{box}}” ውስጥ ያስገቡት።",
+    "fileNewer": "ይህ ፋይል የተሰራው አዲስ ስሪት ባለው የLeafen አገልጋይ ስለሆነ ገና እዚህ ሊነበብ አይችልም። በዚህ አገልጋይ ላይ Leafenን ያዘምኑ፣ ከዚያ ማስገባት ይቻላል።",
     "fileDamaged": "የLeafen ፋይሉ ተበላሽቷል ወይም በሌላ ፕሮግራም እንደገና በZIP ታሽጓል፣ ስለዚህ ማንበብ አልተቻለም። ፋይሉን Leafen ወደ ውጭ እንደላከው ይምረጡ፣ ወይም ከLeafen እንደገና ወደ ውጭ ይላኩት።",
     "fileStopped": "Leafen ይህን ፋይል ሲያስገባ ቆመ። እንደገና ይሞክሩ።",
     "moveEarlierFailed": "ቀደም ሲል ከLeafen ፋይሎች የገባውን መጫን አልተቻለም",
@@ -420,6 +457,11 @@
     "moveAgain": "እንደገና ለማስገባት ተመሳሳዩን ገጾች ከLeafen እንደገና ወደ ውጭ ይላኩና በ“አስገባ” ውስጥ ባለው የLeafen ካርድ ላይ ያንን ፋይል ይምረጡ።"
   },
   "csvWindow": {
+    "notCsv": {
+      "excel": "ይህ የExcel ፋይል ነው። በExcel ውስጥ እንደ CSV ያስቀምጡት፣ ከዚያ ያንን ፋይል ይምረጡ።",
+      "spreadsheet": "ይህ የተመን ሉህ ነው። ከፈጠረው ፕሮግራም እንደ CSV ወደ ውጭ ይላኩት፣ ከዚያ ያንን ፋይል ይምረጡ።",
+      "other": "ይህ የCSV ፋይል አይደለም። እንደ CSV የተቀመጠ ሰንጠረዥ ይምረጡ።"
+    },
     "location": "የማስገቢያ ቦታ",
     "searchPages": "ገጾችን ፈልግ…",
     "searchPagesOrDatabases": "ገጾችን ወይም ዳታቤዞችን ፈልግ…",
@@ -537,7 +579,16 @@
     "tooMany_other": "በአንድ ጊዜ እስከ {{count}} ፋይሎች መምረጥ ይችላሉ።",
     "tooLarge": "እያንዳንዱ ፋይል እስከ {{size}} MiB ሊሆን ይችላል።",
     "remove": "{{name}}ን አስወግድ",
-    "continue": "ቀጥል"
+    "continue": "ቀጥል",
+    "linkedNotes": {
+      "markdown": "እነዚህ ማስታወሻዎች እርስ በርሳቸው የተገናኙ ናቸው። አገናኞቻቸውንና ምስሎቻቸውን ለመጠበቅ በ“የማስገቢያ መሣሪያ ሳጥን” ፕላጊን ውስጥ ባሉት የMarkdown መሣሪያዎች ያዛውሯቸው። እዚህ ከቀጠሉ [[links]] እንደ ጽሑፍ ይቀራሉ።",
+      "logseq": "እነዚህ ማስታወሻዎች እርስ በርሳቸው የተገናኙ ናቸው። አገናኞቻቸውንና ምስሎቻቸውን ለመጠበቅ በ“የማስገቢያ መሣሪያ ሳጥን” ፕላጊን ውስጥ ባለው የLogseq መሣሪያ ያዛውሯቸው። እዚህ ከቀጠሉ [[links]] እንደ ጽሑፍ ይቀራሉ።"
+    },
+    "linkedNotesMove": {
+      "markdown": "በMarkdown መሣሪያዎች አዛውር",
+      "logseq": "በLogseq መሣሪያ አዛውር"
+    },
+    "linkedNotesInstall": "የማስገቢያ መሣሪያ ሳጥንን ጫን"
   },
   "history": {
     "planChanged": "እቅዱ ተቀይሯል። እንደገና ማስገባት ነገሮችን በአዲሱ እቅድ መሠረት ያዛውራል።",
@@ -711,7 +762,7 @@
     "phaseStill": "ለ{{time}} ሳይለወጥ — በራሱ ይቀጥላል",
     "phaseReadMadeLater": "{{read}}። ማንበቡ ካለቀ በኋላ Leafen ሁሉንም በአንድ ጊዜ ይፈጥራል።",
     "phaseReadChangesLater": "{{read}}። ከመጨረሻው የተጠናቀቀ ዝውውር ({{time}}) የመጣው ሁሉ እዚህ አለ፤ ማንበቡ ካለቀ በኋላ የሚቀየረው በNotion ውስጥ የተቀየረው ብቻ ነው።",
-    "tally": "{{made}} አዲስ ተፈጥረዋል · {{changed}} ተቀይረዋል · {{kept}} እንደነበሩ ቀርተዋል",
+    "tally": "እያንዳንዱን ብሎክም ጨምሮ ሲቆጠር፦ {{made}} አዲስ ተፈጥረዋል · {{changed}} ተቀይረዋል · {{kept}} እንደነበሩ ቀርተዋል",
     "openReport": "የማስገቢያ ሪፖርቱን ክፈት",
     "closeAnytime": "ይህን መስኮት መዝጋት ይችላሉ። ማስገባቱ ይቀጥላል፤ ሲያልቅ ወይም ሲቆም በመልእክት ሳጥንዎ ውስጥ ማሳወቂያ ይደርስዎታል።",
     "stopped": "ማስገባቱ ቆመ።",
@@ -742,6 +793,12 @@
     "draftFailed": "ማስገባቱን ማዘጋጀት አልተቻለም። እንደገና ይሞክሩ።",
     "done": "ማስገባት ተጠናቅቋል",
     "moved": "የተዛወሩ ገጾች {{pages}} · ዳታቤዞች {{databases}} · ረድፎች {{rows}}",
+    "overwritten_one": "እዚህም የተቀየረ {{shown}} ቦታ በምንጩ ለውጥ ተተክቷል",
+    "overwritten_other": "እዚህም የተቀየሩ {{shown}} ቦታዎች በምንጩ ለውጦች ተተክተዋል",
+    "overwrittenWas": "የነበረው፦",
+    "overwrittenWasEmpty": "ባዶ",
+    "overwrittenMore_one": "{{shown}} ተጨማሪ ቦታ በማስገቢያ ሪፖርቱ ውስጥ አለ።",
+    "overwrittenMore_other": "{{shown}} ተጨማሪ ቦታዎች በማስገቢያ ሪፖርቱ ውስጥ አሉ።",
     "movedPlanned": "እቅዱ ገጾች {{pages}} · ዳታቤዞች {{databases}} · ረድፎች {{rows}} ነበረው።",
     "movedFewer": "ከእቅዱ ያነሰው Notion ለሂደቱ ያልሰጠው ነው፦ ከስካኑ በኋላ በNotion የተሰረዘ ወይም የተዛወረ፣ ወይም ከዚህ ግንኙነት ጋር ያልተጋራ ምንጭ።",
     "movedMore": "ከእቅዱ የበለጠው ሂደቱ ከስካኑ በላይ ያገኘው ነው፦ ወደ ረድፎች ይዘት ውስጥ ስለሚያነብ፣ ስካኑ ያላገኛቸውን ገጾችና ዳታቤዞች እዚያ አግኝቷል፣ ወይም ከስካኑ በኋላ በNotion ተሰርተዋል ወይም ወደዚህ ግንኙነት ታክለዋል።",
@@ -865,14 +922,17 @@
     "stagingName": "ከ{{name}} በመዛወር ላይ",
     "bundleRefused": "ጥቅሉን ማስገባት አልተቻለም። በፕላጊኑ ውስጥ እንደገና ለመፍጠር ይሞክሩ።",
     "bundleRefusedWhy": "ጥቅሉን ማስገባት አልተቻለም — {{detail}}። በፕላጊኑ ውስጥ ያስተካክሉትና እንደገና ይፍጠሩት።",
+    "refusalDetails": "ዝርዝር መረጃ",
     "bundleUnreadable": "ፕላጊኑ የፈጠረውን የጥቅል ፋይል ማንበብ አልተቻለም። በፕላጊኑ ውስጥ እንደገና ለመፍጠር ይሞክሩ።",
     "bundleNotFitting": "Leafen ፕላጊኑ ከፈጠረው ጥቅል ውስጥ አንዳንድ ክፍሎችን ማስገባት አይችልም። በፕላጊኑ ውስጥ እንደገና ይፍጠሩት፤ ይህም ካልረዳ ፕላጊኑን ለሰራው ሰው ይንገሩ።",
     "bundleStopped": "Leafen ጥቅሉን እያስገባ ሳለ ቆመ። እንደገና ይሞክሩ።",
     "allRoots": "ሁሉንም ምረጥ",
     "moreRoots": "እነዚህም በፋይሉ የላይኛው ደረጃ ላይ ያሉ ገጾች ናቸው፣ ግን ባለፈው ጊዜ አልገቡም። አሁን ማስገባት የሚፈልጉትን ይምረጡ።",
     "again": "ከአዲሱ ጥቅል እንደገና በማስገባት ላይ",
-    "againLead": "የመጨረሻውን እቅድ እንደገና ያሂዳል፦ አዲሱ ይገባል፣ በ{{name}} የተቀየረው ይዘመናል፣ በዚህ የስራ ቦታ የቀየሩት እንዳለ ይቆያል።",
-    "earlier": "ከዚህ መሣሪያ ወደዚህ የስራ ቦታ ከዚህ በፊት አዛውረዋል። ተመሳሳዩን ይዘት እንደገና ማዛወር ያንን ማስገባት ይቀጥላል፤ ሌላው ሁሉ በተለየ ይዛወራል።",
+    "renamed_one": "{{count}} ማስታወሻ ስሙ የተቀየረ ወይም የተዛወረ ይመስላል፣ ስለዚህ እዚህ ሁለት ጊዜ አለ፦ አንዴ እንደነበረው፣ አንዴ ደግሞ አሁን እንዳለው። በአሮጌው ገጽ ላይ የጨመሩት ነገር ካለ ወደ አዲሱ ይውሰዱትና አሮጌውን ወደ መጣያ ያንቀሳቅሱት።",
+    "renamed_other": "{{count}} ማስታወሻዎች ስማቸው የተቀየረ ወይም የተዛወሩ ይመስላሉ፣ ስለዚህ እያንዳንዳቸው እዚህ ሁለት ጊዜ አሉ፦ አንዴ እንደነበሩት፣ አንዴ ደግሞ አሁን እንዳሉት። በአንድ አሮጌ ገጽ ላይ የጨመሩት ነገር ካለ ወደ አዲሱ ገጽ ይውሰዱትና አሮጌውን ወደ መጣያ ያንቀሳቅሱት።",
+    "againLead": "የመጨረሻውን እቅድ እንደገና ያሂዳል፦ አዲሱ ይገባል፣ በ{{name}} ውስጥ የተቀየረውም ይዘመናል። በዚህ የስራ ቦታ ብቻ የቀየሩት እንዳለ ይቆያል፤ በ{{name}} ውስጥም በተቀየረበት ቦታ ግን የ{{name}} ስሪት ይተካዋል፣ ይህ የት እንደሆነም ያያሉ።",
+    "earlier": "ከዚህ መተግበሪያ ወደዚህ የስራ ቦታ ከዚህ በፊት አዛውረዋል። ተመሳሳዩን ይዘት እንደገና ማዛወር ያንን ማስገባት ይቀጥላል፤ ሌላው ሁሉ በተለየ ይዛወራል። ሲቀጥል፣ እዚህ የቀየሩት በመተግበሪያው ውስጥ ያለውም በተቀየረበት ቦታ በዚያኛው ይተካል።",
     "earlierFailed": "ቀደም ሲል ከዚህ መሣሪያ የተዛወረውን መጫን አልተቻለም",
     "driveVaults": "በድራይቭዎ ውስጥ የObsidian ቫልቶች",
     "driveVaultsFailed": "በድራይቭዎ ውስጥ ያሉትን ቫልቶች መጫን አልተቻለም",
@@ -886,6 +946,7 @@
       "import": "ጥቅሉን በመፈተሽ እና በማስገባት ላይ"
     },
     "stagingLead": "ሲጨርስ የሚዛወረው ነገር ረቂቅ ይታያል። ማስገባቱ እንደተጠናቀቀ ይህ ቦታ ይሰረዛል።",
+    "stagingLeadAgain": "ጥቅሉ ገብቶ ሲያልቅ የመጨረሻውን ማስገባት ከነእቅዱ ይቀጥላል። ጥቅሉን የያዘው ጊዜያዊ የስራ ቦታ ማስገባቱ ሲጠናቀቅ ይሰረዛል።",
     "findTitle": "ተጨማሪ ፕላጊኖችን አግኝ",
     "findMore": "ከሌሎች መሣሪያዎች የሚያዛውሩ ፕላጊኖች",
     "findFirst": "እንደ Obsidian ካሉ መሣሪያዎች የሚያዛውሩ ፕላጊኖች",

@@ -47,6 +47,9 @@ type agentEntryReach struct {
 	// address, and Here the address the check goes to (agent_connect_moved_entry.go).
 	Names []string
 	Here  string
+	// Pages is how many pages the new key is kept to, 0 for every page
+	// (agentEntryReachKept).
+	Pages int
 }
 
 // agentEntryReachFor is the reach of an agent connection for the person
@@ -66,6 +69,27 @@ func agentEntryReachFor(addresses []string, ownerID string) agentEntryReach {
 		}
 	}
 	return reach
+}
+
+// agentEntryReachKept is reach for what a code or an allowed request gives:
+// for one kept to pages, an entry kept to those same pages passes, and one
+// reaching more doesn't, so an agent told to keep to some never goes on with
+// a key to everything.
+func agentEntryReachKept(reach agentEntryReach, ownerID string, given connectionGiven) agentEntryReach {
+	if !given.keptToPages() {
+		return reach
+	}
+	values := url.Values{"person": {ownerID}, "workspace": given.WorkspaceIDs, "page": given.PageIDs}
+	reach.Query, reach.Pages = values.Encode(), len(given.PageIDs)
+	return reach
+}
+
+// others says what an entry Leafen answers 403 for is, beside another person's.
+func (reach agentEntryReach) others() string {
+	if reach.Pages > 0 {
+		return "it isn't kept to the pages your person chose"
+	}
+	return "it reaches less"
 }
 
 // agentEntryReachHere is that reach at the addresses this Leafen is reached
@@ -258,7 +282,7 @@ func agentEntryCheckWords(reach agentEntryReach, keep string) string {
 	}
 	return "First, if your settings hold a server at " + strings.Join(reach.Addresses, " or ") + " already, check it with its own " +
 		"header, never printed: GET its origin + " + check + " answers 204 when Leafen still takes its key for this, as your " +
-		"person, and then you keep it" + keep + " and take no other (403: it reaches less, or works as another person — leave it as it is " +
+		"person, and then you keep it" + keep + " and take no other (403: " + reach.others() + ", or works as another person — leave it as it is " +
 		"and go in beside it; 401: Leafen refuses its key; ask your person once whether to remove it)."
 }
 

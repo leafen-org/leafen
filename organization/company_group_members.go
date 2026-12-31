@@ -255,6 +255,7 @@ const (
 	emailLineNoAccount     = "no account on this server has this email"
 	emailLineNoSuchID      = "no person's account on this server has this ID"
 	emailLineNotConnection = "not one of the connection's people: an account with an address on its verified domains, or one its directory sent"
+	emailLineNotOnList     = "not one of the connection's administrators, so there is no one to take off"
 )
 
 // emailLineProblem is a line of a list that can't be on it: its place, what
@@ -320,6 +321,31 @@ func connectionEmailAccounts(app core.App, emails []string, field, connectionID,
 // line must be an address, and one no account has names no one to take off.
 func emailAccountsTakenOff(app core.App, emails []string, code, rule string) (map[string]bool, error) {
 	return emailLinesAccounts(app, emails, "remove", "", code, rule, false)
+}
+
+// refuseNotSSOAdministrators refuses to take off a connection's
+// administrators someone who isn't one, each named by its line: a person
+// asked about it would be asked for nothing.
+func refuseNotSSOAdministrators(app core.App, connectionID string, remove []string) error {
+	administrators := []string{}
+	if err := app.DB().NewQuery(`SELECT [[user_id]] FROM {{leafen_sso_connection_administrators}} WHERE [[connection_id]] = {:id}`).
+		Bind(dbx.Params{"id": connectionID}).Column(&administrators); err != nil {
+		return err
+	}
+	refusal := &emailListRefusal{code: leafen.ErrorCodeSSOAdministratorInvalid, rule: administratorsRule, field: "remove"}
+	for index, raw := range remove {
+		accounts, err := emailAccountsTakenOff(app, []string{raw}, leafen.ErrorCodeSSOAdministratorInvalid, administratorsRule)
+		if err != nil {
+			return err
+		}
+		if !slices.ContainsFunc(administrators, func(id string) bool { return accounts[id] }) {
+			refusal.problems = append(refusal.problems, emailLineProblem{Index: index, Email: strings.TrimSpace(raw), Problem: emailLineNotOnList})
+		}
+	}
+	if len(refusal.problems) > 0 {
+		return refusal
+	}
+	return nil
 }
 
 // emailLinesAccounts reads the accounts a field's lines name by an address or

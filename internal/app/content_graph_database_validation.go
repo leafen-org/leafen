@@ -64,6 +64,7 @@ func normalizeGraphDataSource(source *graphDataSource) error {
 	// What makes it a Sprints database is read from the sprints, never written; so is People (people_database_rules.go).
 	source.SprintStatusPropertyID, source.SprintFutureOptionID = "", ""
 	source.ProjectDatabase, source.TaskDatabase, source.PeopleDatabase, source.FixedPropertyIDs = false, false, false, nil
+	source.TimelineDependency = nil // Read from its dependency settings (projectTimelineDependencies).
 	// How many automations it has is read from them, never written; so is
 	// what its untitled rows are called, from its templates.
 	source.AutomationCount, source.UntitledRowName = 0, ""
@@ -122,7 +123,7 @@ func normalizeGraphDataSource(source *graphDataSource) error {
 			encoded, _ := json.Marshal(description)
 			spans, err := normalizeGraphRowValueSpans(graphValueTypeRichText, encoded, source.DescriptionSpans)
 			if err != nil {
-				return graphRefused(errorCodeGraphInvalid, "Check the database description's formatting.", "descriptionSpans' texts must spell description")
+				return graphRefused(errorCodeGraphInvalid, "Check the database description's formatting.", "%s", graphDescriptionSpansProblem(source.DescriptionSpans))
 			}
 			source.DescriptionSpans = spans
 		}

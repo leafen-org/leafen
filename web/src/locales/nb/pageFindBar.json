@@ -3,11 +3,20 @@
     "label": "Finn på siden"
   },
   "input": {
-    "placeholder": "Finn eller erstatt …"
+    "placeholder": "Finn eller erstatt …",
+    "replacement": "Erstatt med …"
   },
   "actions": {
     "previous": "Forrige treff",
     "next": "Neste treff",
+    "replace": "Erstatt",
+    "replaceOne": "Erstatt",
+    "replaceAll": "Erstatt alle",
     "close": "Lukk søk"
-  }
+  },
+  "replaced_one": "Erstattet {{count}} treff.",
+  "replaced_other": "Erstattet {{count}} treff.",
+  "replacedLeft_one": "{{count}} treff som ikke kan erstattes her, for eksempel i tittelen eller i en database, blir stående uendret.",
+  "replacedLeft_other": "{{count}} treff som ikke kan erstattes her, for eksempel i tittelen eller i en database, blir stående uendret.",
+  "replaceNone": "Ingenting her kan erstattes."
 }

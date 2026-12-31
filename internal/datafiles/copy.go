@@ -29,6 +29,24 @@ func openCopy(path string) (*sql.DB, error) {
 	return sql.Open("sqlite", "file:"+path+besideOthers)
 }
 
+// Texts is the first column of a query's rows, as text.
+func Texts(ctx context.Context, db *sql.DB, query string, args ...any) ([]string, error) {
+	rows, err := db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	texts := []string{}
+	for rows.Next() {
+		text := ""
+		if err := rows.Scan(&text); err != nil {
+			return nil, err
+		}
+		texts = append(texts, text)
+	}
+	return texts, rows.Err()
+}
+
 // Copy writes the file at path, as it is at one moment, to target: SQLite's
 // VACUUM INTO, which leaves the file's writers working meanwhile and takes
 // none of what they haven't committed. Target is a new or empty file.
@@ -159,22 +177,7 @@ func StoredKeys(ctx context.Context, dataDir string, file File, most int) ([]str
 // QueryStored reads keys with a query whose one argument is how many: a
 // service's Stored.
 func QueryStored(query string) func(context.Context, *sql.DB, int) ([]string, error) {
-	return func(ctx context.Context, db *sql.DB, most int) ([]string, error) {
-		rows, err := db.QueryContext(ctx, query, most)
-		if err != nil {
-			return nil, err
-		}
-		defer rows.Close()
-		keys := []string{}
-		for rows.Next() {
-			key := ""
-			if err := rows.Scan(&key); err != nil {
-				return nil, err
-			}
-			keys = append(keys, key)
-		}
-		return keys, rows.Err()
-	}
+	return func(ctx context.Context, db *sql.DB, most int) ([]string, error) { return Texts(ctx, db, query, most) }
 }
 
 // KeptFile is a file a service's records say it keeps in its area: its key,

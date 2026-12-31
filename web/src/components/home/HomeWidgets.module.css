@@ -62,7 +62,7 @@
 .text .start {
   display: inline-flex;
   align-items: center;
-  height: 28px;
+  min-height: 28px;
   padding-inline: 8px;
   border-radius: 6px;
   transition: background 0.1s ease-in-out;

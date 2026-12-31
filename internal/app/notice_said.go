@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/koreanparticles"
 )
 
 // What one of Leafen's own notices says is kept as which line of the catalog
@@ -83,12 +85,23 @@ func (words saidWords) line(language string) string {
 	} else if count := words.Of["count"].Count; kept.one != "" && count != nil && *count == 1 {
 		said = kept.one
 	}
-	// Filled in one pass, so a name that reads as a place stays a name.
-	places := make([]string, 0, 2*len(words.Of))
-	for place, value := range words.Of {
-		places = append(places, "{{"+place+"}}", value.in(language))
+	// Filled in one pass, so a name that reads as a place stays a name; what
+	// follows a name has the particle that fits it.
+	filled, name := strings.Builder{}, ""
+	for {
+		after, rest, more := strings.Cut(said, "{{")
+		filled.WriteString(koreanparticles.After(name, after))
+		if !more {
+			return filled.String()
+		}
+		place, next, _ := strings.Cut(rest, "}}")
+		name = "{{" + place + "}}"
+		if value, given := words.Of[place]; given {
+			name = value.in(language)
+		}
+		filled.WriteString(name)
+		said = next
 	}
-	return strings.NewReplacer(places...).Replace(said)
 }
 
 // day is the words' day as the server writes one: "2026년 8월 9일 오후 3:05",
@@ -118,8 +131,8 @@ func (words saidWords) day(language string) string {
 
 // noticeSaying is a notice of this title and line, moved from source where
 // its words name Notion and it isn't.
-func noticeSaying(title, line saidWords, source string) noticeSaid {
-	said := noticeSaid{Source: source}
+func noticeSaying(title, line saidWords, source moveSource) noticeSaid {
+	said := noticeSaid{Source: source.label, SourceTool: source.tool, SourceNames: source.names}
 	if !title.nothing() {
 		said.Title = &title
 	}
@@ -135,7 +148,7 @@ func (said noticeSaid) titleIn(language, kept string) string {
 	if said.Title == nil {
 		return kept
 	}
-	return moveSourceSentence(said.Title.in(language), said.Source)
+	return moveSourceSentence(said.Title.in(language), said.from().in(language))
 }
 
 // lineIn is titleIn for the line.
@@ -143,12 +156,19 @@ func (said noticeSaid) lineIn(language, kept string) string {
 	if said.Line == nil {
 		return kept
 	}
-	return moveSourceSentence(said.Line.in(language), said.Source)
+	return moveSourceSentence(said.Line.in(language), said.from().in(language))
+}
+
+// from is where a notice's move came from.
+func (said noticeSaid) from() moveSource {
+	return moveSource{label: said.Source, tool: said.SourceTool, names: said.SourceNames}
 }
 
 // keptNoticeSaid is what is said as a notice keeps it, where its line's
-// mentions stand (leafen_notifications.preview_spans): its line has none.
+// mentions stand (leafen_notifications.preview_spans): its line has none. A
+// tool's names are its app's to give as it is read (noticesSaidNow).
 func keptNoticeSaid(said noticeSaid) string {
+	said.SourceNames = nil
 	encoded, err := json.Marshal(struct {
 		Said noticeSaid `json:"said"`
 	}{said})
@@ -174,7 +194,7 @@ func noticeSaidOf(spans string) (noticeSaid, bool) {
 
 // saying puts what a notice says in it: its words in the account's language,
 // and what they say for every other. A notice whose title is a name has it already.
-func (projection productNotificationProjection) saying(language string, title, line saidWords, source string) productNotificationProjection {
+func (projection productNotificationProjection) saying(language string, title, line saidWords, source moveSource) productNotificationProjection {
 	said := noticeSaying(title, line, source)
 	projection.Title, projection.Preview = said.titleIn(language, projection.Title), said.lineIn(language, "")
 	projection.PreviewSpans = keptNoticeSaid(said)
@@ -198,6 +218,7 @@ func noticesSaidNow(app core.App, readerID string, items []notificationInboxReco
 				language = accountLanguageEn
 			}
 		}
+		said.SourceNames = moveSourceHere(app, said.Source, said.SourceTool).names
 		item.Said, item.PreviewSpans = &said, nil
 		item.Title, item.Preview = said.titleIn(language, item.Title), said.lineIn(language, item.Preview)
 	}

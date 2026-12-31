@@ -77,9 +77,16 @@ func appEventRowMatches(app core.App, installID, tenancy string, event appManife
 
 // appEventRowValueText is a row's value as it reads: options by name.
 func appEventRowValueText(app core.App, rowID, propertyID, kind, config string) string {
-	var raw string
-	if app.DB().NewQuery(`SELECT [[value]] FROM {{leafen_database_row_values}} WHERE [[row_id]] = {:row} AND [[property_id]] = {:property}`).
-		Bind(dbx.Params{"row": rowID, "property": propertyID}).Row(&raw) != nil {
+	// dropped read: a value that couldn't be read reads as none, which an app's condition of it takes for empty.
+	ahead, _ := databaseCellsAhead(app, nil, []string{rowID})
+	cell, converting := ahead[databaseCellKey{rowID, propertyID}]
+	raw := string(cell.Value)
+	if !converting {
+		// dropped read: as above, one that couldn't be read is none.
+		_, _ = queryRow(app.DB().NewQuery(`SELECT [[value]] FROM {{leafen_database_row_values}} WHERE [[row_id]] = {:row} AND [[property_id]] = {:property}`).
+			Bind(dbx.Params{"row": rowID, "property": propertyID}), &raw)
+	}
+	if raw == "" {
 		if kind == graphValueTypeCheckbox {
 			return "false"
 		}

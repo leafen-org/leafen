@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import type { Page, Session } from "@/types";
 import { createPageActionAccess, holdsFullAccess, type PageActionAccessReader } from "./pageActionAccess";
 import { forgetPlaceChanges } from "./pageAccessPlaceChanges";
@@ -133,7 +134,11 @@ export function usePageHeldBy(pageId: string): string {
  */
 export function useFullAccessReason(pageId: string, words: string): string {
   const { t } = useTranslation();
-  const held = usePageHeldBy(pageId);
+  return fullAccessReason(t, usePageHeldBy(pageId), words);
+}
+
+/** The same outside a component's drawing, `held` what holds the page for now (the reader's `busy`). */
+export function fullAccessReason(t: TFunction, held: string, words: string): string {
   return held ? t(pageBusyNoticeKey(held)) : words;
 }
 
@@ -260,6 +265,11 @@ export function usePageEditRefused(readPageIds: readonly string[]): (pageId: str
  */
 export function usePageMoveRefused(readPageIds: readonly string[]): (pageId: string) => boolean {
   return usePageAccessRefused(readPageIds, moveRefused);
+}
+
+/** usePageEditRefused's answer for one page, asked as a key is pressed, of what was read. */
+export function pageEditRefused(access: PageActionAccessReader, pageId: string): boolean {
+  return access.knows(pageId) && editRefused(access, pageId);
 }
 
 const editRefused = (access: PageActionAccessReader, pageId: string) => !access.canEdit(pageId) && access.busy(pageId) !== "moving";

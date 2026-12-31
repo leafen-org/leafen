@@ -1,7 +1,5 @@
 import { afterNextPaint } from "@/lib/afterPress";
-
-// Fields whose caret lives inside them, out of the document's own selection.
-const TEXT_FIELD = 'textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="range"]):not([type="color"]):not([type="file"])';
+import { caretOfFocus } from "@/lib/caretOfFocus";
 
 /**
  * A caret left in a table's rows by a field the focus left — a cell's editor
@@ -17,7 +15,7 @@ const TEXT_FIELD = 'textarea, input:not([type="checkbox"]):not([type="radio"]):n
  * field's parent, beside it, and letting that go took the field's caret
  * away, so a number cell's editor opened by a press took no keys until it
  * was pressed again (the desktop app). So does a chosen cell taking the text
- * typed on it, whose own unseen place holds the caret (chosenCellText.ts).
+ * typed on it (caretOfFocus.ts).
  * Stopping it drops a look still to come. Returns what stops it.
  */
 export function dropCaretsLeftInRows(list: HTMLElement): () => void {
@@ -26,9 +24,7 @@ export function dropCaretsLeftInRows(list: HTMLElement): () => void {
     queued = null;
     const selection = window.getSelection();
     const anchor = selection?.anchorNode;
-    if (!selection || !selection.isCollapsed || !anchor || !list.contains(anchor)) return;
-    const active = document.activeElement;
-    if (active && active !== document.body && (active.contains(anchor) || active.matches(`${TEXT_FIELD}, [data-cell-takes-text]`))) return;
+    if (!selection || !selection.isCollapsed || !anchor || !list.contains(anchor) || caretOfFocus(anchor)) return;
     selection.removeAllRanges();
   };
   // Once the focus has moved and the frame after it is painted: the next field may still take it,

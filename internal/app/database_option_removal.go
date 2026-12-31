@@ -86,7 +86,15 @@ func checkDatabaseOptionConfigs(app core.App, operations []graphOperation, asked
 		if code, reason := databaseNewOptionsReason(property.Name, json.RawMessage(stored.Config), config); reason != "" {
 			return graphRefused(code, "Check the column's options.", "%s", reason)
 		}
+		if property.Config, err = databaseOptionsGoneKept(app, property, json.RawMessage(stored.Config)); err != nil {
+			return err
+		}
 		if _, held := databasePropertyConversionOptionTypes[stored.Type]; !asked || !held {
+			continue
+		}
+		// A select made a multi-select, or the other way around, by settings
+		// that list no options keeps them (newDatabasePropertyConversion).
+		if stored.Type != property.Type && notionDataSourceOptionsCarried(stored.Type, property.Type, config) {
 			continue
 		}
 		reason, err := databaseOptionsLeftOutReason(app, property, json.RawMessage(stored.Config), deleted)

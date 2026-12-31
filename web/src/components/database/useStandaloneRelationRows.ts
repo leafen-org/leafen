@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ContentGraph, GraphRow } from "@/contentGraph";
 import { collectAuthenticatedContentGraph, collectContentGraphStructure } from "@/lib/authenticatedContentGraph";
 import { sendContentGraphChange } from "@/lib/contentGraphSend";
+import { chosenTimeZone } from "@/lib/dateReminders";
 import { newId } from "@/lib/ids";
 import { rowAsShown, rowPlaceAsWritten } from "@/lib/rowPlaceKept";
 import { dataSourcePage } from "@/lib/dataSourcePage";
@@ -152,12 +153,13 @@ export function useStandaloneRelationRows(session: Session, containerPageId: str
   }, [containerPageId, graph, session.user.id, sourcePages, workspaceId]);
   // A relation's "새로 만들기" makes a row in the database it relates to, then
   // names it what was typed (PropertyRelationCell.tsx).
-  const write = useCallback(async (row: GraphRow) => {
+  const write = useCallback(async (row: GraphRow, fromDefault = false) => {
     const current = graphNow.current;
     const source = current?.dataSources.find(({ id }) => id === row.dataSourceId);
     if (!source) return false;
     // Kept for a server out of reach, it waits to be sent, as a change made in its database does.
-    await sendContentGraphChange(session, source.pageId ?? containerPageId ?? "", [{ kind: "upsertRow", row }]);
+    await sendContentGraphChange(session, source.pageId ?? containerPageId ?? "", [{ kind: "upsertRow", row }],
+      fromDefault ? { rowTemplates: [{ rowId: row.id, timeZone: chosenTimeZone() }] } : {});
     // The name typed follows at once, before this draws again, over the values the row read has.
     const rows = graphNow.current?.rows ?? [], at = rows.findIndex(({ id }) => id === row.id), read = rows[at];
     const shown = rowAsShown(read ? { ...read, ...row, values: { ...read.values, ...row.values } } : row);
@@ -167,8 +169,8 @@ export function useStandaloneRelationRows(session: Session, containerPageId: str
     if (next && containerPageId) setHeld({ pageId: containerPageId, graph: next });
     return true;
   }, [containerPageId, session]);
-  // Made last among the rows at the top.
-  const createRow = useCallback(async (dataSourceId: string): Promise<Page | null> => {
+  // Made last among the rows at the top, from its database's default template as relatedRowStart has it.
+  const createRow = useCallback(async (dataSourceId: string, fromDefault = false): Promise<Page | null> => {
     const current = graphNow.current ?? await read();
     const title = current?.properties.find((property) => property.dataSourceId === dataSourceId && property.type === "title");
     if (!current || !title || !workspaceId) return null;
@@ -178,7 +180,7 @@ export function useStandaloneRelationRows(session: Session, containerPageId: str
       id: newId(), dataSourceId, subitemParentId: null, position: graphPositionBetween(last?.position, undefined),
       values: given,
     };
-    if (!await write(row)) return null;
+    if (!await write(row, fromDefault || Boolean(current.dataSources.find(({ id }) => id === dataSourceId)?.sprintStatusPropertyId))) return null;
     return { id: row.id, workspaceId, parentType: "database", parentId: dataSourceId, kind: "page", title: "", iconType: "none", position: 0 };
   }, [read, workspaceId, write]);
   const renameRow = useCallback(async (rowId: string, title: string) => {

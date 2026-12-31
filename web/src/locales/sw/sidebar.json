@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "Toka kwenye akaunti zote",
+  "logOutAllStillIn": "Akaunti ambazo bado zimeingia: {{accounts}}",
   "settings": "Mipangilio",
   "memberCount_one": "Mwanachama {{count}}",
   "memberCount_other": "Wanachama {{count}}",
@@ -267,7 +268,6 @@
   "moreMenu": "Zaidi",
   "moreMenuTip": "Maktaba, Tupio, zaidi…",
   "phoneTabBar": "Urambazaji",
-  "phoneMembers": "Wanachama",
   "phoneSettings": "Arifa na mipangilio",
   "manualOrderConfirm": "Tumia mpangilio wa mkono badala yake?",
   "manualOrderConfirmDetail": "Mpangilio wa mkono uliouweka awali katika {{section}} utaondolewa.",

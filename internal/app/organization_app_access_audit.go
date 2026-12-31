@@ -25,16 +25,17 @@ type organizationAppAccessAudit struct {
 func organizationAppAccessChange(before, after organizationAppWire) map[string]any {
 	from, to := organizationAppAccessOf(before), organizationAppAccessOf(after)
 	change := map[string]any{"on": after.On, "from": from, "to": to}
-	if from == to && before.Grant != nil && after.Grant != nil {
+	if from == to && after.On && before.Grant != nil && after.Grant != nil {
 		change["others"] = !sameChosen(before.Grant.UserIDs, after.Grant.UserIDs) || !sameChosen(before.Grant.GroupIDs, after.Grant.GroupIDs)
 	}
 	return change
 }
 
-// organizationAppAccessOf reads an app's row: one the organization never
-// chose for is everyone's while the install is open by default.
+// organizationAppAccessOf reads an app's row: turned off, it is no one's,
+// whoever it is on for again; one the organization never chose for is
+// everyone's while the install is open by default.
 func organizationAppAccessOf(row organizationAppWire) organizationAppAccessAudit {
-	if row.Grant == nil || row.Grant.Everyone {
+	if !row.On || row.Grant == nil || row.Grant.Everyone {
 		return organizationAppAccessAudit{Everyone: row.On}
 	}
 	return organizationAppAccessAudit{People: len(row.Grant.UserIDs), Groups: len(row.Grant.GroupIDs)}

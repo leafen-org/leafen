@@ -3,6 +3,7 @@ package app
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/hkdf"
@@ -15,7 +16,9 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"io/fs"
+	"time"
+
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 // A backup folder with a password keeps everything encrypted: the database,
@@ -50,17 +53,23 @@ var errScheduledBackupPlaceOpened = errors.New("the backup place holds another s
 // here. Nothing of this server's is written or pruned there until they are
 // opened with their code or password (2026-11-07: a fresh server's first run
 // put its own empty, unsealed snapshot among them, counted against the ones
-// kept). A place without keys, or one a key of this server's opens, is not.
-func scheduledBackupPlaceForeign(store scheduledBackupStore, root string, secret scheduledBackupSecret) (bool, error) {
+// kept). A place without keys, or one a key of this server's opens, is not;
+// nor is one this server backs up to whose keys were damaged and written
+// again by another that does, without this server's (scheduled_backup_keys_damaged.go).
+func scheduledBackupPlaceForeign(app core.App, store scheduledBackupStore, root string, secret scheduledBackupSecret) (bool, error) {
 	records, err := readScheduledBackupKeyRecords(store, scheduledBackupStoreJoin(root, scheduledBackupKeysName))
 	if err != nil || len(records) == 0 {
 		return false, err
 	}
 	keys, err := scheduledBackupKeysIn(store, root, secret)
-	if err != nil {
+	if err != nil || len(keys) > 0 {
 		return false, err
 	}
-	return len(keys) == 0, nil
+	if backupKeysKeptAside(store, root, time.Time{}) != "" {
+		own, err := backupPlaceHoldsOwn(app, store, root)
+		return !own, err
+	}
+	return true, nil
 }
 
 type scheduledBackupKeyRecord struct {
@@ -72,6 +81,9 @@ type scheduledBackupKeyRecord struct {
 	// (scheduled_backup_protection.go); a record without them is an older
 	// one, its key made from a password.
 	Wraps []scheduledBackupKeyWrap `json:"wraps,omitempty"`
+	// Changed is when what wraps the key last changed, in milliseconds: of
+	// two records of a key the later one holds (scheduled_backup_key_records.go).
+	Changed int64 `json:"changed,omitempty"`
 }
 
 type scheduledBackupKey struct {
@@ -159,23 +171,11 @@ func scheduledBackupKeyFor(root, password string, create bool) (*scheduledBackup
 	return scheduledBackupKeyIn(newFolderBackupStore(root), "", passwordBackupSecret(password), create)
 }
 
-func readScheduledBackupKeyRecords(store scheduledBackupStore, path string) ([]scheduledBackupKeyRecord, error) {
-	records := []scheduledBackupKeyRecord{}
-	if raw, err := scheduledBackupStoreReadAll(store, path); err == nil {
-		if err := json.Unmarshal(raw, &records); err != nil {
-			return nil, errBackupKeysDamaged
-		}
-	} else if !errors.Is(err, fs.ErrNotExist) {
-		return nil, err
-	}
-	return records, nil
-}
-
 // scheduledBackupKeysIn are the keys of a backup root the secret opens, the
 // newest first: the server's own, then wrapped ones, then older ones made
 // from a password. A snapshot opens with one of them.
 func scheduledBackupKeysIn(store scheduledBackupStore, root string, secret scheduledBackupSecret) ([]*scheduledBackupKey, error) {
-	records, err := readScheduledBackupKeyRecords(store, scheduledBackupStoreJoin(root, scheduledBackupKeysName))
+	records, damage, err := readWholeScheduledBackupKeyRecords(store, scheduledBackupStoreJoin(root, scheduledBackupKeysName))
 	if err != nil {
 		return nil, err
 	}
@@ -198,40 +198,26 @@ func scheduledBackupKeysIn(store scheduledBackupStore, root string, secret sched
 			}
 		}
 	}
+	if len(keys) == 0 && damage != nil {
+		return nil, damage
+	}
 	return keys, nil
 }
 
 // scheduledBackupKeyIn finds the backup root's key the secret opens, the
 // newest where several do. With create set, the server's own record is kept
 // there as the server has it — so every way that opens the key here opens
-// it there — and a password alone (backups the environment sets) adds a key
-// made from it where none opens.
+// it there — unless a newer one of the same key is there already, and a
+// password alone (backups the environment sets) adds a key made from it
+// where none opens.
 func scheduledBackupKeyIn(store scheduledBackupStore, root string, secret scheduledBackupSecret, create bool) (*scheduledBackupKey, error) {
-	path := scheduledBackupStoreJoin(root, scheduledBackupKeysName)
-	records, err := readScheduledBackupKeyRecords(store, path)
-	if err != nil {
-		return nil, err
-	}
 	if create && len(secret.Master) > 0 && secret.Record != nil {
 		key, err := scheduledBackupKeyFromMaster(secret.Record.ID, secret.Master)
 		if err != nil {
 			return nil, err
 		}
-		index := -1
-		for at, record := range records {
-			if record.ID == secret.Record.ID {
-				index = at
-			}
-		}
-		if index < 0 || string(mustJSON(records[index])) != string(mustJSON(*secret.Record)) {
-			if index < 0 {
-				records = append(records, *secret.Record)
-			} else {
-				records[index] = *secret.Record
-			}
-			if err := writeScheduledBackupKeyRecords(store, path, records); err != nil {
-				return nil, err
-			}
+		if err := keepScheduledBackupKeyRecord(context.Background(), store, scheduledBackupStoreJoin(root, scheduledBackupKeysName), *secret.Record); err != nil {
+			return nil, err
 		}
 		return key, nil
 	}
@@ -278,7 +264,7 @@ func scheduledBackupKeyIn(store scheduledBackupStore, root string, secret schedu
 		return nil, err
 	}
 	record.Check = key.check()
-	return key, writeScheduledBackupKeyRecords(store, path, append(records, record))
+	return key, keepScheduledBackupKeyRecord(context.Background(), store, scheduledBackupStoreJoin(root, scheduledBackupKeysName), record)
 }
 
 func mustJSON(value any) []byte {

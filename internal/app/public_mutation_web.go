@@ -1,6 +1,8 @@
 package app
 
 import (
+	"time"
+
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
@@ -31,4 +33,32 @@ func loadPublicMutationShareLink(
 		WHERE [[id]]={:id} AND [[workspace_id]]={:workspaceId} AND [[root_page_id]]={:pageId}
 	`).Bind(dbx.Params{"id": id, "workspaceId": workspaceID, "pageId": pageID}).One(&row)
 	return row, err
+}
+
+// refuseEndGoneBy refuses a change that would have the link end at a time gone
+// by: it would answer that the link is on while the link opens the page to no
+// one. The end a link has already may come back with another change of it, gone
+// by or not; one turned on again takes an end still to come. Turning the link
+// off is never refused for its end: whoever closes a page has it closed.
+func (share storedPublicMutationShareLink) refuseEndGoneBy(enabled bool, expiresAt string, now time.Time) error {
+	if !enabled || !publicVisibilityExpired(expiresAt, now) {
+		return nil
+	}
+	if share.WebEnabled && sameMoment(share.ExpiresAt, expiresAt) {
+		return nil
+	}
+	return publicMutationFieldRefused(publicMutationFieldExpiresAt, "expiresAt is a time still to come, or left out for a link with no end")
+}
+
+// sameMoment is whether two times are one, however each is written.
+func sameMoment(one, other string) bool {
+	if one == other {
+		return true
+	}
+	first, err := time.Parse(time.RFC3339Nano, one)
+	if err != nil {
+		return false
+	}
+	second, err := time.Parse(time.RFC3339Nano, other)
+	return err == nil && first.Equal(second)
 }

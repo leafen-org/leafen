@@ -32,14 +32,15 @@ const (
 )
 
 // writeNotionMigrationReportList writes items as a list, the first
-// notionMigrationReportListShown of them, the rest counted in more.
-func writeNotionMigrationReportList(line func(string, ...any), more string, items []string) {
-	for index, item := range items {
-		if index == notionMigrationReportListShown {
-			line("- "+more, len(items)-index)
-			return
-		}
+// notionMigrationReportListShown of them, the rest counted in more with those
+// closed to some who read the report (unsaid).
+func writeNotionMigrationReportList(line func(string, ...any), more string, items []string, unsaid int) {
+	shown := min(len(items), notionMigrationReportListShown)
+	for _, item := range items[:shown] {
 		line("- %s", item)
+	}
+	if rest := len(items) - shown + unsaid; rest > 0 {
+		line("- "+more, rest)
 	}
 }
 

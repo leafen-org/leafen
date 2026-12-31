@@ -119,11 +119,19 @@ func ensureIntegrationAccount(
 		}
 	} else if err != nil {
 		return "", err
-	} else if _, err := txApp.DB().NewQuery(`UPDATE {{leafen_integration_accounts}} SET [[role]] = {:role},
-		[[removed_at]] = 0, [[installed_by]] = {:installer} WHERE [[user_id]] = {:user}`).Bind(dbx.Params{
-		"role": role, "installer": installerID, "user": account.UserID,
-	}).Execute(); err != nil {
-		return "", err
+	} else {
+		// Who added it, and when, are said in its row until it is removed and
+		// added again: another owner changing its role, or connecting it once
+		// more, didn't add it.
+		if account.RemovedAt != 0 {
+			account.InstalledBy, account.Created = installerID, now
+		}
+		if _, err := txApp.DB().NewQuery(`UPDATE {{leafen_integration_accounts}} SET [[role]] = {:role},
+			[[removed_at]] = 0, [[installed_by]] = {:installer}, [[created]] = {:created} WHERE [[user_id]] = {:user}`).Bind(dbx.Params{
+			"role": role, "installer": account.InstalledBy, "created": account.Created, "user": account.UserID,
+		}).Execute(); err != nil {
+			return "", err
+		}
 	}
 	if role == workspaceRoleMember {
 		if _, err := admitWorkspaceMember(txApp, workspaceMemberAdmissionRequest{
@@ -241,10 +249,15 @@ func listWorkspaceApps(event *core.RequestEvent) error {
 	}
 	rows := []struct {
 		storedIntegrationAccount
-		Name string `db:"name"`
+		Name            string `db:"name"`
+		InstalledByName string `db:"installed_by_name"`
 	}{}
-	if err := event.App.DB().NewQuery(`SELECT [[account]].*, [[user]].[[name]] AS [[name]]
+	// Who added each is named as the connections beside them name theirs
+	// (listWorkspaceConnections), without one when the account is gone.
+	if err := event.App.DB().NewQuery(`SELECT [[account]].*, [[user]].[[name]] AS [[name]],
+			COALESCE([[installer]].[[name]], '') AS [[installed_by_name]]
 		FROM {{leafen_integration_accounts}} [[account]] JOIN {{users}} [[user]] ON [[user]].[[id]] = [[account]].[[user_id]]
+		LEFT JOIN {{users}} [[installer]] ON [[installer]].[[id]] = [[account]].[[installed_by]]
 		WHERE [[account]].[[workspace_id]] = {:workspace} AND [[account]].[[removed_at]] = 0
 		ORDER BY [[account]].[[created]], [[account]].[[user_id]]`).Bind(dbx.Params{"workspace": workspaceID}).All(&rows); err != nil {
 		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeAppRegistrationFailed,
@@ -254,7 +267,7 @@ func listWorkspaceApps(event *core.RequestEvent) error {
 	for _, row := range rows {
 		response.Apps = append(response.Apps, workspaceAppWire{
 			AppID: row.AppID, Name: row.Name, UserID: row.UserID, Role: row.Role,
-			InstalledBy: row.InstalledBy, CreatedAt: row.Created,
+			InstalledBy: row.InstalledBy, InstalledByName: row.InstalledByName, CreatedAt: row.Created,
 		})
 	}
 	return event.JSON(http.StatusOK, response)
@@ -339,15 +352,8 @@ func removeWorkspaceApp(event *core.RequestEvent) error {
 			WHERE [[user_id]] = {:user}`).Bind(dbx.Params{"now": now, "user": account.UserID}).Execute(); err != nil {
 			return err
 		}
-		if _, err := txApp.DB().NewQuery(`UPDATE {{leafen_mcp_connections}}
-			SET [[revoked_at]] = {:now}, [[retire_after]] = {:retireAfter}
-			WHERE [[owner_id]] = {:user} AND [[revoked_at]] = 0`).Bind(dbx.Params{
-			"now": now, "retireAfter": now + int64(mcpCredentialRetentionMilliseconds), "user": account.UserID,
-		}).Execute(); err != nil {
-			return err
-		}
-		notifyMCPCredentialRegistryAfterCommit(txApp)
-		return nil
+		_, err := endConnections(txApp, `[[owner_id]] = {:user}`, dbx.Params{"user": account.UserID}, connectionsEnding{At: now, Unsaid: true})
+		return err
 	}
 	// The app loses the workspace at once and its keys end, as the screen's
 	// confirmation says: a key's call asks its person once it would be

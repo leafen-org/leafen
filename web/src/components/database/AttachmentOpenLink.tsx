@@ -1,5 +1,7 @@
 "use client";
 
+import { isShownPictureCopy } from "@/lib/offlineFiles";
+import { ShowsWhenConnected } from "../ShowsWhenConnected";
 import { shownFileName } from "../../../../shared-web/src/fileNames";
 import { type MouseEvent, type ReactNode, useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,6 +25,7 @@ export type AttachmentPlace = { pageId: string; propertyId: string; workspaceId:
 export function AttachmentOpenLink({
   file,
   href,
+  waits = false,
   className,
   ariaLabel,
   place,
@@ -30,6 +33,8 @@ export function AttachmentOpenLink({
 }: {
   file: FileAttachment;
   href: string;
+  /** It has no address because the server is away (useWorkspaceFile's `away`): it opens once connected. */
+  waits?: boolean;
   className: string;
   ariaLabel: string;
   place?: AttachmentPlace;
@@ -67,7 +72,7 @@ export function AttachmentOpenLink({
   // One named by its address is saved under that address's last part.
   const savedName = /^https?:\/\//iu.test(file.name) ? fileNameFromUrl(file.name) : shownFileName(file.name);
 
-  if (!href) return <span className={className}>{children}</span>;
+  if (!href) return <span className={className} title={waits ? t("opensWhenConnected") : undefined}>{children}</span>;
 
   function onClick(event: MouseEvent<HTMLAnchorElement>) {
     event.stopPropagation();
@@ -126,8 +131,8 @@ export function AttachmentOpenLink({
         <ImagePreviewDialog
           src={shownAt}
           credit={href}
-          failure={outside?.failedStatus ? <ImageLoadFailure url={href} /> : undefined}
-          downloads={Boolean(shownAt)}
+          failure={outside?.away ? <ShowsWhenConnected boxed /> : outside?.failedStatus ? <ImageLoadFailure url={href} /> : undefined}
+          downloads={Boolean(shownAt) && !isShownPictureCopy(shownAt)}
           onDownload={() => void downloadLink(shownAt, savedName)}
           alt={shownFileName(file.name)}
           label={t("image.preview")}

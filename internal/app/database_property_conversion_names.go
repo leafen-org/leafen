@@ -1,7 +1,7 @@
 package app
 
 import (
-	"strings"
+	"context"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
@@ -20,7 +20,7 @@ func databasePropertyConversionNamesIn(app core.App, actorID string) (databasePr
 			}
 			return zone
 		},
-		Person: databasePropertyConversionPersonName(app, failure),
+		Person: databasePropertyConversionPersonName(app, func() string { return generatedNameLanguage(context.Background(), app, actorID) }, failure),
 		Page:   func(id string) string { return databaseRowPageTitle(app, id) },
 		Rows: func(dataSourceID string, ids, titles []string) databasePropertyConversionNamedRows {
 			named, err := databasePropertyConversionRowsNamed(app, dataSourceID, ids, titles)
@@ -43,10 +43,11 @@ func (failure *databaseNamesFailure) note(err error) {
 
 func (failure *databaseNamesFailure) err() error { return failure.failed }
 
-// databasePropertyConversionPersonName is a person's name, else email, as a
-// conversion writes it; a read the database failed is noted in failure (nil
-// for a reading that only reports).
-func databasePropertyConversionPersonName(app core.App, failure *databaseNamesFailure) func(string) string {
+// databasePropertyConversionPersonName is a person's name as a conversion
+// writes it, for everyone who reads the cell: one without a name is worded as
+// the app does (personWithoutName), never by their address. A read the
+// database failed is noted in failure (nil for a reading that only reports).
+func databasePropertyConversionPersonName(app core.App, language func() string, failure *databaseNamesFailure) func(string) string {
 	return func(id string) string {
 		record, found, err := findRecordByID(app, "users", id)
 		if err != nil {
@@ -56,9 +57,9 @@ func databasePropertyConversionPersonName(app core.App, failure *databaseNamesFa
 		if !found {
 			return ""
 		}
-		if name := strings.TrimSpace(record.GetString("name")); name != "" {
+		if name := accountNameFor(record, false); name != "" {
 			return name
 		}
-		return record.GetString("email")
+		return personWithoutName(id, language())
 	}
 }

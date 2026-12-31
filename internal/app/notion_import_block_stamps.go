@@ -1,9 +1,7 @@
 package app
 
 import (
-	"database/sql"
 	"encoding/json"
-	"errors"
 	"slices"
 	"strings"
 	"time"
@@ -141,7 +139,9 @@ func stampNotionImportBlock(
 	if created.IsZero() && edited.IsZero() {
 		return nil
 	}
-	if kept, err := notionMigrationKeepsBlockStamp(app, payload, item.BlockID, edited); err != nil || kept {
+	// A run again keeps what happened here since to one the source left.
+	created, give, err := notionMigrationHistoryToGive(app, job, payload, notionMigrationBlockHistory, item.BlockID, created, edited)
+	if err != nil || !give {
 		return err
 	}
 	set, params := []string{}, dbx.Params{"id": item.BlockID, "workspaceId": job.WorkspaceID}
@@ -159,23 +159,6 @@ func stampNotionImportBlock(
 		}
 	}
 	return keepNotionImportBlockAuthors(app, job.WorkspaceID, item.BlockID, run, history.CreatedBy, history.LastEditedBy)
-}
-
-// notionMigrationKeepsBlockStamp says whether a run again leaves a block's
-// times as they are, as notionMigrationKeepsStamp does a page's: an earlier
-// run made it, and Notion didn't change it since that run began.
-func notionMigrationKeepsBlockStamp(app core.App, payload notionImportJobPayload, blockID string, edited time.Time) (bool, error) {
-	before := payload.lastDone()
-	if payload.MigrationRerunSince <= 0 || before <= 0 || notionMigrationEditedSince(edited, before) {
-		return false, nil
-	}
-	var made int64
-	err := app.DB().NewQuery(`SELECT [[created]] FROM {{leafen_blocks}} WHERE [[id]] = {:id}`).
-		Bind(dbx.Params{"id": blockID}).Row(&made)
-	if errors.Is(err, sql.ErrNoRows) {
-		return true, nil
-	}
-	return err == nil && made < before, err
 }
 
 // notionImportBlockPeopleSet is what of a block's record names the members the

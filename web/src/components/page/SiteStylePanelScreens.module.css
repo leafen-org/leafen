@@ -38,6 +38,24 @@
   white-space: nowrap;
 }
 
+/* A page the site hasn't any more: greyed, why on a second line under its name. */
+.shortcut[data-gone] {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding-block: 6px;
+}
+
+.shortcut[data-gone] .shortcutTitle {
+  color: var(--text-tertiary);
+}
+
+.shortcutTitle small {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: normal;
+}
+
 .remove {
   display: grid;
   place-items: center;
@@ -172,7 +190,7 @@
    apart. */
 [data-site-editor-screen="header"] .shortcut {
   margin: 0 -8px;
-  padding: 0 8px;
+  padding-inline: 8px;
   border-radius: 4px;
 }
 

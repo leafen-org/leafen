@@ -32,13 +32,17 @@ type installAnswers struct {
 	// over is the digest of the version installed that a version coming by
 	// itself was held against (self_update.go), "" for an install a person asked for.
 	over string
+	// cutOff says a stop cut the install off, and it goes to its end as the
+	// server starts, before anything of the apps runs (updates_begun.go).
+	cutOff bool
 }
 
 // installAnswered reads what an install says of its review: ?guests=on, and
 // ?close=<part> for each part of the manifest they leave closed, and
 // ?open=<link> for each action of another app's that can't be undone they
-// ticked, and ?let=<part> for each box that starts empty — their own press,
-// never a key's.
+// ticked, and ?let=<part> for each box that starts empty: a way out that
+// reaches anyone by their own press, never a key's, and an access as they told
+// their agent, whose question names it (agent_access.go).
 func installAnswered(query url.Values, identity account.Identity, pack Package) (installAnswers, *account.AppRefusal) {
 	guests, refusal := guestsAnswered(query, identity, pack)
 	said := installAnswers{guests: guests, open: query["open"], closed: query["close"], let: query["let"]}
@@ -46,9 +50,8 @@ func installAnswered(query url.Values, identity account.Identity, pack Package) 
 		refusal = &account.AppRefusal{Status: http.StatusForbidden, Body: refusalBody("final_person_only",
 			"Only the server's administrator, ticking it in the app's review, lets an app run what can't be undone in another.")}
 	}
-	if refusal == nil && len(said.let) > 0 && !pressed(identity) {
-		refusal = &account.AppRefusal{Status: http.StatusForbidden, Body: refusalBody("box_person_only",
-			"Only the server's administrator, ticking it in the app's review or in Server admin › Apps, opens a way out of the server that reaches anyone.")}
+	if refusal == nil && !pressed(identity) && slices.ContainsFunc(said.let, func(door string) bool { return !pack.Manifest.opensAsTold(door) }) {
+		refusal = boxPersonOnly()
 	}
 	for _, name := range append(slices.Clone(said.closed), said.let...) {
 		if part, known := doorNamed(name); refusal == nil && (!known || !part.has(pack.Manifest)) && name != boxLinks {
@@ -61,6 +64,14 @@ func installAnswered(query url.Values, identity account.Identity, pack Package) 
 		}
 	}
 	return said, refusal
+}
+
+// ticks are the boxes of the review as the install says them.
+func (said installAnswers) ticks(boxes []askedBox) []askedBox {
+	for index, box := range boxes {
+		boxes[index].Ticked = (box.Ticked || slices.Contains(said.let, box.Door)) && !slices.Contains(said.closed, box.Door)
+	}
+	return boxes
 }
 
 // alwaysOpen says of a part that it isn't one to close: by itself it lets the
@@ -80,14 +91,16 @@ func (said installAnswers) opens(next Manifest, now *installed) opened {
 	closed := slices.Clone(said.closed)
 	if now != nil {
 		for _, name := range now.opened.closed {
-			if !slices.Contains(closed, name) {
+			// One closed before has a box again where the app sends out for the first time (accessBoxes).
+			if !slices.Contains(closed, name) && !slices.Contains(said.let, name) {
 				closed = append(closed, name)
 			}
 		}
 	}
 	is := openedWhole(next, closed)
 	for _, name := range said.withheld {
-		for _, each := range append([]string{name}, doorsIn(name)...) {
+		// The parts within go first: the changing of pages out of what is let of them, then the rest.
+		for _, each := range append(doorsIn(name), name) {
 			_ = takePart(is.parts, each)
 		}
 	}
@@ -104,6 +117,10 @@ func (said installAnswers) opens(next Manifest, now *installed) opened {
 // theirs.
 func (service *Service) answeredFor(ctx context.Context, query url.Values, identity account.Identity, pack Package, from source, said installAnswers) (installAnswers, *account.AppRefusal) {
 	boxes := service.boxesOf(ctx, pack, from, service.askedOf(ctx, pack.Manifest, "en", func(name string) []byte { return pack.Files[name] }))
+	// Only what has a box in this install is opened by it: what the administrator closed before stays so, whatever it says.
+	said.let = slices.DeleteFunc(said.let, func(door string) bool {
+		return !slices.ContainsFunc(boxes, func(box askedBox) bool { return box.Door == door })
+	})
 	said.withheld = shutBoxes(boxes, said.let)
 	said.joined, said.cut = linkedApps(boxes, said.let)
 	who, refusal := service.firstAudience(ctx, query, identity, pack)
@@ -183,10 +200,10 @@ func (service *Service) installReviewed(response http.ResponseWriter, request *h
 // changeOf is what installing a package does to the app installed, as its
 // review says it: "unchanged" for the very package installed, "update" to a
 // later version, "downgrade" to an earlier one, "reinstall" for the same
-// version of another package.
+// version of another package, or of one whose signature the server hasn't kept.
 func (service *Service) changeOf(app *installed, pack Package) string {
 	switch {
-	case app.digest == pack.Digest:
+	case app.digest == pack.Digest && !app.unkept:
 		return "unchanged"
 	case service.checks.VersionChange == nil:
 		return "update"

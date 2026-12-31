@@ -29,6 +29,10 @@
   "uploadingFile": "{{fileName}} yüklənir",
   "uploadPreparing": "Hazırlanır",
   "uploadUploading": "Yüklənir",
+  "uploadWhenConnected": "Yenidən onlayn olanda yüklənir",
+  "uploadLostIfClosed": "Yenidən onlayn olanda yüklənir. Bu səhifəni ondan əvvəl bağlasanız, itir.",
+  "showsWhenConnected": "Yenidən onlayn olduğunuzda göstərilir",
+  "opensWhenConnected": "Yenidən onlayn olduğunuzda açılır",
   "viewDataSource": "Məlumat mənbəyinə bax",
   "block": {
     "aria": "{{type}} blok",
@@ -390,13 +394,48 @@
     "editedPages_one": "{{count}} səhifə redaktə edildi.",
     "editedPages_other": "{{count}} səhifə redaktə edildi.",
     "ran": "Düymənin avtomatlaşdırması icra edildi.",
+    "leftReadOnly_one": "Redaktə edə bilmədiyiniz {{count}} səhifə olduğu kimi qaldı.",
+    "leftReadOnly_other": "Redaktə edə bilmədiyiniz {{count}} səhifə olduğu kimi qaldı.",
+    "leftGuest_one": "Qonaqlar səhifələri arxivləşdirə bilmir, ona görə {{count}} səhifə olduğu kimi qaldı.",
+    "leftGuest_other": "Qonaqlar səhifələri arxivləşdirə bilmir, ona görə {{count}} səhifə olduğu kimi qaldı.",
     "open": "Aç",
     "failed": "Düymə işə salına bilmədi.",
     "refused": "Bu düymədə işə salına bilməyən əməliyyat var. Düymənin parametrlərini yoxlayın.",
+    "rulesAgain": "Bu düymə işə salınmadı: filtrinin istifadə etdiyi xüsusiyyətin növü dəyişib. Filtri “Düyməni redaktə et” bölməsində yenidən seçin.",
     "targetMissing": "Bu düymənin əməliyyatının yönəldiyi verilənlər bazası və ya səhifə burada yoxdur. Düymənin parametrlərində onu yenidən seçin.",
+    "notAllowedPage": "Bu düyməni işə salmağa icazəniz yoxdur. Bu səhifəni paylaşan şəxsdən onun üçün redaktə icazəsi istəyin.",
+    "notAllowedDatabase": "Bu düyməni işə salmağa icazəniz yoxdur. Səhifəni paylaşan şəxsdən “{{name}}” üçün redaktə icazəsi istəyin.",
+    "notAllowedUntitled": "Bu düyməni işə salmağa icazəniz yoxdur. Səhifəni paylaşan şəxsdən düymənin istifadə etdiyi verilənlər bazası üçün redaktə icazəsi istəyin.",
+    "notAllowedMissing": "Bu düyməni işə salmaq mümkün deyil: istifadə etdiyi verilənlər bazası və ya səhifə burada yoxdur, yaxud siz onu aça bilmirsiniz. Bu səhifəni redaktə edən birinə bildirin.",
+    "notAllowedTrash": "Zibil qutusundakı səhifədə olan düyməni işə salmaq mümkün deyil. Əvvəlcə səhifəni bərpa edin.",
+    "notAllowedApp": "Siz bu düymənin işə saldığı plagindən istifadə edə bilən şəxslərə daxil deyilsiniz. Administratora müraciət edin.",
+    "notAllowedAction": "Bu düymənin işə saldığı plagin əməliyyatını hazırda düymədən işə salmaq mümkün deyil. Bu səhifəni redaktə edən birinə bildirin.",
+    "notAllowedPages": "Heç nə dəyişmədi: bu düymənin redaktə etdiyi səhifələrin heç birini redaktə edə bilmirsiniz. Onları paylaşan şəxsdən redaktə icazəsi istəyin.",
     "propertyClosed": "Bu düymə görə və ya dəyişə bilmədiyiniz xüsusiyyətdən istifadə edir, ona görə işə düşmədi. Verilənlər bazasına tam girişi olan birindən xüsusiyyəti sizə açmasını xahiş edin.",
     "icon": "Düymə ikonu",
-    "undoFailed": "Əlavə edilmiş bloklar dəyişdi. Geri alma onları çıxara bilmədi."
+    "undoRefused": "Düymənin etdiyini geri qaytarmaq mümkün deyil: əlavə etdiyi blok o vaxtdan dəyişib və ya səhifələrdən birini hazırda dəyişə bilmirsiniz.",
+    "undoUnreached": "Düymənin etdiyini geri qaytarmaq mümkün olmadı. Bir az sonra yenidən cəhd edin.",
+    "redoRefused": "Düymənin etdiyini təkrar etmək mümkün deyil: səhifələrdən birini hazırda dəyişə bilmirsiniz.",
+    "redoUnreached": "Düymənin etdiyini təkrar etmək mümkün olmadı. Bir az sonra yenidən cəhd edin.",
+    "unsent": {
+      "atStep": "Addım {{steps}}: {{why}}",
+      "mailOff": "Bu server hələ e-poçt göndərmir, ona görə də heç bir e-poçt getmədi. Administrator onu Server idarəetməsi → E-poçt göndərilməsi bölməsində qurur.",
+      "mailSettings": "Poçt parametrlərini aç",
+      "mailFailed": "Poçt serveri cavab vermədi və ya məktubu qəbul etmədi, ona görə də məktub göndərilmədi.",
+      "mailOften": "Qonaqların basdığı düymə dəqiqədə ən çox 10 e-poçt göndərir, ona görə də bu məktub göndərilmədi. Bir dəqiqədən sonra düyməni yenidən basın.",
+      "mailUncertain": "E-poçt gedərkən bağlantı kəsildi, ona görə də gedib-getmədiyi məlum deyil. Yenidən göndərilmir.",
+      "webhookOff": "Bu iş sahəsinin parametrləri avtomatlaşdırmalarda webhook əməliyyatlarına icazə vermir, ona görə də webhook göndərilmədi.",
+      "webhookAddress": "Webhook-un ünvanı tapılmır, ona görə də webhook göndərilmədi.",
+      "webhookUnreachable": "Webhook ünvanına qoşulmaq mümkün olmadı.",
+      "webhookTimeout": "Webhook ünvanı vaxtında cavab vermədi.",
+      "webhookRefused": "Webhook ünvanı onu qəbul etmədi ({{status}} cavabını verdi).",
+      "webhookFailed": "Webhook göndərilə bilmədi.",
+      "slackOff": "Bu addımın istifadə etdiyi Slack bağlantısı bu serverdə yoxdur, ona görə də mesaj göndərilmədi.",
+      "slackFailed": "Slack mesajı qəbul etmədi.",
+      "outsideOff": "Bu serverin xarici bağlantıları söndürülüb, ona görə heç nə göndərilmədi. Administrator onları Server idarəetməsi → Kənardan giriş bölməsində aktivləşdirə bilər.",
+      "failed": "Göndərilə bilmədi.",
+      "retrying": "Leafen bir müddət onu göndərməyə çalışmağa davam edir."
+    }
   },
   "database": {
     "fullPagePlacement": "tam səhifə",
@@ -409,6 +448,7 @@
     "duplicating": "Dublikat yaradılır…",
     "duplicateFailed": "Blokların dublikatını yaratmaq mümkün olmadı",
     "cutPutBack": "Yapışdırıla bilməyənlər kəsildiyi yerə qaytarılıb",
+    "pagesLeftLinks": "Kopyalana bilməyən səhifələr orijinallara link kimi qalır",
     "cutInTrash": "Yapışdırıla bilməyənlər Zibil qutusundadır. Onları oradan bərpa edə bilərsiniz",
     "turnFailed": "Verilənlər bazasını çevirmək alınmadı",
     "copying": "Yüklənir…"
@@ -547,6 +587,7 @@
     "namedEmbed": "{{name}} yerləşdirməsi",
     "options": "Yapışdırılmış link seçimləri",
     "pasteAs": "Yapışdırma forması",
+    "preview": "Önizləmə",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -644,6 +685,8 @@
     "loading": "HTML yüklənir…",
     "off": "Bu təşkilat istifadəçi HTML-ini deaktiv edib.",
     "failed": "HTML yüklənə bilmədi",
+    "stopped": "Bu fayldakı skript xəta ilə dayandı.",
+    "stoppedSaying": "Bu fayldakı skript xəta ilə dayandı: {{error}}",
     "more": "Daha çox",
     "phoneTitle": "HTML",
     "phoneChoose": "Fayl seç"
@@ -662,6 +705,7 @@
   },
   "blockEmpty": {
     "missing": "“{{name}}” idxal zamanı gəlmədi — onu buraya əlavə edin",
+    "coming": "“{{name}}” yüklənir",
     "upload": "Yüklə",
     "link": "Link",
     "chooseFile": "Fayl seç",
@@ -721,5 +765,11 @@
       "codepen": "Açıq CodePen linkindən istifadə edin",
       "replit": "Replit layihəsinin linkindən istifadə edin"
     }
+  },
+  "innerBlocks": {
+    "openInside_one": "İçindəki {{count}} bloku aç",
+    "openInside_other": "İçindəki {{count}} bloku aç",
+    "inside": "İçindəki bloklar",
+    "openCopy": "Sinxron blokun məzmununu aç"
   }
 }

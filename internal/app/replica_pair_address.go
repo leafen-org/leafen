@@ -36,6 +36,18 @@ func pairAddress(app core.App, stored storedScheduledBackup, loaded bool) string
 	return origin
 }
 
+// standbyFollows is whether a standby follows this server, which may take its
+// data over: a device then keeps what the server answered last for it
+// (data_goes_on.go).
+func standbyFollows(app core.App) bool {
+	runner, running := app.Store().Get(replicationRunnerStoreKey).(*replicationRunner)
+	if !running {
+		return false
+	}
+	standby, _, _ := runner.lease.snapshot(time.Now())
+	return standby != nil
+}
+
 // webOrigin is an address's http(s) origin, "" for anything else.
 func webOrigin(address string) string {
 	parsed, err := url.Parse(address)

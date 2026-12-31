@@ -70,7 +70,6 @@
   },
   "noRecentViewers": "Brak zidentyfikowanych odwiedzających w tym okresie.",
   "viewersHidden": "Twoja organizacja nie pokazuje, kto wyświetlał; liczone są tylko wyświetlenia.",
-  "memberFallback": "Członek przestrzeni roboczej",
   "anonymousSummary_one": "Uwzględniono {{count}} anonimową unikalną wizytę bez tożsamości odwiedzającego.",
   "anonymousSummary_few": "Uwzględniono {{count}} anonimowe unikalne wizyty bez tożsamości odwiedzających.",
   "anonymousSummary_many": "Uwzględniono {{count}} anonimowych unikalnych wizyt bez tożsamości odwiedzających.",

@@ -1,3 +1,4 @@
+import { withoutRulesNotThere } from "@/shared/database/queryGoneOptions";
 import type { DbProperty, FilterGroup, FilterOperator, Page } from "@/lib/types";
 import { withoutAwaitingFilters } from "@/shared/database/queryFilterGroups";
 import { isNoValueRelativeDateFilterOperator } from "@/shared/database/queryRelativeDate.mjs";
@@ -99,7 +100,7 @@ export function conditionalColorHasOptionColors(property: DbProperty | undefined
 
 /**
  * What a setting's conditions match by: each as its card shows it, the condition its property takes (a checkbox's stored "비어 있지 않음" is "체크 값과 동일한 데이터"; a fixed day like
- * "this_week", shown as 오늘 기준, reads as itself), without those still waiting for a value by the filter's own rule (withoutAwaitingFilters). Unlike a filter's, which then
+ * "this_week", shown as 오늘 기준, reads as itself), without those that aren't there (ruleNotThere) or still wait for a value by the filter's own rule (withoutAwaitingFilters). Unlike a filter's, which then
  * keeps every page, a setting left with none colors no page.
  */
 function matchingConditions(group: FilterGroup, properties: readonly DbProperty[], byId: Map<string, DbProperty>): FilterGroup | null {
@@ -112,7 +113,8 @@ function matchingConditions(group: FilterGroup, properties: readonly DbProperty[
     }),
     ...(current.groups ? { groups: current.groups.map(shown) } : {}),
   });
-  return (withoutAwaitingFilters(shown(group) as unknown as QueryFilterGroup) as unknown as FilterGroup | undefined) ?? null;
+  const { filterGroup } = withoutRulesNotThere({ filterGroup: shown(group) as unknown as QueryFilterGroup }, properties);
+  return (withoutAwaitingFilters(filterGroup) as unknown as FilterGroup | undefined) ?? null;
 }
 
 type MatchingSetting = ConditionalColorSetting & { conditions: FilterGroup | null };

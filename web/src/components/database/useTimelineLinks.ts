@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import type { DatabaseDependencyGraphEdge } from "@/databaseQueryWire.generated";
 import type { DbProperty, DbView, Page } from "@/lib/types";
 import { useCommittedOperationScope } from "../product/useCommittedOperationScope";
 import { timelineDependencyEdits, type TimelineLinkEdit } from "./timelineDependencyEdits";
 import { projectTimelineDependencyPairs } from "./timelineInteractionModel";
-import { timelineRelationEdges } from "./timelineViewValues";
+import { linksAsRowsName, timelineRelationEdges } from "./timelineViewValues";
 import type { TimelineViewOperationContext, TimelineViewOperations, TimelineViewSnapshot } from "./TimelineView";
 
 type Run = <Result>(requestKey: string, perform: (context: TimelineViewOperationContext) => Promise<Result>,
@@ -44,7 +44,9 @@ const sameLink = (edge: Edge, successor: string, predecessor: string) => edge.su
  * page; the links shown stay drawn meanwhile and the whole read takes their
  * place, so a line the change doesn't touch stays put and one another device
  * drew or took away comes or goes. A link drawn or taken away here shows at
- * once and stays so over any read begun before the server took it. Only
+ * once and stays so over any read begun before the server took it, and so
+ * does one a ⌘Z takes back or gives again, or a cell writes: a row's Blocked
+ * by, shown as it is written, decides its links (linksAsRowsName). Only
  * another database, another binding revision or another person starts them
  * anew. A read is for the bars and the snapshot it was asked with (`scope`,
  * which TimelineView's operations read), and goes as either changes.
@@ -111,8 +113,9 @@ export function useTimelineLinks({ snapshot, operations, run, scope, properties,
       });
     });
   }, [visibleIdentity, linksWindow.hasMore, linksWindow.identity, linksWindow.nextCursor, operations, positionedIds]);
-  const fallbackEdges = serverLinks || !dependencyProperty ? [] : timelineRelationEdges(items, dependencyProperty);
-  const pairs = shown ? projectTimelineDependencyPairs({ edges: serverLinks ? linksWindow.edges : fallbackEdges, positionedRowIds: positionedIds }) : [];
+  const edges = useMemo(() => !shown || !dependencyProperty ? [] : serverLinks ? linksAsRowsName(linksWindow.edges, items, dependencyProperty)
+    : timelineRelationEdges(items, dependencyProperty), [shown, serverLinks, linksWindow.edges, items, dependencyProperty]);
+  const pairs = projectTimelineDependencyPairs({ edges, positionedRowIds: positionedIds });
   // Its links drawn and taken away (timelineDependencyEdits), each kept over the reads begun before the server took it.
   const linkEdits = timelineDependencyEdits({ readOnly, pairs, edges: linksWindow.edges, revision: snapshot.dependencyRevision,
     setWindow: setLinksWindow, run, operations, noted: (edit, settled) => {

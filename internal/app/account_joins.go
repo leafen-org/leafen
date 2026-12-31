@@ -76,11 +76,12 @@ func addressAccountJoin(app core.App, email string) (accountJoin, error) {
 
 func registerAdministratorAccountDeviceRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+"/admin/accounts/{accountId}/devices", readAdministratorAccountDevices)
+	event.Router.GET(apiRoot+"/admin/accounts/{accountId}/left-behind", readAdministratorAccountLeftBehind)
 	event.Router.POST(apiRoot+"/admin/accounts/{accountId}/sessions/{sessionId}/revoke", revokeAdministratorAccountSession)
 }
 
-// readAdministratorAccountDevices is how an account came in and the devices
-// signed in to it.
+// readAdministratorAccountDevices is how an account came in, the devices
+// signed in to it, and what works as it without them (administrator_account_connections.go).
 func readAdministratorAccountDevices(event *core.RequestEvent) error {
 	if !authorizeAdministratorRequest(event) {
 		return nil
@@ -100,7 +101,7 @@ func readAdministratorAccountDevices(event *core.RequestEvent) error {
 		CreatedAt     int64  `db:"created_at"`
 	}{}
 	err := event.App.DB().NewQuery(`SELECT [[entry]].[[kind]], COALESCE([[workspace]].[[name]], '') AS [[workspace_name]], [[entry]].[[service]],
-			` + accountNameSQL("inviter") + ` AS [[inviter_name]], [[entry]].[[created_at]]
+			` + accountNameOrEmailSQL("inviter") + ` AS [[inviter_name]], [[entry]].[[created_at]]
 		FROM {{leafen_account_joins}} [[entry]]
 		LEFT JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = [[entry]].[[workspace_id]]
 		LEFT JOIN {{users}} [[inviter]] ON [[inviter]].[[id]] = [[entry]].[[inviter_id]]
@@ -139,6 +140,9 @@ func readAdministratorAccountDevices(event *core.RequestEvent) error {
 			SecondFactor: row.SecondFactor,
 			Registered:   row.SignInMethod == authSessionMethodDevice,
 		})
+	}
+	if response.Connections, err = administratorAccountConnectionsOf(event.App, accountID, time.Now()); err != nil {
+		return administratorAccountDevicesError(event, err)
 	}
 	return event.JSON(http.StatusOK, response)
 }

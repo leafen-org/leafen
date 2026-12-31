@@ -111,9 +111,9 @@
   height: 12px;
   overflow: hidden;
   border: 1px solid var(--border-secondary);
+  border-radius: 50%;
   background: var(--avatar-bg);
   color: var(--avatar-icon-fg);
-  opacity: 1;
 }
 .preview[data-thumbnail] .avatar > svg { width: 86%; height: 86%; }
 .preview[data-thumbnail] .tag { display: inline-flex; align-items: center; gap: 2px; height: 12px; padding-block: 0; padding-inline: 5px 7px; border-radius: 6px; font-size: 8px; line-height: 12px; }
@@ -138,7 +138,6 @@
 .sheetTable td[data-title] { padding-inline-start: 9px; font-weight: 500; }
 .pills { display: inline-flex; gap: 6px 8px; }
 .skeleton { display: inline-block; width: 44px; height: 4px; border-radius: 2px; background: var(--text-tertiary); opacity: .25; }
-.avatar { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--text-tertiary); opacity: .6; }
 .tag { display: inline-block; padding: 1px 4px; border-radius: 3px; background: var(--bg-hover); font-size: inherit; }
 .tag[data-color="blue"] { background: color-mix(in srgb, var(--c-accent-blue) 24%, transparent); }
 .tag[data-color="green"] { background: color-mix(in srgb, var(--c-accent-green) 24%, transparent); }

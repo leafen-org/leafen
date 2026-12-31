@@ -19,7 +19,7 @@ import { useGuestEditsPageAbove, usePageLeavesAbove } from "@/lib/pageActionAcce
 import { pageMenuRows } from "./lockedPageMenu";
 import { pageHoldsUndo } from "./editor/pageUndo";
 import { duplicatesToPrivate, pageMenuGuestRows, pageMenuOffers, type PageMenuRowKey } from "@/lib/pageReaderChrome";
-import { usePageMenuDimmedTips, usePageMoveRow } from "@/lib/dimmedRowTips";
+import { usePageMenuDimmedTips, usePageMoveRow, usePageTrashRow } from "@/lib/dimmedRowTips";
 import { usePageExportsOff } from "@/lib/pageExportsOff";
 
 /** Choices a page menu row opens beside the menu, drawn by the menu that reads them. */
@@ -240,10 +240,10 @@ export function useRowMenuGroups({
     ],
   };
 
-  // A guest copies beside the page and throws it away only under a page above they edit (useGuestEditsPageAbove);
-  // anyone throws it away only from a page above they edit (usePageLeavesAbove), and moves it by the rule of every menu of the page (usePageMoveRow).
+  // A guest copies beside the page only under a page above they edit (useGuestEditsPageAbove);
+  // anyone moves it and throws it away by the rules of every menu of the page (usePageMoveRow, usePageTrashRow).
   const editsAbove = useGuestEditsPageAbove(page.parentId, guest), leavesAbove = usePageLeavesAbove(page.id) || alone;
-  const move = usePageMoveRow(page, guest, Boolean(canMove), alone), trashes = editsAbove && leavesAbove && !trashDimmed;
+  const move = usePageMoveRow(page, guest, Boolean(canMove), alone), trash = usePageTrashRow(page, guest, lockedForMe, alone);
   // Under a page, or at the top of a teamspace, closed to a member it is "개인 페이지로 복제" in its place (duplicatesToPrivate).
   const duplicate = offers("duplicate") && editsAbove && !duplicatesToPrivate(guest, !leavesAbove) && lockRows.duplicate ? (onDuplicateWithoutContent ? {
     // A database's "복제 ›": with its rows or without them.
@@ -308,10 +308,10 @@ export function useRowMenuGroups({
       // A guest archives nothing (archivesPages).
       guestRows.archive && archiveState !== "inherited" && !(locked && lockedForMe && archiveState === "active") ? item(visible, "archive", t(archiveState === "archived" ? "rowMenu:actions.unarchive" : "rowMenu:actions.archive"),
         <ArchiveIcon size="regular" aria-hidden="true" />, onArchive, { disabled: lockedForMe, data: { "data-page-archive-action": archiveState } }) : null,
-      // Dimmed under a page above they don't edit, it says why beside it (usePageMenuDimmedTips); none given at a closed teamspace's top (offersPageTrash).
+      // Dimmed under a page above they don't edit, it says why beside it; none given at a closed teamspace's top (RowMenu).
       item(visible, "trash", t("rowMenu:actions.moveToTrash"), <Trash size="regular" aria-hidden="true" />,
-        onTrash, { disabled: lockedForMe || !trashes, className: styles.dangerOnHover,
-          data: { "data-page-trash-action": "", ...(trashes || lockedForMe || trashDimmed ? {} : dimmedTips.trash) } }),
+        onTrash, { disabled: trashDimmed || !trash.trashes, className: styles.dangerOnHover,
+          data: { "data-page-trash-action": "", ...(trashDimmed ? {} : trash.tip) } }),
     ] : [],
     [more],
   ];

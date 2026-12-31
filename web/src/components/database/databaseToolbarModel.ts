@@ -121,10 +121,13 @@ export function toolbarMenuColumn(
  * fits, else risen over it to show whole; a list under its button where it
  * fits, over it where only that side has room, and with room on neither moved
  * up over its button to show whole (`whole`). The filter bar's sort and "규칙
- * N개" pills open their windows the same way, 8px over the window's foot.
+ * N개" pills open their windows the same way, 8px over the window's foot. The
+ * template menu stands as a list does, no taller than seven tenths, its
+ * templates alone scrolling; in a short window it takes what there is, up to
+ * 320px, as less leaves no template in sight.
  */
-export function toolbarListFit(viewportHeight: number, settings = false) {
-  return { ...(settings ? { rise: true } : { whole: true }), cap: viewportHeight * 0.8 };
+export function toolbarListFit(viewportHeight: number, of: "settings" | "list" | "templates" = "list") {
+  return { ...(of === "settings" ? { rise: true } : { whole: true }), cap: of === "templates" ? Math.max(viewportHeight * 0.7, 320) : viewportHeight * 0.8 };
 }
 
 export function toolbarTaskFeaturePatch(

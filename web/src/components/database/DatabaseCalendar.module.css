@@ -5,6 +5,11 @@
   min-width: 0;
   padding: 4px 0 20px;
 }
+/* A computer's month row stands over these 4px (.calendarToolbar); a phone's
+   starts right under the view's tools (PhoneCalendarMonth). */
+:global([data-phone="true"]) .calendar {
+  padding-top: 0;
+}
 /* A database block's own calendar keeps 15px under its last week in a
    page's text; on its own page the block keeps the room
    (EditorDatabaseBlocks). */
@@ -240,7 +245,6 @@
   align-items: stretch;
   width: calc(var(--calendar-span, 1) * (100% + 13px) - 12px);
   min-height: 28px;
-  overflow: hidden;
   padding: 2px 6px;
   border: 0;
   border-radius: 6px;
@@ -274,6 +278,24 @@
 .calendarCard[draggable="true"] {
   cursor: grab;
 }
+/* Each end of a card's date drags to another day from an unseen 12px band as
+   tall as the card, 9px in it and 3px out. */
+.calendarCardEdge {
+  position: absolute;
+  inset-block: 0;
+  z-index: 2;
+  width: 12px;
+  cursor: col-resize;
+}
+.calendarCardEdge[data-calendar-edge="start"] {
+  inset-inline-start: -3px;
+}
+.calendarCardEdge[data-calendar-edge="end"] {
+  inset-inline-end: -3px;
+}
+.calendar[data-card-stretching="true"] .calendarGrid {
+  cursor: col-resize;
+}
 /* The card dragged stays as it was; the browser carries its faint picture. */
 .calendarCard[data-dragging="true"] {
   cursor: grabbing;
@@ -295,6 +317,10 @@
 .calendarCardHead {
   display: block;
   min-width: 0;
+  /* What is longer than the card is cut at its edge. */
+  margin-inline: -6px;
+  overflow: hidden;
+  padding-inline: 6px;
 }
 /* A timed date's time 10px/600 in the secondary colour, 4px after the name,
    which it cuts short. */

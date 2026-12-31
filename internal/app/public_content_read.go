@@ -202,7 +202,19 @@ func readPublicContentSnapshotTransaction(
 	}
 	// A visitor sees each database property at its level for everyone, a view
 	// link no more than its maker too (public_content_property_access.go).
-	graph.Items, err = redactPublicGraphItems(app, authorization, graph.Items)
+	graph.Items, err = redactPublicGraphItems(app, authorization, pageID, graph.Items)
+	if err != nil {
+		return publicContentSnapshotResponse{}, err
+	}
+	// Then the pages its rows' relations name out of it (public_content_related_rows.go).
+	graph.Items, err = withPublicRelatedRows(app, authorization, pageID, graph.Items, now, func(pageIDs []string) bool {
+		return publicContentPagesShown(app, input, viewSecret, pageIDs, now)
+	})
+	if err != nil {
+		return publicContentSnapshotResponse{}, err
+	}
+	// Nor when a value kept from them was changed, in those pages too (public_content_row_edits.go).
+	pageAsTold, err := withoutKeptRowEdits(app, authorization, page, graph.Items)
 	if err != nil {
 		return publicContentSnapshotResponse{}, err
 	}
@@ -222,17 +234,27 @@ func readPublicContentSnapshotTransaction(
 	if err != nil {
 		return publicContentSnapshotResponse{}, err
 	}
+	if err := publicWikiRowsAsViewed(app, graph.Items); err != nil {
+		return publicContentSnapshotResponse{}, err
+	}
 	graphNextCursor, err := wrapPublicContentGraphCursor(authorization, pageID, graph.NextCursor)
 	if err != nil {
 		return publicContentSnapshotResponse{}, err
 	}
-	people, err := publicGraphPeople(app, graph.Items) // The people its rows name, by name (public_content_people.go).
+	people, err := publicGraphPeople(app, authorization.WorkspaceID, graph.Items) // The people its rows name, by name (public_content_people.go).
 	if err != nil {
 		return publicContentSnapshotResponse{}, err
 	}
 
 	pageResponse, err := pageRecordResponseWithWiki(app, page)
 	if err != nil {
+		return publicContentSnapshotResponse{}, err
+	}
+	pageAsTold(&pageResponse)
+	if err := publicPageVerificationAsRead(app, authorization, &pageResponse); err != nil {
+		return publicContentSnapshotResponse{}, err
+	}
+	if err := publicSummariesMarked(app, authorization, pages, now); err != nil {
 		return publicContentSnapshotResponse{}, err
 	}
 	// A database published alone is read at its page as the database alone,
@@ -247,6 +269,9 @@ func readPublicContentSnapshotTransaction(
 	}
 	publicListedAsRead(app, closer, authorization, pages)
 	publicGraphNamesAsRead(graph.Items, closer)
+	if err := heldItemsAsPublic(app, page.GetString("workspace"), graph.Items); err != nil {
+		return publicContentSnapshotResponse{}, err
+	}
 	graphMadeNameAsRead(app, closer, pageID, graph.Items)
 	// Their titles' emoji show to the visitor (public_content_custom_emoji.go).
 	customEmoji, err := publicReadTitleCustomEmoji(app, input.SourceKind, authorization, now, &pageResponse, pages)
@@ -341,7 +366,11 @@ func searchPublicSiteContentTransaction(
 	if err != nil {
 		return publicContentSearchResponse{}, refusalAt(err, "cursor ")
 	}
-	rows, err := loadPublicContentSearchRows(app, authorization, input.Query, input.Sort, cursor)
+	keptEdits, err := loadPublicSiteRowEdits(app, authorization)
+	if err != nil {
+		return publicContentSearchResponse{}, err
+	}
+	rows, err := loadPublicContentSearchRows(app, authorization, keptEdits, input.Query, input.Sort, cursor)
 	if err != nil {
 		return publicContentSearchResponse{}, err
 	}
@@ -362,12 +391,15 @@ func searchPublicSiteContentTransaction(
 	if _, byTime := publicSiteSearchTimeOrders[input.Sort]; !byTime {
 		results = reading.titlesFirst(results)
 	}
+	if err := publicSummariesMarked(app, authorization, results, now); err != nil {
+		return publicContentSearchResponse{}, err
+	}
 	publicSummariesAsRead(app, closer, results)
 	customEmoji, err := publicReadTitleCustomEmoji(app, publicContentSourceSite, authorization, now, nil, results)
 	if err != nil {
 		return publicContentSearchResponse{}, err
 	}
-	hits, err := reading.hits(app, results)
+	hits, err := reading.hits(app, results, keptEdits)
 	if err != nil {
 		return publicContentSearchResponse{}, err
 	}
@@ -427,17 +459,8 @@ func loadPublicSiteConfiguration(
 		len(navigationPageIDs) > maxPublicContentSnapshotPages {
 		return nil, errPublicContentNotFound
 	}
-	if len(navigationPageIDs) > 0 {
-		_, err := authorizePublicVisibilityPages(app, storedPublicShareAuthority{
-			LinkID: authorization.AuthorityID, WorkspaceID: authorization.WorkspaceID, RootPageID: authorization.RootPageID,
-			RootContainerID: authorization.RootContainerID, SourceRevision: authorization.SourceRevision,
-		}, navigationPageIDs)
-		if err != nil {
-			if errors.Is(err, errPublicVisibilityNotFound) {
-				return nil, errPublicContentNotFound
-			}
-			return nil, err
-		}
+	if navigationPageIDs, err = publicSiteNavigationShown(app, authorization, navigationPageIDs); err != nil {
+		return nil, err
 	}
 	// A site with no title of its own goes by its page's, as the page is
 	// named now (2026-10-16: it kept the name the page had when published).

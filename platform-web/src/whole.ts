@@ -15,7 +15,7 @@ import { mendFolder } from "@leafen/shared-web/wholeFiles";
 /** Where an app's files are for the person, and the size of each but its pages, by its name there. */
 export type ScreenFiles = { folder: string; sizes: Record<string, number> };
 
-/** Measures the app's files kept here once its screen has come in the frame. */
+/** Measures the app's files kept here, its screen having opened in the frame. */
 export function keepScreenWhole(frame: HTMLIFrameElement, files: ScreenFiles): void {
   const { pathname: folder } = new URL(serverPath(files.folder), window.location.href);
   const list = Object.fromEntries(Object.entries(files.sizes).map(([name, size]) => [new URL(folder + name, window.location.origin).pathname, size]));
@@ -23,5 +23,5 @@ export function keepScreenWhole(frame: HTMLIFrameElement, files: ScreenFiles): v
     if ((await mendFolder({ folder, list }, { unseen: () => true })) && !started()) frame.src = `${frame.src}`;
   };
   const idle = window.requestIdleCallback ?? ((then: () => void) => window.setTimeout(then, 1_000));
-  frame.addEventListener("load", () => idle(() => void measure(), { timeout: 5_000 }), { once: true });
+  idle(() => void measure(), { timeout: 5_000 });
 }

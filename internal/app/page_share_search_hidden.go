@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 
@@ -11,8 +12,8 @@ import (
 // "검색 결과에서 숨기기" on a page open to everyone in the workspace: its
 // address still opens it, but search shows it
 // only to those it is shared with some other way — a share of their own, or
-// the page's place: their own private pages or a teamspace that opens it to
-// them (2026-11-15: a person's own private page they had shared
+// the page's place: their own private pages or a teamspace they are in, not one
+// that lets them in as the rest of the workspace (2026-11-15: a person's own private page they had shared
 // with the workspace and hidden went missing from their own search).
 
 // workspaceSearchHiddenGrants holds the workspaces, among the pages a search
@@ -106,8 +107,8 @@ func (grants workspaceSearchHiddenGrants) keepsFromSearch(app core.App, principa
 }
 
 // pagePlaceOpensTo says whether a page's place opens it to the person
-// without any share, as decidePageAccessRole finds: their own private page,
-// a teamspace that gives them a role on it.
+// without any share, as decidePageAccessRole finds, and not as everyone in the
+// workspace: their own private page, or one of a teamspace they are in.
 func pagePlaceOpensTo(app core.App, principalID, workspaceID, pageID string) (bool, error) {
 	page, err := findRecordRemembered(app, pagesCollection, pageID)
 	if err != nil {
@@ -119,6 +120,14 @@ func pagePlaceOpensTo(app core.App, principalID, workspaceID, pageID string) (bo
 	teamspaceID := page.GetString("teamspace_id")
 	if teamspaceID == "" {
 		return false, nil
+	}
+	// Read whether or not they see it: those in an archived one keep its pages.
+	_, _, decision, err := authorizeTeamspaceInvited(app, principalID, workspaceID, teamspaceID, false, true)
+	if err != nil || !decision.Joined {
+		if errors.Is(err, errTeamspaceNotFound) || isPermissionDenied(err) {
+			err = nil
+		}
+		return false, err
 	}
 	_, role, err := effectiveTeamspaceRoleOnPage(app, principalID, workspaceID, teamspaceID, pageID)
 	if err != nil && !isPermissionDenied(err) {

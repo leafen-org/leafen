@@ -17,7 +17,7 @@
   "columns": {
     "name": "Naziv stranice",
     "creator": "Autor",
-    "source": "Izvor",
+    "source": "Lokacija",
     "edited": "Posljednja izmjena",
     "visited": "Zadnji posjet",
     "created": "Stvoreno",

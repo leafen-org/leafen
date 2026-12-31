@@ -15,10 +15,13 @@ package meant
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"time"
 	"unicode"
+
+	"leafen.org/leafen/internal/koreanparticles"
 )
 
 // Line is a line of a question.
@@ -26,8 +29,9 @@ type Line struct {
 	// Means names the line's words, and Of is what stands in them.
 	Means string           `json:"means"`
 	Of    map[string]Value `json:"of,omitempty"`
-	// text is a line in words no screen has, as Plain makes it.
-	text string
+	// text is a line in words no screen has, as Plain makes it, and act what
+	// it names, as Own does.
+	text, act string
 }
 
 // Value is what stands at one place of a line's words: one of these.
@@ -48,13 +52,25 @@ type words struct{ ko, en, one string }
 
 const (
 	nameMost = 120
-	// listMost is how many of a list are named, the rest counted.
-	listMost = 20
+	// listMost is how many of a list are named, the rest counted: those a
+	// question opens something to are in one, and a person told of the first few
+	// says yes to all (Counts).
+	listMost = comingMost
 )
 
 // Plain is a line in the server's own words, which no screen has in another
 // language: what only an agent's person is asked, in their conversation.
 func Plain(text string) Line { return Line{text: text} }
+
+// Own is what is done in the server's own words, Korean and English, read in
+// language: a name of an act (Act), as a line the screens know is.
+func Own(ko, en, language string) Line {
+	line := Line{text: en, act: en}
+	if korean(language) {
+		line.text = ko
+	}
+	return line
+}
 
 // PlainWords is such words at a place of another line.
 func PlainWords(text string) Value { return Said(Plain(text)) }
@@ -74,6 +90,36 @@ func Text(text string, most int) Value {
 		return Said(Nameless)
 	}
 	return Value{Name: text}
+}
+
+// Whole is Name for what says where something goes or to whom, an address say:
+// all of it, however long, as its end may be what tells it from another.
+func Whole(text string) Value { return Text(text, math.MaxInt) }
+
+// Wholes is a list of these.
+func Wholes(texts []string) Value {
+	values := make([]Value, 0, len(texts))
+	for _, text := range texts {
+		values = append(values, Whole(text))
+	}
+	return List(values)
+}
+
+// Counts says whether a line names some of a list and only counts the rest.
+func (line Line) Counts() bool {
+	if line.Means == "andMore" {
+		return true
+	}
+	for _, value := range line.Of {
+		if value.counts() {
+			return true
+		}
+	}
+	return false
+}
+
+func (value Value) counts() bool {
+	return value.Words != nil && value.Words.Counts() || slices.ContainsFunc(value.List, Value.counts)
 }
 
 // Names is a list of names.
@@ -207,12 +253,16 @@ type Piece struct {
 }
 
 // Pieces are a line as the server says it, cut where a value stands in it,
-// for a card that sets those apart.
+// for a card that sets those apart. A particle after a value is the one that
+// fits it, but after a person, whose name the card's screen knows.
 func (line Line) Pieces(language string) []Piece {
 	pieces, rest := []Piece{}, line.template(language)
 	for rest != "" {
 		words, after, found := strings.Cut(rest, "{")
 		if words != "" {
+			if last := len(pieces) - 1; last >= 0 && pieces[last].Value.User == "" {
+				words = koreanparticles.After(pieces[last].Value.In(language), words)
+			}
 			pieces = append(pieces, Piece{Words: words})
 		}
 		if !found {
@@ -224,18 +274,50 @@ func (line Line) Pieces(language string) []Piece {
 	return pieces
 }
 
+// Act names what a line says is done, whatever it is done to and whatever
+// language it is read in; "" for a line that names no act (Plain).
+func (line Line) Act() string {
+	switch {
+	case line.Means == "":
+		return line.act
+	case line.Means == on:
+		return line.Of["does"].Words.Act()
+	}
+	return line.Means
+}
+
+// Hour names what a yes for an hour is to, in a place that asks: what the
+// question's first line says is done (Act), so that nothing under another
+// name goes ahead by it, and what can't be undone apart from what can under
+// one name. of is where it is done — a route, a kind of change of a
+// service's —, so one name in two places asks in each. It is "" where the
+// line names no act: a yes is then to that once alone.
+func Hour(of, act string, final bool) string {
+	if of == "" || act == "" {
+		return ""
+	}
+	if final {
+		act += "#final"
+	}
+	return of + "#" + act
+}
+
 // In is the line as the server says it: in Korean for "ko", in English for
 // any other language.
 func (line Line) In(language string) string {
 	if line.Means == "" {
 		return line.text
 	}
-	template := line.template(language)
-	pairs := make([]string, 0, 2*len(line.Of))
-	for place, value := range line.Of {
-		pairs = append(pairs, "{"+place+"}", value.In(language))
+	said := strings.Builder{}
+	for _, piece := range line.Pieces(language) {
+		if _, given := line.Of[piece.Place]; given {
+			said.WriteString(piece.Value.In(language))
+		} else if piece.Place != "" {
+			said.WriteString("{" + piece.Place + "}")
+		}
+		said.WriteString(piece.Words)
 	}
-	return strings.NewReplacer(pairs...).Replace(template)
+	return said.String()
 }
 
 // In is the value as it stands in the server's line.
@@ -259,6 +341,16 @@ func (value Value) In(language string) string {
 		return strings.Join(said, ", ")
 	}
 	return value.Name
+}
+
+// Counts says whether any of its lines does (Line.Counts).
+func (question *Question) Counts() bool {
+	if question == nil {
+		return false
+	}
+	return slices.ContainsFunc(append(append([]*Line{question.Does}, question.Details...), question.Effect...), func(line *Line) bool {
+		return line != nil && line.Counts()
+	})
 }
 
 func korean(language string) bool { return strings.HasPrefix(language, "ko") }

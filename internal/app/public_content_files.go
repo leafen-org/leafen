@@ -120,6 +120,7 @@ func servePublicProductFile(
 	dlpActions []string,
 	cacheControl string,
 ) error {
+	countFileReader(event)
 	if workspace == nil || workspace.GetString("deletion_job_id") != "" || workspace.GetString("organization") == "" {
 		return publicContentFileNotFound(event)
 	}

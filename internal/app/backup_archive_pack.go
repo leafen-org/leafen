@@ -113,7 +113,8 @@ func (pack *backupPack) addFile(ctx context.Context, path, name string) error {
 // countBackupArchiveFiles is how many bytes and files a backup file of the
 // data folder packs, for its progress: its files, and the SQLite files as
 // they are before they are copied.
-func countBackupArchiveFiles(ctx context.Context, dataDir string) (int64, int) {
+func countBackupArchiveFiles(ctx context.Context, app core.App) (int64, int) {
+	dataDir := app.DataDir()
 	bytes, files := countScheduledBackupDataFiles(dataDir)
 	bytes, files = bytes+dataFileBytes(dataDir, logDatabaseFile), files+1
 	_ = dataFolderWalk{leavesOut: backupFileLeavesOut, keep: func(_, _ string, entry fs.DirEntry) error {
@@ -121,7 +122,7 @@ func countBackupArchiveFiles(ctx context.Context, dataDir string) (int64, int) {
 			bytes, files = bytes+info.Size(), files+1
 		}
 		return nil
-	}}.walk(ctx, dataDir)
+	}}.carryingImportFiles(app).walk(ctx, dataDir)
 	return bytes, files
 }
 
@@ -138,18 +139,18 @@ func (pack *backupPack) addDataFiles(ctx context.Context, app core.App, work str
 		return nil, err
 	}
 	services := []datafiles.Entry{}
-	for _, file := range datafiles.ToCopy() {
+	if err := datafiles.EachToCopy(func(file datafiles.File) (bool, error) {
 		copied := filepath.Join(work, file.Name)
-		if made, err := datafiles.CopyService(ctx, pack.root, file, copied); err != nil {
-			return nil, err
-		} else if !made {
-			continue
+		if made, err := datafiles.CopyService(ctx, pack.root, file, copied); err != nil || !made {
+			return false, err
 		}
 		entry, err := pack.addDataFile(ctx, file, copied)
-		if err != nil {
-			return nil, err
+		if err == nil {
+			services = append(services, entry)
 		}
-		services = append(services, entry)
+		return true, err
+	}); err != nil {
+		return nil, err
 	}
 	copied = filepath.Join(work, datafiles.DocumentsFile)
 	if err := copyDocuments(app)(ctx, copied); err != nil {
@@ -186,10 +187,12 @@ func documentsSchemaVersion(ctx context.Context, db *sql.DB) (int, error) {
 
 // backupFileLeavesOut says whether a backup file leaves a top-level entry of
 // the data folder out: what a folder snapshot does (dataFolderLeftOut), but
-// the folders of exports and imports, which the backup's records point to.
+// the folders of exports, which the backup's records point to, and what an
+// earlier version's imports left where it kept it: the backup command runs
+// before the first start takes that over (takeImportFiles).
 func backupFileLeavesOut(top string) bool {
 	switch top {
-	case workspaceExportDirectory, instanceProductExportDirectory, workspaceImportDirectory:
+	case workspaceExportDirectory, instanceProductExportDirectory, workspaceImportFormerDirectory:
 		return false
 	}
 	return dataFolderLeftOut(top)

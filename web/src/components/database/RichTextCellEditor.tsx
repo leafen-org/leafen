@@ -6,6 +6,7 @@ import editorStyles from "../editor/editorStyles.generated.module.css";
 import { FieldPagesContext, useMentionSnapshot } from "../editor/mentionSnapshotContext";
 import { useProductPages } from "../product/productPagesContext";
 import { useFieldMenus } from "../editor/useFieldMenus";
+import { usePressedEquation } from "./cellEquationPress";
 import { cellAnchor } from "../editor/anchoredSubPage";
 import { pmOffsetAt } from "../editor/nativeTiptapInline";
 import { focusEditorNow } from "../editor/nativeTiptapFocus";
@@ -17,7 +18,8 @@ import { graphWireBounds } from "@/contentGraphWire.generated";
 import { countText } from "@/lib/i18n";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { cellRangeFormat, cellSpansOrText, colorCellRange, linkCellRange, toggleCellMark, unlinkCellRange } from "./richTextCellModel";
-import { createRichTextCellEngine, fieldElementAttributes, type CellCommentPending, type RichTextCellEngine, type RichTextCellChange } from "./richTextCellEngine";
+import { createRichTextCellEngine, fieldElementAttributes, type RichTextCellEngine, type RichTextCellChange } from "./richTextCellEngine";
+import type { CellCommentPending } from "./richTextCellDrawn";
 import type { FieldKept } from "./fieldTypedSave";
 import { pressedCommentMark, printedFieldHtml } from "./RichTextCellShown";
 import { afterNextPaint } from "@/lib/afterPress";
@@ -32,6 +34,7 @@ import { keepWritingLookWhileCaretStays } from "./richCellCaretKept";
 import { spellingMarked } from "@/lib/spellingSwitch";
 import { showTypedPageTitle } from "@/lib/pageNames";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
+import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
 
 export type { RichTextCellChange } from "./richTextCellEngine";
 type MentionTrigger = { query: string; start: number; end: number; anchor: { left: number; top: number; bottom: number } };
@@ -90,6 +93,8 @@ export function RichTextCellEditor(props: {
   onEnter?: () => void;
   /** A key the owner takes first; see the engine's `keyDown`. */
   onKeyDown?: (event: KeyboardEvent) => boolean | undefined;
+  /** ⌘Z, or forward ⌘⇧Z, in the field once it is empty and has nothing of its own left to step; whether its owner took it. */
+  onStepBeyond?: (forward: boolean) => boolean;
   /**
    * What the field does with pasted lines, which a one-line field otherwise
    * joins: "keep" holds them, shown on one line until the field is edited (a
@@ -119,6 +124,8 @@ export function RichTextCellEditor(props: {
    * where its page is named with its last syllable composing too.
    */
   onComposed?: (words: string) => void;
+  /** The value with letters still being made in it, kept on this device alone (the engine's `made`). */
+  onMade?: (change: RichTextCellChange) => void;
   onFocus?: () => void;
   /** The selection bar's layout; see SelectionToolbarView. */
   toolbarLayout?: "panel" | "row";
@@ -191,6 +198,8 @@ export function RichTextCellEditor(props: {
   const shown = useMemo(() => cellSpansOrText(props.spans, props.value), [props.spans, props.value]);
   const [core, setCore] = useState<RichTextCellEngine | null>(null);
   const [linkRequest, setLinkRequest] = useState(0);
+  // Whether its words were being written as the press on them began.
+  const writing = useRef(false);
   const fieldPages = useContext(FieldPagesContext);
   // Its link editor finds the workspace's pages, as the page's does: those of
   // the page it is on, or the product's for a comment box.
@@ -249,6 +258,18 @@ export function RichTextCellEditor(props: {
     ownsHeldWords(element, { names: latest.current.names, left: words => latest.current.onChange({ value: words, spans: [{ text: words }], typedOn: { value: "" } }) });
     let held = lease.current;
     if (held) { held.active = true; coreRef.current = held.core; return release(held); }
+    let beyond = 0;
+    const stepBeyond = (event: KeyboardEvent) => {
+      const letter = chordLetter(event), forward = event.shiftKey || letter === "y";
+      if (!latest.current.onStepBeyond || !primaryModifier(event) || event.altKey || (letter !== "z" && letter !== "y") || imeComposing(event)) return undefined;
+      const field = coreRef.current;
+      if (!field?.empty()) { beyond = 0; return undefined; }
+      // What was taken back beyond the field comes again before what was typed in it.
+      if (!(forward && beyond > 0) && field.holdsStep(forward)) return undefined;
+      if (!latest.current.onStepBeyond(forward)) return undefined;
+      beyond = Math.max(0, beyond + (forward ? -1 : 1));
+      return true;
+    };
     const make = () => {
       const current = createRichTextCellEngine(element, cellSpansOrText(latest.current.spans, latest.current.value), {
         multiline: () => latest.current.multiline === true,
@@ -257,11 +278,13 @@ export function RichTextCellEditor(props: {
         commitOn: () => latest.current.commitOn ?? "input",
         attributes: fieldAttributes,
         changed: change => latest.current.onChange(change), updated,
+        ...(latest.current.onMade ? { made: (change: RichTextCellChange) => latest.current.onMade?.(change) } : {}),
         linkRequested: () => setLinkRequest(value => value + 1),
         finished: () => { closeMenu(); latest.current.onFinish?.(); },
         entered: () => latest.current.onEnter?.(),
-        keyDown: event => latest.current.onKeyDown?.(event),
+        keyDown: event => latest.current.onKeyDown?.(event) ?? stepBeyond(event),
         cellArrows: () => latest.current.titleCell === true || latest.current.textCell === true,
+        enterLeaves: () => latest.current.titleCell === true || latest.current.textCell === true || latest.current.holds === "title",
         pasted: (data, around) => {
           const text = data.getData("text/plain"), lines = latest.current.pastedLines;
           if (!lines || lines === "keep") {
@@ -374,6 +397,9 @@ export function RichTextCellEditor(props: {
       : { editor: core.editor, mention, comment: () => latest.current.pageTitle?.comment(), words: cellWords(core) });
   }, [core, pageTitle, phoneName, wideValue]);
   useEffect(() => core && !core.editor.isDestroyed ? keepWritingLookWhileCaretStays(core.editor.view.dom) : undefined, [core]);
+  // An equation pressed opens its window; a table's cell takes its first press to be written in, wherever that lands.
+  // Before the words' threads: an equation among a thread's words is chosen, which opens no thread.
+  const equation = usePressedEquation(core, () => !props.readOnly && (writing.current || !core?.editor.view.dom.closest("[data-cell-editor]")));
   // Pressing words a thread was left on while it is being written opens that
   // thread: a table's cell, a row page's value and a card's value box. A
   // press that starts writing it — its caret not in it yet, as a resting
@@ -382,11 +408,10 @@ export function RichTextCellEditor(props: {
   useEffect(() => {
     if (!core || core.editor.isDestroyed) return;
     const dom = core.editor.view.dom;
-    let writing = false;
-    const down = () => { writing = dom.contains(document.activeElement); };
+    const down = () => { writing.current = dom.contains(document.activeElement); };
     const pressed = (event: MouseEvent) => {
-      const marked = writing ? pressedCommentMark(event.target) : null;
-      writing = false;
+      const marked = writing.current ? pressedCommentMark(event.target) : null;
+      writing.current = false;
       if (!marked || !latest.current.onCommentMark || !core.editor.state.selection.empty) return;
       latest.current.onCommentMark(marked.ids, marked.mark.getBoundingClientRect());
     };
@@ -435,7 +460,7 @@ export function RichTextCellEditor(props: {
       if (current) focusEditorNow(current.editor, (doc) => TextSelection.create(doc, 1 + pmOffsetAt(doc.firstChild!.content, offset)));
     },
     mention: () => { live(); menusRef.current.mention(); },
-    clear: () => { live()?.replace([], 0); },
+    clear: () => { live()?.sent(); },
     publish: () => { coreRef.current?.publish(); },
     composing: () => { const current = coreRef.current; return Boolean(current && !current.editor.isDestroyed && imeComposing(current.editor.view)); },
   }), []);
@@ -446,10 +471,10 @@ export function RichTextCellEditor(props: {
   }, [props.autoFocus, core]);
   return <>
     {props.element === "h1" ? <h1 ref={ref as Ref<HTMLHeadingElement>} /> : <div ref={ref as Ref<HTMLDivElement>} className={props.containerClassName} />}
-    {core && !props.readOnly && <RichTextCellToolbar core={core} linkRequest={linkRequest} layout={props.toolbarLayout} onComment={props.onComment}
+    {core && !props.readOnly && <RichTextCellToolbar core={core} linkRequest={linkRequest} equation={strip ? null : equation} layout={props.toolbarLayout} onComment={props.onComment}
       linkPages={linkPages} linkOnly={title || strip} marksLinkTarget={!props.titleCell && !pageTitle} />}
     {core && !props.readOnly && strip && <CellPhoneStrip core={core} label={props.ariaLabel} mention={() => menusRef.current.mention()}
-      onComment={props.onComment} linkPages={linkPages} />}
+      onComment={props.onComment} linkPages={linkPages} equation={equation} />}
     {menus.element}
   </>;
 }

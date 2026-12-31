@@ -32,8 +32,8 @@ var userKeyAdminRules = slices.Concat(
 		"POST /admin/auth-providers/{provider}/return",
 		// Backups: their protection, the copy kept elsewhere and the standby.
 		"POST /admin/backups/protection/code", "POST /admin/backups/protection/open",
-		"PUT /admin/backups/protection/password", "POST /admin/backups/protection/write-here",
-		"PUT /admin/backups/replication", "POST /admin/backups/replication/apart",
+		"POST /admin/backups/protection/write-here",
+		"PUT /admin/backups/replication",
 		"POST /admin/backups/schedule/suggestion/dismiss",
 		"DELETE /admin/backups/standby", "PUT /admin/backups/standby/auto", "POST /admin/backups/standby/code",
 		"DELETE /admin/backups/standby/join",
@@ -41,14 +41,15 @@ var userKeyAdminRules = slices.Concat(
 		"PUT /admin/commercial-license", "DELETE /admin/commercial-license", "POST /admin/commercial-license/check",
 		// The server's address, proxy and request log, and a server moving here.
 		"PUT /admin/network-proxy", "PUT /admin/outward-connections", "PUT /admin/request-log",
-		"DELETE /admin/server-move/in",
+		"DELETE /admin/server-move/in", "DELETE /admin/server-move/out",
 		"PUT /admin/tunnel", "POST /admin/tunnel/certificate-alert/clear", "POST /admin/tunnel/tailscale/logout",
 		// An organization's views.
 		"PUT /organizations/{organizationId}/view-display-policy",
 	),
 	// What the screen warns of before it goes — an app's secret or the
 	// credentials people gave it gone, a hook's secret made again (its first
-	// one asks no one), a way backups are protected taken away, this server
+	// one asks no one), a way backups are protected taken away or replaced
+	// (its first one asks no one), this server
 	// opened to be replaced by another server moving here, none of which is
 	// taken back, and a workspace's public page closed, a sharing change its
 	// page's sharing opens again at the same address — asked, as the token's
@@ -58,7 +59,8 @@ var userKeyAdminRules = slices.Concat(
 		return userKeyRoute(methods, path, userKeyScopeAdmin, userKeyPlacePerson, "").crossing().askedWhereItActs()
 	},
 		"DELETE /admin/apps/installs/{installId}/credentials", "DELETE /admin/apps/installs/{installId}/secrets/{name}",
-		"DELETE /admin/backups/protection/{way}", "POST /admin/server-move/in",
+		"DELETE /admin/backups/protection/{way}", "POST /admin/backups/protection/code/keep", "PUT /admin/backups/protection/password",
+		"POST /admin/server-move/in",
 		// An app's guest link revoked, an organization taken off its hook.
 		"POST /admin/apps/installs/{installId}/guests/links/{linkId}/revoke",
 		"DELETE /admin/apps/installs/{installId}/hooks/{hook}/orgs/{organizationId}",
@@ -120,20 +122,22 @@ var userKeyAdminRules = slices.Concat(
 		"PUT /organizations/{organizationId}/sharing-security-policy", "PUT /organizations/{organizationId}/dlp",
 		"PUT /organizations/{organizationId}/audit-retention",
 		"POST /organizations/{organizationId}/legal-holds/{legalHoldId}/release",
+		"POST /organizations/{organizationId}/legal-holds/{legalHoldId}/scope",
 		// Who may use an app in the organization, and its apps' strict mode and oversight.
 		"PUT /organizations/{organizationId}/apps/{installId}/grant", "PUT /organizations/{organizationId}/apps/settings",
 		// Which of the platform's apps the organization's pages leave out.
 		"PUT /organizations/{organizationId}/platform-apps/{appId}",
 	),
-	// What can't be taken back — the server's data replaced or sent away, an
-	// account's session ended, a workspace's page or file gone for good, a
-	// private page opened to the workspace's owner — asked once its handler
-	// found what it names and the change would go through
-	// (user_key_acting_ask.go).
+	// What can't be taken back — the server's data replaced or sent away, the
+	// server parted from the one that took its data over, an account's session
+	// ended, a workspace's page or file gone for good, a private page opened to
+	// the workspace's owner — asked once its handler found what it names and
+	// the change would go through (user_key_acting_ask.go).
 	userKeyEach(func(methods, path string) userKeyRule {
 		return userKeyRoute(methods, path, userKeyScopeAdmin, userKeyPlacePerson, "").crossing().askedWhereItActs()
 	},
 		"POST /admin/backups/replica/restore", "PUT /admin/backups/standby/join", "POST /admin/backups/standby/takeover",
+		"POST /admin/backups/replication/apart",
 		"POST /admin/server-move/out",
 		"POST /admin/accounts/{accountId}/sessions/{sessionId}/revoke",
 	),

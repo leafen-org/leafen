@@ -2,12 +2,27 @@ import type { ContentGraph } from "@/contentGraph";
 import { catchNativeEditorCommand, nativeEditorScope, recordInNativeEditorScope, type CommandHanded } from "./nativeEditorUndoScopes";
 
 // What reaches a page/principal's history (nativeEditorUndoOwner) of a
-// server-owned command from outside its editor: one that takes a while, one
-// shown as it is taken, one handed over from another page's history, a half
-// joined to the action just made, and the blocks it made here taken in as
-// its step's own.
+// server-owned command from outside its editor: one saved already, one that
+// takes a while, one shown as it is taken, one handed over from another
+// page's history, a half joined to the action just made, and the blocks it
+// made here taken in as its step's own.
 
 type CommandStep = (forward: boolean) => Promise<boolean>;
+
+/** A server-owned command joins the page's same causal text/structure history. */
+export function recordCommittedNativeEditorCommand(scope: string, key: string, step: (forward: boolean) => Promise<boolean>) {
+  return recordInNativeEditorScope(scope, key, step);
+}
+
+/** A server-owned command leaves the page's history, its step done from another's, or taken back there (`taken`, NativeEditorHistoryScope). */
+export function dropNativeEditorCommand(scope: string, key: string, taken?: boolean) {
+  nativeEditorScope(scope)?.drop(key, taken);
+}
+
+/** Whether the page/principal's history ends with this command, with nothing undone since. */
+export function nativeEditorCommandIsLatest(scope: string, key: string) {
+  return nativeEditorScope(scope)?.latest(key) ?? false;
+}
 
 /**
  * What a step of a command still on its way shows at its key

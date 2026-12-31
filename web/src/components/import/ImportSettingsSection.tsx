@@ -1,8 +1,12 @@
+import { useState } from "react";
+import { lazyScreen } from "@/lib/lazyScreen";
 import type { Session } from "../../types";
 import { CsvImportDialog } from "./CsvImportDialog";
 import type { ImportDestination, ImportSource } from "./ImportDialog";
 import { ImportSourcePanels, useImportSources } from "./ImportSourcePanels";
 import type { NotionImportArrival } from "./useNotionImportController";
+
+const BringInFlow = lazyScreen(() => import("../bringIn/BringInFlow").then((module) => ({ default: module.BringInFlow })));
 
 /**
  * The settings window's "가져오기": the sources and what each imports into the workspace. A
@@ -18,6 +22,8 @@ export function ImportSettingsSection({
   asked,
   initialSource,
   arrival = "",
+  tool,
+  byLink = "",
   onNewWorkspaceFromLeafen,
   onNavigate,
 }: {
@@ -32,14 +38,20 @@ export function ImportSettingsSection({
   initialSource?: ImportSource;
   /** How Notion's window was asked for, when it was. */
   arrival?: NotionImportArrival;
+  /** The tool's card it opens at, as an app's own page asks. */
+  tool?: string;
+  /** What was imported by a link, whose window it opens at (settingsWindowModel importedByLink). */
+  byLink?: string;
   /** Leaves settings to start a workspace from a Leafen file, the one chosen if any. */
   onNewWorkspaceFromLeafen?: (file: File | null) => void;
   /** Leaves settings for another place in Leafen. */
   onNavigate?: (path: string) => void;
 }) {
-  const sources = useImportSources({ active: true, asked, initialSource, initialArrival: arrival, session, workspaceId });
+  const sources = useImportSources({ active: true, asked, initialSource, initialArrival: arrival, initialTool: tool, session, workspaceId });
+  const [brought, setBrought] = useState(byLink);
   return (
     <>
+      {brought ? <BringInFlow session={session} asked={{ id: brought }} onClose={() => setBrought("")} /> : null}
       <ImportSourcePanels
         sources={sources}
         destination={destination}

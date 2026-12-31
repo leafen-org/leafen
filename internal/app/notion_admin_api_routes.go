@@ -77,6 +77,11 @@ func serveNotionAdminAPI(event *core.RequestEvent, jobs *durableJobRunner) error
 			return serveNotionAdminSpaceExportDownload(event, workspaceID, exportID)
 		}
 	}
+	if reportType, reportID, download, ok := notionAdminAnalyticsRoute(event.Request.URL.Path); ok {
+		if handled, err := serveNotionAdminAnalytics(event, jobs, reportType, reportID, download); handled {
+			return err
+		}
+	}
 	return notionCompatibilityError(
 		event,
 		http.StatusBadRequest,

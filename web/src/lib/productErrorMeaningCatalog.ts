@@ -236,7 +236,8 @@ export function contentGraphErrorMeaning(
     && classification !== "content-graph-structure-recovered"
     && classification !== "content-graph-change-too-large"
     && classification !== "content-graph-request-too-large"
-    && classification !== "content-graph-reference-invalid") {
+    && classification !== "content-graph-reference-invalid"
+    && classification !== "content-graph-refused") {
     return null;
   }
   if (classification === "content-graph-reference-invalid") {
@@ -247,6 +248,17 @@ export function contentGraphErrorMeaning(
       nextAction: local({ key: "meanings.chooseAnotherPageOrRefresh" }),
       operation,
       retry: local({ key: "meanings.sameLinkIsRefusedAgain" }),
+      retryDisposition: "safe-after-action",
+    };
+  }
+  if (classification === "content-graph-refused") {
+    return {
+      cause: local({ key: "meanings.serverDidNotTakeThisChange" }),
+      effect: local({ key: "meanings.pageKeepsWhatItHadBefore" }),
+      known: true,
+      nextAction: local({ key: "meanings.refreshPageThenTellAdministrator" }),
+      operation,
+      retry: local({ key: "meanings.sameChangeMayBeRefusedAgain" }),
       retryDisposition: "safe-after-action",
     };
   }

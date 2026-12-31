@@ -337,7 +337,8 @@ export function AppFileOpener({ session, app, opener, file, from, canEditNow = t
   // A screen that edits the file learns the person's display name, and only that, for what they write
   // in it — the name an editor records new comments and tracked changes under, as a desktop editor
   // does. It goes nowhere but into the document the person saves, which keeps the screen's reach to the
-  // file opened; a person without a name gives none.
+  // file opened; a person without a name gives none. A service's own editor learns their account's number
+  // too, by which a comment stays its writer's; whatever an installed app is called, it is told none.
   const author = edits ? session.user.name.trim() : "";
   const someone = (who: string | undefined) => who || t("appPlace.someone");
   // Who else has it open is read whole: under the head when the head can't hold it beside its buttons.
@@ -388,7 +389,7 @@ export function AppFileOpener({ session, app, opener, file, from, canEditNow = t
         {/* The screen gets the file in view; one that saves it may keep a save as a copy beside it (saveFile's copy). */}
         {app.service ? <ServiceFileFrame key={generation} session={session} service={app.service.name} screen={app.service.screen} slug={app.slug} title={name}
           style={{ flex: "1 1 auto", minHeight: 0, width: "100%", border: 0 }} fileId={() => held.current}
-          context={() => ({ file: { ...shown, ...(edits ? { canSaveCopy: true } : {}), ...(author ? { author: { name: author } } : {}) } })}
+          context={() => ({ file: { ...shown, ...(edits ? { canSaveCopy: true } : {}), ...(author ? { author: { name: author, account: session.user.id } } : {}) } })}
           port={port} fileSave={fileSave} extra={extra} onShown={giveFrameFocus} /> : <AppPlaceFrame key={generation} session={session} usable={app} place="fileOpener"
           opens={shown.propertyId ? { surface: "fileOpener", opener: opener.key, pageId: shown.pageId, fileProperty: shown.propertyId, fileId: shown.fileId }
             : { surface: "fileOpener", opener: opener.key, pageId: shown.pageId, fileBlockId: shown.blockId }} title={name} style={{ flex: "1 1 auto", minHeight: 0, width: "100%", border: 0 }}

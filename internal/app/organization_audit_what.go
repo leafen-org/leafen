@@ -29,7 +29,7 @@ func connectionVia(connection pageHistoryConnection) string {
 // through a connection, its way in (connectionVia) and the connection, as
 // the read log's lines name theirs ("via", "client"). A line that names its way already keeps it; a
 // change made in the app's own screens names none.
-func auditConnectionMetadata(app core.App, metadata map[string]any) {
+func auditConnectionMetadata(app core.App, actorID string, metadata map[string]any) {
 	if _, named := metadata["via"]; named {
 		return
 	}
@@ -40,6 +40,24 @@ func auditConnectionMetadata(app core.App, metadata map[string]any) {
 	metadata["via"] = connectionVia(connection)
 	if _, named := metadata["client"]; !named {
 		metadata["client"] = connection.Name
+	}
+	auditAppRunPerson(app, actorID, metadata, connection.AppRun)
+}
+
+// auditAppRunPerson names, on a line of what an app did as itself, whose run
+// did it — who pressed its button, or whose agent or automation called it —
+// by account: the line's own actor is the app's account, and who took a row
+// away through an app was told nowhere. Their name is read with the line
+// (organizationAuditForNameSQL), as an actor's is.
+func auditAppRunPerson(app core.App, actorID string, metadata map[string]any, runID string) {
+	if runID == "" {
+		return
+	}
+	var person string
+	// dropped read: names who set an app off on the audit line only; unread, the line names the app alone
+	if _, err := queryRow(app.DB().NewQuery(`SELECT [[subject]] FROM {{leafen_app_runs}} WHERE [[id]] = {:run}`).
+		Bind(dbx.Params{"run": runID}), &person); err == nil && person != "" && person != actorID {
+		metadata["forUserId"] = person
 	}
 }
 

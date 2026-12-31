@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import type { CaretLanding } from "./focus";
 
 // A block just made from the "/" menu opens what it first needs: a button
 // its settings, a file, image, video, audio
@@ -8,9 +9,11 @@ import { useEffect, useRef } from "react";
 /**
  * How it was asked: `slashKey`, the page of a block chosen from the "/" menu
  * with a key (Enter) rather than a press on its row — what its window does
- * with the caret when it is put away unused is its own (BlockEmptyPopover).
+ * with the caret when it is put away unused is its own (BlockEmptyPopover);
+ * `caret`, the caret asked for as the block was made, what is typed since
+ * waiting for the field its settings open on (caretOnceAnswered).
  */
-export type BlockSetupAsk = { slashKey?: { pageId: string } };
+export type BlockSetupAsk = { slashKey?: { pageId: string }; caret?: CaretLanding };
 
 const requested = new Map<string, BlockSetupAsk>();
 const listeners = new Set<() => void>();

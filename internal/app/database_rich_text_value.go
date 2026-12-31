@@ -91,8 +91,7 @@ func admitGraphRichTextSpans(valueType string, value json.RawMessage, spans []gr
 	}
 	// One plain piece is the value itself. Plain pieces more than one keep
 	// where they fall in a text value, a caption and a database's name and
-	// description (100 pieces of 2,000 characters read back 100; "a", "", "b"
-	// read back three).
+	// description ("a", "", "b" read back three).
 	if !formatted && len(spans) <= 1 {
 		return nil, nil
 	}
@@ -126,15 +125,19 @@ func validGraphRichText(spans []graphTextSpan, words int) bool {
 	return graphRichTextFits(spans, words)
 }
 
-// graphRichTextFits is the one bound of a rich text's size: what Notion's API
-// writes in one (for a text property, a caption, a block's
-// text and a description: 100 pieces of 2,000 characters, each linking an
-// address of 2,000 characters, are kept whole; a 101st piece is refused). Its
-// words run to the given bound (maxGraphTextCharacters, a title's
-// maxGraphTitleRunes); its marks, links and mentions take at most twice that
-// besides, as a link may be as long as its piece's words.
+// graphRichTextFits is the one bound of a rich text's size, wherever it is
+// written: a title, a text value, a caption, a database's name and
+// description, a template's and an automation's value. Its words run to the
+// given bound (maxGraphTextCharacters, a title's maxGraphTitleRunes); its
+// marks, links and mentions take at most twice that besides, as a link may be
+// as long as its piece's words. Those bound its bytes; its pieces, which a
+// change of formatting, a mention, a date and an equation each begin, are
+// bounded as well (maxGraphTextPieces), as a piece without words costs no
+// character. The page refuses a text past them before it saves one, counting
+// no less (web lib/pasteBound.ts). The Notion-compatible API takes far fewer in one
+// request, and checks that itself (notionRequestMaximumRichTextItems).
 func graphRichTextFits(spans []graphTextSpan, words int) bool {
-	if len(spans) > 100 {
+	if len(spans) > maxGraphTextPieces {
 		return false
 	}
 	spelled, characters := 0, 0
@@ -143,6 +146,12 @@ func graphRichTextFits(spans []graphTextSpan, words int) bool {
 		characters += graphTextSpanCharacters(span)
 	}
 	return spelled <= words && characters-spelled <= 2*words
+}
+
+// graphRichTextMost says what a rich text holds (graphRichTextFits), for a
+// refusal.
+func graphRichTextMost(words int) string {
+	return fmt.Sprintf("%d characters of words, in at most %d pieces, and %d characters of links, mentions and colors beside them", words, maxGraphTextPieces, 2*words)
 }
 
 // graphTextWithin is text's first characters, at most bound of them.

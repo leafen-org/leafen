@@ -11,9 +11,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"os"
-	"path/filepath"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -81,6 +78,7 @@ func (shots appCatalogScreenshots) of(device string) []appCatalogScreenshot {
 // versions it takes; another catalog's are shown unreviewed.
 func appCatalogListed(wire appCatalogEntryWire, catalog storedAppCatalog, entry appCatalogApp) appCatalogEntryWire {
 	wire.Reviewed = catalog.Kind == "official"
+	wire.DeveloperClaimed = !wire.Reviewed && readsAsLeafen(entry.Developer)
 	wire.Devices, wire.License, wire.Changes = appCatalogDevices(entry.Devices), entry.License, appTextOrEmpty(entry.Changes)
 	wire.Repo = applisting.RepoName(entry.Repo)
 	wire.Screenshots = appCatalogScreenshotsWire{Mobile: []appCatalogScreenshotWire{}, Desktop: []appCatalogScreenshotWire{}}
@@ -151,12 +149,8 @@ func appCatalogListingFilled(apps []appCatalogEntryWire) {
 	}
 }
 
-// appCatalogScreenshotMaxBytes bounds a screenshot; appScreenshotsKept how
-// many the server keeps fetched, the oldest going first.
-const (
-	appCatalogScreenshotMaxBytes = 4 << 20
-	appScreenshotsKept           = 300
-)
+// appCatalogScreenshotMaxBytes bounds a screenshot.
+const appCatalogScreenshotMaxBytes = 4 << 20
 
 // serveAppCatalogScreenshot shows one of a listed app's screenshots to the
 // server's administrator, who alone browses the catalogs and installs:
@@ -208,12 +202,8 @@ func serveAppCatalogScreenshot(event *core.RequestEvent) error {
 // appCatalogScreenshotKept is a screenshot by its SHA-256: kept already, or
 // fetched now and kept.
 func appCatalogScreenshotKept(ctx context.Context, app core.App, catalog storedAppCatalog, shot appCatalogScreenshot) ([]byte, string, error) {
-	folder := filepath.Join(app.DataDir(), appScreenshotsFolder)
-	path := filepath.Join(folder, shot.SHA256)
-	if data, err := os.ReadFile(path); err == nil {
-		if kind := appScreenshotKind(data); kind != "" {
-			return data, kind, nil
-		}
+	if data, kind := keptListPicture(app, shot.SHA256); kind != "" {
+		return data, kind, nil
 	}
 	base, _ := url.Parse(catalog.URL)
 	if base == nil {
@@ -230,55 +220,15 @@ func appCatalogScreenshotKept(ctx context.Context, app core.App, catalog storedA
 		return nil, "", err
 	}
 	digest := sha256.Sum256(data)
-	kind := appScreenshotKind(data)
+	kind := listPictureKind(data)
 	switch {
 	case hex.EncodeToString(digest[:]) != shot.SHA256:
 		return nil, "", refuse(errAppCatalogInvalid, "the screenshot isn't the file the catalog names")
 	case kind == "":
 		return nil, "", refuse(errAppCatalogInvalid, "the screenshot isn't a PNG, JPEG or WebP picture")
 	}
-	if os.MkdirAll(folder, 0o700) == nil {
-		appScreenshotsTrimmed(folder)
-		if temporary, err := os.CreateTemp(folder, ".shot-*"); err == nil {
-			_, writeErr := temporary.Write(data)
-			if closeErr := temporary.Close(); writeErr == nil && closeErr == nil {
-				_ = os.Rename(temporary.Name(), path)
-			}
-			_ = os.Remove(temporary.Name())
-		}
-	}
+	keepListPicture(app, shot.SHA256, data)
 	return data, kind, nil
-}
-
-// appScreenshotKind is a screenshot's type, "" for one that isn't a picture Leafen shows.
-func appScreenshotKind(data []byte) string {
-	switch kind := http.DetectContentType(data); kind {
-	case "image/png", "image/jpeg", "image/webp":
-		return kind
-	}
-	return ""
-}
-
-// appScreenshotsTrimmed lets go of the oldest screenshots kept past appScreenshotsKept.
-func appScreenshotsTrimmed(folder string) {
-	entries, err := os.ReadDir(folder)
-	if err != nil || len(entries) < appScreenshotsKept {
-		return
-	}
-	type kept struct {
-		name string
-		at   time.Time
-	}
-	files := []kept{}
-	for _, entry := range entries {
-		if info, err := entry.Info(); err == nil && info.Mode().IsRegular() {
-			files = append(files, kept{entry.Name(), info.ModTime()})
-		}
-	}
-	sort.Slice(files, func(a, b int) bool { return files[a].at.Before(files[b].at) })
-	for _, file := range files[:len(files)-appScreenshotsKept+1] {
-		_ = os.Remove(filepath.Join(folder, file.name))
-	}
 }
 
 // appCatalogScreenshotProblem is what an entry's screenshots lack, "" for none.

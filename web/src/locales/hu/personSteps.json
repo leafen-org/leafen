@@ -11,6 +11,7 @@
   "codeTitle": "Őrizd meg ezt a helyreállítási kódot",
   "codeLoading": "Helyreállítási kód készítése…",
   "codeKept": "Ezt a kódot nem ezen a szerveren, hanem máshol mentettem el",
+  "codeRemade": "A helyreállítási kódot időközben máshol megváltoztatták, ezért új készült. Dobd ki azt, amelyet korábban láttál, és őrizd meg a most látható kódot.",
   "show": "Megjelenítés",
   "showNote": "Csak neked jelenik meg, és csak ezúttal. Az ügynököd soha nem látja.",
   "ended": "Ez a kérés lejárt. Kérd meg az ügynöködet, hogy készítse elő újra.",

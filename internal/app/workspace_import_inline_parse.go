@@ -285,7 +285,7 @@ func (parser *workspaceImportInlineParser) tag(
 		}
 		// "v1" reads a date only in a tag closed in itself; one holding
 		// words, even none, is text (seen 2026-11-11).
-		if ok && parser.version1 && mention.Mention == "date" && !strings.HasSuffix(value[index:end], "/>") {
+		if ok && parser.version1 && strings.HasPrefix(value[index:], "<mention-date") && !strings.HasSuffix(value[index:end], "/>") {
 			ok = false
 		}
 	}

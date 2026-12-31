@@ -61,3 +61,15 @@ func authorizeImportedPeopleTrashedRowPage(app core.App, principalID, pageID str
 	}
 	return authorization, nil
 }
+
+// showImportedPeopleEmails leaves the scan's people the addresses its reader
+// is shown among the workspace's people anywhere else (peopleEmailShown). The
+// member each is likely to be is found by the address before.
+func showImportedPeopleEmails(authorization workspaceAuthorization, people []notionImportedPerson) {
+	for index := range people {
+		if email := people[index].Email; email != nil {
+			people[index].Email = importedPeopleOptionalString(
+				peopleEmailShown(authorization.Restricted, authorization.PrincipalID, people[index].SourceID, *email))
+		}
+	}
+}

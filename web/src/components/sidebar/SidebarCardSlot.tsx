@@ -19,7 +19,7 @@ import {
 } from "./sidebarCards";
 import styles from "./SidebarCardSlot.module.css";
 
-type Config = { outsideAddress: boolean };
+type Config = { addressChosen: boolean; outsideAddress: boolean };
 
 // The window coming back reads the settings again unless they were read this short while ago.
 const COME_BACK_READ_WITHIN = 5000;
@@ -69,8 +69,8 @@ export function SidebarCardSlot({ session, workspace, onInvite, onOpenSettings }
     let live = true;
     const take = (read: PublicRuntimeConfig) => {
       // Judged as everywhere (lib/addressReach.ts), once the server knows the address opens: the card put away stays so.
-      const outside = outsideAddress(publishedAddressOpen(read) || serverOrigin());
-      if (live) setConfig({ outsideAddress: outside });
+      const here = outsideAddress(serverOrigin());
+      if (live) setConfig({ addressChosen: here || outsideAddress(read.publicAddress ?? ""), outsideAddress: here || outsideAddress(publishedAddressOpen(read)) });
     };
     // A read that failed stands in with defaults: it says nothing of the cards.
     const read = (within?: number) => void fetchRuntimeConfig(within === undefined ? false : { within })
@@ -93,10 +93,12 @@ export function SidebarCardSlot({ session, workspace, onInvite, onOpenSettings }
     const stopComingBack = comingBack(read);
     return () => { controller.abort(); stopHearing(); stopComingBack(); };
   }, [asksAgents, session]);
-  const facts: SidebarCardFacts = { administrator, outsideAddress: config?.outsideAddress ?? null, agentConnected };
+  const addressChosen = config?.addressChosen ?? null;
+  const outside = config?.outsideAddress ?? null;
+  const facts: SidebarCardFacts = { administrator, addressChosen, outsideAddress: outside, agentConnected };
   useEffect(() => {
-    putAwayGoneCards(userId, workspace, { administrator, outsideAddress: config?.outsideAddress ?? null, agentConnected });
-  }, [userId, workspace, administrator, config?.outsideAddress, agentConnected]);
+    putAwayGoneCards(userId, workspace, { administrator, addressChosen, outsideAddress: outside, agentConnected });
+  }, [userId, workspace, administrator, addressChosen, outside, agentConnected]);
   const id = sidebarCardNow(userId, workspace, facts);
   if (!id || !workspace) return null;
   const handle = (how: "press" | "dismiss", from: HTMLElement) => {

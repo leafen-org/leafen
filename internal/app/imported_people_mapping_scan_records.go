@@ -9,8 +9,8 @@ import (
 )
 
 // Someone may be named by no page's words or values and still have made a
-// page, changed a block, written a comment, reacted or made a version there:
-// the records that name who did something, which a mapping makes the member's
+// page, changed a block, written a comment, reacted, verified a page, made a
+// version or followed a page there: the records that name who did something, which a mapping makes the member's
 // too (mapImportedPeopleRecords). The scan lists them after those the pages
 // name, with nothing counted. Read from the pages' contents alone, a moved
 // workspace's member who only commented was in no list, and what they did
@@ -37,6 +37,18 @@ var importedPeopleRecords = []struct{ source, page, people, from string }{
 		"{{leafen_imported_comment_authors}} AS [[kept]]" + importedRecordCommentSQL},
 	{"[[kept]].[[user_id]]", "[[comment]].[[page_id]]", "{{leafen_comment_reactions}} AS [[kept]] WHERE 1",
 		"{{leafen_comment_reactions}} AS [[kept]]" + importedRecordCommentSQL},
+	// Who verified a page or a database, and who owns one so.
+	{"[[kept]].[[verified_by]]", "[[kept]].[[id]]", "",
+		"{{leafen_pages}} AS [[kept]] WHERE [[kept]].[[workspace]]={:workspaceId} AND [[kept]].[[verified_at]]!=''"},
+	{"[[kept]].[[verified_by]]", "[[kept]].[[page_id]]", "",
+		"{{leafen_data_sources}} AS [[kept]] WHERE [[kept]].[[workspace_id]]={:workspaceId} AND [[kept]].[[verified_at]]!=''"},
+	{"[[kept]].[[user_id]]", "[[kept]].[[page_id]]", "{{leafen_wiki_page_owners}} AS [[kept]] WHERE 1",
+		"{{leafen_wiki_page_owners}} AS [[kept]] JOIN {{leafen_pages}} AS [[owned]] ON [[owned]].[[id]]=[[kept]].[[page_id]]" +
+			" WHERE [[owned]].[[workspace]]={:workspaceId}"},
+	// What they set for themselves where a workspace moved from; a guest's is
+	// their address's (workspace_move_own_settings.go).
+	{"[[kept]].[[cursor]]", "json_extract([[place]].[[value]], '$.pageId')", "{{leafen_jobs}} AS [[kept]]" + importedOwnSettingsSQL,
+		"{{leafen_jobs}} AS [[kept]] JOIN json_each([[kept]].[[payload_json]], '$.places') AS [[place]]" + importedOwnSettingsSQL},
 	// Read, as the versions are, by the index that names who made each: by the
 	// workspace's, a person took as long as all of its blocks or versions do.
 	{"[[kept]].[[created_source]]", "[[block]].[[page_id]]",
@@ -56,6 +68,7 @@ const (
 	importedPageAuthorsSQL   = "{{leafen_notion_imported_authors}} AS [[kept]] WHERE [[kept]].[[workspace_id]]={:workspaceId}"
 	importedRecordCommentSQL = " JOIN {{leafen_comments}} AS [[comment]] ON [[comment]].[[id]]=[[kept]].[[comment_id]]" +
 		" WHERE [[comment]].[[workspace_id]]={:workspaceId}"
+	importedOwnSettingsSQL = " WHERE [[kept]].[[workspace_id]]={:workspaceId} AND [[kept]].[[kind]]='" + movedOwnSettingsJobKind + "' AND json_extract([[kept]].[[payload_json]], '$.address') IS NULL"
 	importedRecordBlockSQL = " JOIN {{leafen_blocks}} AS [[block]] ON [[block]].[[id]]=[[kept]].[[block_id]]" +
 		" WHERE +[[block]].[[workspace_id]]={:workspaceId}"
 )

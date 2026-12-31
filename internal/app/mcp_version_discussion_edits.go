@@ -56,7 +56,7 @@ func mcpVersionDiscussionEdits(
 			SELECT [[version_cursor]],[[actor_id]],[[created_at]],[[connection_name]],[[connection_id]]
 			FROM {{leafen_page_history_versions}}
 			WHERE [[page_id]]={:pageId} AND [[source]]={:source} AND [[created_at]]>{:start} AND [[created_at]]<={:end}
-				AND [[version_cursor]]>{:after}
+				AND [[version_cursor]]>{:after} AND [[actor_id]]<>''
 			ORDER BY [[version_cursor]] LIMIT {:limit}
 		`).Bind(dbx.Params{
 			"pageId": pageID, "source": pageHistoryVersionCommentMarks, "start": start, "end": end,

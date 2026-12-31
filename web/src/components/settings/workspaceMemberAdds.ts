@@ -4,9 +4,9 @@ import { fetchRuntimeConfig, refreshRuntimeConfig } from "@/lib/runtimeConfigSer
 import type { WorkspaceMemberAdd } from "@/lib/workspacePeopleService";
 import type { WorkspaceMemberAdded } from "./useWorkspacePeople";
 
-/** What an add says, and — where its invitations' mail was sent — what it says instead once their rows read that the mail
- *  failed (`mailed`, the addresses): the server tries the mail at once, but its answer may come after the add's. */
-export type MemberAddNotice = { text: string; mailFailedText?: string; mailed?: readonly string[] };
+/** Where an add's invitations' mail was sent, what it says instead once their rows read that the mail failed
+ *  (`mailed`, the addresses): the server tries the mail at once, but its answer may come after the add's. */
+export type MemberAddMail = { mailFailedText: string; mailed: readonly string[] };
 
 /** Adds each address in turn, one request each, with the role the dialog picked, and words what happened the
  *  same way wherever "멤버 추가하기" opens: the dialog keeps the ones not done. */
@@ -19,13 +19,12 @@ export async function addWorkspaceMembers(
   people: readonly { userId: string }[] = [],
   // The role picked: 제한된 멤버, else 멤버.
   restricted = false,
-): Promise<{ added: string[]; invited: string[]; error: string; notice: string; follow?: MemberAddNotice; signupToken?: string }> {
+): Promise<{ added: string[]; error: string; notice: string; follow?: MemberAddMail; signupToken?: string }> {
   const { outcomes, failed } = await addMembers(
     [...emails.map((email) => ({ email })), ...people.map(({ userId }) => ({ userId }))], message || undefined, restricted);
   const added = [...emails, ...people.map(({ userId }) => `user:${userId}`)].slice(0, outcomes.length);
-  const invited = emails.filter((_, index) => outcomes[index]?.invited);
   // The reason the server gave, when it gave one (2026-11-06: a deactivated person read "couldn't add").
-  if (failed) return { added, invited, error: failed, notice: "" };
+  if (failed) return { added, error: failed, notice: "" };
   // Invitations no mail carried, whose links are to be handed on, and those whose mail went.
   const unmailed = outcomes.some((outcome) => outcome.invited && (!outcome.inviteEmail || outcome.mailFailed));
   const mailed = emails.filter((_, index) => outcomes[index].invited && outcomes[index].inviteEmail && !outcomes[index].mailFailed)
@@ -34,8 +33,8 @@ export async function addWorkspaceMembers(
   const mailsUntil = Math.max(0, ...outcomes.map((outcome) => outcome.mailWaitsUntil ?? 0));
   const lastOutcome = outcomes.at(-1);
   const last = lastOutcome ? { email: people.length ? "" : emails.at(-1) ?? "", ...lastOutcome } : null;
-  const done = (notice: string, mailFailedText?: string) => ({ added, invited, error: "", notice,
-    ...(notice ? { follow: { text: notice, ...(mailFailedText && mailed.length ? { mailFailedText, mailed } : {}) } } : {}) });
+  const done = (notice: string, mailFailedText?: string) => ({ added, error: "", notice,
+    ...(notice && mailFailedText && mailed.length ? { follow: { mailFailedText, mailed } } : {}) });
   if (!last) return done("");
   // An address no account has is invited.
   // Several invited where no mail carried their links say so, and where the links are: the list's

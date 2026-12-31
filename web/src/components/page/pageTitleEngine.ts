@@ -23,9 +23,12 @@ import editorStyles from "../editor/editorStyles.generated.module.css";
 import { fieldAtomView } from "../database/richTextCellEngine";
 import { NativeFieldInputRules, typedRuleAfter } from "../editor/nativeTiptapInputRules";
 import { cellValueFromSpans } from "../database/richTextCellModel";
+import { cellSpansHeld } from "../database/richTextCellLines";
 import type { MenuField } from "../editor/useFieldMenus";
 import { TiptapReadOnlyMark } from "@/lib/tiptapReadOnlyMark";
+import { titleLinkPaste } from "./titleLinkPaste";
 import { compositionEnds, fieldKey, imeComposing } from "@/lib/fieldKeyBoundary";
+import { keyBehindWord, type KeyBehindWord } from "@/lib/keyBehindWord";
 import { followSpelling, spellcheckAttribute } from "@/lib/spellingSwitch";
 
 const projection = "page-title-field-projection";
@@ -77,18 +80,21 @@ export function createPageTitleEngine(element: HTMLElement, initial: TitleValue,
   const fragment = (title: TitleValue) => nativeRichTextToFragment(titleFromUnits(titleUnits(title).map(oneLineUnit)).spans
     ?? [{ text: oneLine(title.title) }], editor.schema);
   let projected = false, disposed = false;
-  let initialized: Editor | null = null;
+  let initialized: Editor | null = null, leaving: KeyBehindWord | null = null;
   const publish = () => {
+    leaving?.given();
     if (projected || disposed || !options.editable()) return;
     if (imeComposing(initialized?.view)) options.composed?.(); else options.changed();
   };
   // What a composition finished is published before the next one starts (fieldKeyBoundary.ts).
-  const composition = compositionEnds(() => disposed || !initialized || initialized.isDestroyed ? null : initialized.view, publish);
+  const composition = compositionEnds(() => disposed || !initialized || initialized.isDestroyed ? null : initialized.view, () => { if (!leaving?.later()) publish(); });
   const text = (doc: ProseMirrorNode) => doc.textBetween(0, doc.content.size, "", words);
   const fits = (tr: Transaction) => {
     let lines = false;
     tr.doc.descendants((node) => { if (node.type.name === "hardBreak") lines = true; });
-    return !lines && (!options.maxRunes || fieldTakes(text(tr.doc), options.maxRunes, () => text(tr.before)));
+    // The spans bound what is written here alone: a title from elsewhere, which the server took, refused as past them,
+    // stood empty, and the next letter typed was saved over all of it.
+    return !lines && (!options.maxRunes || (tr.getMeta(projection) || cellSpansHeld(tr)) && fieldTakes(text(tr.doc), options.maxRunes, () => text(tr.before)));
   };
   const editor: Editor = new Editor({ element: { mount: element }, injectCSS: false, enableInputRules: ["nativeFieldTypedRules"], enablePasteRules: false,
     editable: options.editable(),
@@ -140,6 +146,10 @@ export function createPageTitleEngine(element: HTMLElement, initial: TitleValue,
         return false;
       },
       handlePaste: (_view, event) => {
+        // A link alone links the words chosen, and a page's copied link goes in by the page's name (titleLinkPaste.ts).
+        const link = event.clipboardData && options.editable() ? titleLinkPaste(event.clipboardData) : null;
+        if (link && !editor.state.selection.empty) { linkChosen(link.href); event.preventDefault(); return true; }
+        if (link?.named) { insert(link.named); event.preventDefault(); return true; }
         options.paste?.(event);
         if (!event.defaultPrevented) insert(event.clipboardData?.getData("text/plain") ?? "");
         return true;
@@ -164,7 +174,7 @@ export function createPageTitleEngine(element: HTMLElement, initial: TitleValue,
       blur: (view, event) => !event.isTrusted && view.dom.ownerDocument.activeElement === view.dom },
     },
     onUpdate: ({ transaction }) => {
-      publish();
+      if (projected || !leaving?.later()) publish();
       const before = transaction.before.firstChild!.content, after = transaction.doc.firstChild!.content;
       options.updated?.(transaction.getMeta(projection)
         ? (offset) => nativeOffsetAt(after, transaction.mapping.map(1 + pmOffsetAt(before, offset)) - 1) : undefined);
@@ -174,6 +184,8 @@ export function createPageTitleEngine(element: HTMLElement, initial: TitleValue,
     onBlur: () => options.blurred(),
   });
   initialized = editor;
+  // Its Enter goes on to the body.
+  leaving = keyBehindWord(element, () => { if (!editor.isDestroyed) publish(); }, code => /Enter$/u.test(code));
   const release = registerIndependentTiptapFocus(element, editor);
   // The app's spelling switch turned while it is shown (lib/spellingSwitch.ts).
   const unfollow = followSpelling(() => { if (!editor.isDestroyed) editor.setOptions({ editorProps: editor.options.editorProps }); });
@@ -227,13 +239,24 @@ export function createPageTitleEngine(element: HTMLElement, initial: TitleValue,
   }
   /**
    * Puts pasted words where the caret is: plain words, or spans read from
-   * them (pastedLine.ts). A plain line `typed` ends as typing it would (typedRuleAfter).
+   * them (pastedLine.ts). A plain line `typed` ends as typing it would
+   * (typedRuleAfter). False where the title can't hold them, none put in.
    */
   function insert(text: string | readonly TextSpan[], typed = false) {
-    if (!editor.isEditable || !options.editable() || !text.length) return;
+    if (!editor.isEditable || !options.editable() || !text.length) return true;
     const content = typeof text === "string" ? Fragment.from(editor.schema.text(oneLine(text))) : nativeRichTextToFragment(text, editor.schema);
     const tr = closeHistory(editor.state.tr.replaceSelection(new Slice(content, 0, 0)));
+    const held = editor.state;
     editor.view.dispatch((typed ? typedRuleAfter(tr) : tr).scrollIntoView());
+    if (editor.state === held) return false;
+    editor.view.dispatch(closeHistory(editor.state.tr));
+    return true;
+  }
+  /** Links the words chosen, the caret after them: a letter typed next goes in right after the linked words. */
+  function linkChosen(href: string) {
+    const { from, to } = editor.state.selection;
+    const tr = closeHistory(editor.state.tr.addMark(from, to, editor.schema.marks.link.create({ href })));
+    editor.view.dispatch(tr.setSelection(TextSelection.create(tr.doc, to)).scrollIntoView());
     editor.view.dispatch(closeHistory(editor.state.tr));
   }
   const selection = () => ({ start: nativeOffsetAt(editor.state.doc.firstChild!.content, editor.state.selection.from - 1),
@@ -268,7 +291,7 @@ export function createPageTitleEngine(element: HTMLElement, initial: TitleValue,
     insert,
     /** The caret so many characters in, the focus left where it is. */
     caretAt(caret: number) { editor.view.dispatch(caretIn(editor.state.tr, caret)); },
-    destroy() { disposed = true; composition.stop(); release(); unfollow(); editor.destroy(); },
+    destroy() { leaving?.stop(); disposed = true; composition.stop(); release(); unfollow(); editor.destroy(); },
   };
 }
 

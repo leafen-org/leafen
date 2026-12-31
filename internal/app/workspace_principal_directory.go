@@ -76,27 +76,47 @@ func loadWorkspacePrincipalOptions(
 }
 
 // principalLabelSQL and principalEmailSQL are a person's label and address
-// as the directory shows them, of the account aliased [[user]].
-const (
-	principalLabelSQL = `COALESCE(NULLIF(trim([[user]].[[name]]),''), NULLIF(trim([[user]].[[email]]),''), [[user]].[[id]])`
-	principalEmailSQL = `COALESCE(trim([[user]].[[email]]),'')`
+// as the directory shows them, of the account aliased [[user]]: a reader not
+// shown the address (addressed, principalsAddressed) finds no one by it, and
+// is told someone without a name with none.
+var (
+	principalAddressed = `({:addressed} OR [[user]].[[id]]={:readerId})`
+	principalLabelSQL  = accountNameShownSQL("user", principalAddressed)
+	principalEmailSQL  = `CASE WHEN ` + principalAddressed + ` THEN COALESCE(trim(` + accountEmailSQL("user") + `),'') ELSE '' END`
 )
+
+// principalsAddressed is whether a read of the directory shows its reader
+// others' addresses: a page's share window, read with its guests, does to
+// whoever manages the page (publicMutationReaderSeesPeople); a teamspace's
+// people and a row's shares as the reader is shown them anywhere
+// (readerEmails).
+func principalsAddressed(app core.App, workspaceID, readerID string, includeGuests bool) (bool, error) {
+	if includeGuests {
+		return true, nil
+	}
+	var failed error
+	addressed := readerEmails(app, true, readerID, workspaceID, &failed)("")
+	return addressed, failed
+}
 
 // workspacePrincipalsAmong narrows a read of the directory, its order and
 // its marks as they are, to the groups and people named by their IDs
 // (Named): a read for the names of a few took the whole workspace's people
-// and groups to keep a handful; or to those whose name or address holds
-// what was typed (Words, searchWorkspacePrincipals). The zero value reads it
-// all.
+// and groups to keep a handful; or to those whose name holds what was typed
+// (Words, searchWorkspacePrincipals), or whose address does where the reader
+// is shown it: others' with OthersShown (findsByAddress). An app (App) isn't
+// told the address someone without a name goes by either. The zero value
+// reads it all.
 type workspacePrincipalsAmong struct {
-	Named         bool
-	Groups, Users []string
-	Words         string
+	Named            bool
+	Groups, Users    []string
+	Words            string
+	OthersShown, App bool
 }
 
 // terms are the narrowing's conditions on the groups' part of the read and
 // on each of its people's parts, their values put in params.
-func (among workspacePrincipalsAmong) terms(params dbx.Params) (groups func(id, name string) string, people string, err error) {
+func (among workspacePrincipalsAmong) terms(params dbx.Params, readerID string) (groups func(id, name string) string, people string, err error) {
 	groups = func(_, name string) string {
 		if among.Words == "" {
 			return ""
@@ -105,7 +125,11 @@ func (among workspacePrincipalsAmong) terms(params dbx.Params) (groups func(id, 
 	}
 	if among.Words != "" {
 		params["words"] = among.Words
-		people = ` AND ` + principalHoldsSQL(principalLabelSQL, principalEmailSQL)
+		shown, label := findsByAddressSQL("[[user]].[[id]]", params, among.OthersShown, readerID), principalLabelSQL
+		if among.App {
+			label = `CASE WHEN ` + shown + ` THEN ` + label + ` ELSE COALESCE(NULLIF(trim([[user]].[[name]]),''), [[user]].[[id]]) END`
+		}
+		people = ` AND ` + principalHoldsSQL(label, `CASE WHEN `+shown+` THEN `+principalEmailSQL+` ELSE '' END`)
 	}
 	if !among.Named {
 		return groups, people, nil
@@ -151,7 +175,10 @@ func readWorkspacePrincipalDirectory(
 		"workspaceId": workspaceID, "includeGroups": includeGroups, "includeGuests": includeGuests, "readerId": readerID,
 		"groupAfter": groupAfter, "userAfter": userAfter, "limit": limit, "activeAccount": administratorAccountStatusActive,
 	}
-	groupsAmong, peopleAmong, err := among.terms(params)
+	if params["addressed"], err = principalsAddressed(app, workspaceID, readerID, includeGuests); err != nil {
+		return nil, err
+	}
+	groupsAmong, peopleAmong, err := among.terms(params, readerID)
 	if err != nil {
 		return nil, err
 	}

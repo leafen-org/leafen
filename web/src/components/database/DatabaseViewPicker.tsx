@@ -16,7 +16,7 @@ import { useViewTabTip } from "./ViewTabTip";
  */
 export function DatabaseViewPicker({ view, source, name, phone, wiki, open, onOpen }: {
   view: GraphView;
-  /** The source it shows, which its tip names over it; needless where it brings no tip. */
+  /** The source it shows, which its tip names over it (viewTabSource); needless where it brings no tip. */
   source?: NamedViewSource | null;
   /** The name it shows: a view being made shows "새 보기", the Sprint board's current sprint its sprint's. */
   name: string;

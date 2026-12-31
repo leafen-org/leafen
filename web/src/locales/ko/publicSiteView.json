@@ -23,6 +23,8 @@
   "duplicating": "복제하는 중…",
   "duplicateFailed": "페이지를 복제하지 못했습니다.",
   "duplicateBusy": "다른 사람이 이 페이지를 복제하고 있습니다. 잠시 뒤 다시 시도하세요.",
+  "take": "가져오기",
+  "takeElsewhere": "다른 리펜으로",
   "sharePanelTitle": "사이트 공유",
   "copyUrl": "URL 복사",
   "siteAddress": "사이트 주소",

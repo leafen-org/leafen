@@ -118,6 +118,11 @@ func setAppCredentialRoute(event *core.RequestEvent) error {
 	if !enabled {
 		return apiError(event, http.StatusForbidden, errorCodeAppRelayDenied, errAppCredentialsOff.Error())
 	}
+	if held, err := heldBeforeInstalling(event, install.PackageHash, outsideSaysAppHas); held {
+		return err
+	} else if err != nil {
+		return appPlatformFailure(event, err)
+	}
 	encoded, _ := json.Marshal(input.Values)
 	sealed, err := encryptAdministratorSetting(event.App, cipherAppCredential, string(encoded))
 	if err != nil {
@@ -137,6 +142,7 @@ func setAppCredentialRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return appPlatformFailure(event, err)
 	}
+	cutAppSockets(install.ID)
 	return listAppCredentialsRoute(event)
 }
 
@@ -168,6 +174,7 @@ func deleteAppCredentialRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return appPlatformFailure(event, err)
 	}
+	cutAppSockets(install.ID)
 	return listPersonAppCredentialsRoute(event)
 }
 
@@ -272,6 +279,7 @@ func setAppCredentialsPolicyRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return appPlatformFailure(event, err)
 	}
+	cutAppSockets(install.ID)
 	return adminAppCredentialsRoute(event)
 }
 
@@ -315,5 +323,6 @@ func revokeAppCredentialsRoute(event *core.RequestEvent) error {
 	if err != nil && !errors.Is(err, errAppInputInvalid) {
 		return appPlatformFailure(event, err)
 	}
+	cutAppSockets(install.ID)
 	return adminAppCredentialsRoute(event)
 }

@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"sort"
 	"time"
@@ -121,6 +122,15 @@ func (r *durableJobRunner) publishNotionImportChunk(job storedJob, payload notio
 				return err
 			}
 			if err := placeNotionImportWikiPages(txApp, current, payload); err != nil {
+				return err
+			}
+			// Its verified pages are, by their values (notion_import_verification.go).
+			run, err := loadNotionMigrationRunPlan(txApp, current.Owner, payload)
+			if err != nil {
+				return err
+			}
+			if err := errors.Join(tellNotionVerifiers(txApp, current, payload), leaveOutNotionVerifiers(txApp, current, run),
+				nameNotionImportVerifications(txApp, current, payload, time.Now().UTC())); err != nil {
 				return err
 			}
 			// A migration's run then makes its plan's property changes.

@@ -3,11 +3,24 @@
     "label": "Znajdź na stronie"
   },
   "input": {
-    "placeholder": "Znajdź lub zamień…"
+    "placeholder": "Znajdź lub zamień…",
+    "replacement": "Zamień na…"
   },
   "actions": {
     "previous": "Poprzednie dopasowanie",
     "next": "Następne dopasowanie",
+    "replace": "Zamień",
+    "replaceOne": "Zamień",
+    "replaceAll": "Zamień wszystko",
     "close": "Zamknij wyszukiwanie"
-  }
+  },
+  "replaced_one": "Zamieniono {{count}} dopasowanie.",
+  "replaced_few": "Zamieniono {{count}} dopasowania.",
+  "replaced_many": "Zamieniono {{count}} dopasowań.",
+  "replaced_other": "Zamieniono {{count}} dopasowania.",
+  "replacedLeft_one": "{{count}} dopasowanie, którego nie można tu zamienić, np. w tytule lub bazie danych, zostaje bez zmian.",
+  "replacedLeft_few": "{{count}} dopasowania, których nie można tu zamienić, np. w tytule lub bazie danych, zostają bez zmian.",
+  "replacedLeft_many": "{{count}} dopasowań, których nie można tu zamienić, np. w tytule lub bazie danych, zostaje bez zmian.",
+  "replacedLeft_other": "{{count}} dopasowania, których nie można tu zamienić, np. w tytule lub bazie danych, zostaje bez zmian.",
+  "replaceNone": "Nic tu nie można zamienić."
 }

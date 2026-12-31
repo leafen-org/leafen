@@ -4,11 +4,15 @@ import type { TFunction } from "i18next";
 import { LeafenApiError } from "../../apiTransport";
 import { useCopyNotice } from "@/lib/copyNotice";
 import { productErrorMessage } from "../../lib/productErrorPresentation";
+import { onServerSettingsChangedElsewhere } from "@/lib/serverSettingsEvents";
 import { cancelPersonStep, enterPersonStep, listPersonSteps, revealPersonStep, type PersonStep } from "../../personStepsApi";
 import type { Session } from "../../types";
 import styles from "./AdministratorSettingsPage.module.css";
+import { SettingField } from "./AdministratorSettingRows";
 import dataStyles from "./AdministratorDataManagement.module.css";
 import own from "./PersonSteps.module.css";
+import { administratorErrorCodes } from "../../administratorWire.generated";
+import { protectionMessage } from "./BackupProtection";
 import { scheduleMessage } from "./scheduledBackupFolderWords";
 import { serviceError } from "../settings/MCPServices";
 
@@ -41,6 +45,7 @@ export function PersonSteps({ session, section, onDone, outsideConsole = false }
       .catch(() => undefined);
     return () => controller.abort();
   }, [session, section, turn]);
+  useEffect(() => onServerSettingsChangedElsewhere(() => setTurn((current) => current + 1)), []);
 
   if (!steps.length) return null;
   const slots = steps.map((step) => (
@@ -59,6 +64,9 @@ function PersonStepSlot({ session, step, onEnded }: { session: Session; step: Pe
   const [values, setValues] = useState<Record<string, string>>({});
   const [confirm, setConfirm] = useState("");
   const [code, setCode] = useState("");
+  // The code takes another's place as it is kept, and how often it was made anew after another was kept elsewhere.
+  const [replaces, setReplaces] = useState(false);
+  const [remade, setRemade] = useState(0);
   const [shown, setShown] = useState<Record<string, string> | null>(null);
   const [kept, setKept] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -78,11 +86,15 @@ function PersonStepSlot({ session, step, onEnded }: { session: Session; step: Pe
   useEffect(() => {
     if (!keeping) return;
     revealPersonStep(session, step.id)
-      .then((answer) => { if (mounted.current) setCode(answer.shown.recoveryCode ?? ""); })
+      .then((answer) => {
+        if (!mounted.current) return;
+        setCode(answer.shown.recoveryCode ?? "");
+        setReplaces(answer.shown.replaces === "true");
+      })
       .catch((cause) => { if (mounted.current) setError(stepMessage(cause, step, words)); });
     // The words follow the language, which the code needn't be made again for.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [keeping, session, step]);
+  }, [keeping, session, step, remade]);
 
   async function act(action: () => Promise<void>) {
     if (busy) return;
@@ -92,6 +104,12 @@ function PersonStepSlot({ session, step, onEnded }: { session: Session; step: Pe
       await action();
     } catch (cause) {
       if (mounted.current) setError(stepMessage(cause, step, words));
+      if (keeping && cause instanceof LeafenApiError && cause.code === administratorErrorCodes.backupCodeSuperseded) {
+        setError(t("codeRemade"));
+        setCode("");
+        setKept(false);
+        setRemade((count) => count + 1);
+      }
     } finally {
       if (mounted.current) setBusy(false);
     }
@@ -109,6 +127,8 @@ function PersonStepSlot({ session, step, onEnded }: { session: Session; step: Pe
     });
   }
 
+  // Two that differ are said under the second.
+  const unlike = error === t("serverConsole:protection.passwordMismatch") ? error : "";
   const filled = step.fields.every((field) => values[field]?.trim()) && (!twice || confirm);
   const ready = filled && (!keeping || kept || keepOnly) && (!keeping || code);
   return (
@@ -125,6 +145,7 @@ function PersonStepSlot({ session, step, onEnded }: { session: Session; step: Pe
             <p className={styles.emailProviderMeta}>{t("serverConsole:protection.codeShownOnce")}</p>
             {code ? <code className={styles.recoveryCode} data-person-step-code-value>{code}</code>
               : <p className={styles.settingNote} role="status">{t("codeLoading")}</p>}
+            {code && replaces ? <p className={styles.emailProviderMeta} data-person-step-code-replaces>{t("serverConsole:protection.codeReplaces")}</p> : null}
             <div className={dataStyles.actions}>
               <button type="button" className={styles.secondaryButton} disabled={!code} onClick={() => void copy(code)}>
                 {t("serverConsole:protection.copy")}
@@ -150,19 +171,17 @@ function PersonStepSlot({ session, step, onEnded }: { session: Session; step: Pe
             <strong className={own.head}>{t("fieldsTitle")}</strong>
             <p className={styles.emailProviderMeta}>{t("fieldsNote")}</p>
             {step.fields.map((field) => (
-              <label key={field}>
-                <span>{t(fieldLabel(step.operation, field))}</span>
+              <SettingField key={field} title={t(fieldLabel(step.operation, field))}>
                 <input type="password" autoComplete="off" spellCheck={false} disabled={busy} value={values[field] ?? ""}
                   onChange={(event) => setValues((current) => ({ ...current, [field]: event.target.value }))}
                   data-person-step-field={field} />
-              </label>
+              </SettingField>
             ))}
             {twice ? (
-              <label>
-                <span>{t("serverConsole:protection.confirmPassword")}</span>
+              <SettingField title={t("serverConsole:protection.confirmPassword")} error={unlike}>
                 <input type="password" autoComplete="off" spellCheck={false} disabled={busy} value={confirm}
                   onChange={(event) => setConfirm(event.target.value)} data-person-step-confirm />
-              </label>
+              </SettingField>
             ) : null}
           </div>
         ) : null}
@@ -173,10 +192,9 @@ function PersonStepSlot({ session, step, onEnded }: { session: Session; step: Pe
             {step.operation === "PUT /admin/accounts/{accountId}/password" && !shown ? <p className={styles.emailProviderMeta}>{t("serverConsole:users.confirmResetLinkDetail")}</p> : null}
             {shown ? Object.entries(shown).map(([name, value]) => (
               <div key={name} className={styles.tunnelFields}>
-                <label>
-                  <span>{t(fieldLabel(step.operation, name))}</span>
+                <SettingField title={t(fieldLabel(step.operation, name))}>
                   <textarea readOnly rows={3} value={value} onFocus={(event) => event.currentTarget.select()} data-person-step-shown />
-                </label>
+                </SettingField>
                 <div className={dataStyles.actions}>
                   <button type="button" className={styles.secondaryButton} onClick={() => void copy(value)}>
                     {t("serverConsole:protection.copy")}
@@ -210,7 +228,7 @@ function PersonStepSlot({ session, step, onEnded }: { session: Session; step: Pe
             </button>
           ) : null}
         </div>
-        {error ? <p className={styles.errorText} role="alert" data-error>{error}</p> : null}
+        {error && !unlike ? <p className={styles.errorText} role="alert" data-error>{error}</p> : null}
       </form>
     </section>
   );
@@ -240,6 +258,8 @@ function stepMessage(error: unknown, step: PersonStep, { t, tServer, tWorkspace 
   if (error instanceof LeafenApiError && error.code === "LEAFEN_PERSON_STEP_ENDED") return t("ended");
   if (step.operation === "PUT /admin/backups/schedule") return scheduleMessage(error, tServer);
   if (step.operation.includes("/mcp-services")) return serviceError(tWorkspace, error, tWorkspace("mcpService.errorFailed"));
+  // The step doesn't say what kind of place the backups are at.
+  if (step.operation.includes("/admin/backups/protection/")) return protectionMessage(error, tServer, "");
   if (step.operation.includes("/admin/backups/")) return productErrorMessage(error, "administratorScheduledBackup.save");
   if (step.operation.includes("/network-proxy")) return productErrorMessage(error, "administratorNetworkProxy.save");
   return productErrorMessage(error, "administratorSettings.save");

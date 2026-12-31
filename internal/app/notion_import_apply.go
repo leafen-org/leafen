@@ -67,6 +67,9 @@ func (r *durableJobRunner) makeNotionImportWindow(job storedJob, payload notionI
 	if err != nil {
 		return notionImportWindowMade{}, err
 	}
+	if payload.MigrationRerunSince > 0 {
+		payload.overwrote = &payload.Touched.Overwritten
+	}
 	made := notionImportWindowMade{}
 	// The source being made, which a failure names (notion_import_left_out.go).
 	var making *storedNotionSource
@@ -90,6 +93,11 @@ func (r *durableJobRunner) makeNotionImportWindow(job storedJob, payload notionI
 		// it is read (notion_import_left_out.go).
 		all, leftOut := window.Sources, newNotionImportLeftOut(payload)
 		sources, err := leftOut.window(txApp, current.ID, all)
+		if err != nil {
+			return err
+		}
+		// So is what a person deleted in Leafen (notion_migration_taken_away.go).
+		sources, takenAway, err := notionMigrationWithoutTakenAway(txApp, current.ID, payload, sources)
 		if err != nil {
 			return err
 		}
@@ -367,7 +375,12 @@ func (r *durableJobRunner) makeNotionImportWindow(job storedJob, payload notionI
 			return err
 		}
 		if payload.MigrationRerunSince > 0 {
-			if err := payload.Touched.note(txApp, payload.MigrationID, tally.touched, applyMappings); err != nil {
+			if !payload.ApplyingMerges {
+				for _, touch := range takenAway {
+					payload.Touched.TakenAway.add(touch)
+				}
+			}
+			if err := payload.Touched.note(txApp, payload.MigrationID, current.ID, tally.touched, applyMappings); err != nil {
 				return err
 			}
 		}

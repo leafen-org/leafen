@@ -76,6 +76,8 @@ export function DatabaseDataSourcesPanel({
     ...surface.own.map(({ id }) => id), ...surface.linked.map(({ dataSourceId }) => dataSourceId),
   ]), [surface.linked, surface.own]);
   const ownMembers = useMemo(() => new Set(surface.own.map(({ id }) => id)), [surface.own]);
+  // Who edits the database alone reads its sources here as a reader does (sourcesChange).
+  const changes = !surface.readOnly && surface.sourcesChange;
   // What goes beside it counts nothing toward its views; where nothing can be put there, the row says so and is dim.
   const goes = { own: sourceGoesBeside(surface, "own"), linked: sourceGoesBeside(surface, "linked") };
   const barred = (kind: "own" | "linked") => goes[kind] ? !goes[kind].room : Boolean(refusal);
@@ -113,7 +115,7 @@ export function DatabaseDataSourcesPanel({
         void copyNotice(dataSourceId, t("databaseView:dataSourceIdCopied", { name: titleOf(dataSourceId) }));
       } };
     // A reader copies the source's ID and nothing more, and so does who edits the database alone.
-    if (surface.readOnly || !surface.sourcesLeave) return [copy];
+    if (!changes) return [copy];
     // Its row, with no "›" at its end, opens the page picker at the menu's
     // start side by the row.
     const move: SidebarMenuRow = { key: "move", label: t("databaseView:moveDataSourceToMenu"), icon: <MoveIcon size="regular" />,
@@ -238,7 +240,7 @@ export function DatabaseDataSourcesPanel({
       <DatabaseTaskSettingsHeader title={labels.manageDataSources} backLabel={labels.backToViewSettings} onBack={onBack} />
       {/* The sources with "데이터 소스 추가", then "연결됨" with "기존 데이터 소스 연결하기";
           a linked block with no source of its own still heads "데이터 소스 추가" with "출처". */}
-      {(listed.length > 0 || !surface.readOnly) && <div className={styles.section}>{labels.dataSourcesOwn}</div>}
+      {(listed.length > 0 || changes) && <div className={styles.section}>{labels.dataSourcesOwn}</div>}
       <div className={styles.group}>
       {listed.map((source) => (
         <div key={source.id} className={`${styles.row} ${styles.sourceRow}`} data-data-source-row={source.id}>
@@ -253,7 +255,7 @@ export function DatabaseDataSourcesPanel({
           </button>
         </div>
       ))}
-      {!surface.readOnly && (
+      {changes && (
         <div className={panelMenuStyles.menuList}>
           <button type="button" disabled={busy} data-data-source-add {...rowState("own")}
             onClick={() => { if (!barred("own")) void run(async () => { if (await surface.add()) onClose?.(); }); }}>
@@ -263,14 +265,14 @@ export function DatabaseDataSourcesPanel({
         </div>
       )}
       </div>
-      {(surface.linked.length > 0 || !surface.readOnly) && <div className={styles.section}>{labels.dataSourcesLinked}</div>}
+      {(surface.linked.length > 0 || changes) && <div className={styles.section}>{labels.dataSourcesLinked}</div>}
       <div className={styles.group}>
       {surface.linked.map((member) => (
         <div key={member.dataSourceId} className={`${styles.row} ${styles.sourceRow}`} data-linked-data-source-row={member.dataSourceId}>
           <LinkedDataSourceMark />
           <span>{dataSourceDisplayTitle(member)}</span>
           <small>{labels.viewsCount(surface.viewCounts[member.dataSourceId] ?? 0)}</small>
-          {!surface.readOnly && (
+          {changes && (
             <button type="button" aria-label={labels.removeLinkedDataSource(dataSourceDisplayTitle(member))}
               disabled={busy || onlyMember} onClick={() => void run(() => surface.unlink(member.dataSourceId))}>
               <X size="small" />
@@ -278,7 +280,7 @@ export function DatabaseDataSourcesPanel({
           )}
         </div>
       ))}
-      {!surface.readOnly && (
+      {changes && (
         <div className={panelMenuStyles.menuList}>
           {/* "+" and no "›". Pressed, it makes a new table view whose settings open at its sources, "추천" —
               the database's own when it has several — then "기존 데이터 소스"; where no tabs can make one, the

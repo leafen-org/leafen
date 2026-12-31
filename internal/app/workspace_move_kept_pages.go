@@ -28,10 +28,34 @@ type workspaceMoveKeptPages struct {
 	Pages int    `json:"pages"`
 }
 
-// workspaceMoveKeptPagesOf is, person by person, the private pages of others
-// the workspace's owner doesn't open, which go with a person paired and
-// otherwise stay here.
-func workspaceMoveKeptPagesOf(app core.App, authorization workspaceAuthorization) ([]workspaceMoveKeptPages, error) {
+// workspaceMovePrivatePage is one of them, a database page by its own ID.
+type workspaceMovePrivatePage struct{ ID, Person string }
+
+// workspaceMovePrivatePageSQL holds of a [[page]] a move may carry as a
+// private one, whoever's it is.
+var workspaceMovePrivatePageSQL = `
+	[[page]].[[workspace]] = {:workspaceId} AND [[page]].[[owner]] = {:ownerId}
+	AND [[page]].[[notion_import_staging]] = FALSE AND [[page]].[[teamspace_id]] = ''
+	AND ` + workspaceArchiveTargetPageSQL("[[page]]") + `
+	AND ` + pageOutsideDeletionFenceSQL("[[page]].[[id]]", "{:workspaceId}")
+
+// workspaceMoveOwnPagesOf counts the private pages of whoever moves the
+// workspace: not matched, they come in as those of who made the code
+// (workspaceImportArchivePageMaker's fallback), which the screen says before
+// the move starts.
+func workspaceMoveOwnPagesOf(app core.App, authorization workspaceAuthorization) (int, error) {
+	pages := 0
+	err := app.DB().NewQuery(`
+		SELECT COUNT(*) FROM {{leafen_pages}} AS [[page]]
+		WHERE [[page]].[[private_owner_id]] = {:actorId} AND ` + workspaceMovePrivatePageSQL).Bind(dbx.Params{
+		"workspaceId": authorization.WorkspaceID, "ownerId": authorization.OwnerID, "actorId": authorization.PrincipalID,
+	}).Row(&pages)
+	return pages, err
+}
+
+// workspaceMovePrivatePagesOf are the private pages of others the workspace's
+// owner doesn't open, which go with a person paired and otherwise stay here.
+func workspaceMovePrivatePagesOf(app core.App, authorization workspaceAuthorization) ([]workspaceMovePrivatePage, error) {
 	pages := []struct {
 		ID           string `db:"id"`
 		Person       string `db:"private_owner_id"`
@@ -41,12 +65,7 @@ func workspaceMoveKeptPagesOf(app core.App, authorization workspaceAuthorization
 		SELECT [[page]].[[id]], [[page]].[[private_owner_id]], COALESCE([[source]].[[page_id]], '') AS [[database_page]]
 		FROM {{leafen_pages}} AS [[page]]
 		LEFT JOIN {{leafen_data_sources}} AS [[source]] ON [[source]].[[id]] = [[page]].[[data_source_id]]
-		WHERE [[page]].[[workspace]] = {:workspaceId} AND [[page]].[[owner]] = {:ownerId}
-			AND [[page]].[[notion_import_staging]] = FALSE AND [[page]].[[teamspace_id]] = ''
-			AND [[page]].[[private_owner_id]] != '' AND [[page]].[[private_owner_id]] != {:actorId}
-			AND ` + workspaceArchiveTargetPageSQL("[[page]]") + `
-			AND ` + pageOutsideDeletionFenceSQL("[[page]].[[id]]", "{:workspaceId}") + `
-	`).Bind(dbx.Params{
+		WHERE [[page]].[[private_owner_id]] != '' AND [[page]].[[private_owner_id]] != {:actorId} AND ` + workspaceMovePrivatePageSQL).Bind(dbx.Params{
 		"workspaceId": authorization.WorkspaceID, "ownerId": authorization.OwnerID, "actorId": authorization.PrincipalID,
 	}).All(&pages); err != nil {
 		return nil, err
@@ -66,7 +85,7 @@ func workspaceMoveKeptPagesOf(app core.App, authorization workspaceAuthorization
 		opened[pageID] = role >= pageAccessRoleView
 		return opened[pageID], nil
 	}
-	counts := map[string]int{}
+	private := []workspaceMovePrivatePage{}
 	for _, page := range pages {
 		read := page.ID
 		if page.DatabasePage != "" {
@@ -77,14 +96,27 @@ func workspaceMoveKeptPagesOf(app core.App, authorization workspaceAuthorization
 			return nil, err
 		}
 		if !taken {
-			counts[page.Person]++
+			private = append(private, workspaceMovePrivatePage{ID: page.ID, Person: page.Person})
 		}
+	}
+	return private, nil
+}
+
+// workspaceMoveKeptPagesOf counts those pages, person by person.
+func workspaceMoveKeptPagesOf(app core.App, authorization workspaceAuthorization) ([]workspaceMoveKeptPages, error) {
+	private, err := workspaceMovePrivatePagesOf(app, authorization)
+	if err != nil {
+		return nil, err
+	}
+	counts := map[string]int{}
+	for _, page := range private {
+		counts[page.Person]++
 	}
 	kept := make([]workspaceMoveKeptPages, 0, len(counts))
 	for person, count := range counts {
 		named := workspaceMoveKeptPages{ID: person, Pages: count}
 		// dropped read: a name to show only; unread, the person shows by their count alone
-		_ = app.DB().NewQuery(`SELECT [[name]], lower([[email]]) AS [[email]] FROM {{users}} WHERE [[id]] = {:id}`).
+		_ = app.DB().NewQuery(`SELECT [[name]], lower(`+accountEmailSQL("users")+`) AS [[email]] FROM {{users}} WHERE [[id]] = {:id}`).
 			Bind(dbx.Params{"id": person}).Row(&named.Name, &named.Email)
 		kept = append(kept, named)
 	}

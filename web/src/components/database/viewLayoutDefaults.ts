@@ -339,23 +339,26 @@ type NewViewContext = {
 };
 
 /** A new view's first settings: its layout's (a new chart's X axis among
- * them, layoutDefaults), a new list's one property shown. */
-export function newViewDefaults(type: GraphViewType, properties: readonly PropertyLike[], context?: NewViewContext): Record<string, unknown> {
+ * them, layoutDefaults), a new list's one property shown. A dashboard's
+ * widget (`made` "widget") stands beside the dashboard, so its table is never
+ * its database's first. */
+export function newViewDefaults(type: GraphViewType, properties: readonly PropertyLike[], made?: NewViewContext | "widget"): Record<string, unknown> {
   // It keeps its own row order from the start, newest rows first (viewRowOrder.ts); a table made
   // with no other view beside it is its database's first and wraps all its content (layoutDefaults).
-  const databaseFirst = !context && type === "table" && viewWrapsAtFirst(type);
+  const databaseFirst = !made && type === "table" && viewWrapsAtFirst(type), context = made === "widget" ? undefined : made;
   const defaults: Record<string, unknown> = { ...layoutDefaults(type, properties), ...(databaseFirst ? { wrap: true } : {}), rowOrder: [] };
   if (context) withAddedViewSubitems(defaults, properties);
   // Added beside other views it keeps the count it is made with through its layouts (madeInitialLoadLimit).
-  const made = context ? madeInitialLoadLimit(type) : undefined;
-  if (made) defaults.madeLoadLimit = made;
+  const loads = context ? madeInitialLoadLimit(type) : undefined;
+  if (loads) defaults.madeLoadLimit = loads;
   if (type === "chart") withChartSubitems(defaults);
   // Added beside other views it shows, once a table, what the table it was
-  // made from shows, or the source's first table when it was made from
-  // another layout, in its order and widths: a table at once, and not
-  // wrapping however they do; any other layout the first time it becomes
-  // one, as the table showed when this view was made.
-  const table = context?.from?.type === "table" ? context.from : context?.siblings?.find((view) => view.type === "table");
+  // made from shows, in its order and widths: a table at once, and not
+  // wrapping however it does; any other layout the first time it becomes
+  // one, as the table showed when this view was made. A table made from
+  // another layout takes nothing, any other layout made from one takes the
+  // source's first table's.
+  const from = context?.from, table = from?.type === "table" ? from : type === "table" ? undefined : context?.siblings?.find((view) => view.type === "table");
   const takes: Record<string, unknown> = {};
   for (const key of NEW_TABLE_TAKES) if (table?.config?.[key] !== undefined) takes[key] = table.config[key];
   if (type === "table" && context) return { ...defaults, ...takes };

@@ -7,7 +7,7 @@ import requestStyles from "./WorkspaceRequests.module.css";
 
 /**
  * A request looked at before it is answered: a press on its row opens it over
- * the settings, headed by who asked, with what they asked, why when they said,
+ * the settings, headed by who asked, with what they asked
  * and when it came; "거부" and the filled "승인" answer it at its foot. One
  * step between the list and a decision that adds a seat or opens a page, so a
  * stray press in the list changes nothing — the keys start on "거부", the
@@ -46,10 +46,13 @@ export function WorkspaceRequestReviewDialog({ title, sentence, message, receive
         aria-labelledby={titleId} aria-busy={busy || undefined} data-request-review-dialog>
         <h2 id={titleId} className={requestStyles.reviewTitle}>{title}</h2>
         <p className={requestStyles.reviewText}>{sentence}</p>
-        {message ? <q className={`${requestStyles.message} ${requestStyles.reviewMessage}`} data-access-request-message>{message}</q> : null}
         <dl className={requestStyles.reviewFacts}>
           <dt>{t("requestReceivedLabel")}</dt>
           <dd>{received}</dd>
+          {message ? <>
+            <dt>{t("requestNoteLabel")}</dt>
+            <dd><q className={requestStyles.message} data-access-request-message>{message}</q></dd>
+          </> : null}
         </dl>
         {error ? <p className={requestStyles.reviewError} role="alert">{error}</p> : null}
         <div className={requestStyles.reviewActions}>

@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "خروج از همه حساب‌ها",
+  "logOutAllStillIn": "حساب‌هایی که هنوز وارد مانده‌اند: {{accounts}}",
   "settings": "تنظیمات",
   "memberCount_one": "{{count}} عضو",
   "memberCount_other": "{{count}} عضو",
@@ -267,7 +268,6 @@
   "moreMenu": "بیشتر",
   "moreMenuTip": "کتابخانه، سطل زباله، بیشتر…",
   "phoneTabBar": "ناوبری",
-  "phoneMembers": "اعضا",
   "phoneSettings": "اعلان‌ها و تنظیمات",
   "manualOrderConfirm": "به‌جای آن از مرتب‌سازی دستی استفاده شود؟",
   "manualOrderConfirmDetail": "ترتیب دستی‌ای که قبلاً در {{section}} تعیین کرده بودید از بین می‌رود.",

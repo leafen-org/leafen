@@ -50,6 +50,11 @@
   grid-column: 2;
 }
 
+/* What lets other Leafens take the app, across both columns. */
+.take {
+  grid-column: 1 / -1;
+}
+
 .reach [data-app-select] {
   --select-height: 24px;
 }
@@ -216,6 +221,13 @@
   gap: 2px 10px;
 }
 
+.linkSays {
+  flex-basis: 100%;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 /* The fields of an account, one under another where a secret's one field stands. */
 .fields {
   display: grid;
@@ -282,4 +294,11 @@
   flex: none;
   margin-inline-start: auto;
   white-space: nowrap;
+}
+
+/* The parts to turn on, at the head of the window of what an app reaches: written as its other lines are. */
+.shut {
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }

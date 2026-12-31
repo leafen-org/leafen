@@ -76,9 +76,8 @@ func (service *Service) answerOutsidePage(response http.ResponseWriter, request 
 		record.Outcome = "opened"
 	}
 	service.recordRelay(context.WithoutCancel(ctx), app.manifest.ID, person, record)
-	if no := (*hostNo)(nil); err != nil {
-		no = relayNo(err, "")
-		refuse(response, http.StatusForbidden, no.Reason, no.Message)
+	if err != nil {
+		refuseNo(response, http.StatusForbidden, relayNo(err, ""))
 		return
 	}
 	answer(response, map[string]any{"ok": true, "url": asked.URL, "sent": service.tabs.Sends(request, app.manifest.Slug, asked.Tab, asked.URL)})

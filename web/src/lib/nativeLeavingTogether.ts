@@ -24,7 +24,7 @@ import type { NativeGraphMutation, NativeMetadataMutation, NativeRowValues } fro
 type Together = { change: NativeGraphMutation; members: string[] };
 
 // What a change holds besides these makes it go by itself.
-const CONTENT = new Set(["mutationId", "operations", "pageId", "words", "typing", "rowTemplates"]);
+const CONTENT = new Set(["mutationId", "operations", "pageId", "words", "typing", "wordsBack", "rowTemplates"]);
 const ROW_VALUES = new Set(["mutationId", "operations", "pageId", "rowValues"]);
 // Operations that go behind no change not in their request (goingInTurn).
 const NOT_BESIDE = new Set<string>(["deleteBlock", "deleteDataSource", "deleteProperty", "deleteRow", "restoreDateCommand"]);

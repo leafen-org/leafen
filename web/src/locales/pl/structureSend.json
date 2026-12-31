@@ -12,5 +12,7 @@
   "sendFailed": "Nie udało się wysłać. Spróbuj ponownie.",
   "cantSee": "Nie może otworzyć",
   "willShare": "Po wysłaniu {{name}} otrzyma dostęp",
+  "willLetComment": "Po wysłaniu {{name}} może komentować tę stronę",
+  "willLetEdit": "Po wysłaniu {{name}} może edytować tę stronę",
   "cantShare": "{{name}} nie może tego otworzyć, a udostępnić to może tylko osoba z pełnym dostępem. Poproś osobę z pełnym dostępem o udostępnienie."
 }

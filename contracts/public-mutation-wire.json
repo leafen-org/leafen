@@ -9,6 +9,7 @@
     { "goName": "publicMutationShareInheritancePath", "tsName": "shareInheritance", "method": "POST", "path": "/pages/{pageId}/share-inheritance" },
     { "goName": "publicMutationAppConnectionsPath", "tsName": "appConnections", "method": "GET", "path": "/pages/{pageId}/app-connections" },
     { "goName": "publicMutationAppConnectionChangePath", "tsName": "changeAppConnection", "method": "POST", "path": "/pages/{pageId}/app-connections" },
+    { "goName": "publicMutationPageAgentsPath", "tsName": "pageAgents", "method": "GET", "path": "/pages/{pageId}/agents" },
     { "goName": "publicMutationAgentGrantScopePath", "tsName": "agentGrantScope", "method": "POST", "path": "/pages/{pageId}/agent-grant-scope" },
     { "goName": "publicMutationInheritedPeoplePath", "tsName": "inheritedPeople", "method": "GET", "path": "/pages/{pageId}/inherited-shares" },
     { "goName": "publicMutationPageRulesPath", "tsName": "pageRules", "method": "GET", "path": "/pages/{pageId}/page-rules" },
@@ -82,6 +83,24 @@
       ]
     },
     {
+      "tsName": "PublicMutationTurnedOffWhat",
+      "tsValuesName": "publicMutationTurnedOffWhats",
+      "values": [
+        { "goName": "turnedOffPublishing", "tsName": "publishing", "value": "publishing" },
+        { "goName": "turnedOffGuests", "tsName": "guests", "value": "guests" },
+        { "goName": "turnedOffExternalEmail", "tsName": "externalEmail", "value": "external_email" }
+      ]
+    },
+    {
+      "tsName": "PublicMutationTurnedOffBy",
+      "tsValuesName": "publicMutationTurnedOffBys",
+      "values": [
+        { "goName": "turnedOffBySecurity", "tsName": "security", "value": "security" },
+        { "goName": "turnedOffByLossPrevention", "tsName": "lossPrevention", "value": "loss_prevention" },
+        { "goName": "turnedOffByTeamspace", "tsName": "teamspace", "value": "teamspace" }
+      ]
+    },
+    {
       "tsName": "PublicMutationField",
       "tsValuesName": "publicMutationFields",
       "values": [
@@ -107,7 +126,8 @@
         { "goName": "publicMutationFieldPermissionID", "tsName": "permissionId", "value": "permissionId" },
         { "goName": "publicMutationFieldInviteMessage", "tsName": "inviteMessage", "value": "inviteMessage" },
         { "goName": "publicMutationFieldNotifyOnAccess", "tsName": "notifyOnAccess", "value": "notifyOnAccess" },
-        { "goName": "publicMutationFieldHideFromSearch", "tsName": "hideFromSearch", "value": "hideFromSearch" }
+        { "goName": "publicMutationFieldHideFromSearch", "tsName": "hideFromSearch", "value": "hideFromSearch" },
+        { "goName": "publicMutationFieldCreatePages", "tsName": "createPages", "value": "createPages" }
       ]
     },
     {
@@ -150,7 +170,8 @@
         { "goName": "PermissionID", "jsonName": "permissionId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "InviteMessage", "jsonName": "inviteMessage", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "NotifyOnAccess", "jsonName": "notifyOnAccess", "goType": "*bool", "tsType": "boolean", "optional": true },
-        { "goName": "HideFromSearch", "jsonName": "hideFromSearch", "goType": "*bool", "tsType": "boolean", "optional": true }
+        { "goName": "HideFromSearch", "jsonName": "hideFromSearch", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "CreatePages", "jsonName": "createPages", "goType": "*bool", "tsType": "boolean", "optional": true }
       ]
     },
     {
@@ -166,6 +187,7 @@
         { "goName": "Role", "jsonName": "role", "goType": "string", "tsType": "PublicMutationRole" },
         { "goName": "OtherAccess", "jsonName": "otherAccess", "goType": "*publicMutationOtherAccess", "tsType": "PublicMutationOtherAccess | null" },
         { "goName": "HideFromSearch", "jsonName": "hideFromSearch", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "CreatePages", "jsonName": "createPages", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Guest", "jsonName": "guest", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Restricted", "jsonName": "restricted", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Rule", "jsonName": "rule", "goType": "string", "tsType": "string", "optional": true },
@@ -272,6 +294,7 @@
         { "goName": "ShowSearch", "jsonName": "showSearch", "goType": "bool", "tsType": "boolean" },
         { "goName": "ShowBranding", "jsonName": "showBranding", "goType": "bool", "tsType": "boolean" },
         { "goName": "NavigationPageIDs", "jsonName": "navigationPageIds", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "NavigationLeftOut", "jsonName": "navigationLeftOut", "goType": "[]publicMutationSiteLeftOut", "tsType": "PublicMutationSiteLeftOut[]", "optional": true },
         { "goName": "PreviewImageFileID", "jsonName": "previewImageFileId", "goType": "string", "tsType": "string" },
         { "goName": "FaviconFileID", "jsonName": "faviconFileId", "goType": "string", "tsType": "string" },
         { "goName": "GoogleAnalyticsID", "jsonName": "googleAnalyticsId", "goType": "string", "tsType": "string" },
@@ -351,6 +374,25 @@
       ]
     },
     {
+      "goName": "publicMutationSiteLeftOut",
+      "tsName": "PublicMutationSiteLeftOut",
+      "fields": [
+        { "goName": "PageID", "jsonName": "pageId", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "Deleted", "jsonName": "deleted", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "publicMutationSiteAbove",
+      "tsName": "PublicMutationSiteAbove",
+      "fields": [
+        { "goName": "PageID", "jsonName": "pageId", "goType": "string", "tsType": "string" },
+        { "goName": "PageTitle", "jsonName": "pageTitle", "goType": "string", "tsType": "string" },
+        { "goName": "Database", "jsonName": "database", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "CanManage", "jsonName": "canManage", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
       "goName": "publicMutationShareUnlink",
       "tsName": "PublicMutationShareUnlink",
       "fields": [
@@ -378,7 +420,7 @@
       "tsName": "PublicMutationShareInheritanceInput",
       "fields": [
         { "goName": "ExpectedRevision", "jsonName": "expectedRevision", "goType": "int", "tsType": "number" },
-        { "goName": "Action", "jsonName": "action", "goType": "string", "tsType": "\"unlink\" | \"relink\" | \"teamspace_role\" | \"teamspace_person\" | \"web_role\" | \"private_owner\"" },
+        { "goName": "Action", "jsonName": "action", "goType": "string", "tsType": "\"unlink\" | \"detach\" | \"relink\" | \"teamspace_role\" | \"teamspace_person\" | \"web_role\" | \"private_owner\"" },
         { "goName": "PrincipalType", "jsonName": "principalType", "goType": "string", "tsType": "PublicMutationPrincipalType", "optional": true },
         { "goName": "PrincipalID", "jsonName": "principalId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Role", "jsonName": "role", "goType": "string", "tsType": "PublicMutationRole | \"none\" | \"\"", "optional": true },
@@ -473,6 +515,28 @@
       ]
     },
     {
+      "goName": "publicMutationPageAgent",
+      "tsName": "PublicMutationPageAgent",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"app\" | \"connection\" | \"mine\"" },
+        { "goName": "Reaches", "jsonName": "reaches", "goType": "string", "tsType": "\"all\" | \"chosen\"" },
+        { "goName": "FromAbove", "jsonName": "fromAbove", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "UserID", "jsonName": "userId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Role", "jsonName": "role", "goType": "string", "tsType": "PublicMutationRole", "optional": true },
+        { "goName": "CreatorName", "jsonName": "creatorName", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "publicMutationPageAgents",
+      "tsName": "PublicMutationPageAgents",
+      "fields": [
+        { "goName": "Agents", "jsonName": "agents", "goType": "[]publicMutationPageAgent", "tsType": "PublicMutationPageAgent[]" },
+        { "goName": "ConnectedHidden", "jsonName": "connectedHidden", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
       "goName": "publicMutationAppConnectionInput",
       "tsName": "PublicMutationAppConnectionInput",
       "fields": [
@@ -492,6 +556,16 @@
       ]
     },
     {
+      "goName": "publicMutationTurnedOff",
+      "tsName": "PublicMutationTurnedOff",
+      "fields": [
+        { "goName": "What", "jsonName": "what", "goType": "string", "tsType": "PublicMutationTurnedOffWhat" },
+        { "goName": "By", "jsonName": "by", "goType": "string", "tsType": "PublicMutationTurnedOffBy" },
+        { "goName": "CanChange", "jsonName": "canChange", "goType": "bool", "tsType": "boolean" },
+        { "goName": "TeamspaceID", "jsonName": "teamspaceId", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
       "goName": "publicMutationState",
       "tsName": "PublicMutationState",
       "fields": [
@@ -501,6 +575,10 @@
         { "goName": "WebSharingEnabled", "jsonName": "webSharingEnabled", "goType": "bool", "tsType": "boolean" },
         { "goName": "ShareLink", "jsonName": "shareLink", "goType": "*publicMutationShareLink", "tsType": "PublicMutationShareLink | null" },
         { "goName": "Site", "jsonName": "site", "goType": "*publicMutationSite", "tsType": "PublicMutationSite | null" },
+        { "goName": "Published", "jsonName": "published", "goType": "bool", "tsType": "boolean" },
+        { "goName": "SitePath", "jsonName": "sitePath", "goType": "string", "tsType": "string" },
+        { "goName": "SiteAbove", "jsonName": "siteAbove", "goType": "*publicMutationSiteAbove", "tsType": "PublicMutationSiteAbove | null" },
+        { "goName": "WebLinkExpiredAt", "jsonName": "webLinkExpiredAt", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Permissions", "jsonName": "permissions", "goType": "[]publicMutationPermission", "tsType": "PublicMutationPermission[]" },
         { "goName": "PermissionsNextCursor", "jsonName": "permissionsNextCursor", "goType": "*string", "tsType": "string | null" },
         { "goName": "AccessOwner", "jsonName": "accessOwner", "goType": "publicMutationAccessOwner", "tsType": "PublicMutationAccessOwner" },
@@ -509,6 +587,7 @@
         { "goName": "PublishingAllowed", "jsonName": "publishingAllowed", "goType": "bool", "tsType": "boolean" },
         { "goName": "GuestsAllowed", "jsonName": "guestsAllowed", "goType": "bool", "tsType": "boolean" },
         { "goName": "ExternalEmailAllowed", "jsonName": "externalEmailAllowed", "goType": "bool", "tsType": "boolean" },
+        { "goName": "TurnedOff", "jsonName": "turnedOff", "goType": "[]publicMutationTurnedOff", "tsType": "PublicMutationTurnedOff[]", "optional": true },
         { "goName": "WorkspaceName", "jsonName": "workspaceName", "goType": "string", "tsType": "string" },
         { "goName": "Teamspace", "jsonName": "teamspace", "goType": "*publicMutationTeamspace", "tsType": "PublicMutationTeamspace | null" },
         { "goName": "WorkspacePermission", "jsonName": "workspacePermission", "goType": "*publicMutationPermission", "tsType": "PublicMutationPermission | null", "optional": true },
@@ -524,6 +603,7 @@
         { "goName": "AgentGrantScope", "jsonName": "agentGrantScope", "goType": "string", "tsType": "\"full_access\" | \"access\"", "optional": true },
         { "goName": "PageRuleCount", "jsonName": "pageRuleCount", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "CanManage", "jsonName": "canManage", "goType": "bool", "tsType": "boolean" },
+        { "goName": "ContentEdit", "jsonName": "contentEdit", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "ViewerRole", "jsonName": "viewerRole", "goType": "string", "tsType": "PublicMutationRole" },
         { "goName": "ViewerAccess", "jsonName": "viewerAccess", "goType": "*publicMutationOtherAccess", "tsType": "PublicMutationOtherAccess | null", "optional": true },
         { "goName": "ViewerGuest", "jsonName": "viewerGuest", "goType": "bool", "tsType": "boolean", "optional": true },
@@ -553,7 +633,9 @@
         { "goName": "State", "jsonName": "state", "goType": "publicMutationState", "tsType": "PublicMutationState" },
         { "goName": "Operation", "jsonName": "operation", "goType": "publicMutationOperation", "tsType": "PublicMutationOperation" },
         { "goName": "Replayed", "jsonName": "replayed", "goType": "bool", "tsType": "boolean" },
-        { "goName": "Token", "jsonName": "token", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "Token", "jsonName": "token", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "AlreadyHas", "jsonName": "alreadyHas", "goType": "*publicMutationOtherAccess", "tsType": "PublicMutationOtherAccess", "optional": true },
+        { "goName": "Connection", "jsonName": "connection", "goType": "*publicMutationNotionConnection", "tsType": "PublicMutationNotionConnection", "optional": true }
       ]
     },
     {

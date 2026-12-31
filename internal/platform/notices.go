@@ -72,14 +72,14 @@ func (service *Service) startNotices() {
 	if service.notices.server == nil || service.notices.push != nil || service.openings.Now().Over() {
 		return
 	}
-	service.notices.push = service.notices.server.PushOutbox(delivery.PushQueue{Store: openFile{service}, Table: pushOutbox,
+	service.notices.push = service.notices.server.PushOutbox(delivery.PushQueue{Store: openFile{service}, Table: pushOutbox, Data: Name,
 		Operation: "platform-push", Service: Name, PhoneApp: pagesPhoneApp, Push: service.pushOf, Unread: service.unread})
 	service.notices.server.Run(service.notices.push)
 	service.startMails(service.notices.server)
 }
 
 // records is platform.db as the server has it open now.
-func (service *Service) records() *sql.DB {
+func (service *Service) records() *recordsFile {
 	service.mu.RLock()
 	defer service.mu.RUnlock()
 	return service.db
@@ -88,10 +88,10 @@ func (service *Service) records() *sql.DB {
 // openFile is the platform's open file as the delivery's store.
 type openFile struct{ service *Service }
 
-func (file openFile) DB() dbx.Builder { return dbx.NewFromDB(file.service.records(), "sqlite") }
+func (file openFile) DB() dbx.Builder { return dbx.NewFromDB(file.service.records().whole(), "sqlite") }
 
 func (file openFile) RunInTransaction(fn func(delivery.Store) error) error {
-	return delivery.FileStore(dbx.NewFromDB(file.service.records(), "sqlite")).RunInTransaction(fn)
+	return delivery.FileStore(dbx.NewFromDB(file.service.records().whole(), "sqlite")).RunInTransaction(fn)
 }
 
 // noticeRequest is what a worker sends leafen_notify: whom (the person it
@@ -183,16 +183,24 @@ func (service *Service) notifier(app *installed, person account.Identity) appeng
 // they read — "title" and "text" of the table at that name in ui/locales.
 // What a value makes longer than a notice holds is cut.
 func (service *Service) inLanguages(ctx context.Context, app *installed, asked noticeRequest, people []string) ([]noticeRequest, error) {
-	read, said := map[string]noticeRequest{}, make([]noticeRequest, 0, len(people))
+	// Alike for all who read one language, and with a date in it one clock and format.
+	type reads struct {
+		language string
+		dates    dateReader
+	}
+	read, said, withDates := map[reads]noticeRequest{}, make([]noticeRequest, 0, len(people)), hasDates(asked.Values)
 	for _, each := range people {
 		if asked.Say == "" {
 			said = append(said, asked)
 			continue
 		}
-		language := service.language(ctx, each)
-		notice, done := read[language]
+		as := reads{language: service.language(ctx, each)}
+		if withDates {
+			as.dates = service.datesOf(ctx, each)
+		}
+		notice, done := read[as]
 		if !done {
-			words, _, err := service.said(ctx, app, language, asked.saidAsked, "", "title", "text")
+			words, _, err := service.said(ctx, app, as.language, as.dates, asked.saidAsked, "", "title", "text")
 			if err != nil {
 				return nil, err
 			}
@@ -201,7 +209,7 @@ func (service *Service) inLanguages(ctx context.Context, app *installed, asked n
 			if notice.Title == "" {
 				return nil, saysNo(reasonRequest, "%s.title says nothing", asked.Say)
 			}
-			read[language] = notice
+			read[as] = notice
 		}
 		said = append(said, notice)
 	}
@@ -280,8 +288,8 @@ func (service *Service) notify(ctx context.Context, app *installed, userID strin
 	db, id, now := service.records(), actorID(app.manifest.ID), appNow()
 	off, sent := false, 0
 	if err := db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM notices_off WHERE app_id = ? AND user_id = ?),
-		(SELECT COUNT(*) FROM notices WHERE app_id = ? AND user_id = ? AND at >= ? AND substr(id, 1, ?) <> ?)`, id, userID, id, userID, stamp(now.Add(-time.Hour)),
-		len(guestNotice), guestNotice).Scan(&off, &sent); err != nil {
+		(SELECT COUNT(*) FROM notices WHERE app_id = ? AND user_id = ? AND at >= ? AND at <= ? AND substr(id, 1, ?) <> ?)`, id, userID, id, userID,
+		stamp(now.Add(-time.Hour)), yetToCome(now), len(guestNotice), guestNotice).Scan(&off, &sent); err != nil {
 		return "", err
 	}
 	if off {
@@ -355,8 +363,9 @@ func (service *Service) pushOf(ctx context.Context, item delivery.Queued, _ time
 		return delivery.Push{}, false, nil
 	}
 	// The app's name first: the notice is the app's, not Leafen's.
-	name := app.manifest.NameIn(service.language(ctx, item.UserID))
-	return delivery.Push{Title: name + " · " + service.withFolded(ctx, appID, item.UserID, item.ID, title), Body: text, URL: appLink(app, open), Tag: "app-" + item.ID}, true, nil
+	language := service.language(ctx, item.UserID)
+	said := service.withFolded(ctx, appID, item.UserID, language, item.ID, noticeSaid{title, text, open})
+	return delivery.Push{Title: app.manifest.NameIn(language) + " · " + said.title, Body: said.text, URL: appLink(app, said.open), Tag: "app-" + item.ID}, true, nil
 }
 
 // appLink is an app's page, told what to open: a place of its guests' too in
@@ -414,18 +423,26 @@ func (service *Service) noticesOff(ctx context.Context, app *installed, userID s
 	return err == nil && off
 }
 
-// seeNotices marks an app's notices seen as its person opens the app's page.
+// seeNotices marks an app's notices seen as its person opens the app's page,
+// comes back to it or leaves it (platform-web/src/seenNotices.ts): most times
+// none waits, and nothing is written then.
 func (service *Service) seeNotices(response http.ResponseWriter, request *http.Request) {
 	app, identity, ok := service.openApp(response, request)
 	if !ok {
 		return
 	}
-	if _, err := service.records().ExecContext(request.Context(), `UPDATE notices SET seen_at = ? WHERE app_id = ? AND user_id = ? AND seen_at = ''`,
-		stamp(appNow()), actorID(app.manifest.ID), identity.UserID); err != nil {
+	id, waits := actorID(app.manifest.ID), false
+	err := service.records().QueryRowContext(request.Context(), `SELECT EXISTS (SELECT 1 FROM notices WHERE app_id = ? AND user_id = ? AND seen_at = '')`, id, identity.UserID).Scan(&waits)
+	if err == nil && waits {
+		_, err = service.records().ExecContext(request.Context(), `UPDATE notices SET seen_at = ? WHERE app_id = ? AND user_id = ? AND seen_at = ''`, stamp(appNow()), id, identity.UserID)
+	}
+	if err != nil {
 		refuse(response, http.StatusInternalServerError, "notices_unread", "The notices weren't marked seen.")
 		return
 	}
-	service.unreadChanged(identity.UserID)
+	if waits {
+		service.unreadChanged(identity.UserID)
+	}
 	answer(response, map[string]any{"ok": true})
 }
 

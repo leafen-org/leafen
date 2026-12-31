@@ -77,7 +77,7 @@ func rowPageAnalyticsHeldObservations(app core.App, workspaceID string, rows row
 	// The rows are found by id; the workspace is read after (+), or SQLite,
 	// which keeps no statistics, reads the workspace's every row.
 	if err := app.DB().NewQuery(`
-		SELECT [[id]], [[page_id]] FROM {{leafen_database_rows}}
+		SELECT [[id]], ` + databaseReadPageSQL("{{leafen_database_rows}}.[[data_source_id]]", "{{leafen_database_rows}}.[[page_id]]") + ` AS [[page_id]] FROM {{leafen_database_rows}}
 		WHERE +[[workspace_id]] = {:workspaceId} AND [[id]] IN (SELECT [[value]] FROM json_each({:ids}))
 	`).Bind(dbx.Params{"workspaceId": workspaceID, "ids": string(encoded)}).All(&stored); err != nil {
 		return held, err
@@ -90,7 +90,7 @@ func rowPageAnalyticsHeldObservations(app core.App, workspaceID string, rows row
 			PageID string `db:"page_id"`
 		}{}
 		if err := app.DB().NewQuery(`
-			SELECT [[template]].[[id]], [[template]].[[page_id]] FROM {{leafen_database_templates}} [[template]]
+			SELECT [[template]].[[id]], ` + databaseReadPageSQL("[[template]].[[data_source_id]]", "[[template]].[[page_id]]") + ` AS [[page_id]] FROM {{leafen_database_templates}} [[template]]
 			LEFT JOIN {{leafen_database_toolbar_template_state}} [[state]] ON [[state]].[[template_id]] = [[template]].[[id]]
 			WHERE +[[template]].[[workspace_id]] = {:workspaceId} AND COALESCE([[state]].[[deleted_at]], '') = ''
 				AND [[template]].[[id]] IN (SELECT [[value]] FROM json_each({:ids}))

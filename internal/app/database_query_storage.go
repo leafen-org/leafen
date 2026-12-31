@@ -4,8 +4,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"fmt"
-	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -44,10 +42,21 @@ type storedDatabaseQueryJob struct {
 	// hiddenRows are the source's unlinked items the principal has no role
 	// in (database_row_unlinked_access.go): the query never reads them.
 	hiddenRows []string `db:"-"`
+	// onlyRows are the items of a source closed to the principal that they
+	// open, all the query reads of it; nil where the source is open to them.
+	onlyRows []string `db:"-"`
 	// mentions is whose reading the query reads its cells' mentions and its
 	// related pages' rows by (database_query_reader_mentions.go); left out,
 	// the principal's own.
 	mentions databaseQueryMentions `db:"-"`
+	// formulas are read on the source's rows besides its properties', as an
+	// automation's are: the related sources they reach join the context.
+	formulas []string `db:"-"`
+}
+
+// readAs has the job read what its scope reaches, as its principal reads.
+func (job *storedDatabaseQueryJob) readAs(scope databaseQueryScope) {
+	job.hiddenRows, job.onlyRows, job.mentions = scope.hiddenRows, scope.onlyRows, scope.mentions
 }
 
 type storedDatabaseQueryProperty struct {
@@ -92,14 +101,20 @@ func loadDatabaseQueryContext(
 	context := databaseQueryContext{
 		PropertiesByID:   make(map[string]storedDatabaseQueryProperty),
 		PropertiesByName: make(map[string]storedDatabaseQueryProperty),
-		People:           &databaseFormulaPeople{app: app, names: map[string]string{}, workspaceID: job.WorkspaceID, request: job.mentions.request},
-		DataSourceID:     job.DataSourceID, FormulaFaults: newDatabaseFormulaFaults(),
+		People: &databaseFormulaPeople{app: app, names: map[string]string{}, workspaceID: job.WorkspaceID,
+			readerID: job.PrincipalID, request: job.mentions.request},
+		DataSourceID: job.DataSourceID, FormulaFaults: newDatabaseFormulaFaults(),
 		Sprints:  newDatabaseRelativeSprints(app),
 		Mentions: job.mentions.reading(app, job.PrincipalID), FormulaTime: databaseFormulaTime{Workdays: newWorkspaceWorkdays(app, job.WorkspaceID)},
 	}
 	access, err := newDatabasePropertyAccessReader(app, job.PrincipalID, []string{job.DataSourceID})
 	if err != nil {
 		return context, err
+	}
+	if job.onlyRows != nil {
+		if err := access.readsRowsAlone(job.DataSourceID); err != nil {
+			return context, err
+		}
 	}
 	context.Access = access
 	// A data source in the trash is read only by a reading that reads one
@@ -108,14 +123,17 @@ func loadDatabaseQueryContext(
 	if job.mentions.trash {
 		shown = "TRUE"
 	}
+	params := dbx.Params{"dataSourceId": job.DataSourceID, "owner": job.ContentOwnerID, "pageId": job.PageID}
+	pages, err := databasePartPagesSQL(app, params, "pageId")
+	if err != nil {
+		return context, err
+	}
 	var sources int
 	if err := app.DB().NewQuery(`
 		SELECT COUNT(*) FROM {{leafen_data_sources}} AS [[source]]
-		WHERE [[source]].[[id]] = {:id} AND [[source]].[[owner]] = {:owner}
-			AND [[source]].[[page_id]] = {:pageId} AND ` + shown + `
-	`).Bind(dbx.Params{
-		"id": job.DataSourceID, "owner": job.ContentOwnerID, "pageId": job.PageID,
-	}).Row(&sources); err != nil {
+		WHERE [[source]].[[id]] = {:dataSourceId} AND [[source]].[[owner]] = {:owner}
+			AND [[source]].[[page_id]] IN (` + pages + `) AND ` + shown + `
+	`).Bind(params).Row(&sources); err != nil {
 		return context, err
 	}
 	if sources != 1 {
@@ -124,26 +142,26 @@ func loadDatabaseQueryContext(
 	if err := app.DB().NewQuery(`
 		SELECT [[id]], [[data_source_id]], [[type]], [[name]], [[position]], [[config]]
 		FROM {{leafen_database_properties}}
-		WHERE [[owner]] = {:owner} AND [[page_id]] = {:pageId} AND [[data_source_id]] = {:dataSourceId}
+		WHERE [[owner]] = {:owner} AND [[page_id]] IN (` + pages + `) AND [[data_source_id]] = {:dataSourceId}
 			AND ` + databasePropertyNotTrashedSQL("[[id]]") + job.mentions.computedPropertiesSQL() + `
 		ORDER BY [[position]], [[id]] LIMIT {:limit}
-	`).Bind(dbx.Params{
-		"owner": job.ContentOwnerID, "pageId": job.PageID,
-		"dataSourceId": job.DataSourceID, "limit": maxDatabaseQueryProperties + 1,
-	}).All(&context.Properties); err != nil {
+	`).Bind(params).Bind(dbx.Params{"limit": maxDatabaseQueryProperties + 1}).All(&context.Properties); err != nil {
 		return context, err
 	}
 	deleted := []string{}
 	if err := app.DB().NewQuery(`
 		SELECT [[trash]].[[property_id]] FROM {{leafen_database_property_trash}} AS [[trash]]
 		JOIN {{leafen_database_properties}} AS [[property]] ON [[property]].[[id]] = [[trash]].[[property_id]]
-		WHERE [[property]].[[page_id]] = {:pageId} AND [[property]].[[data_source_id]] = {:dataSourceId}
-	`).Bind(dbx.Params{"pageId": job.PageID, "dataSourceId": job.DataSourceID}).Column(&deleted); err != nil {
+		WHERE [[property]].[[owner]] = {:owner} AND [[property]].[[page_id]] IN (` + pages + `) AND [[property]].[[data_source_id]] = {:dataSourceId}
+	`).Bind(params).Column(&deleted); err != nil {
 		return context, err
 	}
 	context.DeletedPropertyIDs = make(map[string]struct{}, len(deleted))
 	for _, propertyID := range deleted {
 		context.DeletedPropertyIDs[propertyID] = struct{}{}
+	}
+	if context.Converting, err = databasePropertiesConverting(app, job.PageID); err != nil {
+		return context, err
 	}
 	if len(context.Properties) > maxDatabaseQueryProperties {
 		return context, errors.New(errorCodeDatabaseQueryDependencyLimit)
@@ -171,7 +189,7 @@ func loadDatabaseQueryContext(
 		Config string `db:"config"`
 	}{}
 	if err := app.DB().NewQuery(`
-		SELECT [[page_id]], [[config]] FROM {{leafen_database_views}}
+		SELECT ` + databaseViewReadPageSQL("{{leafen_database_views}}") + ` AS [[page_id]], [[config]] FROM {{leafen_database_views}}
 		WHERE [[id]] = {:id} AND [[owner]] = {:owner} AND [[data_source_id]] = {:dataSourceId}
 	`).Bind(dbx.Params{
 		"id": job.ViewID, "owner": job.ContentOwnerID, "dataSourceId": job.DataSourceID,
@@ -342,9 +360,12 @@ func loadDatabaseQuerySourceRowHeaders(
 	input databaseQueryRequest,
 ) ([]storedDatabaseQueryRow, error) {
 	rows := []storedDatabaseQueryRow{}
-	from, params := databaseQuerySourceScope(job, input)
+	from, params, err := databaseQuerySourceScope(app, job, input)
+	if err != nil {
+		return nil, err
+	}
 	params["limit"] = databaseQuerySourceRowsPerTurn
-	err := app.DB().NewQuery(databaseQuerySourceHeadersSQL + from + `
+	err = app.DB().NewQuery(databaseQuerySourceHeadersSQL + from + `
 		ORDER BY [[row]].[[position]], [[row]].[[id]]
 		LIMIT {:limit}
 	`).Bind(params).All(&rows)
@@ -371,43 +392,6 @@ func hydrateDatabaseQueryRows(
 		rows[index].Values = values[rows[index].ID]
 	}
 	return nil
-}
-
-func loadDatabaseQueryValues(
-	app core.App,
-	owner string,
-	pages []string,
-	rowIDs []string,
-) (map[string]map[string]graphRowValue, error) {
-	result := make(map[string]map[string]graphRowValue, len(rowIDs))
-	if len(rowIDs) == 0 {
-		return result, nil
-	}
-	params := dbx.Params{"owner": owner, "pages": databaseQueryPagesJSON(pages)}
-	placeholders := make([]string, len(rowIDs))
-	for index, rowID := range rowIDs {
-		key := fmt.Sprintf("row%d", index)
-		params[key] = rowID
-		placeholders[index] = "{:" + key + "}"
-		result[rowID] = map[string]graphRowValue{}
-	}
-	stored := []storedDatabaseQueryValue{}
-	err := app.DB().NewQuery(`
-		SELECT [[row_id]], [[property_id]], [[type]], [[value]], [[spans]]
-		FROM {{leafen_database_row_values}}
-		WHERE [[owner]] = {:owner} AND [[page_id]] IN (SELECT [[value]] FROM json_each({:pages}))
-			AND [[row_id]] IN (` + strings.Join(placeholders, ",") + `)
-		ORDER BY [[row_id]], [[property_id]]
-	`).Bind(params).All(&stored)
-	if err != nil {
-		return nil, err
-	}
-	for _, value := range stored {
-		result[value.RowID][value.PropertyID] = graphRowValue{
-			Type: value.Type, Value: json.RawMessage(value.Value), Spans: databaseStoredSpans(value.Spans),
-		}
-	}
-	return result, nil
 }
 
 func storeDatabaseQueryTurn(

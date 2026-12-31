@@ -41,10 +41,11 @@ func reachesBefore(relays []askedItem, language string) []reachBefore {
 // that say there is none. A kind is in one of them (scripts/generate-app-asks.mjs).
 var (
 	untoldBefore = []string{askedWeb, askedWebHTTP, askedHooks, askedMail, askedAddresses, askedOutsidePages, askedCarriedLogins, askedAccounts, askedCarries, askedThrough, askedUnits,
-		askedFiles, askedPlugins, askedGuestActions, askedGuestFiles, askedGuestMail, askedGuestReaches, askedJobs, askedKept, askedCalled, askedFollows}
+		askedPeopleByEmail, askedEmails,
+		askedFiles, askedPlugins, askedGuestActions, askedGuestFiles, askedGuestMail, askedGuestReaches, askedImagesAnywhere, askedFrames, askedJobs, askedKept, askedCalled, askedFollows}
 	fieldBefore = []string{askedUses, askedLinks, askedTables, askedEvents, askedWebRTC, askedPrivateNetwork, askedRelay, askedSockets, askedDirect, askedLogins, askedCredentials,
 		askedWebhooks, askedEndpoints, askedGuests, askedPublicEndpoints, askedDevice, askedAgentDoes, askedAgentAsks, askedAgentReads, askedNotices, askedSchedules}
-	leftBefore = []string{askedDetails, askedNoData, askedNoOutside, askedNoGuests, askedDriveFiles, askedDriveMakes, askedSharedDrives, askedOpens, askedBlocks, askedSidePanel,
+	leftBefore = []string{askedDetails, askedNoData, askedNoOutside, askedStandsOpen, askedNoGuests, askedDriveFiles, askedDriveMakes, askedSharedDrives, askedOpens, askedBlocks, askedSidePanel,
 		askedSlashItems, askedMenuActions, askedPropertyEditors, askedLongRunning, askedRoomLoop, askedRooms, askedMemory, askedTimeout, askedStorage}
 )
 

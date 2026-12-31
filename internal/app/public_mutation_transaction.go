@@ -87,7 +87,13 @@ func executePublicMutationTransactionAt(
 		if err := storePublicMutationState(txApp, stored.Revision, applied.State); err != nil {
 			return err
 		}
-		if auditShare, err = publicMutationAuditShareAfter(txApp, currentAuthorization.Workspace.WorkspaceID, pageID, input, auditShare); err != nil {
+		if applied.Connection != nil {
+			auditShare = auditShareNamed(txApp, storedPublicMutationPermission{
+				PrincipalType: auditSharePrincipalConnection, PrincipalID: applied.Connection.GrantID,
+			})
+		} else if auditShare, err = publicMutationAuditShareAfter(
+			txApp, currentAuthorization.Workspace.WorkspaceID, pageID, input, auditShare,
+		); err != nil {
 			return err
 		}
 		if err := notePublicMutationPageEdited(ctx, txApp, actorID, pageID, input.Action, auditShare); err != nil {
@@ -99,6 +105,10 @@ func executePublicMutationTransactionAt(
 		if err != nil {
 			return err
 		}
+		alreadyHas, err := publicMutationAlreadyHas(ctx, txApp, currentAuthorization, input, applied.Changed, state)
+		if err != nil {
+			return err
+		}
 		operation := storedPublicMutationOperation{
 			ID: security.RandomString(15), WorkspaceID: applied.State.WorkspaceID,
 			PageID: pageID, ActorID: actorID, RequestID: input.RequestID,
@@ -107,7 +117,7 @@ func executePublicMutationTransactionAt(
 		}
 		turn.Response = publicMutationResponse{
 			State: state, Operation: projectPublicMutationOperation(operation),
-			Replayed: false, Token: applied.Token,
+			Replayed: false, Token: applied.Token, AlreadyHas: alreadyHas, Connection: applied.Connection,
 		}
 		encoded, err := json.Marshal(turn.Response)
 		if err != nil {

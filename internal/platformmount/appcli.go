@@ -118,7 +118,7 @@ func validateApp(program Program, folder string, stdout, stderr io.Writer) error
 // validatePackage checks an app's package as it is, as whoever reviews one
 // does, and says who runs each of its actions.
 func validatePackage(file string, stdout io.Writer) error {
-	pack, err := os.ReadFile(file)
+	pack, err := readPackage(file)
 	if err != nil {
 		return err
 	}
@@ -179,6 +179,10 @@ func initApp(program Program, args []string, stdout io.Writer) error {
 	folders := []string{}
 	for rest := args; len(rest) > 0; {
 		if err := flags.Parse(rest); err != nil {
+			if slices.ContainsFunc(args, func(arg string) bool { return arg == "--worker" || arg == "-worker" }) {
+				return fmt.Errorf("--worker goes with --page-plugin, for a page plugin with a Go worker: %s — an app on the app platform has one without asking",
+					program.Command("app init <folder> --page-plugin --worker"))
+			}
 			return fmt.Errorf("%v — usage: %s (--page-plugin for a page plugin)", err,
 				program.Command("app init <folder> [--id …] [--slug …] [--name …] [--developer …]"))
 		}
@@ -328,7 +332,7 @@ func buildApp(program Program, folder, out string, stdout, stderr io.Writer) err
 	for _, note := range appwords.Notes(folder, platform.ManifestName, manifest) {
 		fmt.Fprintln(stderr, "Words: "+note+".")
 	}
-	for _, note := range append(screenNotes(files), appframe.TakenByUpload(checked.Device)...) {
+	for _, note := range slices.Concat(screenNotes(files), modulesApart(files), appframe.TakenByUpload(checked.Device)) {
 		fmt.Fprintln(stderr, "Screen: "+note+".")
 	}
 	// What its files ask that Leafen will answer otherwise.
@@ -374,7 +378,10 @@ func sqlSteps(folder string) ([]string, error) {
 	sort.SliceStable(names, func(a, b int) bool { return number(names[a]) < number(names[b]) })
 	steps := []string{}
 	for _, name := range names {
-		step, err := os.ReadFile(filepath.Join(folder, name))
+		step, err := appbuild.ReadAtMost(filepath.Join(folder, name), platform.MaxPackageBytes)
+		if errors.Is(err, appbuild.ErrOver) {
+			return nil, fmt.Errorf("the package wouldn't install: with data/%s, %w", name, platform.ErrUnpacksTooLarge)
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -427,11 +434,25 @@ func exists(file string) bool {
 	return err == nil
 }
 
-// addFolder adds a folder's files under its name, as the package keeps them.
+// readPackage is a package's bytes, read no further than what one may hold.
+func readPackage(file string) ([]byte, error) {
+	pack, err := appbuild.ReadAtMost(file, platform.MaxPackageBytes)
+	if errors.Is(err, appbuild.ErrOver) {
+		return nil, platform.ErrPackageTooLarge
+	}
+	return pack, err
+}
+
+// addFolder adds a folder's files under its name, as the package keeps them,
+// stopping at the one that makes it more than a package may hold.
 func addFolder(files map[string][]byte, root, part string) error {
 	base := filepath.Join(root, part)
 	if !exists(base) {
 		return nil
+	}
+	left := int64(platform.MaxPackageBytes)
+	for _, content := range files {
+		left -= int64(len(content))
 	}
 	return filepath.WalkDir(base, func(file string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() {
@@ -445,8 +466,12 @@ func addFolder(files map[string][]byte, root, part string) error {
 		if _, built := files[name]; built {
 			return nil
 		}
-		content, err := os.ReadFile(file)
+		content, err := appbuild.ReadAtMost(file, max(left, 0))
+		if errors.Is(err, appbuild.ErrOver) {
+			return fmt.Errorf("the package wouldn't install: with %s, %w", name, platform.ErrUnpacksTooLarge)
+		}
 		files[name] = content
+		left -= int64(len(content))
 		return err
 	})
 }

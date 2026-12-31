@@ -19,7 +19,7 @@ func readArchivedTeamspacePlaces(
 	err := app.DB().NewQuery(`
 		SELECT [[id]],[[workspace_id]],[[name]],[[icon]],[[description]],[[access]],
 			[[member_page_role]],[[open_page_role]],[[outside_access]],[[disable_publishing]],[[disable_guests]],[[disable_export]],[[members_can_invite]],
-			[[members_can_edit_sidebar]],[[archived_at]],[[revision]],[[created_by]],
+			[[members_can_edit_sidebar]],[[archived_at]],[[archived_outside]],[[revision]],[[created_by]],
 			[[updated_by]],[[created_at]],[[updated_at]]
 		FROM {{leafen_teamspaces}} [[teamspace]] INDEXED BY [[idx_leafen_teamspaces_workspace_archived]]
 		WHERE [[teamspace]].[[workspace_id]]={:workspaceId} AND [[teamspace]].[[deleted_at]]=0 AND [[teamspace]].[[archived_at]]>0
@@ -40,7 +40,7 @@ func readArchivedTeamspacePlaces(
 	if err != nil {
 		return nil, err
 	}
-	summaries, err := readTeamspaceSummaries(ctx, app, authority.Workspace.WorkspaceID, ids)
+	summaries, err := readTeamspaceSummaries(ctx, app, authority.Workspace.WorkspaceID, authority.Workspace.PrincipalID, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -96,7 +96,7 @@ func readArchivedTeamspaceSnapshotState(
 		err = txApp.DB().NewQuery(`
 			SELECT [[id]],[[workspace_id]],[[name]],[[icon]],[[description]],[[access]],
 				[[member_page_role]],[[open_page_role]],[[outside_access]],[[disable_publishing]],[[disable_guests]],[[disable_export]],[[members_can_invite]],
-				[[members_can_edit_sidebar]],[[archived_at]],[[revision]],[[created_by]],
+				[[members_can_edit_sidebar]],[[archived_at]],[[archived_outside]],[[revision]],[[created_by]],
 				[[updated_by]],[[created_at]],[[updated_at]]
 			FROM {{leafen_teamspaces}} INDEXED BY [[idx_leafen_teamspaces_workspace_archived]]
 			WHERE [[workspace_id]]={:workspaceId} AND [[deleted_at]]=0 AND [[archived_at]]>0
@@ -128,7 +128,7 @@ func readArchivedTeamspaceSnapshotState(
 		for _, row := range rows {
 			response.Decisions = append(response.Decisions, decideTeamspaceAccess(row, settings, memberships, nil, authority))
 		}
-		response.Summaries, err = readTeamspaceSummaries(ctx, txApp, workspaceID, ids)
+		response.Summaries, err = readTeamspaceSummaries(ctx, txApp, workspaceID, authority.Workspace.PrincipalID, ids)
 		if err != nil {
 			return err
 		}

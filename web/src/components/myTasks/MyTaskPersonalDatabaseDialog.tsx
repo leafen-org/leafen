@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Pencil, X } from "@/icons/leafen";
+import { Pencil, RoundCloseIcon } from "@/icons/leafen";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import styles from "./MyTaskPersonalDatabaseDialog.module.css";
@@ -31,7 +31,7 @@ export function MyTaskPersonalDatabaseDialog({ userName, onCreate, onClose }: { 
         setFailed("");
         onCreate(name.trim()).catch((error: unknown) => { setFailed(heldRefusalReason(error) || t("couldntCreate")); setBusy(false); });
       }}>
-        <button type="button" className={styles.close} aria-label={t("close")} onClick={onClose}><X size="small" aria-hidden="true" /></button>
+        <button type="button" className={styles.close} aria-label={t("close")} onClick={onClose}><RoundCloseIcon size="small" aria-hidden="true" /></button>
         <Pencil size="large" className={styles.art} aria-hidden="true" />
         <h2 id={titleId} className={styles.title}>{t("namePersonalDatabase")}</h2>
         <input className={styles.field} autoFocus={fieldFocusOnOpen()} value={name} placeholder={userName ? t("personalDatabasePlaceholder", { name: userName }) : undefined} aria-labelledby={titleId}

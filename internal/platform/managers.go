@@ -2,7 +2,6 @@ package platform
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"net/http"
 	"slices"
@@ -64,7 +63,7 @@ var duties = map[duty]struct{ managers, administrators bool }{
 // (forget) or with another file open.
 type handedApps struct {
 	mu   sync.Mutex
-	file *sql.DB
+	file *recordsFile
 	apps map[string][]string
 	// changing is held while who manages an app changes, and looking while apps no one manages are looked for.
 	changing, looking sync.Mutex

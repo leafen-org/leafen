@@ -1,11 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import styles from "./editorStyles.generated.module.css";
 import { PdfLocked } from "./PdfLocked";
+import { mendAppFilesRead } from "@/lib/failedAppFiles";
+import { reloadWhenAtRest } from "@/lib/reloadAtRest";
 import { codeAsPageStands } from "@/lib/screenLoad";
 import { touchScreen } from "@/lib/screenKind";
-import { openPdf, type PdfJs } from "../../../../shared-web/src/pdfPages";
+import { openPdf, pdfJsFailed, type PdfJs } from "../../../../shared-web/src/pdfPages";
 import { pickFromBeside } from "../../../../shared-web/src/pickedBeside";
 import { keepPicksToWords } from "../../../../shared-web/src/pickedWords";
+
+declare const __LEAFEN_PDF_PICTURE_SCRIPTS__: string;
 
 let pdfJs: Promise<PdfJs> | null = null;
 
@@ -18,6 +22,7 @@ let pdfJs: Promise<PdfJs> | null = null;
 // it works with, and has them without a connection.
 function loadPdfJs() {
   pdfJs ??= codeAsPageStands(() => Promise.all([import("pdfjs-dist/legacy/build/pdf.mjs"), import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url")])).then(([module, worker]) => {
+    if (!module.getDocument) throw new SyntaxError("pdf.js came cut short.");
     module.GlobalWorkerOptions.workerSrc = worker.default;
     // Typed as the other screens' copy is, whose types say more of a page's viewport than the package's own.
     return module as unknown as PdfJs;
@@ -91,7 +96,7 @@ export function PdfPages({ url, title, onFailed, boxRef, height }: {
       if (!wrong && opens.current?.url === url) return give(opens.current.password);
       if (current) setLocked({ wrong, give: (password) => { opens.current = { url, password }; give(password); } });
     });
-    void openPdf({ url }, ask, { code: loadPdfJs, signal: leaving.signal }).then(async ({ document: loaded }) => {
+    void openPdf({ url }, ask, { code: loadPdfJs, pictureScripts: __LEAFEN_PDF_PICTURE_SCRIPTS__, signal: leaving.signal }).then(async ({ document: loaded }) => {
       const { TextLayer } = await loadPdfJs();
       if (!current) return;
       setLocked(null);
@@ -122,8 +127,10 @@ export function PdfPages({ url, title, onFailed, boxRef, height }: {
         await new TextLayer({ textContentSource: page.streamTextContent(), container: text, viewport }).render();
         keepPicksToWords(text);
       }
-    }).catch(() => {
+    }).catch(async (error: unknown) => {
       if (current) failed.current();
+      // pdf.js that a browser kept cut short opens no PDF in this page, and once it has come whole does in the next.
+      if (pdfJsFailed(error) && await mendAppFilesRead()) reloadWhenAtRest({ shown: true, why: "screen-code-failed" });
     });
     return () => {
       current = false;

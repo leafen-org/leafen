@@ -2,6 +2,7 @@
   "main": {
     "failed": "Det gick inte att öppna appen.",
     "opening": "Öppnar …",
+    "readying": "Förbereder appen …",
     "again": "Försök igen",
     "unreachable": "Leafen svarade inte.",
     "app_not_found": "Ingen app är installerad på den här adressen.",
@@ -29,7 +30,13 @@
     "outAnyone": "Det som skickas ut: den här appen kan skicka det den ser här vart som helst på internet.",
     "outSome": "Det som skickas ut: den här appen kan skicka det den ser här till platser som din administratör har tillåtit.",
     "outPlaces": "Det som skickas ut: den här appen kan skicka det den ser här till de här platserna.",
-    "outNone": "Det som skickas ut: inget. Den här appen skickar inte det den ser här utanför servern.",
+    "outEmails": "Personers e-postadresser: den här appen kan låta Leafen skicka e-postadresser till personer här till de här platserna, och ser dem aldrig själv.",
+    "outEmailsSet": "en plats som din administratör har angett",
+    "outNone": "Det som skickas ut: på eget initiativ skickar den här appen inget av det den ser här till någon plats utanför servern.",
+    "standsOpen": "Det den skriver på platser som redan är öppna för utomstående ({places}) kan ses där, och en länk som den skriver öppnas när någon klickar på den.",
+    "standsPages": "sidor publicerade på webben",
+    "standsDrive": "filer och mappar som är öppna för alla med länken",
+    "standsMessenger": "kanaler som har gäster eller andra organisationer eller är anslutna till Slack",
     "button": "Vad den får göra",
     "notices": "Avisera mig",
     "location": "Låt den veta var jag är",
@@ -100,8 +107,10 @@
   "address": {
     "title": "{app}: lägg till en adress",
     "lead": "Den hamnar i listan ”{name}”. Appen gör bara det du markerar där och kan se namnet och adressen.",
+    "filled": "{app} har fyllt i den här adressen. Kontrollera den och ändra det som inte stämmer innan du lägger till den.",
     "name": "Namn",
     "address": "Adress",
+    "goes": "Ansluter till",
     "hint": "Med en sökväg ansluter appen bara under den. Om bara en port ska kontrolleras anger du en värd och port, till exempel nas.example.com:22.",
     "label": "Vad appen får göra",
     "read": "Läsa",
@@ -199,6 +208,18 @@
     "replace": "Byt",
     "keep": "Behåll {was}"
   },
+  "server": {
+    "moved": "Den här serverns data har flyttats till en annan server. Ändringar som görs här sparas inte.",
+    "movedNoAddress": "Den här serverns data har flyttats till en annan server. Ändringar som görs här sparas inte. Öppna Leafen på adressen till den server som tog över data.",
+    "openMoved": "Öppna den nya servern",
+    "paused": "Den här servern kan just nu inte nå sin säkerhetskopieringsplats och reservservern kan komma att ta över, så den tar inte emot ändringar förrän den kan nå den.",
+    "handingOver": "Den här servern håller just nu på att växla över till sin reservserver, så den tar inte emot ändringar.",
+    "standby": "Det här är en reservserver: den följer en annan server och tar inte emot några egna ändringar, eftersom dess data, inklusive konton och administratörer, ersätts när den tar över.",
+    "standbyOf": "Det här är reservservern för {address}: den tar inte emot några egna ändringar, eftersom dess data – konton och administratörer inräknade – ersätts av den serverns när den tar över.",
+    "openPrimary": "Öppna primärservern",
+    "another": "En annan Leafen-server finns på den här adressen nu. Din inloggning och allt som inte har sparats än finns kvar på den här enheten, och allt fortsätter automatiskt när din server är tillbaka.",
+    "anotherGo": "Använd den här servern"
+  },
   "guest": {
     "busy": "Det är för många här just nu. Försök igen om en minut.",
     "gone": "Den här länken går inte längre att använda. Be den som skickade den om en ny.",
@@ -207,14 +228,22 @@
     "unreachable": "Leafen svarade inte. Försök igen om en stund.",
     "logIn": "Logga in",
     "closed": "Ingen kan komma in via den här länken just nu.",
+    "notOnSite": "Det här går inte att öppna på den här webbplatsen just nu.",
     "host": "Appen ”{app}” på servern {server}.",
     "hostUnnamed": "Appen ”{app}” på den här servern.",
-    "contact": "Frågor:"
+    "contact": "Frågor:",
+    "moved": "Den här sidan har flyttats till en ny adress.",
+    "openMoved": "Öppna på den nya adressen",
+    "movedNoAddress": "Den här sidan har flyttats till en ny adress. Be den som skickade länken till dig om den nya adressen.",
+    "movedLink": "Den här sidan har flyttats till en ny adress. Öppna länken du fick igen.",
+    "notNow": "Det här går inte att öppna här just nu. Försök igen om en stund."
   },
   "guests": {
     "letTitle": "Vill du tillåta inbjudningslänkar i {app}?",
     "letBody": "Alla som använder {app} kan då skapa en inbjudningslänk som släpper in någon utan konto i ett av appens rum en stund. Den som kommer via länken når bara det rummet och inga av Leafens data.",
     "letBack": "Du kan stänga av det när som helst: öppna den här appen i Serveradmin → Appar.",
+    "asksAgain": "Om du tillåter det här tillfrågas {people} personer igen om att tillåta en app. Tills var och en svarar gör appen ingenting för den personen, varken vid en bestämd tid eller när en databas ändras.",
+    "asksAgainOne": "Om du tillåter det här tillfrågas 1 person igen om att tillåta en app. Tills personen svarar gör appen ingenting för den personen, varken vid en bestämd tid eller när en databas ändras.",
     "let": "Tillåt och skapa länken",
     "askTitle": "Vill du be en administratör om inbjudningslänkar?",
     "askBody": "{app} kan skapa inbjudningslänkar när serverns administratör har tillåtit det.",
@@ -241,6 +270,10 @@
     "body": "Din webbläsare lät inte appen kopiera detta. Kopiera det här.",
     "copy": "Kopiera"
   },
+  "shut": {
+    "line": "Inte påslaget för den här appen av serverns administratör:",
+    "close": "Stäng"
+  },
   "needs": {
     "title": "{app} behöver {other}",
     "not_approved": "Serverns administratör har inte låtit {app} använda {other}.",
@@ -251,6 +284,8 @@
     "what": "Vad den skulle göra där: {action}",
     "let": "Tillåt",
     "letBody": "{app} kan då använda {other}, för varje person som själv tillåter det.",
+    "asksAgain": "Om du tillåter det här tillfrågas {people} personer igen om att tillåta en app. Tills var och en svarar gör appen ingenting för den personen, varken vid en bestämd tid eller när en databas ändras.",
+    "asksAgainOne": "Om du tillåter det här tillfrågas 1 person igen om att tillåta en app. Tills personen svarar gör appen ingenting för den personen, varken vid en bestämd tid eller när en databas ändras.",
     "manage": "Öppna Serveradmin → Appar",
     "ask": "Fråga administratören",
     "askBack": "Du får en avisering när du har fått svar.",
@@ -275,8 +310,10 @@
     "not_declared": "Den här versionen av {app} använder det inte.",
     "not_approved": "Serverns administratör har inte slagit på det.",
     "not_set": "Serverns administratör har inte konfigurerat det som behövs än.",
+    "other_server": "En annan server kan också ha dessa data, så det här ligger på vänt tills serverns administratör bestämmer.",
     "guests": "Det här kan inte användas utan konto.",
     "link_room": "Din inbjudningslänk släpper bara in dig i sitt eget rum.",
+    "embedded": "Det här kan inte användas när appen visas på en annan webbplats.",
     "by_upload": "En apps skärm kan inte slå på kameran eller mikrofonen. Foton och videor tas när du laddar upp dem.",
     "no_camera": "En apps skärm kan inte slå på kameran eller mikrofonen.",
     "location_declined": "Du valde att inte låta den här appen veta var du är. Du kan ändra det i Vad den får göra, i menyn för appens ikon på startskärmen.",
@@ -290,6 +327,8 @@
     "other": "Det går inte att använda nu.",
     "open": "Slå på",
     "wide": "När det är på kan det som personer skriver i {app} skickas vart som helst utanför Leafen, och det som har skickats kan inte tas tillbaka.",
+    "asksAgain": "Om du slår på det här tillfrågas {people} personer igen om att tillåta en app. Tills var och en svarar gör appen ingenting för den personen, varken vid en bestämd tid eller när en databas ändras.",
+    "asksAgainOne": "Om du slår på det här tillfrågas 1 person igen om att tillåta en app. Tills personen svarar gör appen ingenting för den personen, varken vid en bestämd tid eller när en databas ändras.",
     "openMail": "Öppna Serveradmin → E-postleverans",
     "wants": "Inte angivet än: {names}",
     "serviceOff": "{service} är avstängt på den här servern.",
@@ -305,12 +344,15 @@
     "openManage": "Öppna appens hantering",
     "endpointsShut": "Slutpunkter som inte har öppnats än: {names}",
     "endpoint": "{name}: när den har öppnats svarar den vem som helst, utan inloggning. Det är upp till {app} att kontrollera vem som kommer.",
+    "endpointImages": "Dess bilder kan visas även på andra webbplatser.",
+    "endpointFrames": "Inuti dess sidor visas andra webbplatser.",
     "endpointShort": "Den får också kortadressen {address}.",
     "endpointOpen": "Öppna för vem som helst"
   },
   "parts": {
     "files": "Appfiler",
     "units": "Drives avdelningar",
+    "people.byEmail": "Söka personer via e-post",
     "plugins": "Kod som andra skrivit",
     "jobs": "Arbete som görs senare",
     "notices": "Aviseringar",
@@ -321,6 +363,7 @@
     "network.hooks": "Skicka till webhooks",
     "network.outside": "Öppna externa sidor",
     "network.relay": "Externa tjänster",
+    "network.emails": "Skicka ut personers e-postadresser",
     "network.sockets": "Externa tjänster",
     "network.direct": "Externa tjänster",
     "network.oauth": "Externa konton",
@@ -333,6 +376,9 @@
     "guests.actions": "Personer utan konto",
     "guests.files": "Filer från personer utan konto",
     "uses.pages": "Sidor",
+    "uses.pages.change": "Redigering av sidor",
+    "tables": "Appens tabeller i sidorna",
+    "events": "Lyssning efter ändringar i appens tabeller",
     "uses.messenger": "Messenger",
     "uses.drive": "Drive",
     "uses.apps": "Andra appar",
@@ -355,6 +401,7 @@
   "pick": {
     "title": "{app}: välj personer",
     "titleOne": "{app}: välj en person",
+    "asks": "Med ord från {app}",
     "upTo": "Du kan välja upp till {count}. Appen får bara veta namnen på dem du väljer.",
     "find": "Namn eller e-postadress",
     "reading": "Söker …",
@@ -369,6 +416,11 @@
     "remove": "Ta bort {name}",
     "cancel": "Avbryt",
     "failed": "Det gick inte att läsa personerna."
+  },
+  "share": {
+    "title": "Dela via länk",
+    "close": "Stäng",
+    "failed": "Det gick inte att öppna det här. Kontrollera anslutningen och försök igen."
   },
   "manage": {
     "title": "{app}: hantera",
@@ -592,12 +644,15 @@
     "file_kept": "Den här filen kan inte kopieras, eller så tar mappen inte emot den.",
     "guest_link_closed": "Ingen kan komma in via den här länken just nu.",
     "guest_link_needed": "Du kan bara göra det här via en länk som du har fått.",
+    "embedded": "Du kan inte logga in när appen visas på en annan webbplats.",
     "not_pressed": "Det här körs bara när du själv trycker för det.",
     "too_many_files": "Du valde fler filer än vad som kan väljas samtidigt.",
     "guest_files_full": "Det går inte att lägga in fler filer i den här appen just nu.",
     "guest_files_closed": "Inga filer kan läggas in i den här appen just nu.",
     "guest_no_files": "Den här appen tar inte emot filer från personer utan konto.",
     "oauth_closed": "Inloggningen stängdes innan den var klar.",
-    "too_many_accounts": "Du har så många konton här som den här appen kan ha. Koppla från ett först."
+    "too_many_accounts": "Du har så många konton här som den här appen kan ha. Koppla från ett först.",
+    "server_moved": "Servern har flyttats till en ny adress, så inget sparas här.",
+    "server_paused": "Inget kan sparas på den här servern just nu."
   }
 }

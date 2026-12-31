@@ -1,0 +1,38 @@
+/* A relation's group named in its head (GroupPageName): its page's icon in a
+   20px box, 18 of it a page's glyph and 19.2 an icon picked for the page, and
+   4px on its name, 14px/500, underlined as a relation's in a cell — all in a
+   press area 3px around, as an option's chip (tableGroupNameButton), shaded
+   under the pointer and ringed after keys. Each head only places it. */
+.groupPageName {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 3px;
+  border-radius: 6px;
+  color: var(--text-default);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-decoration: none;
+}
+.groupPageIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  color: var(--icon-secondary);
+}
+.groupPageIcon svg[data-notion-native-icon-name] {
+  width: 19.2px;
+  height: 19.2px;
+}
+.groupPageName:hover {
+  background: var(--bg-hover);
+}
+.groupPageName:focus-visible {
+  outline: none;
+  box-shadow: var(--keyboard-focus-ring);
+}

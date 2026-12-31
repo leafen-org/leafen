@@ -17,5 +17,12 @@
   "toast": {
     "locked": "Seite ist gesperrt",
     "moveFailed": "Block konnte nicht verschoben werden"
+  },
+  "underWay": {
+    "moving": "Blöcke werden verschoben",
+    "copying": "Blöcke werden dupliziert",
+    "moved": "Blöcke verschoben",
+    "copied": "Blöcke dupliziert",
+    "dismiss": "Schließen"
   }
 }

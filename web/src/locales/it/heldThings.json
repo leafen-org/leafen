@@ -1,0 +1,92 @@
+{
+  "understood": "OK",
+  "open": "Apri",
+  "turnOn": "Attiva",
+  "others": "Vedi cos'altro è arrivato disattivato",
+  "openSettings": "Apri impostazioni",
+  "reading": "Caricamento in corso…",
+  "readFailed": "Impossibile caricare questo elemento.",
+  "readAgain": "Riprova",
+  "pressToOpen": "Premi per aprire",
+  "pressToTurnOn": "Premi per attivare",
+  "off": {
+    "screen": "Questo contenuto incorporato da {{site}} è disattivato",
+    "screenAlone": "Questo contenuto incorporato è disattivato",
+    "picture": "Questa immagine di {{site}} è disattivata",
+    "pictureAlone": "Questa immagine è disattivata",
+    "video": "Questo video di {{site}} è disattivato",
+    "videoAlone": "Questo video è disattivato",
+    "audio": "Questo audio di {{site}} è disattivato",
+    "audioAlone": "Questo audio è disattivato",
+    "pdf": "Questo PDF di {{site}} è disattivato",
+    "pdfAlone": "Questo PDF è disattivato",
+    "file": "Questo file di {{site}} è disattivato",
+    "fileAlone": "Questo file è disattivato",
+    "htmlAlone": "Questo HTML è disattivato",
+    "htmlNamed": "L'HTML “{{name}}” è disattivato",
+    "appNamed": "Il blocco app “{{name}}” è disattivato",
+    "appAlone": "Questo blocco app è disattivato"
+  },
+  "gone": "Ciò che era qui non si trova più.",
+  "barred": "Le impostazioni della tua organizzazione mantengono disattivato questo elemento.",
+  "stillOff": "Questo elemento è ancora disattivato.",
+  "whoTurnsOn": "Chi può modificare questa pagina può attivare questo elemento.",
+  "whoTurnsOnHtml": "Chi può modificare la pagina in cui si trova può attivarlo.",
+  "blank": "Dove deve inviare?",
+  "blankDetail": "Questo elemento è arrivato senza indirizzo né destinatario. Appena ne aggiungi uno, è attivo.",
+  "failed": "Attivazione non riuscita. Riprova.",
+  "button": {
+    "title": "Vuoi attivare questo pulsante?",
+    "titleNamed": "Vuoi attivare “{{name}}”?",
+    "detail": "Questo pulsante è arrivato con un'importazione e invia a una destinazione al di fuori di Leafen. Una volta attivo, funziona per tutti."
+  },
+  "automation": {
+    "title": "Vuoi attivare questa automazione?",
+    "titleNamed": "Vuoi attivare “{{name}}”?",
+    "detail": "Questa automazione è arrivata con un'importazione. Una volta attiva, viene eseguita automaticamente.",
+    "blankDetail": "Questa automazione è arrivata senza indirizzo né destinatario. Aggiungine uno, poi attivala."
+  },
+  "frame": {
+    "screen": {
+      "title": "Vuoi aprire questo contenuto incorporato da un altro sito?",
+      "detail": "Questo elemento è arrivato con un'importazione. Una volta aperto, chiunque veda questa pagina vede anche l'elemento e si connette a quel sito."
+    },
+    "picture": {
+      "title": "Vuoi aprire questa immagine di un altro sito?",
+      "detail": "Questo elemento è arrivato con un'importazione. Una volta aperto, chiunque veda questa pagina vede anche l'elemento e si connette a quel sito."
+    },
+    "video": {
+      "title": "Vuoi aprire questo video di un altro sito?",
+      "detail": "Questo elemento è arrivato con un'importazione. Una volta aperto, chiunque veda questa pagina vede anche l'elemento e si connette a quel sito."
+    },
+    "audio": {
+      "title": "Vuoi aprire questo audio di un altro sito?",
+      "detail": "Questo elemento è arrivato con un'importazione. Una volta aperto, chiunque veda questa pagina vede anche l'elemento e si connette a quel sito."
+    },
+    "pdf": {
+      "title": "Vuoi aprire questo PDF di un altro sito?",
+      "detail": "Questo elemento è arrivato con un'importazione. Una volta aperto, chiunque veda questa pagina vede anche l'elemento e si connette a quel sito."
+    },
+    "file": {
+      "title": "Vuoi aprire questo file di un altro sito?",
+      "detail": "Questo link a un file è arrivato con un'importazione. Una volta aperto, chiunque veda questa pagina può usarlo."
+    }
+  },
+  "html": {
+    "title": "Vuoi aprire questo HTML?",
+    "titleNamed": "Vuoi aprire “{{name}}”?",
+    "detail": "Questo HTML è arrivato con un'importazione. Non può leggere nulla in Leafen, ma può connettersi ad altri siti. Non inserirvi mai una password."
+  },
+  "app": {
+    "title": "Vuoi attivare questo blocco app?",
+    "titleNamed": "Vuoi attivare il blocco app “{{name}}”?",
+    "detail": "Questo blocco è arrivato con un'importazione. Una volta attivo, l'app viene eseguita con le impostazioni arrivate insieme al blocco."
+  },
+  "step": {
+    "off": "Disattivato: {{type}}",
+    "offTo": "Disattivato: {{type}} a {{site}}",
+    "blank": "Ancora nessun destinatario: {{type}}",
+    "fill": "Aggiungi destinatario",
+    "replace": "Sostituisci con il mio"
+  }
+}

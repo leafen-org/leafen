@@ -27,6 +27,8 @@
   "creating": "Se creează…",
   "restricted": "Organizația ta permite doar proprietarilor și administratorilor să creeze spații de lucru noi cu domeniul adresei tale de e-mail. Cere unui administrator să te invite într-un spațiu de lucru.",
   "join": {
+    "windowTitle": "Alătură-te unui spațiu de lucru",
+    "creationKept": "Doar proprietarii și administratorii organizației tale pot crea spații de lucru noi.",
     "title": "Spații de lucru cărora te poți alătura",
     "members_one": "{{count}} membru",
     "members_few": "{{count}} membri",
@@ -34,6 +36,7 @@
     "join": "Alătură-te",
     "joining": "Se alătură…",
     "disabled": "Politica acestui server nu permite adăugarea de membri în spații de lucru.",
+    "closed": "Nu te mai poți alătura acestui spațiu de lucru pe baza domeniului adresei tale de e-mail.",
     "failed": "Nu te-ai putut alătura spațiului de lucru. Încearcă din nou.",
     "loadFailed": "Nu s-au putut încărca spațiile de lucru cărora te poți alătura"
   }

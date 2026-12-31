@@ -91,6 +91,12 @@
   overflow-wrap: anywhere;
 }
 
+/* A page listed that opens reads as a link, not as one more name. */
+.lackedLink {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 @container settings (max-width: 600px) {
   .summaryRow {
     align-items: flex-start;
@@ -106,6 +112,13 @@
     text-align: start;
   }
 
+  /* A row with a button keeps it at the row's end, its words beside it, as the settings' own rows do. */
+  .summaryRow:has(> button) {
+    align-items: center;
+    flex-direction: row;
+    gap: 16px;
+  }
+
   /* Over its value, a name has the row's whole width. */
   .summaryRow > :first-child:has(+ :is(strong, code, time)) {
     max-width: none;
@@ -113,8 +126,13 @@
 }
 
 /* The line that says what a group does, over its rows. */
-.lead {
+.lead.lead {
   margin-bottom: 16px;
+}
+
+/* What opens the locked backups, under their list, as far from it as its rows are from each other. */
+.opener {
+  margin-block-start: 16px;
 }
 
 /* What most never need, folded under its question. */

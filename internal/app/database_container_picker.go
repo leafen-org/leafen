@@ -27,9 +27,13 @@ const (
 // databaseContainerPickerItem carries the view to copy into a new linked
 // database, which owns its views instead of sharing the original's.
 type databaseContainerPickerItem struct {
-	ID           string          `json:"id"`
-	PageID       string          `json:"pageId"`
-	PageTitle    string          `json:"pageTitle"`
+	ID     string `json:"id"`
+	PageID string `json:"pageId"`
+	// None of a page closed to the reader (SharedAlone).
+	PageTitle string `json:"pageTitle"`
+	// Shared with the reader on its own: the page that holds it is closed to
+	// them, and says neither its name nor its kind here.
+	SharedAlone  bool            `json:"sharedAlone,omitzero"`
 	DataSourceID string          `json:"dataSourceId"`
 	ViewID       string          `json:"viewId"`
 	ViewType     string          `json:"viewType"`
@@ -136,7 +140,9 @@ func readDatabaseContainerPicker(event *core.RequestEvent) error {
 		(match != "" && match != "name") {
 		return refused(databaseContainerPickerProblem(workspaceID, query, adds, lead, match, limit, len(first)))
 	}
-	workspace, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceRead)
+	// A guest is answered too, with the databases shared with them, as their
+	// search is (database_container_picker_reader.go).
+	workspace, err := authorizeWorkspaceReader(event.App, user.Id, workspaceID)
 	if isPermissionDenied(err) {
 		return apiError(event, http.StatusNotFound, errorCodeWorkspaceNotFound, "Workspace not found.")
 	}
@@ -169,7 +175,10 @@ func readDatabaseContainerPicker(event *core.RequestEvent) error {
 	// couldn't link and stopped there came back empty to a list that asks
 	// once (the sidebar's "데이터베이스 보기" picker), with more to link
 	// behind it (2026-11-23). Each decision on a page is asked once.
-	judge := withAccessMemo(event.App)
+	reader, err := newDatabaseContainerPickerReader(event.App, user.Id)
+	if err != nil {
+		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeGraphReadFailed, "Couldn't load the database.", err)
+	}
 	response := databaseContainerPickerResponse{Items: []databaseContainerPickerItem{}}
 	for size := databaseContainerPickerScanLimit; ; size = min(size*2, windowFillLargest) {
 		var candidates []databaseContainerPickerCandidate
@@ -187,7 +196,7 @@ func readDatabaseContainerPicker(event *core.RequestEvent) error {
 				break
 			}
 			processed++
-			item, shown := databaseContainerPickerShows(judge, user.Id, workspace, workspaceID, candidate, keywords, rowless)
+			item, shown := databaseContainerPickerShows(reader, workspace, workspaceID, candidate, keywords, rowless)
 			if shown {
 				response.Items = append(response.Items, item)
 			}
@@ -211,7 +220,7 @@ func readDatabaseContainerPicker(event *core.RequestEvent) error {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeGraphReadFailed, "Couldn't load the database.", err)
 	}
 	// The view it opens with, as its reader reads its settings.
-	sight, err := settingsSightFor(event.App, user.Id)
+	sight := newSettingsSight(event.App, user.Id)
 	for index := range response.Items {
 		if err == nil {
 			item := &response.Items[index]
@@ -235,18 +244,20 @@ func readDatabaseContainerPicker(event *core.RequestEvent) error {
 
 // databaseContainerPickerShows is the item a found source is in the list,
 // or false where it isn't: one taking no added rows a list of those asks,
-// one on a page the reader may not read or in another workspace, one in a
+// one the reader may open neither by its page nor by its own shares, or in
+// another workspace, one in a
 // page in the trash or under one — gone there with it, no list to link,
 // move to or relate to offers it — and one found by its place by what of
 // that place the reader can't read.
 func databaseContainerPickerShows(
-	judge core.App, readerID string, workspace workspaceAuthorization, workspaceID string,
+	reader databaseContainerPickerReader, workspace workspaceAuthorization, workspaceID string,
 	candidate databaseContainerPickerCandidate, keywords workspaceSearchKeywords, rowless map[string]bool,
 ) (databaseContainerPickerItem, bool) {
 	if rowless[candidate.DataSourceID] {
 		return databaseContainerPickerItem{}, false
 	}
-	page, err := authorizePage(judge, readerID, candidate.PageID, permissionWorkspaceRead)
+	judge := reader.judge
+	page, err := reader.opens(candidate)
 	// dropped read: a picker's list only; unread, the database isn't offered this time, never one closed
 	if err != nil || page.Workspace.OwnerID != workspace.OwnerID ||
 		page.Workspace.WorkspaceID != workspaceID {
@@ -256,8 +267,12 @@ func databaseContainerPickerShows(
 	if trashed, err := pageInTrashPath(judge, candidate.PageID); err != nil || trashed {
 		return databaseContainerPickerItem{}, false
 	}
+	alone := page.DatabaseOnly != ""
 	if candidate.byPlace {
-		held, err := databaseContainerPickerPlaceHolds(judge, readerID, page.Page, cmp.Or(candidate.listedAs, candidate.Title), keywords)
+		if alone { // its place is closed to them
+			return databaseContainerPickerItem{}, false
+		}
+		held, err := databaseContainerPickerPlaceHolds(judge, reader.id, page.Page, cmp.Or(candidate.listedAs, candidate.Title), keywords)
 		if err != nil || !held {
 			return databaseContainerPickerItem{}, false
 		}
@@ -277,9 +292,13 @@ func databaseContainerPickerShows(
 			return databaseContainerPickerItem{}, false
 		}
 	}
+	pageTitle := ""
+	if !alone {
+		pageTitle = page.Page.GetString("title")
+	}
 	return databaseContainerPickerItem{
-		ID: candidate.ID, PageID: candidate.PageID,
-		PageTitle: page.Page.GetString("title"), DataSourceID: candidate.DataSourceID,
+		ID: candidate.ID, PageID: candidate.PageID, SharedAlone: alone,
+		PageTitle: pageTitle, DataSourceID: candidate.DataSourceID,
 		ViewID: candidate.ViewID, ViewType: view.Type, ViewName: view.Name,
 		ViewConfig: json.RawMessage(view.Config), Title: candidate.Title,
 	}, true
@@ -289,13 +308,18 @@ func databaseContainerPickerShows(
 func fillDatabaseContainerPickerPageKinds(app core.App, closer func() searchMentionCloser, items []databaseContainerPickerItem) error {
 	ids := make([]string, 0, len(items))
 	for _, item := range items {
-		ids = append(ids, item.PageID)
+		if !item.SharedAlone {
+			ids = append(ids, item.PageID)
+		}
 	}
 	kinds, err := loadPageNameKinds(app, closer, ids)
 	if err != nil {
 		return err
 	}
 	for index := range items {
+		if items[index].SharedAlone {
+			continue
+		}
 		named, found := kinds[items[index].PageID]
 		if !found {
 			named = pageNameKind{Kind: pageKindPage}

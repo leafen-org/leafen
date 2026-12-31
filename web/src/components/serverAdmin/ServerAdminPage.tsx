@@ -7,6 +7,7 @@ import { noteUpdatesSeen } from "@/components/admin/updatesSeen";
 import { useAdministratorAccess } from "@/components/product/useAdministratorAccess";
 import { useFoundSettingsRow, type FoundSettingsRow } from "@/components/settings/settingsFoundRow";
 import { useSettingsRowWrap } from "@/components/settings/settingsRowWrap";
+import { useSelectedInSight } from "@/components/settings/useSelectedInSight";
 import { InSettingsContext } from "@/components/settings/settingsSurface";
 import { SettingsPageTitle } from "@/components/settings/SettingsSectionTitle";
 import { mayLeaveSettings } from "@/components/settings/settingsUnsaved";
@@ -37,6 +38,7 @@ import { ServerMovedWorkspaces } from "./ServerMovedWorkspaces";
 import type { ManageAppsPlace } from "@/components/manageApps/ManageApps";
 import styles from "./ServerAdminPage.module.css";
 import { ownWords } from "@/lib/textDirection";
+import { RevokedImport } from "../bringIn/RevokedImport";
 
 // Stands in while no workspace of the person's is known: its settings are read only for one.
 const NO_WORKSPACE = { id: "", organizationId: "" } as Workspace;
@@ -69,6 +71,7 @@ export function ServerAdminPage({ session }: { session: Session }) {
   const administrator = useAdministratorAccess(session);
   const { phone } = useSidebarLayout(true);
   const panelRef = useRef<HTMLDivElement>(null);
+  const sectionsRef = useRef<HTMLDivElement>(null);
 
   // The person's workspace this page was come to from, the one this browser
   // remembers them in, else their first they are a member of; null for none.
@@ -113,14 +116,8 @@ export function ServerAdminPage({ session }: { session: Session }) {
   }, [named, title]);
 
   // Another section opens at its top before its frame paints; a part asked for is brought into sight there.
-  const scrollStart = useRef<((now?: boolean) => void) | null>(null);
-  useLayoutEffect(() => {
-    const stop = scrollStartBeforePaint([panelRef.current]);
-    scrollStart.current = stop;
-    return () => stop();
-  }, [section]);
-  const scrollStartNow = useCallback(() => scrollStart.current?.(true), []);
-  useSettingsPartReveal(panelRef, place.part, section, scrollStartNow);
+  useLayoutEffect(() => scrollStartBeforePaint([panelRef.current]), [section]);
+  useSettingsPartReveal(panelRef, place.part, section);
   // The rows the settings search found here, lit as the page opens at them once it knows its sections.
   const [foundRow, setFoundRow] = useState<FoundSettingsRow | null>(null);
   useEffect(() => {
@@ -128,7 +125,7 @@ export function ServerAdminPage({ session }: { session: Session }) {
     const lit = takeArrivingLit(section);
     if (lit) setFoundRow({ section, titles: lit, picked: Date.now() });
   }, [ready, section]);
-  useFoundSettingsRow(panelRef, foundRow, section, scrollStartNow);
+  useFoundSettingsRow(panelRef, foundRow, section);
   const readAgain = useSettingsReadAgain(panelRef, null, async () => undefined, section);
   // Updates shown on a newer version is that version seen by this
   // administrator: the lines to it mark it no more (updatesSeen.ts), past
@@ -140,6 +137,8 @@ export function ServerAdminPage({ session }: { session: Session }) {
     return afterNextPaint(() => noteUpdatesSeen(session, shownSettings, setShownSettings));
   }, [ready, section, session, shownSettings, setShownSettings]);
   useSettingsRowWrap(panelRef, section);
+  // The section shown stays in sight in the list, which scrolls sideways on a phone (useSelectedInSight.ts).
+  useSelectedInSight(sectionsRef, section, `${ready}:${sections.join()}`);
 
   const open = (next: ServerAdminSection, part?: string) => {
     if (next === section && !part) return;
@@ -208,9 +207,9 @@ export function ServerAdminPage({ session }: { session: Session }) {
             <h1 className={styles.headTitle}>{title}</h1>
             {serverName ? <span className={styles.headServer} data-server-admin-name {...ownWords()}>{serverName}</span> : null}
           </div>
-          <div className={styles.sections}>
+          <div ref={sectionsRef} className={styles.sections}>
             {sections.map((item) => (
-              <button key={item} type="button" className={windowStyles.navItem} data-leafen-own=""
+              <button key={item} type="button" className={windowStyles.navItem}
                 data-server-admin-section={item} data-active={item === section ? "true" : undefined}
                 aria-current={item === section ? "page" : undefined} onClick={() => open(item)}>
                 <SettingsSectionIcon section={item} />
@@ -236,6 +235,7 @@ export function ServerAdminPage({ session }: { session: Session }) {
               <ManagedUsers session={session} organizationId={workspace?.organizationId ?? ""} place="server" account={place.account} />
             ) : administrator.settings ? (
               <SettingsPageTitle.Provider value={labels.section(section)}>
+                <RevokedImport session={session} id={place.revokedImport ?? ""} />
                 <Fragment key={readAgain}>
                   <AdministratorSettingsContent
                     key="server"

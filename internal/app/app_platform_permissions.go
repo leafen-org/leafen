@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -224,9 +225,20 @@ func appPermissions(manifest appManifest) []appPermissionWire {
 		if data.Locked {
 			add("lockedData", data.Key, "low")
 		}
+		// No one sees it, its workspace's owner and the administrator neither.
+		if data.Hidden {
+			add("hiddenData", data.Key, "medium")
+		}
+		// Made in the private pages of each person who uses the app.
+		if data.PerPerson {
+			add("perPersonData", data.Key, "low")
+		}
 	}
 	return list
 }
+
+// appDataLines are the lines about data the app makes, by its entry's key.
+var appDataLines = []string{"lockedData", "hiddenData", "perPersonData"}
 
 // appPackagePermissions are a kept package's permission lines, its data
 // named as people find it once installed: what the entry's setup step
@@ -239,7 +251,7 @@ func appPackagePermissions(app core.App, packageHash string, manifest appManifes
 	steps := map[string]appDataStep{}
 	read := map[string]bool{}
 	for _, data := range manifest.Data {
-		if !data.Locked || read[data.File] {
+		if !data.Locked && !data.Hidden && !data.PerPerson || read[data.File] {
 			continue
 		}
 		read[data.File] = true
@@ -256,7 +268,7 @@ func appPackagePermissions(app core.App, packageHash string, manifest appManifes
 		}
 	}
 	for index := range lines {
-		if step, found := steps[lines[index].Detail]; found && lines[index].Kind == "lockedData" {
+		if step, found := steps[lines[index].Detail]; found && slices.Contains(appDataLines, lines[index].Kind) {
 			lines[index].Name = appDataStepNames(step)
 		}
 	}
@@ -313,13 +325,16 @@ type appFingerprintGeneration int
 
 const (
 	appFingerprintNow appFingerprintGeneration = iota
+	// With a list that didn't say what data no one sees and what is made for
+	// each person: an app that has them is approved as it was.
+	appFingerprintDataUnsaid
 	// Without the list's own lines, the surfaces narrowed to what the list says of them.
 	appFingerprintNarrowed
 	// Without the list's own lines, the surfaces whole.
 	appFingerprintWhole
 )
 
-var appFingerprintGenerations = []appFingerprintGeneration{appFingerprintNow, appFingerprintNarrowed, appFingerprintWhole}
+var appFingerprintGenerations = []appFingerprintGeneration{appFingerprintNow, appFingerprintDataUnsaid, appFingerprintNarrowed, appFingerprintWhole}
 
 // appPermissionsFingerprint is appPermissionsHash as a generation took it.
 func appPermissionsFingerprint(manifest appManifest, generation appFingerprintGeneration) string {
@@ -390,8 +405,8 @@ func appPermissionsFingerprint(manifest appManifest, generation appFingerprintGe
 			approved["importSources"] = sources
 		}
 	}
-	if generation == appFingerprintNow {
-		approved["lines"] = appPermissionLinesApproved(manifest)
+	if generation <= appFingerprintDataUnsaid {
+		approved["lines"] = appPermissionLinesApproved(manifest, generation)
 	}
 	encoded, _ := json.Marshal(approved)
 	digest := sha256.Sum256(encoded)
@@ -402,8 +417,11 @@ func appPermissionsFingerprint(manifest appManifest, generation appFingerprintGe
 // lines apart (permissionKey: kind and detail), with their risk and types,
 // in one order: a line's names are words the reader's language picks, and
 // the order the manifest gives them in is no approval.
-func appPermissionLinesApproved(manifest appManifest) []map[string]any {
+func appPermissionLinesApproved(manifest appManifest, generation appFingerprintGeneration) []map[string]any {
 	lines := appPermissions(manifest)
+	if generation == appFingerprintDataUnsaid {
+		lines = slices.DeleteFunc(lines, func(line appPermissionWire) bool { return line.Kind == "hiddenData" || line.Kind == "perPersonData" })
+	}
 	sort.SliceStable(lines, func(left, right int) bool {
 		if lines[left].Kind != lines[right].Kind {
 			return lines[left].Kind < lines[right].Kind

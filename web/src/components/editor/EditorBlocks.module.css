@@ -151,18 +151,24 @@
    block's top and bottom, where its own line stood (24px beside one line,
    64 with a line inside, 104 with two). */
 .blockGroup[data-block-type="quote"] {
+  /* Its line is the color of its words, its own or that of what holds it, and
+     a background fills the box the line starts, square, its line and all
+     (quoteLook, on the block itself). */
+  --quote-line: currentColor;
+  --quote-ground: transparent;
   /* Where the line ends, for a table in it (tableStartLine.ts). */
   --start-line-end: 11px;
 }
 .blockGroup[data-block-type="quote"]::before {
   content: "";
   position: absolute;
-  inset-inline-start: 8px;
-  top: 8px;
-  bottom: 8px;
-  width: 3px;
-  background: var(--text-default);
+  inset: 8px;
+  border-inline-start: 3px solid var(--quote-line);
+  background: var(--quote-ground);
   pointer-events: none;
+}
+.blockRow[data-type="quote"] > .blockBody {
+  background: none;
 }
 .blockGroup[data-block-type="quote"] .quote {
   border-inline-start-color: transparent;
@@ -177,8 +183,8 @@
    document's language. */
 :root:not([dir="rtl"]) .blockGroup[data-block-type="quote"]:has(> .blockRow > .blockBody > * > * > :global(.node-nativeText) > [data-reads="rtl"])::before,
 :root[dir="rtl"] .blockGroup[data-block-type="quote"]:has(> .blockRow > .blockBody > * > * > :global(.node-nativeText) > [data-reads="ltr"])::before {
-  inset-inline-start: auto;
-  inset-inline-end: 8px;
+  border-inline: 0 solid var(--quote-line);
+  border-inline-end-width: 3px;
 }
 :root:not([dir="rtl"]) .blockGroup[data-block-type="quote"]:has(> .blockRow > .blockBody > * > * > :global(.node-nativeText) > [data-reads="rtl"]),
 :root[dir="rtl"] .blockGroup[data-block-type="quote"]:has(> .blockRow > .blockBody > * > * > :global(.node-nativeText) > [data-reads="ltr"]) {
@@ -228,6 +234,22 @@
   margin-inline-start: var(--children-end);
   padding-inline-end: 2px;
   padding-inline-start: 0;
+}
+/* Deep in one another (NativeTiptapChildrenView) they stop indenting, and
+   falling short at the end, where a line would have less than 140px left: by
+   the twentieth on a computer, sooner on a phone, lines were a letter wide,
+   then off the page's side, out of reach. */
+.children[data-deep] {
+  --deep-indent: min(var(--children-indent), max(0px, 100% - 140px));
+  --deep-end: max(-6px, min(var(--children-end), 100% - 164px));
+  --deep-inset: min(2px, max(0px, 100% - 140px));
+  margin-inline: var(--deep-indent) var(--deep-end);
+  padding-inline-start: var(--deep-inset);
+}
+:root:not([dir="rtl"]) .children[data-deep][data-direction="rtl"],
+:root[dir="rtl"] .children[data-deep][data-direction="ltr"] {
+  margin-inline: var(--deep-end) var(--deep-indent);
+  padding-inline: 0 var(--deep-inset);
 }
 /* Its blocks' boxes reach their 6px (.blockGroup) past it on that side too,
    so they stand where they would in a frame reading their way: an English

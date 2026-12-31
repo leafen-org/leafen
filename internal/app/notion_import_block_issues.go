@@ -34,6 +34,10 @@ type storedNotionImportBlockIssue struct {
 	// what Notion didn't give the connection (notion_import_not_given_words.go).
 	Object       string `db:"object"`
 	PageSourceID string `db:"page_source_id"`
+	// IssueID is one of its problems' own ID; Shut, that it is told by its
+	// page alone (notion_migration_told_report.go).
+	IssueID string `db:"issue_source_id"`
+	Shut    bool   `db:"-"`
 }
 
 // readNotionImportBlockIssues lists an import's block, property and view

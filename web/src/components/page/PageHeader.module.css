@@ -47,9 +47,17 @@
     [data-page-search-root][data-kind="page"]:not([data-database-page="true"])[data-has-cover="false"]
   ):not(:global(:is([data-phone="true"], [data-touch="true"])) *)
   .header[data-has-icon="false"]:not(:has(.controls:not(:empty))) {
-  /* A page that can't be edited has no controls; its title stays at the same
-     156. */
+  /* A page that can't be edited for now — locked, in the trash — has no
+     controls; its title stays at the same 156. */
   padding-top: 100px;
+}
+:global(
+    [data-page-search-root][data-kind="page"]:not([data-database-page="true"])[data-has-cover="false"][data-only-read="true"]
+  ):not(:global(:is([data-phone="true"], [data-touch="true"])) *)
+  .header[data-has-icon="false"]:not(:has(.controls:not(:empty))) {
+  /* One shared to read alone never has them: the row's 28px go, the title at
+     128 (usePageOnlyRead.ts). */
+  padding-top: 72px;
 }
 :global(
     [data-page-search-root][data-kind="page"]:not([data-database-page="true"])[data-has-cover="false"][data-public-read-only="true"]
@@ -191,6 +199,12 @@
 }
 .header[data-has-icon="true"]:not(:has(> .controls:not(:empty))) .iconWrap {
   margin-bottom: 38px;
+}
+/* Read in public, the title stands 27 nearer its icon, as it does nearer the
+   bar without one (above): no row of options is ever there. */
+:global([data-page-search-root][data-has-cover="false"][data-public-read-only="true"]):not(:global(:is([data-phone="true"], [data-touch="true"])) *)
+  .header[data-has-icon="true"]:not(:has(> .controls:not(:empty))) .iconWrap {
+  margin-bottom: 11px;
 }
 .header[data-row-page-header][data-has-icon="true"]:not(:has(> .controls:not(:empty))):not(:global(:is([data-phone="true"], [data-touch="true"])) *) .iconWrap {
   margin-bottom: 0;

@@ -83,13 +83,25 @@ const (
 	notionMigrationConfirmPrivateTop = "Empty puts it at the top of the person’s private pages, which only they see. " +
 		"Recommend a page their team sees — a teamspace’s (find one with notion-search, or ask where) — " +
 		"and keep it private only if the move is theirs alone."
-	notionMigrationConfirmKeepPlace = "Keep it: the move goes under this page."
-	notionMigrationConfirmMapPerson = "Map them to member_id, the member with the same e-mail: add it to the plan’s people."
-	notionMigrationConfirmNoMember  = "No member has their e-mail. Recommend keep: their values and what they made show their Notion name, and the owner can match them to a member later in Settings → People → Imported people (설정 → 사람 → 가져온 사용자). " +
-		"Or invite (action invite: approving the plan sends the invitation, and their values become them once they join), or clear them from person values."
+	notionMigrationConfirmKeepPlace   = "Keep it: the move goes under this page."
+	notionMigrationConfirmMapPerson   = "Map them to member_id, the member with the same e-mail: add it to the plan’s people."
 	notionMigrationConfirmIntegration = "An integration, never a member. Recommend keep: what it made shows its name as a connection’s, beside you. Or clear it from person values."
 	notionMigrationConfirmScopeAsIs   = "Move it as it is: every page and database under the roots chosen, with comments and files."
 )
+
+// notionMigrationConfirmNoMember is what it recommends for a person whose
+// e-mail no member has, naming Leafen's screen in language.
+func notionMigrationConfirmNoMember(language string) string {
+	return "No member has their e-mail. Recommend keep: their values and what they made show their Notion name, and the owner can match them to a member later in " +
+		notionMigrationImportedPeopleScreen(language) + ". " +
+		"Or invite (action invite: approving the plan sends the invitation, and their values become them once they join), or clear them from person values."
+}
+
+// notionMigrationImportedPeopleScreen is where the people a move kept by
+// their name are matched to members, as a person's screen names it.
+func notionMigrationImportedPeopleScreen(language string) string {
+	return mcpScreen(language, "settings", "people", "importedPeople")
+}
 
 // notionMigrationConfirmOf is the confirmation of a plan state: its plan,
 // or its as-is draft before there is one.
@@ -130,11 +142,12 @@ func notionMigrationConfirmOf(app core.App, ownerID, workspaceID string, state n
 	if err != nil {
 		return nil, err
 	}
+	language := mcpScreenLanguage(app, ownerID)
 	for _, person := range summary.People {
 		if mapped[notionMigrationSourceKey(person.ID)] {
 			continue
 		}
-		entry := notionMigrationConfirmPersonOf(person, members, chosen[notionMigrationSourceKey(person.ID)])
+		entry := notionMigrationConfirmPersonOf(person, members, chosen[notionMigrationSourceKey(person.ID)], language)
 		confirm.People = append(confirm.People, entry)
 	}
 	roots := []notionImportRoot{}

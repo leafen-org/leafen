@@ -25,6 +25,10 @@ type databaseValueSight struct {
 	readers map[string]*databasePropertyAccessReader
 	// ruleless are the data sources asked about that no rule covers.
 	ruleless map[string]bool
+	// pages are the database pages a database's properties are asked of, where
+	// they are asked of some: someone given one alone, its database closed to
+	// them, has those it shows them (databasePropertyAccessReader.role).
+	pages []string
 }
 
 func newDatabaseValueSight(app core.App, readerID string) *databaseValueSight {
@@ -113,6 +117,9 @@ func (sight *databaseValueSight) property(propertyID string) (databasePropertySi
 	if err != nil || !reader.restricted(sourceID, propertyID) {
 		return open, err
 	}
+	if err := reader.readsRowsAlone(sourceID); err != nil {
+		return databasePropertySight{}, err
+	}
 	named, err := reader.propertyShown(sourceID, propertyID)
 	if err != nil || !named {
 		return databasePropertySight{}, err
@@ -161,6 +168,8 @@ func (sight *databaseValueSight) reader(sourceID, rowID string) (*databaseProper
 	}
 	if err == nil && reader == nil {
 		sight.ruleless[sourceID] = true
+	} else if err == nil && len(sight.pages) > 0 {
+		reader.items = sight.pages
 	}
 	return reader, err
 }

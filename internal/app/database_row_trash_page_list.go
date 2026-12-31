@@ -16,11 +16,23 @@ import (
 // changes of the list (notePageListChange): screens following it read them,
 // and read again the paths above the pages they show that pass through them
 // (usePagePathsAbove.ts), so the banner follows at the same moment. The pages
-// under those follow through them, as under any page.
+// under those follow through them, as under any page. So do the rows that
+// stand in someone's list on their own (database_row_listed_alone.go).
 
-// noteRowTrashSubPagesChanged notes the pages right under the rows of the
-// trash event named by its root row as changes of the page list.
-func noteRowTrashSubPagesChanged(app core.App, rootRowID string) error {
+// noteRowTrashPageListChanged notes the pages right under the rows of the
+// trash event named by its root row, and those of the rows someone lists on
+// their own, as changes of the page list.
+func noteRowTrashPageListChanged(app core.App, rootRowID string) error {
+	rowIDs := []string{}
+	if err := app.DB().NewQuery(`
+		SELECT [[row_id]] FROM {{leafen_database_row_trash}} INDEXED BY [[idx_leafen_database_row_trash_root]]
+		WHERE [[root_row_id]] = {:rootId} ORDER BY [[row_id]]
+	`).Bind(dbx.Params{"rootId": rootRowID}).Column(&rowIDs); err != nil {
+		return err
+	}
+	if err := noteRowsListedAloneChanged(app, rowIDs); err != nil {
+		return err
+	}
 	pageIDs := []string{}
 	if err := app.DB().NewQuery(`
 		SELECT [[page]].[[id]] FROM {{leafen_database_row_trash}} AS [[trash]]

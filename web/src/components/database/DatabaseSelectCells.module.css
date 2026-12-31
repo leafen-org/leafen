@@ -144,10 +144,6 @@
   max-height: 220px;
   overflow-y: auto;
 }
-/* A verification's choices show whole. */
-.selectList[data-verification-list] {
-  max-height: none;
-}
 /* A status's picker, a table cell or a list row alike: no padding, the field (selectField) a
    faint strip with its line; each group 4px in, its name 12px/500 in gray in a menu group's head
    (a select's below) 10px under the field or 22px under the last group's option and 9px over its

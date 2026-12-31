@@ -36,11 +36,11 @@ export function enterAppCredential(request: {
     root = createRoot(host);
   }
   return new Promise((resolve) => {
-    const answer = (saved: boolean) => {
+    const answer = (saved: boolean | null) => {
       if (answerOpen !== answer) return;
       answerOpen = null;
       root?.render(null);
-      resolve(saved);
+      resolve(saved ?? false);
     };
     answerOpen = answer;
     // Each is a window of its own: nothing typed in the last one stands in it.
@@ -53,7 +53,7 @@ function AppCredentialDialog({ appName, credential, language, save, onAnswer }: 
   credential: AppCredential;
   language: string;
   save(values: Record<string, string>): Promise<void>;
-  onAnswer(saved: boolean): void;
+  onAnswer(saved: boolean | null): void;
 }) {
   const { t } = useTranslation("common");
   const titleId = useId();

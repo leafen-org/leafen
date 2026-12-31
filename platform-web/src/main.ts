@@ -10,6 +10,7 @@
 //   screen → frame: { leafen: "action", id, action, input }
 //                 | { leafen: "hello" }
 //                 | { leafen: "draws" }, { leafen: "drawn" }  (Leafen's own script in its page: it tells when something is drawn, and that it is)
+//                 | { leafen: "page" }, { leafen: "missed", file }, { leafen: "whole" }  (Leafen's own script too: its page is there, a script or a style of it isn't, it has loaded: shared-web frameCame.ts)
 //                 | { leafen: "kept", page }, { leafen: "reads", page, files, faces }  (Leafen's own script too: its files kept in this browser, keptFiles.ts)
 //                 | { leafen: "remember", id, key, text }, { leafen: "recall", id, key }, { leafen: "forget", id, key? }  (what it leaves in this browser for its next opening: keptData.ts)
 //                 | { leafen: "open", path }
@@ -24,14 +25,17 @@
 //                 | { leafen: "room", id, room, again? } (again its ticket before its connection dropped; answered { leafen: "result", id, ok, room: { serverUrl, roomName, ticket, url }, unjoined: { error, message } }: unjoined what its socket says if the room doesn't let it in)
 //                 | { leafen: "file", id, file, width?, poster? } (answered { leafen: "result", id, ok, blob }: its bytes as the person reads them)
 //                 | { leafen: "go", open }              (its own page then says the place, and it is told { leafen: "open", open }: places.ts)
+//                 | { leafen: "title", title }          (what the tab is called till its person goes to another place, the app's name after it: tabTitle.ts)
 //                 | { leafen: "link", id, open }        (answered { leafen: "result", id, ok, url }: the address of that place)
-//                 | { leafen: "pickPeople", id, most }  (answered { leafen: "result", id, ok, people: [{ id, name }] }, null where its person closed the window: pickPeople.ts)
-//                 | { leafen: "words", id, language? }   (answered { leafen: "result", id, ok, language, dir, words, english }: ui/locales' files, screenWords.ts)
+//                 | { leafen: "pickPeople", id, most, title }  (answered { leafen: "result", id, ok, people: [{ id, name }] }, null where its person closed the window: pickPeople.ts)
+//                 | { leafen: "words", id, language? }   (answered { leafen: "result", id, ok, language, dir, words, english }: ui/locales' files, shared-web appWords.ts)
+//                 | { leafen: "opens" }               (from Leafen's own script in the page, never the app: it may be given the focus: openedFocus.ts)
 //   frame → screen: { leafen: "result", id, ok: true, output }
 //                 | { leafen: "result", id, ok: false, error, message }  (every refusal, message in the person's language: refusals.ts)
 //                 | { leafen: "answered", ask, allowed, answer }
 //                 | { leafen: "context", place, language, … }
 //                 | { leafen: "open", open }            (its person went to that place in the app, "" its first)
+//                 | { leafen: "focus" }               (heard by that script alone: the frame was given the focus)
 //
 // open opens a page of Leafen's the person pressed (screen.ts leafenPage).
 // answered is what came of a request the app left waiting for its person's
@@ -50,24 +54,28 @@ import { followAccountLanguage } from "@leafen/shared-web/accountLanguage";
 import { asksManage, withoutManage } from "@leafen/shared-web/appManage";
 import { asksMayDo, withoutMayDo } from "@leafen/shared-web/appMayDo";
 import { watchServiceAppFiles } from "@leafen/shared-web/appFiles";
-import { holdAppleScale } from "@leafen/shared-web/appleTouch";
 import { letGoOfApp, warmKept } from "@leafen/shared-web/appFilesKept";
 import "@leafen/shared-web/tabKeyNamed";
 import "@leafen/shared-web/searchWordsKept";
-import { followStoredSession, loadSession, signInsRead } from "@leafen/shared-web/authSessionStore";
+// An app's own fields may be smaller than an iPhone types in without zooming.
+import "@leafen/shared-web/fingerTaps";
+import { loadSession, signInsRead } from "@leafen/shared-web/authSessionStore";
 import type { Session } from "@leafen/shared-web/authWire.generated";
 import { leaveForSignIn } from "@leafen/shared-web/commonSignIn";
 import { currentLanguagePreference, hasCachedLanguagePreference, resolvedLanguageForPreference } from "@leafen/shared-web/languages";
 import { readPageIn } from "@leafen/shared-web/readingSides";
 import { showNewVersionCard } from "@leafen/shared-web/newBuildCard";
 import { followNewBuild } from "@leafen/shared-web/newVersion";
+import { answerInTime, standingBy } from "@leafen/shared-web/serverBack";
 import { serverPath } from "@leafen/shared-web/serverOrigin";
 import { sayWhoseSignIn } from "@leafen/shared-web/signedInByLink";
 import { neverRests } from "@leafen/shared-web/tabRest";
 import { fetchSignedIn, signInAnewOnceEnded } from "@leafen/shared-web/signedInRequests";
 import { askAsThemselves, askFirst, openedWithout, showMayDo } from "./allow";
 import { sayNeed } from "./appNeed";
+import { followLets, givenNow, letsSaid } from "./appNow";
 import { askPerson, askWaiting } from "./asks";
+import { embedPage, openEmbedded } from "./embed";
 import { guestPage, openAsGuest, openByAddress } from "./guest";
 import { nameApp } from "./install";
 import { connectLogin, openLogins, type CarriedLogin } from "./login";
@@ -76,12 +84,19 @@ import type { Answered } from "./asks";
 import type { Asking } from "./allow";
 import { locationStands, withLocation } from "./location";
 import { failureLine, refusalOf } from "./parts";
+import { unansweredLine } from "./opening";
 import { followPlaces } from "./places";
 import { drawScreen } from "./screen";
-import { openSeat, pageLanguage, pageSession, seatOfAddress } from "./seat";
+import { followSeen } from "./seenNotices";
+import { openSeat, pageLanguage, pageSession, seatOfAddress, seatSays } from "./seat";
+import { followAsMember } from "./serverBand";
+import { sayShut } from "./shutBand";
+import { followSignIn, staysSignedOut } from "./signedOutBand";
+import { followTabTitle } from "./tabTitle";
 import { followTheme } from "./theme";
 import { askToUse } from "./useAsk";
-import { contextSaid, readWords, wordsIn } from "./words";
+import { readWords, wordsIn } from "./words";
+import type { Ways } from "./ways";
 import type { ScreenFiles } from "./whole";
 import type { Reader } from "./seat";
 import "@leafen/shared-web/readingSides.css";
@@ -92,14 +107,16 @@ import "./styles.css";
 // this page alone — in a page's place its own frame —, and not once the
 // person is at work in it or in the app's screen.
 watchServiceAppFiles(import.meta.env.BASE_URL);
-// An app's own fields may be smaller than an iPhone types in without zooming.
-holdAppleScale();
 
 type AppInfo = Asking & {
-  screen: string; files: ScreenFiles; digest?: string; icon: string; manifest: string; actions: string[]; device?: string[];
+  screen: string; files: ScreenFiles; ways?: Ways | null; digest?: string; icon: string; manifest: string; actions: string[]; device?: string[];
   can: { rooms: boolean; invite: boolean }; logins?: CarriedLogin[];
+  /** Whether the server compiles the app just now, which what it does first waits for (internal/platform/ready_apps.go). */
+  readying?: boolean;
   /** Whether the place it was opened at is its guests' too, and they come in as one till they let the app know them. */
   asGuest?: boolean;
+  /** What the server's administrator hasn't turned on of what it asks to reach (shutBand.ts); none from an older server. */
+  shut?: string[];
   /** Which of its places are its guests' too, whose addresses are short (places.ts). */
   guestPlaces?: string[] | null;
 };
@@ -168,6 +185,7 @@ async function open(session: Session | null, asThemselves = false): Promise<void
   let text = wordsIn(language, "main");
   if (!session) {
     place.replaceChildren(failureLine(text.log_in));
+    seatSays();
     return;
   }
   // A server started to try apps has a page of the tries; it answers the address on no other (internal/platform try.go).
@@ -184,7 +202,11 @@ async function open(session: Session | null, asThemselves = false): Promise<void
   place.replaceChildren(note);
   // What stops it has the tab to itself, as the line that it opens had.
   const stopped = (said: string, again: boolean) => {
-    place.replaceChildren(failureLine(said, again ? { label: text.again, run: () => void open(session) } : undefined));
+    followStanding(language);
+    const anew = () => void open(session);
+    const answers = async () => standingBy((await askInfo({ signal: answerInTime() })).status) !== "away";
+    place.replaceChildren(said === text.unreachable ? unansweredLine(said, text.again, anew, answers) : failureLine(said, again ? { label: text.again, run: anew } : undefined));
+    seatSays();
   };
   const where = seat || (drive ? "drive" : "");
   const manage = (app: { slug: string; name: string }) => {
@@ -195,8 +217,14 @@ async function open(session: Session | null, asThemselves = false): Promise<void
   // Told where it opens, but for whoever goes on as themselves or came for a window of Leafen's own over the app.
   const at = ownAddress && !asThemselves && !asksMayDo(window.location.search) && !asksManage(window.location.search) ? places.now() : "";
   const asked = new URLSearchParams({ ...(where ? { place: where } : {}), ...(at ? { open: at } : {}) }).toString();
-  const info = fetchSignedIn(`/a/${slug}/_/info${asked && `?${asked}`}`, {}, session)
-    .then(async (response) => (response.ok ? { app: (await response.json()) as AppInfo } : { refused: (await refusalOf(response)).code }))
+  const askInfo = (init: { signal?: AbortSignal } = {}) => fetchSignedIn(`/a/${slug}/_/info${asked && `?${asked}`}`, init, session);
+  const info = askInfo()
+    .then(async (response) => {
+      if (response.ok) return { app: (await response.json()) as AppInfo };
+      const { code } = await refusalOf(response);
+      // A proxy that says the server is away gives no reason of the server's.
+      return !code && standingBy(response.status) === "away" ? { unreachable: true as const } : { refused: code };
+    })
     .catch(() => ({ unreachable: true as const }));
   // Asked beside it, not once it has come: it holds the screen till it is here, a round trip more at every opening.
   const dates = dateFormatOf(session);
@@ -219,7 +247,12 @@ async function open(session: Session | null, asThemselves = false): Promise<void
     const known = code === "app_not_found" || code === "not_given" || code === "place_not_found" || code === "app_paused";
     // What this browser kept of an app that is no more, stopped or not theirs goes.
     if (known && code !== "place_not_found") void letGoOfApp(slug, code === "not_given" ? session.user.id : undefined);
-    const said = () => code === "not_given" ? void askToUse(place, slug, session, language, text[code]) : stopped(known ? text[code] : text.failed, !known);
+    const said = () => {
+      if (code !== "not_given") return stopped(known ? text[code] : text.failed, !known);
+      followStanding(language);
+      seatSays();
+      void askToUse(place, slug, session, language, text[code]);
+    };
     // Not for their account, yet open to anyone with its address: they come in as anyone does, and as themselves they may ask for it.
     if (code === "not_given" && ownAddress) await openByAddress(slug, said, said);
     else said();
@@ -240,19 +273,22 @@ async function open(session: Session | null, asThemselves = false): Promise<void
     await openByAddress(slug, () => void open(session, true), () => void askAsThemselves(app, session, language).then((yes) => { if (yes) window.location.reload(); }));
     return;
   }
+  followStanding(language);
   // The tab is the app's, named and drawn as a service's: its name before
-  // Leafen's, its icon. The browser installs the app as one of its own from
-  // its manifest, by its own means (install.ts).
-  document.title = tabTitle(app.name);
+  // Leafen's, or what it says of the place before its name (tabTitle.ts), its
+  // icon. The browser installs the app as one of its own from its manifest, by
+  // its own means (install.ts).
+  const tab = followTabTitle({ app: app.name, own: ownTitle(app.name), at: places.now() });
   nameApp(serverPath(app.manifest), serverPath(app.icon));
   // What it asks for, asked here first, is what the window of what it may do would show.
   const askedHere = await askFirst(app, place, session, language);
   // What the person allowed, and how they read, still goes back and forth: it says it opens till the screen is drawn.
+  note.textContent = app.readying ? text.readying : text.opening;
   place.replaceChildren(note);
   const reader: Reader = { language, ...await dates };
   const address = driveState ? `${app.screen}?state=${encodeURIComponent(driveState.raw)}` : app.screen;
   let located = await locationStands(app.location?.let);
-  const context = () => ({ place: drive ? "drive" : "app", ...reader, can: withLocation(app.can, Boolean(app.location), located), ...(places.now() ? { open: places.now() } : {}),
+  const context = () => ({ place: drive ? "drive" : "app", ...reader, can: withLocation(app.can, Boolean(app.location), located), ...letsSaid(app), ...(places.now() ? { open: places.now() } : {}),
     ...(driveState ? { state: driveState.state } : {}) });
   // A new version of the app, or a new build of this frame the server went
   // to, is said once, in the corner card a service says its new build in.
@@ -263,7 +299,7 @@ async function open(session: Session | null, asThemselves = false): Promise<void
     showNewVersionCard(language);
   };
   const screen = drawScreen(place, {
-    slug, name: app.name, address, files: app.files, session, context, device: app.device, held: app.held,
+    slug, name: app.name, address, files: app.files, ways: app.ways, session, context, device: app.device, app,
     ...(app.location ? { location: (now: PermissionState) => { located = now; retell(); } } : {}),
     asks: (asks) => askPerson(app, asks, session, language, told),
     needs: (needs) => sayNeed(app, needs, session, language, () => void askAgain()),
@@ -276,8 +312,18 @@ async function open(session: Session | null, asThemselves = false): Promise<void
     logins: app.logins,
     open: (path) => window.location.assign(serverPath(path)),
     go: places.go,
-    installed: app.digest, newer, opening: note,
+    title: (title) => places.after(() => tab.says(title)),
+    given: async () => {
+      await givenNow(app, session);
+      sayOff();
+      retell();
+    },
+    installed: app.digest, newer, readying: app.readying, opening: note,
   });
+  // What they are writing in it stays where their sign-in ends (signedOutBand.ts).
+  staysSignedOut(session, language);
+  const sayOff = () => sayShut(app, app.shut ?? [], session, language, app.can, () => window.location.reload());
+  sayOff();
   // A place in a page has the page say its new build; this tab says the frame's own.
   followNewBuild(import.meta.env.BASE_URL, newer);
   const told = ({ id, allowed, answer }: Answered) => screen.say({ leafen: "answered", ask: id, allowed, answer });
@@ -285,12 +331,17 @@ async function open(session: Session | null, asThemselves = false): Promise<void
   const askAgain = async () => {
     const read = await fetchSignedIn(`/a/${slug}/_/info`, {}, session).catch(() => undefined);
     if (!read?.ok) return;
-    Object.assign(app, (({ uses, allowed, held, out, outgrown }) => ({ uses, allowed, held, out, outgrown }))((await read.json()) as AppInfo));
+    Object.assign(app, (({ uses, allowed, held, out, outgrown, shut }) => ({ uses, allowed, held, out, outgrown, shut }))((await read.json()) as AppInfo));
+    sayOff();
     if (!app.allowed) void showMayDo(app, session, language);
   };
-  tellPlace = (open) => screen.say({ leafen: "open", open });
-  // The screen hears the look change as it hears where it is.
-  retell = () => screen.say(contextSaid(context()));
+  tellPlace = (open) => {
+    tab.went(open);
+    screen.say({ leafen: "open", open });
+  };
+  // The screen hears the look change as it hears where it is, and what its person lets it do.
+  retell = screen.retell;
+  followLets(app, session, () => retell());
   // Opened from the menu of its icon on the start screen, the window of what
   // it may do stands over it; the address keeps no ask, for a reload to open
   // the app alone.
@@ -302,27 +353,34 @@ async function open(session: Session | null, asThemselves = false): Promise<void
   manage(app);
   // A login that came back is told, and one begun before the page was loaded anew goes on (login.ts).
   void openLogins({ slug, name: app.name, session, language }, (key) => connectLogin({ slug, name: app.name, session, language }, app.logins, key)).catch(() => undefined);
-  // Opening the app is seeing what it told.
-  if (app.notices?.sends) void fetchSignedIn(`/a/${slug}/_/notices/seen`, { method: "POST" }, session).catch(() => undefined);
+  if (app.notices?.sends) followSeen(slug, session, !seat);
   if (app.uses.length > 0) void askWaiting(app, session, language, told).catch(() => undefined);
 }
 
 /**
- * The tab's title for an app's page: its name, then Leafen's, as a page of
- * the documents names its tab — a name past 100 UTF-16 units cut there, as
- * a window names its page by those.
+ * What the tab of an app's page is called by itself: its name, then Leafen's,
+ * as a page of the documents names its tab — a name past 100 UTF-16 units cut
+ * there, as a window names its page by those.
  */
-function tabTitle(name: string): string {
+function ownTitle(name: string): string {
   const most = 100;
   const high = name.length > most ? name.charCodeAt(most - 1) : 0;
   const named = name.length <= most ? name : name.slice(0, high >= 0xd800 && high <= 0xdbff ? most - 1 : most);
   return `${named} | Leafen`;
 }
 
+// Where the server's data went is said over whatever this page shows someone with an account — a page opened again
+// after a failure follows it on —, but in a place in a page, under that page's own band, and to one let in as a
+// guest, whose page says it itself (guest.ts).
+let followed = false;
+function followStanding(language: string): void {
+  if (seat || followed) return;
+  followed = true;
+  followAsMember(language);
+}
 // The app's screen, once drawn, is told the look anew as it changes.
 let retell = () => undefined as void;
 followTheme(() => retell());
-let session: Session | null = null;
 // The page speaks the language the person chose for Leafen. This browser
 // keeps it from the last time it was read, which the line that the app opens
 // is said in at once; the account's is read as the page opens, beside the
@@ -351,18 +409,16 @@ let languageSettled: Promise<void> = Promise.resolve();
 // takes no guest to the login screen, which has no way in for them, nor does one made or ended in another tab load
 // the page again over what they are writing.
 if (guestPage) void openAsGuest(slug);
+// Nor does the page another website holds, whoever is signed in here (embed.ts).
+else if (embedPage) void openEmbedded(slug);
 // Started with the sign-in this browser holds, as the disk has it where the page's storage lost it (signInsOnDisk.ts).
 else void signInsRead().then(() => {
   // A place in a page never turns into the sign-in screen there: the page it is in does.
   if (!seat) signInAnewOnceEnded();
   // Whose account a device link signed this browser in to, said once (shared-web signedInByLink.ts).
   sayWhoseSignIn();
-  session = loadSession();
-  followStoredSession(() => session, (next) => {
-    const changed = next?.user.id !== session?.user.id;
-    session = next;
-    if (changed) window.location.reload();
-  });
+  const session = loadSession();
+  followSignIn(session);
   // The words of the language this browser keeps start on their way at once,
   // beside what else the page waits for.
   if (session && hasCachedLanguagePreference(session.user.id)) void readWords(languageFor(session));

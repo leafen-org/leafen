@@ -7,7 +7,7 @@ import { GuideHeadMark } from "@/components/GuideHelp";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Copy, DotsHorizontal, LightningIcon, PauseIcon, Pencil, Plus, Trash, X } from "@/icons/leafen";
+import { ArrowLeft, Copy, DotsHorizontal, LightningIcon, PauseIcon, Pencil, Plus, RoundCloseIcon, Trash } from "@/icons/leafen";
 import { SearchClearButton } from "@/components/PageActionSearch";
 import { WarningFillIcon } from "@/icons/leafen/automationIcons";
 import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
@@ -113,7 +113,7 @@ function AutomationListPanel({ automations, loading, readOnly, busy, error, name
     root.dataset.databaseAutomationsOpen = "true";
     return () => { delete root.dataset.databaseAutomationsOpen; };
   }, [Boolean(popover)]);
-  const dockTop = useDockedPanelTop(dockRef, true, panelRef);
+  const dockTop = useDockedPanelTop(dockRef, true, panelRef, "scrolling");
   useLayoutEffect(() => { searchRef.current?.focus({ preventScroll: true }); }, []);
   const needle = query.trim().toLocaleLowerCase();
   const shown = automations.filter((automation) => asName(nameOf(automation)).toLocaleLowerCase().includes(needle));
@@ -145,7 +145,7 @@ function AutomationListPanel({ automations, loading, readOnly, busy, error, name
           <GuideHeadMark place="automations" />
         </span>
         <button type="button" className={styles.close} aria-label={t("databaseView:closeAutomations")} onClick={onClose}>
-          <X size="tiny" aria-hidden="true" />
+          <RoundCloseIcon size="tiny" aria-hidden="true" />
         </button>
       </header>
       <label className={styles.search}>

@@ -94,7 +94,7 @@ func (manifest Manifest) checkMail(files map[string][]byte) error {
 	return nil
 }
 
-// localesFolder is where an app keeps its words, a file a language (screenWords.ts).
+// localesFolder is where an app keeps its words, a file a language (shared-web appWords.ts).
 const localesFolder = "ui/locales/"
 
 // wordsNamed are the words at a name in one of an app's language files.
@@ -144,9 +144,10 @@ type mailTo struct {
 	Language string `json:"language,omitempty"`
 }
 
-// saidAsked are words of the app's by their name, with what fills them:
-// text or numbers, a number count among them choosing the plural form. A
-// notice takes them too (leafen_notify).
+// saidAsked are words of the app's by their name, with what fills them: text,
+// numbers, a number count among them choosing the plural form, and dates,
+// which Leafen writes for whom the words go to (says_dates.go). A notice takes
+// them too (leafen_notify).
 type saidAsked struct {
 	Say    string         `json:"say,omitempty"`
 	Values map[string]any `json:"values,omitempty"`
@@ -162,6 +163,10 @@ type mailDate struct {
 	Place string `json:"place,omitempty"`
 	// PlaceKept is the ID of a text kept (mail_texts.go) that says the place.
 	PlaceKept string `json:"placeKept,omitempty"`
+	// Text is what else there is to know of the date — what to bring, how to
+	// come —, on as many lines as it has, and TextKept the ID of a text kept that says it.
+	Text      string `json:"text,omitempty"`
+	TextKept  string `json:"textKept,omitempty"`
 	Cancelled bool   `json:"cancelled,omitempty"`
 	// Organizer is the ID of the person who invites whom the mail goes to
 	// (invitations.go), "" for a date nobody does.
@@ -261,7 +266,7 @@ func (asked mailAsked) checkGuests(lets mailPart) error {
 	}
 	texts := slices.Collect(maps.Values(asked.Values))
 	if asked.ICS != nil {
-		texts = append(texts, asked.ICS.Title, asked.ICS.Place)
+		texts = append(texts, asked.ICS.Title, asked.ICS.Place, asked.ICS.Text)
 	}
 	for _, each := range texts {
 		if text, is := each.(string); is && (utf8.RuneCountInString(text) > maxGuestValue || strings.ContainsAny(text, "\r\n") || leadsAway.MatchString(text)) {
@@ -286,14 +291,23 @@ func (asked saidAsked) check() error {
 	if !sayPattern.MatchString(asked.Say) {
 		return saysNo(reasonRequest, "say must be the name of words in the app's ui/locales, such as mail.booked")
 	}
-	if len(asked.Values) > maxMailValues {
+	return checkValues(asked.Values)
+}
+
+// checkValues holds what fills an app's words to the rules.
+func checkValues(values map[string]any) error {
+	if len(values) > maxMailValues {
 		return saysNo(reasonSize, "at most %d values fill words", maxMailValues)
 	}
-	for name, value := range asked.Values {
-		switch value.(type) {
+	for name, value := range values {
+		switch value := value.(type) {
 		case string, float64:
+		case map[string]any:
+			if _, err := readDate(name, value); err != nil {
+				return err
+			}
 		default:
-			return saysNo(reasonRequest, "values.%s must be text or a number", name)
+			return saysNo(reasonRequest, "values.%s must be text, a number or a date: %s", name, dateTakes)
 		}
 	}
 	return nil
@@ -313,5 +327,22 @@ func (date *mailDate) check() error {
 	if date.PlaceKept != "" && (date.Place != "" || len(date.PlaceKept) > maxMailTextID) {
 		return saysNo(reasonRequest, `ics takes a "place", or a "placeKept", the ID of a text kept (leafen_mail_text), not both`)
 	}
+	if date.TextKept != "" && (date.Text != "" || len(date.TextKept) > maxMailTextID) {
+		return saysNo(reasonRequest, `ics takes a "text", or a "textKept", the ID of a text kept (leafen_mail_text), not both`)
+	}
+	if utf8.RuneCountInString(date.Text) > maxKeptText {
+		return saysNo(reasonSize, "ics takes a text of at most %d characters", maxKeptText)
+	}
 	return nil
+}
+
+// filled is the date with the texts kept that it names, by their IDs, where it names them.
+func (date mailDate) filled(texts map[string]keptText) mailDate {
+	if date.PlaceKept != "" {
+		date.Place, date.PlaceKept = saidShort(string(texts[date.PlaceKept]), maxMailSubject), ""
+	}
+	if date.TextKept != "" {
+		date.Text, date.TextKept = string(texts[date.TextKept]), ""
+	}
+	return date
 }

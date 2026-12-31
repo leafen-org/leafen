@@ -305,6 +305,15 @@ export const ArchiveIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorArchive} />
 );
 
+// The archive box with a check in it: the read ones put away.
+export const ArchiveReadIcon = (p: LeafenIconProps) => (
+  <IconSvg {...p} glyph="archive-read">
+    <path d="M3.4 4.6h13.2v3H3.4z" />
+    <path d="M4.5 7.6v6.4c0 .8.6 1.4 1.4 1.4h8.2c.8 0 1.4-.6 1.4-1.4V7.6" />
+    <path d="m7.7 11.4 1.6 1.6 3-3" />
+  </IconSvg>
+);
+
 export const Download = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorDownloadSimple} />
 );

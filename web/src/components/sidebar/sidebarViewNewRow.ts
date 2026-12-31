@@ -20,7 +20,7 @@ import {
 import { isNewSprintName } from "@/lib/sprintRows";
 import type { TextSpan } from "@/lib/types";
 import { sameTitle, type TitleValue } from "@/lib/titleMerge";
-import { graphEditsDatabase } from "@/lib/databaseEditableAlone";
+import { graphTakesNewRows, madeByReader } from "@/lib/databaseEditableAlone";
 import type { Session } from "@/types";
 import type { SidebarLayoutShortcut, SidebarLayoutView } from "@/workspaceMembershipWire.generated";
 
@@ -165,7 +165,9 @@ export async function createSidebarViewRow(
   // server is out of reach. Over a graph without its rows, one that writes down the order it shows takes it
   // first over that order, the rest following, once the server has the row.
   const unread = toFirstRow && target !== undefined && newRowPlace(target) === "first";
-  const placed = target ? viewWithRowsPlaced(target, unread ? [] : graph.rows, [row.id]) : null;
+  // The order is its editors' to write: one its database's reader makes is theirs alone to edit.
+  const theirs = madeByReader(graph, view.dataSourceId);
+  const placed = target && !theirs.editableForMe ? viewWithRowsPlaced(target, unread ? [] : graph.rows, [row.id]) : null;
   // A shortcut's database as read ahead holds it too, so its next press places the next row before it.
   const key = aheadKey(session, view.pageId, view.dataSourceId);
   const ahead = heldGraphs.get(key);
@@ -188,7 +190,7 @@ export async function createSidebarViewRow(
     // the server was reached.
     void place();
     const made = making ? madeFromTemplate(session, row.id, making) : null;
-    const shown = rowWithTemplateIcon(row, template);
+    const shown = { ...rowWithTemplateIcon(row, template), ...theirs };
     const sourcePageId = graph.dataSources.find(({ id }) => id === view.dataSourceId)?.pageId ?? view.pageId;
     rowPageMadeHere(session, shown, graph.properties, sourcePageId, here.workspaceId, graph);
     // The page holding the database, open, shows it too, drawn behind the
@@ -247,9 +249,9 @@ export function useSidebarShortcutAhead(session: Session, shortcut: SidebarLayou
     let live = true;
     const read = () => void collectContentGraphToFirstRow(session, pageId, dataSourceId, () => live).then((found) => {
       if (!live || !found) return;
-      const edits = graphEditsDatabase(found, dataSourceId);
-      heldGraphs.set(aheadKey(session, pageId, dataSourceId), { graph: found.graph, canEdit: edits });
-      setEditable(edits);
+      const adds = graphTakesNewRows(found, dataSourceId);
+      heldGraphs.set(aheadKey(session, pageId, dataSourceId), { graph: found.graph, canEdit: adds });
+      setEditable(adds);
     }, () => undefined);
     read();
     const again = () => { if (document.visibilityState === "visible") read(); };

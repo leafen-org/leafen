@@ -23,7 +23,11 @@ import (
 // from the page, the API or an agent, a version restored, an import.
 
 // searchEntryRetitled is whether a page's index entry held another title than
-// the one it is made with now; a page not indexed yet held none.
+// the one it is made with now. A page not indexed yet held none, and its line
+// was read under the title it was made with: changed since, that line may be
+// the old one, in a page the index took before it (a sub-page renamed as soon
+// as it was made, on a server busy indexing, kept its parent found by its old
+// name for good, and never by the new one).
 func searchEntryRetitled(app core.App, projection searchPageProjection) (bool, error) {
 	stored := struct {
 		Title       string `db:"title"`
@@ -33,7 +37,11 @@ func searchEntryRetitled(app core.App, projection searchPageProjection) (bool, e
 		SELECT [[title]], [[title_folded]] FROM {{leafen_search_pages}} WHERE [[page_id]] = {:pageId}
 	`).Bind(dbx.Params{"pageId": projection.PageID}).One(&stored)
 	if errors.Is(err, sql.ErrNoRows) {
-		return false, nil
+		changed := false
+		err := app.DB().NewQuery(`
+			SELECT EXISTS (SELECT 1 FROM {{leafen_pages}} WHERE [[id]] = {:pageId} AND [[revision]] > 0)
+		`).Bind(dbx.Params{"pageId": projection.PageID}).Row(&changed)
+		return changed, err
 	}
 	if err != nil {
 		return false, err

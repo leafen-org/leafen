@@ -27,8 +27,9 @@ const TOAST_LIFETIME_MS = 5_000;
 type ProductToastContextValue = {
   dismissToast: (id: string) => void;
   /** Several actions show in order; the last one sets how long it stays. One
-   * kept stays until it is dismissed by what said it (a state that lasts). */
-  notify: (message: string, tone?: ProductToastTone, action?: ToastAction | readonly ToastAction[], icon?: ToastMessage["icon"], detail?: string, person?: ToastMessage["person"], kept?: boolean) => void;
+   * kept stays until it is dismissed by what said it (a state that lasts), or,
+   * kept "until closed", by the person. */
+  notify: (message: string, tone?: ProductToastTone, action?: ToastAction | readonly ToastAction[], icon?: ToastMessage["icon"], detail?: string, person?: ToastMessage["person"], kept?: boolean | "until closed") => void;
   /** Closes the toast showing this message, if one does (a message shows once: notify replaces it). */
   dismissMessage: (message: string) => void;
   /** Takes away the failures still showing, as when the sign-in they came from ends. */
@@ -108,7 +109,7 @@ export function ProductToastProvider({ children }: { children: ReactNode }) {
     icon?: ToastMessage["icon"],
     detail?: string,
     person?: ToastMessage["person"],
-    kept = false,
+    kept: boolean | "until closed" = false,
   ) => {
     const id = newId();
     const list: readonly ToastAction[] = actions === undefined ? [] : "label" in actions ? [actions] : actions;
@@ -117,7 +118,8 @@ export function ProductToastProvider({ children }: { children: ReactNode }) {
       // A message shows once — a question about a person once for each person (mentionInvite.ts).
       const next = [
         ...current.filter((toast) => toast.message !== message || toast.person?.userId !== person?.userId),
-        { id, message, tone, action, ...(leadingActions.length ? { leadingActions } : {}), ...(icon ? { icon } : {}), ...(detail ? { detail } : {}), ...(person ? { person } : {}) },
+        { id, message, tone, action, ...(leadingActions.length ? { leadingActions } : {}), ...(icon ? { icon } : {}), ...(detail ? { detail } : {}), ...(person ? { person } : {}),
+          ...(kept === "until closed" ? { untilClosed: true } : {}) },
       ];
       // Four at most: the oldest that goes by itself makes room first, a question waiting for its answer last.
       while (next.length > 4) {

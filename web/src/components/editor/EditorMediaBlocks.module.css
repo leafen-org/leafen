@@ -185,6 +185,12 @@ iframe.videoPlayer {
   font-size: 12px;
   line-height: 1.45;
 }
+/* It waits for the server, which is no failure. */
+.mediaPlaybackError[data-away] {
+  border-top-color: var(--border-default);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+}
 .mediaActions {
   position: absolute;
   top: 8px;

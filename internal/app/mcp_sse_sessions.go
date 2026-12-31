@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -19,6 +20,23 @@ type mcpSSESession struct {
 	handler        http.Handler
 	cancel         context.CancelFunc
 	calls          *mcpSSECalls // those it took and has not answered (mcp_sse_session_calls.go)
+	authority      *mcpSSEAuthority
+}
+
+// mcpSSEAuthority is what a session's connection may do as its newest post
+// was let in. The library runs a session's calls in the context of the
+// request its stream is, so they went on by what the connection could do as
+// the stream opened: one kept to reading, or to some pages, since then still
+// wrote, and read every page, through a stream left open.
+type mcpSSEAuthority struct{ atomic.Pointer[mcpAuthority] }
+
+// asPosted has each call of a session go by that.
+func (held *mcpSSEAuthority) asPosted() mcp.Middleware {
+	return func(next mcp.MethodHandler) mcp.MethodHandler {
+		return func(ctx context.Context, method string, request mcp.Request) (mcp.Result, error) {
+			return next(context.WithValue(ctx, mcpAuthorityContextKey{}, *held.Load()), method, request)
+		}
+	}
 }
 
 type mcpSSESessionRuntime struct {
@@ -74,11 +92,14 @@ func (runtime *mcpSSESessionRuntime) serveGET(
 	sessionApp, ended := mcpSessionWriteApp(app)
 	defer ended()
 	server := newMCPServer(sessionApp, surface)
+	posted := &mcpSSEAuthority{}
+	posted.Store(&authority)
+	server.AddReceivingMiddleware(posted.asPosted())
 	// The DNS rebinding guard is newMCPAuthenticatedHandler's (mcpHostAllowed).
 	handler := mcp.NewSSEHandler(func(*http.Request) *mcp.Server { return server }, &mcp.SSEOptions{DisableLocalhostProtection: true})
 	ctx, cancel := mcpSSESessionContext(request.Context(), authority.CredentialExpiresAt)
 	calls := newMCPSSECalls()
-	generation, admitted := runtime.replace(authority, handler, cancel, calls)
+	generation, admitted := runtime.replace(authority, handler, cancel, calls, posted)
 	if !admitted {
 		// The server is stopping (Shutdown): the stream is told busy, as a
 		// post to a session is then (servePOST), in the endpoint's form.
@@ -124,6 +145,7 @@ func (runtime *mcpSSESessionRuntime) replace(
 	handler http.Handler,
 	cancel context.CancelFunc,
 	calls *mcpSSECalls,
+	posted *mcpSSEAuthority,
 ) (uint64, bool) {
 	runtime.mu.Lock()
 	if runtime.closed {
@@ -135,7 +157,7 @@ func (runtime *mcpSSESessionRuntime) replace(
 	previous := runtime.sessions[authority.ConnectionID]
 	runtime.sessions[authority.ConnectionID] = mcpSSESession{
 		generation: generation, credentialHash: authority.CredentialHash,
-		handler: handler, cancel: cancel, calls: calls,
+		handler: handler, cancel: cancel, calls: calls, authority: posted,
 	}
 	runtime.wait.Add(1)
 	runtime.mu.Unlock()

@@ -104,7 +104,8 @@ func notionMarkdownReplacementPlan(
 	if current != nil {
 		references, unknown = current.References, current.UnknownBlocks
 	}
-	tags, err := planNotionMarkdownTags(items, references, unknown, allowDeleting, sitePages)
+	tags, err := planNotionMarkdownTags(items, references, unknown, notionMarkdownDeleting{
+		Allowed: allowDeleting, KeepsPages: current != nil && current.KeepsPages}, sitePages)
 	if elsewhere := (notionMarkdownElsewhereError{}); errors.As(err, &elsewhere) && current != nil {
 		elsewhere.version1 = current.Version1
 		return plan, elsewhere

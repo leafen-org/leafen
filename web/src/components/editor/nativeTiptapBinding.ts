@@ -1,6 +1,6 @@
 import { Extension } from "@tiptap/core";
 import type { Mark, Node } from "@tiptap/pm/model";
-import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
+import { Plugin, PluginKey, TextSelection, type EditorState, type Selection, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import * as Y from "yjs";
 import { BLOCK_TEXT_ROOT_PREFIX, localEditorOrigin, textsAfterLeavingBlocks } from "@/lib/blockTextEditing";
@@ -12,10 +12,11 @@ import { nativeTiptapFieldAt, nativeTiptapTextFields, type NativeTextField } fro
 import { createNativeCompositionText, keepCompositionCaret } from "./nativeTiptapCompositionText";
 import { replacedRunIndex } from "./nativeTiptapReplacedCaret";
 import { holdTakenCaret } from "./takenCaret";
-import { compositionEnds } from "@/lib/fieldKeyBoundary";
+import { compositionEnds, imeComposing } from "@/lib/fieldKeyBoundary";
 import { nativeDomSelectionUnsettled, noteNativeDomSelectionDrawn, putNativeDomSelectionBack } from "@/lib/tiptapDomSelection";
 import { nativeWordsChange, wordsShownTracker, writeNativeWords } from "./nativeTiptapWordsChange";
 import { writeLineWords } from "./nativeTiptapLineWords";
+import { lineWithoutTypedOver, writeBlocksWords } from "./nativeTiptapBlocksWords";
 import { projectionKeepsMarks } from "./projectionKeepsMarks";
 
 export type NativeProjectedBlock = {
@@ -204,6 +205,23 @@ export function createNativeTiptapBinding(options: NativeTiptapBindingOptions) {
     return { anchor: point(state.selection.anchor), head: point(state.selection.head) };
   }
 
+  // A composition begun over chosen lines is in no one line till the browser has taken them out: then in the one left.
+  // Drawn again under it, as the server refused their going within the syllable, what was composed so far stayed beside it ("ㅎ한").
+  let overLines = false;
+
+  // The line being composed in is held as it is till that ends, what others write in it going in then.
+  function composing({ state }: EditorView) {
+    if (options.deferProjection?.() || !options.canWrite()) return;
+    const block = projectedBlocks(state.doc, resolveId).find(value => value.node.isTextblock
+      && state.selection.from >= value.contentFrom && state.selection.to <= value.contentFrom + value.node.content.size);
+    // A text with an empty piece's embed is written as typed text is
+    // (writeRichTextToYText), which places the piece where the line has it.
+    const shared = block && options.document.getText(BLOCK_TEXT_ROOT_PREFIX + block.nativeId);
+    // So is a line coming back (typeIntoTextAhead), its words not its own text yet.
+    if (block && shared && !textHoldsEmbeds(shared) && !showsTextAhead(options.document, block.nativeId)) composition = { id: block.id, nativeId: block.nativeId,
+      text: createNativeCompositionText(options.document, shared) };
+  }
+
   function flushDeferred() {
     if (!view || options.deferProjection?.() || held()) return;
     const changed = new Set(deferredTypes); deferredTypes.clear();
@@ -269,8 +287,8 @@ export function createNativeTiptapBinding(options: NativeTiptapBindingOptions) {
     return ids;
   }
 
-  const writeWords = (id: string, nativeId: string, before: Node | undefined, after: Node) =>
-    writeNativeWords(options.document, composition, id, nativeId, before, after);
+  const writeWords = (id: string, nativeId: string, before: Node | undefined, after: Node, selection: Selection) =>
+    writeNativeWords(options.document, composition, id, nativeId, before, after, selection);
   const wordsShown = wordsShownTracker(doc => projectedBlocks(doc, resolveId));
   const leavingTexts = textsAfterLeavingBlocks(types => projectTexts(types));
 
@@ -312,19 +330,12 @@ export function createNativeTiptapBinding(options: NativeTiptapBindingOptions) {
     props: { handleDOMEvents: {
       compositionstart: (currentView) => {
         keepCompositionCaret(currentView);
-        if (options.deferProjection?.() || !options.canWrite()) return false;
-        const block = projectedBlocks(currentView.state.doc, resolveId).find(value => value.node.isTextblock
-          && currentView.state.selection.from >= value.contentFrom
-          && currentView.state.selection.to <= value.contentFrom + value.node.content.size);
-        // A text with an empty piece's embed is written as typed text is
-        // (writeRichTextToYText), which places the piece where the line has it.
-        const shared = block && options.document.getText(BLOCK_TEXT_ROOT_PREFIX + block.nativeId);
-        // So is a line coming back (typeIntoTextAhead), its words not its own text yet.
-        if (block && shared && !textHoldsEmbeds(shared) && !showsTextAhead(options.document, block.nativeId)) composition = { id: block.id, nativeId: block.nativeId,
-          text: createNativeCompositionText(options.document, shared) };
+        composing(currentView);
+        overLines = !composition && !currentView.state.selection.empty;
         return false;
       },
       compositionend: () => {
+        overLines = false;
         if (composition) compositionEnd.ended();
         return false;
       },
@@ -345,37 +356,19 @@ export function createNativeTiptapBinding(options: NativeTiptapBindingOptions) {
           if (words) wordsShown.wrote(previous.doc, currentView.state.doc, words);
           const before = words ? [] : projectedBlocks(previous.doc, resolveId);
           const after = words ? [] : projectedBlocks(currentView.state.doc, resolveId);
-          const previousById = new Map(before.map((block) => [block.id, block]));
           publishing = true;
           try {
             const change = () => {
               if (!words) options.changeStructure(before, after);
-              options.document.transact(() => {
-                for (const word of words ?? []) writeWords(word.id, word.nativeId, word.before, word.after);
-                for (const block of after) {
-                  // A line made a block that holds no words — "---" a divider —
-                  // keeps none in its text either, which nothing shows but
-                  // counts, search and the page's readers took as its words
-                  // (2026-11-13: a divider made so held "—-"). Its ⌘Z brings
-                  // them back with the line.
-                  if (!block.node.isTextblock && previousById.get(block.id)?.node.isTextblock) {
-                    const text = options.document.getText(BLOCK_TEXT_ROOT_PREFIX + block.nativeId);
-                    if (text.length) text.delete(0, text.length);
-                    continue;
-                  }
-                  if (!block.node.isTextblock || previousById.get(block.id)?.node.content.eq(block.node.content)) continue;
-                  writeWords(block.id, block.nativeId, previousById.get(block.id)?.node, block.node);
-                }
-                const remaining = new Set(after.map((block) => block.nativeId));
-                for (const block of before) {
-                  if (!block.node.isTextblock || remaining.has(block.nativeId)) continue;
-                  const text = options.document.getText(BLOCK_TEXT_ROOT_PREFIX + block.nativeId);
-                  if (text.length) text.delete(0, text.length);
-                }
+              const write = (id: string, nativeId: string, was: Node | undefined, now: Node) => writeWords(id, nativeId, was, now, currentView.state.selection);
+              if (words) options.document.transact(() => {
+                for (const word of words) write(word.id, word.nativeId, word.before, word.after);
               }, localEditorOrigin);
+              else writeBlocksWords(options.document, before, after, write, lineWithoutTypedOver(previous, currentView.state));
             };
             if (options.captureLocal) options.captureLocal(previous, currentView.state, change, transaction, words ? false : undefined);
             else change();
+            if (overLines && imeComposing(currentView)) { overLines = false; composing(currentView); }
           } finally {
             publishing = false;
             // A synced source may appear more than once in this view. Reflect

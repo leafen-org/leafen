@@ -185,6 +185,12 @@
   "sortCheckedToUnchecked": "Urutkan dicentang → tidak dicentang",
   "propertyAccess": "Akses properti",
   "propertyAccessRestricted": "Akses dibatasi",
+  "propertyGivesAccess": {
+    "edit": "Siapa pun yang disebut di {{property}} dapat mengedit halaman itu.",
+    "comment": "Siapa pun yang disebut di {{property}} dapat melihat halaman itu dan mengomentarinya.",
+    "view": "Siapa pun yang disebut di {{property}} dapat melihat halaman itu.",
+    "waits": "Beberapa orang yang sudah disebut masih menunggu pemilik ruang kerja membuka halaman mereka."
+  },
   "propertyNoAccess": "Tidak ada akses",
   "typeTips": {
     "rich_text": "Teks yang dapat diformat. Cocok untuk ringkasan, catatan, dan deskripsi.",

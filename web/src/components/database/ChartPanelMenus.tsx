@@ -1,5 +1,5 @@
 import { SwitchInput } from "@/components/Switch";
-import { Fragment, createContext, useContext, useEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode } from "react";
+import { Fragment, createContext, useContext, useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { CheckIcon, ChevronDown, ChevronRight, SidebarChevronRight, iconAtSize } from "@/icons/leafen";
 import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
@@ -82,16 +82,12 @@ export function ChartTextField({ value, placeholder, label, disabled, multiline,
   value: string; placeholder?: string; label: string; disabled?: boolean; multiline?: boolean; marker: string;
   onCommit(value: string): void;
 }) {
-  const [typed, setTyped, given] = useTypedOver(value);
-  const latest = useRef({ value, typed, onCommit });
-  latest.current = { value, typed, onCommit };
-  const commit = () => {
-    if (latest.current.typed === latest.current.value) return;
+  const [typed, setTyped, given] = useTypedOver(value, undefined, () => { commit(); });
+  function commit() {
+    if (typed === value) return;
     given();
-    latest.current.onCommit(latest.current.typed);
-  };
-  // A menu closing with Escape takes the field away before it blurs.
-  useEffect(() => () => commit(), []);
+    onCommit(typed);
+  }
   const shared = {
     value: typed, placeholder, "aria-label": label, disabled, className: styles.field, "data-chart-field": marker, onBlur: commit,
   };
@@ -101,16 +97,16 @@ export function ChartTextField({ value, placeholder, label, disabled, multiline,
       onKeyDown={(event) => { if (fieldEnter(event)) { event.preventDefault(); commit(); } }} />;
 }
 
-/** A line's or a rule's number or words (`of` which): kept on Enter or as the field is left, what is no number there staying as typed. */
+/** A line's or a rule's number or words (`of` which): kept on Enter, as the field is left or goes, what is no number there staying as typed. */
 export function ChartKeptInput({ value, of, onKeep, ...input }: {
   value: string; of: unknown; onKeep(typed: string): void;
 } & Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "onBlur" | "onKeyDown">) {
-  const [typed, setTyped, given] = useTypedOver(value, of);
-  const keep = () => {
+  const [typed, setTyped, given] = useTypedOver(value, of, () => { keep(); });
+  function keep() {
     if (typed === value) return;
     given();
     onKeep(typed);
-  };
+  }
   return <input {...input} value={typed} onChange={(event) => setTyped(event.currentTarget.value)} onBlur={keep}
     onKeyDown={(event) => { if (fieldEnter(event)) keep(); }} />;
 }

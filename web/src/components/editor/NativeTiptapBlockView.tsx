@@ -12,10 +12,12 @@ import { SyncedBlockContent } from "./SyncedBlockContent";
 import { SyncedEmptyContent } from "./SyncedEmptyContent";
 import { SYNCED_SOURCELESS, syncedBlockSource } from "./syncedBlockModel";
 import { SyncedMirror } from "./syncedBlockContext";
-import { syncedFrameChoice } from "./blockOccurrences";
+import { COPY_NOT_DRAWN, syncedFrameChoice } from "./blockOccurrences";
+import { InnerBlocksRow } from "./InnerBlocksRow";
 import { TabBlockContent } from "./TabBlockContent";
 import { blockItemText } from "./blockItemLabels";
 import { focusMadeLine } from "./focus";
+import { heldMark } from "./heldControlPress";
 import { useCaretInsideNode } from "./nativeTiptapCaretInside";
 import { nodeViewPlace, useNativeTiptapNode, useNativeTiptapUi } from "./nativeTiptapReactContext";
 import styles from "./editorStyles.generated.module.css";
@@ -33,7 +35,7 @@ const LAID_OUT_TABLE_CELLS = 1_000;
 
 export function NativeTiptapBlockView(props: NodeViewProps) {
   const context = useNativeTiptapNode(props);
-  const { block, adapter, graphIndex, selection, setSelection, depth, occurrenceId, attrs, setActiveTabs } = context;
+  const { block, adapter, graphIndex, selection, setSelection, depth, occurrenceId, attrs, setActiveTabs, ui } = context;
   const selectTab = useCallback((id: string) => setActiveTabs(current => current.get(occurrenceId) === id ? current
     : new Map([...current, [occurrenceId, id]])), [occurrenceId, setActiveTabs]);
   // Its block chosen or let go draws its frame's wash alone (BlockFrame's ChosenWash), not this view.
@@ -75,13 +77,14 @@ export function NativeTiptapBlockView(props: NodeViewProps) {
     return <NodeViewWrapper data-native-tab-item={block.id} role="tabpanel" id={`tabpanel-${parent.id}-${block.id}`}
       aria-labelledby={`tab-${parent.id}-${block.id}`} style={{ display: active ? undefined : "none" }}>
       {content}
-      {!children.length && <button type="button" contentEditable={false} className={styles.tabEmptyHint} disabled={adapter.readOnly} data-empty-hint
+      {!children.length && <button type="button" contentEditable={false} className={styles.tabEmptyHint} disabled={adapter.readOnly} data-press-to-block={heldMark(adapter)} data-empty-hint
         aria-label={blockItemText("tabs.addBlockInsideEmpty")} onClick={() => focusMadeLine(() => adapter.insertChild(block.id), occurrenceId)}>{blockItemText("tabs.empty")}</button>}
     </NodeViewWrapper>;
   }
   const unavailable = attrs.projectionStatus === "unavailable";
   const body = localSynced ? <SyncedBlockContent adapter={adapter} block={block} caretInside={caretInside} chosen={chosen} engineContent={<>{content}
     {unavailable ? <div className={styles.syncedMissing} contentEditable={false}>{blockItemText("synced.unavailable")}</div>
+      : attrs.projectionStatus === COPY_NOT_DRAWN ? <InnerBlocksRow open={() => ui.set("inside", { id: source.blockId, words: "" })} />
       : !props.node.content.content.some(node => node.type.name === "nativeChildren")
       ? <SyncedEmptyContent adapter={adapter} originalId={source.blockId} at={occurrenceId} drawsOriginal={source.copy} /> : null}</>} />
     : block.type === "table" ? <StructuredTableBlock adapter={adapter} block={block}

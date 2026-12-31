@@ -275,6 +275,13 @@
           "optional": true
         },
         {
+          "goName": "EmptyValues",
+          "jsonName": "emptyValues",
+          "goType": "[]string",
+          "tsType": "string[]",
+          "optional": true
+        },
+        {
           "goName": "Icon",
           "jsonName": "icon",
           "goType": "string",
@@ -561,6 +568,13 @@
           "optional": true
         },
         {
+          "goName": "DeleteClosed",
+          "jsonName": "deleteClosed",
+          "goType": "string",
+          "tsType": "\"access\" | \"place\"",
+          "optional": true
+        },
+        {
           "goName": "ManageAccess",
           "jsonName": "manageAccess",
           "goType": "bool",
@@ -745,7 +759,7 @@
           "goName": "Access",
           "jsonName": "access",
           "goType": "*graphPropertyAccess",
-          "tsType": "{ restricted: boolean; level: string; editsProperty: boolean; variesByPerson?: boolean }",
+          "tsType": "{ restricted: boolean; level: \"edit\" | \"edit_values\" | \"view\" | \"view_property\" | \"none\"; editsProperty: boolean; variesByPerson?: boolean; leavesEmpty?: boolean }",
           "optional": true
         },
         {
@@ -760,6 +774,20 @@
           "jsonName": "verificationPair",
           "goType": "string",
           "tsType": "string",
+          "optional": true
+        },
+        {
+          "goName": "GivesAccess",
+          "jsonName": "givesAccess",
+          "goType": "string",
+          "tsType": "\"view\" | \"comment\" | \"edit\"",
+          "optional": true
+        },
+        {
+          "goName": "GivesAccessWaits",
+          "jsonName": "givesAccessWaits",
+          "goType": "bool",
+          "tsType": "boolean",
           "optional": true
         }
       ]
@@ -1178,6 +1206,7 @@
           "goType": "string",
           "tsType": "string"
         },
+        { "goName": "TeamspaceID", "jsonName": "teamspaceId", "goType": "string", "tsType": "string", "optional": true, "description": "The teamspace of the page its database sits in, none in private pages." },
         {
           "goName": "DataSourceID",
           "jsonName": "dataSourceId",
@@ -1274,6 +1303,13 @@
           "jsonName": "editedAt",
           "goType": "string",
           "tsType": "string",
+          "optional": true
+        },
+        {
+          "goName": "DeleteClosed",
+          "jsonName": "deleteClosed",
+          "goType": "string",
+          "tsType": "\"access\" | \"place\"",
           "optional": true
         }
       ]

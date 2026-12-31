@@ -45,8 +45,14 @@ func (linker *notionImportLinker) knowSubitems(converter *notionImportViewConver
 	if err := linker.tellSubitemPair(converter, said, dataSourceKey, dataSourceID, names); err != nil { // notion_import_subitem_pair.go
 		return err
 	}
+	if err := linker.takeBundleSubitems(converter, &said, dataSourceID); err != nil { // notion_bundle_subitems.go
+		return err
+	}
 	if unread := converter.subitemsUnread; unread != nil {
 		unread.subitemsNest = unread.subitems != nil && said.nested
+	}
+	if err := linker.settleUnsaidSubitems(converter, &said, dataSourceKey, dataSourceID, names); err != nil { // notion_import_subitems_unsaid.go
+		return err
 	}
 	return linker.subitemsNest(converter, said, dataSourceID)
 }
@@ -121,6 +127,8 @@ func (converter *notionImportViewConverter) subtasks(value any, reasons notionIm
 			// as any table changed on the screen says (notion_view_set_fields.go):
 			// with none to nest there is nothing to set aside.
 			return nil, false
+		case converter.subitemsOff:
+			// Off there, how a view would show them stands as it stood.
 		case subtasks["property_id"] == nil:
 			// One naming its relation keeps it as the views API does.
 			reason := notionImportIssueViewSettingOmitted

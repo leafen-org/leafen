@@ -1,6 +1,9 @@
 package app
 
-import "errors"
+import (
+	"errors"
+	"slices"
+)
 
 // A query's window of rows — a turn of its job (database_query.go), a page
 // answered in the source's order (database_query_direct.go) — reads the rows
@@ -13,8 +16,8 @@ import "errors"
 // a sort of 4,000 rows by a count of ten related rows each took 421 steps,
 // half their time reading the source's rows again). A row with more related
 // rows than a turn's bound still takes the durable path, a step at a time
-// (databaseQueryRequiresDurableDependencies), and a window still stops at
-// the formulas a turn evaluates.
+// (databaseQueryRequiresDurableDependencies), and a window with no time to
+// stop at (databaseQueryStop) stops at the formulas a turn evaluates.
 const databaseQueryWindowDependencyRows = databaseRowDependencyClosureRows
 
 // boundedDatabaseQueryRows is the run of rows, from the first, whose related
@@ -35,26 +38,45 @@ func boundedDatabaseQueryWindowRows(
 	return boundedDatabaseQueryRowsWithin(rows, context, databaseQueryWindowDependencyRows)
 }
 
+// databaseQueryTurnRows is how many rows a turn of a query's job works out
+// however long they take: as many as the formulas it evaluates are.
+func databaseQueryTurnRows(context databaseQueryContext) int {
+	formulas := 0
+	for _, property := range context.Properties {
+		if property.Type == graphValueTypeFormula {
+			formulas++
+		}
+	}
+	if formulas == 0 {
+		return databaseQuerySourceRowsPerTurn
+	}
+	return max(1, databaseQueryFormulaEvaluationsPerTurn/formulas)
+}
+
+// databaseQueryReadsRelated reports rows whose computed values may read the
+// rows they relate to, which are read for them then.
+func databaseQueryReadsRelated(context databaseQueryContext) bool {
+	return databaseQueryComputes(context) && slices.ContainsFunc(context.Properties, func(property storedDatabaseQueryProperty) bool {
+		return property.Type == graphValueTypeRelation
+	})
+}
+
 func boundedDatabaseQueryRowsWithin(
 	rows []storedDatabaseQueryRow,
 	context databaseQueryContext,
 	bound int,
 ) ([]storedDatabaseQueryRow, []string, error) {
 	relationProperties := map[string]struct{}{}
-	formulaProperties := 0
 	// Related rows are read only for formulas and rollups to compute from.
 	computes := databaseQueryComputes(context)
 	for _, property := range context.Properties {
 		if property.Type == graphValueTypeRelation && computes {
 			relationProperties[property.ID] = struct{}{}
 		}
-		if property.Type == graphValueTypeFormula {
-			formulaProperties++
-		}
 	}
 	rowLimit := databaseQuerySourceRowsPerTurn
-	if formulaProperties > 0 {
-		rowLimit = max(1, databaseQueryFormulaEvaluationsPerTurn/formulaProperties)
+	if context.Stop.at.IsZero() {
+		rowLimit = databaseQueryTurnRows(context)
 	}
 	dependencies := map[string]struct{}{}
 	accepted := make([]storedDatabaseQueryRow, 0, len(rows))

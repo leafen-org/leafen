@@ -2,18 +2,19 @@ import { flushSync } from "react-dom";
 import { graphTextBlockTypes, type ContentGraph } from "@/contentGraph";
 import { blockTextUndoManager, goOnWithTextRun } from "@/lib/blockTextEditing";
 import {
-  createEditorHistory, fillEditorHistory, recordEditorHistory, remoteGraphRebase,
+  createEditorHistory, fillEditorHistory, fillEditorParts, recordEditorHistory, remoteGraphRebase,
   undoEditorHistory, redoEditorHistory,
 } from "./editorHistoryModel";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { blocksById } from "./blockOccurrences";
 import { editorDescendantIds } from "./editorBlockIndex";
 import { forgetOldestSteps, putStep as put, typedOn, type NativeInputCapture, type TextStackItem, type UndoStep as Action } from "./undoSteps";
+import { refusedBlockSteps } from "./refusedBlockSteps";
+import { steppedBlocks } from "./steppedInSight";
 import { unwrittenFirstLine } from "./unwrittenFirstLine";
 import { holdsServerCopiedWords, stepServerCopiedWords } from "@/lib/serverCopiedWords";
 import { chosenNow, noteChoiceStepped } from "@/lib/steppedChoiceShift";
-import { holdNativeEditorScope, letGoOfNativeEditorScope, nativeEditorScope, nativeEditorScopeKey, recordInNativeEditorScope, type CommandHanded,
-  type NativeEditorHistoryScope } from "./nativeEditorUndoScopes";
+import { holdNativeEditorScope, letGoOfNativeEditorScope, nativeEditorScopeKey, type CommandHanded, type NativeEditorHistoryScope } from "./nativeEditorUndoScopes";
 
 type Snapshot<Selection> = {
   history: ReturnType<typeof createEditorHistory>;
@@ -24,32 +25,21 @@ type Snapshot<Selection> = {
 // A transient view remount must not discard the native half of an existing
 // Y.Text history. The actual document and principal own this lifetime.
 const documentHistory = new WeakMap<object, { scope: string; snapshot: unknown; detach(): void }>();
+// The editors open on a document, the page's own and a part's (a button's insert box): one closing leaves the history to
+// the one still open, or what came next from outside an editor — a button's run, a sidebar's rename — was no step of it.
+const documentOwners = new WeakMap<object, Set<() => void>>();
 
-/** A server-owned command joins the page's same causal text/structure history. */
-export function recordCommittedNativeEditorCommand(scope: string, key: string, step: (forward: boolean) => Promise<boolean>) {
-  return recordInNativeEditorScope(scope, key, step);
-}
-
-/** A server-owned command leaves the page's history, its step done from another's, or taken back there (`taken`, NativeEditorHistoryScope). */
-export function dropNativeEditorCommand(scope: string, key: string, taken?: boolean) {
-  nativeEditorScope(scope)?.drop(key, taken);
-}
-
-// One that takes a while or is shown as it is taken, one handed over, a half joined and the blocks a command made here (nativeEditorCommandSteps.ts).
+// The commands of the server's that join it from outside its editor (nativeEditorCommandSteps.ts).
 export {
-  adoptNativeEditorCommandBlocks, joinCommittedNativeEditorCommand, landingNativeEditorCommand, recordHandedNativeEditorCommand,
-  recordShownNativeEditorCommand, startNativeEditorCommand,
+  adoptNativeEditorCommandBlocks, dropNativeEditorCommand, joinCommittedNativeEditorCommand, landingNativeEditorCommand, nativeEditorCommandIsLatest,
+  recordCommittedNativeEditorCommand, recordHandedNativeEditorCommand, recordShownNativeEditorCommand, startNativeEditorCommand,
 } from "./nativeEditorCommandSteps";
-
-/** Whether the page/principal's history ends with this command, with nothing undone since. */
-export function nativeEditorCommandIsLatest(scope: string, key: string) {
-  return nativeEditorScope(scope)?.latest(key) ?? false;
-}
 
 /** One causal action owns native structure and local-origin text Undo. */
 export function createNativeEditorUndoOwner<Selection>(
   getAdapter: () => NativeEditorGraphAdapter,
-  applied: (selection: Selection | undefined) => void,
+  // `changed`: the blocks of the page the step changed and left there; none given, it did nothing in the page.
+  applied: (selection: Selection | undefined, changed?: readonly string[]) => void,
   selectionNow?: () => Selection | undefined,
   replay?: (forward: boolean) => void,
 ) {
@@ -67,6 +57,8 @@ export function createNativeEditorUndoOwner<Selection>(
   let history = snapshot.history;
   const { undo, redo, textActions } = snapshot;
   const firstLine = unwrittenFirstLine({ undo, history: () => history, remember, graph: () => getAdapter().graph, textLength: (id) => document.getText(`block:${id}`).length });
+  // The words each change of the page's blocks wrote, taken back with it where the server refuses it.
+  const refusable = refusedBlockSteps({ document, undo, redo, textUndo, history: () => history, remember });
   // Blocks a command's step took in as they came (adoptCommandBlocks), by that step; and blocks its server half
   // brings and takes away itself, which no step of the page takes in as made here (keepBlocksOutOfNativeEditorHistory).
   const commandBlocks = new Map<string, Action<Selection>>(), keptOut = new Set<string>();
@@ -77,8 +69,8 @@ export function createNativeEditorUndoOwner<Selection>(
   let moment: Action<Selection> | null = null;
   function sameMoment(action: Action<Selection>) {
     if (active || moment) return;
-    moment = action;
-    queueMicrotask(() => { if (moment === action) moment = null; });
+    moment = action; refusable.write(action, getAdapter().graph);
+    queueMicrotask(() => { if (moment === action) { moment = null; refusable.written(); } });
   }
   // The action whose server-owned step is on its way: till it has gone it is
   // no step to join (latest), though it still ends the history — a value
@@ -138,7 +130,7 @@ export function createNativeEditorUndoOwner<Selection>(
     if (stepping || event.type !== "undo" || textUndo.undoing || textUndo.redoing) return;
     const action = active ?? moment ?? { graph: false, texts: [] };
     sameMoment(action);
-    action.texts.push(event.stackItem);
+    action.texts.push(event.stackItem); refusable.wrote(event.stackItem);
     textActions.set(event.stackItem, action);
     push(action);
   }
@@ -150,17 +142,19 @@ export function createNativeEditorUndoOwner<Selection>(
       action.after = active.after;
     }
   }
-  textUndo.on("stack-item-added", textAdded);
-  textUndo.on("stack-item-updated", textUpdated);
+  const hear = (heard: "on" | "off") => { textUndo[heard]("stack-item-added", textAdded); textUndo[heard]("stack-item-updated", textUpdated); };
+  hear("on");
 
   function observeAdapter() {
     stopGraph(); stopFills();
     const adapter = getAdapter();
-    stopFills = adapter.observeFilledBlocks?.((blockId, kinds, content) => {
-      if (!disposed) remember(fillEditorHistory(history, blockId, kinds, content));
+    stopFills = adapter.observeFilledBlocks?.((blockId, kinds, content, graph) => {
+      if (disposed) return;
+      remember(fillEditorHistory(history, blockId, kinds, content));
+      if (graph) remember(fillEditorParts(history, blockId, kinds, graph));
     }) ?? (() => {});
     history = snapshot.history;
-    remember(remoteGraphRebase(history, adapter.graph));
+    remember(remoteGraphRebase(history, adapter.graph)); refusable.drawn(adapter.graph);
     stopGraph = adapter.observeLocalGraphChanges((before, after, operations) => {
       if (stepping || disposed) return;
       activate();
@@ -171,6 +165,7 @@ export function createNativeEditorUndoOwner<Selection>(
       if (history.past === previous.past) return;
       action.graph = true;
       push(action);
+      return refusable.changed(operations);
     });
   }
   observeAdapter();
@@ -189,7 +184,7 @@ export function createNativeEditorUndoOwner<Selection>(
     // Structure, paste, menu actions and IO acknowledgements never use it.
     const combine = !!capture && !!prior && undo.at(-1) === prior.action && !redo.length && typedOn(prior, capture, composed);
     const action: Action<Selection> = combine ? prior!.action : { graph: false, texts: [], before };
-    active = action;
+    active = action; refusable.write(action, getAdapter().graph);
     try {
       change();
       action.after = after?.();
@@ -202,7 +197,7 @@ export function createNativeEditorUndoOwner<Selection>(
         if (previous) { previous.before ??= before; previous.after = action.after; }
       }
     } finally {
-      active = null;
+      active = null; refusable.written();
       if (structural) textUndo.stopCapturing();
     }
     return undo.at(-1) === action ? action : null;
@@ -219,11 +214,11 @@ export function createNativeEditorUndoOwner<Selection>(
     if (undo.at(-1) !== action || redo.length || active) return run(change, true, selectionNow?.(), after);
     activate();
     textUndo.stopCapturing();
-    active = action;
+    active = action; refusable.write(action, getAdapter().graph);
     try {
       change();
       action.after = after?.() ?? action.after;
-    } finally { active = null; textUndo.stopCapturing(); }
+    } finally { active = null; refusable.written(); textUndo.stopCapturing(); }
     return action;
   }
 
@@ -376,17 +371,20 @@ export function createNativeEditorUndoOwner<Selection>(
       // Yjs skips ineffective stack items (for example after an API deletion).
       // Temporarily isolate this causal action in the public Undo stack so a
       // skip cannot consume text belonging to an earlier native graph action.
+      const texts = new Set<unknown>();
+      const popped = ({ changedParentTypes }: { changedParentTypes: Map<unknown, unknown> }) => { for (const type of changedParentTypes.keys()) texts.add(type); };
       const stepTexts = () => {
         const prefix = textSource.splice(0, prefixLength);
         const destination = forward ? textUndo.undoStack : textUndo.redoStack;
         const start = destination.length;
+        textUndo.on("stack-item-popped", popped);
         try {
           while (textSource.length) {
             if (forward) textUndo.redo(); else textUndo.undo();
           }
           action.texts = destination.slice(start);
           for (const item of action.texts) textActions.set(item, action);
-        } finally { textSource.unshift(...prefix); }
+        } finally { textSource.unshift(...prefix); textUndo.off("stack-item-popped", popped); }
       };
       // Text steps before structure both ways. The server takes a removed
       // block's text with it, outside this history, so a Redo that removed
@@ -399,21 +397,20 @@ export function createNativeEditorUndoOwner<Selection>(
         const retained = new Set(adapter.graph.blocks.filter(block => graphTextBlockTypes.includes(block.type as never)
           && document.getText(`block:${block.id}`).length && !holdsServerCopiedWords(document, block.id)).map(block => block.id));
         remember(forward ? redoEditorHistory(current) : undoEditorHistory(current, retained));
-        adapter.restoreGraph(history.present, history.publication);
+        adapter.restoreGraph(history.present, history.publication, refusable.stepped(action, adapter.graph, history.publication));
         stepServerCopiedWords(document, history.present.blocks);
       }
       action.metadataStep?.(forward);
       source.pop();
       put(forward ? undo : redo, action);
-      applied(forward ? action.after : action.before);
+      applied(forward ? action.after : action.before, steppedBlocks(document, texts, action.graph ? history.publication : []));
       return true;
     } finally { stepping = false; textUndo.stopCapturing(); }
   }
 
   function detach() {
     attached = false;
-    textUndo.off("stack-item-added", textAdded);
-    textUndo.off("stack-item-updated", textUpdated);
+    hear("off");
   }
   function activate() {
     if (attached || !canWrite()) return;
@@ -421,8 +418,7 @@ export function createNativeEditorUndoOwner<Selection>(
     history = snapshot.history;
     inputCapture = null;
     textUndo.stopCapturing();
-    textUndo.on("stack-item-added", textAdded); textUndo.on("stack-item-updated", textUpdated);
-    attached = true;
+    hear("on"); attached = true;
     documentHistory.set(document, { scope, snapshot, detach });
     holdNativeEditorScope(scope, outside);
   }
@@ -445,9 +441,12 @@ export function createNativeEditorUndoOwner<Selection>(
     joinNext: (step, within, takes) => withNext(step, within, takes), latestStep: () => undo.at(-1) ?? null,
     follow: (action, change) => follow(action as Action<Selection>, change), adapter: getAdapter,
     begun: () => pressed.length ? new Promise<void>((go) => { waiting.push(go); }) : Promise.resolve() };
+  const owners = documentOwners.get(document) ?? new Set<() => void>(), goOn = () => { activate(); observeAdapter(); };
+  documentOwners.set(document, owners.add(goOn));
   function dispose() {
     disposed = true; stopGraph(); stopFills(); detach(); document.off("destroy", dispose); pressed.length = 0; letWaitingGo();
-    letGoOfNativeEditorScope(scope, outside);
+    letGoOfNativeEditorScope(scope, outside); owners.delete(goOn);
+    if (documentHistory.get(document)?.detach === detach) [...owners].at(-1)?.();
   }
   document.on("destroy", dispose);
   documentHistory.set(document, { scope, snapshot, detach });

@@ -12,5 +12,7 @@
   "sendFailed": "Konnte nicht gesendet werden. Versuche es erneut.",
   "cantSee": "Kein Zugriff",
   "willShare": "Beim Senden wird es mit {{name}} geteilt",
+  "willLetComment": "Durch das Senden kann {{name}} es kommentieren",
+  "willLetEdit": "Durch das Senden kann {{name}} es bearbeiten",
   "cantShare": "{{name}} kann dies nicht öffnen, und nur jemand mit Vollzugriff kann es teilen. Bitte jemanden mit Vollzugriff, es zu teilen."
 }

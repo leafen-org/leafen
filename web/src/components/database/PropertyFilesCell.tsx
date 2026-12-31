@@ -33,7 +33,8 @@ import {
   uploadProgressText,
 } from "./PropertyFilesCellView";
 import { FilesAddWindow } from "./PropertyFilesAddWindow";
-import { FilesCardStyleContext } from "./filesCardStyle";
+import { FilesCardStyleContext, FilesLineContext } from "./filesCardStyle";
+import { PinnedFiles, PinnedFilesRead } from "./PinnedFiles";
 import { PropertyFilesGallery } from "./PropertyFilesGallery";
 import { PropertyFileRenamePopover, renamedFileName } from "./PropertyFileRenamePopover";
 import { PropertyFileTileMenu } from "./PropertyFileTileMenu";
@@ -83,6 +84,8 @@ export function PropertyFilesCell({ row, prop, snapshot, operations, context }: 
   // A page layout's card of its own lays the files out as tiles in its style (PropertyFilesGallery).
   const galleryStyle = useContext(FilesCardStyleContext);
   const gallery = galleryStyle && files.length > 0 ? galleryStyle.style : null;
+  // A pinned line's are squares and a count, a press on any opening the list (PinnedFiles).
+  const pinned = useContext(FilesLineContext) !== null;
   // Where a file opened in its app is saved back: this file of the row's property (fileOpenRule.ts).
   const place = { pageId: row.id, propertyId: prop.id, workspaceId: row.workspaceId };
   const uploadedFiles = files.filter((file) => file.source !== "external");
@@ -336,6 +339,8 @@ export function PropertyFilesCell({ row, prop, snapshot, operations, context }: 
     </PropertyFilesGallery>
   );
 
+  if (pinned && readOnly && files.length > 0) return <PinnedFilesRead files={files} place={place} name={prop.name} />;
+
   return (
     <div className={styles.filesCell}>
       <div
@@ -346,7 +351,7 @@ export function PropertyFilesCell({ row, prop, snapshot, operations, context }: 
         data-empty={files.length === 0 ? "true" : undefined}
         onClick={(event) => openEditorFromCellBackground(event, openEditor)}
       >
-        {files.map((file) => isImageAttachment(file) ? (
+        {pinned ? <PinnedFiles files={files} /> : files.map((file) => isImageAttachment(file) ? (
           <span key={file.id} className={styles.fileImageChip}>
             <PropertyFileOpenLink file={file} className={styles.fileChipLink} ariaLabel={t("propertyCell:open", { name: fileNameInLine(file.name) })} place={place}>
               <FileImagePreview file={file} />
@@ -374,7 +379,7 @@ export function PropertyFilesCell({ row, prop, snapshot, operations, context }: 
         // the list is placed: its layer then stands over the list's, and Escape
         // closes it alone, the list staying.
         <FilesEditorFrame label={t("propertyCell:editFilesProperty")} triggerRef={triggerRef} editorRef={editorRef} onClose={() => closeMenu(true)}>
-          {(placed) => <div ref={holdSurface} tabIndex={-1} className={styles.filesMenuDropSurface} data-file-drop-zone="true"
+          {(placed) => <div ref={holdSurface} tabIndex={-1} className={styles.filesMenuDropSurface} data-files-list data-file-drop-zone="true"
             data-file-drop-active={fileDropActive ? "true" : undefined} data-empty={files.length === 0 ? "true" : undefined}
             aria-busy={uploading}>
             {files.length > 0 && (

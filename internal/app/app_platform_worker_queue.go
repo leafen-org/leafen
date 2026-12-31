@@ -24,8 +24,11 @@ import (
 // (app_platform_run_outcomes.go).
 
 const (
-	appHookMaxAttempts  = 5
-	appHookRetryBase    = 30 * time.Second
+	appHookMaxAttempts = 5
+	appHookRetryBase   = 30 * time.Second
+	// Longer than the longest wait between two tries: a call that waits for
+	// longer waits by a clock since put back.
+	appHookRetryMost    = 10 * time.Minute
 	appExecutorInterval = 3 * time.Second
 )
 
@@ -57,8 +60,9 @@ func startWaitingAppCalls(ctx context.Context, app core.App, now time.Time, turn
 	installs := []string{}
 	if err := app.DB().NewQuery(`SELECT [[install]].[[id]] FROM {{leafen_app_installs}} [[install]]
 		WHERE [[install]].[[status]] = 'active' AND [[install]].[[removed_at]] = 0 AND EXISTS (SELECT 1 FROM {{leafen_app_hook_events}} [[event]]
-			WHERE [[event]].[[install_id]] = [[install]].[[id]] AND [[event]].[[status]] = 'waiting' AND [[event]].[[next_attempt_at]] <= {:now})`).
-		Bind(dbx.Params{"now": now.UnixMilli()}).Column(&installs); err != nil {
+			WHERE [[event]].[[install_id]] = [[install]].[[id]] AND [[event]].[[status]] = 'waiting'
+				AND ([[event]].[[next_attempt_at]] <= {:now} OR [[event]].[[next_attempt_at]] > {:over}))`).
+		Bind(dbx.Params{"now": now.UnixMilli(), "over": now.Add(appHookRetryMost).UnixMilli()}).Column(&installs); err != nil {
 		return err
 	}
 	for _, installID := range installs {
@@ -83,8 +87,10 @@ func startWaitingAppCallsOf(ctx context.Context, app core.App, installID string,
 	events := []waitingAppCall{}
 	if err := app.DB().NewQuery(`SELECT [[id]], [[install_id]], [[hook]], [[delivery]], [[content_type]], [[body]], [[attempts]], [[received_at]],
 			[[kind]], [[topic]], [[person_id]]
-		FROM {{leafen_app_hook_events}} WHERE [[install_id]] = {:install} AND [[status]] = 'waiting' AND [[next_attempt_at]] <= {:now}
-		ORDER BY [[received_at]] LIMIT {:limit}`).Bind(dbx.Params{"install": installID, "now": now.UnixMilli(), "limit": free}).All(&events); err != nil {
+		FROM {{leafen_app_hook_events}} WHERE [[install_id]] = {:install} AND [[status]] = 'waiting'
+			AND ([[next_attempt_at]] <= {:now} OR [[next_attempt_at]] > {:over})
+		ORDER BY [[received_at]] LIMIT {:limit}`).Bind(dbx.Params{"install": installID, "now": now.UnixMilli(),
+		"over": now.Add(appHookRetryMost).UnixMilli(), "limit": free}).All(&events); err != nil {
 		return err
 	}
 	for _, event := range events {
@@ -128,6 +134,13 @@ func runWaitingAppCall(ctx context.Context, app core.App, event waitingAppCall) 
 		// A run names what it ran — the event, schedule or hook key — so its
 		// list can say it by name (2026-10-16).
 		run := appRun{Trigger: event.Kind, Ref: event.Hook}
+		// The call is for the organization it names, but a change of its data
+		// for the one whose workspace it was in: turned off there, it isn't run.
+		if event.Kind != appQueueEvent {
+			if err := appRunsIn(app, install.ID, event.Topic); err != nil {
+				return err
+			}
+		}
 		switch event.Kind {
 		case appQueueEvent:
 			declared, found := appManifestEventByKey(manifest, event.Hook)
@@ -200,6 +213,12 @@ func runWaitingAppCall(ctx context.Context, app core.App, event waitingAppCall) 
 			"attempts": event.Attempts + 1})
 		return
 	}
+	if errors.Is(runErr, errAppTurnedOff) {
+		// Let go of, as those that waited as the app was turned off there.
+		noteAppOutcome(app, appOutcomeOfCall, event.ID, dbx.Params{"status": appTurnedOff, "error": "", "finished_at": finished.UnixMilli(),
+			"attempts": event.Attempts + 1})
+		return
+	}
 	attempts := event.Attempts + 1
 	next := dbx.Params{"status": "waiting", "attempts": attempts, "error": appCallFailure(runErr),
 		"next_attempt_at": finished.Add(appHookRetryBase << (attempts - 1)).UnixMilli()}
@@ -225,10 +244,13 @@ func startAppWorkerExecutor(app core.App, background *appPlatformBackground) {
 	background.run(func(ctx context.Context) {
 		ticker := time.NewTicker(appExecutorInterval)
 		defer ticker.Stop()
-		// Waited for whatever ends this: what came of a call is noted before the server's store closes.
-		turns := appturns.New(appWorkerLimits.perApp)
+		// Waited for whatever ends this: what came of a call is noted before the server's store closes, and what the hooks
+		// refused with it.
+		turns, refusals := appturns.New(appWorkerLimits.perApp), appHookRefusalsOf(app)
+		defer func() { _ = refusals.Keep() }()
 		defer turns.Wait()
 		lastSweep, lastMinute := time.Now(), time.Time{}
+		back := appClockBack{}
 		for {
 			select {
 			case <-ctx.Done():
@@ -241,7 +263,7 @@ func startAppWorkerExecutor(app core.App, background *appPlatformBackground) {
 			held := serverWorkHeld(app)
 			if now := time.Now(); !held && now.Truncate(time.Minute) != lastMinute {
 				lastMinute = now.Truncate(time.Minute)
-				if err := queueDueAppSchedules(app, now); err != nil {
+				if err := back.queue(app, now); err != nil {
 					app.Logger().Warn("leafen app schedules failed", "error", err)
 				}
 			}
@@ -256,6 +278,9 @@ func startAppWorkerExecutor(app core.App, background *appPlatformBackground) {
 			}
 			if time.Since(lastSweep) > time.Minute {
 				lastSweep = time.Now()
+				if err := refusals.Keep(); err != nil {
+					app.Logger().Warn("leafen app hooks: the calls refused weren't kept, and are counted on", "error", err)
+				}
 				appKV.Sweep(time.Now())
 				appGuests.seen.Forget(time.Now())
 				appWorkers.endIdle(time.Now(), func(installID string) bool {

@@ -42,7 +42,7 @@ export function CommentReplyComposer({
   active: boolean;
   /** Where the panel finds the box of the reply being written. */
   activeRef?: MutableRefObject<CommentFieldHandle | null>;
-  /** The files the reply will hold, while this thread holds the draft. */
+  /** The files the reply will hold. */
   attachments?: CommentAttachmentDraft;
   /** The words typed in the box: a letter redraws the box alone, not its thread or list. */
   draft: CommentDraftSource;
@@ -71,9 +71,9 @@ export function CommentReplyComposer({
     return () => { if (activeRef.current === fieldRef.current) activeRef.current = null; };
   }, [active, activeRef]);
   const empty = commentDraftEmpty(draft);
-  const blank = empty && !(active && attachments?.fileIds.length);
+  const blank = empty && !attachments?.fileIds.length;
   // With files, its tools sit under them.
-  const withFiles = Boolean(active && attachments?.items.length);
+  const withFiles = Boolean(attachments?.items.length);
   const tools = (
     <>
       {attachments ? (
@@ -113,13 +113,14 @@ export function CommentReplyComposer({
             if (!active) onStart();
             onDraft(spans);
           }}
+          onMade={draftSource.made}
           onSubmit={onSubmit}
           // Escape, the @ list closed: a box holding a reply asks whether to
           // delete it and takes the key; an empty one leaves the box and
           // passes it on to close what it sits in, a popover — a margin card
           // stays (MarginDiscussions).
           onEscape={() => {
-            if (empty && !(active && attachments?.fileIds.length)) {
+            if (empty && !attachments?.fileIds.length) {
               (document.activeElement as HTMLElement | null)?.blur();
               return false;
             }

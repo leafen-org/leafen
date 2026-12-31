@@ -25,6 +25,7 @@ documents. This guide links to them and does not repeat them.
 | talking with your team | [Messenger](messenger.md) |
 | keeping and sharing files | [Drive](drive.md), then [Word, Excel, PowerPoint and Hangul files](office.md) |
 | adding apps to a server | [Apps](apps.md) |
+| sharing what you made with people on other servers | [Sharing by a link](sharing-by-a-link.md) |
 | moving from Notion | [Moving from Notion](moving-from-notion.md), then [Differences from Notion](differences-from-notion.md) |
 | moving from Slack | [Messenger: Moving from Slack](messenger.md#moving-from-slack), then [Differences from Slack](differences-from-slack.md) |
 | moving from Google Workspace | [Drive](drive.md), then [Differences from Google Workspace](differences-from-google-workspace.md) |
@@ -46,6 +47,7 @@ documents. This guide links to them and does not repeat them.
 - [Page history](page-history.md): earlier versions and bringing one back
 - [Trash](trash.md): what moving to the trash does, and restoring
 - [Sharing and permissions](sharing-and-permissions.md): page access, teamspaces, guests, link sharing, publishing a site
+- [Sharing by a link](sharing-by-a-link.md): letting other Leafens take a page, a channel, a file or an app, and bringing one in
 - [Workspaces and members](workspaces-and-members.md): members, invitations, roles, teamspaces
 - [Language and time](language-and-time.md): language, time zone, date and time formats
 - [Templates](templates.md): page templates

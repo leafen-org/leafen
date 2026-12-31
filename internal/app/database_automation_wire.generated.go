@@ -112,6 +112,8 @@ type databaseAutomationTriggerCondition struct {
 	Value      json.RawMessage `json:"value,omitempty"`
 	// Closed: it waits on a property closed to its reader.
 	Closed bool `json:"closed,omitzero"`
+	// Again: its property changed type, and the condition is to be chosen again.
+	Again bool `json:"again,omitzero"`
 }
 type databaseAutomationTrigger struct {
 	Type       string                               `json:"type"`

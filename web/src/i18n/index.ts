@@ -31,6 +31,7 @@ import {
 } from "./languages";
 import { readFromStart } from "../../../shared-web/src/countedWords";
 import { readWriting } from "../../../shared-web/src/languageWriting";
+import { waysIn } from "../../../shared-web/src/waysWhole/ways";
 import { fetchAhead } from "@/lib/startSettled";
 import { englishAllHere, loadEnglishAlsoRead } from "./englishAlsoRead";
 import { declareLocaleFontFaces } from "@/lib/localeFontFaces";
@@ -41,6 +42,7 @@ import { reloadKeepingPlace } from "@/lib/reloadKeepingPlace";
 import { countFormatter } from "@/lib/i18n";
 import { appReadsFromRight } from "@/lib/textDirection";
 import { isPhoneApp } from "@/lib/packagedOrigins";
+import { particlesThatFit } from "./particlesThatFit";
 import { isolateSizes } from "./sizeRuns";
 import { rootPagesPath } from "@/lib/pagesAddressSpace.mjs";
 
@@ -106,7 +108,10 @@ function loadLanguageCatalogs(language: string) {
   const loader = languageLoadersByLower.get(cacheKey);
   const request: Promise<LanguageCatalogs> = loader
     // The browser writes the language's days and numbers by then too (languageWriting.ts).
-    ? Promise.all([codeAsPageStands(loader), readWriting(resolved)]).then(([module]) => module.catalogs, async (error: unknown) => {
+    ? Promise.all([codeAsPageStands(loader), readWriting(resolved)]).then(([{ catalogs }]) => {
+      waysIn(catalogs);
+      return catalogs;
+    }, async (error: unknown) => {
       if (catalogPromises.get(cacheKey) === request) catalogPromises.delete(cacheKey);
       if (await loadPageAgainBeforeDrawn()) await new Promise<never>(() => {});
       throw error;
@@ -238,6 +243,7 @@ async function startI18n(language: string): Promise<unknown> {
   const english = sourceCatalogs ?? Object.fromEntries(namespaces.map((namespace) => [namespace, {}]));
   const started = await i18next
     .use(resourceBackend)
+    .use(particlesThatFit)
     .use(isolateFallback)
     .use(isolateSizes)
     .use(linesReadFromStart)
@@ -262,7 +268,7 @@ async function startI18n(language: string): Promise<unknown> {
         ...(language === "en" ? {} : { [language]: activeCatalogs }),
       },
       interpolation: { escapeValue: false, alwaysFormat: true },
-      postProcess: ["isolateSizes", "isolateFallback", "linesReadFromStart"],
+      postProcess: ["particlesThatFit", "isolateSizes", "isolateFallback", "linesReadFromStart"],
       postProcessPassResolved: true,
       returnNull: false,
       // An empty line is a translation: words a language says nothing for

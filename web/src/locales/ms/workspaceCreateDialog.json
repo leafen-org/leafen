@@ -27,11 +27,14 @@
   "creating": "Membuat…",
   "restricted": "Organisasi anda hanya membenarkan pemilik dan pentadbirnya mencipta ruang kerja baharu dengan domain e-mel anda. Minta pentadbir menjemput anda ke ruang kerja.",
   "join": {
+    "windowTitle": "Sertai ruang kerja",
+    "creationKept": "Hanya pemilik dan pentadbir organisasi anda boleh mencipta ruang kerja baharu.",
     "title": "Ruang kerja yang boleh anda sertai",
     "members_other": "{{count}} ahli",
     "join": "Sertai",
     "joining": "Menyertai…",
     "disabled": "Dasar pelayan ini tidak membenarkan ahli ditambah ke ruang kerja.",
+    "closed": "Domain e-mel anda tidak lagi boleh digunakan untuk menyertai ruang kerja ini.",
     "failed": "Tidak dapat menyertai ruang kerja. Cuba lagi.",
     "loadFailed": "Tidak dapat memuatkan ruang kerja yang boleh anda sertai"
   }

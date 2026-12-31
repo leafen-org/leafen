@@ -6,15 +6,12 @@ import type {
   PublicMutationInheritedPerson, PublicMutationRole, PublicMutationShareInheritanceInput, PublicMutationState,
 } from "@/publicMutationWire.generated";
 import { PageIconGlyph } from "./PageIcon";
-import { sharePermissionLabel, type ShareRoleChoice } from "./TopBarSharePermissionPicker";
+import { sharePermissionLabel, shareRoleRank, type ShareRoleChoice } from "./TopBarSharePermissionPicker";
 import type { TeamspaceShareGroup } from "./TopBarShareTeamspace";
 import type { WebLinkRole } from "./TopBarShareWebRole";
 import relink from "./TopBarShareRelink.module.css";
 import { shareParentTitle, shareTeamspaceName } from "./topBarShareModel";
 import { ownWords } from "@/lib/textDirection";
-
-const ROLE_ORDER: readonly PublicMutationRole[] = ["view", "comment", "edit", "full_access"];
-const roleRank = (role: PublicMutationRole) => ROLE_ORDER.indexOf(role);
 
 // How many of the changes linking sharing again makes its question lists.
 const RELINK_CHANGES_SHOWN = 20;
@@ -69,8 +66,10 @@ export function useShareInheritanceActions({ stateRef, runMutation, t }: {
     confirmLabel: t("topBar:unlinkConfirm"), danger: "filled" as const, compact: true,
     icon: <UnlinkSharingIcon size="card" aria-hidden="true" /> });
 
+  // The role someone has already, picked again, changes nothing and asks nothing, as anywhere else in the window.
   async function changeInherited(person: PublicMutationInheritedPerson, role: PublicMutationRole | null, teamspace = false) {
-    if (role && roleRank(role) > roleRank(person.role)) {
+    if (role === person.role) return;
+    if (role && shareRoleRank(role) > shareRoleRank(person.role)) {
       void runMutation({ action: "grant_permission", principalType: person.principalType, principalId: person.principalId, role });
       return;
     }
@@ -81,6 +80,8 @@ export function useShareInheritanceActions({ stateRef, runMutation, t }: {
   }
 
   async function changeTeamspaceRole(group: TeamspaceShareGroup, role: ShareRoleChoice) {
+    const teamspace = stateRef.current?.teamspace;
+    if (teamspace && role === (group === "owner" ? teamspace.ownerRole : teamspace.role)) return;
     if (stateRef.current?.teamspace?.changeUnlinks && !await confirmAction(unlinkConfirm())) return;
     void runMutation({ inheritance: { action: "teamspace_role", principalId: group, role } });
   }
@@ -91,8 +92,8 @@ export function useShareInheritanceActions({ stateRef, runMutation, t }: {
   // the one above asks to unlink it, as for anyone inherited (page_private_owner_role.go).
   async function changePrivateOwner(role: PublicMutationRole | null, followsAbove: boolean) {
     const state = stateRef.current, owner = state?.accessOwner;
-    if (!state || !owner?.privatePage) return;
-    if (owner.isCurrent && (!role || roleRank(role) < roleRank(owner.role ?? "full_access"))) {
+    if (!state || !owner?.privatePage || role === (owner.role ?? "full_access")) return;
+    if (owner.isCurrent && (!role || shareRoleRank(role) < shareRoleRank(owner.role ?? "full_access"))) {
       if (!othersHoldFullAccess(state)) {
         await confirmAction({ message: t("topBar:ownerKeepsFullAccess"), confirmLabel: t("topBar:ownerKeepsFullAccessOk"), cancelLabel: null });
         return;
@@ -130,6 +131,12 @@ export function useShareInheritanceActions({ stateRef, runMutation, t }: {
     }
     return !lowersInheritedWorkspace() || await changeInheritedWorkspace(null);
   };
+  // "게시 중단" on a page that is on the web by the site of a page above: it
+  // alone leaves the site, unlinked from that page with everyone's access to it as it was.
+  const leaveSiteAbove = async () => {
+    if (await confirmAction(unlinkConfirm())) await runMutation({ inheritance: { action: "detach" } });
+  };
+
   const inheritedWebRole = () => !stateRef.current?.webSharingEnabled ? stateRef.current?.inheritedWebLink?.role : undefined;
 
   async function relinkSharing() {
@@ -163,5 +170,5 @@ export function useShareInheritanceActions({ stateRef, runMutation, t }: {
   }
 
   return { changeInherited, changeTeamspaceRole, changeInheritedWeb, inheritedWebRole, relinkSharing, changeInheritedWorkspace, lowersInheritedWorkspace,
-    takeInheritedWorkspaceOff, changePrivateOwner };
+    takeInheritedWorkspaceOff, changePrivateOwner, leaveSiteAbove };
 }

@@ -52,7 +52,7 @@
     "items": [
       "Open app.notion.com/developers/connections (“Developer connections” in Notion’s developer tools) and log in to Notion if it asks. Only an owner of that Notion workspace can make a connection (on Business and Enterprise, owners can let members too), so if you aren’t one, ask an owner to make it.",
       "If the list already has a connection you made for Leafen before, open it instead of making a new one (one you no longer use can be deleted in its page’s “Danger zone”). Otherwise click “New connection”, type a name such as Leafen in “Connection name”, make sure “Development workspace” is the workspace to move (it can’t be changed later), keep “API token” under “Authentication method”, leave “Token expiration” at “No expiration” and click “Create connection”. A token that expires stops “Import changes again” later. Creating a connection means agreeing to Notion’s developer terms.",
-      "On the connection’s page, open “Content access” and click “Edit access”. In the window that opens, pages sit in groups (your teamspaces, pages shared with you, your private pages): open each group, tick the top pages to move and click “Save”. Pages under them come along.",
+      "On the connection’s page, open “Content access” and click “Edit access”. In the window that opens, pages sit in groups (your teamspaces, pages shared with you, your private pages): open each group, tick the top pages to move and click “Save”. Pages under them come along. One taken off this connection by itself doesn’t, and if it is a row of a database, Notion doesn’t say so and Leafen may not be able to tell you it is missing.",
       "Back in “Configuration”, tick “Read content” and “Read comments” under “Capabilities” (without “Read comments” no comments come). Leafen only reads, so “Update content”, “Insert content” and “Insert comments” may stay off. Under “User capabilities”, choose “Read user information including email addresses” (so Notion people match Leafen members by e-mail and can be invited). Then copy the token (ntn_…) with the copy button beside “API token”. If “Expires …” shows under the token, first set “New token expiration” to “No expiration” and make a new token with the refresh button beside it."
     ],
     "token": "Then put the token in the “Notion API token” field below."
@@ -145,12 +145,18 @@
     "filesAllIn": "The files that hadn’t come in are in their places now.",
     "someFailed_one": "{{failed}} of {{total}} didn’t come in.",
     "someFailed_other": "{{failed}} of {{total}} didn’t come in.",
+    "someIn_one": "{{count}} came in.",
+    "someIn_other": "{{count}} came in.",
     "unfinished": "Importing “{{names}}” didn’t finish — {{imported}} of {{total}} imported. Choose the same files for the same place again to import the remaining {{remaining}}.",
     "unfinishedSending": "Importing “{{names}}” didn’t finish — sending stopped at {{imported}} of {{total}}, so nothing has been imported yet. Choose the same files for the same place again to send the remaining {{remaining}} and import them.",
     "endedShort": "{{imported}} of {{total}} imported. Choose the same files for the same place again to import the remaining {{remaining}}.",
     "title_one": "{{count}} file to import",
     "title_other": "{{count}} files to import",
     "lossNote": "Each file becomes its own page (a CSV its own database), and a ZIP keeps its folders as pages. Formatting, links, tables and pictures are kept; colors, comments and page layout are not.",
+    "reading": "Reading the files…",
+    "nothingInZip": "This ZIP has no files to import.",
+    "noPages": "None of these files can become a page, so nothing was imported.",
+    "pdfOnItsOwn": "Take a PDF out of the ZIP and import it on its own to make it a page.",
     "start": "Import all",
     "pending": "Waiting",
     "converting": "Converting",
@@ -263,6 +269,8 @@
       "page_link_other": "{{count}} page links — {{why}}",
       "database_template_one": "{{count}} database template — {{why}}",
       "database_template_other": "{{count}} database templates — {{why}}",
+      "row_one": "{{count}} row — {{why}}",
+      "row_other": "{{count}} rows — {{why}}",
       "what": {
         "page": "Page",
         "page_or_database": "Page or database",
@@ -271,6 +279,7 @@
         "synced_block": "Synced block",
         "page_link": "Page link",
         "database_template": "Database template",
+        "row": "Row",
         "block": "Block"
       },
       "why": {
@@ -311,6 +320,7 @@
         "view_property_unresolved": "a view naming a property that didn’t come",
         "stale_hidden_view_property_setting_ignored": "left out a hidden setting of a property that’s gone",
         "view_row_order_unavailable": "Notion doesn’t give an order set by hand",
+        "view_subitems_not_said": "It has a relation that looks like its sub-items’, but Notion doesn’t say whether they are on — if you used them, turn on Sub-items in the database’s More settings in Leafen and choose it",
         "view_subitems_relation_unknown": "Notion doesn’t say which relation nests the sub-items — turn on Sub-items in the database’s More settings in Leafen and choose it",
         "property_values_preserved": "kept as text as Notion showed it, as the plan chose",
         "page_not_given": "left out, as Notion didn’t give them to this connection",
@@ -318,7 +328,8 @@
         "moved_not_given": "not given to this connection by Notion this time; left as they were moved",
         "synced_block_not_given": "left out, as Notion didn’t give this connection their original",
         "link_target_not_given": "left out, as Notion didn’t give this connection the page they point to",
-        "template_not_given": "left out, as Notion didn’t give them to this connection"
+        "template_not_given": "left out, as Notion didn’t give them to this connection",
+        "row_not_given": "other rows relate to them, but they were left out, as Notion didn’t give them to this connection"
       }
     },
     "notGiven_one": "Not given to this connection by Notion: {{count}} — look at it before you close Notion.",
@@ -370,7 +381,18 @@
     "formValues_one": "{{count}} value typed in a form field wasn’t imported",
     "formValues_other": "{{count}} values typed in form fields weren’t imported",
     "pdfParts_one": "{{count}} part of a PDF couldn’t be read",
-    "pdfParts_other": "{{count}} parts of a PDF couldn’t be read"
+    "pdfParts_other": "{{count}} parts of a PDF couldn’t be read",
+    "otherFiles_one": "{{count}} file didn’t become a page",
+    "otherFiles_other": "{{count}} files didn’t become pages",
+    "automationsToChoose_one": "{{count}} automation came in paused: choose these again, then turn it on",
+    "automationsToChoose_other": "{{count}} automations came in paused: choose these again, then turn them on",
+    "buttonsToChoose_one": "{{count}} button has actions to choose again",
+    "buttonsToChoose_other": "{{count}} buttons have actions to choose again"
+  },
+  "chooseAgain": {
+    "actions_one": "action {{numbers}}",
+    "actions_other": "actions {{numbers}}",
+    "trigger": "its trigger or the view it applies to"
   },
   "archive": {
     "targetNotFresh": "A Leafen file can only be imported into an empty workspace. In the workspace menu, choose “New workspace”, then “Import from another Leafen”, and it imports there.",
@@ -392,6 +414,17 @@
     "copied": "Copied the workspace content safely",
     "leftOut_one": "Everything came in but {{count}} place, which is empty or simpler than it was: {{pages}}",
     "leftOut_other": "Everything came in but {{count}} places, which are empty or simpler than they were: {{pages}}",
+    "lost": {
+      "icon": "icon",
+      "cover": "cover",
+      "style": "style",
+      "reactions": "reactions",
+      "verification": "verification",
+      "wiki": "wiki settings",
+      "times": "dates",
+      "people": "who made it",
+      "formatting": "text formatting"
+    },
     "openFirstPage": "Open first page",
     "diagnosticId": "Diagnostic ID: {{id}}",
     "errorDetail": "Technical detail: {{detail}}",
@@ -406,10 +439,14 @@
     "intoWorkspaceBody": "This workspace already has pages, so {{name}} comes in as a move: choose the page it goes under and check what moves, and it comes with its relations and files. To restore it whole as a workspace of its own, create a new workspace.",
     "intoWorkspaceBodyChoose": "This workspace already has pages, so a Leafen file comes in as a move, under a page you choose, with its relations and files. To restore one whole as a workspace of its own, create a new workspace.",
     "intoWorkspace": "Bring it in",
+    "againTitle": "Bring a Leafen file in again",
+    "againBody": "What’s in {{name}} was brought into <place>{{place}}</place> in this workspace before. Bringing it in again adds what’s new there and updates what changed in the file. What you changed only here stays; where the file changed too, the file’s version takes its place, and you’ll see where that was.",
+    "again": "Bring it in again",
     "moveTitle": "Bring in a Leafen file",
     "moveRefused": "Couldn’t read the Leafen file. Export it from Leafen again and try once more.",
     "moveRefusedWhy": "Couldn’t read the Leafen file — {{detail}}. Export it from Leafen again and try once more.",
     "notLeafenFile": "This ZIP isn’t a Leafen file. If another app exported it, put it in “{{box}}” above in Import.",
+    "fileNewer": "A newer Leafen made this file, so it can’t be read here yet. Update Leafen on this server, and it can be imported.",
     "fileDamaged": "The Leafen file is damaged or was zipped again by another program, so it couldn’t be read. Choose the file as Leafen exported it, or export it from Leafen again.",
     "fileStopped": "Leafen stopped while bringing this file in. Try again.",
     "moveEarlierFailed": "Couldn’t load what was imported from Leafen files before",
@@ -420,6 +457,11 @@
     "moveAgain": "To import again, export the same pages from Leafen again and choose that file on the Leafen card in Import."
   },
   "csvWindow": {
+    "notCsv": {
+      "excel": "This is an Excel file. Save it as CSV in Excel, then choose that file.",
+      "spreadsheet": "This is a spreadsheet. Export it as CSV from the program that made it, then choose that file.",
+      "other": "This isn’t a CSV file. Choose a table saved as CSV."
+    },
     "location": "Import location",
     "searchPages": "Search pages…",
     "searchPagesOrDatabases": "Search pages or databases…",
@@ -537,7 +579,16 @@
     "tooMany_other": "You can choose up to {{count}} files at once.",
     "tooLarge": "Each file can be up to {{size}} MiB.",
     "remove": "Remove {{name}}",
-    "continue": "Continue"
+    "continue": "Continue",
+    "linkedNotes": {
+      "markdown": "These notes link to each other. Move them with Markdown tools, in the Import Toolbox plugin, to keep their links and pictures. If you continue here, [[links]] stay as text.",
+      "logseq": "These notes link to each other. Move them with the Logseq tool, in the Import Toolbox plugin, to keep their links and pictures. If you continue here, [[links]] stay as text."
+    },
+    "linkedNotesMove": {
+      "markdown": "Move with Markdown tools",
+      "logseq": "Move with the Logseq tool"
+    },
+    "linkedNotesInstall": "Install Import Toolbox"
   },
   "history": {
     "planChanged": "The plan has changed. Importing again moves things as the new plan says.",
@@ -711,7 +762,7 @@
     "phaseStill": "unchanged for {{time}} — it keeps going by itself",
     "phaseReadMadeLater": "{{read}}. Leafen makes it all once reading ends.",
     "phaseReadChangesLater": "{{read}}. Everything from the last finished move ({{time}}) is here; once reading ends, only what changed in Notion changes.",
-    "tally": "{{made}} made new · {{changed}} changed · {{kept}} left as they were",
+    "tally": "Counting every block too: {{made}} made new · {{changed}} changed · {{kept}} left as they were",
     "openReport": "Open the import report",
     "closeAnytime": "You can close this window. The import keeps going, and your inbox hears when it ends or stops.",
     "stopped": "The import stopped.",
@@ -742,6 +793,12 @@
     "draftFailed": "Couldn’t prepare the import. Try again.",
     "done": "Import complete",
     "moved": "Moved pages {{pages}} · databases {{databases}} · rows {{rows}}",
+    "overwritten_one": "{{shown}} place changed here too was replaced by the source’s change",
+    "overwritten_other": "{{shown}} places changed here too were replaced by the source’s changes",
+    "overwrittenWas": "Before:",
+    "overwrittenWasEmpty": "empty",
+    "overwrittenMore_one": "{{shown}} more is in the import report.",
+    "overwrittenMore_other": "{{shown}} more are in the import report.",
     "movedPlanned": "The plan had pages {{pages}} · databases {{databases}} · rows {{rows}}.",
     "movedFewer": "What is fewer than the plan Notion didn’t give the run: deleted or moved in Notion since the scan, or a source not shared with this connection.",
     "movedMore": "What is more than the plan the run found beyond the scan: it reads into rows’ bodies, where it found pages and databases the scan didn’t, or they were made in Notion or added to this connection since the scan.",
@@ -865,14 +922,17 @@
     "stagingName": "Moving from {{name}}",
     "bundleRefused": "Couldn’t import the bundle. Try creating it again in the plugin.",
     "bundleRefusedWhy": "Couldn’t import the bundle — {{detail}}. Fix it in the plugin and create it again.",
+    "refusalDetails": "Details",
     "bundleUnreadable": "Couldn’t read the bundle file the plugin made. Try creating it again in the plugin.",
     "bundleNotFitting": "Leafen can’t import some parts of the bundle the plugin made. Create it again in the plugin, and if that doesn’t help, tell the plugin’s maker.",
     "bundleStopped": "Leafen stopped while bringing the bundle in. Try again.",
     "allRoots": "Select all",
     "moreRoots": "These are at the top of the file too, but weren’t imported last time. Choose any to import now.",
     "again": "Importing again from the new bundle",
-    "againLead": "Runs the last plan again: what’s new comes in, what changed in {{name}} is updated, and what you changed in this workspace stays.",
-    "earlier": "You’ve moved from this tool into this workspace before. Moving the same content again continues that import; anything else is moved separately.",
+    "renamed_one": "{{count}} note looks renamed or moved, so it’s here twice: once as it was and once as it is now. If you added something to the earlier one, take it to the later one and move the earlier one to the trash.",
+    "renamed_other": "{{count}} notes look renamed or moved, so each is here twice: once as it was and once as it is now. If you added something to an earlier one, take it to the later one and move the earlier one to the trash.",
+    "againLead": "Runs the last plan again: what’s new comes in, and what changed in {{name}} is updated. What you changed only in this workspace stays; where {{name}} changed too, its version takes its place, and you’ll see where that was.",
+    "earlier": "You’ve moved from this tool into this workspace before. Moving the same content again continues that import; anything else is moved separately. When it continues, what you changed here is replaced where the tool’s version changed too.",
     "earlierFailed": "Couldn’t load what was moved from this tool before",
     "driveVaults": "Obsidian vaults in your drive",
     "driveVaultsFailed": "Couldn’t load the vaults in your drive",
@@ -886,6 +946,7 @@
       "import": "Checking and importing the bundle"
     },
     "stagingLead": "When it finishes, a draft of what moves appears. This place is deleted once the import is done.",
+    "stagingLeadAgain": "When it’s in, it continues the last import with its plan. The temporary workspace that holds the bundle is deleted once the import is done.",
     "findTitle": "Find more plugins",
     "findMore": "Plugins that move from other tools",
     "findFirst": "Plugins that move from tools like Obsidian",

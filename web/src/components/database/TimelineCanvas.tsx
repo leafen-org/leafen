@@ -6,7 +6,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type CSSProperties,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
@@ -16,7 +15,8 @@ import type { PropertyValueReadContext } from "./PropValue";
 import type { ConditionalColorMatch } from "./conditionalColorModel";
 import { dateKey, rangeArrow } from "./dateUtils";
 import type { TimelineInteractionMode } from "./timelineInteractionModel";
-import type { TimelineDayLabel, TimelineMonthSpan, TimelineNowLabel } from "./timelineViewModel";
+import { timelineGround } from "./timelineGround";
+import type { TimelineDayLabel, TimelineLineColumns, TimelineMonthSpan, TimelineNowLabel } from "./timelineViewModel";
 import type { TimelineRenderedRow, TimelineRowOpenMode } from "./TimelineRows";
 import { TimelineBar, type TimelineBarFrame, type TimelineBarWays } from "./TimelineBar";
 import { useLiveWays, useSteadyFrame } from "./memoizedViewItems";
@@ -47,6 +47,7 @@ import { timelineBarValuesWidth } from "./timelineBarValuesWidth";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { inlineInto, TimelineSubitemGhostLane } from "./TimelineSubitemGhostLane";
 import type { TimelineDropLine } from "./useTimelineRowReorder";
+import { RowOpener } from "./RowOpener";
 
 // The time at the middle of the shown days, this far along them (useTimelineHeldPlace middle).
 function shownCenter(distance: number, days: readonly Date[], dayWidth: number) {
@@ -77,8 +78,8 @@ export type TimelineCanvasProps = {
   /** Takes a link away from its line's ✕, offered where links may be drawn (TimelineDependencyArrows). */
   deleteDependency?(successorRowId: string, predecessorRowId: string): void;
   dayLabel(day: Date): TimelineDayLabel;
-  /** The day labels stand centered on their day's start (timelineDayLabelsOnTick); lines run down from every `lineColumns`th (timelineLineColumns). */
-  dayLabelOnTick?: boolean; lineColumns?: number;
+  /** The day labels stand centered on their day's start (timelineDayLabelsOnTick); lines run down from every `lineColumns`th, or each month's first (timelineLineColumns). */
+  dayLabelOnTick?: boolean; lineColumns?: TimelineLineColumns;
   days: readonly Date[];
   dayWidth: number;
   dependencyPairs: readonly [string, string][];
@@ -351,14 +352,7 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
     held.mark(scroller, !!props.showTable);
     reportShownDay();
   }), [props.anchor, props.dayWidth, props.items, props.rangeDays, props.todayIndex, props.focusIndex, props.focusOffset, props.viewportIdentity]);
-  // Weekends a shade darker under the dates, two days in seven; not across
-  // hours.
-  const firstSaturday = props.days.length > 1 && props.days[1].getTime() - props.days[0].getTime() >= 86_400_000 - 3_600_000
-    ? props.days.slice(0, 7).findIndex((day) => day.getDay() === 6) : -1;
-  const weekends = firstSaturday >= 0 ? {
-    "--timeline-week": `${7 * props.dayWidth}px`, "--timeline-weekend": `${2 * props.dayWidth}px`,
-    "--timeline-weekend-at": `${firstSaturday * props.dayWidth}px`,
-  } as CSSProperties : undefined;
+  const ground = timelineGround(props.days, props.dayWidth, props.lineColumns);
 
   const arrows = useTimelineArrows(barRects, props.dependencyPairs);
 
@@ -396,7 +390,7 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
     pageIcons: props.pageIcons !== false, titled: titleAt >= 0, readOnly: props.readOnly, datesFixed: Boolean(props.datesFixed),
     resizes: Boolean(props.endProperty) && !props.readOnly && !props.datesFixed,
     dependencies: props.canonicalDependencyGraphActive && !props.readOnly,
-    hourColumns: firstSaturday < 0 && props.days.length > 1 ? props.days[1].getTime() - props.days[0].getTime() : null,
+    hourColumns: !ground.wholeDays && props.days.length > 1 ? props.days[1].getTime() - props.days[0].getTime() : null,
     flattenedSubtasks: props.flattenedSubtasks, hiddenSubtasks: props.hiddenSubtasks,
   });
   const barWays = useLiveWays<TimelineBarWays>({
@@ -422,15 +416,16 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
   return (
     <><div ref={scrollRef} className={styles.timelineScroll} onScroll={scrolled} data-timeline-canvas
       onPointerDownCapture={viewerMoves} onWheelCapture={viewerMoves} onKeyDownCapture={viewerMoves} onTouchStartCapture={viewerMoves}>
-      <div className={styles.timelineCanvas} data-weekends={weekends ? "true" : undefined} data-no-lines={!props.items.length && !away.length && !props.laneCount && props.onCreateRow ? "true" : undefined}
+      <div className={styles.timelineCanvas} {...ground.marks}
+        data-no-lines={!props.items.length && !away.length && !props.laneCount && props.onCreateRow ? "true" : undefined}
         style={{ width: props.windowWidth, minWidth: props.windowWidth, maxWidth: props.windowWidth, overflowX: "clip",
-          ...weekends }}>
+          ...ground.style }}>
         {/* The line on the whole pixel it falls in. */}
         {nowShown && <div className={styles.timelineToday} style={{ insetInlineStart: Math.floor(props.nowOffset!) }} />}
         {/* The months and days stay under the page's top as it scrolls past them, the dot of now with the days (useStickyViewHeads). */}
         <TimelineDayHeads days={props.days} monthSpans={props.monthSpans} gridTemplate={props.gridTemplate} dayLabel={props.dayLabel}
           dayTip={props.dayTip} dayLabelOnTick={props.dayLabelOnTick} lineColumns={props.lineColumns} todayIndex={props.todayIndex} dayWidth={props.dayWidth}
-          nowOffset={nowShown ? props.nowOffset : undefined} nowLabel={nowShown ? props.nowLabel : undefined} wholeDays={firstSaturday >= 0} layer={barFrame.hourColumns === null ? range.layer : undefined} />
+          nowOffset={nowShown ? props.nowOffset : undefined} nowLabel={nowShown ? props.nowLabel : undefined} wholeDays={ground.wholeDays} layer={barFrame.hourColumns === null ? range.layer : undefined} />
         <div
           ref={lanesRef} onPointerOver={range.over} onPointerLeave={range.leave}
           className={styles.timelineLanes} data-timeline-lanes
@@ -448,9 +443,9 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
             onToggle={props.toggleGroup ?? (() => {})} actions={props.groupActions ?? {}} newBar={props.onCreateRow ? { ...newBar, onCreate: props.onCreateRow, onPoint: range.ghost } : undefined} /> : null}
           {props.lanes?.subitemElbows.map((elbow) => <span key={`elbow:${elbow.key}`} className={styles.timelineSubitemElbow} aria-hidden="true"
             style={{ gridColumn: elbow.first + 1, gridRow: `${elbow.parentLane + 2} / ${elbow.lane + 2}`, width: elbow.columns ? elbow.columns * props.dayWidth : 22 }} />)}
-          {props.lanes?.subitemLinks.map((link) => <button key={`link:${link.row.id}`} type="button" className={styles.timelineSubitemLink}
+          {props.lanes?.subitemLinks.map((link) => <RowOpener key={`link:${link.row.id}`} className={styles.timelineSubitemLink}
             data-timeline-subitem-link={link.row.id} style={{ gridColumn: `${link.first + 1} / -1`, gridRow: link.lane + 1 }}
-            onClick={(event) => props.openRow(link.row.id, rowOpenModeOfClick(event))}>{props.rowTitle(link.row)}</button>)}
+            onClick={(event) => props.openRow(link.row.id, rowOpenModeOfClick(event))}>{props.rowTitle(link.row)}</RowOpener>)}
           {props.onCreateSubitem ? props.lanes?.subitemAdds.map((add) => <TimelineSubitemGhostLane key={`add:${add.parentId}`} lane={add.lane}
             dayWidth={props.dayWidth} columns={props.subitemGhostColumns ?? 5} onCreate={(first) => props.onCreateSubitem?.(add.parentId, first)} />) : null}
           {props.onDateRow && props.undated?.length ? <TimelineUndatedLanes lanes={props.undated} newBar={newBar} rowTitle={props.rowTitle} onDate={props.onDateRow} onPoint={range.ghost} /> : null}
@@ -473,14 +468,16 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
             const title = props.rowTitle(item.row);
             const dates = props.rowDateLabels?.(item.row) ?? { start: props.fullDateLabel(item.start), end: props.fullDateLabel(item.end) };
             const icon = props.pageIcons !== false && barShowsPageIcon(item.row), width = (item.last - item.first + 1) * props.dayWidth;
-            const narrowWith = (values: number) => timelineBarNarrow({ title: titleAt >= 0 ? title : "", icon: icon && titleAt >= 0, values, width, toggle: item.hasChildren });
+            // Being named, it shows its name whatever else it hides, and asks for one while it has none.
+            const naming = props.newRowId === item.row.id, named = titleAt >= 0 || naming, words = naming && !item.row.title ? props.t("timelineView:bar.newTitle") : title;
+            const narrowWith = (values: number) => timelineBarNarrow({ title: named ? words : "", icon: icon && named, values, width, toggle: item.hasChildren });
             narrowAt.current.set(item.row.id, narrowWith);
             const values = valueWidths.current.get(item.row.id) ?? timelineBarValuesWidth(item.row, barFrame.before, barFrame.after);
             const parent = props.flattenedSubtasks && item.row.subitemParentId ? props.pagesById[item.row.subitemParentId] : undefined;
             return <TimelineBar key={(item as TimelineBarLane).line ?? item.row.id} item={item} title={title} dateStart={dates.start} dateEnd={dates.end}
               narrow={narrowWith(values)} nameRoom={item.hasChildren ? timelineToggleNameRoom({ icon, values, width }) : undefined} moving={preview?.mode === "move" ? "whole" : edge ?? false}
               tint={props.barColor?.(item.row)?.color ?? undefined} parentTitle={parent ? props.rowTitle(parent) : ""}
-              expanded={props.expandedRows?.has(item.row.id) ?? false} editingNew={props.newRowId === item.row.id}
+              expanded={props.expandedRows?.has(item.row.id) ?? false} editingNew={naming}
               dependencyFrom={successor.from} barRef={barRef(item.row.id)} frame={barFrame} context={props.propertyValueContext} ways={barWays} />;
           })}
           {props.dropLine ? <div className={styles.timelineDropLine} data-side={props.dropLine.side} style={{ gridRow: props.dropLine.lane + 1 }} aria-hidden="true" /> : null}

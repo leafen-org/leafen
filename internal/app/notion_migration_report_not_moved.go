@@ -38,12 +38,22 @@ func notionMigrationPeopleErrorWords(text map[string]string, code string) string
 // move brings and what it says of the comments that came aren't things that
 // were there to move. What a tool said it couldn't carry is its words, the
 // files it names ("Projects/Later.md") names (notionMigrationReportWords).
+// Its heading comes with the first thing it says: a Leafen file that came
+// whole has none, and the heading stood over nothing.
 func renderNotionMigrationReportNotMoved(
 	line func(string, ...any), language string, text map[string]string, plan notionMigrationPlan,
 	summary notionMigrationSummary, report notionMigrationRunReport, job notionImportJob, origin notionMigrationOrigin,
 	importerAuthored int, details notionMigrationReportDetails,
 ) int {
-	line("## %s", text["notMoved"])
+	under, headed := line, false
+	line = func(format string, args ...any) {
+		if !headed {
+			headed = true
+			under("")
+			under("## %s", text["notMoved"])
+		}
+		under(format, args...)
+	}
 	// What Notion didn't give the connection first, while Notion is still
 	// there (notion_import_not_given_words.go).
 	renderNotionImportNotGiven(line, language, text, job.Report, details.Issues)
@@ -59,7 +69,7 @@ func renderNotionMigrationReportNotMoved(
 	if report.PeopleError != "" {
 		line("- "+text["people"], notionMigrationPeopleErrorWords(text, report.PeopleError))
 	}
-	for _, people := range notionMigrationNotInvitedLines(language, details.NotInvited) {
+	for _, people := range notionMigrationNotInvitedLines(language, origin.Tool, details.NotInvited) {
 		line("- %s", people)
 	}
 	if report.ChangedMeanwhile > 0 {
@@ -115,13 +125,13 @@ func renderNotionMigrationReportNotMoved(
 	agenda(false)
 	renderNotionImportNotWhole(line, language, text, job.Report, details.Issues)
 	left += job.Report.BlockIssues + job.Report.PropertyIssues + job.Report.ViewIssues
-	notionMigrationPeopleReport(language, text["importerAuthored"], importerAuthored, plan, summary, details.NotInvited, line)
+	notionMigrationPeopleReport(language, origin.Tool, text["importerAuthored"], importerAuthored, plan, summary, details.NotInvited, line)
 	for _, mail := range details.InviteMail.lines(language, details.Place) {
 		line("- %s", mail)
 	}
 	agenda(true)
 	// Notion's API has no page layouts (its help "Layouts"; read 2026-10-12),
-	// page formats, a simple table block's colors and column widths, or a
+	// page formats, or a
 	// board's columns as set by hand; the run matches them from the person's
 	// Notion and lists, kind by kind, what it couldn't
 	// (notion_migration_formats_report.go). A database view's column widths,

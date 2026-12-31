@@ -1,3 +1,4 @@
+import { ShowsWhenConnected } from "../ShowsWhenConnected";
 import { useEffect, useState } from "react";
 import { AddressPicture } from "@/components/AddressPicture";
 import type { useImageLoadFailure } from "@/lib/imageLoadFailure";
@@ -123,6 +124,7 @@ export const ownSizeFrameClass = pictureStyles.ownSize;
  */
 export function LinkedPictureOwnSize({ url, session, failure }: { url: string; session?: Session | null;
   failure: ReturnType<typeof useImageLoadFailure> }) {
+  if (failure.away) return <ShowsWhenConnected boxed />;
   if (failure.failed) return <ImageLoadFailure url={url} session={session} />;
   return <AddressPicture className={pictureStyles.picture} src={url} alt="" referrerPolicy="no-referrer" draggable={false} onFail={failure.fail} />;
 }

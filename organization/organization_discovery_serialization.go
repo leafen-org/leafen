@@ -23,7 +23,7 @@ type storedOrganizationDiscoveryChunk struct {
 
 // json and jsonl artifacts share the same immutable UTF-8 chunk stream.
 func serializeOrganizationDiscoveryFragment(
-	items []discoveryItem, format string, existingItems int,
+	items []any, format string, existingItems int,
 ) (string, error) {
 	if len(items) == 0 {
 		return "", nil
@@ -54,7 +54,22 @@ func serializeOrganizationDiscoveryFragment(
 	}
 }
 
-func organizationDiscoverySuffix(format string, itemCount int) (string, error) {
+// organizationDiscoverySuffix ends a file: with a last item that says how many
+// blocks' words it hasn't, where it hasn't some. said is how many items that
+// is, with the search's own in a file with nothing else.
+func organizationDiscoverySuffix(payload organizationDiscoveryExportJobPayload, itemCount int) (suffix string, said int, err error) {
+	if payload.Unread.Blocks > 0 {
+		last := append(payload.searchNote(itemCount), payload.Unread.item(payload.Korean))
+		if suffix, err = serializeOrganizationDiscoveryFragment(last, payload.Format, itemCount); err != nil {
+			return "", 0, err
+		}
+		said = len(last)
+	}
+	ending, err := organizationDiscoveryEnding(payload.Format, itemCount+said)
+	return suffix + ending, said, err
+}
+
+func organizationDiscoveryEnding(format string, itemCount int) (string, error) {
 	switch format {
 	case leafen.OrganizationDiscoveryExportFormatJSON:
 		if itemCount == 0 {

@@ -44,11 +44,11 @@ func withApprovedMemberInvitation(app core.App, request storedAccessRequest, res
 		return err
 	}
 	// As inviteWorkspaceMember counts one: its mail queued or sent — or, read
-	// once every try failed, or once the server had stopped sending mail when
-	// its turn came, tried.
+	// once every try failed, once the server had stopped sending mail when its
+	// turn came, or once its data came back from a backup, tried.
 	response.Invited, response.SignupToken = true, token
 	response.InviteEmail = row.MailStatus == "pending" || row.MailStatus == "sent" || row.MailStatus == "failed" ||
-		row.MailStatus == "skipped" && row.MailError == "email_unavailable"
+		row.MailStatus == "skipped" && inviteMailUntried(row.MailError)
 	response.MailFailed = response.InviteEmail && invitationMailFailed(row.MailStatus, row.MailError)
 	response.MailWaitsUntil = inviteMailWaitsUntil(row.MailStatus, row.MailError, row.MailNextAt)
 	return nil

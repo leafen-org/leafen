@@ -9,7 +9,7 @@ import { chosenViewHref } from "@/lib/databaseViewChoice";
 import { pageHref } from "@/lib/navigation";
 import { openInPlaceOf } from "@/lib/pagePeek";
 import { archivesPages, useWorkspaceGuest } from "@/lib/pageReaderChrome";
-import { pushRoute } from "@/lib/router";
+import { libraryHref, pushRoute } from "@/lib/router";
 import { newId } from "@/lib/ids";
 import { restoreDatabaseRowPage } from "@/databaseRowPageApi";
 import { confirmAction } from "../ConfirmActionDialog";
@@ -25,8 +25,9 @@ import type { DatabaseRowPageSnapshot } from "@/databaseRowPageWire.generated";
 import type { Session } from "@/types";
 import type { DatabaseRowMoveTarget, DatabaseRowNotifications } from "./DatabaseRowMenu";
 import { collectContentGraphStructure } from "@/lib/authenticatedContentGraph";
+import { pageGoneAnswer } from "@/lib/pageGoneNotice";
 import { readUntilServerAnswers } from "@/lib/serverReach";
-import { heldRowPathDatabase, holdRowPathDatabase, keptRowPathDatabase, rowPathDatabaseListed } from "@/lib/rowPathDatabaseHere";
+import { heldRowPathDatabase, holdRowPathDatabase, keptRowPathDatabase, notePageHoldingRows, pageHoldingRowsClosed, rowPathDatabaseListed } from "@/lib/rowPathDatabaseHere";
 import { dataSourceDisplayTitle } from "@/components/editor/databaseTitles";
 import { noteChangeStep, takeNoticedBack } from "@/components/editor/pageChangeSteps";
 import { trashRowPageAsStep } from "./rowPageSteps";
@@ -62,8 +63,12 @@ export function useRowPathDatabase(session: Session, pageId: string, dataSourceI
       void keptRowPathDatabase(principalId, pageId, dataSourceId).then((database) => { if (!answered && database) take(database); });
     }
     // Its block and source, without the database's rows; read while the server was out of reach, read again once it may answer.
-    const stop = readUntilServerAnswers(() => collectContentGraphStructure(session, pageId, () => live), (graph) => {
+    const stop = readUntilServerAnswers(() => collectContentGraphStructure(session, pageId, () => live).catch((error: unknown) => {
+      if (pageGoneAnswer(error)) notePageHoldingRows(principalId, pageId, true);
+      throw error;
+    }), (graph) => {
       if (!live || !graph) return;
+      notePageHoldingRows(principalId, pageId, false);
       answered = true;
       take(holdRowPathDatabase(principalId, pageId, dataSourceId, graph.graph, true));
     });
@@ -94,9 +99,12 @@ export function rowPathSourceTitle(database: RowPathDatabase | undefined) {
  * has right over it — its inline database's, at the view its reader last
  * chose there, or its source's while that holds several — and the page
  * holding them where the path names none, a full-page database's among them,
- * or where its source is in the trash too.
+ * or where its source is in the trash too. One shared by itself out of a
+ * page closed to its reader has neither to go to: they go to the list of
+ * the pages shared with them.
  */
 export function rowPageLeavesTo(row: DatabaseRowPageSnapshot["row"], database: RowPathDatabase | undefined, userId: string) {
+  if (pageHoldingRowsClosed(userId, row.containerPageId)) return libraryHref("shared");
   if (!database || row.sourceInTrash) return pageHref(row.containerPageId);
   return database.several && database.source ? database.source.href : chosenViewHref(database.href, database.blockId, userId);
 }

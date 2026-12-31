@@ -3,11 +3,12 @@ import { useTranslation } from "react-i18next";
 import { CheckCircleFillIcon, X } from "@/icons/leafen";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import styles from "./PageRestoredNotice.module.css";
-import { together } from "@/lib/sentenceGap";
+import { joinSentences, together } from "@/lib/sentenceGap";
 
 // The page a version was just restored on, wherever its history window
-// opened, with the names of the databases the restore left as they are.
-type RestoredPage = { pageId: string; kept: readonly string[] };
+// opened, with the names of the databases the restore left as they are and
+// what else it left, as the page and a touch screen both say it.
+type RestoredPage = { pageId: string; kept: readonly string[]; left: string };
 let restoredPage: RestoredPage | null = null;
 const listeners = new Set<() => void>();
 
@@ -27,8 +28,8 @@ function subscribe(listener: () => void) {
  * they are now: each belongs to another database since. The band says it
  * alone, with no window waiting for a press.
  */
-export function announcePageRestored(pageId: string, kept: readonly string[] = []) {
-  setRestoredPage({ pageId, kept });
+export function announcePageRestored(pageId: string, kept: readonly string[] = [], left = "") {
+  setRestoredPage({ pageId, kept, left });
 }
 
 /**
@@ -46,11 +47,11 @@ export function PageRestoredNotice({ pageId }: { pageId: string }) {
   return (
     <div className={styles.notice} role="status" data-page-restored-notice>
       <CheckCircleFillIcon size="small" className={styles.icon} aria-hidden="true" />
-      <span className={styles.text}>{kept.length > 0
-        ? t("updatesPanel:versions.restoredKeptDatabases", {
-          count: kept.length, names: together(kept),
-        })
-        : t("updatesPanel:versions.restoredPrevious")}</span>
+      <span className={styles.text}>{kept.length > 0 ? <>
+        {t("updatesPanel:versions.restoredKeptDatabases", { count: kept.length, names: together(kept) })}
+        {/* Under the names, which end their line. */}
+        {restored.left ? <><br />{restored.left}</> : null}
+      </> : joinSentences([t("updatesPanel:versions.restoredPrevious"), restored.left])}</span>
       <button type="button" className={styles.close} onClick={() => setRestoredPage(null)}
         aria-label={t("common:actions.close")}>
         <X size="tiny" aria-hidden="true" />

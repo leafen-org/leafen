@@ -178,7 +178,7 @@ func writeLeafenBackup(ctx context.Context, pb *pocketbase.PocketBase, output st
 	defer os.Remove(rawTemporaryPath)
 	progress := backupProgressFrom(ctx)
 	if progress != nil {
-		bytes, files := countBackupArchiveFiles(ctx, pb.DataDir())
+		bytes, files := countBackupArchiveFiles(ctx, pb)
 		progress.restart(backupProgressStepArchive, bytes, files)
 	}
 	made := time.Now()

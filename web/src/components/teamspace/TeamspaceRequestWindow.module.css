@@ -1,5 +1,7 @@
 /* The teamspace request window: 420 wide and 15 in, centered; the title row
-   10 above the message, the team's icon 22 with 4 each side; the foot 15
+   10 above the message, the team's icon 22 with 4 each side, as tall as its
+   line and so on the words' middle whatever it shows — a letter, an emoji or
+   a picture sits on another baseline each; the foot 15
    under the message, its caption (small, grey) and the large blue button (36
    tall) 20 apart, centered on each other. */
 .overlay {
@@ -50,7 +52,7 @@
   color: var(--text-secondary);
   font-size: 15px;
   line-height: 1;
-  vertical-align: -6px;
+  vertical-align: top;
 }
 
 :global([data-theme="dark"]) .glyph {

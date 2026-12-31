@@ -179,6 +179,10 @@
   "heldFormTitle": "此表单暂时无法接收回复。",
   "heldFormBody": "其数据库中正在进行的更改完成后，表单会自动打开。",
   "heldNotSent": "刚才无法发送你的回复。你填写的内容都还在，请稍后重新提交。",
+  "movedFormTitle": "此表单已迁移到另一台服务器。",
+  "movedFormBody": "现在通过 {{host}} 接收回复。",
+  "movedFormAsk": "请向创建此表单的人询问新地址。",
+  "movedFormOpen": "在新服务器上打开",
   "closedFormTitle": "此表单已关闭，或已被删除。",
   "closedFormBody": "如果觉得有问题，请询问此表单的所有者。",
   "invalidAnswer": {

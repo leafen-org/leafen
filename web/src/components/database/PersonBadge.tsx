@@ -59,16 +59,16 @@ export function PersonBadge({ id, currentUserId, look }: {
 
 /**
  * A row's people as a value: each in its own field, or, where faces stand
- * alone, the faces in one overlapping run.
+ * alone, the faces in one overlapping run. A rollup's may name one more than once.
  */
 export function PersonValues({ ids, currentUserId }: { ids: readonly string[]; currentUserId?: string | null }) {
   const look = useContext(PersonValueLookContext);
   if (look === "faces") {
     return (
       <span className={`${styles.cardField} ${styles.personFaces}`}>
-        {ids.map((id) => <PersonBadge key={id} id={id} currentUserId={currentUserId} />)}
+        {ids.map((id, index) => <PersonBadge key={`${id}:${index}`} id={id} currentUserId={currentUserId} />)}
       </span>
     );
   }
-  return <>{ids.map((id) => <span key={id} className={styles.cardField}><PersonBadge id={id} currentUserId={currentUserId} /></span>)}</>;
+  return <>{ids.map((id, index) => <span key={`${id}:${index}`} className={styles.cardField} data-person-value><PersonBadge id={id} currentUserId={currentUserId} /></span>)}</>;
 }

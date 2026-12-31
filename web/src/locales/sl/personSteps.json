@@ -11,6 +11,7 @@
   "codeTitle": "Shranite to kodo za obnovitev",
   "codeLoading": "Priprava kode za obnovitev …",
   "codeKept": "To kodo sem shranil/-a nekam izven tega strežnika",
+  "codeRemade": "Koda za obnovitev je bila medtem spremenjena drugje, zato je bila ustvarjena nova. Zavrzite tisto, ki ste jo videli prej, in shranite to, ki je prikazana zdaj.",
   "show": "Prikaži",
   "showNote": "Prikaže se samo vam, in to samo enkrat. Vaš agent tega nikoli ne vidi.",
   "ended": "To je končano. Prosite svojega agenta, naj to znova pripravi.",

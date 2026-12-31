@@ -1,7 +1,7 @@
 import { parseFormulaTokensRecovering, type FormulaNode } from "./formulaAst";
 import { formulaBlankInvalidCharacters, formulaCommentEnd, formulaNameCalled, tokenizeFormula, type FormulaToken } from "./formulaSyntax";
 import type { FormulaValueKind } from "./formulaFunctionCatalog";
-import { formulaPropertyShape, formulaValueTypeOf, type FormulaPropertyType, type FormulaValueType } from "./formulaTypes";
+import { formulaPropertyShape, formulaTypeWithin, formulaValueTypeOf, type FormulaPropertyType, type FormulaValueType } from "./formulaTypes";
 import { formulaScopeNameType, type FormulaScopeName } from "./formulaScopeNames";
 
 // Where the caret stands, as the formula editor's helper tells it apart to
@@ -64,16 +64,10 @@ export function formulaHelperContext(
   if (/[-+*/%^=!<>&|?:]$/.test(trimmed) || /\b(?:and|or|not)$/.test(trimmed)) return { kind: "operand", values: formulaStartValues(trimmed) };
   const kinds = (source: string, inside = false) => formulaTrailingKinds(source, propertyType, names, inside, shapes);
   if (trimmed.endsWith(".")) {
-    const found: { source?: string } = {};
-    const of = formulaTrailingKinds(trimmed.slice(0, -1), propertyType, names, false, shapes, found);
-    // current in a function for each item over a relation's pages is one of them (prop("Rel").map(current. lists
-    // their properties).
-    const current = found.source ? undefined : formulaCurrentPage(trimmed.slice(0, -1), propertyType, names, shapes);
-    const page = found.source ?? current, kinds: FormulaValueKind[] | null = current ? ["page"] : of;
-    return { kind: "value", spaced: false, dotted: true, of: kinds, operators: kinds, unchained: [], ...(page ? { page } : {}) };
+    const { of, page } = formulaTrailingValue(trimmed.slice(0, -1), propertyType, names, shapes);
+    return { kind: "value", spaced: false, dotted: true, of, operators: of, unchained: [], ...page };
   }
-  const found: { source?: string } = {};
-  const of = formulaTrailingKinds(trimmed, propertyType, names, false, shapes, found), page = found.source ? { page: found.source } : {};
+  const { of, page } = formulaTrailingValue(trimmed, propertyType, names, shapes);
   const unchained = formulaOpenComparisons(reading.node, trimmed.length);
   if (trimmed.length < text.length) {
     const joined = formulaJoinedInParentheses(reading.node, trimmed.length);
@@ -237,6 +231,19 @@ const KIND_OF_TYPE: Partial<Record<FormulaValueType, FormulaValueKind>> = {
   number: "number", text: "text", boolean: "boolean", date: "date", array: "list", block: "page", person: "person", undefined: "undefined",
 };
 
+// The value the text ends with: its kinds and, where it is a page, the database it is of. A page only its place tells —
+// current in a function for each item over a relation's pages, a name let gives one, and what either leads to, however
+// deep in other functions — is read there (prop("Rel").filter(year(current. lists that relation's properties).
+function formulaTrailingValue(
+  text: string, propertyType: (name: string) => string | undefined, names: readonly FormulaScopeName[], shapes: FormulaPropertyType,
+): { of: FormulaValueKind[] | null; page: { page?: string } } {
+  const found: { source?: string; start?: number } = {};
+  const of = formulaTrailingKinds(text, propertyType, names, false, shapes, found);
+  if (found.source || found.start === undefined) return { of, page: found.source ? { page: found.source } : {} };
+  const within = formulaTypeWithin(text, found.start, shapes, formulaScopeNameType(names));
+  return within?.type === "block" && within.source ? { of: ["page"], page: { page: within.source } } : { of, page: {} };
+}
+
 // The kinds of the value the text ends with: the last operand, with the
 // calls and methods written on it. `inside` reads a last operand in
 // parentheses by the last operand in them, as the operators after a
@@ -246,7 +253,7 @@ const KIND_OF_TYPE: Partial<Record<FormulaValueType, FormulaValueKind>> = {
 // false ones).
 function formulaTrailingKinds(
   text: string, propertyType: (name: string) => string | undefined, names: readonly FormulaScopeName[] = [], inside = false,
-  shapes: FormulaPropertyType = (name) => formulaPropertyShape(propertyType(name)), found: { source?: string; items?: string } = {},
+  shapes: FormulaPropertyType = (name) => formulaPropertyShape(propertyType(name)), found: { source?: string; start?: number } = {},
 ): FormulaValueKind[] | null {
   let tokens: FormulaToken[];
   try {
@@ -281,7 +288,7 @@ function formulaTrailingKinds(
     if (tokens[index]?.type !== "dot") break;
     index -= 1;
   }
-  const operand = text.slice(tokens[index + 1]?.start ?? 0);
+  const operand = text.slice(found.start = tokens[index + 1]?.start ?? 0);
   if (inside && lastOpen >= 0 && index + 1 === lastOpen) {
     return formulaTrailingKinds(text.slice(tokens[lastOpen].end ?? 0, tokens[tokens.length - 1].start), propertyType, names, true, shapes);
   }
@@ -293,22 +300,19 @@ function formulaTrailingKinds(
 // database's property). A value of no type, as empty, takes == and != alone.
 function formulaOperandKinds(
   operand: string, propertyType: (name: string) => string | undefined, names: readonly FormulaScopeName[],
-  shapes: FormulaPropertyType = (name) => formulaPropertyShape(propertyType(name)), found: { source?: string; items?: string } = {},
+  shapes: FormulaPropertyType = (name) => formulaPropertyShape(propertyType(name)), found: { source?: string } = {},
 ): FormulaValueKind[] | null {
   const name = names.find((candidate) => candidate.name === operand.trim());
   if (name && !name.shape) return name.page ? ["page"] : name.type === "person" ? ["person"] : propertyKind(name.type);
   const named = /^prop\(("(?:[^"\\]|\\.)*")\)$/.exec(operand.trim());
   if (named) {
     const kind = propertyKind(propertyType(JSON.parse(named[1]) as string));
-    const held = shapes(JSON.parse(named[1]) as string);
-    if (held && typeof held === "object" && held.item?.type === "block" && held.item.source) found.items = held.item.source;
     if (kind) return kind;
   }
   // A name holding what its type doesn't say (an automation's variable) is read as it holds it.
   const shape = formulaValueTypeOf(operand, shapes, formulaScopeNameType(names));
   if (!shape) return null;
   if (shape.type === "block" && shape.source) found.source = shape.source;
-  if (shape.type === "array" && shape.item?.type === "block" && shape.item.source) found.items = shape.item.source;
   const kind = KIND_OF_TYPE[shape.type];
   if (!kind) return null;
   if (kind === "undefined") return ["undefined", "unknown"];
@@ -391,32 +395,4 @@ export function formulaVariablesAt(before: string): string[] {
   const innermost = open.at(-1);
   if (innermost && EACH_ITEM.has(innermost.name) && innermost.args.length - 1 === (innermost.method ? 0 : 1)) names.unshift("current", "index");
   return [...new Set(names)];
-}
-
-// The database of the pages current goes through where the text ends with
-// current right in a function for each item over a relation's pages.
-function formulaCurrentPage(
-  text: string, propertyType: (name: string) => string | undefined, names: readonly FormulaScopeName[], shapes: FormulaPropertyType,
-): string | undefined {
-  if (!/(?:^|[^\p{L}\p{N}_.])current$/u.test(text)) return undefined;
-  let tokens: FormulaToken[];
-  try {
-    tokens = tokenizeFormula(text);
-  } catch {
-    return undefined;
-  }
-  const open: { at: number; name: string; method: boolean }[] = [];
-  tokens.forEach((token, index) => {
-    if (token.type === "paren" && token.value === "(") {
-      const called = formulaNameCalled(tokens, index - 1);
-      open.push({ at: index, name: called ? tokens[index - 1].value : "", method: called && tokens[index - 2]?.type === "dot" });
-    } else if (token.type === "paren" && token.value === ")") open.pop();
-  });
-  const call = open.at(-1);
-  if (!call || !EACH_ITEM.has(call.name)) return undefined;
-  const comma = tokens.findIndex((token, index) => index > call.at && token.type === "comma");
-  const list = call.method ? text.slice(0, tokens[call.at - 2].start) : text.slice(tokens[call.at].end, comma < 0 ? undefined : tokens[comma].start);
-  const found: { items?: string } = {};
-  formulaTrailingKinds(list.trim(), propertyType, names, false, shapes, found);
-  return found.items;
 }

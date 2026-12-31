@@ -16,7 +16,7 @@ import { hasPublishedAddress, linkOrigin, serverIdentity, serverOrigin, unreache
 import { retryWhenServerMayAnswer } from "@/lib/serverReach";
 import { refreshServerLists } from "@/lib/switcherLists";
 import type { Session } from "@/types";
-import { readList } from "../../../../shared-web/src/offlineKept";
+import { useOpensWithoutServer } from "./opensWithoutServer";
 
 function hostOf(origin: string): string {
   try {
@@ -25,6 +25,14 @@ function hostOf(origin: string): string {
     return origin;
   }
 }
+
+/** The line while the server doesn't answer, by what opens without it. */
+const AWAY_LINES = {
+  nothing: "status.serverAway",
+  pages: "status.serverAwayPages",
+  files: "status.serverAwayFiles",
+  pagesAndFiles: "status.serverAwayPagesFiles",
+} as const;
 
 export type StartServer = {
   /** What the foot of the start screen calls the server it is on. */
@@ -91,14 +99,8 @@ export function useStartServer(session: Session, inApp: boolean): StartServer {
       });
     });
   }, [away]);
-  // The drive's files kept on this device for the person open without the server, and the line says so.
-  const [filesHere, setFilesHere] = useState(false);
-  useEffect(() => {
-    if (!away) return undefined;
-    let current = true;
-    void readList().then((list) => { if (current) setFilesHere(list?.owner === session.user.id && list.files.length > 0); });
-    return () => { current = false; };
-  }, [away, session.user.id]);
+  // What still opens without it, which the line says.
+  const opens = useOpensWithoutServer(away, session.user.id);
   const [naming, setNaming] = useState<ServerNaming>({ name: "", alias: "" });
   const [outside, setOutside] = useState("");
   const active = inApp ? activeProfileId() : serverIdentity();
@@ -184,7 +186,7 @@ export function useStartServer(session: Session, inApp: boolean): StartServer {
   const ownSpace = !own && !profiles.some((profile) => profile.id === LOCAL_PROFILE_ID) && firstRun !== null && !firstRun.phone
     && mayStartOwnSpace(firstRun);
   const text = away
-    ? t(own ? "status.ownAway" : filesHere ? "status.serverAwayFiles" : "status.serverAway", { server })
+    ? t(own ? "status.ownAway" : AWAY_LINES[opens], { server })
     : own
       ? outside ? t("status.ownOutside", { address: hostOf(outside) }) : t("status.ownHere")
       : t("status.server", { server });

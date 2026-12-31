@@ -157,6 +157,13 @@ export function agentConnectionPrompt(input: {
    * the connect window's reach line does, not everything in all workspaces.
    */
   guest?: boolean;
+  /**
+   * How many pages the person keeps the agent to; none for everything they
+   * reach. Signing in gives everything, so a text kept to pages names no
+   * such way: a vault agent asks for a code, which the person allows for
+   * the same pages, and a chat app isn't sent to its connector.
+   */
+  keptPages?: number;
 }): string {
   const minutes = Math.max(1, unitsLeft(input.expiresAt, 60_000));
   const local = input.localOrigin && input.localOrigin !== input.publicOrigin ? input.localOrigin : "";
@@ -174,8 +181,9 @@ export function agentConnectionPrompt(input: {
     ...(local ? [`- ${nearby}: ${local}${NATIVE_MCP_PATH}`] : []),
     ...(input.publicOrigin ? [`- ${t("fromAnywhere")}: ${input.publicOrigin}${NATIVE_MCP_PATH}`] : []),
   ];
+  const kept = Boolean(input.keptPages);
   const which = local && input.publicOrigin ? t("whichBoth")
-    : local ? t(input.canTurnOnPublic === false ? "whichLocalAsk" : "whichLocal") : "";
+    : local ? t(kept ? "whichLocalKept" : input.canTurnOnPublic === false ? "whichLocalAsk" : "whichLocal") : "";
   // The lines go to the first address; with two, the agent that can't reach
   // it puts the second in them, and the server makes the script for the
   // address it was asked at.
@@ -183,6 +191,7 @@ export function agentConnectionPrompt(input: {
   const line = (script: string, powerShell = false, run = true) => agentConnectLine(first, script, input.code, powerShell, run);
   const offer = input.offerStart !== false || Boolean(input.startWith);
   const connectorPort = input.publicOrigin ? claudeConnectorBlockingPort(input.publicOrigin) : "";
+  const keyLine = kept ? "keyLineKept" : input.guest ? "keyLineGuest" : "keyLine";
   return [
     t(offer ? "intro" : "introOnly"),
     t("talk"),
@@ -206,13 +215,13 @@ export function agentConnectionPrompt(input: {
     // file, connects by its own sign-in or a code its person allows, the key
     // going straight into that store (a phone's agent refused the lines,
     // which leave the key in a file) — on the same line, the text kept short.
-    joinSentences([t("whatItDoes"), t("vaultAgents", {
+    joinSentences([t(kept ? "whatItDoesKept" : "whatItDoes"), t(kept ? "vaultAgentsKept" : "vaultAgents", {
       address: `${input.publicOrigin || first}${NATIVE_MCP_PATH}`, deviceUrl: `${input.publicOrigin || first}${DEVICE_CONNECTION_PATH}`,
     })]),
-    ...(input.keyNeverEnds ? [t(input.guest ? "keyLineGuestNoExpiry" : "keyLineNoExpiry")]
-      : input.keyEnds ? [t(input.guest ? "keyLineGuest" : "keyLine", { date: input.keyEnds })] : []),
+    ...(input.keyNeverEnds ? [t(`${keyLine}NoExpiry`, { count: input.keptPages })]
+      : input.keyEnds ? [t(keyLine, { date: input.keyEnds, count: input.keptPages })] : []),
     // A chat app connects by a connector, which Claude's doesn't at a port (lib/claudeConnector).
-    ...(input.publicOrigin ? ["", t("chatApps"), ...(connectorPort ? [t("chatAppsClaudePort", { port: connectorPort })] : [])] : []),
+    ...(kept ? ["", t("chatAppsKept")] : input.publicOrigin ? ["", t("chatApps"), ...(connectorPort ? [t("chatAppsClaudePort", { port: connectorPort })] : [])] : []),
     "",
     // A move begins with its first words, in Leafen's words (importDialog handoff.firstWords, loaded with the text).
     input.startWith || (offer ? t("startInChat", { firstWords: String(i18next.t("importDialog:handoff.firstWords")) }) : t("connectedOnly")),

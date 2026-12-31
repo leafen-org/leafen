@@ -70,8 +70,8 @@ func readServiceToolOpening(ctx context.Context, app core.App, authority mcpAuth
 		return opening, nil, serviceAgentToolBroken(found, "was not told whom the call opens something to")
 	}
 	opening.To = *said.OpensTo
-	// The widest first, so a list cut short never leaves one out, and in one
-	// order each time, so a yes is held to the same list.
+	// The widest first, and in one order each time, so a yes is held to the
+	// same list.
 	slices.SortFunc(opening.To, func(one, other agenttools.Opening) int {
 		return cmp.Or(serviceOpeningWidth(one)-serviceOpeningWidth(other), strings.Compare(one.DisplayName, other.DisplayName),
 			strings.Compare(one.EmailAddress, other.EmailAddress), strings.Compare(one.Domain, other.Domain), strings.Compare(one.Role, other.Role))
@@ -86,10 +86,13 @@ func serviceOpeningWidth(opening agenttools.Opening) int {
 	return 0
 }
 
-// serviceOpeningNamed is how many of those it opens to a question names.
-const serviceOpeningNamed = 5
+// serviceOpeningNamed is how many of those it opens to a question names: more
+// than one reads, and after reading what came from outside no question is asked
+// that leaves any out (askedAfterOutside).
+const serviceOpeningNamed = 200
 
-// serviceOpeningNameRunes is how much of a name others chose is said.
+// serviceOpeningNameRunes is how much of a name others chose is said; an
+// address is said whole.
 const serviceOpeningNameRunes = 80
 
 var (
@@ -104,6 +107,11 @@ var (
 	serviceOpeningOthers    = mcpWords{"다른 사람", "someone else"}
 	serviceOpeningMore      = mcpWords{"외 %d명", "and %d more"}
 )
+
+// counts says whether its lines leave out some of whom it opens to.
+func (opening serviceToolOpening) counts() bool {
+	return opening.Uncounted || len(opening.To) > serviceOpeningNamed
+}
 
 // lines says the opening as the person reads it: who could edit it, who
 // comment, who view, and who it opens to some other way.
@@ -146,14 +154,14 @@ func serviceOpeningKind(role string) mcpWords {
 // serviceOpeningName names one it opens to; a name is others' to choose, so
 // it is said on one line and no longer than a name is.
 func serviceOpeningName(opening agenttools.Opening, language string) string {
-	name, address := appOneLine(opening.DisplayName, serviceOpeningNameRunes), appOneLine(opening.EmailAddress, serviceOpeningNameRunes)
+	name, address := appOneLine(opening.DisplayName, serviceOpeningNameRunes), saidWhole(opening.EmailAddress)
 	switch {
 	case opening.Type == "anyone" && opening.AllowFileDiscovery:
 		return serviceOpeningFound.in(language)
 	case opening.Type == "anyone":
 		return serviceOpeningLink.in(language)
 	case opening.Type == "domain":
-		return fmt.Sprintf(serviceOpeningAllOf.in(language), cmp0(appOneLine(opening.Domain, serviceOpeningNameRunes), cmp0(name, "?")))
+		return fmt.Sprintf(serviceOpeningAllOf.in(language), cmp0(saidWhole(opening.Domain), cmp0(name, "?")))
 	case name != "" && address != "" && name != address:
 		return name + " (" + address + ")"
 	}

@@ -218,6 +218,10 @@ export function typedField() {
     record(draft: Omit<TypedDraft, "mutationId">) {
       keep(draft, () => undefined);
     },
+    /** Letters an input method still makes, with the rest of the field: kept on this device now, what is sent and when as they were. */
+    made(draft: Omit<TypedDraft, "mutationId">) {
+      keep(draft, pending?.send ?? (() => undefined));
+    },
     /**
      * A key typed: its value is kept on this device now, and `send` — the
      * field's own, through `send` below — runs once the typing pauses or ends.
@@ -278,9 +282,10 @@ export type TypedDraftsRecovery = Pick<LeavingChangesStore, "keepGraph" | "keepM
  * app ended mid-word — into the outbox as it opens, before it sends what it
  * holds: each value as the change it would have been, under the same ID. A
  * form that can't be sent stays on this device, for its builder
- * (`holdForm`).
+ * (`holdForm`), and a comment's words go back in its field (`holdComment`).
  */
-export async function recoverTypedDrafts(userId: string, store: TypedDraftsRecovery, holdForm: (draft: TypedDraft) => Promise<void>) {
+export async function recoverTypedDrafts(userId: string, store: TypedDraftsRecovery, holdForm: (draft: TypedDraft) => Promise<void>,
+  holdComment: (draft: TypedDraft) => Promise<void>) {
   const left = await openTypedDrafts(userId).takeLeft();
   // A change the outbox holds already — kept there as it went, or written
   // down as its page went and moved in as the store opened, its tab gone
@@ -298,6 +303,10 @@ export async function recoverTypedDrafts(userId: string, store: TypedDraftsRecov
   for (const draft of left.drafts) {
     const { value, row, operations, formSave } = draft;
     if (outboxHolds?.has(draft.mutationId)) continue;
+    if (draft.kind === "comment") {
+      await holdComment(draft).catch(() => undefined);
+      continue;
+    }
     if (draft.kind === "form" && draft.refused !== undefined) {
       forms.push(draft);
       continue;

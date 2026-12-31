@@ -1,0 +1,92 @@
+{
+  "understood": "OK",
+  "open": "Aç",
+  "turnOn": "Aktivləşdir",
+  "others": "Deaktiv gələn digərlərinə bax",
+  "openSettings": "Parametrləri aç",
+  "reading": "Yüklənir…",
+  "readFailed": "Bunu yükləmək mümkün olmadı.",
+  "readAgain": "Yenidən cəhd et",
+  "pressToOpen": "Açmaq üçün basın",
+  "pressToTurnOn": "Aktivləşdirmək üçün basın",
+  "off": {
+    "screen": "{{site}} ünvanındakı bu yerləşdirilmiş kənar sayt deaktivdir",
+    "screenAlone": "Bu yerləşdirilmiş kənar sayt deaktivdir",
+    "picture": "{{site}} saytından gələn bu şəkil deaktivdir",
+    "pictureAlone": "Bu şəkil deaktivdir",
+    "video": "{{site}} saytından gələn bu video deaktivdir",
+    "videoAlone": "Bu video deaktivdir",
+    "audio": "{{site}} saytından gələn bu audio deaktivdir",
+    "audioAlone": "Bu audio deaktivdir",
+    "pdf": "{{site}} saytından gələn bu PDF deaktivdir",
+    "pdfAlone": "Bu PDF deaktivdir",
+    "file": "{{site}} saytından gələn bu fayl deaktivdir",
+    "fileAlone": "Bu fayl deaktivdir",
+    "htmlAlone": "Bu HTML deaktivdir",
+    "htmlNamed": "“{{name}}” adlı HTML deaktivdir",
+    "appNamed": "“{{name}}” tətbiq bloku deaktivdir",
+    "appAlone": "Bu tətbiq bloku deaktivdir"
+  },
+  "gone": "Burada olanı artıq tapmaq mümkün deyil.",
+  "barred": "Təşkilatınızın parametrləri bunu deaktiv saxlayır.",
+  "stillOff": "Hələ də deaktivdir.",
+  "whoTurnsOn": "Onu bu səhifəni redaktə edə bilən şəxs aktivləşdirə bilər.",
+  "whoTurnsOnHtml": "Onu yerləşdiyi səhifəni redaktə edə bilən şəxs aktivləşdirə bilər.",
+  "blank": "Hara göndərsin?",
+  "blankDetail": "Ünvan və ya alıcı olmadan gəlib. Birini əlavə edən kimi aktivləşir.",
+  "failed": "Aktivləşdirmək mümkün olmadı. Yenidən cəhd edin.",
+  "button": {
+    "title": "Bu düymə aktivləşdirilsin?",
+    "titleNamed": "“{{name}}” aktivləşdirilsin?",
+    "detail": "Bu düymə idxalla gəlib və Leafen-dən kənar bir yerə göndərir. Aktiv olandan sonra hamı üçün işləyir."
+  },
+  "automation": {
+    "title": "Bu avtomatlaşdırma aktivləşdirilsin?",
+    "titleNamed": "“{{name}}” aktivləşdirilsin?",
+    "detail": "Bu avtomatlaşdırma idxalla gəlib. Aktiv olandan sonra öz-özünə işləyir.",
+    "blankDetail": "Ünvan və ya alıcı olmadan gəlib. Əvvəlcə birini əlavə edin, sonra aktivləşdirin."
+  },
+  "frame": {
+    "screen": {
+      "title": "Bu yerləşdirilmiş kənar sayt açılsın?",
+      "detail": "İdxalla gəlib. Açılandan sonra bu səhifəni görən hər kəs üçün açıq olur və onlar həmin sayta qoşulur."
+    },
+    "picture": {
+      "title": "Başqa saytdan gələn bu şəkil açılsın?",
+      "detail": "İdxalla gəlib. Açılandan sonra bu səhifəni görən hər kəs üçün açıq olur və onlar həmin sayta qoşulur."
+    },
+    "video": {
+      "title": "Başqa saytdan gələn bu video açılsın?",
+      "detail": "İdxalla gəlib. Açılandan sonra bu səhifəni görən hər kəs üçün açıq olur və onlar həmin sayta qoşulur."
+    },
+    "audio": {
+      "title": "Başqa saytdan gələn bu audio açılsın?",
+      "detail": "İdxalla gəlib. Açılandan sonra bu səhifəni görən hər kəs üçün açıq olur və onlar həmin sayta qoşulur."
+    },
+    "pdf": {
+      "title": "Başqa saytdan gələn bu PDF açılsın?",
+      "detail": "İdxalla gəlib. Açılandan sonra bu səhifəni görən hər kəs üçün açıq olur və onlar həmin sayta qoşulur."
+    },
+    "file": {
+      "title": "Başqa saytdan gələn bu fayl açılsın?",
+      "detail": "Bu fayl linki idxalla gəlib. Açılandan sonra bu səhifəni görən hər kəs ondan istifadə edə bilər."
+    }
+  },
+  "html": {
+    "title": "Bu HTML açılsın?",
+    "titleNamed": "“{{name}}” açılsın?",
+    "detail": "Bu HTML idxalla gəlib. O, Leafen-dəki heç nəyi oxuya bilmir, lakin başqa saytlara qoşula bilər. Ona heç vaxt parol yazmayın."
+  },
+  "app": {
+    "title": "Bu tətbiq bloku aktivləşdirilsin?",
+    "titleNamed": "“{{name}}” tətbiq bloku aktivləşdirilsin?",
+    "detail": "İdxalla gəlib. Aktiv olandan sonra tətbiq onunla birlikdə gələn parametrlərlə işləyir."
+  },
+  "step": {
+    "off": "Deaktiv: {{type}}",
+    "offTo": "Deaktiv: {{type}} (ünvan: {{site}})",
+    "blank": "Alıcı hələ yoxdur: {{type}}",
+    "fill": "Alıcı əlavə et",
+    "replace": "Özümünkü ilə əvəz et"
+  }
+}

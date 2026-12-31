@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"encoding/json"
+	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -25,6 +26,11 @@ import (
 // A person is named by the ID the workspace's members list gives, or by the
 // one the agents' tools give the same person, which was kept beside the
 // first as another person.
+//
+// Words a run works out, as a formula's, aren't the step's own: those that
+// are the ID of no one here are left out, and a value of such words alone
+// leaves the property as it is, as an option's name no property has does
+// (workedOutPeople).
 
 // automationPeopleRefusal is why a step can't write these people it names, or
 // nil: the first no one here goes by.
@@ -124,6 +130,60 @@ func (plan *interactiveAutomationPlan) writtenPeopleRefusal(
 		}
 	}
 	return automationPeopleRefusal(app, workspaceID, expression, written)
+}
+
+// workedOutPeople is a value a run works out for a person property without
+// the words in it that are the ID of no one here; any other value, and one
+// for any other property, as it is. A formula and a variable name a person as
+// one, not by words, and so does nothing here for those the row holds, nor
+// for those the page that set off the run has in a person property. names is
+// false where the value has words and none is a person: then the property
+// stays as it is. Before, the words took the place of whoever stood there,
+// people no one could see (2026-12-28).
+func (plan *interactiveAutomationPlan) workedOutPeople(
+	property interactiveAutomationProperty, expression interactiveAutomationValueExpression,
+	row *plannedInteractiveAutomationRow, triggerValues map[string]json.RawMessage, value json.RawMessage,
+) (people json.RawMessage, names bool, err error) {
+	var items []any
+	if property.Type != graphValueTypePerson || expression.Kind == "literal" || plan.formulas == nil || json.Unmarshal(value, &items) != nil {
+		return value, true, nil
+	}
+	words := []string{}
+	for _, item := range items {
+		if text, plain := item.(string); plain && text != "" {
+			words = append(words, nativePersonID(text))
+		}
+	}
+	unknown, err := peopleNotHere(plan.formulas.app, plan.formulas.authorization.Workspace.WorkspaceID, words)
+	if err != nil || len(unknown) == 0 {
+		return value, err == nil, err
+	}
+	stay, err := plan.heldItems(row, property.ID)
+	if err != nil {
+		return nil, false, err
+	}
+	for id, given := range triggerValues {
+		if plan.options.properties[id].Type == graphValueTypePerson {
+			stay = append(stay, storedItemIDs(string(given))...)
+		}
+	}
+	stay = peopleByLeafenID(stay)
+	left, said := make([]any, 0, len(items)), false
+	for _, item := range items {
+		text, plain := item.(string)
+		if item == nil || plain && text == "" {
+			continue // what a formula gives for none, as a list's place past its end
+		}
+		said = true
+		if id := nativePersonID(text); !plain || !slices.Contains(unknown, id) || slices.Contains(stay, id) {
+			left = append(left, item)
+		}
+	}
+	if said && len(left) == 0 {
+		return nil, false, nil
+	}
+	people, err = json.Marshal(left)
+	return people, true, err
 }
 
 // automationWritesPerson says whether a button's or an automation's steps

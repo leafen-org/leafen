@@ -23,6 +23,9 @@ type workspaceActivityGraphContext struct {
 	// discussion left on them: kept in the history, and no edit at all
 	// (pageHistoryVersionCommentMarks).
 	CommentMarks bool
+	// KeepsEdits is a change that leaves its rows' and databases' last edits
+	// as they were (pageHistoryEventEnvelope.KeepsEdits).
+	KeepsEdits bool
 	// BecameDatabase is the change that makes a page a full-page database,
 	// once the change before gave it its database
 	// (workspace_activity_database_block.go).

@@ -21,6 +21,7 @@ import { PeekHalo } from "./PeekHalo";
 import { useCardFullLine } from "./cardFullLine";
 import { sameOwnRowValues } from "./memoizedViewItems";
 import type { GalleryRowOpenMode } from "./GalleryView";
+import { useRowCardPress } from "./RowOpener";
 
 /** What every card of a gallery draws alike, the same object while none of it changes (useSteadyFrame). */
 export type GalleryCardFrame = {
@@ -85,6 +86,7 @@ type GalleryCardProps = {
  */
 export const GalleryCard = memo(function GalleryCard({ row, title, tint, childCount, parent, rowRef, dragging, dropSide, frame, context, ways, line }: GalleryCardProps) {
   const { t } = useTranslation("galleryView");
+  const press = useRowCardPress(t("galleryView:openRow", { title }));
   const { readOnly, environment: cellEnvironment, others, showTitle } = frame;
   const presentation = useMemo(() => ({ ...frame.subitems, childCountByParent: new Map(childCount ? [[row.id, childCount]] : []) }),
     [childCount, frame.subitems, row.id]);
@@ -112,9 +114,7 @@ export const GalleryCard = memo(function GalleryCard({ row, title, tint, childCo
       data-row-id={row.id}
       data-card-choice={line ?? row.id}
       data-card-title={title}
-      role="button"
-      tabIndex={0}
-      aria-label={t("galleryView:openRow", { title })}
+      {...press}
       data-wrap={frame.wrap ? "true" : undefined}
       data-conditional-color={tint}
       style={tint ? { background: conditionalColorBackground(tint) } : undefined}
@@ -156,12 +156,12 @@ export const GalleryCard = memo(function GalleryCard({ row, title, tint, childCo
           : showMeta && (
             <div className={styles.galleryMeta}>
               {shown.map((prop) => fullLine.has(prop.id) ? (
-                <CardValueTip key={prop.id} name={prop.name}><CardValuePress className={styles.cardFullLine} data-card-full-line="true" line
+                <CardValueTip key={prop.id} property={prop}><CardValuePress className={styles.cardFullLine} data-card-full-line="true" line
                   property={prop} page={row} environment={cellEnvironment} readOnly={readOnly}>
                   <PropValue context={context} row={row} prop={prop} interactive={false} linksOpen checkboxName onOpenPage={onOpenPage} presentation="card" />
                 </CardValuePress></CardValueTip>
               ) : (
-                <CardValueTip key={prop.id} name={prop.name}><CardValuePress className={styles.cardLine} line property={prop} page={row}
+                <CardValueTip key={prop.id} property={prop}><CardValuePress className={styles.cardLine} line property={prop} page={row}
                   environment={cellEnvironment} readOnly={readOnly}>
                 <PropValue context={context} row={row} prop={prop} interactive={false} linksOpen checkboxName
                   onOpenPage={onOpenPage} presentation="card" />

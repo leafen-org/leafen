@@ -5,7 +5,7 @@ import { graphWireBounds, materializeContentGraph, type ContentGraph, type Graph
 import { databasePreviewAgain } from "@/components/editor/pagePreviews";
 import { databaseBlockMembers } from "@/lib/nativeDataSourceManagement";
 import { collectContentGraphPages } from "@/lib/contentGraphCollection";
-import type { Session } from "@/types";
+import type { Page, Session } from "@/types";
 
 /**
  * An inline database whose block alone is in the trash, its page out of it,
@@ -16,8 +16,9 @@ import type { Session } from "@/types";
  * server's content_graph_trashed_database.go), it comes beside the page's own,
  * its block marked trashedAlone and its sources in the trash, which the page
  * draws read only, with its tabs of other databases' sources, those a reader
- * opens with their rows (content_graph_trashed_links.go). Who sent it there and when is its preview's
- * (mention_trash_mark.go), for its banner.
+ * opens with their rows (content_graph_trashed_links.go). Who sent it there and when, and whether
+ * the reader may delete it for good, are its preview's (workspace_search_preview.go),
+ * for its banner.
  */
 export type TrashedDatabaseAlone = {
   blockId: string;
@@ -26,6 +27,8 @@ export type TrashedDatabaseAlone = {
   graph: ContentGraph;
   trashedAt: string;
   trashedBy: string;
+  /** What keeps the reader from deleting it for good, none when they may. */
+  deleteClosed?: Page["deleteClosed"];
 };
 
 /** Whether a block is an inline database the trash holds alone, read beside its page. */
@@ -59,7 +62,7 @@ export function useTrashedDatabaseAlone(session: Session | null | undefined, pag
       }).catch(() => null);
       if (!current || !result) return;
       const graph = trashedDatabaseOf(materializeContentGraph(result.items), blockId);
-      if (graph) setRead({ blockId, pageId, graph, trashedAt: preview.trashedAt ?? "", trashedBy: preview.trashedBy ?? "" });
+      if (graph) setRead({ blockId, pageId, graph, trashedAt: preview.trashedAt ?? "", trashedBy: preview.trashedBy ?? "", deleteClosed: preview.deleteClosed });
     })();
     return () => { current = false; };
   }, [blockId, pageId, session, wanted]);

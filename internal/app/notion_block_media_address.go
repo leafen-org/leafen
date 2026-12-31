@@ -35,6 +35,10 @@ var notionVideoSitePattern = regexp.MustCompile(`(?i)^(?:https?://)?(?:(?:[a-z0-
 // ends in its kind's file ending, a PDF's holding ".pdf" anywhere in its
 // letters' case, or a video is a video site's page.
 func notionMediaUpdateTaken(blockType, text string) bool {
+	// One that came in shut is named by an address of this server's own (held_things_addresses.go).
+	if heldIDOfAddress(text) != "" {
+		return true
+	}
 	path, found := notionLinkPath(text)
 	switch blockType {
 	case graphBlockTypePDF:

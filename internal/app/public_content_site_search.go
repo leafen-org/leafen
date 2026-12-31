@@ -106,8 +106,22 @@ func (reading publicSiteSearchReading) titlesFirst(results []publicContentPageSu
 
 // hits is what each result's row says besides its title, in the results'
 // order: its lines, when it was last edited and made, and by whom by the
-// name their profile shows (readCanonicalActorProfiles).
-func (reading publicSiteSearchReading) hits(app core.App, results []publicContentPageSummary) ([]publicContentSearchHit, error) {
+// name their profile shows (readCanonicalActorProfiles) — a database's page's
+// last edit where the visitor is told of it alone (public_content_row_edits.go).
+func (reading publicSiteSearchReading) hits(
+	app core.App, results []publicContentPageSummary, keptEdits map[string]publicRowEdits,
+) ([]publicContentSearchHit, error) {
+	for id, page := range reading.pages {
+		if edits, keeps := keptEdits[page.DataSourceID]; keeps {
+			if !edits.Time {
+				page.Updated = ""
+			}
+			if !edits.Editor {
+				page.LastEditedBy, page.CreatedBy = "", ""
+			}
+			reading.pages[id] = page
+		}
+	}
 	editors := []string{}
 	for _, result := range results {
 		if editor := reading.pages[result.ID].editor(); editor != "" {

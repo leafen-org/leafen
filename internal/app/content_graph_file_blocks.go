@@ -126,6 +126,7 @@ func readContentGraphFileBlocks(event *core.RequestEvent) error {
 	`).Bind(params).All(&rows); err != nil {
 		return writeGraphError(event, err, "file-blocks", errorCodeGraphReadFailed, "Couldn't load the content.")
 	}
+	noteRequestGiven(event, user.Id, "page", pageID)
 	response := contentGraphFileBlocksResponse{Blocks: []contentGraphFileBlock{}}
 	if len(rows) > contentGraphFileBlockWindow {
 		rows = rows[:contentGraphFileBlockWindow]
@@ -137,7 +138,7 @@ func readContentGraphFileBlocks(event *core.RequestEvent) error {
 	settings := newSettingsSight(event.App, user.Id)
 	asRead := func(stored storedContentGraphFileBlock) contentGraphFileBlock {
 		block := stored.wire()
-		if shown, err := settings.rawBlock(block.Type, block.Content); err == nil {
+		if shown, err := settings.rawBlock(pageID, block.Type, block.Content); err == nil {
 			block.Content = shown
 		} else {
 			block.Content = json.RawMessage(`{}`)

@@ -4,6 +4,7 @@
 // went, the server started again — is asked after, and goes on from what the
 // server has, for as long as the page stands.
 import type { Session } from "@leafen/shared-web/authWire.generated";
+import { answeredByItsServer, reachesItsServer } from "@leafen/shared-web/serverHere";
 import { serverPath } from "@leafen/shared-web/serverOrigin";
 import { fetchSignedIn, keepRenewedSignIn, signRequest } from "@leafen/shared-web/signedInRequests";
 
@@ -37,7 +38,8 @@ type Sending = {
 export type Answer = { status: number; range: string; body: Record<string, unknown> };
 
 /** Sends one request of a file's: its bytes from `at` on, or with `asks` none of them, to hear what there is. */
-function put({ session, address, signal, blob, progress, answersIn = silentFor }: Sending, at: number, asks: boolean): Promise<Answer> {
+async function put({ session, address, signal, blob, progress, answersIn = silentFor }: Sending, at: number, asks: boolean): Promise<Answer> {
+  if (!await reachesItsServer(session.token)) throw new NotSent("unreachable");
   const end = asks ? at : Math.min(blob.size, at + piece);
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
@@ -62,14 +64,20 @@ function put({ session, address, signal, blob, progress, answersIn = silentFor }
     request.onload = () => {
       over();
       const read = (name: string) => request.getResponseHeader(name) ?? "";
-      void keepRenewedSignIn(new Response(null, { status: 200, headers: { "x-leafen-session-token": read("x-leafen-session-token") } }), session);
+      const said = new Response(request.status === 204 || request.status === 308 ? null : request.responseText, { status: request.status,
+        headers: ["x-leafen-session-token", "x-leafen-server"].flatMap((name): [string, string][] => (read(name) ? [[name, read(name)]] : [])) });
       let body: Record<string, unknown> = {};
       try {
         body = JSON.parse(request.responseText || "{}") as Record<string, unknown>;
       } catch {
         // A proxy's own page: its status says enough.
       }
-      resolve({ status: request.status, range: read("Range"), body });
+      // Another server's answer, at the address for now, is none to this file (shared-web serverHere.ts).
+      void answeredByItsServer(session.token, said).then((its) => {
+        if (!its) return reject(new NotSent("unreachable"));
+        void keepRenewedSignIn(said, session);
+        resolve({ status: request.status, range: read("Range"), body });
+      });
     };
     request.onerror = request.onabort = () => {
       over();

@@ -92,8 +92,10 @@ func (document *workspaceExportDocument) namedRuns(runs []workspaceExportTextRun
 			}
 			run.Link = path
 		case run.Mention == "page" && run.PageID != "":
-			if searchMentionClosed(document.closes(), run.Mention, run.PageID, "") {
+			if reach := searchMentionReach(document.closes(), run.Mention, run.PageID, "", ""); !reach.opens() {
 				run.PageID = ""
+			} else if reach != mentionOpens {
+				run.Text = closedMentionsInTitle(reach.said("", true), document.Language)
 			} else if title, named := document.mentionTitle(run.PageID); named {
 				run.Text = workspaceExportTitle(title, untitled)
 			}

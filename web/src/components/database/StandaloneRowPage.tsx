@@ -2,6 +2,7 @@ import { setDocumentChrome } from "@/lib/documentChrome";
 import { usePageFaviconHref } from "@/components/page/pageFavicon";
 import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useClosedWhileCopiesStand } from "@/components/product/useClosedWhileCopiesStand";
 import { usePageVisitRecorder } from "@/components/product/usePageVisitRecorder";
 import { usePageAnalyticsObservation } from "@/components/page/PageAnalyticsObserver";
 import { useTranslation } from "react-i18next";
@@ -13,7 +14,9 @@ import { copyText } from "@/lib/copyText";
 import { databasesAsked, databasesAskedOn, databasesCame } from "@/lib/databasesComing";
 import { newId } from "@/lib/ids";
 import { pageHref } from "@/lib/navigation";
+import { itemHeldForNow, whenItemLetGo } from "@/lib/itemHeld";
 import { pushRoute, replaceRoute } from "@/lib/router";
+import { pageHoldingRowsClosed } from "@/lib/rowPathDatabaseHere";
 import { TEMPLATE_PAGE_PARAM } from "./useTemplateAddress";
 import { createRelationDatabaseSearch } from "@/lib/relationDatabaseSearch";
 import { commitRelationProperty, RELATION_CREATION_BOUNDS } from "@/lib/relationPropertyCreationModel";
@@ -26,11 +29,12 @@ import { lockForMeShownFirstIn } from "@/lib/lockForMeShownFirst";
 import { rowLockShownFirstIn, withRowLockPressed } from "@/lib/rowPageLockShownFirst";
 import type { Session } from "@/types";
 import { useHeldSignIn } from "@/lib/heldSignIn";
+import { runSayingShut } from "@/lib/heldThings";
 import { rowPreviewPages, useDatabasePageLayoutBuilder } from "./useDatabasePageLayoutBuilder";
-import { RowPageCommentsPanel } from "./RowPageCommentsPanel";
+import { RowPageCommentsPanels } from "./RowPageCommentsPanels";
 import type { PageSuggestingControl } from "../RowMenu";
 import { useCommentLinkOpen } from "../comments/commentLinks";
-import type { OpenCommentsDetail } from "../comments/commentPanelEvents";
+import { useOpenedDiscussions } from "../comments/openedDiscussions";
 import { nativeBoardQueryBounds } from "./boardViewModel";
 import {
   rowPageActionsAnchor, type DatabaseRowNotifications, type DatabaseRowPageLockControl,
@@ -49,6 +53,7 @@ import { rowPagePresentationSaver, rowPageStyle } from "./rowPageStyleSave";
 import { newRowPageProperty, WIKI_NEW_PROPERTY_SETTINGS, writeNewRowPageProperty } from "./rowPagePropertyAdd";
 import { galleryPresentationPage, galleryPresentationProperty } from "./galleryViewModel";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
+import { ReadButtonCells } from "./readButtonCells";
 import type { PropertyValueReadContext } from "./PropValue";
 import { serverUrl } from "@/lib/serverOrigin";
 import { uploadDatabaseRowFile } from "@/lib/databaseRowFileUpload";
@@ -67,7 +72,7 @@ import { useRowPageDockedPanel } from "./useRowPageDockedPanel";
 import { inlineDatabasePlaceholderTitle } from "../editor/databaseTitles";
 import { RowPageDatabaseAlone, rowPageDatabaseOpenedAlone } from "./RowPageDatabaseAlone";
 import { standaloneRow, standaloneRowProperties, useStandalonePropertyWrites } from "./useStandalonePropertyWrites";
-import { useRowPageValueSteps } from "./standaloneRowValueSteps";
+import { useRowPageValueSteps, type RowValueStep } from "./standaloneRowValueSteps";
 import { useStandaloneRelationRows } from "./useStandaloneRelationRows";
 import { useRowBodyEdits } from "@/lib/rowBodyEdits";
 import { useRowPageAsListed } from "./useRowPageAsListed";
@@ -78,13 +83,14 @@ import { readGraphAhead } from "@/lib/graphReadAhead";
 import { keepRowPage, rowPageReadLately } from "@/lib/keptRowPage";
 import { readOverMadeHere, rowPageWhileNotYetMade } from "@/lib/rowMadeHere";
 import { readRowPageWithKept, rowPageInPlaceWithKept, rowValueOf, sendRowLock, sendRowValues } from "@/lib/rowValuesKept";
+import { selectOptionsAdded } from "@/lib/selectOptionsAdded";
 import { HANDED_PAGE_READ_AFTER_MS, rowPageHandedOver } from "@/lib/rowPageHandoff";
 import { useReadAgainWhenAnswered } from "@/lib/unansweredRead";
-import { holdTypedRowValue, withTypedRowValues } from "@/lib/rowValuesTyped";
+import { holdTypedRowValue, keepMadeRowValue, withTypedRowValues } from "@/lib/rowValuesTyped";
 import { heldTypedWrites } from "@/lib/typedWrites";
 import { RowPageUnavailable } from "./RowPageUnavailable";
 import { RowPageReading } from "./RowPageReading";
-import { PageMoveKey, RowPeekAddTo } from "./RowPeekAddTo";
+import { PageMoveKey } from "./RowPeekAddTo";
 import type { MovePopoverAnchor } from "../movePopoverPlacement";
 import { PageLayoutTabHolderContext } from "./pageLayoutTabEnvironment";
 import { standaloneHydratedIds, standaloneRelatedProperties, standaloneRowPages, useStandaloneSchemaReadOwner } from "./standaloneRowPages";
@@ -150,11 +156,11 @@ export function StandaloneRowPage({
   const [snapshot, setSnapshot] = useState<DatabaseRowPageSnapshot | null>(() => rowPageHandedOver(rowId) ?? rowPageReadLately(session, rowId));
   useRowBodyEdits((rowId) => setSnapshot((current) => current?.row.id === rowId
     ? { ...current, row: { ...current.row, updatedAt: new Date().toISOString(), lastEditedBy: session.user.id } } : current));
-  const [missing, setMissing] = useState(false);
+  const [missing, setMissing] = useState(false), closed = useClosedWhileCopiesStand(session, rowId);
   // The server not there to read it, or known lost while its read stalls (answeredUnlessAway), is no missing
   // page: it says so, as a page does, and is read again once the server may answer (unansweredRead.ts).
   const [unanswered, setUnanswered] = useState(false);
-  const [comments, setComments] = useState<{ detail?: OpenCommentsDetail } | null>(null);
+  const discussions = useOpenedDiscussions();
   const [actions, setActions] = useState<{
     anchor: { x: number; y: number }; extras: RowPageMenuExtras; lock?: DatabaseRowPageLockControl;
   } | null>(null);
@@ -168,20 +174,30 @@ export function StandaloneRowPage({
   const writes = useRef({ pending: 0, made: 0 });
   const latestSnapshot = useRef(snapshot);
   latestSnapshot.current = snapshot;
-  const load = useCallback((signal?: AbortSignal, begun = writes.current.made) => answeredUnlessAway(readRowPageWithKept(signIn(), rowId, { signal }))
+  // Held for now, what shows of it stays, and it is read again once it is let go (lib/itemHeld.ts).
+  const heldRead = useRef({ stop: () => {}, read: () => {} });
+  const readOnceLetGo = useCallback(() => {
+    heldRead.current.stop();
+    heldRead.current.stop = whenItemLetGo(signIn(), rowId, () => heldRead.current.read());
+  }, [rowId, signIn]);
+  useEffect(() => () => heldRead.current.stop(), [rowId]);
+  const load = useCallback((signal?: AbortSignal, begun = writes.current.made): Promise<boolean> => answeredUnlessAway(
+    readRowPageWithKept(signIn(), rowId, { signal, underMove: !latestSnapshot.current }))
     .then((read) => {
       if (signal?.aborted || !isCurrent()) return false;
+      if (itemHeldForNow(read)) readOnceLetGo();
       if (latestSnapshot.current && writes.current.made !== begun) return true;
       const next = { ...read, row: { ...read.row, values: withTypedRowValues(rowId, read.row.values) } };
       setSnapshot((current) => withRowLockPressed(readOverMadeHere(current, next)));
       // Read at last — a row asked for and approved while its card was up — it shows in the card's place.
       setMissing(false);
       setUnanswered(false);
-      keepRowPage(signIn(), read);
+      if (!itemHeldForNow(read)) keepRowPage(signIn(), read);
       return true;
     })
     .catch(async (error: unknown) => {
       if (signal?.aborted || !isCurrent()) return false;
+      if (itemHeldForNow(null, error)) { readOnceLetGo(); return false; }
       // Without the server it shows as kept here, if it was (keptRowPage.ts), over the read of a moment ago it opened with, which lacks what was changed here since.
       const kept = await rowPageInPlaceWithKept(signIn(), rowId, error);
       if (signal?.aborted || !isCurrent()) return false;
@@ -190,7 +206,8 @@ export function StandaloneRowPage({
         if (kept) setSnapshot((current) => current && current !== rowPageReadLately(signIn(), rowId) ? current : kept);
       } else setMissing(true);
       return false;
-    }), [isCurrent, rowId, signIn]);
+    }), [isCurrent, readOnceLetGo, rowId, signIn]);
+  heldRead.current.read = () => void load();
   useReadAgainWhenAnswered(unanswered, () => void load());
   useRowPageAsListed(rowId, snapshot, setSnapshot, () => load()); // A wiki's page's archive and lock show as the page list shows them at a menu's press.
   useEffect(() => {
@@ -296,19 +313,20 @@ export function StandaloneRowPage({
     // A value is written as set, or as a step of ⌘Z takes it back or makes it again; given the value it was typed on, over that, merged with
     // another saved since; it waits in the outbox behind the row's making and the page's other changes, read again once it went (rowValuesKept.ts).
     // A refused write takes its step out, a lock's said as such; one typed (`typedOn`, what its field says it was typed on) goes as
-    // rowValuesTyped.ts says; a date's is its command, a step as it shows (rowDatesShown).
-    const send = (propertyId: string, written: DatabaseRowPageValue, options?: DatabaseRowPageNewOption[], read?: DatabaseRowPageValue, withdraw?: () => void,
+    // rowValuesTyped.ts says; a date's is its command, a step as it shows (rowDatesShown), and a link's dates' its own step's (RowLinkDates).
+    const send = (propertyId: string, written: DatabaseRowPageValue, options?: DatabaseRowPageNewOption[], read?: DatabaseRowPageValue, step?: RowValueStep,
       typed = false, typedOn?: TitleValue | null): Promise<boolean> => {
       setSnapshot((current) => current?.row.id === snapshot.row.id ? { ...current, row: { ...current.row, values: { ...current.row.values, [propertyId]: written } } } : current);
       // A number too, shown at each digit, is sent once its typing pauses or ends.
-      if (typed && written.type === "number") return heldNumbers.hold(`${snapshot.row.id}/${propertyId}`, () => put(propertyId, written)).then((saved) => { if (!saved) withdraw?.(); return saved; });
+      if (typed && written.type === "number") return heldNumbers.hold(`${snapshot.row.id}/${propertyId}`, () => put(propertyId, written))
+        .then((saved) => { if (!saved) step?.withdraw(); return saved; });
       if (typed) return holdTypedRowValue({ rowId: snapshot.row.id, propertyId, value: written, hostPageId: snapshot.row.containerPageId, before: latestSnapshot.current?.row.values[propertyId], typedOn },
-        (value, base, said) => put(propertyId, value, options, base ?? undefined, undefined, !said)).then((saved) => { if (!saved) withdraw?.(); return saved; });
-      return put(propertyId, written, options, read, withdraw);
+        (value, base, said) => put(propertyId, value, options, base ?? undefined, undefined, !said)).then((saved) => { if (!saved) step?.withdraw(); return saved; });
+      return put(propertyId, written, options, read, step);
     };
-    const put = (propertyId: string, written: DatabaseRowPageValue, options?: DatabaseRowPageNewOption[], read?: DatabaseRowPageValue, withdraw?: () => void,
+    const put = (propertyId: string, written: DatabaseRowPageValue, options?: DatabaseRowPageNewOption[], read?: DatabaseRowPageValue, step?: RowValueStep,
       overShown = false): Promise<boolean> => {
-      const queue = writes.current, ahead = written.type === "date" ? rowDatesShown({ session, snapshot, product, isCurrent }) : undefined;
+      const queue = writes.current, ahead = written.type === "date" ? rowDatesShown({ session, snapshot, product, isCurrent }) : step?.dates;
       queue.pending += 1;
       queue.made += 1;
       const sent = sendRowValues(session, snapshot.row.id, {
@@ -332,7 +350,7 @@ export function StandaloneRowPage({
             .then(() => undefined, (error: unknown) => notify(heldRefusalReason(error) || t("databaseView:toast.couldntSaveChanges"), "error")).finally(() => load()) } : undefined });
         return true;
       }).catch((error) => {
-        withdraw?.(); ahead?.fail();
+        step?.withdraw(); ahead?.fail();
         if (read && isRowValueChanged(error)) throw error;
         notify(heldRefusalReason(error) || t("databaseView:toast.couldntSaveChanges"), "error");
         return false;
@@ -351,12 +369,13 @@ export function StandaloneRowPage({
         ...(spans?.length ? { spans: spans as Array<{ text: string } & Record<string, unknown>> } : {}),
       };
       const shown = latestSnapshot.current?.row.id === snapshot.row.id ? latestSnapshot.current : snapshot;
-      const withdraw = recordValueStep({
+      const step = recordValueStep({
         propertyId, type, before: typedOn ? rowValueOf(type, typedOn) : shown.row.values[propertyId], after: written,
-        write: (step) => send(propertyId, step).then(Boolean),
+        write: (given) => send(propertyId, given).then(Boolean),
       });
-      return send(propertyId, written, options, read, withdraw, typed, typedOn).then(() => undefined);
+      return send(propertyId, written, options, read, step, typed, typedOn).then(() => undefined);
     };
+    const buttonAt = (propertyId: string) => ({ pageId: snapshot.row.containerPageId, dataSourceId: snapshot.row.dataSourceId, rowId: snapshot.row.id, propertyId });
     writeRowTitleAsRead.current = (property, value, spans,
       read) => save(property.id, property.type, value, spans,
         read ? rowValueOf(property.type, read) : undefined);
@@ -384,6 +403,8 @@ export function StandaloneRowPage({
       operations: {
         setValue: (_rowId, property, value) => save(property.id, property.type, value, undefined, undefined, property.type === "number"),
         setTextValue: (_rowId, property, value, _context, spans, typedOn) => save(property.id, property.type, value, spans, undefined, true, typedOn),
+        keepMadeValue: (_rowId, { id: propertyId, type }, value, _context, spans, typedOn) => keepMadeRowValue({ rowId: snapshot.row.id, propertyId, typedOn,
+          value: { type, value, ...(spans?.length ? { spans } : {}) } as DatabaseRowPageValue, hostPageId: snapshot.row.containerPageId, before: latestSnapshot.current?.row.values[propertyId] }),
         // Whoever may change its database renames, recolors, removes and orders a select's options here as from its view;
         // someone else only makes new ones, and no one while its database's own lock holds it, for whoever reads it
         // (databaseStructureLocked, which the cells read below as inside its view; 423 then).
@@ -397,17 +418,10 @@ export function StandaloneRowPage({
             void propertyWrites.commit([{ kind: "upsertProperty", property: { ...relation, config: { ...relation.config, relationShownProperties: shown } } }]);
             return;
           }
-          const listed = (config: unknown) => {
-            const options = config && typeof config === "object" ? (config as { options?: unknown }).options : undefined;
-            return Array.isArray(options) ? options as Array<{ id: string; name: string; color?: string; group?: string }> : [];
-          };
           const current = properties.find((property) => property.id === propertyId);
-          const known = new Set(listed(current?.config).map((option) => option.id));
-          const added = listed(patch.config).filter((option) => !known.has(option.id));
+          const added = selectOptionsAdded(current?.config, patch.config);
           if (added.length > 0) {
-            newOptions.set(propertyId, added.map(({ id, name, color, group }) => ({
-              id, name, color: color ?? "default", ...(group ? { group } : {}),
-            })));
+            newOptions.set(propertyId, added);
             return;
           }
           // Its options changed otherwise change the property, shown at once.
@@ -429,14 +443,14 @@ export function StandaloneRowPage({
             type: uploaded.type, contentType: uploaded.type, size: uploaded.size, sha256: uploaded.sha256,
           };
         },
+        buttonPlace: () => ({ session, pageId: snapshot.row.containerPageId, rowId: snapshot.row.id }),
         // A button's run keeps its id while its question waits; done, the row is read again.
         runButton: async (_rowId, propertyId, confirmationToken, options) => {
           const executionId = buttonRuns.current.get(propertyId) ?? newId();
           buttonRuns.current.set(propertyId, executionId);
           try {
-          const response = await api.executeDatabaseButton(session, {
-            pageId: snapshot.row.containerPageId, dataSourceId: snapshot.row.dataSourceId, rowId: snapshot.row.id, propertyId,
-          }, { executionId, ...(confirmationToken ? { confirmationToken } : {}), ...(options.cancel ? { cancel: true } : {}) }, options.signal);
+          const response = await runSayingShut(session, snapshot.row.containerPageId, () => api.executeDatabaseButton(session, buttonAt(propertyId),
+            { executionId, ...(confirmationToken ? { confirmationToken } : {}), ...(options.cancel ? { cancel: true } : {}) }, options.signal));
           if (!response.confirmation) buttonRuns.current.delete(propertyId);
           void load();
           return databaseButtonResultFromWire(response, executionId);
@@ -445,18 +459,16 @@ export function StandaloneRowPage({
             throw error;
           }
         },
-        undoButton: async (_rowId, propertyId, executionId) => {
-          await api.executeDatabaseButton(session, {
-            pageId: snapshot.row.containerPageId, dataSourceId: snapshot.row.dataSourceId, rowId: snapshot.row.id, propertyId,
-          }, { executionId, undo: true });
-          void load();
+        turnButton: async (_rowId, propertyId, executionId, input) => {
+          const { effects } = await api.executeDatabaseButton(session, buttonAt(propertyId), { executionId, ...input });
+          void load(); return effects?.left;
         },
         discardButton: (_rowId, propertyId) => { buttonRuns.current.delete(propertyId); },
         // Away from its database a rollup has only this read to go by: without it it stays "…". A
         // relation shown asks for its database alone, which a page section's "새 페이지 추가하기" makes into.
         loadRelation: (_dataSourceId, options) => { if (options.rows || options.values) relationRows.load(); else relationRows.loadSources(); },
         setRelation: (_rowId, property, relatedRowIds) => save(property.id, property.type, relatedRowIds),
-        createRelatedRow: (dataSourceId) => relationRows.createRow(dataSourceId).catch((error: unknown) => {
+        createRelatedRow: (dataSourceId, { fromDefault }) => relationRows.createRow(dataSourceId, fromDefault).catch((error: unknown) => {
           notify(heldRefusalReason(error) || t("databaseView:toast.couldntSaveChanges"), "error");
           return null;
         }),
@@ -522,13 +534,15 @@ export function StandaloneRowPage({
   const rowMenu = useStandaloneRowMenu({
     session, rowId, snapshot, rowTitle: valueRow?.title ?? "", readOnly: !(snapshot?.accessRole === "edit" || snapshot?.accessRole === "full_access") || Boolean(snapshot?.row.trashedAt),
     notifications, publish: setSnapshot, onFavorite: changeFavorite,
-    // From a peek it closes over the page open under it.
-    onLeave: () => { if (snapshot) pushRoute(peek ? pageHref(snapshot.row.containerPageId) : rowPageLeavesTo(snapshot.row, pathDatabase, session.user.id)); else onClose(); }, docked: !peek,
+    // From a peek it closes over the page open under it, which stays where the row's own is closed to its reader.
+    onLeave: () => {
+      if (!snapshot || peek && pageHoldingRowsClosed(session.user.id, snapshot.row.containerPageId)) onClose();
+      else pushRoute(peek ? pageHref(snapshot.row.containerPageId) : rowPageLeavesTo(snapshot.row, pathDatabase, session.user.id));
+    }, docked: !peek,
   });
   const sidePanel = useRowPageDockedPanel({ rowId, whole: !peek && !snapshot?.template, read: Boolean(snapshot), keep: true,
     updates: { open: rowMenu.analyticsShown, show: () => rowMenu.openRowUpdates?.(rowId), close: rowMenu.closeAnalytics },
-    all: { open: Boolean(comments?.detail?.all), show: () => setComments({ detail: { pageId: rowId, all: true } }),
-      close: () => setComments((open) => open?.detail?.all ? null : open) } }),
+    all: { open: Boolean(discussions.all), show: () => discussions.open({ pageId: rowId, all: true }), close: discussions.closeAll } }),
     analyticsDocked = sidePanel.docked;
 
   async function copyLink() {
@@ -571,7 +585,7 @@ export function StandaloneRowPage({
   const containerPageId = snapshot?.row.containerPageId, snapshotWorkspaceId = snapshot?.workspaceId;
   const tabHolder = useMemo(() => containerPageId && snapshotWorkspaceId ? { session, pageId: containerPageId, workspaceId: snapshotWorkspaceId } : null,
     [containerPageId, session, snapshotWorkspaceId]);
-  if (missing || underItsView) return <>{fallback}</>;
+  if (missing || closed || underItsView) return <>{fallback}</>;
   if (unanswered && !snapshot) return <RowPageUnavailable mode={peek?.mode ?? "full"} onClose={onClose} title={product?.pages.find((page) => page.id === rowId)?.title} />;
   if (!snapshot || (snapshot.template && peek) || !valueRow || !propertyValueContext) return !snapshot && !peek ? <RowPageReading rowId={rowId} /> : <div aria-busy="true" data-standalone-row-loading />;
   const canWrite = snapshot.accessRole === "edit" || snapshot.accessRole === "full_access", editable = canWrite && !snapshot.row.trashedAt;
@@ -586,7 +600,8 @@ export function StandaloneRowPage({
     onLockForMe: (unlocked: boolean) => void changeLock(() => lockForMeShownFirstIn(setSnapshot, rowId, unlocked, (input) => setDatabaseRowPageLockForMe(session, rowId, input)), t("toast.couldntChangeLockForMe")),
   } : undefined;
   // The database its template band names, not the page holding an inline one.
-  const band = templateBandDatabase(database, pathDatabase ?? undefined, snapshot.workspaceId), templateProps = { session, pageId: snapshot.row.containerPageId, dataSourceId: snapshot.row.dataSourceId,
+  const band = templateBandDatabase(database, pathDatabase ?? undefined, snapshot.row.containerPageId, snapshot.workspaceId),
+    templateProps = { session, pageId: snapshot.row.containerPageId, dataSourceId: snapshot.row.dataSourceId,
     ...band, properties, propertyCells: { environment: propertyCellEnvironment, valueContext: propertyValueContext },
     workspaceId: snapshot.workspaceId, onCommitProperties: propertyEditing?.onCommitProperties };
   // A template at its own address opens whole as its database's templates open it (StandaloneRowTemplates), its layout builder over it, leaving for its database once gone.
@@ -609,6 +624,7 @@ export function StandaloneRowPage({
       canEditPage={canWrite} canComment={snapshot.accessRole !== "view" && !snapshot.row.trashedAt} rowId={snapshot.row.id}>
     <RelatedDatabaseReadContext.Provider value={readRelatedDatabase}><DatabaseTaskRowsContext.Provider value={snapshot.taskDatabase === true}>
     <PageLayoutTabHolderContext.Provider value={tabHolder}><DatabaseStructureLockContext.Provider value={snapshot.databaseStructureLocked === true}>
+    <ReadButtonCells.Provider value={snapshot.row.trashedAt ? null : propertyCellEnvironment ?? null}>
     <div data-standalone-row={snapshot.row.id}>
       <DatabaseRowPage mode={peek?.mode ?? "full"} properties={properties} snapshot={snapshot} pathDatabase={pathDatabase}
         sidePanelShown={analyticsDocked}
@@ -633,7 +649,7 @@ export function StandaloneRowPage({
         } : undefined}
         onPresentationChange={editable ? changePresentation : undefined}
         onClose={onClose} onOpenMode={(mode) => peek?.onOpenMode(mode)}
-        onOpenComments={(detail) => setComments({ detail })}
+        onOpenComments={(detail) => discussions.open(detail)}
         onHistoryRestored={() => void load()}
         onUnarchive={snapshot.row.archivedAt ? rowMenu.unarchive : undefined} onRestore={snapshot.row.trashedAt ? rowMenu.restore : undefined}
         onDeleteForever={snapshot.row.trashedAt ? rowMenu.deleteForever : undefined}
@@ -643,6 +659,7 @@ export function StandaloneRowPage({
         }}
         currentUserId={session.user.id} session={session} workspaceId={snapshot.workspaceId}
         bodyReadOnly={!editable}
+        moveByKey={!pageMenu ? undefined : pageMove ? <PageMoveKey move={pageMove} locked={snapshot.row.locked && !snapshot.row.unlockedForMe} /> : null}
         onCreateTemplate={templatesWritable ? () => void requestDatabaseTemplate(snapshot.row.dataSourceId) : undefined}
         topBar={{
           onCopyLink: () => void copyLink(), onFavorite: (favorite) => void changeFavorite(favorite), lock,
@@ -650,26 +667,19 @@ export function StandaloneRowPage({
           discussionsDocked: sidePanel.discussionsDocked,
           ...(peek ? { onChangeMode: peek.onOpenMode } : {}),
         }} />
-      {comments ? (
-        <RowPageCommentsPanel detail={comments.detail} pageId={snapshot.row.containerPageId} rowId={snapshot.row.id}
-          docked={sidePanel.discussionsDocked} workspaceId={snapshot.workspaceId} organizationId={organizationId ?? undefined} session={session}
-          canEditPage={snapshot.accessRole === "edit" || snapshot.accessRole === "full_access"}
-          canComment={snapshot.accessRole !== "view" && !snapshot.row.trashedAt} onClose={() => setComments(null)}
-          onStatus={(message) => notify(message, "error")} />
-      ) : null}
+      <RowPageCommentsPanels discussions={discussions} pageId={snapshot.row.containerPageId} rowId={snapshot.row.id}
+        docked={sidePanel.discussionsDocked} workspaceId={snapshot.workspaceId} organizationId={organizationId ?? undefined} session={session}
+        canEditPage={snapshot.accessRole === "edit" || snapshot.accessRole === "full_access"}
+        canComment={snapshot.accessRole !== "view" && !snapshot.row.trashedAt} onStatus={(message) => notify(message, "error")} />
       {actions && pageMenu ? pageMenu(actions.anchor, () => setActions(null), { canEdit: editable, suggesting: actions.extras.suggesting,
         openUpdates: rowMenu.topBarUpdates(snapshot.row.id, analyticsDocked).onOpenUpdates,
         style: editable ? { value: rowPageStyle(snapshot.row), onChange: (change) => void changePresentation(change) } :
           undefined }) :
         null}
-      {rowMenu.rowPageActionsMenu}{rowMenu.rowContextMenu}
-      {/* On its own page ⌘⇧P moves it as its "⋯ › 옮기기" does; a peek's bar holds its own (DatabaseRowPage). */}
-      {!peek && editable && !pageMenu ? <RowPeekAddTo snapshot={snapshot} session={session} addTo={false} onPage
-        title={titleWithClosedMentions(valueRow.title, valueRow.titleSpans) || rowPageUntitledName(snapshot)} /> : null}
-      {!peek && editable && pageMenu && pageMove ? <PageMoveKey move={pageMove} locked={snapshot.row.locked && !snapshot.row.unlockedForMe} /> : null}
+      {rowMenu.rowPageActionsMenu}{rowMenu.rowContextMenu}{rowMenu.rowUpdatesPanel}
       {layoutBuilder}{templates}
     </div>
-    </DatabaseStructureLockContext.Provider></PageLayoutTabHolderContext.Provider>
+    </ReadButtonCells.Provider></DatabaseStructureLockContext.Provider></PageLayoutTabHolderContext.Provider>
     </DatabaseTaskRowsContext.Provider></RelatedDatabaseReadContext.Provider>
     </CellCommentsProvider>
   );

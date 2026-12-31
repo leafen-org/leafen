@@ -251,6 +251,46 @@ function spaceLines(root, ahead, fromRunFonts) {
   spreadRubies(root);
 }
 
+/** What a deck's line of so many is told as here (light-doc-shapes.js), more than its letters' size. */
+const DECK_LINE = 1.2;
+
+/**
+ * Stands the lines of a shape of a document, drawn in `stage` as a deck's words (light-doc-words.js), as spaceLinesAsWord
+ * does those of its pages: a deck's are so many times as high as their letters are large, whatever the font.
+ */
+export function spaceShapeLines(stage, ahead, fromRunFonts = false) {
+  const measured = measurer(stage, ahead, fromRunFonts);
+  const paragraphs = [...stage.querySelectorAll("[data-words]")].map((paragraph) => {
+    const [, value, points] = /^([\d.]+)(pt)?$/u.exec(paragraph.style.lineHeight) ?? [];
+    // A hundredth of a point over says that a line may be higher.
+    const least = points && Math.round(value * 100) % 5 === 1;
+    const spacing = points ? { rule: least ? "least" : "exact", value: value * POINT } : { rule: "many", value: value / DECK_LINE || 1 };
+    const runs = [];
+    const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const [run, words] = [walker.currentNode.parentElement, walker.currentNode.data];
+      const off = run.closest("[style*='vertical-align']"); // raised or lowered
+      if (run !== paragraph && words) runs.push({ run, of: measured.ask(run, words), off: parseFloat(off?.style.verticalAlign) ? off : null });
+    }
+    return { paragraph, spacing, runs };
+  }).filter(({ runs }) => runs.some(({ off }) => !off));
+  measured.measure(() => undefined);
+  for (const { paragraph, spacing, runs } of paragraphs) {
+    const { heights, up } = lineOf(spacing, runs.filter(({ off }) => !off).map(({ of }) => measured.answer(of)));
+    paragraph.style.lineHeight = "0";
+    let at = 0;
+    for (const { run, off } of runs) {
+      run.style.lineHeight = off ? "0" : `${heights[at++].toFixed(3)}px`;
+      // As far off the line as those of the pages (light.css): a share of their own line, which has no height, is none.
+      if (off) off.style.verticalAlign = parseFloat(off.style.verticalAlign) > 0 ? ".508em" : "-.215em";
+    }
+    for (const part of paragraph.children) {
+      if (part.style.position !== "absolute") part.style.position = "relative";
+      part.style.top = `${-up.toFixed(3)}px`;
+    }
+  }
+}
+
 /**
  * A line of runs, each with its font's reach and how the browser stands it (measurer): how high each run's line is, how
  * far up from the middle its words go, the whole line's height, and what its last run, which ends the paragraph, leaves

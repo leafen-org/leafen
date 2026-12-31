@@ -26,8 +26,8 @@ import (
 // an installed app's (Service.AppQuestion). The person's yes holds for that
 // request with that question, once: another amount, or another name for whom
 // it goes to, asks anew. A connection handed everything without asking isn't
-// asked, nor one its person allowed this kind of change for an hour
-// (account.AppQuestion.Kind), as with Leafen's own actions
+// asked, nor one its person allowed what the question names for an hour
+// (account.AppQuestion.Hour), as with Leafen's own actions
 // (requireMCPActionApproval) — save what the service asks about always
 // (account.AppQuestion.Always), each time on any connection. An app password and a service's own bot token
 // are no connection's key, and pass as they did.
@@ -52,8 +52,12 @@ func agentServiceAsks(event *core.RequestEvent, service Service, identity accoun
 	if err != nil {
 		return false, true, refuseUserKeyUnchecked(event, err)
 	}
+	_, outside, err := outsideReadOf(event.App, key.ConnectionID)
+	if err != nil {
+		return false, true, refuseUserKeyUnchecked(event, err)
+	}
 	// A connection that doesn't ask isn't asked, but about what the service asks always (account.AppQuestion.Always).
-	if !asks && !serviceAsksAlways(event, service, identity, body) {
+	if !asks && !outside && !serviceAsksAlways(event, service, identity, body) {
 		return false, false, nil
 	}
 	question, answered, err := serviceQuestion(event, service, identity, body)
@@ -63,16 +67,38 @@ func agentServiceAsks(event *core.RequestEvent, service Service, identity accoun
 	if question == nil {
 		return false, false, nil
 	}
-	// A yes for an hour is the kind's on this connection, as an action's is.
+	// What can be undone and is asked about opens something to people: after
+	// reading what came from outside it is asked on any connection, each time.
+	outside = outside && !question.Final
+	if !asks && !outside && !question.Always {
+		return false, false, nil
+	}
+	// A yes for an hour is to what the question names, on this connection, as
+	// an action's is.
 	if question.Kind != "" && !question.Always {
 		operation = service.Name + ":" + question.Kind
-		if allowed, err := mcpServiceAllowedForHour(event.App, authority, "", operation); err != nil {
+	}
+	asked := operation
+	named, err := namedInQuestion(event, authority, body)
+	if err != nil {
+		return false, true, refusePlacesNamed(event, err)
+	}
+	if hour := question.Hour(); hour != "" && !outside && len(named) == 0 {
+		asked = service.Name + ":" + hour
+		if allowed, err := mcpServiceAllowedForHour(event.App, authority, "", asked); err != nil {
 			return false, true, refuseUserKeyUnchecked(event, err)
 		} else if allowed {
 			return false, false, nil
 		}
 	}
 	ask := agentServiceAsk(*question, authority.Agent)
+	if outside {
+		if ask, err = askedAfterOutside(event.App, authority, ask); err != nil {
+			status, code, message := refusalAnswer(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn’t check the key.", err)
+			return false, true, refuseUserKey(event, status, code, message)
+		}
+	}
+	ask = sayPlacesNamed(ask, named)
 	request := event.Request.Method + " " + event.Request.URL.RequestURI()
 	if len(body) > 0 {
 		ask.Input = request + "\n" + serviceAskBody(event.Request, body)
@@ -81,7 +107,7 @@ func agentServiceAsks(event *core.RequestEvent, service Service, identity accoun
 	}
 	digest := sha256.Sum256([]byte(request + "\x00" + string(body) + "\x00" + question.Key()))
 	call := personAskCall{PassedOn: strings.TrimSpace(event.Request.Header.Get(userKeyConfirmationHeader))}
-	outcome, err := askPerson(mcpApprovalRequests{app: event.App, authority: authority, tool: operation,
+	outcome, err := askPerson(mcpApprovalRequests{app: event.App, authority: authority, tool: asked,
 		inputHash: hex.EncodeToString(digest[:]), preview: ask.Input}, call, ask)
 	switch {
 	case errors.Is(err, errMCPToolInvalid):
@@ -173,9 +199,10 @@ var agentServiceAsksAlways = mcpWords{"이런 일은 에이전트가 할 때마�
 // then what a yes lets happen and why the connection asks.
 func agentServiceAsk(question account.AppQuestion, agent bool) personAsk {
 	language := question.Language
-	lines := []string{fmt.Sprintf(agentServiceAskDoes.in(language), personAppDetail(question.Does))}
+	// Whole, as its service made each: those it opens something to are in them.
+	lines := []string{fmt.Sprintf(agentServiceAskDoes.in(language), saidWhole(question.Does))}
 	for _, detail := range question.Details {
-		lines = append(lines, personAppDetail(strings.Join(strings.Fields(detail), " ")))
+		lines = append(lines, saidWhole(detail))
 	}
 	kind := ""
 	if question.Final && question.Effect == "" {
@@ -186,8 +213,8 @@ func agentServiceAsk(question account.AppQuestion, agent bool) personAsk {
 		// Not for how the connection is set: it asks on every one.
 		effect = strings.TrimSpace(mcpActionDoesSaid("", kind, nil, question.Final, language) + " " + agentServiceAsksAlways.in(language))
 	}
-	ask := personAsk{Question: strings.Join(lines, "\n"), Language: language, Effect: strings.TrimSpace(question.Effect + " " + effect)}
-	if question.Kind != "" {
+	ask := personAsk{Question: strings.Join(lines, "\n"), Language: language, Effect: strings.TrimSpace(question.Effect + " " + effect), counted: question.Means.Counts()}
+	if question.Hour() != "" {
 		ask.ForHour = mcpActionAskForHour.in(language)
 	}
 	return ask

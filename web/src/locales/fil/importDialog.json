@@ -52,7 +52,7 @@
     "items": [
       "Buksan ang app.notion.com/developers/connections (“Developer connections” sa developer tools ng Notion) at mag-log in sa Notion kung hihingin nito. May-ari lang ng Notion workspace na iyon ang makakagawa ng koneksyon (sa Business at Enterprise, puwede ring payagan ng mga may-ari ang mga miyembro), kaya kung hindi ka may-ari, hilingin sa isang may-ari na gawin ito.",
       "Kung mayroon nang koneksyon sa listahan na ginawa mo para sa Leafen dati, buksan ito sa halip na gumawa ng bago (ang hindi mo na ginagamit ay maaaring i-delete sa “Danger zone” ng page nito). Kung wala, i-click ang “New connection”, maglagay ng pangalan tulad ng Leafen sa “Connection name”, tiyaking ang “Development workspace” ay ang workspace na ililipat (hindi na ito mababago pagkatapos), panatilihin ang “API token” sa ilalim ng “Authentication method”, iwanan ang “Token expiration” sa “No expiration” at i-click ang “Create connection”. Kapag nag-expire ang token, hindi na magagamit ang “I-import muli ang mga pagbabago” sa susunod. Ang paggawa ng koneksyon ay nangangahulugang pagsang-ayon sa mga termino ng developer ng Notion.",
-      "Sa page ng koneksyon, buksan ang “Content access” at i-click ang “Edit access”. Sa window na bubukas, nakapangkat ang mga page (ang iyong mga teamspace, mga page na ibinahagi sa iyo, ang iyong mga pribadong page): buksan ang bawat grupo, lagyan ng check ang mga page sa pinakataas na antas na ililipat at i-click ang “Save”. Kasama ang mga page sa ilalim ng mga ito.",
+      "Sa page ng koneksyon, buksan ang “Content access” at i-click ang “Edit access”. Sa window na bubukas, nakapangkat ang mga page (ang iyong mga teamspace, mga page na ibinahagi sa iyo, ang iyong mga pribadong page): buksan ang bawat grupo, lagyan ng check ang mga page sa pinakataas na antas na ililipat at i-click ang “Save”. Kasama ang mga page sa ilalim ng mga ito. Hindi sumasama ang page na hiwalay na inalis sa koneksyong ito, at kung row ito ng database, hindi ito sinasabi ng Notion at maaaring hindi masabi sa iyo ng Leafen na kulang ito.",
       "Bumalik sa “Configuration”, lagyan ng check ang “Read content” at “Read comments” sa ilalim ng “Capabilities” (kapag walang “Read comments”, walang komentong makukuha). Nagbabasa lang ang Leafen, kaya maaaring manatiling naka-off ang “Update content”, “Insert content” at “Insert comments”. Sa ilalim ng “User capabilities”, piliin ang “Read user information including email addresses” (para tumugma ang mga tao sa Notion sa mga miyembro ng Leafen sa pamamagitan ng email at maaari silang imbitahan). Pagkatapos, kopyahin ang token (ntn_…) gamit ang button ng kopya sa tabi ng “API token”. Kung may “Expires …” sa ilalim ng token, itakda muna ang “New token expiration” sa “No expiration” at gumawa ng bagong token gamit ang button ng refresh sa tabi nito."
     ],
     "token": "Pagkatapos, ilagay ang token sa “Notion API token” na field sa ibaba."
@@ -145,12 +145,18 @@
     "filesAllIn": "Nasa mga puwesto na nila ngayon ang mga file na hindi na-import.",
     "someFailed_one": "{{failed}} sa {{total}} ang hindi pumasok.",
     "someFailed_other": "{{failed}} sa {{total}} ang hindi pumasok.",
+    "someIn_one": "{{count}} ang pumasok.",
+    "someIn_other": "{{count}} ang pumasok.",
     "unfinished": "Hindi natapos ang pag-import ng “{{names}}” — {{imported}} sa {{total}} ang na-import. Piliin muli ang parehong mga file para sa parehong lugar upang i-import ang natitirang {{remaining}}.",
     "unfinishedSending": "Hindi natapos ang pag-import ng “{{names}}” — huminto ang pagpapadala sa {{imported}} sa {{total}}, kaya wala pang na-import. Piliin muli ang parehong mga file para sa parehong lugar upang ipadala ang natitirang {{remaining}} at i-import ang mga ito.",
     "endedShort": "{{imported}} sa {{total}} ang na-import. Piliin muli ang parehong mga file para sa parehong lugar upang i-import ang natitirang {{remaining}}.",
     "title_one": "{{count}} file na ii-import",
     "title_other": "{{count}} file na ii-import",
     "lossNote": "Bawat file ay nagiging sariling page (ang CSV, sariling database), at pinapanatili ng ZIP ang mga folder nito bilang mga page. Pinapanatili ang formatting, mga link, table at larawan; hindi pinapanatili ang mga kulay, komento at layout ng page.",
+    "reading": "Binabasa ang mga file…",
+    "nothingInZip": "Walang file na mai-import sa ZIP na ito.",
+    "noPages": "Wala sa mga file na ito ang puwedeng gawing page, kaya walang na-import.",
+    "pdfOnItsOwn": "Ilabas ang PDF mula sa ZIP at i-import ito nang hiwalay para maging page.",
     "start": "I-import lahat",
     "pending": "Naghihintay",
     "converting": "Kino-convert",
@@ -263,6 +269,8 @@
       "page_link_other": "{{count}} na link ng page — {{why}}",
       "database_template_one": "{{count}} template ng database — {{why}}",
       "database_template_other": "{{count}} na template ng database — {{why}}",
+      "row_one": "{{count}} row — {{why}}",
+      "row_other": "{{count}} na row — {{why}}",
       "what": {
         "page": "Page",
         "page_or_database": "Page o database",
@@ -271,6 +279,7 @@
         "synced_block": "Naka-sync na block",
         "page_link": "Link ng page",
         "database_template": "Template ng database",
+        "row": "Row",
         "block": "Block"
       },
       "why": {
@@ -304,13 +313,14 @@
         "database_unavailable": "isang database na hindi ibinigay ng Notion, o hindi dumating ang source nito",
         "linked_source_outside": "nagpapakita ng database na hindi isinama ng import na ito — i-import ulit ito kasama ang database na iyon at isasama rin ito",
         "linked_source_outside_named": "nagpapakita ng “{{source}}”, isang database na hindi isinama ng import na ito — i-import ulit ito kasama ang database na iyon at isasama rin ito",
-        "linked_source_unavailable": "hindi ibinigay ng Notion sa koneksyong ito ang database na ipinapakita nito",
+        "linked_source_unavailable": "hindi ibinigay ng Notion sa koneksyong ito ang orihinal na database ng view na ito",
         "view_type_unsupported": "isang layout ng view na wala sa Leafen",
         "object_name_ambiguous": "maraming row ang may parehong pangalan, kaya hindi ito na-link",
         "view_setting_omitted": "hindi dumating ang ilang setting ng view",
         "view_property_unresolved": "isang view na tumutukoy sa isang property na hindi dumating",
         "stale_hidden_view_property_setting_ignored": "hindi isinama ang nakatagong setting ng isang property na wala na",
         "view_row_order_unavailable": "hindi ibinibigay ng Notion ang pagkakasunod-sunod na manu-manong itinakda",
+        "view_subitems_not_said": "may relation ito na mukhang para sa mga sub-item nito, pero hindi sinasabi ng Notion kung naka-on ang mga iyon — kung ginamit mo ang mga iyon, i-on ang Mga sub-item sa Higit pang mga setting ng database sa Leafen at piliin ang relation na iyon",
         "view_subitems_relation_unknown": "hindi sinasabi ng Notion kung aling relation ang naglalagay ng mga sub-item sa ilalim ng isang row — i-on ang Mga sub-item sa Higit pang mga setting ng database sa Leafen at piliin ito",
         "property_values_preserved": "pinanatili bilang teksto ayon sa ipinakita ng Notion, gaya ng pinili ng plano",
         "page_not_given": "hindi isinama, dahil hindi ibinigay ng Notion sa koneksyong ito",
@@ -318,7 +328,8 @@
         "moved_not_given": "hindi ibinigay ng Notion sa koneksyong ito ngayon; iniwan kung paano inilipat dati",
         "synced_block_not_given": "hindi isinama, dahil hindi ibinigay ng Notion sa koneksyong ito ang orihinal",
         "link_target_not_given": "hindi isinama, dahil hindi ibinigay ng Notion sa koneksyong ito ang page na itinuturo ng link",
-        "template_not_given": "hindi isinama, dahil hindi ibinigay ng Notion sa koneksyong ito"
+        "template_not_given": "hindi isinama, dahil hindi ibinigay ng Notion sa koneksyong ito",
+        "row_not_given": "naka-link dito ang ibang row sa pamamagitan ng relation, pero hindi isinama dahil hindi ibinigay ng Notion sa koneksyong ito"
       }
     },
     "notGiven_one": "Hindi ibinigay ng Notion sa koneksyong ito: {{count}} — tingnan muna ito bago ka tuluyang tumigil sa paggamit ng Notion.",
@@ -370,7 +381,18 @@
     "formValues_one": "{{count}} value na na-type sa isang form field ang hindi na-import",
     "formValues_other": "{{count}} na value na na-type sa mga form field ang hindi na-import",
     "pdfParts_one": "{{count}} bahagi ng PDF ang hindi mabasa",
-    "pdfParts_other": "{{count}} na bahagi ng PDF ang hindi mabasa"
+    "pdfParts_other": "{{count}} na bahagi ng PDF ang hindi mabasa",
+    "otherFiles_one": "{{count}} file ang hindi naging page",
+    "otherFiles_other": "{{count}} na file ang hindi naging mga page",
+    "automationsToChoose_one": "{{count}} automation ang pumasok nang naka-pause: piliin muli ang mga sumusunod, saka i-on",
+    "automationsToChoose_other": "{{count}} na automation ang pumasok nang naka-pause: piliin muli ang mga sumusunod, saka i-on",
+    "buttonsToChoose_one": "{{count}} button ang may mga aksyong kailangang piliin muli",
+    "buttonsToChoose_other": "{{count}} na button ang may mga aksyong kailangang piliin muli"
+  },
+  "chooseAgain": {
+    "actions_one": "aksyon {{numbers}}",
+    "actions_other": "aksyon {{numbers}}",
+    "trigger": "ang trigger nito o ang view kung saan ito nalalapat"
   },
   "archive": {
     "targetNotFresh": "Mai-import lamang ang Leafen file sa isang walang laman na workspace. Sa menu ng workspace, piliin ang “Bagong workspace”, pagkatapos ang “Mag-import mula sa ibang Leafen”, at doon ito mai-import.",
@@ -392,6 +414,17 @@
     "copied": "Ligtas na nakopya ang nilalaman ng workspace",
     "leftOut_one": "Pumasok ang lahat maliban sa {{count}} puwesto, na walang laman o mas simple kaysa dati: {{pages}}",
     "leftOut_other": "Pumasok ang lahat maliban sa {{count}} na puwesto, na walang laman o mas simple kaysa dati: {{pages}}",
+    "lost": {
+      "icon": "icon",
+      "cover": "cover",
+      "style": "estilo",
+      "reactions": "mga reaksyon",
+      "verification": "verification",
+      "wiki": "mga setting ng wiki",
+      "times": "mga petsa",
+      "people": "kung sino ang gumawa",
+      "formatting": "format ng text"
+    },
     "openFirstPage": "Buksan ang unang page",
     "diagnosticId": "ID ng diagnostic: {{id}}",
     "errorDetail": "Teknikal na detalye: {{detail}}",
@@ -406,10 +439,14 @@
     "intoWorkspaceBody": "May mga page na ang workspace na ito, kaya papasok ang {{name}} bilang isang paglipat: piliin ang page na paglalagyan nito at tingnan kung ano ang ililipat; isasama nito ang mga relation at file nito. Para ma-restore ito nang buo bilang sarili nitong workspace, gumawa ng bagong workspace.",
     "intoWorkspaceBodyChoose": "May mga page na ang workspace na ito, kaya papasok ang isang Leafen file bilang isang paglipat, sa ilalim ng page na pipiliin mo, kasama ang mga relation at file nito. Para ma-restore ito nang buo bilang sarili nitong workspace, gumawa ng bagong workspace.",
     "intoWorkspace": "Ipasok ito",
+    "againTitle": "Ipasok muli ang isang Leafen file",
+    "againBody": "Naipasok na dati sa <place>{{place}}</place> sa workspace na ito ang laman ng {{name}}. Kapag ipinasok itong muli, idadagdag doon ang mga bago at ia-update ang mga nabago sa file. Mananatili ang mga binago mo na dito lang nabago; kung saan nagbago rin ang file, papalit ang bersyon ng file, at makikita mo kung saan iyon.",
+    "again": "Ipasok itong muli",
     "moveTitle": "Magpasok ng Leafen file",
     "moveRefused": "Hindi nabasa ang Leafen file. I-export itong muli mula sa Leafen, saka subukan muli.",
     "moveRefusedWhy": "Hindi nabasa ang Leafen file — {{detail}}. I-export itong muli mula sa Leafen, saka subukan muli.",
     "notLeafenFile": "Hindi file ng Leafen ang ZIP na ito. Kung in-export ito ng ibang app, ilagay ito sa “{{box}}” sa itaas, sa I-import.",
+    "fileNewer": "Ginawa ang file na ito gamit ang mas bagong bersyon ng Leafen, kaya hindi pa ito mababasa rito. I-update ang Leafen sa server na ito para ma-import ang file.",
     "fileDamaged": "Nasira ang file ng Leafen o na-zip muli ito ng ibang program, kaya hindi ito mabasa. Piliin ang mismong file na in-export ng Leafen, o i-export muli mula sa Leafen.",
     "fileStopped": "Huminto ang Leafen habang ipinapasok ang file na ito. Subukan muli.",
     "moveEarlierFailed": "Hindi na-load ang na-import dati mula sa mga Leafen file.",
@@ -420,6 +457,11 @@
     "moveAgain": "Para mag-import muli, i-export muli ang parehong mga page mula sa Leafen at piliin ang file na iyon sa card ng Leafen sa I-import."
   },
   "csvWindow": {
+    "notCsv": {
+      "excel": "Ito ay isang Excel file. I-save ito bilang CSV sa Excel, pagkatapos ay piliin ang file na iyon.",
+      "spreadsheet": "Ito ay isang spreadsheet. I-export ito bilang CSV mula sa program na gumawa nito, pagkatapos ay piliin ang file na iyon.",
+      "other": "Hindi ito CSV file. Pumili ng table na naka-save bilang CSV."
+    },
     "location": "Lokasyon ng pag-import",
     "searchPages": "Maghanap ng page…",
     "searchPagesOrDatabases": "Maghanap ng page o database…",
@@ -537,7 +579,16 @@
     "tooMany_other": "Maaari kang pumili ng hanggang {{count}} na file sa isang pagkakataon.",
     "tooLarge": "Hanggang {{size}} MiB ang bawat file.",
     "remove": "Alisin ang {{name}}",
-    "continue": "Magpatuloy"
+    "continue": "Magpatuloy",
+    "linkedNotes": {
+      "markdown": "Naka-link sa isa’t isa ang mga note na ito. Ilipat ang mga ito gamit ang mga tool ng Markdown, sa plugin na Toolbox ng Pag-import, para mapanatili ang mga link at larawan ng mga ito. Kung magpapatuloy ka rito, mananatiling teksto ang [[mga link]].",
+      "logseq": "Naka-link sa isa’t isa ang mga note na ito. Ilipat ang mga ito gamit ang tool ng Logseq, sa plugin na Toolbox ng Pag-import, para mapanatili ang mga link at larawan ng mga ito. Kung magpapatuloy ka rito, mananatiling teksto ang [[mga link]]."
+    },
+    "linkedNotesMove": {
+      "markdown": "Ilipat gamit ang mga tool ng Markdown",
+      "logseq": "Ilipat gamit ang tool ng Logseq"
+    },
+    "linkedNotesInstall": "I-install ang Toolbox ng Pag-import"
   },
   "history": {
     "planChanged": "Nagbago ang plano. Ang muling pag-import ay maglilipat ng mga bagay ayon sa bagong plano.",
@@ -711,7 +762,7 @@
     "phaseStill": "{{time}} nang walang pagbabago — kusang nagpapatuloy",
     "phaseReadMadeLater": "{{read}}. Gagawin ng Leafen ang lahat nang minsanan kapag natapos ang pagbabasa.",
     "phaseReadChangesLater": "{{read}}. Narito na ang lahat mula sa huling natapos na paglipat ({{time}}); kapag natapos ang pagbabasa, ang mga nagbago lang sa Notion ang magbabago.",
-    "tally": "{{made}} bagong ginawa · {{changed}} binago · {{kept}} iniwang gaya ng dati",
+    "tally": "Kasama sa bilang ang bawat block: {{made}} bagong ginawa · {{changed}} binago · {{kept}} iniwang gaya ng dati",
     "openReport": "Buksan ang ulat ng pag-import",
     "closeAnytime": "Maaari mong isara ang window na ito. Nagpapatuloy ang pag-import, at ipapaalam sa iyong inbox kapag natapos o huminto ito.",
     "stopped": "Huminto ang pag-import.",
@@ -742,6 +793,12 @@
     "draftFailed": "Hindi maihanda ang pag-import. Subukan muli.",
     "done": "Tapos na ang pag-import",
     "moved": "Nailipat: page {{pages}} · database {{databases}} · row {{rows}}",
+    "overwritten_one": "{{shown}} puwestong binago rin dito ang napalitan ng pagbabago mula sa pinagmulan",
+    "overwritten_other": "{{shown}} na puwestong binago rin dito ang napalitan ng pagbabago mula sa pinagmulan",
+    "overwrittenWas": "Dati:",
+    "overwrittenWasEmpty": "walang laman",
+    "overwrittenMore_one": "{{shown}} pa ang nasa report ng pag-import.",
+    "overwrittenMore_other": "{{shown}} pa ang nasa report ng pag-import.",
     "movedPlanned": "Plano: {{pages}} page · {{databases}} database · {{rows}} row.",
     "movedFewer": "Kung mas kaunti kaysa sa plano, iyon ang hindi ibinigay ng Notion sa run: na-delete o nailipat sa Notion mula noong scan, o nasa source na hindi ibinahagi sa koneksyong ito.",
     "movedMore": "Kung mas marami kaysa sa plano, iyon ang nahanap ng run na wala sa scan: binabasa nito ang laman ng mga row, kung saan nakakita ito ng mga page at database na hindi nakita ng scan, o ginawa ang mga ito sa Notion o idinagdag sa koneksyong ito mula noong scan.",
@@ -865,14 +922,17 @@
     "stagingName": "Naglilipat mula sa {{name}}",
     "bundleRefused": "Hindi ma-import ang bundle. Subukan itong gawing muli sa plugin.",
     "bundleRefusedWhy": "Hindi ma-import ang bundle — {{detail}}. Ayusin ito sa plugin at gawing muli.",
+    "refusalDetails": "Detalye",
     "bundleUnreadable": "Hindi mabasa ang bundle file na ginawa ng plugin. Subukan itong gawing muli sa plugin.",
     "bundleNotFitting": "Hindi ma-import ng Leafen ang ilang bahagi ng bundle na ginawa ng plugin. Gawing muli ito sa plugin, at kung hindi pa rin gumana, sabihin sa nakagawa ng plugin.",
     "bundleStopped": "Huminto ang Leafen habang ipinapasok ang bundle. Subukan muli.",
     "allRoots": "Piliin lahat",
     "moreRoots": "Nasa itaas din ng file ang mga ito, pero hindi na-import noong huling pagkakataon. Pumili ng kahit alin para i-import ngayon.",
     "again": "Nag-i-import muli mula sa bagong bundle",
-    "againLead": "Muling pinapatakbo ang huling plano: papasok ang mga bago, ia-update ang mga nabago sa {{name}}, at mananatili ang mga binago mo sa workspace na ito.",
-    "earlier": "Nakapaglipat ka na dati mula sa tool na ito papunta sa workspace na ito. Kapag muling inilipat ang parehong content, magpapatuloy ang import na iyon; ang anumang iba ay hiwalay na ililipat.",
+    "renamed_one": "{{count}} note ang mukhang pinalitan ng pangalan o inilipat, kaya dalawang beses narito ang bawat isa: isa ayon sa dati at isa ayon sa ngayon. Kung may idinagdag ka sa nauna, ilagay iyon sa mas bago at ilipat sa Basurahan ang nauna.",
+    "renamed_other": "{{count}} na note ang mukhang pinalitan ng pangalan o inilipat, kaya dalawang beses narito ang bawat isa: isa ayon sa dati at isa ayon sa ngayon. Kung may idinagdag ka sa nauna, ilagay iyon sa mas bago at ilipat sa Basurahan ang nauna.",
+    "againLead": "Muling pinapatakbo ang huling plano: papasok ang mga bago, at ia-update ang mga nabago sa {{name}}. Mananatili ang mga binago mo na sa workspace na ito lang nabago; kung saan nagbago rin ang {{name}}, papalit ang bersyon nito, at makikita mo kung saan iyon.",
+    "earlier": "Nakapaglipat ka na dati mula sa tool na ito papunta sa workspace na ito. Kapag muling inilipat ang parehong content, magpapatuloy ang import na iyon; ang anumang iba ay hiwalay na ililipat. Kapag nagpatuloy ito, mapapalitan ang mga binago mo rito kung saan nagbago rin ang bersyon ng tool.",
     "earlierFailed": "Hindi ma-load ang dating inilipat mula sa tool na ito",
     "driveVaults": "Mga Obsidian vault sa iyong drive",
     "driveVaultsFailed": "Hindi ma-load ang mga vault sa iyong drive",
@@ -886,6 +946,7 @@
       "import": "Sinusuri at ini-import ang bundle"
     },
     "stagingLead": "Kapag natapos ito, lilitaw ang draft ng ililipat. Made-delete ang lugar na ito kapag tapos na ang import.",
+    "stagingLeadAgain": "Kapag na-upload na ito, magpapatuloy ang huling import gamit ang plano niyon. Made-delete ang pansamantalang workspace na kinalalagyan ng bundle kapag tapos na ang import.",
     "findTitle": "Maghanap pa ng plugin",
     "findMore": "Mga plugin na naglilipat mula sa ibang tool",
     "findFirst": "Mga plugin na naglilipat mula sa mga tool gaya ng Obsidian",

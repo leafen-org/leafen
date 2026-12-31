@@ -38,9 +38,23 @@ const MODIFIERS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "Fn", 
 
 const cellWords = (cell: HTMLElement) => cell.querySelector(WORDS)?.textContent ?? "";
 
+// What a cell held before words composed on it, chosen, were saved into it as they were typed (chosenCellComposition.ts).
+const typedOver = new WeakMap<HTMLElement, string>();
+/** Notes what the chosen `cell` holds before what is composed on it is first saved there, till the focus leaves it. */
+export function noteTypedOver(cell: HTMLElement) {
+  typedOver.set(cell, cellWords(cell));
+  const left = (event: FocusEvent) => {
+    if (event.relatedTarget instanceof Node && cell.contains(event.relatedTarget)) return;
+    typedOver.delete(cell);
+    cell.removeEventListener("focusout", left);
+  };
+  cell.addEventListener("focusout", left);
+}
+
 /** Notes that a letter typed on the chosen `cell` opens its editor now, before the letter goes in. */
 export function noteLetterOpened(cell: HTMLElement) {
-  openedByLetter.set(cell, cellWords(cell));
+  openedByLetter.set(cell, typedOver.get(cell) ?? cellWords(cell));
+  typedOver.delete(cell);
   const ended = (event: FocusEvent) => {
     if (stepping === cell || (event.relatedTarget instanceof Node && cell.contains(event.relatedTarget))) return;
     openedByLetter.delete(cell);

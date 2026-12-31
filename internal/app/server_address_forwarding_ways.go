@@ -99,7 +99,7 @@ func (tunnel *serverTunnel) runForwardingWay(ctx context.Context, forward addres
 	if local, err := url.Parse(tunnel.localURL); err == nil && tunnel.localURL != "" {
 		through = ownAddressProxy(local)
 		if forward.Kind == forwardKindTailscale {
-			through = tailscaleProxy(local)
+			through = onlyAtName(hostOf(forward.From), tailscaleProxy(local))
 		}
 	}
 	redirect := http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {

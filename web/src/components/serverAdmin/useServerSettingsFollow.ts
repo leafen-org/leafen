@@ -3,6 +3,8 @@ import { announceAccountPreferencesChanged } from "@/lib/accountPreferencesEvent
 import { announceAppsChanged, hearAppsOnServer } from "@/lib/appsChangedEvents";
 import { refreshRuntimeConfig } from "@/lib/runtimeConfigService";
 import { changeSocketOpener, changeSocketSaid, saysMissed } from "@/lib/changeSocketOpening";
+import { askServerHistory } from "@/lib/dataEpoch";
+import { awaitsRestoredServer } from "@/lib/restoredPlace";
 import { SOCKET_LOGGED_OUT } from "@/lib/roomParams";
 import { askServer } from "@/lib/serverAnswers";
 import { announceServerSettingsChanged } from "@/lib/serverSettingsEvents";
@@ -39,10 +41,14 @@ export function useServerSettingsFollow(session: Session, workspaceId: string | 
     let retryDelay = SOCKET_RETRY_FIRST_MS;
     let retryTimer = 0;
     let listenedBefore = false;
+    // No page is read here, which would tell that the server's data was replaced (lib/dataEpoch.ts).
+    const askHistory = () => { if (!awaitsRestoredServer()) askServerHistory(session.user.id); };
+    askHistory();
     const openSocket = workspaceId ? changeSocketOpener(session, workspaceId) : null;
     // `told`: the server says itself what changed of what the socket tells of.
     const missed = (told = false) => {
       announceServerSettingsChanged(true, told);
+      askHistory();
       void refreshRuntimeConfig().catch(() => undefined);
     };
     const listen = () => {

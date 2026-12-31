@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "Impossibile eseguire l'azione del pulsante",
   "buttonExecutionPropertyClosed": "Questo pulsante usa una proprietà che non puoi né vedere né modificare, quindi non è stato eseguito. Chiedi a una persona con accesso completo al database di darti accesso alla proprietà.",
   "buttonExecutionRefused": "Questa proprietà Pulsante contiene un'azione che non può essere eseguita. Controllala in Modifica proprietà.",
+  "buttonExecutionRulesAgain": "Questo pulsante non è stato eseguito: una proprietà usata dal suo filtro ha cambiato tipo. Scegli di nuovo il filtro del pulsante in Modifica proprietà.",
   "buttonExecutionTargetMissing": "Un database o una pagina a cui punta l'azione di questa proprietà Pulsante non è più disponibile. Selezionalo di nuovo in Modifica proprietà.",
   "calendarWeekdays": {
     "sun": "Do",
@@ -207,7 +208,6 @@
       "sentDone_other": "Inviato {{count}} volte · terminato"
     },
     "acknowledgedBy": "{{name}} ha confermato · {{at}}",
-    "someone": "Qualcuno",
     "acknowledge": "Conferma",
     "acknowledgeFailed": "Impossibile confermare. Riprova."
   },
@@ -237,7 +237,6 @@
   "linkPage": "Collega pagina",
   "unlinkPage": "Scollega pagina",
   "movePage": "Trascina per riordinare",
-  "buttonUndoFailed": "Impossibile annullare",
   "linkExisting": "Collega esistente",
   "addNewPage": "Aggiungi nuova pagina",
   "newRelatedPage": "Crea una nuova pagina correlata",

@@ -1,5 +1,5 @@
-/* Where a card in the window's corner (shared-web earlyAccess.css,
-   signedInByLink.css, newBuildCard.css, whose own room under it is 16)
+/* Where a card in the window's corner (shared-web signedInByLink.css,
+   newBuildCard.css, whose own room under it is 16)
    stands on a phone's screens, by what stands along the window's foot there:
    8 over it, never on it, whose buttons it would take the presses of. */
 
@@ -20,6 +20,6 @@
    foot, with little of the page over them: the card leaves that to what is
    typed — it lay over a table's cell being filled in — as the round buttons
    do, and is back as they go. */
-:root:is([data-soft-keyboard], [data-phone-strip-up]) body > :is(.leafen-signed-in-card, .leafen-new-version-card, .leafen-early-access-card) {
+:root:is([data-soft-keyboard], [data-phone-strip-up]) body > :is(.leafen-signed-in-card, .leafen-new-version-card) {
   visibility: hidden;
 }

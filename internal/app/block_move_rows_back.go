@@ -111,7 +111,7 @@ func admitBlockMoveRowsBack(app core.App, actorID, sourcePageID, blockID string,
 		} else if !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
-		source, destination, err := authorizeBlockMovePages(txApp, actorID, sourcePageID, input.DestinationPageID, permissionWorkspaceWrite)
+		source, destination, err := authorizeBlockMovePages(txApp, actorID, sourcePageID, input.DestinationPageID, permissionWorkspaceWrite, false)
 		if err != nil {
 			return err
 		}
@@ -144,7 +144,7 @@ func insertBlockMoveRowsBackJob(
 	app core.App, actorID string, workspace workspaceAuthorization, sourcePageID, blockID string, roots []string,
 	input blockMoveInput, requestHash string, payload map[string]any,
 ) (storedBlockMoveJob, error) {
-	payloadJSON, err := json.Marshal(payload)
+	payloadJSON, err := jobPayload(app, payload)
 	if err != nil {
 		return storedBlockMoveJob{}, err
 	}

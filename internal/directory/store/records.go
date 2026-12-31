@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"leafen.org/leafen/internal/nothingdone"
 )
 
 // Organization is the organization's row; Changes counts the changes made
@@ -204,7 +206,7 @@ func each(ctx context.Context, tx interface {
 func (store *Store) Write(ctx context.Context, contents Contents) error {
 	tx, err := store.db.BeginTx(ctx, nil)
 	if err != nil {
-		return err
+		return nothingdone.Held(ctx, err, false)
 	}
 	defer tx.Rollback()
 	// The units name each other, and come in any order.
@@ -242,6 +244,7 @@ func (store *Store) Write(ctx context.Context, contents Contents) error {
 			return err
 		}
 	}
+	nothingdone.Did(ctx)
 	return tx.Commit()
 }
 
@@ -262,7 +265,7 @@ type statement struct {
 func (store *Store) change(ctx context.Context, statements ...statement) error {
 	tx, err := store.db.BeginTx(ctx, nil)
 	if err != nil {
-		return err
+		return nothingdone.Held(ctx, err, false)
 	}
 	defer tx.Rollback()
 	if event, told := ctx.Value(telling{}).(AdminEvent); told {
@@ -273,6 +276,7 @@ func (store *Store) change(ctx context.Context, statements ...statement) error {
 			return err
 		}
 	}
+	nothingdone.Did(ctx)
 	return tx.Commit()
 }
 

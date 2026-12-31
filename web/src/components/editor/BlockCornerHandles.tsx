@@ -1,6 +1,7 @@
 import { type PointerEvent as ReactPointerEvent, type RefObject, useLayoutEffect, useRef } from "react";
 import { blockItemText } from "./blockItemLabels";
 import styles from "./editorStyles.generated.module.css";
+import { followPress } from "../../../../shared-web/src/followPress";
 import { readsRightToLeft } from "@/lib/readingDirection";
 
 /**
@@ -90,6 +91,15 @@ export function frameShareStyle(width: number | undefined, kind: ResizedBlockKin
     ? `calc(var(${fullRoom}, calc(100% + ${under}px)) - ${under}px)`
     : `min(${width}%, calc(var(--page-room, calc(100% + ${most}px)) - ${most}px))`;
   return { width: drawn, marginInline: `calc((100% - ${drawn}) / 2)` };
+}
+
+/**
+ * A framed block's figure at its kept share, marked when that is past its
+ * column (data-past-column): what stands beside the page's text, the floating
+ * outline, makes way for one drawn that far (outlineOverWide.ts).
+ */
+export function framePastColumn(width: number | undefined) {
+  return width !== undefined && width > 100 ? { "data-past-column": "true" } : undefined;
 }
 
 /**
@@ -258,15 +268,8 @@ export function BlockCornerHandles({ kind, figureRef, boxRef, fromRef, grips = "
     const hugged = kind === "embed" && (event.currentTarget.offsetParent?.getBoundingClientRect().width ?? Infinity)
       < figure.getBoundingClientRect().width - 1;
     if (kind !== "image" && !hugged) onSize({ width: share.start, height: startHeight, block: share.blockOf(share.start) });
-    function end() {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", end);
-      window.removeEventListener("pointercancel", end);
-      onEnd(latest);
-    }
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", end);
-    window.addEventListener("pointercancel", end);
+    // A page scrolled by a finger from a block's side leaves the block its size.
+    followPress({ moved: move, released: () => onEnd(latest), givenUp: () => onEnd(null) });
   }
   // No tip on a handle, which would cover what is being sized; the name stays for assistive tools,
   // which says the screen's side, not the block's kind — the same handles size a picture, a video,

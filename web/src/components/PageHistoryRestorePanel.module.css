@@ -29,6 +29,25 @@
   box-shadow: none;
 }
 
+/* The revert's window with its column alone, on a touch screen and over an
+   app's runs (PageHistoryRevertPanel). */
+.historyRestorePanel[data-column="alone"] {
+  display: flex;
+  flex-direction: column;
+  width: min(420px, calc(100% - 32px));
+  height: auto;
+  max-height: calc(100% - 32px);
+}
+
+.historyRestorePanel[data-column="alone"] .historyRestoreSide {
+  flex: 0 1 auto;
+  border-inline-end: 0;
+}
+
+.historyRestorePanel[data-column="alone"] .historyRestoreHead {
+  padding-inline-end: 48px;
+}
+
 .historyRestoreSide {
   display: flex;
   flex-direction: column;

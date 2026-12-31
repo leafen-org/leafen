@@ -98,8 +98,8 @@ func trashDatabaseRowTree(
 	).Bind(params).Execute(); err != nil {
 		return 0, err
 	}
-	// The pages under them go with them (database_row_trash_page_list.go).
-	if err := noteRowTrashSubPagesChanged(app, authority.RowID); err != nil {
+	// The pages under them go with them, and the lists naming one on its own let it go (database_row_trash_page_list.go).
+	if err := noteRowTrashPageListChanged(app, authority.RowID); err != nil {
 		return 0, err
 	}
 	if err := notePageStateChange(app, authority.RowID, pageStateTrash, pageStateChangeNow("")); err != nil {
@@ -128,8 +128,8 @@ func restoreDatabaseRowEvent(app core.App, rootRowID, actorID string, now time.T
 	if err := notePageStateChange(app, rootRowID, pageStateTrash, pageStateChangeNow("")); err != nil {
 		return 0, err
 	}
-	// The pages under them come back with them (database_row_trash_page_list.go).
-	if err := noteRowTrashSubPagesChanged(app, rootRowID); err != nil {
+	// The pages under them come back with them, and into the lists naming one on its own (database_row_trash_page_list.go).
+	if err := noteRowTrashPageListChanged(app, rootRowID); err != nil {
 		return 0, err
 	}
 	if _, err := app.DB().NewQuery(`
@@ -270,7 +270,7 @@ func listDatabaseRowTrashWindow(
 	// One past its days there that a legal hold keeps stays listed, to be
 	// restored, or deleted once the hold is released; the rest are on their way.
 	if err := app.DB().NewQuery(`
-		SELECT [[trash]].[[row_id]], [[row]].[[page_id]], [[row]].[[data_source_id]],
+		SELECT [[trash]].[[row_id]], ` + databaseReadPageSQL("[[row]].[[data_source_id]]", "[[row]].[[page_id]]") + ` AS [[page_id]], [[row]].[[data_source_id]],
 			[[trash]].[[trashed_at]], [[trash]].[[trashed_by]], [[row_record]].[[icon]], [[row_record]].[[icon_type]],
 			[[page]].[[authority_revision]], ` + databaseRowTrashTitleSQL("[[trash]].[[row_id]]", titled) + ` AS [[title]]
 		FROM {{leafen_database_row_trash}} AS [[trash]]
@@ -316,26 +316,30 @@ func listDatabaseRowTrashWindow(
 		stored = stored[:scan]
 	}
 	items := []databaseRowTrashItem{}
-	type pageState struct{ readable, trashed, writable bool }
-	pages := map[string]pageState{}
+	type pageState struct {
+		readable, trashed, writable bool
+		teamspaceID                 string
+	}
+	pages, judging := map[string]pageState{}, withAccessMemo(app)
 	// Its path names an inline database, as a search's does.
 	locations := newInlineDatabaseLocations(app, principalID, workspaceID).reading(ctx)
 	for index, row := range stored {
 		state, known := pages[row.PageID]
 		if !known {
-			_, err := authorizePage(app, principalID, row.PageID, permissionWorkspaceRead)
+			authorization, err := authorizePage(app, principalID, row.PageID, permissionWorkspaceRead)
 			if err != nil && !isPermissionDenied(err) {
 				return nil, "", err
 			}
 			state = pageState{readable: err == nil}
 			if err == nil {
+				state.teamspaceID = authorization.Page.GetString("teamspace_id")
 				if state.trashed, err = pageInTrashPath(app, row.PageID); err != nil {
 					return nil, "", err
 				}
 				if closed, err := pageRestoreClosedTo(app, principalID, row.PageID); err != nil {
 					return nil, "", err
 				} else {
-					state.writable = !closed
+					state.writable = closed != pageRestoreClosedByAccess
 				}
 			}
 			pages[row.PageID] = state
@@ -360,7 +364,7 @@ func listDatabaseRowTrashWindow(
 			return nil, "", err
 		}
 		item := databaseRowTrashItem{
-			RowID: row.RowID, ContainerPageID: row.PageID, DataSourceID: row.DataSourceID,
+			RowID: row.RowID, ContainerPageID: row.PageID, TeamspaceID: state.teamspaceID, DataSourceID: row.DataSourceID,
 			Title: title, Icon: row.Icon, IconType: row.IconType,
 			TrashedAt: databaseRowTrashTime(row.TrashedAt), TrashedBy: row.TrashedBy,
 			AuthorityRevision: row.AuthorityRevision,
@@ -371,6 +375,12 @@ func listDatabaseRowTrashWindow(
 		// A row is called by its database's word for its untitled pages, and
 		// so is a template with neither a title nor a name of its own.
 		item.UntitledName = location.UntitledRow
+		// Only the trash window's list says what keeps its reader from deleting each.
+		if titled {
+			if item.DeleteClosed, err = databaseRowDeletionForGoodClosedTo(judging, principalID, row.RowID, row.PageID, row.Template, row.SourceInTrash); err != nil {
+				return nil, "", err
+			}
+		}
 		items = append(items, item)
 		if len(items) == window && (index+1 < len(stored) || more) {
 			return databaseRowTrashItemsAsRead(app, principalID, items), encodeTimeIDCursor(row.TrashedAt, row.RowID), nil
@@ -487,14 +497,31 @@ func importDatabaseRowTrashState(app core.App, rowID, rootRowID, actorID, trashe
 	return err
 }
 
-// expireDatabaseRowTrash ends the retention of every row trash event of the
-// workspace, for emptying the trash.
-func expireDatabaseRowTrash(app core.App, workspaceID string, now int64) error {
-	_, err := app.DB().NewQuery(`
+// expireDatabaseRowTrash ends the retention of the row trash events of the
+// workspace the person may delete for good one by one, for their emptying the
+// trash; the rest stay there, as the pages it refuses them do.
+func expireDatabaseRowTrash(app core.App, actorID, workspaceID string, now int64) error {
+	roots := []string{}
+	if err := app.DB().NewQuery(`
+		SELECT DISTINCT [[root_row_id]] FROM {{leafen_database_row_trash}}
+		WHERE [[workspace_id]] = {:workspaceId} AND [[deleting]] = 0 AND [[expires_at]] > {:now}
+	`).Bind(dbx.Params{"workspaceId": workspaceID, "now": now}).Column(&roots); err != nil || len(roots) == 0 {
+		return err
+	}
+	theirs, err := databaseRowsDeletedForGoodBy(app, actorID, roots)
+	if err != nil || len(theirs) == 0 {
+		return err
+	}
+	encoded, err := json.Marshal(theirs)
+	if err != nil {
+		return err
+	}
+	_, err = app.DB().NewQuery(`
 		UPDATE {{leafen_database_row_trash}}
 		SET [[expires_at]] = MAX({:now}, [[trashed_at]] + 1)
 		WHERE [[workspace_id]] = {:workspaceId} AND [[deleting]] = 0 AND [[expires_at]] > {:now}
-	`).Bind(dbx.Params{"workspaceId": workspaceID, "now": now}).Execute()
+			AND [[root_row_id]] IN (SELECT [[value]] FROM json_each({:theirs}))
+	`).Bind(dbx.Params{"workspaceId": workspaceID, "now": now, "theirs": string(encoded)}).Execute()
 	if err == nil {
 		notifyRecoverableBlockTrashRetentionAfterCommit(app)
 	}

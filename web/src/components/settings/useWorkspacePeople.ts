@@ -269,6 +269,16 @@ export function useWorkspacePeople({
     (current) => peopleService.cancelInvitation(current, invitationId),
   ), [peopleService, runRosterAction, t]);
 
+  // One's own role moved moves what the settings show with it: an owner who
+  // lowers themselves loses the sections and the buttons that are an owner's
+  // as the change is made, not when the workspace's change check hears of it.
+  // Asked of a refused change too, as it may be their role that moved.
+  const changeRole = useCallback(async (userId: string, change: Promise<boolean>) => {
+    const changed = await change;
+    if (userId === sessionIdentity) await onWorkspaceRefresh().catch(() => undefined);
+    return changed;
+  }, [onWorkspaceRefresh, sessionIdentity]);
+
   const removeMember = useCallback((userId: string) => runRosterAction(
     `remove:${userId}`,
     t("memberRemoveFailed"),
@@ -278,13 +288,13 @@ export function useWorkspacePeople({
   const restrictMember = useCallback((userId: string, restricted: boolean) => {
     const restrict = organizationModule()?.restrictMember;
     if (!restrict) return Promise.resolve(false);
-    return runRosterAction(`role:${userId}`, t("memberRoleFailed"), (current) => peopleService.restrictMember(
-      current, userId, restricted, (signal) => restrict(current.session, current.workspaceId, userId, restricted, signal)));
-  }, [peopleService, runRosterAction, t]);
+    return changeRole(userId, runRosterAction(`role:${userId}`, t("memberRoleFailed"), (current) => peopleService.restrictMember(
+      current, userId, restricted, (signal) => restrict(current.session, current.workspaceId, userId, restricted, signal))));
+  }, [changeRole, peopleService, runRosterAction, t]);
 
-  const setOwner = useCallback((userId: string, owner: boolean) => runRosterAction(`owner:${userId}`, t("memberRoleFailed"),
+  const setOwner = useCallback((userId: string, owner: boolean) => changeRole(userId, runRosterAction(`owner:${userId}`, t("memberRoleFailed"),
     (current) => peopleService.setMemberOwner(current, userId, owner,
-      (signal) => setWorkspaceMemberOwner(current.session, current.workspaceId, userId, owner, signal))), [peopleService, runRosterAction, t]);
+      (signal) => setWorkspaceMemberOwner(current.session, current.workspaceId, userId, owner, signal)))), [changeRole, peopleService, runRosterAction, t]);
 
   const transferOwner = useCallback(async (targetUserId: string) => {
     const snapshot = state.contextKey === contextKey ? state.snapshot : null;

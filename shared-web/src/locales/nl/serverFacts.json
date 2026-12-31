@@ -6,6 +6,8 @@
   "notOpening": "Links worden gemaakt met {{address}}, maar toen de server dat controleerde, ging Leafen daar niet open. Ze gaan open zodra een beheerder het adres heeft gecorrigeerd.",
   "quick": "Dit is een tijdelijk adres: het verandert telkens wanneer Leafen opnieuw start (na een update, of een herstart van deze computer of van Docker) en wanneer de tunnel wordt uit- en ingeschakeld, en daarna werken agents, telefoons en links die het gebruiken niet meer. Voor een adres dat blijft, gebruik je je eigen domein, je eigen Cloudflare-tunnel of Tailscale in Serverbeheer → Toegang van buitenaf.",
   "quickAway": "Dit is een tijdelijk adres: het verandert elke keer dat Leafen opnieuw start (na een update, of bij een herstart van de computer waarop Leafen draait of van Docker) en wanneer de tunnel wordt uit- en ingeschakeld; daarna werken agents, telefoons en links die het gebruiken niet meer. Voor een adres dat blijft, gebruik je je eigen domein, je eigen Cloudflare-tunnel of Tailscale in Serverbeheer → Toegang van buitenaf.",
+  "devicesFirst": "Telefoons en andere computers kunnen deze server openen zodra toegang van buitenaf is ingeschakeld.",
+  "askAdministrator": "Vraag de serverbeheerder om toegang van buitenaf in te schakelen.",
   "turnOn": "Toegang van buitenaf inschakelen",
   "fixAddress": "Adres wijzigen",
   "keepAddress": "Een vast adres instellen"

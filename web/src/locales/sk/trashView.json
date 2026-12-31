@@ -18,11 +18,12 @@
     "legalHoldError": "Túto stránku chráni aktívna právna blokácia, preto ju nemožno odstrániť. Odstrániť ju bude možné po zrušení blokácie.",
     "legalHoldErrorDatabase": "Túto databázu chráni aktívna právna blokácia, preto ju nemožno odstrániť. Odstrániť ju bude možné po zrušení blokácie.",
     "deletePage": "Natrvalo odstrániť túto stránku?",
+    "deletePageDetail": "Stránka sa uchová ešte 30 dní, potom nenávratne zmizne. Dovtedy jej súbory stále zaberajú miesto v úložisku. V časti Nastavenia → Zabezpečenie → Uchovávanie údajov ju môžete obnoviť alebo hneď odstrániť.",
     "restoreToPrivate": "Obnoviť túto stránku?",
     "restoreToPrivateDetail": "Nadradená stránka bola odstránená, preto sa táto stránka presunie do vašich súkromných stránok a jej pôvodné povolenia zaniknú."
   },
   "toast": {
-    "deletedForever": "Odstránené natrvalo",
+    "deletedForever": "Odstránené natrvalo. Stránka sa uchová ešte 30 dní, potom nenávratne zmizne.",
     "couldntDelete": "Nepodarilo sa odstrániť stránku",
     "couldntRestore": "Nepodarilo sa obnoviť stránku",
     "deletingAlready": "Táto stránka sa už natrvalo odstraňuje. Po dokončení zmizne z koša.",
@@ -81,5 +82,6 @@
     "removeChoice": "Odstrániť {{name}}"
   },
   "deleteForeverNotAllowed": "Na trvalé odstránenie tejto stránky nemáte potrebné povolenie.",
-  "restoreNotAllowed": "Na obnovenie tejto stránky potrebujete právo upravovať. Požiadajte niekoho, kto ju môže upravovať, aby ju obnovil."
+  "restoreNotAllowed": "Na obnovenie tejto stránky potrebujete právo upravovať. Požiadajte niekoho, kto ju môže upravovať, aby ju obnovil.",
+  "restorePlaceNotAllowed": "Na obnovenie tejto stránky je potrebný prístup na úpravy jej tímového priestoru. O obnovenie požiadajte niekoho, kto môže tento tímový priestor upravovať."
 }

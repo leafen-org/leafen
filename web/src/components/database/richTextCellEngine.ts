@@ -1,8 +1,8 @@
 import { Editor, Extension, type NodeViewRenderer } from "@tiptap/core";
 import { Plugin, TextSelection } from "@tiptap/pm/state";
 import { closeHistory } from "@tiptap/pm/history";
-import { Fragment, Slice, type Node as ProseMirrorNode, type Schema } from "@tiptap/pm/model";
-import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
+import { Fragment, Slice, type Schema } from "@tiptap/pm/model";
+import type { EditorView } from "@tiptap/pm/view";
 import type { Transaction } from "@tiptap/pm/state";
 import type { TextSpan } from "@/lib/types";
 import { subscribePeopleDirectory, withCurrentMentionName } from "@/lib/peopleDirectory";
@@ -18,24 +18,27 @@ import { fragmentToNativeRichText, nativeOffsetAt, nativeRichTextToFragment, pmO
 import { coalesce, safeUrl, spansToHtml } from "../editor/richtext";
 import { showCustomEmojiPictures } from "../editor/InlineCustomEmoji";
 import { CELL_RICHTEXT_BOUNDS, cellMarkShortcut, cellValueFromSpans, linkCellRange, toggleCellMark } from "./richTextCellModel";
-import { onWordsLetGo, wordsHeldOver } from "./cellFieldWords";
+import { onWordsLetGo, onWordsOver, wordsHeldOver } from "./cellFieldWords";
+import { type CellCommentPending, lineSpaces, pendingCommentWords } from "./richTextCellDrawn";
 import { registerIndependentTiptapFocus } from "../editor/nativeTiptapFocus";
 import { fieldWordsTyped } from "../editor/fieldTypedSpaces";
-import { typedWordsShown } from "./typedWordsShown";
 import { AndroidEnter } from "../editor/androidEnter";
 import { AppleTouchPlainText } from "../editor/appleTouchPlainText";
 import { CompositionEndKey } from "../editor/compositionEndKey";
-import { clipboardHtmlForEngine } from "@/lib/clipboardHtml";
+import { fieldPastedHtml } from "../editor/copiedMentions";
+import { typedWordsShown } from "@/lib/typedWordsShown";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AutomationMentionIcon } from "../editor/AutomationMentionIcon";
 import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
 import { compositionEnds, fieldKey, imeComposing } from "@/lib/fieldKeyBoundary";
+import { keyBehindWord, type KeyBehindWord } from "@/lib/keyBehindWord";
+import { composedWordsGo } from "@/lib/composedWordsGo";
 import { fieldTakes } from "@/lib/pasteBound";
 import { takeDomSelection } from "@/lib/tiptapDomSelection";
 import { TiptapReadOnlyMark } from "@/lib/tiptapReadOnlyMark";
 import { pastedFieldSpans } from "../editor/pastedLine";
-import { pastedCellLines } from "./richTextCellLines";
+import { cellSpansHeld, fewerPieces, pastedCellLines, pastedWords, titleCopyWords } from "./richTextCellLines";
 import { pastesTextOverHtml } from "../editor/pastedHtmlChoice";
 import { EDITOR_PASTE_BOUNDS } from "../editor/editorClipboardPolicy";
 import { editorHoldsPageFocus } from "../editor/editorHoldsPageFocus";
@@ -49,52 +52,6 @@ const projection = "native-property-projection";
 // One value whatever shape its spans come in (sameTitle): a field left as it
 // was writes nothing, its row's edited time staying.
 const same = (a: RichTextCellChange, b: RichTextCellChange) => sameTitle({ title: a.value, spans: a.spans }, { title: b.value, spans: b.spans });
-
-/** Property storage remains native. This transient Tiptap view owns all
- * basic input, DOM, selection and one local field history. */
-// One space for each run of line breaks, in the stylesheet's hands: a cell
-// reads "a b" for lines a, b with or without a blank line between them.
-function lineSpaces(doc: ProseMirrorNode) {
-  const field = doc.firstChild!, spaces: Decoration[] = [];
-  field.forEach((node, offset, index) => {
-    if (node.type.name === "hardBreak" && (!index || field.child(index - 1).type.name !== "hardBreak")) {
-      spaces.push(Decoration.widget(offset + 1, () => {
-        const space = document.createElement("span");
-        space.dataset.cellLineSpace = "";
-        space.textContent = " ";
-        return space;
-      }, { side: -1, ignoreSelection: true, key: "cell-line-space" }));
-    }
-  });
-  return spaces.length ? DecorationSet.create(doc, spaces) : null;
-}
-
-/** Words a new comment is being written on, its draft kept for, or just sent on (CellComments). */
-export type CellCommentPending = { start: number; end: number; kept: boolean; sent?: boolean };
-
-// Those words marked: a thread's yellow while the comment is written, fainter
-// while its draft is put away, and once sent until the value brings the thread's
-// own mark; the colors are CellCommentMarks'.
-function pendingCommentWords(doc: ProseMirrorNode, pending: CellCommentPending | null | undefined) {
-  if (!pending || pending.end <= pending.start) return null;
-  const field = doc.firstChild!.content;
-  const from = 1 + pmOffsetAt(field, pending.start), to = Math.min(1 + pmOffsetAt(field, pending.end), 1 + field.size);
-  if (to <= from) return null;
-  let marked = false;
-  if (pending.sent) doc.nodesBetween(from, to, (node) => {
-    marked ||= node.marks.some((mark) => mark.type.name === "nativeAnnotation" && String(mark.attrs.stringValue).includes("\"commentId\""));
-  });
-  return marked ? null : DecorationSet.create(doc, [Decoration.inline(from, to, { "data-comment-pending": pending.kept ? "kept" : "writing" })]);
-}
-
-/** A pasted slice's words, when it is one line of them. */
-function pastedWords(slice: Slice) {
-  const { content } = slice, only = content.childCount === 1 ? content.firstChild! : null;
-  if (only?.type.name === "nativePropertyText") return only.content.size ? only.content : null;
-  let words = content.size > 0;
-  content.forEach(node => { words &&= node.isInline; });
-  return words ? content : null;
-}
 
 /** A field's mention, equation or custom emoji, drawn as the page's text draws it. */
 export const fieldAtomView: NodeViewRenderer = ({ node }) => {
@@ -165,6 +122,11 @@ export function fieldElementAttributes(mount: HTMLElement, given: Record<string,
     ...(given.spellcheck === "true" ? { spellcheck: spellcheckAttribute(true) } : {}) };
 }
 
+/** The plugin holding what ⌘Z takes back in the field. */
+const isHistory = (plugin: Plugin) => (plugin as unknown as { key: string }).key.startsWith("history$");
+
+/** Property storage remains native. This transient Tiptap view owns all
+ * basic input, DOM, selection and one local field history. */
 export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[], options: {
   multiline(): boolean;
   shiftBreaks?(): boolean;
@@ -184,6 +146,8 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
   keyDown?(event: KeyboardEvent): boolean | undefined;
   /** A database's cell, whose ↑ ↓ ⌘↑ ⌘↓ keep the caret in it (cellArrow). */
   cellArrows?(): boolean;
+  /** Whether Enter leaves the field, where a comment's sends what it holds. */
+  enterLeaves?(): boolean;
   /** What a paste puts in the field, given the text around it; null when it went elsewhere. */
   pasted(data: DataTransfer, around: string): string | null;
   /** A cell that shows its line breaks as spaces until it is edited (its stylesheet). */
@@ -196,7 +160,7 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
   pastedMarks?(): boolean;
   /** Files a paste brings (pastedFiles), before its words: true when its owner took them (a comment's box). */
   takesFiles?(files: File[]): boolean;
-  /** The most characters it holds, typing past them refused (fieldTakes); none for no bound but a change's. */
+  /** The most characters it holds, typing past them, or past a text's spans, refused (fieldTakes, cellSpansHeld); none for no bound but a change's. */
   maxCharacters?(): number | undefined;
   /** A date mention pressed: true when its owner opened it. */
   datePressed?(mention: HTMLElement): boolean;
@@ -218,6 +182,11 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
    * `commitOn` says.
    */
   shown?(words: string, over: string, composing: boolean): void;
+  /**
+   * The value with letters an input method still makes in it, over the value it is typed on, at each of them: kept on this
+   * device alone (rowValuesTyped.ts keepMadeRowValue). The value itself, once there are none.
+   */
+  made?(change: RichTextCellChange): void;
   /** What a field saved as it is left keeps on this device at each key, given its change as it would save it (fieldTypedSave.ts). */
   kept?(change: RichTextCellChange): FieldKept | null | undefined;
 }) {
@@ -230,12 +199,14 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
   // is named, at once or a render behind the keys, they are the field's own, not a value saved (sync).
   const named = typedWordsShown();
   const show = () => {
-    if (!options.shown || disposed || editor.isDestroyed) return;
+    if (!options.shown || disposed || editor.isDestroyed || leaving?.later()) return;
     const words = cellValueFromSpans(typed()).value;
     if (words !== saved.value) named.note(words);
     options.shown(words, saved.value, imeComposing(editor.view));
   };
   let pending: TextSpan[] | null = null, disposed = false;
+  // A word that a key leaving the field ended, given once that key has moved the focus (keyBehindWord.ts).
+  let leaving: KeyBehindWord | null = null;
   const attributes = () => fieldElementAttributes(mount, options.attributes(), options.multiline(), options.shiftBreaks?.() === true);
   const read = () => fragmentToNativeRichText(editor.state.doc.firstChild!.content);
   // Its words as they are saved, a space typed as U+00A0 a space (fieldTypedSpaces.ts).
@@ -243,11 +214,12 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
   const selection = () => ({ start: nativeOffsetAt(editor.state.doc.firstChild!.content, editor.state.selection.from - 1),
     end: nativeOffsetAt(editor.state.doc.firstChild!.content, editor.state.selection.to - 1) });
   const publish = () => {
+    leaving?.given();
     const next = cellValueFromSpans(typed());
     if (same(next, saved)) { typing.unchanged(); return false; }
     const typedOn = saved, follows = options.follows?.() === true;
     // Published with a value saved elsewhere still waiting (a composition's, as its field goes), it is merged with that as it is saved.
-    saved = next; dirty = true; behind = false; named.clear();
+    saved = next; dirty = true; behind = made = false; named.clear();
     if (follows) given.push(next);
     typing.send(() => options.changed(follows ? { ...next, typedOn } : next));
     // Saved, it is the page's name: no title stands typed over it.
@@ -257,12 +229,22 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
   const typing = fieldTypedSave(() => {
     if (!disposed && !editor.isDestroyed && !imeComposing(editor.view) && options.commitOn() === "blur") publish();
   });
+  // Letters still being made go with the page as it goes (composedWordsGo.ts).
+  const making = composedWordsGo(() => { if (!disposed && !editor.isDestroyed) publish(); });
   const typedAgain = () => typing.typed(options.kept?.({ ...cellValueFromSpans(typed()), typedOn: saved }));
+  // The letters being made as their owner keeps them on this device: in the field, or over it on its chosen cell.
+  let made = false, over: string | null = null;
+  const keepMade = (next = over === null ? cellValueFromSpans(typed()) : { value: over }) => {
+    if (!options.made || disposed || editor.isDestroyed || same(next, saved) && !made) return;
+    made = !same(next, saved);
+    options.made({ ...(made ? next : saved), typedOn: saved });
+  };
   const update = () => {
     if (disposed) return;
     if (options.commitOn() !== "input") typedAgain();
-    if (imeComposing(editor.view)) return;
-    if (options.commitOn() === "input") publish();
+    if (imeComposing(editor.view)) { making.made(); keepMade(); return; }
+    making.ended();
+    if (options.commitOn() === "input" && !leaving?.later() && !publish() && made) keepMade();
     options.updated();
   };
   function dispatchAction(tr: Transaction) {
@@ -337,7 +319,7 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
           coalesce(spans, CELL_RICHTEXT_BOUNDS);
           const max = tr.getMeta(projection) ? undefined : options.maxCharacters?.();
           return spans.reduce((sum, span) => sum + span.text.length, 0) <= CELL_RICHTEXT_BOUNDS.maxTextCharacters
-            && (!max || fieldTakes(spans.map(span => span.text).join(""), max,
+            && (!max || cellSpansHeld(tr) && fieldTakes(spans.map(span => span.text).join(""), max,
               () => fragmentToNativeRichText(tr.before.firstChild!.content).map(span => span.text).join("")));
         } catch (error) { if (error instanceof RangeError) return false; throw error; }
       },
@@ -345,7 +327,7 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
   ], content: opening ?? { type: "doc", content: [{ type: "nativePropertyText" }] }, injectCSS: false, enableInputRules: ["nativeFieldTypedRules"], enablePasteRules: false,
   editorProps: {
     attributes,
-    transformPastedHTML: html => clipboardHtmlForEngine(html, CELL_RICHTEXT_BOUNDS.maxHtmlCharacters),
+    transformPastedHTML: (html, view) => fieldPastedHtml(html, CELL_RICHTEXT_BOUNDS.maxHtmlCharacters, view.state.schema),
     handleKeyDown: (view, event) => {
       // A key the input method takes is its own; one that sends, confirms,
       // leaves or moves finds the words typed published first, the owner's
@@ -401,8 +383,8 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
         const reads = options.typedRules() || options.pastedMarks?.() === true;
         const holdsLines = options.multiline() || options.linesOnOneLine();
         const html = pastesTextOverHtml(event.clipboardData) ? "" : event.clipboardData.getData("text/html");
-        const lines = reads && (text.includes("\n") || holdsLines && html)
-          ? pastedCellLines(event.clipboardData, text, editor.schema, CELL_RICHTEXT_BOUNDS.maxHtmlCharacters) : null;
+        const lines = reads ? pastedCellLines(event.clipboardData, text, editor.schema, CELL_RICHTEXT_BOUNDS.maxHtmlCharacters, holdsLines)
+          : options.maxCharacters?.() ? titleCopyWords(event.clipboardData, text, editor.schema) : null;
         const marked = lines ?? (reads && !html ? pastedFieldSpans(text, EDITOR_PASTE_BOUNDS) : null);
         const lone = !lines && marked?.length === 1 && marked[0].link && marked[0].text ? marked[0].link : null;
         const link = /^https?:\/\/\S+$/iu.test(text.trim()) && safeUrl(text.trim()) === text.trim() ? text.trim() : lone;
@@ -414,7 +396,12 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
           // title's paste), which go in as it cut them.
           const words = !marked && reads && !text.includes("\n") ? pastedWords(slice) : null;
           const rich = words && words.textBetween(0, words.size, "", "").length <= text.length ? words : null;
-          const tr = view.state.tr.replaceSelection(new Slice(rich ?? nativeRichTextToFragment(marked ?? [{ text }], editor.schema), 0, 0)).setMeta("uiEvent", "paste");
+          const put = (spans: readonly TextSpan[]) => view.state.tr.replaceSelection(new Slice(rich ?? nativeRichTextToFragment(spans, editor.schema), 0, 0)).setMeta("uiEvent", "paste");
+          const whole = put(marked ?? [{ text }]);
+          // A title or a text past the spans one is saved in takes the lines in fewer, and none it can't hold so.
+          const holds = (tr: Transaction) => !options.maxCharacters?.() || cellSpansHeld(tr);
+          const tr = lines && !holds(whole) ? put(fewerPieces(lines)) : whole;
+          if (!holds(tr)) { options.pasteRefused(); return true; }
           // A plain line ends as typing it would (typedRuleAfter).
           const plain = !marked && options.typedRules() && !text.includes("\n") && !html;
           dispatchAction(plain ? typedRuleAfter(tr) : tr);
@@ -456,6 +443,7 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
   // written, as a database's name goes on across a tab switch; it ends
     // when the focus goes elsewhere in the page.
     if (editorHoldsPageFocus(editor)) return;
+    if (pending) leaving?.settle();
     if (pending && !changed && !dirty) {
       const at = selection(); saved = cellValueFromSpans(pending); replace(pending, at.start, at.end, true);
     }
@@ -467,10 +455,25 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
   const unfollow = followSpelling(() => { if (!editor.isDestroyed) editor.setOptions({ editorProps: { attributes } }); });
   fieldSchema ??= editor.schema;
   onWordsLetGo(editor.view.dom, follow);
+  onWordsOver(editor.view.dom, words => { over = words; if (words !== null || made) keepMade(); });
+  // What is sent by its Enter is given before it.
+  leaving = keyBehindWord(editor.view.dom, () => {
+    if (!disposed && !editor.isDestroyed && !imeComposing(editor.view)) publish();
+  }, code => code === "Tab" || /Enter$/u.test(code) && options.enterLeaves?.() === true);
   if (!opening) replace(initial, 0, 0, true);
   return { editor, read, selection, replace,
     /** Publishes the words shown now, a composition's too: a send button reads them next (fieldKeyBoundary.ts). */
     publish() { if (!disposed && !editor.isDestroyed) publish(); },
+    /** Empties the field whose words went on — a comment sent —, nothing of them left for its own ⌘Z. */
+    sent() {
+      if (disposed || editor.isDestroyed) return;
+      replace([], 0);
+      const { state } = editor, { plugins } = state;
+      editor.view.updateState(state.reconfigure({ plugins: plugins.filter((plugin) => !isHistory(plugin)) }).reconfigure({ plugins }));
+    },
+    empty: () => !disposed && !editor.isDestroyed && editor.state.doc.firstChild!.content.size === 0,
+    /** Whether ⌘Z, or forward ⌘⇧Z, has something typed in the field to step. */
+    holdsStep: (forward: boolean) => forward ? editor.can().redo() : editor.can().undo(),
     /** Draws the words a new comment is on again, as they change. */
     redrawCommentPending() { if (!disposed && !editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta("addToHistory", false)); },
     sync(spans: TextSpan[]) {
@@ -494,11 +497,15 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
       replace(spans, 0, 0, true, true);
     },
     // A field that saves on leaving saves what was typed when it goes too, as
-    // its page closes or another opens: no blur comes then.
+    // its page closes or another opens: no blur comes then, nor the end of
+    // letters an input method still makes in any field (composedWordsGo.ts).
     destroy() {
-      if (!disposed && !editor.isDestroyed && options.commitOn() === "blur") publish();
+      if (!disposed && !editor.isDestroyed && (options.commitOn() === "blur" || imeComposing(editor.view))) publish();
+      // Its chosen cell gone with it, what was typed over it too.
+      else if (over && !same({ value: over }, saved)) options.changed({ value: over, typedOn: saved });
+      leaving?.stop();
       typing.stop();
-      disposed = true; composition.stop(); releaseFocus(); unfollow(); editor.destroy();
+      disposed = true; making.ended(); composition.stop(); releaseFocus(); unfollow(); editor.destroy();
     },
   };
 }

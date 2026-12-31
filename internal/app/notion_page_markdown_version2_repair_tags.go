@@ -125,7 +125,7 @@ func (repair *notionMarkdownRepair) check(name, tag string, attributes map[strin
 	}
 	switch {
 	case (name == "date" || name == "mention-date") && !notionMarkdownNamed(attributes, "start"):
-		// An empty start is one, kept as written (notionMarkdownDateSpan).
+		// An empty start is one, and names nothing (notionMarkdownDateMention).
 		repair.missing = append(repair.missing, `<date> needs a start, as in <date start="...">...</date>.`)
 	case name == "a":
 		// One without an href, or with one naming an address Notion's links

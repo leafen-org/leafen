@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "Kijelentkezés minden fiókból",
+  "logOutAllStillIn": "Továbbra is bejelentkezve: {{accounts}}",
   "settings": "Beállítások",
   "memberCount_one": "{{count}} tag",
   "memberCount_other": "{{count}} tag",
@@ -267,7 +268,6 @@
   "moreMenu": "Továbbiak",
   "moreMenuTip": "Könyvtár, Kuka, továbbiak…",
   "phoneTabBar": "Navigáció",
-  "phoneMembers": "Tagok",
   "phoneSettings": "Értesítések és beállítások",
   "manualOrderConfirm": "Áttérsz a kézi rendezésre?",
   "manualOrderConfirmDetail": "{{section}}: a korábban beállított kézi sorrend elvész.",

@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "Tugmani ishga tushirib bo‘lmadi",
   "buttonExecutionPropertyClosed": "Bu tugma siz ko‘ra olmaydigan yoki o‘zgartira olmaydigan xususiyatdan foydalanadi, shuning uchun u ishlamadi. Ma’lumotlar bazasiga to‘liq ruxsati bor odamdan xususiyatni sizga ochishni so‘rang.",
   "buttonExecutionRefused": "Bu tugma xususiyatida bajarib bo‘lmaydigan amal bor. Uni Xususiyatni tahrirlash bo‘limida tekshiring.",
+  "buttonExecutionRulesAgain": "Bu tugma ishga tushirilmadi: filtri foydalanadigan xususiyatning turi o‘zgargan. Filtrni tugmaning Xususiyatni tahrirlash bo‘limida qayta tanlang.",
   "buttonExecutionTargetMissing": "Bu tugma xususiyati amali ko‘rsatayotgan ma’lumotlar bazasi yoki sahifa bu yerda yo‘q. Uni Xususiyatni tahrirlash bo‘limida qayta tanlang.",
   "calendarWeekdays": {
     "sun": "Ya",
@@ -199,7 +200,6 @@
       "sentDone_other": "{{count}} marta yuborilgan · tugadi"
     },
     "acknowledgedBy": "{{name}} qabul qildi · {{at}}",
-    "someone": "Kimdir",
     "acknowledge": "Qabul qilish",
     "acknowledgeFailed": "Qabul qilib bo‘lmadi. Qayta urinib ko‘ring."
   },
@@ -228,7 +228,6 @@
   "linkPage": "Sahifani bog‘lash",
   "unlinkPage": "Sahifa bog‘lanishini uzish",
   "movePage": "Tartibni o‘zgartirish uchun sudrang",
-  "buttonUndoFailed": "Amalni bekor qilib bo‘lmadi",
   "linkExisting": "Mavjudini bog‘lash",
   "addNewPage": "Yangi sahifa qo‘shish",
   "newRelatedPage": "Yangi bog‘langan sahifa yaratish",

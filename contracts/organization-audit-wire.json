@@ -3,6 +3,7 @@
   "name": "organization-audit",
   "operations": [
     { "goName": "organizationAuditEventList", "tsName": "listEvents", "method": "GET", "path": "/organizations/{organizationId}/audit-events" },
+    { "goName": "organizationAuditPeopleList", "tsName": "listPeople", "method": "GET", "path": "/organizations/{organizationId}/audit-people" },
     { "goName": "organizationAuditExportList", "tsName": "listExports", "method": "GET", "path": "/organizations/{organizationId}/audit-exports" },
     { "goName": "organizationAuditExportCreate", "tsName": "createExport", "method": "POST", "path": "/organizations/{organizationId}/audit-exports" },
     { "goName": "organizationAuditExportGet", "tsName": "getExport", "method": "GET", "path": "/organizations/{organizationId}/audit-exports/{exportId}" },
@@ -22,6 +23,8 @@
     { "goName": "organizationAuditExportsPerPage", "tsName": "exportsPerPage", "value": 20 },
     { "goName": "organizationAuditMaxMutationIDRunes", "tsName": "mutationIdRunes", "value": 200 },
     { "goName": "organizationAuditMaxFilterRunes", "tsName": "filterRunes", "value": 120 },
+    { "goName": "organizationAuditMaxKinds", "tsName": "filterKinds", "value": 100 },
+    { "goName": "organizationAuditPeopleMost", "tsName": "people", "value": 500 },
     { "goName": "organizationAuditMaxCursorBytes", "tsName": "cursorBytes", "value": 1024 },
     { "goName": "organizationAuditMaxMetadataBytes", "tsName": "metadataBytes", "value": 8192 },
     { "goName": "accountHistoryPerPage", "tsName": "historyPerPage", "value": 50 }
@@ -33,6 +36,15 @@
     { "goName": "errorCodeOrganizationAuditUnavailable", "tsName": "unavailable", "value": "LEAFEN_ORGANIZATION_AUDIT_UNAVAILABLE" }
   ],
   "enums": [
+    {
+      "tsName": "OrganizationAuditStanding",
+      "tsValuesName": "organizationAuditStandings",
+      "values": [
+        { "goName": "organizationAuditStandingMember", "tsName": "member", "value": "member" },
+        { "goName": "organizationAuditStandingLeft", "tsName": "left", "value": "left" },
+        { "goName": "organizationAuditStandingApp", "tsName": "app", "value": "app" }
+      ]
+    },
     {
       "tsName": "OrganizationAuditExportFormat",
       "tsValuesName": "organizationAuditExportFormats",
@@ -54,6 +66,24 @@
     }
   ],
   "records": [
+    {
+      "goName": "organizationAuditPerson",
+      "tsName": "OrganizationAuditPerson",
+      "fields": [
+        { "goName": "UserID", "jsonName": "userId", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Standing", "jsonName": "standing", "goType": "string", "tsType": "OrganizationAuditStanding" }
+      ]
+    },
+    {
+      "goName": "organizationAuditPeopleResponse",
+      "tsName": "OrganizationAuditPeople",
+      "fields": [
+        { "goName": "People", "jsonName": "people", "goType": "[]organizationAuditPerson", "tsType": "OrganizationAuditPerson[]" },
+        { "goName": "Deleted", "jsonName": "deleted", "goType": "bool", "tsType": "boolean" },
+        { "goName": "More", "jsonName": "more", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
     {
       "goName": "organizationAuditEventResponse",
       "tsName": "OrganizationAuditEvent",

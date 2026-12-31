@@ -4,7 +4,8 @@ import { chosenPlace, placeChoice } from "./blockOccurrences";
 import { editorOwnsKeyboard } from "./editorScope";
 import type { EditorSelection, NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import type { createNativeTiptapController } from "./nativeTiptapController";
-import { suggestedRemovalBlocks } from "./suggestedRemoval";
+import { useSuggestingMode } from "./suggestingMode";
+import { suggestedIn, suggestedRemovalBlocks, suggestionLeftWords } from "./suggestedRemoval";
 
 function textFocused() {
   const active = document.activeElement as HTMLElement | null;
@@ -30,6 +31,7 @@ export function useSuggestedRemovalKeys({ adapter, rootRef, nested, rootBlockId,
   engine?: ReturnType<typeof createNativeTiptapController>;
   suggesting: boolean;
 }) {
+  const { say } = useSuggestingMode();
   // The ends of the choice the arrows last made, while it is still the choice.
   const walk = useRef<{ ends: BlockSelectionWalk | null; selection: EditorSelection } | null>(null);
   useEffect(() => {
@@ -50,10 +52,12 @@ export function useSuggestedRemovalKeys({ adapter, rootRef, nested, rootBlockId,
         setSelection(next);
         return;
       }
-      const ids = suggestedRemovalBlocks(selectedRootsInOrder(adapter.graph, chosen, rootBlockId));
+      const roots = selectedRootsInOrder(adapter.graph, chosen, rootBlockId), ids = suggestedRemovalBlocks(roots);
       if (ids.length) core.suggestRemoval(ids);
+      const left = suggestionLeftWords({ suggested: roots.some(suggestedIn), inside: false });
+      if (left) say?.(left);
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [adapter, engine, nested, rootBlockId, rootRef, selectionRef, setSelection, suggesting]);
+  }, [adapter, engine, nested, rootBlockId, rootRef, say, selectionRef, setSelection, suggesting]);
 }

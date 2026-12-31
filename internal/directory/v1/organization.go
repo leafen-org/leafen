@@ -18,7 +18,7 @@ import (
 func (api *API) organization(response http.ResponseWriter, request *http.Request, key string) (directory.Organization, bool) {
 	organization, err := api.directory.Organization(request.Context())
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return organization, false
 	}
 	if key != "my_customer" && key != organization.ID {
@@ -34,7 +34,7 @@ func (api *API) customerResource(response http.ResponseWriter, request *http.Req
 	person, _ := account.FromRequest(request)
 	name, err := api.directory.OrganizationName(request.Context(), person.UserID)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	writeJSON(response, http.StatusOK, customerWire{CustomerCreationTime: organization.Created, ID: organization.ID, Kind: "admin#directory#customer",
@@ -81,7 +81,7 @@ func (api *API) units(response http.ResponseWriter, request *http.Request) (dire
 	}
 	units, err := api.directory.Units(request.Context())
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return units, false
 	}
 	return units, true
@@ -207,7 +207,7 @@ func (api *API) getUnit(response http.ResponseWriter, request *http.Request) {
 func (api *API) answerUnit(response http.ResponseWriter, request *http.Request, id string) {
 	units, err := api.directory.Units(request.Context())
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	unit, found := units.Get(id)

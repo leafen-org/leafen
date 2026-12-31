@@ -96,11 +96,15 @@ func askOutsidePictures(event *core.RequestEvent, pictures *outsidePictures) err
 		}
 		wanted[read] = append(wanted[read], asked.URL)
 	}
-	giveTurnsBack(event.Request)
-	addresses := make([]string, 0, len(wanted))
+	addresses, goings := make([]string, 0, len(wanted)), []outsideGoing{}
 	for read := range wanted {
 		addresses = append(addresses, read)
+		goings = append(goings, goesToWeb(addressAsAsked(read)))
 	}
+	if held, err := heldBeforeOutside(event, goings...); held {
+		return err
+	}
+	giveTurnsBack(event.Request)
 	for read, err := range pictures.settle(event.Request.Context(), addresses, holder, len(answer.Pictures) > 0) {
 		for _, address := range wanted[read] {
 			answer.Pictures[address] = outsidePicturePlaceOf(event.Request.Context(), event.App, address, err)

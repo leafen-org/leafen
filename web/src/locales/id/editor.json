@@ -1,7 +1,8 @@
 {
   "couldntCreateDatabase": "Tidak dapat membuat database",
+  "copyRefused": "Tidak ada yang disalin: blok yang dipilih terlalu banyak atau bersarang terlalu dalam. Salin dalam beberapa bagian.",
   "pasteRefused": "Konten papan klip ini terlalu besar, terlalu bertumpuk, atau tidak didukung. Tidak ada yang ditempelkan. Salin bagian yang lebih kecil lalu coba lagi.",
-  "pasteOnDatabasePage": "Hanya item yang disalin dari database ini yang dapat ditempel di sini. Untuk menempel hal lain, buka halaman dan tempel di dalamnya.",
+  "pasteOnDatabasePage": "Ini tidak dapat ditempel di sini. Buka halaman lalu tempel di dalamnya.",
   "pasteTooLarge": "Tidak ada yang ditempel: satu kali tempel maksimal {{lines}} baris. Tempel dalam beberapa bagian, atau impor sebagai file.",
   "pasteLimits": "Lihat batas",
   "starter": {

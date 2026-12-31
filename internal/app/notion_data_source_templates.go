@@ -149,21 +149,26 @@ func notionDataSourceTemplateID(workspaceID, templateID string) string {
 func loadNotionDataSourceTemplates(
 	app core.App, container notionDataSourceParentAuthority,
 ) ([]notionDataSourceTemplate, error) {
+	params := dbx.Params{
+		"owner": container.OwnerID, "workspaceId": container.WorkspaceID,
+		"pageId": container.PageID, "dataSourceId": container.DataSource,
+	}
+	pages, err := databasePartPagesSQL(app, params, "pageId")
+	if err != nil {
+		return nil, err
+	}
 	templates := []notionDataSourceTemplate{}
-	err := app.DB().NewQuery(`
+	err = app.DB().NewQuery(`
 		SELECT [[template]].[[id]],
 			COALESCE(NULLIF(TRIM([[template]].[[title]]), ''), [[template]].[[name]]) AS [[name]],
 			[[template]].[[is_default]]
 		FROM {{leafen_database_templates}} AS [[template]]
 		LEFT JOIN {{leafen_database_toolbar_template_state}} AS [[state]] ON [[state]].[[template_id]] = [[template]].[[id]]
 		WHERE [[template]].[[owner]] = {:owner} AND [[template]].[[workspace_id]] = {:workspaceId}
-			AND [[template]].[[page_id]] = {:pageId} AND [[template]].[[data_source_id]] = {:dataSourceId}
+			AND [[template]].[[page_id]] IN (` + pages + `) AND [[template]].[[data_source_id]] = {:dataSourceId}
 			AND COALESCE([[state]].[[deleted_at]], '') = ''
 		ORDER BY [[template]].[[position]], [[template]].[[id]]
-	`).Bind(dbx.Params{
-		"owner": container.OwnerID, "workspaceId": container.WorkspaceID,
-		"pageId": container.PageID, "dataSourceId": container.DataSource,
-	}).All(&templates)
+	`).Bind(params).All(&templates)
 	return templates, err
 }
 

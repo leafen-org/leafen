@@ -11,10 +11,10 @@ import type { DatabaseRowPageBodyBlock } from "@/databaseRowPageWire.generated";
 import type { PageHistoryDatabase } from "@/pageHistoryWire.generated";
 import { inlineDatabaseViews } from "@/components/editor/InlineDatabaseBlock";
 import { databaseBlockMembers } from "@/lib/nativeDataSourceManagement";
+import { lineWithClosedMentions, spansWordsAsRead } from "@/lib/closedMentions";
 import { sendContentGraphChange } from "@/lib/contentGraphSend";
 import type { PageReactionList } from "@/lib/commentReactions";
-import { newId } from "@/lib/ids";
-import type { TextSpan } from "@/lib/types";
+import { databaseRowCommentServiceFor } from "@/lib/commentService";
 import { pageAnalyticsBounds, type PageAnalyticsRecentViewer } from "@/pageAnalyticsWire.generated";
 import type { Session } from "@/types";
 
@@ -31,6 +31,9 @@ const FEED_POST_GRAPH_READS = 4;
 export type FeedPostBody = {
   blocks: DatabaseRowPageBodyBlock[];
   truncated: boolean;
+  /** What the reader may do on the post's own page, which may be another thing than on the feed's: write its comments, and change it. */
+  canComment: boolean;
+  canEdit: boolean;
 };
 
 export type FeedPostComments = {
@@ -42,15 +45,16 @@ export type FeedPostComments = {
 };
 
 type FeedPostTransport = Pick<typeof api,
-  "listDatabaseRowComments" | "createDatabaseRowComment" | "setDatabaseRowPageReaction" | "resolveDatabaseRowPageReactions" | "getRowPageViews" | "contentGraph">;
+  "listDatabaseRowComments" | "getRowPageViews" | "contentGraph">;
 
 function authorNames(profiles: readonly CommentActorProfile[]) {
   return Object.fromEntries(profiles.map((profile) => [profile.userId, profile.displayName]));
 }
 
 /**
- * Reads a feed post's body (the row page's first blocks) and its comments,
- * and adds a comment. The row page and comment services stay the owners.
+ * Reads a feed post's body (the row page's first blocks) and its comments.
+ * The row page and comment services stay the owners: what is sent from the
+ * post goes through `discussion`.
  */
 export function createFeedPostService(
   session: Session,
@@ -62,10 +66,17 @@ export function createFeedPostService(
     userId: session.user.id,
     /** Their name, by their face beside the comment box. */
     userName: session.user.name || session.user.email,
+    /** The rows' own comments and reactions, by row. */
+    discussion: databaseRowCommentServiceFor(session, api),
 
     async readBody(rowId: string, signal: AbortSignal): Promise<FeedPostBody> {
       const snapshot = await readBody(session, rowId, { limit: FEED_POST_BODY_BLOCKS, signal });
-      return { blocks: snapshot.body, truncated: snapshot.hasMore };
+      const { accessRole, row } = snapshot, inTrash = Boolean(row.trashedAt || row.sourceInTrash);
+      return {
+        blocks: snapshot.body, truncated: snapshot.hasMore,
+        canComment: !inTrash && accessRole !== "view",
+        canEdit: !inTrash && (accessRole === "edit" || accessRole === "full_access"),
+      };
     },
 
     /**
@@ -157,47 +168,14 @@ export function createFeedPostService(
       } }]);
       return content;
     },
-
-    /** Adds or takes back the reader's emoji on the post; answers with all its reactions. */
-    async setReaction(rowId: string, emoji: string, reacted: boolean, signal?: AbortSignal): Promise<PageReactionList> {
-      const response = await transport.setDatabaseRowPageReaction(session, rowId, { emoji, reacted }, signal);
-      return { pageReactions: response.reactions, pageReactionPlaces: response.reactionPlaces };
-    },
-
-    /** Resolves the post's reactions together; answers with what is left. */
-    async resolveReactions(rowId: string, signal?: AbortSignal): Promise<PageReactionList> {
-      const response = await transport.resolveDatabaseRowPageReactions(session, rowId, signal);
-      return { pageReactions: response.reactions, pageReactionPlaces: response.reactionPlaces };
-    },
-
-    /**
-     * Adds a comment, from its text or from its marks and mentions, with the
-     * files it holds, and the name it shows under: the signed-in member's.
-     * `id` is the one it was shown under before it went (FeedPost).
-     */
-    async createComment(rowId: string, text: string | TextSpan[], attachmentIds: readonly string[] = [], signal?: AbortSignal, id = newId()) {
-      const rich = typeof text === "string" ? [{ text }] : text;
-      const response = await transport.createDatabaseRowComment(session, rowId, {
-        id, requestId: `feed-comment:${id}`, body: { rich, ...(attachmentIds.length > 0 ? { attachmentIds: [...attachmentIds] } : {}) },
-      }, signal);
-      return { comment: response.comment, authors: { [response.comment.authorId]: session.user.name || session.user.email } };
-    },
   };
 }
 
 export type FeedPostService = ReturnType<typeof createFeedPostService>;
 
-function spansText(value: unknown) {
-  if (!Array.isArray(value)) return "";
-  return value.map((span) => (
-    span && typeof span === "object" && typeof (span as { text?: unknown }).text === "string"
-      ? (span as { text: string }).text
-      : ""
-  )).join("");
-}
-
-/** The text of a row page block: its rich spans, or its plain text. */
+/** The text of a row page block as its reader reads it (spansWordsAsRead): its rich spans, or its plain text. */
 export function feedPostBlockText(block: Pick<DatabaseRowPageBodyBlock, "content">) {
   const content = block.content ?? {};
-  return spansText(content.rich) || (typeof content.text === "string" ? content.text : "");
+  return (Array.isArray(content.rich) ? spansWordsAsRead(content.rich) : "")
+    || (typeof content.text === "string" ? lineWithClosedMentions(content.text) : "");
 }

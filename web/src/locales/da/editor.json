@@ -1,7 +1,8 @@
 {
   "couldntCreateDatabase": "Kunne ikke oprette database",
+  "copyRefused": "Intet blev kopieret: Der er markeret for mange blokke, eller de er for dybt indlejrede. Kopiér dem i dele.",
   "pasteRefused": "Indholdet i udklipsholderen er for stort, for dybt indlejret eller ikke understøttet. Intet blev indsat. Kopiér et mindre udsnit, og prøv igen.",
-  "pasteOnDatabasePage": "Kun elementer, der er kopieret fra denne database, kan indsættes her. Hvis du vil indsætte noget andet, skal du åbne en side og indsætte det inde i den.",
+  "pasteOnDatabasePage": "Dette kan ikke indsættes her. Åbn en side, og indsæt det i den.",
   "pasteTooLarge": "Der blev ikke indsat noget: én indsættelse kan højst omfatte {{lines}} linjer. Indsæt det i dele, eller importér det som en fil.",
   "pasteLimits": "Se grænser",
   "starter": {

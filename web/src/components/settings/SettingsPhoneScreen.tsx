@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { ChevronLeft } from "@/icons/leafen";
 import { PhoneSheetGroup, PhoneSheetRow, phoneSheetStyles as sheet } from "@/components/shell/PhoneSheet";
 import { SettingsSectionIcon, useSettingsLabels } from "./settingsWindowLabels";
-import type { AccountSettingsSection } from "@/components/account/AccountSettingsPage";
 import { AccountPhoneDangerZone } from "@/components/account/AccountSecurityShare";
 import type { Session, Workspace } from "@/types";
 import { styles as accountStyles } from "@/components/account/accountSettingsStyles";
@@ -11,7 +10,7 @@ import { useWorkspaceSettingsOverview } from "./useWorkspaceSettingsOverview";
 import { WorkspaceDeleteRow } from "./WorkspaceDeleteRow";
 import { WorkspaceLeaveRow } from "./WorkspaceLeaveRow";
 import { canManageWorkspace } from "./workspaceSettingsPageModel";
-import { settingsGroups, type SettingsAccess, type SettingsGroup, type SettingsSection } from "./settingsWindowModel";
+import { PHONE_SETTINGS_SECTIONS, settingsGroups, type SettingsAccess, type SettingsGroup, type SettingsSection } from "./settingsWindowModel";
 import { SERVER_ADMIN_LINE } from "@/components/serverAdmin/serverAdminModel";
 import phoneStyles from "./SettingsPhone.module.css";
 import styles from "./SettingsWindow.module.css";
@@ -28,7 +27,6 @@ import styles from "./SettingsWindow.module.css";
  * of the window's list (phoneMoreGroups), each
  * opening a screen of its own whose "‹" comes back to them.
  */
-export const PHONE_SETTINGS_SECTIONS: readonly AccountSettingsSection[] = ["account", "preferences", "notifications", "servers"];
 
 /**
  * The phone settings' head; a screen that stands alone has "완료" at its
@@ -89,6 +87,7 @@ export type SettingsPhoneWorkspace = {
   workspaces: Workspace[];
   onWorkspaceChange(workspace: Workspace): void;
   onWorkspaceDeleted(workspaceId: string): void | Promise<void>;
+  onWorkspaceLeft(): Promise<void>;
   onWorkspaceRefresh(): Promise<void>;
 };
 
@@ -99,13 +98,11 @@ export type SettingsPhoneWorkspace = {
  * it here (WorkspaceSettingsOverview) — one screen holds them all, as its
  * 일반 holds a member's leaving too.
  */
-export function SettingsPhoneDangerZone({ session, onDeleted, workspace, owned, onNavigate }: {
+export function SettingsPhoneDangerZone({ session, onDeleted, workspace, owned }: {
   session: Session;
   onDeleted: () => void;
   workspace: Workspace | null;
   owned: SettingsPhoneWorkspace;
-  /** Closes the settings on another of the app's addresses, as leaving does. */
-  onNavigate(path: string): void;
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const ownWorkspace = workspace && !workspace.guest && canManageWorkspace(workspace) ? workspace : null;
@@ -113,19 +110,19 @@ export function SettingsPhoneDangerZone({ session, onDeleted, workspace, owned, 
     <SettingsPhoneSection part="section-danger" title={t("dangerZoneTitle")}>
       <AccountPhoneDangerZone session={session} onDeleted={onDeleted}
         before={<>
-          {workspace ? <WorkspaceLeaveRow session={session} workspace={workspace} onNavigate={onNavigate}
-            onWorkspaceRefresh={owned.onWorkspaceRefresh} classes={accountStyles} /> : null}
+          {workspace ? <WorkspaceLeaveRow session={session} workspace={workspace}
+            onWorkspaceLeft={owned.onWorkspaceLeft} classes={accountStyles} /> : null}
           {ownWorkspace ? <SettingsPhoneWorkspaceDelete session={session} workspace={ownWorkspace} owned={owned} /> : null}
         </>} />
     </SettingsPhoneSection>
   );
 }
 
-function SettingsPhoneWorkspaceDelete({ session, workspace, owned: { workspaces, onWorkspaceChange, onWorkspaceDeleted } }:
+function SettingsPhoneWorkspaceDelete({ session, workspace, owned: { workspaces, onWorkspaceChange, onWorkspaceDeleted, onWorkspaceRefresh } }:
   { session: Session; workspace: Workspace; owned: SettingsPhoneWorkspace }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const overview = useWorkspaceSettingsOverview({ session, workspace, workspaces, canManageWorkspace: true,
-    onWorkspaceChange, onWorkspaceDeleted, message: t });
+    onWorkspaceChange, onWorkspaceDeleted, onWorkspaceRefresh, message: t });
   return <WorkspaceDeleteRow session={session} workspace={workspace} workspaces={workspaces} overview={overview} classes={accountStyles} />;
 }
 

@@ -29,7 +29,7 @@ import styles from "./InlineDatabasePageTitle.module.css";
  * The top bar's last piece renames it from the rename popover.
  */
 export function InlineDatabasePageTitle({ title: savedTitle, titleSpans: savedSpans, icon, name = "shown", nameAsked = false, placeholder: givenPlaceholder, readOnly, nameTarget,
-  onTitleChange, onTitleShown, onIconChange, uploadTarget, cover, description, verifyControl, verificationNote }: {
+  onTitleChange, onTitleMade, onTitleShown, onIconChange, uploadTarget, cover, description, verifyControl, verificationNote }: {
   title: string;
   /** The name's formatting, which it shows and edits. */
   titleSpans?: readonly TextSpan[];
@@ -55,6 +55,7 @@ export function InlineDatabasePageTitle({ title: savedTitle, titleSpans: savedSp
   /** Whose name it is, its typing a step of its page's ⌘Z (DatabaseTitleField's `steps`). */
   nameTarget?: string;
   onTitleChange: (title: string, spans?: TextSpan[], typedOn?: TitleValue) => void;
+  onTitleMade?: (title: string, spans?: TextSpan[], typedOn?: TitleValue) => void;
   /**
    * Its rename box's words at each key, where it heads a page named by it
    * (a linked database's own page, a view block's): shown in the window, the
@@ -178,7 +179,7 @@ export function InlineDatabasePageTitle({ title: savedTitle, titleSpans: savedSp
         ) : (
           <DatabaseTitleField element="h1" className={styles.name} dataAttributes={{ "data-inline-database-page-name": "" }}
             value={title} spans={titleSpans} placeholder={placeholder} ariaLabel={i18next.t("databaseView:databaseTitle")}
-            steps={pageId && nameTarget ? { pageId, target: nameTarget } : undefined} onTitleChange={onTitleChange} onFocus={name === "onceNamed" ? () => setNameField("focused") : undefined}
+            steps={pageId && nameTarget ? { pageId, target: nameTarget } : undefined} onTitleChange={onTitleChange} onTitleMade={onTitleMade} onFocus={name === "onceNamed" ? () => setNameField("focused") : undefined}
             onFinish={name === "onceNamed" ? () => setNameField(null) : undefined} />
         )}
       </div>

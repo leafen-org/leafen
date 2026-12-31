@@ -4,6 +4,7 @@
 // the files pdf.js reads for some of them. What each service puts around the
 // pages is its own.
 import { serverPath } from "./serverOrigin";
+import { bytesKept } from "./wholeFiles";
 
 // The part of pdf.js used here, by hand, as it comes with no types of its own: a name it no longer has is found only as it
 // is called, so what calls one says where it fails.
@@ -31,20 +32,47 @@ export type PdfJs = {
 
 const PDFJS = "/api/leafen/v1/document-preview/pdfjs/";
 const files = () => new URL(PDFJS, window.location.origin).href;
+const MODULES = ["pdf.min.mjs", "pdf.worker.min.mjs"];
 let loading: Promise<PdfJs> | null = null;
+// How often it was fetched anew in this page (anew).
+let turn = 0;
+let fetching: Promise<boolean> | null = null;
 
 export function pdfJs(): Promise<PdfJs> {
-  loading ??= (import(/* @vite-ignore */ `${files()}pdf.min.mjs`) as Promise<PdfJs>).then(
-    (module) => {
-      module.GlobalWorkerOptions.workerSrc = `${files()}pdf.worker.min.mjs`;
-      return module;
-    },
-    (error: unknown) => {
-      loading = null;
-      throw error;
-    },
-  );
+  const [module, worker] = MODULES.map((name) => `${files()}${name}${turn ? `?${turn}` : ""}`);
+  loading ??= (import(/* @vite-ignore */ module!) as Promise<PdfJs>).then((read) => {
+    if (!read.getDocument) throw new SyntaxError("pdf.js came cut short.");
+    read.GlobalWorkerOptions.workerSrc = worker!;
+    return read;
+  }).catch((error: unknown) => {
+    loading = null;
+    throw error;
+  });
   return loading;
+}
+
+/** Whether a PDF didn't open for pdf.js itself, its code or its worker's not coming or coming cut short, and not for the PDF. */
+export const pdfJsFailed = (error: unknown): boolean =>
+  error instanceof Error && (error.name === "SyntaxError" || /dynamically imported module|module script failed|fake worker/iu.test(error.message));
+
+/**
+ * Has pdf.js fetched anew, past the browser's cache: the server says of the
+ * copy a browser kept that it is the same still, and one kept cut short
+ * (wholeFiles.ts) opened no PDF in that browser again. A module that failed
+ * stays failed in a page at its address, so it is read at another after.
+ * Resolves whether it came; at once where another PDF had it so since `was`.
+ */
+function anew(was: number): Promise<boolean> {
+  if (was !== turn) return Promise.resolve(true);
+  fetching ??= Promise.all(MODULES.map((name) => fetch(`${files()}${name}`, { cache: "reload" }).then(async (answer) => {
+    await answer.arrayBuffer();
+    return answer.ok;
+  }))).then((came) => came.every(Boolean), () => false).finally(() => {
+    turn += 1;
+    loading = null;
+    fetching = null;
+  });
+  return fetching;
 }
 
 /** A PDF open to draw. `shut` says that it opened by its password alone: what is drawn of it is for who gave it, and none of it goes to the server. */
@@ -83,17 +111,49 @@ class ReadOnce {
  * Opens a PDF by its address — read by ranges, so a long one's first pages
  * come before the rest — or from its bytes. `ask` is asked for the password
  * of one kept under a password, again while what it gives is wrong. `code` is
- * pdf.js where a screen carries its own, and `signal` closes the PDF, open or
- * still opening.
+ * pdf.js where a screen carries its own, and `pictureScripts` the folder of the
+ * page's own scripts that unpack JPEG 2000 and JBIG2 pictures, for a page whose
+ * policy lets no WebAssembly run, which is all the server's own folder has.
+ * `signal` closes the PDF, open or still opening.
  */
-export async function openPdf(
-  source: { url: string } | { data: Uint8Array },
-  ask?: (wrong: boolean) => Promise<string>,
-  { code = pdfJs, signal }: { code?: () => Promise<PdfJs>; signal?: AbortSignal } = {},
-): Promise<OpenedPdf> {
+export async function openPdf(source: PdfSource, ask?: PasswordAsked, how: HowOpened = {}): Promise<OpenedPdf> {
+  const was = turn;
+  try {
+    return await openOnce(source, ask, how);
+  } catch (error) {
+    // (Bytes it was given go to its worker only once that is there.)
+    if (how.code || how.signal?.aborted || !pdfJsFailed(error) || !(await anew(was))) throw error;
+    return openOnce(source, ask, how);
+  }
+}
+
+// How long a PDF may take to open before its worker is looked at.
+const WORKER_LOOK_MS = 2_000;
+
+/**
+ * Fails where a PDF is waited for from a worker whose file the browser kept
+ * with nothing in it: it runs, and never answers. One cut short past its
+ * first words fails as it is read, which pdf.js says itself.
+ */
+function emptyWorker(address: string, opening: Promise<unknown>): Promise<never> {
+  return new Promise((_, fail) => {
+    const look = window.setTimeout(() => void bytesKept(address).then((bytes) => {
+      if (bytes === 0) fail(new SyntaxError("pdf.js's worker came empty."));
+    }), WORKER_LOOK_MS);
+    const opened = () => window.clearTimeout(look);
+    opening.then(opened, opened);
+  });
+}
+
+type PdfSource = { url: string } | { data: Uint8Array };
+type PasswordAsked = (wrong: boolean) => Promise<string>;
+type HowOpened = { code?: () => Promise<PdfJs>; pictureScripts?: string; signal?: AbortSignal };
+
+async function openOnce(source: PdfSource, ask: PasswordAsked | undefined, { code = pdfJs, pictureScripts, signal }: HowOpened): Promise<OpenedPdf> {
   const module = await code();
   signal?.throwIfAborted();
-  const task = module.getDocument({ ...source, ...readBeside(), cMapPacked: true, BinaryDataFactory: ReadOnce, enableXfa: false });
+  const unpacks = pictureScripts ? { useWasm: false, wasmUrl: new URL(pictureScripts, window.location.origin).href } : {};
+  const task = module.getDocument({ ...source, ...readBeside(), ...unpacks, cMapPacked: true, BinaryDataFactory: ReadOnce, enableXfa: false });
   signal?.addEventListener("abort", () => void task.destroy(), { once: true });
   let shut = false;
   if (ask) {
@@ -102,7 +162,7 @@ export async function openPdf(
       void ask(reason === 2).then(update, () => task.destroy());
     };
   }
-  return { document: await task.promise, close: () => void task.destroy(), shut };
+  return { document: await Promise.race([task.promise, emptyWorker(module.GlobalWorkerOptions.workerSrc, task.promise)]), close: () => void task.destroy(), shut };
 }
 
 /** Where a box of a page, two corners as its file has them, stands on the page as it is drawn: enlarged and turned with it. */

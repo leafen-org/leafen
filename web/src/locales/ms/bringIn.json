@@ -1,0 +1,305 @@
+{
+  "entry": "Import dari pautan",
+  "entryAbout": "Pautan yang dikongsi daripada Leafen lain",
+  "close": "Tutup",
+  "cancel": "Batal",
+  "paste": {
+    "lead": "Tampal pautan yang dikongsi dengan anda. Halaman, saluran, fail dan aplikasi masing-masing pergi ke tempatnya.",
+    "field": "Pautan dikongsi",
+    "placeholder": "https://…/take/…",
+    "look": "Lihat dahulu",
+    "orFile": "Menerimanya sebagai fail? Lepaskan di sini atau {{choose}}.",
+    "choose": "pilih fail",
+    "dropHere": "Lepaskan di sini",
+    "sending": "Menghantar fail… {{percent}}%",
+    "openedWith": "Semak pautan, kemudian lihat dahulu. Belum ada apa-apa yang dibaca.",
+    "orFileHere": "Menerimanya sebagai fail? Kalau begitu, {{choose}}."
+  },
+  "refused": {
+    "here": "Halaman ini sudah ada pada pelayan ini.",
+    "openHere": "Buka halaman",
+    "app": "Ini ialah aplikasi di GitHub. Pentadbir pelayan boleh memasangnya daripada Urus aplikasi.",
+    "appHere": "Ini ialah aplikasi di GitHub. Anda boleh memasangnya daripada Urus aplikasi.",
+    "openApps": "Buka Urus aplikasi",
+    "otherTool": "Ini bukan pautan Leafen. Untuk memindahkan data yang disimpan oleh alat lain, gunakan Import dalam Tetapan.",
+    "openImport": "Buka Import",
+    "notSecure": "Fail hanya boleh dimuat turun daripada alamat https.",
+    "noLink": "Tampal pautan yang dikongsi daripada Leafen. Pautan itu mengandungi /take/.",
+    "notShare": "Pilih fail yang dikongsi daripada Leafen (.leafenshare).",
+    "tooMany": "Anda sedang mengimport dari beberapa tempat serentak. Cuba lagi seminit lagi.",
+    "notReady": "Pelayan ini belum boleh mengimport daripada pautan. Kemas kini pelayan.",
+    "noWorkspace": "Untuk mengimport fail, anda perlu berada dalam ruang kerja. Pautan boleh diimport tanpa ruang kerja.",
+    "failed": "Tidak dapat mengimport ini. Cuba lagi."
+  },
+  "reading": {
+    "title": "Membaca kandungannya…",
+    "from": "Membaca daripada {{host}}.",
+    "fromFile": "Membaca fail.",
+    "packing": "Pelayan yang mengongsinya sedang membuat fail daripada kandungan yang ada di sana sekarang. Proses ini akan diteruskan sendiri setelah fail itu siap."
+  },
+  "from": {
+    "host": "Dikongsi daripada {{host}}",
+    "file": "Daripada fail",
+    "listed": "Daripada senarai Leafen",
+    "notSecure": "Alamat ini tidak disulitkan",
+    "made": "Dibuat pada {{date}}",
+    "shapeOnly": "Struktur sahaja, tanpa kandungan",
+    "sharers": "Keterangan daripada orang yang mengongsinya"
+  },
+  "ask": {
+    "title": "Import",
+    "contains": "Kandungannya",
+    "choose": "Yang akan diimport",
+    "place": "Import ke mana?",
+    "placeLabel": "Destinasi import",
+    "placeSearch": "Cari destinasi import…",
+    "placeNone": "Tiada destinasi yang sepadan.",
+    "placeFailed": "Tidak dapat memuatkan senarai destinasi.",
+    "placeNowhere": "Tiada destinasi untuk import ini",
+    "roles": "Siapa yang memegang setiap peranan?",
+    "rolesAbout": "Nama orang yang mengongsinya tidak turut diimport, hanya peranan mereka. Anda boleh membiarkan satu peranan kosong dan memilihnya kemudian.",
+    "roleEmpty": "Biarkan kosong",
+    "roleMine": "Saya pegang semuanya",
+    "roleMe": "{{name}} (anda)",
+    "roleSearch": "Cari orang…",
+    "roleNone": "Tiada orang yang sepadan.",
+    "risky_other": "{{count}} fail yang boleh menjalankan program pada komputer tidak disertakan.",
+    "riskyTaken_other": "{{count}} fail yang boleh menjalankan program pada komputer turut diimport.",
+    "riskyChoose": "Pilih fail",
+    "riskyHide": "Sembunyikan",
+    "shut_other": "Diimport dalam keadaan dimatikan: {{list}}. Selepas itu, anda memilih perkara yang hendak dihidupkan.",
+    "noPassword": "Proses import tidak sekali-kali meminta kata laluan. Jika ada skrin yang memintanya, jangan masukkan.",
+    "earlier": "Anda telah mengimport ini pada {{date}}. Jika diimport semula, satu lagi akan ditambah dan yang terdahulu kekal seperti sedia ada.",
+    "openEarlier": "Buka yang terdahulu",
+    "partly": "Ini dibuat dengan Leafen versi lebih baharu, jadi sebahagian daripadanya mungkin tidak dapat diimport.",
+    "bring": "Import",
+    "bringSome_other": "Import {{count}} item",
+    "updateServer": "Buka kemas kini pelayan",
+    "comesOn_other": "Diimport dalam keadaan dihidupkan: {{list}}. Leafen telah menyemaknya, jadi ia sedia digunakan."
+  },
+  "reviewed": {
+    "mark": "Disemak oleh Leafen",
+    "unmarked": "Belum disemak",
+    "none": "Leafen belum menyemak ini.",
+    "about": "Ejen AI Leafen telah meneliti kandungannya. Itu bukan jaminan bahawa kandungannya selamat.",
+    "by": "{{maker}}, {{version}}",
+    "some_other": "{{count}} daripada {{total}} disemak oleh Leafen",
+    "revoked": "Leafen telah menarik balik ini.",
+    "instead": "Yang dikongsi oleh pautan ini bukan yang disemak oleh Leafen. Dalam senarai Leafen ada satu yang telah disemak dengan nombor yang sama:",
+    "bringInstead": "Import yang telah disemak"
+  },
+  "kinds": {
+    "page": "Halaman",
+    "workspace": "Ruang kerja",
+    "channel": "Saluran Messenger",
+    "files": "Fail",
+    "app": "Aplikasi",
+    "setup": "Yang dibuat dalam aplikasi",
+    "other": "Jenis baharu"
+  },
+  "counts": {
+    "pages_other": "{{count}} halaman",
+    "databases_other": "{{count}} pangkalan data",
+    "rows_other": "{{count}} baris",
+    "files_other": "{{count}} fail",
+    "folders_other": "{{count}} folder",
+    "canvases_other": "{{count}} kanvas",
+    "lists_other": "{{count}} senarai",
+    "workflows_other": "{{count}} aliran kerja",
+    "tabs_other": "{{count}} tab",
+    "channels_other": "{{count}} saluran",
+    "documents_other": "{{count}} dokumen",
+    "sheets_other": "{{count}} hamparan",
+    "slides_other": "{{count}} pembentangan",
+    "other_other": "{{count}} item lain",
+    "items_other": "{{count}} item",
+    "links_other": "{{count}} pautan",
+    "templates_other": "{{count}} templat",
+    "automations_other": "{{count}} automasi",
+    "teamspaces_other": "{{count}} ruang pasukan",
+    "apps_other": "{{count}} aplikasi",
+    "setups_other": "{{count}} perkara yang dibuat dalam aplikasi"
+  },
+  "what": {
+    "automation_other": "{{count}} automasi",
+    "sends_other": "{{count}} butang yang menghantar",
+    "frame_other": "{{count}} benaman daripada laman web lain",
+    "risky_other": "{{count}} fail yang boleh menjalankan program"
+  },
+  "risk": {
+    "program": "Program",
+    "macro": "Dokumen dengan makro",
+    "packed": "Fail termampat yang isinya tidak dapat diperiksa"
+  },
+  "needs": {
+    "app": "Ini memerlukan aplikasi {{name}}.",
+    "turnOn": "Hidupkan dan teruskan",
+    "turnOnFirst": "Hidupkan sekarang",
+    "install": "Pasang aplikasi",
+    "comesAfter": "Bahagian ini akan diimport setelah yang diperlukan dihidupkan atau dipasang.",
+    "ask": "Minta pentadbir pelayan",
+    "asked": "Anda telah meminta pentadbir pelayan. Import akan diteruskan setelah sedia.",
+    "administrator": "Pentadbir pelayan perlu meluluskan ini.",
+    "byAdministrator": "Bahagian ini akan diimport setelah pentadbir pelayan menghidupkan atau memasang yang diperlukan.",
+    "off": {
+      "messenger": "Messenger dimatikan.",
+      "drive": "Drive dimatikan.",
+      "office": "Office dimatikan.",
+      "other": "{{name}} dimatikan pada pelayan ini."
+    },
+    "nowhere": {
+      "pages": "Anda belum berada dalam mana-mana ruang kerja di Halaman. Buat satu ruang kerja, kemudian bahagian ini akan diimport.",
+      "messenger": "Anda belum berada dalam mana-mana ruang kerja di Messenger. Buat satu ruang kerja, kemudian bahagian ini akan diimport."
+    },
+    "open": {
+      "pages": "Buka Halaman",
+      "messenger": "Buka Messenger"
+    },
+    "readApp": "Aplikasi {{name}} telah diterima. Semak apa yang digunakannya dan pasang aplikasi itu, kemudian import akan diteruskan."
+  },
+  "progress": {
+    "title": "Mengimport…",
+    "waiting": "Menunggu",
+    "file": "Memuat turun fail: {{got}} daripada {{size}}",
+    "goesOn": "Anda boleh menutup tetingkap ini. Import diteruskan, dan peti masuk akan memberitahu anda apabila selesai.",
+    "stop": "Hentikan",
+    "stopAbout": "Jika dihentikan, apa yang telah diimport setakat ini turut dibuang.",
+    "closeOnly": "Tutup dan teruskan",
+    "undoing": "Membuat asal…",
+    "state": {
+      "chosen": "Seterusnya",
+      "running": "Mengimport",
+      "waiting": "Menunggu",
+      "in": "Selesai",
+      "left": "Tidak diimport",
+      "undone": "Dibuat asal"
+    },
+    "done": "{{done}} daripada {{total}}"
+  },
+  "failed": {
+    "title": "Tidak dapat mengimport ini",
+    "goOn": "Teruskan muat turun",
+    "again": "Cuba lagi",
+    "another": "Tampal pautan lain",
+    "canceled": "Dihentikan",
+    "canceledAbout": "Tiada apa-apa diimport.",
+    "undone": "Dibuat asal",
+    "undoneAbout": "Apa yang telah diimport dipindahkan ke tong sampah atau arkib. Anda boleh memulihkannya dari sana.",
+    "undoneSome": "Apa yang boleh anda pindahkan telah dipindahkan ke tong sampah atau arkib. Anda boleh memulihkannya dari sana.",
+    "stays": "Yang kekal"
+  },
+  "brought": {
+    "title": "Diimport",
+    "titlePartly": "Diimport sebahagian",
+    "allIn": "Semuanya telah diimport.",
+    "open": "Buka",
+    "leftOut": "Yang tidak diimport",
+    "unsaid": "Kandungannya lebih banyak daripada yang dinyatakan oleh orang yang mengongsinya.",
+    "unsaidOff": "Diimport dalam keadaan dimatikan: {{list}}",
+    "unsaidIn": "Turut diimport: {{list}}",
+    "unsaidOut": "Tidak diimport: {{list}}",
+    "leftCount_other": "{{count}} item",
+    "again": "Cuba yang ini sekali lagi",
+    "undo": "Buat asal import",
+    "undoAbout": "Perubahan yang dibuat sejak itu turut dipindahkan ke tong sampah.",
+    "undoFailed": "Tidak dapat membuat asal ini. Cuba lagi.",
+    "done": "Selesai"
+  },
+  "held": {
+    "title": "Yang diimport dalam keadaan dimatikan",
+    "lead": "Lihat apa yang dihantar oleh setiap satu dan ke mana, kemudian pilih yang hendak dihidupkan. Yang dihidupkan berkuat kuasa untuk semua orang.",
+    "own": "Jika anda membuat fail ini pada Leafen lain milik anda sendiri, anda boleh menghidupkan semuanya.",
+    "ownOn": "Hidupkan semuanya",
+    "groups": {
+      "automation": "Berjalan dengan sendirinya",
+      "sends": "Butang yang menghantar",
+      "frame": "Benaman daripada laman web lain",
+      "blank": "Perlukan alamat dahulu"
+    },
+    "about": {
+      "automation": "Berjalan pada masa yang ditetapkan atau apabila sesuatu berlaku.",
+      "sends": "Menghantar ke luar apabila seseorang menekannya.",
+      "frame": "Setelah dihidupkan, membuka halaman akan menyambung ke laman web itu.",
+      "blank": "Dihidupkan setelah anda menentukan tempat penghantarannya. Sehingga itu, item ini tidak berjalan dan tidak memberitahu sesiapa."
+    },
+    "to": {
+      "automation_other": "{{count}} automasi yang menghantar ke {{place}}",
+      "sends_other": "{{count}} butang yang menghantar ke {{place}}",
+      "frame_other": "{{count}} benaman daripada {{place}}"
+    },
+    "stays": {
+      "automation_other": "{{count}} automasi yang tidak menghantar apa-apa ke luar",
+      "sends_other": "{{count}} butang yang tidak menghantar apa-apa ke luar",
+      "frame_other": "{{count}} benaman tanpa alamat",
+      "blank_other": "{{count}} belum mempunyai tempat penghantaran"
+    },
+    "unsaid": "Tempat penghantaran tidak dapat diketahui terlebih dahulu",
+    "unsaidOf_other": "{{count}} automasi yang tempat penghantarannya tidak dapat diketahui terlebih dahulu",
+    "same_other": "Digunakan di {{count}} tempat",
+    "toAddress": "Menghantar ke",
+    "fromAddress": "Menyambung ke",
+    "spelled": "Alamat sebenar: {{host}}",
+    "openPlace": "Buka {{where}}",
+    "write": "Tambah alamat",
+    "chooseAll": "Pilih semua dalam {{group}}",
+    "barred": "Tetapan organisasi anda tidak membenarkan ini dihidupkan",
+    "isOn": "Hidup",
+    "turnOn_other": "Hidupkan {{count}} item",
+    "turnOnNone": "Hidupkan",
+    "turning": "Menghidupkan…",
+    "later": "Nanti",
+    "laterAbout": "Untuk menghidupkannya kemudian, tekan item itu atau buka Import dalam Tetapan.",
+    "turned_other": "{{count}} dihidupkan.",
+    "someLeft_other": "{{count}} belum dihidupkan. Cuba lagi.",
+    "failed": "Tidak dapat menghidupkan item ini. Cuba lagi.",
+    "readFailed": "Tidak dapat memuatkan yang diimport dalam keadaan dimatikan."
+  },
+  "history": {
+    "kind": "Diimport daripada pautan",
+    "kindFile": "Diimport daripada fail yang dikongsi",
+    "ended": {
+      "done": "{{kind}}, {{time}}",
+      "failed": "Tidak diimport, {{time}}",
+      "canceled": "Dihentikan, {{time}}",
+      "undone": "Dibuat asal, {{time}}"
+    },
+    "off_other": "{{count}} dimatikan",
+    "follow": "Lihat kemajuan",
+    "answer": "Teruskan",
+    "plain": {
+      "failed": "Tidak diimport",
+      "canceled": "Dihentikan",
+      "undone": "Dibuat asal"
+    },
+    "file": "Fail dikongsi",
+    "link": "Pautan dikongsi"
+  },
+  "settings": {
+    "title": "Import dari pautan",
+    "about": "Import pautan atau fail (.leafenshare) yang dikongsi daripada Leafen lain."
+  },
+  "changed": {
+    "title": "Yang dikongsi ini telah diubah selepas anda membuka tetingkap.",
+    "partNew": "Baharu di dalamnya: {{name}}",
+    "partGone": "Tiada lagi di dalamnya: {{name}}",
+    "roleNew": "Peranan baharu: {{name}}",
+    "again": "Semak, kemudian klik Import sekali lagi."
+  },
+  "revoked": {
+    "title": "Ditarik balik oleh Leafen",
+    "by": "Diimport oleh {{name}} pada {{date}}.",
+    "byGone": "Diimport pada {{date}} oleh seseorang yang akaunnya sudah tiada.",
+    "on": "Sedang dihidupkan",
+    "lead": "Leafen tidak mematikan apa-apa untuk anda. Lihat apa yang dihantar oleh setiap satu dan ke mana, kemudian pilih yang hendak dimatikan.",
+    "noneOn": "Tiada apa-apa di sini untuk anda matikan.",
+    "noMore": "Tiada lagi yang ditarik balik di sini. Import telah dibuat asal, atau kandungannya telah disemak semula.",
+    "turnOff_other": "Matikan {{count}} item",
+    "turnOffNone": "Matikan",
+    "turnedOff_other": "{{count}} dimatikan.",
+    "someOn_other": "{{count}} masih dihidupkan. Cuba lagi.",
+    "offFailed": "Tidak dapat mematikan item ini. Cuba lagi.",
+    "undone": "Membuat asal import. Apa yang telah diimport dipindahkan ke tong sampah atau arkib.",
+    "readFailed": "Tidak dapat memuatkan apa yang ditarik balik oleh Leafen.",
+    "all": "Lihat semua yang telah diimport"
+  }
+}

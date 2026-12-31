@@ -216,7 +216,7 @@ func (shown publicShownFiles) viewShown(reference publicFileReference) (bool, er
 		return false, err
 	}
 	sourcePageID := ""
-	if err := shown.app.DB().NewQuery(`SELECT [[source]].[[page_id]] FROM {{leafen_database_views}} [[view]]
+	if err := shown.app.DB().NewQuery(`SELECT ` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + ` FROM {{leafen_database_views}} [[view]]
 		JOIN {{leafen_data_sources}} [[source]] ON [[source]].[[id]] = [[view]].[[data_source_id]] WHERE [[view]].[[id]] = {:id}`).
 		Bind(dbx.Params{"id": reference.OwnerID}).Row(&sourcePageID); err != nil {
 		return false, err
@@ -241,14 +241,15 @@ func (shown publicShownFiles) withDatabaseOf(pageID string) ([]string, error) {
 type publicFileRow struct {
 	DatabasePageID string `db:"page_id"`
 	SourceID       string `db:"data_source_id"`
-	Unlinked       bool   `db:"unlinked"`
+	// Apart is one that doesn't open as its database does (database_rows_apart.go).
+	Apart bool `db:"apart"`
 }
 
 // pages are where the database page shows: its own page, and its database's
-// page unless its sharing is unlinked from it, which leaves it out of a
-// visitor's views (database_row_unlinked_access.go).
+// page unless it opens apart from it, which leaves it out of a visitor's
+// views (database_row_unlinked_access.go).
 func (row publicFileRow) pages(rowID string) []string {
-	if row.Unlinked {
+	if row.Apart {
 		return []string{rowID}
 	}
 	return []string{rowID, row.DatabasePageID}
@@ -260,7 +261,7 @@ func loadPublicFileRow(app core.App, authorization publicVisibilityAuthorization
 	row := publicFileRow{}
 	found, err := queryOne(app.DB().NewQuery(`
 		SELECT [[row]].[[page_id]], [[row]].[[data_source_id]],
-			EXISTS (SELECT 1 FROM {{leafen_page_share_unlinks}} [[unlink]] WHERE [[unlink]].[[page_id]] = [[row]].[[id]]) AS [[unlinked]]
+			`+databaseRowApartSQL("[[row]].[[id]]")+` AS [[apart]]
 		FROM {{leafen_database_rows}} [[row]]
 		WHERE [[row]].[[id]] = {:rowId} AND +[[row]].[[workspace_id]] = {:workspaceId} AND +[[row]].[[owner]] = {:ownerId}
 			AND `+databaseRowNotTrashedSQL("[[row]].[[id]]")+` AND `+databaseSourceShownSQL("[[row]].[[data_source_id]]")+`

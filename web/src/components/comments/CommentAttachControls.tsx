@@ -5,7 +5,7 @@ import type { CommentAttachment } from "@/commentWire.generated";
 import { FileText, PaperclipIcon, X } from "@/icons/leafen";
 import { HoverTip } from "../IconTipButton";
 import { formatFileSize } from "../database/files";
-import { waitingNoteText } from "@/lib/pendingChoice";
+import { uploadInTabWaitsText } from "@/lib/uploadsInTab";
 import type { CommentAttachmentDraft } from "./commentAttachmentDraft";
 import { CommentAttachmentSlider, CommentFileCards } from "./CommentAttachmentSlider";
 import { CommentDraftPictureView } from "./CommentPictureView";
@@ -128,7 +128,7 @@ function PendingFileCard({ name, size, uploading, waiting, failed, remove }: {
         <HoverTip label={name} placement="top" className={styles.chipName} personWords>{name}</HoverTip>
         {failed
           ? <span className={`${styles.chipSize} ${styles.chipFailed}`} role="alert">{t("attachments.failed")}</span>
-          : <span className={styles.chipSize} {...(waiting ? { role: "status" } : {})}>{waiting ? waitingNoteText() : formatFileSize(size)}</span>}
+          : <span className={styles.chipSize} {...(waiting ? { role: "status" } : {})}>{waiting ? uploadInTabWaitsText() : formatFileSize(size)}</span>}
       </span>
       <button type="button" className={styles.pendingRemove} aria-label={t("attachments.remove")}
         onMouseDown={(event) => event.preventDefault()} onClick={remove}>

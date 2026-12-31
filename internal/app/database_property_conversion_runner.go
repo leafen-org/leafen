@@ -101,6 +101,10 @@ func (runner *databasePropertyConversionRunner) nextTextLinking(take bool) (data
 
 func (runner *databasePropertyConversionRunner) run(ctx context.Context, done chan struct{}) {
 	defer close(done)
+	if err := guardedError(runner.app, "property rules left behind", func() error { return runner.ygo.convertRulesUntold(ctx) }); err != nil && ctx.Err() == nil {
+		// The next start goes over what this one left; conversions don't wait.
+		logRunnerTurnError(runner.app, errorCodeJobRunnerFailed, "database-property-rules", err)
+	}
 	failures := 0
 	for {
 		wait, err := runner.runTurn(ctx)
@@ -158,6 +162,9 @@ func (runner *databasePropertyConversionRunner) convertTurn(ctx context.Context)
 		WHERE [[status]]!='pending' AND [[expires_at]]<={:now}`).Bind(dbx.Params{"now": now}).Execute(); err != nil {
 		return -1, err
 	}
+	if turned, err := runner.buttonsTurn(ctx, began); turned || err != nil {
+		return 0, err
+	}
 	var id string
 	params := dbx.Params{}
 	err := rests.pick("[[id]]", params, began, func(among string) error {
@@ -174,7 +181,7 @@ func (runner *databasePropertyConversionRunner) convertTurn(ctx context.Context)
 		if next.Valid {
 			wait = max(time.Duration(next.Int64-now)*time.Millisecond, time.Second)
 		}
-		return rests.wait(wait, began), nil
+		return conversionButtonRests(runner.app).wait(rests.wait(wait, began), began), nil
 	}
 	if err != nil {
 		return -1, err
@@ -191,6 +198,57 @@ func (runner *databasePropertyConversionRunner) convertTurn(ctx context.Context)
 	}
 	rests.done(id)
 	return 0, nil
+}
+
+func conversionButtonRests(app core.App) *itemRests {
+	return runnerItemRests(app, "property conversion buttons", databasePropertyConversionFailureDelay)
+}
+
+// buttonsTurn converts the buttons that set a conversion's property, the
+// oldest first and before any cell: a button pressed meanwhile is run by what
+// they become (stepsAsTypesNow). Where a property changed type again since,
+// its last change says what all its steps become.
+func (runner *databasePropertyConversionRunner) buttonsTurn(ctx context.Context, began time.Time) (bool, error) {
+	rests := conversionButtonRests(runner.app)
+	next, params := struct {
+		ID    string `db:"id"`
+		State int    `db:"buttons"`
+		Last  bool   `db:"last"`
+	}{}, dbx.Params{}
+	err := rests.pick("[[conversion]].[[id]]", params, began, func(among string) error {
+		return runner.app.DB().NewQuery(`SELECT [[conversion]].[[id]], [[conversion]].[[buttons]],
+				NOT EXISTS (SELECT 1 FROM {{leafen_database_property_conversions}} AS [[later]]
+					WHERE [[later]].[[property_id]]=[[conversion]].[[property_id]]
+						AND ([[later]].[[created_at]],[[later]].[[id]]) > ([[conversion]].[[created_at]],[[conversion]].[[id]])) AS [[last]]
+			FROM {{leafen_database_property_conversions}} AS [[conversion]]
+			WHERE [[conversion]].[[buttons]]<2` + among + ` ORDER BY [[conversion]].[[created_at]],[[conversion]].[[id]] LIMIT 1`).Bind(params).One(&next)
+	})
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	// Whatever of its turn fails has it rest, or it is the first again and
+	// keeps those behind it waiting.
+	if err := guardedError(runner.app, "property conversion buttons", func() error {
+		if !next.Last {
+			return setConversionButtons(runner.app, next.ID, conversionButtonsDone)
+		}
+		conversion, err := loadDatabasePropertyConversion(runner.app, next.ID)
+		if err != nil {
+			return err
+		}
+		yieldToPeople(ctx)
+		return runner.ygo.convertButtons(ctx, conversion, next.State)
+	}); err != nil {
+		if ctx.Err() == nil {
+			rests.failed(next.ID, err, time.Now())
+		}
+		return false, err
+	}
+	rests.done(next.ID)
+	return true, nil
 }
 
 func notifyDatabasePropertyConversionAfterCommit(app core.App) {

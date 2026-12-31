@@ -6,6 +6,7 @@ import type { WorkspaceGuestDirectoryItem } from "@/workspaceMembershipWire.gene
 import { WorkspaceGuestPagesButton } from "./WorkspaceGuestPagesMenu";
 import styles from "./WorkspaceMemberPhoneList.module.css";
 import { styles as overview } from "./workspaceSettingsOverviewStyles";
+import { LinePieces } from "@/components/LinePieces";
 import { ownWords } from "@/lib/textDirection";
 
 /**
@@ -23,7 +24,7 @@ export function WorkspaceGuestPhoneList({ session, workspace, guests, busy, erro
   error: string;
   keyOf(guest: WorkspaceGuestDirectoryItem): string;
   labelOf(guest: WorkspaceGuestDirectoryItem): string;
-  /** The owner's actions on a guest: 멤버로 업그레이드 and 워크스페이스에서 제거. */
+  /** The owner's actions on a guest: 멤버로 업그레이드 and 워크스페이스에서 제거, or an app's 연결에서 관리. */
   actionsFor?(guest: WorkspaceGuestDirectoryItem): SidebarMenuRow[];
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");
@@ -34,15 +35,15 @@ export function WorkspaceGuestPhoneList({ session, workspace, guests, busy, erro
       {guests.map((guest) => {
         const guestKey = keyOf(guest), name = labelOf(guest);
         return (
-          <div key={guestKey} role="listitem" className={styles.row} data-workspace-guest={guestKey}>
-            <PersonAvatar className={styles.avatar} userId={guest.userId || undefined} name={name} size={28} />
+          <div key={guestKey} role="listitem" className={styles.row} data-workspace-guest={guestKey} data-muted={guest.suspended ? "true" : undefined}>
+            <PersonAvatar className={styles.avatar} userId={guest.userId || undefined} name={name} size={28} suspended={guest.suspended} />
             <span className={styles.text}>
               <span className={styles.nameLine}><strong className={styles.name} {...ownWords()}>{name}</strong></span>
-              <span className={styles.sub}>{guest.app ? t("appAccountGuest") : guest.userId ? guest.email : t("guestEmailInvite")}</span>
+              <span className={styles.sub}><LinePieces pieces={[guest.suspended ? t("managedUsersSuspended") : "", guest.app ? t("appAccountGuest") : guest.userId ? guest.email : t("guestEmailInvite")]} /></span>
             </span>
             <span className={styles.role}>
               <WorkspaceGuestPagesButton session={session} workspace={workspace} guestKey={guestKey} name={name}
-                count={guest.pageCount} disabled={busy} actions={guest.app ? undefined : actionsFor?.(guest)} />
+                count={guest.pageCount} disabled={busy} actions={actionsFor?.(guest)} />
             </span>
           </div>
         );

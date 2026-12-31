@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import { announceAppsChanged } from "@/lib/appsChangedEvents";
 import { displayDateTime, displayDateTimeRange } from "@/lib/displayDate";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { ownWords } from "@/lib/textDirection";
@@ -16,6 +17,7 @@ import {
 import { PlatformAppAccount } from "./PlatformAppAccount";
 import { PlatformAppAddresses } from "./PlatformAppAddresses";
 import { PlatformAppCertificate } from "./PlatformAppCertificate";
+import { PlatformAppDoors } from "./PlatformAppDoors";
 import { PlatformAppHookAddresses } from "./PlatformAppHookAddresses";
 import { PlatformAppEndpoints } from "./PlatformAppEndpoints";
 import { PlatformAppLogins } from "./PlatformAppLogins";
@@ -26,8 +28,12 @@ import { appEventLabel } from "./appPermissionWords";
 import { runFailure } from "./appRunWords";
 import styles from "./AdministratorApps.module.css";
 import own from "./PlatformAppRows.module.css";
+import { AppHookRefused } from "./AppHookRefused";
 import hookStyles from "./AppHookOrganizations.module.css";
 import { joinSentences, listed } from "@/lib/sentenceGap";
+
+/** The parts of an app (their doors) that take it outside, or answer from there. */
+const wayOut = /^(?:network\.|credentials$|endpoints$)/u;
 
 /**
  * An app on the app platform's outside addresses (docs/platform-apps.md
@@ -40,9 +46,11 @@ import { joinSentences, listed } from "@/lib/sentenceGap";
  * those it lost, as a webhook's failed calls; an app that only hears changes
  * reaches nothing outside, and its window shows them alone.
  */
-export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
+export function PlatformAppNetworkDialog({ session, app, now, onClose, onChanged }: {
   session: Session;
   app: PlatformApp;
+  /** The app as it stands since the window opened, its parts turned on in it. */
+  now: PlatformApp;
   onClose(): void;
   onChanged(changed: Partial<PlatformApp>): void;
 }) {
@@ -71,6 +79,8 @@ export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
     kind: "dialog", ref: dialogRef, modalOwned: () => [overlayRef.current], onEscape: () => { if (!busy) onClose(); }, initialFocus: closeRef,
   });
   const outside = reaches(app);
+  // The ways out that were off as the window opened come first: what is given below goes nowhere till they are on.
+  const [shut] = useState(() => (app.doors ?? []).filter((door) => !door.open && wayOut.test(door.door)).map((door) => door.door));
   // An app passed on is given its secrets and accounts by whoever manages it (internal/platform/managers.go).
   const theirs = app.managers?.handed === true;
   useEffect(() => {
@@ -204,6 +214,12 @@ export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
       <Backdrop className={styles.backdrop} disabled={busy} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy || undefined}>
         <h2 id={titleId} className={styles.dialogTitle}>{t(outside ? "apps.platform.networkTitle" : "apps.jobs.title", { name: app.name })}</h2>
+        {shut.length ? (
+          <section className={own.shut} data-platform-app-shut>
+            <h3 className={styles.permissionsTitle}>{t("apps.platform.doors")}</h3>
+            <PlatformAppDoors session={session} app={now} only={shut} disabled={busy} onChanged={announceAppsChanged} />
+          </section>
+        ) : null}
         <ul className={styles.permissions}>
           {app.web ? <li data-platform-app-web>{t("apps.platform.reviewWeb")}</li> : null}
           {app.webHttp ? <li data-platform-app-web-http>{t("apps.platform.reviewWebHttp")}</li> : null}
@@ -255,10 +271,6 @@ export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
             </Fragment>
           );
         })}
-        {settings.filter((each) => each.type === "addresses").map((setting) => (
-          <PlatformAppAddresses key={setting.key} session={session} appId={app.id} setting={setting} busy={busy} onChange={changed} />
-        ))}
-        {hookAddresses ? <PlatformAppHookAddresses session={session} appId={app.id} hooks={hookAddresses} busy={busy} onChange={changed} /> : null}
         {theirs && (accounts.length || secrets.size) ? <p className={styles.note} data-platform-app-secrets-theirs>{t("apps.platform.managers.secretsTheirs")}</p> : null}
         {accounts.length && !theirs ? <p className={styles.note}>{t("apps.platform.accountNote")}</p> : null}
         {(theirs ? [] : accounts).map((account) => (
@@ -317,6 +329,7 @@ export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
                 ...(hook.last ? [t("apps.hooks.last", { date: displayDateTime(hook.last) })] : []),
               ].join(" · ")}</span>
               {hook.failed ? <span className={hookStyles.failed} data-platform-app-hook-failed>{t("apps.hooks.failed", { count: hook.failed, reason: runFailure(hook.lastError ?? "", t) })}</span> : null}
+              <AppHookRefused count={hook.refused} last={hook.refusedLast} why={hook.refusedWhy} />
               <code className={styles.callback}>{hook.address}</code>
             </span>
             <button type="button" className={hook.made ? styles.secondary : styles.primary} disabled={busy} data-platform-app-hook-make
@@ -340,6 +353,11 @@ export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
             </span>
           </div>
         ))}
+        {/* As long as they get, over nothing the administrator turns on or gives. */}
+        {settings.filter((each) => each.type === "addresses").map((setting) => (
+          <PlatformAppAddresses key={setting.key} session={session} appId={app.id} setting={setting} busy={busy} onChange={changed} />
+        ))}
+        {hookAddresses ? <PlatformAppHookAddresses session={session} appId={app.id} hooks={hookAddresses} busy={busy} onChange={changed} /> : null}
         {failed ? <p className={styles.error} role="alert">{failed}</p> : null}
         {outside ? <h3 className={styles.permissionsTitle}>{t("apps.platform.relayTitle")}</h3> : null}
         {recordFailed && !record ? <ReadFailed message={recordFailed} onRetry={() => setTurn((value) => value + 1)} />

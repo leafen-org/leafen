@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
-import { clearSessionIfCurrent, loadSession, sameSessionSignIn } from "@/lib/authSessionStore";
+import { clearSessionIfCurrent, loadSession, otherSessions, sameSessionSignIn } from "@/lib/authSessionStore";
 import { leaveDesktopPush } from "@/lib/desktopPush";
 import { countOutboxOf, forgetAccountOnDevice } from "@/lib/accountDeviceCopies";
 import { countChangesLeavingDevice } from "@/lib/deviceSignOutData";
+import { tellFilesNotComing } from "@/lib/filesNotComing";
 import { letGoOfChanges } from "../../../../shared-web/src/changesLetGo";
 import { unsentInServices } from "../../../../shared-web/src/keptByServices";
 import { keepSignInEnding } from "../../../../shared-web/src/signInsEnding";
@@ -12,6 +13,7 @@ import { forgetKeptBefore } from "../../../../shared-web/src/writtenHere";
 import { openInTab, underTabs, unsentInTabs } from "@/lib/windowTab";
 import type { NativePageMutationBrowser } from "@/lib/nativePageMutationBrowser";
 import {
+  accountNamed,
   createProductSignOut,
   forgetOpenSessionNotice,
   keepOpenSessionNotice,
@@ -20,8 +22,6 @@ import {
   type PendingSignOutPrompt,
 } from "@/lib/productSignOut";
 import { useProductToast } from "@/lib/productToast";
-import { isPackagedClient } from "@/lib/packagedClient";
-import { leaveServerForLocal } from "@/lib/profileSwitch";
 import { applyProfileList, LOCAL_PROFILE_ID } from "@/lib/profileRegistry";
 import { serverIdentity } from "@/lib/serverOrigin";
 import { leaveOpenPages } from "@/lib/pageLeft";
@@ -33,6 +33,8 @@ import { forgetReauthReturnPathForSignOut } from "@/lib/reauthReturnPath";
 import { goBackToAccount, type SignOutFrom } from "@/lib/signOutFrom";
 import { markSignedOutByHand } from "@/lib/signOutMarks";
 import { markOwnServerSignedOut } from "@/lib/ownServerSignOut";
+import { goOnSigningOut, stopSigningOut } from "@/lib/signOutTurns";
+import { noteStillSignedIn, tellStillSignedIn } from "@/lib/stillSignedIn";
 import { PAGES_PATH, replaceRoute } from "@/lib/router";
 import { forgetCarriedLanguage } from "@/lib/firstRunLanguage";
 import { logProductError } from "@/lib/safeErrorLog";
@@ -96,26 +98,34 @@ export function useProductSignOut<TResult>({
   local.current = { onSession, resetBootstrap };
   const currentSession = useRef(session);
   currentSession.current = session;
+  // The files put in a page that go with this sign-out, read before any is taken off.
+  const filesRead = useRef<Promise<unknown>>(Promise.resolve());
   const flow = useMemo(() => createProductSignOut({
     // What the account changed in the services here, unsent, goes with it too (accountDeviceCopies.ts).
     readPendingCount: async () => (await Promise.all([countChangesLeavingDevice(session, mutationOutbox), unsentInServices(session.user.id),
       unsentInTabs(session.user.id)])).reduce((all, some) => all + some, 0),
     // However the sign-in ends, an account with no way back in says so first (lib/signOutWayBack.ts).
     readWayBack: () => signOutAsks(session, session.user.email),
-    discardPending(told) {
+    async discardPending(told) {
       // Named before any of it goes: a store that doesn't answer lets go of it as it does (shared-web changesLetGo.ts).
       if (told) (letGoOfChanges(session.user.id), forgetKeptBefore(session.user.id));
+      await filesRead.current;
       return mutationOutbox.discardAll();
     },
     // Push delivery is forgotten with the token that registered it — a
     // browser's subscription, and the address a phone's app gave the server
     // for this account; an app's notices switch stays the person's — the
-    // pages open are left while it still answers (pageLeft.ts), and the list
+    // pages open are left while it still answers (pageLeft.ts), the blocks that
+    // wait for a file only this device has are told it isn't coming, and the list
     // keys it gave other servers' pages in this browser end with it. What
     // ends the sign-in on the server is kept first, the page leaving before
     // its revoke goes (productSignOut.ts revokeCurrentServerSession).
-    beforeRevoke: () => (keepSignInEnding(session), Promise.all([leaveDesktopPush(session), leaveOpenPages(session),
-      endListKeysGivenHere(session, listKeyHolder.current)])),
+    beforeRevoke() {
+      keepSignInEnding(session);
+      const files = tellFilesNotComing(session);
+      filesRead.current = files.read;
+      return Promise.all([leaveDesktopPush(session), leaveOpenPages(session), files.told, endListKeysGivenHere(session, listKeyHolder.current)]);
+    },
     revokeServerSession: () => revokeCurrentServerSession(api, session),
     async endLocalSession(server) {
       // Asked for, it keeps no place: the next sign-in opens the start page,
@@ -170,6 +180,7 @@ export function useProductSignOut<TResult>({
       if (replacement) return;
       local.current.resetBootstrap();
       replaceRoute(place ? signInAddress(place) : "/");
+      if (signingOutAll.current) tellStillSignedIn();
       after?.(server);
     },
     onPending: setPending,
@@ -215,8 +226,6 @@ export function useProductSignOut<TResult>({
       const asked = takeSignOutHere();
       if (!asked) return;
       signingOutAll.current = asked.which === "all";
-      // The app goes back to this device once none is left here.
-      if (asked.which === "all" && isPackagedClient()) afterSignOut.current = (server) => leaveOnceSettled(server, leaveServerForLocal);
       const from = asked.which === "one" ? asked.from : "";
       keptGoesBack.current = from ? () => void openOtherAccount(from, "", "", false, "back") : null;
       void flow.request();
@@ -233,6 +242,12 @@ export function useProductSignOut<TResult>({
       // from elsewhere, the kept account then goes back where it was asked.
       const back = keptGoesBack.current;
       keptGoesBack.current = null;
+      // Kept in the turn of "모든 계정에서 로그아웃", it ends that: this account and those after it stay, and it says so.
+      if (signingOutAll.current) {
+        signingOutAll.current = false;
+        noteStillSignedIn({ stays: [session, ...otherSessions()].map(({ user }) => accountNamed(user)) });
+        tellStillSignedIn();
+      }
       afterSignOut.current = null;
       listKeyHolder.current = "";
       comesBackTo.current = null;
@@ -249,9 +264,17 @@ export function useProductSignOut<TResult>({
   return {
     pendingSignOut,
     requestSignOut(after?: () => void) {
+      signingOutAll.current = false;
       afterSignOut.current = after ?? null;
       keptGoesBack.current = null;
       void flow.request();
+    },
+    /** Signs out for a page of another account's in the app, the next account's turn coming once this one is out (lib/signOutTurns.ts). */
+    requestSignOutInTurn() {
+      comesBackTo.current = null;
+      afterSignOut.current = (server) => void endedInTime(server ?? Promise.resolve()).then(goOnSigningOut);
+      keptGoesBack.current = () => void stopSigningOut();
+      void flow.request(false);
     },
     /**
      * Signs out for the sign-out's own address, which then signs in again to

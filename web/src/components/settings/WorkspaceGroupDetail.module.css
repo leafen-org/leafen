@@ -238,9 +238,11 @@ button.mark:focus-visible {
   margin-bottom: 20px;
 }
 
+/* It gives way to the button beside it, whose words a phone cut at its edge. */
 .search {
   display: flex;
   flex: 1;
+  min-width: 0;
   align-items: center;
   gap: 6px;
   height: 30px;
@@ -301,6 +303,11 @@ button.mark:focus-visible {
   line-height: 16px;
 }
 
+/* An email longer than the line goes on under itself, not under the row's "⋯" and off a phone's screen. */
+.personText > span {
+  overflow-wrap: anywhere;
+}
+
 .personName {
   display: flex;
   align-items: center;
@@ -318,6 +325,14 @@ button.mark:focus-visible {
 
 .phoneBadge {
   composes: tag phone yellow from "../people/NameTag.module.css";
+}
+
+.ownerBadge {
+  composes: tag purple from "../people/NameTag.module.css";
+}
+
+.phoneOwnerBadge {
+  composes: tag phone purple from "../people/NameTag.module.css";
 }
 
 .more {

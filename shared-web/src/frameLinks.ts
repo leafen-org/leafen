@@ -4,13 +4,14 @@
 // that has no look of a link (linkBoxes.ts). An address the browser opens nothing for by a press in the frame, as Safari
 // does not, is shown in that box, to be pressed here.
 import { linkBoxes, type Linked } from "./linkBoxes";
-import { followOut } from "./linkOut";
 
 const SAID = "leafen:document-preview:link";
 
 /** What the frame tells of a link: `how` it was met, and where it leads and stands in the frame. */
 type Told = {
   type: string; how?: unknown;
+  /** It was pressed by a key. */
+  byKeys?: unknown;
   link?: { key?: unknown; to?: unknown; place?: { ref?: unknown; words?: unknown }; at?: { left: number; top: number; width: number; height: number } | null } | null;
 };
 export type FrameLinks = {
@@ -52,14 +53,14 @@ export function frameLinks(frame: () => HTMLIFrameElement | null, language: stri
   return {
     hear(message) {
       if (message.type !== SAID) return false;
-      const { how, link: told } = message as Told;
+      const { how, link: told, byKeys } = message as Told;
       const link = linkOf(told);
-      if (how === "open") link?.to !== undefined && followOut(link.to) === "blocked" && boxes.press(link);
+      if (how === "open") link && boxes.follow(link);
       else if (how === "over") {
         boxes.over(link);
         if (link) window.addEventListener("pointermove", left, true);
       }
-      else if (how === "press") boxes.press(link);
+      else if (how === "press") boxes.press(link, byKeys === true);
       else if (how === "moved") boxes.moved();
       else if (how === "away") boxes.close();
       return true;

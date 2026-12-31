@@ -12,5 +12,7 @@
   "sendFailed": "Kon dit nie stuur nie. Probeer weer.",
   "cantSee": "Kan dit nie oopmaak nie",
   "willShare": "As jy dit stuur, deel jy dit met {{name}}",
+  "willLetComment": "As jy dit stuur, kan {{name}} kommentaar daarop lewer",
+  "willLetEdit": "As jy dit stuur, kan {{name}} dit wysig",
   "cantShare": "{{name}} kan dit nie oopmaak nie, en net iemand met volle toegang kan dit deel. Vra iemand met volle toegang om dit te deel."
 }

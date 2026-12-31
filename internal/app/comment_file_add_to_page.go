@@ -71,5 +71,5 @@ func addCommentFileToPage(event *core.RequestEvent, personID string, target nati
 	if err != nil || record.GetString("workspace") != comment.WorkspaceID || record.GetString("sha256") == productFileUploadPendingDigest {
 		return apiError(event, http.StatusNotFound, errorCodePageFileSaveInvalid, "No such file on that comment.")
 	}
-	return addStoredFileToPage(event, personID, input, record, "")
+	return addStoredFileToPage(event, personID, target.StoragePageID, input, record, "")
 }

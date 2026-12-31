@@ -61,7 +61,7 @@ export type RowMenuPhoneActions = {
   /** "옮기기" shown dimmed, as the desktop menu's: by the rule of every menu of the page (usePageMoveRow), or a row's own. */
   moveDisabled?: boolean;
   onTrash?: () => void;
-  /** "휴지통으로 이동" shown dimmed: a guest's page under a page they only read (useGuestEditsPageAbove). */
+  /** "휴지통으로 이동" shown dimmed (usePageTrashRow). */
   trashDisabled?: boolean;
   onCustomizeLayout?: () => void;
   /** A database's page whose database can't change its layout now (its lock): that row faint, 페이지 사용자 지정 beside it. */
@@ -284,8 +284,10 @@ export type RowMenuPhoneSidebarActions = {
   canEdit: boolean;
   /** A guest's sheet follows their access as the desktop row menu's (RowMenuSidebarActions, useGuestRowMenu). */
   guestRows?: GuestSidebarRows;
-  /** The page above isn't theirs to edit: "휴지통으로 이동" dimmed (usePageLeavesAbove). */
+  /** The page above isn't theirs to edit, so its copy goes to their private pages (duplicatesToPrivate). */
   aboveClosed?: boolean;
+  /** "휴지통으로 이동" dimmed by the rule of every menu of the page (usePageTrashRow). */
+  trashDisabled?: boolean;
   /** A member's row heading their Shared section, whose copy goes to their private pages (duplicatesToPrivate). */
   sharedHead?: boolean;
   /** "옮기기" dimmed by the rule of every menu of the page, as the desktop row menu's (usePageMoveRow). */
@@ -293,7 +295,7 @@ export type RowMenuPhoneSidebarActions = {
   /** Leaving the page topping what is shared with them, a guest's or a member's, beside favorite (RowMenuSidebarActions). */
   onLeave?: () => void;
   busy: boolean;
-  /** Whether the page's lock stops the reader's changes: its sheet keeps no duplicate, move or wiki row and dims the trash, as the desktop row menu. */
+  /** Whether the page's lock stops the reader's changes: its sheet keeps no duplicate, move or wiki row and dims the trash (trashDisabled), as the desktop row menu. */
   lockedForMe?: boolean;
   /** The favorites' copy of the page, whose menu has no duplicate or trash. */
   favoritesList: boolean;
@@ -302,7 +304,7 @@ export type RowMenuPhoneSidebarActions = {
   onDuplicate(): void;
   /** "옮기기"; none under a page locked for the reader (parentLockHolds). */
   onMove?: () => void;
-  /** None at the top of a teamspace a member may not edit in (offersPageTrash). */
+  /** None at the top of a teamspace a member may not edit in (usePageTrashRow). */
   onTrash?: () => void;
   archive?: { label: string; onToggle(): void };
   wiki?: { label: string; onToggle(): void };
@@ -343,7 +345,7 @@ export function RowMenuPhoneSidebarSheet({ actions, onClose }: { actions: RowMen
           onPress={press(actions.archive.onToggle)} /> : null],
         ["trash", canEdit && !favoritesList && actions.onTrash ? (
           <PhoneSheetRow more={false} danger icon={<Trash size="regular" />} label={t("rowMenu:actions.moveToTrash")}
-            disabled={lockedForMe || aboveClosed || (guestRows ? !guestRows.trash : false)} onPress={press(actions.onTrash)} />
+            disabled={actions.trashDisabled} onPress={press(actions.onTrash)} />
         ) : null],
         ["wiki", canEdit && actions.wiki && !lockedForMe ? <PhoneSheetRow more={false} icon={<RepeatIcon size="regular" />} label={actions.wiki.label}
           onPress={press(actions.wiki.onToggle)} /> : null],

@@ -11,6 +11,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
 
 	"leafen.org/leafen/internal/appframe"
+	"leafen.org/leafen/internal/nothingdone"
 )
 
 // packagedClientOrigins are the origins of the packaged client's own page
@@ -69,7 +70,8 @@ func socketOriginAllowed(request *http.Request, also []string) bool {
 // The response headers Leafen's client reads, which a page on another origin
 // — the packaged client's — sees only when they are exposed.
 var exposedClientHeaders = strings.Join([]string{
-	authSessionTokenHeader, "Content-Disposition", "Content-Length", "Content-Range", "ETag",
+	authSessionTokenHeader, serverMarkHeader, "Content-Disposition", "Content-Length", "Content-Range", "ETag", dataEpochHeader, dataGoesOnHeader,
+	"Retry-After", nothingdone.Header,
 }, ", ")
 
 // registerClientHeaderExposure exposes those headers wherever the CORS

@@ -35,7 +35,7 @@ func notionCopiedFileContent(
 		return nil, "", errors.New(errorCodeNotionImportFileCopyRequired)
 	}
 	blockType := kind
-	if metadata.Block == graphBlockTypeEmbed &&
+	if metadata.Block == graphBlockTypeEmbed && !(metadata.Brought && notionBundleHTMLType(file.GetString("content_type"))) &&
 		notionManagedFileContentCompatible(graphBlockTypeEmbed, canonicalGraphFileContent(file)) {
 		blockType = graphBlockTypeEmbed
 	}
@@ -98,6 +98,9 @@ func applyNotionFileAgain(
 	if err == nil {
 		// With its size as Notion keeps it, when a reading came (notion_migration_formats_media.go).
 		content, err = notionMigrationMediaContent(app, payload.MigrationID, source.SourceID, blockType, content)
+	}
+	if err == nil {
+		content, err = metadata.asMade(blockType).drawn(content)
 	}
 	if err != nil {
 		return false, false, false, err

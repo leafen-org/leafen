@@ -240,10 +240,11 @@ func admitWikiMutationKeeping(
 // insertWikiMutationJob records an admitted wiki job, with the page a
 // conversion starts from and the payload it starts with, and fences the page.
 func insertWikiMutationJob(txApp core.App, job storedWikiMutation, requestID string, target *core.Record) error {
-	if job.PayloadJSON == "" {
-		job.PayloadJSON = "{}"
+	payload, err := jobPayload(txApp, json.RawMessage(firstNonempty(job.PayloadJSON, "{}")))
+	if err != nil {
+		return err
 	}
-	_, err := txApp.DB().NewQuery(`
+	_, err = txApp.DB().NewQuery(`
 		INSERT INTO {{leafen_jobs}}
 			([[id]],[[owner]],[[workspace_id]],[[request_id]],[[request_hash]],[[kind]],[[page_id]],
 			 [[status]],[[error_code]],[[diagnostic_reference]],[[not_before]],[[created]],[[updated]],
@@ -255,7 +256,7 @@ func insertWikiMutationJob(txApp core.App, job storedWikiMutation, requestID str
 		"id": job.ID, "owner": job.ActorID, "workspaceId": job.WorkspaceID,
 		"requestId": requestID, "requestHash": job.RequestHash,
 		"kind": wikiMutationJobKind, "pageId": job.TargetPageID,
-		"now": job.CreatedAt, "maxAttempts": wikiMutationDefaultRetries, "payload": job.PayloadJSON,
+		"now": job.CreatedAt, "maxAttempts": wikiMutationDefaultRetries, "payload": string(payload),
 	}).Execute()
 	if err != nil {
 		return err

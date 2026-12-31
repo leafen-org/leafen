@@ -1,12 +1,12 @@
 package app
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"net/http"
 	"net/url"
 	"strings"
-	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -146,7 +146,7 @@ func pageLinkWithView(app core.App, principalID, path, view string) (string, err
 		return "", err
 	}
 	var pageID string
-	err = app.DB().NewQuery(`SELECT [[page_id]] FROM {{leafen_database_views}} WHERE [[id]]={:id}`).
+	err = app.DB().NewQuery(`SELECT ` + databaseViewReadPageSQL("{{leafen_database_views}}") + ` FROM {{leafen_database_views}} WHERE [[id]]={:id}`).
 		Bind(dbx.Params{"id": identity.InternalID}).Row(&pageID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return path, nil
@@ -344,32 +344,22 @@ func resolvePageLinkPath(app core.App, principalID, id string) (string, error) {
 }
 
 // notionPagePublicURL returns the address of the published site that shows
-// a page, or nil when no published site does.
-func notionPagePublicURL(app core.App, origin, workspaceID, pageID string) (any, error) {
-	sites := []struct {
-		Slug       string `db:"slug"`
-		RootPageID string `db:"root_page_id"`
-	}{}
-	if err := app.DB().NewQuery(`
-		SELECT [[slug]],[[root_page_id]] FROM {{leafen_public_sites}}
-		WHERE [[workspace_id]]={:workspaceId} AND [[published]]=1 ORDER BY [[slug]]
-	`).Bind(dbx.Params{"workspaceId": workspaceID}).All(&sites); err != nil {
+// a page, or nil when no published site does — a page in the trash is shown by
+// none, its own site's address kept for it though it is — or when the page
+// published, one above it, is closed to the connection: the address would name
+// that page and open the rest of its site (siteAddressesTold).
+func notionPagePublicURL(app core.App, origin string, identity notionOAuthBearerIdentity, pageID string) (any, error) {
+	site, found, err := siteTakingPage(context.Background(), app, identity.WorkspaceID, pageID)
+	if err != nil || !found {
 		return nil, err
 	}
-	now := time.Now().UTC()
-	for _, site := range sites {
-		_, err := authorizePublicSitePages(app, site.Slug, []string{pageID}, now)
-		if errors.Is(err, errPublicVisibilityNotFound) {
-			continue
-		}
-		if err != nil {
+	if trashed, err := pageInTrashPath(app, pageID); err != nil || trashed {
+		return nil, err
+	}
+	if site.RootPageID != pageID {
+		if _, reached, err := authorizeNotionPageMentionTarget(app, identity, "", identity.WorkspaceID, site.RootPageID); err != nil || !reached {
 			return nil, err
 		}
-		address := origin + pagesAddress("/site/"+url.PathEscape(site.Slug))
-		if pageID != site.RootPageID {
-			address += "?" + url.Values{"page": {pageID}}.Encode()
-		}
-		return address, nil
 	}
-	return nil, nil
+	return origin + site.address(pageID), nil
 }

@@ -50,7 +50,7 @@ func sharesOfAccountSQL(holder shareHolder, userParameter string, byThemselves b
 
 // shareRankSQL ranks a share's role as shareRoleRank does.
 func shareRankSQL(share string) string {
-	return `CASE ` + share + `.[[role]] WHEN 'view' THEN 1 WHEN 'comment' THEN 2 WHEN 'content_edit' THEN 3 WHEN 'edit' THEN 4 WHEN 'full_access' THEN 5 ELSE 0 END`
+	return pageShareRoleRankSQL(share + `.[[role]]`)
 }
 
 // settlePersonShares has every other share held with the person the share
@@ -70,16 +70,18 @@ func settlePersonShares(
 		change = `UPDATE {{` + holder.table + `}} SET [[role]]={:role}, [[updated_at]]=MAX([[created_at]],{:now})`
 		wider = ` AND ` + shareRankSQL("[[share]]") + `>{:rank}`
 	}
-	_, err = app.DB().NewQuery(change + ` WHERE [[id]] IN (
-		SELECT [[share]].[[id]] FROM {{` + holder.table + `}} [[share]]
+	theirs := `SELECT [[share]].[[id]] FROM {{` + holder.table + `}} [[share]]
 		WHERE [[share]].[[` + holder.column + `]]={:held}` + holder.own("[[share]]") + `
 			AND NOT ([[share]].[[principal_type]]={:type} AND [[share]].[[principal_id]]={:principal})
-			AND [[share]].[[id]] IN (` + sharesOfAccountSQL(holder, "person", person == actorID) + `)` + wider + `)`).
-		Bind(dbx.Params{
-			"held": heldID, "type": principalType, "principal": principalID, "person": person,
-			"role": role, "rank": shareRoleRank(role), "now": now.UnixMilli(),
-		}).Execute()
-	return err
+			AND [[share]].[[id]] IN (` + sharesOfAccountSQL(holder, "person", person == actorID) + `)`
+	params := dbx.Params{
+		"held": heldID, "type": principalType, "principal": principalID, "person": person,
+		"role": role, "rank": shareRoleRank(role), "now": now.UnixMilli(),
+	}
+	if _, err = app.DB().NewQuery(change + ` WHERE [[id]] IN (` + theirs + wider + `)`).Bind(params).Execute(); err != nil || role == "" {
+		return err
+	}
+	return settlePersonPageMaking(app, holder, theirs, params)
 }
 
 // takeSharesFromAccount takes an account's shares away in the workspaces the
@@ -153,19 +155,26 @@ func joinPersonShares(app core.App, userID string, now time.Time) error {
 // wider of the two roles staying.
 func giveShareToAccount(app core.App, holder shareHolder, heldID, shareID, userID string, now time.Time) error {
 	params := dbx.Params{"held": heldID, "id": shareID, "user": userID, "now": now.UnixMilli()}
-	roles := []string{}
-	if err := app.DB().NewQuery(`SELECT [[share]].[[role]] FROM {{` + holder.table + `}} [[share]]
+	held := []struct {
+		Role       string `db:"role"`
+		MakesPages bool   `db:"makes_pages"`
+	}{}
+	if err := app.DB().NewQuery(`SELECT [[share]].[[role]], [[share]].[[makes_pages]] FROM {{` + holder.table + `}} [[share]]
 		WHERE [[share]].[[id]]={:id} OR ([[share]].[[` + holder.column + `]]={:held}
 			AND [[share]].[[principal_type]]='user' AND [[share]].[[principal_id]]={:user})
-		ORDER BY ` + shareRankSQL("[[share]]") + ` DESC LIMIT 1`).Bind(params).Column(&roles); err != nil || len(roles) == 0 {
+		ORDER BY ` + shareRankSQL("[[share]]") + ` DESC`).Bind(params).All(&held); err != nil || len(held) == 0 {
 		return err
 	}
-	params["role"] = roles[0]
+	makes := false
+	for _, share := range held {
+		makes = makes || share.MakesPages
+	}
+	params["role"], params["makesPages"] = held[0].Role, makes && sharePageMakingRole(held[0].Role)
 	for _, statement := range []string{
 		`DELETE FROM {{` + holder.table + `}} WHERE [[` + holder.column + `]]={:held} AND [[id]]!={:id}
 			AND [[principal_type]]='user' AND [[principal_id]]={:user}`,
 		`UPDATE {{` + holder.table + `}} SET [[principal_type]]='user', [[principal_id]]={:user}, [[role]]={:role},
-			[[updated_at]]=MAX([[created_at]],{:now}) WHERE [[id]]={:id}`,
+			[[makes_pages]]={:makesPages}, [[updated_at]]=MAX([[created_at]],{:now}) WHERE [[id]]={:id}`,
 	} {
 		if _, err := app.DB().NewQuery(statement).Bind(params).Execute(); err != nil {
 			return err

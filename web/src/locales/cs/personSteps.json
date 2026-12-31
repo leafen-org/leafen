@@ -11,6 +11,7 @@
   "codeTitle": "Uschovejte si tento obnovovací kód",
   "codeLoading": "Vytváří se obnovovací kód…",
   "codeKept": "Kód mám uložený jinde než na tomto serveru",
+  "codeRemade": "Obnovovací kód byl mezitím změněn jinde, proto byl vytvořen nový. Ten, který jste viděli předtím, vyhoďte a uschovejte si ten, který se zobrazuje teď.",
   "show": "Zobrazit",
   "showNote": "Zobrazí se jen vám, a to jednou. Váš agent ho nikdy neuvidí.",
   "ended": "Toto již skončilo. Požádejte svého agenta, aby to připravil znovu.",

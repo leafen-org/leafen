@@ -27,6 +27,8 @@
   "creating": "A criar…",
   "restricted": "A sua organização só permite que os proprietários e administradores criem novos espaços de trabalho com o domínio do seu e-mail. Peça a um administrador que o convide para um espaço de trabalho.",
   "join": {
+    "windowTitle": "Entrar num espaço de trabalho",
+    "creationKept": "Só os proprietários e administradores da sua organização podem criar novos espaços de trabalho.",
     "title": "Espaços de trabalho em que pode entrar",
     "members_one": "{{count}} membro",
     "members_many": "{{count}} membros",
@@ -34,6 +36,7 @@
     "join": "Entrar",
     "joining": "A entrar…",
     "disabled": "A política deste servidor não permite adicionar membros a espaços de trabalho.",
+    "closed": "Já não é possível entrar neste espaço de trabalho com o domínio do seu e-mail.",
     "failed": "Não foi possível entrar no espaço de trabalho. Tente novamente.",
     "loadFailed": "Não foi possível carregar os espaços de trabalho em que pode entrar"
   }

@@ -52,7 +52,7 @@
     "items": [
       "Otvorite app.notion.com/developers/connections („Developer connections” u Notionovim razvojnim alatima) i prijavite se u Notion ako to zatraži. Vezu može stvoriti samo vlasnik tog radnog prostora u Notionu (na planovima Business i Enterprise vlasnici to mogu dopustiti i članovima), pa ako to niste vi, zamolite vlasnika da je stvori.",
       "Ako na popisu već postoji veza koju ste prije izradili za Leafen, otvorite je umjesto da stvarate novu (onu koju više ne koristite možete izbrisati na njezinoj stranici u odjeljku „Danger zone”). U suprotnom kliknite „New connection”, u „Connection name” upišite naziv, primjerice Leafen, provjerite je li „Development workspace” radni prostor koji želite premjestiti (kasnije se ne može promijeniti), pod „Authentication method” ostavite „API token”, pod „Token expiration” ostavite „No expiration” i kliknite „Create connection”. Token koji istekne kasnije onemogućuje „Ponovno uvezi promjene”. Stvaranjem veze prihvaćate Notionove uvjete za razvojne programere.",
-      "Na stranici veze otvorite „Content access” i kliknite „Edit access”. U prozoru koji se otvori stranice su raspoređene u grupe (vaši timski prostori, stranice podijeljene s vama, vaše privatne stranice): otvorite svaku grupu, označite stranice najviše razine koje želite premjestiti i kliknite „Save”. Stranice ispod njih prenose se zajedno s njima.",
+      "Na stranici veze otvorite „Content access” i kliknite „Edit access”. U prozoru koji se otvori stranice su raspoređene u grupe (vaši timski prostori, stranice podijeljene s vama, vaše privatne stranice): otvorite svaku grupu, označite stranice najviše razine koje želite premjestiti i kliknite „Save”. Stranice ispod njih prenose se zajedno s njima. Stranica koja je zasebno uklonjena s ove veze ne prenosi se, a ako je redak baze podataka, Notion to ne javlja i Leafen vam možda neće moći reći da nedostaje.",
       "Kad se vratite u „Configuration”, pod „Capabilities” označite „Read content” i „Read comments” (bez „Read comments” komentari se ne prenose). Leafen samo čita pa „Update content”, „Insert content” i „Insert comments” mogu ostati isključeni. Pod „User capabilities” odaberite „Read user information including email addresses” (kako bi se osobe iz Notiona prema e-pošti povezale s članovima Leafena i kako biste ih mogli pozvati). Zatim kopirajte token (ntn_…) gumbom za kopiranje pokraj „API token”. Ako ispod tokena piše „Expires …”, najprije postavite „New token expiration” na „No expiration” i izradite novi token gumbom za osvježavanje pokraj njega."
     ],
     "token": "Zatim stavite token u polje „Notion API token” u nastavku."
@@ -151,6 +151,9 @@
     "someFailed_one": "{{failed}} od {{total}} stavki nije uvezena.",
     "someFailed_few": "{{failed}} od {{total}} stavki nisu uvezene.",
     "someFailed_other": "{{failed}} od {{total}} stavki nije uvezeno.",
+    "someIn_one": "Uvezena je {{count}} datoteka.",
+    "someIn_few": "Uvezene su {{count}} datoteke.",
+    "someIn_other": "Uvezeno je {{count}} datoteka.",
     "unfinished": "Uvoz „{{names}}” nije dovršen – uvezeno je {{imported}} od {{total}}. Odaberite iste datoteke za isto mjesto da biste uvezli preostalih {{remaining}} datoteka.",
     "unfinishedSending": "Uvoz „{{names}}” nije dovršen – slanje je zaustavljeno na {{imported}} od {{total}}, pa još ništa nije uvezeno. Odaberite iste datoteke za isto mjesto da biste poslali preostalih {{remaining}} datoteka i uvezli ih.",
     "endedShort": "Uvezeno je {{imported}} od {{total}}. Odaberite iste datoteke za isto mjesto da biste uvezli preostalih {{remaining}} datoteka.",
@@ -158,6 +161,10 @@
     "title_few": "{{count}} datoteke za uvoz",
     "title_other": "{{count}} datoteka za uvoz",
     "lossNote": "Svaka datoteka postaje vlastita stranica (CSV datoteka vlastita baza podataka), a ZIP svoje mape čuva kao stranice. Oblikovanje, poveznice, tablice i slike zadržavaju se; boje, komentari i raspored stranice ne.",
+    "reading": "Čitanje datoteka…",
+    "nothingInZip": "U ovoj ZIP datoteci nema datoteka za uvoz.",
+    "noPages": "Nijedna od ovih datoteka ne može postati stranica pa ništa nije uvezeno.",
+    "pdfOnItsOwn": "Izdvojite PDF iz ZIP datoteke i uvezite ga zasebno da postane stranica.",
     "start": "Uvezi sve",
     "pending": "Na čekanju",
     "converting": "Pretvaranje",
@@ -291,6 +298,9 @@
       "database_template_one": "{{count}} predložak baze podataka – {{why}}",
       "database_template_few": "{{count}} predloška baze podataka – {{why}}",
       "database_template_other": "{{count}} predložaka baze podataka – {{why}}",
+      "row_one": "{{count}} redak – {{why}}",
+      "row_few": "{{count}} retka – {{why}}",
+      "row_other": "{{count}} redaka – {{why}}",
       "what": {
         "page": "Stranica",
         "page_or_database": "Stranica ili baza podataka",
@@ -299,6 +309,7 @@
         "synced_block": "Sinkronizirani blok",
         "page_link": "Poveznica na stranicu",
         "database_template": "Predložak baze podataka",
+        "row": "Redak",
         "block": "Blok"
       },
       "why": {
@@ -332,13 +343,14 @@
         "database_unavailable": "baza podataka koju Notion nije dostavio ili čiji izvor nije stigao",
         "linked_source_outside": "prikazuje bazu podataka koju ovaj uvoz nije obuhvatio – uvezite zajedno s tom bazom podataka i ona će se prenijeti",
         "linked_source_outside_named": "prikazuje „{{source}}”, bazu podataka koju ovaj uvoz nije obuhvatio – uvezite zajedno s tom bazom podataka i ona će se prenijeti",
-        "linked_source_unavailable": "Notion ovoj vezi nije dao bazu podataka koju prikazuje",
+        "linked_source_unavailable": "Notion ovoj vezi nije dao izvornu bazu podataka ovog prikaza",
         "view_type_unsupported": "raspored prikaza koji Leafen nema",
         "object_name_ambiguous": "nekoliko redaka dijeli isto ime pa veza nije uspostavljena",
         "view_setting_omitted": "neke postavke prikaza nisu prenesene",
         "view_property_unresolved": "prikaz koji navodi svojstvo koje nije preneseno",
         "stale_hidden_view_property_setting_ignored": "izostavljena je skrivena postavka svojstva kojeg više nema",
         "view_row_order_unavailable": "Notion ne dostavlja ručno zadani redoslijed",
+        "view_subitems_not_said": "ima relaciju nalik na relaciju podstavki, ali Notion ne navodi jesu li podstavke uključene – ako ste ih koristili, u Leafenu uključite Podstavke pod Više postavki te baze podataka i odaberite tu relaciju",
         "view_subitems_relation_unknown": "Notion ne navodi koja relacija ugnježđuje podstavke – uključite „Podstavke” u izborniku „Više postavki” baze podataka u Leafenu i odaberite tu relaciju",
         "property_values_preserved": "zadržano kao tekst kako ga je Notion prikazao, prema odabiru plana",
         "page_not_given": "izostavljeno jer Notion to nije dao ovoj vezi",
@@ -346,7 +358,8 @@
         "moved_not_given": "Notion to ovaj put nije dao ovoj vezi; ostavljeno onako kako je premješteno",
         "synced_block_not_given": "izostavljeno jer Notion ovoj vezi nije dao izvornik",
         "link_target_not_given": "izostavljeno jer Notion ovoj vezi nije dao stranicu na koju poveznica vodi",
-        "template_not_given": "izostavljeno jer Notion to nije dao ovoj vezi"
+        "template_not_given": "izostavljeno jer Notion to nije dao ovoj vezi",
+        "row_not_given": "izostavljeno, iako ovamo vode relacije iz drugih redaka: Notion te podatke nije dao ovoj vezi"
       }
     },
     "notGiven_one": "Notion ovoj vezi nije dao: {{count}} – pogledajte to prije nego što prestanete koristiti Notion.",
@@ -414,7 +427,22 @@
     "formValues_other": "{{count}} vrijednosti upisanih u polja obrasca nije uvezeno",
     "pdfParts_one": "{{count}} dio PDF-a nije se mogao pročitati",
     "pdfParts_few": "{{count}} dijela PDF-a nisu se mogla pročitati",
-    "pdfParts_other": "{{count}} dijelova PDF-a nije se moglo pročitati"
+    "pdfParts_other": "{{count}} dijelova PDF-a nije se moglo pročitati",
+    "otherFiles_one": "{{count}} datoteka nije postala stranica",
+    "otherFiles_few": "{{count}} datoteke nisu postale stranice",
+    "otherFiles_other": "{{count}} datoteka nije postalo stranica",
+    "automationsToChoose_one": "{{count}} automatizacija uvezena je pauzirana: ponovno odaberite navedeno u nastavku, a zatim je uključite",
+    "automationsToChoose_few": "{{count}} automatizacije uvezene su pauzirane: ponovno odaberite navedeno u nastavku, a zatim ih uključite",
+    "automationsToChoose_other": "{{count}} automatizacija uvezeno je pauzirano: ponovno odaberite navedeno u nastavku, a zatim ih uključite",
+    "buttonsToChoose_one": "{{count}} gumb ima radnje koje treba ponovno odabrati",
+    "buttonsToChoose_few": "{{count}} gumba imaju radnje koje treba ponovno odabrati",
+    "buttonsToChoose_other": "{{count}} gumba ima radnje koje treba ponovno odabrati"
+  },
+  "chooseAgain": {
+    "actions_one": "radnja {{numbers}}",
+    "actions_few": "radnje {{numbers}}",
+    "actions_other": "radnje {{numbers}}",
+    "trigger": "njezin okidač ili prikaz na koji se odnosi"
   },
   "archive": {
     "targetNotFresh": "Leafen datoteku možete uvesti samo u prazan radni prostor. U izborniku radnog prostora odaberite „Novi radni prostor”, zatim „Uvezi iz drugog Leafena” i datoteka će se uvesti tamo.",
@@ -437,6 +465,17 @@
     "leftOut_one": "Uvezeno je sve osim {{count}} mjesta, koje je prazno ili jednostavnije nego prije: {{pages}}",
     "leftOut_few": "Uvezeno je sve osim {{count}} mjesta, koja su prazna ili jednostavnija nego prije: {{pages}}",
     "leftOut_other": "Uvezeno je sve osim {{count}} mjesta, koja su prazna ili jednostavnija nego prije: {{pages}}",
+    "lost": {
+      "icon": "ikona",
+      "cover": "naslovnica",
+      "style": "stil",
+      "reactions": "reakcije",
+      "verification": "potvrda",
+      "wiki": "postavke wikija",
+      "times": "datumi",
+      "people": "tko ju je stvorio",
+      "formatting": "oblikovanje teksta"
+    },
     "openFirstPage": "Otvori prvu stranicu",
     "diagnosticId": "Dijagnostički ID: {{id}}",
     "errorDetail": "Tehnički detalj: {{detail}}",
@@ -452,10 +491,14 @@
     "intoWorkspaceBody": "Ovaj radni prostor već ima stranice, pa se {{name}} uvozi kao premještanje: odaberite stranicu pod koju ide i provjerite što se premješta, a dolazi sa svojim relacijama i datotekama. Da biste ga u cijelosti vratili kao zaseban radni prostor, stvorite novi radni prostor.",
     "intoWorkspaceBodyChoose": "Ovaj radni prostor već ima stranice, pa se Leafen datoteka uvozi kao premještanje, pod stranicu koju odaberete, sa svojim relacijama i datotekama. Da biste je u cijelosti vratili kao zaseban radni prostor, stvorite novi radni prostor.",
     "intoWorkspace": "Uvezi",
+    "againTitle": "Ponovni uvoz Leafen datoteke",
+    "againBody": "Sadržaj datoteke {{name}} već je prije uvezen u ovaj radni prostor, na mjesto <place>{{place}}</place>. Ponovnim uvozom ondje se dodaje ono što je novo i ažurira ono što se promijenilo u datoteci. Ono što ste promijenili samo ovdje ostaje; gdje se promijenila i datoteka, vaše zamjenjuje verzija iz datoteke, a vidjet ćete gdje je to bilo.",
+    "again": "Uvezi ponovno",
     "moveTitle": "Uvezi Leafen datoteku",
     "moveRefused": "Nije moguće pročitati Leafen datoteku. Ponovno je izvezite iz Leafena i pokušajte još jednom.",
     "moveRefusedWhy": "Nije moguće pročitati Leafen datoteku – {{detail}}. Ponovno je izvezite iz Leafena i pokušajte još jednom.",
     "notLeafenFile": "Ova ZIP datoteka nije Leafenova datoteka. Ako ju je izvezla druga aplikacija, stavite ju u „{{box}}” iznad, u uvoz.",
+    "fileNewer": "Ova je datoteka izrađena u novijoj verziji Leafena pa se ovdje još ne može pročitati. Ažurirajte Leafen na ovom poslužitelju i moći će se uvesti.",
     "fileDamaged": "Leafenova je datoteka oštećena ili ju je drugi program ponovno komprimirao pa se nije mogla pročitati. Odaberite datoteku onakvu kakvu ju je Leafen izvezao ili je ponovno izvezite iz Leafena.",
     "fileStopped": "Leafen se zaustavio tijekom uvoza ove datoteke. Pokušajte ponovno.",
     "moveEarlierFailed": "Nije moguće učitati ono što je prije uvezeno iz Leafen datoteka",
@@ -466,6 +509,11 @@
     "moveAgain": "Za ponovni uvoz ponovno izvezite iste stranice iz Leafena i odaberite tu datoteku na kartici Leafen u prozoru Uvoz."
   },
   "csvWindow": {
+    "notCsv": {
+      "excel": "Ovo je Excel datoteka. Spremite je kao CSV u Excelu, zatim odaberite tu datoteku.",
+      "spreadsheet": "Ovo je proračunska tablica. Izvezite je kao CSV iz programa u kojem je nastala, zatim odaberite tu datoteku.",
+      "other": "Ovo nije CSV datoteka. Odaberite tablicu spremljenu kao CSV."
+    },
     "location": "Mjesto uvoza",
     "searchPages": "Pretraži stranice…",
     "searchPagesOrDatabases": "Pretraži stranice ili baze podataka…",
@@ -592,7 +640,16 @@
     "tooMany_other": "Možete odabrati najviše {{count}} datoteka odjednom.",
     "tooLarge": "Svaka datoteka može imati najviše {{size}} MiB.",
     "remove": "Ukloni {{name}}",
-    "continue": "Nastavi"
+    "continue": "Nastavi",
+    "linkedNotes": {
+      "markdown": "Ove su bilješke međusobno povezane. Premjestite ih pomoću Markdown alata u dodatku Alati za uvoz kako biste zadržali njihove poveznice i slike. Ako nastavite ovdje, [[poveznice]] ostaju kao tekst.",
+      "logseq": "Ove su bilješke međusobno povezane. Premjestite ih pomoću Logseq alata u dodatku Alati za uvoz kako biste zadržali njihove poveznice i slike. Ako nastavite ovdje, [[poveznice]] ostaju kao tekst."
+    },
+    "linkedNotesMove": {
+      "markdown": "Premjesti pomoću Markdown alata",
+      "logseq": "Premjesti pomoću Logseq alata"
+    },
+    "linkedNotesInstall": "Instaliraj Alate za uvoz"
   },
   "history": {
     "planChanged": "Plan se promijenio. Ponovni uvoz premješta sadržaj u skladu s novim planom.",
@@ -808,7 +865,7 @@
     "phaseStill": "bez promjene: {{time}} – nastavlja se samo od sebe",
     "phaseReadMadeLater": "{{read}}. Kad čitanje završi, Leafen će sve stvoriti.",
     "phaseReadChangesLater": "{{read}}. Sve iz posljednjeg dovršenog premještanja ({{time}}) već je ovdje; kad čitanje završi, promijenit će se samo ono što se promijenilo u Notionu.",
-    "tally": "Novo: {{made}} · promijenjeno: {{changed}} · zadržano: {{kept}}",
+    "tally": "S brojenjem svakog bloka — novo: {{made}} · promijenjeno: {{changed}} · zadržano: {{kept}}",
     "openReport": "Otvori izvješće o uvozu",
     "closeAnytime": "Možete zatvoriti ovaj prozor. Uvoz se nastavlja, a kad završi ili stane, obavijest stiže u Pristiglo.",
     "stopped": "Uvoz je zaustavljen.",
@@ -839,6 +896,14 @@
     "draftFailed": "Nije moguće pripremiti uvoz. Pokušajte ponovno.",
     "done": "Uvoz dovršen",
     "moved": "Premješteno: stranice {{pages}} · baze podataka {{databases}} · retci {{rows}}",
+    "overwritten_one": "{{shown}} mjesto koje je promijenjeno i ovdje zamijenjeno je promjenom iz izvora",
+    "overwritten_few": "{{shown}} mjesta koja su promijenjena i ovdje zamijenjena su promjenama iz izvora",
+    "overwritten_other": "{{shown}} mjesta koja su promijenjena i ovdje zamijenjeno je promjenama iz izvora",
+    "overwrittenWas": "Prije:",
+    "overwrittenWasEmpty": "prazno",
+    "overwrittenMore_one": "Još {{shown}} mjesto navedeno je u izvješću o uvozu.",
+    "overwrittenMore_few": "Još {{shown}} mjesta navedena su u izvješću o uvozu.",
+    "overwrittenMore_other": "Još {{shown}} mjesta navedeno je u izvješću o uvozu.",
     "movedPlanned": "U planu su bili: stranice {{pages}} · baze podataka {{databases}} · retci {{rows}}.",
     "movedFewer": "Ono čega je manje nego u planu Notion nije dao uvozu: izbrisano je ili premješteno u Notionu nakon skeniranja ili izvor nije podijeljen s ovom vezom.",
     "movedMore": "Ono čega je više nego u planu uvoz je pronašao povrh skeniranja: čita i sadržaj redaka, u kojem je pronašao stranice i baze podataka koje skeniranje nije, ili su one nakon skeniranja nastale u Notionu ili dodane ovoj vezi.",
@@ -979,14 +1044,18 @@
     "stagingName": "Premješta se iz alata {{name}}",
     "bundleRefused": "Nije moguće uvesti paket. Pokušajte ga ponovno izraditi u dodatku.",
     "bundleRefusedWhy": "Nije moguće uvesti paket – {{detail}}. Ispravite to u dodatku i ponovno ga izradite.",
+    "refusalDetails": "Detalji",
     "bundleUnreadable": "Nije moguće pročitati datoteku paketa koju je izradio dodatak. Pokušajte je ponovno izraditi u dodatku.",
     "bundleNotFitting": "Leafen ne može uvesti neke dijelove paketa koji je izradio dodatak. Ponovno ga izradite u dodatku, a ako to ne pomogne, obavijestite autora dodatka.",
     "bundleStopped": "Leafen je stao tijekom uvoza paketa. Pokušajte ponovno.",
     "allRoots": "Odaberi sve",
     "moreRoots": "Ove su stranice također na vrhu datoteke, ali prošli put nisu bile uvezene. Odaberite bilo koje za uvoz sada.",
     "again": "Ponovni uvoz iz novog paketa",
-    "againLead": "Ponovno pokreće posljednji plan: novo se uvozi, ono što se promijenilo u alatu {{name}} ažurira se, a ono što ste promijenili u ovom radnom prostoru ostaje.",
-    "earlier": "Već ste prije premještali iz ovog alata u ovaj radni prostor. Ponovno premještanje istog sadržaja nastavlja taj uvoz; sve ostalo premješta se zasebno.",
+    "renamed_one": "Čini se da je {{count}} bilješka preimenovana ili premještena, pa je ovdje dvaput: onakva kakva je bila i onakva kakva je sada. Ako ste nešto dodali u stariju, prenesite to u noviju, a stariju premjestite u smeće.",
+    "renamed_few": "Čini se da su {{count}} bilješke preimenovane ili premještene, pa je svaka ovdje dvaput: onakva kakva je bila i onakva kakva je sada. Ako ste nešto dodali u neku stariju, prenesite to u noviju, a stariju premjestite u smeće.",
+    "renamed_other": "Čini se da je {{count}} bilješki preimenovano ili premješteno, pa je svaka ovdje dvaput: onakva kakva je bila i onakva kakva je sada. Ako ste nešto dodali u neku stariju, prenesite to u noviju, a stariju premjestite u smeće.",
+    "againLead": "Ponovno pokreće posljednji plan: novo se uvozi, a ono što se promijenilo u alatu {{name}} ažurira se. Ono što ste promijenili samo u ovom radnom prostoru ostaje; gdje se promijenilo i u alatu {{name}}, vaše zamjenjuje njegova verzija, a vidjet ćete gdje je to bilo.",
+    "earlier": "Već ste prije premještali iz ovog alata u ovaj radni prostor. Ponovno premještanje istog sadržaja nastavlja taj uvoz; sve ostalo premješta se zasebno. Kad se uvoz nastavi, ono što ste promijenili ovdje zamjenjuje se ondje gdje se promijenila i verzija iz alata.",
     "earlierFailed": "Nije moguće učitati ono što je iz ovog alata prethodno premješteno",
     "driveVaults": "Obsidianovi trezori na vašem Disku",
     "driveVaultsFailed": "Nije moguće učitati trezore na vašem Disku",
@@ -1001,6 +1070,7 @@
       "import": "Provjera i uvoz paketa"
     },
     "stagingLead": "Kad završi, prikazuje se skica onoga što se premješta. Ovo se mjesto briše po završetku uvoza.",
+    "stagingLeadAgain": "Kad paket stigne, nastavlja se posljednji uvoz prema svojem planu. Privremeni radni prostor u kojem je paket briše se kad uvoz završi.",
     "findTitle": "Pronađi još dodataka",
     "findMore": "Dodaci koji prenose sadržaj iz drugih alata",
     "findFirst": "Dodaci koji prenose sadržaj iz alata kao što je Obsidian",

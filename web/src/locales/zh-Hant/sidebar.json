@@ -171,6 +171,7 @@
     }
   },
   "logOutAll": "登出所有帳號",
+  "logOutAllStillIn": "仍保持登入：{{accounts}}",
   "settings": "設定",
   "memberCount_other": "{{count}} 位成員",
   "workspaceExportPhase_scope": "正在確認匯出範圍",
@@ -257,7 +258,6 @@
   "moreMenu": "更多",
   "moreMenuTip": "資源庫、垃圾桶、更多…",
   "phoneTabBar": "導覽",
-  "phoneMembers": "成員",
   "phoneSettings": "通知與設定",
   "manualOrderConfirm": "要改用手動排序嗎？",
   "manualOrderConfirmDetail": "你先前在{{section}}設定的手動順序將會消失。",

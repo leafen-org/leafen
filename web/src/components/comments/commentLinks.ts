@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import type { CommentService } from "@/lib/commentService";
+import { commentLinkId } from "@/lib/blockAddress";
 import { commentLinkTarget } from "@/lib/commentLinkTargets";
 import { pageHref } from "@/lib/navigation";
 import { openedInApp } from "@/lib/router";
@@ -18,7 +19,6 @@ import { askPageNotifyMenu, PAGE_NOTIFICATIONS_LINK } from "./pageNotifyMenuAsk"
 // chosen, with a card saying none is left (GoneDiscussionCard), and a page's
 // opens nothing.
 
-const COMMENT_LINK = /^#comment-(.+)$/u;
 // What a copied link says of itself (?source=copy_link).
 const COPIED = "copy_link";
 
@@ -38,16 +38,6 @@ function openedAtCopiedLink() {
   address.searchParams.delete("source");
   replaceShownAddress(`${address.pathname}${address.search}${address.hash}`);
   return true;
-}
-
-function linkedCommentId() {
-  const match = COMMENT_LINK.exec(window.location.hash);
-  if (!match) return null;
-  try {
-    return decodeURIComponent(match[1]);
-  } catch {
-    return null;
-  }
 }
 
 /**
@@ -71,7 +61,7 @@ export function useCommentLinkOpen(service: CommentService | null, pageId: strin
         openComments({ pageId, all: true });
         return;
       }
-      const linkedId = linkedCommentId();
+      const linkedId = commentLinkId(window.location.hash);
       if (!linkedId || !service) return;
       // Loaded at the address — a new tab, a reload, a link from outside — rather than gone to in the app.
       const atLoad = !inApp && !openedInApp();

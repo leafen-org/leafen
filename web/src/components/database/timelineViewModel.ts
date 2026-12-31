@@ -112,12 +112,15 @@ export function timelineDayLabelsOnTick(zoom: TimelineZoom) {
 /**
  * How many of a zoom's columns apart its lines down the days stand, each at a
  * column's start, or none: each quarter hour under 시간, each hour under 일,
- * each day under 주, none from 2주 on (TimelineTickLines).
+ * each day under 주, none under 2주 and 월, each month's first from 분기 on,
+ * whose weekends, too narrow to tell, are not shaded (TimelineTickLines).
  */
-export function timelineLineColumns(zoom: TimelineZoom) {
+export function timelineLineColumns(zoom: TimelineZoom): TimelineLineColumns {
   const { stepMinutes, labelMinutes } = ZOOM_SETTINGS[zoom];
+  if (zoom === "quarter" || zoom === "year" || zoom === "5_years") return "months";
   return zoom === "hours" || zoom === "day" ? (labelMinutes ?? stepMinutes!) / stepMinutes! : zoom === "week" ? 1 : 0;
 }
+export type TimelineLineColumns = number | "months";
 
 export function addTimelineDays(date: Date, days: number) {
   const next = new Date(date);
@@ -304,12 +307,22 @@ export function timelineHourSpan(
  * The top row of a timeline's head: each day under the hour zooms ("11월 25일"),
  * each year under 5년 ("2026년"), else each month ("1월"), never with a year of
  * its own, this year's or another's, across a year's end too — the heading
- * names the year (timelineHeadingLabel).
+ * names the year (timelineHeadingLabel). Under 분기 and 년, whose days are
+ * named by their Mondays, a month is named from its first Monday's tick.
  */
 export function timelineTopSpans(days: Date[], zoom: TimelineZoom, locale?: string) {
   if (zoom === "hours" || zoom === "day") return timelineMonthSpans(days, (date) => timelineDateText(date, "shortDay", locale), "day");
   if (zoom === "5_years") return timelineMonthSpans(days, (date) => timelineDateText(date, "year", locale), true);
-  return timelineMonthSpans(days, (date) => timelineDateText(date, "month", locale));
+  const months = timelineMonthSpans(days, (date) => timelineDateText(date, "month", locale));
+  return zoom === "quarter" || zoom === "year" ? fromFirstMondays(days, months) : months;
+}
+
+function fromFirstMondays(days: readonly Date[], months: readonly TimelineMonthSpan[]) {
+  const begun = months.map((month) => {
+    const first = days[month.start - 1];
+    return { ...month, start: first.getDate() === 1 ? month.start + (8 - first.getDay()) % 7 : month.start };
+  }).filter(({ start }) => start <= days.length);
+  return begun.map((month, index) => ({ ...month, span: (begun[index + 1]?.start ?? days.length + 1) - month.start }));
 }
 
 export function timelineMonthSpans(

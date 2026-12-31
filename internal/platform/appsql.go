@@ -15,6 +15,8 @@ import (
 	"modernc.org/libc"
 	"modernc.org/sqlite"
 	sqlitelib "modernc.org/sqlite/lib"
+
+	"leafen.org/leafen/internal/keptroom"
 )
 
 // A worker's SQL runs on its app's connection through SQLite's own calls
@@ -163,7 +165,15 @@ func (data *appData) ask(ctx context.Context, statements []appStatement, batch, 
 	if reading {
 		begin = "BEGIN"
 	}
-	if err := data.plain(begin); err != nil {
+	err := data.plain(begin)
+	if err != nil && data.noRoom() {
+		// A full disk has no room even for what SQLite keeps beside a file as it is
+		// first read since the server started: with that, everything still reads and
+		// can be deleted, while what would add more is refused (disk_room.go).
+		defer keptroom.MakingRoom()()
+		err = data.plain(begin)
+	}
+	if err != nil {
 		return nil, err
 	}
 	data.altered = false
@@ -300,11 +310,16 @@ func (data *appData) statement(ctx context.Context, asked appStatement, batch, r
 		return nil, 0, errors.New("there is no statement")
 	}
 	defer sqlitelib.Xsqlite3_finalize(data.tls, compiled)
-	if reading && sqlitelib.Xsqlite3_stmt_readonly(data.tls, compiled) == 0 {
+	writes := sqlitelib.Xsqlite3_stmt_readonly(data.tls, compiled) == 0
+	if reading && writes {
 		return nil, 0, errors.New("the manifest says this action only reads (reads): it can't change the app's data")
 	}
 	if does.adds && data.diskLow != nil && data.diskLow() {
 		return nil, 0, failure(reasonDiskLow, "%s", errDiskLow.Message)
+	}
+	// What takes rows away is how room comes back, on a full disk as well.
+	if writes && !does.adds {
+		defer keptroom.MakingRoom()()
 	}
 	// It is the last row's, whichever statement put it in: the second of an order's lines would take the first's.
 	if batch && does.asksRow {

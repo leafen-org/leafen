@@ -99,7 +99,8 @@ const worn = new Map();
 let come = 0;
 // How long the faces a text is drawn in wait for one another, to be given to the page together.
 const TOGETHER_MS = 5000;
-const keyOf = (family, face, range) => `${family}|${face.weight}|${face.style}|${range}`;
+// By its file too: one file's page may have a face with its most used letters alone (fonts.js), and the next one's the whole of it.
+const keyOf = (family, face, range) => `${family}|${face.weight}|${face.style}|${range}|${face.files[0]}`;
 function wear(vendor, family, face, range) {
   const key = keyOf(family, face, range);
   if (!worn.has(key)) {
@@ -268,9 +269,12 @@ export function wearEditorFonts(root, base = new URL("./", import.meta.url).href
     if (!fonts?.facesNamed) return;
     const put = kept ? wearKept : wear;
     const wanted = new Map(); // the faces read, by family
+    // Of a face the file is handed with its most used letters alone (fonts.js), those, and the whole of it where they can't be had.
+    const files = fonts.filesRead && await filesHanded(fonts);
+    const read = (face) => (files ? { ...face, files: fonts.filesRead(face.files, files) } : face);
     const want = (family, face, range) => {
       const faces = wanted.get(family) ?? wanted.set(family, new Set()).get(family);
-      faces.add(put(vendor, family, face, range));
+      faces.add(put(vendor, family, read(face), range));
     };
     let changed = false; // whether text goes to another family
     const page = pageOf(root);

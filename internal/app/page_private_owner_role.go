@@ -105,7 +105,27 @@ func privatePageOwnerRole(app core.App, workspaceID, pageID, ownerID string) (pa
 	if err != nil {
 		return pageAccessRoleNone, false, err
 	}
-	return pageAccessRoleFromTeamspaceRole(stored), true, nil
+	role := pageAccessRoleFromTeamspaceRole(stored)
+	if holder := ids[len(ids)-1]; holder != pageID {
+		role, err = roleGivenBelow(app, role, holder)
+	}
+	return role, true, err
+}
+
+// privatePageOwnerHolds is whether a private page's owner holds it by owning
+// it, as opening it decides (decidePersonPageRole): while they are a member of
+// its workspace, or ask to be one and keep private pages meanwhile. Taken out
+// of the workspace, they open it only by a share, as anyone, though it stays
+// named theirs for when they come back.
+func privatePageOwnerHolds(app core.App, ownerID string, workspace *core.Record) (bool, error) {
+	if workspace == nil {
+		return false, nil
+	}
+	role, err := workspaceRoleOf(app, ownerID, workspace.Id)
+	if err != nil || role != "" {
+		return err == nil, err
+	}
+	return pendingGuestPrivatePages(app, ownerID, workspace)
 }
 
 // setPagePrivateOwnerRole changes the owner's role on a page of their
@@ -133,8 +153,17 @@ func setPagePrivateOwnerRole(
 		return err
 	}
 	next := pageAccessRoleFromTeamspaceRole(input.Role)
+	// The role they have, on a page that follows the one above, unlinks it
+	// alone, as anyone's from above does; elsewhere it changes nothing.
 	if next == current {
-		return publicMutationRefused("role is the owner's role on the page already")
+		ids, err := loadPageAccessAncestorIDs(app, workspaceID, page.Id)
+		if err != nil {
+			return err
+		}
+		if len(ids) < 2 {
+			return publicMutationRefused("role is the owner's role on the page already")
+		}
+		return cutPageShareInheritance(app, authorization, now)
 	}
 	if owner == authorization.Workspace.PrincipalID && next < pageAccessRoleFullAccess {
 		if err := ownerKeepsSomeoneWithFullAccess(app, workspaceID, page.Id, owner, errPrivateOwnerKeepsFullAccess); err != nil {
@@ -229,13 +258,20 @@ func pageFullAccessBesides(app core.App, workspaceID, pageID, ownerID string) (b
 
 // pagePrivateOwnerRelinkChange is how linking an unlinked private page again
 // changes its owner's role: to what the page above gives them; nil where it
-// stays.
+// stays, or where they hold neither by owning them.
 func pagePrivateOwnerRelinkChange(
 	ctx context.Context, app core.App, page *core.Record, parentID string,
 ) (*publicMutationRelinkChange, error) {
 	owner, workspaceID := page.GetString(privatePageOwnerField), page.GetString("workspace")
 	if page.GetString("teamspace_id") != "" || owner == "" || owner == leafenSystemAuthorID {
 		return nil, nil
+	}
+	workspace, err := findRecordRemembered(app, workspacesCollection, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	if holds, err := privatePageOwnerHolds(app, owner, workspace); err != nil || !holds {
+		return nil, err
 	}
 	here, _, err := privatePageOwnerRole(app, workspaceID, page.Id, owner)
 	if err != nil {

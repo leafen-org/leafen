@@ -1,16 +1,14 @@
 package app
 
 import (
-	"errors"
-	"syscall"
+	sqlite3 "modernc.org/sqlite/lib"
+
+	"leafen.org/leafen/internal/keptroom"
 )
 
-// diskFull says whether a failure is the disk, or the account's quota on
-// it, having no room left: the system's own word for it, as every place that
-// tells a person to free space asks (a backup file, a scheduled backup, a
-// file upload, the start's recovery screen). Windows says it in its own
-// numbers (diskFullOnWindows), which Go's ENOSPC is not: a backup file that
-// found a Windows disk full was told as any failure (2026-12-06).
+// diskFull says whether a failure is the disk having no room left, as the
+// system or SQLite says it (keptroom.Full), the errors of a record's fields
+// looked in as well.
 func diskFull(err error) bool {
-	return errors.Is(err, syscall.ENOSPC) || errors.Is(err, syscall.EDQUOT) || diskFullOnWindows(err)
+	return keptroom.Full(err) || isSQLiteBaseCode(err, sqlite3.SQLITE_FULL)
 }

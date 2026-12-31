@@ -19,6 +19,7 @@ import { usePageNames } from "@/lib/pageNames";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { usePopoverAppear } from "@/lib/popoverAppear";
 import type { BacklinksDisplay, Block, Page } from "@/lib/types";
+import { useAccessRevision } from "@/lib/workspaceChangeCheck";
 import { LinkIcon } from "../icons";
 import { HoverTip } from "../IconTipButton";
 import { PageIconGlyph } from "./PageIcon";
@@ -211,7 +212,11 @@ export function PageBacklinks({
 
   // Read as the page opens, with its other reads: read seconds after it,
   // "N개의 백링크" came at the head's start and pushed its buttons over, and a
-  // press meant for it added an icon.
+  // press meant for it added an icon. Read again as what the reader may open
+  // may have changed, the window they are at: a page taken from them stayed
+  // named there until the page was opened again.
+  const access = useAccessRevision(), shownState = useRef(remoteState);
+  shownState.current = remoteState;
   useEffect(() => {
     const generation = requestGenerationRef.current + 1;
     requestGenerationRef.current = generation;
@@ -229,16 +234,19 @@ export function PageBacklinks({
 
     if (display === "off" || !workspaceId) return cleanup;
 
+    const again = shownState.current.key === remoteKey, sourceCursor = again ? shownState.current.window : "";
     listBacklinks(pageId, BACKLINKS_PAGE_LIMIT, workspaceId, {
+      ...(sourceCursor ? { sourceCursor } : {}),
       signal: controller.signal,
     }).then((result) => {
-      if (isCurrent()) setRemoteState(remoteStateOf(remoteKey, result));
+      if (isCurrent()) setRemoteState(remoteStateOf(remoteKey, result, result.restarted ? "" : sourceCursor));
     }).catch(() => {
-      if (isCurrent()) setRemoteState({ ...EMPTY_REMOTE_BACKLINKS, key: remoteKey });
+      if (!isCurrent()) return;
+      setRemoteState((state) => again ? { ...state, loadingCursor: null } : { ...EMPTY_REMOTE_BACKLINKS, key: remoteKey });
     });
 
     return cleanup;
-  }, [display, listBacklinks, pageId, remoteKey, workspaceId]);
+  }, [access, display, listBacklinks, pageId, remoteKey, workspaceId]);
 
   const loadWindow = useCallback((sourceCursor?: string) => {
     if (

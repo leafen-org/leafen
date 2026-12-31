@@ -64,8 +64,7 @@ func loadRowInheritedShares(
 			FROM (
 				SELECT [[permission]].[[principal_type]],[[permission]].[[principal_id]],
 					` + publicMutationPrincipalColumnsSQL + `,
-					MAX(CASE [[permission]].[[role]] WHEN 'view' THEN 1 WHEN 'comment' THEN 2
-						WHEN 'edit' THEN 3 WHEN 'full_access' THEN 4 ELSE 0 END) AS [[top_role]],
+					MAX(` + pageShareRoleRankSQL("[[permission]].[[role]]") + `) AS [[top_role]],
 					[[permission]].[[page_id]] AS [[page_id]]
 				FROM ` + sharesAboveSQL() + ` [[permission]]
 				` + publicMutationPrincipalJoinsSQL + `
@@ -162,8 +161,7 @@ func populatePublicMutationRowInheritedAccess(
 	// People at different roles make the group's "mixed".
 	if err := app.DB().NewQuery(`
 		SELECT COUNT(*), COALESCE(MAX([[top_role]]), 0), COALESCE(MIN([[top_role]]), 0) FROM (
-			SELECT MAX(CASE [[permission]].[[role]] WHEN 'view' THEN 1 WHEN 'comment' THEN 2
-				WHEN 'edit' THEN 3 WHEN 'full_access' THEN 4 ELSE 0 END) AS [[top_role]]
+			SELECT MAX(`+pageShareRoleRankSQL("[[permission]].[[role]]")+`) AS [[top_role]]
 			FROM `+sharesAboveSQL()+` [[permission]]
 			WHERE +[[permission]].[[workspace_id]]={:workspaceId}
 				AND `+inheritedShareFilterSQL+`

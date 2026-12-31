@@ -57,38 +57,66 @@ func (service *Service) findsFor(ctx context.Context, run performance) (director
 	return service.peopleFrom.directory.VisibleToApps(ctx)
 }
 
+// peopleAsked is what leafen_people takes: people by the IDs the app has, and
+// what it asks of them beside who may use it.
+type peopleAsked struct {
+	People []string `json:"people"`
+	// Names asks what they are called, and Mail whether a mail of the app's goes to them (mail_reach.go).
+	Names bool `json:"names"`
+	Mail  bool `json:"mail"`
+}
+
 // named is leafen_people for one run, which has the names of those people too
 // where it asks for them ("names": true): of each the run finds, whether or
-// not they may use the app, so one who left has none. A call that doesn't ask
-// is answered as it always was (standing).
+// not they may use the app, so one who left has none; and whom a mail reaches
+// where it asks that ("mail": true). A call that asks for neither is answered
+// as it always was (standing).
 func (service *Service) named(run performance) appengine.HostFunc {
 	standing := service.standing(run.app)
 	return func(ctx context.Context, payload []byte) ([]byte, error) {
-		asked := struct {
-			People []string `json:"people"`
-			Names  bool     `json:"names"`
-		}{}
-		if json.Unmarshal(payload, &asked) != nil || !asked.Names || len(asked.People) > maxStandingPeople {
+		asked := peopleAsked{}
+		if json.Unmarshal(payload, &asked) != nil || !asked.Names && !asked.Mail || len(asked.People) > maxStandingPeople {
 			return standing(ctx, payload)
 		}
-		sight, err := service.findsFor(ctx, run)
-		if err != nil {
-			return nil, err
+		told := map[string]any{}
+		if asked.Names {
+			names, err := service.namesFor(ctx, run, asked.People)
+			if err != nil {
+				return nil, err
+			}
+			told["names"] = names
+		}
+		if asked.Mail {
+			goes, err := service.mailsReach(ctx, run, asked.People)
+			if err != nil {
+				return nil, err
+			}
+			told["mail"] = goes
 		}
 		may, err := service.reachesAmong(ctx, run.app, asked.People)
 		if err != nil {
 			return nil, err
 		}
-		found, err := sight.ByID(ctx, asked.People...)
-		if err != nil {
-			return nil, err
-		}
-		names := make(map[string]string, len(found))
-		for id, person := range found {
-			names[id] = person.Name
-		}
-		return json.Marshal(map[string]any{"may": may, "names": names})
+		told["may"] = may
+		return json.Marshal(told)
 	}
+}
+
+// namesFor are the names of those of some people a run finds.
+func (service *Service) namesFor(ctx context.Context, run performance, people []string) (map[string]string, error) {
+	sight, err := service.findsFor(ctx, run)
+	if err != nil {
+		return nil, err
+	}
+	found, err := sight.ByID(ctx, people...)
+	if err != nil {
+		return nil, err
+	}
+	names := make(map[string]string, len(found))
+	for id, person := range found {
+		names[id] = person.Name
+	}
+	return names, nil
 }
 
 // unitsReady says why the drive's departments can't be read here now, "" where

@@ -15,6 +15,7 @@ import { noteHeldDatabases } from "@/lib/heldDatabases";
 import { notePageSplits } from "@/lib/pageSplits";
 import { rememberDataSourceUntitledRowNames } from "@/lib/untitledRowNames";
 import { moveItems, placesById, replaceItems } from "@/lib/rowsReplaced";
+import { computedLeftOtherwise } from "@/lib/computedLeftEmpty";
 import { graphBlocksSplicedIn, graphBlocksUnplaced } from "@/lib/graphBlocksSplicedIn";
 import { noteWordsRead } from "@/lib/pageWordsWithBlocks";
 import type { Session } from "@/types";
@@ -46,9 +47,9 @@ export function collectAuthenticatedContentGraph(
  * its first window was read (content_graph_words.go): drawn with its blocks,
  * the page's text and blocks are of one moment.
  */
-export function collectOpenedPageGraph(session: Session, pageId: string, shouldContinue = () => true) {
+export function collectOpenedPageGraph(session: Session, pageId: string, shouldContinue = () => true, underMove = true) {
   noteWordsRead(pageId);
-  return collectGraph(session, pageId, null, shouldContinue, true, null, false, true);
+  return collectGraph(session, pageId, null, shouldContinue, true, null, false, true, underMove);
 }
 
 /**
@@ -187,7 +188,9 @@ async function collectChanges(
  * Whether the page is read whole rather than take its changes alone
  * (withChangedRows): they show it databases it doesn't hold the rows of, or
  * no longer show some it does — a whole read brings their rows (a linked
- * view moved to another database, a relation pointed elsewhere) —, or a
+ * view moved to another database, a relation pointed elsewhere) — or leave
+ * a formula empty for its reader that the rows shown have a value of, or the
+ * other way about (computedLeftOtherwise) —, or a
  * block they name goes after a block the page doesn't hold
  * (graphBlocksUnplaced).
  */
@@ -195,7 +198,7 @@ export function changesReadWhole(graph: ContentGraph, { databases, blocks, someB
   if (blocks && someBlocks && graphBlocksUnplaced(graph.blocks, blocks, goneBlocks ?? [])) return true;
   if (!databases) return false;
   const shown = new Set(graph.dataSources.map(({ id }) => id));
-  return databases.dataSources.length !== shown.size || databases.dataSources.some(({ id }) => !shown.has(id));
+  return computedLeftOtherwise(graph, databases.properties) || databases.dataSources.length !== shown.size || databases.dataSources.some(({ id }) => !shown.has(id));
 }
 
 /**
@@ -351,6 +354,8 @@ async function collectGraph(
   text = false,
   // The page's words with its first window.
   withWords = false,
+  // As it stands while its blocks are on their way elsewhere, its bar saying so.
+  underMove = false,
 ) {
   let given = first;
   let words: string | undefined;
@@ -363,7 +368,7 @@ async function collectGraph(
       }
       const window = await api.contentGraph(session, pageId, cursor, {
         ...(rows ? {} : { rows: false as const }), ...(text ? { text: true as const } : {}),
-        ...(withWords && cursor === null ? { words: true as const } : {}),
+        ...(withWords && cursor === null ? { words: true as const } : {}), ...(underMove ? { underMove: true as const } : {}),
       });
       if (cursor === null) {
         words = window.words;

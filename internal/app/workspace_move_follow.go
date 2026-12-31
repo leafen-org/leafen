@@ -28,6 +28,9 @@ import (
 // down here as the workspace's owner would. Nothing else of the workspace
 // changes: its owner may still turn any of them off by hand in Settings ›
 // Public pages, which the move's fence lets through (public_mutation).
+// A form takes no answers here from the moment the workspace moved; the same
+// look brings the address each has there while it is open to the web there
+// (form_moved.go).
 //
 // When the new server can't be reached, nothing changes here and it is
 // asked again later, waiting longer each time (a minute, doubling, at most
@@ -52,14 +55,19 @@ var workspaceMoveFollowEvery = time.Minute
 // isn't settled is looked at again.
 var workspaceMoveUnheardEvery = 5 * time.Minute
 
-// workspaceMovePublicInput is the pages the old server asks about.
+// workspaceMovePublicInput is the pages the old server asks about, and the
+// forms whose addresses still answer there, by their view.
 type workspaceMovePublicInput struct {
 	Pages []string `json:"pages"`
+	Forms []string `json:"forms,omitempty"`
 }
 
-// workspaceMovePublicAnswer is which of them are public here.
+// workspaceMovePublicAnswer is which of the pages are public here, and the
+// addresses of those of the forms open to the web here (form_moved.go); a
+// server of a version that knows of no forms leaves them out.
 type workspaceMovePublicAnswer struct {
-	Public []string `json:"public"`
+	Public []string          `json:"public"`
+	Forms  map[string]string `json:"forms,omitempty"`
 }
 
 // public tells the old server which of the pages it names the moved
@@ -81,10 +89,15 @@ func (in *workspaceMoveIn) public(event *core.RequestEvent) error {
 		return apiError(event, http.StatusConflict, errorCodeWorkspaceMoveFailed, "The workspace isn't in yet.")
 	}
 	input := workspaceMovePublicInput{}
-	if event.BindBody(&input) != nil || len(input.Pages) > workspaceMoveFollowBatch {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMoveFailed, "Name at most 500 pages.")
+	if event.BindBody(&input) != nil || len(input.Pages) > workspaceMoveFollowBatch || len(input.Forms) > workspaceMoveFollowBatch {
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMoveFailed, "Name at most 500 pages and 500 forms.")
 	}
 	answer := workspaceMovePublicAnswer{Public: []string{}}
+	var err error
+	if answer.Forms, err = webFormAddresses(event.App, workspaceID, input.Forms); err != nil {
+		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeWorkspaceMoveFailed, "Couldn't read what is public here.",
+			"workspace_move", "public", errorCodeWorkspaceMoveFailed, err)
+	}
 	if len(input.Pages) == 0 {
 		return event.JSON(http.StatusOK, answer)
 	}
@@ -197,16 +210,25 @@ func (out *workspaceMoveOut) followMoved(ctx context.Context, row workspaceMoveS
 }
 
 // followWorkspace asks the new server about the pages still public here and
-// takes down each one public there.
+// takes down each one public there, and about the forms whose addresses still
+// answer here, whose new ones those then say (form_moved.go).
 func (out *workspaceMoveOut) followWorkspace(ctx context.Context, workspaceID string, code serverMoveCode, origin string) error {
 	app := out.app
 	pages := []string{}
 	if err := app.DB().NewQuery(workspaceMovePublicPagesQuery).Bind(dbx.Params{"workspaceId": workspaceID}).Column(&pages); err != nil {
 		return err
 	}
-	for start := 0; start < len(pages); start += workspaceMoveFollowBatch {
-		batch := pages[start:min(start+workspaceMoveFollowBatch, len(pages))]
-		response, err := workspaceMoveAsk(ctx, code, origin, http.MethodPost, "/public", workspaceMovePublicInput{Pages: batch}, "", 30*time.Second)
+	forms, err := movedFormViews(app, workspaceID)
+	if err != nil {
+		return err
+	}
+	addresses := map[string]string{}
+	for start := 0; start < max(len(pages), len(forms)); start += workspaceMoveFollowBatch {
+		window := func(all []string) []string {
+			return all[min(start, len(all)):min(start+workspaceMoveFollowBatch, len(all))]
+		}
+		batch, asking := window(pages), window(forms)
+		response, err := workspaceMoveAsk(ctx, code, origin, http.MethodPost, "/public", workspaceMovePublicInput{Pages: batch, Forms: asking}, "", 30*time.Second)
 		if err != nil {
 			return err
 		}
@@ -216,6 +238,7 @@ func (out *workspaceMoveOut) followWorkspace(ctx context.Context, workspaceID st
 		if response.StatusCode == http.StatusUnauthorized {
 			// The new server holds the move no more: nothing is asked again.
 			_ = forgetWorkspaceMoveOutCode(app, workspaceID)
+			noteMovedFormAddresses(workspaceID, nil)
 			return nil
 		}
 		if response.StatusCode != http.StatusOK || decodeErr != nil {
@@ -234,7 +257,13 @@ func (out *workspaceMoveOut) followWorkspace(ctx context.Context, workspaceID st
 					"pageId", pageID, "error", err)
 			}
 		}
+		for _, viewID := range asking {
+			if address, open := answer.Forms[viewID]; open {
+				addresses[viewID] = movedFormAddressTaken(address)
+			}
+		}
 	}
+	noteMovedFormAddresses(workspaceID, addresses)
 	return nil
 }
 

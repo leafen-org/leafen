@@ -83,7 +83,7 @@ and it can't be deleted: every data source has exactly one Title property.
 
 **Change type** lists the types the property can become. The change applies
 at once and converts the values it can: a text "12" becomes the number 12;
-text that isn't a number becomes empty. People made text become mentions of
+text with no number in it becomes empty. People made text become mentions of
 them ("@Name"), apart by commas. A text's mentions give no words to the
 options, numbers, dates or web addresses it becomes, as not everyone who reads
 the database may open what they name: "one, @Plan, two" makes the options one
@@ -97,7 +97,10 @@ what was linked or unlinked on its other side meanwhile stays so on both. A plac
 address when it has none; made any other type it is empty, and no other type
 becomes a place with a value. After a change that converts values,
 "Property type changed" offers **Undo**, which puts the original values back;
-⌘Z (Ctrl+Z) does the same. The original values are kept for 30 days. A change
+⌘Z (Ctrl+Z) does the same. The original values are kept for 30 days. The
+values the database's templates hold change with the rows', and so do those
+buttons and automations set and the ones their filters and conditions compare
+with ([Automations and buttons](automations-and-buttons.md#when-a-property-changes-type)). A change
 that would end a two-way relation asks first too ("The related database stops
 syncing this relation both ways, too"). **ID** shows in the list but can't be
 chosen, and an ID property can't change type.
@@ -131,6 +134,10 @@ is listed as deleted. What an agent or an app deletes is always listed.
 **Default access** applies to all people, agents and connections;
 **Exceptions** give a person, a group or the people named in a Person
 property different access. **Preview as** shows what one person can see.
+The options of a Select, Multi-select or Status property are values too: they
+show to whoever sees the property's values. Someone who sees the values of
+some rows only sees the options of those rows, and all of them where they can
+edit the value.
 Press **Save** to keep the rules. **Learn more**, at the window's foot, and
 the "?" after **Property access** in a database's share window › **Advanced**
 open this section in a new tab.
@@ -197,6 +204,13 @@ A number. **Edit property** has:
   percent fills it at 1) and **Show number**. "Every view that shows this
   property uses the change." closes these settings in a view and on a page;
   the page layout editor's settings leave that note out.
+
+What is typed or pasted into its cell can have a unit or a sign with the
+number, which is left out: "2 hours" is 2, "₩1,200" 1200, "1.5kg" 1.5 and
+"3/4" 0.75. A text property made a Number and a CSV's number column read their
+words the same way, all in the decimal mark they show: with a "0,125" among
+them "1.234" is 1234. Where every one reads both ways, your own **Number
+format** decides. The API and agents give a number itself.
 
 In MCP schemas it is `NUMBER`, with `NUMBER FORMAT 'dollar'` for a format; a
 `FORMULA(…)` or `ROLLUP(…)` takes `FORMAT 'dollar'` after it for the number it
@@ -268,7 +282,8 @@ In MCP schemas it is `DATE`.
 
 People and groups of the workspace. **Edit property** has:
 
-- **Limit**: **No limit** (the default) or **1 Person**;
+- **Limit**: **No limit** (the default) or **1 Person**, which keeps the first
+  of several people the API or an agent sends at once;
 - **Default**: **No default** (the default) or **Creator**, the person who
   makes the row;
 - **Notify**: **Users and groups**, **Users only** (the default) or

@@ -1,5 +1,6 @@
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import { databaseDrawnAloneOn } from "@/components/editor/inlineDatabaseAlone";
+import { wikiStillTurning } from "@/lib/turningWikis";
 import type { Page } from "@/types";
 import type { ImportDestination } from "./ImportDialog";
 
@@ -15,7 +16,7 @@ import type { ImportDestination } from "./ImportDialog";
  * reads, its other sources offered in the window.
  */
 export function pageImportDestination(page: Page, mode?: "csvMerge", inlineDatabaseOpen = false): ImportDestination {
-  const wikiRoot = page.isWiki === true && page.wikiRootId === page.id;
+  const wikiRoot = page.isWiki === true && page.wikiRootId === page.id && !wikiStillTurning(page);
   const drawn = wikiRoot ? null : databaseDrawnAloneOn(page.id);
   // An inline database opened alone goes by its own name (inlineDatabaseShownName), not its page's.
   const title = inlineDatabaseOpen && drawn?.name ? drawn.name : page.title || untitledPageDisplayTitle(page);

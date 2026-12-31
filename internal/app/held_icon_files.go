@@ -111,10 +111,11 @@ func heldIconFileOpen(app core.App, principalID, workspaceID, fileID string) (op
 			ID         string `db:"id"`
 			Access     string `db:"access"`
 			ArchivedAt int64  `db:"archived_at"`
+			Outside    int    `db:"archived_outside"`
 			Invited    bool   `db:"invited"`
 		}{}
 		if err := app.DB().NewQuery(`
-			SELECT [[teamspace]].[[id]],[[teamspace]].[[access]],[[teamspace]].[[archived_at]],
+			SELECT [[teamspace]].[[id]],[[teamspace]].[[access]],[[teamspace]].[[archived_at]],[[teamspace]].[[archived_outside]],
 				[[teamspace]].[[archived_at]]=0 AND EXISTS(SELECT 1 FROM {{leafen_teamspace_invite_links}} AS [[link]]
 					WHERE [[link]].[[teamspace_id]]=[[teamspace]].[[id]] AND [[link]].[[enabled]]=1) AS [[invited]]
 			FROM {{leafen_teamspaces}} AS [[teamspace]]
@@ -156,8 +157,9 @@ func heldIconFileOpen(app core.App, principalID, workspaceID, fileID string) (op
 			return false, true, err
 		}
 		for _, row := range rows {
-			teamspace := storedTeamspace{ID: row.ID, Access: row.Access, ArchivedAt: row.ArchivedAt}
-			if decideTeamspaceAccess(teamspace, settings, memberships, nil, *authority).Visible {
+			teamspace := storedTeamspace{ID: row.ID, Access: row.Access, ArchivedAt: row.ArchivedAt, ArchivedOutside: row.Outside}
+			if decideTeamspaceAccess(teamspace, settings, memberships, nil, *authority).Visible ||
+				teamspace.ArchivedAt != 0 && archivedTeamspaceStaysOpen(teamspace, *authority) {
 				return true, true, nil
 			}
 		}

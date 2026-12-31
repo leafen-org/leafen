@@ -1,7 +1,8 @@
 {
   "couldntCreateDatabase": "Nu s-a putut crea baza de date",
+  "copyRefused": "Nu s-a copiat nimic: blocurile selectate sunt prea multe sau prea adânc imbricate. Copiază-le în părți.",
   "pasteRefused": "Conținutul din clipboard este prea mare, prea adânc imbricat sau nu este acceptat. Nu s-a lipit nimic. Copiază o secțiune mai mică și încearcă din nou.",
-  "pasteOnDatabasePage": "Doar elementele copiate din această bază de date pot fi lipite aici. Pentru a lipi orice altceva, deschide o pagină și lipește în ea.",
+  "pasteOnDatabasePage": "Nu se poate lipi aici. Deschide o pagină și lipește-o în interior.",
   "pasteTooLarge": "Nu s-a lipit nimic: o singură lipire poate include până la {{lines}} de rânduri. Lipește în mai multe părți sau importă ca fișier.",
   "pasteLimits": "Vezi limitele",
   "starter": {

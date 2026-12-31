@@ -12,6 +12,10 @@ import (
 // The list functions that read an expression for each item, as current at
 // index: map, filter, find, findIndex, some, every, count and sort. The
 // editor reads them the same way (formulaParser.ts eachItem, formulaSort.ts).
+//
+// An item whose expression fails on an empty value — year(current) of a page
+// with no date — is that item's alone (databaseFormulaEmptied): map keeps its
+// place with no value, sort leaves it out, and the others read it as false.
 
 func (environment *databaseFormulaEnvironment) eachItem(
 	name string, value any, expression *databaseFormulaNode, scope databaseFormulaScope,
@@ -20,21 +24,26 @@ func (environment *databaseFormulaEnvironment) eachItem(
 	if err != nil {
 		return nil, err
 	}
-	results := []any{}
+	results, sorted := []any{}, []any{}
 	for index, item := range items {
 		// sort() without an expression orders the items themselves.
 		if name == "sort" && expression == databaseFormulaEmptyNode {
-			results = append(results, item)
+			results, sorted = append(results, item), append(sorted, item)
 			continue
 		}
 		result, err := environment.evaluate(expression, scope.with("current", item).with("index", float64(index)))
-		if err != nil {
+		emptied := databaseFormulaEmptied(err)
+		if err != nil && !emptied {
 			return nil, err
 		}
-		matched := databaseFormulaTruthy(result)
+		matched := !emptied && databaseFormulaTruthy(result)
 		switch name {
-		case "map", "sort":
+		case "map":
 			results = append(results, result)
+		case "sort":
+			if !emptied {
+				results, sorted = append(results, result), append(sorted, item)
+			}
 		case "filter", "count":
 			if matched {
 				results = append(results, item)
@@ -70,7 +79,7 @@ func (environment *databaseFormulaEnvironment) eachItem(
 	case "count":
 		return float64(len(results)), nil
 	case "sort":
-		return environment.sortedList(items, results), nil
+		return environment.sortedList(sorted, results), nil
 	}
 	return results, environment.budget(results)
 }

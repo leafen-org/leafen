@@ -29,7 +29,7 @@ const peopleMembershipKeptDeactivated = "deactivated"
 func peopleFormerPeopleSQL(shown string) string {
 	return `
 	SELECT [[user]].[[id]] AS [[id]], [[user]].[[name]] AS [[name]], [[user]].[[profile_avatar]] AS [[profile_avatar]], 1, 0, [[user]].[[email]] AS [[email]]
-	FROM (SELECT [[former]].[[user_id]] AS [[id]], [[former]].[[name]] AS [[name]], [[former]].[[avatar]] AS [[profile_avatar]], [[former]].[[email]] AS [[email]]
+	FROM (SELECT [[former]].[[user_id]] AS [[id]], [[former]].[[name]] AS [[name]], [[former]].[[avatar]] AS [[profile_avatar]], ` + accountEmailSQL("former") + ` AS [[email]]
 		FROM {{leafen_people_guests}} [[former]] JOIN {{users}} [[account]] ON [[account]].[[id]] = [[former]].[[user_id]]
 		WHERE [[former]].[[workspace_id]] = {:workspaceId} AND [[former]].[[membership]] = '` + peopleMembershipKeptDeactivated + `') [[user]]
 	WHERE [[user]].[[id]] NOT IN (SELECT [[workspace_owner]] FROM {{leafen_workspaces}} WHERE [[id]] = {:workspaceId}
@@ -60,8 +60,8 @@ func ensureFormerPeopleNamesSchema(app core.App) error {
 
 // keepFormerPeopleNamesSQL keeps, of the rows its caller narrows it to, who
 // each person is now.
-const keepFormerPeopleNamesSQL = `UPDATE {{leafen_people_guests}} SET ([[name]], [[avatar]], [[email]]) = (
-	SELECT COALESCE(MAX([[name]]), ''), COALESCE(MAX([[profile_avatar]]), ''), COALESCE(MAX([[email]]), '') FROM {{users}} [[account]]
+var keepFormerPeopleNamesSQL = `UPDATE {{leafen_people_guests}} SET ([[name]], [[avatar]], [[email]]) = (
+	SELECT COALESCE(MAX([[name]]), ''), COALESCE(MAX([[profile_avatar]]), ''), COALESCE(MAX(` + accountEmailSQL("account") + `), '') FROM {{users}} [[account]]
 	WHERE [[account]].[[id]] = {{leafen_people_guests}}.[[user_id]])`
 
 func validateFormerPeopleNamesSchema(app core.App) error {

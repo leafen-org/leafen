@@ -11,7 +11,7 @@ import (
 // named is what is set: letter for letter, for a name in another case or with
 // a space beside it is another name, and none is made of one the property
 // hasn't. A multi-select takes a text or a list of them, and of a list those it
-// has. Before, the words themselves were kept in the cell, an option no one
+// has; a select and a status, which hold one, the first of a list's it has. Before, the words themselves were kept in the cell, an option no one
 // could see, in place of the one that stood there (2026-12-28).
 //
 // A value that names none of the property's options leaves the property as it
@@ -96,8 +96,8 @@ func (known *interactiveAutomationOptions) optionsHeld(
 			return value, true
 		}
 		items = []any{decoded}
-	} else if !listed {
-		return value, true
+	} else if !listed && expression.Kind == "literal" {
+		return value, true // a step writes one option for them, never a list
 	}
 	said, options := false, []string{}
 	for _, item := range items {
@@ -118,7 +118,10 @@ func (known *interactiveAutomationOptions) optionsHeld(
 	}
 	var kept any = options
 	if !listed {
-		kept = options[0]
+		kept = nil
+		if len(options) > 0 {
+			kept = options[0]
+		}
 	}
 	encoded, err := json.Marshal(kept)
 	if err != nil {
@@ -141,10 +144,11 @@ func interactiveAutomationOptionWords(value any) (string, bool) {
 	return "", false
 }
 
-// leaveOptions leaves a row's property as it is, its value naming none of the
-// property's options — for whoever may set it. Anyone else is refused as for a
-// value that does name one, which tells nothing of the options it has.
-func (plan *interactiveAutomationPlan) leaveOptions(
+// leaveValue leaves a row's property as it is, its value naming none of the
+// property's options, or no person — for whoever may set it. Anyone else is
+// refused as for a value that does name one, which tells nothing of the
+// options it has.
+func (plan *interactiveAutomationPlan) leaveValue(
 	property interactiveAutomationProperty, row *plannedInteractiveAutomationRow, value json.RawMessage,
 ) error {
 	plan.leftAsIs = true

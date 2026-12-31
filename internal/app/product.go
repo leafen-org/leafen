@@ -247,43 +247,80 @@ func readPage(event *core.RequestEvent) error {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
 	pageID := strings.TrimSpace(event.Request.PathValue("id"))
-	if event.Request.URL.Query().Get("accessOnly") == "1" {
-		return readPageActionAccess(event, user.Id, pageID)
+	if event.Request.URL.Query().Get("accessOnly") != "1" {
+		// To open it, it reads as it stands while its blocks are on their way (block_move_reading.go).
+		under := event.Request.URL.Query().Get("under")
+		if under != "" && under != "moving" {
+			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput,
+				refusalMessage("Check the page query.", queryChoiceProblem("under", "moving", under)))
+		}
+		if under == "moving" {
+			// Answered once the snapshot is done: its connection waits for no one's network.
+			var answer func() error
+			if err := runReadSnapshot(event.Request.Context(), event.App, func(app core.App) error {
+				readUnderBlockMove(app)
+				answer = readPageRecordIn(event, app, user.Id, pageID)
+				return nil
+			}); err != nil {
+				return apiErrorFrom(event, http.StatusInternalServerError, errorCodePageCreateFailed, "Couldn't read the page.", err)
+			}
+			return answer()
+		}
+		return readPageRecord(event, user.Id, pageID)
 	}
+	return readPageActionAccess(event, user.Id, pageID)
+}
+
+// readPageRecord answers a page's own record, its body aside (page_answer_content.go).
+func readPageRecord(event *core.RequestEvent, userID, pageID string) error {
 	// A read: what it decides about who may see what is kept for it
 	// (access_memo.go); it read the workspace three times (2026-10-17).
-	app := withAccessMemo(event.App)
-	authorization, err := authorizePage(app, user.Id, pageID, permissionWorkspaceRead)
+	return readPageRecordIn(event, withAccessMemo(event.App), userID, pageID)()
+}
+
+// readPageRecordIn reads a page's record in app, and is what answers with it.
+func readPageRecordIn(event *core.RequestEvent, app core.App, userID, pageID string) func() error {
+	failed := func(err error) func() error {
+		return func() error {
+			return apiErrorFrom(event, http.StatusInternalServerError, errorCodePageCreateFailed, "Couldn't read the page.", err)
+		}
+	}
+	authorization, err := authorizePage(app, userID, pageID, permissionWorkspaceRead)
 	// Someone the page is closed to reads it, asked for a database of it shared
 	// with them alone, as that database's place, none of its own (database_share_access.go).
 	if database := event.Request.URL.Query().Get("database"); database != "" && isPermissionDenied(err) && pageAccessHeld(err) == "" {
-		if alone, aloneErr := authorizeDatabaseAlone(app, user.Id, pageID, database, pageAccessRoleView); !isPermissionDenied(aloneErr) {
+		if alone, aloneErr := authorizeDatabaseAlone(app, userID, pageID, database, pageAccessRoleView); !isPermissionDenied(aloneErr) {
 			if aloneErr != nil {
-				return apiErrorFrom(event, http.StatusInternalServerError, errorCodePageCreateFailed, "Couldn't read the page.", aloneErr)
+				return failed(aloneErr)
 			}
-			return event.JSON(http.StatusOK, pageResponseOfDatabasesAlone(alone.Page, []string{database}))
+			return func() error {
+				return event.JSON(http.StatusOK, pageResponseOfDatabasesAlone(alone.Page, []string{database}))
+			}
 		}
 	}
 	if isGuestMFARequired(err) {
-		return guestMFAAPIError(event)
+		return func() error { return guestMFAAPIError(event) }
 	}
 	if isPermissionDenied(err) {
-		return apiError(event, http.StatusNotFound, errorCodePageNotFound, "Page not found.")
+		return func() error { return apiError(event, http.StatusNotFound, errorCodePageNotFound, "Page not found.") }
 	}
 	if err != nil {
-		return apiErrorFrom(event, http.StatusInternalServerError, errorCodePageCreateFailed, "Couldn't read the page.", err)
+		return failed(err)
 	}
 	response, err := pageRecordResponseWithWiki(app, authorization.Page)
 	if err != nil {
-		return apiErrorFrom(event, http.StatusInternalServerError, errorCodePageCreateFailed, "Couldn't read the page.", err)
+		return failed(err)
 	}
 	// A page's title naming a page closed to its reader (content_graph_reader_mentions.go).
-	pageResponseAsRead(app, user.Id, &response)
+	pageResponseAsRead(app, userID, &response)
 	// One in the trash says whether its reader may bring it back, or delete it for good (page_trash_restore_access.go).
-	if err := markPageReadInTrashClosed(app, user.Id, &response); err != nil {
-		return apiErrorFrom(event, http.StatusInternalServerError, errorCodePageCreateFailed, "Couldn't read the page.", err)
+	if err := markPageReadInTrashClosed(app, userID, &response); err != nil {
+		return failed(err)
 	}
-	return event.JSON(http.StatusOK, response)
+	return func() error {
+		noteRequestGiven(event, userID, "page", pageID)
+		return event.JSON(http.StatusOK, response)
+	}
 }
 
 func updatePage(event *core.RequestEvent) error {
@@ -349,7 +386,7 @@ func pageRecordResponse(record *core.Record) pageResponse {
 		WorkspaceID:            record.GetString("workspace"),
 		TeamspaceID:            record.GetString("teamspace_id"),
 		Title:                  record.GetString("title"),
-		Content:                record.GetString("content"),
+		Content:                pageContentAnswered(record.GetString("content"), true),
 		Revision:               record.GetInt("revision"),
 		Cursor:                 record.GetInt("cursor"),
 		ParentID:               record.GetString("parent_id"),

@@ -44,8 +44,8 @@ func appCatalogCommand() *cobra.Command {
 				return err
 			}
 			folder := args[0]
-			if err := appOutputFolder(filepath.Join(folder, "catalog.json")); err != nil {
-				return err
+			if info, err := os.Stat(folder); err != nil || !info.IsDir() {
+				return errors.New("there's no catalog folder " + folder + ": give the one `" + leafenCommand("app publish <package> -o <folder>") + "` wrote an app's entry into")
 			}
 			paths, err := filepath.Glob(filepath.Join(folder, "apps", "*", "app.json"))
 			if err != nil {

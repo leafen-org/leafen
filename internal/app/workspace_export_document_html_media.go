@@ -5,41 +5,12 @@ import (
 	"strings"
 )
 
-// The figures an HTML export writes a code block, a picture, a file and a
-// block at a web address in: a code block with a caption is a
-// figure holding its <pre> and the caption; a picture links itself; a
+// The figures an HTML export writes a picture, a file and a
+// block at a web address in: a picture links itself; a
 // bookmark is its card; a file, a PDF, a video, an audio, an embed and a
 // link preview are a "source" box linking the address, a file's link marked
 // as a file's. Leafen's import reads each back as its block
 // (importDocumentConverters.ts).
-
-// codeHTML writes a code block as a <pre> of the "code code-wrap" class, its
-// language its syntax by Prism's name (codeLanguagePrismNames; none for plain
-// text and ASCII art), and with a caption as a figure holding it and the
-// caption, named by the block.
-func (renderer *workspaceExportRenderer) codeHTML(block *workspaceExportDocBlock, id string) string {
-	syntax, language := "", strings.TrimSpace(mapString(block.Content, "language"))
-	codeClass := ""
-	if _, unmarked := unmarkedCodeLanguageNames[language]; language != "" && language != plainTextCodeLanguage && !unmarked {
-		if prism := codeLanguagePrismNames[language]; prism != "" {
-			language = prism
-		}
-		syntax = ` data-notion-code-syntax="` + workspaceExportEscape(language) + `"`
-		codeClass = ` class="language-` + workspaceExportEscape(language) + `"`
-	}
-	code := `<code` + codeClass + ` style="white-space:pre-wrap;word-break:break-all">` +
-		workspaceExportEscape(workspaceExportPlainText(block.Runs)) + "</code></pre>"
-	if renderer.mode == workspaceExportModePrint && strings.TrimSpace(mapString(block.Content, "language")) == "mermaid" {
-		// A printed diagram is drawn where its page shows it, which the
-		// app does before printing (printExportMermaid.ts).
-		syntax += ` data-mermaid-shown="` + workspaceExportMermaidShown(mapString(block.Content, "previewFormat")) + `"`
-	}
-	caption := renderer.captionHTML(block)
-	if caption == "" {
-		return `<pre ` + id + ` class="code code-wrap"` + syntax + ">" + code
-	}
-	return `<figure ` + id + syntax + `><pre class="code code-wrap"` + syntax + ">" + code + caption + "</figure>"
-}
 
 // mediaHTML writes a picture, a file or a block at a web address with its
 // caption. An external block links its address as its words, a file its

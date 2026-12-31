@@ -2,6 +2,7 @@ import { shownFileName } from "../../../../shared-web/src/fileNames";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ImagePreviewDialog } from "@/components/ImagePreviewDialog";
+import { ShowsWhenConnected } from "@/components/ShowsWhenConnected";
 import type { GraphBlock } from "@/contentGraph";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { useMediaBlockUrl } from "./mediaBlockUrl";
@@ -39,6 +40,7 @@ export function BlockImagePreview({ adapter, block, opener, url, onClose }: {
   return <>
     <ImagePreviewDialog
       src={src}
+      failure={own.away && !src ? <ShowsWhenConnected boxed /> : undefined}
       credit={own.address}
       alt={alt || name}
       label={t("blockItem:image.preview")}
@@ -59,6 +61,6 @@ export function BlockImagePreview({ adapter, block, opener, url, onClose }: {
       onClose={onClose}
       onDownload={fileActions.download}
     />
-    {fileActions.error ? <span role="alert">{t(fileActions.blocked ? "blockItem:file.downloadBlocked" : "blockItem:file.loadFailed")}</span> : null}
+    {fileActions.failure ? <span role="alert">{t(`blockItem:${fileActions.failure}`)}</span> : null}
   </>;
 }

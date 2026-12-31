@@ -28,6 +28,8 @@ type PageHistoryReadOptions = {
   signal?: AbortSignal;
   /** How many versions, the page's size at most. */
   limit?: number;
+  /** With the discussions people started on the page, each a version of its own, as its version history lists them. */
+  comments?: boolean;
 };
 
 function pageHistoryPath(template: string, pageId: string, versionId?: string) {
@@ -58,6 +60,7 @@ export function listPageHistoryVersions(
 ) {
   const query = new URLSearchParams({ limit: String(options.limit ?? pageHistoryBounds.pageSize) });
   if (options.cursor) query.set("cursor", options.cursor);
+  if (options.comments) query.set("comments", "true");
   return request<PageHistoryListResponse>(
     `${pageHistoryPath(pageHistoryOperations.list.path, pageId)}?${query}`,
     { method: pageHistoryOperations.list.method, signal: options.signal },
@@ -87,19 +90,31 @@ export function readPageHistoryDatabaseAt(session: Session, pageId: string, bloc
     { method: pageHistoryOperations.databaseAt.method, signal }, session);
 }
 
+/**
+ * A version without the lines of the sub-pages its reader can't open — moved
+ * where they may not go, closed to them, or deleted for good — as the page's
+ * body draws none for them (NativeTiptapBlockView): what the version is
+ * compared with, counted by and drawn from has none either.
+ */
+function withoutClosedSubPages(version: PageHistorySnapshotResponse): PageHistorySnapshotResponse {
+  const blocks = version.blocks.filter((block) => block.type !== "child_page" || block.content.pageLinkUnavailable !== true);
+  return blocks.length === version.blocks.length ? version : { ...version, blocks };
+}
+
+/** A version of a page, its first blocks or on from a cursor, as its reader may see it. */
 export function readPageHistorySnapshot(
   session: Session,
   pageId: string,
   versionId: string,
   options: PageHistoryReadOptions = {},
 ) {
-  const query = new URLSearchParams({ limit: String(pageHistoryBounds.blockPageSize) });
+  const query = new URLSearchParams({ limit: String(pageHistoryBounds.blockPageSize), comments: "true" });
   if (options.cursor) query.set("cursor", options.cursor);
   return request<PageHistorySnapshotResponse>(
     `${pageHistoryPath(pageHistoryOperations.snapshot.path, pageId, versionId)}?${query}`,
     { method: pageHistoryOperations.snapshot.method, signal: options.signal },
     session,
-  );
+  ).then(withoutClosedSubPages);
 }
 
 /**
@@ -141,25 +156,31 @@ export function restorePageHistoryVersion(
   ).finally(letGo);
 }
 
+/** What a revert undoes: `items` alone, or all the versions changed. */
+export type PageHistoryRevertInput = Omit<PageHistoryRevertRequest, "requestId">;
+
 /**
  * Undoes changes from a version on: with connection, every change the
  * version's connection made to the page from it on, keeping what others
- * changed afterwards. Someone changed the page since its history was read —
- * or the server stored typing its room still held, first (page_history_revert.go):
- * as the history's restore, the revert goes ahead over the page as it is now,
- * once.
+ * changed afterwards. With dryRun it changes nothing and answers what it
+ * would do, at the page as it is now.
  */
-export async function revertPageHistoryChanges(
-  session: Session,
-  pageId: string,
-  versionId: string,
-  input: Omit<PageHistoryRevertRequest, "requestId">,
-) {
-  const revertAt = (baseRevision: number) => request<PageHistoryRevertResponse>(
+export function askPageHistoryRevert(session: Session, pageId: string, versionId: string, input: PageHistoryRevertInput) {
+  return request<PageHistoryRevertResponse>(
     pageHistoryPath(pageHistoryOperations.revert.path, pageId, versionId),
-    { method: pageHistoryOperations.revert.method, body: JSON.stringify({ ...input, baseRevision, requestId: newId() }) },
+    { method: pageHistoryOperations.revert.method, body: JSON.stringify({ ...input, requestId: newId() }) },
     session,
   );
+}
+
+/**
+ * askPageHistoryRevert where someone changed the page since its history was
+ * read — or the server stored typing its room still held, first
+ * (page_history_revert.go): as the history's restore, the revert goes ahead
+ * over the page as it is now, once.
+ */
+export async function revertPageHistoryChanges(session: Session, pageId: string, versionId: string, input: PageHistoryRevertInput) {
+  const revertAt = (baseRevision: number) => askPageHistoryRevert(session, pageId, versionId, { ...input, baseRevision });
   try {
     return await revertAt(input.baseRevision);
   } catch (caught) {
@@ -282,7 +303,7 @@ export function createPageHistoryService(sessionOf: Session | (() => Session), p
       && !controller.signal.aborted
       && versionsGeneration === generation
     );
-    const promise = listPageHistoryVersions(currentSession(), pageId, { cursor, signal: controller.signal })
+    const promise = listPageHistoryVersions(currentSession(), pageId, { cursor, comments: true, signal: controller.signal })
       .then((result) => {
         if (!isCurrent()) return null;
         if (snapshotFrontier !== null && result.snapshotFrontier !== snapshotFrontier) {
@@ -348,12 +369,8 @@ export function createPageHistoryService(sessionOf: Session | (() => Session), p
       held?.abort();
       const controller = new AbortController();
       held = controller;
-      const query = new URLSearchParams({ limit: String(pageHistoryBounds.blockPageSize) });
-      if (cursor) query.set("cursor", cursor);
-      return request<PageHistorySnapshotResponse>(
-        `${pageHistoryPath(pageHistoryOperations.snapshot.path, pageId, versionId)}?${query}`,
-        { method: pageHistoryOperations.snapshot.method, signal: controller.signal },
-        currentSession(),
+      return readPageHistorySnapshot(
+        currentSession(), pageId, versionId, { ...(cursor ? { cursor } : {}), signal: controller.signal },
       ).then((result) => (ownsSession(ownerGeneration) && !controller.signal.aborted && result.versionId === versionId ? result : null))
         .finally(() => {
           if (held === controller) held = null;
@@ -371,7 +388,7 @@ export function createPageHistoryService(sessionOf: Session | (() => Session), p
     changesController?.abort();
     const controller = new AbortController();
     changesController = controller;
-    const query = new URLSearchParams({ since: sinceId, limit: String(pageHistoryBounds.changePageSize) });
+    const query = new URLSearchParams({ since: sinceId, limit: String(pageHistoryBounds.changePageSize), comments: "true" });
     if (cursor) query.set("cursor", cursor);
     return request<PageHistoryChangesResponse>(
       `${pageHistoryPath(pageHistoryOperations.changes.path, pageId, versionId)}?${query}`,
@@ -394,7 +411,7 @@ export function createPageHistoryService(sessionOf: Session | (() => Session), p
     const all: PageHistoryChangesResponse["changes"] = [];
     let cursor: string | null = null;
     do {
-      const query = new URLSearchParams({ since: sinceId, limit: String(pageHistoryBounds.changePageSize), coalesce: "false", words: "true" });
+      const query = new URLSearchParams({ since: sinceId, limit: String(pageHistoryBounds.changePageSize), coalesce: "false", words: "true", comments: "true" });
       if (cursor) query.set("cursor", cursor);
       const result: PageHistoryChangesResponse = await request<PageHistoryChangesResponse>(
         `${pageHistoryPath(pageHistoryOperations.changes.path, pageId, versionId)}?${query}`,

@@ -88,6 +88,15 @@ type notionPageMarkdownProjection struct {
 	// Version1 is whether Markdown written over it is the public API's
 	// "v1", whose refusals name "v1"'s tags (notionMarkdownElsewhereError).
 	Version1 bool
+	// KeepsPages is whether Markdown written over it leaves its sub-pages
+	// and databases where they are (notionMarkdownReader.KeepsPages).
+	KeepsPages bool
+	// texts are the blocks' texts as the page kept them when read, by which a
+	// write tells what was typed in them since (graphLiftedText.overTyped).
+	texts map[string][]graphTextSpan
+	// originals is what the read saw of the originals its synced references
+	// show, for a write that changes one through its copy.
+	originals *notionMarkdownOriginalsRead
 	// readings are what a write's check read Markdown written over it as,
 	// for its plan to take (notion_page_markdown_readings.go).
 	readings *notionMarkdownReadings
@@ -102,7 +111,7 @@ func serveNotionPageMarkdownRetrieve(event *core.RequestEvent, publicPageID stri
 	}
 	// The query's version is checked before (notionRouteShapes).
 	reader, err := notionIdentityPageMarkdownReader(
-		event, authorization.Identity, event.Request.URL.Query().Get("markdown_version"), authorization.Page.Page.Id, publicPageID,
+		event, authorization.Identity, notionAPIReadingOf(event.Request).markdownVersion(event.Request.URL.Query().Get("markdown_version")), authorization.Page.Page.Id, publicPageID,
 	)
 	if err != nil {
 		return notionRequestNotCompleted(event, err)
@@ -171,7 +180,12 @@ func projectNotionPageMarkdownUnder(
 }
 
 // projectNotionPageMarkdownMarked reads it with each block's place marked
-// when marks is given (notion_page_markdown_block_marks.go).
+// when marks is given (notion_page_markdown_block_marks.go). What it asks of
+// the pages it names — whether its reader may open one, whether one is in the
+// trash — it asks once a page, inside a change's transaction too, where a
+// body naming a page 200 times asked 200 times while every other write
+// waited (2026-12-30). The answers go with this reading: the body before a
+// change and after it each ask afresh.
 func projectNotionPageMarkdownMarked(
 	app core.App,
 	owner, internalPageID, publicPageID string,
@@ -179,6 +193,11 @@ func projectNotionPageMarkdownMarked(
 	under string,
 	marks *notionMarkdownBlockMarks,
 ) (notionPageMarkdownProjection, error) {
+	app = withAccessMemo(app)
+	held := &heldSight{app: app, pageID: internalPageID, things: map[string]heldThing{}} // what of it came in shut (held_things_addresses.go)
+	if reader.Stored {
+		reader.originals = &notionMarkdownOriginalsRead{revisions: map[string]int{}, texts: map[string][]graphTextSpan{}}
+	}
 	blocks := make([]workspaceExportMarkdownBlock, 0)
 	cursor := ""
 	snapshotRevision := -1
@@ -215,6 +234,11 @@ func projectNotionPageMarkdownMarked(
 			if content, ok := item.Value["content"].(map[string]any); ok {
 				block.Content = content
 			}
+			if heldIDIn(block.Content) != "" {
+				if held.asAddress(block.Type, block.Content); held.failed != nil {
+					return notionPageMarkdownProjection{}, held.failed
+				}
+			}
 			blocks = append(blocks, block)
 			if len(blocks) > workspaceExportNotionMarkdownRecordLimit+workspaceExportNotionMarkdownUnknownIDLimit {
 				truncated = true
@@ -236,12 +260,13 @@ func projectNotionPageMarkdownMarked(
 	if err != nil {
 		return notionPageMarkdownProjection{}, err
 	}
+	texts := map[string][]graphTextSpan{}
 	if found {
 		for index := range blocks {
 			spans, text := rowPageBlockTextAsItStands(document, blocks[index].ID, false)
 			// A text of empty pieces alone has spans and no words.
 			if text != "" || len(spans) > 0 {
-				blocks[index].Content["text"], blocks[index].Spans = text, spans
+				blocks[index].Content["text"], blocks[index].Spans, texts[blocks[index].ID] = text, spans, spans
 			}
 		}
 	}
@@ -296,7 +321,7 @@ func projectNotionPageMarkdownMarked(
 	if mentionErr != nil {
 		return notionPageMarkdownProjection{}, mentionErr
 	}
-	projection.GraphRevision = max(snapshotRevision, 0)
+	projection.GraphRevision, projection.texts, projection.originals = max(snapshotRevision, 0), texts, reader.originals
 	projection.BlockParents = make(map[string]string, len(blocks))
 	projection.BlockTypes = make(map[string]string, len(blocks))
 	projection.LinkContents, projection.Expressions, projection.RowCells = map[string]map[string]any{}, map[string]string{}, map[string]string{}

@@ -57,7 +57,7 @@ function rollupShowsNothing(row: Page, prop: DbProperty, context: ComputedValueC
   // A rollup whose relation is gone says so, and one reaching pages out of its reader's sight says that; one through a
   // database closed to them holds no value.
   if (!relationProp) return false;
-  if (rollupClosed(prop, propsByDb, sourceProps)) return true;
+  if (rollupClosed(prop, propsByDb, sourceProps, row)) return true;
   const targetDbId = relationProp.config?.relationDatabaseId ?? relationProp.databaseId;
   const targetProps = propsByDb[targetDbId];
   const target = targetProps?.find((property) => property.id === prop.config?.rollupTargetPropertyId);

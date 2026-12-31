@@ -128,7 +128,7 @@ func (tunnel *serverTunnel) runTailscale(ctx context.Context) tunnelFailure {
 	// visitor's handshake would wait for it anyway.
 	go tunnel.tailscaleBeside("Tailscale first certificate", fail, func() { tunnel.fetchFirstTailscaleCertificate(ctx, certificates, address) })
 	go tunnel.tailscaleBeside("Tailscale certificate watch", fail, func() { tunnel.watchTailscaleCertificates(ctx, certificates, address, fail) })
-	server := &http.Server{Handler: tailscaleProxy(local), ReadHeaderTimeout: 30 * time.Second,
+	server := &http.Server{Handler: onlyAtName(address, tailscaleProxy(local)), ReadHeaderTimeout: 30 * time.Second,
 		ConnContext: func(ctx context.Context, conn net.Conn) context.Context {
 			if source := tailscaleConnSource(conn); source != "" {
 				return context.WithValue(ctx, tailscaleSourceKey{}, source)
@@ -384,7 +384,7 @@ func containsSerial(serials []string, serial string) bool {
 // paths know the door's secret (server_tunnel_door.go).
 func tailscaleProxy(local *url.URL) http.Handler {
 	proxy := httputil.NewSingleHostReverseProxy(local)
-	proxy.FlushInterval = -1
+	proxy.FlushInterval, proxy.Transport = -1, entranceTransport
 	base := proxy.Director
 	proxy.Director = func(request *http.Request) {
 		base(request)

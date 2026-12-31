@@ -27,12 +27,15 @@
   "creating": "Skapar …",
   "restricted": "Din organisation tillåter endast ägare och administratörer att skapa nya arbetsytor med din e-postdomän. Be en administratör bjuda in dig till en arbetsyta.",
   "join": {
+    "windowTitle": "Gå med i en arbetsyta",
+    "creationKept": "Endast din organisations ägare och administratörer kan skapa nya arbetsytor.",
     "title": "Arbetsytor du kan gå med i",
     "members_one": "{{count}} medlem",
     "members_other": "{{count}} medlemmar",
     "join": "Gå med",
     "joining": "Går med …",
     "disabled": "Serverns policy tillåter inte att medlemmar läggs till i arbetsytor.",
+    "closed": "Det går inte längre att gå med i den här arbetsytan via domänen i din e-postadress.",
     "failed": "Det gick inte att gå med i arbetsytan. Försök igen.",
     "loadFailed": "Det gick inte att läsa in arbetsytorna du kan gå med i"
   }

@@ -12,5 +12,7 @@
   "sendFailed": "Couldn’t send it. Try again.",
   "cantSee": "Can’t open it",
   "willShare": "Sending shares it with {{name}}",
+  "willLetComment": "Sending lets {{name}} comment on it",
+  "willLetEdit": "Sending lets {{name}} edit it",
   "cantShare": "{{name}} can’t open this, and only someone with full access can share it. Ask someone with full access to share it."
 }

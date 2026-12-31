@@ -1,4 +1,5 @@
 import { serverPath, serverScopedName } from "@/lib/serverOrigin";
+import { workspaceMembershipErrorCodes } from "@/workspaceMembershipWire.generated";
 
 // Which history of the server's data this device's copies are from. A
 // restore, or taking one back, gives the server's data a new epoch
@@ -16,7 +17,7 @@ const CHECK_INTERVAL_MS = 10_000;
 type Listener = (epoch: string | null) => void;
 
 const listeners = new Map<string, Set<Listener>>();
-const known = new Map<string, string | null>();
+const known = new Map<string, string>();
 // The accounts whose copies here the server is known to have moved past,
 // each with the server's epoch once told. It is the account's, not the
 // page's: a sign-in kept here from an earlier server at this address has
@@ -37,34 +38,83 @@ function storageKey(userId: string): string {
   return serverScopedName(`${EPOCH_KEY}${userId}`);
 }
 
+// Kept in an epoch's place while one tab lets an account's copies here go: no
+// server is in it, so nothing is sent, and what another tab still writes down
+// meanwhile isn't kept (copiesLetGoElsewhere).
+const LETTING_GO = "letting-go";
+
 // Let go in one tab, an account's copies here are gone for all of them: the
-// others start anew too, rather than each asking again (2026-11-05).
+// others start anew too, rather than each asking again (2026-11-05), whether
+// they had noticed that the server's data changed or not.
 if (typeof window !== "undefined") {
   window.addEventListener("storage", ({ key, newValue }) => {
     const userId = key?.startsWith(EPOCH_KEY) ? key.slice(EPOCH_KEY.length).split("@")[0] : "";
-    if (!userId || !newValue || !restored.has(userId)) return;
-    const epoch = restored.get(userId) ?? null;
-    if (epoch !== null && newValue !== epoch) return;
+    // Gone on with there, the copies stand: this tab learns of it by its own next request (serverGoesOn).
+    if (!userId || !newValue || newValue === LETTING_GO || !copiesLetGoElsewhere(userId)) return;
     window.setTimeout(() => window.location.reload(), Math.random() * 3000);
   });
+}
+
+function storedEpoch(userId: string): string | null {
+  try {
+    return window.localStorage.getItem(storageKey(userId));
+  } catch {
+    return null;
+  }
 }
 
 /**
  * The epoch an account's copies here are from, as its writes and live
  * connections name it — kept even once the server is known to have moved
- * on, so the server goes on refusing them until the copies are let go.
+ * on, so the server goes on refusing them until the copies are let go. Null
+ * where none is kept yet, which is looked at again each time: a tab opened on
+ * the server's settings alone held on to that null after its other tabs had
+ * learned the epoch, and sent their changes naming none (2026-12-30).
  */
 export function dataEpochFor(userId: string): string | null {
-  if (!known.has(userId)) {
-    let stored: string | null = null;
-    try {
-      stored = window.localStorage.getItem(storageKey(userId));
-    } catch {
-      stored = null;
-    }
-    known.set(userId, stored);
-  }
-  return known.get(userId) ?? null;
+  const held = known.get(userId);
+  if (held) return held;
+  const stored = storedEpoch(userId);
+  if (stored) known.set(userId, stored);
+  return stored;
+}
+
+/**
+ * Whether another tab let the account's copies here go, or is letting them go
+ * now: what this one still holds is of the history before, and isn't kept
+ * anew beside the server's.
+ */
+export function copiesLetGoElsewhere(userId: string): boolean {
+  const held = known.get(userId), stored = held ? storedEpoch(userId) : null;
+  if (!held || !stored || stored === held) return false;
+  const went = wentOn(userId);
+  return !(went?.to === stored && went.from.includes(held));
+}
+
+/** Refuses to keep a change of those copies, as the server refuses one naming their epoch. */
+export function refuseCopiesLetGoElsewhere(userId: string): void {
+  if (!copiesLetGoElsewhere(userId)) return;
+  throw Object.assign(new Error("This device's copies were let go in another tab."), { status: 409, code: workspaceMembershipErrorCodes.dataEpochChanged });
+}
+
+const learning = new Map<string, Promise<string | null>>();
+
+/**
+ * The epoch an account's copies here are from, learned from the server first
+ * where this device keeps none yet: nothing written here goes out unnamed. Null
+ * only when the server doesn't tell.
+ */
+export function learnedDataEpoch(userId: string): Promise<string | null> {
+  const kept = dataEpochFor(userId);
+  if (kept) return Promise.resolve(kept);
+  const asking = learning.get(userId);
+  if (asking) return asking;
+  const learned = askServerDataEpoch().then((epoch) => {
+    if (epoch && !dataEpochFor(userId)) rememberDataEpoch(userId, epoch);
+    return dataEpochFor(userId);
+  }).finally(() => learning.delete(userId));
+  learning.set(userId, learned);
+  return learned;
 }
 
 /** Keeps the epoch an account's copies here are now from. */
@@ -76,6 +126,131 @@ export function rememberDataEpoch(userId: string, epoch: string): void {
   }
   known.set(userId, epoch);
   restored.delete(userId);
+}
+
+/**
+ * Lets an account's copies here go and keeps the epoch the server's data, taken
+ * anew, is in. This device's other tabs keep nothing more from the moment it
+ * begins; one that can't be finished leaves the copies' epoch as it was.
+ */
+export async function takeDataEpochAnew(userId: string, epoch: string, letGo: () => Promise<void>): Promise<void> {
+  const before = dataEpochFor(userId);
+  const keep = (value: string) => { try { window.localStorage.setItem(storageKey(userId), value); } catch { /* Told apart by this tab alone. */ } };
+  keep(LETTING_GO);
+  try {
+    await letGo();
+  } catch (error) {
+    if (before) keep(before);
+    throw error;
+  }
+  rememberDataEpoch(userId, epoch);
+}
+
+// A standby that took the server's data over goes on from the history the
+// copies here are from (internal/app/data_goes_on.go): they aren't asked about,
+// and go on with it. What the server before answered and this one may lack goes
+// again first (onServerGoesOn: answeredLately.ts, the pages' text), and what is
+// written meanwhile waits for that. Noted for this device's other tabs, whose
+// copies are the same, and until it is done, for a tab closed in between.
+type WentOn = { from: string[]; to: string; lacksSince: number; done: boolean };
+const WENT_ON_KEY = "leafen:v2:data-went-on:";
+const goingOn = new Map<string, Promise<void>>();
+const goesOnWork = new Map<string, Set<(lacksSince: number) => Promise<void>>>();
+const wentOnListeners = new Map<string, Set<() => void>>();
+
+function wentOn(userId: string): WentOn | null {
+  try {
+    const noted = JSON.parse(window.localStorage.getItem(serverScopedName(`${WENT_ON_KEY}${userId}`)) ?? "null") as Partial<WentOn> | null;
+    return Array.isArray(noted?.from) && typeof noted.to === "string" ? { from: noted.from, to: noted.to, lacksSince: Number(noted.lacksSince) || 0, done: noted.done === true } : null;
+  } catch {
+    return null;
+  }
+}
+
+function noteWentOn(userId: string, noted: WentOn): void {
+  try {
+    window.localStorage.setItem(serverScopedName(`${WENT_ON_KEY}${userId}`), JSON.stringify(noted));
+  } catch {
+    // This tab goes on all the same.
+  }
+}
+
+/**
+ * Goes on with a server whose data goes on from the history the account's
+ * copies here are from, in the epoch named now, which may lack what was taken
+ * since `lacksSince` (0 for nothing). Settles once what it may lack went.
+ */
+export function serverGoesOn(userId: string, epoch: string, lacksSince: number): Promise<void> {
+  const from = dataEpochFor(userId);
+  const going = goingOn.get(userId);
+  if (!from || from === epoch) return going ?? Promise.resolve();
+  const before = wentOn(userId);
+  // Asked away from the server over more than one takeover, the earliest moment stands.
+  const since = before?.to === from && !before.done && before.lacksSince ? Math.min(before.lacksSince, lacksSince || before.lacksSince) : lacksSince;
+  const noted: WentOn = { from: [...(before?.to === from || before?.to === epoch ? before.from : []), from].slice(-16), to: epoch, lacksSince: since, done: false };
+  noteWentOn(userId, noted);
+  rememberDataEpoch(userId, epoch);
+  // Yet another server took over while that went on: what is being sent now is asked to go to it, and it all goes once
+  // more after (doGoOn), so it isn't waited for here, by one of those sent.
+  return going ? Promise.resolve() : doGoOn(userId, noted);
+}
+
+function doGoOn(userId: string, noted: WentOn): Promise<void> {
+  const work = (async () => {
+    // With nothing here to send again yet, it is left to who comes (serverGoesOnUndone).
+    const sends = [...goesOnWork.get(userId) ?? []];
+    for (let now = noted; ;) {
+      for (const send of sends) await send(now.lacksSince);
+      const after = wentOn(userId) ?? now;
+      if (after.to === now.to || after.done) break;
+      now = after;
+    }
+    if (sends.length) noteWentOn(userId, { ...wentOn(userId) ?? noted, done: true });
+  })().finally(() => {
+    goingOn.delete(userId);
+    for (const listener of [...wentOnListeners.get(userId) ?? []]) listener();
+  });
+  goingOn.set(userId, work);
+  return work;
+}
+
+/** What goes again before anything else once a server goes on from the one before; the returned function stops it. */
+export function onServerGoesOn(userId: string, send: (lacksSince: number) => Promise<void>): () => void {
+  const own = goesOnWork.get(userId) ?? new Set();
+  goesOnWork.set(userId, own);
+  own.add(send);
+  return () => { own.delete(send); };
+}
+
+/** While what the server may lack goes again, its end; null otherwise. */
+export function dataGoingOn(userId: string): Promise<void> | null {
+  return goingOn.get(userId)?.catch(() => undefined) ?? null;
+}
+
+/** Hears that the account's copies went on with the server's new epoch, which a live connection then names. */
+export function onServerWentOn(userId: string, listener: () => void): () => void {
+  const own = wentOnListeners.get(userId) ?? new Set();
+  wentOnListeners.set(userId, own);
+  own.add(listener);
+  return () => { own.delete(listener); };
+}
+
+/** Goes on where a tab closed before all the server may lack went. */
+export function serverGoesOnUndone(userId: string): void {
+  const noted = wentOn(userId);
+  if (noted && !noted.done && noted.to === dataEpochFor(userId) && !goingOn.has(userId)) void Promise.resolve().then(() => doGoOn(userId, noted)).catch(() => undefined);
+}
+
+// The epochs the server said its data goes on from, by its own, as its health answer tells them.
+const goesOnFrom = new Map<string, ReadonlyMap<string, number>>();
+
+/** The server's epoch, met with the one the account's copies here are from: the same, gone on from it, or another history. */
+function meetServerEpoch(userId: string, epoch: string): void {
+  const kept = dataEpochFor(userId);
+  if (!kept || kept === epoch) return;
+  const lacksSince = goesOnFrom.get(epoch)?.get(kept);
+  if (lacksSince !== undefined) void serverGoesOn(userId, epoch, lacksSince).catch(() => undefined);
+  else reportServerRestored(userId, epoch);
 }
 
 /** Whether the server is known to be in another history than an account's copies here. */
@@ -127,7 +302,7 @@ export async function afterRestoredQuestion(userId: string): Promise<void> {
   const kept = dataEpochFor(userId);
   if (kept && !restored.has(userId)) {
     const epoch = await askServerDataEpoch();
-    if (epoch && epoch !== kept && dataEpochFor(userId) === kept) reportServerRestored(userId, epoch);
+    if (epoch && dataEpochFor(userId) === kept) meetServerEpoch(userId, epoch);
   }
   const waiting = unanswered.get(userId);
   if (waiting) await new Promise<void>((resolve) => { waiting.add(resolve); });
@@ -184,7 +359,17 @@ export function observeServerDataEpoch(userId: string, epoch: string | undefined
     rememberDataEpoch(userId, epoch);
     return;
   }
-  if (kept !== epoch) reportServerRestored(userId, epoch);
+  meetServerEpoch(userId, epoch);
+}
+
+/**
+ * Asks the server which history its data is in, on a screen that reads none of
+ * the pages: the server's settings, opened or connected again, ask here
+ * about copies from before a restore at once, not at the first press the
+ * server refuses (2026-12-30).
+ */
+export function askServerHistory(userId: string): void {
+  void askServerDataEpoch().then((epoch) => observeServerDataEpoch(userId, epoch ?? undefined));
 }
 
 // The window that had the server restored (or the restore undone) — from
@@ -247,8 +432,12 @@ export function takeRestoreChosenHere(userId: string): boolean {
 export async function readServerDataEpoch(signal?: AbortSignal): Promise<string | null> {
   const response = await fetch(serverPath(HEALTH_PATH), { cache: "no-store", signal });
   if (!response.ok) return null;
-  const body = await response.json().catch(() => null) as { dataEpoch?: unknown } | null;
-  return typeof body?.dataEpoch === "string" && body.dataEpoch ? body.dataEpoch : null;
+  const body = await response.json().catch(() => null) as { dataEpoch?: unknown; dataGoesOnFrom?: unknown } | null;
+  const epoch = typeof body?.dataEpoch === "string" && body.dataEpoch ? body.dataEpoch : null;
+  if (epoch && Array.isArray(body?.dataGoesOnFrom)) {
+    goesOnFrom.set(epoch, new Map((body.dataGoesOnFrom as { epoch?: unknown; lacksSince?: unknown }[]).map((from) => [String(from?.epoch), Number(from?.lacksSince) || 0])));
+  }
+  return epoch;
 }
 
 /**
@@ -262,7 +451,7 @@ export function checkServerDataEpochSoon(userId: string): void {
   if (!expected || restored.has(userId) || now - lastCheck < CHECK_INTERVAL_MS) return;
   lastCheck = now;
   void readServerDataEpoch().then((epoch) => {
-    if (epoch && dataEpochFor(userId) === expected && epoch !== expected) reportServerRestored(userId, epoch);
+    if (epoch && dataEpochFor(userId) === expected) meetServerEpoch(userId, epoch);
   }).catch(() => undefined);
 }
 
@@ -289,7 +478,7 @@ export function serverDataChangedFor(userId: string): Promise<boolean> {
   // The requests a sign-in's end refuses at once ask once.
   const asking = dataChangedAsked.get(userId);
   if (asking) return asking;
-  const asked = askServerDataEpoch().then((epoch) => epoch !== null && epoch !== kept)
+  const asked = askServerDataEpoch().then((epoch) => epoch !== null && epoch !== kept && !goesOnFrom.get(epoch)?.has(kept))
     .finally(() => dataChangedAsked.delete(userId));
   dataChangedAsked.set(userId, asked);
   return asked;

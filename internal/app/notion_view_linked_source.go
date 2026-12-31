@@ -63,7 +63,7 @@ func loadNotionViewDatabase(app core.App, databaseID string) (notionViewDatabase
 func findNotionViewMember(app core.App, databaseID, dataSourceID string) (notionViewMember, error) {
 	member := notionViewMember{}
 	err := app.DB().NewQuery(`
-		SELECT [[membership]].[[source_container_id]], [[source]].[[page_id]] AS [[source_page_id]]
+		SELECT [[membership]].[[source_container_id]], ` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + ` AS [[source_page_id]]
 		FROM {{leafen_database_container_sources}} AS [[membership]]
 		JOIN {{leafen_data_sources}} AS [[source]] ON [[source]].[[id]] = [[membership]].[[data_source_id]]
 		WHERE [[membership]].[[container_id]] = {:containerId} AND [[membership]].[[data_source_id]] = {:dataSourceId}
@@ -77,7 +77,7 @@ func findNotionViewMember(app core.App, databaseID, dataSourceID string) (notion
 		PageID      string `db:"source_page_id"`
 	}{}
 	err = app.DB().NewQuery(`
-		SELECT [[membership]].[[container_id]], [[source]].[[page_id]] AS [[source_page_id]]
+		SELECT [[membership]].[[container_id]], ` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + ` AS [[source_page_id]]
 		FROM {{leafen_database_container_sources}} AS [[membership]]
 		JOIN {{leafen_data_sources}} AS [[source]] ON [[source]].[[id]] = [[membership]].[[data_source_id]]
 		JOIN {{leafen_database_containers}} AS [[container]] ON [[container]].[[id]] = [[membership]].[[container_id]]

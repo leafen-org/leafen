@@ -3,11 +3,8 @@ package app
 import (
 	"encoding/json"
 	"errors"
-	"math"
-	"regexp"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
@@ -41,80 +38,6 @@ var databasePropertyConversionStoredTypes = map[string]struct{}{
 	graphValueTypeDate: {}, graphValueTypePerson: {}, graphValueTypeCheckbox: {}, graphValueTypeFiles: {},
 }
 
-// databasePropertyConversionNumberPattern reads a number where the kept text
-// starts: a sign, digits grouped by commas of three, a decimal point or comma,
-// an exponent.
-var databasePropertyConversionNumberPattern = regexp.MustCompile(`^([+-]?)(?:(\d+(?:,\d{3})*)([.,]\d+)?|([.,]\d+))([eE][+-]?\d+)?`)
-
-// databasePropertyConversionFraction is a text that is one number over another.
-var databasePropertyConversionFraction = regexp.MustCompile(`^\s*([+-]?\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)\s*$`)
-
-// databasePropertyConversionDigitSpaces joins digits a space groups ("1 000").
-var databasePropertyConversionDigitSpaces = regexp.MustCompile(`(\d) +(\d)`)
-
-// databasePropertyConversionNumber reads a text as a change to a number
-// does, and as automations read the words a number line holds: it keeps
-// only digits, points, commas, minus signs and the letter e, and reads the
-// number those start with — "12 apples" 12, "abc 12" 12, "-0.5kg" -0.5, ".5"
-// 0.5, "+4" 4, "1,234" 1234 but "12,5" 12.5, "1 000" 1000, "１２" 12, "1e3"
-// 1000, "1.2.3" 1.2, "50%" 50, "₩1000" 1000, "v1.2" 1.2,
-// "x:1" 1, "a@b.c 4" 0.4, while "page 1", a web address or a file name keep
-// an e or a point before their digits and read as nothing; one number over
-// another, "1/2", is their quotient. A plus sign goes with the words
-// around it, so "5+5+1" is 551 and "1-2+3" 1, in a text property made a
-// number and an automation's number line alike. A text
-// without a digit is empty.
-func databasePropertyConversionNumber(text string) (float64, bool) {
-	text = strings.Map(func(r rune) rune {
-		switch {
-		case r >= '０' && r <= '９':
-			return '0' + (r - '０')
-		case r == '．':
-			return '.'
-		case r == '，':
-			return ','
-		case r == '－':
-			return '-'
-		case r == '＋':
-			return '+'
-		}
-		return r
-	}, text)
-	for joined := databasePropertyConversionDigitSpaces.ReplaceAllString(text, "$1$2"); joined != text; joined = databasePropertyConversionDigitSpaces.ReplaceAllString(text, "$1$2") {
-		text = joined
-	}
-	if parts := databasePropertyConversionFraction.FindStringSubmatch(text); parts != nil {
-		over, overErr := strconv.ParseFloat(parts[1], 64)
-		under, underErr := strconv.ParseFloat(parts[2], 64)
-		if overErr != nil || underErr != nil || under == 0 {
-			return 0, false
-		}
-		return over / under, true
-	}
-	text = strings.Map(func(r rune) rune {
-		if r >= '0' && r <= '9' || strings.ContainsRune(".,-eE", r) {
-			return r
-		}
-		return -1
-	}, text)
-	match := databasePropertyConversionNumberPattern.FindStringSubmatch(text)
-	if match == nil {
-		return 0, false
-	}
-	fraction := match[3]
-	if fraction == "" {
-		fraction = match[4]
-	}
-	if fraction != "" {
-		fraction = "." + fraction[1:]
-	}
-	number, err := strconv.ParseFloat(match[1]+strings.ReplaceAll(match[2], ",", "")+fraction+match[5], 64)
-	if err != nil || math.IsInf(number, 0) || math.IsNaN(number) {
-		return 0, false
-	}
-	return number, true
-}
-
 // databasePropertyConversionChecked is the text a checkbox reads as checked:
 // only "Yes" ("true", "1", "checked" and "x" stay empty), and what a
 // checked box writes when it turns into text.
@@ -144,18 +67,25 @@ type databasePropertyConversionNames struct {
 type databasePropertyConversion struct {
 	from, to      string
 	sourceOptions map[string]string
-	options       []map[string]any
-	optionByName  map[string]string
-	names         databasePropertyConversionNames
-	newOptionID   func() string
+	// made are the target's options, those the cells add among them
+	// (database_property_conversion_options.go).
+	made        *databasePropertyConversionOptionSet
+	names       databasePropertyConversionNames
+	newOptionID func() string
 	// The data source a relation target points at, and of its rows those
 	// found by id and by title so far, a row named by none found as "".
 	relationSource string
 	relationRows   map[string]bool
 	relationTitles map[string]string
 	// listed reads cells by the options the target lists alone
-	// (newDatabasePropertyListedConversion).
-	listed bool
+	// (newDatabasePropertyListedConversion): listedIDs are theirs, and
+	// listedByName finds one by its name in lower case.
+	listed       bool
+	listedIDs    map[string]bool
+	listedByName map[string]string
+	// numbers is how a target that is a number reads words, nil where nobody
+	// knows the marks they are written in (writtenNumber).
+	numbers *numberMarks
 }
 
 // newDatabasePropertyConversion prepares a conversion. targetConfig is the
@@ -174,7 +104,7 @@ func newDatabasePropertyConversion(
 		return nil, errDatabasePropertyConversionUnsupported
 	}
 	conversion := &databasePropertyConversion{
-		from: from, to: to, sourceOptions: map[string]string{}, optionByName: map[string]string{},
+		from: from, to: to, sourceOptions: map[string]string{},
 		names: names, newOptionID: core.GenerateDefaultRandomId,
 	}
 	if to == graphValueTypeRelation {
@@ -195,14 +125,7 @@ func newDatabasePropertyConversion(
 			}
 		}
 	}
-	for _, option := range targetOptions {
-		id, _ := option["id"].(string)
-		name, _ := option["name"].(string)
-		if id != "" && name != "" {
-			conversion.options = append(conversion.options, option)
-			conversion.optionByName[name] = id
-		}
-	}
+	conversion.made = newDatabasePropertyConversionOptionSet(targetOptions)
 	return conversion, nil
 }
 
@@ -223,7 +146,7 @@ func databasePropertyConversionOptions(config map[string]any) []map[string]any {
 
 // Options returns the target options including any the conversion created.
 func (conversion *databasePropertyConversion) Options() []map[string]any {
-	return conversion.options
+	return conversion.made.items
 }
 
 // Convert returns the target cell for one stored source cell, or nil when the
@@ -279,7 +202,7 @@ func (conversion *databasePropertyConversion) convertDirect(raw json.RawMessage)
 		}
 		known := make([]string, 0, len(ids))
 		for _, id := range ids {
-			if _, exists := conversion.optionIDs()[id]; exists {
+			if _, exists := conversion.made.ids[id]; exists {
 				known = append(known, id)
 			}
 		}
@@ -294,16 +217,6 @@ func (conversion *databasePropertyConversion) convertDirect(raw json.RawMessage)
 		return value, true, err
 	}
 	return nil, false, nil
-}
-
-func (conversion *databasePropertyConversion) optionIDs() map[string]struct{} {
-	ids := make(map[string]struct{}, len(conversion.options))
-	for _, option := range conversion.options {
-		if id, _ := option["id"].(string); id != "" {
-			ids[id] = struct{}{}
-		}
-	}
-	return ids
 }
 
 // sourceText is the display text of a stored source cell.
@@ -408,7 +321,11 @@ func (conversion *databasePropertyConversion) fromText(text string) (json.RawMes
 	case graphValueTypeRichText, graphValueTypeURL, graphValueTypeEmail, graphValueTypePhone:
 		return json.Marshal(text)
 	case graphValueTypeNumber:
-		number, ok := databasePropertyConversionNumber(text)
+		read := writtenNumber
+		if conversion.numbers != nil {
+			read = conversion.numbers.read
+		}
+		number, ok := read(text)
 		if !ok {
 			return nil, nil
 		}
@@ -473,33 +390,6 @@ func (conversion *databasePropertyConversion) fromText(text string) (json.RawMes
 // ("2026-12-05T09:00:00+09:00 → …"). Changed back, a cell has its value again.
 func databasePropertyConversionMentionedByText(valueType string) bool {
 	return valueType == graphValueTypeDate || valueType == graphValueTypePerson
-}
-
-// optionFor finds the target option with this name or makes it, however
-// many the target has, in a new option's color.
-func (conversion *databasePropertyConversion) optionFor(name string) string {
-	if name == "" || utf8.RuneCountInString(name) > maxGraphIdentifierLength {
-		return ""
-	}
-	if id := conversion.optionByName[name]; id != "" {
-		return id
-	}
-	// A name in another case is the same option, the first form kept ("B"
-	// after "b" becomes b, "A" after "a" a).
-	for known, id := range conversion.optionByName {
-		if strings.EqualFold(known, name) {
-			return id
-		}
-	}
-	// A status reads a value by its options' names alone (text "완료" becomes
-	// its 완료, "빨강" none, read as its default).
-	if conversion.to == graphValueTypeStatus {
-		return ""
-	}
-	id, color := conversion.newOptionID(), databaseNewOptionColor(databaseOptionColors(conversion.options))
-	conversion.options = append(conversion.options, map[string]any{"id": id, "name": name, "color": color})
-	conversion.optionByName[name] = id
-	return id
 }
 
 // A file in a files cell, as converting the cell reads it: its name, which

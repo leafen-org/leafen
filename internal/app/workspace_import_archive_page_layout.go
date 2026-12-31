@@ -66,9 +66,12 @@ func workspaceImportArchivePageLayout(db *sql.DB, raw json.RawMessage) (*workspa
 			}
 		}
 		// A data source the archive doesn't hold keeps its name, for the
-		// publishing to look for in the workspace, as a button's does.
+		// publishing to look for in the workspace, as a button's does — but for
+		// one that came from elsewhere, whose name of one here is nobody's.
 		if source := named(workspaceExportItemDataSource, tab.DataSourceID); source != "" {
 			tab.DataSourceID = source
+		} else if failed == nil {
+			tab.DataSourceID, failed = broughtOutsideName(db, tab.DataSourceID, true)
 		}
 		if tab.View == nil {
 			return true, nil

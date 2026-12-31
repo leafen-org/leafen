@@ -26,9 +26,9 @@ func contentReaderOf(app core.App, userID string) contentReader {
 // the app's screens where it is none.
 func connectionContentReader(userID string, connection pageHistoryConnection) contentReader {
 	if connection.Name == "" {
-		return contentReader{UserID: userID, Via: contentReadViaApp}
+		return contentReader{UserID: userID, Via: contentReadViaApp, Agent: connection.agent}
 	}
-	return contentReader{UserID: userID, Via: connectionVia(connection), Client: connection.Name, Connection: connection.ID}
+	return contentReader{UserID: userID, Via: connectionVia(connection), Client: connection.Name, Connection: connection.ID, Agent: connection.agent}
 }
 
 // recordRequestReads notes what a call of the native API gave its reader.

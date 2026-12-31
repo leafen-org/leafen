@@ -27,13 +27,15 @@ export type TrashEntry = {
   source?: boolean;
   place?: Place;
   restore(): void;
+  /** Why the reader may not bring it back, said on its dim restore as the trashed page's band says it (restoreClosedFor). */
+  restoreRefused?: string;
   /** Opens a database line's database alone, in a new tab when asked (TrashView's openTrashedDatabase). */
   open?: (newTab: boolean) => void;
   deleteForever?: () => void;
   /**
    * Why the reader may not delete it forever, said on its dim delete as the
-   * trashed page's band says it: the workspace's owner alone may, the page
-   * takes more of them (deleteClosed), or an active legal hold keeps it.
+   * trashed page's band says it: the server keeps it from them
+   * (deleteClosed), or an active legal hold does.
    */
   deleteRefused?: string;
 };
@@ -143,8 +145,9 @@ export function TrashPhoneSheet({ query, onQuery, filters, onFilters, entries, b
                       onClick={() => entry.open?.(false)}>{text}</button>
                   ) : <span className={styles.page}>{text}</span>}
                   <span className={styles.actions}>
-                    <button type="button" className={styles.action} disabled={busy} data-trash-restore
-                      aria-label={t("trashView:aria.restorePage", { title: entry.title })} onClick={entry.restore}>
+                    <button type="button" className={styles.action} disabled={busy && !entry.restoreRefused} data-trash-restore
+                      aria-disabled={entry.restoreRefused ? "true" : undefined} aria-description={entry.restoreRefused}
+                      aria-label={t("trashView:aria.restorePage", { title: entry.title })} onClick={entry.restoreRefused ? undefined : entry.restore}>
                       <RestoreIcon size="tiny" aria-hidden="true" />
                     </button>
                     {entry.deleteForever ? (
@@ -214,9 +217,11 @@ function TrashPhoneFilterScreen({ kind, people, choices, chosen, onClear, query,
     </span>
   );
 
+  // One chosen, the letters that found it go, and the list is whole again for the next.
+  const choose = (choice: TrashFilterChoice) => { choice.toggle(); onQuery(""); };
   const row = (choice: TrashFilterChoice) => { const place = choice.page ? placeOf(choice.page) : undefined; return choice.userId ? (
     <button key={choice.key} type="button" role="option" aria-selected={false} className={styles.person}
-      data-trash-filter-choice={choice.key} onClick={choice.toggle}>
+      data-trash-filter-choice={choice.key} onClick={() => choose(choice)}>
       <PersonAvatar userId={choice.userId} name={name(choice)} size={28} />
       <span className={styles.personName}>
         {name(choice)}
@@ -225,7 +230,7 @@ function TrashPhoneFilterScreen({ kind, people, choices, chosen, onClear, query,
     </button>
   ) : (
     <button key={choice.key} type="button" role="option" aria-selected={false} className={styles.choiceRow}
-      data-placed={place?.length ? "true" : undefined} data-trash-filter-choice={choice.key} onClick={choice.toggle}>
+      data-placed={place?.length ? "true" : undefined} data-trash-filter-choice={choice.key} onClick={() => choose(choice)}>
       <RowText title={choice.label} place={place}
         icon={choice.page ? <PageIconGlyph page={choice.page} size={25} emojiBox={27} /> : <TeamspaceIcon size="regular" />} />
     </button>

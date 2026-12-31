@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"time"
+
+	"leafen.org/leafen/internal/keptroom"
 )
 
 // The rooms whose text a busy or unavailable store kept from being saved
@@ -42,6 +44,11 @@ func (settlement *ygoPersistenceSettlement) waits() bool {
 // runTurn saves the room whose turn it is, the one waiting longest that
 // doesn't rest.
 func (owner *ygoPersistenceSettlementOwner) runTurn(ctx context.Context) {
+	// The room a full disk has just now is lent to what makes more of it: the text
+	// is held already, and took all of it as the server started.
+	if keptroom.Lent() {
+		return
+	}
 	now := owner.clock.now()
 	if turn, found := owner.takeTurn(func(_ string, settlement *ygoPersistenceSettlement) bool {
 		return !now.Before(settlement.restsUntil)
@@ -74,15 +81,7 @@ func (owner *ygoPersistenceSettlementOwner) saveLast(ctx context.Context) error 
 		// dropped error: what isn't saved is kept in the data folder below
 		_ = owner.saveTurn(stop, turn)
 	}
-	if err := owner.fileText(func() bool { return true }); err != nil {
-		owner.mu.Lock()
-		defer owner.mu.Unlock()
-		lost := 0
-		for _, settlement := range owner.pendingRooms {
-			if len(settlement.updates) > 0 {
-				lost++
-			}
-		}
+	if lost, err := owner.fileLast(); err != nil {
 		return fmt.Errorf("%s: text waiting to be saved, on %d page(s), was not saved as the server stopped, nor could it be kept in the data folder: %w",
 			errorCodeYgoShutdown, lost, err)
 	}
@@ -91,8 +90,13 @@ func (owner *ygoPersistenceSettlementOwner) saveLast(ctx context.Context) error 
 
 // saveTurn saves what a room's turn took.
 func (owner *ygoPersistenceSettlementOwner) saveTurn(ctx context.Context, turn ygoSettlementTurn) error {
-	// Let go however the turn ends: held, no room had a turn again.
-	defer owner.endTurn(turn.room)
+	// Let go however the turn ends: held, no room had a turn again. What it
+	// gives back unsaved counts among what waits in memory again, with what came
+	// in meanwhile: past the limit together, the oldest goes to the data folder.
+	defer func() {
+		owner.endTurn(turn.room)
+		owner.fileOver()
+	}()
 	owner.retryTurns.Add(1)
 	err := guardedError(owner.app, "collaboration save", func() error {
 		if turn.file != "" {

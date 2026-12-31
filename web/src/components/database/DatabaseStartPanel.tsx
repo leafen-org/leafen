@@ -13,7 +13,7 @@ import { linkedInPlaceOfNewDatabase, noteDatabaseStartPanelShown, noteLinkedFrom
   takeStartPanelPageStep } from "@/lib/databaseStartPanel";
 import { blockPeekedAlone, shownBlockElement } from "@/lib/shownBlockCopy";
 import { Backdrop, keepLayerKeys, useOverlayLayer } from "@/lib/overlayLayer";
-import { ArrowUpRightIcon, ImportIcon, Plus, X } from "@/icons/leafen";
+import { ArrowUpRightIcon, ImportIcon, Plus, RoundCloseIcon } from "@/icons/leafen";
 import type { EditorDatabaseStartActions } from "@/components/editor/editorRuntimeTypes";
 import { DatabaseStarterCustomizer } from "./DatabaseStarterCustomizer";
 import { useStarterTip } from "./DatabaseStarterTip";
@@ -37,7 +37,7 @@ import { goOnToFirstRow } from "./startPanelFirstRow";
 import { LINK_FIRST_SHOWN, LINK_MOST_SHOWN } from "./linkableSources";
 import { SourceList } from "./StartPanelSourceList";
 import { ExistingSources, StartSearchFound } from "./StartPanelSources";
-import { SearchClearButton } from "@/components/PageActionSearch";
+import { StartPanelSearch } from "./StartPanelSearch";
 import { requestInlineDatabase } from "@/lib/inlineDatabaseRequests";
 import { pointerTakes } from "@/lib/pointerHover";
 
@@ -300,7 +300,7 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
   }
   if (screen === "csv") {
     return <Suspense fallback={null}><CsvImportDialog session={session} workspaceId={workspaceId} page={{ pageId, title: pageTitle }}
-      merge mergeDataSourceId={csvInto ?? dataSourceId} onImported={onClose} onClose={onClose} /></Suspense>;
+      merge mergeDataSourceId={csvInto ?? dataSourceId} startsDatabase={blockId} onClose={onClose} /></Suspense>;
   }
   if (template) {
     return <StarterWindow label={t("sidebar:addWindow.customize", { title: label(template.name) })}
@@ -331,18 +331,16 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
       onChoose={(source) => { keepLinkedViewWindowPlace(panelRef.current, place); noteLinkedFromStartPanel(blockId, "start"); void apply(() => linkSource(source)); }} />
     : screen === "start" ? <>
       <header className={styles.head}><strong>{heading}</strong>
-        <button type="button" className={styles.close} aria-label={t("common:actions.close")} onClick={() => putAway()}><X size="tiny" /></button></header>
-      {searchFirst ? <span className={styles.searchBox}>
-        <input ref={searchRef} className={styles.search} value={query} placeholder={t("startPanel.linkAddOrConnect")} aria-label={t("startPanel.linkAddOrConnect")}
-          disabled={busy} data-filled={query ? "" : undefined} onChange={(event) => search(event.target.value)} onKeyDown={(event) => {
-            if (event.key === "ArrowDown" || event.key === "ArrowUp") keyed.current = true;
-            byName.current = !keyed.current;
-            startRows.onKeyDown(event);
-            byName.current = false;
-          }} />
-        <SearchClearButton value={query} inputRef={searchRef} over onClear={() => search("")} /></span>
-      : fresh ? null : <input ref={filterRef} className={styles.search} value={filter} placeholder={t(relink ? "startPanel.linkSearch" : "startPanel.search")} aria-label={t(relink ? "startPanel.linkSearch" : "startPanel.search")}
-        onKeyDown={startRows.onKeyDown} onChange={(event) => setFilter(event.target.value)} />}
+        <button type="button" className={styles.close} aria-label={t("common:actions.close")} onClick={() => putAway()}><RoundCloseIcon size="tiny" /></button></header>
+      {searchFirst ? <StartPanelSearch leads inputRef={searchRef} value={query} label={t("startPanel.linkAddOrConnect")} disabled={busy} onChange={search}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") keyed.current = true;
+          byName.current = !keyed.current;
+          startRows.onKeyDown(event);
+          byName.current = false;
+        }} />
+      : fresh ? null : <StartPanelSearch inputRef={filterRef} value={filter} label={t(relink ? "startPanel.linkSearch" : "startPanel.search")}
+        onChange={setFilter} onKeyDown={startRows.onKeyDown} />}
       <div ref={startListRef} className={styles.rows} {...pointerTakes(startRows.onPointerMove)}>
       <StartRowLit.Provider value={startRows}>
       {searchFirst && named ? <StartSearchFound query={query} name={named} busy={busy} failed={failed} load={actions.loadSourcesNamed} own={relink ? "" : dataSourceId}
@@ -401,10 +399,10 @@ function LinkList({ searchRef, busy, failed, load, own, onBlank, onClose, onChoo
   const [query, setQuery] = useState("");
   const name = query.trim();
   // Its rows wait unlit until ↓ (the empty source's first) and go through
-  // none past their ends. A search that finds any lights none either, so
-  // that Enter makes no second source of a name there is, and ↓ goes to the
-  // first found; one that finds none lights the new source it names, once
-  // that is known; emptied, the first source as it comes in.
+  // none past their ends. A search lights the first it finds as it comes in,
+  // which Enter links; one that finds none lights nothing: whoever asked to
+  // link makes a new source only by going to its row. Emptied, the first
+  // source is lit as it comes in.
   const listRef = useRef<HTMLDivElement>(null), rows = useStartPanelRows(listRef, "throughNone");
   // The empty source's row is a start row, its "+" in a 32px tile.
   const blank = (label: string, named?: string) => <button type="button" className={`${styles.item} ${styles.start} ${styles.blank}`} disabled={busy} onClick={() => onBlank(named)}
@@ -414,18 +412,14 @@ function LinkList({ searchRef, busy, failed, load, own, onBlank, onClose, onChoo
   return <>
     <header className={styles.head}>
       <strong>{t("startPanel.heading")}</strong>
-      <button type="button" className={styles.close} aria-label={t("common:actions.close")} onClick={onClose}><X size="tiny" /></button></header>
-    <input ref={searchRef} className={styles.search} value={query} placeholder={t("startPanel.linkAddOrConnect")} aria-label={t("startPanel.linkAddOrConnect")}
-      disabled={busy} onKeyDown={rows.onKeyDown} onChange={(event) => {
-        setQuery(event.target.value);
-        rows.light(null);
-        rows.ask(event.target.value);
-      }} />
+      <button type="button" className={styles.close} aria-label={t("common:actions.close")} onClick={onClose}><RoundCloseIcon size="tiny" /></button></header>
+    <StartPanelSearch inputRef={searchRef} value={query} label={t("startPanel.linkAddOrConnect")} disabled={busy} onKeyDown={rows.onKeyDown}
+      onChange={(next) => { setQuery(next); rows.light(null); rows.ask(next); }} />
     <div ref={listRef} className={styles.rows} {...pointerTakes(rows.onPointerMove)}>
     <StartRowLit.Provider value={rows}>
     {name ? null : <><hr className={styles.rule} />{blank(t("startPanel.blank"))}</>}
     <ExistingSources query={query} first={LINK_FIRST_SHOWN} most={LINK_MOST_SHOWN} busy={busy} failed={failed} load={load} own={own} onChoose={onChoose}
-      searched={name !== ""} onShown={(first, read) => rows.answer(read, !read.trim() ? first : first ? null : "named")}
+      searched={name !== ""} onShown={(first, read) => rows.answer(read, first)}
       foot={name ? (found) => <>{found ? <hr className={styles.rule} /> : null}{blank(t("startPanel.blankNamed", { name }), name)}</> : undefined} />
     </StartRowLit.Provider>
     </div>

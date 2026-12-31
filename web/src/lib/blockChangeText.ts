@@ -10,3 +10,6 @@ export type BlockChangeText = { words?: string; typing?: string };
 export function blockChangeTextOf({ words, typing }: BlockChangeText): BlockChangeText {
   return { ...(words ? { words } : {}), ...(typing ? { typing } : {}) };
 }
+
+/** Kept on this device with it, `wordsBack` too: what takes that text back were the server to refuse the change (blockChangesRefused.ts), never sent. */
+export type KeptBlockChangeText = BlockChangeText & { wordsBack?: string };

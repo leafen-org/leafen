@@ -52,7 +52,7 @@
     "items": [
       "app.notion.com/developers/connections manzilini oching (Notion dasturchi vositalaridagi “Developer connections” bo‘limi) va Notion so‘rasa, unga kiring. Ulanishni faqat o‘sha Notion ish maydonining egasi yarata oladi (Business va Enterprise tariflarida egalar bunga a’zolarga ham ruxsat berishi mumkin), shuning uchun siz ega bo‘lmasangiz, uni yaratishni egadan so‘rang.",
       "Agar ro‘yxatda avval Leafen uchun yaratgan ulanishingiz bo‘lsa, yangisini yaratish o‘rniga uni oching (endi foydalanmayotganingizni uning sahifasidagi “Danger zone” bo‘limida o‘chirish mumkin). Aks holda “New connection” tugmasini bosing, “Connection name” maydoniga Leafen kabi nom yozing, “Development workspace” ko‘chiriladigan ish maydoni ekaniga ishonch hosil qiling (uni keyin o‘zgartirib bo‘lmaydi), “Authentication method” ostida “API token”ni qoldiring, “Token expiration”ni “No expiration” holida qoldiring va “Create connection” tugmasini bosing. Muddati tugaydigan token keyinchalik “O‘zgarishlarni qayta import qilish”ni to‘xtatib qo‘yadi. Ulanish yaratish Notion dasturchi shartlariga rozilik bildirishni anglatadi.",
-      "Ulanish sahifasida “Content access” bo‘limini oching va “Edit access” tugmasini bosing. Ochilgan oynada sahifalar guruhlarga bo‘lingan (jamoa maydonlaringiz, siz bilan ulashilgan sahifalar, shaxsiy sahifalaringiz): har bir guruhni oching, ko‘chiriladigan yuqori darajadagi sahifalarni belgilang va “Save” tugmasini bosing. Ularning ostidagi sahifalar ham birga ko‘chadi.",
+      "Ulanish sahifasida “Content access” bo‘limini oching va “Edit access” tugmasini bosing. Ochilgan oynada sahifalar guruhlarga bo‘lingan (jamoa maydonlaringiz, siz bilan ulashilgan sahifalar, shaxsiy sahifalaringiz): har bir guruhni oching, ko‘chiriladigan yuqori darajadagi sahifalarni belgilang va “Save” tugmasini bosing. Ularning ostidagi sahifalar ham birga ko‘chadi. Bu ulanishdan alohida olib tashlangan sahifa esa ko‘chmaydi; agar u ma’lumotlar bazasining qatori bo‘lsa, Notion buni aytmaydi va Leafen ham uning yetishmayotganini sizga ayta olmasligi mumkin.",
       "“Configuration” bo‘limiga qaytib, “Capabilities” ostida “Read content” va “Read comments”ni belgilang (“Read comments”siz izohlar kelmaydi). Leafen faqat o‘qiydi, shuning uchun “Update content”, “Insert content” va “Insert comments” o‘chiq holida qolishi mumkin. “User capabilities” ostida “Read user information including email addresses”ni tanlang (shunda Notion foydalanuvchilari Leafen a’zolariga email orqali moslanadi va ularni taklif qilish mumkin bo‘ladi). So‘ng token (ntn_…)ni “API token” yonidagi nusxalash tugmasi bilan nusxalang. Agar token ostida “Expires …” ko‘rinsa, avval “New token expiration”ni “No expiration” qilib belgilang va token yonidagi yangilash tugmasi bilan yangi token yarating."
     ],
     "token": "So‘ngra tokenni pastdagi “Notion API tokeni” maydoniga kiriting."
@@ -145,12 +145,18 @@
     "filesAllIn": "Kelmagan fayllar endi o‘z joyida.",
     "someFailed_one": "{{total}} tadan {{failed}} tasi qabul qilinmadi.",
     "someFailed_other": "{{total}} tadan {{failed}} tasi qabul qilinmadi.",
+    "someIn_one": "{{count}} ta fayl import qilindi.",
+    "someIn_other": "{{count}} ta fayl import qilindi.",
     "unfinished": "“{{names}}” importi tugamadi — {{total}} tadan {{imported}} tasi import qilindi. Qolgan {{remaining}} tasini import qilish uchun o‘sha fayllarni o‘sha joyga yana tanlang.",
     "unfinishedSending": "“{{names}}” importi tugamadi — yuborish {{total}} tadan {{imported}} tasida to‘xtadi, shuning uchun hali hech narsa import qilinmadi. Qolgan {{remaining}} tasini yuborish va import qilish uchun o‘sha fayllarni o‘sha joyga yana tanlang.",
     "endedShort": "{{total}} tadan {{imported}} tasi import qilindi. Qolgan {{remaining}} tasini import qilish uchun o‘sha fayllarni o‘sha joyga yana tanlang.",
     "title_one": "Import qilinadigan {{count}} ta fayl",
     "title_other": "Import qilinadigan {{count}} ta fayl",
     "lossNote": "Har bir fayl alohida sahifaga (CSV — alohida ma’lumotlar bazasiga) aylanadi, ZIP esa papkalarini sahifa sifatida saqlaydi. Formatlash, havolalar, jadvallar va rasmlar saqlanadi; ranglar, izohlar va sahifa maketi saqlanmaydi.",
+    "reading": "Fayllar o‘qilmoqda…",
+    "nothingInZip": "Bu ZIPda import qilish uchun fayl yo‘q.",
+    "noPages": "Bu fayllarning hech biri sahifa bo‘la olmaydi, shuning uchun hech narsa import qilinmadi.",
+    "pdfOnItsOwn": "PDFdan sahifa yaratish uchun uni ZIPdan chiqarib, alohida import qiling.",
     "start": "Hammasini import qilish",
     "pending": "Kutilmoqda",
     "converting": "Aylantirilmoqda",
@@ -263,6 +269,8 @@
       "page_link_other": "{{count}} ta sahifa havolasi — {{why}}",
       "database_template_one": "{{count}} ta ma’lumotlar bazasi shabloni — {{why}}",
       "database_template_other": "{{count}} ta ma’lumotlar bazasi shabloni — {{why}}",
+      "row_one": "{{count}} ta qator — {{why}}",
+      "row_other": "{{count}} ta qator — {{why}}",
       "what": {
         "page": "Sahifa",
         "page_or_database": "Sahifa yoki ma’lumotlar bazasi",
@@ -271,6 +279,7 @@
         "synced_block": "Sinxronlangan blok",
         "page_link": "Sahifa havolasi",
         "database_template": "Ma’lumotlar bazasi shabloni",
+        "row": "Qator",
         "block": "Blok"
       },
       "why": {
@@ -304,13 +313,14 @@
         "database_unavailable": "Notion bermagan yoki manbasi kelmagan ma’lumotlar bazasi",
         "linked_source_outside": "bu importga kirmagan ma’lumotlar bazasini ko‘rsatadi — o‘sha bazani ham qo‘shib import qilsangiz, u ham birga keladi",
         "linked_source_outside_named": "bu importga kirmagan “{{source}}” nomli ma’lumotlar bazasini ko‘rsatadi — o‘sha bazani ham qo‘shib import qilsangiz, u ham birga keladi",
-        "linked_source_unavailable": "Notion bu ulanishga u ko‘rsatayotgan ma’lumotlar bazasini bermadi",
+        "linked_source_unavailable": "Notion bu ulanishga shu ko‘rinishning asl ma’lumotlar bazasini bermadi",
         "view_type_unsupported": "Leafen’da mavjud bo‘lmagan ko‘rinish maketi",
         "object_name_ambiguous": "bir nechta qatorda bir xil nom bor, shuning uchun u bog‘lanmadi",
         "view_setting_omitted": "ba’zi ko‘rinish sozlamalari o‘tkazilmadi",
         "view_property_unresolved": "kelmagan xususiyatni ko‘rsatuvchi ko‘rinish",
         "stale_hidden_view_property_setting_ignored": "yo‘q bo‘lgan xususiyatning yashirin sozlamasi chiqarib tashlandi",
         "view_row_order_unavailable": "Notion qo‘lda belgilangan tartibni bermaydi",
+        "view_subitems_not_said": "unda quyi elementlar bog‘lanishiga o‘xshash bog‘lanish bor, lekin Notion quyi elementlar yoqilgan-yoqilmaganini aytmaydi — agar ulardan foydalangan bo‘lsangiz, Leafen’da ma’lumotlar bazasining Boshqa sozlamalar bo‘limida Quyi elementlarni yoqib, o‘sha bog‘lanishni tanlang",
         "view_subitems_relation_unknown": "Notion qaysi bog‘lanish quyi elementlarni biriktirishini aytmaydi — Leafen’da ma’lumotlar bazasining Boshqa sozlamalar bo‘limida Quyi elementlarni yoqib, shuni tanlang",
         "property_values_preserved": "reja tanlaganidek, Notion ko‘rsatgan holatda matn sifatida saqlandi",
         "page_not_given": "Notion bu ulanishga bermagani uchun kiritilmadi",
@@ -318,7 +328,8 @@
         "moved_not_given": "bu safar Notion bu ulanishga bermadi; ko‘chirilganicha qoldirildi",
         "synced_block_not_given": "Notion asl nusxasini bu ulanishga bermagani uchun kiritilmadi",
         "link_target_not_given": "Notion havola olib boradigan sahifani bu ulanishga bermagani uchun kiritilmadi",
-        "template_not_given": "Notion bu ulanishga bermagani uchun kiritilmadi"
+        "template_not_given": "Notion bu ulanishga bermagani uchun kiritilmadi",
+        "row_not_given": "boshqa qatorlar bilan bog‘lanishi bor, lekin Notion bu ulanishga bermagani uchun kiritilmadi"
       }
     },
     "notGiven_one": "Notion bu ulanishga bermagan: {{count}} ta — Notion’dan foydalanishni to‘xtatishdan oldin uni ko‘rib chiqing.",
@@ -370,7 +381,18 @@
     "formValues_one": "{{count}} forma maydoniga kiritilgan qiymat import qilinmadi",
     "formValues_other": "{{count}} forma maydoniga kiritilgan qiymat import qilinmadi",
     "pdfParts_one": "PDFning {{count}} qismini o‘qib bo‘lmadi",
-    "pdfParts_other": "PDFning {{count}} qismini o‘qib bo‘lmadi"
+    "pdfParts_other": "PDFning {{count}} qismini o‘qib bo‘lmadi",
+    "otherFiles_one": "{{count}} ta fayl sahifaga aylanmadi",
+    "otherFiles_other": "{{count}} ta fayl sahifaga aylanmadi",
+    "automationsToChoose_one": "{{count}} ta avtomatlashtirish to‘xtatilgan holda keldi: quyidagilarni qayta tanlang, so‘ng uni yoqing",
+    "automationsToChoose_other": "{{count}} ta avtomatlashtirish to‘xtatilgan holda keldi: quyidagilarni qayta tanlang, so‘ng ularni yoqing",
+    "buttonsToChoose_one": "{{count}} ta tugmada qayta tanlanadigan amallar bor",
+    "buttonsToChoose_other": "{{count}} ta tugmada qayta tanlanadigan amallar bor"
+  },
+  "chooseAgain": {
+    "actions_one": "{{numbers}}-amal",
+    "actions_other": "{{numbers}}-amallar",
+    "trigger": "triggeri yoki u qo‘llanadigan ko‘rinish"
   },
   "archive": {
     "targetNotFresh": "Leafen faylini faqat bo‘sh ish maydoniga import qilish mumkin. Ish maydoni menyusida “Yangi ish maydoni”ni, so‘ng “Boshqa Leafen’dan import qilish”ni tanlang — fayl o‘sha yerga import qilinadi.",
@@ -392,6 +414,17 @@
     "copied": "Ish maydoni kontenti xavfsiz nusxalandi",
     "leftOut_one": "{{count}} ta joydan tashqari hammasi olib kirildi; u bo‘sh yoki avvalgidan soddaroq: {{pages}}",
     "leftOut_other": "{{count}} ta joydan tashqari hammasi olib kirildi; ular bo‘sh yoki avvalgidan soddaroq: {{pages}}",
+    "lost": {
+      "icon": "belgi",
+      "cover": "muqova",
+      "style": "uslub",
+      "reactions": "reaksiyalar",
+      "verification": "tasdiqlangan belgisi",
+      "wiki": "viki sozlamalari",
+      "times": "sanalar",
+      "people": "kim yaratgani",
+      "formatting": "matn formatlashi"
+    },
     "openFirstPage": "Birinchi sahifani ochish",
     "diagnosticId": "Diagnostika IDsi: {{id}}",
     "errorDetail": "Texnik tafsilot: {{detail}}",
@@ -406,10 +439,14 @@
     "intoWorkspaceBody": "Bu ish maydonida allaqachon sahifalar bor, shuning uchun {{name}} ko‘chirish sifatida kiradi: qaysi sahifa ostiga tushishini tanlang va nimalar ko‘chishini tekshiring; u bog‘lanishlari va fayllari bilan birga keladi. Uni alohida ish maydoni sifatida to‘liq tiklash uchun yangi ish maydoni yarating.",
     "intoWorkspaceBodyChoose": "Bu ish maydonida allaqachon sahifalar bor, shuning uchun Leafen fayli siz tanlagan sahifa ostiga ko‘chirish sifatida kiradi; bog‘lanishlari va fayllari ham birga keladi. Uni alohida ish maydoni sifatida to‘liq tiklash uchun yangi ish maydoni yarating.",
     "intoWorkspace": "Olib kirish",
+    "againTitle": "Leafen faylini qayta import qilish",
+    "againBody": "{{name}} ichidagilar avval bu ish maydonidagi <place>{{place}}</place> ichiga olib kirilgan. Qayta import qilinganda yangi narsalar o‘sha yerga qo‘shiladi, faylda o‘zgarganlari esa yangilanadi. Faqat shu yerda o‘zgartirganlaringiz qoladi; faylda ham o‘zgargan joylarda ularning o‘rnini fayldagi versiya egallaydi va bular qayerda ekanini ko‘rasiz.",
+    "again": "Qayta import qilish",
     "moveTitle": "Leafen faylini olib kirish",
     "moveRefused": "Leafen faylini o‘qib bo‘lmadi. Uni Leafen’dan qayta eksport qilib, yana bir marta urinib ko‘ring.",
     "moveRefusedWhy": "Leafen faylini o‘qib bo‘lmadi — {{detail}}. Uni Leafen’dan qayta eksport qilib, yana bir marta urinib ko‘ring.",
     "notLeafenFile": "Bu ZIP Leafen fayli emas. Agar uni boshqa ilova eksport qilgan bo‘lsa, Import bo‘limining yuqorisidagi “{{box}}” maydoniga qo‘ying.",
+    "fileNewer": "Bu fayl yangiroq Leafen versiyasida yaratilgan, shuning uchun uni bu yerda hali o‘qib bo‘lmaydi. Shu serverdagi Leafen’ni yangilang, shunda uni import qilish mumkin bo‘ladi.",
     "fileDamaged": "Leafen fayli shikastlangan yoki boshqa dastur bilan qayta zip qilingan, shuning uchun uni o‘qib bo‘lmadi. Faylni Leafen eksport qilganidek tanlang yoki uni Leafen’dan qayta eksport qiling.",
     "fileStopped": "Leafen bu faylni import qilayotganda to‘xtadi. Qayta urinib ko‘ring.",
     "moveEarlierFailed": "Ilgari Leafen fayllaridan import qilingan narsalarni yuklab bo‘lmadi",
@@ -420,6 +457,11 @@
     "moveAgain": "Qayta import qilish uchun o‘sha sahifalarni Leafen’dan yana eksport qiling va Import bo‘limidagi Leafen kartasida o‘sha faylni tanlang."
   },
   "csvWindow": {
+    "notCsv": {
+      "excel": "Bu Excel fayli. Uni Excel’da CSV qilib saqlang, so‘ng o‘sha faylni tanlang.",
+      "spreadsheet": "Bu elektron jadval. Uni yaratgan dasturdan CSV qilib eksport qiling, so‘ng o‘sha faylni tanlang.",
+      "other": "Bu CSV fayl emas. CSV qilib saqlangan jadvalni tanlang."
+    },
     "location": "Import joyi",
     "searchPages": "Sahifalarni qidirish…",
     "searchPagesOrDatabases": "Sahifalar yoki ma’lumotlar bazalarini qidirish…",
@@ -537,7 +579,16 @@
     "tooMany_other": "Bir vaqtning o‘zida {{count}} tagacha fayl tanlashingiz mumkin.",
     "tooLarge": "Har bir fayl {{size}} MiB gacha bo‘lishi mumkin.",
     "remove": "{{name}}ni olib tashlash",
-    "continue": "Davom etish"
+    "continue": "Davom etish",
+    "linkedNotes": {
+      "markdown": "Bu qaydlar bir-biriga havola qiladi. Havolalari va rasmlarini saqlab qolish uchun ularni “Import vositalari” plaginidagi Markdown vositalari bilan ko‘chiring. Agar shu yerda davom etsangiz, [[havolalar]] matn bo‘lib qoladi.",
+      "logseq": "Bu qaydlar bir-biriga havola qiladi. Havolalari va rasmlarini saqlab qolish uchun ularni “Import vositalari” plaginidagi Logseq vositasi bilan ko‘chiring. Agar shu yerda davom etsangiz, [[havolalar]] matn bo‘lib qoladi."
+    },
+    "linkedNotesMove": {
+      "markdown": "Markdown vositalari bilan ko‘chirish",
+      "logseq": "Logseq vositasi bilan ko‘chirish"
+    },
+    "linkedNotesInstall": "“Import vositalari”ni o‘rnatish"
   },
   "history": {
     "planChanged": "Reja o‘zgardi. Qayta import qilsangiz, narsalar yangi reja bo‘yicha ko‘chiriladi.",
@@ -711,7 +762,7 @@
     "phaseStill": "{{time}} davomida o‘zgarmadi — o‘zi davom etadi",
     "phaseReadMadeLater": "{{read}}. O‘qish tugagach, Leafen hammasini yaratadi.",
     "phaseReadChangesLater": "{{read}}. Oxirgi yakunlangan ko‘chirishdagi ({{time}}) hamma narsa shu yerda; o‘qish tugagach, faqat Notion’da o‘zgarganlari o‘zgaradi.",
-    "tally": "{{made}} yangi yaratildi · {{changed}} o‘zgartirildi · {{kept}} o‘z holicha qoldirildi",
+    "tally": "Har bir blok ham hisobga olinganda: {{made}} yangi yaratildi · {{changed}} o‘zgartirildi · {{kept}} o‘z holicha qoldirildi",
     "openReport": "Import hisobotini ochish",
     "closeAnytime": "Bu oynani yopishingiz mumkin. Import davom etadi; u tugasa yoki to‘xtasa, Kiruvchilarga xabar keladi.",
     "stopped": "Import to‘xtadi.",
@@ -742,6 +793,12 @@
     "draftFailed": "Importni tayyorlab bo‘lmadi. Qayta urinib ko‘ring.",
     "done": "Import yakunlandi",
     "moved": "Ko‘chirildi: sahifalar {{pages}} · ma’lumotlar bazalari {{databases}} · qatorlar {{rows}}",
+    "overwritten_one": "{{shown}} ta joy bu yerda ham o‘zgartirilgan edi, uning o‘rnini manbadagi o‘zgarish egalladi",
+    "overwritten_other": "{{shown}} ta joy bu yerda ham o‘zgartirilgan edi, ularning o‘rnini manbadagi o‘zgarishlar egalladi",
+    "overwrittenWas": "Avval:",
+    "overwrittenWasEmpty": "bo‘sh",
+    "overwrittenMore_one": "Yana {{shown}} tasi import hisobotida.",
+    "overwrittenMore_other": "Yana {{shown}} tasi import hisobotida.",
     "movedPlanned": "Reja: sahifalar {{pages}} · ma’lumotlar bazalari {{databases}} · qatorlar {{rows}}.",
     "movedFewer": "Rejadan kam chiqqani — Notion bu safar bermagan narsalar: skanerlashdan keyin Notion’da o‘chirilgan yoki ko‘chirilgan yoxud bu ulanishga ulashilmagan manba.",
     "movedMore": "Rejadan ko‘p chiqqani — skanerlashda ko‘rinmagan narsalar: jarayon qatorlar ichini ham o‘qib, skanerlash topmagan sahifalar va ma’lumotlar bazalarini topgan yoki ular skanerlashdan keyin Notion’da yaratilgan yoxud bu ulanishga qo‘shilgan.",
@@ -865,14 +922,17 @@
     "stagingName": "{{name}}dan ko‘chirilmoqda",
     "bundleRefused": "To‘plamni import qilib bo‘lmadi. Uni plaginda qayta yaratib ko‘ring.",
     "bundleRefusedWhy": "To‘plamni import qilib bo‘lmadi — {{detail}}. Plaginda tuzatib, qayta yarating.",
+    "refusalDetails": "Tafsilotlar",
     "bundleUnreadable": "Plagin yaratgan to‘plam faylini o‘qib bo‘lmadi. Uni plaginda qayta yaratib ko‘ring.",
     "bundleNotFitting": "Leafen plagin yaratgan to‘plamning ayrim qismlarini import qila olmaydi. Uni plaginda qayta yarating; bu yordam bermasa, plaginni yaratgan kishiga xabar bering.",
     "bundleStopped": "Leafen to‘plamni import qilayotganda to‘xtab qoldi. Qayta urinib ko‘ring.",
     "allRoots": "Hammasini tanlash",
     "moreRoots": "Bular ham faylning yuqori qismida, ammo o‘tgan safar import qilinmagan edi. Hozir import qilish uchun istalganini tanlang.",
     "again": "Yangi to‘plamdan qayta import qilinmoqda",
-    "againLead": "Oxirgi rejani yana ishga tushiradi: yangi narsalar kiradi, {{name}} ichida o‘zgargan narsalar yangilanadi, bu ish maydonida siz o‘zgartirgan narsalar esa o‘z holicha qoladi.",
-    "earlier": "Siz avval ham bu vositadan bu ish maydoniga ko‘chirgansiz. Xuddi shu kontentni yana ko‘chirsangiz, o‘sha import davom etadi; boshqa narsalar alohida ko‘chiriladi.",
+    "renamed_one": "{{count}} ta qaydning nomi yoki joyi o‘zgartirilganga o‘xshaydi, shuning uchun u bu yerda ikki marta turibdi: biri avvalgi holida, biri hozirgi holida. Eskisiga biror narsa qo‘shgan bo‘lsangiz, uni yangisiga o‘tkazing va eskisini savatga ko‘chiring.",
+    "renamed_other": "{{count}} ta qaydning nomi yoki joyi o‘zgartirilganga o‘xshaydi, shuning uchun har biri bu yerda ikki marta turibdi: biri avvalgi holida, biri hozirgi holida. Eskilaridan biriga biror narsa qo‘shgan bo‘lsangiz, uni yangisiga o‘tkazing va eskisini savatga ko‘chiring.",
+    "againLead": "Oxirgi rejani yana ishga tushiradi: yangi narsalar kiradi, {{name}} ichida o‘zgarganlari yangilanadi. Faqat shu ish maydonida o‘zgartirganlaringiz qoladi; {{name}} ichida ham o‘zgargan joylarda ularning o‘rnini o‘sha yerdagi versiya egallaydi va bular qayerda ekanini ko‘rasiz.",
+    "earlier": "Siz avval ham bu vositadan bu ish maydoniga ko‘chirgansiz. Xuddi shu kontentni yana ko‘chirsangiz, o‘sha import davom etadi; boshqa narsalar alohida ko‘chiriladi. Import davom etganda, vositadagi versiya ham o‘zgargan joylarda bu yerda o‘zgartirganlaringiz o‘rnini o‘sha versiya egallaydi.",
     "earlierFailed": "Bu vositadan avval ko‘chirilganlarni yuklab bo‘lmadi",
     "driveVaults": "Diskingizdagi Obsidian omborlari",
     "driveVaultsFailed": "Diskingizdagi omborlarni yuklab bo‘lmadi",
@@ -886,6 +946,7 @@
       "import": "To‘plam tekshirilib, import qilinmoqda"
     },
     "stagingLead": "Tugagach, nima ko‘chirilishi haqidagi qoralama paydo bo‘ladi. Import tugagach, bu joy o‘chiriladi.",
+    "stagingLeadAgain": "To‘plam yuklab bo‘lingach, oxirgi import o‘z rejasi bilan davom etadi. To‘plam turgan vaqtinchalik ish maydoni import tugagach o‘chiriladi.",
     "findTitle": "Ko‘proq plagin topish",
     "findMore": "Boshqa vositalardan ko‘chiradigan plaginlar",
     "findFirst": "Obsidian kabi vositalardan ko‘chiradigan plaginlar",

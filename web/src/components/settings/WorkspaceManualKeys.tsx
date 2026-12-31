@@ -1,10 +1,12 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppSelect } from "@/components/AppSelect";
 import { EyeIcon, EyeSlashIcon } from "@/icons/leafen";
 import { connectionKey } from "@/lib/agentConnection";
+import { type AgentReach, REACHES_ALL, reachPageIds, reachUndecided } from "@/lib/agentReach";
 import { type AgentKeyLifetime, keyLifetimeOffered, keyLifetimesWithin, useHeldKeyDays } from "@/lib/heldKeyDays";
 import type { Session } from "@/types";
+import { AgentReachChoice } from "./AgentReachChoice";
 import { KEY_LIFETIME_KEYS, keyLifetimeEnd } from "./KeyLifetimeRow";
 import type { useWorkspaceAIConnections } from "./useWorkspaceAIConnections";
 import { styles } from "./workspaceSettingsOverviewStyles";
@@ -14,7 +16,7 @@ const KEY_HIDDEN = "•".repeat(32);
 
 /**
  * Agents' "Keys you make": a key made by hand, each an MCP token, with its
- * name and how long it lives; once made, its connection URI and its key, each
+ * name, the pages it reaches and how long it lives; once made, its connection URI and its key, each
  * with a copy, and the way to its own page, where an MCP token's tools and pages are
  * chosen — the page the refusals of what only its person chooses send them to
  * (internal/app/user_key_person_only_screens.go).
@@ -33,6 +35,10 @@ export function WorkspaceManualKeys({ session, connections, workspaceId, capacit
   const { t } = useTranslation("workspaceSettingsDialog");
   const [formOpen, setFormOpen] = useState(false);
   const [name, setName] = useState("");
+  // The pages it reaches, every one its person reads here unless chosen: held to them from its first moment.
+  const [reach, setReach] = useState<AgentReach>(REACHES_ALL);
+  const [picking, setPicking] = useState(false);
+  useEffect(() => setReach(REACHES_ALL), [workspaceId]);
   // Closing the key's choices hands focus back to the button that opened them.
   const openRef = useRef<HTMLButtonElement>(null);
   // How long the key lives: a year unless chosen, or with no
@@ -61,7 +67,7 @@ export function WorkspaceManualKeys({ session, connections, workspaceId, capacit
         </div>
         {formOpen ? null : (
           <button ref={openRef} type="button" className={styles.secondaryButton} data-manual-key-open
-            onClick={() => { setName(t("manualKeyName")); setFormOpen(true); }} disabled={capacityFull}>
+            onClick={() => { setName(t("manualKeyName")); setReach(REACHES_ALL); setFormOpen(true); }} disabled={capacityFull}>
             {t("createToken")}
           </button>
         )}
@@ -81,6 +87,8 @@ export function WorkspaceManualKeys({ session, connections, workspaceId, capacit
             </span>
           </label>
         </div>
+        <AgentReachChoice inRows forKey session={session} workspaceId={workspaceId} reach={reach} onChange={setReach}
+          picking={picking} onPicking={setPicking} />
         <div className={styles.securityRow}>
           <label className={styles.securityInstruction}>
             <strong>{t("personalAccessTokenExpiryLabel")}</strong>
@@ -95,7 +103,10 @@ export function WorkspaceManualKeys({ session, connections, workspaceId, capacit
           <button type="button" className={styles.secondaryButton}
             onClick={() => { setFormOpen(false); requestAnimationFrame(() => openRef.current?.focus()); }}>{t("common:actions.cancel")}</button>
           <button type="button" className={styles.primaryButton}
-            onClick={() => void connections.createManualConnection({ clientName: name.trim(), expiresIn: lifetime }).then(() => setFormOpen(false))}
+            onClick={() => {
+              if (reachUndecided(reach)) return setPicking(true);
+              void connections.createManualConnection({ clientName: name.trim(), expiresIn: lifetime, pageIds: reachPageIds(reach) }).then(() => setFormOpen(false));
+            }}
             disabled={connections.busyActions.has("manual-token") || capacityFull || !name.trim()}>
             {t("createToken")}
           </button>

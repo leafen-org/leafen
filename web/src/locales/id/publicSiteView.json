@@ -23,6 +23,8 @@
   "duplicating": "Menduplikatkan…",
   "duplicateFailed": "Tidak dapat menduplikatkan halaman",
   "duplicateBusy": "Seseorang sedang menduplikatkan halaman ini. Coba lagi sebentar lagi.",
+  "take": "Ambil salinan",
+  "takeElsewhere": "Ke Leafen lain",
   "sharePanelTitle": "Bagikan situs",
   "copyUrl": "Salin URL",
   "siteAddress": "Alamat situs",

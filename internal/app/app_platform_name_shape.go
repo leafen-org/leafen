@@ -1,5 +1,3 @@
-//go:build !leafen_noapps
-
 package app
 
 import (
@@ -38,3 +36,11 @@ func nameShape(name string) string {
 
 // Leafen's own names as nameShape makes them.
 var leafenShape, leafenKoreanShape = nameShape("Leafen"), nameShape("리펜")
+
+// readsAsLeafen says whether a name passes for Leafen's own, in English or in
+// Korean: one rule for what an app is called and who it says made it, a page
+// plugin's and one's on the app platform (account.Checks.ReadsAsLeafen).
+func readsAsLeafen(name string) bool {
+	shape := nameShape(name)
+	return strings.Contains(shape, leafenShape) || strings.Contains(shape, leafenKoreanShape)
+}

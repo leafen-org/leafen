@@ -15,9 +15,10 @@ import (
 // to the organization's sharing security settings and never loosen them.
 
 type storedTeamspacePageSecurity struct {
-	DisablePublishing bool `db:"disable_publishing"`
-	DisableGuests     bool `db:"disable_guests"`
-	DisableExport     bool `db:"disable_export"`
+	TeamspaceID       string `db:"id"`
+	DisablePublishing bool   `db:"disable_publishing"`
+	DisableGuests     bool   `db:"disable_guests"`
+	DisableExport     bool   `db:"disable_export"`
 }
 
 // teamspacePageSecurity is the page security of the teamspace a page
@@ -25,7 +26,7 @@ type storedTeamspacePageSecurity struct {
 func teamspacePageSecurity(app core.App, pageID string) (storedTeamspacePageSecurity, error) {
 	security := storedTeamspacePageSecurity{}
 	err := app.DB().NewQuery(`
-		SELECT [[teamspace]].[[disable_publishing]],[[teamspace]].[[disable_guests]],[[teamspace]].[[disable_export]]
+		SELECT [[teamspace]].[[id]],[[teamspace]].[[disable_publishing]],[[teamspace]].[[disable_guests]],[[teamspace]].[[disable_export]]
 		FROM {{leafen_pages}} [[page]]
 		JOIN {{leafen_teamspaces}} [[teamspace]] ON [[teamspace]].[[id]]=[[page]].[[teamspace_id]]
 			AND [[teamspace]].[[workspace_id]]=[[page]].[[workspace]] AND [[teamspace]].[[deleted_at]]=0

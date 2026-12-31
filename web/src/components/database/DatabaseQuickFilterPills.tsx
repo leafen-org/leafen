@@ -26,11 +26,13 @@ const NO_RECT = { top: 0, bottom: 0, left: 0, right: 0 };
  * direction, more read "정렬 2개"; pressing it opens the sorts' editor under it, placed as the
  * toolbar's lists (toolbarListFit).
  */
-export function SortPill({ view, properties, writable, open, unsaved = false, zIndex, onOpenChange, onUpdateView }: {
+export function SortPill({ view, properties, writable, open, unsaved = false, visitor, zIndex, onOpenChange, onUpdateView }: {
   view: GraphView;
   /** The bar's layer, which the sorts' window is drawn in over the page. */
   zIndex?: number;
   unsaved?: boolean;
+  /** Someone reading the page by its link or on its site. */
+  visitor?: boolean;
   properties: DbProperty[];
   writable: boolean;
   open: boolean;
@@ -64,7 +66,7 @@ export function SortPill({ view, properties, writable, open, unsaved = false, zI
       ) : open ? (
         <PopoverLayer><div ref={panelRef} className={`${styles.popover} ${styles.placed} ${styles.sortPopover}`} role="dialog" aria-label={labels.editSorts}
           data-quick-sort-editor style={{ ...popoverPlacementStyle(place), zIndex }}>
-          <DatabaseSortSettings view={view} properties={properties} onUpdateView={onUpdateView} />
+          <DatabaseSortSettings view={view} properties={properties} onUpdateView={onUpdateView} visitor={visitor} />
         </div></PopoverLayer>
       ) : null}
     </span>

@@ -50,12 +50,18 @@ var mcpActionLines = map[string]meant.Line{
 // "action" field, by route.
 var mcpActionBodyLines = map[string]map[string]meant.Line{
 	"POST /pages/{pageId}/public-mutations": {
-		"set_web_sharing": meant.PagesChangesWebSharing, "rotate_share_token": meant.PagesMakesShareLink,
-		"publish_site": meant.PagesPublishesSite, "unpublish_site": meant.PagesUnpublishesSite,
+		"rotate_share_token": meant.PagesMakesShareLink, "publish_site": meant.PagesPublishesSite, "unpublish_site": meant.PagesUnpublishesSite,
 		"grant_permission": meant.PagesSharesPage, "update_permission": meant.PagesChangesAccess, "remove_permission": meant.PagesRemovesAccess,
+	},
+	"POST /database-rows/{rowId}/page/permissions": {
+		"grant": meant.PagesSharesPage, "update": meant.PagesChangesAccess, "remove": meant.PagesRemovesAccess,
+	},
+	"POST /pages/{pageId}/page-rules": {
+		"create": meant.PagesMakesPageRule, "update": meant.PagesChangesPageRule, "delete": meant.PagesDeletesPageRule,
 	},
 	"POST /workspaces/{workspaceId}/teamspace-mutations": {
 		"create": meant.PagesTeamspaceCreate, "delete": meant.PagesTeamspaceDelete, "archive": meant.PagesTeamspaceArchive, "restore": meant.PagesTeamspaceRestore,
+		"open_archived": meant.PagesTeamspaceOpenArchived, "keep_archived_shut": meant.PagesTeamspaceKeepArchivedShut,
 		"add_member": meant.PagesTeamspaceAddMember, "update_member": meant.PagesTeamspaceUpdateMember, "remove_member": meant.PagesTeamspaceRemoveMember,
 		"join": meant.PagesTeamspaceJoin, "leave": meant.PagesTeamspaceLeave, "request": meant.PagesTeamspaceRequest, "respond": meant.PagesTeamspaceRespond,
 		"update_settings": meant.PagesTeamspaceUpdateSettings, "set_default": meant.PagesTeamspaceSetDefault, "set_defaults": meant.PagesTeamspaceSetDefaults,
@@ -72,7 +78,7 @@ var mcpActionFieldLines = map[string]meant.Line{
 	"teamspaceName": meant.PagesFieldName, "teamspaceAccess": meant.PagesFieldWhoCanJoin, "defaultTeamspaceIds": meant.PagesFieldDefaultTeamspaces,
 	"defaultTeamspaceId": meant.PagesFieldNewDefaultTeamspace, "replacementDefaultTeamspaceId": meant.PagesFieldNewDefaultTeamspace,
 	"groupId": meant.PagesFieldGroup, "slug": meant.PagesFieldAddress, "title": meant.PagesFieldTitle, "inviteMessage": meant.PagesFieldInviteMessage,
-	"workspaceId": meant.PagesFieldWorkspace, "workspaceIds": meant.PagesFieldWorkspaces,
+	"workspaceId": meant.PagesFieldWorkspace, "workspaceIds": meant.PagesFieldWorkspaces, "createPages": meant.PagesFieldCreatePages,
 }
 
 var mcpActionValueLines = map[string]map[string]meant.Line{
@@ -128,32 +134,8 @@ var mcpAskedKindLines = map[string]meant.Line{
 }
 
 // line is the words as a line no screen has in another language.
-func (words mcpWords) line(language string) meant.Line { return meant.Plain(words.in(language)) }
-
-// mcpActionCalled is what the action does.
-func mcpActionCalled(operation string, body []byte, language string) meant.Line {
-	action := mcpActionBodyAction(body)
-	if line, found := mcpActionBodyLines[operation][action]; found {
-		return line
-	}
-	if words, found := mcpActionBodyNames[operation][action]; found {
-		return words.line(language)
-	}
-	if line, found := mcpActionLines[operation]; found {
-		return line
-	}
-	if words, found := mcpActionNames[operation]; found {
-		return words.line(language)
-	}
-	if words, found := mcpActionFamilyNames[mcpActionFamily(operation)]; found {
-		return words.line(language)
-	}
-	return meant.Plain(operation)
-}
-
-// mcpActionName is what the action does, in the language.
-func mcpActionName(operation string, body []byte, language string) string {
-	return mcpActionCalled(operation, body, language).In(language)
+func (words mcpWords) line(language string) meant.Line {
+	return meant.Own(words[0], words[1], language)
 }
 
 // mcpActionLine is the action in one line: what it does, to what.
@@ -168,12 +150,15 @@ func mcpActionLine(words mcpActionWords) meant.Line {
 	return meant.On(words.Action, place)
 }
 
-// line is a value the action sets, with what it is now where that is known.
-func (change mcpActionChange) line() meant.Line {
-	if change.Before == nil {
-		return meant.Field(change.Field, change.After)
+// lines are a value the action sets, with what it is now where that is known.
+func (change mcpActionChange) lines() []meant.Line {
+	switch {
+	case len(change.Said) > 0:
+		return change.Said
+	case change.Before == nil:
+		return []meant.Line{meant.Field(change.Field, change.After)}
 	}
-	return meant.Change(change.Field, *change.Before, change.After)
+	return []meant.Line{meant.Change(change.Field, *change.Before, change.After)}
 }
 
 // asSent is a field with no name of its own, as code: the same whatever
@@ -187,7 +172,7 @@ func (change mcpActionChange) asSent() string {
 	if mcpActionSecret(change.Key) {
 		value = "••••"
 	}
-	return change.Key + ": " + meant.OneLine(value, 120)
+	return change.Key + ": " + saidButPlaces(value, mcpSentMost)
 }
 
 // personAppPageQuestion is the question for a change in the pages, in the
@@ -206,7 +191,7 @@ func personAppPageQuestion(described mcpActionWords, operation, kind string, bod
 		case !change.Named:
 			question.Sent = append(question.Sent, change.asSent())
 		default:
-			details = append(details, change.line())
+			details = append(details, change.lines()...)
 		}
 	}
 	if changesWeb {

@@ -9,6 +9,7 @@ import {
 } from "../../administratorWire.generated";
 import { countText } from "../../lib/i18n";
 import { productErrorMessage } from "../../lib/productErrorPresentation";
+import { joinSentences } from "@/lib/sentenceGap";
 import { useNoticeFor } from "@/lib/useNoticeFor";
 import type { Session } from "../../types";
 import { AppSelect } from "../AppSelect";
@@ -76,7 +77,7 @@ export function AdministratorRequestLog({ session }: { session: Session }) {
       <div id="administrator-request-log-title" className={styles.sectionTitle}>{t("requestLog.title")}</div>
       {saved ? (
         <div className={styles.settingRows}>
-          <SettingRow title={t("requestLog.retention")} description={t("requestLog.meta")}>
+          <SettingRow title={t("requestLog.retention")} description={joinSentences([t("requestLog.meta"), t("requestLog.retentionMeta")])}>
             <AppSelect look="setting" value={retentionDays} disabled={busy} aria-label={t("requestLog.retention")} data-request-log-retention
               onChange={(event) => { const next = Number(event.target.value); setRetentionDays(next); void save({ retentionDays: next, successful }); }}>
               {days.filter((value) => value >= administratorBounds.requestLogRetentionMinimum && value <= administratorBounds.requestLogRetentionMaximum)

@@ -1,5 +1,9 @@
 import { useEditTimeKnownHere } from "@/lib/pageEditedHere";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
+import { requestPageUndo } from "@/components/editor/pageUndo";
+import { pageWordsReplaceable, replacePageWords } from "@/components/editor/pageWordsReplace";
+import { useOptionalProductToast } from "@/lib/productToast";
+import { joinSentences } from "@/lib/sentenceGap";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type RefObject,
@@ -13,8 +17,9 @@ import { useTranslation } from "react-i18next";
 import { bringRangeToMiddle, bringToMiddle } from "@/lib/bringToMiddle";
 import { letMarksPaint } from "@/lib/markedWords";
 import { pageFindTextRanges } from "@/lib/pageFindText";
-import { PAGE_FIND_SOURCE_ATTRIBUTE, pageFindSourceOf, pageFindSourcesIn } from "@/lib/pageFindSources";
-import { ArrowDown, ArrowUp, Search, X } from "@/icons/leafen";
+import { pageTextRuns, runRange } from "@/lib/pageFindRuns";
+import { pageFindSourceOf, pageFindSourcesIn } from "@/lib/pageFindSources";
+import { ArrowDown, ArrowUp, RepeatIcon, Search, X } from "@/icons/leafen";
 import styles from "./PageView.module.css";
 import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
 import { fieldEnter, fieldEscape, imeComposing } from "@/lib/fieldKeyBoundary";
@@ -88,35 +93,6 @@ function clearPageFindHighlights() {
   letMarksPaint(FIND_MATCH_HIGHLIGHT, []);
 }
 
-// The page's text, walked as it is asked for.
-function* searchableTextNodes(root: HTMLElement): Generator<Text> {
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode(node) {
-      const value = node.nodeValue ?? "";
-      if (!value.trim()) return NodeFilter.FILTER_REJECT;
-      const parent = node.parentElement;
-      if (!parent) return NodeFilter.FILTER_REJECT;
-      if (
-        parent.closest(
-          `script, style, noscript, input, select, textarea, [aria-hidden="true"], [data-page-find-exclude], [${PAGE_FIND_SOURCE_ATTRIBUTE}]`,
-        )
-      ) {
-        return NodeFilter.FILTER_REJECT;
-      }
-      // A button's words are the app's own, but for a row's drawn as one, as a calendar's day has them.
-      const button = parent.closest("button");
-      if (button && !button.contains(parent.closest("[data-search-text]"))) return NodeFilter.FILTER_REJECT;
-      const editableAncestor = parent.closest('[contenteditable="true"]');
-      if (!editableAncestor && parent.closest('[contenteditable="false"]')) {
-        return NodeFilter.FILTER_REJECT;
-      }
-      return NodeFilter.FILTER_ACCEPT;
-    },
-  });
-
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) yield node as Text;
-}
-
 // The page's matches in order: its drawn text, and in their places the
 // matches of the parts found from their data — walked a few milliseconds at
 // a time (inSlices), so what is typed meanwhile is taken at once and calls
@@ -134,11 +110,10 @@ async function pageFindMatches(root: HTMLElement, query: string, signal: AbortSi
     }
   };
 
-  const walked = await inSlices(searchableTextNodes(root), (node) => {
-    takeSourcesBefore(node);
-    const text = node.nodeValue ?? "";
-    for (const match of pageFindTextRanges(text, query)) {
-      const range = new StaticRange({ startContainer: node, startOffset: match.start, endContainer: node, endOffset: match.end });
+  const walked = await inSlices(pageTextRuns(root), (run) => {
+    takeSourcesBefore(run.parts[0].node);
+    for (const match of pageFindTextRanges(run.text, query)) {
+      const range = runRange(run, match.start, match.end);
       matches.push({ range: () => range });
     }
   }, { signal });
@@ -180,7 +155,7 @@ export function PageFindBar({
   revision: string;
   rootRef: RefObject<HTMLElement | null>;
 }) {
-  const { t } = useTranslation("pageFindBar");
+  const { t } = useTranslation(["pageFindBar", "rowMenu"]);
   const inputRef = useRef<HTMLInputElement>(null);
   // Drawn in the page area itself (its page not drawn yet as it opened), it
   // holds the area in the window's stacking meanwhile, as other floats do.
@@ -190,6 +165,18 @@ export function PageFindBar({
   const [matches, setMatches] = useState<FindMatch[]>([]);
   const [activeIndex, setActiveIndex] = useState(-1);
   const normalizedQuery = query.trim();
+  // The words put in a match's place, in a row under the find's that its button opens.
+  const [replacing, setReplacing] = useState(false), [replacement, setReplacement] = useState("");
+  const replaceRef = useRef<HTMLInputElement>(null);
+  const toast = useOptionalProductToast();
+  // Which match is next once the page is walked again after one was replaced, and what walks it.
+  const [replaced, setReplaced] = useState(0), nextIndex = useRef<number | null>(null);
+  // Whether the page takes any of them: asked of its editor as the matches change.
+  const [takes, setTakes] = useState(false);
+  const replaceableAt = useCallback((match: FindMatch | undefined) => {
+    const range = match?.range();
+    return Boolean(range && pageWordsReplaceable(pageId, [range]));
+  }, [pageId]);
   // An edit made here, which the page's own revision doesn't show, finds again too (lib/pageEditedHere.ts).
   const editedHere = useEditTimeKnownHere(open ? pageId : "");
 
@@ -205,6 +192,7 @@ export function PageFindBar({
     if (!open) return;
     const seededQuery = initialQuery.trim();
     if (seededQuery) setQuery(seededQuery);
+    setReplacing(false);
     // Its words chosen once drawn, what is typed from the press going in (focusOpenedField).
     return focusOpenedField(() => inputRef.current, { select: true, scroll: false, from: 2 });
   }, [focusTick, initialQuery, open]);
@@ -226,11 +214,18 @@ export function PageFindBar({
       void (root ? pageFindMatches(root, normalizedQuery, walking.signal) : Promise.resolve([])).then((nextMatches) => {
         if (!nextMatches || walking.signal.aborted) return;
         setMatches(nextMatches);
-        setActiveIndex(nextMatches.length ? 0 : -1);
+        const next = nextIndex.current ?? 0;
+        nextIndex.current = null;
+        setActiveIndex(nextMatches.length ? next % nextMatches.length : -1);
       });
     }, walking.signal);
     return () => walking.abort();
-  }, [editedHere, normalizedQuery, open, pageId, revision, rootRef]);
+  }, [editedHere, normalizedQuery, open, pageId, replaced, revision, rootRef]);
+
+  useEffect(() => {
+    if (!open || !replacing) return;
+    setTakes(matches.some(replaceableAt));
+  }, [matches, open, replaceableAt, replacing]);
 
   useEffect(() => {
     if (!open) {
@@ -281,6 +276,30 @@ export function PageFindBar({
   useEffect(() => clearPageFindHighlights, []);
 
   if (!open) return null;
+
+  // The match shown now takes the words and the next one is shown, past any the new words make; one that takes none, as
+  // the title's, leads to the next that does.
+  function replaceOne() {
+    const range = matches[activeIndex]?.range();
+    if (!range) return;
+    if (!replacePageWords(pageId, [range], replacement)) {
+      const next = matches.map((_, away) => (activeIndex + away) % matches.length).find((index) => replaceableAt(matches[index]));
+      if (next !== undefined) setActiveIndex(next);
+      return;
+    }
+    nextIndex.current = activeIndex + pageFindTextRanges(replacement, normalizedQuery).length;
+    setReplaced((count) => count + 1);
+  }
+
+  // Every one the page's text holds takes them, one step of its ⌘Z; the bar closes and the notice takes them back.
+  function replaceAll() {
+    const count = replacePageWords(pageId, matches.flatMap((match) => match.range() ?? []), replacement);
+    if (!count) return;
+    const left = matches.length - count;
+    onClose();
+    toast?.notify(joinSentences([t("replaced", { count }), left > 0 && t("replacedLeft", { count: left })]), "success",
+      { label: t("rowMenu:actions.undo"), onClick: () => { requestPageUndo(pageId); } });
+  }
 
   function onFindBarKeyDown(e: ReactKeyboardEvent<HTMLElement>) {
     if (e.defaultPrevented) return;
@@ -356,9 +375,28 @@ export function PageFindBar({
       >
         <ArrowDown size="small" />
       </button>
+      <button type="button" className={styles.findButton} aria-label={t("actions.replace")} title={t("actions.replace")} aria-expanded={replacing}
+        onClick={() => { setReplacing(!replacing); if (!replacing) focusOpenedField(() => replaceRef.current, { select: true, scroll: false }); else inputRef.current?.focus(); }}>
+        <RepeatIcon size="small" />
+      </button>
       <button type="button" className={styles.findButton} onClick={onClose} aria-label={t("actions.close")}>
         <X size="small" />
       </button>
+      {replacing ? <div className={styles.findReplace}>
+        <input ref={replaceRef} value={replacement} aria-label={t("input.replacement")} placeholder={t("input.replacement")}
+          onChange={(e) => setReplacement(e.target.value)}
+          onKeyDown={(e) => {
+            if (!fieldEnter(e)) return;
+            e.preventDefault();
+            replaceOne();
+          }} />
+        <div className={styles.findActions}>
+          {matches.length > 0 && !takes ? <span className={styles.findNote}>{t("replaceNone")}</span> : null}
+          <button type="button" className={styles.findAction} disabled={!takes} onClick={replaceAll}>{t("actions.replaceAll")}</button>
+          <button type="button" className={`${styles.findAction} ${styles.findActionMain}`} disabled={!takes} onClick={replaceOne}>
+            {t("actions.replaceOne")}<span aria-hidden="true">↵</span></button>
+        </div>
+      </div> : null}
     </div>
   );
   return host ? createPortal(bar, host) : bar;

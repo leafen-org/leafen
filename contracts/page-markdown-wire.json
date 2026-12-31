@@ -36,6 +36,7 @@
         { "goName": "Version", "jsonName": "version", "goType": "int", "tsType": "number", "description": "A name for the page as read, not an order: any change to the page gives it another. It is leafen_fetch's cursor, not GET /pages/{id}'s." },
         { "goName": "Truncated", "jsonName": "truncated", "goType": "bool", "tsType": "boolean", "description": "The content stops before the page's end: the page holds more blocks than one read gives." },
         { "goName": "InTrash", "jsonName": "inTrash", "goType": "bool", "tsType": "boolean", "description": "The page is in the trash; its content stays until it is deleted." },
+        { "goName": "Archived", "jsonName": "archived", "goType": "bool", "tsType": "boolean", "description": "The page is archived, itself or with a page above it: lists, searches and views leave it out, its content stays." },
         { "goName": "Properties", "jsonName": "properties", "goType": "map[string]any", "tsType": "Record<string, unknown>", "optional": true, "description": "A database page's values by property, formulas and rollups as their values, a date's and a place's parts in entries of their own; empty values are left out." },
         { "goName": "FileVersions", "jsonName": "fileVersions", "goType": "[]pageMarkdownFileVersion", "tsType": "PageMarkdownFileVersion[]", "optional": true, "description": "The stored files the content and the page's files properties name." }
       ]

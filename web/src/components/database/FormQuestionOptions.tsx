@@ -11,6 +11,8 @@ import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { dropOptionNameCommas, optionNameWithoutCommas } from "./optionNameText";
 import { ownWords } from "@/lib/textDirection";
+import { whenPressEnds } from "@/lib/whenPressEnds";
+import { useSavedAsItGoes } from "../../../../shared-web/src/typedOver";
 
 function uniqueName(options: readonly SelectOption[], base: string, except?: string) {
   const names = new Set(options.filter((option) => option.id !== except).map((option) => option.name.trim().toLowerCase()));
@@ -83,20 +85,33 @@ export function FormQuestionOptions({ options, multiple, marks = true, onChange,
     return field.value;
   };
 
-  function rename(option: SelectOption) {
+  const renamed = (list: readonly SelectOption[], option: SelectOption) => {
     const typed = names[option.id];
+    return typed === undefined || !typed.trim() || typed.trim() === option.name ? list
+      : list.map((item) => item.id === option.id ? { ...item, name: uniqueName(list, optionNameWithoutCommas(typed), option.id) } : item);
+  };
+  const added = (list: readonly SelectOption[]) => {
+    const name = optionNameWithoutCommas(draft).trim();
+    return name ? [...list, { id: newId(), name: uniqueName(list, name), color: newOptionColor(list) }] : list;
+  };
+  const keep = (next: readonly SelectOption[]) => {
+    if (next !== options) onChange?.([...next]);
+    return next !== options;
+  };
+  function rename(option: SelectOption) {
     setNames(({ [option.id]: _done, ...rest }) => rest);
-    if (typed === undefined || !typed.trim() || typed.trim() === option.name) return;
-    onChange?.(options.map((item) => item.id === option.id ? { ...item, name: uniqueName(options, optionNameWithoutCommas(typed), option.id) } : item));
+    keep(renamed(options, option));
   }
   function add() {
-    const name = optionNameWithoutCommas(draft).trim();
     setDraft("");
-    if (!name) {
-      setAdding(false);
-      return;
-    }
-    onChange?.([...options, { id: newId(), name: uniqueName(options, name), color: newOptionColor(options) }]);
+    return keep(added(options));
+  }
+  useSavedAsItGoes(() => { keep(added(options.reduce(renamed, options))); });
+  // Left with a name, the row is that option's from then on, in the same place; left with none it goes, once the press
+  // that left it is through and has not come back to it ("+ 옵션 추가").
+  function leaveNew() {
+    if (add()) setAdding(false);
+    else whenPressEnds(() => { if (document.activeElement !== addRef.current) setAdding(false); });
   }
   // The bin asks first; the option goes once that is answered yes.
   async function remove(option: SelectOption) {
@@ -144,16 +159,15 @@ export function FormQuestionOptions({ options, multiple, marks = true, onChange,
         </div>
       ))}
       {adding ? (
-        <div role="listitem" className={styles.questionChoice} data-editable>
+        <div role="listitem" className={styles.questionChoice} data-editable data-new-option>
           {marks ? <span className={styles.questionChoiceMark} data-multiple={multiple} aria-hidden="true" /> : null}
           <input ref={addRef} className={styles.questionChoiceName} value={draft} aria-label={t("optionName")} {...ownWords()}
             onChange={(event) => setDraft(typedName(event))}
-            onBlur={() => { if (!draft.trim()) setAdding(false); else add(); }}
-            onKeyDown={(event) => enter(event, add)} />
+            onBlur={leaveNew} onKeyDown={(event) => enter(event, () => { if (!add()) setAdding(false); })} />
         </div>
       ) : null}
       {editable ? (
-        <button type="button" className={styles.questionAddOption} onClick={() => setAdding(true)} data-form-add-option>
+        <button type="button" className={styles.questionAddOption} onClick={() => { setAdding(true); addRef.current?.focus(); }} data-form-add-option>
           <Plus size="small" aria-hidden="true" />{t("addOption")}
         </button>
       ) : null}

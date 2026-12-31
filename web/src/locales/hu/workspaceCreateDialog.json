@@ -27,12 +27,15 @@
   "creating": "Létrehozás…",
   "restricted": "A szervezeted csak a tulajdonosainak és rendszergazdáinak engedélyezi, hogy új munkaterületeket hozzanak létre az e-mail-címed domainjével. Kérj meg egy rendszergazdát, hogy hívjon meg egy munkaterületre.",
   "join": {
+    "windowTitle": "Csatlakozás munkaterülethez",
+    "creationKept": "Csak a szervezeted tulajdonosai és rendszergazdái hozhatnak létre új munkaterületeket.",
     "title": "Munkaterületek, amelyekhez csatlakozhatsz",
     "members_one": "{{count}} tag",
     "members_other": "{{count}} tag",
     "join": "Csatlakozás",
     "joining": "Csatlakozás…",
     "disabled": "A szerver szabályzata miatt nem lehet tagokat hozzáadni a munkaterületekhez.",
+    "closed": "Ehhez a munkaterülethez már nem lehet az e-mail-címed domainje alapján csatlakozni.",
     "failed": "Nem sikerült csatlakozni a munkaterülethez. Próbáld újra.",
     "loadFailed": "Nem sikerült betölteni azokat a munkaterületeket, amelyekhez csatlakozhatsz"
   }

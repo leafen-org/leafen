@@ -1,12 +1,13 @@
 import { useEffect, useRef } from "react";
+import type { RowPutIn } from "@/lib/nativeTableRowsPasted";
 
-/** Takes rows as copies of them in the database; false where one is no row of its now, or none can be made. */
-type RowsPasted = (rowIds: readonly string[]) => boolean;
+/** Takes what is pasted as the database's rows; false where none can be made. */
+type RowsPasted = (rows: readonly RowPutIn[]) => boolean;
 
 // By its block, the database shown as its own page, which takes what is pasted on that page (databasePagePaste.ts).
 const shown = new Map<string, Set<{ readonly current: RowsPasted }>>();
 
-/** Has a database shown as its own page (`blockId`, null for one that isn't) take its rows pasted on the page. */
+/** Has a database shown as its own page (`blockId`, null for one that isn't) take what is pasted on the page as its rows. */
 export function useRowsPasted(blockId: string | null, take: RowsPasted) {
   const latest = useRef(take);
   latest.current = take;
@@ -22,7 +23,7 @@ export function useRowsPasted(blockId: string | null, take: RowsPasted) {
   }, [blockId]);
 }
 
-/** Hands rows pasted on a database's own page to its view; whether it took them. */
-export function pasteRowsInDatabase(blockId: string, rowIds: readonly string[]) {
-  return [...shown.get(blockId) ?? []].some((take) => take.current(rowIds));
+/** Hands what is pasted on a database's own page to its view; whether it took it. */
+export function pasteRowsInDatabase(blockId: string, rows: readonly RowPutIn[]) {
+  return [...shown.get(blockId) ?? []].some((take) => take.current(rows));
 }

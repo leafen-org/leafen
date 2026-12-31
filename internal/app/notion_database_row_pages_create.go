@@ -240,7 +240,7 @@ func (making *notionDatabaseRowPageMaking) values(
 		if making.use, err = newDatabaseTemplateUse(txApp, creation.Parent.Identity.PrincipalID, notionTemplateZone(creation.Parent.Identity, creation.Template.Timezone)); err != nil {
 			return nil, err
 		}
-		if values, err = databaseToolbarTemplateRowValues(txApp, authority, stored, making.use); err != nil {
+		if values, _, err = databaseToolbarTemplateRowValues(txApp, authority, stored, making.use); err != nil {
 			return nil, refusedUnlessStorage(errDatabaseRowPageConflict, err)
 		}
 		making.applied = &stored
@@ -277,7 +277,7 @@ func (making *notionDatabaseRowPageMaking) afterApply(txApp core.App, creation n
 		}
 	}
 	// The request's own icon and cover replace the template page's.
-	if err := applyNotionPageTemplateRowLook(txApp, making.source, rowID); err != nil {
+	if err := applyNotionPageTemplateRowLook(txApp, parent.Identity.PrincipalID, making.source, rowID); err != nil {
 		return err
 	}
 	if err := applyNotionDatabaseRowPagePresentation(

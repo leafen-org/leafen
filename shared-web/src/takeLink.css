@@ -1,0 +1,186 @@
+/* The part of a share window that lets other Leafens take what is shared (takeLink.tsx), in whichever service's window it
+   stands: it has the window's own ink, ground and type, and lines and greys made of that ink. A service gives it its own
+   accent and its words on it by the custom properties below, and its inset where the window's rows have one. */
+.leafen-take {
+  --take-line: color-mix(in srgb, currentColor 16%, transparent);
+  --take-soft: color-mix(in srgb, currentColor 64%, transparent);
+  --take-wash: color-mix(in srgb, currentColor 5%, transparent);
+  --take-accent: var(--leafen-take-accent, #2383e2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding-inline: var(--leafen-take-inset, 0);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: start;
+}
+.leafen-take p, .leafen-take dl, .leafen-take dd, .leafen-take ul { margin: 0; padding: 0; }
+.leafen-take:lang(ko) { word-break: keep-all; overflow-wrap: anywhere; }
+.leafen-take-head { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.leafen-take-head > svg { flex: none; }
+.leafen-take-head > span { flex: 1; min-width: 0; }
+.leafen-take-about, .leafen-take-roles > p, .leafen-take-another > p { color: var(--take-soft); font-size: 12px; line-height: 17px; }
+
+.leafen-take-switch {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 30px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: color-mix(in srgb, currentColor 26%, transparent);
+  cursor: pointer;
+  transition: background 200ms ease;
+}
+.leafen-take-switch > span {
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  transition: inset-inline-start 200ms ease-out;
+}
+.leafen-take-switch[aria-checked="true"] { background: var(--take-accent); }
+.leafen-take-switch[aria-checked="true"] > span { inset-inline-start: 14px; }
+.leafen-take-switch:disabled { opacity: 0.5; cursor: default; }
+@media (forced-colors: active) { .leafen-take-switch { border: 1px solid; } .leafen-take-switch > span { background: CanvasText; } }
+
+.leafen-take-body { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding-block: 4px; }
+.leafen-take-coming { min-height: 96px; border-radius: 8px; background: var(--take-wash); }
+.leafen-take-lines { display: grid; gap: 4px; padding: 10px 12px !important; border-radius: 8px; background: var(--take-wash); }
+.leafen-take-lines:empty { display: none; }
+.leafen-take-line { display: grid; grid-template-columns: minmax(88px, 34%) minmax(0, 1fr); gap: 8px; }
+.leafen-take-line > dt { color: var(--take-soft); }
+
+.leafen-take-told { display: grid; gap: 2px; padding-inline-start: 16px !important; color: var(--take-soft); font-size: 13px; line-height: 18px; }
+.leafen-take-told > li { list-style: disc; }
+
+.leafen-take-things { display: grid; gap: 2px; list-style: none; }
+.leafen-take-things > li { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.leafen-take-things > li > span { overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
+.leafen-take-things small { flex: 1; min-width: 0; color: var(--take-soft); font-size: 12px; }
+
+.leafen-take-shape { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+.leafen-take-shape > input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--take-accent); }
+.leafen-take-shape small { display: block; color: var(--take-soft); font-size: 12px; line-height: 17px; }
+
+.leafen-take-roles { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.leafen-take-roles > legend { padding: 0; }
+.leafen-take-roles > label { display: grid; grid-template-columns: minmax(0, 34%) minmax(0, 1fr); align-items: center; gap: 8px; }
+.leafen-take-roles > label > input:only-child { grid-column: 1 / -1; }
+.leafen-take-roles > label > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.leafen-take-field { display: grid; grid-template-columns: minmax(56px, 20%) minmax(0, 1fr); align-items: center; gap: 8px; }
+.leafen-take-field > span { color: var(--take-soft); }
+.leafen-take :is(.leafen-take-field, .leafen-take-roles, .leafen-take-another, .leafen-take-address) input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  margin: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  outline: none;
+  background: var(--take-wash);
+  box-shadow: 0 0 0 1px var(--take-line);
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+}
+.leafen-take :is(.leafen-take-field, .leafen-take-roles, .leafen-take-another, .leafen-take-address) input:focus { box-shadow: 0 0 0 2px var(--take-accent); }
+.leafen-take input::placeholder { color: var(--take-soft); opacity: 1; }
+
+.leafen-take-another { display: grid; gap: 6px; }
+.leafen-take-another > div, .leafen-take-address { display: flex; gap: 6px; }
+.leafen-take-another input, .leafen-take-address input { flex: 1; }
+
+/* The link chosen reads in its field's own colour, over whatever a browser marks it with. */
+.leafen-take-address input::selection { background: color-mix(in srgb, var(--take-accent) 35%, transparent); color: inherit; }
+
+.leafen-take-press, .leafen-take-make {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--take-line);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.leafen-take-press:hover:not(:disabled) { background: var(--take-wash); }
+.leafen-take .leafen-take-make { align-self: stretch; min-height: 32px; border-color: transparent; background: var(--take-accent); color: var(--leafen-take-accent-ink, #fff); }
+.leafen-take .leafen-take-make:hover:not(:disabled) { filter: brightness(0.95); }
+.leafen-take :is(.leafen-take-press, .leafen-take-make, .leafen-take-words, .leafen-take-mark):disabled { opacity: 0.5; cursor: default; }
+
+.leafen-take-words {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.leafen-take-words:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 2px; }
+.leafen-take-about .leafen-take-words { vertical-align: bottom; color: var(--leafen-take-link, currentColor); font-weight: 500; }
+.leafen-take-more { color: var(--take-soft); }
+.leafen-take-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--take-soft);
+  cursor: pointer;
+}
+.leafen-take-mark:hover:not(:disabled) { background: var(--take-wash); color: inherit; }
+.leafen-take :is(button, a):focus-visible { outline: 2px solid var(--take-accent); outline-offset: 1px; }
+
+.leafen-take-outside {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--leafen-take-warning, color-mix(in srgb, #e8a225 20%, transparent));
+  font-size: 13px;
+  line-height: 18px;
+}
+.leafen-take-outside > svg { flex: none; margin-block-start: 1px; }
+.leafen-take-outside a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+.leafen-take-failure { color: var(--leafen-take-danger, #d44c47); font-size: 13px; line-height: 18px; }
+.leafen-take-failure .leafen-take-words { text-decoration: underline; text-underline-offset: 2px; }
+.leafen-take-making { display: flex; align-items: center; gap: 8px; }
+.leafen-take-spin { width: 14px; height: 14px; border: 2px solid var(--take-line); border-block-start-color: currentColor; border-radius: 50%; animation: leafen-take-spin 0.8s linear infinite; }
+@keyframes leafen-take-spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .leafen-take-spin { animation-duration: 2.4s; } }
+
+/* A phone's: fields a finger hits, the page not zoomed to one, and a line's name over what it says. */
+@media (max-width: 480px) {
+  .leafen-take-line { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .leafen-take :is(.leafen-take-field, .leafen-take-roles, .leafen-take-another, .leafen-take-address) input { height: 40px; font-size: 16px; }
+  .leafen-take :is(.leafen-take-press, .leafen-take-make) { min-height: 40px; }
+  .leafen-take-address, .leafen-take-another > div { flex-wrap: wrap; }
+  .leafen-take-address > input, .leafen-take-another > div > input { flex: 1 1 100%; }
+}

@@ -2,7 +2,7 @@ import type { ProductStatusSink } from "@/lib/productStatus";
 import { Suspense, useCallback, useMemo, useState } from "react";
 import { lazyScreen } from "@/lib/lazyScreen";
 import { createPageAnalyticsPanelService } from "@/lib/pageAnalyticsPanelService";
-import { pagePathLinks } from "@/lib/pagePath";
+import { pageUpdatePlace } from "@/lib/pagePath";
 import { usePageNames } from "@/lib/pageNames";
 import type { Page, Session } from "@/types";
 import { usePathsAboveShown } from "@/lib/usePagePathsAbove";
@@ -12,6 +12,7 @@ import { useOpenPageGraphStore, usePageGraphSelect } from "@/lib/pageGraphStore"
 import type { ContentGraph } from "@/contentGraph";
 import { readPageHistoryVersionAt } from "@/lib/pageHistoryGroups";
 import { useDatabaseUpdateSourceIds } from "@/lib/databaseUpdateSources";
+import { wikiStillTurning } from "@/lib/turningWikis";
 
 const PageAnalyticsPanel = lazyScreen(() => (
   import("../PageAnalyticsPanel").then(({ PageAnalyticsPanel: Panel }) => ({ default: Panel }))
@@ -41,9 +42,9 @@ export function PageUpdatesSidePanel({ page, pages, session, canEdit, database, 
   const pagesById = pagesByIdOf(pages);
   // A row page's, and a page's under one, path the server names.
   usePathsAboveShown([page], pagesById);
-  const pathLinks = pagePathLinks(page.parentId, pagesById, session.user.id);
+  const pathLinks = pageUpdatePlace(page.parentId, pagesById, session.user.id, page.teamspaceId);
   // A wiki's page is its database: its own updates are listed with the page's (PageUpdatesSource), its pages' titles named as its title property is.
-  const wikiSourceId = page.isWiki && page.wikiRootId === page.id && !database ? page.wikiDataSourceId ?? "" : "";
+  const wikiSourceId = page.isWiki && page.wikiRootId === page.id && !database && !wikiStillTurning(page) ? page.wikiDataSourceId ?? "" : "";
   const titleOf = useCallback((graph: ContentGraph) => wikiSourceId
     ? graph.properties.find((property) => property.dataSourceId === wikiSourceId && property.type === "title")?.name : undefined, [wikiSourceId]);
   const wikiTitleLabel = usePageGraphSelect(useOpenPageGraphStore(), titleOf);

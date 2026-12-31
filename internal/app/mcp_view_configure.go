@@ -404,6 +404,7 @@ func (change *mcpViewConfigure) grouping(words *mcpViewWords, key string) error 
 		show = words.keyword("SHOW", "EMPTY")
 	}
 	config := change.config
+	before := mcpViewGroupedBy(config, key)
 	if config[key] != property.ID {
 		switch key {
 		case "chartGroupBy":
@@ -466,7 +467,7 @@ func (change *mcpViewConfigure) grouping(words *mcpViewWords, key string) error 
 	default:
 		config["dateGroupBy"] = dateBy
 	}
-	return nil
+	return change.groupsNamed(words, key, before)
 }
 
 func (change *mcpViewConfigure) sorts(words *mcpViewWords) error {

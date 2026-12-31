@@ -25,6 +25,8 @@ type PageWordsVersion struct {
 	Connections   []string
 	Title         string
 	Text          string
+	// Links are where its words linked to.
+	Links []EvidenceLink
 	// Current is the minute whose words the page holds now: the history's
 	// last, read to its end.
 	Current bool
@@ -78,7 +80,7 @@ func PageWordsVersions(app core.App, pageID string, after, limit int) ([]PageWor
 	}
 	previous := PageWordsVersion{}
 	if after >= start {
-		if previous.Title, previous.Text, err = pageWordsAt(app, pageID, base, &state); err != nil {
+		if err = previous.readAt(app, pageID, base, &state); err != nil {
 			return nil, after, false, err
 		}
 	}
@@ -116,10 +118,10 @@ func PageWordsVersions(app core.App, pageID string, after, limit int) ([]PageWor
 			continue
 		}
 		minute.VersionID, minute.VersionCursor, minute.CreatedAt = row.ID, row.VersionCursor, row.CreatedAt
-		if minute.Title, minute.Text, err = pageWordsAt(app, pageID, row.VersionCursor, &state); err != nil {
+		if err = minute.readAt(app, pageID, row.VersionCursor, &state); err != nil {
 			return nil, after, false, err
 		}
-		changed := minute.Title != previous.Title || minute.Text != previous.Text
+		changed := !minute.saysAs(previous)
 		latest = minute
 		if changed {
 			found = append(found, minute)
@@ -129,7 +131,7 @@ func PageWordsVersions(app core.App, pageID string, after, limit int) ([]PageWor
 	}
 	// Read to the history's end, the minute found last holds the words the
 	// page holds now: the last minute's.
-	if last := len(found) - 1; done && last >= 0 && found[last].Title == latest.Title && found[last].Text == latest.Text {
+	if last := len(found) - 1; done && last >= 0 && found[last].saysAs(latest) {
 		found[last].Current = true
 	}
 	return found, rows[len(rows)-1].VersionCursor, done, nil
@@ -137,9 +139,15 @@ func PageWordsVersions(app core.App, pageID string, after, limit int) ([]PageWor
 
 func pageWordsMinute(at int64) int64 { return at / 60_000 }
 
-// pageWordsAt is the page's name and its blocks' words at a version: the
-// blocks standing then, in their order, each block's words a line.
-func pageWordsAt(app core.App, pageID string, version int, state *pageHistoryMaterializedState) (string, string, error) {
+// saysAs says whether two versions have the page's name, words and links the
+// same: an address changed under the same words is a change of what it said.
+func (words PageWordsVersion) saysAs(other PageWordsVersion) bool {
+	return words.Title == other.Title && words.Text == other.Text && slices.Equal(words.Links, other.Links)
+}
+
+// readAt reads the page's name and its blocks' words and links at a version:
+// the blocks standing then, in their order, each block's words a line.
+func (words *PageWordsVersion) readAt(app core.App, pageID string, version int, state *pageHistoryMaterializedState) error {
 	blocks := []struct {
 		ID     string `db:"block_id"`
 		Parent string `db:"parent_id"`
@@ -150,7 +158,7 @@ func pageWordsAt(app core.App, pageID string, version int, state *pageHistoryMat
 		FROM {{leafen_page_history_block_spans}} [[span]]
 		WHERE [[span]].[[page_id]]={:pageId} AND ` + pageHistorySpanStands("[[span]]") + `
 	`).Bind(dbx.Params{"pageId": pageID, "versionCursor": version}).All(&blocks); err != nil {
-		return "", "", err
+		return err
 	}
 	// Each parent's blocks along their links: the one after none first.
 	next := map[string]map[string]string{}
@@ -162,15 +170,21 @@ func pageWordsAt(app core.App, pageID string, version int, state *pageHistoryMat
 		next[block.Parent][block.After] = block.ID
 		all[block.ID] = true
 	}
-	lines := []string{}
+	lines, links, line := []string{}, []EvidenceLink{}, 0
+	say := func(id string) {
+		runs := pageHistoryBlockTextRuns(state.Collaboration, id)
+		if text := pageHistoryTextRunsText(runs); text != "" {
+			lines = append(lines, text)
+			links = append(links, evidenceRunLinks(runs, line)...)
+			line += strings.Count(text, "\n") + 1
+		}
+	}
 	seen := map[string]bool{}
 	var walk func(parent string)
 	walk = func(parent string) {
 		for id, ok := next[parent][""]; ok && !seen[id]; id, ok = next[parent][id] {
 			seen[id] = true
-			if words := pageHistoryTextRunsText(pageHistoryBlockTextRuns(state.Collaboration, id)); words != "" {
-				lines = append(lines, words)
-			}
+			say(id)
 			walk(id)
 		}
 	}
@@ -184,9 +198,8 @@ func pageWordsAt(app core.App, pageID string, version int, state *pageHistoryMat
 	}
 	slices.Sort(left)
 	for _, id := range left {
-		if words := pageHistoryTextRunsText(pageHistoryBlockTextRuns(state.Collaboration, id)); words != "" {
-			lines = append(lines, words)
-		}
+		say(id)
 	}
-	return state.Page.Title, strings.Join(lines, "\n"), nil
+	words.Title, words.Text, words.Links = state.Page.Title, strings.Join(lines, "\n"), links
+	return nil
 }

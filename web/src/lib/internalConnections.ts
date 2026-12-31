@@ -54,6 +54,9 @@ export type InternalConnection = {
   expiryHeld?: boolean;
 };
 
+/** Where an internal connection's requests go, on its server. */
+export const INTERNAL_CONNECTION_API_PATH = "/pages/v1";
+
 /** A new token's lifetime, as "새 토큰 만료일" offers it: "" is no expiration. */
 export type InternalConnectionTokenLifetime = PersonalAccessTokenLifetime | "";
 

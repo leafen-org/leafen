@@ -65,6 +65,16 @@ export function wikiDatabaseLayout(
   };
 }
 
+/**
+ * The wiki a page is being turned into as its page shows it until its
+ * database is there (lib/turningWikis.ts): on its Home, the page as it is,
+ * with no views yet and nothing to change of them.
+ */
+export const turningWikiViews: WikiDatabaseViews = {
+  views: [], activeViewId: "", home: { name: "", position: "" }, homeChosen: true, readOnly: true,
+  onSelectView: () => {}, onChooseHome: () => {}, onReorder: () => {}, onRenameHome: () => {}, database: null,
+};
+
 /** The wiki's views as its page shows them (WikiDatabaseView), its database drawn by `database`. */
 export function wikiDatabaseViews(layout: WikiDatabaseLayout, graph: ContentGraph, readOnly: boolean,
   adapter: Pick<NativeDatabaseViewProductAdapter, "selectView" | "updateViews" | "setWikiHome">, database: ReactNode,

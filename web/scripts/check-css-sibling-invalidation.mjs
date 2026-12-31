@@ -210,6 +210,7 @@ const pageHolders = [/^:root$/u, /^html$/u, /^body$/u, /^#root$/u, /^\[data-app-
   /^\[data-editor-root(?:[~|^$*]?=[^\]]*)?\]$/u, /^\.tiptap$/u, /^\.ProseMirror$/u]
 const pageHoldersIn = {
   'src/components/shell/AppShell.module.css': [/^\.shell$/u, /^\.main$/u],
+  'src/components/shell/pageArea.module.css': [/^\.area$/u],
   'src/components/editor/NativeTiptap.module.css': [/^\.surface$/u],
   'src/components/editor/EditorCanvas.module.css': [/^\.editor$/u],
 }

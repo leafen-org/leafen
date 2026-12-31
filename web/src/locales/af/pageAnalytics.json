@@ -66,7 +66,6 @@
   },
   "noRecentViewers": "Geen geïdentifiseerde besoekers in hierdie tydperk nie.",
   "viewersHidden": "Jou organisasie wys nie wie dit besoek het nie; slegs besoeke word getel.",
-  "memberFallback": "Werkruimtelid",
   "anonymousSummary_one": "{{count}} anonieme unieke besoek is ingesluit sonder 'n besoekersidentiteit.",
   "anonymousSummary_other": "{{count}} anonieme unieke besoeke is ingesluit sonder besoekersidentiteite.",
   "pageIdentifiedHistory": "Wys jou kykgeskiedenis",

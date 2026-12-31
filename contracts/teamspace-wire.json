@@ -4,6 +4,7 @@
   "operations": [
     { "goName": "teamspaceSnapshot", "tsName": "readTeamspaceSnapshot", "method": "GET", "path": "/workspaces/{workspaceId}/teamspaces" },
     { "goName": "teamspaceManagement", "tsName": "readTeamspaceManagement", "method": "GET", "path": "/workspaces/{workspaceId}/teamspaces/{teamspaceId}" },
+    { "goName": "teamspaceJoinRequests", "tsName": "readTeamspaceJoinRequests", "method": "GET", "path": "/workspaces/{workspaceId}/teamspace-join-requests" },
     { "goName": "teamspaceMutation", "tsName": "mutateTeamspace", "method": "POST", "path": "/workspaces/{workspaceId}/teamspace-mutations" }
   ],
   "bounds": [
@@ -13,6 +14,7 @@
     { "goName": "maxTeamspaceMutationRequestIDRunes", "tsName": "mutationRequestIdRunes", "value": 255 },
     { "goName": "teamspaceCollectionWindow", "tsName": "collectionWindow", "value": 100 },
     { "goName": "teamspaceManagementWindow", "tsName": "managementWindow", "value": 100 },
+    { "goName": "teamspaceJoinRequestStatesWindow", "tsName": "joinRequestStatesWindow", "value": 100 },
     { "goName": "maxTeamspaceCursorBytes", "tsName": "cursorBytes", "value": 2048 },
     { "goName": "teamspaceMutationMaxBodyBytes", "tsName": "mutationBodyBytes", "value": 32768 },
     { "goName": "maxDefaultTeamspaces", "tsName": "defaultTeamspaces", "value": 1000 }
@@ -77,6 +79,8 @@
         { "goName": "teamspaceActionSetDefaults", "tsName": "setDefaults", "value": "set_defaults" },
         { "goName": "teamspaceActionArchive", "tsName": "archive", "value": "archive" },
         { "goName": "teamspaceActionRestore", "tsName": "restore", "value": "restore" },
+        { "goName": "teamspaceActionOpenArchived", "tsName": "openArchived", "value": "open_archived" },
+        { "goName": "teamspaceActionKeepArchivedShut", "tsName": "keepArchivedShut", "value": "keep_archived_shut" },
         { "goName": "teamspaceActionDelete", "tsName": "delete", "value": "delete" }
       ]
     },
@@ -162,6 +166,27 @@
       ]
     },
     {
+      "goName": "teamspaceJoinRequestState",
+      "tsName": "TeamspaceJoinRequestState",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "TeamspaceID", "jsonName": "teamspaceId", "goType": "string", "tsType": "string" },
+        { "goName": "TeamspaceRevision", "jsonName": "teamspaceRevision", "goType": "int", "tsType": "number" },
+        { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "TeamspaceJoinRequestStatus" },
+        { "goName": "DecidedBy", "jsonName": "decidedBy", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "DecidedByName", "jsonName": "decidedByName", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "DecidedAt", "jsonName": "decidedAt", "goType": "int64", "tsType": "number", "optional": true }
+      ]
+    },
+    {
+      "goName": "teamspaceJoinRequestStatesResponse",
+      "tsName": "TeamspaceJoinRequestStatesResponse",
+      "fields": [
+        { "goName": "WorkspaceID", "jsonName": "workspaceId", "goType": "string", "tsType": "string" },
+        { "goName": "Requests", "jsonName": "requests", "goType": "[]teamspaceJoinRequestState", "tsType": "TeamspaceJoinRequestState[]" }
+      ]
+    },
+    {
       "goName": "teamspaceJoinRequestWire",
       "tsName": "TeamspaceJoinRequest",
       "fields": [
@@ -224,6 +249,17 @@
       ]
     },
     {
+      "goName": "teamspaceArchivedAskWire",
+      "tsName": "TeamspaceArchivedAsk",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Icon", "jsonName": "icon", "goType": "string", "tsType": "string" },
+        { "goName": "Revision", "jsonName": "revision", "goType": "int", "tsType": "number" },
+        { "goName": "PageRole", "jsonName": "pageRole", "goType": "string", "tsType": "TeamspacePageRole" }
+      ]
+    },
+    {
       "goName": "teamspaceSnapshotResponse",
       "tsName": "TeamspaceSnapshotResponse",
       "fields": [
@@ -234,6 +270,7 @@
         { "goName": "Summaries", "jsonName": "summaries", "goType": "[]teamspaceSummaryWire", "tsType": "TeamspaceSummary[]" },
         { "goName": "Settings", "jsonName": "settings", "goType": "teamspaceSettingsWire", "tsType": "TeamspaceSettings" },
         { "goName": "ArchivedPlaces", "jsonName": "archivedPlaces", "goType": "[]teamspaceArchivedPlaceWire", "tsType": "TeamspaceArchivedPlace[]", "optional": true },
+        { "goName": "ArchivedAsks", "jsonName": "archivedAsks", "goType": "[]teamspaceArchivedAskWire", "tsType": "TeamspaceArchivedAsk[]", "optional": true },
         { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "*string", "tsType": "string", "optional": true },
         { "goName": "HasMore", "jsonName": "hasMore", "goType": "bool", "tsType": "boolean" }
       ]

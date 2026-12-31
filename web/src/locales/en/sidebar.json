@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "Log out of all accounts",
+  "logOutAllStillIn": "Still logged in: {{accounts}}",
   "settings": "Settings",
   "memberCount_one": "{{count}} member",
   "memberCount_other": "{{count}} members",
@@ -267,7 +268,6 @@
   "moreMenu": "More",
   "moreMenuTip": "Library, Trash, more…",
   "phoneTabBar": "Navigation",
-  "phoneMembers": "Members",
   "phoneSettings": "Notifications & settings",
   "manualOrderConfirm": "Use manual sort instead?",
   "manualOrderConfirmDetail": "The manual order you set before in {{section}} goes away.",

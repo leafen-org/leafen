@@ -9,7 +9,7 @@ import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement 
 import type { DbProperty, FilterOperator, ViewFilter } from "@/lib/types";
 import { chipStyle, COLOR_NAMES } from "./colors";
 import { conditionalColorHasOptionColors, conditionalColorOperators, type ConditionalColor, type ConditionalColorSetting } from "./conditionalColorModel";
-import { NO_VALUE_FILTERS } from "./databaseFilterLabels";
+import { NO_VALUE_FILTERS, RULE_LIST_WIDTH } from "./databaseFilterLabels";
 import { effectiveFilterOperator, filterOperatorLabel, filterPropertyForComparison } from "./databaseFilterPolicy";
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import { filterValueText } from "./databaseFilterValueText";
@@ -28,6 +28,7 @@ import pickStyles from "./DatabaseFilterPicks.module.css";
 import valueStyles from "./DatabaseQuickFilterBar.module.css";
 import { fieldEscape } from "@/lib/fieldKeyBoundary";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
+import { FILTER_LIST_WITH_KEYS } from "./useFilterListWalk";
 import { ownWords } from "@/lib/textDirection";
 
 /** Views whose pages are cards: their color is the card's background. */
@@ -66,10 +67,10 @@ function CardPopover({ open, anchor, label, align = "end", className, halfWindow
     { gap: align === "end" ? 1 : 4, align, alignFallback: true, ...(halfWindow ? { cap: viewport.height / 2 } : {}) }) : null, [open], undefined,
   { kind: "picker", restoreFocus: false, onEscape: () => onClose(true), onOutsidePress: () => onClose(), inside: () => [anchor.current] });
   // What it holds may take the keys as it opens — a checkbox's two states are a menu that lights its first row and
-  // takes them; only when nothing in it did is its field, or itself, given them.
+  // takes them; only when nothing in it did is its field, a status's list, or itself given them.
   useEffect(() => {
     if (!open || ref.current?.contains(document.activeElement)) return;
-    (ref.current?.querySelector<HTMLInputElement>("input:not(:disabled):not([role=switch])") ?? ref.current)?.focus({ preventScroll: true });
+    (ref.current?.querySelector<HTMLElement>(`input:not(:disabled):not([role=switch]), ${FILTER_LIST_WITH_KEYS}`) ?? ref.current)?.focus({ preventScroll: true });
   }, [open]);
   if (!open || typeof document === "undefined") return null;
   return createPortal(<div ref={ref} id={id} role="dialog" tabIndex={-1} aria-label={label} className={`${styles.popover} ${className ?? ""}`}
@@ -218,7 +219,7 @@ export function ConditionalColorCard({ view, setting, index, dbProperties, filte
           <span className={styles.contents} data-conditional-color-condition={operator}>
             {/* Its conditions as a filter's: a list 190 wide right under it, the chosen one lit and unticked. */}
             <MenuSelect ariaLabel={labels.filterCondition} className={styles.operator} buttonClassName={styles.operatorButton}
-              caret={OPERATOR_CARET} value={operator} plain menuMinWidth={190}
+              caret={OPERATOR_CARET} value={operator} plain menuMinWidth={RULE_LIST_WIDTH}
               options={conditionalColorOperators(property).map((candidate) => ({ value: candidate, label: filterOperatorLabel(candidate, property) }))}
               onChange={(next) => setOperator(next as FilterOperator)} />
           </span>

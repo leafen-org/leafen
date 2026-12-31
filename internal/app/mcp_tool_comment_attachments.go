@@ -5,7 +5,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
@@ -112,7 +111,7 @@ func mcpCommentFileAddress(app core.App, authority mcpAuthority, commentID strin
 	if err != nil {
 		return ""
 	}
-	token, _, err := sealFileDownloadCapabilityToken(secret, authority.PrincipalID, file.ID, time.Now().UTC())
+	token, _, err := sealToolFileToken(app, secret, authority, file.ID)
 	if err != nil {
 		return ""
 	}

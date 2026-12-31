@@ -189,11 +189,8 @@ type TableGridProps = {
   onToggleRow(rowId: string): void;
   /** Whether sub-items are on: every row then keeps a toggle's room, on its title or in its first column ("first"). */
   subitems?: boolean | "first";
-  /** Rows without sub-items opened to add one. */
-  openLeaves?: ReadonlySet<string>;
   /** Rows shown only around those the filter keeps. */
   fadedRowIds?: ReadonlySet<string>;
-  onToggleLeaf?(rowId: string): void;
   /** What follows a title in a flattened list of sub-items: a count or a parent. */
   subitemMeta?(row: GraphRow): ReactNode;
 };
@@ -271,13 +268,13 @@ export function TableGrid(props: TableGridProps) {
   // A grouped table shows each group: its title, its own columns' head, its
   // rows and its own "New page", and "+ 신규 그룹" under the last group.
   const grouped = props.grouped ?? (groups.length > 1 || groups.some((group) => group.key !== "__no_group__"));
-  const { onAddGroupRow, onEditEmptyGroupFilters, onClearEmptyGroupSearch, openLeaves } = props;
-  const addsGroup = Boolean(props.groupAdd);
+  const { onAddGroupRow, onEditEmptyGroupFilters, onClearEmptyGroupSearch } = props;
+  const addsGroup = Boolean(props.groupAdd), filtersOnly = readOnly && !onAddGroupRow;
   const subitemAdds = Boolean(props.subitems) && !readOnly;
   const linesDrawn = useRef<GridLines | null>(null);
-  const { visibleItems, entries } = useMemo(() => tableGridLines({ groups, shown: shownRows, collapsedGroups: foldedGroups, expandedRows, openLeaves, grouped, subitemAdds, readOnly,
+  const { visibleItems, entries } = useMemo(() => tableGridLines({ groups, shown: shownRows, collapsedGroups: foldedGroups, expandedRows, grouped, subitemAdds, readOnly,
     addGroup: addsGroup, addGroupRow: Boolean(onAddGroupRow), editEmptyGroupFilters: Boolean(onEditEmptyGroupFilters || onClearEmptyGroupSearch), groupSummary: Boolean(props.groupSummary) }, linesDrawn),
-  [addsGroup, expandedRows, foldedGroups, grouped, groups, onAddGroupRow, onEditEmptyGroupFilters, onClearEmptyGroupSearch, openLeaves, props.groupSummary, readOnly, shownRows, subitemAdds]);
+  [addsGroup, expandedRows, foldedGroups, grouped, groups, onAddGroupRow, onEditEmptyGroupFilters, onClearEmptyGroupSearch, props.groupSummary, readOnly, shownRows, subitemAdds]);
   const shownRowIds = useMemo(() => mapItems(visibleItems, shownIds, (item) => item.row.row.id) as string[], [visibleItems]);
   const allSelected = shownRowIds.length > 0 && shownRowIds.every((id) => selectedRows.has(id));
   const selectAllRef = useRef<HTMLInputElement>(null), drag = useMemo(() => tableGridDrag(entries, selectedRows), [entries, selectedRows]);
@@ -457,7 +454,7 @@ export function TableGrid(props: TableGridProps) {
         data-group-pointed={pointedGroup === group.key ? "true" : undefined} data-sticky-head="" data-sticky-stack={group.key}>
         <TableGroupHeadCell group={group} span={properties.length + 1} collapsed={collapsedGroups.has(group.key)} ways={groupWays}
           count={props.groupCounts ? group.rows.filter((entry) => entry.depth === 0).length : undefined}
-          menu={Boolean(props.onGroupMenu)} add={!readOnly && offersNewRows && Boolean(props.onAddGroupRowFirst)} />
+          menu={Boolean(props.onGroupMenu)} add={offersNewRows && Boolean(props.onAddGroupRowFirst)} />
       </div>
     );
   }
@@ -546,7 +543,7 @@ export function TableGrid(props: TableGridProps) {
   const live = useRef<TableRowLive>(null!);
   live.current = { cellRange, reorder: rowReorder, environment: cellEnvironment, valueContext: propertyValueContext, cellText,
     onAddRow, onCellValue, onConfigureProperty, onCloseRow: props.onCloseRow, onLoadSubitems, onOpenRow, onOpenRowContextMenu,
-    onOpenRowContextMenuFromElement, onSelectAll: props.onSelectAll, onSelectRow, onToggleLeaf: props.onToggleLeaf, onToggleRow,
+    onOpenRowContextMenuFromElement, onSelectAll: props.onSelectAll, onSelectRow, onToggleRow,
     chooseRows, moveFocus, part: partOf, expandText: wrapCut.expand, placeOf: (line) => places.get(line)?.shown ?? -1 };
   const drawnPlaces = useRef(places);
   drawnPlaces.current = places;
@@ -584,7 +581,7 @@ export function TableGrid(props: TableGridProps) {
       focused={line === focusedLine} textExpanded={wrapCut.expanded(row.id)}
       range={cellRange.cells ? properties.map((_, column) => cellRange.inRange(displayIndex, column) ? "1" : "0").join("") : ""}
       subitemsMore={Boolean(subitemWindows[row.id]?.hasMore)}
-      open={item.hasChildren ? expandedRows.has(row.id) : Boolean(openLeaves?.has(row.id))} faded={Boolean(props.fadedRowIds?.has(row.id))}
+      open={expandedRows.has(row.id)} faded={Boolean(props.fadedRowIds?.has(row.id))}
       colors={tint ? properties.map((property) => tint(property.id) ?? "").join("\n") : ""}
       above={drag.shown[displayIndex - 1]} below={drag.shown[displayIndex + 1]} meta={props.subitemMeta ?? null} />;
   }
@@ -644,11 +641,11 @@ export function TableGrid(props: TableGridProps) {
               const entry = entries[slot.index];
               if (entry.kind === "group") return groupHeader(entry.group, slot.index, entry.key);
               if (entry.kind === "head") return headRow(gridGroupLines(entry.group.key, shownRows.get(entry.group.key) ?? []), { key: entry.key, index: slot.index, stack: entry.group.key,
-                boxed: !entry.group.rows.length && offersNewRows && Boolean(onEditEmptyGroupFilters || onClearEmptyGroupSearch) });
+                boxed: !entry.group.rows.length && (offersNewRows || filtersOnly) && Boolean(onEditEmptyGroupFilters || onClearEmptyGroupSearch) });
               if (entry.kind === "more") return groupMoreRow(entry.group, slot.index, entry.key);
               if (entry.kind === "summary") return groupLine(entry.group.key, entry.key, slot.index, props.groupSummary?.(entry.group.key), "summary");
-              // A view showing its archived rows makes no page.
-              if (!offersNewRows && (entry.kind === "subitemAdd" || entry.kind === "add")) return null;
+              // A view showing its archived rows makes no page; one read only still says what leaves its group empty.
+              if (!offersNewRows && (entry.kind === "subitemAdd" || entry.kind === "add" && !filtersOnly)) return null;
               if (entry.kind === "subitemAdd") {
                 return <TableGroupAddRow key={entry.key} ref={measureEntry(entry.key)} index={slot.index}
                   label={t("newSubitem")} kind="subitemAdd" indent={entry.depth * 24 + 17}
@@ -658,7 +655,7 @@ export function TableGrid(props: TableGridProps) {
                 const group = entry.kind === "add" ? entry.group : null, landing = Boolean(group && groupZone(entry.key, group.key));
                 return <TableGroupAddRow key={entry.key} ref={(group ? zoneElement : measureEntry)(entry.key)} index={slot.index} landing={landing}
                   label={group ? newPageLabel : t("boardView:newGroup")} kind={entry.kind} groupAdd={props.groupAdd}
-                  empty={group && !group.rows.length ? { onEditFilters: onEditEmptyGroupFilters, onClearSearch: onClearEmptyGroupSearch } : undefined} filtersOnly={readOnly}
+                  empty={group && !group.rows.length ? { onEditFilters: onEditEmptyGroupFilters, onClearSearch: onClearEmptyGroupSearch } : undefined} filtersOnly={filtersOnly}
                   onAdd={() => { if (group) onAddGroupRow?.(group.key); }} />;
               }
               return entry.kind === "row" ? tableRow(entry.item, entry.displayIndex ?? slot.index, slot.index, entry.key) : null;

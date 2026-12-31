@@ -14,7 +14,7 @@ import { databaseRefused, lockRefused, parentLockHolds } from "./moveRefusedDest
 export { lockRefused, parentLockHolds };
 
 /** The top of a teamspace, or with teamspaceId "" of the reader's private pages. */
-export type MovePlace = { teamspaceId: string; label: string; path: string; icon?: string };
+export type MovePlace = { teamspaceId: string; label: string; path: string; icon?: string; isPrivate?: boolean };
 
 /**
  * `inside` marks the moving page itself and the pages under it, which it

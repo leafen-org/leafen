@@ -34,6 +34,8 @@ func (r *durableJobRunner) applyWorkspaceArchivePageOperations(
 	}
 	batches := workspaceImportGraphOperationBatches(operations, workspaceImportMutationTurnItems)
 	var left []workspaceImportLeftOut
+	buttons := &importedButtonsLeft{pageID: pageID}
+	settings := &importedSettings{jobID: job.ID, stepsLeft: buttons.note}
 	err = keepWorkspaceImportRowStamps(r.app, pageID, func() error {
 		for batchIndex, batch := range batches {
 			batchMutationID := mutationID
@@ -48,11 +50,12 @@ func (r *durableJobRunner) applyWorkspaceArchivePageOperations(
 				FileRestore:           true,
 				// The archive has both sides of its two-way relations.
 				RelationPairsAsWritten: true,
+				ImportedSettings:       settings,
 			}
 			if batchIndex == len(batches)-1 {
 				hooks.AfterApply = workspaceImportArchiveAfterApply(job, pageID, items)
 			}
-			if _, err := r.ygo.applyStoredContentGraphMutation(job.Owner, pageID, graphMutationInput{
+			if _, err := r.ygo.applyImportedContentGraphMutation(r.writes(), job.Owner, pageID, graphMutationInput{
 				MutationID: batchMutationID, Operations: batch,
 			}, hooks); err != nil {
 				if workspaceImportGraphRefusal(err) == "" {
@@ -74,5 +77,9 @@ func (r *durableJobRunner) applyWorkspaceArchivePageOperations(
 			return []workspaceImportLeftOut{{ID: pageID, What: workspaceExportItemTemplate}}, nil
 		}
 	}
-	return left, err
+	if err != nil {
+		return left, err
+	}
+	waiting, err := buttons.named(r.app, operations)
+	return append(left, waiting...), err
 }

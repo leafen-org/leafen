@@ -431,6 +431,15 @@ func readMCPDatabaseContainer(
 	if err != nil {
 		return mcpReadDatabase{}, err
 	}
+	if !deleted {
+		archived, err := mcpArchivedSaid(txApp, authority, "database", location.PageID)
+		if err != nil {
+			return mcpReadDatabase{}, err
+		}
+		if archived != "" {
+			leftOut = append(leftOut, archived)
+		}
+	}
 	text, err := mcpDatabaseFetchText(mcpFetchedDatabase{
 		URL: url, Title: title, Inline: inline, Deleted: deleted, Locked: locked,
 		Ancestors: ancestors, DataSources: dataSources, Views: fetchedViews, SourcesOnly: sourcesOnly, LeftOut: leftOut,

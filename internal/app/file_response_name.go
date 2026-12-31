@@ -11,8 +11,14 @@ import (
 // serveNamedFile is the filesystem's Serve with the file's name written in
 // the standard form (servedfiles.Disposition): the filesystem writes it quoted
 // as it is, which WebKit refuses the whole response for where the name isn't
-// English.
+// English. How many are on their way to who has no sign-in is bounded
+// (servedfiles.Hold).
 func serveNamedFile(fsys *filesystem.System, res http.ResponseWriter, req *http.Request, fileKey, name string) error {
+	res, done, held := servedfiles.Hold(req.Context(), res)
+	if !held {
+		return nil
+	}
+	defer done()
 	return fsys.Serve(namedFileWriter{ResponseWriter: res, name: name}, req, fileKey, name)
 }
 

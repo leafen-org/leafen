@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"os"
+	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
@@ -104,11 +105,18 @@ func writeWorkspaceImportItems(
 	}
 	left := []workspaceImportLeftOut{}
 	for _, item := range items {
-		first := ""
-		for _, shape := range workspaceImportItemShapes(item) {
+		first, waits := "", workspaceImportLeftOut{}
+		for index, shape := range workspaceImportItemShapes(item) {
 			err := inWorkspaceImportSavepoint(app, func() error { return write([]workspaceImportStagedItem{shape}) })
 			if err == nil {
+				// An automation is there whole, off until its importer sees to it.
+				if index > 0 && shape.Automation != nil {
+					waits.What = workspaceImportLeftOutAutomations
+				}
 				break
+			}
+			if closed := (*importedAutomationClosed)(nil); errors.As(err, &closed) {
+				waits = closed.left()
 			}
 			why, refused := workspaceImportItemRefusal(err)
 			if !refused {
@@ -121,6 +129,12 @@ func writeWorkspaceImportItems(
 		if first != "" {
 			place := workspaceImportItemPlace(item)
 			place.Why = first
+			if waits.What != "" {
+				place.What, place.Steps, place.Trigger, place.Name = waits.What, waits.Steps, waits.Trigger, strings.TrimSpace(item.Automation.Name)
+				if place.Database, err = importedDatabaseTitle(app, item.Automation.DataSourceID); err != nil {
+					return nil, err
+				}
+			}
 			left = append(left, place)
 		}
 	}
@@ -159,8 +173,8 @@ func workspaceImportItemPlace(item workspaceImportStagedItem) workspaceImportLef
 // words kept all the while; a template with the blocks of its body that don't
 // read as text, then without its values and look, then with its name alone; an
 // emoji under a name no one else's; a database page's block as text, then at
-// the top of its page. An automation or a deletion stands as it was or not at
-// all: half of one would do something else.
+// the top of its page; an automation stopped, all of it there. A deletion
+// stands as it was or not at all: half of one would do something else.
 func workspaceImportItemShapes(item workspaceImportStagedItem) []workspaceImportStagedItem {
 	shapes := []workspaceImportStagedItem{item}
 	switch {
@@ -189,6 +203,10 @@ func workspaceImportItemShapes(item workspaceImportStagedItem) []workspaceImport
 			}
 			shapes = append(shapes, workspaceImportStagedItem{PageID: item.PageID, Template: &template})
 		}
+	case item.Automation != nil && item.Automation.Status == databaseAutomationStatusActive:
+		stopped := *item.Automation
+		stopped.Status, stopped.PausedReason = databaseAutomationStatusPaused, databaseAutomationPausedReasonProperty
+		shapes = append(shapes, workspaceImportStagedItem{PageID: item.PageID, Automation: &stopped})
 	case item.CustomEmoji != nil:
 		emoji := *item.CustomEmoji
 		emoji.Carried = true

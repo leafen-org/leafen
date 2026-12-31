@@ -68,9 +68,10 @@ type databasePropertyConversionPast struct {
 // the settings of its own source values and the conversions before it,
 // newest first.
 type databasePropertyConversionHistory struct {
-	own   map[string]any
-	past  []databasePropertyConversionPast
-	names databasePropertyConversionNames
+	conversion storedDatabasePropertyConversion
+	own        map[string]any
+	past       []databasePropertyConversionPast
+	names      databasePropertyConversionNames
 	// namesFailed is the first read of names the database failed.
 	namesFailed func() error
 }
@@ -82,7 +83,7 @@ func loadDatabasePropertyConversionHistory(
 	app core.App, conversion storedDatabasePropertyConversion,
 ) (databasePropertyConversionHistory, error) {
 	names, namesFailed := databasePropertyConversionNamesIn(app, conversion.ActorID)
-	history := databasePropertyConversionHistory{own: map[string]any{}, names: names, namesFailed: namesFailed}
+	history := databasePropertyConversionHistory{conversion: conversion, own: map[string]any{}, names: names, namesFailed: namesFailed}
 	if json.Unmarshal([]byte(conversion.FromConfig), &history.own) != nil {
 		return history, errNotionDatabaseRowPageProjectionInvalid
 	}
@@ -92,7 +93,7 @@ func loadDatabasePropertyConversionHistory(
 	}{}
 	if err := app.DB().NewQuery(`
 		SELECT [[id]],[[owner]],[[workspace_id]],[[page_id]],[[data_source_id]],[[property_id]],[[actor_id]],
-			[[from_type]],[[from_config]],[[to_type]],[[status]],[[processed]],[[restore_of]],[[listed_options]],[[expires_at]]
+			[[from_type]],[[from_config]],[[to_type]],[[status]],[[processed]],[[restore_of]],[[listed_options]],[[number_marks]],[[created_at]],[[expires_at]]
 		FROM {{leafen_database_property_conversions}}
 		WHERE [[property_id]]={:propertyId}
 			AND ([[created_at]],[[id]]) < (SELECT [[created_at]],[[id]] FROM {{leafen_database_property_conversions}} WHERE [[id]]={:id})
@@ -333,26 +334,22 @@ func databasePropertyConversionSameCell(left, right json.RawMessage) bool {
 
 // planDatabasePropertyConversionStored adds to a turn the rows with no value
 // now that a conversion before kept one of, and the value each cell reads from.
-func planDatabasePropertyConversionStored(app core.App, turn databasePropertyConversionTurn) (databasePropertyConversionTurn, error) {
-	history, err := loadDatabasePropertyConversionHistory(app, turn.conversion)
-	if err != nil {
-		return turn, err
-	}
-	turn.ownConfig = history.own
+func planDatabasePropertyConversionStored(app core.App, turn databasePropertyConversionTurn, limit int) (databasePropertyConversionTurn, error) {
 	// Rows a conversion before kept a value of are read among this turn's
 	// cells: up to the last of them, or past it once they are the last.
 	upTo := ""
-	if len(turn.originals) == databasePropertyConversionCellsPerTurn {
+	if len(turn.originals) == limit {
 		upTo = turn.originals[len(turn.originals)-1].RowID
 	}
-	if turn.refilled, err = history.emptyRows(app, turn.conversion, turn.after, upTo, databasePropertyConversionCellsPerTurn); err != nil {
+	var err error
+	if turn.refilled, err = turn.history.emptyRows(app, turn.conversion, turn.after, upTo, limit); err != nil {
 		return turn, err
 	}
 	// A turn reads the first cells by their rows' ids of both, the rest
 	// waiting for the turns after it.
-	turn.complete = len(turn.originals)+len(turn.refilled) < databasePropertyConversionCellsPerTurn
+	turn.complete = len(turn.originals)+len(turn.refilled) < limit
 	if !turn.complete {
-		read := turn.cells()[:databasePropertyConversionCellsPerTurn]
+		read := turn.cells()[:limit]
 		last := read[len(read)-1].RowID
 		for len(turn.originals) > 0 && turn.originals[len(turn.originals)-1].RowID > last {
 			turn.originals = turn.originals[:len(turn.originals)-1]
@@ -361,16 +358,22 @@ func planDatabasePropertyConversionStored(app core.App, turn databasePropertyCon
 			turn.refilled = turn.refilled[:len(turn.refilled)-1]
 		}
 	}
+	err = turn.readStored(app)
+	return turn, err
+}
+
+// readStored finds the value each of the turn's cells reads from.
+func (turn *databasePropertyConversionTurn) readStored(app core.App) error {
 	cells := append(append([]databasePropertyConversionCell{}, turn.originals...), turn.refilled...)
 	rowIDs := make([]string, 0, len(cells))
 	for _, cell := range cells {
 		rowIDs = append(rowIDs, cell.RowID)
 	}
-	if err := history.readKept(app, rowIDs); err != nil {
-		return turn, err
+	if err := turn.history.readKept(app, rowIDs); err != nil {
+		return err
 	}
 	if turn.conversion.ToType == graphValueTypeRelation {
-		turn.linked = history.linked(rowIDs)
+		turn.linked = turn.history.linked(rowIDs)
 	}
 	turn.stored = make(map[string]databasePropertyConversionStored, len(cells))
 	for _, cell := range cells {
@@ -378,9 +381,36 @@ func planDatabasePropertyConversionStored(app core.App, turn databasePropertyCon
 		if cell.Value != "" {
 			current = json.RawMessage(cell.Value)
 		}
-		if turn.stored[cell.RowID], err = history.storedValue(turn.conversion, cell.RowID, current, json.RawMessage(cell.Spans)); err != nil {
-			return turn, err
+		stored, err := turn.history.storedValue(turn.conversion, cell.RowID, current, json.RawMessage(cell.Spans))
+		if err != nil {
+			return err
+		}
+		turn.stored[cell.RowID] = stored
+	}
+	return nil
+}
+
+// keepDatabasePropertyConversionCells keeps of each cell a turn read its
+// value before (a row with none as type "") and what the conversion left
+// there, for the conversions after it.
+func keepDatabasePropertyConversionCells(app core.App, turn databasePropertyConversionTurn) error {
+	for _, cell := range turn.cells() {
+		valueType, value, spans := cell.Type, cell.Value, cell.Spans
+		if !cell.original {
+			valueType, value, spans = "", "null", ""
+		}
+		produced := "null"
+		if left := turn.produced[cell.RowID]; len(left) > 0 {
+			produced = string(left)
+		}
+		if _, err := app.DB().NewQuery(`INSERT OR IGNORE INTO {{leafen_database_property_conversion_cells}}
+			([[conversion_id]],[[row_id]],[[value_type]],[[value]],[[produced]],[[spans]])
+			VALUES ({:id},{:rowId},{:type},{:value},{:produced},{:spans})`,
+		).Bind(dbx.Params{
+			"id": turn.conversion.ID, "rowId": cell.RowID, "type": valueType, "value": value, "produced": produced, "spans": spans,
+		}).Execute(); err != nil {
+			return err
 		}
 	}
-	return turn, nil
+	return nil
 }

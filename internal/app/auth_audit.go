@@ -160,9 +160,10 @@ func recordAuthAttemptInTransactionSuccessWithMetadata(
 	return err
 }
 
-// recordSuccessfulAuthAttempt keeps the attempt in the security records:
-// recorded, or false when it couldn't and answered so, err then that
-// answer's write.
+// recordSuccessfulAuthAttempt keeps the attempt, which signed nobody in yet,
+// in the security records, as far as they take more from there
+// (sign_in_log_bounds.go): recorded, or false when it couldn't and answered
+// so, err then that answer's write.
 func recordSuccessfulAuthAttempt(
 	event *core.RequestEvent,
 	ownerID string,
@@ -170,7 +171,7 @@ func recordSuccessfulAuthAttempt(
 	method string,
 	phase string,
 ) (bool, error) {
-	reference, err := recordAuthAttempt(event.App, authAuditAttempt{
+	reference, err := recordSignInTry(event.App, event.Request, authAuditAttempt{
 		OwnerID: ownerID, TargetEmail: targetEmail, Method: method, Phase: phase,
 		Outcome: authAuditOutcomeSuccess, Metadata: browserSessionMetadataFromEvent(event),
 	})
@@ -180,11 +181,16 @@ func recordSuccessfulAuthAttempt(
 	if !validDiagnosticReference(reference) {
 		reference = newDiagnosticReference()
 	}
-	return false, writeAPIErrorWithReference(
+	return false, authAuditUnavailable(event, reference, "AUTH_AUDIT_WRITE_FAILED", err)
+}
+
+// authAuditUnavailable answers an attempt whose record couldn't be kept — a
+// database that stayed busy as the busy one it is (api_error_busy.go).
+func authAuditUnavailable(event *core.RequestEvent, reference, causeCode string, err error) error {
+	return writeAPIErrorWithReference(
 		event, http.StatusServiceUnavailable, errorCodeAuthAuditUnavailable,
 		"Couldn't save the authentication security records.", reference,
-		"auth_audit.record", "storage-write", "AUTH_AUDIT_WRITE_FAILED", err,
-		diagnosticSourcePosition(1),
+		"auth_audit.record", "storage-write", causeCode, err, diagnosticSourcePosition(2),
 	)
 }
 
@@ -244,6 +250,15 @@ func recordRejectedAuthAttemptWithReference(
 		reference = newDiagnosticReference()
 	}
 	primaryFailure, primaryClassified := classifyAuthStorageError(cause)
+	if isSQLiteBusyError(cause) {
+		// Nothing was tried of it, and it goes again (api_error_busy.go): kept as
+		// an attempt refused, it would wait for the same database once more, and
+		// be a write kept, which nothing sends again.
+		return writeAPIErrorWithReference(
+			event, primaryFailure.Status, primaryFailure.Code, primaryFailure.Message, reference, operation,
+			primaryFailure.Stage, primaryFailure.CauseCode, cause, diagnosticSourcePosition(1),
+		)
+	}
 	if primaryClassified {
 		status = primaryFailure.Status
 		code = primaryFailure.Code
@@ -251,7 +266,7 @@ func recordRejectedAuthAttemptWithReference(
 		stage = primaryFailure.Stage
 		causeCode = primaryFailure.CauseCode
 	}
-	_, auditErr := recordAuthAttempt(event.App, authAuditAttempt{
+	_, auditErr := recordSignInTry(event.App, event.Request, authAuditAttempt{
 		OwnerID: ownerID, TargetEmail: targetEmail, Method: method, Phase: phase,
 		Outcome: authAuditOutcomeFailure, ReasonCode: code, ReasonStatus: status,
 		DiagnosticReference: reference, Metadata: browserSessionMetadataFromEvent(event),
@@ -272,12 +287,7 @@ func recordRejectedAuthAttemptWithReference(
 				cause, diagnosticSourcePosition(1),
 			)
 		}
-		return writeAPIErrorWithReference(
-			event, http.StatusServiceUnavailable, errorCodeAuthAuditUnavailable,
-			"Couldn't save the authentication security records.", reference,
-			"auth_audit.record", "storage-write", auditCauseCode, auditErr,
-			diagnosticSourcePosition(1),
-		)
+		return authAuditUnavailable(event, reference, auditCauseCode, auditErr)
 	}
 	return writeAPIErrorWithReference(
 		event, status, code, message, reference, operation, stage, causeCode, cause,

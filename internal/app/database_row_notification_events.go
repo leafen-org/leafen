@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"reflect"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -28,9 +27,6 @@ import (
 const (
 	databaseRowNotificationBatch        = 100
 	databaseRowNotificationPreviewRunes = 200
-	// A person's edits to one row within this window update one notification
-	// for its followers instead of one for every saved keystroke.
-	databaseRowNotificationWindowMillis = 10 * 60 * 1000
 	databasePersonNotifyNone            = "none"
 )
 
@@ -46,6 +42,9 @@ type plannedDatabaseRowNotification struct {
 	// Follow has the person, put in a task's assignee, follow the task
 	// (followTasksAsAssignee) once they are told.
 	Follow bool
+	// Anew has the notice come as a new one, unread, though its reader read
+	// it (settleHeldRowNotice).
+	Anew bool
 }
 
 type databaseRowNotificationPlan struct {
@@ -55,6 +54,9 @@ type databaseRowNotificationPlan struct {
 	MutationID      string
 	Items           []plannedDatabaseRowNotification
 	Fanouts         []plannedDatabaseRowFanout
+	// Unnamed are the people a person property names no more, whose open
+	// inboxes read again (database_row_notification_named.go).
+	Unnamed []string
 	// Connection names the integration the change was written through, if
 	// one (noticeConnection), which its notices name.
 	Connection string
@@ -74,6 +76,7 @@ type databaseRowNotificationProperty struct {
 	Type         string `db:"type"`
 	Name         string `db:"name"`
 	Config       string `db:"config"`
+	Position     string `db:"position"`
 }
 
 type databaseRowNotificationValue struct {
@@ -118,7 +121,6 @@ func prepareDatabaseRowNotifications(
 	if err != nil {
 		return plan, err
 	}
-	window := strconv.FormatInt(time.Now().UnixMilli()/databaseRowNotificationWindowMillis, 10)
 	sources := make([]string, 0, len(sourceIDs))
 	for sourceID := range sourceIDs {
 		sources = append(sources, sourceID)
@@ -143,7 +145,11 @@ func prepareDatabaseRowNotifications(
 		for propertyID := range row.Values {
 			propertyIDs = append(propertyIDs, propertyID)
 		}
-		sort.Strings(propertyIDs)
+		// Told in the order the database has its properties.
+		sort.Slice(propertyIDs, func(i, j int) bool {
+			first, second := properties[propertyIDs[i]].Position, properties[propertyIDs[j]].Position
+			return first < second || first == second && propertyIDs[i] < propertyIDs[j]
+		})
 		for _, propertyID := range propertyIDs {
 			property, known := properties[propertyID]
 			before := stored[rowID][propertyID]
@@ -151,7 +157,11 @@ func prepareDatabaseRowNotifications(
 				continue
 			}
 			changed = append(changed, property)
-			if property.Type != graphValueTypePerson || databasePersonNotifySetting(property.Config) == databasePersonNotifyNone {
+			if property.Type != graphValueTypePerson {
+				continue
+			}
+			plan.Unnamed = append(plan.Unnamed, databaseRowNotificationAddedPeople(string(row.Values[propertyID].Value), before)...)
+			if databasePersonNotifySetting(property.Config) == databasePersonNotifyNone {
 				continue
 			}
 			line, lineSpans := "", ""
@@ -171,7 +181,7 @@ func prepareDatabaseRowNotifications(
 					value := row.Values[propertyID].Value
 					kept, found := personLines[property.Name+"\x00"+string(value)]
 					if !found {
-						kept[0], kept[1] = databasePersonLine(app, property.Name, peopleInValue(value))
+						kept[0], kept[1] = databasePersonLine(app, plan.WorkspaceID, property.Name, peopleInValue(value))
 						personLines[property.Name+"\x00"+string(value)] = kept
 					}
 					line, lineSpans = kept[0], kept[1]
@@ -202,7 +212,7 @@ func prepareDatabaseRowNotifications(
 		}
 		plan.Fanouts = append(plan.Fanouts, plannedDatabaseRowFanout{
 			RowID: rowID, DataSourceID: row.DataSourceID, PropertyIDsJSON: string(encoded),
-			ActivityKey: "database-row-update:" + rowID + ":" + actorID + ":" + window,
+			ActivityKey: databaseRowNoticesPrefix(rowID, actorID),
 		})
 	}
 	return plan, nil
@@ -223,7 +233,7 @@ func loadDatabaseRowNotificationProperties(
 	}
 	stored := []databaseRowNotificationProperty{}
 	if err := app.DB().NewQuery(`
-		SELECT [[id]], [[data_source_id]], [[type]], [[name]], [[config]] FROM {{leafen_database_properties}}
+		SELECT [[id]], [[data_source_id]], [[type]], [[name]], [[config]], [[position]] FROM {{leafen_database_properties}}
 		WHERE [[data_source_id]] IN (SELECT [[ids]].[[value]] FROM json_each({:sourceIds}) AS [[ids]])
 	`).Bind(dbx.Params{"sourceIds": string(encoded)}).All(&stored); err != nil {
 		return nil, err
@@ -344,6 +354,7 @@ func databasePersonNotifySetting(config string) string {
 func deliverDatabaseRowNotifications(
 	ctx context.Context, app core.App, plan databaseRowNotificationPlan, now int64,
 ) error {
+	noteUnnamedPeople(app, plan)
 	if len(plan.Items) == 0 {
 		return nil
 	}
@@ -391,13 +402,16 @@ func deliverDatabaseRowNotifications(
 			"database-row-event", plan.WorkspaceID, item.RowID, plan.MutationID,
 		}, "\x00")))
 		projections = append(projections, productNotificationProjection{
-			ID: databaseRowNoticeID(plan.WorkspaceID, item.UserID, item.ActivityKey), EventID: hex.EncodeToString(event[:16]),
+			ID: databaseRowNoticeID(plan, item), EventID: hex.EncodeToString(event[:16]),
 			WorkspaceID: plan.WorkspaceID, UserID: item.UserID, ActivityKey: item.ActivityKey,
 			Kind: item.Kind, PageID: plan.ContainerPageID, BlockID: item.RowID,
 			ActorID: plan.ActorID, Title: title, Preview: preview, PreviewSpans: item.PreviewSpans,
 			Target:     databaseRowPageTarget(item.RowID),
-			OccurredAt: now, Personal: true, ActorConnection: plan.Connection,
+			OccurredAt: now, Personal: true, ActorConnection: plan.Connection, Anew: item.Anew,
 		})
+	}
+	if err := takeEarlierPersonNotices(app, plan.WorkspaceID, projections); err != nil {
+		return err
 	}
 	if err := followTasksAsAssignee(app, plan.WorkspaceID, follows, time.UnixMilli(now)); err != nil {
 		return err
@@ -411,11 +425,12 @@ func deliverDatabaseRowNotifications(
 	return nil
 }
 
-// databaseRowNoticeID is a person's notice of a database row's change: one
-// for each of its keys, which a change in the same window keeps.
-func databaseRowNoticeID(workspaceID, userID, activityKey string) string {
+// databaseRowNoticeID is the ID a person's notice of a database row's change
+// comes with, which one its key has already keeps (upsertProductNotifications):
+// of the change it comes with, as the mail and the push sent are kept by it.
+func databaseRowNoticeID(plan databaseRowNotificationPlan, item plannedDatabaseRowNotification) string {
 	id := sha256.Sum256([]byte(strings.Join([]string{
-		"database-row-notification", workspaceID, userID, activityKey,
+		"database-row-notification", plan.WorkspaceID, item.UserID, item.ActivityKey, plan.MutationID,
 	}, "\x00")))
 	return hex.EncodeToString(id[:16])
 }

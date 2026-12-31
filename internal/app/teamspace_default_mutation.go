@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"maps"
 	"slices"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -187,35 +188,61 @@ func keepDefaultTeamspaceMembers(
 		if slices.Contains(after, teamspaceID) {
 			continue
 		}
-		_, err := app.DB().NewQuery(`
+		err := keepDefaultTeamspacePeople(app, authority.Workspace.WorkspaceID, teamspaceID, authority.Workspace.PrincipalID, `
+				SELECT [[workspace_owner]] AS [[user_id]] FROM {{leafen_workspaces}} WHERE [[id]]={:workspaceId}
+				UNION
+				SELECT [[membership]].[[user_id]] FROM {{leafen_workspace_memberships}} [[membership]]
+				WHERE [[membership]].[[workspace_id]]={:workspaceId}
+					AND NOT `+workspaceRestrictedMemberSQL("[[membership]].[[workspace_id]]", "[[membership]].[[user_id]]"), nil, now)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// keepDefaultTeamspacesOf makes one member of the workspace, still held by
+// its default teamspaces as everyone in it is, their member for real: made a
+// restricted member next, who is in only the teamspaces that have them, they
+// stay where they were (lowerWorkspaceMember).
+func keepDefaultTeamspacesOf(app core.App, workspaceID, userID, actorID string, now int64) error {
+	settings, err := loadTeamspaceSettings(app, teamspaceAuthority{Workspace: workspaceAuthorization{WorkspaceID: workspaceID}})
+	if err != nil {
+		return err
+	}
+	for _, teamspaceID := range settings.defaultIDs() {
+		if err := keepDefaultTeamspacePeople(app, workspaceID, teamspaceID, actorID,
+			`SELECT {:userId} AS [[user_id]]`, dbx.Params{"userId": userID}, now); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// keepDefaultTeamspacePeople gives those a query lists, as user_id, a row of
+// their own in a teamspace that held them as one of its workspace's default
+// ones, unless they have one.
+func keepDefaultTeamspacePeople(
+	app core.App, workspaceID, teamspaceID, actorID, peopleSQL string, params dbx.Params, now int64,
+) error {
+	bound := dbx.Params{"workspaceId": workspaceID, "teamspaceId": teamspaceID, "actorId": actorID, "now": now}
+	maps.Copy(bound, params)
+	_, err := app.DB().NewQuery(`
 			INSERT INTO {{leafen_teamspace_members}}
 				([[id]],[[workspace_id]],[[teamspace_id]],[[principal_type]],[[principal_id]],[[workspace_member_id]],
 				 [[role]],[[revision]],[[deleted_at]],[[created_by]],[[created_at]],[[updated_at]])
 			SELECT substr(lower(hex(randomblob(8))),1,15),[[teamspace]].[[workspace_id]],[[teamspace]].[[id]],
 				'user',[[person]].[[user_id]],[[person]].[[user_id]],'member',1,0,{:actorId},{:now},{:now}
 			FROM {{leafen_teamspaces}} [[teamspace]]
-			JOIN (
-				SELECT [[workspace_owner]] AS [[user_id]] FROM {{leafen_workspaces}} WHERE [[id]]={:workspaceId}
-				UNION
-				SELECT [[membership]].[[user_id]] FROM {{leafen_workspace_memberships}} [[membership]]
-				WHERE [[membership]].[[workspace_id]]={:workspaceId}
-					AND NOT ` + workspaceRestrictedMemberSQL("[[membership]].[[workspace_id]]", "[[membership]].[[user_id]]") + `
-			) [[person]]
+			JOIN (` + peopleSQL + `) [[person]]
 			WHERE [[teamspace]].[[id]]={:teamspaceId} AND [[teamspace]].[[workspace_id]]={:workspaceId}
 				AND [[teamspace]].[[deleted_at]]=0 AND ` + accountTakesNewPlacesSQL("[[person]].[[user_id]]") + `
 			ON CONFLICT ([[teamspace_id]],[[principal_type]],[[principal_id]]) DO UPDATE SET
 				[[role]]='member',[[revision]]=[[revision]]+1,[[deleted_at]]=0,[[updated_at]]=excluded.[[updated_at]]
 			WHERE [[deleted_at]]!=0
-		`).Bind(dbx.Params{
-			"workspaceId": authority.Workspace.WorkspaceID, "teamspaceId": teamspaceID,
-			"actorId": authority.Workspace.PrincipalID, "now": now,
-		}).Execute()
-		if err == nil {
-			err = settleMetJoinRequests(app, teamspaceID, authority.Workspace.PrincipalID, now)
-		}
-		if err != nil {
-			return err
-		}
+		`).Bind(bound).Execute()
+	if err != nil {
+		return err
 	}
-	return nil
+	return settleMetJoinRequests(app, teamspaceID, actorID, now)
 }

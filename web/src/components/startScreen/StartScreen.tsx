@@ -4,12 +4,15 @@ import { api } from "@/api";
 import { installedLine } from "@/components/admin/appInstallWords";
 import { readServerPlatformApps } from "@/components/admin/platformAppsApi";
 import { usePlatformAppInstall } from "@/components/admin/usePlatformAppInstall";
+import { forgetLinkAsked, linkAsked, looksLikeSharedLink } from "@/components/bringIn/bringInModel";
+import type { BringInAsked } from "@/components/bringIn/BringInFlow";
+import { forgetSubmitAsked, submitAsked } from "@/components/take/submitAsked";
 import type { ManageAppsPlace } from "@/components/manageApps/ManageApps";
 import { useAppRemoval } from "@/components/manageApps/useAppRemoval";
 import { useManagedApps } from "@/components/manageApps/useManagedApps";
 import { useServiceSwitch } from "@/components/manageApps/useServiceSwitch";
 import type { LinkTo } from "@/components/serviceChooser/placeLink";
-import { Plus } from "@/icons/leafen";
+import { LinkIcon, Plus } from "@/icons/leafen";
 import { fieldEnter, fieldEscape, imeComposing } from "@/lib/fieldKeyBoundary";
 import { lazyScreen } from "@/lib/lazyScreen";
 import { useOptionalProductToast } from "@/lib/productToast";
@@ -41,6 +44,8 @@ import { useStartField } from "./useStartField";
 import { useStartServer } from "./useStartServer";
 import css from "./StartScreen.module.css";
 
+const SubmitWindow = lazyScreen(() => import("@/components/take/SubmitWindow").then((module) => ({ default: module.SubmitWindow })));
+const BringInFlow = lazyScreen(() => import("@/components/bringIn/BringInFlow").then((module) => ({ default: module.BringInFlow })));
 const ManageAppsWindow = lazyScreen(() => import("@/components/manageApps/ManageApps").then((module) => ({ default: module.ManageAppsWindow })));
 
 /**
@@ -103,7 +108,7 @@ export function StartScreen({ session, inApp, places, placesKnown, first, keep, 
   /** What a press of one of them couldn't do, "" for nothing. */
   linkFailed: string;
 }) {
-  const { t } = useTranslation(["desktopLanding", "serverConsole"]);
+  const { t } = useTranslation(["desktopLanding", "serverConsole", "bringIn"]);
   const toast = useOptionalProductToast();
   const server = useStartServer(session, inApp);
   const { arrangement, known, kept, change } = useStartArrangement(session, {
@@ -122,6 +127,14 @@ export function StartScreen({ session, inApp, places, placesKnown, first, keep, 
   const [managing, setManaging] = useState<{ place: ManageAppsPlace; back: HTMLElement | null } | null>(null);
   const manage = (place: ManageAppsPlace, back = typing.backTo(null)) => setManaging({ place, back });
   const openFolder = () => setFolder({ back: typing.backTo(null) });
+  // What another Leafen shared, brought in by its link: the place for it on the screen, the link typed in the search, or the one the screen's address had.
+  const [bringing, setBringing] = useState<{ asked: BringInAsked; back: HTMLElement | null } | null>(() => {
+    const link = linkAsked();
+    return link ? { asked: { link }, back: null } : null;
+  });
+  // A link the reviewed list is asked for with, from a service that has no window for it.
+  const [submitting, setSubmitting] = useState(submitAsked);
+  const bringIn = (asked: BringInAsked = {}) => setBringing({ asked, back: typing.backTo(null) });
   const grid = useRef<StartGridHandle>(null);
   const { openings, show } = useOpenings();
 
@@ -225,8 +238,8 @@ export function StartScreen({ session, inApp, places, placesKnown, first, keep, 
     const line = place.building ? (opening ? place.building.line : "") : opening === "failed" ? t(inApp ? "openAppFailed" : "openFailed")
       : inApp && opening === "busy" ? t("opening") : inApp && opening === "opened" ? t("opened") : inApp && opening === "openedApart" ? t("openedApart") : "";
     return (
-      <StartCell key={place.id} id={place.id} name={place.name} icon={place.icon} about={place.about} early={place.early}
-        unread={away ? 0 : arrangement.unread[place.id]} updates={!away && Boolean(place.app && newer.has(place.app))}
+      <StartCell key={place.id} id={place.id} name={place.name} icon={place.icon} about={place.about}
+        unread={away ? 0 : arrangement.unread[place.id]} asks={place.id === "drive"} updates={!away && Boolean(place.app && newer.has(place.app))}
         building={place.building?.badge} line={line} failed={opening === "failed"} busy={opening === "busy"} chosen={menu?.place.id === place.id}
         link={place.building ? null : linkTo(place.path)} onPress={() => openHere(place)} order={away ? undefined : standing.get(place.id)} describedBy={help} lit={away ? undefined : litOf(place.id)}
         attributes={{ "data-desktop-landing-card": place.id, "data-desktop-landing-opening": opening || undefined, "data-desktop-landing-building": place.building ? true : undefined }} />
@@ -252,14 +265,16 @@ export function StartScreen({ session, inApp, places, placesKnown, first, keep, 
   }, ...links];
 
   // What the search found, and after it, for the administrator who installs apps, the way to look for the words in the app store.
-  const store = administrator && platform && matching ? words.trim() : "";
+  const link = matching && looksLikeSharedLink(words) ? words.trim() : "";
+  const store = administrator && platform && matching && !link ? words.trim() : "";
   const rows: FoundRow[] = !matching ? [] : [
+    ...(link ? [{ key: "bring-in", label: t("bringIn:entry"), icon: <span className={css.add}><LinkIcon size="empty" /></span>, run: () => { setWords(""); bringIn({ link, look: true }); } }] : []),
     ...matching.map((place) => ({ key: place.id, label: place.name, icon: place.icon, run: () => { setWords(""); if (offeredPlaces.includes(place)) askOn(place.id); else openAsPressed(place); } })),
     ...(store ? [{ key: "store", label: t("start.searchStore", { words: store }), icon: <span className={css.add}><Plus size="empty" /></span>, apart: true,
       run: () => manage({ tab: "browse", words: store }) }] : []),
   ];
   // The first place found is lit, and where none is, nothing: Enter doesn't go on to the app store by itself.
-  const litIndex = litRow.words === words ? litRow.index : matching?.length ? 0 : -1;
+  const litIndex = litRow.words === words ? litRow.index : matching?.length || link ? 0 : -1;
   const lightRow = (index: number) => {
     setLitRow({ words, index });
     document.getElementById(`${ids}-found-${index}`)?.scrollIntoView({ block: "nearest" });
@@ -314,7 +329,7 @@ export function StartScreen({ session, inApp, places, placesKnown, first, keep, 
           list={matching ? `${ids}-found` : ""}
           found={matching ? (
             <StartFound id={`${ids}-found`} label={t("start.label")} rows={rows} lit={litIndex} onLight={(index) => setLitRow({ words, index })}
-              none={matching.length || store ? "" : t("start.searchNone", { words: words.trim() })} />
+              none={matching.length || store || link ? "" : t("start.searchNone", { words: words.trim() })} />
           ) : null} />
         <div className={css.desk}>
           <StartWallpaper />
@@ -327,6 +342,8 @@ export function StartScreen({ session, inApp, places, placesKnown, first, keep, 
                     <OfferedServiceCell key={place.id} place={place} order={standing.get(place.id)} chosen={menu?.place.id === place.id} lit={litOf(place.id)} onPress={() => askOn(place.id)} />
                   ))}
                   {hidden.length ? <HiddenAppsCell apps={hidden} lit={litOf("start:hidden")} onOpen={openFolder} /> : null}
+                  <StartCell name={t("bringIn:entry")} about={t("bringIn:entryAbout")} icon={<span className={css.add}><LinkIcon size="empty" /></span>} quiet lit={litOf("start:bring-in")}
+                    onPress={() => bringIn()} attributes={{ "data-desktop-landing-bring-in": true }} />
                   {administrator && platform ? (
                     <StartCell name={t("start.addApp")} icon={<span className={css.add}><Plus size="empty" /></span>} quiet lit={litOf("start:add")}
                       onPress={() => manage({ tab: "browse" })} attributes={{ "data-desktop-landing-add-app": true }} />
@@ -344,13 +361,18 @@ export function StartScreen({ session, inApp, places, placesKnown, first, keep, 
           onOut={(id, to) => move(id, to, true)} onClose={() => setFolder(null)} returnFocus={folder.back} />
       ) : null}
       {menu ? (
-        <StartMenu label={t("start.menu", { name: menu.place.name })} heading={menu.place.early} anchor={menu.cell.querySelector<HTMLElement>("[data-start-icon]") ?? menu.cell}
+        <StartMenu label={t("start.menu", { name: menu.place.name })} anchor={menu.cell.querySelector<HTMLElement>("[data-start-icon]") ?? menu.cell}
           opener={menu.back} at={menu.at} rows={rowsOf(menu)} onClose={() => setMenu(null)} />
       ) : null}
       {managing ? (
         <ManageAppsWindow session={session} place={managing.place} platform={platform} back={t("startScreen")} opensBeside={inApp} onClose={() => setManaging(null)}
           returnFocus={managing.back}
           open={(path) => open(path, sayOpened)} />
+      ) : null}
+      {submitting ? <SubmitWindow linkId={submitting} onClose={() => { forgetSubmitAsked(); setSubmitting(""); }} /> : null}
+      {bringing ? (
+        <BringInFlow session={session} asked={bringing.asked} onOpenApps={administrator && platform ? (looked) => manage({ tab: "browse", words: looked }) : undefined}
+          onOpenImport={() => void open("/settings?section=import", sayOpened)} onClose={() => { forgetLinkAsked(); setBringing(null); }} returnFocus={bringing.back} />
       ) : null}
       {services.dialog}
       {removal.dialog}

@@ -19,8 +19,8 @@ func buildSearchPageProjection(app core.App, dirty storedSearchDirty) (searchPag
 
 // buildSearchPageAs is a page's search text as a reader some pages are
 // closed to reads it (searchMentionCloser): without the line of a sub-page
-// closed to it, which it doesn't see on the page; a database page's title
-// shown with a mention closed to it "Untitled".
+// closed to it, which it doesn't see on the page, or of one it reads without
+// a name; a database page's title shown with a mention closed to it "Untitled".
 func buildSearchPageAs(app core.App, dirty storedSearchDirty, closed searchMentionCloser) (searchPageProjection, error) {
 	return buildSearchPage(app, dirty, false, closed)
 }
@@ -162,6 +162,7 @@ func buildSearchPage(app core.App, dirty storedSearchDirty, index bool, closed s
 		if structuralFound {
 			orderDoc = structural
 		}
+		unnamed := searchUnnamedChildren(app, closed, children)
 		// A person mention is kept with the person's name now, a page or database
 		// mention without words, a date in English (workspace_search_date_words.go).
 		read := searchIndexTextReader(app, dirty.WorkspaceID)
@@ -176,7 +177,7 @@ func buildSearchPage(app core.App, dirty storedSearchDirty, index bool, closed s
 				break
 			}
 			if child, isChild := children[id]; isChild {
-				if searchMentionClosed(closed, "page", child.PageID, "") {
+				if unnamed[child.PageID] || searchMentionClosed(closed, "page", child.PageID, "") {
 					continue
 				}
 				bodyParts = append(bodyParts, child.Title)

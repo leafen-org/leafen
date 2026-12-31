@@ -49,24 +49,28 @@ func loadDatabaseQueryRelationShapes(
 		params[key] = rowID
 		placeholders[index] = "{:" + key + "}"
 	}
+	pages, err := databasePartPagesSQL(app, params, "pageId")
+	if err != nil {
+		return nil, err
+	}
 	shapes := []databaseQueryRelationShape{}
 	if err := app.DB().NewQuery(`
 		SELECT source.[[id]] AS [[row_id]],
 			EXISTS (
 				SELECT 1 FROM {{leafen_database_relation_items}} AS relation
-				WHERE relation.[[owner]] = {:owner} AND relation.[[page_id]] = {:pageId}
+				WHERE relation.[[owner]] = {:owner} AND relation.[[page_id]] IN (` + pages + `)
 					AND relation.[[row_id]] = source.[[id]]
 					AND relation.[[property_id]] IN (SELECT [[value]] FROM json_each({:nestedRelations}))
 				LIMIT 1
 			) AS [[nested_relation]],
 			EXISTS (
 				SELECT 1 FROM {{leafen_database_relation_items}} AS relation
-				WHERE relation.[[owner]] = {:owner} AND relation.[[page_id]] = {:pageId}
+				WHERE relation.[[owner]] = {:owner} AND relation.[[page_id]] IN (` + pages + `)
 					AND relation.[[row_id]] = source.[[id]]
 				LIMIT 1 OFFSET {:turnBound}
 			) AS [[exceeds_bound]]
 		FROM {{leafen_database_rows}} AS source
-		WHERE source.[[owner]] = {:owner} AND source.[[page_id]] = {:pageId}
+		WHERE source.[[owner]] = {:owner} AND source.[[page_id]] IN (` + pages + `)
 			AND source.[[id]] IN (` + strings.Join(placeholders, ",") + `)
 		ORDER BY source.[[id]]
 	`).Bind(params).All(&shapes); err != nil {
@@ -135,11 +139,15 @@ func loadDatabaseQueryRelationItemWindow(
 	if cursor < 0 || limit < 1 {
 		return nil, errors.New(errorCodeDatabaseQueryCursorInvalid)
 	}
+	page, err := databaseRowReadPageSQL(app, "{{leafen_database_relation_items}}.[[data_source_id]]", "[[page_id]]")
+	if err != nil {
+		return nil, err
+	}
 	window := []databaseQueryRelationItem{}
-	err := app.DB().NewQuery(`
+	err = app.DB().NewQuery(`
 		SELECT [[ordinal]], [[target_row_id]]
 		FROM {{leafen_database_relation_items}}
-		WHERE [[owner]] = {:owner} AND [[page_id]] IN (SELECT [[value]] FROM json_each({:pages}))
+		WHERE [[owner]] = {:owner} AND ` + page + ` IN (SELECT [[value]] FROM json_each({:pages}))
 			AND [[row_id]] = {:rowId} AND [[property_id]] = {:propertyId}
 			AND [[ordinal]] >= {:cursor}
 			AND ` + databaseRowNotTrashedSQL("[[target_row_id]]") + `

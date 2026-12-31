@@ -24,9 +24,16 @@
 
 /* On the database's own page their row (the filter row's end,
    DatabaseViewTabs.module.css) runs on to where the view's rows end, 8 past
-   the toolbar's end (PageView.module.css), "스프린트 완료" ending there. */
+   the toolbar's end (PageView.module.css), "스프린트 완료" ending there; in a
+   narrow window they start before the rows, in the page's margin, rather than
+   take two lines: up to 80 of its 102, and 16 of a phone's 30. */
 :global([data-database-page="true"] [data-sprint-row]) {
+  max-width: calc(100% + 88px);
   margin-inline-end: -8px;
+}
+
+:global([data-phone="true"] [data-database-page="true"] [data-sprint-row]) {
+  max-width: calc(100% + 24px);
 }
 
 /* "스프린트 완료" 8 after them: 26px, 12 in, outlined. */

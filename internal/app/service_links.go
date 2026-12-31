@@ -53,7 +53,8 @@ func serveServiceLinks(app core.App) {
 		if serving == nil || !identity.Key() {
 			return true, nil
 		}
-		return mcpTokenAsksAction(serving.app, identity.ConnectionID)
+		asks, _, err := mcpConnectionAsks(serving.app, identity.ConnectionID, "sharing")
+		return asks, err
 	})
 	set.UseAppAccess(serviceLinksAppMay)
 }

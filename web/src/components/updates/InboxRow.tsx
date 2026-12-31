@@ -3,7 +3,7 @@ import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { CheckIcon } from "@/icons/leafen";
 import { useRef, useState, type ReactNode } from "react";
 import { useSidebarLayout } from "@/components/shell/AppShell";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import type { CommentActorProfile } from "@/commentWire.generated";
 import {
   AlarmIcon, ArchiveIcon, Bell, CommentIcon, FileText, FlagIcon, LightningIcon, MarkReadIcon, MarkUnreadIcon, ServerAppsIcon, UnarchiveIcon,
@@ -14,8 +14,9 @@ import { listedPageNameKind } from "@/lib/pageTitle";
 import { usePageNames } from "@/lib/pageNames";
 import { activeDateLocale } from "@/lib/i18n";
 import { sanitizeTextSpans } from "@/lib/textOperations";
+import { WayTrans } from "@/lib/WayTrans";
 import type { TextSpan } from "@/lib/types";
-import { closedMentionLabel, isClosedMentionText, lineWithClosedMentions } from "@/lib/closedMentions";
+import { closedMentionLabel, isClosedMentionText, lineWithClosedMentions, mentionWordsAsRead } from "@/lib/closedMentions";
 import { dateMentionDisplayText } from "../editor/dateMentions";
 import { RichTextCellText } from "../database/RichTextCellText";
 import { noticeConnectionAuthor } from "../comments/commentModel";
@@ -32,10 +33,13 @@ import { InboxPropertyChanges } from "./InboxPropertyChanges";
 import { permissionLineContext } from "./permissionLine";
 import type { useDeadlineAcknowledgements } from "./useDeadlineAcknowledgements";
 import type { useGuestAsks } from "./useGuestAsks";
+import { InboxTeamspaceJoin } from "./InboxTeamspaceJoin";
+import type { useTeamspaceJoinAnswers } from "./useTeamspaceJoinAnswers";
 import {
-  accessRequestIdOf, guestAskIdOf, inboxAge, inboxSentenceKey, isAppNotice, isGuestRequestNotice, isPagelessNotice, isPersonPropertyNotice, isWorkspaceNotice,
+  accessRequestIdOf, guestAskIdOf, teamspaceJoinRequestIdOf, inboxAge, inboxSentenceKey, isAppNotice, isGuestRequestNotice, isPagelessNotice, isPersonPropertyNotice, isWorkspaceNotice,
   permissionChangeOf,
   type NotificationActivity,
+  organizationRoleOf,
 } from "./updatesPanelModel";
 import styles from "../UpdatesPanelFeed.module.css";
 import noticeStyles from "./InboxNotice.module.css";
@@ -66,6 +70,7 @@ function closedMention(span: TextSpan) {
  */
 function spanWords(span: TextSpan) {
   if (closedMention(span)) return closedMentionLabel(span.text);
+  if (span.mention === "page" || span.mention === "database") return mentionWordsAsRead(span.text);
   return span.mention === "date" && span.date
     ? dateMentionDisplayText(span.date, span.text, undefined, span.dateEnd, span.dateFormat, span.dateTimeFormat, span.dateTimeZone) : span.text;
 }
@@ -130,16 +135,17 @@ function personPropertyLineNodes(notification: NotificationActivity["notificatio
  * screen readers; an emoji, which is words, is parted from the title by a space of no width. So the sentence reads,
  * copies and is spoken with the name alone (2026-12-02: "TTaioba Parceiros", "📋Betriebsprotokoll").
  */
-function PageMark({ activity, workspaceIcon, closed, children }: {
-  activity: NotificationActivity; workspaceIcon?: string; closed?: boolean; children?: ReactNode;
+function PageMark({ activity, workspaceId, workspaceIcon, closed, children }: {
+  activity: NotificationActivity; workspaceId: string; workspaceIcon?: string; closed?: boolean; children?: ReactNode;
 }) {
   const letter = workspaceIconKind(workspaceIcon) === "letter";
   // A database the notice names, which the reader's list holds no page for (one shared on its own), draws as a mention
-  // of it does: its own icon, else a database's table (notification_lines_now.go) — never a page's. One closed to the
-  // reader since shows nothing of it: a plain page.
-  const { itemIcon, itemIconType } = activity.notification;
+  // of it does: its own icon, else a database's table (notification_lines_now.go) — never a page's. A page the list
+  // doesn't hold, as a database's item, draws the icon its head shows. One closed to the reader since shows nothing of
+  // it: a plain page.
+  const { itemIcon, itemIconType, pageKind } = activity.notification;
   const page = closed ? undefined : activity.page || !itemIconType ? activity.page
-    : listedPageIcon(undefined, { icon: itemIcon ?? "", iconType: itemIconType, pageKind: "database" });
+    : listedPageIcon(undefined, { icon: itemIcon ?? "", iconType: itemIconType, pageKind }, workspaceId);
   // A guest's request names its page by title alone, the notice being the workspace's (isGuestRequestNotice).
   const guestRequest = isGuestRequestNotice(activity.notification);
   // An emoji icon is a record icon's, its share of the 14px box the drawn icons fill (typography.css), the box keeping
@@ -181,7 +187,7 @@ function ageLabel(at: number, now: number, t: (key: string, options?: Record<str
  * its card (useInboxRowGestures, InboxRowCard).
  */
 export function InboxRow({
-  activity, profiles, now, archived, requests, deadlines, guestAsks, readerId, readerName, workspaceIcon,
+  activity, profiles, now, archived, requests, deadlines, guestAsks, joins, readerId, readerName, workspaceId, workspaceIcon,
   pageSettingsOpen, closed, onOpen, onPageSettings, onMarkRead, onMarkUnread, onArchive, onUnarchive,
 }: {
   activity: NotificationActivity;
@@ -196,12 +202,16 @@ export function InboxRow({
   readerId?: string;
   /** Their name, which a notice of a share of theirs lowered or taken away shows. */
   readerName?: string;
-  /** The inbox's workspace's icon, which a notice about the workspace shows. */
+  /** The inbox's workspace, whose pages' own icons are its custom emoji. */
+  workspaceId: string;
+  /** Its icon, which a notice about the workspace shows. */
   workspaceIcon?: string;
   archived: boolean;
   requests: AccessRequests;
   deadlines: DeadlineAcknowledgements;
   guestAsks: ReturnType<typeof useGuestAsks>;
+  /** The requests to join a teamspace the reader answers. */
+  joins: ReturnType<typeof useTeamspaceJoinAnswers>;
   onOpen: () => void;
   /** Its bell's menu is open: its buttons stay up, the menu under its bell, though the pointer goes down into it. */
   pageSettingsOpen?: boolean;
@@ -251,7 +261,7 @@ export function InboxRow({
     ? ownTitle.trim() : "";
   const label = noticeTitle || title;
   const requestId = accessRequestIdOf(notification);
-  const guestAskId = guestAskIdOf(notification);
+  const guestAskId = guestAskIdOf(notification), joinId = teamspaceJoinRequestIdOf(notification);
   const permission = permissionChangeOf(notification);
   const noticeId = deadlineNoticeIdOf(notification.activityKey);
   // A request names no role unless it asks to edit; a guest's names who it asks for.
@@ -267,11 +277,13 @@ export function InboxRow({
     : sentence === "quickAddressChanged" ? t("rows.quickAddressCut")
     : sentence === "addressCut" ? t("rows.addressCut")
     // What a replica was found to lack, sent again or not to be had.
-    : sentence === "replicaRefilled" || sentence === "replicaLost" || sentence === "standbyHeld" || sentence === "takeoverWithout" || sentence === "takeoverUntold" || sentence === "accountsUnplaced" ? t(`rows.${sentence}`)
+    : sentence === "replicaRefilled" || sentence === "replicaLost" || sentence === "standbyHeld" || sentence === "takeoverWithout" || sentence === "takeoverUntold" || sentence === "takeoverChangesLeft" || sentence === "accountsUnplaced" ? t(`rows.${sentence}`)
     : sentence === "startAddressUnreached" ? t(notification.preview === "railway" ? "rows.startAddressUnreachedRailway" : "rows.startAddressUnreached")
     : sentence === "wikiExpired" || sentence === "pageEdit" || sentence === "propertyEdit" ? ""
-    // The apps that take most of a disk almost full, as the server names them for its reader.
-    : (sentence === "serverDisk" || sentence === "serverFilesDisk") && notification.preview ? t("rows.largestApps", { list: notification.preview })
+    // The apps that take most of a disk almost full, as the server names them for its reader, and after a line break
+    // how much files deleted forever hold that an administrator can erase.
+    : (sentence === "serverDisk" || sentence === "serverFilesDisk") && notification.preview
+      ? notification.preview.split("\n").map((said, part) => said && t(part ? "rows.deletedInDrive" : "rows.largestApps", { list: said, size: said })).filter(Boolean).join(" · ")
     // How many webhook calls a stopped app never ran.
     : sentence === "appCallsLost" ? t("rows.appCallsLost", { count: Number(notification.preview) })
     // How much an app had planned wasn't run after a restore, or waits for the administrator's word.
@@ -340,11 +352,12 @@ export function InboxRow({
           <span className={styles.line}>
             <span className={styles.sentence} data-inbox-words>
               {noticeTitle || (
-                <Trans t={t} i18nKey={`inbox.sentences.${sentence}`} values={{ name, subject, title: automation ? sender : title }}
+                <WayTrans t={t} i18nKey={`inbox.sentences.${sentence}`} values={{ name, subject, title: automation ? sender : title,
+                  role: sentence === "organizationRoleGiven" ? t(`inbox.organizationRoles.${organizationRoleOf(notification)}`) : undefined }}
                   count={sentence === "propertyEdit" ? notification.changes?.length : undefined}
                   context={sentence === "permission" ? permissionLineContext(notification.actorId, readerId) : undefined}
                   components={{ name: <span className={styles.name} />,
-                    page: <PageMark activity={{ ...activity, page: named }} workspaceIcon={workspaceIcon} closed={closed} /> }} />
+                    page: <PageMark activity={{ ...activity, page: named }} workspaceId={workspaceId} workspaceIcon={workspaceIcon} closed={closed} /> }} />
               )}
             </span>
             <span className={styles.trail} data-inbox-trail>
@@ -357,7 +370,7 @@ export function InboxRow({
           {/* A stopped automation's notice names the database's page under it, which it opens. */}
           {(noticeTitle || sentence === "automationPaused") && named ? (
             <span className={noticeStyles.page} data-inbox-notice-page>
-              <PageMark activity={{ ...activity, page: named }} workspaceIcon={workspaceIcon}>{title}</PageMark>
+              <PageMark activity={{ ...activity, page: named }} workspaceId={workspaceId} workspaceIcon={workspaceIcon}>{title}</PageMark>
             </span>
           ) : null}
           {permission ? <InboxPermissionChange reader={readerName ?? ""} from={permission.from} to={permission.to} />
@@ -367,8 +380,8 @@ export function InboxRow({
             : readerLine ? <span className={styles.preview} data-inbox-preview="" {...theirWords}>{readerLine}</span>
             : propertyLine ? <span className={styles.preview} data-inbox-preview="" data-inbox-property-line>{propertyLine}</span>
             : closedLine ? <span className={styles.preview} data-inbox-preview="" {...theirWords}>{closedLine}</span>
-            // The inviter's message reads as their words, in quotes.
-            : preview && sentence === "invite"
+            // The inviter's message, and what someone asking to join a teamspace said, read as their words, in quotes.
+            : preview && (sentence === "invite" || joinId)
               ? <q className={`${styles.preview} ${noticeStyles.inviteMessage}`} data-inbox-preview="" data-inbox-invite-message {...theirWords}>{preview}</q>
             : preview ? <span className={styles.preview} data-inbox-preview="" {...(appLine ? {} : theirWords)}>{preview}</span>
             // A reminder's or a mention's line emptied since — the server sends
@@ -377,7 +390,7 @@ export function InboxRow({
               ? <span className={styles.preview} data-inbox-preview="" data-inbox-empty-line>{t("rows.emptyLine")}</span> : null}
           {runItem ? (
             <span className={noticeStyles.page} data-inbox-run-item>
-              <PageMark activity={{ ...activity, page: named }} workspaceIcon={workspaceIcon}>{runItem}</PageMark>
+              <PageMark activity={{ ...activity, page: named }} workspaceId={workspaceId} workspaceIcon={workspaceIcon}>{runItem}</PageMark>
             </span>
           ) : null}
           {/* A line standing for comments on two discussions or more says how many (notification_inbox_groups.go). */}
@@ -399,6 +412,8 @@ export function InboxRow({
           onMarkRead={onMarkRead} onArchive={archived ? undefined : onArchive} onViewAll={onOpen} />
       ) : guestAskId ? (
         <InboxGuestAsk askId={guestAskId} asks={guestAsks} readerId={readerId} unread={unread} onMarkRead={onMarkRead} />
+      ) : joinId ? (
+        <InboxTeamspaceJoin requestId={joinId} joins={joins} readerId={readerId} unread={unread} onMarkRead={onMarkRead} />
       ) : noticeId && deadlines.acknowledged[noticeId] ? (
         <div className={styles.requestState} role="status" data-deadline-acknowledged>{t("rows.deadlineAcknowledged")}</div>
       ) : noticeId && deadlines.acknowledged[noticeId] === false ? (

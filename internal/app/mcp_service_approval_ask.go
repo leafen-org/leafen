@@ -29,8 +29,9 @@ var (
 	mcpServiceAskRun         = mcpWords{"에이전트가 %s의 “%s” 도구를 쓰려고 합니다.", "An agent wants to use “%[2]s” of %[1]s."}
 	mcpServiceAskDestructive = mcpWords{"이 도구는 그 서비스에서 무언가를 바꾸거나 삭제할 수 있습니다.", "It may change or delete something in that service."}
 	mcpServiceAskAsked       = mcpWords{"이 도구는 실행하기 전에 묻도록 설정되어 있습니다.", "This tool is set to ask before it runs."}
-	mcpServiceAskForHour     = mcpWords{"이 연결에서 이 도구를 1시간 동안 묻지 않고 씁니다.", "This connection uses this tool without asking for an hour."}
-	mcpServiceAskAlways      = mcpWords{"%s의 모든 도구를 앞으로 묻지 않고 씁니다. 설정 → 연결의 “관리”에서 되돌릴 수 있습니다.",
+	mcpServiceAskForHour     = mcpWords{"그동안 이 연결은 이 도구를 묻지 않고 씁니다. 여기 적힌 내용과 달라도 그렇습니다.",
+		"This connection then uses this tool without asking, not only for what is written here."}
+	mcpServiceAskAlways = mcpWords{"%s의 모든 도구를 앞으로 묻지 않고 씁니다. 설정 → 연결의 “관리”에서 되돌릴 수 있습니다.",
 		"All of %s’s tools run without asking from now on. Undo it under “Manage” in Settings → Connections."}
 )
 

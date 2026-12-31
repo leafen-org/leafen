@@ -175,13 +175,13 @@ func principalDataSourceNamed(
 // principalDatabaseMention names the database mention of Markdown someone
 // writes through the MCP tools as its page mentions are named
 // (narrowedMarkdownMentionInput): one of the workspace's databases they may
-// read, by its own ID or by the public API's, by its name now; one they may
-// not, or in the trash, linked to it all the same with its name, which a
-// reader who may not open it reads unnamed; one nothing in the workspace
-// answers to as the word "Untitled". A page mention naming a database, as a
+// read, by its own ID or by the public API's, in the trash too, by its name
+// now as they read it; one they may not linked to it all the same,
+// "Untitled", as one nothing in the workspace answers to. A page mention naming a database, as a
 // page's Markdown gives a database its reader can't open, is the database's.
 func principalDatabaseMention(
 	app core.App, principalID string, current pageAuthorization, span *graphTextSpan, allows func(pageAuthorization) bool,
+	closer func() searchMentionCloser,
 ) error {
 	databaseID := span.DatabaseID
 	switch span.Mention {
@@ -243,26 +243,26 @@ func principalDatabaseMention(
 		}
 		return nil
 	}
-	allowed := false
-	if !database.Trashed {
-		if _, allowed, err = authorizePageMentionTarget(
-			app, principalID, current.Workspace.OwnerID, current.Workspace.WorkspaceID, database.PageID, allows,
-		); err != nil {
-			return err
-		}
-	}
-	title, _, err := databaseContainerTitle(app, databaseID)
+	_, allowed, err := authorizePageMentionTarget(
+		app, principalID, current.Workspace.OwnerID, current.Workspace.WorkspaceID, database.PageID, allows,
+	)
 	if err != nil {
 		return err
 	}
-	// A database with no name is named as the editor names one.
-	if strings.TrimSpace(title) == "" {
-		title = notionUnresolvedMentionTitle
-		if allowed {
+	title := notionUnresolvedMentionTitle
+	if allowed {
+		name, _, err := databaseContainerTitle(app, databaseID)
+		if err != nil {
+			return err
+		}
+		// A database with no name is named as the editor names one.
+		if name = mentionedNameFor(app, closer, "database", databaseID, database.PageID, name); strings.TrimSpace(name) != "" {
+			title = name
+		} else if !database.Trashed {
 			title = mcpDatabaseShownTitle(app, principalID, "")
 		}
 	}
-	span.Mention, span.PageID, span.DatabaseID, span.Text = "database", "", databaseID, title
+	span.Mention, span.PageID, span.BlockID, span.DatabaseID, span.Text = "database", "", "", databaseID, title
 	return nil
 }
 

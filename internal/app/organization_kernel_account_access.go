@@ -9,3 +9,7 @@ var EndAccountAccess = endAccountAccess
 // EndAccountAccess ends one's: a rule an organization turns on that holds
 // its members to its single sign-on.
 var EndAccountsAccess = endAccountsAccess
+
+// AccountStandingChanged tells the open lists of people that an organization
+// stopped an account or let it in again (account_standing_told.go).
+var AccountStandingChanged = accountStandingChanged

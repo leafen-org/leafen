@@ -144,6 +144,24 @@
   -webkit-line-clamp: 2;
 }
 
+/* Why a plugin isn't theirs is read whole, its button under it where both don't fit beside it. */
+.appReason {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+@media (max-width: 599px) {
+  .app:has(.appReason) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .app:has(.appReason) .appAction {
+    grid-column: 2;
+  }
+}
+
 .appMeta {
   color: var(--text-tertiary);
   font-size: 12px;

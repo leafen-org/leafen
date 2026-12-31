@@ -40,6 +40,10 @@ func teamspaceChangeRefusal(app core.App, actorID, workspaceID string, input tea
 	if teamspaceID == "" {
 		return teamspaceRefusal{}
 	}
+	// In a workspace on another server by now that is why, whatever else would be (movedWorkspaceFailureAnswer).
+	if _, moved := workspaceMovedTo(app, workspaceID); moved {
+		return teamspaceRefusal{}
+	}
 	action := strings.TrimSpace(input.Action)
 	switch action {
 	case teamspaceActionAddMember, teamspaceActionUpdateMember, teamspaceActionRemoveMember, teamspaceActionRespond,

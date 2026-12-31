@@ -27,12 +27,15 @@
   "creating": "Maken…",
   "restricted": "Je organisatie staat alleen eigenaren en beheerders toe om nieuwe workspaces te maken met het domein van je e-mailadres. Vraag een beheerder om je voor een workspace uit te nodigen.",
   "join": {
+    "windowTitle": "Lid worden van workspace",
+    "creationKept": "Alleen de eigenaren en beheerders van je organisatie kunnen nieuwe workspaces maken.",
     "title": "Workspaces waar je lid van kunt worden",
     "members_one": "{{count}} lid",
     "members_other": "{{count}} leden",
     "join": "Lid worden",
     "joining": "Lid worden…",
     "disabled": "Het beleid van deze server staat niet toe dat er leden aan workspaces worden toegevoegd.",
+    "closed": "Je kunt niet meer lid worden van deze workspace via het domein van je e-mailadres.",
     "failed": "Kan geen lid worden van de workspace. Probeer het opnieuw.",
     "loadFailed": "Kan de workspaces waar je lid van kunt worden niet laden"
   }

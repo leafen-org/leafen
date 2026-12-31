@@ -82,7 +82,9 @@ type storedPublicMutationPermission struct {
 	Guest          bool   `db:"principal_guest"`
 	Restricted     bool   `db:"principal_restricted"`
 	Role           string `db:"role"`
-	CreatedAt      int64  `db:"created_at"`
+	// MakesPages lets a full-page database's readers make pages in it (share_page_making.go).
+	MakesPages bool  `db:"makes_pages"`
+	CreatedAt  int64 `db:"created_at"`
 	// The property of the page-level rule the share comes from, if any, or
 	// the rule's built-in "생성자".
 	Rule        string `db:"rule"`
@@ -145,8 +147,10 @@ func validPublicMutationPrincipal(value string) bool {
 		value == publicMutationPrincipalGroup || value == publicMutationPrincipalIntegration || value == publicMutationPrincipalWorkspace
 }
 
+// validPublicMutationRole is whether a share gives such a role; content edit
+// a full-page database's alone (refuseContentEditOffDatabase).
 func validPublicMutationRole(value string) bool {
-	return value == publicMutationRoleView || value == publicMutationRoleComment ||
+	return value == publicMutationRoleView || value == publicMutationRoleComment || value == publicMutationRoleContentEdit ||
 		value == publicMutationRoleEdit || value == publicMutationRoleFullAccess
 }
 
@@ -228,6 +232,8 @@ func authorizePublicMutationAccess(app core.App, actorID, pageID string, minimum
 	} else {
 		authorization, err = authorizePageAccessRole(app, actorID, pageID, minimum)
 	}
+	// A copy reading the page holds its content, not its sharing (page_duplication_closed.go).
+	authorization, err = sharingPastCopy(app, authorization, err)
 	if isPermissionDenied(err) {
 		return pageAuthorization{}, refusalKeepingHold(err, publicMutationAccessRefusal(app, actorID, pageID, minimum))
 	}
@@ -340,19 +346,9 @@ func readPublicMutationState(
 	); err != nil {
 		return publicMutationState{}, err
 	}
-	options, err := sharingSecurityShareOptions(app, authorization.Workspace.Organization.OrganizationID)
-	if err != nil {
+	if err := populateShareTurnedOff(app, authorization, &state); err != nil {
 		return publicMutationState{}, err
 	}
-	state.PublishingAllowed, state.GuestsAllowed, state.ExternalEmailAllowed =
-		options.Publishing, options.Guests, options.ExternalEmail
-	teamspaceSecurity, err := teamspacePageSecurity(app, authorization.Page.Id)
-	if err != nil {
-		return publicMutationState{}, err
-	}
-	state.PublishingAllowed = state.PublishingAllowed && !teamspaceSecurity.DisablePublishing
-	state.GuestsAllowed = state.GuestsAllowed && !teamspaceSecurity.DisableGuests
-	state.ExternalEmailAllowed = state.ExternalEmailAllowed && !teamspaceSecurity.DisableGuests
 	if stored.ShareLinkID != "" {
 		share, err := loadPublicMutationShareLink(app, stored.ShareLinkID, stored.WorkspaceID, stored.PageID)
 		if err != nil {
@@ -362,9 +358,13 @@ func readPublicMutationState(
 		if err != nil {
 			return publicMutationState{}, err
 		}
-		state.WebSharingEnabled = share.WebEnabled
+		// A link past its end opens the page to no one: it is said to be off, and when it closed.
+		open := share.WebEnabled && !publicVisibilityExpired(share.ExpiresAt, time.Now())
+		if state.WebSharingEnabled = open; share.WebEnabled && !open {
+			state.WebLinkExpiredAt = share.ExpiresAt
+		}
 		state.ShareLink = &publicMutationShareLink{
-			ID: share.ID, Token: token, Enabled: share.WebEnabled, ExpiresAt: share.ExpiresAt, Role: share.Role,
+			ID: share.ID, Token: token, Enabled: open, ExpiresAt: share.ExpiresAt, Role: share.Role,
 		}
 	}
 	if stored.SiteID != "" {
@@ -380,6 +380,10 @@ func readPublicMutationState(
 		// (publicSiteDocumentHTML), in its preview and field alike.
 		if site.Published {
 			state.Site.DefaultDescription = publicPageDescription(app, stored.WorkspaceID, stored.PageID)
+			if state.Site.NavigationLeftOut, err = publicSiteNavigationLeftOut(ctx, app, authorization.Workspace.PrincipalID,
+				stored.WorkspaceID, stored.PageID, state.Site.NavigationPageIDs); err != nil {
+				return publicMutationState{}, err
+			}
 		}
 	}
 	if includePermissions {
@@ -398,6 +402,9 @@ func readPublicMutationState(
 	if err := populatePublicMutationInheritedWebLink(ctx, app, authorization.Workspace.PrincipalID, &state); err != nil {
 		return publicMutationState{}, err
 	}
+	if err := populatePublicMutationSiteShown(ctx, app, authorization, &state); err != nil {
+		return publicMutationState{}, err
+	}
 	state.ViewerRole = publicMutationRoleFor(authorization.apartFromHold().AccessRole)
 	// Read as it is, changed once restored (refusePublicMutationInTrash).
 	if state.InTrash, err = pageInTrashPath(app, state.PageID); err != nil {
@@ -412,6 +419,9 @@ func readPublicMutationState(
 			return publicMutationState{}, err
 		}
 		return state, nil
+	}
+	if state.ContentEdit, err = pageGivesContentEdit(app, authorization.Page); err != nil {
+		return publicMutationState{}, err
 	}
 	// Who shares by address hears whether a mail goes, or that the link is theirs to hand on.
 	settings, err := loadAdministratorSettings(app)
@@ -428,7 +438,7 @@ func readPublicMutationState(
 // change them. Who reads only their own line still reads how the page is open
 // — its general access and who may give agents access — as words.
 func redactPublicMutationStateForReader(app core.App, authorization pageAuthorization, state *publicMutationState) error {
-	state.ShareLink, state.Site, state.ShareUnlink = nil, nil, nil
+	state.ShareLink, state.Site, state.ShareUnlink, state.SiteAbove, state.WebLinkExpiredAt = nil, nil, nil, nil, ""
 	if state.InheritedWebLink != nil {
 		state.InheritedWebLink.PageID, state.InheritedWebLink.ExpiresAt = "", ""
 	}
@@ -450,10 +460,10 @@ func redactPublicMutationStateForReader(app core.App, authorization pageAuthoriz
 	state.OwnLineOnly = true
 	state.Permissions = []publicMutationPermission{{
 		PrincipalType: publicMutationPrincipalUser, PrincipalID: self.Id,
-		PrincipalLabel: firstNonEmpty(strings.TrimSpace(self.GetString("name")), self.Email()),
+		PrincipalLabel: accountNameFor(self, true),
 		PrincipalEmail: self.Email(), Role: state.ViewerRole, Guest: guest, Restricted: !guest,
 	}}
-	state.PermissionsNextCursor, state.InheritedGroups = nil, nil
+	state.PermissionsNextCursor, state.InheritedGroups, state.SitePath = nil, nil, ""
 	// The page above a web link comes from may not be theirs to read.
 	if state.InheritedWebLink != nil {
 		state.InheritedWebLink.PageTitle = ""

@@ -62,7 +62,26 @@ func pageTeamspaceRoles(app core.App, workspaceID, teamspaceID, pageID string) (
 	if errors.Is(err, sql.ErrNoRows) {
 		return storedPageTeamspaceRoles{}, false, nil
 	}
+	if err == nil && roles.PageID != pageID {
+		err = roles.below(app)
+	}
 	return roles, err == nil, err
+}
+
+// below turns the roles a page's sharing sets its teamspace into what they
+// give on the pages under it (roleGivenBelow).
+func (roles *storedPageTeamspaceRoles) below(app core.App) error {
+	for _, role := range []*string{&roles.OwnerRole, &roles.MemberRole, &roles.OpenRole} {
+		if *role != publicMutationRoleContentEdit {
+			continue
+		}
+		given, err := roleGivenBelow(app, pageAccessRoleContentEdit, roles.PageID)
+		if err != nil {
+			return err
+		}
+		*role = publicMutationRoleFor(given)
+	}
+	return nil
 }
 
 // pageTeamspaceGroupRoles is what a teamspace's owners and members have on a
@@ -93,7 +112,8 @@ func pageTeamspaceChangeUnlinks(app core.App, workspaceID string, page *core.Rec
 	return !own, false, err
 }
 
-// errPageTeamspaceRoleSame is a teamspace group given the role it has.
+// errPageTeamspaceRoleSame is a teamspace group given the role it has on a
+// page that follows nothing it would leave.
 var errPageTeamspaceRoleSame = publicMutationRefused("role is the group's role on the page already")
 
 // errPageTeamspaceEveryoneOut is everyone outside the teamspace taken off a
@@ -109,10 +129,8 @@ func setPageTeamspaceRole(
 	if teamspaceID == "" {
 		return publicMutationRefused("the page isn't in a teamspace, so it has no teamspace groups to give a role")
 	}
-	actorAuthority, teamspace, decision, err := authorizeTeamspace(
-		app, authorization.Workspace.PrincipalID, workspaceID, teamspaceID, false,
-	)
-	if errors.Is(err, errTeamspaceNotFound) || err == nil && teamspace.ArchivedAt != 0 {
+	actorAuthority, teamspace, decision, err := authorizePageTeamspace(app, authorization.Workspace.PrincipalID, workspaceID, teamspaceID)
+	if errors.Is(err, errTeamspaceNotFound) || err == nil && teamspace.shutByArchive() {
 		return publicMutationRefused("the page's teamspace is archived or gone")
 	}
 	if err != nil {
@@ -132,6 +150,10 @@ func setPageTeamspaceRole(
 		return err
 	}
 	openRole := current.OpenRole
+	cuts, fromParent, err := pageTeamspaceChangeUnlinks(app, workspaceID, authorization.Page)
+	if err != nil {
+		return err
+	}
 	switch input.PrincipalID {
 	case pageTeamspaceGroupEveryone:
 		// Only the access an open teamspace gives goes (page_teamspace_open_role.go).
@@ -144,19 +166,16 @@ func setPageTeamspaceRole(
 		}
 		openRole = input.Role
 	case pageTeamspaceGroupOwner:
-		if ownerRole == input.Role {
+		// The role the group has unlinks a page that follows its sharing, and changes no one's.
+		if ownerRole == input.Role && !cuts {
 			return errPageTeamspaceRoleSame
 		}
 		ownerRole = input.Role
 	default:
-		if memberRole == input.Role {
+		if memberRole == input.Role && !cuts {
 			return errPageTeamspaceRoleSame
 		}
 		memberRole = input.Role
-	}
-	cuts, fromParent, err := pageTeamspaceChangeUnlinks(app, workspaceID, authorization.Page)
-	if err != nil {
-		return err
 	}
 	// A page that followed the teamspace's sharing until now keeps its members' own roles as their shares.
 	_, held, err := pageTeamspaceRoles(app, workspaceID, teamspaceID, pageID)
@@ -197,7 +216,9 @@ func copyPageTeamspaceRoles(app core.App, authorization pageAuthorization, holde
 	_, err := app.DB().NewQuery(`
 		INSERT INTO {{leafen_page_teamspace_roles}}
 			([[page_id]],[[workspace_id]],[[teamspace_id]],[[owner_role]],[[member_role]],[[open_role]],[[private_owner_id]],[[updated_by]],[[updated_at]])
-		SELECT {:pageId},[[workspace_id]],[[teamspace_id]],[[owner_role]],[[member_role]],[[open_role]],[[private_owner_id]],{:actorId},{:now}
+		SELECT {:pageId},[[workspace_id]],[[teamspace_id]],` + roleGivenBelowSQL("[[owner_role]]", "[[page_id]]") + `,
+			` + roleGivenBelowSQL("[[member_role]]", "[[page_id]]") + `,` + roleGivenBelowSQL("[[open_role]]", "[[page_id]]") + `,
+			[[private_owner_id]],{:actorId},{:now}
 		FROM {{leafen_page_teamspace_roles}}
 		WHERE [[page_id]]={:holderId} AND [[workspace_id]]={:workspaceId} AND [[teamspace_id]]={:teamspaceId}
 		ON CONFLICT ([[page_id]]) DO NOTHING
@@ -219,7 +240,7 @@ func deletePageTeamspaceRoles(app core.App, workspaceID, pageID string) error {
 // pageTeamspaceViewerGroup is the group of the teamspace a person is in, whose
 // role they leave alone; a workspace owner changes either.
 func pageTeamspaceViewerGroup(app core.App, principalID, workspaceID, teamspaceID string) string {
-	authority, _, decision, err := authorizeTeamspace(app, principalID, workspaceID, teamspaceID, false)
+	authority, _, decision, err := authorizePageTeamspace(app, principalID, workspaceID, teamspaceID)
 	// dropped read: words only; unread, no group is named
 	if err != nil || authority.Workspace.Role == workspaceRoleOwner || !decision.Joined {
 		return ""
@@ -240,7 +261,7 @@ func pageTeamspaceRelinkChanges(
 	if teamspaceID == "" {
 		return changes, nil
 	}
-	_, teamspace, _, err := authorizeTeamspace(app, authorization.Workspace.PrincipalID, workspaceID, teamspaceID, false)
+	_, teamspace, _, err := authorizePageTeamspace(app, authorization.Workspace.PrincipalID, workspaceID, teamspaceID)
 	if errors.Is(err, errTeamspaceNotFound) {
 		return changes, nil
 	}

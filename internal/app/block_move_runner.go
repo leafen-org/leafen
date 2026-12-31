@@ -70,6 +70,9 @@ func advanceBlockMove(ctx context.Context, app core.App, jobID string) error {
 			}
 			// Blocks going into a database's rows go in as the move lands (block_move_rows.go).
 			if placement.Rows != nil {
+				if err := carryBroughtIn(txApp, job.SourcePageID, job.DestinationPageID); err != nil {
+					return err
+				}
 				return landBlockMoveRowsNext(txApp, job)
 			}
 			done, err := discoverBlockMoveWindow(txApp, job)
@@ -87,6 +90,10 @@ func advanceBlockMove(ctx context.Context, app core.App, jobID string) error {
 				return advanceBlockMovePhase(txApp, job, blockMovePhaseMoving)
 			}
 		case blockMovePhaseMoving:
+			// Before any of its words are there to be read (outside_carried.go).
+			if err := carryBroughtIn(txApp, job.SourcePageID, job.DestinationPageID); err != nil {
+				return err
+			}
 			var done bool
 			payload, sourceMove, payloadErr := loadDataSourceMovePayload(txApp, job.ID)
 			switch {
@@ -319,6 +326,9 @@ func completeBlockMove(app core.App, job storedBlockMoveJob, copySubPages bool) 
 		return err
 	}
 	if copySubPages {
+		if err := copyHeldFieldsOfJob(app, job.ID); err != nil {
+			return err
+		}
 		if err := copyBlockCopySubPages(app, job); err != nil {
 			return err
 		}

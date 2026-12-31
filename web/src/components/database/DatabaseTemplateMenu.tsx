@@ -11,14 +11,15 @@ import { useSidebarLayout } from "@/components/shell/AppShell";
 import { graphPositionBetween } from "@/lib/graphPosition";
 import { arrangeMenu, type MenuLine } from "@/lib/menuOrder";
 import { useOverlayLayer } from "@/lib/overlayLayer";
-import { usePopoverAppear } from "@/lib/popoverAppear";
 import { placeAround, placeBeside, popoverAnchorOf, popoverPlacementStyle, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { scrollKeyWalkedRow } from "@/lib/menuKeyScroll";
 import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
 import { useDragReorder, type DragReorder } from "@/lib/useDragReorder";
+import { EdgeFadeRows } from "../EdgeFadeRows";
 import { PageActionSearch } from "../PageActionSearch";
 import { PhoneTemplateSheet } from "./PhoneTemplateSheet";
 import { DatabaseTemplateRepeatChooser, templateRepeatLabel, templateRepeatTip } from "./DatabaseTemplateRepeatChooser";
+import { toolbarListFit } from "./databaseToolbarModel";
 import { databaseViewLabels } from "./databaseViewLabels";
 import { TemplateIconGlyph } from "./databaseViewShared";
 import { useTemplateDisplayName } from "./untitledRowName";
@@ -82,13 +83,15 @@ export function DatabaseTemplateMenu({ open, onToggle, onClose, phone = false, .
   const available = templates.filter((template) => !template.deleted);
   const defaultTemplate = available.find((template) => template.id === actions.defaultTemplateId);
   // A layer like the toolbar's other menus, focus in its first field: Escape
-  // and a press outside close it.
+  // and a press outside close it. Its top 4px under the "새로 만들기 ▾" it opens
+  // from, its end on that button's, whole in the window (toolbarListFit).
   const menuRef = useRef<HTMLDivElement>(null);
-  const arrowRef = useRef<HTMLButtonElement>(null);
-  usePopoverAppear(open && !phone, menuRef, () => arrowRef.current);
-  const { zIndex } = useOverlayLayer(open, {
-    kind: "menu", ref: menuRef, restoreFocus: false, inside: () => [arrowRef.current], onOutsidePress: onClose, initialFocus: "first", onEscape: onClose,
-  });
+  const splitRef = useRef<HTMLDivElement>(null), arrowRef = useRef<HTMLButtonElement>(null);
+  const layer = { kind: "menu", restoreFocus: false, inside: () => [arrowRef.current], onOutsidePress: onClose, initialFocus: "first", onEscape: onClose } as const;
+  const { zIndex } = useOverlayLayer(open && phone, { ...layer, ref: menuRef });
+  const place = usePopoverPlacement(menuRef, open && !phone
+    ? (size, viewport) => placeAround(popoverAnchorOf(splitRef.current!), size, viewport, { align: "end", gap: 4, margin: 8, ...toolbarListFit(viewport.height, "templates") }) : null,
+  [open], undefined, layer);
   const away = actions.templatesRead === "away";
   const sheet = open && phone ? (
     <PhoneTemplateSheet templates={available} noneWords={templatesNoneWords(actions.templatesRead, t)} defaultTemplate={defaultTemplate}
@@ -97,7 +100,7 @@ export function DatabaseTemplateMenu({ open, onToggle, onClose, phone = false, .
       onDuplicateTemplate={onDuplicateTemplate} onDeleteTemplate={onDeleteTemplate} onSetRepeat={onSetRepeat} onAddShortcut={away ? undefined : actions.onAddShortcut} />
   ) : null;
   return (
-    <div className={`${styles.toolbarPopoverWrap} ${styles.newTemplateSplit}`} data-database-new-row>
+    <div ref={splitRef} className={`${styles.toolbarPopoverWrap} ${styles.newTemplateSplit}`} data-database-new-row>
       <button type="button" className={styles.newTemplateButton} data-types-next="" disabled={!writable}
         onClick={() => onCreateRow(defaultTemplate?.id)}>
         <Plus size="small" /> {labels.toolbarNew}
@@ -109,12 +112,11 @@ export function DatabaseTemplateMenu({ open, onToggle, onClose, phone = false, .
         <SplitChevronDown thin={thinArrow} aria-hidden="true" />
       </button>
       {sheet}
-      {phone ? null : open && (
-        <div ref={menuRef} className={`${styles.toolbarMenu} ${styles.templateMenu}`} role="dialog" style={{ zIndex }}
+      {phone || !open ? null : createPortal(
+        <div ref={menuRef} className={`${styles.toolbarMenu} ${styles.templateMenu}`} role="dialog" style={popoverPlacementStyle(place)}
           aria-label={labels.newDatabasePage} data-database-template-menu>
           {away ? <p className={styles.templateMenuHint}>{templatesNoneWords("away", t)}</p> : <TemplateMenuContent {...actions} onClose={onClose} />}
-        </div>
-      )}
+        </div>, document.body)}
     </div>
   );
 }
@@ -209,6 +211,9 @@ function TemplateMenuContent({ databaseTitle, templates, templatesRead, writable
     </div>
     {available.length >= TEMPLATE_FILTER_FROM ? <PageActionSearch className={styles.templateMenuFilter} label={t("templateMenu.filter")}
       value={query} inputRef={filterRef} marker="template-menu-filter" onChange={setQuery} /> : null}
+    {/* Short of room, the templates alone scroll, fading at each end they run on past: the head over them and what
+        follows them stay in sight. */}
+    {shown.length ? <EdgeFadeRows className={styles.templateMenuList}>
     {shown.map((template, index) => (
       <TemplateMenuRow key={template.id} lead={template.id} icon={<TemplateIconGlyph icon={template.icon} empty={!template.hasContent}
         pixels={template.icon.trim() ? TEMPLATE_ICON_PIXELS : ICON_SIZES.page} />}
@@ -226,12 +231,13 @@ function TemplateMenuContent({ databaseTitle, templates, templatesRead, writable
           { key: "delete", label: t("templateMenu.delete"), icon: <Trash size="regular" />, run: () => onDeleteTemplate(template.id) },
         ] : []} repeat={writable ? { template, onSave: (repeat) => onSetRepeat(template.id, repeat) } : undefined} />
     ))}
-    {/* With no template yet, what templates are for in gray, and no "비어 있음"; unread, why none show. */}
-    {filtered ? null : available.length === 0 ? noneWords ? <p className={styles.templateMenuHint}>{noneWords}</p> : null
-      : <TemplateMenuRow lead={LEAD_EMPTY} icon={<FileBlank size="page" aria-hidden="true" />} name={t("templateMenu.empty")} isDefault={!defaultTemplate} lit={Boolean(litAt(LEAD_EMPTY))}
+    {filtered ? null : <TemplateMenuRow lead={LEAD_EMPTY} icon={<FileBlank size="page" aria-hidden="true" />} name={t("templateMenu.empty")} isDefault={!defaultTemplate} lit={Boolean(litAt(LEAD_EMPTY))}
       moreTip={t("templateMenu.viewTip")}
       onUse={() => onCreateRow("")} actions={writable
         ? [{ key: "default", label: t("templateMenu.setDefault"), icon: <FlagIcon size="regular" />, run: () => onChooseDefault(null) }] : []} />}
+    </EdgeFadeRows> : null}
+    {/* With no template yet, what templates are for in gray, and no "비어 있음"; unread, why none show. */}
+    {available.length === 0 && noneWords ? <p className={styles.templateMenuHint}>{noneWords}</p> : null}
     {/* Who reads the templates is offered no new one. */}
     {writable ? <>
       <div className={styles.templateSectionDivider} />
@@ -256,7 +262,7 @@ function TemplateMenuContent({ databaseTitle, templates, templatesRead, writable
 export function DatabaseTemplateMenuBeside({ anchor, onClose, ...actions }: DatabaseTemplateMenuActions & { anchor: DOMRect; onClose(): void }) {
   const labels = databaseViewLabels();
   const menuRef = useRef<HTMLDivElement>(null);
-  const place = usePopoverPlacement(menuRef, (size, viewport) => placeBeside(anchor, size, viewport, { gap: 0 }),
+  const place = usePopoverPlacement(menuRef, (size, viewport) => placeBeside(anchor, size, viewport, { gap: 0, marginY: 8, cap: toolbarListFit(viewport.height, "templates").cap }),
     [anchor], undefined, { kind: "menu", onEscape: onClose, onOutsidePress: onClose });
   if (typeof document === "undefined") return null;
   return createPortal(
@@ -293,7 +299,7 @@ function TemplateMenuRow({ lead, icon, name, isDefault, onUse, actions, repeat, 
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null), menuRef = useRef<HTMLDivElement>(null);
   const parts = arrangeMenu("plain", actions, (action) => action.key);
-  // Over the page, not inside the scrolling template menu: 12px left of
+  // Over the page, not inside the scrolling templates: 12px left of
   // the "⋯", its top on the button's.
   const place = usePopoverPlacement(menuRef, open && buttonRef.current
     ? (size, viewport) => placeBeside(popoverAnchorOf(buttonRef.current!), size, viewport, { prefer: "left", gap: 12 }) : null,

@@ -190,6 +190,12 @@
   "sortCheckedToUnchecked": "Belgilangan → belgilanmagan tartibida saralash",
   "propertyAccess": "Xususiyatga ruxsat",
   "propertyAccessRestricted": "Ruxsat cheklangan",
+  "propertyGivesAccess": {
+    "edit": "{{property}} xususiyatida ko‘rsatilgan har kim o‘sha sahifani tahrirlay oladi.",
+    "comment": "{{property}} xususiyatida ko‘rsatilgan har kim o‘sha sahifani ko‘ra oladi va unga izoh qoldira oladi.",
+    "view": "{{property}} xususiyatida ko‘rsatilgan har kim o‘sha sahifani ko‘ra oladi.",
+    "waits": "Allaqachon ko‘rsatilgan ba’zi odamlar ish maydoni egasi o‘sha sahifalarni ularga ochishini hali kutmoqda."
+  },
   "propertyNoAccess": "Ruxsat yo‘q",
   "typeTips": {
     "rich_text": "Formatlash mumkin bo‘lgan matn. Xulosalar, qaydlar va ta’riflar uchun mos.",

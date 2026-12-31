@@ -40,13 +40,17 @@ var storageShimHash = func() string {
 // (appframe.FolderSource), named beside 'self': to a page with no origin
 // WebKit's 'self' is none of them, and a WebKitGTK browser ran the page's
 // scripts but refused its requests to its own endpoint. They reach no other
-// endpoint, app or Leafen's API.
-func PagePolicy(folders ...string) string {
+// endpoint, app or Leafen's API. websites has it hold any https page in a frame.
+func PagePolicy(websites bool, folders ...string) string {
 	own := "'self'"
 	for _, folder := range folders {
 		if folder != "" && !strings.ContainsAny(folder, " ;,'") {
 			own += " " + folder
 		}
+	}
+	frames := own
+	if websites {
+		frames += " https:"
 	}
 	return strings.Join([]string{
 		"sandbox allow-scripts allow-forms allow-popups allow-modals allow-downloads",
@@ -58,7 +62,7 @@ func PagePolicy(folders ...string) string {
 		"media-src " + own + " blob:",
 		"connect-src " + own,
 		"worker-src " + own + " blob:",
-		"frame-src " + own,
+		"frame-src " + frames,
 		"object-src 'none'",
 		"base-uri 'self'",
 		"form-action " + own,
@@ -76,6 +80,8 @@ func PageCORS(header http.Header, request *http.Request, methods []string) bool 
 	}
 	header.Set("Access-Control-Allow-Origin", "null")
 	header.Set("Access-Control-Allow-Credentials", "true")
+	// When to come again, which another origin's page is told of only so.
+	header.Set("Access-Control-Expose-Headers", "Retry-After")
 	header.Add("Vary", "Origin")
 	if request.Method != http.MethodOptions || request.Header.Get("Access-Control-Request-Method") == "" {
 		return false
@@ -92,19 +98,23 @@ func PageCORS(header http.Header, request *http.Request, methods []string) bool 
 }
 
 // PageHeaders sets the headers of one of the site/ files, and says whether
-// it is a document (which gets the storage shim). folders are PagePolicy's.
-func PageHeaders(header http.Header, name string, folders ...string) bool {
+// it is a document (which gets the storage shim). websites and folders are PagePolicy's.
+func PageHeaders(header http.Header, name string, websites bool, folders ...string) bool {
 	contentType := PageType(name)
 	header.Set("Content-Type", contentType)
-	header.Set("Content-Security-Policy", PagePolicy(folders...))
+	header.Set("Content-Security-Policy", PagePolicy(websites, folders...))
 	// To a page with no origin its own files are another origin's.
 	header.Set("Cross-Origin-Resource-Policy", "cross-origin")
 	return strings.HasPrefix(contentType, "text/html")
 }
 
 // PageWithShim puts the storage shim first in a page's head.
-func PageWithShim(page []byte) []byte {
-	return firstInHead(page, []byte("<script>"+StorageShim+"</script>"))
+func PageWithShim(page []byte, scripts ...string) []byte {
+	first := "<script>" + StorageShim + "</script>"
+	for _, each := range scripts {
+		first += "<script>" + each + "</script>"
+	}
+	return firstInHead(page, []byte(first))
 }
 
 var (

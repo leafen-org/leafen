@@ -19,18 +19,29 @@ func interactiveAutomationButtonDelivery(definitionID string) bool {
 }
 
 // admitInteractiveAutomationButtonDeliveries puts a button run's deliveries in
-// the automations' outbox, in the run's transaction: once per actor's run.
+// the automations' outbox, in the run's transaction: once per actor's run. An
+// agent is asked about where they go, and about what the rows the run writes
+// set off (setOff), in one question.
 func admitInteractiveAutomationButtonDeliveries(
 	app core.App,
 	actorID string,
 	authorization pageAuthorization,
 	source interactiveAutomationSource,
 	actions []interactiveAutomationAction,
+	setOff []outsideGoing,
 	executionID string,
 	now time.Time,
+	guestMails *interactiveAutomationGuestMails,
 ) ([]string, error) {
 	if source.Kind == interactiveAutomationSourceLegacyTemplate {
 		return nil, nil
+	}
+	goings, err := automationGoesTo(app, authorization.Workspace.WorkspaceID, actions)
+	if err != nil {
+		return nil, err
+	}
+	if err := goesOutside(app, append(goings, setOff...)...); err != nil {
+		return nil, err
 	}
 	// A button's notifications say they come from it by its label.
 	var document struct {
@@ -47,7 +58,7 @@ func admitInteractiveAutomationButtonDeliveries(
 		DefinitionID: interactiveAutomationButtonDeliveryPrefix + source.ID, DefinitionRevision: 1,
 		DefinitionName: strings.TrimSpace(document.Label),
 	}
-	return admitDatabaseAutomationDeliveries(app, candidate, actions, automationStableID("hbo", actorID, executionID), now)
+	return admitDatabaseAutomationDeliveries(app, candidate, actions, automationStableID("hbo", actorID, executionID), now, guestMails)
 }
 
 func databaseAutomationDeliveryChannel(action interactiveAutomationAction) (string, bool) {
@@ -71,12 +82,22 @@ func admitDatabaseAutomationDeliveries(
 	actions []interactiveAutomationAction,
 	outcomeID string,
 	now time.Time,
+	guestMails *interactiveAutomationGuestMails,
 ) ([]string, error) {
+	// What an agent set off goes where its person said yes to alone (outside_automations_kept.go).
+	actions, unasked, err := candidate.stepsAsked(app, actions)
+	if err != nil {
+		return nil, err
+	}
 	// An app's action goes to the app's own queue (app_platform_automation_actions.go).
 	if err := queueAutomationAppActions(app, candidate, actions, outcomeID, now); err != nil {
 		return nil, err
 	}
 	ids := []string{}
+	unsent, err := restoredAutomationEvent(app, candidate.EventID, now)
+	if err != nil {
+		return nil, err
+	}
 	for _, action := range actions {
 		// An empty person property or undefined formula is a successful no-op.
 		if action.Type == interactiveAutomationActionSendNotification && len(action.RecipientIDs) == 0 {
@@ -95,6 +116,16 @@ func admitDatabaseAutomationDeliveries(
 			return nil, failedBecause(errDatabaseAutomationUnavailable, err)
 		}
 		id := automationStableID("had", outcomeID, action.ID)
+		state, lastError, failedAt := databaseAutomationDeliveryPending, "", int64(0)
+		if channel == databaseAutomationDeliveryEmail && guestMails.holds() {
+			state, lastError, failedAt = databaseAutomationDeliveryFailed, interactiveAutomationGuestMailOften, now.UnixMilli()
+		}
+		if unsent && channel != databaseAutomationDeliveryNotification {
+			state, lastError, failedAt = databaseAutomationDeliveryFailed, restoredUnsent, now.UnixMilli()
+		}
+		if unasked[action.ID] {
+			state, lastError, failedAt = databaseAutomationDeliveryFailed, databaseAutomationUnasked, now.UnixMilli()
+		}
 		result, err := app.DB().NewQuery(`
 			INSERT INTO {{leafen_database_automation_deliveries}}
 				([[id]], [[owner]], [[workspace_id]], [[page_id]], [[database_id]], [[event_id]],
@@ -105,7 +136,7 @@ func admitDatabaseAutomationDeliveries(
 			VALUES
 				({:id}, {:owner}, {:workspaceId}, {:pageId}, {:databaseId}, {:eventId},
 				 {:definitionId}, {:definitionRevision}, {:outcomeId}, {:actionId}, {:channel},
-				 {:payload}, 'pending', 0, {:maxAttempts}, {:nextAttemptAt}, '', 0, '', '', 0, 0,
+				 {:payload}, {:state}, 0, {:maxAttempts}, {:nextAttemptAt}, '', 0, '', {:lastError}, 0, {:failedAt},
 				 {:created}, {:updated})
 			ON CONFLICT ([[id]]) DO NOTHING
 		`).Bind(dbx.Params{
@@ -113,6 +144,7 @@ func admitDatabaseAutomationDeliveries(
 			"pageId": candidate.PageID, "databaseId": candidate.DatabaseID, "eventId": candidate.EventID,
 			"definitionId": candidate.DefinitionID, "definitionRevision": candidate.DefinitionRevision,
 			"outcomeId": outcomeID, "actionId": action.ID, "channel": channel, "payload": string(encoded),
+			"state": state, "lastError": lastError, "failedAt": failedAt,
 			"maxAttempts": databaseAutomationDeliveryMaxAttempts, "nextAttemptAt": now.UnixMilli(),
 			"created": now.UnixMilli(), "updated": now.UnixMilli(),
 		}).Execute()

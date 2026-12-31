@@ -27,6 +27,8 @@
   "creating": "Creando…",
   "restricted": "Tu organización solo permite a sus propietarios y administradores crear espacios de trabajo nuevos con el dominio de tu correo electrónico. Pídele a un administrador que te invite a un espacio de trabajo.",
   "join": {
+    "windowTitle": "Unirse a un espacio de trabajo",
+    "creationKept": "Solo los propietarios y administradores de tu organización pueden crear espacios de trabajo nuevos.",
     "title": "Espacios de trabajo a los que puedes unirte",
     "members_one": "{{count}} miembro",
     "members_many": "{{count}} miembros",
@@ -34,6 +36,7 @@
     "join": "Unirse",
     "joining": "Uniéndote…",
     "disabled": "La política de este servidor no permite agregar miembros a los espacios de trabajo.",
+    "closed": "Ya no es posible unirse a este espacio de trabajo con el dominio de tu correo electrónico.",
     "failed": "No pudiste unirte al espacio de trabajo. Inténtalo de nuevo.",
     "loadFailed": "No se pudieron cargar los espacios de trabajo a los que puedes unirte"
   }

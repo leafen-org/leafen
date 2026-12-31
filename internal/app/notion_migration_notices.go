@@ -55,7 +55,7 @@ func notifyNotionMigrationDone(app core.App, job storedJob, migrationID string) 
 	if err != nil {
 		return err
 	}
-	migration, err := notionMigrationWire(stored)
+	migration, err := notionMigrationWire(app, stored)
 	if err != nil {
 		return err
 	}
@@ -102,7 +102,7 @@ func upsertNotionMigrationNotice(app core.App, job storedJob, migrationID, kind,
 		WorkspaceID: job.WorkspaceID, UserID: job.Owner, ActivityKey: "notion-migration-" + kind + ":" + migrationID + ":" + job.ID,
 		Kind: "system", PageID: noticePage, Target: target, OccurredAt: now, Personal: true,
 		// A bundle's move says its tool where Notion's says Notion (bundle_source_words.go).
-	}.saying(language, title, line, moveSourceTool(app, migrationID))}, now)
+	}.saying(language, title, line, moveSourceOf(app, migrationID))}, now)
 	return err
 }
 

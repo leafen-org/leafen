@@ -55,7 +55,7 @@ const NO_PAGE = { id: "", updatedAt: "", lastEditedBy: "" };
  * (28px).
  */
 export function LibrarySelectionMenu({
-  anchor, count, kind, blocks = false, page, session, favorite, recents, topLabel, canEdit, editable, moveTip, trashes, archive, counts, onAction, onClose,
+  anchor, count, kind, blocks = false, page, session, favorite, recents, topLabel, canEdit, editable, moveTip, trashTip, archive, counts, onAction, onClose,
 }: {
   /**
    * Where it opens: at the point, or beside a row's handle — to its left, 5
@@ -80,10 +80,10 @@ export function LibrarySelectionMenu({
   canEdit: boolean;
   /** The pages chosen are the workspace's own, not a database's rows, which these actions don't reach. */
   editable: boolean;
-  /** Why "옮기기" is dimmed, one chosen kept where it is (useLibraryMoveTip); none while they all move. */
+  /** Why "옮기기" is dimmed, one chosen kept where it is (useLibraryKept); none while they all move. */
   moveTip?: DimmedRowTip;
-  /** Every page chosen may go to the trash (offersPageTrash). */
-  trashes: boolean;
+  /** Why "휴지통으로 이동" is, in the same way; null where the menu has no such row. */
+  trashTip?: DimmedRowTip | null;
   /** Its "보관" row, "보관 취소" for one archived; none where the reader archives nothing here. */
   archive?: "archive" | "unarchive";
   /** The pages' titles' words and characters, none where no page is chosen. */
@@ -126,7 +126,7 @@ export function LibrarySelectionMenu({
     { key: "move", icon: <MoveIcon size="regular" aria-hidden="true" />, label: t("rowMenu:actions.moveTo"), hint: menuKeyHint("⌘⇧P") },
     ...(archive ? [{ key: "archive" as const, icon: <ArchiveIcon size="regular" aria-hidden="true" />,
       label: t(archive === "unarchive" ? "rowMenu:actions.unarchive" : "rowMenu:actions.archive") }] : []),
-    ...(trashes ? [{ key: "trash" as const, icon: <Trash size="regular" aria-hidden="true" />, label: t("rowMenu:actions.moveToTrash"), hint: "Del" }] : []),
+    ...(trashTip !== null ? [{ key: "trash" as const, icon: <Trash size="regular" aria-hidden="true" />, label: t("rowMenu:actions.moveToTrash"), hint: "Del" }] : []),
   ] : [];
   const groups: Entry[][] = single ? [
     [
@@ -141,6 +141,10 @@ export function LibrarySelectionMenu({
     [...removeRecent, ...(changes && !blocks ? [iconEntry] : [])],
     [copyLinks, ...places],
   ];
+  const dimmed = (key: LibrarySelectionMenuAction) => {
+    const tip = key === "move" ? moveTip : key === "trash" ? trashTip : undefined;
+    return tip ? { ...tip, disabled: true } : {};
+  };
   const needle = query.trim().toLowerCase();
   // The menus' order (menuOrder's "row"); a search keeps what it finds in the groups they are made in.
   const shown = !needle ? arrangeMenu("row", groups.flat(), (entry) => LINE_OF[entry.key]).map((part) => part.rows)
@@ -168,7 +172,7 @@ export function LibrarySelectionMenu({
             {index > 0 ? <NativeMenuSeparator className={rowMenuStyles.divider} /> : null}
             {group.map((entry) => (
               <NativeActionMenuItem key={entry.key} type="button" className={rowMenuStyles.item} data-menu-item
-                data-library-selection-action={entry.key} role="menuitem" {...(entry.key === "move" && moveTip ? { ...moveTip, disabled: true } : {})}
+                data-library-selection-action={entry.key} role="menuitem" {...dimmed(entry.key)}
                 onClick={() => onAction(entry.key, menuRef.current?.getBoundingClientRect() ?? null)}>
                 {entry.icon}
                 <span>{entry.label}</span>

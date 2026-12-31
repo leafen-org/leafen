@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useBackupNotice } from "@/components/admin/BackupFailureNotice";
 import { useSecurityUpdateNotice } from "@/components/admin/SecurityUpdateNotice";
 import { UnenforcedPoliciesNotice } from "@/components/admin/UnenforcedPoliciesNotice";
+import { useHeldAppWorkNotice } from "@/components/admin/useHeldAppWorkNotice";
 import type { AdministratorSettings } from "@/administratorWire.generated";
 import type { Session, Workspace } from "@/types";
 import { useAddressHandoffNotice } from "./AddressHandoffNotice";
@@ -17,6 +18,8 @@ import { serverOnThisComputer } from "@/lib/deviceFolder";
  * first; then a sign-in just carried over from the server's earlier address,
  * which says so once and offers what that address held (2026-11-07: a
  * standing band, such as backups being off, kept it from showing at all);
+ * then what the apps do on their own on hold after a restore, which waits
+ * for one answer and is gone with it;
  * organization policies the server doesn't enforce come before a security
  * release, and that before a failing backup. A security release found by the
  * desktop app's own server is the app's band to say, as only updating the
@@ -47,10 +50,11 @@ export function useProductTopNotice({ session, administratorSettings, administra
     ? { version: updates.latestVersion } : null, openUpdates, session);
   const handoffNotice = useAddressHandoffNotice(session);
   const properAddressOffer = useProperAddressOffer(session);
+  const heldAppWork = useHeldAppWorkNotice(session, administratorSettings !== null);
   const peopleWaits = usePeopleRuleWaitsNotice(session, workspace);
   // What only advises comes in and goes with a page (useSteadyBand); what
   // says changes aren't kept comes at once.
-  const advice = useSteadyBand(handoffNotice ?? (administratorSettings?.unenforcedOrganizationPolicies?.length
+  const advice = useSteadyBand(handoffNotice ?? heldAppWork ?? (administratorSettings?.unenforcedOrganizationPolicies?.length
     ? <UnenforcedPoliciesNotice policies={administratorSettings.unenforcedOrganizationPolicies} />
     : securityNotice ?? (appUpdate.urgent ? appUpdate.notice : null) ?? backupNotice ?? peopleWaits ?? properAddressOffer ?? appUpdate.notice), pathname);
   const fullWindow = useAppFullWindow();

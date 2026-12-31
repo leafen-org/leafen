@@ -151,6 +151,12 @@ var schemaBaselineRetired = map[string]schemaBaselineRetirement{
 	// 1037: an account's one mail with a link, several since
 	// (auth_mails_apart_schema.go).
 	authMailOfAccountIndex: {nativeAuthMailsApartVersion, nativeAuthMailsApartName},
+	// 1060: what goes along with a moved database, its page rules too
+	// (database_page_rules_follow_source_schema.go).
+	databaseSettingsFollowSourceTrigger: {nativePageRulesFollowDatabaseVersion, nativePageRulesFollowDatabaseName},
+	// 1081: what lets one request for the same thing wait, telling a page's
+	// databases apart too (database_access_requests_apart_schema.go).
+	waitingAccessRequestIndex: {1081, "native_database_access_requests_apart"},
 }
 
 var earlierWikiListingRetired = schemaBaselineRetirement{832, "native_retire_earlier_wiki_listing"}

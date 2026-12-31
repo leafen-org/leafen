@@ -75,6 +75,7 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 	// Bound after the schema so the statements the migrations run are traced.
 	registerSQLTrace(pb)
 	jobs := newDurableJobRunner(pb)
+	jobs.fillPagesBringIn()
 	pb.Store().Set(durableJobRunnerStoreKey, jobs)
 	notionRetention := newNotionImportRetentionRunner(pb)
 	pb.Store().Set(notionImportRetentionRunnerStoreKey, notionRetention)
@@ -202,9 +203,11 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 			return err
 		}
 		registerClientHeaderExposure(event)
+		registerServerMark(event)
 		registerBootstrapVisibilityProjectionWake(event, bootstrapVisibilityProjection)
 		registerPublicShareGraphUpkeepWake(event, publicShareGraphUpkeep)
 		event.Router.BindFunc(hidePocketBaseProductSurfaces)
+		event.Router.BindFunc(refusePeopleComeBack)
 		event.Router.BindFunc(redactRequestLogQuery)
 		registerRequestLogPolicy(event)
 		registerNetworkProxy(event)
@@ -212,6 +215,7 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 		registerNativeIDAliases(event)
 		keepPocketBaseDefaults(event)
 		registerUserKeyAuthentication(event)
+		registerNamesGiven(event)
 		registerPersonRequestLanguage(event)
 		registerNativeOperationDispatcher(event)
 		registerReadBatchRoute(event)
@@ -228,6 +232,11 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 		registerMCPServiceRoutes(event)
 		appPlatformShutdown = startAppPlatformUpkeep(event.App)
 		registerViewLinkRoutes(event)
+		registerTakeLinkRoutes(event)
+		registerPublicTakeRoutes(event)
+		registerBringInRoutes(event)
+		registerHeldThingRoutes(event)
+		registerSharedListRoutes(event)
 		registerAccessRequestRoutes(event)
 		registerAuthRoutes(event)
 		registerOrganizationAuditRoutes(event)
@@ -354,6 +363,8 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 		startDataDamageCheck(event.App)
 		// The administrators hear once of the accounts only they can place (account_belongings_notice.go).
 		tellAccountsUnplaced(event.App)
+		// What Leafen reviewed of what people share by a link (shared_list_fetch.go).
+		registerSharedList(event)
 		return nil
 	})
 

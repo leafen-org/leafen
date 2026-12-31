@@ -24,16 +24,22 @@ type Intent =
     inserted(chars: SuggestedCharacter[]): void } & OwnedSelection)
   | ({ kind: "delete"; start: Position; end: Position; forward: boolean } & OwnedSelection)
   | { kind: "backspace" | "forwardDelete"; at: Position }
-  | ({ kind: "format"; start: Position; end: Position; mark: string } & OwnedSelection)
-  | ({ kind: "formatWith"; start: Position; end: Position; marks: Record<string, boolean | string> } & OwnedSelection)
+  | ({ kind: "format"; start: Position; end: Position; marks: Record<string, boolean | string>; turns: boolean; over?: string } & OwnedSelection)
   | {
     kind: "block"; at: Position; blockType: string; newBlockId: string; firstChild: boolean;
     splitType: string | null; picked: boolean; landed(came: boolean): void;
   }
   | { kind: "turn"; blockType: string; stay: boolean; from?: string; landed(came: boolean): void }
-  | { kind: "remove"; blockIds: readonly string[] }
+  | { kind: "remove"; removal: SuggestedRemoval }
+  | { kind: "reach"; done(): void }
   | { kind: "caret"; at: Position }
   | { kind: "history"; ops: readonly SuggestingOp[]; done(made: SuggestingOp[] | null): void };
+/** Lines a removal takes some words from, each by its own queue, and what other lines' edits asked for before it wait on. */
+export type SuggestedRemoval = {
+  blockIds: readonly string[];
+  parts?: readonly { blockId: string; queue: SuggestingInputQueue; selection: SuggestingSelection }[];
+  after?: Promise<unknown>;
+};
 // Each is asked for at a press count (pressMark): its suggestion's card then
 // opens only if no press came since (ownSuggestionEvents.ts).
 type MarkedIntent = Intent & { askedAtPress?: number; askedAt?: number };
@@ -72,7 +78,7 @@ export class SuggestingInputQueue {
     after?: Promise<unknown>;
     changeWaitMs?: number;
     /** What each suggestion did, as its undo takes it back (suggestingHistory.ts). */
-    record?(ops: SuggestingOp[], kind: SuggestingStepKind, askedAt: number): void;
+    record?(ops: SuggestingOp[], kind: SuggestingStepKind, askedAt: number, over?: string): void;
     /** A suggestion its undo can't take back was made. */
     barrier?(): void;
     /** Rejects the person's own suggestion an edit started (SuggestingMode.takeBack). */
@@ -134,13 +140,22 @@ export class SuggestingInputQueue {
     else this.push({ kind: direction === "backward" ? "backspace" : "forwardDelete", at: selection.start });
   }
 
-  format(selection: SuggestingSelection, mark: string) {
-    if (!selection.collapsed) this.push({ kind: "format", start: selection.start, end: selection.end, owned: selection.owned, mark });
+  format(selection: SuggestingSelection, mark: string) { this.formatWith(selection, { [mark]: true }, true); }
+
+  /**
+   * Suggests formatting: exactly these marks, as picking a color or a link
+   * does, or (`turns`) as their key does, off again where all of the words
+   * have them once what was asked before is suggested. `over` names the
+   * formatting over lines this line's is of, one undo step for them all.
+   */
+  formatWith(selection: SuggestingSelection, marks: Record<string, boolean | string>, turns = false, over?: string) {
+    if (!selection.collapsed) this.push({ kind: "format", start: selection.start, end: selection.end, owned: selection.owned, marks, turns, over });
   }
 
-  /** Suggests exact formatting, as the toolbar's color and link do. */
-  formatWith(selection: SuggestingSelection, marks: Record<string, boolean | string>) {
-    if (!selection.collapsed) this.push({ kind: "formatWith", start: selection.start, end: selection.end, owned: selection.owned, marks });
+  /** Whether all of these words, as the text holds them, have these marks, which their key takes off again then. */
+  formatted(start: number, end: number, marks: Record<string, boolean | string>) {
+    const turned = formatSuggestionMarks(this.runs(), start, end, marks);
+    return Object.entries(marks).every(([mark, value]) => turned[mark] !== value);
   }
 
   /**
@@ -169,9 +184,32 @@ export class SuggestingInputQueue {
     return new Promise<boolean>(landed => this.push({ kind: "turn", blockType, stay, from, landed }));
   }
 
-  /** Suggests the block away, with the blocks after it named (page_suggestion_removals.go), after what was asked before. */
-  remove(blockIds: readonly string[] = []) {
-    this.push({ kind: "remove", blockIds });
+  /**
+   * Suggests the block away, with the blocks after it named and the words of
+   * those that stay (`parts`, page_suggestion_removals.go), after what was
+   * asked before.
+   */
+  remove(removal: SuggestedRemoval) {
+    this.push({ kind: "remove", removal });
+  }
+
+  /** Resolves once what was asked for so far is suggested, whatever is asked for after. */
+  reached() {
+    return this.running ? new Promise<void>(done => this.push({ kind: "reach", done })) : Promise.resolve();
+  }
+
+  /**
+   * The words chosen, as a removal over lines names them, none where they
+   * are gone meanwhile; and, once it is suggested, the person's own
+   * suggested ones it took out, which its undo puts back.
+   */
+  private async taking(selection: SuggestingSelection) {
+    const start = await this.absolute(selection.start), end = await this.absolute(selection.end);
+    if (start >= end) return null;
+    const old = charactersBefore(this.access(), start, end), length = this.text().length;
+    return { part: { blockId: this.options.blockId, offset: start, length: end - start, expectedText: this.text().toString() },
+      arrived: (id: string) => this.arrival(this.text(), text => text.length < length || this.runs().some(run => run.attributes.suggestionId === id)),
+      gone: () => suggestedOps(this.access(), old).filter(op => op.type === "gone") };
   }
 
   /** The caret goes to `selection`'s start once what was asked before is suggested: it passed over struck text meanwhile. */
@@ -192,8 +230,8 @@ export class SuggestingInputQueue {
     else this.options.barrier?.();
   }
 
-  private record(before: readonly CharacterBefore[], kind: SuggestingStepKind, marks?: Record<string, boolean | string>, extra: SuggestingOp[] = [], key?: SuggestingKey) {
-    if (!this.replaying) this.options.record?.([...suggestedOps(this.access(), before, marks, key), ...extra], kind, this.askedAt);
+  private record(before: readonly CharacterBefore[], kind: SuggestingStepKind, marks?: Record<string, boolean | string>, extra: SuggestingOp[] = [], key?: SuggestingKey, over?: string) {
+    if (!this.replaying) this.options.record?.([...suggestedOps(this.access(), before, marks, key), ...extra], kind, this.askedAt, over);
   }
 
   private access(): SuggestingQueueAccess {
@@ -239,6 +277,7 @@ export class SuggestingInputQueue {
           if (intent.kind === "insert") intent.inserted([]);
           if (intent.kind === "block" || intent.kind === "turn") intent.landed(false);
           if (intent.kind === "history") intent.done(null);
+          if (intent.kind === "reach") intent.done();
           return null;
         }) ?? caret;
       }
@@ -252,8 +291,9 @@ export class SuggestingInputQueue {
     const shared = this.text();
     let finish = () => {}, replied = false, observed = false, finished = false;
     let comment: SuggestedReceipt | void;
-    const present = () => arrived ? arrived(comment) : !comment
-      || this.runs().some(run => run.attributes.suggestionId === comment!.id) || edit.kind !== "insert" && observed;
+    // A suggestion that grew was in the text before this edit: only the text's change tells the edit came.
+    const held = () => !comment || this.runs().some(run => run.attributes.suggestionId === comment!.id);
+    const present = () => arrived ? arrived(comment) : edit.kind === "insert" ? held() : observed;
     const observe = () => { observed = true; if (replied && present()) finish(); };
     const changed = new Promise<void>((resolve) => {
       const timer = setTimeout(() => finish(), this.options.changeWaitMs ?? CHANGE_WAIT_MS);
@@ -276,7 +316,7 @@ export class SuggestingInputQueue {
       throw error;
     }
     await changed;
-    if (comment && !present()) throw new RangeError("Suggested input has not reached the native document.");
+    if (comment && !present() && (arrived || !held())) throw new RangeError("Suggested input has not reached the native document.");
     return comment;
   }
 
@@ -402,10 +442,22 @@ export class SuggestingInputQueue {
         return null;
       }
       case "remove": {
-        this.recordStarted(await this.suggestEdit({ blockId: this.options.blockId, expectedText: this.text().toString(), kind: "remove", offset: 0,
-          ...(intent.blockIds.length ? { blockIds: [...intent.blockIds] } : {}) }));
+        const { blockIds, parts = [], after } = intent.removal;
+        await after;
+        const taken = await Promise.all(parts.map(async ({ blockId, queue, selection }) => ({ blockId, words: await queue.taking(selection) })));
+        const none = new Set(taken.filter(({ words }) => !words).map(({ blockId }) => blockId));
+        const [first, ...rest] = [this.options.blockId, ...blockIds].filter(id => !none.has(id));
+        if (!first) return null;
+        const receipt = await this.suggestEdit({ blockId: first, expectedText: this.options.document.getText(BLOCK_TEXT_ROOT_PREFIX + first).toString(),
+          kind: "remove", offset: 0, ...(rest.length ? { blockIds: rest } : {}),
+          ...(taken.length > none.size ? { parts: taken.flatMap(({ words }) => words ? [words.part] : []) } : {}) });
+        if (receipt) await Promise.all(taken.map(({ words }) => words?.arrived(receipt.id)));
+        const gone: SuggestingOp[] = taken.flatMap(({ blockId, words }) => (words?.gone() ?? []).map(op => ({ ...op, in: blockId })));
+        if (!gone.length) this.recordStarted(receipt);
+        else if (!this.replaying) this.options.record?.([...receipt?.started ? [{ type: "thread" as const, id: receipt.id }] : [], ...gone], "other", this.askedAt);
         return null;
       }
+      case "reach": intent.done(); return null;
       case "turn": {
         const turned = await this.suggestEdit({ blockId: this.options.blockId, expectedText: this.text().toString(), kind: "turn", offset: 0, blockType: intent.blockType,
           ...(intent.stay ? { stay: true } : {}) });
@@ -417,25 +469,24 @@ export class SuggestingInputQueue {
         this.options.blockSuggested?.(this.options.blockId, this.options.blockId);
         return null;
       }
-      case "format":
-      case "formatWith": {
+      case "format": {
         const start = await this.absolute(intent.start);
         const end = await this.absolute(intent.end);
         if (intent.owned) {
           const chars = await intent.owned;
           const ranges = this.ownedRanges(chars);
           const runs = this.runs().filter(run => ranges.some(range => run.start < range.end && range.start < run.end));
-          const marks = intent.kind === "format" ? formatSuggestionMarks(runs, start, end, intent.mark) : intent.marks;
+          const marks = intent.turns ? formatSuggestionMarks(runs, start, end, intent.marks) : intent.marks;
           const old = selectedBefore(this.access(), chars);
           await this.eachOwnedRange(Promise.resolve(chars), range => this.send({
             kind: "format", offset: range.start, length: range.end - range.start, marks,
           }));
-          this.record(old, "other", marks);
+          this.record(old, "other", marks, [], undefined, intent.over);
         } else if (start < end) {
-          const marks = intent.kind === "format" ? formatSuggestionMarks(this.runs(), start, end, intent.mark) : intent.marks;
+          const marks = intent.turns ? formatSuggestionMarks(this.runs(), start, end, intent.marks) : intent.marks;
           const old = charactersBefore(this.access(), start, end);
           await this.send({ kind: "format", offset: start, length: end - start, marks });
-          this.record(old, "other", marks);
+          this.record(old, "other", marks, [], undefined, intent.over);
         }
         return null;
       }

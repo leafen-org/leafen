@@ -81,6 +81,18 @@
 @media (prefers-reduced-motion: reduce) {
   .childPageCopying .childPageIcon::before { animation: none; }
 }
+/* A page pasted or duplicated, still on its way: its line, as high as the
+   page's own, so that nothing below moves as it comes. */
+.pageToCome {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 4px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  user-select: none;
+}
 /* What a link the reader can't open keeps: the way to point it elsewhere. */
 .linkToPageActions {
   display: inline-flex;
@@ -195,6 +207,21 @@
   width: 11.5px;
   height: 11.5px;
   background: center / contain no-repeat;
+}
+/* A link to a comment is its card (CommentLinkCard), set as a bookmark's. */
+.commentLinkWrap {
+  width: calc(100% - 4px);
+  margin: 3px 2px;
+}
+.commentLinkToCome {
+  height: 98px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  background: var(--bg-app);
+  color: var(--text-tertiary);
+  font-size: 14px;
+  line-height: 20px;
 }
 /* A link that names no page holds a thin empty line. */
 .linkToPageWrap:empty {

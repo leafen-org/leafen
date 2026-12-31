@@ -15,7 +15,7 @@ import panels from "./AppMarketPanels.module.css";
  * it only through its key or package, and it updates only when installed
  * again.
  */
-export function AppMarketGitHub({ onRead, onClose }: { onRead(address: string): void; onClose(): void }) {
+export function AppMarketGitHub({ plugin, onRead, onClose }: { plugin: boolean; onRead(address: string): void; onClose(): void }) {
   const { t } = useTranslation(["serverConsole", "common"]);
   const fieldRef = useRef<HTMLInputElement>(null);
   const [address, setAddress] = useState("");
@@ -34,7 +34,7 @@ export function AppMarketGitHub({ onRead, onClose }: { onRead(address: string): 
             onChange={(event) => setAddress(event.target.value)} data-market-github-address />
           <span className={dialogs.fieldNote}>{t("apps.market.github.addressNote")}</span>
         </label>
-        <AppOutsideNote className={panels.outsideNote} />
+        <AppOutsideNote plugin={plugin} className={panels.outsideNote} />
         <div className={dialogs.dialogActions}>
           <button type="button" className={dialogs.cancel} onClick={onClose}>{t("common:actions.cancel")}</button>
           <button type="submit" className={dialogs.primary} disabled={!address.trim()} data-market-github-read>

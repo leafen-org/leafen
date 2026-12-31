@@ -79,7 +79,7 @@ func serveNotionViewCreateDatabase(
 		Type: input.Type, Name: name, Config: "{}",
 	}
 	// Its own row order from the start, as a view made in a database (notion_view_mutation.go).
-	config, err := notionViewUpdatedConfig(event.App, identity.PrincipalID, created, string(notionCreatedViewConfig()), input.Filter, input.Sorts, input.QuickFilters, input.Configuration)
+	config, err := notionViewUpdatedConfig(event, identity.PrincipalID, created, string(notionCreatedViewConfig()), input.Filter, input.Sorts, input.QuickFilters, input.Configuration)
 	if err == nil {
 		config, err = notionAPICreatedViewConfig(event.App, identity.PrincipalID, created, config)
 	}

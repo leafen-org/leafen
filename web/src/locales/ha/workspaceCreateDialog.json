@@ -27,12 +27,15 @@
   "creating": "Ana ƙirƙira…",
   "restricted": "Ƙungiyarku tana barin masu ita da masu gudanarwarta kawai su ƙirƙiri sabbin wuraren aiki da domain ɗin imel ɗinku. Ku nemi mai gudanarwa ya gayyace ku zuwa wani wurin aiki.",
   "join": {
+    "windowTitle": "Shiga wurin aiki",
+    "creationKept": "Masu ƙungiyarku da masu gudanarwarta ne kawai za su iya ƙirƙirar sabbin wuraren aiki.",
     "title": "Wuraren aikin da za ku iya shiga",
     "members_one": "mamba {{count}}",
     "members_other": "mambobi {{count}}",
     "join": "Shiga",
     "joining": "Ana shiga…",
     "disabled": "Manufar wannan sabar ba ta ba da damar ƙara mambobi zuwa wuraren aiki.",
+    "closed": "Ba za a iya shiga wannan wurin aiki da domain ɗin imel ɗinku kuma ba.",
     "failed": "An kasa shiga wurin aikin. Ku sake gwadawa.",
     "loadFailed": "An kasa loda wuraren aikin da za ku iya shiga"
   }

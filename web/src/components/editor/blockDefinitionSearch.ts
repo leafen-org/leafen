@@ -1,5 +1,5 @@
 import { i18next } from "@/i18n";
-import { actionMenuScore, blockMenuLine } from "@/lib/menuSearch";
+import { actionMenuScore, blockMenuLine, namedInFull } from "@/lib/menuSearch";
 import { blockInsertLabel } from "./blockDefinitionLabels";
 import { BLOCK_DEFS, blockDefKey, type BlockDef } from "./blockDefinitions";
 import { slashOrder } from "./blockDefinitionOrder";
@@ -46,7 +46,9 @@ function countQueryTokens(query: string) {
  * one "/" it starts with, scores one line of each item's words — its search
  * words, its group's words, its search words again (slashSearchLine) — as
  * actionMenuScore does, and the items it finds list best first, in the
- * menu's order among equals. So a block and its "· 전환" row mix by their
+ * menu's order among equals, the one whose whole name is typed before them
+ * all (namedInFull), found by it on a screen in another language even with
+ * its spaces left out ("/标题1"). So a block and its "· 전환" row mix by their
  * words ("/제": 제목1·2·3·토글 제목1, their four "· 전환" rows, then 제목4,
  * whose words have "제목" as a later word); a group's name finds all its
  * items ("/전환"), and a query found nowhere in order finds them weakly
@@ -73,10 +75,12 @@ export function matchBlocks(query: string, bounds: BlockSearchBounds, extra: rea
     throw new RangeError("Block search query exceeds its caller-owned token bound.");
   }
   const language = searchWordsLanguage();
-  return defs.map((def, index) => ({ def, index, score: actionMenuScore(q, slashSearchLine(def, language)) }))
-    .filter((item) => item.score > 0)
-    .sort((a, b) => b.score - a.score || a.index - b.index)
-    .map((item) => item.def);
+  const found = defs.map((def, index) => ({ def, index, score: actionMenuScore(q, slashSearchLine(def, language)), named: namedInFull(q, blockInsertLabel(def)) }))
+    .filter((item) => item.score > 0 || !language && item.named)
+    .sort((a, b) => b.score - a.score || a.index - b.index);
+  // The block itself before its "· 전환" row, which has its name too.
+  const named = found.find((item) => item.named && item.def.action !== "turn_into") ?? found.find((item) => item.named);
+  return (named ? [named, ...found.filter((item) => item !== named)] : found).map((item) => item.def);
 }
 
 /**

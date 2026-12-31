@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { useAttemptNotice } from "@/lib/useNoticeFor";
-import { confirmAction } from "@/components/ConfirmActionDialog";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api";
 import { administratorErrorCodes, type AdministratorScheduledBackup as Schedule } from "../../administratorWire.generated";
@@ -9,11 +8,13 @@ import { displayDateTime, displayReplicaMoment } from "@/lib/displayDate";
 import { followAcrossTabs, tellTabs } from "@/lib/followAcrossTabs";
 import { productErrorMessage } from "../../lib/productErrorPresentation";
 import type { Session } from "../../types";
-import { announceScheduledBackupSaved } from "./BackupFailureNotice";
+import { announceScheduledBackupSaved } from "./backupStanding";
 import { replicationFailureText } from "./scheduledBackupFailure";
 import styles from "./AdministratorSettingsPage.module.css";
-import { SettingRow, SettingSwitch } from "./AdministratorSettingRows";
+import { SettingField, SettingRow, SettingSwitch } from "./AdministratorSettingRows";
+import { confirmServerChange } from "./ServerChangeWindow";
 import { ReplicaLacks, replicaServiceNamer } from "./ReplicaLacks";
+import { ChangesLeftBehind } from "./ChangesLeftBehind";
 import { formatFileSize } from "../database/files";
 import dataStyles from "./AdministratorDataManagement.module.css";
 import { useCopyNotice } from "@/lib/copyNotice";
@@ -104,13 +105,17 @@ export function StandbySetting({ session, schedule, onSchedule }: {
     const waiting = waitingWords(standby, t), coming = comingWords(standby, t), lacks = standby.lacks;
     const chosen = from === "here" ? t("standby.takeOverHereDetail", { time: displayReplicaMoment(standby.older?.hereAt ?? "") })
       : from === "replica" ? t("standby.takeOverReplicaDetail") : "";
-    if (!await confirmAction({ message: t("standby.takeOverQuestion"),
-      detail: waiting || coming || lacks || chosen ? <>{t("standby.takeOverWarning")}
+    // A primary that runs isn't taken over until it says all it took was sent; one that stopped can't say.
+    const silent = !chosen && standby.followedAt && standby.peerSilentSeconds > SILENT_SHOWN_SECONDS
+      ? t("standby.takeOverSilent", { time: displayReplicaMoment(standby.followedAt) }) : "";
+    if (!await confirmServerChange({ title: t("standby.takeOverQuestion"),
+      body: waiting || coming || lacks || chosen || silent ? <>{t("standby.takeOverWarning")}
+        {silent ? <><br /><br /><span data-standby-silent>{silent}</span></> : null}
         {chosen ? <><br /><br /><span data-standby-from={from}>{chosen}</span></> : null}
         {lacks ? <ReplicaLacks lacks={lacks} standby /> : null}
         {coming ? <><br /><br /><span data-standby-coming>{coming}</span></> : null}
         {waiting ? <><br /><br /><span data-standby-waiting>{waiting}</span></> : null}</> : t("standby.takeOverWarning"),
-      confirmLabel: t(lacks ? "standby.takeOverWithout" : "standby.takeOverConfirm"), danger: true })) return;
+      confirmLabel: t(lacks ? "standby.takeOverWithout" : "standby.takeOverConfirm") })) return;
     await run(() => api.takeOverNow(session, { ...(lacks ? { withoutMissing: true } : {}), ...(from ? { from } : {}) }));
   }
 
@@ -147,9 +152,12 @@ export function StandbySetting({ session, schedule, onSchedule }: {
       {standby.outsideReconnecting ? (
         <p className={styles.settingNote} role="status" data-standby-outside-reconnecting>{t("standby.outsideReconnecting")}</p>
       ) : null}
+      {schedule.replication.state !== "moved" ? <ChangesLeftBehind left={standby.changesLeft} on="here" /> : null}
     </>
   ) : null;
-  const errorLine = error ? <div id="standby-error" className={dataStyles.live} data-error="true" role="alert">{error}</div> : null;
+  // A code it won't take is said under the code's field.
+  const codeError = error === t("standby.codeInvalid") ? error : "";
+  const errorLine = error && !codeError ? <div className={dataStyles.live} data-error="true" role="alert">{error}</div> : null;
 
   if (standby.role === "standby") {
     // Asked to, or its primary gone, it takes over once the files on their way are here.
@@ -166,6 +174,7 @@ export function StandbySetting({ session, schedule, onSchedule }: {
               : standby.errorCode === administratorErrorCodes.replicaUnavailable ? t("standby.replicaUnavailable")
               : standby.errorCode === administratorErrorCodes.replicaOlder ? t("standby.replicaOlder")
               : standby.errorCode === administratorErrorCodes.standbyNoRoom ? t("standby.noRoom")
+              : standby.errorCode === administratorErrorCodes.standbyHandoverUnsaid ? t("standby.handoverUnsaid")
               : standby.errorCode === administratorErrorCodes.replicaIncomplete ? t(onlyOwn(standby) ? "standby.ownKept" : "standby.replicaIncomplete")
               // A primary's data this version doesn't open isn't taken over (the server says so as it refuses).
               : standby.errorCode === administratorErrorCodes.dataBeforeSchemaBaseline ? t("standby.earlierLeafen")
@@ -251,10 +260,9 @@ export function StandbySetting({ session, schedule, onSchedule }: {
           </>
         ) : code ? (
           <div className={styles.tunnelFields} data-standby-code>
-            <label>
-              <span>{t("standby.codeLabel")}</span>
+            <SettingField title={t("standby.codeLabel")}>
               <textarea readOnly rows={3} value={code} onFocus={(event) => event.currentTarget.select()} />
-            </label>
+            </SettingField>
             <div className={styles.sectionActions}>
               <button type="button" className={styles.secondaryButton} onClick={() => void copy(code)}>
                 {t("standby.copy")}
@@ -286,12 +294,10 @@ export function StandbySetting({ session, schedule, onSchedule }: {
       <div className={styles.organizationSubhead}><span>{t("standby.joinTitle")}</span></div>
       {tookOver}
       <div className={styles.tunnelFields}>
-        <label>
-          <span>{t("standby.joinLabel")}</span>
+        <SettingField title={t("standby.joinLabel")} error={codeError}>
           <textarea rows={3} value={pasted} disabled={busy} placeholder="leafen-standby-1:…"
-            onChange={(event) => setPasted(event.target.value)} data-standby-join-code
-            {...(error === t("standby.codeInvalid") ? { "aria-invalid": true as const, "aria-describedby": "standby-error" } : {})} />
-        </label>
+            onChange={(event) => setPasted(event.target.value)} data-standby-join-code />
+        </SettingField>
         <div>
           <button type="button" className={styles.secondaryButton} disabled={busy || !pasted.trim()}
             onClick={() => void run(() => api.joinAsStandby(session, pasted.trim()))} data-standby-join>

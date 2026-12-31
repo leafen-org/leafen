@@ -41,7 +41,7 @@ func trustAccountEmailIn(app core.App, workspaceID, userID, email string, now ti
 // the server's mail, else unproven there and trusted inside the invitation's
 // workspace — nowhere for a service's own invitation, which has none
 // (workspaceID ""). One the server had proven before the link (wasProven)
-// stays so. One of the company's people sending the invitation (vouched,
+// stays so. Someone the company knows sending the invitation (vouched,
 // invitationVouches) says where the account is from.
 func keepInvitedAddress(app core.App, userID, email, workspaceID string, mailed, wasProven, vouched bool, now time.Time) error {
 	email = normalizePageShareEmail(email)

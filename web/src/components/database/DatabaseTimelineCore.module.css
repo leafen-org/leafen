@@ -3,8 +3,9 @@
 /* From the page's left edge to its right one (at 1280px), its dates and
    bars scrolling under a 36px line of months whose ends hold "≫ 〈month〉"
    where the text starts and the zoom, ‹ 오늘 › where it ends; 32px of days
-   over a faint line; the bars' area a shade off the page, its weekends a
-   little more. */
+   over a faint line; the bars' area on the page's own ground, its weekends a
+   little off it but where lines tell the months apart (quarter, year, five
+   years). */
 /* In a box of its own — a layout builder's tab, a page's tab, a column —
    "≫" 2px in and ‹ 오늘 › ending 8px from its end, as in a page's text with
    its table shut (below). */
@@ -14,7 +15,6 @@
   --timeline-offset: 8px;
   --timeline-offset-end: 16px;
   --timeline-lane: 36px;
-  --timeline-body: color-mix(in srgb, var(--bg-app), var(--text-default) 1%);
   --timeline-weekend-shade: color-mix(in srgb, var(--bg-app), var(--text-default) 4%);
   position: relative;
   max-width: 100%;
@@ -39,7 +39,8 @@
   --timeline-offset: 104px; --timeline-offset-end: 104px;
 }
 .timeline[data-page-wide="boxed"] {
-  width: calc(100% + 8px);
+  /* Behind a side peek, on a database's own page, as much shorter as its box runs on under the peek. */
+  width: calc(100% + 8px - var(--page-wide-over, 0px));
   max-width: none;
   margin-inline-start: -8px;
 }
@@ -102,7 +103,7 @@
   color: var(--icon-secondary);
 }
 .timelineTableToggle:hover { background: var(--bg-hover); }
-.timelineNewRowTitle { width: 100%; min-width: 0; align-self: stretch; padding: 3px 8px; border: 0; background: transparent; color: var(--text-default); outline: none; }
+.timelineNewRowTitle { min-width: 0; padding: 0; border: 0; background: transparent; color: var(--text-default); font: inherit; outline: none; }
 /* The zoom, then ‹ 오늘 › ending where the text does: 24px each, 14px; its start fades as the heading's end does. */
 .timelineControls {
   display: flex;
@@ -174,13 +175,12 @@
   margin-inline-end: -104px;
   margin-inline-start: -96px;
 }
-/* The bars' area runs 28px under "+ 새로 만들기"; the dates over it keep the
-   page's colour. */
+/* The bars' area runs 28px under "+ 새로 만들기". */
 .timelineCanvas {
   position: relative;
   min-width: max-content;
   padding-bottom: 28px;
-  background: var(--timeline-body);
+  background: var(--bg-app);
 }
 /* A database block's own timeline runs its bars' area 4px under "+ 새로 만들기"
    in a page's text, its bar right under that, and 28px on its own page, the
@@ -225,7 +225,8 @@
 .timelineLanes {
   display: grid;
 }
-/* A month's name at its first day, 14px/500 on a 21px line 13px down, level
+/* A month's name at its first day (its first Monday's tick by quarter and
+   year), 14px/500 on a 21px line 13px down, level
    with the heading's month. */
 .timelineMonth {
   box-sizing: border-box;
@@ -261,7 +262,7 @@
 .timelineDay[data-on-tick="true"] > span {
   position: absolute;
   inset-inline-start: 0;
-  transform: translateX(-50%);
+  transform: translateX(calc(-50% * var(--inline-sign, 1)));
   white-space: nowrap;
 }
 /* A week's day: its weekday, then its number in a 22px box 7px either side
@@ -288,8 +289,8 @@
   color: #fff; font-weight: 500; /* a white 500 date in a dark timeline too, not the calendar's. */
 }
 .timelineDay[data-today="true"] > [data-timeline-weekday] + span {
-  width: auto;
-  border-radius: 11px;
+  margin-inline: 3.5px; /* its number where the other days' stand */
+  padding: 0;
 }
 /* Lanes keep their own height at the top of the empty area rather than
    stretching to fill it, so a lone bar stays one line tall. */
@@ -352,8 +353,8 @@
   opacity: 0.4;
   cursor: grabbing;
 }
-.timelineBar:not([data-read-only="true"]):hover,
-.timelineBar:focus-within { /* in dark rgb(48, 48, 48), not the page's wash over the bar */
+.timelineBar:not([data-read-only="true"], [data-naming]):hover,
+.timelineBar:not([data-naming]):focus-within { /* in dark rgb(48, 48, 48), not the page's wash over the bar */
   background: var(--timeline-bar-hover, var(--bg-hover));
   outline: none;
 }
@@ -390,6 +391,30 @@
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* A new bar's title while it is typed: the field over its own words, which
+   hold its width, with room for the caret after them. */
+.timelineBarNaming {
+  display: grid;
+  box-sizing: content-box;
+  padding-inline-end: 2px;
+}
+.timelineBarNaming:not(:last-child) {
+  margin-inline-end: -2px;
+}
+.timelineBarNaming::after,
+.timelineBarNaming > .timelineNewRowTitle {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.timelineBarNaming::after {
+  content: attr(data-words);
+  visibility: hidden;
+  white-space: pre;
+}
+.timelineBarNaming > .timelineNewRowTitle {
+  width: 0;
+  min-width: calc(100% + 2px); /* none of its own, which would hold its words' room open */
 }
 /* The shown values before or after the title, as the view orders them, 10
    apart, past the bar's end where it is short. */

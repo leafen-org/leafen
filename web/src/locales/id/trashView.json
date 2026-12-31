@@ -18,11 +18,12 @@
     "legalHoldError": "Pembekuan hukum yang aktif melindungi halaman ini, jadi halaman ini tidak dapat dihapus. Halaman ini dapat dihapus setelah pembekuan tersebut dicabut.",
     "legalHoldErrorDatabase": "Pembekuan hukum yang aktif melindungi database ini, jadi database ini tidak dapat dihapus. Database ini dapat dihapus setelah pembekuan tersebut dicabut.",
     "deletePage": "Hapus halaman ini secara permanen?",
+    "deletePageDetail": "Halaman disimpan selama 30 hari, lalu hilang selamanya. Sampai saat itu, file di dalamnya masih memakai penyimpanan. Anda dapat memulihkan halaman ini atau langsung menghapusnya di Pengaturan → Keamanan → Retensi data.",
     "restoreToPrivate": "Pulihkan halaman ini?",
     "restoreToPrivateDetail": "Halaman induknya telah dihapus, jadi halaman ini dipindahkan ke halaman privat Anda dan izin lamanya dihapus."
   },
   "toast": {
-    "deletedForever": "Dihapus permanen",
+    "deletedForever": "Dihapus permanen. Halaman disimpan selama 30 hari, lalu hilang selamanya.",
     "couldntDelete": "Tidak dapat menghapus halaman",
     "couldntRestore": "Tidak dapat memulihkan halaman",
     "deletingAlready": "Halaman ini sudah dalam proses dihapus secara permanen. Halaman akan hilang dari Tempat Sampah setelah selesai.",
@@ -66,5 +67,6 @@
     "removeChoice": "Hapus {{name}}"
   },
   "deleteForeverNotAllowed": "Menghapus permanen halaman ini memerlukan izin yang tidak Anda miliki.",
-  "restoreNotAllowed": "Memulihkan halaman ini memerlukan akses edit. Minta seseorang yang dapat mengeditnya untuk memulihkannya."
+  "restoreNotAllowed": "Memulihkan halaman ini memerlukan akses edit. Minta seseorang yang dapat mengeditnya untuk memulihkannya.",
+  "restorePlaceNotAllowed": "Memulihkan halaman ini memerlukan akses edit ke ruang timnya. Minta seseorang yang dapat mengedit ruang tim itu untuk memulihkannya."
 }

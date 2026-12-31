@@ -401,7 +401,8 @@ func listMCPNotionMigrationSources(
 	// No stage of a move goes yet: the scan's line comes with start's answer,
 	// as the scan starts (notionMigrationStageLineIn).
 	return nil, leafenMCPNotionMigrationSourcesOutput{Roots: notionMigrationRootsShown(scope.Items), NextCursor: scope.NextCursor,
-		Next: next + notionConnectionCommentsNext(requestContext, client, scope.Items, input)}, nil
+		Next: next + notionConnectionCommentsNext(requestContext, client, scope.Items, input,
+			mcpScreenLanguage(app, authority.owner()))}, nil
 }
 
 func startMCPNotionMigration(

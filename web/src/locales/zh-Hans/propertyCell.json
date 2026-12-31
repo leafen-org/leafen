@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "无法运行按钮",
   "buttonExecutionPropertyClosed": "此按钮使用了你无法查看或更改的属性，因此没有运行。请让拥有数据库全部权限的人向你开放该属性。",
   "buttonExecutionRefused": "此按钮属性包含一个无法运行的操作。请在“编辑属性”中检查。",
+  "buttonExecutionRulesAgain": "此按钮未运行：其筛选条件使用的某个属性更改了类型。请在该按钮的“编辑属性”中重新选择筛选条件。",
   "buttonExecutionTargetMissing": "此按钮属性的操作所指向的数据库或页面不在此处。请在“编辑属性”中重新选择。",
   "calendarWeekdays": {
     "sun": "日",
@@ -191,7 +192,6 @@
       "sentDone_other": "已发送 {{count}} 次 · 已结束"
     },
     "acknowledgedBy": "{{name}} 已确认 · {{at}}",
-    "someone": "某人",
     "acknowledge": "确认",
     "acknowledgeFailed": "无法确认。请再试一次。"
   },
@@ -219,7 +219,6 @@
   "linkPage": "关联页面",
   "unlinkPage": "取消页面关联",
   "movePage": "拖动以重新排序",
-  "buttonUndoFailed": "无法撤消该操作",
   "linkExisting": "关联现有页面",
   "addNewPage": "添加新页面",
   "newRelatedPage": "创建新的关联页面",

@@ -109,25 +109,32 @@ export class FormulaPropertyResult {
 }
 
 // The list items a value may hold while a formula is worked out:
-// MAX_FORMULA_LIST_ITEMS, or as many as a list it read of a property held — a
-// relation's pages, which a view and a rollup count whole (at 1,000 a formula
-// through a relation of 3,000 pages failed, showing nothing, where the rollups
-// beside it counted every page). A list it makes of what it holds itself (its
-// own [...], a text's pieces) stays bounded as before. The server reads them
-// the same way (database_formula_read_lists.go).
+// MAX_FORMULA_LIST_ITEMS, or as many as the lists it read of properties hold
+// together — a relation's pages, which a view and a rollup count whole (at
+// 1,000 a formula through a relation of 3,000 pages failed, showing nothing,
+// where the rollups beside it counted every page; at the longest list alone
+// one through two relations failed past as many of the second's). A list it
+// makes of what it holds itself (its own [...], a text's pieces) stays bounded
+// as before. The server reads them the same way (database_formula_read_lists.go).
+const listsRead = new Set<string>();
 let listItemsRead = 0, working = 0;
+const readAfresh = () => { listItemsRead = 0; listsRead.clear(); };
 export function formulaListItemsRead<T>(work: () => T): T {
-  if (working++ === 0) listItemsRead = 0;
-  try { return work(); } finally { if (--working === 0) listItemsRead = 0; }
+  if (working++ === 0) readAfresh();
+  try { return work(); } finally { if (--working === 0) readAfresh(); }
 }
 
-// formulaPropertyValue is what prop reads: a property with nothing in it is
-// empty whatever its type, so adding to it counts it as 0 and most functions of
-// it are empty too; a formula's result is as it is. The server reads it the
-// same way (database_formula_values.go).
-export function formulaPropertyValue(value: FormulaValue | FormulaPropertyResult): FormulaValue {
+// formulaPropertyValue is what prop reads on a page: a property with nothing in
+// it is empty whatever its type, so adding to it counts it as 0 and most
+// functions of it are empty too; a formula's result is as it is. The server
+// reads it the same way (database_formula_values.go).
+export function formulaPropertyValue(pageId: string, name: string, value: FormulaValue | FormulaPropertyResult): FormulaValue {
   if (value instanceof FormulaPropertyResult) return value.value;
-  if (Array.isArray(value)) listItemsRead = Math.max(listItemsRead, value.length);
+  const key = `${pageId}\u0000${name}`;
+  if (Array.isArray(value) && value.length && !listsRead.has(key)) {
+    listsRead.add(key);
+    listItemsRead += value.length;
+  }
   return value === "" ? null : value;
 }
 

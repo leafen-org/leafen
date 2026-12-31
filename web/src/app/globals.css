@@ -216,6 +216,7 @@
   --c-accent-red: rgb(229, 100, 88);
   --danger-fill: #e56458; /* Any filled destructive answer, and, on it, */
   --danger-fill-text: rgb(253, 246, 246); /* its words, the same in both themes. */
+  --danger-fill-hover: color-mix(in srgb, var(--danger-fill), #fff 13.2%); /* it under the pointer or the keys, in both. */
   /* The soft red button, as the settings' "팀스페이스 보관" and a member's "팀스페이스 나가기"
      (a red wash under the accent red): half again as strong hovered, twice pressed. */
   --danger-soft-bg: rgba(223, 22, 0, 0.094);
@@ -230,7 +231,7 @@
   --shadow-outline-small: 0 2px 4px rgba(0, 0, 0, 0.04), 0 0 0 1px var(--border-subtle);
   /* An automation field and its mention chips: a faint ground behind the field, a gray one
      behind what a run gives, a blue wash and blue words for a variable an earlier action defines. */
-  --automation-field-bg: rgba(66, 35, 3, 0.03);
+  --block-draft-bg: #f8f8f7; --automation-field-bg: rgba(66, 35, 3, 0.03);
   /* A person value's "다음으로 교체… ⌄", in a mid gray. */
   --automation-mode-text: #73726e;
   /* An action's mark box in an automation's or a button's card, in a gray, blue or red wash. */
@@ -306,6 +307,9 @@
   /* Its icon and a button's outline on it, as the archived-teamspace band's, in the band's yellow. */
   --c-notice-yellow-icon: #cb9434;
   --c-notice-yellow-border: #c7960068;
+  /* "공개" and "비공개" beside a choice: who may open it. */
+  --tag-public-bg: rgb(251, 243, 219); --tag-public-text: rgb(203, 145, 47);
+  --tag-private-bg: var(--bg-subtle); --tag-private-text: rgb(142, 139, 134); /* the same grey in dark */
   /* The palette's yellow a warning box reads in, as the inbox's warning of an outside person. */
   --c-pal-yellow-bg: #fbf3db;
   --c-pal-yellow-text: #cb912f;
@@ -536,7 +540,7 @@
   --calendar-card-bg: rgb(47, 47, 47); --calendar-card-hover: rgb(55, 55, 55);
   --shadow-outline-small: 0 0 0 1px var(--window-edge), 0 2px 4px rgba(25, 25, 25, 0.08); --calendar-card-shadow: var(--shadow-outline-small);
   /* The dark values of the same tokens. */
-  --automation-field-bg: rgba(252, 252, 252, 0.03);
+  --block-draft-bg: #191919; --automation-field-bg: rgba(252, 252, 252, 0.03);
   --automation-mode-text: #5a5a5a;
   --action-mark-gray-bg: rgba(255, 255, 235, 0.102);
   --action-mark-blue-bg: rgba(67, 155, 255, 0.239);
@@ -584,6 +588,8 @@
   --c-notice-yellow-text: #cb9434;
   --c-notice-yellow-icon: #d8c283;
   --c-notice-yellow-border: #ffbc3575;
+  --tag-public-bg: rgba(179, 129, 61, 0.2); --tag-public-text: rgba(232, 162, 37, 0.8);
+  --tag-private-bg: rgba(255, 255, 235, 0.1);
   --c-pal-yellow-bg: rgba(162, 105, 50, 0.1);
   --c-pal-yellow-text: rgba(240, 166, 51, 0.6);
   --comment-active-bg: rgba(255, 212, 0, 0.12);

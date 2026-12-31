@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "Log ud af alle konti",
+  "logOutAllStillIn": "Stadig logget ind: {{accounts}}",
   "settings": "Indstillinger",
   "memberCount_one": "{{count}} medlem",
   "memberCount_other": "{{count}} medlemmer",
@@ -267,7 +268,6 @@
   "moreMenu": "Mere",
   "moreMenuTip": "Bibliotek, Papirkurv, mere …",
   "phoneTabBar": "Navigation",
-  "phoneMembers": "Medlemmer",
   "phoneSettings": "Notif. og indstillinger",
   "manualOrderConfirm": "Vil du bruge manuel sortering i stedet?",
   "manualOrderConfirmDetail": "Den manuelle rækkefølge, du tidligere har angivet i {{section}}, forsvinder.",

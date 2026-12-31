@@ -63,7 +63,7 @@ func notePublicMutationPageEdited(
 	if kept, _ := ctx.Value(shareKeepsLastEditKey{}).(bool); kept {
 		return nil
 	}
-	return notePageContentEdited(ctx, app, pageID, actorID)
+	return notePageEditedBeside(ctx, app, pageID, actorID)
 }
 
 // unlinkPageShareNotingEdit lowers or takes away on a page a share the pages
@@ -78,7 +78,7 @@ func unlinkPageShareNotingEdit(
 		return err
 	}
 	if shareWithSomeone(input.PrincipalType) {
-		return notePageContentEdited(ctx, app, authorization.Page.Id, actorID)
+		return notePageEditedBeside(ctx, app, authorization.Page.Id, actorID)
 	}
 	return nil
 }

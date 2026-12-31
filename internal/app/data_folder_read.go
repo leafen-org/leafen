@@ -19,9 +19,11 @@ import (
 //
 //  1. the large-file folder, which takes as long as its files are large, and
 //     at once again for what came meanwhile, which takes a moment;
-//  2. each SQLite file, copied as it is at one moment, the documents' last;
-//  3. the large-file folder once more, for what came since;
-//  4. the rest of the data folder.
+//  2. the files of the imports under way (import_files_carried.go), a few,
+//     which go as their imports end;
+//  3. each SQLite file, copied as it is at one moment, the documents' last;
+//  4. the large-file folder once more, for what came since;
+//  5. the rest of the data folder, the imports' files that came since too.
 //
 // A stored file is written before the record that points to it, whole under
 // its own name, and never changes under that name; it goes after its record
@@ -78,6 +80,9 @@ func readDataFolder(ctx context.Context, app core.App, root string, walk dataFol
 			return err
 		}
 	}
+	if err := walkImportFiles(ctx, app, root, walk); err != nil {
+		return err
+	}
 	if err := records(); err != nil {
 		return err
 	}
@@ -86,7 +91,7 @@ func readDataFolder(ctx context.Context, app core.App, root string, walk dataFol
 	}
 	leavesOut := walk.leavesOut
 	walk.leavesOut = func(top string) bool { return top == storedfiles.Folder || leavesOut(top) }
-	if err := walk.walk(ctx, root); err != nil {
+	if err := walk.carryingImportFiles(app).walk(ctx, root); err != nil {
 		return err
 	}
 	return requireStoredFiles(ctx, app)

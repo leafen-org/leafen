@@ -241,7 +241,7 @@ export function useBlockFileMenu(adapter: NativeEditorGraphAdapter, block: Graph
   };
   const overlays = <>
     {replacement}
-    {actions.error ? <span role="alert" data-file-menu-error>{blockItemText(actions.blocked ? "file.downloadBlocked" : "file.loadFailed")}</span> : null}
+    {actions.failure ? <span role="alert" data-file-menu-error>{blockItemText(actions.failure)}</span> : null}
     {rename && live && !adapter.readOnly ? <FileNameBox name={shownFileName(String(live.content.name ?? ""))} at={rename}
       onClose={() => setRename(null)} onSave={name => update({ name })} /> : null}
     {fullScreen && live && source === previewSource ? <BlockMediaPreviewDialog key={source} adapter={adapter} block={live}

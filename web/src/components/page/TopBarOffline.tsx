@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import { dlpHeldNoticeWords } from "@/lib/dlpHeldText";
 import { useOfflinePill, useOfflineMarkHost } from "@/lib/offlinePill";
 
 import styles from "./TopBarChrome.module.css";
@@ -31,7 +32,7 @@ export function TopBarOffline({ active }: { active: boolean }) {
   if (pill.unsaved) return <TopBarUnsaved pill={{ ...pill, unsaved: pill.unsaved }} />;
   // At an address that no longer reaches Leafen it never syncs "once back online": the words are the
   // notice's that point to the band at the top (SyncStatusBadge).
-  const tip = pill.held ? (pill.held.line ? t("dlpRefusedEditsInLine", { line: pill.held.line }) : t("dlpRefusedEdits"))
+  const tip = pill.held ? dlpHeldNoticeWords(pill.held.line)
     : pill.addressGone ? t(pill.readOnly ? "addressGoneReadOnly" : "addressGone")
     : pill.liveLost ? t(pill.readOnly ? "liveLost.tipReadOnly" : "liveLost.tip")
     : pill.readOnly ? t("offlinePill.tipReadOnly")

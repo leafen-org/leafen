@@ -2,10 +2,8 @@ package app
 
 import (
 	"cmp"
-	"encoding/csv"
 	"errors"
 	"io"
-	"strconv"
 	"strings"
 )
 
@@ -74,6 +72,9 @@ func workspaceImportCSVHashParts(input workspaceImportInput) []string {
 	if input.CSVDecimalComma {
 		parts = append(parts, "decimal-comma")
 	}
+	if input.CSVSpacedThousands {
+		parts = append(parts, "spaced-thousands")
+	}
 	return parts
 }
 
@@ -90,12 +91,10 @@ const workspaceImportCSVDelimiterRecords = 10
 // Notion's does (commas, tabs, pipes and semicolons, seen 2026-11-05): of those
 // whose first records split into two fields or more, the one whose records
 // differ least and, among those, have the most fields. A comma when none does.
-func newWorkspaceImportCSVReader(value string) *csv.Reader {
-	best, bestDifference, bestFields := ',', -1, 0.0
-	for _, candidate := range []rune{',', '\t', '|', ';'} {
-		reader := csv.NewReader(strings.NewReader(value))
-		reader.FieldsPerRecord = -1
-		reader.Comma = candidate
+func newWorkspaceImportCSVReader(value string) *workspaceImportCSVReader {
+	best, bestDifference, bestFields := byte(','), -1, 0.0
+	for _, candidate := range []byte{',', '\t', '|', ';'} {
+		reader := newWorkspaceImportCSVRecords(value, candidate)
 		total, difference, count, previous := 0, 0, 0, 0
 		for count < workspaceImportCSVDelimiterRecords {
 			record, err := reader.Read()
@@ -119,31 +118,39 @@ func newWorkspaceImportCSVReader(value string) *csv.Reader {
 		}
 		best, bestDifference, bestFields = candidate, difference, fields
 	}
-	reader := csv.NewReader(strings.NewReader(value))
-	reader.FieldsPerRecord = -1
-	reader.Comma = best
-	return reader
+	return newWorkspaceImportCSVRecords(value, best)
+}
+
+// readWorkspaceImportCSVRows reads a CSV's rows that hold something, and the
+// number of each as a person finds it: where it stands when the file is
+// opened as a sheet, the header and the rows with nothing in them counted
+// too, one whose cell goes on over several lines as one.
+func readWorkspaceImportCSVRows(value string) (records [][]string, numbers []int, err error) {
+	reader := newWorkspaceImportCSVReader(value)
+	for number := 1; ; number++ {
+		record, err := reader.Read()
+		if errors.Is(err, io.EOF) {
+			return records, numbers, nil
+		}
+		if err != nil {
+			return nil, nil, workspaceImportInputError()
+		}
+		if workspaceImportCSVRowHasValue(record) {
+			records, numbers = append(records, record), append(numbers, number)
+		}
+	}
 }
 
 func parseWorkspaceImportCSV(
 	value, title, locale, viewName string, chosen []string, keepFirstRow bool, reserved []workspaceImportReservedRow, dataSourceID string,
 	reading *workspaceImportCSVReading,
 ) (workspaceImportItemSource, error) {
-	reader := newWorkspaceImportCSVReader(value)
-	records := [][]string{}
+	records, numbers, err := readWorkspaceImportCSVRows(value)
+	if err != nil {
+		return nil, err
+	}
 	width := 0
-	for {
-		record, err := reader.Read()
-		if errors.Is(err, io.EOF) {
-			break
-		}
-		if err != nil {
-			return nil, workspaceImportInputError()
-		}
-		if !workspaceImportCSVRowHasValue(record) {
-			continue
-		}
-		records = append(records, record)
+	for _, record := range records {
 		width = max(width, len(record))
 	}
 	if len(records) == 0 || width == 0 {
@@ -151,10 +158,10 @@ func parseWorkspaceImportCSV(
 	}
 	headers := workspaceImportCSVHeaders(records[0], width, locale)
 	rows := records[1:]
-	reading = reading.from(2)
 	if keepFirstRow {
-		rows, reading = records, reading.from(1)
+		rows = records
 	}
+	reading = reading.of(numbers[len(records)-len(rows):])
 	if len(chosen) > 0 {
 		if len(chosen) != width {
 			return nil, workspaceImportInputError()
@@ -208,9 +215,9 @@ func workspaceImportCSVRowHasValue(row []string) bool {
 }
 
 func workspaceImportCSVHeaders(raw []string, width int, locale string) []string {
-	name, column := "Name", func(index int) string { return "Column " + strconv.Itoa(index) }
+	name := "Name"
 	if locale == workspaceImportLocaleKorean {
-		name, column = "이름", func(index int) string { return "열 " + strconv.Itoa(index) }
+		name = "이름"
 	}
 	// A name an earlier column took takes the first free " 1", " 2", …, as
 	// every property's does (distinctDatabasePropertyName) and as Notion's
@@ -220,7 +227,7 @@ func workspaceImportCSVHeaders(raw []string, width int, locale string) []string 
 	taken := map[string]bool{}
 	headers := make([]string, width)
 	for index := range width {
-		fallback := column(index + 1)
+		fallback := workspaceImportDatabaseColumnName(locale, index+1)
 		if index == 0 {
 			fallback = name
 		}

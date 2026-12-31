@@ -52,7 +52,7 @@
     "items": [
       "Mở app.notion.com/developers/connections (“Kết nối nhà phát triển” trong công cụ nhà phát triển của Notion) và đăng nhập Notion nếu được yêu cầu. Chỉ chủ sở hữu của không gian làm việc Notion đó mới tạo được kết nối (trên gói Business và Enterprise, chủ sở hữu cũng có thể cho phép thành viên tạo), nên nếu bạn không phải là chủ sở hữu, hãy nhờ một chủ sở hữu tạo kết nối.",
       "Nếu danh sách đã có kết nối bạn từng tạo cho Leafen, hãy mở kết nối đó thay vì tạo kết nối mới (kết nối không còn dùng có thể xóa trong “Vùng nguy hiểm” trên trang của kết nối đó). Nếu không, hãy nhấp vào “Kết nối mới”, nhập một tên như Leafen vào “Tên kết nối”, đảm bảo “Không gian làm việc phát triển” là không gian làm việc cần chuyển (sau này không đổi được), giữ “Token API” trong “Phương thức xác thực”, để “Thời hạn token” ở “Không hết hạn” rồi nhấp vào “Tạo kết nối”. Nếu token hết hạn, sau này sẽ không dùng được “Nhập lại các thay đổi”. Tạo kết nối nghĩa là bạn đồng ý với điều khoản dành cho nhà phát triển của Notion.",
-      "Trên trang của kết nối, mở “Quyền truy cập nội dung” và nhấp vào “Chỉnh sửa quyền truy cập”. Trong cửa sổ mở ra, các trang nằm trong các nhóm (không gian nhóm của bạn, trang được chia sẻ với bạn, trang riêng tư của bạn): mở từng nhóm, đánh dấu các trang cấp cao nhất cần chuyển rồi nhấp vào “Lưu”. Các trang bên dưới sẽ đi cùng.",
+      "Trên trang của kết nối, mở “Quyền truy cập nội dung” và nhấp vào “Chỉnh sửa quyền truy cập”. Trong cửa sổ mở ra, các trang nằm trong các nhóm (không gian nhóm của bạn, trang được chia sẻ với bạn, trang riêng tư của bạn): mở từng nhóm, đánh dấu các trang cấp cao nhất cần chuyển rồi nhấp vào “Lưu”. Các trang bên dưới sẽ đi cùng. Riêng trang nào đã bị gỡ khỏi kết nối này thì không đi cùng; nếu đó là một hàng của cơ sở dữ liệu, Notion không báo điều này và Leafen có thể không cho bạn biết được là trang đó bị thiếu.",
       "Quay lại “Cấu hình”, đánh dấu “Đọc nội dung” và “Đọc bình luận” trong “Khả năng” (nếu không có “Đọc bình luận” thì sẽ không có bình luận nào được nhập). Leafen chỉ đọc, nên “Cập nhật nội dung”, “Chèn nội dung” và “Chèn bình luận” có thể để tắt. Trong “Khả năng về người dùng”, chọn “Đọc thông tin người dùng, bao gồm địa chỉ email” (để người trong Notion khớp với thành viên Leafen qua email và có thể được mời). Sau đó sao chép token (ntn_…) bằng nút sao chép bên cạnh “Token API”. Nếu bên dưới token có dòng “Hết hạn …”, trước tiên hãy đặt “Thời hạn token mới” thành “Không hết hạn” rồi tạo token mới bằng nút làm mới bên cạnh token."
     ],
     "token": "Sau đó nhập token vào ô “Token API Notion” bên dưới."
@@ -139,11 +139,16 @@
     "filesRetrying": "Đang gửi lại…",
     "filesAllIn": "Các tệp chưa được nhập giờ đã ở đúng vị trí.",
     "someFailed_other": "{{failed}} trong số {{total}} mục không nhập được.",
+    "someIn_other": "Đã nhập {{count}} tệp.",
     "unfinished": "Quá trình nhập “{{names}}” chưa hoàn tất — đã nhập {{imported}} trên {{total}}. Hãy chọn lại các tệp đó cho cùng một vị trí để nhập {{remaining}} mục còn lại.",
     "unfinishedSending": "Quá trình nhập “{{names}}” chưa hoàn tất — việc gửi đã dừng ở {{imported}} trên {{total}}, nên chưa có gì được nhập. Hãy chọn lại các tệp đó cho cùng một vị trí để gửi {{remaining}} mục còn lại và nhập chúng.",
     "endedShort": "Đã nhập {{imported}} trên {{total}}. Hãy chọn lại các tệp đó cho cùng một vị trí để nhập {{remaining}} mục còn lại.",
     "title_other": "{{count}} tệp cần nhập",
     "lossNote": "Mỗi tệp trở thành một trang riêng (tệp CSV là một cơ sở dữ liệu riêng), còn tệp ZIP giữ các thư mục thành trang. Định dạng, liên kết, bảng và hình ảnh được giữ lại; màu sắc, bình luận và bố cục trang thì không.",
+    "reading": "Đang đọc các tệp…",
+    "nothingInZip": "Tệp nén (ZIP) này không có tệp nào để nhập.",
+    "noPages": "Không có tệp nào trong số này có thể trở thành trang nên không có gì được nhập.",
+    "pdfOnItsOwn": "Hãy lấy PDF ra khỏi tệp ZIP rồi nhập riêng để biến tệp đó thành trang.",
     "start": "Nhập tất cả",
     "pending": "Đang chờ",
     "converting": "Đang chuyển đổi",
@@ -235,6 +240,7 @@
       "synced_block_other": "{{count}} khối đồng bộ — {{why}}",
       "page_link_other": "{{count}} liên kết trang — {{why}}",
       "database_template_other": "{{count}} mẫu cơ sở dữ liệu — {{why}}",
+      "row_other": "{{count}} hàng — {{why}}",
       "what": {
         "page": "Trang",
         "page_or_database": "Trang hoặc cơ sở dữ liệu",
@@ -243,6 +249,7 @@
         "synced_block": "Khối đồng bộ",
         "page_link": "Liên kết trang",
         "database_template": "Mẫu cơ sở dữ liệu",
+        "row": "Hàng",
         "block": "Khối"
       },
       "why": {
@@ -276,13 +283,14 @@
         "database_unavailable": "cơ sở dữ liệu mà Notion không cung cấp, hoặc có nguồn không được chuyển sang",
         "linked_source_outside": "hiển thị một cơ sở dữ liệu mà lần nhập này không lấy — hãy nhập kèm cả cơ sở dữ liệu đó thì nó sẽ đi theo",
         "linked_source_outside_named": "hiển thị “{{source}}”, một cơ sở dữ liệu mà lần nhập này không lấy — hãy nhập kèm cả cơ sở dữ liệu đó thì nó sẽ đi theo",
-        "linked_source_unavailable": "Notion không cấp cho kết nối này cơ sở dữ liệu mà nó hiển thị",
+        "linked_source_unavailable": "Notion không cấp cho kết nối này cơ sở dữ liệu gốc của chế độ xem này",
         "view_type_unsupported": "bố cục chế độ xem mà Leafen không có",
         "object_name_ambiguous": "nhiều hàng trùng tên nên không được liên kết",
         "view_setting_omitted": "một số cài đặt chế độ xem không được chuyển sang",
         "view_property_unresolved": "chế độ xem nhắc đến một thuộc tính không được chuyển sang",
         "stale_hidden_view_property_setting_ignored": "đã bỏ qua cài đặt ẩn của một thuộc tính không còn tồn tại",
         "view_row_order_unavailable": "Notion không cung cấp thứ tự do người dùng đặt thủ công",
+        "view_subitems_not_said": "nó có một quan hệ trông giống quan hệ của các mục con, nhưng Notion không cho biết chúng có đang bật hay không — nếu bạn đã dùng, hãy bật Mục con trong Cài đặt khác của cơ sở dữ liệu ở Leafen và chọn quan hệ đó",
         "view_subitems_relation_unknown": "Notion không cho biết quan hệ nào lồng mục con — hãy bật Mục con trong Cài đặt khác của cơ sở dữ liệu trong Leafen và chọn quan hệ đó",
         "property_values_preserved": "giữ dưới dạng văn bản như Notion đã hiển thị, theo lựa chọn trong kế hoạch",
         "page_not_given": "bị bỏ qua vì Notion không cung cấp cho kết nối này",
@@ -290,7 +298,8 @@
         "moved_not_given": "lần này Notion không cung cấp cho kết nối này; giữ nguyên như khi đã chuyển",
         "synced_block_not_given": "bị bỏ qua vì Notion không cung cấp khối gốc cho kết nối này",
         "link_target_not_given": "bị bỏ qua vì Notion không cung cấp cho kết nối này trang mà liên kết trỏ đến",
-        "template_not_given": "bị bỏ qua vì Notion không cung cấp cho kết nối này"
+        "template_not_given": "bị bỏ qua vì Notion không cung cấp cho kết nối này",
+        "row_not_given": "các hàng khác có quan hệ đến chúng, nhưng Notion không cung cấp chúng cho kết nối này nên đã bỏ qua"
       }
     },
     "notGiven_other": "Notion không cung cấp cho kết nối này: {{count}} mục — hãy xem lại trước khi bạn ngừng dùng Notion.",
@@ -326,7 +335,14 @@
     "media_other": "{{count}} video, âm thanh và nội dung nhúng không được nhập",
     "drawings_other": "{{count}} bản vẽ không được nhập",
     "formValues_other": "{{count}} giá trị điền trong trường biểu mẫu không được nhập",
-    "pdfParts_other": "{{count}} phần của PDF không thể đọc được"
+    "pdfParts_other": "{{count}} phần của PDF không thể đọc được",
+    "otherFiles_other": "{{count}} tệp không trở thành trang",
+    "automationsToChoose_other": "{{count}} tự động hóa được nhập ở trạng thái tạm dừng: hãy chọn lại các mục sau rồi bật lên",
+    "buttonsToChoose_other": "{{count}} nút có hành động cần chọn lại"
+  },
+  "chooseAgain": {
+    "actions_other": "hành động {{numbers}}",
+    "trigger": "trình kích hoạt hoặc chế độ xem áp dụng"
   },
   "archive": {
     "targetNotFresh": "Chỉ có thể nhập tệp Leafen vào một không gian làm việc trống. Trong menu không gian làm việc, chọn “Tạo không gian làm việc”, sau đó chọn “Nhập từ một Leafen khác” và tệp sẽ được nhập vào đó.",
@@ -347,6 +363,17 @@
     "progress": "Tiến độ nhập không gian làm việc Leafen",
     "copied": "Đã sao chép an toàn nội dung không gian làm việc",
     "leftOut_other": "Mọi thứ đã được nhập, trừ {{count}} chỗ bị để trống hoặc đơn giản hơn ban đầu: {{pages}}",
+    "lost": {
+      "icon": "biểu tượng",
+      "cover": "ảnh bìa",
+      "style": "kiểu",
+      "reactions": "biểu cảm",
+      "verification": "xác minh",
+      "wiki": "cài đặt wiki",
+      "times": "ngày tháng",
+      "people": "người tạo",
+      "formatting": "định dạng văn bản"
+    },
     "openFirstPage": "Mở trang đầu",
     "diagnosticId": "ID chẩn đoán: {{id}}",
     "errorDetail": "Chi tiết kỹ thuật: {{detail}}",
@@ -360,10 +387,14 @@
     "intoWorkspaceBody": "Không gian làm việc này đã có trang, nên {{name}} được đưa vào dưới dạng di chuyển: chọn trang mà nó sẽ nằm dưới và kiểm tra những gì được chuyển, và nó đi kèm các quan hệ và tệp. Để khôi phục nguyên vẹn thành một không gian làm việc riêng, hãy tạo không gian làm việc mới.",
     "intoWorkspaceBodyChoose": "Không gian làm việc này đã có trang, nên tệp Leafen được đưa vào dưới dạng di chuyển, nằm dưới trang bạn chọn, cùng với các quan hệ và tệp. Để khôi phục nguyên vẹn thành một không gian làm việc riêng, hãy tạo không gian làm việc mới.",
     "intoWorkspace": "Đưa vào",
+    "againTitle": "Đưa tệp Leafen vào lần nữa",
+    "againBody": "Nội dung trong {{name}} đã từng được đưa vào <place>{{place}}</place> trong không gian làm việc này. Khi đưa vào lần nữa, nội dung mới sẽ được thêm vào đó và những gì đã thay đổi trong tệp sẽ được cập nhật. Những gì bạn chỉ thay đổi ở đây vẫn được giữ nguyên; ở những chỗ tệp cũng đã thay đổi, phiên bản của tệp sẽ thay thế, và bạn sẽ thấy đó là những chỗ nào.",
+    "again": "Đưa vào lần nữa",
     "moveTitle": "Đưa tệp Leafen vào",
     "moveRefused": "Không đọc được tệp Leafen. Hãy xuất lại từ Leafen và thử lại lần nữa.",
     "moveRefusedWhy": "Không đọc được tệp Leafen — {{detail}}. Hãy xuất lại từ Leafen và thử lại lần nữa.",
     "notLeafenFile": "Tệp ZIP này không phải tệp Leafen. Nếu ứng dụng khác xuất tệp này, hãy đặt nó vào “{{box}}” ở trên trong mục Nhập.",
+    "fileNewer": "Tệp này được tạo bằng Leafen phiên bản mới hơn nên chưa thể đọc tại đây. Hãy cập nhật Leafen trên máy chủ này để có thể nhập tệp.",
     "fileDamaged": "Tệp Leafen bị hỏng hoặc đã bị chương trình khác nén lại nên không đọc được. Hãy chọn tệp đúng như Leafen đã xuất, hoặc xuất lại từ Leafen.",
     "fileStopped": "Leafen đã dừng khi đang nhập tệp này. Hãy thử lại.",
     "moveEarlierFailed": "Không tải được nội dung đã nhập từ các tệp Leafen trước đó",
@@ -374,6 +405,11 @@
     "moveAgain": "Để nhập lại, hãy xuất lại các trang đó từ Leafen và chọn tệp đó trên thẻ Leafen trong mục Nhập."
   },
   "csvWindow": {
+    "notCsv": {
+      "excel": "Đây là tệp Excel. Hãy lưu tệp dưới dạng CSV trong Excel, rồi chọn tệp đó.",
+      "spreadsheet": "Đây là bảng tính. Hãy xuất tệp dưới dạng CSV từ chương trình đã tạo ra nó, rồi chọn tệp đó.",
+      "other": "Đây không phải tệp CSV. Hãy chọn một bảng đã lưu dưới dạng CSV."
+    },
     "location": "Vị trí nhập",
     "searchPages": "Tìm trang…",
     "searchPagesOrDatabases": "Tìm trang hoặc cơ sở dữ liệu…",
@@ -482,7 +518,16 @@
     "tooMany_other": "Bạn chỉ có thể chọn tối đa {{count}} tệp cùng một lúc.",
     "tooLarge": "Mỗi tệp có thể có dung lượng tối đa {{size}} MiB.",
     "remove": "Xóa {{name}}",
-    "continue": "Tiếp tục"
+    "continue": "Tiếp tục",
+    "linkedNotes": {
+      "markdown": "Những ghi chú này liên kết với nhau. Để giữ liên kết và hình ảnh, hãy chuyển chúng bằng Công cụ Markdown trong plugin Hộp công cụ nhập. Nếu bạn tiếp tục ở đây, [[liên kết]] sẽ chỉ còn là văn bản.",
+      "logseq": "Những ghi chú này liên kết với nhau. Để giữ liên kết và hình ảnh, hãy chuyển chúng bằng công cụ Logseq trong plugin Hộp công cụ nhập. Nếu bạn tiếp tục ở đây, [[liên kết]] sẽ chỉ còn là văn bản."
+    },
+    "linkedNotesMove": {
+      "markdown": "Chuyển bằng Công cụ Markdown",
+      "logseq": "Chuyển bằng công cụ Logseq"
+    },
+    "linkedNotesInstall": "Cài đặt Hộp công cụ nhập"
   },
   "history": {
     "planChanged": "Kế hoạch đã thay đổi. Nhập lại sẽ di chuyển mọi thứ theo kế hoạch mới.",
@@ -614,7 +659,7 @@
     "phaseStill": "không thay đổi trong {{time}} — quá trình vẫn tự tiếp tục",
     "phaseReadMadeLater": "{{read}}. Khi đọc xong, Leafen sẽ tạo tất cả cùng một lúc.",
     "phaseReadChangesLater": "{{read}}. Mọi nội dung từ lần chuyển đã hoàn tất gần nhất ({{time}}) đều có ở đây; khi đọc xong, chỉ những gì đã thay đổi trong Notion mới được cập nhật.",
-    "tally": "{{made}} tạo mới · {{changed}} đã thay đổi · {{kept}} giữ nguyên",
+    "tally": "Tính cả từng khối: {{made}} tạo mới · {{changed}} đã thay đổi · {{kept}} giữ nguyên",
     "openReport": "Mở báo cáo nhập",
     "closeAnytime": "Bạn có thể đóng cửa sổ này. Quá trình nhập vẫn tiếp tục và hộp thư đến sẽ báo khi quá trình kết thúc hoặc dừng lại.",
     "stopped": "Quá trình nhập đã dừng.",
@@ -645,6 +690,10 @@
     "draftFailed": "Không thể chuẩn bị quá trình nhập. Hãy thử lại.",
     "done": "Nhập hoàn tất",
     "moved": "Đã chuyển trang {{pages}} · cơ sở dữ liệu {{databases}} · hàng {{rows}}",
+    "overwritten_other": "{{shown}} chỗ cũng đã được thay đổi ở đây đã bị thay bằng thay đổi của nguồn",
+    "overwrittenWas": "Trước đó:",
+    "overwrittenWasEmpty": "trống",
+    "overwrittenMore_other": "{{shown}} chỗ khác có trong báo cáo nhập.",
     "movedPlanned": "Kế hoạch có trang {{pages}} · cơ sở dữ liệu {{databases}} · hàng {{rows}}.",
     "movedFewer": "Phần ít hơn kế hoạch là những gì Notion không cung cấp cho lượt chạy: đã bị xóa hoặc di chuyển trong Notion sau lần quét, hoặc nguồn chưa được chia sẻ với kết nối này.",
     "movedMore": "Con số nhiều hơn kế hoạch là những gì lượt chạy tìm thấy ngoài bước quét: lượt chạy đọc vào phần thân của các hàng, nơi nó tìm thấy những trang và cơ sở dữ liệu mà bước quét không tìm ra, hoặc chúng được tạo trong Notion hay được thêm vào kết nối này sau khi quét.",
@@ -751,14 +800,16 @@
     "stagingName": "Đang chuyển từ {{name}}",
     "bundleRefused": "Không thể nhập gói. Hãy thử tạo lại trong plugin.",
     "bundleRefusedWhy": "Không thể nhập gói — {{detail}}. Hãy sửa lỗi trong plugin và tạo lại.",
+    "refusalDetails": "Chi tiết",
     "bundleUnreadable": "Không thể đọc tệp gói do plugin tạo. Hãy thử tạo lại trong plugin.",
     "bundleNotFitting": "Leafen không thể nhập một số phần của gói do plugin tạo. Hãy tạo lại trong plugin, và nếu vẫn không được, hãy báo cho người tạo plugin.",
     "bundleStopped": "Leafen đã dừng khi đang nhập tệp gói. Hãy thử lại.",
     "allRoots": "Chọn tất cả",
     "moreRoots": "Những mục này cũng ở cấp cao nhất của tệp, nhưng lần trước chưa được nhập. Chọn mục bất kỳ để nhập ngay.",
     "again": "Đang nhập lại từ gói mới",
-    "againLead": "Chạy lại kế hoạch gần nhất: nội dung mới sẽ được đưa vào, những gì thay đổi trong {{name}} sẽ được cập nhật, và những gì bạn đã thay đổi trong không gian làm việc này sẽ được giữ nguyên.",
-    "earlier": "Bạn đã từng chuyển nội dung từ công cụ này vào không gian làm việc này. Chuyển lại cùng nội dung sẽ tiếp tục lần nhập đó; mọi thứ khác sẽ được chuyển riêng.",
+    "renamed_other": "{{count}} ghi chú có vẻ đã được đổi tên hoặc di chuyển, nên mỗi ghi chú có hai trang ở đây: một trang như trước kia và một trang như hiện tại. Nếu bạn đã thêm gì vào trang cũ, hãy đưa nội dung đó sang trang mới rồi chuyển trang cũ vào Thùng rác.",
+    "againLead": "Chạy lại kế hoạch gần nhất: nội dung mới sẽ được đưa vào, và những gì đã thay đổi trong {{name}} sẽ được cập nhật. Những gì bạn chỉ thay đổi trong không gian làm việc này vẫn được giữ nguyên; ở những chỗ {{name}} cũng đã thay đổi, phiên bản của {{name}} sẽ thay thế, và bạn sẽ thấy đó là những chỗ nào.",
+    "earlier": "Bạn đã từng chuyển nội dung từ công cụ này vào không gian làm việc này. Chuyển lại cùng nội dung sẽ tiếp tục lần nhập đó; mọi thứ khác sẽ được chuyển riêng. Khi lần nhập đó được tiếp tục, những gì bạn đã thay đổi ở đây sẽ bị thay thế ở những chỗ mà phiên bản của công cụ cũng đã thay đổi.",
     "earlierFailed": "Không thể tải những gì đã được chuyển từ công cụ này trước đó",
     "driveVaults": "Kho Obsidian trong Drive của bạn",
     "driveVaultsFailed": "Không tải được các kho trong Drive của bạn",
@@ -771,6 +822,7 @@
       "import": "Đang kiểm tra và nhập gói"
     },
     "stagingLead": "Khi hoàn tất, bản nháp về những gì sẽ được chuyển sẽ hiện ra. Nơi này sẽ bị xóa sau khi quá trình nhập xong.",
+    "stagingLeadAgain": "Khi gói đã được tải lên, gói sẽ tiếp tục lần nhập gần nhất theo kế hoạch của lần đó. Không gian làm việc tạm thời chứa gói sẽ bị xóa sau khi nhập xong.",
     "findTitle": "Tìm thêm plugin",
     "findMore": "Plugin chuyển nội dung từ công cụ khác",
     "findFirst": "Plugin chuyển nội dung từ công cụ như Obsidian",

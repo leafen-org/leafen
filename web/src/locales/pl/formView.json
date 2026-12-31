@@ -203,6 +203,10 @@
   "heldFormTitle": "Ten formularz nie może teraz przyjmować odpowiedzi.",
   "heldFormBody": "Otworzy się automatycznie po zakończeniu zmiany trwającej w jego bazie danych.",
   "heldNotSent": "Nie udało się teraz wysłać Twojej odpowiedzi. Cała wpisana treść nadal tu jest, więc wyślij ją ponownie za chwilę.",
+  "movedFormTitle": "Ten formularz przeniesiono na inny serwer.",
+  "movedFormBody": "Teraz przyjmuje odpowiedzi pod adresem {{host}}.",
+  "movedFormAsk": "Poproś osobę, która utworzyła ten formularz, o jego nowy adres.",
+  "movedFormOpen": "Otwórz na nowym serwerze",
   "closedFormTitle": "Formularz został zamknięty lub usunięty.",
   "closedFormBody": "Jeśli coś się nie zgadza, zapytaj właściciela formularza.",
   "invalidAnswer": {

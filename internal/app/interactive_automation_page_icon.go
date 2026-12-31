@@ -1,8 +1,6 @@
 package app
 
 import (
-	"errors"
-	"sort"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -154,6 +152,9 @@ func applyInteractiveAutomationPageIcons(
 // applyInteractiveAutomationRowPageWrites sets a database automation's row
 // page icons, then archives its rows: what it writes on its rows' own pages.
 func applyInteractiveAutomationRowPageWrites(app core.App, authorization pageAuthorization, plan interactiveAutomationPlan) error {
+	if _, err := admitInteractiveAutomationRowPageWrites(app, authorization, &plan); err != nil {
+		return err
+	}
 	if _, err := applyInteractiveAutomationPageIcons(app, authorization, plan); err != nil {
 		return err
 	}
@@ -170,40 +171,4 @@ func noteInteractiveAutomationUndoIcons(progress *interactiveAutomationProgress,
 		}
 		progress.UndoIcons[icon.RowID] = icon.Before
 	}
-}
-
-// restoreInteractiveAutomationPageIcons takes back the icons of a button's
-// run ("실행 취소"): each row page still showing
-// the icon the run set takes its icon from before; one changed since stays.
-func restoreInteractiveAutomationPageIcons(app core.App, authorization pageAuthorization, progress *interactiveAutomationProgress) error {
-	if progress == nil || len(progress.UndoIcons) == 0 {
-		return nil
-	}
-	ids := make([]string, 0, len(progress.UndoIcons))
-	for id := range progress.UndoIcons {
-		ids = append(ids, id)
-	}
-	sort.Strings(ids)
-	for _, id := range ids {
-		before := progress.UndoIcons[id]
-		authority, err := readDatabaseRowPageAuthority(app, id)
-		if err != nil {
-			if errors.Is(err, errDatabaseRowPageNotFound) {
-				continue
-			}
-			return err
-		}
-		if authority.Icon != before.SetIcon || authority.IconType != before.SetIconType {
-			continue
-		}
-		if err := updateDatabaseRowPagePresentation(
-			app, id, authorization.Workspace.WorkspaceID, before.PageID, authorization.Workspace.PrincipalID, before.Icon, before.IconType,
-		); err != nil {
-			return err
-		}
-		if err := announceDatabaseRowPageChange(app, id); err != nil {
-			return err
-		}
-	}
-	return nil
 }

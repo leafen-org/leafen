@@ -26,6 +26,8 @@ func (response workspaceResponse) MarshalJSON() ([]byte, error) {
 			AppInstallID                          string `json:"appInstallId,omitempty"`
 			AppSlug                               string `json:"appSlug,omitempty"`
 			Staging                               bool   `json:"staging,omitzero"`
+			MoveState                             string `json:"moveState,omitempty"`
+			MovedTo                               string `json:"movedTo,omitempty"`
 			PageAnalyticsEnabled                  *bool  `json:"pageAnalyticsEnabled,omitempty"`
 			PageAnalyticsAnonymousTrackingEnabled *bool  `json:"pageAnalyticsAnonymousTrackingEnabled,omitempty"`
 			TeamspaceRevision                     *int   `json:"teamspaceRevision,omitempty"`
@@ -39,6 +41,8 @@ func (response workspaceResponse) MarshalJSON() ([]byte, error) {
 			AppInstallID:                          response.AppInstallID,
 			AppSlug:                               response.AppSlug,
 			Staging:                               response.Staging,
+			MoveState:                             response.MoveState,
+			MovedTo:                               response.MovedTo,
 			PageAnalyticsEnabled:                  response.PageAnalyticsEnabled,
 			PageAnalyticsAnonymousTrackingEnabled: response.PageAnalyticsAnonymousTrackingEnabled,
 			TeamspaceRevision:                     response.TeamspaceRevision,
@@ -73,6 +77,8 @@ func (response workspaceResponse) MarshalJSON() ([]byte, error) {
 		AppInstallID                          string `json:"appInstallId,omitempty"`
 		AppSlug                               string `json:"appSlug,omitempty"`
 		Staging                               bool   `json:"staging,omitzero"`
+		MoveState                             string `json:"moveState,omitempty"`
+		MovedTo                               string `json:"movedTo,omitempty"`
 		PageAnalyticsEnabled                  *bool  `json:"pageAnalyticsEnabled,omitempty"`
 		PageAnalyticsAnonymousTrackingEnabled *bool  `json:"pageAnalyticsAnonymousTrackingEnabled,omitempty"`
 		TeamspaceRevision                     *int   `json:"teamspaceRevision,omitempty"`
@@ -88,6 +94,8 @@ func (response workspaceResponse) MarshalJSON() ([]byte, error) {
 		AppInstallID:                          response.AppInstallID,
 		AppSlug:                               response.AppSlug,
 		Staging:                               response.Staging,
+		MoveState:                             response.MoveState,
+		MovedTo:                               response.MovedTo,
 		PageAnalyticsEnabled:                  response.PageAnalyticsEnabled,
 		PageAnalyticsAnonymousTrackingEnabled: response.PageAnalyticsAnonymousTrackingEnabled,
 		TeamspaceRevision:                     response.TeamspaceRevision,

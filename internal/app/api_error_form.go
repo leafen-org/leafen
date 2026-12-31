@@ -66,6 +66,7 @@ func keepAPIErrorForm(event *core.RequestEvent) error {
 	}
 	writer := &apiErrorFormWriter{ResponseWriter: event.Response}
 	event.Response = writer
+	event.Set(apiAnswerWriterKey, writer)
 	if request.Body != nil && request.Body != http.NoBody {
 		kept := &apiBodyKept{ReadCloser: request.Body,
 			apiBodyComing: apiBodyComing{length: request.ContentLength, came: read || request.ContentLength == 0}}
@@ -173,6 +174,19 @@ type apiErrorFormWriter struct {
 	held   int
 	body   []byte
 	passed bool
+	// answer keeps what the receiver hasn't taken of the answer of a request
+	// that holds a turn (answerGoesOnceDone); nil for any other.
+	answer *answerOnItsWay
+}
+
+// apiAnswerWriterKey keeps the writer of a request's answer.
+const apiAnswerWriterKey = "leafenAPIAnswerWriter"
+
+func (w *apiErrorFormWriter) Header() http.Header {
+	if w.answer != nil {
+		return w.answer.headers()
+	}
+	return w.ResponseWriter.Header()
 }
 
 func (w *apiErrorFormWriter) WriteHeader(status int) {
@@ -209,6 +223,9 @@ func (w *apiErrorFormWriter) Write(data []byte) (int, error) {
 		}
 		return len(data), nil
 	}
+	if w.answer != nil {
+		return w.answer.write(data)
+	}
 	return w.ResponseWriter.Write(data)
 }
 
@@ -219,6 +236,9 @@ func (w *apiErrorFormWriter) Flush() {
 func (w *apiErrorFormWriter) FlushError() error {
 	if w.held != 0 {
 		return nil
+	}
+	if w.answer != nil {
+		return w.answer.flush()
 	}
 	return http.NewResponseController(w.ResponseWriter).Flush()
 }

@@ -1,7 +1,7 @@
 import { SwitchMark } from "@/components/Switch";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useShownChanges } from "@/lib/shownChanges";
+import type { ShownChanges } from "@/lib/shownChanges";
 import { ReadFailed } from "@/components/ReadFailed";
 import type { TeamspacePageRole } from "@/teamspaceWire.generated";
 import { HoverTip } from "@/components/IconTipButton";
@@ -22,6 +22,8 @@ import { useTeamspaceInviteLink } from "./useTeamspaceInviteLink";
 import styles from "./TeamspaceSettings.module.css";
 import { nameInitial } from "@/lib/nameInitial";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
+import { fieldEscape } from "@/lib/fieldKeyBoundary";
+import { useSavedAsItGoes } from "../../../../shared-web/src/typedOver";
 import { listed } from "@/lib/sentenceGap";
 
 const PAGE_SECURITY = ["disablePublishing", "disableGuests", "disableExport"] as const;
@@ -31,8 +33,8 @@ const PAGE_ROLE_ORDER: TeamspacePageRole[] = ["full_access", "edit", "comment", 
 
 /** "설정": the description, the kind of teamspace with what each role may
  * do in its pages, and — for its members — leaving or archiving it. */
-export function TeamspaceSettingsGeneral({ controller, workspaceName, leaveLock, onLeave, onArchive }: {
-  controller: TeamspaceDialogController; workspaceName: string; leaveLock: TeamspaceLeaveLock; onLeave(): void; onArchive(): void;
+export function TeamspaceSettingsGeneral({ controller, described: pending, workspaceName, leaveLock, onLeave, onArchive }: {
+  controller: TeamspaceDialogController; described: ShownChanges<{ description: string }>; workspaceName: string; leaveLock: TeamspaceLeaveLock; onLeave(): void; onArchive(): void;
 }) {
   const { t } = useTranslation("teamspaceDialog");
   const { busy, canManageSelected, selected, workspaceAdmin } = controller;
@@ -40,9 +42,18 @@ export function TeamspaceSettingsGeneral({ controller, workspaceName, leaveLock,
   // writes, its field never locked by them, and an earlier answer never
   // replaces what is being typed; a refusal puts back what the teamspace
   // holds (lib/shownChanges.ts). Its kind, roles and sharing stay the
-  // server's to decide first.
-  const pending = useShownChanges<{ description: string }>();
+  // server's to decide first. Escape is nothing to it: the words and the caret
+  // stay, and the window.
   const [draft, setDraft] = useState<string | null>(null);
+  const saved = t("notice.saved");
+  useSavedAsItGoes(saveDescription);
+  // As tall as its lines where the browser doesn't size a box by its words itself (field-sizing).
+  const box = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    if (!box.current || CSS.supports("field-sizing", "content")) return;
+    box.current.style.height = "auto";
+    box.current.style.height = `${box.current.scrollHeight}px`;
+  });
   if (!selected) return null;
   const description = draft ?? pending.shown.description ?? selected.description ?? "";
   function saveDescription() {
@@ -52,7 +63,6 @@ export function TeamspaceSettingsGeneral({ controller, workspaceName, leaveLock,
     void pending.change({ description: next }, () => controller.saveSelectedWith({ description: next }, saved));
   }
   const security = teamspaceSecurity(selected);
-  const saved = t("notice.saved");
   const securityText = (kind: TeamspaceSecurity) => ({
     label: t(`security.${kind}`),
     description: t(`security.${kind}Description`, { workspace: workspaceName }),
@@ -103,8 +113,9 @@ export function TeamspaceSettingsGeneral({ controller, workspaceName, leaveLock,
     <div className={styles.general} data-teamspace-settings-general>
       <label className={styles.field} data-waiting-note={pending.note("description")}>
         <span>{t("fields.description")}</span>
-        <textarea value={description} rows={1} maxLength={500} placeholder={t("general.descriptionEmpty")} disabled={!canManageSelected}
-          onFocus={() => setDraft(description)} onChange={(event) => setDraft(event.target.value)} onBlur={saveDescription} />
+        <textarea ref={box} value={description} rows={1} maxLength={500} placeholder={t("general.descriptionEmpty")} disabled={!canManageSelected}
+          onFocus={() => setDraft(description)} onChange={(event) => setDraft(event.target.value)} onBlur={saveDescription}
+          onKeyDown={(event) => { if (fieldEscape(event)) event.preventDefault(); }} />
       </label>
       <div className={styles.securityBox}>
         {/* Only its owners change its kind, even the workspace's owners not: who may come in is its owners' call. */}
@@ -142,7 +153,7 @@ export function TeamspaceSettingsGeneral({ controller, workspaceName, leaveLock,
             {/* A private teamspace is its members' alone, its row saying so in red with a lock;
                 an open or closed one may give the rest of the workspace a role. */}
             {security === "private" ? <span className={styles.boxPrivate} data-teamspace-open-role="none">
-              <LockIcon size="small" weight="fill" aria-hidden="true" /><span>{t("roleRows.privateNone")}</span>
+              <LockIcon size="small" aria-hidden="true" /><span>{t("roleRows.privateNone")}</span>
             </span> : canManageSelected ? <TeamspaceChoiceMenu value={selected.openPageRole} choices={outsideChoices}
               disabled={busy} className={styles.boxRole} label={t("roleRows.others", { workspace: workspaceName })}
               onChange={(openPageRole) => void controller.saveSelectedWith({ openPageRole }, saved)} data-teamspace-open-role={selected.openPageRole} />
@@ -225,6 +236,7 @@ export function TeamspaceSecurityTab({ controller }: { controller: TeamspaceDial
   return (
     <div className={styles.securityTab} data-teamspace-security-tab>
       <h3 data-security-heading>{t("securityTab.title")}</h3>
+      <div className={styles.securityRows}>
       <div className={styles.securityRow}>
         <span className={styles.rowWords}><strong>{t("securityTab.invite")}</strong></span>
         {/* Everyone is in the default teamspace, and anyone may join an open one: every member invites, fixed. */}
@@ -233,7 +245,7 @@ export function TeamspaceSecurityTab({ controller }: { controller: TeamspaceDial
             label={t("securityTab.invite")} data-teamspace-invite-policy={selected.membersCanInvite ? "members" : "owners"}
             onChange={(value) => void controller.saveSelectedWith({ membersCanInvite: value === "members" }, saved)} />}
       </div>
-      <div className={styles.securityRow}>
+      <div className={`${styles.securityRow} ${styles.describedRow}`}>
         <span className={styles.rowWords}><strong>{t("securityTab.sidebar")}</strong><span>{t("securityTab.sidebarDescription")}</span></span>
         {owns ? <TeamspaceChoiceMenu value={selected.membersCanEditSidebar ? "members" : "owners"} choices={choices} disabled={busy}
           label={t("securityTab.sidebar")} data-teamspace-sidebar-policy={selected.membersCanEditSidebar ? "members" : "owners"}
@@ -241,7 +253,7 @@ export function TeamspaceSecurityTab({ controller }: { controller: TeamspaceDial
           : <span className={styles.roleFixed}>{policyLabel(selected.membersCanEditSidebar)}</span>}
       </div>
       {controller.canInviteSelected ? (
-        <div className={styles.securityRow}>
+        <div className={`${styles.securityRow} ${styles.describedRow}`}>
           <span className={styles.rowWords}><strong>{t("securityTab.inviteLink")}</strong><span>{t("securityTab.inviteLinkDescription")}</span></span>
           <button type="button" role="switch" aria-checked={invite.link?.enabled === true} aria-label={t("securityTab.inviteLink")}
             disabled={!owns || !invite.link || inviteBusy} className={styles.switchButton} data-teamspace-invite-link
@@ -256,6 +268,7 @@ export function TeamspaceSecurityTab({ controller }: { controller: TeamspaceDial
           </button>
         </div>
       ) : null}
+      </div>
       {controller.canInviteSelected && invite.failed ? (
         <ReadFailed message={t("securityTab.inviteLinkLoadFailed")} onRetry={invite.retry} />
       ) : null}
@@ -263,9 +276,10 @@ export function TeamspaceSecurityTab({ controller }: { controller: TeamspaceDial
         <p className={styles.error} role="alert" data-teamspace-invite-link-failed>{inviteFailed}</p>
       ) : null}
       {/* Everyone has these. They add to the organization's settings. */}
-      <h3 data-security-heading>{t("securityTab.pageSecurity")}</h3>
+      <h3 data-security-heading="pages">{t("securityTab.pageSecurity")}</h3>
+      <div className={styles.securityRows}>
       {PAGE_SECURITY.map((key) => (
-        <div key={key} className={styles.securityRow}>
+        <div key={key} className={`${styles.securityRow} ${styles.describedRow}`}>
           <span className={styles.rowWords}><strong>{t(`securityTab.${key}`)}</strong><span>{t(`securityTab.${key}Description`)}</span></span>
           <button type="button" role="switch" aria-checked={selected[key]} aria-label={t(`securityTab.${key}`)} disabled={!owns || busy || counting}
             className={styles.switchButton} data-teamspace-page-security={key}
@@ -274,6 +288,7 @@ export function TeamspaceSecurityTab({ controller }: { controller: TeamspaceDial
           </button>
         </div>
       ))}
+      </div>
       {countFailed ? <p className={styles.error} role="alert" data-teamspace-page-security-failed>{countFailed}</p> : null}
       <GuideTextLink place="teamspaces" words="teamspaceSecurity" />
     </div>

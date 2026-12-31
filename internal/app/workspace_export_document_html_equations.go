@@ -114,10 +114,11 @@ func (writer *workspaceExportDocumentWriter) equationsHTML(path string) (string,
 			workspaceExportEquationsDraw + "</script>", nil
 }
 
-// writeHTML writes a page's file: its title, its icon (workspaceExportIcon)
-// and, when it holds equations, the KaTeX that draws them.
+// writeHTML writes a page's file: its title, its icon (workspaceExportIcon),
+// the colors of the code it holds and, when it holds equations, the KaTeX
+// that draws them.
 func (writer *workspaceExportDocumentWriter) writeHTML(path, title string, icon workspaceExportIcon, body string) error {
-	head, tail := icon.headHTML(), ""
+	head, tail := icon.headHTML()+workspaceExportCodeColorsHead(body), ""
 	if workspaceExportHasEquations(body) {
 		style, script, err := writer.equationsHTML(path)
 		if err != nil {

@@ -75,6 +75,7 @@ import panelStyles from "./LibraryPanel.module.css";
 import styles from "./LibraryView.module.css";
 import { pageMapOf } from "@/lib/pageIndex";
 import { afterNextPaint } from "@/lib/afterPress";
+import { useStartOnceEmpty } from "@/lib/useStartOnceEmpty";
 import { addFailedNotice } from "@/components/sidebar/addFailedNotice";
 
 /** The view "보기 편집" opened, whose settings open once it is drawn (each view is its own route). */
@@ -189,7 +190,7 @@ export function LibraryView({
   // "필터" asks which column to filter by; a column picked opens its pill.
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
-  const [sortRequest, setSortRequest] = useState(0);
+  const [sortRequest, setSortRequest] = useState<{ at: number; from: HTMLElement | null } | 0>(0);
   const [menuEnd, setMenuEnd] = useState(0);
   // A view's own sort alone (its section's, say) keeps its bar folded at first.
   const ownSortOnly = () => !settings.filters.length && (viewSort.follows || (!settings.moreSorts?.length && JSON.stringify(settings.sort) === JSON.stringify(defaultLibrarySort(current))));
@@ -248,6 +249,7 @@ export function LibraryView({
     visited, personName: (userId) => people.get(userId) ?? "", currentUserId: session.user.id,
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   }, settings.filterGroup);
+  const tableScroll = useStartOnceEmpty(listed.length === 0);
   // Which pages have pages of their own shows on each row; the pages under
   // them are worked out once a row is opened — on opening, the whole list's
   // took the first frame of a 44,000-page workspace's library some 23 ms at CPU ×2.
@@ -466,7 +468,7 @@ export function LibraryView({
         aria-expanded={sortMenuOpen} data-active={sorts.length ? "true" : undefined} data-library-sort-open
         onClick={(event) => {
           // With sorts, "정렬" hides their bar, or shows it with the first sort's editor open.
-          if (sorts.length) { setFilterBarHidden(!filterBarHidden); if (filterBarHidden) setSortRequest((count) => count + 1); return; }
+          if (sorts.length) { setFilterBarHidden(!filterBarHidden); if (filterBarHidden) setSortRequest({ at: Date.now(), from: event.currentTarget }); return; }
           setMenuEnd(libraryMenuEnd(event.currentTarget));
           setSortMenuOpen((value) => !value);
         }}>
@@ -477,7 +479,7 @@ export function LibraryView({
           onClose={() => setSortMenuOpen(false)}>
           {/* The first sort picked hands over to its pill's editor. */}
           <DatabaseSortSettings view={filterView} properties={databaseToolbarProperties(filterProperties)} onUpdateView={changeFilterView}
-            onPicked={() => { setSortMenuOpen(false); setFilterBarHidden(false); setSortRequest((count) => count + 1); }} />
+            onPicked={() => { setSortMenuOpen(false); setFilterBarHidden(false); setSortRequest({ at: Date.now(), from: null }); }} />
         </LibraryToolMenu>
       ) : null}
     </span>
@@ -525,7 +527,8 @@ export function LibraryView({
   // The teamspaces are a table of their own.
   if (current === "teamspaces") {
     return <LibraryTeamspaces session={session} workspace={workspace} views={views} list={viewList} pages={listedPages} addFailed={addFailed}
-      settingsTool={settingsTool} settingsPanel={settingsPanel} onOpenPage={openPage} onAddInside={addInside} />;
+      settingsTool={settingsTool} settingsPanel={settingsPanel} onOpenPage={openPage} onAddInside={addInside}
+      onCreatePage={canCreatePage ? () => onCreatePage() : undefined} />;
   }
 
   let firstFrameRows = firstFrame ? Math.ceil(window.innerHeight / FIRST_FRAME_ROW) : Infinity;
@@ -562,7 +565,7 @@ export function LibraryView({
         ) : null}
         {rowEdits.overlays}
         <div className={panelStyles.body}>
-          <div className={styles.tableScroll}>
+          <div ref={tableScroll} className={styles.tableScroll}>
             <div className={styles.table} role="table" aria-label={t("library:table", { view: t(`library:views.${current}`) })}
               style={{ width: NAME_WIDTH + (settings.columns.length - 1) * COLUMN_WIDTH + TABLE_END }}>
               <div ref={headRef} className={styles.headRow} role="row">

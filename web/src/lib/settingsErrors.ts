@@ -2,9 +2,11 @@ import type { TFunction } from "i18next";
 import { i18next } from "@/i18n";
 import { logProductError } from "@/lib/safeErrorLog";
 import { enterpriseDLPErrorCodes } from "@/enterpriseDLPWire.generated";
+import { enterpriseSAMLErrorCodes } from "@/enterpriseSAMLWire.generated";
 import { nativeNotionImportErrorCodes } from "@/notionImportWire.generated";
 import { databaseAutomationErrorCodes } from "@/databaseAutomationWire.generated";
 import { organizationErrorCodes } from "@/organizationWire.generated";
+import { organizationDiscoveryErrorCodes } from "@/organizationDiscoveryWire.generated";
 import { accessRequestErrorCodes } from "@/accessRequestWire.generated";
 import { pageHistoryErrorCodes } from "@/pageHistoryWire.generated";
 import { workspaceMembershipErrorCodes } from "@/workspaceMembershipWire.generated";
@@ -66,6 +68,10 @@ const KNOWN_BACKEND_ERROR_CODES: Record<string, string> = {
   [enterpriseDLPErrorCodes.policyBlocked]: "dlpPolicyBlocked",
   LEAFEN_ORGANIZATION_STORAGE_LIMIT_EXCEEDED: "organizationStorageLimitExceeded",
   LEAFEN_LEGAL_HOLD_PREVENTS_PERMANENT_DELETE: "legalHoldKeeps",
+  // A browser an agent logged in sends nothing outside for a day after the agent read what came from outside.
+  LEAFEN_AGENT_WAY_OUTSIDE: "agentWayOutside",
+  [organizationDiscoveryErrorCodes.tooLarge]: "workspaceSettingsDialog:enterpriseDiscoveryTooLarge",
+  [organizationDiscoveryErrorCodes.sourceChanged]: "workspaceSettingsDialog:enterpriseDiscoveryWorkspaceGone",
   // Why someone wasn't invited, added or asked for, wherever that is done —
   // the add window, the share window, "@"'s invite, an invitation by name, a
   // request approved in the inbox or settings, joining by a link —: each
@@ -83,6 +89,8 @@ const KNOWN_BACKEND_ERROR_CODES: Record<string, string> = {
   [organizationErrorCodes.sharingSecurityBlocked]: "topBar:sharingSecurityBlocked",
   LEAFEN_ORGANIZATION_STORAGE_RECONCILIATION_PENDING: "organizationStorageRecounting",
   // Which version, and that another will do (2026-11-04: it read "couldn't change the app").
+  // What an app did, undone meanwhile from another window or by someone else.
+  LEAFEN_APP_RUN_TAKEN_BACK: "common:appHost.did.takenBack",
   LEAFEN_APP_REVOKED: "appVersionRevoked",
   // Someone put the app in the trash while its review stood open.
   LEAFEN_APP_IN_TRASH: "appInTrash",
@@ -112,7 +120,17 @@ const KNOWN_BACKEND_ERROR_CODES: Record<string, string> = {
   [nativeNotionImportErrorCodes.migrationMovedBefore]: "notionMigrationMovedBefore",
   // A domain add that changed nothing says why: the organization has it already, or it is no domain name.
   [organizationErrorCodes.settingsDomainConflict]: "organizationDomainAdded",
+  // A change made on settings another administrator, or another window, has changed since they were read. Its screen shows
+  // what is saved now, and the next press is taken.
+  [organizationErrorCodes.settingsConflict]: "changedElsewhere",
+  [organizationErrorCodes.sharingSecurityConflict]: "changedElsewhere",
+  [organizationErrorCodes.storagePolicyConflict]: "changedElsewhere",
+  [workspaceMembershipErrorCodes.settingsRevisionConflict]: "changedElsewhere",
   [organizationErrorCodes.settingsDomainInvalid]: "organizationDomainInvalid",
+  // So does the server's own list of them, in the words the workspace's allowed domains are asked in.
+  [enterpriseSAMLErrorCodes.domainInvalid]: "workspaceSettingsDialog:allowedEmailDomainInvalid",
+  [enterpriseSAMLErrorCodes.domainTaken]: "workspaceSettingsDialog:serverSSO.domainListed",
+  [enterpriseSAMLErrorCodes.domainNotFound]: "workspaceSettingsDialog:serverSSO.domainGone",
   // An automation with an email step on a server whose mail isn't set up says what to do, not that it failed.
   [databaseAutomationErrorCodes.emailOff]: "automationEmailOff",
   // One that would read or set, as whoever saves it or turns it on, a property closed to them.
@@ -267,7 +285,8 @@ export function settingsNoAnswerText(error: unknown, t: TFunction = i18next.t, r
  * server answered with one (a policy, a right, a value) reads as that reason
  * alone, as the product's error presentation does (2026-11-05), and so does a
  * request that never reached the server, whose log holds nothing to look up
- * by it (2026-12-22: the teamspaces' settings alone said one).
+ * by it (2026-12-22: the teamspaces' settings alone said one), and one the
+ * server was too busy for (lib/serverBusy.ts), which the toasts then said twice.
  */
 export function userFailureText(
   error: unknown,
@@ -283,7 +302,7 @@ export function userFailureText(
   // A change whose outcome isn't known is no failure to look up: it says so
   // in the secondary colour, which only its own words carry (2026-11-06: a
   // teamspace's said it in red with a reference).
-  const foreseen = isUncertainWrite(error) || isServerUnreachable(error) || (status !== undefined && status < 500 && knownErrorText(error) !== null);
+  const foreseen = isUncertainWrite(error) || isServerUnreachable(error) || isRefusedForNow(error) || (status !== undefined && status < 500 && knownErrorText(error) !== null);
   if (!isDiagnosticReference(reference) || foreseen) return text;
   return messageWithDiagnosticReference(text, reference, referenceLabel);
 }

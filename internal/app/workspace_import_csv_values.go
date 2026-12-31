@@ -116,39 +116,26 @@ func workspaceImportCSVBareURL(value string) bool {
 	return dot > 0 && graphTopLevelDomain(strings.ToLower(host[dot+1:]))
 }
 
-// parseWorkspaceImportCSVNumber reads a cell's number: an optional sign,
-// digits and a point, its commas read as workspaceImportCSVNumberText reads
-// them for an importer who writes a decimal comma or not, a percent its number ("12%" is 12,
+// parseWorkspaceImportCSVNumber reads a cell's number as the same words typed
+// into a cell, in its column's marks (workspace_import_csv_numbers.go), a
+// percent its number ("12%" is 12,
 // as Notion's CSV window keeps it, seen 2026-11-12), in any script's digits
 // (asciiDigitsText); and a currency as a readable export writes one, its
 // sign or code before it ("₩19,500", "-US$12.50", "SGD 1,234.50",
 // "₿-1,234.567", workspace_export_document_numbers.go), which Notion's merge
 // leaves empty (seen 2026-11-29).
-func parseWorkspaceImportCSVNumber(value string, decimalComma bool) (float64, bool) {
-	normalized := strings.TrimSpace(asciiDigitsText(value))
-	// An amount as a ZIP's currency column holds one ("SGD320.00", "CHF -12.25"),
-	// written in English; one who writes a decimal comma reads its point as theirs.
-	if number, _, ok := workspaceImportCSVAmount(normalized); ok && !decimalComma {
-		return number, true
-	}
-	if match := workspaceImportCSVCurrencyPattern.FindStringSubmatch(normalized); match != nil {
-		if match[1] != "" && match[2] != "" {
-			return 0, false
-		}
-		normalized = match[1] + match[2] + match[3]
-	}
-	normalized, ok := workspaceImportCSVNumberText(strings.TrimSuffix(normalized, "%"), decimalComma)
-	if !ok || !workspaceImportCSVNumberPattern.MatchString(normalized) {
+func parseWorkspaceImportCSVNumber(value string, marks numberMarks) (float64, bool) {
+	number, ok := workspaceImportCSVWithoutCurrency(value)
+	if !ok {
 		return 0, false
 	}
-	parsed, err := strconv.ParseFloat(normalized, 64)
-	return parsed, err == nil
+	return marks.read(number)
 }
 
 // workspaceImportCSVPercentValue is a cell of a column of percents as Notion's
 // ZIP import keeps it: a fraction, "12%" 0.12 (seen 2026-11-12).
-func workspaceImportCSVPercentValue(value string, decimalComma bool) (json.RawMessage, bool) {
-	number, ok := parseWorkspaceImportCSVNumber(value, decimalComma)
+func workspaceImportCSVPercentValue(value string, marks numberMarks) (json.RawMessage, bool) {
+	number, ok := parseWorkspaceImportCSVNumber(value, marks)
 	if !ok {
 		return nil, false
 	}

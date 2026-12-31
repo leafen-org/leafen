@@ -172,6 +172,9 @@ type Checks struct {
 	// service begins none of its own — what falls due, what it runs again,
 	// what it keeps running — and goes on from where it was once it says no.
 	WorkHeld func() bool
+	// MadeAt is a moment this program was made after, zero where that isn't
+	// known: a clock that says an earlier one is wrong.
+	MadeAt time.Time
 	// DataHistory is where the server's data came from (DataHistory), read as
 	// a service's file opens and nothing of its waiting work has begun.
 	DataHistory func(ctx context.Context) (DataHistory, error)
@@ -198,6 +201,15 @@ type Checks struct {
 	// own computer alone opens it, and a link would open nothing for whoever
 	// it is sent to.
 	HandOnOrigin func(request *http.Request) string
+	// KnownOrigin is the server's address for what someone other than whoever
+	// asks reads, or what is kept: a mail a request sets going, a link in what
+	// is written for others. Anyone can write any Host on a request, so where
+	// PublicOrigin and HandOnOrigin answer with the address it was made to, this
+	// one does only for one the server knows as its own; else it is the server's
+	// chosen or written one, or the one its administrators last opened it at,
+	// "" for none known. elsewhere is HandOnOrigin's kind of link, for people
+	// at other computers: "" where this one alone opens it.
+	KnownOrigin func(request *http.Request, elsewhere bool) string
 	// RootNameHeld says whether a name right under the server's address, as
 	// "tv" in /tv, is Leafen's own — a screen's, a route's, a service's, a word
 	// kept for one, or one that reads as Leafen asking someone to log in —, so
@@ -239,6 +251,11 @@ type Checks struct {
 	// "en" where it speaks none of them; for one that names none the
 	// server's, then English.
 	LanguageAsked func(request *http.Request) string
+	// CardLanguage is the language the card of a link to the server speaks
+	// where someone with no account reads it, by its code, as the server's own
+	// card does: that of the person who set the server up, as a messenger that
+	// reads the link for its people says none of theirs; else LanguageAsked's.
+	CardLanguage func(request *http.Request) string
 	// EmailNotices is what a person chose of activity emails in Settings ›
 	// Notifications, for every service that mails them its activity: whether
 	// they get them at all ("Activity in my workspace"), and whether even
@@ -247,19 +264,40 @@ type Checks struct {
 	// Clock is the time zone a person reads times in — theirs in Settings,
 	// else the server's — for what a service does or writes by their day.
 	Clock func(ctx context.Context, userID string) *time.Location
+	// DateFormat is the format a person has days in, as they chose it in
+	// Settings: "full", "short", "month_day_year", "day_month_year",
+	// "year_month_day", or "relative" to today (internal/datewords).
+	DateFormat func(ctx context.Context, userID string) string
 	// SessionAlive is whether the sign-in a request came with
 	// (Identity.SessionID, ConnectionID or PasswordID) still signs its person
 	// in, as the server reads it on each of their requests: a browser's or a
 	// device's sign-in until it is logged out — that one alone, or every one
 	// of the person's at once —, expires or is ended for them; a
 	// connection's key until the connection is removed, its key expires or an
-	// organization its person is in refuses the key by its key policy;
+	// organization its person is in refuses the key by its key policy, or
+	// while it may do less than the identity's Grade, where that says one —
+	// what the thing kept open does, or could as it was opened;
 	// an app password until it is taken back; none of them for an account
 	// that may no longer act (MayAct). A service that keeps something open
 	// for a sign-in, such as a live connection, asks it again from time to
 	// time, as it asks MayAct, and ends what a sign-in no longer alive kept
 	// open, leaving the person's other sign-ins theirs.
 	SessionAlive func(ctx context.Context, identity Identity) (bool, error)
+	// MaySendOutside is whether that sign-in may write now where people
+	// outside the organization read: not one an agent has within a day of its
+	// having read what came from outside, whose requests are asked about one
+	// by one (app.Service's AgentSends). What a service keeps open for a
+	// sign-in and writes by, such as an editor, asks it each time.
+	MaySendOutside func(ctx context.Context, identity Identity) (bool, error)
+	// GivenNow are the links that give some of a service's things, of a kind it
+	// shares (bringin.Kind), as they are now: what is written there goes to
+	// whoever has them.
+	GivenNow func(ctx context.Context, kind string, ids []string) ([]OutsidePlace, error)
+	// AskedOutside is whether the person of such a sign-in's agent said yes to
+	// a place a service named (OutsidePlace's ID, no address), for the day a
+	// yes holds or for the very request ctx is of: what a request sets off
+	// asks it, to send to no other.
+	AskedOutside func(ctx context.Context, identity Identity, service, place string) (bool, error)
 	// SignIns are the sign-ins of the people named, as by may read them
 	// (sign_ins.go): each person's from one device grouped (SignIn), newest
 	// last sign-in first, those whose last came before before (none when it
@@ -422,13 +460,17 @@ type Checks struct {
 	// server is older than the entry's oldest Leafen or nothing lists it.
 	CatalogPackage func(ctx context.Context, catalogID, appID string) (CatalogPackage, error)
 	// CatalogListed is what CatalogPackage would bring now, its Data left
-	// out: the entry as the catalog was read last, nothing downloaded.
+	// out: the entry as the catalog was read last, nothing downloaded. One it
+	// lists and this server can't install is answered too, beside the refusal.
 	CatalogListed func(ctx context.Context, catalogID, appID string) (CatalogPackage, error)
 	// GitHubPackage is the package of the kind asked (PackageKindServiceApp
 	// or PackageKindPagePlugin) a GitHub repository's release holds, by the
 	// address an administrator gave, downloaded — outside any catalog, so
 	// unreviewed (GitHubPackage).
 	GitHubPackage func(ctx context.Context, address, kind string) (GitHubPackage, error)
+	// ReadsAsLeafen says whether a name passes for Leafen's own, letters drawn
+	// alike and what doesn't show taken as the eye takes them.
+	ReadsAsLeafen func(name string) bool
 	// VersionChange is what installing version next does to an app installed
 	// at version installed: "update", "downgrade" or "reinstall", one way
 	// for every kind of app.
@@ -455,28 +497,20 @@ type Leaving struct {
 	Texts       []string
 }
 
-// Caller is whom a request with no person counts as where a limit counts
-// its callers: Own, where it comes from — an address, or behind one that
-// hides who is behind it (a container's port mapping, a proxy that gives
-// every visitor one address), the browser there —, and Place, where all of
-// one place's callers count together too, at PlaceTimes times the limit:
-// behind a hidden address, that address; past a hop that hands on whatever
-// headers anyone wrote, that hop, as the address named there may be made up
-// anew for each request. Place is "" for a caller counted alone. Hidden says
-// Own is a browser behind such an address, told from the others there by its
-// name and language alone: people with the same phone count as one, so what a
-// caller holds for long is counted by the place's number instead.
-type Caller struct {
-	Own, Place string
-	PlaceTimes int
-	Hidden     bool
-}
-
 // CompanyGroup is one of the company's groups: its id, its name and how
 // many people are in it — all of them from Checks.CompanyGroups, those among
 // the people named from Checks.CompanyGroupsAmong —, who are read with
 // Checks.Accounts (AccountsWanted.Groups).
 type CompanyGroup struct {
-	ID, Name string
-	Members  int
+	ID string
+	// Name is what the group is shown by: its own name, and where another of
+	// the groups answered with it has the same one, that of the sign-in
+	// connection it comes through too, "Sales (Okta)". The server's own
+	// groups come through none and keep theirs. It may change as another
+	// group comes or a connection is renamed, as AccountsVersion does.
+	Name string
+	// Own is its own name alone, as its directory or administrators gave it:
+	// what someone who types a group's name means, and two groups may share.
+	Own     string
+	Members int
 }

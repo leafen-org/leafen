@@ -6,6 +6,7 @@ import {
   ygoRecoveryRange,
 } from "./nativeOfflineLegacySchema";
 import { changesWent } from "../../../shared-web/src/changesLetGo";
+import { copiesLetGoElsewhere } from "./dataEpoch";
 import {
   isStoredYgoUpdate,
   noteYgoRecoveryInClear,
@@ -41,6 +42,8 @@ export type YgoRecoveryMetadata = {
   ownWriters?: number[];
   /** Blocks of the page made here that the server refused, their words in this copy alone (ygoRecoveryRefusedBlocks.ts). */
   refusedBlocks?: string[];
+  /** The page was made here and refused, its workspace moved to another server: it is nowhere, its title kept here alone. */
+  movedAway?: { title: string };
 };
 
 export type LegacyYgoRecovery = {
@@ -108,13 +111,14 @@ export async function appendYgoRecoveryUpdate(
   local = false,
   writers?: readonly number[],
 ): Promise<boolean> {
-  if (forgottenUsers.has(userId)) return false;
+  // Let go in another tab, its text here is of a history the server no longer has.
+  if (forgottenUsers.has(userId) || copiesLetGoElsewhere(userId)) return false;
   const documentId = ygoRecoveryId(userId, pageId);
   const custody = await ygoRecoveryCustody(userId);
   // Online only under the lock: this tab keeps no copy of the page here.
   if (!custody) return false;
   const kept = await storedYgoUpdate(custody, documentId, update);
-  if (forgottenUsers.has(userId)) return false;
+  if (forgottenUsers.has(userId) || copiesLetGoElsewhere(userId)) return false;
   return withNativeOfflineLegacyDatabase((database) => (
     new Promise<boolean>((resolve, reject) => {
       const transaction = database.transaction(
@@ -165,6 +169,7 @@ export async function appendYgoRecoveryUpdate(
             ...(metadata?.serverHasThrough === undefined ? {} : { serverHasThrough: metadata.serverHasThrough }),
             ...(ownWriters === undefined ? {} : { ownWriters }),
             ...(metadata?.refusedBlocks === undefined ? {} : { refusedBlocks: metadata.refusedBlocks }),
+            ...(metadata?.movedAway ? { movedAway: metadata.movedAway } : {}),
           };
           metadataStore.put(metadata);
           compactionReady = updatesSinceCompaction >= YGO_COMPACTION_WRITE_THRESHOLD;
@@ -272,6 +277,9 @@ export async function replayYgoRecoveryUpdates(
   return compactable;
 }
 
+/** An update as it lies in the log, at its place there. */
+type NumberedYgoUpdate = StoredYgoUpdate & { sequence: number };
+
 /** A page this device edited: every update kept for it, the copy's next sequence as read, and its own writers where known. */
 export type YgoRecoveryLocalEdits = { pageId: string; updates: Uint8Array[]; through: number; writers?: readonly number[] };
 
@@ -281,18 +289,20 @@ export type YgoRecoveryLocalEdits = { pageId: string; updates: Uint8Array[]; thr
  * here (noteYgoRecoveryServerHas); with `pageId`, that page alone; with
  * `sinceHeld`, only the updates kept since the server was last seen to hold
  * the copy — compaction never merges them with those before
- * (ygoRecoveryCompaction.ts) — which is what it may lack.
+ * (ygoRecoveryCompaction.ts) — which is what it may lack. An update that
+ * can't be opened here is in none of them, and `through` ends before it: the
+ * server was asked nothing of it, and it isn't taken for held.
  */
 export async function listYgoRecoveryLocalEdits(userId: string, { unsent = false, pageId = "", sinceHeld = false } = {}): Promise<YgoRecoveryLocalEdits[]> {
   if (unsent && forgottenUsers.has(userId)) return [];
   const custody = await ygoRecoveryCustody(userId);
   if (!custody) return [];
   const read = await withNativeOfflineLegacyDatabase((database) => (
-    new Promise<Array<{ pageId: string; documentId: string; through: number; writers?: number[]; stored: StoredYgoUpdate[] }>>((resolve, reject) => {
+    new Promise<Array<{ pageId: string; documentId: string; through: number; writers?: number[]; stored: NumberedYgoUpdate[] }>>((resolve, reject) => {
       const transaction = database.transaction(
         [NATIVE_OFFLINE_YGO_STORE, NATIVE_OFFLINE_YGO_UPDATE_STORE],
       );
-      const edited: Array<{ pageId: string; documentId: string; through: number; writers?: number[]; stored: StoredYgoUpdate[] }> = [];
+      const edited: Array<{ pageId: string; documentId: string; through: number; writers?: number[]; stored: NumberedYgoUpdate[] }> = [];
       const metadataRequest = transaction.objectStore(NATIVE_OFFLINE_YGO_STORE)
         .getAll(pageId ? IDBKeyRange.only(ygoRecoveryId(userId, pageId)) : ygoRecoveryRange(userId));
       metadataRequest.onsuccess = () => {
@@ -300,7 +310,7 @@ export async function listYgoRecoveryLocalEdits(userId: string, { unsent = false
           if (!stored.localEdits || typeof stored.id !== "string") continue;
           if (unsent && !mayBeUnsent(stored)) continue;
           const [, editedPage] = JSON.parse(stored.id) as [string, string];
-          const pageEdits = { pageId: editedPage, documentId: stored.id, through: stored.nextSequence ?? 0, writers: stored.ownWriters, stored: [] as StoredYgoUpdate[] };
+          const pageEdits = { pageId: editedPage, documentId: stored.id, through: stored.nextSequence ?? 0, writers: stored.ownWriters, stored: [] as NumberedYgoUpdate[] };
           edited.push(pageEdits);
           const from = sinceHeld ? stored.serverHasThrough ?? 0 : 0;
           const updatesRequest = transaction.objectStore(NATIVE_OFFLINE_YGO_UPDATE_STORE).getAll(
@@ -308,7 +318,7 @@ export async function listYgoRecoveryLocalEdits(userId: string, { unsent = false
           );
           updatesRequest.onsuccess = () => {
             for (const record of updatesRequest.result as unknown[]) {
-              if (isStoredYgoUpdate(record)) pageEdits.stored.push(record);
+              if (isStoredYgoUpdate(record)) pageEdits.stored.push(record as NumberedYgoUpdate);
             }
           };
         }
@@ -321,14 +331,19 @@ export async function listYgoRecoveryLocalEdits(userId: string, { unsent = false
   const edits: YgoRecoveryLocalEdits[] = [];
   for (const page of read) {
     const updates: Uint8Array[] = [];
+    let through = page.through;
     for (const record of page.stored) {
       const update = await openedYgoUpdate(custody, page.documentId, record);
       if (update) updates.push(update);
+      else through = Math.min(through, record.sequence);
     }
-    edits.push({ pageId: page.pageId, updates, through: page.through, ...(page.writers ? { writers: page.writers } : {}) });
+    edits.push({ pageId: page.pageId, updates, through, ...(page.writers ? { writers: page.writers } : {}) });
   }
   return edits;
 }
+
+/** A page whose copy here the server may lack some of, up to `through`. */
+export type YgoRecoveryUnsentPage = { pageId: string; through: number; refusedBlocks?: readonly string[]; movedAway?: { title: string } };
 
 /**
  * The pages an account edited on this device that the server wasn't seen to
@@ -336,15 +351,15 @@ export async function listYgoRecoveryLocalEdits(userId: string, { unsent = false
  * next sequence, without opening their updates (listYgoRecoveryLocalEdits
  * opens them).
  */
-export async function listYgoRecoveryUnsentPages(userId: string): Promise<Array<{ pageId: string; through: number; refusedBlocks?: readonly string[] }>> {
+export async function listYgoRecoveryUnsentPages(userId: string): Promise<YgoRecoveryUnsentPage[]> {
   if (forgottenUsers.has(userId)) return [];
   return withNativeOfflineLegacyDatabase((database) => (
-    new Promise<Array<{ pageId: string; through: number; refusedBlocks?: readonly string[] }>>((resolve, reject) => {
+    new Promise<YgoRecoveryUnsentPage[]>((resolve, reject) => {
       const request = database.transaction(NATIVE_OFFLINE_YGO_STORE).objectStore(NATIVE_OFFLINE_YGO_STORE).getAll(ygoRecoveryRange(userId));
       request.onsuccess = () => resolve((request.result as Array<Partial<YgoRecoveryMetadata>>)
         .filter((stored) => stored.localEdits && typeof stored.id === "string" && (mayBeUnsent(stored) || stored.refusedBlocks?.length))
         .map((stored) => ({ pageId: (JSON.parse(stored.id as string) as [string, string])[1], through: stored.nextSequence ?? 0,
-          ...(stored.refusedBlocks?.length ? { refusedBlocks: stored.refusedBlocks } : {}) })));
+          ...(stored.refusedBlocks?.length ? { refusedBlocks: stored.refusedBlocks } : {}), ...(stored.movedAway ? { movedAway: stored.movedAway } : {}) })));
       request.onerror = () => reject(request.error ?? invalidRecoveryState("Unable to read Ygo recovery state."));
     })
   ));
@@ -365,6 +380,30 @@ export async function noteYgoRecoveryServerHas(userId: string, pageId: string, t
         if (stored?.formatVersion !== YGO_RECOVERY_FORMAT_VERSION || (stored.serverHasThrough ?? -1) >= through) return;
         // Held whole, it lacks nothing of any writer here.
         store.put({ ...stored, serverHasThrough: through, ...(through >= stored.nextSequence ? { ownWriters: [] } : {}) } satisfies YgoRecoveryMetadata);
+      };
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = transaction.onabort = () => reject(transaction.error ?? invalidRecoveryState("Unable to note Ygo recovery state."));
+    })
+  ));
+}
+
+/**
+ * Notes that the server may lack what this device wrote in the pages' copies
+ * changed since `since`, whatever it was seen to hold: another server goes on
+ * from where it was a moment before (answeredLately.ts).
+ */
+export async function noteYgoRecoveryServerMayLack(userId: string, since: number): Promise<void> {
+  if (forgottenUsers.has(userId)) return;
+  return withNativeOfflineLegacyDatabase((database) => (
+    new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(NATIVE_OFFLINE_YGO_STORE, "readwrite");
+      const request = transaction.objectStore(NATIVE_OFFLINE_YGO_STORE).openCursor(ygoRecoveryRange(userId));
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) return;
+        const { serverHasThrough, ...stored } = cursor.value as YgoRecoveryMetadata;
+        if (stored.localEdits && serverHasThrough !== undefined && stored.updatedAt >= since) cursor.update(stored);
+        cursor.continue();
       };
       transaction.oncomplete = () => resolve();
       transaction.onerror = transaction.onabort = () => reject(transaction.error ?? invalidRecoveryState("Unable to note Ygo recovery state."));
@@ -396,11 +435,25 @@ export async function forgetYgoRecovery(userId: string): Promise<void> {
   ));
 }
 
+/** The pages this device keeps a copy of the words of for the account. */
+export async function listYgoRecoveryPages(userId: string): Promise<string[]> {
+  if (forgottenUsers.has(userId)) return [];
+  return withNativeOfflineLegacyDatabase((database) => (
+    new Promise<string[]>((resolve, reject) => {
+      const request = database.transaction(NATIVE_OFFLINE_YGO_STORE).objectStore(NATIVE_OFFLINE_YGO_STORE).getAllKeys(ygoRecoveryRange(userId));
+      request.onsuccess = () => resolve(request.result.map((id) => (JSON.parse(String(id)) as [string, string])[1]));
+      request.onerror = () => reject(request.error ?? invalidRecoveryState("Unable to read Ygo recovery state."));
+    })
+  ));
+}
+
 /**
  * Removes one page's copy from this device, as when the page turned
- * read-only for the account and the edits it kept can't be saved.
+ * read-only for the account and the edits it kept can't be saved; with
+ * `unlessUnsent`, only one the server was seen to hold all of, judged as it
+ * goes (listYgoRecoveryUnsentPages).
  */
-export async function forgetYgoRecoveryPage(userId: string, pageId: string): Promise<void> {
+export async function forgetYgoRecoveryPage(userId: string, pageId: string, { unlessUnsent = false } = {}): Promise<void> {
   const documentId = ygoRecoveryId(userId, pageId);
   return withNativeOfflineLegacyDatabase((database) => (
     new Promise<void>((resolve, reject) => {
@@ -408,10 +461,21 @@ export async function forgetYgoRecoveryPage(userId: string, pageId: string): Pro
         [NATIVE_OFFLINE_YGO_STORE, NATIVE_OFFLINE_YGO_UPDATE_STORE],
         "readwrite",
       );
-      transaction.objectStore(NATIVE_OFFLINE_YGO_STORE).delete(documentId);
-      transaction.objectStore(NATIVE_OFFLINE_YGO_UPDATE_STORE).delete(
-        IDBKeyRange.bound([documentId, 0], [documentId, Number.MAX_SAFE_INTEGER]),
-      );
+      const forget = () => {
+        transaction.objectStore(NATIVE_OFFLINE_YGO_STORE).delete(documentId);
+        transaction.objectStore(NATIVE_OFFLINE_YGO_UPDATE_STORE).delete(
+          IDBKeyRange.bound([documentId, 0], [documentId, Number.MAX_SAFE_INTEGER]),
+        );
+      };
+      if (unlessUnsent) {
+        const read = transaction.objectStore(NATIVE_OFFLINE_YGO_STORE).get(documentId);
+        read.onsuccess = () => {
+          const stored = read.result as Partial<YgoRecoveryMetadata> | undefined;
+          if (!stored?.localEdits || !(mayBeUnsent(stored) || stored.refusedBlocks?.length)) forget();
+        };
+      } else {
+        forget();
+      }
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error ?? invalidRecoveryState("Unable to remove Ygo recovery updates."));
       transaction.onabort = () => reject(transaction.error ?? invalidRecoveryState("Unable to remove Ygo recovery updates."));

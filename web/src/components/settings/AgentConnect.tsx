@@ -4,10 +4,12 @@ import { request as apiRequest } from "@/apiTransport";
 import { AgentPasteGuide } from "@/components/agentPasteGuide/AgentPasteGuide";
 import { AgentConnectorGuide } from "@/components/agentConnectorGuide/AgentConnectorGuide";
 import { AgentAllowByCode, agentRefusalText } from "./AgentAllowByCode";
+import { AgentReachChoice } from "./AgentReachChoice";
 import { RemoteAddressChoice } from "@/components/remoteAccess/RemoteAddressChoice";
 import { publishedAddressReached, serverOrigin } from "@/lib/serverOrigin";
 import { agentConnectAddress, agentEntryNames, agentInstallLinks, agentInstructionLines } from "@/lib/agentConnection";
 import { makeAgentConnectionText } from "@/lib/agentConnectionText";
+import { type AgentReach, REACHES_ALL, reachPageIds, reachUndecided } from "@/lib/agentReach";
 import { agentServerLatinName } from "@/lib/agentEntryNames";
 import { agentConnectThisComputerText } from "@/lib/agentConnectThisComputer";
 import { claudeConnectorBlockingPort } from "@/lib/claudeConnector";
@@ -33,9 +35,10 @@ import { listed } from "@/lib/sentenceGap";
 const CODE_LIFETIME_MS = 10 * 60_000;
 
 /**
- * "Connect an agent": one thing shows first —
- * "Copy text", the one text to paste into any agent, and a moving guide of
- * pasting it into one under it. An agent that adds servers itself connects
+ * "Connect an agent": what the agent sees — everything its person reaches, as
+ * chosen first, or only pages they choose (AgentReachChoice) — and one thing
+ * to press: "Copy text", the one text to paste into any agent, with a moving
+ * guide of pasting it into one under it. An agent that adds servers itself connects
  * by it, and one that can't tells the person where to put what. Everything
  * else stands folded below in one place: the text itself and a new code, the
  * command an agent on Leafen's own computer connects by (asking its person
@@ -141,9 +144,14 @@ export function AgentConnect({
     return undefined;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- askMayChoose reads the session it renders with
   }, [address.outside, session]);
-  // The agent connection a text's code makes works as its person, with
-  // everything they may, in all their workspaces
-  // (internal/app/connection_person_rights.go): nothing to choose here.
+  // What the agent reaches, chosen before its connection is made: as its
+  // person, everything they may in all their workspaces, which nothing
+  // narrows later (internal/app/connection_person_rights.go), or only pages
+  // they choose, held to them from its first moment. Someone in no
+  // workspace has no pages to choose from.
+  const [reach, setReach] = useState<AgentReach>(REACHES_ALL);
+  const [picking, setPicking] = useState(false);
+  const kept = reach.chosen;
   // A text made for one address is made again when the address changes.
   // A text made before the organization's days were read is made again within them.
   const madeWithin = useRef(heldDays);
@@ -198,10 +206,20 @@ export function AgentConnect({
     const timer = window.setTimeout(() => setPrompt(""), CODE_LIFETIME_MS);
     return () => window.clearTimeout(timer);
   }, [prompt]);
-  useEffect(() => {
+  // Another choice takes a new text: the one made, or being made, gives what was chosen before.
+  function letTextGo() {
+    request.current?.abort();
+    request.current = null;
+    pending.current = null;
+    setMaking(false);
     setPrompt("");
+  }
+  useEffect(() => {
+    letTextGo();
     setError("");
-    if (firstRun) void makePrompt(false);
+    // Its pages are the workspace's before.
+    setReach(REACHES_ALL);
+    if (firstRun) void makePrompt(false, REACHES_ALL);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new workspace takes a new text
   }, [workspaceId]);
 
@@ -212,7 +230,12 @@ export function AgentConnect({
     await copyNotice(value);
   }
 
-  function makePrompt(pressed = true): Promise<string> {
+  function makePrompt(pressed = true, reaching = reach): Promise<string> {
+    // Kept to chosen pages with none chosen, a press chooses them first.
+    if (reachUndecided(reaching)) {
+      if (pressed) setPicking(true);
+      return Promise.resolve("");
+    }
     request.current?.abort();
     waitingToMake.current?.();
     waitingToMake.current = null;
@@ -227,7 +250,7 @@ export function AgentConnect({
         const may = address.outside ? undefined : (await mayChoose.current) ?? await askMayChoose().catch(() => undefined);
         const text = await makeAgentConnectionText(session, {
           workspaceId: workspaceId ?? undefined, clientName: t("agents.otherClientName"), expiresIn: lifetime, keyEnds,
-          publicAddress: address.outside ? address.origin : "", signal: controller.signal, canTurnOnPublic: may, guest,
+          publicAddress: address.outside ? address.origin : "", signal: controller.signal, canTurnOnPublic: may, guest, pageIds: reachPageIds(reaching),
         });
         if (controller.signal.aborted) return "";
         setPrompt(text);
@@ -252,14 +275,15 @@ export function AgentConnect({
   // press opens the share sheet at once rather than after a wait for the code.
   useEffect(() => {
     if (phoneApp && !prompt) void makePrompt(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- a text let go is made again
-  }, [prompt]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a text let go is made again, for what is chosen now
+  }, [prompt, reach, lifetime]);
 
   // "Copy text" copies the text made, or makes it first. Safari lets a click
   // copy only what it starts copying during the click, so a text still being
   // made goes to the clipboard as a promise, the one way every screen puts a
   // part still being made there (copyParts.ts), as an invitation link does.
   async function copyPrompt() {
+    if (reachUndecided(reach)) return setPicking(true);
     if (prompt) {
       await copy(prompt);
       return;
@@ -275,6 +299,7 @@ export function AgentConnect({
   // (lib/deviceShare.ts), else copies it; a sheet closed unshared does nothing.
   const canShare = shareSheetHere();
   async function sendPrompt() {
+    if (reachUndecided(reach)) return setPicking(true);
     said.current = true;
     const text = prompt || await (pending.current ?? makePrompt());
     if (text && !await shareText(text)) await copy(text);
@@ -305,9 +330,10 @@ export function AgentConnect({
   }
   // Where an app that only chats connects: its connector's row, or, with no
   // address it reaches, the row that gets one — both in the fold in the first
-  // run, the latter above it in the settings.
+  // run, the latter above it in the settings. An agent kept to chosen pages
+  // connects no such way, which the fold says.
   function showChatAppsWay() {
-    const row = ways.current?.querySelector<HTMLElement>("[data-agent-connector], [data-agent-needs-outside]");
+    const row = ways.current?.querySelector<HTMLElement>(kept ? "[data-agent-kept-ways]" : "[data-agent-connector], [data-agent-needs-outside]");
     const fold = row?.closest("details");
     if (fold) fold.open = true;
     row?.scrollIntoView({ block: "center" });
@@ -323,7 +349,8 @@ export function AgentConnect({
   const unencryptedNote = address.unencryptedPublic
     ? t(mayChooseAddress ? "agents.unencryptedPublicNote" : "agents.unencryptedPublicNoteAsk", { origin: address.unencryptedPublic })
     : "";
-  const needsOutside = !address.outside ? (
+  // An agent kept to chosen pages runs on a computer, by the text or a code.
+  const needsOutside = !address.outside && !kept ? (
     <div className={styles.securityRow} data-agent-needs-outside data-agent-unencrypted-public={address.unencryptedPublic || undefined}>
       <div className={styles.securityInstruction}>
         <span>{unencryptedNote || t(mayChooseAddress ? "agents.outsideNote" : "agents.outsideNoteAsk", { context: serverComputerContext() })}</span>
@@ -342,20 +369,24 @@ export function AgentConnect({
       {t("agents.copyText")}
     </button>
   );
+  const reachRow = workspaceId === null ? null : (
+    <AgentReachChoice inRows session={session} workspaceId={workspaceId} guest={guest} reach={reach} picking={picking} onPicking={setPicking}
+      onChange={(next) => { letTextGo(); setReach(next); }} />
+  );
   // What the key may do and until when, in one line, its end chosen at its
   // end; then who connected meanwhile, and what went wrong.
   const keyLine = (
     <>
       <div className={styles.securityRow} data-agent-key-line={lifetime}>
         <div className={styles.securityInstruction}>
-          <span>{keyEnds ? t("agents.keyLine", { date: keyEnds }) : t("agents.keyLineNoExpiry")}</span>
-          {/* The way to give an agent less, where it is made: the usual way reaches all its person reaches. */}
-          <span data-agent-narrow-line>{t(workspaceId === null ? "agents.narrowLineNoWorkspace" : guest ? "agents.narrowLineGuest" : "agents.narrowLine")}</span>
-          {/* Where the messenger answers, what the text's agent does there without asking each time. */}
-          {messengerLine ? <span data-agent-messenger-line>{messengerLine}</span> : null}
+          <span>{keyEnds ? t(kept ? "agents.keyLineKept" : "agents.keyLine", { date: keyEnds })
+            : t(kept ? "agents.keyLineKeptNoExpiry" : "agents.keyLineNoExpiry")}</span>
+          {workspaceId === null ? <span>{t("agents.narrowLineNoWorkspace")}</span> : null}
+          {/* Where the messenger answers, what the text's agent does there without asking each time: one kept to pages has no way there. */}
+          {messengerLine && !kept ? <span data-agent-messenger-line>{messengerLine}</span> : null}
         </div>
         <AppSelect look="value" plain="ticked" menuWidth={180} menuGap={8} menuAlign="end" aria-label={t("personalAccessTokenExpiryLabel")}
-          value={lifetime} onChange={(event) => { setLifetime(event.target.value as AgentKeyLifetime); setPrompt(""); }}>
+          value={lifetime} onChange={(event) => { setLifetime(event.target.value as AgentKeyLifetime); letTextGo(); }}>
           {keyLifetimesWithin(heldDays, true).map((value) => <option key={value} value={value}>{t(KEY_LIFETIME_KEYS[value])}</option>)}
         </AppSelect>
       </div>
@@ -368,7 +399,15 @@ export function AgentConnect({
       {error ? <div className={styles.errorText} role="alert">{error}</div> : null}
     </>
   );
-  const connectorRow = address.outside ? (
+  // The ways an agent connects by signing in, or by this computer's own
+  // command, give it everything its person reaches: they stand only for that
+  // choice, and the other says so in their place.
+  const keptWays = kept ? (
+    <div className={styles.securityRow} data-agent-kept-ways>
+      <div className={styles.securityInstruction}><span>{t("agents.reach.otherWays")}</span></div>
+    </div>
+  ) : null;
+  const connectorRow = address.outside && !kept ? (
     <div className={styles.securityRow} data-agent-connector>
       <div className={styles.securityInstruction}>
         <strong>{t("agents.kind.app")}</strong>
@@ -385,6 +424,7 @@ export function AgentConnect({
   if (phoneApp) {
     return (
       <div className={styles.plainGroup} data-agent-connect="phone">
+        {reachRow}
         <div className={styles.securityRow} data-agent-prompt>
           <div className={styles.securityInstruction}>
             <strong>{t("agents.phoneSendTitle")}</strong>
@@ -395,7 +435,7 @@ export function AgentConnect({
           </button>
         </div>
         {keyLine}
-        {connectorRow ?? (
+        {keptWays ?? connectorRow ?? (
           <div className={styles.securityRow} data-agent-needs-outside data-agent-unencrypted-public={address.unencryptedPublic || undefined}>
             <div className={styles.securityInstruction}>
               <strong>{t("agents.kind.app")}</strong>
@@ -408,13 +448,15 @@ export function AgentConnect({
             ) : null}
           </div>
         )}
-        {address.outside ? <AgentConnectorGuide mcpUrl={address.mcpUrl} /> : null}
+        {address.outside && !kept ? <AgentConnectorGuide mcpUrl={address.mcpUrl} /> : null}
         {chooseAddress}
       </div>
     );
   }
   return (
     <div ref={ways} className={styles.plainGroup} data-agent-connect>
+      {/* The first run leads with its button, as the step's head says what to do. */}
+      {firstRun ? null : reachRow}
       {firstRun ? (
         <div className={agentStyles.copyAlone} data-agent-prompt>{copyButton}</div>
       ) : (
@@ -425,7 +467,7 @@ export function AgentConnect({
           {copyButton}
         </div>
       )}
-      {firstRun ? null : needsOutside}
+      {firstRun ? reachRow : needsOutside}
       {keyLine}
       {/* The other ways stand with the copy button, over the example: under it they
           and what they open lay below a window's foot, not seen. */}
@@ -445,7 +487,7 @@ export function AgentConnect({
         </div>
         {firstRun ? needsOutside : null}
         {/* An agent on Leafen's own computer connects by its command, asking its person in the conversation first. */}
-        {onPlatform ? null : <div className={styles.securityRow} data-agent-command="this-computer">
+        {onPlatform || kept ? null : <div className={styles.securityRow} data-agent-command="this-computer">
           <div className={styles.securityInstruction}>
             <strong>{t("agents.thisComputer")}</strong>
             <code className={`${styles.securityCode} ${agentStyles.wrapped}`}>{thisComputerText}</code>
@@ -456,13 +498,16 @@ export function AgentConnect({
             {t("agents.copyPrompt")}
           </button>
         </div>}
-        <AgentAllowByCode session={session} lifetime={lifetime} keyEnds={keyEnds} onAllowed={onCodeMade} />
-        {connectorRow}
-        {address.outside ? <AgentConnectorGuide mcpUrl={address.mcpUrl} /> : null}
-        <div className={agentStyles.installLinks}>
-          <a className={styles.secondaryButton} href={links.cursor}>{t("agents.cursor")}</a>
-          <a className={styles.secondaryButton} href={links.vscode}>{t("agents.vscode")}</a>
-        </div>
+        <AgentAllowByCode session={session} workspaceId={workspaceId} lifetime={lifetime} keyEnds={keyEnds}
+          reach={reach} onReach={(next) => { letTextGo(); setReach(next); }} onAllowed={onCodeMade} />
+        {keptWays ?? <>
+          {connectorRow}
+          {address.outside ? <AgentConnectorGuide mcpUrl={address.mcpUrl} /> : null}
+          <div className={agentStyles.installLinks}>
+            <a className={styles.secondaryButton} href={links.cursor}>{t("agents.cursor")}</a>
+            <a className={styles.secondaryButton} href={links.vscode}>{t("agents.vscode")}</a>
+          </div>
+        </>}
         <div className={styles.securityRow}>
           <div className={styles.securityInstruction}>
             <strong>{t("agents.instructionTitle")}</strong>

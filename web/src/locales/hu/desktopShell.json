@@ -126,6 +126,7 @@
   },
   "page": {
     "leaveAsk": "Biztosan el akarod hagyni ezt az oldalt?",
+    "leaveUnsaved": "Előfordulhat, hogy a módosításaid nem mentődnek.",
     "leave": "Oldal elhagyása",
     "stay": "Maradás az oldalon",
     "useCamera": "Engedélyezed, hogy a(z) {{site}} használja a kamerádat?",

@@ -61,15 +61,15 @@ func (preview DatabasePropertyAccessPreview) Inherited() bool {
 // explainPropertyAccessPreview gives the level shown its reason; reader and
 // rule are nil where the property has no rule.
 func explainPropertyAccessPreview(app core.App, target databasePropertyAccessTarget, dataSourceID, personID string,
-	reader *databasePropertyAccessReader, rule *databasePropertyAccessRule, role pageAccessRole, level string) (DatabasePropertyAccessPreview, error) {
+	reader *databasePropertyAccessReader, rule *databasePropertyAccessRule, role databaseSourceRole, level string) (DatabasePropertyAccessPreview, error) {
 	preview := DatabasePropertyAccessPreview{Level: level, Reason: propertyAccessPreviewInherited}
 	switch {
-	case role == pageAccessRoleNone:
+	case role.Role == pageAccessRoleNone:
 		preview.Reason = propertyAccessPreviewNoDatabaseAccess
 		return preview, nil
-	case role >= pageAccessRoleFullAccess:
+	case role.Role >= pageAccessRoleFullAccess:
 		preview.Reason = propertyAccessPreviewFullAccess
-		return preview, preview.explainVia(app, target, personID)
+		return preview, preview.explainVia(app, target, personID, role)
 	}
 	var decider *storedDatabasePropertyAccessException
 	if rule != nil {
@@ -100,8 +100,8 @@ func explainPropertyAccessPreview(app core.App, target databasePropertyAccessTar
 	case rule != nil && rule.DefaultLevel != propertyAccessInherit:
 		preview.Reason = propertyAccessPreviewDefaultAccess
 	default:
-		preview.Comment = role == pageAccessRoleComment
-		if err := preview.explainVia(app, target, personID); err != nil {
+		preview.Comment = role.Role == pageAccessRoleComment
+		if err := preview.explainVia(app, target, personID, role); err != nil {
 			return DatabasePropertyAccessPreview{}, err
 		}
 	}
@@ -113,36 +113,38 @@ func explainPropertyAccessPreview(app core.App, target databasePropertyAccessTar
 	return preview, err
 }
 
-// explainVia names how the database gave the person their access, from the
-// access decision's source (page_access_source.go).
-func (preview *DatabasePropertyAccessPreview) explainVia(app core.App, target databasePropertyAccessTarget, personID string) error {
+// explainVia names how the database gave the person their access: by its own
+// shares, or from its page's access decision's source (page_access_source.go).
+func (preview *DatabasePropertyAccessPreview) explainVia(app core.App, target databasePropertyAccessTarget, personID string, role databaseSourceRole) error {
 	preview.Via = "database"
-	authorization, err := authorizePageAccessRole(app, personID, target.PageID, pageAccessRoleView)
-	if isPermissionDenied(err) {
-		return nil
+	source := pageAccessSource{}
+	var err error
+	if role.OwnShares.ContainerID != "" {
+		source, err = databaseShareSource(app, target.WorkspaceID, personID, role.OwnShares)
+	} else {
+		var authorization pageAuthorization
+		authorization, err = authorizePageAccessRole(app, personID, target.PageID, pageAccessRoleView)
+		if isPermissionDenied(err) {
+			return nil
+		}
+		source = authorization.Source
+		if err == nil && source.Kind == pageAccessFromShares {
+			source, err = pageShareSource(app, target.WorkspaceID, target.PageID, personID, authorization.apartFromHold().AccessRole)
+		}
 	}
 	if err != nil {
 		return err
 	}
-	switch authorization.Source.Kind {
+	switch source.Kind {
 	case pageAccessFromTeamspace:
 		preview.Via = "teamspace"
-	case pageAccessFromShares:
-		source, err := pageShareSource(app, target.WorkspaceID, target.PageID, personID, authorization.apartFromHold().AccessRole)
-		if err != nil {
-			return err
-		}
-		switch source.Kind {
-		case pageAccessFromWorkspace:
-			preview.Via = "workspace"
-		case pageAccessFromGroup:
-			preview.Via = "group"
-			if preview.ViaGroupName, err = workspaceGroupName(app, target.WorkspaceID, source.GroupID); err != nil {
-				return err
-			}
-		}
+	case pageAccessFromWorkspace:
+		preview.Via = "workspace"
+	case pageAccessFromGroup:
+		preview.Via = "group"
+		preview.ViaGroupName, err = workspaceGroupName(app, target.WorkspaceID, source.GroupID)
 	}
-	return nil
+	return err
 }
 
 // propertyAccessPreviewConditions are the person-property exceptions above

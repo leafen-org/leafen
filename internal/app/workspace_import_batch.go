@@ -112,6 +112,9 @@ func (r *durableJobRunner) createWorkspaceImportBatch(event *core.RequestEvent) 
 		return workspaceImportRefused(event, problem)
 	}
 	requestHash := workspaceImportBatchRequestHash(workspaceID, input)
+	if err := settleImportBatch(event.App, workspaceID, requestHash, input.Total, input.ParentPageID, input.DataSourceID); err != nil {
+		return workspaceImportBatchRefusal(event, err, "outside", user.Id, workspaceID, input.ParentPageID, input.DataSourceID)
+	}
 	jobID, duplicate, reused, ended := "", false, false, false
 	err = event.App.RunInTransaction(func(txApp core.App) error {
 		if _, err := authorizeWorkspaceImportAdmission(txApp, user.Id, workspaceID, "", input.DataSourceID, ""); err != nil {
@@ -137,7 +140,7 @@ func (r *durableJobRunner) createWorkspaceImportBatch(event *core.RequestEvent) 
 			return err
 		}
 		jobID = security.RandomString(15)
-		payload, err := json.Marshal(workspaceImportJobPayload{
+		payload, err := jobPayload(txApp, workspaceImportJobPayload{
 			SchemaVersion: 1, Format: workspaceImportFormatFileBatch, Title: input.Title, Locale: workspaceImportLocaleOf(txApp, user.Id, input.Locale),
 			ParentPageID: input.ParentPageID, TeamspaceID: input.TeamspaceID, DataSourceID: input.DataSourceID,
 			FillEmptyPage: input.FillEmptyPage && input.ParentPageID != "",
@@ -393,6 +396,10 @@ func readWorkspaceImportBatchItems(app core.App, jobID string, after, limit int,
 	}
 	items := make([]workspaceImportBatchItem, 0, len(rows))
 	for _, row := range rows {
+		// One that goes in once more has none yet (workspaceImportBatchAgain).
+		if row.State == workspaceImportBatchItemReceived || row.State == workspaceImportBatchItemImporting {
+			row.ErrorCode = ""
+		}
 		items = append(items, workspaceImportBatchItem{
 			Position: row.Position, Kind: row.Kind, Name: row.Name, PageID: row.PageID, State: row.State,
 			ErrorCode: row.ErrorCode, Message: row.Message, Details: row.Details,

@@ -18,7 +18,7 @@ import { menuKeyHint } from "@/lib/menuKeyHint";
 import { keepLayerKeys } from "@/lib/overlayLayer";
 import { archivesPages, duplicatesToPrivate, pageMenuForPointer } from "@/lib/pageReaderChrome";
 import { touchScreen } from "@/lib/screenKind";
-import { type DimmedRowTip, type PageMoveRow, usePageMenuDimmedTips } from "@/lib/dimmedRowTips";
+import type { DimmedRowTip, PageMoveRow, PageTrashRow } from "@/lib/dimmedRowTips";
 import { useRecentPageRemoval } from "./sidebar/useRecentsRemoval";
 
 /**
@@ -60,6 +60,7 @@ export function RowMenuSidebarActions({
   guest = false,
   guestRows,
   aboveClosed = false,
+  trash,
   sharedHead = false,
   move,
   heldBy = "",
@@ -95,8 +96,10 @@ export function RowMenuSidebarActions({
   guest?: boolean;
   /** A guest's rows by their access (useGuestRowMenu). */
   guestRows?: GuestSidebarRows;
-  /** The page above isn't theirs to edit, so the page doesn't go to the trash (usePageLeavesAbove). */
+  /** The page above isn't theirs to edit, so its copy goes to their private pages (duplicatesToPrivate). */
   aboveClosed?: boolean;
+  /** "휴지통으로 이동" by the rule of every menu of the page (usePageTrashRow). */
+  trash?: PageTrashRow;
   /** A member's row heading their Shared section, whose copy goes to their private pages (duplicatesToPrivate). */
   sharedHead?: boolean;
   /** "옮기기" by the rule of every menu of the page (usePageMoveRow); lit when left out. */
@@ -118,7 +121,7 @@ export function RowMenuSidebarActions({
   onOpenInNewTab(): void;
   onOpenInSidePeek?: () => void;
   onRename?: () => void;
-  /** None at the top of a teamspace a member may not edit in (offersPageTrash). */
+  /** None at the top of a teamspace a member may not edit in (usePageTrashRow). */
   onTrash?: () => void;
   onWiki?: () => void;
   /** Turning it into a teamspace of its own, for an owner of its teamspace (usePageTeamspaceConversion). */
@@ -135,7 +138,6 @@ export function RowMenuSidebarActions({
   const convertRow = beside?.kind === "convert" ? beside.row : null;
   const besideHover = useSubmenuHover(beside?.kind ?? null, (kind, row) => setBeside({ kind, row }), () => setBeside(null));
   // A guest's rows dimmed by their access say why beside them, as the page's "⋯" (usePageMenuDimmedTips).
-  const dimmedTips = usePageMenuDimmedTips();
   // A touch screen's menu has no rename, opens nor keys (pageMenuForPointer).
   const pointer = pageMenuForPointer(touchScreen());
   const keys = (mac: string) => (pointer ? menuKeyHint(mac) : undefined);
@@ -171,8 +173,7 @@ export function RowMenuSidebarActions({
         t(archiveState === "archived" ? "rowMenu:actions.unarchive" : "rowMenu:actions.archive"), onArchive, undefined, lockedForMe)
       : null,
     canEdit && !favoritesList && onTrash
-      ? item("trash", <Trash size="regular" aria-hidden="true" />, t("rowMenu:actions.moveToTrash"), onTrash, undefined, lockedForMe || aboveClosed || (guestRows ? !guestRows.trash : false),
-        lockedForMe ? undefined : dimmedTips.trash)
+      ? item("trash", <Trash size="regular" aria-hidden="true" />, t("rowMenu:actions.moveToTrash"), onTrash, undefined, trash ? !trash.trashes : lockedForMe, trash?.tip)
       : null,
     // Undoing a wiki asks over the closed menu (confirmWikiUndo).
     onWiki && canEdit && !lockedForMe && !database ? onTeamspace

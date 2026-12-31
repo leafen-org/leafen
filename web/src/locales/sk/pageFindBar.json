@@ -3,11 +3,24 @@
     "label": "Hľadať na stránke"
   },
   "input": {
-    "placeholder": "Hľadať alebo nahradiť…"
+    "placeholder": "Hľadať alebo nahradiť…",
+    "replacement": "Nahradiť za…"
   },
   "actions": {
     "previous": "Predchádzajúca zhoda",
     "next": "Ďalšia zhoda",
+    "replace": "Nahradiť",
+    "replaceOne": "Nahradiť",
+    "replaceAll": "Nahradiť všetko",
     "close": "Zavrieť hľadanie"
-  }
+  },
+  "replaced_one": "Nahradil sa {{count}} výskyt.",
+  "replaced_few": "Nahradili sa {{count}} výskyty.",
+  "replaced_many": "Nahradilo sa {{count}} výskytu.",
+  "replaced_other": "Nahradilo sa {{count}} výskytov.",
+  "replacedLeft_one": "{{count}} výskyt sa tu nedá nahradiť, napríklad v názve alebo v databáze, a zostane tak, ako je.",
+  "replacedLeft_few": "{{count}} výskyty sa tu nedajú nahradiť, napríklad v názve alebo v databáze, a zostanú tak, ako sú.",
+  "replacedLeft_many": "{{count}} výskytu sa tu nedá nahradiť, napríklad v názve alebo v databáze, a zostane tak, ako je.",
+  "replacedLeft_other": "{{count}} výskytov sa tu nedá nahradiť, napríklad v názve alebo v databáze, a zostanú tak, ako sú.",
+  "replaceNone": "Tu sa nedá nič nahradiť."
 }

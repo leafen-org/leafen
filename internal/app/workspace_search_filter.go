@@ -368,7 +368,7 @@ func loadWorkspaceSearchCandidateFacts(app core.App, ids []string) (map[string]w
 			COALESCE([[row_record]].[[archived_at]], '') AS [[archived]]
 		FROM {{leafen_database_row_pages}} [[item]]
 		LEFT JOIN {{leafen_pages}} [[row_record]] ON [[row_record]].[[id]] = [[item]].[[row_id]]
-		LEFT JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[item]].[[container_page_id]]
+		LEFT JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = ` + databaseReadPageSQL("[[item]].[[data_source_id]]", "[[item]].[[container_page_id]]") + `
 		WHERE [[item]].[[row_id]] IN (SELECT [[value]] FROM json_each({:ids}))
 	`).Bind(dbx.Params{"ids": string(encoded)}).All(&items); err != nil {
 		return nil, err

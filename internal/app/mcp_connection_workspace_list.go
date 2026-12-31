@@ -39,10 +39,18 @@ func connectionWorkspaceList(app core.App, connectionID string) ([]mcpWorkspaceL
 	if err != nil {
 		return nil, err
 	}
+	ids := make([]string, 0, len(rows))
+	for _, row := range rows {
+		ids = append(ids, row.ID)
+	}
+	plugins, err := pluginWorkspaceSlugs(app, ids)
+	if err != nil {
+		return nil, err
+	}
 	list := make([]mcpWorkspaceListItem, 0, len(rows))
 	for _, row := range rows {
-		list = append(list, mcpWorkspaceListItem{ID: row.ID, Name: row.Name,
-			Created: strings.Replace(strings.TrimSpace(row.Created), " ", "T", 1)})
+		item := mcpWorkspaceListItem{ID: row.ID, Name: row.Name, PagePlugin: plugins[row.ID], Created: strings.Replace(strings.TrimSpace(row.Created), " ", "T", 1)}
+		list = append(list, item.standing(app))
 	}
 	return list, nil
 }
@@ -97,6 +105,20 @@ type mcpWorkspaceListItem struct {
 	ID      string `json:"id"`
 	Name    string `json:"name"`
 	Created string `json:"created" jsonschema:"When the workspace was made: workspaces of the same name differ by it and by id"`
+	// The page plugin whose own workspace it is (connection_plugin_workspaces.go).
+	PagePlugin string `json:"page_plugin,omitempty" jsonschema:"The page plugin whose own workspace this is: its databases are read and changed here"`
+	// Its move to another server (workspace_moved_answer.go).
+	Moving  bool   `json:"moving,omitzero" jsonschema:"The workspace is on its way to another Leafen server and takes no changes here meanwhile"`
+	MovedTo string `json:"moved_to,omitempty" jsonschema:"The Leafen server the workspace moved to: here it is only read, and changes are made there"`
+}
+
+// standing is the workspace with what its row in the app says of its move,
+// told as an agent looks for where to work: listed as any other, one that
+// moved away was written to and refused.
+func (item mcpWorkspaceListItem) standing(app core.App) mcpWorkspaceListItem {
+	state, to := workspaceMoveShown(app, item.ID)
+	item.Moving, item.MovedTo = state == workspaceMoveSending, to
+	return item
 }
 
 // listMCPWorkspaces lists the workspaces a connection reaches.
@@ -105,15 +127,20 @@ func listMCPWorkspaces(app core.App, authority mcpAuthority) ([]mcpWorkspaceList
 	if err != nil {
 		return nil, err
 	}
+	plugins, err := pluginWorkspaceSlugs(app, authority.pluginWorkspaceIDs)
+	if err != nil {
+		return nil, err
+	}
 	workspaces := make([]mcpWorkspaceListItem, 0, len(authority.ApprovedWorkspaces))
 	for _, workspace := range authority.ApprovedWorkspaces {
-		workspaces = append(workspaces, mcpWorkspaceListItem{ID: workspace.ID, Name: workspace.Name, Created: made[workspace.ID]})
+		workspaces = append(workspaces, mcpWorkspaceListItem{ID: workspace.ID, Name: workspace.Name, PagePlugin: plugins[workspace.ID],
+			Created: made[workspace.ID]}.standing(app))
 	}
 	return workspaces, nil
 }
 
-// mcpWorkspacesMade is when each workspace a connection reaches was made, as
-// RFC 3339 writes it.
+// mcpWorkspacesMade is when each workspace a connection reaches was made, on
+// the clock of the person it acts for.
 func mcpWorkspacesMade(app core.App, authority mcpAuthority) (map[string]string, error) {
 	rows := []struct {
 		ID      string `db:"id"`
@@ -131,7 +158,7 @@ func mcpWorkspacesMade(app core.App, authority mcpAuthority) (map[string]string,
 	}
 	made := map[string]string{}
 	for _, row := range rows {
-		made[row.ID] = strings.Replace(strings.TrimSpace(row.Created), " ", "T", 1)
+		made[row.ID] = personClockMillisOf(row.Created, authority.clock())
 	}
 	return made, nil
 }

@@ -13,3 +13,8 @@ button,
   word-break: keep-all;
   overflow-wrap: break-word;
 }
+/* A line in a card or a row that is a button is as wide as the button at most, where it breaks: with no spaces in it, a
+   Japanese or a Chinese one counted as one word as wide as itself, and ran out of its card. */
+:where(button) > :where(span, small, strong, b, p, div) {
+  max-inline-size: 100%;
+}

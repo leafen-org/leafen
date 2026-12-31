@@ -296,23 +296,38 @@ func updateScheduledBackup(event *core.RequestEvent) error {
 	s3Changed := input.S3Endpoint != current.S3Endpoint || input.S3Region != current.S3Region ||
 		input.S3Bucket != current.S3Bucket || input.S3Prefix != current.S3Prefix ||
 		input.S3AccessKey != current.S3AccessKey || s3Cipher != current.S3Secret || input.S3PathStyle != current.S3PathStyle
+	// All the server holds goes to the place from then on, and what is tried
+	// there now is written there: an agent that read what came from outside
+	// asks before either (outside_settings.go).
+	wanted.Enabled, wanted.WebDAVUsername = input.Enabled, input.WebDAVUsername
+	if held, err := heldBeforeOutside(event, backupsGoTo(current, wanted)...); held {
+		return err
+	}
 	// A place off this machine is written to once as the save turns backups
 	// on; one saved while they're off is kept as given and tried as they
 	// turn on (scheduled_backup_place_check.go).
 	if input.Enabled {
-		if answered, err := refuseScheduledBackupPlace(event, input, current); answered {
+		if answered, err := refuseScheduledBackupPlace(event, &input, current); answered {
 			return err
 		}
+	}
+	if asked, err := askBeforePasswordStops(event, current, input.Password != "" || input.ClearPassword); asked {
+		return err
 	}
 	// A schedule turned on, sent elsewhere, or sealed another way backs up
 	// right away.
 	moved := input.Target != current.Target || (folderTarget && input.Folder != current.Folder) ||
 		(input.Target == scheduledBackupTargetWebDAV && webdavChanged) || (s3Target && s3Changed)
 	startNow := input.Enabled && (!current.Enabled || moved || passwordCipher != current.PasswordCipher)
+	// How many the last one left kept is told of the place it went to:
+	// another place isn't one they are gone from (scheduledBackupsMissing).
+	// The same place with other credentials holds them still.
+	elsewhere := input.Target != current.Target || (folderTarget && input.Folder != current.Folder) ||
+		(input.Target == scheduledBackupTargetWebDAV && input.WebDAVURL != current.WebDAVURL) ||
+		(s3Target && (input.S3Endpoint != current.S3Endpoint || input.S3Bucket != current.S3Bucket || input.S3Prefix != current.S3Prefix))
 	// Off, or sent elsewhere, the replica goes with the backups: a standby that
 	// follows it where it was is let go first (replica_standby_released.go).
-	wanted.Enabled, wanted.ReplicationEnabled = input.Enabled, current.ReplicationEnabled
-	wanted.WebDAVUsername, wanted.WebDAVPassword = input.WebDAVUsername, webdavCipher
+	wanted.ReplicationEnabled, wanted.WebDAVPassword = current.ReplicationEnabled, webdavCipher
 	wanted.S3Region, wanted.S3Prefix, wanted.S3AccessKey = input.S3Region, input.S3Prefix, input.S3AccessKey
 	wanted.S3Secret, wanted.S3PathStyle = s3Cipher, input.S3PathStyle
 	if replicaLeaves(event.Request.Context(), event.App, current, wanted) {
@@ -323,7 +338,7 @@ func updateScheduledBackup(event *core.RequestEvent) error {
 	// A password given wraps the backup key in this same write, so a run
 	// never finds backups on before the key that seals them exists
 	// (scheduled_backup_key_wrap.go).
-	err = saveScheduledBackupRow(event.App, `
+	err = saveScheduledBackupRow(event.Request.Context(), event.App, `
 		UPDATE {{leafen_scheduled_backups}} SET [[revision]] = [[revision]] + 1, [[enabled]] = {:enabled},
 			[[target]] = {:target}, [[folder]] = {:folder}, [[webdav_url]] = {:webdavURL},
 			[[webdav_username]] = {:webdavUsername}, [[webdav_password_cipher]] = {:webdavCipher},
@@ -334,7 +349,8 @@ func updateScheduledBackup(event *core.RequestEvent) error {
 			[[password_cipher]] = {:passwordCipher},
 			[[backup_master_cipher]] = CASE WHEN {:wrapKey} THEN {:master} ELSE [[backup_master_cipher]] END,
 			[[backup_key_record]] = CASE WHEN {:wrapKey} THEN {:record} ELSE [[backup_key_record]] END,
-			[[next_run_at]] = CASE WHEN {:startNow} THEN 0 ELSE [[next_run_at]] END
+			[[next_run_at]] = CASE WHEN {:startNow} THEN 0 ELSE [[next_run_at]] END,
+			[[snapshot_count]] = CASE WHEN {:elsewhere} THEN 0 ELSE [[snapshot_count]] END
 		WHERE [[id]] = 'default' AND [[revision]] = {:revision}
 	`, dbx.Params{
 		"enabled": input.Enabled, "target": input.Target, "folder": input.Folder, "webdavURL": input.WebDAVURL,
@@ -342,19 +358,16 @@ func updateScheduledBackup(event *core.RequestEvent) error {
 		"keep": input.Keep, "now": time.Now().UnixMilli(), "startNow": startNow, "revision": input.Revision,
 		"passwordCipher": passwordCipher, "s3Endpoint": input.S3Endpoint, "s3Region": input.S3Region,
 		"s3Bucket": input.S3Bucket, "s3Prefix": input.S3Prefix, "s3AccessKey": input.S3AccessKey, "s3Cipher": s3Cipher,
-		"s3PathStyle": input.S3PathStyle,
-	}, input.Revision, input.Password, input.ClearPassword && hasPassword)
+		"s3PathStyle": input.S3PathStyle, "elsewhere": elsewhere,
+	}, input.Revision, input.Password, input.ClearPassword && hasPassword, moved)
 	if errors.Is(err, errScheduledBackupConflict) {
 		return apiError(event, http.StatusConflict, errorCodeScheduledBackupConflict, "The backup schedule changed elsewhere.")
 	}
-	if errors.Is(err, errBackupProtectionLast) {
+	if errors.Is(err, errBackupProtectionLast) || errors.Is(err, errScheduledBackupPlaceOpened) || errors.As(err, &errBackupPlaceKeptOld{}) {
 		return backupProtectionError(event, err)
 	}
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeAdministratorSettingsSaveFailed, "Couldn't save the backup schedule.", err)
-	}
-	if input.Password != "" || input.ClearPassword {
-		publishBackupKeyRecord(event.Request.Context(), event.App)
 	}
 	notifyScheduledBackupRunner(event.App)
 	saved, err := loadScheduledBackup(event.App)
@@ -403,6 +416,13 @@ func runScheduledBackupNow(event *core.RequestEvent) error {
 		BackupStarted: running == nil})
 }
 
+// scheduledBackupsMissing is how many of this server's backups there were at
+// the end of the last one are gone from a place that holds own of them now:
+// the backup screen's count and the restore screen's.
+func scheduledBackupsMissing(stored storedScheduledBackup, own int) int {
+	return max(stored.SnapshotCount-own, 0)
+}
+
 func projectScheduledBackup(stored storedScheduledBackup) administratorScheduledBackup {
 	at := func(milliseconds int64) string {
 		if milliseconds <= 0 {
@@ -413,7 +433,7 @@ func projectScheduledBackup(stored storedScheduledBackup) administratorScheduled
 	next := ""
 	if stored.Enabled && stored.targetSet() {
 		// Its own time, or sooner the try again after a run that failed (scheduled_backup_next_time.go).
-		next = at(max(scheduledBackupDueAt(stored).UnixMilli(), 1))
+		next = at(max(scheduledBackupDueAt(stored, time.Now()).UnixMilli(), 1))
 		if stored.RunRequested || stored.NextRunAt == 0 {
 			next = time.Now().UTC().Format(time.RFC3339)
 		}
@@ -429,7 +449,7 @@ func projectScheduledBackup(stored storedScheduledBackup) administratorScheduled
 	// how many recorded as kept it no longer holds.
 	snapshots, snapshotsMissing := stored.SnapshotCount, 0
 	if present, read := folderSnapshotsPresent(stored.Folder); target == scheduledBackupTargetFolder && read {
-		snapshots, snapshotsMissing = present, max(stored.SnapshotCount-present, 0)
+		snapshots, snapshotsMissing = present, scheduledBackupsMissing(stored, present)
 	}
 	_, passwordWrapped := backupProtectionWays(stored)
 	passwordWrapped = passwordWrapped || stored.PasswordCipher != ""

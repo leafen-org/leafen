@@ -31,6 +31,11 @@ func (r *durableJobRunner) retryNotionImportFileOutcome(event *core.RequestEvent
 	// readErr is what failed a read the disposition names as an error.
 	var readErr error
 	err := withAuthorizedNotionImportRead(event.Request.Context(), event.App, user.Id, workspaceID, func(txApp core.App) error {
+		// It puts a file in, which a workspace moved to another server,
+		// its imports still read, takes no more.
+		if err := authorizeNotionImportPublication(txApp, user.Id, workspaceID); err != nil {
+			return err
+		}
 		job, readErr = loadStoredJob(txApp, jobID, user.Id)
 		if errors.Is(readErr, sql.ErrNoRows) ||
 			(readErr == nil && (job.WorkspaceID != workspaceID || job.Kind != notionImportJobKind)) {
@@ -137,7 +142,7 @@ func (r *durableJobRunner) retryNotionImportFileOutcome(event *core.RequestEvent
 	if providerErr != nil || block.ID != sourceID || notionImportFileKind(block) != task.Kind || !fileBlock || providerFile.Type != "file" {
 		return apiError(event, http.StatusConflict, errorCodeNotionImportFilePermanent, "The Notion source file isn't valid yet.")
 	}
-	fetched, err := fetchNotionFile(event.Request.Context(), event.App, providerFile.File.URL)
+	fetched, err := fetchNotionSourceFile(event.Request.Context(), event.App, client, providerFile.File.URL)
 	if err != nil {
 		return retryNotionFileFetchError(event, job, payload, task, err)
 	}

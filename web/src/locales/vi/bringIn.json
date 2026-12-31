@@ -1,0 +1,305 @@
+{
+  "entry": "Nhập từ liên kết",
+  "entryAbout": "Liên kết được chia sẻ từ một Leafen khác",
+  "close": "Đóng",
+  "cancel": "Hủy",
+  "paste": {
+    "lead": "Hãy dán liên kết mà ai đó đã chia sẻ với bạn. Trang, kênh, tệp và ứng dụng sẽ được đưa vào đúng nơi của từng loại.",
+    "field": "Liên kết được chia sẻ",
+    "placeholder": "Ví dụ: https://…/take/…",
+    "look": "Xem thử",
+    "orFile": "Bạn nhận được dưới dạng tệp? Hãy thả vào đây hoặc {{choose}}.",
+    "choose": "chọn tệp",
+    "dropHere": "Thả vào đây",
+    "sending": "Đang gửi tệp… {{percent}}%",
+    "openedWith": "Hãy kiểm tra liên kết rồi xem thử. Chưa có gì được đọc.",
+    "orFileHere": "Bạn nhận được dưới dạng tệp? Hãy {{choose}}."
+  },
+  "refused": {
+    "here": "Trang này đã có trên máy chủ này.",
+    "openHere": "Mở trang",
+    "app": "Đây là một ứng dụng trên GitHub. Quản trị viên máy chủ sẽ cài đặt ứng dụng này từ Quản lý ứng dụng.",
+    "appHere": "Đây là một ứng dụng trên GitHub. Bạn có thể cài đặt ứng dụng này từ Quản lý ứng dụng.",
+    "openApps": "Mở Quản lý ứng dụng",
+    "otherTool": "Đây không phải là liên kết của Leafen. Để chuyển dữ liệu từ một công cụ khác, hãy dùng mục Nhập trong Cài đặt.",
+    "openImport": "Mở mục Nhập",
+    "notSecure": "Chỉ có thể tải tệp xuống từ địa chỉ https.",
+    "noLink": "Hãy dán một liên kết được chia sẻ từ Leafen. Liên kết đó có chứa /take/.",
+    "notShare": "Hãy chọn một tệp được chia sẻ từ Leafen (.leafenshare).",
+    "tooMany": "Bạn đang nhập từ nhiều nơi cùng lúc. Hãy thử lại sau một phút.",
+    "notReady": "Máy chủ này chưa thể nhập từ liên kết. Hãy cập nhật máy chủ.",
+    "noWorkspace": "Để nhập từ tệp, bạn cần có không gian làm việc. Nhập từ liên kết thì không cần.",
+    "failed": "Không thể nhập mục này. Hãy thử lại."
+  },
+  "reading": {
+    "title": "Đang đọc những gì bên trong…",
+    "from": "Đang đọc từ {{host}}.",
+    "fromFile": "Đang đọc tệp.",
+    "packing": "Máy chủ kia đang tạo tệp từ những gì hiện có ở đó. Khi tệp sẵn sàng, việc này sẽ tự tiếp tục."
+  },
+  "from": {
+    "host": "Được chia sẻ từ {{host}}",
+    "file": "Từ một tệp",
+    "listed": "Từ danh sách của Leafen",
+    "notSecure": "Địa chỉ này không được mã hóa",
+    "made": "Ngày tạo: {{date}}",
+    "shapeOnly": "Chỉ cấu trúc, không kèm nội dung",
+    "sharers": "Lời của người đã chia sẻ"
+  },
+  "ask": {
+    "title": "Nhập",
+    "contains": "Bên trong có gì",
+    "choose": "Chọn mục cần nhập",
+    "place": "Nhập vào đâu?",
+    "placeLabel": "Nơi nhập vào",
+    "placeSearch": "Tìm nơi nhập vào…",
+    "placeNone": "Không có nơi nào phù hợp.",
+    "placeFailed": "Không thể tải danh sách nơi nhập vào.",
+    "placeNowhere": "Không có nơi nào để nhập vào",
+    "roles": "Ai đảm nhận từng vai trò?",
+    "rolesAbout": "Tên của những người đã chia sẻ không đi kèm, chỉ có vai trò của họ. Bạn có thể để trống một vai trò và chọn sau.",
+    "roleEmpty": "Để trống",
+    "roleMine": "Tôi đảm nhận tất cả",
+    "roleMe": "{{name}} (bạn)",
+    "roleSearch": "Tìm người…",
+    "roleNone": "Không có người nào phù hợp.",
+    "risky_other": "Sẽ bỏ qua {{count}} tệp có thể chạy chương trình trên máy tính.",
+    "riskyTaken_other": "Cũng sẽ nhập {{count}} tệp có thể chạy chương trình trên máy tính.",
+    "riskyChoose": "Chọn tệp",
+    "riskyHide": "Ẩn",
+    "shut_other": "Được nhập ở trạng thái tắt: {{list}}. Sau đó, bạn chọn những gì cần bật.",
+    "noPassword": "Việc nhập không bao giờ yêu cầu mật khẩu. Nếu có màn hình nào hỏi mật khẩu, đừng điền.",
+    "earlier": "Bạn đã nhập mục này vào {{date}}. Nếu nhập lại, sẽ có thêm một bản nữa, còn bản trước vẫn giữ nguyên.",
+    "openEarlier": "Mở bản trước",
+    "partly": "Mục này được tạo bằng Leafen phiên bản mới hơn nên có thể một số phần sẽ không nhập được.",
+    "bring": "Nhập",
+    "bringSome_other": "Nhập {{count}} mục",
+    "updateServer": "Mở phần cập nhật máy chủ",
+    "comesOn_other": "Được nhập ở trạng thái bật: {{list}}. Leafen đã xét duyệt nên có thể dùng ngay."
+  },
+  "reviewed": {
+    "mark": "Được Leafen xét duyệt",
+    "unmarked": "Chưa xét duyệt",
+    "none": "Leafen chưa xét duyệt nội dung này.",
+    "about": "Trợ lý AI của Leafen đã xem qua nội dung. Điều đó không bảo đảm rằng nội dung này an toàn.",
+    "by": "{{maker}}, {{version}}",
+    "some_other": "Leafen đã xét duyệt {{count}}/{{total}} mục",
+    "revoked": "Leafen đã thu hồi mục này.",
+    "instead": "Những gì liên kết này chia sẻ không phải là nội dung mà Leafen đã xét duyệt. Danh sách của Leafen có một mục đã xét duyệt mang cùng số:",
+    "bringInstead": "Nhập mục đã xét duyệt"
+  },
+  "kinds": {
+    "page": "Trang",
+    "workspace": "Không gian làm việc",
+    "channel": "Kênh Messenger",
+    "files": "Tệp",
+    "app": "Ứng dụng",
+    "setup": "Thiết lập trong ứng dụng",
+    "other": "Loại mới"
+  },
+  "counts": {
+    "pages_other": "{{count}} trang",
+    "databases_other": "{{count}} cơ sở dữ liệu",
+    "rows_other": "{{count}} hàng",
+    "files_other": "{{count}} tệp",
+    "folders_other": "{{count}} thư mục",
+    "canvases_other": "{{count}} canvas",
+    "lists_other": "{{count}} danh sách",
+    "workflows_other": "{{count}} quy trình làm việc",
+    "tabs_other": "{{count}} tab",
+    "channels_other": "{{count}} kênh",
+    "documents_other": "{{count}} tài liệu",
+    "sheets_other": "{{count}} bảng tính",
+    "slides_other": "{{count}} bản trình bày",
+    "other_other": "{{count}} mục khác",
+    "items_other": "{{count}} mục",
+    "links_other": "{{count}} liên kết",
+    "templates_other": "{{count}} mẫu",
+    "automations_other": "{{count}} tự động hóa",
+    "teamspaces_other": "{{count}} không gian nhóm",
+    "apps_other": "{{count}} ứng dụng",
+    "setups_other": "{{count}} thiết lập trong ứng dụng"
+  },
+  "what": {
+    "automation_other": "{{count}} tự động hóa",
+    "sends_other": "{{count}} nút gửi đi",
+    "frame_other": "{{count}} nội dung nhúng từ trang web khác",
+    "risky_other": "{{count}} tệp có thể chạy chương trình"
+  },
+  "risk": {
+    "program": "Chương trình",
+    "macro": "Tài liệu có macro",
+    "packed": "Tệp nén không thể xem bên trong"
+  },
+  "needs": {
+    "app": "Nội dung này cần có ứng dụng {{name}}.",
+    "turnOn": "Bật và tiếp tục",
+    "turnOnFirst": "Bật ngay",
+    "install": "Cài đặt ứng dụng",
+    "comesAfter": "Phần này sẽ được nhập sau khi bật hoặc cài đặt xong.",
+    "ask": "Nhờ quản trị viên máy chủ",
+    "asked": "Bạn đã gửi yêu cầu đến quản trị viên máy chủ. Việc nhập sẽ tiếp tục khi đã sẵn sàng.",
+    "administrator": "Quản trị viên máy chủ phải phê duyệt việc này.",
+    "byAdministrator": "Phần này sẽ được nhập sau khi quản trị viên máy chủ bật hoặc cài đặt xong.",
+    "off": {
+      "messenger": "Messenger đang tắt.",
+      "drive": "Drive đang tắt.",
+      "office": "Office đang tắt.",
+      "other": "{{name}} đang tắt trên máy chủ này."
+    },
+    "nowhere": {
+      "pages": "Bạn chưa ở trong không gian làm việc nào của Trang. Hãy tạo một không gian làm việc, rồi phần này sẽ được nhập.",
+      "messenger": "Bạn chưa ở trong không gian làm việc nào của Messenger. Hãy tạo một không gian làm việc, rồi phần này sẽ được nhập."
+    },
+    "open": {
+      "pages": "Mở Trang",
+      "messenger": "Mở Messenger"
+    },
+    "readApp": "Đã nhận được ứng dụng {{name}}. Hãy kiểm tra những gì ứng dụng này sử dụng rồi cài đặt, việc nhập sẽ tiếp tục."
+  },
+  "progress": {
+    "title": "Đang nhập…",
+    "waiting": "Đang chờ",
+    "file": "Đang tải xuống tệp: {{got}}/{{size}}",
+    "goesOn": "Bạn có thể đóng cửa sổ này. Việc nhập vẫn tiếp tục và hộp thư đến sẽ báo cho bạn khi hoàn tất.",
+    "stop": "Dừng",
+    "stopAbout": "Nếu dừng, những gì đã nhập cho đến lúc này cũng sẽ bị gỡ bỏ.",
+    "closeOnly": "Đóng và tiếp tục nhập",
+    "undoing": "Đang hoàn tác…",
+    "state": {
+      "chosen": "Sắp đến lượt",
+      "running": "Đang nhập",
+      "waiting": "Đang chờ",
+      "in": "Đã nhập",
+      "left": "Chưa được nhập",
+      "undone": "Đã hoàn tác"
+    },
+    "done": "{{done}}/{{total}}"
+  },
+  "failed": {
+    "title": "Không thể nhập mục này",
+    "goOn": "Tiếp tục tải xuống",
+    "again": "Thử lại",
+    "another": "Dán liên kết khác",
+    "canceled": "Đã dừng",
+    "canceledAbout": "Chưa có gì được nhập.",
+    "undone": "Đã hoàn tác",
+    "undoneAbout": "Những gì đã nhập đã được chuyển vào Thùng rác hoặc mục Đã lưu trữ. Bạn có thể khôi phục từ đó.",
+    "undoneSome": "Những gì bạn có quyền di chuyển đã được chuyển vào Thùng rác hoặc mục Đã lưu trữ. Bạn có thể khôi phục từ đó.",
+    "stays": "Những gì ở lại"
+  },
+  "brought": {
+    "title": "Đã nhập",
+    "titlePartly": "Đã nhập một phần",
+    "allIn": "Đã nhập tất cả.",
+    "open": "Mở",
+    "leftOut": "Những gì chưa được nhập",
+    "unsaid": "Bên trong có nhiều hơn những gì người đã chia sẻ cho biết.",
+    "unsaidOff": "Được nhập ở trạng thái tắt: {{list}}",
+    "unsaidIn": "Được nhập cùng: {{list}}",
+    "unsaidOut": "Đã bỏ qua: {{list}}",
+    "leftCount_other": "{{count}} mục",
+    "again": "Thử lại mục này",
+    "undo": "Hoàn tác việc nhập",
+    "undoAbout": "Những thay đổi thực hiện từ sau khi nhập cũng sẽ bị chuyển vào Thùng rác.",
+    "undoFailed": "Không thể hoàn tác việc này. Hãy thử lại.",
+    "done": "Hoàn tất"
+  },
+  "held": {
+    "title": "Những gì được nhập ở trạng thái tắt",
+    "lead": "Hãy xem từng mục gửi gì đến đâu rồi chọn những gì cần bật. Khi bật, mục đó được bật cho tất cả mọi người.",
+    "own": "Nếu bạn đã tạo tệp này trên một Leafen khác của chính mình, bạn có thể bật tất cả.",
+    "ownOn": "Bật tất cả",
+    "groups": {
+      "automation": "Tự động chạy",
+      "sends": "Nút gửi đi",
+      "frame": "Nội dung nhúng từ trang web khác",
+      "blank": "Cần thêm địa chỉ trước"
+    },
+    "about": {
+      "automation": "Chạy vào thời điểm đã đặt hoặc khi có sự kiện xảy ra.",
+      "sends": "Gửi ra bên ngoài khi có người nhấn.",
+      "frame": "Khi đã bật, việc mở trang sẽ kết nối đến trang web đó.",
+      "blank": "Sẽ bật sau khi bạn cho biết nơi gửi đến. Cho đến lúc đó, mục này không chạy và không thông báo cho ai."
+    },
+    "to": {
+      "automation_other": "{{count}} tự động hóa gửi đến {{place}}",
+      "sends_other": "{{count}} nút gửi đến {{place}}",
+      "frame_other": "{{count}} nội dung nhúng từ {{place}}"
+    },
+    "stays": {
+      "automation_other": "{{count}} tự động hóa không gửi gì ra bên ngoài",
+      "sends_other": "{{count}} nút không gửi gì ra bên ngoài",
+      "frame_other": "{{count}} nội dung nhúng không có địa chỉ",
+      "blank_other": "{{count}} mục chưa có nơi gửi đến"
+    },
+    "unsaid": "Không thể biết trước nơi gửi đến",
+    "unsaidOf_other": "{{count}} tự động hóa không thể biết trước nơi gửi đến",
+    "same_other": "Dùng ở {{count}} nơi",
+    "toAddress": "Gửi đến",
+    "fromAddress": "Kết nối đến",
+    "spelled": "Địa chỉ thật: {{host}}",
+    "openPlace": "Mở {{where}}",
+    "write": "Thêm địa chỉ",
+    "chooseAll": "Chọn tất cả trong nhóm {{group}}",
+    "barred": "Cài đặt của tổ chức không cho phép bật mục này",
+    "isOn": "Đang bật",
+    "turnOn_other": "Bật {{count}} mục",
+    "turnOnNone": "Bật",
+    "turning": "Đang bật…",
+    "later": "Để sau",
+    "laterAbout": "Để bật sau, hãy nhấn vào chính mục đó hoặc mở Nhập trong Cài đặt.",
+    "turned_other": "Đã bật {{count}} mục.",
+    "someLeft_other": "{{count}} mục chưa được bật. Hãy thử lại.",
+    "failed": "Không thể bật các mục này. Hãy thử lại.",
+    "readFailed": "Không thể tải những gì được nhập ở trạng thái tắt."
+  },
+  "history": {
+    "kind": "Đã nhập từ liên kết",
+    "kindFile": "Đã nhập từ tệp được chia sẻ",
+    "ended": {
+      "done": "{{kind}}, {{time}}",
+      "failed": "Chưa được nhập, {{time}}",
+      "canceled": "Đã dừng, {{time}}",
+      "undone": "Đã hoàn tác, {{time}}"
+    },
+    "off_other": "{{count}} mục đang tắt",
+    "follow": "Xem tiến độ",
+    "answer": "Tiếp tục",
+    "plain": {
+      "failed": "Chưa được nhập",
+      "canceled": "Đã dừng",
+      "undone": "Đã hoàn tác"
+    },
+    "file": "Tệp được chia sẻ",
+    "link": "Liên kết được chia sẻ"
+  },
+  "settings": {
+    "title": "Nhập từ liên kết",
+    "about": "Nhập từ liên kết hoặc tệp (.leafenshare) được chia sẻ từ một Leafen khác."
+  },
+  "changed": {
+    "title": "Những gì được chia sẻ đã thay đổi sau khi bạn mở cửa sổ này.",
+    "partNew": "Mới thêm vào: {{name}}",
+    "partGone": "Không còn trong đó: {{name}}",
+    "roleNew": "Vai trò mới: {{name}}",
+    "again": "Hãy kiểm tra rồi nhấn lại nút Nhập."
+  },
+  "revoked": {
+    "title": "Leafen đã thu hồi",
+    "by": "{{name}} đã nhập mục này vào {{date}}.",
+    "byGone": "Một người không còn tài khoản đã nhập mục này vào {{date}}.",
+    "on": "Đang bật",
+    "lead": "Leafen chưa tắt gì thay bạn. Hãy xem từng mục gửi gì đến đâu rồi chọn những gì cần tắt.",
+    "noneOn": "Ở đây không có gì để bạn tắt.",
+    "noMore": "Ở đây không còn mục nào bị thu hồi. Việc nhập đã được hoàn tác hoặc nội dung đã được xét duyệt lại.",
+    "turnOff_other": "Tắt {{count}} mục",
+    "turnOffNone": "Tắt",
+    "turnedOff_other": "Đã tắt {{count}} mục.",
+    "someOn_other": "{{count}} mục vẫn đang bật. Hãy thử lại.",
+    "offFailed": "Không thể tắt các mục này. Hãy thử lại.",
+    "undone": "Đang hoàn tác. Những gì đã nhập sẽ được chuyển vào Thùng rác hoặc mục Đã lưu trữ.",
+    "readFailed": "Không thể tải những gì Leafen đã thu hồi.",
+    "all": "Xem tất cả những gì đã nhập"
+  }
+}

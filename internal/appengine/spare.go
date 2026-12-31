@@ -151,8 +151,16 @@ func (engine *Engine) warm(call Call, key string, spares chan struct{}) bool {
 		}
 		up := engine.compiles()
 		defer up()
+		// Another child may be compiling it: its code is read then.
+		made, others := makes(call)
+		if others != nil {
+			<-others
+		}
 		// A module that doesn't load is told to the call itself, as it runs.
-		_, _ = child.Run(context.Background(), call)
+		_, err = child.Run(context.Background(), call)
+		if made != nil {
+			made(err == nil)
+		}
 		engine.rest(child)
 	}()
 	return true

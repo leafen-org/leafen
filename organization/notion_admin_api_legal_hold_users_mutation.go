@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -56,6 +57,10 @@ func mutateNotionAdminLegalHoldUsers(
 		); err != nil {
 			return err
 		}
+		before, err := loadLegalHold(txApp, current.OrganizationID, legalHoldID)
+		if err != nil {
+			return err
+		}
 		changed, auditAction, err := applyNotionAdminLegalHoldUsersMutation(
 			txApp, current.OrganizationID, legalHoldID, userIDs, kind,
 		)
@@ -74,6 +79,9 @@ func mutateNotionAdminLegalHoldUsers(
 			}
 			if err := recordLegalHoldAudit(
 				txApp, current.OrganizationID, current.CreatedBy, auditAction, legalHoldID, now,
+				&leafen.LegalHoldScopeResponse{CustodianUserIDs: slices.DeleteFunc(slices.Clone(userIDs), func(id string) bool {
+					return kind == notionAdminLegalHoldUsersMutationAdd && slices.Contains(before.Scope.CustodianUserIDs, id)
+				})},
 			); err != nil {
 				return errors.Join(leafen.ErrLegalHoldUnavailable, err)
 			}

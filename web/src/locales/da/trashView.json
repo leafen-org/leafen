@@ -18,11 +18,12 @@
     "legalHoldError": "En aktiv lagringspligt beskytter denne side, så den ikke kan slettes. Den kan slettes, når lagringspligten er ophævet.",
     "legalHoldErrorDatabase": "En aktiv lagringspligt beskytter denne database, så den ikke kan slettes. Den kan slettes, når lagringspligten er ophævet.",
     "deletePage": "Vil du slette denne side permanent?",
+    "deletePageDetail": "Den gemmes i 30 dage og er derefter væk for altid. Indtil da optager dens filer stadig lagerplads. Du kan gendanne siden eller slette den med det samme i Indstillinger → Sikkerhed → Dataopbevaring.",
     "restoreToPrivate": "Vil du gendanne denne side?",
     "restoreToPrivateDetail": "Den overordnede side blev slettet, så siden flyttes til dine private sider, og dens gamle tilladelser fjernes."
   },
   "toast": {
-    "deletedForever": "Slettet permanent",
+    "deletedForever": "Slettet permanent. Den gemmes i 30 dage og er derefter væk for altid.",
     "couldntDelete": "Kunne ikke slette siden",
     "couldntRestore": "Kunne ikke gendanne siden",
     "deletingAlready": "Denne side er allerede ved at blive slettet permanent. Den forsvinder fra papirkurven, når det er færdigt.",
@@ -71,5 +72,6 @@
     "removeChoice": "Fjern {{name}}"
   },
   "deleteForeverNotAllowed": "For at slette denne side permanent kræves en tilladelse, du ikke har.",
-  "restoreNotAllowed": "Det kræver redigeringsadgang at gendanne denne side. Bed en person, der kan redigere den, om at gendanne den."
+  "restoreNotAllowed": "Det kræver redigeringsadgang at gendanne denne side. Bed en person, der kan redigere den, om at gendanne den.",
+  "restorePlaceNotAllowed": "Det kræver redigeringsadgang til teamområdet at gendanne denne side. Bed en person, der kan redigere teamområdet, om at gendanne den."
 }

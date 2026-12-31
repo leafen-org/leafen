@@ -220,12 +220,8 @@ func tellDatabaseRowFollowers(ctx context.Context, app core.App, fanout database
 		if err != nil {
 			return false, err
 		}
-		// What each follower's notice in this window says already, which this change joins.
-		noticeIDs := make([]string, 0, len(followers))
-		for _, userID := range followers {
-			noticeIDs = append(noticeIDs, databaseRowNoticeID(fanout.WorkspaceID, userID, fanout.ActivityKey))
-		}
-		kept, err := loadDatabaseRowNoticeChanges(app, noticeIDs)
+		// What each follower's last notice of this row and person says already, which this change may join.
+		kept, err := loadHeldRowNotices(app, fanout, followers, now)
 		if err != nil {
 			return false, err
 		}
@@ -256,24 +252,29 @@ func tellDatabaseRowFollowers(ctx context.Context, app core.App, fanout database
 			if len(seen) == 0 {
 				continue
 			}
-			item := plannedDatabaseRowNotification{RowID: fanout.RowID, UserID: userID, Kind: "page_edit", ActivityKey: fanout.ActivityKey}
-			// Its changes joined to the ones its notice in this window keeps (none from a fan-out kept before
+			held := kept[userID]
+			item := plannedDatabaseRowNotification{RowID: fanout.RowID, UserID: userID, Kind: "page_edit", ActivityKey: held.keyFor(fanout)}
+			// Its changes joined to the ones its notice keeps (none from a fan-out kept before
 			// changes had their values); its line names their properties, for what says the notice in words.
 			notice := databaseRowNoticeChanges{Changes: seen}
 			if keptBefore {
-				notice = joinDatabaseRowNoticeChanges(kept[databaseRowNoticeID(fanout.WorkspaceID, userID, fanout.ActivityKey)], seen)
+				notice = held.joined(seen)
 				if encoded, err := json.Marshal(notice); err == nil {
 					item.PreviewSpans = string(encoded)
 				}
 			}
 			names := []string{}
-			for _, change := range append(notice.Changes, seen...) {
+			for _, change := range notice.Changes {
 				if name := properties[change.PropertyID].Name; !slices.Contains(names, name) {
 					names = append(names, name)
 				}
 			}
 			item.Preview = strings.Join(names, ", ")
-			plan.Items = append(plan.Items, item)
+			if told, err := settleHeldRowNotice(app, plan.WorkspaceID, held, &item, notice, seen, now); err != nil {
+				return false, err
+			} else if told {
+				plan.Items = append(plan.Items, item)
+			}
 		}
 		if err := deliverDatabaseRowNotifications(ctx, app, plan, now); err != nil {
 			return false, err

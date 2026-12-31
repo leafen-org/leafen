@@ -26,25 +26,32 @@ type databaseAutomationEvaluationCandidate struct {
 	RowID              string `db:"row_id"`
 	EventType          string `db:"event_type"`
 	ChangedPropertyIDs string `db:"changed_property_ids"`
-	RowSnapshotJSON    string `db:"row_snapshot_json"`
-	// RunSnapshotJSON is a page added's values when its automation runs, a
-	// moment after (refreshDatabaseAutomationAddedPages), which its actions
-	// read; "" reads RowSnapshotJSON.
-	RunSnapshotJSON    string `db:"-"`
-	EventCreated       int64  `db:"event_created"`
-	CapturedFrontier   int    `db:"captured_frontier"`
-	DefinitionID       string `db:"definition_id"`
-	DefinitionRevision int    `db:"definition_revision"`
-	// DefinitionCreated is when the automation was made: one made after a
-	// page was added doesn't wait on its adding.
-	DefinitionCreated int64  `db:"definition_created"`
-	UpdatedFrontier   int    `db:"updated_frontier"`
-	DefinitionStatus  string `db:"definition_status"`
-	TriggerType       string `db:"trigger_type"`
-	ScopeType         string `db:"scope_type"`
-	ViewID            string `db:"view_id"`
-	TriggerJSON       string `db:"trigger_json"`
-	ActionJSON        string `db:"action_json"`
+	// RowSnapshotJSON is a page's values as it was added, and what an edit
+	// changed (databaseAutomationEdit).
+	RowSnapshotJSON string `db:"row_snapshot_json"`
+	// Values are the page's as the run comes to it (gather), which its trigger
+	// is judged by. The actions read the page for themselves, as it is while
+	// they are worked out (interactiveAutomationTriggerRowValues).
+	Values map[string]graphRowValue `db:"-"`
+	// Folded are the page's other events the run takes in, and Begun says it
+	// goes on with a run that began in an earlier turn.
+	Folded []string `db:"-"`
+	Begun  bool     `db:"-"`
+	// Events are all it takes in, its own too, and SetOffBy the agents behind
+	// it who read what came from outside (outside_automations_kept.go).
+	Events             []databaseAutomationWaitingEvent `db:"-"`
+	SetOffBy           []automationSetOffBy             `db:"-"`
+	EventCreated       int64                            `db:"event_created"`
+	CapturedFrontier   int                              `db:"captured_frontier"`
+	DefinitionID       string                           `db:"definition_id"`
+	DefinitionRevision int                              `db:"definition_revision"`
+	UpdatedFrontier    int                              `db:"updated_frontier"`
+	DefinitionStatus   string                           `db:"definition_status"`
+	TriggerType        string                           `db:"trigger_type"`
+	ScopeType          string                           `db:"scope_type"`
+	ViewID             string                           `db:"view_id"`
+	TriggerJSON        string                           `db:"trigger_json"`
+	ActionJSON         string                           `db:"action_json"`
 	// DefinitionName is what the automation, or a button, is called: the
 	// name its notifications say they come from.
 	DefinitionName string `db:"definition_name"`
@@ -59,8 +66,6 @@ type databaseAutomationEvaluationState struct {
 	statusProperties map[string]storedDatabaseQueryProperty
 	// graphChange gathers what the chunk's automations changed in its page's graph (database_automation_changed_parts.go).
 	graphChange *databaseAutomationGraphChange
-	// rowsAdded are when the rows an edit is about were added (databaseAutomationEditFoldedIntoAdding).
-	rowsAdded map[string]int64
 	// readers are the property access rules for whom the automations run as (triggerClosed).
 	readers map[string]*databasePropertyAccessReader
 	// held are the automations a step of which meets a held page now (database_automation_held.go).
@@ -82,7 +87,6 @@ func newDatabaseAutomationEvaluationState(graphChange *databaseAutomationGraphCh
 		viewContexts:     map[string]databaseQueryContext{},
 		statusProperties: map[string]storedDatabaseQueryProperty{},
 		graphChange:      graphChange,
-		rowsAdded:        map[string]int64{},
 		readers:          map[string]*databasePropertyAccessReader{},
 		held:             databaseAutomationsHeld{},
 	}
@@ -116,6 +120,9 @@ func evaluateDatabaseAutomationJobChunk(txApp core.App, doc *crdt.Doc, jobID str
 	}
 	if sourceTrashed == 1 {
 		return false, putOffJob(txApp, current.ID, durableJobReadyDelay)
+	}
+	if waits, err := waitsOutPageAdding(txApp, current); err != nil || waits {
+		return false, err
 	}
 	state := newDatabaseAutomationEvaluationState(graphChange)
 	chunk, err := state.evaluateNext(txApp, doc, current.ID)
@@ -182,17 +189,17 @@ func evaluateDatabaseAutomationCandidate(
 		if json.Unmarshal([]byte(candidate.TriggerJSON), &trigger) != nil {
 			return false, errDatabaseAutomationUnavailable
 		}
-		// A status's whole group is the options in it as it runs.
-		databaseAutomationStatusGroupsAsOptions(app, state, candidate, &trigger)
-		// The row as the edit left it, for a trigger that names what it holds;
-		// a page added as it runs, an edit made meanwhile being the adding's.
-		folded, err := databaseAutomationEditFoldedIntoAdding(app, state, candidate)
+		// One with a step that came in shut and still is does nothing, and stops for nobody (held_things_read.go).
+		steps, waiting, err := stepsToRun(app, candidate.WorkspaceID, json.RawMessage(candidate.ActionJSON))
 		if err != nil {
 			return false, err
 		}
-		if folded {
+		if len(waiting) > 0 {
 			return false, insertDatabaseAutomationOutcome(app, candidate, status, "", resultJSON)
 		}
+		candidate.ActionJSON = string(steps)
+		// A status's whole group is the options in it as it runs.
+		databaseAutomationStatusGroupsAsOptions(app, state, candidate, &trigger)
 		// One that waits on a value whoever it runs as doesn't see waits on it no
 		// more, whatever the value is now (database_automation_closed_values.go).
 		if closed, err := state.triggerClosed(app, candidate, trigger); err != nil {
@@ -200,8 +207,15 @@ func evaluateDatabaseAutomationCandidate(
 		} else if closed {
 			return pauseDatabaseAutomationFilteredCandidate(app, state, candidate, errAutomationTriggerClosed)
 		}
-		values, changedPropertyIDs := databaseAutomationTriggerRow(candidate)
-		if databaseAutomationTriggerMatches(trigger, candidate.EventType, changedPropertyIDs, values) {
+		if candidate.Begun || databaseAutomationTriggerMatches(trigger, candidate.EventType, candidate.ChangedPropertyIDs, candidate.Values) {
+			if !candidate.Begun {
+				candidate.SetOffBy = candidate.setOffByAgents(trigger)
+			}
+			if unasked, err := candidate.writesUnasked(app); err != nil {
+				return false, err
+			} else if unasked {
+				return false, insertDatabaseAutomationOutcome(app, candidate, status, databaseAutomationUnasked, resultJSON)
+			}
 			// What stops the automation is the step that fails, which its
 			// panel names. It runs with the rights of whoever last saved or
 			// turned it on, so it runs for anyone's change — a person
@@ -212,9 +226,14 @@ func evaluateDatabaseAutomationCandidate(
 			authorization, err := state.authorize(app, candidate)
 			// dropped read: words of the pause only; unread, it is paused for permission
 			if err == nil {
+				if closed, err := interactiveAutomationRowClosed(app, candidate.RunnerID, candidate.RowID); err != nil {
+					return false, err
+				} else if closed {
+					return false, insertDatabaseAutomationOutcome(app, candidate, status, "", resultJSON)
+				}
 				reason = databaseAutomationPausedReasonView
 				matchesView, viewErr := true, error(nil)
-				if candidate.EventType != databaseAutomationScheduleEvent {
+				if candidate.EventType != databaseAutomationScheduleEvent && !candidate.Begun {
 					matchesView, viewErr = databaseAutomationViewMatches(app, state, authorization, candidate)
 				}
 				if viewErr != nil && viewErr.Error() == errorCodeDatabaseQueryPropertyHidden {
@@ -237,8 +256,7 @@ func evaluateDatabaseAutomationCandidate(
 						source := interactiveAutomationSource{
 							Kind: sourceKind, ID: candidate.DefinitionID,
 							Document: json.RawMessage(candidate.ActionJSON), TriggerDatabaseID: candidate.DatabaseID,
-							TriggerRowID: candidate.RowID, TriggerSnapshotJSON: candidate.runSnapshotJSON(),
-							ActorID: candidate.ActorID,
+							TriggerRowID: candidate.RowID, ActorID: candidate.ActorID,
 						}
 						outcomeID := automationStableID("hao", candidate.EventID, candidate.DefinitionID)
 						if databaseAutomationRunsInTurns(normalized.Document) {
@@ -248,6 +266,9 @@ func evaluateDatabaseAutomationCandidate(
 									return changed, nil
 								}
 								return changed, insertDatabaseAutomationOutcome(app, candidate, databaseAutomationOutcomeCompleted, "", result)
+							}
+							if errors.Is(err, errDatabaseAutomationUnasked) {
+								return false, insertDatabaseAutomationOutcome(app, candidate, status, databaseAutomationUnasked, resultJSON)
 							}
 							var mutationError *databaseAutomationFilterMutationError
 							if errors.As(err, &mutationError) {
@@ -264,6 +285,11 @@ func evaluateDatabaseAutomationCandidate(
 							reason = databaseAutomationFailureReason(planErr)
 						}
 						if planErr == nil {
+							if unasked, err := candidate.opensUnasked(app, plan); err != nil {
+								return false, err
+							} else if unasked {
+								return false, insertDatabaseAutomationOutcome(app, candidate, status, databaseAutomationUnasked, resultJSON)
+							}
 							dlpScanner, dlpErr := state.dlpScanner(app, authorization)
 							if dlpErr != nil {
 								reason = databaseAutomationPausedReasonDlp
@@ -281,7 +307,7 @@ func evaluateDatabaseAutomationCandidate(
 								if applyErr == nil {
 									deliveryIDs, deliveryErr := admitDatabaseAutomationDeliveries(
 										app, candidate, plan.Deliveries, outcomeID,
-										time.UnixMilli(candidate.EventCreated).UTC(),
+										time.UnixMilli(candidate.EventCreated).UTC(), nil,
 									)
 									if deliveryErr != nil {
 										reason = databaseAutomationPausedReasonDelivery
@@ -326,13 +352,6 @@ func evaluateDatabaseAutomationCandidate(
 		}
 	}
 	return false, insertDatabaseAutomationOutcome(app, candidate, status, "", resultJSON)
-}
-
-func (candidate databaseAutomationEvaluationCandidate) runSnapshotJSON() string {
-	if candidate.RunSnapshotJSON != "" {
-		return candidate.RunSnapshotJSON
-	}
-	return candidate.RowSnapshotJSON
 }
 
 func (state *databaseAutomationEvaluationState) authorize(
@@ -429,9 +448,13 @@ func databaseAutomationViewMatches(
 	if err != nil {
 		return false, err
 	}
-	values := map[string]graphRowValue{}
-	if json.Unmarshal([]byte(candidate.RowSnapshotJSON), &values) != nil {
-		return false, errDatabaseAutomationUnavailable
+	// A page added is in the view it was added to; an edited one, in the view it is in as it runs.
+	values := candidate.Values
+	if candidate.EventType == databaseAutomationTriggerRowAdded {
+		values = map[string]graphRowValue{}
+		if json.Unmarshal([]byte(candidate.RowSnapshotJSON), &values) != nil {
+			return false, errDatabaseAutomationUnavailable
+		}
 	}
 	row := storedDatabaseQueryRow{
 		ID: header.ID, Position: header.Position,

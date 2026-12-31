@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { GraphProperty } from "@/contentGraph";
 import { CheckboxIcon, ClockIcon, GridIcon, Plus } from "@/icons/leafen";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
+import { chipStyle } from "./colors";
 import { MenuSelect } from "./MenuSelect";
 import { PropertyTypeIcon } from "./PropertyTypeIcon";
 import styles from "./DatabaseTaskConvertDialog.module.css";
@@ -17,6 +18,7 @@ const SAMPLE = [
   ["🪴", "sampleTask3", "sampleInProgress", "orange"], ["🧾", "sampleTask4", "sampleNotStarted", "green"],
   ["🔑", "sampleTask5", "sampleNotStarted", "orange"], ["🧪", "sampleTask6", "sampleNotStarted", "green"],
 ] as const;
+const SAMPLE_COLORS = { sampleBlocked: "red", sampleInProgress: "blue", sampleNotStarted: "gray" } as const;
 
 /**
  * "작업 데이터베이스로 전환": a 768×450 window in the middle, rounded 12, 32px in — at the left
@@ -87,7 +89,7 @@ export function DatabaseTaskConvertDialog({ properties, busy, onConvert, onClose
               <span key={task} className={styles.sampleRow}>
                 <span className={styles.sampleEmoji}>{emoji}</span>
                 <span className={styles.sampleTitle}>{t(task)}</span>
-                <span className={styles.sampleStatus} data-status={status}>{t(status)}</span>
+                <span className={styles.sampleStatus} style={chipStyle(SAMPLE_COLORS[status])}>{t(status)}</span>
                 <span className={styles.sampleProject}>{t("sampleProject")}</span>
                 <span className={styles.sampleMark} data-mark={mark}>{mark === "green" ? <GridIcon size="tiny" /> : <ClockIcon size="tiny" />}</span>
               </span>

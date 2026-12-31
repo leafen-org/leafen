@@ -125,9 +125,10 @@ func (lacks *replicaLacks) upTo() string {
 	return "The server that wrote the replica still had changes on their way when it was last heard of, which aren't here: " + strings.Join(unsent, ", ") + "."
 }
 
-// lack notes a file's path as lacking.
+// lack notes a file's path as lacking: not what is kept beside a file, nor an
+// import's own, which the import tells of (import_files_carried.go).
 func (lacks *replicaLacks) lack(path string) {
-	if !strings.HasSuffix(path, storedFileAttributesSuffix) {
+	if !strings.HasSuffix(path, storedFileAttributesSuffix) && !importFilePath(path) {
 		lacks.files = append(lacks.files, replicaLackedFile{Path: path})
 	}
 }

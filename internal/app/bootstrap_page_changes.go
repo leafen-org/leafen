@@ -148,17 +148,31 @@ func bootstrapPageChanges(app core.App, principalID, workspaceID string, since i
 	// (changedDatabasePageFavorites); the rest it may no longer see, each
 	// once, what they hold not read.
 	unlisted := slices.DeleteFunc(slices.Clone(ids), func(id string) bool { return listed[id] })
-	favorites, err := changedDatabasePageFavorites(app, principalID, unlisted)
+	// So do those under a changed page, which go to the trash and come back
+	// with it or with their database (bootstrap_rows_under_changes.go).
+	under, err := databasePagesUnderChanges(app, principalID, workspaceID, ids)
 	if err != nil {
 		return nil, false, err
 	}
-	said := make(map[string]bool, len(unlisted))
+	asked := slices.Clone(unlisted)
+	for _, page := range under {
+		if !listed[page.ID] {
+			asked = append(asked, page.ID)
+		}
+	}
+	slices.Sort(asked)
+	asked = slices.Compact(asked)
+	favorites, err := changedDatabasePageFavorites(app, principalID, asked)
+	if err != nil {
+		return nil, false, err
+	}
+	said := make(map[string]bool, len(asked))
 	for _, favorite := range favorites {
 		response.PageFavorites, said[favorite.PageID] = append(response.PageFavorites, favorite), true
 	}
 	// One shared with the person on its own stays in their shared pages
 	// (bootstrap_shared_database_pages.go).
-	sharedRows, err := sharedDatabasePageIDs(app, principalID, unlisted)
+	sharedRows, err := sharedDatabasePageIDs(app, principalID, asked)
 	if err != nil {
 		return nil, false, err
 	}
@@ -171,6 +185,20 @@ func bootstrapPageChanges(app core.App, principalID, workspaceID string, since i
 			said[id] = true
 		}
 	}
+	// A database's page keeps the favorites in its body.
+	inRows, err := bootstrapDatabasePageDatabaseFavorites(app, principalID, asked)
+	if err != nil {
+		return nil, false, err
+	}
+	for _, favorite := range inRows {
+		said[favorite.PageID] = true
+	}
+	for _, page := range under {
+		if page.Gone && !listed[page.ID] && !said[page.ID] {
+			response.RemovedPageIDs = append(response.RemovedPageIDs, page.ID)
+			said[page.ID] = true
+		}
+	}
 	if response.DatabaseFavorites, err = bootstrapDatabaseFavorites(app, principalID, listed); err != nil {
 		return nil, false, err
 	}
@@ -178,13 +206,7 @@ func bootstrapPageChanges(app core.App, principalID, workspaceID string, since i
 	if aloneOn, err := bootstrapDatabasesSharedAlone(app, principalID, unlisted); err != nil {
 		return nil, false, err
 	} else {
-		response.DatabaseFavorites = append(response.DatabaseFavorites, aloneOn...)
-	}
-	// So does a database's page the favorites in its body.
-	if inRows, err := bootstrapDatabasePageDatabaseFavorites(app, principalID, unlisted); err != nil {
-		return nil, false, err
-	} else {
-		response.DatabaseFavorites = append(response.DatabaseFavorites, inRows...)
+		response.DatabaseFavorites = append(append(response.DatabaseFavorites, aloneOn...), inRows...)
 	}
 	if response.InlineDatabases, response.PageLinks, err = bootstrapSidebarBodies(app, principalID, listed); err != nil {
 		return nil, false, err

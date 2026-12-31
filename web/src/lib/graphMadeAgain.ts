@@ -15,10 +15,11 @@ export type RemakesGraph = (input: NativeGraphMutation, refusal: unknown, signal
 /** Whether the server refused a graph change for naming what its page doesn't hold. */
 export const refusedForWhatItNames = (error: unknown) => errorField(error, "code") === graphWireErrorCodes.referenceInvalid;
 
-/** Whether the server refused a graph change for a block's content, or a database's name or description, someone else changed since it was read here. */
+/** Whether the server refused a graph change for a block's content, a database's name or description, or a property's settings, someone else changed since they were read here. */
 export const refusedForChangedContent = (error: unknown, operations: readonly unknown[]) => errorField(error, "code") === graphWireErrorCodes.revisionConflict
   && (operations as readonly GraphOperation[]).some((operation) => operation.kind === "upsertBlock" && operation.block.baseContent !== undefined
-    || operation.kind === "upsertDataSource" && operation.dataSource.base !== undefined);
+    || operation.kind === "upsertDataSource" && operation.dataSource.base !== undefined
+    || operation.kind === "upsertProperty" && operation.property.base?.joinsWords === true);
 
 /**
  * A graph change's sending with its making again in it: refused for naming
@@ -32,9 +33,9 @@ export const refusedForChangedContent = (error: unknown, operations: readonly un
  * changes (graphChangesBehind.ts).
  */
 export function madeAgainWhenRefused(send: SendsGraph, remake: RemakesGraph | undefined, tell: (event: NativeGraphLaneEvent) => void,
-  goesBehind?: () => boolean): SendsGraph {
-  return (input, signal) => send(input, signal).catch((error: unknown) => {
-    if (!remake || !refusedForChangedContent(error, input.operations) && (!refusedForWhatItNames(error) || goesBehind?.())) throw error;
+  goesBehind?: () => boolean | Promise<boolean>): SendsGraph {
+  return (input, signal) => send(input, signal).catch(async (error: unknown) => {
+    if (!remake || !refusedForChangedContent(error, input.operations) && (!refusedForWhatItNames(error) || await goesBehind?.())) throw error;
     return remake(input, error, signal, (operations) => tell({ error, kind: "rejected", pageId: input.pageId, written: { ...input, operations } }));
   });
 }

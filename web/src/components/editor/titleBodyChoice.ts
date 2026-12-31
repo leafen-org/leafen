@@ -2,6 +2,7 @@ import type { Editor } from "@tiptap/core";
 import { Fragment, Slice, type Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Selection, TextSelection, type EditorState } from "@tiptap/pm/state";
 import { pageTitleJoin } from "@/lib/inlineDatabaseRequests";
+import { closedLinesChosen } from "./closedToggleLines";
 import { projectedBlocks } from "./nativeTiptapBinding";
 import { nativeTiptapInstance, newNativeTiptapAttrs } from "./nativeTiptapIdentity";
 import { nativeOffsetAt } from "./nativeTiptapInline";
@@ -142,15 +143,15 @@ export function caretInTitle(at: number) {
 
 /**
  * Words taken out across the title and the body chosen again as an Undo
- * brings them back: the body's part as the step left it, with the title
- * whole — from its start, wherever in it they began — so what is typed next
- * takes the title's words and the body's part together, the focus in the
- * body. Nothing is chosen where the body's part didn't come back.
+ * brings them back, as they were: the title's from the letter they began at,
+ * the body's part as the step left it, the focus in the body. What is typed
+ * next takes those together and leaves the title's words before them. Nothing
+ * is chosen where the body's part didn't come back.
  */
 function chooseAgain(again: Chosen) {
   const { title, body } = again;
   if (title.isDestroyed || body.isDestroyed || bodyStart(body.state.doc) === null) return;
-  chosen = { ...again, at: 1 };
+  chosen = { ...again, at: Math.max(1, Math.min(again.at, titleEnd(title))) };
   if (!bodyPartHolds(body.state)) { chosen = null; return; }
   if (!body.view.hasFocus()) body.view.focus();
   paint();
@@ -220,7 +221,7 @@ export function titleBodyCopy(body: Editor): { words: string; slice: Slice } | n
   const join = pageTitleJoin(mergeOptions(body)?.pageId() ?? "");
   const words = titleWords(current, join?.title ?? current.title.state.doc.textContent);
   const { state } = body, { schema } = state, { from, to } = state.selection, $from = state.doc.resolve(from);
-  const lines = state.doc.slice($from.before(1), to);
+  const lines = state.doc.slice($from.before(1), closedLinesChosen(state, true)?.to ?? to);
   const heading = schema.nodes.nativeBlock.create(newNativeTiptapAttrs("heading_1", {}, nativeTiptapInstance(null)),
     schema.nodes.nativeText.create(null, words ? schema.text(words) : null));
   return { words, slice: new Slice(Fragment.from(heading).append(lines.content), 0, lines.openEnd) };

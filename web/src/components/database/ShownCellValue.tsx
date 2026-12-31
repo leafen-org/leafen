@@ -7,6 +7,6 @@ import { PropValue } from "./PropValue";
  * shows (a locked row's, or a table with nothing to edit it by): what it
  * names still opens, its links and its related pages (cellReadOnly.ts).
  */
-export function ShownCellValue(props: Omit<ComponentProps<typeof PropValue>, "linksOpen">) {
-  return <CellReadOnlyContext.Provider value><PropValue {...props} linksOpen /></CellReadOnlyContext.Provider>;
+export function ShownCellValue(props: Omit<ComponentProps<typeof PropValue>, "linksOpen" | "presentation">) {
+  return <CellReadOnlyContext.Provider value><PropValue {...props} linksOpen presentation="cell" /></CellReadOnlyContext.Provider>;
 }

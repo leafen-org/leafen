@@ -411,7 +411,8 @@ func notionMigrationBlockIssue(change *notionMigrationScanChange, pageID string,
 }
 
 // notionMigrationMentionedPeople gathers the people a block's text mentions,
-// as a row's people values name them (notionMigrationNamedPerson).
+// and those a bundle's to-do is for, as a row's people values name them
+// (notionMigrationNamedPerson).
 func notionMigrationMentionedPeople(
 	store notionMigrationScanStore, change *notionMigrationScanChange, block notionProviderObject,
 ) error {
@@ -425,6 +426,13 @@ func notionMigrationMentionedPeople(
 	}{}
 	if json.Unmarshal(block.Payload, &fields) != nil {
 		return nil
+	}
+	if block.Kept != nil {
+		for _, user := range block.Kept.Assignees {
+			if err := notionMigrationNamedPerson(store, change, user); err != nil {
+				return err
+			}
+		}
 	}
 	for _, parts := range append([][]notionProviderRichText{fields.RichText, fields.Caption}, fields.Cells...) {
 		for _, part := range parts {
@@ -475,6 +483,13 @@ func notionMigrationRowPeople(store notionMigrationScanStore, change *notionMigr
 			user := notionProviderUser{}
 			if json.Unmarshal(property.Settings, &user) == nil {
 				users = append(users, user)
+			}
+		case "verification":
+			verification := struct {
+				By notionProviderUser `json:"verified_by"`
+			}{}
+			if json.Unmarshal(property.Settings, &verification) == nil {
+				users = append(users, verification.By)
 			}
 		}
 		for _, user := range users {

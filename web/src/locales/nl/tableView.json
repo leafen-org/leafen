@@ -190,6 +190,12 @@
   "sortCheckedToUnchecked": "Aangevinkt → niet aangevinkt sorteren",
   "propertyAccess": "Eigenschapstoegang",
   "propertyAccessRestricted": "Toegang beperkt",
+  "propertyGivesAccess": {
+    "edit": "Iedereen die in {{property}} staat, kan die pagina bewerken.",
+    "comment": "Iedereen die in {{property}} staat, kan die pagina bekijken en erop reageren.",
+    "view": "Iedereen die in {{property}} staat, kan die pagina bekijken.",
+    "waits": "Sommige mensen die er al in staan, wachten nog tot een workspace-eigenaar hun pagina's voor hen opent."
+  },
   "propertyNoAccess": "Geen toegang",
   "typeTips": {
     "rich_text": "Tekst die je kunt opmaken. Geschikt voor samenvattingen, notities en beschrijvingen.",

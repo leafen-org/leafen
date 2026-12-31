@@ -68,7 +68,6 @@
   },
   "noRecentViewers": "Nessun visualizzatore identificato in questo periodo.",
   "viewersHidden": "La tua organizzazione non mostra chi ha visualizzato; le visualizzazioni vengono solo conteggiate.",
-  "memberFallback": "Membro dello spazio di lavoro",
   "anonymousSummary_one": "{{count}} visita unica anonima è inclusa senza identità del visualizzatore.",
   "anonymousSummary_many": "{{count}} visite uniche anonime sono incluse senza identità dei visualizzatori.",
   "anonymousSummary_other": "{{count}} visite uniche anonime sono incluse senza identità dei visualizzatori.",

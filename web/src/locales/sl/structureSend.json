@@ -12,5 +12,7 @@
   "sendFailed": "Ni bilo mogoče poslati. Poskusite znova.",
   "cantSee": "Tega ne more odpreti",
   "willShare": "S pošiljanjem boste to delili z osebo {{name}}",
+  "willLetComment": "Po pošiljanju bo oseba {{name}} to lahko komentirala",
+  "willLetEdit": "Po pošiljanju bo oseba {{name}} to lahko urejala",
   "cantShare": "{{name}} tega ne more odpreti, deliti pa lahko le nekdo s polnim dostopom. Prosite nekoga s polnim dostopom, naj to deli."
 }

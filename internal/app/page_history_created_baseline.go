@@ -21,6 +21,18 @@ func ensureCreatedPageHistoryBaseline(app core.App, pageID string) error {
 	return nil
 }
 
+// nameCopiedPageMaking is the first version of a page a copy made through a
+// connection, which names it, so that what an app did lists the copy and
+// takes it back. A copy its person made in Leafen begins its history with
+// its first change, as before.
+func nameCopiedPageMaking(app core.App, pageID string) error {
+	connection := pageHistoryConnectionOf(app)
+	if connection.Name == "" {
+		return nil
+	}
+	return ensurePageHistoryBaselineAs(app, pageID, connection)
+}
+
 // tellPageCreatedToApps tells the workspace's webhooks and apps of a page
 // just made.
 func tellPageCreatedToApps(app core.App, page *core.Record, connection pageHistoryConnection) {

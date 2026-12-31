@@ -74,3 +74,5 @@ export function useShownChanges<T extends object>(waitsOn: "server" | "device" =
     },
   };
 }
+/** What `useShownChanges` answers, for a part that shows a change its owner keeps. */
+export type ShownChanges<T extends object> = ReturnType<typeof useShownChanges<T>>;

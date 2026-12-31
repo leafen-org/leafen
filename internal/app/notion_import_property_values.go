@@ -320,9 +320,14 @@ func notionImportDateValue(raw json.RawMessage) (map[string]any, bool) {
 		Start    string  `json:"start"`
 		End      *string `json:"end"`
 		TimeZone *string `json:"time_zone"`
+		// Kept is a bundle's, as it keeps it (notion_bundle_dates.go).
+		Kept map[string]any `json:"leafen_date"`
 	}{}
 	if json.Unmarshal(raw, &date) != nil || strings.TrimSpace(date.Start) == "" {
 		return nil, false
+	}
+	if kept, valid := canonicalGraphDateValue(date.Kept); valid {
+		return kept, true
 	}
 	value := map[string]any{"start": date.Start}
 	if date.End != nil && strings.TrimSpace(*date.End) != "" {
@@ -332,41 +337,6 @@ func notionImportDateValue(raw json.RawMessage) (map[string]any, bool) {
 		value["timeZone"] = strings.TrimSpace(*date.TimeZone)
 	}
 	return canonicalGraphDateValue(value)
-}
-
-// notionImportVerificationValue reads a Notion verification into the state
-// and dates Leafen keeps. Who verified is a Notion user Leafen cannot name, so
-// a verification that names one is reported incomplete.
-func notionImportVerificationValue(raw json.RawMessage) (map[string]any, bool) {
-	verification := struct {
-		State      string          `json:"state"`
-		VerifiedBy json.RawMessage `json:"verified_by"`
-		Date       *struct {
-			Start string  `json:"start"`
-			End   *string `json:"end"`
-		} `json:"date"`
-	}{}
-	if json.Unmarshal(raw, &verification) != nil {
-		return nil, false
-	}
-	switch verification.State {
-	case "verified", "unverified", "expired":
-	default:
-		return nil, false
-	}
-	value := map[string]any{"state": verification.State}
-	complete := len(verification.VerifiedBy) == 0 || string(verification.VerifiedBy) == "null"
-	if verification.Date != nil && verification.State != "unverified" {
-		date, _, err := notionDatabaseRowPageVerificationDateValue(&notionDatabaseRowPageVerificationDate{
-			Start: verification.Date.Start, End: verification.Date.End,
-		})
-		if err != nil {
-			complete = false
-		} else {
-			value["date"] = date
-		}
-	}
-	return value, complete
 }
 
 // notionImportFilesValue stages a files value: an external file keeps its

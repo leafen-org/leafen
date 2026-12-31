@@ -35,6 +35,9 @@ func sendAdministratorSMTPTest(event *core.RequestEvent) error {
 		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the recipient address.",
 			"recipient is one address, such as kim@example.com, or left out for your own account's"))
 	}
+	if held, err := heldBeforeOutside(event, goesToMail(recipient)); held {
+		return err
+	}
 	// One test waits for another, and for the mail server; nothing is kept.
 	giveTurnsBack(event.Request)
 	release := acquireProductOperationLock("administrator-smtp-test", "default")

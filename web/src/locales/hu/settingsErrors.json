@@ -10,6 +10,8 @@
   "unreachableCreatePage": "Nem sikerült létrehozni az oldalt: a szerver nem érhető el.",
   "unreachableSave": "A módosítást nem sikerült menteni: a szerver nem érhető el.",
   "backend": {
+    "changedElsewhere": "A beállítások időközben máshol megváltoztak, ezért ez nem mentődött. Nézd meg a mostani beállításokat, és próbáld újra.",
+    "changedElsewhereFirst": "Ezt időközben már máshol megváltoztatták.",
     "groupNameTaken": "Ezt a nevet már egy másik csoport használja.",
     "groupCompanyKept": "Ez egy vállalati csoport, amelyet a vállalat címtára vagy a szerver egyik rendszergazdája tart nyilván. Egy munkaterületen nem módosítható.",
     "workspaceAdminRequired": "Munkaterületi rendszergazdai hozzáférés szükséges.",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "Az identitásszolgáltató bejelentkezési URL-jének https://-vel kell kezdődnie.",
     "samlCertificateInvalid": "Az aláíró tanúsítványnak egyetlen, PEM formátumú X.509 tanúsítványnak kell lennie, amely a -----BEGIN CERTIFICATE----- sorral kezdődik.",
     "samlEnforcementNeedsSso": "A kötelezővé tétel előtt kapcsold be a SAML SSO-t.",
+    "agentWayOutside": "Ezt a böngészőt egy ügynök jelentkeztette be, amely az elmúlt egy napban kívülről származó tartalmat olvasott. Amíg ez az egy nap le nem telik, innen semmi sem küldhető kifelé, és semmi sem tehető több ember számára elérhetővé. Kérd meg rá az ügynököt, és a Leafen előbb téged kérdez meg. Vagy jelentkezz ki, és jelentkezz be te magad.",
     "legalHoldKeeps": "Jogi visszatartás védi, ezért nem törölhető. A visszatartás feloldása után törölheted.",
     "memberDeactivated": "Ez a fiók deaktiválva van a szervezetben, ezért nem vehető fel. Előbb a szervezet egyik rendszergazdájának újra kell aktiválnia.",
     "samlLinkedWorkspaceInvalid": "A társított munkaterületnek a szervezet egyik munkaterületének kell lennie.",

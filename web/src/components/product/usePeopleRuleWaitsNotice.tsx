@@ -15,13 +15,14 @@ import { requestSettingsWindow } from "../settings/settingsWindowRequest";
 
 const CHECK_EVERY_MS = 30 * 60_000;
 const DISMISSED = "leafen:people-rule-waits-dismissed";
+const PUT_BACK_DISMISSED = "leafen:rules-put-back-dismissed";
 const LEFT_DISMISSED = "leafen:left-people-pages-dismissed";
 const MOVED_DISMISSED = "leafen:moved-people-pages-dismissed";
 const ROWS_DISMISSED = "leafen:moved-rows-pages-dismissed";
 
 /**
  * The band over the app for a workspace's owner while a database of it waits
- * for them (ImportedPeopleWaits), or once an update found pages open to
+ * for them (ImportedPeopleWaits), by names to correct or by rules an update put back, or once an update found pages open to
  * people who left, a move left pages closed to people or rows went to another database still open (LeftPeoplePages): it
  * opens the setting where they choose, and dismissed it stays away on this browser; the setting keeps asking.
  */
@@ -45,7 +46,8 @@ export function usePeopleRuleWaitsNotice(session: Session, workspace: Pick<Works
   }, [session, workspaceId]);
   if (!workspaceId || found?.workspaceId !== workspaceId) return null;
   // What waits comes first; the band of the other is there once it is chosen or dismissed.
-  const band = ([[DISMISSED, found.waiting, "waitsBand"], [LEFT_DISMISSED, found.leftWaiting - found.movedWaiting - found.rowsWaiting, "leftBand"],
+  const band = ([[DISMISSED, found.waiting - found.putBackWaiting, "waitsBand"], [PUT_BACK_DISMISSED, found.putBackWaiting, "putBackBand"],
+    [LEFT_DISMISSED, found.leftWaiting - found.movedWaiting - found.rowsWaiting, "leftBand"],
     [MOVED_DISMISSED, found.movedWaiting, "movedBand"], [ROWS_DISMISSED, found.rowsWaiting, "rowsBand"]] as const)
     .map(([kept, count, words]) => ({ key: `${kept}:${workspaceId}`, count, words }))
     .find(({ key, count }) => count > 0 && dismissed !== key && !personValue(key, { userId: session.user.id }));

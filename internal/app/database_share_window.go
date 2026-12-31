@@ -18,7 +18,8 @@ import (
 // A database in a page opened alone has a share window of its own: the
 // people it is shared with on its own, each with a role to change or take away; its
 // page's people as one row, "〈page〉에 초대된 사용자 · 사용자 N명", the widest
-// role among them, naming its first people and the rest as it opens; and how
+// role among them, naming its first people and the rest as it opens, no one
+// said twice (database_share_window_covered.go); and how
 // its page is open, which it is too. Its invite
 // offers the page's roles and shares it with the person, a group of theirs or
 // their email (database_share_access.go). The page's share window routes
@@ -98,18 +99,9 @@ func readDatabaseShareState(
 	); err != nil {
 		return publicMutationState{}, err
 	}
-	options, err := sharingSecurityShareOptions(app, authorization.Workspace.Organization.OrganizationID)
-	if err != nil {
+	if err := populateShareTurnedOff(app, authorization, &state); err != nil {
 		return publicMutationState{}, err
 	}
-	teamspaceSecurity, err := teamspacePageSecurity(app, pageID)
-	if err != nil {
-		return publicMutationState{}, err
-	}
-	// Its page is published from the page's own window; it says nothing of it.
-	state.PublishingAllowed = options.Publishing && !teamspaceSecurity.DisablePublishing
-	state.GuestsAllowed = options.Guests && !teamspaceSecurity.DisableGuests
-	state.ExternalEmailAllowed = options.ExternalEmail && !teamspaceSecurity.DisableGuests
 	if !read.ofInvitees() {
 		if err := populateDatabaseSharePermissions(ctx, app, authorization, containerID, read.Permission, &state); err != nil {
 			return publicMutationState{}, err
@@ -122,13 +114,17 @@ func readDatabaseShareState(
 	// Its page's people, and how it is open, for whoever reads the page; a
 	// window read on from a cursor carries its list alone.
 	if authorization.DatabaseOnly == "" && read == (shareWindowRead{}) {
-		page, holder, group, grouped, err := readDatabasePageShareRow(ctx, app, authorization)
+		page, holder, group, grouped, err := readDatabasePageShareRow(ctx, app, authorization, containerID)
 		if err != nil {
 			return publicMutationState{}, err
 		}
 		state.WorkspaceName, state.Teamspace = holder.WorkspaceName, holder.Teamspace
 		state.WorkspacePermission, state.WorkspaceInheritedRole = holder.WorkspacePermission, holder.WorkspaceInheritedRole
 		state.WorkspaceOwnersHold, state.InheritedWebLink = holder.WorkspaceOwnersHold, holder.InheritedWebLink
+		// Its page's site shows it too, where it isn't published alone.
+		if !state.Published {
+			state.Published, state.SitePath = holder.Published, holder.SitePath
+		}
 		if state.AccessOwner.PrincipalID == "" {
 			state.AccessOwner = holder.AccessOwner
 		}
@@ -145,16 +141,17 @@ func readDatabaseShareState(
 			state.WebSharingEnabled = false
 		}
 	}
-	state.ViewerRole = publicMutationRoleFor(authorization.apartFromHold().AccessRole)
-	if authorization.ContentOnly {
-		state.ViewerRole = publicMutationRoleContentEdit
-	}
+	state.ViewerRole = databaseReaderRole(authorization)
 	if _, state.ViewerGuest, err = publicMutationReaderSeesPeople(app, authorization); err != nil {
 		return publicMutationState{}, err
 	}
 	state.CanManage = manages
 	if !manages {
 		return state, redactPublicMutationStateForReader(app, authorization, &state)
+	}
+	state.ContentEdit = true
+	if state.ViewerAccess, err = databaseShareOtherAccess(app, authorization, containerID, authorization.Workspace.PrincipalID, ""); err != nil {
+		return publicMutationState{}, err
 	}
 	settings, err := loadAdministratorSettings(app)
 	if err != nil {
@@ -240,13 +237,17 @@ func mutateDatabaseShare(event *core.RequestEvent, containerID string) error {
 	// the window's people are read off the one write connection every change
 	// waits for.
 	var state publicMutationState
+	var alreadyHas *publicMutationOtherAccess
 	if err := runReadSnapshot(event.Request.Context(), event.App, func(readApp core.App) error {
-		state, err = readDatabaseShareState(event.Request.Context(), withAccessMemo(readApp), authorization, containerID, shareWindowRead{}, false)
+		app := withAccessMemo(readApp)
+		if state, err = readDatabaseShareState(event.Request.Context(), app, authorization, containerID, shareWindowRead{}, false); err == nil {
+			alreadyHas, err = databaseShareAlreadyHas(event.Request.Context(), app, authorization, containerID, input, state)
+		}
 		return err
 	}); err != nil {
 		return publicMutationRouteError(event, err, "mutation-read")
 	}
-	return event.JSON(http.StatusOK, publicMutationResponse{State: state, Operation: publicMutationOperation{
+	return event.JSON(http.StatusOK, publicMutationResponse{State: state, AlreadyHas: alreadyHas, Operation: publicMutationOperation{
 		ID: securityRandomID(), RequestID: input.RequestID, Action: input.Action, Status: publicMutationOperationCompleted,
 		CreatedAt: now.UnixMilli(), UpdatedAt: now.UnixMilli(),
 	}})
@@ -273,6 +274,12 @@ func applyDatabaseShare(ctx context.Context, app core.App, authorization pageAut
 	params := dbx.Params{
 		"id": input.PermissionID, "containerId": containerID, "pageId": authorization.Page.Id,
 		"workspaceId": authorization.Workspace.WorkspaceID, "role": role, "now": now.UnixMilli(),
+		"makesPages": sharePageMakingAsked(input.CreatePages),
+	}
+	// A share given, changed or taken away leaves its lines in the audit log
+	// (page_share_audit.go), a grant's where every grant goes.
+	audited := func(change func() error) error {
+		return auditDatabaseSharing(app, authorization, containerID, now, change)
 	}
 	switch input.Action {
 	case publicMutationActionPublishSite, publicMutationActionUnpublishSite:
@@ -297,23 +304,28 @@ func applyDatabaseShare(ctx context.Context, app core.App, authorization pageAut
 		if err := enforcePublicMutationDLP(app, authorization, held, dlpOutboundExternalSharing); err != nil {
 			return err
 		}
-		result, err := app.DB().NewQuery(`UPDATE {{leafen_database_shares}} SET [[role]]={:role},[[updated_at]]=MAX([[created_at]],{:now})
-			WHERE [[id]]={:id} AND [[container_id]]={:containerId} AND [[page_id]]={:pageId}`).Bind(params).Execute()
-		if err := databaseShareChanged(result, err); err != nil {
-			return err
-		}
-		return settleDatabasePersonShares(app, authorization, containerID, held, role, now)
+		return audited(func() error {
+			result, err := app.DB().NewQuery(`UPDATE {{leafen_database_shares}} SET [[role]]={:role},[[updated_at]]=MAX([[created_at]],{:now}),
+					` + sharePageMakingSetSQL + `
+				WHERE [[id]]={:id} AND [[container_id]]={:containerId} AND [[page_id]]={:pageId}`).Bind(params).Execute()
+			if err := databaseShareChanged(result, err); err != nil {
+				return err
+			}
+			return settleDatabasePersonShares(app, authorization, containerID, held, role, now)
+		})
 	case publicMutationActionRemovePermission:
 		held, err := loadDatabaseShareHeld(app, authorization, containerID, input.PermissionID)
 		if err != nil {
 			return err
 		}
-		result, err := app.DB().NewQuery(`DELETE FROM {{leafen_database_shares}}
-			WHERE [[id]]={:id} AND [[container_id]]={:containerId} AND [[page_id]]={:pageId}`).Bind(params).Execute()
-		if err := databaseShareChanged(result, err); err != nil {
-			return err
-		}
-		return settleDatabasePersonShares(app, authorization, containerID, held, "", now)
+		return audited(func() error {
+			result, err := app.DB().NewQuery(`DELETE FROM {{leafen_database_shares}}
+				WHERE [[id]]={:id} AND [[container_id]]={:containerId} AND [[page_id]]={:pageId}`).Bind(params).Execute()
+			if err := databaseShareChanged(result, err); err != nil {
+				return err
+			}
+			return settleDatabasePersonShares(app, authorization, containerID, held, "", now)
+		})
 	default:
 		return publicMutationRefused("a database's own sharing gives, changes or takes away a share, or publishes it")
 	}
@@ -371,6 +383,12 @@ func databaseShareChanged(result interface{ RowsAffected() (int64, error) }, err
 // The window let anyone with full access to the database share it with
 // anyone, whatever the organization's sharing settings said.
 func grantDatabaseShare(ctx context.Context, app core.App, authorization pageAuthorization, containerID string, input publicMutationInput, now time.Time) error {
+	return auditDatabaseSharing(app, authorization, containerID, now, func() error {
+		return giveDatabaseShare(ctx, app, authorization, containerID, input, now)
+	})
+}
+
+func giveDatabaseShare(ctx context.Context, app core.App, authorization pageAuthorization, containerID string, input publicMutationInput, now time.Time) error {
 	if input.PrincipalType == publicMutationPrincipalEmail {
 		input.PrincipalID = normalizePageShareEmail(input.PrincipalID)
 	}
@@ -412,15 +430,15 @@ func grantDatabaseShare(ctx context.Context, app core.App, authorization pageAut
 	if _, err := app.DB().NewQuery(`
 		INSERT INTO {{leafen_database_shares}}
 			([[id]],[[workspace_id]],[[page_id]],[[container_id]],[[principal_type]],[[principal_id]],[[role]],
-			 [[created_by]],[[created_at]],[[updated_at]])
-		VALUES ({:id},{:workspaceId},{:pageId},{:containerId},{:type},{:principal},{:role},{:actor},{:now},{:now})
+			 [[created_by]],[[created_at]],[[updated_at]],[[makes_pages]])
+		VALUES ({:id},{:workspaceId},{:pageId},{:containerId},{:type},{:principal},{:role},{:actor},{:now},{:now},COALESCE({:makesPages},0))
 		ON CONFLICT ([[container_id]],[[principal_type]],[[principal_id]]) DO UPDATE SET
-			[[role]]=excluded.[[role]],[[page_id]]=excluded.[[page_id]],[[workspace_id]]=excluded.[[workspace_id]],
+			` + sharePageMakingSetSQL + `,[[role]]=excluded.[[role]],[[page_id]]=excluded.[[page_id]],[[workspace_id]]=excluded.[[workspace_id]],
 			[[updated_at]]=MAX([[created_at]],excluded.[[updated_at]])
 	`).Bind(dbx.Params{
 		"id": shareID, "workspaceId": authorization.Workspace.WorkspaceID, "pageId": authorization.Page.Id,
 		"containerId": containerID, "type": input.PrincipalType, "principal": input.PrincipalID, "role": input.Role,
-		"actor": authorization.Workspace.PrincipalID, "now": now.UnixMilli(),
+		"actor": authorization.Workspace.PrincipalID, "now": now.UnixMilli(), "makesPages": sharePageMakingAsked(input.CreatePages),
 	}).Execute(); err != nil {
 		return err
 	}

@@ -81,10 +81,8 @@ func (run *interactiveAutomationButtonRun) prepareNativeCopy(app core.App, auth 
 			}
 		}
 		if hasChildren {
-			if locked, err := pageLockedFor(app, auth.Page, run.user.Id); err != nil {
+			if err := authorizeInteractiveAutomationBlocks(app, auth); err != nil {
 				return empty, err
-			} else if locked {
-				return empty, pageLockedError()
 			}
 			spot, err := interactiveAutomationBlockPlacement(app, auth, run.source, action.Placement)
 			if err != nil {

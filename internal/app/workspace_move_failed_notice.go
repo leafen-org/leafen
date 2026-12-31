@@ -21,9 +21,10 @@ const workspaceMoveSettingsPlace = "/settings?section=general&part=move"
 func workspaceMoveNoticeActivityPrefix(kind string) string { return "workspace-move-" + kind + ":" }
 
 // failWorkspaceMove ends a move this server sends as failed, lifting its
-// fence, and tells who started it.
-func failWorkspaceMove(app core.App, workspaceID, actorID, movedTo, step, errorCode string) {
-	if err := setWorkspaceMove(app, workspaceID, actorID, movedTo, workspaceMoveFailed, step, errorCode, nil); err != nil {
+// fence, and tells who started it; its report, when there is one, says what
+// didn't arrive (workspace_move_compared.go).
+func failWorkspaceMove(app core.App, workspaceID, actorID, movedTo, step, errorCode string, report any) {
+	if err := setWorkspaceMove(app, workspaceID, actorID, movedTo, workspaceMoveFailed, step, errorCode, report); err != nil {
 		app.Logger().Warn("workspace move: couldn't keep that it stopped", "workspaceId", workspaceID, "error", err)
 		return
 	}
@@ -42,7 +43,7 @@ func noticeWorkspaceMove(app core.App, workspaceID, actorID, kind string, title,
 			WorkspaceID: workspaceID, UserID: actorID, ActivityKey: workspaceMoveNoticeActivityPrefix(kind) + workspaceID + ":" + stamp, Kind: "system",
 			PageID: workspaceNoticePagePrefix + workspaceID,
 			Target: workspacePath(app, workspaceID, workspaceMoveSettingsPlace), OccurredAt: now, Personal: true,
-		}.saying(language, title, line, "")}, now)
+		}.saying(language, title, line, moveSource{})}, now)
 	}
 	if err != nil {
 		app.Logger().Warn("workspace move: a notice of it couldn't be kept", "workspaceId", workspaceID, "kind", kind, "error", err)

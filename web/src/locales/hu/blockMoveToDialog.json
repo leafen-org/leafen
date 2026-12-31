@@ -17,5 +17,12 @@
   "toast": {
     "locked": "Az oldal zárolva van",
     "moveFailed": "Nem sikerült áthelyezni a blokkot"
+  },
+  "underWay": {
+    "moving": "Blokkok áthelyezése…",
+    "copying": "Blokkok duplikálása…",
+    "moved": "Blokkok áthelyezve",
+    "copied": "Blokkok duplikálva",
+    "dismiss": "Bezárás"
   }
 }

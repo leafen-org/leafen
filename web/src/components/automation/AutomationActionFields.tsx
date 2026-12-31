@@ -2,6 +2,7 @@
 
 import { useTranslation } from "react-i18next";
 import type { NativeEditorGraphAdapter } from "@/components/editor/editorRuntimeTypes";
+import { FollowedInput } from "@/components/FollowedField";
 import { AutomationBlockDraftEditor } from "./AutomationBlockDraftEditor";
 import { AutomationEditPagesFields } from "./AutomationEditPagesFields";
 import type { AutomationAction, DbProperty, Page } from "@/lib/types";
@@ -155,8 +156,8 @@ export function AutomationActionFields({
           <AutomationMessageField action={action} label={t("databaseView:messageForAction", { number })} properties={properties}
             surface={surface} variables={variables} pages={pages} onChange={(next) => onChange(next)} />
         </div>
-        <label className={styles.fieldLabel}>{t("databaseView:confirmationContinue")}<input aria-label={t("databaseView:confirmLabelForAction", { number })} value={action.confirmLabel} onChange={(event) => onChange({ ...action, confirmLabel: event.target.value })} /></label>
-        <label className={styles.fieldLabel}>{t("databaseView:confirmationCancel")}<input aria-label={t("databaseView:cancelLabelForAction", { number })} value={action.cancelLabel} onChange={(event) => onChange({ ...action, cancelLabel: event.target.value })} /></label>
+        <label className={styles.fieldLabel}>{t("databaseView:confirmationContinue")}<FollowedInput aria-label={t("databaseView:confirmLabelForAction", { number })} words={action.confirmLabel} onWords={(confirmLabel) => onChange({ ...action, confirmLabel })} /></label>
+        <label className={styles.fieldLabel}>{t("databaseView:confirmationCancel")}<FollowedInput aria-label={t("databaseView:cancelLabelForAction", { number })} words={action.cancelLabel} onWords={(cancelLabel) => onChange({ ...action, cancelLabel })} /></label>
       </>
     );
   }

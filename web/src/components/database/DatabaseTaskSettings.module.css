@@ -71,12 +71,15 @@
   margin: 1px 0 8px;
 }
 
+/* On the ground of the window it is in, framed alone; on a phone's sheet a plate of its own. */
 .subitemsPicture {
   display: flex;
   flex-direction: column;
   padding: 9px 0;
   border: 1px solid var(--border-secondary);
   border-radius: 4px;
+}
+:global([data-phone="true"]) .subitemsPicture {
   background: var(--bg-elevated);
 }
 

@@ -78,55 +78,86 @@ func databaseAutomationViewClosed(app core.App, readerID, databaseID string, con
 func databaseAutomationClosedRefusal(
 	app core.App, actorID, databaseID, viewID string, trigger databaseAutomationTrigger, document interactiveAutomationDocument,
 ) error {
-	if ruled, err := anyPropertyAccessRule(app); err != nil || !ruled {
+	places, err := databaseAutomationClosedPlaces(app, newSettingsSight(app, actorID), actorID, databaseID, viewID, trigger, document)
+	if err != nil || len(places) == 0 {
 		return err
 	}
-	sight := newSettingsSight(app, actorID)
-	refused := func(at, words string) error {
-		return refuseFields(errDatabaseAutomationPropertyHidden, apiErrorField{Name: at, Problem: at + " " + words + ": the automation would run as this account"})
-	}
+	first := places[0]
+	return refuseFields(errDatabaseAutomationPropertyHidden, apiErrorField{
+		Name: first.at, Problem: first.at + " " + first.words + ": the automation would run as this account",
+	})
+}
+
+// automationClosedPlace is a place of an automation someone can't run as they
+// are: at, as the request names it, what of it, and its step's place from 1, 0
+// for what starts it or the view it applies to.
+type automationClosedPlace struct {
+	at, words string
+	step      int
+}
+
+// databaseAutomationClosedPlaces are those of an automation, by a sight of
+// theirs, in the order it is read.
+func databaseAutomationClosedPlaces(
+	app core.App, sight *settingsSight, actorID, databaseID, viewID string, trigger databaseAutomationTrigger, document interactiveAutomationDocument,
+) ([]automationClosedPlace, error) {
+	places := []automationClosedPlace{}
 	if viewID != "" {
 		config, err := sight.storedSettings(`SELECT [[config]] FROM {{leafen_database_views}} WHERE [[id]] = {:id}`, viewID)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		encoded, err := json.Marshal(config)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if closed, err := databaseAutomationViewClosed(app, actorID, databaseID, encoded); err != nil {
-			return err
+			return nil, err
 		} else if closed {
-			return refused("scope.viewId", "names a view that filters by a property whose values this account can't see")
+			places = append(places, automationClosedPlace{at: "scope.viewId", words: "names a view that filters by a property whose values this account can't see"})
 		}
 	}
 	for index, condition := range trigger.Conditions {
 		if closed, err := sight.propertyClosed(condition.PropertyID, unseen); err != nil {
-			return err
+			return nil, err
 		} else if closed {
-			return refused(fmt.Sprintf("trigger.conditions[%d]", index), "waits on a property whose values this account can't see")
+			places = append(places, automationClosedPlace{
+				at: fmt.Sprintf("trigger.conditions[%d]", index), words: "waits on a property whose values this account can't see",
+			})
 		}
 	}
 	for index, action := range document.Actions {
-		at := fmt.Sprintf("actionDocument.actions[%d]", index)
-		step, err := settingObject(action)
+		words, err := automationStepClosed(sight, action, databaseID)
 		if err != nil {
-			return err
+			return nil, err
 		}
-		if closed, err := sight.closed(step, databaseID, unseen); err != nil {
-			return err
-		} else if closed {
-			return refused(at, "uses a property whose values this account can't see")
-		}
-		for _, change := range automationStepChanges(action) {
-			if closed, err := sight.propertyClosed(change, func(shown databasePropertySight) bool { return !shown.Edits }); err != nil {
-				return err
-			} else if closed {
-				return refused(at, "sets a property this account can't change")
-			}
+		if words != "" {
+			places = append(places, automationClosedPlace{at: fmt.Sprintf("actionDocument.actions[%d]", index), words: words, step: index + 1})
 		}
 	}
-	return nil
+	return places, nil
+}
+
+// automationStepClosed is why someone can't run a step of an automation, "" for
+// one they can.
+func automationStepClosed(sight *settingsSight, action interactiveAutomationAction, databaseID string) (string, error) {
+	step, err := settingObject(action)
+	if err != nil {
+		return "", err
+	}
+	if closed, err := sight.stepClosedToWriter(step, databaseID); err != nil {
+		return "", err
+	} else if closed {
+		return "uses a property whose values this account can't see, or names one that isn't there", nil
+	}
+	for _, change := range automationStepChanges(action) {
+		if closed, err := sight.propertyClosed(change, func(shown databasePropertySight) bool { return !shown.Edits }); err != nil {
+			return "", err
+		} else if closed {
+			return "sets a property this account can't change", nil
+		}
+	}
+	return "", nil
 }
 
 // automationStepChanges are the properties a step sets.

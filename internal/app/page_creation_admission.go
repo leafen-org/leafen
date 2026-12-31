@@ -129,6 +129,15 @@ func admitPageCreationTransactionWithLock(
 	); err != nil {
 		return pageCreateResponse{}, pageCreationApplied, err
 	}
+	// Whoever elsewhere reads its parent reads it (outside_readers.go).
+	if err := refuseWritingToReaders(app, authorization.WorkspaceID, input.ParentID); err != nil {
+		return pageCreateResponse{}, pageCreationApplied, err
+	}
+	if input.ParentID == "" && teamspaceID != "" {
+		if err := refuseWritingInTeamspaces(app, authorization.WorkspaceID); err != nil {
+			return pageCreateResponse{}, pageCreationApplied, err
+		}
+	}
 	if input.AnchorBlockID != "" {
 		// It hangs on a line, table row or caption of the parent's own, or
 		// the parent's title or cell (pageAnchorAdmitted); the server may not

@@ -6,7 +6,7 @@ import { useProductPages } from "@/components/product/productPagesContext";
 import { DotsHorizontal } from "@/icons/leafen";
 import { DataSourceMark } from "./DataSourceMark";
 import { DataSourceListRow } from "./DataSourceListRow";
-import { sourceGoesBeside, type DatabaseDataSourcesSurface } from "./databaseDataSourcesContext";
+import { sourceGoesBeside, surfaceOwnSource, type DatabaseDataSourcesSurface } from "./databaseDataSourcesContext";
 import { SourceBesideNote } from "./SourceBesideNote";
 import { SeparateDashboardChoice } from "./SeparateDashboardChoice";
 import styles from "./DatabaseViewSourceScreen.module.css";
@@ -38,6 +38,8 @@ import linkStyles from "./DatabaseLinkPhoneSheets.module.css";
  * 연결하기", leaves People out as a source to build on, while a view's own "데이터베이스"
  * turns to it too (SOURCES_TO_BUILD_ON). A database that takes no view of
  * another's says over them where the source goes instead (SourceBesideNote).
+ * A reader who may not change the database's sources (sourcesChange) turns it
+ * among those it holds alone.
  */
 export function DatabaseViewSourceScreen({ surface, viewId, currentSourceId, newView = false, widget = false, onDone, onSwitched, onBeside }: {
   surface: DatabaseDataSourcesSurface;
@@ -59,6 +61,7 @@ export function DatabaseViewSourceScreen({ surface, viewId, currentSourceId, new
   const { limit, more } = useSourceListLimit(query);
   const [busy, setBusy] = useState(false);
   const { loadCandidates } = surface;
+  const held = !surface.sourcesChange;
   useEffect(() => {
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
@@ -72,7 +75,7 @@ export function DatabaseViewSourceScreen({ surface, viewId, currentSourceId, new
   // The sources it links from other databases are among its "추천", not again below, while it takes a view of them.
   const linkedMembers = surface.takesLinked ? surface.linked : [];
   const linkedIds = new Set(linkedMembers.map(({ dataSourceId }) => dataSourceId));
-  const goesBeside = sourceGoesBeside(surface, "linked"), others = !(widget && goesBeside);
+  const goesBeside = sourceGoesBeside(surface, "linked"), others = !held && !(widget && goesBeside);
   // The view's own source isn't among the others to turn to; a new view's is, to go on to
   // its views.
   const sources = (candidates ?? []).filter((candidate, index, list) => !ownIds.has(candidate.dataSourceId)
@@ -86,9 +89,7 @@ export function DatabaseViewSourceScreen({ surface, viewId, currentSourceId, new
   const several = surface.own.filter((own) => !own.sourceInTrash).length + surface.linked.length > 1;
   const suggested = surface.own.filter((own) => several && !own.sourceInTrash && (newView || own.id !== currentSourceId)
     && (!needle || own.title.toLocaleLowerCase().includes(needle)))
-    .map((own): DatabaseContainerSource => ({ id: surface.databaseId, pageId: own.pageId ?? "", pageTitle: "", dataSourceId: own.id,
-      viewId: "", viewType: "table", viewName: "", viewConfig: {}, title: own.title, icon: own.icon, iconType: own.iconType,
-      sourceTitles: surface.sourceTitles && [...surface.sourceTitles], databaseTitle: surface.databaseTitle }))
+    .map(({ id }) => surfaceOwnSource(surface, id)!)
     .concat(linkedMembers.filter((linked) => (newView || linked.dataSourceId !== currentSourceId)
       && (!needle || linked.title.toLocaleLowerCase().includes(needle)))
       .map((linked): DatabaseContainerSource => (candidates ?? []).find((candidate) => candidate.dataSourceId === linked.dataSourceId)
@@ -125,6 +126,7 @@ export function DatabaseViewSourceScreen({ surface, viewId, currentSourceId, new
         onClick={() => void choose(candidate)} />
     );
   };
+  const noneHeld = suggested.length === 0 ? <p className={phone ? linkStyles.empty : styles.none}>{t("databaseView:noSearchResults")}</p> : null;
   const label = newView ? t("databaseView:startPanel.linkSearch") : t("propertyTypeConfig:connectDataSource");
   if (phone) {
     // A phone's: the search a white round row (DatabaseLinkPhoneSheets' own), taking the keys as the screen
@@ -154,7 +156,7 @@ export function DatabaseViewSourceScreen({ surface, viewId, currentSourceId, new
           {moreCount > 0 ? <PhoneSheetRow icon={<DotsHorizontal size="regular" />} more={false} muted disabled={busy}
             label={t("databaseView:showMoreDataSources", { count: moreCount })} onPress={more}
             data={{ "data-view-source-more": "" }} /> : null}
-        </PhoneSheetGroup> : <SeparateDashboardChoice surface={surface} onDone={onBeside ?? onDone} />}
+        </PhoneSheetGroup> : held ? noneHeld : <SeparateDashboardChoice surface={surface} onDone={onBeside ?? onDone} />}
       </div>
     );
   }
@@ -179,7 +181,7 @@ export function DatabaseViewSourceScreen({ surface, viewId, currentSourceId, new
         ) : null}
         {candidates && sources.length === 0 ? <p className={styles.none}>{t("databaseView:noSearchResults")}</p> : null}
       </div>
-      </div> : <SeparateDashboardChoice surface={surface} onDone={onBeside ?? onDone} />}
+      </div> : held ? noneHeld : <SeparateDashboardChoice surface={surface} onDone={onBeside ?? onDone} />}
     </div>
   );
 }

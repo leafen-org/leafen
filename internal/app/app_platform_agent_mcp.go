@@ -29,29 +29,6 @@ const appAgentResourceScheme = "leafen-app://"
 
 var appPromptArgument = regexp.MustCompile(`\{\{\s*([a-zA-Z][a-zA-Z0-9_]{0,40})\s*\}\}`)
 
-// appConnectionChosenApps is the apps a connection was held to, if it was.
-func appConnectionChosenApps(app core.App, connectionID string) (map[string]bool, bool, error) {
-	choice := ""
-	err := app.DB().NewQuery(`SELECT [[app_choice]] FROM {{leafen_mcp_connections}} WHERE [[id]] = {:id}`).
-		Bind(dbx.Params{"id": connectionID}).Row(&choice)
-	if errors.Is(err, sql.ErrNoRows) || err == nil && choice != "chosen" {
-		return nil, false, nil
-	}
-	if err != nil {
-		return nil, false, err
-	}
-	ids := []string{}
-	if err := app.DB().NewQuery(`SELECT [[install_id]] FROM {{leafen_mcp_connection_apps}} WHERE [[connection_id]] = {:id}`).
-		Bind(dbx.Params{"id": connectionID}).Column(&ids); err != nil {
-		return nil, false, err
-	}
-	chosen := map[string]bool{}
-	for _, id := range ids {
-		chosen[id] = true
-	}
-	return chosen, true, nil
-}
-
 // appAgentOwnName is an app's tool, prompt or resource named for the
 // connection's own list.
 func appAgentOwnName(usable usableApp, key string) string {
@@ -96,7 +73,7 @@ func appAgentOwnTools(app core.App, authority mcpAuthority) (map[string]appAgent
 			if len(action.Input) > 0 {
 				_ = json.Unmarshal(action.Input, &schema)
 			}
-			description := appAgentOwnToolDescription(usable.Manifest, action)
+			description := appAgentOwnToolDescription(usable, action)
 			tools = append(tools, &mcp.Tool{Name: name, Title: appDisplayName(usable.Manifest) + ": " + appEnglish(action.Name), Description: description,
 				InputSchema: schema, Annotations: &mcp.ToolAnnotations{DestructiveHint: appBool(action.Risk == "high"), OpenWorldHint: appBool(action.ExternalEffect)}})
 			byName[name] = appAgentListed{usable: usable, action: action}
@@ -108,8 +85,8 @@ func appAgentOwnTools(app core.App, authority mcpAuthority) (map[string]appAgent
 // appAgentOwnToolDescription is an app's tool's description: the app, its
 // maker, the action and its maker's words, and that it asks the person
 // first where it does.
-func appAgentOwnToolDescription(manifest appManifest, action appManifestAction) string {
-	description := appDisplayName(manifest) + " page plugin (by " + manifest.Developer.Name + "): " + appEnglish(action.Name)
+func appAgentOwnToolDescription(usable usableApp, action appManifestAction) string {
+	description := appDisplayName(usable.Manifest) + " page plugin (" + usable.madeBy() + "): " + appEnglish(action.Name)
 	if text := appEnglish(action.Description); text != "" {
 		description += " — " + appOneLine(text, appDescriptionMaxRunes) + " (the plugin's own words)"
 	}
@@ -129,7 +106,7 @@ func appAgentToolDescriptionsRoom() error {
 	manifest := appManifest{Name: wide(appNameMaxRunes)}
 	manifest.Developer.Name = strings.Repeat("𝕎", appNameMaxRunes)
 	action := appManifestAction{Name: wide(appNameMaxRunes), Description: wide(appDescriptionMaxRunes + 1), RequiresApproval: true}
-	if length := utf16Length(appAgentOwnToolDescription(manifest, action)); length > mcpToolDescriptionLimit {
+	if length := utf16Length(appAgentOwnToolDescription(usableApp{Manifest: manifest, MakerClaimed: true}, action)); length > mcpToolDescriptionLimit {
 		return fmt.Errorf("an app's tool at the longest: %d of %d", length, mcpToolDescriptionLimit)
 	}
 	return nil
@@ -150,7 +127,7 @@ func appAgentPrompts(apps []usableApp) (map[string]appAgentPromptListed, []*mcp.
 				continue
 			}
 			listed := &mcp.Prompt{Name: name, Title: appDisplayName(usable.Manifest) + ": " + string(prompt.Name),
-				Description: appDisplayName(usable.Manifest) + " page plugin's prompt (by " + usable.Manifest.Developer.Name + "; the plugin's own words)"}
+				Description: appDisplayName(usable.Manifest) + " page plugin's prompt (" + usable.madeBy() + "; the plugin's own words)"}
 			for _, match := range appPromptArgument.FindAllStringSubmatch(prompt.Template, -1) {
 				if !slices.ContainsFunc(listed.Arguments, func(argument *mcp.PromptArgument) bool { return argument.Name == match[1] }) {
 					listed.Arguments = append(listed.Arguments, &mcp.PromptArgument{Name: match[1], Required: true})
@@ -182,7 +159,7 @@ func appAgentResources(apps []usableApp) (map[string]appAgentListed, []*mcp.Reso
 				continue
 			}
 			resources = append(resources, &mcp.Resource{URI: uri, Name: resource.Key, Title: appDisplayName(usable.Manifest) + ": " + string(resource.Name),
-				Description: appDisplayName(usable.Manifest) + " page plugin's data (by " + usable.Manifest.Developer.Name + "; read by running its action " + action.Key + ")",
+				Description: appDisplayName(usable.Manifest) + " page plugin's data (" + usable.madeBy() + "; read by running its action " + action.Key + ")",
 				MIMEType:    "application/json"})
 			byURI[uri] = appAgentListed{usable: usable, action: action}
 		}
@@ -359,7 +336,7 @@ func registerConnectionAppRoutes(event *core.ServeEvent) {
 }
 
 // connectionAppsRoute shows or changes, for the connection's owner with
-// their own sign-in, which apps' tools the connection reaches.
+// their own sign-in, which apps' tools and databases the connection reaches.
 func connectionAppsRoute(event *core.RequestEvent, change bool) error {
 	// Its person, signed in or through a key of theirs (user_key_account_routes.go).
 	user, ok := authenticatedUser(event)
@@ -370,8 +347,9 @@ func connectionAppsRoute(event *core.RequestEvent, change bool) error {
 	connectionID := event.Request.PathValue("connectionId")
 	owned := struct {
 		Choice string `db:"app_choice"`
+		All    bool   `db:"all_workspaces"`
 	}{}
-	if err := event.App.DB().NewQuery(`SELECT [[app_choice]] FROM {{leafen_mcp_connections}}
+	if err := event.App.DB().NewQuery(`SELECT [[app_choice]], [[all_workspaces]] FROM {{leafen_mcp_connections}}
 		WHERE [[id]] = {:id} AND [[owner_id]] = {:owner} AND [[revoked_at]] = 0 AND [[app_install_id]] = ''`).
 		Bind(dbx.Params{"id": connectionID, "owner": personID}).One(&owned); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -423,6 +401,13 @@ func connectionAppsRoute(event *core.RequestEvent, change bool) error {
 		}
 		owned.Choice = input.Mode
 		mcpAppsChanged()
+		// A plugin taken out closes its databases to the connection, and one
+		// put back opens them (connection_plugin_workspaces.go): in what its
+		// connection names, and at once in what it holds open.
+		if owned.All {
+			keepUserKeyReachingAll(event.App, connectionID, personID)
+		}
+		tellKeysChanged(event.App, personID)
 	}
 	chosen, _, err := appConnectionChosenApps(event.App, connectionID)
 	if err != nil {
@@ -432,14 +417,24 @@ func connectionAppsRoute(event *core.RequestEvent, change bool) error {
 	if owned.Choice == "chosen" {
 		wire.Mode = "chosen"
 	}
+	kept, err := personPluginWorkspaces(event.App, personID)
+	if err != nil {
+		return appPlatformFailure(event, err)
+	}
 	for _, usable := range reachable {
-		// Only apps that offer agents something: tools, prompts or resources.
+		// Only apps that offer agents something: tools, prompts, resources or
+		// the databases they keep.
 		summary := appAgentSummary(event.App, "", usable)
-		if agent := usable.Manifest.Agent; summary.Tools == 0 && (agent == nil || len(agent.Prompts) == 0 && len(agent.Resources) == 0) {
+		databases := len(usable.Manifest.Data) > 0 || slices.ContainsFunc(kept, func(place pluginWorkspace) bool {
+			return place.InstallID == usable.Install.ID && place.TenancyKey == usable.TenancyKey
+		})
+		if agent := usable.Manifest.Agent; summary.Tools == 0 && !databases && (agent == nil || len(agent.Prompts) == 0 && len(agent.Resources) == 0) {
 			continue
 		}
 		wire.Apps = append(wire.Apps, appConnectionAppWire{InstallID: usable.Install.ID, Slug: usable.Install.Slug, Name: appTextOrEmpty(usable.Manifest.Name),
-			Developer: usable.Manifest.Developer.Name, Builtin: appInstallBuiltin(event.App, usable.Install), Organization: usable.TenancyName, Tools: summary.Tools, Chosen: chosen[usable.Install.ID]})
+			Developer: usable.Manifest.Developer.Name, DeveloperClaimed: appDeveloperClaimed(event.App, usable.Manifest, usable.Install.PackageHash),
+			Builtin: appInstallBuiltin(event.App, usable.Install), Organization: usable.TenancyName, Tools: summary.Tools,
+			Databases: databases, Chosen: chosen[usable.Install.ID]})
 	}
 	return event.JSON(http.StatusOK, wire)
 }

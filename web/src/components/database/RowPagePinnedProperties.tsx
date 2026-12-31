@@ -7,9 +7,11 @@ import type { Page, TextSpan } from "@/lib/types";
 import { inlineSign } from "@/lib/readingDirection";
 import { InfoIcon } from "../icons";
 import sheet from "./databaseSheet";
+import { FilesLineContext } from "./filesCardStyle";
 import { galleryPresentationProperty } from "./galleryViewModel";
 import type { PropertyValueReadContext } from "./PropValue";
 import { usePropertyDescriptionTip } from "./PropertyDescriptionTip";
+import { PropertyAccessKey, usePropertyGivesAccessWords } from "./PropertyAccessMarks";
 import { PropertyIcon } from "./PropertyIcon";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
 import { pinnedShown, type RowPageDetails } from "./RowPageLayoutBody";
@@ -111,7 +113,8 @@ export function PinnedPropertyLine({ shown, labels, icons, value, tools, names, 
               onOpen={opens?.(property) && onOpen ? (element) => onOpen(property, element) : undefined} /> : null}
             <div className={`${styles.pinnedValue} ${sheet.rowPinnedValue}`} aria-label={labels ? undefined : property.name} data-property-value-box
               onFocusCapture={preview ? undefined : (event) => valueBox.focused(event, property, event.currentTarget)}>
-              <ValueBoxLine.Provider value={!preview}>{value(property)}</ValueBoxLine.Provider>
+              <ValueBoxLine.Provider value={!preview}><FilesLineContext.Provider value={preview ? "preview" : "line"}>
+                {value(property)}</FilesLineContext.Provider></ValueBoxLine.Provider>
               {tools?.(property)}
             </div>
           </div>
@@ -128,16 +131,18 @@ export function PinnedPropertyLine({ shown, labels, icons, value, tools, names, 
 /**
  * A pinned property's icon and name; a described one keeps room for its "i"
  * after the name, drawn while the pointer is on the line, its name and
- * description in a tip above. Where it opens the property's menu it is a
+ * description in a tip above, as one a page rule goes by has its key, always
+ * drawn. Where it opens the property's menu it is a
  * button, shaded under the pointer and while its menu is open, its words not
  * chosen by a long press.
  */
 function PinnedLabel({ property, icons, open, onOpen }: { property: GraphProperty; icons: boolean; open: boolean; onOpen?(element: HTMLElement): void }) {
   const { t } = useTranslation("rowProperties");
-  const { description, handlers, tip } = usePropertyDescriptionTip(property, "above");
+  const { description, handlers, tip } = usePropertyDescriptionTip(property, "above"), gives = usePropertyGivesAccessWords(property);
   const name = <>
     {icons ? <PropertyIcon property={property} size="small" /> : null}
     <span {...ownWords()}>{property.name}</span>
+    {gives ? <span className={styles.pinnedKey} role="img" aria-label={gives} {...handlers}><PropertyAccessKey property={property} place="pinned" /></span> : null}
     {description ? <span className={styles.pinnedInfo} aria-description={description} data-property-described {...handlers}>
       <InfoIcon size="tiny" aria-hidden="true" /></span> : null}
     {tip}

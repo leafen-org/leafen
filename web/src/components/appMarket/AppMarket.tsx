@@ -17,6 +17,8 @@ import {
   type MarketFilters, type MarketKind, type MarketPlace, type MarketShelf,
 } from "./appMarketModel";
 import { inLanguage, mayBeListed, someOnlyInEnglish } from "./appMarketLanguages";
+import { BringInOffered } from "@/components/bringIn/BringInHere";
+import { looksLikeSharedLink } from "@/components/bringIn/bringInModel";
 import { AppMarketShelves } from "./AppMarketShelves";
 import { AppMarketUnread, unreadCatalogs } from "./AppMarketUnread";
 import { AppMarketAgent } from "./AppMarketAgent";
@@ -121,7 +123,7 @@ export function AppMarket({ session, kind = "service-app", frame = "window", bac
     }
     open(path);
   };
-  const actions = useAppMarketActions(session, go, () => fileRef.current?.click());
+  const actions = useAppMarketActions(session, go, () => fileRef.current?.click(), kind === "page-plugin");
 
   const plugins = kind === "page-plugin";
   const title = t(plugins ? "apps.market.pluginsTitle" : "apps.market.title");
@@ -218,7 +220,7 @@ export function AppMarket({ session, kind = "service-app", frame = "window", bac
             </button>
           )}
         </>
-      ) : plugins ? (
+      ) : looksLikeSharedLink(query) ? <BringInOffered session={session} words={query} /> : plugins ? (
         unread ? null : <p className={css.note} data-market-none>{query.trim()
           ? t("apps.market.pluginsNoneFor", { words: query.trim() }) : t("apps.market.pluginsNone")}</p>
       ) : (

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 	"strings"
-	"unicode/utf8"
 
 	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/directory"
@@ -80,18 +79,12 @@ func (service *Service) pickedAmong(ctx context.Context, userID, text string) (f
 		found = append(found, you)
 	}
 	others, err := sight.Find(ctx, text, pickedMost+2)
-	if err == nil && len(others) == pickedMost+2 && utf8.RuneCountInString(text) > 1 {
-		others, err = sight.Find(ctx, text, account.MostAccounts)
-	}
 	if err != nil {
 		return nil, false, err
 	}
-	whole := func(each directory.Person) bool { return strings.EqualFold(each.Name, text) }
-	for _, names := range []bool{true, false} {
-		for _, each := range others {
-			if each.ID != userID && whole(each) == names {
-				found = append(found, each)
-			}
+	for _, each := range others {
+		if each.ID != userID {
+			found = append(found, each)
 		}
 	}
 	return found, !sight.On(), nil

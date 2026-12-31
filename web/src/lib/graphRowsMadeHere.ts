@@ -1,4 +1,5 @@
 import type { ContentGraph, GraphRow } from "@/contentGraph";
+import { leftEmptyOn, propertiesLeftEmpty } from "@/lib/computedLeftEmpty";
 import { itemsReplacedFrom, itemsSplicedFrom, spliceItems } from "@/lib/rowsReplaced";
 
 /** An ISO time some milliseconds on. */
@@ -19,6 +20,7 @@ export function rowMadeTimes(now: string, index = 0): Pick<GraphRow, "createdAt"
  * orders or shows rows by them (a new view's newest first, "생성 일시",
  * "생성자") places it at once. A row the graph already had, or one that came
  * with its time, is left as it is; the server keeps its own on the next read.
+ * So it takes the formulas and rollups that are empty for its maker, too.
  */
 export function stampRowsMadeHere(before: ContentGraph, after: ContentGraph, userId: string, now = new Date().toISOString()): ContentGraph {
   if (after.rows === before.rows) return after;
@@ -27,11 +29,11 @@ export function stampRowsMadeHere(before: ContentGraph, after: ContentGraph, use
   const replaced = itemsReplacedFrom(after.rows);
   if (replaced?.from === before.rows && replaced.at.every((index) => after.rows[index].id === before.rows[index].id)) return after;
   const known = new Set(before.rows.map((row) => row.id));
-  const stamped: number[] = [];
+  const stamped: number[] = [], empty = propertiesLeftEmpty(after.properties);
   const rows = after.rows.map((row, index) => {
     if (known.has(row.id) || row.createdAt) return row;
     const times = rowMadeTimes(now, stamped.push(index) - 1);
-    return { ...row, ...times, createdBy: row.createdBy || userId, lastEditedBy: row.lastEditedBy || userId };
+    return leftEmptyOn({ ...row, ...times, createdBy: row.createdBy || userId, lastEditedBy: row.lastEditedBy || userId }, empty);
   });
   if (!stamped.length) return after;
   // Rows put in as a splice of the rows shown stay one, stamped (lib/rowsReplaced.ts):

@@ -6,6 +6,7 @@ import { announceAccessChange, onWorkspaceChangeCheck } from "@/lib/workspaceCha
 import { readPathsAgainThrough } from "@/lib/usePagePathsAbove";
 import { announceNoticeArrival } from "@/lib/noticeArrivals";
 import { announceServerSettingsChanged } from "@/lib/serverSettingsEvents";
+import { announceWorkspacesChanged } from "@/lib/workspacesChangedEvents";
 import { announceServerStandingChanged } from "@/lib/serverStandingEvents";
 import { refreshRuntimeConfig } from "@/lib/runtimeConfigService";
 import { announceAccountPreferencesChanged } from "@/lib/accountPreferencesEvents";
@@ -211,9 +212,11 @@ export function useWorkspaceChangeFollow(
       listenedBefore = true;
     };
     // A workspace renamed or given another icon by its owner shows in the
-    // sidebar head and workspace menu without a reload (workspace_look_follow.go).
+    // sidebar head and workspace menu without a reload (workspace_look_follow.go), as does where its move
+    // to another server stands, which an open settings part reads whole (lib/workspacesChangedEvents.ts).
     const readWorkspaces = () => {
       if (stopped || document.visibilityState !== "visible") return;
+      announceWorkspacesChanged();
       void latest.current.follow?.readWorkspaces().catch(() => undefined);
     };
     // The socket is open, so the ten-second check needn't ask.
@@ -238,6 +241,7 @@ export function useWorkspaceChangeFollow(
       }
       checking = true;
       askAgain = false;
+      let accessMoved = false;
       try {
         // Not before this tab's own changes on their way have landed: read
         // sooner, the list would show them undone (lib/ownWritesInFlight.ts);
@@ -250,6 +254,8 @@ export function useWorkspaceChangeFollow(
         const result = await api.probeWorkspaceChange(session, workspaceId, token, since ? { pagesChangedSince: since } : {});
         if (stopped) return;
         loggedOut = false;
+        // Beyond content, what the person may do may have changed.
+        accessMoved = result.decision === workspaceChangeDecisions.bootstrapRequired && result.reason !== workspaceChangeReasons.contentChanged;
         // The pages changed since the list, when the server could say.
         const caughtUp = result.changes && latest.current.follow
           ? await latest.current.follow.takePageChanges(workspaceId, result.changes, result.workspaceRefreshToken)
@@ -261,9 +267,8 @@ export function useWorkspaceChangeFollow(
             // Read whole, the list says no change apart: every path read above a shown page is read again.
             readPathsAgainThrough(null);
           }
-          // Beyond content, what the person may do may have changed: the open page is read again,
-          // and an open People list, whose members are who may.
-          if (result.reason !== workspaceChangeReasons.contentChanged) {
+          // The open page is read again, and an open People list, whose members are who may.
+          if (accessMoved) {
             announceAccessChange();
             announcePeopleChange(workspaceId);
           }
@@ -274,11 +279,11 @@ export function useWorkspaceChangeFollow(
         // So is a sign-in that ended elsewhere (an administrator's "로그아웃",
         // 2026-11-05: the open screen stayed until reloaded): reading again
         // finds it ended and shows the sign-in screen.
-        // Anything else is asked again at the next check.
-        if (!stopped && cause instanceof LeafenApiError && (cause.status === 404 || cause.status === 401)) {
-          await latest.current.refresh().catch(() => undefined);
-          announceAccessChange();
-        }
+        // Anything else is asked again at the next check; the access that moved is said all the same, though the list
+        // couldn't be read, as it isn't while this device's copies stand (lib/readsKeptHere.ts).
+        const gone = cause instanceof LeafenApiError && (cause.status === 404 || cause.status === 401);
+        if (!stopped && gone) await latest.current.refresh().catch(() => undefined);
+        if (!stopped && (gone || accessMoved)) announceAccessChange();
       } finally {
         checking = false;
         if (askAgain && !stopped) void check();

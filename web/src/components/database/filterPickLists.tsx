@@ -121,10 +121,11 @@ const personPick = (id: string, label: string): FilterPick => ({ id, label, icon
 /**
  * A relation filter's pages with their icons, in the relation picker's order
  * (useRelationRowsInOrder) and named as they are named everywhere now
- * (lib/pageNames.ts), after a sprint relation's "현재", "다음" and "마지막" or
- * "this page" where they are pages of its database (FilterThisPage: a layout
- * tab's "이 페이지", a template by its name marked "이 템플릿"); elsewhere the
- * pages alone, "이 페이지" kept only where a filter already holds it. A
+ * (lib/pageNames.ts), after a sprint relation's "현재", "다음" and "마지막",
+ * then "this page" where the relation's pages are of its database
+ * (FilterThisPage: a layout tab's "이 페이지", a template by its name marked
+ * "이 템플릿"); elsewhere the pages alone, "이 페이지" kept only where a filter
+ * already holds it. A
  * related database the filter's screen holds no rows of — another page's,
  * whose pages a button or an automation edits — is read from the server
  * (lib/dataSourcePages.ts). `others` are the chosen pages the list doesn't
@@ -141,9 +142,8 @@ export function useFilterPages(property: DbProperty, snapshot: DatabaseFilterSna
   const sprints = wanted && relativeSprintIds(target, "current") !== undefined;
   const own = wanted && thisPage?.dataSourceId === target ? thisPage : null;
   const held = wanted && chosenFilterPicks(value).includes(THIS_PAGE);
-  const leads = useMemo((): readonly FilterPick[] => sprints
-    ? RELATIVE_SPRINTS.map(sprintPick)
-    : own || held ? [thisPagePick(own)] : NONE, [held, own, sprints]);
+  const leads = useMemo((): readonly FilterPick[] => !sprints && !own && !held ? NONE
+    : [...(sprints ? RELATIVE_SPRINTS.map(sprintPick) : NONE), ...(own || held ? [thisPagePick(own)] : NONE)], [held, own, sprints]);
   const named = useFilterPagesNamed([{ property: wanted ? property : undefined, value }], snapshot);
   const chosen = wanted ? chosenPageIds(value) : NO_IDS, ids = chosen.join("\n");
   const others = useMemo(() => {

@@ -76,15 +76,24 @@ type Invitations struct {
 	// became of it, for the place to say, and anyone else hears every way it
 	// may have ended.
 	Ended func(ctx context.Context, id, userID string) (InvitationEnd, error)
+	// TakenOut is asked, as Waits is, of an invitation that waits, as the
+	// account userID opens it signed in: whether another took that account
+	// out of what the invitation is to since it was made. It lets that
+	// account in no more then, and everyone else as before. Without it, an
+	// invitation that waits lets in whoever opens it.
+	TakenOut func(ctx context.Context, id, userID string) (bool, error)
 	// Arrived is told who came by an invitation that waited, just before
 	// they go on to its place (AddressInvitation.Next): the service lets them in to
 	// what it was to, or asks them there first. The server found the link in
 	// the person's hand and, for an invitation to an address, the address
 	// theirs or given them by it; the service need not check either again.
 	// It may be told the same person again, when they open the link once
-	// more, and gives the same result. A failure is recorded, and the person
-	// goes on to the place all the same, where opening the link again tells
-	// it once more.
+	// more, and gives the same result. The server keeps who came with the
+	// write that let them in and tells the service until it answers nil: a
+	// failure is recorded and it is told again in a while, and a server that
+	// stopped meanwhile tells it as it starts, while the invitation still
+	// waits. The person waits for it some seconds, then goes on to the place
+	// all the same.
 	//
 	// Someone who came another way — an invited address signing in by the
 	// server's sign-in provider, without the link — isn't told of: the
@@ -108,6 +117,9 @@ const (
 	InvitationTaken InvitationEnd = "taken"
 	// InvitationWithdrawn is one taken back.
 	InvitationWithdrawn InvitationEnd = "withdrawn"
+	// InvitationTakenOut is one made before the account that opens it was
+	// taken out of what it was to (Invitations.TakenOut).
+	InvitationTakenOut InvitationEnd = "takenOut"
 )
 
 // Arrival is someone who came by an invitation.

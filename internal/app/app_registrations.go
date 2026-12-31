@@ -230,11 +230,7 @@ func deleteAppRegistration(event *core.RequestEvent) error {
 	}
 	err = event.App.RunInTransaction(func(txApp core.App) error {
 		now := time.Now().UnixMilli()
-		if _, err := txApp.DB().NewQuery(`UPDATE {{leafen_mcp_connections}}
-			SET [[revoked_at]] = {:now}, [[retire_after]] = {:retireAfter}
-			WHERE [[oauth_client_id]] = {:id} AND [[revoked_at]] = 0`).Bind(dbx.Params{
-			"now": now, "retireAfter": now + int64(mcpCredentialRetentionMilliseconds), "id": row.ID,
-		}).Execute(); err != nil {
+		if _, err := endConnections(txApp, `[[oauth_client_id]] = {:id}`, dbx.Params{"id": row.ID}, connectionsEnding{At: now, By: user.Id}); err != nil {
 			return err
 		}
 		if _, err := txApp.DB().NewQuery(`DELETE FROM {{leafen_mcp_oauth_authorization_workspaces}} WHERE [[authorization_id]] IN (
@@ -243,7 +239,6 @@ func deleteAppRegistration(event *core.RequestEvent) error {
 			DELETE FROM {{leafen_app_registrations}} WHERE [[id]] = {:id}`).Bind(dbx.Params{"id": row.ID}).Execute(); err != nil {
 			return err
 		}
-		notifyMCPCredentialRegistryAfterCommit(txApp)
 		return nil
 	})
 	if err != nil {

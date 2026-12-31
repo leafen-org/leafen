@@ -1,6 +1,7 @@
 package organization
 
 import (
+	"cmp"
 	"errors"
 	"strconv"
 	"time"
@@ -42,7 +43,7 @@ func saveMCPGovernanceEnabled(
 		}
 		if err := finishMCPGovernanceMutation(
 			txApp, currentAuthorization, workspaceID, revision,
-			"organization.mcp_governance.enabled", now,
+			"organization.mcp_governance.enabled", nil, now,
 		); err != nil {
 			return err
 		}
@@ -177,9 +178,14 @@ func mutateMCPGovernanceClient(
 		if err != nil {
 			return errors.Join(leafen.ErrMCPGovernanceUnavailable, err)
 		}
+		// The client by the name it had, and by both when renamed.
+		metadata := map[string]any{"clientId": clientID, "name": cmp.Or(name, existing.Name)}
+		if operation == "rename" {
+			metadata["from"], metadata["to"] = existing.Name, name
+		}
 		if err := finishMCPGovernanceMutation(
 			txApp, currentAuthorization, workspaceID, revision,
-			"organization.mcp_governance.client_"+operation, now,
+			"organization.mcp_governance.client_"+operation, metadata, now,
 		); err != nil {
 			return err
 		}
@@ -195,13 +201,15 @@ func finishMCPGovernanceMutation(
 	workspaceID string,
 	revision int,
 	action string,
+	metadata map[string]any,
 	now int64,
 ) error {
 	if err := leafen.BumpOrganizationPolicy(app, authorization.OrganizationID, now); err != nil {
 		return err
 	}
-	return leafen.RecordOrganizationAudit(
-		app, authorization.OrganizationID, authorization.PrincipalID,
-		action, "mcp_workspace_policy", workspaceID+":"+strconv.Itoa(revision),
-	)
+	return leafen.RecordOrganizationAuditEvent(app, leafen.OrganizationAuditEvent{
+		OrganizationID: authorization.OrganizationID, WorkspaceID: workspaceID, ActorID: authorization.PrincipalID,
+		Action: action, TargetType: "mcp_workspace_policy", TargetID: workspaceID + ":" + strconv.Itoa(revision),
+		Metadata: metadata, OccurredAt: now,
+	})
 }

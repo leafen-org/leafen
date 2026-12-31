@@ -23,6 +23,8 @@
   "duplicating": "Dupliserer …",
   "duplicateFailed": "Kunne ikke duplisere siden",
   "duplicateBusy": "Noen dupliserer denne siden. Prøv på nytt om et øyeblikk.",
+  "take": "Hent en kopi",
+  "takeElsewhere": "Til en annen Leafen-server",
   "sharePanelTitle": "Del nettsted",
   "copyUrl": "Kopier URL",
   "siteAddress": "Nettstedsadresse",

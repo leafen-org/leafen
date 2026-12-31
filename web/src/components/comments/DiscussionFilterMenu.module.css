@@ -72,6 +72,14 @@
   margin: 0;
 }
 
+/* Everyone's icon, in the faces' 20px. */
+.everyone {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+}
+
 /* A writer's face, 20px, 8px before the name — over the discussions'
    22px face it also wears, by naming the row it stands in. */
 .item > .face {

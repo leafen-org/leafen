@@ -3,6 +3,7 @@ import { readDatabaseRowPage, restoreDatabaseRowPage, trashDatabaseRowPage } fro
 import { databaseRowPageErrorCodes } from "@/databaseRowPageWire.generated";
 import { contentGraphOutboxOf } from "./contentGraphSend";
 import { newId } from "./ids";
+import { whenKeptChangeWent } from "./keptChangeWent";
 import { keptChangeRoutes } from "./keptChangeRoutes";
 import type { NativeRowTrash } from "./nativePageLaneEntries";
 import { graphWriteWaitsForServer } from "./nativePageMutationFailure";
@@ -10,6 +11,7 @@ import { pageLeaving } from "./pageLeaving";
 import { changeMadeNow, madeSince } from "./pageStateMade";
 import { pageRowMadeOn, rowsMakingAhead } from "./rowMadeHere";
 import { sendToRowOrPageNow } from "./rowPageNow";
+import { noteRowsBackHere, noteRowsTrashedHere } from "./rowsTrashedHere";
 import { sendTypedRowValuesNow } from "./rowValuesTyped";
 import type { Session } from "@/types";
 import { workspaceSearchErrorCodes } from "@/workspaceSearchWire.generated";
@@ -40,9 +42,28 @@ export type RowTrashPlace = { pageId?: string | null; drawn?: readonly GraphRow[
  * typed in the rows and held still, sent now — after the trash, a name typed
  * just before was refused, the row in the trash, and ⌘Z brought the row back
  * without it — and the making of a row made or copied here, on the page that
- * went to. Without an outbox it goes at once.
+ * went to. Without an outbox it goes at once. The lists that name the rows
+ * by themselves show them gone from the press, and back once the server has
+ * them back, which they ask it for once it has answered for the trash, one
+ * kept for it till then too (rowsTrashedHere.ts).
  */
 export async function sendRowTrash(session: Session, rowIds: readonly string[], trash: boolean, place: RowTrashPlace = {}): Promise<"sent" | "kept"> {
+  const answered = trash ? noteRowsTrashedHere(rowIds) : () => {};
+  try {
+    const { sent, went } = await sendRowTrashNow(session, rowIds, trash, place);
+    if (!trash) noteRowsBackHere(rowIds);
+    // Refused at last, some of the rows may have gone: the server says of each.
+    void went.then(answered, answered);
+    return sent;
+  } catch (error) {
+    if (trash) noteRowsBackHere(rowIds);
+    throw error;
+  }
+}
+
+/** `went`: once the server has answered for the rows, those kept for it too. */
+async function sendRowTrashNow(session: Session, rowIds: readonly string[], trash: boolean, place: RowTrashPlace):
+  Promise<{ sent: "sent" | "kept"; went: Promise<unknown> }> {
   const mutationId = newId();
   const rowTrash: NativeRowTrash = { rowIds: [...rowIds], trash, ...(place.drawn?.length ? { drawn: [...place.drawn] } : {}),
     ...changeMadeNow(rowIds, mutationId) };
@@ -53,10 +74,10 @@ export async function sendRowTrash(session: Session, rowIds: readonly string[], 
   const outbox = contentGraphOutboxOf(session);
   if (!outbox || !pageId) {
     await sendKeptRowTrash(session, { mutationId, rowTrash });
-    return "sent";
+    return { sent: "sent", went: Promise.resolve() };
   }
   const delivery = await outbox.admitAndSendGraph({ mutationId, operations: [], pageId, rowTrash });
-  return delivery.state === "kept" ? "kept" : "sent";
+  return delivery.state === "kept" ? { sent: "kept", went: whenKeptChangeWent(outbox, pageId, mutationId) } : { sent: "sent", went: Promise.resolve() };
 }
 
 // How many times a row met changed since it was read is read and sent again.

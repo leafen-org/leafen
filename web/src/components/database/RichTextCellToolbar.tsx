@@ -2,12 +2,15 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Transaction } from "@tiptap/pm/state";
 import type { TextSpan } from "@/lib/types";
+import type { PopoverRect } from "@/lib/popoverPlacement";
+import type { PressedEquation } from "./cellEquationPress";
 import type { RichTextCellEngine } from "./richTextCellEngine";
 import { fieldChosenForTyping } from "../editor/nativeTiptapFocus";
 import { SelectionToolbarView, type SelectionToolbarPage } from "../editor/SelectionToolbarView";
 import { fieldPageAround } from "../editor/selectionToolbarPlace";
 import type { SelectionLinkPages } from "../editor/SelectionToolbarLinkPicker";
 import { caretAfterEquation } from "../editor/caretAfterEquation";
+import { pmOffsetAt } from "../editor/nativeTiptapInline";
 import { InlineEquationEditor } from "../editor/InlineEquationEditor";
 import { selectionColorChange, type SelectionToolbarMark } from "../editor/selectionToolbarModel";
 import { rememberUsedEditorColor } from "../editor/colorMemory";
@@ -57,7 +60,7 @@ const LINK_COPY_BOUNDS = 2048;
  * inline equation and a greyed "⋯"; a database cell's text also "댓글" under
  * a line. A cell's text turns into no block.
  */
-export function RichTextCellToolbar({ core, linkRequest, layout, onComment, linkPages, linkOnly = false, marksLinkTarget = false }: {
+export function RichTextCellToolbar({ core, linkRequest, equation: pressed, layout, onComment, linkPages, linkOnly = false, marksLinkTarget = false }: {
   core: ToolbarField;
   /** Whether the words its link window links are drawn as its target while it is open. */
   marksLinkTarget?: boolean;
@@ -65,6 +68,8 @@ export function RichTextCellToolbar({ core, linkRequest, layout, onComment, link
   linkOnly?: boolean;
   /** Changes when ⌘K asks for the link editor. */
   linkRequest: number;
+  /** The equation pressed last, whose window opens with no bar (usePressedEquation). */
+  equation?: PressedEquation | null;
   /** The pages its link editor finds and lists as visited, as the page's does. */
   linkPages?: SelectionLinkPages;
   layout?: "panel" | "row";
@@ -85,7 +90,7 @@ export function RichTextCellToolbar({ core, linkRequest, layout, onComment, link
   const [linkValue, setLinkValue] = useState("");
   const [hadLinkOnOpen, setHadLinkOnOpen] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
-  const [equation, setEquation] = useState<{ range: StoredRange; anchor: DOMRect; initial: string } | null>(null);
+  const [equation, setEquation] = useState<{ range: StoredRange; anchor: PopoverRect; initial: string } | null>(null);
   // The field stays open in the box it is written in while its link or
   // equation box has the focus.
   const held = linkOpen || equation !== null;
@@ -191,11 +196,20 @@ export function RichTextCellToolbar({ core, linkRequest, layout, onComment, link
 
   function openEquation() {
     const current = read();
-    if (!current || !range || !rect) return;
-    dismissedRange.current = range;
-    setRect(null); setLinkOpen(false); setColorsOpen(false);
-    setEquation({ range, anchor: rect, initial: current.map((span) => span.text).join("").slice(range.start, range.end) });
+    if (current && range && rect) showEquation(range, rect, current.map((span) => span.text).join("").slice(range.start, range.end));
   }
+
+  function showEquation(at: StoredRange, anchor: PopoverRect, initial: string) {
+    dismissedRange.current = at;
+    setRect(null); setLinkOpen(false); setColorsOpen(false);
+    setEquation({ range: at, anchor, initial });
+  }
+
+  useEffect(() => {
+    if (pressed) showEquation({ start: pressed.start, end: pressed.end }, pressed.anchor, pressed.tex);
+    // Each press is another.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pressed]);
 
   function finishEquation(tex: string) {
     const at = equation?.range, current = read();
@@ -213,8 +227,9 @@ export function RichTextCellToolbar({ core, linkRequest, layout, onComment, link
       onCancel={() => {
         setEquation(null);
         if (editor.isDestroyed) return;
-        const { state, view } = editor;
-        view.dispatch(caretAfterEquation(state.tr, state.selection.to)); view.focus();
+        // After the words it was for, wherever the press that opened it left the caret.
+        const { state, view } = editor, end = pmOffsetAt(state.doc.firstChild!.content, equation.range.end);
+        view.dispatch(caretAfterEquation(state.tr, 1 + end)); view.focus();
       }} />;
   }
   if (!rect || !format || linkOnly && !linkOpen) return null;

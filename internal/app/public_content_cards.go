@@ -138,6 +138,9 @@ func readPublicContentCard(app core.App, input publicContentSnapshotRequest, bod
 		return nil, err
 	}
 	publicGraphNamesAsRead(items, publicVisitorCloser(app, authorization, now, page.Id))
+	if err := heldItemsAsPublic(app, page.GetString("workspace"), items); err != nil {
+		return nil, err
+	}
 	blocks := make([]databaseRowPageBodyBlockWire, 0, len(items))
 	for _, item := range items {
 		block := databaseRowPageBodyBlockWire{}

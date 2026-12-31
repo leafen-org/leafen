@@ -19,7 +19,7 @@ const (
 	notionInvalidJSONMessage      = "Error parsing JSON body."
 	notionVersionHeaderName       = "Notion-Version header"
 	notionBodyTakesOtherKeys      = "notionBodyTakesOtherKeys"
-	notionUnsupportedOldVersion   = "Unsupported Notion-Version: this endpoint takes " + notionDatabaseAPIVersion + ", " + notionPreviousAPIVersion + " or " + notionCurrentAPIVersion + "."
+	notionUnsupportedOldVersion   = "Unsupported Notion-Version: this endpoint takes " + notionDatabaseAPIVersion + ", " + notionPreviousAPIVersion + ", " + notionCurrentAPIVersion + " or " + notionNewestAPIVersion + "."
 	notionInsufficientPermissions = "The integration isn't allowed to use this endpoint."
 )
 
@@ -28,7 +28,7 @@ const (
 // refuses a version it doesn't know.
 var notionKnownAPIVersions = []string{
 	"2021-05-11", "2021-05-13", "2021-08-16", "2022-02-22",
-	notionDatabaseAPIVersion, notionPreviousAPIVersion, notionCurrentAPIVersion,
+	notionDatabaseAPIVersion, notionPreviousAPIVersion, notionCurrentAPIVersion, notionNewestAPIVersion,
 }
 
 // refuseNotionRequest is the one place a public API request is refused
@@ -70,11 +70,15 @@ func refuseNotionRequest(event *core.RequestEvent) (bool, error) {
 	if route == nil {
 		return false, nil
 	}
+	reading := notionAPIReadingOf(event.Request)
 	query := &notionValue{kind: 'o', fields: map[string]*notionValue{}}
 	if route.query != nil {
 		read, conflict := notionRequestQuery(event.Request.URL.RawQuery)
 		if conflict != "" {
 			return true, notionValidationRefused(event, "Conflicting values for \""+conflict+"\" in query parameters.")
+		}
+		if said := notionReadingRefused(reading, route, read); said != "" {
+			return true, notionValidationRefused(event, said)
 		}
 		if faults := route.query.check(read, []string{"query"}); len(faults) > 0 {
 			return true, notionValidationRefused(event, notionFaultsMessage("query", faults))
@@ -95,6 +99,9 @@ func refuseNotionRequest(event *core.RequestEvent) (bool, error) {
 		if read == nil {
 			// Too large to read here: the endpoint refuses it.
 			return false, nil
+		}
+		if said := notionReadingRefused(reading, route, read); said != "" {
+			return true, notionValidationRefused(event, said)
 		}
 		if faults := route.body.check(read, []string{"body"}); len(faults) > 0 {
 			return true, notionValidationRefused(event, notionFaultsMessage("body", faults))
@@ -322,11 +329,11 @@ func validateNotionUserDirectoryVersion(event *core.RequestEvent) (bool, error) 
 				path: []string{notionVersionHeaderName}, expect: []string{"defined"}, shown: "undefined",
 			}}))
 	}
-	// A request at notionDatabaseAPIVersion or notionPreviousAPIVersion
-	// arrives here at the current one (serveNotionAtPreviousVersion).
+	// A request at any other version Leafen takes arrives here at the current one (serveNotionAtPreviousVersion).
 	version := strings.TrimSpace(values[0])
 	if version == notionCurrentAPIVersion {
-		return true, nil
+		refused, err := refuseNotionBetas(event)
+		return !refused, err
 	}
 	if containsString(notionKnownAPIVersions, version) {
 		return false, notionCompatibilityError(event, http.StatusBadRequest, notionErrorValidation, notionUnsupportedOldVersion)
@@ -334,7 +341,7 @@ func validateNotionUserDirectoryVersion(event *core.RequestEvent) (bool, error) 
 	return false, notionCompatibilityError(event, http.StatusBadRequest, notionErrorMissingVersion,
 		notionFaultsMessage(notionVersionHeaderName, []notionFault{{
 			path:   []string{notionVersionHeaderName},
-			expect: []string{notionQuoted(notionDatabaseAPIVersion), notionQuoted(notionPreviousAPIVersion), notionQuoted(notionCurrentAPIVersion)},
+			expect: []string{notionQuoted(notionDatabaseAPIVersion), notionQuoted(notionPreviousAPIVersion), notionQuoted(notionCurrentAPIVersion), notionQuoted(notionNewestAPIVersion)},
 			shown:  notionShownValue(&notionValue{kind: 's', text: version}),
 		}}))
 }

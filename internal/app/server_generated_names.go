@@ -68,6 +68,8 @@ type generatedSprintNames struct {
 	Current, Next, Future, Last, Past, ToDo, InProgress, Complete string
 	// Title names a sprint by its number.
 	Title string
+	// A sprint made by hand until it is named, its template's title.
+	NewSprint string
 	// A sprint page's board and notes, and the section of its tasks.
 	ByStatus, ByAssignee, PlanningNotes, Relations string
 }
@@ -89,7 +91,7 @@ var generatedNamesByLanguage = map[string]generatedNames{
 			SprintID: "Sprint ID", TotalTasks: "Total tasks", CompletedTasks: "Completed tasks",
 			CurrentSprint: "Current sprint", Planning: "Sprint planning", Backlog: "Backlog",
 			Current: "Current", Next: "Next", Future: "Future", Last: "Last", Past: "Past",
-			ToDo: "To-do", InProgress: "In progress", Complete: "Complete", Title: "Sprint %d",
+			ToDo: "To-do", InProgress: "In progress", Complete: "Complete", Title: "Sprint %d", NewSprint: "New sprint",
 			ByStatus: "By status", ByAssignee: "By assignee", PlanningNotes: "Planning notes", Relations: "Relations",
 		},
 		Status: generatedStatusNames{
@@ -114,7 +116,7 @@ var generatedNamesByLanguage = map[string]generatedNames{
 			SprintID: "스프린트 ID", TotalTasks: "총 작업 수", CompletedTasks: "완료된 작업",
 			CurrentSprint: "현재 스프린트", Planning: "스프린트 플래닝", Backlog: "백로그",
 			Current: "현재", Next: "다음", Future: "이후", Last: "마지막", Past: "이전",
-			ToDo: "할 일", InProgress: "진행 중", Complete: "완료", Title: "스프린트 %d",
+			ToDo: "할 일", InProgress: "진행 중", Complete: "완료", Title: "스프린트 %d", NewSprint: "새 스프린트",
 			ByStatus: "상태별", ByAssignee: "담당자별", PlanningNotes: "플래닝 노트", Relations: "관계형",
 		},
 		Status: generatedStatusNames{

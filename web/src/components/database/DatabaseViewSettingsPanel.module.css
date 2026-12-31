@@ -19,24 +19,33 @@
   overscroll-behavior: contain;
   padding: 10px 8px 16px;
   border-inline-start: 1px solid var(--border-default);
-  background: var(--bg-app);
+  /* The page's ground beside it, a menu's where it floats over it; what stays put over its scrolling rows takes the same. */
+  --panel-ground: var(--bg-app);
+  background: var(--panel-ground);
 }
 /* It, or its body, holds the focus while one screen gives way to another, with no ring of its own. */
 .panel:focus, .panelBody:focus { outline: none; }
 /* An inline database's, under its button (DatabaseToolbarMenus): its 42px head stays over a body that scrolls alone once it is cut to the
    window. */
-.panel[data-popover="true"] { inset-inline-end: auto; bottom: auto; width: min(290px, 100vw); padding: 0; border: 0; border-radius: var(--radius-menu); box-shadow: var(--shadow-menu); }
+.panel[data-popover="true"] { --panel-ground: var(--bg-elevated); inset-inline-end: auto; bottom: auto; width: min(290px, 100vw); padding: 0; border: 0;
+  border-radius: var(--radius-menu); box-shadow: var(--shadow-menu); }
 .panel[data-popover="true"] > .close { z-index: 3; }
 .panel[data-popover="true"] .panelBody { position: relative; inset: auto; flex: 1 1 auto; min-height: 0; margin-top: var(--panel-head, 42px); }
 /* A new relation made from here takes its place until it is made or
    given up (RelationPropertyCreationDialog). */
 /* A narrow toolbar's menu begins with "새 페이지" in blue and "페이지 템플릿 ›", 4px
-   in and 4px down, 1px apart. */
+   in and 4px down, 1px apart, a line 12px in from the menu's sides under them. */
 .newPageRows {
   display: flex;
   flex-direction: column;
   gap: 1px;
-  margin: -6px -4px 18px;
+  margin: -6px -4px 8px;
+}
+.newPageRows::after {
+  content: "";
+  height: 1px;
+  margin: 8px 8px 0;
+  background: var(--menu-divider);
 }
 .newPageRows > .item {
   gap: 8px;
@@ -94,7 +103,7 @@
   inset-inline-start: 0;
   height: var(--panel-head, 42px);
   overflow: hidden;
-  background: var(--bg-app);
+  background: var(--panel-ground, var(--bg-app));
 }
 .panelBody { position: absolute; inset: var(--panel-head, 42px) 0 0; overflow-y: auto; overscroll-behavior: contain; }
 /* Its foot, docked or a popover, 8 under a screen's last row; a screen whose foot differs takes from it or adds to it. */

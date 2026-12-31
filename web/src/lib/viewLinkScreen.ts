@@ -43,3 +43,12 @@ export function viewLinkFrameScreen(): ViewLinkScreen | null {
   const said = new URLSearchParams(window.location.hash.slice(1)).get("viewport");
   return said === "tablet" || said === "mobile" ? viewLinkFrameFor(said) : null;
 }
+
+/**
+ * Whether a view link's secret can be one: it goes in a header, which carries
+ * no Korean, and one the server makes is ASCII letters, numbers, - and _. A
+ * browser refuses to send any other, which read as the connection being lost.
+ */
+export function sendableViewSecret(secret: string) {
+  return /^[\x21-\x7e]*$/u.test(secret);
+}

@@ -17,30 +17,38 @@ import (
 // suggests in (added) and away (away), which a replacement's facts hold
 // apart.
 type suggestionReplacementWords struct {
-	added, away map[string]string
+	added, away map[string]suggestionWords
+	// marks are what a block's formatting suggestions suggest (suggestedMarksIn).
+	marks map[string]map[string]any
 }
 
 func suggestionReplacementWordsOf(text *crdt.YText) suggestionReplacementWords {
 	return suggestionReplacementWords{
 		added: suggestionWordsOfKind(text, textSuggestionInsert), away: suggestionWordsOfKind(text, textSuggestionDelete),
+		marks: suggestedMarksIn(text),
 	}
 }
 
-// revise brings the facts of a suggestion (id) up to the words and lines it
-// holds. A replacement whose new words are all taken out again is a deletion
+// revise brings the facts of a suggestion (id) up to the words, formatting
+// and lines it holds. A replacement whose new words are all taken out again is a deletion
 // of its old ones.
 func (facts *suggestionThreadFacts) revise(
-	id string, texts map[string]string, words suggestionReplacementWords, lines map[string]suggestionLines,
+	id string, texts map[string]suggestionWords, words suggestionReplacementWords, lines map[string]suggestionLines,
 ) {
-	facts.Text = suggestionSummary(texts[id])
+	facts.hold(texts[id])
 	if facts.Kind == textSuggestionReplace {
-		facts.Text, facts.Replaced = suggestionSummary(words.added[id]), suggestionSummary(words.away[id])
-		if words.added[id] == "" {
-			facts.Kind, facts.Text, facts.Replaced = textSuggestionDelete, facts.Replaced, ""
+		facts.holdReplacement(words, id)
+		if words.added[id].text == "" {
+			facts.Kind = textSuggestionDelete
+			facts.hold(words.away[id])
+			facts.holdPart(suggestionPartReplaced, &facts.Replaced, suggestionWords{})
 		}
 	}
+	if marks := words.marks[id]; facts.Kind == textSuggestionFormat && len(marks) > 0 {
+		facts.Marks = marks
+	}
 	if blockLines, found := lines[id]; found {
-		facts.Head, facts.Lines = blockLines.Head, blockLines.Lines
+		facts.holdLines(blockLines)
 	}
 }
 
@@ -49,19 +57,12 @@ func (facts *suggestionThreadFacts) revise(
 // and returns the edit's own thread.
 func saveSuggestionThreads(
 	app core.App, authorization commentAuthorization, actorID string, input suggestionCreateInput,
-	edit suggestionEdit, threads map[string]storedComment, texts map[string]string,
+	edit suggestionEdit, threads map[string]storedComment, texts map[string]suggestionWords,
 	words suggestionReplacementWords, lines map[string]suggestionLines,
 ) (storedComment, error) {
 	now := time.Now().UTC()
 	revise := func(id string) (storedComment, error) {
-		body, _ := pageSuggestionThread(threads[id])
-		body.Suggestion.revise(id, texts, words, lines)
-		// A suggestion of new blocks or a break stays open for them with no
-		// text left: its lines are still listed (suggestionThreadTexts).
-		if _, structural := lines[id]; texts[id] == "" && !structural {
-			body.Suggestion.State = suggestionStateWithdrawn
-		}
-		return rewriteSuggestionThread(app, threads[id], body, now)
+		return reviseSuggestionThread(app, threads[id], texts, words, lines, now)
 	}
 	for _, id := range edit.Revised {
 		row, err := revise(id)
@@ -81,12 +82,13 @@ func saveSuggestionThreads(
 	case edit.Grew:
 		return revise(edit.SuggestionID)
 	}
-	facts := suggestionThreadFacts{Kind: edit.Kind, Text: suggestionSummary(texts[input.ID]), Field: input.Field}
+	facts := newSuggestionFacts(edit.Kind, texts[input.ID])
+	facts.Field = input.Field
 	switch edit.Kind {
 	case textSuggestionFormat:
 		facts.Marks = input.Marks
 	case textSuggestionReplace:
-		facts.Text, facts.Replaced = suggestionSummary(words.added[input.ID]), suggestionSummary(words.away[input.ID])
+		facts.holdReplacement(words, input.ID)
 	}
 	body, err := json.Marshal(suggestionThreadBody{Rich: []any{}, Suggestion: facts})
 	if err != nil {
@@ -95,6 +97,22 @@ func saveSuggestionThreads(
 	return insertCommentRow(app, authorization, authorization.Target, actorID, commentCreateInput{
 		ID: input.ID, RequestID: input.RequestID, BlockID: input.BlockID, Body: body,
 	}, now)
+}
+
+// reviseSuggestionThread brings a suggestion's thread up to the words it
+// holds, withdrawing one left with none.
+func reviseSuggestionThread(
+	app core.App, row storedComment, texts map[string]suggestionWords,
+	words suggestionReplacementWords, lines map[string]suggestionLines, now time.Time,
+) (storedComment, error) {
+	body, _ := pageSuggestionThread(row)
+	body.Suggestion.revise(row.ID, texts, words, lines)
+	// A suggestion of new blocks or a break stays open for them with no
+	// text left: its lines are still listed (suggestionThreadTexts).
+	if _, structural := lines[row.ID]; texts[row.ID].text == "" && !structural {
+		body.Suggestion.State = suggestionStateWithdrawn
+	}
+	return rewriteSuggestionThread(app, row, body, now)
 }
 
 // suggestionThreadsNear loads the threads of the suggestions whose text
@@ -132,7 +150,7 @@ func suggestionThreadsNear(
 // has its lines, empty as they may be.
 func suggestionThreadTexts(
 	app core.App, pageID string, document *crdt.Doc, root string, anchorOf func(string) string, revised []string,
-) (map[string]string, map[string]suggestionLines, error) {
+) (map[string]suggestionWords, map[string]suggestionLines, error) {
 	texts := suggestionTexts(document.GetText(root))
 	lines := map[string]suggestionLines{}
 	ids := slices.Collect(maps.Keys(texts))
@@ -173,19 +191,17 @@ func suggestionThreadTexts(
 // it, and by its blocks in order — each one's suggested text, none for a
 // block without — as its summary lists them (suggestionModel.ts): as much
 // as a summary has left, at most left characters in all.
-func suggestionBlockLines(document *crdt.Doc, blocks []string, suggestionID string, left int) (string, []string) {
+func suggestionBlockLines(document *crdt.Doc, blocks []string, suggestionID string, left int) (suggestionWords, []suggestionWords) {
 	left = max(left, 0)
-	text, lines := "", make([]string, 0, min(len(blocks), suggestionSummaryRunes))
+	text, lines := suggestionWords{}, make([]suggestionWords, 0, min(len(blocks), suggestionSummaryRunes))
 	for _, blockID := range blocks {
 		line := suggestionTexts(document.GetText(ygoBlockTextRootPrefix + blockID))[suggestionID]
-		text += line
+		text = text.with(line)
 		if len(lines) == cap(lines) {
 			continue
 		}
-		if runes := []rune(line); len(runes) > left {
-			line = string(runes[:left])
-		}
-		left -= len([]rune(line))
+		line = line.cut(left)
+		left -= line.letters()
 		lines = append(lines, line)
 	}
 	return text, lines
@@ -196,6 +212,7 @@ func suggestionBlockLines(document *crdt.Doc, blocks []string, suggestionID stri
 func rewriteSuggestionThread(
 	app core.App, row storedComment, body suggestionThreadBody, now time.Time,
 ) (storedComment, error) {
+	body.Suggestion.keepMentions(app, row)
 	encoded, err := json.Marshal(body)
 	if err != nil || len(encoded) > commentBodyBytes {
 		return storedComment{}, failedBecause(errCommentFailed, err)
@@ -217,6 +234,9 @@ func rewriteSuggestionThread(
 	}
 	if changed, err := result.RowsAffected(); err != nil || changed != 1 {
 		return storedComment{}, refusedUnlessStorage(errCommentRevisionConflict, err)
+	}
+	if err := noteCommentNotices(app, row); err != nil {
+		return storedComment{}, err
 	}
 	// A new suggestion's notification, not yet delivered, grows with it.
 	if body.Suggestion.State == "" {

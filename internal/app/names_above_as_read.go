@@ -69,13 +69,14 @@ func databaseNamedTo(app core.App, readerID, dataSourceID string) (bool, error) 
 }
 
 // teamspaceNamedTo says whether readerID is told a teamspace's name: who sees
-// it in the workspace, its members after it is archived too. Someone shared
+// it in the workspace, and who saw it once it is archived. Someone shared
 // one of its pages, from outside a private one or as the workspace's guest,
 // isn't.
 func teamspaceNamedTo(app core.App, readerID, workspaceID, teamspaceID string) (bool, error) {
-	authority, _, decision, err := authorizeTeamspaceInvited(app, readerID, workspaceID, teamspaceID, false, true)
+	authority, teamspace, decision, err := authorizeTeamspaceInvited(app, readerID, workspaceID, teamspaceID, false, true)
 	if errors.Is(err, errTeamspaceNotFound) || isPermissionDenied(err) {
 		return false, nil
 	}
-	return err == nil && (decision.Visible || decision.Joined || authority.Workspace.Role == workspaceRoleOwner), err
+	return err == nil && (decision.Visible || decision.Joined || authority.Workspace.Role == workspaceRoleOwner ||
+		teamspace.ArchivedAt != 0 && archivedTeamspaceStaysOpen(teamspace, authority)), err
 }

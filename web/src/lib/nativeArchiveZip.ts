@@ -30,6 +30,9 @@ export function nativeArchiveError(message: string) {
   return captureErrorFactoryCaller(new Error(`Invalid Leafen archive: ${message}`), nativeArchiveError);
 }
 
+/** A Leafen file a later Leafen made: not damaged, and read once this server is updated. */
+export class NativeArchiveNewerError extends Error {}
+
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
@@ -47,17 +50,13 @@ export function boundedString(value: unknown, label: string, max: number) {
   return value;
 }
 
-export function canonicalJson(bytes: Uint8Array, label: string) {
-  let text: string;
-  let parsed: unknown;
+/** JSON as any writer spells it, as the server reads it: its spaces, lines, escapes and order of keys are its writer's. */
+export function utf8Json(bytes: Uint8Array, label: string): unknown {
   try {
-    text = decoder.decode(bytes);
-    parsed = JSON.parse(text);
+    return JSON.parse(decoder.decode(bytes));
   } catch {
     throw nativeArchiveError(`${label} is not valid UTF-8 JSON.`);
   }
-  if (JSON.stringify(parsed) !== text) throw nativeArchiveError(`${label} must use canonical compact JSON.`);
-  return parsed;
 }
 
 function u16(view: DataView, offset: number) {
@@ -114,6 +113,13 @@ function zip64Values(
   return {};
 }
 
+function endOfDirectoryIn(tail: DataView) {
+  for (let offset = tail.byteLength - 22; offset >= 0; offset -= 1) {
+    if (u32(tail, offset) === 0x06054b50 && offset + 22 + u16(tail, offset + 20) === tail.byteLength) return offset;
+  }
+  throw nativeArchiveError("ZIP end-of-directory record is missing.");
+}
+
 async function locateCentralDirectory(file: File, tail: Uint8Array, tailStart: number, relativeEocd: number) {
   const view = new DataView(tail.buffer, tail.byteOffset, tail.byteLength);
   const eocdOffset = tailStart + relativeEocd;
@@ -156,15 +162,7 @@ export async function parseZipDirectory(file: File): Promise<ParsedZipDirectory>
   const tailStart = Math.max(0, file.size - 65_557);
   const tail = new Uint8Array(await file.slice(tailStart).arrayBuffer());
   const tailView = new DataView(tail.buffer, tail.byteOffset, tail.byteLength);
-  let relativeEocd = -1;
-  for (let offset = tail.byteLength - 22; offset >= 0; offset -= 1) {
-    if (u32(tailView, offset) === 0x06054b50 && offset + 22 + u16(tailView, offset + 20) === tail.byteLength) {
-      relativeEocd = offset;
-      break;
-    }
-  }
-  if (relativeEocd < 0) throw nativeArchiveError("ZIP end-of-directory record is missing.");
-  const directory = await locateCentralDirectory(file, tail, tailStart, relativeEocd);
+  const directory = await locateCentralDirectory(file, tail, tailStart, endOfDirectoryIn(tailView));
   if (directory.totalEntries < 2 || directory.totalEntries > MAX_ZIP_DIRECTORY_ENTRIES) {
     throw nativeArchiveError("ZIP entry count is invalid for a Leafen archive.");
   }
@@ -274,8 +272,56 @@ export async function parseZipDirectory(file: File): Promise<ParsedZipDirectory>
   return { entries, byName: new Map(entries.map((entry) => [entry.name, entry])) };
 }
 
+/**
+ * One stored entry's bytes by its name alone, read as the server reads a ZIP:
+ * by its directory, however its writer packed what lies around it. Judging the
+ * whole file is parseZipDirectory's, and the server's.
+ */
+export async function readNamedEntry(file: File, path: string, maxBytes: number, label: string): Promise<Uint8Array> {
+  const tailStart = Math.max(0, file.size - 65_557);
+  const tail = new Uint8Array(await file.slice(tailStart).arrayBuffer());
+  const found = await locateCentralDirectory(file, tail, tailStart, endOfDirectoryIn(new DataView(tail.buffer)));
+  // What was put before the ZIP, which its offsets needn't count.
+  const start = found.eocdOffset - found.centralBytes;
+  const before = start - found.centralOffset;
+  if (start < 0 || before < 0 || found.centralBytes > NATIVE_ARCHIVE_LIMITS.readerWindowBytes) {
+    throw nativeArchiveError("ZIP central directory boundaries are invalid.");
+  }
+  const central = new Uint8Array(await file.slice(start, found.eocdOffset).arrayBuffer());
+  const view = new DataView(central.buffer);
+  const wanted = encoder.encode(path);
+  let offset = 0;
+  while (offset + 46 <= central.byteLength && u32(view, offset) === 0x02014b50) {
+    const nameEnd = offset + 46 + u16(view, offset + 28);
+    const extraEnd = nameEnd + u16(view, offset + 30);
+    const next = extraEnd + u16(view, offset + 32);
+    if (next > central.byteLength) break;
+    const name = central.subarray(offset + 46, nameEnd);
+    if (name.byteLength === wanted.byteLength && wanted.every((byte, index) => name[index] === byte)) {
+      if (u16(view, offset + 10) !== 0 || u16(view, offset + 8) & 1) throw nativeArchiveError("only store-only ZIP entries are supported.");
+      const bytes32 = u32(view, offset + 24);
+      const offset32 = u32(view, offset + 42);
+      const wide = zip64Values(central.subarray(nameEnd, extraEnd), {
+        bytes: bytes32 === 0xffffffff, compressed: u32(view, offset + 20) === 0xffffffff, offset: offset32 === 0xffffffff,
+      });
+      const bytes = wide.bytes ?? bytes32;
+      if (bytes > maxBytes) throw nativeArchiveError(`${label} exceeds its compatibility or control bound.`);
+      const local = before + (wide.offset ?? offset32);
+      const head = new DataView(await file.slice(local, local + 30).arrayBuffer());
+      if (head.byteLength !== 30 || u32(head, 0) !== 0x04034b50) throw nativeArchiveError("ZIP local header is invalid.");
+      const dataStart = local + 30 + u16(head, 26) + u16(head, 28);
+      const blob = file.slice(dataStart, dataStart + bytes);
+      if ((await hashBlob(blob, bytes)).crc32 !== u32(view, offset + 16)) throw nativeArchiveError(`${label} CRC does not match.`);
+      return new Uint8Array(await blob.arrayBuffer());
+    }
+    offset = next;
+  }
+  throw nativeArchiveError(`${label} is missing.`);
+}
+
 let crcTable: Uint32Array | undefined;
-function getCrcTable() {
+/** What a CRC-32 is summed with, a byte at a time. */
+export function getCrcTable() {
   if (crcTable) return crcTable;
   crcTable = new Uint32Array(256);
   for (let index = 0; index < 256; index += 1) {

@@ -1,0 +1,7 @@
+/* A list to pick one from (listPick.tsx): the browser's own, without its arrow, and the service's mark over its end in the middle of
+   its height. How the field looks is each place's own, but for the room its words leave to the mark: a place's padding can't have them
+   run under it. A place with another says how far the mark is in from the end, and how much the words leave, by these two. */
+:where(.leafen-list-pick) { position: relative; display: inline-grid; min-inline-size: 0; }
+:where(.leafen-list-pick) > select { inline-size: 100%; padding-inline-end: var(--pick-room, 28px) !important; appearance: none; }
+:where(.leafen-list-pick) > svg { position: absolute; inset-block: 0; inset-inline-end: var(--pick-edge, 8px); margin-block: auto; pointer-events: none; }
+:where(.leafen-list-pick:has(> select:disabled)) > svg { opacity: 0.5; }

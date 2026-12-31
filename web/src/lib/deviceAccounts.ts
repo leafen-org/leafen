@@ -1,8 +1,10 @@
 import { isPackagedClient } from "./packagedClient";
-import { LOCAL_PROFILE_ID, listProfiles, subscribeProfiles, type ServerProfile } from "./profileRegistry";
+import { LOCAL_PROFILE_ID, listProfiles, reachedAt, subscribeProfiles, type ServerProfile } from "./profileRegistry";
 import { accountShownBy, otherAccountsOn, otherServerAccountId, otherServerAccountOf } from "./otherServerAccounts";
-import { openAccountOnServer, openProfile, signOutOfAccountOnServer, signOutOfProfile } from "./profileSwitch";
+import { openAccountOnServer, openProfile } from "./profileSwitch";
+import { accountNamed } from "./productSignOut";
 import { startRemoteSignOut, type SignOutTarget } from "./remoteSignOut";
+import { signOutInApp } from "./signOutTurns";
 import {
   accountOfProfileId,
   accountProfileId,
@@ -119,36 +121,46 @@ export function openDeviceAccount(id: string, workspaceId = "", at = "", create 
   else openProfile(id, workspaceId, at, create);
 }
 
-/** Signs an account of the list out, on its server too. */
+/**
+ * Signs an account of the list out, on its server too: as it asks on its own page, which the app goes to for it
+ * (signOutTurns.ts), and a page a server serves goes to on this server (serverAccounts.ts) and on another (remoteSignOut.ts).
+ */
 export async function signOutOfDeviceAccount(id: string): Promise<void> {
   const account = accountOfProfileId(id);
   if (account) {
-    signOutOfOtherAccount(account);
+    if (isPackagedClient()) await signOutInApp({ profile: serverIdentity(), user: account });
+    else signOutOfOtherAccount(account);
     return;
   }
   const there = accountOnServer(id);
-  if (there) {
-    await signOutOfAccountOnServer(there.server, there.userId);
+  if (isPackagedClient()) await signOutInApp({ profile: there?.server ?? id, user: there?.userId ?? "" });
+  else await startRemoteSignOut([there ? { server: there.server, user: there.userId } : id], false);
+}
+
+/**
+ * Takes an account on another server off the list ("제거"), or every one signed in there with none named: signed out
+ * there as above, and off the list even where that server isn't reached.
+ */
+export async function removeDeviceAccount(server: string, userId = ""): Promise<void> {
+  if (isPackagedClient()) await signOutInApp({ profile: server, user: userId });
+  else await startRemoteSignOut([{ server, removed: true, ...(userId ? { user: userId } : {}) }], false);
+}
+
+/**
+ * Signs out of every account on this device, each asked about as its own "로그아웃" asks: the app goes to each in turn
+ * (signOutTurns.ts); a page a server serves asks each other server's in turn, then its own here (remoteSignOut.ts).
+ */
+export async function signOutOfEveryAccount(): Promise<void> {
+  if (isPackagedClient()) {
+    await signOutInApp({ profile: "", user: "" });
     return;
   }
-  await (isPackagedClient() ? signOutOfProfile(id) : startRemoteSignOut([id], false));
-}
-
-/** The desktop app: every other server's account signed out one by one. */
-export async function signOutOfOtherServers(): Promise<void> {
-  const activeId = serverIdentity();
-  const signedIn = listProfiles().filter((profile) => (
-    profile.id !== activeId && profile.id !== LOCAL_PROFILE_ID && (profile.email || profile.name)
-  ));
-  for (const profile of signedIn) await signOutOfProfile(profile.id);
-}
-
-/** A page a server serves: each other server's accounts in turn, then here (remoteSignOut.ts). */
-export async function signOutOfEveryServer(): Promise<void> {
   const activeId = serverIdentity();
   const others = listProfiles().filter((profile) => profile.id !== activeId && profile.id !== LOCAL_PROFILE_ID);
   await startRemoteSignOut(others.flatMap((profile): SignOutTarget[] => {
     const shown = accountShownBy(profile);
-    return shown ? [shown, ...otherAccountsOn(profile)].map((account) => ({ server: profile.id, user: account.userId })) : [{ server: profile.id }];
+    const named = (account: { name: string; email: string }) => [accountNamed(account), new URL(reachedAt(profile)).host].filter(Boolean).join(" · ");
+    return shown ? [shown, ...otherAccountsOn(profile)].map((account) => ({ server: profile.id, user: account.userId, name: named(account) }))
+      : [{ server: profile.id, name: named(profile) }];
   }), true);
 }

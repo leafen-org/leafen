@@ -32,7 +32,7 @@ type RowOpenerOffer = { rowId: string; preferred: boolean };
 const offers = new Map<symbol, RowOpenerOffer>();
 const listeners = new Set<() => void>();
 
-/** The data source a view on the screen opens pages of, among its database's sources, and the page holding it. */
+/** The data source a view on the screen opens pages of — none (""), a dashboard's —, among its database's sources, and the page holding it. */
 type ShownSource = { shown: string; sources: readonly string[]; holder?: string };
 const shownSources = new Map<symbol, ShownSource>();
 
@@ -132,8 +132,8 @@ export function useRowHasOpener(rowId: string | null) {
  * Whether a database page a peek over the open page would show is left to a
  * view of its database there: one of the open page's own databases, whose
  * view opens its pages — unless the views of its database on the screen show
- * only its other sources. A page of a source no view there shows opens in the
- * peek over that view.
+ * only its other sources, or open none (a dashboard). A page of a source no
+ * view there shows opens in the peek over that view.
  */
 export function useRowLeftToItsView(openPageId: string | undefined, row: { containerPageId: string; dataSourceId: string } | undefined) {
   useSyncExternalStore(subscribeRowOpeners, () => version, () => 0);

@@ -6,6 +6,8 @@
   "notOpening": "Linklər {{address}} ünvanı ilə yaradılır, lakin server yoxlayanda Leafen həmin ünvanda açılmadı. Administrator ünvanı düzəldəndən sonra linklər açılacaq.",
   "quick": "Bu müvəqqəti ünvandır: Leafen hər dəfə yenidən işə düşəndə (yeniləmədən sonra, yaxud bu kompüter və ya Docker yenidən başladıqda), eləcə də tunel söndürülüb yenidən aktivləşdiriləndə dəyişir; onda ondan istifadə edən agentlər, telefonlar və linklər işləməyi dayandırır. Dəyişməyən ünvan üçün Server idarəetməsi → Kənardan giriş bölməsində öz domeninizdən, öz Cloudflare tunelinizdən və ya Tailscale-dən istifadə edin.",
   "quickAway": "Bu müvəqqəti ünvandır: Leafen hər dəfə yenidən işə düşəndə (yeniləmədən sonra, yaxud Leafen-in işlədiyi kompüter və ya Docker yenidən başladıqda), eləcə də tunel söndürülüb yenidən aktivləşdiriləndə dəyişir; onda ondan istifadə edən agentlər, telefonlar və linklər işləməyi dayandırır. Dəyişməyən ünvan üçün Server idarəetməsi → Kənardan giriş bölməsində öz domeninizdən, öz Cloudflare tunelinizdən və ya Tailscale-dən istifadə edin.",
+  "devicesFirst": "Kənardan giriş aktivləşdirildikdən sonra telefonlar və başqa kompüterlər bu serveri aça bilər.",
+  "askAdministrator": "Server administratorundan kənardan girişi aktivləşdirməsini xahiş edin.",
   "turnOn": "Kənardan girişi aktivləşdir",
   "fixAddress": "Ünvanı dəyiş",
   "keepAddress": "Dəyişməyən ünvan təyin et"

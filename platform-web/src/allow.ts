@@ -12,6 +12,7 @@ import type { Session } from "@leafen/shared-web/authWire.generated";
 import { guardWindow } from "@leafen/shared-web/pressGuard";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import type { LocationSaid } from "@leafen/shared-web/appLocation";
+import { letsChanged } from "./appNow";
 import { openWindow } from "./appWindow";
 import { hooksSection } from "./hooks";
 import { askedTitle } from "./askedLine";
@@ -22,7 +23,7 @@ import { refusalIn, wordsIn } from "./words";
 import type { Use } from "./uses";
 
 /** reviewed says Leafen's list of apps reviewed the version installed: one from elsewhere says so as it asks. */
-export type Asking = { slug: string; name: string; uses: Use[]; allowed: boolean;
+export type Asking = { slug: string; name: string; id?: string; version?: string; uses: Use[]; allowed: boolean;
   /** What they let it do now, by what it uses: all of it where allowed, else some or none. */
   held?: Held; notices?: { sends: boolean; on: boolean };
   schedules?: { key: string; name: string; on: boolean }[]; reviewed?: boolean;
@@ -31,19 +32,35 @@ export type Asking = { slug: string; name: string; uses: Use[]; allowed: boolean
   /** Whether it sends to webhooks its people give it (hooks.ts). */
   webhooks?: boolean;
   /** Where what it sees could go from the server; none from a server older than it. */
-  out?: { to: "anyone" | "some" | "none"; places?: string[]; more?: number };
+  out?: { to: "anyone" | "some" | "none"; places?: string[]; more?: number; emails?: string[];
+    /** The services it changes things in, whose places people opened to those outside show what it writes there. */
+    stands?: string[] };
   /** That is further than they were told as they let it: it does nothing as them until they let it again. */
   outgrown?: boolean };
 
 /** Says, under what an app asks for, where what it sees could go from this server. */
 const goesOut = (app: Asking, text: ReturnType<typeof wordsIn<"allow">>) => {
   if (!app.out) return [];
-  const { to, places = [], more = 0 } = app.out;
+  const { to, places = [], more = 0, emails = [], stands = [] } = app.out;
   const line = element("p", places.length ? `${text.outPlaces} ` : { anyone: text.outAnyone, some: text.outSome, none: text.outNone }[to], app.outgrown ? undefined : "muted");
   places.forEach((place, at) => line.append(at ? ", " : "", element("bdi", place)));
   if (more) line.append(` +${more}`);
   line.dataset.appOut = to;
-  return [line];
+  const lines = [line];
+  if (emails.length) {
+    // People's email addresses, which the app has Leafen send there and never sees; "" is a place the administrator set.
+    const addresses = element("p", `${text.outEmails} `, app.outgrown ? undefined : "muted");
+    emails.forEach((place, at) => addresses.append(at ? ", " : "", place ? element("bdi", place) : text.outEmailsSet));
+    addresses.dataset.appOutEmails = "";
+    lines.push(addresses);
+  }
+  const open = stands.map((service) => ({ pages: text.standsPages, drive: text.standsDrive, messenger: text.standsMessenger })[service]).filter((place) => place !== undefined);
+  if (open.length) {
+    const beside = element("p", text.standsOpen.replace("{places}", open.join(", ")), "muted");
+    beside.dataset.appOutStands = stands.join(" ");
+    lines.push(beside);
+  }
+  return lines;
 };
 
 /** What an app asks for, and where what it sees could go: that first, and that it is new, where it is why they are asked again. */
@@ -69,6 +86,7 @@ async function tell(app: Asking, session: Session, allow: boolean): Promise<void
   app.allowed = allow;
   app.held = allow ? uses : {};
   app.outgrown = false;
+  letsChanged(app);
   if (!allow) letGoOfLeft(app, session);
 }
 
@@ -81,6 +99,7 @@ async function cutOff(app: Asking, other: string, session: Session): Promise<voi
   if (!response.ok) throw await refusalOf(response);
   app.held = Object.fromEntries(Object.entries(app.held ?? {}).filter(([use]) => !use.startsWith(`${other}/`)));
   app.allowed = asked(app).every((use) => lets(app.held ?? {}, use));
+  letsChanged(app);
   letGoOfLeft(app, session);
 }
 
@@ -163,7 +182,14 @@ function switchLine(label: string, state: { on: boolean }, sent: (on: boolean) =
     const { path, body } = sent(on);
     box.disabled = true;
     void fetchSignedIn(`/a/${app.slug}/_/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, session)
-      .then((response) => { if (response.ok) state.on = on; else box.checked = !on; }, () => { box.checked = !on; })
+      .then((response) => {
+        if (!response.ok) {
+          box.checked = !on;
+          return;
+        }
+        state.on = on;
+        letsChanged(app);
+      }, () => { box.checked = !on; })
       .finally(() => { box.disabled = false; });
   });
   line.append(box, ownWords(element("span", label)));

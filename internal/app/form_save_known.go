@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -31,7 +32,11 @@ func formSaveRequestHash(input formConfigureRequest) (string, error) {
 	return hex.EncodeToString(digest[:]), nil
 }
 
-// formSaveTaken says whether the page took this save before under its ID.
+// formSaveTaken says whether the page took this save before under its ID. One
+// that joins words was taken as its builder made it again on the form's by
+// then (errFormWordsChanged), and its first making, sent again with that
+// answer lost, is another change under the ID: joined again, its words stood
+// there twice.
 func formSaveTaken(app core.App, principalID string, input formConfigureRequest, asked string) (bool, error) {
 	authorization, err := authorizePageBody(app, principalID, input.PageID, permissionWorkspaceWrite)
 	if isPermissionDenied(err) {
@@ -41,6 +46,9 @@ func formSaveTaken(app core.App, principalID string, input formConfigureRequest,
 		return false, err
 	}
 	stored, found, err := storedGraphMutationRequestHash(app, authorization.Workspace.OwnerID, input.PageID, input.MutationID)
+	if err == nil && found && stored != asked && input.Base != nil && input.Base.JoinsWords {
+		return false, graphConflictError(errorCodeGraphMutationIDReused, "This ID was used for a different content change.")
+	}
 	return found && stored == asked, err
 }
 
@@ -54,7 +62,7 @@ const formSaveTries = 4
 // page going sent behind it stopped with it, until Leafen was opened again in
 // that browser.
 func configureForm(
-	persistence *pocketBaseYgoPersistence, app core.App, principalID string, input formConfigureRequest,
+	ctx context.Context, persistence *pocketBaseYgoPersistence, app core.App, principalID string, input formConfigureRequest,
 ) (formConfigureResponse, error) {
 	input, err := normalizeFormConfigureRequest(input)
 	if err != nil {
@@ -74,7 +82,7 @@ func configureForm(
 			result.Replayed = true
 			return result, err
 		}
-		result, err := writeFormSave(persistence, app, principalID, input, asked)
+		result, err := writeFormSave(ctx, persistence, app, principalID, input, asked)
 		if !errors.Is(err, errFormConflict) || input.Base == nil || tries == formSaveTries {
 			return result, err
 		}

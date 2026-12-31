@@ -2,6 +2,8 @@ package app
 
 import (
 	"errors"
+	"fmt"
+	"io/fs"
 	"net/http"
 	"os"
 	"strings"
@@ -58,6 +60,22 @@ func workspaceImportInvalid(detail string) error {
 	}
 }
 
+// workspaceImportArchiveNewer is a file of a format a later Leafen made: whole
+// as far as it can be told, and read once this one is updated.
+func workspaceImportArchiveNewer(formatVersion int) error {
+	return &workspaceImportFailureError{
+		code: errorCodeWorkspaceImportArchiveNewer, sourcePosition: diagnosticSourcePosition(1),
+		detail: fmt.Sprintf("%s's formatVersion is %d; this Leafen reads up to %d — a later Leafen made the file",
+			workspaceExportDescriptorPath, formatVersion, workspaceExportArchiveFormatVersion),
+	}
+}
+
+// refusesWorkspaceImportFile is whether a code is of the file's own fault:
+// not what this Leafen reads, or what only a later one does.
+func refusesWorkspaceImportFile(code string) bool {
+	return code == errorCodeWorkspaceImportInvalid || code == errorCodeWorkspaceImportArchiveNewer
+}
+
 // workspaceImportRefusal is the refusal in err that says what was wrong —
 // a failure may wrap the one that does — or else its outermost refusal.
 func workspaceImportRefusal(err error) *workspaceImportFailureError {
@@ -67,7 +85,7 @@ func workspaceImportRefusal(err error) *workspaceImportFailureError {
 		if !errors.As(err, &failure) {
 			break
 		}
-		if failure.code == errorCodeWorkspaceImportInvalid && (found == nil || failure.detail != "") {
+		if refusesWorkspaceImportFile(failure.code) && (found == nil || failure.detail != "") {
 			found = failure
 			if failure.detail != "" {
 				break
@@ -145,6 +163,18 @@ func workspaceImportStorageErrorAt(cause error, stage string) error {
 	}
 	return &workspaceImportFailureError{
 		code: errorCodeWorkspaceImportStorageUnavailable, cause: cause, stage: stage,
+		sourcePosition: diagnosticSourcePosition(1),
+	}
+}
+
+// workspaceImportFileUnread is an import's own file that can't be read: not
+// there any more, which no trying again changes, or its disk failing.
+func workspaceImportFileUnread(cause error) error {
+	if !errors.Is(cause, fs.ErrNotExist) {
+		return workspaceImportStorageError(cause)
+	}
+	return &workspaceImportFailureError{
+		code: errorCodeWorkspaceImportFileGone, cause: cause, stage: "workspace-import-file",
 		sourcePosition: diagnosticSourcePosition(1),
 	}
 }

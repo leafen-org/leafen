@@ -26,14 +26,25 @@ export function sendsFirstHere(): boolean {
     && document.cookie.split("; ").includes(`${COOKIE}=${encodeURIComponent(window.location.origin)}`);
 }
 
-/** What the page that sends a browser on from an earlier address noted that it left there: whose, by their IDs; or the Leafen app, of what it couldn't bring along itself (writtenCarried.ts). */
-export type LeftNote = { from: string; users: string[]; app: boolean };
+/**
+ * What the page that sends a browser on from an earlier address noted that it left there: whose, by their IDs, and of
+ * whom else, whose login had ended there before, which only they are told; or the Leafen app, of what it couldn't bring
+ * along itself (writtenCarried.ts). What the installed apps left is noted with its mark, and once all of it came, by
+ * another tab too, it isn't there any more (appsUnsentMoved.js).
+ */
+export type LeftNote = { from: string; users: string[]; over: string[]; app: boolean };
 export const LEFT_NOTE = "leafen:left-at-earlier";
+/** The marks of what the installed apps left there and is here since. */
+export const APPS_CAME = "leafen:apps-came";
 
 export function leftNoted(): LeftNote | null {
   try {
-    const note = JSON.parse(window.localStorage.getItem(LEFT_NOTE) ?? "null") as Partial<LeftNote> | null;
-    return typeof note?.from === "string" && Array.isArray(note.users) && note.users.length ? { from: note.from, users: note.users.map(String), app: note.app === true } : null;
+    const read = (name: string) => JSON.parse(window.localStorage.getItem(name) ?? "null") as unknown;
+    const note = read(LEFT_NOTE) as { from?: unknown; users?: unknown; over?: unknown; apps?: unknown; app?: unknown } | null, came = read(APPS_CAME);
+    const listed = (all: unknown): unknown[] => (Array.isArray(all) ? all : []);
+    const staying = (all: unknown) => listed(all).filter((one): one is [string, string] => Array.isArray(one) && !listed(came).includes(one[1])).map(([user]) => String(user));
+    const users = [...new Set([...listed(note?.users).map(String), ...staying(note?.apps)])], over = staying(note?.over);
+    return typeof note?.from === "string" && users.length + over.length ? { from: note.from, users, over, app: note.app === true } : null;
   } catch {
     return null;
   }

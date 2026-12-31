@@ -29,13 +29,13 @@ import (
 
 // nativePersonIDFields are the body fields that name people: those named
 // for a person, and the plain lists that hold people where they appear — a
-// permission group's members to add and remove, the guests to remove (user
-// IDs, or email: keys left as written).
+// permission group's members and owners to add and remove, the guests to
+// remove (user IDs, or email: keys left as written).
 var nativePersonIDFields = map[string]bool{
 	"userId": true, "userIds": true, "memberId": true, "memberIds": true,
 	"principalId": true, "targetUserId": true, "successorUserId": true,
 	"recipientIds": true, "owners": true, "actor": true,
-	"add": true, "remove": true, "guests": true,
+	"add": true, "remove": true, "addOwners": true, "removeOwners": true, "guests": true,
 }
 
 // nativePersonIDQueryNames are the query names that filter by a person.
@@ -72,6 +72,6 @@ func nativeBodyMayNameID(body []byte) bool {
 
 // nativeBodyIDFieldEnds are how every field resolved ends as written.
 var nativeBodyIDFieldEnds = [][]byte{
-	[]byte(`Id"`), []byte(`Ids"`), []byte(`owners"`), []byte(`actor"`),
+	[]byte(`Id"`), []byte(`Ids"`), []byte(`owners"`), []byte(`Owners"`), []byte(`actor"`),
 	[]byte(`"add"`), []byte(`"remove"`), []byte(`"guests"`),
 }

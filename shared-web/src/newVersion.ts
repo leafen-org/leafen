@@ -181,14 +181,14 @@ export type Served = {
 
 /**
  * Follows what a screen was drawn from, calling `newer` once the server
- * serves another. A page can hold many screens of one thing — an app's
+ * serves another, with what it serves. A page can hold many screens of one thing — an app's
  * blocks, a database's cells — and a browser several such pages: the server
  * is asked once a minute in the browser, by whichever screen looks first,
  * and what it said is kept in the browser's storage, where every other
  * screen of it reads it, and hears it at once. What was heard before a
  * screen was drawn never counts against it. Returns what stops it.
  */
-export function followServed({ key, drawn, read, also }: Served, newer: () => void): () => void {
+export function followServed({ key, drawn, read, also }: Served, newer: (served: string) => void): () => void {
   if (typeof window === "undefined" || !drawn) return () => undefined;
   const since = Date.now();
   let told = false;
@@ -199,7 +199,7 @@ export function followServed({ key, drawn, read, also }: Served, newer: () => vo
     if (told || digest === "" || digest === drawn) return;
     told = true;
     stop();
-    newer();
+    newer(digest);
   };
   const look = (past = false) => {
     if (told) return;

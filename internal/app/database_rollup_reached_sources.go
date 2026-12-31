@@ -42,7 +42,7 @@ func loadRollupReachedSources(app core.App, owner, workspaceID, pageID string) (
 	for hop := 0; hop < databaseRollupReachLimit; hop++ {
 		waiting := []string{}
 		for _, sourceID := range reach.waiting() {
-			if len(reach.pending[sourceID]) > 0 {
+			if reach.asked(sourceID) {
 				waiting = append(waiting, sourceID)
 			}
 		}
@@ -75,10 +75,13 @@ func loadRollupReachedSources(app core.App, owner, workspaceID, pageID string) (
 	// or SQLite, which keeps no statistics, reads the workspace's every
 	// source.
 	err = app.DB().NewQuery(`
-		SELECT [[id]] AS [[data_source_id]], [[page_id]] AS [[source_page_id]] FROM {{leafen_data_sources}}
-		WHERE [[id]] IN (SELECT [[value]] FROM json_each({:ids})) AND +[[owner]] = {:owner}
-			AND +[[workspace_id]] = {:workspaceId} AND [[page_id]] != {:pageId}
-		ORDER BY [[id]]
+		SELECT * FROM (
+			SELECT [[source]].[[id]] AS [[data_source_id]], ` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + ` AS [[source_page_id]]
+			FROM {{leafen_data_sources}} AS [[source]]
+			WHERE [[source]].[[id]] IN (SELECT [[value]] FROM json_each({:ids})) AND +[[source]].[[owner]] = {:owner}
+				AND +[[source]].[[workspace_id]] = {:workspaceId}
+		) WHERE [[source_page_id]] != {:pageId}
+		ORDER BY [[data_source_id]]
 	`).Bind(dbx.Params{"ids": string(encoded), "owner": owner, "workspaceId": workspaceID, "pageId": pageID}).All(&reached)
 	return reached, err
 }

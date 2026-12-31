@@ -2,7 +2,7 @@ import type { GraphProperty, GraphRow } from "../../contentGraph";
 import type { DbProperty, Page } from "@/lib/types";
 import { graphRowPropertySpans, graphRowTitleSpans } from "./richTextCellModel";
 import { rowValuesLocked } from "./rowValuesLocked";
-import { propertyValuesClosed } from "@/lib/propertyAccess";
+import { propertyGiving, propertyValuesClosed } from "@/lib/propertyAccess";
 
 export type GalleryPagePresentation = Partial<Pick<
   Page,
@@ -69,6 +69,7 @@ export function galleryPresentationProperty(
     position: index,
     ...(property.publicOrder !== undefined ? { publicOrder: property.publicOrder } : {}),
     ...propertyValuesClosed(property),
+    ...propertyGiving(property),
   };
 }
 
@@ -85,9 +86,15 @@ export function graphRowPageTimes(row: GraphRow) {
   };
 }
 
-/** What its page says of the values the rules hide from the reader and of those they may only read (valueAsRead, rowValueWritten). */
-export function graphRowPageAccess(row: GraphRow): Pick<Page, "hiddenValues" | "readOnlyValues"> {
-  return { ...(row.hiddenValues?.length ? { hiddenValues: row.hiddenValues } : {}), ...(row.readOnlyValues?.length ? { readOnlyValues: row.readOnlyValues } : {}) };
+type RowAccess = Pick<GraphRow, "hiddenValues" | "readOnlyValues" | "emptyValues" | "readOnlyForMe" | "editableForMe">;
+
+/** What a row says of the values the rules hide from the reader, of those they may only read, and of what is empty for reading a hidden one (valueAsRead, rowValueWritten, valueLeftEmpty). */
+export function graphRowPageAccess(row: RowAccess): RowAccess {
+  return {
+    ...(row.hiddenValues?.length ? { hiddenValues: row.hiddenValues } : {}), ...(row.readOnlyValues?.length ? { readOnlyValues: row.readOnlyValues } : {}),
+    ...(row.emptyValues?.length ? { emptyValues: row.emptyValues } : {}), ...(row.readOnlyForMe ? { readOnlyForMe: true } : {}),
+    ...(row.editableForMe ? { editableForMe: true } : {}),
+  };
 }
 
 export function galleryPresentationPage({

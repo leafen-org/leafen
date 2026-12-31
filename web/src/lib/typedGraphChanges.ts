@@ -1,8 +1,11 @@
-import { graphViewUpdates, type ContentGraph, type GraphOperation } from "@/contentGraph";
+import { graphOperationSubject, graphViewUpdates, type ContentGraph, type GraphOperation } from "@/contentGraph";
 import { graphOperationRuns } from "./nativeGraphAuthority";
 import { newId } from "./ids";
-import { typedDraftsKept, type TypedGraphClaim, type TypedKept } from "./typedDraftSender";
+import { whileKeepingMade } from "./keepingMade";
+import { typedDraftsKept, typedField, type TypedField, type TypedGraphClaim, type TypedKept } from "./typedDraftSender";
 import type { TypedValue } from "./typedDrafts";
+import { sameTitle } from "./titleMerge";
+import type { TextSpan } from "./types";
 
 /*
  * A page's content changes kept on this device as they are typed — the
@@ -43,6 +46,35 @@ export function graphNameKept(record: string, hostPageId: string, operations: (t
 export function settleTypedChange(recordKey: string, turn: number) {
   if (!turn) return;
   void typedDraftsKept()?.settle(recordKey, turn).catch(() => undefined);
+}
+
+// The field whose words are being kept with letters an input method still makes in them (madeWordsKept), and which of its record's words they are.
+let making: { field: TypedField; part: string } | null = null;
+
+/**
+ * A database's name and its description are collected as they are typed (typedChangeKeeping), letters an input method still
+ * makes waiting for their end: a browser killed before it lost the word's last syllable. They are kept on this device at
+ * each of them, over the words collected before (`part`, the name's or the description's), as the change those letters
+ * would make: `made` runs the field's own writing, whose last step keeps it (keptAsMade) in place of showing and sending
+ * it; `ended`, the letters have, what they ended as written as any typing is.
+ */
+export function madeWordsKept(part: string) {
+  const field = typedField();
+  return {
+    made({ value, spans, typedOn }: { value: string; spans?: TextSpan[]; typedOn?: { value: string; spans?: TextSpan[] } }, write: () => void) {
+      if (typedOn && sameTitle({ title: value, spans }, { title: typedOn.value, spans: typedOn.spans })) { field.sent(); return; }
+      making = { field, part };
+      try { whileKeepingMade(write); } finally { making = null; }
+    },
+    ended() { field.sent(); },
+  };
+}
+
+/** Keeps the change such a writing would make, and says it did: nothing of it is shown or sent. */
+export function keptAsMade(pageId: string, operations: GraphOperation[]): boolean {
+  if (!making) return false;
+  making.field.made({ recordKey: typedNameRecord(`${graphOperationSubject(operations[0])}/${making.part}/made`), kind: "graph", hostPageId: pageId, operations });
+  return true;
 }
 
 /** A change made on the open page's graph as drawn (`make`), as its writes send it: the page it goes to, and what it writes. */

@@ -32,10 +32,10 @@ export function ArchivedRowsBar({ onExit }: { onExit(): void }) {
   );
 }
 
-/** An archived row's title: faint, and the archive mark after it. */
-export function ArchivedRowMark() {
+/** An archived row's title: faint, and the archive mark after it; a row archived with its teamspace has the mark alone, with no tip (`label` false). */
+export function ArchivedRowMark({ label = true }: { label?: boolean }) {
   const { t } = useTranslation("pageArchive");
-  return <span className={styles.mark} title={t("archivedPage")} data-archived-row-mark>
+  return <span className={styles.mark} title={label ? t("archivedPage") : undefined} data-archived-row-mark>
     <ArchivedMarkIcon size="small" aria-hidden="true" />
   </span>;
 }

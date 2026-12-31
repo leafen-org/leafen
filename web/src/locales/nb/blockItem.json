@@ -29,6 +29,10 @@
   "uploadingFile": "Laster opp {{fileName}}",
   "uploadPreparing": "Forbereder",
   "uploadUploading": "Laster opp",
+  "uploadWhenConnected": "Lastes opp når du er tilkoblet igjen",
+  "uploadLostIfClosed": "Lastes opp når du er tilkoblet igjen. Hvis du lukker dette først, går filen tapt.",
+  "showsWhenConnected": "Vises når du er på nett igjen",
+  "opensWhenConnected": "Åpnes når du er på nett igjen",
   "viewDataSource": "Vis datakilde",
   "block": {
     "aria": "Blokk: {{type}}",
@@ -390,13 +394,48 @@
     "editedPages_one": "{{count}} side ble redigert.",
     "editedPages_other": "{{count}} sider ble redigert.",
     "ran": "Knappens automatisering er kjørt.",
+    "leftReadOnly_one": "{{count}} side du ikke kan redigere, ble stående uendret.",
+    "leftReadOnly_other": "{{count}} sider du ikke kan redigere, ble stående uendret.",
+    "leftGuest_one": "Gjester kan ikke arkivere sider, så {{count}} side ble stående uendret.",
+    "leftGuest_other": "Gjester kan ikke arkivere sider, så {{count}} sider ble stående uendret.",
     "open": "Åpne",
     "failed": "Kunne ikke kjøre knappen.",
     "refused": "Denne knappen har en handling som ikke kan kjøres. Sjekk innstillingene for knappen.",
+    "rulesAgain": "Denne knappen ble ikke kjørt: en egenskap som knappens filter bruker, har byttet type. Velg filteret på nytt i Rediger knapp.",
     "targetMissing": "En database eller side som handlingen i denne knappen peker på, finnes ikke her. Velg den på nytt i innstillingene for knappen.",
+    "notAllowedPage": "Du har ikke tillatelse til å kjøre denne knappen. Be den som delte siden, om redigeringstilgang til den.",
+    "notAllowedDatabase": "Du har ikke tillatelse til å kjøre denne knappen. Be den som delte siden, om redigeringstilgang til «{{name}}».",
+    "notAllowedUntitled": "Du har ikke tillatelse til å kjøre denne knappen. Be den som delte siden, om redigeringstilgang til databasen knappen bruker.",
+    "notAllowedMissing": "Denne knappen kan ikke kjøres: en database eller side den bruker, finnes ikke, eller du kan ikke åpne den. Si fra til noen som redigerer denne siden.",
+    "notAllowedTrash": "En knapp på en side i papirkurven kan ikke kjøres. Gjenopprett siden først.",
+    "notAllowedApp": "Du er ikke blant personene som kan bruke utvidelsen denne knappen kjører. Spør en administrator.",
+    "notAllowedAction": "Utvidelseshandlingen denne knappen kjører, kan ikke kjøres fra en knapp nå. Si fra til noen som redigerer denne siden.",
+    "notAllowedPages": "Ingenting ble endret: du kan ikke redigere noen av sidene denne knappen redigerer. Be den som delte dem, om redigeringstilgang.",
     "propertyClosed": "Denne knappen bruker en egenskap du ikke kan se eller endre, så den ble ikke kjørt. Be noen med full tilgang til databasen om å gi deg tilgang til egenskapen.",
     "icon": "Knappeikon",
-    "undoFailed": "De innsatte blokkene er endret. De kunne ikke fjernes med angre."
+    "undoRefused": "Det knappen gjorde, kan ikke angres: en blokk den la til, er endret siden, eller det gjelder en side du ikke kan endre nå.",
+    "undoUnreached": "Kunne ikke angre det knappen gjorde. Prøv på nytt om litt.",
+    "redoRefused": "Det knappen gjorde, kan ikke gjøres om igjen: det gjelder en side du ikke kan endre nå.",
+    "redoUnreached": "Kunne ikke gjøre om igjen det knappen gjorde. Prøv på nytt om litt.",
+    "unsent": {
+      "atStep": "Trinn {{steps}}: {{why}}",
+      "mailOff": "Denne serveren sender ikke e-post ennå, så ingen e-post ble sendt. En administrator setter opp e-posten i Serveradministrasjon → E-postlevering.",
+      "mailSettings": "Åpne e-postinnstillinger",
+      "mailFailed": "E-postserveren svarte ikke eller tok ikke imot e-posten, så den ble ikke sendt.",
+      "mailOften": "En knapp som gjester trykker på, sender høyst 10 e-poster i minuttet, så denne ble ikke sendt. Trykk på den igjen om et minutt.",
+      "mailUncertain": "Forbindelsen ble brutt mens e-posten var på vei ut, så den kan ha blitt sendt eller ikke. Den blir ikke sendt på nytt.",
+      "webhookOff": "Innstillingene for dette arbeidsområdet tillater ikke webhookhandlinger i automatiseringer, så ingen webhook ble sendt.",
+      "webhookAddress": "Fant ikke adressen til webhooken, så den ble ikke sendt.",
+      "webhookUnreachable": "Kunne ikke koble til adressen til webhooken.",
+      "webhookTimeout": "Adressen til webhooken svarte ikke i tide.",
+      "webhookRefused": "Adressen til webhooken tok ikke imot den (svarte {{status}}).",
+      "webhookFailed": "Webhooken kunne ikke sendes.",
+      "slackOff": "Slack-tilkoblingen dette trinnet bruker, finnes ikke på denne serveren, så meldingen ble ikke sendt.",
+      "slackFailed": "Slack tok ikke imot meldingen.",
+      "outsideOff": "Denne serverens eksterne tilkoblinger er slått av, så ingenting ble sendt. En administrator kan slå dem på i Serveradministrasjon → Tilgang utenfra.",
+      "failed": "Den kunne ikke sendes.",
+      "retrying": "Leafen fortsetter å prøve å sende den en stund."
+    }
   },
   "database": {
     "fullPagePlacement": "helsides",
@@ -409,6 +448,7 @@
     "duplicating": "Dupliserer …",
     "duplicateFailed": "Kunne ikke duplisere blokkene",
     "cutPutBack": "Det som ikke kunne limes inn, er tilbake der det ble klippet ut",
+    "pagesLeftLinks": "Sider som ikke kunne kopieres, står igjen som lenker til originalene",
     "cutInTrash": "Det som ikke kunne limes inn, ligger i papirkurven. Du kan gjenopprette det derfra",
     "turnFailed": "Kunne ikke gjøre om databasen",
     "copying": "Laster inn …"
@@ -547,6 +587,7 @@
     "namedEmbed": "{{name}}-innbygging",
     "options": "Alternativer for innlimt lenke",
     "pasteAs": "Lim inn som",
+    "preview": "Forhåndsvisning",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -644,6 +685,8 @@
     "loading": "Laster inn HTML …",
     "off": "Denne organisasjonen har slått av bruker-HTML.",
     "failed": "Kunne ikke laste inn HTML-en",
+    "stopped": "Et skript i denne filen stoppet med en feil.",
+    "stoppedSaying": "Et skript i denne filen stoppet med en feil: {{error}}",
     "more": "Mer",
     "phoneTitle": "HTML",
     "phoneChoose": "Velg en fil"
@@ -662,6 +705,7 @@
   },
   "blockEmpty": {
     "missing": "«{{name}}» kom ikke med i importen – legg den til her",
+    "coming": "Laster opp «{{name}}»",
     "upload": "Last opp",
     "link": "Lenke",
     "chooseFile": "Velg en fil",
@@ -721,5 +765,11 @@
       "codepen": "Bruk en lenke til en offentlig CodePen",
       "replit": "Bruk en lenke til et Replit-prosjekt"
     }
+  },
+  "innerBlocks": {
+    "openInside_one": "Åpne {{count}} blokk inni",
+    "openInside_other": "Åpne {{count}} blokker inni",
+    "inside": "Blokker inni",
+    "openCopy": "Åpne innholdet i den synkroniserte blokken"
   }
 }

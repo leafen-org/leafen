@@ -20,6 +20,8 @@ import type { NativeEditorGraphAdapter } from "@/components/editor/editorRuntime
 import type { ArchivePagesAutomationAction, AutomationAction, DbProperty, EditPagesAutomationAction, FilterGroup, Page } from "@/lib/types";
 import { DatabaseTaskRowsContext } from "@/components/database/untitledRowName";
 import { automationPropertyOrder, defaultLineValue } from "./automationActionModel";
+import { filterRulesAgain, withRulesChosen } from "./automationRulesAgain";
+import { listed } from "@/lib/sentenceGap";
 import { AutomationPropertyValueField } from "./AutomationPropertyValueField";
 import { AutomationRelationRowsContext } from "./automationRelationRows";
 import type { useAutomationTargetDatabases } from "./automationTargetDatabases";
@@ -28,6 +30,7 @@ import chipStyles from "./automationHeadChip.module.css";
 import filterStyles from "./automationPagesFilter.module.css";
 import lineStyles from "./AutomationAddPage.module.css";
 import { ChevronDown } from "@/icons/leafen";
+import { WarningFillIcon } from "@/icons/leafen/automationIcons";
 import { TextPropertyIcon } from "@/icons/leafen/databaseIcons";
 import { AutomationChoicePopover, AutomationPropertyMark } from "./AutomationChoicePopover";
 import { pagesByIdOf } from "@/lib/pageIndex";
@@ -87,20 +90,26 @@ export function AutomationEditPagesScope({ action, number, properties: own, targ
   const legacyIds = Array.isArray(action.target.filter.rowIds) ? action.target.filter.rowIds : null;
   const group = Array.isArray(action.target.filter.filters) ? action.target.filter as unknown as FilterGroup : emptyFilter();
   const commitFilter = (filter: FilterGroup) => onChange({ ...action, target: { ...action.target,
-    filter: filter as unknown as Record<string, unknown>, limit: undefined, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone } });
-  const filter = advancedFilterParts({ view: { config: { filterGroup: group } }, properties: targetProperties, snapshot,
+    filter: withRulesChosen(group, filter) as unknown as Record<string, unknown>, limit: undefined, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone } });
+  const filter = advancedFilterParts({ view: { config: { filterGroup: group } }, properties: targetProperties, snapshot, everyRule: true,
     onUpdateView: view => commitFilter(view.config.filterGroup) });
+  // Rules whose property changed type since keep the step from running until they are chosen again.
+  const again = filterRulesAgain(group).map((id) => targetProperties.find((property) => property.id === id)?.name).filter((name): name is string => Boolean(name));
+  const againWords = again.length ? t("automationFilterAgain", { names: listed(again) }) : "";
   if (legacyIds) return <span className={styles.actionTitleText} data-head-word>{t("automationSelectedPages", { count: legacyIds.length })}
     <button type="button" onClick={() => commitFilter(emptyFilter())}>{t("automationUseFilter")}</button></span>;
   return <>
     <button ref={filterButton} type="button" className={`${styles.targetButton} ${chipStyles.chip}`} aria-label={t("filterForAction", { number })}
       disabled={!targetProperties.length} aria-haspopup="dialog" aria-expanded={filterOpen} data-automation-edit-scope
+      aria-invalid={againWords ? true : undefined} aria-description={againWords || undefined}
       onClick={() => { if (!filter.count) filter.add(); setFilterOpen(current => !current); }}>
+      {againWords ? <WarningFillIcon size="tiny" aria-hidden="true" /> : null}
       <span>{filter.count ? t("automationFilteredPages", { count: filter.count }) : t(tasks ? "automationAllTasks" : "automationAllPages")}</span>
       <ChevronDown size="tiny" aria-hidden="true" />
     </button>
     {filterOpen && <CellMenuPortal triggerRef={filterButton} ariaLabel={t("filterForAction", { number })}
       className={filterStyles.window} width={0} fitWidth align="center" gap={0} onClose={() => setFilterOpen(false)}>
+      {againWords ? <p className={filterStyles.again} role="note" data-automation-filter-again>{againWords}</p> : null}
       {filter.editor}
       <button type="button" className={filterStyles.remove} data-automation-remove-filter
         onClick={() => { commitFilter(emptyFilter()); setFilterOpen(false); }}>{t("automationRemoveFilter")}</button>

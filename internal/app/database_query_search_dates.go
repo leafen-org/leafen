@@ -41,9 +41,9 @@ func matchesDatabaseQuerySearch(row databaseQueryRow, search string, context dat
 }
 
 // readerLanguage is the language the screens of whoever queries show dates
-// in, as the server writes them its texts (serverTextLanguageIn): an account
-// following its system's reads what its own request names, else the rule's
-// later steps (server_text_language.go).
+// in, any of Leafen's (accountLanguageCodeIn): an account following its
+// system's reads what its own request names, else the rule's later steps
+// (server_text_language.go).
 func (people *databaseFormulaPeople) readerLanguage(principalID string) string {
 	if people == nil || people.app == nil || principalID == "" {
 		return ""
@@ -51,7 +51,7 @@ func (people *databaseFormulaPeople) readerLanguage(principalID string) string {
 	if language, ok := people.languages[principalID]; ok {
 		return language
 	}
-	language, err := serverTextLanguageIn(people.request, people.app, principalID)
+	language, err := accountLanguageCodeIn(people.request, people.app, principalID)
 	// dropped read: words' language only; unread, dates are read in the server's
 	if err != nil {
 		language = ""

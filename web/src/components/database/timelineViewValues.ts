@@ -1,4 +1,5 @@
 import type { GraphView } from "@/contentGraph";
+import type { DatabaseDependencyGraphEdge } from "@/databaseQueryWire.generated";
 import type { DbProperty, DbView, Page, ViewConfig } from "@/lib/types";
 import type { TimelineGroupLane, TimelineLaneKind } from "./timelineLaneProjection";
 import type { TimelineRowLane } from "./useTimelineRowReorder";
@@ -24,6 +25,23 @@ function relationIds(value: unknown) {
 /** Its bars' links read from their rows' relation values, where no dependency graph of the server's stands for them. */
 export function timelineRelationEdges(items: readonly { row: Page }[], property: DbProperty) {
   return items.flatMap((item) => relationIds(valueFor(item.row, property)).map((predecessorRowId) => ({ predecessorRowId, successorRowId: item.row.id })));
+}
+
+/**
+ * The links read, as their rows name them now: a row's Blocked by decides
+ * its links (database_dependency_relations.go) and shows what is written
+ * here at once — a link drawn, taken away, taken back or given again by a
+ * ⌘Z — where a read may be from before it. A row holding no such value keeps
+ * the links read of it.
+ */
+export function linksAsRowsName(read: readonly DatabaseDependencyGraphEdge[], items: readonly { row: Page }[], property: DbProperty): readonly DatabaseDependencyGraphEdge[] {
+  const pair = (edge: { predecessorRowId: string; successorRowId: string }) => `${edge.predecessorRowId}\u0000${edge.successorRowId}`;
+  const naming = items.filter((item) => valueFor(item.row, property) !== undefined);
+  const named = new Map(timelineRelationEdges(naming, property).map((edge) => [pair(edge), edge]));
+  const rows = new Set(naming.map((item) => item.row.id));
+  const kept = read.filter((edge) => !rows.has(edge.successorRowId) || named.has(pair(edge)));
+  for (const edge of kept) named.delete(pair(edge));
+  return kept.length === read.length && !named.size ? read : [...kept, ...[...named.values()].map((edge) => ({ id: "", ...edge }))];
 }
 
 /**

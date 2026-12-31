@@ -1,0 +1,92 @@
+{
+  "understood": "OK",
+  "open": "Deschide",
+  "turnOn": "Activează",
+  "others": "Vezi ce altceva a venit dezactivat",
+  "openSettings": "Deschide setările",
+  "reading": "Se încarcă…",
+  "readFailed": "Nu s-a putut încărca acest element.",
+  "readAgain": "Reîncearcă",
+  "pressToOpen": "Apasă pentru a deschide",
+  "pressToTurnOn": "Apasă pentru a activa",
+  "off": {
+    "screen": "Acest conținut încorporat de pe {{site}} este dezactivat",
+    "screenAlone": "Acest conținut încorporat este dezactivat",
+    "picture": "Această imagine de pe {{site}} este dezactivată",
+    "pictureAlone": "Această imagine este dezactivată",
+    "video": "Acest videoclip de pe {{site}} este dezactivat",
+    "videoAlone": "Acest videoclip este dezactivat",
+    "audio": "Acest fișier audio de pe {{site}} este dezactivat",
+    "audioAlone": "Acest fișier audio este dezactivat",
+    "pdf": "Acest PDF de pe {{site}} este dezactivat",
+    "pdfAlone": "Acest PDF este dezactivat",
+    "file": "Acest fișier de pe {{site}} este dezactivat",
+    "fileAlone": "Acest fișier este dezactivat",
+    "htmlAlone": "Acest conținut HTML este dezactivat",
+    "htmlNamed": "Conținutul HTML „{{name}}” este dezactivat",
+    "appNamed": "Blocul de aplicație „{{name}}” este dezactivat",
+    "appAlone": "Acest bloc de aplicație este dezactivat"
+  },
+  "gone": "Ce era aici nu mai poate fi găsit.",
+  "barred": "Setările organizației tale mențin acest element dezactivat.",
+  "stillOff": "Acest element este încă dezactivat.",
+  "whoTurnsOn": "Cine poate edita această pagină poate activa acest element.",
+  "whoTurnsOnHtml": "Cine poate edita pagina pe care se află îl poate activa.",
+  "blank": "Unde să trimită?",
+  "blankDetail": "Acest element a venit fără adresă și fără destinatar. Imediat ce adaugi o adresă sau un destinatar, este activat.",
+  "failed": "Activarea nu a reușit. Încearcă din nou.",
+  "button": {
+    "title": "Activezi acest buton?",
+    "titleNamed": "Activezi „{{name}}”?",
+    "detail": "Acest buton a venit cu un import și trimite într-un loc din afara Leafen. După activare, funcționează pentru toată lumea."
+  },
+  "automation": {
+    "title": "Activezi această automatizare?",
+    "titleNamed": "Activezi „{{name}}”?",
+    "detail": "Această automatizare a venit cu un import. După activare, rulează automat.",
+    "blankDetail": "Această automatizare a venit fără adresă și fără destinatar. Adaugă o adresă sau un destinatar, apoi activeaz-o."
+  },
+  "frame": {
+    "screen": {
+      "title": "Deschizi acest conținut încorporat de pe alt site?",
+      "detail": "Acest element a venit cu un import. După ce este deschis, oricine vede această pagină vede și elementul și se conectează la acel site."
+    },
+    "picture": {
+      "title": "Deschizi această imagine de pe alt site?",
+      "detail": "Acest element a venit cu un import. După ce este deschis, oricine vede această pagină vede și elementul și se conectează la acel site."
+    },
+    "video": {
+      "title": "Deschizi acest videoclip de pe alt site?",
+      "detail": "Acest element a venit cu un import. După ce este deschis, oricine vede această pagină vede și elementul și se conectează la acel site."
+    },
+    "audio": {
+      "title": "Deschizi acest fișier audio de pe alt site?",
+      "detail": "Acest element a venit cu un import. După ce este deschis, oricine vede această pagină vede și elementul și se conectează la acel site."
+    },
+    "pdf": {
+      "title": "Deschizi acest PDF de pe alt site?",
+      "detail": "Acest element a venit cu un import. După ce este deschis, oricine vede această pagină vede și elementul și se conectează la acel site."
+    },
+    "file": {
+      "title": "Deschizi acest fișier de pe alt site?",
+      "detail": "Acest link către un fișier a venit cu un import. După ce este deschis, oricine vede această pagină îl poate folosi."
+    }
+  },
+  "html": {
+    "title": "Deschizi acest conținut HTML?",
+    "titleNamed": "Deschizi „{{name}}”?",
+    "detail": "Acest conținut HTML a venit cu un import. Nu poate citi nimic din Leafen, dar se poate conecta la alte site-uri. Nu introduce niciodată o parolă în el."
+  },
+  "app": {
+    "title": "Activezi acest bloc de aplicație?",
+    "titleNamed": "Activezi blocul de aplicație „{{name}}”?",
+    "detail": "Acest bloc a venit cu un import. După activare, aplicația rulează cu setările venite odată cu el."
+  },
+  "step": {
+    "off": "Dezactivat: {{type}}",
+    "offTo": "Dezactivat: {{type}} la {{site}}",
+    "blank": "Încă fără destinatar: {{type}}",
+    "fill": "Adaugă un destinatar",
+    "replace": "Înlocuiește cu destinația mea"
+  }
+}

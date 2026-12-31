@@ -6,7 +6,9 @@
 // (longPressKeptForWords). The lines that menu shows a key by do the same with
 // it shut (rowMenuLineKey): the view asks for its row's menu as ⌘/ does
 // (`doRowMenuLineByKey`), and the menu's opener does the line instead of
-// opening (`rowMenuLineAsked`).
+// opening (`rowMenuLineAsked`). ⌘↵, which no line of it shows, opens the row
+// the same way (`opensByKey`). With the menu open they do its lines too, the
+// views' ⌘D and Delete with them (openRowMenuKey, which the menu asks).
 import type { MouseEvent } from "react";
 import { keepRightPress } from "@/lib/desktopTextMenu";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
@@ -30,22 +32,24 @@ export function rowMenuOpenedByKey() {
   return openingByKey;
 }
 
-/** A line of the row menu its key does with the menu shut: "새 탭에서 열기", "댓글", "옮기기" and "이름 바꾸기". */
-export type RowMenuLine = "new_tab" | "comment" | "move" | "rename";
+/** A line of the row menu its key does with the menu shut: "새 탭에서 열기", "댓글", "옮기기" and "이름 바꾸기"; "open" by ⌘↵, as the view opens its pages. */
+export type RowMenuLine = "open" | "new_tab" | "comment" | "move" | "rename";
 
 let lineAsked: RowMenuLine | null = null;
 
 /**
  * The line of the menu of the `chosen` rows or cards a key does, the menu
  * shut: ⌘⇧↵, ⌘⇧M, ⌘⇧P and ⌘⇧R, as ⌘/'s menu shows them — of several, whose
- * menu opens, comments on and names none of them, ⌘⇧P alone. The rows' own
+ * menu opens, comments on and names none of them, ⌘⇧P alone — and ⌘↵, which
+ * opens the first of them as their view shows them. The rows' own
  * keys — ⌘D, ⌘C, Delete — are the views' (useTableRowSelectionKeys,
  * useCardSelection).
  * A view with rows chosen asks this before the page around it or the item the
  * focus was left on hears the key: ⌘⇧P with a row chosen moved the page the
  * database is on, and ⌘⇧↵ after ↓ opened the card the choice had moved off.
  */
-export function rowMenuLineKey(event: KeyboardShortcutEventLike, chosen: number): RowMenuLine | null {
+export function rowMenuLineKey(event: Parameters<typeof opensByKey>[0], chosen: number): RowMenuLine | null {
+  if (chosen > 0 && opensByKey(event)) return "open";
   if (chosen > 0 && matchesKeyboardShortcut("movePage", event)) return "move";
   if (chosen !== 1) return null;
   return matchesKeyboardShortcut("openInNewTab", event) ? "new_tab"
@@ -53,9 +57,39 @@ export function rowMenuLineKey(event: KeyboardShortcutEventLike, chosen: number)
       : matchesKeyboardShortcut("renamePage", event) ? "rename" : null;
 }
 
-/** Whether a key opens the card it is on in a new tab: Enter with the command key, Shift or none. */
-export function newTabEnter(event: globalThis.KeyboardEvent) {
-  return primaryModifier(event) && !event.altKey && fieldEnter(event);
+/** A line of a row's menu a key does while the menu is open: those of rowMenuLineKey, and those it shows by keys the views or the page hear with it shut. */
+export type OpenRowMenuLine = Exclude<RowMenuLine, "open"> | "duplicate" | "trash" | "suggest" | "present";
+
+/**
+ * The line a key does with a row's menu open, by the keys its lines show:
+ * ⌘⇧P, ⌘⇧M, ⌘⇧↵, ⌘⇧R, ⌘⇧⌥X, ⌘⌥P, ⌘D and Delete. Words in its search keep
+ * ⌘D and Delete, and Backspace held down until they are gone goes no further.
+ */
+export function openRowMenuKey(event: KeyboardEvent): OpenRowMenuLine | null {
+  const line = rowMenuLineKey(event, 1), field = event.target;
+  if (line) return line === "open" ? null : line;
+  if (matchesKeyboardShortcut("suggestEdits", event)) return "suggest";
+  if (matchesKeyboardShortcut("presentPage", event)) return "present";
+  if (field instanceof HTMLInputElement && field.value !== "") return null;
+  return matchesKeyboardShortcut("duplicateBlock", event) ? "duplicate" : matchesKeyboardShortcut("deleteBlock", event) && !event.repeat ? "trash" : null;
+}
+
+/**
+ * Whether a key opens what is chosen — a row, a card, a table's cell by its
+ * row — as its view opens its pages: ⌘↵. With Shift it is "새 탭에서 열기".
+ */
+export function opensByKey(event: KeyboardShortcutEventLike & Parameters<typeof fieldEnter>[0]) {
+  return primaryModifier(event) && !event.shiftKey && !event.altKey && fieldEnter(event);
+}
+
+/** How a key on a table's chosen cell opens its row: ⌘↵ as its view opens its pages, ⌘⇧↵ on its title in a new tab; null, it opens none. */
+export function cellOpensRow(event: Parameters<typeof opensByKey>[0], title: boolean): "default" | "new_tab" | null {
+  return opensByKey(event) ? "default" : title && matchesKeyboardShortcut("openInNewTab", event) ? "new_tab" : null;
+}
+
+/** Whether a key is ⌘↵ in the words being written in a table's `cell`, where it does nothing: it neither leaves them, as Enter does, nor opens their row. */
+export function opensNoneWhileWritten(cell: HTMLElement, event: Parameters<typeof opensByKey>[0] & { target: EventTarget | null }) {
+  return opensByKey(event) && event.target instanceof HTMLElement && event.target !== cell && event.target.isContentEditable && cell.contains(event.target);
 }
 
 /** Does one line of a row's or card's menu, asked for through what opens that menu. */
@@ -112,5 +146,18 @@ export function longPressKeptForWords(event: MouseEvent<HTMLElement>) {
   const box = (target instanceof Element ? target : target.parentElement)?.closest("[data-cell-editor]");
   if (!field.contains(target) && !box?.contains(field)) return false;
   keepRightPress(event);
+  return true;
+}
+
+/**
+ * Before a press on a row's name opens its menu: what was being written in it
+ * is left, so no name is written behind the menu, nor again once it closes.
+ * False where a finger's long press on those words keeps them (longPressKeptForWords).
+ */
+export function menuPressLeavesWords(event: MouseEvent<HTMLElement>) {
+  const writing = document.activeElement;
+  if (!(writing instanceof HTMLElement) || !event.currentTarget.contains(writing)) return true;
+  if (longPressKeptForWords(event)) return false;
+  writing.blur();
   return true;
 }

@@ -80,17 +80,25 @@ func guestCopyElsewhereRefused(app core.App, actorID, workspaceID string, denied
 // sub-page their block copy carries, the page it goes under, as it stands
 // (pagesAsTheyStand): a block copy holds the page its blocks went to until
 // the copies of their sub-pages are made, which then failed a guest's every
-// one.
+// one. A copy into a database is asked as the database's. It goes on though
+// that page went to the trash (copy_into_trashed_page.go).
 func authorizePageDuplicationTarget(app core.App, actorID string, job storedPageDuplicationJob) error {
 	_, err := authorizeWorkspace(app, actorID, job.WorkspaceID, permissionWorkspaceWrite)
 	if !isPermissionDenied(err) || job.crossWorkspace() || job.DestinationParentID == "" {
 		return err
 	}
-	scope, err := pagesAsTheyStand(app, job.WorkspaceID, actorID)
+	scope, err := pagesAsTheyStand(app, job.WorkspaceID, actorID, job.DestinationParentID)
 	if err != nil {
 		return err
 	}
-	_, err = pageAccessDespiteHold(authorizePage(scope, actorID, job.DestinationParentID, permissionWorkspaceWrite))
+	leaveTrashAside(scope)
+	if into, err := pageDuplicationIntoDatabase(app, job.ID); err != nil {
+		return err
+	} else if into.DataSourceID != "" {
+		_, err = pageAccessDespiteHold(authorizeCopyIntoDatabase(scope, actorID, job.DestinationParentID, into.DataSourceID))
+		return err
+	}
+	_, err = pageAccessDespiteHold(authorizePageCopyParent(scope, actorID, job.DestinationParentID))
 	return err
 }
 
@@ -115,7 +123,7 @@ func copyUnreadablePages(app core.App, actorID, workspaceID string, pageIDs []st
 		return nil, err
 	}
 	for _, pageID := range pageIDs {
-		if _, err := authorizePage(reading, actorID, pageID, permissionWorkspaceRead); isPermissionDenied(err) {
+		if _, err := pageAccessDespiteHold(authorizePage(reading, actorID, pageID, permissionWorkspaceRead)); isPermissionDenied(err) {
 			left[pageID] = struct{}{}
 		} else if err != nil {
 			return nil, err
@@ -162,7 +170,7 @@ func pageDuplicationUnreadableRows(
 		ids[index] = row.ID
 	}
 	if !pageDuplicationReadsAsActor(job) {
-		return siteCopyUnlinkedRows(app, ids)
+		return siteCopyRowsApart(app, ids)
 	}
 	return copyUnreadablePages(app, job.ActorID, job.sourceWorkspace(), ids)
 }

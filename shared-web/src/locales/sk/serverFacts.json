@@ -6,6 +6,8 @@
   "notOpening": "Odkazy sa vytvárajú s adresou {{address}}, ale pri kontrole zo servera sa na nej Leafen neotvoril. Začnú sa otvárať, keď správca adresu opraví.",
   "quick": "Toto je dočasná adresa: mení sa zakaždým, keď sa Leafen znova spustí (po aktualizácii alebo reštarte tohto počítača či Dockeru) a keď sa tunel vypne a zapne, a potom prestanú fungovať agenti, telefóny a odkazy, ktoré ju používajú. Ak chcete trvalú adresu, použite vlastnú doménu, vlastný tunel Cloudflare alebo Tailscale v časti Správa servera → Prístup zvonku.",
   "quickAway": "Toto je dočasná adresa: mení sa zakaždým, keď sa Leafen znova spustí (po aktualizácii alebo reštarte počítača, na ktorom Leafen beží, či Dockeru) a keď sa tunel vypne a zapne, a potom prestanú fungovať agenti, telefóny a odkazy, ktoré ju používajú. Ak chcete trvalú adresu, použite vlastnú doménu, vlastný tunel Cloudflare alebo Tailscale v časti Správa servera → Prístup zvonku.",
+  "devicesFirst": "Telefóny a iné počítače budú môcť otvoriť tento server, keď bude zapnutý prístup zvonku.",
+  "askAdministrator": "Požiadajte správcu servera o zapnutie externého prístupu.",
   "turnOn": "Zapnúť prístup zvonku",
   "fixAddress": "Zmeniť adresu",
   "keepAddress": "Nastaviť stálu adresu"

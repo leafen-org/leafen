@@ -127,14 +127,27 @@ button.sharePermissionInline.sharePermissionMention {
   border-radius: 4px;
 }
 
-/* Across a form's width, its chevron at the end. */
+/* Across a form's width, as a field told from the form by its ground and
+   edge, its chevron at the end. */
 .sharePermissionFull,
 button.sharePermissionFullButton {
   display: flex;
   width: 100%;
 }
 button.sharePermissionFullButton {
+  box-sizing: border-box;
   justify-content: space-between;
+  height: 28px;
+  border: 1px solid var(--border-secondary);
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  color: var(--text-default);
+  font-size: 14px;
+  font-weight: 400;
+}
+button.sharePermissionFullButton > svg {
+  flex: none;
+  color: var(--icon-secondary);
 }
 
 .shareInvitePermissionButton:hover,

@@ -32,7 +32,7 @@ func withAuthorizedNotionImportRead(
 	userID, workspaceID string,
 	read func(core.App) error,
 ) error {
-	if _, err := authorizeWorkspace(app, userID, workspaceID, permissionWorkspaceWrite); err != nil {
+	if err := authorizeWorkspaceImportReading(app, userID, workspaceID, ""); err != nil {
 		return err
 	}
 	database, ok := app.ConcurrentDB().(*dbx.DB)
@@ -50,7 +50,7 @@ func withAuthorizedNotionImportRead(
 	if err := transaction.Commit(); err != nil {
 		return err
 	}
-	return authorizeNotionImportPublication(app, userID, workspaceID)
+	return authorizeWorkspaceImportReading(app, userID, workspaceID, "")
 }
 
 func authorizeNotionImportPublication(app core.App, userID, workspaceID string) error {

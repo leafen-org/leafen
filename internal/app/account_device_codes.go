@@ -120,7 +120,14 @@ func createAccountDeviceCode(event *core.RequestEvent) error {
 	if err != nil {
 		return deviceCodeAPIError(event, err)
 	}
+	by, err := letInByOf(event)
+	if err != nil {
+		return deviceCodeAPIError(event, err)
+	}
 	response, err := issueAccountDeviceCodeProved(event.App, user.Id, user.Id, factor, origin, deviceCodeLifetime, proof.At)
+	if err == nil {
+		err = by.noteLogin(event.App, response.ID, user.Id)
+	}
 	if err != nil {
 		return deviceCodeAPIError(event, err)
 	}
@@ -260,7 +267,7 @@ func joinWithDeviceCode(event *core.RequestEvent) error {
 			if err != nil {
 				return err
 			}
-			metadata.ProvedAt = stored.ProvedAt
+			metadata.ProvedAt, metadata.CameOf = stored.ProvedAt, stored.ID
 			session, err = issueAuthenticatedBrowserSessionInTransaction(
 				// At its account's limit, the person may end its oldest sign-in for this one, as signing in by password does.
 				txApp, user, metadata, input.ReplaceOldestSession, method, "", stored.SecondFactor,
@@ -279,7 +286,7 @@ func joinWithDeviceCode(event *core.RequestEvent) error {
 		})
 	}
 	if err != nil {
-		if _, auditErr := recordAuthAttempt(event.App, authAuditAttempt{
+		if _, auditErr := recordSignInTry(event.App, event.Request, authAuditAttempt{
 			OwnerID: ownerID, Method: authAuditMethodDeviceCode, Phase: authAuditPhaseVerify,
 			Outcome: authAuditOutcomeFailure, ReasonCode: deviceCodeFailureCode(err), ReasonStatus: deviceCodeFailureStatus(err),
 			Metadata: metadata,

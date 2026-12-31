@@ -4,8 +4,9 @@ import { ServiceIcon } from "@/icons/leafen";
 import { useImageLoadFailure } from "@/lib/imageLoadFailure";
 import { blockItemText } from "./blockItemLabels";
 import { embedBoxFrameWidth, embedBoxWidth, fileBlockAlignment } from "./blockFileMenuModel";
-import { BlockCornerHandles, frameShareStyle, PictureHandlePlace, type BlockBoxSize } from "./BlockCornerHandles";
+import { BlockCornerHandles, framePastColumn, frameShareStyle, PictureHandlePlace, type BlockBoxSize } from "./BlockCornerHandles";
 import { keptWidthPatch, useKeptFrameShare } from "./frameKeptWidth";
+import { BookmarkBlock } from "./BookmarkBlock";
 import { BlockEmptyLinkPane, BlockEmptyPopover, BlockEmptyUploadPane, BlockEmptyRow } from "./BlockEmptyPopover";
 import { EMBED_DEFAULT_HEIGHT, embedDefaultHeight, embedServiceFrame, embedServiceOf, embedServiceTaking, ownBlockService, serviceWindowText } from "./embedServices";
 import { EmbedReaderOriginal } from "./EmbedReaderOriginal";
@@ -15,10 +16,11 @@ import { emptyRowMark } from "./emptyRowMarks";
 import { EmbedLoadFailedCard, embedAddressRefused } from "./EmbedLoadFailedCard";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { ImageBlockTools } from "./ImageBlockTools";
+import { mapPageAlone } from "./mapPageAlone";
 import { SiteFrame } from "./SiteFrame";
 import { blockWebAddress, givenWebLink, unopenedFrameAddress } from "./mediaBlockUrl";
 import { useMediaBlockUpload } from "./mediaBlockUpload";
-import { useGoogleMapsShortLink } from "./useGoogleMapsShortLink";
+import { useMapShortLink } from "./useMapShortLink";
 import { useCaptionUnder } from "./mediaCaptionPlace";
 import { blockTypeForPastedAssetUrl, embedWindowBlockType, PROVIDER_FRAME_ALLOW, providerEmbedUrl, providerFrameSrc, streamingVideoEmbed,
   WEB_FRAME_ALLOW, WEB_FRAME_REFERRER, webFrameSandbox } from "./mediaEmbeds";
@@ -47,8 +49,8 @@ export function EmbedBlock({ adapter, block, nested = false, linkRead: readAtMak
   // A service's embed draws only its service's links; another it holds — a link preview's window's, one the block
   // API gave — stays its row with "알 수 없는 URL" (a design tool's community file).
   const unknownLink = Boolean(service && storedUrl && !player && !embedServiceFrame(storedUrl, service.id));
-  // A Google Maps short link draws the Maps page it leads to, and no frame while the server follows it.
-  const mapsPage = useGoogleMapsShortLink(adapter, block);
+  // A map's short link draws the page it leads to, and no frame while the server follows it.
+  const mapsPage = useMapShortLink(adapter, block);
   const following = mapsPage === "";
   const given = mapsPage || storedUrl;
   // The height its frame opens at: a map's area goes by it, and sizing the frame leaves the map as it is.
@@ -130,6 +132,7 @@ export function EmbedBlock({ adapter, block, nested = false, linkRead: readAtMak
     return "";
   }
 
+  if (mapPageAlone(mapsPage)) return <BookmarkBlock adapter={adapter} block={block} />;
   if (!url) {
     if (adapter.readOnly) return boxed(service
       ? <BlockEmptyRow name="embed" icon={<ServiceIcon service={service.id} name={service.name} size="regular" />}
@@ -167,7 +170,7 @@ export function EmbedBlock({ adapter, block, nested = false, linkRead: readAtMak
 
   return (
     <figure ref={figureRef} className={styles.embedBlock} contentEditable={false} data-align={align}
-      data-sized={width && width < 100 || box ? "true" : undefined} data-resizing={dragged ? "true" : undefined}
+      data-sized={width && width < 100 || box ? "true" : undefined} data-resizing={dragged ? "true" : undefined} {...framePastColumn(width)}
       style={width && width !== 100 ? frameShareStyle(width, "embed") : box ? { width: embedBoxFrameWidth(box) } : undefined}>
       <div ref={boxRef} className={`${styles.embedFrame} ${styles.webEmbedFrame}${ownSize ? ` ${ownSizeFrameClass}` : ""}`}
         data-embed-frame="true" data-embed-picture={ownSize ? "own" : undefined} style={{ height, aspectRatio: shape }}>
@@ -190,7 +193,7 @@ export function EmbedBlock({ adapter, block, nested = false, linkRead: readAtMak
               will not load has no handles. */}
           <ImageBlockTools adapter={adapter} block={block} mode="web" align={align}
             canAlign={!ownBlockService(block) && !(ownSize && !box) || (width !== undefined && width < 100) || Boolean(box)} />
-          {pictureFailure.failed ? null : <BlockCornerHandles kind="embed" figureRef={figureRef} boxRef={boxRef} grips="edges" onSize={setDragged} onEnd={(size) => {
+          {pictureFailure.failed || pictureFailure.away ? null : <BlockCornerHandles kind="embed" figureRef={figureRef} boxRef={boxRef} grips="edges" onSize={setDragged} onEnd={(size) => {
             setDragged(null);
             const patch = keptWidthPatch(size, block.content);
             if (size && (patch || size.height !== storedHeight)) adapter.updateBlock(block, { ...patch, height: size.height });

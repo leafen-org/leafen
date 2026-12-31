@@ -6,8 +6,9 @@ import { thisWindowKey } from "@/lib/thisWindowWords";
 import { listProfiles, LOCAL_PROFILE_ID, reachedAt, setProfileLabel, subscribeProfiles, type ServerProfile } from "@/lib/profileRegistry";
 import { serverAccountName } from "@/lib/serverName";
 import { accountShownBy, otherAccountsOn } from "@/lib/otherServerAccounts";
-import { openAccountOnServer, openProfile, signOutOfAccountOnServer, signOutOfProfile } from "@/lib/profileSwitch";
-import { beginAddingAccount, listServerAccounts, openOtherAccount, signOutOfOtherAccount, subscribeServerAccounts, type ServerAccount } from "@/lib/serverAccounts";
+import { openAccountOnServer, openProfile } from "@/lib/profileSwitch";
+import { removeDeviceAccount, signOutOfDeviceAccount } from "@/lib/deviceAccounts";
+import { accountProfileId, beginAddingAccount, listServerAccounts, openOtherAccount, subscribeServerAccounts, type ServerAccount } from "@/lib/serverAccounts";
 import { serverIdentity } from "@/lib/serverOrigin";
 import { AccountSwitcherKeys } from "./AccountSwitcherKeys";
 import { styles } from "./accountSettingsStyles";
@@ -111,10 +112,10 @@ export function AccountServerProfiles({ userId, onSwitcherKeysSettled }: { userI
           // Another server with more than one account signed in: its row is the account it shows.
           const shown = active ? null : accountShownBy(profile);
           const beside = active ? accounts.map((account) => accountRow(profile, account,
-            () => void openOtherAccount(account.userId), () => signOutOfOtherAccount(account.userId)))
+            () => void openOtherAccount(account.userId), () => void signOutOfDeviceAccount(accountProfileId(account.userId))))
             : otherAccountsOn(profile).map((account) => accountRow(profile, account,
               () => void openAccountOnServer(profile.id, account.userId),
-              () => void signOutOfAccountOnServer(profile.id, account.userId, true).then(refresh)));
+              () => void removeDeviceAccount(profile.id, account.userId).then(refresh)));
           // The server's own name, which the field for the person's name for it shows while empty.
           const serverName = local ? t("serverAccountsThisDevice")
             : serverAccountName({ naming: { name: profile.serverName, alias: profile.serverAlias }, host: hostOf(profile) });
@@ -156,7 +157,7 @@ export function AccountServerProfiles({ userId, onSwitcherKeysSettled }: { userI
                         type="button"
                         className={styles.secondaryButton}
                         title={profile.email || profile.name ? t("serverAccountsRemoveHint") : undefined}
-                        onClick={() => void (shown ? signOutOfAccountOnServer(profile.id, shown.userId, true) : signOutOfProfile(profile.id)).then(refresh)}
+                        onClick={() => void removeDeviceAccount(profile.id, shown?.userId).then(refresh)}
                       >
                         {t("serverAccountsRemove")}
                       </button>
@@ -171,7 +172,7 @@ export function AccountServerProfiles({ userId, onSwitcherKeysSettled }: { userI
         })}
         {/* The active server not listed yet: its other accounts stand alone. */}
         {profiles.some((profile) => profile.id === activeId) ? null : accounts.map((account) => accountRow(undefined, account,
-          () => void openOtherAccount(account.userId), () => signOutOfOtherAccount(account.userId)))}
+          () => void openOtherAccount(account.userId), () => void signOutOfDeviceAccount(accountProfileId(account.userId))))}
         {ownSpaceOffer ? (
           <div className={styles.securityRow} data-server-profile-own-space>
             <div>

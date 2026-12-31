@@ -55,7 +55,10 @@ its package carries them too.
 The office's screens (leafen-office/office-web) find and name the editors' commands in Korean
 with names taken from the Craft editors' translations (craft-i18n,
 https://github.com/storytold/craft-i18n), under the MIT License or the Apache
-License 2.0 at your option (leafen-office/office-web/src/menus/command-coverage.json).
+License 2.0 at your option (leafen-office/office-web/src/menus/command-coverage.json),
+and the Hangul editor's in Korean and English with rhwp-studio's own
+(https://github.com/edwardkim/rhwp), under the MIT License
+(leafen-office/office-web/src/menus/hangul-command-coverage.json).
 
 Not included in Leafen:
 - The web vault of the Vault app (catalog-apps/vault, from the app catalog),

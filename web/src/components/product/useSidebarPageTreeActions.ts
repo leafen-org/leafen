@@ -13,6 +13,7 @@ import { newPagePeekHref } from "@/lib/pagePeek";
 import { markFreshPage } from "@/components/page/freshPages";
 import { afterOwnWrites } from "@/lib/ownWritesInFlight";
 import type { Bootstrap, Page, Session } from "@/types";
+import { refusedAsMoved } from "@/lib/movedWorkspace";
 
 export type SidebarBlockTransfer = BlockMoveRequest & { copy: boolean };
 
@@ -122,6 +123,7 @@ export function useSidebarPageTreeActions({
     const listed = pages.find((page) => page.id === parentId);
     const parent = listed ?? (workspaceId ? { id: parentId, kind: "page" as const, teamspaceId: "", workspaceId } : null);
     if (!parent) throw new Error("Parent page is not in the current bootstrap snapshot.");
+    if (refusedAsMoved(parent.workspaceId)) return null;
     // A full-page database
     // takes a new row, which opens over the page open with where it goes in
     // its bar, and closed untouched it goes (RowPeekAddTo).

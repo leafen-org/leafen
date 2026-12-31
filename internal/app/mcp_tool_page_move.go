@@ -129,8 +129,8 @@ func moveMCPPages(
 	// (agent_page_opening_ask.go), the call's input as sent, its yes aside.
 	asked := input
 	asked.Confirmation = ""
-	askOpening := func(ctx context.Context, workspaceID, parentID string, pageIDs []string) (context.Context, error) {
-		opening, err := pagesMoveOpening(app, workspaceID, parentID, pageIDs...)
+	askOpening := func(ctx context.Context, workspaceID, parentID, database string, pageIDs []string) (context.Context, error) {
+		opening, err := pagesMoveOpening(app, workspaceID, parentID, database, pageIDs...)
 		if err != nil {
 			return ctx, failedBecause(errMCPToolFailed, err)
 		}
@@ -206,9 +206,13 @@ func moveMCPPages(
 	batchHash := mcpPageMoveBatchHash(place, pageIDs)
 	moved := map[int]notionMCPMovedPage{}
 	if !toTop {
-		if ctx, err = askOpening(ctx, workspace.WorkspaceID, parentID, pageIDs); err != nil {
+		if ctx, err = askOpening(ctx, workspace.WorkspaceID, parentID, "", pageIDs); err != nil {
 			return nil, notionMCPMovePagesOutput{}, err
 		}
+	} else if opening, err := pagesTopOpening(app, workspace.WorkspaceID, team, pageIDs...); err != nil {
+		return nil, notionMCPMovePagesOutput{}, failedBecause(errMCPToolFailed, err)
+	} else if ctx, err = askToolBeforeOpening(ctx, app, authority, "notion-move-pages", asked, input.Confirmation, pageMoveAskTop(app, team, pageIDs), opening); err != nil {
+		return nil, notionMCPMovePagesOutput{}, err
 	}
 	if toTop {
 		// A database page leaves its database only for a page; all go to the first's workspace, or the team's.

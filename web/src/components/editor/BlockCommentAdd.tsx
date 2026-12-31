@@ -128,6 +128,7 @@ export function leaveBlockEnd(event: PointerEvent<HTMLElement>) {
   delete event.currentTarget.dataset.pointerOn;
 }
 
+const MARK_HEIGHT = 24;
 // Kinds whose marks stand by the block's box, not its words' line.
 const BOXED_MARKS = new Set(["quote", "callout", "code", "equation", "table"]);
 
@@ -137,7 +138,8 @@ const BOXED_MARKS = new Set(["quote", "callout", "code", "equation", "table"]);
  * under its own words' first line — a paragraph's, a heading's, a list
  * item's, a to-do's, a toggle's — or, a quote, code, a callout, an equation, a
  * table or a block with no line of words of its own, 11px under the block's
- * top and 2px nearer the text.
+ * top and 2px nearer the text. A block lower than a mark, a divider, has it
+ * at its middle: 11px under its top it lay over the next line's mark.
  */
 function marksLevel(row: HTMLElement) {
   const group = row.closest<HTMLElement>("[data-block-id]");
@@ -145,7 +147,10 @@ function marksLevel(row: HTMLElement) {
   const words = boxed ? undefined
     : [...row.querySelectorAll<HTMLElement>('[data-native-text="true"]')].find((field) => field.closest("[data-block-id]") === group);
   const field = words?.querySelector<HTMLElement>("[data-rt-editable]") ?? words;
-  if (!field) return { top: (group ?? row).getBoundingClientRect().top + 11, inset: 2 };
+  if (!field) {
+    const { top, height } = (group ?? row).getBoundingClientRect();
+    return { top: top + (height < MARK_HEIGHT ? (height - MARK_HEIGHT) / 2 : 11), inset: 2 };
+  }
   return { top: field.getBoundingClientRect().top + (Number.parseFloat(getComputedStyle(field).paddingTop) || 0) + 1, inset: 0 };
 }
 

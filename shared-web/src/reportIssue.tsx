@@ -15,6 +15,7 @@
 // (ReportIssueLink).
 import { Component, type ReactNode } from "react";
 import { inAppWindow } from "./appWindow";
+import { newErrorReference } from "./errorReference";
 import { anotherBuildServed, codeDidNotCome } from "./newVersion";
 import { newVersionWords } from "./newVersionWords";
 import { PACKAGED_ORIGINS } from "./packagedOrigins";
@@ -22,20 +23,14 @@ import { languageRead, wordsFrom } from "./sharedWords";
 import "./reportIssue.css";
 import en from "./locales/en/reportIssue.json";
 
+export { newErrorReference };
+
 declare const __LEAFEN_REPORT_FORM__: { newIssue: string; form: string; version: string };
 
 /** The parts of Leafen a service's screens report, as the form names them. */
 export type ReportPart = "Messenger" | "Drive" | "Office";
 
 const wordsIn = wordsFrom(import.meta.glob<{ default: Partial<typeof en> }>("./locales/*/reportIssue.json", { eager: true }), en);
-
-/** A new error reference, as the pages make one: LF-, twelve and six hexadecimal digits. */
-export function newErrorReference(): string {
-  const bytes = new Uint8Array(9);
-  globalThis.crypto.getRandomValues(bytes);
-  const value = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
-  return `LF-${value.slice(0, 12)}-${value.slice(12)}`;
-}
 
 function operatingSystem(agent: string): string {
   if (/\bAndroid\b/i.test(agent)) return "Android";

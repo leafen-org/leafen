@@ -8,7 +8,10 @@ import (
 
 // Who may bring something back from the trash is who may change it: a
 // restore is a change to the page (page_metadata.go) or to the database's
-// item (database_row_trash_actions.go), which takes edit access. Someone who
+// item (database_row_trash_actions.go), which takes edit access. One that
+// comes back at the top of a teamspace is put there, as a page moved or made
+// there is, so it takes leave to edit in the teamspace too, which one given
+// that page alone hasn't (pageRestoredAtTopRefusal). Someone who
 // may only read or comment on it is told before the press — a page's
 // restoreClosed, which dims the band's "페이지 복원" with why, and the trash
 // window and its list leave out what they can't bring back, a page or an
@@ -18,14 +21,50 @@ import (
 // the trash's list of databases leaves out one whose page refuses it
 // (deleted_database_list.go).
 
-// pageRestoreClosedTo tells whether the reader may not bring the page back
-// from the trash: it, or the page it went there with, refuses them a change.
-func pageRestoreClosedTo(app core.App, readerID, pageID string) (bool, error) {
-	_, err := authorizePage(app, readerID, pageID, permissionWorkspaceWrite)
+// What keeps a reader from bringing a page back from the trash
+// (restoreClosedBy), as for its deletion for good: their access to it, which
+// the pages under it have from it too, or the top of the teamspace it comes
+// back to, which none of those under it does.
+const (
+	pageRestoreClosedByAccess = pageDeletionForGoodClosedByAccess
+	pageRestoreClosedByPlace  = pageDeletionForGoodClosedByPlace
+)
+
+// pageRestoreClosedTo tells what keeps the reader from bringing the page back
+// from the trash, "" for nothing: it, or the page it went there with, refuses
+// them a change, or the teamspace it comes back to the top of does.
+func pageRestoreClosedTo(app core.App, readerID, pageID string) (string, error) {
+	authorization, err := authorizePage(app, readerID, pageID, permissionWorkspaceWrite)
 	if isPermissionDenied(err) {
-		return true, nil
+		return pageRestoreClosedByAccess, nil
 	}
-	return false, err
+	if err != nil {
+		return "", err
+	}
+	if closed, err := pageRestoredTopClosedTo(app, readerID, authorization.Page); err != nil || !closed {
+		return "", err
+	}
+	return pageRestoreClosedByPlace, nil
+}
+
+// pageRestoredTopClosedTo tells whether the page, in the trash itself, comes
+// back to the top of a teamspace the person may not edit in. One under a page
+// in the trash comes back to private pages, and one in another page there.
+func pageRestoredTopClosedTo(app core.App, actorID string, page *core.Record) (bool, error) {
+	if !page.GetBool("in_trash") || page.GetString("parent_id") != "" || isDatabaseRowPageRecord(page) {
+		return false, nil
+	}
+	return teamspaceTopClosedTo(app, actorID, page.GetString("workspace"), page.GetString("teamspace_id"))
+}
+
+// pageRestoredAtTopRefusal refuses a page's return from the trash to the top
+// of a teamspace to one who may not edit there.
+func pageRestoredAtTopRefusal(app core.App, actorID string, page *core.Record, input pageMetadataInput) (*pageParentRefusal, error) {
+	if input.InTrash || input.ParentID != "" {
+		return nil, nil
+	}
+	closed, err := pageRestoredTopClosedTo(app, actorID, page)
+	return refusedPlace(closed, "bringing a page back to the top of a teamspace takes leave to edit in that teamspace", false, true), err
 }
 
 // markTrashedPagesClosed marks, of the pages a reader is given, those in the
@@ -52,7 +91,8 @@ func markTrashedPageClosed(app core.App, readerID string, page *pageResponse) er
 	if err != nil {
 		return err
 	}
-	if page.RestoreClosed = closed; closed {
+	page.RestoreClosed, page.RestoreClosedBy = closed != "", closed
+	if closed == pageRestoreClosedByAccess {
 		page.DeleteClosed = pageDeletionForGoodClosedByAccess
 		return nil
 	}

@@ -42,32 +42,6 @@ func (repair *notionMarkdownRepair) standsInText(name string, closing, closedInS
 	}
 }
 
-// openInText tells a block tag of the name left open last that stood in
-// text.
-func (repair *notionMarkdownRepair) openInText(name string) bool {
-	stack := []notionMarkdownInlineBlockTag{}
-	for _, tag := range repair.inline {
-		switch {
-		case tag.closedInSelf:
-		case !tag.closing:
-			stack = append(stack, tag)
-		default:
-			for at := len(stack) - 1; at >= 0; at-- {
-				if stack[at].name == tag.name {
-					stack = slices.Delete(stack, at, at+1)
-					break
-				}
-			}
-		}
-	}
-	for at := len(stack) - 1; at >= 0; at-- {
-		if stack[at].name == name {
-			return stack[at].text
-		}
-	}
-	return false
-}
-
 // block records a block tag the reading meets, standing in text or on its
 // line; opens is false for one Notion refuses. A list's item no <ul> or
 // <ol> holds is refused (seen 2026-11-10), each, and so is a column no
@@ -136,16 +110,6 @@ func (repair *notionMarkdownRepair) trailing() string {
 	return notionMarkdownVersion2TrailingSaid + "<" + strings.Join(open, ">, <") + ">."
 }
 
-// openTags are the block tags met so far that no closing tag closed or
-// closed over, in order (notionMarkdownBlockTagsLeft).
-func (repair *notionMarkdownRepair) openTags() []string {
-	if repair.openFor != len(repair.inline) {
-		repair.open, _, _ = notionMarkdownBlockTagsLeft(repair.inline)
-		repair.openFor = len(repair.inline)
-	}
-	return slices.Clip(repair.open)
-}
-
 // stray is a line that is only a block's closing tags that no tag before
 // them opened, or one standing in text opened (seen 2026-11-14: "- [ ]
 // <callout>⏎  a⏎  </callout>" is the to-do "<callout>⏎a⏎</callout>", "x
@@ -163,13 +127,13 @@ func (repair *notionMarkdownRepair) openTags() []string {
 // <unknown>, and v1's are never open (stands, repair.text): their closing
 // tag is stray where the lines before open none. HTML's are put right
 // (repair.tag).
-func (repair *notionMarkdownRepair) stray(trimmed string, before []string) (string, bool) {
+func (repair *notionMarkdownRepair) stray(trimmed string, lines []string, index int) (string, bool) {
 	if !notionMarkdownVersion2ClosingLine.MatchString(trimmed) {
 		return "", false
 	}
 	found := notionMarkdownVersion2ClosingTag.FindAllStringSubmatchIndex(trimmed, -1)
 	for _, tag := range found {
-		if !repair.strayName(trimmed[tag[2]:tag[3]], before) {
+		if !repair.strayName(trimmed[tag[2]:tag[3]], lines, index) {
 			return "", false
 		}
 	}
@@ -202,9 +166,11 @@ func (repair *notionMarkdownRepair) stray(trimmed string, before []string) (stri
 	return strings.TrimSpace(out.String()), true
 }
 
-// strayName tells a block's closing tag of the name that no tag before it
-// opened.
-func (repair *notionMarkdownRepair) strayName(name string, before []string) bool {
+// strayName tells a block's closing tag of the name, in lines[index], that no
+// tag before it opened. A name no reading of a line holds open is looked for
+// in the lines before, each read once for the lines asked of in their order
+// (notionMarkdownVersion2OpenScan).
+func (repair *notionMarkdownRepair) strayName(name string, lines []string, index int) bool {
 	written := name
 	if converted := notionMarkdownLegacyTags[name]; converted != "" {
 		written = converted
@@ -213,7 +179,15 @@ func (repair *notionMarkdownRepair) strayName(name string, before []string) bool
 	case notionMarkdownVersion2InlineTags[written] || !notionMarkdownVersion2Tags[written] && name != "details" && name != "summary":
 		return false
 	case written != name || notionMarkdownVersion2NeverOpen[name]:
-		return !notionMarkdownVersion2OpensBefore(before, name, written)
+		opens := repair.strayOpens[name]
+		if opens == nil {
+			opens = &notionMarkdownVersion2OpenScan{lines: lines, names: []string{name, written}}
+			if repair.strayOpens == nil {
+				repair.strayOpens = map[string]*notionMarkdownVersion2OpenScan{}
+			}
+			repair.strayOpens[name] = opens
+		}
+		return !opens.before(index)
 	}
 	// An item a list made no list closed over goes on to its own closing tag
 	// (repair.itemOverByTextList).
@@ -236,20 +210,13 @@ func (repair *notionMarkdownRepair) closesNone(name string) bool {
 // holds open.
 var notionMarkdownVersion2NeverOpen = map[string]bool{"empty-block": true, "table-of-contents": true, "col": true, "unknown": true}
 
-// notionMarkdownVersion2OpensBefore tells lines that open a tag of one of
-// the names that they don't close, outside code, one standing in text, after
-// words or a to-do's box, opening none (stray).
-func notionMarkdownVersion2OpensBefore(lines []string, names ...string) bool {
-	opens := notionMarkdownVersion2OpenScan{lines: lines, names: names}
-	return opens.before(len(lines))
-}
-
-// notionMarkdownVersion2OpenScan tells, as notionMarkdownVersion2OpensBefore
-// does, whether the lines before a line open a tag of the names that they
-// don't close, for a reading that asks of later and later lines: each line
-// is read once, carried on from the last one asked. Read again from the top
-// for each line asked, a page of 5,000 blocks spent a third of an agent's
-// append reading its lines again.
+// notionMarkdownVersion2OpenScan tells whether the lines before a line open a
+// tag of one of the names that they don't close, outside code, one standing
+// in text, after words or a to-do's box, opening none (stray), for a reading
+// that asks of later and later lines: each line is read once, carried on
+// from the last one asked. Read again from the top for each line asked, a
+// page of 5,000 blocks spent a third of an agent's append reading its lines
+// again.
 type notionMarkdownVersion2OpenScan struct {
 	lines, names []string
 	read, open   int

@@ -66,7 +66,6 @@
   },
   "noRecentViewers": "Walang nakilalang tumingin sa panahong ito.",
   "viewersHidden": "Hindi ipinapakita ng iyong organisasyon kung sino ang tumingin; binibilang lang ang mga pagtingin.",
-  "memberFallback": "Miyembro ng workspace",
   "anonymousSummary_one": "May kasamang {{count}} anonimong natatanging pagbisita nang walang pagkakakilanlan ng tumingin.",
   "anonymousSummary_other": "May kasamang {{count}} anonimong natatanging pagbisita nang walang pagkakakilanlan ng tumingin.",
   "pageIdentifiedHistory": "Ipakita ang history ng pagtingin mo",

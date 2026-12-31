@@ -2,6 +2,7 @@
   "main": {
     "failed": "Deze app kon niet worden geopend.",
     "opening": "Openen…",
+    "readying": "Deze app wordt voorbereid…",
     "again": "Opnieuw proberen",
     "unreachable": "Leafen gaf geen antwoord.",
     "app_not_found": "Op dit adres is geen app geïnstalleerd.",
@@ -29,7 +30,13 @@
     "outAnyone": "Wat naar buiten gaat: deze app kan wat die hier ziet, overal op internet naartoe verzenden.",
     "outSome": "Wat naar buiten gaat: deze app kan wat die hier ziet, verzenden naar plaatsen die je beheerder heeft toegestaan.",
     "outPlaces": "Wat naar buiten gaat: deze app kan wat die hier ziet, verzenden naar deze plaatsen.",
-    "outNone": "Wat naar buiten gaat: niets. Deze app verzendt wat die hier ziet, niet buiten de server.",
+    "outEmails": "E-mailadressen van mensen: deze app kan Leafen de e-mailadressen van mensen hier naar deze plekken laten sturen en ziet ze zelf nooit.",
+    "outEmailsSet": "een plek die je beheerder heeft ingesteld",
+    "outNone": "Wat naar buiten gaat: uit zichzelf verzendt deze app niets van wat die hier ziet naar een plek buiten de server.",
+    "standsOpen": "Wat de app schrijft op plaatsen die al openstaan voor mensen van buiten ({places}), is daar te zien, en een link die de app schrijft, gaat open als iemand erop klikt.",
+    "standsPages": "pagina's die op het web zijn gepubliceerd",
+    "standsDrive": "bestanden en mappen die via hun link te openen zijn",
+    "standsMessenger": "kanalen met gasten of andere organisaties of met een koppeling aan Slack",
     "button": "Wat de app mag doen",
     "notices": "Meldingen ontvangen",
     "location": "De app laten weten waar ik ben",
@@ -100,8 +107,10 @@
   "address": {
     "title": "{app}: adres toevoegen",
     "lead": "Dit komt in de lijst “{name}”. De app doet daar alleen wat je aanvinkt en kan de naam en het adres zien.",
+    "filled": "{app} heeft dit adres ingevuld. Controleer het en wijzig wat niet klopt voordat je het toevoegt.",
     "name": "Naam",
     "address": "Adres",
+    "goes": "Maakt verbinding met",
     "hint": "Met een pad maakt de app alleen daaronder verbinding. Wil je alleen een poort controleren, voer dan een host en poort in, zoals nas.example.com:22.",
     "label": "Wat de app mag doen",
     "read": "Lezen",
@@ -199,6 +208,18 @@
     "replace": "Overschakelen",
     "keep": "{was} houden"
   },
+  "server": {
+    "moved": "De gegevens van deze server zijn verplaatst naar een andere server. Wijzigingen die je hier maakt, worden niet bewaard.",
+    "movedNoAddress": "De gegevens van deze server zijn verplaatst naar een andere server. Wijzigingen die je hier maakt, worden niet bewaard. Open Leafen op het adres van de server die de gegevens heeft overgenomen.",
+    "openMoved": "Nieuwe server openen",
+    "paused": "Deze server kan zijn back-uplocatie op dit moment niet bereiken en de standby-server kan het overnemen. Daarom accepteert de server geen wijzigingen totdat de back-uplocatie weer bereikbaar is.",
+    "handingOver": "Deze server draagt zijn werk nu over aan zijn standby-server en accepteert daarom geen wijzigingen.",
+    "standby": "Dit is een standby-server: hij volgt een andere server en accepteert zelf geen wijzigingen, omdat de gegevens, accounts en beheerders ervan worden vervangen wanneer hij het overneemt.",
+    "standbyOf": "Dit is de standby-server van {address}: hij accepteert zelf geen wijzigingen, omdat de gegevens, accounts en beheerders ervan door die van die server worden vervangen wanneer hij het overneemt.",
+    "openPrimary": "Primaire server openen",
+    "another": "Op dit adres draait nu een andere Leafen-server. Je login en alles wat nog niet is opgeslagen, blijven op dit apparaat staan, en alles gaat automatisch verder zodra je server terug is.",
+    "anotherGo": "Deze server gebruiken"
+  },
   "guest": {
     "busy": "Er zijn hier nu te veel mensen. Probeer het over een minuut opnieuw.",
     "gone": "Deze link kan niet meer worden gebruikt. Vraag degene die de link heeft gestuurd om een nieuwe.",
@@ -207,14 +228,22 @@
     "unreachable": "Leafen heeft niet geantwoord. Probeer het zo opnieuw.",
     "logIn": "Inloggen",
     "closed": "Op dit moment kan niemand via deze link binnenkomen.",
+    "notOnSite": "Dit kan nu niet op deze website worden geopend.",
     "host": "De app “{app}” op de server {server}.",
     "hostUnnamed": "De app “{app}” op deze server.",
-    "contact": "Vragen:"
+    "contact": "Vragen:",
+    "moved": "Deze pagina is verplaatst naar een nieuw adres.",
+    "openMoved": "Openen op het nieuwe adres",
+    "movedNoAddress": "Deze pagina is verplaatst naar een nieuw adres. Vraag degene die je deze link heeft gestuurd om het nieuwe adres.",
+    "movedLink": "Deze pagina is verplaatst naar een nieuw adres. Open de link die je hebt gekregen nog een keer.",
+    "notNow": "Dit kan hier nu niet worden geopend. Probeer het over een tijdje opnieuw."
   },
   "guests": {
     "letTitle": "Uitnodigingslinks in {app} toestaan?",
     "letBody": "Iedereen die {app} gebruikt, kan dan een uitnodigingslink maken waarmee iemand zonder account een tijdje toegang krijgt tot een van de ruimtes. Wie via de link komt, kan alleen in die ruimte en niet bij de gegevens van Leafen.",
     "letBack": "Je kunt dit altijd uitschakelen in Serverbeheer → Apps.",
+    "asksAgain": "Als je dit toestaat, wordt aan {people} mensen opnieuw gevraagd of ze een app toestaan. Tot iemand antwoordt, doet de app niets voor diegene, niet op een ingesteld tijdstip en ook niet wanneer een database verandert.",
+    "asksAgainOne": "Als je dit toestaat, wordt aan 1 persoon opnieuw gevraagd of die een app toestaat. Tot die persoon antwoordt, doet de app niets voor die persoon, niet op een ingesteld tijdstip en ook niet wanneer een database verandert.",
     "let": "Toestaan en link maken",
     "askTitle": "Een beheerder om uitnodigingslinks vragen?",
     "askBody": "{app} kan uitnodigingslinks maken zodra de beheerder van deze server dat toestaat.",
@@ -241,6 +270,10 @@
     "body": "Je browser liet de app dit niet kopiëren. Kopieer het hier.",
     "copy": "Kopiëren"
   },
+  "shut": {
+    "line": "Door de beheerder van de server niet ingeschakeld voor deze app:",
+    "close": "Sluiten"
+  },
   "needs": {
     "title": "{app} heeft {other} nodig",
     "not_approved": "De beheerder van de server heeft {app} niet toegestaan {other} te gebruiken.",
@@ -251,6 +284,8 @@
     "what": "Wat de app daar wilde doen: {action}",
     "let": "Toestaan",
     "letBody": "{app} kan {other} dan gebruiken, voor iedereen die dat zelf toestaat.",
+    "asksAgain": "Als je dit toestaat, wordt aan {people} mensen opnieuw gevraagd of ze een app toestaan. Tot iemand antwoordt, doet de app niets voor diegene, niet op een ingesteld tijdstip en ook niet wanneer een database verandert.",
+    "asksAgainOne": "Als je dit toestaat, wordt aan 1 persoon opnieuw gevraagd of die een app toestaat. Tot die persoon antwoordt, doet de app niets voor die persoon, niet op een ingesteld tijdstip en ook niet wanneer een database verandert.",
     "manage": "Serverbeheer → Apps openen",
     "ask": "Beheerder vragen",
     "askBack": "Je krijgt een melding zodra er antwoord is.",
@@ -275,8 +310,10 @@
     "not_declared": "Deze versie van {app} gebruikt dit niet.",
     "not_approved": "De beheerder van de server heeft dit niet ingeschakeld.",
     "not_set": "De beheerder van de server heeft nog niet ingesteld wat hiervoor nodig is.",
+    "other_server": "Een andere server heeft deze gegevens misschien ook, dus dit staat in de wacht totdat de beheerder van de server beslist.",
     "guests": "Dit kan niet zonder account worden gebruikt.",
     "link_room": "Je uitnodigingslink geeft alleen toegang tot de eigen ruimte van die link.",
+    "embedded": "Dit kan niet worden gebruikt wanneer de app op een andere website wordt getoond.",
     "by_upload": "Het scherm van een app kan de camera of de microfoon niet inschakelen. Foto's en video's worden gemaakt met de camera van het toestel, op het moment dat je ze uploadt.",
     "no_camera": "Het scherm van een app kan de camera of de microfoon niet inschakelen.",
     "location_declined": "Je hebt ervoor gekozen deze app niet te laten weten waar je bent. Je kunt dat wijzigen bij “Wat de app mag doen”, in het menu van het pictogram van de app op het startscherm.",
@@ -290,6 +327,8 @@
     "other": "Het kan nu niet worden gebruikt.",
     "open": "Inschakelen",
     "wide": "Zodra dit aanstaat, kan wat mensen in {app} schrijven, overal buiten Leafen terechtkomen, en wat eenmaal is verzonden, kan niet worden teruggehaald.",
+    "asksAgain": "Als je dit inschakelt, wordt aan {people} mensen opnieuw gevraagd of ze een app toestaan. Tot iemand antwoordt, doet de app niets voor diegene, niet op een ingesteld tijdstip en ook niet wanneer een database verandert.",
+    "asksAgainOne": "Als je dit inschakelt, wordt aan 1 persoon opnieuw gevraagd of die een app toestaat. Tot die persoon antwoordt, doet de app niets voor die persoon, niet op een ingesteld tijdstip en ook niet wanneer een database verandert.",
     "openMail": "Serverbeheer → E-mailbezorging openen",
     "wants": "Nog niet ingesteld: {names}",
     "serviceOff": "{service} staat uit op deze server.",
@@ -305,12 +344,15 @@
     "openManage": "Beheer van de app openen",
     "endpointsShut": "Eindpunten die nog niet zijn geopend: {names}",
     "endpoint": "{name}: eenmaal geopend, reageert het op iedereen, zonder inloggen. Het is aan {app} om te controleren wie er komt.",
+    "endpointImages": "De afbeeldingen ervan kunnen ook op andere websites worden getoond.",
+    "endpointFrames": "Binnen de pagina's ervan worden andere websites getoond.",
     "endpointShort": "Het krijgt ook het korte adres {address}.",
     "endpointOpen": "Voor iedereen openen"
   },
   "parts": {
     "files": "Appbestanden",
     "units": "De afdelingen van de drive",
+    "people.byEmail": "Mensen vinden op e-mailadres",
     "plugins": "Code van anderen",
     "jobs": "Werk dat later wordt gedaan",
     "notices": "Meldingen",
@@ -321,6 +363,7 @@
     "network.hooks": "Naar webhooks verzenden",
     "network.outside": "Externe pagina's openen",
     "network.relay": "Externe diensten",
+    "network.emails": "E-mailadressen van mensen naar buiten sturen",
     "network.sockets": "Externe diensten",
     "network.direct": "Externe diensten",
     "network.oauth": "Externe accounts",
@@ -333,6 +376,9 @@
     "guests.actions": "Mensen zonder account",
     "guests.files": "Bestanden van mensen zonder account",
     "uses.pages": "Pagina's",
+    "uses.pages.change": "Pagina's bewerken",
+    "tables": "De eigen tabellen in de pagina's",
+    "events": "Volgen van wijzigingen in de eigen tabellen",
     "uses.messenger": "Messenger",
     "uses.drive": "Drive",
     "uses.apps": "Andere apps",
@@ -355,6 +401,7 @@
   "pick": {
     "title": "{app}: mensen kiezen",
     "titleOne": "{app}: een persoon kiezen",
+    "asks": "In de woorden van {app}",
     "upTo": "Je kunt er maximaal {count} kiezen. De app krijgt alleen de mensen te zien die je kiest.",
     "find": "Naam of e-mailadres",
     "reading": "Zoeken…",
@@ -369,6 +416,11 @@
     "remove": "{name} verwijderen",
     "cancel": "Annuleren",
     "failed": "Kan de mensen niet lezen."
+  },
+  "share": {
+    "title": "Delen via een link",
+    "close": "Sluiten",
+    "failed": "Kan dit niet openen. Controleer je verbinding en probeer het opnieuw."
   },
   "manage": {
     "title": "{app}: beheren",
@@ -592,12 +644,15 @@
     "file_kept": "Dit bestand kan niet worden gekopieerd, of de map neemt het niet aan.",
     "guest_link_closed": "Op dit moment kan niemand via deze link binnenkomen.",
     "guest_link_needed": "Je kunt dit alleen doen via een link die je hebt gekregen.",
+    "embedded": "Je kunt niet inloggen wanneer de app op een andere website wordt getoond.",
     "not_pressed": "Dit wordt pas uitgevoerd nadat je erop hebt gedrukt.",
     "too_many_files": "Je hebt meer bestanden gekozen dan er tegelijk kunnen worden gekozen.",
     "guest_files_full": "Er kunnen op dit moment niet meer bestanden aan deze app worden toegevoegd.",
     "guest_files_closed": "Er kunnen op dit moment geen bestanden aan deze app worden toegevoegd.",
     "guest_no_files": "Deze app neemt geen bestanden aan van mensen zonder account.",
     "oauth_closed": "De login is gesloten voordat die was voltooid.",
-    "too_many_accounts": "Je hebt hier zoveel accounts als bij deze app mogelijk is. Ontkoppel er eerst een."
+    "too_many_accounts": "Je hebt hier zoveel accounts als bij deze app mogelijk is. Ontkoppel er eerst een.",
+    "server_moved": "De server is verplaatst naar een nieuw adres, dus hier wordt niets opgeslagen.",
+    "server_paused": "Op deze server kan nu niets worden opgeslagen."
   }
 }

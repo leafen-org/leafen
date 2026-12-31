@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"slices"
 	"strings"
 
@@ -14,8 +15,9 @@ import (
 )
 
 // A workspace made from an earlier version of an app catches up with the
-// installed one (docs/app-platform.md 6): what is new is made, a database's
-// columns change, and what is gone goes to the trash.
+// installed one (docs/app-platform.md 6): what is new is made, or taken out
+// of the trash an earlier update put it in (app_platform_data_returns.go), a
+// database's columns change, and what is gone goes to the trash.
 // catchUpAppData brings a workspace made from an earlier version up to the
 // installed one.
 func catchUpAppData(app core.App, install storedAppInstall, manifest appManifest, workspace storedAppWorkspace) error {
@@ -43,6 +45,11 @@ func catchUpAppData(app core.App, install storedAppInstall, manifest appManifest
 	if err != nil {
 		return err
 	}
+	updates, err := appDataUpdatesDone(app, install.ID, workspace.TenancyKey)
+	if err != nil {
+		return err
+	}
+	session.madeFor += fmt.Sprintf("\x00update %d", updates)
 	removals, language := accepted == install.PackageHash, appOrganizationLanguage(app, workspace.TenancyKey)
 	for _, change := range appDataChanges(before, steps) {
 		if change.Kind != appDataChangeRemove || !removals {
@@ -58,6 +65,11 @@ func catchUpAppData(app core.App, install storedAppInstall, manifest appManifest
 	for _, step := range steps {
 		previous, known := before[step.Key]
 		made, recorded := results[step.Key]
+		if recorded && step.Tool == appDataToolDatabase {
+			if err := session.returnDatabase(app, made["data_source_id"]); err != nil {
+				return err
+			}
+		}
 		// What was made keeps the language and names it took.
 		spec := appDataSpecWith(step, madeIn[step.Key].Language, madeIn[step.Key].Names)
 		switch {
@@ -72,24 +84,40 @@ func catchUpAppData(app core.App, install storedAppInstall, manifest appManifest
 			if err != nil {
 				return err
 			}
-			// A new step is made in the organization's language.
-			var args json.RawMessage
-			args, spec = appDataMakeArgs(step, language)
-			if made, err = session.runStep(app, step, fillAppDataPlaceholders(args, root, results)); err != nil {
+			back := false
+			if made, spec, back, err = session.bringBack(app, workspace, step, language, results); err != nil {
 				return err
+			}
+			if !back {
+				// A new step is made in the organization's language, and what
+				// its database holds — views, rows — with it.
+				var args json.RawMessage
+				args, spec = appDataMakeArgs(step, language)
+				if made, err = session.runStep(app, step, fillAppDataPlaceholders(args, root, results)); err != nil {
+					return err
+				}
+				for _, held := range steps {
+					if appDataStepUses(held, step.Key) {
+						delete(results, held.Key)
+					}
+				}
 			}
 			results[step.Key] = made
 		case known && step.Tool == appDataToolDatabase && previous.Tool == appDataToolDatabase && !appDataSameArgs(previous.Args, step.Args):
 			// New columns name earlier steps' data as they were made.
 			filled := appDataStep{Key: step.Key, Tool: step.Tool, Args: fillAppDataPlaceholders(step.Args, "", results), words: step.words}
+			now, err := appDataColumnsNow(app, made["data_source_id"])
+			if err != nil {
+				return err
+			}
 			var statements []string
-			statements, spec = appDataColumnStatements(previous, step, filled, madeIn[step.Key], removals)
-			if len(statements) > 0 {
-				if _, _, err := updateMCPDataSource(session.mcp, nil, app, notionMCPUpdateDataSourceInput{
-					DataSourceID: made["data_source_id"], Statements: strings.Join(statements, "; "),
-				}); err != nil {
-					return fmt.Errorf("step %s: %w", step.Key, err)
-				}
+			var added []mcpDatabaseSchemaProperty
+			statements, added, spec = appDataColumnStatements(previous, step, filled, madeIn[step.Key], removals, now)
+			if err := session.changeColumns(app, step.Key, made["data_source_id"], statements); err != nil {
+				return err
+			}
+			if err := session.addColumns(app, step.Key, made["data_source_id"], added); err != nil {
+				return err
 			}
 		case known && appDataSameArgs(previous.Args, step.Args):
 			continue
@@ -117,6 +145,8 @@ type appDataMadeState struct {
 	results map[string]map[string]string
 	roots   map[string]string
 	madeIn  map[string]appDataMade
+	// workspace is whose, where one of several is read (appDataBehindStates).
+	workspace storedAppWorkspace
 }
 
 func loadAppDataMadeState(app core.App, installID, tenancyKey string) (appDataMadeState, error) {
@@ -145,9 +175,12 @@ func loadAppDataMadeState(app core.App, installID, tenancyKey string) (appDataMa
 
 // appDataColumnStatements change a database made from one version's step
 // to the next's, by the names its columns took: a column dropped or
-// converted by its made name, one added in the language the database was
-// made in. They answer what is kept of it then.
-func appDataColumnStatements(previous, step, filled appDataStep, made appDataMade, removals bool) ([]string, string) {
+// converted by its made name, while it is there, and the ones to add
+// (addColumns) in the language the database was made in. They answer what is
+// kept of it then.
+func appDataColumnStatements(
+	previous, step, filled appDataStep, made appDataMade, removals bool, now map[string]appDataColumnNow,
+) ([]string, []mcpDatabaseSchemaProperty, string) {
 	names := map[string]string{}
 	for written, as := range made.Names {
 		names[written] = as
@@ -163,10 +196,12 @@ func appDataColumnStatements(previous, step, filled appDataStep, made appDataMad
 	_, order := appDataColumns(filled)
 	madeColumns, madeOrder := appDataColumns(appDataStep{Args: localized})
 	columns := appDataColumnDiff(previous, filled)
-	statements := []string{}
+	statements, added := []string{}, []mcpDatabaseSchemaProperty{}
 	if removals {
 		for _, column := range columns.removed {
-			statements = append(statements, "DROP COLUMN "+appDataQuoted(madeName(column.Name)))
+			if _, there := now[madeName(column.Name)]; there {
+				statements = append(statements, "DROP COLUMN "+appDataQuoted(madeName(column.Name)))
+			}
 		}
 	}
 	for _, column := range columns.added {
@@ -185,12 +220,14 @@ func appDataColumnStatements(previous, step, filled appDataStep, made appDataMad
 				names[option.Name] = as.Options[index].Name
 			}
 		}
-		statements = append(statements, "ADD COLUMN "+appDataColumnDDL(as))
+		added = append(added, as)
 	}
 	for _, column := range columns.converted {
-		statements = append(statements, "ALTER COLUMN "+appDataQuoted(madeName(column.Name))+" SET "+appDataTypeKeyword(column.Type))
+		if held, there := now[madeName(column.Name)]; there && held.Type != column.Type {
+			statements = append(statements, "ALTER COLUMN "+appDataQuoted(madeName(column.Name))+" SET "+appDataTypeKeyword(column.Type))
+		}
 	}
-	return statements, appDataSpecWith(step, made.Language, names)
+	return statements, added, appDataSpecWith(step, made.Language, names)
 }
 
 // appDataRoot is the root page a step's place has, "" where the workspace
@@ -225,7 +262,7 @@ func appDataRoot(app core.App, roots map[string]string, place string, results ma
 
 // trashAppData moves what a step made to the trash, where people can bring
 // it back: a database's data source, or a page; a view stays with its
-// database.
+// database. What is there already stays there.
 func trashAppData(app core.App, session appDataSession, tool string, made map[string]string) error {
 	switch tool {
 	case appDataToolDatabase:
@@ -237,26 +274,64 @@ func trashAppData(app core.App, session appDataSession, tool string, made map[st
 		if err != nil {
 			return err
 		}
+		if inTrash, err := databaseSourceIsTrashed(app, made["data_source_id"]); err != nil || inTrash {
+			return err
+		}
 		_, err = session.native("POST", "/pages/"+host+"/data-sources/"+made["data_source_id"]+"/trash", map[string]any{})
 		return err
 	case appDataToolPages:
-		answer, err := session.native("GET", "/pages/"+made["id"], nil)
-		if err != nil {
-			return err
-		}
-		title, _ := answer["title"].(string)
-		parent, _ := answer["parentId"].(string)
-		cursor, _ := answer["cursor"].(float64)
-		change := map[string]any{
-			"title": title, "parentId": parent, "inTrash": true, "mutationId": "app-data-update:" + security.RandomString(20), "baseCursor": cursor,
-		}
-		if teamspace, ok := answer["teamspaceId"].(string); ok && teamspace != "" {
-			change["teamspaceId"] = teamspace
-		}
-		_, err = session.native("PATCH", "/pages/"+made["id"]+"/metadata", change)
+		_, err := session.turnPage(made["id"], true)
 		return err
 	}
 	return nil
+}
+
+// returnDatabase takes a database a step is recorded as having made out of
+// the trash where the app's own account put it: an earlier update recorded
+// the one it had put there as made again.
+func (session appDataSession) returnDatabase(app core.App, sourceID string) error {
+	var page string
+	found, err := queryRow(app.DB().NewQuery(`SELECT [[page_id]] FROM {{leafen_data_source_trash_in_place}}
+		WHERE [[data_source_id]] = {:source} AND [[deleted_by]] = {:account}`).Bind(dbx.Params{"source": sourceID, "account": session.accountID}), &page)
+	if err != nil || !found {
+		return err
+	}
+	_, err = session.takenBack("POST", "/pages/"+page+"/data-sources/"+sourceID+"/restore", map[string]any{})
+	return err
+}
+
+// appDataUpdateMutationPrefix begins the changes an update makes of a page a
+// step made: into the trash, and out of it (appDataStepTrashed).
+const appDataUpdateMutationPrefix = "app-data-update:"
+
+// turnPage puts a page a step made in the trash, or takes it out, and says
+// whether it is there then: one deleted for good isn't.
+func (session appDataSession) turnPage(pageID string, trash bool) (bool, error) {
+	answer, err := session.native("GET", "/pages/"+pageID, nil)
+	var refused *appDataCallRefused
+	if errors.As(err, &refused) && refused.status == http.StatusNotFound {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if inTrash, _ := answer["inTrash"].(bool); inTrash == trash {
+		return true, nil
+	}
+	title, _ := answer["title"].(string)
+	parent, _ := answer["parentId"].(string)
+	cursor, _ := answer["cursor"].(float64)
+	change := map[string]any{
+		"title": title, "parentId": parent, "inTrash": trash, "mutationId": appDataUpdateMutationPrefix + security.RandomString(20), "baseCursor": cursor,
+	}
+	if teamspace, ok := answer["teamspaceId"].(string); ok && teamspace != "" {
+		change["teamspaceId"] = teamspace
+	}
+	if trash {
+		_, err = session.native("PATCH", "/pages/"+pageID+"/metadata", change)
+		return err == nil, err
+	}
+	return session.takenBack("PATCH", "/pages/"+pageID+"/metadata", change)
 }
 
 func appDataQuoted(name string) string {
@@ -281,13 +356,23 @@ func appDataTypeKeyword(propertyType string) string {
 	return strings.ToUpper(propertyType)
 }
 
+// appDataOptionDDL writes an option back as CREATE TABLE does, a status's
+// with its group.
+func appDataOptionDDL(option mcpDatabaseSchemaOption) string {
+	ddl := "'" + strings.ReplaceAll(option.Name, "'", "''") + "':" + option.Color
+	if option.Group != "" {
+		ddl += ":" + option.Group
+	}
+	return ddl
+}
+
 // appDataColumnDDL writes a column back as CREATE TABLE does.
 func appDataColumnDDL(column mcpDatabaseSchemaProperty) string {
 	ddl := appDataQuoted(column.Name) + " " + appDataTypeKeyword(column.Type)
 	if len(column.Options) > 0 {
 		options := []string{}
 		for _, option := range column.Options {
-			options = append(options, "'"+strings.ReplaceAll(option.Name, "'", "''")+"':"+option.Color)
+			options = append(options, appDataOptionDDL(option))
 		}
 		ddl += "(" + strings.Join(options, ", ") + ")"
 	}

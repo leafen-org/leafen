@@ -32,7 +32,8 @@ worker/host_rooms.go  ... rooms, passes and links
 worker/host_mail.go   ... people, notices, mail, what is done later, and databases it follows
 worker/host_drive.go  ... the app's files, and code others wrote
 ui/leafen.js          the screen's module: put it in the app's ui/
-ui/leafen-doc.js      beside it, for a document people change together (joinDoc)
+ui/leafen-room.js     beside it, for the rooms people meet in (joinRoom, joinDoc)
+ui/leafen-doc.js      beside both, for a document people change together (joinDoc)
 LICENSE               the SDK's license; keep it as SDK-LICENSE
 `
 

@@ -33,6 +33,22 @@ export function pagePathLinks(pageId: string | null | undefined, pagesById: Reco
   return links;
 }
 
+/** A piece of where a page is: a page's, its link, or its teamspace's, a name alone (`plain`). */
+export type PagePlaceLink = { id: string; title: string; href?: string; plain?: true };
+
+/**
+ * Where a page's updates say it is, link by link: the pages above it
+ * (pagePathLinks, from `parentId`), and before them the teamspace they are
+ * in, by its name alone — the page's own (`teamspaceId`) with none above it.
+ * A teamspace the reader isn't shown has no name here (teamspaceNames.ts).
+ */
+export function pageUpdatePlace(parentId: string | null | undefined, pagesById: Record<string, Page>, userId?: string, teamspaceId?: string | null): PagePlaceLink[] {
+  const links: PagePlaceLink[] = pagePathLinks(parentId, pagesById, userId);
+  const team = links.length > 0 ? pathPage(links[0].id, pagesById)?.teamspaceId : parentId ? undefined : teamspaceId;
+  const name = knownTeamspaceName(team);
+  return name ? [{ id: `teamspace:${team}`, title: name, plain: true }, ...links] : links;
+}
+
 /** The titles from a page's top down, its teamspace's name first when the top page is in one. */
 function titlesFrom(pageId: string | null | undefined, pagesById: Record<string, Page>) {
   const links = pagePathLinks(pageId, pagesById);

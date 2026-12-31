@@ -1,7 +1,9 @@
 package app
 
 import (
+	"cmp"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -23,10 +25,12 @@ import (
 const mcpInboxThreadWindow = 50
 
 type storedMCPInboxThreadComment struct {
-	ID      string `db:"id"`
-	Author  string `db:"author"`
-	Body    string `db:"body_json"`
-	Created string `db:"created_at"`
+	ID       string `db:"id"`
+	AuthorID string `db:"author_id"`
+	Author   string `db:"author"`
+	Email    string `db:"author_email"`
+	Body     string `db:"body_json"`
+	Created  string `db:"created_at"`
 }
 
 // readMCPInboxThread reads a notice's thread as the agent reads it: a
@@ -36,7 +40,7 @@ type storedMCPInboxThreadComment struct {
 // beside the notice's at with the person's offset).
 // A suggested edit's thread begins with the words its card says, settled or
 // not (suggestion_thread_words.go), not an empty comment.
-func readMCPInboxThread(app core.App, closed searchMentionCloser, clock *time.Location, language string, notice mcpInboxNotice, output *leafenMCPInboxItemOutput) error {
+func readMCPInboxThread(app core.App, closed searchMentionCloser, clock *time.Location, language, readerID string, notice mcpInboxNotice, output *leafenMCPInboxItemOutput) error {
 	about := storedComment{}
 	err := app.DB().NewQuery(`SELECT [[id]], [[workspace_id]], [[target_kind]], [[target_id]], [[block_id]], [[parent_id]],
 		[[body_json]], [[notion_discussion_id]], [[created_at]]
@@ -69,7 +73,8 @@ func readMCPInboxThread(app core.App, closed searchMentionCloser, clock *time.Lo
 			AND [[comment]].[[target_id]] = {:targetId} AND [[comment]].[[block_id]] = '' AND ` + commentInPageDiscussionSQL("[[comment]]")
 	}
 	thread := ` FROM {{leafen_comments}} [[comment]] WHERE ` + in
-	comments := `SELECT [[comment]].[[id]], COALESCE(NULLIF(trim([[user]].[[name]]), ''), [[user]].[[email]], '') AS [[author]],
+	comments := `SELECT [[comment]].[[id]], [[comment]].[[author_id]], COALESCE(` + accountNameSQL("user") + `, '') AS [[author]],
+		COALESCE(` + accountEmailSQL("user") + `, '') AS [[author_email]],
 		[[comment]].[[body_json]], [[comment]].[[created_at]]
 		FROM {{leafen_comments}} [[comment]] LEFT JOIN {{users}} [[user]] ON [[user]].[[id]] = [[comment]].[[author_id]]
 		WHERE ` + in
@@ -110,6 +115,8 @@ func readMCPInboxThread(app core.App, closed searchMentionCloser, clock *time.Lo
 		return err
 	}
 	noticed := len(rows) - 1
+	emailed := readerEmails(app, true, readerID, notice.WorkspaceID, nil)
+	suggestions := newSuggestionReader(app, func() searchMentionCloser { return closed }, false)
 	for _, row := range rows {
 		if row.ID == about.ID {
 			noticed = len(output.Thread)
@@ -120,12 +127,21 @@ func readMCPInboxThread(app core.App, closed searchMentionCloser, clock *time.Lo
 		}
 		var text strings.Builder
 		for _, span := range body.Rich {
-			text.WriteString(searchMentionWords(closed, span.Mention, span.PageID, span.DatabaseID, span.Text))
+			text.WriteString(searchMentionWords(closed, graphTextSpan{
+				Text: span.Text, Mention: span.Mention, PageID: span.PageID, BlockID: span.BlockID, DatabaseID: span.DatabaseID,
+			}))
 		}
-		if facts, suggested := suggestionThreadOf("", []byte(row.Body)); suggested && row.ID == root.ID && text.Len() == 0 {
-			text.WriteString(suggestionThreadLine(language, facts))
+		if row.ID == root.ID && text.Len() == 0 {
+			if facts, suggested := suggestions.facts(commentRecord{
+				ID: row.ID, PageID: firstNonempty(root.TargetID, notice.PageID), BlockID: root.BlockID, Body: json.RawMessage(row.Body),
+			}); suggested {
+				text.WriteString(suggestionThreadLine(language, facts))
+			}
 		}
-		output.Thread = append(output.Thread, leafenMCPInboxThreadComment{From: row.Author, Text: text.String(), At: personClockRestamp(row.Created, clock)})
+		if row.Author == "" && row.Email != "" && emailed(row.AuthorID) {
+			row.Author = row.Email
+		}
+		output.Thread = append(output.Thread, leafenMCPInboxThreadComment{From: cmp.Or(row.Author, personWithoutName(row.AuthorID, language)), Text: text.String(), At: personClockRestamp(row.Created, clock)})
 	}
 	if root.TargetID != "" {
 		output.DiscussionID = mcpDiscussionID(app, root.WorkspaceID, root.TargetID, root.BlockID, root.ID)

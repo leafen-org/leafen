@@ -1,8 +1,11 @@
 package app
 
 import (
+	"context"
 	"encoding/hex"
 	"encoding/json"
+	"slices"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -16,16 +19,19 @@ import (
 // that seals them exists — a run that did wrote its snapshot unsealed.
 
 // scheduledBackupKeyWrapped is the server's backup key sealed for its row,
-// and the record of what wraps it, as the row is to hold them.
+// and the record of what wraps it, as the row is to hold them; Both is that
+// record with what the change takes away still in it, as the place holds it
+// until the row has changed (scheduled_backup_protection_change.go).
 type scheduledBackupKeyWrapped struct {
 	MasterCipher string
 	Record       string
+	Both         scheduledBackupKeyRecord
 }
 
 // wrappedScheduledBackupKey is the backup key the row holds, wrapped by one
-// way anew, making the key the first time; given "" drops that way while
+// way anew, making the key the first time; Given "" drops that way while
 // another remains. Nothing already sealed is sealed again.
-func wrappedScheduledBackupKey(app core.App, stored storedScheduledBackup, by, given string) (scheduledBackupKeyWrapped, error) {
+func wrappedScheduledBackupKey(app core.App, stored storedScheduledBackup, change backupProtectionChange) (scheduledBackupKeyWrapped, error) {
 	secret, err := scheduledBackupSecretOf(app, stored)
 	if err != nil {
 		return scheduledBackupKeyWrapped{}, err
@@ -35,30 +41,30 @@ func wrappedScheduledBackupKey(app core.App, stored storedScheduledBackup, by, g
 		record = *secret.Record
 	}
 	if len(master) == 0 {
-		if given == "" {
+		if change.Given == "" {
 			return scheduledBackupKeyWrapped{}, errBackupProtectionLast
 		}
 		if master, record, err = newScheduledBackupMaster(); err != nil {
 			return scheduledBackupKeyWrapped{}, err
 		}
 	}
-	wraps := []scheduledBackupKeyWrap{}
+	both, wraps := record, []scheduledBackupKeyWrap{}
 	for _, wrap := range record.Wraps {
-		if wrap.By != by {
+		if wrap.By != change.By || change.Beside {
 			wraps = append(wraps, wrap)
 		}
 	}
-	if given != "" {
-		wrap, err := wrapScheduledBackupKey(master, record.ID, by, given)
+	if change.Given != "" {
+		wrap, err := wrapScheduledBackupKey(master, record.ID, change.By, change.Given)
 		if err != nil {
 			return scheduledBackupKeyWrapped{}, err
 		}
-		wraps = append(wraps, wrap)
+		wraps, both.Wraps = append(wraps, wrap), append(slices.Clone(record.Wraps), wrap)
 	}
 	if len(wraps) == 0 {
 		return scheduledBackupKeyWrapped{}, errBackupProtectionLast
 	}
-	record.Wraps = wraps
+	record.Wraps, record.Changed = wraps, max(time.Now().UnixMilli(), record.Changed+1)
 	masterCipher, err := encryptAdministratorSetting(app, cipherScheduledBackup, hex.EncodeToString(master))
 	if err != nil {
 		return scheduledBackupKeyWrapped{}, err
@@ -67,24 +73,12 @@ func wrappedScheduledBackupKey(app core.App, stored storedScheduledBackup, by, g
 	if err != nil {
 		return scheduledBackupKeyWrapped{}, err
 	}
-	return scheduledBackupKeyWrapped{MasterCipher: masterCipher, Record: string(encoded)}, nil
+	return scheduledBackupKeyWrapped{MasterCipher: masterCipher, Record: string(encoded), Both: both}, nil
 }
 
-// rewrapScheduledBackupKey sets the server's backup key's wrap by one way,
-// making the key the first time; given "" drops that way while another
-// remains.
-func rewrapScheduledBackupKey(app core.App, by, given string) error {
-	backupProtectionMu.Lock()
-	defer backupProtectionMu.Unlock()
-	stored, err := loadScheduledBackup(app)
-	if err != nil {
-		return err
-	}
-	wrapped, err := wrappedScheduledBackupKey(app, stored, by, given)
-	if err != nil {
-		return err
-	}
-	_, err = app.DB().NewQuery(`
+// saveScheduledBackupKey writes the wrapped key to the server's row.
+func saveScheduledBackupKey(app core.App, wrapped scheduledBackupKeyWrapped) error {
+	_, err := app.DB().NewQuery(`
 		UPDATE {{leafen_scheduled_backups}} SET [[backup_master_cipher]] = {:master}, [[backup_key_record]] = {:record},
 			[[revision]] = [[revision]] + 1
 		WHERE [[id]] = 'default'
@@ -95,38 +89,42 @@ func rewrapScheduledBackupKey(app core.App, by, given string) error {
 // saveScheduledBackupRow writes a save of the schedule (query, with params,
 // on the row at revision): with a password given, the backup key wrapped by
 // it in the same write; with the password cleared, that wrap dropped. The
-// query sets the key's two columns from wrapKey, master and record.
-func saveScheduledBackupRow(app core.App, query string, params dbx.Params, revision int, password string, clearPassword bool) error {
+// query sets the key's two columns from wrapKey, master and record. A save
+// that sends the backups elsewhere (moved) leaves the place they were at as
+// it is.
+func saveScheduledBackupRow(ctx context.Context, app core.App, query string, params dbx.Params, revision int, password string, clearPassword, moved bool) error {
 	backupProtectionMu.Lock()
 	defer backupProtectionMu.Unlock()
 	params["wrapKey"], params["master"], params["record"] = false, "", ""
-	if password != "" || clearPassword {
-		// The key wrapped is the one the row holds at the revision the
-		// save was made on; any change to it moves the revision.
-		stored, err := loadScheduledBackup(app)
+	save := func(wrapped scheduledBackupKeyWrapped) error {
+		if wrapped.Record != "" {
+			params["wrapKey"], params["master"], params["record"] = true, wrapped.MasterCipher, wrapped.Record
+		}
+		result, err := app.DB().NewQuery(query).Bind(params).Execute()
 		if err != nil {
 			return err
 		}
-		if stored.Revision != revision {
-			return errScheduledBackupConflict
-		}
-		wrapped, err := wrappedScheduledBackupKey(app, stored, scheduledBackupWrapPassword, password)
-		if err != nil {
+		if changed, err := result.RowsAffected(); err != nil || changed != 1 {
+			if err == nil {
+				err = errScheduledBackupConflict
+			}
 			return err
 		}
-		params["wrapKey"], params["master"], params["record"] = true, wrapped.MasterCipher, wrapped.Record
+		return nil
 	}
-	result, err := app.DB().NewQuery(query).Bind(params).Execute()
+	if password == "" && !clearPassword {
+		return save(scheduledBackupKeyWrapped{})
+	}
+	// The key wrapped is the one the row holds at the revision the
+	// save was made on; any change to it moves the revision.
+	stored, err := loadScheduledBackup(app)
 	if err != nil {
 		return err
 	}
-	if changed, err := result.RowsAffected(); err != nil || changed != 1 {
-		if err == nil {
-			err = errScheduledBackupConflict
-		}
-		return err
+	if stored.Revision != revision {
+		return errScheduledBackupConflict
 	}
-	return nil
+	return changeBackupKey(ctx, app, stored, backupProtectionChange{By: scheduledBackupWrapPassword, Given: password, Moves: moved}, save)
 }
 
 // scheduledBackupToRun is the row as a backup run reads it, with what seals

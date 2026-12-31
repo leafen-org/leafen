@@ -6,14 +6,14 @@ import { appPlatformErrorCodes, type AppConsent, type AppSession, type UsableApp
 import { TopBar } from "@/components/page/TopBar";
 import { FullscreenIcon } from "@/components/icons";
 import { useSidebarLayout } from "@/components/shell/AppShell";
-import { appMaker, appText } from "@/components/admin/administratorAppsApi";
+import { appMaker, appText, makerText } from "@/components/admin/administratorAppsApi";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { PAGES_PATH, pushRoute, replaceRoute } from "@/lib/router";
 import { announceWorkspaceOpen } from "@/lib/workspaceOpenEvents";
 import { serverPath } from "@/lib/serverOrigin";
 import { appCallAnswerer, type AppToken } from "./appCalls";
 import { openingOf, type AppOpening } from "./appOpening";
-import { appFrameTheme, bridgeAppFrame } from "./appFrameBridge";
+import { appBridgeRefusal, appFrameTheme, bridgeAppFrame } from "./appFrameBridge";
 import { useAppFrameReveal } from "./useAppFrameReveal";
 import { AppFrameBox, AppWaitingLine } from "./AppFrameBox";
 import { AppBarMore } from "./AppBarMore";
@@ -33,6 +33,8 @@ import { useAppFilesKept } from "./useAppFilesKept";
 import { useAppLocation, withoutLocation } from "./useAppLocation";
 import { useAppNewer } from "./useAppNewer";
 import { AppNewerLine } from "./AppNewerLine";
+import { useAppUnsaved } from "./useAppUnsaved";
+import { useAppWays } from "./useAppWays";
 import { resetDocumentChrome, setDocumentChrome } from "@/lib/documentChrome";
 import { onAppsChanged } from "@/lib/appsChangedEvents";
 import { useAppHomeScreenManifest } from "./useAppHomeScreenManifest";
@@ -106,6 +108,8 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
   const revoked = phase.kind === "ready" && !stillUsable;
   // A new version installed since the frame opened is said under the bar, until the person refreshes.
   const newer = useAppNewer(session, phase.kind === "ready" ? phase.app : null);
+  // What the app has unsaved asks before the frame goes (useAppUnsaved.ts).
+  const unsaved = useAppUnsaved(frameRef, "page");
   // Why the app isn't the person's to open here, once the list says so.
   const availability = useAppAvailability(session, { slug }, tenancy, phase.kind === "missing" || revoked);
   const loadsRef = useRef(0);
@@ -164,6 +168,7 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
         nonceRef.current = randomUUID();
         // A frame opened anew is a first document again, with its channel.
         loadsRef.current = 0;
+        unsaved.fresh();
         setPhase({ kind: "ready", app: opened });
       } catch (failure) {
         // An app the person added themselves whose permissions changed asks them again first.
@@ -198,7 +203,14 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
   // The server's address from outside changed — turned on in the settings
   // window over the app, say: the app opens anew at it, as the addresses it
   // gives people and their programs come from it (homeUrl), not still the
-  // http one a note just said to change.
+  // http one a note just said to change — once it holds nothing the person
+  // is writing in it.
+  const [moved, setMoved] = useState(false);
+  useEffect(() => {
+    if (!moved || unsaved.loses) return;
+    setMoved(false);
+    setAttempt((value) => value + 1);
+  }, [moved, unsaved.loses]);
   const homeOrigin = phase.kind === "ready" ? new URL(phase.app.homeUrl).origin : "";
   useEffect(() => {
     if (!homeOrigin) return undefined;
@@ -209,16 +221,19 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
       const changed = known !== null && address !== known;
       known = address;
       const outward = address ? new URL(address).origin : serverOrigin();
-      if (changed && outward !== homeOrigin) setAttempt((value) => value + 1);
+      if (changed && outward !== homeOrigin) setMoved(true);
     });
   }, [homeOrigin]);
   const name = app ? appText(app.name, i18n.language) : "";
-  const maker = appMaker(app?.developer.name ?? "", app?.builtin, i18n.language);
+  const maker = appMaker(app?.developer.name ?? "", { builtin: app?.builtin, claimed: app?.developer.claimed }, i18n.language);
   useAppHomeScreenManifest(app?.manifestUrl, phase.kind !== "loading", name,
     app?.drawHomeScreenIcon && session ? { session, installId: app.installId } : undefined);
-  const { frameStyle, waiting, onChannelReady, onChannelOpened, onFrameLoad } = useAppFrameReveal(nonceRef.current);
+  const { frameStyle, waiting, onChannelReady, onChannelOpened, onFrameLoad, readWords } = useAppFrameReveal(nonceRef.current, {
+    of: slug, frame: frameRef, address: app ? serverPath(app.frameUrl) : "", again: () => setAttempt((value) => value + 1), away: () => setPhase({ kind: "unreachable" }),
+  });
   const kept = useAppFilesKept(app, frameRef, generation);
   useAppLocation(session, app, frameRef, generation);
+  useAppWays(session, app, frameRef, generation, () => setAttempt((value) => value + 1));
   // An app the server didn't answer for opens by itself once the server may answer again (lib/serverReach).
   useEffect(() => {
     if (phase.kind !== "unreachable") return undefined;
@@ -246,7 +261,8 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
   }, [folded, name, i18n.language, phase.kind, fullWindow]);
 
   // The hello, the channel and the app's calls.
-  useEffect(() => {
+  // Heard from the moment the frame is put in the page: one kept on this device is there, and has said its words, before a later effect runs.
+  useLayoutEffect(() => {
     if (!app || !session) return undefined;
     const answer = appCallAnswerer({
       app, session, tokenRef, t, language: i18n.language,
@@ -256,7 +272,11 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
         pushRoute(`/apps/${slug}${next ? `/${next}` : ""}`);
       },
       notice: (message) => pages?.onStatus?.(message, "default"),
-      frame: () => frameRef.current,
+      frame: () => frameRef.current, readWords,
+      extra: async (method, params) => {
+        if (method !== "setUnsaved") throw appBridgeRefusal("unknownCall");
+        return unsaved.tell(params);
+      },
     });
     return bridgeAppFrame({
       frame: frameRef, nonce: nonceRef.current, port: portRef, answer, onReady: onChannelReady, onHello: onChannelOpened, onFlood: () => setStop("flooded"),
@@ -311,6 +331,7 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
   const reopen = () => {
     nonceRef.current = randomUUID();
     loadsRef.current = 0;
+    unsaved.fresh();
     setStop(null);
     setGeneration((value) => value + 1);
   };
@@ -390,7 +411,7 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
       ) : (
         <div className={styles.bar} ref={barRef}>
           <span className={styles.badge}>{t("appHost.badge")}</span>
-          <span className={styles.name} ref={makerRef}>{maker.builtin ? t("serverConsole:apps.trust.builtin") : t("appHost.by", { developer: maker.developer })}</span>
+          <span className={styles.name} ref={makerRef}>{makerText(maker, t, "appHost.by")}</span>
           {folded ? (
             <AppBarMore className={`${styles.iconButton} ${styles.barMore}`} label={t("appHost.more")} links={[
               { key: "reads", label: t("appHost.reads.open"), onSelect: () => setShowingReads(true) },
@@ -413,7 +434,8 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
         </div>
       )}
       {/* Refresh opens the app anew, as its version now is. */}
-      {newer && !revoked ? <AppNewerLine language={i18n.language} onRefresh={() => setAttempt((value) => value + 1)} /> : null}
+      {newer && !revoked ? <AppNewerLine version={newer} loses={unsaved.loses} language={i18n.language}
+        onRefresh={() => void unsaved.mayRefresh().then((may) => { if (may) setAttempt((value) => value + 1); })} /> : null}
       {showingReads && session ? (
         <AppDataReadsDialog session={session} installId={phase.app.installId} name={name} onClose={() => setShowingReads(false)} />
       ) : null}

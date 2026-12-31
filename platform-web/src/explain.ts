@@ -11,17 +11,23 @@ import { pressedInApp } from "./appPress";
 import { openWindow, windowBusy } from "./appWindow";
 import { locationPart } from "./location";
 import { element, ownWords, Refused, refusalOf, unsaid } from "./parts";
-import { withNames, wordsIn } from "./words";
+import { asksAgainSaid, withNames, wordsIn } from "./words";
 
-type Explained = { part: string; name?: string; why: string; may?: "let" | "give" | "manage" | "ask" | "asked" | "declined"; at?: string; wide?: boolean;
-  wants?: Want[]; managers?: boolean; yours?: string[]; elsewhere?: boolean };
+type Explained = { part: string; name?: string; why: string; may?: "let" | "give" | "manage" | "ask" | "asked" | "declined"; at?: string; wide?: boolean; sends?: string;
+  wants?: Want[]; managers?: boolean; yours?: string[]; elsewhere?: boolean;
+  /** How many people turning it on asks again. */
+  asksAgain?: number };
 /** One thing the server's administrator hasn't given the app for a part (internal/platform/doors_given.go). */
 type Want = { kind: "address" | "addresses" | "secret" | "account" | "login" | "people" | "service" | "endpoint"; key?: string; name?: string; help?: string; type?: "url"; defaultPort?: number;
   /** The short address an endpoint is opened with, as its app wishes. */
-  short?: string };
-type Why = "not_here" | "not_declared" | "not_approved" | "not_set" | "by_upload" | "location_declined" | "guests" | "link_room" | "works" | "other";
+  short?: string;
+  /** Whether other websites may show its images too, once it is open. */
+  images?: boolean;
+  /** Whether its pages show other websites inside them. */
+  frames?: boolean };
+type Why = "not_here" | "not_declared" | "not_approved" | "not_set" | "other_server" | "by_upload" | "location_declined" | "guests" | "link_room" | "embedded" | "works" | "other";
 
-const whys = new Set(["not_here", "not_declared", "not_approved", "not_set", "by_upload", "location_declined", "guests", "link_room"]);
+const whys = new Set(["not_here", "not_declared", "not_approved", "not_set", "other_server", "by_upload", "location_declined", "guests", "link_room", "embedded"]);
 const whyOf = (told: string): Why => (told === "" ? "works" : whys.has(told) ? (told as Why) : "other");
 
 /** What a person's screen is told of beside the manifest's parts (context.can), by the part it goes by. */
@@ -32,7 +38,7 @@ const alongside: Record<string, string> = { rooms: "realtime", invite: "guests" 
  * no words for is a feature. What has someone in with no account is told them
  * as what they do there themselves.
  */
-function partName(language: string, part: string, forGuest: boolean): string {
+export function partName(language: string, part: string, forGuest: boolean): string {
   const parts = wordsIn(language, "parts") as Record<string, string>;
   const theirs = wordsIn(language, "partsForGuests") as Record<string, string>;
   return (forGuest && (theirs[part] ?? (part.startsWith("guests.") ? theirs.guests : undefined))) || (parts[part] ?? parts.other!);
@@ -44,7 +50,7 @@ function partName(language: string, part: string, forGuest: boolean): string {
  */
 type Said = { lines: string[]; act?: HTMLElement; form?: HTMLFormElement; works?: boolean; name?: string };
 /** What the app's screen was told of its parts (context.can). */
-type Can = Record<string, boolean>;
+export type Can = Record<string, boolean>;
 type Busy = (button: HTMLButtonElement, work: () => Promise<void>) => void;
 type Over = { close: () => void; draw: (said: Said) => void; busy: Busy };
 type App = { slug: string; name: string };
@@ -59,14 +65,23 @@ type App = { slug: string; name: string };
 export async function explainPart(app: App, asked: unknown, session: Session, language: string, letHere: () => void, can: Can, inPage = false): Promise<void | "not_pressed"> {
   const now = await asksNow(asked);
   if (typeof now !== "object") return now;
-  const part = alongside[now.part] ?? now.part;
+  await explainHere(app, now.part, session, language, letHere, can, inPage);
+}
+
+/**
+ * The same at a press on this page itself (shutBand.ts), or once the app's was found to be one.
+ * `enough` says when what was done there is all of it, where what is still missing is asked for in another window right after.
+ */
+export async function explainHere(app: App, asked: string, session: Session, language: string, letHere: () => void, can: Can, inPage = false,
+  enough: (why: string) => boolean = (why) => why === ""): Promise<void> {
+  const part = alongside[asked] ?? asked;
   const text = wordsIn(language, "explain"), needs = wordsIn(language, "needs");
   let came = false;
   const tell = async (over: Over): Promise<Said> => {
     const response = await fetchSignedIn(`/a/${app.slug}/_/explain?part=${encodeURIComponent(part)}`, {}, session);
     if (!response.ok) throw await refusalOf(response);
     const told = (await response.json()) as Explained;
-    if (came && told.why === "") over.close();
+    if (came && enough(told.why)) over.close();
     return { ...(await sayOf(told, over)), name: told.name };
   };
   const sayOf = async (told: Explained, over: Over): Promise<Said> => {
@@ -90,8 +105,14 @@ export async function explainPart(app: App, asked: unknown, session: Session, la
     // What the server lets, the page itself may still not have: the browser's no, say, or a place in a page.
     const shut = part === locationPart && (why === "works" || why === "location_declined") ? inPage ? "place" as const : why === "works" && await locationShut() : "";
     if (shut) return { lines: [text[`location_${shut}`]] };
-    if (why === "works" && told.yours?.length) return { lines: [withNames(text.yours, { names: listed(told.yours, language) })] };
-    if (why === "works") return worksNow(language, can[now.part] === false && part !== locationPart);
+    const yours = told.yours?.length ? [withNames(text.yours, { names: listed(told.yours, language) })] : [];
+    // Turned on since the screen opened, the app goes on dimming it and has no way to connect an account in: it is opened anew first.
+    const toldNot = can[asked] === false && part !== locationPart;
+    if (why === "works" && yours.length && !toldNot) return { lines: yours };
+    if (why === "works") {
+      const works = worksNow(language, toldNot);
+      return { ...works, lines: [...works.lines, ...yours] };
+    }
     const said: Said = { lines: [why === "by_upload" ? byUpload(language, can.files) : withNames(text[why], { app: app.name })] };
     // What it waits for by name, but for what the window's own fields and button say.
     const named = wants.filter((want) => want.name && !["people", "service", "endpoint"].includes(want.kind) && !(told.may === "give" && want.kind === "address"));
@@ -103,6 +124,8 @@ export async function explainPart(app: App, asked: unknown, session: Session, la
     if (told.managers) said.lines.push(text.byManagers);
     if (told.may === "let") {
       if (told.wide) said.lines.push(withNames(text.wide, { app: app.name }));
+      if (told.sends) said.lines.push(told.sends);
+      said.lines.push(...asksAgainSaid(text, told.asksAgain, language));
       said.act = press(text.open, async () => {
         await send("/a/_platform/api/admin/doors", { app: `app:${app.slug}`, door: part, open: true });
         await given();
@@ -110,6 +133,8 @@ export async function explainPart(app: App, asked: unknown, session: Session, la
     } else if (told.may === "give" && endpoints.length) {
       const next = endpoints[0]!;
       said.lines.push(withNames(text.endpoint, { app: app.name, name: next.name ?? next.key! }));
+      if (next.images) said.lines.push(text.endpointImages);
+      if (next.frames) said.lines.push(text.endpointFrames);
       if (next.short) said.lines.push(withNames(text.endpointShort, { address: `/${next.short}` }));
       said.act = press(text.endpointOpen, async () => {
         await send("/a/_platform/api/admin/endpoints", { app: `app:${app.slug}`, endpoint: next.key, open: true, short: next.short });

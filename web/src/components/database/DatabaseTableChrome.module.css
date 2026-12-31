@@ -115,6 +115,9 @@
 .tableScroll:not([data-page-wide="true"])[data-scrolled="true"] {
   clip-path: inset(0 0 0 max(0px, calc(var(--table-gutter-width) - var(--table-box-lead))));
 }
+:root[dir="rtl"] .tableScroll:not([data-page-wide="true"])[data-scrolled="true"] {
+  clip-path: inset(0 max(0px, calc(var(--table-gutter-width) - var(--table-box-lead))) 0 0);
+}
 .tableScroll[data-inline-empty-preview="true"] {
   --table-gutter-width: 0px;
   margin-inline-start: 0;
@@ -130,7 +133,7 @@
   max-width: none;
   margin-inline-start: calc(var(--page-wide-reach, var(--page-wide-offset)) * -1);
   --table-scroll-pad: calc(var(--page-wide-reach, var(--page-wide-offset)) - var(--table-gutter-width));
-  padding-inline-end: calc(var(--page-wide-reach, var(--page-wide-offset)) - 8px);
+  padding-inline-end: calc(var(--page-wide-reach, var(--page-wide-offset)) - var(--page-wide-indent, 0px) - 8px);
 }
 /* The room before its first column is the table's margin: the scroller's padding
    would be counted off where its sticking cells stick. Its least (below) holds
@@ -185,10 +188,14 @@
   --table-least: 700px;
   min-width: max(100%, calc(var(--table-least) + var(--table-gutter-width)));
 }
-/* Under another block it fits its box. */
+/* Under another block it fits its box, but wider than that in toggles alone,
+   where it runs across the page as in its text (usePageWideTable). */
 .db[data-placement="inline"]:is(:global([data-block-type="inline_database"]:not([data-depth="0"])) *)
   .table:not([data-inline-empty-preview="true"]) {
   --table-least: 0px;
+}
+.db[data-placement="inline"]:is(:global([data-block-type="inline_database"]:not([data-depth="0"])) *)
+  .tableScroll:not([data-page-wide="true"]) .table:not([data-inline-empty-preview="true"]) {
   min-width: 100%;
 }
 .tableGrid {

@@ -183,6 +183,7 @@ fieldset:disabled .addWrap { display: none; }
   font-size: 14px;
 }
 .card [data-automation-add-change]:hover { background: var(--bg-hover); }
+.card [data-automation-add-change] > svg { color: var(--icon-secondary); }
 
 .positionWrap { position: relative; flex: none; }
 .card header .positionButton { display: inline-flex; gap: 4px; width: auto; padding: 0 4px; font: inherit; }
@@ -213,9 +214,6 @@ fieldset:disabled .addWrap { display: none; }
 /* An automation's head chips, a page button's and a phone's too: 20 high, 4 round, a tint. */
 :global(:is([data-automation-dialog], [data-page-button-setup], [data-phone-automation-editor])) .card header .targetButton { height: 20px; min-height: 20px; border-radius: 4px; }
 :global(:is([data-automation-dialog], [data-page-button-setup], [data-phone-automation-editor])) .card header .targetButton:not([aria-invalid="true"]) { background: var(--bg-subtle); }
-/* The chip sits in its sentence, a word's space from the words around it. */
-.card header .targetButton + .actionTitle, .card header .actionTitleText + .targetButton,
-.card header .actionTitle[data-lead] + .targetButton { margin-inline-start: -4px; }
 /* In a desktop's automation dialog: white 10px cards ringed in #f0efed, their head 46px with the mark 14px in
    (the handle over it on hover), "+ 작업 추가" a ringed 46px row of grey 14px; 8px apart, "+ 새 작업" right under
    "작업" with no card — a phone's editor's too (4px under the "작업" line, 8px under a card). */
@@ -233,7 +231,7 @@ fieldset:disabled .addWrap { display: none; }
   margin: 0 1px;
   padding: 0;
   border: 0;
-  background: var(--bg-app);
+  background: var(--bg-element);
   box-shadow: 0 0 0 1px var(--border-secondary), 0 2px 4px var(--automation-card-drop);
 }
 
@@ -342,24 +340,18 @@ fieldset:disabled .addWrap { display: none; }
   width: 53px;
   height: 28px;
   border-radius: 6px;
-  background: var(--bg-app);
+  background: var(--bg-element);
   box-shadow: 0 0 0 1px var(--border-secondary), 0 2px 4px rgba(0, 0, 0, 0.04);
   opacity: var(--card-tools-shown, 0);
   pointer-events: none;
 }
-/* In the automation dialog a card and its tools' group stand on the dialog's
-   ground, the tools on the page's; a page's button setup sits
-   on the page's ground already. */
-:global([data-automation-dialog]) .card,
-:global([data-automation-dialog]) .card header::after {
-  background: var(--modal-bg);
-}
-:global([data-automation-dialog]) .card header .actionFold,
-:global([data-automation-dialog]) .card header > button:last-child {
+/* A card and its tools' group stand raised, the tools on the page's ground. */
+:global(:is([data-automation-dialog], [data-page-button-setup])) .card header .actionFold,
+:global(:is([data-automation-dialog], [data-page-button-setup])) .card header > button:last-child {
   background: var(--bg-app);
 }
-:global([data-automation-dialog]) .card header .actionFold:hover,
-:global([data-automation-dialog]) .card header > button:last-child:hover {
+:global(:is([data-automation-dialog], [data-page-button-setup])) .card header .actionFold:hover,
+:global(:is([data-automation-dialog], [data-page-button-setup])) .card header > button:last-child:hover {
   background: var(--bg-hover);
 }
 /* A sentence card's line 12px under its top and over its foot, its mark at
@@ -398,7 +390,7 @@ fieldset:disabled .addWrap { display: none; }
   padding: 9px 14px 14px;
   border-top: 1px solid var(--border-secondary);
 }
-/* Blocks to insert are written in a white box ringed in grey, rounded 5px,
+/* Blocks to insert are written in a pale box ringed in grey, rounded 5px,
    its first line 3px and 10px in; its place "버튼 아래 ⌄" a 20px chip on the head chips'
    tint. */
 :global(:is([data-automation-dialog], [data-page-button-setup])) .blockDraft {
@@ -406,7 +398,7 @@ fieldset:disabled .addWrap { display: none; }
   padding: 3px 10px 24px;
   border: 0;
   border-radius: 5px;
-  background: var(--bg-app);
+  background: var(--block-draft-bg);
   box-shadow: 0 0 0 1px var(--button-outline);
 }
 :global(:is([data-automation-dialog], [data-page-button-setup])) .blockDraft:focus-within {

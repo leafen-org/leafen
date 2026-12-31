@@ -200,6 +200,12 @@
   "sortCheckedToUnchecked": "Razvrsti označeno → neoznačeno",
   "propertyAccess": "Dostop do lastnosti",
   "propertyAccessRestricted": "Dostop omejen",
+  "propertyGivesAccess": {
+    "edit": "Kdor je naveden v lastnosti {{property}}, lahko ureja tisto stran.",
+    "comment": "Kdor je naveden v lastnosti {{property}}, lahko vidi in komentira tisto stran.",
+    "view": "Kdor je naveden v lastnosti {{property}}, lahko vidi tisto stran.",
+    "waits": "Nekatere že navedene osebe še čakajo, da jim lastnik delovnega prostora odpre njihove strani."
+  },
   "propertyNoAccess": "Brez dostopa",
   "typeTips": {
     "rich_text": "Besedilo, ki ga lahko oblikujete. Primerno za povzetke, opombe in opise.",

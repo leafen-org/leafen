@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"slices"
@@ -93,8 +94,10 @@ func getMCPUsersOnPage(
 	if err != nil {
 		return nil, notionMCPGetUsersOutput{}, mcpInvalid("start_cursor is the next_cursor this tool gave for the same query")
 	}
-	rows, err := loadMCPUserDirectoryMatches(ctx, app, authority.PrincipalID, workspaceID, cursor.AfterUserID, limit+1, query)
-	if err != nil || len(rows) == 0 {
+	var failed error
+	emailed := readerEmails(app, true, authority.PrincipalID, workspaceID, &failed)
+	rows, err := loadMCPUserDirectoryMatches(ctx, app, authority.PrincipalID, workspaceID, cursor.AfterUserID, limit+1, query, emailed)
+	if err = cmp.Or(err, failed); err != nil || len(rows) == 0 {
 		return nil, notionMCPGetUsersOutput{}, failedBecause(errMCPToolFailed, err)
 	}
 	permissionCursor := rows[0].PermissionCursor
@@ -112,6 +115,9 @@ func getMCPUsersOnPage(
 		return nil, notionMCPGetUsersOutput{}, failedBecause(errMCPToolFailed, err)
 	}
 	for _, guest := range guests {
+		if !emailed(guest.ID) {
+			guest.Email, guest.EmailVerified = "", false
+		}
 		if guest.ID > cursor.AfterUserID && mcpDirectoryUserMatches(guest, query) {
 			people[guest.ID] = guest
 		}
@@ -121,8 +127,6 @@ func getMCPUsersOnPage(
 		ids = append(ids, id)
 	}
 	slices.Sort(ids)
-	var failed error
-	emailed := readerEmails(app, true, authority.PrincipalID, workspaceID, &failed)
 	results := make([]map[string]any, 0, min(limit, len(ids)))
 	for _, id := range ids[:min(limit, len(ids))] {
 		person := people[id]

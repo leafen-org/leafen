@@ -183,26 +183,31 @@ func finishNotionDatabaseType(app core.App, actorID string, authority databaseTo
 // in two tabs): their new rows are called so on screen. A task database is marked too (Notion's reads
 // "+ 새 작업"), as its settings say, so a copy kept for reading offline,
 // where those settings aren't read, calls its rows so as well (2026-11-11:
-// offline it read "+ 새 페이지").
+// offline it read "+ 새 페이지"). A wiki's own database is marked as well: the
+// page it is on is that wiki from the first step of its turning, and one that
+// came back from the trash to a page that is no wiki isn't marked.
 func markProjectDatabases(app core.App, items []graphReadItem) error {
 	for _, item := range items {
 		if item.Kind != graphReadKindDataSource {
 			continue
 		}
 		source, _ := item.Value["id"].(string)
-		stored, origin, tasks := "", "", 0
+		stored, origin, tasks, wiki := "", "", 0, false
 		err := app.DB().NewQuery(`
 			SELECT [[source]].[[database_type]], [[source]].[[starter_template]],
-				COALESCE(json_extract([[features]].[[tasks_json]], '$.enabled'), 0)
+				COALESCE(json_extract([[features]].[[tasks_json]], '$.enabled'), 0), [[source]].[[wiki]]
 			FROM {{leafen_data_sources}} AS [[source]]
 			LEFT JOIN {{leafen_database_task_features}} AS [[features]] ON [[features]].[[data_source_id]] = [[source]].[[id]]
 			WHERE [[source]].[[id]]={:id}`).
-			Bind(dbx.Params{"id": source}).Row(&stored, &origin, &tasks)
+			Bind(dbx.Params{"id": source}).Row(&stored, &origin, &tasks, &wiki)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
 		if tasks == 1 {
 			item.Value["taskDatabase"] = true
+		}
+		if wiki {
+			item.Value["wikiDatabase"] = true
 		}
 		if stored == notionDatabaseTypeProjects || origin == notionDatabaseTypeProjects {
 			item.Value["projectDatabase"] = true

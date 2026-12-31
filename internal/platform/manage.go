@@ -29,7 +29,7 @@ import (
 
 // manageRoutes are the routes that change the installed apps.
 var manageRoutes = []string{ownPrefix + "api/apps", fromCatalogRoute, ownPrefix + "api/admin/audience", ownPrefix + "api/admin/pause",
-	ownPrefix + "api/admin/remove", ownPrefix + "api/admin/empty", ownPrefix + "api/admin/link", managersRoute}
+	ownPrefix + "api/admin/remove", ownPrefix + "api/admin/empty", ownPrefix + "api/admin/link", managersRoute, accessRoute}
 
 // manages says a request changes the installed apps.
 func manages(request *http.Request) bool {
@@ -54,10 +54,10 @@ var manageWords = map[string]map[string]string{
 		"resume": "Turn an app on again", "remove": "Remove an app", "empty": "Delete a removed app’s data",
 		"earlier": "Install an earlier version of an app", "again": "Install an app again",
 		"signed": "Signed by %s", "unsigned": "Not signed: install it only if you trust its maker", "now": "Installed now: %s",
-		"unreviewed": "Not reviewed: it isn’t from Leafen’s list of apps",
-		"stays":      "Its data stays until it’s deleted", "gone": "Everything it kept is deleted", "catalog": "From the list %s",
+		"unreviewed": "Not reviewed: it isn’t from Leafen’s list of apps", "byItsWord": "Says it’s by %s",
+		"stays": "Its data stays until it’s deleted", "gone": "Everything it kept is deleted", "catalog": "From the list %s",
 		"newer": "Not its newest: version %s needs Leafen %s or later, which this server isn’t",
-		"link":  "Let an app use another app", "unlink": "Cut an app off from another app", "runs": "Uses %s: %s",
+		"link":  "Let an app use another app", "unlink": "Cut an app off from another app", "opens": "Let an app do this", "shuts": "Keep an app from this", "runs": "Uses %s: %s",
 		"guestsOff":  "Its invite links stay off: you allow them yourself, in Server admin → Apps",
 		"guestsOn":   "Its invite links stay on, though this version isn’t reviewed by Leafen or does more than play in its own rooms: you turn them off in Server admin → Apps",
 		"addressOff": "Its own address stays shut to people without an account: you open it yourself, in Server admin → Apps",
@@ -70,10 +70,10 @@ var manageWords = map[string]map[string]string{
 		"resume": "앱 다시 켜기", "remove": "앱 지우기", "empty": "지운 앱의 데이터 지우기",
 		"earlier": "앱 이전 버전 설치", "again": "앱 다시 설치",
 		"signed": "서명: %s", "unsigned": "서명 없음 — 만든 이를 믿을 때만 설치하세요", "now": "지금 설치된 버전: %s",
-		"unreviewed": "검수 안 됨 — 리펜의 앱 목록에서 온 앱이 아님",
-		"stays":      "데이터는 따로 지울 때까지 남습니다", "gone": "앱이 담아 둔 것을 모두 지웁니다", "catalog": "목록: %s",
+		"unreviewed": "검수 안 됨 — 리펜의 앱 목록에서 온 앱이 아님", "byItsWord": "제작자가 적은 이름: %s",
+		"stays": "데이터는 따로 지울 때까지 남습니다", "gone": "앱이 담아 둔 것을 모두 지웁니다", "catalog": "목록: %s",
 		"newer": "가장 새 버전은 아님 — 새 버전 %s: 리펜 %s 이상 필요해 이 서버에는 설치할 수 없음",
-		"link":  "다른 앱을 쓰게 허용", "unlink": "다른 앱과의 연결 끊기", "runs": "%s 앱을 씀: %s",
+		"link":  "다른 앱을 쓰게 허용", "unlink": "다른 앱과의 연결 끊기", "opens": "앱에 허용", "shuts": "앱에서 끄기", "runs": "%s 앱을 씀: %s",
 		"guestsOff":  "초대 링크는 꺼 둔 채 설치함 — 서버 관리 → 앱에서 직접 허용합니다",
 		"guestsOn":   "지금 허용해 둔 초대 링크는 그대로 남음 — 이 버전은 리펜이 검수하지 않았거나 자기 방에서 노는 것보다 많은 일을 합니다. 끄려면 서버 관리 → 앱에서 끕니다",
 		"addressOff": "앱 주소로는 계정 없는 사람을 받지 않는 채 설치함 — 서버 관리 → 앱에서 직접 허용합니다",
@@ -124,12 +124,16 @@ func (service *Service) manageQuestion(request *http.Request, language string) (
 		}
 		return question, nil
 	}
-	body, err := io.ReadAll(io.LimitReader(request.Body, maxPackageBytes+1))
+	body, err := io.ReadAll(io.LimitReader(request.Body, MaxPackageBytes+1))
 	if err != nil {
 		return account.AppQuestion{}, wouldRefuse(http.StatusBadRequest, "package_unread", "The package didn't arrive whole.")
 	}
 	if request.URL.Path == managersRoute {
 		return service.managersQuestion(request.Context(), identity, body, language)
+	}
+	if request.URL.Path == accessRoute {
+		request.Body = io.NopCloser(bytes.NewReader(body))
+		return service.accessQuestion(request, identity, language, say)
 	}
 	if request.URL.Path == ownPrefix+"api/apps" {
 		pack, err := service.readForHere(body)
@@ -203,6 +207,9 @@ func (service *Service) manageQuestion(request *http.Request, language string) (
 			named = append(named, linkSaid(opened, action, language))
 		}
 		question.Details = []string{say("runs", quoted(language, nameIn(service.otherNames(asked.To), language)), strings.Join(named, ", "))}
+		if err := service.linkAsksAgain(request, app, asked.To, *asked.On, language, &question.Details); err != nil {
+			return account.AppQuestion{}, err
+		}
 	case strings.HasSuffix(request.URL.Path, "/remove") && held:
 		question.Does, question.Details = say("remove")+" · "+name, []string{say("stays")}
 		if app, found := service.app(slug); found {
@@ -272,6 +279,7 @@ func (service *Service) manageTools() agenttools.Group {
 					"package":{"type":"string","description":"Or a package's file_upload_id: its zip sent up first."},
 					"only_me":{"type":"boolean","description":"As an app is first installed: keep it to your person alone, who opens it to others later (platform-admin-set-audience). Left out, every account but guests can use it. An update leaves who may use it as it is."},
 					"people_credentials":{"type":"boolean","description":"For an app that asks people for accounts of theirs (credentials), as it first asks: false keeps them from giving any until the administrator lets them, in Server admin › Apps. Left out, they can from the install on."},
+					"open":{"type":"array","items":{"type":"string"},"description":"For an app Leafen's list didn't review that sends outside, which is installed with each access closed: those your person told you to open, by the part's name — uses.pages (reading pages), uses.pages.change, uses.messenger, uses.drive, network.relay, …. The question names each. Left out, they stay closed, and platform-admin-set-access opens them later."},
 					"trust_unsigned":{"type":"boolean","description":"Install a package that isn't signed: only one whose maker the administrator trusts."}},
 					"additionalProperties":false}`),
 				Description: "Installs an app, or a new version of an installed one, and asks the administrator first, each time. " +
@@ -281,12 +289,13 @@ func (service *Service) manageTools() agenttools.Group {
 					"How to build an app and its package: this server's guide at /a/_platform/guide, the SDK's files at /a/_platform/sdk/.",
 				Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
 					asked := struct {
-						App     string `json:"app"`
-						Catalog string `json:"catalog"`
-						Package string `json:"package"`
-						OnlyMe  bool   `json:"only_me"`
-						Gives   *bool  `json:"people_credentials"`
-						Trust   bool   `json:"trust_unsigned"`
+						App     string   `json:"app"`
+						Catalog string   `json:"catalog"`
+						Package string   `json:"package"`
+						OnlyMe  bool     `json:"only_me"`
+						Gives   *bool    `json:"people_credentials"`
+						Trust   bool     `json:"trust_unsigned"`
+						Open    []string `json:"open"`
 					}{}
 					if err := json.Unmarshal(arguments, &asked); err != nil {
 						return nil, err
@@ -301,13 +310,13 @@ func (service *Service) manageTools() agenttools.Group {
 								asked.App = installed.manifest.ID
 							}
 						}
-						return listedInstall(catalogAsked{Catalog: cmp.Or(asked.Catalog, officialCatalog), App: asked.App}, installSaid(asked.Trust, asked.OnlyMe, asked.Gives))
+						return listedInstall(catalogAsked{Catalog: cmp.Or(asked.Catalog, officialCatalog), App: asked.App}, installSaid(asked.Trust, asked.OnlyMe, asked.Gives, asked.Open))
 					}
 					pack, err := agenttools.UploadIn(ctx, asked.Package)
 					if err != nil {
 						return nil, err
 					}
-					request, err := pack.Request(ctx, http.MethodPost, ownPrefix+"api/apps"+installSaid(asked.Trust, asked.OnlyMe, asked.Gives))
+					request, err := pack.Request(ctx, http.MethodPost, ownPrefix+"api/apps"+installSaid(asked.Trust, asked.OnlyMe, asked.Gives, asked.Open))
 					if err == nil {
 						request.Header.Set("Content-Type", "application/zip")
 					}
@@ -332,6 +341,7 @@ func (service *Service) manageTools() agenttools.Group {
 					return http.NewRequest(http.MethodGet, ownPrefix+"api/admin/people?"+url.Values{"find": {asked.Find}}.Encode(), nil)
 				}},
 			managersTool(app, post),
+			accessTool(app, post),
 			{Name: Name + "-admin-pause-app", Title: "Pause an app or turn it on again", RouteAsks: true, Request: post("api/admin/pause"),
 				Input: json.RawMessage(`{"type":"object","properties":{` + app + `,"paused":{"type":"boolean","description":"true pauses it, false turns it on again."}},
 					"required":["app","paused"],"additionalProperties":false}`),
@@ -352,7 +362,7 @@ func (service *Service) manageTools() agenttools.Group {
 }
 
 // installSaid is what an agent's tool says of an install beside its package, as the route reads it.
-func installSaid(trustUnsigned, onlyMe bool, peopleGive *bool) string {
+func installSaid(trustUnsigned, onlyMe bool, peopleGive *bool, open []string) string {
 	said := url.Values{}
 	if trustUnsigned {
 		said.Set("trust", "unsigned")
@@ -362,6 +372,9 @@ func installSaid(trustUnsigned, onlyMe bool, peopleGive *bool) string {
 	}
 	if peopleGive != nil {
 		said.Set(peopleGiveSaid, onOff(*peopleGive))
+	}
+	for _, door := range open {
+		said.Add("let", door)
 	}
 	if len(said) == 0 {
 		return ""
@@ -395,7 +408,7 @@ func (service *Service) installQuestion(request *http.Request, pack Package, fro
 	}
 	if pack.SignedBy != "" {
 		maker := pack.SignedBy[:12] + "…"
-		if pack.Manifest.Developer != nil {
+		if from.Reviewed && pack.Manifest.Developer != nil {
 			maker = quoted(language, pack.Manifest.Developer.Name) + " (" + maker + ")"
 		}
 		details = append(details, say("signed", maker))
@@ -404,8 +417,17 @@ func (service *Service) installQuestion(request *http.Request, pack Package, fro
 	}
 	if !from.Reviewed {
 		details = append(details, say("unreviewed"))
+		// A signature proves its key alone: who made it is the package's own word.
+		if pack.Manifest.Developer != nil {
+			details = append(details, say("byItsWord", quoted(language, pack.Manifest.Developer.Name)))
+		}
 	}
-	details = append(details, service.askedSaid(ctx, pack, from, language)...)
+	asks, _ := account.FromContext(ctx)
+	answers, refusal := installAnswered(request.URL.Query(), asks, pack)
+	if refusal != nil {
+		return account.AppQuestion{}, *refusal
+	}
+	details = append(details, service.askedSaid(ctx, pack, from, language, answers)...)
 	if give := service.newToGive(service.askedOf(ctx, pack.Manifest, language, nil)); len(give) > 0 {
 		details = append(details, listedIn(say("give", "%s"), allQuoted(language, namesGiven(give)))...)
 	}
@@ -439,6 +461,9 @@ func (service *Service) installQuestion(request *http.Request, pack Package, fro
 		default:
 			details = append(details, say("guestsOn"))
 		}
+	}
+	if err := service.installAsksAgain(request, pack, from, language, &details); err != nil {
+		return account.AppQuestion{}, err
 	}
 	// Who may use one installed already stays as it is: asked for, it is refused here as its route would.
 	identity, _ := account.FromContext(ctx)

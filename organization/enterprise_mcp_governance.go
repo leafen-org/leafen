@@ -110,8 +110,12 @@ func removeMCPGovernanceClientRoute(event *core.RequestEvent) error {
 		return nil
 	}
 	// A key's call asks its person only for a change that would be made
-	// (internal/app/user_key_acting_ask.go).
+	// (internal/app/user_key_acting_ask.go), not for a client that isn't
+	// approved, which takes nothing away.
 	if err := leafen.RehearseBeforeAsking(event, func(txApp core.App) error {
+		if err := refuseUnapprovedMCPGovernanceClient(txApp, authorization.OrganizationID, workspaceID, event.Request.PathValue("clientId")); err != nil {
+			return err
+		}
 		_, err := removeMCPGovernanceClient(
 			txApp, authorization, workspaceID, event.Request.PathValue("clientId"),
 		)
@@ -129,6 +133,20 @@ func removeMCPGovernanceClientRoute(event *core.RequestEvent) error {
 		return leafen.MCPGovernanceManagementError(event, err, "client-remove")
 	}
 	return event.JSON(http.StatusOK, policy)
+}
+
+// refuseUnapprovedMCPGovernanceClient refuses a client the workspace hasn't
+// approved.
+func refuseUnapprovedMCPGovernanceClient(app core.App, organizationID, workspaceID, clientID string) error {
+	clientID, err := leafen.NormalizeMCPGovernanceClientID(clientID)
+	if err != nil {
+		return err
+	}
+	if _, approved, err := loadStoredMCPGovernanceClient(app, organizationID, workspaceID, clientID); err != nil || approved {
+		return err
+	}
+	return leafen.Refuse(leafen.ErrMCPGovernanceInvalid,
+		"clientId names no client approved for this workspace; GET /organizations/{organizationId}/mcp-governance/workspaces/{workspaceId} lists them")
 }
 
 func authorizeMCPGovernanceManagement(

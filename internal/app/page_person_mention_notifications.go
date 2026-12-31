@@ -31,6 +31,9 @@ type blockPersonMentions struct {
 	Editor  string
 	Users   []string
 	Preview string
+	// Line is the block's line, as a notice keeps its mentions
+	// (notification_lines_follow.go).
+	Line []graphTextSpan
 	// Connection names the integration that last wrote the block, when one
 	// did (noticeConnection): its mention's notice names it.
 	Connection string
@@ -172,6 +175,7 @@ func projectPagePersonMentions(
 		return err
 	}
 	known := make(map[string]struct{}, len(stored))
+	gone := []string{}
 	for _, mention := range stored {
 		key := mention.BlockID + "\x00" + mention.UserID
 		known[key] = struct{}{}
@@ -186,7 +190,10 @@ func projectPagePersonMentions(
 		}).Execute(); err != nil {
 			return err
 		}
+		gone = append(gone, mention.UserID)
 	}
+	// The open inboxes that show them follow (notification_lines_follow.go).
+	noteInboxesOf(app, workspaceID, gone)
 	blockIDs := make([]string, 0, len(mentions))
 	for blockID := range mentions {
 		blockIDs = append(blockIDs, blockID)

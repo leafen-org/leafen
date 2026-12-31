@@ -66,12 +66,16 @@ type workspaceImportStagedItem struct {
 	// Teamspace is an archived Teamspace, made with or without pages
 	// (workspace_import_archive_teamspace_items.go).
 	Teamspace       *workspaceImportStagedTeamspace       `json:"teamspace,omitempty"`
+	Held            *workspaceImportStagedHeld            `json:"held,omitempty"`
 	RowPresentation *workspaceImportStagedRowPresentation `json:"rowPresentation,omitempty"`
 	// SourceTimes and DatabaseTimes are when an imported data source, and the
 	// databases a block places, or the block, by their IDs, were made and last
 	// changed (workspace_import_archive_database_times.go).
-	SourceTimes   *workspaceImportArchiveTimes           `json:"sourceTimes,omitempty"`
-	DatabaseTimes map[string]workspaceImportArchiveTimes `json:"databaseTimes,omitempty"`
+	SourceTimes *workspaceImportArchiveTimes `json:"sourceTimes,omitempty"`
+	// SourceVerification is the verification of the database an imported data
+	// source is.
+	SourceVerification *archiveVerification                   `json:"sourceVerification,omitempty"`
+	DatabaseTimes      map[string]workspaceImportArchiveTimes `json:"databaseTimes,omitempty"`
 	// BlockAuthors are who made and last changed a moved block, by its ID
 	// (workspace_import_archive_block_people.go).
 	BlockAuthors map[string]workspaceImportArchiveAuthors `json:"blockAuthors,omitempty"`

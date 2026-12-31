@@ -4,7 +4,7 @@
 // reads but doesn't keep. The colors a file names by its theme are the theme's (SheetJS's Themes); a file without
 // a theme draws those in the sheet's own ink.
 
-import { formatOf, sayNumbers } from "./light-number-words.js";
+import { formatOf, isNumberedIn, pageRegion, sayNumbers } from "./light-number-words.js";
 
 const parse = (text) => new DOMParser().parseFromString(text || "<none/>", "application/xml");
 const childrenOf = (element, name) => [...(element?.children ?? [])].filter((child) => child.localName === name);
@@ -174,17 +174,25 @@ export function partText(book, path, head = Infinity) {
  * `region` every number of the sheet, as the region writes it.
  */
 export function markFormats(XLSX, data, xml, book, region) {
-  const marked = [];
+  const marked = [], numbered = [];
   for (const [tag] of xml.matchAll(/<(?:[\w.-]+:)?c\s[^>]*>/gu)) {
     const format = /\ss="(\d+)"/u.exec(tag)?.[1];
     const place = /\sr="([A-Z]+\d+)"/u.exec(tag)?.[1];
     if (!format || format === "0" || !place) continue;
     const { r, c } = XLSX.utils.decode_cell(place);
     const cell = data[r]?.[c];
-    if (cell) marked.push(Object.assign(cell, { xf: Number(format) }));
+    if (!cell) continue;
+    marked.push(Object.assign(cell, { xf: Number(format) }));
+    // What SheetJS says of a format every region has its own of is the United States'.
+    if (cell.t === "n" && isNumberedIn(book, cell) && formatOf(XLSX, book, cell, region)) {
+      delete cell.w;
+      numbered.push(cell);
+    }
   }
   const cells = region ? data.flatMap((row) => (row ?? []).filter((cell) => cell?.t === "n")) : marked;
-  sayNumbers(XLSX, cells, (cell) => formatOf(XLSX, book, cell, region), book.Workbook?.WBProps?.date1904, region);
+  const say = (cells, region) => sayNumbers(XLSX, cells, (cell) => formatOf(XLSX, book, cell, region), book.Workbook?.WBProps?.date1904, region);
+  if (!region) say(numbered, pageRegion());
+  say(cells, region);
 }
 
 /**

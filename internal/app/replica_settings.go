@@ -93,6 +93,10 @@ func updateReplication(event *core.RequestEvent) error {
 		return apiError(event, http.StatusConflict, errorCodeScheduledBackupInputInvalid, "Turn on backups first.")
 	}
 	if input.Enabled && !stored.ReplicationEnabled {
+		// What is written here goes there as it is written, from then on (outside_settings.go).
+		if held, err := heldBeforeOutside(event, backupsGoTo(storedScheduledBackup{}, stored)...); held {
+			return err
+		}
 		store, err := openScheduledBackupStore(event.Request.Context(), event.App, stored)
 		if err != nil {
 			return apiErrorFrom(event, http.StatusServiceUnavailable, errorCodeScheduledBackupFolderUnavailable, "Couldn't reach the backup place.", err)
@@ -146,6 +150,13 @@ func updateReplication(event *core.RequestEvent) error {
 func keepServerApart(event *core.RequestEvent) error {
 	if !authorizeAdministratorRequest(event) {
 		return nil
+	}
+	// The two part for good, so a key's call asks its person first, as the
+	// screen does; one whose data is here still parts from nothing.
+	if readReplicaFence(event.App.DataDir()) == nil {
+		askingNoOne(event)
+	} else if asked, err := askBeforeActing(event); asked {
+		return err
 	}
 	if _, err := event.App.DB().NewQuery(`UPDATE {{leafen_scheduled_backups}} SET [[replication_enabled]] = 0,
 		[[revision]] = [[revision]] + 1 WHERE [[id]] = 'default'`).Execute(); err != nil {

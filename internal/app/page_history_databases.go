@@ -20,7 +20,8 @@ import (
 // inline and a full-page database moved to the trash since count among the
 // databases to restore). A linked view is named Linked: the restore
 // neither counts nor names it among the databases, and leaves it as it is
-// now without them. Each is named as readerID reads its name.
+// now without them. Each is named as readerID reads its name, and a full-page
+// one closed to them left out.
 func pageHistoryVersionDatabases(app core.App, readerID string, version pageHistoryVersionHeld) ([]pageHistoryDatabaseWire, error) {
 	pageID, state, metadata, now := version.PageID, version.State, version.Then, version.Now
 	then := version.rowsThen()
@@ -49,8 +50,7 @@ func pageHistoryVersionDatabases(app core.App, readerID string, version pageHist
 			}
 			_, held := now[id]
 			if ok && !database.FullPage {
-				sourceID, _ := entry.Content["dataSourceId"].(string)
-				database.DataSourceID = sourceID
+				sourceID := database.DataSourceID
 				// Its name then, which its preview shows and marks a rename of; Title, its name now, names it in a restore.
 				if source := state.Databases[sourceID].Source; source != nil && source.Title != database.Title {
 					database.VersionTitle = source.Title
@@ -71,6 +71,8 @@ func pageHistoryVersionDatabases(app core.App, readerID string, version pageHist
 				} else if database.Views, err = pageHistoryDatabaseViews(app, id, orders); err != nil {
 					return err
 				}
+				gone := pageHistoryGoneSources(entry)
+				database.Views = slices.DeleteFunc(database.Views, func(view pageHistoryDatabaseViewWire) bool { return slices.Contains(gone, view.DataSourceID) })
 				if err := fillPageHistoryRowOrders(app, &database, orders); err != nil {
 					return err
 				}
@@ -122,17 +124,32 @@ func pageHistoryVersionDatabases(app core.App, readerID string, version pageHist
 		databases = append(databases, later...)
 	}
 	names, closer := newListedNames(), readerCloser(app, readerID)
+	entryOf := func(blockID string) structuralBlockMetadata {
+		if entry, held := metadata[blockID]; held {
+			return entry
+		}
+		return now[blockID]
+	}
+	// A full-page database closed to the reader is left out, as its line in
+	// the version's body is: named, it told a page's readers what a database
+	// moved away from them is called now.
+	databases = slices.DeleteFunc(databases, func(database pageHistoryDatabaseWire) bool {
+		return database.FullPage && closer()(pageBlockMention, mapString(entryOf(database.BlockID).Content, "childPageId")) != mentionOpens
+	})
 	for index := range databases {
 		database := &databases[index]
-		entry, held := metadata[database.BlockID]
-		if !held {
-			entry = now[database.BlockID]
-		}
+		entry := entryOf(database.BlockID)
 		if database.FullPage {
 			names.page(mapString(entry.Content, "childPageId"), &database.Title)
 			continue
 		}
-		sourceID := mapString(entry.Content, "dataSourceId")
+		sourceID := database.DataSourceID
+		// A linked one's source may stand on a page closed to the reader, who
+		// reads neither its name nor its sources' there.
+		if database.Linked && !closer()("database", notionMarkdownDataSourceAddress+sourceID).opens() {
+			database.Title, database.VersionTitle, database.Sources = "", "", nil
+			continue
+		}
 		names.source(sourceID, &database.Title)
 		for position := range database.Sources {
 			names.source(database.Sources[position].DataSourceID, &database.Sources[position].Title)
@@ -181,18 +198,29 @@ func pageHistoryDatabaseUnchanged(
 }
 
 // pageHistoryDatabaseMembersUnchanged is whether a database holds the sources
-// it held then, as its own and as linked tabs. One that owned a source then
-// that another database owns now reads as changed: restored, it shows that
-// source's tabs of then again
+// it held then, as its own and as linked tabs, and has the same of them in
+// the trash. One that owned a source then that another database owns now
+// reads as changed: restored, it shows that source's tabs of then again, as
+// it does those of one sent to the trash since.
 func pageHistoryDatabaseMembersUnchanged(then, now structuralBlockMetadata) bool {
 	before, readBefore := pageHistoryDatabaseContent(then)
 	after, readAfter := pageHistoryDatabaseContent(now)
 	return readBefore && readAfter && slices.Equal(before.ownDataSourceIDs(), after.ownDataSourceIDs()) &&
-		maps.Equal(before.linkedSourceContainers(), after.linkedSourceContainers())
+		maps.Equal(before.linkedSourceContainers(), after.linkedSourceContainers()) &&
+		sameListed(then, now, databaseTrashedSourcesField) && sameListed(then, now, databaseTrashedWithViewsField)
+}
+
+// sameListed is whether two contents of a database's block list the same
+// sources under a field, in whatever order they went there.
+func sameListed(then, now structuralBlockMetadata, field string) bool {
+	before, after := storedDatabaseListedSources(then.Content, field), storedDatabaseListedSources(now.Content, field)
+	slices.Sort(before)
+	slices.Sort(after)
+	return slices.Equal(before, after)
 }
 
 // pageHistoryDatabaseOtherSourcesUnchanged is whether each source a database
-// owned then past its first reads now as the version left it, as the first
+// owned then past the one whose table it draws reads now as the version left it, as the first
 // is read (pageHistoryDatabaseUnchanged): its name, properties and views, and
 // its rows with their values, from its table then (Sources). A restore with
 // the databases takes every source's rows back, so a database whose second
@@ -205,8 +233,7 @@ func pageHistoryDatabaseOtherSourcesUnchanged(
 	if !read {
 		return false, nil
 	}
-	own := content.ownDataSourceIDs()
-	others := own[min(1, len(own)):]
+	others := slices.DeleteFunc(content.ownDataSourceIDs(), func(id string) bool { return id == database.DataSourceID })
 	// Their names, properties and views first, which read no rows.
 	for _, sourceID := range others {
 		if !pageHistoryDatabaseStatesSame(thenStates[sourceID], nowStates[sourceID]) {
@@ -273,6 +300,10 @@ func pageHistoryDatabaseOf(
 	switch entry.Type {
 	case graphBlockTypeInlineDatabase:
 		sourceID, _ := entry.Content["dataSourceId"].(string)
+		// Its first of those it showed: the block names one in the trash still.
+		if content, read := pageHistoryDatabaseContent(entry); read && len(pageHistoryGoneSources(entry)) > 0 {
+			sourceID = pageHistoryShownSources(entry, content)[0]
+		}
 		title := ""
 		err := app.DB().NewQuery(`SELECT [[title]] FROM {{leafen_data_sources}} WHERE [[id]]={:id}`).
 			Bind(dbx.Params{"id": sourceID}).Row(&title)
@@ -280,7 +311,7 @@ func pageHistoryDatabaseOf(
 			return pageHistoryDatabaseWire{}, false, err
 		}
 		linked, _ := entry.Content["linkedDatabaseSource"].(bool)
-		return pageHistoryDatabaseWire{BlockID: blockID, Title: title, Linked: linked}, true, nil
+		return pageHistoryDatabaseWire{BlockID: blockID, DataSourceID: sourceID, Title: title, Linked: linked}, true, nil
 	case graphBlockTypeChildPage, graphBlockTypeChildDatabase:
 		target, _ := entry.Content["childPageId"].(string)
 		if target == "" {

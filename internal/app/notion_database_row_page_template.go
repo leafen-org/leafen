@@ -63,9 +63,7 @@ func applyNotionDatabaseRowPageTemplate(
 	}
 	applies := application.Template.applies() && !fromPage
 	use := databaseTemplateUse{}
-	body, views := []newRowPageBlock(nil), map[string][]graphDatabaseView{}
-	var databases []rowPageOwnDatabase
-	var subPages []rowPageSubPageCopy
+	body := databaseTemplateBodyCopy{}
 	templateID := ""
 	if applies {
 		stored, _, err := notionPageCreateTemplate(app, current, application.Template)
@@ -76,6 +74,10 @@ func applyNotionDatabaseRowPageTemplate(
 			return err
 		}
 		templateID = stored.ID
+		// Its words are read as the template's are, marked ahead of them: what reads them here only reads.
+		if err := carryBroughtIn(app, stored.ID, rowID); err != nil {
+			return err
+		}
 		if !application.WithoutBody {
 			if err := awaitPagesText(ctx, app, stored.ID); err != nil {
 				return err
@@ -84,7 +86,7 @@ func applyNotionDatabaseRowPageTemplate(
 			// template's content replaced in between, they gave the page the
 			// old content's blocks with no words in them.
 			if err := runReadSnapshot(ctx, app, func(readApp core.App) (err error) {
-				body, views, databases, subPages, err = databaseTemplateBodyForExistingPage(readApp, stored, current.Authority, use, application.Synced)
+				body, err = databaseTemplateBodyForExistingPage(readApp, stored, current.Authority, use, application.Synced)
 				return err
 			}); err != nil {
 				return err
@@ -108,12 +110,19 @@ func applyNotionDatabaseRowPageTemplate(
 	if fromPage {
 		return copyNotionPageTemplateBody(ctx, app, identity.PrincipalID, source, rowID)
 	}
-	if err := appendNotionDatabaseRowPageBody(ctx, app, ygo, identity, current.Authority, mutationID, body, views); err != nil {
+	if err := appendNotionDatabaseRowPageBody(ctx, app, ygo, identity, current.Authority, mutationID, body.Blocks, body.Views); err != nil {
 		return err
+	}
+	if len(body.Made) > 0 {
+		if err := ygo.runFollowUp(func(txApp core.App) error {
+			return copyHeldFieldsOfBlocks(txApp, identity.PrincipalID, templateID, rowID, body.Made)
+		}); err != nil {
+			return err
+		}
 	}
 	// Its sub-pages and own databases follow, copied into their places
 	// (database_row_page_sub_page_copies.go, database_template_body_databases.go).
-	return queueRowPageOwnDatabaseCopies(app, identity.PrincipalID, templateID, rowID, databases, subPages)
+	return queueRowPageOwnDatabaseCopies(app, identity.PrincipalID, templateID, rowID, body.Databases, body.SubPages)
 }
 
 // writeNotionDatabaseRowPageTemplateValues writes the request's values and,
@@ -164,7 +173,7 @@ func writeNotionDatabaseRowPageTemplateValues(
 							return contentGraphMutationPreparation{}, err
 						}
 						stored = &template
-						if offered, err = databaseToolbarTemplateRowValues(txApp, templateAuthority, template, use); err != nil {
+						if offered, _, err = databaseToolbarTemplateRowValues(txApp, templateAuthority, template, use); err != nil {
 							return contentGraphMutationPreparation{}, refusedUnlessStorage(errDatabaseRowPageConflict, err)
 						}
 					}
@@ -239,7 +248,7 @@ func writeTemplateRowLook(
 	source notionPageTemplateSource, fromPage bool, stored *storedDatabaseToolbarTemplate,
 ) error {
 	if fromPage {
-		return applyNotionPageTemplateRowLook(txApp, source, rowID)
+		return applyNotionPageTemplateRowLook(txApp, identity.PrincipalID, source, rowID)
 	}
 	current, err := authorizeNotionDatabaseRowPageCurrent(txApp, identity, rowID, permissionWorkspaceWrite)
 	if err != nil {
@@ -262,6 +271,16 @@ func writeTemplateRowLook(
 	return nil
 }
 
+// databaseTemplateBodyCopy is a template's body to put on a page, and what each
+// of its blocks and views is called there.
+type databaseTemplateBodyCopy struct {
+	Blocks    []newRowPageBlock
+	Views     map[string][]graphDatabaseView
+	Databases []rowPageOwnDatabase
+	SubPages  []rowPageSubPageCopy
+	Made      map[string]string
+}
+
 // databaseTemplateBodyForExistingPage reads a template's body for a page
 // that already has one: new block IDs, so a template applied twice adds its
 // body twice, its template mentions given their value for this use and its
@@ -273,17 +292,17 @@ func databaseTemplateBodyForExistingPage(
 	authority databaseRowPageAuthority,
 	use databaseTemplateUse,
 	synced rowPageBodySynced,
-) ([]newRowPageBlock, map[string][]graphDatabaseView, []rowPageOwnDatabase, []rowPageSubPageCopy, error) {
-	workspaceID := authority.WorkspaceID
+) (databaseTemplateBodyCopy, error) {
+	none, workspaceID := databaseTemplateBodyCopy{}, authority.WorkspaceID
 	var size int
 	if err := app.DB().NewQuery(`
 		SELECT COALESCE((SELECT SUM(length([[content]])) FROM {{leafen_blocks}} WHERE [[page_id]] = {:templateId}), 0)
 			+ COALESCE((SELECT length([[state]]) FROM {{leafen_ygo_document_states}} WHERE [[room]] = {:templateId}), 0)
 	`).Bind(dbx.Params{"templateId": template.ID}).Row(&size); err != nil {
-		return nil, nil, nil, nil, err
+		return none, err
 	}
 	if size > databaseRowPageMaxBodyBytes {
-		return nil, nil, nil, nil, notionDatabaseRowPageRequestInvalid("The template's body is larger than a database page takes.")
+		return none, notionDatabaseRowPageRequestInvalid("The template's body is larger than a database page takes.")
 	}
 	fresh, sources := map[string]string{}, map[string]string{}
 	copied := func(id string) string {
@@ -295,16 +314,16 @@ func databaseTemplateBodyForExistingPage(
 	}
 	body, err := readDatabaseRowPageBodyCopy(app, template.ID, workspaceID, authority.RowID, copied, use.resolve, synced)
 	if err != nil {
-		return nil, nil, nil, nil, err
+		return none, err
 	}
 	tail, err := databaseRowPageBodyTail(app, authority)
 	if err != nil {
-		return nil, nil, nil, nil, err
+		return none, err
 	}
 	// Nothing in the template and nothing on the page yet.
 	if len(body) == 0 && tail == nil {
 		line, err := databaseTemplateEmptyLine(app, template.ID, synced)
-		return line, nil, nil, nil, err
+		return databaseTemplateBodyCopy{Blocks: line}, err
 	}
 	topAfter := ""
 	if tail != nil {
@@ -315,15 +334,15 @@ func databaseTemplateBodyForExistingPage(
 	views, err := copiedLinkedDatabaseViews(app, template.ID, authority.RowID, authority.OwnerID, body,
 		func(id string) string { return sources[id] }, copied)
 	if err != nil {
-		return nil, nil, nil, nil, err
+		return none, err
 	}
 	// Its sub-pages come as copies (database_row_page_sub_page_copies.go).
 	target, err := app.FindRecordById(pagesCollection, authority.RowID)
 	if err != nil {
-		return nil, nil, nil, nil, err
+		return none, err
 	}
 	subPages, err := rowPageBodySubPageCopies(app, template.ID, target, body, func(id string) string { return sources[id] })
-	return body, views, databases, subPages, err
+	return databaseTemplateBodyCopy{Blocks: body, Views: views, Databases: databases, SubPages: subPages, Made: fresh}, err
 }
 
 // appendNotionDatabaseRowPageBody puts blocks at the end of a database

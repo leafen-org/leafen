@@ -36,12 +36,12 @@ func notionMigrationCommentSpans(
 			spans = append(spans, span)
 		}
 	}
-	if len(spans) > mcpCommentMaximumRichTextItems {
+	if len(spans) > maxGraphTextPieces {
 		rest := []string{}
-		for _, span := range spans[mcpCommentMaximumRichTextItems-1:] {
+		for _, span := range spans[maxGraphTextPieces-1:] {
 			rest = append(rest, span.Text)
 		}
-		spans = append(spans[:mcpCommentMaximumRichTextItems-1], mcpCommentSpan{Text: strings.Join(rest, "")})
+		spans = append(spans[:maxGraphTextPieces-1], mcpCommentSpan{Text: strings.Join(rest, "")})
 	}
 	if len(spans) == 0 {
 		spans = append(spans, mcpCommentSpan{Text: ""})

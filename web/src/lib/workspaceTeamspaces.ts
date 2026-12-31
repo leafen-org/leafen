@@ -2,7 +2,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import { projectTeamspaceSnapshot, type DialogTeamspace } from "@/components/teamspace/teamspaceDialogModel";
 import { forgetPersonValues, parseStored, personValue, storePersonValue } from "@/lib/browserStorage";
 import type { createNativeTeamspaceBrowser } from "@/lib/nativeTeamspaceBrowser";
-import type { TeamspaceArchivedPlace } from "@/teamspaceWire.generated";
+import type { TeamspaceArchivedAsk, TeamspaceArchivedPlace } from "@/teamspaceWire.generated";
 import { useTeamspacesShown } from "@/lib/teamspaceShownAtPress";
 
 type TeamspaceBrowser = ReturnType<typeof createNativeTeamspaceBrowser>;
@@ -15,14 +15,14 @@ export async function readWorkspaceTeamspaces(browser: TeamspaceBrowser): Promis
   const teamspaces: DialogTeamspace[] = [];
   const seenCursors = new Set<string>();
   let cursor: string | undefined;
-  let archived: TeamspaceArchivedPlace[] = [];
+  let archived: TeamspaceArchivedPlace[] = [], archivedAsks: TeamspaceArchivedAsk[] = [];
   for (;;) {
     const result = await browser.readSnapshot(cursor);
     if (!result) return null;
     teamspaces.push(...projectTeamspaceSnapshot(result));
     // The first window names the archived teamspaces whose pages are still open to the reader.
-    if (!cursor) archived = result.archivedPlaces ?? [];
-    if (!result.hasMore) return { teamspaces, ownersOnlyCreate: result.settings.ownersOnlyCreate, archived, revision: result.snapshotRevision };
+    if (!cursor) { archived = result.archivedPlaces ?? []; archivedAsks = result.archivedAsks ?? []; }
+    if (!result.hasMore) return { teamspaces, ownersOnlyCreate: result.settings.ownersOnlyCreate, archived, archivedAsks, revision: result.snapshotRevision };
     const nextCursor = result.nextCursor;
     if (!nextCursor || seenCursors.has(nextCursor)) {
       throw new Error("The teamspace list did not return its next position.");
@@ -52,6 +52,8 @@ export type WorkspaceTeamspaces = {
   ownersOnlyCreate: boolean;
   /** Archived teamspaces whose pages the reader still opens, under their band (PageTeamspaceArchiveBanner). */
   archived?: TeamspaceArchivedPlace[];
+  /** Those archived before one stayed open, which the reader may say of (ArchivedTeamspacesAsk). */
+  archivedAsks?: TeamspaceArchivedAsk[];
   /** The workspace's permission cursor the list was read at (its bootstrap's permissionCursor). */
   revision?: number;
 };
@@ -65,9 +67,10 @@ const KEPT_TEAMSPACES_KEY = "leafen:teamspaces";
 export function readKeptTeamspaces(userId: string, workspaceId: string): WorkspaceTeamspaces | null {
   const kept = parseStored(personValue(KEPT_TEAMSPACES_KEY, { userId, part: encodeURIComponent(workspaceId) }));
   if (!kept || typeof kept !== "object") return null;
-  const { teamspaces, ownersOnlyCreate, archived, revision } = kept as Partial<WorkspaceTeamspaces>;
+  const { teamspaces, ownersOnlyCreate, archived, archivedAsks, revision } = kept as Partial<WorkspaceTeamspaces>;
   return Array.isArray(teamspaces) && typeof ownersOnlyCreate === "boolean"
-    ? { teamspaces, ownersOnlyCreate, archived: Array.isArray(archived) ? archived : [], revision: typeof revision === "number" ? revision : undefined } : null;
+    ? { teamspaces, ownersOnlyCreate, archived: Array.isArray(archived) ? archived : [],
+      archivedAsks: Array.isArray(archivedAsks) ? archivedAsks : [], revision: typeof revision === "number" ? revision : undefined } : null;
 }
 
 /**

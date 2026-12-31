@@ -417,6 +417,22 @@
           "tsType": "string"
         },
         {
+          "goName": "TeamspaceID",
+          "jsonName": "teamspaceId",
+          "goType": "string",
+          "tsType": "string",
+          "optional": true,
+          "description": "The teamspace of the page it sits in, none in private pages."
+        },
+        {
+          "goName": "DeletedBy",
+          "jsonName": "deletedBy",
+          "goType": "string",
+          "tsType": "string",
+          "optional": true,
+          "description": "Who deleted it; for a database whose page went to the trash, or a source its database keeps, who edited that page last."
+        },
+        {
           "goName": "DeletedAt",
           "jsonName": "deletedAt",
           "goType": "int64",
@@ -475,6 +491,13 @@
           "jsonName": "holderTitle",
           "goType": "string",
           "tsType": "string",
+          "optional": true
+        },
+        {
+          "goName": "DeleteClosed",
+          "jsonName": "deleteClosed",
+          "goType": "string",
+          "tsType": "\"access\" | \"place\"",
           "optional": true
         }
       ]

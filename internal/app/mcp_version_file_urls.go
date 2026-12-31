@@ -1,8 +1,6 @@
 package app
 
 import (
-	"time"
-
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -48,7 +46,7 @@ func mcpVersionFileURLs(app core.App, authority mcpAuthority, texts ...string) (
 			}
 			names[fileID] = name
 		}
-		token, _, err := sealFileDownloadCapabilityToken(secret, authority.PrincipalID, fileID, time.Now().UTC())
+		token, _, err := sealToolFileToken(app, secret, authority, fileID)
 		if err != nil {
 			return nil, failedBecause(errMCPToolFailed, err)
 		}

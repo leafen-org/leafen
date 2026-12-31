@@ -34,6 +34,7 @@ import documentStyles from "./LibraryDocuments.module.css";
 import panelStyles from "./LibraryPanel.module.css";
 import styles from "./LibraryView.module.css";
 import { ownWords } from "@/lib/textDirection";
+import { useStartOnceEmpty } from "@/lib/useStartOnceEmpty";
 
 const NAME_WIDTH = 420;
 const COLUMN_WIDTH = 200;
@@ -80,6 +81,7 @@ export function LibraryDocuments({ session, workspace, pages, views, list, canCr
   const { phone } = useShellLayout(true);
   const [refresh, setRefresh] = useState(0);
   const listed = useWorkspaceDocuments(session, workspace.id, query, choice, refresh);
+  const tableScroll = useStartOnceEmpty(!listed.loading && listed.documents.length === 0);
   const usable = useFileOpenerApps(session);
   const organizationId = useProductPages()?.organizationId;
   // The window belongs to the product, so it stays while the person moves elsewhere; the list reads again once it closes.
@@ -195,7 +197,7 @@ export function LibraryDocuments({ session, workspace, pages, views, list, canCr
         <LibraryViewTabs views={views} current="documents" onSelect={(next) => pushRoute(libraryHref(next))} actions={actions}
           list={list} onNarrow={setNarrow} />
         <div className={panelStyles.body}>
-          <div className={styles.tableScroll}>
+          <div ref={tableScroll} className={styles.tableScroll}>
             {/* Why "새 문서" made nothing stands under the row it was pressed in,
                 above the documents, not after a long list where it was out of sight. */}
             {creating === "failed" || creating === "pageConflict" || creating === "pageLocked" ? (

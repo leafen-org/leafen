@@ -298,7 +298,7 @@ function GroupDialog({ session, organizationId, revision, group, members, member
                     <PersonAvatar userId={member.userId} name={member.displayName} size={28} />
                     <span className={people.personText}>
                       <span className={people.personName}>{label}{member.userId === userId ? <SelfMark /> : null}</span>
-                      {member.email && member.email !== label ? <span>{member.email}</span> : null}
+                      {member.email && member.email !== label ? <span {...ownWords("ltr")}>{member.email}</span> : null}
                     </span>
                     {editable ? (
                       <button type="button" className={people.more} aria-label={t("groupMemberActions", { name: label })} aria-haspopup="menu"

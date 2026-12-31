@@ -9,7 +9,9 @@ import { useSyncExternalStore } from "react";
  * instead (endSidebarPeek). A menu or a window opened from it keeps it out;
  * once that closes it goes back unless the pointer is over the ☰ or the
  * sidebar: over the menu's line that was pressed the pointer had left them
- * long before, and never left them again.
+ * long before, and never left them again. What is pressed in it — its edge
+ * drawn wider, a page carried along its list or out of it — keeps it out
+ * till it is let go, wherever the pointer has gone, and then the same.
  */
 export type SidebarPeek = "out" | "leaving" | null;
 
@@ -22,18 +24,21 @@ const FROM_BUTTON_MS = 120;
 // The sidebar's own fold (SidebarChrome.module.css), which it slides back with.
 const SLIDE_MS = 200;
 
-// Where the pointer last was while the sidebar floats out, how many menus and windows opened from it are open, and
-// what looks again, shortly, whether it goes back, set while it floats.
+// Where the pointer last was while the sidebar floats out, how many menus and windows opened from it are open, whether
+// a press begun in it is still held, and what looks again, shortly, whether it goes back, set while it floats.
 let pointer: { x: number; y: number } | null = null;
 let windows = 0;
+let pressed = false;
 let lookAgain: (() => void) | null = null, stopWatching: (() => void) | null = null;
 
 const places = () => [document.querySelector("[data-app-sidebar]"), document.querySelector("[data-topbar-sidebar-toggle]")];
 
 function pointerOver() {
   if (!pointer) return true;
-  const { x, y } = pointer;
+  const { x, y } = pointer, at = document.elementFromPoint(x, y);
   return places().some((place) => {
+    // Its edge's handle, which a drag of it ends on, stands partly past it.
+    if (at && place?.contains(at)) return true;
     const box = place?.getBoundingClientRect();
     return box && x >= box.left && x < box.right && y >= box.top && y < box.bottom;
   });
@@ -42,13 +47,23 @@ function pointerOver() {
 function watch() {
   let waiting = 0;
   const look = () => { waiting ||= window.setTimeout(() => { waiting = 0; if (!pointerOver()) slideBack(); }, FROM_BUTTON_MS); };
+  const inside = (event: PointerEvent) => places().some((place) => place?.contains(event.target as Node | null));
+  const letGo = () => { if (pressed) { pressed = false; look(); } };
   const moved = (event: PointerEvent) => {
     pointer = { x: event.clientX, y: event.clientY };
-    if (!places().some((place) => place?.contains(event.target as Node | null))) look();
+    // One let go where nothing told of it, outside the window say.
+    if (event.buttons === 0) letGo();
+    if (!inside(event)) look();
   };
-  window.addEventListener("pointermove", moved, { capture: true, passive: true });
+  const press = (event: PointerEvent) => { pressed = inside(event); };
+  const end = (event: PointerEvent) => { pointer = { x: event.clientX, y: event.clientY }; letGo(); };
+  const heard = new AbortController(), options = { capture: true, passive: true, signal: heard.signal };
+  window.addEventListener("pointermove", moved, options);
+  window.addEventListener("pointerdown", press, options);
+  window.addEventListener("pointerup", end, options);
+  window.addEventListener("pointercancel", letGo, options);
   lookAgain = look;
-  return () => { window.removeEventListener("pointermove", moved, { capture: true }); window.clearTimeout(waiting); pointer = lookAgain = null; };
+  return () => { heard.abort(); window.clearTimeout(waiting); pressed = false; pointer = lookAgain = null; };
 }
 
 /** Heard as a menu or a window opened from the sidebar opens (OpenedFromHere); what it gives, as that closes. */
@@ -72,7 +87,7 @@ function subscribe(listener: () => void) {
 }
 
 function slideBack() {
-  if (peek !== "out" || windows) return;
+  if (peek !== "out" || windows || pressed) return;
   setPeek("leaving");
   timer = window.setTimeout(() => setPeek(null), SLIDE_MS);
 }
@@ -87,10 +102,17 @@ export function holdSidebarPeek() {
   setPeek("out");
 }
 
-/** The pointer left the ☰ (`fromButton`) or the floating sidebar: it goes back unless the pointer comes onto the other. */
-export function releaseSidebarPeek(fromButton: boolean) {
+/** The pointer left the ☰: the floating sidebar goes back unless the pointer comes onto it. */
+export function releaseSidebarPeekFromButton() {
   window.clearTimeout(timer);
-  if (fromButton) timer = window.setTimeout(slideBack, FROM_BUTTON_MS);
+  timer = window.setTimeout(slideBack, FROM_BUTTON_MS);
+}
+
+/** The pointer left the floating sidebar, at `left`: it goes back, unless what came between them stands over it — a drag's shield, as what it carried is let go. */
+export function releaseSidebarPeek(left: { clientX: number; clientY: number }) {
+  window.clearTimeout(timer);
+  pointer = { x: left.clientX, y: left.clientY };
+  if (pointerOver()) lookAgain?.();
   else slideBack();
 }
 

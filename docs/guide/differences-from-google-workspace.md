@@ -12,13 +12,13 @@ leafen-drive/drive/v3/console_final.go
 
 Leafen's drive, at `/drive/` on your server, and its office editors, at
 `/office/`, keep the way of working someone moving from Google Drive and Google
-Docs, Sheets and Slides already knows: folders, shared drives, sharing,
-comments and keyboard shortcuts. Both are in early access. This chapter lists
-where they work differently on purpose, and why, so someone moving from Google
-Workspace knows what to expect. Small differences in wording or help links are
-left out. How to use them is in [Drive](drive.md) and [Word, Excel, PowerPoint
-and Hangul files](office.md); the messenger's differences are in [Differences
-from Slack](differences-from-slack.md).
+Docs, Sheets and Slides already knows: folders, shared drives, sharing, comments
+and keyboard shortcuts. This chapter lists where they work differently on
+purpose, and why, so someone moving from Google Workspace knows what to expect.
+Small differences in wording or help links are left out. How to use them is in
+[Drive](drive.md) and [Word, Excel, PowerPoint and Hangul files](office.md); the
+messenger's differences are in [Differences from
+Slack](differences-from-slack.md).
 
 ## Where it runs
 
@@ -35,7 +35,7 @@ from Slack](differences-from-slack.md).
   ([Accounts and devices](accounts-and-devices.md)). The admin console's
   places for them lead to **Server admin**.
 - **The organization's name is the server's name.** The admin console,
-  **General access** and the warnings about sharing outside name the
+  **Who can open the link** and the warnings about sharing outside name the
   organization as the server does, as the messenger does too; renaming it in
   the admin console renames the server.
 - **App files have a place of their own.** An app installed on the server may keep

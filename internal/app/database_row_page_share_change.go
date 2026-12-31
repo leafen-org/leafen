@@ -131,8 +131,8 @@ func databaseRowPageShareChange(
 	default:
 		return change, rowShareRefused("action is grant, update or remove, not %q", input.Action)
 	}
-	if !validPublicMutationRole(change.Role) {
-		return change, rowShareRefused("role is %s, not %q", publicMutationRoles, change.Role)
+	if !validPublicMutationRole(change.Role) || change.Role == publicMutationRoleContentEdit {
+		return change, rowShareRefused("role is view, comment, edit or full_access, not %q", change.Role)
 	}
 	if change.Action != publicMutationActionGrantPermission {
 		return change, nil

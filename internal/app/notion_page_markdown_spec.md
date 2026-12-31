@@ -132,7 +132,8 @@ Mentions: `<mention url="…" />` — a page by its address, a person by
 `<mention url="…">Title</mention>`, and a person's with their email after
 the ID and their name, `<mention url="user://ID/email">Name</mention>`. A date:
 `<date start="2026-10-28" />`; a range adds `end="2026-10-30"`, and a time
-`start-time="09:00"` (and `end-time`) with `time-zone="Asia/Seoul"`.
+`start-time="09:00"` (and `end-time`) with `time-zone="Asia/Seoul"`. A date,
+clock or time zone that can't be read stays as text, and `warnings` say so.
 
 A page's title and a database page's title and text values are inline
 Markdown of this kind: fetch and a query's rows give them so, and

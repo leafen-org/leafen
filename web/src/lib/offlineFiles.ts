@@ -2,14 +2,11 @@ import type { Session } from "@/types";
 import { loadSession } from "./authSessionStore";
 import { localEncryptionMode, onLocalEncryptionModeChange } from "./localLock";
 import { subscribeSessionGenerationReset } from "./sessionGeneration";
+import { afterStart } from "./startSettled";
 import { createWorkspaceFileDownloadUrl } from "./storage";
 import { serverPath, serverScopedName } from "./serverOrigin";
 
-const OFFLINE_FILE_CACHE = "leafen-offline-files-v1";
 const OFFLINE_FILE_CACHE_PREFIX = "/__leafen_offline_file__/";
-const MAX_OFFLINE_FILES = 500;
-const MAX_OFFLINE_FILE_BYTES = 100 * 1024 * 1024;
-const MAX_OFFLINE_CACHE_BYTES = 500 * 1024 * 1024;
 const MAX_OFFLINE_FILE_KEY_CHARACTERS = 255;
 const CLEAR_OFFLINE_FILE_CACHE_EVENT = "leafen:clear-offline-file-cache";
 /**
@@ -18,12 +15,18 @@ const CLEAR_OFFLINE_FILE_CACHE_EVENT = "leafen:clear-offline-file-cache";
  */
 export const SHOWN_PICTURE_WIDTH = 512;
 
-// A shown picture is kept apart from its original, which a page kept for
-// offline use keeps whole (2026-11-11: offline a table's picture icons
-// showed a plain file glyph, as nothing of them was kept).
-function shownKey(key: string) {
-  return `${key}#w${SHOWN_PICTURE_WIDTH}`;
-}
+/** One of this device's stores of files: its cache's name, the most it holds, and how a picture kept as shown is named in it. */
+type FileStore = { cache: string; files: number; fileBytes: number; bytes: number; shownMark: string };
+const MB = 1024 * 1024;
+// The files of the pages kept for offline use, whole, and the small pictures.
+const OFFLINE_FILES: FileStore = { cache: "leafen-offline-files-v1", files: 500, fileBytes: 100 * MB, bytes: 500 * MB, shownMark: `#w${SHOWN_PICTURE_WIDTH}` };
+// The larger pictures as the pages showed them: a page's own pictures and its
+// cover. They have a store of their own, so that however many are looked at
+// they push out no file of a page kept for offline use. What the server sends
+// is kept by no browser cache, so each is read a second time to be kept: none
+// so large that this would weigh (a preview is some hundred KB, a moving
+// picture's own file many MB).
+const SHOWN_PICTURES: FileStore = { cache: "leafen-shown-pictures-v1", files: 300, fileBytes: 8 * MB, bytes: 200 * MB, shownMark: "#shown" };
 
 type OfflineFileCacheStorage = Pick<CacheStorage, "delete" | "open">;
 
@@ -34,6 +37,7 @@ type OfflineWorkspaceFilesOptions = {
   downloadUrl?: typeof createWorkspaceFileDownloadUrl;
   encryptionMode?: typeof localEncryptionMode;
   fetchResponse?: typeof globalThis.fetch | null;
+  store?: FileStore;
 };
 
 function availableCacheStorage(): OfflineFileCacheStorage | null {
@@ -81,6 +85,13 @@ export function createOfflineWorkspaceFiles(options: OfflineWorkspaceFilesOption
   const createObjectUrl = options.createObjectUrl ?? ((blob: Blob) => (
     typeof URL.createObjectURL === "function" ? URL.createObjectURL(blob) : ""
   ));
+  const store = options.store ?? OFFLINE_FILES;
+  // A shown picture is kept apart from its original, which a page kept for
+  // offline use keeps whole (2026-11-11: offline a table's picture icons
+  // showed a plain file glyph, as nothing of them was kept).
+  const shownKey = (key: string) => `${key}${store.shownMark}`;
+  // The pictures kept as shown since this page opened, or found too large to, asked about once each.
+  const shownKept = new Set<string>(), tooLarge = new Set<string>();
   const pendingByOwnerKey = new Map<string, Promise<boolean>>();
   let cacheEpoch = 0;
   let mutationTail = Promise.resolve();
@@ -123,43 +134,45 @@ export function createOfflineWorkspaceFiles(options: OfflineWorkspaceFilesOption
   function sizeAllowed(contentLength: string | null) {
     if (contentLength === null || !/^\d+$/u.test(contentLength)) return false;
     const bytes = Number(contentLength);
-    return Number.isSafeInteger(bytes) && bytes >= 0 && bytes <= MAX_OFFLINE_FILE_BYTES;
+    return Number.isSafeInteger(bytes) && bytes >= 0 && bytes <= store.fileBytes;
   }
 
+  // Lets go of as many as the store is over, however many that is: the browser's
+  // tabs share it, and several may have added to a full one at once (letting
+  // all of it go then lost the files of the pages kept for offline use). A
+  // picture that was only looked at goes before a file asked to be kept.
   async function trim(cacheStore: Cache) {
-    const requests = await cacheStore.keys();
-    if (requests.length > MAX_OFFLINE_FILES + 1) {
-      await cacheStorage?.delete(OFFLINE_FILE_CACHE);
-      return false;
-    }
-    const entries: Array<{ request: Request; bytes: number }> = [];
+    const shown: Array<{ request: Request; bytes: number }> = [], files: typeof shown = [];
     let totalBytes = 0;
-    for (const request of requests) {
+    for (const request of await cacheStore.keys()) {
       const response = await cacheStore.match(request);
-      const contentLength = response?.headers.get("content-length") ?? null;
+      if (!response) continue;
+      const contentLength = response.headers.get("content-length");
       if (!sizeAllowed(contentLength)) {
         await cacheStore.delete(request);
         continue;
       }
       const bytes = Number(contentLength);
-      entries.push({ request, bytes });
+      (request.url.endsWith(encodeURIComponent(store.shownMark)) ? shown : files).push({ request, bytes });
       totalBytes += bytes;
     }
-    while (entries.length > MAX_OFFLINE_FILES || totalBytes > MAX_OFFLINE_CACHE_BYTES) {
-      const oldest = entries.shift();
-      if (!oldest) break;
-      await cacheStore.delete(oldest.request);
-      totalBytes -= oldest.bytes;
+    const oldestFirst = [...shown, ...files];
+    let left = oldestFirst.length;
+    for (const { request, bytes } of oldestFirst) {
+      if (left <= store.files && totalBytes <= store.bytes) break;
+      await cacheStore.delete(request);
+      left -= 1;
+      totalBytes -= bytes;
     }
-    return true;
   }
 
   function clear() {
     // Invalidate synchronously. Any admitted fetch must fail its next context
     // check before this serialized deletion can complete.
     cacheEpoch += 1;
+    shownKept.clear();
     if (!cacheStorage) return Promise.resolve(false);
-    return enqueueMutation(() => cacheStorage.delete(OFFLINE_FILE_CACHE));
+    return enqueueMutation(() => cacheStorage.delete(store.cache));
   }
 
   async function evict(keys: Iterable<string>, explicitOwner = ownerId()) {
@@ -167,13 +180,27 @@ export function createOfflineWorkspaceFiles(options: OfflineWorkspaceFilesOption
     const owner = normalizedKey(explicitOwner);
     if (!unique.length || !apiAvailable() || !owner || !cacheStorage) return;
     cacheEpoch += 1;
+    for (const key of unique) shownKept.delete(`${owner}\u0000${key}`);
     await enqueueMutation(async () => {
-      const cacheStore = await cacheStorage.open(OFFLINE_FILE_CACHE);
+      const cacheStore = await cacheStorage.open(store.cache);
       for (const key of unique) {
         await cacheStore.delete(cacheUrl(key, undefined, owner));
         await cacheStore.delete(cacheUrl(shownKey(key), undefined, owner));
       }
     });
+  }
+
+  /** The files the person has anything of here, whole or as shown. */
+  async function keptKeys(owner: string) {
+    if (!cacheStorage || !owner) return [];
+    const at = new URL(cacheUrl("", undefined, owner)).pathname, keys = new Set<string>();
+    for (const { url } of await (await cacheStorage.open(store.cache)).keys()) {
+      const { pathname } = new URL(url);
+      if (!pathname.startsWith(at)) continue;
+      const key = decodeURIComponent(pathname.slice(at.length));
+      keys.add(key.endsWith(store.shownMark) ? key.slice(0, -store.shownMark.length) : key);
+    }
+    return [...keys];
   }
 
   // A file kept from its signed address, or from the address it was shown at.
@@ -183,11 +210,15 @@ export function createOfflineWorkspaceFiles(options: OfflineWorkspaceFilesOption
     const address = shownAt ?? serverPath((await downloadUrl({ fileId: key })).url);
     if (!contextCurrent(epoch, owner)) return false;
     const response = await fetchResponse(address);
-    if (!response.ok || !sizeAllowed(response.headers.get("content-length"))) return false;
+    if (!response.ok || !sizeAllowed(response.headers.get("content-length"))) {
+      if (response.ok) tooLarge.add(`${owner}\u0000${key}`);
+      void response.body?.cancel().catch(() => undefined);
+      return false;
+    }
     if (!contextCurrent(epoch, owner)) return false;
     return enqueueMutation(async () => {
       if (!contextCurrent(epoch, owner)) return false;
-      const cacheStore = await cacheStorage.open(OFFLINE_FILE_CACHE);
+      const cacheStore = await cacheStorage.open(store.cache);
       if (!contextCurrent(epoch, owner)) return false;
       const url = cacheUrl(shownAt ? shownKey(key) : key, undefined, owner);
       await cacheStore.put(url, response.clone());
@@ -195,7 +226,7 @@ export function createOfflineWorkspaceFiles(options: OfflineWorkspaceFilesOption
         await cacheStore.delete(url);
         return false;
       }
-      if (!(await trim(cacheStore))) return false;
+      await trim(cacheStore);
       if (!contextCurrent(epoch, owner)) {
         await cacheStore.delete(url);
         return false;
@@ -237,7 +268,7 @@ export function createOfflineWorkspaceFiles(options: OfflineWorkspaceFilesOption
     const owner = ownerId();
     if (!owner) return false;
     const epoch = cacheEpoch;
-    const cacheStore = await cacheStorage.open(OFFLINE_FILE_CACHE);
+    const cacheStore = await cacheStorage.open(store.cache);
     const cached = await cacheStore.match(cacheUrl(key, undefined, owner));
     return !!cached && sizeAllowed(cached.headers.get("content-length"))
       && contextCurrent(epoch, owner);
@@ -250,16 +281,16 @@ export function createOfflineWorkspaceFiles(options: OfflineWorkspaceFilesOption
     return true;
   }
 
-  // The original kept here, or else the picture as it was shown.
-  async function objectUrl(keyValue: string) {
+  // The original kept here, or the picture as it was shown; either, with neither named.
+  async function objectUrl(keyValue: string, form?: "original" | "shown") {
     const key = normalizedKey(keyValue);
     if (!key || !apiAvailable() || !allowed() || !cacheStorage) return "";
     const owner = ownerId();
     if (!owner) return "";
     const epoch = cacheEpoch;
-    const cacheStore = await cacheStorage.open(OFFLINE_FILE_CACHE);
-    const response = await cacheStore.match(cacheUrl(key, undefined, owner))
-      ?? await cacheStore.match(cacheUrl(shownKey(key), undefined, owner));
+    const cacheStore = await cacheStorage.open(store.cache);
+    const response = (form === "shown" ? undefined : await cacheStore.match(cacheUrl(key, undefined, owner)))
+      ?? (form === "original" ? undefined : await cacheStore.match(cacheUrl(shownKey(key), undefined, owner)));
     if (
       !response
       || !sizeAllowed(response.headers.get("content-length"))
@@ -268,41 +299,55 @@ export function createOfflineWorkspaceFiles(options: OfflineWorkspaceFilesOption
     const blob = await response.blob();
     if (
       blob.size !== Number(response.headers.get("content-length"))
-      || blob.size > MAX_OFFLINE_FILE_BYTES
+      || blob.size > store.fileBytes
       || !contextCurrent(epoch, owner)
     ) return "";
     return createObjectUrl(blob);
   }
 
-  /** Keeps a small picture as it was shown at `address`, once per file. */
-  async function keepShown(keyValue: string, address: string) {
-    if (!address || await has(keyValue, true).catch(() => true)) return;
-    await cache(keyValue, address);
+  /** Keeps a picture as it was shown at the address given, asked for only where it isn't kept yet. */
+  async function keepShown(keyValue: string, addressNow: () => Promise<string>) {
+    const key = normalizedKey(keyValue), owner = ownerId(), mark = `${owner}\u0000${key}`;
+    if (!key || !owner || shownKept.has(mark)) return;
+    shownKept.add(mark);
+    if (await has(key, true).catch(() => true)) return;
+    const address = await addressNow().catch(() => "");
+    // One that didn't come is kept the next time it is shown.
+    if (!(address && await cache(key, address)) && !tooLarge.has(mark)) shownKept.delete(mark);
   }
 
-  return { allowed, cache, cacheMany, cacheUrl, clear, evict, has, hasMany, keepShown, objectUrl, sizeAllowed };
+  return { allowed, cache, cacheMany, cacheUrl, clear, evict, has, hasMany, keepShown, keptKeys, objectUrl, sizeAllowed };
 }
 
 const offlineWorkspaceFiles = createOfflineWorkspaceFiles();
+const shownPictures = createOfflineWorkspaceFiles({ store: SHOWN_PICTURES });
 
 if (typeof window !== "undefined") {
   window.addEventListener(CLEAR_OFFLINE_FILE_CACHE_EVENT, () => {
-    void offlineWorkspaceFiles.clear().catch(() => {});
+    void clearOfflineWorkspaceFileCache().catch(() => {});
   });
 }
 onLocalEncryptionModeChange(() => {
-  void offlineWorkspaceFiles.clear().catch(() => {});
+  void clearOfflineWorkspaceFileCache().catch(() => {});
 });
 subscribeSessionGenerationReset(() => {
-  void offlineWorkspaceFiles.clear().catch(() => {});
+  void clearOfflineWorkspaceFileCache().catch(() => {});
 });
 
-export function clearOfflineWorkspaceFileCache() {
-  return offlineWorkspaceFiles.clear();
+export async function clearOfflineWorkspaceFileCache() {
+  const cleared = await Promise.all([offlineWorkspaceFiles.clear(), shownPictures.clear()]);
+  return cleared.some(Boolean);
 }
 
-export function evictCachedWorkspaceFiles(keys: Iterable<string>, ownerId?: string) {
-  return offlineWorkspaceFiles.evict(keys, ownerId);
+export async function evictCachedWorkspaceFiles(keys: Iterable<string>, ownerId?: string) {
+  const files = [...keys];
+  await Promise.all([offlineWorkspaceFiles.evict(files, ownerId), shownPictures.evict(files, ownerId)]);
+}
+
+/** The IDs of the files this device keeps anything of for the person: whole, or a picture as shown. */
+export async function keptWorkspaceFileIds(ownerId: string): Promise<string[]> {
+  const kept = await Promise.all([offlineWorkspaceFiles.keptKeys(ownerId), shownPictures.keptKeys(ownerId)]);
+  return [...new Set(kept.flat())];
 }
 
 export function cacheWorkspaceFilesForOffline(keys: Iterable<string>) {
@@ -313,11 +358,48 @@ export function hasCachedWorkspaceFiles(keys: Iterable<string>) {
   return offlineWorkspaceFiles.hasMany(keys);
 }
 
-export function cachedWorkspaceFileObjectUrl(key: string) {
-  return offlineWorkspaceFiles.objectUrl(key);
+/** The file itself as this device keeps it, to open or save; "" for none, a picture kept as shown too. */
+export function keptWorkspaceFileObjectUrl(key: string) {
+  return offlineWorkspaceFiles.objectUrl(key, "original");
 }
 
-/** Keeps a small picture a page showed, as shown at `address` (SHOWN_PICTURE_WIDTH). */
-export function keepShownWorkspacePicture(key: string, address: string) {
-  return offlineWorkspaceFiles.keepShown(key, address).catch(() => undefined);
+/** What this device keeps of a file: whole, else a picture as a page showed it, the larger one first. */
+export async function cachedWorkspaceFileObjectUrl(key: string) {
+  const whole = await keptWorkspaceFileObjectUrl(key);
+  if (whole) return whole;
+  const shown = await shownPictures.objectUrl(key, "shown") || await offlineWorkspaceFiles.objectUrl(key, "shown");
+  if (shown) shownCopies.add(shown);
+  for (const oldest of shownCopies) {
+    if (shownCopies.size <= SHOWN_COPIES_MOST) break;
+    shownCopies.delete(oldest);
+  }
+  return shown;
+}
+
+// The addresses given here that are a picture as it was shown, not its file.
+const shownCopies = new Set<string>();
+const SHOWN_COPIES_MOST = 2_000;
+
+/** Whether an address is a picture as a page showed it, maybe smaller than its file: to look at, never to save as the file. */
+export function isShownPictureCopy(url: string): boolean {
+  return shownCopies.has(url);
+}
+
+// The larger pictures are kept one after another, once the page has started and has nothing
+// else to do, as each is read again for it.
+let keepingShown: Promise<unknown> = Promise.resolve();
+
+/**
+ * Keeps a picture a page showed, as shown at the address `addressNow` gives,
+ * so that the page's copy here shows it without the server as it shows its
+ * text: a small one (SHOWN_PICTURE_WIDTH), or a larger where the person's
+ * browser doesn't save data.
+ */
+export function keepShownWorkspacePicture(key: string, addressNow: () => Promise<string>, width: number) {
+  if (width === SHOWN_PICTURE_WIDTH) return offlineWorkspaceFiles.keepShown(key, addressNow).catch(() => undefined);
+  if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return Promise.resolve();
+  const kept = keepingShown.then(() => new Promise<void>((free) => { afterStart(free); }))
+    .then(() => shownPictures.keepShown(key, addressNow)).catch(() => undefined);
+  keepingShown = kept;
+  return kept;
 }

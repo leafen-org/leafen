@@ -65,6 +65,10 @@ func registerAppByBrowser(event *core.RequestEvent) error {
 	if err != nil {
 		return deviceCodeAPIError(event, err)
 	}
+	by, err := letInByOf(event)
+	if err != nil {
+		return deviceCodeAPIError(event, err)
+	}
 	random := make([]byte, appSignInCodeBytes)
 	if _, err := rand.Read(random); err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeDeviceCodeFailed, "Couldn't register the app.", err)
@@ -81,7 +85,10 @@ func registerAppByBrowser(event *core.RequestEvent) error {
 			VALUES ({:hash}, {:ownerId}, {:challenge}, {:factor}, {:proved}, {:expires}, {:now})`).
 			Bind(dbx.Params{"hash": mcpTokenHash(code), "ownerId": user.Id, "challenge": appReturn.Challenge, "factor": factor,
 				"proved": proof.At, "expires": now + appSignInLifetime.Milliseconds(), "now": now}).Execute()
-		return err
+		if err != nil {
+			return err
+		}
+		return by.noteLogin(txApp, mcpTokenHash(code), user.Id)
 	}); err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeDeviceCodeFailed, "Couldn't register the app.", err)
 	}
@@ -158,7 +165,7 @@ func consumeAppSignIn(app core.App, input authAppSignInExchangeInput, metadata b
 		if err := authorizeDeviceSignIn(txApp, user.Id); err != nil {
 			return err
 		}
-		metadata.ProvedAt = stored.ProvedAt
+		metadata.ProvedAt, metadata.CameOf = stored.ProvedAt, mcpTokenHash(code)
 		session, err = issueAuthenticatedBrowserSessionInTransaction(
 			txApp, user, metadata, input.ReplaceOldestSession, authSessionMethodDevice, "", stored.SecondFactor,
 		)

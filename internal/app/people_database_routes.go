@@ -100,10 +100,13 @@ func readPeopleDatabase(event *core.RequestEvent) error {
 	}
 	// What the databases' property access rules keep from this reader, and
 	// what names a page closed to them, as a page's read leaves out.
-	if items, err = redactGraphItemsForReader(event.App, authorization.PrincipalID, items); err != nil {
+	if items, err = redactGraphItemsForReader(event.App, authorization.PrincipalID, database.PageID, items); err != nil {
 		return personProfileError(event, err, "database-redact")
 	}
 	items = graphItemsAsRead(event.App, authorization.PrincipalID, items)
+	if err := markPropertiesGivingAccess(event.App, items); err != nil {
+		return personProfileError(event, err, "database-page-rules")
+	}
 	if err := markUntitledRowNames(event.App, items); err != nil {
 		return personProfileError(event, err, "database-names")
 	}

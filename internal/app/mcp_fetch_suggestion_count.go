@@ -17,8 +17,8 @@ import (
 // all with one word suggested away and one typed apart). Leafen's suggestion
 // is one thread too: a suggestion of new blocks changes the block whose end
 // takes the break and each new block (a block a menu picked takes no break,
-// so its block alone), a removal each block it takes away, any other the
-// block it is in.
+// so its block alone), a removal each block it takes away or takes words from,
+// any other the block it is in.
 
 // mcpFetchSuggestionBlocks is how many blocks each open suggestion of a page
 // changes, by its thread's ID.
@@ -31,8 +31,8 @@ func mcpFetchSuggestionBlocks(app core.App, pageID string, records []commentReco
 			continue
 		}
 		switch {
-		case len(body.Suggestion.Removed) > 0:
-			counts[record.ID] = len(body.Suggestion.Removed)
+		case body.Suggestion.removal():
+			counts[record.ID] = len(body.Suggestion.Removed) + len(body.Suggestion.Struck)
 		case body.Suggestion.Picked:
 			counts[record.ID] = 0
 		default:

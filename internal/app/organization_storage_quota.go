@@ -434,6 +434,9 @@ func releaseProductOrganizationStorageInTransaction(
 		return errOrganizationStorageStateInvalid
 	}
 	reservation, err := loadProductOrganizationStorageReservation(ctx, app, reservationID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return releaseProductOrganizationStorageOfMovedFile(ctx, app, reservationID, now)
+	}
 	if err != nil {
 		return errors.Join(errOrganizationStorageStateInvalid, err)
 	}
@@ -478,6 +481,31 @@ func releaseProductOrganizationStorageInTransaction(
 		return errors.Join(errOrganizationStorageStateInvalid, err)
 	}
 	return nil
+}
+
+// releaseProductOrganizationStorageOfMovedFile gives back what a file takes
+// that has no reservation: one moved here from a workspace deleted since,
+// before a move took the reservation along (page_workspace_move_storage.go).
+// Its bytes were still counted.
+func releaseProductOrganizationStorageOfMovedFile(
+	ctx context.Context,
+	app core.App,
+	fileID string,
+	now int64,
+) error {
+	params := dbx.Params{"fileId": fileID, "now": now}
+	var found int
+	if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_files}} WHERE [[id]]={:fileId}`).
+		WithContext(ctx).Bind(params).Row(&found); err != nil || found == 0 {
+		return errors.Join(errOrganizationStorageStateInvalid, err)
+	}
+	_, err := app.DB().NewQuery(`UPDATE {{leafen_organization_storage_usage}}
+		SET [[reserved_bytes]]=MAX(0, [[reserved_bytes]]-(SELECT CAST([[size]] AS INTEGER) FROM {{leafen_files}} WHERE [[id]]={:fileId})),
+			[[version]]=[[version]]+1, [[updated_at]]={:now}
+		WHERE [[organization_id]]=(SELECT [[workspace]].[[organization]] FROM {{leafen_files}} AS [[file]]
+			JOIN {{leafen_workspaces}} AS [[workspace]] ON [[workspace]].[[id]]=[[file]].[[workspace]] WHERE [[file]].[[id]]={:fileId})`).
+		WithContext(ctx).Bind(params).Execute()
+	return err
 }
 
 func loadProductOrganizationStorageUsage(

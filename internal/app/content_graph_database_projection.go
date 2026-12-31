@@ -88,6 +88,9 @@ func applyDatabaseRecordMutation(
 		case graphOperationKindDeleteProperty:
 			err = deleteDatabasePropertyRecord(app, owner, workspaceID, pageID, operation.PropertyDeletion.ID)
 		case graphOperationKindUpsertRow:
+			if err := options.Verifications.beforeRow(app, operation.Row.DataSourceID); err != nil {
+				return err
+			}
 			_, mirrored := options.PreserveEditStampsOf[operation.Row.ID]
 			err = writeDatabaseRowRecord(
 				app, owner, workspaceID, pageID, actorID, operation.Row, rowReferences, rowWrites, now, options.RowVersionsBy,
@@ -261,6 +264,12 @@ func writeDatabaseViewRecord(
 		"sourceId": view.DataSourceID, "containerId": containerID, "type": view.Type, "name": view.Name,
 		"position": view.Position, "config": string(encoded), "now": now, "actorId": strings.TrimSpace(actorID),
 	}).Execute(); err != nil {
+		return err
+	}
+	// The public ID of a view whose own ID is none — one an import brought —
+	// goes with the view, and is there again as the view comes back (⌘Z): the
+	// ID someone kept names it before anything lists the database's views.
+	if _, err := ensureNotionObjectIdentity(app, notionObjectIdentityView, workspaceID, view.ID); err != nil {
 		return err
 	}
 	if err := replaceDatabaseViewPropertyReferences(app, databaseMutationProjectionRow{

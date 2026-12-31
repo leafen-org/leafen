@@ -51,6 +51,9 @@ func applyNotionDatabaseRowPageCreateContent(
 	if err := checkGivenPageBodyFiles(app, giver, prepared.Operations); err != nil {
 		return err
 	}
+	if err := refuseGraphGoingOutside(app, giver.WorkspaceID, giver.PageID, graphMutationInput{TextUpdates: prepared.TextUpdates}); err != nil {
+		return err
+	}
 	// Links, synced blocks and custom emoji are checked as a page's are: a
 	// database page's body takes them as Notion's does (seen 2026-11-10).
 	if err := notionBlockReferencesBeforeApply(authorization.Identity)(app, authorization.Page, nil, prepared.Operations); err != nil {

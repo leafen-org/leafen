@@ -57,6 +57,9 @@ func registerMCPTokenExpiryNotices(event *core.ServeEvent) {
 	app := event.App
 	// Stopped with the server (server_background.go).
 	event.App.Cron().MustAdd("leafenAgentKeyEndNotices", "17 * * * *", func() {
+		if err := recordConnectionsExpired(event.App, time.Now().UnixMilli()); err != nil {
+			event.App.Logger().Warn("leafen audit: agents' keys that ran out kept no line", "error", err)
+		}
 		serverBackgroundOf(app).run("agent key end notices", func(context.Context) {
 			// Held, they wait for the next hour's turn (server_work_held.go).
 			if serverWorkHeld(app) {
@@ -122,7 +125,7 @@ func noticeEndingMCPToken(app core.App, row endingMCPToken, now time.Time) error
 			WorkspaceID: workspaceID, UserID: row.OwnerID, ActivityKey: "agent-key-ends:" + row.ID + ":" + stamp, Kind: "system",
 			PageID: mcpKeyEndNoticePage, Target: developerMcpTokenPath(row.ID),
 			OccurredAt: at, Personal: true,
-		}.saying(language, saysKeyEnds(saidText(appOneLine(row.ClientName, 80))), saysKeyEndsLine(ends), "")}, at); err != nil {
+		}.saying(language, saysKeyEnds(saidText(appOneLine(row.ClientName, 80))), saysKeyEndsLine(ends), moveSource{})}, at); err != nil {
 			return err
 		}
 	}

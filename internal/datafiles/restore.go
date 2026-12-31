@@ -148,15 +148,22 @@ func AsideBefore(keep string, before time.Time) []string {
 		return folders
 	}
 	for _, entry := range entries {
-		_, rest, found := strings.Cut(entry.Name(), asideMark)
-		if !found || len(rest) < len(asideTime) {
-			continue
-		}
-		if made, err := time.Parse(asideTime, rest[:len(asideTime)]); err == nil && made.Before(before) {
+		if _, made, named := AsideOf(entry.Name()); named && made.Before(before) {
 			folders = append(folders, filepath.Join(keep, entry.Name()))
 		}
 	}
 	return folders
+}
+
+// AsideOf is the service a folder AsideFolder made is of, and when it was made,
+// by its name.
+func AsideOf(folder string) (service string, made time.Time, named bool) {
+	service, rest, found := strings.Cut(folder, asideMark)
+	if !found || len(rest) < len(asideTime) {
+		return "", time.Time{}, false
+	}
+	made, err := time.Parse(asideTime, rest[:len(asideTime)])
+	return service, made, err == nil
 }
 
 // copyWhole copies a file to target, synced, or leaves an error.

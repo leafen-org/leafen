@@ -1,7 +1,7 @@
 import { useRef, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, LightningIcon, X } from "@/icons/leafen";
+import { ArrowLeft, LightningIcon, RoundCloseIcon } from "@/icons/leafen";
 import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { readsRightToLeft } from "@/lib/readingDirection";
 import { toolbarMenuColumn } from "./databaseToolbarModel";
@@ -47,7 +47,7 @@ export function DatabaseAutomationReaderPopover({ onClose, onBack, toolbar }: {
         <ArrowLeft size="small" aria-hidden="true" />
       </button> : null}
       <button type="button" className={styles.close} aria-label={t("closeAutomations")} onClick={onClose}>
-        <X size="tiny" aria-hidden="true" />
+        <RoundCloseIcon size="tiny" aria-hidden="true" />
       </button>
       <div className={styles.note}>
         <LightningIcon size="large" aria-hidden="true" />

@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/hex"
+	"encoding/json"
 
 	"github.com/reearth/ygo/crdt"
 
@@ -11,13 +12,15 @@ import (
 // A Leafen archive — a workspace's or a page's, the copy made to bring it
 // back — holds what the person exporting may read, as every other export
 // does: a page or database mention they can't open is written as their app
-// reads it, its title's length in no-access or not-found marks
-// (collaboration_reader_mentions.go), in a page's text document, a block's
-// own text, captions and table cells, a trashed block's, a database value,
-// a database's title and description, a comment, a template and a button's
-// or an automation's steps; and a page link or sub-page block naming a page
-// closed to them keeps neither its title nor its icon (graphBlockAsRead). The
-// page's structure document holds its blocks again, and goes so too
+// reads it, a no-access or not-found mark for its title
+// (unnamedMentionWords; in a page's text document one for each character,
+// collaboration_reader_mentions.go) — in that document, a block's own text,
+// captions and table cells, a trashed block's, a database value, a
+// database's title and description, a comment, the words it was left on and
+// those a suggested edit holds, a template and a button's or an automation's
+// steps; and a page link or sub-page block naming a page closed to them keeps
+// neither its title nor its icon (graphBlockAsRead). The page's structure
+// document holds its blocks again, and goes so too
 // (content_graph_structure_reader_mentions.go). Brought back, such a mention reads
 // "사용 권한 없음" or "찾을 수 없음". The marks reach the archive alone: the
 // reading's own keys ("unavailable", "pageLinkUnavailable") stay out of it,
@@ -69,6 +72,8 @@ func (access *workspaceExportArchiveAccess) mentionsAsRead(item workspaceExportI
 	case workspaceExportItemComment:
 		if body, ok := value["body"].(map[string]any); ok {
 			archiveSpansAsRead(body["rich"], closer)
+			newSuggestionReader(access.app, closer, true).archived(value)
+			return access.quoteAsRead(value, body)
 		}
 	case workspaceExportItemDataSource:
 		for words, field := range map[string]string{"title": "titleSpans", "description": "descriptionSpans"} {
@@ -95,6 +100,61 @@ func (access *workspaceExportArchiveAccess) mentionsAsRead(item workspaceExportI
 			value["stateHex"] = stateHex
 		}
 		return archiveStructureAsRead(access.app, value, closer())
+	}
+	return nil
+}
+
+// workspaceExportArchiveQuotes reads the quotes of an archive's comments:
+// whole is whether it is of the whole workspace, and originals the text of
+// the page or database page (room) whose comment came last, so an archive
+// holds one page's text at a time.
+type workspaceExportArchiveQuotes struct {
+	whole     bool
+	room      string
+	originals *notionCommentOriginals
+}
+
+// quoteAsRead puts the words a comment (value) was left on, its body's quote,
+// as its exporter reads them in the app (quotesAsReadBy), with where its
+// mentions lie in them. A quote that says nothing of its mentions and lost its
+// words reads to its writer alone; the archive of a whole workspace, its
+// owner's copy to bring back, keeps it.
+func (access *workspaceExportArchiveAccess) quoteAsRead(value, body map[string]any) error {
+	if mapString(body, "quote") == "" || mapString(value, "parentId") != "" || body["suggestion"] != nil {
+		return nil
+	}
+	encoded, err := json.Marshal(body)
+	if err != nil {
+		return err
+	}
+	quotes, room := &access.quotes, firstNonempty(mapString(value, "targetId"), mapString(value, "pageId"))
+	if quotes.originals == nil || quotes.room != room {
+		quotes.room, quotes.originals = room, &notionCommentOriginals{}
+	}
+	row := storedComment{
+		ID: mapString(value, "id"), PageID: mapString(value, "pageId"), TargetKind: mapString(value, "targetKind"), TargetID: room,
+		BlockID: mapString(value, "blockId"), AuthorID: mapString(value, "authorId"), BodyJSON: string(encoded),
+	}
+	records := []commentRecord{{ID: row.ID, PageID: room, BlockID: row.BlockID, AuthorID: row.AuthorID, Body: encoded}}
+	if err := quotes.originals.list(access.app, []storedComment{row}, records); err != nil {
+		return err
+	}
+	reader := access.principal
+	if quotes.whole {
+		reader = row.AuthorID
+	}
+	closes := func([]mentionTarget) searchMentionCloser { return access.closes() }
+	if err := quotes.originals.quotesAsReadBy(access.app, records, closes, reader); err != nil {
+		return err
+	}
+	read := map[string]any{}
+	if err := json.Unmarshal(records[0].Body, &read); err != nil {
+		return err
+	}
+	for _, part := range []string{"quote", commentQuoteMentionsPart, "quoteStart", "quoteEnd", "quoteBlocks"} {
+		if said, found := read[part]; found {
+			body[part] = said
+		}
 	}
 	return nil
 }
@@ -168,14 +228,13 @@ func archiveSpansWithoutReading(value any) {
 // archiveDeltaAsRead is a trashed block's text insert, a crdt.Delta as JSON
 // writes it, as its exporter reads it.
 func archiveDeltaAsRead(delta map[string]any, closer func() searchMentionCloser) {
-	text, ok := delta["Insert"].(string)
+	_, ok := delta["Insert"].(string)
 	attributes, _ := delta["Attributes"].(map[string]any)
 	if !ok || attributes == nil {
 		return
 	}
-	reach := searchMentionReach(closer(), mapString(attributes, "mention"), mapString(attributes, "pageId"), mapString(attributes, "databaseId"))
-	if reach != mentionOpens {
-		delta["Insert"] = unnamedMentionWords(reach, text, true)
+	if reach := attributesMentionReach(closer(), attributes); reach != mentionOpens {
+		delta["Insert"] = unnamedMentionWords(reach, true)
 	}
 }
 

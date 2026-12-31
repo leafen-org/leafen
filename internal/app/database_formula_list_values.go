@@ -207,7 +207,7 @@ var databaseFormulaNumbersOnly = map[string]bool{
 func databaseFormulaNumberFunction(name string, values []any) (any, bool, error) {
 	number := func(index int) float64 { return databaseFormulaNumber(databaseFormulaArgument(values, index)) }
 	if databaseFormulaNumbersOnly[name] && slices.Contains(values, nil) {
-		return nil, true, errDatabaseFormulaInvalid
+		return nil, true, errDatabaseFormulaEmptied
 	}
 	switch name {
 	case "min", "max", "sum", "mean", "median":

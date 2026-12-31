@@ -3,6 +3,7 @@ import type { AppSession } from "@/appPlatformWire.generated";
 import { serverPath } from "@/lib/serverOrigin";
 import { handsKept, KEPT_NAME } from "../../../../shared-web/src/appFilesHanded";
 import { pluginApp } from "../../../../shared-web/src/appFilesKept";
+import { appFolder } from "./appFolder";
 
 // The files of each package a frame here opened, and their sizes, by the folder its address names them in: read once a
 // page, as that never changes (internal/app/app_platform_frame_sizes.go). One not read keeps and hands nothing.
@@ -32,7 +33,7 @@ function sizesOf(folder: string): Promise<Record<string, number>> {
 export function useAppFilesKept(app: AppSession | null, frame: RefObject<HTMLIFrameElement | null>, drawn: number): string {
   const hands = useMemo(() => {
     if (!app) return null;
-    const address = serverPath(app.frameUrl), folder = address.slice(0, address.indexOf("/ui/") + "/ui/".length);
+    const address = serverPath(app.frameUrl), folder = appFolder(address);
     return handsKept({ app: pluginApp(app.installId), digest: app.digest, address, folder, sizes: () => sizesOf(folder),
       say: (message) => frame.current?.contentWindow?.postMessage(message, "*") });
     // A frame drawn anew reads what was kept meanwhile.

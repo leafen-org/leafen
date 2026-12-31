@@ -144,6 +144,7 @@ func (linker *notionImportLinker) keepSharedHolders(
 			for id, reference := range references {
 				externalRows[id] = reference
 			}
+			linker.relations.shared[propertyID] = workspaceExportSortedKeys(kept)
 			encoded, err := json.Marshal(append(next, workspaceExportSortedKeys(kept)...))
 			if err != nil {
 				return err

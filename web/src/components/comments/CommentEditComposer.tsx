@@ -8,6 +8,7 @@ import type { TextSpan } from "@/lib/types";
 import editStyles from "./CommentEditComposer.module.css";
 import { CommentAttachButton, CommentPendingAttachments } from "./CommentAttachControls";
 import { useCommentAttachmentDraft } from "./commentAttachmentDraft";
+import type { CommentFilesStore } from "./commentFilesStore";
 import { commentDraftEmpty, editedCommentSpans } from "./commentModel";
 import { CommentRichField, type CommentFieldHandle } from "./CommentRichField";
 import { useCommentFileDrop } from "./commentFileDrop";
@@ -29,6 +30,8 @@ export function CommentEditComposer({
   onCancel,
   onSave,
   onAttachError,
+  files,
+  caret = true,
 }: {
   draft: TextSpan[];
   /** In a block's card beside the page, open or resting: its words and tools in a box ringed while it has the focus. */
@@ -41,6 +44,10 @@ export function CommentEditComposer({
   onCancel: () => void;
   onSave: (files: CommentEditFiles) => void;
   onAttachError?: (message: string) => void;
+  /** Where the files added to it are kept as its card closes (useKeptCommentEdit). */
+  files?: CommentFilesStore;
+  /** Its field takes the caret as it opens. */
+  caret?: boolean;
 }) {
   const { t } = useTranslation(["commentsPanel", "common"]);
   const fieldRef = useRef<CommentFieldHandle>(null);
@@ -49,7 +56,7 @@ export function CommentEditComposer({
   // as it is picked.
   const [kept, setKept] = useState(() => held.map((file) => file.id));
   const keptFiles = held.filter((file) => kept.includes(file.id));
-  const attachments = useCommentAttachmentDraft({ workspaceId, pageId: pageId ?? "", held: kept.length, onError: onAttachError });
+  const attachments = useCommentAttachmentDraft({ workspaceId, pageId: pageId ?? "", held: kept.length, kept: files, onError: onAttachError });
   // Files dropped on it are added as picked ones, it alone of the discussion it is in taking them.
   const drop = useCommentFileDrop(attachments.enabled ? attachments.add : undefined);
   const save = () => {
@@ -114,7 +121,7 @@ export function CommentEditComposer({
             spans={draft}
             pageId={pageId}
             attach={attachments.enabled ? attachments.add : undefined}
-            autoFocus
+            autoFocus={caret}
             ariaLabel={t("commentsPanel:edit.aria")}
             onChange={onDraft}
             onSubmit={save}

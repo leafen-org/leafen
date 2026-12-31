@@ -15,7 +15,7 @@
   "columns": {
     "name": "ページ名",
     "creator": "作成者",
-    "source": "ソース",
+    "source": "場所",
     "edited": "最終更新",
     "visited": "最終閲覧日時",
     "created": "作成日時",

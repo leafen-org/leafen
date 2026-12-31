@@ -115,3 +115,18 @@ export async function keptRowPathDatabase(principalId: string, pageId: string, d
   const kept = await localFirstProductCache.graph.readCache({ key: pageId, principalId, serverKey: serverIdentity() }).catch(() => null);
   return kept ? holdRowPathDatabase(principalId, pageId, dataSourceId, kept.value.graph) : undefined;
 }
+
+// The pages the server wouldn't give their reader, whose rows they have by
+// themselves: a row shared alone out of a page closed to them.
+const closed = new Set<string>();
+
+/** Notes whether the page holding a row is closed to its reader, as the server last answered. */
+export function notePageHoldingRows(principalId: string, pageId: string, isClosed: boolean) {
+  if (isClosed) closed.add(`${principalId}\u0000${pageId}`);
+  else closed.delete(`${principalId}\u0000${pageId}`);
+}
+
+/** Whether the page holding a row is closed to its reader. */
+export function pageHoldingRowsClosed(principalId: string, pageId: string) {
+  return closed.has(`${principalId}\u0000${pageId}`);
+}

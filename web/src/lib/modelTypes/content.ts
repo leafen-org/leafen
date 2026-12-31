@@ -126,6 +126,10 @@ export interface TextSpan {
   mentionIconType?: string;
   /** A published page's page mention: whether the page it names holds anything, which its icon shows without one. */
   mentionHasContent?: boolean;
+  /** A published page's page mention: a wiki, drawn as the database it is, and how the page is verified, which its mark after it says. */
+  mentionWiki?: boolean;
+  mentionVerifiedAt?: string;
+  mentionVerificationExpiresAt?: string;
   /**
    * A published page's database mention: the page holding the database, "database" when it is the database's own;
    * its page mention: "database" for a full-page database's page, which names it while untitled, as mentionViewBlock.
@@ -159,7 +163,7 @@ export const TEXT_SPAN_FIELDS = everyTextSpanField([
   "bold", "italic", "underline", "strikethrough", "code", "color", "background", "link", "commentId", "mention", "pageId",
   "blockId", "databaseId", "customEmojiId", "date", "dateStartUnset", "dateEnd", "dateTimeZone", "dateReminder", "dateFormat", "dateTimeFormat", "userId",
   "iconUrl", "provider", "description", "imageUrl", "equation", "emptyPiece", "template", "automation", "automationType", "suggestion", "suggestionId", "suggestionBefore", "suggestionAlso", "unavailable",
-  "mentionIcon", "mentionIconType", "mentionHasContent", "mentionPageId", "mentionPageKind", "mentionViewBlock", "mentionSourceTitles",
+  "mentionIcon", "mentionIconType", "mentionHasContent", "mentionWiki", "mentionVerifiedAt", "mentionVerificationExpiresAt", "mentionPageId", "mentionPageKind", "mentionViewBlock", "mentionSourceTitles",
   "customEmojiPublic",
 ]);
 
@@ -184,6 +188,7 @@ export interface BlockContent {
   imageLink?: string; // destination opened when an image is clicked
   align?: "left" | "center" | "right"; // media alignment
   childPageId?: string; // child_page / link_to_page / child_database / inline_database link
+  commentId?: string; // the comment a link_to_page to one names
   sourcePageHref?: string; // imported page-link fallback when the source id is absent locally
   childPageTitle?: string; // imported linked page/database title snapshot
   childPageIcon?: string; // imported linked page/database icon snapshot
@@ -381,6 +386,8 @@ export interface SendWebhookAutomationAction {
   url: string;
   propertyIds: string[];
   headers: Array<{ name: string; value: string }>;
+  /** The public API's version it sends the page in; one saved without it sends the oldest's (webhookApiVersion). */
+  apiVersion?: string;
 }
 
 export interface SendSlackAutomationAction {
@@ -463,6 +470,13 @@ export type AutomationAction = (
 ) & {
   /** It uses a property closed to its reader, who is told its kind alone; written back so, it stays as it is kept. */
   closed?: true;
+  /** Closed because it sends something and isn't its reader's to change: whom it reaches and what it says are for who may. */
+  closedWithoutEdit?: true;
+  /**
+   * It came in turned off with an import (held_things.go on the server): the ID it is kept by, alone or with where it
+   * goes. Turned on, it is what it was; given settings of someone's own here, it is theirs, and this is gone.
+   */
+  held?: string | { id: string; to?: string[]; state?: string };
 };
 
 export interface PageButtonActionDocument {

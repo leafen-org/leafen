@@ -110,6 +110,9 @@ func expandDatabaseFormulaReferenceRenames(
 	if err := recordDatabasePropertyFormerNames(current, operations); err != nil {
 		return nil, 0, err
 	}
+	if err := recordDatabaseRelationFormerTargets(current, operations); err != nil {
+		return nil, 0, err
+	}
 	if err := settleDatabaseButtonLabels(current, operations); err != nil {
 		return nil, 0, err
 	}
@@ -195,8 +198,12 @@ func expandDatabaseFormulaReferenceRenames(
 			if trashed[property.ID] {
 				continue
 			}
+			left, err := typedNamesLeft(app, property)
+			if err != nil {
+				return nil, 0, err
+			}
 			config, changed := rewriteDatabaseFormulaReferenceConfig(
-				property, stored[property.ID].Config, beforeNames, afterNames,
+				property, stored[property.ID].Config, beforeNames, afterNames, left,
 			)
 			if !changed {
 				continue
@@ -280,10 +287,12 @@ func databaseFormulaReferenceTrash(
 // expression or a database button's formula values. An expression this
 // mutation writes was written against the new names, and may still use a
 // name the mutation changes; a stored one was written against the old names.
+// The names left stay as they were typed (typedNamesLeft).
 func rewriteDatabaseFormulaReferenceConfig(
 	property databaseFormulaReferenceProperty,
 	stored map[string]any,
 	before, after databaseFormulaReferenceNames,
+	left map[string]bool,
 ) (map[string]any, bool) {
 	keys := []string{}
 	switch property.Type {
@@ -301,7 +310,7 @@ func rewriteDatabaseFormulaReferenceConfig(
 			continue
 		}
 		authored := !property.Stored || !databaseFormulaReferenceSameJSON(value, stored[key])
-		replace := databaseFormulaReferenceReplacement(authored, before, after)
+		replace := formulaNamesReplacedBut(left, databaseFormulaReferenceReplacement(authored, before, after))
 		if property.Type == graphValueTypeFormula {
 			expression, ok := value.(string)
 			if !ok {

@@ -223,7 +223,7 @@ func loadFormRelationTarget(
 	}
 	targets := []storedFormRelationTarget{}
 	err := app.DB().NewQuery(`
-		SELECT [[source]].[[page_id]] FROM {{leafen_data_sources}} AS [[source]]
+		SELECT ` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + ` AS [[page_id]] FROM {{leafen_data_sources}} AS [[source]]
 		WHERE [[source]].[[id]] = {:sourceId} AND [[source]].[[owner]] = {:owner}
 			AND [[source]].[[workspace_id]] = {:workspaceId}
 			AND ` + databaseSourceNotTrashedSQL("[[source]].[[id]]") + `

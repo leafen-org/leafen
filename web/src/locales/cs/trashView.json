@@ -18,11 +18,12 @@
     "legalHoldError": "Tuto stránku chrání aktivní právní blokace, a proto ji nelze smazat. Smazat ji bude možné po zrušení blokace.",
     "legalHoldErrorDatabase": "Tuto databázi chrání aktivní právní blokace, a proto ji nelze smazat. Smazat ji bude možné po zrušení blokace.",
     "deletePage": "Trvale smazat tuto stránku?",
+    "deletePageDetail": "Stránka se uchová ještě 30 dní, pak nenávratně zmizí. Do té doby její soubory stále zabírají místo v úložišti. V Nastavení → Zabezpečení → Uchovávání dat ji můžete obnovit nebo hned smazat.",
     "restoreToPrivate": "Obnovit tuto stránku?",
     "restoreToPrivateDetail": "Nadřazená stránka byla smazána, takže stránka přejde do vašich soukromých stránek a její původní oprávnění zaniknou."
   },
   "toast": {
-    "deletedForever": "Trvale smazáno",
+    "deletedForever": "Trvale smazáno. Stránka se uchová ještě 30 dní, pak nenávratně zmizí.",
     "couldntDelete": "Nepodařilo se smazat stránku",
     "couldntRestore": "Nepodařilo se obnovit stránku",
     "deletingAlready": "Tato stránka se již trvale maže. Po dokončení zmizí z koše.",
@@ -81,5 +82,6 @@
     "removeChoice": "Odebrat {{name}}"
   },
   "deleteForeverNotAllowed": "K trvalému smazání této stránky potřebujete oprávnění, které nemáte.",
-  "restoreNotAllowed": "K obnovení této stránky potřebujete právo upravovat. Požádejte o obnovení někoho, kdo ji může upravovat."
+  "restoreNotAllowed": "K obnovení této stránky potřebujete právo upravovat. Požádejte o obnovení někoho, kdo ji může upravovat.",
+  "restorePlaceNotAllowed": "K obnovení této stránky je potřeba přístup k úpravám jejího týmového prostoru. O obnovení požádejte někoho, kdo může tento týmový prostor upravovat."
 }

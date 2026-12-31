@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useRef, useState } from "react";
+import { type RefObject, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import { copyPageLink } from "@/components/editor/pageLinkClipboard";
@@ -9,11 +9,13 @@ import { newWikiDatabaseNames } from "@/lib/fullPageDatabase";
 import { withLoadDeadline } from "@/lib/lazyScreen";
 import { usePageNames } from "@/lib/pageNames";
 import type { useProductToast } from "@/lib/productToast";
+import { forgetTurningWiki, showTurningWiki, turningWikiMade } from "@/lib/turningWikis";
 import { announceWikiChange, forgetNewWiki, markNewWiki } from "@/lib/wikiChangeEvents";
 import type { Page, Session } from "@/types";
-import { createWikiService, type WikiPageSummary } from "@/wikiApi";
+import { createWikiService, type WikiMutationOutcome, type WikiPageSummary } from "@/wikiApi";
 import { type MovePopoverAnchor, movePopoverAnchorOf } from "./movePopoverPlacement";
 import { parentLockHolds } from "./moveRefusedDestinations";
+import { useProductPagesNow } from "./product/productPagesStore";
 import { confirmWikiUndo } from "./wikiUndoConfirm";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { usePageTeamspaceConversion } from "./usePageTeamspaceConversion";
@@ -45,11 +47,12 @@ function wikiSummaryFromPage(page: Page): WikiPageSummary {
   };
 }
 
-type WikiChange = Awaited<ReturnType<ReturnType<typeof createWikiService>["undo"]>>;
-const wikiPageAfter = (current: Page, result: WikiChange): Page => ({
+/** The page a page again, its wiki undone: its database went with the wiki. */
+const pageAfterWiki = (current: Page, result: WikiMutationOutcome): Page => ({
   ...current,
   isWiki: result.isWiki,
   wikiRootId: result.wikiRootId,
+  wikiDataSourceId: undefined,
   wikiRevision: result.page.wikiRevision,
   verifiedAt: result.page.verifiedAt,
   verifiedBy: result.page.verifiedBy,
@@ -84,60 +87,65 @@ export function useRowMenuSharedHandlers({ page, pages, session, anchor, menuRef
   const { t } = useTranslation(["rowMenu", "topBar"]);
   const [moveOpen, setMoveOpen] = useState(false);
   const [moveAnchor, setMoveAnchor] = useState<MovePopoverAnchor | null>(null);
-  // The page as the list holds it now: a title typed just before a wiki change
-  // is saved first (wikiApi.ts) and stays with the page the change gives back.
-  const latest = useRef(page);
-  latest.current = page;
+  // The page as the list holds it now: a title typed since the menu opened stays with the page a wiki change gives back.
+  const productPagesNow = useProductPagesNow();
+  const listedNow = () => productPagesNow()?.pages.find(({ id }) => id === page.id) ?? page;
 
-  // A new wiki's notice names the page and undoes it; undoing one whose pages are its
-  // database's asks over the closed menu first, answered back on what the menu hung from (confirmWikiUndo), and ends
-  // without a notice.
-  async function toggleWiki() {
-    if (!onPageChange) return;
-    const undoing = page.isWiki && page.wikiRootId === page.id;
-    if (undoing && page.wikiDataSourceId) {
+  // The page is drawn as the wiki from the press, the menu closed (lib/turningWikis.ts), and as the page again if refused.
+  // Its notice, once made, names the page and undoes it.
+  function turnIntoWiki() {
+    // The new wiki greets its maker as it first draws.
+    markNewWiki(page.id);
+    runPastMenu((signal) => {
+      const made = createWikiService(api, session, page.id).convert(wikiSummaryFromPage(page), signal, newWikiDatabaseNames());
+      showTurningWiki(page.id, made);
+      return made;
+    }, {
+      onFailure: () => {
+        forgetNewWiki(page.id);
+        notify(t("topBar:wikiUpdateFailed"), "error");
+      },
+      onSuccess: (made) => {
+        announceWikiChange(page.id);
+        // Its undo, the action's own turning-back arrow before it, takes the wiki back with no further word.
+        // It stays ten seconds.
+        notify(t("topBar:wikiCreated", { title: pageNames.title(listedNow()) }), "success", {
+          label: t("rowMenu:actions.undo"), icon: "undo",
+          autoDismissMs: 10_000,
+          onClick: async () => {
+            try {
+              pageAgain(await createWikiService(api, session, page.id).undo(made.page, new AbortController().signal));
+            } catch (error) {
+              notify(heldRefusalReason(error) || t("topBar:wikiUpdateFailed"), "error");
+            }
+          },
+        });
+      },
+    });
+  }
+
+  function pageAgain(undone: WikiMutationOutcome) {
+    void onPageChange?.(pageAfterWiki(listedNow(), undone));
+    forgetTurningWiki(page.id);
+    announceWikiChange(page.id);
+  }
+
+  // Undoing a wiki whose pages are its database's asks over the closed menu first, answered back on what the menu hung
+  // from (confirmWikiUndo), and ends without a notice. One still being made is undone once it is.
+  async function undoWiki() {
+    if (page.wikiDataSourceId) {
       const from = hangsFrom(); close(); from?.focus({ preventScroll: true });
       if (!await confirmWikiUndo(page)) return;
     }
-    const service = createWikiService(api, session, page.wikiRootId || page.id);
-    // The new wiki greets its maker whichever draws it first, a read of its
-    // page while the job runs or the job's answer (2026-11-21: the title typed
-    // just before went first and its answer read the page again, which drew
-    // the wiki before the job was answered and greeted no one, 10 times in 10).
-    if (!undoing) markNewWiki(page.id);
-    runOperation(
-      (signal) => undoing
-        ? service.undo(wikiSummaryFromPage(page), signal)
-        : service.convert(wikiSummaryFromPage(page), signal, newWikiDatabaseNames()),
-      {
-        onFailure: () => {
-          if (!undoing) forgetNewWiki(page.id);
-          notify(t("topBar:wikiUpdateFailed"), "error");
-        },
-        onSuccess: async (result) => {
-          const changed = wikiPageAfter(latest.current.id === page.id ? latest.current : page, result);
-          await onPageChange(changed);
-          announceWikiChange(page.id);
-          if (undoing) return;
-          // Its undo, the action's own turning-back arrow before it, takes the wiki back with no further word.
-          // It stays ten seconds.
-          notify(t("topBar:wikiCreated", { title: pageNames.title(page) }), "success", {
-            label: t("rowMenu:actions.undo"), icon: "undo",
-            autoDismissMs: 10_000,
-            onClick: async () => {
-              try {
-                const undone = await createWikiService(api, session, page.id)
-                  .undo(wikiSummaryFromPage(changed), new AbortController().signal);
-                await onPageChange(wikiPageAfter(changed, undone));
-                announceWikiChange(page.id);
-              } catch (error) {
-                notify(heldRefusalReason(error) || t("topBar:wikiUpdateFailed"), "error");
-              }
-            },
-          });
-        },
-      },
-    );
+    runOperation(async (signal) => {
+      const turning = turningWikiMade(page.id), made = turning && await turning.catch(() => null);
+      // Refused, there is no wiki to undo, which its own notice says.
+      if (made === null) return null;
+      return createWikiService(api, session, page.id).undo(made?.page ?? wikiSummaryFromPage(page), signal);
+    }, {
+      onFailure: () => notify(t("topBar:wikiUpdateFailed"), "error"),
+      onSuccess: (undone) => { if (undone) pageAgain(undone); },
+    });
   }
 
   const copyLink = () => runPastMenu(async () => {
@@ -166,7 +174,8 @@ export function useRowMenuSharedHandlers({ page, pages, session, anchor, menuRef
   // Under a page locked for the reader it has neither "옮기기" nor the sidebar's "이름 바꾸기" (parentLockHolds).
   const held = parentLockHolds(page, (id) => pages.find((listed) => listed.id === id));
   const rename = onRename && !held ? () => { close(); onRename(); } : undefined;
-  const wiki = onPageChange && (!page.wikiRootId || (page.isWiki && page.wikiRootId === page.id)) ? () => void toggleWiki() : undefined;
+  const wikiRoot = page.isWiki && page.wikiRootId === page.id;
+  const wiki = !onPageChange ? undefined : wikiRoot ? () => void undoWiki() : page.wikiRootId ? undefined : turnIntoWiki;
   const toTeamspace = usePageTeamspaceConversion({ page, session, close, hangsFrom, notify, onPageChange });
   return { copyLink, copyContents, openMove: held ? undefined : openMove, moveOpen, setMoveOpen, moveAnchor, openInNewTab, rename, wiki,
     toTeamspace: held ? undefined : toTeamspace };

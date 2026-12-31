@@ -42,9 +42,14 @@ func workspaceImportArchiveRowOperation(db *sql.DB, mode, pageID, encoded string
 		if err != nil {
 			return workspaceImportStagedItem{}, err
 		}
+		verification, err := workspaceImportArchiveVerification(db, value.Verification)
+		if err != nil {
+			return workspaceImportStagedItem{}, err
+		}
 		presentation = &workspaceImportStagedRowPresentation{
 			RowID: id, Icon: value.Icon, IconType: value.IconType, workspaceImportStagedPageLook: look,
-			ArchivedAt: value.ArchivedAt, TrashedAt: value.TrashedAt, Reactions: value.Reactions, Stamps: stamps,
+			ArchivedAt: value.ArchivedAt, IsLocked: value.IsLocked, TrashedAt: value.TrashedAt, Reactions: value.Reactions, Stamps: stamps, Verification: verification,
+			archiveBroughtIn: value.archiveBroughtIn,
 		}
 		if presentation.SubPageIDs, err = workspaceImportArchiveRowSubPages(db, value.ID); err != nil {
 			return workspaceImportStagedItem{}, err
@@ -97,6 +102,11 @@ func workspaceImportArchiveRowOperation(db *sql.DB, mode, pageID, encoded string
 				return workspaceImportStagedItem{}, err
 			}
 			rowValue.Value, _ = json.Marshal(people)
+		}
+		if rowValue.Type == graphValueTypeVerification {
+			if rowValue.Value, err = workspaceImportArchiveVerificationValue(db, rowValue.Value); err != nil {
+				return workspaceImportStagedItem{}, err
+			}
 		}
 		rowValue.Value, err = rewriteWorkspaceImportArchiveJSON(db, rowValue.Value)
 		if err != nil {

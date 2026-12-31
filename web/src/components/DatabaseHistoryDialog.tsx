@@ -7,7 +7,7 @@ import { MenuIcon, X } from "@/icons/leafen";
 import { activeDateLocale } from "@/lib/i18n";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import {
-  groupPageHistoryVersions, pageHistoryAppActors, pageHistoryAuthorKey, pageHistoryAuthorOf, pageHistoryTimeLabel, pageHistoryUnprofiledName, type PageHistoryGrouping,
+  groupPageHistoryVersions, pageHistoryAppActors, pageHistoryAuthorKey, pageHistoryAuthorOf, pageHistoryTimeLabel, type PageHistoryGrouping,
 } from "@/lib/pageHistoryGroups";
 import { pageHistoryTableKey, type PageHistoryRowMark } from "@/lib/pageHistoryChanges";
 import { inlineDatabaseName } from "@/lib/inlineDatabaseFullPage";
@@ -18,6 +18,8 @@ import { pagePresenceColor } from "@/lib/pagePresenceModel";
 import { readPageHistoryDatabaseAt } from "@/lib/pageHistoryService";
 import { userErrorText } from "@/lib/settingsErrors";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
+import { personLabel } from "@/lib/peopleDirectory";
+import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
 import type { PageHistoryDatabase, PageHistoryVersion } from "@/pageHistoryWire.generated";
 import type { Session } from "@/types";
 import { readWorkspaceActivities } from "@/workspaceActivityApi";
@@ -61,6 +63,7 @@ export function DatabaseHistoryDialog({ database, session, initialId, onClose: o
   onClose: () => void;
 }) {
   const { t } = useTranslation(["updatesPanel", "common"]);
+  usePeopleDirectoryRevision();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const timelineCloseRef = useRef<HTMLButtonElement>(null);
@@ -178,7 +181,7 @@ export function DatabaseHistoryDialog({ database, session, initialId, onClose: o
   const timeLabel = (createdAt: number) => pageHistoryTimeLabel(createdAt, locale, pageHistoryTimeWords(t));
   // An app's own account reads "〈앱〉 (앱)", as in the page's history.
   const actorLabel = (actorId: string) => (profiles[actorId]?.app ? t("updatesPanel:versions.byApp", { name: profiles[actorId].displayName }) : profiles[actorId]?.displayName)
-    || (actorId === session.user.id ? session.user.name || t("updatesPanel:rows.bySelf") : pageHistoryUnprofiledName(actorId));
+    || (actorId === session.user.id ? session.user.name || t("updatesPanel:rows.bySelf") : personLabel(actorId, undefined, false));
   const timelineToggle = (open: boolean) => (
     <button ref={open ? undefined : timelineCloseRef} type="button" className={styles.historyTimelineToggle} data-history-timeline-toggle
       aria-label={t(open ? "updatesPanel:versions.openTimeline" : "updatesPanel:versions.closeTimeline")}

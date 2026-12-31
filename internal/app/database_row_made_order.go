@@ -26,8 +26,9 @@ import (
 // were made at one time, and stay in their view's own order whichever way it
 // runs. What puts rows newest first, on a screen too, which orders the rows
 // it holds by the createdAt it is given, reads the row's. Both are the same
-// for a row that came with a time of its own: an import's, an archive's, a
-// move's. Rows made before the two were told apart have their place as both,
+// for a row that came with a time of its own: an import's, a move's, and an
+// archive's but where it shares that time with others
+// (workspace_import_archive_row_places.go). Rows made before the two were told apart have their place as both,
 // so a reader of old records still can't take one for a time to the second
 // (page_history_rows_then.go).
 //

@@ -17,5 +17,12 @@
   "toast": {
     "locked": "Stránka je uzamčena",
     "moveFailed": "Blok se nepodařilo přesunout"
+  },
+  "underWay": {
+    "moving": "Přesouvání bloků",
+    "copying": "Duplikování bloků",
+    "moved": "Bloky přesunuty",
+    "copied": "Bloky duplikovány",
+    "dismiss": "Zavřít"
   }
 }

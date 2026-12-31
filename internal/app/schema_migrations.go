@@ -190,18 +190,27 @@ func runProductMigrations(pb *pocketbase.PocketBase) (err error) {
 
 	setUpdateStep(updateStepMigrating)
 	checkedAll := false
-	err = pb.RunInTransaction(func(txApp core.App) error {
-		// A migration is Leafen's own upkeep, no one's act, which no webhook
-		// or app hears of, as Leafen's other upkeep (contentGraphMutationHooks.LeafenOwn).
-		keepTransactionFromApps(txApp)
-		// Each table a migration makes needs its export class (schema_migration_export_classes.go).
-		var err error
-		if checkedAll, err = applyProductMigrations(txApp, pending, schemaState == "empty"); err != nil || schemaState != "empty" {
-			return err
-		}
-		// A new data folder begins with the pages alone (service_never_on.go).
-		return beginWithPagesAlone(txApp)
-	})
+	apply := func() error {
+		return pb.RunInTransaction(func(txApp core.App) error {
+			// A migration is Leafen's own upkeep, no one's act, which no webhook
+			// or app hears of, as Leafen's other upkeep (contentGraphMutationHooks.LeafenOwn).
+			keepTransactionFromApps(txApp)
+			// Each table a migration makes needs its export class (schema_migration_export_classes.go).
+			var err error
+			if checkedAll, err = applyProductMigrations(txApp, pending, schemaState == "empty"); err != nil || schemaState != "empty" {
+				return err
+			}
+			// A new data folder begins with the pages alone (service_never_on.go).
+			return beginWithPagesAlone(txApp)
+		})
+	}
+	// One that changes the text SQLite keeps of a table is applied with its defense off (sqlite_defense.go).
+	texts, err := changesTableTexts(pb, pending, schemaState == "empty")
+	if err == nil && texts {
+		err = withTableTextsOpen(pb, apply)
+	} else if err == nil {
+		err = apply()
+	}
 	if err != nil {
 		return fmt.Errorf("%s: %w", errorCodeSchemaMigrationFailed, err)
 	}

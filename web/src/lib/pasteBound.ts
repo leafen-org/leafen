@@ -1,3 +1,4 @@
+import { graphWireBounds } from "@/contentGraphWire.generated";
 import type { TextSpan } from "./types";
 
 /**
@@ -60,4 +61,36 @@ export function fieldTakes(next: string, max: number, before: () => string) {
   if (next.length <= max) return true;
   const count = Array.from(next).length;
   return count <= max || count <= Array.from(before()).length;
+}
+
+const encoder = new TextEncoder();
+
+/** What a text's spans take: its pieces, what stands beside its words as they are sent, and its bytes in all (counted where they are many). */
+function spansTake(spans: readonly TextSpan[]) {
+  const sent = JSON.stringify(spans);
+  return { pieces: spans.length, beside: sent.length - spans.reduce((sum, span) => sum + span.text.length, 0),
+    bytes: sent.length * 3 <= SPANS_MOST.bytes ? 0 : encoder.encode(sent).length };
+}
+
+/**
+ * The most of each: a change of formatting, a mention, a date and an equation
+ * each begin a piece (graphWireBounds.textPieces), marks, links and mentions
+ * take at most twice the characters of the words (graphRichTextFits, which
+ * counts less of them), and all of it leaves room for the words and the rest
+ * of a request in what the server takes of one.
+ */
+const SPANS_MOST = { pieces: graphWireBounds.textPieces, beside: 2 * graphWireBounds.textCharacters, bytes: 1_000_000 };
+
+/**
+ * Whether a title, a text value or a caption is kept in its spans, `before`
+ * being those it held: a change past what one takes is refused where it is
+ * made, as one past the characters is (fieldTakes), and a paste says so,
+ * rather than shown and refused as it is saved, to be gone at the next
+ * reload.
+ */
+export function spansTaken(next: readonly TextSpan[], before: () => readonly TextSpan[] = () => []) {
+  const takes = spansTake(next), past = (Object.keys(SPANS_MOST) as (keyof typeof SPANS_MOST)[]).filter((what) => takes[what] > SPANS_MOST[what]);
+  if (!past.length) return true;
+  const was = spansTake(before());
+  return past.every((what) => takes[what] <= was[what]);
 }

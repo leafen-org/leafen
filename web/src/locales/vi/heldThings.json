@@ -1,0 +1,92 @@
+{
+  "understood": "OK",
+  "open": "Mở",
+  "turnOn": "Bật",
+  "others": "Xem những gì khác được nhập ở trạng thái tắt",
+  "openSettings": "Mở cài đặt",
+  "reading": "Đang tải…",
+  "readFailed": "Không thể tải nội dung này.",
+  "readAgain": "Thử lại",
+  "pressToOpen": "Nhấn để mở",
+  "pressToTurnOn": "Nhấn để bật",
+  "off": {
+    "screen": "Nội dung nhúng này từ {{site}} đang tắt",
+    "screenAlone": "Nội dung nhúng này đang tắt",
+    "picture": "Hình ảnh này từ {{site}} đang tắt",
+    "pictureAlone": "Hình ảnh này đang tắt",
+    "video": "Video này từ {{site}} đang tắt",
+    "videoAlone": "Video này đang tắt",
+    "audio": "Âm thanh này từ {{site}} đang tắt",
+    "audioAlone": "Âm thanh này đang tắt",
+    "pdf": "PDF này từ {{site}} đang tắt",
+    "pdfAlone": "PDF này đang tắt",
+    "file": "Tệp này từ {{site}} đang tắt",
+    "fileAlone": "Tệp này đang tắt",
+    "htmlAlone": "HTML này đang tắt",
+    "htmlNamed": "HTML “{{name}}” đang tắt",
+    "appNamed": "Khối ứng dụng “{{name}}” đang tắt",
+    "appAlone": "Khối ứng dụng này đang tắt"
+  },
+  "gone": "Không còn tìm thấy nội dung từng có ở đây.",
+  "barred": "Cài đặt của tổ chức bạn không cho phép bật mục này.",
+  "stillOff": "Mục này vẫn đang tắt.",
+  "whoTurnsOn": "Người có quyền chỉnh sửa trang này có thể bật mục này.",
+  "whoTurnsOnHtml": "Người có quyền chỉnh sửa trang chứa HTML này có thể bật.",
+  "blank": "Gửi đến đâu?",
+  "blankDetail": "Mục này được nhập mà không có địa chỉ hay người nhận. Ngay khi bạn thêm vào, mục này sẽ được bật.",
+  "failed": "Không thể bật mục này. Hãy thử lại.",
+  "button": {
+    "title": "Bật nút này?",
+    "titleNamed": "Bật “{{name}}”?",
+    "detail": "Nút này đến từ một lần nhập và gửi đến một nơi bên ngoài Leafen. Khi đã bật, nút hoạt động cho tất cả mọi người."
+  },
+  "automation": {
+    "title": "Bật tự động hóa này?",
+    "titleNamed": "Bật “{{name}}”?",
+    "detail": "Tự động hóa này đến từ một lần nhập. Khi đã bật, tự động hóa sẽ tự chạy.",
+    "blankDetail": "Mục này được nhập mà không có địa chỉ hay người nhận. Hãy thêm vào rồi bật."
+  },
+  "frame": {
+    "screen": {
+      "title": "Mở nội dung nhúng này từ trang web khác?",
+      "detail": "Nội dung này đến từ một lần nhập. Khi đã mở, mọi người xem trang này đều thấy nội dung đó và kết nối đến trang web kia."
+    },
+    "picture": {
+      "title": "Mở hình ảnh này từ trang web khác?",
+      "detail": "Nội dung này đến từ một lần nhập. Khi đã mở, mọi người xem trang này đều thấy nội dung đó và kết nối đến trang web kia."
+    },
+    "video": {
+      "title": "Mở video này từ trang web khác?",
+      "detail": "Nội dung này đến từ một lần nhập. Khi đã mở, mọi người xem trang này đều thấy nội dung đó và kết nối đến trang web kia."
+    },
+    "audio": {
+      "title": "Mở âm thanh này từ trang web khác?",
+      "detail": "Nội dung này đến từ một lần nhập. Khi đã mở, mọi người xem trang này đều thấy nội dung đó và kết nối đến trang web kia."
+    },
+    "pdf": {
+      "title": "Mở PDF này từ trang web khác?",
+      "detail": "Nội dung này đến từ một lần nhập. Khi đã mở, mọi người xem trang này đều thấy nội dung đó và kết nối đến trang web kia."
+    },
+    "file": {
+      "title": "Mở tệp này từ trang web khác?",
+      "detail": "Liên kết tệp này đến từ một lần nhập. Khi đã mở, mọi người xem trang này đều có thể dùng liên kết đó."
+    }
+  },
+  "html": {
+    "title": "Mở HTML này?",
+    "titleNamed": "Mở “{{name}}”?",
+    "detail": "HTML này đến từ một lần nhập. HTML này không thể đọc bất cứ thứ gì trong Leafen nhưng có thể kết nối đến các trang web khác. Đừng bao giờ gõ mật khẩu vào đó."
+  },
+  "app": {
+    "title": "Bật khối ứng dụng này?",
+    "titleNamed": "Bật khối ứng dụng “{{name}}”?",
+    "detail": "Khối này đến từ một lần nhập. Khi đã bật, ứng dụng sẽ chạy với các cài đặt đi kèm khối."
+  },
+  "step": {
+    "off": "Đang tắt: {{type}}",
+    "offTo": "Đang tắt: {{type}} đến {{site}}",
+    "blank": "Chưa có người nhận: {{type}}",
+    "fill": "Thêm người nhận",
+    "replace": "Thay bằng của tôi"
+  }
+}

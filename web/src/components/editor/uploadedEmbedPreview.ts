@@ -21,6 +21,6 @@ export function openUploadedEmbedPreview(block: GraphBlock, { session, actions, 
   const kind = normalizedFileContentType(type) === sandboxedHtmlContentType ? "html" as const : embedDocumentKind(name, type);
   if (!kind) return false;
   openDocumentPreview({ name, kind, resolve: actions.resolve, download: actions.download, pageId, blockId: block.id, workspaceId,
-    ...(kind === "html" ? { html: { fileId, session } } : {}) });
+    ...(kind === "html" ? { html: { fileId, blockId: block.id, session } } : {}) });
   return true;
 }

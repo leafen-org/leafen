@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "ボタンを実行できませんでした",
   "buttonExecutionPropertyClosed": "このボタンは、閲覧も変更もできないプロパティを使用しているため、実行されませんでした。データベースのフルアクセス権限を持つ人に、そのプロパティへのアクセスを許可するよう依頼してください。",
   "buttonExecutionRefused": "このボタンプロパティに実行できないアクションがあります。「プロパティを編集」で確認してください。",
+  "buttonExecutionRulesAgain": "このボタンは実行されませんでした。フィルターで使用しているプロパティの種類が変わったためです。ボタンの「プロパティを編集」でフィルターを選び直してください。",
   "buttonExecutionTargetMissing": "このボタンプロパティのアクションが参照しているデータベースまたはページがありません。「プロパティを編集」で選び直してください。",
   "calendarWeekdays": {
     "sun": "日",
@@ -191,7 +192,6 @@
       "sentDone_other": "{{count}}回送信済み · 終了"
     },
     "acknowledgedBy": "{{name}}が確認済み · {{at}}",
-    "someone": "だれか",
     "acknowledge": "確認",
     "acknowledgeFailed": "確認できませんでした。もう一度お試しください。"
   },
@@ -219,7 +219,6 @@
   "linkPage": "ページをリンク",
   "unlinkPage": "ページのリンクを解除",
   "movePage": "ドラッグして並べ替え",
-  "buttonUndoFailed": "元に戻せませんでした",
   "linkExisting": "既存をリンク",
   "addNewPage": "新規追加",
   "newRelatedPage": "関連ページを新規作成",

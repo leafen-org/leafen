@@ -46,23 +46,23 @@ export function OrganizationAdminRoles({ members, membersWhole, holders: roleHol
   // refused for its old revision).
   const [groupsFor, setGroupsFor] = useState<OrganizationAdminRole | null>(null);
   const groupButton = useRef<HTMLButtonElement | null>(null);
-  const [queued, setQueued] = useState<{ role: OrganizationAdminRole; memberId: string }[]>([]);
+  const [queued, setQueued] = useState<{ role: OrganizationAdminRole; member: OrganizationSettingsMember }[]>([]);
   useEffect(() => {
     if (!queued.length || disabled) return;
     const [next, ...rest] = queued;
     setQueued(rest);
-    void mutate({ action: organizationSettingsActions.adminRoleAdd, targetId: next.memberId, value: next.role });
+    void mutate({ action: organizationSettingsActions.adminRoleAdd, targetId: next.member.id, value: next.role }, { member: next.member });
   }, [disabled, mutate, queued]);
   const candidatesFor = (role: OrganizationAdminRole) => members.filter(takes(role));
   // Those the server found, by account, for the membership a pick adds.
-  const found = useRef(new Map<string, string>());
+  const found = useRef(new Map<string, OrganizationSettingsMember>());
   const findForAdding = useCallback(async (words: string, limit: number, exclude: readonly string[], signal: AbortSignal) => {
     const people = adding ? await findMembers(adding, words, limit, exclude, signal) : [];
-    for (const person of people) found.current.set(person.userId, person.id);
+    for (const person of people) found.current.set(person.userId, person);
     return people;
   }, [adding, findMembers]);
   return (
-    <section className={`${styles.section} ${local.roles}`} role="region" aria-label={t("adminRolesTitle")} data-organization-admin-roles>
+    <section className={`${styles.section} ${local.roles}`} role="region" aria-label={t("adminRolesTitle")} data-organization-admin-roles data-settings-part="admin-roles">
       <div className={styles.sectionTitle}>{t("adminRolesTitle")}</div>
       <p className={rows.lead}>{t("adminRolesSubtitle")}</p>
       <table className={`${rows.table} ${local.table}`}>
@@ -91,7 +91,7 @@ export function OrganizationAdminRoles({ members, membersWhole, holders: roleHol
                         {name}
                         {member.canManageAdminRoles ? (
                           <button type="button" aria-label={t("ariaAdminRoleRemove", { name, role: label })} disabled={disabled}
-                            onClick={() => void mutate({ action: organizationSettingsActions.adminRoleRemove, targetId: member.id, value: role })}>
+                            onClick={() => void mutate({ action: organizationSettingsActions.adminRoleRemove, targetId: member.id, value: role }, { member })}>
                             ×
                           </button>
                         ) : null}
@@ -146,8 +146,8 @@ export function OrganizationAdminRoles({ members, membersWhole, holders: roleHol
           onAdd={(userIds) => {
             const candidates = candidatesFor(adding);
             setQueued(userIds.flatMap((picked) => {
-              const memberId = candidates.find((member) => member.userId === picked)?.id ?? found.current.get(picked);
-              return memberId ? [{ role: adding, memberId }] : [];
+              const member = candidates.find((candidate) => candidate.userId === picked) ?? found.current.get(picked);
+              return member ? [{ role: adding, member }] : [];
             }));
             setAdding(null);
           }} />

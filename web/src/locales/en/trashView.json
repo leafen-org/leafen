@@ -72,5 +72,6 @@
     "removeChoice": "Remove {{name}}"
   },
   "deleteForeverNotAllowed": "Permanently deleting this page needs a permission you don’t have.",
-  "restoreNotAllowed": "Restoring this page needs edit access. Ask someone who can edit it to restore it."
+  "restoreNotAllowed": "Restoring this page needs edit access. Ask someone who can edit it to restore it.",
+  "restorePlaceNotAllowed": "Restoring this page needs edit access to its teamspace. Ask someone who can edit the teamspace to restore it."
 }

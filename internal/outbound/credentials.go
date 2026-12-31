@@ -49,8 +49,7 @@ type Credentials struct {
 	// (its user), nil for none.
 	Told func(key string) bool
 
-	mu     sync.Mutex
-	opened map[string]map[string]string
+	mu sync.Mutex
 	// What it filled from secret fields, as written, to mask coming back.
 	secrets []string
 }
@@ -77,7 +76,9 @@ func (filler *Credentials) fill(text string, allowed []string, plainOnly bool) (
 	filler.mu.Lock()
 	defer filler.mu.Unlock()
 	secret := func(key, field string) bool { return filler.Secret != nil && filler.Secret(keyOf(key), field) }
-	var failure error
+	// Read anew for each text, and once for one that names it often: what its
+	// person took back, or gave again, isn't what a run goes on with for its hour.
+	opened, failure := map[string]map[string]string{}, error(nil)
 	filled := credentialPattern.ReplaceAllStringFunc(text, func(match string) string {
 		parts := credentialPattern.FindStringSubmatch(match)
 		key, field, paired, form := parts[1], parts[2], parts[3], parts[4]
@@ -85,10 +86,14 @@ func (filler *Credentials) fill(text string, allowed []string, plainOnly bool) (
 			failure = fmt.Errorf("%w: this address doesn't take the %s credential", ErrCredentialRefused, key)
 			return ""
 		}
-		values, err := filler.open(key)
-		if err != nil {
-			failure = err
-			return ""
+		values, held := opened[key]
+		if !held {
+			var err error
+			if values, err = filler.Open(key); err != nil {
+				failure = err
+				return ""
+			}
+			opened[key] = values
 		}
 		value, ok := values[field]
 		if !ok {
@@ -131,19 +136,13 @@ func (filler *Credentials) fill(text string, allowed []string, plainOnly bool) (
 	return filled, nil
 }
 
-func (filler *Credentials) open(key string) (map[string]string, error) {
-	if values, ok := filler.opened[key]; ok {
-		return values, nil
+// namedIn are the credentials a text names, as it names them.
+func namedIn(text string) []string {
+	keys := []string{}
+	for _, match := range credentialPattern.FindAllStringSubmatch(text, -1) {
+		keys = append(keys, match[1])
 	}
-	values, err := filler.Open(key)
-	if err != nil {
-		return nil, err
-	}
-	if filler.opened == nil {
-		filler.opened = map[string]map[string]string{}
-	}
-	filler.opened[key] = values
-	return values, nil
+	return keys
 }
 
 func (filler *Credentials) remember(secret bool, value string) {

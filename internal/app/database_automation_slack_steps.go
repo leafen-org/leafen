@@ -109,6 +109,7 @@ func databaseAutomationSlackSteps(actionDocument json.RawMessage) []databaseAuto
 			Type         string `json:"type"`
 			ConnectionID string `json:"connectionId"`
 			ChannelID    string `json:"channelId"`
+			Closed       bool   `json:"closed"`
 		} `json:"actions"`
 	}{}
 	if len(actionDocument) == 0 || json.Unmarshal(actionDocument, &document) != nil {
@@ -116,7 +117,8 @@ func databaseAutomationSlackSteps(actionDocument json.RawMessage) []databaseAuto
 	}
 	steps := []databaseAutomationSlackStep{}
 	for index, action := range document.Actions {
-		if strings.TrimSpace(action.Type) == interactiveAutomationActionSendSlack {
+		// One its writer read closed stays as it is kept (settings_as_written.go).
+		if strings.TrimSpace(action.Type) == interactiveAutomationActionSendSlack && !action.Closed {
 			steps = append(steps, databaseAutomationSlackStep{
 				index: index, ConnectionID: strings.TrimSpace(action.ConnectionID), ChannelID: strings.TrimSpace(action.ChannelID),
 			})

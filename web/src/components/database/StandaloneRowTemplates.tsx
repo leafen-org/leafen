@@ -17,6 +17,8 @@ import {
 import { newId } from "@/lib/ids";
 import { onTemplateDraftSent, useTemplateDraftsShown, withTemplateDrafts } from "@/lib/templateDraftSend";
 import { holdTemplateUntilMade, openTemplateAtItsTitle, openTemplateCopy, shownTemplateCopy } from "@/lib/templatesMadeHere";
+import { newTemplateProperties } from "@/lib/sprintRows";
+import { templateDatabaseHref } from "@/lib/templateDatabasePlace";
 import type { Page, Session } from "@/types";
 import { databaseDisplayTitle } from "../editor/databaseTitles";
 import { DatabaseTemplateEditor, templateBandDatabaseIcon } from "./DatabaseTemplateEditor";
@@ -38,7 +40,7 @@ type Operation = DatabaseToolbarConfigMutationInput["operations"][number];
  * address, whole, and its "휴지통으로 이동" to its database (`onLeave`), each a
  * step of its own.
  */
-export function StandaloneRowTemplates({ session, pageId, dataSourceId, databaseTitle, databaseIcon, properties, propertyCells, workspaceId, onCommitProperties,
+export function StandaloneRowTemplates({ session, pageId, dataSourceId, databaseTitle, databaseIcon, databasePlace, properties, propertyCells, workspaceId, onCommitProperties,
   whole, writable = true, pathDatabase, onLeave }: {
   session: Session;
   /** The page the database is on. */
@@ -46,6 +48,7 @@ export function StandaloneRowTemplates({ session, pageId, dataSourceId, database
   dataSourceId: string;
   databaseTitle: string;
   databaseIcon?: ComponentProps<typeof DatabaseTemplateEditor>["databaseIcon"];
+  databasePlace: ComponentProps<typeof DatabaseTemplateEditor>["databasePlace"];
   properties: readonly GraphProperty[];
   propertyCells: DatabaseTemplatePropertyCells;
   workspaceId: string;
@@ -116,9 +119,9 @@ export function StandaloneRowTemplates({ session, pageId, dataSourceId, database
   };
   act.current.create = () => {
     // Unnamed.
-    const id = newId(), position = `${templates.at(-1)?.position ?? "m"}耀`;
-    const kept = holdTemplateUntilMade(id, mutate([{ kind: "createTemplate", templateId: id, name: "", position, properties: {} }]), session.user.id);
-    openMadeHere({ id, name: "", icon: "", title: "", properties: {}, isDefault: false, position,
+    const id = newId(), position = `${templates.at(-1)?.position ?? "m"}耀`, given = newTemplateProperties(properties);
+    const kept = holdTemplateUntilMade(id, mutate([{ kind: "createTemplate", templateId: id, name: "", position, properties: given }]), session.user.id);
+    openMadeHere({ id, name: "", icon: "", title: "", properties: given, isDefault: false, position,
       templateAuthorityRevision: 0, deleted: false, updatedAt: new Date().toISOString() }, kept);
   };
   // A copy, named and placed as the server makes it; its body, the server's copy, read once made.
@@ -168,7 +171,7 @@ export function StandaloneRowTemplates({ session, pageId, dataSourceId, database
   const close = () => { setEditing(null); if (whole) onLeave?.(); };
   return (
     <DatabaseTemplateEditor session={session} template={template} focusTitle={editing.made} whole={Boolean(whole)} pathDatabase={pathDatabase}
-      databaseTitle={databaseDisplayTitle(databaseTitle)} databaseIcon={databaseIcon}
+      databaseTitle={databaseDisplayTitle(databaseTitle)} databaseIcon={databaseIcon} databasePlace={databasePlace}
       properties={properties} propertyCells={propertyCells} writable={writable} workspaceId={workspaceId}
       pageId={pageId} dataSourceId={dataSourceId} onCommitProperties={onCommitProperties}
       onClose={close}
@@ -182,8 +185,13 @@ export function StandaloneRowTemplates({ session, pageId, dataSourceId, database
   );
 }
 
-/** The database a row's template band names (StandaloneRowPage): a full-page database's page, else the inline database as its row's path reads it (useRowPathDatabase), never the page holding it. */
-export function templateBandDatabase(holder: Page | undefined, own: { title: string; icon: { icon: string; iconType: string } } | undefined, workspaceId: string) {
+/**
+ * The database a row's template band names, and where its name goes (StandaloneRowPage): a full-page database's page, else the inline database
+ * as its row's path reads it (useRowPathDatabase), never the page holding it, but the place on that page where it stands.
+ */
+export function templateBandDatabase(holder: Page | undefined, own: { blockId: string; title: string; icon: { icon: string; iconType: string } } | undefined,
+  pageId: string, workspaceId: string) {
   const fullPage = holder?.kind === "database" ? holder : undefined;
-  return { databaseTitle: databaseDisplayTitle(fullPage ? fullPage.title : own?.title), databaseIcon: templateBandDatabaseIcon(fullPage, own?.icon, workspaceId) };
+  return { databaseTitle: databaseDisplayTitle(fullPage ? fullPage.title : own?.title), databaseIcon: templateBandDatabaseIcon(fullPage, own?.icon, workspaceId),
+    databasePlace: { href: templateDatabaseHref(pageId, fullPage ? undefined : own?.blockId), here: false } };
 }

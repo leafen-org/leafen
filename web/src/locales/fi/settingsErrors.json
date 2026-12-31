@@ -10,6 +10,8 @@
   "unreachableCreatePage": "Sivua ei voitu luoda: palvelimeen ei saada yhteyttä.",
   "unreachableSave": "Muutosta ei voitu tallentaa: palvelimeen ei saada yhteyttä.",
   "backend": {
+    "changedElsewhere": "Asetuksia muutettiin muualla sillä välin, joten tätä ei tallennettu. Tarkista nykyiset asetukset ja yritä uudelleen.",
+    "changedElsewhereFirst": "Tätä oli jo muutettu muualla sillä välin.",
     "groupNameTaken": "Tämä nimi on jo toisella ryhmällä.",
     "groupCompanyKept": "Tämä on yritysryhmä, jota ylläpitää yrityksen hakemisto tai palvelimen ylläpitäjä. Sitä ei voi muuttaa työtilassa.",
     "workspaceAdminRequired": "Työtilan ylläpitäjän käyttöoikeus vaaditaan.",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "Tunnistetietojen toimittajan kirjautumis-URL-osoitteen on alettava merkkijonolla https://.",
     "samlCertificateInvalid": "Allekirjoitusvarmenteen on oltava yksi PEM-muotoinen X.509-varmenne, joka alkaa merkkijonolla -----BEGIN CERTIFICATE-----.",
     "samlEnforcementNeedsSso": "Ota SAML SSO käyttöön, ennen kuin vaadit sitä.",
+    "agentWayOutside": "Agentti kirjasi tämän selaimen sisään, ja agentti on lukenut ulkopuolista sisältöä viimeisen vuorokauden aikana. Ennen kuin vuorokausi on kulunut, täältä ei voi lähettää mitään ulkopuolelle eikä avata mitään useammille ihmisille. Pyydä agenttia tekemään se, niin Leafen kysyy ensin sinulta. Tai kirjaudu ulos ja kirjaudu itse sisään.",
     "legalHoldKeeps": "Säilyttämismääräys suojaa tätä, joten sitä ei voi poistaa. Voit poistaa sen, kun määräys on purettu.",
     "memberDeactivated": "Tämä käyttäjätili on poistettu käytöstä organisaatiossa, joten sitä ei voi lisätä. Organisaation ylläpitäjän on aktivoitava se ensin uudelleen.",
     "samlLinkedWorkspaceInvalid": "Linkitetyn työtilan on oltava yksi organisaation työtiloista.",

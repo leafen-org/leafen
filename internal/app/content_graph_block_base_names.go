@@ -108,11 +108,11 @@ func graphReadSame(left, right map[string]any, key string) bool {
 }
 
 // graphReadPlain is a value without what tells a mention closed from one
-// missing, in a copy.
+// missing, nor how many marks it was read in (readAs), in a copy.
 func graphReadPlain(value any) any {
 	switch typed := value.(type) {
 	case string:
-		return strings.ReplaceAll(typed, string(missingMentionMark), string(closedMentionMark))
+		return oneMarkPerMention(strings.ReplaceAll(typed, string(missingMentionMark), string(closedMentionMark)))
 	case []any:
 		plain := make([]any, len(typed))
 		for index := range typed {

@@ -99,8 +99,9 @@ func registerAppDocumentRoute(event *core.ServeEvent, pattern string, serve func
 
 // serverOnlyFolders are the folders of addresses only the server answers in
 // — a git client's (this server runs no git center, so nothing answers
-// there), the frames installed apps and uploaded HTML run in, an app's
-// endpoints a program calls, the OAuth endpoints an agent's client calls,
+// there), the frames installed apps and uploaded HTML run in, the addresses
+// of what came in shut (held_things_addresses.go), an app's endpoints a
+// program calls, the OAuth endpoints an agent's client calls,
 // the discovery documents a client reads under /.well-known — none of them a
 // page of the app: a client or a frame asking there for something the
 // server lacks took the app's page, a 200 HTML document, for its answer
@@ -108,7 +109,7 @@ func registerAppDocumentRoute(event *core.ServeEvent, pattern string, serve func
 // leaves the same folders to the server (web/public/sw.js
 // SERVER_PAGE_PREFIXES; scripts/check-web-app-boundaries.mjs keeps the two
 // lists one).
-var serverOnlyFolders = []string{"/git", "/apps-frame", "/html-frame", "/app-endpoints", "/oauth", "/.well-known"}
+var serverOnlyFolders = []string{"/git", "/apps-frame", "/html-frame", "/held", "/app-endpoints", "/oauth", "/.well-known"}
 
 // serverOnlyPath says whether a path is one of serverOnlyFolders or in one.
 func serverOnlyPath(path string) bool {

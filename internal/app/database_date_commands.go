@@ -143,7 +143,12 @@ func restoreDatabaseDateCommand(
 		return nil, true, err
 	}
 	command := receipt.DateUndo
-	if command == nil || command.ActorID != actorID || rowID != "" && command.RowID != rowID {
+	if command == nil {
+		// A link kept on its device is stepped back behind it, before anyone
+		// knows whether it moves dates: one that moved none has none to put back.
+		return []graphOperation{}, true, nil
+	}
+	if command.ActorID != actorID || rowID != "" && command.RowID != rowID {
 		return nil, true, graphNotFoundError()
 	}
 	params := dbx.Params{"page": pageID, "owner": ownerID}

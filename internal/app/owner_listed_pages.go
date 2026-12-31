@@ -104,8 +104,9 @@ func pagesPersonReads(app core.App, principalID string, pageIDs []string) ([]str
 
 // primeListedPages reads into a read scope's memo, at once, what judging
 // some pages asks: their records; a database item's page's item, its
-// sharing, its place in a wiki and its People place; and the paths above
-// them all with their shares. It says which pages are there.
+// sharing, its place in a wiki and its People place, or its place and its
+// trash where its data source is in the trash; and the paths above them all
+// with their shares. It says which pages are there.
 func primeListedPages(app core.App, principalID string, pageIDs []string) (map[string]bool, error) {
 	if err := primeRecordsRemembered(app, pagesCollection, pageIDs); err != nil {
 		return nil, err
@@ -131,6 +132,16 @@ func primeListedPages(app core.App, principalID string, pageIDs []string) (map[s
 		rowIDs = append(rowIDs, row.Id)
 	}
 	if err := primeRelationRowsRemembered(app, rowIDs); err != nil {
+		return nil, err
+	}
+	// Those with no authority of their own are of data sources in the trash.
+	trashed := []string{}
+	for _, rowID := range rowIDs {
+		if _, known := memo[rowPageAuthorityMemoKey{rowID}]; !known {
+			trashed = append(trashed, rowID)
+		}
+	}
+	if err := primeTrashedSourceRows(app, trashed); err != nil {
 		return nil, err
 	}
 	if err := primePeopleRowPlaces(app, rows); err != nil {

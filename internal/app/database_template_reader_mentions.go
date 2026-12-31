@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 
+	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -75,6 +76,20 @@ func databaseTemplateBodyAsRead(app core.App, readerID, templateID string) ([]ma
 	if err != nil {
 		return nil, err
 	}
+	settings := newSettingsSight(app, readerID)
+	for _, block := range blocks {
+		if _, err := settings.block(templateID, block); err != nil {
+			return nil, err
+		}
+	}
+	workspaceID := ""
+	if _, err := queryRow(app.DB().NewQuery(`SELECT [[workspace_id]] FROM {{leafen_database_templates}} WHERE [[id]] = {:id}`).
+		Bind(dbx.Params{"id": templateID}), &workspaceID); err != nil {
+		return nil, err
+	}
+	if err := heldBlocksAsRead(app, readerID, workspaceID, templateID, blocks); err != nil {
+		return nil, err
+	}
 	walk := func(closer func() searchMentionCloser) {
 		for index, block := range blocks {
 			content, _ := block["content"].(map[string]any)
@@ -111,7 +126,7 @@ func rowGraphValuesAsRead(app core.App, readerID string, values map[string]graph
 func databaseTemplateWriteAsStored(
 	app core.App, writerID string, kept storedDatabaseToolbarTemplate, operation databaseToolbarConfigMutationOperation,
 ) (databaseToolbarConfigMutationOperation, error) {
-	names := newRestoredNames()
+	names := newRestoredNames(readerCloser(app, writerID))
 	names.takeWritten(kept.PropertySpans)
 	var err error
 	if operation.Properties, operation.PropertySpans, err = databaseTemplateValuesAsStored(
@@ -152,11 +167,11 @@ func databaseTemplateValuesAsStored(
 		written := spans[propertyID]
 		if spelledName(written) == words {
 			for index, span := range written {
-				if searchMentionHasNoWords(span.Mention) && closedMentionText(span.Text) {
-					written[index].Text = names.wordsOfMarks(app, span.Text, span.Mention, span.PageID, span.BlockID, span.DatabaseID)
+				if searchMentionHasNoWords(span.Mention) && holdsMentionMarks(span.Text) {
+					written[index].Text = names.wordsOfMarks(span.Text, span.Mention, span.PageID, span.BlockID, span.DatabaseID)
 				}
 			}
-		} else if read, _ := typedSpansAsRead(kept[propertyID], closer); spelledName(read) == words {
+		} else if read, _ := typedSpansAsRead(kept[propertyID], closer); readAs(words, spelledName(read)) {
 			written = kept[propertyID]
 		} else {
 			_, written = renamedWithMentions(words, read, kept[propertyID])

@@ -1,3 +1,4 @@
+import { useForPlayer } from "../../../../shared-web/src/forPlayer";
 import { shownFileName } from "../../../../shared-web/src/fileNames";
 import {
   type SyntheticEvent,
@@ -8,17 +9,17 @@ import {
   useRef,
   useState,
 } from "react";
-import type { GraphBlock } from "@/contentGraph";
-import { isManagedFileBlock } from "@/contentGraph";
+import { isManagedFileBlock, type GraphBlock } from "@/contentGraph";
 import { VideoUnplayableIcon, WarningCircleIcon } from "@/icons/leafen";
 import { emptyRowMark } from "./emptyRowMarks";
 import { blockItemText } from "./blockItemLabels";
-import { BlockCornerHandles, frameShareStyle, PictureHandlePlace, type BlockBoxSize } from "./BlockCornerHandles";
+import { BlockCornerHandles, framePastColumn, frameShareStyle, PictureHandlePlace, type BlockBoxSize } from "./BlockCornerHandles";
 import { ImageBlockTools } from "./ImageBlockTools";
 import { ImageAltBadge, ImageAltTextWindow } from "./ImageAltText";
 import { ImageLinkAnchor, ImageLinkLabel } from "./ImageLinkLabel";
 import { useImageLoadFailure } from "@/lib/imageLoadFailure";
 import { ImageLoadFailure } from "./ImageLoadFailure";
+import { ShowsWhenConnected } from "../ShowsWhenConnected";
 import { CoverCredit } from "../page/CoverCredit";
 import { ManagedEmbedBlock } from "./ManagedEmbedBlock";
 import { SiteFrame } from "./SiteFrame";
@@ -26,16 +27,19 @@ import { EmbedBlock } from "./LinkEmbedBlock";
 import { AppEmbedBlock } from "./AppEmbedBlock";
 import { HtmlEmbedEmpty, HtmlEmbedFrame } from "./HtmlEmbedBlock";
 import { normalizedFileContentType } from "@/lib/fileSecurity";
+import { onServerAnswersAgain } from "@/lib/serverAnswers";
+import { serverWentAway } from "@/lib/serverReach";
 import { sandboxedHtmlContentType } from "@/fileSecurityPolicy.generated";
 import { fileActionsInMenu, ManagedFileBlock } from "./ManagedFileBlock";
 import { LinkedFileBlock } from "./LinkedFileBlock";
 import { useBlockDocumentApp } from "./useBlockDocumentApp";
 import { emptyText, MediaUploadForm, missingFileRow, UploadingMedia } from "./MediaUploadForm";
-import { blockUploadRunning, useBlockUploadJob, useTakeFinishedBlockUpload } from "./mediaBlockUpload";
+import { blockUploadRunning, sameSource, useBlockUploadJob, useTakeFinishedBlockUpload, useTellComingFile } from "./mediaBlockUpload";
+import { comingFile } from "./comingFile";
 import { PdfBlock } from "./PdfBlock";
 import { PdfEmbed } from "./PdfEmbed";
 import { embedShowsPdf } from "./pdfEmbedRule";
-import { openStreetMapPageAlone } from "./openStreetMapFrame";
+import { mapPageAlone } from "./mapPageAlone";
 import { fileBlockAlignment, uploadedFrameBox } from "./blockFileMenuModel";
 import { imageAlignPlaces, uploadSpansColumn } from "./imagePlacement";
 import { keptFullWidth, keptWidthPatch, useKeptFrameShare } from "./frameKeptWidth";
@@ -59,6 +63,7 @@ import { BlockImagePreview } from "./BlockImagePreview";
 import { doublePressShowsPicture, pressShowsPicture } from "./pictureViewPress";
 import { textLinkHref } from "./richtextUrlPolicy";
 import { BookmarkBlock, LinkPreviewBlock } from "./BookmarkBlock";
+import { blockHeld, HeldFrame, useHeldBlock } from "./HeldFrame";
 import { GuidePlateLink } from "@/components/GuideHelp";
 export { safeMediaUrl, useMediaBlockUrl } from "./mediaBlockUrl";
 
@@ -93,8 +98,8 @@ export function ImageBlock({ adapter, block, nested = false }: { adapter: Native
   const shown = Boolean(isManagedFileBlock(block) ? block.content.fileId : safeMediaUrl(block.content.url));
   // At full width the page caps its drawn width, so about twice the column's is asked for.
   const previewWidth = useColumnPreviewWidth(figureRef, keptFullWidth(block.content) ? 200 : storedWidth ?? 100, shown);
-  const { managed, url, address, refused } = useMediaBlockUrl(block, previewWidth);
-  const failure = useImageLoadFailure(url, refused);
+  const { managed, url, address, refused, away } = useMediaBlockUrl(block, previewWidth);
+  const failure = useImageLoadFailure(url, refused, away);
   const imageWidth = draggedWidth ?? storedWidth ?? (uploadSpansColumn(block, managed, naturalWidth) ? 100 : undefined);
   // A linked picture never sized shows as it is, at the column's start; an
   // uploaded one 32px narrower in the middle (the same 172×178 picture
@@ -141,6 +146,7 @@ export function ImageBlock({ adapter, block, nested = false }: { adapter: Native
     if (url && imageRef.current?.complete && imageRef.current.naturalWidth > 0) setLoadedUrl(url);
   }, [url]);
   const waiting = (!url && !refused) || (Boolean(url) && url !== loadedUrl && !failure.failed);
+  const missing = failure.failed || failure.away;
   // The picture's pixel size, kept on the block once it was drawn, holds its
   // place before its file comes, its shape kept (block_aspect_ratio): the
   // page under it doesn't move when it comes (its 16:9 waiting place grew to
@@ -152,7 +158,7 @@ export function ImageBlock({ adapter, block, nested = false }: { adapter: Native
   const withinOwn = block.content.withinOwnSize === true && imageWidth !== undefined;
   const heldPlace = {
     ...(withinOwn && naturalWidth ? { "--picture-own": `${naturalWidth}px` } : {}),
-    ...(waiting && pixelSized ? { aspectRatio: `${pixelWidth} / ${pixelHeight}`, minHeight: 0, ...(withinOwn ? { maxHeight: pixelHeight } : {}),
+    ...(waiting && pixelSized ? { aspectRatio: `${pixelWidth} / ${pixelHeight}`, ...(failure.away ? {} : { minHeight: 0 }), ...(withinOwn ? { maxHeight: pixelHeight } : {}),
       ...(imageWidth ? {} : { width: Math.max(1, ownSize ? pixelWidth : pixelWidth - 32) }) } : {}),
     ...(box ? { marginInlineStart: 2, marginInlineEnd: "auto" } : {}),
   };
@@ -189,30 +195,30 @@ export function ImageBlock({ adapter, block, nested = false }: { adapter: Native
     style={!imageWidth && naturalShown ? { width: naturalShown } : undefined} /> : null;
   return <figure ref={figureRef} className={styles.imageBlock} data-sized={imageWidth ? "true" : undefined} data-align={imageAlign} data-within-own={withinOwn || undefined}
     data-resizing={draggedWidth !== null ? "true" : undefined} data-image-fit={places.menu ? "true" : undefined}
-    style={frameShareStyle(imageWidth) ?? (box ? { width: `min(${box - 12}px, 100%)` } : undefined)}><div ref={frameRef}
-      className={styles.imageFrame} aria-busy={waiting || undefined}
-      data-pending={waiting ? "true" : undefined} data-failed={failure.failed ? "true" : undefined} style={heldPlace}>
-      {failure.failed
+    {...framePastColumn(imageWidth)} style={frameShareStyle(imageWidth) ?? (box ? { width: `min(${box - 12}px, 100%)` } : undefined)}><div ref={frameRef}
+      className={styles.imageFrame} aria-busy={waiting && !failure.away || undefined}
+      data-pending={waiting ? "true" : undefined} data-failed={failure.failed ? "true" : undefined} data-away={failure.away ? "true" : undefined} style={heldPlace}>
+      {failure.away ? <ShowsWhenConnected /> : failure.failed
         ? <ImageLoadFailure url={address} refused={refused} session={adapter.session} />
         : image && link ? <ImageLinkAnchor href={link}>{image}</ImageLinkAnchor> : image}
-      {image && link && !failure.failed ? <ImageLinkLabel adapter={adapter} blockId={block.id} href={link} /> : null}
+      {image && link && !missing ? <ImageLinkLabel adapter={adapter} blockId={block.id} href={link} /> : null}
       {/* An uploaded picture's box hugs it at any alignment (a 400px upload
           washed 380 wide set left, in the
           middle or right); one at its own size never sized keeps the row. */}
       <PictureHandlePlace align={imageAlign} hug={!ownSize || !!imageWidth || !!box} />
-      {image && alt && !failure.failed && !adapter.readOnly ? <ImageAltBadge alt={alt} buttonRef={altBadgeRef} onOpen={() => setAltOpen(true)} /> : null}
+      {image && alt && !missing && !adapter.readOnly ? <ImageAltBadge alt={alt} buttonRef={altBadgeRef} onOpen={() => setAltOpen(true)} /> : null}
       {altOpen && altBadgeRef.current && !adapter.readOnly ? <ImageAltTextWindow anchor={{ badge: altBadgeRef.current }} alt={alt}
         onClose={() => setAltOpen(false)} onSave={(text) => {
           const live = adapter.graph.blocks.find((candidate) => candidate.id === block.id);
           if (live) adapter.updateBlock(live, { altText: text.trim() || undefined });
         }} /> : null}
-      {image && !failure.failed ? <CoverCredit cover={address} /> : null}
+      {image && !missing ? <CoverCredit cover={address} /> : null}
       {pictureShown && url ? <BlockImagePreview adapter={adapter} block={block} opener={() => figureRef.current} url={url}
         onClose={() => setPictureShown(false)} /> : null}
       {address && (!adapter.readOnly || adapter.session) ? <>
         {/* Its side pills size it, its block's px kept once the drag ends (BlockCornerHandles, keptBlockWidth); a picture
             that couldn't be loaded or a reader's has none, its tools alone. */}
-        {failure.failed || adapter.readOnly ? null : <BlockCornerHandles kind="image" figureRef={figureRef} boxRef={frameRef} grips="sides"
+        {missing || adapter.readOnly ? null : <BlockCornerHandles kind="image" figureRef={figureRef} boxRef={frameRef} grips="sides"
           fromRef={withinOwn ? imageRef : undefined}
           onSize={setDragged} onEnd={(size) => {
             setDragged(null);
@@ -276,17 +282,17 @@ function audioFormatFailure(extension: string, original: boolean) {
 }
 
 export function MediaBlock({ adapter, block, nested = false }: { adapter: NativeEditorGraphAdapter; block: GraphBlock; nested?: boolean }) {
-  const { managed, url: latestUrl } = useMediaBlockUrl(block);
+  const { managed, url: latestUrl, away } = useMediaBlockUrl(block);
   // A video's kept address that opens nothing is framed as a page that will
   // not open ("mailto:…" in a 4:3 web page frame, 704 × 528), as an embed's
   // is (unopenedFrameAddress).
   const unopenedVideo = block.type === "video" && !managed && !latestUrl ? unopenedFrameAddress(storedMediaAddress(block)) : "";
-  const shownUrl = latestUrl || unopenedVideo;
+  const shownUrl = useForPlayer(latestUrl || unopenedVideo);
   const playerSource = usePlayerSource(managed ? String(block.content.fileId ?? "") : shownUrl, shownUrl);
   const url = playerSource.source;
   const fileActions = useBlockFileActions(block, adapter.session);
-  // "format" when the browser cannot play the kind of file, "load" for any other failure.
-  const [playbackError, setPlaybackError] = useState<false | "format" | "load">(false);
+  // "format" when the browser cannot play the kind of file, "away" while the server that has it is, "load" for any other failure.
+  const [playbackError, setPlaybackError] = useState<false | "format" | "load" | "away">(false);
   const [started, setStarted] = useState(false);
   // Whether the video's own shape has come (MediaBlock's player, EditorMediaBlocks.module.css).
   const [shaped, setShaped] = useState(false);
@@ -314,10 +320,15 @@ export function MediaBlock({ adapter, block, nested = false }: { adapter: Native
     if (playbackError && playerSource.newer && element && playerSource.recover(element)) setPlaybackError(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playbackError, playerSource.newer]);
+  useEffect(() => playbackError === "away" ? onServerAnswersAgain(() => {
+    setPlaybackError(false);
+    (videoRef.current ?? audioRef.current)?.load();
+  }) : undefined, [playbackError]);
   // Its place held while its address comes, so the page doesn't move under the reader.
-  if (managed && !url) return <figure className={video ? styles.videoBlock : styles.audioBlock} contentEditable={false} data-file-source="managed" aria-busy="true">
+  if (managed && !url) return <figure className={video ? styles.videoBlock : styles.audioBlock} contentEditable={false} data-file-source="managed" aria-busy={!away || undefined}>
     <div className={video ? styles.videoFrame : styles.audioFrame}>
       {video ? <div className={styles.videoPlayer} data-shape="unknown" /> : <div className={styles.audioPlaceholder} />}
+      {away ? <ShowsWhenConnected opens={!video} /> : null}
     </div>
   </figure>;
   // An audio's address kept that opens nothing can't play, its player saying
@@ -355,15 +366,17 @@ export function MediaBlock({ adapter, block, nested = false }: { adapter: Native
     onCanPlay: () => setPlaybackError(false),
     onError: (event: SyntheticEvent<HTMLMediaElement>) => {
       if (playerSource.recover(event.currentTarget)) return;
-      setPlaybackError(event.currentTarget.error?.code === 4 ? "format" : "load");
+      // A file that never came reads as one of a kind the browser can't play.
+      const kind = event.currentTarget.error?.code === 4 ? "format" : "load";
+      void serverWentAway().then((gone) => setPlaybackError(gone ? "away" : kind));
     } } as const;
   const align = fileBlockAlignment(block.content.align, nested);
   // A video spans the column until its sides are dragged in or out, past the column too.
   const width = video ? draggedWidth ?? (storedWidth && storedWidth !== 100 ? storedWidth : undefined) : storedWidth;
   return <figure ref={playerFigureRef} className={video ? styles.videoBlock : styles.audioBlock} contentEditable={false} data-align={align}
     data-file-source={managed ? "managed" : "external"} data-upload-box={video ? uploadedFrameBox(block, managed, width, align) : undefined}
-    data-resizing={draggedWidth !== null ? "true" : undefined} style={frameShareStyle(width, video ? "video" : "audio")}>
-    <div ref={frameRef} className={video ? styles.videoFrame : styles.audioFrame} data-playback-error={playbackError ? "true" : undefined}
+    data-resizing={draggedWidth !== null ? "true" : undefined} {...framePastColumn(width)} style={frameShareStyle(width, video ? "video" : "audio")}>
+    <div ref={frameRef} className={video ? styles.videoFrame : styles.audioFrame} data-playback-error={playbackError && playbackError !== "away" ? "true" : undefined}
       data-native-controls={video && !streamed && !webPage && WEBKIT_MEDIA_CONTROLS && !touchScreen() ? "top" : undefined}
       data-pressed={pressed ? "true" : undefined} onPointerLeave={() => setPressed(false)}
       onPointerDown={(event) => { hold.release(); if (event.target === videoRef.current) setPressed(true); }} onKeyDown={hold.release}>
@@ -379,14 +392,15 @@ export function MediaBlock({ adapter, block, nested = false }: { adapter: Native
       {video && !streamed && !webPage && !started && !playbackError && !FIREFOX ? <button type="button" className={styles.videoPlay}
         aria-label={blockItemText("media.play")} onClick={() => void videoRef.current?.play()} /> : null}
       {/* A video that will not play says so on a plate in its frame; one in a format it can't play, with the guide's link under it. */}
-      {video && playbackError ? <div id={playbackErrorId} className={styles.videoUnplayable} role="alert">
+      {video && playbackError === "away" ? <ShowsWhenConnected /> : null}
+      {video && playbackError && playbackError !== "away" ? <div id={playbackErrorId} className={styles.videoUnplayable} role="alert">
         <span className={styles.videoUnplayableMark} aria-hidden="true"><VideoUnplayableIcon /><WarningCircleIcon /></span>
         <span>{playbackError === "format"
           ? blockItemText("media.videoFormatUnplayable", { extension: mediaExtension(url, block.content.name) || blockItemText("media.unknownFormat") })
           : blockItemText("media.videoLoadFailed")}{playbackError === "format" ? <GuidePlateLink place="video" /> : null}</span>
       </div> : null}
-      {!video && playbackError ? <div id={playbackErrorId} className={styles.mediaPlaybackError} role="alert">
-        {playbackError === "format" ? audioFormatFailure(mediaExtension(url, block.content.name), true)
+      {!video && playbackError ? <div id={playbackErrorId} className={styles.mediaPlaybackError} data-away={playbackError === "away" || undefined} role={playbackError === "away" ? "status" : "alert"}>
+        {playbackError === "away" ? blockItemText("opensWhenConnected") : playbackError === "format" ? audioFormatFailure(mediaExtension(url, block.content.name), true)
           : blockItemText("media.audioPlaybackFailed")}</div> : null}
       {video ? <PictureHandlePlace align={align} /> : null}
       {/* Audio has no tools over its player, whose sound and menu they would cover, nor a reader's open button where its menu has the original (fileActionsInMenu). */}
@@ -401,7 +415,7 @@ export function MediaBlock({ adapter, block, nested = false }: { adapter: Native
         }} /> : null}
       {adapter.readOnly && !(video && adapter.session) && !fileActionsInMenu(adapter.readOnly, adapter.session) ? <div className={styles.mediaActions} data-reader-file-actions><button type="button"
         aria-label={blockItemText(video ? "media.openVideo" : "media.openAudio")} onClick={fileActions.open}>{blockItemText("common.open")}</button></div> : null}
-      {fileActions.error ? <span role="alert">{blockItemText(fileActions.blocked ? "file.downloadBlocked" : "file.loadFailed")}</span> : null}
+      {fileActions.failure ? <span role="alert">{blockItemText(fileActions.failure)}</span> : null}
     </div>
   </figure>;
 }
@@ -460,9 +474,22 @@ function FileBlock({ adapter, block }: { adapter: NativeEditorGraphAdapter; bloc
     }} />;
 }
 
+/** A media block as it draws, or, of one whose screen, picture or file came in turned off, what stands in its place (HeldFrame). */
 export function MediaBlockContent({ adapter, block, nested = false }: { adapter: NativeEditorGraphAdapter; block: GraphBlock; nested?: boolean }) {
-  const job = useBlockUploadJob(block.id);
+  if (blockHeld(block)) return <HeldMediaBlock adapter={adapter} block={block} nested={nested} />;
+  return <DrawnMediaBlock adapter={adapter} block={block} nested={nested} />;
+}
+
+function HeldMediaBlock({ adapter, block, nested }: { adapter: NativeEditorGraphAdapter; block: GraphBlock; nested: boolean }) {
+  const { state, thing, opened } = useHeldBlock(adapter, block);
+  if (opened) return <DrawnMediaBlock adapter={opened.adapter} block={opened.block} nested={nested} />;
+  return <HeldFrame adapter={adapter} block={block} thing={thing} state={state} />;
+}
+
+function DrawnMediaBlock({ adapter, block, nested }: { adapter: NativeEditorGraphAdapter; block: GraphBlock; nested: boolean }) {
+  const job = useBlockUploadJob(block.id, comingFile(block)?.id);
   useTakeFinishedBlockUpload(adapter, block, job);
+  useTellComingFile(adapter, block, job);
   // A video or an embed whose link the server read draws as what the link is (linkReadDrawnBlock); a video block
   // linking to a picture, a sound or a PDF otherwise as that kind's block (videoLinkDrawnKind), an embed with no size
   // linking to a sound or a video file as that one (embedLinkDrawnKind). Either stays the kind it is.
@@ -472,9 +499,9 @@ export function MediaBlockContent({ adapter, block, nested = false }: { adapter:
     const kind = videoLinkDrawnKind(block) ?? embedLinkDrawnKind(block);
     return kind ? { adapter: keepingBlockType(adapter, block), block: videoLinkDrawnBlock(block, kind) } : null;
   }, [adapter, block]);
-  if (job && blockUploadRunning(job)) {
+  if (job && blockUploadRunning(job) && sameSource(block, job)) {
     const kind = block.type === "image" || block.type === "video" || block.type === "audio" || block.type === "pdf" ? block.type : "file";
-    return <UploadingMedia kind={kind} file={job.file} progress={job.progress} />;
+    return <UploadingMedia kind={kind} job={job} />;
   }
   if (drawn?.block.type === "image") return <ImageBlock adapter={drawn.adapter} block={drawn.block} nested={nested} />;
   if (drawn?.block.type === "pdf") return <PdfBlock adapter={drawn.adapter} block={drawn.block} nested={nested} />;
@@ -489,8 +516,8 @@ export function MediaBlockContent({ adapter, block, nested = false }: { adapter:
     // An app's block.
     if (block.content.service === "app") return <AppEmbedBlock adapter={adapter} block={block} />;
     if (embedShowsPdf(block)) return <PdfEmbed adapter={adapter} block={block} nested={nested} />;
-    // A map site's page with no map to frame, which refuses a frame: its card, as a bookmark's.
-    if (!block.content.service && openStreetMapPageAlone(block.content.url)) return <BookmarkBlock adapter={adapter} block={block} />;
+    // A map site's page no frame draws: its card, as a bookmark's.
+    if (!block.content.service && mapPageAlone(block.content.url)) return <BookmarkBlock adapter={adapter} block={block} />;
     // An uploaded HTML file, or an empty "HTML" block.
     if (isManagedFileBlock(block)) {
       return normalizedFileContentType(String(block.content.contentType ?? "")) === sandboxedHtmlContentType

@@ -1,6 +1,5 @@
-// The "×" every corner card of the services closes by: the early-access
-// card (earlyAccess.tsx), the line that says who a link signed in
-// (signedInByLink.ts) and the new-version card (newBuildCard.ts), drawn
+// The "×" every corner card of the services closes by: the line that says who
+// a link signed in (signedInByLink.ts) and the new-version card (newBuildCard.ts), drawn
 // without React for the screens that have none (the app platform's frame).
 
 /** The "×": two crossing lines in the text's colour. */

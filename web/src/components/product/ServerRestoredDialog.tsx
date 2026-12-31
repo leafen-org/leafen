@@ -5,24 +5,34 @@ import dialogStyles from "@/components/WorkspaceCreateDialog.module.css";
 import {
   onServerRestored,
   readServerDataEpoch,
-  rememberDataEpoch,
   restoredQuestionPutOff,
   restoredServerEpoch,
   serverWasRestored,
   setRestoredQuestionShown,
+  takeDataEpochAnew,
   takeRestoreChosenHere,
 } from "@/lib/dataEpoch";
 import { readDataEpochChange, type DataEpochChange } from "@/lib/dataEpochChange";
-import { countChangesLeavingDevice, forgetDevicePageCopies } from "@/lib/deviceSignOutData";
+import { copyText } from "@/lib/copyText";
+import { triggerBrowserFileDownload } from "@/lib/browserFileDownload";
+import { forgetDevicePageCopies, readChangesLeavingDevice } from "@/lib/deviceSignOutData";
+import { tellFilesNotComing } from "@/lib/filesNotComing";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
 import { activeDateLocale } from "@/lib/i18n";
 import { localFirstProductCache as recordCache } from "@/lib/localFirstProductCache";
 import type { NativePageMutationBrowser } from "@/lib/nativePageMutationBrowser";
 import { useOverlayLayer } from "@/lib/overlayLayer";
-import { openRestoredAfresh, restoredAfterOpening } from "@/lib/restoredPlace";
+import { awaitedServerBack, openRestoredAfresh, restoredAfterOpening } from "@/lib/restoredPlace";
+import type { PageHere } from "@/lib/pagesHere";
 import { logProductError } from "@/lib/safeErrorLog";
 import { useAfterTyping } from "@/lib/typingHold";
 import type { Session } from "@/types";
+import type { KeptGraphWrites } from "./snapshotKeptWrites";
+import styles from "./ServerRestoredDialog.module.css";
+
+// The pages' names and words are read with the editor's own code, which the first screen doesn't wait for.
+const pagesHere = () => import("@/lib/pagesHere");
+const SAVED_FILE_KEPT_MS = 60_000;
 
 /**
  * Says so when the server's data was replaced since this device took its
@@ -33,7 +43,9 @@ import type { Session } from "@/types";
  * server never got, are from a history the server no longer has, so nothing
  * more is sent; taking the server's anew lets them go, once the person
  * agrees. While it asks, what is typed goes into no page, which it says, and
- * says again at the first key that went nowhere. "Later" leaves the copies to read, and to copy from. The
+ * says again at the first key that went nowhere. The pages written in here that
+ * the server lacks something of — what it once took and no longer has, too — are
+ * named, and their words copied or saved to a file from here at once. "Later" leaves the copies to read, and to copy from. The
  * window that had the server restored takes it anew without asking when
  * this device holds nothing the server never got; with anything unsent, or
  * what is unsent not known, it asks as any other (lib/dataEpoch.ts).
@@ -54,7 +66,9 @@ export function ServerRestoredDialog<TResult>({
   const [open, setOpen] = useState(() => serverWasRestored(session.user.id));
   const [chosenHere, setChosenHere] = useState(() => serverWasRestored(session.user.id) && takeRestoreChosenHere(session.user.id));
   const shown = useAfterTyping(open && !held && !chosenHere);
-  const [count, setCount] = useState<number | null | undefined>(undefined);
+  const [left, setLeft] = useState<{ pages: PageHere[]; others: number } | null | undefined>(undefined);
+  const count = left && left.pages.length + left.others;
+  const [given, setGiven] = useState<"copied" | "failed" | "">("");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [change, setChange] = useState<DataEpochChange | null>(null);
@@ -64,7 +78,8 @@ export function ServerRestoredDialog<TResult>({
   const dialogRef = useRef<HTMLElement>(null);
   const { zIndex } = useOverlayLayer(shown, { kind: "alertdialog", ref: dialogRef, modalOwned: () => [overlayRef.current], onEscape: () => { if (!busy) putOff(); } });
 
-  useEffect(() => onServerRestored(session.user.id, () => {
+  useEffect(() => onServerRestored(session.user.id, (epoch) => {
+    if (awaitedServerBack(session.user.id, epoch)) return;
     if (takeRestoreChosenHere(session.user.id)) setChosenHere(true);
     setOpen(true);
   }), [session.user.id]);
@@ -88,10 +103,11 @@ export function ServerRestoredDialog<TResult>({
   useEffect(() => {
     if (!open || held) return undefined;
     let current = true;
-    setCount(undefined);
-    void countChangesLeavingDevice(session, mutationOutbox)
-      .then((found) => { if (current) setCount(found); })
-      .catch(() => { if (current) setCount(null); });
+    setLeft(undefined);
+    void readChangesLeavingDevice(session, mutationOutbox)
+      .then(async ({ pages, others }) => ({ pages: pages.length ? await (await pagesHere()).namePagesHere(session, pages) : [], others }))
+      .then((found) => { if (current) setLeft(found); })
+      .catch(() => { if (current) setLeft(null); });
     return () => { current = false; };
   }, [mutationOutbox, open, held, session]);
 
@@ -111,16 +127,37 @@ export function ServerRestoredDialog<TResult>({
     restoredQuestionPutOff(session.user.id);
   }
 
+  // The named pages' words, whole, as this device last showed them.
+  async function giveWords(give: (words: string) => Promise<boolean>) {
+    setGiven("");
+    try {
+      const words = await (await pagesHere()).pagesHereText(session, left?.pages ?? [], t("common:labels.untitled"),
+        (pageId) => mutationOutbox.pendingGraphWrites(pageId) as Promise<KeptGraphWrites>);
+      setGiven(await give(words) ? "copied" : "failed");
+    } catch (error) {
+      logProductError("warn", "outbox.persistence", error, { causeStage: "outbox.serverRestored" });
+      setGiven("failed");
+    }
+  }
+  const copyWords = () => giveWords(copyText);
+  const saveWords = () => giveWords(async (words) => {
+    const name = `${t("restored.fileName", { day: new Intl.DateTimeFormat("sv-SE").format(Date.now()) })}.md`;
+    const saved = await triggerBrowserFileDownload(new Blob([words], { type: "text/markdown;charset=utf-8" }), name, { revokeAfterMs: SAVED_FILE_KEPT_MS });
+    return saved !== "failed";
+  }).then(() => setGiven((said) => (said === "copied" ? "" : said)));
+
   async function takeAnew() {
     setBusy(true);
     setFailed(false);
     try {
       const epoch = restoredServerEpoch(session.user.id) ?? await readServerDataEpoch();
       if (!epoch) throw new Error("The server's data epoch couldn't be read.");
-      await mutationOutbox.discardAll();
-      await recordCache.clear(session.user.id);
-      await forgetDevicePageCopies(session.user.id);
-      rememberDataEpoch(session.user.id, epoch);
+      await takeDataEpochAnew(session.user.id, epoch, async () => {
+        await mutationOutbox.discardAll();
+        await recordCache.clear(session.user.id);
+        await tellFilesNotComing(session).told;
+        await forgetDevicePageCopies(session.user.id, true);
+      });
       await openRestoredAfresh(session);
     } catch (error) {
       logProductError("warn", "outbox.persistence", error, { causeStage: "outbox.serverRestored" });
@@ -151,10 +188,28 @@ export function ServerRestoredDialog<TResult>({
           <p className={dialogStyles.message}>{t("restored.body")}</p>
           {typed ? <p className={dialogStyles.message} role="alert" data-server-restored-typed>{t("restored.typed")}</p> : null}
           <p className={dialogStyles.message} data-server-restored-count>
-            {count === undefined ? t("restored.counting")
-              : count === null ? t("restored.countFailed")
-                : count > 0 ? t("restored.unsent", { count }) : t("restored.nothingUnsent")}
+            {left === undefined ? t("restored.counting")
+              : left === null ? t("restored.countFailed")
+                : left.pages.length ? t("restored.pagesHere", { count: left.pages.length })
+                  : left.others ? t("restored.unsent", { count: left.others }) : t("restored.nothingUnsent")}
           </p>
+          {left?.pages.length ? (
+            <div className={styles.pages}>
+              <ul className={styles.names} data-server-restored-pages>
+                {left.pages.map(({ pageId, title }) => <li key={pageId} className={styles.name}>{title || t("common:labels.untitled")}</li>)}
+              </ul>
+              <div className={styles.give}>
+                <button type="button" className={dialogStyles.secondary} disabled={busy} onClick={() => void copyWords()} data-server-restored-copy>
+                  {given === "copied" ? t("restored.copied") : t("restored.copyAll")}
+                </button>
+                <button type="button" className={dialogStyles.secondary} disabled={busy} onClick={() => void saveWords()} data-server-restored-save>
+                  {t("restored.saveFile")}
+                </button>
+              </div>
+              {given === "failed" ? <p className={dialogStyles.message} role="alert">{t("restored.giveFailed")}</p> : null}
+              {left.others ? <p className={dialogStyles.message}>{t("restored.othersToo", { count: left.others })}</p> : null}
+            </div>
+          ) : null}
           {failed ? <p className={dialogStyles.message} role="alert">{t("restored.failed")}</p> : null}
           <div className={dialogStyles.actions}>
             <button type="button" className={dialogStyles.secondary} disabled={busy} onClick={putOff}>

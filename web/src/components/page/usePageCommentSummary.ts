@@ -108,6 +108,12 @@ export function usePageCommentSummary({
   return {
     any: discussions.length > 0,
     /**
+     * Whether the bar offers them: a database page whose only discussions
+     * are on its properties' values has them by their lines, "💬 N", and no
+     * button over it until the page or its text has one.
+     */
+    offered: discussions.some((comment) => !commentPropertyId(comment.body)),
+    /**
      * An open discussion is unread to the reader (lib/commentThreadUnread.ts):
      * the top bar's comments mark it — but for one shown whole
      * under the title (discussionShownWhole).

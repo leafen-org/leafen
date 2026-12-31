@@ -200,6 +200,8 @@ export function adaptedProgramCode() {
       text: text(join(web, 'vendor-licenses/lodash-es-4.18.1.LICENSE')) },
     { name: 'moment 2.30.1 (https://github.com/moment/moment: the formulas\' English and Korean date words and layouts, taken into internal/app/database_formula_locale.go)',
       text: text(join(web, 'vendor-licenses/moment-2.30.1.LICENSE')) },
+    { name: 'prismjs 1.30.0 (https://github.com/PrismJS/prism: its tokenizer, ported to Go in internal/app/code_colors.go, and its grammars and default theme\'s colors, taken into internal/app/code_colors.generated.json for the code of exported files)',
+      text: text(join(web, 'vendor-licenses/prismjs-1.30.0.LICENSE')) },
     { name: 'V8 13.6.233.8 (https://chromium.googlesource.com/v8/v8: the FDLIBM and FreeBSD msun math of src/base/ieee754.cc — pow, exp, log, log10, log2 and cbrt — ported for the formulas to Go in internal/app/database_formula_math.go and internal/app/database_formula_math_logs.go)',
       text: v8 },
   ]

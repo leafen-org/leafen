@@ -2,6 +2,7 @@ package app
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -31,7 +32,7 @@ type notionMarkdownVersion2OpenItemSaid struct{ first, bare []string }
 // lines[list] when it so ends the Markdown in an item left open: what it
 // says first, the bare items it says last, and the line of its closing tag.
 func notionMarkdownVersion2OpenItemList(lines []string, list int) (first, bare []string, end int, ok bool) {
-	if !notionMarkdownVersion2ListLine.MatchString(lines[list]) || !notionMarkdownVersion2ItemLeftOpen(lines[:list]) {
+	if !notionMarkdownVersion2ListLine.MatchString(lines[list]) {
 		return nil, nil, 0, false
 	}
 	open, closed, end := 0, 0, -1
@@ -52,7 +53,10 @@ func notionMarkdownVersion2OpenItemList(lines []string, list int) (first, bare [
 			return nil, nil, 0, false
 		}
 	}
-	if end < 0 || open == 0 || strings.TrimSpace(strings.Join(lines[end+1:], "")) != "" {
+	// The lines before it are read last, as only the Markdown's last list is
+	// asked of them: read for each, they took the square of its lists.
+	written := func(line string) bool { return strings.TrimSpace(line) != "" }
+	if end < 0 || open == 0 || slices.ContainsFunc(lines[end+1:], written) || !notionMarkdownVersion2ItemLeftOpen(lines[:list]) {
 		return nil, nil, 0, false
 	}
 	for range open {

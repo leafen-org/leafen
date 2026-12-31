@@ -573,7 +573,8 @@
         { "goName": "Country", "jsonName": "country", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Current", "jsonName": "current", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "SecondFactor", "jsonName": "secondFactor", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "Registered", "jsonName": "registered", "goType": "bool", "tsType": "boolean", "optional": true }
+        { "goName": "Registered", "jsonName": "registered", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "ConnectedBy", "jsonName": "connectedBy", "goType": "*mcpConnectedBy", "tsType": "{ name: string; disconnected?: boolean }", "optional": true }
       ]
     },
     {
@@ -641,6 +642,14 @@
       ]
     },
     {
+      "goName": "authAddressHandoffAppsInput",
+      "tsName": "AuthAddressHandoffAppsInput",
+      "fields": [
+        { "goName": "Pass", "jsonName": "pass", "goType": "string", "tsType": "string" },
+        { "goName": "Left", "jsonName": "left", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
       "goName": "authAddressHandoffExchangeInput",
       "tsName": "AuthAddressHandoffExchangeInput",
       "fields": [
@@ -657,7 +666,9 @@
         { "goName": "Session", "jsonName": "session", "goType": "*sessionResponse", "tsType": "Session", "optional": true },
         { "goName": "HeldSignIn", "jsonName": "heldSignIn", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Notifications", "jsonName": "notifications", "goType": "bool", "tsType": "boolean" },
-        { "goName": "Passkey", "jsonName": "passkey", "goType": "bool", "tsType": "boolean" }
+        { "goName": "Passkey", "jsonName": "passkey", "goType": "bool", "tsType": "boolean" },
+        { "goName": "AppsUnsent", "jsonName": "appsUnsent", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "From", "jsonName": "from", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {
@@ -793,7 +804,8 @@
         { "goName": "Fields", "jsonName": "fields", "goType": "[]apiErrorField", "tsType": "AuthErrorField[]", "optional": true },
         { "goName": "Reason", "jsonName": "reason", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Cause", "jsonName": "cause", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "Keeping", "jsonName": "keeping", "goType": "*accountDeletionKeeping", "tsType": "AccountDeletionKeeping", "optional": true }
+        { "goName": "Keeping", "jsonName": "keeping", "goType": "*accountDeletionKeeping", "tsType": "AccountDeletionKeeping", "optional": true },
+        { "goName": "MovedTo", "jsonName": "movedTo", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {

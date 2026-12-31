@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
@@ -66,20 +67,39 @@ func requestAdmissionWrite(request *http.Request) bool {
 // handler that waits for something to happen gives them back while it waits
 // (whileWaiting) and takes them again to answer; they are given back too
 // while the server waits for more of the request's body
-// (request_body_came.go).
+// (request_body_came.go), and once its route returned, before the rest of its
+// answer goes (request_answer_goes.go).
 type requestTurns struct {
 	slots chan struct{}
 	write bool
-	held  bool
+	// held is whether the request has them now, behind its lock: a piece of an
+	// answer that another goroutine sends, as an agent's stream is kept open,
+	// may give them back while the route does (request_answer_goes.go).
+	lock sync.Mutex
+	held bool
 }
 
 type requestTurnsKey struct{}
 
+// holds is whether the request has its turns now.
+func (turns *requestTurns) holds() bool {
+	turns.lock.Lock()
+	defer turns.lock.Unlock()
+	return turns.held
+}
+
+// hold sets whether the request has them, and says whether it had.
+func (turns *requestTurns) hold(held bool) (had bool) {
+	turns.lock.Lock()
+	defer turns.lock.Unlock()
+	had, turns.held = turns.held, held
+	return had
+}
+
 func (turns *requestTurns) give() {
-	if !turns.held {
+	if !turns.hold(false) {
 		return
 	}
-	turns.held = false
 	<-turns.slots
 	if turns.write {
 		<-requestAdmissionWrites
@@ -100,7 +120,7 @@ func (turns *requestTurns) take(request *http.Request) bool {
 		}
 		return false
 	}
-	turns.held = true
+	turns.hold(true)
 	return true
 }
 
@@ -115,7 +135,7 @@ func (turns *requestTurns) take(request *http.Request) bool {
 func whileWaiting(request *http.Request, wait func()) bool {
 	defer stepAsideInWriteLane(request.Context())()
 	turns, _ := request.Context().Value(requestTurnsKey{}).(*requestTurns)
-	if turns == nil || !turns.held {
+	if turns == nil || !turns.holds() {
 		wait()
 		return true
 	}
@@ -175,6 +195,10 @@ func requestAdmitted(request *http.Request) bool {
 	// What a screen's live connections say and hear, held while nothing comes:
 	// each takes its turns as it opens, like any WebSocket (live_line.go).
 	if path == liveline.Path {
+		return false
+	}
+	// A guest's screen held until its session ends (app_platform_guest_sessions.go).
+	if path == apiRoot+"/app-guests/standing" {
 		return false
 	}
 	// A read batch does none of the work: each read it names takes its own
@@ -241,8 +265,8 @@ func registerRequestAdmission(event *core.ServeEvent) {
 				}
 				return serverBusy(request)
 			}
-			turns.held = true
-			defer turns.give()
+			turns.hold(true)
+			defer answerGoesOnceDone(request, turns)()
 			lendTurnWhileBodyComes(request, turns)
 			request.Request = request.Request.WithContext(context.WithValue(request.Request.Context(), requestTurnsKey{}, turns))
 			return request.Next()

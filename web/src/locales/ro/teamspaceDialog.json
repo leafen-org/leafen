@@ -236,9 +236,34 @@
     "inviteLinkLoadFailed": "Nu s-a putut încărca linkul de invitație.",
     "inviteLinkChangeFailed": "Nu s-a putut modifica linkul de invitație. Încearcă din nou."
   },
+  "archivedAsk": {
+    "card_one": "Redeschizi paginile din {{count}} spațiu de echipă arhivat?",
+    "card_few": "Redeschizi paginile din {{count}} spații de echipă arhivate?",
+    "card_other": "Redeschizi paginile din {{count}} de spații de echipă arhivate?",
+    "cardBody": "Acum sunt închise pentru spațiul de lucru. Alege dacă se redeschid sau rămân închise.",
+    "title": "Redeschizi spațiile de echipă arhivate pentru spațiul de lucru?",
+    "body": "Acum, când arhivezi un spațiu de echipă, paginile lui rămân deschise pentru spațiul de lucru. Spațiile de echipă de mai jos au fost arhivate înainte de această schimbare, iar paginile lor pot fi deschise doar de persoanele care fac parte din ele. Rămân închise pentru spațiul de lucru, dacă nu alegi să le redeschizi.",
+    "gives": {
+      "view": "Dacă îl redeschizi, toți membrii spațiului de lucru pot vedea paginile",
+      "comment": "Dacă îl redeschizi, toți membrii spațiului de lucru pot vedea și comenta paginile",
+      "edit": "Dacă îl redeschizi, toți membrii spațiului de lucru pot edita paginile",
+      "full_access": "Dacă îl redeschizi, toți membrii spațiului de lucru au acces complet la pagini"
+    },
+    "open": "Redeschide",
+    "openNamed": "Redeschide {{name}}",
+    "keepShut": "Nu redeschide",
+    "keepShutNamed": "Nu redeschide {{name}}",
+    "keepAllShut": "Nu redeschide niciunul",
+    "later": "Mai târziu",
+    "opened": "Paginile din {{name}} sunt din nou deschise pentru spațiul de lucru.",
+    "keptShut": "{{name}} rămâne închis pentru spațiul de lucru.",
+    "keptAllShut_one": "{{count}} spațiu de echipă rămâne închis pentru spațiul de lucru.",
+    "keptAllShut_few": "{{count}} spații de echipă rămân închise pentru spațiul de lucru.",
+    "keptAllShut_other": "{{count}} de spații de echipă rămân închise pentru spațiul de lucru."
+  },
   "archiveConfirm": {
     "title": "Arhivezi acest spațiu de echipă?",
-    "body": "Toți membrii pierd accesul, iar spațiul de echipă dispare din barele lor laterale. Pentru a continua, scrie numele acestuia.",
+    "body": "Spațiul de echipă dispare din bara laterală a fiecărui membru. Cine îi poate deschide paginile acum le va putea deschide în continuare, printr-un link sau din căutare. Pentru a continua, scrie numele spațiului de echipă.",
     "nameLabel": "Numele spațiului de echipă",
     "mismatch": "Introdu „{{name}}” pentru a continua",
     "confirm": "Arhivează spațiul de echipă"

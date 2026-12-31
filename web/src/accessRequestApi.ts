@@ -41,6 +41,11 @@ export function createAccessRequestApi(request: Request) {
       request<PageGuestLinkList>(`${at(operations.listPageGuestLinks.path, "pageId", pageId)}${cursor ? `?${new URLSearchParams({ cursor })}` : ""}`, {
         method: operations.listPageGuestLinks.method, signal,
       }, session),
+    // Those of a whole workspace that the person may turn off: every one for its owner, else their own.
+    listWorkspacePageGuestLinks: (session: Session, workspaceId: string, signal?: AbortSignal, cursor = "") =>
+      request<PageGuestLinkList>(`${at(operations.listWorkspacePageGuestLinks.path, "workspaceId", workspaceId)}${cursor ? `?${new URLSearchParams({ cursor })}` : ""}`, {
+        method: operations.listWorkspacePageGuestLinks.method, signal,
+      }, session),
     revokePageGuestLink: (session: Session, linkId: string) =>
       request<PageGuestLink>(at(operations.revokePageGuestLink.path, "linkId", linkId), {
         method: operations.revokePageGuestLink.method,

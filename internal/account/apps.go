@@ -40,6 +40,11 @@ const AppPages = "pages"
 // address, once they let it.
 const AppInvitations = "invitations"
 
+// AnywhereOutside stands, among the addresses an app would have something
+// written in Leafen go to, for any on the internet: what an HTML file, or a
+// packed one, may name. No site has it.
+const AnywhereOutside = "https://anywhere.invalid/"
+
 // AppMay is what an app may do in a service as a person.
 type AppMay string
 
@@ -141,19 +146,94 @@ type AppQuestion struct {
 	// as its sentence there.
 	Means *meant.Question `json:"means,omitempty"`
 	// Kind names what kind of change it is among the service's own, such as
-	// "files.delete": an agent's person may then say yes to that kind for an
-	// hour (app.Service's AgentAsks). "" offers them this once alone.
+	// "files.delete": an agent's person may then say yes for an hour
+	// (app.Service's AgentAsks), to what of that kind the question names
+	// (Hour). "" offers them this once alone.
 	Kind string `json:"-"`
 	// Always asks an agent's person each time, whatever their connection
 	// says — one handed everything without asking too — and never for an
 	// hour: installing an app on the server, say.
 	Always bool `json:"-"`
+	// Act names what Does says is done, whatever it is done to (meant.Line's
+	// Act): Say sets it, and a service that words Does itself does.
+	Act string `json:"-"`
+}
+
+// Reading is how much an agent is given of the things a request names, and of
+// those its answer has besides (app.Service's AgentReads).
+type Reading int
+
+const (
+	// ReadsAll is their words, of both.
+	ReadsAll Reading = iota
+	// ReadsNamed is the words of what the request names; anything else in its
+	// answer is there by its name.
+	ReadsNamed
+	// ReadsNames is their names alone, of both.
+	ReadsNames
+)
+
+// OutsidePlace is a place outside the server a request would send to: what it
+// is told apart by, and as a person reads it (app.Service's AgentSends).
+type OutsidePlace struct {
+	ID   string
+	Name string
+	// Address says it is a web address, whole, that the server reads as the
+	// request is kept: a link's preview.
+	Address bool
+	// Told says it is such an address, which the server sends word to from
+	// then on.
+	Told bool
+	// Kept says it is a file or a folder that people from outside open.
+	Kept bool
+	// Shown says it is what such people are shown of someone or of the whole
+	// place: a profile, a workspace's name.
+	Shown bool
+	// Opened says it is someone from outside, whom what is here is opened to,
+	// by their address.
+	Opened bool
+	// Taken says it is a link that gives whoever has it what is there now
+	// (Checks.GivenNow).
+	Taken bool
+	// Passed says it is where an app runs that is told what is written, by the
+	// address it is told at: the server's own is no place outside.
+	Passed bool
+	// Runs is an app's action that may send outside by itself.
+	Runs *OutsideRun
+	// App says it is an app put on here, which is handed what is written: its
+	// maker's server keeps it, or its code asks addresses of its own.
+	App bool
+	// By names the workflows that are on and send there, where the request sets
+	// them off; "" where it sends there itself.
+	By string
+}
+
+// OutsideRun is an app's action an agent has run, which reaches outside the
+// server: whom it goes to is among what it is given.
+type OutsideRun struct {
+	App, AppName, Action, Name string
+	Input                      []byte
+	// Seen says it sends nothing itself: people from outside come to the app.
+	Seen bool
+	// Asks says the app words a question of its own for each run, on a
+	// connection that asks.
+	Asks bool
+}
+
+// Hour names what a yes for an hour to the question is to, "" where it is
+// asked each time: what its first line says is done (meant.Hour), so the
+// name a person reads and what goes ahead by their yes are one.
+func (question AppQuestion) Hour() string {
+	if question.Always {
+		return ""
+	}
+	return meant.Hour(question.Kind, question.Act, question.Final)
 }
 
 // Say has a question say its lines: as sentences in language, and by what
 // each means.
 func (question *AppQuestion) Say(language string, does meant.Line, details, effect []meant.Line) {
-	question.Does, question.Details, question.Effect = does.In(language), nil, ""
+	question.Does, question.Act, question.Details, question.Effect = does.In(language), does.Act(), nil, ""
 	for _, line := range details {
 		question.Details = append(question.Details, line.In(language))
 	}
@@ -272,6 +352,9 @@ type Apps struct {
 	// nothing. Nothing, and true, is what they let it held back until they are
 	// asked again (the server's app.Service.AppOutgrown).
 	Allowed func(ctx context.Context, appID, userID string) (AppAccess, bool, error)
+	// Everyone is what each person lets an app do, by their account's ID, as
+	// they let it and whatever holds it back now: of those who may act now.
+	Everyone func(ctx context.Context, appID string) (map[string]AppAccess, error)
 	// Workspaces are the pages' workspaces an app reaches as the person,
 	// which the pages' API is asked by; none where they haven't let it use
 	// the pages.
@@ -294,6 +377,8 @@ type Apps struct {
 	// longer than 1 MiB is one of status 413, never the part that fit. The
 	// request ends with ctx.
 	Call func(ctx context.Context, call AppCall) (AppAnswer, error)
+	// ServiceAt names the service a request's path goes to, "" for none that takes apps' requests.
+	ServiceAt func(path string) string
 	// File reads a file's bytes as Call would make the request, under the
 	// same rules: a GET of a file's own address under the pages' API
 	// (/api/leafen/v1/files/{id}, its query as the route takes it — a

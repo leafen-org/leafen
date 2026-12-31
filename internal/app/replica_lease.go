@@ -17,7 +17,8 @@ import (
 // taking changes first, so even two servers that can't see each other never
 // both write. A primary without a standby raises its beat too, less often,
 // so a restore from the replica elsewhere can tell the server that writes it
-// still runs (replica_restore_watch.go).
+// still runs (replica_restore_watch.go). Each beat also says what is new, so
+// neither asks the place for the rest (replica_quiet.go).
 
 const (
 	replicaLeaseName   = "lease.json"
@@ -85,6 +86,15 @@ type replicaLease struct {
 	// Tells is that Behind says all there is: a beat without it is of an earlier
 	// version, which has none of what waits (replica_standby_untold.go).
 	Tells bool `json:"tells,omitempty"`
+	// Histories is the epoch the primary's data is in and those it goes on
+	// from, for the server that takes over (data_goes_on.go).
+	Histories []dataHistory `json:"histories,omitempty"`
+	// Sent is up to which transaction each database is in the replica, Listed
+	// the last piece of its file list, and Standby the standby this server
+	// reckons with (replica_quiet.go).
+	Sent    map[string]uint64 `json:"sent,omitempty"`
+	Listed  string            `json:"listed,omitempty"`
+	Standby standbyPairing    `json:"standby,omitzero"`
 }
 
 // replicaStandbyBeat is the standby's beat and how far it has followed.
@@ -100,6 +110,10 @@ type replicaStandbyBeat struct {
 	Reach    []string `json:"reach,omitempty"`
 	Followed uint64   `json:"followed"`
 	PairedAt int64    `json:"pairedAt"`
+	// Asks is that it asks to take over (handover.json), and Tells that a beat
+	// without it doesn't: one of an earlier version never says.
+	Asks  bool `json:"asks,omitempty"`
+	Tells bool `json:"tells,omitempty"`
 }
 
 func readReplicaJSON(store scheduledBackupStore, name string, target any) (bool, error) {
@@ -190,27 +204,37 @@ type primaryLease struct {
 	// reached is the standby's address its last direct check was answered
 	// at, asked first next time (replica_pair_reach.go).
 	reached string
+	// sent is what the last beat said is in the replica, and sentAt when it
+	// first said each; probeReadAt is when a joining standby was last looked
+	// for, with the connection code of then, and joiningAt when one last joined
+	// or a code was made (replica_quiet.go).
+	sent                   map[string]uint64
+	sentAt                 map[string]time.Time
+	joinToken              string
+	probeReadAt, joiningAt time.Time
 }
 
 // beatIfDue raises the primary's beat when a standby is paired, and reads
 // the standby's; owned says the replica was just found still this server's,
 // without which no beat counts. It answers whether the primary should pause:
 // paired, and unable to raise its beat for too long.
-func (lease *primaryLease) beatIfDue(store scheduledBackupStore, holder, joinToken string, reach []string, waiting replicaFilesLeft, behind map[string]uint64, now time.Time, owned bool) bool {
+func (lease *primaryLease) beatIfDue(store scheduledBackupStore, holder string, says replicaBeatSays, now time.Time, owned bool) bool {
 	lease.mu.Lock()
 	due := owned && sinceBoth(lease.lastBeat, now) >= replicaBeatEvery
 	lease.mu.Unlock()
-	if due {
+	if due || owned && lease.saysAtOnce(says.sent, now) {
 		standby := &replicaStandbyBeat{}
 		present, err := readReplicaJSON(store, replicaStandbyName, standby)
 		// A standby joining marks the place; the beat answers it, paired or
 		// not yet, so the standby sees the place carry marks both ways in
 		// time.
-		probe := replicaPairProbe{}
-		probed, probeErr := readReplicaJSON(store, replicaPairProbeName, &probe)
+		probe, probed, probeErr := replicaPairProbe{}, false, error(nil)
+		if lease.readsProbe(says.joinToken, now) {
+			probed, probeErr = readReplicaJSON(store, replicaPairProbeName, &probe)
+		}
 		echo, refused := "", ""
 		if probeErr == nil && probed && probe.Holder != holder {
-			if replicaJoinProofValid(joinToken, probe) {
+			if replicaJoinProofValid(says.joinToken, probe) {
 				echo = probe.Nonce
 			} else {
 				refused = probe.Nonce
@@ -218,6 +242,10 @@ func (lease *primaryLease) beatIfDue(store scheduledBackupStore, holder, joinTok
 		}
 		lease.mu.Lock()
 		lease.lastBeat = now
+		lease.says(says.sent, now)
+		if echo != "" || refused != "" {
+			lease.joiningAt = now
+		}
 		if err == nil {
 			// A standby beat this server wrote itself, from when it was the
 			// standby, isn't a standby's, nor is the last of one let go.
@@ -228,7 +256,10 @@ func (lease *primaryLease) beatIfDue(store scheduledBackupStore, holder, joinTok
 				lease.standby = nil
 			}
 		}
-		paired := lease.standby != nil
+		paired, reckoned := lease.standby != nil, standbyPairing{}
+		if paired {
+			reckoned = standbyPairing{Holder: lease.standby.Holder, Pairing: lease.standby.Pairing}
+		}
 		if lease.beat == 0 {
 			lease.beat = now.UnixMilli()
 		}
@@ -238,7 +269,8 @@ func (lease *primaryLease) beatIfDue(store scheduledBackupStore, holder, joinTok
 		lease.mu.Unlock()
 		if counts := paired || echo != "" || refused != ""; counts || alone {
 			if err := writeReplicaJSON(store, replicaLeaseName, replicaLease{Holder: holder, Beat: beat,
-				Version: ReleaseVersion(), Origin: configuredPublicOrigin(), Reach: reach, Echo: echo, Refused: refused, Waiting: waiting, Behind: behind, Tells: true}); err == nil {
+				Version: ReleaseVersion(), Origin: configuredPublicOrigin(), Reach: says.reach, Echo: echo, Refused: refused, Waiting: says.waiting, Behind: says.behind, Tells: true,
+				Histories: says.histories, Sent: says.sent, Listed: says.listed, Standby: reckoned}); err == nil {
 				lease.mu.Lock()
 				lease.wrote = now
 				// Only a beat a standby or a joining one reads counts toward

@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, type ClipboardEvent, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { PeopleDatabaseIcon } from "@/components/page/PageIcon";
+import { composedWordsGo } from "@/lib/composedWordsGo";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { PEOPLE_SERVER_NAME } from "@/lib/peopleDatabaseName";
 import { ownWords } from "@/lib/textDirection";
@@ -32,6 +33,7 @@ export function PeopleDatabaseTitle({ name, placeholder, onRename }: {
   shown.current = name;
   // Left empty, it takes the server's name again, which every place then shows.
   const flush = () => {
+    making.ended();
     if (pending.current === undefined) return;
     window.clearTimeout(pending.current);
     pending.current = undefined;
@@ -39,6 +41,8 @@ export function PeopleDatabaseTitle({ name, placeholder, onRename }: {
   };
   const flushRef = useRef(flush);
   flushRef.current = flush;
+  // What is typed and not written yet goes with the page as it goes, or with the title, letters still being made too.
+  const [making] = useState(() => composedWordsGo(() => { flushRef.current(); }));
   useEffect(() => () => flushRef.current(), []);
   // Its words as kept, put in while the owner isn't typing in it — never as
   // the element's children, which would move the caret as its name follows the typing.
@@ -54,8 +58,9 @@ export function PeopleDatabaseTitle({ name, placeholder, onRename }: {
     typed.current = (ref.current?.textContent ?? "").replace(/\s+/g, " ");
     // Emptied, its placeholder shows (a <br> the browser leaves keeps :empty from holding).
     ref.current?.toggleAttribute("data-empty", !typed.current.trim());
-    if (composing.current) return;
     window.clearTimeout(pending.current);
+    making.made();
+    if (composing.current) { pending.current = 0; return; }
     pending.current = window.setTimeout(flush, TYPING_PAUSE_MS);
   };
   // Left, it shows its name as kept, which a write made while typing may have changed already.

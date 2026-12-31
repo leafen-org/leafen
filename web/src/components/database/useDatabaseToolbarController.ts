@@ -53,6 +53,8 @@ export interface DatabaseToolbarSnapshot {
   templatesRead?: TemplatesRead;
   taskConfiguration: DatabaseToolbarTaskFeatureWire;
   writable: boolean;
+  /** Read only (`writable` false), its database takes new pages of its reader's all the same: New makes one. */
+  readersMakePages?: boolean;
   /** The cells a template's property values edit with. */
   templatePropertyCells: DatabaseTemplatePropertyCells;
 }
@@ -200,7 +202,7 @@ export function useDatabaseToolbarController(
   // The filter's and sort's lists hold the page under them still, as the filter bar's windows do (pageScrollHold.ts).
   useHeldPageUnder((openMenu === "filter" || openMenu === "sort") && !phoneScreen(), () => [activeButtonRef.current]);
   const menuPlace = usePopoverPlacement(menuRef, popoverMenu && menuAnchor && !dockedPanel ? (size, viewport) => {
-    if (menuAnchor.at) return placeAtLinkedViewWindow(menuAnchor.at, size, viewport, toolbarListFit(viewport.height, true).cap);
+    if (menuAnchor.at) return placeAtLinkedViewWindow(menuAnchor.at, size, viewport, toolbarListFit(viewport.height, "settings").cap);
     const pill = pillOf(openMenu);
     if (pill) return placeUnderTabPill(pill, viewport);
     const rect = popoverRectOf(activeButtonRef.current) ?? menuAnchor.rect;
@@ -210,7 +212,13 @@ export function useDatabaseToolbarController(
     // A view's settings and the filter's and sort's lists show whole up to four fifths of the
     // window (toolbarListFit), 12px and 8px over the window's foot (column.margin).
     const settings = openMenu === "view" || openMenu === "newView";
-    const fit = settings || openMenu === "filter" || openMenu === "sort" ? toolbarListFit(viewport.height, settings) : undefined;
+    const fit = settings || openMenu === "filter" || openMenu === "sort" ? toolbarListFit(viewport.height, settings ? "settings" : "list") : undefined;
+    // Nor does a dashboard widget's rise over the dashboard's "완료", which ends Edit mode: it ends 2 under it, shorter
+    // for it, while that leaves it two fifths of the window.
+    const dashboard = settings ? activeButtonRef.current?.closest<HTMLElement>('[data-dashboard-mode="edit"]')?.dataset.dashboardWidgets : undefined;
+    const done = dashboard ? popoverRectOf(document.querySelector(`[data-dashboard-edit-toggle="${CSS.escape(dashboard)}"]`)) : null;
+    const under = done && done.bottom <= rect.top ? viewport.height - 15 - done.bottom : 0;
+    if (fit && under >= viewport.height * 0.4) fit.cap = Math.min(fit.cap, under);
     // Risen, a view's settings stand at the whole pixel nearest 13 over the window's foot: the box goes 12
     // over it and its panel is drawn a pixel above its box, as under its button.
     const drawn = Math.min(size.height, fit?.cap ?? Infinity), risen = Math.round(viewport.height - 13 - drawn);
@@ -366,8 +374,9 @@ export function useDatabaseToolbarController(
     requestKey: string,
     perform: (context: DatabaseToolbarOperationContext) => Promise<Result>,
     write = false,
+    makesPage = false,
   ) => {
-    if (!liveSnapshot.current.writable) return false;
+    if (!liveSnapshot.current.writable && !(makesPage && liveSnapshot.current.readersMakePages)) return false;
     const controller = new AbortController();
     controllers.current.add(controller);
     const context = contextFor(liveSnapshot.current, requestKey, controller);
@@ -412,6 +421,8 @@ export function useDatabaseToolbarController(
     createRow: (templateId?: string) => run(
       `row:create:${snapshot.dataSource.id}`,
       (context) => operations.createRow(templateId, context),
+      false,
+      true,
     ),
     createTemplate: (input: { id: string; name: string; position: string }) => run(
       `template:create:${snapshot.dataSource.id}`,

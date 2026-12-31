@@ -27,6 +27,8 @@
   "creating": "Tworzenie…",
   "restricted": "Twoja organizacja pozwala tylko właścicielom i administratorom tworzyć nowe przestrzenie robocze w domenie Twojego adresu e-mail. Poproś administratora o zaproszenie do przestrzeni roboczej.",
   "join": {
+    "windowTitle": "Dołącz do przestrzeni roboczej",
+    "creationKept": "Nowe przestrzenie robocze mogą tworzyć tylko właściciele i administratorzy Twojej organizacji.",
     "title": "Przestrzenie robocze, do których możesz dołączyć",
     "members_one": "{{count}} członek",
     "members_few": "{{count}} członków",
@@ -35,6 +37,7 @@
     "join": "Dołącz",
     "joining": "Dołączanie…",
     "disabled": "Zasady tego serwera nie pozwalają dodawać członków do przestrzeni roboczych.",
+    "closed": "Do tej przestrzeni roboczej nie można już dołączyć na podstawie domeny Twojego adresu e-mail.",
     "failed": "Nie udało się dołączyć do przestrzeni roboczej. Spróbuj ponownie.",
     "loadFailed": "Nie udało się wczytać przestrzeni roboczych, do których możesz dołączyć"
   }

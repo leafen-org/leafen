@@ -52,6 +52,12 @@ func assertNoActiveLegalHoldForPermanentDelete(
 	organizationID string,
 	target legalHoldDeletionTarget,
 ) error {
+	// One kept since it was moved may be another organization's to release.
+	if kept, err := legalHoldKeepsMovedPages(app, target); err != nil {
+		return errors.Join(errLegalHoldUnavailable, err)
+	} else if kept {
+		return errLegalHoldPreventsPermanentDelete
+	}
 	if check := organizationPolicy.PermanentDeleteHold; check != nil {
 		return check(app, organizationID, target)
 	}

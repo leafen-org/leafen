@@ -192,6 +192,7 @@
     }
   },
   "logOutAll": "Выйти из всех аккаунтов",
+  "logOutAllStillIn": "Вход всё ещё выполнен: {{accounts}}",
   "settings": "Настройки",
   "memberCount_one": "{{count}} участник",
   "memberCount_few": "{{count}} участника",
@@ -287,7 +288,6 @@
   "moreMenu": "Ещё",
   "moreMenuTip": "Библиотека, Корзина, ещё…",
   "phoneTabBar": "Навигация",
-  "phoneMembers": "Участники",
   "phoneSettings": "Уведомления и настройки",
   "manualOrderConfirm": "Перейти к ручной сортировке?",
   "manualOrderConfirmDetail": "Порядок, заданный вручную в разделе «{{section}}», будет сброшен.",

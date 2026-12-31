@@ -32,9 +32,11 @@ func populatePublicMutationPrincipalDirectory(
 		return err
 	}
 	// A private page's owner's row says the role the page's sharing gives
-	// them, and goes where it gives none (page_private_owner_role.go).
+	// them, and goes where it gives none (page_private_owner_role.go). The
+	// page is said to be of someone's private pages with no one named too, or
+	// moving it among one's own asked nothing.
 	ownerRole := ""
-	if private {
+	if private && holderID != "" {
 		role, _, err := privatePageOwnerRole(app, state.WorkspaceID, state.PageID, holderID)
 		if err != nil {
 			return err
@@ -51,7 +53,7 @@ func populatePublicMutationPrincipalDirectory(
 	}
 	state.AccessOwner = publicMutationAccessOwner{
 		PrincipalID: owner.PrincipalID, Label: owner.Label, Email: owner.Email,
-		IsCurrent: owner.PrincipalID == authorization.Workspace.PrincipalID, PrivatePage: private && holderID != "", Role: ownerRole,
+		IsCurrent: owner.PrincipalID == authorization.Workspace.PrincipalID, PrivatePage: private, Role: ownerRole,
 	}
 	if !includePrincipals {
 		return nil
@@ -77,8 +79,9 @@ func populatePublicMutationPrincipalDirectory(
 	var options []storedWorkspacePrincipalOption
 	if read.Words != "" {
 		if !guest {
+			// The window shows whoever reads it others' addresses.
 			options, err = searchWorkspacePrincipals(
-				ctx, app, state.WorkspaceID, authorization.Workspace.PrincipalID, read.Words, publicMutationPrincipalWindow, true,
+				ctx, app, state.WorkspaceID, authorization.Workspace.PrincipalID, read.Words, publicMutationPrincipalWindow, true, true,
 			)
 		}
 		// Those of the server's people found besides; a restricted member finds
@@ -144,9 +147,12 @@ func populatePublicMutationPrincipalDirectory(
 
 // publicMutationFullAccessHolder is who holds a page's full access, shown
 // first in its share and left out of the people it lists: a private page's
-// owner, else the workspace's owner. The workspace's owner can't open a
-// member's private page, so they are offered there like anyone (2026-10-29:
-// the row named the workspace's owner, who then couldn't be shared with).
+// owner while they hold it (privatePageOwnerHolds) and no one once they
+// don't — the row said "full access" for someone taken out of the
+// workspace, who was refused the page (2026-12-30) — else the workspace's
+// owner. The workspace's owner can't open a member's private page, so they
+// are offered there like anyone (2026-10-29: the row named the workspace's
+// owner, who then couldn't be shared with).
 // People's pages, private to the server's own author (people_database.go),
 // are no person's: the workspace's owner holds them, a person page naming
 // "<workspace>의 소유자 — 전체 허용" — named the server's author, the share
@@ -165,6 +171,10 @@ func publicMutationFullAccessHolder(
 		return "", false, err
 	}
 	if teamspace == "" && owner != "" && owner != leafenSystemAuthorID {
+		holds, err := privatePageOwnerHolds(app, owner, authorization.Workspace.Workspace)
+		if err != nil || !holds {
+			return "", true, err
+		}
 		return owner, true, nil
 	}
 	holder := authorization.Workspace.WorkspaceOwnerID
@@ -188,8 +198,8 @@ func loadPublicMutationAccessOwner(
 	}
 	err := app.DB().NewQuery(`
 		SELECT [[id]] AS [[principal_id]],
-			COALESCE(NULLIF(trim([[name]]),''),NULLIF(trim([[email]]),''),[[id]]) AS [[label]],
-			[[email]] FROM {{users}} WHERE [[id]]={:ownerId}
+			` + accountNameOrEmailSQL("users") + ` AS [[label]],
+			` + accountEmailSQL("users") + ` AS [[email]] FROM {{users}} WHERE [[id]]={:ownerId}
 	`).WithContext(ctx).Bind(dbx.Params{"ownerId": ownerID}).One(&owner)
 	return owner, err
 }

@@ -30,7 +30,9 @@ type leafenMCPServerMoveOutput struct {
 func leafenMCPServerMoveInstructions(language string) string {
 	return "A whole server moves only to a Leafen server no one else uses yet, of this version or newer; a server with other people takes a workspace instead. " +
 		"The person makes a code on the new server (" + mcpScreen(language, "serverAdmin", "serverRestore", "serverMoveIn") + ") and pastes it into " +
-		"the old server's " + mcpScreen(language, "serverMove") + " themselves: never ask for the code in the chat. From then the old server takes no changes " +
+		"the old server's " + mcpScreen(language, "serverMove") + " themselves: never ask for the code in the chat. The move begins once the work going on in the old server is done: at sending.state " +
+		"\"waiting\" it waits for sending.waits (imports, copies, uploads, how many and how far), takes changes as before and begins by itself; " +
+		"the person can cancel it there. Once it copies, the old server takes no changes " +
 		"and gives its address to the new server, which starts again with everything. On the new server, receiving.state \"moved\" with expected and actual " +
 		"counts tells whether everything arrived: compare services too, each service's kind by kind (one missing on a side holds none; unread is a count " +
 		"nobody has, never none; without servicesCounted the old server, an earlier version, counted no services: look in them with the person). Afterwards the person switches their apps and phones to the new server (the old server's band opens it), " +
@@ -65,10 +67,7 @@ func registerMCPServerMoveTool(server *mcp.Server, app core.App) {
 		if output.SchemaVersion, err = dataSchemaVersion(app); err != nil {
 			return nil, leafenMCPServerMoveOutput{}, err
 		}
-		out := serverMoveOutOf(app)
-		out.mu.Lock()
-		output.Sending = out.status
-		out.mu.Unlock()
+		output.Sending = serverMoveOutOf(app).moveStatus()
 		if fence := readReplicaFence(app.DataDir()); fence != nil && output.Sending.State == serverMoveOutNone {
 			output.Sending.State, output.Sending.To = serverMoveOutMoved, fence.MovedTo
 		}

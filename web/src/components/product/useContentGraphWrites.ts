@@ -9,6 +9,7 @@ import { TYPED_VALUE_MS, typingNow, typingRun } from "@/lib/valueSteps";
 import type { GraphOperationChange } from "@/lib/nativeGraphAuthority";
 import { sayGraphChangeRefusal } from "@/lib/graphChangeRefusal";
 import { noteRefusedBlocks } from "@/lib/ygoRecoveryRefusedBlocks";
+import type { BlockChangeWords } from "@/lib/blockChangesRefused";
 import { changesReadWhole, collectAuthenticatedContentGraph as collectGraph, collectContentGraphChanges, withChangedRows, withSameItemsKept } from "@/lib/authenticatedContentGraph";
 import { createNativeContentGraphWriteCoordinator } from "@/lib/nativeContentGraphWriteCoordinator";
 import { showDrawnGraph } from "@/lib/blockChangeRemade";
@@ -18,7 +19,9 @@ import type { NativeGraphMutationOutbox } from "@/lib/nativePageMutationBrowser"
 import { sayKeptChangeRefused } from "@/lib/keptChangeRefusalSaid";
 import type { Session } from "@/types";
 import { databasesAskedBy } from "@/components/database/computedReach";
+import { rulesKeepSome } from "@/lib/computedLeftEmpty";
 import { databasesAsked, databasesAskedOn, databasesCame } from "@/lib/databasesComing";
+import { rowsLinkedAnew } from "@/lib/dependencyShiftShown";
 import { dependencyShiftNoticesLeave, madeRowShiftStep, sayDependencyShift } from "@/lib/dependencyShiftNotice";
 import { withCopiesOnTheirWay } from "@/lib/copiesOnTheirWay";
 import { nothingReadAgain } from "@/lib/readDenial";
@@ -58,7 +61,7 @@ export function useContentGraphWrites({
   /** Every complete reread refreshes the editor's current native authority. */
   onAccess: (canEdit: boolean, canSuggest: boolean) => void;
   /** A save's date command, with what it wrote: the key of the step it is, where dates shown ahead of it were one already. */
-  onDateCommand?: (pageId: string, mutationId: string, operations: readonly GraphOperation[]) => string | void;
+  onDateCommand?: (pageId: string, mutationId: string, operations: readonly GraphOperation[], landing?: boolean) => string | void;
   /** A change to properties or views, as a step of the page's ⌘Z; and one taken out again, refused by the server or taken back by a notice (`taken`). */
   onStep?: (key: string, step: (forward: boolean) => Promise<boolean>) => void;
   onStepGone?: (key: string, taken?: boolean) => void;
@@ -134,6 +137,8 @@ export function useContentGraphWrites({
         // date edit, it stood over the row's own step and ⌘Z did nothing.
         if (operations.some((operation) => operation.kind === "upsertRow" && operation.row.existing
           && Object.values(operation.row.values).some((value) => value.type === "date"))) onDateCommand?.(pageId, mutationId, operations);
+        // So can a link kept so, whose step puts back the dates it is found to have moved (rowsLinkedAnew).
+        else if (rowsLinkedAnew(operations).length) onDateCommand?.(pageId, mutationId, operations, true);
       },
       ...(mutationOutbox ? { pagesWaiting: mutationOutbox.graphPagesWaiting } : {}),
       onQueued: (_pageId, generation) => {
@@ -176,11 +181,12 @@ export function useContentGraphWrites({
         }
         // A property type change converted cells on the server; reread them
         // and offer to undo the change (propertySteps.ts). A relation may target another page's
-        // database, which the page graph shows only once reread, and so may a formula or rollup begin to read one (lib/databasesComing.ts).
+        // database, which the page graph shows only once reread, and so may a formula or rollup begin to read one (lib/databasesComing.ts),
+        // or what its reader may not see, which only the server says (lib/computedLeftEmpty.ts).
         const conversions = receipt.propertyConversions ?? [];
         const reachesOut = operations.some((operation) => operation.kind === "upsertProperty" && (operation.property.type === "relation"
           || (operation.property.type === "formula" || operation.property.type === "rollup")
-            && databasesAskedOn(placeOf(pageId, generation)?.shown ?? "").length > 0));
+            && (rulesKeepSome(graphRef.current) || databasesAskedOn(placeOf(pageId, generation)?.shown ?? "").length > 0)));
         // Its cells convert on the page holding it, a linked database's source; the page shown is read again.
         const place = conversions.length || reachesOut ? placeOf(pageId, generation) : null;
         if (!place) return;
@@ -326,9 +332,9 @@ export function useContentGraphWrites({
       commitViewStep,
       // The writes of a step being taken back or made again, which make no step of their own (sourceLinkStep.ts).
       commitStepping: (pageId: string, operations: GraphOperation[]) => send(pageId, operations, undefined, false),
-      queue: (pageId: string, operations: GraphOperation[], soon?: boolean) => {
+      queue: (pageId: string, operations: GraphOperation[], soon?: boolean, words?: BlockChangeWords) => {
         noteBodyEdit(pageId, operations);
-        return coordinator.queue(pageId, graphViewUpdates(graphRef.current, operations), soon);
+        return coordinator.queue(pageId, graphViewUpdates(graphRef.current, operations), soon, false, words);
       },
       reread,
       follow,

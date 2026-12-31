@@ -27,6 +27,7 @@ import { SavedField } from "./SavedField";
 import { askDeveloperDelete, askTokenRefresh, dateAndTime } from "./DeveloperQuestions";
 import { DeveloperDangerZone } from "./DeveloperDangerZone";
 import { KeyRefusalNotice, KeyRowFailure } from "@/components/settings/KeyRefusalNotice";
+import { withConnectionLetIn } from "@/components/settings/connectionLetIn";
 import { isKeyPolicyRefusal } from "@/lib/keyRefusal";
 import styles from "./DeveloperTools.module.css";
 import pageTabs from "./DeveloperPageTabs.module.css";
@@ -149,7 +150,7 @@ export function DeveloperMcpTokenPage({ session, connectionId }: { session: Sess
   }
   async function remove() {
     if (!settings || !await askDeveloperDelete({ message: t("developerTools.mcpToken.removeConfirm"),
-      detail: t("developerTools.mcpToken.removeDetail"), action: t("developerTools.mcpToken.removeAction") })) return;
+      detail: withConnectionLetIn(t("developerTools.mcpToken.removeDetail"), settings.clientName, settings.letIn, t), action: t("developerTools.mcpToken.removeAction") })) return;
     try {
       await deleteMcpToken(session, settings.id);
       pushRoute(developerToolsHref("mcp-tokens"));

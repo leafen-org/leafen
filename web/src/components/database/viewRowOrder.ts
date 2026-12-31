@@ -92,8 +92,9 @@ export const ROWS_COPIED_EVENT = "leafen:rows-copied";
  * Where copies of rows go in a view: its order as shown, the row they go
  * beside, and the rows of that row's group as shown.
  */
-export type CopiesPlace = { shown: readonly string[]; anchor: { id: string; side: "before" | "after" }; group: readonly string[] };
-/** Where rows pasted into their own database go: after every row, so last in the view and in each of its groups. */
+export type CopiesPlace = { shown: readonly string[]; anchor: { id: string; side: "before" | "after" }; group: readonly string[];
+  /** Rows pasted go there, below rows chosen that they may not be copies of. */ pasted?: boolean };
+/** Where rows pasted with none chosen go: after every row, so last in the view and in each of its groups. */
 export type PastedPlace = "last";
 
 /**

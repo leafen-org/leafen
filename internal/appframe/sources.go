@@ -3,6 +3,7 @@ package appframe
 import (
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -46,3 +47,15 @@ func FolderSource(origin, folder string) string {
 
 // DirectKinds are what a screen may reach an address directly for.
 var DirectKinds = []string{"connect", "font", "frame", "img", "media"}
+
+// DirectRules are what of a page's policy says where those come from, which a
+// page that stands open takes beside the one it came with (Narrow). Of two
+// policies it is the first, which names each kind of load
+// (PolicyNamingFilesOnce).
+func DirectRules(policy string) string {
+	policy, _, _ = strings.Cut(policy, ", ")
+	return strings.Join(slices.DeleteFunc(strings.Split(policy, "; "), func(rule string) bool {
+		name, _, _ := strings.Cut(rule, " ")
+		return !slices.Contains(DirectKinds, strings.TrimSuffix(name, "-src"))
+	}), "; ")
+}

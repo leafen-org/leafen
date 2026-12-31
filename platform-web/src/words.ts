@@ -6,9 +6,11 @@
 // drawn (readWords). A word names what fills it in braces: {app}, the app's
 // name.
 import { heldApart, readAsSaid } from "@leafen/shared-web/countedWords";
+import { filledLine } from "@leafen/shared-web/koreanParticles";
 import { resolveSupportedLanguage } from "@leafen/shared-web/languages";
 import { languageWritten, readWriting } from "@leafen/shared-web/languageWriting";
 import { readsFromRight } from "@leafen/shared-web/readingSides";
+import { waysIn } from "@leafen/shared-web/waysWhole/ways";
 import en from "./locales/en/platform.json";
 import { currentTheme } from "./theme";
 
@@ -19,6 +21,7 @@ type Words = Partial<{ [S in Section]: Partial<Catalog[S]> }>;
 const bundles = import.meta.glob<Words>(["./locales/*/platform.json", "!./locales/en/platform.json"], { import: "default" });
 const pathOf = (language: string) => `./locales/${language}/platform.json`;
 const catalogs: Record<string, Words> = { en };
+waysIn(en);
 
 /** The language the frame has words in for one a person reads, or a guest's browser names ("zh-TW" is zh-Hant): Leafen's, else English. */
 function spoken(language: string): string {
@@ -39,6 +42,7 @@ export async function readWords(language: string): Promise<void> {
     const read = await bundles[pathOf(own)]?.().catch(() => undefined);
     if (read) catalogs[own] = Object.fromEntries(Object.entries(read).map(([section, words]) => [section,
       Object.fromEntries(Object.entries(words).map(([word, line]) => [word, readAsSaid(line, own)]))])) as Words;
+    waysIn(read);
   }
   await writing;
 }
@@ -63,8 +67,12 @@ export function withApp(word: string, app: string): string {
 
 /** A word with names in it, each set apart where the screen reads from the right: an app's "Notes (v2)" keeps its brackets there. */
 export function withNames(word: string, names: Record<string, string>): string {
-  return Object.entries(names).reduce((line, [key, name]) => line.replaceAll(`{${key}}`, readsFromRight() ? heldApart(name) : name), word);
+  return filledLine(word, (key) => names[key] === undefined ? undefined : readsFromRight() ? heldApart(names[key]) : names[key]);
 }
+
+/** The line that says how many people a press asks again whether to allow an app (internal/platform/asks_again.go), in the words of the window it is in; none for no one. */
+export const asksAgainSaid = (text: { asksAgain: string; asksAgainOne: string }, people: number | undefined, language: string): string[] =>
+  people ? [people === 1 ? text.asksAgainOne : withNames(text.asksAgain, { people: people.toLocaleString(language) })] : [];
 
 /** A refusal's words by its code, where the screen has some. */
 export function refusalIn(words: object, code: string): string | undefined {

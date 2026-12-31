@@ -171,6 +171,7 @@
     }
   },
   "logOutAll": "Log keluar daripada semua akaun",
+  "logOutAllStillIn": "Masih log masuk: {{accounts}}",
   "settings": "Tetapan",
   "memberCount_other": "{{count}} ahli",
   "workspaceExportPhase_scope": "Menyemak kandungan eksport",
@@ -257,7 +258,6 @@
   "moreMenu": "Lagi",
   "moreMenuTip": "Pustaka, Tong Sampah, lain-lain…",
   "phoneTabBar": "Navigasi",
-  "phoneMembers": "Ahli",
   "phoneSettings": "Pemberitahuan & tetapan",
   "manualOrderConfirm": "Gunakan susunan manual sebagai ganti?",
   "manualOrderConfirmDetail": "Susunan manual yang anda tetapkan sebelum ini dalam {{section}} akan hilang.",

@@ -60,12 +60,17 @@
     "textNoAddress": "Die Daten dieses Servers wurden auf einen anderen Server verschoben. Hier vorgenommene Änderungen werden nicht gespeichert. Öffne Leafen unter der Adresse des Servers, der die Daten übernommen hat.",
     "open": "Neuen Server öffnen",
     "paused": "Dieser Server kann seinen Backup-Speicherort gerade nicht erreichen, und sein Standby-Server könnte übernehmen. Daher nimmt er keine Änderungen an, bis er seinen Backup-Speicherort wieder erreichen kann.",
+    "handingOver": "Dieser Server übergibt gerade an seinen Standby-Server und nimmt daher keine Änderungen an.",
     "standby": "Dies ist ein Standby-Server: Er folgt einem anderen Server und nimmt keine eigenen Änderungen an, da seine Daten – einschließlich Konten und Admins – ersetzt werden, wenn er übernimmt.",
     "standbyOf": "Dies ist der Standby-Server von {{address}}: Er nimmt keine eigenen Änderungen an, denn beim Übernehmen werden seine Daten einschließlich Konten und Admins durch die jenes Servers ersetzt.",
     "openPrimary": "Primärserver öffnen",
     "tookOver": "Dieser Server antwortet nicht, und sein Standby-Server {{address}} hat übernommen.",
     "openPair": "Dort fortfahren",
+    "another": "Unter dieser Adresse läuft jetzt ein anderer Leafen-Server. Deine Anmeldung und alles, was noch nicht gespeichert ist, bleiben auf diesem Gerät, und es geht automatisch weiter, sobald dein Server wieder da ist.",
+    "anotherGo": "Diesen Server verwenden",
     "workspace": "Dieser Workspace wurde auf einen anderen Server verschoben und nimmt hier keine Änderungen mehr an.",
+    "workspaceAt": "Dieser Workspace wurde auf einen anderen Server ({{address}}) verschoben und nimmt hier keine Änderungen mehr an.",
+    "startScreen": "Auf einen anderen Server ({{address}}) verschoben: {{workspaces}}.",
     "workspaceSending": "Dieser Workspace wird auf einen anderen Server verschoben und nimmt hier keine Änderungen an."
   },
   "properAddress": {
@@ -110,6 +115,7 @@
     "formHome": "Dieser Server ist vorerst nur in seinem eigenen Netzwerk erreichbar (im selben Büro oder zu Hause). Auch wenn du den Link sendest, kann niemand außerhalb davon dieses Formular öffnen.",
     "appLoopback": "Dieser Server ist vorerst nur auf dem Computer erreichbar, auf dem Leafen läuft. Auch mit einem Link kann niemand sonst diese App öffnen.",
     "appHome": "Dieser Server ist vorerst nur im selben Netzwerk erreichbar (im Büro oder zu Hause). Auch mit einem Link kann niemand außerhalb davon diese App öffnen.",
+    "devicesFirst": "Smartphones und andere Computer können diesen Server öffnen, sobald der Zugriff von außen aktiviert ist.",
     "askAdministrator": "Bitte die Server-Admins, den Zugriff von außen zu aktivieren.",
     "turnOn": "Zugriff von außen aktivieren",
     "keepAddress": "Dauerhafte Adresse festlegen"

@@ -83,6 +83,9 @@ func takeInvitationSignedIn(event *core.RequestEvent) error {
 		}
 		if strings.HasPrefix(token, serviceInvitationTokenPrefix) {
 			response, err = takeServiceInvitation(txApp, user, token, mailed, input.WithoutEmail, asked, time.Now())
+			if err == nil && response.arrived {
+				err = keepServiceArrival(txApp, token, user.Id, false)
+			}
 			return err
 		}
 		if strings.HasPrefix(token, pageGuestLinkTokenPrefix) {
@@ -118,7 +121,7 @@ func takeInvitationSignedIn(event *core.RequestEvent) error {
 		recheckCollaborationAccessAfterCommit(event.App)
 	}
 	if response.arrived {
-		tellServiceArrival(event.Request.Context(), event.App, token, user.Id, false)
+		tellServiceArrival(event.Request, event.App, token, user.Id)
 	}
 	if response.addressTaken != "" {
 		noticeAccountSecurityChange(event, user.Id, securityChangeEmailAdded, response.addressTaken)

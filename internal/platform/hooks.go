@@ -3,10 +3,8 @@ package platform
 import (
 	"context"
 	"crypto/rand"
-	"crypto/sha256"
 	"database/sql"
 	"encoding/base64"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -33,6 +31,9 @@ const (
 	maxHooks = 20
 	// hookTries is how often a delivery is run before it is let go.
 	hookTries = 5
+	// hookRestMost is longer than the longest wait between two of them: a call
+	// that waits for longer waits by a clock since put back.
+	hookRestMost = 30 * time.Minute
 	// hooksPerMinute bounds what each hook takes a minute.
 	hooksPerMinute = 600
 )
@@ -86,15 +87,48 @@ func (manifest Manifest) hook(key string) (hookPart, bool) {
 // receiveHook takes an outside service's call: POST /a/<slug>/_/hooks/<key>.
 func (service *Service) receiveHook(response http.ResponseWriter, request *http.Request) {
 	ctx, now := request.Context(), appNow()
+	const tooLarge = "A webhook's body is at most 1 MB."
+	if request.ContentLength > outbound.HookBodyBytes {
+		refuse(response, http.StatusRequestEntityTooLarge, "hook_too_large", tooLarge)
+		return
+	}
 	app, held := service.app(request.PathValue("slug"))
 	hook, declared := hookPart{}, false
 	if held {
 		hook, declared = app.manifest.hook(request.PathValue("key"))
 	}
 	if !declared {
-		refuse(response, http.StatusNotFound, "hook_not_found", "No such webhook.")
+		refuseHook(response)
 		return
 	}
+	// Whoever called hears why of nothing: only the administrator does (hook_refused.go).
+	refused := func(why string) {
+		service.hookRefusals.Refused(app.manifest.ID, hook.Key, "", why, now)
+		refuseHook(response)
+	}
+	secret, why, err := service.hookSecret(ctx, app, hook)
+	if err != nil {
+		refuse(response, http.StatusInternalServerError, "hook_unkept", "The call wasn't kept; send it again.")
+		return
+	}
+	if why == "" {
+		why = outbound.HookUnproven(request, hook.Verify, secret, time.Now())
+	}
+	if why != "" {
+		refused(why)
+		return
+	}
+	body, err := io.ReadAll(io.LimitReader(request.Body, outbound.HookBodyBytes+1))
+	if err != nil || len(body) > outbound.HookBodyBytes {
+		refuse(response, http.StatusRequestEntityTooLarge, "hook_too_large", tooLarge)
+		return
+	}
+	delivery, why := outbound.VerifyHook(request, body, hook.Verify, secret, time.Now())
+	if why != "" {
+		refused(why)
+		return
+	}
+	// How the app and the server stand is told to a caller with the secret alone.
 	if !app.runs() {
 		refuse(response, http.StatusServiceUnavailable, "hook_stopped", "The app is stopped; send it again later.")
 		return
@@ -105,27 +139,7 @@ func (service *Service) receiveHook(response http.ResponseWriter, request *http.
 		refuse(response, http.StatusServiceUnavailable, reasonDiskLow, errDiskLow.Message)
 		return
 	}
-	body, err := io.ReadAll(io.LimitReader(request.Body, outbound.HookBodyBytes+1))
-	if err != nil || len(body) > outbound.HookBodyBytes {
-		refuse(response, http.StatusRequestEntityTooLarge, "hook_too_large", "A webhook's body is at most 1 MB.")
-		return
-	}
-	secret := ""
-	sealed := ""
-	if service.db.QueryRowContext(ctx, `SELECT sealed FROM hook_secrets WHERE app_id = ? AND key = ?`, app.manifest.ID, hook.Key).Scan(&sealed) == nil &&
-		service.checks.Unseal != nil {
-		secret, _ = service.checks.Unseal(sealed)
-	}
-	delivery, ok := outbound.VerifyHook(request, body, hook.Verify, secret, time.Now())
-	if !ok {
-		refuse(response, http.StatusUnauthorized, "hook_refused", "The call doesn't carry the webhook's secret.")
-		return
-	}
-	if len(delivery) > 200 {
-		digest := sha256.Sum256([]byte(delivery))
-		delivery = "long:" + hex.EncodeToString(digest[:])
-	}
-	if delivery != "" {
+	if delivery = outbound.HookDelivery(delivery); delivery != "" {
 		existing := ""
 		// Read by the index of the calls that carry a delivery, which this names.
 		if service.db.QueryRowContext(ctx, `SELECT id FROM hook_events WHERE app_id = ? AND hook = ? AND delivery = ? AND delivery <> ''`,
@@ -137,6 +151,7 @@ func (service *Service) receiveHook(response http.ResponseWriter, request *http.
 	}
 	release, admitted := hookLimits.Admit(app.manifest.ID, hook.Key, now)
 	if !admitted {
+		service.hookRefusals.Refused(app.manifest.ID, hook.Key, "", outbound.HookLimited, now)
 		refuse(response, http.StatusTooManyRequests, "hook_limited", "The webhook took too many calls this minute.")
 		return
 	}
@@ -202,15 +217,16 @@ type hookView struct {
 	Failed    int    `json:"failed,omitempty"`
 	LastError string `json:"lastError,omitempty"`
 	Last      string `json:"last,omitempty"`
+	hookRefusedView
 }
 
 // hooksOf is an app's webhooks for the administrator.
 func (service *Service) hooksOf(request *http.Request, app *installed, language string) []hookView {
 	origin, _ := service.outward(request)
-	views := []hookView{}
+	views, refused := []hookView{}, service.hooksRefused(request.Context(), app.manifest.ID)
 	for _, hook := range app.manifest.Webhooks {
 		view := hookView{Key: hook.Key, Name: nameIn(hook.Name, language), Verify: hook.Verify,
-			Address: origin + Prefix + app.manifest.Slug + "/_/hooks/" + hook.Key}
+			Address: origin + Prefix + app.manifest.Slug + "/_/hooks/" + hook.Key, hookRefusedView: refused[hook.Key]}
 		made := 0
 		_ = service.db.QueryRowContext(request.Context(), `SELECT count(*) FROM hook_secrets WHERE app_id = ? AND key = ?`, app.manifest.ID, hook.Key).Scan(&made)
 		view.Made = made > 0
@@ -275,11 +291,12 @@ func (service *Service) adminHook(response http.ResponseWriter, request *http.Re
 	answer(response, map[string]any{"ok": true, "secret": secret, "address": address, "verify": hook.Verify})
 }
 
-// dropHooks forgets an app's webhooks' secrets, what waits for it and the
-// changes it lost as it is removed.
+// dropHooks forgets an app's webhooks' secrets and the calls they refused as
+// it is removed.
 func dropHooks(ctx context.Context, tx *sql.Tx, appID string) error {
 	_, err := tx.ExecContext(ctx, `DELETE FROM hook_secrets WHERE app_id = ?`, appID)
-	return err
+	_, refused := tx.ExecContext(ctx, `DELETE FROM hook_refusals WHERE app_id = ?`, appID)
+	return errors.Join(err, refused)
 }
 
 // dropRemovedAppsCalls lets go of a removed app's notices, the calls its

@@ -1,21 +1,20 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { ChevronRight, ChevronUpDown, GroupPeopleIcon } from "@/icons/leafen";
-import { publicMutationRoles, type PublicMutationTeamspace } from "@/publicMutationWire.generated";
-import { sharePermissionLabel, TopBarSharePermissionPicker, type ShareRoleChoice } from "./TopBarSharePermissionPicker";
+import type { PublicMutationTeamspace } from "@/publicMutationWire.generated";
+import { PAGE_SHARE_ROLES, sharePermissionLabel, TopBarSharePermissionPicker, type ShareRoleChoice } from "./TopBarSharePermissionPicker";
 import { styles } from "./topBarStyles";
 import access from "./TopBarShareAccess.module.css";
 import inherited from "./TopBarShareInherited.module.css";
 import { KeptIconGlyph } from "@/components/teamspace/KeptIconGlyph";
 import { nameInitial } from "@/lib/nameInitial";
+import { useSidebarLayout } from "@/components/shell/AppShell";
+import { SharePhoneGroupMark, SharePhoneGroupRow, SharePhonePerson, SharePhonePersonText } from "./TopBarSharePhone";
 import { ShareRowTip, ShareRowTipPage } from "./ShareRowTip";
 import { shareTeamspaceName } from "./topBarShareModel";
 import { isClosedName } from "@/lib/closedMentions";
 
 export type TeamspaceShareGroup = "owner" | "member";
-
-// A group may also have no access to a page.
-const ROLES: ShareRoleChoice[] = [publicMutationRoles.fullAccess, publicMutationRoles.edit, publicMutationRoles.comment, publicMutationRoles.view, "none"];
 
 /**
  * What the teamspace's closed row says of its owners' and members' roles on
@@ -43,13 +42,16 @@ export function teamspaceOverviewRole(teamspace: Pick<PublicMutationTeamspace, "
  * it overrides the pages above — a database row's page unlinks from its
  * database's. Nobody changes the group they are in.
  */
-export function TopBarShareTeamspace({ teamspace, disabled, readOnly, linked, onChange }: {
+export function TopBarShareTeamspace({ teamspace, roles = PAGE_SHARE_ROLES, disabled, readOnly, linked, onChange }: {
   teamspace: PublicMutationTeamspace; disabled: boolean; readOnly: boolean;
+  /** What the page gives, to which a group's menu adds no access. */
+  roles?: ShareRoleChoice[];
   /** The page's sharing follows its teamspace's still (no unlink banner). */
   linked: boolean;
   onChange(group: TeamspaceShareGroup, role: ShareRoleChoice): void;
 }) {
   const { t } = useTranslation("topBar");
+  const { phone } = useSidebarLayout(true);
   const tips = useTeamspaceRowTips(teamspace, linked);
   const [open, setOpen] = useState(false), name = shareTeamspaceName(teamspace.name);
   const overview = teamspaceOverviewRole(teamspace);
@@ -57,6 +59,24 @@ export function TopBarShareTeamspace({ teamspace, disabled, readOnly, linked, on
     { group: "owner", label: t("teamspaceOwners"), count: t("teamspaceOwnerCount", { count: teamspace.ownerCount }), role: teamspace.ownerRole },
     { group: "member", label: t("teamspaceMembersGroup"), count: t("teamspaceMemberCount", { count: teamspace.memberCount }), role: teamspace.role },
   ];
+  const overviewLabel = overview === "mixed" ? t("teamspaceMixedAccess") : overview === "limited" ? t("teamspaceLimitedAccess") : sharePermissionLabel(overview, t);
+  const mark = <KeptIconGlyph icon={teamspace.icon} fallback={nameInitial(name)} />;
+  const picker = ({ group, role }: typeof groups[number], phoneRow?: ReactNode) => <TopBarSharePermissionPicker more={Boolean(phoneRow)} person={phoneRow}
+    value={role} roles={[...roles, "none"]} readOnly={readOnly} disabled={disabled || teamspace.viewerGroup === group}
+    note={teamspace.changeUnlinks ? t("teamspaceRoleNote") : undefined}
+    onChange={next => { if (next !== role) onChange(group, next); }} />;
+  // A phone's is a person's row, as those a page above gives have it, and so are the two groups it opens to.
+  if (phone) return <>
+    <SharePhoneGroupRow icon={mark} name={t("teamspaceMembers", { name })} count={t("inheritedPeople", { count: teamspace.memberCount })}
+      role={overviewLabel} expanded={open} onPress={() => setOpen(current => !current)} data={{ "data-share-teamspace-row": "" }} />
+    {open ? groups.map(entry => {
+      const face = <SharePhoneGroupMark><GroupPeopleIcon pixels={20} weight="fill" /></SharePhoneGroupMark>;
+      const text = <SharePhonePersonText name={entry.label} you={false} role={`${entry.count} · ${sharePermissionLabel(entry.role, t)}`} />;
+      return <SharePhonePerson key={entry.group} face={face} data={{ "data-share-teamspace-group": entry.group }}>
+        {text}{picker(entry, <>{face}{text}</>)}
+      </SharePhonePerson>;
+    }) : null}
+  </>;
   return <>
     <button type="button" className={`${styles.shareRow} ${inherited.groupRow} ${inherited.teamspaceHead}`} aria-expanded={open}
       onClick={() => setOpen(current => !current)} data-share-tip-row data-share-teamspace-row
@@ -65,23 +85,20 @@ export function TopBarShareTeamspace({ teamspace, disabled, readOnly, linked, on
       <span className={inherited.groupLead} aria-hidden="true">
         <ChevronRight size="regular" className={`${inherited.groupChevron} ${inherited.teamspaceChevron}`} />
         <span className={`${access.teamspaceIcon} ${inherited.teamspaceLeadIcon}`}>
-          <KeptIconGlyph icon={teamspace.icon} fallback={nameInitial(name)} />
+          {mark}
         </span>
       </span>
       <ShareRowTip className={styles.shareText} text={tips.head}><span className={inherited.groupTitle}>{t("teamspaceMembers", { name })}</span>
         <span>{t("teamspacePeople", { count: teamspace.memberCount })}</span></ShareRowTip>
       {open ? null : <span className={`${styles.sharePermission} ${inherited.teamspaceRole}`}>
-        {overview === "mixed" ? t("teamspaceMixedAccess") : overview === "limited" ? t("teamspaceLimitedAccess")
-          : sharePermissionLabel(overview, t)} <ChevronUpDown size="tiny" aria-hidden="true" />
+        {overviewLabel} <ChevronUpDown size="tiny" aria-hidden="true" />
       </span>}
     </button>
-    {open ? groups.map(({ group, label, count, role }) => <div key={group} className={`${styles.shareRow} ${inherited.teamspaceGroup}`}
-      data-share-tip-row data-share-teamspace-group={group}>
+    {open ? groups.map(entry => <div key={entry.group} className={`${styles.shareRow} ${inherited.teamspaceGroup}`}
+      data-share-tip-row data-share-teamspace-group={entry.group}>
       <span className={`${inherited.groupIcon} ${inherited.teamspaceGroupIcon}`} aria-hidden="true"><GroupPeopleIcon pixels={20} weight="fill" /></span>
-      <ShareRowTip className={styles.shareText} text={tips[group]}><span>{label}</span><span>{count}</span></ShareRowTip>
-      <TopBarSharePermissionPicker value={role} roles={ROLES} readOnly={readOnly} disabled={disabled || teamspace.viewerGroup === group}
-        note={teamspace.changeUnlinks ? t("teamspaceRoleNote") : undefined}
-        onChange={next => { if (next !== role) onChange(group, next); }} />
+      <ShareRowTip className={styles.shareText} text={tips[entry.group]}><span>{entry.label}</span><span>{entry.count}</span></ShareRowTip>
+      {picker(entry)}
     </div>) : null}
   </>;
 }

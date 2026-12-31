@@ -20,6 +20,7 @@ import { TabBlockMenu } from "./TabBlockMenu";
 import { blockLinkTarget } from "@/lib/blockAddress";
 import { linkedBlockShown, revealLinkedBlock } from "./useBlockAnchorScroll";
 import { focusMadeLine } from "./focus";
+import { heldMark } from "./heldControlPress";
 import { blockItemText } from "./blockItemLabels";
 import { tabItemName } from "./tabItemName";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
@@ -254,7 +255,8 @@ export function TabBlockContent({
     if (adapter.readOnly) return;
     typedRename.settle();
     const label = editingLabel.trim() || blockItemText("common.untitled");
-    adapter.changeText(item, label);
+    // A name left as it was isn't written over: what it mentions stays a mention, whoever may not open it reading it in other words.
+    if (label !== renameBeganWith.current || typedRename.restoreValue() !== null) adapter.changeText(item, label);
     setEditingTabId(null);
     focusTab(item.id);
   }
@@ -295,7 +297,7 @@ export function TabBlockContent({
 
   if (items.length === 0) {
     return <div className={styles.tabBlock}>
-      <button type="button" contentEditable={false} className={styles.toggleEmptyChild} disabled={adapter.readOnly}
+      <button type="button" contentEditable={false} className={styles.toggleEmptyChild} disabled={adapter.readOnly} data-press-to-block={heldMark(adapter)}
         aria-label={blockItemText("tabs.add")} title={blockItemText("tabs.add")} onClick={addTab}>
         {blockItemText("tabs.emptyGroup")}
       </button>
@@ -386,7 +388,7 @@ export function TabBlockContent({
     {activeTab && renderPanel ? <div id={panelId} className={styles.tabPanel} role="tabpanel"
       aria-labelledby={tabButtonId(block.id, activeTab.id)}>
       {panels.get(activeTab.id) ?? <button type="button" contentEditable={false} className={styles.toggleEmptyChild} data-empty-hint
-        disabled={adapter.readOnly} aria-label={blockItemText("tabs.addBlockInsideEmpty")}
+        disabled={adapter.readOnly} data-press-to-block={heldMark(adapter)} aria-label={blockItemText("tabs.addBlockInsideEmpty")}
         title={blockItemText("tabs.addBlockInside")} onClick={() => focusMadeLine(() => adapter.insertChild(activeTab.id), activeTab.id)}>{blockItemText("tabs.empty")}</button>}
     </div> : null}
   </div>;

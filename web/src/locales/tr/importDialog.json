@@ -52,7 +52,7 @@
     "items": [
       "app.notion.com/developers/connections adresini açın (Notion'un geliştirici araçlarındaki “Developer connections”) ve Notion isterse oturum açın. Yalnızca o Notion çalışma alanının sahibi bağlantı oluşturabilir (Business ve Enterprise planlarında sahipler üyelere de izin verebilir); sahibi değilseniz bir sahipten oluşturmasını isteyin.",
       "Listede daha önce Leafen için oluşturduğunuz bir bağlantı varsa yeni bir tane oluşturmak yerine onu açın (artık kullanmadığınız bir bağlantıyı kendi sayfasındaki “Danger zone” bölümünden silebilirsiniz). Aksi takdirde “New connection” düğmesine tıklayın, “Connection name” alanına Leafen gibi bir ad yazın, “Development workspace” alanında taşınacak çalışma alanının seçili olduğundan emin olun (sonradan değiştirilemez), “Authentication method” altında “API token” seçili kalsın, “Token expiration” ayarını “No expiration” olarak bırakın ve “Create connection” düğmesine tıklayın. Belirtecin süresi dolarsa daha sonra “Değişiklikleri yeniden içe aktar” çalışmaz. Bağlantı oluşturmak, Notion'un geliştirici şartlarını kabul etmek anlamına gelir.",
-      "Bağlantının sayfasında “Content access” bölümünü açın ve “Edit access” düğmesine tıklayın. Açılan pencerede sayfalar gruplar hâlinde yer alır (ekip alanlarınız, sizinle paylaşılan sayfalar, özel sayfalarınız): her grubu açın, taşınacak üst düzey sayfaları işaretleyin ve “Save” düğmesine tıklayın. Altlarındaki sayfalar da birlikte gelir.",
+      "Bağlantının sayfasında “Content access” bölümünü açın ve “Edit access” düğmesine tıklayın. Açılan pencerede sayfalar gruplar hâlinde yer alır (ekip alanlarınız, sizinle paylaşılan sayfalar, özel sayfalarınız): her grubu açın, taşınacak üst düzey sayfaları işaretleyin ve “Save” düğmesine tıklayın. Altlarındaki sayfalar da birlikte gelir. Bu bağlantıdan tek başına çıkarılmış bir sayfa gelmez; bu bir veritabanı satırıysa Notion bunu söylemez ve Leafen de eksik olduğunu size bildiremeyebilir.",
       "“Configuration” bölümüne dönün, “Capabilities” altında “Read content” ve “Read comments” seçeneklerini işaretleyin (“Read comments” olmadan yorumlar gelmez). Leafen yalnızca okur; bu yüzden “Update content”, “Insert content” ve “Insert comments” kapalı kalabilir. “User capabilities” altında “Read user information including email addresses” seçeneğini seçin (böylece Notion'daki kişiler e-postalarına göre Leafen üyeleriyle eşleşir ve davet edilebilir). Ardından “API token” seçeneğinin yanındaki kopyalama düğmesiyle belirteci (ntn_…) kopyalayın. Belirtecin altında “Expires …” görünüyorsa önce “New token expiration” ayarını “No expiration” yapın ve yanındaki yenileme düğmesiyle yeni bir belirteç oluşturun."
     ],
     "token": "Ardından belirteci aşağıdaki “Notion API belirteci” alanına girin."
@@ -145,12 +145,18 @@
     "filesAllIn": "Gelmeyen dosyalar artık yerlerinde.",
     "someFailed_one": "{{total}} öğenin {{failed}} tanesi içe aktarılamadı.",
     "someFailed_other": "{{total}} öğenin {{failed}} tanesi içe aktarılamadı.",
+    "someIn_one": "{{count}} dosya içe aktarıldı.",
+    "someIn_other": "{{count}} dosya içe aktarıldı.",
     "unfinished": "“{{names}}” içe aktarma işlemi tamamlanmadı — {{total}} dosyadan {{imported}} tanesi içe aktarıldı. Kalan {{remaining}} dosyayı içe aktarmak için aynı dosyaları aynı yer için yeniden seçin.",
     "unfinishedSending": "“{{names}}” içe aktarma işlemi tamamlanmadı — gönderme {{total}} dosyadan {{imported}} tanesinde durdu, bu yüzden henüz hiçbir şey içe aktarılmadı. Kalan {{remaining}} dosyayı gönderip içe aktarmak için aynı dosyaları aynı yer için yeniden seçin.",
     "endedShort": "{{total}} dosyadan {{imported}} tanesi içe aktarıldı. Kalan {{remaining}} dosyayı içe aktarmak için aynı dosyaları aynı yer için yeniden seçin.",
     "title_one": "İçe aktarılacak {{count}} dosya",
     "title_other": "İçe aktarılacak {{count}} dosya",
     "lossNote": "Her dosya kendi sayfası (bir CSV kendi veritabanı) olur ve bir ZIP klasörlerini sayfa olarak korur. Biçimlendirme, bağlantılar, tablolar ve resimler korunur; renkler, yorumlar ve sayfa düzeni korunmaz.",
+    "reading": "Dosyalar okunuyor…",
+    "nothingInZip": "Bu ZIP'te içe aktarılacak dosya yok.",
+    "noPages": "Bu dosyaların hiçbiri sayfaya dönüşemiyor, bu yüzden hiçbir şey içe aktarılmadı.",
+    "pdfOnItsOwn": "Bir PDF'yi ZIP'ten çıkarın ve sayfaya dönüşmesi için tek başına içe aktarın.",
     "start": "Tümünü içe aktar",
     "pending": "Bekliyor",
     "converting": "Dönüştürülüyor",
@@ -263,6 +269,8 @@
       "page_link_other": "{{count}} sayfa bağlantısı — {{why}}",
       "database_template_one": "{{count}} veritabanı şablonu — {{why}}",
       "database_template_other": "{{count}} veritabanı şablonu — {{why}}",
+      "row_one": "{{count}} satır — {{why}}",
+      "row_other": "{{count}} satır — {{why}}",
       "what": {
         "page": "Sayfa",
         "page_or_database": "Sayfa veya veritabanı",
@@ -271,6 +279,7 @@
         "synced_block": "Senkronize blok",
         "page_link": "Sayfa bağlantısı",
         "database_template": "Veritabanı şablonu",
+        "row": "Satır",
         "block": "Blok"
       },
       "why": {
@@ -304,13 +313,14 @@
         "database_unavailable": "Notion'un vermediği ya da kaynağı gelmeyen bir veritabanı",
         "linked_source_outside": "bu içe aktarmaya dahil edilmeyen bir veritabanını gösterir — o veritabanı da dahil edilerek içe aktarılırsa o da gelir",
         "linked_source_outside_named": "bu içe aktarmaya dahil edilmeyen “{{source}}” adlı veritabanını gösterir — o veritabanı da dahil edilerek içe aktarılırsa o da gelir",
-        "linked_source_unavailable": "Notion, gösterdiği veritabanını bu bağlantıya vermedi",
+        "linked_source_unavailable": "Notion, bu görünümün orijinal veritabanını bu bağlantıya vermedi",
         "view_type_unsupported": "Leafen'de olmayan bir görünüm düzeni",
         "object_name_ambiguous": "birkaç satır aynı adı paylaştığı için ilişkilendirilmedi",
         "view_setting_omitted": "bazı görünüm ayarları aktarılamadı",
         "view_property_unresolved": "gelmeyen bir özelliğe başvuran görünüm",
         "stale_hidden_view_property_setting_ignored": "artık var olmayan bir özelliğin gizli ayarı atlandı",
         "view_row_order_unavailable": "Notion elle ayarlanan sırayı vermiyor",
+        "view_subitems_not_said": "alt öğelerin ilişkisi gibi görünen bir ilişkisi var, ancak Notion alt öğelerin açık olup olmadığını bildirmiyor — bunları kullandıysanız Leafen'de veritabanının Diğer ayarlar bölümünden Alt öğeler'i açın ve o ilişkiyi seçin",
         "view_subitems_relation_unknown": "Notion hangi ilişkinin alt öğeleri iç içe yerleştirdiğini söylemiyor — Leafen'de veritabanının Diğer ayarlar bölümünde Alt öğeleri açıp onu seçin",
         "property_values_preserved": "planın tercihine göre Notion'un gösterdiği gibi metin olarak korundu",
         "page_not_given": "atlandı, çünkü Notion bu bağlantıya vermedi",
@@ -318,7 +328,8 @@
         "moved_not_given": "Notion bu kez bu bağlantıya vermedi; daha önce taşındığı gibi bırakıldı",
         "synced_block_not_given": "atlandı, çünkü Notion orijinalini bu bağlantıya vermedi",
         "link_target_not_given": "atlandı, çünkü Notion işaret ettiği sayfayı bu bağlantıya vermedi",
-        "template_not_given": "atlandı, çünkü Notion bu bağlantıya vermedi"
+        "template_not_given": "atlandı, çünkü Notion bu bağlantıya vermedi",
+        "row_not_given": "başka satırların ilişki kurduğu bu içerik, Notion bu bağlantıya vermediği için atlandı"
       }
     },
     "notGiven_one": "Notion'un bu bağlantıya vermedikleri: {{count}} — Notion'u tamamen bırakmadan önce buna bakın.",
@@ -370,7 +381,18 @@
     "formValues_one": "{{count}} form alanına yazılan değer içe aktarılamadı",
     "formValues_other": "{{count}} form alanına yazılan değer içe aktarılamadı",
     "pdfParts_one": "PDF'in {{count}} bölümü okunamadı",
-    "pdfParts_other": "PDF'in {{count}} bölümü okunamadı"
+    "pdfParts_other": "PDF'in {{count}} bölümü okunamadı",
+    "otherFiles_one": "{{count}} dosya sayfaya dönüşmedi",
+    "otherFiles_other": "{{count}} dosya sayfaya dönüşmedi",
+    "automationsToChoose_one": "{{count}} otomasyon duraklatılmış olarak geldi: aşağıdakileri yeniden seçin, ardından otomasyonu açın",
+    "automationsToChoose_other": "{{count}} otomasyon duraklatılmış olarak geldi: aşağıdakileri yeniden seçin, ardından otomasyonları açın",
+    "buttonsToChoose_one": "{{count}} düğmede yeniden seçilmesi gereken eylemler var",
+    "buttonsToChoose_other": "{{count}} düğmede yeniden seçilmesi gereken eylemler var"
+  },
+  "chooseAgain": {
+    "actions_one": "eylem {{numbers}}",
+    "actions_other": "eylem {{numbers}}",
+    "trigger": "tetikleyicisi veya uygulandığı görünüm"
   },
   "archive": {
     "targetNotFresh": "Leafen dosyası yalnızca boş bir çalışma alanına içe aktarılabilir. Çalışma alanı menüsünde “Yeni çalışma alanı” seçeneğini, ardından “Başka bir Leafen'den içe aktar” seçeneğini seçin; dosya oraya içe aktarılır.",
@@ -392,6 +414,17 @@
     "copied": "Çalışma alanı içeriği güvenle kopyalandı",
     "leftOut_one": "{{count}} yer dışında her şey geldi; orası boş veya eskisinden daha basit: {{pages}}",
     "leftOut_other": "{{count}} yer dışında her şey geldi; bu yerler boş veya eskisinden daha basit: {{pages}}",
+    "lost": {
+      "icon": "simge",
+      "cover": "kapak",
+      "style": "stil",
+      "reactions": "tepkiler",
+      "verification": "doğrulama",
+      "wiki": "wiki ayarları",
+      "times": "tarihler",
+      "people": "oluşturan kişi",
+      "formatting": "metin biçimlendirmesi"
+    },
     "openFirstPage": "İlk sayfayı aç",
     "diagnosticId": "Tanılama ID'si: {{id}}",
     "errorDetail": "Teknik ayrıntı: {{detail}}",
@@ -406,10 +439,14 @@
     "intoWorkspaceBody": "Bu çalışma alanında zaten sayfalar var; bu yüzden {{name}} bir taşıma olarak içeri alınır: altına gireceği sayfayı seçin ve nelerin taşınacağını kontrol edin; ilişkileri ve dosyalarıyla birlikte gelir. Kendi başına bir çalışma alanı olarak eksiksiz geri yüklemek için yeni bir çalışma alanı oluşturun.",
     "intoWorkspaceBodyChoose": "Bu çalışma alanında zaten sayfalar var; bu yüzden bir Leafen dosyası, seçtiğiniz bir sayfanın altına taşıma olarak içeri alınır; ilişkileri ve dosyalarıyla birlikte gelir. Birini kendi başına bir çalışma alanı olarak eksiksiz geri yüklemek için yeni bir çalışma alanı oluşturun.",
     "intoWorkspace": "İçeri al",
+    "againTitle": "Bir Leafen dosyasını yeniden içe aktar",
+    "againBody": "{{name}} içindekiler daha önce bu çalışma alanında <place>{{place}}</place> içine alınmıştı. Yeniden içe aktarmak, yeni olanları oraya ekler ve dosyada değişenleri günceller. Yalnızca burada değiştirdikleriniz kalır; dosyada da değişmiş yerlerde dosyadaki sürüm geçerli olur ve bunların nerede olduğunu görürsünüz.",
+    "again": "Yeniden içe aktar",
     "moveTitle": "Leafen dosyasını içe aktar",
     "moveRefused": "Leafen dosyası okunamadı. Leafen’den yeniden dışa aktarıp bir kez daha deneyin.",
     "moveRefusedWhy": "Leafen dosyası okunamadı — {{detail}}. Leafen’den yeniden dışa aktarıp bir kez daha deneyin.",
     "notLeafenFile": "Bu ZIP bir Leafen dosyası değil. Başka bir uygulama dışa aktardıysa, İçe Aktarma’da yukarıdaki “{{box}}” alanına koyun.",
+    "fileNewer": "Bu dosya daha yeni bir Leafen sürümüyle oluşturulmuş, bu yüzden burada henüz okunamıyor. Bu sunucudaki Leafen'i güncelleyin, ardından dosya içe aktarılabilir.",
     "fileDamaged": "Leafen dosyası hasarlı veya başka bir program tarafından yeniden sıkıştırılmış olduğundan okunamadı. Dosyayı Leafen’in dışa aktardığı haliyle seçin ya da Leafen’den yeniden dışa aktarın.",
     "fileStopped": "Leafen bu dosyayı içe aktarırken durdu. Tekrar deneyin.",
     "moveEarlierFailed": "Daha önce Leafen dosyalarından içe aktarılanlar yüklenemedi",
@@ -420,6 +457,11 @@
     "moveAgain": "Yeniden içe aktarmak için aynı sayfaları Leafen'den tekrar dışa aktarın ve İçe Aktarma'daki Leafen kartından o dosyayı seçin."
   },
   "csvWindow": {
+    "notCsv": {
+      "excel": "Bu bir Excel dosyası. Excel'de CSV olarak kaydedin, sonra o dosyayı seçin.",
+      "spreadsheet": "Bu bir e-tablo. Onu oluşturan programdan CSV olarak dışa aktarın, sonra o dosyayı seçin.",
+      "other": "Bu bir CSV dosyası değil. CSV olarak kaydedilmiş bir tablo seçin."
+    },
     "location": "İçe aktarma konumu",
     "searchPages": "Sayfa ara…",
     "searchPagesOrDatabases": "Sayfa veya veritabanı ara…",
@@ -537,7 +579,16 @@
     "tooMany_other": "Aynı anda en fazla {{count}} dosya seçebilirsiniz.",
     "tooLarge": "Her dosya en fazla {{size}} MiB olabilir.",
     "remove": "{{name}} öğesini kaldır",
-    "continue": "Devam et"
+    "continue": "Devam et",
+    "linkedNotes": {
+      "markdown": "Bu notlar birbirine bağlantılı. Bağlantılarını ve resimlerini korumak için bunları İçe Aktarma Araç Kutusu eklentisindeki Markdown araçlarıyla taşıyın. Burada devam ederseniz [[bağlantılar]] metin olarak kalır.",
+      "logseq": "Bu notlar birbirine bağlantılı. Bağlantılarını ve resimlerini korumak için bunları İçe Aktarma Araç Kutusu eklentisindeki Logseq aracıyla taşıyın. Burada devam ederseniz [[bağlantılar]] metin olarak kalır."
+    },
+    "linkedNotesMove": {
+      "markdown": "Markdown araçlarıyla taşı",
+      "logseq": "Logseq aracıyla taşı"
+    },
+    "linkedNotesInstall": "İçe Aktarma Araç Kutusu'nu kur"
   },
   "history": {
     "planChanged": "Plan değişti. Yeniden içe aktarma, öğeleri yeni planın belirttiği şekilde taşır.",
@@ -711,7 +762,7 @@
     "phaseStill": "{{time}} boyunca değişmedi — kendi kendine devam ediyor",
     "phaseReadMadeLater": "{{read}}. Okuma bitince Leafen hepsini birden oluşturur.",
     "phaseReadChangesLater": "{{read}}. Son tamamlanan taşımadaki ({{time}}) her şey burada; okuma bitince yalnızca Notion'da değişenler güncellenir.",
-    "tally": "{{made}} yeni oluşturuldu · {{changed}} değiştirildi · {{kept}} olduğu gibi bırakıldı",
+    "tally": "Her blok da sayıldığında: {{made}} yeni oluşturuldu · {{changed}} değiştirildi · {{kept}} olduğu gibi bırakıldı",
     "openReport": "İçe aktarma raporunu aç",
     "closeAnytime": "Bu pencereyi kapatabilirsiniz. İçe aktarma devam eder; bittiğinde veya durduğunda gelen kutunuza haber verilir.",
     "stopped": "İçe aktarma durdu.",
@@ -742,6 +793,12 @@
     "draftFailed": "İçe aktarma hazırlanamadı. Tekrar deneyin.",
     "done": "İçe aktarma tamamlandı",
     "moved": "Taşınan: sayfalar {{pages}} · veritabanları {{databases}} · satırlar {{rows}}",
+    "overwritten_one": "{{shown}} yer burada da değiştirilmişti; yerini kaynaktaki değişiklik aldı",
+    "overwritten_other": "{{shown}} yer burada da değiştirilmişti; bunların yerini kaynaktaki değişiklikler aldı",
+    "overwrittenWas": "Önceki hâli:",
+    "overwrittenWasEmpty": "boş",
+    "overwrittenMore_one": "{{shown}} tane daha içe aktarma raporunda.",
+    "overwrittenMore_other": "{{shown}} tane daha içe aktarma raporunda.",
     "movedPlanned": "Plan: sayfalar {{pages}} · veritabanları {{databases}} · satırlar {{rows}}.",
     "movedFewer": "Plandan eksik olanlar, Notion’un çalışmaya vermediği öğelerdir: taramadan sonra Notion’da silinmiş ya da taşınmış veya bu bağlantıyla paylaşılmamış bir kaynak.",
     "movedMore": "Plandan fazla olanları çalışma, taramanın ötesine geçerek buldu: satırların gövdesini de okuyup orada taramanın bulamadığı sayfa ve veritabanlarını buldu ya da bunlar taramadan sonra Notion'da oluşturuldu veya bu bağlantıya eklendi.",
@@ -865,14 +922,17 @@
     "stagingName": "{{name}} kaynağından taşınıyor",
     "bundleRefused": "Paket içe aktarılamadı. Eklentide yeniden oluşturmayı deneyin.",
     "bundleRefusedWhy": "Paket içe aktarılamadı — {{detail}}. Eklentide düzeltip yeniden oluşturun.",
+    "refusalDetails": "Ayrıntılar",
     "bundleUnreadable": "Eklentinin oluşturduğu paket dosyası okunamadı. Eklentide yeniden oluşturmayı deneyin.",
     "bundleNotFitting": "Leafen, eklentinin oluşturduğu paketin bazı bölümlerini içe aktaramıyor. Eklentide yeniden oluşturun, bu da işe yaramazsa eklentiyi yapan kişiye bildirin.",
     "bundleStopped": "Leafen paketi içe aktarırken durdu. Tekrar deneyin.",
     "allRoots": "Tümünü seç",
     "moreRoots": "Bunlar da dosyanın en üstünde, ancak geçen sefer içe aktarılmadı. Şimdi içe aktarmak için dilediklerinizi seçin.",
     "again": "Yeni paketten yeniden içe aktarılıyor",
-    "againLead": "Son planı yeniden çalıştırır: yeni olanlar içeri alınır, {{name}} içinde değişenler güncellenir ve bu çalışma alanında yaptığınız değişiklikler korunur.",
-    "earlier": "Bu araçtan bu çalışma alanına daha önce taşıma yaptınız. Aynı içeriği yeniden taşımak o içe aktarmayı sürdürür; diğer her şey ayrı taşınır.",
+    "renamed_one": "{{count}} not yeniden adlandırılmış veya taşınmış görünüyor, bu yüzden burada iki kez var: bir kez eski haliyle, bir kez şimdiki haliyle. Eskisine bir şey eklediyseniz bunu yenisine aktarın ve eskisini çöp kutusuna taşıyın.",
+    "renamed_other": "{{count}} not yeniden adlandırılmış veya taşınmış görünüyor, bu yüzden her biri burada iki kez var: bir kez eski haliyle, bir kez şimdiki haliyle. Eskilerden birine bir şey eklediyseniz bunu yenisine aktarın ve eskisini çöp kutusuna taşıyın.",
+    "againLead": "Son planı yeniden çalıştırır: yeni olanlar içeri alınır ve {{name}} içinde değişenler güncellenir. Yalnızca bu çalışma alanında değiştirdikleriniz kalır; {{name}} içinde de değişmiş yerlerde oradaki sürüm geçerli olur ve bunların nerede olduğunu görürsünüz.",
+    "earlier": "Bu araçtan bu çalışma alanına daha önce taşıma yaptınız. Aynı içeriği yeniden taşımak o içe aktarmayı sürdürür; diğer her şey ayrı taşınır. Sürdürüldüğünde, araçtaki sürümün de değiştiği yerlerde burada yaptığınız değişikliklerin yerini o sürüm alır.",
     "earlierFailed": "Bu araçtan daha önce taşınanlar yüklenemedi",
     "driveVaults": "Sürücünüzdeki Obsidian kasaları",
     "driveVaultsFailed": "Sürücünüzdeki kasalar yüklenemedi",
@@ -886,6 +946,7 @@
       "import": "Paket denetleniyor ve içe aktarılıyor"
     },
     "stagingLead": "Bittiğinde, taşınacakların bir taslağı görünür. İçe aktarma tamamlanınca bu yer silinir.",
+    "stagingLeadAgain": "Paket yüklendiğinde son içe aktarma kendi planıyla sürdürülür. Paketi tutan geçici çalışma alanı, içe aktarma bitince silinir.",
     "findTitle": "Daha fazla eklenti bul",
     "findMore": "Başka araçlardan içerik taşıyan eklentiler",
     "findFirst": "Obsidian gibi araçlardan içerik taşıyan eklentiler",

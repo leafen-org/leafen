@@ -70,6 +70,7 @@ func serveWorkspaceChangeSocket(event *core.RequestEvent) error {
 		return refuseSocketSignIn(event, &workspaceChangeSocketUpgrader, err)
 	}
 	user, workspaceID := signIn.user, strings.TrimSpace(event.Request.PathValue("workspaceId"))
+	signIn.follows = []string{workspaceID}
 	if !signIn.reaches(workspaceID) {
 		return apiError(event, http.StatusNotFound, errorCodeWorkspaceNotFound, "Workspace not found.")
 	}
@@ -129,7 +130,10 @@ func serveWorkspaceChangeSocket(event *core.RequestEvent) error {
 	var seenByGuest *guestSeen
 	since, member := workspacePageListSince(event.App, user.Id, workspaceID)
 	// A screen that hears what it missed is told how far it has heard, with
-	// each word or, nothing changing, every so often alone (workspace_change_heard.go).
+	// each word or, nothing changing, every so often alone (workspace_change_heard.go);
+	// one that doesn't, a tab open since an older release, is pinged as often.
+	// Either way the socket is never quiet as long as the minute a proxy
+	// closes it after.
 	hears, heardLast := conn.Subprotocol() == socketMissedSubprotocol, time.Time{}
 	for ctx.Err() == nil {
 		started := time.Now()
@@ -203,17 +207,23 @@ func serveWorkspaceChangeSocket(event *core.RequestEvent) error {
 			if end.sharing {
 				said["sharing"] = true
 			}
+			heardLast = end.at
 			if hears {
-				said["heard"], heardLast = heardAt(end.at), end.at
+				said["heard"] = heardAt(end.at)
 			}
 			_ = conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
 			if err := conn.WriteJSON(said); err != nil {
 				return nil
 			}
-		} else if hears && end.at.Sub(heardLast) >= changeSocketHeardAlone {
+		} else if end.at.Sub(heardLast) >= changeSocketHeardAlone {
 			heardLast = end.at
 			_ = conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
-			if err := conn.WriteJSON(map[string]string{"heard": heardAt(end.at)}); err != nil {
+			if hears {
+				err = conn.WriteJSON(map[string]string{"heard": heardAt(end.at)})
+			} else {
+				err = conn.WriteMessage(websocket.PingMessage, nil)
+			}
+			if err != nil {
 				return nil
 			}
 		} else if time.Since(started) < time.Second {

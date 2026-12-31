@@ -54,6 +54,10 @@ func listUsableAppsRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return appPlatformFailure(event, err)
 	}
+	directly, err := appsGoDirectly(event.App)
+	if err != nil {
+		return appPlatformFailure(event, err)
+	}
 	response := usableAppListResponse{Apps: []usableAppWire{}}
 	for _, usable := range apps {
 		// The blocks a page can hold and whether a page can open the app beside it.
@@ -93,9 +97,10 @@ func listUsableAppsRoute(event *core.RequestEvent) error {
 			IconURL:     appIconURL(event.App, usable.Install, usable.Manifest),
 			Description: appTextOrEmpty(usable.Manifest.Description), TenancyKey: usable.TenancyKey, TenancyName: usable.TenancyName,
 			// The package installed, which an open frame of the app compares with the one it opened with.
-			Digest: usable.Install.PackageHash,
+			Digest: usable.Install.PackageHash, Version: usable.Manifest.Version,
 			Blocks: blocks, FullPage: usable.Manifest.Surfaces.FullPage != nil, SidePanel: usable.Manifest.Surfaces.SidePanel != nil, SlashItems: slashItems, MenuActions: menuActions,
 			PropertyEditors: editors, FileOpeners: openers, ImportSources: importSources, Automations: usableAppAutomations(usable.Manifest),
+			Direct: directly(usable),
 		})
 	}
 	return event.JSON(http.StatusOK, response)
@@ -147,6 +152,9 @@ func openAppSessionRoute(event *core.RequestEvent) error {
 		}
 		return apiError(event, http.StatusNotFound, errorCodeAppInstallNotFound, "App not found.")
 	}
+	if err == nil {
+		err = noteAppSessionOpened(event, session.Token, user.Id)
+	}
 	if err != nil {
 		return appPlatformFailure(event, err)
 	}
@@ -190,14 +198,18 @@ func openAppSessionRoute(event *core.RequestEvent) error {
 			workspaceID = session.Workspace.WorkspaceID
 		}
 	}
+	ways, err := appWaysAtFirst(event.App, event.Request, session.App, session.Ticket)
+	if err != nil {
+		return appPlatformFailure(event, err)
+	}
 	return event.JSON(http.StatusOK, appSessionWire{
 		InstallID: session.App.Install.ID, Slug: session.App.Install.Slug, Version: session.App.Manifest.Version, Digest: session.App.Install.PackageHash,
-		Name: session.App.Manifest.Name, Developer: appDeveloper(session.App.Manifest, ""), Builtin: builtin,
+		Name: session.App.Manifest.Name, Developer: appDeveloper(event.App, session.App.Manifest, session.App.Install.PackageHash, ""), Builtin: builtin,
 		TenancyKey: session.App.TenancyKey,
 		FrameURL:   appFramePrefix + session.Ticket + "/" + entry, Device: appFrameDevice(session.App.Manifest), Location: appAsksLocation(session.App.Manifest),
 		Token: session.Token, ExpiresAt: session.ExpiresAt, WorkspaceID: workspaceID,
 		HomeURL: origin + pagesAddress("/apps/"+session.App.Install.Slug), ManifestURL: manifestURL, Administrator: administrator,
-		DrawHomeScreenIcon: drawIcon,
+		DrawHomeScreenIcon: drawIcon, Ways: ways,
 	})
 }
 
@@ -300,6 +312,10 @@ func serveAppFrameFile(event *core.RequestEvent) error {
 			}
 			if manifest.Realtime != nil {
 				file.Data = appframe.WithFirstScript(file.Data, appFramePrefix+ticket+"/"+appFrameLivePath)
+			}
+			// Before that one, which holds on to the browser's WebSocket as it finds it.
+			if manifest.goesOutItself() {
+				file.Data = appframe.WithFirstScript(file.Data, appFramePrefix+ticket+"/"+appFrameNarrowPath)
 			}
 			file.Data = appframe.WithAhead(file.Data, appFramePrefix+ticket+"/"+appPackageTopFolderUI,
 				strings.TrimPrefix(appFrameFirstScriptPath(webrtc), appPackageTopFolderUI), handed, modules)

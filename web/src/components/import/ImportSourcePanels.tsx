@@ -7,16 +7,20 @@ import type { Session } from "../../types";
 import { DirectLeafenArchiveImportPanel } from "./DirectLeafenArchiveImportPanel";
 import { DirectMarkdownImportPanel } from "./DirectMarkdownImportPanel";
 import { useAppPlatformAvailable } from "@/lib/appPlatformAvailability";
+import { lazyScreen } from "@/lib/lazyScreen";
 import { takeHeldWorkspaceFile } from "@/lib/openWorkspace";
 import { ImportSourceCard } from "./ImportBrowse";
 import { ImportHistory } from "./ImportHistory";
-import { ImportToolCards } from "./ImportToolCards";
+import { useBringIns } from "../bringIn/useBringIns";
+import { ImportToolCards, type ImportToolAsked } from "./ImportToolCards";
 import { NotionMigrationWindow } from "./NotionMigrationWindow";
 import { keptNotionTokenStep } from "./notionTokenStepKept";
 import { useNotionImportController, type NotionImportArrival, type NotionImportCame } from "./useNotionImportController";
 import { notionMigrationRunGoing, readNotionMoves, useImportRecords } from "./useImportRecords";
 import styles from "./ImportDialog.module.css";
 import tabStyles from "./ImportSourceTabs.module.css";
+
+const BringInFlow = lazyScreen(() => import("../bringIn/BringInFlow").then((module) => ({ default: module.BringInFlow })));
 
 // What can be imported, and from where: files, a Notion workspace, or a
 // Leafen archive. The settings window's "가져오기" browses them, and
@@ -25,7 +29,7 @@ import tabStyles from "./ImportSourceTabs.module.css";
 export type ImportSource = "file" | "notion" | "leafen";
 
 /** The source shown, a CSV chosen alone, and the Notion import under way. */
-export function useImportSources({ active, asked, initialSource = "file", initialArrival = "", session, workspaceId }: {
+export function useImportSources({ active, asked, initialSource = "file", initialArrival = "", initialTool = "", session, workspaceId }: {
   active: boolean;
   /**
    * The ask the settings window opened by, the same object while it is the
@@ -37,6 +41,8 @@ export function useImportSources({ active, asked, initialSource = "file", initia
   initialSource?: ImportSource;
   /** How Notion's window was asked for, when it opens at once. */
   initialArrival?: NotionImportArrival;
+  /** The tool's card it opens at (ImportToolAsked), as an app's own page asks. */
+  initialTool?: string;
   session: Session;
   workspaceId: string;
 }) {
@@ -66,6 +72,8 @@ export function useImportSources({ active, asked, initialSource = "file", initia
       .catch(() => undefined);
     return () => controller.abort();
   }, [asked, initialArrival, initialSource, userId, workspaceId]);
+  const [toolAsked, setToolAsked] = useState<ImportToolAsked | null>(null);
+  useEffect(() => { if (initialTool) setToolAsked({ tool: initialTool }); }, [asked, initialTool]);
   // How Notion's window was come to, which says where it opens
   // (NotionImportPanel): it stays as it was come to while it is open, and a
   // settings window asked for without a way changes nothing of it.
@@ -94,7 +102,7 @@ export function useImportSources({ active, asked, initialSource = "file", initia
     if (source !== "notion") selectSource("notion", arrival);
     else if (arrival) setCame({ arrival, again: false });
   };
-  return { source, setSource, selectSource, came, csvFile, setCSVFile, csvWindow, setCSVWindow, notionController, settingsTab, setSettingsTab };
+  return { source, setSource, selectSource, came, csvFile, setCSVFile, csvWindow, setCSVWindow, notionController, settingsTab, setSettingsTab, toolAsked, setToolAsked };
 }
 
 export type ImportSettingsTab = "browse" | "running" | "completed";
@@ -126,7 +134,7 @@ export function ImportSourcePanels({
   const { t } = useTranslation(["importDialog", "common"]);
   // A build without the app platform has no tools' apps to move content.
   const appPlatform = useAppPlatformAvailable();
-  const { came, source, selectSource, setCSVFile, setCSVWindow, notionController, settingsTab, setSettingsTab } = state;
+  const { came, source, selectSource, setCSVFile, setCSVWindow, notionController, settingsTab, setSettingsTab, toolAsked, setToolAsked } = state;
   // A Leafen archive dropped on the general way in opens the archive import
   // with it; one this workspace was made for (lib/openWorkspace.ts) goes in at once.
   const [archive, setArchive] = useState<{ file: File; atOnce: boolean } | null>(null);
@@ -140,13 +148,16 @@ export function ImportSourcePanels({
   const records = useImportRecords({
     readAgain: `${source}:${state.csvWindow}:${state.csvFile ? 1 : 0}:${toolClosed}`, session, workspaceId,
   });
+  const bringIns = useBringIns(session);
+  const [bringIn, setBringIn] = useState<{ asked: { id: string }; back: HTMLElement } | null>(null);
+  const running = records.running + bringIns.going.length;
   // "N개 진행 중" is there while an import goes on; one that ends goes to
   // "완료됨", which shows it as the last one going on ends.
   const read = records.jobs !== null && records.migrations !== null;
   useEffect(() => {
-    if (settingsTab === "running" && read && records.running === 0) setSettingsTab("completed");
-  }, [read, records.running, setSettingsTab, settingsTab]);
-  const tabs: ImportSettingsTab[] = records.running > 0 || settingsTab === "running" ? ["browse", "running", "completed"] : ["browse", "completed"];
+    if (settingsTab === "running" && read && running === 0) setSettingsTab("completed");
+  }, [read, running, setSettingsTab, settingsTab]);
+  const tabs: ImportSettingsTab[] = running > 0 || settingsTab === "running" ? ["browse", "running", "completed"] : ["browse", "completed"];
   // "둘러보기", "N개 진행 중" and "완료됨";
   // a Notion workspace and a Leafen archive open from their cards, with a way back.
   return (
@@ -156,12 +167,12 @@ export function ImportSourcePanels({
           <button key={tab} type="button" className={styles.navItem} data-active={settingsTab === tab ? "true" : undefined}
             aria-current={settingsTab === tab ? "page" : undefined} data-import-settings-tab={tab}
             onClick={() => { setSettingsTab(tab); selectSource("file"); }}>
-            <span>{tab === "running" ? t("importDialog:tabs.running", { count: Math.max(records.running, 1) }) : t(`importDialog:tabs.${tab}`)}</span>
+            <span>{tab === "running" ? t("importDialog:tabs.running", { count: Math.max(running, 1) }) : t(`importDialog:tabs.${tab}`)}</span>
           </button>
         ))}
       </nav>
-      {settingsTab !== "browse" ? <ImportHistory view={settingsTab} records={records} session={session} workspaceId={workspaceId}
-        onRunStarted={() => setSettingsTab("running")} onOpenNotion={(next) => selectSource("notion", next)} />
+      {settingsTab !== "browse" ? <ImportHistory view={settingsTab} records={records} bringIns={bringIns} session={session} workspaceId={workspaceId}
+        onOpenBringIn={(id, back) => setBringIn({ asked: { id }, back })} onRunStarted={() => setSettingsTab("running")} onOpenNotion={(next) => selectSource("notion", next)} />
         : source === "file" || source === "notion" ? (
           <DirectMarkdownImportPanel
             destination={destination}
@@ -172,7 +183,7 @@ export function ImportSourcePanels({
             onStarted={records.sendingStarted}
             session={session}
             workspaceId={workspaceId}
-            browse={{ onCSV: () => setCSVWindow(true),
+            browse={{ onCSV: () => setCSVWindow(true), onBroughtIn: bringIns.readAgain, onTool: (tool, file) => setToolAsked({ tool, file }),
               sources: <>
               {/* An app's card shows the app's own mark: Leafen's own; Notion's, another's, in the one-colour frame with its initial
                   every other company's mark takes. */}
@@ -181,7 +192,7 @@ export function ImportSourcePanels({
               <ImportSourceCard icon={<img src="/mark-128.png" alt="" width="24" height="24" />} title={t("importDialog:leafen.tab")}
                 text={t("importDialog:browse.leafenCard")} data={{ "data-import-source-card": "leafen" }} onOpen={() => selectSource("leafen")} />
             </>, tools: appPlatform ? <ImportToolCards session={session} workspaceId={workspaceId} onNavigate={onNavigate}
-              onClosed={() => setToolClosed((turn) => turn + 1)} /> : undefined }}
+              asked={toolAsked} onAskedTaken={() => setToolAsked(null)} onClosed={() => setToolClosed((turn) => turn + 1)} /> : undefined }}
           />
         ) : (
           <div className={tabStyles.sourceBody}>
@@ -203,6 +214,8 @@ export function ImportSourcePanels({
         <NotionMigrationWindow controller={notionController} came={came} session={session} workspaceId={workspaceId}
           workspaceName={workspaceName} onClose={() => selectSource("file")} />
       ) : null}
+      {bringIn ? <BringInFlow session={session} asked={bringIn.asked} onChanged={bringIns.readAgain} returnFocus={bringIn.back}
+        onClose={() => { setBringIn(null); bringIns.readAgain(); }} /> : null}
     </div>
   );
 }

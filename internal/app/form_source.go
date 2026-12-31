@@ -44,8 +44,9 @@ func loadFormSource(
 	return formSourceOf(app, owner, pageID, view, config, form, audience)
 }
 
-// loadAskedFormSource is a link's form as its respondents have it: without
-// the questions whose property is deleted, nor those only an answer to one of
+// loadAskedFormSource is a link's form as its respondents have it: its
+// questions as their properties' types are now, without those whose property
+// is deleted or a form doesn't fill in, nor those only an answer to one of
 // them would bring up.
 func loadAskedFormSource(app core.App, link storedFormLink) (formSource, error) {
 	view, config, err := loadStoredFormView(app, link.Owner, link.PageID, link.DataSourceID, link.ViewID)
@@ -56,15 +57,21 @@ func loadAskedFormSource(app core.App, link storedFormLink) (formSource, error) 
 	if err != nil {
 		return formSource{}, err
 	}
-	live := []string{}
-	if err := app.DB().NewQuery(`SELECT [[id]] FROM {{leafen_database_properties}}
+	live := []storedFormProperty{}
+	if err := app.DB().NewQuery(`SELECT [[id]], [[type]] FROM {{leafen_database_properties}}
 		WHERE [[owner]] = {:owner} AND [[page_id]] = {:pageId} AND [[data_source_id]] = {:sourceId}
 			AND ` + databasePropertyNotTrashedSQL("[[id]]")).Bind(dbx.Params{
 		"owner": link.Owner, "pageId": link.PageID, "sourceId": link.DataSourceID,
-	}).Column(&live); err != nil {
+	}).All(&live); err != nil {
 		return formSource{}, err
 	}
-	return formSourceOf(app, link.Owner, link.PageID, view, config, formAskedOf(form, live), link.Audience)
+	types := make(map[string]string, len(live))
+	for _, property := range live {
+		if formAsksType(property.Type, link.Audience) {
+			types[property.ID] = property.Type
+		}
+	}
+	return formSourceOf(app, link.Owner, link.PageID, view, config, formAskedOf(form, types), link.Audience)
 }
 
 func formSourceOf(
@@ -101,20 +108,25 @@ func storedFormOf(config map[string]any) (formViewConfiguration, error) {
 	return form, nil
 }
 
-// formAskedOf is the form with only the questions whose property is live, and
-// of those only the ones a condition can still bring up.
-func formAskedOf(form formViewConfiguration, live []string) formViewConfiguration {
-	noProperty := func(question formQuestion) bool {
-		return !slices.Contains(live, strings.TrimSpace(question.PropertyID))
+// formAskedOf is the form with only the questions whose property is among
+// types, by its ID, each without what is set for another type, and of those
+// only the ones a condition can still bring up. A property may change type
+// with a question on it: read as it was set, the form opened for no one.
+func formAskedOf(form formViewConfiguration, types map[string]string) formViewConfiguration {
+	typeOf := func(question formQuestion) string { return types[strings.TrimSpace(question.PropertyID)] }
+	questions := make([]formQuestion, 0, len(form.Questions))
+	for _, question := range form.Questions {
+		if propertyType := typeOf(question); propertyType != "" {
+			fitFormQuestion(&question, propertyType)
+			questions = append(questions, question)
+		}
 	}
-	if !slices.ContainsFunc(form.Questions, noProperty) {
-		return form
-	}
-	questions, groups := slices.DeleteFunc(slices.Clone(form.Questions), noProperty), slices.Clone(form.ConditionGroups)
+	groups := slices.Clone(form.ConditionGroups)
 	for left := -1; left != len(questions)+len(groups); {
 		left = len(questions) + len(groups)
 		groups = slices.DeleteFunc(groups, func(group formConditionGroup) bool {
-			return formQuestionAt(questions, group.SourceQuestionID) < 0
+			at := formQuestionAt(questions, group.SourceQuestionID)
+			return at < 0 || !formGroupReads(group, typeOf(questions[at]))
 		})
 		questions = slices.DeleteFunc(questions, func(question formQuestion) bool {
 			return question.ConditionGroupID != "" && !slices.ContainsFunc(groups, func(group formConditionGroup) bool {
@@ -122,10 +134,32 @@ func formAskedOf(form formViewConfiguration, live []string) formViewConfiguratio
 			})
 		})
 	}
-	slices.SortStableFunc(questions, func(left, right formQuestion) int { return left.Position - right.Position })
-	for index := range questions {
-		questions[index].Position = index
+	if len(questions) < len(form.Questions) {
+		slices.SortStableFunc(questions, func(left, right formQuestion) int { return left.Position - right.Position })
+		for index := range questions {
+			questions[index].Position = index
+		}
 	}
 	form.Questions, form.ConditionGroups = questions, groups
 	return form
+}
+
+// formAsksType is whether a form open to the audience asks a property of the
+// type: the web is asked for no one and no page of the workspace.
+func formAsksType(propertyType, audience string) bool {
+	return formWritablePropertyTypes[propertyType] &&
+		(audience != formAudienceWeb || propertyType != graphValueTypePerson && propertyType != graphValueTypeRelation)
+}
+
+// formGroupReads is whether a condition group reads the answers of a question
+// of the type: a choice's options, or a checkbox's state. One set for the
+// other comes true of nothing.
+func formGroupReads(group formConditionGroup, propertyType string) bool {
+	switch propertyType {
+	case graphValueTypeSelect, graphValueTypeMultiSelect, graphValueTypeStatus:
+		return group.Checked == nil
+	case graphValueTypeCheckbox:
+		return len(group.OptionIDs) == 0 && group.MatchAll == nil
+	}
+	return false
 }

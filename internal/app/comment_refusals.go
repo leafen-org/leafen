@@ -180,6 +180,9 @@ func suggestionCreateProblem(input suggestionCreateInput, units []uint16, validM
 	if len(input.BlockIDs) != 0 {
 		return "blockIds go with kind \"remove\": the blocks after blockId it suggests away"
 	}
+	if len(input.Parts) != 0 {
+		return "parts go with kind \"remove\": the lines among its blocks it takes words from alone"
+	}
 	if input.Picked && input.Kind != textSuggestionBlock {
 		return "picked goes with kind \"block\": a block a menu picked, a suggestion of its own"
 	}

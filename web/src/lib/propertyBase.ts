@@ -1,4 +1,7 @@
 import type { ContentGraph, GraphOperation, GraphProperty } from "@/contentGraph";
+import { databaseButtonLabel } from "@/lib/databaseButtonConfig";
+import { settingsTogether, sortedJson, type HoldsWords } from "@/lib/settingsTogether";
+import { wordsTogether } from "../../../shared-web/src/writtenTogether";
 
 // A property written goes with the property as the screen showed it when the
 // write was made (its base), and the server changes only what this write
@@ -7,8 +10,10 @@ import type { ContentGraph, GraphOperation, GraphProperty } from "@/contentGraph
 // changed here — another person's, another tab's, an agent's, or one made
 // while this screen was offline and sent once back (before, an
 // option added offline put back the name another writer had given the
-// property). The base goes only with the write: the properties shown never
-// hold it.
+// property). What both changed — its name, a description, a button's words —
+// it refuses to a write that joins words, and the screen puts both's together
+// over the property as it stands (propertyOver). The base goes only with the
+// write: the properties shown never hold it.
 
 /**
  * The change's properties, each the screen shows going with it as shown: its
@@ -22,15 +27,9 @@ export function withPropertyBases(graph: Pick<ContentGraph, "properties">, opera
     const shown = graph.properties.find(({ id }) => id === property.id);
     const base = shown && { type: shown.type, name: shown.name, position: shown.position, config: shown.config };
     const written = { type: property.type, name: property.name, position: property.position, config: property.config };
-    return { kind: "upsertProperty", property: base && sortedJson(base) !== sortedJson(written) ? { ...property, base } : property };
+    return { kind: "upsertProperty", property: base && sortedJson(base) !== sortedJson(written)
+      ? { ...property, base: { ...base, joinsWords: true } } : property };
   });
-}
-
-// A value's JSON with each object's keys in order, as the server compares them.
-function sortedJson(value: unknown): string {
-  return JSON.stringify(value, (_key, held: unknown) => held && typeof held === "object" && !Array.isArray(held)
-    ? Object.fromEntries(Object.entries(held as Record<string, unknown>).sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)))
-    : held);
 }
 
 /** A property as the graph shows it: without the base its write carried. */
@@ -46,12 +45,6 @@ export function propertyWritesJoined(previous: GraphProperty, next: GraphPropert
   return previous.base ? { ...joined, base: previous.base } : joined;
 }
 
-// A setting or option a side doesn't have.
-const absent = Symbol("absent");
-const equal = (left: unknown, right: unknown) => left === absent || right === absent ? left === right : sortedJson(left) === sortedJson(right);
-const objectOf = (value: unknown) => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
-const under = (values: Record<string, unknown>, key: string) => values[key] === undefined ? absent : values[key];
-
 /**
  * The property as shown with only what a change made of it (`from` to `to`):
  * its name, place, each setting and each option, as the server merges a
@@ -61,41 +54,44 @@ const under = (values: Record<string, unknown>, key: string) => values[key] === 
  * another type since keeps its settings.
  */
 export function propertyWithChange(shown: GraphProperty, from: GraphProperty, to: GraphProperty): GraphProperty {
-  const now = propertyAsShown(shown);
+  const now = propertyAsShown(shown), alone = { words: false };
   return {
     ...now,
-    name: merged(from.name, to.name, now.name) as string,
-    position: merged(from.position, to.position, now.position) as string,
-    ...(now.type === from.type ? { config: merged(from.config ?? {}, to.config ?? {}, now.config ?? {}) as GraphProperty["config"] } : {}),
+    name: settingsTogether(from.name, to.name, now.name, alone),
+    position: settingsTogether(from.position, to.position, now.position, alone),
+    ...(now.type === from.type ? { config: settingsTogether(from.config ?? {}, to.config ?? {}, now.config ?? {}, alone) } : {}),
   };
 }
 
-function merged(from: unknown, to: unknown, shown: unknown): unknown {
-  if (equal(from, to)) return shown;
-  if (equal(shown, from) || equal(shown, to)) return to;
-  const [was, next, now] = [objectOf(from), objectOf(to), objectOf(shown)];
-  if (was && next && now) {
-    return Object.fromEntries([...new Set([...Object.keys(was), ...Object.keys(next), ...Object.keys(now)])].flatMap((key) => {
-      const value = merged(under(was, key), under(next, key), under(now, key));
-      return value === absent ? [] : [[key, value]];
-    }));
-  }
-  return Array.isArray(from) && Array.isArray(to) && Array.isArray(shown) ? mergedOptions(from, to, shown) ?? to : to;
+/**
+ * A write of a property refused as changed elsewhere since, over the property
+ * as it stands: both's words where both wrote, else the write's as before.
+ * One this screen reads as the write did has nothing to put together, and
+ * goes as the later writer's.
+ */
+export function propertyOver(write: GraphProperty, held: GraphProperty, properties: readonly GraphProperty[]): GraphProperty {
+  const { base } = write, now = { type: held.type, name: held.name, position: held.position, config: held.config };
+  if (!base?.joinsWords || base.type !== write.type || held.type !== base.type) return write;
+  const { joinsWords: _joins, ...read } = base, holdsWords = propertyHoldsWords(properties);
+  if (sortedJson(read) === sortedJson(now)) return { ...write, base: read };
+  const settings = ({ name, position, config }: Pick<GraphProperty, "name" | "position" | "config">) => ({ name, position, config: config ?? {} });
+  const both = settingsTogether(settings(read), settings(write), settings(now), { words: true, holdsWords });
+  return { ...write, ...(write.type === "button" ? buttonOver(both, read, [write, now]) : both), base: { ...now, joinsWords: true } };
 }
 
-/** Options by ID, in the change's order where it moved them, else in the order shown; null for a list of anything else. */
-function mergedOptions(from: readonly unknown[], to: readonly unknown[], shown: readonly unknown[]): unknown[] | null {
-  const keyed = (list: readonly unknown[]) => {
-    const items = new Map(list.map((item) => [typeof item === "string" ? item : objectOf(item)?.id, item] as const));
-    return items.size === list.length && [...items.keys()].every((key) => typeof key === "string" && key) ? items as Map<string, unknown> : null;
-  };
-  const was = keyed(from), next = keyed(to), now = keyed(shown);
-  if (!was || !next || !now) return null;
-  const common = (list: Map<string, unknown>, other: Map<string, unknown>) => [...list.keys()].filter((key) => other.has(key)).join("\n");
-  const first = common(was, next) === common(next, was) ? now : next;
-  return [...new Set([...first.keys(), ...next.keys(), ...now.keys()])].flatMap((key) => {
-    if (was.has(key) && !(next.has(key) && now.has(key))) return [];
-    if (next.has(key) && now.has(key)) return [merged(was.has(key) ? was.get(key) : absent, next.get(key), now.get(key))];
-    return [next.has(key) ? next.get(key) : now.get(key)];
-  });
+// A button both gave its first name was called by its property's till then, which each wrote over; its steps' document
+// calls it as it shows.
+function buttonOver(both: Pick<GraphProperty, "name" | "position" | "config">, read: Pick<GraphProperty, "name" | "config">,
+  sides: readonly Pick<GraphProperty, "config">[]) {
+  const labels = sides.map(({ config }) => config?.buttonLabelGiven === true ? String(config.buttonLabel ?? "") : null);
+  const [mine, theirs] = labels, named = read.config?.buttonLabelGiven !== true && mine && theirs;
+  const config = named ? { ...both.config, buttonLabel: wordsTogether(read.name, mine, theirs) } : both.config;
+  const steps = config.button as Record<string, unknown> | undefined;
+  return { ...both, config: steps ? { ...config, button: { ...steps, label: databaseButtonLabel({ ...both, config }).trim() || steps.label } } : config };
 }
+
+/** Whether a step setting one of these properties sets it to words; undefined for one of a database elsewhere. */
+export const propertyHoldsWords = (properties: readonly Pick<GraphProperty, "id" | "type">[]): HoldsWords => (propertyId) => {
+  const type = properties.find(({ id }) => id === propertyId)?.type;
+  return type === undefined ? undefined : type === "title" || type === "rich_text";
+};

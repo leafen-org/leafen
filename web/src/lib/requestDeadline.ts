@@ -11,6 +11,7 @@ import { asPageStands, bodyCutAsPageGoes, readCutAsPageGoes, untilPageStays } fr
 import { bodyMayBeHeard, bodySentHeard, fetchTellingBodySent, hearBodySent } from "./bodyBytesSent";
 import { whenPageStays } from "./pageLeaving";
 import { noteAnswerTime } from "./serverAnswers";
+import { sentToItsServer } from "../../../shared-web/src/serverHere";
 
 const RESPONSE_WAIT_MS = 45_000;
 const BODY_STALL_MS = 30_000;
@@ -77,7 +78,7 @@ function asksServerItself(input: RequestInfo | URL, init: RequestInit) {
 }
 
 function holdsAnswer(input: RequestInfo | URL) {
-  return /\/change-probe(?:[?#]|$)/u.test(addressOf(input));
+  return /\/(?:change-probe|app-guests\/standing)(?:[?#]|$)/u.test(addressOf(input));
 }
 
 /** How many of the page's requests wait for an answer now. */
@@ -226,8 +227,8 @@ export function installFetchDeadline() {
   installed = true;
   const unbounded = globalThis.fetch.bind(globalThis);
   // A body whose bytes are heard goes so (bodyBytesSent.ts).
-  const send: typeof globalThis.fetch = (input, init) =>
-    bodySentHeard(init?.body) ? fetchTellingBodySent(unbounded, input, init) : unbounded(input, init);
+  const send: typeof globalThis.fetch = (input, init) => (bodySentHeard(init?.body)
+    ? sentToItsServer((address, fields) => fetchTellingBodySent(unbounded, address, fields), input, init) : unbounded(input, init));
   globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit) =>
     callsAppShell(input) ? unbounded(input, init) : fetchWithDeadline(send, input, init);
 }

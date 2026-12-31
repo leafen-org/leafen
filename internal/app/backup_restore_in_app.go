@@ -49,14 +49,14 @@ const (
 
 // restoreStaysPut is what belongs to this machine and stays through a
 // restore: the folder the work is in where the backups folder is on another
-// disk, its downloaded program, the desktop app's updates and window, and
-// its replica mark, or the note that its data moved elsewhere, the note
-// of a move it took in (server_move.go), and the lock the serving process
-// holds (server_data_lock.go), which moved aside would let a second take a
-// new one, and the mark of a folder apps are tried in (try_apps.go). The
-// replica's working state of the database goes aside with the database.
+// disk, its downloaded program, the desktop app's updates and window, its
+// replica mark, or the note that its data moved elsewhere, the note of a
+// move it took in (server_move.go), the lock the serving process holds
+// (server_data_lock.go), which moved aside would let a second take a new
+// one, the mark of a folder apps are tried in (try_apps.go), and the room
+// kept on this disk (kept_room.go). The replica's working state goes aside.
 var restoreStaysPut = []string{dataDiskWorkName, "bin", "updates", "desktop.json", "window-background", replicaHolderName, replicaFencedName, serverMovedInName,
-	serverDataLockName, setupRestoreSignInName, tryapps.MarkName}
+	serverDataLockName, setupRestoreSignInName, tryapps.MarkName, keptRoomName}
 
 var restoreFolderPattern = regexp.MustCompile(`^(staged|(before|undone)-[0-9]{13})$`)
 
@@ -91,6 +91,9 @@ type pendingRestore struct {
 	// before, or had nothing: what it puts aside is nobody's only copy
 	// (nothingAlone).
 	Handed bool `json:"handed,omitzero"`
+	// GoesOn is how the data goes on from the primary's, a standby's takeover
+	// (data_goes_on.go); nil for one with too much missing to say so.
+	GoesOn *dataGoesOn `json:"goesOn,omitempty"`
 	// KeepsUndone has an undoing keep the data it takes out, that of a server
 	// that took another's over up to a month ago (restore_kept_aside.go).
 	KeepsUndone bool `json:"keepsUndone,omitzero"`
@@ -276,6 +279,9 @@ func applyPendingRestore(dataDir string, now time.Time) (bool, error) {
 		if err != nil {
 			return false, err
 		}
+		if err := resetKeptBack(dataDir, keep, pending); err != nil {
+			return false, giveUpRestore(work, pending, err, now)
+		}
 		// What comes in fits the disks as they are now, or nothing goes aside (restore_storage_disk.go).
 		if pending.Kind != restoreKindReset {
 			if err := requireStoragePart(dataDir, source); err != nil {
@@ -425,7 +431,7 @@ func expireRestoreKeep(work string, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	if state.Before != "" && !state.keptLong() && now.Sub(time.UnixMilli(state.RestoredAt)) > restoreKeepFor {
+	if state.Before != "" && !state.keptLong() && !asideOf(work, state).Held && now.Sub(time.UnixMilli(state.RestoredAt)) > restoreKeepFor {
 		return releaseRestoreKeep(work, state)
 	}
 	return removeRestoreLeftovers(work, state.Before)

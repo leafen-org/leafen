@@ -47,35 +47,35 @@ func loadPageHistoryRevertTarget(
 // planPageHistoryRevertAt plans a revert from its version at the history as
 // it stood when it was asked: through input.BaseRevision.
 func planPageHistoryRevertAt(
-	app core.App, pageID string, target storedPageHistoryVersion, input pageHistoryRevertRequest,
+	app core.App, pageID string, target storedPageHistoryVersion, input pageHistoryRevertRequest, undone *pageHistoryRevertUndone,
 ) (pageHistoryRevertPlan, error) {
 	plan := pageHistoryRevertPlan{}
 	frontier := input.BaseRevision
+	picked, err := pageHistoryRevertPicks(app, target, input, undone)
+	if err != nil {
+		return plan, err
+	}
 	// The version that made the page made the page itself, which stays,
 	// as a page a connection made stays in its parent's history; what
 	// the connection changed after it is reverted (2026-11-06: an
 	// agent's new page offered its changes' revert, and it failed).
-	from := target.VersionCursor
 	start, err := pageHistoryStartCursor(app, pageID)
 	if err != nil {
 		return plan, err
 	}
-	made := from <= start
+	made := picked.from <= start
 	if made {
-		from = start + 1
+		picked.from = start + 1
 	}
-	if from > frontier {
-		plan = pageHistoryRevertPlan{
-			Blocks: map[string]pageHistoryRevertBlock{}, Moved: map[string]bool{}, Fields: map[string]json.RawMessage{},
-		}
-	} else if picks, pickErr := pageHistoryRevertPicks(app, pageID, target, input); pickErr != nil {
-		return plan, pickErr
-	} else if plan, err = planPageHistoryRevert(app, pageID, from, frontier, picks); err != nil {
+	if picked.from > frontier {
+		plan = newPageHistoryRevertPlan(picked)
+	} else if plan, err = planPageHistoryRevert(app, pageID, frontier, picked); err != nil {
 		return plan, err
 	}
 	if made {
 		plan.Kept = append(plan.Kept, pageHistoryRevertKept{BlockID: pageID, Reason: pageHistoryRevertPageBlock})
 	}
+	plan.takeItems(input.Items)
 	return plan, planPageHistoryRevertLinkedBlocks(app, pageID, &plan)
 }
 
@@ -104,7 +104,7 @@ func (p *pocketBaseYgoPersistence) finishPageHistoryRevert(
 	ctx context.Context, actorID, pageID, versionID, requestID, requestHash string,
 	plan *pageHistoryRevertPlan, response pageHistoryRevertResponse,
 ) (pageHistoryRevertResponse, error) {
-	rows, err := p.revertPageHistoryRows(ctx, actorID, pageID, requestID, plan)
+	rows, err := p.revertPageHistoryRows(ctx, actorID, requestID, plan)
 	if err != nil {
 		return pageHistoryRevertResponse{}, err
 	}
@@ -117,9 +117,7 @@ func (p *pocketBaseYgoPersistence) finishPageHistoryRevert(
 		return pageHistoryRevertResponse{}, err
 	}
 	response.Receipt = pageHistoryReceiptAt(requestID, versionID, revision, false)
-	response.Reverted = len(plan.Blocks) + len(plan.Fields) + rows + values
-	response.Kept = append(response.Kept, plan.Kept...)
-	return response, nil
+	return response, plan.answer(p.app, actorID, &response, rows, values)
 }
 
 // resumePageHistoryRevert goes on with a revert whose page changed and whose
@@ -140,7 +138,11 @@ func (p *pocketBaseYgoPersistence) resumePageHistoryRevert(
 		if err != nil {
 			return err
 		}
-		if plan, err = planPageHistoryRevertAt(txApp, pageID, target, input); err != nil {
+		undone, err := loadPageHistoryRevertUndone(txApp, actorID, pageID, versionID, input)
+		if err != nil {
+			return err
+		}
+		if plan, err = planPageHistoryRevertAt(txApp, pageID, target, input, undone); err != nil {
 			return err
 		}
 		// What its page's change kept, as that change found it.

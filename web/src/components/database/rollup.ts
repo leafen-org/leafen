@@ -294,7 +294,7 @@ function evaluateRollupValueWithin<T = RollupResult>(
   projectOriginal?: (values: unknown[], property: RollupProperty | undefined) => T,
 ): RollupResult | T {
   const { row, prop, sourceProps, targetProps, pagesById, propsByDb, resolveComputedDisplay, resolveComputedValue, bounds } = options;
-  if (rollupClosed(prop, propsByDb, sourceProps)) return "";
+  if (rollupClosed(prop, propsByDb, sourceProps, row)) return "";
   const ctx: RollupContext = {
     pagesById: (id) => pagesById[id],
     propsByDb: (databaseId) => (propsByDb?.[databaseId] ?? []) as unknown as RollupProperty[],
@@ -403,4 +403,26 @@ export function rollupOptionValues(row: Page, prop: DbProperty, relationProp: Db
     }
   }
   return values.length ? values : null;
+}
+
+/**
+ * A rollup of people shown as they are — a person property's, or who made or
+ * last edited each page —: whose they are, in the related pages' order (once
+ * each for "고유한 값 표시"), drawn as a person property's are. Null as
+ * rollupOptionValues's is.
+ */
+export function rollupPeople(row: Page, prop: DbProperty, relationProp: DbProperty | undefined, target: DbProperty | undefined,
+  pagesById: Readonly<Record<string, Page | undefined>>, bounds: RollupBounds) {
+  const rollupFunction = rollupShownFunction(prop.config) ?? "show_original";
+  if (!relationProp || !target || rollupTargetTypeKeptDiffers(prop.config, target) || (rollupFunction !== "show_original" && rollupFunction !== "show_unique")) return null;
+  if (target.type !== "person" && target.type !== "created_by" && target.type !== "last_edited_by") return null;
+  const people: string[] = [];
+  for (const id of valueAsIds(row.properties?.[relationProp.id], bounds)) {
+    const page = pagesById[id];
+    if (!page) return null;
+    people.push(...new Set(normalizePersonIds(rawValue(page, target), {
+      maxNodes: bounds.maxPersonNodes, maxDepth: bounds.maxPersonDepth, maxEntries: bounds.maxPeopleEntries })));
+  }
+  const shown = rollupFunction === "show_unique" ? [...new Set(people)] : people;
+  return shown.length ? shown : null;
 }

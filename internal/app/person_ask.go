@@ -34,6 +34,8 @@ type personAsk struct {
 	ForHour  string `json:"forHour,omitempty"`
 	Always   string `json:"always,omitempty"`
 	Language string `json:"language"`
+	// counted says the question only counts some of those it is about.
+	counted bool
 }
 
 // personAskCall is what the call brings: the id of a request the agent

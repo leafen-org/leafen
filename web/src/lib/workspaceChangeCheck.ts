@@ -33,6 +33,9 @@ export function announceAccessChange() {
   for (const listener of accessListeners) listener();
 }
 
+/** The count useAccessRevision follows, as it stands now. */
+export const accessRevisionNow = () => accessRevision;
+
 /** Follows each time the person's access may have changed. */
 export const followAccess = (listener: () => void) => {
   accessListeners.add(listener);

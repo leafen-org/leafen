@@ -212,10 +212,10 @@ func keepNotionMigrationNoticeHeads(
 	}
 	changed, share := int64(0), notionMigrationTimeShare(estimate, now)
 	// A bundle's move says its tool where Notion's says Notion (bundle_source_words.go).
-	tool := moveSourceTool(app, migrationID)
+	source := moveSourceOf(app, migrationID)
 	// A notice from before it kept what it says (noticeSaid) has its words alone.
 	set := func(kind string, title, line saidWords) error {
-		said := noticeSaying(title, line, tool)
+		said := noticeSaying(title, line, source)
 		words, err := json.Marshal(title)
 		if err != nil {
 			return err

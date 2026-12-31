@@ -319,5 +319,11 @@ const workspaceDocumentsUnderSQL = `WITH RECURSIVE [[under_page]] ([[id]]) AS (
 	UNION
 	SELECT [[row]].[[id]] FROM [[under_page]]
 	CROSS JOIN {{leafen_database_rows}} AS [[row]] ON [[row]].[[page_id]] = [[under_page]].[[id]]
+		AND [[row]].[[data_source_id]] NOT IN (` + heldDatabaseSourcesSQL + `)
+	UNION
+	SELECT [[row]].[[id]] FROM [[under_page]]
+	CROSS JOIN (` + heldDatabaseStandsSQL + `) AS [[stand]] ON [[stand]].[[home]] = [[under_page]].[[id]]
+	CROSS JOIN {{leafen_database_rows}} AS [[row]] ON [[row]].[[page_id]] IN ([[stand]].[[home]], [[stand]].[[other]])
+		AND [[row]].[[data_source_id]] = [[stand]].[[source_id]]
 )
 `

@@ -176,6 +176,9 @@ func (child *Child) Run(ctx context.Context, call Call) ([]byte, error) {
 		case reply.Op == "begun" && reply.ID == frame.ID && !begun:
 			begun, started = true, time.Now()
 			late.Reset(timeout + overrun)
+			if call.up != nil {
+				call.up()
+			}
 		case reply.Op == "printed" && reply.ID == frame.ID && call.Printed != nil:
 			call.Printed(reply.Payload)
 		case reply.Op == "host" && reply.ID == frame.ID:

@@ -15,7 +15,7 @@ div.link {
   margin: 0;
 }
 
-div.link > input { font-size: 16px; }
+div.link input { font-size: 16px; }
 
 div.link > button {
   background: var(--bg-elevated);

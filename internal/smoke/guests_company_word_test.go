@@ -15,6 +15,10 @@ import (
 // others to it, invite new people to it or administer its organization, and
 // none of that opens to anyone what is open to the whole organization, nor
 // closes it to one of its people. One of its people adding them does.
+//
+// The organization making one of its people a guest closes it to them, though
+// they have a workspace of their own, until it makes them a member again; one
+// of its people doing so in an organization they started closes nothing.
 func TestOnlyTheCompanyLetsSomeoneIn(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {
@@ -126,6 +130,36 @@ func TestOnlyTheCompanyLetsSomeoneIn(t *testing.T) {
 	opens("someone from outside a colleague added", second, true)
 	opens("whom that one had added", third, true)
 	keeps("whoever no one of the organization added", first, false)
+
+	// role makes someone a member or a guest of a workspace's organization.
+	role := func(person accessPerson, workspace string, whom accessPerson, role string) {
+		t.Helper()
+		organization := s.kept(t, "SELECT organization FROM leafen_workspaces WHERE id = ?", workspace)
+		var now struct {
+			Organization struct {
+				Revision int64 `json:"revision"`
+			} `json:"organization"`
+		}
+		s.call(t, person.token, http.MethodGet, "/organizations/"+organization+"/settings-snapshot", nil).
+			want(t, "the organization's settings", "", http.StatusOK).into(t, &now)
+		s.call(t, person.token, http.MethodPost, "/organizations/"+organization+"/settings-mutations", map[string]any{
+			"requestId": accessRequestID("role"), "expectedRevision": now.Organization.Revision, "action": "member_role", "value": role,
+			"targetId": s.kept(t, "SELECT id FROM leafen_organization_memberships WHERE organization = '"+organization+"' AND user = ?", whom.id),
+		}).want(t, person.name+" making "+whom.name+" a "+role, "", http.StatusOK)
+	}
+	leaver, bystander := s.account(t, administrator, "Leaver"), s.account(t, administrator, "Bystander")
+	starts(leaver, "Leaver's")
+	adds(administrator, company, leaver)
+	opens("a colleague with a workspace of their own", leaver, true)
+	role(administrator, company, leaver, "guest")
+	opens("whom the organization made a guest", leaver, false)
+	role(administrator, company, leaver, "member")
+	opens("whom the organization made a member again", leaver, true)
+
+	bystanders := starts(colleague, "Colleague's second")
+	adds(colleague, bystanders, bystander)
+	role(colleague, bystanders, bystander, "guest")
+	keeps("whom a colleague made a guest of an organization of theirs", bystander, true)
 }
 
 // comesByInvitation makes an account by an invitation's link, with a name

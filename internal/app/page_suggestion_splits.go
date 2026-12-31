@@ -112,6 +112,8 @@ func (p *pocketBaseYgoPersistence) createSplitSuggestion(
 	if atStart {
 		markedID, afterBreakID = input.NewBlockID, input.BlockID
 	}
+	// Where the break stands in the text as it is kept (page_suggestion_words.go).
+	offset := 0
 	// A break suggested earlier at the block's end now ends the new block.
 	carried, carriedBlock := "", ""
 	// The person's own suggestion of text running up to the break, which the
@@ -151,9 +153,11 @@ func (p *pocketBaseYgoPersistence) createSplitSuggestion(
 				return next, err
 			}
 			text := document.GetText(ygoBlockTextRootPrefix + input.BlockID)
-			if text.ToString() != input.ExpectedText {
+			read := suggestionTextRead(text, input.ExpectedText, readerCloser(txApp, actorID))
+			if read.text() != input.ExpectedText {
 				return next, errSuggestionTextChanged
 			}
+			offset = read.at[input.Offset]
 			var parentID *string
 			if anchor.ParentID != "" {
 				parentID = &anchor.ParentID
@@ -179,12 +183,12 @@ func (p *pocketBaseYgoPersistence) createSplitSuggestion(
 			// Suggested text after the break stays in the block its thread
 			// names: such a break isn't taken, unless it is the text of the
 			// suggestion the break goes on with.
-			if grown, err = ownSuggestionBefore(txApp, authorization.Target, actorID, text, input.Offset); err != nil {
+			if grown, err = ownSuggestionBefore(txApp, authorization.Target, actorID, text, offset); err != nil {
 				return next, err
 			}
 			whole = grown != ""
 			for _, run := range suggestionTextRuns(text) {
-				if kind, id := run.suggestion(); run.End <= input.Offset {
+				if kind, id := run.suggestion(); run.End <= offset {
 					continue
 				} else if kind == "" {
 					whole = false
@@ -202,7 +206,7 @@ func (p *pocketBaseYgoPersistence) createSplitSuggestion(
 			if atStart {
 				return "", nil
 			}
-			return moveSuggestionSplitText(txApp, pageID, actorID, input.BlockID, input.NewBlockID, input.Offset)
+			return moveSuggestionSplitText(txApp, pageID, actorID, input.BlockID, input.NewBlockID, offset)
 		},
 		AfterApply: func(txApp core.App, page pageAuthorization, doc *crdt.Doc) error {
 			owner := page.Workspace.OwnerID

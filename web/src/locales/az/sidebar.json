@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "Bütün hesablardan çıx",
+  "logOutAllStillIn": "Hələ də açıq qalan hesablar: {{accounts}}",
   "settings": "Parametrlər",
   "memberCount_one": "{{count}} üzv",
   "memberCount_other": "{{count}} üzv",
@@ -267,7 +268,6 @@
   "moreMenu": "Daha çox",
   "moreMenuTip": "Kitabxana, Zibil qutusu, daha çox…",
   "phoneTabBar": "Naviqasiya",
-  "phoneMembers": "Üzvlər",
   "phoneSettings": "Bildirişlər və parametrlər",
   "manualOrderConfirm": "Əvəzində əl ilə sıralamadan istifadə edilsin?",
   "manualOrderConfirmDetail": "{{section}} bölməsində əvvəllər təyin etdiyiniz əl ilə sıralama itiriləcək.",

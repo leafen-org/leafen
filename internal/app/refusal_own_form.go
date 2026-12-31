@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/nothingdone"
 )
 
 // The whole server refuses some requests before their route sees them: one
@@ -67,7 +69,8 @@ type serverRefusal struct {
 // so at the Notion-compatible MCP server's, by its status; OAuth's endpoints' in
 // RFC 6749's, temporarily_unavailable — invalid_request for a body too
 // large — with Leafen's code beside it (writeOAuthProtocolError); a service's
-// in its own (refuseServiceRequest);
+// in its own (refuseServiceRequest), which has no room for that code, so one
+// to come again for says beside it that nothing was done (nothingdone);
 // at an app's endpoint as every refusal there, a line of text under the
 // sandbox's headers (appEndpointPlain); and anywhere else — Leafen's own
 // API, its own MCP — in Leafen's error. The service's and the endpoint's forms
@@ -126,10 +129,23 @@ func refuseInOwnForm(event *core.RequestEvent, refusal serverRefusal) error {
 	logAPIDiagnostic(event, status, code, newDiagnosticReference(), diagnosticOperation(event),
 		refusal.stage, refusal.causeCode, refusal.cause, refusal.position)
 	if mounted {
+		if refusedForNow(code, event.Response.Header().Get("Retry-After")) {
+			nothingdone.Say(event.Response.Header())
+		}
 		refuseServiceRequest(event.Response, service, status, code, message)
 		return nil
 	}
 	return appEndpointPlain(event, status, message)
+}
+
+// refusedForNow is whether a code says the server couldn't take a request then
+// and did nothing of it: it was busy, near its memory's limit, or couldn't
+// read its memory — or a route said so of its database in its own words, told
+// with a wait, the answer's Retry-After (api_error_busy.go). The app's screens
+// ask such a request again (shared-web/src/serverBusy.ts).
+func refusedForNow(code, wait string) bool {
+	return code == errorCodeServerBusy || code == errorCodeMemoryPressure || code == errorCodeMemorySensorUnavailable ||
+		saysDatabaseBusy(code) && wait != ""
 }
 
 // notionRefusalCode is the code the Notion-compatible Admin API and MCP

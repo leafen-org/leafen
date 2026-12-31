@@ -5,6 +5,7 @@ import {
   pageHistorySpanChanges, pageHistoryTextChanges, type PageHistoryTextMakers, type PageHistoryTextPart,
 } from "@/lib/pageHistoryTextDiff";
 import { pageHistoryMarkKey, type PageHistoryMarkMakers } from "@/lib/pageHistoryMakers";
+import { pageHistoryCommentedBlocks, withoutCommentMarks } from "@/lib/pageHistoryComments";
 import type { TextSpan } from "@/lib/types";
 
 export { pageHistoryTextChanges, type PageHistoryTextPart };
@@ -30,6 +31,11 @@ const AUTOMATIC_VALUE_TYPES = new Set(["created_time", "created_by", "last_edite
 /** Whether a property's value in a version is an automatic one. */
 function automaticValue(before?: { type?: string }, after?: { type?: string }) {
   return AUTOMATIC_VALUE_TYPES.has(after?.type ?? before?.type ?? "");
+}
+
+/** Two stored values the same apart from the discussions marked on their words, none of a value's own changes. */
+function sameWithoutComments(left: unknown, right: unknown) {
+  return sameStoredValue(left, right) || sameStoredValue(withoutCommentMarks(left), withoutCommentMarks(right));
 }
 
 /** Two stored values the same apart from their keys' order, which a version's
@@ -66,6 +72,8 @@ export function pageHistoryBlockChanges(
   spansOf?: (block: PageHistoryBlock) => readonly TextSpan[] | null,
   /** Who made a block's words, where more than one maker changed the entry. */
   makers?: PageHistoryMarkMakers | null,
+  /** The blocks a discussion was started on, each a change of its own (pageHistoryCommentedBlocks). */
+  commented?: ReadonlySet<string>,
 ) {
   // A block's text as its spans, whether it has spans of its own, and
   // whether they are its words rather than a name.
@@ -98,7 +106,7 @@ export function pageHistoryBlockChanges(
     }
     if (
       old.type === block.type && old.parentId === block.parentId && old.plainText === block.plainText
-      && sameStoredValue(old.content, block.content)
+      && !commented?.has(block.id) && sameWithoutComments(old.content, block.content)
     ) continue;
     const was = read(old, textOf(old)), now = read(block, text);
     const parts = pageHistorySpanChanges(was.spans, now.spans, !was.words && !now.words, madeBy(block));
@@ -136,7 +144,7 @@ export function pageHistoryDatabaseRowChanges(
     const changed = new Set<string>();
     for (const propertyId of new Set([...Object.keys(old.values), ...Object.keys(row.values)])) {
       if (!automaticValue(old.values[propertyId], row.values[propertyId])
-        && !sameStoredValue(old.values[propertyId] ?? null, row.values[propertyId] ?? null)) changed.add(propertyId);
+        && !sameWithoutComments(old.values[propertyId] ?? null, row.values[propertyId] ?? null)) changed.add(propertyId);
     }
     return changed.size ? { row, change: "changed", changed } : { row };
   });
@@ -325,7 +333,8 @@ export function pageHistoryComparison(
     latest: makers.latest.get(titleKey),
     steps: (makers.states.get(titleKey) ?? []).map((state) => ({ by: state.by, spans: [{ text: state.plainText.trim() }] })),
   } : undefined;
-  const changes = pageHistoryBlockChanges(before.blocks, preview.blocks, textOf, before.complete, returnedBlocks, spansOf, makers);
+  const commented = pageHistoryCommentedBlocks(before.blocks, preview.blocks);
+  const changes = pageHistoryBlockChanges(before.blocks, preview.blocks, textOf, before.complete, returnedBlocks, spansOf, makers, commented);
   // An inline database renamed: its name's words as a block's, outlining it ("1 / 1", the database outlined and the
   // word added to its name on the tint).
   const namesBefore = new Map(before.databases.map((database) => [database.blockId, pageHistoryDatabaseName(database)]));
@@ -368,6 +377,7 @@ export function pageHistoryComparison(
     || (!preview.hasMore && before.blocks.some((block) => !kept.has(block.id) && !databaseBlocks.has(block.id)));
   return {
     changes,
+    commented,
     returnedBlocks: (restored || tinted.size ? tinted : undefined) as ReadonlySet<string> | undefined,
     moved: moved?.size ? { ids: moved, before: before.blocks } : undefined,
     rowChanges,

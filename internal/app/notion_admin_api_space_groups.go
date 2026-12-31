@@ -14,8 +14,8 @@ import (
 const (
 	notionAdminSpaceGroupMaxBodyBytes = 64 << 10
 	notionAdminSpaceGroupMaxNameRunes = 200
-	notionAdminSpaceGroupRoleOwner    = "owner"
-	notionAdminSpaceGroupRoleMember   = "member"
+	notionAdminSpaceGroupRoleOwner    = workspaceGroupRoleOwner
+	notionAdminSpaceGroupRoleMember   = workspaceGroupRoleMember
 )
 
 var (

@@ -3,6 +3,7 @@
 // the chart, or old ones —, and those kept with it where it can't (cells of another file). As the sheet's editor draws it,
 // a hidden row or column is left out, words among values count as nothing, and a chart that says no ground, edge or
 // letters of its own has a white one, a thin grey one and small grey letters.
+import { chartStill, firstAtFoot, reachesEdges, standLegend, standRound } from "./light-chart-said.js";
 import { piecesOf, placeOf } from "./light-formula-refs.js";
 import { formatOf, numberWords } from "./light-number-words.js";
 import { allOf, childOf, childrenOf } from "./light-sheet-parts.js";
@@ -76,34 +77,72 @@ const hasWords = (cells) => cells.some((cell) => cell?.t === "s" && words(cell))
 /** A cell no value is known of: its formula's isn't kept, or couldn't be worked out (light-sheet-formulas.js). */
 const isUnknown = (cell) => cell?.t === "z" && Boolean(cell.f);
 
+/** What makes an element of a chart's own names. */
+const makerOf = (chart) => (name, attributes = {}, text) => {
+  const element = chart.ownerDocument.createElementNS(chart.namespaceURI, chart.prefix ? `${chart.prefix}:${name}` : name);
+  for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+  if (text !== undefined) element.textContent = text;
+  return element;
+};
+/** What a reference keeps of the values it is of; those that are null aren't there. */
+const cacheOf = (make, name, values, format) => {
+  const kept = make(name);
+  if (format !== undefined) kept.append(make("formatCode", {}, format || "General"));
+  kept.append(make("ptCount", { val: values.length }));
+  values.forEach((value, idx) => {
+    if (value === null || value === undefined) return;
+    const point = make("pt", { idx });
+    point.append(make("v", {}, String(value)));
+    kept.append(point);
+  });
+  return kept;
+};
+/** Names a series that has no name. */
+function nameSeries(make, one, says) {
+  if (childOf(one, "tx")) return;
+  const [name, ref] = [make("tx"), make("strRef")];
+  ref.append(make("f"), cacheOf(make, "strCache", [says]));
+  name.append(ref);
+  (childOf(one, "order") ?? childOf(one, "idx"))?.after(name);
+}
+
+/** Has an axis of numbers whose format is its values' say theirs. */
+function axesSay(make, area) {
+  for (const group of [...(area?.children ?? [])].filter((one) => /Chart$/u.test(one.localName) && childOf(one, "grouping")?.getAttribute("val") !== "percentStacked")) {
+    const code = allOf(group, "ser").map((one) => childOf(one, childOf(one, "yVal") ? "yVal" : "val", "numRef", "numCache", "formatCode")?.textContent).find(Boolean);
+    const across = childrenOf(area, "valAx").filter((one) => childrenOf(group, "axId").some((id) => id.getAttribute("val") === childOf(one, "axId")?.getAttribute("val"))).at(-1);
+    const format = childOf(across, "numFmt");
+    if (!code || !across || (format && format.getAttribute("sourceLinked") !== "1")) continue;
+    format?.remove();
+    across.insertBefore(make("numFmt", { formatCode: code, sourceLinked: "1" }), ["majorTickMark", "minorTickMark", "tickLblPos", "spPr", "txPr", "crossAx"].map((name) => childOf(across, name)).find(Boolean) ?? null);
+  }
+}
+
+/**
+ * The chart's part (`root`) as text with the values kept in it, as a document's is drawn (light-doc-charts.js): its
+ * editor gives a chart that says no ground or edge none. series(n) names one that has no name.
+ */
+export function chartAsKept(root, series) {
+  const chart = root.cloneNode(true);
+  const make = makerOf(chart);
+  allOf(chart, "ser").forEach((one, at) => nameSeries(make, one, series(at + 1)));
+  axesSay(make, childOf(chart, "chart", "plotArea"));
+  withLooks(chart, make, { ground: false, title: 1400 });
+  firstAtFoot(chart);
+  return new XMLSerializer().serializeToString(chart);
+}
+
 /**
  * The chart's part (`root`) as text, its values the cells'. marked(name) has a sheet's cells know their formats;
  * series(n) names one that has no name.
  */
 export function chartOfCells(XLSX, book, root, { marked, region, series }) {
   const chart = root.cloneNode(true);
-  const space = chart.namespaceURI;
-  const make = (name, attributes = {}, text) => {
-    const element = chart.ownerDocument.createElementNS(space, chart.prefix ? `${chart.prefix}:${name}` : name);
-    for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
-    if (text !== undefined) element.textContent = text;
-    return element;
-  };
+  const make = makerOf(chart);
   const date1904 = Boolean(book.Workbook?.WBProps?.date1904);
   const shown = !isOff(childOf(chart, "chart", "plotVisOnly"));
   const formatted = (cell) => cell?.z || formatOf(XLSX, book, cell ?? {}, region);
-  const cache = (name, values, format) => {
-    const kept = make(name);
-    if (format !== undefined) kept.append(make("formatCode", {}, format || "General"));
-    kept.append(make("ptCount", { val: values.length }));
-    values.forEach((value, idx) => {
-      if (value === null || value === undefined) return;
-      const point = make("pt", { idx });
-      point.append(make("v", {}, String(value)));
-      kept.append(point);
-    });
-    return kept;
-  };
+  const cache = (...given) => cacheOf(make, ...given);
   // The lines a reference names, or null where they are to be left as the file keeps them.
   const read = (ref) => {
     const areas = areasOf(book, childOf(ref, "f")?.textContent);
@@ -139,22 +178,9 @@ export function chartOfCells(XLSX, book, root, { marked, region, series }) {
       } else if (source.localName === "xVal" && hasWords(cells)) renew(ref, "numRef", cache("numCache", cells.map((_, i) => i + 1), "General"));
       else renew(ref, "numRef", cache("numCache", cells.map(number), formatted(cells.find((cell) => cell?.t === "n"))));
     }
-    if (!childOf(one, "tx")) {
-      const [name, ref] = [make("tx"), make("strRef")];
-      ref.append(make("f"), cache("strCache", [series(at + 1)]));
-      name.append(ref);
-      (childOf(one, "order") ?? childOf(one, "idx"))?.after(name);
-    }
+    nameSeries(make, one, series(at + 1));
   }
-  // An axis of numbers whose format is its cells' says theirs.
-  for (const group of [...(axis?.children ?? [])].filter((one) => /Chart$/u.test(one.localName) && childOf(one, "grouping")?.getAttribute("val") !== "percentStacked")) {
-    const code = allOf(group, "ser").map((one) => childOf(one, childOf(one, "yVal") ? "yVal" : "val", "numRef", "numCache", "formatCode")?.textContent).find(Boolean);
-    const across = childrenOf(axis, "valAx").filter((one) => childrenOf(group, "axId").some((id) => id.getAttribute("val") === childOf(one, "axId")?.getAttribute("val"))).at(-1);
-    const format = childOf(across, "numFmt");
-    if (!code || !across || (format && format.getAttribute("sourceLinked") !== "1")) continue;
-    format?.remove();
-    across.insertBefore(make("numFmt", { formatCode: code, sourceLinked: "1" }), ["majorTickMark", "minorTickMark", "tickLblPos", "spPr", "txPr", "crossAx"].map((name) => childOf(across, name)).find(Boolean) ?? null);
-  }
+  axesSay(make, axis);
   // The words of a title kept in a cell.
   for (const title of allOf(chart, "title")) {
     const ref = childOf(title, "tx", "strRef");
@@ -162,11 +188,12 @@ export function chartOfCells(XLSX, book, root, { marked, region, series }) {
     if (lines) renew(ref, "strRef", cache("strCache", [lines.flat().map(words).filter(Boolean).join(" ")]));
   }
   withLooks(chart, make);
+  firstAtFoot(chart);
   return new XMLSerializer().serializeToString(chart);
 }
 
-/** Gives a chart that says no ground, edge, lines or letters of its own those the editor gives it. */
-function withLooks(chart, make) {
+/** Gives a chart that says no ground, edge, lines or letters of its own those the editor gives it, the first two where `ground`; a title is of the size `title`, in hundredths of a point. */
+function withLooks(chart, make, { ground = true, title: large = 1050 } = {}) {
   const parsed = (xml) => chart.ownerDocument.importNode(new DOMParser().parseFromString(`<a:x xmlns:a="${DRAWING}">${xml}</a:x>`, "application/xml").documentElement, true).childNodes;
   const line = (color) => `<a:ln w="9525"><a:solidFill><a:srgbClr val="${color}"/></a:solidFill></a:ln>`;
   const put = (element, name, xml, before) => {
@@ -177,7 +204,7 @@ function withLooks(chart, make) {
   };
   const grey = '<a:solidFill><a:srgbClr val="595959"/></a:solidFill>';
   const letters = '<a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="900">' + grey + '</a:defRPr></a:pPr><a:endParaRPr lang="en-US"/></a:p>';
-  put(chart, "spPr", `<a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill>${line("D9D9D9")}`, ["txPr", "externalData", "printSettings", "userShapes", "extLst"]);
+  put(chart, "spPr", ground ? `<a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill>${line("D9D9D9")}` : "<a:noFill/><a:ln><a:noFill/></a:ln>", ["txPr", "externalData", "printSettings", "userShapes", "extLst"]);
   put(chart, "txPr", letters, ["externalData", "printSettings", "userShapes", "extLst"]);
   const area = childOf(chart, "chart", "plotArea");
   for (const axis of [...(area?.children ?? [])].filter(({ localName }) => /Ax$/u.test(localName))) {
@@ -189,7 +216,7 @@ function withLooks(chart, make) {
   // A title's letters where it says none of their size: no larger than a chart in a sheet has room for.
   for (const title of allOf(chart, "title")) {
     for (const said of [...allOf(title, "defRPr"), ...allOf(title, "rPr")].filter((one) => !one.hasAttribute("sz") && !one.children.length)) {
-      said.setAttribute("sz", title.parentNode.localName === "chart" ? "1050" : "900");
+      said.setAttribute("sz", title.parentNode.localName === "chart" ? String(large) : "900");
       if (!said.hasAttribute("b")) said.setAttribute("b", "0");
       said.append(...parsed(grey));
     }
@@ -207,6 +234,21 @@ function withLooks(chart, make) {
   }
 }
 
+/** Has each axis of points that are all far from nothing begin near them, as the editor does, where the file doesn't say where it does. */
+function farAxes(drawn, option, root) {
+  const axes = childrenOf(childOf(root, "plotArea"), "valAx");
+  const spans = ["xAxis", "yAxis"].map((name, at) => {
+    const said = axes.find((axis) => ["b", "t"].includes(childOf(axis, "axPos")?.getAttribute("val")) === (at === 0));
+    const values = option.series.flatMap(({ data }) => data ?? []).map((point) => (point?.value ?? point)?.[at]).filter(Number.isFinite);
+    const [low, high] = [Math.min(...values), Math.max(...values)];
+    if (childOf(said, "scaling", "min") || childOf(said, "scaling", "max") || !(low > 0) || !(high > low) || (high - low) * 6 > high) return {};
+    const size = 10 ** Math.floor(Math.log10((high - low) / 5));
+    const interval = [1, 2, 5, 10].map((step) => step * size).find((step) => step * 6 >= high - low);
+    return { [name]: [{ min: Math.floor(low / interval) * interval, max: (Math.floor(high / interval) + 1) * interval, interval }] };
+  });
+  drawn.setOption(Object.assign({}, ...spans));
+}
+
 /** Has a chart drawn stand in a frame as small as a sheet's are, where the file doesn't say where in it: its title close to the top, and the rest in what the title, the legend and an axis's own title leave. */
 export function standInFrame(drawn, chart, wide, tall) {
   const [option, root] = [drawn.getOption(), childOf(chart, "chart")];
@@ -219,25 +261,28 @@ export function standInFrame(drawn, chart, wide, tall) {
   const [title, legend] = [option.title?.[0]?.text && childOf(root, "title"), childOf(root, "legend")];
   const side = legend && !["1", "true"].includes(childOf(legend, "overlay")?.getAttribute("val") ?? "") ? childOf(legend, "legendPos")?.getAttribute("val") ?? "r" : "";
   // A sheet only read moves none of it, and may be printed as soon as it is drawn.
-  drawn.setOption({ animation: false, ...(title && !held(title) ? { title: [{ top: 7 }] } : {}) });
+  chartStill(drawn);
+  if (title && !held(title)) drawn.setOption({ title: [{ top: 7 }] });
+  if (option.xAxis?.[0]?.type === "category") drawn.setOption({ xAxis: option.xAxis.map(() => ({ boundaryGap: !reachesEdges(chart) })) });
+  if (option.xAxis?.[0]?.type === "value" && option.yAxis?.[0]?.type === "value" && allOf(root, "scatterChart").length) farAxes(drawn, option, root);
+  const over = title && !["1", "true"].includes(childOf(title, "overlay")?.getAttribute("val") ?? "") ? 15 + Math.round((option.title[0].textStyle?.fontSize ?? 14) * 1.36) : 12;
+  standLegend(drawn, option, title && over);
   if (held(childOf(root, "plotArea")) || tall < 80) return;
-  const over = title && !["1", "true"].includes(childOf(title, "overlay")?.getAttribute("val") ?? "") ? 34 : 12;
   const beside = Math.min(wide * 0.4, 28 + 13 * Math.max(0, ...(option.legend?.[0]?.data ?? []).map((one) => String(one?.name ?? one).length)));
-  const room = { left: side === "l" ? beside : 0, right: ["r", "tr"].includes(side) ? beside : 0, top: over + (side === "t" ? 20 : 0), bottom: side === "b" ? 30 : 10 };
+  const room = { left: side === "l" ? beside : 0, right: ["r", "tr"].includes(side) ? beside : 0, top: over + (side === "t" ? 24 : 0), bottom: side === "b" ? 38 : 10 };
   if (option.grid?.length) {
     // Numbers under it that would run into one another are fewer.
     drawn.setOption({ xAxis: option.xAxis.map(() => ({ axisLabel: { hideOverlap: true } })) });
     const named = option.yAxis?.some(({ name, position }) => name && position !== "right");
-    if (side !== "t") drawn.setOption({ grid: [{ top: room.top, ...(named && typeof option.grid[0].left === "number" ? { left: option.grid[0].left + 18 } : {}) }] });
+    drawn.setOption({ grid: [{ top: room.top, ...(named && typeof option.grid[0].left === "number" ? { left: option.grid[0].left + 18 } : {}) }] });
     return;
   }
   const center = [(wide + room.left - room.right) / 2, (tall + room.top - room.bottom) / 2];
   const radius = Math.max(10, Math.min(wide - room.left - room.right - 16, tall - room.top - room.bottom) / 2);
   if (option.radar?.length) drawn.setOption({ radar: [{ center, radius: Math.max(10, radius - 18) }] });
-  const round = option.series.filter(({ type }) => type === "pie");
-  if (!round.length) return;
-  const outside = round.some(({ label }) => label?.show !== false && label?.position !== "inside" && label?.position !== "center");
-  const most = Math.max(...round.map(({ radius: said }) => parseFloat([said].flat().at(-1))));
-  const part = (said) => (parseFloat(said) / most) * (outside ? radius * 0.82 : radius);
-  drawn.setOption({ series: option.series.map(({ type, radius: said }) => (type === "pie" ? { center, radius: Array.isArray(said) ? said.map(part) : part(said), labelLine: { length: 5, length2: 3 } } : {})) });
+  if (!option.series.some(({ type }) => type === "pie")) return;
+  // Shares are said whole, but where their format says more.
+  const said = allOf(root, "dLbls").map((labels) => childOf(labels, "numFmt")?.getAttribute("formatCode")).find((code) => code?.includes("%"));
+  drawn.setOption({ series: option.series.map(() => ({ percentPrecision: /\.(0+)/u.exec(said ?? "")?.[1].length ?? 0 })) });
+  standRound(drawn, option, center, radius);
 }

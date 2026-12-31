@@ -1,0 +1,40 @@
+/* A picture on a pinned line (PinnedFiles): 24px square, filled whatever its
+   shape and size, corners 4; one that can't be loaded is the browser's broken
+   picture at its own size. */
+.square {
+  display: block;
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.picture {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+.picture[data-image-failed] {
+  width: auto;
+  height: auto;
+  max-width: 24px;
+}
+/* "+N" for the files not drawn, as a pinned value of several options has it. */
+.more {
+  flex: none;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 16.8px;
+  white-space: nowrap;
+}
+/* A file's line in the list of one who only reads them: no ⠿ and no "⋯".
+   A touch screen's is as the editor's there (FilesEditorSheet.module.css). */
+.line.line:not([data-files-sheet] *) {
+  grid-template-columns: 20px minmax(0, 1fr);
+}
+[data-files-sheet] .mark,
+[data-files-sheet] .mark svg {
+  width: 22px;
+  height: 22px;
+  color: var(--icon-primary);
+}

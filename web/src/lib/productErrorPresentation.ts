@@ -35,6 +35,7 @@ import { heldBackText, heldRefusalClass, isHeldRefusal, type HeldRefusalClass } 
 import { samlRefusalClass, type SAMLRefusalClass } from "@/lib/productErrorSAMLClass";
 import { meaningFor } from "@/lib/productErrorClassMeaning";
 import { isPageBusyRefusal } from "@/lib/pageBusy";
+import { isRefusedForNow } from "@/lib/serverBusy";
 import { ADDRESS_NOT_LEAFEN_CODE } from "@/lib/addressNotLeafen";
 import { logProductError } from "@/lib/safeErrorLog";
 
@@ -76,7 +77,7 @@ export type FailureClass =
   | "content-graph-structure-recovered"
   | "content-graph-change-too-large"
   | "content-graph-request-too-large"
-  | "content-graph-reference-invalid"
+  | "content-graph-reference-invalid" | "content-graph-refused"
   | "content-graph-storage-unavailable"
   | "denied"
   | "dlp-database-busy"
@@ -99,8 +100,8 @@ export type FailureClass =
   | "registration-failed"
   | "device-code-invalid"
   // The person's organization signs them in another way than a device code.
-  | "organization-sso-required"
-  | "organization-password-two-step"
+  | "organization-sso-required" | "organization-password-two-step"
+  | "agent-way-outside"
   | "setup-code-invalid" | "setup-code-required"
   | "recovery-code-invalid"
   | "invalid-request"
@@ -133,6 +134,8 @@ export type FailureClass =
   | "workspace-import-page-in-trash"
   | "workspace-import-page-deleted"
   | "workspace-import-file-refused"
+  | "workspace-import-file-newer"
+  | "workspace-import-file-gone"
   | "workspace-move-too-large"
   | "workspace-export-storage-unavailable"
   | "workspace-export-page-too-large"
@@ -196,6 +199,7 @@ function failureClass(
   }
   if (code === workspaceExportErrorCodes.documentTooLarge) return "workspace-export-page-too-large";
   if (code === workspaceExportErrorCodes.printTooLarge) return "workspace-export-print-too-large";
+  if (code === workspaceImportErrorCodes.fileGone) return "workspace-import-file-gone";
   if (code === workspaceImportErrorCodes.targetNotFresh) return "workspace-import-target-not-fresh";
   if (code === "LEAFEN_WORKSPACE_MOVE_TOO_LARGE") return "workspace-move-too-large";
   // The page an import adds to went to the trash or was deleted for good
@@ -210,6 +214,7 @@ function failureClass(
   if (held) return held;
   // A file an import can't read is the file's to fix, not the service's.
   if (code === workspaceImportErrorCodes.invalid && contextKey === "workspaceImport.job") return "workspace-import-file-refused";
+  if (code === workspaceImportErrorCodes.archiveNewer) return "workspace-import-file-newer";
   if (code === workspaceImportErrorCodes.archiveResumableRequired
     && contextKey === "workspaceImport.start") {
     return "workspace-import-resumable-required";
@@ -229,9 +234,9 @@ function failureClass(
   if (code === graphWireErrorCodes.changeTooLarge) return "content-graph-change-too-large";
   // The server, or what stands before it, took no request that long: its size, said without another's bound.
   if (status === 413 && contextKey === "contentGraph.update") return "content-graph-request-too-large";
-  // A link the server won't keep says so, not "the input" (2026-11-03: a
-  // dependency on itself showed only the general words).
-  if (code === graphWireErrorCodes.referenceInvalid && contextKey === "contentGraph.update") return "content-graph-reference-invalid";
+  // A link the server won't keep says so, and so does a change the page doesn't take, not "the input" (2026-11-03, 2026-12-27).
+  if (contextKey === "contentGraph.update" && code === graphWireErrorCodes.referenceInvalid) return "content-graph-reference-invalid";
+  if (contextKey === "contentGraph.update" && code === graphWireErrorCodes.invalid) return "content-graph-refused";
   if (code === formErrorCodes.databaseBusy
     && contextKey.startsWith("publicForm.")) {
     return "form-database-busy";
@@ -256,6 +261,7 @@ function failureClass(
   const saml = samlRefusalClass(code, contextKey);
   if (saml) return saml;
   if (code === authErrorCodes.deviceSignInRestricted) return "organization-password-two-step";
+  if (code === "LEAFEN_AGENT_WAY_OUTSIDE") return "agent-way-outside";
   if (code === administratorErrorCodes.setupCodeInvalid || code === administratorErrorCodes.setupCodeRequired) return code === administratorErrorCodes.setupCodeRequired ? "setup-code-required" : "setup-code-invalid";
   if (code === authErrorCodes.mfaRecoveryCodeInvalid) return "recovery-code-invalid";
   if (code === authErrorCodes.authStorageUnavailable) return "auth-storage-unavailable";
@@ -337,10 +343,10 @@ function failureClass(
 // whose disk is almost full (2026-11-21: an import refused for it read as a
 // service failure, with a reference).
 const CORRECTABLE = new Set<FailureClass>([
-  "organization-policy-blocked", "organization-dlp-blocked", "workspace-export-page-too-large", "workspace-export-print-too-large", "workspace-import-file-refused", "workspace-import-target-not-fresh",
-  "workspace-import-page-in-trash", "workspace-import-page-deleted", "page-in-trash", "database-item-in-trash", "page-lock-changed", "page-archive-changed", "page-place-changed", "page-trash-changed", "view-changed", "database-item-gone", "server-disk-low", "server-stopped-in-work", "address-not-leafen",
+  "organization-policy-blocked", "organization-dlp-blocked", "workspace-export-page-too-large", "workspace-export-print-too-large", "workspace-import-file-refused", "workspace-import-file-newer", "workspace-import-file-gone", "workspace-import-target-not-fresh",
+  "workspace-import-page-in-trash", "workspace-import-page-deleted", "page-in-trash", "database-item-in-trash", "page-lock-changed", "page-archive-changed", "page-place-changed", "page-trash-changed", "view-changed", "database-item-gone", "workspace-moved", "workspace-moving", "server-disk-low", "server-stopped-in-work", "address-not-leafen",
   "invalid-credentials", "current-password-invalid", "mfa-code-invalid", "mfa-secret-unreadable", "recovery-code-invalid", "expired-auth", "account-deactivated", "sign-in-request-ended", "email-not-verified",
-  "device-code-invalid", "setup-code-invalid", "setup-code-required", "organization-sso-required", "organization-password-two-step", "auth-session-capacity",
+  "device-code-invalid", "setup-code-invalid", "setup-code-required", "organization-sso-required", "organization-password-two-step", "agent-way-outside", "auth-session-capacity",
   "saml-provider-not-found", "saml-configuration-invalid", "login-ended",
 ]);
 
@@ -371,6 +377,11 @@ function presentationWithReference(
   if (noAnswer !== null) {
     const meaning = meaningFor("transport-unavailable", spec);
     return { ...meaning, message: noAnswer, reference, referenceShown: false, referenceLabel: local({ key: "labels.reference" }) };
+  }
+  // Refused for now, still so once asked again long enough: the server was busy, no limit of the reader's (lib/serverBusy.ts).
+  if (isRefusedForNow(error)) {
+    return { ...meaningFor("rate-limited", spec), message: String(productErrorWords()("common:serverBusy")),
+      reference, referenceShown: false, referenceLabel: local({ key: "labels.reference" }) };
   }
   const administrator = administratorErrorMeaning(identity.code, contextKey, {
     deniedEffect: local(spec.deniedEffect),
@@ -470,7 +481,7 @@ export function productErrorKnownCause(code: string, contextKey: ProductErrorCon
 const REFUSAL_REASONS = new Set<FailureClass>([
   "row-move-denied", "row-move-uneditable", "page-locked", "page-busy", "database-locked", "database-locked-not-unlockable", "denied",
   "page-in-trash", "database-item-in-trash", "page-lock-changed", "page-archive-changed", "page-place-changed", "page-trash-changed", "view-changed", "database-item-gone", "other-workspace", "destination-read-only", "option-name-comma", "option-name-taken",
-  "options-in-use", "server-restored",
+  "options-in-use", "server-restored", "workspace-moved", "workspace-moving",
 ]);
 
 /** Why the server refused, as its screens say it, or "" when it named no reason to act on. */

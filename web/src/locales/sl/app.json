@@ -60,12 +60,17 @@
     "textNoAddress": "Podatki tega strežnika so se preselili na drug strežnik. Spremembe, narejene tukaj, se ne ohranijo. Odprite Leafen na naslovu strežnika, ki je prevzel podatke.",
     "open": "Odpri novi strežnik",
     "paused": "Ta strežnik trenutno ne more doseči mesta varnostnih kopij, njegov rezervni strežnik pa lahko prevzame vlogo, zato ne sprejema sprememb, dokler tega mesta spet ne doseže.",
+    "handingOver": "Ta strežnik pravkar predaja vlogo svojemu rezervnemu strežniku, zato ne sprejema sprememb.",
     "standby": "To je rezervni strežnik: sledi drugemu strežniku in ne sprejema lastnih sprememb, saj se ob prevzemu vloge njegovi podatki, vključno z računi in skrbniki, nadomestijo s podatki drugega strežnika.",
     "standbyOf": "To je rezervni strežnik za {{address}}: ne sprejema lastnih sprememb, saj se ob prevzemu vloge njegovi podatki, vključno z računi in skrbniki, nadomestijo s podatki tistega strežnika.",
     "openPrimary": "Odpri primarni strežnik",
     "tookOver": "Ta strežnik se ne odziva, zato je njegovo vlogo prevzel rezervni strežnik {{address}}.",
     "openPair": "Nadaljuj tam",
+    "another": "Na tem naslovu je zdaj drug strežnik Leafen. Vaša prijava in vse, kar še ni shranjeno, ostane v tej napravi, vse pa se samodejno nadaljuje, ko se vaš strežnik vrne.",
+    "anotherGo": "Uporabi ta strežnik",
     "workspace": "Ta delovni prostor se je preselil na drug strežnik in tukaj ne sprejema več sprememb.",
+    "workspaceAt": "Ta delovni prostor se je preselil na drug strežnik ({{address}}) in tukaj ne sprejema več sprememb.",
+    "startScreen": "Preseljeno na drug strežnik ({{address}}): {{workspaces}}.",
     "workspaceSending": "Ta delovni prostor se seli na drug strežnik in tukaj ne sprejema sprememb."
   },
   "properAddress": {
@@ -110,6 +115,7 @@
     "formHome": "Za zdaj se ta strežnik odpre samo v svojem omrežju (ista pisarna ali dom). Tudi če pošljete povezavo, nihče zunaj njega ne more odpreti tega obrazca.",
     "appLoopback": "Za zdaj se ta strežnik odpre samo na računalniku, na katerem teče Leafen. Tudi s povezavo nihče drug ne more odpreti te aplikacije.",
     "appHome": "Za zdaj se ta strežnik odpre samo v istem omrežju (vaša pisarna ali dom). Tudi s povezavo nihče zunaj njega ne more odpreti te aplikacije.",
+    "devicesFirst": "Telefoni in drugi računalniki lahko odprejo ta strežnik, ko je vklopljen dostop od zunaj.",
     "askAdministrator": "Prosite skrbnika strežnika, naj vklopi dostop od zunaj.",
     "turnOn": "Vklopi dostop od zunaj",
     "keepAddress": "Nastavi trajni naslov"

@@ -20,7 +20,9 @@ export async function continueInteractiveAutomation(
   // Whether every row the turns made or changed is a task, for the run's notice.
   let tasks = true, touched = false;
   const outcomes: NonNullable<InteractiveAutomationExecuteResponse["outcomes"]> = [];
-  let canUndo = false;
+  const unsent: NonNullable<InteractiveAutomationExecuteResponse["unsent"]> = [];
+  const left: NonNullable<NonNullable<InteractiveAutomationExecuteResponse["effects"]>["left"]> = [];
+  let canUndo = false, unchanged = false;
   for (;;) {
     const response = await request(next);
     if (!response.pending) {
@@ -32,8 +34,10 @@ export async function continueInteractiveAutomation(
           blocks: [...blocks.values(), ...(response.effects?.blocks ?? [])], pages: [...pages.values(), ...(response.effects?.pages ?? [])],
           edited: [...edited.values(), ...(response.effects?.edited ?? []).filter(({ id }) => !edited.has(id))],
           tasks: (touched || lastTouches) && tasks && (!lastTouches || response.effects?.tasks === true),
+          unchanged: unchanged || response.effects?.unchanged === true, left: [...left, ...(response.effects?.left ?? [])],
         },
         outcomes: [...outcomes, ...(response.outcomes ?? [])],
+        failed: unsent.length > 0 || response.failed, unsent: [...unsent, ...(response.unsent ?? [])],
       };
     }
     if (!response.continuationToken || response.confirmation) throw new Error("Invalid automation continuation.");
@@ -46,7 +50,9 @@ export async function continueInteractiveAutomation(
         touched = true;
         tasks &&= response.effects.tasks === true;
       }
-      if (!response.receipt?.duplicate) outcomes.push(...(response.outcomes ?? []));
+      if (!response.receipt?.duplicate) { outcomes.push(...(response.outcomes ?? [])); unsent.push(...(response.unsent ?? [])); }
+      left.push(...(response.effects?.left ?? []));
+      unchanged ||= response.effects?.unchanged === true;
       canUndo ||= response.canUndo === true;
     }
     next = { executionId: input.executionId, continuationToken: response.continuationToken };

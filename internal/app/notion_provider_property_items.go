@@ -13,11 +13,14 @@ import (
 // reads a cut-short value to its end before it stages the row, page by page,
 // as far as a row value can hold: past twice a value's bytes of Notion's
 // items (each larger than what it becomes) nothing more could be kept, and
-// the value keeps what was read, marked as cut short.
+// the value keeps what was read, marked as cut short. A text's piece is some
+// 600 bytes around a word or two, a mention's or a link's, so a text of the
+// most pieces one keeps (maxGraphTextPieces) is read further.
 
 const (
 	notionPagePropertyItemLimit = 25
 	maxNotionPropertyItemBytes  = 2 * maxGraphChangeBytes
+	maxNotionPropertyTextBytes  = 8 * maxGraphChangeBytes
 )
 
 // notionPropertyMayBeCutShort reports whether Notion may have left part of a
@@ -85,6 +88,10 @@ func (client notionProviderClient) propertyItems(
 	if err != nil {
 		propertyID = property.ID
 	}
+	most := maxNotionPropertyItemBytes
+	if property.Type == "title" || property.Type == "rich_text" {
+		most = maxNotionPropertyTextBytes
+	}
 	items := []json.RawMessage{}
 	read := 0
 	cursor := ""
@@ -110,7 +117,7 @@ func (client notionProviderClient) propertyItems(
 			items = append(items, result[kind])
 			read += len(result[kind])
 		}
-		if read > maxNotionPropertyItemBytes {
+		if read > most {
 			return items, false, nil
 		}
 		if !page.HasMore || page.NextCursor == nil || *page.NextCursor == "" || *page.NextCursor == cursor {

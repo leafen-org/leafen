@@ -101,7 +101,13 @@ function assertContract(contract) {
   // run or reach out, under a policy with no origin; saved, as its bytes, to
   // save.
   if (contract.cleanedSvg?.contentType !== 'image/svg+xml') throw new Error('cleanedSvg must name image/svg+xml')
-  assertStringList(contract.cleanedSvg.extensions, 'cleanedSvg.extensions')
+  // What cleaning a drawing takes out of it whole, the pictures it may hold
+  // as data, and the functions of a style that take an address as a plain
+  // string: one table for the drawings the server cleans (drawing.go) and the
+  // diagrams the page draws (web/src/lib/cleanDrawing.ts).
+  for (const part of ['extensions', 'leftOut', 'heldPictures', 'styleAddressFunctions']) {
+    assertStringList(contract.cleanedSvg[part], `cleanedSvg.${part}`)
+  }
 }
 
 // What the documents keep a file as (product_file_security.go).
@@ -149,6 +155,18 @@ function renderServedGo(contract, digest) {
     ...Object.entries(contract.extensionContentTypes).map(([extension, value]) => `\t${JSON.stringify(extension)}: ${JSON.stringify(value)},`),
     '}',
     '',
+    '// drawingLeftOut are the elements a cleaned drawing is written without, with',
+    '// all they hold: what runs, embeds another document, or changes a link as it',
+    '// plays.',
+    `var drawingLeftOut = []string{${contract.cleanedSvg.leftOut.map((value) => JSON.stringify(value)).join(', ')}}`,
+    '',
+    '// heldPictureKinds are the raster pictures a drawing may hold as data.',
+    `var heldPictureKinds = []string{${contract.cleanedSvg.heldPictures.map((value) => JSON.stringify(value)).join(', ')}}`,
+    '',
+    '// styleStringAddresses are the functions that may take an address as a',
+    '// plain string, by their names as nextStyleReach finds them.',
+    `var styleStringAddresses = []string{${contract.cleanedSvg.styleAddressFunctions.map((value) => JSON.stringify(`${value}(`)).join(', ')}}`,
+    '',
   ])
 }
 
@@ -182,6 +200,11 @@ function renderTypeScript(contract, digest) {
     '',
     `export const sandboxedHtmlContentType = ${JSON.stringify(contract.sandboxedHtml.contentType)};`,
     `export const sandboxedHtmlExtensions = ${JSON.stringify(contract.sandboxedHtml.extensions)} as const;`,
+    '',
+    '// What a cleaned drawing is written without (internal/servedfiles/drawing.go, lib/cleanDrawing.ts).',
+    `export const drawingLeftOut: readonly string[] = ${JSON.stringify(contract.cleanedSvg.leftOut)};`,
+    `export const drawingHeldPictures: readonly string[] = ${JSON.stringify(contract.cleanedSvg.heldPictures)};`,
+    `export const drawingStyleAddressFunctions: readonly string[] = ${JSON.stringify(contract.cleanedSvg.styleAddressFunctions)};`,
     '',
   ].join('\n')
 }

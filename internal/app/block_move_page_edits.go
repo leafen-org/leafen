@@ -19,7 +19,7 @@ func noteBlockMoveEditedPages(app core.App, job storedBlockMoveJob) error {
 		pages = append(pages, job.SourcePageID)
 	}
 	for _, pageID := range pages {
-		if err := notePageContentEdited(context.Background(), app, pageID, job.ActorID); err != nil {
+		if err := notePageEditedBeside(context.Background(), app, pageID, job.ActorID); err != nil {
 			return err
 		}
 	}

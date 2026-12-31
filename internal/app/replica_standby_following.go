@@ -45,6 +45,9 @@ type followedReplica struct {
 	*replicaStoreClient
 	path    string
 	changed int64
+	// quiet has it asked only where there is something new, nil for asked each
+	// time (replica_quiet.go).
+	quiet *followedQuiet
 }
 
 func followReplica(client *replicaStoreClient, path string) *followedReplica {
@@ -138,7 +141,9 @@ func (session *standbySession) followReplicaDatabase(ctx context.Context, app co
 			case <-following.Done():
 			}
 		}()
-		err = readingReplica(app, followReplica(client, path), name).Restore(following, options)
+		reading := followReplica(client, path)
+		reading.quiet = &followedQuiet{name: name, tellings: &session.tellings}
+		err = readingReplica(app, reading, name).Restore(following, options)
 		toldAgain := following.Err() != nil && ctx.Err() == nil
 		stop()
 		if toldAgain {

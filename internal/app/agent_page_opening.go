@@ -1,10 +1,10 @@
 package app
 
 import (
-	"encoding/json"
+	"database/sql"
+	"errors"
 	"slices"
 	"strings"
-	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -37,30 +37,99 @@ type pageOpening struct {
 	WebOpened bool
 	// Outside names the people outside the workspace who would read it.
 	Outside []string
+	// Connections names the workspace's connections that would reach it.
+	Connections []string
+	// Reads are both by what each is known by, as goesToReaders' places are:
+	// anyone may go by another's name.
+	Reads []string
+	// Relinked is one that opens it where it is, by its taking its parent's
+	// sharing again (pageRelinkOpening).
+	Relinked bool
+	// Workspace and Under say which page it moves under.
+	Workspace, Under string
+	// Again is what it opens again that was kept from being published
+	// (kept_public_reopens.go), and the links whoever has them reads it by from
+	// then on.
+	Again []outsideGoing
 }
 
-func (opening pageOpening) opens() bool { return opening.WebOpened || len(opening.Outside) > 0 }
+// tells are those who read the page moved under, as writing there would ask
+// about them (goesToReaders), that the move's question told already.
+func (opening pageOpening) tells(app core.App) ([]outsideGoing, error) {
+	if opening.Under == "" {
+		return opening.Again, nil
+	}
+	readers, err := goesToReaders(app, opening.Workspace, opening.Under)
+	return append(slices.DeleteFunc(readers, func(going outsideGoing) bool {
+		if going.Tool != goingToPage {
+			return true // Again has those it opens it to.
+		} else if going.Kind == outsideWeb {
+			return !opening.WebOpened
+		}
+		return slices.ContainsFunc(going.Places, func(who string) bool { return !slices.Contains(opening.Reads, who) })
+	}), opening.Again...), err
+}
+
+func (opening pageOpening) opens() bool { return opening.widens() || len(opening.Again) > 0 }
+
+// widens is opening it to those who read where it goes, which names the
+// change (does); what it only opens again is said beside the change's own name.
+func (opening pageOpening) widens() bool {
+	return opening.WebOpened || len(opening.Outside) > 0 || len(opening.Connections) > 0
+}
+
+// linesIn are its lines, and what it opens again, in language.
+func (opening pageOpening) linesIn(language string) []meant.Line {
+	lines := opening.lines()
+	for _, going := range opening.Again {
+		lines = append(lines, meant.Plain(going.Says.in(language)))
+	}
+	return lines
+}
 
 var (
 	pageOpeningFamily = mcpWords{"공유·공개 넓히기", "Widen sharing or publishing"}
 )
 
+// does is what a change that opens a page so is called, by the widest it
+// opens it to.
+func (opening pageOpening) does() meant.Line {
+	switch {
+	case opening.Relinked && opening.WebOpened:
+		return meant.PagesSharesToWeb
+	case opening.Relinked:
+		return meant.PagesSharesPage
+	case opening.WebOpened:
+		return meant.PagesMovesToWeb
+	case len(opening.Outside) == 0:
+		return meant.PagesMovesToConnections
+	}
+	return meant.PagesMovesToOutside
+}
+
 // lines says the opening as the person reads it.
 func (opening pageOpening) lines() []meant.Line {
 	lines := []meant.Line{}
-	if opening.WebOpened {
+	if opening.WebOpened && opening.Relinked {
+		lines = append(lines, meant.PagesSharesToWebMore)
+	} else if opening.WebOpened {
 		page := meant.Said(meant.PagesUntitled)
 		if strings.TrimSpace(opening.Web) != "" {
 			page = meant.Name(opening.Web)
 		}
 		lines = append(lines, meant.PagesMovedOntoWeb(page))
 	}
-	if len(opening.Outside) > 0 {
-		people := meant.Names(opening.Outside[:min(len(opening.Outside), 5)])
-		if more := len(opening.Outside) - 5; more > 0 {
-			people = meant.Said(meant.AndMore(more, people))
+	if opening.Relinked {
+		if who := slices.Concat(opening.Outside, opening.Connections); len(who) > 0 {
+			lines = append(lines, meant.Field(meant.PagesFieldWho, meant.Wholes(who)))
 		}
-		lines = append(lines, meant.PagesMovedToOutsiders(people))
+		return lines
+	}
+	if len(opening.Outside) > 0 {
+		lines = append(lines, meant.PagesMovedToOutsiders(meant.Wholes(opening.Outside)))
+	}
+	if len(opening.Connections) > 0 {
+		lines = append(lines, meant.PagesMovedToConnections(meant.Wholes(opening.Connections)))
 	}
 	return lines
 }
@@ -86,17 +155,27 @@ func (opening *pageOpening) add(other pageOpening) {
 	if other.WebOpened && !opening.WebOpened {
 		opening.Web, opening.WebOpened = other.Web, true
 	}
-	for _, name := range other.Outside {
-		if !slices.Contains(opening.Outside, name) {
-			opening.Outside = append(opening.Outside, name)
-		}
-	}
+	opening.Outside = namesWith(opening.Outside, other.Outside)
+	opening.Connections = namesWith(opening.Connections, other.Connections)
+	opening.Reads = namesWith(opening.Reads, other.Reads)
+	opening.Again = append(opening.Again, other.Again...)
 }
 
-// pagesMoveOpening is what moving the pages under parentID opens them to.
-func pagesMoveOpening(app core.App, workspaceID, parentID string, pageIDs ...string) (pageOpening, error) {
-	opening := pageOpening{}
+// namesWith are names and then those of more not among them, each once.
+func namesWith(names, more []string) []string {
+	for _, name := range more {
+		if !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+// pagesMoveOpening is what moving the pages under parentID opens them to, or
+// into a database on it, "" for none.
+func pagesMoveOpening(app core.App, workspaceID, parentID, database string, pageIDs ...string) (pageOpening, error) {
 	parentID = strings.TrimSpace(parentID)
+	opening := pageOpening{Workspace: workspaceID, Under: parentID}
 	if parentID == "" {
 		return opening, nil
 	}
@@ -107,146 +186,164 @@ func pagesMoveOpening(app core.App, workspaceID, parentID string, pageIDs ...str
 	if err != nil {
 		return opening, err
 	}
+	places, err := pagePlacesOf(app, []string{parentID})
+	if err != nil {
+		return opening, err
+	}
+	into := writtenAt{pages: above}
+	if database != "" {
+		into.databases = []string{database}
+	}
 	for _, pageID := range pageIDs {
 		if slices.Contains(above, pageID) {
 			continue
 		}
-		next, err := pageMoveOpening(app, workspaceID, pageID, above)
+		next, err := pageMoveOpening(app, workspaceID, pageID, into)
 		if err != nil {
 			return opening, err
 		}
+		again, err := pageMoveOpensAgain(app, workspaceID, pageID, places[parentID])
+		if err != nil {
+			return opening, err
+		}
+		next.Again = append(again, next.Again...)
 		opening.add(next)
 	}
 	return opening, nil
 }
 
-// pageMoveOpening compares the page's sharing where it is with its sharing
-// under the pages above (the new parent first); a page whose sharing is
-// unlinked from its parent's keeps its own.
-func pageMoveOpening(app core.App, workspaceID, pageID string, above []string) (pageOpening, error) {
-	now, err := loadPageAccessAncestorIDs(app, workspaceID, pageID)
+// pagesTopOpening is what moving the pages to the top of a teamspace, or of
+// private pages ("") opens: no one's sharing is taken on there, but what was
+// kept from being published opens again, and a link that gives what is in the
+// workspace's teamspaces gives them.
+func pagesTopOpening(app core.App, workspaceID, teamspaceID string, pageIDs ...string) (pageOpening, error) {
+	opening := pageOpening{Workspace: workspaceID}
+	for _, pageID := range pageIDs {
+		again, err := pageMoveOpensAgain(app, workspaceID, pageID, pagePlace{TeamspaceID: teamspaceID})
+		if err != nil {
+			return opening, err
+		}
+		next, err := pageMoveOpening(app, workspaceID, pageID, writtenAt{inTeamspace: teamspaceID != ""})
+		if err != nil {
+			return opening, err
+		}
+		next.Again = append(again, next.Again...)
+		opening.add(next)
+	}
+	return opening, nil
+}
+
+// pageMoveOpening compares who elsewhere reads the page where it is with who
+// would where it goes: under the pages there, the new parent first.
+func pageMoveOpening(app core.App, workspaceID, pageID string, into writtenAt) (pageOpening, error) {
+	chain, err := loadPageAccessAncestorIDs(app, workspaceID, pageID)
 	if isPermissionDenied(err) {
 		return pageOpening{}, nil
+	} else if err != nil {
+		return pageOpening{}, err
 	}
+	place := struct {
+		Unlinked bool `db:"unlinked"`
+		Kept     bool `db:"kept"`
+	}{}
+	if err := app.DB().NewQuery(`SELECT EXISTS (SELECT 1 FROM {{leafen_page_share_unlinks}} WHERE [[page_id]] = {:id}) AS [[unlinked]],
+			EXISTS (SELECT 1 FROM {{leafen_pages}} [[page]] JOIN {{leafen_teamspaces}} [[teamspace]] ON [[teamspace]].[[id]] = [[page]].[[teamspace_id]]
+				WHERE [[page]].[[id]] = {:id} AND [[teamspace]].[[disable_publishing]] = 1) AS [[kept]]`).
+		Bind(dbx.Params{"id": pageID}).One(&place); err != nil {
+		return pageOpening{}, err
+	}
+	kinds := allDoors
+	if place.Unlinked {
+		// It keeps its own sharing; a link gives all it is under.
+		kinds = []string{doorTaken}
+	}
+	now, err := readsAt(app, workspaceID, writtenAt{pages: chain}, kinds...)
 	if err != nil {
 		return pageOpening{}, err
 	}
-	unlinked := 0
-	if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_page_share_unlinks}} WHERE [[page_id]] = {:id}`).
-		Bind(dbx.Params{"id": pageID}).Row(&unlinked); err != nil {
-		return pageOpening{}, err
+	if place.Kept {
+		// A page kept from being published isn't on the web now, whatever links
+		// it or a page above it has.
+		now = slices.DeleteFunc(now, func(reader outsideReader) bool { return reader.Door == doorWeb })
 	}
-	if unlinked > 0 {
+	next, err := readsAt(app, workspaceID, into, kinds...)
+	return openingTo(readersGained(now, next), into.pages), err
+}
+
+// pageRelinkOpening is what a key's request opens a page to that has a page
+// whose sharing is its own take its parent's again; nothing for any other.
+func pageRelinkOpening(event *core.RequestEvent, rule userKeyRule, body []byte) (pageOpening, error) {
+	if rule.path != "/pages/{pageId}/share-inheritance" || mcpActionBodyAction(body) != pageShareInheritanceRelink {
 		return pageOpening{}, nil
 	}
-	next := append([]string{pageID}, above...)
-	opening := pageOpening{}
-	webNow, _, err := pageChainOnWeb(app, workspaceID, now)
+	pageID, page := strings.TrimSpace(event.Request.PathValue("pageId")), struct {
+		Workspace string `db:"workspace"`
+		Parent    string `db:"parent"`
+	}{}
+	err := event.App.DB().NewQuery(`
+		SELECT [[page]].[[workspace]], ` + pageAncestryParentSQL("[[page]]") + ` AS [[parent]] FROM {{leafen_pages}} [[page]]
+		WHERE [[page]].[[id]]={:id} AND EXISTS (SELECT 1 FROM {{leafen_page_share_unlinks}} WHERE [[page_id]]=[[page]].[[id]])
+	`).Bind(dbx.Params{"id": pageID}).One(&page)
+	if errors.Is(err, sql.ErrNoRows) || err == nil && page.Parent == "" {
+		return pageOpening{}, nil
+	}
 	if err != nil {
-		return opening, err
+		return pageOpening{}, err
 	}
-	if webNext, title, err := pageChainOnWeb(app, workspaceID, next); err != nil {
-		return opening, err
-	} else if webNext && !webNow {
-		opening.Web, opening.WebOpened = title, true
+	above, err := loadPageAccessAncestorIDs(event.App, page.Workspace, page.Parent)
+	if err != nil {
+		return pageOpening{}, err
 	}
-	opening.Outside, err = pageChainOutsidersGained(app, workspaceID, now, next)
+	now, err := readsAt(event.App, page.Workspace, writtenAt{pages: []string{pageID}})
+	if err != nil {
+		return pageOpening{}, err
+	}
+	next, err := readsAt(event.App, page.Workspace, writtenAt{pages: above})
+	opening := openingTo(readersGained(now, next), above)
+	opening.Relinked = true
 	return opening, err
 }
 
-// pageChainOnWeb says whether a page on the chain (the page first, then the
-// pages above it) has its web link on and unexpired, and names the nearest.
-func pageChainOnWeb(app core.App, workspaceID string, chain []string) (bool, string, error) {
-	encoded, err := json.Marshal(chain)
-	if err != nil {
-		return false, "", err
+// openingTo is opening a page to these readers, who read what is on these
+// pages, the nearest first.
+func openingTo(readers []outsideReader, pages []string) pageOpening {
+	opening := pageOpening{}
+	if web, found := nearestOnWeb(readers, pages); found {
+		opening.Web, opening.WebOpened = web.Name, true
 	}
-	links := []struct {
-		PageID    string `db:"root_page_id"`
-		ExpiresAt string `db:"expires_at"`
-		Title     string `db:"title"`
-	}{}
-	if err := app.DB().NewQuery(`
-		SELECT [[link]].[[root_page_id]], [[link]].[[expires_at]], [[page]].[[title]]
-		FROM {{leafen_public_share_links}} [[link]] JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[link]].[[root_page_id]]
-		WHERE [[link]].[[workspace_id]] = {:workspaceId} AND [[link]].[[web_enabled]] = 1
-			AND [[link]].[[root_page_id]] IN (SELECT [[value]] FROM json_each({:chain}))
-	`).Bind(dbx.Params{"workspaceId": workspaceID, "chain": string(encoded)}).All(&links); err != nil {
-		return false, "", err
-	}
-	moment := time.Now().UTC()
-	for _, pageID := range chain {
-		for _, link := range links {
-			if link.PageID == pageID && !publicVisibilityExpired(link.ExpiresAt, moment) {
-				return true, link.Title, nil
+	links := []outsideReader{}
+	for _, reader := range readers {
+		switch reader.Door {
+		case doorPerson:
+			if !slices.Contains(opening.Reads, reader.Place) {
+				opening.Outside, opening.Reads = append(opening.Outside, nameApart(opening.Outside, reader)), append(opening.Reads, reader.Place)
 			}
+		case doorConnection:
+			opening.Connections, opening.Reads = namesWith(opening.Connections, []string{reader.Name}), namesWith(opening.Reads, []string{reader.Place})
+		case doorTaken, doorInvites:
+			links = append(links, reader)
 		}
 	}
-	return false, "", nil
-}
-
-// pageChainOutsidersGained names those outside the workspace's members whom
-// the next chain's pages share and the current chain's don't — a guest's
-// account, an address invited, a connection — named and told apart from its
-// members as the share window names and tells them (principal_guest).
-func pageChainOutsidersGained(app core.App, workspaceID string, now, next []string) ([]string, error) {
-	held, err := json.Marshal(now)
-	if err != nil {
-		return nil, err
-	}
-	gained, err := json.Marshal(next)
-	if err != nil {
-		return nil, err
-	}
-	rows := []struct {
-		Type  string `db:"principal_type"`
-		Label string `db:"principal_label"`
-		Guest bool   `db:"principal_guest"`
-		App   string `db:"app_name"`
-	}{}
-	if err := app.DB().NewQuery(`
-		SELECT [[permission]].[[principal_type]], ` + publicMutationPrincipalColumnsSQL + `,
-			COALESCE((SELECT NULLIF(trim([[app]].[[name]]),'') FROM {{users}} [[app]]
-				WHERE [[permission]].[[principal_type]]='integration' AND [[app]].[[id]]=[[permission]].[[principal_id]]), '') AS [[app_name]]
-		FROM {{leafen_page_permissions}} [[permission]]
-		` + publicMutationPrincipalJoinsSQL + `
-		WHERE [[permission]].[[workspace_id]]={:workspaceId}
-			AND [[permission]].[[page_id]] IN (SELECT [[value]] FROM json_each({:next}))
-			AND [[permission]].[[principal_type]] IN ('user','email','integration')
-			AND NOT ` + pageShareNamingSQL("[[held]]",
-		"[[held]].[[page_id]] IN (SELECT [[value]] FROM json_each({:now})) AND +[[held]].[[workspace_id]]={:workspaceId}", "[[permission]]") + `
-		ORDER BY [[permission]].[[created_at]], [[permission]].[[principal_id]]
-	`).Bind(dbx.Params{"workspaceId": workspaceID, "next": string(gained), "now": string(held)}).All(&rows); err != nil {
-		return nil, err
-	}
-	names := []string{}
-	for _, row := range rows {
-		name := row.Label
-		if row.Type == publicMutationPrincipalIntegration {
-			name = cmp0(row.App, row.Label)
-		} else if !row.Guest {
-			continue
-		}
-		if !slices.Contains(names, name) {
-			names = append(names, name)
-		}
-	}
-	return names, nil
+	opening.Again = goesTo(links, pages)
+	return opening
 }
 
 // pageMetadataMoveOpening is what a page's metadata change opens it to: a
-// new parent page sent; a team's top or the person's own opens nothing.
+// new parent page sent, or the top of a team or of the person's own.
 func pageMetadataMoveOpening(app core.App, pageID string, input pageMetadataInput, sent pageMetadataSentFields) (pageOpening, error) {
 	parentID := strings.TrimSpace(input.ParentID)
-	if sent.ParentID == nil || parentID == "" {
+	if sent.ParentID == nil && input.TeamspaceID == nil || parentID == "" && input.TeamspaceID == nil {
 		return pageOpening{}, nil
 	}
 	page, err := app.FindRecordById(pagesCollection, pageID)
 	// dropped read: what the move opens only; unread, the change's own checks answer for the page
-	if err != nil || page.GetString("parent_id") == parentID {
+	if err != nil || parentID != "" && page.GetString("parent_id") == parentID {
 		return pageOpening{}, nil
 	}
-	return pagesMoveOpening(app, page.GetString("workspace"), parentID, pageID)
+	if parentID == "" {
+		return pagesTopOpening(app, page.GetString("workspace"), *input.TeamspaceID, pageID)
+	}
+	return pagesMoveOpening(app, page.GetString("workspace"), parentID, "", pageID)
 }
 
 // blockMoveOpening is what a block move opens the sub-pages it takes to: the
@@ -272,5 +369,5 @@ func blockMoveOpening(app core.App, sourcePageID, destinationPageID, operation s
 	if len(pageIDs) == 0 {
 		return pageOpening{}, nil
 	}
-	return pagesMoveOpening(app, source.GetString("workspace"), destinationPageID, pageIDs...)
+	return pagesMoveOpening(app, source.GetString("workspace"), destinationPageID, "", pageIDs...)
 }

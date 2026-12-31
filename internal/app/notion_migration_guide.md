@@ -266,7 +266,10 @@ gives one:
   page it is in, `parentTitle`, and its `address` in Notion: Notion leaves
   them out without a word, so name them to the person before the plan — on
   that page's Connections they add this connection, then scan again; what
-  is missing inside rows only the run finds), views Notion doesn't give, block types the import leaves out, and a connection Notion
+  is missing inside rows only the run finds, and a database's row taken off
+  the connection by itself only where another row relates to it — the run
+  counts those (`row_not_given`) without a name, and one nothing relates to
+  nobody can tell is missing, so never say every row came), views Notion doesn't give, block types the import leaves out, and a connection Notion
   keeps comments from (`comments_unreadable`, its `detail` the connection's
   own page in Notion: ask once, then tick "Read comments" there yourself,
   on its Configuration tab under Capabilities, and scan again — in their
@@ -284,7 +287,8 @@ small text or font. It gives no database's page layout, nor the title Notion
 keeps on the database itself apart from its data source's name (the name a
 page's ancestor path uses), nor how a property's number shows: its bar or ring
 and decimal places, and a formula's or rollup's number format, nor which of a
-database's relations its sub-items nest by. It gives no
+database's relations its sub-items nest by, nor, where they were turned on in a
+view other than a table, that they are on. It gives no
 view's groups as set by hand (order, hidden, colored), wrap, the order people
 put its rows in, its default template or its conditions on properties people
 deleted (the API leaves those out of its filter), and no form's title,
@@ -294,6 +298,11 @@ Notion about every block (about three hours more for 30,000 blocks), and with
 one only about the blocks with open comments. Leafen reads all of this in the
 person's own logged-in Notion and the run matches it, so the move brings it
 without anyone setting it again.
+
+Without a reading, sub-items nobody can tell are on nest only where the
+relation is surely theirs; elsewhere the rows come side by side, and the report
+names the view (`view_subitems_not_said`): ask the person, and turn them on in
+Leafen by that relation if they used them.
 
 Without a reading, numbers come plain: the agenda
 (`number_display_not_given`), the report and `formats_left_groups`
@@ -432,7 +441,7 @@ is needs only where it goes and the people — format 1:
   {{invitation-mails-an-hour}} an hour, the rest in turn after it, so of a
   thousand people the last hear some ten hours later; and a server that sends no mail
   sends none. Either way each invitation's link can be copied and handed on in
-  Settings → People (설정 → 사람). Say so in the confirmation when the plan
+  {{people-screen}}. Say so in the confirmation when the plan
   invites more than that or the server sends no mail. `runReport` says how it
   went: `peopleInvited`, how many wait to join; `peopleMailLater`, how many of
   them are mailed later and `peopleMailLaterUntil`, when the last is
@@ -442,13 +451,13 @@ is needs only where it goes and the people — format 1:
   many as fit and keeps the rest by their Notion name, counted in
   `runReport.peopleNotInvited` and named in the report. Say so in the
   confirmation. Left to do: once invited
-  people have joined, or waiting invitations are canceled in Settings →
-  People (설정 → 사람), or an administrator has made accounts for those left,
+  people have joined, or waiting invitations are canceled in
+  {{people-screen}}, or an administrator has made accounts for those left,
   run the migration again — it goes on from them. `peopleInviteRefused`
   counts those a rule of this server's or their organization's keeps out.
 - Mapping `people` is the workspace owner's. Someone kept by their Notion
-  name is matched to a member later in Settings → People → Imported people
-  (설정 → 사람 → 가져온 사용자), which lists those named in person values or
+  name is matched to a member later in
+  {{imported-people-screen}}, which lists those named in person values or
   mentions; the finished move on Leafen's import screen and its report link
   there. Name that place when you say so, not the import screen.
 - `comments` is `import` (the default) or `skip`; `files` is `copy` (the
@@ -511,7 +520,7 @@ column or database as Notion shows it.
 The time is the plan's `estimate.say`, Leafen's own reckoning from the scan:
 a range (or within a minute, for a page or two), with why, generous on purpose (it samples rows' bodies and counts
 the comments step). A time reckoned otherwise, shorter or rounded down,
-isn't Leafen's. Ask it all as one question, for example: "이대로 옮길까요?
+isn't Leafen's. Ask it all as one question, for example: "Shall I move it as it is?
 (`estimate.say`)". Save their answer into the plan (`destinationPageId`,
 `people`) and run on a clear yes; that is the last thing you ask before the
 report. If, answering it, they hesitate or say to just move it all, take
@@ -753,7 +762,8 @@ by its `migration_id`.
   (the view's `id`; read it with `notion-fetch`), then call
   `leafen_notion_migration_verify`: it checks again and writes the report
   page again with what is left. Leave what has another reason: the report
-  says why.
+  says why. One with `closed` true speaks of a property or page closed to the
+  person: its title and values are left out, not empty.
 - Then report once, in one message, grouped as the report page is:
   - the "Import report" page's link (its title is in the person's
     language) as `leafen_notion_migration_status` gives it for the person
@@ -853,7 +863,14 @@ titles Notion changed.
   no longer gives stays in Leafen, and the report names it for the person
   to keep or trash.
 - What Notion didn't change since is left as it is: nothing writes it, so
-  its times and the people who made and changed it stay. Once after Leafen
+  its times and the people who made and changed it stay, and so does what
+  someone changed of it in Leafen, a relation or a sub-item moved included.
+  What both changed takes Notion's, and the report names each place with what
+  stood there (`runReport.overwritten`); on the side of a two-way relation that
+  lists the rows naming it, only the rows Notion added or took out change.
+  After a run that stopped, a relation the two hold differently may be left as
+  Leafen has it, which the check names (`kept_unsure`): ask the person which
+  one they want. Once after Leafen
   was updated, a run again also gives a view, a relation or a rollup an
   earlier version brought short the settings it lacked, except one someone
   changed in Leafen since, which the check names; the report says how many

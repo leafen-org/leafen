@@ -95,12 +95,16 @@ func copyProductFileToDrive(event *core.RequestEvent) error {
 		return apiError(event, http.StatusForbidden, errorCodeFileDriveCopyNoRoom,
 			driveCopyNoRoomMessage)
 	}
+	putting, err := carryingBroughtFile(driveCopyContext(event), event.App, record.Id)
+	if err != nil {
+		return writeProductFileReadError(event, err, false)
+	}
 	content, err := read.Filesystem.GetReader(record.BaseFilesPath() + "/" + record.GetString("blob"))
 	if err != nil {
 		return writeProductFileReadError(event, err, false)
 	}
 	defer content.Close()
-	made, answered, err := sendDriveCopy(event, copyID, record.GetString("original_name"), record.GetString("content_type"), content)
+	made, answered, err := sendDriveCopy(putting, event, copyID, record.GetString("original_name"), record.GetString("content_type"), content)
 	// The same request sent again while the first was still being made.
 	if refusal := (driveCopyRefusal{}); answered && copyID != "" && errors.As(err, &refusal) && refusal.reason == "duplicate" {
 		if first, there, _, _, lookErr := driveCopyThere(event, copyID); lookErr == nil && there {
@@ -157,8 +161,9 @@ func driveCopyRoom(event *core.RequestEvent, size int64) (room, answered bool, e
 
 // sendDriveCopy sends the file's name and bytes into the person's My Drive
 // as one upload, the bytes read from the store as the drive takes them in, by
-// the ID it is to have or, "", one of the drive's.
-func sendDriveCopy(event *core.RequestEvent, copyID, name, contentType string, content io.Reader) (fileDriveCopy, bool, error) {
+// the ID it is to have or, "", one of the drive's; ctx says whether it came
+// from outside (carryingBroughtFile).
+func sendDriveCopy(ctx context.Context, event *core.RequestEvent, copyID, name, contentType string, content io.Reader) (fileDriveCopy, bool, error) {
 	identity, _ := accountIdentity(event)
 	about := map[string]any{"name": name, "parents": []string{"root"}}
 	if copyID != "" {
@@ -180,7 +185,7 @@ func sendDriveCopy(event *core.RequestEvent, copyID, name, contentType string, c
 		written <- err
 	}()
 	header := http.Header{"Content-Type": {"multipart/related; boundary=" + parts.Boundary()}}
-	answer, answered, err := serveServiceInside(driveCopyContext(event), event.App, event.Request, identity, http.MethodPost, driveCopyUploadTarget, header, pipe)
+	answer, answered, err := serveServiceInside(ctx, event.App, event.Request, identity, http.MethodPost, driveCopyUploadTarget, header, pipe)
 	// A drive that stopped reading early leaves the rest unsent.
 	_ = pipe.CloseWithError(io.ErrClosedPipe)
 	<-written

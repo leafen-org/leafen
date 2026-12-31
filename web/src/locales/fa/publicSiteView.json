@@ -23,6 +23,8 @@
   "duplicating": "در حال تکثیر…",
   "duplicateFailed": "صفحه تکثیر نشد",
   "duplicateBusy": "یک نفر در حال تکثیر این صفحه است. لحظه‌ای بعد دوباره تلاش کنید.",
+  "take": "کپی گرفتن",
+  "takeElsewhere": "به سرور Leafen دیگر",
   "sharePanelTitle": "اشتراک‌گذاری سایت",
   "copyUrl": "کپی URL",
   "siteAddress": "نشانی سایت",

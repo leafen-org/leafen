@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -150,20 +149,6 @@ func databaseUniqueIDPrefixChanged(app core.App, property graphProperty) (bool, 
 	}
 	return stored.Type == graphValueTypeUniqueID &&
 		uniqueIDConfigPrefix(json.RawMessage(stored.Config)) != uniqueIDConfigPrefix(property.Config), nil
-}
-
-// markDatabaseUniqueIDRowsSearchDirty marks for search the rows holding an ID
-// of a property.
-func markDatabaseUniqueIDRowsSearchDirty(app core.App, workspaceID, propertyID string) error {
-	rows := []string{}
-	if err := app.DB().NewQuery(`
-		SELECT [[cell]].[[row_id]] FROM {{leafen_database_row_values}} AS [[cell]]
-		JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[id]] = [[cell]].[[row_id]] AND [[page]].[[notion_import_staging]] = 0
-		WHERE ` + databasePropertyValuesSQL("[[cell]]", "{:propertyId}") + `
-	`).Bind(dbx.Params{"propertyId": propertyID}).Column(&rows); err != nil {
-		return err
-	}
-	return markDatabaseRowsSearchDirty(context.Background(), app, workspaceID, rows)
 }
 
 // requeueSearchRowUniqueIDs is migration 915's content: the entry of a

@@ -33,6 +33,9 @@ const (
 // through. The policy is read again every few seconds, so turning blocking on
 // reaches open pages; while it doesn't block, a write costs nothing more.
 func (a *ygoRoomAuthorization) OnPeerUpdate(info ygowebsocket.PeerUpdateInfo, apply func() error) error {
+	if refused := a.refusesRoomWords(info); refused != nil {
+		return refused
+	}
 	apply = a.toldToVisitors(info.Room, apply)
 	// Noted before the room has them, as it may store them at once (room_letter_writers.go).
 	if writer, known := info.Identity.(ygoPersistenceActor); known {
@@ -68,7 +71,10 @@ func (a *ygoRoomAuthorization) toldToVisitors(room string, apply func() error) f
 // start of the line that holds the term (enterprise_dlp_refusal.go), for the
 // page to say where — as much as a close reason holds (123 bytes).
 func ygoDLPRefusedCloseReason(line string) string {
-	reason := ygoDLPRefusedReason
+	return ygoRefusedCloseReason(ygoDLPRefusedReason, line)
+}
+
+func ygoRefusedCloseReason(reason, line string) string {
 	if line == "" {
 		return reason
 	}

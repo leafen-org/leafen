@@ -188,6 +188,16 @@ func listNotionAdminLegalHoldWorkspaces(
 							AND [[scope]].[[target_id]] > {:afterWorkspaceId}` + scopeVisibility + `
 						ORDER BY [[scope]].[[target_id]] LIMIT {:limit}
 					) AS [[native_page]]
+					UNION
+					SELECT [[moved_to]].[[target_id]] FROM (
+						SELECT [[workspace]].[[id]] AS [[target_id]]
+						FROM [[authority]]
+						JOIN {{leafen_workspaces}} AS [[workspace]] ON [[workspace]].[[organization]] = {:organizationId}
+							AND [[workspace]].[[id]] IN (` + leafen.LegalHoldMovedPagesWorkspacesSQL("{:holdId}") + `)
+						WHERE [[authority]].[[authority_class]] = {:nativeAuthority}
+							AND [[workspace]].[[id]] > {:afterWorkspaceId}` + workspaceVisibility + `
+						ORDER BY [[workspace]].[[id]] LIMIT {:limit}
+					) AS [[moved_to]]
 				) AS [[candidate]]
 				ORDER BY [[candidate]].[[target_id]] LIMIT {:limit}
 			)

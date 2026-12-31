@@ -250,3 +250,7 @@
   content: "";
   pointer-events: none;
 }
+/* A control a page only read leaves drawn lets a press through to its block, which it chooses (heldControlPress.ts). */
+:is(:disabled[data-press-to-block], [data-press-to-block] :disabled) {
+  pointer-events: none;
+}

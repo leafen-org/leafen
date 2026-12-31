@@ -112,7 +112,7 @@ func readTeamspaceManagementState(
 		for _, request := range requests {
 			response.Requests = append(response.Requests, projectTeamspaceJoinRequest(request))
 		}
-		if response.PrincipalOptions, err = projectTeamspacePrincipalOptions(txApp, workspaceID, options); err != nil {
+		if response.PrincipalOptions, err = projectTeamspacePrincipalOptions(txApp, workspaceID, principalID, options); err != nil {
 			return err
 		}
 		if err := nameTeamspacePeoplePastWindow(ctx, txApp, workspaceID, principalID, &response); err != nil {

@@ -52,7 +52,7 @@
     "items": [
       "Odprite app.notion.com/developers/connections (»Developer connections« v Notionovih razvijalskih orodjih) in se prijavite v Notion, če to zahteva. Povezavo lahko ustvari samo lastnik tistega delovnega prostora v Notionu (v paketih Business in Enterprise lahko lastniki to dovolijo tudi članom); če niste lastnik, ga prosite, naj jo ustvari.",
       "Če je na seznamu že povezava, ki ste jo prej ustvarili za Leafen, odprite to povezavo, namesto da bi ustvarjali novo (tisto, ki je ne uporabljate več, lahko izbrišete v razdelku »Danger zone« na njeni strani). V nasprotnem primeru kliknite »New connection«, v polje »Connection name« vpišite ime, na primer Leafen, poskrbite, da je v polju »Development workspace« izbran delovni prostor, ki ga želite premakniti (pozneje ga ni mogoče spremeniti), pod »Authentication method« pustite izbrano možnost »API token«, pri »Token expiration« pustite vrednost »No expiration« in kliknite »Create connection«. Žeton, ki poteče, pozneje onemogoči »Znova uvozi spremembe«. Z ustvarjanjem povezave se strinjate z Notionovimi pogoji za razvijalce.",
-      "Na strani povezave odprite »Content access« in kliknite »Edit access«. V oknu, ki se odpre, so strani razvrščene v skupine (vaši ekipni prostori, strani v skupni rabi z vami, vaše zasebne strani): odprite vsako skupino, označite vrhnje strani, ki jih želite premakniti, in kliknite »Save«. Strani pod njimi se premaknejo skupaj z njimi.",
+      "Na strani povezave odprite »Content access« in kliknite »Edit access«. V oknu, ki se odpre, so strani razvrščene v skupine (vaši ekipni prostori, strani v skupni rabi z vami, vaše zasebne strani): odprite vsako skupino, označite vrhnje strani, ki jih želite premakniti, in kliknite »Save«. Strani pod njimi se premaknejo skupaj z njimi. Stran, ki je bila s te povezave odstranjena posebej, se ne premakne, in če je vrstica zbirke podatkov, Notion tega ne sporoči, Leafen pa vam morda ne bo mogel povedati, da manjka.",
       "Ko se vrnete v »Configuration«, označite »Read content« in »Read comments« pod »Capabilities« (brez »Read comments« se komentarji ne prenesejo). Leafen samo bere, zato lahko »Update content«, »Insert content« in »Insert comments« ostanejo izklopljene. Pod »User capabilities« izberite »Read user information including email addresses« (da se osebe iz Notiona po e-pošti ujemajo s člani Leafena in jih je mogoče povabiti). Nato kopirajte žeton (ntn_…) z gumbom za kopiranje poleg »API token«. Če se pod žetonom prikaže »Expires …«, najprej v polju »New token expiration« izberite »No expiration« in nato z gumbom za osvežitev poleg tega polja ustvarite nov žeton."
     ],
     "token": "Nato vnesite žeton v spodnje polje »Žeton API za Notion«."
@@ -157,6 +157,10 @@
     "someFailed_two": "{{failed}} od {{total}} ni bilo mogoče uvoziti.",
     "someFailed_few": "{{failed}} od {{total}} ni bilo mogoče uvoziti.",
     "someFailed_other": "{{failed}} od {{total}} ni bilo mogoče uvoziti.",
+    "someIn_one": "Uvožena je {{count}} datoteka.",
+    "someIn_two": "Uvoženi sta {{count}} datoteki.",
+    "someIn_few": "Uvožene so {{count}} datoteke.",
+    "someIn_other": "Uvoženih je {{count}} datotek.",
     "unfinished": "Uvažanje »{{names}}« se ni dokončalo – {{imported}} od {{total}} uvoženih. Znova izberite iste datoteke za isto mesto, da uvozite še {{remaining}}.",
     "unfinishedSending": "Uvažanje »{{names}}« se ni dokončalo – pošiljanje se je ustavilo pri {{imported}} od {{total}}, zato še ni bilo nič uvoženega. Znova izberite iste datoteke za isto mesto, da pošljete še {{remaining}} in jih uvozite.",
     "endedShort": "{{imported}} od {{total}} uvoženih. Znova izberite iste datoteke za isto mesto, da uvozite še {{remaining}}.",
@@ -165,6 +169,10 @@
     "title_few": "{{count}} datoteke za uvoz",
     "title_other": "{{count}} datotek za uvoz",
     "lossNote": "Vsaka datoteka postane svoja stran (CSV svoja zbirka podatkov), ZIP pa svoje mape ohrani kot strani. Oblikovanje, povezave, tabele in slike se ohranijo; barve, komentarji in postavitev strani se ne.",
+    "reading": "Branje datotek …",
+    "nothingInZip": "V tem ZIP-u ni datotek za uvoz.",
+    "noPages": "Nobena od teh datotek ne more postati stran, zato ni bilo nič uvoženo.",
+    "pdfOnItsOwn": "Vzemite datoteko PDF iz ZIP-a in jo uvozite samostojno, da postane stran.",
     "start": "Uvozi vse",
     "pending": "V čakanju",
     "converting": "Pretvarjanje",
@@ -319,6 +327,10 @@
       "database_template_two": "{{count}} predlogi zbirke podatkov – {{why}}",
       "database_template_few": "{{count}} predloge zbirke podatkov – {{why}}",
       "database_template_other": "{{count}} predlog zbirke podatkov – {{why}}",
+      "row_one": "{{count}} vrstica – {{why}}",
+      "row_two": "{{count}} vrstici – {{why}}",
+      "row_few": "{{count}} vrstice – {{why}}",
+      "row_other": "{{count}} vrstic – {{why}}",
       "what": {
         "page": "Stran",
         "page_or_database": "Stran ali zbirka podatkov",
@@ -327,6 +339,7 @@
         "synced_block": "Sinhronizirani blok",
         "page_link": "Povezava do strani",
         "database_template": "Predloga zbirke podatkov",
+        "row": "Vrstica",
         "block": "Blok"
       },
       "why": {
@@ -360,13 +373,14 @@
         "database_unavailable": "zbirka podatkov, ki je Notion ni poslal ali katere vir ni prišel",
         "linked_source_outside": "prikazuje zbirko podatkov, ki ni bila zajeta v ta uvoz – če jo vključite v uvoz, bo prišla zraven",
         "linked_source_outside_named": "prikazuje »{{source}}«, zbirko podatkov, ki ni bila zajeta v ta uvoz – če jo vključite v uvoz, bo prišla zraven",
-        "linked_source_unavailable": "Notion tej povezavi ni dal zbirke podatkov, ki jo prikazuje",
+        "linked_source_unavailable": "Notion tej povezavi ni dal izvirne zbirke podatkov tega pogleda",
         "view_type_unsupported": "postavitev pogleda, ki je Leafen nima",
         "object_name_ambiguous": "več vrstic ima isto ime, zato povezava ni bila ustvarjena",
         "view_setting_omitted": "nekatere nastavitve pogleda se niso prenesle",
         "view_property_unresolved": "pogled, ki navaja lastnost, ki se ni prenesla",
         "stale_hidden_view_property_setting_ignored": "izpuščena skrita nastavitev lastnosti, ki je ni več",
         "view_row_order_unavailable": "Notion ne posreduje ročno določenega vrstnega reda",
+        "view_subitems_not_said": "ima relacijo, ki je videti kot relacija podelementov, vendar Notion ne pove, ali so vklopljeni – če ste jih uporabljali, v Leafenu pod Več nastavitev te zbirke podatkov vklopite Podelementi in izberite to relacijo",
         "view_subitems_relation_unknown": "Notion ne pove, katera relacija gnezdi podelemente – v Leafenu v razdelku »Več nastavitev« zbirke podatkov vklopite »Podelementi« in jo izberite",
         "property_values_preserved": "ohranjeno kot besedilo, kot je prikazal Notion, skladno z izbiro v načrtu",
         "page_not_given": "izpuščeno, ker Notion tega ni dal tej povezavi",
@@ -374,7 +388,8 @@
         "moved_not_given": "Notion tega tokrat ni dal tej povezavi; ostalo je tako, kot je bilo premaknjeno",
         "synced_block_not_given": "izpuščeno, ker Notion tej povezavi ni dal izvirnika",
         "link_target_not_given": "izpuščeno, ker Notion tej povezavi ni dal strani, na katero kaže",
-        "template_not_given": "izpuščeno, ker Notion tega ni dal tej povezavi"
+        "template_not_given": "izpuščeno, ker Notion tega ni dal tej povezavi",
+        "row_not_given": "izpuščeno, čeprav sem vodijo relacije iz drugih vrstic: Notion teh podatkov ni posredoval tej povezavi"
       }
     },
     "notGiven_one": "Notion tej povezavi ni dal: {{count}} – oglejte si to, preden prenehate uporabljati Notion.",
@@ -458,7 +473,26 @@
     "pdfParts_one": "{{count}} dela dokumenta PDF ni bilo mogoče prebrati",
     "pdfParts_two": "{{count}} delov dokumenta PDF ni bilo mogoče prebrati",
     "pdfParts_few": "{{count}} delov dokumenta PDF ni bilo mogoče prebrati",
-    "pdfParts_other": "{{count}} delov dokumenta PDF ni bilo mogoče prebrati"
+    "pdfParts_other": "{{count}} delov dokumenta PDF ni bilo mogoče prebrati",
+    "otherFiles_one": "{{count}} datoteka ni postala stran",
+    "otherFiles_two": "{{count}} datoteki nista postali strani",
+    "otherFiles_few": "{{count}} datoteke niso postale strani",
+    "otherFiles_other": "{{count}} datotek ni postalo stran",
+    "automationsToChoose_one": "{{count}} avtomatizacija je bila uvožena zaustavljena: znova izberite spodaj navedeno in jo nato vklopite",
+    "automationsToChoose_two": "{{count}} avtomatizaciji sta bili uvoženi zaustavljeni: znova izberite spodaj navedeno in ju nato vklopite",
+    "automationsToChoose_few": "{{count}} avtomatizacije so bile uvožene zaustavljene: znova izberite spodaj navedeno in jih nato vklopite",
+    "automationsToChoose_other": "{{count}} avtomatizacij je bilo uvoženih zaustavljenih: znova izberite spodaj navedeno in jih nato vklopite",
+    "buttonsToChoose_one": "{{count}} gumb ima dejanja, ki jih je treba znova izbrati",
+    "buttonsToChoose_two": "{{count}} gumba imata dejanja, ki jih je treba znova izbrati",
+    "buttonsToChoose_few": "{{count}} gumbi imajo dejanja, ki jih je treba znova izbrati",
+    "buttonsToChoose_other": "{{count}} gumbov ima dejanja, ki jih je treba znova izbrati"
+  },
+  "chooseAgain": {
+    "actions_one": "dejanje {{numbers}}",
+    "actions_two": "dejanji {{numbers}}",
+    "actions_few": "dejanja {{numbers}}",
+    "actions_other": "dejanja {{numbers}}",
+    "trigger": "njen sprožilec ali pogled, za katerega velja"
   },
   "archive": {
     "targetNotFresh": "Datoteko Leafen lahko uvozite le v prazen delovni prostor. V meniju delovnega prostora izberite »Nov delovni prostor« in nato »Uvoz iz drugega Leafena«; tja se bo uvozila.",
@@ -482,6 +516,17 @@
     "leftOut_two": "Uvoženo je bilo vse razen {{count}} mest, ki sta prazni ali preprostejši, kot sta bili: {{pages}}",
     "leftOut_few": "Uvoženo je bilo vse razen {{count}} mest, ki so prazna ali preprostejša, kot so bila: {{pages}}",
     "leftOut_other": "Uvoženo je bilo vse razen {{count}} mest, ki so prazna ali preprostejša, kot so bila: {{pages}}",
+    "lost": {
+      "icon": "ikona",
+      "cover": "naslovnica",
+      "style": "slog",
+      "reactions": "odzivi",
+      "verification": "preverjanje",
+      "wiki": "nastavitve wikija",
+      "times": "datumi",
+      "people": "kdo jo je ustvaril",
+      "formatting": "oblikovanje besedila"
+    },
     "openFirstPage": "Odpri prvo stran",
     "diagnosticId": "Diagnostični ID: {{id}}",
     "errorDetail": "Tehnična podrobnost: {{detail}}",
@@ -498,10 +543,14 @@
     "intoWorkspaceBody": "Ta delovni prostor že ima strani, zato se datoteka {{name}} uvozi kot premik: izberite stran, pod katero naj se uvrsti, in preverite, kaj se premakne; skupaj z njo se prenesejo relacije in datoteke. Če jo želite v celoti obnoviti kot samostojen delovni prostor, ustvarite nov delovni prostor.",
     "intoWorkspaceBodyChoose": "Ta delovni prostor že ima strani, zato se datoteka Leafen uvozi kot premik, pod stran, ki jo izberete, skupaj z relacijami in datotekami. Če želite eno v celoti obnoviti kot samostojen delovni prostor, ustvarite nov delovni prostor.",
     "intoWorkspace": "Uvozi",
+    "againTitle": "Ponovni uvoz datoteke Leafen",
+    "againBody": "Vsebina datoteke {{name}} je bila v ta delovni prostor že uvožena, in sicer na mesto <place>{{place}}</place>. Ponovni uvoz tja doda, kar je novo, in posodobi, kar se je spremenilo v datoteki. Kar ste spremenili samo tukaj, ostane; kjer se je spremenila tudi datoteka, različica iz datoteke nadomesti vašo, nato pa vidite, kje je bilo to.",
+    "again": "Uvozi znova",
     "moveTitle": "Uvozi datoteko Leafen",
     "moveRefused": "Datoteke Leafen ni bilo mogoče prebrati. Znova jo izvozite iz Leafena in poskusite še enkrat.",
     "moveRefusedWhy": "Datoteke Leafen ni bilo mogoče prebrati – {{detail}}. Znova jo izvozite iz Leafena in poskusite še enkrat.",
     "notLeafenFile": "Ta ZIP ni datoteka Leafena. Če jo je izvozila druga aplikacija, jo odložite v »{{box}}« zgoraj v Uvozu.",
+    "fileNewer": "Ta datoteka je bila ustvarjena v novejši različici Leafena, zato je tukaj še ni mogoče prebrati. Posodobite Leafen na tem strežniku in jo bo mogoče uvoziti.",
     "fileDamaged": "Datoteka Leafena je poškodovana ali jo je znova stisnil drug program, zato je ni bilo mogoče prebrati. Izberite datoteko, kot jo je izvozil Leafen, ali jo znova izvozite iz Leafena.",
     "fileStopped": "Leafen se je ustavil med uvažanjem te datoteke. Poskusite znova.",
     "moveEarlierFailed": "Prejšnjega uvoza iz datotek Leafen ni bilo mogoče naložiti",
@@ -512,6 +561,11 @@
     "moveAgain": "Če želite znova uvoziti, znova izvozite iste strani iz programa Leafen in izberite to datoteko na kartici Leafen v razdelku »Uvoz«."
   },
   "csvWindow": {
+    "notCsv": {
+      "excel": "To je datoteka Excel. V Excelu jo shranite kot CSV, nato izberite to datoteko.",
+      "spreadsheet": "To je preglednica. Izvozite jo kot CSV iz programa, v katerem je nastala, nato izberite to datoteko.",
+      "other": "To ni datoteka CSV. Izberite tabelo, shranjeno kot CSV."
+    },
     "location": "Mesto uvoza",
     "searchPages": "Iskanje strani …",
     "searchPagesOrDatabases": "Iskanje strani ali zbirk podatkov …",
@@ -647,7 +701,16 @@
     "tooMany_other": "Naenkrat lahko izberete največ {{count}} datotek.",
     "tooLarge": "Vsaka datoteka je lahko velika največ {{size}} MiB.",
     "remove": "Odstrani {{name}}",
-    "continue": "Nadaljuj"
+    "continue": "Nadaljuj",
+    "linkedNotes": {
+      "markdown": "Ti zapiski se povezujejo med seboj. Premaknite jih z orodji Markdown v vtičniku Orodja za uvoz, da ohranite njihove povezave in slike. Če nadaljujete tukaj, [[povezave]] ostanejo kot besedilo.",
+      "logseq": "Ti zapiski se povezujejo med seboj. Premaknite jih z orodjem Logseq v vtičniku Orodja za uvoz, da ohranite njihove povezave in slike. Če nadaljujete tukaj, [[povezave]] ostanejo kot besedilo."
+    },
+    "linkedNotesMove": {
+      "markdown": "Premakni z orodji Markdown",
+      "logseq": "Premakni z orodjem Logseq"
+    },
+    "linkedNotesInstall": "Namesti Orodja za uvoz"
   },
   "history": {
     "planChanged": "Načrt se je spremenil. Če znova uvozite, se bodo stvari premaknile v skladu z novim načrtom.",
@@ -905,7 +968,7 @@
     "phaseStill": "{{time}} brez sprememb – nadaljuje se samodejno",
     "phaseReadMadeLater": "{{read}}. Ko bo branje končano, bo Leafen vse ustvaril.",
     "phaseReadChangesLater": "{{read}}. Vse iz zadnje končane selitve ({{time}}) je že tukaj; ko bo branje končano, se bo spremenilo samo to, kar se je spremenilo v Notionu.",
-    "tally": "na novo: {{made}} · spremenjeno: {{changed}} · nespremenjeno: {{kept}}",
+    "tally": "S štetjem vsakega bloka — na novo: {{made}} · spremenjeno: {{changed}} · nespremenjeno: {{kept}}",
     "openReport": "Odpri poročilo o uvozu",
     "closeAnytime": "To okno lahko zaprete. Uvoz se nadaljuje, v razdelku Prejeto pa prejmete obvestilo, ko se konča ali ustavi.",
     "stopped": "Uvoz se je ustavil.",
@@ -936,6 +999,16 @@
     "draftFailed": "Uvoza ni bilo mogoče pripraviti. Poskusite znova.",
     "done": "Uvoz končan",
     "moved": "Premaknjene strani {{pages}} · zbirke podatkov {{databases}} · vrstice {{rows}}",
+    "overwritten_one": "{{shown}} mesto, spremenjeno tudi tukaj, je bilo zamenjano s spremembo iz vira",
+    "overwritten_two": "{{shown}} mesti, spremenjeni tudi tukaj, sta bili zamenjani s spremembama iz vira",
+    "overwritten_few": "{{shown}} mesta, spremenjena tudi tukaj, so bila zamenjana s spremembami iz vira",
+    "overwritten_other": "{{shown}} mest, spremenjenih tudi tukaj, je bilo zamenjanih s spremembami iz vira",
+    "overwrittenWas": "Prej:",
+    "overwrittenWasEmpty": "prazno",
+    "overwrittenMore_one": "Še {{shown}} mesto je navedeno v poročilu o uvozu.",
+    "overwrittenMore_two": "Še {{shown}} mesti sta navedeni v poročilu o uvozu.",
+    "overwrittenMore_few": "Še {{shown}} mesta so navedena v poročilu o uvozu.",
+    "overwrittenMore_other": "Še {{shown}} mest je navedenih v poročilu o uvozu.",
     "movedPlanned": "Načrt: strani {{pages}} · zbirke podatkov {{databases}} · vrstice {{rows}}.",
     "movedFewer": "Manj od načrta je tisto, česar Notion ob izvajanju ni dal: stvari, izbrisane ali premaknjene v Notionu po pregledu, ali vir, ki ni bil deljen s to povezavo.",
     "movedMore": "Kar je več od načrta, je izvajanje našlo poleg pregleda: bere tudi vsebino vrstic, kjer je našlo strani in zbirke podatkov, ki jih pregled ni našel, ali pa so bile po pregledu ustvarjene v Notionu oziroma dodane tej povezavi.",
@@ -1093,14 +1166,19 @@
     "stagingName": "Prenašanje iz vira {{name}}",
     "bundleRefused": "Paketa ni bilo mogoče uvoziti. Znova ga ustvarite v vtičniku.",
     "bundleRefusedWhy": "Paketa ni bilo mogoče uvoziti – {{detail}}. Popravite ga v vtičniku in ga znova ustvarite.",
+    "refusalDetails": "Podrobnosti",
     "bundleUnreadable": "Datoteke paketa, ki jo je ustvaril vtičnik, ni bilo mogoče prebrati. Znova jo ustvarite v vtičniku.",
     "bundleNotFitting": "Leafen nekaterih delov paketa, ki ga je ustvaril vtičnik, ne more uvoziti. Znova ga ustvarite v vtičniku, in če to ne pomaga, obvestite avtorja vtičnika.",
     "bundleStopped": "Leafen se je ustavil med uvozom paketa. Poskusite znova.",
     "allRoots": "Izberi vse",
     "moreRoots": "Tudi ti so na vrhu datoteke, vendar nazadnje niso bili uvoženi. Izberite tiste, ki jih želite uvoziti zdaj.",
     "again": "Ponovni uvoz iz novega paketa",
-    "againLead": "Znova izvede zadnji načrt: novo se uvozi, kar se je spremenilo v viru {{name}}, se posodobi, kar ste spremenili v tem delovnem prostoru, pa ostane.",
-    "earlier": "Iz tega orodja ste že prej premaknili vsebino v ta delovni prostor. Če znova premaknete isto vsebino, se uvoz nadaljuje; vse drugo se premakne ločeno.",
+    "renamed_one": "Videti je, da je bil {{count}} zapisek preimenovan ali premaknjen, zato je tukaj dvakrat: enkrat tak, kot je bil, in enkrat tak, kot je zdaj. Če ste kaj dodali v starejšega, prenesite to v novejšega, starejšega pa premaknite v smeti.",
+    "renamed_two": "Videti je, da sta bila {{count}} zapiska preimenovana ali premaknjena, zato je vsak tukaj dvakrat: enkrat tak, kot je bil, in enkrat tak, kot je zdaj. Če ste kaj dodali v katerega od starejših, prenesite to v novejšega, starejšega pa premaknite v smeti.",
+    "renamed_few": "Videti je, da so bili {{count}} zapiski preimenovani ali premaknjeni, zato je vsak tukaj dvakrat: enkrat tak, kot je bil, in enkrat tak, kot je zdaj. Če ste kaj dodali v katerega od starejših, prenesite to v novejšega, starejšega pa premaknite v smeti.",
+    "renamed_other": "Videti je, da je bilo {{count}} zapiskov preimenovanih ali premaknjenih, zato je vsak tukaj dvakrat: enkrat tak, kot je bil, in enkrat tak, kot je zdaj. Če ste kaj dodali v katerega od starejših, prenesite to v novejšega, starejšega pa premaknite v smeti.",
+    "againLead": "Znova izvede zadnji načrt: novo se uvozi, kar se je spremenilo v viru {{name}}, pa se posodobi. Kar ste spremenili samo v tem delovnem prostoru, ostane; kjer se je spremenil tudi vir {{name}}, njegova različica nadomesti vašo, nato pa vidite, kje je bilo to.",
+    "earlier": "Iz tega orodja ste že prej premaknili vsebino v ta delovni prostor. Če znova premaknete isto vsebino, se uvoz nadaljuje; vse drugo se premakne ločeno. Ko se uvoz nadaljuje, se tisto, kar ste spremenili tukaj, zamenja tam, kjer se je spremenila tudi različica v orodju.",
     "earlierFailed": "Prej premaknjene vsebine iz tega orodja ni bilo mogoče naložiti",
     "driveVaults": "Trezori Obsidian na vašem disku",
     "driveVaultsFailed": "Ni bilo mogoče naložiti trezorjev na vašem disku",
@@ -1116,6 +1194,7 @@
       "import": "Preverjanje in uvoz paketa"
     },
     "stagingLead": "Ko se konča, se prikaže osnutek tega, kar se premakne. To mesto se izbriše, ko je uvoz končan.",
+    "stagingLeadAgain": "Ko paket prispe, se zadnji uvoz nadaljuje po svojem načrtu. Začasni delovni prostor, v katerem je paket, se po končanem uvozu izbriše.",
     "findTitle": "Poišči več vtičnikov",
     "findMore": "Vtičniki, ki prenašajo iz drugih orodij",
     "findFirst": "Vtičniki, ki prenašajo iz orodij, kot je Obsidian",

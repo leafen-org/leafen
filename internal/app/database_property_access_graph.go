@@ -15,22 +15,47 @@ import (
 // everyone; and each row leaves out the values the reader may not see,
 // naming them in "hiddenValues" where the column still shows ("사용 권한
 // 없음" in the cell), and names in "readOnlyValues" those they may see but
-// not change.
+// not change. A formula or rollup left empty because it reads what they may not
+// see is named in "emptyValues": the screens work these out themselves, and
+// from the values they were given would say another number than there is.
 
 type graphPropertyAccess struct {
 	Restricted     bool   `json:"restricted"`
 	Level          string `json:"level"`
 	EditsProperty  bool   `json:"editsProperty"`
 	VariesByPerson bool   `json:"variesByPerson,omitzero"`
+	// LeavesEmpty is a formula's or rollup's that reads what the reader may not see:
+	// it is empty for them on every row that doesn't say otherwise (redactRowItem).
+	LeavesEmpty bool `json:"leavesEmpty,omitzero"`
+}
+
+// propertyAccess is what the rules give the reader of a restricted property,
+// as the screens read it. A formula or rollup shows as its own level says;
+// what it reads hidden only empties its values.
+func (reader *databasePropertyAccessReader) propertyAccess(dataSourceID, propertyID string) (graphPropertyAccess, error) {
+	own, err := reader.ownLevel(dataSourceID, propertyID, nil)
+	if err != nil {
+		return graphPropertyAccess{}, err
+	}
+	level, err := reader.level(dataSourceID, propertyID, nil)
+	if err != nil {
+		return graphPropertyAccess{}, err
+	}
+	return graphPropertyAccess{
+		Restricted: reader.rules[dataSourceID][propertyID] != nil, Level: own, EditsProperty: own == propertyAccessEdit,
+		VariesByPerson: reader.variesByPerson(dataSourceID, propertyID),
+		LeavesEmpty:    propertyAccessShowsValues(own) && !propertyAccessShowsValues(level),
+	}, nil
 }
 
 // redactGraphItemsForReader applies the rules of the read's databases to
-// it, and their unlinked items' sharing (database_row_unlinked_access.go):
+// it, and the sharing of their items that open apart from them
+// (database_rows_apart.go):
 // an item the reader has no role in leaves the read, one they may not
 // change says so ("readOnlyForMe"). The settings the read holds go as they are
-// shown (settings_as_shown.go).
-func redactGraphItemsForReader(app core.App, readerID string, items []graphReadItem) ([]graphReadItem, error) {
-	if err := graphItemSettingsAsShown(app, readerID, items); err != nil {
+// shown (settings_as_shown.go), its blocks' as of the page pageID it is of.
+func redactGraphItemsForReader(app core.App, readerID, pageID string, items []graphReadItem) ([]graphReadItem, error) {
+	if err := graphItemSettingsAsShown(app, readerID, pageID, items); err != nil {
 		return nil, err
 	}
 	sources := []string{}
@@ -55,12 +80,16 @@ func redactGraphItemsForReader(app core.App, readerID string, items []graphReadI
 	if err != nil {
 		return nil, err
 	}
+	if rows, err = rows.withRowsAlone(app, readerID, sources, rowIDs); err != nil {
+		return nil, err
+	}
 	if rows != nil {
 		shown := items[:0]
 		for _, item := range items {
 			if item.Kind == graphReadKindRow {
 				id, _ := item.Value["id"].(string)
-				if rows.hides(id) {
+				// A visitor's own page is shown them by its address, whatever its database lists.
+				if rows.hides(id) && (readerID != "" || id != pageID) {
 					continue
 				}
 				if rows.readOnly(id) {
@@ -74,6 +103,9 @@ func redactGraphItemsForReader(app core.App, readerID string, items []graphReadI
 	reader, err := newDatabasePropertyAccessReaderOfRows(app, readerID, sources, rowIDs)
 	if err != nil || reader == nil {
 		return items, err
+	}
+	if err := reader.readsRowsAlone(sources...); err != nil {
+		return nil, err
 	}
 	kept := make([]graphReadItem, 0, len(items))
 	for _, item := range items {
@@ -91,14 +123,9 @@ func redactGraphItemsForReader(app core.App, readerID string, items []graphReadI
 			if !shown {
 				continue
 			}
-			// A formula or rollup shows as its own level says; what it reads
-			// hidden only empties its values (redactRowItem).
-			level, err := reader.ownLevel(source, propertyID, nil)
-			if err != nil {
+			if item.Value["access"], err = reader.propertyAccess(source, propertyID); err != nil {
 				return nil, err
 			}
-			item.Value["access"] = graphPropertyAccess{Restricted: reader.rules[source][propertyID] != nil, Level: level, EditsProperty: level == propertyAccessEdit,
-				VariesByPerson: reader.variesByPerson(source, propertyID)}
 		case graphReadKindRow:
 			if err := reader.redactRowItem(source, item.Value); err != nil {
 				return nil, err
@@ -150,6 +177,7 @@ func (reader *databasePropertyAccessReader) redactRowItem(dataSourceID string, r
 	}}
 	hidden := []string{}
 	readOnly := []string{}
+	empty := []string{}
 	decisions := map[string]string{}
 	for _, propertyID := range restricted {
 		level, err := reader.level(dataSourceID, propertyID, accessRow)
@@ -162,12 +190,13 @@ func (reader *databasePropertyAccessReader) redactRowItem(dataSourceID string, r
 		if !propertyAccessShowsValues(level) {
 			delete(values, propertyID)
 			// A formula or rollup that reads a value the reader may not see
-			// shows empty, not as hidden.
+			// shows empty, not as hidden, and is named for who would work it out.
 			own, err := reader.ownLevel(dataSourceID, propertyID, accessRow)
 			if err != nil {
 				return err
 			}
 			if propertyAccessShowsValues(own) {
+				empty = append(empty, propertyID)
 				continue
 			}
 			shown, err := reader.propertyShown(dataSourceID, propertyID)
@@ -190,6 +219,10 @@ func (reader *databasePropertyAccessReader) redactRowItem(dataSourceID string, r
 	if len(readOnly) > 0 {
 		sort.Strings(readOnly)
 		row["readOnlyValues"] = readOnly
+	}
+	if len(empty) > 0 {
+		sort.Strings(empty)
+		row["emptyValues"] = empty
 	}
 	return nil
 }
@@ -235,6 +268,7 @@ func redactDatabaseRowPage(app core.App, readerID string, snapshot *databaseRowP
 	snapshot.Row.Values = encoded
 	snapshot.Row.HiddenValues, _ = row["hiddenValues"].([]string)
 	snapshot.Row.ReadOnlyValues, _ = row["readOnlyValues"].([]string)
+	snapshot.Row.EmptyValues, _ = row["emptyValues"].([]string)
 	properties := snapshot.Properties[:0]
 	for _, property := range snapshot.Properties {
 		if reader.restricted(source, property.ID) {
@@ -245,12 +279,11 @@ func redactDatabaseRowPage(app core.App, readerID string, snapshot *databaseRowP
 			if !shown {
 				continue
 			}
-			level, err := reader.ownLevel(source, property.ID, nil)
+			access, err := reader.propertyAccess(source, property.ID)
 			if err != nil {
 				return err
 			}
-			property.Access = &graphPropertyAccess{Restricted: reader.rules[source][property.ID] != nil, Level: level, EditsProperty: level == propertyAccessEdit,
-				VariesByPerson: reader.variesByPerson(source, property.ID)}
+			property.Access = &access
 		}
 		properties = append(properties, property)
 	}
@@ -291,7 +324,7 @@ func propertyAccessManager(app core.App, readerID, dataSourceID string, roles ma
 		PageID string `db:"page_id"`
 		Wiki   bool   `db:"wiki"`
 	}{}
-	if found, err := queryOne(app.DB().NewQuery(`SELECT [[page_id]], [[wiki]] FROM {{leafen_data_sources}} WHERE [[id]] = {:id}`).
+	if found, err := queryOne(app.DB().NewQuery(`SELECT `+dataSourceReadPageSQL+`, [[wiki]] FROM {{leafen_data_sources}} WHERE [[id]] = {:id}`).
 		Bind(dbx.Params{"id": dataSourceID}), &stored); err != nil {
 		return false, err
 	} else if !found || stored.Wiki {

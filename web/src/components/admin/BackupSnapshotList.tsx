@@ -1,5 +1,7 @@
+import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import type { AdministratorScheduledBackupSnapshot as Snapshot } from "../../administratorWire.generated";
+import { backupSnapshotTime } from "@/lib/backupSnapshotTime";
 import { displayDateTime } from "@/lib/displayDate";
 import { formatFileSize } from "../database/files";
 import styles from "./AdministratorSettingsPage.module.css";
@@ -7,10 +9,12 @@ import dataStyles from "./AdministratorDataManagement.module.css";
 import listStyles from "./BackupSnapshotList.module.css";
 
 /**
- * The backups a restore can choose from: this server's, then, apart under a
- * line that says so, the ones another server made in the same place (as
- * their writer names them) — restoring one of those replaces this server's
- * content with that server's, so it never reads as one of this server's own.
+ * The backups a restore can choose from: this server's, then, each apart
+ * under a line that says so, the ones another copy of this server made in the
+ * same place — the server a copy restored to try its backups out came from,
+ * or such a copy — and the ones another server did (as their writer names
+ * them). Restoring one of those replaces this server's content with the
+ * other's, so it never reads as one of this server's own.
  */
 export function BackupSnapshotList({ snapshots, locked, onChoose }: {
   snapshots: readonly Snapshot[];
@@ -20,7 +24,10 @@ export function BackupSnapshotList({ snapshots, locked, onChoose }: {
 }) {
   const { t } = useTranslation("serverConsole");
   const own = snapshots.filter((snapshot) => !snapshot.otherServer);
-  const others = snapshots.filter((snapshot) => snapshot.otherServer);
+  const others = [
+    { key: "otherCopies", list: snapshots.filter((snapshot) => snapshot.otherServer && snapshot.otherCopy) },
+    { key: "otherServers", list: snapshots.filter((snapshot) => snapshot.otherServer && !snapshot.otherCopy) },
+  ].filter(({ list }) => list.length > 0);
   const rows = (list: readonly Snapshot[]) => list.map((snapshot) => (
     <li key={snapshot.name} className={dataStyles.summaryRow}>
       <span>
@@ -36,25 +43,32 @@ export function BackupSnapshotList({ snapshots, locked, onChoose }: {
   return (
     <>
       {own.length > 0 ? <ul className={dataStyles.summary} data-backup-restore-list>{rows(own)}</ul> : null}
-      {others.length > 0 ? (
-        <>
-          <p className={`${styles.settingNote} ${own.length > 0 ? listStyles.othersApart : listStyles.othersFirst}`}
-            role="note" data-backup-restore-other-servers={others.length}>
-            {t("restore.otherServers", { count: others.length })}
-          </p>
-          <ul className={dataStyles.summary} data-backup-restore-list data-backup-restore-other-server>{rows(others)}</ul>
-        </>
-      ) : null}
+      {others.map(({ key, list }, index) => {
+        const copies = key === "otherCopies";
+        return (
+          <Fragment key={key}>
+            <p className={`${styles.settingNote} ${own.length > 0 || index > 0 ? listStyles.othersApart : listStyles.othersFirst}`}
+              role="note" data-backup-restore-other-servers={copies ? undefined : list.length} data-backup-restore-other-copies={copies ? list.length : undefined}>
+              {t(`restore.${key}`, { count: list.length })}
+            </p>
+            <ul className={dataStyles.summary} data-backup-restore-list data-backup-restore-other-server={copies ? undefined : ""}
+              data-backup-restore-other-copy={copies ? "" : undefined}>{rows(list)}</ul>
+          </Fragment>
+        );
+      })}
     </>
   );
 }
 
+type Named = { name: string; createdAt?: string };
+
+// Its list says when it was made; one still locked, its name.
+const timeOf = ({ name, createdAt }: Named) => (createdAt ? displayDateTime(createdAt) || createdAt : backupSnapshotTime(name) || name);
+
 // A snapshot reads as the time it was taken, with its name when another
-// was taken in the same second (as when a backup starts and "지금 백업" follows).
-export function backupSnapshotLabel(snapshot: { name: string; createdAt?: string }, all: readonly { name: string; createdAt?: string }[]) {
-  if (!snapshot.createdAt) return snapshot.name;
-  const time = displayDateTime(snapshot.createdAt) || snapshot.createdAt;
-  const twin = all.some((other) => other.name !== snapshot.name && other.createdAt
-    && (displayDateTime(other.createdAt) || other.createdAt) === time);
+// reads the same (as when a backup starts and "지금 백업" follows).
+export function backupSnapshotLabel(snapshot: Named, all: readonly Named[]) {
+  const time = timeOf(snapshot);
+  const twin = time !== snapshot.name && all.some((other) => other.name !== snapshot.name && timeOf(other) === time);
   return twin ? `${time} (${snapshot.name})` : time;
 }

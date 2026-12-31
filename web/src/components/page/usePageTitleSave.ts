@@ -7,6 +7,7 @@ import type { TextSpan } from "@/lib/types";
 import type { Page } from "@/types";
 import type { PageTitleEngine as TitleEngine } from "./pageTitleEngine";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
+import { composedWordsGo, composedWordsGoNow } from "@/lib/composedWordsGo";
 import { holdTypedPageTitle } from "@/lib/pageKindChange";
 import { pageTitleDraftBase, pageTitleRecord, typedField } from "@/lib/typedDraftSender";
 type TitleFollow = ReturnType<typeof createPageTitleFollow>;
@@ -36,7 +37,7 @@ export function usePageTitleSave({ page, readOnly, engine, onTitleChange, onTitl
   latest.current = { page, onTitleTyped };
   const changing = useRef(onTitleChange);
   changing.current = onTitleChange;
-  const state = useRef<{ save: () => void; held: { core: TitleEngine; follow: TitleFollow } | null; typing: ReturnType<typeof typedField>;
+  const state = useRef<{ save: (going?: boolean) => void; held: { core: TitleEngine; follow: TitleFollow } | null; typing: ReturnType<typeof typedField>;
     /** What is typed in the title's place, not in it yet (lib/heldInPlace.ts): the title it is typed on, and how it is saved if it never goes in. */
     inPlace: { base: PageTitleBase; save(): void } | null }>({
     save: () => undefined, held: null, typing: typedField(), inPlace: null,
@@ -51,7 +52,7 @@ export function usePageTitleSave({ page, readOnly, engine, onTitleChange, onTitl
         value: { title: value.title, spans: [...value.spans ?? []] }, base: pageTitleDraftBase(now, base) }, () => state.current.save());
     };
     // The follow of the field as it is: one for each field the page makes.
-    const follow = (): TitleFollow | null => {
+    const follow = (typedIn = false): TitleFollow | null => {
       const core = engine.current, current = state.current;
       if (!core) return null;
       if (current.held?.core !== core) {
@@ -61,16 +62,22 @@ export function usePageTitleSave({ page, readOnly, engine, onTitleChange, onTitl
           show: (value) => core.follow(value),
           // A title from elsewhere merged with typing not saved yet: shown as typed, saved as typing is.
           unsaved: (value) => { latest.current.onTitleTyped?.(value.title); saveSoon(); },
-        }) };
+        }, typedIn) };
       }
       return current.held.follow;
     };
+    // Letters still being made go with the page as it goes (composedWordsGo.ts).
+    const making = composedWordsGo(() => state.current.save());
     return {
       follow,
       /** Saves what is new in the title now. */
       save: () => state.current.save(),
       /** The title was typed in: kept, saved after the pause, and what waited for a composition to end comes. */
-      typed: () => { state.current.inPlace = null; follow(); saveSoon(); follow()?.resume(); },
+      typed: () => { making.ended(); state.current.inPlace = null; follow(true); saveSoon(); follow()?.resume(); },
+      /** Letters are being made in it: kept on the device at each key as typing is, saved once they end or the page goes. */
+      composed: () => { making.made(); state.current.inPlace = null; follow(true); saveSoon(); },
+      /** The field goes. */
+      gone: () => making.ended(),
       /**
        * Words typed in the title's place are kept on the device at each key as the title's own are: they go in it soon,
        * under the same change, and should it be gone first, with it (below) — over the title they began on, a name given
@@ -130,8 +137,8 @@ export function usePageTitleSave({ page, readOnly, engine, onTitleChange, onTitl
     const follow = saving.follow();
     const current = state.current;
     const { typing } = current;
-    const save = () => {
-      const sending = follow?.next();
+    const save = (going = composedWordsGoNow()) => {
+      const sending = follow?.next(going);
       // A title of plain words says so: spans it held before go. It goes as
       // the change its typing was kept under; one mid-composition waits.
       if (sending) follow!.sent(sending.value, typing.send(() => change(sending.value.title, sending.base, [...sending.value.spans ?? []])));
@@ -139,10 +146,11 @@ export function usePageTitleSave({ page, readOnly, engine, onTitleChange, onTitl
     };
     current.save = save;
     // A write changing what the page is sends the title first (lib/pageKindChange.ts).
-    const letGo = holdTypedPageTitle(save);
+    const letGo = holdTypedPageTitle(() => save());
     return () => {
       letGo();
-      save();
+      save(true);
+      saving.gone();
     };
     // The handler is this page's: a new title change callback alone doesn't start it over.
     // eslint-disable-next-line react-hooks/exhaustive-deps

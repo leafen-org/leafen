@@ -29,9 +29,9 @@ func restoreCellWordsAsStored(app core.App, names *restoredNames, rowID, propert
 		Bind(dbx.Params{"row": rowID, "property": propertyID}), &stored)
 	names.fail(err)
 	kept := databaseStoredSpans(stored)
-	marked := mentionsMarkedIn(words, kept)
+	marked := names.mentionsMarkedIn(words, kept)
 	spans := kept
-	if spelledName(marked) != words {
+	if !readAs(words, spelledName(marked)) {
 		_, spans = renamedWithMentions(words, marked, kept)
 	}
 	if encoded, err := json.Marshal(spelledName(spans)); err == nil {
@@ -40,19 +40,28 @@ func restoreCellWordsAsStored(app core.App, names *restoredNames, rowID, propert
 	return value
 }
 
-// mentionsMarkedIn is spans with each mention that words holds the marks of,
-// no-access or not-found, in those marks.
-func mentionsMarkedIn(words string, spans []graphTextSpan) []graphTextSpan {
+// mentionsMarkedIn is spans with each mention that words, read from them, hold
+// the mark of in its mark: those closed to the writer, and while words hold
+// more marks than those, one that opened to them since they read it, whose own
+// words don't stand there.
+func (names *restoredNames) mentionsMarkedIn(words string, spans []graphTextSpan) []graphTextSpan {
 	marked := append([]graphTextSpan(nil), spans...)
-	for index, span := range marked {
-		if !searchMentionHasNoWords(span.Mention) || span.Text == "" {
+	closed := 0
+	for index, span := range spans {
+		if !searchMentionHasNoWords(span.Mention) || names.closer == nil {
 			continue
 		}
-		for _, mark := range []rune{closedMentionMark, missingMentionMark} {
-			if marks := mentionMarks(mark, span.Text); strings.Contains(words, marks) {
-				marked[index].Text = marks
-				break
-			}
+		if reach := spanMentionReach(names.closer(), span); reach != mentionOpens {
+			marked[index].Text = unnamedMentionWords(reach, true)
+			closed += mentionMarksIn(marked[index].Text)
+		}
+	}
+	if mentionMarksIn(words) <= closed {
+		return marked
+	}
+	for index, span := range marked {
+		if searchMentionHasNoWords(span.Mention) && !holdsMentionMarks(span.Text) && !strings.Contains(words, span.Text) {
+			marked[index].Text = string(closedMentionMark)
 		}
 	}
 	return marked

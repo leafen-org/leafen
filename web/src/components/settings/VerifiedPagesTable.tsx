@@ -88,7 +88,7 @@ export function VerifiedPagesTable({ rows, workspace, onOpenPage }: {
                 ) : null}
               </td>
               <td className={styles.until} data-verified-expired={item.expired ? "" : undefined}
-                title={item.expired ? date(item.expiresAt) : t("verifiedPagesVerifiedBy", { name: person(item.verifiedBy), date: date(item.verifiedAt) })}>
+                title={item.expired ? date(item.expiresAt) : t("verifiedPagesVerifiedBy", { name: item.verifiedBy.name || t("auditUnknownPerson"), date: date(item.verifiedAt) })}>
                 {item.expired ? t("topBar:expired") : item.expiresAt ? date(item.expiresAt) : t("verifiedPagesIndefinitely")}
               </td>
             </tr>

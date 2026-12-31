@@ -24,8 +24,12 @@ func notionMentionedPagePlainText(
 	target notionPageMentionTarget,
 	visiting map[string]bool,
 ) string {
-	spans := notionMentionedPageTitleSpans(app, target)
+	spans, database := notionMentionedPageTitleSpans(app, target)
 	if !notionSpansHaveMention(spans) {
+		if database {
+			// A full-page database goes by its source's name, and what that mentions.
+			return notionIdentityCloses(app, identity)("page", target.InternalID).said(target.Title, false)
+		}
 		return target.Title
 	}
 	var said strings.Builder
@@ -62,12 +66,13 @@ func notionSaidMention(
 		next[span.PageID] = true
 		return "@" + notionMentionedPagePlainText(app, identity, ownerID, workspaceID, inner, next)
 	case "database":
+		reach := notionIdentityCloses(app, identity)("database", span.DatabaseID)
 		title, found, err := databaseContainerTitle(app, span.DatabaseID)
 		// dropped read: words only; unread, the mention is said as one the reader can't open
-		if err != nil || !found {
+		if err != nil || !found || !reach.opens() {
 			return "@" + notionUnreachableMentionTitle
 		}
-		return "@" + notionDatabaseShownTitle(title)
+		return "@" + notionDatabaseShownTitle(reach.said(title, false))
 	case "date":
 		return "@" + notionMentionedDateText(span)
 	case "person":
@@ -92,22 +97,23 @@ func notionSaidMention(
 const notionUnreachableMentionTitle = "Untitled"
 
 // notionMentionedPageTitleSpans is a mentioned page's title spans, while they
-// spell its title: a page's own, or a database page's title cell's.
-func notionMentionedPageTitleSpans(app core.App, target notionPageMentionTarget) []graphTextSpan {
-	if target.RowPage {
+// spell its title: a page's own, or a database page's title cell's; and
+// whether it is a full-page database's, whose title is no spans of its own.
+func notionMentionedPageTitleSpans(app core.App, target notionPageMentionTarget) ([]graphTextSpan, bool) {
+	if target.CellTitled {
 		spans, _ := rowTitleSpans(app, target.InternalID)
-		return spans
+		return spans, false
 	}
 	page, err := app.FindRecordById(pagesCollection, target.InternalID)
 	// dropped read: words only; unread, the mention goes without its spans
 	if err != nil {
-		return nil
+		return nil, false
 	}
 	if page.GetString("data_source_id") != "" {
 		spans, _ := rowTitleSpans(app, target.InternalID)
-		return spans
+		return spans, false
 	}
-	return ordinaryPageTitleSpans(page)
+	return ordinaryPageTitleSpans(page), readPageKind(page.GetString("kind")) == pageKindDatabase
 }
 
 func notionSpansHaveMention(spans []graphTextSpan) bool {

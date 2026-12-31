@@ -59,6 +59,11 @@ export function AdministratorServerUsage({ session }: { session: Session }) {
           </SettingRow>
           <SettingRow title={t("report.files")}><span className={styles.settingValue}>{number(report.counts.files)}</span></SettingRow>
           <SettingRow title={t("report.storage")}><span className={styles.settingValue}>{bytes(report.counts.storageBytes)}</span></SettingRow>
+          {report.takeLinks ? (
+            <SettingRow title={t("report.takeLinks")} description={t("report.takeLinksHelp")}>
+              <span className={styles.settingValue} data-server-take-links={report.takeLinks.files}>{bytes(report.takeLinks.bytes)}</span>
+            </SettingRow>
+          ) : null}
           <SettingRow title={t("report.authActivity")}>
             <span className={styles.settingValue}>{number(report.counts.authActivity)}</span>
           </SettingRow>

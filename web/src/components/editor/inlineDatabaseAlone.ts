@@ -103,7 +103,7 @@ export function useShareInlineDatabaseAlone(adapter: NativeEditorGraphAdapter, b
     setArchived: (archived) => viewAdapter.setArchived(block, archived),
     duplicate: async (withoutContent) => (await adapter.copyOnServer([block.id], { withoutContent }))[0] ?? null,
     trash: async () => {
-      if (!await confirmBlockRemoval(adapter.graph, [block.id], { session: adapter.session, databases: [] })) return false;
+      if (!await confirmBlockRemoval(adapter.graph, [block.id], { session: adapter.session, databases: [], pageOf: () => adapter.pageId })) return false;
       adapter.remove([block.id]);
       announceBlocksDeleted(toast, 1);
       return true;

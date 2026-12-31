@@ -13,6 +13,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/keptroom"
 )
 
 // What came of an app's function is noted on its run and, for a call that
@@ -78,6 +80,10 @@ func (outcomes *appOutcomesWaiting) change(app core.App, change func()) {
 func (outcomes *appOutcomesWaiting) file(app core.App) {
 	var err error
 	if len(outcomes.waiting) > 0 {
+		// On a full disk as well, which the server stops with.
+		if outcomes.stopping {
+			defer keptroom.LastWords()()
+		}
 		err = writeRestoreFile(app.DataDir(), appOutcomesFile, outcomes.waiting)
 	} else if outcomes.filed {
 		if err = os.Remove(filepath.Join(app.DataDir(), appOutcomesFile)); errors.Is(err, fs.ErrNotExist) {

@@ -155,6 +155,9 @@ func storeGraphMutationWords(
 		*held = true
 		return ygoTextStored{}, nil
 	}
+	if err := refuseWordsGoingOutside(app, pageID, words); err != nil {
+		return ygoTextStored{}, err
+	}
 	if ctx == nil {
 		ctx = context.Background()
 	}

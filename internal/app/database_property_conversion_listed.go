@@ -11,8 +11,11 @@ import (
 // A property the Notion-compatible API makes a select or multi-select from
 // another type has the options its request lists and no others, whatever
 // the type it had: none carried over from the old type or
-// made from its values, so {"select":{}} has none. Each cell keeps the listed
-// options its value names, in any case: a text by its comma-separated parts
+// made from its values, so {"select":{}} has none. Only a select made a
+// multi-select, or a multi-select a select, by its type alone keeps its
+// options as they are, IDs and colors too (notionDataSourceOptionsCarried).
+// Each cell keeps the listed options it holds, by ID, or that its value names,
+// in any case: a text by its comma-separated parts
 // ("Z, b, A" takes B with A and B listed), a multi-select by its options'
 // names, a number, checkbox or URL by what it shows; a select takes the first
 // so named. A date and people name none. A change back to a type the property had
@@ -26,6 +29,14 @@ func databasePropertyConversionListsOptions(valueType string) bool {
 	return valueType == graphValueTypeSelect || valueType == graphValueTypeMultiSelect
 }
 
+// notionDataSourceOptionsCarried tells a select made a multi-select, or the
+// other way around, by a request that lists no options (raw): it asks for
+// none to go, so the column's stay.
+func notionDataSourceOptionsCarried(from, to string, raw json.RawMessage) bool {
+	return databasePropertyConversionListsOptions(from) && databasePropertyConversionListsOptions(to) &&
+		!notionDataSourceOptionsNamed(raw)
+}
+
 // newDatabasePropertyListedConversion prepares a conversion to a select or
 // multi-select whose options are just those targetConfig lists.
 func newDatabasePropertyListedConversion(
@@ -35,16 +46,18 @@ func newDatabasePropertyListedConversion(
 	if err != nil {
 		return nil, err
 	}
-	conversion.listed, conversion.options, conversion.optionByName = true, nil, map[string]string{}
-	for _, option := range databasePropertyConversionOptions(targetConfig) {
+	options := databasePropertyConversionOptions(targetConfig)
+	conversion.listed, conversion.made = true, newDatabasePropertyConversionOptionSet(options)
+	conversion.listedIDs, conversion.listedByName = map[string]bool{}, map[string]string{}
+	for _, option := range options {
 		id, _ := option["id"].(string)
 		name, _ := option["name"].(string)
 		if id == "" || name == "" {
 			continue
 		}
-		conversion.options = append(conversion.options, option)
-		if folded := strings.ToLower(name); conversion.optionByName[folded] == "" {
-			conversion.optionByName[folded] = id
+		conversion.listedIDs[id] = true
+		if folded := strings.ToLower(name); conversion.listedByName[folded] == "" {
+			conversion.listedByName[folded] = id
 		}
 	}
 	return conversion, nil
@@ -55,33 +68,42 @@ func newDatabasePropertyListedConversion(
 func (conversion *databasePropertyConversion) listedValue(raw json.RawMessage) (json.RawMessage, error) {
 	// An option's name is read whole, a comma of an older one too
 	// (database_option_names.go); a text by its comma pieces.
-	parts := []string(nil)
+	ids, seen := []string{}, map[string]bool{}
+	take := func(id string) {
+		if id != "" && !seen[id] {
+			seen[id] = true
+			ids = append(ids, id)
+		}
+	}
+	byName := func(name string) {
+		take(conversion.listedByName[strings.ToLower(strings.TrimSpace(name))])
+	}
 	if _, options := databasePropertyConversionOptionTypes[conversion.from]; options {
-		ids := []string{}
+		held := []string{}
 		if conversion.from != graphValueTypeMultiSelect {
-			ids = append(ids, "")
-			if json.Unmarshal(raw, &ids[0]) != nil {
+			held = append(held, "")
+			if json.Unmarshal(raw, &held[0]) != nil {
 				return nil, errNotionDatabaseRowPageProjectionInvalid
 			}
-		} else if json.Unmarshal(raw, &ids) != nil {
+		} else if json.Unmarshal(raw, &held) != nil {
 			return nil, errNotionDatabaseRowPageProjectionInvalid
 		}
-		for _, id := range ids {
-			parts = append(parts, conversion.sourceOptions[id])
+		// An option listed with the ID it has is that one, though another is
+		// named as it in another case.
+		for _, id := range held {
+			if conversion.listedIDs[id] {
+				take(id)
+			} else {
+				byName(conversion.sourceOptions[id])
+			}
 		}
 	} else {
 		text, err := conversion.sourceText(raw)
 		if err != nil {
 			return nil, err
 		}
-		parts = strings.Split(text, ",")
-	}
-	ids, seen := []string{}, map[string]bool{}
-	for _, part := range parts {
-		id := conversion.optionByName[strings.ToLower(strings.TrimSpace(part))]
-		if id != "" && !seen[id] {
-			seen[id] = true
-			ids = append(ids, id)
+		for _, part := range strings.Split(text, ",") {
+			byName(part)
 		}
 	}
 	switch {
@@ -104,9 +126,10 @@ func databasePropertyConversionRulesFor(
 	return newDatabasePropertyConversion(from, to, sourceConfig, targetConfig, names)
 }
 
-// notionDataSourceLendOptionIDs gives each listed option of a select made from
-// a status the ID of the status option named alike, in any case: the cells,
-// which a select reads as a status's, keep naming it.
+// notionDataSourceLendOptionIDs gives each listed option of a select or
+// multi-select made from a type with options the ID of the option named
+// alike, in any case: the cells that hold that one keep holding it, and it
+// isn't one the request leaves out (database_option_removal.go).
 func notionDataSourceLendOptionIDs(config map[string]any, former []map[string]any) {
 	options, _ := config["options"].([]map[string]any)
 	lent := map[string]bool{}

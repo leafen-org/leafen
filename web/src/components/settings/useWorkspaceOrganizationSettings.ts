@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import i18next from "i18next";
+import { errorField } from "@/lib/errorField";
+import { changesMember, changeSubject, goesAgain, memberInHand } from "@/lib/organizationSettingsTurns";
 import { useProductToast } from "@/lib/productToast";
 
 import { settingsErrorMessage, userErrorToast } from "@/lib/settingsErrors";
@@ -8,12 +11,16 @@ import {
   type OrganizationSettingsMutation,
 } from "@/lib/workspaceOrganizationSettings";
 import { loadWorkspaceOrganizationContext } from "@/lib/workspaceOrganizationContext";
+import { readOrganizationSettingsMembers } from "@/organizationSettingsApi";
+import { organizationErrorCodes } from "@/organizationWire.generated";
 import type { Organization, OrganizationSettingsMember, OrganizationSettingsMutationResponse, OrganizationSettingsSnapshot } from "@/organizationWire.generated";
 import type { Session, Workspace } from "@/types";
 import { membersChanged } from "./useOrganizationMembers";
 
 // How often the open 조직 settings ask whether the organization changed elsewhere.
 const ORGANIZATION_CHANGE_CHECK_MS = 4_000;
+// How many times a change goes again over another's that came first.
+const CHANGE_TURNS = 3;
 
 type OrganizationSettingsState = {
   continuing: boolean;
@@ -31,8 +38,27 @@ type OrganizationSettingsState = {
   snapshotRead: number;
 };
 
+/** Where the person stands in the organization — their role, admin roles and what they may do in it —, "" in none: the same while none of it changes. */
+export function organizationStanding(organization: Organization | null) {
+  return organization ? JSON.stringify([organization.id, organization.role, [...organization.adminRoles].sort(), organization.capabilities]) : "";
+}
+
+/** Whether what was last asked about says no more than what is held: its version moves with every rule and limit. */
+const sameSeen = (held: { contextKey: string; organization: Organization } | null, contextKey: string, organization: Organization) => (
+  held?.contextKey === contextKey && held.organization.policyVersion === organization.policyVersion
+);
+
 /** Whether the owner gave the member an admin role themselves: one they hold by a company group alone is listed as the group's. */
 const givenAdminRole = (member: OrganizationSettingsMember) => member.adminRoles.some((role) => !member.groupAdminRoles.includes(role));
+
+/** The member as the server has them now: from the settings read again, else found by the email or name their row showed. */
+async function memberNow(session: Session, organizationId: string, snapshot: OrganizationSettingsSnapshot, id: string, seen: OrganizationSettingsMember | undefined, signal: AbortSignal) {
+  const inHand = memberInHand(snapshot, id);
+  if (inHand || !seen) return inHand;
+  const { members } = await readOrganizationSettingsMembers(session, organizationId,
+    { sort: "user", descending: false, query: seen.email || seen.displayName, locale: i18next.language }, signal);
+  return members.find((member) => member.id === id) ?? null;
+}
 
 /**
  * The settings as a change leaves them, by what the server answered it,
@@ -251,17 +277,25 @@ export function useWorkspaceOrganizationSettings({
   // What changes elsewhere shows in the open members list within seconds,
   // as the page list follows others' changes (2026-11-07: a person SCIM
   // turned off or on stayed as they were until 조직 opened again). While the
-  // window shows the organization and is in view, it asks every few seconds
+  // window shows the organization or its identity and is in view, it asks every few seconds
   // for the organization's policy version — which SCIM's changes to people
   // and groups move — and its settings revision, which every change to its
   // members, roles, groups, domains and policies moves, another admin's in
   // another window too, and reads again when either moved past what's shown,
   // keeping what's shown.
+  // On any other item it asks as often where the person stands in the
+  // organization, and reads again when that changed: an admin role given
+  // while the window was open showed none of what it opens until the window
+  // was opened again.
+  // What it answered is kept for the items that follow a part of it themselves: 보안 its rules, 사용량 the storage limit.
+  const [seen, setSeen] = useState<{ contextKey: string; organization: Organization } | null>(null);
   const policyVersion = visible.organization?.policyVersion;
+  const standing = organizationStanding(visible.organization);
   const settingsRevision = visible.snapshot?.organization.revision;
+  const failed = Boolean(visible.error);
   const busy = visible.loading || visible.mutating || visible.continuing || visible.refreshing;
   useEffect(() => {
-    if (openView !== "organization" || policyVersion === undefined || busy) return;
+    if (busy || failed) return;
     const controller = new AbortController();
     let asking = false;
     const timer = window.setInterval(() => {
@@ -269,10 +303,12 @@ export function useWorkspaceOrganizationSettings({
       asking = true;
       void loadWorkspaceOrganizationContext(session, workspace.organizationId, controller.signal)
         .then((organization) => {
-          if (controller.signal.aborted || !organization) return;
-          const moved = organization.policyVersion !== policyVersion
-            || (settingsRevision !== undefined && organization.settingsRevision !== settingsRevision);
-          if (moved) refresh();
+          if (controller.signal.aborted) return;
+          if (organization) setSeen((held) => sameSeen(held, contextKey, organization) ? held : { contextKey, organization });
+          const moved = (openView === "organization" || openView === "identity") && organization !== null && policyVersion !== undefined
+            && (organization.policyVersion !== policyVersion
+              || (settingsRevision !== undefined && organization.settingsRevision !== settingsRevision));
+          if (moved || organizationStanding(organization) !== standing) refresh();
         }, () => undefined)
         .finally(() => { asking = false; });
     }, ORGANIZATION_CHANGE_CHECK_MS);
@@ -296,12 +332,15 @@ export function useWorkspaceOrganizationSettings({
     if (reading) return;
     for (const resolve of readSettled.current.splice(0)) resolve();
   }, [reading, visible.snapshot]);
+  // One refused because the settings moved meanwhile — another administrator's change, or a company directory's — is
+  // made again on the settings read again, where what it is about is still as the person saw it (changeSubject): two
+  // groups added on two devices at once are both made. Otherwise the settings show what is saved now and it is said so.
   // A failure is said in a notice, or to `onRefused` where the change was
   // asked in a window that says it under its field (OrganizationSettingsMutate).
   // What the server answered shows at once, the settings read again after it.
   const mutate = useCallback(async (
     mutation: OrganizationSettingsMutation,
-    options?: { onRefused?: (reason: string) => void },
+    options?: { onRefused?: (reason: string) => void; member?: OrganizationSettingsMember },
   ): Promise<OrganizationSettingsMutationResponse | null> => {
     const refused = (message: string | null) => {
       if (options?.onRefused) options.onRefused(message ?? "");
@@ -309,35 +348,48 @@ export function useWorkspaceOrganizationSettings({
       return null;
     };
     const place = contextKeyRef.current;
+    const readAgain = () => new Promise<void>((resolve) => readSettled.current.push(resolve));
     const shown = latest.current;
-    if (shown.loading || shown.refreshing || shown.continuing) {
-      await new Promise<void>((resolve) => readSettled.current.push(resolve));
-    }
-    // The window moved on to another organization meanwhile.
-    if (contextKeyRef.current !== place) return null;
-    const snapshot = latest.current.snapshot;
-    const controller = controllerRef.current;
-    if (!snapshot || !controller || !isCurrent(snapshot.snapshotIdentity)) {
-      return refused(changeFallback);
-    }
-    setState((current) => ({ ...current, error: "", mutating: true }));
-    try {
-      const answer = await mutateOrganizationSettings(
-        session,
-        workspace.organizationId,
-        snapshot.organization.revision,
-        mutation,
-        controller.signal,
-      );
-      if (isCurrent(snapshot.snapshotIdentity)) {
-        setState((current) => current.snapshot ? { ...current, snapshot: withAnswer(current.snapshot, answer) } : current);
-        refresh();
+    if (shown.loading || shown.refreshing || shown.continuing) await readAgain();
+    let about: string | null = null;
+    for (let turn = 1; ; turn += 1) {
+      // The window moved on to another organization meanwhile.
+      if (contextKeyRef.current !== place) return null;
+      const snapshot = latest.current.snapshot;
+      const controller = controllerRef.current;
+      if (!snapshot || !controller || !isCurrent(snapshot.snapshotIdentity)) {
+        return refused(changeFallback);
       }
-      return answer;
-    } catch (error) {
-      if (!isCurrent(snapshot.snapshotIdentity)) return null;
-      setState((current) => ({ ...current, mutating: false }));
-      return refused(userErrorToast(error, changeFallback));
+      if (about !== null) {
+        const member = changesMember(mutation)
+          ? await memberNow(session, workspace.organizationId, snapshot, mutation.targetId ?? "", options?.member, controller.signal).catch(() => null) : null;
+        if (contextKeyRef.current !== place) return null;
+        if (changeSubject(snapshot, mutation, member) !== about) return refused(i18next.t("settingsErrors:backend.changedElsewhere"));
+      }
+      setState((current) => ({ ...current, error: "", mutating: true }));
+      try {
+        const answer = await mutateOrganizationSettings(
+          session,
+          workspace.organizationId,
+          snapshot.organization.revision,
+          mutation,
+          controller.signal,
+        );
+        if (isCurrent(snapshot.snapshotIdentity)) {
+          setState((current) => current.snapshot ? { ...current, snapshot: withAnswer(current.snapshot, answer) } : current);
+          refresh();
+        }
+        return answer;
+      } catch (error) {
+        if (!isCurrent(snapshot.snapshotIdentity)) return null;
+        setState((current) => ({ ...current, mutating: false }));
+        if (errorField(error, "code") !== organizationErrorCodes.settingsConflict) return refused(userErrorToast(error, changeFallback));
+        const reread = readAgain();
+        refresh();
+        if (turn === CHANGE_TURNS || !goesAgain(mutation)) return refused(userErrorToast(error, changeFallback));
+        about ??= changeSubject(snapshot, mutation, options?.member ?? memberInHand(snapshot, mutation.targetId ?? ""));
+        await reread;
+      }
     }
   }, [changeFallback, isCurrent, notify, refresh, session, workspace.organizationId]);
 
@@ -349,6 +401,8 @@ export function useWorkspaceOrganizationSettings({
     mutating: visible.mutating || visible.continuing || visible.refreshing,
     refresh,
     requestGeneration: visible.requestGeneration,
+    /** The organization as it was last asked about while an item stayed open; null before the first time. */
+    seen: seen?.contextKey === contextKey ? seen.organization : null,
     sessionIdentity,
   };
 }

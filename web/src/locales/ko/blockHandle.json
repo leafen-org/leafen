@@ -108,7 +108,7 @@
   "footer": {
     "editedBy": "{{name}} 최종 편집",
     "lastEdited": "마지막 편집",
-    "via": "{{name}}와(과)",
+    "via": "· {{name}}을(를) 통해",
     "counts": "{{wordsText}}, {{charactersText}}",
     "words_other": "{{count}}개의 단어",
     "characters_other": "{{count}}자",

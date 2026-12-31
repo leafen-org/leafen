@@ -66,30 +66,40 @@ const ticketLife = 7 * 24 * time.Hour
 // firstFile where the part of it stands that runs in an app that keeps its
 // peer connections (realtime.webrtc). With keptFile a page reads what the
 // browser kept of it, and with waitFile it waits for that (appframe.Kept);
-// liveFile is in the pages of an app with rooms alone (appframe.Live).
+// liveFile is in the pages of an app with rooms alone (appframe.Live), and
+// narrowFile in those of one that asks to go out by itself (screen_ways.go).
 const (
 	noWebRTCFile = ".leafen/no-webrtc.js"
 	firstFile    = ".leafen/first.js"
 	keptFile     = ".leafen/kept.js"
 	waitFile     = ".leafen/wait.js"
 	liveFile     = ".leafen/live.js"
+	narrowFile   = ".leafen/narrow.js"
 )
 
 // ownScript is Leafen's own script at a file's name, nil for the package's.
 func ownScript(file string) []byte {
 	switch file {
 	case noWebRTCFile:
-		return slices.Concat(screenClock(), appframe.NoWebRTC, appframe.Look, appframe.Language, appframe.Location, appframe.Presses, appframe.EscapeOut, appframe.FocusBeside, appframe.Drawn)
+		return slices.Concat(screenClock(), appframe.NoWebRTC, inEveryScreen())
 	case firstFile:
-		return slices.Concat(screenClock(), appframe.Look, appframe.Language, appframe.Location, appframe.Presses, appframe.EscapeOut, appframe.FocusBeside, appframe.Drawn)
+		return slices.Concat(screenClock(), inEveryScreen())
 	case keptFile:
 		return appframe.Handed
 	case waitFile:
 		return appframe.Wait
 	case liveFile:
 		return appframe.Live
+	case narrowFile:
+		return appframe.Narrow
 	}
 	return nil
+}
+
+// inEveryScreen is what of Leafen's own runs first in every page of an app's.
+func inEveryScreen() []byte {
+	return slices.Concat(appframe.Look, appframe.Language, appframe.Location, appframe.Presses, appframe.EscapeOut,
+		appframe.FocusBeside, appframe.FocusOpened, appframe.Drawn)
 }
 
 // screenTypes are the types an app's files are served as, where a system's
@@ -137,16 +147,23 @@ func (service *Service) ticketFolder(slug, ticket string) string {
 // ticketPerson is whom a ticket was made for, false for one that isn't the
 // platform's, is another app's, or is past its day.
 func (service *Service) ticketPerson(slug, ticket string) (string, bool) {
+	person, until, sealed := service.ticketFor(slug, ticket)
+	return person, sealed && appNow().Unix() < until
+}
+
+// ticketFor is whom a ticket was made for and when it ends, sealed false for
+// one that isn't the platform's or is another app's.
+func (service *Service) ticketFor(slug, ticket string) (person string, until int64, sealed bool) {
 	parts := strings.Split(ticket, ".")
 	if len(parts) != 3 {
-		return "", false
+		return "", 0, false
 	}
-	person, err := base64.RawURLEncoding.DecodeString(parts[0])
-	if err != nil || !hmac.Equal([]byte(parts[2]), []byte(service.seal(slug, string(person), parts[1]))) {
-		return "", false
+	named, err := base64.RawURLEncoding.DecodeString(parts[0])
+	if err != nil || !hmac.Equal([]byte(parts[2]), []byte(service.seal(slug, string(named), parts[1]))) {
+		return "", 0, false
 	}
-	until, err := strconv.ParseInt(parts[1], 36, 64)
-	return string(person), err == nil && appNow().Unix() < until
+	until, err = strconv.ParseInt(parts[1], 36, 64)
+	return string(named), until, err == nil
 }
 
 // mayOpenFiles says whether a person gets an app's files: one who may use
@@ -156,6 +173,9 @@ func (service *Service) mayOpenFiles(ctx context.Context, app *installed, userID
 	// (guests.go), one by the app's address while it is open by it (guest_visits.go).
 	if userID == addressGuest {
 		return service.opensByAddress(ctx, app)
+	}
+	if userID == embeddedGuest {
+		return len(service.embedsOn(ctx, app)) > 0
 	}
 	if strings.HasPrefix(userID, "guest:") {
 		return service.guestsOn(ctx, app)
@@ -233,12 +253,15 @@ func (service *Service) uiFile(response http.ResponseWriter, request *http.Reque
 	// another's would; the address, which only its person has, is what opens them.
 	webscreens.AnswerEveryOrigin(header)
 	out := page && service.carriesOut(request.Context(), app, person) == nil
-	webrtc := out && app.manifest.keepsWebRTC() && !service.outsideClosed(request.Context())
+	webrtc := service.webrtcNow(request.Context(), app, out)
+	rules := fileRules
 	if page {
-		appframe.Hold(header, service.pageRules(request, app, ticket, out), webrtc)
-	} else {
-		appframe.Hold(header, fileRules, false)
+		rules = service.pageRules(request, app, ticket, out)
 	}
+	if person == embeddedGuest {
+		rules = service.heldBySites(request.Context(), app, rules)
+	}
+	appframe.Hold(header, rules, page && webrtc)
 	if own := ownScript(file); own != nil {
 		// Leafen's own, never the package's file of that name.
 		header.Set("Cache-Control", "no-cache")
@@ -287,7 +310,11 @@ func (service *Service) uiFile(response http.ResponseWriter, request *http.Reque
 		if app.manifest.Realtime != nil {
 			content = appframe.WithFirstScript(content, service.ticketFolder(slug, ticket)+liveFile)
 		}
-		content = appframe.WithAhead(content, service.ticketFolder(slug, ticket), first, "", modules, appframe.Kept)
+		// Before that one, which holds on to the browser's WebSocket as it finds it.
+		if app.whole.asksWays() {
+			content = appframe.WithFirstScript(content, service.ticketFolder(slug, ticket)+narrowFile)
+		}
+		content = appframe.WithAhead(content, service.ticketFolder(slug, ticket), first, "", modules, appframe.Came, appframe.Kept)
 		header.Set("Content-Security-Policy", app.screenPolicy(header.Get("Content-Security-Policy"), content))
 	}
 	// What gzip makes smaller goes so (Chrome keeps none of it, and asks for all of it at every opening); the rest as it

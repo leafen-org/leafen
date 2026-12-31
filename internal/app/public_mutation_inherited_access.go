@@ -35,17 +35,27 @@ const (
 // the window marks "제한됨".
 // publicMutationPrincipalJoinsSQL joins what it reads.
 var publicMutationPrincipalColumnsSQL = `
-	COALESCE(
-		NULLIF(trim([[user]].[[name]]),''),NULLIF(trim([[user]].[[email]]),''),
+	` + publicMutationPrincipalLabelSQL + ` AS [[principal_label]],
+	` + publicMutationPrincipalEmailSQL + ` AS [[principal_email]],
+	COALESCE([[user]].[[id]],[[invited]].[[id]],'') AS [[principal_user_id]],
+	CASE WHEN [[permission]].[[principal_type]] IN ('user','email') THEN ` + publicMutationPrincipalGuestSQL + ` ELSE 0 END AS [[principal_guest]],
+	CASE WHEN [[permission]].[[principal_type]] IN ('user','email') THEN ` +
+	workspaceRestrictedMemberSQL("[[permission]].[[workspace_id]]", "COALESCE([[user]].[[id]],[[invited]].[[id]],'')") +
+	` ELSE 0 END AS [[principal_restricted]]`
+
+var (
+	publicMutationPrincipalLabelSQL = `COALESCE(
+		NULLIF(` + accountNameOrEmailSQL("user") + `,''),
 		NULLIF(trim([[invited]].[[name]]),''),
 		CASE WHEN [[permission]].[[principal_type]]='group' THEN
 			NULLIF(trim(` + workspaceGroupNameSQL("[[permission]].[[workspace_id]]", "[[permission]].[[principal_id]]") + `),'') END,
 		[[permission]].[[principal_id]]
-	) AS [[principal_label]],
-	COALESCE(NULLIF(trim([[user]].[[email]]),''),
-		CASE WHEN [[invited]].[[id]] IS NOT NULL THEN [[permission]].[[principal_id]] END,'') AS [[principal_email]],
-	COALESCE([[user]].[[id]],[[invited]].[[id]],'') AS [[principal_user_id]],
-	CASE WHEN [[permission]].[[principal_type]] IN ('user','email') THEN NOT EXISTS (
+	)`
+	publicMutationPrincipalEmailSQL = `COALESCE(NULLIF(trim(` + accountEmailSQL("user") + `),''),
+		CASE WHEN [[invited]].[[id]] IS NOT NULL THEN [[permission]].[[principal_id]] END,'')`
+)
+
+const publicMutationPrincipalGuestSQL = `NOT EXISTS (
 		SELECT 1 FROM {{leafen_workspaces}} [[guest_workspace]]
 		WHERE [[guest_workspace]].[[id]]=[[permission]].[[workspace_id]]
 			AND [[guest_workspace]].[[workspace_owner]]=COALESCE([[user]].[[id]],[[invited]].[[id]],'')
@@ -53,10 +63,7 @@ var publicMutationPrincipalColumnsSQL = `
 		SELECT 1 FROM {{leafen_workspace_memberships}} [[guest_member]]
 		WHERE [[guest_member]].[[workspace_id]]=[[permission]].[[workspace_id]]
 			AND [[guest_member]].[[user_id]]=COALESCE([[user]].[[id]],[[invited]].[[id]],'')
-	) ELSE 0 END AS [[principal_guest]],
-	CASE WHEN [[permission]].[[principal_type]] IN ('user','email') THEN ` +
-	workspaceRestrictedMemberSQL("[[permission]].[[workspace_id]]", "COALESCE([[user]].[[id]],[[invited]].[[id]],'')") +
-	` ELSE 0 END AS [[principal_restricted]]`
+	)`
 
 // A share made to an address names the person once they are in the page's
 // organization (a guest admitted by it, or a member) under that verified
@@ -77,17 +84,22 @@ var publicMutationPrincipalJoinsSQL = `
 
 // inheritedShareFilterSQL keeps, of the shares bound as [[permission]] on a
 // page above — the pages above bound as {:pages} — those the page's share
-// window lists under that page: not the workspace's, not the owner's, and not
+// window lists under that page: not the workspace's, not one kept for a
+// connection, which opens nothing (page_share_connections.go), not the
+// owner's, and not
 // one naming whom the page shares of its own — the person an address above
 // is, too (sameShareholderSQL) — unless that share gives no more than a page
 // above does (ownShareCoveredSQL).
-var inheritedShareFilterSQL = `[[permission]].[[principal_type]]!='workspace'
+var inheritedShareFilterSQL = `[[permission]].[[principal_type]] NOT IN ('workspace','integration')
 	AND NOT ([[permission]].[[principal_type]]='user' AND [[permission]].[[principal_id]]={:ownerId})
 	AND NOT ` + pageShareNamingSQL("[[own]]", "[[own]].[[page_id]]={:pageId} AND NOT "+ownShareCoveredSQL("[[own]]"), "[[permission]]")
 
-// inheritedRoleRankSQL ranks a share's role as pageShareRoleRank does.
-const inheritedRoleRankSQL = `CASE [[permission]].[[role]] WHEN 'view' THEN 1 WHEN 'comment' THEN 2
-	WHEN 'edit' THEN 3 WHEN 'full_access' THEN 4 ELSE 0 END`
+// inheritedRoleSQL is what a share above gives the page, and
+// inheritedRoleRankSQL its rank as pageShareRoleRank's.
+var (
+	inheritedRoleSQL     = roleGivenBelowSQL("[[permission]].[[role]]", "[[permission]].[[page_id]]")
+	inheritedRoleRankSQL = pageShareRoleRankSQL(inheritedRoleSQL)
+)
 
 type storedInheritedShare struct {
 	PageID         string `db:"page_id"`
@@ -129,7 +141,7 @@ func loadInheritedShares(
 		FROM (
 			SELECT [[permission]].[[page_id]],[[permission]].[[principal_type]],[[permission]].[[principal_id]],
 				` + publicMutationPrincipalColumnsSQL + `,
-				[[permission]].[[role]],
+				` + inheritedRoleSQL + ` AS [[role]],
 				ROW_NUMBER() OVER (PARTITION BY [[permission]].[[page_id]]
 					ORDER BY [[permission]].[[created_at]],[[permission]].[[id]]) AS [[position]],
 				COUNT(*) OVER (PARTITION BY [[permission]].[[page_id]]) AS [[total]],
@@ -275,14 +287,13 @@ func pageShareRelinkChanges(
 	if err := app.DB().NewQuery(`
 		SELECT [[permission]].[[principal_type]],[[permission]].[[principal_id]],
 			` + publicMutationPrincipalColumnsSQL + `,
-			MAX(CASE [[permission]].[[role]] WHEN 'view' THEN 1 WHEN 'comment' THEN 2
-				WHEN 'edit' THEN 3 WHEN 'full_access' THEN 4 ELSE 0 END) AS [[top_role]],
+			MAX(` + pageShareRoleRankSQL("[[permission]].[[role]]") + `) AS [[top_role]],
 			COALESCE((SELECT [[own]].[[role]] FROM {{leafen_page_permissions}} [[own]]
 				WHERE [[own]].[[page_id]]={:pageId} AND [[own]].[[principal_type]]=[[permission]].[[principal_type]]
 					AND [[own]].[[principal_id]]=[[permission]].[[principal_id]]), '') AS [[own_role]]
 		FROM ` + sharesAboveSQL() + ` [[permission]]
 		` + publicMutationPrincipalJoinsSQL + `
-		WHERE [[permission]].[[workspace_id]]={:workspaceId}
+		WHERE [[permission]].[[workspace_id]]={:workspaceId} AND [[permission]].[[principal_type]]!='integration'
 			AND NOT ([[permission]].[[principal_type]]='user' AND [[permission]].[[principal_id]]={:ownerId})
 		GROUP BY [[permission]].[[principal_type]],[[permission]].[[principal_id]]
 		ORDER BY MIN([[permission]].[[created_at]])

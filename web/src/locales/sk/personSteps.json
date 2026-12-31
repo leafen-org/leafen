@@ -11,6 +11,7 @@
   "codeTitle": "Obnovovací kód si uložte",
   "codeLoading": "Vytvára sa obnovovací kód…",
   "codeKept": "Tento kód mám uložený inde ako na tomto serveri",
+  "codeRemade": "Obnovovací kód bol medzitým zmenený inde, preto bol vytvorený nový. Ten, ktorý ste videli predtým, vyhoďte a uložte si ten, ktorý sa zobrazuje teraz.",
   "show": "Zobraziť",
   "showNote": "Zobrazí sa iba vám, a to len tentoraz. Váš agent ho nikdy neuvidí.",
   "ended": "Tento krok sa skončil. Požiadajte svojho agenta, aby ho pripravil znova.",

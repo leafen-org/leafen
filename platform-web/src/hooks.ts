@@ -9,6 +9,7 @@ import type { Session } from "@leafen/shared-web/authWire.generated";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { saidYes } from "./appPress";
 import { openWindow, windowBusy } from "./appWindow";
+import { goesTo, hostOf } from "./goesTo";
 import { element, ownWords, refusalOf, unsaid } from "./parts";
 import { withNames, wordsIn } from "./words";
 
@@ -23,12 +24,6 @@ const saysNo = (text: ReturnType<typeof wordsIn<"hook">>, code: string) => {
   const known = said.find((each) => each === code);
   return known ? text[known] : unsaid(code, text.failed);
 };
-
-/** The host an address goes to, as the server looks it up; "" while it is none. */
-function hostOf(typed: string): string {
-  const address = typed.trim();
-  return /^https?:\/\/[^/]/iu.test(address) && URL.canParse(address) ? new URL(address).hostname : "";
-}
 
 /** Has the person give one of the app's lists a webhook, or change one of theirs there; answers what the app is told of it, null where none was given. */
 export async function askHook(app: { slug: string; name: string }, list: string, change: string | undefined, session: Session, language: string): Promise<HookGiven | null> {
@@ -70,20 +65,14 @@ export async function askHook(app: { slug: string; name: string }, list: string,
   address.spellcheck = false;
   address.dir = "ltr";
   address.placeholder = asked.hook ? text.kept : "https://";
-  // Where it goes stands out, so an address that only looks like the one they meant is seen for what it is.
-  const goes = element("p", undefined, "goes"), host = element("bdi", asked.hook?.host ?? "");
-  goes.setAttribute("role", "status");
-  goes.append(element("span", text.goes, "muted"), host);
+  const goes = goesTo(text.goes);
   const problem = element("p", "", "problem");
   problem.setAttribute("role", "alert");
   const save = element("button", asked.hook ? text.change : text.save, "first");
   save.type = "submit";
   acts.append(save, leave);
-  form.append(goes, element("p", text.hint, "muted"), problem, acts);
-  const draw = () => {
-    host.textContent = address.value.trim() ? hostOf(address.value) : (asked.hook?.host ?? "");
-    goes.hidden = !host.textContent;
-  };
+  form.append(goes.line, element("p", text.hint, "muted"), problem, acts);
+  const draw = () => goes.to(address.value.trim() ? hostOf(address.value) : (asked.hook?.host ?? ""));
   draw();
   await openWindow({ asked: true, language, label: title, name: { hook: list }, first: () => name, draw: (over) => {
     leave.addEventListener("click", () => over.close());

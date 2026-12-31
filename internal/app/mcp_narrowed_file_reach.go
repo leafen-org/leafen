@@ -39,7 +39,16 @@ func mcpNarrowedNamesFile(app core.App, authority mcpAuthority, record *core.Rec
 			return true, nil
 		}
 	}
-	if held, err := findHeldProductFile(app, record.Id, false); err != nil || held {
+	opened, err := openedStepsGiving(app, record.GetString("workspace"), record.Id)
+	if err != nil {
+		return false, err
+	}
+	for _, step := range opened {
+		if mcpAuthorityReachesPageID(app, authority, step.PageID) {
+			return true, nil
+		}
+	}
+	if held, err := findUsedProductFile(app, record.Id, false); err != nil || held {
 		return false, err
 	}
 	// An upload only records name in their text, as a form's cover, and

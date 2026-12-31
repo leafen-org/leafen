@@ -88,8 +88,10 @@ func readPublicRuntimeConfig(event *core.RequestEvent) error {
 		ServerMoved:            moved != nil,
 		MovedTo:                movedTo,
 		ServerPaused:           replicationPaused(event.App),
+		ServerHandingOver:      serverHandingOver(event.App),
 		StandbyOf:              standbyOf,
 		PairAddress:            pairAddress(event.App, backups, backupsErr == nil),
+		StandbyFollows:         standbyFollows(event.App),
 		HostingPlatform:        setupHostingPlatform(), // the platform it runs on, not a computer of the person's (setup_hosting_platform.go)
 		AppPlatform:            appPlatformAvailable,
 		AppWorkers:             appWorkerMode,
@@ -105,6 +107,8 @@ func readPublicRuntimeConfig(event *core.RequestEvent) error {
 		// (pages_address_space.go), which an app signed in to it makes its
 		// links in; one that doesn't say reads the root's alone.
 		PagesAddressSpace: true,
+		// That it makes the pages a change puts in a body before they are there (pages_to_come.go).
+		PagesToCome: true,
 		// The services beside the documents that answer now (service_routes.go).
 		Services: answeringServices(event.Request.Context()),
 		// Those its administrators turned off, which the screens offer nowhere (service_switches.go).

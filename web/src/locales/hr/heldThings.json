@@ -1,0 +1,92 @@
+{
+  "understood": "U redu",
+  "open": "Otvori",
+  "turnOn": "Uključi",
+  "others": "Prikaži što je još uvezeno isključeno",
+  "openSettings": "Otvori postavke",
+  "reading": "Učitavanje…",
+  "readFailed": "Ovo nije moguće učitati.",
+  "readAgain": "Pokušaj ponovno",
+  "pressToOpen": "Pritisnite za otvaranje",
+  "pressToTurnOn": "Pritisnite za uključivanje",
+  "off": {
+    "screen": "Ovo ugrađeno web-mjesto ({{site}}) isključeno je",
+    "screenAlone": "Ovo je ugrađeno web-mjesto isključeno",
+    "picture": "Ova slika s web-mjesta {{site}} isključena je",
+    "pictureAlone": "Ova je slika isključena",
+    "video": "Ovaj video s web-mjesta {{site}} isključen je",
+    "videoAlone": "Ovaj je video isključen",
+    "audio": "Ovaj audiozapis s web-mjesta {{site}} isključen je",
+    "audioAlone": "Ovaj je audiozapis isključen",
+    "pdf": "Ovaj PDF s web-mjesta {{site}} isključen je",
+    "pdfAlone": "Ovaj je PDF isključen",
+    "file": "Ova datoteka s web-mjesta {{site}} isključena je",
+    "fileAlone": "Ova je datoteka isključena",
+    "htmlAlone": "Ovaj je HTML isključen",
+    "htmlNamed": "HTML „{{name}}” isključen je",
+    "appNamed": "Blok aplikacije „{{name}}” isključen je",
+    "appAlone": "Ovaj je blok aplikacije isključen"
+  },
+  "gone": "Ono što je bilo ovdje više nije moguće pronaći.",
+  "barred": "Postavke vaše organizacije drže ovo isključenim.",
+  "stillOff": "Još je isključeno.",
+  "whoTurnsOn": "Može to uključiti osoba koja smije uređivati ovu stranicu.",
+  "whoTurnsOnHtml": "Može to uključiti osoba koja smije uređivati stranicu na kojoj se nalazi.",
+  "blank": "Kamo treba slati?",
+  "blankDetail": "Uvezeno je bez adrese ili primatelja. Čim to dodate, uključuje se.",
+  "failed": "Ovo nije bilo moguće uključiti. Pokušajte ponovno.",
+  "button": {
+    "title": "Uključiti ovaj gumb?",
+    "titleNamed": "Uključiti „{{name}}”?",
+    "detail": "Ovaj je gumb uvezen i šalje izvan ovog Leafenova poslužitelja. Kad se uključi, radi za sve korisnike."
+  },
+  "automation": {
+    "title": "Uključiti ovu automatizaciju?",
+    "titleNamed": "Uključiti „{{name}}”?",
+    "detail": "Ova je automatizacija uvezena. Kad se uključi, pokreće se sama od sebe.",
+    "blankDetail": "Uvezeno je bez adrese ili primatelja. Dodajte to, a zatim uključite automatizaciju."
+  },
+  "frame": {
+    "screen": {
+      "title": "Otvoriti ovo ugrađeno web-mjesto?",
+      "detail": "Ovo je uvezeno. Kad se otvori, svatko tko vidi ovu stranicu vidi i ovo te se povezuje s tim web-mjestom."
+    },
+    "picture": {
+      "title": "Otvoriti ovu sliku s drugog web-mjesta?",
+      "detail": "Ovo je uvezeno. Kad se otvori, svatko tko vidi ovu stranicu vidi i ovo te se povezuje s tim web-mjestom."
+    },
+    "video": {
+      "title": "Otvoriti ovaj video s drugog web-mjesta?",
+      "detail": "Ovo je uvezeno. Kad se otvori, svatko tko vidi ovu stranicu vidi i ovo te se povezuje s tim web-mjestom."
+    },
+    "audio": {
+      "title": "Otvoriti ovaj audiozapis s drugog web-mjesta?",
+      "detail": "Ovo je uvezeno. Kad se otvori, svatko tko vidi ovu stranicu vidi i ovo te se povezuje s tim web-mjestom."
+    },
+    "pdf": {
+      "title": "Otvoriti ovaj PDF s drugog web-mjesta?",
+      "detail": "Ovo je uvezeno. Kad se otvori, svatko tko vidi ovu stranicu vidi i ovo te se povezuje s tim web-mjestom."
+    },
+    "file": {
+      "title": "Otvoriti ovu datoteku s drugog web-mjesta?",
+      "detail": "Ova je poveznica na datoteku uvezena. Kad se otvori, može je koristiti svatko tko vidi ovu stranicu."
+    }
+  },
+  "html": {
+    "title": "Otvoriti ovaj HTML?",
+    "titleNamed": "Otvoriti „{{name}}”?",
+    "detail": "Ovaj je HTML uvezen. Ne može čitati ništa u Leafenu, ali se može povezivati s drugim web-mjestima. Nikad u njega ne upisujte lozinku."
+  },
+  "app": {
+    "title": "Uključiti ovaj blok aplikacije?",
+    "titleNamed": "Uključiti blok aplikacije „{{name}}”?",
+    "detail": "Ovaj je blok uvezen. Kad se uključi, aplikacija radi s postavkama koje su uvezene s njim."
+  },
+  "step": {
+    "off": "Isključeno: {{type}}",
+    "offTo": "Isključeno: {{type}} na {{site}}",
+    "blank": "Još nema primatelja: {{type}}",
+    "fill": "Dodaj primatelja",
+    "replace": "Zamijeni svojim"
+  }
+}

@@ -10,6 +10,8 @@
   "unreachableCreatePage": "Stránku sa nepodarilo vytvoriť: server je nedostupný.",
   "unreachableSave": "Zmenu sa nepodarilo uložiť: server je nedostupný.",
   "backend": {
+    "changedElsewhere": "Nastavenia sa medzitým zmenili inde, takže toto sa neuložilo. Skontrolujte, aké sú teraz, a skúste to znova.",
+    "changedElsewhereFirst": "Toto sa už medzitým zmenilo inde.",
     "groupNameTaken": "Tento názov už používa iná skupina.",
     "groupCompanyKept": "Toto je firemná skupina, ktorú spravuje firemný adresár alebo správca servera. V pracovnom priestore sa nedá zmeniť.",
     "workspaceAdminRequired": "Vyžaduje sa prístup správcu pracovného priestoru.",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "Prihlasovacia URL poskytovateľa identity musí začínať na https://.",
     "samlCertificateInvalid": "Podpisový certifikát musí byť jeden certifikát X.509 vo formáte PEM, ktorý začína na -----BEGIN CERTIFICATE-----.",
     "samlEnforcementNeedsSso": "Najprv zapnite SAML SSO, až potom ho môžete vyžadovať.",
+    "agentWayOutside": "Tento prehliadač prihlásil agent, ktorý počas posledného dňa čítal obsah zvonku. Kým ten deň neuplynie, nedá sa odtiaľto nič odoslať navonok ani sprístupniť viacerým ľuďom. Požiadajte o to agenta a Leafen sa najprv opýta vás. Alebo sa odhláste a prihláste sa sami.",
     "legalHoldKeeps": "Toto chráni právna blokácia, preto to nemožno odstrániť. Po zrušení blokácie to môžete odstrániť.",
     "memberDeactivated": "Tento účet je v organizácii deaktivovaný, preto ho nemožno pridať. Najprv ho musí znova aktivovať správca organizácie.",
     "samlLinkedWorkspaceInvalid": "Prepojený pracovný priestor musí byť jedným z pracovných priestorov organizácie.",

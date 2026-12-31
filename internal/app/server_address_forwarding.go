@@ -301,7 +301,8 @@ func forwardFor(request *http.Request) (addressForward, bool) {
 func programServedInPlace(request *http.Request) bool {
 	path := request.URL.Path
 	// The page carrying a sign-in over asks for its pass where the sign-in is (address_handoff.go).
-	if strings.HasPrefix(path, appEndpointAddressPrefix) || path == apiRoot+mcpServiceClientMetadataPath || path == apiRoot+addressHandoffIssuePath || serviceCalledByProgram(request) {
+	if strings.HasPrefix(path, appEndpointAddressPrefix) || path == apiRoot+mcpServiceClientMetadataPath || path == apiRoot+addressHandoffIssuePath ||
+		path == apiRoot+addressHandoffAppsPath || serviceCalledByProgram(request) {
 		return true
 	}
 	if saml, ok := strings.CutPrefix(path, apiRoot+"/auth/saml/"); ok {

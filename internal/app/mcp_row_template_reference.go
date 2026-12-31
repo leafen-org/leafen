@@ -73,6 +73,30 @@ func mcpRowTemplateID(
 		"not one of its templates: the page would take a copy of the whole database, rows and all. " + mcpRowTemplatesToChoose(app, authority, listed))
 }
 
+// mcpTemplateValuesLeftOut warns of the values a template holds that its
+// properties don't take, which a page made from it or given it is without
+// (database_template_value_fit.go). templateID is as mcpRowTemplateID gives it.
+func mcpTemplateValuesLeftOut(
+	app core.App, authority mcpAuthority, workspaceID string, listed []notionDataSourceTemplate, templateID string,
+) ([]mcpMarkdownWarning, error) {
+	warnings := []mcpMarkdownWarning{}
+	for _, template := range listed {
+		if templateID == "" || notionDataSourceTemplateID(workspaceID, template.ID) != templateID {
+			continue
+		}
+		leftOut, err := databaseTemplateLeftOutFor(app, authority.PrincipalID, template.ID)
+		if err != nil {
+			return nil, err
+		}
+		for _, value := range leftOut {
+			warnings = append(warnings, mcpMarkdownWarning{Code: "template_value_left_out", Message: fmt.Sprintf(
+				"The template's value of %s wasn't given to the page: %s. Set the page's own, and correct the template's with notion-update-page.",
+				strconvQuoteJS(value.Name), value.Reason)})
+		}
+	}
+	return warnings, nil
+}
+
 // mcpRowTemplatesToChoose says which templates a template_id may name, each
 // by its name as fetch lists it (mcpUntitledTemplateName).
 func mcpRowTemplatesToChoose(app core.App, authority mcpAuthority, listed []notionDataSourceTemplate) string {

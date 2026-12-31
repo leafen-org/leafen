@@ -63,6 +63,32 @@ type SourceRuntime = {
   session: Session;
 };
 
+/**
+ * A transfer this window carries, as far as it has come. A cancel stops at once what is known of it, and what an answer still
+ * on its way brings is stopped as it comes: a start whose request alone was dropped went on over there to its end, and its
+ * answer wrote the transfer cancelled down again as one to go on with (2026-12-31).
+ */
+type LiveTransfer = {
+  source: SourceRuntime;
+  state: RememberedLiveLeafenArchiveTransfer;
+  /** Its cancel, once pressed. */
+  cancelled?: Promise<WorkspaceImportJob | null>;
+  /** That server has made its archive: its export has ended. */
+  exported?: boolean;
+  /** Its export asked for, not yet answered. */
+  starting?: Promise<unknown>;
+  /** Its export asked to stop over there, not yet answered. */
+  stopping?: Promise<unknown>;
+  /** Its import here asked for, not yet answered. */
+  importing?: Promise<WorkspaceImportJob>;
+};
+
+const underWay = new Map<string, LiveTransfer>();
+
+type LiveTransferPlace = Pick<LiveLeafenTransferInput, "session" | "targetWorkspaceId">;
+
+const placeKey = (place: LiveTransferPlace) => JSON.stringify([place.session.user.id, place.targetWorkspaceId]);
+
 type LiveTransferError = Error & {
   code: "LEAFEN_LIVE_TRANSFER_RESPONSE_INVALID";
   stage: string;
@@ -125,7 +151,7 @@ function sourceRuntime(input: LiveLeafenTransferInput): SourceRuntime {
 }
 
 function remember(
-  input: LiveLeafenTransferInput,
+  input: LiveTransferPlace,
   state: RememberedLiveLeafenArchiveTransfer,
 ) {
   rememberLiveLeafenArchiveTransfer(
@@ -134,6 +160,45 @@ function remember(
     state,
   );
   return state;
+}
+
+/** What an answer brought, written down to go on with; a cancelled transfer stops it instead, and goes no further. */
+async function goOn(
+  input: LiveLeafenTransferInput,
+  transfer: LiveTransfer,
+  brought: Partial<RememberedLiveLeafenArchiveTransfer>,
+) {
+  transfer.state = { ...transfer.state, ...brought };
+  if (!transfer.cancelled) return remember(input, transfer.state);
+  if (brought.sourceJobId) stopExport(transfer);
+  if (brought.targetUploadId) await stopHere(input, transfer.state).catch(() => undefined);
+  throw new DOMException("Aborted", "AbortError");
+}
+
+/** The export where the workspace comes from has no one left to read it. One ended there, or on a server that doesn't answer, is left. */
+function stopExport(transfer: LiveTransfer) {
+  const { source, state, exported } = transfer;
+  if (exported || !state.sourceJobId) return;
+  transfer.stopping = source.service.cancel(source.session, state.sourceWorkspaceId, state.sourceJobId).catch(() => undefined);
+}
+
+/**
+ * Stops what the transfer has begun on this server: the import, or the place its archive was sent to. An import too late to
+ * stop, in its last step or ended, is given back as it stands: its card says why, how long and what then (jobCancelLate.ts).
+ */
+async function stopHere(place: LiveTransferPlace, state: RememberedLiveLeafenArchiveTransfer) {
+  const { targetJobId } = state;
+  if (targetJobId) {
+    try {
+      await api.cancelWorkspaceImport(place.session, place.targetWorkspaceId, targetJobId);
+    } catch (error) {
+      if (!isJobCancelTooLate(error)) throw error;
+      return api.workspaceImportJob(place.session, place.targetWorkspaceId, targetJobId);
+    }
+  } else if (state.targetUploadId) {
+    await api.archiveUploadCancel(place.session, place.targetWorkspaceId, state.targetUploadId, { requestId: state.targetRequestId });
+  }
+  return null;
 }
 
 function initialState(
@@ -157,9 +222,10 @@ function initialState(
 
 async function completedSourceExport(
   input: LiveLeafenTransferInput,
-  source: SourceRuntime,
-  state: RememberedLiveLeafenArchiveTransfer,
+  transfer: LiveTransfer,
 ) {
+  const { source } = transfer;
+  let { state } = transfer;
   let job: WorkspaceExportJob;
   if (state.sourceJobId) {
     job = (await source.service.exact(
@@ -168,18 +234,16 @@ async function completedSourceExport(
       state.sourceJobId,
     )).job;
   } else {
-    job = (await source.service.start(source.session, {
+    const started = source.service.start(source.session, {
       workspaceId: state.sourceWorkspaceId,
       format: workspaceExportFormats.nativeArchive,
       scope: { kind: "workspace", targetId: "" },
       options: { includeFiles: true },
-    })).job;
+    });
+    transfer.starting = started;
+    job = (await started).job;
   }
-  state = remember(input, {
-    ...state,
-    sourceJobId: job.id,
-    sourceRequestId: job.requestId,
-  });
+  state = await goOn(input, transfer, { sourceJobId: job.id, sourceRequestId: job.requestId });
   input.onProgress?.({ stage: "source-export", sourceJobId: job.id });
   if (job.status !== "completed") {
     job = await source.service.wait(source.session, state.sourceWorkspaceId, job, {
@@ -202,12 +266,8 @@ async function completedSourceExport(
   ) {
     throw responseError("source-export", "The source Leafen export does not match the requested archive.");
   }
-  state = remember(input, {
-    ...state,
-    sourceJobId: job.id,
-    artifactBytes: job.artifactBytes,
-    artifactSha256: job.artifactSha256,
-  });
+  transfer.exported = true;
+  state = await goOn(input, transfer, { artifactBytes: job.artifactBytes, artifactSha256: job.artifactSha256 });
   return { job, state };
 }
 
@@ -282,7 +342,28 @@ async function waitForTargetImport(
 
 async function run(input: LiveLeafenTransferInput) {
   const source = sourceRuntime(input);
-  let state = initialState(input, source.authority);
+  const key = placeKey(input);
+  // Asked for again while the export of the one cancelled still runs over there, that server takes the two for one, and stops it.
+  const before = underWay.get(key);
+  if (before?.cancelled && before.source.authority.baseUrl === source.authority.baseUrl) {
+    await before.starting?.catch(() => undefined);
+    await before.stopping;
+  }
+  // Cancelled before it began.
+  if (input.signal?.aborted) throw new DOMException("Aborted", "AbortError");
+  const transfer: LiveTransfer = { source, state: initialState(input, source.authority) };
+  underWay.set(key, transfer);
+  try {
+    return await carry(input, transfer);
+  } finally {
+    await transfer.stopping;
+    if (underWay.get(key) === transfer) underWay.delete(key);
+  }
+}
+
+async function carry(input: LiveLeafenTransferInput, transfer: LiveTransfer) {
+  const { source } = transfer;
+  let { state } = transfer;
   if (state.targetJobId) {
     const targetJob = await api.workspaceImportJob(
       input.session,
@@ -293,7 +374,7 @@ async function run(input: LiveLeafenTransferInput) {
     return waitForTargetImport(input, targetJob);
   }
 
-  const exported = await completedSourceExport(input, source, state);
+  const exported = await completedSourceExport(input, transfer);
   state = exported.state;
   const archiveBytes = state.artifactBytes as number;
   const archiveSha256 = state.artifactSha256 as string;
@@ -307,11 +388,8 @@ async function run(input: LiveLeafenTransferInput) {
       sha256: archiveSha256,
     },
   ), state, input.targetWorkspaceId);
-  state = remember(input, { ...state, targetUploadId: upload.uploadId });
-  if (upload.job) {
-    state = remember(input, { ...state, targetJobId: upload.job.id });
-    return waitForTargetImport(input, upload.job);
-  }
+  state = await goOn(input, transfer, { targetUploadId: upload.uploadId, ...(upload.job ? { targetJobId: upload.job.id } : {}) });
+  if (upload.job) return waitForTargetImport(input, upload.job);
 
   input.onProgress?.({
     stage: "source-download",
@@ -358,49 +436,42 @@ async function run(input: LiveLeafenTransferInput) {
     });
   }
 
-  const targetJob = await api.archiveUploadComplete(
+  if (transfer.cancelled) throw new DOMException("Aborted", "AbortError");
+  transfer.importing = api.archiveUploadComplete(
     input.session,
     input.targetWorkspaceId,
     upload.uploadId,
     { requestId: state.targetRequestId },
   );
-  state = remember(input, { ...state, targetJobId: targetJob.id });
+  const targetJob = await transfer.importing;
+  // Cancelled meanwhile, the import is the cancel's to stop: it waits for this answer.
+  if (transfer.cancelled) throw new DOMException("Aborted", "AbortError");
+  await goOn(input, transfer, { targetJobId: targetJob.id });
   input.onProgress?.({ stage: "target-import", targetJob });
   return waitForTargetImport(input, targetJob);
 }
 
-async function cancel(input: Pick<LiveLeafenTransferInput, "session" | "targetWorkspaceId">) {
-  const state = readRememberedLiveLeafenArchiveTransfer(
-    input.session.user.id,
-    input.targetWorkspaceId,
+function cancel(place: LiveTransferPlace) {
+  const transfer = underWay.get(placeKey(place));
+  if (!transfer) return stopRemembered(place);
+  transfer.cancelled ??= stopRemembered(place, transfer);
+  return transfer.cancelled;
+}
+
+async function stopRemembered(place: LiveTransferPlace, transfer?: LiveTransfer) {
+  let state = transfer?.state ?? readRememberedLiveLeafenArchiveTransfer(
+    place.session.user.id,
+    place.targetWorkspaceId,
   );
   if (!state) return null;
-  const targetJobId = state.targetJobId;
-  if (targetJobId) {
-    // Too late, in its last step or ended: the import as it stands, whose
-    // card says why, how long and what then (jobCancelLate.ts).
-    return api.cancelWorkspaceImport(
-      input.session,
-      input.targetWorkspaceId,
-      targetJobId,
-    ).catch((error: unknown) => {
-      if (!isJobCancelTooLate(error)) throw error;
-      return api.workspaceImportJob(input.session, input.targetWorkspaceId, targetJobId);
-    });
-  }
-  if (state.targetUploadId) {
-    await api.archiveUploadCancel(
-      input.session,
-      input.targetWorkspaceId,
-      state.targetUploadId,
-      { requestId: state.targetRequestId },
-    );
-  }
-  clearRememberedLiveLeafenArchiveTransfer(
-    input.session.user.id,
-    input.targetWorkspaceId,
-  );
-  return null;
+  if (transfer) stopExport(transfer);
+  // Its archive all here, the import is stopped as one: taken from under it, the archive had it end as failed.
+  const importing = await transfer?.importing?.catch(() => null);
+  if (importing) state = remember(place, { ...state, targetJobId: importing.id });
+  const kept = await stopHere(place, state);
+  // Stopped, nothing of it is gone on with: begun again, the workspace is brought anew.
+  if (!kept) clearRememberedLiveLeafenArchiveTransfer(place.session.user.id, place.targetWorkspaceId);
+  return kept;
 }
 
 export const liveLeafenArchiveTransferService = {

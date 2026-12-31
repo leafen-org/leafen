@@ -7,6 +7,9 @@ export type SuggestedMarks = Record<string, boolean | string>;
 /** The key that took words out: Backspace leaves the caret before them, Delete after. */
 export type SuggestingKey = "backspace" | "delete";
 
+/** The line the words are in, where the suggestion was over lines and they are in another than the step's own. */
+type InLine = { in?: string };
+
 /**
  * What one suggestion did to a block's text or the page's blocks, as its undo takes it back:
  * the person's own words suggested in (`own`), their own suggested words
@@ -15,7 +18,7 @@ export type SuggestingKey = "backspace" | "delete";
  * suggested words formatted as they are (`restyled`). Words a key took out
  * keep that key, so their undo and redo leave the caret where it did.
  */
-export type SuggestingOp =
+export type SuggestingOp = InLine & (
   | { type: "own"; chars: SuggestedRange[]; text: string; marks: SuggestedMarks; key?: SuggestingKey }
   | { type: "gone"; at: Y.RelativePosition; text: string; marks: SuggestedMarks; key?: SuggestingKey }
   | { type: "marked" | "unmarked"; range: SuggestedRange; how: "delete" | "format"; marks?: SuggestedMarks; key?: SuggestingKey }
@@ -25,12 +28,13 @@ export type SuggestingOp =
   // A suggestion the edit started (a break in a line, blocks suggested away, a block turned on its own): rejected.
   | { type: "thread"; id: string }
   // The person's own suggested block turned within its suggestion.
-  | { type: "turned"; from: string; to: string };
+  | { type: "turned"; from: string; to: string });
 
 /** Typing and deleting group as a word typed does; anything else is a step of its own. */
 export type SuggestingStepKind = "typing" | "deleting" | "other";
 
-type Step = { blockId: string; ops: SuggestingOp[]; kind: SuggestingStepKind; at: number };
+/** `at` is when it was asked for, none once taken back or made again, and `stepped` when that was; `over` is the edit over lines it is of. */
+type Step = { blockId: string; ops: SuggestingOp[]; kind: SuggestingStepKind; at: number; stepped?: number; over?: string };
 
 /** How long a pause in typing or deleting starts a new step, as the page's own undo groups typing. */
 const GROUP_MS = 1000;
@@ -57,9 +61,15 @@ export class SuggestingHistory {
   constructor(private readonly replay: (blockId: string, ops: SuggestingOp[]) => Promise<SuggestingOp[] | null>) {}
 
   /** `at` is when the suggestion was asked for: steps group by the person's presses, not the route's answers. */
-  record(blockId: string, ops: SuggestingOp[], kind: SuggestingStepKind, at = Date.now()) {
+  record(blockId: string, ops: SuggestingOp[], kind: SuggestingStepKind, at = Date.now(), over?: string) {
     if (!ops.length) return;
     this.future = [];
+    if (over) {
+      // Each line of an edit over lines suggests its own part, all of them one step.
+      const lines = ops.map(op => ({ ...op, in: blockId })), step = [...this.past].reverse().find(made => made?.over === over);
+      if (step) step.ops.push(...lines); else this.past.push({ blockId, ops: lines, kind, at, over });
+      return;
+    }
     const last = this.past.at(-1), now = at;
     if (last && kind !== "other" && last.kind === kind && last.blockId === blockId && now - last.at < GROUP_MS) {
       last.ops.push(...ops);
@@ -76,6 +86,12 @@ export class SuggestingHistory {
     if (this.past.at(-1) !== null) this.past.push(null);
   }
 
+  /** When what ⌘Z (or ⌘⇧Z) takes next was last done, for the page's own changes to go in turn with it; none when there is none. */
+  lastAt(forward: boolean) {
+    const step = (forward ? this.future : this.past).at(-1);
+    return step ? step.stepped ?? step.at : undefined;
+  }
+
   /** Takes the last step back; false when there is none to take back. */
   undo() {
     const step = this.past.at(-1);
@@ -83,7 +99,7 @@ export class SuggestingHistory {
     this.past.pop();
     void this.replay(step.blockId, [...step.ops].reverse()).then(made => {
       // Held in the order the undo took them back: the redo, last first, goes in the order they were first done.
-      if (made?.length) this.future.push({ ...step, ops: made, at: 0 });
+      if (made?.length) this.future.push({ ...step, ops: made, at: 0, stepped: Date.now() });
     });
     return true;
   }
@@ -93,7 +109,7 @@ export class SuggestingHistory {
     const step = this.future.pop();
     if (!step) return false;
     void this.replay(step.blockId, [...step.ops].reverse()).then(made => {
-      if (made?.length) this.past.push({ ...step, ops: made, at: 0 });
+      if (made?.length) this.past.push({ ...step, ops: made, at: 0, stepped: Date.now() });
     });
     return true;
   }

@@ -5,8 +5,8 @@ import type { EditorView } from "@tiptap/pm/view";
 import type { GraphBlockType } from "@/contentGraph";
 import { sanitizeTextSpans } from "@/lib/textOperations";
 import type { TextSpan } from "@/lib/types";
-import { clipboardHtmlForEngine } from "@/lib/clipboardHtml";
 import { composedWords } from "@/lib/composedPastes";
+import { tableClipboardWords } from "@/components/database/tableClipboardModel";
 import { LEAFEN_WORDS_MIME, readTextWithMime } from "@/lib/clipboard";
 import { EDITOR_CLIPBOARD_BOUNDS, EDITOR_PASTE_BOUNDS } from "./editorClipboardPolicy";
 import { parseInlineMarkdown, parseInternalPastedBlocks, parsePastedHtml, parsePastedMarkdown, type PastedBlock } from "./markdownPaste";
@@ -16,16 +16,18 @@ import { admitNativeTiptapClipboard, admitNativeTiptapSlice } from "./nativeTipt
 import { fragmentToNativeRichText, nativeRichTextToFragment } from "./nativeTiptapInline";
 import { singleLineCaptionSpans } from "./blockCaptionModel";
 import { graphWireBounds } from "@/contentGraphWire.generated";
-import { PASTE_CHARACTERS, firstSpanCharacters, fitsField } from "@/lib/pasteBound";
+import { PASTE_CHARACTERS, firstSpanCharacters, fitsField, spansTaken } from "@/lib/pasteBound";
 import { dispatchPastedBlocksMenu, dispatchPastedUrlMenu, pastedAddress } from "./textBlockClipboardModel";
 import { internalPasteSource } from "./internalBlockPaste";
 import { pastesServerBlocks } from "./serverPastedBlocks";
 import type { ServerPastePlace } from "./nativeTiptapServerPaste";
 import { readPastedLine } from "./pastedLine";
 import { typedRuleAfter } from "./nativeTiptapInputRules";
+import { fieldPastedHtml } from "./copiedMentions";
 import { notionCopy, pastesTextOverHtml } from "./pastedHtmlChoice";
 import { LINE_KINDS, pastedLineSpans } from "./pastedHtmlLine";
-import { queueBroughtFile, withFilesBroughtTo } from "./pastedFileCopies";
+import { pastedHere, type PastePage } from "./cutBlocksBack";
+import { queueBroughtFile } from "./pastedFileCopies";
 import { admitPasteLines } from "./pasteSizeLimit";
 import { givesItsPlace } from "./leafBlockLines";
 import { blockKindTurns } from "./blockTurnRule";
@@ -53,15 +55,18 @@ function inlineFieldSlice(slice: Slice, schema: Schema, caption: boolean) {
 
 /**
  * Whether the caption the selection is in holds `slice` beside its other
- * words: a caption is a rich text of graphWireBounds.textCharacters, as the
- * server bounds it; a paste it can't hold is refused.
+ * words: a caption is a rich text of graphWireBounds.textCharacters, in the
+ * spans one takes (spansTaken), as the server bounds it; a paste it can't
+ * hold is refused.
  */
 function captionTakes(state: EditorState, slice: Slice) {
   const { $from, $to } = state.selection, caption = $from.parent, start = $from.start();
   if (caption.type.name !== "nativeCaption") return true;
   const end = $to.parent === caption ? $to.pos - start : $from.pos - start;
   const around = caption.textBetween(0, $from.pos - start, "", "\ufffc") + caption.textBetween(end, caption.content.size, "", "\ufffc");
-  return fitsField(around, slice.content.textBetween(0, slice.content.size, "", "\ufffc"), graphWireBounds.textCharacters);
+  return fitsField(around, slice.content.textBetween(0, slice.content.size, "", "\ufffc"), graphWireBounds.textCharacters)
+    && spansTaken(fragmentToNativeRichText(caption.content.cut(0, $from.pos - start).append(slice.content).append(caption.content.cut(end))),
+      () => fragmentToNativeRichText(caption.content));
 }
 
 /**
@@ -87,11 +92,11 @@ const READ_PASTE = "paste-read";
 function pastedNode(schema: Schema, pasted: PastedBlock, instance = ""): Node {
   const kind = pasted.type === "child_page" || pasted.type === "child_database" ? "link_to_page" : pasted.type;
   // A page's copy or cut it names is the server's to make (blockClipboard.ts); the line links to the page.
-  const { rich, text, copiedPage: _copied, cutPage: _cut, ...props } = (pasted.content ?? {}) as Record<string, unknown>;
+  const { rich, text, copiedPage: _copied, cutPage: _cut, cutItem: _item, ...props } = (pasted.content ?? {}) as Record<string, unknown>;
   const spans = sanitizeTextSpans(rich) ?? (typeof text === "string" ? [{ text }] : pasted.plainText ? [{ text: pasted.plainText }] : []);
   const body = nativeTiptapBody({ type: kind as GraphBlockType, content: props }, spans, schema);
   const children = (pasted.children ?? []).map(child => pastedNode(schema, child, instance));
-  const attrs = newNativeTiptapAttrs(kind, props, instance);
+  const attrs = newNativeTiptapAttrs(kind, props, instance, pasted.id);
   queueBroughtFile(String(attrs.sourceId || attrs.id), pasted);
   return schema.nodes.nativeBlock.create(attrs, children.length ? [...body, schema.nodes.nativeChildren.create(null, children)] : body);
 }
@@ -113,8 +118,8 @@ export function pasteAtDocStart(state: EditorState, blocks: readonly PastedBlock
 /** Existing native import policy creates a PM slice; PM owns paste/selection. */
 export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeError): void; onBlocksPasted?(ids: readonly string[], copied: boolean): void;
   onDatabasesPasted?(blocks: readonly PastedBlock[], place: ServerPastePlace): void;
-  /** The workspace of the page pasted in, which files of blocks copied in another are brought to (pastedFileCopies.ts). */
-  workspaceId?(): string; }>({
+  /** The page pasted in, whose workspace files of blocks copied in another are brought to, and which its own cut blocks come back to (pastedHere). */
+  page?(): PastePage; }>({
   name: "nativeClipboard",
   addOptions: () => ({ onRefused(error) { throw error; } }),
   addProseMirrorPlugins() {
@@ -130,7 +135,7 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
       props: {
       // Text or HTML dropped from another app is read composed, as a paste's is (composedWords).
       transformPastedText: text => composedWords(text),
-      transformPastedHTML: html => clipboardHtmlForEngine(composedWords(html), EDITOR_PASTE_BOUNDS.richtext.maxHtmlCharacters),
+      transformPastedHTML: html => fieldPastedHtml(composedWords(html), EDITOR_PASTE_BOUNDS.richtext.maxHtmlCharacters, this.editor.schema),
       handleDOMEvents: {
         // Text dropped from outside the page is taken as a paste is, one too large refused whole (pasteSizeLimit.ts);
         // what is dragged within the editor is the page's own already.
@@ -209,8 +214,8 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
           const point = view.state.selection.$from;
           const container = point.depth > 1 ? point.node(point.depth - 1) : null;
           const instance = nativeTiptapInstance(container);
-          const here = this.options.workspaceId?.();
-          const copied = here ? withFilesBroughtTo(parseInternalPastedBlocks(data, EDITOR_PASTE_BOUNDS), here)
+          const here = this.options.page?.();
+          const copied = here ? pastedHere(parseInternalPastedBlocks(data, EDITOR_PASTE_BOUNDS), here)
             : parseInternalPastedBlocks(data, EDITOR_PASTE_BOUNDS);
           const address = pastedAddress(text), url = address?.href ?? null;
           // A page's link its keys copied here goes in as the page's mention where the caret is, the caret after
@@ -225,8 +230,10 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
           const internal = mention ? [] : copied;
           // One line of outside text is read as a pasted line (pastedLine.ts).
           const field = point.parent.type.name === "nativeTableCell" || point.parent.type.name === "nativeCaption";
+          // A database's copied cells go in as their words with the mentions among them.
+          const cells = !internal.length && !html ? tableClipboardWords(data) : null;
           const read = !internal.length && !html && !text.trimEnd().includes("\n") && point.parent.inlineContent
-            ? readPastedLine(text, EDITOR_PASTE_BOUNDS, !field) : null;
+            ? cells ? { kind: "spans", spans: cells } as const : readPastedLine(text, EDITOR_PASTE_BOUNDS, !field) : null;
           // A link alone — a bare address, or a Markdown link named by its
           // words; at the caret, words around it, a space even, make it a
           // link among words with no menu.
@@ -283,7 +290,7 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
             // its addresses there (a mail address and "example.com", the same
             // paste).
             if (!internal.length && !html && text.trim()) {
-              const spans = parseInlineMarkdown(text.replace(/\r\n?/gu, "\n").replace(/\n+$/u, ""), EDITOR_PASTE_BOUNDS);
+              const spans = cells ?? parseInlineMarkdown(text.replace(/\r\n?/gu, "\n").replace(/\n+$/u, ""), EDITOR_PASTE_BOUNDS);
               const slice = inlineFieldSlice(new Slice(nativeRichTextToFragment(spans, view.state.schema), 0, 0), view.state.schema,
                 point.parent.type.name === "nativeCaption");
               if (!captionTakes(view.state, slice)) { refuse(new RangeError("The caption can't hold the paste.")); return true; }
@@ -293,6 +300,8 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
             if (!internal.length) return false;
             const slice = new Slice(Fragment.fromArray(internal.map(block => pastedNode(view.state.schema, block, instance))), 0, 0);
             const words = inlineFieldSlice(slice, view.state.schema, point.parent.type.name === "nativeCaption");
+            // A page's line has no words of its own: it goes in as its HTML names it, a mention.
+            if (!words.size) return false;
             if (!captionTakes(view.state, words)) { refuse(new RangeError("The caption can't hold the paste.")); return true; }
             view.dispatch(view.state.tr.replaceSelection(words).setMeta("uiEvent", READ_PASTE).scrollIntoView());
             return true;
@@ -309,7 +318,7 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
             return true;
           }
           const blocks = internal.length ? internal : html ? parsePastedHtml(html, EDITOR_PASTE_BOUNDS, text, notionCopy(data))
-            : read?.kind === "blocks" ? read.blocks : parsePastedMarkdown(text, EDITOR_PASTE_BOUNDS, { softLineBreaks: true });
+            : read?.kind === "blocks" ? read.blocks : cells ? [{ type: "paragraph" as const, content: { rich: cells } }] : parsePastedMarkdown(text, EDITOR_PASTE_BOUNDS, { softLineBreaks: true });
           if (!blocks.length) return false;
           // Outside HTML whose text is one line goes in the line (pastedLineSpans);
           // with more lines, its blocks go after it, one paragraph too
@@ -349,7 +358,7 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
               tr.insert(at, fragment).setMeta(blocksWithOwnIdsMeta, true);
               if (!block) tr.setSelection(Selection.near(tr.doc.resolve(at + fragment.size), -1));
             } else {
-              if (emptyLine) takeEmptyLine(tr.setMeta(blocksWithOwnIdsMeta, true), nodes);
+              if (emptyLine) takeEmptyLine(tr.setMeta(blocksWithOwnIdsMeta, true), nodes, !!blocks[0].id);
               else {
                 const startLen = tr.steps.length;
                 tr.replaceSelection(new Slice(Fragment.fromArray(nodes), 0, 0));
@@ -385,11 +394,13 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
  * plain paragraph). One of a kind that turns into no other (a linked view, a
  * file, a synced block) keeps its own identity, the line going: its Undo
  * turned a block that holds a database into a line, which the server
- * refuses, and the paste stayed. The caret goes to the end of the last.
+ * refuses, and the paste stayed. So does one cut from this page, which comes
+ * back as the block it was (`returns`, cutBlocksBack.ts). The caret goes to
+ * the end of the last.
  */
-function takeEmptyLine(tr: Transaction, nodes: Node[]) {
+function takeEmptyLine(tr: Transaction, nodes: Node[], returns = false) {
   const point = tr.selection.$from, container = point.node(point.depth - 1), first = nodes[0];
-  const blocks = blockKindTurns(first.attrs.kind as GraphBlockType)
+  const blocks = !returns && blockKindTurns(first.attrs.kind as GraphBlockType)
     ? [first.type.create({ ...first.attrs, id: container.attrs.id, sourceId: container.attrs.sourceId }, first.content), ...nodes.slice(1)] : [...nodes];
   const from = point.before(point.depth - 1), fragment = Fragment.fromArray(blocks);
   tr.replaceWith(from, point.after(point.depth - 1), fragment);
@@ -460,7 +471,7 @@ function pasteDivider(view: EditorView, rest: string, instance: string) {
 }
 
 /** The mention a page's link copied by its keys holds (copyPageLinkAsMention): one line of nothing but a page's, or a database's, mention. */
-function pageLinkMention(blocks: readonly PastedBlock[]): TextSpan[] | null {
+export function pageLinkMention(blocks: readonly PastedBlock[]): TextSpan[] | null {
   if (blocks.length !== 1) return null;
   const [{ type, content, children }] = blocks, rich = content?.rich as TextSpan[] | undefined;
   if (type !== "paragraph" || children?.length || !Array.isArray(rich) || rich.length !== 1) return null;

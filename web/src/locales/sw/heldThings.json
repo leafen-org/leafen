@@ -1,0 +1,92 @@
+{
+  "understood": "Sawa",
+  "open": "Fungua",
+  "turnOn": "Washa",
+  "others": "Tazama vingine vilivyoingia vikiwa vimezimwa",
+  "openSettings": "Fungua mipangilio",
+  "reading": "Inapakia…",
+  "readFailed": "Imeshindwa kupakia kitu hiki.",
+  "readAgain": "Jaribu tena",
+  "pressToOpen": "Bonyeza ili kufungua",
+  "pressToTurnOn": "Bonyeza ili kuwasha",
+  "off": {
+    "screen": "Maudhui haya yaliyopachikwa kutoka {{site}} yamezimwa",
+    "screenAlone": "Maudhui haya yaliyopachikwa yamezimwa",
+    "picture": "Picha hii kutoka {{site}} imezimwa",
+    "pictureAlone": "Picha hii imezimwa",
+    "video": "Video hii kutoka {{site}} imezimwa",
+    "videoAlone": "Video hii imezimwa",
+    "audio": "Sauti hii kutoka {{site}} imezimwa",
+    "audioAlone": "Sauti hii imezimwa",
+    "pdf": "PDF hii kutoka {{site}} imezimwa",
+    "pdfAlone": "PDF hii imezimwa",
+    "file": "Faili hii kutoka {{site}} imezimwa",
+    "fileAlone": "Faili hii imezimwa",
+    "htmlAlone": "HTML hii imezimwa",
+    "htmlNamed": "HTML ya “{{name}}” imezimwa",
+    "appNamed": "Bloku ya programu ya “{{name}}” imezimwa",
+    "appAlone": "Bloku hii ya programu imezimwa"
+  },
+  "gone": "Kilichokuwa hapa hakipatikani tena.",
+  "barred": "Mipangilio ya shirika lako hairuhusu hiki kiwashwe.",
+  "stillOff": "Bado imezimwa.",
+  "whoTurnsOn": "Mtu anayeweza kuhariri ukurasa huu anaweza kuiwasha.",
+  "whoTurnsOnHtml": "Mtu anayeweza kuhariri ukurasa ambao HTML hii imo anaweza kuiwasha.",
+  "blank": "Itume wapi?",
+  "blankDetail": "Iliingia bila anwani wala mpokeaji. Ukiongeza kimojawapo, itawashwa papo hapo.",
+  "failed": "Imeshindwa kuwasha. Jaribu tena.",
+  "button": {
+    "title": "Washa kitufe hiki?",
+    "titleNamed": "Washa “{{name}}”?",
+    "detail": "Kitufe hiki kiliingia kupitia uingizaji na hutuma mahali nje ya Leafen. Kikishawashwa, kinafanya kazi kwa kila mtu."
+  },
+  "automation": {
+    "title": "Washa otomatiki hii?",
+    "titleNamed": "Washa “{{name}}”?",
+    "detail": "Otomatiki hii iliingia kupitia uingizaji. Ikishawashwa, hujiendesha yenyewe.",
+    "blankDetail": "Iliingia bila anwani wala mpokeaji. Ongeza kimojawapo, kisha uiwashe."
+  },
+  "frame": {
+    "screen": {
+      "title": "Fungua maudhui haya yaliyopachikwa kutoka tovuti nyingine?",
+      "detail": "Kitu hiki kiliingia kupitia uingizaji. Kikishafunguliwa, kinaonyeshwa kwa kila mtu kwenye ukurasa huu, na kila mtu huunganishwa na tovuti hiyo."
+    },
+    "picture": {
+      "title": "Fungua picha hii kutoka tovuti nyingine?",
+      "detail": "Kitu hiki kiliingia kupitia uingizaji. Kikishafunguliwa, kinaonyeshwa kwa kila mtu kwenye ukurasa huu, na kila mtu huunganishwa na tovuti hiyo."
+    },
+    "video": {
+      "title": "Fungua video hii kutoka tovuti nyingine?",
+      "detail": "Kitu hiki kiliingia kupitia uingizaji. Kikishafunguliwa, kinaonyeshwa kwa kila mtu kwenye ukurasa huu, na kila mtu huunganishwa na tovuti hiyo."
+    },
+    "audio": {
+      "title": "Fungua sauti hii kutoka tovuti nyingine?",
+      "detail": "Kitu hiki kiliingia kupitia uingizaji. Kikishafunguliwa, kinaonyeshwa kwa kila mtu kwenye ukurasa huu, na kila mtu huunganishwa na tovuti hiyo."
+    },
+    "pdf": {
+      "title": "Fungua PDF hii kutoka tovuti nyingine?",
+      "detail": "Kitu hiki kiliingia kupitia uingizaji. Kikishafunguliwa, kinaonyeshwa kwa kila mtu kwenye ukurasa huu, na kila mtu huunganishwa na tovuti hiyo."
+    },
+    "file": {
+      "title": "Fungua faili hii kutoka tovuti nyingine?",
+      "detail": "Kiungo hiki cha faili kiliingia kupitia uingizaji. Kikishafunguliwa, kila anayeona ukurasa huu anaweza kukitumia."
+    }
+  },
+  "html": {
+    "title": "Fungua HTML hii?",
+    "titleNamed": "Fungua “{{name}}”?",
+    "detail": "HTML hii iliingia kupitia uingizaji. Haiwezi kusoma chochote kilicho kwenye Leafen, lakini inaweza kuunganisha na tovuti nyingine. Usiandike nenosiri ndani yake kamwe."
+  },
+  "app": {
+    "title": "Washa bloku hii ya programu?",
+    "titleNamed": "Washa bloku ya programu ya “{{name}}”?",
+    "detail": "Iliingia kupitia uingizaji. Ikishawashwa, programu huendeshwa kwa mipangilio iliyokuja nayo."
+  },
+  "step": {
+    "off": "Imezimwa: {{type}}",
+    "offTo": "Imezimwa: {{type}} kwa {{site}}",
+    "blank": "Bado haina mpokeaji: {{type}}",
+    "fill": "Ongeza mpokeaji",
+    "replace": "Badilisha na yangu mwenyewe"
+  }
+}

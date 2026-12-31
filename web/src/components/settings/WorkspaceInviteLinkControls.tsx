@@ -1,5 +1,5 @@
 import { SwitchMark } from "@/components/Switch";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LocalAddressHint } from "@/components/product/LocalAddressHint";
 import { Trans, useTranslation } from "react-i18next";
 import { api } from "@/api";
@@ -10,6 +10,7 @@ import type { Session, Workspace } from "@/types";
 import { styles } from "./workspaceSettingsOverviewStyles";
 import { useCopyNotice } from "@/lib/copyNotice";
 import { useNoticeFor } from "@/lib/useNoticeFor";
+import { useReadWhileReady } from "@/lib/useReadWhileReady";
 import phoneCss from "./WorkspacePeoplePhone.module.css";
 import { pagesAddress } from "@/lib/pagesAddressSpace.mjs";
 
@@ -47,7 +48,15 @@ export function WorkspaceInviteLinkControls({ session, workspace, phone = false 
     });
     return () => controller.abort();
   }, [session, t, workspace.id]);
+  // Another owner, or another window, turns it off or makes it anew: the link copied here is the one that opens now.
+  const changes = useRef(0);
+  useReadWhileReady(Boolean(link?.enabled), async (signal) => {
+    const before = changes.current;
+    const now = await api.readWorkspaceInviteLink(session, workspace.id, signal).catch(() => null);
+    if (now && !signal.aborted && before === changes.current) setLink(now);
+  });
   async function change(run: () => Promise<WorkspaceInviteLink>, done?: string) {
+    changes.current += 1;
     setBusy(true);
     setError("");
     setNotice("");
@@ -57,6 +66,7 @@ export function WorkspaceInviteLinkControls({ session, workspace, phone = false 
     } catch (reason) {
       setError(settingsErrorMessage(reason, t("inviteLinkFailed")));
     } finally {
+      changes.current += 1;
       setBusy(false);
     }
   }

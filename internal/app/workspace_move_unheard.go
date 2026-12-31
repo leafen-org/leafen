@@ -87,11 +87,12 @@ type workspaceMoveStanding struct {
 	Stored      string `db:"report_json"`
 	CodeJSON    string `db:"code_json"`
 	Origin      string `db:"origin"`
+	StartedAt   int64  `db:"started_at"`
 	Report      workspaceMoveReport
 }
 
 const workspaceMoveStandingSelect = `SELECT [[move]].[[workspace_id]], [[move]].[[actor_id]], [[move]].[[moved_to]], [[move]].[[state]], [[move]].[[step]],
-		[[move]].[[report_json]], COALESCE([[code]].[[code_json]], '') AS [[code_json]], COALESCE([[code]].[[origin]], '') AS [[origin]]
+		[[move]].[[started_at]], [[move]].[[report_json]], COALESCE([[code]].[[code_json]], '') AS [[code_json]], COALESCE([[code]].[[origin]], '') AS [[origin]]
 	FROM {{leafen_workspace_moves_out}} [[move]]
 	LEFT JOIN {{leafen_workspace_move_out_codes}} [[code]] ON [[code]].[[workspace_id]] = [[move]].[[workspace_id]] `
 
@@ -212,7 +213,7 @@ func (out *workspaceMoveOut) where(event *core.RequestEvent) error {
 	if err := out.settleWhere(event.Request.Context(), standing, *input.There); err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeWorkspaceMoveFailed, "Couldn't keep where the workspace is.", err)
 	}
-	return event.JSON(http.StatusOK, readWorkspaceMoveOut(event.App, workspaceID))
+	return event.JSON(http.StatusOK, readWorkspaceMoveOut(event.App, workspaceID).withPublic(event.App, workspaceID))
 }
 
 func (out *workspaceMoveOut) settleWhere(ctx context.Context, standing workspaceMoveStanding, there bool) error {

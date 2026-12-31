@@ -177,6 +177,9 @@ func searchMCPAcross(
 			recordMCPReads(app, authority, places[index].WorkspaceID, found)
 		}
 	}
+	if err := markOutsideResults(app, authority, output.Results); err != nil {
+		return mcpSearchOutput{}, err
+	}
 	for index, run := range runs {
 		if run == nil {
 			continue

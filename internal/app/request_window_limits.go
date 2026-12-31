@@ -117,6 +117,8 @@ type requestWindows struct {
 	searchTools *requestWindowLimiter
 	// emailCodes counts the addresses an account has codes sent to (account_email_codes_limit.go).
 	emailCodes *requestWindowLimiter
+	// guestMails counts the emails each button sent for guests (interactive_automation_guest_mail.go).
+	guestMails *requestWindowLimiter
 }
 
 // registerRequestWindows keeps the windows with the serving app; a
@@ -132,6 +134,7 @@ func registerRequestWindows(app core.App, development bool) {
 		personTools: newRequestWindowLimiter(personTools, requestWindowMinute),
 		searchTools: newRequestWindowLimiter(searchTools, requestWindowSearchToolSpan),
 		emailCodes:  newRequestWindowLimiter(emailCodes, accountEmailCodesSpan),
+		guestMails:  newRequestWindowLimiter(interactiveAutomationGuestMailMax, requestWindowMinute),
 	})
 }
 

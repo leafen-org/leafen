@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"leafen.org/leafen/internal/account"
+	"leafen.org/leafen/internal/nothingdone"
 	"leafen.org/leafen/internal/outbound"
 )
 
@@ -84,6 +85,7 @@ func (service *Service) greet(ctx context.Context, app *installed, identity acco
 		}
 	}
 	body, _ := json.Marshal(chat.says(hookGreeting.with(language, unmarked(app.manifest.NameIn(language)), unmarked(name))))
+	nothingdone.Did(ctx)
 	answered, record, err := outbound.SendHook(ctx, service.hookCall(ctx, performance{app: app, person: identity}, host+" "+identity.UserID), address, body)
 	if errors.Is(err, errLeavingRefused) {
 		record.Outcome = "dlp"

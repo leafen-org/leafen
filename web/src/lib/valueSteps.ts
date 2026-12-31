@@ -33,11 +33,14 @@ export const sameCell = (left: HeldValue, right: HeldValue) => (emptyValue(left)
  * A value ⌘Z or ⌘⇧Z writes back, said to be one its row held (`restored`):
  * several people or pages held from before their column was limited to one
  * come back whole, where any other write of them is kept to the limit
- * (database_relation_limit.go). Said on the write alone, never on what is
+ * (database_relation_limit.go), and pages a task waits on or holds up move no
+ * dates as they come back: those the step moved come back with it
+ * (database_dependency_link_shift.go). Said on the write alone, never on what is
  * shown (valuesAsShown): copied from there, it would pass the limit elsewhere.
  */
 export const givenBack = <V extends { type: string; value?: unknown }>(value: V): V => (
-  (value.type === "person" || value.type === "relation") && Array.isArray(value.value) && value.value.length > 1 ? { ...value, restored: true } : value
+  Array.isArray(value.value) && value.value.length > (value.type === "relation" ? 0 : 1) && (value.type === "person" || value.type === "relation")
+    ? { ...value, restored: true } : value
 );
 
 /** Values written as a screen shows them, none said to be given back (givenBack). */
@@ -70,7 +73,11 @@ export function typingRun() {
     // moved in the page with its row, by the first digit typed in it (a sort, a filter: useHeldCellEditor), has the focus
     // again by then and is typed in on: "27.5" sorted down a digit at a time goes back whole at one ⌘Z.
     document.addEventListener("focusout", (event) => {
-      if (editableField(event.target)) queueMicrotask(() => { if (document.activeElement !== event.target) typingRuns += 1; });
+      // So does a chosen cell, which takes an input method's letters itself (chosenCellComposition.ts), its own field going on with them.
+      const { target } = event, cell = target instanceof HTMLElement && target.dataset.cellTyping !== undefined;
+      if (cell || editableField(target)) queueMicrotask(() => {
+        if (cell ? !target.contains(document.activeElement) : document.activeElement !== target) typingRuns += 1;
+      });
     });
   }
   return typingRuns;
@@ -93,7 +100,8 @@ export const typingNow = () => typeof document !== "undefined" && isTextField(do
  * step out again — or, typed, its part of it — for a save the server
  * refused. The history keeps `changes` as they are when the step is taken.
  * Values saved with dates are one step with them (`withDates`,
- * useDatabaseDateCommandHistory recordWithDates).
+ * useDatabaseDateCommandHistory recordWithDates). A change that is one on
+ * its own, a link drawn on a timeline, joins no other's step (`apart`).
  */
 export function valueStepRecorder<Change extends { before: HeldValue; after: HeldValue }>(history: {
   /** The value a change saves, which a change of one value types on. */
@@ -103,8 +111,8 @@ export function valueStepRecorder<Change extends { before: HeldValue; after: Hel
   drop(key: string): void;
 }) {
   let typed: { key: string; cell: string; at: number; run: number; changes: Change[] } | null = null;
-  return (changes: readonly Change[], withDates = false) => {
-    const cell = changes.length === 1 ? history.cell(changes[0]) : "", run = typingRun();
+  return (changes: readonly Change[], withDates = false, apart = false) => {
+    const cell = changes.length === 1 && !apart ? history.cell(changes[0]) : "", run = typingRun();
     const last = typed;
     if (cell && last?.cell === cell && last.run === run && Date.now() - last.at < TYPED_VALUE_MS
       && sameCell(changes[0].before, last.changes[0].after) && history.isLatest(last.key)) {

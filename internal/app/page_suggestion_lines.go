@@ -21,8 +21,8 @@ import (
 // it: what it holds at the end of the block it started in (its head, when
 // it grew from text suggested there), then each of its blocks' in order.
 type suggestionLines struct {
-	Head  string
-	Lines []string
+	Head  suggestionWords
+	Lines []suggestionWords
 }
 
 // ownSuggestionBefore is the person's own open suggestion of text that runs
@@ -58,14 +58,14 @@ func suggestionRunsHold(runs []suggestionTextRun, suggestionID string) bool {
 // it, and as its summary lists it: its head in the block it started in
 // (anchorID), unless that block is one of its own, then its blocks' lines
 // (suggestionBlockLines), as much as a summary holds in all.
-func suggestionNewLines(document *crdt.Doc, anchorID string, blocks []string, suggestionID string) (string, suggestionLines) {
-	head := ""
+func suggestionNewLines(document *crdt.Doc, anchorID string, blocks []string, suggestionID string) (suggestionWords, suggestionLines) {
+	head := suggestionWords{}
 	if anchorID != "" && !slices.Contains(blocks, anchorID) {
 		head = suggestionTexts(document.GetText(ygoBlockTextRootPrefix + anchorID))[suggestionID]
 	}
-	shown := suggestionSummary(head)
-	text, lines := suggestionBlockLines(document, blocks, suggestionID, suggestionSummaryRunes-len([]rune(shown)))
-	return head + text, suggestionLines{Head: shown, Lines: lines}
+	shown := head.cut(suggestionSummaryRunes)
+	text, lines := suggestionBlockLines(document, blocks, suggestionID, suggestionSummaryRunes-shown.letters())
+	return head.with(text), suggestionLines{Head: shown, Lines: lines}
 }
 
 // structuralThreadBlocks are the blocks whose text a suggestion's summary

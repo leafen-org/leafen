@@ -8,13 +8,15 @@ import { flushSync } from "react-dom";
 import type { BlockDef } from "./blocks";
 import { insertColumnsAfter, wrapInColumns } from "./columnLayoutModel";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
-import { focusEditable } from "./focus";
+import { caretOnceAnswered, focusEditable } from "./focus";
 import { TEXT_BLOCKS } from "./textBlockTypes";
 import { wrapInSyncedBlock } from "./blockTurnInto";
 import { syncedBlockMayGoIn } from "./syncedBlockModel";
 import { editorBlockChildren } from "./editorGraphModel";
 import { requestBlockSetup } from "./blockSetup";
 import { keyCameLast } from "@/lib/lastPress";
+import { touchScreen } from "@/lib/screenKind";
+import { appToastStack } from "@/lib/productToast";
 import { requestEditorBlockSelection } from "./editorCommands";
 
 /**
@@ -36,18 +38,24 @@ export function placeSlashBlock(adapter: NativeEditorGraphAdapter, line: GraphBl
   if (def.appAction) {
     // An app's item runs its action where it was chosen and leaves the line.
     if (!adapter.session || adapter.readOnly) return;
+    // What leads on into the app has its button, as from the "…" menus' lines (AppMenuLines.tsx).
+    const notice = (message: string, tone: "default" | "success" | "error", open?: { label: string; onClick(): void }) => {
+      const toasts = open && appToastStack();
+      if (toasts) toasts.notify(message, tone, open);
+      else adapter.moveContext?.onStatus?.(message, tone);
+    };
     if ("platform" in def.appAction) {
       void runPlatformAppAction({
         session: adapter.session, app: def.appAction.platform, action: def.appAction.action, label: def.app?.title ?? "",
         from: { page: adapter.pageId, block: line.id }, input: { place: "slash" }, t: i18next.getFixedT(null, "common"),
-        notice: (message, tone) => adapter.moveContext?.onStatus?.(message, tone), buttons: false,
+        notice, buttons: Boolean(appToastStack()),
       });
       return;
     }
     void runAppMenuAction({
       session: adapter.session, usable: def.appAction.usable, action: def.appAction.action, label: def.app?.title ?? "",
       input: { place: "slash", pageId: adapter.pageId, blockId: line.id }, t: i18next.getFixedT(null, "common"),
-      language: i18next.language, notice: (message, tone) => adapter.moveContext?.onStatus?.(message, tone),
+      language: i18next.language, notice,
     });
     return;
   }
@@ -149,7 +157,9 @@ function leaveCaret(adapter: NativeEditorGraphAdapter, blockId: string, def: Blo
     // writing where the "/" was, or at the page's start. Chosen with a key,
     // its window sends the caret on when put away (BlockEmptyPopover).
     leaveNoCaret();
-    requestBlockSetup(blockId, keyCameLast() ? { slashKey: { pageId: adapter.pageId } } : {});
+    // A button's name takes the keys as its settings open, what is typed from here on in it; a finger's keyboard waits for it.
+    requestBlockSetup(blockId, { ...(keyCameLast() ? { slashKey: { pageId: adapter.pageId } } : {}),
+      ...(def.type === "button" && !touchScreen() ? { caret: caretOnceAnswered() } : {}) });
   } else if (def.content?.service === "app") {
     // An app's block has no words and nothing to set up first: it is chosen,
     // as its handle would choose it, so ↑↓ and Backspace act on it and a

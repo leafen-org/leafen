@@ -207,8 +207,8 @@
   gap: 8px;
   width: 100%;
   min-width: 0;
-  height: 28px;
-  padding: 0 8px;
+  min-height: 28px;
+  padding: 2px 8px;
   border-radius: 6px;
   color: var(--text-accent-secondary); /* the sidebar's page names' grey, 14/500 */
   font-size: 14px; font-weight: 500;
@@ -244,11 +244,11 @@
   font-size: 12px;
 }
 
-/* A name too long is cut 12px from the item's end with no "…". Leafen's own items (the server's, other servers, enterprise) read whole in every
-   language, going on to a second line. */
-.navLabel { min-width: 0; margin-inline-end: 4px; overflow: hidden; text-overflow: clip; white-space: nowrap; }
-.navItem[data-leafen-own] { height: auto; min-height: 28px; padding-block: 3px; }
-.navItem[data-leafen-own] .navLabel { white-space: normal; overflow-wrap: anywhere; }
+/* A section's name reads whole in every language, ending 12px from the item's
+   end and going on to a second line; the account's, a person's own name, is
+   cut on its one line with "…" and its tooltip (overflowTitles.ts). */
+.navLabel { min-width: 0; margin-inline-end: 4px; overflow-wrap: anywhere; }
+.navPerson { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .updateMarker {
   width: 6px;
@@ -488,7 +488,7 @@
     width: auto;
     flex: 0 0 auto;
   }
-  .navLabel, .navItem[data-leafen-own] .navLabel { margin-inline-end: 0; white-space: nowrap; }
+  .navLabel { margin-inline-end: 0; white-space: nowrap; }
 
   .content {
     padding: 20px 16px 48px;

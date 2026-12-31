@@ -232,7 +232,8 @@ var workspaceSearchInlineDatabaseResultsSQL = `
 var workspaceSearchTemplateResultsSQL = `
 		SELECT [[projection]].[[page_id]], [[template]].[[workspace_id]], [[record]].[[teamspace_id]],
 			[[projection]].[[title]], [[projection]].[[title_folded]],
-			[[template]].[[page_id]] AS [[parent_id]], [[template]].[[page_id]] AS [[row_container_page_id]],
+			` + databaseReadPageSQL("[[template]].[[data_source_id]]", "[[template]].[[page_id]]") + ` AS [[parent_id]],
+			` + databaseReadPageSQL("[[template]].[[data_source_id]]", "[[template]].[[page_id]]") + ` AS [[row_container_page_id]],
 			[[template]].[[data_source_id]] AS [[row_data_source_id]],
 			[[record]].[[icon]], [[record]].[[icon_type]], [[record]].[[updated]], [[record]].[[created]],
 			` + keptCreatedBySQL("[[record]].[[id]]", "[[record]]") + ` AS [[created_by]],

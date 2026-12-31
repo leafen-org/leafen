@@ -27,12 +27,15 @@
   "creating": "Yaratilmoqda…",
   "restricted": "Tashkilotingiz email domeningiz bilan yangi ish maydoni yaratishga faqat o‘z egalari va administratorlariga ruxsat beradi. Administratordan sizni ish maydoniga taklif qilishini so‘rang.",
   "join": {
+    "windowTitle": "Ish maydoniga qo‘shilish",
+    "creationKept": "Yangi ish maydonlarini faqat tashkilotingiz egalari va administratorlari yarata oladi.",
     "title": "Qo‘shilishingiz mumkin bo‘lgan ish maydonlari",
     "members_one": "{{count}} ta a’zo",
     "members_other": "{{count}} ta a’zo",
     "join": "Qo‘shilish",
     "joining": "Qo‘shilmoqda…",
     "disabled": "Ushbu server siyosati ish maydonlariga a’zo qo‘shishga ruxsat bermaydi.",
+    "closed": "Bu ish maydoniga endi emailingiz domeni orqali qo‘shilib bo‘lmaydi.",
     "failed": "Ish maydoniga qo‘shilib bo‘lmadi. Qayta urinib ko‘ring.",
     "loadFailed": "Qo‘shilishingiz mumkin bo‘lgan ish maydonlarini yuklab bo‘lmadi"
   }

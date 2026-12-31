@@ -3,7 +3,7 @@ import { type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouse
 import { openRelationPickers, relationPickerKey } from "./otherRowsRead";
 import { RelationPickerProperties, RelationPickerValues, relationPickerShownIds } from "./RelationPickerProperties";
 import type { PropertyValueReadContext } from "./PropValue";
-import { pageHref } from "@/lib/navigation";
+import { usePageLinkHref } from "@/lib/publicPageLinks";
 import { usePageNames } from "@/lib/pageNames";
 import type { DbProperty, Page } from "@/lib/types";
 import { relatedStillNamed, unreadableRelationIds, unseenRelationPlace, valueAsIds } from "./rollup";
@@ -38,6 +38,7 @@ export function PropertyRelationCell({ row, prop, onOpenPage, presentation, snap
 } & PropertyCellEnvironment) {
   const pageNames = usePageNames();
   const openRelated = useRelatedPageOpener();
+  const relatedHref = usePageLinkHref();
   const { t } = useTranslation(["propertyCell", "databaseView"]);
   const [open, setOpen] = useState(false);
   const readOnly = useCellReadOnly();
@@ -180,7 +181,7 @@ export function PropertyRelationCell({ row, prop, onOpenPage, presentation, snap
     if (!targetDb || targetDb.kind !== "database") return null;
     const request = capturePropertyCellRequest(context);
     try {
-      const related = await operations.createRelatedRow(targetDb.id, { signal: request.signal }, context);
+      const related = await operations.createRelatedRow(targetDb.id, { signal: request.signal, fromDefault: true }, context);
       if (request.signal.aborted || !related) return null;
       onMade?.(related.id);
       const title = (named ?? queryText).trim();
@@ -290,7 +291,7 @@ export function PropertyRelationCell({ row, prop, onOpenPage, presentation, snap
       openMenu();
       return;
     }
-    if (event.metaKey || event.ctrlKey) window.open(pageHref(pageId), "_blank", "noopener");
+    if (event.metaKey || event.ctrlKey) window.open(relatedHref(pageId), "_blank", "noopener");
     else if (onOpenPage) onOpenPage(pageId);
     else openRelated(pageId);
   }

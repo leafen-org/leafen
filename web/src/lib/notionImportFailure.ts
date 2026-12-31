@@ -104,12 +104,19 @@ export function notionTokenRejected(error: unknown): boolean {
 }
 
 /**
+ * What a connection Notion gives no name is kept as: the screens say it in
+ * their own words, never those of the screen it was made on, and the server
+ * asks Notion for its name again (relabelOldNotionConnections).
+ */
+export const UNNAMED_NOTION_CONNECTION = "Leafen Notion import";
+
+/**
  * A Notion connection's name as the screens say it: Notion's own (its
  * workspace), or the person's words for a connection that has none yet — the
- * server renames one still called "Leafen Notion import", the name every
- * connection had before 2026-10-26, when Notion answers.
+ * name every connection had before 2026-10-26 too, which the server changes
+ * when Notion answers.
  */
 export function notionConnectionName(t: TFunction, label: string | undefined): string {
   const name = label?.trim() ?? "";
-  return name && name !== "Leafen Notion import" ? name : t("importDialog:notionConnectionDefault");
+  return name && name !== UNNAMED_NOTION_CONNECTION ? name : t("importDialog:notionConnectionDefault");
 }

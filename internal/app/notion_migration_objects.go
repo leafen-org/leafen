@@ -107,8 +107,8 @@ func notionObjectOlderRowID(dataSourceID, name string) string {
 }
 
 // notionObjectMadeRowID is the ID a name's row takes when no row has its
-// title: the one an earlier run made for it, in the trash or retitled since,
-// which takes its name again as it did, or else a new one's.
+// title: the one an earlier run made for it, in the trash, which takes its name
+// again as it did, or retitled since (objectRow), or else a new one's.
 func notionObjectMadeRowID(app core.App, dataSourceID, name string) (string, error) {
 	older := notionObjectOlderRowID(dataSourceID, name)
 	var found int
@@ -281,6 +281,11 @@ func (linker *notionImportLinker) objectRow(dataSourceID, name string, chosen ma
 	if err != nil {
 		return "", err
 	}
+	// One somebody retitled here is the name's still, under the title it has now
+	// (2026-12-30: each run again gave it its old title back).
+	if _, stands := titled.titleOf[rowID]; stands {
+		return rowID, nil
+	}
 	encoded, _ := json.Marshal(name)
 	if err := applyNotionGraphOperationsWith(linker.app, batch, linker.payload.AuthorityOwnerID, linker.job.WorkspaceID, pageID, linker.job.Owner,
 		[]graphOperation{{Kind: graphOperationKindUpsertRow, Row: &graphDatabaseRow{
@@ -419,6 +424,11 @@ func (linker *notionImportLinker) objectValues(
 	// Another property of the row may stand for the same column.
 	if err := linker.relationValue(rowValues, columnID, ids); err != nil {
 		return err
+	}
+	linker.relations.objects[propertySource] = ids
+	if len(kept) > 0 {
+		// A name several rows have is asked again, until one has it.
+		delete(linker.relations.said, propertySource)
 	}
 	if len(kept) == 0 && linker.payload.MigrationRerunSince > 0 {
 		keptID, err := linker.propertyID(key + ":kept")

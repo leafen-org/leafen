@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, Ref } from "react";
 import { ChevronDown, FileText, LockIcon, TableIcon } from "@/icons/leafen";
 import { teamspaceGlyph } from "@/components/teamspace/KeptIconGlyph";
+import { TeamspacePlaceName } from "@/components/teamspace/TeamspacePlaceName";
 import styles from "./ImportPlaceButton.module.css";
 
 /**
@@ -19,7 +20,7 @@ export function ImportPlaceButton({ label, emoji, isPrivate, isDatabase, teamspa
   /** A database whose rows the files become. */
   isDatabase?: boolean;
   /** A teamspace, at whose top the import goes. */
-  teamspace?: { label: string; icon?: string };
+  teamspace?: { label: string; icon?: string; isPrivate?: boolean };
   ref?: Ref<HTMLButtonElement>;
 }) {
   return (
@@ -30,7 +31,7 @@ export function ImportPlaceButton({ label, emoji, isPrivate, isDatabase, teamspa
         : teamspace ? <i aria-hidden="true" className={`${styles.mark} ${styles.teamspace}`} data-letter={teamspace.icon?.trim() ? undefined : "true"}>
           {teamspaceGlyph({ icon: teamspace.icon ?? "", name: teamspace.label })}</i>
         : <FileText size="small" aria-hidden="true" className={styles.mark} />}
-      <span>{label}</span>
+      <span>{teamspace ? <TeamspacePlaceName name={label} isPrivate={teamspace.isPrivate} /> : label}</span>
       <ChevronDown size="micro" aria-hidden="true" className={styles.chevron} />
     </button>
   );

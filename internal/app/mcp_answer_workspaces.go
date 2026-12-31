@@ -104,6 +104,18 @@ func (used *mcpWorkspacesUsed) named() ([]mcpWorkedIn, string) {
 	return listed, "Worked in: " + strings.Join(said, ", ")
 }
 
+// workedInItsOne says whether a connection of one workspace beside page
+// plugins' worked in that one alone, which its answer needn't name.
+func (authority mcpAuthority) workedInItsOne() bool {
+	own := authority.ownWorkspaceIDs()
+	if len(own) != 1 {
+		return false
+	}
+	authority.used.mu.Lock()
+	defer authority.used.mu.Unlock()
+	return !slices.ContainsFunc(authority.used.workspaces, func(workspace mcpGovernanceWorkspace) bool { return workspace.ID != own[0] })
+}
+
 func mcpAnswerWorkspaces() mcp.Middleware {
 	return func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, request mcp.Request) (mcp.Result, error) {
@@ -117,7 +129,7 @@ func mcpAnswerWorkspaces() mcp.Middleware {
 			authority.used = &mcpWorkspacesUsed{}
 			result, err := next(context.WithValue(ctx, mcpAuthorityContextKey{}, authority), method, request)
 			called, ok := result.(*mcp.CallToolResult)
-			if err != nil || !ok || called == nil || called.IsError || len(authority.WorkspaceIDs) <= 1 {
+			if err != nil || !ok || called == nil || called.IsError || len(authority.WorkspaceIDs) <= 1 || authority.workedInItsOne() {
 				return result, err
 			}
 			if listed, said := authority.used.named(); len(listed) > 0 {

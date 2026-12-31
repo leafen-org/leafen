@@ -354,6 +354,12 @@ func (r *durableJobRunner) restructureNotionImportChunk(runner context.Context, 
 			case notionMigrationStepReportPage:
 				err = settleNotionMigrationIssues(r.app, job, payload.MigrationID)
 				if err == nil {
+					err = countNotionMigrationPagesChanged(r.app, job, &payload)
+				}
+				if err == nil {
+					err = keepNotionBundlePeopleAgain(r.app, job, payload)
+				}
+				if err == nil {
 					err = r.writeNotionMigrationReport(ctx, r.app, job, payload)
 				}
 			}

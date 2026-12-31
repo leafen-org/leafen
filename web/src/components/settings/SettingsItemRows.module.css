@@ -50,9 +50,12 @@
   outline: none;
 }
 
+/* The name and what it says have the line first, 140px of it; the row's
+   choices go under them, at the end, where they would take that (a phone). */
 .row {
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 4px 10px;
   align-items: center;
   padding: 10px 0;
   border-bottom: 1px solid var(--border-default);
@@ -90,6 +93,10 @@
   font-size: 14px;
 }
 
+.row > .text {
+  flex-basis: 140px;
+}
+
 .text > span {
   color: var(--text-secondary);
   font-size: 12px;
@@ -97,8 +104,12 @@
 
 .actions {
   display: flex;
-  flex: 0 0 auto;
-  gap: 4px;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 8px;
+  min-width: 0;
+  margin-inline-start: auto;
 }
 
 .badge {
@@ -333,4 +344,12 @@
   font-size: 17px;
   font-weight: 600;
   line-height: 22px;
+}
+
+/* The agent that connected a key's row, under its name, read whole. */
+.by {
+  color: var(--text-tertiary);
+  font-size: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

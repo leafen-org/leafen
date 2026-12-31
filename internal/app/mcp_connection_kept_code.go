@@ -6,7 +6,6 @@ import (
 	"errors"
 	"io"
 	"net/http"
-	"slices"
 	"strings"
 	"time"
 
@@ -18,7 +17,9 @@ import (
 // commands, having found a connection of this Leafen's that already reaches
 // what the code gives (agent_connect_reuse.go), send its code here with that
 // connection's own key; the code must be its person's, unexpired, and give
-// no workspace the connection doesn't reach. Nothing is traded: the code
+// no workspace the connection doesn't reach — and one kept to pages, those
+// pages alone, or the agent would go on reading every page its person kept
+// it from (connectionReachesAsGiven). Nothing is traded: the code
 // stays unused for any other agent the same text goes to. The life the
 // person chose for the text's key holds the kept one: a key that would live
 // longer than a key traded now ends when that one would, and one given no
@@ -52,8 +53,11 @@ type mcpOwnCodeView struct {
 	Message   string `json:"message"`
 }
 
-var errMCPOwnCodeBeyond = errors.New("This connection doesn't reach every workspace the code gives: trade the code for a new " +
+var errMCPOwnCodeBeyond = errors.New("This connection doesn't reach what the code gives: trade the code for a new " +
 	"connection instead.")
+
+var errMCPOwnCodeNarrower = errors.New("The code gives a connection kept to pages your person chose, and this one reaches others: " +
+	"trade the code for a new connection, and work with that one for them.")
 
 func registerMCPOwnCodeRoute(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+mcpOwnCodePath, keepOwnMCPConnectionForCode).Bind(requestBodyLimit(mcpOwnCodeBodyBytes))
@@ -90,10 +94,11 @@ func keepOwnMCPConnectionForCode(event *core.RequestEvent) error {
 		if err != nil {
 			return err
 		}
-		for _, workspaceID := range given {
-			if !slices.Contains(reached, workspaceID) {
-				return errMCPOwnCodeBeyond
+		if !connectionReachesAsGiven(key, reached, given) {
+			if given.keptToPages() {
+				return errMCPOwnCodeNarrower
 			}
+			return errMCPOwnCodeBeyond
 		}
 		shortened, endless, err = holdKeptKeyToCodeLife(txApp, key.ConnectionID, reached, days, now)
 		return err
@@ -104,8 +109,8 @@ func keepOwnMCPConnectionForCode(event *core.RequestEvent) error {
 			"This request to connect isn't one your person allowed, or it ran out or was used.")
 	case errors.Is(err, errMCPConnectionCodeInvalid):
 		return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionCodeInvalid, "This connection code is wrong, used or expired.")
-	case errors.Is(err, errMCPOwnCodeBeyond):
-		return apiError(event, http.StatusForbidden, errorCodeMCPScopeDenied, errMCPOwnCodeBeyond.Error())
+	case errors.Is(err, errMCPOwnCodeBeyond), errors.Is(err, errMCPOwnCodeNarrower):
+		return apiError(event, http.StatusForbidden, errorCodeMCPScopeDenied, err.Error())
 	case err != nil:
 		return mcpTokenSettingsFailure(event, err)
 	}
@@ -128,8 +133,8 @@ func keepOwnMCPConnectionForCode(event *core.RequestEvent) error {
 
 // keptCodeGives reads what the code gives, unexpired and its person's —
 // a connection text's, or (device) an agent's request its person allowed:
-// the workspaces, and the days its key's life keeps (0: the default).
-func keptCodeGives(txApp core.App, input mcpOwnCodeInput, device bool, ownerID string, now int64) ([]string, int, error) {
+// what it gives, and the days its key's life keeps (0: the default).
+func keptCodeGives(txApp core.App, input mcpOwnCodeInput, device bool, ownerID string, now int64) (connectionGiven, int, error) {
 	stored := storedMCPConnectionCode{}
 	query := `SELECT [[id]], [[owner_id]], [[workspace_ids]], [[expires_in_days]]
 		FROM {{leafen_mcp_connection_codes}} WHERE [[code_hash]] = {:codeHash} AND [[expires_at]] > {:now}`
@@ -143,16 +148,13 @@ func keptCodeGives(txApp core.App, input mcpOwnCodeInput, device bool, ownerID s
 	err := txApp.DB().NewQuery(query).Bind(dbx.Params{"codeHash": mcpTokenHash(strings.TrimSpace(code)), "now": now}).One(&stored)
 	// Another account's code reads as a wrong one: it names nothing of theirs.
 	if errors.Is(err, sql.ErrNoRows) || err == nil && stored.OwnerID != ownerID {
-		return nil, 0, errMCPConnectionCodeInvalid
+		return connectionGiven{}, 0, errMCPConnectionCodeInvalid
 	}
 	if err != nil {
-		return nil, 0, err
+		return connectionGiven{}, 0, err
 	}
-	given := []string{}
-	if err := json.Unmarshal([]byte(stored.WorkspaceIDs), &given); err != nil {
-		return nil, 0, err
-	}
-	return given, stored.ExpiresInDays, nil
+	given, err := connectionGivenOf(stored.WorkspaceIDs)
+	return given, stored.ExpiresInDays, err
 }
 
 // keptKeyLifeWords say how a kept key's end changed for the life its person

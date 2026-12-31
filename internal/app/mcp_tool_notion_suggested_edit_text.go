@@ -8,6 +8,7 @@ import (
 	"unicode/utf16"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"github.com/reearth/ygo/crdt"
 )
 
 // A suggested edit's new_text is Notion Markdown — Notion's tool takes it as
@@ -160,6 +161,9 @@ func readMCPSuggestedText(
 	prepared, err := mcpSuggestedMentions(app, authority, current, lines)
 	if err != nil {
 		return read, err
+	}
+	if mode == "" || mode == "replace" {
+		place.takenMentionWords().hand(prepared)
 	}
 	for index, spans := range prepared {
 		inherited := map[string]any{}
@@ -377,6 +381,27 @@ func mcpSuggestedMentions(app core.App, authority mcpAuthority, current pageAuth
 	return prepared, nil
 }
 
+// takenMentionWords are the words of the mentions of pages and databases
+// old_text holds, which replacing it takes out: one new_text puts back that
+// the agent can't open goes on with them, as one a change of the page's
+// Markdown moves does (keepMovedMentionWords), or it would be kept "Untitled".
+func (place mcpSuggestionPlace) takenMentionWords() keptMentionWords {
+	held := []crdt.Delta{}
+	for _, run := range place.Runs {
+		attributes, stands := textAttributesAsTheyStand(run.Attributes, false)
+		if stands && run.Start >= place.Offset && run.End <= place.Offset+place.Length {
+			held = append(held, crdt.Delta{Op: crdt.DeltaOpInsert, Insert: run.Text, Attributes: attributes})
+		}
+	}
+	taken := keptMentionWords{}
+	for _, span := range graphTextSpansFromDelta(held) {
+		if searchMentionHasNoWords(span.Mention) && !unnamedMention(span) {
+			taken.take([]graphTextSpan{span})
+		}
+	}
+	return taken
+}
+
 // mcpSuggestionInherited is the formatting new words take from where they
 // go: replacing words, what those all share; before or after them, the
 // first or last word's — none at an edge old_text holds markup at.
@@ -432,11 +457,14 @@ func mcpSuggestedPieces(spans []graphTextSpan, inherited map[string]any) ([]mcpS
 			continue
 		}
 		what := ""
+		_, comment := mentionedCommentID(span.BlockID)
 		switch {
 		case span.Equation != "":
 			what = "an equation"
 		case span.Mention == "database" || span.DatabaseID != "":
 			what = "a database's mention"
+		case comment:
+			what = "a comment's mention"
 		case span.BlockID != "":
 			what = "a block's mention"
 		case span.CustomEmojiID != "":

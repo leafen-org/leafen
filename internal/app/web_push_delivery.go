@@ -94,18 +94,18 @@ func webPushNotificationPayload(app core.App, userID string, item storedNotifica
 	if err != nil {
 		return delivery.Push{}, err
 	}
-	item = notificationItemSuggested(app, item)
+	item = notificationItemSuggested(app, userID, item)
 	return delivery.Push{
 		Title: notificationEmailHeadline(language, item, notificationEmailItemActor(language, actors, item)),
-		Body:  noticeBody(item, language, accountLocation(app, userID), time.Now()),
+		Body:  noticeBody(item, language, personLanguageCode(app, userID, nil), accountLocation(app, userID), time.Now()),
 		URL:   pagesAddressForPush(item.Target), Tag: item.ID,
 	}, nil
 }
 
 // noticeBody is a notice's line under its title, in a push and in the desktop
 // app's notice alike: a notice of Leafen's own in the words its mail has.
-func noticeBody(item storedNotificationEmailItem, language string, location *time.Location, now time.Time) string {
-	line := notificationLineAsItStands(item.Preview, item.PreviewSpans, language, location, now)
+func noticeBody(item storedNotificationEmailItem, language, screens string, location *time.Location, now time.Time) string {
+	line := notificationLineAsItStands(item.Preview, item.PreviewSpans, language, screens, location, now)
 	if item.Kind == "system" {
 		line = systemNoticeLine(language, item.ActivityKey, line)
 	}

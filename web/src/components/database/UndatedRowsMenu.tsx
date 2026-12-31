@@ -12,6 +12,7 @@ import { type PickerWindowLine, pickerWindowBox, pickerWindowLine, usePickerWind
 import type { Page } from "@/lib/types";
 import { PageIconGlyph } from "../page/PageIcon";
 import { RowTitleText } from "./RichTextCellText";
+import { usePagesOpen } from "@/lib/publicPageLinks";
 import styles from "./UndatedRowsMenu.module.css";
 
 const NO_ROWS: readonly Page[] = [];
@@ -28,20 +29,20 @@ type UndatedRowsMenuProps = {
  * A map lists its rows with no place the same way, each opening its page, as
  * "위치 없음(N개)" (320px at the button's left).
  * With none it is nothing, its menu not made: made for none, a timeline's view
- * tab's press built it before its first paint. A phone's date views draw no "날짜
- * 없음": a phone's calendar and timeline toolbars hold the view's picker, search,
+ * tab's press built it before its first paint. A phone draws neither: its
+ * calendar, timeline and map toolbars hold the view's picker, search,
  * "필터 및 정렬", settings and "+ ⌄"
  * alone, so the view's name is not cut. One who can only read a calendar or a
  * timeline has no "날짜 없음" either: its rows' dates are not theirs to give,
  * and the rows open from the view itself. */
 export function UndatedRowsMenu(props: UndatedRowsMenuProps) {
   const { phone } = useSidebarLayout(true);
-  if (props.reader || phone && !props.place) return null;
+  if (props.reader || phone) return null;
   return props.rows.length ? <RowsMenu {...props} /> : null;
 }
 
 function RowsMenu({ rows, readOnly, onAssignToday, onOpen, rowRef, timeline = false, place = false }: UndatedRowsMenuProps) {
-  const pageNames = usePageNames();
+  const pageNames = usePageNames(), pagesOpen = usePagesOpen();
   const { t } = useTranslation("databaseView");
   const [open, setOpen] = useState(false), [query, setQuery] = useState("");
   const trigger = useRef<HTMLButtonElement>(null), panel = useRef<HTMLDivElement>(null);
@@ -60,7 +61,7 @@ function RowsMenu({ rows, readOnly, onAssignToday, onOpen, rowRef, timeline = fa
   // Closed, it lists nothing: its rows were made into a menu at each draw of the view.
   const menu = useNativeMenu<Page>({ items: open ? shown : NO_ROWS, open, menuRef, focusOwnerRef: search, label,
     keyOf: row => row.id, textOf: row => pageNames.title(row), onClose: () => close(openedByKey.current),
-    onAction: row => { if (place || readOnly || row.isLocked) { opened.current = row.id; onOpen(row.id); } else onAssignToday(row); } });
+    onAction: row => { if (!pagesOpen) return; if (place || readOnly || row.isLocked) { opened.current = row.id; onOpen(row.id); } else onAssignToday(row); } });
   const placement = usePopoverPlacement(panel, open ? (size, viewport) => placeAround(popoverRectOf(trigger.current)!, size, viewport,
     { gap: 4, align: "start", alignFallback: true, cap: viewport.height * 0.7 }) : null, [open], undefined,
     { kind: "menu", restoreFocus: false, onEscape: () => close(openedByKey.current), onOutsidePress: () => close(), inside: () => [trigger.current] });
@@ -95,7 +96,7 @@ function RowsMenu({ rows, readOnly, onAssignToday, onOpen, rowRef, timeline = fa
             kind: row.kind, notionIcon: row.notionIcon, hasContent: row.hasContent }} size={18} /></span>
           <RowTitleText row={row} title={pageNames.title(row)} /></>}
       </NativeMenuItem>
-      {place ? null : <button type="button" className={styles.open} onKeyDown={event => event.stopPropagation()}
+      {place || !pagesOpen ? null : <button type="button" className={styles.open} onKeyDown={event => event.stopPropagation()}
         aria-label={t("undatedRows.openPage", { title: pageNames.title(row) })}
         onClick={event => { event.stopPropagation(); opened.current = row.id; onOpen(row.id); }}>{t("undatedRows.open")}</button>}
     </div>;

@@ -71,7 +71,8 @@ func readDatabaseRowBodyMentionCandidates(
 						ContainerPage string `db:"container_page_id"`
 						DataSourceID  string `db:"data_source_id"`
 					}{}
-					if err := app.DB().NewQuery(`SELECT [[container_page_id]], [[data_source_id]] FROM {{leafen_database_row_pages}} WHERE [[row_id]] = {:rowId}`).
+					if err := app.DB().NewQuery(`SELECT ` + databaseReadPageSQL("[[row_page]].[[data_source_id]]", "[[row_page]].[[container_page_id]]") + ` AS [[container_page_id]], [[row_page]].[[data_source_id]]
+						FROM {{leafen_database_row_pages}} AS [[row_page]] WHERE [[row_page]].[[row_id]] = {:rowId}`).
 						Bind(dbx.Params{"rowId": database.PageID}).One(&row); err != nil {
 						return false, err
 					}

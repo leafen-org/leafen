@@ -1,6 +1,10 @@
 package app
 
-import "ganigeorgiev.com/pocketbase/pocketbase/core"
+import (
+	"cmp"
+
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
+)
 
 // A database inside a page shared on its own is found by those it is shared
 // with as they open it (database_share_access.go): the database itself and
@@ -14,7 +18,7 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 // is.
 func readDatabasesSharedAlone(
 	app core.App, principalID string, pageIDs []string, rows map[string]databaseRowSearchSource,
-	entries map[string]searchDatabaseEntry, outOfSearch func(index int) bool, readable map[string]bool,
+	wikiParents map[string]string, entries map[string]searchDatabaseEntry, outOfSearch func(index int) bool, readable map[string]bool,
 ) error {
 	judged := map[[2]string]bool{}
 	reads := func(pageID, containerID string) (bool, error) {
@@ -38,8 +42,9 @@ func readDatabasesSharedAlone(
 			pageID, containerID = entry.PageID, id
 		} else if row, isRow := rows[id]; isRow {
 			// As its page reads it: an item unlinked from its database's
-			// sharing takes nothing from the database's shares.
-			database, err := rowSharedDatabase(app, id, row.DataSourceID, row.ContainerPageID)
+			// sharing takes nothing from the database's shares, nor does a
+			// wiki's page under another, which opens by that one alone.
+			database, err := rowSharedDatabase(app, id, row.DataSourceID, cmp.Or(wikiParents[id], row.ContainerPageID))
 			if err != nil {
 				return err
 			}

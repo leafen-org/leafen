@@ -17,17 +17,22 @@ import "time"
 // sort by created time show them as Notion does, and each keeps the minute
 // Notion gave. A connection's API gives no row's real second.
 // A time finer than the minute, which Notion doesn't give but a source may,
-// stays as it is for the first row that has it; rows listed after it with
-// the very same time step back a millisecond each, within its minute, so
-// rows that tie keep the order they are listed in too, rather than the one
-// their ids happen to give (databaseNaturalOrder breaks a created-time tie
-// by id). It runs on across a database's pages of rows, kept with the
-// import's place in them.
+// stays as it is, and no row's is later than, or the same as, that of a row
+// listed before it with a time no earlier: such a row steps back to a
+// millisecond before the last one's, so rows that tie keep the order they are
+// listed in too, rather than the one their ids happen to give
+// (databaseNaturalOrder breaks a created-time tie by id), and so do the rows
+// after them (2026-12-30: of five rows made at once, the last ones stepped back
+// past a row made two milliseconds before them), each within its minute. It
+// runs on across a database's pages of rows, kept with the import's place in
+// them.
 type notionImportRowMinutes struct {
 	Minute string `json:"minute,omitempty"`
 	Count  int    `json:"count,omitempty"`
-	Exact  string `json:"exact,omitempty"`
-	Ties   int    `json:"ties,omitzero"`
+	// Listed is the last row's time as its source gives it, and Taken the one
+	// it took, in milliseconds.
+	Listed int64 `json:"listed,omitzero"`
+	Taken  int64 `json:"taken,omitzero"`
 }
 
 // created is the created time a row of the run takes.
@@ -36,15 +41,19 @@ func (minutes *notionImportRowMinutes) created(at time.Time) time.Time {
 	if minutes == nil {
 		return at
 	}
+	taken := minutes.within(at)
+	if minutes.Listed != 0 && at.UnixMilli() <= minutes.Listed && taken.UnixMilli() >= minutes.Taken {
+		taken = time.UnixMilli(max(minutes.Taken-1, at.Truncate(time.Minute).UnixMilli())).UTC()
+	}
+	minutes.Listed, minutes.Taken = at.UnixMilli(), taken.UnixMilli()
+	return taken
+}
+
+// within is the time a row takes in its minute, among those of its minute
+// alone.
+func (minutes *notionImportRowMinutes) within(at time.Time) time.Time {
 	if !at.Equal(at.Truncate(time.Minute)) {
-		exact := at.Format(time.RFC3339Nano)
-		if exact != minutes.Exact {
-			minutes.Exact, minutes.Ties = exact, 0
-			return at
-		}
-		minutes.Ties++
-		room := int(at.Sub(at.Truncate(time.Minute)) / time.Millisecond)
-		return at.Add(-time.Duration(min(minutes.Ties, room)) * time.Millisecond)
+		return at
 	}
 	minute := at.Format(time.RFC3339)
 	if minute != minutes.Minute {

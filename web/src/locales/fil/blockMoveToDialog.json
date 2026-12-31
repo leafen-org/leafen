@@ -17,5 +17,12 @@
   "toast": {
     "locked": "Naka-lock ang page",
     "moveFailed": "Hindi nailipat ang block"
+  },
+  "underWay": {
+    "moving": "Inililipat ang mga block…",
+    "copying": "Dine-duplicate ang mga block…",
+    "moved": "Nailipat ang mga block",
+    "copied": "Na-duplicate ang mga block",
+    "dismiss": "Isara"
   }
 }

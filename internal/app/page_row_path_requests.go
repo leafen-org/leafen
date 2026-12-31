@@ -56,7 +56,7 @@ func itemCopiedBeside(event *core.RequestEvent, item databaseRowPageAuthority) (
 	}{}
 	// One it can't read, or with no request ID, the page's path refuses.
 	if event.BindBody(&input) != nil || event.BindBody(&sent) != nil || strings.TrimSpace(input.RequestID) == "" ||
-		input.ToPrivatePages || input.DestinationWorkspaceID != "" || input.DestinationTeamspaceID != "" {
+		input.ToPrivatePages || input.DestinationWorkspaceID != "" || input.DestinationTeamspaceID != "" || input.DestinationDataSourceID != "" {
 		return nil, false, nil
 	}
 	if sent.DestinationParentID != nil {

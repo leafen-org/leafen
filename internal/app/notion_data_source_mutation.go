@@ -11,6 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/reearth/ygo/crdt"
 )
@@ -123,7 +124,8 @@ func serveNotionDataSourceChange(
 	requestedTitle := ""
 	if input.Title != nil {
 		requestedTitle, input.titleSpans, err = notionDataSourceName(
-			input.Title, notionNameMentions(event.App, authorization.Identity, authorization.Page),
+			input.Title, keepingMentionWords(event.App, notionNameMentions(event.App, authorization.Identity, authorization.Page),
+				storedSourceNameSpansSQL, dbx.Params{"id": dataSourceID}),
 		)
 		if err != nil {
 			return notionDataSourceMutationError(event, err)
@@ -283,7 +285,7 @@ func planNotionDataSourceUpdate(
 	made := []string{}
 	titleID := ""
 	// One closed to the connection isn't there to it, but its name is taken (database_property_names_written.go).
-	named, closed, err := propertiesNamedTo(app, authorization.Identity.PrincipalID, stored,
+	named, closed, err := propertiesNamedTo(app, authorization.Identity.PrincipalID, "", stored,
 		func(property storedNotionDataSourceProperty) string { return property.ID })
 	if err != nil {
 		return nil, err

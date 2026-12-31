@@ -9,6 +9,7 @@ import (
 // block types whose content has its own shape: file blocks, PDFs, link
 // previews, tables and their rows, inline database containers and apps' blocks.
 func normalizeGraphBlockTypedContent(block *graphBlock) error {
+	coming := takeGraphComingFile(block)
 	if err := validateGraphCalloutIcon(block); err != nil {
 		return err
 	}
@@ -29,6 +30,9 @@ func normalizeGraphBlockTypedContent(block *graphBlock) error {
 		if _, err := parseGraphFileBlockContentOf(block.Content, true); err != nil {
 			return err
 		}
+	} else if held, err := normalizeHeldFrame(block); held || err != nil {
+		// What it shows came in shut, and is named by its ID alone (held_things.go).
+		return err
 	} else if caption, name, placeholder := graphFileBlockPlaceholder(block); placeholder {
 		// A file or PDF block chosen from the editor, or one whose file is
 		// being replaced, waits for its upload or link as an empty block
@@ -49,6 +53,9 @@ func normalizeGraphBlockTypedContent(block *graphBlock) error {
 		}
 		if visibility.CaptionVisible != nil {
 			content["captionVisible"] = *visibility.CaptionVisible
+		}
+		if coming != nil {
+			content[graphComingFileKey] = coming
 		}
 		encoded, err := json.Marshal(content)
 		if err != nil {
@@ -153,7 +160,7 @@ func validateGraphBlockCaptionSize(block *graphBlock) error {
 	if json.Unmarshal(block.Content, &fields) != nil || len(fields.Caption) == 0 || string(fields.Caption) == "null" {
 		return nil
 	}
-	// One that doesn't read as spans is its kind's own to refuse.
+	// One that isn't spans is refused where it comes in (content_graph_content_forms.go).
 	caption := []graphTextSpan{}
 	if json.Unmarshal(fields.Caption, &caption) == nil && !graphRichTextFits(caption, maxGraphTextCharacters) {
 		return graphContentRefused("Check the block caption.", graphCaptionProblem("content.caption", caption))

@@ -103,6 +103,10 @@ func (runner *notionFileUploadImportRunner) run(ctx context.Context, done chan s
 func (runner *notionFileUploadImportRunner) runTurn(ctx context.Context) (time.Duration, error) {
 	runner.runMu.Lock()
 	defer runner.runMu.Unlock()
+	// Asked for by the server that has the data now, where it is another's (server_work_held.go).
+	if serverWorkHeld(runner.app) {
+		return serverWorkHeldLook, nil
+	}
 	now := time.Now().UTC().UnixMilli()
 	upload, found, next, err := loadReadyNotionFileUploadImport(ctx, runner.app, now)
 	if err != nil {

@@ -9,7 +9,8 @@ import {
 } from "@/lib/workspaceFileUsageReport";
 import { createWorkspaceFileManualCleanupDriver } from "@/lib/workspaceFileManualCleanup";
 import { loadWorkspaceOrganizationContext } from "@/lib/workspaceOrganizationContext";
-import type { Organization } from "@/organizationWire.generated";
+import { errorField } from "@/lib/errorField";
+import { organizationErrorCodes, type Organization } from "@/organizationWire.generated";
 import type { Session, Workspace } from "@/types";
 import { createOrganizationStoragePolicyMutationDriver } from "./organizationStoragePolicyMutationDriver";
 
@@ -32,6 +33,15 @@ function canReadOrganizationUsage(organization: Organization | null): organizati
   return organization?.capabilities?.canManageBilling === true;
 }
 
+// How many times a limit is sent again over another change of the organization's rules that came first.
+const LIMIT_TURNS = 3;
+
+/** The organization as it is now, its usage as last read: the report names the limit too. */
+function withOrganization<State extends Pick<UsageState, "organization" | "organizationReport">>(current: State, organization: Organization): State {
+  return { ...current, organization,
+    organizationReport: current.organizationReport && { ...current.organizationReport, storageLimitBytes: organization.storageLimitBytes } };
+}
+
 const storagePolicyMutationDriver = createOrganizationStoragePolicyMutationDriver({
   updateOrganizationStorageLimit: api.updateOrganizationStorageLimit,
 });
@@ -45,9 +55,10 @@ type UsageSnapshot = Pick<UsageState, "organization" | "organizationReport" | "r
 async function loadUsageSnapshot(
   session: Session,
   workspace: Workspace,
+  workspaceOwner: boolean,
   signal: AbortSignal,
 ): Promise<UsageSnapshot> {
-  const workspaceReport = loadWorkspaceFileUsageReport(session, workspace.id, signal);
+  const workspaceReport = workspaceOwner ? loadWorkspaceFileUsageReport(session, workspace.id, signal) : Promise.resolve(null);
   const organizationContext = loadWorkspaceOrganizationContext(
     session,
     workspace.organizationId,
@@ -67,14 +78,20 @@ function obsoleteUsageMutation() {
 export function useWorkspaceUsageReport({
   session,
   workspace,
+  workspaceOwner,
+  seen,
   errorFallback,
 }: {
   session: Session;
   workspace: Workspace;
+  /** Whether the person reads the workspace's own usage. */
+  workspaceOwner: boolean;
+  /** The organization as the settings window last asked about it: a limit changed elsewhere shows from it. */
+  seen: Organization | null;
   errorFallback: string;
 }) {
   const sessionIdentity = session.user.id;
-  const contextKey = `${session.user.id}\u0000${workspace.id}\u0000${workspace.organizationId}`;
+  const contextKey = `${session.user.id}\u0000${workspace.id}\u0000${workspace.organizationId}\u0000${workspaceOwner}`;
   const generation = useRef(0);
   const contextKeyRef = useRef(contextKey);
   if (contextKeyRef.current !== contextKey) {
@@ -119,7 +136,7 @@ export function useWorkspaceUsageReport({
     const loadWaiting = async () => {
       for (let attempt = 0; ; attempt += 1) {
         try {
-          return await loadUsageSnapshot(session, workspace, controller.signal);
+          return await loadUsageSnapshot(session, workspace, workspaceOwner, controller.signal);
         } catch (error) {
           if (attempt >= USAGE_REPORT_WAIT_ATTEMPTS || controller.signal.aborted
             || !(error instanceof LeafenApiError && USAGE_REPORT_WAITED_CODES.has(error.code))) throw error;
@@ -174,9 +191,17 @@ export function useWorkspaceUsageReport({
     sessionIdentity,
     workspace.id,
     workspace.organizationId,
+    workspaceOwner,
   ]);
 
-  const updateStorageLimit = useCallback(async (storageLimitBytes: number | null) => {
+  // A limit set elsewhere shows within seconds.
+  useEffect(() => {
+    if (!seen || storageLimitBusy) return;
+    setState((current) => current.contextKey === contextKey && current.organization?.id === seen.id
+      && seen.policyVersion > current.organization.policyVersion ? withOrganization(current, seen) : current);
+  }, [contextKey, seen, storageLimitBusy]);
+
+  const updateStorageLimit = useCallback(async (storageLimitBytes: number | null, taken?: () => void) => {
     const organization = state.contextKey === contextKey ? state.organization : null;
     if (!canReadOrganizationUsage(organization)) return null;
     const controller = new AbortController();
@@ -190,17 +215,36 @@ export function useWorkspaceUsageReport({
     );
     setStorageLimitBusy(true);
     try {
-      storagePolicyMutationDriver.seed(sessionIdentity, organization);
-      await storagePolicyMutationDriver.mutate({
-        session,
-        sessionIdentity,
-        organizationId: organization.id,
-        policyVersion: organization.policyVersion,
-        storageLimitBytes,
-        signal: controller.signal,
-        isCurrent,
-      });
-      const snapshot = await loadUsageSnapshot(session, workspace, controller.signal);
+      // The organization's rules go by one version: a security switch turned meanwhile refuses a limit made on the old one
+      // too. The limit goes again on the version now; one another person set meanwhile is shown, and said, instead.
+      for (let on = organization, turn = 1; ; turn += 1) {
+        storagePolicyMutationDriver.seed(sessionIdentity, on);
+        try {
+          await storagePolicyMutationDriver.mutate({
+            session,
+            sessionIdentity,
+            organizationId: on.id,
+            policyVersion: on.policyVersion,
+            storageLimitBytes,
+            signal: controller.signal,
+            isCurrent,
+          });
+          taken?.();
+          break;
+        } catch (error) {
+          if (errorField(error, "code") !== organizationErrorCodes.storagePolicyConflict) throw error;
+          const now = await loadWorkspaceOrganizationContext(session, workspace.organizationId, controller.signal);
+          if (!isCurrent()) throw obsoleteUsageMutation();
+          if (!canReadOrganizationUsage(now)) throw error;
+          if (now.storageLimitBytes !== organization.storageLimitBytes || turn === LIMIT_TURNS) {
+            storagePolicyMutationDriver.seed(sessionIdentity, now);
+            setState((current) => withOrganization(current, now));
+            throw error;
+          }
+          on = now;
+        }
+      }
+      const snapshot = await loadUsageSnapshot(session, workspace, workspaceOwner, controller.signal);
       if (!isCurrent()) throw obsoleteUsageMutation();
       if (snapshot.organization) {
         storagePolicyMutationDriver.seed(sessionIdentity, snapshot.organization);
@@ -210,7 +254,7 @@ export function useWorkspaceUsageReport({
     } finally {
       if (isCurrent()) setStorageLimitBusy(false);
     }
-  }, [contextKey, session, sessionIdentity, state, workspace]);
+  }, [contextKey, session, sessionIdentity, state, workspace, workspaceOwner]);
 
   const runCleanup = useCallback(async () => {
     const controller = new AbortController();
@@ -226,7 +270,7 @@ export function useWorkspaceUsageReport({
     try {
       const response = await fileCleanupDriver.run(session, workspace.id, controller.signal);
       if (!isCurrent()) throw obsoleteUsageMutation();
-      const snapshot = await loadUsageSnapshot(session, workspace, controller.signal);
+      const snapshot = await loadUsageSnapshot(session, workspace, workspaceOwner, controller.signal);
       if (!isCurrent()) throw obsoleteUsageMutation();
       if (snapshot.organization) {
         storagePolicyMutationDriver.seed(sessionIdentity, snapshot.organization);
@@ -236,7 +280,7 @@ export function useWorkspaceUsageReport({
     } finally {
       if (isCurrent()) setCleanupBusy(false);
     }
-  }, [contextKey, session, sessionIdentity, workspace]);
+  }, [contextKey, session, sessionIdentity, workspace, workspaceOwner]);
 
   const refresh = useCallback(() => setRefreshGeneration((value) => value + 1), []);
   return state.contextKey === contextKey

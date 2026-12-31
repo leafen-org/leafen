@@ -74,7 +74,6 @@ type storedVerifiedPage struct {
 	TeamspaceID  string `db:"teamspace_id"`
 	VerifiedAt   string `db:"verified_at"`
 	VerifiedBy   string `db:"verified_by"`
-	Verifier     string `db:"verifier"`
 	ExpiresAt    string `db:"verification_expires_at"`
 }
 
@@ -93,18 +92,17 @@ const (
 // columns are, so the list sorts the two together.
 func (which verifiedRows) verificationColumnsSQL(table string) string {
 	if which == verificationKept {
-		return table + `.[[verified_at]], ` + table + `.[[verified_by]], COALESCE([[person]].[[name]], '') AS [[verifier]], ` +
-			table + `.[[verification_expires_at]]`
+		return table + `.[[verified_at]], ` + table + `.[[verified_by]], ` + table + `.[[verification_expires_at]]`
 	}
 	return `strftime('%Y-%m-%dT%H:%M:%fZ', [[turn]].[[created_at]] / 1000.0, 'unixepoch') AS [[verified_at]], '' AS [[verified_by]],
-				'' AS [[verifier]], strftime('%Y-%m-%dT%H:%M:%fZ', [[turn]].[[due_at]] / 1000.0, 'unixepoch') AS [[verification_expires_at]]`
+				strftime('%Y-%m-%dT%H:%M:%fZ', [[turn]].[[due_at]] / 1000.0, 'unixepoch') AS [[verification_expires_at]]`
 }
 
 // verifiedPageRowsSQL are the workspace's pages keeping a verification, found
 // by their own index (migration 826), or those it was cleared from, found by
 // its turn; the trash and import marks are read after the row (+).
 func verifiedPageRowsSQL(which verifiedRows) string {
-	from := `{{leafen_pages}} [[page]] LEFT JOIN {{users}} [[person]] ON [[person]].[[id]] = [[page]].[[verified_by]]
+	from := `{{leafen_pages}} [[page]]
 			WHERE [[page]].[[workspace]] = {:workspaceId} AND [[page]].[[verified_at]] != ''`
 	if which == verificationCleared {
 		from = `{{leafen_wiki_verification_queue}} [[turn]] JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[turn]].[[page_id]]
@@ -121,23 +119,24 @@ func verifiedPageRowsSQL(which verifiedRows) string {
 // verifiedSourceRowsSQL are the workspace's databases verified on their page,
 // or those it was cleared from, as verifiedPageRowsSQL.
 func verifiedSourceRowsSQL(which verifiedRows) string {
-	from := `{{leafen_data_sources}} [[source]] LEFT JOIN {{users}} [[person]] ON [[person]].[[id]] = [[source]].[[verified_by]]`
+	from := `{{leafen_data_sources}} [[source]]`
 	where := `[[source]].[[workspace_id]] = {:workspaceId} AND [[source]].[[verified_at]] != ''`
 	if which == verificationCleared {
 		from = `{{leafen_wiki_verification_queue}} [[turn]] JOIN {{leafen_data_sources}} [[source]] ON [[source]].[[id]] = [[turn]].[[data_source_id]]`
 		where = `[[turn]].[[workspace_id]] = {:workspaceId} AND [[turn]].[[data_source_id]] != '' AND [[turn]].[[expired_at]] > 0
 				AND [[turn]].[[generation]] = [[source]].[[verification_generation]] AND [[source]].[[verified_at]] = ''`
 	}
-	return `SELECT 'source:' || [[source]].[[id]], [[source]].[[page_id]],
+	reads := databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]")
+	return `SELECT 'source:' || [[source]].[[id]], ` + reads + `,
 				COALESCE((SELECT [[container]].[[block_id]] FROM {{leafen_database_container_sources}} [[membership]]
 					JOIN {{leafen_database_containers}} [[container]] ON [[container]].[[id]] = [[membership]].[[container_id]]
 					WHERE [[membership]].[[data_source_id]] = [[source]].[[id]] AND [[container]].[[kind]] = 'source'
-						AND [[container]].[[page_id]] = [[source]].[[page_id]]
+						AND [[container]].[[page_id]] = ` + reads + `
 					ORDER BY [[container]].[[id]] LIMIT 1), ''),
 				[[source]].[[id]], [[source]].[[title]], [[source]].[[icon]], [[source]].[[icon_type]], 'database',
 				[[page]].[[teamspace_id]], ` + which.verificationColumnsSQL("[[source]]") + `
 			FROM ` + from + `
-			JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[source]].[[page_id]]
+			JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = ` + reads + `
 				AND [[page]].[[in_trash]] = FALSE AND [[page]].[[archived_at]] = '' AND [[page]].[[notion_import_staging]] = FALSE
 			WHERE ` + where + `
 				AND ` + databaseSourceNotTrashedSQL("[[source]].[[id]]")
@@ -214,7 +213,7 @@ func listWorkspaceVerifiedPages(event *core.RequestEvent) error {
 		item := verifiedPageItem{
 			PageID: row.PageID, BlockID: row.BlockID, Title: row.Title, Owners: []verifiedPageRef{},
 			Icon: row.Icon, IconType: row.IconType, PageKind: row.PageKind, Expired: err == nil && !until.After(now),
-			VerifiedBy: verifiedPageRef{ID: row.VerifiedBy, Name: row.Verifier},
+			VerifiedBy: verifiedPageRef{ID: row.VerifiedBy},
 			VerifiedAt: row.VerifiedAt, ExpiresAt: row.ExpiresAt,
 		}
 		ancestors, err := mcpPageAncestorIDs(event.App, row.PageID)
@@ -223,7 +222,7 @@ func listWorkspaceVerifiedPages(event *core.RequestEvent) error {
 		}
 		item.AncestorIDs = ancestors
 		for _, owner := range verification.Owners {
-			item.Owners = append(item.Owners, verifiedPageRef{ID: owner.UserID, Name: owner.Name})
+			item.Owners = append(item.Owners, verifiedPageRef{ID: owner.UserID})
 		}
 		if row.TeamspaceID != "" {
 			teamspace, known := teamspaces[row.TeamspaceID]
@@ -249,6 +248,17 @@ func listWorkspaceVerifiedPages(event *core.RequestEvent) error {
 		response.NextCursor = encodeTextIDCursor(rows[len(rows)-1].VerifiedAt, rows[len(rows)-1].ItemKey)
 	}
 	response.HasMore = response.NextCursor != ""
+	named := []*verifiedPageRef{}
+	for index := range response.Items {
+		item := &response.Items[index]
+		named = append(named, &item.VerifiedBy)
+		for owner := range item.Owners {
+			named = append(named, &item.Owners[owner])
+		}
+	}
+	if err := nameVerificationPeople(event.App, user.Id, workspaceID, nil, named); err != nil {
+		return wikiAPIError(event, err, "verified-pages")
+	}
 	verifiedItemsAsRead(event.App, user.Id, response.Items, sources)
 	return event.JSON(http.StatusOK, response)
 }

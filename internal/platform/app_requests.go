@@ -113,7 +113,7 @@ func (service *Service) once(ctx context.Context, asked appRequest, do func() (a
 
 // beginRequest keeps a change as under way, where its name is free; else
 // ended is what closes as the one under it ends, nil for one not under way.
-func (service *Service) beginRequest(ctx context.Context, db *sql.DB, asked appRequest, digest string) (ended chan struct{}, began, clears bool, err error) {
+func (service *Service) beginRequest(ctx context.Context, db *recordsFile, asked appRequest, digest string) (ended chan struct{}, began, clears bool, err error) {
 	requests := &service.appRequests
 	requests.mu.Lock()
 	defer requests.mu.Unlock()
@@ -136,7 +136,7 @@ func (service *Service) beginRequest(ctx context.Context, db *sql.DB, asked appR
 }
 
 // endRequest keeps what came of a change, and lets those waiting for it go on.
-func (service *Service) endRequest(ctx context.Context, db *sql.DB, asked appRequest, answer account.AppAnswer, outcome requestOutcome,
+func (service *Service) endRequest(ctx context.Context, db *recordsFile, asked appRequest, answer account.AppAnswer, outcome requestOutcome,
 	ended chan struct{}, clears bool) {
 	where, named := ` WHERE caller_id = ? AND callee_id = ? AND request = ?`, []any{asked.caller, asked.callee, asked.request}
 	if outcome == requestLeft {

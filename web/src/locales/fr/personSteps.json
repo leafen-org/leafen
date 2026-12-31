@@ -11,6 +11,7 @@
   "codeTitle": "Conservez ce code de récupération",
   "codeLoading": "Création du code de récupération…",
   "codeKept": "J’ai enregistré ce code ailleurs que sur ce serveur",
+  "codeRemade": "Le code de récupération a été modifié ailleurs entre-temps ; un nouveau code a donc été créé. Jetez celui que vous avez vu auparavant et conservez celui qui s’affiche maintenant.",
   "show": "Afficher",
   "showNote": "Il ne s’affiche que pour vous, une seule fois. Votre agent ne le voit jamais.",
   "ended": "Cette demande est terminée. Demandez à votre agent de la préparer à nouveau.",

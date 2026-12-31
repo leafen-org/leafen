@@ -1,6 +1,7 @@
 // The Obsidian card's screen: a vault synced to the drive, or a vault
 // folder's ZIP, turned into a bundle and handed to Leafen.
 import { connect } from "./leafen-app-sdk.js";
+import { lossLine } from "./losses.js";
 import { nameScreen } from "./screen-words.js";
 import { notesBundle } from "./notes-convert.js";
 import { say, strings } from "./obsidian-strings.js";
@@ -87,7 +88,7 @@ async function prepare(load) {
     $("summary-again").hidden = !(app.context.importSource?.earlier ?? []).includes(made.sourceId);
     $("summary-losses").replaceChildren(...made.losses.map((loss) => {
       const item = document.createElement("li");
-      item.textContent = `${loss.what} ${loss.count} — ${loss.why}`;
+      item.textContent = lossLine(loss, [text.lossCsv]);
       return item;
     }));
     $("summary").hidden = false;

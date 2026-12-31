@@ -173,6 +173,9 @@ func serveNotionBlockUpdate(
 		candidate graphMutationInput,
 	) (graphMutationInput, error) {
 		prepared, err := prepareMentions(app, current, document, candidate)
+		if err == nil {
+			err = notionBlockKeptMentions(app, authorization.Block.PageID, document, prepared)
+		}
 		if err == nil && len(prepared.TextUpdates) == 1 {
 			preparedTextSpans = &prepared.TextUpdates[0].Spans
 		}
@@ -640,6 +643,9 @@ func notionStoredBlockExternalType(
 func notionBlockMutationError(event *core.RequestEvent, err error) error {
 	if isDLPPolicyDecisionError(err) {
 		return notionBlockProjectionError(event, err)
+	}
+	if refused, _ := childPageRefusalOf(err); refused != nil {
+		return notionCompatibilityError(event, refused.status, notionErrorRestrictedResource, refused.message)
 	}
 	requestError := &graphRequestError{}
 	if errors.As(err, &requestError) {

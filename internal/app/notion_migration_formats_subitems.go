@@ -20,11 +20,11 @@ import (
 // another relation in Leafen stay as they are.
 
 // readSubitemPair is the pair the migration's reading says a data source's
-// sub-items nest by, none where it says none, and whether the run has yet to
-// match that reading.
-func (linker *notionImportLinker) readSubitemPair(dataSourceKey string, pairs [][2]notionImportSelfRelation) (*databaseSubitemPair, bool, error) {
+// sub-items nest by, none where it says none, whether the run has yet to match
+// that reading, and whether there is one that has the data source.
+func (linker *notionImportLinker) readSubitemPair(dataSourceKey string, pairs [][2]notionImportSelfRelation) (*databaseSubitemPair, bool, bool, error) {
 	if linker.payload.MigrationID == "" || len(pairs) == 0 {
-		return nil, false, nil
+		return nil, false, false, nil
 	}
 	databaseID, sourceID, _ := strings.Cut(dataSourceKey, notionImportDataSourceKeyMarker)
 	value := ""
@@ -32,46 +32,56 @@ func (linker *notionImportLinker) readSubitemPair(dataSourceKey string, pairs []
 		WHERE [[migration_id]]={:id} AND [[kind]]='database' AND [[notion_id]]={:database}`).
 		Bind(dbx.Params{"id": linker.payload.MigrationID, "database": canonicalNotionID(databaseID)}), &value)
 	if err != nil || !found {
-		return nil, false, err
+		return nil, false, false, err
 	}
 	read := notionMigrationDatabaseFormat{}
 	if err := json.Unmarshal([]byte(value), &read); err != nil {
-		return nil, false, err
+		return nil, false, false, err
 	}
-	named := read.Subitems
+	named, has := read.Subitems, true
 	if sourceID != "" {
-		named = ""
+		named, has = "", false
 		for id, source := range read.Sources {
 			if canonicalNotionID(id) == canonicalNotionID(sourceID) {
-				named = source.Subitems
+				named, has = source.Subitems, true
 			}
 		}
 	}
 	if named == "" {
-		return nil, false, nil
+		return nil, false, has, nil
 	}
 	reader, _, err := loadNotionMigrationFormatsReader(linker.app, linker.payload.MigrationID)
 	if err != nil {
-		return nil, false, err
+		return nil, false, false, err
 	}
 	named = notionImportPropertyKey(named)
 	for _, pair := range pairs {
 		if pair[0].NotionID == named || pair[1].NotionID == named {
-			return notionImportSubitemPairFrom(pair, pair[0].NotionID == named), reader.AppliedAt < reader.ReadAt, nil
+			return notionImportSubitemPairFrom(pair, pair[0].NotionID == named), reader.AppliedAt < reader.ReadAt, true, nil
 		}
 	}
-	return nil, false, nil
+	return nil, false, has, nil
 }
 
 // takeReadSubitemPair has a converter nest by the pair the reading names,
 // keeping how it converts without it for a view a run made before the
 // reading came.
-func (linker *notionImportLinker) takeReadSubitemPair(converter *notionImportViewConverter, dataSourceKey string, pairs [][2]notionImportSelfRelation) error {
-	pair, fresh, err := linker.readSubitemPair(dataSourceKey, pairs)
-	if err != nil || pair == nil {
+func (linker *notionImportLinker) takeReadSubitemPair(
+	converter *notionImportViewConverter, said notionImportSubitemsSaid, dataSourceKey string, pairs [][2]notionImportSelfRelation,
+) error {
+	pair, fresh, has, err := linker.readSubitemPair(dataSourceKey, pairs)
+	if err != nil {
 		return err
 	}
-	if fresh && (converter.subitems == nil || *converter.subitems != *pair) {
+	if converter.subitemsRead = has; pair == nil {
+		if has && !said.nested {
+			// Off there, whatever a relation is named.
+			converter.subitems, converter.subitemsUntold = nil, false
+		}
+		return nil
+	}
+	// It says they are on too, which the views may not (notion_import_subitems_unsaid.go).
+	if fresh && (converter.subitems == nil || *converter.subitems != *pair || !said.nested) {
 		unread := *converter
 		converter.subitemsUnread = &unread
 	}
@@ -177,15 +187,17 @@ func (matcher *notionMigrationFormatsMatcher) sourceSubitems(dataSourceKey strin
 	return nil
 }
 
-// forgetUntoldSubitems takes back that a view's relation isn't known.
+// forgetUntoldSubitems takes back that a view's relation isn't known, or
+// whether its sub-items are on.
 func (matcher *notionMigrationFormatsMatcher) forgetUntoldSubitems(viewSourceID string) error {
 	params := dbx.Params{
 		"jobId": matcher.job.ID, "migrationId": matcher.payload.MigrationID,
-		"issue": viewSourceID + "#" + notionImportIssueViewSubitemsRelationUnknown,
+		"issue":  viewSourceID + "#" + notionImportIssueViewSubitemsRelationUnknown,
+		"unsaid": viewSourceID + "#" + notionImportIssueViewSubitemsNotSaid,
 	}
 	for _, statement := range []string{
-		`DELETE FROM {{leafen_notion_import_sources}} WHERE [[job_id]]={:jobId} AND [[kind]]='issue' AND [[source_id]]={:issue}`,
-		`DELETE FROM {{leafen_notion_migration_issues}} WHERE [[migration_id]]={:migrationId} AND [[issue_id]]={:issue}`,
+		`DELETE FROM {{leafen_notion_import_sources}} WHERE [[job_id]]={:jobId} AND [[kind]]='issue' AND [[source_id]] IN ({:issue},{:unsaid})`,
+		`DELETE FROM {{leafen_notion_migration_issues}} WHERE [[migration_id]]={:migrationId} AND [[issue_id]] IN ({:issue},{:unsaid})`,
 	} {
 		if _, err := matcher.app.DB().NewQuery(statement).Bind(params).Execute(); err != nil {
 			return err

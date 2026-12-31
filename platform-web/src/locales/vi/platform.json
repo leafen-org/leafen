@@ -2,6 +2,7 @@
   "main": {
     "failed": "Không thể mở ứng dụng này.",
     "opening": "Đang mở…",
+    "readying": "Đang chuẩn bị ứng dụng này…",
     "again": "Thử lại",
     "unreachable": "Leafen không phản hồi.",
     "app_not_found": "Không có ứng dụng nào được cài đặt tại địa chỉ này.",
@@ -29,7 +30,13 @@
     "outAnyone": "Gửi ra ngoài: ứng dụng này có thể gửi những gì ứng dụng thấy ở đây đến bất cứ đâu trên internet.",
     "outSome": "Gửi ra ngoài: ứng dụng này có thể gửi những gì ứng dụng thấy ở đây đến những nơi quản trị viên của bạn đã cho phép.",
     "outPlaces": "Gửi ra ngoài: ứng dụng này có thể gửi những gì ứng dụng thấy ở đây đến những nơi sau.",
-    "outNone": "Gửi ra ngoài: không có gì. Ứng dụng này không gửi những gì ứng dụng thấy ở đây ra khỏi máy chủ.",
+    "outEmails": "Email của mọi người: ứng dụng này có thể nhờ Leafen gửi địa chỉ email của những người ở đây đến các nơi này, và bản thân ứng dụng không bao giờ thấy các địa chỉ đó.",
+    "outEmailsSet": "nơi do quản trị viên của bạn thiết lập",
+    "outNone": "Gửi ra ngoài: ứng dụng này không tự gửi những gì ứng dụng thấy ở đây ra khỏi máy chủ.",
+    "standsOpen": "Những gì ứng dụng viết ở nơi vốn đã mở cho người bên ngoài ({places}) có thể được nhìn thấy ở đó, và liên kết do ứng dụng viết sẽ mở ra khi có người nhấp vào.",
+    "standsPages": "các trang đã xuất bản lên web",
+    "standsDrive": "tệp và thư mục mà bất kỳ ai có liên kết đều mở được",
+    "standsMessenger": "các kênh có khách hoặc tổ chức khác, hoặc đã kết nối với Slack",
     "button": "Ứng dụng có thể làm gì",
     "notices": "Nhận thông báo",
     "location": "Cho ứng dụng biết vị trí của tôi",
@@ -100,8 +107,10 @@
   "address": {
     "title": "{app}: thêm địa chỉ",
     "lead": "Địa chỉ này được thêm vào danh sách “{name}”. Ứng dụng chỉ làm những gì bạn đánh dấu tại đó, và thấy được tên cùng địa chỉ.",
+    "filled": "{app} đã điền mục này. Hãy kiểm tra và sửa những chỗ chưa đúng trước khi thêm.",
     "name": "Tên",
     "address": "Địa chỉ",
+    "goes": "Kết nối đến",
     "hint": "Nếu có đường dẫn, ứng dụng chỉ kết nối bên trong đường dẫn đó. Để chỉ kiểm tra cổng, hãy nhập máy chủ và cổng, chẳng hạn nas.example.com:22.",
     "label": "Việc ứng dụng được phép làm",
     "read": "Đọc",
@@ -199,6 +208,18 @@
     "replace": "Chuyển",
     "keep": "Giữ {was}"
   },
+  "server": {
+    "moved": "Dữ liệu của máy chủ này đã được chuyển sang máy chủ khác. Các thay đổi tại đây sẽ không được lưu.",
+    "movedNoAddress": "Dữ liệu của máy chủ này đã được chuyển sang máy chủ khác. Các thay đổi tại đây sẽ không được lưu. Hãy mở Leafen tại địa chỉ của máy chủ đã tiếp nhận dữ liệu.",
+    "openMoved": "Mở máy chủ mới",
+    "paused": "Máy chủ này hiện không thể kết nối đến vị trí sao lưu và máy chủ dự phòng có thể sẽ tiếp quản, vì vậy máy chủ không nhận các thay đổi cho đến khi kết nối được.",
+    "handingOver": "Máy chủ này đang chuyển sang máy chủ dự phòng của nó nên hiện không nhận thay đổi.",
+    "standby": "Đây là máy chủ dự phòng: máy chủ này đồng bộ theo một máy chủ khác và không nhận thay đổi riêng, vì dữ liệu của nó, kể cả tài khoản và quản trị viên, sẽ bị thay thế khi nó tiếp quản.",
+    "standbyOf": "Đây là máy chủ dự phòng của {address}: máy chủ này không nhận thay đổi riêng, vì khi nó tiếp quản, dữ liệu của nó, kể cả tài khoản và quản trị viên, sẽ được thay bằng dữ liệu của máy chủ kia.",
+    "openPrimary": "Mở máy chủ chính",
+    "another": "Hiện có một máy chủ Leafen khác ở địa chỉ này. Phiên đăng nhập của bạn và những gì chưa được lưu vẫn còn trên thiết bị này, và mọi thứ sẽ tự động tiếp tục khi máy chủ của bạn hoạt động trở lại.",
+    "anotherGo": "Dùng máy chủ này"
+  },
   "guest": {
     "busy": "Hiện có quá nhiều người ở đây. Hãy thử lại sau một phút.",
     "gone": "Không thể dùng liên kết này nữa. Hãy xin liên kết mới từ người đã gửi.",
@@ -207,14 +228,22 @@
     "unreachable": "Leafen không phản hồi. Vui lòng thử lại sau giây lát.",
     "logIn": "Đăng nhập",
     "closed": "Hiện không ai có thể vào bằng liên kết này.",
+    "notOnSite": "Hiện không thể mở nội dung này trên trang web này.",
     "host": "Ứng dụng “{app}” trên máy chủ {server}.",
     "hostUnnamed": "Ứng dụng “{app}” trên máy chủ này.",
-    "contact": "Liên hệ khi có câu hỏi:"
+    "contact": "Liên hệ khi có câu hỏi:",
+    "moved": "Trang này đã chuyển sang địa chỉ mới.",
+    "openMoved": "Mở ở địa chỉ mới",
+    "movedNoAddress": "Trang này đã chuyển sang địa chỉ mới. Hãy hỏi người đã gửi liên kết này để biết địa chỉ mới.",
+    "movedLink": "Trang này đã chuyển sang địa chỉ mới. Hãy mở lại liên kết đã được gửi cho bạn.",
+    "notNow": "Hiện không thể mở nội dung này ở đây. Hãy thử lại sau ít lâu."
   },
   "guests": {
     "letTitle": "Cho phép liên kết mời trong {app}?",
     "letBody": "Khi đó, mọi người dùng {app} có thể tạo liên kết mời để người không có tài khoản vào một trong các phòng của ứng dụng trong một thời gian. Người vào bằng liên kết chỉ vào được phòng đó, không truy cập được dữ liệu nào của Leafen.",
     "letBack": "Bạn có thể tắt bất cứ lúc nào: mở ứng dụng này trong Quản trị máy chủ → Ứng dụng.",
+    "asksAgain": "Khi cho phép, {people} người sẽ được hỏi lại có cho phép ứng dụng hay không. Cho đến khi từng người trả lời, ứng dụng không làm gì thay họ vào giờ đã đặt hoặc khi cơ sở dữ liệu thay đổi.",
+    "asksAgainOne": "Khi cho phép, 1 người sẽ được hỏi lại có cho phép ứng dụng hay không. Cho đến khi người đó trả lời, ứng dụng không làm gì thay họ vào giờ đã đặt hoặc khi cơ sở dữ liệu thay đổi.",
     "let": "Cho phép và tạo liên kết",
     "askTitle": "Xin quản trị viên cho phép liên kết mời?",
     "askBody": "{app} có thể tạo liên kết mời khi quản trị viên của máy chủ này cho phép.",
@@ -241,6 +270,10 @@
     "body": "Trình duyệt của bạn không cho ứng dụng sao chép nội dung này. Hãy sao chép tại đây.",
     "copy": "Sao chép"
   },
+  "shut": {
+    "line": "Quản trị viên máy chủ chưa bật cho ứng dụng này:",
+    "close": "Đóng"
+  },
   "needs": {
     "title": "{app} cần {other}",
     "not_approved": "Quản trị viên máy chủ chưa cho phép {app} sử dụng {other}.",
@@ -251,6 +284,8 @@
     "what": "Việc ứng dụng định làm ở đó: {action}",
     "let": "Cho phép",
     "letBody": "Khi đó, {app} có thể sử dụng {other} cho từng người tự mình cho phép việc này.",
+    "asksAgain": "Khi cho phép, {people} người sẽ được hỏi lại có cho phép ứng dụng hay không. Cho đến khi từng người trả lời, ứng dụng không làm gì thay họ vào giờ đã đặt hoặc khi cơ sở dữ liệu thay đổi.",
+    "asksAgainOne": "Khi cho phép, 1 người sẽ được hỏi lại có cho phép ứng dụng hay không. Cho đến khi người đó trả lời, ứng dụng không làm gì thay họ vào giờ đã đặt hoặc khi cơ sở dữ liệu thay đổi.",
     "manage": "Mở Quản trị máy chủ → Ứng dụng",
     "ask": "Xin quản trị viên cho phép",
     "askBack": "Bạn sẽ nhận được thông báo khi quản trị viên trả lời.",
@@ -275,8 +310,10 @@
     "not_declared": "Phiên bản {app} này không sử dụng phần này.",
     "not_approved": "Quản trị viên máy chủ chưa bật phần này.",
     "not_set": "Quản trị viên máy chủ chưa thiết lập những gì cần thiết cho phần này.",
+    "other_server": "Máy chủ khác cũng có thể có dữ liệu này, nên việc này đang được giữ lại cho đến khi quản trị viên của máy chủ quyết định.",
     "guests": "Không thể dùng tính năng này nếu không có tài khoản.",
     "link_room": "Liên kết mời của bạn chỉ cho phép bạn vào đúng phòng của liên kết đó.",
+    "embedded": "Không thể dùng tính năng này khi ứng dụng được hiển thị trên trang web khác.",
     "by_upload": "Màn hình của ứng dụng không thể bật camera hoặc micrô. Ảnh và video được chụp bằng camera của thiết bị khi bạn tải lên.",
     "no_camera": "Màn hình của ứng dụng không thể bật camera hoặc micrô.",
     "location_declined": "Bạn đã chọn không cho ứng dụng này biết bạn đang ở đâu. Bạn có thể thay đổi trong mục “Ứng dụng có thể làm gì” ở menu của biểu tượng ứng dụng trên màn hình bắt đầu.",
@@ -290,6 +327,8 @@
     "other": "Hiện không thể sử dụng phần này.",
     "open": "Bật",
     "wide": "Sau khi bật, những gì mọi người viết trong {app} có thể đi đến bất cứ đâu bên ngoài Leafen, và những gì đã gửi đi thì không thể thu hồi.",
+    "asksAgain": "Khi bật, {people} người sẽ được hỏi lại có cho phép ứng dụng hay không. Cho đến khi từng người trả lời, ứng dụng không làm gì thay họ vào giờ đã đặt hoặc khi cơ sở dữ liệu thay đổi.",
+    "asksAgainOne": "Khi bật, 1 người sẽ được hỏi lại có cho phép ứng dụng hay không. Cho đến khi người đó trả lời, ứng dụng không làm gì thay họ vào giờ đã đặt hoặc khi cơ sở dữ liệu thay đổi.",
     "openMail": "Mở Quản trị máy chủ → Gửi email",
     "wants": "Chưa thiết lập: {names}",
     "serviceOff": "{service} đang tắt trên máy chủ này.",
@@ -305,12 +344,15 @@
     "openManage": "Mở phần quản lý của ứng dụng",
     "endpointsShut": "Endpoint chưa mở: {names}",
     "endpoint": "{name}: khi đã mở, endpoint này trả lời bất kỳ ai, không cần đăng nhập. Việc kiểm tra ai truy cập là do {app} đảm nhận.",
+    "endpointImages": "Hình ảnh của điểm cuối này cũng có thể hiển thị trên các trang web khác.",
+    "endpointFrames": "Các trang của điểm cuối này hiển thị những trang web khác bên trong.",
     "endpointShort": "Endpoint này cũng có địa chỉ ngắn {address}.",
     "endpointOpen": "Mở cho bất kỳ ai"
   },
   "parts": {
     "files": "Tệp ứng dụng",
     "units": "Phòng ban của Drive",
+    "people.byEmail": "Tìm người theo email",
     "plugins": "Mã do người khác viết",
     "jobs": "Công việc xử lý sau",
     "notices": "Thông báo",
@@ -321,6 +363,7 @@
     "network.hooks": "Gửi đến webhook",
     "network.outside": "Mở trang bên ngoài",
     "network.relay": "Dịch vụ bên ngoài",
+    "network.emails": "Gửi email của mọi người ra bên ngoài",
     "network.sockets": "Dịch vụ bên ngoài",
     "network.direct": "Dịch vụ bên ngoài",
     "network.oauth": "Tài khoản bên ngoài",
@@ -333,6 +376,9 @@
     "guests.actions": "Người không có tài khoản",
     "guests.files": "Tệp từ người không có tài khoản",
     "uses.pages": "Trang",
+    "uses.pages.change": "Thay đổi trang",
+    "tables": "Bảng của ứng dụng trong Trang",
+    "events": "Nhận biết thay đổi trong bảng của ứng dụng",
     "uses.messenger": "Messenger",
     "uses.drive": "Drive",
     "uses.apps": "Ứng dụng khác",
@@ -355,6 +401,7 @@
   "pick": {
     "title": "{app}: chọn người dùng",
     "titleOne": "{app}: chọn một người",
+    "asks": "Lời của {app}",
     "upTo": "Bạn có thể chọn tối đa {count} người. Ứng dụng chỉ được biết những người bạn chọn.",
     "find": "Tên hoặc địa chỉ email",
     "reading": "Đang tìm…",
@@ -369,6 +416,11 @@
     "remove": "Gỡ {name}",
     "cancel": "Hủy",
     "failed": "Không thể đọc danh sách người."
+  },
+  "share": {
+    "title": "Chia sẻ bằng liên kết",
+    "close": "Đóng",
+    "failed": "Không thể mở mục này. Hãy kiểm tra kết nối và thử lại."
   },
   "manage": {
     "title": "{app}: Quản lý",
@@ -592,12 +644,15 @@
     "file_kept": "Không thể sao chép tệp này, hoặc thư mục không nhận tệp này.",
     "guest_link_closed": "Hiện không ai có thể vào bằng liên kết này.",
     "guest_link_needed": "Bạn chỉ có thể làm việc này qua liên kết được gửi cho bạn.",
+    "embedded": "Bạn không thể đăng nhập khi ứng dụng được hiển thị trên trang web khác.",
     "not_pressed": "Việc này chỉ chạy sau khi bạn nhấn.",
     "too_many_files": "Bạn đã chọn nhiều tệp hơn số tệp có thể chọn cùng lúc.",
     "guest_files_full": "Hiện không thể tải thêm tệp lên ứng dụng này.",
     "guest_files_closed": "Hiện không thể tải tệp nào lên ứng dụng này.",
     "guest_no_files": "Ứng dụng này không nhận tệp từ người không có tài khoản.",
     "oauth_closed": "Lần đăng nhập đã bị đóng trước khi hoàn tất.",
-    "too_many_accounts": "Bạn đã có số tài khoản tối đa mà ứng dụng này cho phép ở đây. Hãy ngắt kết nối một tài khoản trước."
+    "too_many_accounts": "Bạn đã có số tài khoản tối đa mà ứng dụng này cho phép ở đây. Hãy ngắt kết nối một tài khoản trước.",
+    "server_moved": "Máy chủ đã chuyển sang địa chỉ mới, nên không có gì được lưu ở đây.",
+    "server_paused": "Hiện không thể lưu gì trên máy chủ này."
   }
 }

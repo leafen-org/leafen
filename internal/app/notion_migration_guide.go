@@ -28,6 +28,16 @@ var notionMigrationGuide = strings.NewReplacer(
 	"{{invitation-mails-an-hour}}", strconv.Itoa(ownerInviteMailsAnHour),
 ).Replace(withAgentOutsideSteps(notionMigrationGuideText))
 
+// notionMigrationGuideFor is the guide for the person a call is made for,
+// the screens it sends them to named as theirs names them.
+func notionMigrationGuideFor(ctx context.Context, app core.App) string {
+	language := mcpCallScreenLanguage(ctx, app)
+	return strings.NewReplacer(
+		"{{people-screen}}", mcpScreen(language, "settings", "people"),
+		"{{imported-people-screen}}", notionMigrationImportedPeopleScreen(language),
+	).Replace(notionMigrationGuide)
+}
+
 const notionMigrationGuideURI = "leafen://guides/notion-migration"
 
 type leafenMCPNotionMigrationGuideInput struct {
@@ -45,7 +55,7 @@ func registerMCPNotionMigrationGuide(server *mcp.Server, app core.App, readOnly 
 		MIMEType:    "text/markdown",
 	}, func(ctx context.Context, _ *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
 		return &mcp.ReadResourceResult{Contents: []*mcp.ResourceContents{{
-			URI: notionMigrationGuideURI, MIMEType: "text/markdown", Text: notionMigrationGuideLead(ctx, app, server) + notionMigrationGuide,
+			URI: notionMigrationGuideURI, MIMEType: "text/markdown", Text: notionMigrationGuideLead(ctx, app, server) + notionMigrationGuideFor(ctx, app),
 		}}}, nil
 	})
 	mcp.AddTool(server, &mcp.Tool{
@@ -55,7 +65,7 @@ func registerMCPNotionMigrationGuide(server *mcp.Server, app core.App, readOnly 
 			"reading how Notion looks, with a browser, and changing the structure. part all is the whole guide, the resource " + notionMigrationGuideURI + ".",
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input leafenMCPNotionMigrationGuideInput) (*mcp.CallToolResult, leafenMCPNotionMigrationGuideOutput, error) {
-		part, known := notionMigrationGuidePartOf(notionMigrationGuide, strings.TrimSpace(input.Part))
+		part, known := notionMigrationGuidePartOf(notionMigrationGuideFor(ctx, app), strings.TrimSpace(input.Part))
 		if !known {
 			return nil, leafenMCPNotionMigrationGuideOutput{}, mcpInvalid("part is start, scan, reading, plan, changes, run or all")
 		}

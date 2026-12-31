@@ -3,11 +3,24 @@
     "label": "Iskanje na strani"
   },
   "input": {
-    "placeholder": "Poišči ali zamenjaj …"
+    "placeholder": "Poišči ali zamenjaj …",
+    "replacement": "Zamenjaj z …"
   },
   "actions": {
     "previous": "Prejšnje ujemanje",
     "next": "Naslednje ujemanje",
+    "replace": "Zamenjaj",
+    "replaceOne": "Zamenjaj",
+    "replaceAll": "Zamenjaj vse",
     "close": "Zapri iskanje"
-  }
+  },
+  "replaced_one": "Zamenjano je bilo {{count}} ujemanje.",
+  "replaced_two": "Zamenjani sta bili {{count}} ujemanji.",
+  "replaced_few": "Zamenjana so bila {{count}} ujemanja.",
+  "replaced_other": "Zamenjanih je bilo {{count}} ujemanj.",
+  "replacedLeft_one": "{{count}} ujemanje, ki ga tu ni mogoče zamenjati, na primer v naslovu ali v zbirki podatkov, ostane tako, kot je.",
+  "replacedLeft_two": "{{count}} ujemanji, ki ju tu ni mogoče zamenjati, na primer v naslovu ali v zbirki podatkov, ostaneta taki, kot sta.",
+  "replacedLeft_few": "{{count}} ujemanja, ki jih tu ni mogoče zamenjati, na primer v naslovu ali v zbirki podatkov, ostanejo taka, kot so.",
+  "replacedLeft_other": "{{count}} ujemanj, ki jih tu ni mogoče zamenjati, na primer v naslovu ali v zbirki podatkov, ostane takih, kot so.",
+  "replaceNone": "Tu ni mogoče zamenjati ničesar."
 }

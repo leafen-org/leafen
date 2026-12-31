@@ -3,11 +3,20 @@
     "label": "Nemo a shafi"
   },
   "input": {
-    "placeholder": "Nemo ko musanya…"
+    "placeholder": "Nemo ko musanya…",
+    "replacement": "Maye gurbi da…"
   },
   "actions": {
     "previous": "Sakamako na baya",
     "next": "Sakamako na gaba",
+    "replace": "Maye gurbi",
+    "replaceOne": "Maye gurbi",
+    "replaceAll": "Maye gurbin duka",
     "close": "Rufe bincike"
-  }
+  },
+  "replaced_one": "An maye gurbin sakamako {{count}}.",
+  "replaced_other": "An maye gurbin sakamako {{count}}.",
+  "replacedLeft_one": "Sakamako {{count}} da ba za a iya maye gurbinsa a nan ba, kamar a take ko rumbun bayanai, yana nan yadda yake.",
+  "replacedLeft_other": "Sakamako {{count}} da ba za a iya maye gurbinsu a nan ba, kamar a take ko rumbun bayanai, suna nan yadda suke.",
+  "replaceNone": "Babu abin da za a iya maye gurbinsa a nan."
 }

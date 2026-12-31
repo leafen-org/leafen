@@ -31,6 +31,10 @@
   "uploadingFile": "Nahrává se {{fileName}}",
   "uploadPreparing": "Příprava",
   "uploadUploading": "Nahrávání",
+  "uploadWhenConnected": "Nahraje se, až budete zase online",
+  "uploadLostIfClosed": "Nahraje se, až budete zase online. Pokud to dřív zavřete, soubor se ztratí.",
+  "showsWhenConnected": "Zobrazí se, až budete znovu připojeni",
+  "opensWhenConnected": "Otevře se, až budete znovu připojeni",
   "viewDataSource": "Zobrazit zdroj dat",
   "block": {
     "aria": "Blok typu {{type}}",
@@ -422,13 +426,52 @@
     "editedPages_many": "Bylo upraveno {{count}} stránky.",
     "editedPages_other": "Bylo upraveno {{count}} stránek.",
     "ran": "Automatizace tlačítka proběhla.",
+    "leftReadOnly_one": "{{count}} stránka, kterou nemůžete upravovat, zůstala beze změny.",
+    "leftReadOnly_few": "{{count}} stránky, které nemůžete upravovat, zůstaly beze změny.",
+    "leftReadOnly_many": "{{count}} stránky, kterou nemůžete upravovat, zůstalo beze změny.",
+    "leftReadOnly_other": "{{count}} stránek, které nemůžete upravovat, zůstalo beze změny.",
+    "leftGuest_one": "Hosté nemohou archivovat stránky, proto {{count}} stránka zůstala beze změny.",
+    "leftGuest_few": "Hosté nemohou archivovat stránky, proto {{count}} stránky zůstaly beze změny.",
+    "leftGuest_many": "Hosté nemohou archivovat stránky, proto {{count}} stránky zůstalo beze změny.",
+    "leftGuest_other": "Hosté nemohou archivovat stránky, proto {{count}} stránek zůstalo beze změny.",
     "open": "Otevřít",
     "failed": "Tlačítko se nepodařilo spustit.",
     "refused": "Toto tlačítko obsahuje akci, kterou nelze spustit. Zkontrolujte nastavení tlačítka.",
+    "rulesAgain": "Toto tlačítko se nespustilo: vlastnost, kterou používá jeho filtr, změnila typ. Vyberte filtr znovu v části Upravit tlačítko.",
     "targetMissing": "Databáze nebo stránka, na kterou akce tohoto tlačítka odkazuje, tu není. Vyberte ji znovu v nastavení tlačítka.",
+    "notAllowedPage": "Nemáte oprávnění spustit toto tlačítko. Požádejte toho, kdo stránku sdílel, o přístup k jejím úpravám.",
+    "notAllowedDatabase": "Nemáte oprávnění spustit toto tlačítko. Požádejte toho, kdo stránku sdílel, o přístup k úpravám „{{name}}“.",
+    "notAllowedUntitled": "Nemáte oprávnění spustit toto tlačítko. Požádejte toho, kdo stránku sdílel, o přístup k úpravám databáze, kterou tlačítko používá.",
+    "notAllowedMissing": "Toto tlačítko nelze spustit: databáze nebo stránka, kterou používá, neexistuje, nebo ji nemůžete otevřít. Dejte vědět někomu, kdo tuto stránku upravuje.",
+    "notAllowedTrash": "Tlačítko na stránce, která je v koši, nelze spustit. Nejprve stránku obnovte.",
+    "notAllowedApp": "Nepatříte mezi lidi, kteří smějí používat plugin, který toto tlačítko spouští. Obraťte se na správce.",
+    "notAllowedAction": "Akci pluginu, kterou toto tlačítko spouští, teď nelze z tlačítka spustit. Dejte vědět někomu, kdo tuto stránku upravuje.",
+    "notAllowedPages": "Nic se nezměnilo: nemůžete upravovat žádnou ze stránek, které toto tlačítko upravuje. Požádejte toho, kdo je sdílel, o přístup k úpravám.",
     "propertyClosed": "Toto tlačítko používá vlastnost, kterou nevidíte nebo nemůžete měnit, takže se nespustilo. Požádejte někoho s plným přístupem k databázi, aby vám vlastnost zpřístupnil.",
     "icon": "Ikona tlačítka",
-    "undoFailed": "Vložené bloky se změnily, nelze je proto vrátit zpět."
+    "undoRefused": "To, co tlačítko udělalo, nelze vrátit zpět: blok, který přidalo, se od té doby změnil, nebo některou ze stránek teď nemůžete měnit.",
+    "undoUnreached": "Nepodařilo se vrátit zpět, co tlačítko udělalo. Zkuste to za chvíli znovu.",
+    "redoRefused": "To, co tlačítko udělalo, nelze provést znovu: některou ze stránek teď nemůžete měnit.",
+    "redoUnreached": "Nepodařilo se znovu provést, co tlačítko udělalo. Zkuste to za chvíli znovu.",
+    "unsent": {
+      "atStep": "Krok {{steps}}: {{why}}",
+      "mailOff": "Tento server zatím neodesílá e-maily, takže žádný e-mail neodešel. Správce nastaví poštu tohoto serveru v části Správa serveru → Doručování e-mailů.",
+      "mailSettings": "Otevřít nastavení e-mailů",
+      "mailFailed": "Poštovní server neodpověděl nebo e-mail nepřijal, takže e-mail nebyl odeslán.",
+      "mailOften": "Tlačítko, které stiskávají hosté, odešle nejvýše 10 e-mailů za minutu, takže tento nebyl odeslán. Stiskněte ho znovu za minutu.",
+      "mailUncertain": "Připojení se přerušilo během odesílání e-mailu, takže není jisté, zda e-mail odešel. Znovu se neodesílá.",
+      "webhookOff": "Nastavení tohoto pracovního prostoru nepovoluje v automatizacích akce webhooku, takže žádný webhook nebyl odeslán.",
+      "webhookAddress": "Adresu webhooku nelze najít, takže webhook nebyl odeslán.",
+      "webhookUnreachable": "K adrese webhooku se nepodařilo připojit.",
+      "webhookTimeout": "Adresa webhooku neodpověděla včas.",
+      "webhookRefused": "Adresa webhooku jej nepřijala (odpověděla {{status}}).",
+      "webhookFailed": "Webhook se nepodařilo odeslat.",
+      "slackOff": "Připojení ke Slacku, které tento krok používá, na tomto serveru není, takže zpráva nebyla odeslána.",
+      "slackFailed": "Slack zprávu nepřijal.",
+      "outsideOff": "Tento server má vypnutá vnější připojení, takže se nic neodeslalo. Správce je může zapnout v části Správa serveru → Přístup zvenčí.",
+      "failed": "Nepodařilo se odeslat.",
+      "retrying": "Leafen se to ještě chvíli pokouší odeslat."
+    }
   },
   "database": {
     "fullPagePlacement": "celostránková",
@@ -441,6 +484,7 @@
     "duplicating": "Duplikuje se…",
     "duplicateFailed": "Bloky se nepodařilo duplikovat",
     "cutPutBack": "Co se nepodařilo vložit, je zpět na místě, odkud to bylo vyjmuto",
+    "pagesLeftLinks": "Stránky, které se nepodařilo zkopírovat, zůstanou jako odkazy na originály",
     "cutInTrash": "Co se nepodařilo vložit, je v koši. Můžete to odtud obnovit",
     "turnFailed": "Databázi se nepodařilo převést",
     "copying": "Načítání…"
@@ -605,6 +649,7 @@
     "namedEmbed": "Vložení {{name}}",
     "options": "Možnosti vloženého odkazu",
     "pasteAs": "Vložit jako",
+    "preview": "Náhled",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -702,6 +747,8 @@
     "loading": "Načítání HTML…",
     "off": "Tato organizace vypnula uživatelské HTML.",
     "failed": "HTML se nepodařilo načíst",
+    "stopped": "Skript v tomto souboru se zastavil s chybou.",
+    "stoppedSaying": "Skript v tomto souboru se zastavil s chybou: {{error}}",
     "more": "Další",
     "phoneTitle": "HTML",
     "phoneChoose": "Vybrat soubor"
@@ -720,6 +767,7 @@
   },
   "blockEmpty": {
     "missing": "„{{name}}“ s importem nepřišel – přidejte ho sem",
+    "coming": "Nahrávání souboru „{{name}}“",
     "upload": "Nahrát",
     "link": "Odkaz",
     "chooseFile": "Vybrat soubor",
@@ -779,5 +827,13 @@
       "codepen": "Použijte odkaz na veřejný CodePen",
       "replit": "Použijte odkaz na projekt v Replit"
     }
+  },
+  "innerBlocks": {
+    "openInside_one": "Otevřít {{count}} blok uvnitř",
+    "openInside_few": "Otevřít {{count}} bloky uvnitř",
+    "openInside_many": "Otevřít {{count}} bloku uvnitř",
+    "openInside_other": "Otevřít {{count}} bloků uvnitř",
+    "inside": "Bloky uvnitř",
+    "openCopy": "Otevřít obsah synchronizovaného bloku"
   }
 }

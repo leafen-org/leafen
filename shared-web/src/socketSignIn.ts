@@ -12,6 +12,11 @@ const SOCKET_TOKEN_PROTOCOL = `${SOCKET_PROTOCOL}.token.`;
  */
 export const SOCKET_LOGGED_OUT = 1008;
 
+/** The token among the subprotocols a socket opens with (socketProtocols), "" for one opened with no sign-in. */
+export function socketToken(protocols: readonly string[]): string {
+  return protocols.find((protocol) => protocol.startsWith(SOCKET_TOKEN_PROTOCOL))?.slice(SOCKET_TOKEN_PROTOCOL.length) ?? "";
+}
+
 /**
  * The subprotocols a socket opens with for a sign-in, its token read as each connection opens: a sign-in's token
  * changes as it is used, and the server stops taking the one before a short while after the newer one is used, so a

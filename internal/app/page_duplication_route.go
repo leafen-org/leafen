@@ -65,6 +65,7 @@ func startPageDuplication(event *core.RequestEvent) error {
 	input.DestinationParentID = strings.TrimSpace(input.DestinationParentID)
 	input.Title = strings.TrimSpace(input.Title)
 	input.DestinationTeamspaceID = strings.TrimSpace(input.DestinationTeamspaceID)
+	readPageDuplicationDatabase(event.App, &input)
 	// A copy to the person's private pages goes to their top, in the
 	// workspace it names or the page's own.
 	if err := pageDuplicationPrivateIn(event.App, sourcePageID, &input); err != nil {
@@ -85,7 +86,7 @@ func startPageDuplication(event *core.RequestEvent) error {
 	if err != nil {
 		return pageDuplicationError(event, err, "admit")
 	}
-	response, err := pageDuplicationResponseForJob(admission.Job, admission.Duplicate)
+	response, err := pageDuplicationAnswer(event.App, admission.Job, admission.Duplicate)
 	if err != nil {
 		return pageDuplicationError(event, err, "response")
 	}
@@ -123,7 +124,7 @@ func readPageDuplication(event *core.RequestEvent) error {
 	); err != nil {
 		return pageDuplicationError(event, refusedUnlessStorage(errPageDuplicationNotFound, err), "authorize-read")
 	}
-	response, err := pageDuplicationResponseForJob(job, false)
+	response, err := pageDuplicationAnswer(event.App, job, false)
 	if err != nil {
 		return pageDuplicationError(event, err, "response-read")
 	}
@@ -182,5 +183,5 @@ func besideItsSource(body []byte, input pageDuplicationInput) bool {
 	if json.Unmarshal(body, &named) != nil || named.DestinationParentID != nil {
 		return false
 	}
-	return !input.ToPrivatePages && input.DestinationWorkspaceID == "" && input.DestinationTeamspaceID == ""
+	return !input.ToPrivatePages && input.DestinationWorkspaceID == "" && input.DestinationTeamspaceID == "" && input.DestinationDataSourceID == ""
 }

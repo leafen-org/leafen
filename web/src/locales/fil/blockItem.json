@@ -29,6 +29,10 @@
   "uploadingFile": "Ina-upload ang {{fileName}}",
   "uploadPreparing": "Inihahanda",
   "uploadUploading": "Nag-a-upload",
+  "uploadWhenConnected": "Ia-upload kapag online ka na ulit",
+  "uploadLostIfClosed": "Ia-upload kapag online ka na ulit. Kung isasara mo muna ito, mawawala ang file.",
+  "showsWhenConnected": "Lalabas kapag online ka na muli",
+  "opensWhenConnected": "Bubukas kapag online ka na muli",
   "viewDataSource": "Tingnan ang data source",
   "block": {
     "aria": "Block na {{type}}",
@@ -390,13 +394,48 @@
     "editedPages_one": "Na-edit ang {{count}} page.",
     "editedPages_other": "Na-edit ang {{count}} na page.",
     "ran": "Tumakbo ang automation ng button.",
+    "leftReadOnly_one": "Hindi binago ang {{count}} page na hindi mo puwedeng i-edit.",
+    "leftReadOnly_other": "Hindi binago ang {{count}} na page na hindi mo puwedeng i-edit.",
+    "leftGuest_one": "Hindi puwedeng mag-archive ng mga page ang mga bisita, kaya hindi binago ang {{count}} page.",
+    "leftGuest_other": "Hindi puwedeng mag-archive ng mga page ang mga bisita, kaya hindi binago ang {{count}} na page.",
     "open": "Buksan",
     "failed": "Hindi ma-run ang button.",
     "refused": "May aksyon ang button na ito na hindi ma-run. Tingnan ang mga setting nito.",
+    "rulesAgain": "Hindi pinatakbo ang button na ito: nagbago ang uri ng isang property na ginagamit ng filter nito. Piliin muli ang filter sa I-edit ang button.",
     "targetMissing": "Wala rito ang database o page na tinutukoy ng aksyon ng button na ito. Piliin itong muli sa mga setting ng button.",
+    "notAllowedPage": "Wala kang pahintulot na patakbuhin ang button na ito. Humingi sa nagbahagi ng page na ito ng access sa pag-edit dito.",
+    "notAllowedDatabase": "Wala kang pahintulot na patakbuhin ang button na ito. Humingi sa nagbahagi ng page ng access sa pag-edit sa “{{name}}”.",
+    "notAllowedUntitled": "Wala kang pahintulot na patakbuhin ang button na ito. Humingi sa nagbahagi ng page ng access sa pag-edit sa database na ginagamit ng button.",
+    "notAllowedMissing": "Hindi mapapatakbo ang button na ito: wala roon ang isang database o page na ginagamit nito, o hindi mo iyon puwedeng buksan. Sabihan ang isang taong nag-e-edit ng page na ito.",
+    "notAllowedTrash": "Hindi mapapatakbo ang button ng page na nasa Basurahan. I-restore muna ang page.",
+    "notAllowedApp": "Hindi ka kabilang sa mga taong maaaring gumamit ng plugin na pinapatakbo ng button na ito. Magtanong sa isang administrator.",
+    "notAllowedAction": "Sa ngayon, hindi mapapatakbo mula sa button ang aksyon ng plugin na pinapatakbo ng button na ito. Sabihan ang isang taong nag-e-edit ng page na ito.",
+    "notAllowedPages": "Walang nabago: wala sa mga page na ine-edit ng button na ito ang puwede mong i-edit. Humingi ng access sa pag-edit sa nagbahagi ng mga ito.",
     "propertyClosed": "Gumagamit ang button na ito ng property na hindi mo makikita o mababago, kaya hindi ito tumakbo. Hilingin sa taong may buong access sa database na bigyan ka ng access sa property.",
     "icon": "Icon ng button",
-    "undoFailed": "Nagbago ang mga naipasok na block. Hindi naalis ng undo ang mga ito."
+    "undoRefused": "Hindi maa-undo ang ginawa ng button: nagbago na mula noon ang isang block na idinagdag nito, o may page na hindi mo puwedeng baguhin ngayon.",
+    "undoUnreached": "Hindi na-undo ang ginawa ng button. Subukan muli sa ilang sandali.",
+    "redoRefused": "Hindi mare-redo ang ginawa ng button: may page na hindi mo puwedeng baguhin ngayon.",
+    "redoUnreached": "Hindi na-redo ang ginawa ng button. Subukan muli sa ilang sandali.",
+    "unsent": {
+      "atStep": "Hakbang {{steps}}: {{why}}",
+      "mailOff": "Hindi pa nagpapadala ng email ang server na ito, kaya walang email na naipadala. Ang administrator ang nagse-set up ng mail nito sa Admin ng server → Pagpapadala ng email.",
+      "mailSettings": "Buksan ang mga setting ng mail",
+      "mailFailed": "Hindi sumagot o hindi tinanggap ng mail server ang email, kaya hindi ito naipadala.",
+      "mailOften": "Hanggang 10 email lang bawat minuto ang ipinapadala ng button na pinipindot ng mga bisita, kaya hindi naipadala ang isang ito. Pindutin itong muli pagkalipas ng isang minuto.",
+      "mailUncertain": "Naputol ang koneksyon habang ipinapadala ang email, kaya posibleng naipadala na ito o hindi. Hindi ito ipapadala muli.",
+      "webhookOff": "Hindi pinapayagan ng mga setting ng workspace na ito ang mga aksyon ng webhook sa mga automation, kaya walang webhook na naipadala.",
+      "webhookAddress": "Hindi mahanap ang address ng webhook, kaya hindi ito naipadala.",
+      "webhookUnreachable": "Hindi nakakonekta sa address ng webhook.",
+      "webhookTimeout": "Hindi sumagot sa tamang oras ang address ng webhook.",
+      "webhookRefused": "Hindi ito tinanggap ng address ng webhook (ang sagot: {{status}}).",
+      "webhookFailed": "Hindi naipadala ang webhook.",
+      "slackOff": "Wala sa server na ito ang koneksyon sa Slack na ginagamit ng hakbang na ito, kaya hindi naipadala ang mensahe.",
+      "slackFailed": "Hindi tinanggap ng Slack ang mensahe.",
+      "outsideOff": "Naka-off ang mga koneksyon ng server na ito sa labas, kaya walang naipadala. Maaaring i-on ng administrator ang mga ito sa Admin ng server → Pag-access mula sa labas.",
+      "failed": "Hindi ito maipadala.",
+      "retrying": "Patuloy pang sinusubukan ng Leafen na ipadala ito nang ilang sandali."
+    }
   },
   "database": {
     "fullPagePlacement": "buong page",
@@ -409,6 +448,7 @@
     "duplicating": "Dine-duplicate…",
     "duplicateFailed": "Hindi ma-duplicate ang mga block",
     "cutPutBack": "Ibinalik sa pinag-cut-an nito ang hindi na-paste",
+    "pagesLeftLinks": "Ang mga page na hindi nakopya ay naiwan bilang mga link sa mga orihinal",
     "cutInTrash": "Nasa Basurahan ang hindi na-paste. Mare-restore mo ito mula roon",
     "turnFailed": "Hindi ma-convert ang database",
     "copying": "Naglo-load…"
@@ -547,6 +587,7 @@
     "namedEmbed": "{{name}} embed",
     "options": "Mga opsyon sa na-paste na link",
     "pasteAs": "I-paste bilang",
+    "preview": "Preview",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -644,6 +685,8 @@
     "loading": "Naglo-load ng HTML…",
     "off": "Na-off ng organisasyong ito ang HTML ng user.",
     "failed": "Hindi ma-load ang HTML",
+    "stopped": "Huminto ang isang script sa file na ito dahil may error.",
+    "stoppedSaying": "Huminto ang isang script sa file na ito dahil may error: {{error}}",
     "more": "Higit pa",
     "phoneTitle": "HTML",
     "phoneChoose": "Pumili ng file"
@@ -662,6 +705,7 @@
   },
   "blockEmpty": {
     "missing": "Hindi kasama sa pag-import ang “{{name}}” — idagdag ito rito",
+    "coming": "Ina-upload ang “{{name}}”",
     "upload": "I-upload",
     "link": "Link",
     "chooseFile": "Pumili ng file",
@@ -721,5 +765,11 @@
       "codepen": "Gumamit ng link sa isang pampublikong CodePen",
       "replit": "Gumamit ng link sa isang proyekto sa Replit"
     }
+  },
+  "innerBlocks": {
+    "openInside_one": "Buksan ang {{count}} block sa loob",
+    "openInside_other": "Buksan ang {{count}} na block sa loob",
+    "inside": "Mga block sa loob",
+    "openCopy": "Buksan ang nilalaman ng naka-sync na block"
   }
 }

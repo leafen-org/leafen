@@ -35,7 +35,7 @@ func mcpButtonState(
 	entry["steps"] = steps
 	if len(steps) > 0 {
 		entry["press"] = fmt.Sprintf(`leafen_call POST /pages/%s/databases/%s/rows/{rowId}/buttons/%s/execute, rowId the page ID of the row, `+
-			`body {"executionId": "<a new ID of your own for this press>"}`, location.PageID, location.ID, property.ID)
+			`body {"executionId": "<a new ID of your own for this press>"}; the answer's unsent names each step whose email, webhook or Slack message didn't go out, and why`, location.PageID, location.ID, property.ID)
 	}
 }
 

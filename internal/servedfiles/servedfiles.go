@@ -24,7 +24,10 @@
 //
 // Through either, a browser keeps the bytes only to ask again whether they
 // are still the file's (Kept), unless their service says their address never
-// changes them.
+// changes them; and a player is given a file's own bytes, never one that
+// would send it elsewhere (elsewhere.go). How many files are on their way at
+// once to those with no sign-in, and what they hold meanwhile, has an end
+// (Hold, CleanedDrawing).
 //
 // A service hands its stored bytes out through one of the two and writes
 // none of their type, policy or disposition itself;
@@ -37,7 +40,6 @@
 package servedfiles
 
 import (
-	"bytes"
 	"errors"
 	"io"
 	"mime"
@@ -165,25 +167,56 @@ type File struct {
 // ServeByAddress answers a stored file's bytes at an address that opens by
 // itself, with ranges: opened in place where nothing in it can run, saved
 // otherwise or where save asks for it. How long it is kept, and its tag, are
-// as Kept writes them. It fails, with nothing written, only where a drawing's
+// as Kept writes them, and how many are on their way to who has no sign-in is
+// bounded (Hold). It fails, with nothing written, only where a drawing's
 // or a text's bytes can't be read.
 func ServeByAddress(response http.ResponseWriter, request *http.Request, file File, save bool, content io.ReadSeeker) error {
+	response, done, held := Hold(request.Context(), response)
+	if !held {
+		return nil
+	}
+	defer done()
 	serving := Decide(file.Name, file.Type, save)
-	if serving.Drawing {
-		data, err := io.ReadAll(io.LimitReader(content, MaxDrawing+1))
+	if fromBeginning(partAsked(request)) {
+		read, err := begin(content)
 		if err != nil {
 			return err
 		}
-		if cleaned, err := CleanDrawing(data); err == nil {
-			content = bytes.NewReader(cleaned)
-		} else if _, err := content.Seek(0, io.SeekStart); err != nil {
+		content = read
+		if refused, err := KeptFromPlayer(request, content); err != nil || refused {
+			if refused {
+				RefusePlay(response)
+			}
 			return err
-		} else {
+		}
+		if serving.Plays() {
+			elsewhere, err := PlaysElsewhere(content)
+			if err != nil {
+				return err
+			}
+			if elsewhere {
+				serving = Saved()
+				response.Header().Set("Cache-Control", notKept)
+			}
+		}
+	}
+	if serving.Drawing {
+		cleaned, done, err := CleanedDrawing(request.Context(), response, content)
+		defer done()
+		switch {
+		case errors.Is(err, ErrNoRoom):
+			RefuseBusy(response)
+			return nil
+		case err != nil:
+			return err
+		case cleaned != nil:
+			content = cleaned
+		default:
 			serving = Saved()
 		}
 	}
 	kind := "attachment"
-	if !serving.Save && opensInPlace(serving.Type) {
+	if serving.InPlace() {
 		kind, serving.Policy = "inline", policyOf(serving.Type)
 	} else if serving.Policy == "" {
 		serving.Policy = savedPolicy
@@ -202,8 +235,30 @@ func ServeByAddress(response http.ResponseWriter, request *http.Request, file Fi
 }
 
 // ServeSignedIn answers a stored file's bytes, with ranges, to a request that
-// carries a sign-in, a key or an editor's token, as SignedInHeader says.
+// carries a sign-in, a key or an editor's token, as SignedInHeader says; a
+// page's player, whose worker may sign in for it, is given no file that
+// would send it elsewhere from here either.
 func ServeSignedIn(response http.ResponseWriter, request *http.Request, file File, content io.ReadSeeker) {
+	response, done, held := Hold(request.Context(), response)
+	if !held {
+		return
+	}
+	defer done()
+	if AsksAsPlayer(request) {
+		read, err := begin(content)
+		if err == nil {
+			content = read
+			var refused bool
+			if refused, err = KeptFromPlayer(request, content); refused {
+				RefusePlay(response)
+				return
+			}
+		}
+		if err != nil {
+			http.Error(response, "The file can't be read now.", http.StatusInternalServerError)
+			return
+		}
+	}
 	SignedInHeader(response.Header(), file)
 	http.ServeContent(response, request, "", file.Modified, content)
 }
@@ -236,6 +291,12 @@ func write(header http.Header, contentType, policy, disposition string) {
 	if disposition != "" {
 		header.Set("Content-Disposition", disposition)
 	}
+}
+
+// InPlace is whether a file going out so opens where it is asked for; a browser
+// saves any other, asked to or not.
+func (serving Serving) InPlace() bool {
+	return !serving.Save && opensInPlace(serving.Type)
 }
 
 // opensInPlace is whether a type on the allow list is of the kinds that open

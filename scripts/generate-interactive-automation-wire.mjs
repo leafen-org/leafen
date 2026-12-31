@@ -36,7 +36,7 @@ function assertContract(contract) {
   if (!Array.isArray(contract.actionTypes) || new Set(contract.actionTypes).size !== contract.actionTypes.length) {
     throw new Error('actionTypes must be a unique list')
   }
-  for (const key of ['notificationRecipientKinds', 'formulaContextNames']) {
+  for (const key of ['notificationRecipientKinds', 'formulaContextNames', 'unsentReasons', 'pressRefusals']) {
     if (!Array.isArray(contract[key]) || !contract[key].length || new Set(contract[key]).size !== contract[key].length
       || contract[key].some(value => typeof value !== 'string' || !/^[a-z][A-Za-z_]+$/u.test(value))) {
       throw new Error(`${key} must be a unique nonempty list`)
@@ -47,17 +47,22 @@ function assertContract(contract) {
     || contract.blockInsertionPositions.some(value => typeof value !== 'string' || !/^[a-z]+(?:_[a-z]+)+$/u.test(value))) {
     throw new Error('blockInsertionPositions must be a unique nonempty list')
   }
-  // Three runs and the read of a database an action may target.
-  if (!Array.isArray(contract.operations) || contract.operations.length !== 4
-    || contract.operations.filter((operation) => operation.method === 'GET').length !== 1) {
-    throw new Error('interactive automation requires three run routes and one target read')
+  // The oldest first: a webhook saved without one sends as the first, and a new one is given the last.
+  if (!Array.isArray(contract.webhookApiVersions) || contract.webhookApiVersions.length < 2
+    || contract.webhookApiVersions.some((value, index, all) => !/^\d{4}-\d{2}-\d{2}$/u.test(value) || index > 0 && value <= all[index - 1])) {
+    throw new Error('webhookApiVersions must be two or more dates, the oldest first')
+  }
+  // Three runs, the read of a database an action may target, and that of the buttons one can't press.
+  if (!Array.isArray(contract.operations) || contract.operations.length !== 5
+    || contract.operations.filter((operation) => operation.method === 'GET').length !== 2) {
+    throw new Error('interactive automation requires three run routes and two reads')
   }
   if (new Set(contract.operations.map((operation) => operation.name)).size !== contract.operations.length
     || contract.operations.some((operation) => !/^[a-z][A-Za-z]+$/u.test(operation.name)
       || !['POST', 'GET'].includes(operation.method) || typeof operation.path !== 'string')) {
     throw new Error('interactive automation operations are invalid')
   }
-  for (const key of ['invalid', 'notFound', 'unsupported', 'conflict', 'propertyHidden', 'storageUnavailable', 'databaseBusy', 'unavailable']) {
+  for (const key of ['invalid', 'chooseAgain', 'notFound', 'unsupported', 'conflict', 'propertyHidden', 'notAllowed', 'storageUnavailable', 'databaseBusy', 'unavailable']) {
     if (!/^LEAFEN_[A-Z_]+$/u.test(contract.errors?.[key] ?? '')) throw new Error(`invalid error: ${key}`)
   }
 }
@@ -79,6 +84,8 @@ import "encoding/json"
 
 var interactiveAutomationBlockInsertionPositions = map[string]bool{${contract.blockInsertionPositions.map(value => JSON.stringify(value) + ":true").join(",")}}
 
+var interactiveAutomationWebhookAPIVersions = []string{${contract.webhookApiVersions.map(value => JSON.stringify(value)).join(",")}}
+
 const (
 \tinteractiveAutomationMaxDocumentBytes = ${bounds.documentBytes}
 \tinteractiveAutomationMaxResultBytes = ${bounds.resultBytes}
@@ -88,10 +95,12 @@ const (
 \tinteractiveAutomationMaxMessageRunes = ${bounds.messageRunes}
 
 \terrorCodeInteractiveAutomationInvalid = ${JSON.stringify(errors.invalid)}
+\terrorCodeInteractiveAutomationChooseAgain = ${JSON.stringify(errors.chooseAgain)}
 \terrorCodeInteractiveAutomationNotFound = ${JSON.stringify(errors.notFound)}
 \terrorCodeInteractiveAutomationUnsupported = ${JSON.stringify(errors.unsupported)}
 \terrorCodeInteractiveAutomationConflict = ${JSON.stringify(errors.conflict)}
 \terrorCodeInteractiveAutomationPropertyHidden = ${JSON.stringify(errors.propertyHidden)}
+\terrorCodeInteractiveAutomationNotAllowed = ${JSON.stringify(errors.notAllowed)}
 \terrorCodeInteractiveAutomationStorageUnavailable = ${JSON.stringify(errors.storageUnavailable)}
 \terrorCodeInteractiveAutomationDatabaseBusy = ${JSON.stringify(errors.databaseBusy)}
 \terrorCodeInteractiveAutomationUnavailable = ${JSON.stringify(errors.unavailable)}
@@ -101,6 +110,8 @@ ${operationConstants}
 ${actionConstants}
 ${contract.formulaContextNames.map(value => `\tinteractiveAutomationFormula${value[0].toUpperCase() + value.slice(1)}Name = ${JSON.stringify(value)}`).join('\n')}
 ${contract.notificationRecipientKinds.map(value => `\tinteractiveAutomationRecipient${value.split('_').map(part => part[0].toUpperCase() + part.slice(1)).join('')} = ${JSON.stringify(value)}`).join('\n')}
+
+${contract.pressRefusals.map(value => `\tinteractiveAutomationPressRefused${value[0].toUpperCase() + value.slice(1)} = ${JSON.stringify(value)}`).join('\n')}
 )
 
 type interactiveAutomationValueExpression struct {
@@ -184,6 +195,7 @@ type interactiveAutomationAction struct {
 \tSubject string ` + '`json:"subject,omitempty"`' + `
 \tPropertyIDs []string ` + '`json:"propertyIds,omitempty"`' + `
 \tHeaders []interactiveAutomationWebhookHeader ` + '`json:"headers,omitempty"`' + `
+\tAPIVersion string ` + '`json:"apiVersion,omitempty"`' + `
 \tConnectionID string ` + '`json:"connectionId,omitempty"`' + `
 \tChannelID string ` + '`json:"channelId,omitempty"`' + `
 \tAppInstallID string ` + '`json:"appInstallId,omitempty"`' + `
@@ -191,8 +203,14 @@ type interactiveAutomationAction struct {
 \tAppInput json.RawMessage ` + '`json:"appInput,omitempty"`' + `
 \tIcon string ` + '`json:"icon,omitempty"`' + `
 \tIconType string ` + '`json:"iconType,omitempty"`' + `
-\t// Closed: the step uses a property closed to its reader, who reads no more of it.
+\t// Closed: the step uses a property closed to its reader, or sends something and
+\t// isn't theirs to change (ClosedWithoutEdit): they read its kind alone, and
+\t// written back so it stays as it is kept.
 \tClosed bool ` + '`json:"closed,omitempty"`' + `
+\tClosedWithoutEdit bool ` + '`json:"closedWithoutEdit,omitempty"`' + `
+\t// Held names a step that came in shut (held_things.go): what it was is kept
+\t// apart, and the step here is its kind and this ID alone.
+\tHeld heldName ` + '`json:"held,omitempty"`' + `
 }
 type interactiveAutomationDocument struct {
 \tVersion int ` + '`json:"version"`' + `
@@ -205,6 +223,8 @@ type interactiveAutomationExecuteInput struct {
 \tConfirmationToken string ` + '`json:"confirmationToken,omitempty"`' + `
 \tCancel bool ` + '`json:"cancel,omitempty"`' + `
 \tUndo bool ` + '`json:"undo,omitempty"`' + `
+\tRedo bool ` + '`json:"redo,omitempty"`' + `
+\tKeepBlocks bool ` + '`json:"keepBlocks,omitempty"`' + `
 }
 type interactiveAutomationConfirmation struct {
 \tTitle string ` + '`json:"title"`' + `
@@ -216,12 +236,18 @@ type interactiveAutomationConfirmation struct {
 }
 type interactiveAutomationEffectBlock struct { ID string ` + '`json:"id"`' + ` }
 type interactiveAutomationEffectPage struct { ID string ` + '`json:"id"`' + ` }
+type interactiveAutomationEffectLeft struct {
+\tReason string ` + '`json:"reason"`' + `
+\tCount int ` + '`json:"count"`' + `
+}
 type interactiveAutomationEffects struct {
 \tBlocks []interactiveAutomationEffectBlock ` + '`json:"blocks"`' + `
 \tPages []interactiveAutomationEffectPage ` + '`json:"pages"`' + `
 \tEdited []interactiveAutomationEffectPage ` + '`json:"edited,omitempty"`' + `
 \tTasks bool ` + '`json:"tasks,omitempty"`' + `
 \tUnchanged bool ` + '`json:"unchanged,omitempty"`' + `
+\t// Left are the pages it left as they were, not the presser's to change so.
+\tLeft []interactiveAutomationEffectLeft ` + '`json:"left,omitempty"`' + `
 }
 type interactiveAutomationOutcome struct {
 \tType string ` + '`json:"type"`' + `
@@ -237,6 +263,27 @@ type interactiveAutomationReceipt struct {
 \tExecutionID string ` + '`json:"executionId"`' + `
 \tDuplicate bool ` + '`json:"duplicate"`' + `
 }
+type interactiveAutomationUnsentStep struct {
+\tStep int ` + '`json:"step"`' + `
+\tActionID string ` + '`json:"actionId"`' + `
+\tType string ` + '`json:"type"`' + `
+\tReason string ` + '`json:"reason"`' + `
+\tStatus int ` + '`json:"status,omitempty"`' + `
+\tRetrying bool ` + '`json:"retrying,omitempty"`' + `
+\tStopped bool ` + '`json:"stopped,omitempty"`' + `
+\tMessage string ` + '`json:"message"`' + `
+}
+type interactiveAutomationButtonRefused struct {
+\t// ID is a button block's, or a button property's.
+\tID string ` + '`json:"id"`' + `
+\t// Reason is what whoever asks lacks for it (pressRefusals); Database names the
+\t// database a step writes to, where they read it and can't edit it.
+\tReason string ` + '`json:"reason"`' + `
+\tDatabase string ` + '`json:"database,omitempty"`' + `
+}
+type interactiveAutomationButtonsRefused struct {
+\tButtons []interactiveAutomationButtonRefused ` + '`json:"buttons"`' + `
+}
 type interactiveAutomationExecuteResponse struct {
 \tExecutionID string ` + '`json:"executionId,omitempty"`' + `
 \tConfirmation *interactiveAutomationConfirmation ` + '`json:"confirmation,omitempty"`' + `
@@ -248,6 +295,7 @@ type interactiveAutomationExecuteResponse struct {
 \tCanUndo bool ` + '`json:"canUndo,omitempty"`' + `
 \tUndone bool ` + '`json:"undone,omitempty"`' + `
 \tFailed bool ` + '`json:"failed,omitempty"`' + `
+\tUnsent []interactiveAutomationUnsentStep ` + '`json:"unsent,omitempty"`' + `
 }
 `
   const formatted = gofmt(source)
@@ -264,6 +312,7 @@ export const interactiveAutomationMaxDocumentBytes = ${bounds.documentBytes};
 export const interactiveAutomationMaxResultBytes = ${bounds.resultBytes};
 export const interactiveAutomationMaxTargetRows = ${bounds.targetRows};
 export const interactiveAutomationBlockInsertionPositions = ${JSON.stringify(contract.blockInsertionPositions)} as const;
+export const interactiveAutomationWebhookApiVersions: readonly string[] = ${JSON.stringify(contract.webhookApiVersions)};
 export const interactiveAutomationActionTypes = [${contract.actionTypes.map(JSON.stringify).join(', ')}] as const;
 export const interactiveAutomationNotificationRecipientKinds = ${JSON.stringify(contract.notificationRecipientKinds)} as const;
 export const interactiveAutomationFormulaContextNames = ${JSON.stringify(contract.formulaContextNames)} as const;
@@ -286,24 +335,52 @@ export type InteractiveAutomationMessageSpan = {
   date?: string; dateEnd?: string; dateTimeZone?: string; dateFormat?: string;
 };
 export type InteractiveAutomationDocument = { version: 1; label: string; actions: InteractiveAutomationAction[] };
-export type InteractiveAutomationExecuteInput = { executionId: string; confirmationToken?: string; continuationToken?: string; cancel?: boolean; undo?: boolean };
+export type InteractiveAutomationExecuteInput = { executionId: string; confirmationToken?: string; continuationToken?: string; cancel?: boolean; undo?: boolean; redo?: boolean; keepBlocks?: boolean };
 export type InteractiveAutomationOutcome = { type: 'openPage' | 'openForm' | 'openUrl'; pageId?: string; databaseId?: string; viewId?: string; containerId?: string; url?: string; openIn?: InteractiveAutomationOpenIn;
   /** A form's link for the one who ran it, when they may answer it; never kept with the run. */
   formToken?: string };
 /** Where an opened page shows: beside the page, over it (the default), or in its place. */
 export type InteractiveAutomationOpenIn = 'side_peek' | 'center_peek' | 'full_page';
+export const interactiveAutomationUnsentReasons = ${JSON.stringify(contract.unsentReasons)} as const;
+/** A step whose email, webhook or Slack message didn't go out as the run answered. */
+export type InteractiveAutomationUnsentStep = {
+  /** Its place among the button's steps, from 1. */
+  step: number;
+  actionId: string;
+  type: InteractiveAutomationActionType;
+  reason: typeof interactiveAutomationUnsentReasons[number];
+  /** The HTTP status a webhook's address answered, where it did. */
+  status?: number;
+  /** The server tries it again by itself for a while. */
+  retrying?: boolean;
+  /** The run ended there: the steps after it didn't run. */
+  stopped?: boolean;
+  message: string;
+};
+export const interactiveAutomationPressRefusals = ${JSON.stringify(contract.pressRefusals)} as const;
+/** A button whoever reads its page can't run, and what they lack for it. */
+export type InteractiveAutomationButtonRefused = {
+  /** A button block's, or a button property's. */
+  id: string;
+  reason: typeof interactiveAutomationPressRefusals[number];
+  /** The database a step writes to, by its name, where they read it and can't edit it. */
+  database?: string;
+};
+export type InteractiveAutomationButtonsRefused = { buttons: InteractiveAutomationButtonRefused[] };
 export type InteractiveAutomationExecuteResponse = {
   executionId?: string;
   confirmation?: { title: string; message: string; messageSpans?: InteractiveAutomationMessageSpan[]; confirmLabel: string; cancelLabel: string; token: string };
   receipt?: { executionId: string; duplicate: boolean };
-  effects?: { blocks: Array<{ id: string }>; pages: Array<{ id: string }>; edited?: Array<{ id: string }>; tasks?: boolean; unchanged?: boolean };
+  effects?: { blocks: Array<{ id: string }>; pages: Array<{ id: string }>; edited?: Array<{ id: string }>; tasks?: boolean; unchanged?: boolean;
+    left?: Array<{ reason: "read_only" | "guest"; count: number }> };
   outcomes?: InteractiveAutomationOutcome[];
   pending?: boolean;
   continuationToken?: string;
   canUndo?: boolean;
   undone?: boolean;
-  /** A webhook it sent didn't go through on its first try: its notice says the run failed. */
+  /** Something it sent outside didn't go out on its first try: unsent says which steps, and why. */
   failed?: boolean;
+  unsent?: InteractiveAutomationUnsentStep[];
 };
 `
 }

@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useSyncExternalStore } from "react";
 import type { Editor } from "@tiptap/core";
 import type { Node as PMNode, ResolvedPos } from "@tiptap/pm/model";
 import { Selection } from "@tiptap/pm/state";
+import { closedToggleHolderDepth } from "./closedToggleLines";
 import { appReadsFromRight, blockTextDirection, TEXT_DIRECTION_BLOCK_TYPES, wordsDirection, wordsNameDirection } from "@/lib/textDirection";
 
 /*
@@ -27,14 +28,11 @@ type Way = "ltr" | "rtl";
 // run of empty lines asks once along it, not once from each of them.
 const foundAbove = new WeakMap<PMNode, Map<number, Way | undefined>>();
 
-// Where to go on from when a line found lies in a closed toggle, which shows
-// none of its children: before its children, on to its own line.
+// Where to go on from when a line found isn't drawn, in a closed toggle or too
+// deep (closedToggleLines.ts): before those lines, on to the line of what holds them.
 function closedFrom($line: ResolvedPos): number | null {
-  for (let depth = 1; depth < $line.depth; depth++) {
-    if ($line.node(depth).type.name !== "nativeChildren") continue;
-    if ($line.node(depth - 1).attrs.props?.collapsed === true) return $line.before(depth);
-  }
-  return null;
+  const depth = closedToggleHolderDepth($line);
+  return depth ? $line.before(depth) : null;
 }
 
 /** The way the nearest line shown above a place reads that names one, past lines with no letter, code, captions, cells and blocks with no text; none at the page's top. */

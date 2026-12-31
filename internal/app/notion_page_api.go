@@ -127,7 +127,7 @@ func notionPageObjectAt(
 	if err != nil {
 		return nil, err
 	}
-	publicURL, err := notionPagePublicURL(app, origin, identity.WorkspaceID, page.Id)
+	publicURL, err := notionPagePublicURL(app, origin, identity, page.Id)
 	if err != nil {
 		return nil, err
 	}

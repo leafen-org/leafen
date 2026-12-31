@@ -91,22 +91,13 @@ func notionMarkdownMention(value string, start int, version1 bool, site *notionM
 		}
 	}
 	if match[1] == "date" {
-		span := graphTextSpan{Text: text, Mention: "date"}
-		var named bool
-		span.Date, span.DateEnd, span.DateTimeZone, named = notionMarkdownDateSpan(attributes)
 		// "v1" reads a tag that closes itself, with attributes but no start,
-		// as a date mention whose start was never given (seen 2026-11-11:
-		// <mention-date url="x"/> reads back start="undefined", in "v2"
-		// <date />, its date in the API without a start); its words are a
-		// date mention's with none.
-		if version1 && !named && match[3] == "/>" && len(attributes) > 0 {
-			span.DateStartUnset, named = true, true
-			span.Text = notionMarkdownDateText("", "")
+		// as a date too, whose start isn't given: none it can keep.
+		_, named := attributes["start"]
+		if version1 && match[3] == "/>" && len(attributes) > 0 {
+			named = true
 		}
-		if span.Text == "" {
-			span.Text = notionMarkdownDateText(span.Date, span.DateEnd)
-		}
-		return span, end, named
+		return notionMarkdownDateMention(attributes, text), end, named
 	}
 	address := strings.TrimSpace(attributes["url"])
 	collection := strings.HasPrefix(address, notionMarkdownDataSourceAddress)
@@ -165,6 +156,7 @@ func notionMarkdownMention(value string, start int, version1 bool, site *notionM
 	} else {
 		// A block's address names its page at the block (page_mention_block_anchor.go).
 		span.Mention, span.PageID = "page", notionMarkdownPageMentionID(attributes["url"])
+		span.BlockID = notionMarkdownCommentAnchor(attributes["url"])
 	}
 	if span.Text == "" {
 		// A tag without text keeps its place until the writer gives it
@@ -564,20 +556,8 @@ func notionMarkdownCurrentTag(value string, start int, site *notionMarkdownSiteP
 	address := strings.TrimSpace(attributes["url"])
 	switch match[1] {
 	case "date":
-		span := graphTextSpan{Mention: "date", Text: text}
-		named := map[string]string{
-			"end": attributes["end"], "startTime": attributes["start-time"],
-			"endTime": attributes["end-time"], "timeZone": attributes["time-zone"],
-		}
-		if start, ok := attributes["start"]; ok {
-			named["start"] = start
-		}
-		var ok bool
-		span.Date, span.DateEnd, span.DateTimeZone, ok = notionMarkdownDateSpan(named)
-		if span.Text == "" {
-			span.Text = notionMarkdownDateText(span.Date, span.DateEnd)
-		}
-		return span, end, ok
+		_, named := attributes["start"]
+		return notionMarkdownDateMention(notionMarkdownDateAttributes(attributes), text), end, named
 	case "link-preview":
 		// Its address is its text, as written and unlinked; one with a source
 		// is that source, linked to it as a [text](address) link is (seen

@@ -81,7 +81,7 @@ func (state *databaseAutomationEvaluationState) evaluateNext(txApp core.App, doc
 		if err != nil || len(candidates) == 0 {
 			return chunk, err
 		}
-		gone, err := refreshDatabaseAutomationAddedPages(txApp, candidates)
+		gone, err := state.gather(txApp, jobID, candidates)
 		if err != nil {
 			return chunk, err
 		}
@@ -104,6 +104,10 @@ func (state *databaseAutomationEvaluationState) evaluateNext(txApp core.App, doc
 				continue
 			}
 			if err != nil || stop {
+				return chunk, err
+			}
+			// The page's other events it took in wait no more; what is changed from now on has a run of its own.
+			if err := candidate.settleFolded(txApp); err != nil {
 				return chunk, err
 			}
 			chunk.changed, chunk.cursor = chunk.changed || applied, settled

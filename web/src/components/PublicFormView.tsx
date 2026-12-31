@@ -12,6 +12,7 @@ import {
   publicFormFailureMessage,
   publicFormFailureReference,
   publicFormLinkUnknown,
+  publicFormMovedTo,
   type FormTransportAuthority,
   type PublicFormService,
 } from "@/lib/publicFormView";
@@ -58,6 +59,7 @@ export function PublicFormView({
   service,
   token,
   inApp = false,
+  caution,
   onDefinition,
   onSignIn,
 }: {
@@ -66,6 +68,8 @@ export function PublicFormView({
   token: string;
   /** A member's form as a page of the app (MemberFormPage). */
   inApp?: boolean;
+  /** A line under "제출" while the form is being filled out (PublicFormPage's against sending secrets). */
+  caution?: string;
   /** The form as read, for its page's bar. */
   onDefinition?: (definition: FormDefinitionResult) => void;
   /**
@@ -88,6 +92,8 @@ export function PublicFormView({
   const [definition, setDefinition] = useState<FormDefinitionResult | null>(null);
   const [loadFailure, setLoadFailure] = useState<FormLoadFailure | null>(null);
   const [loadErrorMessage, setLoadErrorMessage] = useState("");
+  // Where a form that moved to another server takes answers now, "" where it isn't said.
+  const [movedTo, setMovedTo] = useState("");
   const refusedWorkspace = useFormRefusalWorkspace(token, loadFailure === "refused");
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -129,6 +135,14 @@ export function PublicFormView({
     setReferenceErrors({});
   }, []);
 
+  // One no longer here for its reader: closed or deleted, or moved to another server.
+  const goesAway = useCallback((error: unknown) => {
+    const moved = publicFormMovedTo(error);
+    setDefinition(null);
+    setMovedTo(moved ?? "");
+    setLoadFailure(moved === undefined ? "closed" : "moved");
+  }, []);
+
   const load = useCallback(async (
     authority: FormTransportAuthority = "public",
     allowAuthRetry = true,
@@ -159,14 +173,17 @@ export function PublicFormView({
         }
         if (userId) return load("member", false);
       }
-      setDefinition(null);
       // A form its maker closed says so (410), not that it isn't public or to
-      // log in; so does a link no form has, whoever opens it.
+      // log in; so does a link no form has, whoever opens it, and one that
+      // moved to another server that it did.
+      if (status === 410 || publicFormLinkUnknown(error)) {
+        goesAway(error);
+        return null;
+      }
+      setDefinition(null);
       const failure = status === 401
         ? "signin"
         : isPageBusyRefusal(error) ? "held"
-        : status === 410 || publicFormLinkUnknown(error)
-          ? "closed"
           : status === 404 || status === 403
             ? authority === "member" ? "refused" : "unavailable"
             : serverAnswersLater(error) ? "offline" : "error";
@@ -180,7 +197,7 @@ export function PublicFormView({
       }
       return null;
     }
-  }, [resetReferenceOptions, t, token]);
+  }, [goesAway, resetReferenceOptions, t, token]);
 
   const loadReferenceOptions = useCallback((propertyId: string, append: boolean, query = "", pageFilter?: "all" | "verified" | "archived") => {
     const searched = optionQueriesRef.current.get(propertyId);
@@ -265,13 +282,13 @@ export function PublicFormView({
       if (document.visibilityState !== "visible") return;
       void serviceRef.current.getDefinition(token, transportAuthorityRef.current).catch((error) => {
         const status = publicFormErrorStatus(error);
-        if (status === 404 || status === 403 || status === 410) { setDefinition(null); setLoadFailure("closed"); }
+        if (status === 404 || status === 403 || status === 410) goesAway(error);
       });
     };
     const timer = window.setInterval(check, CLOSED_CHECK_MS);
     const stopReturn = onWindowReturn(check);
     return () => { window.clearInterval(timer); stopReturn(); };
-  }, [shown, token]);
+  }, [goesAway, shown, token]);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -318,8 +335,7 @@ export function PublicFormView({
       } else if (isPageBusyRefusal(error)) { // Held for a while, it takes the answer as it stands here after.
         setSubmitError(t("formView:heldNotSent"));
       } else if (status === 404 || status === 403 || status === 410) {
-        setDefinition(null);
-        setLoadFailure("closed");
+        goesAway(error);
       } else {
         setSubmitError(publicFormFailureMessage(
           error,
@@ -363,7 +379,7 @@ export function PublicFormView({
   }
 
   if (!definition) {
-    return <FormAbsence failure={loadFailure} inApp={inApp} refusedWorkspace={refusedWorkspace} errorMessage={loadErrorMessage} onRetry={() => void load()} />;
+    return <FormAbsence failure={loadFailure} inApp={inApp} refusedWorkspace={refusedWorkspace} movedTo={movedTo} errorMessage={loadErrorMessage} onRetry={() => void load()} />;
   }
 
   // "다른 응답 제출하기" starts the form afresh.
@@ -450,6 +466,7 @@ export function PublicFormView({
           disabled={submitting}
           label={submitting ? t("formView:submitting") : undefined}
         />
+        {caution ? <p className={styles.caution} data-public-form-caution>{caution}</p> : null}
       </form>
       </FormFileUploadsContext.Provider></FormContentLanguage.Provider>
     </main>

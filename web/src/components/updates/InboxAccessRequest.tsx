@@ -90,7 +90,7 @@ export function InboxAccessRequest({ requestId, requests, readerId, unread, onMa
     );
   }
   const approve = async () => {
-    if (!await requests.decide(requestId, true, chosen as Exclude<PublicMutationRole, "content_edit">)) return;
+    if (!await requests.decide(requestId, true, chosen)) return;
     if (unread) onMarkRead();
   };
   const ignore = onArchive ? () => {

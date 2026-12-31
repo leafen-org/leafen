@@ -1,5 +1,4 @@
 import { Suspense, useState, type ReactNode } from "react";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { lazyScreen } from "@/lib/lazyScreen";
 import { canCreateNativeTeamspace } from "@/lib/nativeWorkspaceRolePolicy";
 import { takesPrivatePages } from "@/lib/privatePlaces";
@@ -45,19 +44,17 @@ export function useImportTeamspaces(session: Session, workspaceId: string, onMad
     teamspaces,
     privatePlace,
     placed: (chosen) => (chosen.kind !== "private" || privatePlace || !teamspaces[0] ? chosen
-      : { kind: "teamspace", teamspaceId: teamspaces[0].teamspaceId, label: teamspaces[0].label, icon: teamspaces[0].icon }),
+      : { kind: "teamspace", teamspaceId: teamspaces[0].teamspaceId, label: teamspaces[0].label, icon: teamspaces[0].icon, isPrivate: teamspaces[0].isPrivate }),
     needsPlace: (place) => place.kind === "private" && !privatePlace,
     onNewTeamspace: mayMake ? () => setMaking(true) : undefined,
     window: making && workspace ? (
       <Suspense fallback={null}>
-        <ErrorBoundary scope="import-teamspace-dialog">
-          <TeamspaceDialog session={session} workspace={workspace} initialView="create"
-            onCreated={(made) => {
-              onMade({ kind: "teamspace", teamspaceId: made.id, label: made.name, icon: made.icon });
-              readAgain();
-            }}
-            onClose={() => setMaking(false)} />
-        </ErrorBoundary>
+        <TeamspaceDialog session={session} workspace={workspace} initialView="create"
+          onCreated={(made) => {
+            onMade({ kind: "teamspace", teamspaceId: made.id, label: made.name, icon: made.icon, isPrivate: made.access === "private" });
+            readAgain();
+          }}
+          onClose={() => setMaking(false)} />
       </Suspense>
     ) : null,
   };

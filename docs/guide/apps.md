@@ -87,12 +87,30 @@ for, its license and whether it is signed. Under them you choose who can use the
 app ([below](#who-may-use-an-app)): everyone but guests, **Only me for now** to
 try it first, or **Chosen people and groups**.
 
-An app from outside Leafen's list says it is not reviewed. Where such an app
-reads what is in Leafen and could send it anywhere — to any internet address, any
-mail address, an address you are to give, or through another app it works with —,
-each of those ways has a box of its own, which starts empty. Whatever you leave
-empty stays off and the app is installed all the same; you can turn it on later in
-the app's details. At the end the window names what you give the app once it is
+An app from outside Leafen's list says it is not reviewed, and has a box for each
+thing it asks to use: reading pages, changing them, the messenger, the drive, the
+outside addresses it names.
+
+- **It sends nothing outside**: the boxes are checked. Choose **Install** and it has all it
+  asks, or clear what you don't want it to use.
+- **It can send outside**, itself or through another app it works with: the boxes start
+  empty. Check what the app is for — a briefing that only reads your pages needs
+  **Let it read pages**, and not **Let it make, change and delete pages**. Once it may
+  both read and send, one line says what it can send and where to.
+
+A way that reaches anywhere — any internet address, any mail address, an address you
+are to give — has a box of its own below those, always empty at first. Whatever you leave
+empty stays off and the app is installed all the same; you can turn it on, or off again,
+in the app's details. A new version asks only about what it asks anew, but one that can send
+outside for the first time asks about each again. An app installed before keeps what it
+has.
+
+Where something an app asks for isn't turned on, a line over its screen names it to
+whoever opens the app — **Not turned on for this app by the server's administrator** —
+until they close it. Pressing the name says why and has them ask you for it; an
+administrator turns it on there.
+
+At the end the window names what you give the app once it is
 installed, such as an address or an account, and what of it wouldn't work on this
 server yet, with the way there. An app that asks each person for an account of theirs,
 such as a mail account, has **Let people give this app their credentials**, already
@@ -121,6 +139,11 @@ to you, on every device.
 - **Install from file**: an app's package (`.zip`), or a page plugin
   (`.leafenapp`).
 - **Manage installed apps** and **Manage trusted catalogs**.
+
+An app can also come by a link from another server: paste it under **Import
+from a link** on the start screen, and the same install window opens
+([Sharing by a link](sharing-by-a-link.md)). An app on Leafen's list is then
+taken from the list, not from that server.
 
 ## Managing the server's apps
 
@@ -521,7 +544,8 @@ app](../platform-apps.md#listing-your-app).
 | --- | --- | --- |
 | **Who can use it** | **Every account but guests** | As an app starts; guests too, only you, or chosen people (up to 500) and company groups. |
 | **Managed by** | The server's administrators | Or up to 20 people an administrator passes the app on to. |
-| A way out to anywhere, in an app that isn't reviewed and reads what is in Leafen | Off | Yours to check as you install it, or to turn on later. |
+| What an app that isn't reviewed may use | On where it sends nothing outside; off where it can | Yours to check or clear as you install it, or later in its details. |
+| A way out to anywhere, in an app that isn't reviewed | Off | Yours to check as you install it, or to turn on later. |
 | **Largest app file** | 2 GiB | An administrator may set less. |
 | A new version's notice | Within a minute of being in sight | Then **Refresh**. |
 | **Allow invite links** | Checked for a reviewed game or quiz on Leafen's list | Otherwise yours to check; off for an app an agent installs. |
@@ -539,9 +563,11 @@ with `only_me` it keeps a new app to that administrator until they open it to
 others. An app that asks people for accounts of theirs may have them from the install
 on, as that question says, unless the agent was told to leave that off
 (`people_credentials`). With `platform-admin-set-managers` it passes an app on or takes it back,
-asking the administrator each time. The app's invite links, and the ways out to anywhere that have a box of
-their own in the review, stay off until the administrator turns them on
-on a Leafen screen themself. The agent of someone who manages an app reads its
+asking the administrator each time. An app that isn't reviewed and can send
+outside it installs with each access off, but for those you told it to open (`open`);
+`platform-admin-set-access` turns one on or off later. Its question names each, and what the app
+could then send where. The app's invite links, and the ways out to anywhere, stay off until
+the administrator turns them on on a Leafen screen themself. The agent of someone who manages an app reads its
 management, and changes who may use it with their yes; the app's secrets, and
 passing the app on, are theirs alone, on a Leafen screen. An agent working as a person reaches an app's actions as that
 person, as [For a person's agent](../platform-apps.md#for-a-persons-agent)

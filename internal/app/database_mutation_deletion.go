@@ -12,6 +12,8 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/reearth/ygo/crdt"
+
+	"leafen.org/leafen/internal/keptroom"
 )
 
 type databaseMutationCell struct {
@@ -27,6 +29,7 @@ type databaseMutationEntity struct {
 func (p *pocketBaseYgoPersistence) advanceDatabaseMutationDeletion(
 	ctx context.Context, jobID string,
 ) error {
+	defer keptroom.MakingRoom()()
 	job, err := loadDatabaseMutationDeletionByID(p.app, jobID)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && job.Status != databaseMutationStatusPending) {
 		return nil
@@ -280,6 +283,11 @@ func deleteDatabaseMutationCells(
 	}
 	if err := deleteDatabaseMutationCellProjections(app, job, cells); err != nil {
 		return false, 0, "", false, err
+	}
+	if job.TargetKind == databaseMutationTargetProperty {
+		if err := markDatabaseCellRowsSearchDirty(app, job.TargetID, cells); err != nil {
+			return false, 0, "", false, err
+		}
 	}
 	return true, len(cells), job.Phase, false, nil
 }

@@ -270,7 +270,7 @@ export function knownPathTemplate(pageId: string) {
     const { database } = template;
     return {
       templateId: id, dataSourceId: template.dataSourceId,
-      database: database ? { title: pagePathPlaceTitle(database), icon: database.icon, iconType: database.iconType || "none", pageId: database.pageId } : undefined,
+      database: database ? { title: pagePathPlaceTitle(database), icon: database.icon, iconType: database.iconType || "none", pageId: database.pageId, blockId: database.blockId } : undefined,
     };
   }
   return undefined;

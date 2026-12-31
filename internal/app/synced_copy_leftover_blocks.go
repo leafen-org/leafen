@@ -95,8 +95,16 @@ func loadSyncedCopyLeftoverHolders(app core.App, pageID string) ([]syncedCopyLef
 func (p *pocketBaseYgoPersistence) applyStoredContentGraphMutation(
 	principalID, pageID string, input graphMutationInput, hooks contentGraphMutationHooks,
 ) (graphMutationReceipt, error) {
+	return p.applyImportedContentGraphMutation(context.Background(), principalID, pageID, input, hooks)
+}
+
+// applyImportedContentGraphMutation is applyStoredContentGraphMutation for
+// an import whose connection ctx names (durableJobRunner.writes).
+func (p *pocketBaseYgoPersistence) applyImportedContentGraphMutation(
+	ctx context.Context, principalID, pageID string, input graphMutationInput, hooks contentGraphMutationHooks,
+) (graphMutationReceipt, error) {
 	hooks.StoredBlocks = true
-	receipt, err := p.applyContentGraphMutationContext(context.Background(), principalID, pageID, input, hooks)
+	receipt, err := p.applyContentGraphMutationContext(ctx, principalID, pageID, input, hooks)
 	if err == nil {
 		p.bringSyncedCopyLeftoversIntoSight(pageID)
 	}

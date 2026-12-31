@@ -44,6 +44,8 @@ import {
 } from "./directLeafenArchiveImportModel";
 import styles from "./ImportDialog.module.css";
 import { useImportOperationGeneration } from "./useImportOperationGeneration";
+import { BroughtByFile } from "../bringIn/BroughtByFile";
+import { broughtInOff } from "../bringIn/bringInModel";
 import { ImportNotWholeLines } from "./ImportNotWholeLines";
 import { serverOrigin } from "@/lib/serverOrigin";
 import { typedLeafenOrigin, UNREADABLE_SERVER_ADDRESS, UnreadableServerAddress } from "@/lib/typedServerAddress";
@@ -471,6 +473,7 @@ export function DirectLeafenArchiveImportPanel({
           <strong>{workspaceImportJobHeading(job)}</strong>
           <span className={archiveStyles.jobHint}>{workspaceImportJobItems(job)}</span>
           <ImportNotWholeLines className={archiveStyles.jobHint} job={job} />
+          <BroughtByFile session={session} id={broughtInOff(job)} ended={job.status === workspaceImportStatuses.completed} />
           {workspaceImportIsTerminal(job.status) ? null : <UploadProgressBar
             className={styles.progressTrack}
             label={t("importDialog:archive.progress")}

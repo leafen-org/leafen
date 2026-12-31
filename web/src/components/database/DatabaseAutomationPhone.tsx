@@ -18,7 +18,7 @@ import {
   type AutomationEditorSurface,
 } from "@/components/automation/AutomationActionEditor";
 import { AutomationPhoneSheets } from "@/components/automation/AutomationActionMenus";
-import { GonePropertyMark, GonePropertyMenu, GonePropertyWords } from "@/components/automation/AutomationGoneProperty";
+import { AgainPropertyMark, GonePropertyMark, GonePropertyMenu, GonePropertyWords } from "@/components/automation/AutomationGoneProperty";
 import { PhoneSheet, PhoneSheetHeadButton, PhoneSheetMenu, PhoneSheetRow, phoneSheetStyles as sheetStyles } from "../shell/PhoneSheet";
 import { PhoneChoiceSheet } from "./DatabasePhonePickers";
 import { PropertyIcon } from "./PropertyIcon";
@@ -352,6 +352,11 @@ export function PhoneAutomationEditor({ isNew, changed, readOnly, broken, busy, 
                     (element) => setPicking({ kind: "gone", id: condition.id, propertyId: condition.propertyId,
                       anchor: element.closest<HTMLElement>("[data-phone-automation-condition]") ?? element }), true);
                 }
+                if (condition.again) {
+                  return card(condition.id, <AgainPropertyMark property={property} />, t("databaseView:automationConditionAgain", { name: labelOf(property.id) }),
+                    triggerConditionKind(property) !== "none" ? () => setPicking({ kind: "condition", id: condition.id, propertyId: property.id,
+                      draft: defaultTriggerCondition(property) }) : undefined, true);
+                }
                 return card(condition.id, <PropertyIcon property={property} size="small" />,
                   <TriggerConditionSentence property={property} condition={{ operator: condition.operator, value: condition.value }} />,
                   triggerConditionKind(property) !== "none" ? () => setPicking({ kind: "condition", id: condition.id, propertyId: property.id,
@@ -394,9 +399,12 @@ export function PhoneAutomationEditor({ isNew, changed, readOnly, broken, busy, 
       {picking?.kind === "condition" ? (() => {
         // The screen edits its condition as it goes: "←" keeps a card's as "완료" does, a new one's goes back to the list unmade.
         const property = properties.find(({ id }) => id === picking.propertyId);
+        // One to be chosen again that was only looked at waits on.
+        const waits = conditions.some((condition) => condition.id === picking.id && condition.type === "property_edited" && condition.again)
+          && JSON.stringify(picking.draft) === JSON.stringify(defaultTriggerCondition(property));
         return property ? <PhoneTriggerConditionScreen property={property} condition={picking.draft}
           onChange={(draft) => setPicking({ ...picking, draft })}
-          onBack={() => picking.id ? saveCondition(picking) : setPicking({ kind: "add" })} onDone={() => saveCondition(picking)} /> : null;
+          onBack={() => waits ? close() : picking.id ? saveCondition(picking) : setPicking({ kind: "add" })} onDone={() => saveCondition(picking)} /> : null;
       })() : null}
       {picking?.kind === "menu" ? (
         <PhoneSheetMenu label={t("databaseView:automationConditionMenu")} onClose={close}>

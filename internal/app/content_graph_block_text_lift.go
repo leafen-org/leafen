@@ -120,13 +120,7 @@ func unreadStoredBlockText(raw json.RawMessage) (string, string) {
 			words := ""
 			readable = json.Unmarshal(value, &words) == nil
 		default:
-			spans, typed := []map[string]any{}, []graphTextSpan{}
-			readable = json.Unmarshal(value, &spans) == nil && json.Unmarshal(value, &typed) == nil
-			for _, span := range spans {
-				if _, words := span["text"].(string); !words {
-					readable = false
-				}
-			}
+			readable = graphSpansReadable(value)
 		}
 		if !readable {
 			return key, storedBlockTextForms[key]

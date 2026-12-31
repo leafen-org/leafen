@@ -84,6 +84,8 @@ func (service *Service) pauseBy(ctx context.Context, slug, why, by string, due f
 	service.watchTables(slug)
 	// A stopped app's rooms close, guests and all, and its guests' sessions end (rooms.go).
 	if why != "" {
+		// Nothing it has open goes on, though what runs has a moment to leave what it holds in its data.
+		cutShut(app.manifest.ID)
 		go func() {
 			service.closeRooms(app.manifest.ID)
 			// dropped write: a session left is refused while the app is stopped (guestLinkStands)

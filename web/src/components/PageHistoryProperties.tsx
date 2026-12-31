@@ -171,7 +171,7 @@ export function PageHistoryProperties({ properties, values, pageId, title, chang
             <span className={styles.icon} aria-hidden="true"><PropertyIcon property={property} size="small" /></span>
             <span className={styles.nameText} {...ownWords()}>{property.name}</span>
           </dt>
-          <dd className={`${styles.value} ${changeMarks.value}`} data-history-changed={changed?.has(property.id) ? "true" : undefined}
+          <dd className={`${styles.value} ${changeMarks.value}`} data-history-changed={changed?.has(property.id) ? "true" : undefined} data-history-property={property.id}
             data-history-pages={property.type === "relation" && !pageHistoryValueEmpty(property, values[property.id]?.value) ? "" : undefined}
             style={changed?.has(property.id) && changeColor ? { "--history-change-color": changeColor } as CSSProperties : undefined}>
             {pageHistoryValueEmpty(property, values[property.id]?.value)

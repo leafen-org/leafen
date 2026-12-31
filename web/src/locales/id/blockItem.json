@@ -28,6 +28,10 @@
   "uploadingFile": "Mengunggah {{fileName}}",
   "uploadPreparing": "Menyiapkan",
   "uploadUploading": "Mengunggah",
+  "uploadWhenConnected": "Diunggah saat Anda kembali online",
+  "uploadLostIfClosed": "Diunggah saat Anda kembali online. Jika Anda menutup halaman ini sebelum itu, file akan hilang.",
+  "showsWhenConnected": "Tampil saat Anda kembali online",
+  "opensWhenConnected": "Terbuka saat Anda kembali online",
   "viewDataSource": "Lihat sumber data",
   "block": {
     "aria": "Blok {{type}}",
@@ -374,13 +378,46 @@
     "createdPages_other": "{{count}} halaman dibuat.",
     "editedPages_other": "{{count}} halaman diedit.",
     "ran": "Automasi tombol dijalankan.",
+    "leftReadOnly_other": "{{count}} halaman yang tidak dapat Anda edit dibiarkan seperti semula.",
+    "leftGuest_other": "Tamu tidak dapat mengarsipkan halaman, jadi {{count}} halaman dibiarkan seperti semula.",
     "open": "Buka",
     "failed": "Tidak dapat menjalankan tombol.",
     "refused": "Tombol ini memiliki tindakan yang tidak dapat dijalankan. Periksa pengaturannya.",
+    "rulesAgain": "Tombol ini tidak dijalankan: properti yang digunakan filternya telah berubah jenis. Pilih lagi filternya di Edit tombol.",
     "targetMissing": "Database atau halaman yang dituju tindakan tombol ini tidak ada di sini. Pilih kembali di pengaturan tombol.",
+    "notAllowedPage": "Anda tidak memiliki izin untuk menjalankan tombol ini. Minta akses edit ke halaman ini kepada orang yang membagikannya.",
+    "notAllowedDatabase": "Anda tidak memiliki izin untuk menjalankan tombol ini. Minta akses edit ke “{{name}}” kepada orang yang membagikan halaman ini.",
+    "notAllowedUntitled": "Anda tidak memiliki izin untuk menjalankan tombol ini. Minta akses edit ke database yang digunakannya kepada orang yang membagikan halaman ini.",
+    "notAllowedMissing": "Tombol ini tidak dapat dijalankan: database atau halaman yang digunakannya tidak ada, atau tidak dapat Anda buka. Beri tahu orang yang mengedit halaman ini.",
+    "notAllowedTrash": "Tombol pada halaman di Tempat Sampah tidak dapat dijalankan. Pulihkan halamannya terlebih dahulu.",
+    "notAllowedApp": "Anda tidak termasuk orang yang boleh menggunakan plugin yang dijalankan tombol ini. Tanyakan kepada administrator.",
+    "notAllowedAction": "Tindakan plugin yang dijalankan tombol ini sekarang tidak dapat dijalankan dari tombol. Beri tahu orang yang mengedit halaman ini.",
+    "notAllowedPages": "Tidak ada yang berubah: Anda tidak dapat mengedit satu pun halaman yang diedit tombol ini. Minta akses edit kepada orang yang membagikan halaman-halaman itu.",
     "propertyClosed": "Tombol ini menggunakan properti yang tidak dapat Anda lihat atau ubah, jadi tombol tidak berjalan. Minta seseorang yang memiliki akses penuh ke database untuk membuka properti itu bagi Anda.",
     "icon": "Ikon tombol",
-    "undoFailed": "Blok yang disisipkan sudah berubah, sehingga tidak dapat dihapus dengan Urungkan."
+    "undoRefused": "Yang dilakukan tombol ini tidak dapat diurungkan: blok yang ditambahkannya sudah berubah sejak itu, atau ada halaman yang sekarang tidak dapat Anda ubah.",
+    "undoUnreached": "Tidak dapat mengurungkan yang dilakukan tombol ini. Coba lagi sebentar lagi.",
+    "redoRefused": "Yang dilakukan tombol ini tidak dapat diulangi: ada halaman yang sekarang tidak dapat Anda ubah.",
+    "redoUnreached": "Tidak dapat mengulangi yang dilakukan tombol ini. Coba lagi sebentar lagi.",
+    "unsent": {
+      "atStep": "Langkah {{steps}}: {{why}}",
+      "mailOff": "Server ini belum dapat mengirim email, jadi tidak ada email yang terkirim. Administrator mengatur pengiriman emailnya di Admin server → Pengiriman email.",
+      "mailSettings": "Buka pengaturan email",
+      "mailFailed": "Server email tidak menjawab atau tidak menerima email, jadi email itu tidak terkirim.",
+      "mailOften": "Tombol yang ditekan tamu mengirim paling banyak 10 email per menit, jadi email ini tidak terkirim. Tekan lagi setelah satu menit.",
+      "mailUncertain": "Koneksi terputus saat email sedang dikirim, jadi email itu mungkin sudah terkirim atau belum. Email itu tidak dikirim ulang.",
+      "webhookOff": "Pengaturan ruang kerja ini tidak mengizinkan tindakan webhook dalam automasi, jadi tidak ada webhook yang dikirim.",
+      "webhookAddress": "Alamat webhook tidak dapat ditemukan, jadi webhook itu tidak dikirim.",
+      "webhookUnreachable": "Tidak dapat terhubung ke alamat webhook.",
+      "webhookTimeout": "Alamat webhook tidak menjawab tepat waktu.",
+      "webhookRefused": "Alamat webhook tidak menerimanya (menjawab {{status}}).",
+      "webhookFailed": "Webhook tidak dapat dikirim.",
+      "slackOff": "Koneksi Slack yang digunakan langkah ini tidak ada di server ini, jadi pesan tidak dikirim.",
+      "slackFailed": "Slack tidak menerima pesannya.",
+      "outsideOff": "Koneksi eksternal server ini nonaktif, jadi tidak ada yang dikirim. Administrator dapat mengaktifkannya di Admin server → Akses dari luar.",
+      "failed": "Tidak dapat dikirim.",
+      "retrying": "Leafen terus mencoba mengirimnya selama beberapa saat."
+    }
   },
   "database": {
     "fullPagePlacement": "halaman penuh",
@@ -393,6 +430,7 @@
     "duplicating": "Menduplikatkan…",
     "duplicateFailed": "Tidak dapat menduplikatkan blok",
     "cutPutBack": "Yang tidak dapat ditempel sudah dikembalikan ke tempat asalnya dipotong",
+    "pagesLeftLinks": "Halaman yang tidak dapat disalin dibiarkan sebagai tautan ke halaman aslinya",
     "cutInTrash": "Yang tidak dapat ditempel ada di Tempat Sampah. Anda dapat memulihkannya dari sana",
     "turnFailed": "Tidak dapat mengubah database",
     "copying": "Memuat…"
@@ -518,6 +556,7 @@
     "namedEmbed": "Sematan {{name}}",
     "options": "Opsi tautan yang ditempel",
     "pasteAs": "Tempel sebagai",
+    "preview": "Pratinjau",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -615,6 +654,8 @@
     "loading": "Memuat HTML…",
     "off": "Organisasi ini menonaktifkan HTML pengguna.",
     "failed": "Tidak dapat memuat HTML",
+    "stopped": "Skrip di file ini berhenti karena kesalahan.",
+    "stoppedSaying": "Skrip di file ini berhenti karena kesalahan: {{error}}",
     "more": "Lainnya",
     "phoneTitle": "HTML",
     "phoneChoose": "Pilih file"
@@ -633,6 +674,7 @@
   },
   "blockEmpty": {
     "missing": "“{{name}}” tidak ikut masuk saat impor — tambahkan di sini",
+    "coming": "Mengunggah “{{name}}”",
     "upload": "Unggah",
     "link": "Tautan",
     "chooseFile": "Pilih file",
@@ -692,5 +734,10 @@
       "codepen": "Gunakan tautan ke CodePen publik",
       "replit": "Gunakan tautan ke proyek Replit"
     }
+  },
+  "innerBlocks": {
+    "openInside_other": "Buka {{count}} blok di dalam",
+    "inside": "Blok di dalam",
+    "openCopy": "Buka konten blok tersinkron"
   }
 }

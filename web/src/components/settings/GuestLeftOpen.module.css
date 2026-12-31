@@ -1,0 +1,87 @@
+/* What stays open once guests are taken out, in the lined box of the question
+   asked first: the links under their names, a line each with its button at its
+   end; more of them than the box holds scroll in it. */
+.links {
+  composes: scroller from "../VerticalScroller.module.css";
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: min(280px, 40vh);
+}
+
+.links > section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.title {
+  color: var(--text-default);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.note,
+.error {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.error {
+  color: var(--danger);
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-size: 13px;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.text > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.text > .kind {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.turnOff {
+  flex: none;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--button-outline);
+  border-radius: 6px;
+  color: var(--text-default);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.turnOff:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.turnOff:disabled {
+  opacity: 0.5;
+}
+
+.off {
+  flex: none;
+  padding-inline: 10px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}

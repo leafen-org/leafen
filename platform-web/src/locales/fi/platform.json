@@ -2,6 +2,7 @@
   "main": {
     "failed": "Sovellusta ei voitu avata.",
     "opening": "Avataan…",
+    "readying": "Sovellusta valmistellaan…",
     "again": "Yritä uudelleen",
     "unreachable": "Leafen ei vastannut.",
     "app_not_found": "Tähän osoitteeseen ei ole asennettu sovellusta.",
@@ -29,7 +30,13 @@
     "outAnyone": "Mitä lähtee ulos: tämä sovellus voi lähettää täällä näkemäänsä minne tahansa internetiin.",
     "outSome": "Mitä lähtee ulos: tämä sovellus voi lähettää täällä näkemäänsä ylläpitäjäsi sallimiin paikkoihin.",
     "outPlaces": "Mitä lähtee ulos: tämä sovellus voi lähettää täällä näkemäänsä näihin paikkoihin.",
-    "outNone": "Mitä lähtee ulos: ei mitään. Tämä sovellus ei lähetä täällä näkemäänsä palvelimen ulkopuolelle.",
+    "outEmails": "Ihmisten sähköpostiosoitteet: tämä sovellus voi pyytää Leafeniä lähettämään täällä olevien ihmisten sähköpostiosoitteita näihin paikkoihin, eikä se itse koskaan näe niitä.",
+    "outEmailsSet": "ylläpitäjäsi määrittämä paikka",
+    "outNone": "Mitä lähtee ulos: omasta aloitteestaan tämä sovellus ei lähetä mitään täällä näkemäänsä palvelimen ulkopuolelle.",
+    "standsOpen": "Se, mitä sovellus kirjoittaa paikkaan, joka on jo avoinna ulkopuolisille ({places}), näkyy siellä, ja sen kirjoittama linkki avautuu, kun joku napsauttaa sitä.",
+    "standsPages": "verkkoon julkaistut sivut",
+    "standsDrive": "kenen tahansa linkillä avattavissa olevat tiedostot ja kansiot",
+    "standsMessenger": "kanavat, joilla on vieraita tai muita organisaatioita tai jotka on yhdistetty Slackiin",
     "button": "Mitä se saa tehdä",
     "notices": "Ilmoita minulle",
     "location": "Salli sen tietää, missä olen",
@@ -100,8 +107,10 @@
   "address": {
     "title": "{app}: lisää osoite",
     "lead": "Tämä lisätään luetteloon ”{name}”. Sovellus tekee osoitteessa vain sen, minkä valitset, ja näkee nimen ja osoitteen.",
+    "filled": "{app} täytti tämän osoitteen. Tarkista se ja korjaa virheet, ennen kuin lisäät sen.",
     "name": "Nimi",
     "address": "Osoite",
+    "goes": "Yhdistää sivustoon",
     "hint": "Jos osoitteessa on polku, sovellus muodostaa yhteyden vain sen alla oleviin osoitteisiin. Jos haluat tarkistaa vain portin, kirjoita isäntänimi ja portti, kuten nas.example.com:22.",
     "label": "Mitä sovellus saa tehdä",
     "read": "Lue",
@@ -199,6 +208,18 @@
     "replace": "Vaihda",
     "keep": "Säilytä {was}"
   },
+  "server": {
+    "moved": "Tämän palvelimen tiedot siirrettiin toiselle palvelimelle. Täällä tehtyjä muutoksia ei säilytetä.",
+    "movedNoAddress": "Tämän palvelimen tiedot siirrettiin toiselle palvelimelle. Täällä tehtyjä muutoksia ei säilytetä. Avaa Leafen sen palvelimen osoitteessa, joka otti tiedot haltuunsa.",
+    "openMoved": "Avaa uusi palvelin",
+    "paused": "Tämä palvelin ei juuri nyt saa yhteyttä varmuuskopiosijaintiinsa, ja sen varapalvelin saattaa ottaa hallinnan, joten se ei ota vastaan muutoksia, ennen kuin yhteys palautuu.",
+    "handingOver": "Tämä palvelin on juuri nyt siirtämässä hallintaa varapalvelimelleen, joten se ei ota vastaan muutoksia.",
+    "standby": "Tämä on varapalvelin: se seuraa toista palvelinta eikä ota vastaan omia muutoksia, sillä sen tiedot, käyttäjätilit ja ylläpitäjät mukaan lukien, korvataan, kun se ottaa hallinnan.",
+    "standbyOf": "Tämä on palvelimen {address} varapalvelin: se ei ota vastaan omia muutoksia, koska sen tiedot, käyttäjätilit ja ylläpitäjät mukaan lukien, korvataan kyseisen palvelimen tiedoilla, kun se ottaa hallinnan.",
+    "openPrimary": "Avaa pääpalvelin",
+    "another": "Tässä osoitteessa on nyt toinen Leafen-palvelin. Kirjautumisesi ja kaikki, mitä ei ole vielä tallennettu, pysyvät tällä laitteella, ja kaikki jatkuu automaattisesti, kun oma palvelimesi on taas käytössä.",
+    "anotherGo": "Käytä tätä palvelinta"
+  },
   "guest": {
     "busy": "Täällä on juuri nyt liian monta ihmistä. Yritä uudelleen minuutin kuluttua.",
     "gone": "Tätä linkkiä ei voi enää käyttää. Pyydä uusi linkki sen lähettäjältä.",
@@ -207,14 +228,22 @@
     "unreachable": "Leafen ei vastannut. Yritä hetken kuluttua uudelleen.",
     "logIn": "Kirjaudu sisään",
     "closed": "Kukaan ei pääse juuri nyt sisään tällä linkillä.",
+    "notOnSite": "Tätä ei voi avata tällä verkkosivustolla juuri nyt.",
     "host": "Sovellus ”{app}” palvelimella {server}.",
     "hostUnnamed": "Sovellus ”{app}” tällä palvelimella.",
-    "contact": "Kysymykset:"
+    "contact": "Kysymykset:",
+    "moved": "Tämä sivu on siirtynyt uuteen osoitteeseen.",
+    "openMoved": "Avaa uudessa osoitteessa",
+    "movedNoAddress": "Tämä sivu on siirtynyt uuteen osoitteeseen. Pyydä uusi osoite siltä, joka lähetti sinulle tämän linkin.",
+    "movedLink": "Tämä sivu on siirtynyt uuteen osoitteeseen. Avaa saamasi linkki uudelleen.",
+    "notNow": "Tätä ei voi avata täällä juuri nyt. Yritä jonkin ajan kuluttua uudelleen."
   },
   "guests": {
     "letTitle": "Sallitaanko kutsulinkit sovelluksessa {app}?",
     "letBody": "Jokainen sovelluksen {app} käyttäjä voi silloin luoda kutsulinkin, jolla joku pääsee ilman käyttäjätiliä vähäksi aikaa yhteen sen huoneista. Linkillä tullut pääsee vain siihen huoneeseen eikä mihinkään Leafenin tietoihin.",
     "letBack": "Voit poistaa tämän käytöstä milloin tahansa kohdassa Palvelimen ylläpito → Sovellukset.",
+    "asksAgain": "Kun sallit tämän, {people} henkilöltä kysytään uudelleen, sallivatko he sovelluksen. Ennen kuin kukin vastaa, sovellus ei tee hänen puolestaan mitään määrättyyn aikaan eikä tietokannan muuttuessa.",
+    "asksAgainOne": "Kun sallit tämän, 1 henkilöltä kysytään uudelleen, salliiko hän sovelluksen. Ennen kuin hän vastaa, sovellus ei tee hänen puolestaan mitään määrättyyn aikaan eikä tietokannan muuttuessa.",
     "let": "Salli ja luo linkki",
     "askTitle": "Pyydetäänkö ylläpitäjältä kutsulinkkejä?",
     "askBody": "{app} voi luoda kutsulinkkejä, kun tämän palvelimen ylläpitäjä sallii sen.",
@@ -241,6 +270,10 @@
     "body": "Selaimesi ei antanut sovelluksen kopioida tätä. Kopioi se tästä.",
     "copy": "Kopioi"
   },
+  "shut": {
+    "line": "Palvelimen ylläpitäjä ei ole ottanut tässä sovelluksessa käyttöön:",
+    "close": "Sulje"
+  },
   "needs": {
     "title": "{app} tarvitsee sovelluksen {other}",
     "not_approved": "Palvelimen ylläpitäjä ei ole antanut sovelluksen {app} käyttää sovellusta {other}.",
@@ -251,6 +284,8 @@
     "what": "Mitä sen piti tehdä siellä: {action}",
     "let": "Salli",
     "letBody": "{app} voi silloin käyttää sovellusta {other} niiden henkilöiden nimissä, jotka sallivat sen itse.",
+    "asksAgain": "Kun sallit tämän, {people} henkilöltä kysytään uudelleen, sallivatko he sovelluksen. Ennen kuin kukin vastaa, sovellus ei tee hänen puolestaan mitään määrättyyn aikaan eikä tietokannan muuttuessa.",
+    "asksAgainOne": "Kun sallit tämän, 1 henkilöltä kysytään uudelleen, salliiko hän sovelluksen. Ennen kuin hän vastaa, sovellus ei tee hänen puolestaan mitään määrättyyn aikaan eikä tietokannan muuttuessa.",
     "manage": "Avaa Palvelimen ylläpito → Sovellukset",
     "ask": "Pyydä ylläpitäjältä",
     "askBack": "Saat ilmoituksen, kun pyyntöön vastataan.",
@@ -275,8 +310,10 @@
     "not_declared": "Tämä sovelluksen {app} versio ei käytä sitä.",
     "not_approved": "Palvelimen ylläpitäjä ei ole ottanut sitä käyttöön.",
     "not_set": "Palvelimen ylläpitäjä ei ole vielä määrittänyt sen tarvitsemia asetuksia.",
+    "other_server": "Nämä tiedot saattavat olla myös toisella palvelimella, joten tämä odottaa, kunnes palvelimen ylläpitäjä tekee päätöksen.",
     "guests": "Tätä ei voi käyttää ilman käyttäjätiliä.",
     "link_room": "Kutsulinkkisi päästää sinut vain omaan huoneeseensa.",
+    "embedded": "Tätä ei voi käyttää, kun sovellus näytetään toisella verkkosivustolla.",
     "by_upload": "Sovelluksen näyttö ei voi kytkeä kameraa tai mikrofonia päälle. Kuvat ja videot otetaan, kun lähetät ne.",
     "no_camera": "Sovelluksen näkymä ei voi käynnistää kameraa eikä mikrofonia.",
     "location_declined": "Olet päättänyt, ettei tämä sovellus saa tietää sijaintiasi. Voit muuttaa sitä kohdassa Mitä se saa tehdä, joka löytyy sovelluksen kuvakkeen valikosta aloitusnäytöltä.",
@@ -290,6 +327,8 @@
     "other": "Sitä ei voi käyttää nyt.",
     "open": "Ota käyttöön",
     "wide": "Kun se on käytössä, sovellukseen {app} kirjoitetut tiedot voivat lähteä minne tahansa Leafenin ulkopuolelle, eikä kerran lähtenyttä saa takaisin.",
+    "asksAgain": "Kun otat tämän käyttöön, {people} henkilöltä kysytään uudelleen, sallivatko he sovelluksen. Ennen kuin kukin vastaa, sovellus ei tee hänen puolestaan mitään määrättyyn aikaan eikä tietokannan muuttuessa.",
+    "asksAgainOne": "Kun otat tämän käyttöön, 1 henkilöltä kysytään uudelleen, salliiko hän sovelluksen. Ennen kuin hän vastaa, sovellus ei tee hänen puolestaan mitään määrättyyn aikaan eikä tietokannan muuttuessa.",
     "openMail": "Avaa Palvelimen ylläpito → Sähköpostin toimitus",
     "wants": "Ei vielä asetettu: {names}",
     "serviceOff": "{service} on poistettu käytöstä tällä palvelimella.",
@@ -305,12 +344,15 @@
     "openManage": "Avaa sovelluksen hallinta",
     "endpointsShut": "Vielä avaamattomat päätepisteet: {names}",
     "endpoint": "{name}: kun päätepiste on avattu, se vastaa kenelle tahansa ilman kirjautumista. Tulijoiden tarkistaminen on sovelluksen {app} vastuulla.",
+    "endpointImages": "Sen kuvia voidaan näyttää myös muilla verkkosivustoilla.",
+    "endpointFrames": "Sen sivujen sisällä näytetään muita verkkosivustoja.",
     "endpointShort": "Se saa myös lyhytosoitteen {address}.",
     "endpointOpen": "Avaa kaikille"
   },
   "parts": {
     "files": "Sovellustiedostot",
     "units": "Driven osastot",
+    "people.byEmail": "Henkilöiden löytäminen sähköpostiosoitteella",
     "plugins": "Muiden kirjoittama koodi",
     "jobs": "Myöhemmin tehtävä työ",
     "notices": "Ilmoitukset",
@@ -321,6 +363,7 @@
     "network.hooks": "Lähettäminen webhookeihin",
     "network.outside": "Ulkoisten sivujen avaaminen",
     "network.relay": "Ulkoiset palvelut",
+    "network.emails": "Ihmisten sähköpostiosoitteiden lähettäminen ulos",
     "network.sockets": "Ulkoiset palvelut",
     "network.direct": "Ulkoiset palvelut",
     "network.oauth": "Ulkoiset tilit",
@@ -333,6 +376,9 @@
     "guests.actions": "Ihmiset ilman käyttäjätiliä",
     "guests.files": "Tiedostot ihmisiltä, joilla ei ole käyttäjätiliä",
     "uses.pages": "Sivut",
+    "uses.pages.change": "Sivujen muuttaminen",
+    "tables": "Sen taulukot sivuilla",
+    "events": "Sen taulukoiden muutosten seuranta",
     "uses.messenger": "Messenger",
     "uses.drive": "Drive",
     "uses.apps": "Muut sovellukset",
@@ -355,6 +401,7 @@
   "pick": {
     "title": "{app}: valitse henkilöt",
     "titleOne": "{app}: valitse henkilö",
+    "asks": "Sovelluksen {app} viesti",
     "upTo": "Voit valita enintään {count}. Sovellukselle kerrotaan vain valitsemasi henkilöt.",
     "find": "Nimi tai sähköpostiosoite",
     "reading": "Haetaan…",
@@ -369,6 +416,11 @@
     "remove": "Poista {name}",
     "cancel": "Peruuta",
     "failed": "Henkilöitä ei voitu lukea."
+  },
+  "share": {
+    "title": "Jaa linkillä",
+    "close": "Sulje",
+    "failed": "Tätä ei voitu avata. Tarkista yhteytesi ja yritä uudelleen."
   },
   "manage": {
     "title": "{app}: hallinta",
@@ -592,12 +644,15 @@
     "file_kept": "Tätä tiedostoa ei voi kopioida, tai kansio ei ota sitä vastaan.",
     "guest_link_closed": "Kukaan ei pääse juuri nyt sisään tällä linkillä.",
     "guest_link_needed": "Voit tehdä tämän vain sinulle lähetetyllä linkillä.",
+    "embedded": "Et voi kirjautua sisään, kun sovellus näytetään toisella verkkosivustolla.",
     "not_pressed": "Tämä käynnistyy vasta, kun painat painiketta.",
     "too_many_files": "Valitsit enemmän tiedostoja kuin voi valita kerralla.",
     "guest_files_full": "Tähän sovellukseen ei voi juuri nyt lisätä enempää tiedostoja.",
     "guest_files_closed": "Tähän sovellukseen ei voi juuri nyt lisätä tiedostoja.",
     "guest_no_files": "Tämä sovellus ei ota vastaan tiedostoja ihmisiltä, joilla ei ole käyttäjätiliä.",
     "oauth_closed": "Kirjautuminen suljettiin, ennen kuin se oli valmis.",
-    "too_many_accounts": "Sinulla on täällä niin monta tiliä kuin tässä sovelluksessa voi olla. Katkaise ensin yhden yhteys."
+    "too_many_accounts": "Sinulla on täällä niin monta tiliä kuin tässä sovelluksessa voi olla. Katkaise ensin yhden yhteys.",
+    "server_moved": "Palvelin on siirtynyt uuteen osoitteeseen, joten täällä ei tallenneta mitään.",
+    "server_paused": "Tälle palvelimelle ei voi juuri nyt tallentaa mitään."
   }
 }

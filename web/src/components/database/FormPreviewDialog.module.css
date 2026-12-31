@@ -35,12 +35,9 @@
   overflow: auto;
   /* The form's own head room under the page's top; its sides are the form's own 40 (PublicFormView.module.css
      .page), 40 in a 462 window at 606. */
-  padding: 0 0 48px;
 }
-
-/* The form's end, or its absence, stands in the middle of the whole window:
-   the room kept under a form's last line is not kept under it. */
-.previewScroll:has(> [data-centered]) { padding-bottom: 0; }
+/* Scrolled to its end, "제출" stands 97 over the window's foot. */
+.previewScroll > :is([data-public-form][data-place="app"], [data-form-preview]) { padding-bottom: 97px; }
 
 .previewActions {
   position: absolute;

@@ -55,7 +55,7 @@ import { pagesOver, presentedPagesById, rowPagesInOrder } from "./presentedPages
 import { listGroups } from "./listGroups";
 import { tableGroupSeedValue } from "./tableGrouping";
 import { groupMoveValues, type ViewRowsWrite } from "./viewGroupMove";
-import { groupLine, groupPlace, linePlace, placeInGroup, viewLinesDrag } from "./viewGroupLines";
+import { groupLine, groupPlace, linePlace, placeInGroup, viewLinesDrag, groupsLines } from "./viewGroupLines";
 import { ViewGroupOptions, type ViewGroupMenuAt } from "./ViewGroupOptions";
 import { groupOptionNames } from "./TableGroupAddRow";
 import { ViewGroupAdd } from "./ViewGroupAdd";
@@ -69,13 +69,14 @@ import { viewShowsPageIcons } from "./CardTitleIcon";
 import { CardsLoadMore, type CardsLoadMoreControl } from "./CardsLoadMore";
 import { holdTypingWhileRowOpens, requestPageTitleFocus } from "@/lib/pageTitleFocus";
 import { rowOpenModeOfClick } from "./rowOpenClick";
-import { useViewingArchivedRows, useViewOffersNewRows } from "./databaseArchivedRowsContext";
+import { useViewingArchivedRows, useViewTakesNewRows } from "./databaseArchivedRowsContext";
 import { DatabaseNoResults, viewNothingToAdd, viewQuery, type ViewNoResultsCommands } from "./DatabaseNoResults";
 import { useKeepNewGroup } from "./useKeepNewGroup";
 import { useRowDisplayTitle } from "./untitledRowName";
 import { useCollapsedGroups } from "./useCollapsedGroups";
 import { useListGroupLoads } from "./ListGroupLoads";
 import { copiesPlace, type CopiesPlace } from "./viewRowOrder";
+import { useChosenRowsPlace } from "./chosenRowsPlace";
 import { useNewPageExtra } from "./tableNewRowExtra";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 
@@ -244,7 +245,7 @@ export function GalleryView({
   // What sits under "+ 새 페이지", a relation tab's "↗ 기존 항목 연결", centred under its tile.
   const newPageExtra = useNewPageExtra(snapshot.view.config);
   const withExtra = (button: ReactNode) => newPageExtra ? <div className={styles.galleryNewCell}>{button}{newPageExtra}</div> : button;
-  const viewingArchived = useViewingArchivedRows(), offersNewRows = useViewOffersNewRows();
+  const viewingArchived = useViewingArchivedRows(), adds = useViewTakesNewRows(readOnly);
   // Grouped by any property, each group under a table's head with its own
   // "+ 새 페이지" card.
   const groupBy = snapshot.view.config?.groupBy;
@@ -318,12 +319,11 @@ export function GalleryView({
     else operations.openRowIn(rowId, mode, context);
   }
 
+  const copiesAt = (ids: readonly string[]) => copiesPlace(groupsLines(galleryGroups, rows), ids, rows.map(({ id }) => id));
   const selection = useCardSelection({ keep: snapshot.view.id, onMenu: openRowContextMenuFromElement, onOpen: openRow,
     onTrash: readOnly || !operations.trashRows ? undefined : (ids, going) => void operations.trashRows?.(ids, going),
-    onDuplicate: readOnly || !operations.duplicateRows ? undefined : (ids) => {
-      const { rowIds, place } = copiesPlace((galleryGroups ?? [{ key: undefined, rows }]).map((group) => group.rows.map(({ id }) => groupLine(group.key, id))), ids, rows.map(({ id }) => id));
-      return operations.duplicateRows?.(rowIds, place);
-    } });
+    onDuplicate: readOnly || !operations.duplicateRows ? undefined : (ids) => { const { rowIds, place } = copiesAt(ids); return operations.duplicateRows?.(rowIds, place); } });
+  useChosenRowsPlace(selection.value.chosen, copiesAt);
   const lineOf = (group: string | undefined, rowId: string) => groupLine(galleryGroups ? group : undefined, rowId);
   const drag = viewLinesDrag((galleryGroups ?? [{ key: undefined, rows: cardRows }]).flatMap((group) => group.rows.map(({ id }) => ({ kind: "row", line: lineOf(group.key, id) }))),
     (card) => ({ line: card.line, parentId: null, depth: 0 }), selection.value.chosen);
@@ -344,7 +344,7 @@ export function GalleryView({
   }
 
   async function createRow(groupKey?: string, place?: { beforeRowId?: string; afterRowId?: string }) {
-    if (readOnly) return;
+    if (!adds) return;
     const seed = groupKey !== undefined && groupProperty ? tableGroupSeedValue(groupProperty, groupKey, viewConfig) : undefined;
     const seeds = seed === undefined ? undefined : { [groupProperty!.id]: seed };
     // Its page opens as the card shows, drawn with it: opened once the making
@@ -410,10 +410,9 @@ export function GalleryView({
     if (!galleryGroups.length) return <div className={styles.galleryGroups} data-gallery-groups>
       <DatabaseNoResults searching={searching} onEditFilters={operations.openFilterSettings}
         onEditGroups={queried ? undefined : operations.openGroupSettings} onClearSearch={operations.clearSearch}
-        onAddWhileSearched={operations.closeSearch} onAddRow={readOnly ? undefined : () => void createRow()} />
+        onAddWhileSearched={operations.closeSearch} onAddRow={!adds ? undefined : () => void createRow()} />
       {rowContextMenu}
     </div>;
-    const adds = !readOnly && offersNewRows;
     const head = (group: (typeof galleryGroups)[number], collapsed: boolean) => {
       const { ref, landing } = groupZone(`head:${group.key}`, group.key);
       return <div ref={ref} className={`${styles.listGroupHead} ${styles.galleryGroupHead}`} data-gallery-group-head data-group-drop={landing && (collapsed || !adds) ? "after" : undefined}>
@@ -494,7 +493,7 @@ export function GalleryView({
   }
 
   // With no card, from no page or a search or filter, only its "+ 새 페이지" tile shows; with none to one who may not add, "결과 없음" (viewNothingToAdd).
-  const tile = readOnly || !offersNewRows ? viewNothingToAdd(cardRows.length, viewQuery(view, props, snapshot.queryBounds).queried, readOnly) : withExtra(
+  const tile = !adds ? viewNothingToAdd(cardRows.length, viewQuery(view, props, snapshot.queryBounds).queried, readOnly) : withExtra(
     <button type="button" className={styles.galleryNew} title={newPageLabel} aria-label={newPageLabel} data-edit-control
       data-types-next="" onClick={() => void createRow()}>
       <Plus size="small" aria-hidden="true" /> {newItemText}

@@ -11,6 +11,7 @@ import type { DatabasePropertyEditing } from "./DatabasePropertyEditPanel";
 import { galleryPresentationProperty } from "./galleryViewModel";
 import { PropValue, type PropertyValueReadContext } from "./PropValue";
 import { PropertyCell } from "./PropertyCell";
+import { PropertyCheckboxCell } from "./PropertyCheckboxCell";
 import { PropertyNoAccessValue } from "./PropertyAccessMarks";
 import { PropertyIcon } from "./PropertyIcon";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
@@ -48,6 +49,7 @@ import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { ownWords } from "@/lib/textDirection";
 import { databaseButtonLabel } from "@/lib/databaseButtonConfig";
 import buttonRead from "./RowPageButtonRead.module.css";
+import { ReadButtonCells } from "./readButtonCells";
 import { useRowPropertyDiscussion } from "./rowPropertyDiscussion";
 import { ShownValueLine } from "./ReadOnlyValueBox";
 
@@ -131,7 +133,8 @@ export function RowPagePropertyList({
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const [menu, setMenu] = useState<{ propertyId: string; anchor: PopoverRect; opened?: "new" | "rollupForm" | "redo" } | null>(null);
   // A property's discussion under its line, and a new comment written there (rowPropertyDiscussion.ts).
-  const discussions = useRowPropertyDiscussion(listRef, rowId, (id) => comments?.openByProperty.get(id) ?? 0), discussion = discussions.discussion;
+  const commenter = comments && comments.canComment !== false ? comments.session.user.id : undefined;
+  const discussions = useRowPropertyDiscussion(listRef, rowId, commenter, (id) => comments?.openByProperty.get(id) ?? 0), discussion = discussions.discussion;
   const menuProperty = menu
     ? (propertyEditing?.properties ?? properties).find((property) => property.id === menu.propertyId)
     : undefined;
@@ -340,9 +343,9 @@ export function RowPagePropertyList({
       {discussion && discussionProperty && comments ? (
         <RowPropertyCommentsPopover key={discussion.propertyId} comments={comments} property={{ id: discussionProperty.id, name: discussionProperty.name,
           type: discussionProperty.type, config: discussionProperty.config }}
-          quote={discussion.quote} anchor={{ left: discussion.left, top: discussion.top }} centered initialDraft={discussion.draft}
+          quote={discussion.quote} anchor={{ left: discussion.left, top: discussion.top }} centered escapeLeaves
           fresh={discussions.drafting(discussion.propertyId) === "writing"}
-          onStarting={discussions.setWriting} onKeepDraft={discussions.keep} onSent={discussions.sent} onClose={discussions.close}
+          onStarting={discussions.setWriting} onSent={discussions.sent} onClose={discussions.close}
           staysFor={() => listRef.current} />
       ) : null}
     </dl>
@@ -401,6 +404,7 @@ export function RowPagePropertyValue({ property, presentationProperty, value, va
 }) {
   const { t } = useTranslation(["rowProperties", "pageLayout", "propertyCell"]);
   const computed = isComputedProperty(property);
+  const buttonCells = useContext(ReadButtonCells);
   // A template's date taking the day it makes a page reads so (its cell edits it so).
   const templateDate = property.type === "date" && (value?.value === "@today" || value?.value === "@now") ? value.value : "";
   // An empty relation in a relations group's line says what pressing it adds;
@@ -417,6 +421,8 @@ export function RowPagePropertyValue({ property, presentationProperty, value, va
         prop={presentationProperty}
         value={editableRow.properties?.[property.id] ?? value?.value}
         onInput={(next, spans, typedOn) => onRichTextChange(property, next, spans, typedOn)}
+        onMade={propertyCellEnvironment?.operations.keepMadeValue && ((next, spans, typedOn) => void propertyCellEnvironment.operations.keepMadeValue?.(
+          editableRow.id, presentationProperty, next, propertyCellEnvironment.context, spans, typedOn))}
         presentation="rowDetail"
         autoFocus={autoFocus}
       />)
@@ -430,6 +436,8 @@ export function RowPagePropertyValue({ property, presentationProperty, value, va
       />
     ) : templateDate ? (
       <span data-template-value={templateDate}>{t(`propertyCell:templateValue.${templateDate.slice(1)}`)}</span>
+    ) : property.type === "button" && buttonCells ? (
+      <PropertyCell row={valueRow} prop={presentationProperty} presentation="rowDetail" {...buttonCells} />
     ) : property.type === "button" ? (
       // Read, a button is the button its cell draws, where any value read starts, not pressable here and never "비어 있음"
       // (RowPageButtonRead.module.css).
@@ -439,6 +447,8 @@ export function RowPagePropertyValue({ property, presentationProperty, value, va
     ) : pageShowsStatusCheckbox(property) ? (
       // A page nobody here may edit (locked, or read only) shows it so too, its box not pressable.
       <TableStatusCheckbox property={property} value={value?.value} readOnly label={property.name} onChange={() => undefined} />
+    ) : property.type === "checkbox" ? (
+      <PropertyCheckboxCell checked={Boolean(value?.value)} readOnly wide label={property.name} />
     ) : (
       <ShownValueLine boxed={shownBox} page={valueRow} property={presentationProperty} className={sheet.rowTypedValue}>
         <PropValue
@@ -448,7 +458,7 @@ export function RowPagePropertyValue({ property, presentationProperty, value, va
           interactive={false}
           presentation="rowDetail"
         />
-        {property.type !== "checkbox" && (computed || isEmptyRowProperty(valueRow, presentationProperty)) ? (
+        {computed || isEmptyRowProperty(valueRow, presentationProperty) ? (
           <span className={rowPageStyles.rowPropertyEmpty} data-row-property-empty data-computed-hint={computed ? "" : undefined}>{empty}</span>
         ) : null}
       </ShownValueLine>

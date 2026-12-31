@@ -34,13 +34,6 @@ func pageHistoryValueRestorable(valueType string) bool {
 	return !databaseRowPageComputedValueTypes[valueType] || valueType == graphValueTypeRelation
 }
 
-// pageHistoryRevertRowValues are a row's values for the properties the
-// reverted versions edited, as they were before them, its relations among
-// them.
-func pageHistoryRevertRowValues(row *pageHistoryRevertRow) (map[string]graphRowValue, error) {
-	return pageHistoryRowRestoreValues(row.Types, row.Before)
-}
-
 // pageHistoryRelationsDiffer is whether a relation among values differs from
 // the row's now, so it has rows to ready.
 func pageHistoryRelationsDiffer(values map[string]graphRowValue, now map[string]pageHistoryRowValue) bool {

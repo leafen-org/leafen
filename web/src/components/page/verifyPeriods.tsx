@@ -73,19 +73,21 @@ export function periodText(t: TFunction<"pageHeader">, key: string) {
     : key === "choose" ? t("verify.pickDate") : t("verify.forDays", { count: Number(key), days: Number(key) });
 }
 
-export function MenuGlyph({ name }: { name: "alarm" | "infinity" | "calendar" }) {
+export function MenuGlyph({ name }: { name: "alarm" | "infinity" | "calendar" | "calendar-month" }) {
   const glyph = NATIVE_ICON_GLYPHS[name];
   return (
     <svg className={styles.periodGlyph} viewBox="0 0 20 20" aria-hidden="true">
       <path d={glyph?.stroke} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      {name === "calendar-month" ? <path d={glyph?.fill} fill="currentColor" /> : null}
     </svg>
   );
 }
 
 /**
- * The periods a verification runs for, as the "페이지 인증" menu and its
- * "인증됨" menu's "만료일" list both show them: 90, 30 and 7 days, each with
- * the day it ends under it, then 무기한 and 날짜 선택. The one a verification
+ * The periods a verification runs for, as the "페이지 인증" menu
+ * (VerifyPageList) and the "인증됨" menu's "만료일" list both show them: 90, 30
+ * and 7 days, each with the day it ends under it, then 무기한 and 날짜 선택,
+ * whose calendar has its days as dots. The one a verification
  * runs for now is checked at the row's end.
  */
 export function VerifyPeriodRows<T>({ state, checked, choosing }: { state: TreeState<T>; checked?: string; choosing?: boolean }) {
@@ -94,7 +96,7 @@ export function VerifyPeriodRows<T>({ state, checked, choosing }: { state: TreeS
   return <>
     {VERIFY_PERIOD_DAYS.map((days) => (
       <NativeMenuItem key={days} state={state} itemKey={String(days)} className={styles.periodItem}
-        data-verify-period={days} data-verify-checked={checked === String(days) ? "true" : undefined}>{({ labelProps, descriptionProps }) => <>
+        data-verify-period={days} data-verification-choice={days} data-verify-checked={checked === String(days) ? "true" : undefined}>{({ labelProps, descriptionProps }) => <>
         <MenuGlyph name="alarm" />
         <span className={styles.periodText}>
           <span {...labelProps}>{t("verify.forDays", { count: days, days })}</span>
@@ -103,16 +105,16 @@ export function VerifyPeriodRows<T>({ state, checked, choosing }: { state: TreeS
         {check(String(days))}
       </>}</NativeMenuItem>
     ))}
-    <NativeMenuItem state={state} itemKey="indefinite" className={styles.periodItem}
+    <NativeMenuItem state={state} itemKey="indefinite" className={styles.periodItem} data-verification-choice="indefinite"
       data-verify-checked={checked === "indefinite" ? "true" : undefined}>
       {({ labelProps }) => <>
       <MenuGlyph name="infinity" />
       <span {...labelProps}>{t("verify.indefinitely")}</span>
       {check("indefinite")}
     </>}</NativeMenuItem>
-    <NativeMenuItem state={state} itemKey="choose" className={styles.periodItem} aria-expanded={choosing}>
+    <NativeMenuItem state={state} itemKey="choose" className={styles.periodItem} data-verification-choice="pick" aria-expanded={choosing}>
       {({ labelProps }) => <>
-      <MenuGlyph name="calendar" />
+      <MenuGlyph name="calendar-month" />
       <span {...labelProps}>{t("verify.pickDate")}</span>
     </>}</NativeMenuItem>
   </>;

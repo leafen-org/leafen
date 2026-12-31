@@ -6,6 +6,8 @@
   "notOpening": "Linkit luodaan osoitteella {{address}}, mutta palvelimen tarkistuksessa Leafen ei avautunut siellä. Linkit avautuvat, kun ylläpitäjä korjaa osoitteen.",
   "quick": "Tämä on tilapäinen osoite: se vaihtuu aina, kun Leafen käynnistyy uudelleen (päivityksen jälkeen tai kun tämä tietokone tai Docker käynnistetään uudelleen) ja kun tunneli suljetaan ja avataan, ja silloin sitä käyttävät agentit, puhelimet ja linkit lakkaavat toimimasta. Pysyvän osoitteen saat käyttämällä omaa verkkotunnusta, omaa Cloudflare-tunnelia tai Tailscalea kohdassa Palvelimen ylläpito → Yhteys ulkopuolelta.",
   "quickAway": "Tämä on tilapäinen osoite: se vaihtuu aina, kun Leafen käynnistyy uudelleen (päivityksen jälkeen tai kun tietokone, jolla Leafen toimii, tai Docker käynnistetään uudelleen) ja kun tunneli suljetaan ja avataan, ja silloin osoitetta käyttävät agentit, puhelimet ja linkit lakkaavat toimimasta. Pysyvän osoitteen saat käyttämällä omaa verkkotunnustasi, omaa Cloudflare-tunnelia tai Tailscalea kohdassa Palvelimen ylläpito → Yhteys ulkopuolelta.",
+  "devicesFirst": "Puhelimet ja muut tietokoneet voivat avata tämän palvelimen, kun yhteys ulkopuolelta on sallittu.",
+  "askAdministrator": "Pyydä palvelimen ylläpitäjää sallimaan yhteys ulkopuolelta.",
   "turnOn": "Salli yhteys ulkopuolelta",
   "fixAddress": "Vaihda osoite",
   "keepAddress": "Aseta pysyvä osoite"

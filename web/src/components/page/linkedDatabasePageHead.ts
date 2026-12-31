@@ -64,6 +64,7 @@ export function linkedDatabasePageHead(page: Page, description: DatabaseDescript
     icon: { icon: page.icon ?? "", iconType: (page.iconType ?? "none") as InlineDatabasePage["icon"]["iconType"], workspaceId: page.workspaceId },
     cover: page.cover ?? "", coverPosition: page.coverPosition ?? 50, href: "",
     onTitleChange: write ? (title, spans, typedOn) => write(title, spans as TextSpan[] | undefined, typedOn) : (title) => void writes.onTitleChange(title),
+    onTitleMade: write && ((title, spans, typedOn) => write(title, spans as TextSpan[] | undefined, typedOn)),
     // Typed empty, it goes by its made name again, as written (databasePageNameWrite).
     onTitleShown: writes.onTitleTyped ? (title) => writes.onTitleTyped?.(title || page.madeName || "") : undefined,
     onIconChange: (icon) => void writes.onPresentationChange(icon),

@@ -38,10 +38,12 @@
   min-height: 427px;
 }
 
-.dialog[data-finished="true"] h2 {
+.dialog[data-finished="true"] > div > h2 {
   margin: 20px 0 0;
   font-size: 22px;
+  font-weight: 700;
   line-height: 26px;
+  text-align: center;
 }
 
 .close {
@@ -79,7 +81,7 @@
   height: 32px;
 }
 
-.dialog h2 {
+.dialog > h2 {
   margin: 12px 0 4px;
   font-size: 26px;
   font-weight: 700;

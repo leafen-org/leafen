@@ -153,6 +153,11 @@ export function npmPackages(root, listed = new Map()) {
       const license = join(web, `vendor-licenses/core-js-${coreJs}.LICENSE`)
       if (!coreJs || !existsSync(license)) problems.push(`pdfjs-dist ${pkg.version}: keep the license of the core-js its legacy build carries in web/vendor-licenses`)
       else entries.push({ name: `core-js ${coreJs} (inside pdfjs-dist ${pkg.version}'s legacy build)`, text: readFileSync(license, 'utf8').trim() })
+      // And what unpacks its scanned pictures with no WebAssembly, two scripts
+      // made from others' code (web/scripts/pdf-picture-scripts.mjs).
+      for (const [name, files] of [['OpenJPEG', ['LICENSE_PDFJS_OPENJPEG', 'LICENSE_OPENJPEG']], ['PDFium\'s JBIG2 decoder', ['LICENSE_PDFJS_JBIG2', 'LICENSE_JBIG2']]]) {
+        entries.push({ name: `${name} (inside pdfjs-dist ${pkg.version}'s wasm folder)`, text: files.map((file) => readFileSync(join(directory, 'wasm', file), 'utf8').trim()).join('\n\n') })
+      }
     }
   }
   return entries

@@ -30,6 +30,9 @@ const (
 	// restoreFailedHeld is the cause of a restore that another program kept
 	// from switching the data, holding it (held_files.go).
 	restoreFailedHeld = "held"
+	// restoreFailedLegalHold is the cause of a reset kept back by a legal hold
+	// put in force between its asking and the start.
+	restoreFailedLegalHold = "legalHold"
 )
 
 // restoreFailureCause is why a restore couldn't finish, where it is for the
@@ -37,6 +40,9 @@ const (
 func restoreFailureCause(err error) string {
 	if errors.As(err, new(dataFileHeld)) {
 		return restoreFailedHeld
+	}
+	if errors.Is(err, errLegalHoldPreventsPermanentDelete) {
+		return restoreFailedLegalHold
 	}
 	return ""
 }
@@ -48,7 +54,8 @@ type restoreFailure struct {
 	RequestedAt int64  `json:"requestedAt"`
 	FailedAt    int64  `json:"failedAt"`
 	// Cause is why, where it is for the person to know: another program held
-	// the data (restoreFailedHeld), "" for anything else.
+	// the data (restoreFailedHeld), a legal hold keeps it
+	// (restoreFailedLegalHold), "" for anything else.
 	Cause string `json:"cause,omitempty"`
 	// Kept is the work's folder holding the data the start refused, kept
 	// as long as the word (restore_start_refused.go).

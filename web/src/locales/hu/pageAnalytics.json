@@ -66,7 +66,6 @@
   },
   "noRecentViewers": "Ebben az időszakban nincsenek azonosított megtekintők.",
   "viewersHidden": "A szervezeted nem jeleníti meg, ki tekintette meg az oldalt; csak a megtekintések számát rögzíti.",
-  "memberFallback": "Munkaterületi tag",
   "anonymousSummary_one": "{{count}} névtelen egyedi látogatás szerepel megtekintői identitás nélkül.",
   "anonymousSummary_other": "{{count}} névtelen egyedi látogatás szerepel megtekintői identitás nélkül.",
   "pageIdentifiedHistory": "Megtekintési előzmények megjelenítése",

@@ -18,11 +18,12 @@
     "legalHoldError": "Aktiivinen säilyttämismääräys suojaa tätä sivua, joten sitä ei voi poistaa. Sivu voidaan poistaa, kun määräys on purettu.",
     "legalHoldErrorDatabase": "Aktiivinen säilyttämismääräys suojaa tätä tietokantaa, joten sitä ei voi poistaa. Se voidaan poistaa, kun määräys on purettu.",
     "deletePage": "Poistetaanko tämä sivu pysyvästi?",
+    "deletePageDetail": "Sivua säilytetään 30 päivää, minkä jälkeen se katoaa peruuttamattomasti. Siihen asti sen tiedostot vievät edelleen tallennustilaa. Voit palauttaa sivun tai poistaa sen heti kohdassa Asetukset → Suojaus → Tietojen säilytys.",
     "restoreToPrivate": "Palautetaanko tämä sivu?",
     "restoreToPrivateDetail": "Sen yläsivu on poistettu, joten sivu siirtyy yksityisiin sivuihisi ja sen aiemmat käyttöoikeudet poistuvat."
   },
   "toast": {
-    "deletedForever": "Poistettu pysyvästi",
+    "deletedForever": "Poistettu pysyvästi. Sivua säilytetään 30 päivää, minkä jälkeen se katoaa peruuttamattomasti.",
     "couldntDelete": "Sivun poistaminen epäonnistui",
     "couldntRestore": "Sivun palauttaminen epäonnistui",
     "deletingAlready": "Tätä sivua poistetaan jo pysyvästi. Se poistuu roskakorista, kun poisto on valmis.",
@@ -71,5 +72,6 @@
     "removeChoice": "Poista {{name}}"
   },
   "deleteForeverNotAllowed": "Tämän sivun pysyvä poistaminen edellyttää käyttöoikeutta, jota sinulla ei ole.",
-  "restoreNotAllowed": "Tämän sivun palauttaminen vaatii muokkausoikeuden. Pyydä palauttamista joltakulta, joka voi muokata sivua."
+  "restoreNotAllowed": "Tämän sivun palauttaminen vaatii muokkausoikeuden. Pyydä palauttamista joltakulta, joka voi muokata sivua.",
+  "restorePlaceNotAllowed": "Tämän sivun palauttaminen edellyttää muokkausoikeutta sen tiimitilaan. Pyydä jotakuta, joka voi muokata tiimitilaa, palauttamaan se."
 }

@@ -16,7 +16,7 @@
   "columns": {
     "name": "Sayfa adı",
     "creator": "Oluşturan",
-    "source": "Kaynak",
+    "source": "Konum",
     "edited": "Son düzenleme",
     "visited": "Son ziyaret",
     "created": "Oluşturulma",

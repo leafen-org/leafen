@@ -24,6 +24,7 @@ func init() {
 		"POST " + appPlatformRoomTicketPath: appOnly, "POST " + appPlatformGuestLinkMakePath: appOnly, "POST " + appPlatformGuestReportPath: appOnly,
 		// A guest's own, by the guest session's token (appGuestFromRequest).
 		"POST " + appPlatformGuestKVPath: guestOnly, "POST " + appPlatformGuestRoomTicketPath: guestOnly,
+		"GET " + appPlatformGuestStandingPath: guestOnly,
 	} {
 		nativeOperationsOfAppsOnly[nativeOperationShape(id)] = mark
 	}

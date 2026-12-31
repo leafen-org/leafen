@@ -172,7 +172,7 @@ export function permissionText(permission: AppPermission, t: Translate, language
 export type AppPermissionGroup = "data" | "accounts" | "outside" | "agents" | "confirmations" | "background" | "places";
 
 const PERMISSION_GROUPS: Record<AppPermissionGroup, readonly string[]> = {
-  data: ["personAccess", "lockedData", "groups"],
+  data: ["personAccess", "lockedData", "hiddenData", "perPersonData", "groups"],
   accounts: ["personCredential", "credentialUse", "outsideSignIn", "outsideSignInUse", "secret"],
   outside: ["directAddress", "relayAddress", "privateNetwork", "socket", "settingSocket", "webhook", "endpoint", "publicEndpoint", "endpointPages"],
   agents: ["toolWithoutApproval", "agentInstructions"],

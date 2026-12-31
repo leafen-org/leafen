@@ -285,7 +285,7 @@ func mapBlockCopyDatabaseFiles(app core.App, job storedBlockMoveJob, kind string
 		fileIDs = append(append(fileIDs, icons...), presets...)
 		if job.crossWorkspace() {
 			templateIcons, err := databaseTemplateIconFiles(
-				app, job.sourceWorkspace(), job.sourceOwner(), ids, personAccessSubject(job.ActorID))
+				app, job.sourceWorkspace(), job.sourceOwner(), ids, blockCopyDuplicationJob(job).sourceReader())
 			if err != nil {
 				return err
 			}
@@ -332,6 +332,13 @@ func copyBlockCopyDatabaseWindow(app core.App, job storedBlockMoveJob, state sto
 	}
 	if len(operations) > 0 {
 		if state.Kind == "data_source" {
+			sourceIDs, err := blockCopySourceIDs(app, job.ID)
+			if err != nil {
+				return err
+			}
+			if err := copyDatabasePropertyAccess(app, job.ID, job.ActorID, job.WorkspaceID, sourceIDs); err != nil {
+				return err
+			}
 			if err := nameBlockCopyDatabases(app, job, operations); err != nil {
 				return err
 			}
@@ -347,6 +354,7 @@ func copyBlockCopyDatabaseWindow(app core.App, job storedBlockMoveJob, state sto
 		); err != nil {
 			return err
 		}
+		batch.wroteRows(job.WorkspaceID, operations)
 		if err := saveBlockCopyDatabaseBatch(app, job, batches); err != nil {
 			return err
 		}
@@ -354,6 +362,11 @@ func copyBlockCopyDatabaseWindow(app core.App, job storedBlockMoveJob, state sto
 			return err
 		}
 		if err := recordWorkspaceDatabaseCopyActivities(app, blockCopyDuplicationJob(job), job.DestinationPageID, operations); err != nil {
+			return err
+		}
+	}
+	if done && state.Kind == "property" {
+		if err := nameDuplicatedVerificationPairs(app, job.ID, job.DestinationPageID); err != nil {
 			return err
 		}
 	}
@@ -431,7 +444,10 @@ func rollbackBlockCopyDatabaseLane(app core.App, job storedBlockMoveJob) (bool, 
 		}
 		return false, saveBlockCopyDatabaseBatch(app, job, batches)
 	}
-	return true, nil
+	if err := removeCopiedPropertyAccess(app, job.ID, job.DestinationPageID); err != nil {
+		return false, err
+	}
+	return true, markCopiedRowsGone(app, job.ID, job.WorkspaceID, job.DestinationPageID)
 }
 
 // saveBlockCopyDatabaseBatch keeps a database window's change to the

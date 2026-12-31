@@ -3,7 +3,9 @@ import { keptDatabaseStartRefusal } from "./databaseStartRefusal";
 import { sayGraphChangeRefusal } from "./graphChangeRefusal";
 import type { NativeGraphLaneEvent } from "./nativePageLaneEntries";
 import { keptChangeHeldOffReason, keptChangeRefusalSink, keptChangeRefusedMessage } from "./nativePageMutationFailure";
-import { pageGoneAnswer, tellRefusedChangeGone } from "./pageGoneNotice";
+import { movedAwayRefusal } from "./pageBusy";
+import { pageGoneAnswer, tellChangeOfMovedPage, tellRefusedChangeGone } from "./pageGoneNotice";
+import { leaveRefusedPageMadeHere, madeInMovedWorkspace } from "./pageMadeHereRefused";
 import type { ProductStatusSink } from "./productStatus";
 import { appToastStack } from "./productToast";
 import { noteRefusedBlocks } from "./ygoRecoveryRefusedBlocks";
@@ -22,6 +24,11 @@ import { sayWithWrittenWords, wordsTypedIn } from "./writtenWordsCopy";
  */
 export function sayKeptChangeRefused(session: Session, event: Extract<NativeGraphLaneEvent, { kind: "rejected" }>, shown: boolean, say: ProductStatusSink): void {
   const { error, pageId } = event;
+  // A page made here that the server refused leads back to where it was opened from, as one refused at once does.
+  if ((event.written as { kind?: unknown } | undefined)?.kind === "page_create") leaveRefusedPageMadeHere(pageId, error);
+  // Its workspace moved to another server: told with what was written, and nothing of it is said to be deleted.
+  const made = madeInMovedWorkspace(pageId);
+  if (made || movedAwayRefusal(error)) return void tellChangeOfMovedPage(session, pageId, event.written, made);
   noteRefusedBlocks(session.user.id, event);
   // A page's database start is said once, as that, by its sender where one is left (databaseStartRefusal.ts).
   const start = event.settings ? null : keptDatabaseStartRefusal(pageId, event.written, error);

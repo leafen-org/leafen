@@ -1,5 +1,6 @@
 // What an account wrote in a tab of the Leafen app's that no server has yet
-// (writtenHere.ts), and the files it changed offline (keptByServices.ts), taken
+// (writtenHere.ts), the files it changed offline (keptByServices.ts) and what
+// the installed apps left as not sent (appDataKept.ts), taken
 // from a server's earlier address to the one it moved to: a page's storage is
 // its address's alone, so words written in a messenger's box as the app was
 // closed away from its server were in no tab again once the server had moved.
@@ -16,13 +17,15 @@
 // doesn't know stays where it is. A few entries are given at once, or one
 // however large, handed over in pieces (`more`) in letters of ASCII alone, so
 // that a piece may end anywhere.
+import { APP_DATA } from "./appDataKept";
+import appsUnsentMoved from "./appsUnsentMoved.js?raw";
 import { kept, OWNER, SAVED } from "./keptByServices";
 import { LEFT_NOTE } from "./sendsFirstHere";
 import { AMONG, BYTES, LEFT_DATABASE, LEFT_STORE, mostTaken, QUICK, TAKEN } from "./writtenAsLeft";
 import { DATABASE, STORE, writtenNames } from "./writtenHere";
 import { TAB_REST_MARK } from "./tabRest";
 
-const CARRIED = `(is) => async (asked) => {
+const CARRIED = `(is, apps) => async (asked) => {
   if (window.top !== window || location.origin !== asked.origin) return;
   const answer = (said) => {
     const root = document.documentElement;
@@ -50,7 +53,7 @@ const CARRIED = `(is) => async (asked) => {
     return value.kind === "Blob" ? new Blob([bytes], { type: value.type }) : value.kind === "ArrayBuffer" ? bytes.buffer : bytes;
   };
   // What the pages here hold between two asks: what was given already, and what is on its way in pieces.
-  const held = (window.leafenCarries ??= { given: new Set(), gives: "", keeps: "" });
+  const held = (window.leafenCarries ??= { given: new Set(), apps: new Map(), gives: "", keeps: "" });
   const piece = () => {
     const text = held.gives.slice(0, is.piece);
     held.gives = held.gives.slice(is.piece);
@@ -105,7 +108,9 @@ const CARRIED = `(is) => async (asked) => {
     if (asked.keeps) {
       const given = JSON.parse(held.keeps + asked.keeps), names = [];
       held.keeps = "";
-      const entries = given.filter((one) => one.cache === undefined).map(({ key, entry, value }) => ({ key, entry, value: unpack(value) })).filter(({ key }) => ofWhom(key));
+      const left = given.filter((one) => one.left).map((one) => ({ ...one.left, text: one.value }));
+      if (left.length) for (const at of await apps.takes(asked.user, left)) names.push(JSON.stringify([left[at].slug, left[at].workspace, left[at].name, "app"]));
+      const entries = given.filter((one) => one.cache === undefined && !one.left).map(({ key, entry, value }) => ({ key, entry, value: unpack(value) })).filter(({ key }) => ofWhom(key));
       names.push(...await work("readwrite", (store) => {
         const kept = [];
         for (const { key, entry, value } of entries) {
@@ -152,6 +157,8 @@ const CARRIED = `(is) => async (asked) => {
         const files = await caches.open(cache), there = await files.match(place);
         if (ownChange(there) && there.headers.get(is.saved) === saved) await files.delete(place);
       }
+      const gone = asked.drops.map((name) => held.apps.get(name)).filter(Boolean);
+      if (gone.length) await apps.drops(asked.user, gone);
     }
     const found = await work("readonly", (store) => {
       const all = [], keys = store.getAllKeys();
@@ -176,6 +183,11 @@ const CARRIED = `(is) => async (asked) => {
         const saved = change.headers.get(is.saved);
         found.push({ name: JSON.stringify([holds, place, saved]), cache: holds, place, saved, headers: [...change.headers], change });
       }
+    }
+    for (const { text, ...left } of await apps.gives(asked.user)) {
+      const name = JSON.stringify([left.slug, left.workspace, left.name, "app"]);
+      if (!held.given.has(name)) held.apps.set(name, left);
+      found.push({ name, left, value: text });
     }
     const gives = [];
     let room = is.most;
@@ -206,5 +218,5 @@ export function writtenCarriedScript(): string {
   return `(${CARRIED})(${JSON.stringify({
     database: DATABASE, store: STORE, names: writtenNames, changes: kept.map(({ holds, changes }) => ({ holds, under: changes })), owner: OWNER, saved: SAVED,
     bytes: BYTES, beside: { database: LEFT_DATABASE, store: LEFT_STORE, taken: TAKEN, most: mostTaken, quick: QUICK, among: AMONG }, left: LEFT_NOTE, mark: TAB_REST_MARK, most: MOST, piece: PIECE,
-  })})`;
+  })}, (${appsUnsentMoved.replace(/^\s*\/\/.*\n/gmu, "").trim()})(${JSON.stringify(APP_DATA)}))`;
 }

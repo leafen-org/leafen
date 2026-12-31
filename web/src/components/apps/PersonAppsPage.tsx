@@ -8,6 +8,7 @@ import { AppMarket } from "@/components/appMarket/AppMarket";
 import { TopBar } from "@/components/page/TopBar";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { serverAdminHref } from "@/components/serverAdmin/serverAdminModel";
+import { requestSettingsWindow } from "@/components/settings/settingsWindowRequest";
 import { onAppsChanged } from "@/lib/appsChangedEvents";
 import { setDocumentChrome } from "@/lib/documentChrome";
 import { pushRoute } from "@/lib/router";
@@ -19,6 +20,7 @@ import { PersonAppPasswords } from "./PersonAppPasswords";
 import { PersonAppLocations } from "./PersonAppLocations";
 import { PersonAppSchedules } from "./PersonAppSchedules";
 import { latestReads, readUsableAppsNow } from "./useUsableApps";
+import { usePluginsLeavingMeOut } from "./usePluginsLeavingMeOut";
 import adminStyles from "@/components/admin/AdministratorApps.module.css";
 import rowButtonStyles from "@/components/admin/AdministratorSettingsPage.module.css";
 import browseStyles from "@/components/admin/AppBrowsePanel.module.css";
@@ -32,9 +34,11 @@ let lastApps: { userId: string; apps: UsableApp[] } | null = null;
 /**
  * "페이지 플러그인" (/apps): the page plugins a person may use — each in the
  * organization it is given to them in — opened from here, and below them what
- * they gave plugins, their app passwords and their schedules. The server's
- * administrators install every plugin and choose who uses it
- * (docs/app-platform.md 3); for one of them, "플러그인 추가" opens the market
+ * they gave plugins, their app passwords and their schedules. Someone who
+ * chooses their organization's people for its plugins finds below the list
+ * those on there for others than them, with the way to its settings. The
+ * server's administrators install every plugin, and each organization chooses
+ * who uses it (docs/app-platform.md 3); for an administrator, "플러그인 추가" opens the market
  * of page plugins over the page, as the organization's settings do — the
  * apps of the platform are added on the start screen.
  */
@@ -100,6 +104,7 @@ export default function PersonAppsPage() {
     // The list follows the search and the reader's language.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apps, i18n.language, query]);
+  const without = usePluginsLeavingMeOut(session, pages?.organizationId, apps);
   const several = (app: UsableApp) => (apps ?? []).filter((other) => other.installId === app.installId).length > 1;
 
   return (
@@ -142,8 +147,32 @@ export default function PersonAppsPage() {
               ))}
             </ul>
           </section>
-        ) : <p className={styles.note}>{t(apps.length ? "appPeople.none" : "appPeople.empty")}</p>
+        ) : apps.length || !without?.length ? (
+          <p className={styles.note} role={without ? undefined : "status"}>{t(apps.length ? "appPeople.none" : without ? "appPeople.empty" : "appPeople.loading")}</p>
+        ) : null
       ) : error ? null : <p className={`${styles.note} ${styles.loading}`} role="status" data-person-apps-loading>{t("appPeople.loading")}</p>}
+      {without?.length ? (
+        <section className={styles.section} data-person-apps-without-me>
+          <h2 className={styles.sectionTitle}>{t("appPeople.sections.withoutMe")}</h2>
+          <ul className={styles.apps}>
+            {without.map((app) => (
+              <li key={app.installId} className={styles.app} data-person-app-without-me={app.slug}>
+                <AppRowIcon tile name={appText(app.name, i18n.language)} iconUrl={app.iconUrl} />
+                <div className={styles.appText}>
+                  <span className={styles.appName}>{appText(app.name, i18n.language)}</span>
+                  <span className={styles.appReason}>{t("appHost.unavailable.notGrantedOrganization")}</span>
+                </div>
+                <div className={styles.appAction}>
+                  <button type="button" className={rowButtonStyles.secondaryButton} data-focus-return={`app-settings:${app.slug}`}
+                    onClick={() => requestSettingsWindow({ section: "organization", part: "apps", appRow: app.slug })}>
+                    {t("appHost.unavailable.openOrganizationApps")}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {/* After the list, so it doesn't push them down as it comes. */}
       {session && apps ? <PersonAppCredentials session={session} /> : null}
       {session && apps ? <PersonAppPasswords session={session} ready /> : null}

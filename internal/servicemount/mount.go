@@ -12,13 +12,12 @@ package servicemount
 
 // Mount mounts every service, in the order the start screen lists them after
 // the pages: the messenger, the drive and its office, then the platform's
-// installed apps. Every build carries the messenger, the drive and the
-// office, in early access, as the start screen says; only a build without
-// apps (leafen_noapps) leaves the platform out. Each of them then has its
-// own data file among the server's (internal/datafiles): opened as the
-// server starts, made from empty on a new server or one that never ran it,
-// and in every backup, restore, replica and upgrade. A program calls it
-// once, before it makes its server.
+// installed apps. Every build carries the messenger, the drive and the office;
+// only a build without apps (leafen_noapps) leaves the platform out. Each of
+// them then has its own data file among the server's (internal/datafiles):
+// opened as the server starts, made from empty on a new server or one that
+// never ran it, and in every backup, restore, replica and upgrade. A program
+// calls it once, before it makes its server.
 //
 // The server's administrators turn the messenger, the drive and the office
 // off (internal/app's service_switches.go), which each start of the server

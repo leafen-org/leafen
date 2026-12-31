@@ -83,11 +83,23 @@ func setAppDataSetupState(app core.App, workspace storedAppWorkspace, state stri
 // with its authority, both through the account's own connection.
 type appDataSession struct {
 	connectionID string
+	accountID    string
 	native       func(method, path string, body any) (map[string]any, error)
 	mcp          context.Context
 	// madeFor is what its steps are made for (appDataMadeFor), which keys
 	// their calls (stepCall).
 	madeFor string
+}
+
+// appDataCallRefused is a native call of an app's data session that was
+// answered with a refusal or a failure.
+type appDataCallRefused struct {
+	method, path string
+	status       int
+}
+
+func (refused *appDataCallRefused) Error() string {
+	return fmt.Sprintf("%s %s answered %d", refused.method, refused.path, refused.status)
 }
 
 func newAppDataSession(app core.App, install storedAppInstall, manifest appManifest, workspace storedAppWorkspace) (appDataSession, error) {
@@ -112,17 +124,21 @@ func newAppDataSession(app core.App, install storedAppInstall, manifest appManif
 			return nil, err
 		}
 		if result.Status >= 300 {
-			return nil, fmt.Errorf("%s %s answered %d", method, path, result.Status)
+			return nil, &appDataCallRefused{method: method, path: path, status: result.Status}
 		}
 		answer, _ := result.Body.(map[string]any)
 		return answer, nil
 	}
 	scoped := []mcpGovernanceWorkspace{{ID: workspace.WorkspaceID, OrganizationID: appTenancyOrganization(workspace.TenancyKey), Name: name}}
-	return appDataSession{connectionID: connectionID, native: native, madeFor: appDataMadeFor(install, workspace.TenancyKey, ""), mcp: context.WithValue(ctx, mcpAuthorityContextKey{}, mcpAuthority{
+	authority := mcpAuthority{
 		ConnectionID: connectionID, Resource: appDataSessionResource, PrincipalID: workspace.AccountID,
 		ClientID: appConnectionClientID + install.ID, ClientName: name, Scope: userKeyScopeStructure,
 		ScopedWorkspaces: scoped, ApprovedWorkspaces: scoped, WorkspaceIDs: []string{workspace.WorkspaceID},
-	})}, nil
+	}
+	return appDataSession{
+		connectionID: connectionID, accountID: workspace.AccountID, native: native, madeFor: appDataMadeFor(install, workspace.TenancyKey, ""),
+		mcp: context.WithValue(ctx, mcpAuthorityContextKey{}, authority),
+	}, nil
 }
 
 // runStep makes what one setup step says, as Leafen's MCP creation call,

@@ -1,0 +1,92 @@
+{
+  "understood": "Aceptar",
+  "open": "Abrir",
+  "turnOn": "Activar",
+  "others": "Ver qué más llegó desactivado",
+  "openSettings": "Abrir configuración",
+  "reading": "Cargando…",
+  "readFailed": "No se pudo cargar esto.",
+  "readAgain": "Reintentar",
+  "pressToOpen": "Presiona para abrir",
+  "pressToTurnOn": "Presiona para activar",
+  "off": {
+    "screen": "Este contenido incrustado de {{site}} está desactivado",
+    "screenAlone": "Este contenido incrustado está desactivado",
+    "picture": "Esta imagen de {{site}} está desactivada",
+    "pictureAlone": "Esta imagen está desactivada",
+    "video": "Este video de {{site}} está desactivado",
+    "videoAlone": "Este video está desactivado",
+    "audio": "Este audio de {{site}} está desactivado",
+    "audioAlone": "Este audio está desactivado",
+    "pdf": "Este PDF de {{site}} está desactivado",
+    "pdfAlone": "Este PDF está desactivado",
+    "file": "Este archivo de {{site}} está desactivado",
+    "fileAlone": "Este archivo está desactivado",
+    "htmlAlone": "Este HTML está desactivado",
+    "htmlNamed": "El HTML “{{name}}” está desactivado",
+    "appNamed": "El bloque de app “{{name}}” está desactivado",
+    "appAlone": "Este bloque de app está desactivado"
+  },
+  "gone": "Ya no se encuentra lo que había aquí.",
+  "barred": "La configuración de tu organización mantiene esto desactivado.",
+  "stillOff": "Esto sigue desactivado.",
+  "whoTurnsOn": "Alguien que pueda editar esta página puede activarlo.",
+  "whoTurnsOnHtml": "Alguien que pueda editar la página donde está puede activarlo.",
+  "blank": "¿A dónde debe enviar?",
+  "blankDetail": "Llegó sin dirección ni destinatario. En cuanto agregues uno de los dos, se activa.",
+  "failed": "No se pudo activar. Inténtalo de nuevo.",
+  "button": {
+    "title": "¿Activar este botón?",
+    "titleNamed": "¿Activar “{{name}}”?",
+    "detail": "Este botón llegó con una importación y envía a un lugar fuera de Leafen. Una vez activado, funciona para todos."
+  },
+  "automation": {
+    "title": "¿Activar esta automatización?",
+    "titleNamed": "¿Activar “{{name}}”?",
+    "detail": "Esta automatización llegó con una importación. Una vez activada, se ejecuta automáticamente.",
+    "blankDetail": "Llegó sin dirección ni destinatario. Agrega uno de los dos y luego actívala."
+  },
+  "frame": {
+    "screen": {
+      "title": "¿Abrir este contenido incrustado de otro sitio?",
+      "detail": "Llegó con una importación. Una vez que se abra, todas las personas que vean esta página verán este contenido y se conectarán a ese sitio."
+    },
+    "picture": {
+      "title": "¿Abrir esta imagen de otro sitio?",
+      "detail": "Llegó con una importación. Una vez que se abra, todas las personas que vean esta página verán este contenido y se conectarán a ese sitio."
+    },
+    "video": {
+      "title": "¿Abrir este video de otro sitio?",
+      "detail": "Llegó con una importación. Una vez que se abra, todas las personas que vean esta página verán este contenido y se conectarán a ese sitio."
+    },
+    "audio": {
+      "title": "¿Abrir este audio de otro sitio?",
+      "detail": "Llegó con una importación. Una vez que se abra, todas las personas que vean esta página verán este contenido y se conectarán a ese sitio."
+    },
+    "pdf": {
+      "title": "¿Abrir este PDF de otro sitio?",
+      "detail": "Llegó con una importación. Una vez que se abra, todas las personas que vean esta página verán este contenido y se conectarán a ese sitio."
+    },
+    "file": {
+      "title": "¿Abrir este archivo de otro sitio?",
+      "detail": "Este enlace a un archivo llegó con una importación. Una vez abierto, todas las personas que vean esta página podrán usarlo."
+    }
+  },
+  "html": {
+    "title": "¿Abrir este HTML?",
+    "titleNamed": "¿Abrir “{{name}}”?",
+    "detail": "Este HTML llegó con una importación. No puede leer nada en Leafen, pero puede conectarse a otros sitios. Nunca escribas una contraseña en él."
+  },
+  "app": {
+    "title": "¿Activar este bloque de app?",
+    "titleNamed": "¿Activar el bloque de app “{{name}}”?",
+    "detail": "Llegó con una importación. Una vez activado, la app se ejecuta con la configuración que llegó con el bloque."
+  },
+  "step": {
+    "off": "Desactivado: {{type}}",
+    "offTo": "Desactivado: {{type}} a {{site}}",
+    "blank": "Aún sin destinatario: {{type}}",
+    "fill": "Agregar destinatario",
+    "replace": "Reemplazar por uno propio"
+  }
+}

@@ -27,6 +27,7 @@ const READS_MESSAGE = new Map([
   ['src/components/editor/useHtmlFrame.ts', 'telling HTML turned off apart'],
   ['src/components/editor/richtextEquation.ts', 'the author\'s equation\'s mistake'],
   ['src/components/editor/MermaidPreview.tsx', 'the author\'s diagram\'s mistake'],
+  ['src/components/editor/diagramDraw.ts', 'the author\'s diagram\'s mistake, which MermaidPreview.tsx shows'],
   ['src/lib/fileUrls.ts', 'telling a network failure apart'],
   ['src/lib/serverKeyPin.ts', 'telling a certificate the server didn\'t sign apart from an unreachable server'],
 ])

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -210,6 +211,7 @@ func (ahead *databaseClosureAhead) read(ctx context.Context, app core.App) error
 	}
 	defer func() { <-databaseQueryRunSlots() }()
 	return runReadSnapshot(ctx, app, func(readApp core.App) error {
+		ask.closure.context.Closed = ask.closure.context.Closed.in(readApp)
 		rows, _, err := ask.closure.load(readApp, ask.owner, ask.pageID)
 		if err != nil {
 			return err
@@ -263,6 +265,7 @@ func (closure *databaseRowDependencyClosure) aheadKey(owner, pageID string) stri
 	write(owner, pageID)
 	write(context.readablePages(pageID)...)
 	write(sortedKeys(context.Hidden)...)
+	write(context.Closed.marks()...)
 	write(sortedKeys(context.UnavailableRelations)...)
 	write(sortedKeys(context.UnreadRelations)...)
 	for _, id := range slices.Sorted(maps.Keys(context.PropertiesByID)) {
@@ -277,12 +280,22 @@ func (closure *databaseRowDependencyClosure) aheadKey(owner, pageID string) stri
 	write(slices.Sorted(slices.Values(closure.pending))...)
 	steps := make([]string, 0, len(closure.steps)+len(closure.done))
 	for _, step := range closure.steps {
-		steps = append(steps, "step\x00"+step.rowID+"\x00"+step.propertyID)
+		steps = append(steps, "step\x00"+step.key())
 	}
 	for step := range closure.done {
-		steps = append(steps, "done\x00"+step.rowID+"\x00"+step.propertyID)
+		steps = append(steps, "done\x00"+step.key())
 	}
 	slices.Sort(steps)
 	write(steps...)
 	return hex.EncodeToString(hash.Sum(nil))
+}
+
+// key tells the step by what it reads: its row, its property and, of a
+// relation a formula goes on over, the names it goes on with.
+func (step databaseRowDependencyStep) key() string {
+	key := step.rowID + "\x00" + step.propertyID
+	if step.naming != nil {
+		key += "\x00" + strconv.Itoa(step.after) + "\x00" + step.naming.key
+	}
+	return key
 }

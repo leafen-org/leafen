@@ -130,6 +130,9 @@ func finishAppliedRestore(dataDir string, before restoreBeforeStart) error {
 	if before.pending.Kind == restoreKindReset {
 		work := restoreWorkDir(dataDir)
 		if _, state, err := readRestoreStatus(dataDir); err == nil && state != nil {
+			if asideOf(work, *state).Held {
+				state.Before = ""
+			}
 			if err := errors.Join(releaseRestoreKeep(work, *state), removeIfThere(filepath.Join(work, restoreStateName))); err != nil {
 				return err
 			}
@@ -138,10 +141,13 @@ func finishAppliedRestore(dataDir string, before restoreBeforeStart) error {
 			return err
 		}
 	}
-	if before.pending.KeepsUndone {
-		return keepUndone(restoreWorkDir(dataDir), before.pending.Keep, time.Now())
+	work, folder := restoreWorkDir(dataDir), before.pending.Keep
+	// A reset isn't made while anything is held (resetKeptBack).
+	held := before.pending.Kind == restoreKindUndo && heldAside(work, folder)
+	if before.pending.KeepsUndone || held {
+		return keepUndone(work, folder, time.Now(), before.pending.KeepsUndone, held)
 	}
-	return dropRestoreFolder(filepath.Join(restoreWorkDir(dataDir), before.pending.Keep))
+	return dropRestoreFolder(filepath.Join(work, folder))
 }
 
 // forgetRestoreFailure lets go of the word of a restore that couldn't finish

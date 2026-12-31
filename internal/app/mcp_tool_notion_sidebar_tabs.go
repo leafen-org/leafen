@@ -42,7 +42,7 @@ var (
 
 type notionMCPSidebarTab struct {
 	ID        string `json:"id,omitempty" jsonschema:"home, the id get-sidebar-tabs gave Leafen's one list"`
-	Name      string `json:"name" jsonschema:"The list's name; empty for the name the screen gives it"`
+	Name      string `json:"name" jsonschema:"The list's name, for agents alone: the screen shows none"`
 	Icon      string `json:"icon,omitempty" jsonschema:"Leafen's sidebar shows no tab icon: leave it out"`
 	Shortcuts []any  `json:"shortcuts" jsonschema:"Ordered shortcuts: ids or objects from shortcutCatalog, each kept with its id"`
 	Sections  []any  `json:"sections" jsonschema:"Ordered sections: ids or objects from sectionCatalog, each kept with its id"`
@@ -103,10 +103,11 @@ func mcpSidebarWorkspace(ctx context.Context, app core.App) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if len(authority.WorkspaceIDs) != 1 {
+	own := authority.ownWorkspaceIDs()
+	if len(own) != 1 {
 		return "", mcpWorkspaceNeeded(authority, "")
 	}
-	return authority.WorkspaceIDs[0], nil
+	return own[0], nil
 }
 
 // notionMCPSidebarTabs writes a layout as Notion's one-tab config.
@@ -216,6 +217,9 @@ func updateMCPSidebarTabs(ctx context.Context, app core.App, input notionMCPSide
 	}
 	if next.Sections, err = reader.sections(tab.Sections); err != nil {
 		return nil, notionMCPSidebarTabsOutput{}, err
+	}
+	if tab.Name != "" && tab.Name != current.HomeName {
+		reader.warnings = append(reader.warnings, "Leafen's sidebar shows no name for its one list, so the name is kept for agents alone")
 	}
 	next.HomeName, next.Tabs = tab.Name, []sidebarLayoutTabWire{}
 	result, err := mcpNativeCall(ctx, "PUT", "/workspaces/"+workspaceID+"/sidebar-layout", "", next)

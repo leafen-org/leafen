@@ -119,6 +119,11 @@ func administratorServiceLines(event *core.RequestEvent, pages administratorServ
 			}
 			continue
 		}
+		if service.StartTroubles != nil && serviceAnswers(ctx, service) {
+			for _, one := range service.StartTroubles(ctx) {
+				list.StartTroubles = append(list.StartTroubles, administratorStartTrouble(one))
+			}
+		}
 		for _, line := range serviceLinesNow(ctx, service, readerID) {
 			item := administratorService{ID: line.ID, State: administratorServiceRunning, People: line.People,
 				StorageBytes: line.StorageBytes, Name: line.Name, Path: line.Path, Icon: line.Icon}

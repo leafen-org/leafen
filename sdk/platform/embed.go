@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-//go:embed LICENSE AGENTS.md worker/*.go.txt ui/leafen.js ui/leafen-doc.js
+//go:embed LICENSE AGENTS.md worker/*.go.txt ui/leafen.js ui/leafen-doc.js ui/leafen-room.js
 var Files embed.FS
 
 // Paths are the names of the files here by where an app keeps each. The

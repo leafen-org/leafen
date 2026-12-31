@@ -189,7 +189,8 @@ browser that asked logs in only once the number the approval gave is entered
 on its own login screen, within 5 minutes, once; after five wrong numbers the
 screen asks for a new code. If your agent shows you a number for a login you
 didn't ask for, don't enter it anywhere. The approval goes to your inbox, and the
-device appears in your devices list. The agent never sees a password or a
+device appears in your devices list with the agent's name, and is logged out
+when you disconnect that agent. The agent never sees a password or a
 code of its own: it only approves the code on a login screen, one it opened
 with your yes or one you sent it. Turn this off with **Login approval by
 agents** in Settings → Account → **Devices**.
@@ -385,7 +386,10 @@ on one server at a time. **Remove** on an account's row logs it out on its
 server and takes it off the list. However an account is logged out — from the
 workspace menu, from another account's menu or with **Remove** — one with no
 other way back in, such as a password, a passkey or another device logged in,
-is asked about first; keeping it goes back where you asked. **Add another account** → **Add an account on another server**
+is asked about first; keeping it goes back where you asked. **Log out of all accounts**, at the foot of
+the menu while more than one is logged in, does the same for each in turn, on
+this server and the others: keeping one ends it there, and the message names
+the accounts still logged in. **Add another account** → **Add an account on another server**
 takes that server's address or a link it gave you, such as an invitation: the
 link opens there first, so its invitation is the way in, in the language you
 read now, and you land where it leads. A server that isn't set up yet is set up

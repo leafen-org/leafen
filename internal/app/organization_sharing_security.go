@@ -145,6 +145,9 @@ func readOrganizationSharingSecurityPolicy(
 			return err
 		}
 		response = sharingSecurityPolicyResponse(policy, version)
+		if response.WorkspaceCount, err = organizationWorkspaceCount(txApp, organizationID); err != nil {
+			return err
+		}
 		if policy.PublicWebSharing == 0 {
 			response.PublicContentKept, err = publicContentKeptBy(txApp, publicBanSharingSecurity, organizationID, "")
 		}
@@ -299,6 +302,9 @@ func updateOrganizationSharingSecurityPolicy(
 			policy = next
 		}
 		response.Policy = sharingSecurityPolicyResponse(policy, nextVersion)
+		if response.Policy.WorkspaceCount, err = organizationWorkspaceCount(txApp, organizationID); err != nil {
+			return err
+		}
 		response.Receipt = organizationSharingSecurityPolicyReceipt{RequestID: input.RequestID, PolicyVersion: nextVersion}
 		encoded, err := json.Marshal(response)
 		if err != nil || len(encoded) > organizationSharingSecurityResponseBytes {
@@ -318,6 +324,16 @@ func updateOrganizationSharingSecurityPolicy(
 		return pruneOrganizationSharingSecurityReceipts(txApp, organizationID)
 	})
 	return response, err
+}
+
+// organizationWorkspaceCount is how many workspaces an organization has, each
+// of which its one policy rules: the settings opened from one of them say so.
+func organizationWorkspaceCount(app core.App, organizationID string) (*int, error) {
+	var count int
+	err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_workspaces}}
+		WHERE [[organization]]={:organizationId} AND [[deletion_job_id]]=''`).
+		Bind(dbx.Params{"organizationId": organizationID}).Row(&count)
+	return &count, err
 }
 
 func loadOrganizationSharingSecurityPolicy(app core.App, organizationID string) (storedOrganizationSharingSecurityPolicy, error) {

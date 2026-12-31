@@ -4,7 +4,7 @@
 // writing (writtenAsLeft.ts) so that it waits for nothing there either; the browser has it on the disk whether the page
 // is there by then or not.
 import { endUnderWay } from "./storesFreed";
-import { AMONG, marked, openLeft, putAsLeft, putQuickly, quickOff, sayPut, untilLanded, type Left } from "./writtenAsLeft";
+import { AMONG, marked, openLeft, putAsLeft, putBeside, putQuickly, quickOff, sayPut, untilLanded, type Left } from "./writtenAsLeft";
 import { entryKey, open, STORE, type WrittenName } from "./writtenHere";
 
 export { landsLate } from "./writtenAsLeft";
@@ -67,6 +67,32 @@ function putAmongWriting(left: Left[]): boolean {
   // What was put beside of the same before would be taken in after it.
   for (const one of left) if (!("without" in one && putQuickly(one))) quickOff(one.key);
   sayPut(left);
+  return true;
+}
+/** Safari's engine: a tab being closed has the first of what it asked of its databases done, and no more. */
+const doesTheFirst = typeof navigator !== "undefined" && /Apple Computer/u.test(navigator.vendor);
+/**
+ * Puts something small as it is written, a key at a time, so that a page that hears of nothing more — its engine at
+ * something else, closed or killed meanwhile — has put it all the same: asked for whole, nothing of it waits for the page.
+ * A page or a browser that is killed leaves it there; a computer that loses its power may lose the last of it, as nothing
+ * waits for the disk. In Safari's engine it goes in the quick place alone: what is put as the page goes is then the first
+ * its database is asked. `news` where there was none before, or is none now: whoever looks for it has to look anew.
+ * `beside` it, what changes with it: all of them are put, or none.
+ */
+export function writeAsWritten(userId: string, written: EntryAtOnce, news: boolean, beside: EntryAtOnce[] = []): boolean {
+  const left = marked([written, ...beside].map(({ name, entry, value }) => ({ key: entryKey(name, userId, entry), value })));
+  news ||= beside.length > 0;
+  if (doesTheFirst || !database) {
+    if (!news && putQuickly(left[0])) return true;
+    return putAsLeft(null, left);
+  }
+  try {
+    putBeside(database, left, news ? "strict" : "relaxed");
+  } catch {
+    readyAtOnce();
+    return putAsLeft(null, left);
+  }
+  if (news) sayPut(left);
   return true;
 }
 /** Takes an entry put so `meanwhile` off again: nothing is to be kept of it after all. */

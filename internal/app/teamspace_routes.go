@@ -11,6 +11,7 @@ import (
 func registerTeamspaceRoutes(event *core.ServeEvent, roomInvalidator workspaceRoomInvalidator) {
 	event.Router.GET(apiRoot+teamspaceSnapshotPath, readTeamspaceSnapshot)
 	event.Router.GET(apiRoot+teamspaceManagementPath, readTeamspaceManagement)
+	event.Router.GET(apiRoot+teamspaceJoinRequestsPath, readTeamspaceJoinRequestStates)
 	event.Router.POST(apiRoot+teamspaceMutationPath, func(request *core.RequestEvent) error {
 		return mutateTeamspace(request, roomInvalidator)
 	}).Bind(requestBodyLimit(teamspaceMutationMaxBodyBytes))
@@ -76,7 +77,16 @@ func mutateTeamspace(event *core.RequestEvent, roomInvalidator workspaceRoomInva
 		return teamspaceRouteError(event, bodyRefusal(errTeamspaceInvalid, "teamspace change", err), "mutation-input", "")
 	}
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
-	response, fresh, err := executeTeamspaceMutation(event.Request.Context(), event.App, roomInvalidator, user.Id, workspaceID, input)
+	// An agent's change that opens again what was kept from being published asks its person (agent_page_opening_ask.go).
+	if asked, err := askBeforeOpening(event, func() (pageOpening, error) {
+		return teamspaceMutationOpening(event.App, user.Id, workspaceID, input)
+	}); asked {
+		return err
+	}
+	response, fresh, err := executeTeamspaceMutationAsked(event.Request.Context(), event.App, roomInvalidator, user.Id, workspaceID, input, askAsMade(event))
+	if errors.Is(err, errUserKeyAsked) {
+		return nil
+	}
 	// A change refused to one who sees the teamspace says why (teamspace_member_change_refusal.go).
 	if refusal := teamspaceChangeRefusal(event.App, user.Id, workspaceID, input, err); refusal.code != "" {
 		if refusal.field != "" {

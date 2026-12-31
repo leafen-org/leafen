@@ -55,6 +55,9 @@ var productFileNamingRecords = []productFileNamingRecord{
 			ON [[naming]].[[page_id]] = [[naming_page]].[[id]] AND [[naming]].[[type]] = '` + graphBlockTypeButton + `'`,
 		workspace: `[[naming_page]].[[workspace]]`, text: `[[naming]].[[content]]`},
 	{from: `{{leafen_block_trash_tombstones}} AS [[naming]]`, text: `[[naming]].[[snapshot_json]]`},
+	// What came from outside turned off, a step that gives the file beside a
+	// picture of another site's: nothing else names it till it is on.
+	{from: `{{leafen_held_things}} AS [[naming]]`, text: `[[naming]].[[value_json]]`},
 	// What an import has brought before a page holds it, till it is done or
 	// canceled: one takes days, and one that failed may be gone on with.
 	{from: `{{leafen_jobs}} AS [[naming_job]] JOIN {{leafen_notion_import_file_tasks}} AS [[naming]] ON [[naming]].[[job_id]] = [[naming_job]].[[id]]`,

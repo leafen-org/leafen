@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "አዝራሩን ማስኬድ አልተቻለም",
   "buttonExecutionPropertyClosed": "ይህ አዝራር ማየት ወይም መቀየር የማይችሉትን ንብረት ስለሚጠቀም አልሰራም። ለዳታቤዙ ሙሉ መዳረሻ ያለውን ሰው ንብረቱን እንዲከፍትልዎ ይጠይቁ።",
   "buttonExecutionRefused": "ይህ የአዝራር ንብረት ሊከናወን የማይችል እርምጃ አለው። “ንብረት አርትዕ” ውስጥ ይፈትሹት።",
+  "buttonExecutionRulesAgain": "ይህ አዝራር አልሰራም፦ ማጣሪያው የሚጠቀምበት ንብረት ዓይነቱ ተቀይሯል። በአዝራሩ “ንብረት አርትዕ” ውስጥ ማጣሪያውን እንደገና ይምረጡ።",
   "buttonExecutionTargetMissing": "ይህ የአዝራር ንብረት እርምጃ የሚያመለክተው ዳታቤዝ ወይም ገጽ እዚህ የለም። “ንብረት አርትዕ” ውስጥ እንደገና ይምረጡት።",
   "calendarWeekdays": {
     "sun": "እሑድ",
@@ -199,7 +200,6 @@
       "sentDone_other": "{{count}} ጊዜ ተልኳል · አብቅቷል"
     },
     "acknowledgedBy": "{{name}} አረጋግጠዋል · {{at}}",
-    "someone": "አንድ ሰው",
     "acknowledge": "አረጋግጥ",
     "acknowledgeFailed": "ማረጋገጥ አልተቻለም። እንደገና ይሞክሩ።"
   },
@@ -228,7 +228,6 @@
   "linkPage": "ገጽ አገናኝ",
   "unlinkPage": "ገጹን ከግንኙነቱ አስወግድ",
   "movePage": "ቅደም ተከተሉን ለመቀየር ይጎትቱ",
-  "buttonUndoFailed": "ያንን መቀልበስ አልተቻለም",
   "linkExisting": "ነባር ገጽ አገናኝ",
   "addNewPage": "አዲስ ገጽ አክል",
   "newRelatedPage": "አዲስ ተዛማጅ ገጽ ፍጠር",

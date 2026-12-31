@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { resolvedLanguageForPreference, switchLanguage } from "@/i18n";
 import { publicContentPageWindow } from "@/lib/publicContentDocument";
 import { createViewLinkContentService } from "@/lib/publicContentService";
-import { PublicPageHrefContext } from "@/lib/publicPageLinks";
+import { opensNoPage, PublicPageHrefContext } from "@/lib/publicPageLinks";
 import { PublicPageSourceContext, type PublicPageSource } from "@/lib/publicPageSource";
 import { chooseLinkedDatabaseView } from "@/lib/databaseViewChoice";
 import { setDocumentChrome } from "@/lib/documentChrome";
@@ -21,9 +21,10 @@ import { TopBar } from "./page/TopBar";
 import { PublicNotFound } from "./PublicNotFound";
 import { SharedPageLoading } from "./SharedPageLoading";
 import { publicPageOpening, viewLinkOpeningSuffix } from "@/lib/publicOpeningShape";
-import { insideViewFrame, viewLinkFrameFor } from "@/lib/viewLinkScreen";
+import { insideViewFrame, sendableViewSecret, viewLinkFrameFor } from "@/lib/viewLinkScreen";
 import { viewLinkErrorCodes } from "@/viewLinkWire.generated";
 import { ViewLinkFrameHost } from "./ViewLinkFrameHost";
+import { OwnFrameAway } from "./OwnFrameAway";
 import styles from "./page/PageView.module.css";
 import frameStyles from "./ViewLinkView.module.css";
 import scrollers from "./VerticalScroller.module.css";
@@ -46,15 +47,17 @@ function presentedViewSlide() {
 /** The secret the page around a frame passes it, after "#" as the token. */
 function frameSecret() {
   if (typeof window === "undefined" || !insideViewFrame()) return "";
-  return new URLSearchParams(window.location.hash.slice(1)).get("secret") ?? "";
+  const secret = new URLSearchParams(window.location.hash.slice(1)).get("secret") ?? "";
+  return sendableViewSecret(secret) ? secret : "";
 }
 
 /**
  * A view link's page: read-only, at the screen size, theme and language the
  * link was made with (a database on the view it names), for an agent's browser to capture. A browser
  * wider than a tablet or phone screen shows the page in a frame of that size,
- * so the page lays itself out as on that screen. Links to other pages stay
- * plain, as the link shows its one page.
+ * so the page lays itself out as on that screen. What names another page, a
+ * database's row among them, opens nothing, as the link shows its one page
+ * (opensNoPage).
  */
 export function ViewLinkView() {
   const { t } = useTranslation(["sharedPageView", "common"]);
@@ -64,6 +67,7 @@ export function ViewLinkView() {
   // The secret a person typed lives in this tab's memory only; an agent's
   // browser sends it in a header instead, so the page never sees it.
   const [secret, setSecret] = useState(frameSecret);
+  const [frame, setFrame] = useState<HTMLIFrameElement | null>(null);
   const service = useMemo(() => createViewLinkContentService(token, secret), [secret, token]);
   const { state, page, reload } = usePublicContentDocument(service, undefined, undefined);
   const view = state.status === "ready" ? state.document.view : undefined;
@@ -75,7 +79,6 @@ export function ViewLinkView() {
       { pageId, sourceRevision, ...(graphCursor ? { graphCursor } : {}) }, { signal },
     ).then(publicContentPageWindow),
   }, [service, sourceRevision]);
-  const pageLinkHref = useMemo(() => () => "#", []);
 
   // Another view link opened in this tab changes only what follows "#",
   // which doesn't reload the page: load it afresh, its secret not carried.
@@ -138,7 +141,8 @@ export function ViewLinkView() {
   if (frameScreen) {
     return (
       <ViewLinkFrameHost screen={frameScreen}>
-        <iframe className={frameStyles.frame} data-view-link-frame title={page.page.title || t("sharedPageView:title")}
+        <OwnFrameAway frame={frame} />
+        <iframe ref={setFrame} className={frameStyles.frame} data-view-link-frame title={page.page.title || t("sharedPageView:title")}
           src={`${pagesAddress("/view")}?frame=1#token=${encodeURIComponent(token)}${secret ? `&secret=${encodeURIComponent(secret)}` : ""}${slide !== null ? `&present=${slide}` : ""}${viewLinkOpeningSuffix(publicPageOpening(page.page))}`}
           width={frameScreen.width} height={frameScreen.height} />
       </ViewLinkFrameHost>
@@ -154,8 +158,8 @@ export function ViewLinkView() {
     );
   }
   return (
-    <div data-view-link={viewport}>
-      <PublicPageHrefContext.Provider value={pageLinkHref}>
+    <div className={frameStyles.shown} data-view-link={viewport}>
+      <PublicPageHrefContext.Provider value={opensNoPage}>
         <PublicPageSourceContext.Provider value={pageSource}>
           <PublicContentPage document={page} viewLinkFileKey={view?.fileKey} pages={state.document.pages} />
         </PublicPageSourceContext.Provider>
@@ -167,14 +171,26 @@ export function ViewLinkView() {
 /**
  * A view link made with a secret asks for it first, for an agent that types
  * rather than sending it in a header; a wrong one says so, and enough of them
- * close the link.
+ * close the link. A secret is letters a header carries (sendableViewSecret),
+ * so what holds any other — typed with a Korean keyboard on — is wrong here,
+ * without being sent or counted.
  */
 function ViewLinkSecretForm({ wrong, onOpen }: { wrong: boolean; onOpen(secret: string): void }) {
   const { t } = useTranslation(["sharedPageView", "common"]);
   const [value, setValue] = useState("");
-  const submit = (event: FormEvent) => {
+  const [unsendable, setUnsendable] = useState(false);
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (value.trim()) onOpen(value.trim());
+    const typed = value.trim();
+    if (!typed) return;
+    if (sendableViewSecret(typed)) {
+      onOpen(typed);
+      return;
+    }
+    setUnsendable(true);
+    setValue("");
+    // The button pressed is off again until something is typed.
+    event.currentTarget.querySelector("input")?.focus();
   };
   return (
     <div className={scrollers.windowToEdges}>
@@ -185,7 +201,7 @@ function ViewLinkSecretForm({ wrong, onOpen }: { wrong: boolean; onOpen(secret: 
         <input className={frameStyles.secretInput} type="password" autoComplete="off" autoFocus
           aria-label={t("sharedPageView:viewSecretLabel")} placeholder={t("sharedPageView:viewSecretLabel")}
           value={value} onChange={(event) => setValue(event.target.value)} />
-        {wrong && <p className={frameStyles.secretWrong} role="alert">{t("sharedPageView:viewSecretWrong")}</p>}
+        {(wrong || unsendable) && <p className={frameStyles.secretWrong} role="alert">{t("sharedPageView:viewSecretWrong")}</p>}
         <div className={styles.missingActions}>
           <button type="submit" className={styles.restoreButton} disabled={!value.trim()}>{t("sharedPageView:viewSecretOpen")}</button>
         </div>

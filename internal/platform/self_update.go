@@ -57,8 +57,8 @@ func (service *Service) UpdateApp(ctx context.Context, listed appupdate.Listed) 
 	if wait := kept.Worth(listed, app.fromList(listed.Catalog), later, now); wait != "" {
 		return came(wait, false, nil)
 	}
-	// An app whose file can't be used would begin without its data.
-	if app.data == nil {
+	// An app whose file can't be used would begin without its data; one whose data is only ahead of it is opened by a later version.
+	if app.data == nil && app.ahead == 0 {
 		return came(appupdate.Unusable, false, nil)
 	}
 	asked := catalogAsked{Catalog: listed.Catalog, App: listed.App}
@@ -75,6 +75,9 @@ func (service *Service) UpdateApp(ctx context.Context, listed appupdate.Listed) 
 	case got.SHA256 != listed.Package:
 		// The list was read again meanwhile: the next look has it.
 		return came(appupdate.Held, false, nil)
+	}
+	if app.data == nil && len(pack.Manifest.Storage.Migrations) < app.ahead {
+		return came(appupdate.Unusable, false, nil)
 	}
 	found := appupdate.Found{Revoked: service.revocations(ctx).Revoked(pack.SignedBy, pack.Digest) != "", OtherKey: pack.SignedBy != app.signedBy,
 		AsksMore: app.opened.waits(pack.Manifest)}
@@ -125,7 +128,7 @@ func (service *Service) UpdateWaits(ctx context.Context, listed appupdate.Listed
 		return appupdate.Unread
 	}
 	wait := kept.Says(listed, app.fromList(listed.Catalog), appupdate.Later(service.checks.VersionChange), time.Now())
-	if wait == "" && app.data == nil {
+	if wait == "" && app.data == nil && app.ahead == 0 {
 		return appupdate.Unusable
 	}
 	return wait

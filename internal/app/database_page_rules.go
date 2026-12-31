@@ -36,8 +36,6 @@ var databasePageRuleRoles = map[string]bool{"view": true, "comment": true, "edit
 
 type storedDatabasePageRule struct {
 	ID           string `db:"id"`
-	Owner        string `db:"owner"`
-	PageID       string `db:"page_id"`
 	DataSourceID string `db:"data_source_id"`
 	PropertyID   string `db:"property_id"`
 	Role         string `db:"role"`
@@ -51,7 +49,8 @@ func registerDatabasePageRuleRoutes(event *core.ServeEvent) {
 }
 
 // loadDatabasePageRules lists a database page's rules and the properties a
-// rule may name, those of its own data sources.
+// rule may name, those of its own data sources: a deleted one only while a
+// rule from before names it, for that rule still gives what it gave.
 func loadDatabasePageRules(app core.App, workspaceID, pageID string) (publicMutationPageRules, error) {
 	response := publicMutationPageRules{Rules: []publicMutationPageRule{}, Properties: []publicMutationRuleProperty{}}
 	properties := []struct {
@@ -59,19 +58,26 @@ func loadDatabasePageRules(app core.App, workspaceID, pageID string) (publicMuta
 		ID           string `db:"id"`
 		Name         string `db:"name"`
 		Type         string `db:"type"`
+		Trashed      bool   `db:"trashed"`
 	}{}
+	params := dbx.Params{"workspaceId": workspaceID, "pageId": pageID}
+	pages, err := databasePartPagesSQL(app, params, "pageId")
+	if err != nil {
+		return response, err
+	}
 	// The page's sources are found by the page; the workspace is read after
 	// (+), or SQLite, which keeps no statistics, reads the workspace's every
 	// source.
 	if err := app.DB().NewQuery(`
-		SELECT [[property]].[[data_source_id]],[[property]].[[id]],[[property]].[[name]],[[property]].[[type]]
+		SELECT [[property]].[[data_source_id]],[[property]].[[id]],[[property]].[[name]],[[property]].[[type]],
+			NOT ` + databasePropertyNotTrashedSQL("[[property]].[[id]]") + ` AS [[trashed]]
 		FROM {{leafen_database_properties}} [[property]]
 		JOIN {{leafen_data_sources}} [[source]] ON [[source]].[[id]]=[[property]].[[data_source_id]]
-			AND [[source]].[[page_id]]={:pageId} AND +[[source]].[[workspace_id]]={:workspaceId}
-		WHERE [[property]].[[workspace_id]]={:workspaceId} AND [[property]].[[page_id]]={:pageId}
+			AND [[source]].[[page_id]] IN (` + pages + `) AND +[[source]].[[workspace_id]]={:workspaceId}
+		WHERE [[property]].[[workspace_id]]={:workspaceId} AND [[property]].[[page_id]] IN (` + pages + `)
 			AND [[property]].[[type]] IN ('person','created_by','last_edited_by')
 		ORDER BY [[property]].[[data_source_id]],[[property]].[[position]],[[property]].[[id]]
-	`).Bind(dbx.Params{"workspaceId": workspaceID, "pageId": pageID}).All(&properties); err != nil {
+	`).Bind(params).All(&properties); err != nil {
 		return response, err
 	}
 	sources := []struct {
@@ -79,27 +85,29 @@ func loadDatabasePageRules(app core.App, workspaceID, pageID string) (publicMuta
 		Wiki bool   `db:"wiki"`
 	}{}
 	if err := app.DB().NewQuery(`
-		SELECT [[id]],[[wiki]] FROM {{leafen_data_sources}} WHERE [[page_id]]={:pageId} AND [[workspace_id]]={:workspaceId} ORDER BY [[id]]
-	`).Bind(dbx.Params{"workspaceId": workspaceID, "pageId": pageID}).All(&sources); err != nil {
+		SELECT [[id]],[[wiki]] FROM {{leafen_data_sources}} [[source]] WHERE [[page_id]] IN (` + pages + `)
+			AND ` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + `={:pageId} AND [[workspace_id]]={:workspaceId} ORDER BY [[id]]
+	`).Bind(params).All(&sources); err != nil {
 		return response, err
 	}
 	rules := []storedDatabasePageRule{}
 	if err := app.DB().NewQuery(`
-		SELECT [[id]],[[owner]],[[page_id]],[[data_source_id]],[[property_id]],[[role]],[[created_by]]
-		FROM {{leafen_database_page_rules}} WHERE [[workspace_id]]={:workspaceId} AND [[page_id]]={:pageId}
+		SELECT [[id]],[[data_source_id]],[[property_id]],[[role]],[[created_by]]
+		FROM {{leafen_database_page_rules}} WHERE [[workspace_id]]={:workspaceId} AND [[page_id]] IN (` + pages + `)
+			AND ` + databaseReadPageSQL("[[data_source_id]]", "[[page_id]]") + `={:pageId}
 		ORDER BY [[created_at]],[[id]]
-	`).Bind(dbx.Params{"workspaceId": workspaceID, "pageId": pageID}).All(&rules); err != nil {
+	`).Bind(params).All(&rules); err != nil {
 		return response, err
 	}
-	// A wiki's source offers no property for a new rule, only those its rules
-	// from before name (database_page_rules_wiki.go).
+	// A wiki's source, and a deleted property, are offered for no new rule, only
+	// where a rule from before names them (database_page_rules_wiki.go).
 	named := map[string]bool{}
 	for _, rule := range rules {
 		named[rule.DataSourceID+"\x00"+rule.PropertyID] = true
 	}
 	known := map[string]bool{}
-	offer := func(property publicMutationRuleProperty, wiki bool) {
-		if key := property.DataSourceID + "\x00" + property.PropertyID; !wiki || named[key] {
+	offer := func(property publicMutationRuleProperty, namedOnly bool) {
+		if key := property.DataSourceID + "\x00" + property.PropertyID; !namedOnly || named[key] {
 			known[key] = true
 			response.Properties = append(response.Properties, property)
 		}
@@ -109,7 +117,7 @@ func loadDatabasePageRules(app core.App, workspaceID, pageID string) (publicMuta
 			if property.DataSourceID == source.ID {
 				offer(publicMutationRuleProperty{
 					DataSourceID: property.DataSourceID, PropertyID: property.ID, Name: property.Name, Type: property.Type,
-				}, source.Wiki)
+				}, source.Wiki || property.Trashed)
 			}
 		}
 		offer(publicMutationRuleProperty{DataSourceID: source.ID, PropertyID: databasePageRuleCreator, Type: "created_by"}, source.Wiki)
@@ -191,6 +199,9 @@ func changeDatabasePageRule(event *core.RequestEvent) error {
 		if err := notePeopleRuleWaitsMayEnd(txApp, workspaceID); err != nil {
 			return err
 		}
+		if err := recordDatabasePageRulesChange(txApp, sourceID); err != nil {
+			return err
+		}
 		notePageSharingChangedAfterCommit(txApp, workspaceID)
 		if response, err = loadDatabasePageRules(txApp, workspaceID, pageID); err != nil {
 			return err
@@ -237,9 +248,11 @@ func applyDatabasePageRuleChange(
 		if property == nil {
 			return "", publicMutationRefused("propertyId and dataSourceId name no person property of this page's databases; the page rules list them")
 		}
+		// A rule is one database's own: each of a page's offers "생성자" by the same ID.
 		for _, rule := range current.Rules {
-			if rule.PropertyID == input.PropertyID {
-				return "", publicMutationRefused("propertyId has a rule already: change it with update and its ruleId")
+			if rule.PropertyID == property.PropertyID && rule.DataSourceID == property.DataSourceID {
+				return "", publicMutationRefused("propertyId %s of this database has a rule already, giving %s: change it with update and ruleId %s",
+					rule.PropertyID, rule.Role, rule.ID)
 			}
 		}
 		if !databasePageRuleRoles[input.Role] {

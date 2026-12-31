@@ -232,9 +232,30 @@
     "inviteLinkLoadFailed": "Không thể tải liên kết mời.",
     "inviteLinkChangeFailed": "Không thể thay đổi liên kết mời. Vui lòng thử lại."
   },
+  "archivedAsk": {
+    "card_other": "Mở lại trang của {{count}} không gian nhóm đã lưu trữ cho không gian làm việc?",
+    "cardBody": "Hiện các trang này không mở cho không gian làm việc. Hãy chọn mở lại hoặc giữ nguyên, không mở.",
+    "title": "Mở lại trang của các không gian nhóm đã lưu trữ cho không gian làm việc?",
+    "body": "Giờ đây, khi bạn lưu trữ một không gian nhóm, các trang trong đó vẫn mở cho không gian làm việc. Những không gian nhóm dưới đây được lưu trữ trước thay đổi này, và chỉ những người trong đó mới mở được các trang của chúng. Các trang này vẫn không mở cho không gian làm việc, trừ khi bạn chọn mở lại.",
+    "gives": {
+      "view": "Khi mở lại, mọi thành viên không gian làm việc có thể xem",
+      "comment": "Khi mở lại, mọi thành viên không gian làm việc có thể xem và bình luận",
+      "edit": "Khi mở lại, mọi thành viên không gian làm việc có thể chỉnh sửa",
+      "full_access": "Khi mở lại, mọi thành viên không gian làm việc có toàn quyền truy cập"
+    },
+    "open": "Mở lại các trang",
+    "openNamed": "Mở lại các trang của {{name}}",
+    "keepShut": "Giữ nguyên, không mở",
+    "keepShutNamed": "Giữ nguyên, không mở các trang của {{name}}",
+    "keepAllShut": "Giữ nguyên tất cả, không mở",
+    "later": "Để sau",
+    "opened": "Các trang trong {{name}} đã được mở lại cho không gian làm việc.",
+    "keptShut": "Các trang trong {{name}} vẫn không mở cho không gian làm việc.",
+    "keptAllShut_other": "Các trang của {{count}} không gian nhóm vẫn không mở cho không gian làm việc."
+  },
   "archiveConfirm": {
     "title": "Lưu trữ không gian nhóm này?",
-    "body": "Mọi thành viên sẽ mất quyền truy cập và không gian nhóm sẽ biến mất khỏi thanh bên. Để tiếp tục, hãy nhập tên của nó.",
+    "body": "Không gian nhóm sẽ biến mất khỏi thanh bên của mọi thành viên. Những ai hiện mở được các trang trong đó vẫn mở được qua liên kết hoặc tìm kiếm. Để tiếp tục, hãy nhập tên của không gian nhóm.",
     "nameLabel": "Tên không gian nhóm",
     "mismatch": "Vui lòng nhập “{{name}}” để tiếp tục",
     "confirm": "Lưu trữ không gian nhóm"

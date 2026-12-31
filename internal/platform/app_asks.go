@@ -40,7 +40,8 @@ func (service *Service) needed(ctx context.Context, app *installed, identity acc
 	for index, need := range needs {
 		switch {
 		case administrator && need.Why == "not_approved" && service.letsAny(ctx, app, need.App):
-			needs[index].May = "let"
+			// dropped read: unread, the window says nothing of who is asked again; each hears it on their own page of the app
+			needs[index].May, needs[index].AsksAgain = "let", service.countsAgain(ctx).byLink(app, need.App)
 		case administrator:
 			needs[index].May = "manage"
 		default:

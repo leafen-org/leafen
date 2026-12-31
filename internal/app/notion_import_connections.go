@@ -111,9 +111,9 @@ func saveNotionImportConnection(ctx context.Context, app core.App, owner, worksp
 	}
 
 	// The connection is named by the names Notion gives it — the
-	// integration's and its workspace's (connectionName); the client's label,
-	// in the person's words, stands in only when Notion gives none
-	// (2026-10-26: every connection read "Leafen Notion import" in English).
+	// integration's and its workspace's (connectionName); the client's label
+	// stands in only when Notion gives none: a screen's is
+	// oldNotionConnectionLabel, which every screen says in its own words.
 	client, asking, cancel := newNotionProviderClient(input.Token).awaited(ctx, notionProviderAwaitedMost)
 	defer cancel()
 	notionName, err := client.connectionName(asking)

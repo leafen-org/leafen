@@ -81,6 +81,10 @@ type mcpSearchResult struct {
 	// ParentDataSourceURL is the data source a database's page — a row —
 	// stands in, as Notion's search names it; a page under a row has none.
 	ParentDataSourceURL string `json:"parent_data_source_url,omitempty"`
+	// Outside says the page was brought in from outside (outside_reads.go).
+	Outside string `json:"outside,omitempty"`
+	// pageID is the page it is, or a database stands on.
+	pageID string
 	// indexed is its title as Notion's search gives it (mcpTitleAsIndexed);
 	// Title says it as it shows (mcpTitleAsShown), as the app's search does.
 	indexed string
@@ -167,6 +171,7 @@ type notionMCPSearchResult struct {
 	Path                string          `json:"path,omitempty"`
 	Verification        *map[string]any `json:"verification,omitempty"`
 	ParentDataSourceURL string          `json:"parent_data_source_url,omitempty"`
+	Outside             string          `json:"outside,omitempty"`
 }
 
 // fields is the result as the structured content holds it.
@@ -187,6 +192,9 @@ func (result notionMCPSearchResult) fields() map[string]any {
 	}
 	if result.ParentDataSourceURL != "" {
 		item["parent_data_source_url"] = result.ParentDataSourceURL
+	}
+	if result.Outside != "" {
+		item["outside"] = result.Outside
 	}
 	return item
 }
@@ -312,7 +320,7 @@ func searchNotionMCPPages(ctx context.Context, app core.App, input notionMCPSear
 		item := notionMCPSearchResult{
 			ID: result.ID, Title: title, URL: result.URL, Type: result.Type,
 			Highlight: notionMCPSearchHighlight(result.Highlight, highlight), Path: result.Path,
-			Verification: result.Verification, ParentDataSourceURL: result.ParentDataSourceURL,
+			Verification: result.Verification, ParentDataSourceURL: result.ParentDataSourceURL, Outside: result.Outside,
 		}
 		if result.Type != "" {
 			timestamp := result.Timestamp

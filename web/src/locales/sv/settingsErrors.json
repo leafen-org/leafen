@@ -10,6 +10,8 @@
   "unreachableCreatePage": "Det gick inte att skapa sidan: det går inte att nå servern.",
   "unreachableSave": "Det gick inte att spara ändringen: det går inte att nå servern.",
   "backend": {
+    "changedElsewhere": "Inställningarna ändrades någon annanstans under tiden, så det här sparades inte. Kontrollera hur de ser ut nu och försök igen.",
+    "changedElsewhereFirst": "Det här hade redan ändrats någon annanstans under tiden.",
     "groupNameTaken": "Det finns redan en grupp med det här namnet.",
     "groupCompanyKept": "Det här är en företagsgrupp som hanteras av företagets katalog eller en serveradministratör. Den kan inte ändras i en arbetsyta.",
     "workspaceAdminRequired": "Behörighet som administratör i arbetsytan krävs.",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "Identitetsleverantörens inloggnings-URL måste börja med https://.",
     "samlCertificateInvalid": "Signeringscertifikatet måste vara ett enda X.509-certifikat i PEM-format som börjar med -----BEGIN CERTIFICATE-----.",
     "samlEnforcementNeedsSso": "Aktivera SAML SSO innan du kräver det.",
+    "agentWayOutside": "En agent loggade in den här webbläsaren, och agenten har läst innehåll utifrån det senaste dygnet. Tills dygnet har gått kan inget skickas ut från Leafen eller öppnas för fler personer härifrån. Be agenten göra det, så frågar Leafen dig först. Eller logga ut och logga in själv.",
     "legalHoldKeeps": "Ett bevarandekrav skyddar detta, så det kan inte raderas. Du kan radera det när bevarandekravet har hävts.",
     "memberDeactivated": "Det här kontot är inaktiverat i organisationen och kan därför inte läggas till. En administratör i organisationen måste återaktivera det först.",
     "samlLinkedWorkspaceInvalid": "Den länkade arbetsytan måste vara en av organisationens arbetsytor.",

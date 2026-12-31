@@ -28,7 +28,7 @@
   max-width: 284px;
 }
 
-.tip span {
+.tip > span {
   color: rgba(255, 255, 255, 0.62);
   white-space: pre-wrap;
 }
@@ -56,12 +56,12 @@
 :global([data-theme="dark"]) .tip strong {
   font-weight: 400;
 }
-:global([data-theme="dark"]) .tip span {
+:global([data-theme="dark"]) .tip > span {
   color: rgb(173, 169, 163);
 }
 
 /* A type's words, alone in its tip, in the tip's own text color, not a
    description's secondary. */
-.tip[data-property-type-tip] span {
+.tip[data-property-type-tip] > span {
   color: inherit;
 }

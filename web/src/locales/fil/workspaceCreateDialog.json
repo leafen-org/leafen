@@ -27,12 +27,15 @@
   "creating": "Gumagawa…",
   "restricted": "Pinapayagan lang ng iyong organisasyon ang mga may-ari at admin nito na gumawa ng mga bagong workspace gamit ang domain ng iyong email. Hilingin sa isang admin na imbitahan ka sa isang workspace.",
   "join": {
+    "windowTitle": "Sumali sa workspace",
+    "creationKept": "Ang mga may-ari at admin lang ng organisasyon mo ang makakagawa ng mga bagong workspace.",
     "title": "Mga workspace na maaari mong salihan",
     "members_one": "{{count}} miyembro",
     "members_other": "{{count}} na miyembro",
     "join": "Sumali",
     "joining": "Sumasali…",
     "disabled": "Hindi pinapayagan ng patakaran ng server na ito na magdagdag ng mga miyembro sa mga workspace.",
+    "closed": "Hindi na puwedeng sumali sa workspace na ito gamit ang domain ng email mo.",
     "failed": "Hindi ka nakasali sa workspace. Subukan muli.",
     "loadFailed": "Hindi ma-load ang mga workspace na maaari mong salihan"
   }

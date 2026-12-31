@@ -123,10 +123,10 @@ func (service *Service) mailRoom(ctx context.Context, appID, address string, gue
 			limit{guestMailsPerDay(perDay), ` AND app_id = ? AND guest = 1`, []any{appID}, "people with no account had the app send as many mails today as they may"},
 			limit{guestMailsADay, ` AND address_key = ? AND guest = 1`, []any{address}, "this address was sent as many mails today as people with no account may have one sent"})
 	}
-	db, from := service.records(), stamp(now.Add(-mailDay))
+	db, from, ahead := service.records(), stamp(now.Add(-mailDay)), yetToCome(now)
 	for _, each := range limits {
-		where := `FROM app_mails WHERE at > ? AND substr(mail, 1, 1) <> '` + mailUnsent + `'` + each.where
-		args, count := append([]any{from}, each.args...), 0
+		where := `FROM app_mails WHERE at > ? AND at <= ? AND substr(mail, 1, 1) <> '` + mailUnsent + `'` + each.where
+		args, count := append([]any{from, ahead}, each.args...), 0
 		if err := db.QueryRowContext(ctx, `SELECT COUNT(*) `+where, args...).Scan(&count); err != nil {
 			return err
 		}

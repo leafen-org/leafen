@@ -30,13 +30,15 @@ const organizationDiscoveryVersionPagesPerTurn = 8
 // version of it read, or "page|" once that page is through. Its count is
 // ItemsPerTurn while pages are left, else 0, as the window reads them.
 func readOrganizationDiscoveryVersions(
-	app core.App, payload organizationDiscoveryExportJobPayload, workspace organizationDiscoveryWorkspace,
+	app core.App, payload organizationDiscoveryExportJobPayload, workspace organizationDiscoveryWorkspace, doing organizationDiscoveryNow,
 ) ([]discoveryItem, int, string, error) {
 	pageID, version, through := parseOrganizationDiscoveryVersionCursor(payload.EntityCursor)
 	items := []discoveryItem{}
 	for turn := 0; turn < organizationDiscoveryVersionPagesPerTurn; turn++ {
 		if pageID == "" || through {
-			next, found, err := nextOrganizationDiscoveryVersionPage(app, workspace.ID, pageID, payload.Filter.IncludeTrashed)
+			next, found, err := doing.nextPage(app, workspace.ID, pageID,
+				`({:includeTrashed}=1 OR NOT `+leafen.PageInTrashPathSQL("[[page]].[[id]]")+`)`,
+				dbx.Params{"includeTrashed": payload.Filter.IncludeTrashed}, true)
 			if err != nil {
 				return nil, 0, "", err
 			}
@@ -68,29 +70,16 @@ func readOrganizationDiscoveryVersions(
 					"through": append([]string{}, words.Connections...),
 				},
 			}
-			if organizationDiscoveryMatches(item, payload.Filter) {
+			if len(words.Links) > 0 {
+				item.Content[discoveryLinksKey] = words.Links
+			}
+			if doing.takes(&item, payload.Filter) {
 				items = append(items, item)
 			}
 		}
 		version, through = last, done
 	}
 	return items, leafen.OrganizationDiscoveryItemsPerTurn, organizationDiscoveryVersionCursor(pageID, version, through), nil
-}
-
-func nextOrganizationDiscoveryVersionPage(app core.App, workspaceID, after string, includeTrashed bool) (string, bool, error) {
-	ids := []string{}
-	if err := app.DB().NewQuery(`
-		SELECT [[page]].[[id]] FROM {{leafen_pages}} [[page]]
-		WHERE [[page]].[[workspace]]={:workspaceId} AND [[page]].[[id]]>{:after}
-			AND ({:includeTrashed}=1 OR NOT ` + leafen.PageInTrashPathSQL("[[page]].[[id]]") + `)
-		ORDER BY [[page]].[[id]] LIMIT 1
-	`).Bind(dbx.Params{"workspaceId": workspaceID, "after": after, "includeTrashed": includeTrashed}).Column(&ids); err != nil {
-		return "", false, err
-	}
-	if len(ids) == 0 {
-		return "", false, nil
-	}
-	return ids[0], true, nil
 }
 
 func organizationDiscoveryVersionCursor(pageID string, version int, through bool) string {

@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "Kan de knop niet uitvoeren",
   "buttonExecutionPropertyClosed": "Deze knop gebruikt een eigenschap die je niet kunt zien of wijzigen en is daarom niet uitgevoerd. Vraag iemand met volledige toegang tot de database om je toegang tot de eigenschap te geven.",
   "buttonExecutionRefused": "Deze knopeigenschap bevat een actie die niet kan worden uitgevoerd. Controleer dit bij Eigenschap bewerken.",
+  "buttonExecutionRulesAgain": "Deze knop is niet uitgevoerd: een eigenschap die het filter van de knop gebruikt, is van type veranderd. Kies het filter opnieuw bij Eigenschap bewerken van de knop.",
   "buttonExecutionTargetMissing": "Een database of pagina waarnaar de actie van deze knopeigenschap verwijst, is hier niet te vinden. Kies deze opnieuw bij Eigenschap bewerken.",
   "calendarWeekdays": {
     "sun": "zo",
@@ -199,7 +200,6 @@
       "sentDone_other": "{{count}} keer verzonden · beëindigd"
     },
     "acknowledgedBy": "{{name}} heeft bevestigd · {{at}}",
-    "someone": "Iemand",
     "acknowledge": "Bevestigen",
     "acknowledgeFailed": "Kan niet bevestigen. Probeer het opnieuw."
   },
@@ -228,7 +228,6 @@
   "linkPage": "Pagina koppelen",
   "unlinkPage": "Pagina ontkoppelen",
   "movePage": "Sleep om de volgorde te wijzigen",
-  "buttonUndoFailed": "Kan dat niet ongedaan maken",
   "linkExisting": "Bestaande koppelen",
   "addNewPage": "Nieuw toevoegen",
   "newRelatedPage": "Nieuwe gerelateerde pagina maken",

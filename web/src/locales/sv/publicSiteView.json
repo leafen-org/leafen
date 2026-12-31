@@ -23,6 +23,8 @@
   "duplicating": "Duplicerar …",
   "duplicateFailed": "Det gick inte att duplicera sidan",
   "duplicateBusy": "Någon duplicerar den här sidan. Försök igen om en stund.",
+  "take": "Hämta en kopia",
+  "takeElsewhere": "Till en annan Leafen-server",
   "sharePanelTitle": "Dela webbplats",
   "copyUrl": "Kopiera webbadress",
   "siteAddress": "Webbplatsadress",

@@ -2,8 +2,9 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckCircleFillIcon } from "@/icons/leafen";
 import { notionConnectionName } from "@/lib/notionImportFailure";
+import { touchScreen } from "@/lib/screenKind";
 import type { Session } from "@/types";
-import { BackupOffLine, useScheduledBackupOff } from "../admin/BackupOffLine";
+import { BackupLine, useBackupLine } from "../admin/BackupLine";
 import NotionTokenGuide from "../NotionTokenGuide";
 import styles from "./ImportDialog.module.css";
 import { NotionAgentHandoff } from "./NotionAgentHandoffButton";
@@ -58,17 +59,26 @@ export function NotionImportAgentFirst({ controller, phase, byAgent, tokenArriva
   useLayoutEffect(() => {
     if (failure && !busy) input.current?.focus({ preventScroll: true });
   }, [busy, failure]);
-  // The start holds the line that backups are off and, in the agent's card,
+  // A saved connection whose token Notion no longer takes asks for a new one
+  // in its place. Why is read first, so its words take the focus the field
+  // has otherwise: the field stands under Notion's steps, and with the focus
+  // there a phone, or a tablet on its side, opened scrolled past them.
+  const rejected = phase === "token" && connectionsRead && Boolean(saved) && !connection && savedConnectionRejected;
+  const why = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    if (rejected) why.current?.focus();
+  }, [rejected]);
+  // The start holds the line that backups are off or fail and, in the agent's card,
   // the agents connected or the steps to connect one, each read from the
   // server: drawn as they come, they pushed the card and "직접 가져오기"
   // down under the pointer a moment after the window opened (about a second
   // in the desktop app). It shows once both are read — or, when one can't
   // be read, after a few seconds as it is — with the foot's link together.
   const start = phase === "start";
-  const backupOff = useScheduledBackupOff(session, start);
+  const backups = useBackupLine(session, start);
   const [agentsRead, setAgentsRead] = useState(false);
   const [late, setLate] = useState(false);
-  const startShown = start && ((agentsRead && backupOff !== null) || late);
+  const startShown = start && ((agentsRead && backups !== undefined) || late);
   useEffect(() => {
     if (!start || startShown) return undefined;
     const timer = window.setTimeout(() => setLate(true), START_WAITS_AT_MOST_MS);
@@ -82,7 +92,7 @@ export function NotionImportAgentFirst({ controller, phase, byAgent, tokenArriva
   if (phase === "start") {
     return (
       <div className={own.agentFirst} data-notion-agent-first data-notion-entry="start" hidden={!startShown}>
-        <BackupOffLine session={session} place="import" off={backupOff} />
+        <BackupLine session={session} place="import" says={backups ?? null} />
         <NotionAgentHandoff session={session} workspaceId={workspaceId} step="start" body={t("handoff.body")}
           move={(origin) => t("handoff.start", { origin, id: workspaceId, firstWords: t("handoff.firstWords"), copied: true, interpolation: { escapeValue: false } })}
           copiedMove={t("handoff.copiedStart")} onAgentsRead={() => setAgentsRead(true)} />
@@ -102,12 +112,10 @@ export function NotionImportAgentFirst({ controller, phase, byAgent, tokenArriva
       </div>
     );
   }
-  // A saved connection whose token Notion no longer takes asks for a new one in its place.
-  const rejected = Boolean(saved) && !connection && savedConnectionRejected;
   return (
     <div className={own.agentFirst} data-notion-entry="token" data-notion-import-reconnect={rejected || undefined}>
       {rejected ? (
-        <p className={own.head}>
+        <p ref={why} className={`${own.head} ${own.why}`} tabIndex={-1} data-notion-reconnect-why>
           <strong>{t("reconnectTo", { name: notionConnectionName(t, saved?.label) })}</strong>
           {t("savedTokenRejected")}
         </p>
@@ -128,8 +136,9 @@ export function NotionImportAgentFirst({ controller, phase, byAgent, tokenArriva
         <div ref={field} className={own.tokenField}>
           <label className={styles.field}>
             <span>{t("tokenLabel")}</span>
-            {/* The step's one field takes the focus as it comes, by a press or by the agent's link. */}
-            <input ref={input} className={styles.maskedTokenInput} type="text" autoComplete="off" autoCapitalize="none" spellCheck={false} autoFocus
+            {/* The step's one field takes the focus as it comes, by a press or by the agent's link — but not on a screen
+                a finger works, where the focus brings the keyboard up and scrolls past the steps to make the token by. */}
+            <input ref={input} className={styles.maskedTokenInput} type="text" autoComplete="off" autoCapitalize="none" spellCheck={false} autoFocus={!rejected && !touchScreen()}
               placeholder={t("tokenPlaceholder")} value={token} disabled={busy} aria-invalid={failure ? true : undefined}
               aria-describedby={failure ? failureId : undefined} onChange={(event) => setTokenValue(event.target.value)} />
           </label>

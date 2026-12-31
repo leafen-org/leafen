@@ -59,8 +59,10 @@ func (service *Service) Shutdown(ctx context.Context) error {
 		case <-time.After(20 * time.Millisecond):
 		}
 	}
-	// What the kept rooms took is written, their screens cut off (rooms_kept.go).
+	// What the kept rooms took is written, their screens cut off (rooms_kept.go),
+	// and what the webhooks refused, which was only counted (hook_refused.go).
 	service.kept.settle("")
+	_ = service.hookRefusals.Keep()
 	return nil
 }
 

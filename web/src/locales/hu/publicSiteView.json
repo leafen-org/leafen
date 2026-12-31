@@ -23,6 +23,8 @@
   "duplicating": "Duplikálás…",
   "duplicateFailed": "Nem sikerült duplikálni az oldalt",
   "duplicateBusy": "Valaki éppen duplikálja ezt az oldalt. Próbáld újra egy pillanat múlva.",
+  "take": "Átmásolás magamhoz",
+  "takeElsewhere": "Másik Leafen-szerverre",
   "sharePanelTitle": "Webhely megosztása",
   "copyUrl": "URL másolása",
   "siteAddress": "Webhely címe",

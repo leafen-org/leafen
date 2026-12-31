@@ -5,9 +5,33 @@ import { i18next } from "@/i18n";
 import { Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import type { GraphDataSource, GraphView } from "@/contentGraph";
 import {
-  ArchiveIcon, ArrowLeft, BoardIcon, BulletedListIcon, CheckIcon, ChevronRight, DatabaseCylinderIcon, DataPathIcon, ExpandDiagonalIcon,
-  DoubleChevronRight, EyeIcon, FilterIcon, GroupIcon, LinkIcon, LockIcon, PaintRollerIcon, LightningIcon, SortIcon, UnlockIcon, X, Copy, Trash,
-  AddCircleFillIcon, ArrowsLeftRight, FileText, Plus, PaintBrushIcon,
+  AddCircleFillIcon,
+  ArchiveIcon,
+  ArrowLeft,
+  ArrowsLeftRight,
+  BoardIcon,
+  BulletedListIcon,
+  CheckIcon,
+  ChevronRight,
+  Copy,
+  DatabaseCylinderIcon,
+  DataPathIcon,
+  DoubleChevronRight,
+  ExpandDiagonalIcon,
+  EyeIcon,
+  FileText,
+  FilterIcon,
+  GroupIcon,
+  LightningIcon,
+  LinkIcon,
+  LockIcon,
+  PaintBrushIcon,
+  PaintRollerIcon,
+  Plus,
+  RoundCloseIcon,
+  SortIcon,
+  Trash,
+  UnlockIcon,
 } from "@/icons/leafen";
 import { PageIconGlyph } from "../page/PageIcon";
 import { DatabaseDataSourcesContext, surfaceDataSourceName, viewSourceIsLinked, viewSourceSwitchable } from "./databaseDataSourcesContext";
@@ -285,7 +309,7 @@ export function DatabaseViewSettingsPanel({
     root.dataset.databaseViewSettingsOpen = "true";
     return () => { delete root.dataset.databaseViewSettingsOpen; };
   }, [dockRef, popover]);
-  const dockTop = useDockedPanelTop(dockRef, !popover, panelRef, true);
+  const dockTop = useDockedPanelTop(dockRef, !popover, panelRef, "once");
   const fits = settingsPanelFitsContent(screen, screenHead !== null);
   const placed = popoverStyle ?? (dockTop === null ? layerStyle : { ...layerStyle, top: `max(var(--page-panel-top, var(--topbar-height)), ${dockTop}px)` });
   const style = fits ? { ...placed, width: "max-content" } : placed;
@@ -563,7 +587,7 @@ export function DatabaseViewSettingsPanel({
       data-headless={newPage && screen === null ? "true" : undefined} style={style}>
       {/* A layout builder tab's have no "×"; a view's own keep it. */}
       {newPage || layoutTab ? null : <button type="button" className={styles.close} aria-label={labels.closeViewSettings} onClick={(event) => onClose(event.detail === 0)}>
-        <X size="tiny" aria-hidden="true" />
+        <RoundCloseIcon size="tiny" aria-hidden="true" />
       </button>}
       {/* Docked or a popover, a 42px head over a body that scrolls alone (panelHead.tsx). */}
       <PanelHeadBox>

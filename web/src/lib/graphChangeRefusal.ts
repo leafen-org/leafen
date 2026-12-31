@@ -5,6 +5,7 @@ import { enterpriseDLPErrorCodes } from "@/enterpriseDLPWire.generated";
 import { authenticatedProductErrorMessage } from "@/lib/authenticatedProductErrors";
 import type { ProductStatusSink } from "@/lib/productStatus";
 import { databaseSourcesRefusalReason } from "@/lib/databaseSourcesRefusal";
+import { pageInsideRefusalWords, takeBackPagesTold } from "@/lib/pagesKeptFromTrash";
 import { propertyWriteRefusalReason } from "@/lib/propertyWriteRefusal";
 import { errorField } from "@/lib/errorField";
 import { i18next } from "@/i18n";
@@ -28,13 +29,17 @@ const FOLLOWING_REFUSAL_MS = 10_000;
  * (onDLPRefusedEdits), and so are the changes refused after it for what they
  * built on it — said here too, one refusal showed two notices (2026-11-15).
  * A property change says why (propertyWriteRefusal.ts), and so does a source
- * a database doesn't take (databaseSourcesRefusal.ts). A value typed in one
+ * a database doesn't take (databaseSourcesRefusal.ts), and a button's Slack
+ * step whose connection or channel this server hasn't. A value typed in one
  * cell, and what a paste or a fill wrote in several rows, is offered to copy
  * with the reason: the screen shows the rows as the server holds them next.
- * So are the words of a simple table's cells and a caption's.
+ * So are the words of a simple table's cells and a caption's. A page inside
+ * this one that the person may not edit says so, the notice that it went to
+ * the trash taken back (pagesKeptFromTrash.ts).
  */
 export function sayGraphChangeRefusal(say: ProductStatusSink, error: unknown, operations?: readonly GraphOperation[], wordsRode = false, pageId = "") {
   const code = errorField(error, "code");
+  takeBackPagesTold(operations);
   if (wordsRode && code === enterpriseDLPErrorCodes.policyBlocked) {
     if (pageId) textRefusedAt.set(pageId, performance.now());
     return;
@@ -43,7 +48,9 @@ export function sayGraphChangeRefusal(say: ProductStatusSink, error: unknown, op
   const refusedAt = code === graphWireErrorCodes.referenceInvalid ? textRefusedAt.get(pageId)
     : code === databaseMutationErrorCodes.conflict ? filledRefusedAt.get(pageId) : undefined;
   if (refusedAt !== undefined && performance.now() - refusedAt < FOLLOWING_REFUSAL_MS) return;
-  const reason = propertyWriteRefusalReason(error, operations) || databaseSourcesRefusalReason(error) || authenticatedProductErrorMessage(error, "contentGraphUpdate");
+  const reason = propertyWriteRefusalReason(error, operations) || databaseSourcesRefusalReason(error)
+    || (code === graphWireErrorCodes.slackStepUnusable ? i18next.t("databaseView:slackStepUnusable") : "")
+    || pageInsideRefusalWords(error, pageId, operations) || authenticatedProductErrorMessage(error, "contentGraphUpdate");
   const typed = typedInCells(operations);
   if (typed.size) sayWithWrittenWords(joinSentences([reason, i18next.t("syncStatusBadge:lockRefusedKept")]), typed);
   else say(reason, "error");

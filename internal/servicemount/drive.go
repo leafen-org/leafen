@@ -138,15 +138,21 @@ func mountDrive() {
 	// as large as an office save, and the person's password made for it; it
 	// takes the WebDAV drive app's place, its files and its old address.
 	app.RegisterService(app.Service{Name: drive.Name, Title: "Drive", Prefix: "/drive/", Routes: service.DriveRoutes, BuildFiles: "/drive/", Delivery: service.UseDelivery,
-		Changes: app.ChangesBesides(driveReads...), Apps: v3.AppRule, AgentAsks: v3.AgentAsks, AppQuestion: service.AppQuestion,
+		SeenOutside: service.SeenOutside,
+		Changes:     app.ChangesBesides(driveReads...), Apps: v3.AppRule, AgentAsks: v3.AgentAsks, AgentSends: service.AgentSends, AppQuestion: service.AppQuestion,
+		AgentReads: v3.AgentReads, AgentNames: service.AgentNames,
+		// A file or a folder goes to other Leafens by a link, and comes from one (bring_in.go).
+		BringIn: service.BringIn(),
 		// Its API's answers in JSON go compressed: a folder's list of two hundred items is over half a megabyte.
 		JSONReads: []string{v3.Root},
 		// The drive's stop, for its and the office's writing requests (drive.Service's Shutdown); once for the service.
-		Shutdown:    service.Shutdown,
-		Invitations: service.Invitations(), Standings: service.Standings(), Departure: service.Departure(), Takeover: service.Takeover(), Uses: service.Uses,
+		Shutdown:   service.Shutdown,
+		StoreTaken: service.StoreTaken, ChangedSince: drive.ChangedSince,
+		Invitations: service.Invitations(), Standings: service.Standings(), Departure: service.Departure(), LegalHolds: drive.HoldsInForce, Takeover: service.Takeover(), Uses: service.Uses,
 		AccountChanged: service.AccountChanged,
 		ToolGroups:     drive.ToolGroups(),
 		Lines:          driveLines(service),
+		Erasable:       service.Erasable,
 		NoticesTool:    drive.NoticesTool,
 		// Its search and the links to its files, an office editor's too (app.Service's SearchTool, Links).
 		SearchTool: drive.SearchTool, Links: drive.Links(),
@@ -177,13 +183,14 @@ func mountDrive() {
 		}})
 	// The Drive API's upload path, where a client of it sends content
 	// (v3.UploadRoot).
-	app.RegisterService(app.Service{Name: drive.Name, Prefix: "/upload/drive/", Routes: service.DriveRoutes, Apps: v3.AppRule, AgentAsks: v3.AgentAsks, AppQuestion: service.AppQuestion,
+	app.RegisterService(app.Service{Name: drive.Name, Prefix: "/upload/drive/", Routes: service.DriveRoutes, Apps: v3.AppRule, AgentAsks: v3.AgentAsks, AgentSends: service.AgentSends, AppQuestion: service.AppQuestion,
+		AgentReads: v3.AgentReads, AgentNames: service.AgentNames,
 		BodyLimits: uploadLimits(v3.UploadRoot)})
 	// The Drive API's batch path, many calls in one request (v3.BatchPath). The batch itself changes
 	// nothing; the server asks of each call in it what it asks of one that comes alone
 	// (app.ServeCallWithin).
 	app.RegisterService(app.Service{Name: drive.Name, Prefix: "/batch/drive/", Routes: service.DriveRoutes,
-		Changes: app.ChangesBesides("POST " + v3.BatchPath)})
+		Changes: app.ChangesBesides("POST " + v3.BatchPath), AgentReads: v3.AgentReads})
 	// A messenger workflow adds rows to its office sheets.
 	handSheets(service)
 }

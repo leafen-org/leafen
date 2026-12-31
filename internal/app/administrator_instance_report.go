@@ -180,10 +180,11 @@ func refreshAdministratorInstanceReport(event *core.RequestEvent) error {
 	// keeps no line of it (2026-12-09: each count read "서버 변경 · POST
 	// /admin/reports" beside the change an administrator had just made).
 	administratorRequestChangedNothing(event)
-	return event.JSON(http.StatusOK, administratorInstanceReportResult{
-		Replayed: replayed,
-		Report:   administratorInstanceReportResponse(stored),
-	})
+	report, err := administratorInstanceReportResponse(event.App, stored)
+	if err != nil {
+		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeAdministratorReportReadFailed, "Couldn't read the report.", "administrator-report.refresh", "take-links", errorCodeAdministratorReportReadFailed, err)
+	}
+	return event.JSON(http.StatusOK, administratorInstanceReportResult{Replayed: replayed, Report: report})
 }
 
 func currentAdministratorInstanceReport(event *core.RequestEvent) error {
@@ -198,7 +199,10 @@ func currentAdministratorInstanceReport(event *core.RequestEvent) error {
 	if err != nil {
 		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeAdministratorReportReadFailed, "Couldn't read the report.", "administrator-report.current", "read", errorCodeAdministratorReportReadFailed, err)
 	}
-	report := administratorInstanceReportResponse(stored)
+	report, err := administratorInstanceReportResponse(event.App, stored)
+	if err != nil {
+		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeAdministratorReportReadFailed, "Couldn't read the report.", "administrator-report.current", "take-links", errorCodeAdministratorReportReadFailed, err)
+	}
 	return event.JSON(http.StatusOK, administratorInstanceReportCurrentResult{Report: &report})
 }
 
@@ -213,8 +217,13 @@ func loadStoredAdministratorInstanceReport(app core.App, owner string) (storedAd
 	return stored, err
 }
 
-func administratorInstanceReportResponse(stored storedAdministratorInstanceReport) administratorInstanceReport {
+// administratorInstanceReportResponse is a report as it was counted, with
+// what the take links' files hold as it is read: they come and go with their
+// links, and aren't among the files people keep (take_links_sweep.go).
+func administratorInstanceReportResponse(app core.App, stored storedAdministratorInstanceReport) (administratorInstanceReport, error) {
+	links, err := takeLinksKeep(app)
 	return administratorInstanceReport{
+		TakeLinks: links,
 		RequestID: stored.RequestID, Revision: stored.Revision,
 		AuthorityRevision: stored.AuthorityRevision,
 		Counts: administratorInstanceReportCounts{
@@ -222,7 +231,7 @@ func administratorInstanceReportResponse(stored storedAdministratorInstanceRepor
 			Files: stored.Files, StorageBytes: stored.StorageBytes, AuthActivity: stored.AuthActivity,
 		},
 		CreatedAt: time.UnixMilli(stored.CreatedAt).UTC().Format(time.RFC3339Nano),
-	}
+	}, err
 }
 
 func administratorInstanceReportRequestHash(input administratorInstanceReportInput) string {

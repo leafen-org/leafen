@@ -21,6 +21,8 @@ type interactiveAutomationStepsRun struct {
 	executionID           string
 	executionTime         time.Time
 	blockIndex, pageIndex int
+	// begin is the step of the run the turn begins at.
+	begin int
 }
 
 // planStep plans one step of a run. What it refuses names the step's field
@@ -31,11 +33,9 @@ func (plan *interactiveAutomationPlan) planStep(run *interactiveAutomationStepsR
 	switch action.Type {
 	case interactiveAutomationActionDefineVariables:
 		for index, variable := range action.Variables {
-			value, err := evaluateInteractiveAutomationValue(variable.Value, run.variables, run.triggerValues, run.executionTime, plan.formulas)
-			if err != nil {
+			if err := run.setVariable(plan, variable); err != nil {
 				return automationFieldAt(err, fmt.Sprintf("variables[%d].value.", index))
 			}
-			run.variables[variable.Name] = value
 		}
 	case interactiveAutomationActionEditProperty:
 		if source.TriggerRowID == "" {
@@ -43,6 +43,9 @@ func (plan *interactiveAutomationPlan) planStep(run *interactiveAutomationStepsR
 		}
 		property, live, err := automationStepProperty(run.properties, action.PropertyID, source.TriggerDatabaseID)
 		if err != nil || !live {
+			return err
+		}
+		if edits, err := plan.editsRow(source.TriggerDatabaseID, source.TriggerRowID); err != nil || !edits {
 			return err
 		}
 		row := plan.row(source.TriggerRowID, source.TriggerDatabaseID, "", false)

@@ -34,6 +34,8 @@ func reconcileProductFileReferenceLifecycle(app core.App, workspaceID string, fi
 	sort.Strings(ordered)
 	now := time.Now().UTC().UnixMilli()
 	due := productFileReleaseDueAt()
+	// A deleted comment's files wait while the comment can be taken back.
+	keptUntil := commentDeletionsKept(app).filesKeptUntil()
 	scheduled := false
 	for _, fileID := range ordered {
 		var current storedProductFileReferenceCleanup
@@ -74,7 +76,10 @@ func reconcileProductFileReferenceLifecycle(app core.App, workspaceID string, fi
 			ON CONFLICT ([[file_id]]) DO UPDATE SET [[workspace_id]]=excluded.[[workspace_id]],
 				[[status]]=excluded.[[status]],[[cleanup_due_at]]=excluded.[[cleanup_due_at]],
 				[[cleanup_attempts]]=0,[[cleanup_error_code]]='',[[updated_at]]=excluded.[[updated_at]]
-			WHERE {{leafen_file_reference_cleanups}}.[[status]]={:pending}`).Bind(dbx.Params{"fileId": fileID, "workspaceId": workspaceID, "pending": fileReferenceCleanupStatusPending, "due": due, "now": now}).Execute()
+			WHERE {{leafen_file_reference_cleanups}}.[[status]]={:pending}`).Bind(dbx.Params{
+			"fileId": fileID, "workspaceId": workspaceID, "pending": fileReferenceCleanupStatusPending,
+			"due": max(due, keptUntil[fileID]), "now": now,
+		}).Execute()
 		if err != nil {
 			return err
 		}

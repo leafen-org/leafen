@@ -90,7 +90,7 @@
   font-size: calc(20px * var(--emoji-share)); line-height: 1;
 }
 :is(.titleCellIcon, .titleValueIcon) > [data-emoji-glyph] { inline-size: calc((1 + var(--emoji-lead, 0) + var(--emoji-tail, 0)) * 1em); }
-.titleCellIcon { margin-block-start: 1px; }
+:is(.titleCellIcon, .titleValueIcon) { margin-block-start: 1px; }
 .titleCellIcon svg,
 .titleValueIcon svg {
   flex: 0 0 auto;
@@ -166,6 +166,13 @@
   padding-block: 11px 0;
   padding-inline: 7px 8px;
 }
+/* Under a finger the whole cell is its box's (a label, on a touch screen
+   alone), the box where it was. */
+:global([data-table-cell]) label.cellCheck {
+  flex: 1;
+  align-self: stretch;
+  align-items: flex-start;
+}
 /* A rollup's checkboxes stand in a row 8px apart, the first 8px in and
    10px down in a table's cell; a formula's list of them 8px down. */
 .cellCheck[data-rollup-checks],
@@ -227,37 +234,6 @@ span.uniqueIdValue.uniqueIdValue {
 .verifiedBadge.verificationExpired {
   color: var(--text-tertiary);
 }
-/* "페이지 인증" over the choices, grey and small; each length with the day it ends under it. */
-.verificationHead {
-  padding: 6px 8px 4px;
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 500;
-}
-.verificationChoice {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-  min-height: 40px;
-  text-align: start;
-}
-.verificationChoiceText {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-.verificationPlain {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-  text-align: start;
-}
-.verificationChoice small {
-  color: var(--text-secondary);
-  font-size: 12px;
-}
 /* A place's name 8px into a table's cell, as the other values' are (the
    cell's own 2px and 6px here), and where a page's other values start on
    its property line (rowPropertyValue). */
@@ -290,12 +266,17 @@ span.uniqueIdValue.uniqueIdValue {
   font-weight: 500;
   line-height: 1.2;
 }
-.databaseButtonCell:hover:not(:disabled),
-.databaseButtonCell:focus-visible {
+.databaseButtonCell:is(:hover, :focus-visible, [aria-busy="true"]) { /* Busy: its run going, or being undone or done again. */
   background: var(--bg-hover);
   outline: none;
 }
-.databaseButtonCell:disabled {
+.databaseButtonCell[aria-busy="true"] {
+  cursor: default;
+}
+/* Not the reader's to run: faded, its tip and a press saying why. */
+.databaseButtonCell[data-button-barred="true"] {
+  background: transparent;
+  opacity: 0.4;
   cursor: default;
 }
 .databaseButtonCell span {
@@ -550,36 +531,11 @@ span.cardCheckbox[data-checked="true"],
 
 /* Words an open thread was left on are marked by CellCommentMarks. */
 
-/* A phone's table cells are 16px (at 375px). */
+/* A phone's table cells are 16px (at 375px), a value only shown too: a visitor's, a locked row's. */
+:global([data-phone="true"] [data-table-scroll] [data-table-typed-value]) > span:not([style]),
 :global([data-phone="true"] [data-table-scroll]) .cellInput,
 :global([data-phone="true"] [data-table-scroll]) .numberDisplay {
   font-size: 16px;
-}
-.verificationNow {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
-  font-size: 14px;
-}
-.verificationRemove {
-  color: var(--menu-danger);
-}
-/* The length it was verified for, ticked at the end of its line. */
-.verificationTick {
-  flex: none;
-  margin-inline-start: auto;
-  color: var(--text-default);
-}
-.verificationFoot {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: 4px;
-  padding: 6px 8px 4px;
-  border-top: 1px solid var(--border-subtle);
-  color: var(--text-tertiary);
-  font-size: 12px;
 }
 .verificationPick {
   display: flex;

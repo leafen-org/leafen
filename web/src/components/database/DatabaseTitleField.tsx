@@ -1,9 +1,10 @@
-import { type RefObject, useEffect, useId, useRef } from "react";
+import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
 import type { TitleValue } from "@/lib/titleMerge";
+import { madeWordsKept } from "@/lib/typedGraphChanges";
 import type { TextSpan } from "@/lib/types";
 import { useCommentMentionSnapshot } from "@/components/comments/commentMentionContext";
-import { RichTextCellEditor, type RichTextCellHandle } from "./RichTextCellEditor";
+import { RichTextCellEditor, type RichTextCellChange, type RichTextCellHandle } from "./RichTextCellEditor";
 import { RichTextCellText } from "./RichTextCellText";
 import { cellSpans } from "./richTextCellModel";
 import editorStyles from "../editor/editorStyles.generated.module.css";
@@ -62,12 +63,14 @@ export function respelledName(spans: readonly TextSpan[] | undefined, from: stri
  * (databaseNameReading). On a wide touch screen it rests, its words only,
  * until a tap or the caret's coming makes it editable (useNameRestsOnWideTouch).
  */
-export function DatabaseTitleField({ value, spans, onTitleChange, onKeyDown, className, dataAttributes, steps, handleRef, ...rest }: {
+export function DatabaseTitleField({ value, spans, onTitleChange, onTitleMade, onKeyDown, className, dataAttributes, steps, handleRef, ...rest }: {
   value: string;
   /** The name's formatting, when it has any. */
   spans?: readonly TextSpan[];
   /** The name typed, with its formatting: none is an empty list, the name written plain; and the name it was typed on. */
   onTitleChange(title: string, spans: TextSpan[], typedOn?: TitleValue): void;
+  /** The same writing, run for letters an input method still makes in the name: kept on this device alone (madeWordsKept). */
+  onTitleMade?(title: string, spans: TextSpan[], typedOn?: TitleValue): void;
   ariaLabel: string;
   className?: string;
   containerClassName?: string;
@@ -92,13 +95,15 @@ export function DatabaseTitleField({ value, spans, onTitleChange, onKeyDown, cla
   useEffect(() => target ? listenForSteppedName(target, ({ title, spans: stepped }) => field.current?.set(stepped.length ? stepped : title ? [{ text: title }] : []))
     : undefined, [field, target]);
   const mentions = useCommentMentionSnapshot();
+  const [madeKept] = useState(() => madeWordsKept("title"));
   const fieldId = useId();
   useNameRestsOnWideTouch(() => document.querySelector<HTMLElement>(`[data-name-field="${CSS.escape(fieldId)}"]`));
   return (
     <RichTextCellEditor {...rest} handleRef={field} className={`${editorStyles.plainMarks} ${databaseNameReading.className} ${className ?? ""}`} spans={spans} value={value}
       dataAttributes={{ dir: databaseNameReading.dir, ...dataAttributes, "data-name-field": fieldId }}
       mentionSnapshot={mentions} holds="title" typedRules phoneName follows
-      onChange={(change) => onTitleChange(change.value, change.spans ?? [], change.typedOn && { title: change.typedOn.value, spans: change.typedOn.spans })}
+      onChange={(change) => { madeKept.ended(); onTitleChange(...typedName(change)); }}
+      onMade={onTitleMade && ((change) => madeKept.made(change, () => onTitleMade(...typedName(change))))}
       onKeyDown={(event) => {
         const owned = onKeyDown?.(event), letter = chordLetter(event);
         if (owned !== undefined) return owned;
@@ -111,3 +116,7 @@ export function DatabaseTitleField({ value, spans, onTitleChange, onKeyDown, cla
       }} />
   );
 }
+
+// A change of the name as its owners take it: its words, their formatting and the name they were typed on.
+const typedName = (change: RichTextCellChange): [string, TextSpan[], TitleValue | undefined] =>
+  [change.value, change.spans ?? [], change.typedOn && { title: change.typedOn.value, spans: change.typedOn.spans }];

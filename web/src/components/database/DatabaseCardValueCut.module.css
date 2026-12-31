@@ -11,6 +11,27 @@
 :is(.card, .galleryCard)[data-wrap="true"] .cardField {
   word-break: break-word;
 }
+/* On a phone, whose values are larger, a wrapped stretch of days a few pixels
+   too long for its line takes the room kept at the line's end, as one on one
+   line runs on to the card's edge; a longer one breaks between words
+   (DateValueMarks). The room is a box that gives way first, so what a compact
+   card puts beside the date stands as far from it as ever. */
+:global([data-phone="true"]) .card[data-wrap="true"] :is(.cardLine, .cardFullLine)[data-value-type="date"] {
+  flex-wrap: nowrap;
+  column-gap: 0;
+  margin-inline-end: -5px;
+  padding-inline-end: 0;
+}
+:global([data-phone="true"]) .card[data-wrap="true"] .cardFullLine[data-value-type="date"] {
+  flex-basis: calc(100% + 5px);
+}
+:global([data-phone="true"]) .card[data-wrap="true"] :is(.cardLine, .cardFullLine)[data-value-type="date"]::after {
+  width: 10px;
+  content: "";
+}
+:global([data-phone="true"]) .card[data-wrap="true"] :is(.cardLine, .cardFullLine)[data-value-type="date"] > .cardField {
+  flex-shrink: 0;
+}
 /* A card's files stay on one line unwrapped, each at its own width (200px at
    most), the card cutting the line; wrapped, they run on under one another. */
 :is(.card, .galleryCard):not([data-wrap="true"]) .cardLine > .filesChips {

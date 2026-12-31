@@ -28,7 +28,7 @@
   text-overflow: clip;
 }
 /* A verification's words end in "…" short of the cell's line instead, its
-   seal before them. */
+   seal before them, one only shown too. */
 .cell > .cellEditor .verificationCell > .numberDisplay,
 .timelineTableCell[data-table-cell] > .cellEditor .verificationCell > .numberDisplay {
   overflow: hidden;
@@ -40,6 +40,10 @@
   min-width: 0;
   overflow: visible;
   text-overflow: clip;
+}
+:is(.cell, .timelineTableCell[data-table-cell]):not([data-title="true"]) > .cellEditor [data-table-typed-value] .cardField[data-structured-property="verification"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* A place's name is cut at its cell's line the same way; its column wrapping,
    it runs on lines 21px apart 7.5px in from the cell's top and bottom, its

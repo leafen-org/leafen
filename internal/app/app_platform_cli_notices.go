@@ -5,7 +5,6 @@ package app
 import (
 	"fmt"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -40,8 +39,8 @@ func appFolderScreenNotices(folder string, manifest appManifest) []string {
 		if err != nil || entry.IsDir() || !strings.EqualFold(filepath.Ext(path), ".html") {
 			return nil
 		}
-		raw, err := os.ReadFile(path)
-		if err != nil || len(raw) > appScreenScanBytes {
+		raw, err := appbuild.ReadAtMost(path, appScreenScanBytes)
+		if err != nil {
 			return nil
 		}
 		relative, _ := filepath.Rel(folder, path)
@@ -61,7 +60,8 @@ func appFolderGoingNotices(folder string) []string {
 			if err != nil || !entry.Type().IsRegular() {
 				return nil
 			}
-			raw, err := os.ReadFile(path)
+			// A larger one is no worker that runs, nor a screen's script.
+			raw, err := appbuild.ReadAtMost(path, appWorkerModuleMaxBytes)
 			if err != nil {
 				return nil
 			}

@@ -60,9 +60,9 @@ export function withChangedPages(list: Bootstrap, changes: Bootstrap, workspaceI
   const pages = listed
     ? changes.pages.filter((page) => (listed.get(page.id)?.revision ?? -1) <= page.revision)
     : changes.pages;
-  // A database page the list doesn't carry comes with its favorite alone
-  // (bootstrap_page_changes.go): that favorite is as read then too.
-  const ids = new Set([...pages.map(({ id }) => id), ...(changes.removedPageIds ?? []), ...rowFavoriteIds(changes)]);
+  // A database page the list doesn't carry comes with its favorite and its place among the shared pages alone
+  // (bootstrap_page_changes.go): those are as read then too.
+  const ids = new Set([...pages.map(({ id }) => id), ...(changes.removedPageIds ?? []), ...rowsListedAloneIds(changes)]);
   // Its parts but the pages without the changed pages' (the pages keep their places below).
   const kept = ids.size ? withoutPages({ ...list, pages: [] }, ids) : list;
   const of = <Item extends { pageId: string }>(items: Item[] | undefined) => (items ?? []).filter(({ pageId }) => ids.has(pageId));
@@ -105,16 +105,21 @@ function pagesChangedInPlace(listed: Bootstrap["pages"], changed: Bootstrap["pag
   return pages;
 }
 
-/** The pages whose favorites alone the changes bring, their own or their databases': database pages the list doesn't carry. */
-function rowFavoriteIds(changes: Bootstrap): string[] {
+/**
+ * The pages whose favorites alone the changes bring, their own or their databases', or that they are shared with the person
+ * on their own: database pages the list doesn't carry. Without the shared ones, a row back from the trash stayed out of the
+ * person's shared pages until the list was read whole.
+ */
+export function rowsListedAloneIds(changes: Bootstrap): string[] {
   const pages = new Set(changes.pages.map(({ id }) => id));
-  return [...changes.pageFavorites ?? [], ...changes.databaseFavorites ?? []].map(({ pageId }) => pageId).filter((id) => !pages.has(id));
+  return [...[...changes.pageFavorites ?? [], ...changes.databaseFavorites ?? []].map(({ pageId }) => pageId), ...changes.sharedPageIds ?? []]
+    .filter((id) => !pages.has(id));
 }
 
 /** Whether the list already shows the changed pages as read, with their favorites, sharing and databases. */
 export function sameChangedPages(list: Bootstrap, changes: Bootstrap): boolean {
   const listed = pageMapOf(list.pages);
-  const ids = new Set([...changes.pages.map(({ id }) => id), ...rowFavoriteIds(changes)]);
+  const ids = new Set([...changes.pages.map(({ id }) => id), ...rowsListedAloneIds(changes)]);
   const same = <Item>(a: Item | undefined, b: Item | undefined) => JSON.stringify(a) === JSON.stringify(b);
   const of = <Item extends { pageId: string }>(items: Item[] | undefined) => (items ?? []).filter(({ pageId }) => ids.has(pageId));
   const marked = (items: string[] | undefined) => (items ?? []).filter((id) => ids.has(id)).sort();

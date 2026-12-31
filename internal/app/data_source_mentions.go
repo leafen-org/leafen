@@ -120,11 +120,16 @@ func pageDuplicationDataSourceMentions(app core.App, jobID string, databaseIDs m
 // workspaceImportArchiveMentionReference is what a rich text's reference
 // (workspaceImportArchiveRichTextKinds) names once an archive is brought
 // back: a data source's mention, by its source's address, the source brought
-// back by its address, or as it was for one the archive does not carry.
+// back by its address, and a comment's the comment brought back, or as it was
+// for one the archive does not carry.
 func workspaceImportArchiveMentionReference(db workspaceImportArchiveQueryer, attribute, sourceID string) (string, error) {
 	if source, addressed := strings.CutPrefix(sourceID, notionMarkdownDataSourceAddress); addressed && attribute == "databaseId" {
 		target, err := workspaceImportArchiveHeldReference(db, []string{workspaceExportItemDataSource}, source)
 		return notionMarkdownDataSourceAddress + target, err
+	}
+	if commentID, addressed := mentionedCommentID(sourceID); addressed && attribute == "blockId" {
+		target, err := workspaceImportArchiveHeldReference(db, workspaceImportArchiveRichTextKinds["commentId"], commentID)
+		return commentMentionAddress + target, err
 	}
 	return workspaceImportArchiveHeldReference(db, workspaceImportArchiveRichTextKinds[attribute], sourceID)
 }

@@ -10,18 +10,19 @@ import (
 // askedTrashedPagesKeptByLegalHold is, of the asked pages, in their order,
 // those in the trash a hold keeps by the whole walk's rule: in the trash, by
 // itself or under a page there (a database page or a template under the page
-// holding its database, one trashed with the database page it went with), and
-// held itself, by a page above it or with a held page under it there. It
-// walks up from each asked page to find it in the trash and down from it
-// alone, so it reads what is above and under the asked pages, not the whole
-// trash. whole is whether a hold keeps every page (no organization module
+// holding its database, one trashed with the database page it went with), or a
+// page of a data source there, and held itself, by a page above it or with a
+// held page under it there. It walks up from each asked page to find it in the
+// trash and down from it alone, so it reads what is above and under the asked
+// pages, not the whole trash. whole is whether a hold keeps every page (no organization module
 // and a hold active).
 //
 // The holds are those legalHoldRetainsPageSQL reads — the whole
 // organization, the workspace, a page, a custodian whose page it is — read
 // once for the request rather than for each page under an asked one: a hold
 // on the organization or the workspace keeps every asked page in the trash
-// with no walk down; a page's own hold is one of the pages held, and a
+// with no walk down; a page's own hold, or one that kept it before it was
+// moved, is one of the pages held, and a
 // custodian's judgement reads the custodians' holds already read; and an
 // asked page stops at the first held page under it. Each page of a trashed
 // page's database of 10,000 rows looked up the workspace, the
@@ -73,6 +74,8 @@ func askedTrashedPagesKeptByLegalHold(app core.App, workspaceID string, asked []
 					AND [[row_trash]].[[workspace_id]] = {:workspaceId} AND [[row_trash]].[[deleting]] = 0)
 				OR EXISTS (SELECT 1 FROM {{leafen_database_toolbar_template_state}} AS [[template_trash]]
 					WHERE [[template_trash]].[[template_id]] = [[up]].[[id]] AND [[template_trash]].[[deleted_at]] != '')
+				OR EXISTS (SELECT 1 FROM {{leafen_database_rows}} AS [[source_row]] WHERE [[source_row]].[[id]] = [[up]].[[id]]
+					AND [[source_row]].[[workspace_id]] = {:workspaceId} AND ` + dataSourceInTrashSQL("[[source_row]].[[data_source_id]]") + `)
 		),
 		[[below]] ([[asked]], [[id]]) AS MATERIALIZED (
 			SELECT [[id]], [[id]] FROM [[trashed]]
@@ -90,7 +93,8 @@ func askedTrashedPagesKeptByLegalHold(app core.App, workspaceID string, asked []
 			JOIN {{leafen_database_row_trash}} AS [[row_trash]] ON [[row_trash]].[[root_row_id]] = [[below]].[[id]]
 				AND +[[row_trash]].[[workspace_id]] = {:workspaceId} AND +[[row_trash]].[[deleting]] = 0
 		),
-		[[page_hold]] ([[id]]) AS MATERIALIZED (` + holds(`[[hold_scope]].[[kind]] = 'page'`, `[[hold_scope]].[[target_id]]`) + `),
+		[[page_hold]] ([[id]]) AS MATERIALIZED (` + holds(`[[hold_scope]].[[kind]] = 'page'`, `[[hold_scope]].[[target_id]]`) + `
+			UNION SELECT [[moved_page]].[[page_id]] FROM ` + legalHoldMovedPagesSQL() + `),
 		[[custodian_hold]] AS MATERIALIZED (` + holds(`[[hold_scope]].[[kind]] = 'custodian'`, `[[hold_scope]].[[target_id]] AS [[custodian]],
 			[[hold]].[[notion_admin_version]], [[hold]].[[notion_admin_interaction_mask]],
 			[[hold]].[[notion_admin_start_date]], [[hold]].[[notion_admin_end_date]]`) + `)

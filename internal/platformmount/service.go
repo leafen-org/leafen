@@ -18,6 +18,7 @@ import (
 	"leafen.org/leafen/internal/agenttools"
 	"leafen.org/leafen/internal/appfiles"
 	"leafen.org/leafen/internal/appupdate"
+	"leafen.org/leafen/internal/bringin"
 	"leafen.org/leafen/internal/bugreport"
 	"leafen.org/leafen/internal/delivery"
 	"leafen.org/leafen/internal/directory"
@@ -39,6 +40,8 @@ type Service struct {
 	Answers      func(context.Context) bool
 	Changes      func(*http.Request) bool
 	AgentAsks    func(*http.Request) bool
+	AgentNames   func(*http.Request) ([]string, error)
+	AgentSends   func(*http.Request, string) ([]account.OutsidePlace, error)
 	AppQuestion  func(*http.Request, string) (account.AppQuestion, error)
 	ToolGroups   []agenttools.Group
 	Delivery     func(*delivery.Server)
@@ -55,6 +58,9 @@ type Service struct {
 	// Guest): the program hands both to the server's request limits.
 	BuildFiles string
 	Guest      func(request *http.Request) string
+	// BringIn is what of the apps' goes to other Leafens by a link, and comes
+	// from one (platform.Service's BringIn).
+	BringIn bringin.Service
 	// DriveApps are the installed apps the drive offers a person, or with
 	// all every one that opens files in it or uses it, for its administrator
 	// (platform.Service's DriveApps): the program hands them to the drive.
@@ -126,6 +132,8 @@ type Service struct {
 	// Shutdown is the platform's part of the server's stop: its requests and
 	// scheduled runs under way end first (platform.Service's).
 	Shutdown func(ctx context.Context) error
+	// StoreTaken writes what the platform holds in memory of what it took (platform.Service's; app.Service's).
+	StoreTaken func(ctx context.Context) error
 }
 
 // DriveApp is an installed app as the drive offers it (platform.DriveApp).
@@ -171,6 +179,8 @@ type Line struct {
 // AppPasswordPath is where a program logs in by a name and a password, and what it reaches there.
 type AppPasswordPath struct {
 	Path, Name string
+	// Wanted says whether the person has anything to reach there now (app.AppPasswordPath's).
+	Wanted func(ctx context.Context, userID string) bool
 }
 
 // AppDrive is the drive as the apps that keep files have it, DriveRun a run of

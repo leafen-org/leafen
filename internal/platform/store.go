@@ -66,7 +66,7 @@ func (service *Service) close(ctx context.Context) error {
 	service.kept.settle("")
 	failures = append(failures, service.closeAppData(ctx)...)
 	if db := service.records(); db != nil {
-		failures = append(failures, datafiles.CloseDatabase(db))
+		failures = append(failures, datafiles.CloseDatabase(db.DB))
 	}
 	return errors.Join(failures...)
 }
@@ -87,7 +87,7 @@ func (service *Service) open(ctx context.Context, path string) error {
 		return err
 	}
 	service.mu.Lock()
-	service.db, service.folder = db, filepath.Dir(path)
+	service.db, service.folder = &recordsFile{db}, filepath.Dir(path)
 	service.openings.Begin(ctx)
 	service.emptying.Clear()
 	service.mu.Unlock()
@@ -122,11 +122,14 @@ type installed struct {
 	digest       string
 	packageBytes int64
 	signedBy     string
-	// audience is who may use the app (audience.go).
-	audience audience
+	unkept       bool     // signed, and its signature isn't here (share_apps.go)
+	audience     audience // who may use the app (audience.go)
 	// data is the app's file, nil while it can't be used; problem then says why.
 	data    *appData
 	problem string
+	// ahead is how many steps the data has taken where the version knows fewer
+	// of them, which is why it can't be used: a later version opens it. 0 for data that isn't ahead.
+	ahead int
 	// places holds a place for each of the app's runs under way (places.go).
 	places *appPlaces
 	// paused says why the app doesn't run now, "" while it does, and
@@ -146,7 +149,7 @@ type installed struct {
 // made before that version lacks some. An app whose file doesn't open or
 // take its steps is held unavailable (its data nil), the others serve.
 func (service *Service) loadApps(ctx context.Context) error {
-	rows, err := service.db.QueryContext(ctx, `SELECT manifest, digest, package_bytes, signed_by, audience, paused, source, rowid FROM apps`)
+	rows, err := service.db.QueryContext(ctx, `SELECT manifest, digest, package_bytes, signed_by, audience, paused, source, rowid, signed_by != '' AND length(signature) = 0 FROM apps`)
 	if err != nil {
 		return err
 	}
@@ -154,7 +157,7 @@ func (service *Service) loadApps(ctx context.Context) error {
 	apps := map[string]*installed{}
 	for rows.Next() {
 		raw, to, from, app := "", "", "", &installed{places: newAppPlaces()}
-		if err := rows.Scan(&raw, &app.digest, &app.packageBytes, &app.signedBy, &to, &app.paused, &from, &app.added); err != nil {
+		if err := rows.Scan(&raw, &app.digest, &app.packageBytes, &app.signedBy, &to, &app.paused, &from, &app.added, &app.unkept); err != nil {
 			return err
 		}
 		app.audience, app.source = readAudience(to), readSource(from)
@@ -166,6 +169,10 @@ func (service *Service) loadApps(ctx context.Context) error {
 		registerAppFile(app.manifest.Slug)
 		if app.data, err = service.openInstalled(ctx, app.manifest); err != nil {
 			app.problem = err.Error()
+			if errors.Is(err, errDataAhead) {
+				// dropped read: unread, it is data that can't be used for some reason, as it was
+				app.ahead, _ = stepsKept(ctx, service.appFile(app.manifest.Slug))
+			}
 		}
 		apps[app.manifest.Slug] = app
 	}
@@ -322,6 +329,13 @@ func (service *Service) install(ctx context.Context, pack Package, by string, fr
 	}
 	versioned, gives := service.watchVersion(ctx, pack.Manifest.ID), service.watchPeopleGive(ctx, pack.Manifest.ID)
 	registerAppFile(slug)
+	// The version before it is made ready no more, and whichever stands after is.
+	service.stopReadying(slug)
+	defer func() {
+		if stands, held := service.app(slug); held {
+			service.readySoon(stands)
+		}
+	}()
 	// One that comes by itself holds it back already, as it waited for the app to rest (self_update.go).
 	if held && said.over == "" {
 		defer service.holdBehind(ctx, app, pack.Manifest)()
@@ -345,14 +359,25 @@ func (service *Service) install(ctx context.Context, pack Package, by string, fr
 	// No one's run begins to change the data between the steps and the version they are of.
 	open, err := app.shutOut(said.over != "")
 	// What it keeps running begins anew once it may, as whichever version stands then (version_runs.go).
-	defer func() { service.keepLongRuns(service.openings.Now()) }()
+	if !said.cutOff {
+		defer func() { service.keepLongRuns(service.openings.Now()) }()
+	}
 	defer open()
 	if err == nil {
 		err = service.renewBeforeSteps(ctx, app, data, pack.Manifest)
 	}
+	// Two files take the version, one after the other: cut off between them, the next start finishes it.
+	if err == nil {
+		err = service.beginUpdate(ctx, pack, by, from, said, data)
+	}
 	if err != nil {
 		return err
 	}
+	defer func() {
+		if !kept {
+			service.updateFailed(ctx, pack, data)
+		}
+	}()
 	// The app's file takes the new steps first: a step that fails leaves
 	// the version installed as it was.
 	if err := service.takeSteps(ctx, data, pack.Manifest); err != nil {
@@ -423,14 +448,14 @@ func (service *Service) keepPackage(ctx context.Context, pack Package, before, a
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO apps (slug, app_id, version, manifest, digest, package_bytes, installed_at, installed_by, signed_by, source, updates)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		INSERT INTO apps (slug, app_id, version, manifest, digest, package_bytes, installed_at, installed_by, signed_by, source, updates, signature)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (slug) DO UPDATE SET version = excluded.version, manifest = excluded.manifest,
 			digest = excluded.digest, package_bytes = excluded.package_bytes,
 			installed_at = excluded.installed_at, installed_by = excluded.installed_by, signed_by = excluded.signed_by,
-			source = excluded.source, updates = excluded.updates`,
+			source = excluded.source, updates = excluded.updates, signature = excluded.signature`,
 		slug, pack.Manifest.ID, pack.Manifest.Version, string(manifest), pack.Digest, app.packageBytes,
-		appNow().UTC().Format(time.RFC3339), by, pack.SignedBy, app.source.kept(), updates); err != nil {
+		appNow().UTC().Format(time.RFC3339), by, pack.SignedBy, app.source.kept(), updates, signatureKept(pack)); err != nil {
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM app_files WHERE slug = ?`, slug); err != nil {
@@ -442,6 +467,10 @@ func (service *Service) keepPackage(ctx context.Context, pack Package, before, a
 		}
 	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM removed_apps WHERE slug = ?`, slug); err != nil {
+		return err
+	}
+	// Begun, it is installed now (updates_begun.go).
+	if err := dropBegun(ctx, tx, slug); err != nil {
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE apps SET audience = ? WHERE slug = ?`, app.audience.kept(), slug); err != nil {

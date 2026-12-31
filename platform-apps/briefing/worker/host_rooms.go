@@ -34,6 +34,9 @@ func leafenLink(offset uint64) uint64
 //go:wasmimport extism:host/user leafen_guest_link
 func leafenGuestLink(offset uint64) uint64
 
+//go:wasmimport extism:host/user leafen_place_card
+func leafenPlaceCard(offset uint64) uint64
+
 // roomHeard is what a room's loop hears (the manifest's realtime.loop): the
 // messages its people sent since, with who sent each — a person by their ID,
 // a guest by their visit's — whether to stop now, how many are in the room,
@@ -224,16 +227,29 @@ func linkOpen(open string) (string, error) {
 
 // endpointLink is where one of the app's own endpoints is: public once it
 // answers anyone, and short the short address the administrator gave it, "" for none.
+// Path and ShortPath are what of the two comes after the server's own address, such as
+// "/tv"; a Leafen before 1.0.2 says neither.
 type endpointLink struct {
-	URL    string `json:"url"`
-	Public bool   `json:"public"`
-	Short  string `json:"short"`
+	URL       string `json:"url"`
+	Public    bool   `json:"public"`
+	Short     string `json:"short"`
+	Path      string `json:"path"`
+	ShortPath string `json:"shortPath"`
 }
 
-// linkEndpoint is the address of an endpoint of the app's, by its key.
+// linkEndpoint is the address of an endpoint of the app's, by its key. On a server
+// whose administrator set no address it is refused, not_set, and what is known is
+// answered beside that: Path, ShortPath and Public.
 func linkEndpoint(key string) (endpointLink, error) {
 	answer := endpointLink{}
-	err := ask(leafenLink, map[string]string{"endpoint": key}, &answer)
+	data, err := answerOf(leafenLink, map[string]string{"endpoint": key})
+	if err != nil {
+		return answer, err
+	}
+	err = json.Unmarshal(data, &answer)
+	if refused := refusalIn(data); refused != nil {
+		err = refused
+	}
 	return answer, err
 }
 
@@ -255,4 +271,40 @@ func guestLinkMake(open string, days int) (guestLinkGiven, error) {
 
 func guestLinkDrop(id string) error {
 	return ask(leafenGuestLink, map[string]any{"id": id, "drop": true}, &struct{}{})
+}
+
+// placeCard is what a link to one of your guests' places says where it is
+// pasted, and what the tab is called there: Title up to 80 characters, with the
+// app's name after it, and Text up to 200. NoSearch keeps the place out of
+// search engines, as said of a beginning it does every place that begins so but
+// one that says Search itself. Place is one that guests.places in the manifest holds, or a
+// beginning with "/" at its end, "book/", for whatever the places that begin so
+// don't say themselves.
+type placeCard struct {
+	Place    string
+	Title    string
+	Text     string
+	NoSearch bool
+	// Search lets search engines list a place whose beginning is kept out.
+	Search bool
+}
+
+// placeCardKeep keeps it, in place of what was there, and placeCardDrop lets go
+// of it. Anyone who tries the address reads it, so it says that the place is
+// there: drop it as the place is closed or takes a password, and put no one's
+// name in it but as they wrote it for this. A run someone with no account set
+// going is refused (guests), and so is an action that only reads. From Leafen
+// 1.0.2 on; an earlier one refuses it as not_here, and the app goes on without.
+//
+//	err := placeCardKeep(placeCard{Place: "book/" + page, Title: name, Text: "Pick a time for a visit"})
+func placeCardKeep(card placeCard) error {
+	request := map[string]any{"place": card.Place, "title": card.Title, "text": card.Text}
+	if card.NoSearch || card.Search {
+		request["search"] = !card.NoSearch
+	}
+	return ask(leafenPlaceCard, request, &struct{}{})
+}
+
+func placeCardDrop(place string) error {
+	return ask(leafenPlaceCard, map[string]any{"place": place, "drop": true}, &struct{}{})
 }

@@ -12,7 +12,9 @@ import (
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
+	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
 )
 
 // What a key's call is answered with leaves out what a person's screen shows
@@ -51,6 +53,89 @@ var userKeyAnsweredSecrets = map[string]userKeyAnswerSecrets{
 	"POST /workspaces/{workspaceId}/change-probe": {drop: []string{"workspaceRefreshToken"}},
 }
 
+// What lets whoever holds it into a workspace or a page, or sends to an
+// address outside, is read by the scope that makes it: a key with a narrower
+// one, and an installed app with any, reads that it is there without it. The
+// fields left out are named in "withheld" beside what is left of the answer.
+// What such a value is alone of an answer needs that scope of the route
+// itself (user_key_write_routes.go); a step of a button or an automation
+// says so by itself (settings_sending_steps.go).
+
+const userKeyWithheldKey = "withheld"
+
+// userKeyAnswerOpeners are the values of a route's answer that open something:
+// in each object found at a path (userKeyAnswerSecrets.at), the fields named,
+// and the scope that makes them.
+type userKeyAnswerOpeners struct {
+	at     string
+	fields []string
+	made   userKeyScope
+}
+
+var userKeyAnsweredOpeners = map[string][]userKeyAnswerOpeners{
+	// An invitation by email, as POST .../members makes it.
+	"GET /workspaces/{workspaceId}/members": {{at: "invitations.[]", fields: []string{"signupToken", "url"}, made: userKeyScopeAdmin}},
+	// A guest's invitation to a page and its link on the web, as its shares are changed.
+	"GET /pages/{pageId}/public-mutations": {
+		{at: "state.permissions.[]", fields: []string{"signupToken", "invitationUrl"}, made: userKeyScopeStructure},
+		{at: "state.shareLink", fields: []string{"token"}, made: userKeyScopeStructure},
+	},
+	// The address of a link other Leafens take something by, which gives it to whoever has it.
+	"GET /take-links":          {{at: "links.[]", fields: []string{"address"}, made: userKeyScopeAdmin}},
+	"GET /take-links/{linkId}": {{fields: []string{"address"}, made: userKeyScopeAdmin}},
+	// The code another server moves a workspace here by.
+	"GET /workspaces/{workspaceId}/move-in": {{fields: []string{"code"}, made: userKeyScopeAdmin}},
+	// Addresses outside, which may hold a key of the service there.
+	"GET /workspaces/{workspaceId}/webhooks":                                     {{at: "webhooks.[]", fields: []string{"url"}, made: userKeyScopeStructure}},
+	"GET /workspaces/{workspaceId}/internal-connections/{connectionId}/webhooks": {{at: "items.[]", fields: []string{"url"}, made: userKeyScopeAdmin}},
+	"GET /mcp-services":                   {{at: "services.[]", fields: []string{"url"}, made: userKeyScopeAdmin}},
+	"GET /mcp-services/{serviceId}":       {{at: "service", fields: []string{"url"}, made: userKeyScopeAdmin}},
+	"GET /mcp-services/tools/{serviceId}": {{at: "service", fields: []string{"url"}, made: userKeyScopeAdmin}},
+}
+
+// userKeyOpenersWithheld are the values of a route's answer a key isn't told.
+func userKeyOpenersWithheld(route string, key userKeyAuthority) []userKeyAnswerOpeners {
+	withheld := []userKeyAnswerOpeners{}
+	for _, openers := range userKeyAnsweredOpeners[route] {
+		if key.grade < openers.made || key.AppInstallID != "" {
+			withheld = append(withheld, openers)
+		}
+	}
+	return withheld
+}
+
+// sayWithheld names, beside what is left of an object, the fields left out,
+// with those left out of it before.
+func sayWithheld(item map[string]any, names []string) {
+	if len(names) == 0 {
+		return
+	}
+	before, _ := item[userKeyWithheldKey].([]any)
+	for _, name := range before {
+		if name, ok := name.(string); ok && !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
+	item[userKeyWithheldKey] = names
+}
+
+// withholdUserKeyOpeners takes from an answer what a key isn't told.
+func withholdUserKeyOpeners(answer any, withheld []userKeyAnswerOpeners) {
+	for _, openers := range withheld {
+		for _, item := range userKeyAnswerObjects(answer, openers.at) {
+			names := []string{}
+			for _, field := range openers.fields {
+				if value, _ := item[field].(string); value != "" {
+					names = append(names, field)
+				}
+				delete(item, field)
+			}
+			sayWithheld(item, names)
+		}
+	}
+}
+
 // The routes that end a session by its ID take a key's handle instead, the
 // account they end it for named by the path value given, "" for the key's
 // own person.
@@ -63,7 +148,8 @@ var userKeySessionHandleRoutes = map[string]string{
 // broad rule admits is still found by its route.
 var userKeySecretPatterns = func() map[string]userKeyPath {
 	patterns := map[string]userKeyPath{}
-	for _, route := range slices.Concat(slices.Collect(maps.Keys(userKeyAnsweredSecrets)), slices.Collect(maps.Keys(userKeySessionHandleRoutes))) {
+	for _, route := range slices.Concat(slices.Collect(maps.Keys(userKeyAnsweredSecrets)), slices.Collect(maps.Keys(userKeyAnsweredOpeners)),
+		slices.Collect(maps.Keys(userKeySessionHandleRoutes))) {
 		method, path, _ := strings.Cut(route, " ")
 		patterns[route] = userKeyRoute(method, path, userKeyScopeRead, userKeyPlacePerson, "").pattern
 	}
@@ -81,9 +167,38 @@ func userKeySecretRoute(method, path string) string {
 	return ""
 }
 
+// registerUserKeyAuthentication lets a connection's key act on the native
+// API as its owner, after the session loader has found no session in the
+// call. What its answer leaves out is left out by a step of its own, nearer
+// the answer (userKeySecretsPriority).
+func registerUserKeyAuthentication(event *core.ServeEvent) {
+	event.Router.Bind(&hook.Handler[*core.RequestEvent]{
+		Id: "leafenUserKey", Priority: apis.DefaultLoadAuthTokenMiddlewarePriority + 1, Func: authenticateUserKey,
+	})
+	event.Router.Bind(&hook.Handler[*core.RequestEvent]{
+		Id: "leafenUserKeySecrets", Priority: userKeySecretsPriority, Func: keepUserKeySecrets,
+	})
+}
+
+// userKeySecretsPriority runs inside the answer's compression
+// (response_compression.go), so an answer is read as written. Read as it went
+// out, one of a few kilobytes or more was gzip to whoever takes it, and went
+// whole.
+const userKeySecretsPriority = 11
+
+func keepUserKeySecrets(event *core.RequestEvent) error {
+	key, keyed := userKeyOf(event)
+	if !keyed {
+		return event.Next()
+	}
+	return nextKeepingUserKeySecrets(event, key)
+}
+
 // nextKeepingUserKeySecrets runs a key's call: a session handle in its path
 // is made the session's ID again, and its answer leaves out what
-// userKeyAnsweredSecrets lists.
+// userKeyAnsweredSecrets and, for one that doesn't make it,
+// userKeyAnsweredOpeners list, and for an app anyone's email
+// (app_people_mail.go).
 func nextKeepingUserKeySecrets(event *core.RequestEvent, key userKeyAuthority) error {
 	route := userKeySecretRoute(event.Request.Method, strings.TrimPrefix(event.Request.URL.Path, apiRoot))
 	if account, ends := userKeySessionHandleRoutes[route]; ends {
@@ -97,14 +212,19 @@ func nextKeepingUserKeySecrets(event *core.RequestEvent, key userKeyAuthority) e
 		event.Request.SetPathValue("sessionId", userKeySessionOfHandle(event.App, key, owner, event.Request.PathValue("sessionId")))
 	}
 	secrets, kept := userKeyAnsweredSecrets[route]
-	if !kept {
-		return event.Next()
+	withheld := userKeyOpenersWithheld(route, key)
+	next := event.Next
+	if key.AppInstallID != "" {
+		next = func() error { return nextWithoutPeopleMail(event) }
+	}
+	if !kept && len(withheld) == 0 {
+		return next()
 	}
 	writer := &userKeySecretsWriter{ResponseWriter: event.Response}
 	event.Response = writer
-	err := event.Next()
+	err := next()
 	event.Response = writer.ResponseWriter
-	writer.finish(event.App, key, secrets)
+	writer.finish(event.App, key, secrets, withheld)
 	return err
 }
 
@@ -164,7 +284,7 @@ func (writer *userKeySecretsWriter) Write(data []byte) (int, error) {
 func (writer *userKeySecretsWriter) Status() int   { return writer.status }
 func (writer *userKeySecretsWriter) Written() bool { return writer.status != 0 }
 
-func (writer *userKeySecretsWriter) finish(app core.App, key userKeyAuthority, secrets userKeyAnswerSecrets) {
+func (writer *userKeySecretsWriter) finish(app core.App, key userKeyAuthority, secrets userKeyAnswerSecrets, withheld []userKeyAnswerOpeners) {
 	if writer.status == 0 {
 		return
 	}
@@ -183,6 +303,7 @@ func (writer *userKeySecretsWriter) finish(app core.App, key userKeyAuthority, s
 					item["id"] = userKeySessionHandle(app, key, id)
 				}
 			}
+			withholdUserKeyOpeners(answer, withheld)
 			if encoded, err := json.Marshal(answer); err == nil {
 				body = encoded
 			}

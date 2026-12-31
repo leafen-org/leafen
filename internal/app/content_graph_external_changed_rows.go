@@ -73,6 +73,11 @@ func loadContentGraphExternalChangedRows(
 	linkedScope linkedDatabaseReadScope,
 	external []graphExternalSince,
 ) (graphReadResponse, bool, error) {
+	// Of a database read by the items its reader opens alone, the changes
+	// name the others too: those items are read again, whole.
+	if len(linkedScope.rowsAlone) > 0 {
+		return graphReadResponse{}, false, nil
+	}
 	shown := map[string]struct{}{}
 	for _, page := range linkedScope.sourceContainerPages {
 		shown[page] = struct{}{}

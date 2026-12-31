@@ -11,6 +11,9 @@ import { PICKER_WIDTH } from "@/components/page/AnchoredEmojiPicker";
 import { POPOVER_MARGIN } from "@/lib/popoverPlacement";
 import { chosenCommentText } from "./nativeTiptapChosenComment";
 import { rememberUsedEditorColor } from "./colorMemory";
+import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
+import { mayComment } from "./mayComment";
+import { focusEditorNow } from "./nativeTiptapFocus";
 import { colorTakenOff, selectionColorChange } from "./selectionToolbarModel";
 import type { useTextReactionStarter } from "./TextReactions";
 
@@ -19,12 +22,12 @@ type ReactionStarter = NonNullable<ReturnType<typeof useTextReactionStarter>>;
 /**
  * Starts a comment on the chosen words: they keep their mark while it is
  * written (pendingCommentMark.ts) and nothing stays chosen. False where the
- * words take none.
+ * words take none, or from someone who may not comment on the page.
  */
-export function commentOnChosenWords(editor: Editor, pageId: string) {
-  const chosen = chosenCommentText(editor.state);
+export function commentOnChosenWords(editor: Editor, adapter: NativeEditorGraphAdapter) {
+  const chosen = mayComment(adapter) ? chosenCommentText(editor.state) : null;
   if (!chosen) return false;
-  openComments({ pageId, blockId: chosen.blockId, compose: true,
+  openComments({ pageId: adapter.pageId, blockId: chosen.blockId, compose: true,
     initialQuote: chosen.quote, initialQuoteStart: chosen.start, initialQuoteEnd: chosen.end,
     ...(hasQuotePlaces(chosen.places) ? { initialQuotePlaces: chosen.places } : {}) });
   editor.commands.setTextSelection(editor.state.selection.to);
@@ -38,14 +41,14 @@ export function commentOnChosenWords(editor: Editor, pageId: string) {
  * where the words take none. Closed by Escape there, the next letter goes
  * after the words.
  */
-export function reactToChosenWords(editor: Editor, pageId: string, reaction: ReactionStarter, button: HTMLElement) {
-  const chosen = chosenCommentText(editor.state);
+export function reactToChosenWords(editor: Editor, adapter: NativeEditorGraphAdapter, reaction: ReactionStarter, button: HTMLElement) {
+  const chosen = mayComment(adapter) ? chosenCommentText(editor.state) : null;
   if (!chosen) return false;
   const words = pendingCommentBox(commentTextPlaces(chosen.blockId, chosen.start, chosen.end, chosen.places))
     ?? button.getBoundingClientRect();
   const width = Math.min(PICKER_WIDTH, window.innerWidth - 2 * POPOVER_MARGIN);
   reaction({ anchor: new DOMRect(words.left + words.width / 2 - width / 2, words.top, width, words.height),
-    pageId, blockId: chosen.blockId, quote: chosen.quote, quoteStart: chosen.start, quoteEnd: chosen.end, places: chosen.places });
+    pageId: adapter.pageId, blockId: chosen.blockId, quote: chosen.quote, quoteStart: chosen.start, quoteEnd: chosen.end, places: chosen.places });
   editor.commands.setTextSelection(editor.state.selection.to);
   return true;
 }
@@ -79,11 +82,14 @@ export function colorChosenWords(editor: Editor, token: string, how: ColorsWords
 
 /** ⌘⇧H: the color last used goes on the chosen words, and off them again where all of them have it. */
 export function turnLastColorOfWords(editor: Editor, last: string, how: ColorsWords) {
-  if (wordsHaveColor(editor.state, last)) setWordsColor(editor, colorTakenOff(last), how);
-  else colorChosenWords(editor, last, how);
+  const takesOff = wordsHaveColor(editor.state, last);
+  if (!takesOff) rememberUsedEditorColor(last);
+  // Suggesting, the words are looked at once what was asked before is suggested.
+  if (how.suggest) how.suggest({ [selectionColorChange(last).kind]: last }, true);
+  else setWordsColor(editor, takesOff ? colorTakenOff(last) : last, how);
 }
 
-type ColorsWords = { suggest?: (change: Record<string, string>) => void; writable: boolean };
+type ColorsWords = { suggest?: (change: Record<string, string>, turns?: boolean) => void; writable: boolean };
 
 function wordsHaveColor({ doc, schema, selection }: EditorState, token: string) {
   const mark = schema.marks[markOfColor(token)]!.create({ stringValue: token });
@@ -101,7 +107,9 @@ const markOfColor = (token: string) => selectionColorChange(token).kind === "col
 function setWordsColor(editor: Editor, token: string, how: ColorsWords) {
   const change = selectionColorChange(token);
   if (how.suggest) {
-    how.suggest({ [change.kind]: change.value ?? (change.kind === "color" ? "default" : "") });
+    how.suggest({ [change.kind]: change.value ?? "" });
+    // The keys go to the text again from the menu it was picked in, as they do when not suggesting.
+    focusEditorNow(editor);
     return;
   }
   if (!how.writable) return;

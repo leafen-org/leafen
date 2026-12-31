@@ -1,0 +1,168 @@
+/* What came in off: its groups, those of one place on one line, each thing's addresses whole under its name. */
+.group {
+  margin-top: 16px;
+}
+
+.groupHead,
+.bunchLine,
+.thing {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.groupHead h3 {
+  margin: 0;
+}
+
+.noBox {
+  flex: none;
+  width: 16px;
+}
+
+.bunch {
+  margin-top: 4px;
+  border-top: 1px solid var(--border-default);
+}
+
+.bunchLine {
+  padding: 8px 0;
+}
+
+.bunchLine > button {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  text-align: start;
+}
+
+.bunchLine > button > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bunchLine svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--icon-secondary);
+}
+
+.bunchLine svg[data-open] {
+  transform: rotate(180deg);
+}
+
+.things[data-under] {
+  padding-inline-start: 26px;
+}
+
+/* A thing out of sight isn't laid out: two thousand of them open as fast as a few. */
+.thing {
+  padding: 8px 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 62px;
+}
+
+.things > .thing + .thing {
+  border-top: 1px solid var(--border-default);
+}
+
+.thing > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.thing p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.thing p > small {
+  margin-inline-start: 8px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+/* What it is in, which opens beside this window. */
+.where {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: 8px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.does {
+  color: var(--text-secondary);
+}
+
+.toLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+
+.toLine > span:first-child {
+  color: var(--text-secondary);
+}
+
+.address {
+  overflow-wrap: anywhere;
+}
+
+.address strong {
+  font-weight: 700;
+}
+
+.address em {
+  display: inline-block;
+  color: var(--icon-c-orange);
+  font-style: normal;
+}
+
+.isOn {
+  color: var(--accent-blue);
+}
+
+.thing > svg {
+  flex: none;
+  width: 16px;
+  margin-top: 2px;
+  color: var(--accent-blue);
+}
+
+.groupHead > input,
+.bunchLine > input,
+.thing > input {
+  flex: none;
+  width: 16px;
+  margin: 2px 0 0;
+}
+
+.things {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (hover: hover) {
+  .where:hover {
+    text-decoration: underline;
+  }
+}
+
+@media (max-width: 599px) {
+  .thing {
+    flex-wrap: wrap;
+  }
+
+  .thing > a {
+    margin-inline-start: 26px;
+  }
+}

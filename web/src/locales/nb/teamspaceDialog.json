@@ -234,9 +234,32 @@
     "inviteLinkLoadFailed": "Kunne ikke laste inn invitasjonslenken.",
     "inviteLinkChangeFailed": "Kunne ikke endre invitasjonslenken. Prøv på nytt."
   },
+  "archivedAsk": {
+    "card_one": "Åpne {{count}} arkivert teamområde for arbeidsområdet igjen?",
+    "card_other": "Åpne {{count}} arkiverte teamområder for arbeidsområdet igjen?",
+    "cardBody": "Sidene er lukket for arbeidsområdet nå. Velg om de skal åpnes igjen eller forbli lukket.",
+    "title": "Åpne arkiverte teamområder for arbeidsområdet igjen?",
+    "body": "Når du arkiverer et teamområde nå, forblir sidene i det åpne for arbeidsområdet. Teamområdene nedenfor ble arkivert før den endringen, og bare personene i dem kan åpne sidene. De forblir lukket for arbeidsområdet med mindre du velger å åpne dem.",
+    "gives": {
+      "view": "Hvis det åpnes, kan alle medlemmer av arbeidsområdet se sidene",
+      "comment": "Hvis det åpnes, kan alle medlemmer av arbeidsområdet se og kommentere sidene",
+      "edit": "Hvis det åpnes, kan alle medlemmer av arbeidsområdet redigere sidene",
+      "full_access": "Hvis det åpnes, har alle medlemmer av arbeidsområdet full tilgang til sidene"
+    },
+    "open": "Åpne igjen",
+    "openNamed": "Åpne {{name}} igjen",
+    "keepShut": "Ikke åpne",
+    "keepShutNamed": "Ikke åpne {{name}}",
+    "keepAllShut": "Ikke åpne noen av dem",
+    "later": "Senere",
+    "opened": "Sidene i {{name}} er åpne for arbeidsområdet igjen.",
+    "keptShut": "{{name}} forblir lukket for arbeidsområdet.",
+    "keptAllShut_one": "{{count}} teamområde forblir lukket for arbeidsområdet.",
+    "keptAllShut_other": "{{count}} teamområder forblir lukket for arbeidsområdet."
+  },
   "archiveConfirm": {
     "title": "Arkivere dette teamområdet?",
-    "body": "Alle medlemmer mister tilgang, og teamområdet forsvinner fra sidestolpene deres. Skriv inn navnet for å fortsette.",
+    "body": "Teamområdet forsvinner fra sidestolpen til alle medlemmer. Alle som kan åpne sidene i det nå, kan fortsatt åpne dem via en lenke eller ved å søke. Skriv inn navnet på teamområdet for å fortsette.",
     "nameLabel": "Navn på teamområde",
     "mismatch": "Skriv inn «{{name}}» for å fortsette",
     "confirm": "Arkiver teamområde"

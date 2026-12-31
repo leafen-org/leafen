@@ -6,6 +6,7 @@ import { takeIconCompanions } from "./blockIconCompanions";
 import { calloutGlyphSize, calloutPictureIcon, storedBlockIcon } from "./blockIconModel";
 import { blockItemText } from "./blockItemLabels";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
+import { heldMark } from "./heldControlPress";
 import styles from "./editorStyles.generated.module.css";
 
 const EDIT_BLOCK_ICON = "leafen:edit-block-icon";
@@ -67,6 +68,7 @@ export function CalloutIcon({ adapter, block }: { adapter: NativeEditorGraphAdap
         aria-expanded={open}
         title={blockItemText("callout.changeIcon")}
         disabled={adapter.readOnly}
+        data-press-to-block={heldMark(adapter)}
         onClick={() => { companions.current = []; setOpen(true); }}
       >
         {/* A linked picture that can't be shown leaves its place blank (one

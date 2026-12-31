@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
 	"strings"
 	"time"
@@ -53,8 +54,9 @@ func newDatabaseTemplateUse(app core.App, actorID, timeZone string) (databaseTem
 		return databaseTemplateUse{}, err
 	} else if err == nil {
 		use.ActorName = strings.TrimSpace(actor.GetString("name"))
+		// Everyone who opens the page reads the name a mention is written with.
 		if use.ActorName == "" {
-			use.ActorName, _, _ = strings.Cut(actor.GetString("email"), "@")
+			use.ActorName = personWithoutName(actorID, generatedNameLanguage(context.Background(), app, actorID))
 		}
 	}
 	return use, nil

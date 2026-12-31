@@ -190,6 +190,12 @@
   "sortCheckedToUnchecked": "Rendezés: bejelölt → bejelöletlen",
   "propertyAccess": "Tulajdonság-hozzáférés",
   "propertyAccessRestricted": "Hozzáférés korlátozva",
+  "propertyGivesAccess": {
+    "edit": "Aki szerepel a(z) {{property}} tulajdonságban, szerkesztheti az adott oldalt.",
+    "comment": "Aki szerepel a(z) {{property}} tulajdonságban, megtekintheti az adott oldalt, és megjegyzést írhat hozzá.",
+    "view": "Aki szerepel a(z) {{property}} tulajdonságban, megtekintheti az adott oldalt.",
+    "waits": "Néhányan, akik már szerepelnek benne, még arra várnak, hogy a munkaterület egyik tulajdonosa megnyissa nekik az oldalaikat."
+  },
   "propertyNoAccess": "Nincs hozzáférés",
   "typeTips": {
     "rich_text": "Formázható szöveg. Kiváló összefoglalókhoz, jegyzetekhez és leírásokhoz.",

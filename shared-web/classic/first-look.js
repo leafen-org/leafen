@@ -1,4 +1,4 @@
-/* global AbortController, clearTimeout, document, encodeURIComponent, fetch, Intl, JSON, localStorage, location, Map, matchMedia, navigator, RegExp, setTimeout, URLSearchParams */
+/* global AbortController, atob, clearTimeout, document, encodeURIComponent, fetch, Intl, JSON, localStorage, location, Map, matchMedia, navigator, RegExp, setTimeout, URLSearchParams */
 
 // A service's page says what it looks like before anything of it is drawn:
 // light or dark, its colors' set, and the language it reads in. The build
@@ -34,6 +34,15 @@
     }
   } catch {
     // No one signed in here that the page can tell of.
+  }
+  // Another server at this address than the one that gave the sign-in (shared-web/src/serverHere.ts) isn't asked with it.
+  const here = kept(`leafen:v2:server-here:${location.origin}`);
+  if (token && here !== null) {
+    try {
+      if (JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).server !== here) token = "";
+    } catch {
+      token = "";
+    }
   }
   // A name something is kept under here: one kept for each account is the signed-in one's, and no one's without one.
   const named = (name) => (!name.includes("{user}") ? name : user ? name.replace("{user}", encodeURIComponent(user)) : "");
@@ -94,14 +103,14 @@
     // One chosen whose companion isn't kept here (a theme of one's own colors without them) is asked for as well.
     const wants = set.also && chosen === set.also.when && !kept(named(set.also.kept));
     // None chosen is told as "", and kept as the one drawn then: it isn't asked again at every opening.
-    if ((!chosen || wants) && set.ask && user) askFor(set, at, (told) => (typeof told === "string" ? told || set.other : null), paint);
+    if ((!chosen || wants) && set.ask && token) askFor(set, at, (told) => (typeof told === "string" ? told || set.other : null), paint);
   }
   const name = named(LOOK.kept);
   const look = framed && isLook(asked.get("theme")) ? asked.get("theme")
     : LOOK.lightAt && new RegExp(LOOK.lightAt, "u").test(location.pathname) ? "light"
     : !user && LOOK.signedOut ? LOOK.signedOut
     : kept(name);
-  if (isLook(look) || !LOOK.ask || !user) {
+  if (isLook(look) || !LOOK.ask || !token) {
     const drawn = draw(look);
     if (waiting) root.dataset.look = `asked-${drawn}`;
   } else {

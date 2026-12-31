@@ -12,14 +12,15 @@ import (
 
 // The boxes of an install's review: the parts of a manifest the
 // administrator opens, or leaves closed, one by one, where every other opens
-// with the install itself. A way out of the server that reaches anyone — any
-// internet address, any mail address, one the administrator is to give —
-// stands in a box of its own, left
-// empty, in an app Leafen's list didn't review that also reads what is in
-// Leafen: by it what people keep here could go anywhere. And a part the app
-// says it goes without (optional) has one that is ticked. A box left empty
-// closes its part alone, and the app is installed all the same; the
-// administrator opens it whenever they like, in Server admin › Apps.
+// with the install itself. An app Leafen's list didn't review has one for each
+// access it asks (accessDoors): reading pages, changing them, the messenger,
+// the drive, an address outside. Where it has no way out (sendsOut) they start
+// ticked, and one yes installs it; where it has one they start empty, as by it
+// what people keep here could leave the server. A way out that reaches anyone
+// — any internet address, any mail address, one the administrator is to give —
+// says so in a box of its own. And a part the app says it goes without (optional) has one that is ticked. A
+// box left empty closes its part alone, and the app is installed all the same;
+// the administrator opens it whenever they like, in Server admin › Apps.
 //
 // Ticking a box that starts empty is the administrator's own press. An
 // install that says nothing of one — their agent's, a window made before the
@@ -27,9 +28,11 @@ import (
 
 // The kinds of boxes.
 const (
-	// boxWide is a way out that reaches anyone, and boxSpare a part the app goes without.
-	boxWide  = "wide"
-	boxSpare = "spare"
+	// boxAccess is an access of an app Leafen's list didn't review, boxWide a way
+	// out that reaches anyone, and boxSpare a part the app goes without.
+	boxAccess = "access"
+	boxWide   = "wide"
+	boxSpare  = "spare"
 	// boxLinks is the name of the box of other apps, one of the two reading what is in Leafen and
 	// the other with such a way out: not a part of the manifest's, but its links with them.
 	boxLinks = "links"
@@ -47,6 +50,8 @@ type askedBox struct {
 	// Apps are the other apps boxLinks is about, by name, and with whom the links go.
 	Apps []string `json:"apps,omitempty"`
 	with []string
+	// Sends says, of the actions it runs of other apps, that one of those could send what it is told out of the server.
+	Sends bool `json:"sends,omitempty"`
 }
 
 // atSetting says an address is one the administrator gives (settings), whom the app names no one of.
@@ -131,14 +136,31 @@ func (service *Service) sendsOn(manifest Manifest, seen map[string]bool) bool {
 func (service *Service) boxesOf(ctx context.Context, pack Package, from source, next askedFrom) []askedBox {
 	manifest, boxes := pack.Manifest, []askedBox{}
 	app, held := service.app(manifest.Slug)
-	// A way out that was open to an app no one reviewed, which read Leafen's already, is no news.
-	known := held && !app.source.Reviewed && len(app.manifest.readsOf()) > 0
-	if !from.Reviewed && len(manifest.readsOf()) > 0 {
+	// A way out that was open to an app no one reviewed is no news.
+	known := held && !app.source.Reviewed
+	if !from.Reviewed {
 		for _, door := range manifest.wideDoors() {
-			if held && app.opened.keptShut(door) || known && slices.Contains(app.manifest.wideDoors(), door) {
+			if known && door == "network.web" && partOf(manifest.Network).readsHTTP() && !partOf(app.whole.Network).readsHTTP() &&
+				slices.Contains(app.manifest.wideDoors(), door) {
+				// Reading addresses of http goes with the web's box, but where the web is open already.
+				door = "network.webHttp"
+			} else if held && app.opened.keptShut(door) || known && slices.Contains(app.manifest.wideDoors(), door) {
 				continue
 			}
-			boxes = append(boxes, askedBox{Door: door, Kind: boxWide, Lines: service.linesOfDoor(ctx, next, door)})
+			boxes = append(boxes, askedBox{Door: door, Kind: boxWide})
+		}
+	}
+	boxes = append(service.accessBoxes(ctx, manifest, from, next, boxes), boxes...)
+	for at, box := range boxes {
+		if box.Kind == boxWide {
+			// What a part within it opens is said by that one's own box, where it has one.
+			asks := next
+			for _, within := range doorsIn(box.Door) {
+				if slices.ContainsFunc(boxes, func(each askedBox) bool { return each.Door == within }) {
+					asks.Manifest = asks.without(within)
+				}
+			}
+			boxes[at].Lines = service.linesOfDoor(ctx, asks, box.Door)
 		}
 	}
 	if links := service.linksBox(manifest, from, next); links != nil {
@@ -157,9 +179,43 @@ func (service *Service) boxesOf(ctx context.Context, pack Package, from source, 
 	return boxes
 }
 
+// accessBoxes are those of the accesses an app Leafen's list didn't review
+// asks, but for the ways out that have a box already. An update has one for
+// each it asks anew, and none for what is open to it or was closed; but one
+// that has a way out for the first time has them all again, empty: what was
+// let to an app that sent nothing out is asked for one that does. One in place
+// of a version Leafen's list reviewed has those of what that one had too.
+func (service *Service) accessBoxes(ctx context.Context, manifest Manifest, from source, next askedFrom, wide []askedBox) []askedBox {
+	boxes := []askedBox{}
+	if from.Reviewed {
+		return boxes
+	}
+	app, held := service.app(manifest.Slug)
+	sends := service.sendsOut(manifest)
+	// Held against all its version asked, not what was let of it: one that asked for a way out kept closed isn't asked about from the start by each version after.
+	anew, reviewed := !held || sends && !service.sendsOut(app.whole), held && app.source.Reviewed
+	for _, name := range accessDoors {
+		part, _ := doorNamed(name)
+		if !part.has(manifest) || !anew && (app.opened.keptShut(name) || part.has(app.manifest) && !reviewed) ||
+			slices.ContainsFunc(wide, func(box askedBox) bool { return box.Door == name }) {
+			continue
+		}
+		asks := next
+		for _, within := range doorsIn(name) {
+			// The reading alone, where the changing has a box of its own.
+			asks.Manifest = asks.without(within)
+		}
+		asks.uses = service.uses(ctx, asks.Manifest, next.language)
+		boxes = append(boxes, askedBox{Door: name, Kind: boxAccess, Ticked: !sends, Lines: service.linesOfDoor(ctx, asks, name),
+			Sends: name == "uses.apps" && service.sendsByOthers(manifest, map[string]bool{manifest.ID: true})})
+	}
+	return boxes
+}
+
 // linksBox is the box of the other apps by which what one reads in Leafen
-// could be sent anywhere by the other: whichever of the two is installed last
-// asks, nil where none is new.
+// could be sent outside by the other: whichever of the two is installed last
+// asks, nil where none is new. One an unreviewed app runs actions of, and that
+// sends to the places it names alone, goes by the box of uses.apps.
 func (service *Service) linksBox(manifest Manifest, from source, next askedFrom) *askedBox {
 	links, app := askedBox{Door: boxLinks, Kind: boxWide, Lines: []askedLine{}}, service.appByID(manifest.ID)
 	add := func(others []*installed, known func(other Manifest) bool) {
@@ -171,9 +227,12 @@ func (service *Service) linksBox(manifest Manifest, from source, next askedFrom)
 		}
 	}
 	if !from.Reviewed && len(manifest.readsOf()) > 0 {
-		add(service.wideApps(manifest), func(Manifest) bool { return !app.source.Reviewed && len(app.manifest.readsOf()) > 0 })
+		read := func(Manifest) bool { return !app.source.Reviewed && len(app.manifest.readsOf()) > 0 }
+		add(service.wideApps(manifest), read)
+		add(service.sendingCallers(manifest), read)
 	}
 	add(service.carryingApps(manifest), func(Manifest) bool { return service.sendsOn(app.manifest, map[string]bool{}) })
+	add(service.tellingApps(manifest, from), func(Manifest) bool { return service.sendsOut(app.whole) })
 	if len(links.with) == 0 {
 		return nil
 	}
@@ -240,7 +299,7 @@ func stand(lines []askedLine, next askedFrom, opens Manifest, boxes []askedBox) 
 	for _, box := range boxes {
 		for _, line := range box.Lines {
 			for _, item := range line.Items {
-				boxed[line.Kind+" "+item.Key] = box.Kind == boxWide
+				boxed[line.Kind+" "+item.Key] = !box.Ticked
 			}
 		}
 		for _, id := range box.with {
@@ -282,7 +341,7 @@ func (from askedFrom) cutFrom(kind, key string) bool {
 func shutBoxes(boxes []askedBox, let []string) []string {
 	shut := []string{}
 	for _, box := range boxes {
-		if box.Kind == boxWide && box.Door != boxLinks && !slices.Contains(let, box.Door) {
+		if box.Kind != boxSpare && !box.Ticked && box.Door != boxLinks && !slices.Contains(let, box.Door) {
 			shut = append(shut, box.Door)
 		}
 	}
@@ -332,7 +391,8 @@ func (service *Service) unready(ctx context.Context, pack Package, next askedFro
 		if why == reasonNotSet && each.name == "files" && service.driveFor(pack.Manifest) == account.ServiceTurnsOn {
 			why = ""
 		}
-		if why == "" {
+		// An app whose own work waits here for the administrator's word is updated as any: the new version changes nothing of that.
+		if why == "" || why == whyOtherServer {
 			continue
 		}
 		lines := service.linesOfDoor(ctx, next, each.name)
@@ -352,20 +412,30 @@ type doorAsked struct {
 	doorView
 	Open  bool        `json:"open,omitempty"`
 	Lines []askedLine `json:"lines"`
+	// AsksAgain is how many people opening it asks again (asks_again.go).
+	AsksAgain int `json:"asksAgain,omitempty"`
 }
 
 // doorsAsked are those of an installed app: what isn't open to it as it asks,
 // each part it goes without (optional), and, in one Leafen's list didn't
-// review that reads what is in Leafen, the ways out that reach anyone. What a
+// review, each access it has (accessDoors) and the ways out that reach anyone. What a
 // press here opens stays here to be closed.
 func (service *Service) doorsAsked(ctx context.Context, app *installed, language string) []doorAsked {
 	parts := []doorAsked{}
 	for _, each := range app.shutDoors() {
 		parts = append(parts, doorAsked{doorView: each})
 	}
-	if !app.source.Reviewed && len(app.manifest.readsOf()) > 0 {
+	if !app.source.Reviewed {
 		for _, door := range app.manifest.wideDoors() {
 			parts = append(parts, doorAsked{doorView: doorView{Door: door}, Open: true})
+		}
+	}
+	if !app.source.Reviewed {
+		for _, door := range accessDoors {
+			part, _ := doorNamed(door)
+			if part.has(app.manifest) && !slices.ContainsFunc(parts, func(each doorAsked) bool { return each.Door == door }) {
+				parts = append(parts, doorAsked{doorView: doorView{Door: door}, Open: true})
+			}
 		}
 	}
 	for _, name := range app.whole.Optional {

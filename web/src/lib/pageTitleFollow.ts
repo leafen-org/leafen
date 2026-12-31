@@ -69,16 +69,27 @@ type Waiting = { page: PageTitleBase | null; made?: TitleValue };
  * another person — shows in the field at once, caret in it or not, merged
  * with what is typed here and not yet saved (mergeTitleValues: a mention
  * and formatting go with their words), so neither is lost (2026-11-10: a field holding the caret kept the old title and
- * wrote it back when it was left). A save says the title it was typed on,
+ * wrote it back when it was left). What the field holds and nobody typed in
+ * it — an older list's title, a kept change's shown before the server had
+ * it — is never this person's: it gives way to the server's, and no save
+ * sends it (`typed`). A save says the title it was typed on,
  * so a newer title on the server is merged with it rather than replaced
  * (sendKeptPageMetadata). It is saved as typed, the spaces at its ends too
  * (titleMerge.ts).
  */
-export function createPageTitleFollow(initial: PageTitleBase, field: TitleField) {
+export function createPageTitleFollow(initial: PageTitleBase, field: TitleField, typedIn = false) {
   // The server's title the field's text is made on.
   let base = initial;
-  // The last title sent or taken: a save sends only a change from it.
+  // The last title sent, taken or shown: a save sends only a change from it.
   let last = titleOf(initial);
+  // What the field read with nothing typed in it since: as it was made, or as a title was last sent from it or put in it.
+  // The one judge of what was typed here. Judged by the server's title the field was made on, the title of a page's copy
+  // was taken for typing: a title typed, its browser killed, and Leafen opened again went to the server and was then
+  // written over with the one before it, which an older list had shown here meanwhile (5 of 15 in a large workspace).
+  // A field followed from its first key (`typedIn`) was typed in on the title it was made with.
+  let read = typedIn ? titleOf(initial) : field.read();
+  const typed = () => !sameTitle(field.read(), read);
+  const show = (value: TitleValue) => { field.show(value); read = field.read(); };
   // The titles on their way, oldest first.
   const sending: TitleValue[] = [];
   // What came while the field couldn't take it, in order.
@@ -87,12 +98,15 @@ export function createPageTitleFollow(initial: PageTitleBase, field: TitleField)
   function take({ page, made }: Waiting) {
     if (page && made === undefined && page.cursor <= base.cursor) return;
     const server = page ?? base;
-    const value = field.read();
-    const merged = mergeTitleValues(made ?? titleOf(base), value, titleOf(server));
+    const value = field.read(), here = typed();
+    // With nothing typed here since, and nothing of it still on its way, the server's title stands as it is.
+    const merged = here || sending.length ? mergeTitleValues(made ?? read, value, titleOf(server)) : titleOf(server);
     if (server.cursor > base.cursor) base = server;
     if (!sending.length) last = titleOf(server);
-    if (!sameTitle(merged, value)) field.show(merged);
-    if (!sameTitle(merged, titleOf(server)) && !sending.length) field.unsaved(merged);
+    if (!sameTitle(merged, value)) show(merged);
+    // Typed since, it is typing still, on the title taken.
+    if (here) read = titleOf(server);
+    if (here && !sameTitle(merged, titleOf(server)) && !sending.length) field.unsaved(merged);
   }
 
   function drain() {
@@ -122,13 +136,14 @@ export function createPageTitleFollow(initial: PageTitleBase, field: TitleField)
   }
 
   return {
-    /** What a save sends now — the title, its spans and the title it was typed on — or null with nothing new. */
-    next(): { value: TitleValue; base: PageTitleBase } | null {
-      if (field.composing()) return null;
+    /** What a save sends now — the title, its spans and the title it was typed on — or null with nothing new: letters still
+     * being made wait for their end, but as its place goes (`going`), which no end may come after. */
+    next(going = false): { value: TitleValue; base: PageTitleBase } | null {
+      if (field.composing() && !going) return null;
       const value = field.read();
-      if (sameTitle(value, last)) return null;
+      if (!typed() || sameTitle(value, last)) return null;
       const made = typedOn();
-      last = value;
+      last = read = value;
       sending.push(value);
       return { value, base: made };
     },
@@ -169,8 +184,8 @@ export function createPageTitleFollow(initial: PageTitleBase, field: TitleField)
         return;
       }
       const value = field.read(), shown = titleOf(page);
-      if (sameTitle(shown, value) || page.cursor !== base.cursor || sending.length || field.focused() || !sameTitle(value, last)) return;
-      field.show(shown);
+      if (sameTitle(shown, value) || page.cursor !== base.cursor || sending.length || field.focused() || typed()) return;
+      show(shown);
       last = shown;
     },
     /** The field can take what waited (a composition ended). */
@@ -178,7 +193,8 @@ export function createPageTitleFollow(initial: PageTitleBase, field: TitleField)
     /** A field that only shows the title shows the page's. */
     reset(page: PageTitleBase) {
       base = page; last = titleOf(page); sending.length = 0; waiting.length = 0;
-      if (!sameTitle(field.read(), last)) field.show(last);
+      if (!sameTitle(field.read(), last)) show(last);
+      read = field.read();
     },
   };
 }

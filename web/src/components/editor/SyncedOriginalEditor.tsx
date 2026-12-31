@@ -5,7 +5,11 @@ import { PageBodyDatabasePicker } from "@/components/product/PageBodyDatabasePic
 import { usePageBodyEditing } from "@/components/product/usePageBodyEditing";
 import { StructuredEditor } from "@/StructuredEditor";
 import type { Session } from "@/types";
+import { blockAnchor } from "@/lib/blockAddress";
+import { pageHref } from "@/lib/navigation";
+import { pushRoute } from "@/lib/router";
 import { blockItemText } from "./blockItemLabels";
+import { InnerBlocksRow } from "./InnerBlocksRow";
 import styles from "./editorStyles.generated.module.css";
 import { SyncedOriginalTrail } from "./syncedBlockContext";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
@@ -16,14 +20,7 @@ import type { ProductStatusSink } from "@/lib/productStatus";
 const noPages: ProductPages = { pages: [], mentionPages: [], setData: () => {} };
 const noStatus = () => {};
 
-/**
- * A copy of a synced block on another page edits its original's content in
- * place, with the page editor of the original's page and under that page's
- * permission, as a synced block is edited from every page it is in.
- * Blocks move by keys across the copy's edge between the two pages
- * (syncedCopyMove).
- */
-export function SyncedOriginalEditor({ session, pageId, blockId, workspaceId, readOnly, copy, wholePage = false, onOriginalMissing }: {
+type SyncedOriginalProps = {
   session: Session;
   /** The original's page. */
   pageId: string;
@@ -41,7 +38,32 @@ export function SyncedOriginalEditor({ session, pageId, blockId, workspaceId, re
   copy?: { blockId: string; page(): NativeEditorGraphAdapter };
   /** Its page, read, shows no such block: the copy asks where its original went (gone, or on another page). */
   onOriginalMissing?: () => void;
-}) {
+};
+
+/**
+ * How many copies of other pages' originals are drawn one inside another:
+ * each brings its page and an editor of its own, and two in each original
+ * double at every page. One deeper says so in a row, which goes to its
+ * original on its page.
+ */
+const COPIES_DRAWN_DEEP = 5;
+
+export function SyncedOriginalEditor(props: SyncedOriginalProps) {
+  // The open page's own ID stands first in it.
+  const deep = useContext(SyncedOriginalTrail).length > COPIES_DRAWN_DEEP;
+  if (!deep) return <DrawnOriginal {...props} />;
+  const { pageId, blockId, wholePage } = props;
+  return <InnerBlocksRow elsewhere open={() => pushRoute(pageHref(pageId) + (wholePage ? "" : blockAnchor(pageId, blockId)))} />;
+}
+
+/**
+ * A copy of a synced block on another page edits its original's content in
+ * place, with the page editor of the original's page and under that page's
+ * permission, as a synced block is edited from every page it is in.
+ * Blocks move by keys across the copy's edge between the two pages
+ * (syncedCopyMove).
+ */
+function DrawnOriginal({ session, pageId, blockId, workspaceId, readOnly, copy, wholePage = false, onOriginalMissing }: SyncedOriginalProps) {
   const product = useProductPages() ?? noPages;
   const trail = useContext(SyncedOriginalTrail);
   // The way in from the open page, which a copy standing on it starts.
@@ -96,6 +118,7 @@ export function SyncedOriginalEditor({ session, pageId, blockId, workspaceId, re
         rootBlockId={wholePage ? null : blockId}
         embeddedBody={wholePage}
         readOnly={!canEdit}
+        canComment={body.graphCanEdit || body.graphCanSuggest}
         pageId={pageId}
         workspaceId={workspaceId}
         session={session}

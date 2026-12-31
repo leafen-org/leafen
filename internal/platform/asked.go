@@ -27,6 +27,7 @@ const (
 	askedUses            = "uses"
 	askedLinks           = "links"
 	askedUnits           = "units"
+	askedPeopleByEmail   = "peopleByEmail"
 	askedTables          = "tables"
 	askedEvents          = "events"
 	askedFollows         = "follows"
@@ -34,6 +35,7 @@ const (
 	askedDriveMakes      = "driveMakes"
 	askedSharedDrives    = "sharedDrives"
 	askedNoOutside       = "noOutside"
+	askedStandsOpen      = "standsOpen"
 	askedWebRTC          = "webrtc"
 	askedWeb             = "web"
 	askedWebHTTP         = "webHttp"
@@ -49,6 +51,7 @@ const (
 	askedAccounts        = "accounts"
 	askedCredentials     = "credentials"
 	askedHooks           = "hooks"
+	askedEmails          = "emails"
 	askedWebhooks        = "webhooks"
 	askedEndpoints       = "endpoints"
 	askedThrough         = "through"
@@ -60,6 +63,8 @@ const (
 	askedGuestReaches    = "guestReaches"
 	askedGuests          = "guests"
 	askedPublicEndpoints = "publicEndpoints"
+	askedImagesAnywhere  = "imagesAnywhere"
+	askedFrames          = "frames"
 	askedFiles           = "files"
 	askedPlugins         = "plugins"
 	askedDevice          = "device"
@@ -129,7 +134,8 @@ type askedItem struct {
 	// Count is the number the line is about, and Given what this server gives of it.
 	Count int `json:"count,omitzero"`
 	Given int `json:"given,omitzero"`
-	// Does is how far it goes: to read or to change, or what an action opened to other apps does (openedAction).
+	// Does is how far it goes: to read or to change, or what an action opened to other apps does
+	// (openedAction), or that one of an agent's can't be undone (doesFinal).
 	Does string `json:"does,omitempty"`
 	// Private says an address is on the private network; Secrets are the
 	// administrator's secrets that go there, and Carries the people's
@@ -214,7 +220,7 @@ type askedRow struct {
 // askedBy is what a package asks, a line for each kind of it, and the boxes
 // its review has.
 func (service *Service) askedBy(ctx context.Context, pack Package, from source, language string) ([]askedLine, []askedBox) {
-	lines, boxes, next := service.askedLines(ctx, pack, from, language)
+	lines, boxes, next := service.askedLines(ctx, pack, from, language, installAnswers{})
 	for index, line := range lines {
 		lines[index].Said = line.words(next)
 		line.Items = slices.Clone(line.Items)
@@ -237,16 +243,6 @@ func (line askedLine) words(from askedFrom) []string {
 	return askedRows[at].says(from, line.Items)
 }
 
-// askedSaid is that list in words, for the question an administrator's agent puts to them.
-func (service *Service) askedSaid(ctx context.Context, pack Package, from source, language string) []string {
-	said := []string{}
-	lines, _, next := service.askedLines(ctx, pack, from, language)
-	for _, line := range lines {
-		said = append(said, line.words(next)...)
-	}
-	return said
-}
-
 // askedOf is a manifest as the list is read from it.
 func (service *Service) askedOf(ctx context.Context, manifest Manifest, language string, file func(name string) []byte) askedFrom {
 	return askedFrom{Manifest: manifest, service: service, language: language, uses: service.uses(ctx, manifest, language), file: file}
@@ -259,7 +255,7 @@ func (service *Service) askedAsIn(ctx context.Context, pack Package, language st
 	return next
 }
 
-func (service *Service) askedLines(ctx context.Context, pack Package, from source, language string) ([]askedLine, []askedBox, askedFrom) {
+func (service *Service) askedLines(ctx context.Context, pack Package, from source, language string, answers installAnswers) ([]askedLine, []askedBox, askedFrom) {
 	next := service.askedAsIn(ctx, pack, language)
 	// dropped read: unread, nothing is said of other apps, and the install lets none that can't be undone
 	next.links, _ = service.linksReviewed(ctx, pack, language)
@@ -292,7 +288,7 @@ func (service *Service) askedLines(ctx context.Context, pack Package, from sourc
 		}
 		lines = append(lines, askedLine{Kind: row.kind, Head: row.head, Items: items})
 	}
-	boxes := service.boxesOf(ctx, pack, from, next)
+	boxes := answers.ticks(service.boxesOf(ctx, pack, from, next))
 	stand(lines, next, service.opensAlone(pack.Manifest, app, boxes), boxes)
 	lines = headed(lines)
 	// An update that asks more in what no line names: a file kind's page, say.
@@ -320,8 +316,9 @@ func headed(lines []askedLine) []askedLine {
 			}
 			of = slices.Insert(slices.Delete(of, at, at+1), after, carries)
 		}
-		if none := headless[head]; none != "" && len(of) == 0 {
-			of = []askedLine{{Kind: none, Head: head, Items: []askedItem{{Key: none}}}}
+		// What it writes where people opened a place already isn't what it sends itself: said beside that it sends nothing.
+		if none := headless[head]; none != "" && !slices.ContainsFunc(of, func(line askedLine) bool { return line.Kind != askedStandsOpen }) {
+			of = slices.Insert(of, 0, askedLine{Kind: none, Head: head, Items: []askedItem{{Key: none}}})
 		}
 		ordered = append(ordered, of...)
 	}

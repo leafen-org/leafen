@@ -4,6 +4,8 @@ import { canManageNativeWorkspace } from "@/lib/nativeWorkspaceRolePolicy";
 
 /** What the reader may do to one comment beyond reading and reacting to it. */
 export type CommentPowers = {
+  /** Keep a state of their own of its thread — unread, its replies' notices off — and copy its address: whoever has an account here, not a web link's visitor (visitorDiscussions.ts). */
+  keep: boolean;
   /** Change its words and take its files out of it: its writer's alone. */
   edit: boolean;
   /** Delete it: its writer's, or the workspace owner's. */
@@ -30,5 +32,5 @@ export function useCommentPowers(comment: NativeComment, { userId, canComment, o
   });
   const able = canComment && !openSuggestion;
   const own = comment.authorId === userId;
-  return { edit: able && own, remove: able && (own || workspaceOwner) };
+  return { keep: userId !== "", edit: able && own, remove: able && (own || workspaceOwner) };
 }

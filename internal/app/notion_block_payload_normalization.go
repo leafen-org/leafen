@@ -112,9 +112,14 @@ func normalizeNotionTableBlockMutation(
 	existing *storedNotionBlock,
 ) (string, map[string]any, *[]graphTextSpan, error) {
 	if err := allowOnlyNotionBlockKeys(
-		incoming, "table_width", "has_column_header", "has_row_header",
+		incoming, "table_width", "has_column_header", "has_row_header", "merged_cells",
 	); err != nil {
 		return "", nil, nil, err
+	}
+	// Read and never written: a table without any goes back as it was read, and one
+	// that has some is refused, never made without them.
+	if merged, _ := incoming["merged_cells"].([]any); len(merged) > 0 {
+		return "", nil, nil, errors.New("table.merged_cells can only be read: send the table without it, and merge its cells on the page")
 	}
 	// A new table needs its width; its headers are off unless given, as
 	// Notion's (seen 2026-10-17: a table without has_row_header was refused).
@@ -327,6 +332,8 @@ func notionExistingBlockContent(existing *storedNotionBlock) (map[string]any, er
 	if json.Unmarshal([]byte(existing.Content), &content) != nil || content == nil {
 		return nil, errors.New("stored block content is invalid")
 	}
+	// What came in shut is an address here, as the block reads (held_things_addresses.go).
+	heldNamedByAddress(existing.Type, content)
 	return content, nil
 }
 

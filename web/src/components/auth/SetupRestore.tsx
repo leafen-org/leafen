@@ -16,7 +16,10 @@ import { noteRestoreChosenHere, readServerDataEpoch } from "@/lib/dataEpoch";
 import { thisWindowKey } from "@/lib/thisWindowWords";
 import { useSeenSetupStatus } from "@/lib/useSeenSetupStatus";
 import { BACKUP_PLACE_FIELDS, BACKUP_PLACE_PATH_STYLE, BACKUP_PLACE_TARGET_LABELS, backupPlacePlaceholder } from "@/lib/backupPlaceFields";
-import { keepSetupRestoreSignIn, takeSetupRestoreSignIn, type SetupRestoreChoice, type SetupRestoreFailure, type SetupRestorePlace, type SetupRestorePlaceInput } from "@/lib/setupRestore";
+import {
+  keepSetupRestoreSignIn, takeSetupRestoreSignIn, setupRestoreFileChoice, type SetupRestoreChoice,
+  type SetupRestoreFailure, type SetupRestoreFile, type SetupRestorePlace, type SetupRestorePlaceInput,
+} from "@/lib/setupRestore";
 import styles from "../AuthGate.module.css";
 import own from "./SetupRestore.module.css";
 import { SETUP_CODE_KEYBOARD } from "./codeKeyboard";
@@ -24,14 +27,19 @@ import { SetupCodePlace, useSetupStart } from "./SetupCodePlace";
 import { SetupRestoreAgent } from "./SetupRestoreAgent";
 import { backupFailureDetails, backupPlaceUnavailable, backupRefusalDetails } from "../admin/scheduledBackupFailure";
 import { BackupProgressLine } from "../admin/BackupProgress";
+import { backupSnapshotLabel } from "../admin/BackupSnapshotList";
 import { ReplicaLacks, replicaWithoutLabel } from "../admin/ReplicaLacks";
 import { followSetupRestore } from "@/lib/setupRestoreFollow";
+import { SetupRestoreFilePicker } from "./SetupRestoreFile";
+import { SetupRestoreSecret } from "./SetupRestoreSecret";
+import { formatFileSize } from "@/components/database/files";
 
 export { SetupBackupsOff } from "./SetupBackupsOff";
 
 type Target = SetupRestorePlaceInput["target"];
 type Phase = "place" | "restarting" | "manual";
 
+const TARGETS: readonly Target[] = ["folder", "file", "webdav", "s3"];
 const RESTART_POLL_MS = 1_500;
 const RESTART_LIMIT_MS = 5 * 60_000;
 
@@ -59,6 +67,8 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
   const [fields, setFields] = useState<Record<string, string>>({});
   const [pathStyle, setPathStyle] = useState(false);
   const [secret, setSecret] = useState("");
+  // What was given to open the place's sealed backups when it was last looked in.
+  const [tried, setTried] = useState("");
   const [place, setPlace] = useState<SetupRestorePlace | null>(null);
   const [choice, setChoice] = useState<SetupRestoreChoice | null>(null);
   const [busy, setBusy] = useState(false);
@@ -170,10 +180,12 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
       if (cause.code === administratorErrorCodes.setupClosed) return authWords("authGate:setupRestoreClosed");
       // A place missing, moved or not answering reads as one that can't be read, as before they had codes of their own.
       if (backupPlaceUnavailable(cause.code)) {
-        if (target !== "folder") return authWords("authGate:setupRestorePlaceUnreadable");
+        if (target === "webdav" || target === "s3") return authWords("authGate:setupRestorePlaceUnreadable");
         return containerFolder ? authWords("authGate:setupRestoreFolderUnreadableContainer", { folder: containerFolder, context: serverComputerContext() })
           : authWords("authGate:setupRestoreFolderUnreadable");
       }
+      if (cause.code === administratorErrorCodes.scheduledBackupNoSpace) return authWords("authGate:setupRestoreNoRoom");
+      if (cause.code === administratorErrorCodes.scheduledBackupInputInvalid && target === "file") return authWords("authGate:setupRestoreFileNone");
       if (cause.code === administratorErrorCodes.scheduledBackupInputInvalid) return authWords("authGate:setupRestorePlaceInvalid");
       if (cause.code === administratorErrorCodes.scheduledBackupSnapshotUnavailable
         || cause.code === administratorErrorCodes.replicaUnavailable) return authWords("authGate:setupRestoreUnavailable");
@@ -193,13 +205,26 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
     try {
       const found = await api.setupRestorePlace(input());
       setPlace(found);
-      const first = found.replica.present && found.replica.readable ? "replica" : found.snapshots.find((item) => item.readable)?.name;
+      setTried(secret.trim());
+      const file = found.files?.find((item) => !item.damaged);
+      const first = found.replica.present && found.replica.readable ? "replica" : found.snapshots.find((item) => item.readable)?.name ?? (file && setupRestoreFileChoice(file));
       setChoice(first ?? null);
     } catch (cause) {
       setError(failed(cause, "administratorScheduledBackup.read"));
+      setFailureReason(authLine((say) => backupRefusalDetails(cause, say)));
     } finally {
       setBusy(false);
     }
+  }
+
+  // A backup file sent from this device: what it is, found as one in a place is.
+  function sent(file: SetupRestoreFile | null) {
+    if (!file) {
+      setError(authWords("authGate:setupRestoreFileNone"));
+      return;
+    }
+    setPlace({ replica: { present: false, owner: "", ownerOrigin: "", lastChangeAt: "", sealed: false, readable: false }, snapshots: [], files: [file] });
+    setChoice(file.damaged ? null : setupRestoreFileChoice(file));
   }
 
   function stopped({ code, message, reason, cause, lacks: lacking }: SetupRestoreFailure) {
@@ -282,6 +307,10 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
   }
   const sealedLeft = Boolean(place && ((place.replica.present && !place.replica.readable) || place.snapshots.some((item) => item.sealed && !item.readable && !item.damaged)));
   const opening = Boolean(place && sealedLeft && secret.trim());
+  // Given something that opens none of them, or some and not the others, the field and the ones left say so.
+  const opened = Boolean(place && ((place.replica.sealed && place.replica.readable) || place.snapshots.some((item) => item.sealed && item.readable)));
+  const wrong = sealedLeft && tried !== "" && !opened && secret.trim() === tried;
+  const shut = tried && opened ? "setupRestoreSealedOther" : "setupRestoreUnreadable";
   const time = (value: string) => (value ? displayDateTime(value) : "");
   // A field's value, from one place: the folder's as folderShown has it (a cloud
   // drive's name until the field is clicked, with its focus handlers), the others their text.
@@ -301,8 +330,9 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
       </div>
       <span className={styles.label}>{t("setupRestorePlace")}</span>
       <AppSelect aria-label={t("setupRestorePlace")} className={styles.choice} value={target} disabled={busy}
-        onChange={(event) => { setTarget(event.target.value === "webdav" || event.target.value === "s3" ? event.target.value : "folder"); setPlace(null); setChoice(null); setError(""); }}>
+        onChange={(event) => { setTarget(TARGETS.find((one) => one === event.target.value) ?? "folder"); setPlace(null); setChoice(null); setError(""); }}>
         <option value="folder">{containerFolder ? t("setupRestoreFolderContainer") : t("setupRestoreFolder", { context: serverComputerContext() })}</option>
+        <option value="file">{t("setupRestoreFile")}</option>
         <option value="webdav">{t(BACKUP_PLACE_TARGET_LABELS.webdav)}</option>
         <option value="s3">{t(BACKUP_PLACE_TARGET_LABELS.s3)}</option>
       </AppSelect>
@@ -325,6 +355,10 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
             <button type="button" className={styles.secondary} disabled={busy} onClick={() => void pickFolder()}>{t("setupRestoreChooseFolder")}</button>
           ) : null}
         </>
+      ) : target === "file" ? (
+        <SetupRestoreFilePicker setupCode={setupCode} disabled={busy} onFound={sent}
+          onSending={() => { setPlace(null); setChoice(null); setError(""); setFailureReason(""); }}
+          onRefused={(cause) => { setError(failed(cause, "administratorScheduledBackup.read")); setFailureReason(authLine((say) => backupRefusalDetails(cause, say))); }} />
       ) : (
         // A WebDAV server's or storage's fields, named and in order as Settings asks for them (lib/backupPlaceFields.ts).
         <>
@@ -346,32 +380,35 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
       {codeAsked && codeGiven ? <SetupCodePlace /> : null}
       {place ? (
         <div className={own.found} data-setup-restore-found>
-          {!place.replica.present && !place.snapshots.length ? <p className={styles.fieldHelp}>{t("setupRestoreNone")}</p> : null}
+          {!place.replica.present && !place.snapshots.length && !place.files?.length ? <p className={styles.fieldHelp}>{t("setupRestoreNone")}</p> : null}
           {place.replica.present ? (
             <button type="button" className={own.row} disabled={busy || !place.replica.readable} aria-pressed={choice === "replica"}
               data-chosen={choice === "replica" || undefined} onClick={() => setChoice("replica")} data-setup-restore-choice="replica">
               <span>{place.replica.ownerOrigin
                 ? t("setupRestoreReplicaOf", { address: place.replica.ownerOrigin }) : t("setupRestoreReplica")}</span>
               {/* Its last change shows where the server could read it. */}
-              {!place.replica.readable ? <small>{t("setupRestoreUnreadable")}</small>
+              {!place.replica.readable ? <small>{t(shut)}</small>
                 : place.replica.lastChangeAt ? <small>{t("setupRestoreLastChange", { time: time(place.replica.lastChangeAt) })}</small> : null}
             </button>
           ) : null}
           {place.snapshots.map((snapshot) => (
             <button key={snapshot.name} type="button" className={own.row} disabled={busy || !snapshot.readable} aria-pressed={choice === snapshot.name}
               data-chosen={choice === snapshot.name || undefined} onClick={() => setChoice(snapshot.name)} data-setup-restore-choice={snapshot.name}>
-              <span>{snapshot.readable ? time(snapshot.createdAt) || snapshot.name : snapshot.name}</span>
-              <small>{t(snapshot.readable ? "setupRestoreSnapshot" : snapshot.damaged ? "setupRestoreDamaged" : "setupRestoreUnreadable")}</small>
+              <span>{backupSnapshotLabel(snapshot, place.snapshots)}</span>
+              <small>{t(snapshot.readable ? "setupRestoreSnapshot" : snapshot.damaged ? "setupRestoreDamaged" : shut)}</small>
+            </button>
+          ))}
+          {place.files?.map((file) => (
+            <button key={file.name} type="button" className={own.row} disabled={busy || file.damaged} aria-pressed={choice === setupRestoreFileChoice(file)}
+              data-chosen={choice === setupRestoreFileChoice(file) || undefined} onClick={() => setChoice(setupRestoreFileChoice(file))} data-setup-restore-choice={setupRestoreFileChoice(file)}>
+              <span>{time(file.createdAt) || file.name}</span>
+              <small>{file.damaged ? t("setupRestoreFileDamaged") : t("setupRestoreFileRow", { name: file.name, size: formatFileSize(file.bytes) })}</small>
             </button>
           ))}
           {sealedLeft ? (
             <>
               <p className={styles.fieldHelp}>{t("setupRestoreSealed")}</p>
-              <label className={own.field}>
-                <span className={styles.label}>{t("setupRestoreSecret")}</span>
-                <input className={styles.input} type="password" value={secret} disabled={busy} autoComplete="off"
-                  onChange={(event) => { setSecret(event.target.value); setError(""); }} data-setup-restore-secret />
-              </label>
+              <SetupRestoreSecret value={secret} disabled={busy} wrong={wrong} onChange={(value) => { setSecret(value); setError(""); }} />
             </>
           ) : null}
         </div>
@@ -389,7 +426,7 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
       {/* One main button at a time: once a backup is chosen it is "복원", and looking
           again shows only to open sealed ones or when nothing here can be chosen —
           changing a field already clears what was found. */}
-      {opening || !place || !choice ? (
+      {target !== "file" && (opening || !place || !choice) ? (
         <button className={place && choice ? styles.secondary : styles.primary} type="submit" disabled={busy} data-setup-restore-find>
           {busy && !place ? t("setupRestoreFinding") : opening ? t("setupRestoreOpenSealed")
             : place ? t("setupRestoreFindAgain") : t("setupRestoreFind")}

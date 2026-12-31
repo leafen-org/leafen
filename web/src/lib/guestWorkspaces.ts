@@ -2,10 +2,10 @@ import type { Workspace } from "@/types";
 
 /**
  * The workspaces the person is only a guest of, one waiting to be a member
- * included, as the start-up read says. The server lists the databases to link
- * or relate to for members alone, so a guest's are asked for none
- * (databaseContainersApi): their windows show no sources rather than a failed
- * read.
+ * included, as the start-up read says. The windows that link or relate to a
+ * database offer one to members alone, so a guest's ask for none
+ * (databaseContainersApi) and show no sources, though the server would list
+ * those shared with them, as it does to an app of theirs.
  */
 let guestOf: ReadonlySet<string> = new Set();
 

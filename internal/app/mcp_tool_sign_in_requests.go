@@ -89,7 +89,7 @@ func mcpSignInAsk(app core.App, request agentSignInRequest, ownerID string) pers
 	account := ownerID
 	// dropped read: a name only; unread, the account goes by its id
 	if user, err := app.FindRecordById("users", ownerID); err == nil {
-		account = firstNonempty(strings.TrimSpace(user.GetString("name")), user.Email(), ownerID)
+		account = firstNonempty(accountNameFor(user, true), ownerID)
 	}
 	when := mcpDeviceAskNow.in(language)
 	if minutes := int(time.Since(time.UnixMilli(request.CreatedAt)).Minutes()); minutes >= 1 {
@@ -152,13 +152,13 @@ func registerMCPSignInRequestsTool(server *mcp.Server, app core.App) {
 		if !authority.AllWorkspaces || authority.PagesNarrowed {
 			return nil, nil, errors.New(mcpTokenNotAgent("approving a browser's login"))
 		}
-		return answerAgentSignIn(app, authority, input)
+		return answerAgentSignIn(ctx, app, authority, input)
 	})
 }
 
 // answerAgentSignIn approves or declines the browser's request with the
 // code given, or, asked first, gives the question for the person.
-func answerAgentSignIn(app core.App, authority mcpAuthority, input leafenSignInRequestsInput) (*mcp.CallToolResult, any, error) {
+func answerAgentSignIn(ctx context.Context, app core.App, authority mcpAuthority, input leafenSignInRequestsInput) (*mcp.CallToolResult, any, error) {
 	var none any
 	// A code another server's code begins is no wrong code here: the agent
 	// hears which server's it is.
@@ -218,6 +218,10 @@ func answerAgentSignIn(app core.App, authority mcpAuthority, input leafenSignInR
 			" The browser's request lasts five minutes from when it asked.", 1)
 		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: message}},
 			StructuredContent: map[string]any{"status": "ask_person", "device": device, "ask": ask, "message": message}}, none, nil
+	}
+	// After reading what came from outside, a browser let in is asked about as what that browser would send is (outside_made_ways.go).
+	if err := toolGoesOutside(ctx, app, authority, goesToKey(keySaysLogin, request.ID, device.Browser)); err != nil {
+		return nil, none, err
 	}
 	approval, err := decideAgentSignIn(app, request, true, owner, client, authority.ConnectionID, in)
 	if errors.Is(err, errAgentSignInMissing) {

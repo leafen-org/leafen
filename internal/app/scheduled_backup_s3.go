@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"io/fs"
+	"net"
 	"net/url"
 	"path"
 	"reflect"
@@ -44,6 +45,8 @@ func newS3BackupStore(ctx context.Context, endpoint, region, bucket, prefix, acc
 		address.RawQuery != "" || address.Fragment != "" || !s3BackupBucketValid(bucket) || strings.TrimSpace(region) == "" {
 		return nil, errS3BackupInvalid
 	}
+	// A bucket can't come before a number.
+	pathStyle = pathStyle || net.ParseIP(address.Hostname()) != nil
 	files, err := filesystem.NewS3(bucket, strings.TrimSpace(region), strings.TrimSuffix(address.String(), "/"),
 		accessKey, secretKey, pathStyle)
 	if err != nil {
@@ -84,12 +87,13 @@ func (store *s3BackupStore) key(relative string) string {
 }
 
 // s3BackupError names what an S3 answer means here: a missing object as
-// fs.ErrNotExist, refused keys and an answer cut short apart from the rest.
+// fs.ErrNotExist, refused keys and an answer cut short apart from the rest. A
+// missing bucket is no empty place: a wrong name read as one with no backups.
 func s3BackupError(err error) error {
 	if err == nil {
 		return nil
 	}
-	if errors.Is(err, blob.ErrNotFound) {
+	if _, code, _ := s3ResponseOf(err); errors.Is(err, blob.ErrNotFound) && code != "NoSuchBucket" {
 		return errors.Join(err, fs.ErrNotExist)
 	}
 	switch s3BackupStatus(err) {

@@ -66,6 +66,12 @@ func authorizeReferencedProductFileReadAt(app core.App, principalID, workspaceID
 		}
 		deniedPages, closedHistories := map[string]bool{}, map[string]bool{}
 		for _, reference := range rows {
+			// A database's look shows where it reads as on (undo_hold_apart.go).
+			if reference.Kind == productFileReferenceOwnerDataSourceIcon || reference.Kind == productFileReferenceOwnerDataSourceCover {
+				if reference.PageID, err = databaseReadPage(app, reference.OwnerID, reference.PageID); err != nil {
+					return workspaceAuthorization{}, err
+				}
+			}
 			pageID := referencedProductFileReadPage(reference, wide)
 			history := reference.Kind == productFileReferenceOwnerPageHistory
 			if pageID == "" || deniedPages[pageID] || history && closedHistories[pageID] {
@@ -114,6 +120,11 @@ func authorizeReferencedProductFileReadAt(app core.App, principalID, workspaceID
 			}
 		}
 		if len(rows) < window {
+			if shown, err := openedStepShowsFile(app, principalID, workspaceID, fileID); err != nil {
+				return workspaceAuthorization{}, err
+			} else if shown {
+				return authorizeWorkspaceReader(app, principalID, workspaceID)
+			}
 			return workspaceAuthorization{}, permissionDenied()
 		}
 		cursor = rows[len(rows)-1]

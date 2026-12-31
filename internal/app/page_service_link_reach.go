@@ -42,6 +42,50 @@ func pageLinkReach(ctx context.Context, app core.App, thing pageLinkThing, peopl
 	return cant, nil
 }
 
+// pageLinkGuests is those of the people whom a share of what a link names
+// makes guests of its workspace, or finds guests there: as the share window
+// marks them once it is given (pageMentionPeopleMarks), and as far as the rules
+// that share goes by let the sharer give it (enforceShareChange) — someone those
+// keep out comes in as nothing.
+func pageLinkGuests(ctx context.Context, app core.App, sharerID string, thing pageLinkThing, people []string) ([]string, error) {
+	guests := []string{}
+	if thing.id == "" {
+		return guests, nil
+	}
+	app = withAccessMemo(app)
+	marked, _, err := pageMentionPeopleMarks(app, thing.workspaceID, people)
+	if err != nil || len(marked) == 0 {
+		return guests, err
+	}
+	var authorization pageAuthorization
+	if thing.kind == pageLinkKindDatabase && !thing.fullPage {
+		authorization, err = authorizeInlineDatabase(app, sharerID, thing.pageID, thing.id, pageAccessRoleFullAccess)
+	} else {
+		authorization, err = authorizePublicMutationManager(app, sharerID, thing.pageID)
+	}
+	if refusal, _ := pageLinkShareRefusal(err); refusal != nil {
+		return guests, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	for _, userID := range marked {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		err := enforceShareChange(ctx, app, authorization, publicMutationInput{Action: publicMutationActionGrantPermission,
+			PrincipalType: publicMutationPrincipalUser, PrincipalID: userID, Role: publicMutationRoleView})
+		if refusal, _ := pageLinkShareRefusal(err); refusal != nil {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		guests = append(guests, userID)
+	}
+	return guests, nil
+}
+
 // pageLinkOpener is how whether a person can open what a link names is read,
 // in one read scope; nil where no one can — it names nothing here, or a
 // database gone to the trash.

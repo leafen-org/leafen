@@ -36,6 +36,21 @@ var (
 	appPersonAccess   = []string{"", "openedFile", "read", "content", "structure", "admin"}
 )
 
+// appKeyRule says the form of a key a manifest gives (appKeyPattern).
+const appKeyRule = "a key starts with a lowercase letter and goes on with letters, digits, - and _, 48 characters at most"
+
+// appKeyProblem is what is wrong with a key a manifest gives, "" for one
+// that may stand; seen says another there has it.
+func appKeyProblem(key string, seen bool) string {
+	switch {
+	case !appKeyPattern.MatchString(key):
+		return "isn't a valid key: " + appKeyRule
+	case seen:
+		return "appears twice"
+	}
+	return ""
+}
+
 // appManifestProblems lists what is wrong with a manifest against the files
 // of its package; none means it may be installed.
 func appManifestProblems(manifest appManifest, files map[string]bool) []string {
@@ -49,10 +64,8 @@ func appManifestProblems(manifest appManifest, files map[string]bool) []string {
 	keys := func(label string, values []string) map[string]bool {
 		seen := map[string]bool{}
 		for _, value := range values {
-			if !appKeyPattern.MatchString(value) {
-				add("%s %q isn't a valid key", label, value)
-			} else if seen[value] {
-				add("%s %q appears twice", label, value)
+			if problem := appKeyProblem(value, seen[value]); problem != "" {
+				add("%s %q %s", label, value, problem)
 			}
 			seen[value] = true
 		}
@@ -349,8 +362,8 @@ func appNetworkProblems(network appManifestNetwork, add func(string, ...any)) {
 	}
 	oauthKeys := map[string]bool{}
 	for _, provider := range network.OAuth {
-		if !appKeyPattern.MatchString(provider.Key) || oauthKeys[provider.Key] {
-			add("network.oauth key %q is invalid or repeated", provider.Key)
+		if problem := appKeyProblem(provider.Key, oauthKeys[provider.Key]); problem != "" {
+			add("network.oauth key %q %s", provider.Key, problem)
 		}
 		oauthKeys[provider.Key] = true
 		if provider.Client != nil {

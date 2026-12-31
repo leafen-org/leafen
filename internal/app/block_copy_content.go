@@ -68,7 +68,7 @@ func remapBlockCopyContent(
 		}
 	}
 	rewritePageDuplicationReferences(content, false, pageMappings, blocks, dataSources, views)
-	if err := nameCopiedButtonSteps(app, jobID, []map[string]any{content}); err != nil {
+	if err := nameCopiedButtonSteps(app, jobID, job.SourcePageID, []map[string]any{content}); err != nil {
 		return nil, err
 	}
 	// A synced copy of an original copied with it shows the original's copy

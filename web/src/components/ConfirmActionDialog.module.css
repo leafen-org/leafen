@@ -150,14 +150,16 @@
 
 /* Each window that composes the shared button carries its own copy of its hover, so these
    outrank it rather than rely on which loaded last; focused by a press's card, no fill. */
-.dialog .action[data-danger]:hover,
-.dialog .action[data-danger]:focus-visible:not([data-pointer-focus]) {
+.dialog .action[data-danger="true"]:hover,
+.dialog .action[data-danger="true"]:focus-visible:not([data-pointer-focus]) {
   background: var(--danger-outline-hover);
 }
 
-/* Light words on solid red where the asker chose "filled", in both themes; white words where it chose "filled-white" (its copy warning). */
+/* Light words on solid red where the asker chose "filled", in both themes; white words where it chose "filled-white" (its copy warning).
+   Under the pointer, or as the keys come to it, the red stays, a little lighter. */
 .dialog .action:is([data-danger="filled"], [data-danger="filled-white"])[data-danger] { border-color: transparent; background: var(--danger-fill); color: var(--danger-fill-text); }
 .dialog .action[data-danger="filled-white"][data-danger] { color: var(--danger-fill-white-text); }
+.dialog .action:is([data-danger="filled"], [data-danger="filled-white"])[data-danger]:is(:hover, :focus-visible:not([data-pointer-focus])) { background: var(--danger-fill-hover); }
 
 /* A longer question in a 406px card, its words centered; with a mark, its developer tools' question before a
    webhook subscription goes: the 32px mark, the question

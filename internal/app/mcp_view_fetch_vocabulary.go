@@ -253,6 +253,9 @@ func mcpFilterCondition(filter databaseQueryFilter, byID map[string]notionMCPDat
 	if !found {
 		return nil
 	}
+	if config, _ := json.Marshal(property.Config); !databaseViewRuleOfType(filter, storedDatabaseQueryProperty{Type: property.Type, Config: string(config)}) {
+		return nil
+	}
 	condition := func(operator string, value any) map[string]any {
 		term := map[string]any{
 			"type": "property", "property": property.Name, "propertyType": mcpNotionPropertyType(property.Type), "operator": operator,
@@ -349,6 +352,11 @@ func mcpFilterValue(property notionMCPDataSourceProperty, family string, value a
 					return map[string]any{"type": "is_group", "value": group["name"]}
 				}
 			}
+		}
+		if name, gone := goneOptionNamed(property.Config, text); gone {
+			text = name
+		}
+		if family == "status" {
 			return map[string]any{"type": "is_option", "value": text}
 		}
 		return map[string]any{"type": "exact", "value": text}

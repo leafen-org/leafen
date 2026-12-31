@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -110,7 +111,7 @@ func (service *Service) guestAction(response http.ResponseWriter, request *http.
 	if err != nil {
 		status, code, message := guestRefusal(err)
 		if status == http.StatusServiceUnavailable {
-			response.Header().Set("Retry-After", "5")
+			response.Header().Set("Retry-After", service.guestsLater("app\x00"+app.manifest.ID))
 		}
 		refuse(response, status, code, message)
 		return
@@ -154,12 +155,33 @@ func (service *Service) performGuest(ctx context.Context, request *http.Request,
 	for _, each := range service.countedGuest(request) {
 		most["place\x00"+app+"\x00"+each.Key] = guestRunsOfPlace * max(each.Times, 1)
 	}
-	leave, entered := service.guestsUnder.enter(most)
+	leave, entered := service.guestsEnter("app\x00"+app, most)
 	if !entered {
 		return nil, errAppBusy
 	}
 	defer leave()
 	return service.perform(ctx, run)
+}
+
+// guestsEnter takes a place of each of those named (guestsUnder.enter), where
+// all is the one that counts all of an app's; what goes under it tells its pace,
+// for when one turned away is to come again (guestsLater).
+func (service *Service) guestsEnter(all string, most map[string]int) (func(), bool) {
+	leave, entered := service.guestsUnder.enter(most)
+	if !entered {
+		return nil, false
+	}
+	// So many ended in the time one of them took.
+	began, many := time.Now(), service.guestsUnder.count(all)
+	return func() {
+		leave()
+		guestActs.Took(all, time.Since(began), many)
+	}, true
+}
+
+// guestsLater is in how many seconds a guest turned away for how many there are may come again.
+func (service *Service) guestsLater(all string) string {
+	return strconv.Itoa(guestActs.Later(all, service.guestsUnder.count(all), time.Now()))
 }
 
 // guestRefusal is how a guest's run that failed is answered: in the app's own
@@ -184,6 +206,13 @@ func guestRefusal(err error) (status int, code, message string) {
 type guestsUnder struct {
 	mu    sync.Mutex
 	under map[string]int
+}
+
+// count is how many go or wait under a name.
+func (guests *guestsUnder) count(key string) int {
+	guests.mu.Lock()
+	defer guests.mu.Unlock()
+	return guests.under[key]
 }
 
 // enter takes a place of each of those named, no more than most of each, or none at all.

@@ -1,3 +1,4 @@
+import type { InteractiveAutomationExecuteResponse, InteractiveAutomationUnsentStep } from "@/interactiveAutomationWire.generated";
 import type { Page, TextSpan } from "./types";
 
 export interface ButtonExecutionConfirmation {
@@ -19,6 +20,8 @@ export interface ButtonConfirmationChallenge {
   tasks?: boolean;
   clientOutcomes?: ButtonClientOutcome[];
   canUndo?: boolean;
+  /** Steps before its question that sent nothing. */
+  unsent?: InteractiveAutomationUnsentStep[];
   confirmationRequired: true;
   confirmationToken: string;
   confirmations: ButtonExecutionConfirmation[];
@@ -51,6 +54,9 @@ export interface ExecuteDatabaseButtonCompletedResult {
   notice?: ButtonRunNotice;
 }
 
+/** The pages a run left as they were, not the presser's to change so: how many for each reason. */
+export type ButtonLeftPages = NonNullable<NonNullable<InteractiveAutomationExecuteResponse["effects"]>["left"]>;
+
 export interface ButtonRunNotice {
   createdPageIds: string[];
   editedPageIds: string[];
@@ -58,8 +64,9 @@ export interface ButtonRunNotice {
   canUndo?: boolean;
   /** Its edits left every page as it was. */
   unchanged?: boolean;
-  /** A webhook it sent didn't go through: its notice says the run failed. */
-  failed?: boolean;
+  /** Its steps that sent nothing, and why (buttonUnsent.ts). */
+  unsent?: InteractiveAutomationUnsentStep[];
+  left?: ButtonLeftPages;
 }
 
 export type ExecuteDatabaseButtonResult =

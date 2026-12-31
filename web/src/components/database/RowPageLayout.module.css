@@ -132,6 +132,11 @@
   margin-inline-start: -2px;
   visibility: hidden;
 }
+.pinnedKey {
+  display: inline-flex;
+  flex: none;
+}
+.pinnedKey svg { color: var(--c-accent-yellow); }
 .pinnedInfo svg { color: var(--icon-tertiary); } /* The "i" in the tertiary icon colour. */
 .pinned:hover .pinnedInfo, .pinnedInfo:focus-visible { visibility: visible; }
 
@@ -386,12 +391,17 @@
 .publicLayout {
   margin-block-start: 8px;
 }
-/* The line under them, over the page's body, as a member's page with no
-   comments draws it (DatabaseRowPeekBody): this page's words start 6px in
-   from its blocks' edges, and its body keeps its own 16px over them but on a
-   phone. */
+/* On a phone this page's words stand 2px into its column, as its title does; a member's page draws its column there. */
+:global([data-phone="true"]) .publicRow {
+  margin-inline: 2px;
+}
+/* The line under them, over the page's body where it has one, its ends as a
+   member's page draws it (DatabaseRowPeekBody): this page's words start 6px in
+   from its blocks' edges. A visitor's body, with no comments over it, starts
+   28 under the line, 16 of them its own but on a phone. */
 .bodyLine {
   height: 1px;
+  margin-block-end: 11px;
   margin-inline: -6px;
   background: var(--title-discussion-divider);
 }

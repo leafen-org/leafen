@@ -281,8 +281,8 @@ func hydrateWorkspaceSearchResults(
 		found := []storedWorkspaceSearchResult{}
 		if err := app.DB().NewQuery(`
 		SELECT [[projection]].[[page_id]], [[row_page]].[[workspace_id]], [[projection]].[[title]], [[projection]].[[title_folded]],
-			[[row_page]].[[container_page_id]] AS [[parent_id]],
-			[[row_page]].[[container_page_id]] AS [[row_container_page_id]],
+			` + databaseReadPageSQL("[[row_page]].[[data_source_id]]", "[[row_page]].[[container_page_id]]") + ` AS [[parent_id]],
+			` + databaseReadPageSQL("[[row_page]].[[data_source_id]]", "[[row_page]].[[container_page_id]]") + ` AS [[row_container_page_id]],
 			[[row_page]].[[data_source_id]] AS [[row_data_source_id]],
 			[[row_record]].[[icon]], [[row_record]].[[icon_type]], [[row_record]].[[is_locked]], [[row_record]].[[locked_by]],
 			strftime('%Y-%m-%d %H:%M:%fZ', [[row_page]].[[updated]] / 1000.0, 'unixepoch') AS [[updated]],

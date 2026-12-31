@@ -28,6 +28,8 @@ type notionBundleNames struct {
 	sources map[string]notionBundleSource
 	// Each staged data source's properties here, by their staged names.
 	properties map[string]map[string]string
+	// Each staged data source's rows that moved (notion_bundle_row_orders.go).
+	placed map[string][]notionBundleRow
 }
 
 // notionBundleSource is a staged data source: the key the engine staged its
@@ -56,16 +58,18 @@ func newNotionBundleNames(app core.App, job storedJob, payload notionImportJobPa
 	}
 	// One connection: each has a memory of its own.
 	held.SetMaxOpenConns(1)
+	// No door is settled here (settleBroughtGate): what is moved came through it
+	// into the workspace it is moved from, and names nothing outside that by now.
 	if _, err := held.Exec(`
 		CREATE TABLE mappings (source_id TEXT NOT NULL, target_id TEXT NOT NULL, kind TEXT NOT NULL, PRIMARY KEY (kind, source_id));
 		CREATE TABLE files (source_id TEXT PRIMARY KEY, target_id TEXT NOT NULL);
-		` + workspaceImportArchivePeopleTable); err != nil {
+		` + broughtGateTable + workspaceImportArchivePeopleTable); err != nil {
 		held.Close()
 		return nil, err
 	}
 	return &notionBundleNames{
 		app: app, jobID: job.ID, ids: ids, held: held,
-		sources: map[string]notionBundleSource{}, properties: map[string]map[string]string{},
+		sources: map[string]notionBundleSource{}, properties: map[string]map[string]string{}, placed: map[string][]notionBundleRow{},
 		moved: &notionMigrationFormatsMatcher{app: app, job: job, payload: payload, batches: map[string]*structuralMutationBatch{}},
 	}, nil
 }

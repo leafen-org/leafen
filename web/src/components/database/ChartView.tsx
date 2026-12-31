@@ -171,9 +171,8 @@ export function ChartView({
     personBounds: snapshot.queryBounds.personValue, valueContext,
     aggregate: dateCalculation ? () => null : valueOf, format: markText, perRow: aggregate === "value",
   }) : null;
-  // In a dashboard widget it fills the card, less its own 4px top, 12px foot
-  // and the 4px under its axis labels.
-  const chartHeight = widgetHeight !== null ? widgetHeight - 20 : chartHeightPixels(view.config?.chartHeight);
+  // In a dashboard widget it is as tall as the card.
+  const chartHeight = widgetHeight ?? chartHeightPixels(view.config?.chartHeight);
   // A widget keeps its card's width beside its dashboard's settings (chartView.module.css).
   const widget = widgetHeight !== null ? "true" : undefined;
   const total = chartType === "number" && aggregateSupported ? valueOf(shown) : null;

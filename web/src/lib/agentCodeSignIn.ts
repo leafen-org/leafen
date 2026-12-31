@@ -10,6 +10,7 @@ import { endSignIn } from "./serverAccounts";
 import { answeringServer, typedServerAddress } from "./typedServerAddress";
 import { errorField } from "@/lib/errorField";
 import { deviceCodeEnded } from "@/lib/deviceCodeRefusal";
+import { fetchAskingAgain } from "@/lib/serverBusy";
 import { i18next } from "@/i18n";
 import { carryLanguage } from "./firstRunLanguage";
 
@@ -28,12 +29,12 @@ export const AGENT_SIGN_IN_NOT_KEPT = "keep";
 const LOOK_EVERY = 2000;
 
 async function joinWithAgentCode(origin: string, code: string, signOutLeastUsed: boolean): Promise<Session> {
-  const response = await fetch(new URL(`${API_ROOT}/auth/device`, origin), {
+  const response = await fetchAskingAgain(() => fetch(new URL(`${API_ROOT}/auth/device`, origin), {
     method: "POST",
     cache: "no-store",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(signOutLeastUsed ? { code, replaceOldestSession: true } : { code }),
-  });
+  }));
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) throwResponseError(body as Parameters<typeof throwResponseError>[0], response.status);
   const session = sessionFromStored(JSON.stringify(body));

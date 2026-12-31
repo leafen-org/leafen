@@ -39,8 +39,9 @@ type workspaceInvitationMail struct {
 
 // inviteWorkspaceMember leaves an invitation for an address no account can
 // join by yet, or finds the one already waiting, and says what becomes of its
-// email: the new invitation's, or the waiting one's.
-func inviteWorkspaceMember(ctx context.Context, app core.App, workspaceID, organizationID, inviterID, email string, now time.Time) (workspaceInvitationMail, error) {
+// email: the new invitation's, or the waiting one's. One made by approving a
+// request keeps who asked for it on the log (askedBy).
+func inviteWorkspaceMember(ctx context.Context, app core.App, workspaceID, organizationID, inviterID, email, askedBy string, now time.Time) (workspaceInvitationMail, error) {
 	none := workspaceInvitationMail{}
 	waiting := []struct {
 		Status string `db:"mail_status"`
@@ -91,10 +92,14 @@ func inviteWorkspaceMember(ctx context.Context, app core.App, workspaceID, organ
 	if _, err := ensureSignupInvitation(app, signupInvitationWorkspace, id, email, now); err != nil {
 		return none, err
 	}
+	metadata := map[string]any{"role": workspaceRoleMember, "email": email}
+	if askedBy != "" {
+		metadata[organizationAuditAskedByKey] = askedBy
+	}
 	if err := recordOrganizationAuditEvent(app, organizationAuditEvent{
 		OrganizationID: organizationID, WorkspaceID: workspaceID, ActorID: inviterID,
 		Action: "workspace_member.invite", TargetType: "workspace_invitation", TargetID: id,
-		Metadata: map[string]any{"role": workspaceRoleMember, "email": email}, OccurredAt: now.UnixMilli(),
+		Metadata: metadata, OccurredAt: now.UnixMilli(),
 	}); err != nil {
 		return none, err
 	}
@@ -109,7 +114,8 @@ func inviteWorkspaceMember(ctx context.Context, app core.App, workspaceID, organ
 // invitationMailFailed says whether a waiting invitation's mail didn't reach
 // its address: its last try failed, or every try did, or its inviter's full
 // line didn't take it, or the server had stopped sending mail when its turn
-// came. Whoever invited is told, wherever they see it, rather than left
+// came, or its data came back from a backup with the mail still to go, which
+// stays unsent (settleUnsent). Whoever invited is told, wherever they see it, rather than left
 // thinking it went (2026-11-06: a mail server that couldn't be reached
 // showed only "초대 대기 중"). One waiting its turn hasn't failed
 // (inviteMailWaitsUntil), nor one on its way. The mail's runner tells the open People lists
@@ -118,7 +124,13 @@ func invitationMailFailed(status, reason string) bool {
 	if status == "pending" {
 		return reason != "" && reason != inviteEmailRateLimited && reason != delivery.MailEnding
 	}
-	return status == "failed" || reason == inviteEmailRateLimited || status == "skipped" && reason == "email_unavailable"
+	return status == "failed" || reason == inviteEmailRateLimited || status == "skipped" && inviteMailUntried(reason)
+}
+
+// inviteMailUntried says whether an invitation's mail is kept as skipped for a
+// reason whoever invited is told of as of a mail that didn't go.
+func inviteMailUntried(reason string) bool {
+	return reason == "email_unavailable" || reason == restoredUnsent
 }
 
 func cancelWorkspaceMemberInvitation(event *core.RequestEvent) error {
@@ -202,6 +214,9 @@ func admitVerifiedEmailInvitations(app core.App, user *core.Record) error {
 		return err
 	}
 	if err := admitPendingEmailShareGuests(app, user); err != nil {
+		return err
+	}
+	if err := giveMovedOwnSettingsByAddress(app, user); err != nil {
 		return err
 	}
 	if err := notifyEmailSharesOnAdmission(app, user); err != nil || user == nil {

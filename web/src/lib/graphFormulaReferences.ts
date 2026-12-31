@@ -1,5 +1,6 @@
 import { distinctPropertyName, type GraphProperty } from "@/contentGraph";
 import { rewriteFormulaPropertyReferences } from "@/components/database/formulaReferences";
+import { propertyGivingAsHeld } from "@/lib/propertyAccess";
 
 // A formula means the property it names: when a data source's properties are
 // renamed or reordered, the server rewrites the source's formulas and
@@ -114,11 +115,11 @@ export function graphPropertiesAfterCommit(
   current: readonly GraphProperty[],
   changed: readonly GraphProperty[],
 ): GraphProperty[] {
-  const saved = new Map(changed.map((property) => [property.id, property]));
   const previous = new Map(current.map((property) => [property.id, property]));
+  const saved = new Map(changed.map((property) => [property.id, propertyGivingAsHeld(previous.get(property.id), property)]));
   const next = [
     ...current.map((property) => saved.get(property.id) ?? property),
-    ...changed.filter((property) => !previous.has(property.id)),
+    ...[...saved.values()].filter((property) => !previous.has(property.id)),
   ];
   const sources = new Set<string>();
   for (const property of changed) {

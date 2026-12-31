@@ -2,6 +2,7 @@ package app
 
 import (
 	"database/sql"
+	"encoding/hex"
 	"errors"
 	"maps"
 	"slices"
@@ -28,14 +29,17 @@ func (document *workspaceExportDocument) applyPropertyAccess(app core.App) error
 	if err := document.withoutClosedComments(app); err != nil {
 		return err
 	}
-	sources := workspaceExportSortedKeys(document.Properties)
+	sources, rowIDs := workspaceExportSortedKeys(document.Properties), []string{}
 	for _, source := range workspaceExportSortedKeys(document.Rows) {
 		if _, known := document.Properties[source]; !known {
 			sources = append(sources, source)
 		}
+		for _, row := range document.Rows[source] {
+			rowIDs = append(rowIDs, row.ID)
+		}
 	}
 	sort.Strings(sources)
-	reader, err := newDatabasePropertyAccessReader(app, document.Principal, sources)
+	reader, err := newDatabasePropertyAccessReaderOfRows(app, document.Principal, sources, rowIDs)
 	if err != nil || reader == nil {
 		return err
 	}
@@ -159,6 +163,7 @@ type workspaceExportArchiveAccess struct {
 	// closes is the principal's closer for the mentions the archive holds
 	// (workspace_export_archive_mentions.go).
 	closes func() searchMentionCloser
+	quotes workspaceExportArchiveQuotes
 	files  workspaceExportArchiveFiles
 }
 
@@ -176,10 +181,16 @@ func (files workspaceExportArchiveFiles) leavesOut(fileID string) bool {
 	return !named
 }
 
-func newWorkspaceExportArchiveAccess(app core.App, principal string) *workspaceExportArchiveAccess {
-	return &workspaceExportArchiveAccess{app: app, principal: principal, readers: map[string]*databasePropertyAccessReader{},
+func newWorkspaceExportArchiveAccess(app core.App, principal string, payload workspaceExportJobPayload) *workspaceExportArchiveAccess {
+	settings := newSettingsSight(app, principal)
+	settings.whole = payload.moves()
+	if scope, keyed := parseUserKeyScope(payload.KeyScope); keyed {
+		settings.scope = scope
+	}
+	return &workspaceExportArchiveAccess{app: app, principal: principal, settings: settings, readers: map[string]*databasePropertyAccessReader{},
 		rows: map[string]*databaseRowAccess{}, hidden: map[string]bool{}, closes: readerCloser(app, principal),
-		files: workspaceExportArchiveFiles{named: map[string]struct{}{}, closed: map[string]struct{}{}}}
+		quotes: workspaceExportArchiveQuotes{whole: payload.Scope.Kind == workspaceExportScopeWorkspace},
+		files:  workspaceExportArchiveFiles{named: map[string]struct{}{}, closed: map[string]struct{}{}}}
 }
 
 // rowHidden is whether the page or item is an unlinked item the principal
@@ -201,8 +212,14 @@ func (access *workspaceExportArchiveAccess) rowHidden(rowID string) (bool, error
 	if err != nil {
 		return false, err
 	}
+	return access.rowHiddenIn(source, rowID)
+}
+
+// rowHiddenIn is rowHidden for an item of a data source known.
+func (access *workspaceExportArchiveAccess) rowHiddenIn(source, rowID string) (bool, error) {
 	rows, known := access.rows[source]
 	if !known {
+		var err error
 		if rows, err = loadDatabaseRowAccess(access.app, access.principal, []string{source}); err != nil {
 			return false, err
 		}
@@ -292,6 +309,7 @@ func (access *workspaceExportArchiveAccess) keeps(item workspaceExportInventoryI
 	// The archive keeps a row's stored shape; what was hidden is just absent.
 	delete(item.Value, "hiddenValues")
 	delete(item.Value, "readOnlyValues")
+	delete(item.Value, "emptyValues")
 	return true, nil
 }
 
@@ -300,20 +318,26 @@ func (access *workspaceExportArchiveAccess) keeps(item workspaceExportInventoryI
 // an automation that waits on such a property or has such a step, which
 // brought back would do something else, isn't kept.
 func (access *workspaceExportArchiveAccess) settingsAsShown(item workspaceExportInventoryItem) (bool, error) {
-	if access.settings == nil {
-		access.settings = newSettingsSight(access.app, access.principal)
-	}
 	source := mapString(item.Value, "dataSourceId")
 	switch item.Kind {
-	case workspaceExportItemBlock, workspaceExportItemRowPageBlock:
-		content, _ := item.Value["content"].(map[string]any)
-		return true, access.settings.withoutClosedSteps(content, buttonBlockStepsKey, "")
+	case workspaceExportItemBlock:
+		return true, access.blockStepsAsShown(mapString(item.Value, "pageId"), item.Value)
+	case workspaceExportItemRowPageBlock:
+		return true, access.blockStepsAsShown(mapString(item.Value, "rowId"), item.Value)
+	case workspaceExportItemBlockTrash, workspaceExportItemRowBlockTrash:
+		snapshot, _ := item.Value["snapshot"].(map[string]any)
+		return true, access.blockStepsAsShown(firstNonempty(mapString(item.Value, "rowId"), mapString(item.Value, "pageId")), snapshot["blocks"])
+	case workspaceExportItemTemplate:
+		return true, access.blockStepsAsShown(mapString(item.Value, "id"), item.Value["blocks"])
+	case workspaceExportItemYgo:
+		return true, access.structureStepsAsShown(item.Value)
 	case workspaceExportItemProperty:
 		config, _ := item.Value["config"].(map[string]any)
 		if mapString(item.Value, "type") == graphValueTypeButton {
-			return true, access.settings.withoutClosedSteps(config, buttonPropertyStepsKey, source)
+			_, err := access.settings.withoutClosedSteps(config, buttonPropertyStepsKey, stepsPlace{dataSourceID: source})
+			return true, err
 		}
-		_, err := access.settings.propertyConfig(source, mapString(item.Value, "type"), config)
+		_, err := access.settings.propertyConfig(source, mapString(item.Value, "id"), mapString(item.Value, "type"), config)
 		delete(config, formulaClosedReadsKey)
 		return true, err
 	case workspaceExportItemView:
@@ -325,10 +349,45 @@ func (access *workspaceExportArchiveAccess) settingsAsShown(item workspaceExport
 			return false, err
 		}
 		steps, _ := item.Value["actionDocument"].(map[string]any)
-		closed, err := access.settings.steps(steps, source)
+		closed, err := access.settings.steps(steps, stepsPlace{dataSourceID: source, automation: true})
 		return !closed, err
 	}
 	return true, nil
+}
+
+// blockStepsAsShown puts the steps of the buttons among a page's blocks, one or
+// a list of them, as the archive keeps them.
+func (access *workspaceExportArchiveAccess) blockStepsAsShown(pageID string, blocks any) error {
+	if list, ok := blocks.([]any); ok {
+		for _, block := range list {
+			if err := access.blockStepsAsShown(pageID, block); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	block, _ := blocks.(map[string]any)
+	content, _ := block["content"].(map[string]any)
+	_, err := access.settings.withoutClosedSteps(content, buttonBlockStepsKey, stepsPlace{pageID: pageID})
+	return err
+}
+
+// structureStepsAsShown does so in a page's structure document, a V1 update in
+// hex, which holds its blocks again.
+func (access *workspaceExportArchiveAccess) structureStepsAsShown(value map[string]any) error {
+	state, err := hex.DecodeString(mapString(value, "structuralStateHex"))
+	if err != nil || len(state) == 0 {
+		return nil
+	}
+	pageID := mapString(value, "pageId")
+	shown, err := structureStepsRead(state, pageID, func(block map[string]any) (bool, error) {
+		content, _ := block["content"].(map[string]any)
+		return access.settings.withoutClosedSteps(content, buttonBlockStepsKey, stepsPlace{pageID: pageID})
+	})
+	if err == nil {
+		value["structuralStateHex"] = hex.EncodeToString(shown)
+	}
+	return err
 }
 
 // templateAsShown takes from a database template the values it gives its new

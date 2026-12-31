@@ -21,7 +21,8 @@ export function buildKeptHere(): Promise<boolean> {
   return kept;
 }
 
-async function readBuildKept(): Promise<boolean> {
+/** Whether it is as it stands now, for a page that stays open while the rest of its files are being kept. */
+export async function readBuildKept(): Promise<boolean> {
   const entry = entryPath();
   if (!entry || typeof caches === "undefined" || !navigator.serviceWorker?.controller) return false;
   for (const name of await caches.keys()) {

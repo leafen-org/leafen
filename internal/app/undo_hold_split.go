@@ -125,9 +125,9 @@ func blockMoveUndoSplit(app core.App, jobID string) (undoHoldSplit, error) {
 	return split, nil
 }
 
-// pageWorkspaceMoveUndoSplit: going back takes the move's tables the other
-// way from the one it stands in, so those after it are back, those before
-// it still where it went, and its own on both sides.
+// pageWorkspaceMoveUndoSplit: what of the move's tables is back, and what is
+// still where it went, by the workspace their rows are in: what could go back
+// around the part it stands at has (page_workspace_move_held.go).
 func pageWorkspaceMoveUndoSplit(app core.App, jobID string) (undoHoldSplit, error) {
 	move, err := loadPageWorkspaceMove(app, jobID)
 	if err != nil {
@@ -137,18 +137,21 @@ func pageWorkspaceMoveUndoSplit(app core.App, jobID string) (undoHoldSplit, erro
 		Back: undoHoldWorkspace(app, move.SourceWorkspaceID), Away: undoHoldWorkspace(app, move.TargetWorkspaceID),
 		BackParts: []undoHoldPart{}, AwayParts: []undoHoldPart{},
 	}
+	direction, err := pageWorkspaceMoveDirections(app, move, true)
+	if err != nil {
+		return undoHoldSplit{}, err
+	}
 	back, away := map[string]bool{}, map[string]bool{}
-	for index, lane := range pageWorkspaceMoveLanes {
+	for _, lane := range pageWorkspaceMoveLanes {
 		if lane.Rule != pageWorkspaceMoveRuleMove {
 			continue
 		}
+		left, there, err := pageWorkspaceMoveLaneSides(app, move, lane, direction)
+		if err != nil {
+			return undoHoldSplit{}, err
+		}
 		what := pageWorkspaceMoveLaneWhat(lane.Table)
-		if index >= move.Lane {
-			back[what] = true
-		}
-		if index <= move.Lane {
-			away[what] = true
-		}
+		back[what], away[what] = back[what] || there, away[what] || left
 	}
 	for _, what := range []string{"pages", "content", "comments", "databases", "files", "other"} {
 		if back[what] {

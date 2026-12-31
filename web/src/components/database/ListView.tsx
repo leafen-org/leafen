@@ -48,12 +48,12 @@ import { subitemFilterScope } from "./subitemFilterScope";
 import { DatabaseNoResults, viewNothingToAdd, viewQuery, type ViewNoResultsCommands } from "./DatabaseNoResults";
 import { DashboardFilteredContext } from "./dashboardWidgetHeight";
 import { rowOpenModeOfClick } from "./rowOpenClick";
-import { useViewingArchivedRows, useViewOffersNewRows } from "./databaseArchivedRowsContext";
+import { useViewingArchivedRows, useViewTakesNewRows } from "./databaseArchivedRowsContext";
 import { GroupHeadContent } from "./GroupHeadContent";
 import { listGroups } from "./listGroups";
 import { tableGroupSeedValue } from "./tableGrouping";
 import { groupMoveValues, type ViewRowsWrite } from "./viewGroupMove";
-import { groupLine, groupPlace, lineGroup, linePlace, placeInGroup, viewLinesDrag } from "./viewGroupLines";
+import { groupLine, groupPlace, lineGroup, linePlace, placeInGroup, viewLinesDrag, groupsLines } from "./viewGroupLines";
 import { ViewGroupOptions, type ViewGroupMenuAt } from "./ViewGroupOptions";
 import { groupOptionNames } from "./TableGroupAddRow";
 import { ViewGroupAdd } from "./ViewGroupAdd";
@@ -68,6 +68,7 @@ import { CardSelectionProvider, useCardSelection, type ViewRowsTrash } from "./c
 import { useRowDisplayTitle, useUntitledRowName } from "./untitledRowName";
 import { useCollapsedGroups } from "./useCollapsedGroups";
 import { copiesPlace, type CopiesPlace } from "./viewRowOrder";
+import { useChosenRowsPlace } from "./chosenRowsPlace";
 import { DatabaseEmptyRowsContext } from "./databaseNewRowControl";
 import { useNewPageExtra } from "./tableNewRowExtra";
 import { ROW_ICON_START, SUBITEM_INDENT, ListViewRow, liveEnvironment, useSteadyFrame, type ListRowWays } from "./ListViewRow";
@@ -172,9 +173,8 @@ export function ListView({
   // "+ 새 작업" in a task database, as its other views say (untitledRowName.ts).
   const newItemText = useUntitledRowName();
   // Where the page says its rows take no new one ("내 작업" with no source to add to), nothing offers one.
-  const offersNewRows = useViewOffersNewRows();
   const emptyRows = useContext(DatabaseEmptyRowsContext);
-  const adds = !readOnly && offersNewRows;
+  const adds = useViewTakesNewRows(readOnly);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(() => new Set());
   // A row shown for a sub-item the filter keeps opens onto it.
   useEffect(() => {
@@ -296,7 +296,8 @@ export function ListView({
     void operations.commitProperty?.({ ...groupProperty, config: { ...config, options: [...options, option] } } as GraphProperty, operationContext(`property:${groupProperty.id}`))
       .then(() => keepGroup(option.id));
   }
-  const tasksAcrossSources = view.config?.tasksAcrossSources === true, emptyBodies = tasksAcrossSources || query.searching || (query.queried && !readOnly);
+  const tasksAcrossSources = view.config?.tasksAcrossSources === true, emptyBodies = tasksAcrossSources || query.searching
+    || (query.queried && (!readOnly || snapshot.dataSource.openRowsAlone === true));
   const entries = useMemo<Entry[]>(() => groups ? groups.flatMap((group): Entry[] => { const cut = cutGroup(group.key, group.rows); return collapsedGroups.has(group.key) ? [{ kind: "groupHead", group }] : [
     { kind: "groupHead", group },
     ...projectListHierarchy({ displayMode: subtaskConfig?.displayMode ?? "show", expandedRowIds: expandedRows, rows: cut.rows,
@@ -424,12 +425,11 @@ export function ListView({
   // From the no-results state the new page opens, since the view would not show it.
   // A page made in a group starts with the group's value: from its head's "+" first and opened, from its "+ 새 페이지" last.
   // A row made from "+ 새 작업" is chosen; Delete moves the chosen ones to the trash.
+  const copiesAt = (ids: readonly string[]) => copiesPlace(groupsLines(groups, shownRows), ids, shownRows.map(({ id }) => id));
   const selection = useCardSelection({ keep: snapshot.view.id, onMenu: operations.openRowContextMenuFromElement, onOpen: openRow,
     onTrash: readOnly || !operations.trashRows ? undefined : (ids, going) => void operations.trashRows?.(ids, going),
-    onDuplicate: readOnly || !operations.duplicateRows ? undefined : (ids) => {
-      const { rowIds, place } = copiesPlace((groups ?? [{ key: undefined, rows: shownRows }]).map((group) => group.rows.map(({ id }) => groupLine(group.key, id))), ids, shownRows.map(({ id }) => id));
-      return operations.duplicateRows?.(rowIds, place);
-    } });
+    onDuplicate: readOnly || !operations.duplicateRows ? undefined : (ids) => { const { rowIds, place } = copiesAt(ids); return operations.duplicateRows?.(rowIds, place); } });
+  useChosenRowsPlace(selection.value.chosen, copiesAt);
   async function createRow(parentId: string | null = null, open = false, group?: { key: string; beforeRowId?: string; afterRowId?: string; beside?: boolean }) {
     if (!adds) return;
     const next = operationContext(parentId ? `create:${parentId}` : "create");
@@ -442,8 +442,8 @@ export function ListView({
     );
     const seed = group && groupProperty ? tableGroupSeedValue(groupProperty, group.key, snapshot.view.config as Record<string, unknown>) : undefined;
     const seeds = seed === undefined ? filtered : { ...filtered, properties: { ...filtered.properties, [groupProperty!.id]: seed } };
-    // One the view would leave out opens (newViewRow.ts). Only a row whose page opens waits (for its page's copy here): one typed in place is made in the press.
-    open ||= !parentId && !newRowSeedsShow(seeds, snapshot); if (open) setCreateBusy(true);
+    // One the view would leave out opens (newViewRow.ts), and one made in a list read only to its maker, no title being typed in its rows. Only a row whose page opens waits (for its page's copy here): one typed in place is made in the press.
+    open ||= readOnly || !parentId && !newRowSeedsShow(seeds, snapshot); if (open) setCreateBusy(true);
     const place = group?.beforeRowId || group?.afterRowId ? { beforeRowId: group.beforeRowId, afterRowId: group.afterRowId, beside: group.beside } : undefined;
     // What is typed before a row shown here has its title goes into it; made here, its title takes the focus in this press (madeNow).
     let accepted = false;
@@ -514,7 +514,7 @@ export function ListView({
   environmentNow.current = snapshot.propertyCellEnvironment;
   const [latestEnvironment] = useState(() => liveEnvironment(environmentNow));
   const rowFrame = useSteadyFrame({
-    leading, others, environment: snapshot.propertyCellEnvironment ? latestEnvironment : undefined, readOnly, adds: adds && !tasksAcrossSources,
+    leading, others, environment: snapshot.propertyCellEnvironment ? latestEnvironment : undefined, readOnly, adds: adds && !readOnly && !tasksAcrossSources,
     moves: !readOnly && !viewingArchived && Boolean(operations.moveRows), expandable: hierarchy.expandable, completion: completionBinding, showIcons, directEdit,
     titled: Boolean(titleProperty), contextIdentity: snapshot.contextIdentity, flattened: flattenedSubtasks, hiddenSubtasks,
   });
@@ -558,7 +558,7 @@ export function ListView({
       {ownEmpty ? emptyRows!(adds ? () => void createRow() : undefined) : null}
       {ownEmpty ? null : noResults ? <DatabaseNoResults searching={query.searching} onEditFilters={operations.openFilterSettings}
         onClearSearch={operations.clearSearch} onAddWhileSearched={operations.clearSearch} onAddRow={adds ? () => void createRow(null, newRowOpensItsPage()) : undefined} /> :
-        viewNothingToAdd((groups ?? hierarchy.items).length, query.queried, readOnly)}
+        viewNothingToAdd((groups ?? hierarchy.items).length, query.queried, readOnly && !adds)}
       <div ref={listRef} data-list-rows
         onFocus={(event) => setFocusedRowId((event.target as Element).closest("[data-list-row-id]")?.getAttribute("data-list-row-id") ?? null)}
         onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocusedRowId(null); }}>
@@ -600,7 +600,8 @@ export function ListView({
             const key = entryKeys[slot.index]!;
             return <ListGroupEnd key={key} measure={zoneElement(key)} landing={groupZone(key, entry.group.key)}
               index={slot.index} groupKey={entry.group.key} disabled={createBusy}
-              empty={entry.empty === true} label={newItemText} onEditFilters={readOnly ? undefined : operations.openFilterSettings} onClearSearch={query.searching ? operations.clearSearch : undefined}
+              empty={entry.empty === true} label={newItemText} onClearSearch={query.searching ? operations.clearSearch : undefined}
+              onEditFilters={readOnly && !snapshot.dataSource.openRowsAlone ? undefined : operations.openFilterSettings}
               onAdd={adds ? () => void createRow(null, newRowOpensItsPage(), { key: entry.group.key, afterRowId: topRows.at(-1)?.id }) : undefined} />;
           }
           if (entry.kind === "subitemAdd") {

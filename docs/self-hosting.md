@@ -73,7 +73,7 @@ computer has it.
 The published image is a release build (`LEAFEN_BUILD_TAGS=leafen_release` and
 the release's version): it trusts only the production signing keys, reads the
 update notice from Leafen's list address and lists the official app catalog. An image built from the source is a development build
-(version `1.0.1-dev`), which does none of these by itself:
+(version `1.0.2-dev`), which does none of these by itself:
 
 ```sh
 sh scripts/apps.sh
@@ -135,6 +135,10 @@ docker compose up -d
   ([Upgrades](#upgrades)).
 - `LEAFEN_SERVICES` names the services that run beside the pages
   ([Services](#services)); empty, its administrators turn each on and off.
+- `LEAFEN_CALLS_UDP_PORT` and `LEAFEN_CALLS_PUBLIC_ADDRESS` have the
+  messenger's calls come straight to a server behind a firewall
+  ([Calls from other networks](#calls-from-other-networks)); most servers need
+  neither.
 - Write these in a `.env` file beside `compose.yaml`, one `NAME=value` a
   line: Compose reads it each time, run with `sudo` too. A variable set in
   the shell isn't enough there — `sudo` drops it, and
@@ -531,8 +535,11 @@ accounts, settings, the rest of Server admin — but only the owner makes an
 account a server administrator or removes one (**Make admin** and **Remove
 admin** on its row in Server admin → Users), and only the owner hands the
 ownership on, with **Pass on server ownership** on another active
-administrator's row. The owner before stays an administrator, whom the new
-owner may remove. No other administrator changes the owner's account —
+administrator's row. Making an administrator asks first; making or removing
+one says it is done, with **Undo**; and whoever is made an administrator, or
+handed the ownership, finds it in their inbox. The owner before stays an
+administrator, whom the new owner may remove. An administrator who is
+disabled stays one, and is one again once restored. No other administrator changes the owner's account —
 removing it as an administrator, disabling it, logging it out, resetting its
 password, turning off its 2-step verification, making a device code for it or
 deleting it — and the owner deletes their own account only once they have
@@ -736,6 +743,23 @@ setting to make:
   service's volume), anyone else whom to ask. Where `storage` is on another
   disk, uploads go by that disk's room instead, a twentieth of it kept free
   within the same bounds, and administrators get a notice of their own for it.
+- Deleting works on a full disk. The database writes a deletion down before it
+  gives anything back, so the server keeps some of the data folder's disk for
+  it in `.leafen-kept-room`: 32 MiB, less on a disk under 512 MiB. With next to
+  nothing left on the disk, that room goes to what deletes in any service, to
+  signing in, to the server's own start and to text a stopping server couldn't
+  save, and is taken back once they are done. The files there hold nothing, count
+  as free room, and are in no backup.
+  Leave it be: a server whose disk filled up without it can neither delete
+  anything nor start until something else on the disk goes.
+- A file deleted forever in Drive takes the disk for 25 days more, while an
+  administrator can still restore it, and so does a deleted shared drive with
+  everything in it. Drive's admin console says under Storage how much each take,
+  and can erase them before that: they can't be restored any more, and the disk
+  has the room back within minutes, or once a backup that is reading the files is
+  done. What a hold or a retention rule keeps stays, and a shared drive stays
+  whole while anything in it does. The notice of a disk under its floor names the
+  amount.
 - While the disk `storage` is on isn't connected, uploads and imports are
   refused with that reason, so nothing is put in the empty folder it leaves
   behind, out of sight once it is back.
@@ -745,7 +769,9 @@ setting to make:
   of it, and when the server stops first, it waits as files in the data
   folder's `.leafen-unsaved-text`, readable by the server's user alone, and is
   saved from there, at the next start at the latest. Backups and the replica
-  carry those files. Leave them be: each goes once its text is saved.
+  carry those files. Leave them be: each goes once its text is saved. On a full
+  disk a stopping server has room for some 20 MiB of it, the smallest pages
+  first, and its output names each page whose text it couldn't keep.
   What came of an app's call waits the same way, in
   `.leafen-app-outcomes.json`, when the server stops before the database took
   it: the next start notes it and doesn't make the call again.
@@ -1095,6 +1121,8 @@ sends no use or analytics data anywhere.
 |---|---|---|---|
 | `https://leafen.org/lists` | Once a day (24 hours, give or take 2) | The signed release notice ([release lists](release-lists.md)); a plain request asking whether it changed | Server admin → Updates, or `LEAFEN_UPDATE_CHECK=off` |
 | `https://github.com/leafen-org/leafen/releases` | The app catalog every 6 hours; an app's package when an administrator installs or updates it | The signed app catalog, and the package chosen (checked against the catalog's SHA-256) | The switch below |
+| `https://leafen.org/apps` | Every 6 hours, and again when someone looks through the reviewed list or imports something by a link, where it was last read over an hour ago | The signed list of what Leafen reviewed among what people share by a link; a plain request that says nothing of the server or of what was imported | The switch below; a closed network can have the list with an app catalog's bundle |
+| The repositories of what is on that list | When someone looks at an entry of it with pictures, once for each picture, and when they import one | The picture or the file, read by the server so the one who made it doesn't learn who looks, and used only where it is what the list signed. An address inside your network is never asked | The switch below |
 | `https://github.com/dani-garcia/bw_web_builds` | Once, when the password vault app's web pages are first opened | Its pinned web pages, checked against their SHA-256 | Don't install that app |
 | `https://raw.githubusercontent.com/notofonts/noto-cjk` | Once for each font, the first time a Word or PowerPoint file mostly set in a Japanese or Chinese face with serifs asks for it, a Japanese or Chinese screen reads its fonts ahead, or the server is first set up in Japanese or Chinese, which reads them ahead in the background | Noto Serif JP, SC and TC — font files alone, pinned in the office's editors, which the program carries, and checked against their SHA-256 —, kept with the drive's data; without them those files are drawn in the plain faces | The switch below |
 | `https://tile.openstreetmap.org` (or the tile server set) | When a person opens a map view — fetched by their browser, not the server | Map tiles for the area shown | Server admin → Map, or `LEAFEN_MAP_TILES_DISABLED=1` |
@@ -1107,6 +1135,7 @@ sends no use or analytics data anywhere.
 | The address of a link | When a person pastes a link, a page shows a PDF by its link, a person copies a picture from another site, or an agent reads one | The page's title, picture and description for the preview (from the page, the oEmbed answer it names, or Wikipedia's summary of an article), the PDF, the picture or the file | The switch below |
 | The sites a page's pictures come from | When a page showing a picture by its address is opened — a picture, a cover, an icon, a file property's picture, a bookmark's picture and site icon — or a messenger message showing one | The picture, read once by the server for everyone and kept for a day, at most 256 MB of them, so the site doesn't learn who reads the page or when. A picture on your own network (a private or loopback address) is fetched by the reader's browser instead. Where the server can't read one, its place says so and has a link to the original, which a reader's browser opens only when they press it | The switch below, or upload the picture instead of linking it |
 | The sites a page's embeds, videos and files come from | When a page holding one by its address is opened — fetched by the reader's browser, not the server | The embedded page, or the video or file | Upload the file instead of linking it, or leave the embed out |
+| The addresses an app installed in the messenger gives for a preview | When a person opens the PDF a link's details show — read by the server; or opens details that show a page of the app's own — fetched by the reader's browser, and only where a workspace's administrator turned on **Embedded app previews** | The PDF, at most 50 MB, asked for with nothing about who reads it; or the app's page | Uninstall the app; leave **Embedded app previews** off |
 | `https://api.unsplash.com` | When a person searches for a cover image, and only with `LEAFEN_UNSPLASH_ACCESS_KEY` set | The search words, and which picture was chosen ([cover image search](#cover-image-search)); the picture itself is fetched from Unsplash's image site by each reader's browser | Leave the key unset |
 | The place search provider set | When a person searches for a place or places a pin on a map view, and only when an administrator turned it on | The search words, or the pin's point to name it ([place search](#place-search)) | Server admin → Map |
 | `https://api.notion.com` and Notion's file addresses | While a person moves a Notion workspace in | That workspace, read with the person's own Notion connection | Don't start a Notion import |
@@ -1239,10 +1268,12 @@ site links, invitations and other mails, agent connection texts, and the
 address to register with a login provider. `LEAFEN_PUBLIC_URL`, when set,
 comes first. A Tailscale address stays the server's address while Tailscale is
 briefly away; a quick tunnel's only while it runs. With none, each request's
-own address is used, but for mails: anyone can write any address on a request,
-so a password reset or a verification mail links only to an address the server
-knows is its own, the one its connection really came in on or one an
-administrator's browser has opened it at.
+own address is used in the answer to it, but not in what other people read:
+anyone can write any address on a request, so a password reset or any other
+mail, an app's too, and the links in what the messenger writes itself lead only
+to an address the server knows is its own, the one a connection really came in
+on or one an administrator's browser has opened it at. The Tailscale address
+answers only requests that ask for it by its name.
 
 ### Changing the address
 
@@ -1978,7 +2009,7 @@ location / {
   proxy_http_version 1.1;
   proxy_set_header Upgrade $http_upgrade;
   proxy_set_header Connection $connection_upgrade;
-  # A live connection with nothing to say for a minute isn't closed.
+  # An answer the server takes longer than a minute over isn't cut off.
   proxy_read_timeout 1h;
   proxy_set_header Host $http_host;
   proxy_set_header X-Forwarded-Proto $scheme;
@@ -1988,7 +2019,9 @@ location / {
 
 Where that is in Nginx Proxy Manager and Synology's reverse proxy is in
 [Outside address](guide/outside-address.md#let-your-proxy-pass-websockets);
-Caddy passes WebSockets by itself. Where a proxy stops them, the screens find
+Caddy passes WebSockets by itself. A proxy that closes a connection quiet for a
+minute, as nginx does unless told otherwise, leaves Leafen's open: the server
+says something on each before the minute is out. Where a proxy stops them, the screens find
 it out and carry the same over ordinary `POST` requests to
 `/api/leafen/v1/live-line`, one of which the server holds for up to 20 seconds
 at a time: nothing is lost, but each message takes a little longer and the
@@ -2066,6 +2099,83 @@ deployment, the visitor is the `X-Real-IP` Railway's edge writes, taken
 from Railway's inner proxies only: its `X-Forwarded-For` can carry another
 hop of Railway's own network after the visitor, or Cloudflare's addresses
 when your domain is proxied there. Nothing is set for it.
+
+## Calls from other networks
+
+The messenger's calls work with nothing to set. Sound, cameras and shared
+screens go between a browser and the server over UDP where they can: on this
+computer, on its network, and wherever the server's own address is reached.
+Where they can't — a server behind a router, in a container or behind a
+cluster's HTTP gateway — they go through the server's web address, by the
+port its pages come by. That takes no other port. It is TCP, though, so on a
+poor connection sound waits for what was lost instead of going on.
+
+Two settings, given at the server's start, let people on other networks come
+straight to such a server over UDP. They are for whoever runs a server behind
+a firewall that opens only ports named beforehand, or in Kubernetes. A server
+at home or in an office, a desktop app's own server and one reached through
+Tailscale need neither.
+
+```sh
+LEAFEN_CALLS_UDP_PORT=7882
+LEAFEN_CALLS_PUBLIC_ADDRESS=203.0.113.5
+```
+
+- `LEAFEN_CALLS_UDP_PORT` is the one UDP port calls use, the same each time.
+  Without it they use whichever is free, a different one each time. Alone, it
+  is enough where people reach the server's own address and only a firewall
+  stands between.
+- `LEAFEN_CALLS_PUBLIC_ADDRESS` is the address people outside find that port
+  at: an IP address, or a host name, which the server looks up again each
+  time calls start up. It may be one IPv4 and one IPv6 address, separated by
+  a comma. Set the port with it: a firewall can't let through one that
+  changes. The server tells it to browsers beside the addresses it knows of
+  itself, and asks no outside service what its address is.
+
+Then let that UDP port through to the server **with the same number
+outside**: browsers are told the number the server listens on. Everything else
+stays as it was: whoever the port doesn't reach — their own network may block
+UDP — goes on through the web address, and a wrong address here does no more
+than that. Where a proxy or a gateway in front passes nothing but the pages'
+own traffic, a call with such a person in it goes through the web address for
+everyone in it, some seconds after they join.
+
+With Docker, publish the port beside the web one, `-p 7882:7882/udp`; the
+launcher in a copy of the repository does it by itself. With Compose, write
+both settings in `.env` and take the `#` off the `7882:7882/udp` line in
+`compose.yaml`.
+
+In Kubernetes, an Ingress or an HTTP gateway carries no UDP, so the port needs
+a Service of its own beside the one the gateway uses:
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: leafen-calls
+spec:
+  type: LoadBalancer
+  selector:
+    app: leafen
+  ports:
+    - name: calls
+      protocol: UDP
+      port: 7882
+      targetPort: 7882
+```
+
+Set `LEAFEN_CALLS_UDP_PORT` to `7882` on the pod and
+`LEAFEN_CALLS_PUBLIC_ADDRESS` to the address the load balancer gives. With
+`type: NodePort` the cluster takes ports from 30000 to 32767 only: use one of
+those for `LEAFEN_CALLS_UDP_PORT`, `port`, `targetPort` and `nodePort` alike,
+and a node's address.
+
+What the server can't go by keeps neither it nor calls from working. A number
+that is no port, an address nobody else can reach, a name with no address, or
+a port another program has open is said in the server's log as it starts
+(`docker logs`) and at the top of **Manage apps**. Calls never move to another
+port of the network by themselves: until the named one is free they go through
+the web address alone.
 
 ## Health check
 
@@ -2336,15 +2446,31 @@ Sealed, the database, each snapshot's list and every file are encrypted
 contents are named so that their hashes don't show. The code and the password
 each wrap that key in `Leafen backups/keys.json` (the code through HKDF, the
 password through PBKDF2 at 600,000 rounds), so either opens every backup.
-Changing one, or making a new code, wraps the key again: earlier backups open
-with the new one, and an old code no longer opens anything. One of the two
-always remains. Backups that only a password sealed, from before, still open
-with it. Without the code and the password, no one can open the backups. It leaves out logs (`auxiliary.db`), the backup
-archives of the section above, the work folders of exports and imports, and
+Changing one, or making a new code, wraps the key again: every backup at that
+place opens with the new one, and the old one no longer opens any of them; a
+copy of the place made earlier still opens with what it had then. A new code
+takes the old one's place once its person says they saved it, and the place
+holds both until the change is done, so a server that stops or a place that
+goes away midway leaves one that opens the backups. One of the two always
+remains. Backups that only a password sealed, from before, still open
+with it. A `keys.json` that can't be read, as one cut short where a connection
+went, is kept beside the new one as `keys.json.damaged-` and the time: the next
+backup, or a change of the code or the password, writes this server's key
+again with the keys still whole in it, and Backups says so once. Another
+server that backs up to the same place writes its own again with its next
+backup. The file kept beside holds the keys as they were when it was damaged,
+so a code or a password replaced since still opens the backups with it: delete
+it once every server that backs up there has made a backup. Without the code
+and the password, no one can open the backups. It leaves out logs
+(`auxiliary.db`), the backup archives of the section above, the work folders of exports, and
 what belongs to the machine rather than the data: downloaded programs (`bin`),
 the apps' screenshots in the app market, which the server downloads again when
 asked for (`app-screenshots`), the desktop app's updates and window state,
-diagnostics and the replica's working state.
+diagnostics and the replica's working state. Of imports it holds the files of
+those under way (`import-files`), so an import that was going on goes on where
+the backup is restored, and on a standby that takes over; the files of one that
+is done are in its pages. A file over 1 GiB stays out: its import says there
+that its file is gone, and you import it again.
 
 ### Continuous replication
 
@@ -2420,12 +2546,13 @@ another server given that place restores from it, a few seconds behind. Set
 - Measured on a development machine with a local folder (25 MB database): the
   changes of the last 0.1–1.3 seconds before the server was killed were lost,
   files none; restoring took 2.6 seconds, then the server started again.
-- An S3 place gets requests even while nobody uses the server, which asks about
-  every second whether the replica is still there: measured on a server at rest,
-  about 12,500 an hour or 9 million a month, nine in ten of them reads (`GET` and
-  `HEAD`), and more as people work. Where the storage company charges for
-  requests, look at its own price table first. A standby server makes it three to
-  four times as many (see below).
+- An S3 place gets requests even while nobody uses the server, which looks every
+  few seconds whether a standby joins it and whether the replica is still its
+  own: measured on a server at rest, about 2,400 an hour or 1.8 million a month,
+  one in nine of them a write (`PUT`) and nearly all the rest reads (`GET`), and
+  more as people work. Where the storage company charges for requests, look at
+  its own price table first. A standby server makes it almost three times as many
+  (see below).
 - Only one server writes a replica. `Leafen backups/replica/owner.json` names
   it. Turning replication on where another server's replica is refuses; restore
   from it instead, or choose another place. The server that writes it also
@@ -2541,15 +2668,18 @@ server of your own.
    takes over, its own data, accounts and administrators included, is
    replaced by the primary's.
 
-On S3 a pair at rest makes 41,000 to 48,000 requests an hour, or 30 to 35 million
-a month. About half of them are listings (`LIST`), as the standby looks for each
-database's changes every second, and many storage companies charge for a listing
-what they charge for a write: look at the company's own price table first. A
-drive both servers mount has no such requests.
+On S3 a pair at rest makes about 6,500 requests an hour, or 5 million a month: six
+in ten are reads (`GET`), a fifth the two servers' beats (`PUT`), and a sixth
+listings (`LIST`), which many storage companies charge for as for a write. Look
+at the company's own price table first. A drive both servers mount has no such
+requests. While nobody writes, the standby lists nothing until the primary's beat
+says there is something new, so the first change after a rest may take up to
+about 3 seconds to reach it, and those that follow well under one. A pair in
+which one server runs an earlier version asks more often, until both are updated.
 
 The two never compare clocks. The primary raises a beat in
 `Leafen backups/replica/lease.json` every 2 seconds, and the standby its own
-in `standby.json`:
+in `standby.json`, every 10 while there is nothing new to say:
 
 - A standby told to take over while its primary runs waits for what the primary
   is still sending, as after a large import, and says what it waits for; the
@@ -2582,6 +2712,12 @@ in `standby.json`:
   and, for the minute or two a tunnel or Tailscale address takes to connect
   there, that the public address is connecting again. A standby's own
   backups wait while it follows, so it shows no suggestion to turn them on.
+- Whoever was writing goes on where the standby answers at the address the
+  primary had. A browser or an app sends what it kept while no server answered,
+  and once more the page changes the primary took in its last moments, which may
+  not have reached the standby; nobody is asked. Where the primary had been cut
+  off for longer than that, each is asked first, as after a restore, with the
+  pages they wrote in named, to copy or to save.
 - If the primary can't raise its beat for 10 seconds, it stops taking changes
   until it can (everyone sees a band at once), so a primary cut off from the place
   never goes on writing while the standby takes over. The changes it took in
@@ -3024,10 +3160,19 @@ What installed apps had [planned for later](platform-apps.md#leafen_later-doing-
 — a reminder, a mail — comes back with a restore too. What was due before the
 restore isn't run, as it was likely done already, and the administrators' inbox
 says how much; what is due later runs. A backup restored on another server
-keeps all of it on hold, as the first server may still be running and people
-would get the same mail twice: **Server admin → Apps** asks once whether this
-server runs it. A server moved here or a standby that takes over goes on with it
-by itself, and the server it came from stops.
+keeps all of it on hold, and with it what the apps do
+[at set times](platform-apps.md#at-set-times), the actions they keep running and
+the webhook calls that waited in the backup, as the first server may still be
+running and people would get the same mail twice: **Server admin → Apps** asks
+once whether this server does it, and the administrators' inbox says so for each
+app. Until you answer, and as long as you leave it on hold, none of it runs
+here, started again or not. Taken on, what was planned runs, what came due
+meanwhile first, and work at set times goes from its next time. What begins on
+this server — an app installed after, a webhook call that comes in — runs at
+once. A server restored
+from its own backup, a server moved here and a standby that takes over go on with
+all of it by themselves, unasked; the server the data went on from stops, and
+told to run on its own again, it asks the same first.
 
 ## Moving to another server
 
@@ -3045,8 +3190,13 @@ pages, page history, files, apps, settings and remote address:
    server** and confirm.
 
 The old server checks that the new one answers and is of the same version or
-newer, then stops taking changes (live edits too) and lets go of its
-Tailscale device, and writes a snapshot — the scheduled backups' own, sealed
+newer. While imports, copies, moves of pages or uploads are going on in it, it
+finishes them first: it says how many are left and how far they are, takes
+changes as before, and begins by itself once they are done — started again
+meanwhile, too. **Cancel** there ends the wait, and after a day it stops by
+itself, saying what didn't finish. What starts after you asked for the move
+goes on at the new server. Then it stops taking changes (live edits too) and
+lets go of its Tailscale device, and writes a snapshot — the scheduled backups' own, sealed
 with the code's secret — straight into the new server over WebDAV at
 `/api/leafen/v1/server-move/in/<id>/dav/`, which only the code's secret opens.
 The new server checks every file against the snapshot's list and restores it
@@ -3074,15 +3224,22 @@ pasted by the person, never handed to the agent.
 A workspace moves on its own to a Leafen server that people already use, into
 an empty workspace there:
 
-1. On the new server, the owner of a new, empty workspace: its Settings →
-   General → Move to another server → Move a workspace here → **Create a
-   code**. The code lasts an hour, a restart of that server within it too,
-   and opens that workspace only.
-2. On the old server, the workspace's owner: **Move this workspace**, paste
+1. On the new server, invite the people who share the workspace to a new,
+   empty workspace there (Settings → People). Only those who have joined can
+   be paired with the people on the old server.
+2. The owner of that workspace: its Settings → General → Move to another
+   server → Move a workspace here → **Create a code**. The code lasts an
+   hour, a restart of that server within it too, and opens that workspace
+   only.
+3. On the old server, the workspace's owner: **Move this workspace**, paste
    the code, **Check the code**. Each person in the workspace — its guests
    too, the people its pages are shared with who aren't members — is offered
-   the account on the new server with the same email; pair the rest or leave
-   them unpaired, then **Move the workspace**.
+   the account on the new server with the same email, and the owner moving it,
+   with another address there, the account that made the code. Pair the rest
+   or leave them unpaired; **Check again** reads the accounts of those who have
+   joined since and keeps the pairs you chose.
+4. **Move the workspace** names who isn't paired and what each leaves behind,
+   and asks once before it starts.
 
 The old server checks that the new one answers and is of the same version or
 newer, then makes a [bundle](bundle.md) of the workspace with its files — the
@@ -3095,7 +3252,11 @@ stays where it was. The new server checks the bundle's SHA-256 and imports it as
 Settings → Import does, except that pages, databases, files and comments keep
 the IDs they had: mentions, person values, comments, and who made and last
 changed each page and database page follow the pairs, with a database page's
-times. A server that already has the workspace's pages
+times. What the APIs and agents name them by stays too: a data source's
+`collection://` ID, a comment's and a file upload's, written in an agent's
+instructions or an integration, name the same thing on the new server. A
+workspace that moved from a server at 1.0.1 or earlier has new ones there and
+keeps those. A server that already has the workspace's pages
 (it was moved or imported there before) refuses it before writing anything.
 The history is read whole before the pages are shown there: when the new server can't read part of what it was sent, the
 move ends with nothing kept there, both workspaces' settings say so and what to do, and the old one takes changes again.
@@ -3118,7 +3279,17 @@ addresses. Nobody sees more there than they did
 on the old server: a teamspace page's roles for its owners, members and everyone
 else, a private page's owner's own role, a page's sharing kept apart from its parent's,
 and a database property's access with its exceptions for paired people and groups go with the
-pages, before anyone opens them. A database's page-level rules come too, and open
+pages, before anyone opens them. Each person has there what they had set for themselves:
+the pages and databases they follow and for what, the discussions whose replies they turned
+off, their favorites, forms among them, their sidebar and My tasks, the pages and databases that
+leave them out of who viewed them, the locked pages open to them alone, and their profile, with
+where an agent keeps what it remembers for them — a paired person at once, anyone else once they are paired later, or,
+a guest, come in by their email. What they wait for an answer to goes with it as well — to open a page or a
+database, to invite a guest or add a member, to join the workspace or a teamspace: asked again there as they asked, for whoever
+decides it there, at once or once they are paired or, someone outside the workspace, come in by their email. What the new
+server's own rules don't take isn't asked, and the old server takes and answers none from the start of the move. What is in
+their inbox stays on the old server, where they can still
+read it. A database's page-level rules come too, and open
 to each paired person the pages they opened to them on the old server, no others: a page a rule
 names someone on that wasn't open to them there — they had left, or the owner had still to
 choose about them — stays closed here, also when they are paired later. Of the ones left to
@@ -3157,7 +3328,25 @@ owner can't download it, as they don't open those pages. The private pages of
 someone left unpaired stay on the old server with the workspace, where they
 still open them: **Check the code** names each person whose private pages the
 owner doesn't open and how many each has, saying whose go and whose stay as
-people are paired, before the move starts.
+people are paired, before the move starts. An owner who leaves themselves
+unpaired has their own private pages become those of the account that made the
+code. The band's button opens the page on screen at its place on the new
+server, and the old server's start screen says where its workspaces went once
+all of a person's have.
+
+What the workspace has open to the web arrives closed: its public links and
+sites off, its forms open to the workspace's members alone. **Check the code**
+says how many there are of each, and once the workspace is in, the new server's
+Settings → General lists every one to open again there. Until then the public
+pages and sites still open on the old server, which closes each as the same page
+is made public on the new one. A form takes no responses on the old server from
+the start of the move. Its address there says that the form moved, and, within a
+minute of its being opened to the web on the new server, where it is now — the
+address that server gives out for it, or none where it has no public address.
+Someone of the workspace is told the new server's address as well. A form closed
+or deleted before the move says so as before. The old workspace deleted, its
+forms' addresses no longer say where they went.
+
 Deleting the old workspace is the owner's to do. If the move stops, the workspace takes changes again. If
 the new server's import fails or is cancelled, what the move made there goes
 too, and the same empty workspace takes the next code.

@@ -1,8 +1,11 @@
 import type { ContentGraph, GraphOperation } from "@/contentGraph";
 import { applyEditorContentDelta, editorContentEqual } from "@/components/editor/editorContentDelta";
+import { propertyHoldsWords, propertyOver } from "@/lib/propertyBase";
+import { settingsTogether, spansOf, spansTogether, spansWords as words, type HoldsWords } from "@/lib/settingsTogether";
 import { sourceWordsOver } from "@/lib/sourceWordsOver";
 import { mergeTitleValues, sameTitle } from "@/lib/titleMerge";
 import type { TextSpan } from "@/lib/types";
+import { wordsTogether } from "../../../shared-web/src/writtenTogether";
 
 // A block's caption, size or cells written here from what this screen last
 // read of it, and refused as changed elsewhere since: what was written goes
@@ -10,37 +13,32 @@ import type { TextSpan } from "@/lib/types";
 // was gone — an Undo that brought words back, or the words themselves, taken
 // off the screen as the page was read again.
 
-const spansOf = (value: unknown): TextSpan[] | null => value === undefined || value === null ? []
-  : Array.isArray(value) && value.every((span) => typeof span?.text === "string") ? value as TextSpan[] : null;
-const words = (spans: readonly TextSpan[]) => spans.map(({ text }) => text).join("");
-
-/**
- * Words two wrote over each other's, neither lost: put together by the one
- * rule every typed title and cell goes by (titleMerge.ts). A mention goes back
- * as it was read, what its reader's screen says of it too.
- */
-function bothWords(base: TextSpan[], mine: TextSpan[], theirs: TextSpan[]): TextSpan[] {
-  const valueOf = (spans: TextSpan[]) => ({ title: words(spans), spans });
-  const { title, spans } = mergeTitleValues(valueOf(base), valueOf(mine), valueOf(theirs), true);
-  if (!spans) return title ? [{ text: title }] : [];
-  const read = [...mine, ...theirs];
-  return spans.map((span) => read.find((one) => one.text === span.text && sameTitle(valueOf([one]), valueOf([span]))) ?? span);
-}
-
 /** A text field written over another's: both one's words where both wrote in it, else `over`, the one's change put on the other's; written alike, once. */
 function textOver(over: unknown, base: unknown, mine: unknown, theirs: unknown) {
   if (editorContentEqual(mine, theirs)) return mine;
   const spans = [base, mine, theirs].map(spansOf);
   if (spans.some((one) => one === null)) return over;
   const [was, here, there] = spans as TextSpan[][];
-  return !words(there) || [words(was), words(here)].includes(words(there)) || words(here) === words(was) ? over : bothWords(was, here, there);
+  return !words(there) || [words(was), words(here)].includes(words(there)) || words(here) === words(was) ? over : spansTogether(was, here, there);
 }
 
 const linkedName = ({ linkedTitle, linkedTitleSpans }: Record<string, unknown>) => ({ title: typeof linkedTitle === "string" ? linkedTitle : "", spans: spansOf(linkedTitleSpans) ?? [] });
 
-/** What a write changed of a block's content between `base` and `next`, over the content as it stands `now`. */
-export function blockContentOver(base: Record<string, unknown>, next: Record<string, unknown>, now: Record<string, unknown>) {
+/** A button's name and its steps, both ones' where both changed them; the steps' document names the button as it shows. */
+function buttonOver(content: Record<string, unknown>, base: Record<string, unknown>, next: Record<string, unknown>, now: Record<string, unknown>,
+  holdsWords: HoldsWords) {
+  const named = [base.label ?? "", next.label, now.label ?? ""];
+  if (named.every((name) => typeof name === "string") && next.label !== named[0]) content.label = wordsTogether(...named as [string, string, string]);
+  const { buttonActionDocument: steps } = next;
+  if (editorContentEqual(base.buttonActionDocument, steps) || !steps || !now.buttonActionDocument) return;
+  const both = settingsTogether(base.buttonActionDocument, steps as Record<string, unknown>, now.buttonActionDocument, { words: true, holdsWords });
+  content.buttonActionDocument = typeof content.label === "string" ? { ...both, label: content.label.trim() } : both;
+}
+
+/** What a write changed of a block's content between `base` and `next`, over the content as it stands `now`; a button's (`button`) by its steps too. */
+export function blockContentOver(base: Record<string, unknown>, next: Record<string, unknown>, now: Record<string, unknown>, button?: { holdsWords: HoldsWords }) {
   const content = applyEditorContentDelta(now, base, next);
+  if (button) buttonOver(content, base, next, now, button.holdsWords);
   if ("caption" in content && !editorContentEqual(base.caption, next.caption)) content.caption = textOver(content.caption, base.caption, next.caption, now.caption);
   // A database's name kept on its block: one of several sources', a linked one's own.
   if (!editorContentEqual(base.pageTitleSpans, next.pageTitleSpans)) content.pageTitleSpans = textOver(content.pageTitleSpans, base.pageTitleSpans, next.pageTitleSpans, now.pageTitleSpans);
@@ -64,11 +62,12 @@ function cellsWithoutPlace(base: Record<string, unknown>, next: Record<string, u
 }
 
 /**
- * A change with each block's content, and each database's name and
- * description, it wrote over what the page holds of it now; null where one of
- * them is gone, or another kind of block, or a cell's column is.
+ * A change with each block's content, each database's name and description,
+ * and each property it wrote over what the page holds of it now; null where
+ * one of them is gone, or another kind of block, or a cell's column is.
  */
-export function blockContentsOver(operations: readonly GraphOperation[], page: Pick<ContentGraph, "blocks" | "dataSources">): GraphOperation[] | null {
+export function blockContentsOver(operations: readonly GraphOperation[],
+  page: Pick<ContentGraph, "blocks" | "dataSources" | "properties">): GraphOperation[] | null {
   const held = new Map(page.blocks.map((block) => [block.id, block])), over: GraphOperation[] = [];
   for (const operation of operations) {
     if (operation.kind === "upsertDataSource" && operation.dataSource.base) {
@@ -77,10 +76,16 @@ export function blockContentsOver(operations: readonly GraphOperation[], page: P
       over.push({ kind: "upsertDataSource", dataSource: sourceWordsOver(operation.dataSource, source) });
       continue;
     }
+    if (operation.kind === "upsertProperty" && operation.property.base) {
+      const property = page.properties.find(({ id }) => id === operation.property.id);
+      over.push(property ? { kind: "upsertProperty", property: propertyOver(operation.property, property, page.properties) } : operation);
+      continue;
+    }
     if (operation.kind !== "upsertBlock" || !operation.block.baseContent) { over.push(operation); continue; }
     const { block } = operation, now = held.get(block.id);
     if (!now || now.type !== block.type || cellsWithoutPlace(block.baseContent!, block.content, now.content)) return null;
-    over.push({ kind: "upsertBlock", block: { ...block, content: blockContentOver(block.baseContent!, block.content, now.content), baseContent: now.content } });
+    const button = block.type === "button" ? { holdsWords: propertyHoldsWords(page.properties) } : undefined;
+    over.push({ kind: "upsertBlock", block: { ...block, content: blockContentOver(block.baseContent!, block.content, now.content, button), baseContent: now.content } });
   }
   return over;
 }

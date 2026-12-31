@@ -1,6 +1,7 @@
 import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
+import { wholeModules } from "../shared-web/build/wholeModules.mjs";
 
 // The row of tabs of the app's window (window-tabs.html), built by itself
 // beside the app, into the app's folder: a page of some tens of kilobytes the
@@ -21,7 +22,7 @@ const ownWordsAlone: Plugin = {
 };
 
 export default defineConfig({
-  plugins: [react(), ownWordsAlone],
+  plugins: [react(), ownWordsAlone, wholeModules()],
   resolve: { alias: { "@": resolve(__dirname, "src") }, dedupe: ["react"] },
   publicDir: false,
   build: {

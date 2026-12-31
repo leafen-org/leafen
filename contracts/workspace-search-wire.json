@@ -302,7 +302,8 @@
         { "goName": "TrashedAt", "jsonName": "trashedAt", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "TrashedBy", "jsonName": "trashedBy", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "VerifiedAt", "jsonName": "verifiedAt", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "VerificationExpiresAt", "jsonName": "verificationExpiresAt", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "VerificationExpiresAt", "jsonName": "verificationExpiresAt", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Archived", "jsonName": "archived", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {
@@ -317,7 +318,8 @@
         { "goName": "InTrash", "jsonName": "inTrash", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "TrashedAlone", "jsonName": "trashedAlone", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "TrashedAt", "jsonName": "trashedAt", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "TrashedBy", "jsonName": "trashedBy", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "TrashedBy", "jsonName": "trashedBy", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "DeleteClosed", "jsonName": "deleteClosed", "goType": "string", "tsType": "\"access\" | \"place\"", "optional": true }
       ]
     },
     {

@@ -32,7 +32,8 @@ export type MCPConnectionListSnapshot = {
   apps: MCPConnectionListApp[];
 };
 
-const statuses = new Set(["active", "revoked"]);
+// One whose key ran out stays listed until its person disconnects it.
+const statuses = new Set(["active", "expired", "revoked"]);
 // A connection carries one scope: "mcp" for an agent, or the content-access
 // scope an app's OAuth grant was given. The server sends exactly one of these.
 const connectionScopes = new Set(["mcp", "read", "content", "structure", "admin"]);

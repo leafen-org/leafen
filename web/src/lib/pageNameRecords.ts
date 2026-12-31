@@ -1,7 +1,9 @@
 import type { TextSpan } from "@/lib/types";
 import { inlineDatabasePlaceholderTitle, linkedDatabaseName } from "@/components/editor/databaseTitles";
+import { afterNextPaint } from "./afterPress";
 import { listEditsOf } from "./pageIndex";
 import { ownTypedSourceNames, typedSourceName } from "./typedSourceNames";
+import { typedWordsShown } from "./typedWordsShown";
 
 /*
  * The one owner of the names and icons this screen shows of pages, with
@@ -82,6 +84,8 @@ const listIndex = new Map<string, Listed>();
 // Names noted apart from the list, newer than its own.
 const noted = new Map<string, Noted>();
 const typed = new Map<string, Typing>();
+// Every title typed for a page over the name it has still, the ones typed past too (typedForPage); none typed now, till that is drawn (`stay`, called off by typing on).
+const typedOver = new Map<string, { over: string; words: ReturnType<typeof typedWordsShown>; stay?: () => void }>();
 // The listed linked databases' own pages named after each source (madeNameSource), by that source.
 const madeNamesOf = new Map<string, Set<string>>();
 // The listed full-page database pages each source names (namingSource), by that source.
@@ -222,7 +226,10 @@ export function setListedPages(pages: readonly Listed[]) {
     if (was === page) return;
     listIndex.set(page.id, page);
     // A title typed the list has is the page's own from here on (it shows nothing over it now).
-    if (typed.get(page.id)?.title === (page.title ?? "")) typed.delete(page.id);
+    if (typed.get(page.id)?.title === (page.title ?? "")) {
+      typed.delete(page.id);
+      typedOver.delete(page.id);
+    }
     namedAfter(page.id, was?.madeNameSource, page.madeNameSource);
     namesSource(page.id, was?.namingSource, page.namingSource);
     listChanged(page.id, was, page, !before);
@@ -440,10 +447,15 @@ export function followPageNames(listener: (ids: ReadonlySet<string>, by: unknown
 /** A title typed for a page whose name is now `over`; shown wherever the page is named. */
 export function showTypedPageTitle(pageId: string, title: string, over: string) {
   const was = typed.get(pageId);
+  let own = typedOver.get(pageId);
+  if (own?.over !== over) typedOver.set(pageId, own = { over, words: typedWordsShown() });
+  own.stay?.();
   if (title === over) {
+    forgetOnceDrawn(pageId);
     if (!was) return;
     typed.delete(pageId);
   } else {
+    own.words.note(title);
     if (was && was.title === title && was.over === over) return;
     typed.set(pageId, { title, over });
   }
@@ -451,11 +463,29 @@ export function showTypedPageTitle(pageId: string, title: string, over: string) 
   flushPageNames();
 }
 
-/** A title the server refused: wherever the page is named it is named as it was again. */
+/** A title the server refused, or one typed in its title's place that goes in there now: wherever the page is named it is named as it was again. */
 export function dropTypedPageTitle(pageId: string) {
   if (!typed.delete(pageId)) return;
+  forgetOnceDrawn(pageId);
   changed(pageId, undefined);
   flushPageNames();
+}
+
+/** No title is typed for the page now: once the next frame is drawn without them, those typed are names as any. */
+function forgetOnceDrawn(pageId: string) {
+  const own = typedOver.get(pageId);
+  own?.stay?.();
+  if (own) own.stay = afterNextPaint(() => { if (typedOver.get(pageId) === own) typedOver.delete(pageId); });
+}
+
+/**
+ * Whether the title is one typed for the page over the name it has still:
+ * the one being typed, or one typed past since, as a place drawn a step
+ * behind the keys holds it — or behind the taking back of what was typed,
+ * till the next frame is drawn.
+ */
+export function typedForPage(pageId: string, title: string): boolean {
+  return typedOver.get(pageId)?.words.has(title) === true;
 }
 
 /** The title being typed for the page, whatever name it is typed over. */

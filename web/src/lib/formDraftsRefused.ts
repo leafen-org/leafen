@@ -35,9 +35,10 @@ export function formBuilderDrawn(viewId: string, builder: FormBuilderOn): () => 
   };
 }
 
-/** A form's changes as its builder sends them, made on `base`. */
-export const formSaveFrom = ({ dataSourceId, viewId }: Omit<FormPlace, "pageId">, { form, audience, submitterAccess }: FormDraft, base: FormDraft | undefined): NativeFormSave => (
-  { dataSourceId, viewId, form, audience, submitterAccess, ...(base ? { base } : {}) });
+/** A form's changes as its builder sends them, made on `base`: words another wrote since are put together with these (formWordsOver.ts). */
+export const formSaveFrom = ({ dataSourceId, viewId }: Omit<FormPlace, "pageId">, { form, audience, submitterAccess }: FormDraft, base: FormDraft | undefined,
+  overSent = false): NativeFormSave => (
+  { dataSourceId, viewId, form, audience, submitterAccess, ...(base ? { base: { ...base, joinsWords: true } } : {}), ...(overSent ? { overSent: true } : {}) });
 
 // To the builder on the screen, when one is: it holds them now, or changes of its own.
 function givenToBuilder(viewId: string, held: RefusedFormDraft) {

@@ -157,22 +157,24 @@ func (service *Service) keptNotices(ctx context.Context) ([]sentThing, error) {
 	if err != nil {
 		return nil, err
 	}
-	notices, people, apps := []sentThing{}, []string{}, []string{}
+	notices, people, apps, opens := []sentThing{}, []string{}, []string{}, []string{}
 	for rows.Next() {
 		each, appID, person, open := sentThing{Kind: "notice"}, "", "", ""
 		if err := rows.Scan(&each.ID, &appID, &person, &each.Title, &each.Text, &open, &each.At); err != nil {
 			rows.Close()
 			return nil, err
 		}
-		if app, held := service.appByActor(appID); held {
-			each.App, each.Links = app.manifest.Slug, []sentLink{{URL: appLink(app, open)}}
-		}
-		notices, people, apps = append(notices, each), append(people, person), append(apps, appID)
+		notices, people, apps, opens = append(notices, each), append(people, person), append(apps, appID), append(opens, open)
 	}
 	rows.Close()
 	for index, person := range people {
-		notices[index].Title = service.withFolded(ctx, apps[index], person, notices[index].ID, notices[index].Title)
-		notices[index].Person, notices[index].Language = service.calledOf(ctx, person), service.language(ctx, person)
+		each := &notices[index]
+		each.Person, each.Language = service.calledOf(ctx, person), service.language(ctx, person)
+		said := service.withFolded(ctx, apps[index], person, each.Language, each.ID, noticeSaid{each.Title, each.Text, opens[index]})
+		each.Title, each.Text = said.title, said.text
+		if app, held := service.appByActor(apps[index]); held {
+			each.App, each.Links = app.manifest.Slug, []sentLink{{URL: appLink(app, said.open)}}
+		}
 	}
 	return notices, rows.Err()
 }

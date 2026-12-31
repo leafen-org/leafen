@@ -35,18 +35,24 @@ or new lines, property names in double quotes, keywords in any case.
   first. Rows are named by their page IDs or addresses, all of one database.
   A view with sorts shows its rows by them; the order only breaks their ties.
 - `GROUP BY "Property" [BY OPTION | BY GROUP | BY relative|day|week|month|year]
-  [SHOW EMPTY | HIDE EMPTY]` — tables, boards, lists, galleries, timelines; a
-  chart's X axis. BY OPTION and BY GROUP are for status properties; a date
-  groups its days by a unit (fetch's `groupBy.groupBy`).
-- `SUB GROUP BY "Property" [BY OPTION | BY GROUP] [SHOW EMPTY | HIDE EMPTY]` —
-  boards.
-- With a view grouped by an option or status property: `GROUPS "Done",
-  "Doing", NO VALUE` — the groups' order (those named first, the rest after
-  as they were); `HIDE GROUPS "Done", NO VALUE` and `SHOW GROUPS "Done"`;
-  `GROUP COUNTS true|false`; and on a board `COLOR COLUMNS true|false`.
-  Groups are named as their options are, a status's by its groups unless
-  grouped BY OPTION. Fetch reads them back as `groups`, `hiddenGroups`,
-  `groupCounts` and `colorColumns` once they are set.
+  [SHOW EMPTY | HIDE EMPTY] [ORDER ("Done", "Doing", EMPTY)] [HIDE GROUPS
+  ("Done", EMPTY) | HIDE GROUPS NONE]` — tables, boards, lists, galleries,
+  timelines; a chart's X axis without ORDER and HIDE GROUPS. BY OPTION and BY
+  GROUP are for status properties; a date groups its days by a unit (fetch's
+  `groupBy.groupBy`).
+- `SUB GROUP BY "Property" [BY OPTION | BY GROUP] [SHOW EMPTY | HIDE EMPTY]
+  [ORDER (…)] [HIDE GROUPS (…)]` — boards.
+- ORDER and HIDE GROUPS are for option and status properties. ORDER puts the
+  groups named first, the rest after as they were; HIDE GROUPS names every
+  group to stay hidden, in place of those hidden before. Groups are named as
+  their options are, a status's by its groups unless grouped BY OPTION, and
+  EMPTY, unquoted, is the group of no value. Both stay as they were when left
+  out, unless the view groups by another property or unit. Fetch reads them
+  back in `groupBy` and `subGroupBy` as `groupOrder` and `hiddenGroups`.
+- On a view grouped already, `HIDE GROUPS "Done"` and `SHOW GROUPS "Done"` hide
+  and show those named alone and `GROUPS "Done", "Doing"` orders them; `GROUP
+  COUNTS true|false`; and on a board `COLOR COLUMNS true|false`, read back as
+  `groupCounts` and `colorColumns` once set.
 - On a board, `GROUP CALCULATION sum ON "Property"` shows that calculation in
   every column head where its count is, and `GROUP CALCULATION count` the
   count again. The calculations are the head's count menu's: count_values,

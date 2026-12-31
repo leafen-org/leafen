@@ -8,6 +8,9 @@ import type { Session } from "@/types";
 
 export type { OrganizationApp, OrganizationAppGrant, OrganizationAppSettings } from "@/organizationWire.generated";
 
+/** Who may use an app from now on, or the app turned off (on: false) or on again for those it was for (on: true). */
+export type OrganizationAppChange = OrganizationAppGrant | { on: boolean };
+
 // An organization's settings › Apps: the server's installed apps as this
 // organization uses them, which its owner and IT admin turn on or off.
 const path = (template: string, organizationId: string, installId = "") =>
@@ -23,10 +26,10 @@ export function listOrganizationApps(session: Session, organizationId: string, s
     { method: organizationOperations.listApps.method, signal }, session);
 }
 
-/** Turns an app on for everyone in the organization, for chosen people and groups, or off (all empty); its data stays. */
-export function setOrganizationAppGrant(session: Session, organizationId: string, installId: string, grant: OrganizationAppGrant) {
+/** Gives an app to everyone in the organization or to chosen people and groups, or turns it off or on again; off, its data and those it is for stay. */
+export function setOrganizationAppGrant(session: Session, organizationId: string, installId: string, change: OrganizationAppChange) {
   return request<OrganizationApp>(path(organizationOperations.setAppGrant.path, organizationId, installId),
-    { method: organizationOperations.setAppGrant.method, body: JSON.stringify(grant) }, session);
+    { method: organizationOperations.setAppGrant.method, body: JSON.stringify(change) }, session);
 }
 
 /** Puts the organization's apps under strict mode or oversight, or takes them out. */

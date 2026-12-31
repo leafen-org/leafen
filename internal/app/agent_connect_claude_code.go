@@ -186,7 +186,7 @@ func claudeCodeAfter(language, scope, folder, origin, entry, first, againOne, ag
 	}
 	// The entry left beside is asked about once, never removed unasked (agentEntryTidyAsk).
 	tidy := " connection beside it then no longer serves: ask them once whether to remove it, and only on their yes disconnect it with its " +
-		"own key (DELETE " + origin + apiRoot + mcpOwnConnectionPath + ", its header read from your settings and never printed) and take it out " +
+		"own key (DELETE " + origin + apiRoot + mcpOwnConnectionPath + ", its header read from your settings and never printed; where agents or logins it let in end with it, Leafen has you ask that first) and take it out " +
 		"of your settings (claude mcp remove <its name> with its scope)."
 	move := "If they want it in one folder later: " + againOne + " — Leafen goes in there beside the every-folder entry, " +
 		"which you leave as it is — and move the lines from " + every + ", if they went there, to that folder's own CLAUDE.md; " +
@@ -441,10 +441,13 @@ func mcpDeviceConnectionAllowedAnswer(event *core.RequestEvent, stored mcpDevice
 	if err != nil {
 		language = accountLanguageEn
 	}
-	workspaceIDs := []string{}
-	_ = json.Unmarshal([]byte(stored.WorkspaceID), &workspaceIDs)
+	given, err := connectionGivenOf(stored.WorkspaceID)
+	if err != nil {
+		return oauthProtocolErrorFrom(event, http.StatusInternalServerError, "server_error", errorCodeMCPDeviceConnectionFailed,
+			"Couldn't read the request to connect.", err)
+	}
 	names := agentEntryNamesHere(event.App, stored.OwnerID)
-	reach := agentEntryReachAt(agentEntryReachHere(event.App, stored.OwnerID, origin), names, origin)
+	reach := agentEntryReachKept(agentEntryReachAt(agentEntryReachHere(event.App, stored.OwnerID, origin), names, origin), stored.OwnerID, given)
 	// An entry Claude Code keeps takes the life the person chose (agent_connect_keep_entry.go).
 	kept := `{"device_code": "<device_code>"}`
 	pipe := claudeCodeAddLine(claudeCodeEveryFolder, names, reach, shLeafenAnswer(fmt.Sprintf(`%s -H `+
@@ -461,7 +464,10 @@ func mcpDeviceConnectionAllowedAnswer(event *core.RequestEvent, stored mcpDevice
 		"entry in what follows; never remove an earlier one):", stored.ClientName, pipe, names[0])},
 		claudeCodeAfter(language, claudeCodeEveryFolder, "", origin, "", names[0],
 			"ask to connect again from that folder, with S=local in Claude Code's line", "ask to connect again", false)...)
-	lines = append(lines, agentStartNext(event.App, stored.OwnerID, workspaceIDs)...)
+	lines = append(lines, agentKeptPagesTell(reach, "this connection")...)
+	if !given.keptToPages() {
+		lines = append(lines, agentStartNext(event.App, stored.OwnerID, given.WorkspaceIDs)...)
+	}
 	lines = append(lines, "Another program: poll once more without check for its key. "+agentEntryCheckWords(reach, agentKeepDeviceNext()))
 	event.Response.Header().Set("Cache-Control", "no-store")
 	event.Response.Header().Set("Pragma", "no-cache")

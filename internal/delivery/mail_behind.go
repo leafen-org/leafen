@@ -257,6 +257,9 @@ func (outbox *MailOutbox) sendBehind(ctx context.Context, server MailServer, mai
 	outcome, sendErr := sendMail(over, server, recipient, message, mailPace{
 		body: MailTimeout + size*time.Second/behindBytesASecond, answer: MailTimeout + size*time.Second/(1<<20),
 		ending: func() error {
+			if letter.Still != nil && !letter.Still(ctx) {
+				return errGaveWay
+			}
 			if unmarked = outbox.markEnding(ctx, mail.lease); unmarked == nil && !ending() {
 				return errGaveWay
 			}
@@ -275,7 +278,7 @@ func (outbox *MailOutbox) sendBehind(ctx context.Context, server MailServer, mai
 		return outbox.settleSent(ctx, mail, "failed", MailUncertain, settled)
 	case unmarked != nil:
 		return errors.Join(unmarked, outbox.waitAgain(ctx, mail, settled))
-	case over.Err() != nil:
+	case over.Err() != nil, errors.Is(sendErr, errGaveWay):
 		outbox.line.next = settled
 		return outbox.waitAgain(ctx, mail, settled)
 	case mailServerFailed(sendErr):

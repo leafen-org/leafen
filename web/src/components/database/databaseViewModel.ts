@@ -18,14 +18,15 @@ function estimatedWidth(view: DatabaseViewTab, shows: DatabaseViewTabShows = "bo
 }
 
 const TAB_GAP = 1;
+const ADD_VIEW = 28;
 
 /**
  * The room the views' row keeps past its tabs: 80 while every tab shows, 90
  * before they all show again once some are folded, and 85 for "N개 더 보기"
- * until it is drawn, then its own width (useDrawnViewTabWidths).
+ * until it is drawn, then its own width by how many it counts (useDrawnViewTabWidths).
  */
-export type ViewTabRoom = { all: number; again: number; folded: number };
-export const VIEW_TAB_ROOM: ViewTabRoom = { all: 80, again: 90, folded: 85 };
+export type ViewTabRoom = { all: number; again: number; folded: number | ((count: number) => number) };
+export const VIEW_TAB_ROOM = { all: 80, again: 90, folded: 85 };
 
 /**
  * A tab as reckoned when the tabs fold: its name at 14px/500 in
@@ -52,16 +53,29 @@ export function viewToolsInTitleRow({ placement, viewCount, titleShown }: {
 }
 
 /**
+ * The room a tab line has: `cap` up to where its tools' buttons stand, of which the tools take `share` of what the tabs
+ * leave free (a views' row gives its tabs ten parts of it and its tools one, DatabaseHeadToolsZone.module.css). Told
+ * apart so, a line's tabs are the same whatever it drew before: by the room its tabs had as drawn, four tabs that fit
+ * stayed three once a window beside the page had folded them, their fewer tabs leaving the tools more.
+ */
+export type ViewTabLine = { cap: number; share: number };
+
+/** The tabs' room in the line with `content` drawn in it. */
+const lineRoom = (line: ViewTabLine | number, content: number) =>
+  typeof line === "number" ? line : line.cap - Math.max(0, line.cap - content) * line.share;
+
+/**
  * Which tabs a tab line shows: every tab when they fit with the room kept
  * past them (`room.all` while they all show, `room.again` once some are
  * folded); else the first that fit with the current one before
- * `room.folded`, and "N more" there; and where not two of them fit, none —
- * the current view alone shows as a picker of them all.
+ * `room.folded`, and "N more" there; and where not two of them fit, or the
+ * one there is doesn't with the room past it, none — the current view alone
+ * shows as a picker of them all.
  */
 export function visibleDatabaseViewTabs<View extends DatabaseViewTab>(
   views: readonly View[],
   activeId: string,
-  availableWidth: number,
+  line: ViewTabLine | number,
   /** The rooms kept past the tabs; a number, 80 kept every way and that much more for "N more". */
   reserve: ViewTabRoom | number = 0,
   shows: DatabaseViewTabShows = "both",
@@ -69,20 +83,27 @@ export function visibleDatabaseViewTabs<View extends DatabaseViewTab>(
   widthOf?: (view: View) => number | undefined,
   /** Whether the line showed every tab when last drawn. */
   allShown = true,
+  /** Whether one view alone folds into the picker too, whose list has "새 보기" its narrow line has no room for. */
+  aloneFolds = false,
 ) {
   if (views.length === 0) return { visible: [], overflow: [], collapsed: false };
-  // One view is its tab however narrow, never a picker of one: "내 작업"
-  // beside a side peek shows "☑ 내 작업" with no "⌄".
-  if (views.length === 1) return { visible: [views[0].id], overflow: [], collapsed: false };
+  // A tab that stands alone where none is added — a page layout's, a past
+  // version's, a reader's one view — is that tab however narrow.
+  if (views.length === 1 && !aloneFolds) return { visible: [views[0].id], overflow: [], collapsed: false };
   const room = typeof reserve === "number" ? { all: 80, again: 80, folded: 80 + reserve } : reserve;
-  const bounded = Math.max(0, availableWidth - room.folded);
   const estimatedTabWidth = (view: View) => (widthOf?.(view) ?? estimatedWidth(view, shows)) + TAB_GAP;
+  // The first `count` of them, `width` wide, before "N more" of the others.
+  const fitsFolded = (width: number, count: number) => {
+    const more = typeof room.folded === "number" ? room.folded : room.folded(views.length - count);
+    return width <= Math.max(0, lineRoom(line, width + more) - more);
+  };
   const total = views.reduce((sum, view) => sum + estimatedTabWidth(view), 0);
-  if (total <= availableWidth - (allShown ? room.all : room.again)) return { visible: views.map(({ id }) => id), overflow: [], collapsed: false };
+  // After them all stands the round "+", seen or not.
+  if (total <= lineRoom(line, total + ADD_VIEW) - (allShown ? room.all : room.again)) return { visible: views.map(({ id }) => id), overflow: [], collapsed: false };
 
   const active = views.find(({ id }) => id === activeId) ?? views[0];
   const collapsed = { visible: [], overflow: views.map(({ id }) => id), collapsed: true };
-  if (estimatedTabWidth(active) > bounded) return collapsed;
+  if (!fitsFolded(estimatedTabWidth(active), 1)) return collapsed;
   const admitted: View[] = [active];
   let consumed = estimatedTabWidth(active);
   // The others in their order up to the first that doesn't fit, a shorter one
@@ -93,7 +114,7 @@ export function visibleDatabaseViewTabs<View extends DatabaseViewTab>(
     if (admitted.length === views.length - 1) break;
     if (view.id === active.id) continue;
     const next = estimatedTabWidth(view);
-    if (consumed + next > bounded) break;
+    if (!fitsFolded(consumed + next, admitted.length + 1)) break;
     admitted.push(view);
     consumed += next;
   }

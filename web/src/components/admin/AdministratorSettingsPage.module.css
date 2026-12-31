@@ -534,12 +534,6 @@
   margin-bottom: 12px;
 }
 
-.tunnelFields label {
-  display: grid;
-  gap: 4px;
-  font-size: 13px;
-}
-
 .tunnelActions,
 .tunnelAddress {
   display: flex;
@@ -548,6 +542,11 @@
   gap: 10px;
   margin: 8px 0;
   font-size: 13px;
+}
+
+/* A state with nothing to say leaves no gap before the button. */
+.tunnelActions > span:empty {
+  display: none;
 }
 
 .tunnelAddress code {

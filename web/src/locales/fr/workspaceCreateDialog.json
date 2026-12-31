@@ -27,6 +27,8 @@
   "creating": "Création…",
   "restricted": "Votre organisation n’autorise que ses propriétaires et ses administrateurs à créer de nouveaux espaces de travail avec le domaine de votre adresse e-mail. Demandez à un administrateur de vous inviter dans un espace de travail.",
   "join": {
+    "windowTitle": "Rejoindre un espace de travail",
+    "creationKept": "Seuls les propriétaires et administrateurs de votre organisation peuvent créer de nouveaux espaces de travail.",
     "title": "Espaces de travail à rejoindre",
     "members_one": "{{count}} membre",
     "members_many": "{{count}} membres",
@@ -34,6 +36,7 @@
     "join": "Rejoindre",
     "joining": "Adhésion en cours…",
     "disabled": "La politique de ce serveur ne permet pas d’ajouter des membres aux espaces de travail.",
+    "closed": "Il n’est plus possible de rejoindre cet espace de travail grâce au domaine de votre e-mail.",
     "failed": "Impossible de rejoindre l’espace de travail. Réessayez.",
     "loadFailed": "Impossible de charger les espaces de travail à rejoindre"
   }

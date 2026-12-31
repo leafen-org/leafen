@@ -253,7 +253,7 @@ function InlineDatabaseView({
       workspaceId: viewProps.workspaceId,
       session: viewProps.session,
       readOnly: locked || readOnly,
-      sourcesLeave: manager.sourcesLeave(block),
+      sourcesChange: manager.sourcesChange(block),
       own: databaseListedOwnSourceIds(block, [...viewProps.views, ...(viewProps.dashboardWidgets ?? [])]).map((id) => {
         const source = viewProps.dataSources.find((candidate) => candidate.id === id) ?? { id, title: "" };
         return databaseSourceInTrash(block, source) ? { ...source, sourceInTrash: true } : source;

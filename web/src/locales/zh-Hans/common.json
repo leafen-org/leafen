@@ -148,7 +148,7 @@
       "guest": "你是此工作空间的访客，因此无法使用页面插件：页面插件仅供工作空间成员使用。管理员可以先将你作为成员添加到工作空间。",
       "platformGuest": "你是此处的访客，因此无法使用应用：应用仅供工作空间成员使用。管理员可以先将你作为成员添加到工作空间。",
       "openServerApps": "管理服务器上的应用",
-      "notGrantedOrganization": "你不在可以在此组织中使用此插件的人员之列。你可以在“设置”→“组织”→“页面插件”中启用它。",
+      "notGrantedOrganization": "你不在可以在此组织中使用此插件的人员之列。你可以在设置 → 组织 → 页面插件中开启它，或选择由谁使用。",
       "notGrantedOrganizationAdmin": "你不在可以在此组织中使用此插件的人员之列。请联系组织所有者或 IT 管理员。",
       "turnedOff": "本组织的页面已关闭此应用。请联系组织所有者或 IT 管理员。",
       "turnedOffManager": "本组织的页面已关闭此应用。你可以在“设置”→“组织”→“页面插件”中重新开启。",
@@ -199,17 +199,31 @@
     "did": {
       "open": "它做了什么",
       "title": "{{name}} 为你做了什么",
-      "body": "插件最近在此处为你执行的操作。你可以逐个还原它更改过的页面。",
+      "body": "插件最近在此处为你执行的操作。“撤消”只会还原所在行的更改。",
       "none": "插件尚未在此处为你执行任何操作。",
+      "noneChanged": "插件未在此处为你更改任何内容。",
+      "quietShow": "显示未更改任何内容的操作",
+      "quietTitle": "未更改任何内容的操作",
       "failed": "无法读取插件执行的操作",
       "revert": "撤消",
       "reverted": "已撤消",
       "revertFailed": "无法还原页面",
+      "inTrash": "在垃圾箱中",
+      "readOnly": "无编辑权限",
+      "locked": "此页面已锁定。请先解锁，再撤消。",
+      "madeInTrash": "已移至垃圾箱",
+      "madeToTrash": "此页面将移至垃圾箱",
+      "madeWithPages_other": "其中的 {{count}} 个页面也会一并移走",
+      "madeWithChanges": "创建后所做的更改也会一并移走，包括评论",
       "untitled": "无标题",
-      "undo": "执行撤消",
-      "undoBody": "插件自带的撤消操作",
+      "undo": "由插件撤消",
+      "undoBody": "或者，用插件自带的方式全部撤消",
+      "undoBodyAlone": "用插件自带的方式撤消",
       "undoLabel": "撤消",
       "undone": "已由插件撤消",
+      "undonePartly": "插件在撤消过程中停止了。请检查是否还有遗留内容。",
+      "undoing": "插件正在撤消",
+      "takenBack": "此操作已被撤消。",
       "outside": "它影响到了 Leafen 之外（例如发出的邮件），这些在这里无法撤消。",
       "nothing": "未在 Leafen 中更改任何内容。",
       "comment": "对“{{page}}”的评论：“{{text}}”",
@@ -231,7 +245,8 @@
       "status": {
         "failed": "失败",
         "running": "运行中",
-        "halted": "在插件停止时结束"
+        "halted": "在插件停止时结束",
+        "turnedOff": "在插件关闭时结束"
       },
       "namesMore_other": "{{names}} 以及另外 {{count}} 个"
     },
@@ -263,13 +278,13 @@
   "personJoined": "加入于 {{when}}",
   "appPeople": {
     "title": "页面插件",
-    "installed": "已安装 {{name}}",
     "sections": {
-      "usable": "你可以使用的页面插件"
+      "usable": "你可以使用的页面插件",
+      "withoutMe": "你无法使用的页面插件"
     },
     "search": "搜索插件",
     "policy": {
-      "admins": "服务器管理员负责安装页面插件，并决定由谁使用。",
+      "admins": "页面插件由服务器管理员安装。由谁使用，则由各组织的所有者或 IT 管理员选择。",
       "manager": "你安装页面插件后，所有组织的成员都可以立即使用；每个组织的所有者或 IT 管理员可在“设置”→“组织”→“页面插件”中将其关闭。"
     },
     "open": "打开",
@@ -316,6 +331,7 @@
       "serviceLimit": "每个服务最多可有 20 个密码。请撤销一个你不用的密码。",
       "serviceNear_other": "你还可以为此服务创建 {{count}} 个密码（每个服务最多 {{limit}} 个）。请撤销你不用的密码。",
       "serviceFull": "此服务的密码数量已达上限（每个服务最多 {{limit}} 个）。请先撤销一个你不用的密码，再创建新的密码。",
+      "appAddresses": "应用地址",
       "serviceNames": {
         "drive": "云端硬盘",
         "messenger": "即时通讯",
@@ -376,6 +392,14 @@
     "closeUnsaved": "不保存就关闭吗？",
     "closeUnsavedDetail": "自上次保存以来在此处所做的更改将会丢失。",
     "closeWithoutSaving": "关闭且不保存",
+    "leaveUnsaved": "不保存就离开吗？",
+    "leaveUnsavedDetail": "此插件中尚未保存的内容将会丢失。",
+    "leaveWithoutSaving": "不保存并离开",
+    "refreshUnsaved": "不保存就刷新吗？",
+    "refreshWithoutSaving": "不保存并刷新",
+    "versionReady": "插件有新版本可用。",
+    "versionChanged": "插件已恢复到较早的版本。",
+    "versionLoses": "刷新后，你在此处正在编写的内容将会丢失。",
     "editingEnded": "你已无法编辑此页面，因此在此处所做的更改不会被保存。",
     "pageLocked": "此页面已锁定，因此在此处所做的更改不会被保存。如需编辑，请从页面顶部的“已锁定”解除锁定。",
     "pageLockedKept": "此页面已锁定，因此你的更改未被保存。请从页面顶部的“已锁定”解除锁定后重新保存，或将你尝试保存的内容下载下来。",

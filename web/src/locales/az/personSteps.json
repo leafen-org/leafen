@@ -11,6 +11,7 @@
   "codeTitle": "Bu bərpa kodunu saxlayın",
   "codeLoading": "Bərpa kodu hazırlanır…",
   "codeKept": "Bu kodu bu serverdən başqa yerdə saxladım",
+  "codeRemade": "Bu arada bərpa kodu başqa yerdə dəyişdirildi, ona görə yenisi yaradıldı. Əvvəl gördüyünüz kodu atın, indi göstəriləni saxlayın.",
   "show": "Göstər",
   "showNote": "Bu yalnız sizə, bir dəfəlik göstərilir. Agentiniz onu heç vaxt görmür.",
   "ended": "Bu artıq bitib. Agentinizdən onu yenidən hazırlamasını xahiş edin.",

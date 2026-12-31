@@ -285,6 +285,6 @@
   white-space: normal;
 }
 
-.offer .result:disabled {
+.offer .result[aria-disabled="true"] {
   opacity: 0.5;
 }

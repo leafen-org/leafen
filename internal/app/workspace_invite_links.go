@@ -137,11 +137,18 @@ func newSealedInviteLinkKey(app core.App) (hash, sealed string, err error) {
 }
 
 // setWorkspaceInviteLink turns the link on or off; turning it on from off,
-// or rotate, makes a new key, which ends the old one.
+// or rotate, makes a new key, which ends the old one. updated_at is when the
+// key was made, for one that is on: turned on again while it is, the link is
+// the one it was (workspace_taken_out.go).
 func setWorkspaceInviteLink(app core.App, workspaceID, ownerID string, enabled, rotate bool) (workspaceInviteLink, error) {
 	stored, found, err := loadWorkspaceInviteLink(app, workspaceID)
 	if err != nil {
 		return workspaceInviteLink{}, err
+	}
+	if rotate || enabled && !stored.Enabled {
+		if err := refuseLinkForAnyone(app, linkSaysWorkspace, workspaceID); err != nil {
+			return workspaceInviteLink{}, err
+		}
 	}
 	if !found || rotate || (enabled && !stored.Enabled) {
 		if stored.TokenHash, stored.Sealed, err = newSealedInviteLinkKey(app); err != nil {
@@ -158,7 +165,8 @@ func setWorkspaceInviteLink(app core.App, workspaceID, ownerID string, enabled, 
 		VALUES ({:workspace},{:hash},{:sealed},{:enabled},{:owner},{:now})
 		ON CONFLICT ([[workspace_id]]) DO UPDATE SET
 			[[token_hash]]=excluded.[[token_hash]], [[token_cipher]]=excluded.[[token_cipher]], [[enabled]]=excluded.[[enabled]],
-			[[updated_by]]=excluded.[[updated_by]], [[updated_at]]=excluded.[[updated_at]]
+			[[updated_by]]=excluded.[[updated_by]], [[updated_at]]=CASE WHEN [[token_hash]]=excluded.[[token_hash]] AND [[enabled]]=excluded.[[enabled]]
+				THEN [[updated_at]] ELSE excluded.[[updated_at]] END
 	`).Bind(dbx.Params{
 		"workspace": workspaceID, "hash": stored.TokenHash, "sealed": stored.Sealed, "enabled": enabled, "owner": ownerID, "now": now,
 	}).Execute()
@@ -246,7 +254,9 @@ func workspaceInvite(app core.App, requesterID, token string, join bool) (worksp
 
 // workspaceInviteMembership joins someone outside the workspace to it,
 // while the server lets workspaces add members; a request someone made
-// through the link before still shows as waiting.
+// through the link before still shows as waiting. Someone taken out of the
+// workspace since the link's key was made asks an owner instead
+// (workspace_taken_out.go), as an outsider at a teamspace's link does.
 func workspaceInviteMembership(app core.App, requesterID, workspaceID string, join bool, response workspaceInviteResponse) (workspaceInviteResponse, error) {
 	memberAdds, err := loadWorkspaceMemberAddPolicy(app)
 	if err != nil {
@@ -256,12 +266,19 @@ func workspaceInviteMembership(app core.App, requesterID, workspaceID string, jo
 		return workspaceInviteResponse{}, errWorkspaceInviteLinkInvalid
 	}
 	stored := storedWorkspaceInviteLink{WorkspaceID: workspaceID}
+	var turnedOnBy string
+	var madeAt int64
+	if err := app.DB().NewQuery(`SELECT [[updated_by]],[[updated_at]] FROM {{leafen_workspace_invite_links}} WHERE [[workspace_id]]={:workspace}`).
+		Bind(dbx.Params{"workspace": workspaceID}).Row(&turnedOnBy, &madeAt); err != nil {
+		return response, err
+	}
+	if response.Asks, err = takenOutOfWorkspaceSince(app, workspaceID, requesterID, madeAt); err != nil {
+		return response, err
+	}
+	if join && response.Asks {
+		return workspaceInviteAsksOwner(app, requesterID, workspaceID, response)
+	}
 	if join {
-		var turnedOnBy string
-		if err := app.DB().NewQuery(`SELECT [[updated_by]] FROM {{leafen_workspace_invite_links}} WHERE [[workspace_id]]={:workspace}`).
-			Bind(dbx.Params{"workspace": workspaceID}).Row(&turnedOnBy); err != nil {
-			return response, err
-		}
 		_, err := admitWorkspaceMember(app, workspaceMemberAdmissionRequest{
 			ActorID: turnedOnBy, WorkspaceID: workspaceID, UserID: requesterID, JoinedByLink: true,
 		})

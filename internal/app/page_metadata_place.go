@@ -47,6 +47,9 @@ func pageMetadataPlaceRefusal(
 		if refusal, err := pageLeavingAboveRefusal(app, actorID, page, input.InTrash && !page.GetBool("in_trash")); err != nil || refusal != nil {
 			return pagePlace{}, refusal, err
 		}
+		if refusal, err := pageRestoredAtTopRefusal(app, actorID, page, input); err != nil || refusal != nil {
+			return pagePlace{}, refusal, err
+		}
 	}
 	var destinationPage *core.Record
 	// A page goes to its new parent's place, or at the top to the teamspace

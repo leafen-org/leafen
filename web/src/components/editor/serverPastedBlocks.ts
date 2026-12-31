@@ -1,3 +1,4 @@
+import { newId } from "@/lib/ids";
 import { holdCutPaste, inCutsTurn, type CutLeft, type CutThing } from "@/lib/cutPastes";
 import type { Session } from "@/types";
 import { cutRowsPasted } from "./cutPagePaste";
@@ -26,6 +27,8 @@ function cutPage(block: PastedBlock) {
   const pageId = (block.content as Record<string, unknown> | undefined)?.[CUT_PAGE];
   return block.type === "child_page" && typeof pageId === "string" ? pageId : null;
 }
+/** What a database's item cut says beside its page: it leaves its database as it is brought, by a move of its own (cutPagePaste.ts). */
+const CUT_ITEM = "cutItem";
 export const COPIED_PAGE = "copiedPage";
 /** A sub-page's block copied names its page, which a paste copies rather than links to. */
 function copiedPage(block: PastedBlock) {
@@ -43,6 +46,20 @@ export function copiedPagesAlone(pasted: readonly PastedBlock[]): string[] | nul
 export function madeOnServer(block: PastedBlock) {
   return copiedDatabase(block) !== null || cutPage(block) !== null || copiedPage(block) !== null;
 }
+
+/**
+ * The page a pasted block has the server make on its own once the block stands
+ * on the page in its place (lib/pagesToCome.ts): a sub-page or a database's
+ * item copied, or a sub-page cut, which comes back itself.
+ */
+export function pageToComeOf(block: PastedBlock): { pageId: string; moves: boolean } | null {
+  const copied = copiedPage(block), cut = (block.content as Record<string, unknown> | undefined)?.[CUT_ITEM] === true ? null : cutPage(block);
+  return copied ? { pageId: copied, moves: false } : cut ? { pageId: cut, moves: true } : null;
+}
+
+/** Whether a paste is nothing but a database's items cut. */
+export const pastesCutItemsAlone = (pasted: readonly PastedBlock[]) => pasted.length > 0 && pasted.every((block) => !block.children?.length
+  && cutPage(block) !== null && (block.content as Record<string, unknown>)[CUT_ITEM] === true);
 
 /** A pasted block the server makes, among the `siblings` it was copied with, in the pasted block `holder`; null at the paste's top. */
 export type ServerPasted = { block: PastedBlock; holder: PastedBlock | null; siblings: readonly PastedBlock[] };
@@ -70,6 +87,16 @@ export const putPastedCutsBack = (session: Session | null | undefined, pasted: r
   holdCutPaste(session, serverPasted(pasted).flatMap((item) => cutThing(item) ?? [])).putBack();
 
 const aborted = (error: unknown) => error instanceof DOMException && error.name === "AbortError";
+
+/**
+ * The requests a paste's copies of databases are asked under, named before
+ * they are asked: those of one page by the first, others each its own.
+ */
+export function databaseCopyRequests(items: readonly ServerPasted[]): ReadonlyMap<ServerPasted, string> {
+  const together = copiedTogether(items).map(({ item }) => item);
+  return new Map(items.filter((item) => { const source = copiedDatabase(item.block); return source && !source.cutFrom && !together.slice(1).includes(item); })
+    .map((item) => [item, newId()]));
+}
 
 /** The copied databases of one page, which are copied together (serverDatabaseCopies.ts); none where there are fewer than two. */
 function copiedTogether(items: readonly ServerPasted[]) {
@@ -99,13 +126,14 @@ function copiedTogether(items: readonly ServerPasted[]) {
  */
 export async function copyPastedDatabases(adapter: () => NativeEditorGraphAdapter, items: readonly ServerPasted[],
   spot: (item: ServerPasted, blockId: string | null) => EditorBlockSpot | null, arrived: (item: ServerPasted, blockId: string | null) => void,
-  { wanted, undone, copied }: { wanted: () => boolean; undone: () => boolean; copied: (jobId: string, items: readonly ServerPasted[]) => void }): Promise<{ refused: unknown; cut: "back" | "in the trash" | null }> {
+  { wanted, undone, copied, requests }: { wanted: () => boolean; undone: () => boolean; copied: (jobId: string, items: readonly ServerPasted[]) => void;
+    requests: ReadonlyMap<ServerPasted, string> }): Promise<{ refused: unknown; cut: "back" | "in the trash" | null }> {
   const cutRows = cutRowsPasted(adapter), cut = holdCutPaste(adapter().session, items.flatMap((item) => cutThing(item) ?? []));
   const beside: string[] = [], together = copiedTogether(items), came = new Set<ServerPasted>();
-  let refused: unknown = null;
+  let refused: unknown = null, asked = false;
   try {
     // Refused together, each is asked alone: one gone from its page stops none of the others.
-    if (together.length && wanted()) await bringTogether().catch(() => undefined);
+    if (together.length && wanted()) { asked = true; await bringTogether().catch(() => undefined); }
     for (const item of [...items].sort((one, other) => Number(!!copiedPage(one.block)) - Number(!!copiedPage(other.block)))) {
       if (!wanted()) break;
       if (came.has(item)) continue;
@@ -130,7 +158,7 @@ export async function copyPastedDatabases(adapter: () => NativeEditorGraphAdapte
 
   async function bringTogether() {
     let copy = "";
-    const sources = together.map(({ item, source }) => ({ ...source, carried: !!item.holder }));
+    const sources = together.map(({ item, source }) => ({ ...source, carried: !!item.holder, requestId: requests.get(item) }));
     const made = await adapter().copyDatabaseBlocks(sources, (index, blockId) => spot(together[index]!.item, blockId), (jobId) => { copy = jobId; });
     for (const [index, { item }] of together.entries()) {
       if (!made[index]) continue;
@@ -164,9 +192,14 @@ export async function copyPastedDatabases(adapter: () => NativeEditorGraphAdapte
     }
   }
 
-  function madeOf({ block, holder }: ServerPasted, where: (blockId: string | null) => EditorBlockSpot | null,
+  // The request the databases copied together were refused under names that refusal; the first of them, alone now, is asked under one of its own.
+  function requestOf(item: ServerPasted) {
+    return asked && item === together[0]?.item ? undefined : requests.get(item);
+  }
+
+  function madeOf(item: ServerPasted, where: (blockId: string | null) => EditorBlockSpot | null,
     heard: { taken(): void; copied(jobId: string): void }): Promise<string | null> {
-    const page = cutPage(block), pageCopied = copiedPage(block), source = copiedDatabase(block);
+    const { block, holder } = item, page = cutPage(block), pageCopied = copiedPage(block), source = copiedDatabase(block);
     // A page not in the trash any more, or that can't be copied, pastes as a link to it.
     if (page) return adapter().moveCutPageBlock(page, where);
     if (pageCopied) {
@@ -176,6 +209,6 @@ export async function copyPastedDatabases(adapter: () => NativeEditorGraphAdapte
     if (!source) return Promise.resolve(null);
     // A database cut comes back itself, once; pasted again, it is copied.
     return source.cutFrom ? adapter().moveCutDatabaseBlock({ blockId: source.blockId, pageId: source.pageId, workspaceId: source.cutFrom, cut: source.cutId }, where, heard)
-      : adapter().copyDatabaseBlocks([{ ...source, carried: !!holder }], (_index, blockId) => where(blockId), heard.copied).then(([made]) => made!);
+      : adapter().copyDatabaseBlocks([{ ...source, carried: !!holder, requestId: requestOf(item) }], (_index, blockId) => where(blockId), heard.copied).then(([made]) => made!);
   }
 }

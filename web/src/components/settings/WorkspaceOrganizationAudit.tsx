@@ -9,9 +9,12 @@ import {
   organizationAuditActor, organizationAuditKindLabel, organizationAuditKinds, organizationAuditLabel, organizationAuditSubject,
   organizationAuditTargetName, withoutRepeatedKeyCalls,
 } from "./organizationAuditModel";
+import { auditEventKind, withoutRepeatedReads } from "./organizationAuditReads";
+import { AuditEventFilter } from "./AuditEventFilter";
+import { AuditPersonFilter, type FindAuditPeople } from "./AuditPersonFilter";
 import { AppDateField } from "@/components/database/ScheduleFieldPickers";
 import { SettingsSwitchRow } from "./SettingsSwitchRow";
-import { EmptyLineReadFailed, ListNotice } from "./SettingsRowNotice";
+import { EmptyLineReadFailed } from "./SettingsRowNotice";
 import { styles } from "./workspaceSettingsOverviewStyles";
 import { displayDateTime } from "@/lib/displayDate";
 import { AppSelect } from "@/components/AppSelect";
@@ -22,15 +25,13 @@ import {
 import { loadSession } from "@/lib/authSessionStore";
 import { enterpriseDownloadText } from "@/lib/enterpriseSettingsAdapter";
 import { organizationModule } from "@/lib/organizationModule";
+import { errorField } from "@/lib/errorField";
 import { userErrorText } from "@/lib/settingsErrors";
 import { auditExportFailureText } from "./organizationAuditExportFailure";
 import { randomUUID } from "@/lib/browserCrypto";
 import { ownWords } from "@/lib/textDirection";
 
 const NONE: AuditLogFilter = { actor: "", action: "", target: "", since: 0, until: 0 };
-
-/** Someone the person filter offers. */
-type AuditPerson = { userId: string; displayName: string };
 
 /** The log's part of 조직, which a link to it opens at: 엔터프라이즈 제어's "감사 로그 열기". */
 export const AUDIT_LOG_PART = "audit-log";
@@ -67,9 +68,9 @@ export function WorkspaceOrganizationAudit({ organizationId, workspaceId = "", m
   members?: OrganizationSettingsMember[];
   membersWhole?: boolean;
   /** Finds the organization's people by name or email, for a person filter whose members aren't all in hand. */
-  findPeople?: (words: string, signal: AbortSignal) => Promise<{ people: AuditPerson[]; more: boolean }>;
+  findPeople?: FindAuditPeople;
 }) {
-  const { t, i18n } = useTranslation(["workspaceSettingsDialog", "serverConsole"]);
+  const { t } = useTranslation(["workspaceSettingsDialog", "serverConsole", "teamspaceDialog", "readLog", "topBar", "propertyAccess"]);
   const [filter, setFilter] = useState<AuditLogFilter>(NONE);
   // The target narrowed to, as the line it was picked on names it.
   const [targetName, setTargetName] = useState("");
@@ -89,29 +90,6 @@ export function WorkspaceOrganizationAudit({ organizationId, workspaceId = "", m
   const [display, setDisplay] = useState<ViewDisplayPolicy | null>(null);
   const filterNow = useRef(filter);
   filterNow.current = filter;
-  // The person filter's search words, what the server found for them, and the one chosen from it.
-  const [peopleWords, setPeopleWords] = useState("");
-  const [peopleFound, setPeopleFound] = useState<{ words: string; people: AuditPerson[]; more: boolean } | null>(null);
-  // The words the server couldn't look for: said over those in hand that they find, with a way to look again — never as no one found.
-  const [peopleFailed, setPeopleFailed] = useState("");
-  const [peopleAgain, setPeopleAgain] = useState(0);
-  const [chosenPerson, setChosenPerson] = useState<AuditPerson | null>(null);
-  useEffect(() => {
-    setPeopleFailed("");
-    if (membersWhole || !findPeople || !peopleWords) {
-      setPeopleFound(null);
-      return;
-    }
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => {
-      findPeople(peopleWords, controller.signal).then((found) => setPeopleFound({ words: peopleWords, ...found }),
-        () => { if (!controller.signal.aborted) setPeopleFailed(peopleWords); });
-    }, 250);
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [findPeople, membersWhole, peopleAgain, peopleWords]);
   const names = useMemo(() => ({
     ...Object.fromEntries(members.map((member) => [member.userId, withPersonDistinction(member.userId, member.displayName)])),
     // A member's setting names its membership: the person, not the record.
@@ -122,7 +100,7 @@ export function WorkspaceOrganizationAudit({ organizationId, workspaceId = "", m
   // A kind the catalog doesn't name yet, seen once, by its name, for the filter.
   const remember = (list: OrganizationAuditEvent[]) => setKinds((current) => {
     const next = new Map(current);
-    for (const event of list) if (!next.has(event.action)) next.set(event.action, organizationAuditKindLabel(settingsEvent(event), t));
+    for (const event of list) if (!next.has(auditEventKind(event))) next.set(auditEventKind(event), organizationAuditKindLabel(settingsEvent(event), t));
     return next;
   });
 
@@ -219,12 +197,21 @@ export function WorkspaceOrganizationAudit({ organizationId, workspaceId = "", m
     }
   }
 
+  // A choice made on what another administrator has changed since is refused: the row shows what is saved now, which the next
+  // press goes by, and says so.
+  async function policyFailed<Policy>(caught: unknown, read: () => Promise<Policy>, show: (now: Policy) => void, asked: (now: Policy) => boolean) {
+    const now = errorField(caught, "status") === 409 ? await read().catch(() => null) : null;
+    if (now) show(now);
+    setMessage(now ? t(asked(now) ? "settingsErrors:backend.changedElsewhereFirst" : "settingsErrors:backend.changedElsewhere")
+      : userErrorText(caught, t("auditPolicyFailed")));
+  }
+
   async function setScopedView(scopedView: boolean) {
     if (!policy) return;
     try {
       setPolicy(await updateAccountHistoryPolicy(organizationId, scopedView, policy.revision));
     } catch (caught) {
-      setMessage(userErrorText(caught, t("auditPolicyFailed")));
+      await policyFailed(caught, () => readAccountHistoryPolicy(organizationId), setPolicy, (now) => now.scopedView === scopedView);
     }
   }
 
@@ -233,7 +220,7 @@ export function WorkspaceOrganizationAudit({ organizationId, workspaceId = "", m
     try {
       setDisplay(await updateViewDisplayPolicy(organizationId, next, display.revision));
     } catch (caught) {
-      setMessage(userErrorText(caught, t("auditPolicyFailed")));
+      await policyFailed(caught, () => readViewDisplayPolicy(organizationId), setDisplay, (now) => now.display === next);
     }
   }
 
@@ -241,24 +228,6 @@ export function WorkspaceOrganizationAudit({ organizationId, workspaceId = "", m
     setDates((current) => ({ ...current, [key]: value }));
     setFilter((current) => ({ ...current, [key]: dayEdge(value, key === "until") }));
   };
-  // The organization's people, and anyone the lines read name who isn't
-  // among them: a compliance admin's settings list no members, and their
-  // filter offered only "모든 사람". By name as the members table and the
-  // server's search order them: the reader's language, case and accents
-  // aside, numbers by their value.
-  const byName = new Intl.Collator(i18n.language, { sensitivity: "base", numeric: true });
-  const inHand = [...members.map((member) => ({ userId: member.userId, displayName: member.displayName })),
-    ...[...new Map(events.flatMap((event) => event.actorId && event.actorId !== "scim" && !members.some((member) => member.userId === event.actorId)
-      ? [[event.actorId, { userId: event.actorId, displayName: names[event.actorId] || event.actorName || "" }] as const] : [])).values()]
-      .filter((person) => person.displayName)]
-    .sort((a, b) => byName.compare(a.displayName, b.displayName) || (a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0));
-  // Where the settings hold only the members' first window, the filter's
-  // search finds the rest on the server — those in hand that the words find
-  // meanwhile; the one chosen keeps its name.
-  const answered = peopleFound?.words === peopleWords ? peopleFound : null, findFailed = peopleWords !== "" && peopleFailed === peopleWords;
-  const people = membersWhole || !peopleWords ? inHand : answered ? answered.people
-    : inHand.filter((person) => person.displayName.toLocaleLowerCase().includes(peopleWords.toLocaleLowerCase()));
-  const foundIds = peopleWords ? new Set(people.map((person) => person.userId)) : null;
   return (
     <section className={styles.section} role="region" aria-label={t("navAuditLog")} data-audit-log data-settings-part={AUDIT_LOG_PART}>
       <div className={styles.sectionTitle}>{t("navAuditLog")}</div>
@@ -284,30 +253,9 @@ export function WorkspaceOrganizationAudit({ organizationId, workspaceId = "", m
         </div>
       ) : null}
       <div className={`${styles.auditTools} ${policy || display ? styles.auditToolsAfterRows : ""}`}>
-        <AppSelect value={filter.actor} aria-label={t("auditFilterPerson")} data-audit-actor menuFitsWords
-          search={!membersWhole && findPeople ? {
-            ariaLabel: t("searchPeoplePlaceholder"), placeholder: t("searchPeoplePlaceholder"),
-            noResultsLabel: findFailed ? undefined : answered || !peopleWords ? t("noSearchResults") : t("auditPeopleFinding"),
-            match: (option) => foundIds?.has(option.value) ?? true, onQueryChange: (words) => setPeopleWords(words.trim()),
-            notice: findFailed
-              ? <ListNotice role="alert" onRetry={() => setPeopleAgain((count) => count + 1)} data-audit-people-failed>{t("auditPeopleFindFailed")}</ListNotice>
-              : answered?.more ? <ListNotice tone="notice" data-audit-people-first>{t("auditPeopleFirst", { most: answered.people.length })}</ListNotice> : undefined,
-          } : undefined}
-          onChange={(event) => {
-            const chosen = people.find((person) => person.userId === event.target.value);
-            if (chosen) setChosenPerson(chosen);
-            setFilter((current) => ({ ...current, actor: event.target.value }));
-          }}>
-          <option value="">{t("auditEveryone")}</option>
-          {filter.actor && !people.some((member) => member.userId === filter.actor)
-            ? <option value={filter.actor}>{names[filter.actor] || (chosenPerson?.userId === filter.actor ? chosenPerson.displayName : "") || filter.actor}</option> : null}
-          {people.map((member) => <option key={member.userId} value={member.userId}>{withPersonDistinction(member.userId, member.displayName)}</option>)}
-        </AppSelect>
-        <AppSelect value={filter.action} aria-label={t("ariaFilterAudit")} data-audit-action menuFitsWords
-          onChange={(event) => setFilter((current) => ({ ...current, action: event.target.value }))}>
-          <option value="">{t("auditAllEvents")}</option>
-          {[...kinds].sort(([, a], [, b]) => a.localeCompare(b)).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </AppSelect>
+        <AuditPersonFilter organizationId={organizationId} workspaceId={workspaceId} members={members} membersWhole={membersWhole} findPeople={findPeople}
+          events={events} names={names} value={filter.actor} onChange={(actor) => setFilter((current) => ({ ...current, actor }))} />
+        <AuditEventFilter kinds={kinds} value={filter.action} onChange={(action) => setFilter((current) => ({ ...current, action }))} />
         <AppDateField label={t("auditFromEmpty")} value={dates.since} emptyLabel={t("auditFromEmpty")} clearLabel={t("auditDateClear")}
           onChange={(day) => setDate("since", day)} />
         <AppDateField label={t("auditToEmpty")} value={dates.until} min={dates.since || undefined} emptyLabel={t("auditToEmpty")} clearLabel={t("auditDateClear")}
@@ -326,7 +274,7 @@ export function WorkspaceOrganizationAudit({ organizationId, workspaceId = "", m
       {message ? <div className={styles.noticeText} role="status">{message}</div> : null}
       {events.length ? (
         <div className={styles.auditList}>
-          {withoutRepeatedKeyCalls(events).map((raw) => {
+          {withoutRepeatedReads(withoutRepeatedKeyCalls(events), (event) => event.occurredAt).map((raw) => {
             const event = settingsEvent(raw);
             return (
               <div key={event.id} className={styles.auditRow} data-audit-event={event.action}>

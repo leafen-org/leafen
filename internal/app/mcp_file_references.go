@@ -35,8 +35,8 @@ func mcpUploadedFileID(raw string) string {
 const mcpFileBlockAddressPrefix = "notion-file-block://"
 
 // mcpFileBlockWay is where a file a page holds comes from.
-const mcpFileBlockWay = "A notion-file-block:// address names a file in a page: notion-get-file-download-urls takes it in references " +
-	"and answers a link that downloads it, as notion-fetch's include_file_urls does."
+const mcpFileBlockWay = "A notion-file-block:// address names a file in a page: notion-get-file-content takes it as file and answers " +
+	"what it holds; notion-get-file-download-urls takes it in references and answers a link that opens it."
 
 // mcpNamesFileBlock says whether a call's arguments give a file block's
 // address anywhere in them.

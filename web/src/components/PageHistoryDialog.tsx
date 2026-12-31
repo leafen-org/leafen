@@ -16,7 +16,7 @@ import { useOverlayLayer } from "@/lib/overlayLayer";
 import {
   groupPageHistoryVersions, pageHistoryAppActors,
   pageHistoryFullTimeLabel,
-  pageHistoryGroupOf, pageHistoryGroupSources, pageHistoryUnprofiledName,
+  pageHistoryGroupOf, pageHistoryGroupSources,
   initialPageHistoryVersionId,
   pageHistoryTimeLabel,
   type PageHistoryGroup,
@@ -48,9 +48,15 @@ import { usePageHistoryProperties } from "./usePageHistoryProperties";
 import { usePageHistoryComparedVersion, usePageHistoryReadThrough } from "./usePageHistoryReadThrough";
 import { usePageHistoryKeptDatabases } from "./usePageHistoryKeptDatabases";
 import { announcePageRestored } from "./product/PageRestoredNotice";
+import { joinSentences } from "@/lib/sentenceGap";
 import { PageHistoryRestorePanel } from "./PageHistoryRestorePanel";
 import { pageHistoryRestoreMovesText } from "@/lib/pageHistoryRestoreMoves";
-import { PageHistoryRevertButtons, pageHistoryRevertStatus } from "./PageHistoryRevertButtons";
+import { personLabel } from "@/lib/peopleDirectory";
+import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
+import { PageHistoryRevertButtons, pageRestoreLeftWords } from "./PageHistoryRevertButtons";
+import { PageHistoryRevertPanel } from "./PageHistoryRevertPanel";
+import { pageHistoryRevertTarget } from "./pageHistoryRevertTarget";
+import { usePageHistoryRevert } from "./usePageHistoryRevert";
 import { PageHistoryVersionList } from "./PageHistoryVersionList";
 import { usePageHistoryRowOpen } from "./PageHistoryRowOpen";
 import { PageHistoryTouch, usePageHistoryTouchTimes } from "./PageHistoryTouch";
@@ -77,6 +83,7 @@ export function PageHistoryDialog({
   session,
   onClose: onClosed,
   onPageChange,
+  onReverted = onPageChange,
   onStatus,
   properties: givenProperties,
   overPage = false,
@@ -87,6 +94,8 @@ export function PageHistoryDialog({
   session: Session;
   onClose: () => void;
   onPageChange?: (page: Page) => void;
+  /** As onPageChange, for a connection's changes undone and that taken back, where a restore's page is drawn anew. */
+  onReverted?: (page: Page) => void;
   onStatus?: ProductStatusSink;
   /** A database page's properties as the opener knows them, until its page's are read (usePageHistoryProperties). */
   properties?: readonly PageHistoryProperty[];
@@ -98,6 +107,7 @@ export function PageHistoryDialog({
   initialVersionId?: string;
 }) {
   const { t } = useTranslation(["updatesPanel", "common", "wikiView"]);
+  usePeopleDirectoryRevision();
   // The page's properties as its page shows them, which each version shows with its values.
   const { properties, wiki } = usePageHistoryProperties(session, page, givenProperties);
   const toast = useOptionalProductToast();
@@ -116,6 +126,7 @@ export function PageHistoryDialog({
   const [touchVersionOpen, setTouchVersionOpen] = useState(false);
   const touchTimes = usePageHistoryTouchTimes();
   const { onClose, openRow } = usePageHistoryRowOpen(onClosed);
+  const revert = usePageHistoryRevert({ session, onPageChange: onReverted, say, onClose });
   const serviceRef = useRef<PageHistoryService | null>(null);
   const [versions, setVersions] = useState<PageHistoryVersion[]>([]);
   const [actorProfiles, setActorProfiles] = useState<Record<string, PageHistoryActorProfile>>({});
@@ -330,8 +341,10 @@ export function PageHistoryDialog({
       }
       if (!result) return;
       onPageChange?.(result.page);
-      // The page shows restored with no band on a touch screen.
-      if (!touch) announcePageRestored(page.id, result.keptDatabases);
+      // The page shows restored with no band on a touch screen, which says only what it left out.
+      const left = pageRestoreLeftWords(t, result);
+      if (!touch) announcePageRestored(page.id, result.keptDatabases, left);
+      else if (left) say?.(joinSentences([t("updatesPanel:versions.restoredPrevious"), left]), "default");
       onClose();
     } catch (caught) {
       const message = userErrorText(caught, t("updatesPanel:versions.restoreFailed"));
@@ -361,7 +374,7 @@ export function PageHistoryDialog({
   const actorLabel = (actorId: string) => (actorProfiles[actorId]?.app
     ? t("updatesPanel:versions.byApp", { name: actorProfiles[actorId].displayName })
     : actorProfiles[actorId]?.displayName)
-    || (actorId === session.user.id ? session.user.name || t("updatesPanel:rows.bySelf") : pageHistoryUnprofiledName(actorId));
+    || (actorId === session.user.id ? session.user.name || t("updatesPanel:rows.bySelf") : personLabel(actorId, undefined, false));
   const restoreBlocked = currentVersionSelected || pageLocked || !preview || snapshotFrontier === null;
   const nothingChosen = !loadingVersions && !selectedVersionId && !selectedBookmark;
   const restoreHint = currentVersionSelected ? t("updatesPanel:versions.alreadyCurrent") : undefined;
@@ -370,7 +383,7 @@ export function PageHistoryDialog({
     <PageHistoryRelationRows.Provider value={(!marked && keptDatabases?.relationRows) || pageHistoryRelationRows(preview)}>
       <PageHistoryPreview preview={preview} title={previewTitle} untitled={Boolean(preview) && !versionTitle} properties={properties} wiki={wiki}
         databases={databases} loading={loadingPreview || readingOn} onLoadMore={() => void loadMorePreview()}
-        changes={marked ? comparison?.changes : undefined} returnedBlocks={marked ? comparison?.returnedBlocks : undefined}
+        changes={marked ? comparison?.changes : undefined} commented={marked ? comparison?.commented : undefined} returnedBlocks={marked ? comparison?.returnedBlocks : undefined}
         moved={marked ? comparison?.moved : undefined} rowChanges={marked ? comparison?.rowChanges : undefined}
         renamedProperties={marked ? comparison?.renamedProperties : undefined} removedFrom={marked ? comparison?.removedFrom : undefined}
         changedDatabases={marked ? comparison?.changedDatabases : undefined}
@@ -380,6 +393,13 @@ export function PageHistoryDialog({
         marks={marked && groups[heldIndex] ? pageHistoryMarks(groups[heldIndex], makers, actorLabel, actorProfiles, timeLabel(groups[heldIndex].version.createdAt)) : undefined} />
     </PageHistoryRelationRows.Provider>
   );
+
+  const revertPanel = revert.ask ? (
+    <PageHistoryRevertPanel key={revert.ask.versionId} session={session} ask={revert.ask} compact={touch}
+      onClose={() => revert.setAsk(null)} onReverted={(result) => revert.reverted(revert.ask!, result)}>
+      {touch ? null : versionPreview(true)}
+    </PageHistoryRevertPanel>
+  ) : null;
 
   if (touch) {
     return createPortal(
@@ -404,17 +424,12 @@ export function PageHistoryDialog({
           }).then((restore) => { if (restore) void restoreSelectedVersion(); }),
           onDone: () => setTouchVersionOpen(false),
           actions: pageLocked || !selectedGroup.authors.some((author) => author.connectionName) ? null : (
-            <PageHistoryRevertButtons session={session} pageId={page.id} group={selectedGroup}
-              versions={versions} snapshotFrontier={snapshotFrontier} disabled={!canEdit} actorLabel={actorLabel}
-              onError={failed} onReverted={(result, connection) => {
-                onPageChange?.(result.page);
-                say?.(pageHistoryRevertStatus(t, result, connection), "default");
-                onClose();
-              }} />
+            <PageHistoryRevertButtons group={selectedGroup} versions={versions} disabled={!canEdit} actorLabel={actorLabel}
+              onAsk={(asked) => revert.setAsk({ ...asked, pageId: page.id, time: touchTimes.title(selectedGroup.version.createdAt) })} />
           ),
           // Unmarked, the version as it read.
           preview: versionPreview(false),
-        } : null} />,
+        } : null}>{revertPanel}</PageHistoryTouch>,
       appShell,
     );
   }
@@ -492,13 +507,11 @@ export function PageHistoryDialog({
           <span className={styles.historyPreviewActions}>
             {/* A locked page's history only shows its versions: nothing there brings one back. */}
             {nothingChosen || pageLocked ? null : <>
-            <PageHistoryRevertButtons session={session} pageId={page.id} group={selectedBookmark ? undefined : selectedGroup}
-              versions={versions} snapshotFrontier={snapshotFrontier} disabled={pageLocked || !canEdit} actorLabel={actorLabel}
-              onError={failed} onReverted={(result, connection) => {
-                onPageChange?.(result.page);
-                say?.(pageHistoryRevertStatus(t, result, connection), "default");
-                onClose();
-              }} />
+            <PageHistoryRevertButtons group={selectedBookmark ? undefined : selectedGroup}
+              versions={versions} disabled={!canEdit} actorLabel={actorLabel}
+              onAsk={(asked) => revert.setAsk({ ...asked, pageId: page.id, time: selectedTime,
+                target: pageHistoryRevertTarget(canvasRef.current, changeUnshown ? changeView.selected : null,
+                  { preview, properties, rowChanges: comparison?.rowChanges }) })} />
             <span title={restoreHint}>
               <button
                 ref={startRestoreRef}
@@ -588,6 +601,7 @@ export function PageHistoryDialog({
           {versionPreview(false)}
         </PageHistoryRestorePanel>
       ) : null}
+      {revertPanel}
     </div>,
     appShell,
   );

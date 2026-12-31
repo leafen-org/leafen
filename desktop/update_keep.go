@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"leafen.org/leafen/internal/keptroom"
 )
 
 // The data a version switch keeps (update_helper.go): a copy of the data
@@ -18,15 +20,15 @@ const (
 	// updateKeptMark says the data copy beside the old app is whole.
 	updateKeptMark = "data.complete"
 	// The data folder's entries the switch neither copies nor puts back: the
-	// updates themselves, and the backups, which only ever gain files and
-	// may be large.
+	// updates themselves, the backups, which only ever gain files and may be
+	// large, and the room the server keeps on the disk, which holds nothing.
 	updateBackupsFolder = "backups"
 )
 
 // keptOutOfSwitch says whether a data folder entry stays out of the copy and
 // out of putting it back.
 func keptOutOfSwitch(name string) bool {
-	return name == updatesFolder || name == updateBackupsFolder
+	return name == updatesFolder || name == updateBackupsFolder || name == keptroom.Name
 }
 
 // keepData copies the data as the old version left it into keep: every

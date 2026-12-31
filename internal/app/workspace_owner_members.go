@@ -121,6 +121,21 @@ func setWorkspaceOwnerMember(event *core.RequestEvent, roomInvalidator workspace
 	return event.JSON(http.StatusOK, map[string]any{"workspaceId": workspaceID, "userId": memberID, "owner": input.Owner, "changed": changed})
 }
 
+// lowerWorkspaceOwner makes one of the workspace's owners a member, for a
+// change that lowers them further (lowerWorkspaceMember): the owner it names
+// hands it on, one beside them loses the mark. It leaves anyone else as they are.
+func lowerWorkspaceOwner(app core.App, authorization workspaceAuthorization, userID string, now int64) error {
+	if userID == authorization.WorkspaceOwnerID {
+		_, err := passWorkspaceFromLeavingOwner(app, authorization.PrincipalID, authorization.WorkspaceID, userID)
+		return err
+	}
+	owns, err := workspaceMemberOwns(app, authorization.WorkspaceID, userID)
+	if err == nil && owns {
+		_, err = markWorkspaceOwnerMember(app, authorization, userID, false, now)
+	}
+	return err
+}
+
 // markWorkspaceOwnerMember marks a member an owner of the workspace, or takes
 // the mark off, and says whether that changed anything.
 func markWorkspaceOwnerMember(app core.App, authorization workspaceAuthorization, memberID string, owner bool, now int64) (bool, error) {

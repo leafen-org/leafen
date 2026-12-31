@@ -296,6 +296,16 @@ export function updateEditorBlock(
   };
 }
 
+/** Writes a block's content and, with it, the blocks inside it that are its own: `made`, or `gone` with what they hold. */
+export function fillEditorBlock(graph: ContentGraph, block: GraphBlock, content: Record<string, unknown>,
+  { made = [], gone = [] }: { made?: readonly GraphBlock[]; gone?: readonly string[] } = {}) {
+  const filled = updateEditorBlock(graph, block, content), left = removeEditorBlocks(filled.graph, gone);
+  return {
+    graph: made.length ? { ...left.graph, blocks: [...left.graph.blocks, ...made] } : left.graph,
+    operations: [...filled.operations, ...left.operations, ...made.map((part) => ({ kind: "upsertBlock", block: part }) as GraphOperation)],
+  };
+}
+
 export function replaceEditorBlocks(graph: ContentGraph, blocks: readonly GraphBlock[]) {
   const replacements = new Map(blocks.map((block) => [block.id, block]));
   return {

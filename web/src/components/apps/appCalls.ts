@@ -16,6 +16,7 @@ import { noteServerAdminCameFrom } from "@/components/serverAdmin/serverAdminMod
 import { requestSettingsWindow } from "@/components/settings/settingsWindowRequest";
 import { serverOrigin, serverPath } from "@/lib/serverOrigin";
 import type { Session } from "@/types";
+import { staysInApp } from "./actionGoesOn";
 import { appCallResult, type AppFrameAnswer, appBridgeRefusal } from "./appFrameBridge";
 import { printPdfDocument } from "@/lib/printExportDocument";
 import { signInWindowEnded } from "@/lib/signInWindow";
@@ -30,7 +31,9 @@ import { openTabAhead, openTabNow, sendTabOn } from "../../../../shared-web/src/
 import { namedSending } from "../../../../shared-web/src/signedInRequests";
 import { downloadAppFile, focusFrameAfterPrint, printAppPages } from "./appHandOver";
 import { pagesPagePath } from "@/lib/pagesAddressSpace.mjs";
-import { readAppScreenWords } from "./appScreenWords";
+import { readAppWords } from "../../../../shared-web/src/appWords";
+import { appFolder } from "./appFolder";
+import type { ReadsWords } from "./useAppFrameReveal";
 
 /** The code an app sees when the person didn't allow its action, one of the platform's own. */
 const APPROVAL_DECLINED = appPlatformErrorCodes.approvalDeclined;
@@ -67,7 +70,7 @@ function actionFailure(status: number, error: { code?: string; message?: string 
   return `${code}: ${words}`;
 }
 
-export function appCallAnswerer({ app: opened, session, tokenRef, t, language, navigate, notice, extra, fileSave, place, moveInstall, frame }: {
+export function appCallAnswerer({ app: opened, session, tokenRef, t, language, navigate, notice, extra, fileSave, place, moveInstall, frame, readWords = (read, signal) => read({ signal }) }: {
   app: AppSession;
   session: Session;
   tokenRef: MutableRefObject<AppToken>;
@@ -86,6 +89,8 @@ export function appCallAnswerer({ app: opened, session, tokenRef, t, language, n
   moveInstall?: (from: string) => Promise<AppSession | null>;
   /** The app's frame whose calls these are, to tell a press in it (appFramePress.ts); none for a line of Leafen's own menus. */
   frame?: () => HTMLIFrameElement | null;
+  /** How the frame waits for its app's words (useAppFrameReveal.ts). */
+  readWords?: ReadsWords;
 }): AppFrameAnswer {
   // The install the calls go to: the one the frame opened with, or the app's current one it moved to.
   let app = opened;
@@ -191,20 +196,25 @@ export function appCallAnswerer({ app: opened, session, tokenRef, t, language, n
   // server lets a press approve (not reaching outside Leafen, not under
   // oversight), the press in the app's frame that set the call off: the
   // person pressed the app's own "Approve" or "Send" and isn't asked the
-  // same again. Read as the call comes, alongside the server's answer.
+  // same again. Read as the call comes, alongside the server's answer. An app
+  // without data access holds no token: Leafen's window runs its action for
+  // its frame with the person's own sign-in, in the tenancy it opened in, as
+  // it relays.
   async function runAction(key: string, input: unknown): Promise<unknown> {
     const pressed = pressedInFrame(frame?.());
     const fill = (path: string, values: Record<string, string>) =>
       path.replace(/\{(\w+)\}/gu, (_, field: string) => encodeURIComponent(values[field] ?? ""));
     const send = async (approval?: string) => {
-      const bearer = await token();
-      if (!bearer) throw appBridgeRefusal("noDataAccess");
-      const response = await askServer(serverPath(`${API_ROOT}${fill(appPlatformOperations.runAction.path, { installId: app.installId, action: key })}`), {
+      const bearer = await token() || session.token;
+      const tenancy = bearer === session.token ? `?tenancy=${encodeURIComponent(app.tenancyKey)}` : "";
+      const response = await askServer(serverPath(`${API_ROOT}${fill(appPlatformOperations.runAction.path, { installId: app.installId, action: key })}${tenancy}`), {
         method: "POST",
         headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json", ...(approval ? { "x-leafen-approval": approval } : {}) },
         body: JSON.stringify({ input }),
       });
       const body = await response.json().catch(() => null) as { error?: { code?: string; message?: string }; approval?: AppApprovalRequest } | null;
+      // A screen opened on no file, of an app that reaches only the file opened with it.
+      if (tenancy && body?.error?.code === appPlatformErrorCodes.relayDenied) throw appBridgeRefusal("noDataAccess");
       return { response, body };
     };
     let { response, body } = await send();
@@ -340,7 +350,9 @@ export function appCallAnswerer({ app: opened, session, tokenRef, t, language, n
       return credentials(method, String(params.key ?? ""));
     }
     if (method === "navigate") {
-      navigate(String(params.path ?? "").replace(/^\/+/u, ""));
+      const place = String(params.path ?? "").replace(/^\/+/u, "");
+      if (!staysInApp(place)) throw appBridgeRefusal("invalidCall");
+      navigate(place);
       return null;
     }
     if (method === "openLink") {
@@ -413,7 +425,7 @@ export function appCallAnswerer({ app: opened, session, tokenRef, t, language, n
     }
     if (method === "downloadFile") return downloadAppFile(params, frame?.());
     // The screen's words, which Leafen reads from the app's own files for its frame.
-    if (method === "words") return readAppScreenWords(app.frameUrl, typeof params.language === "string" ? params.language : language);
+    if (method === "words") return readWords((reading) => readAppWords(appFolder(app.frameUrl), typeof params.language === "string" ? params.language : language, reading), ended);
     if (method === "notice") {
       notice(String(params.message ?? "").slice(0, 200));
       return null;

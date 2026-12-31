@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"slices"
 	"strings"
 )
@@ -131,6 +132,13 @@ func (document *workspaceExportDocument) filterForSource(raw any, dataSourceID s
 			}
 			own["propertyId"] = id
 			if named := document.property(first); named != nil {
+				// One whose option is gone isn't there for any of its sources.
+				value, _ := json.Marshal(filter["value"])
+				config, _ := json.Marshal(named.Config)
+				if !databaseViewRuleThere(databaseQueryFilter{Operator: mapString(filter, "operator"), Value: value},
+					storedDatabaseQueryProperty{Type: named.Type, Config: string(config)}) {
+					return nil
+				}
 				own["value"] = document.optionsOfSameName(filter["value"], named, property)
 			}
 			return own
@@ -162,6 +170,9 @@ func (document *workspaceExportDocument) optionsOfSameName(value any, from, to *
 	one := func(item any) any {
 		id, ok := item.(string)
 		name := named(from, "id", id, "name")
+		if gone, was := goneOptionNamed(from.Config, id); was && name == "" {
+			name = gone
+		}
 		if !ok || name == "" {
 			return item
 		}

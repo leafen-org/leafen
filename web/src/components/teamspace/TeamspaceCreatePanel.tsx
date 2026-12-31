@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { GuideTextLink } from "@/components/GuideHelp";
 import { AnchoredIconPicker, usePageIconPickerAnchor } from "@/components/page/AnchoredEmojiPicker";
 import { ICON_FIRST_TABS } from "@/components/page/pageIconPickerModel";
@@ -9,6 +8,7 @@ import { TeamspaceKindIcon } from "./TeamspaceSecurityIcon";
 import { writeUncertainMark } from "@/lib/settingsErrors";
 import { useMadeWithoutAnswer } from "@/lib/uncertainWrites";
 import { securityKinds, type TeamspaceSecurity } from "./teamspaceDialogModel";
+import type { Teamspace } from "@/teamspaceWire.generated";
 import type { TeamspaceMemberRole } from "@/teamspaceWire.generated";
 import { TeamspaceChoiceMenu, type TeamspaceChoice } from "./TeamspaceChoiceMenu";
 import type { TeamspaceDialogController } from "./useTeamspaceDialog";
@@ -32,7 +32,7 @@ export function TeamspaceCreatePanel({ controller, titleId, closeButton, workspa
   nameRef: RefObject<HTMLInputElement | null>; iconRef: RefObject<HTMLButtonElement | null>;
   fromGroup?: TeamspaceFromGroup; onCancel?(): void;
   /** The teamspace just made, as the window that opened it may take it as a place. */
-  onCreated(made: { id: string; name: string; icon: string }): void;
+  onCreated(made: Pick<Teamspace, "id" | "name" | "icon" | "access">): void;
 }) {
   const { t } = useTranslation(["teamspaceDialog", "common"]);
   const [iconPicking, setIconPicking] = useState(false);
@@ -72,7 +72,7 @@ export function TeamspaceCreatePanel({ controller, titleId, closeButton, workspa
       controller.landedWithoutAnswer(t("notice.created"));
       await finish(made);
       controller.setSelectedId(made.id);
-      onCreated({ id: made.id, name: made.name, icon: made.icon });
+      onCreated(made);
     })(),
   });
 
@@ -82,7 +82,7 @@ export function TeamspaceCreatePanel({ controller, titleId, closeButton, workspa
     const result = await controller.createTeamspace(t("notice.created"), makeOnce);
     if (!result || !result.teamspace) return;
     await finish({ id: result.teamspace.id, revision: result.revision });
-    onCreated({ id: result.teamspace.id, name: result.teamspace.name, icon: result.teamspace.icon });
+    onCreated(result.teamspace);
   }
 
   // The window takes its first focus on its icon, with nothing lit. The
@@ -112,15 +112,13 @@ export function TeamspaceCreatePanel({ controller, titleId, closeButton, workspa
               <KeptIconGlyph icon={controller.icon} fallback="T" />
             </button>
             {iconPicking && iconAnchor ? (
-              <ErrorBoundary scope="teamspace-icon-picker">
-                <AnchoredIconPicker anchor={iconAnchor} marker="teamspace-icon-picker" onClose={() => setIconPicking(false)} picker={{
-                  tabOrder: ICON_FIRST_TABS, offerRandom: false, uploadTarget: keptIconUploadTarget(controller.workspaceId, "teamspace"),
-                  onPick: (icon) => { setIconPicking(false); controller.setIcon(icon); },
-                  onPickBuiltInIcon: (icon) => { setIconPicking(false); controller.setIcon(icon); },
-                  onPickImage: (value) => { const icon = keptIconPicture(value); if (!icon) return; setIconPicking(false); controller.setIcon(icon); },
-                  onRemove: () => { setIconPicking(false); controller.setIcon(""); },
-                }} />
-              </ErrorBoundary>
+              <AnchoredIconPicker anchor={iconAnchor} marker="teamspace-icon-picker" onClose={() => setIconPicking(false)} picker={{
+                tabOrder: ICON_FIRST_TABS, offerRandom: false, uploadTarget: keptIconUploadTarget(controller.workspaceId, "teamspace"),
+                onPick: (icon) => { setIconPicking(false); controller.setIcon(icon); },
+                onPickBuiltInIcon: (icon) => { setIconPicking(false); controller.setIcon(icon); },
+                onPickImage: (value) => { const icon = keptIconPicture(value); if (!icon) return; setIconPicking(false); controller.setIcon(icon); },
+                onRemove: () => { setIconPicking(false); controller.setIcon(""); },
+              }} />
             ) : null}
           </span>
           <input ref={nameRef} value={controller.name} maxLength={80} placeholder={t("createPanel.namePlaceholder")} aria-label={t("fields.name")}

@@ -265,12 +265,12 @@ func workspaceImportCSVDateEnd(value string) (string, bool) {
 
 // workspaceImportCSVUnread is what an import's cells hold that their
 // properties couldn't take, by column: how many cells were left empty, and
-// the lines of the first of them.
+// the numbers of the first rows they are in.
 type workspaceImportCSVUnread struct {
 	columns []workspaceImportUnreadColumn
 }
 
-// workspaceImportCSVUnreadLines is how many lines a column names at most.
+// workspaceImportCSVUnreadLines is how many rows a column names at most.
 const workspaceImportCSVUnreadLines = 10
 
 func (unread *workspaceImportCSVUnread) add(column string, line int) {
@@ -314,34 +314,39 @@ func workspaceImportUnreadWarning(columns []workspaceImportUnreadColumn) string 
 		if column.Cells > len(column.Lines) {
 			more = ", …"
 		}
-		word := "line"
+		word := "row"
 		if column.Cells > 1 {
-			word = "lines"
+			word = "rows"
 		}
 		named = append(named, fmt.Sprintf("%q (%s %s%s)", column.Column, word, strings.Join(lines, ", "), more))
 	}
 	return fmt.Sprintf("%d cell(s) were left empty because their property couldn't read what they said: %s.", cells, strings.Join(named, "; "))
 }
 
-// workspaceImportCSVReading is how an import reads a CSV's cells: the line
-// its first row is on, where what it couldn't read is counted, the
+// workspaceImportCSVReading is how an import reads a CSV's cells: each row's
+// number in the file (readWorkspaceImportCSVRows), where what it couldn't read is counted, the
 // importer's clock (personLocation), whether their screen writes a day day
 // first, and the date columns whose order the cells left unsettled
 // (workspace_import_csv_day_order.go).
 type workspaceImportCSVReading struct {
 	unread         *workspaceImportCSVUnread
-	firstLine      int
+	numbers        []int
 	clock          *time.Location
 	screenDayFirst bool
-	// decimalComma is an importer who writes a decimal comma
-	// (workspace_import_csv_numbers.go).
-	decimalComma bool
-	dayOrders    *[]workspaceImportCSVDayOrderNote
+	// marks is how the importer writes numbers (workspace_import_csv_numbers.go).
+	marks     numberMarks
+	dayOrders *[]workspaceImportCSVDayOrderNote
+	// pageAt finds the page of its batch a document's link names
+	// (workspace_import_batch_links.go).
+	pageAt func(href string) string
 }
 
-// decimalCommas is whether the importer writes a decimal comma.
-func (reading *workspaceImportCSVReading) decimalCommas() bool {
-	return reading != nil && reading.decimalComma
+// numberMarks is how a number column of these cells reads.
+func (reading *workspaceImportCSVReading) numberMarks(cells []string) numberMarks {
+	if reading == nil {
+		return workspaceImportCSVNumberMarks(cells, numberMarks{})
+	}
+	return workspaceImportCSVNumberMarks(cells, reading.marks)
 }
 
 // importerClock is the clock a time without one is read on; none keeps it as written.
@@ -352,19 +357,19 @@ func (reading *workspaceImportCSVReading) importerClock() *time.Location {
 	return reading.clock
 }
 
-// from is the reading of rows that start at a line.
-func (reading *workspaceImportCSVReading) from(line int) *workspaceImportCSVReading {
+// of is the reading of rows of these numbers.
+func (reading *workspaceImportCSVReading) of(numbers []int) *workspaceImportCSVReading {
 	if reading == nil {
 		return nil
 	}
 	copied := *reading
-	copied.firstLine = line
+	copied.numbers = numbers
 	return &copied
 }
 
 // missed counts a cell of a row, by its index, its property couldn't read.
 func (reading *workspaceImportCSVReading) missed(column string, row int) {
 	if reading != nil {
-		reading.unread.add(column, reading.firstLine+row)
+		reading.unread.add(column, reading.numbers[row])
 	}
 }

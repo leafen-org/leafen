@@ -18,11 +18,12 @@
     "legalHoldError": "Een actieve bewaarplicht beschermt deze pagina, dus deze kan niet worden verwijderd. Zodra de bewaarplicht is opgeheven, kan de pagina worden verwijderd.",
     "legalHoldErrorDatabase": "Een actieve bewaarplicht beschermt deze database, dus deze kan niet worden verwijderd. Zodra de bewaarplicht is opgeheven, kan de database worden verwijderd.",
     "deletePage": "Deze pagina definitief verwijderen?",
+    "deletePageDetail": "De pagina wordt 30 dagen bewaard en is daarna voorgoed weg. Tot die tijd nemen de bestanden ervan nog opslagruimte in. Je kunt de pagina herstellen of meteen verwijderen in Instellingen → Beveiliging → Gegevensbewaring.",
     "restoreToPrivate": "Deze pagina herstellen?",
     "restoreToPrivateDetail": "De bovenliggende pagina is verwijderd, dus deze pagina gaat naar je privépagina's en de oude machtigingen vervallen."
   },
   "toast": {
-    "deletedForever": "Definitief verwijderd",
+    "deletedForever": "Definitief verwijderd. De pagina wordt nog 30 dagen bewaard en is daarna voorgoed weg.",
     "couldntDelete": "Kan de pagina niet verwijderen",
     "couldntRestore": "Kan de pagina niet herstellen",
     "deletingAlready": "Deze pagina wordt al definitief verwijderd. Zodra dat klaar is, verdwijnt de pagina uit de prullenbak.",
@@ -71,5 +72,6 @@
     "removeChoice": "{{name}} verwijderen"
   },
   "deleteForeverNotAllowed": "Om deze pagina definitief te verwijderen, heb je een machtiging nodig die je niet hebt.",
-  "restoreNotAllowed": "Om deze pagina te herstellen is bewerktoegang nodig. Vraag iemand die de pagina kan bewerken om deze te herstellen."
+  "restoreNotAllowed": "Om deze pagina te herstellen is bewerktoegang nodig. Vraag iemand die de pagina kan bewerken om deze te herstellen.",
+  "restorePlaceNotAllowed": "Om deze pagina te herstellen, is bewerkingstoegang tot de teamspace nodig. Vraag iemand die de teamspace kan bewerken om de pagina te herstellen."
 }

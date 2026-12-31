@@ -1,6 +1,6 @@
 import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { useTranslation } from "react-i18next";
-import { ChevronRight } from "@/icons/leafen";
+import { ChevronRight, DoubleChevronRight } from "@/icons/leafen";
 import type { PageUpdateRelation } from "@/lib/pageUpdateRecord";
 import type { RichTextParts } from "@/lib/richTextSummary";
 import { ownWords } from "@/lib/textDirection";
@@ -23,9 +23,12 @@ import styles from "./UpdatePropertyValue.module.css";
  * are where it held pages before — then those it lost, struck and faded; one
  * that names none its reader can open says "비어 있음" where it held one
  * they can open before, in the 12px faint words on an 18px line, and
- * nothing where it held none (pageUpdateRelation).
+ * nothing where it held none (pageUpdateRelation). A page's updates show a
+ * first value alone (`firstAlone`), with nothing said of there having been none.
+ * Changed more than once since the value it had (`again`), a "»" stands between
+ * for the ones it had meanwhile.
  */
-export function UpdatePropertyValue({ property, value, was, words, spans, relation }: {
+export function UpdatePropertyValue({ property, value, was, words, spans, relation, firstAlone = false, again = false }: {
   property: PageHistoryProperty;
   /** The value shown, as stored: the new one, or the old one where it was cleared. */
   value: unknown;
@@ -36,6 +39,8 @@ export function UpdatePropertyValue({ property, value, was, words, spans, relati
   spans?: RichTextParts<TextSpan[]>;
   /** A relation's change, its pages by name (pageUpdateRelation). */
   relation?: PageUpdateRelation;
+  firstAlone?: boolean;
+  again?: boolean;
 }) {
   const { t } = useTranslation("updatesPanel");
   if (relation) return (
@@ -60,17 +65,17 @@ export function UpdatePropertyValue({ property, value, was, words, spans, relati
   // A box unchecked held nothing to replace.
   const replaced = !(was === null || was === undefined || was === "" || was === false || (Array.isArray(was) && was.length === 0));
   // Given as empty (not left out, as a cleared value's is): it had none.
-  const none = !replaced && was !== undefined && was !== false && property.type !== "checkbox";
-  const people = PAGE_HISTORY_PEOPLE_TYPES.has(property.type);
+  const none = !firstAlone && !replaced && was !== undefined && was !== false && property.type !== "checkbox";
+  const people = PAGE_HISTORY_PEOPLE_TYPES.has(property.type), Between = again ? DoubleChevronRight : ChevronRight;
   const part = (shown: unknown) => (
     <span className={styles.part} data-update-people={people ? "" : undefined}><HistoryValue property={property} value={shown} /></span>
   );
   return (
     <PersonValueLookArea look="card">
       <span className={styles.value}>
-        {replaced ? <>{part(was)}<ChevronRight size="tiny" aria-hidden="true" /></>
+        {replaced ? <>{part(was)}<Between size="tiny" aria-hidden="true" /></>
           : none ? <><span className={styles.none} data-update-none>{t("rows.emptyLine")}</span>
-            <ChevronRight size="tiny" aria-hidden="true" /></> : null}
+            <Between size="tiny" aria-hidden="true" /></> : null}
         {part(value)}
       </span>
     </PersonValueLookArea>

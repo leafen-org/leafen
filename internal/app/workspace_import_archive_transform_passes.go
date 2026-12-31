@@ -66,6 +66,8 @@ func workspaceImportArchiveTransformPassesFor(levels int, hostsTemplates bool) [
 		// Every Teamspace, those without pages too; last, so an import
 		// already under way goes on through the passes it began with.
 		workspaceImportArchiveTransformPass{kind: workspaceExportItemTeamspace},
+		// What came in shut, once all it works on has its name here.
+		workspaceImportArchiveTransformPass{kind: broughtHeldKind},
 	)
 }
 

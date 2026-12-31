@@ -157,13 +157,18 @@ func serveAppEndpoint(event *core.RequestEvent) error {
 	// which services hear as account.Checks.PublicCaller): by where they come
 	// from, behind a hidden address by browser, and all of a place's together
 	// at ten times the minute. Until then it is a person's like any other.
-	person, caller := appEndpointPerson{}, account.Caller{}
+	person, caller, actsFor := appEndpointPerson{}, account.Caller{}, madeWay{}
 	public, err := appEndpointOpened(event.App, install, endpoint)
 	if err != nil {
 		return appEndpointFailure(event, "Leafen couldn't read the app.", err)
 	}
 	if public {
 		if person.TenancyKey, err = appEndpointPublicTenancy(event.App, install, event.Request); err != nil {
+			return appEndpointFailure(event, "Leafen couldn't read the app.", err)
+		}
+		if err := appRunsIn(event.App, install.ID, person.TenancyKey); errors.Is(err, errAppTurnedOff) {
+			return appEndpointPlain(event, http.StatusServiceUnavailable, "The app is stopped.")
+		} else if err != nil {
 			return appEndpointFailure(event, "Leafen couldn't read the app.", err)
 		}
 		caller = requestPublicCaller(event.Request)
@@ -186,7 +191,13 @@ func serveAppEndpoint(event *core.RequestEvent) error {
 			event.Response.Header().Set("WWW-Authenticate", `Basic realm="`+realm+`", charset="UTF-8"`)
 			return appEndpointPlain(event, http.StatusUnauthorized, "Log in with an app password from Leafen's Apps page.")
 		}
-		person, caller = signedIn, account.Caller{Own: signedIn.UserID}
+		way, held, err := madePasswordHeld(event.App, signedIn, manifest)
+		if err != nil {
+			return appEndpointFailure(event, "Leafen couldn't read the app password.", err)
+		} else if held {
+			return appEndpointPlain(event, http.StatusForbidden, madeWayRefusals[madeWayPassword])
+		}
+		person, caller, actsFor = signedIn, account.Caller{Own: signedIn.UserID}, way
 	}
 	limits, err := loadAppEndpointLimits(event.App, install.ID, endpoint)
 	if err != nil {
@@ -194,10 +205,14 @@ func serveAppEndpoint(event *core.RequestEvent) error {
 	}
 	ticket, gateLimits := uint64(0), appEndpointGateLimits(limits)
 	gateLimits.PlacePerMinute = gateLimits.PerMinute * caller.PlaceTimes
+	// While its worker starts, those who wait do so till it is up, however many they are.
+	if !appWorkers.isStarting(install.ID) {
+		gateLimits.Wait = appEndpointGateWait
+	}
 	defer appEndpointGates.Leave(install.ID, &ticket)
 	release, refusal := appEndpointGates.AdmitPlaced(install.ID, caller.Own, caller.Place, gateLimits, now, &ticket)
 	// Busy for a moment: a browser opens several requests at once.
-	for patience := appWorkers.patience(install.ID, appEndpointGateWait); refusal == http.StatusServiceUnavailable && !patience.over(); {
+	for patience := appWorkers.patience(install.ID, appEndpointGateWait); refusal == http.StatusServiceUnavailable && ticket != 0 && !patience.over(); {
 		if ended := requestPause(event, 20*time.Millisecond); ended && requestClientLeft(event) {
 			return nil
 		} else if ended {
@@ -212,8 +227,7 @@ func serveAppEndpoint(event *core.RequestEvent) error {
 		return appEndpointPlain(event, refusal, "Too many requests to the app this minute; try again shortly.")
 	case http.StatusServiceUnavailable:
 		countAppEndpoint(install.ID, now, appEndpointCount{refused: 1})
-		event.Response.Header().Set("Retry-After", "5")
-		return appEndpointPlain(event, refusal, "The app is busy; try again in a moment.")
+		return appEndpointBusy(event, install.ID, &ticket)
 	}
 	// An app stopped while the request waited its turn — a service took its
 	// place — answers it as one coming now.
@@ -290,20 +304,27 @@ func serveAppEndpoint(event *core.RequestEvent) error {
 		fields["bodyFile"] = bodyFile
 	}
 	// The endpoint's address as people are shown it, for an app that names
-	// its own addresses to the programs it answers.
-	if origin, err := outwardServerOrigin(event.Request); err == nil {
+	// its own addresses to the programs it answers: one the server knows as
+	// its own, where anyone may ask, as the app may write it to someone else.
+	origin, err := outwardServerOrigin(event.Request)
+	if public {
+		origin, err = knownServerOrigin(event.App, event.Request, false), nil
+	}
+	if err == nil && origin != "" {
 		fields["address"] = appEndpointAddress(origin, install.Slug, endpoint.Key)
 	}
 	input, _ := json.Marshal(fields)
 	run := appRun{Trigger: "endpoint", Ref: endpoint.Key + " " + method, Subject: person.UserID, Worker: endpoint.Worker,
-		Function: endpoint.Function, Input: input, Tenancy: person.TenancyKey, Person: authority}
+		Function: endpoint.Function, Input: input, Tenancy: person.TenancyKey, Person: authority, actsFor: actsFor}
 	ctx, refusals := withAppRunRefusals(withRequestLimitProgram(event.Request.Context(), person.UserID))
 	output, _, err := runAppWorkerFunction(ctx, event.App, install, manifest, run)
 	noteAppEndpointRun(install.ID)
 	if err != nil {
 		if errors.Is(err, errAppWorkerBusy) {
-			event.Response.Header().Set("Retry-After", "5")
-			return appEndpointPlain(event, http.StatusServiceUnavailable, "The app is busy; try again in a moment.")
+			return appEndpointBusy(event, install.ID, &ticket)
+		}
+		if errors.Is(err, errAppTurnedOff) {
+			return appEndpointPlain(event, http.StatusServiceUnavailable, "The app is stopped.")
 		}
 		if answered, err := appEndpointRunFailed(event, install.ID, now, refusals); answered {
 			return err

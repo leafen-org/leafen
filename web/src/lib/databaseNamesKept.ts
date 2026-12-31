@@ -1,3 +1,4 @@
+import { keepingMade } from "./keepingMade";
 import type { TextSpan } from "@/lib/types";
 import type { Page } from "@/types";
 
@@ -28,6 +29,7 @@ const kept = new Map<string, Kept>();
  * (`show`, the page projected with it, as the page's title is typed).
  */
 export function nameTypedForPage(page: Page, title: string, spans: readonly TextSpan[] | undefined, written: void | Promise<boolean>, show?: (page: Page) => void) {
+  if (keepingMade()) return;
   const was = kept.get(page.id);
   // The name it was typed over is the one listed before this run of typing was answered.
   const name: Kept = { title, ...(spans?.length ? { titleSpans: [...spans] } : {}), over: was && !was.answered ? was.over : page.title, answered: false };

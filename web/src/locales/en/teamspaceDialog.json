@@ -234,9 +234,32 @@
     "inviteLinkLoadFailed": "Couldn’t load the invite link.",
     "inviteLinkChangeFailed": "Couldn’t change the invite link. Try again."
   },
+  "archivedAsk": {
+    "card_one": "Open {{count}} archived teamspace again?",
+    "card_other": "Open {{count}} archived teamspaces again?",
+    "cardBody": "They’re closed now. Choose whether they open or stay closed.",
+    "title": "Open archived teamspaces to the workspace again?",
+    "body": "A teamspace you archive now keeps its pages open to the workspace. These were archived before that, and only the people in them can open their pages. They stay closed unless you choose.",
+    "gives": {
+      "view": "Opened, every member can view",
+      "comment": "Opened, every member can view and comment",
+      "edit": "Opened, every member can edit",
+      "full_access": "Opened, every member has full access"
+    },
+    "open": "Open again",
+    "openNamed": "Open {{name}} again",
+    "keepShut": "Keep closed",
+    "keepShutNamed": "Keep {{name}} closed",
+    "keepAllShut": "Keep all closed",
+    "later": "Later",
+    "opened": "Pages in {{name}} are open to the workspace again.",
+    "keptShut": "{{name}} stays closed.",
+    "keptAllShut_one": "{{count}} teamspace stays closed.",
+    "keptAllShut_other": "{{count}} teamspaces stay closed."
+  },
   "archiveConfirm": {
     "title": "Archive this teamspace?",
-    "body": "Every member loses access, and the teamspace disappears from their sidebars. To go ahead, type its name.",
+    "body": "The teamspace disappears from every member’s sidebar. Whoever can open its pages now still opens them, by a link or in search. To go ahead, type its name.",
     "nameLabel": "Teamspace name",
     "mismatch": "Please type “{{name}}” to continue",
     "confirm": "Archive teamspace"

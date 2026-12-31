@@ -179,6 +179,10 @@
   "heldFormTitle": "Formulir ini tidak dapat menerima tanggapan saat ini.",
   "heldFormBody": "Formulir terbuka otomatis setelah perubahan yang sedang berlangsung di databasenya selesai.",
   "heldNotSent": "Tanggapan Anda tidak dapat dikirim saat ini. Semua yang Anda tulis masih ada di sini, jadi kirim ulang sebentar lagi.",
+  "movedFormTitle": "Formulir ini dipindahkan ke server lain.",
+  "movedFormBody": "Formulir ini sekarang menerima tanggapan di {{host}}.",
+  "movedFormAsk": "Tanyakan alamat barunya kepada pembuat formulir.",
+  "movedFormOpen": "Buka di server baru",
   "closedFormTitle": "Formulir ini tidak lagi terbuka atau telah dihapus.",
   "closedFormBody": "Jika ini tampak keliru, tanyakan kepada pemilik formulir.",
   "invalidAnswer": {

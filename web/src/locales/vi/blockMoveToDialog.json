@@ -17,5 +17,12 @@
   "toast": {
     "locked": "Trang đã khóa",
     "moveFailed": "Không thể di chuyển khối"
+  },
+  "underWay": {
+    "moving": "Đang di chuyển khối",
+    "copying": "Đang nhân bản khối",
+    "moved": "Đã di chuyển khối",
+    "copied": "Đã nhân bản khối",
+    "dismiss": "Bỏ qua"
   }
 }

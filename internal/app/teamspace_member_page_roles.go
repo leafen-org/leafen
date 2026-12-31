@@ -117,7 +117,7 @@ func copyTeamspaceMemberPageRolesOnto(app core.App, authorization pageAuthorizat
 	`).Bind(dbx.Params{"teamspaceId": teamspaceID, "workspaceId": workspaceID}).All(&members); err != nil || len(members) == 0 {
 		return err
 	}
-	own, err := loadPageShareRoles(app, workspaceID, []string{pageID})
+	own, err := loadPageShareRoles(app, workspaceID, []string{pageID}, "[[role]]")
 	if err != nil {
 		return err
 	}
@@ -136,7 +136,7 @@ func copyTeamspaceMemberPageRolesOnto(app core.App, authorization pageAuthorizat
 				 [[created_by]],[[created_at]],[[updated_at]],[[invite_message]],[[notify_on_access]])
 			VALUES ({:id},{:workspaceId},{:pageId},{:principalType},{:principalId},{:role},{:actorId},{:now},{:now},'',0)
 			ON CONFLICT ([[page_id]],[[principal_type]],[[principal_id]]) DO UPDATE SET
-				[[role]]=excluded.[[role]],[[updated_at]]=excluded.[[updated_at]]
+				[[role]]=excluded.[[role]],[[updated_at]]=excluded.[[updated_at]],` + sharePageMakingKeptSQL("excluded.[[role]]") + `
 		`).Bind(dbx.Params{
 			"id": securityRandomID(), "workspaceId": workspaceID, "pageId": pageID,
 			"principalType": member.PrincipalType, "principalId": member.PrincipalID, "role": member.PageRole,

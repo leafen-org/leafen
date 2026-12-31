@@ -21,6 +21,9 @@ type notionProviderRichText struct {
 		Underline     bool   `json:"underline"`
 		Code          bool   `json:"code"`
 		Color         string `json:"color"`
+		// Kept is a bundle's: the color a text has beside its background
+		// (notion_bundle_block_settings.go).
+		Kept string `json:"leafen_color"`
 	} `json:"annotations"`
 }
 
@@ -54,6 +57,8 @@ type notionProviderMention struct {
 		Start    string  `json:"start"`
 		End      *string `json:"end"`
 		TimeZone *string `json:"time_zone"`
+		// Kept is a bundle's, as it keeps it (notion_bundle_dates.go).
+		Kept map[string]any `json:"leafen_date"`
 	} `json:"date"`
 	// TemplateMention is a template's "when duplicated" mention: a date
 	// ("today", "now") or a person ("me") taking its value when it is used.

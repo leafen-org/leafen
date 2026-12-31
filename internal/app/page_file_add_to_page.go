@@ -53,19 +53,19 @@ func addPageBlockFileToPageRoute(event *core.RequestEvent) error {
 	if err != nil || record.GetString("workspace") != block.WorkspaceID {
 		return apiError(event, http.StatusNotFound, errorCodePageFileSaveInvalid, "No stored file in that block.")
 	}
-	return addStoredFileToPage(event, personID, input, record, content.Name)
+	return addStoredFileToPage(event, personID, block.PageID, input, record, content.Name)
 }
 
 // addStoredFileToPage adds a file the person reads to the end of a page they
 // edit, under the name it is shown with where it is (name, or the file's own),
 // and answers where it went.
-func addStoredFileToPage(event *core.RequestEvent, personID string, input pageFileAddInput, record *core.Record, name string) error {
+func addStoredFileToPage(event *core.RequestEvent, personID, sourcePageID string, input pageFileAddInput, record *core.Record, name string) error {
 	destination := strings.TrimSpace(input.DestinationPageID)
 	embed := canonicalGraphFileContent(record)
 	if name != "" {
 		embed.Name = name
 	}
-	blockID, err := insertPageFileAtEnd(event.Request.Context(), event.App, personID, destination, record.GetString("workspace"), strings.TrimSpace(input.RequestID), embed)
+	blockID, err := insertPageFileAtEnd(event.Request.Context(), event.App, personID, destination, record.GetString("workspace"), strings.TrimSpace(input.RequestID), sourcePageID, embed)
 	// The window that asked says why that page takes no file (page_write_refusal.go).
 	if answered, answer := answerPageWrite(event, personID, destination, err, false, "page-file-add"); answered {
 		return answer
@@ -81,9 +81,9 @@ const previewAddedDocumentHeight = 480
 
 // insertPageFileAtEnd adds a file to the end of a page of the file's
 // workspace, as an embed where the page can show it inline, once for a
-// request sent again.
+// request sent again. sourcePageID is the page it was on.
 func insertPageFileAtEnd(
-	ctx context.Context, app core.App, actorID, pageID, workspaceID, requestID string, content graphFileBlockContent,
+	ctx context.Context, app core.App, actorID, pageID, workspaceID, requestID, sourcePageID string, content graphFileBlockContent,
 ) (string, error) {
 	persistence, ok := app.Store().Get(ygoPersistenceStoreKey).(*pocketBaseYgoPersistence)
 	if !ok || persistence == nil {
@@ -131,6 +131,9 @@ func insertPageFileAtEnd(
 				}
 				position, err := databasePositionBetween(last, "")
 				if err != nil {
+					return contentGraphMutationPreparation{}, err
+				}
+				if err := carryBroughtIn(txApp, sourcePageID, pageID); err != nil {
 					return contentGraphMutationPreparation{}, err
 				}
 				return contentGraphMutationPreparation{Operations: []graphOperation{{

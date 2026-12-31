@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslation } from "react-i18next";
+import { FollowedInput } from "@/components/FollowedField";
 import type { AutomationAction, DbProperty, Page } from "@/lib/types";
 import { useRuntimeConfig } from "@/lib/useRuntimeConfig";
 import { AutomationMessageField } from "./AutomationMessageField";
@@ -40,8 +41,8 @@ export function AutomationEmailFields({ action, number, surface, properties, pag
       </span>
       <p className={`${editStyles.fieldName} ${styles.urlName}`}>{t("emailSubjectLabel")}</p>
       <span className={styles.box}>
-        <input className={styles.input} aria-label={t("subjectForAction", { number })} value={action.subject}
-          onChange={(event) => onChange({ ...action, subject: event.target.value })} />
+        <FollowedInput className={styles.input} aria-label={t("subjectForAction", { number })} words={action.subject}
+          onWords={(subject) => onChange({ ...action, subject })} />
       </span>
       <p className={editStyles.fieldName}>{t("actionMessageLabel")}</p>
       <AutomationMessageField action={action} label={t("messageForAction", { number })} properties={properties}

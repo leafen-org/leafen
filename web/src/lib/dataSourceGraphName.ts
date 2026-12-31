@@ -1,6 +1,5 @@
 import type { ContentGraph, GraphBlock, GraphDataSource } from "@/contentGraph";
 import { dataSourceDisplayTitle } from "@/components/editor/databaseTitles";
-import { plainTitleOf } from "@/lib/closedMentions";
 import { databaseBlockMembers, databaseNamingSourceIds } from "@/lib/nativeDataSourceManagement";
 
 /**
@@ -12,7 +11,7 @@ import { databaseBlockMembers, databaseNamingSourceIds } from "@/lib/nativeDataS
  * source the page holds no database of
  * its own for goes by one.
  */
-export function graphDataSourceName(graph: ContentGraph, source: Pick<GraphDataSource, "id" | "title" | "titleSpans">) {
+export function graphDataSourceName(graph: ContentGraph, source: Pick<GraphDataSource, "id" | "title" | "titleSpans"> & { icon?: string | null }) {
   const block = graph.blocks.find((candidate) => candidate.type === "inline_database"
     && databaseBlockMembers(candidate).own.includes(source.id));
   return blockDataSourceName(block, source);
@@ -24,7 +23,7 @@ export function graphDataSourceName(graph: ContentGraph, source: Pick<GraphDataS
  * (databaseNamingSourceIds, those it links among them), one it links,
  * another database's, by one.
  */
-export function blockDataSourceName(block: GraphBlock | undefined, source: Pick<GraphDataSource, "id" | "title" | "titleSpans">) {
+export function blockDataSourceName(block: GraphBlock | undefined, source: Pick<GraphDataSource, "id" | "title" | "titleSpans"> & { icon?: string | null }) {
   const naming = block && databaseBlockMembers(block).own.includes(source.id) ? databaseNamingSourceIds(block).length : 1;
-  return dataSourceDisplayTitle(plainTitleOf(source), naming);
+  return dataSourceDisplayTitle(source, naming);
 }

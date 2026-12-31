@@ -17,5 +17,12 @@
   "toast": {
     "locked": "Sahifa qulflangan",
     "moveFailed": "Blokni ko‘chirib bo‘lmadi"
+  },
+  "underWay": {
+    "moving": "Bloklar ko‘chirilmoqda",
+    "copying": "Bloklarning nusxasi yaratilmoqda",
+    "moved": "Bloklar ko‘chirildi",
+    "copied": "Bloklarning nusxasi yaratildi",
+    "dismiss": "Yopish"
   }
 }

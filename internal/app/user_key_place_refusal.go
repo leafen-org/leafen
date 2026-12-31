@@ -33,6 +33,7 @@ var userKeyPlaceKinds = map[userKeyPlace]struct{ kind, code string }{
 	userKeyPlaceForm:              {"form", errorCodeFormNotFound},
 	// Its route answers a link that isn't there so (page_guest_links.go).
 	userKeyPlaceGuestLinkParam: {"guest invite link", errorCodePublicMutationNotFound},
+	userKeyPlaceAskedAddress:   {"page or database", errorCodePageNotFound},
 }
 
 // errUserKeyClientUnapproved is a place in a workspace an MCP call's

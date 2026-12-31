@@ -22,7 +22,7 @@ import { fieldEnter } from "@/lib/fieldKeyBoundary";
  * 연결하기…" in a white row, not focused; "+ 비어 있는 새 데이터 소스" with its "+" in a grey
  * tile; "기존 데이터 소스", each with where it sits under its name, three before "⋯ 자세히
  * 표시", which shows five. A search names the new source after it, as the desktop
- * panel's, and Enter makes it where no source has the words. One among other views is "기존 데이터 소스 연결하기": its search
+ * panel's, made only by its row. One among other views is "기존 데이터 소스 연결하기": its search
  * "연결하기…" focused, the sources the block links under "추천", then the others, five
  * in all before "⋯ N개 더 보기", which counts the rest of the hundred it holds and
  * shows twenty more a press, a search's first twenty, the reach kept through
@@ -41,7 +41,7 @@ export function PhoneLinkSourceSheet({ busy, failed, load, own, blank = true, ex
   const [query, setQuery] = useState("");
   const name = query.trim();
   // "기존 데이터 소스 연결하기", unsearched, leads with those held in the pages the reader visited, as the desktop's (SourceList).
-  const { sources, cursor, loading, failed: loadFailed, more: readMore, shownFor } = useLinkableSources(load, query, own,
+  const { sources, cursor, loading, failed: loadFailed, more: readMore } = useLinkableSources(load, query, own,
     existing ? EXISTING_COUNTED : LINK_MOST_SHOWN, existing, Boolean(existing));
   // "새 데이터베이스" shows three, then five, a search three again; "기존 데이터 소스 연결하기" every source window's
   // reach (useSourceListLimit).
@@ -80,12 +80,10 @@ export function PhoneLinkSourceSheet({ busy, failed, load, own, blank = true, ex
         <input ref={searchRef} value={query} placeholder={t(existing ? "startPanel.linkSearch" : "startPanel.linkAddOrConnect")}
           aria-label={t(existing ? "startPanel.linkSearch" : "startPanel.linkAddOrConnect")} autoFocus={Boolean(existing)}
           disabled={busy} onChange={(event) => search(event.target.value)} onKeyDown={(event) => {
-            // With no source of these words the new one is all there is: Enter makes it, as the lit row of the desktop
-            // panel. With some, no row is lit here to say which it would be, so it only puts the keyboard away over them.
+            // No row is lit here to say which it would take, a new source least of all: it only puts the keyboard away over them.
             if (!fieldEnter(event)) return;
             event.preventDefault();
-            if (offersBlank && name && shownFor === query && !sources.length) onBlank(name);
-            else event.currentTarget.blur();
+            event.currentTarget.blur();
           }} />
         <SearchClearButton value={query} inputRef={searchRef} onClear={() => search("")} />
       </label>

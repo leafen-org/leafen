@@ -15,7 +15,7 @@
   "columns": {
     "name": "页面名称",
     "creator": "创建者",
-    "source": "来源",
+    "source": "位置",
     "edited": "最后编辑",
     "visited": "上次访问",
     "created": "创建时间",

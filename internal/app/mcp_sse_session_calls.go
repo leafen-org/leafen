@@ -207,6 +207,7 @@ func (runtime *mcpSSESessionRuntime) take(authority mcpAuthority, id string, cal
 	if !ok || session.credentialHash != authority.CredentialHash {
 		return nil, nil, false, false
 	}
+	session.authority.Store(&authority)
 	if call {
 		session.calls.take(id)
 	}

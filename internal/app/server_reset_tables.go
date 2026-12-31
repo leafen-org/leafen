@@ -11,7 +11,7 @@ package app
 // the server's own settings: its number and name, the address it is reached
 // at, sign-in and mail, the proxy, the request log, backups and the backup
 // files kept in the data folder, the update check, the commercial license
-// and the app catalogs. The server audit log keeps its lines of the server's
+// and the lists of apps and of what else Leafen reviewed. The server audit log keeps its lines of the server's
 // settings and the owner's own; the lines of accounts that went go with them.
 // Workspaces, pages, files, the services' data, other accounts, the apps
 // installed, organizations and their SSO connections, agents' connections and
@@ -80,6 +80,7 @@ func serverResetKeptTables() []serverResetTable {
 		whole("leafen_app_catalogs"),
 		whole("leafen_app_catalog_packages"),
 		whole(appCatalogPackagePartsTable),
+		whole(sharedListsTable),
 		// The backup files the server keeps in its data folder stay with
 		// the runs that made them, to download and to expire.
 		whole("leafen_administrator_backup_artifacts"),

@@ -57,7 +57,7 @@ export function TextBlockMenus({
   customEmoji,
   onPickBlock,
   onInline,
-  pageIn, currentType, madeHere, task, suggesting, workspaceId,
+  pageIn, currentType, currentColor, madeHere, task, suggesting, workspaceId,
 }: {
   blockId: string;
   pageId: string;
@@ -85,6 +85,7 @@ export function TextBlockMenus({
   pageIn?: SlashPageIn;
   /** The line's kind, which its "Turn into" row ticks. */
   currentType?: string;
+  currentColor?: string;
   /** What "/" may make where the line stands (slashMadeHere). */
   madeHere?: SlashMadeHere;
   /** The line is a to-do whose "@" assigns and sets its due date (MentionMenu). */
@@ -107,7 +108,7 @@ export function TextBlockMenus({
         lineCommands={menu.lineCommands} lineEmpty={menu.lineEmpty}
         suggesting={suggesting}
         pageIn={pageIn}
-        currentType={currentType}
+        currentType={currentType} currentColor={currentColor}
         madeHere={madeHere} workspaceId={workspaceId}
         onClose={onClose}
         onPick={(definition: BlockDef) => {

@@ -4,9 +4,8 @@
 // written on to one in another writing may stay behind — "Wonderful" and "이라고", "617,283" and "원". A browser goes by
 // those rules too, but for a few marks, which are told it here letter by letter. Only a word longer than a line is parted.
 //
-// A deck may say that its Korean words are parted (latinLnBrk, as PowerPoint's own in Korean has it, or eaLnBrk off):
-// they are, as they were before the editor's came. What draws the deck passes over the one and carries the other down
-// from its master to its paragraphs; so the first is said to it in the words of the other (partsSaid).
+// A deck may say that its Korean words are parted (latinLnBrk, as PowerPoint's own in Korean has it, or eaLnBrk off): the
+// editor passes over both, and so is it here, that a deck has the same lines read as edited.
 const HANGUL = /\p{Script=Hangul}/u;
 /** Chinese and Japanese: a line may end on either side of each letter. */
 const EACH = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]/u;
@@ -14,21 +13,6 @@ const LETTER = /[\p{L}\p{N}]/u;
 /** What no line begins with among them: small kana and the marks that go on from the letter before. */
 const GOES_ON = /[ぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶー々ゝゞヽヾ]/u;
 const LATIN = /[A-Za-z0-9]/u;
-
-const PARAGRAPH = /<\w+:(?:pPr|defPPr|lvl\dpPr)\b[^>]*>/gu;
-const says = (tag, name) => new RegExp(`\\s${name}="([^"]*)"`, "u").exec(tag)?.[1];
-const isOn = (value) => value === "1" || value === "true" || value === "on";
-
-/** A part of a deck's file with whether its paragraphs' words are parted said in the one word its drawer keeps. */
-export const partsSaid = (xml) => (xml.includes("latinLnBrk=")
-  ? xml.replace(PARAGRAPH, (tag) => {
-    const parted = says(tag, "latinLnBrk");
-    if (parted === undefined) return tag;
-    const off = says(tag, "eaLnBrk");
-    const kept = isOn(parted) || (off !== undefined && !isOn(off)) ? "0" : "1";
-    return tag.replace(/\s(?:eaLnBrk|latinLnBrk)="[^"]*"/gu, "").replace(/^<[^\s/>]+/u, (name) => `${name} eaLnBrk="${kept}"`);
-  })
-  : xml);
 
 /**
  * What a browser is told between two letters, the one before them known: "held" where it would end a line and the editor
@@ -49,7 +33,7 @@ export function between(before, letter, next, whole) {
 
 /** Has the lines of a paragraph drawn end so. */
 function hold(paragraph) {
-  const whole = HANGUL.test(paragraph.textContent) && paragraph.style.lineBreak !== "anywhere";
+  const whole = HANGUL.test(paragraph.textContent);
   paragraph.dataset.words = whole ? "whole" : "parted";
   // Of the browser's ways the one that begins no line with a small kana or a long vowel's mark.
   paragraph.style.lineBreak = "strict";

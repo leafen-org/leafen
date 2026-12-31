@@ -106,6 +106,8 @@ export type ServerAdminPlace = {
   account?: string;
   /** The move its notice said is stuck going back, which the data section says when it no longer is; "" where the address names none. */
   heldMove?: string;
+  /** What someone here imported and Leafen withdrew since, whose window its notice opens over the apps, by the import's ID. */
+  revokedImport?: string;
   /** Rows lit as it opens, by title, as the settings search's found row is. */
   lit?: string[];
 };
@@ -201,6 +203,7 @@ export function serverAdminPlaceAt(pathname: string, search: string): ServerAdmi
     ...(section === "server-apps" && params.get("install") ? { appInstall: params.get("install") ?? undefined } : {}),
     ...(section === "server-apps" && !params.get("install") && params.get("app") ? { appRow: params.get("app") ?? undefined } : {}),
     ...(namesAccount(section) && params.get("account") ? { account: params.get("account") ?? undefined } : {}),
+    ...(section === "server-apps" && /^[a-z0-9-]{1,64}$/iu.test(params.get("revoked") ?? "") ? { revokedImport: params.get("revoked") ?? undefined } : {}),
     ...(section === "server-data" && part === HELD_MOVES_PART ? { heldMove: params.get("move") ?? "" } : {}),
   };
 }

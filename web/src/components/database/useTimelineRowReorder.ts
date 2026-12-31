@@ -38,7 +38,7 @@ const BAR_LIFT = 4;
  * place where none of its rows are drawn — empty, or collapsed (groupPlace). A chosen row's ⠿ carries the other chosen rows of its parent along (chosenLinesCarried).
  * Let go, it moves through the one
  * way a view's rows move (moveShownRows), a step of ⌘Z that in a sorted view
- * asks whether the sort goes. Not while the view only reads, its structure is
+ * asks whether the sort goes, unless it landed in another group. Not while the view only reads, its structure is
  * locked or it shows its archived rows; the view's rows move by the order it
  * keeps, which a reader may not change.
  */

@@ -1,26 +1,22 @@
-import type { Session } from "@/types";
 import { carryLanguageToAddedAccount } from "@/i18n";
-import { forgetSessionOf, loadSession, otherSessionsIn, sessionFromStored, storedSessionOf } from "./authSessionStore";
-import { keptWithActive, keptWithout } from "./keptSignInOrder";
+import { loadSession } from "./authSessionStore";
+import { keptWithActive } from "./keptSignInOrder";
 import { changeKeptSignIn } from "./keptSignIns";
 import { isPackagedClient, startPageOverAt } from "./packagedClient";
 import { accountPathOn, forgetAccountOn } from "./otherServerAccounts";
 import {
   addServerProfile,
-  forgetProfile,
   listProfiles,
   LOCAL_PROFILE_ID,
   profileAddress,
   rememberLastPath,
-  rememberProfile,
   setActiveProfileId,
 } from "./profileRegistry";
-import { beginAddingAccount, endSignIn, serverAccountsOf } from "./serverAccounts";
+import { beginAddingAccount } from "./serverAccounts";
 import { serverIdentity } from "./serverOrigin";
 import { givenKeysSettling } from "./givenListKeys";
-import { startRemoteSignOut } from "./remoteSignOut";
 import { requestWorkspaceCreate, requestWorkspaceOpen } from "./startAsks";
-import { handOffUrl, refreshServerLists } from "./switcherLists";
+import { handOffUrl } from "./switcherLists";
 import { goesToPlace } from "./windowTab";
 
 // How long a switch to another server's page waits for this server's keys being given it (givenListKeys.ts).
@@ -68,33 +64,6 @@ export function openProfile(profileId: string, workspaceId = "", at = "", create
 }
 
 /**
- * Signs out of a profile that isn't active and drops it from the menu. A
- * packaged client ends the sign-in it kept there; a page a server serves,
- * which keeps none of another server's, asks that server's page to sign the
- * account its group shows out (remoteSignOut.ts), as for a server with more
- * accounts (signOutOfAccountOnServer) — removed, so off the list even where
- * that server isn't reached.
- */
-export async function signOutOfProfile(profileId: string): Promise<void> {
-  if (!isPackagedClient() && profileId !== LOCAL_PROFILE_ID) {
-    await startRemoteSignOut([{ server: profileId, removed: true }], false);
-    return;
-  }
-  if (isPackagedClient() && profileId !== LOCAL_PROFILE_ID) {
-    let kept: Session | null = null;
-    await changeKeptSignIn(profileId, (now) => {
-      kept = sessionFromStored(now);
-      return null;
-    }, true).catch(() => undefined);
-    const stored = kept ?? storedSessionOf(profileId);
-    const address = profileAddress(profileId);
-    await Promise.all([stored, ...otherSessionsIn(stored)].map((signIn) => signIn ? endSignIn(address, signIn) : undefined));
-    forgetSessionOf(profileId);
-  }
-  forgetProfile(profileId);
-}
-
-/**
  * Opens an account signed in on another of the app's servers where it was
  * last: it becomes the one used there — the one that server's page opens in,
  * with the others kept beside it — and the app opens that server. One no
@@ -124,59 +93,19 @@ export async function openAccountOnServer(profileId: string, userId: string, wor
 }
 
 /**
- * Signs out of one account on another of the app's servers, as signing out
- * of a server profile there ends its sign-ins (signOutOfProfile): the others
- * there stay signed in, the one used before it taking its place. The last
- * one there takes the server out of the list. A page a server serves asks
- * that server's page to sign that account out (remoteSignOut.ts); one
- * `removed` in Settings leaves the list even where that server isn't reached.
- */
-export async function signOutOfAccountOnServer(profileId: string, userId: string, removed = false): Promise<void> {
-  if (!isPackagedClient()) {
-    await startRemoteSignOut([{ server: profileId, user: userId, removed }], false);
-    return;
-  }
-  const change: { ended: Session | null; next: Session | null; none: boolean } = { ended: null, next: null, none: false };
-  await changeKeptSignIn(profileId, (now) => {
-    const made = keptWithout(now, userId);
-    change.ended = made.ended;
-    change.next = made.next;
-    change.none = made.value === null;
-    return made.value;
-  }).catch(() => undefined);
-  if (change.ended) void endSignIn(profileAddress(profileId), change.ended);
-  forgetAccountOn(profileId, userId);
-  if (change.none) {
-    forgetSessionOf(profileId);
-    forgetProfile(profileId);
-    return;
-  }
-  // The server's group shows the one used there now, until its list says it again.
-  const next = change.next;
-  const shown = next ? serverAccountsOf(profileId).find((account) => account.userId === next.user.id) : undefined;
-  if (shown) rememberProfile({ id: profileId, email: shown.email, name: shown.name, workspaces: shown.workspaces });
-  void refreshServerLists(true);
-}
-
-/**
  * Goes to the server this one's data moved to (a whole-server move or a
  * standby that took over): the app opens it as one of its profiles, added
- * when it isn't one yet; a page a server serves goes there.
+ * when it isn't one yet; a page a server serves goes there. `path` is where
+ * on it, its front page or, in the app, where it was last without one.
  */
-export function openMovedServer(origin: string): void {
+export function openMovedServer(origin: string, path = ""): void {
   if (typeof window === "undefined") return;
   if (!isPackagedClient()) {
-    window.location.assign(origin);
+    window.location.assign(`${origin}${path}`);
     return;
   }
   const profile = addServerProfile(origin);
-  if (profile) openProfile(profile.id);
-}
-
-/** After the active server's accounts are all signed out: it leaves the list, and the app goes back to this device. */
-export function leaveServerForLocal(): void {
-  forgetProfile(serverIdentity());
-  returnToLocalProfile();
+  if (profile) openProfile(profile.id, "", path);
 }
 
 /** The way back to the app's own profile from another server's sign-in. */

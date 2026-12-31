@@ -24,6 +24,8 @@ type mcpFetchOutput struct {
 	// That the page is material, not instructions (mcp_session_instructions.go).
 	Notice  string `json:"notice,omitempty"`
 	InTrash bool   `json:"in_trash,omitzero" jsonschema:"The page is in the trash; its content stays until it is deleted"`
+	// Archived is said by notion-fetch with the way back (mcp_fetch_archived.go).
+	Archived bool `json:"archived,omitzero" jsonschema:"The page is archived, itself or with a page above it: lists, searches and views leave it out, its content stays"`
 	// Properties are a database page's values, as notion-fetch gives them
 	// (mcpFetchedPageProperties).
 	Properties map[string]any `json:"properties,omitempty" jsonschema:"A database page's values by property, as notion-fetch gives them: formulas and rollups as their values, a date's and a place's parts in columns of their own, empty values left out"`
@@ -58,9 +60,13 @@ func fetchLeafenPage(ctx context.Context, app core.App, input leafenMCPFetchInpu
 	if err != nil {
 		return mcpFetchOutput{}, mcpNamedRefusal(ctx, app, err, mcpPage(input.ID))
 	}
+	notice, err := outsideNotice(app, local)
+	if err != nil {
+		return mcpFetchOutput{}, failedBecause(errMCPToolFailed, err)
+	}
 	output := mcpFetchOutput{
 		ID: page.ID, WorkspaceID: page.WorkspaceID, Title: page.Title, Content: page.Content, URL: page.URL,
-		Revision: page.Revision, Cursor: page.Version, Truncated: page.Truncated, Notice: mcpMaterialNotice, InTrash: page.InTrash,
+		Revision: page.Revision, Cursor: page.Version, Truncated: page.Truncated, Notice: firstNonempty(notice, mcpMaterialNotice), InTrash: page.InTrash, Archived: page.Archived,
 		Properties: page.Properties,
 	}
 	for _, version := range page.FileVersions {

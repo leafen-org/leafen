@@ -94,18 +94,17 @@ func readWeb(ctx context.Context, call Call, input Request, target *url.URL, rec
 	}
 	ctx, cancel := context.WithTimeout(ctx, input.lasts(call))
 	defer cancel()
-	ctx, release := call.held(ctx, target.Hostname())
-	defer release()
+	ctx, under := call.held(ctx)
+	defer under.over()
 	overHTTP := false
 	for redirects := 0; ; redirects++ {
 		if call.WebHTTP && ofHTTP(target) {
 			// Said in its record, as the host alone reads as one of https.
 			overHTTP, record.Host = true, "http://"+record.Host
 		}
-		if call.Closed != nil {
-			if err := call.Closed(); err != nil {
-				return Response{}, err
-			}
+		record.way = Way{To: target}
+		if err := under.goes(record.way, target.Hostname()); err != nil {
+			return Response{}, err
 		}
 		response, err := call.webOnce(ctx, webAsk{method: method, target: target, headers: headers, plain: call.WebHTTP})
 		if err != nil {

@@ -191,6 +191,7 @@ const (
 	ErrorCodeSCIMUnavailable                                = errorCodeSCIMUnavailable
 	ErrorCodeUnauthorized                                   = errorCodeUnauthorized
 	ErrorCodeWorkspaceExportSourceChanged                   = errorCodeWorkspaceExportSourceChanged
+	ErrorCodeWorkspaceMemberConflict                        = errorCodeWorkspaceMemberConflict
 	ErrorCodeWorkspaceMemberMutationFailed                  = errorCodeWorkspaceMemberMutationFailed
 	ErrorCodeWorkspaceNotFound                              = errorCodeWorkspaceNotFound
 	LegacyOrganizationAuditEventsPerExport                  = legacyOrganizationAuditEventsPerExport
@@ -372,7 +373,6 @@ const (
 	WorkspaceRoleMember                                     = workspaceRoleMember
 	WorkspaceRoomsStoreKey                                  = workspaceRoomsStoreKey
 	WorkspacesCollection                                    = workspacesCollection
-	YgoBlockTextRootPrefix                                  = ygoBlockTextRootPrefix
 )
 
 var (
@@ -385,6 +385,8 @@ var (
 	AppEntryAllowed                                   = appEntryAllowed
 	AppsChangedWithPeople                             = appsChangedWithPeople
 	AskBeforeActing                                   = askBeforeActing
+	DirectoryKeyGoesOutside                           = directoryKeyGoesOutside
+	HeldBeforeServerUses                              = heldBeforeServerUses
 	AuthProviderSecondFactor                          = authProviderSecondFactor
 	AcquireAuditRetentionLease                        = acquireAuditRetentionLease
 	AccountOwesPasswordSQL                            = accountOwesPasswordSQL
@@ -468,10 +470,10 @@ var (
 	ErrSAMLRequired                                   = errSAMLRequired
 	ErrDeviceSignInRestricted                         = errDeviceSignInRestricted
 	ErrWorkspaceCreationRestricted                    = errWorkspaceCreationRestricted
+	ErrWorkspaceKeepsAnOwner                          = errWorkspaceKeepsAnOwner
 	ErrWorkspaceRestrictedMemberTarget                = errWorkspaceRestrictedMemberTarget
 	ErrDatabasePropertyAccessInvalid                  = errDatabasePropertyAccessInvalid
 	ErrDatabasePropertyAccessNotFound                 = errDatabasePropertyAccessNotFound
-	ErrYgoMaterializedBatchLimit                      = errYgoMaterializedBatchLimit
 	FindAccountByEmail                                = findAccountByEmail
 	FindOrganizationAuditExportByMutation             = findOrganizationAuditExportByMutation
 	FormatNotionUserUUID                              = formatNotionUserUUID
@@ -494,7 +496,6 @@ var (
 	LoadEnforcedSharingSecurityPolicy                 = loadEnforcedSharingSecurityPolicy
 	LoadExpiredAuditRetentionEvents                   = loadExpiredAuditRetentionEvents
 	LoadLegalHoldWorkspaceOrganization                = loadLegalHoldWorkspaceOrganization
-	LoadMaterializedYgoDocumentsBounded               = loadMaterializedYgoDocumentsBounded
 	LoadOrCreateAuditRetentionSweep                   = loadOrCreateAuditRetentionSweep
 	LoadOrganizationAuditExport                       = loadOrganizationAuditExport
 	LoadOrganizationAuditRetentionPolicy              = loadOrganizationAuditRetentionPolicy
@@ -577,7 +578,7 @@ var (
 	ServiceUnreadSaid                                 = serviceUnreadSaid
 	SetMustChangePasswordInTransaction                = setMustChangePasswordInTransaction
 	SetPreparedPassword                               = preparedPassword.set
-	SetWorkspaceMemberRestricted                      = setWorkspaceMemberRestricted
+	LowerWorkspaceMember                              = lowerWorkspaceMember
 	LoadDatabasePagePropertyAccess                    = loadDatabasePagePropertyAccess
 	LoadDatabasePropertyAccessRule                    = loadDatabasePropertyAccessRule
 	SetDatabasePropertyAccessRule                     = setDatabasePropertyAccessRule

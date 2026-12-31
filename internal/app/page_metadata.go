@@ -8,6 +8,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/keptroom"
 )
 
 func updatePageMetadata(event *core.RequestEvent) error {
@@ -176,6 +178,10 @@ func applyPageMetadataTransactionWithLock(
 	lock pageLockMode,
 ) (pageMetadataResponse, pageMetadataMutationStatus, error) {
 	actorID := subject.actorID()
+	// The trash is the way to delete it, on a full disk as well.
+	if input.InTrash {
+		defer keptroom.MakingRoom()()
+	}
 	beginPageMetadataUpkeep(app, subject)
 	// Whether the page may go there asks who may do what with it, its parents
 	// and its workspace several times over: each answer is kept until the

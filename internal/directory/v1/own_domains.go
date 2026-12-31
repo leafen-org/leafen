@@ -29,7 +29,7 @@ func (api *API) listOwnDomains(response http.ResponseWriter, request *http.Reque
 	for {
 		page, err := api.accounts(request.Context(), wanted)
 		if err != nil {
-			writeBackendError(response)
+			writeBackendError(response, err)
 			return
 		}
 		for _, person := range page {

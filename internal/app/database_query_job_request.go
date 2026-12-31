@@ -44,7 +44,7 @@ func advanceDatabaseQueryJobRequest(
 	}
 	for {
 		turn := databaseQueryTurn{}
-		err := app.RunInTransaction(func(txApp core.App) error {
+		err := readInTransaction(app, func(txApp core.App) error {
 			var err error
 			turn, err = advanceDatabaseQueryJobTurns(txApp, principalID, pageID, canonical, rawCursor, queryHash, mentions, offLane)
 			return err

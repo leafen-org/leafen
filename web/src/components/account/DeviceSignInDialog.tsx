@@ -26,7 +26,7 @@ export function DeviceSignInDialog({ session, onClose }: { session: Session; onC
     <SettingsFormDialog title={t("workspaceSettingsDialog:addDevice")} busy={false} wide initialFocus={done} onClose={onClose}>
       <div className={dialogs.dialogBody} data-device-sign-in-window>
         <p className={dialogs.dialogNote}>{t("workspaceSettingsDialog:addDeviceDesc")}</p>
-        <AccountAddDevice session={session} sessions={sessions} standing />
+        <AccountAddDevice session={session} sessions={sessions} onLeave={onClose} standing />
         <div className={dialogs.dialogActions}>
           <button ref={done} type="button" className={dialogs.primary} onClick={onClose}>{t("workspaceSettingsDialog:addDeviceClose")}</button>
         </div>

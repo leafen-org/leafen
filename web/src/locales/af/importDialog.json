@@ -52,7 +52,7 @@
     "items": [
       "Maak app.notion.com/developers/connections oop (“Developer connections” in Notion se ontwikkelaarsgereedskap) en meld by Notion aan as dit vra. Net ’n eienaar van daardie Notion-werkruimte kan ’n verbinding maak (by Business en Enterprise kan eienaars dit ook vir lede toelaat), so as jy nie een is nie, vra ’n eienaar om dit te maak.",
       "As die lys reeds ’n verbinding het wat jy vroeër vir Leafen gemaak het, maak dit oop eerder as om ’n nuwe een te maak (een wat jy nie meer gebruik nie, kan in die “Danger zone” van sy bladsy uitgevee word). Anders klik “New connection”, tik ’n naam soos Leafen in “Connection name”, maak seker “Development workspace” is die werkruimte wat verskuif moet word (dit kan later nie verander word nie), hou “API token” onder “Authentication method”, laat “Token expiration” op “No expiration” staan en klik “Create connection”. ’n Token wat verval, maak “Voer veranderinge weer in” later onmoontlik. Om ’n verbinding te maak, beteken dat jy tot Notion se ontwikkelaarvoorwaardes instem.",
-      "Op die verbinding se bladsy, maak “Content access” oop en klik “Edit access”. In die venster wat oopmaak, staan bladsye in groepe (jou spanruimtes, bladsye wat met jou gedeel is, jou privaat bladsye): maak elke groep oop, merk die topvlakbladsye wat verskuif moet word en klik “Save”. Bladsye onder hulle kom saam.",
+      "Op die verbinding se bladsy, maak “Content access” oop en klik “Edit access”. In die venster wat oopmaak, staan bladsye in groepe (jou spanruimtes, bladsye wat met jou gedeel is, jou privaat bladsye): maak elke groep oop, merk die topvlakbladsye wat verskuif moet word en klik “Save”. Bladsye onder hulle kom saam. ’n Bladsy wat op sy eie van hierdie verbinding afgehaal is, kom nie saam nie, en as dit ’n ry van ’n databasis is, sê Notion dit nie en kan Leafen jou dalk nie laat weet dat dit ontbreek nie.",
       "Terug in “Configuration”, merk “Read content” en “Read comments” onder “Capabilities” (sonder “Read comments” kom geen kommentaar nie). Leafen lees net, dus kan “Update content”, “Insert content” en “Insert comments” af bly. Kies onder “User capabilities” die opsie “Read user information including email addresses” (sodat Notion-mense met Leafen-lede per e-pos ooreenstem en genooi kan word). Kopieer dan die token (ntn_…) met die kopieerknoppie langs “API token”. As “Expires …” onder die token verskyn, stel “New token expiration” eers op “No expiration” en maak ’n nuwe token met die verfris-knoppie daarlangs."
     ],
     "token": "Plaas dan die token in die “Notion API-token”-veld hieronder."
@@ -145,12 +145,18 @@
     "filesAllIn": "Die lêers wat nie ingekom het nie, is nou op hulle plekke.",
     "someFailed_one": "{{failed}} van {{total}} het nie ingekom nie.",
     "someFailed_other": "{{failed}} van {{total}} het nie ingekom nie.",
+    "someIn_one": "{{count}} het ingekom.",
+    "someIn_other": "{{count}} het ingekom.",
     "unfinished": "Die invoer van “{{names}}” is nie voltooi nie — {{imported}} van {{total}} ingevoer. Kies dieselfde lêers weer vir dieselfde plek om die oorblywende {{remaining}} in te voer.",
     "unfinishedSending": "Die invoer van “{{names}}” is nie voltooi nie — die stuur het by {{imported}} van {{total}} gestop, daarom is nog niks ingevoer nie. Kies dieselfde lêers weer vir dieselfde plek om die oorblywende {{remaining}} te stuur en in te voer.",
     "endedShort": "{{imported}} van {{total}} ingevoer. Kies dieselfde lêers weer vir dieselfde plek om die oorblywende {{remaining}} in te voer.",
     "title_one": "{{count}} lêer om in te voer",
     "title_other": "{{count}} lêers om in te voer",
     "lossNote": "Elke lêer word sy eie bladsy ('n CSV sy eie databasis), en 'n ZIP hou sy vouers as bladsye. Formatering, skakels, tabelle en prente word behou; kleure, kommentaar en bladsyuitleg nie.",
+    "reading": "Lees tans die lêers…",
+    "nothingInZip": "Hierdie ZIP het geen lêers om in te voer nie.",
+    "noPages": "Nie een van hierdie lêers kan ’n bladsy word nie, so niks is ingevoer nie.",
+    "pdfOnItsOwn": "Haal ’n PDF uit die ZIP en voer dit op sy eie in om dit ’n bladsy te maak.",
     "start": "Voer alles in",
     "pending": "Wagtend",
     "converting": "Word omgeskakel",
@@ -263,6 +269,8 @@
       "page_link_other": "{{count}} bladsyskakels — {{why}}",
       "database_template_one": "{{count}} databasissjabloon — {{why}}",
       "database_template_other": "{{count}} databasissjablone — {{why}}",
+      "row_one": "{{count}} ry — {{why}}",
+      "row_other": "{{count}} rye — {{why}}",
       "what": {
         "page": "Bladsy",
         "page_or_database": "Bladsy of databasis",
@@ -271,6 +279,7 @@
         "synced_block": "Gesinkroniseerde blok",
         "page_link": "Bladsyskakel",
         "database_template": "Databasissjabloon",
+        "row": "Ry",
         "block": "Blok"
       },
       "why": {
@@ -304,13 +313,14 @@
         "database_unavailable": "’n databasis wat Notion nie gegee het nie, of waarvan die bron nie gekom het nie",
         "linked_source_outside": "wys ’n databasis wat hierdie invoer nie ingesluit het nie — sluit daardie databasis by die invoer in en dit kom saam",
         "linked_source_outside_named": "wys “{{source}}”, ’n databasis wat hierdie invoer nie ingesluit het nie — sluit daardie databasis by die invoer in en dit kom saam",
-        "linked_source_unavailable": "Notion het nie die databasis wat dit wys aan hierdie verbinding gegee nie",
+        "linked_source_unavailable": "Notion het nie die oorspronklike databasis van hierdie aansig aan hierdie verbinding gegee nie",
         "view_type_unsupported": "’n aansiguitleg wat Leafen nie het nie",
         "object_name_ambiguous": "verskeie rye deel die naam, daarom is dit nie gekoppel nie",
         "view_setting_omitted": "party aansiginstellings het nie oorgekom nie",
         "view_property_unresolved": "’n aansig wat na ’n eienskap verwys wat nie oorgekom het nie",
         "stale_hidden_view_property_setting_ignored": "’n versteekte instelling van ’n eienskap wat nie meer bestaan nie, is weggelaat",
         "view_row_order_unavailable": "Notion gee nie ’n ryvolgorde wat met die hand gestel is nie",
+        "view_subitems_not_said": "die databasis het ’n relasie wat soos dié van sy subitems lyk, maar Notion sê nie of hulle aan is nie — as jy hulle gebruik het, skakel Subitems aan in die databasis se Meer instellings in Leafen en kies daardie relasie",
         "view_subitems_relation_unknown": "Notion sê nie watter relasie die subitems onder mekaar plaas nie — skakel Subitems aan in die databasis se Meer instellings in Leafen en kies dit",
         "property_values_preserved": "as teks bewaar soos Notion dit gewys het, soos die plan gekies het",
         "page_not_given": "weggelaat, want Notion het dit nie aan hierdie verbinding gegee nie",
@@ -318,7 +328,8 @@
         "moved_not_given": "hierdie keer nie deur Notion aan hierdie verbinding gegee nie; gelaat soos dit geskuif is",
         "synced_block_not_given": "weggelaat, want Notion het nie die oorspronklike daarvan aan hierdie verbinding gegee nie",
         "link_target_not_given": "weggelaat, want Notion het nie die bladsy waarna dit wys, aan hierdie verbinding gegee nie",
-        "template_not_given": "weggelaat, want Notion het dit nie aan hierdie verbinding gegee nie"
+        "template_not_given": "weggelaat, want Notion het dit nie aan hierdie verbinding gegee nie",
+        "row_not_given": "ander rye het ’n relasie daarmee, maar dit is weggelaat, want Notion het dit nie aan hierdie verbinding gegee nie"
       }
     },
     "notGiven_one": "Nie deur Notion aan hierdie verbinding gegee nie: {{count}} — kyk daarna voordat jy ophou om Notion te gebruik.",
@@ -370,7 +381,18 @@
     "formValues_one": "{{count}} ingetikte waarde in ’n vormveld is nie ingevoer nie",
     "formValues_other": "{{count}} ingetikte waardes in vormvelde is nie ingevoer nie",
     "pdfParts_one": "{{count}} deel van ’n PDF kon nie gelees word nie",
-    "pdfParts_other": "{{count}} dele van ’n PDF kon nie gelees word nie"
+    "pdfParts_other": "{{count}} dele van ’n PDF kon nie gelees word nie",
+    "otherFiles_one": "{{count}} lêer het nie ’n bladsy geword nie",
+    "otherFiles_other": "{{count}} lêers het nie bladsye geword nie",
+    "automationsToChoose_one": "{{count}} outomatisering het gepouseer deurgekom: kies die volgende weer, en skakel dit dan aan",
+    "automationsToChoose_other": "{{count}} outomatiserings het gepouseer deurgekom: kies die volgende weer, en skakel hulle dan aan",
+    "buttonsToChoose_one": "{{count}} knoppie het aksies wat weer gekies moet word",
+    "buttonsToChoose_other": "{{count}} knoppies het aksies wat weer gekies moet word"
+  },
+  "chooseAgain": {
+    "actions_one": "aksie {{numbers}}",
+    "actions_other": "aksies {{numbers}}",
+    "trigger": "sy sneller of die aansig waarop dit van toepassing is"
   },
   "archive": {
     "targetNotFresh": "’n Leafen-lêer kan net in ’n leë werkruimte ingevoer word. Kies “Nuwe werkruimte” in die werkruimtekieslys, dan “Voer in vanaf ander Leafen”, en dit word daar ingevoer.",
@@ -392,6 +414,17 @@
     "copied": "Die werkruimte-inhoud is veilig gekopieer",
     "leftOut_one": "Alles het ingekom behalwe {{count}} plek, wat leeg of eenvoudiger is as voorheen: {{pages}}",
     "leftOut_other": "Alles het ingekom behalwe {{count}} plekke, wat leeg of eenvoudiger is as voorheen: {{pages}}",
+    "lost": {
+      "icon": "ikoon",
+      "cover": "omslag",
+      "style": "styl",
+      "reactions": "reaksies",
+      "verification": "verifikasie",
+      "wiki": "wiki-instellings",
+      "times": "datums",
+      "people": "wie dit geskep het",
+      "formatting": "teksformatering"
+    },
     "openFirstPage": "Maak eerste bladsy oop",
     "diagnosticId": "Diagnostiese ID: {{id}}",
     "errorDetail": "Tegniese besonderhede: {{detail}}",
@@ -406,10 +439,14 @@
     "intoWorkspaceBody": "Hierdie werkruimte het reeds bladsye, so {{name}} kom as ’n skuif in: kies die bladsy waaronder dit gaan en kyk wat skuif, en dit kom saam met sy relasies en lêers. Om dit heeltemal as ’n eie werkruimte te herstel, skep ’n nuwe werkruimte.",
     "intoWorkspaceBodyChoose": "Hierdie werkruimte het reeds bladsye, so ’n Leafen-lêer kom as ’n skuif in, onder ’n bladsy wat jy kies, met sy relasies en lêers. Om een heeltemal as ’n eie werkruimte te herstel, skep ’n nuwe werkruimte.",
     "intoWorkspace": "Bring dit in",
+    "againTitle": "Voer ’n Leafen-lêer weer in",
+    "againBody": "Wat in {{name}} is, is al vantevore in <place>{{place}}</place> in hierdie werkruimte ingevoer. As jy dit weer invoer, word wat nuut is daar bygevoeg en wat in die lêer verander het, opgedateer. Wat jy net hier verander het, bly; waar die lêer ook verander het, neem die lêer se weergawe die plek daarvan in, en jy sal sien waar dit was.",
+    "again": "Voer dit weer in",
     "moveTitle": "Bring ’n Leafen-lêer in",
     "moveRefused": "Kon nie die Leafen-lêer lees nie. Voer dit weer vanuit Leafen uit en probeer nog ’n keer.",
     "moveRefusedWhy": "Kon nie die Leafen-lêer lees nie — {{detail}}. Voer dit weer vanuit Leafen uit en probeer nog ’n keer.",
     "notLeafenFile": "Hierdie ZIP is nie ’n Leafen-lêer nie. As ’n ander app dit uitgevoer het, sit dit in “{{box}}” hierbo by Invoer.",
+    "fileNewer": "Hierdie lêer is met ’n nuwer weergawe van Leafen gemaak, so dit kan nog nie hier gelees word nie. Dateer Leafen op hierdie bediener op, dan kan dit ingevoer word.",
     "fileDamaged": "Die Leafen-lêer is beskadig of is weer deur ’n ander program ingepak, en kon dus nie gelees word nie. Kies die lêer soos Leafen dit uitgevoer het, of voer dit weer vanuit Leafen uit.",
     "fileStopped": "Leafen het gestop terwyl dit hierdie lêer ingevoer het. Probeer weer.",
     "moveEarlierFailed": "Kon nie laai wat vantevore uit Leafen-lêers ingevoer is nie",
@@ -420,6 +457,11 @@
     "moveAgain": "Om weer in te voer, voer dieselfde bladsye weer vanuit Leafen uit en kies daardie lêer op die Leafen-kaart in Invoer."
   },
   "csvWindow": {
+    "notCsv": {
+      "excel": "Dit is ’n Excel-lêer. Stoor dit as CSV in Excel en kies dan daardie lêer.",
+      "spreadsheet": "Dit is ’n sigblad. Voer dit as CSV uit vanuit die program wat dit gemaak het en kies dan daardie lêer.",
+      "other": "Dit is nie ’n CSV-lêer nie. Kies ’n tabel wat as CSV gestoor is."
+    },
     "location": "Invoerligging",
     "searchPages": "Soek bladsye…",
     "searchPagesOrDatabases": "Soek bladsye of databasisse…",
@@ -537,7 +579,16 @@
     "tooMany_other": "Jy kan tot {{count}} lêers op 'n slag kies.",
     "tooLarge": "Elke lêer kan tot {{size}} MiB groot wees.",
     "remove": "Verwyder {{name}}",
-    "continue": "Gaan voort"
+    "continue": "Gaan voort",
+    "linkedNotes": {
+      "markdown": "Hierdie notas skakel na mekaar. Skuif hulle met Markdown-gereedskap, in die inprop Invoergereedskapkis, om hul skakels en prente te behou. As jy hier voortgaan, bly [[skakels]] as teks.",
+      "logseq": "Hierdie notas skakel na mekaar. Skuif hulle met die Logseq-gereedskap, in die inprop Invoergereedskapkis, om hul skakels en prente te behou. As jy hier voortgaan, bly [[skakels]] as teks."
+    },
+    "linkedNotesMove": {
+      "markdown": "Skuif met Markdown-gereedskap",
+      "logseq": "Skuif met die Logseq-gereedskap"
+    },
+    "linkedNotesInstall": "Installeer Invoergereedskapkis"
   },
   "history": {
     "planChanged": "Die plan het verander. As jy weer invoer, word dinge volgens die nuwe plan geskuif.",
@@ -711,7 +762,7 @@
     "phaseStill": "al {{time}} onveranderd — dit gaan vanself voort",
     "phaseReadMadeLater": "{{read}}. Leafen skep alles sodra die lees klaar is.",
     "phaseReadChangesLater": "{{read}}. Alles van die laaste voltooide skuif ({{time}}) is hier; sodra die lees klaar is, verander net wat in Notion verander het.",
-    "tally": "{{made}} nuut gemaak · {{changed}} verander · {{kept}} onveranderd gelaat",
+    "tally": "Met elke blok ook getel: {{made}} nuut gemaak · {{changed}} verander · {{kept}} onveranderd gelaat",
     "openReport": "Maak die invoerverslag oop",
     "closeAnytime": "Jy kan hierdie venster sluit. Die invoer gaan voort, en jy kry ’n kennisgewing in jou inkassie wanneer dit klaar is of stop.",
     "stopped": "Die invoer het gestop.",
@@ -742,6 +793,12 @@
     "draftFailed": "Kon nie die invoer voorberei nie. Probeer weer.",
     "done": "Invoer voltooi",
     "moved": "Oorgedra: bladsye {{pages}} · databasisse {{databases}} · rye {{rows}}",
+    "overwritten_one": "{{shown}} plek wat ook hier verander is, is deur die bron se verandering vervang",
+    "overwritten_other": "{{shown}} plekke wat ook hier verander is, is deur die bron se veranderinge vervang",
+    "overwrittenWas": "Voorheen:",
+    "overwrittenWasEmpty": "leeg",
+    "overwrittenMore_one": "Nog {{shown}} is in die invoerverslag.",
+    "overwrittenMore_other": "Nog {{shown}} is in die invoerverslag.",
     "movedPlanned": "Die plan het {{pages}} bladsye · {{databases}} databasisse · {{rows}} rye gehad.",
     "movedFewer": "Wat minder as die plan is, het Notion nie vir die uitvoering gegee nie: dinge wat ná die skandering in Notion uitgevee of geskuif is, of ’n bron wat nie met hierdie verbinding gedeel is nie.",
     "movedMore": "Wat meer as die plan is, het die uitvoering buite die skandering gevind: dit lees in die liggame van rye in, waar dit bladsye en databasisse gevind het wat die skandering gemis het, of hulle is ná die skandering in Notion geskep of by hierdie verbinding gevoeg.",
@@ -865,14 +922,17 @@
     "stagingName": "Skuif tans vanaf {{name}}",
     "bundleRefused": "Kon nie die bundel invoer nie. Probeer om dit weer in die inprop te skep.",
     "bundleRefusedWhy": "Kon nie die bundel invoer nie — {{detail}}. Maak dit in die inprop reg en skep dit weer.",
+    "refusalDetails": "Besonderhede",
     "bundleUnreadable": "Kon nie die bundellêer lees wat die inprop gemaak het nie. Probeer om dit weer in die inprop te skep.",
     "bundleNotFitting": "Leafen kan nie sommige dele van die bundel invoer wat die inprop gemaak het nie. Skep dit weer in die inprop, en as dit nie help nie, laat die maker van die inprop weet.",
     "bundleStopped": "Leafen het gestop terwyl dit die bundel ingebring het. Probeer weer.",
     "allRoots": "Kies alles",
     "moreRoots": "Hierdie is ook op die boonste vlak van die lêer, maar is nie verlede keer ingevoer nie. Kies enigeen om nou in te voer.",
     "again": "Voer tans weer in uit die nuwe bondel",
-    "againLead": "Voer die laaste plan weer uit: wat nuut is, kom in; wat in {{name}} verander het, word opgedateer; en wat jy in hierdie werkruimte verander het, bly.",
-    "earlier": "Jy het al vantevore vanaf hierdie hulpmiddel na hierdie werkruimte geskuif. As jy dieselfde inhoud weer skuif, gaan daardie invoer voort; enigiets anders word apart geskuif.",
+    "renamed_one": "{{count}} nota is blykbaar hernoem of geskuif, so dit is twee keer hier: een keer soos dit was en een keer soos dit nou is. As jy iets by die vroeëre een gevoeg het, neem dit na die latere een oor en skuif die vroeëre een na die asblik.",
+    "renamed_other": "{{count}} notas is blykbaar hernoem of geskuif, so elkeen is twee keer hier: een keer soos dit was en een keer soos dit nou is. As jy iets by ’n vroeëre een gevoeg het, neem dit na die latere een oor en skuif die vroeëre een na die asblik.",
+    "againLead": "Voer die laaste plan weer uit: wat nuut is, kom in, en wat in {{name}} verander het, word opgedateer. Wat jy net in hierdie werkruimte verander het, bly; waar {{name}} ook verander het, neem die weergawe daarvandaan die plek daarvan in, en jy sal sien waar dit was.",
+    "earlier": "Jy het al vantevore vanaf hierdie hulpmiddel na hierdie werkruimte geskuif. As jy dieselfde inhoud weer skuif, gaan daardie invoer voort; enigiets anders word apart geskuif. Wanneer dit voortgaan, word wat jy hier verander het, vervang waar die hulpmiddel se weergawe ook verander het.",
     "earlierFailed": "Kon nie laai wat vroeër vanaf hierdie hulpmiddel geskuif is nie",
     "driveVaults": "Obsidian-kluise in jou skyf",
     "driveVaultsFailed": "Kon nie die kluise in jou skyf laai nie",
@@ -886,6 +946,7 @@
       "import": "Kontroleer tans die bondel en voer dit in"
     },
     "stagingLead": "Wanneer dit klaar is, verskyn 'n konsep van wat skuif. Hierdie plek word uitgevee sodra die invoer klaar is.",
+    "stagingLeadAgain": "Sodra die bundel in is, gaan die laaste invoer met sy plan voort. Die tydelike werkruimte wat die bundel bevat, word uitgevee sodra die invoer klaar is.",
     "findTitle": "Vind meer inproppe",
     "findMore": "Inproppe wat inhoud uit ander gereedskap skuif",
     "findFirst": "Inproppe wat inhoud uit gereedskap soos Obsidian skuif",

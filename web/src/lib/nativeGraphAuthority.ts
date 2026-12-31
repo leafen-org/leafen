@@ -182,37 +182,41 @@ export function saveRowsShownAtOnce(
   setGraph: Dispatch<SetStateAction<ContentGraph>>,
   editedBy?: string,
 ) {
+  const operations = rows.map((row): GraphOperation => ({ kind: "upsertRow", row: rowPlaceAsWritten(graph, row) }));
+  return saveShownAtOnce(graph, fallbackPageId, operations, persist, isCurrent, () => showRowsChanged(graph, rows, operations, setGraph, editedBy));
+}
+
+/** Draws rows changed here (saveRowsShownAtOnce), and with them the rows `operations`, the change as it is sent, moves along their dependencies. */
+export function showRowsChanged(graph: ContentGraph, rows: readonly GraphRow[], operations: readonly GraphOperation[],
+  setGraph: Dispatch<SetStateAction<ContentGraph>>, editedBy?: string) {
   const byId = new Map(rows.map((row) => [row.id, row]));
   const moved = rows.some((row) => graph.rows[rowPlace(graph.rows, row.id)]?.position !== row.position);
-  const operations = rows.map((row): GraphOperation => ({ kind: "upsertRow", row: rowPlaceAsWritten(graph, row) }));
-  return saveShownAtOnce(graph, fallbackPageId, operations, persist, isCurrent, () => {
-    const now = new Date().toISOString();
-    const edited = (row: GraphRow) => ({ ...row, updatedAt: now, ...(editedBy ? { lastEditedBy: editedBy } : {}) });
-    setGraph((current) => {
-      const mirrored = mirroredRelationValues(current, byId);
-      const shown = new Map<number, GraphRow>();
-      // The rows changed and those they mirror into, in their order, found by their places, not by going over every row.
-      const places = [...new Set([...byId.keys(), ...mirrored.keys()])].map((rowId) => rowPlace(current.rows, rowId))
-        .filter((index) => index >= 0).sort((left, right) => left - right);
-      for (const index of places) {
-        const item = current.rows[index];
-        const change = byId.get(item.id);
-        const mirror = mirrored.get(item.id);
-        const merged = change ? { ...item, ...change, values: { ...item.values, ...valuesAsShown(change.values) } } : item;
-        // A card moved within its group keeps its values, and its last edit.
-        const changed = change && Object.entries(change.values).some(([id, cell]) => JSON.stringify(cell) !== JSON.stringify(item.values[id]));
-        const drawn = changed ? edited(merged) : merged;
-        shown.set(index, mirror ? { ...edited(drawn), values: { ...drawn.values, ...mirror } } : drawn);
-      }
-      // Changed in place, the rows are this screen's own change wherever they are named (graphRowNames.ts): made as a
-      // new list, a row's title typed read as a read of the row, which a name noted for it before (its template's icon
-      // come in place) stood over — the table drew the old title, and the row's next cell change wrote it back.
-      const next = shown.size ? replaceItems(current.rows, shown) : current.rows;
-      return { ...current, rows: moved ? [...next].sort(compareGraphOrder) : next };
-    });
-    // The rows the change moves along their dependencies show with it, in the same frame.
-    showDependencyShifts(graph, operations, setGraph);
+  const now = new Date().toISOString();
+  const edited = (row: GraphRow) => ({ ...row, updatedAt: now, ...(editedBy ? { lastEditedBy: editedBy } : {}) });
+  setGraph((current) => {
+    const mirrored = mirroredRelationValues(current, byId);
+    const shown = new Map<number, GraphRow>();
+    // The rows changed and those they mirror into, in their order, found by their places, not by going over every row.
+    const places = [...new Set([...byId.keys(), ...mirrored.keys()])].map((rowId) => rowPlace(current.rows, rowId))
+      .filter((index) => index >= 0).sort((left, right) => left - right);
+    for (const index of places) {
+      const item = current.rows[index];
+      const change = byId.get(item.id);
+      const mirror = mirrored.get(item.id);
+      const merged = change ? { ...item, ...change, values: { ...item.values, ...valuesAsShown(change.values) } } : item;
+      // A card moved within its group keeps its values, and its last edit.
+      const changed = change && Object.entries(change.values).some(([id, cell]) => JSON.stringify(cell) !== JSON.stringify(item.values[id]));
+      const drawn = changed ? edited(merged) : merged;
+      shown.set(index, mirror ? { ...edited(drawn), values: { ...drawn.values, ...mirror } } : drawn);
+    }
+    // Changed in place, the rows are this screen's own change wherever they are named (graphRowNames.ts): made as a
+    // new list, a row's title typed read as a read of the row, which a name noted for it before (its template's icon
+    // come in place) stood over — the table drew the old title, and the row's next cell change wrote it back.
+    const next = shown.size ? replaceItems(current.rows, shown) : current.rows;
+    return { ...current, rows: moved ? [...next].sort(compareGraphOrder) : next };
   });
+  // The rows the change moves along their dependencies show with it, in the same frame.
+  showDependencyShifts(graph, operations, setGraph);
 }
 
 /**

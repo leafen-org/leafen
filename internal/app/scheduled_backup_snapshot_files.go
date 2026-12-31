@@ -17,17 +17,17 @@ import (
 
 // walkScheduledBackupFiles calls keep for every file of the data folder a
 // snapshot, or the replica, keeps, by its place in the folder.
-func walkScheduledBackupFiles(ctx context.Context, dataRoot string, keep func(path, relative string, entry fs.DirEntry) error) error {
-	return dataFolderWalk{leavesOut: dataFolderLeftOut, keep: keep}.walk(ctx, dataRoot)
+func walkScheduledBackupFiles(ctx context.Context, app core.App, dataRoot string, keep func(path, relative string, entry fs.DirEntry) error) error {
+	return dataFolderWalk{leavesOut: dataFolderLeftOut, keep: keep}.carryingImportFiles(app).walk(ctx, dataRoot)
 }
 
 // countScheduledBackupFiles is how many files, and bytes, a snapshot of the
 // data folder goes through, for its progress; a file it can't read counts
 // as the run finds it.
-func countScheduledBackupFiles(ctx context.Context, dataRoot string) (int64, int) {
+func countScheduledBackupFiles(ctx context.Context, app core.App, dataRoot string) (int64, int) {
 	var bytes int64
 	files := 0
-	_ = walkScheduledBackupFiles(ctx, dataRoot, func(_, _ string, entry fs.DirEntry) error {
+	_ = walkScheduledBackupFiles(ctx, app, dataRoot, func(_, _ string, entry fs.DirEntry) error {
 		if info, err := entry.Info(); err == nil {
 			bytes += info.Size()
 			files++

@@ -2,9 +2,11 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DbProperty } from "@/lib/types";
 import type { FormulaScopeName } from "@/components/database/formulaEditorModel";
+import { formulaPageField } from "@/components/database/formulaReferences";
 import { MentionMenu } from "@/components/editor/MentionMenu";
 import { blockItemLabels } from "@/components/editor/blockItemLabels";
 import type { BlockPickerSnapshot, InlineMenuAnchor, MentionItem } from "@/components/editor/blockPickerModel";
+import { automationPageFieldLabel } from "./automationFormulaNames";
 
 const RUN_NAMES = new Set(["executionActor", "pageCreator", "executionTime", "executionDate", "triggerPage"]);
 
@@ -38,7 +40,10 @@ export function AutomationMentionMenu({ menu, names, properties, snapshot }: {
     const shown = (label: string) => !query || label.toLowerCase().includes(query);
     if (propertiesOpen) {
       // A page button's page lists its own fields in its own words ("‹ 이 페이지의 속성", "생성자:").
-      const fields = ownPage?.fields ?? properties.map((property) => ({ property, label: property.name }));
+      const fields = ownPage?.fields ?? properties.map((property) => {
+        const pageField = property.id.startsWith("page:") ? formulaPageField([], property.name) : undefined;
+        return { property, label: pageField ? automationPageFieldLabel(t, pageField) : property.name };
+      });
       return fields.filter(({ label }) => shown(label)).map(({ property, label }) => ({
         kind: "automation", id: `property:${property.id}`, label, description: "", icon: "", groupLabel: "",
         token: `triggerPage.prop(${JSON.stringify(property.name)})`, tokenType: property.type,

@@ -3,8 +3,12 @@ import { graphWireBounds } from "@/contentGraph";
 import type { ExternalSince } from "@/lib/authenticatedContentGraph";
 import type { Session } from "@/types";
 
-/** Another page a page shows rows of, the position of its changes, and whether it is in the trash. */
-export type ExternalPage = { pageId: string; revision: number; inTrash?: boolean };
+/**
+ * Another page a page shows rows of, the position of its changes, whether it
+ * is in the trash, and whether a database shown of it is being taken back
+ * there (lib/heldDatabases.ts).
+ */
+export type ExternalPage = { pageId: string; revision: number; inTrash?: boolean; held?: boolean };
 
 /** Where the changes of the other pages a page shows rows of stand now (its linked databases' sources, its relations' targets). */
 export async function readExternalRevisions(session: Session, pageId: string): Promise<ExternalPage[]> {
@@ -17,7 +21,7 @@ export async function readExternalRevisions(session: Session, pageId: string): P
 /**
  * The pages whose changes moved on, each with the position the page showed,
  * when only that happened; null when a page came or left, went to the trash
- * or came back, or its position went back, or more pages moved on than one
+ * or came back, was held or is held no more, or its position went back, or more pages moved on than one
  * read takes the changes of (graphWireBounds.externalPages, as the server
  * holds), and the page is read whole (2026-11-25: 101 pages that all changed
  * between two checks were asked for, refused, and asked again every 20
@@ -28,7 +32,8 @@ export function pagesMovedOn(known: readonly ExternalPage[], now: readonly Exter
   const moved: ExternalSince[] = [];
   for (const [index, page] of now.entries()) {
     const before = known[index];
-    if (before.pageId !== page.pageId || Boolean(before.inTrash) !== Boolean(page.inTrash) || page.revision < before.revision) return null;
+    if (before.pageId !== page.pageId || Boolean(before.inTrash) !== Boolean(page.inTrash)
+      || Boolean(before.held) !== Boolean(page.held) || page.revision < before.revision) return null;
     if (page.revision > before.revision) moved.push({ pageId: page.pageId, since: before.revision });
   }
   return moved.length > 0 && moved.length <= graphWireBounds.externalPages ? moved : null;

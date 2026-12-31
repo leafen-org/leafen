@@ -104,7 +104,7 @@ func inlineDatabaseTitleSpansAsRead(app core.App, closer func() searchMentionClo
 			if !slices.ContainsFunc(spans, func(span graphTextSpan) bool { return span.Mention != "" }) {
 				continue
 			}
-			if read, _ := typedSpansAsRead(spans, closer); spelledName(read) == database.Title {
+			if read, _ := nameSpansAsRead(spans, closer); spelledName(read) == database.Title {
 				database.TitleSpans = read
 				break
 			}

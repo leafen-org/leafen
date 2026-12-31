@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"strings"
 )
 
@@ -15,11 +16,12 @@ import (
 
 // codexConnectHead is what a Codex script says at its head.
 func codexConnectHead(facts agentConnectScriptFacts) string {
-	return agentScriptHead("#", "Leafen at "+facts.Origin+" connects Codex, for every folder, for the person whose one-time code this is:",
+	return agentScriptHead("#", slices.Concat([]string{"Leafen at " + facts.Origin + " connects Codex, for every folder, for the " +
+		"person whose one-time code this is:",
 		"- A table in Codex's config.toml at this Leafen whose key works already, as that person, is kept: nothing is traded.",
-		"- Otherwise the code is traded for that person's key, and Leafen's table goes at the end of config.toml under a name it "+
-			"doesn't hold yet ("+strings.Join(facts.Names, ", ")+"): nothing is removed or overwritten, and the key shows in no output.",
-		"- Then it says what is left to do.")
+		"- Otherwise the code is traded for that person's key, and Leafen's table goes at the end of config.toml under a name it " +
+			"doesn't hold yet (" + strings.Join(facts.Names, ", ") + "): nothing is removed or overwritten, and the key shows in no output."},
+		agentKeptPagesHead(facts.Reach), []string{"- Then it says what is left to do."})...)
 }
 
 // codexHeldLine is the POSIX shell that checks each table of Codex's
@@ -123,10 +125,10 @@ const codexAddFailed = "Codex's config.toml didn't take Leafen's table. " + clau
 // codexAddedLines are what is left once Leafen's table went in: where
 // Leafen is, and the instruction lines, which go where the person chooses.
 func codexAddedLines(facts agentConnectScriptFacts) []string {
-	return append([]string{"Leafen is in Codex's settings for every folder. Left to do: a line to your person, in their language, " +
-		"that Codex can now use Leafen in any folder, and that if they'd rather keep it to one folder, they only have to say so. " +
-		"Codex adds a server for every folder, so then the lines go in that folder's own AGENTS.md alone, out of {file}, which " +
-		"alone keeps Leafen to it.", agentInstructionLinesAsk("{file}", "{here}")},
+	return append(append(agentKeptPagesTell(facts.Reach, "{entry}"), "Leafen is in Codex's settings for every folder. Left to do: a line to your person, in their language, "+
+		"that Codex can now use Leafen in any folder, and that if they'd rather keep it to one folder, they only have to say so. "+
+		"Codex adds a server for every folder, so then the lines go in that folder's own AGENTS.md alone, out of {file}, which "+
+		"alone keeps Leafen to it.", agentInstructionLinesAsk("{file}", "{here}")),
 		strings.Split(agentInstructionLines(facts.LinesOrigin), "\n")...)
 }
 

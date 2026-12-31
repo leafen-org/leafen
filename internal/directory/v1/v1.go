@@ -177,7 +177,7 @@ func (api *API) administrator(response http.ResponseWriter, request *http.Reques
 	}
 	allowed, err := api.administers(request.Context(), person.UserID)
 	if err != nil {
-		writeBackendError(response)
+		writeBackendError(response, err)
 		return
 	}
 	if !allowed {

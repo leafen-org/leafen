@@ -11,6 +11,7 @@
   "codeTitle": "Conserva il codice di recupero",
   "codeLoading": "Creazione del codice di recupero in corso…",
   "codeKept": "Ho salvato questo codice altrove, non su questo server",
+  "codeRemade": "Nel frattempo il codice di recupero è stato cambiato altrove, quindi ne è stato creato uno nuovo. Butta via quello che hai visto prima e conserva quello mostrato ora.",
   "show": "Mostralo",
   "showNote": "Viene mostrato solo a te e solo questa volta. Il tuo agente non lo vede mai.",
   "ended": "Questa operazione è terminata. Chiedi al tuo agente di prepararla di nuovo.",

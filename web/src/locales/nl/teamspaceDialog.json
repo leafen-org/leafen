@@ -234,9 +234,32 @@
     "inviteLinkLoadFailed": "Kan de uitnodigingslink niet laden.",
     "inviteLinkChangeFailed": "Kan de uitnodigingslink niet wijzigen. Probeer het opnieuw."
   },
+  "archivedAsk": {
+    "card_one": "{{count}} gearchiveerde teamspace weer openstellen?",
+    "card_other": "{{count}} gearchiveerde teamspaces weer openstellen?",
+    "cardBody": "De pagina's zijn nu gesloten voor de workspace. Kies of je ze weer openstelt of gesloten houdt.",
+    "title": "Gearchiveerde teamspaces weer openstellen voor de workspace?",
+    "body": "Als je nu een teamspace archiveert, blijven de pagina's open voor de workspace. De teamspaces hieronder zijn vóór die wijziging gearchiveerd, en alleen de mensen in zo'n teamspace kunnen de pagina's ervan openen. Ze blijven gesloten voor de workspace, tenzij je ervoor kiest ze open te stellen.",
+    "gives": {
+      "view": "Na openstelling kan elk lid van de workspace de pagina's bekijken",
+      "comment": "Na openstelling kan elk lid van de workspace de pagina's bekijken en erop reageren",
+      "edit": "Na openstelling kan elk lid van de workspace de pagina's bewerken",
+      "full_access": "Na openstelling heeft elk lid van de workspace volledige toegang tot de pagina's"
+    },
+    "open": "Weer openstellen",
+    "openNamed": "{{name}} weer openstellen",
+    "keepShut": "Niet openstellen",
+    "keepShutNamed": "{{name}} niet openstellen",
+    "keepAllShut": "Geen enkele openstellen",
+    "later": "Later",
+    "opened": "De pagina's in {{name}} zijn weer open voor de workspace.",
+    "keptShut": "{{name}} blijft gesloten voor de workspace.",
+    "keptAllShut_one": "{{count}} teamspace blijft gesloten voor de workspace.",
+    "keptAllShut_other": "{{count}} teamspaces blijven gesloten voor de workspace."
+  },
   "archiveConfirm": {
     "title": "Deze teamspace archiveren?",
-    "body": "Alle leden verliezen toegang en de teamspace verdwijnt uit hun zijbalken. Typ de naam om door te gaan.",
+    "body": "De teamspace verdwijnt uit de zijbalk van elk lid. Wie de pagina's nu kan openen, kan dat daarna nog steeds, via een link of door te zoeken. Typ de naam van de teamspace om door te gaan.",
     "nameLabel": "Naam van teamspace",
     "mismatch": "Typ “{{name}}” om door te gaan",
     "confirm": "Teamspace archiveren"

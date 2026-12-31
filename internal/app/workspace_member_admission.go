@@ -36,6 +36,9 @@ type workspaceMemberAdmissionRequest struct {
 	// them as one (workspace_invitation_restricted.go); someone already a
 	// member keeps their role.
 	Restricted bool
+	// AskedBy is who asked for the person, where the actor adds them by
+	// approving a request (grantAccessRequest): the log names them.
+	AskedBy string
 	// Request is the actor's own request, where there is one, whose language
 	// an emailed invitation is written in (serverTextLanguageIn).
 	Request context.Context
@@ -55,7 +58,7 @@ func admitWorkspaceMember(app core.App, request workspaceMemberAdmissionRequest)
 	}
 	invite := func(txApp core.App, authorization workspaceAuthorization) error {
 		mail, err := inviteWorkspaceMember(request.Request, txApp, request.WorkspaceID, authorization.Organization.OrganizationID,
-			request.ActorID, request.Email, time.Now().UTC())
+			request.ActorID, request.Email, request.AskedBy, time.Now().UTC())
 		result.Accepted.Invited, result.Accepted.InviteEmail, result.Accepted.MailWaitsUntil = err == nil, mail.Sent, mail.WaitsUntil
 		if err == nil && request.Message != "" {
 			_, err = txApp.DB().NewQuery(`UPDATE {{leafen_workspace_invitations}} SET [[invite_message]] = {:message}
@@ -155,6 +158,9 @@ func admitWorkspaceMember(app core.App, request workspaceMemberAdmissionRequest)
 		metadata := map[string]any{"role": workspaceRoleMember}
 		if request.Restricted {
 			metadata["restricted"] = true
+		}
+		if request.AskedBy != "" {
+			metadata[organizationAuditAskedByKey] = request.AskedBy
 		}
 		cursor, err := addWorkspaceMember(txApp, request.WorkspaceID, authorization.Organization.OrganizationID,
 			request.ActorID, memberID, now, metadata)

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import { LeafenApiError } from "@/apiTransport";
 import { administratorErrorCodes, type AdministratorServerResetState } from "@/administratorWire.generated";
+import { enterpriseLegalHoldErrorCodes } from "@/enterpriseLegalHoldWire.generated";
 import { AccountSecurityDialog } from "@/components/account/AccountSecurityDialog";
 import { CompanyLoginConfirm, companyProofRefusal, confirmsByLogin, type CompanyProof, type CompanyWays } from "@/components/account/CompanyLoginConfirm";
 import cardStyles from "@/components/account/AccountCardDialog.module.css";
@@ -18,6 +19,9 @@ import { typedNameMatches } from "../../../../shared-web/src/typedName";
 
 /** What the owner proved it with: a password typed, or a passkey prompt answered. */
 export type ServerResetProof = { password: string } | { passkeyTicket: string; passkeyCredential: Record<string, unknown> } | CompanyProof;
+
+/** A hold put in force since the page was read. */
+const LEGAL_HOLD = enterpriseLegalHoldErrorCodes.preventsPermanentDelete;
 
 /** What a company's login is gone through again for to reset the server by it (the server's server_reset_confirm.go). */
 const RESETTING = "server.reset";
@@ -171,6 +175,7 @@ export function serverResetMessage(error: unknown, target: string, t: TFunction,
     if (error.code === administratorErrorCodes.serverResetPasskeyElsewhere) return t("reset.passkeyElsewhere");
     if (error.code === administratorErrorCodes.administratorServerOwnerOnly) return t("reset.ownerOnly");
     if (error.code === administratorErrorCodes.scheduledBackupNoSpace) return t("reset.noSpace");
+    if (error.code === LEGAL_HOLD) return t("reset.legalHold");
   }
   // The login gone through again proved nothing: made as someone else, or not finished in time.
   return (login && companyProofRefusal(error, login.email, t, null, login.google)) || restoreMessage(error, target, t);

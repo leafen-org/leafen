@@ -79,6 +79,9 @@ type Backend struct {
 	// Room refuses size more bytes when the data disk hasn't the room for
 	// them above the floor the server keeps free.
 	Room func(size int64) error
+	// Clearing takes the folder alone, for letting go of bytes at once (LetGo),
+	// until release; not alone while a backup reads it, which would miss them.
+	Clearing func() (release func(), alone bool, err error)
 }
 
 // Reader is bytes opened for reading from any point: a service answers them
@@ -107,8 +110,8 @@ var installed struct {
 // Install hands the package the server's store of bytes; the server calls
 // it as it starts serving.
 func Install(backend Backend) {
-	if backend.Write == nil || backend.Open == nil || backend.Delete == nil || backend.List == nil || backend.Room == nil {
-		panic("storedfiles: the server's store needs a way to write, open, delete and list bytes and to check the disk's room")
+	if backend.Write == nil || backend.Open == nil || backend.Delete == nil || backend.List == nil || backend.Room == nil || backend.Clearing == nil {
+		panic("storedfiles: the server's store needs a way to write, open, delete and list bytes, to check the disk's room and to be cleared alone")
 	}
 	installed.Lock()
 	defer installed.Unlock()

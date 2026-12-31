@@ -135,14 +135,19 @@ func (store folderBackupStore) local(relative string) string {
 // than filling this computer's disk at its path, where the folder made
 // would also stand in the way of the one coming back (2026-11-06).
 func (store folderBackupStore) MakeDir(relative string) error {
-	info, err := os.Stat(store.root)
-	if err != nil {
+	if err := store.placeThere(); err != nil {
 		return err
 	}
-	if !info.IsDir() {
-		return &fs.PathError{Op: "mkdir", Path: store.root, Err: fs.ErrNotExist}
-	}
 	return os.MkdirAll(store.local(relative), 0o700)
+}
+
+// placeThere is why the folder chosen isn't there: gone, or a file by its name.
+func (store folderBackupStore) placeThere() error {
+	info, err := os.Stat(store.root)
+	if err == nil && !info.IsDir() {
+		return &fs.PathError{Op: "open", Path: store.root, Err: fs.ErrNotExist}
+	}
+	return err
 }
 
 // Create writes beside the target and renames it into place once whole and

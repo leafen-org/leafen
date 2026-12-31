@@ -36,8 +36,9 @@ export function PageLayoutContentTabFields({ tab, phone = false, onChange }: {
   const { t } = useTranslation("pageLayout");
   const labels = databaseViewLabels();
   const fallback = t("contentTab");
-  const [name, setName, given] = useTypedOver(tab?.name || fallback);
+  const [name, setName, given] = useTypedOver(tab?.name || fallback, undefined, () => { rename(name); });
   const description = tab?.description ?? "";
+  const [words, setWords, wordsGiven] = useTypedOver(description, undefined, () => { describe(words); });
   const [describing, setDescribing] = useState(false);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -58,7 +59,9 @@ export function PageLayoutContentTabFields({ tab, phone = false, onChange }: {
   }
   function describe(value: string) {
     const next = value.trim();
-    if (next !== description) change({ description: next || undefined });
+    if (next === description) return;
+    wordsGiven();
+    change({ description: next || undefined });
   }
   return (
     <>
@@ -87,8 +90,9 @@ export function PageLayoutContentTabFields({ tab, phone = false, onChange }: {
         </span>
       </div>
       {describing || description ? (
-        <textarea ref={descriptionRef} className={viewStyles.viewDescription} rows={1} maxLength={2000} defaultValue={description}
+        <textarea ref={descriptionRef} className={viewStyles.viewDescription} rows={1} maxLength={2000} value={words}
           aria-label={labels.viewDescription} placeholder={labels.viewDescriptionPlaceholder} data-content-tab-description
+          onChange={(event) => setWords(event.currentTarget.value)}
           onKeyDown={(event) => {
             if (!fieldEnter(event) || event.shiftKey) return;
             event.preventDefault();

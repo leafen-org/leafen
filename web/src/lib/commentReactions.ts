@@ -1,5 +1,5 @@
 import type { CommentApi } from "@/commentApi";
-import type { CommentReaction, CommentRecord } from "@/commentWire.generated";
+import type { CommentReaction, CommentRecord, PageReactionResponse } from "@/commentWire.generated";
 import type { Session } from "@/types";
 import type { NativeComment } from "./commentService";
 import { sendInOrder } from "./ownWritesInFlight";
@@ -76,6 +76,28 @@ export function pageReactionsAfter(
   return { pageReactions: next, pageReactionPlaces: next.length > 0 ? reactionPlaces(next, places) : undefined };
 }
 
+// What has emoji on their way, and how many: an older press's answer shows nothing over a later one's.
+const going = new Map<string, number>();
+
+/** Sends in the order pressed, so a ⌘Z right after isn't there before what it takes back; `last`, none was pressed since. */
+async function sendPressed<T>(key: string, pageId: string, send: () => Promise<T>, settled: { landed: (answer: T, last: boolean) => void; refused: () => void }) {
+  going.set(key, (going.get(key) ?? 0) + 1);
+  let answer: T;
+  try {
+    answer = await sendInOrder(pageId, send);
+  } catch (error) {
+    if (left(key)) settled.refused();
+    throw error;
+  }
+  settled.landed(answer, left(key));
+}
+
+function left(key: string) {
+  const count = (going.get(key) ?? 1) - 1;
+  if (count > 0) going.set(key, count); else going.delete(key);
+  return count <= 0;
+}
+
 /**
  * Adds or takes back the person's emoji on a comment. The comment shows
  * the change at once and the server's answer when it comes; a refusal
@@ -85,19 +107,18 @@ export async function reactToComment(
   store: CommentReactionStore, pageId: string, comment: NativeComment, emoji: string, reacted: boolean,
 ) {
   store.supersedeRead(pageId);
-  const current = store.comments(pageId).find((item) => item.id === comment.id) ?? comment;
+  const shown = () => store.comments(pageId).find((item) => item.id === comment.id), current = shown() ?? comment;
   const places = reactionPlaces(current.reactions, current.reactionPlaces);
   const reactions = reactionsAfter(current.reactions, emoji, store.session.user.id, reacted, places);
-  store.replace(pageId, { ...current, reactions, reactionPlaces: reactionPlaces(reactions, places) });
-  try {
-    // In the order pressed, so a ⌘Z right after isn't there before what it takes back.
-    const response = await sendInOrder(pageId, () => store.transport.setCommentReaction(store.session, pageId, comment.id, { emoji, reacted }));
-    return store.land(pageId, response.comment);
-  } catch (error) {
-    const latest = store.comments(pageId).find((item) => item.id === comment.id);
-    if (latest) store.replace(pageId, { ...latest, reactions: current.reactions, reactionPlaces: current.reactionPlaces });
-    throw error;
-  }
+  let now = store.replace(pageId, { ...current, reactions, reactionPlaces: reactionPlaces(reactions, places) });
+  await sendPressed(comment.id, pageId, () => store.transport.setCommentReaction(store.session, pageId, comment.id, { emoji, reacted }), {
+    landed: ({ comment: record }, last) => { now = last ? store.land(pageId, record) : shown() ?? now; },
+    refused: () => {
+      const latest = shown();
+      if (latest) store.replace(pageId, { ...latest, reactions: current.reactions, reactionPlaces: current.reactionPlaces });
+    },
+  });
+  return now;
 }
 
 /**
@@ -105,33 +126,51 @@ export async function reactToComment(
  * comment: shown at once, the server's answer when it comes, and what was
  * shown before back on a refusal.
  */
-export async function reactToPage(store: CommentReactionStore, pageId: string, emoji: string, reacted: boolean) {
+export function reactToPage(store: CommentReactionStore, pageId: string, emoji: string, reacted: boolean) {
   store.supersedeRead(pageId);
   const before = store.pageReactions(pageId);
   const after = pageReactionsAfter(before, emoji, store.session.user.id, reacted);
-  store.showPageReactions(pageId, after.pageReactions, after.pageReactionPlaces);
-  try {
-    const response = await store.transport.setPageReaction(store.session, pageId, { emoji, reacted });
-    store.showPageReactions(pageId, response.reactions, response.reactionPlaces);
-  } catch (error) {
-    store.showPageReactions(pageId, before.pageReactions, before.pageReactionPlaces);
-    throw error;
-  }
+  return sendPageReactions(store, pageId, before, after, () => store.transport.setPageReaction(store.session, pageId, { emoji, reacted }));
 }
 
 /**
  * Resolves the page's reactions together: they leave at once, and come back
- * on a refusal.
+ * on a refusal. Answers what brings those back, or nothing where none were left.
  */
 export async function resolvePageReactions(store: CommentReactionStore, pageId: string) {
+  let resolvedAt: string | undefined;
   store.supersedeRead(pageId);
-  const before = store.pageReactions(pageId);
-  store.showPageReactions(pageId, []);
-  try {
-    const response = await store.transport.resolvePageReactions(store.session, pageId);
-    store.showPageReactions(pageId, response.reactions, response.reactionPlaces);
-  } catch (error) {
-    store.showPageReactions(pageId, before.pageReactions, before.pageReactionPlaces);
-    throw error;
-  }
+  await sendPageReactions(store, pageId, store.pageReactions(pageId), { pageReactions: [] }, async () => {
+    const answer = await store.transport.resolvePageReactions(store.session, pageId, {});
+    resolvedAt = answer.resolvedAt;
+    return answer;
+  });
+  return resolvedAt;
+}
+
+/** Brought back though someone else had resolved them first. */
+export class ReactionsResolvedElsewhere extends Error {
+  readonly status = 404;
+}
+
+/** Brings back the reactions resolved, `before`, beside any given since, at once. */
+export function reopenPageReactions(store: CommentReactionStore, pageId: string, before: PageReactionList, resolved: Promise<string | undefined>) {
+  store.supersedeRead(pageId);
+  const now = store.pageReactions(pageId);
+  let after = before;
+  for (const { emoji, userIds } of now.pageReactions) for (const id of userIds) after = pageReactionsAfter(after, emoji, id, true);
+  return sendPageReactions(store, pageId, now, after, async () => {
+    const undoes = await resolved;
+    // Sent without it, the reactions there now would be resolved.
+    if (!undoes) throw new ReactionsResolvedElsewhere();
+    return store.transport.resolvePageReactions(store.session, pageId, { undoes });
+  });
+}
+
+function sendPageReactions(store: CommentReactionStore, pageId: string, before: PageReactionList, after: PageReactionList, send: () => Promise<PageReactionResponse>) {
+  store.showPageReactions(pageId, after.pageReactions, after.pageReactionPlaces);
+  return sendPressed(`page:${pageId}`, pageId, send, {
+    landed: ({ reactions, reactionPlaces }, last) => { if (last) store.showPageReactions(pageId, reactions, reactionPlaces); },
+    refused: () => store.showPageReactions(pageId, before.pageReactions, before.pageReactionPlaces),
+  });
 }

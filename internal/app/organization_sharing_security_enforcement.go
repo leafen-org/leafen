@@ -164,35 +164,12 @@ func enforceSharingSecurityShare(
 }
 
 func sharingSecurityShareOptions(app core.App, organizationID string) (sharingSecurityOptions, error) {
-	options := sharingSecurityOptions{Publishing: true, Guests: true, ExternalEmail: true}
-	if blocks := organizationPolicy.SharingBlocks; blocks != nil {
-		var err error
-		options.Publishing, options.Guests, options.ExternalEmail, err = blocks.Options(app, organizationID)
-		if err != nil {
-			return sharingSecurityOptions{}, err
-		}
+	off, err := organizationTurnedOff(app, organizationID)
+	if err != nil {
+		return sharingSecurityOptions{}, err
 	}
-	if options.Publishing && organizationID != "" {
-		err := enforceOrganizationDLPOutbound(app, organizationID, dlpOutboundPublicSharing)
-		if errors.Is(err, errDLPPolicyBlocked) {
-			options.Publishing = false
-		} else if err != nil {
-			return sharingSecurityOptions{}, err
-		}
-	}
-	// Blocking external sharing refuses an address no member of the
-	// organization verified, so the share box guesses no addresses for a name
-	// it didn't find (they read as "Dorothea@gmail.com", sure to be refused),
-	// and an account proving an outside address shared with earlier isn't
-	// let in as a guest (page_share_guest_admission.go); its members are
-	// still offered by name, and a share with one of them goes through.
-	if options.ExternalEmail && organizationID != "" {
-		err := enforceOrganizationDLPOutbound(app, organizationID, dlpOutboundExternalSharing)
-		if errors.Is(err, errDLPPolicyBlocked) {
-			options.ExternalEmail = false
-		} else if err != nil {
-			return sharingSecurityOptions{}, err
-		}
-	}
-	return options, nil
+	return sharingSecurityOptions{
+		Publishing: !turnsOff(off, turnedOffPublishing), Guests: !turnsOff(off, turnedOffGuests),
+		ExternalEmail: !turnsOff(off, turnedOffExternalEmail),
+	}, nil
 }

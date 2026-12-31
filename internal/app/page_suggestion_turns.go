@@ -93,7 +93,8 @@ func (p *pocketBaseYgoPersistence) turnBlockSuggestion(
 			if err != nil {
 				return next, err
 			}
-			if document.GetText(ygoBlockTextRootPrefix+input.BlockID).ToString() != input.ExpectedText {
+			text := document.GetText(ygoBlockTextRootPrefix + input.BlockID)
+			if suggestionTextRead(text, input.ExpectedText, readerCloser(txApp, actorID)).text() != input.ExpectedText {
 				return next, errSuggestionTextChanged
 			}
 			// The block stays where it is, with what it holds.
@@ -176,8 +177,7 @@ func keepTurnedBreak(
 			return err
 		}
 		text, lines := suggestionNewLines(document, row.BlockID, others, threadID)
-		body.Suggestion.Text, body.Suggestion.Blocks = suggestionSummary(text), len(others)
-		body.Suggestion.Head, body.Suggestion.Lines = lines.Head, lines.Lines
+		body.Suggestion.holdBlocks(text, lines, len(others))
 	}
 	if _, err := rewriteSuggestionThread(app, row, body, time.Now().UTC()); err != nil {
 		return err

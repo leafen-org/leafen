@@ -220,16 +220,22 @@ func (line listLine) host() string {
 
 // listForPerson answers the window over an app's screen that takes an address
 // for a list of its (askAddress in the SDK) what the list is and whether its
-// person writes there: GET /a/<slug>/_/addresses?setting=targets.
+// person writes there: GET /a/<slug>/_/addresses?setting=targets. One whose way
+// out is off is told to be shut and no more: an app can't tell it from an empty
+// one by can, and the window that turns it on comes first.
 func (service *Service) listForPerson(response http.ResponseWriter, request *http.Request) {
 	app, identity, ok := service.openApp(response, request)
 	if !ok {
 		return
 	}
 	ctx, key := request.Context(), request.URL.Query().Get("setting")
-	setting, no := app.list(key)
-	if no != nil {
-		refuse(response, http.StatusNotFound, "address_no_list", "The app has no such list open.")
+	setting := app.whole.setting(key)
+	if setting.Type != settingAddresses {
+		refuse(response, http.StatusNotFound, "address_no_list", "The app has no such list.")
+		return
+	}
+	if _, no := app.list(key); no != nil {
+		answer(response, map[string]any{"shut": true})
 		return
 	}
 	writes := false

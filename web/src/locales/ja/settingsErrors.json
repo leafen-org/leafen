@@ -10,6 +10,8 @@
   "unreachableCreatePage": "サーバーに接続できないため、ページを作成できませんでした。",
   "unreachableSave": "サーバーに接続できないため、変更を保存できませんでした。",
   "backend": {
+    "changedElsewhere": "その間に別の場所で設定が変更されたため、保存できませんでした。現在の設定を確認して、もう一度お試しください。",
+    "changedElsewhereFirst": "これはその間に別の場所ですでに変更されていました。",
     "groupNameTaken": "この名前は別のグループですでに使用されています。",
     "groupCompanyKept": "これは会社のディレクトリまたはサーバー管理者が管理する会社グループです。ワークスペースでは変更できません。",
     "workspaceAdminRequired": "ワークスペースの管理者権限が必要です。",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "IDプロバイダーのログインURLはhttps://で始まる必要があります。",
     "samlCertificateInvalid": "署名証明書には、-----BEGIN CERTIFICATE-----で始まるPEM形式のX.509証明書を1つ指定してください。",
     "samlEnforcementNeedsSso": "SAML SSOを必須にする前に、SAML SSOを有効にしてください。",
+    "agentWayOutside": "このブラウザはAIエージェントがログインさせたもので、そのエージェントは過去1日以内に外部のコンテンツを読み取っています。その1日が過ぎるまで、ここから外部に送信したり、より多くの人に公開したりすることはできません。エージェントに実行を依頼すると、Leafenが先に確認を求めます。または、ログアウトして自分でログインしてください。",
     "legalHoldKeeps": "訴訟ホールドが設定されているため削除できません。ホールドが解除されれば削除できます。",
     "memberDeactivated": "このアカウントは組織で無効化されているため、追加できません。先に組織の管理者が再有効化する必要があります。",
     "samlLinkedWorkspaceInvalid": "リンクされたワークスペースは、組織のワークスペースのいずれかである必要があります。",

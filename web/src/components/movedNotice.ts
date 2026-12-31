@@ -1,3 +1,4 @@
+import { plainTitleOf } from "@/lib/closedMentions";
 import { pageHref } from "@/lib/navigation";
 import { pushRoute, routeInfoFromPath } from "@/lib/router";
 import type { ToastAction } from "@/lib/toastStackView";
@@ -17,11 +18,11 @@ export function goToAction(t: Translate, place: MovedPlace, moved: string): Toas
 }
 
 /** "〈이름〉의 변경된 위치는 …", or by count when the page has no name or more
-    went with it ("페이지 1개의 변경된 위치는 …"). */
-export function movedNotice(t: Translate, page: { title: string }, place: string, count: number) {
+    went with it ("페이지 1개의 변경된 위치는 …"). The name as its reader reads it (plainTitleOf). */
+export function movedNotice(t: Translate, page: { title: string; titleSpans?: readonly unknown[] }, place: string, count: number) {
   return count > 1 || !page.title
     ? t("moveToDialog:toast.movedCountTo", { count, place })
-    : t("moveToDialog:toast.movedTo", { title: page.title, place });
+    : t("moveToDialog:toast.movedTo", { title: plainTitleOf(page), place });
 }
 
 /** Whether a page is open now, at its own address — any page, the one moved or another. */

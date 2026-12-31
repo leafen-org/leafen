@@ -29,9 +29,17 @@ const SignatureName = "signature.json"
 
 const signatureMessage = "leafen-service-app-v1\n"
 
+// MaxPackageBytes is the most a package may be, and may unpack to.
+const MaxPackageBytes = 32 << 20
+
+// The refusals of one that is more, which `leafen app` gives before it reads one.
+var (
+	ErrPackageTooLarge = fmt.Errorf("the package is larger than %d MB", MaxPackageBytes>>20)
+	ErrUnpacksTooLarge = fmt.Errorf("the package unpacks to more than %d MB", MaxPackageBytes>>20)
+)
+
 // The bounds of a package, kept in the platform's own file (platform.db).
 const (
-	maxPackageBytes   = 32 << 20
 	maxPackageFiles   = 500
 	maxMigrations     = 1000
 	maxMigrationBytes = 64 << 10
@@ -83,6 +91,8 @@ type Manifest struct {
 	Uses usesPart `json:"uses,omitzero"`
 	// ForApps are those of its actions it opens to other apps (app_uses.go).
 	ForApps []openedAction `json:"forApps,omitempty"`
+	// Share is what of the app's own its people may let other Leafens take by a link (share_setups.go).
+	Share *sharePart `json:"share,omitempty"`
 	// Why, Devices, License and Changes are what the app says for the
 	// people who choose it (about.go): why it uses each service and how,
 	// the devices it is made for, its source's license, and what this
@@ -98,6 +108,8 @@ type Manifest struct {
 	Files *filesPart `json:"files,omitempty"`
 	// Units is unitsRead for an app that reads the drive's departments and who is in them (units.go).
 	Units string `json:"units,omitempty"`
+	// People is what it asks of the people here beside that (people_emails.go).
+	People *peoplePart `json:"people,omitempty"`
 	// Plugins says the app runs code others wrote for it, shut in on the server (run_code.go).
 	Plugins bool `json:"plugins,omitempty"`
 	// Jobs are the actions it runs later, by itself (later.go).
@@ -158,12 +170,13 @@ type Developer struct {
 
 // Package is an app's package as the platform keeps it: its manifest, its
 // files by path, a digest over them, and the fingerprint of the key that
-// signed it ("" for one not signed).
+// signed it ("" for one not signed), with its signature as it came.
 type Package struct {
-	Manifest Manifest
-	Files    map[string][]byte
-	Digest   string
-	SignedBy string
+	Manifest  Manifest
+	Files     map[string][]byte
+	Digest    string
+	SignedBy  string
+	Signature []byte
 	// Without are the optional parts of its manifest this Leafen reads it without, each with why (manifest_read.go).
 	Without map[string]string
 }
@@ -228,7 +241,7 @@ func readPackageSigned(data []byte, signLater bool) (Package, error) {
 		if fingerprint != named {
 			return Package{}, errors.New("the signing key isn't the one developer.keyFingerprint names")
 		}
-		pack.SignedBy = fingerprint
+		pack.SignedBy, pack.Signature = fingerprint, signature
 	case named != "" && !signLater:
 		return Package{}, errors.New("developer.keyFingerprint names a signing key, but the package isn't signed")
 	}
@@ -237,8 +250,8 @@ func readPackageSigned(data []byte, signLater bool) (Package, error) {
 
 // unpack reads a package's files from a zip's bytes, its signature apart.
 func unpack(data []byte) (map[string][]byte, []byte, error) {
-	if len(data) > maxPackageBytes {
-		return nil, nil, fmt.Errorf("the package is larger than %d MB", maxPackageBytes>>20)
+	if len(data) > MaxPackageBytes {
+		return nil, nil, ErrPackageTooLarge
 	}
 	archive, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 	if err != nil {
@@ -266,16 +279,16 @@ func unpack(data []byte) (map[string][]byte, []byte, error) {
 			return nil, nil, fmt.Errorf("the package holds %q twice", name)
 		}
 		total += int64(entry.UncompressedSize64)
-		if total > maxPackageBytes {
-			return nil, nil, fmt.Errorf("the package unpacks to more than %d MB", maxPackageBytes>>20)
+		if total > MaxPackageBytes {
+			return nil, nil, ErrUnpacksTooLarge
 		}
 		opened, err := entry.Open()
 		if err != nil {
 			return nil, nil, fmt.Errorf("the package's %q doesn't open", name)
 		}
-		content, err := io.ReadAll(io.LimitReader(opened, maxPackageBytes+1))
+		content, err := io.ReadAll(io.LimitReader(opened, MaxPackageBytes+1))
 		_ = opened.Close()
-		if err != nil || int64(len(content)) > maxPackageBytes {
+		if err != nil || int64(len(content)) > MaxPackageBytes {
 			return nil, nil, fmt.Errorf("the package's %q doesn't read", name)
 		}
 		if name == SignatureName {
@@ -350,6 +363,9 @@ func (manifest Manifest) check(files map[string][]byte) error {
 		return err
 	}
 	if err := manifest.checkApps(); err != nil {
+		return err
+	}
+	if err := manifest.checkShare(); err != nil {
 		return err
 	}
 	if err := manifest.checkAbout(); err != nil {

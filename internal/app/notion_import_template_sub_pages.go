@@ -47,7 +47,8 @@ func retireNotionImportTemplateSubPages(app core.App, ownerID, workspaceID, rowI
 			return err
 		}
 		// The row is in the trash by now, and the page with it.
-		_, _, err := holdPageForPermanentDeletion(app, personAccessSubject(ownerID), copied.Source, "notion-import-template-sub-page:"+copied.Source)
+		_, _, err := holdPageForPermanentDeletion(app, clearingOwnWork{personAccessSubject(ownerID)}, copied.Source,
+			"notion-import-template-sub-page:"+copied.Source)
 		if err != nil && !isPermissionDenied(err) && !errors.Is(err, errPageDeletionJobExists) &&
 			!errors.Is(err, errPagePermanentDeleteNotTrashed) {
 			return err

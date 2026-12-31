@@ -2,6 +2,7 @@ import { request } from "@/apiTransport";
 import {
   organizationOperations,
   organizationSettingsMemberOrders,
+  type OrganizationMemberLeftBehind,
   type OrganizationAdminRole,
   type OrganizationSettingsGroupCandidates,
   type OrganizationSettingsGroupMembers,
@@ -55,6 +56,15 @@ export function readOrganizationSettingsMembers(
       q: query, locale, cursor: cursor ?? "", limit: limit ? String(limit) : "", adminRole, exclude: exclude.join(","),
     }),
     { method: organizationOperations.settingsMembers.method, signal },
+    session,
+  );
+}
+
+/** How many private pages only a member opens in the organization's workspaces, for whoever may take them out of it. */
+export function readOrganizationMemberLeftBehind(session: Session, organizationId: string, membershipId: string, signal: AbortSignal) {
+  return request<OrganizationMemberLeftBehind>(
+    organizationPath(organizationOperations.readMemberLeftBehind.path, organizationId, {}).replace("{membershipId}", encodeURIComponent(membershipId)),
+    { method: organizationOperations.readMemberLeftBehind.method, signal },
     session,
   );
 }

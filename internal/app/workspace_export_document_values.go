@@ -424,7 +424,7 @@ func (renderer *workspaceExportRenderer) cellPartHTML(part workspaceExportCellPa
 		if part.LinkClass != "" {
 			linkClass = ` class="` + part.LinkClass + `"`
 		}
-		text = `<a href="` + workspaceExportEscape(href) + `"` + linkClass + workspaceExportPageIDAttr(page) + `>` + text + "</a>"
+		text = `<a` + workspaceExportHrefAttr(href) + linkClass + workspaceExportPageIDAttr(page) + `>` + text + "</a>"
 	}
 	return text
 }

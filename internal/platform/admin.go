@@ -36,8 +36,10 @@ type appView struct {
 	Icon string `json:"icon,omitempty"`
 	// Developer and SignedBy say who made an installed app and the key its
 	// package is signed by ("" for one its administrator trusted unsigned).
-	Developer string `json:"developer,omitempty"`
-	SignedBy  string `json:"signedBy,omitempty"`
+	// DeveloperClaimed says that it reads as Leafen's while Leafen didn't review the app (sources.go).
+	Developer        string `json:"developer,omitempty"`
+	DeveloperClaimed bool   `json:"developerClaimed,omitempty"`
+	SignedBy         string `json:"signedBy,omitempty"`
 	// Who is who may use an installed app (audience_set.go). Audience and
 	// Guests say it to a window from before people were chosen: the company's
 	// groups whose people may, none for every account.
@@ -49,6 +51,8 @@ type appView struct {
 	InPages bool `json:"inPages,omitempty"`
 	// Problem says why an installed app's data can't be used now, "" while it can.
 	Problem string `json:"problem,omitempty"`
+	// DataAhead says that is as its data is a later version's, which opens it once installed again.
+	DataAhead bool `json:"dataAhead,omitempty"`
 	// Paused says why an installed app doesn't run now, "" while it does
 	// (pause.go), and Revoked why a trusted catalog revoked it (revoked.go).
 	Paused  string `json:"paused,omitempty"`
@@ -58,10 +62,14 @@ type appView struct {
 	// Links are the actions it runs of other apps and they of it, each as it stands (links.go).
 	Links []linkView `json:"links,omitempty"`
 	// Schedules are what it does at set times, and Failed its last run that failed in a day.
-	Schedules []string   `json:"schedules,omitempty"`
-	Failed    *failedRun `json:"failed,omitempty"`
+	Schedules []string `json:"schedules,omitempty"`
+	// WorkHeld says that what it does at set times, keeps running or was called for waits for the administrator (work_held.go).
+	WorkHeld bool       `json:"workHeld,omitempty"`
+	Failed   *failedRun `json:"failed,omitempty"`
 	// Trouble is, by schedule, what was skipped or failed in the last day.
 	Trouble []scheduleTrouble `json:"trouble,omitempty"`
+	// LongRunWaits is, while the action it keeps running waits for its turn, how many the server keeps going at once (long_turns.go).
+	LongRunWaits int `json:"longRunWaits,omitempty"`
 	// Agent is what it lets a person's agent change, nil for an app that
 	// gives agents nothing.
 	Agent *agentMay `json:"agent,omitempty"`
@@ -97,11 +105,17 @@ type appView struct {
 	Endpoints []endpointView `json:"endpoints,omitempty"`
 	// TakesGuests says it declares guests, and GuestsOn that the administrator lets it take them, its own
 	// setting: guestsBlocked beside the apps says the server blocks every app's (guest_lets.go).
-	// ByAddress says its version opens to anyone with its address too, and AddressOn that the administrator lets it.
+	// ByAddress says its version opens to anyone with its address too, AddressOn that the administrator lets it, and
+	// AddressShut that they had, before the app was given to the ones it is given to now.
 	TakesGuests bool `json:"takesGuests,omitempty"`
 	GuestsOn    bool `json:"guestsOn,omitempty"`
-	ByAddress   bool `json:"byAddress,omitempty"`
-	AddressOn   bool `json:"addressOn,omitempty"`
+	// GuestsAskAgain is how many people letting it take them asks again (asks_again.go).
+	GuestsAskAgain int  `json:"guestsAskAgain,omitempty"`
+	ByAddress      bool `json:"byAddress,omitempty"`
+	AddressOn      bool `json:"addressOn,omitempty"`
+	AddressShut    bool `json:"addressShut,omitempty"`
+	// Embed is which websites' pages may hold its screen, nil for a version that says nothing of it (embed_sites.go).
+	Embed *embedView `json:"embed,omitempty"`
 	// KeepsRooms says what people make in its rooms is kept (rooms_admin.go).
 	KeepsRooms bool `json:"keepsRooms,omitempty"`
 	// GuestActs are what they may do beside being in its rooms, once let in (guest_actions.go).
@@ -120,6 +134,10 @@ type appView struct {
 	Ends []string `json:"ends"`
 	// Doors are the parts of its manifest the administrator opens one by one (asked_boxes.go).
 	Doors []doorAsked `json:"doors,omitempty"`
+	// SendsBy says an app it works with could send on what it tells that one, and
+	// Told that one tells it what that one reads (ways_out.go).
+	SendsBy bool `json:"sendsBy,omitempty"`
+	Told    bool `json:"told,omitempty"`
 	// Storage is what it takes: its data, and its files where it keeps some (app_storage.go).
 	Storage appStorage `json:"storage"`
 	// TakesOut says the administrator who reads this may take its data out (takeout.go).
@@ -151,11 +169,13 @@ func (service *Service) adminRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+ownPrefix+"api/admin/hook", service.adminHook)
 	mux.HandleFunc("POST "+ownPrefix+"api/admin/guests", service.adminGuests)
 	mux.HandleFunc("POST "+ownPrefix+"api/admin/guest-block", service.adminGuestBlock)
+	mux.HandleFunc("POST "+ownPrefix+"api/admin/embed", service.adminEmbed)
 	mux.HandleFunc("POST "+ownPrefix+"api/admin/outside", service.adminOutside)
 	mux.HandleFunc("GET "+ownPrefix+"api/admin/guest-asks", service.adminGuestAsks)
 	mux.HandleFunc("POST "+ownPrefix+"api/admin/guest-asks/{id}", service.adminAnswerGuestAsk)
 	mux.HandleFunc("POST "+ownPrefix+"api/admin/endpoints", service.adminEndpoints)
 	mux.HandleFunc("POST "+ownPrefix+"api/admin/doors", service.adminDoors)
+	mux.HandleFunc("POST "+accessRoute, service.setAccess)
 	mux.HandleFunc("POST "+ownPrefix+"api/admin/hook-addresses", service.adminHooks)
 	mux.HandleFunc("POST "+ownPrefix+"api/admin/empty", service.adminEmpty)
 	mux.HandleFunc("POST "+ownPrefix+"api/admin/mail", service.adminMail)
@@ -167,6 +187,7 @@ func (service *Service) adminRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+ownPrefix+"api/managed/choices", service.manageChoices)
 	mux.HandleFunc("GET "+ownPrefix+"api/managed/log", service.readManaged)
 	mux.HandleFunc("POST "+ownPrefix+"api/managed/pass", service.passManaged)
+	mux.HandleFunc("GET "+ownPrefix+"api/admin/later", service.adminLaterHeld)
 	mux.HandleFunc("POST "+ownPrefix+"api/admin/later", service.adminLater)
 	service.takeoutRoutes(mux)
 	mux.HandleFunc("GET "+ownPrefix+"api/admin/rooms", service.adminRooms)
@@ -184,6 +205,7 @@ func (service *Service) adminOverview(response http.ResponseWriter, request *htt
 	language, revoked, unlinked := service.language(ctx, identity.UserID), service.revocations(ctx), error(nil)
 	apps, files := []appView{}, service.filesUse(ctx)
 	spoken, unheard := service.spoken(ctx)
+	again := service.countsAgain(ctx)
 	for _, app := range service.installedApps() {
 		developer := ""
 		if app.manifest.Developer != nil {
@@ -192,13 +214,16 @@ func (service *Service) adminOverview(response http.ResponseWriter, request *htt
 		apps = append(apps, appView{ID: "app:" + app.manifest.Slug, Slug: app.manifest.Slug,
 			Name: app.manifest.NameIn(language), Version: app.manifest.Version, Languages: spoken[app.manifest.Slug],
 			Icon:      service.screenAddress(app.manifest.Slug, identity.UserID, app.manifest.Icon),
-			Developer: developer, SignedBy: app.signedBy,
-			Audience: app.audience.audienceBefore(), Guests: app.audience.Guests && !app.audience.narrowed(), InPages: app.manifest.Pages != nil, Problem: app.problem, Paused: app.paused,
+			Developer: developer, DeveloperClaimed: service.developerClaimed(app.manifest, app.source), SignedBy: app.signedBy,
+			Audience: app.audience.audienceBefore(), Guests: app.audience.Guests && !app.audience.narrowed(), InPages: app.manifest.Pages != nil,
+			Problem: app.problem, DataAhead: app.ahead > 0, Paused: app.paused,
 			Revoked: revoked.Revoked(app.signedBy, app.digest), Uses: service.usesOf(ctx, app.manifest, language),
 			Notices: app.manifest.Notices, Agent: app.manifest.agentMay(language),
-			Schedules: scheduleNames(app.manifest, language), Failed: service.lastFailure(ctx, app, language),
+			Schedules: scheduleNames(app.manifest, language), WorkHeld: service.heldWork(ctx, app) > 0, Failed: service.lastFailure(ctx, app, language),
 			Trouble: service.troubles(ctx, app, language), Source: app.source, Devices: app.manifest.devices(), License: app.manifest.License, Ends: app.manifest.ends(),
-			Doors: service.doorsAsked(ctx, app, language), Network: service.networkOf(ctx, app, language), Sockets: app.manifest.socketReach(language),
+			Doors:   service.doorsAsked(ctx, app, language),
+			SendsBy: service.sendsByOthers(app.manifest, map[string]bool{app.manifest.ID: true}), Told: service.told(app.manifest),
+			Network: service.networkOf(ctx, app, language), Sockets: app.manifest.socketReach(language),
 			Storage: service.storageOf(app.manifest.Slug, app.manifest.ID, app.packageBytes, app.manifest.Files != nil, files)})
 		apps[len(apps)-1].Settings, apps[len(apps)-1].Credentials = service.connectionsOf(ctx, app, language)
 		apps[len(apps)-1].Accounts = service.accountsOf(ctx, app, language)
@@ -210,13 +235,18 @@ func (service *Service) adminOverview(response http.ResponseWriter, request *htt
 		apps[len(apps)-1].Logins, apps[len(apps)-1].Hooks = service.loginsOf(request, app), service.hooksOf(request, app, language)
 		apps[len(apps)-1].Events, apps[len(apps)-1].Endpoints = service.eventsOf(ctx, app), service.endpointsOf(request, app, language)
 		apps[len(apps)-1].Later = service.laterOfApp(ctx, app, language)
+		if service.longRunState(app) == longWaiting {
+			apps[len(apps)-1].LongRunWaits = service.longPlaces()
+		}
 		apps[len(apps)-1].KeepsRooms = partOf(app.manifest.Realtime).Keep != "" && app.data != nil
 		apps[len(apps)-1].TakesOut, apps[len(apps)-1].Untaken = service.takesOut(ctx, app.manifest.ID, identity.UserID), service.takeouts.untaken(app.manifest.ID, identity.UserID)
 		if view, guests := &apps[len(apps)-1], app.whole.Guests; guests != nil {
 			let := service.guestsLet(ctx, app.manifest.ID)
 			view.TakesGuests, view.GuestsOn, view.ByAddress, view.AddressOn = true, let.Links, guests.ByAddress, guests.ByAddress && let.opensTo(app.audience)
+			view.AddressShut = guests.ByAddress && let.shutSince(app.audience)
 			view.GuestActs, view.GuestFiles = app.guestsMay(language)
 			view.GuestAlso = service.guestAlso(ctx, app, language)
+			view.Embed = service.embedOf(request, app)
 		}
 		links, err := service.linksOf(ctx, app, language)
 		who, unnamed := service.audienceViewed(ctx, app.audience)
@@ -224,6 +254,7 @@ func (service *Service) adminOverview(response http.ResponseWriter, request *htt
 		given, ungiven := service.hooksOverviewed(ctx, app, identity.UserID, language)
 		apps[len(apps)-1].Links, apps[len(apps)-1].Who, apps[len(apps)-1].Managers, unlinked = links, &who, managers, errors.Join(unlinked, err, unnamed, unmanaged, ungiven)
 		apps[len(apps)-1].HookAddresses = given
+		again.said(app, &apps[len(apps)-1])
 		if managers.Handed {
 			// Its secrets are its managers' to give: not even what one ends with is told here.
 			withoutEnds(apps[len(apps)-1].Network)
@@ -237,9 +268,16 @@ func (service *Service) adminOverview(response http.ResponseWriter, request *htt
 		refuse(response, http.StatusInternalServerError, "apps_unread", "The installed apps weren't read: "+err.Error())
 		return
 	}
-	held, stopped := service.laterHeldOn(ctx)
+	held := service.laterHeldOn(ctx)
+	// How many people each of the server's switches asks again, turned off (asks_again.go).
+	outsideAsks, unblockAsks := again.byOutside(), again.byUnblock()
+	if again.unread != nil {
+		refuse(response, http.StatusInternalServerError, "apps_unread", "What people let the apps do wasn't read: "+again.unread.Error())
+		return
+	}
 	answer(response, map[string]any{"apps": apps, "removed": removed, "groups": groups, "guestsBlocked": service.guestsBlocked(ctx),
-		"outsideClosed": service.outsideClosed(ctx), "laterHeld": held, "laterStopped": stopped, "mail": mail, "leftManaged": left, "tellsAsked": true,
+		"guestBlockAsksAgain": unblockAsks, "outsideClosed": service.outsideClosed(ctx), "outsideAsksAgain": outsideAsks,
+		"laterHeld": held.Count, "workHeld": held.Work, "laterStopped": held.Stopped, "mail": mail, "leftManaged": left, "tellsAsked": true,
 		"taken": service.outlast(ctx, language, identity.UserID)})
 }
 

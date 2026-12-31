@@ -195,7 +195,7 @@ func (p *pocketBaseYgoPersistence) changeWikiPageMade(
 				}
 				// A mention its writer can't open stays as stored (content_graph_writer_mentions.go).
 				written := graphMutationInput{Operations: []graphOperation{{Kind: graphOperationKindUpsertRow, Row: row}}}
-				if err := restoreGraphWriteAsStored(txApp, &written); err != nil {
+				if err := restoreGraphWriteAsStored(txApp, actorID, &written); err != nil {
 					return contentGraphMutationPreparation{}, err
 				}
 				return contentGraphMutationPreparation{Operations: written.Operations}, nil

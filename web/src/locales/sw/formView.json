@@ -187,6 +187,10 @@
   "heldFormTitle": "Fomu hii haiwezi kupokea majibu kwa sasa.",
   "heldFormBody": "Itafunguka kiotomatiki badiliko linaloendelea katika hifadhidata yake likikamilika.",
   "heldNotSent": "Jibu lako halikuweza kutumwa kwa sasa. Kila ulichoandika bado kiko hapa, kwa hivyo litume tena baada ya muda mfupi.",
+  "movedFormTitle": "Fomu hii imehamishiwa kwenye seva nyingine.",
+  "movedFormBody": "Sasa inapokea majibu kwenye {{host}}.",
+  "movedFormAsk": "Mwombe aliyeunda fomu hiyo akueleze anwani yake mpya.",
+  "movedFormOpen": "Fungua kwenye seva mpya",
   "closedFormTitle": "Fomu haiko wazi tena, au ilifutwa.",
   "closedFormBody": "Ikiwa hii inaonekana si sahihi, mwulize mwenye fomu.",
   "invalidAnswer": {

@@ -243,7 +243,7 @@ func myTaskDatabaseWritable(app core.App, principalID, pageID string) (bool, err
 func readMyTaskDatabases(app core.App, workspace workspaceAuthorization) ([]storedMyTaskDatabase, error) {
 	databases := []storedMyTaskDatabase{}
 	if err := app.DB().NewQuery(`
-		SELECT [[feature]].[[data_source_id]], [[source]].[[page_id]], [[feature]].[[tasks_json]], [[source]].[[title]],
+		SELECT [[feature]].[[data_source_id]], ` + databaseReadPageSQL("[[source]].[[id]]", "[[source]].[[page_id]]") + ` AS [[page_id]], [[feature]].[[tasks_json]], [[source]].[[title]],
 			COALESCE([[source]].[[icon]], '') AS [[icon]], COALESCE(NULLIF([[source]].[[icon_type]], ''), 'none') AS [[icon_type]],
 			[[source]].[[created]]
 		FROM {{leafen_database_task_features}} AS [[feature]]
@@ -283,7 +283,11 @@ func loadMyTasksInDatabase(
 			`
 	}
 	params := dbx.Params{"limit": limit + 1}
-	if err := app.DB().NewQuery(myTaskRowsSelect + myTaskRowsFrom(principalID, owner, database, roles, whose, after, "", params) + `
+	from, err := myTaskRowsFrom(app, principalID, owner, database, roles, whose, after, noMyTaskJoins, params)
+	if err != nil {
+		return nil, false, after, err
+	}
+	if err := app.DB().NewQuery(myTaskRowsSelect + from + `
 		ORDER BY ` + theirsFirst + `[[row]].[[position]], [[row]].[[id]] LIMIT {:limit}
 	`).Bind(params).All(&rows); err != nil {
 		return nil, false, after, err

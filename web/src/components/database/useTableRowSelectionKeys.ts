@@ -1,7 +1,7 @@
 import { useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
 import { useDatabaseOwnPage } from "./databaseFullPageLink";
-import { chooseAllInView, choiceKeyFromControl, choiceStep, controlTakingRowsEnter, keepsViewChoice, PRESSED_LINK, useViewChoiceStart, VIEW_CHOICE_KEEPING_PRESS, type ChoiceEnds } from "./viewChoiceSteps";
+import { chooseAllInView, choiceKeyFromControl, choiceStep, controlTakingRowsEnter, itemOver, keepsViewChoice, PRESSED_LINK, useViewChoiceStart, VIEW_CHOICE_KEEPING_PRESS, type ChoiceEnds } from "./viewChoiceSteps";
 import { useViewChoiceJoin } from "./viewChoiceJoin";
 import { holdChosenCell } from "./chosenCellHeld";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
@@ -13,6 +13,7 @@ import { escapeForWindowOver } from "./viewWindowEscape";
 import { useViewChoicePaste } from "./viewChoicePaste";
 import { usePeekSetsChoiceAside } from "@/lib/peekSetsChoiceAside";
 import { rowMenuLineKey, type RowMenuLine } from "./rowMenuByKey";
+import { chooseTitlesOfRows } from "./rowsOrCells";
 import { chosenBeside, useOneViewChosen } from "./oneViewChosen";
 
 type SelectionKey = Pick<globalThis.KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey"
@@ -27,8 +28,8 @@ type SelectionKey = Pick<globalThis.KeyboardEvent, "key" | "metaKey" | "ctrlKey"
  * table's first or last row on to its page's blocks — joined to them going down
  * (viewChoiceJoin.ts), the page taking the keys while they are, and start it
  * with none selected — the card views' rule (viewChoiceSteps.ts). Enter chooses
- * the head row's title cell in place of the rows, and Escape there chooses the
- * row again. Escape lets the rows go, focus staying where it is, and goes on to
+ * the rows' title cells in place of the rows (chooseTitlesOfRows), and Escape
+ * there chooses the rows again. Escape lets the rows go, focus staying where it is, and goes on to
  * the layer on top as from the page: a side peek beside them, or holding them,
  * closes with it. Focus can be left on the page itself, as when a picker from
  * the selection bar closes or Escape turns chosen cells into their rows; the
@@ -97,23 +98,27 @@ export function useTableRowSelectionKeys({ root, readOnly, selectedRows, setSele
   // Rows chosen in another view on the page let these go, and these those (oneViewChosen.ts).
   useOneViewChosen(root, selectedRows, () => { stretchFrom.current = null; setSelectedRows(new Set()); });
 
+  // Sent to the trash, they leave ↑ and ↓ the row over them.
+  const trash = () => { start.escaped(itemOver(order(), selectedRows)); onTrash(); };
   function step(event: SelectionKey) {
     const down = event.key === "ArrowDown";
     const next = choiceStep(order(), selectedRows, ends.current, down, event.shiftKey);
     if (next === "out") join.out(down, event.shiftKey);
     else if (next) choose(next.ids, next.ends);
   }
-  // Enter: the head row's title cell, chosen as a press would choose it; from
-  // a control that keeps the view's choice, held while the ring stays there
-  // (holdChosenCell).
+  // Enter: the rows' title cells, the topmost one's chosen as a press would
+  // choose it, or, a long table leaving that row undrawn, the row the choice
+  // ended on; from a control that keeps the view's choice, that cell alone,
+  // held while the ring stays there (holdChosenCell).
   function enter(from: Element) {
-    const rowId = ends.current?.head ?? [...selectedRows][0];
-    const cell = rowId ? rowOf(rowId)?.querySelector<HTMLElement>("[data-table-cell][data-title]")
-      ?? rowOf(rowId)?.querySelector<HTMLElement>("[data-table-cell]") : null;
+    const lines = (windowedLines(root.current) ?? order()).filter((line) => selectedRows.has(line));
+    const title = (line: string | undefined) => line ? rowOf(line)?.querySelector<HTMLElement>("[data-table-cell][data-title]")
+      ?? rowOf(line)?.querySelector<HTMLElement>("[data-table-cell]") : null;
+    const first = title(lines[0]), cell = first ?? title(head());
     if (!cell) return;
     setSelectedRows(new Set());
     if (from.closest(VIEW_CHOICE_KEEPING_PRESS)) holdChosenCell(cell);
-    else cell.focus();
+    else chooseTitlesOfRows(cell, first ? lines : []);
   }
   function keyDown(event: SelectionKey) {
     const target = event.target as HTMLElement;
@@ -126,12 +131,12 @@ export function useTableRowSelectionKeys({ root, readOnly, selectedRows, setSele
     else if (command && !event.shiftKey && key === "d") onDuplicate();
     else if (command && !event.shiftKey && key === "c") onCopy();
     // ⌘X copies them as cut and moves them to the trash, one ⌘Z bringing them back chosen.
-    else if (command && !event.shiftKey && key === "x") { onCopy(true); onTrash(); }
+    else if (command && !event.shiftKey && key === "x") { onCopy(true); trash(); }
     // ⌘/ opens several rows' menu as the bar's "⋯" does, one row's page item
     // menu (TableView).
     else if (command && !event.shiftKey && key === "/") onMenu();
     else if (line) onMenuLine(line);
-    else if (!command && !event.shiftKey && (event.key === "Delete" || event.key === "Backspace")) onTrash();
+    else if (!command && !event.shiftKey && (event.key === "Delete" || event.key === "Backspace")) trash();
     else if (!command && !onCell && (event.key === "ArrowDown" || event.key === "ArrowUp")) step(event);
     else if (!command && !onCell && !event.shiftKey && fieldEnter(event)) enter(target);
     // A picker open over them, drawn elsewhere in the page, keeps its Escape: it closes only the picker, as does a

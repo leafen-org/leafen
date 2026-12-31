@@ -96,7 +96,7 @@ func readOwnMCPTokenHandsAllOver(event *core.RequestEvent) error {
 // setOwnMCPTokenHandsAllOver turns it on, once its person said yes to this
 // request (the key rules ask them: mcpHandsAllOverTurnsOn), or off.
 func setOwnMCPTokenHandsAllOver(event *core.RequestEvent) error {
-	key, _, answered, err := ownMCPTokenAsks(event)
+	key, asks, answered, err := ownMCPTokenAsks(event)
 	if answered {
 		return err
 	}
@@ -115,6 +115,13 @@ func setOwnMCPTokenHandsAllOver(event *core.RequestEvent) error {
 	}
 	// Its token's open page shows it (mcp_connections_follow.go).
 	noteMCPConnectionsChanged(event.App, key.OwnerID)
+	after, err := loadMCPToken(event.App, key.OwnerID, key.ConnectionID)
+	if err != nil {
+		return mcpTokenSettingsFailure(event, err)
+	}
+	before := after
+	before.AsksAction = asks
+	noteMCPTokenChanged(event.App, key.OwnerID, before, after, false)
 	event.Response.Header().Set("Cache-Control", "no-store")
 	return event.JSON(http.StatusOK, mcpHandsAllOverView{HandsAllOver: *input.HandsAllOver})
 }

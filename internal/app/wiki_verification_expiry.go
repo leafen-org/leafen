@@ -244,6 +244,10 @@ func currentWikiVerificationRecipients(
 	claim storedWikiVerificationClaim,
 ) ([]wikiVerificationRecipient, error) {
 	recipients := []wikiVerificationRecipient{}
+	// A bundle on its way in tells no one (workspace_move_schedules.go).
+	if waits, err := workspaceHoldsBundle(app, claim.WorkspaceID); err != nil || waits {
+		return recipients, err
+	}
 	// A page its Verification property verifies is owned by its Owner values
 	// as they read (verificationOwnersAsRead), the first of them as many as a
 	// page may have owners; another page or a database by those it names.
@@ -338,6 +342,13 @@ func admitWikiVerificationRecipientEffects(
 	activityKey := fmt.Sprintf("wiki-verification-expired:%s:%d", subject, claim.Generation)
 	projections := make([]productNotificationProjection, 0, len(recipients))
 	emailValues := make([]string, 0, len(recipients))
+	// An expiry that came before the data came back from a backup was mailed
+	// then: its notice comes to the inbox all the same (settleUnsent).
+	passed, err := setTimesPassed(app, now)
+	if err != nil {
+		return 0, err
+	}
+	mailed := claim.DueAt <= passed.UnixMilli() && !passed.IsZero()
 	emailParams := dbx.Params{
 		"pageId": claim.PageID, "dataSourceId": claim.DataSourceID, "generation": claim.Generation,
 		"workspaceId": claim.WorkspaceID, "title": pageTitle, "now": now.UnixMilli(),
@@ -356,7 +367,7 @@ func admitWikiVerificationRecipientEffects(
 			Target:      target,
 			OccurredAt:  now.UnixMilli(),
 		})
-		if strings.TrimSpace(recipient.Email) == "" {
+		if strings.TrimSpace(recipient.Email) == "" || mailed {
 			continue
 		}
 		prefix := fmt.Sprintf("email%d", index)

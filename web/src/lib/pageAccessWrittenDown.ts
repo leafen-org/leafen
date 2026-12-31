@@ -48,10 +48,47 @@ export function pageAccessWrittenDown(userId: string, pageId: string): boolean |
   return typeof localStorage === "undefined" ? undefined : writtenDown(userId)[pageId];
 }
 
+/*
+ * The pages the person only read as last opened here, the latest last: one
+ * opened again is drawn so from the start, ahead of its copy, which takes a
+ * moment to be read — its title stood 28px lower until then
+ * (usePageOnlyRead.ts).
+ */
+const onlyReadName = (userId: string) => serverScopedName(`leafen:pages-only-read:${userId}`);
+
+function onlyReadPages(userId: string): string[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(onlyReadName(userId)) ?? "[]");
+    return Array.isArray(parsed) ? parsed.filter((pageId): pageId is string => typeof pageId === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Whether the person only read the page as last opened here. */
+export function pageOnlyReadLast(userId: string, pageId: string): boolean {
+  return typeof localStorage !== "undefined" && onlyReadPages(userId).includes(pageId);
+}
+
+/** Notes whether the person only reads the page, as it says now. */
+export function notePageOnlyRead(userId: string, pageId: string, onlyRead: boolean): void {
+  if (typeof localStorage === "undefined" || onlyRead && localEncryptionMode(userId) === "passphrase") return;
+  try {
+    const pages = onlyReadPages(userId);
+    if (pages.includes(pageId) === onlyRead) return;
+    const next = onlyRead ? [...pages.slice(1 - WRITTEN_DOWN_MOST), pageId] : pages.filter((noted) => noted !== pageId);
+    if (next.length) localStorage.setItem(onlyReadName(userId), JSON.stringify(next));
+    else localStorage.removeItem(onlyReadName(userId));
+  } catch {
+    // Nothing is noted then: the page says so once read.
+  }
+}
+
 /** Forgets what was written down for an account, as its page copies are forgotten (signed out). */
 export function forgetPageAccessWrittenDown(userId: string): void {
   try {
     localStorage.removeItem(storageName(userId));
+    localStorage.removeItem(onlyReadName(userId));
   } catch {
     // Nothing was written down then.
   }

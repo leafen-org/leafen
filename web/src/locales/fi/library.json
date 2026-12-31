@@ -16,7 +16,7 @@
   "columns": {
     "name": "Sivun nimi",
     "creator": "Luonut",
-    "source": "Lähde",
+    "source": "Sijainti",
     "edited": "Viimeksi muokattu",
     "visited": "Viimeksi käyty",
     "created": "Luotu",

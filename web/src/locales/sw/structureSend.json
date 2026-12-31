@@ -12,5 +12,7 @@
   "sendFailed": "Imeshindwa kutuma. Jaribu tena.",
   "cantSee": "Hawezi kuifungua",
   "willShare": "Ukituma, itashirikiwa na {{name}}",
+  "willLetComment": "Ukituma, {{name}} ataweza kutoa maoni kwenye ukurasa huu",
+  "willLetEdit": "Ukituma, {{name}} ataweza kuhariri ukurasa huu",
   "cantShare": "{{name}} hawezi kufungua hii, na ni mtu mwenye ufikiaji kamili pekee anayeweza kuishiriki. Mwombe mtu mwenye ufikiaji kamili aishiriki."
 }

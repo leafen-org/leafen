@@ -14,6 +14,13 @@ import (
 // person-property exception on the copy's person property. Copied into
 // another workspace, a rule keeps no exception naming that workspace's
 // people, groups or connections.
+//
+// Its page may be read while the copy goes on, so the rules are written with
+// the data source, before its first property and value: until 2026-12-31 they
+// came last, and whoever could view the page read the values of a property
+// closed to them till then. As the copy ends it takes those it still lacks, one
+// begun before then among them. A property with a rule by then keeps it as it
+// is: a page of a copied tree is open to changes before the tree is done.
 func copyDatabasePropertyAccess(app core.App, jobID, actorID, workspaceID string, sourceIDs []string) error {
 	if len(sourceIDs) == 0 {
 		return nil
@@ -68,13 +75,19 @@ func copyDatabasePropertyAccess(app core.App, jobID, actorID, workspaceID string
 		if target == "" || property == "" {
 			continue
 		}
-		if _, err := app.DB().NewQuery(`INSERT INTO {{leafen_database_property_access}}
+		added, err := app.DB().NewQuery(`INSERT INTO {{leafen_database_property_access}}
 				([[data_source_id]], [[property_id]], [[workspace_id]], [[default_level]], [[updated_by]], [[updated_at]])
 			VALUES ({:source}, {:property}, {:workspaceId}, {:level}, {:actor}, {:now})
 			ON CONFLICT ([[data_source_id]], [[property_id]]) DO NOTHING`).Bind(dbx.Params{
 			"source": target, "property": property, "workspaceId": workspaceID, "level": rule.DefaultLevel, "actor": actorID, "now": now,
-		}).Execute(); err != nil {
+		}).Execute()
+		if err != nil {
 			return err
+		}
+		if count, err := added.RowsAffected(); err != nil {
+			return err
+		} else if count == 0 {
+			continue
 		}
 		for _, exception := range exceptions {
 			if exception.DataSourceID != rule.DataSourceID || exception.PropertyID != rule.PropertyID {
@@ -101,4 +114,14 @@ func copyDatabasePropertyAccess(app core.App, jobID, actorID, workspaceID string
 		}
 	}
 	return nil
+}
+
+// removeCopiedPropertyAccess takes away the rules, their exceptions with them,
+// of the data sources a copy made on a page, the copy taken back from it.
+func removeCopiedPropertyAccess(app core.App, jobID, targetPageID string) error {
+	_, err := app.DB().NewQuery(`DELETE FROM {{leafen_database_property_access}}
+		WHERE [[data_source_id]] IN (SELECT [[target_id]] FROM {{leafen_page_duplication_identity_map}}
+			WHERE [[job_id]] = {:jobId} AND [[kind]] = 'data_source' AND [[target_page_id]] = {:pageId})
+	`).Bind(dbx.Params{"jobId": jobID, "pageId": targetPageID}).Execute()
+	return err
 }

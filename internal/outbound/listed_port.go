@@ -45,7 +45,7 @@ func LookAtPort(ctx context.Context, call Call, entry Entry, seconds *int) (Port
 	started := time.Now()
 	record := Record{Method: portMethod, Outcome: "denied"}
 	said, err := lookAtPort(ctx, call, entry, seconds, &record)
-	err = call.ended(err)
+	err = call.ended(err, Way{Entry: &entry})
 	record.Took = time.Since(started)
 	return PortAnswer{Port: said, TookMS: record.Took.Milliseconds()}, record, err
 }
@@ -80,12 +80,10 @@ func lookAtPort(ctx context.Context, call Call, entry Entry, seconds *int, recor
 	}
 	ctx, cancel := context.WithTimeout(ctx, wait)
 	defer cancel()
-	on, release := call.held(ctx, at.host)
-	defer release()
-	if call.Closed != nil {
-		if err := call.Closed(); err != nil {
-			return "", err
-		}
+	on, under := call.held(ctx)
+	defer under.over()
+	if err := under.goes(Way{Entry: &entry}, at.host); err != nil {
+		return "", err
 	}
 	conn, err := DialContext(on, "tcp", record.Host, entry.PrivateNetwork)
 	if err == nil {

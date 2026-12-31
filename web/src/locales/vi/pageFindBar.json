@@ -3,11 +3,18 @@
     "label": "Tìm trong trang"
   },
   "input": {
-    "placeholder": "Tìm hoặc thay thế…"
+    "placeholder": "Tìm hoặc thay thế…",
+    "replacement": "Thay bằng…"
   },
   "actions": {
     "previous": "Kết quả trước",
     "next": "Kết quả tiếp theo",
+    "replace": "Thay thế",
+    "replaceOne": "Thay thế",
+    "replaceAll": "Thay thế tất cả",
     "close": "Đóng tìm kiếm"
-  }
+  },
+  "replaced_other": "Đã thay {{count}} kết quả trùng khớp.",
+  "replacedLeft_other": "{{count}} mục không thể thay thế ở đây, như trong tiêu đề hoặc cơ sở dữ liệu, vẫn giữ nguyên.",
+  "replaceNone": "Không thể thay thế gì ở đây."
 }

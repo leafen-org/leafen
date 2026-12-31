@@ -13,8 +13,9 @@ import (
 // place that can't take a backup answers with the fields that are wrong;
 // what is missing is asked for by name, not blamed on the address (storage
 // saved without its keys was once refused as "the endpoint,
-// region or bucket"). It answers whether it refused.
-func refuseScheduledBackupPlace(event *core.RequestEvent, input administratorScheduledBackupInput, current storedScheduledBackup) (bool, error) {
+// region or bucket"). Storage that can only be asked with the bucket in its
+// path is saved so (s3AsksByPath). It answers whether it refused.
+func refuseScheduledBackupPlace(event *core.RequestEvent, input *administratorScheduledBackupInput, current storedScheduledBackup) (bool, error) {
 	switch {
 	case input.Target == scheduledBackupTargetS3 && input.S3Bucket != "":
 		secret, err := givenOrSavedSecret(event.App, input.S3SecretKey, input.ClearS3Secret, current.S3Secret)
@@ -25,6 +26,7 @@ func refuseScheduledBackupPlace(event *core.RequestEvent, input administratorSch
 			return true, apiError(event, http.StatusBadRequest, errorCodeScheduledBackupS3KeysMissing,
 				"Enter the storage's "+missing+" to back up there.")
 		}
+		input.S3PathStyle = s3AsksByPath(event.Request.Context(), input.S3Endpoint, input.S3Bucket, input.S3PathStyle)
 		checked := storedScheduledBackup{S3Endpoint: input.S3Endpoint, S3Region: input.S3Region, S3Bucket: input.S3Bucket,
 			S3Prefix: input.S3Prefix, S3AccessKey: input.S3AccessKey, S3PathStyle: input.S3PathStyle}
 		if err := checkScheduledBackupS3(event.Request.Context(), checked, secret); errors.Is(err, errS3BackupUnauthorized) {

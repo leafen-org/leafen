@@ -1,5 +1,6 @@
 import type { Block, TextSpan } from "@/lib/types";
 import { activePersistentGeneratedLabels } from "@/lib/persistentGeneratedLabels";
+import { blockAnchor, commentAddress } from "@/lib/blockAddress";
 import { absolutePageUrl } from "@/lib/navigation";
 import { escapeHtml, safeMentionId, safeUrl } from "./richtext";
 import { calloutCopyIcon } from "./blockIconModel";
@@ -85,13 +86,21 @@ function blankLineParts(spans: readonly TextSpan[]): TextSpan[][] | null {
 }
 
 // A page or database block copies as a link to it, its whole address for
-// another app, an untitled one as "제목 없음".
+// another app, an untitled one as "제목 없음", and as a mention of it for a
+// field here: a database in a page is named by its block, not as a page, and
+// a linked view, which goes by its source's name, by the database it shows.
 function pageLinkHtml(block: Block, bounds: BlockMarkdownBounds) {
   const title = escapeHtml(block.plainText?.trim() || (typeof block.content?.childPageTitle === "string" && block.content.childPageTitle.trim())
     || activePersistentGeneratedLabels().untitled);
   const pageId = safeMentionId(block.content?.childPageId, bounds.richtext);
   if (!pageId) return title;
-  return `<a href="${escapeHtml(absolutePageUrl(pageId))}" data-mention="page" data-page-id="${escapeHtml(pageId)}">${title}</a>`;
+  const commentId = block.type === "link_to_page" ? safeMentionId(block.content?.commentId, bounds.richtext) : undefined;
+  const comment = commentId ? commentAddress(commentId) : undefined;
+  const shown = block.content?.linkedDatabaseSource ? safeMentionId(block.content.sourceContainerId, bounds.richtext) : undefined;
+  const mention = block.type === "inline_database" ? `data-mention="database" data-database-id="${escapeHtml(shown ?? pageId)}"`
+    : `data-mention="page" data-page-id="${escapeHtml(pageId)}"`;
+  return `<a href="${escapeHtml(absolutePageUrl(pageId) + blockAnchor(pageId, comment))}" ${mention}${
+    comment ? ` data-mention-block-id="${escapeHtml(comment)}"` : ""}>${title}</a>`;
 }
 
 export function tabLabelHtml(

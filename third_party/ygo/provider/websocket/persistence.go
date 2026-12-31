@@ -337,6 +337,11 @@ func (s *Server) startPersistenceWorker(r *room, name string) {
 			}
 		}
 
+		// failures is how many stores in a row failed on the coalescing path,
+		// whose batch is tried again until it is stored (unsaved.go): the first
+		// of them is logged. Mutated only from this goroutine. (Leafen fork.)
+		failures := 0
+
 		// store issues one backing-store call for an ordered attributed batch.
 		// Legacy adapters still receive the prior merged-update shape.
 		store := func(ctx context.Context, updates []PersistenceUpdate) (stored int, err error) {
@@ -347,7 +352,7 @@ func (s *Server) startPersistenceWorker(r *room, name string) {
 				}
 			}()
 			stored, err = s.storePersistenceUpdates(ctx, name, updates)
-			if err != nil {
+			if err != nil && failures == 0 {
 				log.Printf("ygo/websocket: StoreUpdate for room %q: %v", name, err)
 			}
 			// A durable write is the one signal that the room changed, and it is
@@ -514,27 +519,40 @@ func (s *Server) startPersistenceWorker(r *room, name string) {
 		// waiting on it kept their edits from the other peers. (Leafen fork, as
 		// the bounds are.)
 		full := func() bool { return len(batch) >= maxUpdates || batchBytes >= maxBytes }
-		// flushScheduled stores the batch at a timer or at its bound. A batch
-		// the flush did not fully persist is kept: a flush can race with
-		// shutdown cancelling ctx, and dropping it would lose it. It is tried
-		// again when the timers armed here end, or at the exit below with a
-		// background context.
-		flushScheduled := func() {
-			stored, ok := flush(ctx, batch)
+		// flushBatch stores the batch: at a timer, at its bound, or as it is
+		// asked for (flushReq). A batch the flush did not fully persist is kept:
+		// a flush can race with shutdown cancelling ctx, and dropping it would
+		// lose it. It is tried again when the timer armed here ends, whoever is
+		// in the room by then, or at the exit below with a background context.
+		flushBatch := func(c context.Context) bool {
+			stored, ok := flush(c, batch)
 			dropStored(stored)
 			clearTimers()
-			if !ok && len(batch) > 0 {
-				windowT = clock.newTimer(window)
-				maxT = clock.newTimer(maxWait)
+			switch {
+			case !ok && len(batch) > 0:
+				if c.Err() == nil {
+					failures++
+				}
+				windowT = clock.newTimer(storeAgainIn(window, maxWait, max(failures, 1)))
+				if failures == 1 {
+					r.tellUnsaved(s, true)
+				}
+			case ok && failures > 0:
+				r.storedAgain(s, name, failures)
+				failures = 0
 			}
 			onFlushed(stored > 0)
+			return ok
 		}
 
+		// overfull says that a batch waiting to be tried again is too much even
+		// with each writer's updates made one: no more is taken until it is stored.
+		overfull := false
 		for {
 			var windowC, maxC <-chan time.Time
 			persistC := (<-chan PersistenceUpdate)(r.persistCh)
-			if full() {
-				persistC = nil // a flush failed: no more is taken until the next try
+			if overfull = overfull && full(); overfull {
+				persistC = nil
 			}
 			if windowT != nil {
 				windowC = windowT.ch()
@@ -545,8 +563,20 @@ func (s *Server) startPersistenceWorker(r *room, name string) {
 			select {
 			case update := <-persistC:
 				appendBatch(update)
+				if failures > 0 {
+					// It waits with the rest for the next try, armed already.
+					if full() {
+						joined := s.joinWaiting(batch)
+						resetBatch()
+						for _, one := range joined {
+							appendBatch(one)
+						}
+						overfull = full()
+					}
+					continue
+				}
 				if full() {
-					flushScheduled()
+					flushBatch(ctx)
 					continue
 				}
 				if windowT == nil {
@@ -561,21 +591,17 @@ func (s *Server) startPersistenceWorker(r *room, name string) {
 					windowT = clock.newTimer(window)
 				}
 			case <-windowC:
-				flushScheduled()
+				flushBatch(ctx)
 			case <-maxC:
-				flushScheduled()
+				flushBatch(ctx)
 			case ack := <-r.flushReq:
 				// The just-arrived edit may still be in persistCh, not yet in
 				// batch — drain first so an on-demand flush never misses it.
 				drainBuffered()
-				stored, ok := flush(context.Background(), batch)
-				dropStored(stored)
-				clearTimers()
-				onFlushed(stored > 0)
 				// Report success so teardown can gate eviction on real durability.
-				// On failure the batch is retained (not niled) for a later retry.
+				// On failure the batch is retained and tried again (flushBatch).
 				// ack is buffered (cap 1) by every caller, so this never blocks.
-				ack <- ok
+				ack <- flushBatch(context.Background())
 			case <-r.persistStop:
 				exit()
 				return

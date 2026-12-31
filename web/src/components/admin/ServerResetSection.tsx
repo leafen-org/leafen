@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
-import type { AdministratorScheduledBackup, AdministratorServerResetState } from "@/administratorWire.generated";
+import type { AdministratorLegalHold, AdministratorScheduledBackup, AdministratorServerResetState } from "@/administratorWire.generated";
 import { AccountSecurityDialog } from "@/components/account/AccountSecurityDialog";
 import cardStyles from "@/components/account/AccountCardDialog.module.css";
 import general from "@/components/settings/WorkspaceGeneral.module.css";
@@ -19,6 +19,7 @@ import dataStyles from "./AdministratorDataManagement.module.css";
 import { SettingRow } from "./AdministratorSettingRows";
 import { BackupProgressLine } from "./BackupProgress";
 import { ServerResetDialog, serverResetMessage, type ServerResetProof } from "./ServerResetDialog";
+import { serviceDataName } from "./serviceDataName";
 
 // While the backup before a reset is made, its window looks at how far it has got this often.
 const PROGRESS_POLL_MS = 1500;
@@ -202,11 +203,12 @@ export function ServerResetSection({ session }: { session: Session }) {
           </div>
         ) : (
           <SettingRow title={t("reset.action")} description={t("reset.meta")}>
-            <button type="button" className={general.danger} disabled={!state.owner || busy} onClick={() => { setError(""); setAsking("reset"); }}
+            <button type="button" className={general.danger} disabled={!state.owner || Boolean(state.holdCount) || busy} onClick={() => { setError(""); setAsking("reset"); }}
               data-server-reset-open>{t("reset.action")}</button>
           </SettingRow>
         )}
         {!state.owner && !state.pending ? <p className={styles.settingNote}>{t("reset.ownerOnly")}</p> : null}
+        {state.owner && !state.pending && state.holds?.length ? <ResetHolds holds={state.holds} count={state.holdCount ?? 0} /> : null}
         {state.backup && !state.pending ? (
           <SettingRow title={t("reset.backupTitle")} data-server-reset-backup={state.backup.snapshot}
             description={`${displayDateTime(state.backup.createdAt) || state.backup.createdAt} · ${formatFileSize(state.backup.bytes)}`}>
@@ -225,6 +227,7 @@ export function ServerResetSection({ session }: { session: Session }) {
         <AccountSecurityDialog title={t("restore.confirmTitle")} busy={running === "restore"}
           onClose={() => { if (running === null) { setAsking(null); setError(""); } }}
           card={{ mark: null, width: 420, words: t("reset.backupRestoreWords", { time: displayDateTime(state.backup.createdAt) || state.backup.createdAt }) }}>
+          {state.holdCount ? <p className={cardStyles.words} data-restore-legal-hold>{t("restore.legalHold")}</p> : null}
           <p className={cardStyles.words}>{state.restart === "automatic" ? t("restore.restartAutomatic") : t("restore.restartInApp")}</p>
           {progress ? <BackupProgressLine progress={progress} /> : null}
           {error ? <p className={cardStyles.error} role="alert">{error}</p> : null}
@@ -239,5 +242,23 @@ export function ServerResetSection({ session }: { session: Session }) {
         </AccountSecurityDialog>
       ) : null}
     </section>
+  );
+}
+
+/** The legal holds that keep the server from being reset: in which service, whose and which, as the owner asks for each to be released. */
+function ResetHolds({ holds, count }: { holds: AdministratorLegalHold[]; count: number }) {
+  const { t } = useTranslation("serverConsole");
+  return (
+    <div className={styles.settingNote} data-server-reset-holds={count}>
+      <p>{t("reset.legalHold")}</p>
+      <ul className={dataStyles.summary}>
+        {holds.map((hold, index) => (
+          <li key={index} className={dataStyles.summaryRow}>
+            {[hold.service ? serviceDataName(hold.service, t) : "", hold.of, hold.name].filter(Boolean).join(" · ")}
+          </li>
+        ))}
+        {count > holds.length ? <li className={dataStyles.summaryRow}>{t("reset.legalHoldsMore", { count: count - holds.length })}</li> : null}
+      </ul>
+    </div>
   );
 }

@@ -27,6 +27,8 @@ import { SettingRow } from "./AdministratorSettingRows";
 import { RestoreKept } from "./RestoreKept";
 import { ReplicaLacks } from "./ReplicaLacks";
 import { listMessage, restoreMessage } from "./backupRestoreMessages";
+import { backupSnapshotTime } from "@/lib/backupSnapshotTime";
+import { joinSentences } from "@/lib/sentenceGap";
 import { backupFailureDetails, backupRefusalDetails } from "./scheduledBackupFailure";
 
 // While a backup is put together, its window looks at how far it has got this often.
@@ -68,6 +70,9 @@ export function AdministratorBackupRestore({ session, schedule, onSchedule, onOp
   const [lacks, setLacks] = useState<AdministratorReplicaLacks | null>(null);
   // A failed read of the list, said where it shows with a way to read again.
   const [readFailed, setReadFailed] = useState("");
+  // How many of the backups kept there as the last one ended are gone from the list.
+  const [missing, setMissing] = useState(0);
+  const listedAt = useRef("");
   // Opening the backups with their code or password reads the list again.
   const [opened, setOpened] = useState(0);
   const mounted = useRef(true);
@@ -152,15 +157,22 @@ export function AdministratorBackupRestore({ session, schedule, onSchedule, onOp
     mounted.current = true;
     if (!place) {
       setSnapshots([]);
+      setMissing(0);
       return () => { mounted.current = false; };
     }
     const controller = new AbortController();
-    // A list read again replaces what the last read said, failure included.
+    // A list read again replaces what the last read said, failure included. Another place's isn't shown for this one.
     setReadFailed("");
+    if (listedAt.current !== place) setSnapshots(null);
+    listedAt.current = place;
     api.scheduledBackupSnapshots(session, controller.signal)
-      .then((list) => setSnapshots(list.snapshots))
+      .then((list) => { setSnapshots(list.snapshots); setMissing(list.missing ?? 0); })
       .catch((cause) => {
-        if (!controller.signal.aborted) setReadFailed(listMessage(cause, schedule.target, t));
+        if (controller.signal.aborted) return;
+        // How many there were stands beside why they can't be read: a place that is gone isn't one never backed up to.
+        const kept = schedule.snapshots + schedule.snapshotsMissing;
+        setSnapshots((last) => (last?.length ? last : null));
+        setReadFailed(joinSentences([listMessage(cause, schedule.target, t), kept > 0 ? t("restore.keptBefore", { count: kept }) : ""]));
       });
     return () => {
       mounted.current = false;
@@ -302,11 +314,13 @@ export function AdministratorBackupRestore({ session, schedule, onSchedule, onOp
             {t("restore.restored", { time: formatTime(schedule.restoredAt), name: snapshotTime(schedule.restoredSnapshot, t) })}
           </p>
           {schedule.restoredWithout ? <ReplicaLacks lacks={schedule.restoredWithout} went /> : null}
+          {schedule.restoredOver ? <RestoredOver over={schedule.restoredOver} /> : null}
           {schedule.restoreUndoUntil ? (
             <div className={dataStyles.actions}>
               <button type="button" className={styles.secondaryButton} disabled={busy} onClick={() => setAsk({ kind: "undo" })}
                 data-backup-restore-undo>
-                {t(schedule.restoreUndoUntilBackup ? "restore.undoUntilBackup" : "restore.undo", { time: formatTime(schedule.restoreUndoUntil) })}
+                {schedule.restoreUndoHeld ? t("restore.undoConfirm")
+                  : t(schedule.restoreUndoUntilBackup ? "restore.undoUntilBackup" : "restore.undo", { time: formatTime(schedule.restoreUndoUntil) })}
               </button>
             </div>
           ) : null}
@@ -317,8 +331,9 @@ export function AdministratorBackupRestore({ session, schedule, onSchedule, onOp
         <p className={styles.emailProviderMeta} role="status" data-backup-restore-failed>
           {schedule.restoreFailed === "undo"
             ? t("restore.undoFailed", { time: formatTime(schedule.restoreFailedAt) })
-            : t("restore.failed", { time: formatTime(schedule.restoreFailedAt), name: snapshotTime(schedule.restoreFailedSnapshot, t) })}
+            : schedule.restoreFailed === "reset" ? t("restore.resetFailed", { time: formatTime(schedule.restoreFailedAt) }) : t("restore.failed", { time: formatTime(schedule.restoreFailedAt), name: snapshotTime(schedule.restoreFailedSnapshot, t) })}
           {schedule.restoreFailedCause === "held" ? <> {t("restore.held")}</> : null}
+          {schedule.restoreFailedCause === "legalHold" ? <> {t("restore.resetFailedLegalHold")}</> : null}
         </p>
       ) : null}
       {replica ? (
@@ -336,9 +351,14 @@ export function AdministratorBackupRestore({ session, schedule, onSchedule, onOp
           </li>
         </ul>
       ) : null}
+      {/* Backups that went from their place, said as the backup screen says it. */}
+      {snapshots !== null && missing > 0 && !readFailed ? (
+        <p className={styles.errorText} role="alert" data-backup-restore-missing>{t("schedule.snapshotsMissing", { count: missing })}</p>
+      ) : null}
       {snapshots === null ? (readFailed ? <ReadFailed message={readFailed} onRetry={() => { setReadFailed(""); setOpened((count) => count + 1); }} /> : (
         <p className={dataStyles.live} role="status">{t("restore.loading")}</p>)
-      ) : snapshots.length === 0 ? (place || !onOpenBackups ? <p className={styles.emailProviderMeta}>{t(place ? "restore.none" : "restore.needsBackup")}</p> : (
+      ) : snapshots.length === 0 && missing > 0 ? null
+      : snapshots.length === 0 ? (place || !onOpenBackups ? <p className={styles.emailProviderMeta}>{t(place ? "restore.none" : "restore.needsBackup")}</p> : (
         // No place yet: the line that asks for one, under what a restore left.
         <div className={styles.settingRows} data-backup-place-needed>
           <SettingRow title={t("restore.needsBackup")}>
@@ -359,6 +379,7 @@ export function AdministratorBackupRestore({ session, schedule, onSchedule, onOp
         <BackupRestoreDialog session={session}
           ask={ask}
           undoKeeps={schedule.restoreUndoKeeps === true}
+          held={ask.kind === "service" ? schedule.services?.find((one) => one.service === ask.service)?.legalHold === true : schedule.legalHold === true}
           anyway={anyway}
           lacks={lacks}
           label={ask.kind === "restore" || ask.kind === "service" ? backupSnapshotLabel(ask.snapshot, snapshots ?? [])
@@ -390,12 +411,26 @@ export function AdministratorBackupRestore({ session, schedule, onSchedule, onOp
           newest={snapshots?.find((snapshot) => snapshot.readable || (snapshot.sealed && !snapshot.damaged)) ?? null} /> : null}
       </details> : null}
       {/* Under the backups it isn't one of. */}
-      {!pending && !restarting ? <RestoreKept session={session} kept={schedule.restoreKept ?? []} locked={working} run={run} /> : null}
+      {!pending && !restarting ? <RestoreKept session={session} kept={schedule.restoreKept ?? []} held={schedule.legalHold === true} locked={working} run={run} /> : null}
     </section>
     {/* A service's data alone, under the server's: its own file, back from a backup that holds it. */}
-    <ServiceDataRestore services={schedule.services ?? []} snapshots={snapshots ?? []} locked={working || Boolean(pending) || restarting}
+    <ServiceDataRestore services={schedule.services ?? []} snapshots={snapshots} unread={Boolean(readFailed)} locked={working || Boolean(pending) || restarting}
       serviceName={serviceName} nameOf={(name) => snapshotTime(name, t)} onChoose={(service, snapshot) => setAsk({ kind: "service", service, named: serviceName(service), snapshot })} />
   </>);
+}
+
+/** Who changed pages after the backup the server was put back to: what they wrote is gone from it. */
+function RestoredOver({ over }: { over: NonNullable<Schedule["restoredOver"]> }) {
+  const { t } = useTranslation("serverConsole");
+  return (
+    <div data-backup-restored-over>
+      <p className={styles.emailProviderMeta}>{t("restore.wroteSince", { time: formatTime(over.since) })}</p>
+      <ul className={dataStyles.lacked} tabIndex={0} aria-label={t("restore.wroteSinceList")}>
+        {over.people.map(({ name, email, pages }) => <li key={email}>{t("restore.wrotePages", { name: name || email, count: pages })}</li>)}
+        {over.morePeople ? <li>{t("restore.wroteMore", { count: over.morePeople })}</li> : null}
+      </ul>
+    </div>
+  );
 }
 
 /**
@@ -432,12 +467,7 @@ function replicaLabel(replica: Replica, t: Translate) {
 function snapshotTime(name: string, t: Translate): string {
   const replica = /^(?:replica|standby)-/u.exec(name);
   if (replica) return t("restore.replicaName", { time: snapshotTime(name.slice(replica[0].length), t) });
-  const parts = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/.exec(name);
-  if (!parts) return name;
-  const [, year, month, day, hour, minute, second] = parts.map(Number);
-  // Named as the list names it, to the second (2026-11-06: "2026. 11. 6. 오후 2:02:36에
-  // 2026년 11월 6일 오후 1:52 백업으로", the row picked read "2026. 11. 6. 오후 1:52:45").
-  return formatTime(new Date(Date.UTC(year, month - 1, day, hour, minute, second)).toISOString());
+  return backupSnapshotTime(name) || name;
 }
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;

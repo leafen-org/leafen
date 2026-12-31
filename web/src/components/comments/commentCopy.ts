@@ -1,3 +1,4 @@
+import { withoutCommentWords } from "@/lib/peopleDirectory";
 import type { ClipboardEvent } from "react";
 import { copiedLinkWords } from "@/components/editor/addressWords";
 
@@ -42,7 +43,8 @@ function copiedWords(mention: HTMLElement): Node {
     const link = document.createElement("a");
     link.href = mention.href;
     // A link's mention is its page's title, not the site's name drawn before it.
-    link.textContent = (mention.querySelector('[data-mention-label="external"]') ?? mention).textContent;
+    const text = (mention.querySelector('[data-mention-label="external"]') ?? mention).textContent ?? "";
+    link.textContent = withoutCommentWords({ pageId: mention.dataset.pageId, blockId: mention.dataset.mentionBlockId, text }).text;
     return link;
   }
   if (!mention.textContent) return document.createTextNode(mention.querySelector("img[alt]")?.getAttribute("alt") ?? "");

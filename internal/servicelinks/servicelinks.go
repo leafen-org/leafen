@@ -257,6 +257,13 @@ type Provider struct {
 	// together: what is the same for all of them is read once, so a
 	// conversation of many people costs one check of access for each.
 	Reach func(ctx context.Context, asker account.Identity, path string, people []string) ([]string, error)
+	// Guests, when set, is those of the people — some who can't open what the
+	// path names — whom access to it brings into its organization as guests,
+	// or finds one of there: said before it is given, as giving it does more
+	// than open the one thing. It is asked as Reach is, for someone who may
+	// share it (their card's CanShare) alone. A service with no guests of its
+	// own has none.
+	Guests func(ctx context.Context, asker account.Identity, path string, people []string) ([]string, error)
 	// Share gives Share.People access to what Share.Address (a path) names,
 	// by the service's own sharing rules and no more than the actor may
 	// give, once someone said yes to it (Share.Yes): a refusal of the whole

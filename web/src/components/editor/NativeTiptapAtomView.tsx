@@ -8,6 +8,7 @@ import { changedDateAtomAttrs, fragmentToNativeRichText, readNativeInlineMetadat
 import { spansToHtml } from "./richtext";
 import { EDITOR_MARKDOWN_BOUNDS } from "./editorClipboardPolicy";
 import { usePublicRichtextLinks } from "./publicRichtext";
+import { CommentMentionPiece } from "./commentLink";
 import { nodeViewPlace, useNativeTiptapAdapter, useNativeTiptapNode } from "./nativeTiptapReactContext";
 import { withCurrentMentionName, withCurrentPublishedMentionName } from "@/lib/peopleDirectory";
 import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
@@ -24,6 +25,7 @@ import { captureNativeTiptapRange, mapNativeTiptapRange, resolveNativeTiptapRang
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { giveFocusBack } from "@/lib/focusGiveBack";
 import { withoutThreadMarks } from "@/lib/clipboardServer";
+import { mentionedCommentId } from "@/lib/blockAddress";
 
 /**
  * The date drawn in a piece, able to take the focus. Drawn anew with what its
@@ -152,6 +154,16 @@ export function NativeTiptapAtomView(props: NodeViewProps) {
       <InlineCustomEmoji workspaceId={adapter.workspaceId} emojiId={span.customEmojiId} name={span.text} publicToken={span.customEmojiPublic} />
     </NodeViewWrapper>;
   }
+  // The equation its window edits shows so meanwhile (EditorInlineMarks).
+  const piece = <HtmlSpanWithCustomEmoji html={spansToHtml(drawn, EDITOR_MARKDOWN_BOUNDS.richtext, links ?? undefined)}
+    data-equation-editing={equation && !adapter.readOnly ? "true" : undefined}
+    onClick={event => {
+      if ((span.equation !== undefined || span.emptyPiece === "equation") && !adapter.readOnly) {
+        event.preventDefault(); if (begin()) setEquation(popoverAnchorOf(event.currentTarget)); return;
+      }
+      openTextBlockMention(event, { adapter, showsRich: true, closeMenu() {}, openCard: setCard,
+        openDate: target => { if (begin()) setDate(target); } });
+    }} />;
   return <NodeViewWrapper as="span" ref={wrapper} className={styles.atom} contentEditable={false} data-native-atom="true"
     onKeyDown={(event: ReactKeyboardEvent<HTMLSpanElement>) => {
       const chip = event.target instanceof HTMLElement && event.target.matches('[data-mention="date"]') ? event.target : null;
@@ -160,16 +172,7 @@ export function NativeTiptapAtomView(props: NodeViewProps) {
       const target = dateMentionTarget(chip, chip.parentElement ?? chip);
       if (target && begin()) setDate(target);
     }}>
-    {/* The equation its window edits shows so meanwhile (EditorInlineMarks). */}
-    <HtmlSpanWithCustomEmoji html={spansToHtml(drawn, EDITOR_MARKDOWN_BOUNDS.richtext, links ?? undefined)}
-      data-equation-editing={equation && !adapter.readOnly ? "true" : undefined}
-      onClick={event => {
-        if ((span.equation !== undefined || span.emptyPiece === "equation") && !adapter.readOnly) {
-          event.preventDefault(); if (begin()) setEquation(popoverAnchorOf(event.currentTarget)); return;
-        }
-        openTextBlockMention(event, { adapter, showsRich: true, closeMenu() {}, openCard: setCard,
-          openDate: target => { if (begin()) setDate(target); } });
-      }} />
+    {!links && mentionedCommentId(span.blockId) ? <CommentMentionPiece adapter={adapter} span={shown} instead={piece} /> : piece}
     {date && !adapter.readOnly && createPortal(<DateMentionEditor target={date} onChange={changeDate} onClose={closeDate} onEscape={escapeDate}
       onOutsidePress={pressedAwayFromDate} onRemove={remove} />, document.body)}
     {card && createPortal(<MentionCard adapter={adapter} target={card} onClose={() => setCard(null)} />, document.body)}

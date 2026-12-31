@@ -27,11 +27,40 @@ export function syncedCopyDrawing(block: GraphBlock, pageId: string, blocks: rea
 }
 
 /**
+ * How many blocks one inside another an editor draws, and how many a page's
+ * synced copies add to it. Past them a block says what it holds in a line,
+ * which opens it in a window of its own (InnerBlocks.tsx).
+ *
+ * Each block in another stands in some eleven more of the browser's boxes,
+ * and a page of 200 list items one in the other ended its tab: past some
+ * two thousand the browser has no room left to lay them out. Their lines
+ * had gone off the page's side by the twentieth.
+ *
+ * Originals holding two copies each of the one before double at each: a page
+ * of ten held its tab for 16 seconds, of twelve for more than 40. What the
+ * page itself holds isn't counted.
+ */
+export const BLOCKS_DRAWN_DEEP = 32;
+export const COPIED_BLOCKS_DRAWN = 4_000;
+
+// What these hold is their own shape, drawn with them: a table's rows, a column list's columns, a tab block's tabs.
+const DRAWN_WITH_WHAT_THEY_HOLD = new Set<string>(["table", "column_list", "tab"]);
+
+/** The `projectionStatus` of a synced copy past what a page's copies may add, drawn without its blocks. */
+export const COPY_NOT_DRAWN = "copy-not-drawn";
+
+/** Whether a block's own are drawn in it, it being the `deep`th of the blocks one inside another there (1 at an editor's top). */
+export function drawnInside(type: string, deep: number) {
+  return deep < BLOCKS_DRAWN_DEEP || DRAWN_WITH_WHAT_THEY_HOLD.has(type);
+}
+
+/**
  * The blocks a page, or the block whose content an editor shows, draws, in
  * reading order with where each is drawn: without the children of closed
  * toggles, of templates and of buttons, and with a synced copy's original's
  * blocks inside the copy, as the editor draws them (nativeTiptapBlocks) —
- * none inside a copy of an original it is already inside.
+ * none inside a copy of an original it is already inside, nor past what is
+ * drawn (BLOCKS_DRAWN_DEEP, COPIED_BLOCKS_DRAWN).
  * Given the tab each tabs block has open (`openTab`, by where the tabs block
  * is drawn; its first tab where none is named), a tabs block draws its tabs'
  * names one after another, then the open tab's blocks alone, as its row of
@@ -41,24 +70,26 @@ export function drawnBlocks(graph: ContentGraph, rootId: string | null, pageId: 
   openTab?: (tabsAt: string) => string | undefined): DrawnBlock[] {
   const drawn: DrawnBlock[] = [];
   const sources: string[] = [];
-  const visit = (parentId: string | null, instance: string, parent: string | null) => {
+  let copied = 0;
+  const visit = (parentId: string | null, instance: string, parent: string | null, deep = 1) => {
     for (const block of editorBlockChildren(graph, parentId)) {
       const at = instance + block.id;
       drawn.push({ block, at, parent });
+      if (instance) copied += 1;
       if (TOGGLE_BLOCK_TYPES.has(block.type as never) && block.content.collapsed === true) continue;
-      if (block.type === "template" || block.type === "button") continue;
+      if (block.type === "template" || block.type === "button" || !drawnInside(block.type, deep)) continue;
       if (block.type === "tab" && openTab) {
         const tabs = editorBlockChildren(graph, block.id);
         for (const tab of tabs) drawn.push({ block: tab, at: instance + tab.id, parent: at });
         const open = tabs.find(({ id }) => id === openTab(at)) ?? tabs[0];
-        if (open) visit(open.id, instance, instance + open.id);
+        if (open && drawnInside(open.type, deep + 1)) visit(open.id, instance, instance + open.id, deep + 2);
         continue;
       }
       const original = pageId ? syncedCopyDrawing(block, pageId, graph.blocks) : null;
       const source = original ?? block.id;
-      if (sources.includes(source)) continue;
+      if (sources.includes(source) || original && copied >= COPIED_BLOCKS_DRAWN) continue;
       sources.push(source);
-      visit(source, original ? `${at}/` : instance, at);
+      visit(source, original ? `${at}/` : instance, at, deep + 1);
       sources.pop();
     }
   };

@@ -24,3 +24,12 @@ func databasePropertyValuesSQL(cell, property string) string {
 		AND ` + cell + `.[[page_id]] = (SELECT [[page_id]] FROM {{leafen_database_properties}} WHERE [[id]] = ` + property + `)
 		AND ` + cell + `.[[property_id]] = ` + property
 }
+
+// databaseSourceRowsReadSQL is databaseSourceRowsSQL for a read, which takes
+// the rows of a database held apart from both of its pages (undo_hold_apart.go).
+func databaseSourceRowsReadSQL(row, source string) string {
+	return row + `.[[owner]] = (SELECT [[owner]] FROM {{leafen_data_sources}} WHERE [[id]] = ` + source + `)
+		AND ` + row + `.[[page_id]] IN (SELECT [[page_id]] FROM {{leafen_data_sources}} WHERE [[id]] = ` + source + `
+			UNION ` + heldDatabaseBothPagesSQL(source) + `)
+		AND ` + row + `.[[data_source_id]] = ` + source
+}

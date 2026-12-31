@@ -234,9 +234,32 @@
     "inviteLinkLoadFailed": "Imeshindwa kupakia kiungo cha mwaliko.",
     "inviteLinkChangeFailed": "Imeshindwa kubadilisha kiungo cha mwaliko. Jaribu tena."
   },
+  "archivedAsk": {
+    "card_one": "Kurasa za nafasi ya timu {{count}} iliyo kwenye kumbukumbu ziwe wazi tena?",
+    "card_other": "Kurasa za nafasi za timu {{count}} zilizo kwenye kumbukumbu ziwe wazi tena?",
+    "cardBody": "Kurasa hizi haziko wazi kwa nafasi ya kazi sasa. Chagua kama ziwe wazi au zibaki zilivyo.",
+    "title": "Kurasa za nafasi za timu zilizo kwenye kumbukumbu ziwe wazi tena kwa nafasi ya kazi?",
+    "body": "Ukiweka nafasi ya timu kwenye kumbukumbu sasa, kurasa zake hubaki wazi kwa nafasi ya kazi. Hizi ziliwekwa kwenye kumbukumbu kabla ya hapo, na watu waliomo tu ndio wanaoweza kufungua kurasa zake. Usipochagua, kurasa hizo zitaendelea kutokuwa wazi kwa nafasi ya kazi.",
+    "gives": {
+      "view": "Zikifunguliwa, kila mwanachama wa nafasi ya kazi anaweza kuona",
+      "comment": "Zikifunguliwa, kila mwanachama wa nafasi ya kazi anaweza kuona na kutoa maoni",
+      "edit": "Zikifunguliwa, kila mwanachama wa nafasi ya kazi anaweza kuhariri",
+      "full_access": "Zikifunguliwa, kila mwanachama wa nafasi ya kazi ana ufikiaji kamili"
+    },
+    "open": "Fungua kurasa tena",
+    "openNamed": "Fungua tena kurasa za {{name}}",
+    "keepShut": "Acha kurasa zisiwe wazi",
+    "keepShutNamed": "Acha kurasa za {{name}} zisiwe wazi",
+    "keepAllShut": "Acha kurasa zote zisiwe wazi",
+    "later": "Baadaye",
+    "opened": "Kurasa za {{name}} sasa ziko wazi tena kwa nafasi ya kazi.",
+    "keptShut": "Kurasa za {{name}} zitaendelea kutokuwa wazi kwa nafasi ya kazi.",
+    "keptAllShut_one": "Kurasa za nafasi ya timu {{count}} zitaendelea kutokuwa wazi kwa nafasi ya kazi.",
+    "keptAllShut_other": "Kurasa za nafasi za timu {{count}} zitaendelea kutokuwa wazi kwa nafasi ya kazi."
+  },
   "archiveConfirm": {
     "title": "Weka nafasi hii ya timu kwenye kumbukumbu?",
-    "body": "Kila mwanachama atapoteza ufikiaji, na nafasi ya timu itatoweka kwenye upau wa kando wa kila mmoja. Ili kuendelea, andika jina lake.",
+    "body": "Nafasi ya timu itatoweka kwenye upau wa kando wa kila mwanachama. Wanaoweza kufungua kurasa zake sasa bado wataweza kuzifungua, kwa kiungo au kwa kutafuta. Ili kuendelea, andika jina la nafasi ya timu.",
     "nameLabel": "Jina la nafasi ya timu",
     "mismatch": "Tafadhali andika “{{name}}” ili kuendelea",
     "confirm": "Weka nafasi ya timu kwenye kumbukumbu"

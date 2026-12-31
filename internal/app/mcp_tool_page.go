@@ -54,6 +54,8 @@ type notionMCPUpdatePageInput struct {
 	ContentUpdates         []notionMarkdownContentUpdate `json:"content_updates,omitempty" jsonschema:"Required for update_content: search-and-replace operations, made in turn; each old_str must match the page content exactly, once unless replace_all_matches is true. One that matches nothing is left out and named in warnings; when none matches, the update is refused"`
 	AllowDeletingContent   bool                          `json:"allow_deleting_content,omitzero" jsonschema:"Let replace_content and update_content remove sub-pages, databases and other content the new Markdown doesn't keep"`
 	Properties             map[string]any                `json:"properties,omitempty" jsonschema:"For update_properties: an ordinary page takes only title, in inline Markdown; a database page takes its properties as SQLite values by name (a title or text in inline Markdown, date:{name}:start/end/is_datetime (a time without an offset is in the person's time zone) and Leafen's date:{name}:deadline — days before it to notify, as \"7,3,1,0\", \"\" to clear — place:{name}:…, __YES__/__NO__ for checkboxes, lists for multi-select, relations and people, null to clear)"`
+	Expected               map[string]any                `json:"expected,omitempty" jsonschema:"Leafen's own, with a database page's properties: values you read, by name as notion-fetch or a query gave them; the write is refused, naming the value now, if any has changed since"`
+	IdempotencyKey         string                        `json:"idempotency_key,omitempty" jsonschema:"Leafen's own, with a database page's properties: your key for this call, at most 255 characters; sent again after a lost answer, it changes nothing more. Another call needs another key"`
 	Icon                   *string                       `json:"icon,omitempty" jsonschema:"An emoji, a custom emoji (:name:), a Notion icon as fetch gives it (icons/pizza_blue) or an external image URL; none removes it. Goes with any command"`
 	Cover                  *string                       `json:"cover,omitempty" jsonschema:"An external image URL; none removes the cover. Goes with any command"`
 	IsSkill                *bool                         `json:"is_skill,omitempty" jsonschema:"Leafen has no page Skills: true is refused, false changes nothing"`
@@ -101,6 +103,8 @@ type mcpUpdatePageInput struct {
 	ContentUpdates []notionMarkdownContentUpdate
 	Properties     map[string]any
 	Verification   mcpPageVerification
+	// What a row's write is held to (mcp_row_values_as_read.go).
+	mcpRowWriteKeyed
 	// Icon and Cover, as Notion's MCP names them, change the page's
 	// presentation alongside the command (mcp_page_presentation.go).
 	Icon, Cover *string
@@ -131,7 +135,7 @@ type mcpPageMutationOutput struct {
 	Page      pageResponse            `json:"page"`
 	Receipt   mutationReceiptResponse `json:"receipt"`
 	Truncated bool                    `json:"truncated,omitempty" jsonschema:"The page's content stops before its end: the page holds more blocks than one read gives"`
-	Warnings  []mcpMarkdownWarning    `json:"warnings,omitempty" jsonschema:"What the change left out or changed: an update_content replacement whose old_str the page didn't hold (no_match), and what reading the Markdown changed or kept as text (markdown_parser_warning, its category the kind); and the people it newly mentioned who can't open the page, so get no notice (mention_not_notified)"`
+	Warnings  []mcpMarkdownWarning    `json:"warnings,omitempty" jsonschema:"What the change left out or changed: an update_content replacement whose old_str the page didn't hold (no_match), and what reading the Markdown changed or kept as text (markdown_parser_warning, its category the kind); and the people it newly mentioned who can't open the page, so get no notice (mention_not_notified); and the template's values its properties don't take, which the page is without (template_value_left_out)"`
 }
 
 func registerMCPPageTools(
@@ -218,7 +222,7 @@ func registerMCPPageTools(
 					AllowDeletingContent: input.AllowDeletingContent,
 				})
 			}
-			return result, output, mcpNamedRefusal(ctx, app, err, mcpPage(input.PageID))
+			return result, output.onClock(ctx), mcpNamedRefusal(ctx, app, err, mcpPage(input.PageID))
 		})
 	}
 }
@@ -349,10 +353,11 @@ func updateMCPPage(
 		return nil, mcpPageMutationOutput{}, failedBecause(errMCPPageUpdateFailed, err)
 	}
 	// A replayed request reads the body its first answer made.
-	page.Content = result.After.Markdown
-	if result.Receipt.Duplicate && page.Content == "" {
-		page.Content = result.Before.Markdown
+	content := result.After.Markdown
+	if result.Receipt.Duplicate && content == "" {
+		content = result.Before.Markdown
 	}
+	page.Content = &content
 	return nil, mcpPageMutationOutput{
 		Page: page, Warnings: append(append(mcpMarkdownWarnings(matchWarnings, result.Warnings), presented.Warnings...), mentioned.unnotified(app, authority)...),
 		Receipt: mutationReceiptResponse{
@@ -381,6 +386,9 @@ func mcpPageMarkdownError(err error) error {
 			return errMCPMutationIDReused
 		case requestError.status == http.StatusNotFound:
 			return errMCPPageMissing
+		case errors.As(err, &childPageRefused{}):
+			// A sub-page the Markdown takes out that the person may not edit: written again, it is refused again.
+			return mcpDenied("%s", requestError.message)
 		case requestError.precondition && requestError.message == wikiDatabaseKeptMessage:
 			return mcpInvalid("%s", mcpWikiBodyKept)
 		case requestError.precondition:

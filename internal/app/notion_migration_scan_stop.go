@@ -68,7 +68,7 @@ func stopNotionMigrationScan(app core.App, ownerID, workspaceID, id string) (not
 			return notionMigration{}, err
 		}
 	}
-	return notionMigrationWire(stored)
+	return notionMigrationWire(app, stored)
 }
 
 func stopNotionMigrationScanRoute(event *core.RequestEvent) error {
@@ -116,5 +116,5 @@ func finishNotionMigration(
 			return notionMigration{}, err
 		}
 	}
-	return notionMigrationWire(stored)
+	return notionMigrationWire(app, stored)
 }

@@ -1,8 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { setDocumentChrome } from "@/lib/documentChrome";
 import { useStoredIconFaviconHref } from "@/components/page/pageFavicon";
-import { requestWorkspaceCreate } from "@/lib/openWorkspace";
 import { TopBar } from "@/components/page/TopBar";
 import { TopBarTitleCrumb } from "@/components/page/TopBarTitle";
 import { useSidebarLayout } from "@/components/shell/AppShell";
@@ -28,8 +27,6 @@ export function HomeView({
   onCreatePage,
   session,
   workspaceId,
-  creationRestricted = false,
-  joinable = false,
   noWorkspace,
 }: {
   workspaceName?: string;
@@ -41,13 +38,10 @@ export function HomeView({
   onCreatePage: () => void;
   session?: Session;
   workspaceId?: string;
-  creationRestricted?: boolean;
-  /** With no workspace, one here takes this person by their email's domain. */
-  joinable?: boolean;
-  /** No workspace to show: none is left to this person, or none could be read. */
-  noWorkspace?: "none" | "unread";
+  /** With no workspace to show, what stands in its place (HomeNoWorkspace.tsx). */
+  noWorkspace?: ReactNode;
 }) {
-  const { t } = useTranslation(["homeView", "workspaceCreateDialog", "sidebar"]);
+  const { t } = useTranslation(["homeView", "sidebar"]);
   const title = workspaceName?.trim() || t("workspace");
   const workspaceIcon = workspace?.icon;
   const { hidden, toggle } = useHiddenHomeWidgets(session);
@@ -66,24 +60,7 @@ export function HomeView({
         ? <HomeMenu session={session} workspaceId={workspaceId} hidden={hidden} onToggle={toggle} /> : undefined} />
       <div className={styles.wrap} role="region" aria-label={title}>
         <section className={styles.home} data-testid="empty-workspace-surface">
-          {noWorkspace ? <div className={styles.noWorkspace} data-no-workspace={noWorkspace}>
-            {noWorkspace === "none" && joinable ? <>
-              {/* Someone a workspace takes by their email's domain, who closed
-                  the window offering it (2026-11-06: this said there was none). */}
-              <h2>{t("homeView:noWorkspaceJoinableTitle")}</h2>
-              <p>{t(creationRestricted ? "homeView:noWorkspaceJoinableBodyRestricted" : "homeView:noWorkspaceJoinableBody")}</p>
-              <button type="button" onClick={requestWorkspaceCreate}>
-                {t(creationRestricted ? "homeView:noWorkspaceJoin" : "sidebar:profiles.createOrJoinWorkspace")}</button>
-            </> : <>
-              {/* One who may make a workspace — the server's owner after a reset, or anyone the server lets — is led
-                  to making one; one who may not waits for someone to share. */}
-              <h2>{t(noWorkspace === "none" ? creationRestricted ? "homeView:noWorkspaceTitle" : "homeView:noWorkspaceCreateTitle" : "homeView:noWorkspaceUnreadTitle")}</h2>
-              <p>{t(noWorkspace === "none" ? creationRestricted ? "homeView:noWorkspaceBodyRestricted" : "homeView:noWorkspaceBody" : "homeView:noWorkspaceUnreadBody")}</p>
-              {noWorkspace === "none" && !creationRestricted ? <button type="button" onClick={requestWorkspaceCreate}>
-                {t("sidebar:newWorkspace")}</button> : null}
-            </>}
-            {noWorkspace === "none" && creationRestricted ? <p>{t("workspaceCreateDialog:restricted")}</p> : null}
-          </div> : hidden.has("greeting") ? null : <HomeGreeting userId={session?.user.id} />}
+          {noWorkspace ? noWorkspace : hidden.has("greeting") ? null : <HomeGreeting userId={session?.user.id} />}
           {session && workspaceId ? <HomeWidgetHideProvider value={(widget) => { if (!hidden.has(widget)) toggle(widget); }}>
             <HomeLists session={session} workspaceId={workspaceId} workspaceName={title} hidden={hidden}
               samples={!guest && !workspace?.role} onCreatePage={guest ? undefined : onCreatePage} canCreatePage={canCreatePage} />

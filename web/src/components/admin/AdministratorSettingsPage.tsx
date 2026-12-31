@@ -5,7 +5,7 @@ import { isWriteUncertainText, userErrorText, writeUncertainMark } from "@/lib/s
 import { useSettingsUnsaved } from "@/components/settings/settingsUnsaved";
 import { AdministratorServerIdentity } from "./AdministratorServerIdentity";
 import { AdministratorServerUsage } from "./AdministratorServerUsage";
-import { BackupOffLine } from "./BackupOffLine";
+import { BackupLine } from "./BackupLine";
 import { AdministratorServerBuild } from "./AdministratorServerBuild";
 import { AdministratorCommercialLicense } from "./AdministratorCommercialLicense";
 import { SettingSwitch } from "./AdministratorSettingRows";
@@ -281,7 +281,7 @@ export function AdministratorSettingsContent({
             saved={JSON.stringify(draft.smtp) === JSON.stringify(settingsDraft(settings).smtp)}
             about={JSON.stringify([settingsDraft(settings).smtp, draft.smtp])} />
         ) : section === "general" ? (<>
-          <BackupOffLine session={session} place="settings" onTurnOn={onSelectSection ? () => onSelectSection("data") : undefined} />
+          <BackupLine session={session} place="settings" onOpen={onSelectSection} />
           <AdministratorServerIdentity serverId={settings.serverId} name={draft.serverName ?? ""} alias={settings.serverAlias} busy={busy}
             onNameChange={(serverName) => setDraft((current) => ({ ...current, serverName }))} />
           <AdministratorServerUsage key={session.user.id} session={session} />

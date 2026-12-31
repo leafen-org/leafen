@@ -30,7 +30,7 @@
   margin-inline-end: -11px;
 }
 
-/* On a computer the three are 2 apart besides their own 4, the favorite's
+/* On a computer the two are 2 apart besides their own 4, the favorite's
    end where a page's "⋯" ends. */
 .rail {
   gap: 2px;

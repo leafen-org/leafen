@@ -65,23 +65,18 @@ func pagesServiceLinks() servicelinks.Provider {
 			return cards, nil
 		},
 		Reach: func(ctx context.Context, asker account.Identity, path string, people []string) ([]string, error) {
-			app, err := serviceLinksServing()
+			app, thing, err := pageLinkAsked(ctx, asker, path)
 			if err != nil {
 				return nil, err
-			}
-			thing, err := pageLinkThingAt(app, path)
-			if err != nil {
-				return nil, err
-			}
-			reaches, err := pageLinkReaches(ctx, app, asker)
-			if err != nil {
-				return nil, err
-			}
-			if thing.id != "" && !reaches(thing.workspaceID) {
-				return nil, servicelinks.Refusal{Reason: servicelinks.NotPermitted, Code: errorCodeUserKeyScope,
-					Message: "The person hasn't let this app read the pages of this workspace."}
 			}
 			return pageLinkReach(ctx, app, thing, people)
+		},
+		Guests: func(ctx context.Context, asker account.Identity, path string, people []string) ([]string, error) {
+			app, thing, err := pageLinkAsked(ctx, asker, path)
+			if err != nil {
+				return nil, err
+			}
+			return pageLinkGuests(ctx, app, asker.UserID, thing, people)
 		},
 		Share: func(ctx context.Context, share servicelinks.Share) (servicelinks.Shared, error) {
 			app, err := serviceLinksServing()
@@ -92,6 +87,28 @@ func pagesServiceLinks() servicelinks.Provider {
 		},
 		Decide: decidePageLinkRequest,
 	}
+}
+
+// pageLinkAsked is what a path names, for someone who asks who opens it: a
+// refusal where the pages of its workspace aren't theirs to ask about.
+func pageLinkAsked(ctx context.Context, asker account.Identity, path string) (core.App, pageLinkThing, error) {
+	app, err := serviceLinksServing()
+	if err != nil {
+		return nil, pageLinkThing{}, err
+	}
+	thing, err := pageLinkThingAt(app, path)
+	if err != nil {
+		return nil, thing, err
+	}
+	reaches, err := pageLinkReaches(ctx, app, asker)
+	if err != nil {
+		return nil, thing, err
+	}
+	if thing.id != "" && !reaches(thing.workspaceID) {
+		return nil, thing, servicelinks.Refusal{Reason: servicelinks.NotPermitted, Code: errorCodeUserKeyScope,
+			Message: "The person hasn't let this app read the pages of this workspace."}
+	}
+	return app, thing, nil
 }
 
 // pageLinkReaches says which workspaces' pages a link's viewer, or the one
@@ -289,6 +306,12 @@ func pageLinkCard(app core.App, viewerID string, thing pageLinkThing) (serviceli
 	if !target.Available {
 		return servicelinks.Card{}, nil
 	}
+	// The messenger draws a title as words alone: a mention in it closed to
+	// the person says so in them.
+	language, err := serverTextLanguage(app, viewerID, nil)
+	if err != nil {
+		return servicelinks.Card{}, err
+	}
 	// A row its link opens that the page's share menu reads no role on
 	// reads it, as the link shows it.
 	role = max(role, pageAccessRoleView)
@@ -298,7 +321,7 @@ func pageLinkCard(app core.App, viewerID string, thing pageLinkThing) (serviceli
 		// until it is restored (refusePublicMutationInTrashFor).
 		CanShare: role >= pageAccessRoleFullAccess && !target.InTrash,
 		Gone:     target.InTrash,
-		Title:    target.Title, Icon: pageLinkCardIcon(target.Icon, target.IconType),
+		Title:    closedMentionsInTitle(target.Title, language), Icon: pageLinkCardIcon(target.Icon, target.IconType),
 	}, nil
 }
 
@@ -324,7 +347,17 @@ func pageLinkDatabaseAlone(app core.App, userID string, thing pageLinkThing) (bo
 // its own shares' too (authorizeInlineDatabase).
 func pageLinkRole(app core.App, userID string, thing pageLinkThing) (pageAccessRole, error) {
 	if thing.kind != pageLinkKindDatabase || thing.fullPage {
-		return pageAccessRoleOf(app, userID, thing.pageID)
+		role, err := pageAccessRoleOf(app, userID, thing.pageID)
+		if err != nil || role != pageAccessRoleComment || !thing.fullPage {
+			return role, err
+		}
+		// Content edit of a full-page database (page_content_edit.go).
+		if _, err := pageAccessDespiteHold(authorizeInlineDatabase(app, userID, thing.pageID, thing.id, pageAccessRoleEdit)); err == nil {
+			return pageAccessRoleEdit, nil
+		} else if !isPermissionDenied(err) {
+			return pageAccessRoleNone, err
+		}
+		return role, nil
 	}
 	for _, role := range []pageAccessRole{pageAccessRoleFullAccess, pageAccessRoleEdit, pageAccessRoleComment, pageAccessRoleView} {
 		_, err := pageAccessDespiteHold(authorizeInlineDatabase(app, userID, thing.pageID, thing.id, role))

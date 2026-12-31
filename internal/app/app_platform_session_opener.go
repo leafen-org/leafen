@@ -85,7 +85,7 @@ func gateOpenerAppAction(event *core.RequestEvent, install storedAppInstall, man
 		return opener, true, apiError(event, http.StatusForbidden, errorCodeUserKeyClosed,
 			"This app isn't one of those chosen for this connection.")
 	}
-	answer, err := askAppAgentAction(event.App, usable, action, opener, input, event.Request.Header.Get(appApprovalHeader),
+	answer, err := askAppAgentAction(event.Request.Context(), event.App, usable, action, opener, input, event.Request.Header.Get(appApprovalHeader),
 		"send this call again with the "+appApprovalHeader+" header set to %[1]s (or call leafen_app_call with the same input and approval set to %[1]s).")
 	switch {
 	case errors.Is(err, errMCPToolInvalid):

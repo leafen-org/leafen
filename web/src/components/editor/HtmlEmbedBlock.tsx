@@ -9,6 +9,7 @@ import { appPlatformBounds } from "@/appPlatformWire.generated";
 import type { GraphBlock } from "@/contentGraph";
 import { CodeIcon, OpenInNew } from "@/icons/leafen";
 import { isSandboxedHtmlFile } from "@/lib/fileSecurity";
+import { useHeldRevision, usePageHeld } from "@/lib/heldThings";
 import { usePublicFileUrl } from "@/lib/publicFileUrls";
 import { sandboxedHtmlContentType } from "@/fileSecurityPolicy.generated";
 import { blockItemText } from "./blockItemLabels";
@@ -17,7 +18,8 @@ import { useMediaBlockUpload } from "./mediaBlockUpload";
 import { BlockEmptyPopover, BlockEmptyUploadPane, BlockEmptyRow } from "./BlockEmptyPopover";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import styles from "./HtmlEmbedBlock.module.css";
-import { HtmlFrameView } from "./HtmlFrameView";
+import { HeldPlace } from "./HeldFrame";
+import { HtmlFrameStopped, HtmlFrameView } from "./HtmlFrameView";
 import { PhoneEmbedCard, usePhoneEmbedForm } from "./PhoneEmbedCard";
 import { useHtmlFrame } from "./useHtmlFrame";
 
@@ -71,7 +73,8 @@ export function HtmlEmbedFrame({ adapter, block, nested = false }: { adapter: Na
   const publicFileUrl = usePublicFileUrl();
   const form = usePhoneEmbedForm(name, sandboxedHtmlContentType);
   // A phone's card asks for no frame until it is opened.
-  const state = useHtmlFrame(form ? "" : fileId, adapter.session, publicFileUrl);
+  const state = useHtmlFrame(form ? "" : fileId, block.id, adapter.session, publicFileUrl, useHeldRevision(adapter.pageId));
+  const held = usePageHeld(adapter.session, adapter.pageId, state.kind === "shut");
   const size = useEmbedSize(adapter, block, nested, { defaultHeight: appPlatformBounds.htmlFrameHeight });
   const shapeRef = useRef<HTMLDivElement>(null);
   const interact = useEmbedInteract(state.kind === "ready");
@@ -84,13 +87,15 @@ export function HtmlEmbedFrame({ adapter, block, nested = false }: { adapter: Na
         more={{ "aria-label": blockItemText("htmlEmbed.more"), "data-html-embed-more": "" }} />
       <div className={`${editorStyles.embedFrame} ${editorStyles.documentEmbedBox} ${styles.frame} ${interact.frameClassName}`} data-embed-frame="true">
         <PictureHandlePlace align={size.align} />
-        <div ref={shapeRef} className={`${styles.shape} ${interact.contentClassName}`} style={{ height: size.height }} data-embed-shape>
-          <HtmlFrameView state={state} title={name} lazy />
+        <div ref={shapeRef} className={`${styles.shape} ${interact.contentClassName}`} style={{ height: size.height }} data-embed-shape data-shut={state.kind === "shut" || undefined}>
+          {state.kind === "shut" ? <HeldPlace session={adapter.session} pageId={adapter.pageId} fills shown="html" name={name}
+            thing={[...held.things.values()].find(({ blockId }) => blockId === block.id)} state={held.state} /> : <HtmlFrameView state={state} title={name} lazy />}
         </div>
         {interact.overlay}
         {!adapter.readOnly ? <BlockCornerHandles kind="embed" grips="corners-foot" figureRef={size.figureRef} boxRef={shapeRef}
           onSize={size.onSize} onEnd={(end) => size.onEnd(end, true)} /> : null}
       </div>
+      <HtmlFrameStopped state={state} />
     </figure>
   );
 }

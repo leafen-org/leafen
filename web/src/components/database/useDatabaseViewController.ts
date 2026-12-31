@@ -2,7 +2,7 @@
 
 import { useCommittedOperationScope } from "../product/useCommittedOperationScope";
 
-import { useCallback, useContext, useEffect, useMemo, useRef } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { pageHref } from "@/lib/navigation";
 import { useStateUnlessSame } from "@/lib/useStateUnlessSame";
 import { useSidebarLayout } from "@/components/shell/AppShell";
@@ -38,6 +38,17 @@ function currentUrl() {
 function publishUrl(url: URL, replace = false) {
   const href = `${url.pathname}${url.search}${url.hash}`;
   window.history[replace ? "replaceState" : "pushState"](window.history.state, "", href);
+}
+
+function subscribeAddress(listener: () => void) {
+  window.addEventListener("popstate", listener);
+  window.addEventListener(ROUTE_CHANGE_EVENT, listener);
+  const unsubscribe = subscribeRowOpeners(listener);
+  return () => {
+    window.removeEventListener("popstate", listener);
+    window.removeEventListener(ROUTE_CHANGE_EVENT, listener);
+    unsubscribe();
+  };
 }
 
 function operationSurface(operations: DatabaseViewOperations): DatabaseViewOperations {
@@ -331,12 +342,18 @@ export function useDatabaseViewController(
   // This view opens the address's pages of its own source only: a page of
   // its database's other source opens in the page's peek over it
   // (useRowLeftToItsView), as a relation pressed in its row's peek opens it,
-  // and one opened whole at its own address (FullRowAtItsAddress).
-  const shownSource = addressRowHere && snapshot.activeView.type !== "dashboard" ? snapshot.dataSource.id : null;
+  // and one opened whole at its own address (FullRowAtItsAddress). So does
+  // every page over a dashboard its address doesn't name, as search opens one
+  // over the view shown last: neither the dashboard nor its widgets open it.
+  // One the address names leaves its page to its widgets, as they come.
+  const scopeNamed = useSyncExternalStore(subscribeAddress, () => !rowScope || databaseViewUrlState(currentUrl()).viewId === rowScope, () => true);
+  const opensNone = !scopeNamed || (snapshot.activeView.type === "dashboard" && !rowScope);
+  const shownSource = !addressRowHere || (scopeNamed && rowScope && snapshot.activeView.type === "dashboard") ? null
+    : opensNone ? "" : snapshot.dataSource.id;
   const databaseSources = useMemo(() => [...new Set(snapshot.views.map(({ dataSourceId }) => dataSourceId))].sort().join(" "),
     [snapshot.views]);
   useEffect(() => {
-    opener.show(shownSource ? { shown: shownSource, sources: databaseSources.split(" "), holder: holderPageId } : null);
+    opener.show(shownSource !== null ? { shown: shownSource, sources: databaseSources.split(" "), holder: holderPageId } : null);
   }, [databaseSources, holderPageId, opener, shownSource]);
 
   const closeRow = useCallback(() => {

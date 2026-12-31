@@ -42,6 +42,9 @@ type archiveTeamspaceValue struct {
 	// Archived is a Teamspace archived where it was exported; an archive
 	// made before it said so has none archived.
 	Archived bool `json:"archived,omitempty"`
+	// ArchivedOpen is an archived one that lets in the rest of its workspace;
+	// one of an archive that doesn't say comes in shut, and is asked about.
+	ArchivedOpen bool `json:"archivedOpen,omitempty"`
 }
 
 type workspaceImportStagedTeamspace = archiveTeamspaceValue
@@ -192,7 +195,8 @@ func workspaceImportArchivePageTeamspaceID(
 // importer's private one — which a person kept from making private pages
 // gets none of (refuseImportPageToClosedPrivatePages).
 func workspaceImportArchivePagePlace(
-	app core.App, importerID, workspaceID string, definition *workspaceImportStagedPage, teamspaces map[string]string,
+	app core.App, importerID, workspaceID string, place *workspaceImportArchivePlace,
+	definition *workspaceImportStagedPage, teamspaces map[string]string,
 ) (string, error) {
 	if definition.ParentID != "" {
 		parent, err := app.FindRecordById(pagesCollection, definition.ParentID)
@@ -207,6 +211,10 @@ func workspaceImportArchivePagePlace(
 		}
 		// The template it stood in didn't come in (createWorkspaceArchivePages says so).
 		definition.ParentID, definition.Root = "", true
+	}
+	if place != nil {
+		// It waits at the top until it is put in its place (placeWorkspaceArchiveRoots).
+		return "", nil
 	}
 	teamspaceID := ""
 	if definition.TeamspaceID != "" {

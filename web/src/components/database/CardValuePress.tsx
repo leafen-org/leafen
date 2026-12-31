@@ -1,6 +1,6 @@
 "use client";
 
-import { useContext, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useContext, useRef, useState, use, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { DbProperty, Page } from "@/lib/types";
@@ -20,6 +20,7 @@ import { CellCommentsContext } from "./cellCommentsContext";
 import { DatabaseOwnValueContext } from "./databaseNewRowControl";
 import { rowValuesReadOnly } from "./rowValuesLocked";
 import { rowValueWritten } from "@/lib/propertyAccess";
+import { ReadButtonCells } from "./readButtonCells";
 
 /*
  * A card's or a list row's value, pressed, does there what its cell does,
@@ -129,8 +130,9 @@ export function CardValuePress({ property, page, environment, readOnly = false, 
   const own = useContext(DatabaseOwnValueContext)?.(page.id, property.id) != null;
   const editing = viewOnly || own ? undefined : environment;
   const press = editing && !page.isLocked ? pressOf(property, !structureLocked && !editing.operations.addOptionsOnly) : null;
-  // A button shows as its ringed button on a card or a row.
-  const button = property.type === "button" && editing;
+  // A button shows as its ringed button on a card or a row, faded where it is only read.
+  // What runs it there is read by a button alone: it changes with every row (readButtonCells.ts).
+  const button = property.type === "button" && !own && rowValueWritten(page, property.id) && (environment ?? use(ReadButtonCells));
 
   function onClick(event: MouseEvent<HTMLElement>) {
     const element = event.currentTarget;
@@ -172,7 +174,7 @@ export function CardValuePress({ property, page, environment, readOnly = false, 
     <span {...marks} ref={ownRef} className={className} data-card-value-press={press ? property.id : undefined}
       data-card-button={button ? "" : undefined} data-value-type={property.type}
       role={press && !line ? "button" : undefined} tabIndex={press && !line ? -1 : undefined} onClick={onClick}>
-      {button ? <DatabaseButtonCell row={page} prop={property} {...editing} />
+      {button ? <CellReadOnlyContext.Provider value={viewOnly}><DatabaseButtonCell row={page} prop={property} {...button} /></CellReadOnlyContext.Provider>
         // People show as a card's or, in a list's row, as faces alone.
         : <CellReadOnlyContext.Provider value={valuesShown && !own}>
           <PersonValueLookArea look={line ? "card" : "faces"}>{children}</PersonValueLookArea></CellReadOnlyContext.Provider>}

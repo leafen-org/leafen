@@ -67,7 +67,14 @@ func startPageWorkspaceMove(event *core.RequestEvent) error {
 		(input.DestinationParentID != "" && input.DestinationTeamspaceID != "") {
 		return pageWorkspaceMoveError(event, refuse(errPageWorkspaceMoveInvalid, "%s", pageWorkspaceMoveProblem(input)), "validate")
 	}
-	response, err := admitPageWorkspaceMove(event.App, user.Id, pageID, input)
+	if input.DryRun {
+		// Its plan moves nothing.
+		askingNoOne(event)
+	}
+	response, err := admitPageWorkspaceMoveAsked(event.App, user.Id, pageID, input, askAsMade(event))
+	if errors.Is(err, errUserKeyAsked) {
+		return nil
+	}
 	if err != nil {
 		return pageWorkspaceMoveError(event, err, "admit")
 	}
@@ -103,6 +110,9 @@ func pageWorkspaceMoveError(event *core.RequestEvent, err error, stage string) e
 	if pageID, busy := namedPageHeld(event, err); busy != "" {
 		return answerPageHeld(event, pageID, busy)
 	}
+	if answered, err := answerNamedPageHeld(event, err); answered {
+		return err
+	}
 	status, code, message := http.StatusServiceUnavailable, errorCodePageWorkspaceMoveUnavailable, "Couldn't move the page."
 	switch {
 	case errors.Is(err, errPageWorkspaceMoveInvalid):
@@ -130,6 +140,14 @@ func pageWorkspaceMoveRequestHash(pageID string, input pageWorkspaceMoveInput) s
 // admitPageWorkspaceMove plans the move and, unless it is a dry run, starts
 // it: its pages are held from then on.
 func admitPageWorkspaceMove(app core.App, actorID, pageID string, input pageWorkspaceMoveInput) (pageWorkspaceMoveResponse, error) {
+	return admitPageWorkspaceMoveAsked(app, actorID, pageID, input, askedOfNoOne)
+}
+
+// admitPageWorkspaceMoveAsked is that once ask, which is given the admission
+// to rehearse, lets it go on (askAsMade).
+func admitPageWorkspaceMoveAsked(
+	app core.App, actorID, pageID string, input pageWorkspaceMoveInput, ask func(change func(txApp core.App) error) error,
+) (pageWorkspaceMoveResponse, error) {
 	response := pageWorkspaceMoveResponse{}
 	requestHash := pageWorkspaceMoveRequestHash(pageID, input)
 	// The files the pages' versions name go with them.
@@ -140,7 +158,7 @@ func admitPageWorkspaceMove(app core.App, actorID, pageID string, input pageWork
 	if err != nil {
 		return response, err
 	}
-	err = app.RunInTransaction(func(txApp core.App) error {
+	admit := func(txApp core.App) error {
 		if !input.DryRun {
 			existing, err := loadStoredJobByRequest(txApp, actorID, input.RequestID)
 			if err == nil {
@@ -224,9 +242,11 @@ func admitPageWorkspaceMove(app core.App, actorID, pageID string, input pageWork
 		}
 		response = pageWorkspaceMoveResponseOf(stored, false)
 		return nil
-	})
-	if errors.Is(err, errPageWorkspaceMoveDryRun) {
-		err = nil
+	}
+	if err = ask(admit); err == nil {
+		if err = app.RunInTransaction(admit); errors.Is(err, errPageWorkspaceMoveDryRun) {
+			err = nil
+		}
 	}
 	return response, err
 }
@@ -355,8 +375,9 @@ func pageWorkspaceMoveDestinationWritable(app core.App, move storedPageWorkspace
 
 // refusePageWorkspaceMoveBusy refuses a move whose pages another operation
 // holds or is about to — a permanent deletion, a wiki's change, a copy, a
-// block move, an import's replacement, another move — or that would take
-// the workspace's People database.
+// block move, an import's replacement, another move, an import going into
+// one of them (page_workspace_move_imports.go) — or that would take the
+// workspace's People database.
 func refusePageWorkspaceMoveBusy(app core.App, move storedPageWorkspaceMove) error {
 	pages := pageWorkspaceMoveInBundle(pageWorkspaceMoveItemPage)
 	var busy int
@@ -379,5 +400,5 @@ func refusePageWorkspaceMoveBusy(app core.App, move storedPageWorkspaceMove) err
 	if busy == 1 {
 		return errPageWorkspaceMoveConflict
 	}
-	return nil
+	return refusePageWorkspaceMoveOfImport(app, pages, move)
 }

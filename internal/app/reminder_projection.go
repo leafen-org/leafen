@@ -45,7 +45,10 @@ type projectedReminder struct {
 	Recipients []string
 	DateValue  string
 	Preview    string
-	DueAt      time.Time
+	// Line is the line it stands on, as a notice keeps its mentions
+	// (notification_lines_follow.go).
+	Line  []graphTextSpan
+	DueAt time.Time
 }
 
 // reminderQueueSeenStoreKey marks an app whose database has the reminder
@@ -145,6 +148,14 @@ func projectPageReminders(ctx context.Context, app core.App, dirty storedReminde
 		return err
 	}
 	return app.RunInTransaction(func(txApp core.App) error {
+		// A page deleted for good since its text was read — a template once a
+		// database's copy is made of it, among others — took its reminders,
+		// mentions and turn with it; there is nothing left to keep them on.
+		if _, err := txApp.FindRecordById(pagesCollection, dirty.PageID); errors.Is(err, sql.ErrNoRows) {
+			return nil
+		} else if err != nil {
+			return err
+		}
 		existing := []storedReminderRow{}
 		if err := txApp.DB().NewQuery(`
 			SELECT [[id]], [[reminder_key]], [[recipient_ids_json]], [[status]]
@@ -209,6 +220,9 @@ func projectPageReminders(ctx context.Context, app core.App, dirty storedReminde
 		}
 		if workspaceID != "" {
 			if err := projectPagePersonMentions(ctx, txApp, dirty.PageID, workspaceID, title, mentions, now); err != nil {
+				return err
+			}
+			if err := followNoticeLines(ctx, txApp, dirty.PageID, workspaceID, mentions, desired); err != nil {
 				return err
 			}
 			if err := projectPageTextReferences(ctx, txApp, dirty.PageID, pageTargets); err != nil {
@@ -326,12 +340,18 @@ func collectPageReminders(
 				creator = page.LastEditedBy
 			}
 			text := texts[index]
+			line := []graphTextSpan(nil)
+			if text != nil { // None of a block that mentions no one, no date and no page.
+				line = graphTextSpansFromDelta(textDeltaAsItStands(text.ToDelta(), false))
+			}
 			for _, reminder := range blockTextReminders(text, block.ID, creator, zoneOf(creator)) {
+				reminder.Line = line
 				desired[reminder.Key] = reminder
 			}
 			// A to-do's due date reminds; turned into another block, it keeps the date but shows and reminds of none.
 			if block.Type == graphBlockTypeToDo {
 				for _, reminder := range todoDueReminders(block.Content, text, block.ID, creator, zoneOf(creator)) {
+					reminder.Line = line
 					desired[reminder.Key] = reminder
 				}
 			}
@@ -347,7 +367,7 @@ func collectPageReminders(
 			if people := sortedUnion(blockTextPeople(text), assigned[index]); len(people) > 0 {
 				mentions[block.ID] = blockPersonMentions{
 					Editor: creator, Users: people, Connection: connection,
-					Preview: notificationEmailLine(textAsItStands(text), notificationEmailPreviewRunes),
+					Preview: notificationEmailLine(textAsItStands(text), notificationEmailPreviewRunes), Line: line,
 				}
 			}
 		}

@@ -60,7 +60,7 @@ func mcpDatabaseAncestors(app core.App, authority mcpAuthority, holderPageID, co
 	}
 	// Its fetch names the blocks above it by their words.
 	if err == nil {
-		err = mcpAncestorBlockTitles(app, walk.ancestors)
+		err = mcpAncestorBlockTitles(app, authority, walk.ancestors)
 	}
 	return walk.ancestors, err
 }
@@ -324,7 +324,7 @@ func mcpPageAncestorIDs(app core.App, pageID string) ([]string, error) {
 			var holder string
 			// dropped read: as a parent not read above, the ancestors listed
 			// end there.
-			_, _ = queryRow(app.DB().NewQuery(`SELECT [[page_id]] FROM {{leafen_data_sources}} WHERE [[id]] = {:id}`).
+			_, _ = queryRow(app.DB().NewQuery(`SELECT `+dataSourceReadPageSQL+` FROM {{leafen_data_sources}} WHERE [[id]] = {:id}`).
 				Bind(dbx.Params{"id": parent.DataSourceID}), &holder)
 			next = holder
 		}

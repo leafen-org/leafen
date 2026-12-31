@@ -3,11 +3,20 @@
     "label": "Find in page"
   },
   "input": {
-    "placeholder": "Find or replace…"
+    "placeholder": "Find or replace…",
+    "replacement": "Replace with…"
   },
   "actions": {
     "previous": "Previous match",
     "next": "Next match",
+    "replace": "Replace",
+    "replaceOne": "Replace",
+    "replaceAll": "Replace all",
     "close": "Close find"
-  }
+  },
+  "replaced_one": "Replaced {{count}} match.",
+  "replaced_other": "Replaced {{count}} matches.",
+  "replacedLeft_one": "{{count}} that can’t be replaced here, as in the title or a database, stays as it is.",
+  "replacedLeft_other": "{{count}} that can’t be replaced here, as in the title or a database, stay as they are.",
+  "replaceNone": "Nothing here can be replaced."
 }

@@ -23,6 +23,8 @@
   "duplicating": "جارٍ التكرار…",
   "duplicateFailed": "تعذّر تكرار الصفحة",
   "duplicateBusy": "هناك من يكرر هذه الصفحة الآن. حاول مرة أخرى بعد قليل.",
+  "take": "أخذ نسخة",
+  "takeElsewhere": "إلى خادم Leafen آخر",
   "sharePanelTitle": "مشاركة الموقع",
   "copyUrl": "نسخ عنوان URL",
   "siteAddress": "عنوان الموقع",

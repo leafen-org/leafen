@@ -3,7 +3,7 @@ import type { CommentPageSnapshot, NativeComment } from "@/lib/commentService";
 import { keepGoneThreadRepliesBy } from "@/lib/commentThreadHandover";
 import type { ProductStatusSink } from "@/lib/productStatus";
 import type { TextSpan } from "@/lib/types";
-import { keptCommentDraftStore } from "./commentDraftsKept";
+import { dropNewCommentKept, keptCommentDraftStore } from "./commentDraftsKept";
 import { commentDraftEmpty } from "./commentModel";
 
 /**
@@ -21,13 +21,18 @@ import { commentDraftEmpty } from "./commentModel";
  * - else to the page's own "댓글 추가" field, after any words in it, the
  *   page's discussion under its title showing that field and saying so
  *   (onPageCommentFieldAsked).
- * A thread deleted on this screen takes its reply's words with it, as asked.
+ * A thread deleted on this screen takes its reply's words with it, as asked,
+ * and brings them back with it when that is taken back (⌘Z) or refused.
  * Watched where a page's comments change (CommentService publish, through
  * lib/commentThreadHandover.ts), so it holds whatever screen is drawn when
  * they do.
  */
 
-type Listener = () => void;
+/** Whose words came: a reply whose discussion was deleted, or a new comment whose block was. */
+type Came = "reply" | "comment";
+type Listener = (came: Came) => void;
+/** The words and files of the replies being written that went with a thread deleted here, by thread. */
+const wentAlong = new Map<string, { words: TextSpan[]; files: ReturnType<ReturnType<typeof keptCommentDraftStore>["files"]["get"]> }>();
 const pageFieldAsks = new Map<string, Set<Listener>>();
 const replyMoves = new Set<(from: string, to: string) => void>();
 
@@ -43,10 +48,30 @@ export function onPageCommentFieldAsked(pageId: string, listener: Listener) {
 
 /** A page's discussion under its title: it shows its field and says the words came there (`say`, when given). */
 export function pageCommentFieldAsked(pageId: string, show: () => void, say?: ProductStatusSink) {
-  return onPageCommentFieldAsked(pageId, () => {
+  return onPageCommentFieldAsked(pageId, (came) => {
     show();
-    say?.(i18next.t("commentsPanel:errors.replyKeptInPageField"), "error");
+    say?.(cameToPageField(came), "error");
   });
+}
+
+const cameToPageField = (came: Came) => i18next.t(came === "reply" ? "commentsPanel:errors.replyKeptInPageField" : "commentsPanel:errors.commentKeptInPageField");
+
+/**
+ * The words and files of a new comment whose block was deleted, by this person
+ * or anyone, go to the page's field in the same way, and `say` tells it where no
+ * discussion under the title does. Whether there were any.
+ */
+export function keepGoneBlockComment(userId: string, pageId: string, blockId: string, say?: ProductStatusSink) {
+  const from = keptCommentDraftStore(userId, { block: blockId, on: pageId }), into = keptCommentDraftStore(userId, { page: pageId });
+  const words = from.get(), files = from.files.get().filter((file) => file.fileId);
+  if (commentDraftEmpty(words) && !files.length) return false;
+  dropNewCommentKept(userId, pageId, blockId);
+  if (!commentDraftEmpty(words)) into.set(joined(into.get(), words));
+  into.files.take(files);
+  const listeners = [...pageFieldAsks.get(pageId) ?? []];
+  for (const listener of listeners) listener("comment");
+  if (!listeners.length) say?.(cameToPageField("comment"), "error");
+  return true;
 }
 
 /** Calls `listener` when a reply's words go to the discussion that took over from its deleted first comment. */
@@ -55,14 +80,17 @@ export function onReplyMoved(listener: (from: string, to: string) => void) {
   return () => { replyMoves.delete(listener); };
 }
 
-const joined = (before: TextSpan[], added: TextSpan[]) => commentDraftEmpty(before) ? added : [...before, { text: "\n" }, ...added];
+const joined = (before: TextSpan[], added: TextSpan[]) => commentDraftEmpty(before) ? added : commentDraftEmpty(added) ? before : [...before, { text: "\n" }, ...added];
 
 function moveWords(userId: string, threadId: string, to: { page: string } | { reply: string }) {
   const from = keptCommentDraftStore(userId, { reply: threadId }), words = from.get();
-  if (commentDraftEmpty(words)) return false;
+  const files = from.files.get().filter((file) => file.fileId);
+  if (commentDraftEmpty(words) && !files.length) return false;
+  from.files.clear();
   from.set([]);
   const into = keptCommentDraftStore(userId, to);
-  into.set(joined(into.get(), words));
+  if (!commentDraftEmpty(words)) into.set(joined(into.get(), words));
+  into.files.take(files);
   return true;
 }
 
@@ -75,7 +103,7 @@ function moveWords(userId: string, threadId: string, to: { page: string } | { re
 export function keepGoneThreadReply(userId: string, pageId: string, threadId: string, comments: readonly NativeComment[]) {
   if (comments.some((comment) => comment.id === threadId) || !moveWords(userId, threadId, { page: pageId })) return { kept: false, said: false };
   const listeners = [...pageFieldAsks.get(pageId) ?? []];
-  for (const listener of listeners) listener();
+  for (const listener of listeners) listener("reply");
   return { kept: true, said: listeners.length > 0 };
 }
 
@@ -85,6 +113,13 @@ export function keepGoneThreadReply(userId: string, pageId: string, threadId: st
 // thread, unless a reply took it over.
 keepGoneThreadRepliesBy((userId, pageId, before: CommentPageSnapshot, change) => {
   const next = { ...before, ...change };
+  for (const { id } of wentAlong.size && change.comments || []) {
+    const along = wentAlong.get(id);
+    if (!along || !wentAlong.delete(id)) continue;
+    const into = keptCommentDraftStore(userId, { reply: id });
+    into.set(joined(along.words, into.get()));
+    into.files.take(along.files);
+  }
   if (!change.comments || next.loading || next.hasMore || !before.comments.length) return;
   const now = new Map(next.comments.map((comment) => [comment.id, comment]));
   const deletedHere = "pendingDeletion" in change;
@@ -95,11 +130,14 @@ keepGoneThreadRepliesBy((userId, pageId, before: CommentPageSnapshot, change) =>
     if (successor) {
       if (moveWords(userId, thread.id, { reply: successor.id })) for (const listener of [...replyMoves]) listener(thread.id, successor.id);
     } else if (deletedHere) {
-      keptCommentDraftStore(userId, { reply: thread.id }).set([]);
+      const left = keptCommentDraftStore(userId, { reply: thread.id }), words = left.get(), files = left.files.get().filter((file) => file.fileId);
+      if (!commentDraftEmpty(words) || files.length) wentAlong.set(thread.id, { words, files });
+      left.files.clear();
+      left.set([]);
     } else {
       asked = moveWords(userId, thread.id, { page: pageId }) || asked;
     }
   }
   // Told once the page's comments show as they are now, its field among them.
-  if (asked) queueMicrotask(() => { for (const listener of [...pageFieldAsks.get(pageId) ?? []]) listener(); });
+  if (asked) queueMicrotask(() => { for (const listener of [...pageFieldAsks.get(pageId) ?? []]) listener("reply"); });
 });

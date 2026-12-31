@@ -12,7 +12,8 @@ import { keysLedFocus } from "@/lib/lastPress";
  * "제거" takes the view's sorts off, the rows then standing as dropped;
  * "제거하지 않음", Escape and the shade keep the sort, the dropped order kept
  * for when it goes. A board, whose cards move in their groups, and a
- * calendar, whose cards don't move within a day, don't ask.
+ * calendar, whose cards don't move within a day, don't ask; nor does any
+ * view for rows let go in another group (dropAsksAboutSort).
  *
  * A row made by a row's "+" (⌥ over it) asks the same: it shows where the
  * sort puts it, "제거" takes the sorts off with the row standing beside the row whose
@@ -26,6 +27,16 @@ import { keysLedFocus } from "@/lib/lastPress";
  */
 export function viewShowsSorted(view: GraphView | undefined): view is GraphView {
   return Array.isArray(view?.config.sorts) && view.config.sorts.length > 0;
+}
+
+/**
+ * Whether rows let go in a view ask about its sorts: where it shows sorted,
+ * but not where they took another group's value (`takesValue`), by the
+ * pointer or the keys — moved for the group, they stand among its rows as
+ * the sort has them, and nothing was asked of the order.
+ */
+export function dropAsksAboutSort(view: GraphView | undefined, takesValue: boolean) {
+  return viewShowsSorted(view) && !takesValue;
 }
 
 /**

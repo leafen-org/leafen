@@ -111,11 +111,7 @@ func backupProtectionWays(stored storedScheduledBackup) (code, password bool) {
 	if stored.SetByEnvironment {
 		return os.Getenv(scheduledBackupRecoveryCodeEnv) != "", os.Getenv(scheduledBackupPasswordEnv) != ""
 	}
-	record := scheduledBackupKeyRecord{}
-	if stored.KeyRecord == "" || json.Unmarshal([]byte(stored.KeyRecord), &record) != nil {
-		return false, false
-	}
-	for _, wrap := range record.Wraps {
+	for _, wrap := range backupKeyWraps(stored) {
 		code = code || wrap.By == scheduledBackupWrapCode
 		password = password || wrap.By == scheduledBackupWrapPassword
 	}
@@ -130,9 +126,8 @@ func projectBackupProtection(stored storedScheduledBackup) administratorBackupPr
 }
 
 // publishBackupKeyRecord writes the server's key record to its backup place
-// at once, so a new recovery code or password opens the backups there, and
-// one dropped or replaced stops, without waiting for the next backup; a
-// place out of reach takes it with its next backup.
+// at once, so what no longer opens the backups stops there without waiting
+// for the next backup; a place out of reach takes it with its next backup.
 func publishBackupKeyRecord(ctx context.Context, app core.App) {
 	stored, err := loadScheduledBackup(app)
 	// dropped read: unread, the key record waits for the next backup, as one out of reach does
@@ -140,17 +135,10 @@ func publishBackupKeyRecord(ctx context.Context, app core.App) {
 		return
 	}
 	secret, err := scheduledBackupSecretOf(app, stored)
-	if err != nil || len(secret.Master) == 0 {
+	if err != nil || len(secret.Master) == 0 || secret.Opened {
 		return
 	}
-	store, err := openScheduledBackupStore(ctx, app, stored)
-	if err == nil {
-		defer closeScheduledBackupStore(store)
-		if err = store.MakeDir(scheduledBackupRootName); err == nil {
-			_, err = scheduledBackupKeyIn(store, scheduledBackupRootName, secret, true)
-		}
-	}
-	if err != nil {
+	if err := putBackupKeyRecordAtPlace(ctx, app, stored, *secret.Record); err != nil {
 		app.Logger().Warn("backup protection: the backup place takes the new key record with its next backup", "error", err)
 	}
 }
@@ -168,11 +156,26 @@ func convertPasswordBackups(app core.App) error {
 	if err != nil || password == "" {
 		return err
 	}
-	return rewrapScheduledBackupKey(app, scheduledBackupWrapPassword, password)
+	backupProtectionMu.Lock()
+	defer backupProtectionMu.Unlock()
+	wrapped, err := wrappedScheduledBackupKey(app, stored, backupProtectionChange{By: scheduledBackupWrapPassword, Given: password})
+	if err != nil {
+		return err
+	}
+	return saveScheduledBackupKey(app, wrapped)
 }
 
 func backupProtectionError(event *core.RequestEvent, err error) error {
+	var kept errBackupPlaceKeptOld
 	switch {
+	case errors.As(err, &kept):
+		return answerBackupPlaceKeptOld(event, kept.error)
+	case errors.Is(err, errBackupCodeSuperseded):
+		return apiError(event, http.StatusConflict, errorCodeBackupCodeSuperseded,
+			"The backups' recovery code changed since this one was shown, so this one opens nothing. Make another if you still want a new one.")
+	case errors.Is(err, errScheduledBackupPlaceOpened):
+		return apiError(event, http.StatusConflict, errorCodeScheduledBackupPlaceOpened,
+			"These are another server's backups, opened here to read. Have this server write its backups there first, then change what opens them.")
 	case errors.Is(err, errScheduledBackupPasswordWeak):
 		return apiError(event, http.StatusBadRequest, errorCodeBackupPasswordWeak,
 			"Choose a longer backup password: at least 12 characters, not a common one. A short sentence works well.")
@@ -203,31 +206,10 @@ func backupProtectionRoutesAllowed(event *core.RequestEvent) (storedScheduledBac
 	return stored, true, nil
 }
 
-// createBackupRecoveryCode makes a recovery code, shown this once; one made
-// before stops opening the backups.
-func createBackupRecoveryCode(event *core.RequestEvent) error {
-	if _, ok, err := backupProtectionRoutesAllowed(event); !ok {
-		return err
-	}
-	code, _, err := newScheduledBackupCode()
-	if err == nil {
-		err = rewrapScheduledBackupKey(event.App, scheduledBackupWrapCode, code)
-	}
-	if err != nil {
-		return backupProtectionError(event, err)
-	}
-	publishBackupKeyRecord(event.Request.Context(), event.App)
-	saved, err := loadScheduledBackup(event.App)
-	if err != nil {
-		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeAdministratorReadFailed, "Couldn't read the backup schedule.", err)
-	}
-	notifyScheduledBackupRunner(event.App)
-	return event.JSON(http.StatusOK, administratorBackupRecoveryCode{Code: code, Schedule: projectScheduledBackupWithRestore(event.App, saved)})
-}
-
 // setBackupPassword sets the password that opens the backups.
 func setBackupPassword(event *core.RequestEvent) error {
-	if _, ok, err := backupProtectionRoutesAllowed(event); !ok {
+	stored, ok, err := backupProtectionRoutesAllowed(event)
+	if !ok {
 		return err
 	}
 	input := administratorBackupPasswordInput{}
@@ -240,12 +222,28 @@ func setBackupPassword(event *core.RequestEvent) error {
 	if err := checkBackupPassword(input.Password); err != nil {
 		return backupProtectionError(event, err)
 	}
-	if err := rewrapScheduledBackupKey(event.App, scheduledBackupWrapPassword, input.Password); err != nil {
+	if backupKeyOpened(stored) {
+		return backupProtectionError(event, errScheduledBackupPlaceOpened)
+	}
+	if asked, err := askBeforePasswordStops(event, stored, true); asked {
+		return err
+	}
+	if err := changeBackupProtection(event.Request.Context(), event.App,
+		backupProtectionChange{By: scheduledBackupWrapPassword, Given: input.Password}); err != nil {
 		return backupProtectionError(event, err)
 	}
-	publishBackupKeyRecord(event.Request.Context(), event.App)
 	notifyScheduledBackupRunner(event.App)
 	return answerSchedule(event)
+}
+
+// askBeforePasswordStops asks a key's person before a change with which the
+// password there is stops opening the backups (stops), as dropping it asks;
+// one that takes none away asks no one.
+func askBeforePasswordStops(event *core.RequestEvent, stored storedScheduledBackup, stops bool) (bool, error) {
+	if _, password := backupProtectionWays(stored); !password || !stops {
+		return askingNoOne(event)
+	}
+	return askBeforeActing(event)
 }
 
 // dropBackupProtection drops the recovery code or the password while the
@@ -268,16 +266,15 @@ func dropBackupProtection(event *core.RequestEvent) error {
 			return err
 		}
 	}
-	if err := rewrapScheduledBackupKey(event.App, by, ""); err != nil {
+	if err := changeBackupProtection(event.Request.Context(), event.App, backupProtectionChange{By: by}); err != nil {
 		return backupProtectionError(event, err)
 	}
-	publishBackupKeyRecord(event.Request.Context(), event.App)
 	return answerSchedule(event)
 }
 
 // backupProtectionDropRefused is what dropping a way backups are protected
 // would refuse, read without changing anything: the last way there is, as
-// rewrapScheduledBackupKey refuses it.
+// wrappedScheduledBackupKey refuses it.
 func backupProtectionDropRefused(app core.App, by string) error {
 	stored, err := loadScheduledBackup(app)
 	if err != nil {
@@ -340,6 +337,7 @@ func writeBackupsHere(event *core.RequestEvent) error {
 
 func registerBackupProtectionRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+"/admin/backups/protection/code", createBackupRecoveryCode)
+	event.Router.POST(apiRoot+"/admin/backups/protection/code/keep", keepBackupRecoveryCode)
 	event.Router.PUT(apiRoot+"/admin/backups/protection/password", setBackupPassword)
 	event.Router.DELETE(apiRoot+"/admin/backups/protection/{way}", dropBackupProtection)
 	event.Router.POST(apiRoot+"/admin/backups/protection/open", openBackupsWith)

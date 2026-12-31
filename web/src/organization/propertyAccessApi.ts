@@ -7,10 +7,10 @@ export type PropertyAccessPrincipalType = "user" | "group" | "person_property" |
 
 export type PropertyAccessException = { principalType: PropertyAccessPrincipalType; principalId: string; level: Exclude<PropertyAccessLevel, "inherit"> };
 
-/** One way full access to the database comes: a person (or an address), a group, an app, everyone else in the
+/** One way full access to the database comes: a person (or an address), a group, everyone else in the
  *  workspace, its teamspace's members or owners. */
 export type PropertyAccessHolder = {
-  kind: "person" | "group" | "app" | "workspace" | "teamspace_members" | "teamspace_owners"; id?: string; name?: string;
+  kind: "person" | "group" | "workspace" | "teamspace_members" | "teamspace_owners"; id?: string; name?: string;
 };
 
 /** A rule as read says who has full access to its database (fullAccess), whom its fixed first exception always lets edit it. */

@@ -2,6 +2,8 @@ package app
 
 import (
 	"encoding/json"
+	"maps"
+	"slices"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -29,15 +31,33 @@ import (
 // Neither reads a page's every sub-page block: a page of thousands of them
 // took its own time to read its blocks' contents (2026-11-09). A wiki home's
 // links to its pages, lines of it too (searchPageChildLines), are all asked, from
-// its references: a wiki's page is its database's, not under the home.
+// its references: a wiki's page is its database's, not under the home. So is
+// the line of a linked database's own page they read without a name
+// (madeNameUnreadPages), which opens to them on the page and is told apart
+// (workspaceSearchSubPageLines).
 func workspaceSearchClosedLines(app core.App, reader wordsReader, workspaceID string, pageIDs []string) (map[string]map[string]bool, error) {
-	closed := map[string]map[string]bool{}
+	closed, unnamed, err := workspaceSearchSubPageLines(app, reader, workspaceID, pageIDs)
+	for pageID, lines := range unnamed {
+		if closed[pageID] == nil {
+			closed[pageID] = lines
+		} else {
+			maps.Copy(closed[pageID], lines)
+		}
+	}
+	return closed, err
+}
+
+// workspaceSearchSubPageLines is, of found pages, those holding the line of a
+// sub-page the reader doesn't read there, with those sub-pages: the ones
+// closed to them, and the ones that open and are read without a name.
+func workspaceSearchSubPageLines(app core.App, reader wordsReader, workspaceID string, pageIDs []string) (closed, unnamed map[string]map[string]bool, err error) {
+	closed, unnamed = map[string]map[string]bool{}, map[string]map[string]bool{}
 	if len(pageIDs) == 0 {
-		return closed, nil
+		return closed, unnamed, nil
 	}
 	encoded, err := json.Marshal(pageIDs)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	lines := []struct {
 		PageID  string `db:"page_id"`
@@ -47,18 +67,23 @@ func workspaceSearchClosedLines(app core.App, reader wordsReader, workspaceID st
 		SELECT [[child]].[[parent_id]] AS [[page_id]], [[child]].[[id]] AS [[child_id]]
 		FROM {{leafen_pages}} [[child]] INDEXED BY [[idx_leafen_pages_workspace_parent]]
 		WHERE [[child]].[[workspace]] = {:workspaceId} AND [[child]].[[parent_id]] IN (SELECT [[value]] FROM json_each({:ids}))
-			AND EXISTS (SELECT 1 FROM {{leafen_page_share_unlinks}} [[unlink]] WHERE [[unlink]].[[page_id]] = [[child]].[[id]])
+			AND (EXISTS (SELECT 1 FROM {{leafen_page_share_unlinks}} [[unlink]] WHERE [[unlink]].[[page_id]] = [[child]].[[id]])
+				OR [[child]].[[kind]] = {:database} AND EXISTS (SELECT 1 FROM {{leafen_database_containers}} [[container]]
+					WHERE [[container]].[[page_id]] = [[child]].[[id]] AND [[container]].[[kind]] = {:linked}))
 		UNION
 		SELECT [[reference]].[[source_page_id]], [[reference]].[[target_page_id]]
 		FROM {{leafen_block_page_references}} [[reference]] INDEXED BY [[idx_leafen_block_page_references_source]]
 		JOIN {{leafen_blocks}} [[block]] ON [[block]].[[id]] = [[reference]].[[block_id]]
 		WHERE [[reference]].[[source_page_id]] IN (SELECT [[value]] FROM json_each({:ids}))
 			AND ([[block]].[[type]] = {:type} OR ` + wikiPageLinkSQL("[[block]]") + `)
-	`).Bind(dbx.Params{"ids": string(encoded), "workspaceId": workspaceID, "type": graphBlockTypeChildPage}).All(&lines); err != nil {
-		return nil, err
+	`).Bind(dbx.Params{
+		"ids": string(encoded), "workspaceId": workspaceID, "type": graphBlockTypeChildPage,
+		"database": pageKindDatabase, "linked": databaseContainerKindLinked,
+	}).All(&lines); err != nil {
+		return nil, nil, err
 	}
 	if len(lines) == 0 {
-		return closed, nil
+		return closed, unnamed, nil
 	}
 	children := make([]string, 0, len(lines))
 	for _, line := range lines {
@@ -66,18 +91,28 @@ func workspaceSearchClosedLines(app core.App, reader wordsReader, workspaceID st
 	}
 	open, err := reader.opens(app, children)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
+	var closes searchMentionCloser
+	nameless := madeNameUnreadPages(app, func() searchMentionCloser {
+		if closes == nil {
+			closes = reader.closes(app)
+		}
+		return closes
+	}, slices.DeleteFunc(children, func(id string) bool { return !open[id] }))
 	for _, line := range lines {
+		unread := closed
 		if open[line.ChildID] {
-			continue
+			if unread = unnamed; !nameless[line.ChildID] {
+				continue
+			}
 		}
-		if closed[line.PageID] == nil {
-			closed[line.PageID] = map[string]bool{}
+		if unread[line.PageID] == nil {
+			unread[line.PageID] = map[string]bool{}
 		}
-		closed[line.PageID][line.ChildID] = true
+		unread[line.PageID][line.ChildID] = true
 	}
-	return closed, nil
+	return closed, unnamed, nil
 }
 
 // workspaceSearchReadAs reads a page's search words again as a reader some

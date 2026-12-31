@@ -34,7 +34,10 @@ type pageLinkTarget struct {
 	Copying bool `json:"copying,omitzero"`
 	// InTrash says the page holding the target is in the trash: it still
 	// opens, under the trash's banner, and the link says so ("휴지통에 있음").
-	InTrash  bool   `json:"inTrash,omitzero"`
+	InTrash bool `json:"inTrash,omitzero"`
+	// Archived says a page is archived, itself or with a page above it its
+	// reader opens too (page_name_archive.go).
+	Archived bool   `json:"archived,omitzero"`
 	PageID   string `json:"pageId,omitempty"`
 	BlockID  string `json:"blockId,omitempty"`
 	Title    string `json:"title,omitempty"`
@@ -52,6 +55,10 @@ type pageLinkTarget struct {
 	// doesn't hold, a database's, draws its blue mark after its name
 	// (page_name_verification.go).
 	pageNameVerification
+	// The comment a link to one opens, as its reader reads it, and who wrote
+	// it (comment_page_links.go).
+	Comment       *commentRecord        `json:"comment,omitempty"`
+	ActorProfiles []commentActorProfile `json:"actorProfiles,omitempty"`
 }
 
 func registerPageLinkTargetRoutes(event *core.ServeEvent) {
@@ -104,6 +111,10 @@ func readPageLinkTargets(event *core.RequestEvent) error {
 		}
 		target.Kind, target.ID = request.Kind, request.ID
 		targets = append(targets, target)
+	}
+	if err := markArchivedPageLinkTargets(event.App, user.Id, targets); err != nil {
+		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeGraphReadFailed,
+			"Couldn't read the link targets.", "page_link_targets", "archive", errorCodeGraphReadFailed, err)
 	}
 	return event.JSON(http.StatusOK, map[string]any{"targets": targets})
 }
@@ -241,23 +252,22 @@ func resolvePageLinkDatabase(app core.App, principalID string, current pageAutho
 	return target, nil
 }
 
+// resolvePageLinkComment is the page a comment is on, with the comment its
+// address opens there as the person reads it (linkedComment): one they can't
+// read there, and one gone with its discussion, is that page alone.
 func resolvePageLinkComment(app core.App, principalID string, current pageAuthorization, commentID string) (pageLinkTarget, error) {
-	comment := struct {
-		PageID  string `db:"page_id"`
-		BlockID string `db:"block_id"`
-	}{}
-	err := app.DB().NewQuery(`
-		SELECT [[page_id]], [[block_id]] FROM {{leafen_comments}} WHERE [[id]] = {:commentId}
-	`).Bind(dbx.Params{"commentId": commentID}).One(&comment)
-	if errors.Is(err, sql.ErrNoRows) {
-		return pageLinkTarget{}, nil
-	}
-	if err != nil {
+	pageID, err := linkedCommentPlace(app, current.Workspace.WorkspaceID, commentID)
+	if err != nil || pageID == "" {
 		return pageLinkTarget{}, err
 	}
-	readable, trashed, err := pageLinkReadable(app, principalID, current, comment.PageID)
-	if err != nil || !readable {
-		return pageLinkTarget{}, err
+	target, err := resolvePageLinkPage(app, principalID, current, pageID)
+	if err != nil || !target.Available {
+		return target, err
 	}
-	return pageLinkTarget{Available: true, InTrash: trashed, PageID: comment.PageID, BlockID: comment.BlockID}, nil
+	comment, profiles, err := linkedComment(app, principalID, pageID, commentID)
+	if err != nil || comment == nil {
+		return target, err
+	}
+	target.PageID, target.BlockID, target.Comment, target.ActorProfiles = pageID, comment.BlockID, comment, profiles
+	return target, nil
 }

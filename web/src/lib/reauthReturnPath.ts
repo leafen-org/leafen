@@ -1,5 +1,6 @@
 import { departForProvider, placeAndTrip, PROVIDER_PLACE_PARAM, PROVIDER_RETURN_PATHS, providerReturnLoad } from "./providerTabStorage";
 import { isPublicAnonymousPath, isPublicFormPath } from "./router";
+import { asksStartScreen } from "./startScreenAsk";
 import { placeHere } from "../../../shared-web/src/placeHere";
 import { isSignInAddress, isSignOutAddress, isSignUpAddress, nextNamedAt, STAYS_PARAM, STAYS_TAB_PARAM } from "@/components/auth/commonSignIn";
 
@@ -21,8 +22,12 @@ function privateRelativePath(value: unknown): string | null {
   // entrance (lib/pagesEntrance.ts) and a link opened signed out keeps through the sign-in, as a
   // page's address does (2026-12-02: the "added you to a workspace" email
   // and notice opened the workspace last shown). What comes after "#" on
-  // the root is a sign-in's own (an invitation), not a place.
-  if (place.pathname === "/") return place.search ? `/${place.search}` : null;
+  // the root is a sign-in's own (an invitation), not a place, but for what
+  // the address asks of the start screen (lib/startScreenAsk.ts).
+  if (place.pathname === "/") {
+    const asks = asksStartScreen(place.hash) ? place.hash : "";
+    return place.search || asks ? `/${place.search}${asks}` : null;
+  }
   // A form's link is a place to come back to: signed in, it opens as a page of the app.
   if (isPublicAnonymousPath(place.pathname) && !isPublicFormPath(place.pathname)) return null;
   return `${place.pathname}${place.search}${place.hash}`;

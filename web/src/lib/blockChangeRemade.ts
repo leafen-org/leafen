@@ -237,7 +237,7 @@ export async function sendChangeMadeAgain(session: Session, input: NativeGraphMu
     return sendContentGraphChangeNow(session, pageId, { mutationId: newId(), operations: some, ...blockChangeTextOf(text),
       ...(fills.length ? { rowTemplates: fills } : {}) }, signal);
   };
-  // A block's content, or a database's name or description, changed elsewhere since it was read here: what was written goes over it as it stands
+  // A block's content, a database's name or description, or a property's settings, changed elsewhere since they were read here: what was written goes over them as they stand
   // (blockContentsOver.ts), and the page here is read again, as after content merged on the server.
   for (let turn = 1, error = refusal; refusedForChangedContent(error, operations); turn += 1) {
     const over = turn <= MADE_AGAIN ? blockContentsOver(operations, await pageNow()) : null;

@@ -87,7 +87,8 @@ func (r *durableJobRunner) listNotionImportConnections(event *core.RequestEvent)
 }
 
 // oldNotionConnectionLabel is the one name every connection had before
-// connections were named as Notion names them (2026-10-26).
+// connections were named as Notion names them (2026-10-26), and what one
+// Notion gives no name is kept as since.
 const oldNotionConnectionLabel = "Leafen Notion import"
 
 // relabelOldNotionConnections names a connection still called the old way as

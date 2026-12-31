@@ -27,13 +27,13 @@ export function PropertyAccessHoldersTip({ fullAccess, className, children }: {
     <>
       <span className={styles.sentence}>{t("fullAccessTip")}</span>
       {holders.map((holder, index) => {
-        const person = holder.kind === "person" || holder.kind === "app";
+        const person = holder.kind === "person";
         const name = holder.kind === "workspace" ? t("holderWorkspace") : holder.kind === "teamspace_members" ? t("holderTeamspaceMembers")
           : holder.kind === "teamspace_owners" ? t("holderTeamspaceOwners") : holder.name || t("unknownPerson");
         return (
           <span key={`${holder.kind}:${holder.id ?? ""}:${index}`} className={person ? styles.holder : `${styles.holder} ${styles.group}`}
             data-access-holder={holder.kind}>
-            {person ? <PersonAvatar userId={holder.id || null} name={name} size={18} bot={holder.kind === "app"} className={styles.face} />
+            {person ? <PersonAvatar userId={holder.id || null} name={name} size={18} className={styles.face} />
               : <SharePeopleIcon size="page" weight="fill" aria-hidden="true" className={styles.glyph} />}
             <span className={styles.name}>{name}</span>
           </span>

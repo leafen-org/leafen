@@ -34,7 +34,7 @@ type leafenMCPNotionMigrationVerifyOutput struct {
 func registerMCPNotionMigrationVerifyTool(server *mcp.Server, app core.App) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "leafen_notion_migration_verify", Title: "Check a Notion migration against Notion",
-		Description: "Compares what the migration's run made with what it read from Notion: each database's rows and templates, the cells Notion holds empty, two-way relations held one way, the columns a split's targets have, formula and rollup values, and each view — a database's own and every linked one, in pages and row pages — " +
+		Description: "Compares what the migration's run made with what it read from Notion: each database's rows and templates, the cells Notion holds empty, sub-items not under their parents, two-way relations held one way, the columns a split's targets have, formula and rollup values, and each view — a database's own and every linked one, in pages and row pages — " +
 			"with its shown columns and their order, widths, sorts, filter conditions, groups and other settings. Says what differs by group with why (check_groups; verify.remaining names only those to fix, all of them with leafen_notion_migration_status list differences), and what it can't compare as Notion doesn't give it. " +
 			"The run does it at its end; call it again after fixing what it named: it keeps the new result and rewrites the report page.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input leafenMCPNotionMigrationOfInput) (*mcp.CallToolResult, leafenMCPNotionMigrationVerifyOutput, error) {
@@ -56,6 +56,10 @@ func registerMCPNotionMigrationVerifyTool(server *mcp.Server, app core.App) {
 		if err != nil {
 			return nil, leafenMCPNotionMigrationVerifyOutput{}, failedBecause(errMCPToolFailed, err)
 		}
+		hearing := newNotionMigrationPersonHearing(app, authority.owner(), workspace.WorkspaceID)
+		if verify = verify.toldTo(hearing); hearing.err != nil {
+			return nil, leafenMCPNotionMigrationVerifyOutput{}, failedBecause(errMCPToolFailed, hearing.err)
+		}
 		// The report page says what is left now.
 		if runner, ok := app.Store().Get(durableJobRunnerStoreKey).(*durableJobRunner); ok {
 			// dropped read: refreshes the report page only; unread, it is refreshed at the run's next turn
@@ -69,7 +73,8 @@ func registerMCPNotionMigrationVerifyTool(server *mcp.Server, app core.App) {
 			}
 		}
 		language, _ := serverTextLanguage(app, authority.owner(), nil) // dropped read: words only; unread, they take the default language
-		groups := notionMigrationVerifyGroups(&verify, language, stored.SourceLabel, notionImportNotWholeText(language, stored.SourceLabel))
+		source := stored.from(app).in(language)
+		groups := notionMigrationVerifyGroups(&verify, language, source, notionImportNotWholeText(language, source))
 		return nil, leafenMCPNotionMigrationVerifyOutput{Verify: notionMigrationVerifyAnswered(verify),
 			CheckGroups: notionMigrationReportGroupsSaid(groups), Next: notionMigrationVerifyNext(verify)}, nil
 	})

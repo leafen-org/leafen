@@ -6,6 +6,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/koreanparticles"
 )
 
 // A move's words name where it comes from: Notion, or, for another tool's
@@ -33,15 +34,15 @@ func moveSourceWords(words map[string]string, tool string) map[string]string {
 // or doesn't) becomes what the tool's export gives. Elsewhere a Korean
 // particle written for "Notion" ("Notion과", "Notion을") is one for its last
 // sound, which a tool's name needn't share ("Evernote과"): after the tool's
-// name it is written in both forms, as Leafen writes a particle after a name
-// it can't hear ("와(과)", "을(를)").
+// name it is the one that fits, and both forms ("와(과)", "을(를)") after one in
+// Latin letters, whose sound isn't written (internal/koreanparticles).
 func moveSourceSentence(value, tool string) string {
 	if strings.TrimSpace(tool) == "" {
 		return value
 	}
 	value = strings.ReplaceAll(value, "Notion이 ", tool+" 내보내기가 ")
 	return moveSourceNamed.ReplaceAllStringFunc(value, func(found string) string {
-		return tool + moveSourceParticlePairs[strings.TrimPrefix(found, "Notion")]
+		return tool + koreanparticles.After(tool, moveSourceParticlePairs[strings.TrimPrefix(found, "Notion")])
 	})
 }
 

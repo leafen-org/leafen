@@ -4,6 +4,7 @@ import { rowAsShown } from "@/lib/rowPlaceKept";
 import { withSourceWrite } from "@/lib/sourceWordsOver";
 import { valuesAsShown } from "@/lib/valueSteps";
 import { noteRowDrawnHere, noteRowGoneHere } from "@/lib/rowsGoneHere";
+import { propertyGivingAsHeld } from "@/lib/propertyAccess";
 import { propertyAsShown } from "@/lib/propertyBase";
 import { withDeletedDatabaseSourcesMarked } from "@/lib/deletedDatabaseSources";
 import { withoutDeletedProperties } from "@/lib/databaseDeletedProperties";
@@ -219,7 +220,8 @@ function overlayOne(graph: ContentGraph, operation: GraphOperation, placing: Pla
     case "deleteView":
       return { ...graph, views: without(graph.views, operation.viewDeletion.id) };
     case "upsertProperty":
-      return { ...graph, properties: upsert(graph.properties, propertyAsShown(operation.property)) };
+      return { ...graph, properties: upsert(graph.properties, propertyGivingAsHeld(
+        graph.properties.find(({ id }) => id === operation.property.id), propertyAsShown(operation.property))) };
     case "deleteProperty":
       // With the other of a Verification's pair, which its deletion takes along.
       return { ...graph, properties: withoutDeletedProperties(graph.properties, [operation.propertyDeletion.id]) };

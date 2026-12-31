@@ -1,7 +1,8 @@
 {
   "couldntCreateDatabase": "Datenbank nicht erstellt",
+  "copyRefused": "Es wurde nichts kopiert: Es sind zu viele Blöcke ausgewählt, oder sie sind zu tief verschachtelt. Kopiere sie in Teilen.",
   "pasteRefused": "Der Inhalt der Zwischenablage ist zu groß, zu tief verschachtelt oder wird nicht unterstützt. Es wurde nichts eingefügt. Kopiere einen kleineren Abschnitt und versuche es erneut.",
-  "pasteOnDatabasePage": "Hier können nur Einträge eingefügt werden, die aus dieser Datenbank kopiert wurden. Um etwas anderes einzufügen, öffne eine Seite und füge es dort ein.",
+  "pasteOnDatabasePage": "Das kann hier nicht eingefügt werden. Öffne eine Seite und füge es dort ein.",
   "pasteTooLarge": "Es wurde nichts eingefügt: Auf einmal lassen sich bis zu {{lines}} Zeilen einfügen. Füge den Inhalt in Teilen ein oder importiere ihn als Datei.",
   "pasteLimits": "Grenzen anzeigen",
   "starter": {

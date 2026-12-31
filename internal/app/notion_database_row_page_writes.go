@@ -20,6 +20,9 @@ type notionDatabaseRowPageProperties func(core.App, notionDatabaseRowPageAuthori
 // writeNotionDatabaseRowPageValues writes a row page's property values as one
 // content graph change; afterApply, when given, runs in its transaction and
 // writes the row's own page alone (its look, archive, lock or style).
+// asked, when given, is the request's own hash: a change mutationID took
+// before for the same request is answered as taken, before the row is read
+// again (its values are read over what they were written over only once).
 // trashShown says its caller's reads name a relation's rows in the trash, as
 // MCP's do and the Public API's don't (TrashedRelationsShown).
 func writeNotionDatabaseRowPageValues(
@@ -27,17 +30,22 @@ func writeNotionDatabaseRowPageValues(
 	ygo *pocketBaseYgoPersistence,
 	identity notionOAuthBearerIdentity,
 	authority databaseRowPageAuthority,
-	mutationID string, trashShown bool,
+	mutationID, asked string, trashShown bool,
 	properties notionDatabaseRowPageProperties,
 	afterApply func(core.App) error,
 ) error {
 	// The sub-pages hanging on the cells it writes follow them, as a
 	// person's or an integration's write leaves them (fieldAnchorsKept).
 	cells := []pageFieldAnchor{}
+	var resolved func(core.App, pageAuthorization, *crdt.Doc) (string, error)
+	if asked != "" {
+		resolved = func(core.App, pageAuthorization, *crdt.Doc) (string, error) { return asked, nil }
+	}
 	_, err := ygo.applyContentGraphMutationContext(
 		ctx, identity.PrincipalID, authority.ContainerPageID,
 		graphMutationInput{MutationID: mutationID},
 		contentGraphMutationHooks{
+			ResolveRequestHash: resolved,
 			Authorize: func(txApp core.App) (pageAuthorization, error) {
 				current, err := authorizeNotionDatabaseRowPageCurrent(
 					txApp, identity, authority.RowID, permissionWorkspaceWrite,

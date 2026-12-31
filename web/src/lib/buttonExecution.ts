@@ -4,6 +4,7 @@ import { interactiveAutomationErrorCodes, type InteractiveAutomationExecuteRespo
 import type {
   ButtonClientOutcome,
   ButtonConfirmationChallenge,
+  ButtonLeftPages,
   ExecuteDatabaseButtonResult,
   ExecutePageButtonResult,
 } from "./buttonExecutionContract";
@@ -123,6 +124,7 @@ function confirmationFromWire(response: InteractiveAutomationExecuteResponse, ex
     tasks: response.effects?.tasks === true,
     clientOutcomes: outcomesFromWire(response.outcomes),
     canUndo: response.canUndo,
+    unsent: response.unsent ?? [],
     confirmationRequired: true,
     confirmationToken: asked.token,
     confirmations: [{ actionId: "", title: asked.title, message: asked.message, messageSpans: asked.messageSpans,
@@ -153,7 +155,8 @@ export function databaseButtonResultFromWire(response: InteractiveAutomationExec
       tasks: response.effects?.tasks === true,
       canUndo: response.canUndo === true,
       unchanged: response.effects?.unchanged === true,
-      failed: response.failed === true,
+      unsent: response.unsent ?? [],
+      left: response.effects?.left ?? [],
     },
   };
 }
@@ -178,6 +181,13 @@ export function buttonActionsRefused(error: unknown): boolean {
   return error instanceof LeafenApiError && error.code === interactiveAutomationErrorCodes.invalid;
 }
 
+/** Whether a rule its actions pick pages by is on a property whose type
+ * changed since, and is to be chosen again: run, it could take in pages it
+ * never did (database_property_conversion_within.go). */
+export function buttonRulesAgain(error: unknown): boolean {
+  return error instanceof LeafenApiError && error.code === interactiveAutomationErrorCodes.chooseAgain;
+}
+
 /** Whether what a button's action names — a database, a page, a template —
  * is not here: one brought back alone from an archive points outside it
  * (2026-11-13: it said only that the button didn't run). Fixed in its settings. */
@@ -191,6 +201,16 @@ export function buttonPropertyClosed(error: unknown): boolean {
     || error.code === graphWireErrorCodes.propertyAccessDenied);
 }
 
+/** Whether a button isn't theirs to run as it is: what they lack for it says why (lib/buttonsRefused.ts). */
+export function buttonNotAllowed(error: unknown): boolean {
+  return error instanceof LeafenApiError && error.code === interactiveAutomationErrorCodes.notAllowed;
+}
+
+/** Whether a button did nothing, each page it was to edit being one they only read. */
+export function buttonPagesReadOnly(error: unknown): boolean {
+  return error instanceof LeafenApiError && error.code === graphWireErrorCodes.rowAccessDenied;
+}
+
 export function buttonExecutionCanRestart(error: unknown): boolean {
   return error instanceof LeafenApiError && error.status >= 400 && error.status < 500;
 }
@@ -200,14 +220,22 @@ export function buttonExecutionCanRestart(error: unknown): boolean {
  * "1개의 작업이 생성되었습니다. 및 25개의 작업이 편집되었습니다." — pages
  * where they are not all tasks — or nothing when it touched no page. Edits
  * that left every page as it was (`unchanged`) say only that it ran (a tag
- * set to what every row held already).
+ * set to what every row held already). The pages it left as they were, not
+ * the presser's to change so, are said after that, or alone.
  */
-export function buttonRunNoticeText(created: number, edited: number, tasks: boolean, unchanged = false) {
+export function buttonRunNoticeText(created: number, edited: number, tasks: boolean, unchanged = false, left: ButtonLeftPages = []) {
   const noun = tasks ? "Tasks" : "Pages";
   const parts = [
     created ? i18next.t(`blockItem:button.created${noun}`, { count: created }) : "",
     edited ? i18next.t(`blockItem:button.edited${noun}`, { count: edited }) : "",
   ].filter(Boolean);
-  if (!parts.length) return unchanged ? i18next.t("blockItem:button.ran") : "";
-  return new Intl.ListFormat(languageIntlLocale(i18next.language), { type: "conjunction" }).format(parts);
+  const did = !parts.length ? unchanged ? i18next.t("blockItem:button.ran") : ""
+    : new Intl.ListFormat(languageIntlLocale(i18next.language), { type: "conjunction" }).format(parts);
+  const counts = new Map<ButtonLeftPages[number]["reason"], number>();
+  for (const { reason, count } of left) counts.set(reason, (counts.get(reason) ?? 0) + count);
+  return [did, ...[...counts].map(([reason, count]) => i18next.t(LEFT_PAGES_SAID[reason], { count }))].filter(Boolean).join(" ");
 }
+
+const LEFT_PAGES_SAID = {
+  read_only: "blockItem:button.leftReadOnly", guest: "blockItem:button.leftGuest",
+} as const satisfies Record<ButtonLeftPages[number]["reason"], string>;

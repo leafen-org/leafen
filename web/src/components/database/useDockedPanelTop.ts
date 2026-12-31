@@ -29,20 +29,23 @@ export function panelDock(panel: HTMLElement) {
  * than the page — its table or board rolling sideways — keeps it only the
  * first time one of them hangs after the app loads: every later one holds
  * the page still all the same with no room. A view as narrow as
- * the page keeps it every time. The room is settled as the page is held:
- * rolling the table while a panel hangs leaves it as it was. The other
- * panels keep the room every time (the start panel).
+ * the page keeps it every time. The automations' list takes no room on a page
+ * too short to scroll, the toolbar and the table staying where they are. The
+ * room is settled as the page is held: rolling the table while a panel hangs
+ * leaves it as it was. The other panels keep the room every time (the start
+ * panel).
  */
+export type DockedRoom = "always" | "once" | "scrolling";
 // Whether one of the panels keeping the room once has hung since the app loaded.
 let roomGiven = false;
 // The docked panels' one hold on their page (pageScrollHold.ts).
 const DOCKED = {};
-function holdPage(page: HTMLElement | null, roomOnce = false, scrolls = false, wide = false) {
+function holdPage(page: HTMLElement | null, keeps: DockedRoom = "always", scrolls = false, wide = false) {
   if (page === held) return false;
   held?.style.removeProperty("--dock-gap");
   held = page;
-  const room = Boolean(page) && (!roomOnce || !roomGiven || scrolls || !wide);
-  if (page && roomOnce) roomGiven = true;
+  const room = Boolean(page) && (scrolls || keeps === "always" || keeps === "once" && (!roomGiven || !wide));
+  if (page && keeps === "once") roomGiven = true;
   holdPageScroll(DOCKED, page, room);
   return true;
 }
@@ -101,7 +104,7 @@ function dockPlace(dock: HTMLElement | null): DockPlace {
 }
 
 export function useDockedPanelTop(dockRef: RefObject<HTMLElement | null> | undefined, enabled: boolean,
-  panelRef?: RefObject<HTMLElement | null>, roomOnce = false) {
+  panelRef?: RefObject<HTMLElement | null>, keeps: DockedRoom = "always") {
   // Read in its first draw alone; null once its effect has taken it.
   const drawn = useRef<DockPlace | null | undefined>(undefined);
   if (drawn.current === undefined) drawn.current = enabled && dockRef?.current ? dockPlace(dockRef.current) : null;
@@ -122,7 +125,7 @@ export function useDockedPanelTop(dockRef: RefObject<HTMLElement | null> | undef
     // frame.
     const write = (place: DockPlace) => {
       setTop(place.top);
-      if (holdPage(place.page, roomOnce, place.scrolls, place.wide) && place.page) schedule();
+      if (holdPage(place.page, keeps, place.scrolls, place.wide) && place.page) schedule();
       if (place.page !== watched) {
         if (watched) resized?.unobserve(watched);
         watched = place.page;
@@ -157,6 +160,6 @@ export function useDockedPanelTop(dockRef: RefObject<HTMLElement | null> | undef
       hanging -= 1;
       if (hanging === 0) holdPage(null);
     };
-  }, [dockRef, enabled, panelRef, roomOnce]);
+  }, [dockRef, enabled, panelRef, keeps]);
   return enabled ? top : null;
 }

@@ -11,7 +11,7 @@ import (
 // (loadNotionMigrationFilesNotCopied), as its window and the agent's status
 // read them.
 func notionMigrationWireWithTop(app core.App, stored storedNotionMigration) (notionMigration, error) {
-	migration, err := notionMigrationWire(stored)
+	migration, err := notionMigrationWire(app, stored)
 	if err != nil {
 		return migration, err
 	}

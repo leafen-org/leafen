@@ -15,7 +15,20 @@ import (
 // (workspaceShareMemberSQL — not a restricted member); the page of a web link they came in through, while it is on and unexpired
 // (page_link_access.go), as a public page someone opened in the app is
 // listed.
-var bootstrapShareRootsSQL = `
+var bootstrapShareRootsSQL = shareRootsSQL(`
+			UNION
+			SELECT [[link]].[[root_page_id]], [[link]].[[workspace_id]]
+			FROM [[reader_workspaces]] CROSS JOIN {{leafen_page_link_visitors}} [[visitor]]
+			JOIN {{leafen_public_share_links}} [[link]] ON [[link]].[[id]]=[[visitor]].[[link_id]]
+				AND [[link]].[[workspace_id]]=[[reader_workspaces]].[[id]] AND [[link]].[[web_enabled]]=1
+				AND ([[link]].[[expires_at]]='' OR [[link]].[[expires_at]]>strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+			WHERE [[visitor]].[[workspace_id]]=[[reader_workspaces]].[[id]] AND [[visitor]].[[user_id]]={:principalId}`)
+
+// shareRootsSQL is bootstrapShareRootsSQL with the pages opened by a web link
+// the person came in through given as linked, or without them: a page read
+// that way alone is shared with everyone who has its link, not with them.
+func shareRootsSQL(linked string) string {
+	return `
 		[[reader_workspaces]] ([[id]]) AS (
 			SELECT [[workspace]].[[id]]
 			FROM {{leafen_organization_memberships}} [[organization_membership]]
@@ -51,15 +64,9 @@ var bootstrapShareRootsSQL = `
 			JOIN {{leafen_workspaces}} [[member_workspace]] ON [[member_workspace]].[[id]]=[[reader_workspaces]].[[id]]
 			WHERE [[permission]].[[workspace_id]]=[[reader_workspaces]].[[id]]
 				AND [[permission]].[[principal_type]]='workspace' AND [[permission]].[[principal_id]]=[[reader_workspaces]].[[id]]
-				AND ([[member_workspace]].[[workspace_owner]]={:principalId} OR ` + workspaceShareMemberSQL("[[reader_workspaces]].[[id]]", "{:principalId}") + `)
-			UNION
-			SELECT [[link]].[[root_page_id]], [[link]].[[workspace_id]]
-			FROM [[reader_workspaces]] CROSS JOIN {{leafen_page_link_visitors}} [[visitor]]
-			JOIN {{leafen_public_share_links}} [[link]] ON [[link]].[[id]]=[[visitor]].[[link_id]]
-				AND [[link]].[[workspace_id]]=[[reader_workspaces]].[[id]] AND [[link]].[[web_enabled]]=1
-				AND ([[link]].[[expires_at]]='' OR [[link]].[[expires_at]]>strftime('%Y-%m-%dT%H:%M:%fZ','now'))
-			WHERE [[visitor]].[[workspace_id]]=[[reader_workspaces]].[[id]] AND [[visitor]].[[user_id]]={:principalId}
+				AND ([[member_workspace]].[[workspace_owner]]={:principalId} OR ` + workspaceShareMemberSQL("[[reader_workspaces]].[[id]]", "{:principalId}") + `)` + linked + `
 		)`
+}
 
 // bootstrapSharedWalkSQL names, as shared_pages, the pages a person opens
 // only through shares. The walk down from a shared page stops at a page unlinked from its
@@ -220,22 +227,34 @@ func loadBootstrapSharedPages(
 }
 
 // bootstrapGuestWorkspaceIDsSQL selects, after bootstrapShareRootsSQL, the
-// workspaces where a live page (out of the trash with every page above it,
-// pageOutOfTrashPathSQL) is shared with the person, each once however
-// many of its pages are (2026-11-21: a guest with two pages of a workspace
-// had it twice in the page list's workspaces and in the workspace menu).
+// workspaces where a live page (guestShareStandsSQL) is shared with the
+// person, each once however many of its pages are (2026-11-21: a guest with
+// two pages of a workspace had it twice in the page list's workspaces and in
+// the workspace menu).
 var bootstrapGuestWorkspaceIDsSQL = `
 			SELECT DISTINCT [[shared_roots]].[[workspace]] AS [[id]] FROM [[shared_roots]]
 			JOIN {{leafen_pages}} [[root_page]] ON [[root_page]].[[id]] = [[shared_roots]].[[id]]
 			WHERE [[root_page]].[[notion_import_staging]] = FALSE AND [[root_page]].[[deletion_job_id]] = ''
-				AND ` + pageOutOfTrashPathSQL("[[root_page]].[[id]]") + databaseShareGuestWorkspacesSQL
+				AND ` + guestShareStandsSQL("[[root_page]]") + databaseShareGuestWorkspacesSQL
 
 // hasBootstrapGuestShare reports whether a live page in the workspace is
 // shared with the person, the share that makes them a guest there.
 func hasBootstrapGuestShare(app core.App, principalID, workspaceID string) (bool, error) {
+	return hasGuestShareBy(app, bootstrapShareRootsSQL, principalID, workspaceID)
+}
+
+// hasGuestShareOfTheirOwn reports whether something live in the workspace is
+// shared with the person: they are its guest, as its guests' list has them. One
+// who reads a page there by its web link alone is not, though it opens in the
+// app for them: they were never a guest, or were taken out.
+func hasGuestShareOfTheirOwn(app core.App, principalID, workspaceID string) (bool, error) {
+	return hasGuestShareBy(app, shareRootsSQL(""), principalID, workspaceID)
+}
+
+func hasGuestShareBy(app core.App, roots, principalID, workspaceID string) (bool, error) {
 	ids := []string{}
 	err := app.DB().NewQuery(`
-		WITH` + bootstrapShareRootsSQL + `
+		WITH` + roots + `
 		SELECT [[guest]].[[id]] FROM (` + bootstrapGuestWorkspaceIDsSQL + `) [[guest]]
 		WHERE [[guest]].[[id]] = {:workspaceId}
 		LIMIT 1

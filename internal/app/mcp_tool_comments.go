@@ -430,7 +430,7 @@ func createMCPComment(
 		return nil, notionMCPCreateCommentOutput{}, mcpCommentError(err)
 	}
 	// A thread left on text marks that text, as a person's does.
-	if persistence, ok := app.Store().Get(ygoPersistenceStoreKey).(*pocketBaseYgoPersistence); ok && quoteRange != nil && !response.Duplicate {
+	if persistence, ok := app.Store().Get(ygoPersistenceStoreKey).(*pocketBaseYgoPersistence); ok && !response.Duplicate {
 		if err := persistence.anchorCommentText(ctx, authority.PrincipalID, response.Comment, func(txApp core.App) (commentAuthorization, error) {
 			return authorizeMCPCommentTargetCurrent(txApp, authority, target.Authorization.Target, permissionWorkspaceWrite)
 		}); err != nil { // made, it says where (mcp_made_unfinished.go)

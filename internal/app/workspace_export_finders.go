@@ -123,10 +123,10 @@ func runningWorkspaceExport(
 		}
 		for _, row := range rows {
 			payload := workspaceExportJobPayload{}
-			if json.Unmarshal([]byte(row.Payload), &payload) != nil || payload.NotionAdmin != nil || len(payload.CarriedPrivateOf) > 0 {
+			if json.Unmarshal([]byte(row.Payload), &payload) != nil || payload.NotionAdmin != nil || payload.moves() {
 				continue
 			}
-			if payload.Format == input.Format &&
+			if payload.Format == input.Format && payload.KeyScope == input.KeyScope &&
 				reflect.DeepEqual(payload.Scope, scope) && reflect.DeepEqual(payload.Options, input.Options) &&
 				reflect.DeepEqual(payload.LinkedView, linkedView) && sameWorkspaceExportViews(payload.Views, input.Views) {
 				return row.ID, true, nil
@@ -138,4 +138,21 @@ func runningWorkspaceExport(
 		last := rows[len(rows)-1]
 		after = timeIDCursor{At: last.Created, ID: last.ID}
 	}
+}
+
+// workspaceExportSameRequest says whether a stored job is the export a
+// request asks for again. One admitted before 2026-11-18 is when its hash,
+// taken again with the revision its payload keeps, is its own.
+func workspaceExportSameRequest(existing storedJob, requestHash string, admittedHash func(admittedRevision string) string) bool {
+	if existing.Kind != workspaceExportJobKind {
+		return false
+	}
+	if existing.RequestHash == requestHash {
+		return true
+	}
+	payload := workspaceExportJobPayload{}
+	if json.Unmarshal([]byte(existing.PayloadJSON), &payload) != nil || payload.SourceRevision == "" {
+		return false
+	}
+	return existing.RequestHash == admittedHash(payload.SourceRevision)
 }

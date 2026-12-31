@@ -1,3 +1,4 @@
+import { addressHere } from "../../../../shared-web/src/forPlayer";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { find as findLinks } from "linkifyjs";
 import type { GraphBlock } from "@/contentGraph";
@@ -95,7 +96,7 @@ const UPLOADED_HERE_MOST = 16;
 
 /** The block shows a file it just took at once, with no gap for its address to come back. */
 export function keepUploadedFile(fileId: string, file: File) {
-  uploadedHere.set(fileId, URL.createObjectURL(file));
+  uploadedHere.set(fileId, addressHere(file));
   for (const [oldest, url] of uploadedHere) {
     if (uploadedHere.size <= UPLOADED_HERE_MOST) break;
     uploadedHere.delete(oldest);
@@ -108,7 +109,8 @@ export function keepUploadedFile(fileId: string, file: File) {
  * a menu's open and download for none. `refused` is the server's error when
  * it gives no address for the block's file. `address` is the file's own,
  * another site's as it was linked, where `url` is where its picture shows
- * (lib/outsidePictures.ts). While a shown file's next address
+ * (lib/outsidePictures.ts). `away`: none, as the server can't be reached.
+ * While a shown file's next address
  * is on its way the last one stands (otherwise a tab left in the
  * background came back to every media block collapsed and loading again).
  */
@@ -126,6 +128,7 @@ export function useMediaBlockUrl(block: GraphBlock, width?: FilePreviewWidth) {
     url,
     address: fileId ? url : given,
     refused: fileId ? managed.failedStatus : outside?.failedStatus ?? 0,
+    away: !url && Boolean(fileId ? managed.away : outside?.away),
   };
 }
 

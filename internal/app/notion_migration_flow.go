@@ -224,6 +224,9 @@ func notionMigrationMovedSaid(report notionMigrationRunReport) string {
 	if tally := report.Tally; tally != nil && (tally.Changed != notionMigrationTallyCounts{} || tally.Kept != notionMigrationTallyCounts{}) {
 		said += "; as a run again, what it made new, changed and left as it was (runReport.tally)"
 	}
+	if over := report.Overwritten; over != nil {
+		said += "; runReport.overwritten is what somebody had changed in Leafen and the source changed too, where the source's version stands now, each with what it said before (was)"
+	}
 	if report.Corrected > 0 {
 		said += "; runReport.corrected views and properties an earlier version of Leafen moved short took the settings they lacked"
 	}

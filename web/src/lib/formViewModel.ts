@@ -7,7 +7,6 @@ import type {
   PropertyType,
 } from "./types";
 import type { GraphProperty } from "@/contentGraph";
-import { pageHref } from "@/lib/navigation";
 import { serverUrl } from "@/lib/serverOrigin";
 import { pagesAddress } from "./pagesAddressSpace.mjs";
 
@@ -111,16 +110,6 @@ export function formQuestionLabel(
 
 export function formHref(token: string) {
   return pagesAddress(`/form/${encodeURIComponent(token)}`);
-}
-
-/**
- * Where "양식 편집" goes: the form's view in its database, at the database's
- * own address with the view (/p/<database>?v=<view>), as a view link names
- * it, never the page holding it with the view (which still opens it for
- * older links). A place that names no database goes to its page.
- */
-export function formEditHref(place: { pageId: string; databaseId?: string; viewId: string }) {
-  return pageHref(place.databaseId || place.pageId, new URLSearchParams({ v: place.viewId }));
 }
 
 export function absoluteFormUrl(token: string) {

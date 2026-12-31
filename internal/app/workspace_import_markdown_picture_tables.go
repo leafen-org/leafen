@@ -230,7 +230,7 @@ func (reader *workspaceImportMarkdownReader) pictureTableColumn(
 		}
 		read := typed.value
 		if format == "percent" {
-			read = func(text string) (json.RawMessage, bool) { return workspaceImportCSVPercentValue(text, false) }
+			read = func(text string) (json.RawMessage, bool) { return workspaceImportCSVPercentValue(text, typed.marks) }
 		}
 		if value, ok := read(strings.TrimSpace(cell.plain)); ok {
 			values[row][column.id] = graphRowValue{Type: column.valueType, Value: value}

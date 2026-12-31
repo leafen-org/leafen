@@ -202,7 +202,7 @@ func updateNotionAdminLegalHold(
 				return errors.Join(leafen.ErrLegalHoldUnavailable, err)
 			}
 			if err := recordLegalHoldAudit(
-				txApp, current.OrganizationID, current.CreatedBy, "notion_admin.legal_hold.update", legalHoldID, now,
+				txApp, current.OrganizationID, current.CreatedBy, "notion_admin.legal_hold.update", legalHoldID, now, nil,
 			); err != nil {
 				return errors.Join(leafen.ErrLegalHoldUnavailable, err)
 			}

@@ -31,6 +31,10 @@
   "uploadingFile": "Przesyłanie pliku „{{fileName}}”",
   "uploadPreparing": "Przygotowywanie",
   "uploadUploading": "Przesyłanie",
+  "uploadWhenConnected": "Prześle się, gdy wróci połączenie",
+  "uploadLostIfClosed": "Prześle się, gdy wróci połączenie. Jeśli zamkniesz to wcześniej, plik przepadnie.",
+  "showsWhenConnected": "Pojawi się, gdy wrócisz do sieci",
+  "opensWhenConnected": "Otworzy się, gdy wrócisz do sieci",
   "viewDataSource": "Pokaż źródło danych",
   "block": {
     "aria": "Blok {{type}}",
@@ -422,13 +426,52 @@
     "editedPages_many": "Edytowano {{count}} stron.",
     "editedPages_other": "Edytowano {{count}} strony.",
     "ran": "Automatyzacja przycisku została uruchomiona.",
+    "leftReadOnly_one": "{{count}} strona, której nie możesz edytować, pozostała bez zmian.",
+    "leftReadOnly_few": "{{count}} strony, których nie możesz edytować, pozostały bez zmian.",
+    "leftReadOnly_many": "{{count}} stron, których nie możesz edytować, pozostało bez zmian.",
+    "leftReadOnly_other": "{{count}} strony, której nie możesz edytować, pozostało bez zmian.",
+    "leftGuest_one": "Goście nie mogą archiwizować stron, więc {{count}} strona pozostała bez zmian.",
+    "leftGuest_few": "Goście nie mogą archiwizować stron, więc {{count}} strony pozostały bez zmian.",
+    "leftGuest_many": "Goście nie mogą archiwizować stron, więc {{count}} stron pozostało bez zmian.",
+    "leftGuest_other": "Goście nie mogą archiwizować stron, więc {{count}} strony pozostało bez zmian.",
     "open": "Otwórz",
     "failed": "Nie udało się uruchomić przycisku.",
     "refused": "Ten przycisk ma akcję, której nie można uruchomić. Sprawdź jego ustawienia.",
+    "rulesAgain": "Ten przycisk nie został uruchomiony: właściwość używana w jego filtrze zmieniła typ. Wybierz filtr ponownie w oknie Edytuj przycisk.",
     "targetMissing": "Baza danych lub strona wskazywana przez akcję tego przycisku nie znajduje się tutaj. Wybierz ją ponownie w ustawieniach przycisku.",
+    "notAllowedPage": "Nie masz uprawnień do uruchomienia tego przycisku. Poproś osobę, która udostępniła tę stronę, o dostęp do jej edycji.",
+    "notAllowedDatabase": "Nie masz uprawnień do uruchomienia tego przycisku. Poproś osobę, która udostępniła tę stronę, o dostęp do edycji „{{name}}”.",
+    "notAllowedUntitled": "Nie masz uprawnień do uruchomienia tego przycisku. Poproś osobę, która udostępniła tę stronę, o dostęp do edycji bazy danych, której używa przycisk.",
+    "notAllowedMissing": "Tego przycisku nie można uruchomić: baza danych lub strona, której używa, nie istnieje albo nie możesz jej otworzyć. Powiadom kogoś, kto edytuje tę stronę.",
+    "notAllowedTrash": "Nie można uruchomić przycisku na stronie, która jest w koszu. Najpierw przywróć stronę.",
+    "notAllowedApp": "Nie należysz do osób, które mogą używać wtyczki uruchamianej przez ten przycisk. Zwróć się do administratora.",
+    "notAllowedAction": "Akcji wtyczki, którą uruchamia ten przycisk, nie można teraz uruchomić z przycisku. Powiadom kogoś, kto edytuje tę stronę.",
+    "notAllowedPages": "Nic się nie zmieniło: nie możesz edytować żadnej ze stron, które edytuje ten przycisk. Poproś osobę, która je udostępniła, o dostęp do edycji.",
     "propertyClosed": "Ten przycisk używa właściwości, której nie możesz zobaczyć lub zmienić, więc nie zadziałał. Poproś kogoś z pełnym dostępem do bazy danych o przyznanie Ci dostępu do tej właściwości.",
     "icon": "Ikona przycisku",
-    "undoFailed": "Wstawione bloki uległy zmianie. Nie udało się ich usunąć."
+    "undoRefused": "Nie można cofnąć działania przycisku: dodany przez niego blok zmienił się od tego czasu albo jednej ze stron nie możesz teraz zmieniać.",
+    "undoUnreached": "Nie udało się cofnąć działania przycisku. Spróbuj ponownie za chwilę.",
+    "redoRefused": "Nie można ponowić działania przycisku: jednej ze stron nie możesz teraz zmieniać.",
+    "redoUnreached": "Nie udało się ponowić działania przycisku. Spróbuj ponownie za chwilę.",
+    "unsent": {
+      "atStep": "Krok {{steps}}: {{why}}",
+      "mailOff": "Ten serwer nie wysyła jeszcze e-maili, więc żaden e-mail nie został wysłany. Administrator konfiguruje pocztę w sekcji Administracja serwera → Dostarczanie e-maili.",
+      "mailSettings": "Otwórz ustawienia poczty",
+      "mailFailed": "Serwer poczty nie odpowiedział lub nie przyjął e-maila, więc wiadomość nie została wysłana.",
+      "mailOften": "Przycisk, który naciskają goście, wysyła najwyżej 10 e-maili na minutę, więc ten e-mail nie został wysłany. Naciśnij przycisk ponownie za minutę.",
+      "mailUncertain": "Połączenie zostało przerwane w trakcie wysyłania e-maila, więc nie wiadomo, czy został wysłany. Nie zostanie wysłany ponownie.",
+      "webhookOff": "Ustawienia tej przestrzeni roboczej nie zezwalają na akcje webhooków w automatyzacjach, więc żaden webhook nie został wysłany.",
+      "webhookAddress": "Nie można znaleźć adresu webhooka, więc webhook nie został wysłany.",
+      "webhookUnreachable": "Nie udało się połączyć z adresem webhooka.",
+      "webhookTimeout": "Adres webhooka nie odpowiedział na czas.",
+      "webhookRefused": "Adres webhooka nie przyjął żądania (odpowiedź: {{status}}).",
+      "webhookFailed": "Nie udało się wysłać webhooka.",
+      "slackOff": "Połączenia ze Slackiem, z którego korzysta ten krok, nie ma na tym serwerze, więc wiadomość nie została wysłana.",
+      "slackFailed": "Slack nie przyjął wiadomości.",
+      "outsideOff": "Ten serwer ma wyłączone połączenia zewnętrzne, więc nic nie wysłano. Administrator może je włączyć w sekcji Administracja serwera → Dostęp z zewnątrz.",
+      "failed": "Nie udało się wysłać.",
+      "retrying": "Leafen jeszcze przez jakiś czas próbuje to wysłać."
+    }
   },
   "database": {
     "fullPagePlacement": "pełna strona",
@@ -441,6 +484,7 @@
     "duplicating": "Duplikowanie…",
     "duplicateFailed": "Nie udało się zduplikować bloków",
     "cutPutBack": "To, czego nie udało się wkleić, wróciło na miejsce, z którego je wycięto",
+    "pagesLeftLinks": "Strony, których nie udało się skopiować, zostają jako linki do oryginałów",
     "cutInTrash": "To, czego nie udało się wkleić, jest w koszu. Stamtąd możesz to przywrócić",
     "turnFailed": "Nie udało się przekształcić bazy danych",
     "copying": "Wczytywanie…"
@@ -605,6 +649,7 @@
     "namedEmbed": "Osadź: {{name}}",
     "options": "Opcje wklejonego linku",
     "pasteAs": "Wklej jako",
+    "preview": "Podgląd",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -702,6 +747,8 @@
     "loading": "Wczytywanie HTML…",
     "off": "Ta organizacja wyłączyła HTML użytkownika.",
     "failed": "Nie udało się wczytać HTML",
+    "stopped": "Skrypt w tym pliku zatrzymał się z błędem.",
+    "stoppedSaying": "Skrypt w tym pliku zatrzymał się z błędem: {{error}}",
     "more": "Więcej",
     "phoneTitle": "HTML",
     "phoneChoose": "Wybierz plik"
@@ -720,6 +767,7 @@
   },
   "blockEmpty": {
     "missing": "„{{name}}” nie zostało zaimportowane — dodaj je tutaj",
+    "coming": "Przesyłanie pliku „{{name}}”",
     "upload": "Prześlij",
     "link": "Link",
     "chooseFile": "Wybierz plik",
@@ -779,5 +827,13 @@
       "codepen": "Użyj linku do publicznego CodePen",
       "replit": "Użyj linku do projektu Replit"
     }
+  },
+  "innerBlocks": {
+    "openInside_one": "Otwórz {{count}} blok w środku",
+    "openInside_few": "Otwórz {{count}} bloki w środku",
+    "openInside_many": "Otwórz {{count}} bloków w środku",
+    "openInside_other": "Otwórz {{count}} bloku w środku",
+    "inside": "Bloki w środku",
+    "openCopy": "Otwórz treść bloku zsynchronizowanego"
   }
 }

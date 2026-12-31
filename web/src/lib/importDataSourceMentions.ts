@@ -1,4 +1,5 @@
 import { readCSVRecords } from "./csvImportModel";
+import { markdownLines } from "./importMarkdownLines";
 
 /**
  * Notion's export writes a data source's mention as a link to the source in
@@ -35,11 +36,7 @@ const MARKDOWN_LINK = /\[((?:\\.|[^\]\\])*)\]\(\s*<?(https?:\/\/[^()\s<>]*\/ds\/
 /** A document whose links to data sources in Notion's app are their mentions; one with none as it is. */
 export function withDataSourceMentions(markdown: string, database?: ImportedDatabase) {
   if (!markdown.includes("/ds/")) return markdown;
-  let fenced = false;
-  return markdown.split("\n").map((line) => {
-    const fence = /^\s*```/.test(line);
-    const code = fenced || fence;
-    if (fence) fenced = !fenced;
+  return markdownLines(markdown).map(({ line, code }) => {
     if (code) return line;
     return line.replace(MARKDOWN_LINK, (whole, text: string, href: string) => {
       const reference = dataSourceReference(href, database);

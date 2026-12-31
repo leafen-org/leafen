@@ -39,6 +39,8 @@ const (
 	cipherInvitationCode  administratorCipherPurpose = "invitation-code"
 	cipherServiceSecret   administratorCipherPurpose = "service-secret"
 	cipherMoveCode        administratorCipherPurpose = "move-code"
+	cipherBringIn         administratorCipherPurpose = "bring-in"
+	cipherTakeLink        administratorCipherPurpose = "take-link"
 )
 
 type administratorCipherColumn struct {
@@ -62,6 +64,7 @@ var administratorCipherStorage = map[administratorCipherPurpose][]administratorC
 	cipherSAMLProvider:  {{"leafen_saml_providers", "certificate_cipher"}},
 	cipherOIDCProvider:  {{oidcProvidersTable, "secret_cipher"}},
 	cipherPublicShare:   {{"leafen_public_share_links", "token_cipher"}},
+	cipherBringIn:       {{bringInsTable, "link_cipher"}},
 	cipherWebhook:       {{"leafen_webhook_subscriptions", "secret_cipher"}},
 	cipherScheduledBackup: {
 		{"leafen_scheduled_backups", "s3_secret_cipher"},
@@ -95,6 +98,8 @@ var administratorCipherStorage = map[administratorCipherPurpose][]administratorC
 		{"leafen_workspace_invite_links", "token_cipher"},
 		{"leafen_teamspace_invite_links", "token_cipher"},
 	},
+	// A take link's token, for its maker to copy the link again (take_links.go).
+	cipherTakeLink: {{takeLinksTable, "token_sealed"}},
 	// Login tickets and app-return receipts live only on the client. Losing the
 	// key rejects them and the person starts sign-in again; no DB cipher is lost.
 	cipherPasskeyTicket: nil,

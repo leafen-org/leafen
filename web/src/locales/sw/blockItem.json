@@ -29,6 +29,10 @@
   "uploadingFile": "Inapakia {{fileName}}",
   "uploadPreparing": "Inaandaliwa",
   "uploadUploading": "Inapakia",
+  "uploadWhenConnected": "Itapakiwa utakapokuwa mtandaoni tena",
+  "uploadLostIfClosed": "Itapakiwa utakapokuwa mtandaoni tena. Ukifunga ukurasa huu kabla ya hapo, faili itapotea.",
+  "showsWhenConnected": "Itaonekana utakapokuwa mtandaoni tena",
+  "opensWhenConnected": "Itafunguka utakapokuwa mtandaoni tena",
   "viewDataSource": "Tazama chanzo cha data",
   "block": {
     "aria": "Bloku ya {{type}}",
@@ -390,13 +394,48 @@
     "editedPages_one": "Ukurasa {{count}} umehaririwa.",
     "editedPages_other": "Kurasa {{count}} zimehaririwa.",
     "ran": "Otomatiki ya kitufe imetekelezwa.",
+    "leftReadOnly_one": "Ukurasa {{count}} usioweza kuuhariri umeachwa kama ulivyokuwa.",
+    "leftReadOnly_other": "Kurasa {{count}} usizoweza kuzihariri zimeachwa kama zilivyokuwa.",
+    "leftGuest_one": "Wageni hawawezi kuweka kurasa kwenye kumbukumbu, kwa hivyo ukurasa {{count}} umeachwa kama ulivyokuwa.",
+    "leftGuest_other": "Wageni hawawezi kuweka kurasa kwenye kumbukumbu, kwa hivyo kurasa {{count}} zimeachwa kama zilivyokuwa.",
     "open": "Fungua",
     "failed": "Imeshindwa kuendesha kitufe.",
     "refused": "Kitufe hiki kina kitendo ambacho hakiwezi kuendeshwa. Angalia mipangilio yake.",
+    "rulesAgain": "Kitufe hiki hakikuendeshwa: aina ya sifa inayotumiwa na kichujio chake imebadilika. Chagua kichujio tena katika Hariri kitufe.",
     "targetMissing": "Kitendo cha kitufe hiki kinaelekeza kwenye hifadhidata au ukurasa ambao haupo hapa. Chagua tena katika mipangilio ya kitufe.",
+    "notAllowedPage": "Huna ruhusa ya kuendesha kitufe hiki. Mwombe aliyeshiriki ukurasa huu akupe ufikiaji wa kuuhariri.",
+    "notAllowedDatabase": "Huna ruhusa ya kuendesha kitufe hiki. Mwombe aliyeshiriki ukurasa huu akupe ufikiaji wa kuhariri “{{name}}”.",
+    "notAllowedUntitled": "Huna ruhusa ya kuendesha kitufe hiki. Mwombe aliyeshiriki ukurasa huu akupe ufikiaji wa kuhariri hifadhidata ambayo kitufe hutumia.",
+    "notAllowedMissing": "Kitufe hiki hakiwezi kufanya kazi: hifadhidata au ukurasa ambao hutumia haupo, au huwezi kuufungua. Mwambie mtu anayehariri ukurasa huu.",
+    "notAllowedTrash": "Kitufe kwenye ukurasa ulio katika Tupio hakiwezi kufanya kazi. Rejesha ukurasa kwanza.",
+    "notAllowedApp": "Wewe si miongoni mwa watu wanaoruhusiwa kutumia programu-jalizi inayoendeshwa na kitufe hiki. Mwombe msimamizi.",
+    "notAllowedAction": "Kitendo cha programu-jalizi kinachoendeshwa na kitufe hiki hakiwezi kuendeshwa kutoka kwenye kitufe kwa sasa. Mwambie mtu anayehariri ukurasa huu.",
+    "notAllowedPages": "Hakuna kilichobadilika: huwezi kuhariri ukurasa wowote kati ya kurasa zinazohaririwa na kitufe hiki. Mwombe aliyezishiriki akupe ufikiaji wa kuhariri.",
     "propertyClosed": "Kitufe hiki kinatumia sifa usiyoweza kuiona au kuibadilisha, kwa hivyo hakikufanya kazi. Mwombe mtu mwenye ufikiaji kamili wa hifadhidata akufungulie sifa hiyo.",
     "icon": "Aikoni ya kitufe",
-    "undoFailed": "Bloku zilizoingizwa zimebadilika. Kutendua hakukuweza kuziondoa."
+    "undoRefused": "Kilichofanywa na kitufe hakiwezi kutenduliwa: bloku iliyoongezwa nacho imebadilika tangu hapo, au kuna ukurasa ambao huwezi kuubadilisha sasa.",
+    "undoUnreached": "Imeshindwa kutendua kilichofanywa na kitufe. Jaribu tena baada ya muda mfupi.",
+    "redoRefused": "Kilichofanywa na kitufe hakiwezi kurudiwa: kuna ukurasa ambao huwezi kuubadilisha sasa.",
+    "redoUnreached": "Imeshindwa kurudia kilichofanywa na kitufe. Jaribu tena baada ya muda mfupi.",
+    "unsent": {
+      "atStep": "Hatua {{steps}}: {{why}}",
+      "mailOff": "Seva hii bado haitumi barua pepe, kwa hivyo hakuna barua pepe iliyotumwa. Msimamizi husanidi barua pepe zake katika Usimamizi wa seva → Uwasilishaji wa barua pepe.",
+      "mailSettings": "Fungua mipangilio ya barua pepe",
+      "mailFailed": "Seva ya barua pepe haikujibu au haikuipokea barua pepe, kwa hivyo barua pepe haikutumwa.",
+      "mailOften": "Kitufe ambacho wageni hukibonyeza hutuma barua pepe zisizozidi 10 kwa dakika, kwa hivyo hii haikutumwa. Kibonyeze tena baada ya dakika moja.",
+      "mailUncertain": "Muunganisho ulikatika barua pepe ilipokuwa ikitumwa, kwa hivyo huenda imetumwa au haikutumwa. Haitatumwa tena.",
+      "webhookOff": "Mipangilio ya nafasi hii ya kazi hairuhusu vitendo vya webhook katika otomatiki, kwa hivyo hakuna webhook iliyotumwa.",
+      "webhookAddress": "Anwani ya webhook haipatikani, kwa hivyo webhook haikutumwa.",
+      "webhookUnreachable": "Imeshindwa kuunganisha na anwani ya webhook.",
+      "webhookTimeout": "Anwani ya webhook haikujibu kwa wakati.",
+      "webhookRefused": "Anwani ya webhook haikupokea (ilijibu {{status}}).",
+      "webhookFailed": "Webhook haikuweza kutumwa.",
+      "slackOff": "Muunganisho wa Slack ambao hatua hii hutumia haupo kwenye seva hii, kwa hivyo ujumbe haukutumwa.",
+      "slackFailed": "Slack haikupokea ujumbe.",
+      "outsideOff": "Miunganisho ya nje ya seva hii imezimwa, kwa hivyo hakuna kilichotumwa. Msimamizi anaweza kuiwasha katika Usimamizi wa seva → Ufikiaji kutoka nje.",
+      "failed": "Imeshindwa kutumwa.",
+      "retrying": "Leafen inaendelea kujaribu kuituma kwa muda."
+    }
   },
   "database": {
     "fullPagePlacement": "ukurasa mzima",
@@ -409,6 +448,7 @@
     "duplicating": "Inarudufisha…",
     "duplicateFailed": "Imeshindwa kurudufisha bloku",
     "cutPutBack": "Kilichoshindikana kubandikwa kimerudishwa kilipokatwa",
+    "pagesLeftLinks": "Kurasa ambazo hazikuweza kunakiliwa zimeachwa kama viungo vya kurasa asili",
     "cutInTrash": "Kilichoshindikana kubandikwa kiko kwenye Tupio. Unaweza kukirejesha kutoka huko",
     "turnFailed": "Imeshindwa kubadilisha hifadhidata",
     "copying": "Inapakia…"
@@ -547,6 +587,7 @@
     "namedEmbed": "{{name}} iliyopachikwa",
     "options": "Chaguo za kiungo kilichobandikwa",
     "pasteAs": "Bandika kama",
+    "preview": "Onyesho la awali",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -644,6 +685,8 @@
     "loading": "Inapakia HTML…",
     "off": "Shirika hili limezima HTML ya mtumiaji.",
     "failed": "Imeshindwa kupakia HTML",
+    "stopped": "Skripti katika faili hii ilisimama kwa hitilafu.",
+    "stoppedSaying": "Skripti katika faili hii ilisimama kwa hitilafu: {{error}}",
     "more": "Zaidi",
     "phoneTitle": "HTML",
     "phoneChoose": "Chagua faili"
@@ -662,6 +705,7 @@
   },
   "blockEmpty": {
     "missing": "“{{name}}” haikuja pamoja na uingizaji — iongeze hapa",
+    "coming": "Inapakia “{{name}}”",
     "upload": "Pakia",
     "link": "Kiungo",
     "chooseFile": "Chagua faili",
@@ -721,5 +765,11 @@
       "codepen": "Tumia kiungo cha CodePen ya umma",
       "replit": "Tumia kiungo cha mradi wa Replit"
     }
+  },
+  "innerBlocks": {
+    "openInside_one": "Fungua bloku {{count}} iliyo ndani",
+    "openInside_other": "Fungua bloku {{count}} zilizo ndani",
+    "inside": "Bloku zilizo ndani",
+    "openCopy": "Fungua maudhui ya bloku iliyosawazishwa"
   }
 }

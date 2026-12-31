@@ -140,7 +140,8 @@ func compileDatabaseQueryPlan(
 	}
 	plan.Sorts, plan.FilterGroup = withoutDeletedDatabaseQueryProperties(plan.Sorts, plan.FilterGroup, context.DeletedPropertyIDs)
 	plan.FilterGroup = pruneDatabaseQueryFilterGroup(plan.FilterGroup, func(filter databaseQueryFilter) bool {
-		return !databaseQueryFilterAwaitsValue(filter)
+		return !databaseQueryFilterAwaitsValue(filter) &&
+			(input.FilterGroup != nil || databaseViewRuleThere(filter, context.PropertiesByID[filter.PropertyID]))
 	})
 	if len([]rune(plan.Search)) > maxDatabaseQuerySearchRunes {
 		return plan, databaseQueryRefused("search is over %d characters", maxDatabaseQuerySearchRunes)

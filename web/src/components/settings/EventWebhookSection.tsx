@@ -262,7 +262,7 @@ export function EventWebhookSection({ session, workspace }: { session: Session; 
             <li key={delivery.id} data-state={delivery.state}>
               <code>{delivery.eventType}</code>
               <span>{t(`webhookState.${delivery.state}`)}{delivery.statusCode ? ` · ${delivery.statusCode}` : ""}
-                {delivery.errorCode ? ` · ${delivery.errorCode}` : ""} · {t("webhookAttempts", { count: delivery.attempts })}</span>
+                {delivery.errorCode ? ` · ${delivery.errorCode === "restored" ? t("webhookUnsentRestored") : delivery.errorCode}` : ""} · {t("webhookAttempts", { count: delivery.attempts })}</span>
               <time>{time(delivery.createdAt)}</time>
               {delivery.state === "failed" ? (
                 <button type="button" className={styles.secondary} disabled={busy}

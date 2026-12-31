@@ -23,6 +23,8 @@
   "duplicating": "Nusxa yaratilmoqda…",
   "duplicateFailed": "Sahifadan nusxa yaratib bo‘lmadi",
   "duplicateBusy": "Kimdir bu sahifadan nusxa yaratmoqda. Birozdan so‘ng qayta urinib ko‘ring.",
+  "take": "Nusxasini olish",
+  "takeElsewhere": "Boshqa Leafen serveriga",
   "sharePanelTitle": "Saytni ulashish",
   "copyUrl": "URLni nusxalash",
   "siteAddress": "Sayt manzili",

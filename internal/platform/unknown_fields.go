@@ -37,10 +37,7 @@ var hostTakes = map[string]reflect.Type{
 	}](),
 	"leafen_call":   reflect.TypeFor[callRequest](),
 	"leafen_notify": reflect.TypeFor[noticeRequest](),
-	"leafen_people": reflect.TypeFor[struct {
-		People []string `json:"people"`
-		Names  bool     `json:"names"`
-	}](),
+	"leafen_people": reflect.TypeFor[peopleAsked](),
 	"leafen_relay": reflect.TypeFor[struct {
 		relayOne
 		All []relayOne `json:"all"`
@@ -70,6 +67,7 @@ var hostTakes = map[string]reflect.Type{
 	"leafen_pass":         reflect.TypeFor[passAsked](),
 	"leafen_link":         reflect.TypeFor[addressAsked](),
 	"leafen_guest_link":   reflect.TypeFor[guestLinkAsked](),
+	"leafen_place_card":   reflect.TypeFor[placeCardAsked](),
 	"leafen_room_tell":    reflect.TypeFor[tellAsked](),
 	"leafen_room_remove":  reflect.TypeFor[removeAsked](),
 	"leafen_room_doc":     reflect.TypeFor[roomDocAsked](),
@@ -81,6 +79,10 @@ var hostTakes = map[string]reflect.Type{
 	"leafen_follow":       reflect.TypeFor[followAsked](),
 	"leafen_addresses":    reflect.TypeFor[listAsked](),
 	"leafen_hook":         reflect.TypeFor[hookAsked](),
+	// The very date a mail takes.
+	"leafen_calendar_file": reflect.TypeFor[mailDate](),
+	// Its own (people_emails.go).
+	"leafen_people_by_email": reflect.TypeFor[emailsAsked](),
 }
 
 // firstHosts are the functions Leafen had before 0.10.3, which alone an app
@@ -92,9 +94,9 @@ var firstHosts = strings.Fields(`leafen_sql leafen_call leafen_notify leafen_peo
 // manifest came with 0.10.3.
 func fromBefore(manifest Manifest) bool {
 	network, realtime, guests := partOf(manifest.Network), partOf(manifest.Realtime), partOf(manifest.Guests)
-	return manifest.MinLeafen == "" && manifest.Files == nil && manifest.Units == "" && !manifest.Plugins && len(manifest.Jobs) == 0 &&
+	return manifest.MinLeafen == "" && manifest.Files == nil && manifest.Units == "" && manifest.People == nil && !manifest.Plugins && len(manifest.Jobs) == 0 &&
 		len(manifest.ForApps) == 0 && len(manifest.Uses.Apps) == 0 && len(manifest.Optional) == 0 && manifest.MemoryMB == 0 &&
-		network.Mail == nil && network.Outside.IsZero() && !network.Web && len(network.Hooks) == 0 &&
+		network.Mail == nil && network.Outside.IsZero() && !network.Web && len(network.Hooks) == 0 && len(network.Emails) == 0 &&
 		!slices.ContainsFunc(network.Sockets, func(entry socketEntry) bool { return entry.Login != "" }) &&
 		!slices.ContainsFunc(manifest.Credentials, func(each credentialPart) bool { return each.Owner != "" }) &&
 		!slices.ContainsFunc(manifest.Settings, func(each settingPart) bool { return each.Type == settingAddresses }) &&

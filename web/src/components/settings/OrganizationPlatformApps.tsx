@@ -12,6 +12,7 @@ import { EmptyLineReadFailed } from "./SettingsRowNotice";
 import own from "./OrganizationApps.module.css";
 import { styles } from "./workspaceSettingsOverviewStyles";
 import { ownWords } from "@/lib/textDirection";
+import { showInScreen } from "@/lib/scrollStartBeforePaint";
 
 const setPath = (organizationId: string, appId: string) =>
   organizationOperations.setPlatformApp.path.replace("{organizationId}", encodeURIComponent(organizationId)).replace("{appId}", encodeURIComponent(appId));
@@ -61,7 +62,7 @@ export function OrganizationPlatformApps({ session, organizationId, appRow }: {
 
   // The row asked for comes into sight once drawn.
   const litRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (apps.length && appRow) litRef.current?.scrollIntoView({ block: "center" }); }, [apps, appRow]);
+  useEffect(() => { if (apps.length && appRow) showInScreen(litRef.current, "center"); }, [apps, appRow]);
 
   // The switch shows its change at once and goes back if the organization's settings refuse it.
   const change = (app: PlatformAppListing, on: boolean) => {

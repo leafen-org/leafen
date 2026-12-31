@@ -66,6 +66,9 @@ const (
 	userKeyPlacePublic
 	// A guest invite link, in the workspace it lets guests into (page_guest_links.go).
 	userKeyPlaceGuestLinkParam
+	// What someone asks to be let in to, by its address: a page, or a database
+	// in one, asked for alone (database_share_requests.go).
+	userKeyPlaceAskedAddress
 )
 
 // userKeyPlaceLookups find the workspace of what a place's path value names.
@@ -93,6 +96,8 @@ type userKeyRule struct {
 	// The person is asked every time, whatever the token's switch and with
 	// no hour.
 	everyTime bool
+	// Asked as the token's switch says, with no hour to offer (withNoHour).
+	noHour bool
 	// The person is asked, as everyTime asks, only for a request this says
 	// loosens what the key does without asking.
 	asksWhen func(app core.App, key userKeyAuthority, body []byte) bool
@@ -144,8 +149,12 @@ const (
 
 // opensToMore marks a route that brings someone in, or opens something to
 // more people, without asking an agent's person (askedWhereItActs marks one
-// that does): an installed app's person is asked each time.
-func (rule userKeyRule) opensToMore() userKeyRule { rule.apps = userKeyAppsAsk; return rule }
+// that does): an installed app's person is asked each time, where its handler
+// acts, once it checked the request (user_key_acting_ask.go).
+func (rule userKeyRule) opensToMore() userKeyRule {
+	rule.apps, rule.asksWhereItActs = userKeyAppsAsk, true
+	return rule
+}
 
 // neverApps marks a route no installed app takes: one that has the server
 // reach outside Leafen with what the request says, hands out an address or a
@@ -221,6 +230,10 @@ func (rule userKeyRule) askedEveryTime() userKeyRule {
 	return rule
 }
 
+// withNoHour offers no hour as it asks: what can be done but once with the
+// key that asks (its own connection ended), so an hour would be of nothing.
+func (rule userKeyRule) withNoHour() userKeyRule { rule.noHour = true; return rule }
+
 // askedWhen asks the person, as askedEveryTime does, only for the requests
 // asks says loosen what the key does without asking (its own token's
 // "모두 맡기기" turned on, mcp_token_hand_over.go) or change a safeguard
@@ -269,7 +282,7 @@ const (
 // write route by its own path (user_key_write_routes.go), then reads, which
 // may be broad.
 var userKeyRules = userKeyServerWide(slices.Concat(userKeyClosedRules, userKeyKeylessRules, userKeyNeverApps(userKeyPublicRules), userKeyNeverApps(userKeyCodeRules),
-	userKeyOwnRules, userKeyAdminRules, userKeySSORules, userKeyPersonRules, userKeyWriteRules, userKeyReadRules))
+	userKeyBringInRules, userKeyOwnRules, userKeyAdminRules, userKeySSORules, userKeyPersonRules, userKeyWriteRules, userKeyReadRules))
 
 // userKeyServerWide makes the server's administration and an organization's
 // settings one rule, whichever list names them: they reach past one

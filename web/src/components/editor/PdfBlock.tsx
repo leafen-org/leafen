@@ -14,7 +14,7 @@ import emptyStyles from "./BlockEmptyPopover.module.css";
 import { ImageBlockTools } from "./ImageBlockTools";
 import { fileBlockAlignment, uploadedFrameBox } from "./blockFileMenuModel";
 import { useBlockFileActions } from "./useBlockFileActions";
-import { type BlockBoxSize, BlockCornerHandles, frameShareStyle, PictureHandlePlace } from "./BlockCornerHandles";
+import { type BlockBoxSize, BlockCornerHandles, framePastColumn, frameShareStyle, PictureHandlePlace } from "./BlockCornerHandles";
 import { keptWidthPatch, useKeptFrameShare } from "./frameKeptWidth";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { formatFileSize } from "../database/files";
@@ -63,7 +63,7 @@ export function PdfBlock({ adapter, block, nested = false }: { adapter: NativeEd
 
   return <figure ref={figureRef} className={styles.pdfBlock} contentEditable={false} data-file-source={managed ? "managed" : "external"}
     data-align={align} data-upload-box={uploadedFrameBox(block, managed, width, align)} data-sized={width ? "true" : undefined} data-resizing={dragged ? "true" : undefined}
-    style={frameShareStyle(width, "pdf")}
+    {...framePastColumn(width)} style={frameShareStyle(width, "pdf")}
     aria-busy={loading || undefined}>
     <div ref={frameRef} className={styles.pdfFrame}>
       <PictureHandlePlace align={align} />
@@ -86,7 +86,7 @@ export function PdfBlock({ adapter, block, nested = false }: { adapter: NativeEd
     </div>
 
     {statusText && previewURL ? <span className={styles.pdfStatus} role="status" aria-live="polite">{statusText}</span> : null}
-    {fileActions.error ? <span className={styles.pdfStatus} role="alert" data-error>{blockItemText(fileActions.blocked ? "file.downloadBlocked" : "file.loadFailed")}</span> : null}
+    {fileActions.failure ? <span className={styles.pdfStatus} role="alert" data-error>{blockItemText(fileActions.failure)}</span> : null}
   </figure>;
 }
 
@@ -116,6 +116,6 @@ function PhonePdfRow({ adapter, block, fileName, managed, externalURL, fileActio
           label={blockItemText("pdf.previewNamed", { fileName })} meta={fileSize ? <span className={styles.fileMeta}>{fileSize}</span> : null} />
       </div>
     </div>
-    {fileActions.error ? <span className={styles.pdfStatus} role="alert" data-error>{blockItemText(fileActions.blocked ? "file.downloadBlocked" : "file.loadFailed")}</span> : null}
+    {fileActions.failure ? <span className={styles.pdfStatus} role="alert" data-error>{blockItemText(fileActions.failure)}</span> : null}
   </figure>;
 }

@@ -1,5 +1,6 @@
 import { LEAFEN_BLOCKS_MIME } from "@/lib/clipboard";
 import { bigFontSize, clipboardHtmlFragment } from "@/lib/clipboardHtml";
+import { holdsCopiedMentions } from "./copiedMentions";
 import { EDITOR_PASTE_BOUNDS } from "./editorClipboardPolicy";
 import { notionCopyTitles, type NotionCopy } from "./notionPasteShapes";
 import { holdsNotionHighlight } from "./richtextStyleColors";
@@ -52,8 +53,9 @@ function holdsFormatting(element: Element): boolean {
 /**
  * Whether this paste is read from its text/plain over the HTML beside it:
  * outside HTML of nothing but words in paragraphs, divs and spans (not
- * Leafen's own blocks, nor HTML with no text beside it, nor a WordPress
- * copy, whose block comments both hold, nor Notion's copy of inline code).
+ * Leafen's own blocks, nor its words over lines with a mention among them,
+ * nor HTML with no text beside it, nor a WordPress copy, whose block comments
+ * both hold, nor Notion's copy of inline code).
  */
 export function pastesTextOverHtml(data: DataTransfer) {
   const html = data.getData("text/html"), text = data.getData("text/plain");
@@ -61,7 +63,7 @@ export function pastesTextOverHtml(data: DataTransfer) {
   if (WORDPRESS.test(html) && WORDPRESS.test(text)) return false;
   try {
     const fragment = clipboardHtmlFragment(html, EDITOR_PASTE_BOUNDS.richtext.maxHtmlCharacters);
-    return !Array.from(fragment.children).some(holdsFormatting);
+    return !holdsCopiedMentions(fragment) && !Array.from(fragment.children).some(holdsFormatting);
   } catch (error) {
     // HTML past its bound is the HTML reading's to refuse.
     if (error instanceof RangeError) return false;

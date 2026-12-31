@@ -20,7 +20,9 @@ const favicon = `/favicon.ico?v=${createHash("sha256").update(readFileSync(resol
 
 export default defineConfig({
   base: "/a/_platform/web/",
-  resolve: { alias: { "@leafen/shared-web": resolve(__dirname, "../shared-web/src") } },
+  // React and the icons for the one part of the shared layer the frame draws with
+  // them, the window that shares by a link (src/takeWindow.ts): this folder's own.
+  resolve: { alias: { "@leafen/shared-web": resolve(__dirname, "../shared-web/src") }, dedupe: ["react", "@phosphor-icons/react"] },
   server: { fs: { allow: [searchForWorkspaceRoot(__dirname), resolve(__dirname, "../shared-web")] } },
   build: { outDir: "dist", emptyOutDir: true },
   plugins: [{

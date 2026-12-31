@@ -49,24 +49,9 @@ func retireMCPOAuthRefresh(app core.App, refreshHash string, connectionID string
 // endMCPOAuthConnectionOnRefreshReuse ends a connection whose replaced
 // refresh token came back after the retry grace, with what it made.
 func endMCPOAuthConnectionOnRefreshReuse(app core.App, connectionID string) error {
-	now := time.Now().UnixMilli()
-	result, err := app.DB().NewQuery(`
-		UPDATE {{leafen_mcp_connections}}
-		SET [[revoked_at]] = {:now}, [[retire_after]] = {:retireAfter}
-		WHERE [[id]] = {:id} AND [[revoked_at]] = 0
-	`).Bind(dbx.Params{
-		"now": now, "retireAfter": now + int64(mcpCredentialRetentionMilliseconds), "id": connectionID,
-	}).Execute()
-	if err != nil {
+	if ended, err := endConnections(app, `[[id]] = {:id}`, dbx.Params{"id": connectionID}, connectionsEnding{At: time.Now().UnixMilli()}); err != nil || ended == 0 {
 		return err
 	}
-	if ended, err := result.RowsAffected(); err != nil || ended == 0 {
-		return err
-	}
-	if err := revokeConnectionChildren(app, []string{connectionID}, now); err != nil {
-		return err
-	}
-	notifyMCPCredentialRegistryAfterCommit(app)
 	app.Logger().Warn("leafen mcp connection ended: a replaced refresh token was used again", "connection", connectionID)
 	return nil
 }

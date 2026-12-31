@@ -1,8 +1,9 @@
 import type { GraphRowValue } from "@/contentGraph";
-import type { ClipboardBounds } from "@/lib/clipboard";
+import { LEAFEN_TABLE_ROWS_MIME, readTextWithMime, type ClipboardBounds } from "@/lib/clipboard";
 import { clipboardServer, otherClipboardServer, otherServerSpans, withoutThreadMarks } from "@/lib/clipboardServer";
 import type { TextSpan } from "@/lib/types";
 import { copiedSpansWords } from "@/components/editor/addressWords";
+import { namesThings, plainWords } from "@/components/editor/copiedWords";
 
 export type TableClipboardPayload = {
   databaseId: string;
@@ -11,7 +12,7 @@ export type TableClipboardPayload = {
   values: string[][];
   /** The formatting of title and text values, cell by cell, for a paste in Leafen. */
   spans?: (TextSpan[] | null)[][];
-  /** The columns' properties and the cells' kept values, for a paste in Leafen into the same column (a date's into any date column). */
+  /** The columns' properties and the cells' kept values, for a paste in Leafen into the same column (a date's and a number's into any of its kind). */
   propertyIds?: string[];
   kept?: (GraphRowValue | null)[][];
 };
@@ -44,15 +45,16 @@ export function tableClipboardCellKept(entry: string, row: number, column: numbe
 }
 
 /**
- * The date a cell copied in Leafen holds, for a paste into another date
- * column: a day and time mean the same in any date property and on any
- * server, so a copied date pasted into another date column keeps it (a
+ * The date or the number a cell copied in Leafen holds, for a paste into
+ * another column of its kind: a day and time, or a number, mean the same in
+ * any such property and on any server, so the copy keeps it (a
  * day/month/year column's 12/01/2026 became January 12 in a full-date one,
- * the copy's text being 12/01/2026 alone).
+ * the copy's text being 12/01/2026 alone, and a number read from its text
+ * would take its point for the reader's own mark between thousands).
  */
-export function tableClipboardCopiedDate(entry: string, row: number, column: number): GraphRowValue | undefined {
+export function tableClipboardCopiedValue(entry: string, row: number, column: number, type: "date" | "number"): GraphRowValue | undefined {
   const cell = copiedCell(entry, row, column, () => true);
-  return cell?.type === "date" ? cell : undefined;
+  return cell?.type === type ? cell : undefined;
 }
 
 type CopiedEntry = { version?: number; propertyIds?: unknown; kept?: unknown; server?: unknown };
@@ -77,20 +79,48 @@ function copiedCell(entry: string, row: number, column: number, keeps: (copy: Co
  * with no comment or suggested-edit thread (withoutThreadMarks).
  */
 export function tableClipboardCellSpans(entry: string, row: number, column: number, value: string): TextSpan[] | undefined {
-  if (!entry) return undefined;
+  return cellSpansReader(entry)?.(row, column, value);
+}
+
+/** Reads the entry's cells (tableClipboardCellSpans), the entry read once. */
+function cellSpansReader(entry: string) {
+  if (!entry) return null;
   try {
-    const parsed = JSON.parse(entry) as { version?: number; spans?: unknown; server?: unknown };
-    const other = otherClipboardServer(parsed.server);
-    if ((parsed.version !== 1 && parsed.version !== 2) || !Array.isArray(parsed.spans) || other === undefined) return undefined;
-    const cell = (parsed.spans[row] as unknown[] | undefined)?.[column];
-    if (!Array.isArray(cell) || cell.length === 0) return undefined;
-    const spans = cell.filter((span): span is TextSpan => typeof span === "object" && span !== null &&
-      typeof (span as TextSpan).text === "string");
-    if (spans.length !== cell.length || copiedSpansWords(spans) !== value) return undefined;
-    return other ? otherServerSpans(spans, other) : withoutThreadMarks(spans);
+    const { version, spans: cells, server } = JSON.parse(entry) as { version?: number; spans?: unknown; server?: unknown };
+    const other = otherClipboardServer(server);
+    if ((version !== 1 && version !== 2) || !Array.isArray(cells) || other === undefined) return null;
+    return (row: number, column: number, value: string): TextSpan[] | undefined => {
+      const cell = (cells[row] as unknown[] | undefined)?.[column];
+      if (!Array.isArray(cell) || cell.length === 0) return undefined;
+      const spans = cell.filter((span): span is TextSpan => typeof span === "object" && span !== null &&
+        typeof (span as TextSpan).text === "string");
+      if (spans.length !== cell.length || copiedSpansWords(spans) !== value) return undefined;
+      return other ? otherServerSpans(spans, other) : withoutThreadMarks(spans);
+    };
   } catch {
-    return undefined;
+    return null;
   }
+}
+
+/**
+ * The words of a database's copied cells pasted among words, as other apps
+ * read them — a tab between cells, a line for each row — with the mentions
+ * and equations the cells hold: their text alone named a page to one who may
+ * not see it. Null for cells holding none, and for a copy with HTML, which
+ * says them itself (rows copied whole, rowPagesClipboard.ts).
+ */
+export function tableClipboardWords(data: DataTransfer): TextSpan[] | null {
+  if (data.getData("text/html")) return null;
+  const spansAt = cellSpansReader(readTextWithMime(data, LEAFEN_TABLE_ROWS_MIME, TABLE_CLIPBOARD_BOUNDS));
+  if (!spansAt) return null;
+  const words: TextSpan[] = [];
+  parseTableClipboard(data.getData("text/plain")).forEach((cells, row) => cells.forEach((value, column) => {
+    if (row || column) words.push({ text: column ? "\t" : "\n" });
+    const spans = spansAt(row, column, value);
+    if (spans?.some(namesThings)) words.push(...plainWords(spans));
+    else if (value) words.push({ text: quoteTsv(value) });
+  }));
+  return words.some(namesThings) ? words : null;
 }
 
 /** One cell's words among a table's as other apps read them: in quotes where a tab, a line or a quote of its own would break it. */

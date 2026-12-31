@@ -185,6 +185,12 @@
   "sortCheckedToUnchecked": "Sắp xếp đã tích → chưa tích",
   "propertyAccess": "Quyền truy cập thuộc tính",
   "propertyAccessRestricted": "Quyền truy cập bị hạn chế",
+  "propertyGivesAccess": {
+    "edit": "Bất kỳ ai được nêu tên trong {{property}} đều có thể chỉnh sửa trang đó.",
+    "comment": "Bất kỳ ai được nêu tên trong {{property}} đều có thể xem trang đó và bình luận.",
+    "view": "Bất kỳ ai được nêu tên trong {{property}} đều có thể xem trang đó.",
+    "waits": "Một số người đã được nêu tên vẫn đang chờ chủ sở hữu không gian làm việc mở các trang có tên họ."
+  },
   "propertyNoAccess": "Không có quyền truy cập",
   "typeTips": {
     "rich_text": "Văn bản bạn có thể định dạng. Phù hợp cho phần tóm tắt, ghi chú và mô tả.",

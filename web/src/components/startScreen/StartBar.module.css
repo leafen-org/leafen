@@ -229,7 +229,7 @@
   }
 }
 
-/* The cards along the window's foot (shared-web earlyAccess.css) and the
+/* The cards along the window's foot (shared-web signedInByLink.css, newBuildCard.css) and the
    notices there (SyncStatusBadge, ToastStack) stand over the line. */
 :global(:root[data-start-foot]) {
   --foot-bar-room: 46px;

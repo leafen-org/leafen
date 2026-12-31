@@ -24,9 +24,9 @@ const pageNotificationSettingsFragment = "#page-notifications"
 // it keeps, or for a mention in a block, which keeps none unless a date is in
 // it (sourceLineSpans), the block's line now while it still begins with what
 // the notice said, as the inbox reads it now (noticeLinesNow); "" for none.
-func notificationEmailLineAsItStands(app core.App, item storedNotificationEmailItem, language string,
+func notificationEmailLineAsItStands(app core.App, item storedNotificationEmailItem, language, screens string,
 	location *time.Location, now time.Time) (string, string) {
-	line := notificationLineAsItStands(item.Preview, item.PreviewSpans, language, location, now)
+	line := notificationLineAsItStands(item.Preview, item.PreviewSpans, language, screens, location, now)
 	if item.PreviewSpans != "" || item.Kind != "mention" || item.BlockID == "" {
 		return line, item.PreviewSpans
 	}

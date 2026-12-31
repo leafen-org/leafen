@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { focusAfterPaint, placeCaret } from "@/components/editor/focus";
 import { afterNextPaint } from "@/lib/afterPress";
+import { takesHeld } from "@/lib/heldFocus";
 import { onceHeldRests } from "@/lib/heldInPlace";
 import { consumePageTitleFocus, holdingTyping, pageTitleFocusAsked, typeHeldTypingIntoTitle } from "@/lib/pageTitleFocus";
 import { fieldAsleep } from "@/lib/sleepingFields";
@@ -59,10 +60,10 @@ export function useNewRowTitleCaret(rowId: string, titleEditable: boolean, rootR
     const ask = asked.current;
     const title = ask?.focus && titleEditable ? rootRef.current?.querySelector<HTMLElement>(TITLE) : null;
     if (!ask || !title) return;
-    return afterNextPaint(() => {
+    return takesHeld(() => title, () => {
       ask.focus = false;
       if (!title.isConnected || !consumePageTitleFocus(rowId)) return;
       onceHeldRests(() => title, () => { if (title.isConnected && placeCaret(title, isNewSprintName(title.textContent) ? "select" : "end")) typeHeldTypingIntoTitle(); });
-    });
+    }, afterNextPaint);
   }, [rowId, titleEditable, rootRef]);
 }

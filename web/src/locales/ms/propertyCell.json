@@ -3,6 +3,7 @@
   "buttonExecutionFailed": "Tidak dapat menjalankan butang",
   "buttonExecutionPropertyClosed": "Butang ini menggunakan sifat yang tidak boleh anda lihat atau ubah, jadi ia tidak dijalankan. Minta seseorang yang mempunyai akses penuh kepada pangkalan data ini memberi anda akses kepada sifat itu.",
   "buttonExecutionRefused": "Sifat butang ini mempunyai tindakan yang tidak dapat dijalankan. Semak dalam Edit sifat.",
+  "buttonExecutionRulesAgain": "Butang ini tidak dijalankan: sifat yang digunakan oleh penapisnya telah bertukar jenis. Pilih semula penapis itu dalam Edit sifat bagi butang ini.",
   "buttonExecutionTargetMissing": "Pangkalan data atau halaman yang dituju oleh tindakan sifat butang ini tiada di sini. Pilihnya semula dalam Edit sifat.",
   "calendarWeekdays": {
     "sun": "Ahd",
@@ -191,7 +192,6 @@
       "sentDone_other": "Dihantar {{count}} kali · berakhir"
     },
     "acknowledgedBy": "{{name}} telah mengakuinya · {{at}}",
-    "someone": "Seseorang",
     "acknowledge": "Akui",
     "acknowledgeFailed": "Tidak dapat mengakuinya. Cuba lagi."
   },
@@ -219,7 +219,6 @@
   "linkPage": "Pautkan halaman",
   "unlinkPage": "Nyahpaut halaman",
   "movePage": "Seret untuk menyusun semula",
-  "buttonUndoFailed": "Tidak dapat membuat asal",
   "linkExisting": "Pautkan sedia ada",
   "addNewPage": "Tambah baharu",
   "newRelatedPage": "Cipta halaman berkaitan baharu",

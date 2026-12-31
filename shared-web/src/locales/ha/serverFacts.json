@@ -6,6 +6,8 @@
   "notOpening": "Ana ƙirƙirar hanyoyin haɗi da {{address}}, amma da sabar ta duba, Leafen bai buɗe a can ba. Za su buɗe da zarar mai gudanarwa ya gyara adireshin.",
   "quick": "Adireshi ne na wucin gadi: yana canzawa duk lokacin da Leafen ya sake farawa (bayan sabuntawa, ko sake farawa da wannan kwamfutar ko Docker) da kuma lokacin da aka kashe sannan aka kunna tunnel ɗin, sannan wakilai, wayoyi da hanyoyin haɗi da suke amfani da shi su daina aiki. Don adireshin da zai tsaya, yi amfani da domain ɗinku, tunnel ɗin Cloudflare naku ko Tailscale a Gudanar da sabar → Shiga daga waje.",
   "quickAway": "Wannan adireshin wucin gadi ne: yana canzawa kowane lokacin da Leafen ya sake farawa (bayan sabuntawa, ko sake kunna kwamfutar da Leafen ke gudana a kanta ko Docker) da kuma lokacin da aka kashe tunnel ɗin a sake kunna shi, sannan wakilai, wayoyi da hanyoyin haɗin da suke amfani da shi su daina aiki. Don adireshin da ba ya canzawa, yi amfani da domain ɗinku, tunnel ɗin Cloudflare naku ko Tailscale a Gudanar da sabar → Shiga daga waje.",
+  "devicesFirst": "Wayoyi da sauran kwamfutoci za su iya buɗe wannan sabar da zarar an kunna shiga daga waje.",
+  "askAdministrator": "Ku nemi mai gudanar da sabar ya kunna shiga daga waje.",
   "turnOn": "Kunna shiga daga waje",
   "fixAddress": "Canza adireshin",
   "keepAddress": "Saita adireshin da zai tsaya"

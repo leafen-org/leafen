@@ -91,6 +91,10 @@ type standbyStatus struct {
 	// TakeoverAsked is an administrator having asked to take over now, until
 	// it begins, or this server is let go, joins anew or starts again.
 	TakeoverAsked bool
+	// HandoverUnsaid is that the takeover asked for last didn't go on, the
+	// primary not having said that all it took is here: said until another is
+	// asked for, or this server follows another.
+	HandoverUnsaid bool
 	// TakeoverWithout is that they asked for it without what the replica
 	// lacks, which Lacks says.
 	TakeoverWithout bool
@@ -145,6 +149,13 @@ type standbySession struct {
 	lastBeat  time.Time
 	lastWatch time.Time
 	lastFiles time.Time
+	// tellings are what its primary's beat last said, and the rest when each
+	// was last asked, or said, that isn't at each turn (replica_quiet.go).
+	tellings                              standbyTellings
+	lastTold, ownerRead                   time.Time
+	owner                                 *replicaOwner
+	beatFollowed                          uint64
+	beatWrote, servicesLooked, listLooked time.Time
 	// lastBeatLook is when the place's standby beat was last read
 	// (replacedByEarlier).
 	lastBeatLook time.Time
@@ -260,7 +271,7 @@ func (runner *replicationRunner) startStandby(ctx context.Context, stored stored
 			return session.followReplicaDatabase(followCtx, app, source.client(), dataDatabaseFile)
 		})
 	}()
-	session.followServices(ctx, app)
+	_ = session.followServices(ctx, app)
 	return session, nil
 }
 
@@ -316,22 +327,19 @@ func (session *standbySession) tick(ctx context.Context, now time.Time) (bool, e
 	}
 	watching := now.Sub(session.lastWatch) >= standbyWatchEvery
 	if watching {
-		if err := errors.Join(standbyGone(session.store, session.pairing), session.replacedByEarlier(now)); err != nil {
+		if err := session.stillStandby(now); err != nil {
 			return false, err
 		}
 	}
 	if now.Sub(session.lastBeat) >= standbyBeatEvery {
 		session.lastBeat = now
-		session.beat++
 		followed, _ := litestream.ReadTXIDFile(filepath.Join(session.folder, dataDatabaseFile))
 		if uint64(followed) != session.followed {
 			session.followed, session.followedAt = uint64(followed), now
 		}
-		if err := writeReplicaJSON(session.store, replicaStandbyName, replicaStandbyBeat{Holder: session.holder, Pairing: session.pairing.Pairing, Beat: session.beat,
-			Version: ReleaseVersion(), Origin: configuredPublicOrigin(), Reach: pairReach(session.runner.app), Followed: uint64(followed), PairedAt: now.UnixMilli()}); err != nil {
+		if err := session.beatIfDue(uint64(followed), now); err != nil {
 			return false, err
 		}
-		session.noteBeaten()
 	}
 	gone := false
 	if watching {
@@ -341,7 +349,7 @@ func (session *standbySession) tick(ctx context.Context, now time.Time) (bool, e
 		if err != nil {
 			return false, err
 		}
-		owner, err := readReplicaOwner(session.store)
+		owner, err := session.ownerNow(lease, now)
 		if err != nil {
 			return false, err
 		}
@@ -354,7 +362,13 @@ func (session *standbySession) tick(ctx context.Context, now time.Time) (bool, e
 		// when this server first saw it, or since it last moved.
 		if present && owner != nil && lease.Holder == owner.Holder {
 			session.primary = lease
-			gone = session.watch.see(lease.Holder, lease.Beat, now) >= replicaTakeOverAfter
+			still := session.watch.see(lease.Holder, lease.Beat, now)
+			gone = still >= replicaTakeOverAfter
+			session.tellings.note(lease.Sent, now.Add(-still))
+		}
+		if !present {
+			// It goes as a standby is let go.
+			session.lastTold = time.Time{}
 		}
 	}
 	// A primary whose beat is late hears from its standby directly, and
@@ -366,10 +380,10 @@ func (session *standbySession) tick(ctx context.Context, now time.Time) (bool, e
 		session.lastAsk = now
 		session.askPrimary(ctx, session.primaryOrigin)
 	}
-	if now.Sub(session.lastFiles) >= standbyFilesEvery {
+	if session.filesDue(now) {
 		session.lastFiles = now
-		session.followServices(ctx, session.runner.app)
-		if err := errors.Join(session.receiveFiles(), session.lookForExpected(ctx, now), session.askDatabases(ctx, now)); err != nil {
+		session.followNewServices(ctx, now)
+		if err := errors.Join(session.receiveNewFiles(now), session.lookForExpected(ctx, now), session.askDatabases(ctx, now)); err != nil {
 			return gone, err
 		}
 	}

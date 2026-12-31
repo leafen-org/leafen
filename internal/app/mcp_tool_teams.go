@@ -39,6 +39,9 @@ type notionMCPTeam struct {
 type notionMCPTeamWorkspace struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
+	// Its move to another server, as leafen_list_workspaces tells it (mcpWorkspaceListItem).
+	Moving  bool   `json:"moving,omitzero"`
+	MovedTo string `json:"moved_to,omitempty"`
 }
 
 type notionMCPGetTeamsOutput struct {
@@ -80,7 +83,8 @@ func getMCPTeams(
 			return nil, notionMCPGetTeamsOutput{}, err
 		}
 		if query == "" || strings.Contains(strings.ToLower(workspace.Name), query) {
-			output.Workspaces = append(output.Workspaces, notionMCPTeamWorkspace{ID: workspace.ID, Name: workspace.Name})
+			listed := mcpWorkspaceListItem{ID: workspace.ID, Name: workspace.Name}.standing(app)
+			output.Workspaces = append(output.Workspaces, notionMCPTeamWorkspace{ID: listed.ID, Name: listed.Name, Moving: listed.Moving, MovedTo: listed.MovedTo})
 		}
 		cursor := ""
 		for window := 0; window < maxNotionMCPTeamWindows; window++ {

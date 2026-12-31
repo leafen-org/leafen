@@ -112,8 +112,8 @@ func readAppPeopleRoute(event *core.RequestEvent) error {
 	}
 	// The organization's people by name in Unicode's root order (an app
 	// names no language and sees no addresses, so those without a name come
-	// first), apps' own accounts left out in the read (they are
-	// people to Leafen, not to the app), those not granted left out as the
+	// first, and ?q= finds no one by an address), apps' own accounts left out
+	// in the read (they are people to Leafen, not to the app), those not granted left out as the
 	// answer fills: an app granted to a few named none past the first ones
 	// read (2026-11-23). One more found past a full answer says more follow,
 	// from the last one in it.
@@ -222,7 +222,7 @@ func readAppGroupsRoute(event *core.RequestEvent) error {
 	} else if !reads {
 		return apiError(event, http.StatusForbidden, errorCodeAppRelayDenied, "The app's manifest doesn't read groups.")
 	}
-	groups, next, err := appGrantGroupWindow(event.App, authority.TenancyKey, event.Request.URL.Query().Get("cursor"))
+	groups, next, err := appGrantGroupWindow(event.App, authority.TenancyKey, "", event.Request.URL.Query().Get("cursor"))
 	if errors.Is(err, errAppGroupCursorInvalid) {
 		return apiError(event, http.StatusBadRequest, errorCodeAppPlatformInputInvalid, "Start the list again.")
 	}

@@ -41,6 +41,8 @@ export function ConnectionPagesAccessDialog({ session, workspaceId, chosen, appl
   const { t } = useTranslation(["workspaceSettingsDialog", "common"]);
   const pageNames = usePageNames();
   const titleId = useId();
+  // A page's own "연결" menu adds an API token connection; what is kept to pages at once is in no page's menu.
+  const help = t(applyAll ? "developerTools.internal.accessHelpChosen" : "developerTools.internal.accessHelp");
   const overlayRef = useRef<HTMLDivElement>(null), dialogRef = useRef<HTMLElement>(null), searchRef = useRef<HTMLInputElement>(null);
   const product = useProductPages();
   const kept = useKeptTeamspaces(session.user.id, workspaceId);
@@ -122,8 +124,7 @@ export function ConnectionPagesAccessDialog({ session, workspaceId, chosen, appl
           <p className={styles.description}>{t("developerTools.internal.accessDialog.description")}</p>
         </div>
         <span className={styles.pickLabel}>{t("developerTools.internal.accessDialog.pick")}
-          <HoverTip label={t("developerTools.internal.accessHelp")} placement="top" className={styles.help}>
-            <InfoIcon size="small" aria-label={t("developerTools.internal.accessHelp")} /></HoverTip></span>
+          <HoverTip label={help} placement="top" className={styles.help}><InfoIcon size="small" aria-label={help} /></HoverTip></span>
         <label className={styles.search}>
           <Search size="small" aria-hidden="true" />
           <input ref={searchRef} value={query} placeholder={t("developerTools.internal.accessDialog.search")}
@@ -157,7 +158,9 @@ export function ConnectionPagesAccessDialog({ session, workspaceId, chosen, appl
               );
             })}
           {end ? <div ref={end} aria-hidden="true" /> : null}
-          {(needle || level.kind !== "groups") && !(level.kind === "teamspaces" && !needle ? teamspaces.length : listed.length)
+          {/* Opened where no page list is, it is being read (AgentReachPages). */}
+          {!product && (needle || level.kind !== "groups") ? <p className={styles.empty} role="status">{t("developerTools.internal.accessDialog.reading")}</p>
+            : (needle || level.kind !== "groups") && !(level.kind === "teamspaces" && !needle ? teamspaces.length : listed.length)
             ? <p className={styles.empty}>{t("developerTools.internal.accessDialog.empty")}</p> : null}
         </div>
         {error ? <div className={dialogStyles.error} role="alert">{error}</div> : null}

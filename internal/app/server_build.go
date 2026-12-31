@@ -124,6 +124,15 @@ func serverBuildStampOf() serverBuildStamp {
 	return serverBuildState.stamp
 }
 
+// serverProgramMadeAt is a moment this program was made after, its commit's,
+// zero for a build without a stamp: its file's time is of the clock that wrote it.
+func serverProgramMadeAt() time.Time {
+	if stamp := serverBuildStampOf(); stamp.CommitTime > 0 {
+		return time.Unix(stamp.CommitTime, 0)
+	}
+	return time.Time{}
+}
+
 // currentServerBuild is this build, with the data's schema version and when
 // this server first started on it.
 func currentServerBuild(app core.App) serverBuild {

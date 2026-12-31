@@ -228,6 +228,7 @@ func saveFormLink(
 // writeFormSave writes a form's save over the form as it reads it, known by
 // what it asks (form_save_known.go configureForm).
 func writeFormSave(
+	ctx context.Context,
 	persistence *pocketBaseYgoPersistence,
 	app core.App,
 	principalID string,
@@ -271,11 +272,12 @@ func writeFormSave(
 			Position: prepared.Source.View.Position, Config: encodedConfig,
 		},
 	}
-	receipt, err := persistence.applyContentGraphMutation(
-		principalID, input.PageID,
+	receipt, err := persistence.applyContentGraphMutationContext(
+		ctx, principalID, input.PageID,
 		graphMutationInput{MutationID: input.MutationID, Operations: []graphOperation{operation}},
 		contentGraphMutationHooks{
 			EnforcePageLock:    true,
+			ClosesForm:         prepared.Audience != formAudienceWeb,
 			ResolveRequestHash: func(core.App, pageAuthorization, *crdt.Doc) (string, error) { return asked, nil },
 			BeforeApply: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) error {
 				current, matches, err := currentFormViewSnapshot(txApp, input.PageID, prepared.Source)

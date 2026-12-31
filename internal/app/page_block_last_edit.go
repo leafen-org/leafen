@@ -11,6 +11,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
 )
 
 // A block's last edit, as the foot of the block menu names it ("〈이름〉 최종
@@ -305,16 +306,19 @@ func pageBlockLastEdits(app core.App, pageID string, ids []string) (map[string]p
 // withPageHistoryMaking): a history begun later, for a page made before it
 // kept one, made nothing; -1, none, for a page not found or without one.
 func pageHistoryMakingUntil(app core.App, pageID string) (int64, error) {
-	page, err := app.FindRecordById(pagesCollection, pageID)
+	// Read where app reads: a record is looked up as it stands now, whatever
+	// moment an export reads at.
+	var made types.DateTime
+	err := app.DB().NewQuery(`SELECT [[created]] FROM {{leafen_pages}} WHERE [[id]] = {:pageId}`).
+		Bind(dbx.Params{"pageId": pageID}).Row(&made)
 	if errors.Is(err, sql.ErrNoRows) {
 		return -1, nil
 	}
 	if err != nil {
 		return 0, err
 	}
-	made := page.GetDateTime("created").Time()
 	if made.IsZero() {
 		return -1, nil
 	}
-	return made.Add(pageHistoryMadeWithin).UnixMilli(), nil
+	return made.Time().Add(pageHistoryMadeWithin).UnixMilli(), nil
 }

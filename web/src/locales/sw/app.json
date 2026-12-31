@@ -60,12 +60,17 @@
     "textNoAddress": "Data ya seva hii imehamia seva nyingine. Mabadiliko yaliyofanywa hapa hayahifadhiwi. Fungua Leafen kwenye anwani ya seva iliyochukua data hizo.",
     "open": "Fungua seva mpya",
     "paused": "Seva hii haiwezi kufikia eneo lake la nakala rudufu kwa sasa, na seva yake ya akiba inaweza kuchukua nafasi, kwa hivyo haitakubali mabadiliko hadi iweze.",
+    "handingOver": "Seva hii inakabidhi kazi kwa seva yake ya akiba sasa hivi, kwa hivyo haikubali mabadiliko.",
     "standby": "Hii ni seva ya akiba: inafuata seva nyingine na haikubali mabadiliko yake yenyewe, kwa kuwa itakapochukua nafasi, data ya seva kuu itawekwa mahali pa data yake, pamoja na akaunti na wasimamizi.",
     "standbyOf": "Hii ni seva ya akiba ya {{address}}: haikubali mabadiliko yake yenyewe, kwa kuwa itakapochukua nafasi, data ya seva hiyo nyingine itawekwa mahali pa data yake, pamoja na akaunti na wasimamizi.",
     "openPrimary": "Fungua seva kuu",
     "tookOver": "Seva hii haijibu, na seva yake ya akiba {{address}} imechukua nafasi.",
     "openPair": "Endelea huko",
+    "another": "Sasa kuna seva nyingine ya Leafen kwenye anwani hii. Kipindi chako cha kuingia na chochote ambacho bado hakijahifadhiwa vinabaki kwenye kifaa hiki, na kila kitu kitaendelea chenyewe seva yako itakaporudi.",
+    "anotherGo": "Tumia seva hii",
     "workspace": "Nafasi hii ya kazi imehamia seva nyingine na haitakubali tena mabadiliko hapa.",
+    "workspaceAt": "Nafasi hii ya kazi imehamia seva nyingine ({{address}}) na haikubali tena mabadiliko hapa.",
+    "startScreen": "{{workspaces}}: uhamishaji kwenda seva nyingine ({{address}}) umekamilika.",
     "workspaceSending": "Nafasi hii ya kazi inahamia seva nyingine na haitakubali mabadiliko hapa."
   },
   "properAddress": {
@@ -110,6 +115,7 @@
     "formHome": "Kwa sasa, seva hii inafunguka tu kwenye mtandao wake (ofisi au nyumba moja). Hata ukituma kiungo, hakuna mtu nje ya mtandao huo anayeweza kufungua fomu hii.",
     "appLoopback": "Kwa sasa, seva hii inafunguka tu kwenye kompyuta inayoendesha Leafen. Hata kwa kiungo, hakuna mtu mwingine anayeweza kufungua programu hii.",
     "appHome": "Kwa sasa, seva hii inafunguka tu kwenye mtandao wake (ofisini kwako au nyumbani kwako). Hata kwa kiungo, hakuna mtu aliye nje anayeweza kufungua programu hii.",
+    "devicesFirst": "Simu na kompyuta nyingine zitaweza kufungua seva hii baada ya ufikiaji wa nje kuwashwa.",
     "askAdministrator": "Mwombe msimamizi wa seva awashe ufikiaji wa nje.",
     "turnOn": "Washa ufikiaji wa nje",
     "keepAddress": "Weka anwani ya kudumu"

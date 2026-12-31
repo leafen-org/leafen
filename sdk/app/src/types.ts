@@ -184,6 +184,7 @@ export interface RoomTicket {
  * room's ticket.)
  */
 export interface RoomConnection {
+  /** Throws `room_closed` once the room is closed: the message went nowhere. */
   send(message: string): void;
   onMessage(listener: (message: string) => void): () => void;
   onClose(listener: () => void): () => void;
@@ -238,7 +239,7 @@ export interface TableQuery {
    * option's name, a person's or row's ID, text, a number, true or false, a date.
    */
   where?: Array<{ column: string; operator: string; value?: unknown }>;
-  /** Without it, rows keep the table's own order. */
+  /** Without it, rows come in the order of the table's first view: those someone placed there by hand, then the rest, newest first. */
   sort?: Array<{ column: string; descending?: boolean }>;
   /** Keeps the rows whose text contains it. */
   search?: string;
@@ -293,7 +294,7 @@ export interface Table {
   count(query?: TableQuery): Promise<number>;
   /** One row by its ID, with its kept values (formulas and rollups come with `find`); null when it isn't in the table. */
   row(id: string): Promise<TableRow | null>;
-  /** Makes a row after the ones the app added before and gives its ID. */
+  /** Makes a row and gives its ID. Read without a sort, it comes before the ones added earlier (`TableQuery`). */
   add(values: Record<string, unknown>): Promise<string>;
   /**
    * Changes the values named by column and leaves the rest of the row: text;
@@ -413,9 +414,10 @@ export interface LeafenApp {
    */
   saveFile(data: Blob | ArrayBuffer | Uint8Array, options?: { name?: string; contentType?: string; copy?: boolean }): Promise<FileSaveResult>;
   /**
-   * Tells Leafen whether the opened file has changes not saved yet. While it
-   * has, Leafen asks the person before the app's window or the browser tab
-   * closes, so the changes aren't lost without a word.
+   * Tells Leafen whether the screen has something the person wrote that isn't
+   * saved yet, on any of the app's screens. While it has, Leafen asks them
+   * before it goes: before a new version of the app opens over it, they go to
+   * another page, its panel or window closes or the browser tab does.
    */
   setUnsaved(unsaved: boolean): Promise<void>;
   /**

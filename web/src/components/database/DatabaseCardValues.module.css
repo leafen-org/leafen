@@ -335,7 +335,7 @@
   max-width: none;
   margin-inline-start: calc(var(--page-wide-reach, var(--page-wide-offset)) * -1);
   padding-inline-start: var(--page-wide-reach, var(--page-wide-offset));
-  padding-inline-end: calc(var(--page-wide-reach, var(--page-wide-offset)) - 8px);
+  padding-inline-end: calc(var(--page-wide-reach, var(--page-wide-offset)) - var(--page-wide-indent, 0px) - 8px);
 }
 /* A phone's last group ends 6px and its own gap short of the screen. */
 :global([data-phone="true"]) .board[data-page-wide="true"] { padding-inline-end: 6px; }
@@ -423,6 +423,10 @@
 :global([data-phone="true"]) .card .cardLine,
 :global([data-phone="true"]) .card .cardField {
   font-size: 14px;
+}
+/* So do a compact card's, side by side or not. */
+:global([data-phone="true"] [data-card-layout="compact"]) .card .cardLine {
+  padding-block: 5px;
 }
 :global([data-phone="true"]) .card .cardMeta .chip {
   --chip-height: 20px;

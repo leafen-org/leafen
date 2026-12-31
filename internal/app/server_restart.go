@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"github.com/spf13/cobra"
 )
 
 // The server starts again on its data to finish what was asked of it — a
@@ -31,6 +32,15 @@ import (
 // within the second after a restore was asked started again in place as it
 // stopped, its stop's last writes cut short, and finished the restore and
 // went on running (2026-12-17).
+//
+// The command the server runs by ends too as the server stops to start
+// again: PocketBase has it wait three seconds after the listener closed, for
+// the program to start anew meanwhile, and a command that returns is an end
+// like a stop. A server whose data took longer than that to close took its
+// own command's end for a stop, and stayed stopped with a restore or a
+// takeover half done until a person started it (2026-12-30: one of three
+// restores undone on a NAS). The command waits for the start again instead
+// (servesUntilRestarted).
 
 // serverRestartStoreKey keeps the way a program starts its server again.
 const serverRestartStoreKey = "leafen.serverRestart"
@@ -42,9 +52,16 @@ const serverEndingStoreKey = "leafen.serverEnding"
 // whose parts each stop within their own time.
 const serverEndingWait = 30 * time.Second
 
+// serverRestartWait is the longest the server's command waits for its start
+// again: its data may take long to close on a slow or busy disk. Past it the
+// program ends, for whatever keeps it running to start it.
+const serverRestartWait = 5 * time.Minute
+
 // serverEnding is how the server's one end goes.
 type serverEnding struct {
 	mu sync.Mutex
+	// restarting: the first end is a start again.
+	restarting bool
 	// stopAsked: a stop came as the server ended already.
 	stopAsked bool
 	// restarts: the first end is a start again that chose to go on.
@@ -92,11 +109,39 @@ func serverEndBegins(event *core.TerminateEvent) bool {
 	if !markServerStopping(event.App) {
 		return false
 	}
-	if !event.IsRestart {
-		ending := serverEndingOf(event.App)
-		ending.decideOnce.Do(func() { close(ending.decided) })
+	ending := serverEndingOf(event.App)
+	if event.IsRestart {
+		ending.mu.Lock()
+		ending.restarting = true
+		ending.mu.Unlock()
+		return true
 	}
+	ending.decideOnce.Do(func() { close(ending.decided) })
 	return true
+}
+
+// servesUntilRestarted has the command the server runs by end, once the
+// server stops to start again, only after that start again: it replaces the
+// program, or returns.
+func servesUntilRestarted(app core.App, serve *cobra.Command) *cobra.Command {
+	run := serve.RunE
+	serve.RunE = func(command *cobra.Command, args []string) error {
+		err := run(command, args)
+		ending := serverEndingOf(app)
+		ending.mu.Lock()
+		restarting := ending.restarting
+		ending.mu.Unlock()
+		if restarting {
+			wait := time.NewTimer(serverRestartWait)
+			defer wait.Stop()
+			select {
+			case <-ending.restartReturned:
+			case <-wait.C:
+			}
+		}
+		return err
+	}
+	return serve
 }
 
 // serverRestartGoesOn says, once the server's parts have stopped and its data

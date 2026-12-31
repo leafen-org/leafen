@@ -1,32 +1,17 @@
 /* A wider touch screen's 기본 설정 opens with the password and the passkeys
-   under the theme's head: rows of the theme's group like the theme's own, each
-   the group's room from the one before with its line through the middle
-   (SettingsTouchWindow, WorkspaceSettingsSecurity's rows). Their block
-   (AccountPhoneSignInRows) adds no head and no box of its own.
+   (AccountPhoneSignInRows), rows of a group like the theme's under it: the
+   first right under the head, the next the group's room under it with its line
+   through the middle (SettingsTouchWindow, WorkspaceSettingsSecurity's rows).
    These classes join the account's others (accountSettingsStyles.ts). */
-:global([data-settings-touch] [data-account-preferences] [data-account-sign-in]) {
-  display: contents;
+:global([data-settings-touch] [data-account-preferences] [data-account-sign-in]) > .sectionTitle + .securityPanel {
+  margin-top: 0;
 }
 
-:global([data-settings-touch] [data-account-preferences] [data-account-sign-in]) > .sectionTitle {
-  display: none;
-}
-
-:global([data-settings-touch] [data-account-preferences] [data-account-sign-in]) .securityPanel {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-}
-
-:global([data-settings-touch] [data-account-preferences] [data-account-sign-in]) .securityPanel + .securityPanel,
-:global([data-settings-touch] [data-account-preferences] [data-account-sign-in]) + .securityRow {
+:global([data-settings-touch] [data-account-preferences] [data-account-sign-in]) .securityPanel + .securityPanel {
   position: relative;
-  margin-top: var(--settings-row-gap, 24px);
 }
 
-:global([data-settings-touch] [data-account-preferences] [data-account-sign-in]) .securityPanel + .securityPanel::after,
-:global([data-settings-touch] [data-account-preferences] [data-account-sign-in]) + .securityRow::after {
+:global([data-settings-touch] [data-account-preferences] [data-account-sign-in]) .securityPanel + .securityPanel::after {
   content: "";
   position: absolute;
   inset-inline: 0;

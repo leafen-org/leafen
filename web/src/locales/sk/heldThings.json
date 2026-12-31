@@ -1,0 +1,92 @@
+{
+  "understood": "OK",
+  "open": "Otvoriť",
+  "turnOn": "Zapnúť",
+  "others": "Zobraziť, čo ďalšie prišlo vypnuté",
+  "openSettings": "Otvoriť nastavenia",
+  "reading": "Načítava sa…",
+  "readFailed": "Nepodarilo sa to načítať.",
+  "readAgain": "Skúsiť znova",
+  "pressToOpen": "Stlačením otvoríte",
+  "pressToTurnOn": "Stlačením zapnete",
+  "off": {
+    "screen": "Tento vložený web ({{site}}) je vypnutý",
+    "screenAlone": "Tento vložený web je vypnutý",
+    "picture": "Tento obrázok z webu {{site}} je vypnutý",
+    "pictureAlone": "Tento obrázok je vypnutý",
+    "video": "Toto video z webu {{site}} je vypnuté",
+    "videoAlone": "Toto video je vypnuté",
+    "audio": "Tento zvuk z webu {{site}} je vypnutý",
+    "audioAlone": "Tento zvuk je vypnutý",
+    "pdf": "Toto PDF z webu {{site}} je vypnuté",
+    "pdfAlone": "Toto PDF je vypnuté",
+    "file": "Tento súbor z webu {{site}} je vypnutý",
+    "fileAlone": "Tento súbor je vypnutý",
+    "htmlAlone": "Toto HTML je vypnuté",
+    "htmlNamed": "HTML „{{name}}“ je vypnuté",
+    "appNamed": "Blok aplikácie „{{name}}“ je vypnutý",
+    "appAlone": "Tento blok aplikácie je vypnutý"
+  },
+  "gone": "Čo tu bolo, sa už nedá nájsť.",
+  "barred": "Zapnúť to nedovoľujú nastavenia vašej organizácie.",
+  "stillOff": "Stále je to vypnuté.",
+  "whoTurnsOn": "Zapnúť to môže niekto, kto môže upravovať túto stránku.",
+  "whoTurnsOnHtml": "Zapnúť to môže niekto, kto môže upravovať stránku, na ktorej to je.",
+  "blank": "Kam to má odosielať?",
+  "blankDetail": "Prišlo to bez adresy a príjemcu. Keď adresu alebo príjemcu pridáte, bude to zapnuté.",
+  "failed": "Nepodarilo sa to zapnúť. Skúste to znova.",
+  "button": {
+    "title": "Zapnúť toto tlačidlo?",
+    "titleNamed": "Zapnúť tlačidlo „{{name}}“?",
+    "detail": "Toto tlačidlo prišlo s importom a odosiela na miesto mimo Leafenu. Po zapnutí bude fungovať pre všetkých."
+  },
+  "automation": {
+    "title": "Zapnúť túto automatizáciu?",
+    "titleNamed": "Zapnúť tlačidlo „{{name}}“?",
+    "detail": "Táto automatizácia prišla s importom. Po zapnutí sa bude spúšťať sama.",
+    "blankDetail": "Prišla bez adresy a príjemcu. Pridajte adresu alebo príjemcu a potom ju zapnite."
+  },
+  "frame": {
+    "screen": {
+      "title": "Otvoriť tento vložený externý web?",
+      "detail": "Prišlo to s importom. Po otvorení to uvidia všetci, ktorí vidia túto stránku, a pripoja sa pritom k tomu webu."
+    },
+    "picture": {
+      "title": "Otvoriť tento obrázok z iného webu?",
+      "detail": "Prišlo to s importom. Po otvorení to uvidia všetci, ktorí vidia túto stránku, a pripoja sa pritom k tomu webu."
+    },
+    "video": {
+      "title": "Otvoriť toto video z iného webu?",
+      "detail": "Prišlo to s importom. Po otvorení to uvidia všetci, ktorí vidia túto stránku, a pripoja sa pritom k tomu webu."
+    },
+    "audio": {
+      "title": "Otvoriť tento zvuk z iného webu?",
+      "detail": "Prišlo to s importom. Po otvorení to uvidia všetci, ktorí vidia túto stránku, a pripoja sa pritom k tomu webu."
+    },
+    "pdf": {
+      "title": "Otvoriť toto PDF z iného webu?",
+      "detail": "Prišlo to s importom. Po otvorení to uvidia všetci, ktorí vidia túto stránku, a pripoja sa pritom k tomu webu."
+    },
+    "file": {
+      "title": "Otvoriť tento súbor z iného webu?",
+      "detail": "Tento odkaz na súbor prišiel s importom. Po otvorení ho môžu použiť všetci, ktorí vidia túto stránku."
+    }
+  },
+  "html": {
+    "title": "Otvoriť toto HTML?",
+    "titleNamed": "Otvoriť „{{name}}“?",
+    "detail": "Toto HTML prišlo s importom. V Leafene nemôže nič čítať, ale môže sa pripájať k iným webom. Nikdy doň nezadávajte heslo."
+  },
+  "app": {
+    "title": "Zapnúť tento blok aplikácie?",
+    "titleNamed": "Zapnúť blok aplikácie „{{name}}“?",
+    "detail": "Tento blok prišiel s importom. Po zapnutí bude aplikácia bežať s nastaveniami, ktoré prišli s ním."
+  },
+  "step": {
+    "off": "Vypnuté: {{type}}",
+    "offTo": "Vypnuté: {{type}} na {{site}}",
+    "blank": "Zatiaľ bez príjemcu: {{type}}",
+    "fill": "Pridať príjemcu",
+    "replace": "Nahradiť vlastným"
+  }
+}

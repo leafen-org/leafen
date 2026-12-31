@@ -36,6 +36,9 @@ func (r *durableJobRunner) prepareWorkspaceArchiveImportChunk(
 		}
 		return r.finishWorkspaceArchiveImportAssembly(job, payload, source)
 	}
+	if _, err := os.Stat(filepath.Join(r.app.DataDir(), workspaceImportDirectory, source.ArchiveStorageKey)); err != nil {
+		return workspaceImportFileUnread(err)
+	}
 	exists, err := workspaceImportArchivePreparationMapExists(r.app.DataDir(), job.ID)
 	if err != nil {
 		return err
@@ -46,6 +49,9 @@ func (r *durableJobRunner) prepareWorkspaceArchiveImportChunk(
 		)
 		if err := createWorkspaceImportArchivePreparationMap(
 			r.app.DataDir(), job.ID, archivePath, payload.People, payload.KeepIDs, loadAccountTimeZone(r.app, job.Owner),
+			func(db *sql.DB, descriptor workspaceExportArchiveDescriptor) error {
+				return settleBroughtGate(r.app, db, job, payload, descriptor)
+			},
 		); err != nil {
 			return err
 		}
@@ -56,6 +62,10 @@ func (r *durableJobRunner) prepareWorkspaceArchiveImportChunk(
 		return err
 	}
 	defer db.Close()
+	// A map an earlier version made has none of them.
+	if _, err := db.Exec(workspaceImportArchiveWritersTables); err != nil {
+		return workspaceImportStorageErrorAt(err, "archive-prepare-map-writers")
+	}
 	switch state.Phase {
 	case workspaceImportArchivePreparePhaseFileInventory:
 		return r.inventoryWorkspaceArchiveFilesTurn(job, payload, db, state, source)
@@ -79,7 +89,7 @@ func (r *durableJobRunner) prepareWorkspaceArchiveImportChunk(
 				return workspaceImportFailureAt(err, "archive-ids-free")
 			}
 		}
-		return r.publishPreparedWorkspaceArchiveImport(job, payload, state, source)
+		return r.publishPreparedWorkspaceArchiveImport(job, payload, db, state, source)
 	default:
 		return workspaceImportStateErrorAt("archive-prepare-phase")
 	}
@@ -144,25 +154,32 @@ func (r *durableJobRunner) assembleWorkspaceArchiveImportPart(
 		upload.ReceivedBytes != upload.TotalSize {
 		return workspaceImportStateErrorAt("archive-prepare-upload")
 	}
+	directory := filepath.Join(r.app.DataDir(), workspaceImportDirectory)
+	partialPath := workspaceImportArchiveAssemblyPath(directory, job.ID)
+	part, bytes := payload.ArchivePreparePart, payload.ArchivePrepareBytes
+	// Its parts are there until it is whole: where what they were put
+	// together in isn't, on a server the data was brought to, they are put
+	// together from the first again (import_files_carried.go).
+	if _, err := os.Lstat(partialPath); errors.Is(err, os.ErrNotExist) {
+		payload.ArchivePreparePart, payload.ArchivePrepareBytes, payload.ArchivePrepareHashState = 0, 0, ""
+	}
 	expectedOffset := int64(payload.ArchivePreparePart) * fileTransferPartBytes
 	if payload.ArchivePreparePart < 0 || payload.ArchivePrepareBytes != expectedOffset ||
 		expectedOffset >= upload.TotalSize {
 		return workspaceImportStateErrorAt("archive-prepare-frontier")
 	}
-	part, err := loadProductFileUploadPart(r.app, upload.UploadID, payload.ArchivePreparePart)
+	stored, err := loadProductFileUploadPart(r.app, upload.UploadID, payload.ArchivePreparePart)
 	expectedBytes := min(fileTransferPartBytes, upload.TotalSize-expectedOffset)
 	if storageFailure(err) {
 		return err
 	}
-	if err != nil || part.Size != expectedBytes || !sha256Pattern.MatchString(part.SHA256) {
+	if err != nil || stored.Size != expectedBytes || !sha256Pattern.MatchString(stored.SHA256) {
 		return workspaceImportStateErrorAt("archive-prepare-part")
 	}
 
-	directory := filepath.Join(r.app.DataDir(), workspaceImportDirectory)
 	if err := os.MkdirAll(directory, 0o700); err != nil {
 		return workspaceImportStorageErrorAt(err, "archive-prepare-directory")
 	}
-	partialPath := workspaceImportArchiveAssemblyPath(directory, job.ID)
 	file, err := os.OpenFile(partialPath, os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
 		return workspaceImportStorageErrorAt(err, "archive-prepare-open")
@@ -193,7 +210,7 @@ func (r *durableJobRunner) assembleWorkspaceArchiveImportPart(
 		_ = file.Close()
 		return workspaceImportStorageErrorAt(err, "archive-prepare-filesystem")
 	}
-	reader, err := fsys.GetReader(part.StorageKey)
+	reader, err := fsys.GetReader(stored.StorageKey)
 	if err != nil {
 		_ = fsys.Close()
 		_ = file.Close()
@@ -206,7 +223,7 @@ func (r *durableJobRunner) assembleWorkspaceArchiveImportPart(
 	)
 	closeErr := errors.Join(reader.Close(), fsys.Close(), file.Sync(), file.Close())
 	if copyErr != nil || closeErr != nil || written != expectedBytes ||
-		hex.EncodeToString(partHasher.Sum(nil)) != part.SHA256 {
+		hex.EncodeToString(partHasher.Sum(nil)) != stored.SHA256 {
 		return workspaceImportStorageErrorAt(errors.Join(copyErr, closeErr), "archive-prepare-part-copy")
 	}
 	state, err := wholeHasher.(encoding.BinaryMarshaler).MarshalBinary()
@@ -224,8 +241,7 @@ func (r *durableJobRunner) assembleWorkspaceArchiveImportPart(
 		currentPayload, err := decodeWorkspaceImportPayload(current)
 		if err != nil || currentPayload.Phase != workspaceImportPhaseArchivePrepare ||
 			!currentPayload.ArchivePrepareUpload ||
-			currentPayload.ArchivePreparePart != payload.ArchivePreparePart-1 ||
-			currentPayload.ArchivePrepareBytes != payload.ArchivePrepareBytes-written {
+			currentPayload.ArchivePreparePart != part || currentPayload.ArchivePrepareBytes != bytes {
 			if err != nil {
 				return err
 			}
@@ -276,6 +292,8 @@ func (r *durableJobRunner) finishWorkspaceArchiveImportAssembly(
 		if info.Size() != source.ArchiveBytes {
 			return workspaceImportStateErrorAt("archive-prepare-final-size")
 		}
+		// Put together again beside the one that came with the data.
+		_ = os.Remove(partialPath)
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return workspaceImportStorageErrorAt(err, "archive-prepare-final-stat")
 	} else if err := os.Rename(partialPath, finalPath); err != nil {
@@ -393,18 +411,11 @@ func (r *durableJobRunner) stagePreparedWorkspaceArchiveImport(
 		); err != nil {
 			return err
 		}
-		var leaseCount int
-		pageCount, err := workspaceArchiveTargetPages(txApp, current.WorkspaceID, false)
+		ready, err := workspaceArchiveTargetReady(txApp, current, currentPayload)
 		if err != nil {
 			return err
 		}
-		if err := txApp.DB().NewQuery(`
-			SELECT COUNT(*) FROM {{leafen_workspace_archive_import_targets}}
-			WHERE [[workspace_id]] = {:workspaceId} AND [[job_id]] = {:jobId}
-		`).Bind(dbx.Params{"workspaceId": current.WorkspaceID, "jobId": current.ID}).Row(&leaseCount); err != nil {
-			return err
-		}
-		if pageCount != 0 || leaseCount != 1 {
+		if !ready {
 			return workspaceImportTargetNotFreshError(nil, "archive-stage-freshness")
 		}
 		if _, err := txApp.DB().NewQuery(`

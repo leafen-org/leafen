@@ -85,6 +85,11 @@ func CheckSocket(host string, port int) []string {
 	if _, setting := SettingName(host); setting {
 		return nil
 	}
+	// One that means to name a setting, whose key isn't one: what a key is says it, not that it is no host.
+	if strings.HasPrefix(strings.TrimSpace(host), "{{setting:") {
+		return []string{fmt.Sprintf("network.sockets host %q names no setting: write it {{setting:KEY}}, KEY the setting's own key, "+
+			"which starts with a lowercase letter and goes on with letters, digits, - and _", host)}
+	}
 	if host == "" || strings.ContainsAny(host, "/:@ ") || port < 1 || port > 65535 {
 		return []string{"network.sockets needs a host name and a port 1-65535"}
 	}
@@ -136,10 +141,13 @@ type Sockets struct {
 	// Record keeps each connection in its app's record, when it ends or is refused.
 	Record func(SocketRecord)
 	// Owner is whose the sockets are, for what ends those open (Cut), and
-	// Closed why the app's sockets open no more, nil while they do: asked once
-	// the socket counts among them.
+	// Stands makes, for one at an address and for each credential it is to
+	// carry ("" for the address alone), what says why it may be open no more,
+	// nil while it may: made before the credential is read, asked once the
+	// socket counts among them, and again as something is closed or given anew
+	// (Underway.Shut).
 	Owner  string
-	Closed func() error
+	Stands func(to SocketEntry, credential string) func() error
 	// Logins are the logins Leafen asks for the app itself, nil for an app
 	// that may ask them: what a socket carries can't be read, so none opens to
 	// a host of theirs.
@@ -152,7 +160,11 @@ type Sockets struct {
 type socket struct {
 	conn net.Conn
 	SocketRecord
+	// to is the entry it is at, and credentials those it may be written, of
+	// which it carries some already.
+	to          SocketEntry
 	credentials []string
+	carried     []string
 	// user is whom Leafen logged in as there, where the run is told.
 	user string
 	// What it sent that waits, in case it is the start of a secret, or past
@@ -161,6 +173,8 @@ type socket struct {
 	// ended is how its stream ended, kept until what waits has gone out.
 	ended error
 	held  *held
+	// cause is who keeps it from opening, "" where none is known.
+	cause string
 }
 
 type socketRequest struct {
@@ -184,8 +198,15 @@ var SocketTakes = reflect.TypeFor[socketRequest]()
 func socketAnswer(value any) ([]byte, error) { return json.Marshal(value) }
 
 // socketNo is a refusal with why, by the names every no of the platform's has (refused.go).
-func socketNo(why, message string) ([]byte, error) {
-	return socketAnswer(map[string]string{"error": message, "reason": why})
+func socketNo(why, message string) ([]byte, error) { return socketNoBy("", why, message) }
+
+// socketNoBy is socketNo with its cause, "" for none.
+func socketNoBy(cause, why, message string) ([]byte, error) {
+	told := map[string]string{"error": message, "reason": why}
+	if cause != "" {
+		told["cause"] = cause
+	}
+	return socketAnswer(told)
 }
 
 // Call answers leafen_socket_open, _write, _read and _close.
@@ -211,9 +232,12 @@ func (run *Sockets) Call(ctx context.Context, name string, payload []byte) ([]by
 			return socketNo(why, "data is base64 of up to 64 KB")
 		}
 		if Mentions(string(data)) {
+			if err := run.carries(opened, namedIn(string(data))...); err != nil {
+				return socketNoBy(causeOf(err), whyOf(err, WhyClosed), err.Error())
+			}
 			filled, err := run.Credentials.Fill(string(data), opened.credentials)
 			if err != nil {
-				return socketNo(whyOf(err, WhyListed), err.Error())
+				return socketNoBy(causeOf(err), whyOf(err, WhyListed), err.Error())
 			}
 			data = []byte(filled)
 		}
@@ -323,7 +347,7 @@ func (run *Sockets) measure(opened *socket, request socketRequest) ([]byte, erro
 	length := len(data)
 	if Mentions(string(data)) {
 		if length, err = run.Credentials.Measure(string(data), opened.credentials); err != nil {
-			return socketNo(whyOf(err, WhyListed), err.Error())
+			return socketNoBy(causeOf(err), whyOf(err, WhyListed), err.Error())
 		}
 	}
 	return socketAnswer(map[string]int{"length": length})
@@ -365,13 +389,18 @@ func (run *Sockets) openSocket(ctx context.Context, request socketRequest) ([]by
 		}
 		return socketNo(WhyNotSet, fmt.Sprintf("the administrator hasn't set the app's %q yet (%s)", name, place))
 	}
+	for id, each := range run.open {
+		if each.held.wasCut() {
+			run.close(id, "closed as it was let no more")
+		}
+	}
 	if len(run.open) >= SocketsPerRun {
 		return socketNo(WhyTooMany, "a run keeps at most 4 sockets open")
 	}
-	opened := &socket{SocketRecord: SocketRecord{Address: address, Opened: time.Now()}, credentials: entry.Credentials}
+	opened := &socket{SocketRecord: SocketRecord{Address: address, Opened: time.Now()}, to: *entry, credentials: entry.Credentials}
 	if why, says := run.connect(ctx, opened, entry, request.Login); says != "" {
 		run.record(opened.SocketRecord)
-		return socketNo(why, says)
+		return socketNoBy(opened.cause, why, says)
 	}
 	run.next++
 	if run.open == nil {

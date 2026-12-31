@@ -55,13 +55,25 @@ export function blockTypePlaceholder(type: BlockType) {
   return blockDefPlaceholder(getDef(type));
 }
 
+// Blocks that name themselves while empty wherever the caret is (a toggle
+// heading by its heading's name); an empty text
+// line shows its hint only under the caret, so a line nested in one of these
+// doesn't take its parent's. An empty code block shows none.
+// An empty to-do shows its hint only on the caret's line, as a paragraph,
+// while a list item, a heading, a quote or a toggle shows its own always.
+const NAMED_WHILE_EMPTY: ReadonlySet<string> = new Set(["heading_1", "heading_2", "heading_3", "heading_4", "toggle_heading_1", "toggle_heading_2",
+  "toggle_heading_3", "toggle_heading_4", "bulleted_list_item", "numbered_list_item", "quote", "callout", "toggle"]);
+
+export const namedWhileEmpty = (type: string) => NAMED_WHILE_EMPTY.has(type);
+
 /**
- * What an empty block that names itself wherever the caret is says to someone
- * who can't write in it: the same name, a quote's its own in place of the
- * words that ask for one. A callout, whose words only ask to type, says none.
+ * What such an empty block says to someone who can't write in it, on the page
+ * and in a version of it: the same name, a quote's and a callout's their own
+ * in place of the words that ask to type; undefined for any other block.
  */
 export function blockTypeReadPlaceholder(type: BlockType) {
-  return type === "callout" ? undefined : type === "quote" ? blockDefLabel(getDef(type)) : blockTypePlaceholder(type);
+  if (!namedWhileEmpty(type)) return undefined;
+  return type === "quote" || type === "callout" ? blockDefLabel(getDef(type)) : blockTypePlaceholder(type);
 }
 
 export function blockItemLabels() {

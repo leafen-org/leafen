@@ -126,7 +126,7 @@ func registerSetupRestoreOutsideScope(event *core.ServeEvent) {
 			tunnel.mu.Lock()
 			scoped := tunnel.restoreScoped
 			tunnel.mu.Unlock()
-			if scoped && requestTunnelOrigin(e.Request) != "" && !setupRestoreOutsidePath(e.Request.URL.Path) {
+			if scoped && (passedTunnelDoor(e.Request) || requestTunnelOrigin(e.Request) != "") && !setupRestoreOutsidePath(e.Request.URL.Path) {
 				return apiError(e, http.StatusNotFound, errorCodeNotFound, "Not found: this address is open only for restoring Leafen from a backup.")
 			}
 			return e.Next()

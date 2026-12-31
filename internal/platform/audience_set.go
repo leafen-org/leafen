@@ -140,10 +140,7 @@ func (service *Service) giveApp(ctx context.Context, slug string, to func(now au
 		}
 		next := *now
 		before, next.audience = now.audience, to(now.audience)
-		if _, err := service.db.ExecContext(ctx, `UPDATE apps SET audience = ? WHERE slug = ?`, next.audience.kept(), slug); err != nil {
-			return nil, err
-		}
-		return &next, nil
+		return &next, service.keepAudience(ctx, &next, before)
 	})
 	if err != nil {
 		return err
@@ -152,7 +149,7 @@ func (service *Service) giveApp(ctx context.Context, slug string, to func(now au
 	// Its rooms let go of those it isn't given to any more, and its places
 	// keep to who may use it now, behind the answer (tables.go).
 	service.endTakenBack(ctx, app)
-	// Kept to some of the server's people now, it isn't open by its address.
+	// Given to others than its address was opened with, it isn't open by it.
 	service.keepToLinks(ctx, app)
 	opening := service.openings.Now()
 	opening.Go("an app's places' members", func() { guarded("an app's places' members", func() { service.keepMembers(opening, app) }) })
@@ -161,6 +158,37 @@ func (service *Service) giveApp(ctx context.Context, slug string, to func(now au
 		service.didWithHanded(ctx, managedAs(app), didAudience, by, managedNote{})
 	}
 	return nil
+}
+
+// keepAudience writes whom an app is given to now, before being whom it was. Its
+// address, opened with the app given to those, stays open where some of them
+// only went: whoever is left was among them as the administrator opened it.
+func (service *Service) keepAudience(ctx context.Context, app *installed, before audience) error {
+	tx, err := service.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx, `UPDATE apps SET audience = ? WHERE slug = ?`, app.audience.kept(), app.manifest.Slug); err != nil {
+		return err
+	}
+	if app.audience.within(before) {
+		if _, err := tx.ExecContext(ctx, `UPDATE guest_policy SET by_address = ? WHERE app_id = ? AND by_address = ?`,
+			app.audience.mark(), app.manifest.ID, before.mark()); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// within says an app kept to some is kept to no one but whom it was kept to
+// before. One given to everyone and then to some is not: the administrator is
+// asked of its address anew.
+func (to audience) within(before audience) bool {
+	among := func(some, all []string) bool {
+		return !slices.ContainsFunc(some, func(each string) bool { return !slices.Contains(all, each) })
+	}
+	return to.narrowed() && before.narrowed() && among(to.People, before.People) && among(to.Groups, before.Groups)
 }
 
 // audienceView is who may use an app as the administration shows it.

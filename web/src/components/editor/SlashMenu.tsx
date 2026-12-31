@@ -31,6 +31,7 @@ import {
 } from "./blocks";
 import { useAppBlockDefs } from "./appBlockDefs";
 import { BlockIcon } from "./BlockIcon";
+import { blockColorMarked } from "./BlockMenuSubmenu";
 import { SlashTipPreview } from "./SlashTipPreview";
 import { useSlashMenuPages } from "./slashMenuPages";
 import { slashGroupLabel, slashParts } from "./slashMenuParts";
@@ -126,7 +127,7 @@ export function SlashMenu({
   onClose,
   lineCommands = true, suggesting = false, lineEmpty = true,
   pageIn,
-  currentType,
+  currentType, currentColor,
   madeHere = MADE_ANYWHERE, workspaceId,
 }: {
   anchor?: SlashMenuAnchor;
@@ -149,8 +150,8 @@ export function SlashMenu({
   /** Whether its line holds nothing but the "/", which "추천" weighs (slashSuggestions). */
   lineEmpty?: boolean;
   pageIn?: SlashPageIn;
-  /** The line's kind: its "Turn into" row is ticked. */
-  currentType?: string;
+  /** The line's kind and its color: its "Turn into" row and its color's are ticked. */
+  currentType?: string; currentColor?: string;
   /** What it may make where its block goes: no synced block inside one, no new columns in a column (slashMadeHere). */
   madeHere?: SlashMadeHere;
   /** The page's workspace, whose guests' "추천" has no HTML lead (slashHtmlLead). */ workspaceId?: string;
@@ -407,6 +408,8 @@ export function SlashMenu({
             ) : null}
             {section.items.map((d, i) => {
               const itemIndex = firstIndex + i;
+              const own = d.action === "turn_into" ? d.type === currentType
+                : d.action === "set_color" && blockColorMarked(currentColor ?? "default", d.colorToken ?? "default");
               return (
                 <CaretPickerOption
                   state={pickerState.state} itemKey={defKey(d)}
@@ -416,6 +419,7 @@ export function SlashMenu({
                   data-page-in={d.pageIn ? "true" : undefined}
                   aria-posinset={itemIndex + 1}
                   aria-setsize={visibleItems.length}
+                  aria-checked={own || undefined}
                 >{({ labelProps }) => <>
                   <span
                     className={styles.slashGlyph}
@@ -436,7 +440,7 @@ export function SlashMenu({
                     {d.app ? (
                       <span className={styles.slashAppMark} data-slash-app-mark>{t(d.app.platform ? "slashMenu:appMark" : "slashMenu:pluginMark", { app: d.app.name })}</span>
                     ) : d.pageIn ? <span className={styles.slashShortcut} aria-hidden="true"><ChevronRight size="small" /></span>
-                    : d.action === "turn_into" && d.type === currentType ? <span className={styles.slashShortcut} aria-hidden="true"><CheckIcon size="small" /></span>
+                    : own ? <span className={styles.slashShortcut} aria-hidden="true"><CheckIcon size="small" /></span>
                     : rowShortcut(d) ? <span className={styles.slashShortcut} data-slash-shortcut>{rowShortcut(d)}</span> : null}
                   </span>
                 </>}</CaretPickerOption>

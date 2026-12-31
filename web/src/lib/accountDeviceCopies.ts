@@ -12,11 +12,13 @@ import { loadSession, otherSessions, signInsUnread } from "@/lib/authSessionStor
 import { forgetKeptTeamspaces } from "@/lib/workspaceTeamspaces";
 import { forgetKeptByServices, letGoOfEndedSignIns } from "../../../shared-web/src/keptByServices";
 import { accountsLeftHere, letAccountGo } from "../../../shared-web/src/leavingAccounts";
+import { forgetHtmlKept } from "@/lib/htmlFrameKept";
 import { forgetInTabs } from "@/lib/windowTab";
 import { changesLetGo } from "../../../shared-web/src/changesLetGo";
 import { OUTBOX_DATABASE_BOUNDS, unopenedOutbox } from "@/lib/outboxUnopened";
 import { serverScopedName } from "@/lib/serverOrigin";
 import { openTypedDrafts } from "@/lib/typedDrafts";
+import { openFilesToSend } from "@/lib/filesToSendStore";
 
 // What this device keeps of an account once its sign-in ends: a sign-out by
 // hand and one the server made — the device signed out from another, the
@@ -26,9 +28,15 @@ import { openTypedDrafts } from "@/lib/typedDrafts";
 // services beside the pages keep here goes the same two ways, by the one list
 // of it every app shares (shared-web/src/keptByServices.ts).
 
-// The account's page copies here but those named, whose edits wait to be sent.
-async function forgetPageCopiesBut(userId: string, kept: ReadonlySet<string>): Promise<void> {
-  if (kept.size === 0) return forgetDevicePageCopies(userId);
+// The account's page copies here but those named, whose edits wait to be sent; with a sign-out by hand (none named, not
+// even as an empty set) the files put in a page that wait for the server go too, and what HTML files keep, which is no
+// copy of anything: a server restored takes its pages' copies off, and leaves that.
+async function forgetPageCopiesBut(userId: string, kept?: ReadonlySet<string>): Promise<void> {
+  if (!kept) {
+    await Promise.all([forgetDevicePageCopies(userId, true), forgetHtmlKept(userId)]);
+    return;
+  }
+  if (!kept.size) return forgetDevicePageCopies(userId, false);
   forgetWrittenDownPageText(userId);
   forgetPageAccessWrittenDown(userId);
   const ids = await withNativeOfflineLegacyDatabase((database) => new Promise<IDBValidKey[]>((resolve, reject) => {
@@ -47,7 +55,8 @@ async function forgetPageCopiesBut(userId: string, kept: ReadonlySet<string>): P
  * its deletion does: its records, the teamspaces it read, its page copies with the old page changes
  * and what the services keep of it. With `keptPages`, as a sign-in the
  * server ended does: the copies of the pages named, which hold edits still to
- * send, stay, and the services' go as that sign-in's do
+ * send, stay, as do the files put in a page that wait for the server, sent
+ * once they sign in again, and the services' go as that sign-in's do
  * (letGoOfEndedSignInsInServices). Done once all of it has gone; what a
  * browser that doesn't answer keeps after a sign-out by hand goes as the next
  * page starts (forgetCopiesLeftHere).
@@ -67,7 +76,7 @@ export function forgetAccountOnDevice(userId: string, keptPages?: ReadonlySet<st
 }
 
 // Its records and its page copies: whether they went.
-async function forgetCopies(userId: string, keptPages: ReadonlySet<string> = new Set()): Promise<boolean> {
+async function forgetCopies(userId: string, keptPages?: ReadonlySet<string>): Promise<boolean> {
   const gone = await Promise.all([
     recordCache.clear(userId).then(() => true, () => false),
     // A shared device keeps no copy of the signed-out account's pages.
@@ -96,6 +105,7 @@ function takeOffChangesLetGo(): void {
   }
   for (const { user, scope } of changesLetGo("typed")) if (scope === here) openTypedDrafts(user).openAhead();
   if (changesLetGo("text").length || changesLetGo("older").length) void withNativeOfflineLegacyDatabase(async () => undefined).catch(failed);
+  if (changesLetGo("files").length) void openFilesToSend().catch(failed);
 }
 
 const accountsSignedIn = () => [loadSession(), ...otherSessions()].flatMap((held) => held ? [held.user.id] : []);

@@ -46,10 +46,26 @@ const (
 	reasonLogin = outbound.WhyLogin
 	// reasonCertificate: the server's certificate isn't one to trust, and stays so until it or the one trusted there changes.
 	reasonCertificate = outbound.WhyCertificate
+	// reasonNotFound: someone it names isn't one its person finds here.
+	reasonNotFound = "not_found"
 	// reasonGone: the link, the file or the room is over.
 	reasonGone = "gone"
 	// reasonFailed: Leafen itself couldn't, and it may go another time.
 	reasonFailed = "failed"
+)
+
+// Who closed what a call needs, as the cause of a no that has one name for
+// them all, where Leafen knows: whom to ask, and for what, differs. A rule of
+// an organization's says that it is one, and never which, nor what it met.
+const (
+	// causeOutsideClosed, with reasonNotApproved: every app's ways out are shut on this server.
+	causeOutsideClosed = "outside_closed"
+	// causePartClosed, with reasonNotApproved: this app's own part is, and is opened among its details.
+	causePartClosed = "part_closed"
+	// causeDataRules, with reasonNotApproved: an organization's data rules keep what this very call takes along.
+	causeDataRules = "data_rules"
+	// causeMailOff, with reasonNotSet: the server sends no mail of anyone's.
+	causeMailOff = "mail_off"
 )
 
 // hostNo is a host function's no, as its worker is told it.
@@ -59,10 +75,13 @@ type hostNo struct {
 	// RetryAfter is in how many seconds it may be asked again, with reasonTooMany.
 	RetryAfter int `json:"retryAfter,omitzero"`
 	// Cause is what stood in the way of a call outside (outbound.CauseDNS and
-	// those beside it), where that is known, and URL the last address the call
-	// was at or was sent to.
+	// those beside it), or who closed the way (causeOutsideClosed and those
+	// beside it), where that is known, and URL the last address the call was at
+	// or was sent to.
 	Cause string `json:"cause,omitempty"`
 	URL   string `json:"url,omitempty"`
+	// What leafen_link knows of an endpoint's address where the server's own isn't set (endpoint_short.go).
+	*endpointPaths
 }
 
 func (no *hostNo) Error() string { return no.Message }
@@ -70,6 +89,13 @@ func (no *hostNo) Error() string { return no.Message }
 // saysNo is a host function's no for a reason.
 func saysNo(reason, format string, values ...any) *hostNo {
 	return &hostNo{Message: fmt.Sprintf(format, values...), Reason: reason}
+}
+
+// by is the no with its cause.
+func (no *hostNo) by(cause string) *hostNo {
+	told := *no
+	told.Cause = cause
+	return &told
 }
 
 // toldNo is the answer a worker is given for a host function's error. One that

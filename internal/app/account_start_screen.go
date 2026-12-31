@@ -60,7 +60,7 @@ type accountStartScreenPlace struct {
 	Hidden bool   `json:"hidden"`
 	// Unread is how many notices wait unread there for the person, as its
 	// own screens count them: the pages' inboxes, the messenger's Activity,
-	// an installed app's notices. 0 for a hidden place, put out of sight, and
+	// the drive's requests to be answered, an installed app's notices. 0 for a hidden place, put out of sight, and
 	// for one without notices that wait to be read.
 	Unread int `json:"unread"`
 }

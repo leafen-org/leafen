@@ -21,7 +21,8 @@ const deletedPagesCustodianPagesWalkedUp = 5000
 // (pageTreeKeptByLegalHold): its sub-pages by their parent and the database
 // pages on it by the page holding their database, at every depth. The read
 // goes the other way, up from the pages the active holds name in the
-// workspace — each page held by itself and each page a custodian keeps
+// workspace — each page held by itself, each kept since it was moved
+// (legal_hold_moved_pages.go) and each page a custodian keeps
 // (legal_hold_custodian_pages.go) — along
 // those same steps to the lines above them, so opening the list reads about
 // as much as the holds name: walked down from each line, a line holding a
@@ -82,6 +83,8 @@ func markDeletedPagesKeptBelow(app core.App, workspaceID string, lines []storedD
 			SELECT [[page]].[[id]] ` + deletedPagesHoldScopesSQL("page", "") + `
 			CROSS JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[id]] = [[hold_scope]].[[target_id]]
 			WHERE ` + active + `
+			UNION
+			SELECT [[moved_page]].[[page_id]] FROM ` + legalHoldMovedPagesSQL() + `
 			` + custodianPages + `
 			UNION
 			SELECT [[up]].[[parent_id]] FROM [[held]]

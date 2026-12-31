@@ -72,6 +72,22 @@ var pageNotionCapabilities = []struct{ name, scope, internalScope string }{
 	{"read_comments", "comments:read", "comments:read"},
 }
 
+// pageNotionCapabilitiesOf are the capabilities a connection's scopes give it.
+func pageNotionCapabilitiesOf(clientID, granted string) []string {
+	scopes := map[string]bool{}
+	for _, scope := range strings.Fields(granted) {
+		scopes[scope] = true
+	}
+	internal := strings.HasPrefix(clientID, internalConnectionClientPrefix)
+	capabilities := []string{}
+	for _, capability := range pageNotionCapabilities {
+		if internal && scopes[capability.internalScope] || !internal && scopes[capability.scope] {
+			capabilities = append(capabilities, capability.name)
+		}
+	}
+	return capabilities
+}
+
 // withPageNotionConnectionSource gives a connection the page, or the
 // database of a data source, it reaches the page through: its name and, for
 // the app to call one without a name as it calls that page anywhere else
@@ -118,7 +134,7 @@ func withPageNotionConnectionSource(app core.App, readerID string, connection *p
 		Title  string `db:"title"`
 		PageID string `db:"page_id"`
 	}{}
-	if app.DB().NewQuery(`SELECT [[title]], [[page_id]] FROM {{leafen_data_sources}} WHERE [[id]]={:id}`).
+	if app.DB().NewQuery(`SELECT [[title]], `+dataSourceReadPageSQL+` FROM {{leafen_data_sources}} WHERE [[id]]={:id}`).
 		Bind(dbx.Params{"id": id}).One(&dataSource) == nil {
 		names := newListedNames()
 		names.source(id, &dataSource.Title)
@@ -149,6 +165,8 @@ func loadPageNotionConnections(app core.App, readerID, workspaceID string, page 
 	`).Bind(dbx.Params{"workspaceId": workspaceID}).All(&grants); err != nil {
 		return nil, err
 	}
+	var failed error
+	emailed := readerEmails(app, true, readerID, workspaceID, &failed)
 	connections := make([]publicMutationNotionConnection, 0, len(grants))
 	if len(grants) == 0 {
 		return connections, nil
@@ -188,26 +206,16 @@ func loadPageNotionConnections(app core.App, readerID, workspaceID string, page 
 	}
 	for _, grant := range grants {
 		connection := publicMutationNotionConnection{GrantID: grant.ID, Name: grant.ClientName, Reach: reach[grant.ID],
-			CreatorName: userDisplayName(app, grant.OwnerID)}
+			CreatorName: userDisplayName(app, grant.OwnerID, emailed(grant.OwnerID)), Capabilities: pageNotionCapabilitiesOf(grant.ClientID, grant.Scope)}
 		if connection.Reach == "" {
 			connection.Reach = "none"
 		}
 		if id := source[grant.ID]; id != "" {
 			withPageNotionConnectionSource(app, readerID, &connection, id)
 		}
-		scopes := map[string]bool{}
-		for _, scope := range strings.Fields(grant.Scope) {
-			scopes[scope] = true
-		}
-		internal := strings.HasPrefix(grant.ClientID, internalConnectionClientPrefix)
-		for _, capability := range pageNotionCapabilities {
-			if internal && scopes[capability.internalScope] || !internal && scopes[capability.scope] {
-				connection.Capabilities = append(connection.Capabilities, capability.name)
-			}
-		}
 		connections = append(connections, connection)
 	}
-	return connections, nil
+	return connections, failed
 }
 
 // changePageNotionConnection puts the page in an active connection of its

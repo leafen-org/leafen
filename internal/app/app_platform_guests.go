@@ -121,7 +121,7 @@ func openAppGuestSession(app core.App, token, address string, now time.Time) (ap
 	if manifest.Surfaces.FullPage != nil {
 		entry = manifest.Surfaces.FullPage.Entry
 	}
-	return appGuestSessionWire{Name: manifest.Name, Slug: install.Slug, Version: manifest.Version, Developer: appDeveloper(manifest, ""),
+	return appGuestSessionWire{Name: manifest.Name, Slug: install.Slug, Version: manifest.Version, Developer: appDeveloper(app, manifest, install.PackageHash, ""),
 		Builtin:  appInstallBuiltin(app, install),
 		FrameURL: appFramePrefix + ticket + "/" + entry, GuestToken: guestToken, Room: link.Room, ExpiresAt: expires.UnixMilli()}, nil
 }
@@ -192,6 +192,7 @@ func registerAppGuestRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+appPlatformGuestReportPath, reportAppGuestRoute).Bind(limit)
 	event.Router.POST(apiRoot+appPlatformGuestSessionPath, openAppGuestSessionRoute).Bind(requestBodyLimit(4096))
 	event.Router.POST(apiRoot+appPlatformGuestRoomTicketPath, guestRoomTicketRoute).Bind(limit)
+	event.Router.GET(apiRoot+appPlatformGuestStandingPath, serveAppGuestStanding)
 	event.Router.POST(apiRoot+appPlatformGuestKVPath, guestKVRoute).Bind(limit)
 	registerAppAdminWindowRoutes(event)
 }
@@ -308,6 +309,9 @@ func makeAppGuestLinkRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return appPlatformFailure(event, err)
 	}
+	if held, err := heldBeforeOutside(event, goesByLink(linkSaysApp, install.ID, appAgentName(manifest.Name, install.Slug), input.Room)); held {
+		return err
+	}
 	made, err := makeAppGuestLink(event.App, install, manifest, authority.TenancyKey, personID, input.Room, input.Minutes, origin)
 	if errors.Is(err, errAppGuestRefused) {
 		return apiError(event, http.StatusForbidden, errorCodeAppGuestRefused,
@@ -335,7 +339,7 @@ func openAppGuestSessionRoute(event *core.RequestEvent) error {
 		return apiError(event, http.StatusNotFound, errorCodeAppGuestRefused, "This link ran out, was revoked or the app isn't taking guests.")
 	}
 	if errors.Is(err, errAppRelayLimited) {
-		return apiError(event, http.StatusServiceUnavailable, errorCodeAppRelayLimited, "The server has too many guests right now; try again later.")
+		return apiError(event, http.StatusServiceUnavailable, errorCodeAppRelayLimited, appGuestsTooMany)
 	}
 	if err != nil {
 		return appPlatformFailure(event, err)
@@ -346,7 +350,7 @@ func openAppGuestSessionRoute(event *core.RequestEvent) error {
 func guestRoomTicketRoute(event *core.RequestEvent) error {
 	guest, guestToken, ok := appGuestFromRequest(event.Request)
 	if !ok {
-		return apiError(event, http.StatusUnauthorized, errorCodeAppGuestRefused, "The guest session ended.")
+		return appGuestEnded(event)
 	}
 	install, err := loadAppInstall(event.App, guest.InstallID)
 	if storageFailure(err) {
@@ -376,7 +380,7 @@ func guestRoomTicketRoute(event *core.RequestEvent) error {
 func guestKVRoute(event *core.RequestEvent) error {
 	guest, guestToken, ok := appGuestFromRequest(event.Request)
 	if !ok {
-		return apiError(event, http.StatusUnauthorized, errorCodeAppGuestRefused, "The guest session ended.")
+		return appGuestEnded(event)
 	}
 	install, err := loadAppInstall(event.App, guest.InstallID)
 	if storageFailure(err) {

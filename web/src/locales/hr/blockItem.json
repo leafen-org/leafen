@@ -30,6 +30,10 @@
   "uploadingFile": "Prijenos datoteke {{fileName}}",
   "uploadPreparing": "Priprema",
   "uploadUploading": "Prijenos",
+  "uploadWhenConnected": "Prenosi se kad ponovno budete na mreži",
+  "uploadLostIfClosed": "Prenosi se kad ponovno budete na mreži. Ako ovo prije toga zatvorite, datoteka se gubi.",
+  "showsWhenConnected": "Prikazat će se kad ponovno budete na mreži",
+  "opensWhenConnected": "Otvorit će se kad ponovno budete na mreži",
   "viewDataSource": "Prikaži izvor podataka",
   "block": {
     "aria": "Blok {{type}}",
@@ -406,13 +410,50 @@
     "editedPages_few": "Uređene su {{count}} stranice.",
     "editedPages_other": "Uređeno je {{count}} stranica.",
     "ran": "Automatizacija gumba je izvršena.",
+    "leftReadOnly_one": "{{count}} stranica koju ne možete uređivati ostala je nepromijenjena.",
+    "leftReadOnly_few": "{{count}} stranice koje ne možete uređivati ostale su nepromijenjene.",
+    "leftReadOnly_other": "{{count}} stranica koje ne možete uređivati ostalo je nepromijenjeno.",
+    "leftGuest_one": "Gosti ne mogu arhivirati stranice, pa je {{count}} stranica ostala nepromijenjena.",
+    "leftGuest_few": "Gosti ne mogu arhivirati stranice, pa su {{count}} stranice ostale nepromijenjene.",
+    "leftGuest_other": "Gosti ne mogu arhivirati stranice, pa je {{count}} stranica ostalo nepromijenjeno.",
     "open": "Otvori",
     "failed": "Nije moguće pokrenuti gumb.",
     "refused": "Ovaj gumb ima radnju koja se ne može pokrenuti. Provjerite njegove postavke.",
+    "rulesAgain": "Ovaj gumb nije pokrenut: promijenjena je vrsta svojstva koje koristi njegov filtar. Ponovno odaberite filtar u opciji Uredi gumb.",
     "targetMissing": "Baza podataka ili stranica na koju upućuje radnja ovog gumba nije ovdje. Ponovno je odaberite u postavkama gumba.",
+    "notAllowedPage": "Nemate dopuštenje za pokretanje ovog gumba. Zatražite pristup za uređivanje ove stranice od osobe koja ju je podijelila.",
+    "notAllowedDatabase": "Nemate dopuštenje za pokretanje ovog gumba. Od osobe koja je podijelila stranicu zatražite pristup za uređivanje baze podataka „{{name}}”.",
+    "notAllowedUntitled": "Nemate dopuštenje za pokretanje ovog gumba. Od osobe koja je podijelila stranicu zatražite pristup za uređivanje baze podataka koju gumb koristi.",
+    "notAllowedMissing": "Ovaj se gumb ne može pokrenuti: baza podataka ili stranica koju koristi ne postoji ili je vi ne možete otvoriti. Obavijestite nekoga tko uređuje ovu stranicu.",
+    "notAllowedTrash": "Gumb na stranici u smeću ne može se pokrenuti. Najprije vratite stranicu.",
+    "notAllowedApp": "Niste među osobama koje smiju koristiti dodatak koji ovaj gumb pokreće. Obratite se administratoru.",
+    "notAllowedAction": "Radnja dodatka koju ovaj gumb pokreće sada se ne može pokrenuti gumbom. Obavijestite nekoga tko uređuje ovu stranicu.",
+    "notAllowedPages": "Ništa nije promijenjeno: ne možete uređivati nijednu od stranica koje ovaj gumb uređuje. Zatražite pristup za uređivanje od osobe koja ih je podijelila.",
     "propertyClosed": "Ovaj gumb koristi svojstvo koje ne vidite ili ne možete mijenjati, pa se nije pokrenuo. Zamolite nekoga s punim pristupom bazi podataka da vam otvori pristup tom svojstvu.",
     "icon": "Ikona gumba",
-    "undoFailed": "Umetnuti blokovi su promijenjeni. Poništavanje ih nije moglo ukloniti."
+    "undoRefused": "Ono što je gumb učinio ne može se poništiti: blok koji je dodao u međuvremenu je promijenjen ili neku od stranica sada ne smijete mijenjati.",
+    "undoUnreached": "Nije moguće poništiti ono što je gumb učinio. Pokušajte ponovno za trenutak.",
+    "redoRefused": "Ono što je gumb učinio ne može se ponoviti: neku od stranica sada ne smijete mijenjati.",
+    "redoUnreached": "Nije moguće ponoviti ono što je gumb učinio. Pokušajte ponovno za trenutak.",
+    "unsent": {
+      "atStep": "Korak {{steps}}: {{why}}",
+      "mailOff": "Ovaj poslužitelj još ne šalje e-poštu, pa nije otišla nijedna poruka e-pošte. Administrator postavlja poštu u Administracija poslužitelja → Dostava e-pošte.",
+      "mailSettings": "Otvori postavke pošte",
+      "mailFailed": "Poslužitelj pošte nije odgovorio ili nije prihvatio poruku e-pošte, pa ona nije poslana.",
+      "mailOften": "Gumb koji pritišću gosti šalje najviše 10 poruka e-pošte u minuti, pa ova nije poslana. Pritisnite ga ponovno za minutu.",
+      "mailUncertain": "Veza se prekinula dok je poruka e-pošte izlazila, pa je možda otišla, a možda nije. Ne šalje se ponovno.",
+      "webhookOff": "Postavke ovog radnog prostora ne dopuštaju radnje webhooka u automatizacijama, pa nije poslan nijedan webhook.",
+      "webhookAddress": "Adresu webhooka nije moguće pronaći, pa webhook nije poslan.",
+      "webhookUnreachable": "Nije moguće povezati se s adresom webhooka.",
+      "webhookTimeout": "Adresa webhooka nije odgovorila na vrijeme.",
+      "webhookRefused": "Adresa webhooka ga nije prihvatila (odgovorila je {{status}}).",
+      "webhookFailed": "Webhook nije bilo moguće poslati.",
+      "slackOff": "Slack veza koju ovaj korak koristi nije na ovom poslužitelju, pa poruka nije poslana.",
+      "slackFailed": "Slack nije prihvatio poruku.",
+      "outsideOff": "Vanjske veze ovog poslužitelja isključene su, pa ništa nije poslano. Administrator ih može uključiti u Administracija poslužitelja → Pristup izvana.",
+      "failed": "To nije bilo moguće poslati.",
+      "retrying": "Leafen će to još neko vrijeme pokušavati poslati."
+    }
   },
   "database": {
     "fullPagePlacement": "na cijeloj stranici",
@@ -425,6 +466,7 @@
     "duplicating": "Dupliciranje…",
     "duplicateFailed": "Nije moguće duplicirati blokove",
     "cutPutBack": "Ono što se nije moglo zalijepiti vraćeno je tamo odakle je izrezano",
+    "pagesLeftLinks": "Stranice koje se nisu mogle kopirati ostaju kao poveznice na izvornike",
     "cutInTrash": "Ono što se nije moglo zalijepiti nalazi se u smeću. Odande to možete vratiti",
     "turnFailed": "Nije moguće pretvoriti bazu podataka",
     "copying": "Učitavanje…"
@@ -576,6 +618,7 @@
     "namedEmbed": "Ugrađeni sadržaj: {{name}}",
     "options": "Opcije zalijepljene poveznice",
     "pasteAs": "Zalijepi kao",
+    "preview": "Pretpregled",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -673,6 +716,8 @@
     "loading": "Učitavanje HTML-a…",
     "off": "Ova organizacija isključila je korisnički HTML.",
     "failed": "Nije moguće učitati HTML",
+    "stopped": "Skripta u ovoj datoteci zaustavila se zbog pogreške.",
+    "stoppedSaying": "Skripta u ovoj datoteci zaustavila se zbog pogreške: {{error}}",
     "more": "Više",
     "phoneTitle": "HTML",
     "phoneChoose": "Odaberi datoteku"
@@ -691,6 +736,7 @@
   },
   "blockEmpty": {
     "missing": "„{{name}}” nije stigao s uvozom – dodajte ga ovdje",
+    "coming": "Prenošenje „{{name}}”",
     "upload": "Prijenos",
     "link": "Poveznica",
     "chooseFile": "Odaberi datoteku",
@@ -750,5 +796,12 @@
       "codepen": "Upotrijebite poveznicu na javni CodePen",
       "replit": "Upotrijebite poveznicu na projekt na Replitu"
     }
+  },
+  "innerBlocks": {
+    "openInside_one": "Otvori {{count}} blok unutra",
+    "openInside_few": "Otvori {{count}} bloka unutra",
+    "openInside_other": "Otvori {{count}} blokova unutra",
+    "inside": "Blokovi unutra",
+    "openCopy": "Otvori sadržaj sinkroniziranog bloka"
   }
 }

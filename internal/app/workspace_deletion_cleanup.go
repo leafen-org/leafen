@@ -9,6 +9,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/keptroom"
 )
 
 type workspaceDeletionResidueLane struct {
@@ -22,6 +24,7 @@ func advanceWorkspaceDeletion(
 	app core.App,
 	jobID string,
 ) (storedWorkspaceDeletionJob, error) {
+	defer keptroom.MakingRoom()()
 	if err := checkWorkspaceDeletionInventory(app); err != nil {
 		return storedWorkspaceDeletionJob{}, err
 	}

@@ -78,7 +78,7 @@ func (w *notionMarkdownWriter) ownBlock(block workspaceExportMarkdownBlock, pref
 			return w.syncedPageReference(page, block.ID, prefix, false), true
 		}
 		if original := strings.TrimSpace(mapString(block.Content, "syncedBlockId")); original != "" {
-			opening := prefix + `<synced-block-reference url="` + address(w.syncedAddress(syncedBlockNamed(original, block.ID))) + `"`
+			opening := prefix + `<synced-block-reference url="` + address(w.syncedAddress(syncedBlockNamed(original, block.ID))) + `"` + w.syncedClosedNotice(original, address)
 			// One syncing from no block reads as Notion's, its tags with
 			// nothing between (synced_block_sourceless.go).
 			if original == syncedBlockSourceless {
@@ -117,6 +117,21 @@ func (w *notionMarkdownWriter) syncedAddress(blockID string) string {
 		}
 	}
 	return w.mentions.Origin + pagesPagePath(pageID) + mcpDatabaseLinkFragment + w.blockName(blockID)
+}
+
+// notionMarkdownSyncedClosedNotice is what a reference says when its original
+// can't be read here, as a reference to a page's body does
+// (notionMarkdownSyncedPageNotice).
+const notionMarkdownSyncedClosedNotice = "This synced block's original can't be read here: it was deleted, or this connection " +
+	"can't open the page it is on. Share that page with this connection to read it here."
+
+// syncedClosedNotice is the attribute of a reference whose original the reader
+// can't read; without it the reference read as one of an empty original.
+func (w *notionMarkdownWriter) syncedClosedNotice(original string, escaped func(string) string) string {
+	if _, here := w.children[original]; here || original == syncedBlockSourceless || w.mentions.SyncedClosed == nil || !w.mentions.SyncedClosed(original) {
+		return ""
+	}
+	return ` notice="` + escaped(notionMarkdownSyncedClosedNotice) + `"`
 }
 
 // syncedOriginal writes what an original synced block holds, for a reference

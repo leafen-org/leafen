@@ -39,7 +39,11 @@
   line-height: 1.5;
 }
 
-.noWorkspace button {
+.noWorkspace .refused {
+  color: var(--danger);
+}
+
+.start {
   height: 32px;
   padding: 0 12px;
   border-radius: 6px;
@@ -47,6 +51,14 @@
   color: #fff;
   font-size: 14px;
   font-weight: 500;
+}
+
+/* Beside a workspace to join, making one comes second. */
+.startSecond {
+  composes: start;
+  margin-top: 10px;
+  background: var(--bg-hover);
+  color: var(--text-default);
 }
 
 .homeTitle {

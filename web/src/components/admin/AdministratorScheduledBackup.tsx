@@ -13,8 +13,8 @@ import { AdministratorBackupRestore, restoreShownWithoutPlace } from "./Administ
 import { DataDamageLines } from "./DataDamageLines";
 import { ReplicationSetting } from "./ReplicationSetting";
 import { StandbySetting } from "./StandbySetting";
-import { announceScheduledBackupSaved } from "./BackupFailureNotice";
-import { useSettingsUnsaved } from "../settings/settingsUnsaved";
+import { announceScheduledBackupSaved } from "./backupStanding";
+import { asSaved, useSettingsUnsaved } from "../settings/settingsUnsaved";
 import { ScheduledBackupSyncFolders } from "./ScheduledBackupSyncFolders";
 import { ScheduledBackupFolderField } from "./ScheduledBackupFolderField";
 import { ScheduledBackupPlaceFields } from "./ScheduledBackupPlaceFields";
@@ -302,13 +302,14 @@ export function AdministratorScheduledBackup({ session, part = "backup", onSelec
     setDraft((current) => current ? { ...current, revision: next.revision } : draftOf(next));
   }
 
-  function codeSavedForFolder() {
+  // What waited for the code is saved over the schedule keeping it left.
+  function codeSavedForFolder(now: Schedule) {
     const folder = pendingFolder;
     setPendingFolder("");
-    if (folder && schedule) void save({ ...draftOf(schedule), enabled: true, target: "folder", folder, intervalHours: 24, keep: 7 });
+    if (folder) void save({ ...draftOf(now), enabled: true, target: "folder", folder, intervalHours: 24, keep: 7 });
     else if (savePending) {
       setSavePending(false);
-      void save();
+      void save(draft ? { ...draft, revision: now.revision } : null);
     }
   }
 
@@ -392,7 +393,8 @@ export function AdministratorScheduledBackup({ session, part = "backup", onSelec
   return (
     <>
     {/* 설정's rows (2026-11-05: a checkbox and boxed fields, the place's fields shown with backups off). */}
-    <section ref={scheduleRef} className={styles.section} aria-labelledby="administrator-schedule-title" data-scheduled-backup data-settings-part="scheduled-backup">
+    <section ref={scheduleRef} className={styles.section} aria-labelledby="administrator-schedule-title" data-scheduled-backup data-settings-part="scheduled-backup"
+      {...asSaved(!changed && !pendingFolder)}>
       <div id="administrator-schedule-title" className={styles.sectionTitle}>{t("schedule.title")}</div>
       <div className={styles.settingRows}>
         {fixed ? <p className={styles.settingNote} role="note">{t("schedule.setByEnvironment")}</p> : (

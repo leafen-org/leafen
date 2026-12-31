@@ -25,6 +25,20 @@ export const DatabaseSettingsFootContext = createContext<ReactNode>(null);
  */
 export const DatabaseRowsAddableContext = createContext(true);
 
+export const NO_SOURCES: readonly string[] = [];
+
+/** The sources of the database shown in which its reader may make pages (sourcesReadersMakePagesIn), as its block says. */
+export const SourcesReadersMakePagesInContext = createContext(NO_SOURCES);
+
+/**
+ * Whether the reader of a view, which takes no edits of theirs, may make
+ * pages in its source all the same (SourcesReadersMakePagesInContext): its
+ * layouts and its "새로 만들기" make rows (useViewTakesNewRows), theirs to
+ * edit; the rest of the view stays read only. databaseSourceRules.tsx says
+ * it for each source.
+ */
+export const DatabaseReadersMakePagesContext = createContext(false);
+
 /**
  * Whether a group's "⋯" sends its pages to the trash together
  * (GroupOptionsMenu), where a page decides it: not in "내 작업", whose groups

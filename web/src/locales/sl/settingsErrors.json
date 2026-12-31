@@ -10,6 +10,8 @@
   "unreachableCreatePage": "Strani ni bilo mogoče ustvariti: strežnik ni dosegljiv.",
   "unreachableSave": "Spremembe ni bilo mogoče shraniti: strežnik ni dosegljiv.",
   "backend": {
+    "changedElsewhere": "Nastavitve so se medtem spremenile drugje, zato to ni bilo shranjeno. Preverite, kakšne so zdaj, in poskusite znova.",
+    "changedElsewhereFirst": "To je bilo medtem že spremenjeno drugje.",
     "groupNameTaken": "Druga skupina že ima to ime.",
     "groupCompanyKept": "To je skupina podjetja, ki jo upravlja imenik podjetja ali skrbnik strežnika. V delovnem prostoru je ni mogoče spremeniti.",
     "workspaceAdminRequired": "Potreben je skrbniški dostop do delovnega prostora.",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "Prijavni URL ponudnika identitete se mora začeti s https://.",
     "samlCertificateInvalid": "Podpisno potrdilo mora biti eno potrdilo X.509 v obliki PEM, ki se začne z -----BEGIN CERTIFICATE-----.",
     "samlEnforcementNeedsSso": "Vklopite SAML SSO, preden ga zahtevate.",
+    "agentWayOutside": "V ta brskalnik se je prijavil agent, ki je v zadnjih 24 urah bral vsebino od zunaj. Dokler teh 24 ur ne mine, od tukaj ni mogoče ničesar poslati ven ali odpreti več osebam. Prosite agenta, naj to stori, in Leafen bo najprej vprašal vas. Ali pa se odjavite in se prijavite sami.",
     "legalHoldKeeps": "To je zaščiteno s pravnim zadržanjem, zato tega ni mogoče izbrisati. Ko bo zadržanje sproščeno, boste to lahko izbrisali.",
     "memberDeactivated": "Ta račun je v organizaciji deaktiviran, zato ga ni mogoče dodati. Skrbnik organizacije ga mora najprej znova aktivirati.",
     "samlLinkedWorkspaceInvalid": "Povezani delovni prostor mora biti eden od delovnih prostorov organizacije.",

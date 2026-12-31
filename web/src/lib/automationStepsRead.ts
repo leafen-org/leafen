@@ -1,3 +1,4 @@
+import { interactiveAutomationWebhookApiVersions } from "@/interactiveAutomationWire.generated";
 import type { AutomationAction } from "@/lib/types";
 
 /**
@@ -128,7 +129,9 @@ function stepOf(written: Fields, index: number, added: ReadonlyMap<string, strin
         recipientKind: step.recipientKind === "people" || step.recipientKind === "property" ? step.recipientKind : undefined, ...messageOf(step) });
     case "send_email": return having(step, { recipientEmail: textOf(step.recipientEmail), subject: textOf(step.subject), ...messageOf(step) });
     case "send_webhook":
+      // One with nothing set yet, as a copy has of a step its maker couldn't read, starts as a new one does.
       return having(step, { url: textOf(step.url), propertyIds: textsOf(step.propertyIds),
+        apiVersion: givenText(step.apiVersion) ?? (step.url === undefined ? interactiveAutomationWebhookApiVersions.at(-1) : undefined),
         headers: listOf(step.headers, (header) => having(header, { name: textOf(header.name), value: textOf(header.value) })) });
     case "send_slack": return having(step, { connectionId: textOf(step.connectionId), channelId: textOf(step.channelId), ...messageOf(step) });
     case "show_confirmation":

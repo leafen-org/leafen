@@ -1,9 +1,12 @@
 import type { GraphTextSpan } from "@/contentGraph";
 import { readTextWithMime } from "@/lib/clipboard";
 import { clipboardServer, otherClipboardServer, otherServerSpans, withoutThreadMarks } from "@/lib/clipboardServer";
-import { copiedSpansWords } from "./addressWords";
-import { EDITOR_CLIPBOARD_BOUNDS } from "./editorClipboardPolicy";
+import { copiedLinkWords, copiedSpansWords } from "./addressWords";
+import { mentionMarks } from "./blockMarkdownInline";
+import { EDITOR_CLIPBOARD_BOUNDS, EDITOR_MARKDOWN_BOUNDS } from "./editorClipboardPolicy";
+import { mentionServerAttribute } from "./richtextMentionServer";
 import type { SimpleTableMergeSpan } from "./simpleTableMerges";
+import type { TextSpan } from "@/lib/types";
 
 /** Cells copied from a simple table: rows of cells of their text. */
 const LEAFEN_TABLE_CELLS_MIME = "application/x-leafen-table-cells";
@@ -11,6 +14,16 @@ const LEAFEN_TABLE_CELLS_MIME = "application/x-leafen-table-cells";
 type CellGrid = GraphTextSpan[][][];
 
 const escapeHtml = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+
+/**
+ * A cell's words as other apps read them, its mentions and equations named
+ * for a paste here (copiedMentions.ts), each with the server it is on, as a
+ * paste reads a cell out of its table.
+ */
+const cellHtml = (spans: readonly GraphTextSpan[]) => spans.map((span) => {
+  const words = escapeHtml(copiedLinkWords(span.text, span.link)), marks = mentionMarks(span as TextSpan, EDITOR_MARKDOWN_BOUNDS);
+  return marks ? `<span ${marks}${mentionServerAttribute()}>${words}</span>` : words;
+}).join("");
 
 /**
  * Writes chosen cells as ⌘C on a cell range does:
@@ -32,7 +45,7 @@ export function writeTableCells(data: DataTransfer, grid: CellGrid, colorOf: (ro
     const span = merged ? `${merged.right > merged.left ? ` colspan="${merged.right - merged.left + 1}"` : ""}`
       + `${merged.bottom > merged.top ? ` rowspan="${merged.bottom - merged.top + 1}"` : ""}` : "";
     const color = colorOf(row, column);
-    return `<td${span} class="${color ? `block-color-${escapeHtml(color)}` : ""}">${escapeHtml(copiedSpansWords(spans))}</td>`;
+    return `<td${span} class="${color ? `block-color-${escapeHtml(color)}` : ""}">${cellHtml(spans)}</td>`;
   }).join("")}</tr>`).join("");
   data.setData("text/plain", grid.map((cells) => cells.map(copiedSpansWords).join("\t")).join("\n"));
   data.setData("text/html", `<table class="simple-table" data-leafen-clipboard-mime="${LEAFEN_TABLE_CELLS_MIME}"`

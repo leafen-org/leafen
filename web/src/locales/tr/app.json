@@ -60,12 +60,17 @@
     "textNoAddress": "Bu sunucunun verileri başka bir sunucuya taşındı. Burada yapılan değişiklikler kaydedilmez. Leafen'i verileri devralan sunucunun adresinde açın.",
     "open": "Yeni sunucuyu aç",
     "paused": "Bu sunucu şu anda yedekleme konumuna erişemiyor ve bekleme sunucusu devralabilir; bu nedenle yeniden erişebilene kadar değişiklik kabul etmiyor.",
+    "handingOver": "Bu sunucu şu anda görevini bekleme sunucusuna devrediyor, bu yüzden değişiklik kabul etmiyor.",
     "standby": "Bu bir bekleme sunucusudur: başka bir sunucuyu izler ve kendi başına değişiklik kabul etmez; çünkü devraldığında hesaplar ve yöneticiler dahil tüm verileri değiştirilir.",
     "standbyOf": "Bu, {{address}} sunucusunun bekleme sunucusudur: kendi değişikliklerini kabul etmez; devreye girdiğinde verileri, hesapları ve yöneticileri dahil olmak üzere o sunucununkilerle değiştirilir.",
     "openPrimary": "Ana sunucuyu aç",
     "tookOver": "Bu sunucu yanıt vermiyor; {{address}} adresindeki bekleme sunucusu devraldı.",
     "openPair": "Orada devam et",
+    "another": "Bu adreste artık başka bir Leafen sunucusu var. Oturumunuz ve henüz kaydedilmemiş olanlar bu cihazda kalır; kendi sunucunuz geri geldiğinde her şey otomatik olarak devam eder.",
+    "anotherGo": "Bu sunucuyu kullan",
     "workspace": "Bu çalışma alanı başka bir sunucuya taşındı ve artık burada değişiklik kabul etmiyor.",
+    "workspaceAt": "Bu çalışma alanı başka bir sunucuya ({{address}}) taşındı ve burada artık değişiklik kabul etmiyor.",
+    "startScreen": "{{workspaces}} başka bir sunucuya ({{address}}) taşındı.",
     "workspaceSending": "Bu çalışma alanı başka bir sunucuya taşınıyor ve burada değişiklik kabul etmiyor."
   },
   "properAddress": {
@@ -110,6 +115,7 @@
     "formHome": "Şimdilik bu sunucu yalnızca kendi ağında (aynı ofis veya ev) açılır. Bağlantıyı gönderseniz bile bu ağın dışındaki hiç kimse bu formu açamaz.",
     "appLoopback": "Şimdilik bu sunucu yalnızca Leafen'in çalıştığı bilgisayarda açılır. Bağlantısı olsa bile başka hiç kimse bu uygulamayı açamaz.",
     "appHome": "Şimdilik bu sunucu yalnızca aynı ağda (ofisiniz veya eviniz) açılır. Bağlantısı olsa bile bu ağın dışındaki hiç kimse bu uygulamayı açamaz.",
+    "devicesFirst": "Dışarıdan erişim açıldığında telefonlar ve diğer bilgisayarlar bu sunucuyu açabilir.",
     "askAdministrator": "Sunucu yöneticisinden dışarıdan erişimi açmasını isteyin.",
     "turnOn": "Dışarıdan erişimi aç",
     "keepAddress": "Kalıcı bir adres belirle"

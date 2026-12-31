@@ -220,12 +220,24 @@ func createPersonalAccessToken(event *core.RequestEvent) error {
 		return personalAccessTokenError(event, err, "create-secret")
 	}
 
+	by, err := letInByOf(event)
+	if err != nil {
+		return personalAccessTokenError(event, err, "create")
+	}
 	created := storedNotionPersonalAccessToken{}
 	err = event.App.RunInTransaction(func(txApp core.App) error {
 		var issueErr error
-		created, issueErr = issuePersonalAccessToken(txApp, user.Id, workspaceID, name, lifetime, secret)
-		return issueErr
+		if created, issueErr = issuePersonalAccessToken(txApp, user.Id, workspaceID, name, lifetime, secret); issueErr != nil {
+			return issueErr
+		}
+		if err := by.note(txApp, notionPersonalAccessTokensTable, created.ID, user.Id); err != nil {
+			return err
+		}
+		return goesOutside(txApp, goesToKey(keySaysPersonal, workspaceID, name))
 	})
+	if errors.Is(err, errLetInByEnded) {
+		return letInByEndedAnswer(event)
+	}
 	if err != nil {
 		return personalAccessTokenError(event, err, "create")
 	}

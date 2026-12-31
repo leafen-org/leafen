@@ -87,6 +87,12 @@ func createCommentRecordAs(
 		if err := enforceOrganizationDLPContent(txApp, authorization.Page.Workspace.Organization.OrganizationID, input.Body); err != nil {
 			return err
 		}
+		if err := refuseMentionGoingOutside(txApp, authorization.Page.Workspace.WorkspaceID, commentMentionedPeople(input.Body)); err != nil {
+			return err
+		}
+		if err := refuseWritingToReaders(txApp, authorization.Page.Workspace.WorkspaceID, authorization.Page.Page.Id); err != nil {
+			return err
+		}
 		now := time.Now().UTC()
 		row, err := insertCommentRow(txApp, authorization, target, actorID, input, now)
 		if err != nil {

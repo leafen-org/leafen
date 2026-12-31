@@ -1,3 +1,4 @@
+import { heldStepsWaiting, shutRefusal, StaysOffError } from "@/lib/heldThings";
 import { newId } from "@/lib/ids";
 import type { AutomationAction, DatabaseAutomationDefinition } from "@/lib/types";
 import type { Session } from "@/types";
@@ -239,18 +240,39 @@ export function createDatabaseAutomationService(
       }
     },
     async setEnabled(current, enabled, signal) {
-      const response = await api.setDatabaseAutomationEnabled(
+      const turn = () => api.setDatabaseAutomationEnabled(
         session, pageId, databaseId, current.id,
         { mutationId: createMutationId(), expectedRevision: current.revision, enabled }, signal,
       );
+      const response = await (enabled ? turningShutOn(session, pageId, current, turn) : turn());
       return mapMutation(response, current.id);
     },
     async resume(current, signal) {
-      const response = await api.resumeDatabaseAutomation(
+      const response = await turningShutOn(session, pageId, current, () => api.resumeDatabaseAutomation(
         session, pageId, databaseId, current.id,
         { mutationId: createMutationId(), expectedRevision: current.revision }, signal,
-      );
+      ));
       return mapMutation(response, current.id);
     },
   };
+}
+
+/**
+ * Turns an automation on; one with a step that came in with an import and is
+ * off still asks about it first, and goes on as it is turned on. Left off, it
+ * isn't a failure (StaysOffError).
+ */
+async function turningShutOn<T>(session: Session, pageId: string, automation: DatabaseAutomationDefinition, turn: () => Promise<T>): Promise<T> {
+  if (!heldStepsWaiting(automation.actionDocument)) {
+    try {
+      return await turn();
+    } catch (error) {
+      // Turned off again since this list was read.
+      if (!shutRefusal(error)) throw error;
+    }
+  }
+  const { askHeldSteps } = await import("@/components/bringIn/heldSteps");
+  const answer = await askHeldSteps(session, pageId, automation.actionDocument, { name: automation.name, kind: "automation" });
+  if (answer !== "on") throw new StaysOffError(answer === "settings");
+  return turn();
 }

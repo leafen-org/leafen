@@ -86,6 +86,9 @@ type workspaceImportStagedPage struct {
 	// MadeAt is when it was made there, kept the same way.
 	EditedAt string `json:"editedAt,omitempty"`
 	MadeAt   string `json:"madeAt,omitempty"`
+	// Verification is its own there, its people those here.
+	Verification *archiveVerification `json:"verification,omitempty"`
+	archiveBroughtIn
 }
 
 type workspaceImportStagedRowPresentation struct {
@@ -96,6 +99,8 @@ type workspaceImportStagedRowPresentation struct {
 	// ArchivedAt keeps when the row page was archived; the importer becomes
 	// its archiver, as for pages.
 	ArchivedAt *string `json:"archivedAt,omitempty"`
+	// IsLocked keeps the row page locked, as a page's own does.
+	IsLocked bool `json:"isLocked,omitempty"`
 	// TrashedAt keeps a trashed row in trash with the rows trashed with it.
 	TrashedAt   *string `json:"trashedAt,omitempty"`
 	TrashRootID string  `json:"trashRootId,omitempty"`
@@ -107,6 +112,9 @@ type workspaceImportStagedRowPresentation struct {
 	// Stamps are who made and last changed it, and when
 	// (workspace_import_archive_row_stamps.go).
 	Stamps *workspaceImportStagedRowStamps `json:"stamps,omitempty"`
+	// Verification is its page's own there.
+	Verification *archiveVerification `json:"verification,omitempty"`
+	archiveBroughtIn
 }
 
 type workspaceImportStagedComment struct {
@@ -215,6 +223,9 @@ type archivePageValue struct {
 	// CustomEmoji is its workspace emoji icon's picture, in a page's archive
 	// (workspace_archive_custom_emoji_icon.go).
 	CustomEmoji *archiveCustomEmojiPicture `json:"customEmoji,omitempty"`
+	// Verification is its own (workspace_archive_verification.go).
+	Verification *archiveVerification `json:"verification,omitempty"`
+	archiveBroughtIn
 }
 
 type archiveBlockValue struct {
@@ -266,6 +277,8 @@ type archiveDataSourceValue struct {
 	DependencyBinding *archiveDependencyBinding `json:"dependencyBinding,omitempty"`
 	// StarterIdentity is what it was made as (data_source_starter_identity.go).
 	StarterIdentity *archiveDataSourceStarterIdentity `json:"starterIdentity,omitempty"`
+	// Verification is its database's own (workspace_archive_verification.go).
+	Verification *archiveVerification `json:"verification,omitempty"`
 	// PageLayout is how its database's pages are laid out
 	// (workspace_import_archive_page_layout.go).
 	PageLayout json.RawMessage `json:"pageLayout,omitempty"`
@@ -346,6 +359,7 @@ type archiveRowValue struct {
 	IconType        string                   `json:"iconType"`
 	archivePageLookValue
 	ArchivedAt  *string `json:"archivedAt,omitempty"`
+	IsLocked    bool    `json:"isLocked,omitempty"`
 	TrashedAt   *string `json:"trashedAt,omitempty"`
 	TrashRootID *string `json:"trashRootId,omitempty"`
 	// Reactions are the row page's own, as a feed post's.
@@ -362,6 +376,10 @@ type archiveRowValue struct {
 	archiveKeptAuthors
 	CreatedAt int64 `json:"createdAt,omitempty"`
 	UpdatedAt int64 `json:"updatedAt,omitempty"`
+	// Verification is its page's own, where its database has no Verification
+	// property (workspace_archive_verification.go).
+	Verification *archiveVerification `json:"verification,omitempty"`
+	archiveBroughtIn
 }
 
 type archiveRowPageBlockValue struct {

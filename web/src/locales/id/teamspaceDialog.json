@@ -232,9 +232,30 @@
     "inviteLinkLoadFailed": "Tidak dapat memuat tautan undangan.",
     "inviteLinkChangeFailed": "Tidak dapat mengubah tautan undangan. Coba lagi."
   },
+  "archivedAsk": {
+    "card_other": "Buka lagi akses ruang kerja ke halaman {{count}} ruang tim yang diarsipkan?",
+    "cardBody": "Saat ini halamannya tidak terbuka untuk ruang kerja. Pilih apakah aksesnya dibuka lagi atau dibiarkan tidak dibuka.",
+    "title": "Buka lagi akses ruang kerja ke halaman ruang tim yang diarsipkan?",
+    "body": "Sekarang, saat Anda mengarsipkan ruang tim, halamannya tetap terbuka untuk ruang kerja. Ruang tim berikut diarsipkan sebelum perubahan itu, dan hanya orang di dalamnya yang dapat membuka halamannya. Halaman itu tetap tidak terbuka untuk ruang kerja, kecuali Anda memilih membukanya.",
+    "gives": {
+      "view": "Jika dibuka, setiap anggota ruang kerja dapat melihat",
+      "comment": "Jika dibuka, setiap anggota ruang kerja dapat melihat dan berkomentar",
+      "edit": "Jika dibuka, setiap anggota ruang kerja dapat mengedit",
+      "full_access": "Jika dibuka, setiap anggota ruang kerja memiliki akses penuh"
+    },
+    "open": "Buka akses lagi",
+    "openNamed": "Buka akses ke {{name}} lagi",
+    "keepShut": "Biarkan tidak dibuka",
+    "keepShutNamed": "Biarkan {{name}} tidak dibuka",
+    "keepAllShut": "Biarkan semua tidak dibuka",
+    "later": "Nanti",
+    "opened": "Halaman di {{name}} terbuka lagi untuk ruang kerja.",
+    "keptShut": "Halaman di {{name}} tetap tidak terbuka untuk ruang kerja.",
+    "keptAllShut_other": "Halaman di {{count}} ruang tim tetap tidak terbuka untuk ruang kerja."
+  },
   "archiveConfirm": {
     "title": "Arsipkan ruang tim ini?",
-    "body": "Setiap anggota kehilangan akses, dan ruang tim menghilang dari bilah sisi mereka. Untuk melanjutkan, ketik namanya.",
+    "body": "Ruang tim menghilang dari bilah sisi setiap anggota. Siapa pun yang saat ini dapat membuka halamannya tetap dapat membukanya, melalui tautan atau pencarian. Untuk melanjutkan, ketik nama ruang tim.",
     "nameLabel": "Nama ruang tim",
     "mismatch": "Ketik “{{name}}” untuk melanjutkan",
     "confirm": "Arsipkan ruang tim"

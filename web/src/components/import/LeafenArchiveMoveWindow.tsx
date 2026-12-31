@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 
 import { ReadFailed } from "@/components/ReadFailed";
 import type { Session } from "../../types";
+import { BroughtByFile } from "../bringIn/BroughtByFile";
 import { ToolImportPhaseBody } from "./ToolImportPhaseBody";
 import { useToolImport } from "./useToolImport";
 import importStyles from "./ImportDialog.module.css";
@@ -23,7 +24,8 @@ import { ownWords } from "@/lib/textDirection";
 // page the person chooses, its relations and files with it — run and report,
 // and that workspace goes. The same pages exported again carry on the move
 // they had (nativeArchiveOrigin); a workspace with no pages takes the file
-// whole instead (DirectLeafenArchiveImportPanel).
+// whole instead (DirectLeafenArchiveImportPanel). What of another server's file
+// came in turned off is told as the run ends, as one put in whole tells it.
 
 // Leafen's own files are found among the sources by their tool and named "a
 // Leafen file", which every word of the move then says it comes from
@@ -48,7 +50,7 @@ export function LeafenArchiveMoveWindow({ file, onClose, session, workspaceId }:
     const frame = window.requestAnimationFrame(() => closeRef.current?.focus());
     return () => window.cancelAnimationFrame(frame);
   }, []);
-  const { phase, ready, earlierFailed, readEarlierAgain, handOff, finish } = useToolImport({
+  const { phase, ready, earlierFailed, readEarlierAgain, handOff, finish, broughtOff, ended } = useToolImport({
     session, workspaceId, label: t("importDialog:archive.sourceName"), tool: LEAFEN_FILE_TOOL, originOf: nativeArchiveOrigin,
     sameOrigin: sameNativeArchiveOrigin, refused: leafenFileRefused,
   });
@@ -79,6 +81,7 @@ export function LeafenArchiveMoveWindow({ file, onClose, session, workspaceId }:
             earlierFailed ? <ReadFailed message={t("importDialog:archive.moveEarlierFailed")} onRetry={readEarlierAgain} />
               : <p className={styles.note} role="status">{t("importDialog:migration.reading")}</p>
           ) : <ToolImportPhaseBody phase={phase} session={session} workspaceId={workspaceId} onDone={onDone} />}
+          <BroughtByFile session={session} id={broughtOff} ended={ended} />
         </div>
       </section>
     </div>

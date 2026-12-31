@@ -1,14 +1,10 @@
-import { useId, useState } from "react";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { api } from "@/api";
 import { confirmAction } from "@/components/ConfirmActionDialog";
 import type { Session, Workspace } from "@/types";
-import { workspaceMembershipErrorCodes } from "@/workspaceMembershipWire.generated";
 import { styles as overviewStyles } from "./workspaceSettingsOverviewStyles";
 import general from "./WorkspaceGeneral.module.css";
-import { errorField } from "@/lib/errorField";
-import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
-import { PAGES_PATH } from "@/lib/pagesEntrance";
+import { useWorkspaceLeaving } from "./useWorkspaceLeaving";
 
 /**
  * 위험 구역's "워크스페이스 나가기": its title 14/20 500, its words 13/18
@@ -17,46 +13,23 @@ import { PAGES_PATH } from "@/lib/pagesEntrance";
  * screen for anyone in it, over "워크스페이스 삭제하기" and deleting the account (the
  * phone passes the account's row classes, so it stands as the rows around
  * it). Leaving asks first, in its own words and buttons — the question
- * naming the workspace, the button "나가기"; one the identity provider
- * keeps here is told so, and the workspace's only owner that it keeps them
- * until another is made one, as their own row in 사람 says. A guest's is
- * the same: leaving takes every page of the workspace shared with them away.
+ * naming the workspace, the button "나가기" — and goes as every place's does
+ * (useWorkspaceLeaving). A guest's is the same: leaving takes every page of
+ * the workspace shared with them away.
  */
-export function WorkspaceLeaveRow({ session, workspace, onNavigate, onWorkspaceRefresh, classes = overviewStyles }: {
+export function WorkspaceLeaveRow({ session, workspace, onWorkspaceLeft, classes = overviewStyles }: {
   session: Session;
   workspace: Workspace;
-  /** Closes the settings window on another of the app's addresses. */
-  onNavigate?: (path: string) => void;
-  onWorkspaceRefresh: () => Promise<void>;
+  onWorkspaceLeft: () => Promise<void>;
   classes?: Record<string, string>;
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const titleId = useId();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const { leave, busy, error } = useWorkspaceLeaving({ session, workspace, onWorkspaceLeft });
 
-  async function leave() {
-    if (!await confirmAction({ message: t("memberLeaveConfirm", { workspace: workspace.name }), detail: t(workspace.guest ? "guestLeaveDetail" : "memberLeaveDetail"),
-      confirmLabel: t("memberLeaveAction"), danger: true })) return;
-    setBusy(true);
-    setError("");
-    try {
-      if (workspace.guest) await api.removeWorkspaceGuests(session, workspace.id, [session.user.id]);
-      else await api.revokeWorkspaceMember(session, workspace.id, session.user.id);
-      // The pages' start, in the workspace shown next (lib/pagesEntrance.ts).
-      onNavigate?.(PAGES_PATH);
-      await onWorkspaceRefresh();
-    } catch (reason) {
-      const code = errorField(reason, "code");
-      if (code === workspaceMembershipErrorCodes.memberConflict) {
-        await confirmAction({ message: t("memberOwnerStays"), detail: t("memberOwnerStaysDetail"),
-          confirmLabel: t("memberOwnerStaysOk"), cancelLabel: null });
-      } else {
-        setError(heldRefusalReason(reason) || t(code === workspaceMembershipErrorCodes.memberLeaveManaged ? "memberLeaveManaged" : "memberRemoveFailed"));
-      }
-    } finally {
-      setBusy(false);
-    }
+  async function askAndLeave() {
+    if (await confirmAction({ message: t("memberLeaveConfirm", { workspace: workspace.name }), detail: t(workspace.guest ? "guestLeaveDetail" : "memberLeaveDetail"),
+      confirmLabel: t("memberLeaveAction"), danger: true })) await leave();
   }
 
   return (
@@ -66,7 +39,7 @@ export function WorkspaceLeaveRow({ session, workspace, onNavigate, onWorkspaceR
           <strong id={titleId}>{t("memberLeaveWorkspace")}</strong>
           <span>{t("memberLeaveWorkspaceDesc")}</span>
         </div>
-        <button type="button" className={general.danger} disabled={busy} onClick={() => void leave()}>
+        <button type="button" className={general.danger} disabled={busy} onClick={() => void askAndLeave()}>
           {t("memberLeaveWorkspace")}
         </button>
       </div>

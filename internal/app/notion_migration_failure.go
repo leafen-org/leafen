@@ -179,7 +179,8 @@ func (r *durableJobRunner) recordNotionImportFailure(ctx context.Context, jobID,
 	if err != nil {
 		return
 	}
-	failure := notionMigrationRunFailureOf(r.app, job, payload, stored.SourceLabel, reference, code, cause)
+	language, _ := serverTextLanguage(r.app, job.Owner, nil) // dropped read: words only; unread, the source's name takes the default language
+	failure := notionMigrationRunFailureOf(r.app, job, payload, stored.from(r.app).in(language), reference, code, cause)
 	if err := updateNotionMigrationRunReport(r.app, payload.MigrationID, func(report *notionMigrationRunReport) {
 		report.Failure = &failure
 	}); err != nil {
@@ -230,7 +231,7 @@ func notifyNotionMigrationFailure(app core.App, job storedJob, migrationID strin
 		ID: appNoticeID("notion-migration-failed", migrationID, job.ID, stamp), EventID: appNoticeID("notion-migration-failed-event", job.ID, stamp),
 		WorkspaceID: job.WorkspaceID, UserID: job.Owner, ActivityKey: "notion-migration-failed:" + migrationID + ":" + stamp,
 		Kind: "system", PageID: pageID, Target: target, OccurredAt: failure.At, Personal: true,
-	}.saying(language, title, line, moveSourceTool(app, migrationID))}, failure.At)
+	}.saying(language, title, line, moveSourceOf(app, migrationID))}, failure.At)
 	return err
 }
 
@@ -376,6 +377,9 @@ func resumeNotionMigrationRun(ctx context.Context, app core.App, ownerID, worksp
 	runner, ok := app.Store().Get(durableJobRunnerStoreKey).(*durableJobRunner)
 	if !ok || runner == nil {
 		return notionMigration{}, errNotionMigrationNothingToResume
+	}
+	if err := settleNotionMigration(userKeyApp{App: app, ctx: ctx}, stored); err != nil {
+		return notionMigration{}, err
 	}
 	outcome, err := runner.retryNotionImport(ctx, app, stored.ImportJobID, ownerID, workspaceID)
 	if err != nil {

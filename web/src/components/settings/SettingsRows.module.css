@@ -206,10 +206,6 @@ section.dialogWide {
   }
 }
 
-.rowStack > [data-activity-retention-kind] + [data-activity-retention-kind] {
-  margin-top: 24px;
-}
-
 .rowValue {
   color: var(--text-secondary);
   font-size: 14px;
@@ -304,11 +300,17 @@ section.dialogWide {
   overflow-wrap: anywhere;
 }
 
-.retentionControls {
+/* A period's days, under its row's choice and at its end, with what is wrong with them under those. */
+.retentionDays {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
+  gap: 4px;
+}
+
+/* The next row stands as far after them as after a row. */
+.retentionDays + * {
+  margin-top: var(--settings-row-gap, 24px);
 }
 
 .inlineField {

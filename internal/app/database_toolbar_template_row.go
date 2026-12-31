@@ -18,11 +18,6 @@ import (
 	"github.com/reearth/ygo/crdt"
 )
 
-type databaseToolbarTemplateRowProperty struct {
-	ID   string `db:"id"`
-	Type string `db:"type"`
-}
-
 func (p *pocketBaseYgoPersistence) createDatabaseToolbarTemplateRow(event *core.RequestEvent) error {
 	user, ok, err := databaseToolbarConfigActor(event)
 	if !ok {
@@ -119,7 +114,8 @@ func (p *pocketBaseYgoPersistence) admitDatabaseToolbarTemplateRow(
 	}
 	// The template is read from the database the person reads; the page it
 	// makes is theirs to add as any new row is: an editor's of the
-	// database's page.
+	// database's page, or of the database alone, its content among them, or
+	// a reader's whom a share of it lets make pages.
 	authority, err := authorizeDatabaseToolbarConfig(
 		p.app, principalID, pageID, dataSourceID, permissionWorkspaceRead,
 	)
@@ -140,6 +136,7 @@ func (p *pocketBaseYgoPersistence) admitDatabaseToolbarTemplateRow(
 	var admittedTemplate storedDatabaseToolbarTemplate
 	// One use of the template gives its values and its body their value.
 	var use databaseTemplateUse
+	var leftOut []databaseToolbarTemplateLeftOutWire
 	receipt, err := p.applyContentGraphMutationContext(
 		ctx, principalID, pageID,
 		graphMutationInput{MutationID: databaseToolbarTemplateRowCreateIdentity(
@@ -160,6 +157,9 @@ func (p *pocketBaseYgoPersistence) admitDatabaseToolbarTemplateRow(
 					return pageAuthorization{}, refusedUnlessStorage(errDatabaseToolbarConfigNotFound, authorizeErr)
 				}
 				authorization, authorizeErr := authorizePageBody(txApp, principalID, pageID, permissionWorkspaceWrite)
+				authorization, authorizeErr = authorizeSourceItemMaking(
+					txApp, principalID, pageID, dataSourceID, authorization, authorizeErr,
+				)
 				if isPermissionDenied(authorizeErr) && pageAccessHeld(authorizeErr) == "" {
 					return pageAuthorization{}, errDatabaseToolbarConfigNotFound
 				}
@@ -182,10 +182,11 @@ func (p *pocketBaseYgoPersistence) admitDatabaseToolbarTemplateRow(
 				if use, prepareErr = newDatabaseTemplateUse(txApp, principalID, input.TimeZone); prepareErr != nil {
 					return contentGraphMutationPreparation{}, refusedUnlessStorage(errDatabaseToolbarConfigInvalid, prepareErr)
 				}
-				values, prepareErr := databaseToolbarTemplateRowValues(txApp, authority, template, use)
+				values, without, prepareErr := databaseToolbarTemplateRowValues(txApp, authority, template, use)
 				if prepareErr != nil {
 					return contentGraphMutationPreparation{}, prepareErr
 				}
+				leftOut = without
 				admittedTemplate = template
 				return contentGraphMutationPreparation{Operations: []graphOperation{{
 					Kind: graphOperationKindUpsertRow,
@@ -198,6 +199,7 @@ func (p *pocketBaseYgoPersistence) admitDatabaseToolbarTemplateRow(
 			// the row takes in, and its body, that page's own: its change says
 			// the row (StepsKeepGraph).
 			StepsKeepGraph: true,
+			StandsAlready:  true,
 			AfterApply: func(txApp core.App, authorization pageAuthorization, _ *crdt.Doc) error {
 				if err := applyDatabaseToolbarTemplateRowPresentation(txApp, admittedTemplate, rowID); err != nil {
 					return err
@@ -216,6 +218,7 @@ func (p *pocketBaseYgoPersistence) admitDatabaseToolbarTemplateRow(
 	response, err = loadDatabaseToolbarTemplateRowResponse(
 		p.app, principalID, rowID, input.RequestID, receipt.Duplicate,
 	)
+	response.LeftOut = leftOut
 	return response, err
 }
 
@@ -251,6 +254,13 @@ func applyDatabaseToolbarTemplateRowPresentation(
 ) error {
 	if utf8.RuneCountInString(template.Icon) > maxPageIconRunes {
 		return errDatabaseToolbarConfigConflict
+	}
+	// What it sets is the template's words, its body's or not (outside_carried.go).
+	if err := carryBroughtIn(app, template.ID, rowID); err != nil {
+		return err
+	}
+	if err := copyHeldFieldsOfPage(app, "", template.ID, rowID); err != nil {
+		return err
 	}
 	// A new row has no icon but what its database gives it, which one with none leaves.
 	if template.Icon != "" {
@@ -303,27 +313,26 @@ func applyDatabaseToolbarTemplateRowPresentation(
 	return replaceProductFileRowPageLookReferences(app, rowID)
 }
 
+// databaseToolbarTemplateRowValues are the values a template gives a row made
+// from it now, and those it holds that its database's properties don't take,
+// which the row is made without (database_template_value_fit.go).
 func databaseToolbarTemplateRowValues(
 	app core.App,
 	authority databaseToolbarConfigAuthority,
 	template storedDatabaseToolbarTemplate,
 	use databaseTemplateUse,
-) (map[string]graphRowValue, error) {
-	properties := []databaseToolbarTemplateRowProperty{}
-	if err := app.DB().NewQuery(`SELECT [[id]], [[type]] FROM {{leafen_database_properties}}
-		WHERE [[owner]]={:owner} AND [[page_id]]={:pageId} AND [[data_source_id]]={:dataSourceId}
-		ORDER BY [[position]], [[id]]`).Bind(dbx.Params{
-		"owner": authority.OwnerID, "pageId": authority.PageID, "dataSourceId": authority.DataSourceID,
-	}).All(&properties); err != nil {
-		return nil, err
+) (map[string]graphRowValue, []databaseToolbarTemplateLeftOutWire, error) {
+	properties, err := databaseTemplatePropertiesOf(app, authority)
+	if err != nil {
+		return nil, nil, err
 	}
 	seeded := map[string]json.RawMessage{}
 	if json.Unmarshal([]byte(template.Properties), &seeded) != nil {
-		return nil, errDatabaseToolbarConfigConflict
+		return nil, nil, errDatabaseToolbarConfigConflict
 	}
 	seededSpans := map[string][]graphTextSpan{}
 	if template.PropertySpans != "" && json.Unmarshal([]byte(template.PropertySpans), &seededSpans) != nil {
-		return nil, errDatabaseToolbarConfigConflict
+		return nil, nil, errDatabaseToolbarConfigConflict
 	}
 	values := make(map[string]graphRowValue)
 	foundTitle := false
@@ -346,15 +355,16 @@ func databaseToolbarTemplateRowValues(
 		values[property.ID] = graphRowValue{Type: property.Type, Value: use.resolveValue(property.Type, raw)}
 	}
 	if !foundTitle {
-		return nil, errDatabaseToolbarConfigConflict
+		return nil, nil, errDatabaseToolbarConfigConflict
 	}
 	// The template sets only what its user may set (database_property_access.go).
 	if use.ActorID != "" {
 		if err := withoutUneditableValues(app, use.ActorID, authority.DataSourceID, map[string]map[string]graphRowValue{"": values}); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 	}
-	return values, nil
+	leftOut, err := leaveOutTemplateMisfits(app, authority, properties, values)
+	return values, leftOut, err
 }
 
 func databaseToolbarTemplateWritableProperty(valueType string) bool {

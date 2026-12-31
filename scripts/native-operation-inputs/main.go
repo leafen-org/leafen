@@ -11,6 +11,10 @@
 // build's checks run it. Writing fails where a field would say less than the
 // list it replaces, unless --drop names the field (kept_facts.go).
 //
+// Either way it fails where a route said to ask an agent's person can act
+// without asking: it follows each such route's handler through every branch
+// (asked_routes.go).
+//
 //	go run ./scripts/native-operation-inputs [--check] [--drop=record.field,…]
 package main
 
@@ -63,7 +67,7 @@ func main() {
 		fail(err)
 	}
 	// The organization module, read as the core (module.go).
-	modules, err := parser.ParseDir(fileSet, modulePath, sources, parser.SkipObjectResolution)
+	modules, err := parser.ParseDir(fileSet, modulePath, sources, 0)
 	if err != nil {
 		fail(err)
 	}
@@ -108,6 +112,10 @@ func main() {
 	}
 	code.resolveConsts()
 	code.readChoices(files)
+	// A route that says it asks its person asks, on every way through its handler (asked_routes.go).
+	if err := code.checkAsked(files, fileSet); err != nil {
+		fail(err)
+	}
 	inputs := map[string]input{}
 	// A function by its name, a method by its receiver's type and its name.
 	for name, function := range code.functions {

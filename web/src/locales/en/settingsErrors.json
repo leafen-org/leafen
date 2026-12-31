@@ -10,6 +10,8 @@
   "unreachableCreatePage": "Couldn’t create the page: the server can’t be reached.",
   "unreachableSave": "Couldn’t save the change: the server can’t be reached.",
   "backend": {
+    "changedElsewhere": "The settings were changed elsewhere in the meantime, so this wasn’t saved. Check what they are now and try again.",
+    "changedElsewhereFirst": "This was already changed elsewhere in the meantime.",
     "groupNameTaken": "Another group already has this name.",
     "groupCompanyKept": "This is a company group, kept by the company’s directory or a server administrator. It can’t be changed in a workspace.",
     "workspaceAdminRequired": "Workspace admin access is required.",
@@ -62,6 +64,7 @@
     "samlLoginUrlNotHttps": "The identity provider’s login URL must start with https://.",
     "samlCertificateInvalid": "The signing certificate must be one X.509 certificate in PEM form, starting with -----BEGIN CERTIFICATE-----.",
     "samlEnforcementNeedsSso": "Turn SAML SSO on before requiring it.",
+    "agentWayOutside": "An agent logged this browser in, and it read content from outside within the last day. Until that day is over, nothing can be sent outside or opened to more people from here. Ask the agent to do it, and Leafen will ask you first. Or log out and log in yourself.",
     "legalHoldKeeps": "A legal hold protects this, so it can’t be deleted. You can delete it once the hold is released.",
     "memberDeactivated": "This account is deactivated in the organization, so it can’t be added. An organization admin has to reactivate it first.",
     "samlLinkedWorkspaceInvalid": "The linked workspace must be one of the organization’s workspaces.",

@@ -82,6 +82,15 @@
 .pill > span:lang(ko) {
   max-width: calc(180px * 1.06);
 }
+/* A date's condition takes more room in most other languages ("Bu tarixdə və ya sonra: 30 dekabr") and its day, often
+   last, was what the cut took: the pill grows with it. */
+.pill[data-date-words]:not(:lang(ko), :lang(en)) {
+  max-width: 360px;
+}
+.pill[data-date-words] > span:not(:lang(ko), :lang(en), .unsaved) {
+  min-width: 0;
+  max-width: none;
+}
 /* The pill: its property's mark the filter list's, a 16px box 8 in drawn 1.2 times (19.2 from 6.4), its words 30px in, the name in 500, its thin ˅ (8.64 by 14) 6px after them, 8px
    from the end; a sort's or the advanced filter's own mark 8 in, "+ 필터"'s 9.2 plus 5 in. One still waiting for a value has no ground, its words, mark and ˅ in the secondary text colour
    and its name in 400. */
@@ -275,6 +284,11 @@
    its own until pointed at — on a touch screen too. */
 .reset {
   color: var(--text-gray-accent);
+}
+/* A visitor, who has nowhere to save them, has it alone, in the orange "모두에게 저장" has. */
+.reset.resetAlone {
+  background: var(--c-bg-orange);
+  color: var(--c-accent-orange);
 }
 
 /* "모두에게 저장 ⌄" stand together, parted by the "⌄"'s line (DatabaseQuickFilterSaveTouch.module.css). */
@@ -487,6 +501,11 @@
   font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* A status's round, its dot 7px in, as in a cell (DatabaseSelectCells.module.css). */
+.editorChip[data-status-chip] {
+  padding-inline: 7px 9px;
+  border-radius: 10px;
 }
 /* The option's name, which ends in "…" where the chip meets the list's edge. */
 .editorChipText {
@@ -713,6 +732,12 @@
 .editorOptions .editorStatusList > .editorOption[data-nested="true"] {
   gap: 18px;
   padding-inline-start: 19px;
+}
+/* A group's mark about 14px across here, in the 20px place it has elsewhere. */
+:is(.popover, .valuePanel):has(> .editorOptions) .editorStatusList [data-status-mark] {
+  width: 17px;
+  height: 17px;
+  margin: 1.5px;
 }
 
 /* An advanced rule's options: its button holds a line of its chosen options'

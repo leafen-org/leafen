@@ -74,7 +74,7 @@ func duplicatePageDuplicationRowPages(
 		if err := duplicateDatabaseRowPagePresentationAndBodyFrom(
 			app, row.SourceID, job.sourceWorkspace(), row.TargetID, job.WorkspaceID, job.ActorID, files,
 			pageDuplicationBodyAsShown(job),
-			pageDuplicationBodyCustomEmoji(app, jobID), syncedCopies, pageDuplicationBodyRewrite(app, job),
+			pageDuplicationBodyCustomEmoji(app, jobID), syncedCopies, pageDuplicationBodyRewrite(app, job, row.SourceID),
 		); err != nil {
 			return err
 		}
@@ -95,7 +95,8 @@ func duplicatePageDuplicationRowPages(
 	return nil
 }
 
-// pageDuplicationBodyRewrite is the rewrite a database page's body takes in
+// pageDuplicationBodyRewrite is the rewrite a database page's body, that of
+// sourcePageID, takes in
 // a copy of pages or blocks, as the copy's pages' bodies take theirs: what
 // the body names that the copy copied — a database with its views' sources,
 // properties and rows, a page, a row, a block — names the copy, as a page's
@@ -105,9 +106,9 @@ func duplicatePageDuplicationRowPages(
 // (page_duplication_unlinked_views.go). Before, a linked database of a
 // database the copy took went on showing the source's: in a copy into
 // another workspace, a database of the workspace it came from.
-func pageDuplicationBodyRewrite(app core.App, job storedPageDuplicationJob) func([]newRowPageBlock) error {
+func pageDuplicationBodyRewrite(app core.App, job storedPageDuplicationJob, sourcePageID string) func([]newRowPageBlock) error {
 	return func(body []newRowPageBlock) error {
-		return namePageDuplicationBodyCopies(app, job, body)
+		return namePageDuplicationBodyCopies(app, job, sourcePageID, body)
 	}
 }
 
@@ -115,7 +116,7 @@ func pageDuplicationBodyRewrite(app core.App, job storedPageDuplicationJob) func
 // at the copies the job made of what they name, and gives its linked
 // databases' views the job's copies of their sources and of what their
 // settings name.
-func namePageDuplicationBodyCopies(app core.App, job storedPageDuplicationJob, body []newRowPageBlock) error {
+func namePageDuplicationBodyCopies(app core.App, job storedPageDuplicationJob, sourcePageID string, body []newRowPageBlock) error {
 	// Into another workspace, its files are the copy's own
 	// (page_duplication_database_page_files.go).
 	if job.crossWorkspace() {
@@ -162,7 +163,7 @@ func namePageDuplicationBodyCopies(app core.App, job storedPageDuplicationJob, b
 	for index := range body {
 		contents[index] = body[index].Content
 	}
-	if err := nameCopiedButtonSteps(app, job.ID, contents); err != nil {
+	if err := nameCopiedButtonSteps(app, job.ID, sourcePageID, contents); err != nil {
 		return err
 	}
 	textPages, textDatabases, err := pageDuplicationTextMentionMappings(app, job.ID, mentionedPages, mentionedDatabases)

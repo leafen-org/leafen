@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -56,13 +57,7 @@ type pageDuplicationSourceDatabaseRow struct {
 	Created            int64  `db:"created"`
 }
 
-type pageDuplicationSourceDatabaseCell struct {
-	RowID      string `db:"row_id"`
-	PropertyID string `db:"property_id"`
-	Type       string `db:"type"`
-	Value      string `db:"value"`
-	Spans      string `db:"spans"`
-}
+type pageDuplicationSourceDatabaseCell = storedGraphRowValue
 
 func loadPageDuplicationDatabaseOperations(
 	app core.App,
@@ -201,13 +196,22 @@ func loadPageDuplicationDatabaseViews(
 	}
 	hasMore := trimPageDuplicationWindow(&rows)
 	configs := make([]json.RawMessage, len(rows))
-	settings := copySettingsSight(app, job)
+	settings, orders := copySettingsSight(app, job), viewOrdersAsPlaced{}
 	for index := range rows {
 		if configs[index], err = databaseCopyViewConfigWithoutDeleted(app, json.RawMessage(rows[index].Config)); err != nil {
 			return nil, state.CopyCursor, false, err
 		}
 		if configs[index], _, err = settings.copiedViewConfig(rows[index].DataSourceID, configs[index]); err != nil {
 			return nil, state.CopyCursor, false, err
+		}
+		// Its rows come after it: a view from before views kept their own order names them now.
+		if configs[index], err = orders.config(app, rows[index].DataSourceID, configs[index]); err != nil {
+			return nil, state.CopyCursor, false, err
+		}
+		if rows[index].TargetDataSourceID != rows[index].DataSourceID {
+			if configs[index], err = databaseCopyViewOrder(app, job.ID, configs[index]); err != nil {
+				return nil, state.CopyCursor, false, err
+			}
 		}
 		// A copy into another workspace, or of a site, has no property it left out.
 		if job.crossWorkspace() || !pageDuplicationReadsAsActor(job) {
@@ -272,7 +276,7 @@ func loadPageDuplicationDatabaseProperties(
 	types := make([]string, len(rows))
 	settings := copySettingsSight(app, job)
 	for index := range rows {
-		if configs[index], err = settings.copiedPropertyConfig(rows[index].DataSourceID, rows[index].Type, json.RawMessage(rows[index].Config)); err != nil {
+		if configs[index], err = settings.copiedPropertyConfig(rows[index].DataSourceID, rows[index].ID, rows[index].Type, json.RawMessage(rows[index].Config)); err != nil {
 			return nil, state.CopyCursor, false, err
 		}
 		types[index] = rows[index].Type
@@ -331,6 +335,10 @@ func loadPageDuplicationDatabaseRows(
 		return nil, nil, state.CopyCursor, false, err
 	}
 	hasMore := trimPageDuplicationWindow(&rows)
+	nextCursor := pageDuplicationRowCursor(state.CopyCursor, rows)
+	if rows, err = leaveClosedPageDuplicationRows(app, job, state, rows); err != nil {
+		return nil, nil, state.CopyCursor, false, err
+	}
 	rowIDs := make([]string, len(rows))
 	for index := range rows {
 		rowIDs[index] = rows[index].ID
@@ -374,7 +382,7 @@ func loadPageDuplicationDatabaseRows(
 		}}
 		cache.completeIDs[row.TargetID] = struct{}{}
 	}
-	return operations, cache, pageDuplicationRowCursor(state.CopyCursor, rows), !hasMore, nil
+	return operations, cache, nextCursor, !hasMore, nil
 }
 
 func loadPageDuplicationDatabaseCells(
@@ -402,7 +410,16 @@ func loadPageDuplicationDatabaseCells(
 		"workspaceId": job.sourceWorkspace(), "ownerId": job.sourceOwner(),
 		"pageId": pageID, "sourceIds": string(encoded),
 	}).All(&cells)
-	return cells, err
+	if err != nil {
+		return nil, err
+	}
+	// A copy's properties change no type, so its cells come as the types
+	// they have now make them (database_property_conversion_ahead.go).
+	if cells, err = withGraphCellsAhead(app, pageID, rowIDs, cells); err != nil {
+		return nil, err
+	}
+	// Nobody checked the copy (databaseRowDuplicateUncopiedTypes).
+	return slices.DeleteFunc(cells, func(cell pageDuplicationSourceDatabaseCell) bool { return cell.Type == graphValueTypeVerification }), nil
 }
 
 func pageDuplicationDatabaseWindowParams(

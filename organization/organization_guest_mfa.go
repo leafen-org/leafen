@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"errors"
-	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -134,15 +133,12 @@ func updateOrganizationGuestMFA(event *core.RequestEvent) error {
 		if err != nil {
 			return err
 		}
-		state := "off"
-		if input.Required {
-			state = "on"
-		}
 		if changed > 0 {
-			if err := leafen.RecordOrganizationAudit(
-				txApp, authorization.OrganizationID, authorization.PrincipalID,
-				"organization.guest_mfa.update", "workspace", fmt.Sprintf("%s:%s", workspaceID, state),
-			); err != nil {
+			if err := leafen.RecordOrganizationAuditEvent(txApp, leafen.OrganizationAuditEvent{
+				OrganizationID: authorization.OrganizationID, WorkspaceID: workspaceID, ActorID: authorization.PrincipalID,
+				Action: "organization.guest_mfa.update", TargetType: "workspace", TargetID: workspaceID,
+				Metadata: map[string]any{"from": !input.Required, "to": input.Required}, OccurredAt: now,
+			}); err != nil {
 				return err
 			}
 		}

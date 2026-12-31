@@ -7,7 +7,7 @@ import { TopBarHistoryArrows } from "./TopBarHistoryArrows";
 import badge from "../CountBadge.module.css";
 import { cappedCount } from "@/lib/countCap";
 import { shortcutCompactLabel } from "@/lib/keyboardShortcuts";
-import { endSidebarPeek, holdSidebarPeek, releaseSidebarPeek } from "@/components/sidebar/sidebarPeek";
+import { endSidebarPeek, holdSidebarPeek, releaseSidebarPeekFromButton } from "@/components/sidebar/sidebarPeek";
 import { TopBarPhoneBack } from "./TopBarPhoneBack";
 import { phoneBarTopRef } from "./TopBarPhoneTitle";
 
@@ -47,7 +47,7 @@ export function TopBarSidebarToggle({ phoneBack = false }: { phoneBack?: boolean
         data-panel-mark={panel ? "true" : undefined}
         onClick={() => { endSidebarPeek(); toggleSidebarChrome(); }}
         onPointerEnter={peeks ? holdSidebarPeek : undefined}
-        onPointerLeave={peeks ? () => releaseSidebarPeek(true) : undefined}
+        onPointerLeave={peeks ? releaseSidebarPeekFromButton : undefined}
         aria-label={label}
         title={label}
         data-tip-keys={shortcutCompactLabel("toggleSidebar")}

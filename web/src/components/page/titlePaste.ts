@@ -24,6 +24,11 @@ export function titleOnOneLine(title: string) {
   return title.replace(/\s*\n+\s*/gu, " ");
 }
 
+/** Pasted lines as a title's words: on one line, a heading's mark left out. */
+export function titleWords(lines: string) {
+  return titleOnOneLine(lines).trim().replace(/^#{1,6}\s+/u, "");
+}
+
 export type TitlePaste =
   | { into: "title"; text: string }
   | { into: "body" }

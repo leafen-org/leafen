@@ -39,6 +39,8 @@ type workspaceMemberListQuery struct {
 	AuthorityRevision *int
 	// Order is the order and words of a windowed read (workspace_member_directory_order.go).
 	Order workspaceMemberDirectoryOrder
+	// App is an installed app's read, which is told no one's address.
+	App bool
 }
 
 type storedWorkspaceMemberDirectoryRow struct {
@@ -117,7 +119,7 @@ func parseWorkspaceMemberListQuery(request *http.Request) (workspaceMemberListQu
 	if err != nil {
 		return workspaceMemberListQuery{}, err
 	}
-	result := workspaceMemberListQuery{Limit: limit, Order: order}
+	result := workspaceMemberListQuery{Limit: limit, Order: order, App: appCalls(request.Context())}
 	if raw := strings.TrimSpace(query.Get("authorityRevision")); raw != "" {
 		revision, err := strconv.Atoi(raw)
 		if err != nil || revision < 0 {
@@ -245,6 +247,10 @@ func loadWorkspaceMemberDirectoryPage(
 		if err != nil {
 			return err
 		}
+		stopped, err := accountsStopped(txApp, ids)
+		if err != nil {
+			return err
+		}
 		restricted, err := workspaceRestrictedMembers(txApp, workspaceID)
 		if err != nil {
 			return err
@@ -252,11 +258,13 @@ func loadWorkspaceMemberDirectoryPage(
 		for _, row := range rows {
 			item := workspaceMemberDirectoryWireItem(row)
 			item.App, item.Restricted = apps[row.UserID], restricted[row.UserID]
+			item.Suspended = stopped[row.UserID] && !item.App
 			item.Email = peopleEmailShown(authorization.Restricted, principalID, row.UserID, item.Email)
 			// An app's account has no address of its own to show.
 			if item.App {
 				item.Email = ""
 			}
+			item.DisplayName = firstNonEmptyString(item.DisplayName, visibleAccountEmail(item.Email))
 			response.Members = append(response.Members, item)
 		}
 		if err := withWorkspaceMemberDirectoryMemberships(
@@ -297,13 +305,13 @@ func loadWorkspaceMemberDirectoryCurrentMember(
 	row := storedWorkspaceMemberDirectoryRow{}
 	err := app.DB().NewQuery(`SELECT * FROM (
 		SELECT [[user]].[[id]] AS [[id]], [[workspace]].[[id]] AS [[workspace_id]], [[user]].[[id]] AS [[user_id]],
-		COALESCE(NULLIF(trim([[user]].[[name]]),''),[[user]].[[email]]) AS [[display_name]], [[user]].[[email]],
+		` + accountNameOrEmailSQL("user") + ` AS [[display_name]], [[user]].[[email]],
 		NULLIF([[user]].[[profile_avatar]],'') AS [[avatar]], 'owner' AS [[role]],
 		CAST(unixepoch([[user]].[[created]])*1000 AS INTEGER) AS [[created_at]], CAST(unixepoch([[user]].[[updated]])*1000 AS INTEGER) AS [[updated_at]]
 		FROM {{leafen_workspaces}} [[workspace]] JOIN {{users}} [[user]] ON [[user]].[[id]]=[[workspace]].[[workspace_owner]] WHERE [[workspace]].[[id]]={:workspaceId}
 		UNION ALL
 		SELECT [[user]].[[id]], [[membership]].[[workspace_id]], [[membership]].[[user_id]],
-		COALESCE(NULLIF(trim([[user]].[[name]]),''),[[user]].[[email]]), [[user]].[[email]],
+		` + accountNameOrEmailSQL("user") + `, [[user]].[[email]],
 		NULLIF([[user]].[[profile_avatar]],''), ` + workspaceMemberRoleSQL + `, [[membership]].[[created]], [[membership]].[[updated]]
 		FROM {{leafen_workspace_memberships}} [[membership]] JOIN {{users}} [[user]] ON [[user]].[[id]]=[[membership]].[[user_id]]
 		JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]]=[[membership]].[[workspace_id]]
@@ -336,7 +344,7 @@ func loadWorkspaceMemberDirectoryRows(
 	err = app.DB().NewQuery(`
 		SELECT [[user]].[[id]] AS [[id]],[[workspace]].[[id]] AS [[workspace_id]],
 			[[user]].[[id]] AS [[user_id]],
-			COALESCE(NULLIF(trim([[user]].[[name]]),''),[[user]].[[email]]) AS [[display_name]],
+			` + accountNameSQL("user") + ` AS [[display_name]],
 			[[user]].[[email]],NULLIF([[user]].[[profile_avatar]],'') AS [[avatar]],
 			'owner' AS [[role]],
 			CAST(unixepoch([[user]].[[created]])*1000 AS INTEGER) AS [[created_at]],
@@ -346,7 +354,7 @@ func loadWorkspaceMemberDirectoryRows(
 		WHERE [[workspace]].[[id]]={:workspaceId} AND [[user]].[[id]]>{:afterUserId}
 		UNION ALL
 		SELECT [[user]].[[id]],[[membership]].[[workspace_id]],[[user]].[[id]],
-			COALESCE(NULLIF(trim([[user]].[[name]]),''),[[user]].[[email]]),
+			` + accountNameSQL("user") + `,
 			[[user]].[[email]],NULLIF([[user]].[[profile_avatar]],''),
 			` + workspaceMemberRoleSQL + `,[[membership]].[[created]],[[membership]].[[updated]]
 		FROM {{leafen_workspace_memberships}} [[membership]]

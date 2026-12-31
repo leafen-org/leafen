@@ -26,6 +26,7 @@ type workspaceMoveInKept struct {
 	From  string `json:"from,omitempty"`
 	Heard bool   `json:"heard,omitzero"`
 	Kept  bool   `json:"kept,omitzero"`
+	Short bool   `json:"short,omitzero"`
 }
 
 // readWorkspaceMoveInKept reads a kept move.

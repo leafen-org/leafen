@@ -225,6 +225,9 @@ func databaseViewRequestAsShown(raw string, context databaseQueryContext) (datab
 	}
 	group = pruneDatabaseQueryFilterGroup(databaseQueryFilterGroupWithin(group, 1), func(filter databaseQueryFilter) bool {
 		one := &databaseQueryFilterGroup{Conjunction: databaseQueryConjunctionAnd, Filters: []databaseQueryFilter{filter}}
+		if !databaseViewRuleThere(filter, context.PropertiesByID[filter.PropertyID]) {
+			return false
+		}
 		return databaseQueryFilterAwaitsValue(filter) || validateDatabaseQueryFilterGroup(one, context.PropertiesByID) == nil
 	})
 	sorts = slices.DeleteFunc(slices.Clone(sorts), func(sort databaseQuerySort) bool {

@@ -66,7 +66,6 @@
   },
   "noRecentViewers": "No identified viewers in this period.",
   "viewersHidden": "Your organization doesn’t show who viewed; views are only counted.",
-  "memberFallback": "Workspace member",
   "anonymousSummary_one": "{{count}} anonymous unique visit is included without a viewer identity.",
   "anonymousSummary_other": "{{count}} anonymous unique visits are included without viewer identities.",
   "pageIdentifiedHistory": "Show your view history",

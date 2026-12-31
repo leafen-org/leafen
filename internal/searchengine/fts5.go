@@ -85,52 +85,93 @@ func NewFTS5(db *sql.DB, table string) (*FTS5, error) {
 }
 
 // Put writes entries in one transaction, each in place of the one with its
-// ID, at the row its time gives it (place).
+// ID, at the row its time gives it (place). Their words are read before it
+// begins (written): a service's file has one connection that writes, and
+// everyone's changes there would wait while a long text, or the dictionary of
+// Korean at its first use, was read.
 func (index *FTS5) Put(ctx context.Context, entries ...Entry) error {
 	if len(entries) == 0 {
 		return nil
+	}
+	rows, err := written(ctx, entries)
+	if err != nil {
+		return err
 	}
 	tx, err := index.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	// An entry given twice is as it was given last. FTS5 writes what it
-	// gathered to the file whenever a row comes before the one written last,
-	// so the entries before go first and the new ones in their rows' order.
-	last := make(map[string]int, len(entries))
-	for at, entry := range entries {
-		last[entry.ID] = at
-	}
-	written := make([]Entry, 0, len(last))
-	for at, entry := range entries {
-		if last[entry.ID] != at {
-			continue
-		}
+	// FTS5 writes what it gathered to the file whenever a row comes before
+	// the one written last, so the entries before go first and the new ones
+	// in their rows' order.
+	for _, entry := range rows {
 		if err := index.remove(ctx, tx, entry.ID); err != nil {
 			return err
 		}
-		written = append(written, entry)
 	}
-	sort.SliceStable(written, func(left, right int) bool { return entryTime(written[left]) < entryTime(written[right]) })
 	insert := `INSERT INTO "` + index.table + `" (rowid, id, scope, at, keys, name, body, name_grams, body_grams) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-	for _, entry := range written {
-		keys := []string{KeyToken(fts5IDKind, entry.ID), KeyToken(fts5ScopeKind, entry.Scope)}
-		for _, label := range entry.Labels {
-			keys = append(keys, KeyToken(fts5LabelKind, label))
-		}
-		at := entryTime(entry)
-		row, err := index.place(ctx, tx, at)
+	for _, entry := range rows {
+		row, err := index.place(ctx, tx, entry.at)
 		if err != nil {
 			return err
 		}
-		name, body := Fold(entry.Name), Fold(entry.Body)
-		if _, err := tx.ExecContext(ctx, insert, row, entry.ID, entry.Scope, at, strings.Join(keys, " "),
-			name, body, Grams(name), Grams(body)); err != nil {
+		if _, err := tx.ExecContext(ctx, insert, row, entry.ID, entry.Scope, entry.at, entry.keys,
+			entry.name.folded, entry.body.folded, entry.name.grams, entry.body.grams); err != nil {
 			return err
 		}
 	}
 	return tx.Commit()
+}
+
+// writtenEntry is an entry as the index writes it.
+type writtenEntry struct {
+	Entry
+	at         int64
+	keys       string
+	name, body readWords
+}
+
+// readWords is a text as the index holds it.
+type readWords struct {
+	text, folded, grams string
+}
+
+// read is a text's words, those read last when the text is the same one: a
+// service may give an item under two IDs, its text and all.
+func (last readWords) read(text string) readWords {
+	if last.text == text {
+		return last
+	}
+	folded := Fold(text)
+	return readWords{text: text, folded: folded, grams: Grams(folded)}
+}
+
+// written are entries as the index writes them, in their rows' order, one
+// given twice as it was given last. It ends with ctx.
+func written(ctx context.Context, entries []Entry) ([]writtenEntry, error) {
+	last := make(map[string]int, len(entries))
+	for at, entry := range entries {
+		last[entry.ID] = at
+	}
+	rows := make([]writtenEntry, 0, len(last))
+	var name, body readWords
+	for at, entry := range entries {
+		if last[entry.ID] != at {
+			continue
+		}
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		keys := []string{KeyToken(fts5IDKind, entry.ID), KeyToken(fts5ScopeKind, entry.Scope)}
+		for _, label := range entry.Labels {
+			keys = append(keys, KeyToken(fts5LabelKind, label))
+		}
+		name, body = name.read(entry.Name), body.read(entry.Body)
+		rows = append(rows, writtenEntry{Entry: entry, at: entryTime(entry), keys: strings.Join(keys, " "), name: name, body: body})
+	}
+	sort.SliceStable(rows, func(left, right int) bool { return rows[left].at < rows[right].at })
+	return rows, nil
 }
 
 // entryTime is an entry's time as the index keeps it, in milliseconds, 0 for

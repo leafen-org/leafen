@@ -12,9 +12,10 @@ import { appReadsFromRight } from "@/lib/textDirection";
  * the text, its scroller runs from the page's left edge to its right one,
  * its first column still where the text starts and as much room after its
  * last one, and scrolled sideways it slides into the left margin. A table
- * that fits stays as it is; a table in a column, a callout, under another
- * block, a row's page but its full page's layout tab, or a dashboard's
- * widget keeps its box.
+ * that fits stays as it is; a table in a column, a callout, a list, a row's
+ * page but its full page's layout tab, or a dashboard's widget keeps its box.
+ * One with toggles alone over it (at 1440px), headings' too, is as in the
+ * page's text; on a phone, not measured there, it keeps its box.
  */
 export function usePageWideTable(ref: RefObject<HTMLElement | null>, columnsWidth: number, { wide = true }: {
   /** Off, it keeps its database's box, marked "boxed" where it could have gone wide. */
@@ -60,9 +61,9 @@ export function usePageWideTable(ref: RefObject<HTMLElement | null>, columnsWidt
     let host = scroller?.parentElement ?? null;
     while (host && getComputedStyle(host).display === "contents") host = host.parentElement;
     const page = scroller?.closest<HTMLElement>("[data-page-scroll]");
-    // A database under another block keeps its box too.
     const block = scroller?.closest<HTMLElement>('[data-block-type="inline_database"]');
-    if (!scroller || !host || !page || !scroller.closest('[data-placement="inline"]') || (block && block.dataset.depth !== "0")
+    const holders = block && block.dataset.depth !== "0" ? holdersOf(block) : [];
+    if (!scroller || !host || !page || !scroller.closest('[data-placement="inline"]') || (holders.length && scroller.closest('[data-phone="true"]'))
       // A full page's layout tab spreads as its text's databases do.
       || (scroller.closest('[data-row-page="true"]') && !scroller.closest('[data-row-page-mode="full"] [data-row-layout-tab-panel]'))
       || scroller.closest('[data-column-id], [data-imported-database-section="true"], [data-database-view-embedded]')) {
@@ -75,9 +76,20 @@ export function usePageWideTable(ref: RefObject<HTMLElement | null>, columnsWidt
     const apply = () => {
       if (!live) return;
       const section = scroller.closest<HTMLElement>('[data-placement="inline"]')!;
+      // Under any other block than a toggle its database keeps its box.
+      if (holders.some((holder) => !holder.dataset.blockType?.startsWith("toggle"))) {
+        carried.set(section, null);
+        holdStyleWrite(clear);
+        return;
+      }
+      // Behind a side peek a database's own page keeps its width (pageColumn.module.css), its view's box running on under the
+      // peek; a view that scrolls sideways itself stands in what shows, `over` short of its box.
+      const doc = scroller.closest<HTMLElement>('[data-page-search-root][data-database-page="true"]');
+      const over = doc ? Math.max(0, doc.offsetWidth - page.clientWidth) : 0;
       if (!wide) {
-        carried.set(section, "boxed");
-        holdStyleWrite(() => writeWide(scroller, "boxed"));
+        const boxed = { boxed: true, over } as const;
+        carried.set(section, boxed);
+        holdStyleWrite(() => writeWide(scroller, boxed));
         return;
       }
       const box = host.getBoundingClientRect();
@@ -113,7 +125,7 @@ export function usePageWideTable(ref: RefObject<HTMLElement | null>, columnsWidt
       const pageWidth = page.clientWidth;
       // It fits when its box holds it: the box starts 8px into the text and
       // ends with it, so its two margins differ.
-      if (offset <= 0 || need <= box.width) {
+      if (offset <= 0 || need <= box.width - over) {
         carried.set(section, null);
         holdStyleWrite(clear);
         return;
@@ -125,14 +137,15 @@ export function usePageWideTable(ref: RefObject<HTMLElement | null>, columnsWidt
       // and a timeline's alike. The margin is taken from a little under
       // 96px, where the text still keeps 96, so there the box stands a little
       // right of the page. At the page's edge where the margin is less, on a
-      // full width page and on a database's own page, whose text is not
-      // centred. A phone's is never centred either, held sideways too: its box
-      // is the screen's width, from one side of it to the other.
+      // full width page, on a database's own page and in a side peek, whose
+      // text is not centred. A phone's is never centred either, held sideways
+      // too: its box is the screen's width, from one side of it to the other.
       const margin = (pageWidth - 708) / 2;
+      const indent = holders.length ? Math.round(indentUnder(holders.at(-1)!, block!) * 10) / 10 : 0;
       const centred = margin >= CENTRED_MARGIN_FROM
-        && !scroller.closest('[data-full-width="true"], [data-database-page="true"], [data-phone="true"]');
-      const edge = centred ? Math.round((margin + 8 - offset) * 10) / 10 : 0;
-      const across = { offset, pageWidth, edge, room: box.width, gutterRoom: offset, lines };
+        && !scroller.closest('[data-full-width="true"], [data-database-page="true"], [data-page-peek][data-mode="side"], [data-phone="true"]');
+      const edge = centred ? Math.round((margin + 8 - (offset - indent)) * 10) / 10 : 0;
+      const across = { offset, pageWidth, edge, indent, room: box.width, gutterRoom: offset, lines };
       carried.set(section, across);
       holdStyleWrite(() => writeWide(scroller, across));
     };
@@ -149,15 +162,32 @@ export function usePageWideTable(ref: RefObject<HTMLElement | null>, columnsWidt
       if (doc?.dataset.marginDiscussions === "true" || changes.some(({ attributeName }) => attributeName === "data-margin-discussions")) apply();
     });
     if (doc) moved.observe(doc, { attributes: true, attributeFilter: ["data-margin-discussions", "style"] });
+    // A block over it turned into another stays in its place, and so does all it holds.
+    const turned = holders.length ? new MutationObserver(apply) : null;
+    for (const holder of holders) turned!.observe(holder, { attributes: true, attributeFilter: ["data-block-type"] });
     return () => {
       live = false;
       stopPage();
       stopHost();
       moved.disconnect();
+      turned?.disconnect();
       flushHeldStyleWrites();
       clear();
     };
   }); }, [ref, columnsWidth, wide]);
+}
+
+/** The blocks a database stands in, the nearest first and the page's own last. */
+function holdersOf(block: HTMLElement) {
+  const holders: HTMLElement[] = [], over = (element: HTMLElement) => element.parentElement?.closest<HTMLElement>("[data-block-id][data-block-type]");
+  for (let holder = over(block); holder; holder = over(holder)) holders.push(holder);
+  return holders;
+}
+
+/** How far a block starts past the page's own one over it, the way the app reads. */
+function indentUnder(top: HTMLElement, block: HTMLElement) {
+  const outer = top.getBoundingClientRect(), inner = block.getBoundingClientRect();
+  return appReadsFromRight() ? outer.right - inner.right : inner.left - outer.left;
 }
 
 /** What a reader's table keeps after its last column: the width of the "+" and "⋯" an editor has there. */
@@ -166,8 +196,9 @@ const READER_ROOM = 64;
 /** The least centred margin a wide table is laid by. */
 const CENTRED_MARGIN_FROM = 88.5;
 
-/** How a view's box is drawn: across the page by its measures and its box's width (room), a reader's rows as wide as its lines, in its box ("boxed"), or as it is (null). */
-type WideDrawing = { offset: number; pageWidth: number; edge: number; room: number; gutterRoom: number; lines: number } | "boxed" | null;
+/** How a view's box is drawn: across the page by its measures and its box's width (room), its block's start past the text's (indent), a reader's rows as wide as its lines, in its box (`over` short of it), or as it is (null). */
+type WideDrawing = { offset: number; pageWidth: number; edge: number; indent: number; room: number; gutterRoom: number; lines: number } | { boxed: true; over: number } | null;
+const isBoxed = (drawing: WideDrawing): drawing is { boxed: true; over: number } => drawing !== null && "boxed" in drawing;
 
 // The motion each table waits for before it takes the place it settles at.
 const awaited = new WeakMap<HTMLElement, Animation>();
@@ -190,7 +221,7 @@ function heldAcross(scroller: HTMLElement, again: () => void) {
   const motion = peekRoomMotion();
   if (!motion || scroller.dataset.pageWide !== "true") return null;
   const read = (name: string) => parseFloat(scroller.style.getPropertyValue(name));
-  const held = { offset: read("--page-wide-offset"), edge: read("--page-wide-edge"), gutterRoom: read("--page-wide-gutter-room") };
+  const held = { offset: read("--page-wide-offset"), edge: read("--page-wide-edge"), gutterRoom: read("--page-wide-gutter-room"), indent: read("--page-wide-indent") || 0 };
   if (![held.offset, held.edge, held.gutterRoom].every(Number.isFinite)) return null;
   const lines = parseFloat(gridOf(scroller)?.style.getPropertyValue("--table-lines") ?? "") || 0;
   if (awaited.get(scroller) !== motion) {
@@ -218,7 +249,7 @@ function carryWideOver(scroller: HTMLElement | null, columnsWidth: number, wide:
   const section = scroller?.closest<HTMLElement>('[data-placement="inline"]');
   if (!scroller || !section || scroller.dataset.pageWide !== undefined || !carried.has(section)) return;
   const last = carried.get(section) ?? null;
-  if (!wide ? last === "boxed" : last !== null && last !== "boxed" && columnsWidth > last.room) writeWide(scroller, last);
+  if (!wide ? isBoxed(last) : last !== null && !isBoxed(last) && columnsWidth > last.room) writeWide(scroller, last);
 }
 
 /**
@@ -227,18 +258,18 @@ function carryWideOver(scroller: HTMLElement | null, columnsWidth: number, wide:
  * boxes under it that take it (handDownAgain).
  */
 function writeWide(scroller: HTMLElement, drawing: WideDrawing) {
-  const mark = drawing === null ? undefined : drawing === "boxed" ? "boxed" : "true";
+  const boxed = isBoxed(drawing) ? drawing : null, across = drawing !== null && !isBoxed(drawing) ? drawing : null;
+  const mark = across ? "true" : boxed ? "boxed" : undefined;
   let changed = false;
   if (scroller.dataset.pageWide !== mark) {
     changed = true;
     if (mark === undefined) delete scroller.dataset.pageWide;
     else scroller.dataset.pageWide = mark;
   }
-  const across = drawing !== null && drawing !== "boxed" ? drawing : null;
   const values: Record<string, string | null> = {
     "--page-wide-offset": across && `${across.offset}px`, "--page-wide-width": across && `${across.pageWidth}px`,
     "--page-wide-edge": across && `${across.edge}px`, "--page-wide-reach": across && `${across.offset + across.edge}px`,
-    "--page-wide-gutter-room": across && `${across.gutterRoom}px`,
+    "--page-wide-gutter-room": across && `${across.gutterRoom}px`, "--page-wide-indent": across?.indent ? `${across.indent}px` : null, "--page-wide-over": boxed?.over ? `${boxed.over}px` : null,
   };
   for (const [name, value] of Object.entries(values)) {
     if ((scroller.style.getPropertyValue(name) || null) === value) continue;

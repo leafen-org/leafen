@@ -14,7 +14,9 @@ import {
 import { PageAnalyticsChart } from "./PageAnalyticsChart";
 import styles from "./PageAnalyticsPanel.module.css";
 import { displayDateTime } from "@/lib/displayDate";
+import { personLabel } from "@/lib/peopleDirectory";
 import { timeAgo } from "@/lib/relativeTime";
+import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
 import { GuideInlineLink, GuidePanelFoot } from "@/components/GuideHelp";
 
 // The analytics tab: "조회수 (총 N회)" with the
@@ -37,6 +39,7 @@ export function PageAnalyticsTab({ pageId, rowId, containerId, workspaceId, serv
   service: PageAnalyticsPanelService;
 }) {
   const { t } = useTranslation(["pageAnalytics", "updatesPanel"]);
+  usePeopleDirectoryRevision();
   const [range, setRange] = useState(28);
   const [rangeChosen, setRangeChosen] = useState(false);
   const [analytics, setAnalytics] = useState<PageAnalyticsReadResult | null>(null);
@@ -91,12 +94,13 @@ export function PageAnalyticsTab({ pageId, rowId, containerId, workspaceId, serv
     }
   };
 
-  const name = (displayName: string | null) => displayName || t("memberFallback");
+  // Someone the answer has no name of, by what the app calls them: a person no longer here "알 수 없는 사용자".
+  const name = (userId: string, displayName: string | null) => displayName || personLabel(userId, undefined, false);
   // An app's own account among the editors reads "〈앱〉 (앱)" with an app's face, as in the page's history.
   const person = (key: string, userId: string, displayName: string | null, at: string, app = false) => (
     <li key={key}>
-      <span className={styles.face}><PersonAvatar userId={userId} name={name(displayName)} size={18} bot={app || undefined} /></span>
-      <span className={styles.personName}>{app && displayName ? t("updatesPanel:versions.byApp", { name: displayName }) : name(displayName)}</span>
+      <span className={styles.face}><PersonAvatar userId={userId} name={name(userId, displayName)} size={18} bot={app || undefined} /></span>
+      <span className={styles.personName}>{app && displayName ? t("updatesPanel:versions.byApp", { name: displayName }) : name(userId, displayName)}</span>
       <time className={styles.personAgo} dateTime={at} title={displayDateTime(at, locale)}>{timeAgo(at, locale)}</time>
     </li>
   );

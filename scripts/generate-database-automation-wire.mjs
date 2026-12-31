@@ -140,6 +140,8 @@ type databaseAutomationTriggerCondition struct {
 \tValue json.RawMessage \`json:"value,omitempty"\`
 	// Closed: it waits on a property closed to its reader.
 	Closed bool \`json:"closed,omitzero"\`
+	// Again: its property changed type, and the condition is to be chosen again.
+	Again bool \`json:"again,omitzero"\`
 }
 type databaseAutomationTrigger struct {
 \tType string \`json:"type"\`
@@ -225,7 +227,7 @@ export const databaseAutomationPausedReasons = ${JSON.stringify(contract.pausedR
 export const databaseAutomationDeliveryChannels = ${JSON.stringify(contract.deliveryChannels)} as const;
 export const databaseAutomationDeliveryStatuses = ${JSON.stringify(contract.deliveryStatuses)} as const;
 export type DatabaseAutomationScope = { type: typeof databaseAutomationScopeTypes[number]; viewId?: string };
-export type DatabaseAutomationEventTrigger = { type: 'events'; mode: 'any' | 'all'; conditions: Array<{ type: typeof databaseAutomationTriggerConditionTypes[number]; propertyId?: string; operator?: typeof databaseAutomationTriggerConditionOperators[number]; value?: unknown; closed?: true }> };
+export type DatabaseAutomationEventTrigger = { type: 'events'; mode: 'any' | 'all'; conditions: Array<{ type: typeof databaseAutomationTriggerConditionTypes[number]; propertyId?: string; operator?: typeof databaseAutomationTriggerConditionOperators[number]; value?: unknown; closed?: true; again?: true }> };
 export type DatabaseAutomationScheduleTrigger = { type: 'schedule'; frequency: typeof databaseAutomationScheduleFrequencies[number]; interval: number; time: string; timeZone: string; startsOn: string; endsOn?: string; endsAfter?: number; weekdays?: number[]; monthDay?: number; monthWeek?: number };
 export type DatabaseAutomationTrigger = DatabaseAutomationEventTrigger | DatabaseAutomationScheduleTrigger;
 export type DatabaseAutomationDefinitionWire = {

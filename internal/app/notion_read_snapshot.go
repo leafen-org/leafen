@@ -19,7 +19,7 @@ import (
 func runNotionReadSnapshot(ctx context.Context, app core.App, fn func(core.App) error) error {
 	err := runReadSnapshot(ctx, app, fn)
 	if isSQLiteBaseCode(err, sqlite3.SQLITE_READONLY) {
-		return app.RunInTransaction(fn)
+		return readInTransaction(app, fn)
 	}
 	return err
 }

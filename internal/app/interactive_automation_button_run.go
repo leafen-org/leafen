@@ -5,7 +5,9 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -36,11 +38,15 @@ type interactiveAutomationButtonRun struct {
 	starts       map[string]struct{}
 	copies       map[string]string
 
-	// Its deliveries, the steps it planned and the step each outcome came from: what its webhooks' first try may
-	// still change of its answer (interactiveAutomationFailedWebhook).
+	// Its deliveries, the steps it planned, the first of them its document's plannedFrom, and the step each outcome
+	// came from: what the first try of what it sends outside may still change of its answer (interactiveAutomationUnsent).
 	deliveryIDs    []string
+	guestMails     *interactiveAutomationGuestMails
 	planned        []interactiveAutomationAction
+	plannedFrom    int
 	outcomeActions []string
+	// setOff are the places outside the automations send to that the rows it writes set off, for an agent that is asked.
+	setOff []outsideGoing
 }
 
 func (run *interactiveAutomationButtonRun) prepare(app core.App, auth pageAuthorization, doc *crdt.Doc) (graphMutationInput, error) {
@@ -65,23 +71,8 @@ func (run *interactiveAutomationButtonRun) prepare(app core.App, auth pageAuthor
 		}
 		run.progress = previous.Progress
 		run.documentHash = stored.DocumentHash
-		if run.input.Undo {
-			if run.progress != nil && run.progress.Undone {
-				return run.replay(stored)
-			}
-			run.graphInput, err = interactiveAutomationUndoInput(app, auth.Page.Id, doc, run.progress)
-			run.response = interactiveAutomationExecuteResponse{Receipt: &interactiveAutomationReceipt{ExecutionID: run.input.ExecutionID}, Undone: true}
-			if err != nil {
-				return run.graphInput, err
-			}
-			rows, err := interactiveAutomationUndoRowOperations(app, auth.Workspace.OwnerID, run.progress)
-			if err != nil {
-				return run.graphInput, err
-			}
-			run.graphInput.Operations = append(run.graphInput.Operations, rows[auth.Page.Id]...)
-			delete(rows, auth.Page.Id)
-			run.progress.OtherPages = interactiveAutomationUndoOtherPages(run.user.Id, run.input.ExecutionID, rows)
-			return run.graphInput, nil
+		if run.input.turns() {
+			return run.prepareTurn(app, auth, doc)
 		}
 	}
 	if found && run.input.Cancel {
@@ -101,11 +92,19 @@ func (run *interactiveAutomationButtonRun) prepare(app core.App, auth pageAuthor
 			CanUndo: (len(run.progress.UndoBlocks) > 0 || len(run.progress.CopyJobs) > 0)}
 		return empty, nil
 	}
-	if run.input.Undo || run.input.Cancel && !found {
-		return empty, automationRunRefused("executionId names no run of this button to undo or cancel")
+	if run.input.turns() || run.input.Cancel && !found {
+		return empty, automationRunRefused("executionId names no run of this button to undo, redo or cancel")
 	}
 	source, err := loadInteractiveAutomationSource(app, auth, run.locator)
 	if err != nil {
+		return empty, err
+	}
+	// Its steps as they are opened: one that came in shut and still is stops the run before it does anything (held_things_read.go).
+	if source.Document, err = openedStepsToRun(app, auth.Workspace.WorkspaceID, source.Document); err != nil {
+		return empty, err
+	}
+	// The values it sets, by the types their properties have now.
+	if source.Document, err = stepsAsTypesNow(app, source.Document, firstNonempty(run.locator.BlockID, run.locator.PropertyID)); err != nil {
 		return empty, err
 	}
 	run.source = source
@@ -121,6 +120,11 @@ func (run *interactiveAutomationButtonRun) prepare(app core.App, auth pageAuthor
 	}
 	if err != nil {
 		return empty, err
+	}
+	if !found {
+		if err := run.refuseSteps(app, auth, normalized.Document.Actions); err != nil {
+			return empty, err
+		}
 	}
 	targetHash := automationDigest(run.locator.sourceID(), run.documentHash)
 	if found && (stored.TargetHash != targetHash || stored.DocumentHash != run.documentHash) {
@@ -187,7 +191,7 @@ func (run *interactiveAutomationButtonRun) prepare(app core.App, auth pageAuthor
 			return empty, err
 		}
 		next := run.plan.progress
-		run.planned = normalized.Document.Actions[begin:]
+		run.planned, run.plannedFrom = normalized.Document.Actions[begin:], begin
 		run.outcomeActions = interactiveAutomationOutcomeActions(run.planned, len(run.plan.Outcomes))
 		run.progress = &next
 		end := next.NextAction
@@ -232,15 +236,24 @@ func (run *interactiveAutomationButtonRun) prepare(app core.App, auth pageAuthor
 	if err := noteInteractiveAutomationUndoRows(app, auth, run.plan, run.progress); err != nil {
 		return run.graphInput, err
 	}
-	phase := interactiveAutomationPhaseID(run.user.Id, run.input.ExecutionID, run.input.ConfirmationToken+run.input.ContinuationToken, run.input.Undo)
-	writes := []interactiveAutomationOtherPageWrite{}
+	phase := interactiveAutomationPhaseID(run.user.Id, run.input.ExecutionID, run.input.phaseToken(0), run.input.Undo)
+	writes, written := []interactiveAutomationOtherPageWrite{}, slices.Clone(run.graphInput.Operations)
 	for _, other := range others {
-		writes = append(writes, interactiveAutomationOtherPageWrite{Phase: phase, PageID: other.PageID, Operations: other.Operations})
+		written = append(written, other.Operations...)
+		writes = append(writes, interactiveAutomationOtherPageWrite{Phase: phase, From: auth.Page.Id, PageID: other.PageID, Operations: other.Operations,
+			Again: run.plan.again.forPage(other.Operations)})
 	}
 	// A repeat of a phase already planned keeps that phase's writes, which
 	// are made again after it (each page records them once).
 	if len(writes) > 0 || len(run.progress.OtherPages) == 0 || run.progress.OtherPages[0].Phase != phase {
 		run.progress.OtherPages = writes
+	}
+	if holds, err := readsOutsideHeld(app); err != nil {
+		return run.graphInput, err
+	} else if holds {
+		if run.setOff, err = rowsSetOffOutside(app, written); err != nil {
+			return run.graphInput, err
+		}
 	}
 	return run.graphInput, nil
 }
@@ -260,73 +273,79 @@ func (run *interactiveAutomationButtonRun) replay(stored storedInteractiveAutoma
 }
 
 func (run *interactiveAutomationButtonRun) finish(app core.App, auth pageAuthorization, doc *crdt.Doc) error {
-	if run.input.Undo {
-		if err := restoreInteractiveAutomationArchives(app, auth, run.progress); err != nil {
-			return err
-		}
-		if err := restoreInteractiveAutomationPageIcons(app, auth, run.progress); err != nil {
-			return err
-		}
-		run.progress.Undone = true
-		run.progress.Done = true
-	} else {
-		ids := make([]string, 0, len(run.plan.Effects.Blocks))
-		for _, block := range run.plan.Effects.Blocks {
-			ids = append(ids, block.ID)
-		}
-		if len(ids) > 0 && !run.pinnedCopy {
-			if len(run.progress.UndoBlocks) == 0 && len(run.progress.CopyJobs) == 0 {
-				frontier, err := pageHistorySnapshotFrontier(app, auth.Page.Id)
-				if err != nil {
-					return err
-				}
-				run.progress.UndoHistoryCursor = frontier
-			}
-			fingerprints, err := interactiveAutomationBlockFingerprints(app, auth.Page.Id, doc, ids)
+	if run.input.turns() {
+		return run.finishTurn(app, auth)
+	}
+	ids := make([]string, 0, len(run.plan.Effects.Blocks))
+	for _, block := range run.plan.Effects.Blocks {
+		ids = append(ids, block.ID)
+	}
+	if len(ids) > 0 && !run.pinnedCopy {
+		if len(run.progress.UndoBlocks) == 0 && len(run.progress.CopyJobs) == 0 {
+			frontier, err := pageHistorySnapshotFrontier(app, auth.Page.Id)
 			if err != nil {
 				return err
 			}
-			if run.progress.UndoBlocks == nil {
-				run.progress.UndoBlocks = map[string]string{}
-			}
-			for id, digest := range fingerprints {
-				run.progress.UndoBlocks[id] = digest
-			}
+			run.progress.UndoHistoryCursor = frontier
 		}
-		// Its pages' icons set and its pages archived after this page's change, in the same transaction.
-		iconed, err := applyInteractiveAutomationPageIcons(app, auth, run.plan)
+		fingerprints, err := interactiveAutomationBlockFingerprints(app, auth.Page.Id, doc, ids)
 		if err != nil {
 			return err
 		}
-		noteInteractiveAutomationUndoIcons(run.progress, iconed)
-		archived, err := applyInteractiveAutomationArchives(app, auth, run.plan)
-		if err != nil {
-			return err
+		if run.progress.UndoBlocks == nil {
+			run.progress.UndoBlocks = map[string]string{}
 		}
-		noteInteractiveAutomationUndoArchives(run.progress, archived)
-		deliveryIDs, err := admitInteractiveAutomationButtonDeliveries(app, run.user.Id, auth, run.source, run.actions,
-			run.input.ExecutionID, time.UnixMilli(run.stored.CreatedAt).UTC())
-		if err != nil {
-			return err
-		}
-		run.delivered, run.deliveryIDs = len(deliveryIDs) > 0, deliveryIDs
-		run.response.CanUndo = (len(run.progress.UndoBlocks) > 0 || len(run.progress.CopyJobs) > 0 || len(run.progress.UndoRows) > 0 ||
-			len(run.progress.UndoArchives) > 0 || len(run.progress.UndoIcons) > 0) && !run.progress.Undone
-		run.response.Effects.Edited, run.response.Effects.Tasks, err = interactiveAutomationNoticeRows(app, &run.plan)
-		if err != nil {
-			return err
-		}
-		// Edits that left every page as it was say so, with nothing to open or take back, in a
-		// "ran" notice (a tag set to what three rows held already); one value changed
-		// counts every page it edited.
-		if len(run.response.Effects.Edited) > 0 && !interactiveAutomationRunChangedPages(run.progress) {
-			run.response.Effects.Edited, run.response.Effects.Unchanged = nil, true
-			run.response.CanUndo = (len(run.progress.UndoBlocks) > 0 || len(run.progress.CopyJobs) > 0) && !run.progress.Undone
-		} else if effects := run.response.Effects; run.plan.leftAsIs && len(effects.Edited)+len(effects.Pages)+len(effects.Blocks) == 0 {
-			// So do edits whose values name no option their properties have.
-			run.response.Effects.Unchanged = true
+		for id, digest := range fingerprints {
+			run.progress.UndoBlocks[id] = digest
 		}
 	}
+	// Its pages' icons set and its pages archived after this page's change, in the same transaction, where
+	// they are the presser's to change so.
+	left, err := admitInteractiveAutomationRowPageWrites(app, auth, &run.plan)
+	if err != nil {
+		return err
+	}
+	maps.Copy(left, run.plan.left)
+	run.progress.left = left
+	if err := run.progress.settle(&run.plan); err != nil {
+		return err
+	}
+	iconed, err := applyInteractiveAutomationPageIcons(app, auth, run.plan)
+	if err != nil {
+		return err
+	}
+	noteInteractiveAutomationUndoIcons(run.progress, iconed)
+	archived, err := applyInteractiveAutomationArchives(app, auth, run.plan)
+	if err != nil {
+		return err
+	}
+	noteInteractiveAutomationUndoArchives(run.progress, archived)
+	if err := run.countGuestMails(app, auth); err != nil {
+		return err
+	}
+	deliveryIDs, err := admitInteractiveAutomationButtonDeliveries(app, run.user.Id, auth, run.source, run.actions, run.setOff,
+		run.input.ExecutionID, time.UnixMilli(run.stored.CreatedAt).UTC(), run.guestMails)
+	if err != nil {
+		return err
+	}
+	run.delivered, run.deliveryIDs = len(deliveryIDs) > 0, deliveryIDs
+	run.response.CanUndo = (len(run.progress.UndoBlocks) > 0 || len(run.progress.CopyJobs) > 0 || len(run.progress.UndoRows) > 0 ||
+		len(run.progress.UndoArchives) > 0 || len(run.progress.UndoIcons) > 0) && !run.progress.Undone
+	run.response.Effects.Edited, run.response.Effects.Tasks, err = interactiveAutomationNoticeRows(app, &run.plan)
+	if err != nil {
+		return err
+	}
+	// Edits that left every page as it was say so, with nothing to open or take back, in a
+	// "ran" notice (a tag set to what three rows held already); one value changed
+	// counts every page it edited.
+	if len(run.response.Effects.Edited) > 0 && !interactiveAutomationRunChangedPages(run.progress) {
+		run.response.Effects.Edited, run.response.Effects.Unchanged = nil, true
+		run.response.CanUndo = (len(run.progress.UndoBlocks) > 0 || len(run.progress.CopyJobs) > 0) && !run.progress.Undone
+	} else if effects := run.response.Effects; run.plan.leftAsIs && len(effects.Edited)+len(effects.Pages)+len(effects.Blocks) == 0 {
+		// So do edits whose values name no option their properties have, or no person.
+		run.response.Effects.Unchanged = true
+	}
+	run.response.Effects.Left = run.progress.left.effects()
 	return saveInteractiveAutomationResult(app, run.stored, run.found, run.response, run.progress)
 }
 
@@ -367,19 +386,4 @@ func interactiveAutomationNoticeRows(app core.App, plan *interactiveAutomationPl
 		tasks = tasks && roles.Enabled
 	}
 	return edited, tasks, nil
-}
-
-// interactiveAutomationUndoOtherPages are the undo's writes to other pages' rows, one phase.
-func interactiveAutomationUndoOtherPages(actorID, executionID string, rows map[string][]graphOperation) []interactiveAutomationOtherPageWrite {
-	phase := interactiveAutomationPhaseID(actorID, executionID, "", true)
-	pages := make([]string, 0, len(rows))
-	for page := range rows {
-		pages = append(pages, page)
-	}
-	sort.Strings(pages)
-	writes := make([]interactiveAutomationOtherPageWrite, 0, len(pages))
-	for _, page := range pages {
-		writes = append(writes, interactiveAutomationOtherPageWrite{Phase: phase, PageID: page, Operations: rows[page]})
-	}
-	return writes
 }

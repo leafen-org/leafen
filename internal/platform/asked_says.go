@@ -2,6 +2,7 @@ package platform
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -34,7 +35,8 @@ var changeWords = map[string]worded{askedAnew: {"new", "새로"}, askedMore: {"c
 
 // standsWords say what the install alone leaves off.
 var standsWords = map[string]worded{askedShut: {"stays off, as you left it: you turn it on in Server admin → Apps", "꺼 둔 채로 둠 — 서버 관리 → 앱에서 켤 수 있음"},
-	askedBoxed: {"left off: you turn it on yourself, in Server admin → Apps", "꺼 둔 채 설치함 — 서버 관리 → 앱에서 직접 켭니다"}}
+	askedBoxed: {"left off: you turn it on yourself, in Server admin → Apps", "꺼 둔 채 설치함 — 서버 관리 → 앱에서 직접 켭니다"},
+	offByAgent: {"left off", "꺼 둠"}}
 
 // noteWords say whom a table or a set time is for (askedItem.Note).
 var noteWords = map[string]worded{askedHidden: {"only the app sees it", "앱만 봄"}, askedLocked: {"people only read it", "사람은 읽기만 함"}, askedPerPerson: {"one for each person", "사람마다 따로"}}
@@ -232,6 +234,17 @@ func actionSaid(item askedItem, language string) string {
 	return name
 }
 
+// actionsSaid is a line that names actions, each with what it does.
+func actionsSaid(words worded) func(askedFrom, []askedItem) []string {
+	return func(from askedFrom, items []askedItem) []string {
+		items = slices.Clone(items)
+		for index, each := range items {
+			items[index].Name, items[index].theirs = actionSaid(each, from.language), false
+		}
+		return named(words)(from, items)
+	}
+}
+
 // sizeSaid is a size in memory as people read one.
 func sizeSaid(bytes int, language string) string {
 	if bytes >= 1<<20 {
@@ -243,7 +256,7 @@ func sizeSaid(bytes int, language string) string {
 // usesSaid is the line of what it does as each person who allows it.
 func usesSaid(from askedFrom, items []askedItem) []string {
 	names := []string{}
-	for index, each := range items {
+	for _, each := range items {
 		title := each.Name
 		if korean := serviceNamesKo[each.Key]; korean != "" && strings.HasPrefix(from.language, "ko") {
 			title = korean
@@ -256,7 +269,7 @@ func usesSaid(from askedFrom, items []askedItem) []string {
 		if each.Key == account.AppInvitations {
 			said = worded{"sends invitations by mail", "메일로 초대 보내기"}.in(from.language)
 		}
-		if !from.uses[index].Here {
+		if slices.ContainsFunc(from.uses, func(of use) bool { return of.Service == each.Key && !of.Here }) {
 			said = notedIn(from.language, said, worded{"not on this server", "이 서버에 없음"}.in(from.language))
 		}
 		names = append(names, each.marked(from.language, said))

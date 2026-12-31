@@ -154,7 +154,10 @@ func (formulas *interactiveAutomationFormulas) resolveNotificationRecipients(
 			}
 			value, err = formulas.resolver.formulaProperty(formulas.row, property)
 		case interactiveAutomationRecipientFormula:
-			value, err = formulas.evaluateValue(source.Expression, variables)
+			unread := formulas.sight.unread
+			if value, err = formulas.evaluateValue(source.Expression, variables); formulas.sight.unread != unread {
+				value = nil // Reading a value closed to whoever runs it, it names no one.
+			}
 		default:
 			return action, automationRefused("%skind %q isn't one that names people", at, source.Kind)
 		}

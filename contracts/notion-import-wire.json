@@ -115,6 +115,7 @@
         { "goName": "notionImportIssueSyncedNotGiven", "tsName": "syncedNotGiven", "value": "synced_block_not_given" },
         { "goName": "notionImportIssueLinkNotGiven", "tsName": "linkNotGiven", "value": "link_target_not_given" },
         { "goName": "notionImportIssueTemplateNotGiven", "tsName": "templateNotGiven", "value": "template_not_given" },
+        { "goName": "notionImportIssueRowNotGiven", "tsName": "rowNotGiven", "value": "row_not_given" },
         { "goName": "notionImportIssueInvalidBlock", "tsName": "invalidBlock", "value": "block_content_invalid" },
         { "goName": "notionImportIssueSettingOmitted", "tsName": "settingOmitted", "value": "block_setting_omitted" },
         { "goName": "notionImportIssueTextLinkOmitted", "tsName": "textLinkOmitted", "value": "text_link_omitted" },
@@ -148,6 +149,7 @@
         { "goName": "notionImportIssueViewStaleHiddenProperty", "tsName": "viewStaleHiddenProperty", "value": "stale_hidden_view_property_setting_ignored" },
         { "goName": "notionImportIssueViewRowOrderUnavailable", "tsName": "viewRowOrderUnavailable", "value": "view_row_order_unavailable" },
         { "goName": "notionImportIssueViewSubitemsRelationUnknown", "tsName": "viewSubitemsRelationUnknown", "value": "view_subitems_relation_unknown" },
+        { "goName": "notionImportIssueViewSubitemsNotSaid", "tsName": "viewSubitemsNotSaid", "value": "view_subitems_not_said" },
         { "goName": "notionImportIssueSVGCleaned", "tsName": "svgCleaned", "value": "svg_file_cleaned" },
         { "goName": "notionImportIssueTableRowBlocksOmitted", "tsName": "tableRowBlocksOmitted", "value": "table_row_blocks_omitted" }
       ]
@@ -162,7 +164,8 @@
         { "goName": "notionMigrationVerifyKindLinkedView", "tsName": "linkedView", "value": "linked_view" },
         { "goName": "notionMigrationVerifyKindRelation", "tsName": "relation", "value": "relation" },
         { "goName": "notionMigrationVerifyKindCell", "tsName": "cell", "value": "cell" },
-        { "goName": "notionMigrationVerifyKindColumn", "tsName": "column", "value": "column" }
+        { "goName": "notionMigrationVerifyKindColumn", "tsName": "column", "value": "column" },
+        { "goName": "notionMigrationVerifyKindSubitem", "tsName": "subitem", "value": "subitem" }
       ]
     },
     {
@@ -174,12 +177,15 @@
         { "goName": "notionMigrationVerifySettingColumns", "tsName": "columns", "value": "columns" },
         { "goName": "notionMigrationVerifySettingWidths", "tsName": "widths", "value": "widths" },
         { "goName": "notionMigrationVerifySettingSorts", "tsName": "sorts", "value": "sorts" },
+        { "goName": "notionMigrationVerifySettingRowOrder", "tsName": "rowOrder", "value": "row_order" },
         { "goName": "notionMigrationVerifySettingFilter", "tsName": "filter", "value": "filter" },
         { "goName": "notionMigrationVerifySettingGroup", "tsName": "group", "value": "group" },
         { "goName": "notionMigrationVerifySettingOther", "tsName": "other", "value": "other" },
         { "goName": "notionMigrationVerifyEmptyInNotion", "tsName": "emptyInNotion", "value": "empty_in_notion" },
         { "goName": "notionMigrationVerifyOneWay", "tsName": "oneWay", "value": "one_way" },
-        { "goName": "notionMigrationVerifyComputed", "tsName": "computed", "value": "computed" }
+        { "goName": "notionMigrationVerifyComputed", "tsName": "computed", "value": "computed" },
+        { "goName": "notionMigrationVerifySettingParent", "tsName": "parent", "value": "parent" },
+        { "goName": "notionMigrationVerifySettingRelated", "tsName": "related", "value": "related" }
       ]
     }
   ],
@@ -666,8 +672,9 @@
         { "goName": "RunReport", "jsonName": "runReport", "goType": "notionMigrationRunReport", "tsType": "NativeNotionMigrationRunReport" },
         { "goName": "AgentHandoff", "jsonName": "agentHandoff", "goType": "bool", "tsType": "boolean" },
         { "goName": "EverDone", "jsonName": "everDone", "goType": "bool", "tsType": "boolean" },
-        { "goName": "Source", "jsonName": "source", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Source", "jsonName": "source", "goType": "string", "tsType": "string", "optional": true, "description": "What it moves from, unless Notion, named in the account's Korean or English; a screen names it in its own language (moveSourceName)." },
         { "goName": "SourceTool", "jsonName": "sourceTool", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "SourceNames", "jsonName": "sourceNames", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true, "omitWhenZero": true, "description": "The tool's names by language, as its app gives them." },
         { "goName": "FormatsLeft", "jsonName": "formatsLeft", "goType": "[]notionMigrationFormatsLeftKind", "tsType": "NativeNotionMigrationFormatsLeftKind[]" },
         { "goName": "FilesNotCopied", "jsonName": "filesNotCopied", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "FilesNotCopiedEarlier", "jsonName": "filesNotCopiedEarlier", "goType": "int", "tsType": "number", "optional": true },
@@ -727,7 +734,8 @@
         { "goName": "Values", "jsonName": "values", "goType": "[]notionMigrationReportedValue", "tsType": "NativeNotionMigrationReportedValue[]" },
         { "goName": "Truncated", "jsonName": "truncated", "goType": "bool", "tsType": "boolean" },
         { "goName": "Total", "jsonName": "total", "goType": "int", "tsType": "number", "optional": true },
-        { "goName": "Kept", "jsonName": "kept", "goType": "string", "tsType": "\"deleted_property\" | \"property\" | \"formula\"", "optional": true }
+        { "goName": "Kept", "jsonName": "kept", "goType": "string", "tsType": "\"deleted_property\" | \"property\" | \"formula\"", "optional": true },
+        { "goName": "Closed", "jsonName": "closed", "goType": "bool", "tsType": "boolean", "tsOptional": true, "omitWhenZero": true, "description": "The property's values were kept from someone who reads its database, or the database from someone who reads the report, when the report was last written: what a property deleted for good goes by. In an answer, that they are kept from whom it is told, and left out." }
       ]
     },
     {
@@ -763,7 +771,43 @@
         { "goName": "Tally", "jsonName": "tally", "goType": "*notionMigrationRunTally", "tsType": "NativeNotionMigrationRunTally | null", "optional": true },
         { "goName": "Corrected", "jsonName": "corrected", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "Moved", "jsonName": "moved", "goType": "*notionMigrationMovedCounts", "tsType": "NativeNotionMigrationMovedCounts | null", "optional": true },
-        { "goName": "LeftOut", "jsonName": "leftOut", "goType": "*int", "tsType": "number", "tsOptional": true, "omitWhenZero": true, "description": "How many things the report says couldn't move as they were; absent on a run from before it was counted." }
+        { "goName": "Overwritten", "jsonName": "overwritten", "goType": "*notionMigrationOverwritten", "tsType": "NativeNotionMigrationOverwritten", "tsOptional": true, "omitWhenZero": true, "description": "What was changed in Leafen that a run again wrote over with the source's change; absent when nothing was." },
+        { "goName": "LeftOut", "jsonName": "leftOut", "goType": "*int", "tsType": "number", "tsOptional": true, "omitWhenZero": true, "description": "How many things the report says couldn't move as they were; absent on a run from before it was counted." },
+        { "goName": "Renamed", "jsonName": "renamed", "goType": "[]notionMigrationRenamedPage", "tsType": "NativeNotionMigrationRenamedPage[]", "tsOptional": true, "omitWhenZero": true, "description": "The first pages that look renamed or moved where they came from, the old one and the new both here; none, absent." },
+        { "goName": "RenamedCount", "jsonName": "renamedCount", "goType": "int", "tsType": "number", "tsOptional": true, "omitWhenZero": true, "description": "How many there are in all." }
+      ]
+    },
+    {
+      "goName": "notionMigrationRenamedPage",
+      "tsName": "NativeNotionMigrationRenamedPage",
+      "fields": [
+        { "goName": "PageID", "jsonName": "pageId", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "Folder", "jsonName": "folder", "goType": "string", "tsType": "string", "tsOptional": true, "omitWhenZero": true, "description": "The page it is under, where the two have one name." },
+        { "goName": "NewPageID", "jsonName": "newPageId", "goType": "string", "tsType": "string" },
+        { "goName": "NewTitle", "jsonName": "newTitle", "goType": "string", "tsType": "string" },
+        { "goName": "NewFolder", "jsonName": "newFolder", "goType": "string", "tsType": "string", "tsOptional": true, "omitWhenZero": true }
+      ]
+    },
+    {
+      "goName": "notionMigrationOverwritten",
+      "tsName": "NativeNotionMigrationOverwritten",
+      "fields": [
+        { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" },
+        { "goName": "Places", "jsonName": "places", "goType": "[]notionMigrationOverwrittenPlace", "tsType": "NativeNotionMigrationOverwrittenPlace[]", "description": "The first of them; one on a page deleted since, or closed to the reader, is only counted." }
+      ]
+    },
+    {
+      "goName": "notionMigrationOverwrittenPlace",
+      "tsName": "NativeNotionMigrationOverwrittenPlace",
+      "fields": [
+        { "goName": "PageID", "jsonName": "pageId", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "BlockID", "jsonName": "blockId", "goType": "string", "tsType": "string", "description": "The block on the page; empty for a cell of a row." },
+        { "goName": "Column", "jsonName": "column", "goType": "string", "tsType": "string", "description": "A cell's column." },
+        { "goName": "Words", "jsonName": "words", "goType": "string", "tsType": "string", "description": "What it says now." },
+        { "goName": "Was", "jsonName": "was", "goType": "string", "tsType": "string", "description": "What it said before, as somebody here had changed it." },
+        { "goName": "PropertyID", "jsonName": "propertyId", "goType": "string", "tsType": "string", "tsOptional": true, "omitWhenZero": true, "description": "The property of that column." }
       ]
     },
     {
@@ -835,7 +879,28 @@
         { "goName": "Leafen", "jsonName": "leafen", "goType": "string", "tsType": "string" },
         { "goName": "Reason", "jsonName": "reason", "goType": "string", "tsType": "string" },
         { "goName": "Fix", "jsonName": "fix", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "Dropped", "jsonName": "dropped", "goType": "[]notionMigrationVerifyDropped", "tsType": "NativeNotionMigrationVerifyDropped[]", "optional": true, "omitWhenZero": true }
+        { "goName": "Dropped", "jsonName": "dropped", "goType": "[]notionMigrationVerifyDropped", "tsType": "NativeNotionMigrationVerifyDropped[]", "optional": true, "omitWhenZero": true },
+        { "goName": "About", "jsonName": "about", "goType": "*notionMigrationVerifyAbout", "tsType": "NativeNotionMigrationVerifyAbout", "tsOptional": true, "omitWhenZero": true, "description": "What it speaks of, as the check keeps it to tell it only to those who may see all of that. No answer carries it." },
+        { "goName": "Closed", "jsonName": "closed", "goType": "bool", "tsType": "boolean", "tsOptional": true, "omitWhenZero": true, "description": "It speaks of something closed to whom it is told: its title and both values are left out, not empty." }
+      ]
+    },
+    {
+      "goName": "notionMigrationVerifyAbout",
+      "tsName": "NativeNotionMigrationVerifyAbout",
+      "fields": [
+        { "goName": "Page", "jsonName": "page", "goType": "string", "tsType": "string", "description": "The page or row to look at." },
+        { "goName": "Pages", "jsonName": "pages", "goType": "[]string", "tsType": "string[]", "tsOptional": true, "omitWhenZero": true, "description": "Pages and rows it names." },
+        { "goName": "Cells", "jsonName": "cells", "goType": "[]notionMigrationVerifyCellAbout", "tsType": "NativeNotionMigrationVerifyCellAbout[]", "tsOptional": true, "omitWhenZero": true, "description": "Cells it says the value of." },
+        { "goName": "Names", "jsonName": "names", "goType": "[]string", "tsType": "string[]", "tsOptional": true, "omitWhenZero": true, "description": "Properties it names." },
+        { "goName": "Sources", "jsonName": "sources", "goType": "[]string", "tsType": "string[]", "tsOptional": true, "omitWhenZero": true, "description": "Other data sources a computed value reads rows of." }
+      ]
+    },
+    {
+      "goName": "notionMigrationVerifyCellAbout",
+      "tsName": "NativeNotionMigrationVerifyCellAbout",
+      "fields": [
+        { "goName": "RowID", "jsonName": "row", "goType": "string", "tsType": "string" },
+        { "goName": "PropertyID", "jsonName": "property", "goType": "string", "tsType": "string" }
       ]
     },
     {
@@ -846,7 +911,9 @@
         { "goName": "Notion", "jsonName": "notion", "goType": "string", "tsType": "string" },
         { "goName": "Say", "jsonName": "say", "goType": "string", "tsType": "string", "optional": true, "omitWhenZero": true },
         { "goName": "Why", "jsonName": "why", "goType": "string", "tsType": "string" },
-        { "goName": "Cut", "jsonName": "cut", "goType": "bool", "tsType": "boolean", "optional": true, "omitWhenZero": true }
+        { "goName": "Cut", "jsonName": "cut", "goType": "bool", "tsType": "boolean", "optional": true, "omitWhenZero": true },
+        { "goName": "Properties", "jsonName": "properties", "goType": "[]string", "tsType": "string[]", "tsOptional": true, "omitWhenZero": true, "description": "The properties here it speaks of, as the check keeps them. No answer carries them." },
+        { "goName": "Closed", "jsonName": "closed", "goType": "bool", "tsType": "boolean", "tsOptional": true, "omitWhenZero": true, "description": "It speaks of a property closed to whom it is told: what it says is left out." }
       ]
     },
     {

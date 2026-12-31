@@ -113,7 +113,7 @@ func readPageVerification(event *core.RequestEvent) error {
 	if err != nil {
 		return wikiAPIError(event, err, "authorize-verification")
 	}
-	wire, err := loadVerification(event.App, target)
+	wire, err := loadVerificationAsRead(event.App, user.Id, target)
 	if err != nil {
 		return wikiAPIError(event, err, "read-verification")
 	}
@@ -141,7 +141,7 @@ func writePageVerification(event *core.RequestEvent) error {
 		if err := applyVerification(txApp, user.Id, target, input, time.Now().UTC()); err != nil {
 			return err
 		}
-		wire, err = loadVerification(txApp, target)
+		wire, err = loadVerificationAsRead(txApp, user.Id, target)
 		return err
 	})
 	if err != nil {
@@ -208,9 +208,24 @@ func loadStoredVerification(app core.App, target verificationTarget) (storedPage
 	return stored, way, err
 }
 
-// loadVerification reads a verification and its owners in their order: a
+// loadVerificationAsRead is a verification as its reader is told of it, its
+// owners named as the workspace's people are (nameVerificationPeople).
+func loadVerificationAsRead(app core.App, readerID string, target verificationTarget) (pageVerificationWire, error) {
+	wire, err := loadVerification(app, target)
+	if err != nil {
+		return wire, err
+	}
+	stored, _, err := loadStoredVerification(app, target)
+	if err != nil {
+		return wire, err
+	}
+	return wire, nameVerificationPeople(app, readerID, stored.WorkspaceID, [][]pageVerificationOwner{wire.Owners}, nil)
+}
+
+// loadVerification reads a verification and its owners' IDs in their order: a
 // page verified by its Verification property has its Owner values as they
 // read (verificationOwnersAsRead), another page or a database those it names.
+// Who they are is its reader's to be told (loadVerificationAsRead).
 func loadVerification(app core.App, target verificationTarget) (pageVerificationWire, error) {
 	pageID := target.PageID
 	stored, way, err := loadStoredVerification(app, target)
@@ -224,19 +239,15 @@ func loadVerification(app core.App, target verificationTarget) (pageVerification
 			return pageVerificationWire{}, readErr
 		}
 		err = app.DB().NewQuery(`
-			SELECT [[owner]].[[value]] AS [[user_id]], COALESCE([[user]].[[name]], '') AS [[name]],
-				COALESCE([[user]].[[email]], '') AS [[email]]
-			FROM json_each({:owners}) AS [[owner]]
-			LEFT JOIN {{users}} AS [[user]] ON [[user]].[[id]] = [[owner]].[[value]]
-			WHERE [[owner]].[[type]] = 'text'
+			SELECT [[owner]].[[user_id]]
+			FROM (SELECT [[key]], CASE WHEN [[type]] = 'text' THEN [[value]] ELSE json_extract([[value]], '$.userId') END AS [[user_id]]
+				FROM json_each({:owners}) WHERE [[type]] IN ('text', 'object')) AS [[owner]]
+			WHERE COALESCE([[owner]].[[user_id]], '') != ''
 			ORDER BY [[owner]].[[key]] LIMIT {:limit}
 		`).Bind(dbx.Params{"owners": value, "limit": maxWikiOwnersPerPage}).All(&owners)
 	} else {
 		err = app.DB().NewQuery(`
-			SELECT [[owner]].[[user_id]], COALESCE([[user]].[[name]], '') AS [[name]],
-				COALESCE([[user]].[[email]], '') AS [[email]]
-			FROM {{leafen_wiki_page_owners}} AS [[owner]]
-			LEFT JOIN {{users}} AS [[user]] ON [[user]].[[id]] = [[owner]].[[user_id]]
+			SELECT [[owner]].[[user_id]] FROM {{leafen_wiki_page_owners}} AS [[owner]]
 			WHERE [[owner]].[[page_id]] = {:pageId} AND [[owner]].[[data_source_id]] = {:dataSourceId}
 			ORDER BY [[owner]].[[position]], [[owner]].[[user_id]] LIMIT {:limit}
 		`).Bind(dbx.Params{"pageId": pageID, "dataSourceId": target.DataSourceID, "limit": maxWikiOwnersPerPage}).All(&owners)
@@ -325,7 +336,11 @@ func applyVerification(
 		if verificationCurrent(verifiedAt, expiresAt, now) && len(owners) == 0 {
 			return wikiRefused("owners is empty: a verified page keeps at least one owner")
 		}
-		if err := requirePageVerificationOwnersInWorkspace(app, stored.WorkspaceID, owners); err != nil {
+		// One an archive brought by name stays one while the others change.
+		added := slices.DeleteFunc(slices.Clone(owners), func(owner string) bool {
+			return validImportedPeopleSourceID(owner) && slices.Contains(current, owner)
+		})
+		if err := requirePageVerificationOwnersInWorkspace(app, stored.WorkspaceID, added); err != nil {
 			return err
 		}
 	default:
@@ -334,85 +349,18 @@ func applyVerification(
 	}
 
 	if !slices.Equal(owners, current) {
-		if _, err := app.DB().NewQuery(`DELETE FROM {{leafen_wiki_page_owners}}
-			WHERE [[page_id]] = {:pageId} AND [[data_source_id]] = {:dataSourceId}`).
-			Bind(dbx.Params{"pageId": pageID, "dataSourceId": dataSourceID}).Execute(); err != nil {
+		if err := setVerificationOwners(app, target, owners, now); err != nil {
 			return err
 		}
-		for position, owner := range owners {
-			// A page outside a wiki, or a database's page, is its owners' root.
-			if _, err := app.DB().NewQuery(`INSERT INTO {{leafen_wiki_page_owners}}
-				([[page_id]], [[data_source_id]], [[root_page_id]], [[user_id]], [[position]], [[created_at]])
-				VALUES ({:pageId}, {:dataSourceId}, {:pageId}, {:userId}, {:position}, {:now})`).Bind(dbx.Params{
-				"pageId": pageID, "dataSourceId": dataSourceID, "userId": owner, "position": position, "now": now.UnixMilli(),
-			}).Execute(); err != nil {
-				return err
-			}
-		}
 	}
+	next := stored
+	next.VerifiedAt, next.VerifiedBy, next.ExpiresAt, next.Generation = verifiedAt, verifiedBy, expiresAt, generation
 	if generation != stored.Generation {
-		// A new verification ends what the last one scheduled: its turn in
-		// the queue and the reminders it has still to send.
-		millis := now.UnixMilli()
-		cancelled := dbx.Params{"pageId": pageID, "dataSourceId": dataSourceID, "now": millis}
-		if _, err := app.DB().NewQuery(`
-			UPDATE {{leafen_wiki_verification_queue}}
-			SET [[status]] = 'cancelled', [[lease_token]] = '', [[lease_until]] = 0,
-				[[completed_at]] = {:now}, [[updated_at]] = {:now}
-			WHERE [[page_id]] = {:pageId} AND [[data_source_id]] = {:dataSourceId}
-				AND [[status]] NOT IN ('completed', 'cancelled', 'failed')
-		`).Bind(cancelled).Execute(); err != nil {
+		if err := scheduleVerification(app, target, next, now); err != nil {
 			return err
 		}
-		if _, err := app.DB().NewQuery(`
-			UPDATE {{leafen_wiki_verification_email_deliveries}}
-			SET [[status]] = 'cancelled', [[lease_token]] = '', [[lease_until]] = 0, [[updated_at]] = {:now}
-			WHERE [[page_id]] = {:pageId} AND [[data_source_id]] = {:dataSourceId}
-				AND [[status]] NOT IN ('sent', 'skipped', 'failed', 'cancelled')
-		`).Bind(cancelled).Execute(); err != nil {
-			return err
-		}
-		if verified && expiresAt != "" {
-			until, _ := time.Parse(time.RFC3339Nano, expiresAt)
-			due := until.UnixMilli()
-			if _, err := app.DB().NewQuery(`
-				INSERT INTO {{leafen_wiki_verification_queue}}
-					([[page_id]], [[data_source_id]], [[generation]], [[workspace_id]], [[due_at]], [[status]], [[attempts]],
-					 [[next_attempt_at]], [[lease_token]], [[lease_until]], [[error_code]], [[expired_at]],
-					 [[completed_at]], [[created_at]], [[updated_at]])
-				VALUES ({:pageId}, {:dataSourceId}, {:generation}, {:workspaceId}, {:due}, 'ready', 0, {:due}, '', 0, '', 0, 0, {:now}, {:now})
-			`).Bind(dbx.Params{
-				"pageId": pageID, "dataSourceId": dataSourceID, "generation": generation, "workspaceId": stored.WorkspaceID,
-				"due": due, "now": millis,
-			}).Execute(); err != nil {
-				return err
-			}
-			notifyWikiVerificationAfterCommit(app)
-		}
 	}
-	update := `UPDATE {{leafen_pages}}
-		SET [[verified_at]] = {:verifiedAt}, [[verified_by]] = {:verifiedBy},
-			[[verification_expires_at]] = {:expiresAt}, [[wiki_verification_generation]] = {:generation},
-			[[wiki_revision]] = [[wiki_revision]] + 1
-		WHERE [[id]] = {:pageId} AND [[wiki_revision]] = {:revision}`
-	if dataSourceID != "" {
-		update = `UPDATE {{leafen_data_sources}}
-		SET [[verified_at]] = {:verifiedAt}, [[verified_by]] = {:verifiedBy},
-			[[verification_expires_at]] = {:expiresAt}, [[verification_generation]] = {:generation},
-			[[verification_revision]] = [[verification_revision]] + 1
-		WHERE [[id]] = {:dataSourceId} AND [[verification_revision]] = {:revision}`
-	}
-	result, err := app.DB().NewQuery(update).Bind(dbx.Params{
-		"verifiedAt": verifiedAt, "verifiedBy": verifiedBy, "expiresAt": expiresAt, "generation": generation,
-		"pageId": pageID, "dataSourceId": dataSourceID, "revision": stored.Revision,
-	}).Execute()
-	if err != nil {
-		return err
-	}
-	if changed, _ := result.RowsAffected(); changed != 1 {
-		return errVerificationRevisionMoved
-	}
-	return nil
+	return saveVerification(app, target, stored.Revision, next)
 }
 
 // requirePageVerificationOwnersInWorkspace holds a page's owners to the

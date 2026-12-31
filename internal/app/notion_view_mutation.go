@@ -75,24 +75,44 @@ func notionViewOperation(location notionViewLocation, name, position string, con
 	}}
 }
 
-func applyNotionViewMutation(
-	event *core.RequestEvent, ygo *pocketBaseYgoPersistence, identity notionOAuthBearerIdentity,
-	pageID, sourcePageID, kind string, operations []graphOperation,
-) error {
-	return applyNotionViewMutationThen(event, ygo, identity, pageID, sourcePageID, kind, operations, nil)
+// notionViewChangeAsItStands does a request's change of a view to the view as
+// it stands when it is written. The request made it from the view as it was
+// read: what it left alone — the view's place, its layout, the widgets put on
+// a dashboard since — stays as others have it by now, and a setting it gave
+// is as it gave it.
+func notionViewChangeAsItStands(app core.App, read notionViewLocation, name string, config json.RawMessage) (graphOperation, error) {
+	now, err := loadNotionViewLocationByID(app, read.WorkspaceID, read.ID)
+	if err != nil {
+		return graphOperation{}, err
+	}
+	settings := [3]map[string]any{}
+	for index, raw := range []string{read.Config, string(config), now.Config} {
+		if settings[index], err = databaseJSONObject([]byte(raw)); err != nil {
+			return graphOperation{}, err
+		}
+	}
+	was, given, stands := settings[0], settings[1], settings[2]
+	for key := range was {
+		if _, kept := given[key]; !kept {
+			delete(stands, key)
+		}
+	}
+	for key, value := range given {
+		if !graphViewValuesEqual(graphViewMergeValue(was, key), value) {
+			stands[key] = value
+		}
+	}
+	if name == read.Name {
+		name = now.Name
+	}
+	encoded, err := json.Marshal(stands)
+	return notionViewOperation(now, name, now.Position, encoded), err
 }
 
-// applyNotionViewMutationThen also runs then, a write outside the graph (a form's link), in its transaction.
-func applyNotionViewMutationThen(
-	event *core.RequestEvent, ygo *pocketBaseYgoPersistence, identity notionOAuthBearerIdentity,
-	pageID, sourcePageID, kind string, operations []graphOperation,
-	then func(core.App, pageAuthorization) error,
-) error {
-	return applyNotionViewMutationLinking(event, ygo, identity, pageID, sourcePageID, kind, operations, then, nil)
-}
-
-// applyNotionViewMutationLinking also adds, when link is given, what it adds
-// from the page as it stands (notionViewLinkInput).
+// applyNotionViewMutationLinking writes a change to views and, when given,
+// runs then, a write outside the graph (a form's link), in its transaction;
+// link gives the change as the page stands when it is written, with what it
+// adds from there (notionViewLinkInput).
 func applyNotionViewMutationLinking(
 	event *core.RequestEvent, ygo *pocketBaseYgoPersistence, identity notionOAuthBearerIdentity,
 	pageID, sourcePageID, kind string, operations []graphOperation,
@@ -211,7 +231,7 @@ func serveNotionViewCreate(event *core.RequestEvent, ygo *pocketBaseYgoPersisten
 	// does, so its rows show newest first, as Notion's (seen 2026-11-11: a
 	// view the API made without sorts showed A1,R4,R3,R2,R1 while the
 	// default view held A1 where it was made, R4,R3,A1,R2,R1).
-	config, err := notionViewUpdatedConfig(event.App, workspace.Identity.PrincipalID, created, string(notionCreatedViewConfig()), input.Filter, input.Sorts, input.QuickFilters, configuration)
+	config, err := notionViewUpdatedConfig(event, workspace.Identity.PrincipalID, created, string(notionCreatedViewConfig()), input.Filter, input.Sorts, input.QuickFilters, configuration)
 	if err == nil {
 		config, err = notionAPICreatedViewConfig(event.App, workspace.Identity.PrincipalID, created, config)
 	}
@@ -238,17 +258,31 @@ func serveNotionViewCreate(event *core.RequestEvent, ygo *pocketBaseYgoPersisten
 	if err != nil {
 		return notionDataSourceMutationError(event, err)
 	}
-	operations, err := notionPlacedTabOperations(event.App, workspace.Identity.WorkspaceID, database.InternalID,
-		*notionViewOperation(created, created.Name, "", config).View, placement.notionTabPlacement)
-	if errors.Is(err, errNotionTabAnchorMissing) {
-		err = notionViewNotInDatabase(placement.anchorShown)
+	placed := func(app core.App) ([]graphOperation, error) {
+		operations, err := notionPlacedTabOperations(app, workspace.Identity.WorkspaceID, database.InternalID,
+			*notionViewOperation(created, created.Name, "", config).View, placement.notionTabPlacement)
+		if errors.Is(err, errNotionTabAnchorMissing) {
+			err = notionViewNotInDatabase(placement.anchorShown)
+		}
+		return operations, err
 	}
+	operations, err := placed(event.App)
 	if err != nil {
 		return notionDataSourceMutationError(event, err)
 	}
 	if err := applyNotionViewMutationLinking(event, ygo, workspace.Identity, created.PageID, created.SourcePageID, "create", operations,
 		notionViewFormAudienceSaver(workspace.Identity.PrincipalID, created, formAudience, formSettings.access),
-		notionViewLinkInput(holder, sourceID, member)); err != nil {
+		func(txApp core.App, authorization pageAuthorization, doc *crdt.Doc, written graphMutationInput) (_ graphMutationInput, err error) {
+			// Among the tabs as they stand when it is written: numbered afresh from those read before, they went back to
+			// their settings of then, a dashboard to its rows.
+			if written.Operations, err = placed(txApp); err != nil {
+				return written, err
+			}
+			if link := notionViewLinkInput(holder, sourceID, member); link != nil {
+				return link(txApp, authorization, doc, written)
+			}
+			return written, nil
+		}); err != nil {
 		return notionDataSourceMutationError(event, err)
 	}
 	return answerNotionWrittenView(event, created)
@@ -291,12 +325,13 @@ type notionViewTabPlacement struct {
 // notionViewUpdatedConfig applies an official filter, sorts and configuration
 // to a native view config, keeping its other settings.
 func notionViewUpdatedConfig(
-	app core.App, readerID string, location notionViewLocation, current string, filter, sorts, quickFilters, configuration json.RawMessage,
+	event *core.RequestEvent, readerID string, location notionViewLocation, current string, filter, sorts, quickFilters, configuration json.RawMessage,
 ) (json.RawMessage, error) {
-	scope, err := notionViewReaderScope(app, location, readerID)
+	scope, err := notionViewReaderScope(event.App, location, readerID)
 	if err != nil {
 		return nil, err
 	}
+	scope.statusGroups = notionAPIReadingOf(event.Request).StatusGroups
 	return scope.updatedViewConfig(location.Type, current, filter, sorts, quickFilters, configuration)
 }
 
@@ -391,7 +426,7 @@ func serveNotionViewUpdate(event *core.RequestEvent, ygo *pocketBaseYgoPersisten
 			return notionDataSourceMutationError(event, err)
 		}
 	}
-	config, err := notionViewUpdatedConfig(event.App, workspace.Identity.PrincipalID, location, current, input.Filter, input.Sorts, input.QuickFilters, configuration)
+	config, err := notionViewUpdatedConfig(event, workspace.Identity.PrincipalID, location, current, input.Filter, input.Sorts, input.QuickFilters, configuration)
 	if err == nil {
 		config, err = withNotionViewAPIFields(location.Type, config, input.Configuration, false)
 	}
@@ -415,9 +450,14 @@ func serveNotionViewUpdate(event *core.RequestEvent, ygo *pocketBaseYgoPersisten
 			return notionDataSourceMutationError(event, err)
 		}
 	}
-	if err := applyNotionViewMutationThen(event, ygo, workspace.Identity, location.PageID, location.SourcePageID, "update",
+	if err := applyNotionViewMutationLinking(event, ygo, workspace.Identity, location.PageID, location.SourcePageID, "update",
 		[]graphOperation{notionViewOperation(location, name, location.Position, config)},
-		notionViewFormAudienceSaver(workspace.Identity.PrincipalID, location, formAudience, formSettings.access)); err != nil {
+		notionViewFormAudienceSaver(workspace.Identity.PrincipalID, location, formAudience, formSettings.access),
+		func(txApp core.App, _ pageAuthorization, _ *crdt.Doc, written graphMutationInput) (graphMutationInput, error) {
+			changed, err := notionViewChangeAsItStands(txApp, location, name, config)
+			written.Operations = []graphOperation{changed}
+			return written, err
+		}); err != nil {
 		return notionDataSourceMutationError(event, err)
 	}
 	location.Name = name
@@ -447,7 +487,16 @@ func serveNotionViewDelete(event *core.RequestEvent, ygo *pocketBaseYgoPersisten
 	if err != nil {
 		return notionViewReadError(event, err)
 	}
-	if err := applyNotionViewMutation(event, ygo, workspace.Identity, location.PageID, location.SourcePageID, "delete", operations); err != nil {
+	// Its database as it stands when it is written, one deleted by a request beside this one gone from it by then.
+	err = applyNotionViewMutationLinking(event, ygo, workspace.Identity, location.PageID, location.SourcePageID, "delete", operations, nil,
+		func(txApp core.App, _ pageAuthorization, _ *crdt.Doc, written graphMutationInput) (_ graphMutationInput, err error) {
+			written.Operations, err = notionViewDeleteOperations(txApp, location)
+			return written, err
+		})
+	if errors.Is(err, errNotionViewKeepsOne) {
+		return notionPageValidationError(event, notionViewKeepsOneMessage)
+	}
+	if err != nil {
 		return notionDataSourceMutationError(event, err)
 	}
 	return writeNotionJSON(event, http.StatusOK, reference)

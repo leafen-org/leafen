@@ -64,7 +64,7 @@ func databaseRelationsEmptied(app core.App, conversionIDs []string) (map[string]
 			+ (SELECT COUNT(*) FROM {{leafen_database_property_conversion_cells}} [[kept]]
 				WHERE [[kept]].[[conversion_id]] = [[conversion]].[[id]]
 					AND [[kept]].[[value_type]] = {:relation} AND [[kept]].[[value]] NOT IN ('', '[]', 'null')
-					AND ` + untrashed("[[kept]].[[row_id]]") + `) AS [[cells]]
+					AND ` + databasePropertyConversionOfRowSQL("[[kept]].[[row_id]]") + ` AND ` + untrashed("[[kept]].[[row_id]]") + `) AS [[cells]]
 		FROM {{leafen_database_property_conversions}} [[conversion]]
 		WHERE [[conversion]].[[id]] IN (SELECT [[value]] FROM json_each({:ids}))
 	`).Bind(dbx.Params{"relation": graphValueTypeRelation, "ids": string(encoded)}).All(&rows); err != nil {

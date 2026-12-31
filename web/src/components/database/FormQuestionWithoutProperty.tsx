@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { AlignLeftIcon, ArrowsUpDownStackedIcon, ChevronDown, ChevronRight, DatabaseCylinderIcon, DataPathIcon, DotsHorizontal, MoreAppsIcon, Trash, X } from "@/icons/leafen";
+import { AlignLeftIcon, ArrowsUpDownStackedIcon, ChevronDown, ChevronRight, DatabaseCylinderIcon, DataPathIcon, DotsHorizontal, MoreAppsIcon, RoundCloseIcon, Trash } from "@/icons/leafen";
+import { FollowedTextarea } from "@/components/FollowedField";
 import { SwitchMark } from "@/components/Switch";
 import { PopoverLayer } from "@/lib/popoverLayer";
 import { placeAround, placeBeside, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
@@ -66,9 +67,9 @@ export function FormQuestionWithoutProperty({ question, atOnce, properties, labe
       onClick={(event) => { if (!menuOpen && pressOpensOptions(event.target, card.current)) setMenuOpen(true); }}>
       <div className={styles.questionTitleRow}>
         <span className={styles.questionTitleField}>
-          <textarea rows={1} className={styles.questionTitle} value={question.label} aria-label={t("label")} {...ownWords()}
+          <FollowedTextarea oneLine rows={1} className={styles.questionTitle} words={question.label} aria-label={t("label")} {...ownWords()}
             onKeyDown={(event) => { if (fieldEnter(event)) event.preventDefault(); }}
-            onChange={(event) => onChange({ label: event.target.value.replace(/[\r\n]+/gu, " "), syncWithPropertyName: false })} />
+            onWords={(label) => onChange({ label, syncWithPropertyName: false })} />
         </span>
         <button ref={menuButton} type="button" className={styles.questionMenuButton} aria-label={t("editQuestion")} title={t("editQuestion")}
           aria-haspopup="dialog" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
@@ -81,7 +82,7 @@ export function FormQuestionWithoutProperty({ question, atOnce, properties, labe
           style={popoverPlacementStyle(place)} data-form-question-menu>
           <div className={`${formStyles.addMenuHeader} ${styles.questionMenuHead}`}>
             <span>{t("questionOptions")}</span>
-            <button type="button" aria-label={t("common:actions.close")} onClick={() => setMenuOpen(false)}><X size="tiny" aria-hidden="true" /></button>
+            <button type="button" aria-label={t("common:actions.close")} onClick={() => setMenuOpen(false)}><RoundCloseIcon size="tiny" aria-hidden="true" /></button>
           </div>
           {waits(<MarkOf d={REQUIRED_MARK} />, t("answerRequired"), <SwitchMark on={false} />, true)}
           {waits(<AlignLeftIcon aria-hidden="true" />, t("description"), <SwitchMark on={false} />, true)}

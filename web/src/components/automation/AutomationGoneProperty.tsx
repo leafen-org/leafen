@@ -87,6 +87,11 @@ export function GonePropertyMark({ propertyId, fallback }: { propertyId: string;
   return <span className={styles.mark} data-automation-gone-mark><GonePropertyGlyph propertyId={propertyId} fallback={fallback} /></span>;
 }
 
+/** The same mark for a property that is there, whose condition is to be chosen again. */
+export function AgainPropertyMark({ property }: { property: DbProperty }) {
+  return <span className={styles.mark} data-automation-again-mark><PropertyIcon property={property} size="small" /></span>;
+}
+
 /**
  * What pressing a deleted property's card opens: 266 wide 8px under the card at its start, the first row lit —
  * "↩ 속성 복원" while it can come back, then "🗑 조건 삭제" or "작업 삭제";

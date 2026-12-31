@@ -3,22 +3,28 @@ import { spotControls } from "@/lib/focusThroughWaits";
 import { isTextField } from "@/lib/menuKeyboard";
 import { layerOpenOver, onLayersChanged } from "@/lib/overlayLayer";
 import { useOptionalProductToast } from "@/lib/productToast";
-import { afterOwnWrites } from "@/lib/ownWritesInFlight";
+import { afterOwnWrites, ownWritesInFlight } from "@/lib/ownWritesInFlight";
 import { onServerAnswersAgain } from "@/lib/serverAnswers";
-import { onServerSettingsChanged, ownServerSettingsChangeJustMade } from "@/lib/serverSettingsEvents";
+import { onServerSettingsChangedElsewhere, ownServerSettingsChangeJustMade } from "@/lib/serverSettingsEvents";
 import { onSettingsNoAnswer, type SettingsNoAnswer } from "@/lib/settingsErrors";
 import { keepShownOnce, leaveShownOnce } from "@/lib/shownOnce";
 import { onUncertainWritesSettled } from "@/lib/uncertainWrites";
-import { settingsChangesUnsaved } from "./settingsUnsaved";
+import { fieldHoldsWords, settingsChangesUnsaved } from "./settingsUnsaved";
 import type { WorkspaceSettingsAccess } from "./WorkspaceSettingsPage";
 
 // The server's sections that read what they show themselves, drawn again
 // when the server's settings changed elsewhere (lib/serverSettingsEvents.ts)
-// while nothing is being written in them: a field in use or holding text (a
-// search, a new account's form) keeps the section as it is. Remote access
-// follows in place, and the sections the window's server settings draw take
+// while nothing is being written in them: a field in use or holding what
+// someone wrote (a search, a new account's form) keeps the section as it is
+// until it is left, saved or gone. One showing what the server keeps says so (asSaved) and holds
+// nothing up (2026-12-30: the day's number of mails, always there, kept an app
+// installed elsewhere from ever showing). Remote access and the accounts
+// follow in place, and the sections the window's server settings draw take
 // them as they are read again (useAdministratorAccess.ts).
-const SERVER_SECTIONS_READ_AGAIN = new Set(["server-data", "server-standby", "server-restore", "server-users", "server-apps", "server-audit"]);
+const SERVER_SECTIONS_READ_AGAIN = new Set(["server-data", "server-standby", "server-restore", "server-apps", "server-audit"]);
+// How long what a press answered stays in its section, as long as a notice does,
+// and how often a section with something written in it is looked at again.
+const ANSWER_READ_MS = 5_000;
 
 /**
  * The settings window's section read again once the server answers after a
@@ -60,6 +66,13 @@ export function useSettingsReadAgain(
     // after a request the server didn't answer, not for a server setting
     // changed elsewhere, which the section reads itself.
     let withWindow = false;
+    // Whether the read is only for a server setting changed elsewhere, which
+    // what was written in the section meanwhile holds up.
+    let serverOnly = false;
+    // Whether such a change isn't shown yet: whatever else the section was to
+    // be read for, one held up by what is written shows it afterwards.
+    let owed = false;
+    const heldByWords = () => { if (owed) readServerSectionLater(); };
     const waitForLayers = () => {
       waiting?.();
       let frame = 0;
@@ -68,7 +81,7 @@ export function useSettingsReadAgain(
         if (frame || (now && layerOpenOver(now))) return;
         // What closed hands the focus back first, as late as its next frame,
         // so the section drawn again keeps it on the control it went to.
-        frame = window.requestAnimationFrame(() => { frame = window.requestAnimationFrame(read); });
+        frame = window.requestAnimationFrame(() => { frame = window.requestAnimationFrame(readOn); });
       });
       waiting = () => { stopListening(); window.cancelAnimationFrame(frame); };
     };
@@ -76,22 +89,41 @@ export function useSettingsReadAgain(
       waiting?.();
       waiting = undefined;
       const panel = panelRef.current;
-      if (settingsChangesUnsaved()) return;
+      if (settingsChangesUnsaved()) { heldByWords(); return; }
       if (panel && layerOpenOver(panel)) { waitForLayers(); return; }
       const active = document.activeElement;
       if (panel && active instanceof HTMLElement && panel.contains(active) && (isTextField(active) || active.isContentEditable)) {
-        const left = () => read();
+        const left = () => readOn();
         active.addEventListener("focusout", left, { once: true });
         waiting = () => active.removeEventListener("focusout", left);
         return;
       }
+      const whole = withWindow;
       const draw = () => {
+        // What was pressed as a menu or a question closed lands first, and says
+        // how it went where it was pressed: drawn anew under it, the section
+        // dropped the answer. It stays to be read before the section is drawn
+        // with what changed elsewhere, which it still lacks. A server near by
+        // may have answered already.
+        if (ownWritesInFlight() || (!whole && ownServerSettingsChangeJustMade())) {
+          let left = false;
+          waiting = () => { left = true; };
+          void afterOwnWrites().then(() => {
+            if (left) return;
+            waiting = undefined;
+            if (whole) draw();
+            else readServerSectionLater();
+          });
+          return;
+        }
         // Not over typing begun meanwhile.
         const now = panelRef.current;
         const typing = document.activeElement instanceof HTMLElement && now?.contains(document.activeElement)
           && (isTextField(document.activeElement) || document.activeElement.isContentEditable);
-        if (!now || typing || settingsChangesUnsaved()) return;
+        if (!now) return;
+        if (typing || settingsChangesUnsaved()) { heldByWords(); return; }
         if (layerOpenOver(now)) { waitForLayers(); return; }
+        owed = false;
         heldPlace.current = placeIn(now);
         keepShownOnce();
         setReadAgain((count) => count + 1);
@@ -108,6 +140,29 @@ export function useSettingsReadAgain(
       // first; a section drawn before it would show the name read before.
       void workspaceRefreshRef.current().catch(() => undefined).finally(draw);
     };
+    // A read that waited goes on as it was asked for.
+    const readOn = () => {
+      waiting?.();
+      waiting = undefined;
+      if (serverOnly) readServerSection();
+      else read();
+    };
+    const readServerSection = () => {
+      if (!SERVER_SECTIONS_READ_AGAIN.has(sectionRef.current)) return;
+      owed = true;
+      if (!waiting) serverOnly = true;
+      const panel = panelRef.current;
+      const written = panel && [...panel.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")]
+        .some((field) => isTextField(field) && field.type !== "hidden" && (field === document.activeElement || fieldHoldsWords(field)));
+      // The change is shown once what was written is saved or gone; a wait
+      // already there ends in a read, which shows it too.
+      if (!written && !settingsChangesUnsaved()) read();
+      else if (!waiting) readServerSectionLater();
+    };
+    const readServerSectionLater = () => {
+      const timer = window.setTimeout(() => { waiting = undefined; readServerSection(); }, ANSWER_READ_MS);
+      waiting = () => window.clearTimeout(timer);
+    };
     // A change the server didn't answer is said once, here, in a notice that
     // pushes no row and stays until the server answers and the section is
     // read again; a read's is said in its section, read again as the server
@@ -122,24 +177,17 @@ export function useSettingsReadAgain(
       said = next;
       if (next.write) toastRef.current?.notify(next.text, "default", undefined, undefined, undefined, undefined, true);
     });
-    const stopSettled = onUncertainWritesSettled(() => { unsay(); withWindow = true; read(); });
+    const stopSettled = onUncertainWritesSettled(() => { unsay(); withWindow = true; serverOnly = false; read(); });
     const stopAnswers = onServerAnswersAgain(() => {
       if (!said || said.write) return;
       said = null;
       withWindow = true;
+      serverOnly = false;
       read();
     });
     // A change this tab made itself, which its section shows already, isn't
     // drawn over: its own request lands first (lib/serverSettingsEvents.ts).
-    const stopServer = onServerSettingsChanged((missed) => {
-      if (missed || !SERVER_SECTIONS_READ_AGAIN.has(sectionRef.current)) return;
-      void afterOwnWrites().then(() => {
-        const panel = panelRef.current;
-        const written = panel && [...panel.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")]
-          .some((field) => isTextField(field) && field.type !== "hidden" && (field === document.activeElement || field.value !== ""));
-        if (!written && !ownServerSettingsChangeJustMade()) read();
-      });
-    });
+    const stopServer = onServerSettingsChangedElsewhere(readServerSection);
     return () => { stopSaying(); stopSettled(); stopAnswers(); stopServer(); unsay(); waiting?.(); };
   }, []);
   useLayoutEffect(() => {
@@ -157,12 +205,23 @@ export function useSettingsReadAgain(
 type FocusSpot = { key: string; nth: number };
 type SettingsPlace = { scroll: number; focus: FocusSpot | null; row: FocusSpot | null; tabs: string[]; folds: FocusSpot[] };
 
+// What a control is, not how it stands: neither that it has the focus, by a
+// key or by the mouse, nor whether it is on — turned elsewhere, a switch is
+// still the one they were on (2026-12-30: the focus went on to the section's
+// first switch, which Space would have turned).
+const FOCUS_MARKS = new Set(["data-focus-visible", "data-pointer-focus"]);
+// Nor what its drawing put in its id (useId, which writes "_r_1a_", alone or
+// among a list's and a tab's own words): drawn again, the same control has another.
+const GIVEN_ID = /_r_[0-9a-z]+_/gu;
+
 function controlKey(control: HTMLElement) {
-  const data = [...control.attributes].filter(({ name }) => name.startsWith("data-") && name !== "data-focus-visible")
-    .map(({ name, value }) => `${name}=${value}`).join(",");
+  const data = [...control.attributes].filter(({ name }) => name.startsWith("data-") && !FOCUS_MARKS.has(name))
+    .map(({ name, value }) => (value === "true" || value === "false" ? name : `${name}=${value}`)).join(",");
+  const label = control.getAttribute("aria-label") ?? "";
+  // A list's own words are what is chosen in it, which may be what changed: its label names it.
   const words = control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement || control instanceof HTMLSelectElement
-    ? control.getAttribute("type") ?? "" : (control.textContent ?? "").trim().slice(0, 60);
-  return [control.tagName, control.id, control.getAttribute("name") ?? "", control.getAttribute("aria-label") ?? "", data, words].join("|");
+    ? control.getAttribute("type") ?? "" : label ? "" : (control.textContent ?? "").trim().slice(0, 60);
+  return [control.tagName, control.id.replace(GIVEN_ID, ""), control.getAttribute("name") ?? "", label, data, words].join("|");
 }
 
 function spotIn(controls: HTMLElement[], control: HTMLElement, keyOf = controlKey): FocusSpot {

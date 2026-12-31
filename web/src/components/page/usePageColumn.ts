@@ -41,7 +41,10 @@ export function usePageColumn(ref: RefObject<HTMLElement | null>, column = true)
       // The room the page gives a side peek beside it (AppShell), so what
       // keeps the page's own width behind it can (PageView.module.css).
       const main = page.closest<HTMLElement>("[data-app-main]");
-      const peekRoom = main ? parseFloat(getComputedStyle(main).marginInlineEnd) || 0 : 0;
+      const given = main ? parseFloat(getComputedStyle(main).marginInlineEnd) || 0 : 0;
+      // With the page's width it is the whole of what the two share, the same at every frame of the peek's motion: that width is
+      // read in whole pixels, and the two rounded apart gave a column as wide as both a pixel more or less from frame to frame.
+      const peekRoom = given ? Math.round(page.getBoundingClientRect().width + given) - page.offsetWidth : 0;
       const start = glide.follow(width);
       write(() => {
         element.style.setProperty("--page-width", `${width}px`);

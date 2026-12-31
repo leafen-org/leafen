@@ -184,3 +184,22 @@ func databaseCopyViewConfigWithoutDeleted(app core.App, raw json.RawMessage) (js
 	}
 	return json.Marshal(config)
 }
+
+// databaseCopyViewOrder is a copied database's view with the order of its rows
+// naming those the copy takes alone: one in the trash, or closed to whoever
+// makes the copy, has no copy to stand there, and by its own ID it would be
+// told to everyone the copy opens to.
+func databaseCopyViewOrder(app core.App, jobID string, config json.RawMessage) (json.RawMessage, error) {
+	order := parseDatabaseNaturalOrder(string(config)).Order
+	if len(order) == 0 {
+		return config, nil
+	}
+	copied, err := pageDuplicationReferenceMappings(app, jobID, "row", order)
+	if err != nil || len(copied) == len(order) {
+		return config, err
+	}
+	return withDatabaseViewRowOrder(config, slices.DeleteFunc(slices.Clone(order), func(id string) bool {
+		_, taken := copied[id]
+		return !taken
+	}))
+}

@@ -12,9 +12,9 @@ import (
 // as its maker, so it stands still while their account is off, while they may
 // share none of its pages, while their organization keeps guests out and
 // while its pages are in the trash, and works again once that is over. The
-// address that opens it asks here, and so does the list of a page's links,
-// which said nothing of it: whoever read the list took a link that let no one
-// in for one that did (2026-12-27).
+// address that opens it asks here, before it asks someone new their name, and
+// so does the list of a page's links, which said nothing of it: whoever read
+// the list took a link that let no one in for one that did (2026-12-27).
 
 // Why a link in a page's list lets no one in now (pageGuestLinkResponse.Stopped).
 const (
@@ -88,20 +88,29 @@ func (door *pageGuestLinkDoor) stopped(link storedPageGuestLink) (string, error)
 	if err != nil || why != "" {
 		return why, err
 	}
+	_, why, err = door.shared(link, left)
+	return why, err
+}
+
+// shared is the first of the link's pages left that its maker may share with
+// someone new, which opens for them, or why there is none.
+func (door *pageGuestLinkDoor) shared(link storedPageGuestLink, left []string) (string, string, error) {
+	why := ""
 	for _, pageID := range left {
 		refused, known := door.shares[[2]string{link.CreatedBy, pageID}]
 		if !known {
+			var err error
 			if refused, err = pageGuestLinkMakerRefused(door.app, link.CreatedBy, pageID); err != nil {
-				return "", err
+				return "", "", err
 			}
 			door.shares[[2]string{link.CreatedBy, pageID}] = refused
 		}
 		if refused == "" {
-			return "", nil
+			return pageID, "", nil
 		}
 		why = refused
 	}
-	return why, nil
+	return "", why, nil
 }
 
 // pageGuestLinkMakerRefused is why the maker may not share the page with

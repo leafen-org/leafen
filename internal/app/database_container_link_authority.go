@@ -28,9 +28,21 @@ type linkedDatabaseReadScope struct {
 	// sourcesInTrash are the sources its linked databases show whose own
 	// database is in the trash, which they show to read only.
 	sourcesInTrash []string
+	// heldApart are those being taken back from the page they were moved to,
+	// or on a page being taken back whole, from another page or workspace, each
+	// with the page it reads as on: they take no change till they are.
+	heldApart map[string]string
 	// only are the page's databases a reader the page is closed to reads
 	// alone, by their own shares (content_graph_only_databases.go).
 	only []string
+	// rowsAlone are, by source, the items of a linked database closed to the
+	// reader that they open, which its views show them alone
+	// (database_rows_alone_access.go); closedSources are the others of such a
+	// database, which stay closed, and wholePages the pages of those the
+	// reader reads whole.
+	rowsAlone     map[string]databaseRowsAlone
+	closedSources []string
+	wholePages    map[string]bool
 }
 
 type linkedDatabaseReadCandidate struct {
@@ -50,8 +62,15 @@ func authorizeLinkedDatabaseReadScope(
 	if err != nil {
 		return linkedDatabaseReadScope{}, err
 	}
-	scope := linkedDatabaseReadScope{sourceContainerPages: map[string]string{}}
-	pageAccess := map[string]bool{pageID: true}
+	stands, err := heldDatabaseStands(app)
+	if err != nil {
+		return linkedDatabaseReadScope{}, err
+	}
+	scope := linkedDatabaseReadScope{
+		sourceContainerPages: map[string]string{}, heldApart: map[string]string{}, wholePages: map[string]bool{},
+	}
+	// The hold each page is read under, to whoever opens it, "" for none.
+	pageAccess, heldBy := map[string]bool{pageID: true}, map[string]string{}
 	for _, candidate := range candidates {
 		allowed, checked := pageAccess[candidate.SourcePageID]
 		if !checked {
@@ -63,8 +82,9 @@ func authorizeLinkedDatabaseReadScope(
 			}
 			allowed = err == nil && authorized.Workspace.OwnerID == current.Workspace.OwnerID &&
 				authorized.Workspace.WorkspaceID == current.Workspace.WorkspaceID
-			pageAccess[candidate.SourcePageID] = allowed
+			pageAccess[candidate.SourcePageID], heldBy[candidate.SourcePageID] = allowed, authorized.HeldBy
 		}
+		busy := heldBy[candidate.SourcePageID]
 		// A database shared on its own shows in a view linked to it, its page
 		// closed (database_share_access.go).
 		if !allowed && principalID != "" {
@@ -76,36 +96,60 @@ func authorizeLinkedDatabaseReadScope(
 			}
 			allowed = err == nil && shared.Workspace.OwnerID == current.Workspace.OwnerID &&
 				shared.Workspace.WorkspaceID == current.Workspace.WorkspaceID
+			busy = shared.HeldBy
+		}
+		if allowed {
+			scope.wholePages[candidate.SourcePageID] = true
+		} else if allowed, busy, err = scope.readRowsAlone(app, principalID, current, candidate); err != nil {
+			return linkedDatabaseReadScope{}, err
 		}
 		if !allowed {
+			scope.closedSources = append(scope.closedSources, candidate.DataSourceID)
 			continue
 		}
 		scope.sourceContainerPages[candidate.SourceContainerID] = candidate.SourcePageID
+		if stand, held := stands[candidate.DataSourceID]; held {
+			scope.heldApart[candidate.DataSourceID] = stand.Home
+		} else if pageHoldLeavesReading(busy) && busy != pageBusyDatabaseMovingBack {
+			scope.heldApart[candidate.DataSourceID] = candidate.SourcePageID
+		}
 		if candidate.InTrash && !slices.Contains(scope.sourcesInTrash, candidate.DataSourceID) {
 			scope.sourcesInTrash = append(scope.sourcesInTrash, candidate.DataSourceID)
 		}
 	}
 	relationTargets := []rollupReachedSource{}
+	params := dbx.Params{
+		"owner": current.Workspace.OwnerID, "workspaceId": current.Workspace.WorkspaceID, "pageId": pageID,
+	}
+	held, err := readHeldDatabases(app, params, pageID)
+	if err != nil {
+		return linkedDatabaseReadScope{}, err
+	}
+	// With none held a source reads as on its own page, and the query says no more.
+	readPage := databaseReadPageSQL
+	if len(stands) == 0 {
+		readPage = func(_, page string) string { return page }
+	}
 	// So do the other-page sources the page layouts' tabs show.
 	if err := app.DB().NewQuery(`
 		SELECT DISTINCT [[data_source_id]], [[source_page_id]] FROM (
-			SELECT [[target]].[[target_source_id]] AS [[data_source_id]], [[source]].[[page_id]] AS [[source_page_id]]
+			SELECT [[target]].[[target_source_id]] AS [[data_source_id]], ` + readPage("[[source]].[[id]]", "[[source]].[[page_id]]") + ` AS [[source_page_id]]
 			FROM {{leafen_database_relation_property_targets}} AS [[target]]
 			JOIN {{leafen_data_sources}} AS [[source]]
 				ON [[source]].[[id]] = [[target]].[[target_source_id]] AND [[source]].[[owner]] = [[target]].[[owner]]
-			WHERE [[target]].[[owner]] = {:owner} AND [[target]].[[page_id]] = {:pageId}
-				AND [[source]].[[workspace_id]] = {:workspaceId} AND [[source]].[[page_id]] != {:pageId}
+			WHERE [[target]].[[owner]] = {:owner} AND ` + held.onSQL("[[target]]", "[[source_id]]", "", "{:pageId}") + `
+				AND [[source]].[[workspace_id]] = {:workspaceId}
 			UNION ALL
 			-- A linked view's source keeps its relations' targets too, as its
 			-- own page shows them; a target the page links itself is read already.
-			SELECT [[target]].[[target_source_id]], [[source]].[[page_id]]
+			SELECT [[target]].[[target_source_id]], ` + readPage("[[source]].[[id]]", "[[source]].[[page_id]]") + `
 			FROM {{leafen_database_container_sources}} AS [[member]]
 			JOIN {{leafen_database_relation_property_targets}} AS [[target]]
 				ON [[target]].[[owner]] = [[member]].[[owner]] AND [[target]].[[source_id]] = [[member]].[[data_source_id]]
 			JOIN {{leafen_data_sources}} AS [[source]]
 				ON [[source]].[[id]] = [[target]].[[target_source_id]] AND [[source]].[[owner]] = [[target]].[[owner]]
 			WHERE [[member]].[[owner]] = {:owner} AND [[member]].[[page_id]] = {:pageId} AND [[member]].[[source_container_id]] != ''
-				AND [[source]].[[workspace_id]] = {:workspaceId} AND [[source]].[[page_id]] != {:pageId}
+				AND [[source]].[[workspace_id]] = {:workspaceId}
 				AND [[target]].[[target_source_id]] NOT IN (
 					SELECT [[linked_source]].[[data_source_id]] FROM {{leafen_database_container_sources}} AS [[linked_source]]
 					WHERE [[linked_source]].[[owner]] = {:owner} AND [[linked_source]].[[page_id]] = {:pageId}
@@ -113,19 +157,17 @@ func authorizeLinkedDatabaseReadScope(
 			UNION ALL
 			-- A tab's source is found by its id, its owner and workspace read
 			-- after (+), or each tab reads the workspace's every source.
-			SELECT [[tab_source]].[[id]], [[tab_source]].[[page_id]]
+			SELECT [[tab_source]].[[id]], ` + readPage("[[tab_source]].[[id]]", "[[tab_source]].[[page_id]]") + `
 			FROM {{leafen_database_page_layouts}} AS [[layout]]
 			JOIN {{leafen_data_sources}} AS [[own]] ON [[own]].[[id]] = [[layout]].[[data_source_id]]
 			JOIN json_each([[layout]].[[layout]], '$.tabs') AS [[tab]]
 			JOIN {{leafen_data_sources}} AS [[tab_source]] ON [[tab_source]].[[id]] = json_extract([[tab]].[[value]], '$.dataSourceId')
 				AND +[[tab_source]].[[owner]] = [[own]].[[owner]]
-			WHERE [[own]].[[owner]] = {:owner} AND [[own]].[[page_id]] = {:pageId}
-				AND +[[tab_source]].[[workspace_id]] = {:workspaceId} AND [[tab_source]].[[page_id]] != {:pageId}
-		)
+			WHERE [[own]].[[owner]] = {:owner} AND ` + held.onSQL("[[own]]", "[[id]]", "", "{:pageId}") + `
+				AND +[[tab_source]].[[workspace_id]] = {:workspaceId}
+		) WHERE [[source_page_id]] != {:pageId}
 		ORDER BY [[data_source_id]]
-	`).Bind(dbx.Params{
-		"owner": current.Workspace.OwnerID, "workspaceId": current.Workspace.WorkspaceID, "pageId": pageID,
-	}).All(&relationTargets); err != nil {
+	`).Bind(params).All(&relationTargets); err != nil {
 		return linkedDatabaseReadScope{}, err
 	}
 	reached, err := loadRollupReachedSources(app, current.Workspace.OwnerID, current.Workspace.WorkspaceID, pageID)
@@ -142,6 +184,7 @@ func authorizeLinkedDatabaseReadScope(
 		// Only a signed-in reader's own access reveals another page.
 		if principalID != "" && access.readableSource(target.SourcePageID, target.DataSourceID) {
 			scope.relationSourcePages[target.DataSourceID] = target.SourcePageID
+			scope.wholePages[target.SourcePageID] = true
 		}
 	}
 	return scope, access.failed
@@ -151,7 +194,8 @@ func authorizeLinkedDatabaseReadScope(
 // database shows, and the source properties its own views reference, once the
 // actor can read the source page. One the database held already stays,
 // whether its database is in the trash or closed to the actor
-// (database_kept_links.go).
+// (database_kept_links.go), and its views are the actor's to change where
+// they show them something (readsLinkedSource).
 func authorizeLinkedDatabaseReferences(
 	app core.App,
 	principalID string,
@@ -165,7 +209,7 @@ func authorizeLinkedDatabaseReferences(
 	authorizedPages := map[string]struct{}{pageID: {}}
 	// A database in this mutation that takes a source as its own owns it once
 	// the mutation applies; its own sources are on this page.
-	batchOwners := map[string]map[string]struct{}{}
+	writtenDatabases := map[string]map[string]struct{}{}
 	for _, operation := range operations {
 		if operation.Kind != graphOperationKindUpsertBlock || operation.Block == nil ||
 			operation.Block.Type != graphBlockTypeInlineDatabase {
@@ -179,12 +223,12 @@ func authorizeLinkedDatabaseReferences(
 		for _, id := range content.ownDataSourceIDs() {
 			owned[id] = struct{}{}
 		}
-		batchOwners[operation.Block.ID] = owned
+		writtenDatabases[operation.Block.ID] = owned
 	}
 	authorize := func(
 		linkedContainerID, sourceContainerID, dataSourceID string, view *graphDatabaseView,
 	) (linkedDatabaseReferenceRow, error) {
-		if owners, inBatch := batchOwners[sourceContainerID]; inBatch {
+		if owners, inBatch := writtenDatabases[sourceContainerID]; inBatch {
 			if _, owned := owners[dataSourceID]; !owned {
 				return linkedDatabaseReferenceRow{}, graphInputError(
 					errorCodeGraphReferenceInvalid, "The database to link was not found.",
@@ -219,9 +263,17 @@ func authorizeLinkedDatabaseReferences(
 			if err != nil {
 				return row, err
 			}
-			if !opens && held && view != nil {
-				if held, err = kept.returnView(linkedContainerID, view); err != nil {
-					return row, err
+			if !opens && view != nil {
+				// A database the change leaves as it stands holds the link.
+				if _, written := writtenDatabases[linkedContainerID]; held || !written {
+					reads, err := readsLinkedSource(app, principalID, current, row)
+					if err == nil && !reads && held {
+						reads, err = kept.returnView(linkedContainerID, view)
+					}
+					if err != nil {
+						return row, err
+					}
+					held = reads
 				}
 			}
 			if opens {
@@ -302,6 +354,29 @@ func opensLinkedSourcePage(
 	// page it is building may show a database another page of the same import
 	// holds.
 	return pagesStagedTogether(app, current, pageID, sourcePageID)
+}
+
+// readsLinkedSource says whether the actor, to whom the page holding a source
+// is closed, reads it in the views linked to it all the same: its database is
+// shared with them alone, or items of it open for them (linkedDatabaseReadScope).
+// The views are of the page they are on, so whoever edits that page and sees
+// what they show changes how they show it.
+func readsLinkedSource(app core.App, principalID string, current pageAuthorization, row linkedDatabaseReferenceRow) (bool, error) {
+	if principalID == "" {
+		return false, nil
+	}
+	reads := func(authorized pageAuthorization, err error) (bool, error) {
+		if storageFailure(err) {
+			return false, err
+		}
+		return err == nil && authorized.Workspace.OwnerID == current.Workspace.OwnerID &&
+			authorized.Workspace.WorkspaceID == current.Workspace.WorkspaceID, nil
+	}
+	alone, err := reads(authorizeInlineDatabase(app, principalID, row.SourcePageID, row.SourceContainerID, pageAccessRoleView))
+	if alone || err != nil {
+		return alone, err
+	}
+	return reads(authorizeDatabaseRowsAlone(app, principalID, row.SourcePageID, row.DataSourceID))
 }
 
 func linkedGraphViewPropertyIDs(view *graphDatabaseView) map[string]struct{} {

@@ -147,6 +147,11 @@ func writeGraphError(event *core.RequestEvent, err error, stage, fallbackCode, f
 	if held, answer := answerNamedPageHeld(event, err); held {
 		return answer
 	}
+	// So is a page inside this one that the person may not edit (child_page_change_refusal.go).
+	if refused, pageID := childPageRefusalOf(err); refused != nil {
+		apiErrorAbout(event, &apiErrorTarget{Kind: "page", ID: pageID})
+		return apiError(event, refused.status, refused.code, refused.message)
+	}
 	var requestError *graphRequestError
 	if errors.As(err, &requestError) {
 		if requestError.reference != "" {

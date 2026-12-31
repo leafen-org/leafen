@@ -7,6 +7,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/keptroom"
 )
 
 type pageTrashEmptyCandidate struct {
@@ -20,9 +22,10 @@ type pageTrashEmptyPageFence struct {
 }
 
 func advancePageTrashEmpty(app core.App, jobID string) (storedPageTrashEmptyJob, error) {
+	defer keptroom.MakingRoom()()
 	childTurns := 0
 	job, err := loadPageTrashEmptyJobByID(app, jobID)
-	if err != nil || job.Status == trashEmptyStatusCompleted {
+	if err != nil || job.Status != trashEmptyStatusPending {
 		return job, err
 	}
 	if job.Phase == trashEmptyPhaseDiscovering {
@@ -68,7 +71,7 @@ func advancePageTrashEmpty(app core.App, jobID string) (storedPageTrashEmptyJob,
 func discoverPageTrashEmptyRoots(app core.App, jobID string) error {
 	return app.RunInTransaction(func(txApp core.App) error {
 		job, err := loadPageTrashEmptyJobByID(txApp, jobID)
-		if err != nil || job.Status == trashEmptyStatusCompleted ||
+		if err != nil || job.Status != trashEmptyStatusPending ||
 			job.Phase != trashEmptyPhaseDiscovering {
 			return err
 		}
@@ -295,12 +298,41 @@ func completePageTrashEmptyIfDrained(app core.App, jobID string) error {
 	)
 }
 
+// refuseHeldTrashEmpty refuses an emptying as it is asked for while an active
+// legal hold keeps a page in the trash, or one under a page there: a trash too
+// large to go through in one request was accepted, and refused behind that
+// answer. One under way is left to its own steps, and one that is done to its
+// answer. It reads before anything is written, as the walk of a large trash
+// takes a while.
+func refuseHeldTrashEmpty(app core.App, actorID, workspaceID, requestID string) error {
+	if existing, err := loadPageTrashEmptyByRequest(app, actorID, requestID); err == nil && existing.Status != trashEmptyStatusFailed {
+		return nil
+	} else if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if _, err := authorizeWorkspace(app, actorID, workspaceID, permissionWorkspaceOwner); err != nil {
+		return err
+	}
+	held, err := trashedPagesKeptOf(app, workspaceID, `
+		SELECT [[page]].[[id]], '' FROM {{leafen_pages}} AS [[page]]
+		WHERE [[page]].[[workspace]] = {:workspaceId} AND [[page]].[[in_trash]] = 1
+			AND [[page]].[[notion_import_staging]] = FALSE AND NOT `+databasePageSignpostSQL)
+	if err != nil {
+		return err
+	}
+	if len(held) > 0 {
+		return errLegalHoldPreventsPermanentDelete
+	}
+	return nil
+}
+
 // refusePageTrashEmptyUnderLegalHold refuses the whole emptying before one of
-// its pages goes when an active legal hold covers any of them, and ends the
-// refused job: it isn't left pending for the deletion runner to finish once
-// the hold is released (2026-11-05: an emptying refused with 412 deleted the
-// held page two seconds after its hold was released, with nobody asking
-// again). A job some of whose pages already went keeps the refusal per page.
+// its pages goes when a legal hold put in force since it was asked for covers
+// any of them, and ends the refused job: it isn't left pending for the
+// deletion runner to finish once the hold is released (2026-11-05: an emptying
+// refused with 412 deleted the held page two seconds after its hold was
+// released, with nobody asking again). A job some of whose pages already went
+// keeps the refusal per page.
 func refusePageTrashEmptyUnderLegalHold(app core.App, job storedPageTrashEmptyJob) error {
 	started := 0
 	if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{` + pageTrashEmptyItemsTable + `}}
@@ -328,24 +360,26 @@ func refusePageTrashEmptyUnderLegalHold(app core.App, job storedPageTrashEmptyJo
 	return endRefusedPageTrashEmpty(app, job, held)
 }
 
-// endRefusedPageTrashEmpty ends an emptying a legal hold refuses: the request
-// says why, and nothing is left pending to go on once the hold is released or
-// to keep every later emptying of the workspace waiting (2026-11-05: a refused
-// emptying stayed pending, and each new one got "Another trash change or
-// deletion is in progress."). Pages that already went stay gone; a passing
-// error leaves the job for the runner as before.
+// endRefusedPageTrashEmpty ends an emptying a legal hold refuses: the request,
+// or whoever follows the job, is told why (it was gone, and read as not found),
+// and nothing is left pending to go on once the hold is released or to keep
+// every later emptying of the workspace waiting (2026-11-05: a refused emptying
+// stayed pending, and each new one got "Another trash change or deletion is in
+// progress."). Pages that already went stay gone; a passing error leaves the
+// job for the runner as before.
 func endRefusedPageTrashEmpty(app core.App, job storedPageTrashEmptyJob, refusal error) error {
 	if !errors.Is(refusal, errLegalHoldPreventsPermanentDelete) {
 		return refusal
 	}
-	if err := app.RunInTransaction(func(txApp core.App) error {
-		if _, err := txApp.DB().Delete(pageTrashEmptyItemsTable, dbx.HashExp{"job_id": job.ID}).Execute(); err != nil {
-			return err
-		}
-		_, err := txApp.DB().Delete(pageTrashEmptyJobsTable, dbx.HashExp{"id": job.ID}).Execute()
-		return err
-	}); err != nil {
-		return errors.Join(refusal, err)
-	}
-	return refusal
+	now := time.Now().UTC().UnixMilli()
+	_, err := app.DB().NewQuery(`
+		UPDATE {{leafen_trash_empty_jobs}}
+		SET [[status]] = {:ended}, [[revision]] = [[revision]] + 1, [[updated_at]] = {:now}, [[completed_at]] = {:now},
+			[[counts_json]] = json_set([[counts_json]], '$.refused', {:refused})
+		WHERE [[id]] = {:jobId} AND [[status]] = {:pending}
+	`).Bind(dbx.Params{
+		"ended": trashEmptyStatusCompleted, "pending": trashEmptyStatusPending, "now": now,
+		"refused": errorCodeLegalHoldPreventsPermanentDelete, "jobId": job.ID,
+	}).Execute()
+	return errors.Join(refusal, err)
 }

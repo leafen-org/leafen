@@ -1,9 +1,10 @@
 import { type ReactNode, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 
 import { AppSelect } from "@/components/AppSelect";
 import { CopyableValue } from "@/components/settings/CopyableValue";
 import { styles } from "@/components/settings/workspaceSettingsOverviewStyles";
+import { WayTrans } from "@/lib/WayTrans";
 import css from "./ssoDirectory.module.css";
 
 /** One identity provider's steps, by their words' keys in ssoDirectory; fields go under the step they are filled in at. */
@@ -47,7 +48,7 @@ function ProviderSetupGuide({ title, description, providers, values, name }: {
         <ol className={css.steps} data-provider-guide-steps={`${name}-${chosen}`}>
           {provider.steps.map((step) => (
             <li key={step}>
-              <Trans t={t} i18nKey={`ssoDirectory.${step}`} components={{ b: <strong /> }} />
+              <WayTrans t={t} i18nKey={`ssoDirectory.${step}`} components={{ b: <strong /> }} />
               {step === provider.fieldsAt ? (
                 <dl className={css.fields}>
                   {provider.fields?.map(([label, value]) => (

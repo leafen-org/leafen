@@ -238,9 +238,36 @@
     "inviteLinkLoadFailed": "Nie udało się wczytać linku zaproszenia.",
     "inviteLinkChangeFailed": "Nie udało się zmienić linku zaproszenia. Spróbuj ponownie."
   },
+  "archivedAsk": {
+    "card_one": "Otworzyć ponownie dostęp do {{count}} zarchiwizowanej przestrzeni zespołu?",
+    "card_few": "Otworzyć ponownie dostęp do {{count}} zarchiwizowanych przestrzeni zespołów?",
+    "card_many": "Otworzyć ponownie dostęp do {{count}} zarchiwizowanych przestrzeni zespołów?",
+    "card_other": "Otworzyć ponownie dostęp do {{count}} zarchiwizowanej przestrzeni zespołu?",
+    "cardBody": "Dostęp dla przestrzeni roboczej jest teraz zamknięty. Wybierz, czy go otworzyć, czy pozostawić zamknięty.",
+    "title": "Otworzyć ponownie zarchiwizowane przestrzenie zespołów dla przestrzeni roboczej?",
+    "body": "Od teraz po zarchiwizowaniu przestrzeni zespołu jej strony pozostają otwarte dla przestrzeni roboczej. Te przestrzenie zespołów zarchiwizowano wcześniej i tylko osoby, które do nich należą, mogą otwierać ich strony. Pozostaną zamknięte, chyba że zdecydujesz się je otworzyć.",
+    "gives": {
+      "view": "Po otwarciu każdy członek przestrzeni roboczej może wyświetlać",
+      "comment": "Po otwarciu każdy członek przestrzeni roboczej może wyświetlać i komentować",
+      "edit": "Po otwarciu każdy członek przestrzeni roboczej może edytować",
+      "full_access": "Po otwarciu każdy członek przestrzeni roboczej ma pełny dostęp"
+    },
+    "open": "Otwórz ponownie",
+    "openNamed": "Otwórz ponownie przestrzeń zespołu „{{name}}”",
+    "keepShut": "Pozostaw zamkniętą",
+    "keepShutNamed": "Pozostaw przestrzeń zespołu „{{name}}” zamkniętą",
+    "keepAllShut": "Pozostaw wszystkie zamknięte",
+    "later": "Później",
+    "opened": "Strony w przestrzeni zespołu „{{name}}” są znów otwarte dla przestrzeni roboczej.",
+    "keptShut": "Przestrzeń zespołu „{{name}}” pozostaje zamknięta dla przestrzeni roboczej.",
+    "keptAllShut_one": "{{count}} przestrzeń zespołu pozostaje zamknięta dla przestrzeni roboczej.",
+    "keptAllShut_few": "{{count}} przestrzenie zespołów pozostają zamknięte dla przestrzeni roboczej.",
+    "keptAllShut_many": "{{count}} przestrzeni zespołów pozostaje zamkniętych dla przestrzeni roboczej.",
+    "keptAllShut_other": "{{count}} przestrzeni zespołu pozostaje zamknięte dla przestrzeni roboczej."
+  },
   "archiveConfirm": {
     "title": "Zarchiwizować tę przestrzeń zespołu?",
-    "body": "Wszyscy członkowie stracą dostęp, a przestrzeń zespołu zniknie z ich pasków bocznych. Aby kontynuować, wpisz jej nazwę.",
+    "body": "Przestrzeń zespołu zniknie z paska bocznego każdego członka. Każdy, kto teraz może otwierać jej strony, nadal może je otwierać za pomocą linku lub wyszukiwania. Aby kontynuować, wpisz jej nazwę.",
     "nameLabel": "Nazwa przestrzeni zespołu",
     "mismatch": "Wpisz „{{name}}”, aby kontynuować",
     "confirm": "Archiwizuj przestrzeń zespołu"

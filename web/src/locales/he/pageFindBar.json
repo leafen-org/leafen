@@ -3,11 +3,22 @@
     "label": "חיפוש בדף"
   },
   "input": {
-    "placeholder": "חיפוש או החלפה…"
+    "placeholder": "חיפוש או החלפה…",
+    "replacement": "החלפה ב-…"
   },
   "actions": {
     "previous": "ההתאמה הקודמת",
     "next": "ההתאמה הבאה",
+    "replace": "החלפה",
+    "replaceOne": "החלפה",
+    "replaceAll": "החלפת הכול",
     "close": "סגירת החיפוש"
-  }
+  },
+  "replaced_one": "הוחלפה {{count}} התאמה.",
+  "replaced_two": "הוחלפו {{count}} התאמות.",
+  "replaced_other": "הוחלפו {{count}} התאמות.",
+  "replacedLeft_one": "{{count}} התאמה שלא ניתן להחליף כאן, כמו בכותרת או במאגר נתונים, נשארת כפי שהיא.",
+  "replacedLeft_two": "{{count}} התאמות שלא ניתן להחליף כאן, כמו בכותרת או במאגר נתונים, נשארות כפי שהן.",
+  "replacedLeft_other": "{{count}} התאמות שלא ניתן להחליף כאן, כמו בכותרת או במאגר נתונים, נשארות כפי שהן.",
+  "replaceNone": "אין כאן מה להחליף."
 }

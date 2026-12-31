@@ -1,0 +1,17 @@
+/* An archived page's name in a line of another page (ArchivedPageName):
+   its title faint, the box after it fainter, 0.8 of the letters' size, 4px
+   after the title with its foot on the baseline. */
+.name {
+  color: var(--text-tertiary);
+}
+.mark {
+  display: inline-flex;
+  flex: none;
+  margin-inline-start: 4px;
+  color: var(--text-disabled);
+}
+.mark > svg {
+  display: block;
+  width: 0.8em;
+  height: 0.8em;
+}

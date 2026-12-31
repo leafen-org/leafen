@@ -267,17 +267,10 @@
    longer than the place in some languages: they go on to a second line there
    and are read whole. */
 .press[data-quiet] .name,
-.name:has(> .early) {
+.ours {
   overflow-wrap: anywhere;
   text-wrap: balance;
   white-space: normal;
-}
-
-/* The dot takes some of the place, so a service's name has all of it, the
-   press's sides too: a word that fits then stays beside its dot. */
-.name:has(> .early) {
-  max-width: calc(100% + 4px);
-  margin-inline: -2px;
 }
 
 @container (max-width: 519px) {
@@ -299,18 +292,6 @@
   .name {
     line-height: 1.3;
   }
-}
-
-/* A service in early access: a small orange dot before its name, the same
-   light and dark. */
-.early {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-inline-end: 4px;
-  border-radius: 50%;
-  background: #e8913a;
-  vertical-align: 0.12em;
 }
 
 /* What a press did: over the room between the name and the icon under it, so

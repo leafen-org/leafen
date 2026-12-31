@@ -1,0 +1,92 @@
+{
+  "understood": "V redu",
+  "open": "Odpri",
+  "turnOn": "Vklopi",
+  "others": "Prikaži, kaj je še uvoženo izklopljeno",
+  "openSettings": "Odpri nastavitve",
+  "reading": "Nalaganje …",
+  "readFailed": "Tega ni bilo mogoče naložiti.",
+  "readAgain": "Poskusi znova",
+  "pressToOpen": "Pritisnite za odpiranje",
+  "pressToTurnOn": "Pritisnite za vklop",
+  "off": {
+    "screen": "To vdelano spletno mesto ({{site}}) je izklopljeno",
+    "screenAlone": "To vdelano spletno mesto je izklopljeno",
+    "picture": "Ta slika s spletnega mesta {{site}} je izklopljena",
+    "pictureAlone": "Ta slika je izklopljena",
+    "video": "Ta video s spletnega mesta {{site}} je izklopljen",
+    "videoAlone": "Ta video je izklopljen",
+    "audio": "Ta zvočni posnetek s spletnega mesta {{site}} je izklopljen",
+    "audioAlone": "Ta zvočni posnetek je izklopljen",
+    "pdf": "Ta datoteka PDF s spletnega mesta {{site}} je izklopljena",
+    "pdfAlone": "Ta datoteka PDF je izklopljena",
+    "file": "Ta datoteka s spletnega mesta {{site}} je izklopljena",
+    "fileAlone": "Ta datoteka je izklopljena",
+    "htmlAlone": "Ta HTML je izklopljen",
+    "htmlNamed": "HTML »{{name}}« je izklopljen",
+    "appNamed": "Blok aplikacije »{{name}}« je izklopljen",
+    "appAlone": "Ta blok aplikacije je izklopljen"
+  },
+  "gone": "Tega, kar je bilo tukaj, ni več mogoče najti.",
+  "barred": "Zaradi nastavitev vaše organizacije ostane to izklopljeno.",
+  "stillOff": "Še vedno je izklopljeno.",
+  "whoTurnsOn": "To lahko vklopi oseba, ki sme urejati to stran.",
+  "whoTurnsOnHtml": "To lahko vklopi oseba, ki sme urejati stran, na kateri je.",
+  "blank": "Kam naj pošilja?",
+  "blankDetail": "Uvoženo je brez naslova ali prejemnika. Takoj ko ga dodate, se to vklopi.",
+  "failed": "Tega ni bilo mogoče vklopiti. Poskusite znova.",
+  "button": {
+    "title": "Želite vklopiti ta gumb?",
+    "titleNamed": "Želite vklopiti »{{name}}«?",
+    "detail": "Ta gumb je uvožen in pošilja ven iz tega strežnika Leafen. Ko je vklopljen, deluje za vse uporabnike."
+  },
+  "automation": {
+    "title": "Želite vklopiti to avtomatizacijo?",
+    "titleNamed": "Želite vklopiti »{{name}}«?",
+    "detail": "Ta avtomatizacija je uvožena. Ko je vklopljena, se zažene sama od sebe.",
+    "blankDetail": "Uvožena je brez naslova ali prejemnika. Dodajte ga in jo nato vklopite."
+  },
+  "frame": {
+    "screen": {
+      "title": "Želite odpreti to vdelano spletno mesto?",
+      "detail": "To je uvoženo. Ko je odprto, ga vidi vsak, ki vidi to stran, in se poveže s tem spletnim mestom."
+    },
+    "picture": {
+      "title": "Želite odpreti to sliko z drugega spletnega mesta?",
+      "detail": "To je uvoženo. Ko je odprto, ga vidi vsak, ki vidi to stran, in se poveže s tem spletnim mestom."
+    },
+    "video": {
+      "title": "Želite odpreti ta video z drugega spletnega mesta?",
+      "detail": "To je uvoženo. Ko je odprto, ga vidi vsak, ki vidi to stran, in se poveže s tem spletnim mestom."
+    },
+    "audio": {
+      "title": "Želite odpreti ta zvočni posnetek z drugega spletnega mesta?",
+      "detail": "To je uvoženo. Ko je odprto, ga vidi vsak, ki vidi to stran, in se poveže s tem spletnim mestom."
+    },
+    "pdf": {
+      "title": "Želite odpreti to datoteko PDF z drugega spletnega mesta?",
+      "detail": "To je uvoženo. Ko je odprto, ga vidi vsak, ki vidi to stran, in se poveže s tem spletnim mestom."
+    },
+    "file": {
+      "title": "Želite odpreti to datoteko z drugega spletnega mesta?",
+      "detail": "Ta povezava do datoteke je uvožena. Ko je odprta, jo lahko uporablja vsak, ki vidi to stran."
+    }
+  },
+  "html": {
+    "title": "Želite odpreti ta HTML?",
+    "titleNamed": "Želite odpreti »{{name}}«?",
+    "detail": "Ta HTML je uvožen. V Leafenu ne more brati ničesar, lahko pa se povezuje z drugimi spletnimi mesti. Vanj nikoli ne vnašajte gesla."
+  },
+  "app": {
+    "title": "Želite vklopiti ta blok aplikacije?",
+    "titleNamed": "Želite vklopiti blok aplikacije »{{name}}«?",
+    "detail": "Ta blok je uvožen. Ko je vklopljen, aplikacija deluje z nastavitvami, ki so bile uvožene z njim."
+  },
+  "step": {
+    "off": "Izklopljeno: {{type}}",
+    "offTo": "Izklopljeno: {{type}} na {{site}}",
+    "blank": "Še brez prejemnika: {{type}}",
+    "fill": "Dodaj prejemnika",
+    "replace": "Zamenjaj s svojim"
+  }
+}

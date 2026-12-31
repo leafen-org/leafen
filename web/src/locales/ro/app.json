@@ -60,12 +60,17 @@
     "textNoAddress": "Datele acestui server au fost mutate pe alt server. Modificările făcute aici nu sunt păstrate. Deschide Leafen la adresa serverului care a preluat datele.",
     "open": "Deschide noul server",
     "paused": "Acest server nu poate contacta acum locația sa de backup, iar serverul său de rezervă ar putea prelua controlul, așa că nu acceptă modificări până când nu își recapătă accesul.",
+    "handingOver": "Acest server îi predă acum controlul serverului său de rezervă, așa că nu acceptă modificări.",
     "standby": "Acesta este un server de rezervă: urmează un alt server și nu acceptă modificări proprii, deoarece datele sale, inclusiv conturile și administratorii, sunt înlocuite cu ale celuilalt server când preia controlul.",
     "standbyOf": "Acesta este serverul de rezervă pentru {{address}}: nu acceptă modificări proprii, deoarece datele sale, inclusiv conturile și administratorii, sunt înlocuite cu ale serverului respectiv când preia controlul.",
     "openPrimary": "Deschide serverul principal",
     "tookOver": "Acest server nu răspunde, iar serverul său de rezervă {{address}} a preluat controlul.",
     "openPair": "Continuă acolo",
+    "another": "La această adresă se află acum un alt server Leafen. Sesiunea ta și tot ce nu a fost încă salvat rămân pe acest dispozitiv, iar totul continuă automat când serverul tău revine.",
+    "anotherGo": "Folosește acest server",
     "workspace": "Acest spațiu de lucru s-a mutat pe alt server și nu mai acceptă modificări aici.",
+    "workspaceAt": "Acest spațiu de lucru s-a mutat pe alt server ({{address}}) și nu mai acceptă modificări aici.",
+    "startScreen": "Acum pe alt server ({{address}}): {{workspaces}}.",
     "workspaceSending": "Acest spațiu de lucru se mută pe alt server și nu acceptă modificări aici."
   },
   "properAddress": {
@@ -110,6 +115,7 @@
     "formHome": "Deocamdată, acest server se deschide doar în propria rețea (același birou sau aceeași casă). Chiar dacă trimiți linkul, nimeni din afara ei nu poate deschide acest formular.",
     "appLoopback": "Deocamdată, acest server se deschide doar pe computerul pe care rulează Leafen. Nici măcar cu un link, nimeni altcineva nu poate deschide această aplicație.",
     "appHome": "Deocamdată, acest server se deschide doar în propria rețea (același birou sau aceeași casă). Nici măcar cu un link, nimeni din afara ei nu poate deschide această aplicație.",
+    "devicesFirst": "Telefoanele și alte computere vor putea deschide acest server după ce se activează accesul extern.",
     "askAdministrator": "Cere administratorului serverului să activeze accesul extern.",
     "turnOn": "Activează accesul extern",
     "keepAddress": "Setează o adresă permanentă"

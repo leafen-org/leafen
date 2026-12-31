@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { organizationModule } from "@/lib/organizationModule";
 import { NotionAdminApiPanel } from "@/components/NotionAdminApiPanel";
@@ -23,7 +23,7 @@ import { AUDIT_LOG_PART, WorkspaceOrganizationAudit } from "./WorkspaceOrganizat
 import { WorkspaceRequestsSection } from "./WorkspaceRequestsSection";
 import { WorkspaceServerAdministratorLog } from "./WorkspaceServerAdministratorLog";
 import { useWorkspaceEnterpriseSettings } from "./useWorkspaceEnterpriseSettings";
-import { useWorkspaceOrganizationSettings } from "./useWorkspaceOrganizationSettings";
+import { organizationStanding, useWorkspaceOrganizationSettings } from "./useWorkspaceOrganizationSettings";
 import { styles } from "./workspaceSettingsOverviewStyles";
 import { ListNotice } from "./SettingsRowNotice";
 import { WorkspaceDeletedPages } from "./WorkspaceDeletedPages";
@@ -31,6 +31,7 @@ import { canManageWorkspace } from "./workspaceSettingsPageModel";
 import type { OrganizationParts, SettingsSection } from "./settingsWindowModel";
 import { openServerAdmin, serverAdminSections } from "@/components/serverAdmin/serverAdminModel";
 import { requestSettingsWindow } from "./settingsWindowRequest";
+import { appSettingsRow } from "./WorkspaceAppRoleButton";
 import { useOrganizationAppsManaged } from "@/lib/organizationAdministration";
 
 // The workspace's sections of the settings window: what the person may see
@@ -69,6 +70,16 @@ export function useWorkspaceSettingsAccess({
     workspace,
   });
   const capabilities = organizationSettings.organization?.capabilities;
+  // A role given or taken elsewhere, which the organization's settings notice (useWorkspaceOrganizationSettings), is read
+  // again for 보안 and 신원 too: once for each standing, whatever that read then answers.
+  const standing = organizationStanding(organizationSettings.organization);
+  const standingFollowed = useRef("");
+  useEffect(() => {
+    if (!standing || enterprise.loading || standingFollowed.current === standing) return;
+    standingFollowed.current = standing;
+    if (organizationStanding(enterprise.organization) !== standing) enterprise.refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- as the standing or the read moves, not at each draw
+  }, [standing, enterprise.loading]);
   const workspaceOwner = canManageWorkspace(workspace);
   // The person reads the organization's settings by an admin role only with
   // something of them to show: an IT admin's role covers none of its parts
@@ -92,7 +103,9 @@ export function useWorkspaceSettingsAccess({
     canViewEnterprise: enterprise.organization ? enterprise.canViewEnterprise : null,
     enterpriseItems: { security: enterprise.areas.security, identity: enterprise.areas.identity,
       owner: enterprise.organization?.capabilities?.canManageRoles === true, organization: enterprise.organization?.name ?? "" },
-    canReadOrganization: organizationParts ? workspaceOwner || organizationAdmin : null,
+    // Read, and the person in none: nothing of it is theirs.
+    canReadOrganization: organizationParts ? workspaceOwner || organizationAdmin
+      : organizationSettings.loading || organizationSettings.error ? null : false,
     organizationParts,
     // 사용량's organization rows, as WorkspaceUsageReport reads them.
     organizationBilling: capabilities?.canManageBilling === true,
@@ -114,6 +127,7 @@ export function WorkspaceSettingsContent({
   workspaces,
   onWorkspaceChange,
   onWorkspaceDeleted,
+  onWorkspaceLeft,
   onWorkspaceRefresh,
   onSelectSection,
   onOpenPage,
@@ -133,9 +147,10 @@ export function WorkspaceSettingsContent({
   workspaces: Workspace[];
   onWorkspaceChange: (workspace: Workspace) => void;
   onWorkspaceDeleted: (workspaceId: string) => void | Promise<void>;
+  onWorkspaceLeft: () => Promise<void>;
   onWorkspaceRefresh: () => Promise<void>;
-  /** Opens another section of the settings window. */
-  onSelectSection?: (section: SettingsSection) => void;
+  /** Opens another section of the settings window, at a row lit (settingsFoundRow.ts). */
+  onSelectSection?: (section: SettingsSection, rows?: string[]) => void;
   /** Closes the settings window on a page. */
   onOpenPage?: (pageId: string) => void;
   /** Closes the settings window on another of the app's addresses. */
@@ -277,8 +292,10 @@ export function WorkspaceSettingsContent({
         <WorkspaceSharingSecurity
           canManageSecurity={enterprise.canManageSecurity}
           isCurrent={enterprise.isCurrent}
-          onRefresh={enterprise.refresh}
+          onSaved={enterprise.sharingSecuritySaved}
+          versionNow={organizationSettings.seen?.policyVersion}
           organizationId={workspace.organizationId}
+          organizationName={organizationSettings.organization?.name || t("organizationFallback")}
           policy={enterprise.snapshot.sharingSecurity}
           requestGeneration={enterprise.requestGeneration}
           service={enterprise.service}
@@ -311,6 +328,9 @@ export function WorkspaceSettingsContent({
     content = <SidebarPresetsSection session={session} workspaceId={workspace.id} />;
   } else if (section === "developer") {
     content = <DeveloperSettingsSection session={session} workspace={workspace} onNavigate={onNavigate} />;
+  } else if ((section === "analytics" || section === "usage") && !canManage && access.canReadOrganization === null) {
+    // Whether an admin role of theirs shows it is still being read.
+    content = organizationSettings.error ? failed(organizationSettings.error, organizationSettings.refresh) : notice(t("loadingOrganization"), true);
   } else if (section === "analytics") {
     content = <WorkspaceAnalyticsSection session={session} workspace={workspace} />;
   } else if (section === "requests") {
@@ -321,8 +341,10 @@ export function WorkspaceSettingsContent({
         onOpenRequests={openRequests}
         canManageSecurity={enterprise.canManageSecurity}
         isCurrent={enterprise.isCurrent}
-        onRefresh={enterprise.refresh}
+        onSaved={enterprise.sharingSecuritySaved}
+        versionNow={organizationSettings.seen?.policyVersion}
         organizationId={workspace.organizationId}
+        organizationName={organizationSettings.organization?.name || t("organizationFallback")}
         policy={security.sharingSecurity}
         requestGeneration={enterprise.requestGeneration}
         service={enterprise.service}
@@ -347,6 +369,10 @@ export function WorkspaceSettingsContent({
           ? () => { openSecurityAtMembers(); onSelectSection("sharing-security"); } : undefined}
         onNavigate={onNavigate}
         onOpenApps={openApps}
+        onOpenAdminRoles={access.organizationParts?.roles
+          ? () => requestSettingsWindow({ section: "organization", part: "admin-roles" }) : undefined}
+        onOpenApp={onSelectSection ? (userId) => onSelectSection("integrations", [appSettingsRow(userId)]) : undefined}
+        onWorkspaceLeft={onWorkspaceLeft}
         onWorkspaceRefresh={onWorkspaceRefresh}
         session={session}
         workspace={workspace}
@@ -354,8 +380,10 @@ export function WorkspaceSettingsContent({
     );
   } else if (canManage && section === "teamspaces") {
     content = <WorkspaceTeamspacesSection session={session} workspace={workspace} />;
-  } else if (canManage && section === "usage") {
-    content = <><WorkspaceUsageReport session={session} workspace={workspace} /><WorkspaceContentSection session={session} workspace={workspace} /></>;
+  } else if ((canManage || access.organizationBilling) && section === "usage") {
+    // A billing admin who doesn't own the workspace sees the organization's usage and limit alone: no page's or file's name.
+    content = <><WorkspaceUsageReport session={session} workspace={workspace} workspaceOwner={canManage} seen={organizationSettings.seen} />
+      {canManage ? <WorkspaceContentSection session={session} workspace={workspace} /> : null}</>;
   } else if (canManage) {
     content = (
       <WorkspaceSettingsOverview
@@ -365,13 +393,13 @@ export function WorkspaceSettingsContent({
         canManageWorkspace={canManage}
         onWorkspaceChange={onWorkspaceChange}
         onWorkspaceDeleted={onWorkspaceDeleted}
-        onOpenPage={onOpenPage}
-        onNavigate={onNavigate}
+        onWorkspaceLeft={onWorkspaceLeft}
         onWorkspaceRefresh={onWorkspaceRefresh}
+        onOpenPage={onOpenPage}
       />
     );
   } else if (section === "general") {
-    content = <WorkspaceMemberGeneral session={session} workspace={workspace} onNavigate={onNavigate} onWorkspaceRefresh={onWorkspaceRefresh} />;
+    content = <WorkspaceMemberGeneral session={session} workspace={workspace} onWorkspaceLeft={onWorkspaceLeft} />;
   } else {
     content = (
       <section className={styles.section} aria-labelledby={adminRequiredId}>

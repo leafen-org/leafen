@@ -16,7 +16,8 @@ const LEADS_ON = "leads-on"; // the last paragraph of a section the next one goe
 
 const breakRun = (was = "page") => ({ type: "run", was, children: [{ type: "break", break: "page" }] });
 const endsPage = (parts) => parts.length > 1;
-const seen = (children) => children.some(({ type, children: inner }) => !UNSEEN.test(type) && (type !== "run" || inner?.length));
+/** Whether any of them draws something, what a link or a change holds: a change of nothing but the paragraph's end draws nothing (light-unseen.js). */
+const seen = (children) => children.some(({ type, children: inner }) => (HOLDERS.has(type) || type === "deleted" ? seen(inner ?? []) : !UNSEEN.test(type) && (type !== "run" || inner?.length)));
 const named = (element, name) => { element.className = [element.className, name].filter(Boolean).join(" "); };
 
 const inColumns = ({ columns } = {}) => columns?.numberOfColumns > 1;
@@ -93,7 +94,8 @@ export function partPages(model) {
       const own = at ? { ...element, pageBreakBefore: false } : element;
       own.children = part;
       const goesOn = at && GOES_ON[parts[at - 1].at(-1).was];
-      if (at) named(own, !begun ? BEGINS : part.find(({ type }) => type === "inserted" || type === "deleted")?.cut ? `${goesOn} ${IN_CHANGE}` : goesOn);
+      if (at) named(own, begun ? goesOn : BEGINS);
+      if (at && part.find(({ type }) => type === "inserted" || type === "deleted")?.cut) named(own, IN_CHANGE);
       begun ||= part.slice(0, -1).some((child) => seen([child]));
       own.sectionProps = undefined;
       return own;

@@ -12,7 +12,7 @@
 # "leafen-data" volume, and the backups written to /backups in the
 # "leafen-backups" volume beside it (docs/self-hosting.md, "Backup").
 # LEAFEN_IMAGE names another image or a release's tag
-# (ghcr.io/leafen-org/leafen:1.0.1), LEAFEN_PORT the port it is served on.
+# (ghcr.io/leafen-org/leafen:1.0.2), LEAFEN_PORT the port it is served on.
 # Write them in a .env file beside this one, one NAME=value a line: Compose
 # reads it each time, under sudo too, which drops what the shell set. After
 # `docker compose up -d`, `docker compose images` shows the image that runs,
@@ -37,6 +37,11 @@ services:
     restart: unless-stopped
     ports:
       - "${LEAFEN_PORT:-8090}:8090"
+      # The port the messenger's calls come straight to, once
+      # LEAFEN_CALLS_UDP_PORT names it below; the same number on both sides.
+      # Calls work without it (docs/self-hosting.md, "Calls from other
+      # networks").
+      # - "7882:7882/udp"
     environment:
       # Where the port is published, so the setup link the server gives
       # (`leafen setup link`) opens from this machine; another computer opens
@@ -52,6 +57,12 @@ services:
       # administrator turns each on and off on the start screen, a new server
       # starting with the pages alone (docs/self-hosting.md, "Services").
       LEAFEN_SERVICES: "${LEAFEN_SERVICES:-}"
+      # For calls to come straight to a server behind a firewall or a router:
+      # the one UDP port they use and the address people find it at. Empty,
+      # they work all the same (docs/self-hosting.md, "Calls from other
+      # networks").
+      LEAFEN_CALLS_UDP_PORT: "${LEAFEN_CALLS_UDP_PORT:-}"
+      LEAFEN_CALLS_PUBLIC_ADDRESS: "${LEAFEN_CALLS_PUBLIC_ADDRESS:-}"
     volumes:
       - leafen-data:/data
       # Backups go here, outside the data and the container: a path

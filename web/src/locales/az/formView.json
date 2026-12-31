@@ -187,6 +187,10 @@
   "heldFormTitle": "Bu forma hazırda cavab qəbul edə bilmir.",
   "heldFormBody": "Verilənlər bazasında gedən dəyişiklik bitən kimi forma avtomatik açılacaq.",
   "heldNotSent": "Cavabınızı indi göndərmək mümkün olmadı. Yazdığınız hər şey buradadır, bir az sonra yenidən göndərin.",
+  "movedFormTitle": "Bu forma başqa serverə köçürülüb.",
+  "movedFormBody": "Bu forma artıq cavabları {{host}} ünvanında qəbul edir.",
+  "movedFormAsk": "Formanı yaradan şəxsdən onun yeni ünvanını soruşun.",
+  "movedFormOpen": "Yeni serverdə aç",
   "closedFormTitle": "Forma artıq açıq deyil və ya silinib.",
   "closedFormBody": "Bunun səhv olduğunu düşünürsünüzsə, formanın sahibinə müraciət edin.",
   "invalidAnswer": {

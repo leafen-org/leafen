@@ -81,12 +81,18 @@ func duplicateDatabaseRowPageBodyRewritten(
 		sources[copyID] = id
 		return copyID
 	}
+	if err := carryBroughtIn(app, sourceRowID, targetRowID); err != nil {
+		return err
+	}
 	body, err := readDatabaseRowPageBodyCopy(app, sourceRowID, workspaceID, targetRowID, copied, text, synced)
 	if err == nil && shown != nil {
 		body = shown(body)
 	}
-	if err != nil || len(body) == 0 {
+	if err != nil {
 		return err
+	}
+	if len(body) == 0 {
+		return copyHeldFieldsOfPage(app, actorID, sourceRowID, targetRowID)
 	}
 	for _, rewrite := range rewrites {
 		if rewrite == nil {
@@ -125,6 +131,9 @@ func duplicateDatabaseRowPageBodyRewritten(
 			return err
 		}
 	}
+	if err := copyHeldFieldsOfPage(app, actorID, sourceRowID, targetRowID); err != nil {
+		return err
+	}
 	return queueRowPageOwnDatabaseCopies(app, actorID, sourceRowID, targetRowID, databases, subPages)
 }
 
@@ -133,7 +142,8 @@ func duplicateDatabaseRowPageBodyRewritten(
 // order, with its text passed through text when it is set. A synced block
 // original comes as synced says, and a sub-page block as a link to the
 // sub-page, which stays, or for a template's which a copy of it takes the
-// place of (database_row_page_sub_page_copies.go).
+// place of (database_row_page_sub_page_copies.go). It only reads, in a snapshot
+// too: whoever writes the body says where its words came from (outside_carried.go).
 func readDatabaseRowPageBodyCopy(
 	app core.App,
 	sourceRowID, workspaceID, targetPageID string,

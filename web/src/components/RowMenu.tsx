@@ -1,5 +1,6 @@
 "use client";
 
+import { notifyLevelChosenKey } from "@/components/comments/notifyLevelWords";
 import { useProductPagesSelect } from "@/components/product/productPagesStore";
 import { usePageFullAccess, usePageHeldBy } from "@/lib/pageActionAccessContext";
 import { requestReadLogDialog } from "@/lib/readLog";
@@ -14,7 +15,7 @@ import { offlinePagePinService } from "@/lib/offlinePagePins";
 import { lockedForMeHere } from "@/lib/pageUnlockSession";
 import { pageArchiveRoot, pageLookup } from "@/lib/pageArchive";
 import { createPageAnalyticsPanelService } from "@/lib/pageAnalyticsPanelService";
-import { useOpensPageUpdates } from "@/lib/pageUpdatesOpened";
+import { editsPageForUpdates, useOpensPageUpdates } from "@/lib/pageUpdatesOpened";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { editorName } from "@/lib/peopleDirectory";
@@ -57,6 +58,7 @@ import { NativeActionMenu, NativeMenuHeader, NativeMenuSection } from "@/lib/nat
 import { withLoadDeadline } from "@/lib/lazyScreen";
 import { databaseMenuGuide, PlacedPageMenu } from "./RowMenuPlaced";
 import { useRowMenuSharedHandlers } from "./useRowMenuSharedHandlers";
+import { wikiStillTurning } from "@/lib/turningWikis";
 import { useGuestRowMenu } from "./useGuestRowMenu";
 
 type MetadataResult = boolean | Page | void;
@@ -191,14 +193,14 @@ function PageRowMenu({
   const title = titleWithClosedMentions(page.title, page.titleSpans) || untitledPageDisplayTitle(page);
   const archiveRoot = pageArchiveRoot(page, pageLookup(pages));
   // The page's own menu on a page in the trash keeps its updates, export and foot alone (useRowMenuGroups).
-  const trashed = variant === "page" && Boolean(pageTrashRoot(page, pageLookup(pages)));
+  const trashRoot = variant === "page" ? pageTrashRoot(page, pageLookup(pages)) : null, trashed = Boolean(trashRoot);
   const archiveState = !archiveRoot ? "active" : archiveRoot.id === page.id ? "archived" : "inherited";
   // A locked page offers no 보관, its sidebar menus neither; an archived one can still come back.
   const archiveHiddenByLock = lockedForMeHere(page) && !lockForMe?.unlockedForMe && archiveState === "active";
   // A page open in a peek counts the body shown there (pageBodyStats.ts); a menu drawn ahead none yet, a long body once painted (usePageBodyWords).
   // A database's menus end without a word count, its description or not, and a wiki's.
   const counted = !ahead && !(page.kind === "database" || databaseBlock || (page.isWiki && page.wikiRootId === page.id));
-  const words = usePageBodyWords(() => readDocumentStats?.(page) ?? openPageBodyReads(page.id) ?? pageContentReads(page.content), counted, page.id) ?? 0;
+  const words = usePageBodyWords(() => readDocumentStats?.(page) ?? openPageBodyReads(page.id) ?? pageContentReads(page.content ?? ""), counted, page.id) ?? 0;
   // What had focus as it opened, which a bar's menu hangs from (RowMenuPlaced); one drawn ahead
   // (TopBarPageMenu) opens as it shows.
   const [focusedAtOpen, setFocusedAtOpen] = useState<Element | null | undefined>(() => ahead ? undefined : typeof document === "undefined" ? null : document.activeElement);
@@ -213,8 +215,8 @@ function PageRowMenu({
   const { copyLink, copyContents, openMove, moveOpen, setMoveOpen, moveAnchor, openInNewTab, rename, wiki, toTeamspace } = useRowMenuSharedHandlers({
     page, pages, session, anchor, menuRef, hangsFrom, close, notify, runOperation, runPastMenu, onPageChange, onRename,
   });
-  // "업데이트와 애널리틱스" for one who may open them (useOpensPageUpdates), a page in the trash's too, on its updates: beside the open page from its own menu, else in a window.
-  const openAnalytics = !(useOpensPageUpdates(page.id, canEdit) || trashed) ? undefined : onOpenUpdatesPanel ? () => { close(); onOpenUpdatesPanel(); }
+  // "업데이트와 애널리틱스" for one who may open them (useOpensPageUpdates), a page in the trash's for one who may bring it back, on its updates: beside the open page from its own menu, else in a window.
+  const openAnalytics = !useOpensPageUpdates(page.id, editsPageForUpdates(page, trashRoot, canEdit)) ? undefined : onOpenUpdatesPanel ? () => { close(); onOpenUpdatesPanel(); }
     : analyticsService ? () => setAnalyticsOpen("updates") : undefined;
 
   const showMenu = !historyOpen && !exportOpen && !analyticsOpen && !moveOpen && !databaseBlock?.moving;
@@ -357,7 +359,7 @@ function PageRowMenu({
     let withIt: Page[] = [];
     if (database) {
       close();
-      const sprints = await confirmDatabasePageTrashWithSprints(session, page.id, page.title);
+      const sprints = await confirmDatabasePageTrashWithSprints(session, page);
       if (!sprints) return;
       withIt = sprints.flatMap((id) => pageLookup(pages)(id) ?? []);
     }
@@ -443,8 +445,7 @@ function PageRowMenu({
       onFailure: failed,
       onSuccess: (preference) => {
         setNotifyLevel(preference.level);
-        notify(t(preference.level === "all_comments" ? "rowMenu:toast.subscribedAllComments" : "rowMenu:toast.subscribedRepliesAndMentions"),
-          "default", before ? {
+        notify(t(notifyLevelChosenKey(preference.level)), "default", before ? {
             label: t("rowMenu:actions.undo"),
             icon: "none",
             onClick: () => void api.savePageNotificationPreference(session, page.id, before, inlineDatabase)
@@ -478,9 +479,9 @@ function PageRowMenu({
   // Only whether the reader is a guest there: the whole list, new with each edit's time, drew the bar's
   // menu put away again with each line made (2026-11-15, its React Aria menu new each time).
   const guest = useProductPagesSelect((pages) => pages?.workspaces?.find(({ id }) => id === page.workspaceId)?.guest === true);
-  const { editsAbove, leavesAbove, offersTrash, move, leave, rows: guestRows, turnsWiki, toPrivate, sidebar } = useGuestRowMenu({
-    session, page, pages, guest, canEdit, fullAccess, favoritesList, alone: Boolean(databaseBlock), close });
-  const onTrash = offersTrash ? () => void trashPage() : undefined;
+  const { editsAbove, leavesAbove, trash, move, leave, rows: guestRows, turnsWiki, toPrivate, sidebar } = useGuestRowMenu({
+    session, page, pages, guest, canEdit, fullAccess, lockedForMe, favoritesList, alone: Boolean(databaseBlock), close });
+  const onTrash = trash.offered ? () => void trashPage() : undefined;
   const groups = useRowMenuGroups({
     guest,
     archiveState,
@@ -501,7 +502,7 @@ function PageRowMenu({
     onAnalytics: openAnalytics,
     onReadLog: () => { close(); requestReadLogDialog({ workspaceId: page.workspaceId, scope: `page:${page.id}` }); },
     onImport: onImport ? () => { close(); onImport(page); } : undefined,
-    onMergeCSV: onImport && (databasePage || (page.isWiki && page.wikiRootId === page.id && page.wikiDataSourceId))
+    onMergeCSV: onImport && (databasePage || (page.isWiki && page.wikiRootId === page.id && page.wikiDataSourceId && !wikiStillTurning(page)))
       ? () => { close(); onImport(page, "csvMerge"); } : undefined,
     onCustomizeLayout: databasePage ? () => { close(); requestPageLayoutBuilder({ pageId: page.id }); } : undefined,
     onPresent: canPresentPage(page.id) ? () => { close(); requestPresentation({ pageId: page.id }); } : undefined,
@@ -540,7 +541,7 @@ function PageRowMenu({
       onDuplicateWithoutContent: databasePage ? () => duplicatePage({ withoutContent: true }) : undefined,
       onDuplicateToPrivate: (page.wikiDataSourceId && !page.isWiki) || toPrivate ? () => duplicatePage({ toPrivatePages: true }) : undefined,
       move: openMove && { onPress: openMove }, moveDisabled: !move.moves,
-      onTrash, trashDisabled: !editsAbove || !leavesAbove,
+      onTrash, trashDisabled: !trash.trashes,
       onCustomizeLayout: databasePage ? () => { close(); requestPageLayoutBuilder({ pageId: page.id }); } : undefined,
       lock: {
         on: page.isLocked,
@@ -579,7 +580,8 @@ function PageRowMenu({
       {showMenu && phoneSheet && variant === "page" ? <RowMenuPhoneSheet actions={{ ...phoneActions(), ...databaseBlock?.phone }} onClose={close} /> : null}
       {showMenu && phoneSheet && variant === "sidebar" ? (
         <RowMenuPhoneSidebarSheet onClose={close} actions={{
-          canEdit, busy, favoritesList, guestRows, aboveClosed: !leavesAbove, moveDisabled: !move.moves, lockedForMe, onLeave: leave, favorite: { on: Boolean(favorite), onToggle: toggleFavorite },
+          canEdit, busy, favoritesList, guestRows, aboveClosed: !leavesAbove, moveDisabled: !move.moves, trashDisabled: !trash.trashes, lockedForMe,
+          onLeave: leave, favorite: { on: Boolean(favorite), onToggle: toggleFavorite },
           sharedHead: sidebar.sharedHead, onCopyLink: copyLink, onDuplicate: () => duplicatePage(sidebar.toPrivate ? { toPrivatePages: true } : undefined), onMove: openMove, onTrash,
           archive: archivesPages(guest) && onPageMetadataChange && archiveState !== "inherited" && !archiveHiddenByLock
             ? { label: t(archiveState === "archived" ? "rowMenu:actions.unarchive" : "rowMenu:actions.archive"), onToggle: toggleArchive } : undefined,
@@ -596,7 +598,7 @@ function PageRowMenu({
             archiveState={archiveState} onArchive={archiveHiddenByLock ? undefined : toggleArchive}
             edited={{ name: editorName(lastEditorId, session.user.id), at: edited.updatedAt,
               editorId: lastEditorId, via, activity: pageEditedActivity({ ...page, ...edited }, session.user.id) }}
-            lockedForMe={lockedForMe} page={page} guest={guest} guestRows={guestRows} aboveClosed={!leavesAbove} sharedHead={sidebar.sharedHead} move={move} onLeave={leave}
+            lockedForMe={lockedForMe} page={page} guest={guest} guestRows={guestRows} aboveClosed={!leavesAbove} sharedHead={sidebar.sharedHead} move={move} trash={trash} onLeave={leave}
             onCopyLink={copyLink} onDuplicate={() => duplicatePage(sidebar.toPrivate ? { toPrivatePages: true } : undefined)} onFavorite={toggleFavorite} onMove={openMove}
             onDuplicateWithoutContent={page.kind === "database" ? () => duplicatePage({ withoutContent: true }) : undefined}
             onOpenInNewTab={openInNewTab} onRename={rename} onTrash={onTrash} onWiki={turnsWiki ? wiki : undefined} onTeamspace={turnsWiki ? toTeamspace : undefined}

@@ -178,6 +178,7 @@
     }
   },
   "logOutAll": "تمام اکاؤنٹس سے لاگ آؤٹ کریں",
+  "logOutAllStillIn": "اب بھی لاگ ان ہیں: {{accounts}}",
   "settings": "ترتیبات",
   "memberCount_one": "{{count}} ممبر",
   "memberCount_other": "{{count}} ممبران",
@@ -267,7 +268,6 @@
   "moreMenu": "مزید",
   "moreMenuTip": "لائبریری، ردی کی ٹوکری، مزید…",
   "phoneTabBar": "نیویگیشن",
-  "phoneMembers": "ممبران",
   "phoneSettings": "اطلاعات اور ترتیبات",
   "manualOrderConfirm": "اس کے بجائے دستی ترتیب استعمال کریں؟",
   "manualOrderConfirmDetail": "{{section}} میں آپ کی پہلے سے مقرر کردہ دستی ترتیب ختم ہو جائے گی۔",

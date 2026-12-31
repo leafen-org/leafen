@@ -76,7 +76,7 @@ function noteBrought(userId: string, cut: string | undefined) {
 const locksHere = () => typeof navigator === "undefined" ? undefined : navigator.locks;
 const turns = new Map<string, Promise<unknown>>();
 
-/** Runs a task on a cut thing after those before it on the same thing, in any tab of this browser: ⌘V pressed twice at once brings it once. */
+/** Runs a task on a cut or copied thing after those before it on the same thing, in any tab of this browser: ⌘V pressed twice at once brings one cut once, and one copied twice. */
 export async function inCutsTurn<T>(id: string, task: () => Promise<T>): Promise<T> {
   const locks = locksHere();
   if (locks) return await locks.request(`leafen:cut:${id}`, task) as T;

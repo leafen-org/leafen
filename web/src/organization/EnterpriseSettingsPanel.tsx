@@ -24,6 +24,7 @@ import { EnterpriseAuditExports, EnterpriseDiscovery } from "./enterprise/Enterp
 import { EnterpriseDataLossPrevention } from "./enterprise/EnterpriseDataLossPrevention";
 import { IdentityServerSignIn } from "./IdentityServerSignIn";
 import { EnterpriseLegalHolds } from "./enterprise/EnterpriseLegalHolds";
+import { useEvidenceExport } from "./enterprise/evidenceExport";
 import { EnterpriseMcpConnections } from "./enterprise/EnterpriseMcpConnections";
 import chromeStyles from "@/components/WorkspaceSettingsChrome.module.css";
 import enterpriseStyles from "@/components/WorkspaceSettingsEnterprise.module.css";
@@ -144,6 +145,8 @@ export function EnterpriseSettingsPanel({
     });
   }, [context, contextIdentity, isCurrent, singleFlight]);
 
+  const evidence = useEvidenceExport({ runAction, service, snapshot, setNotice });
+
   if (!organizationId) {
     return (
       <section className={chromeStyles.section}>
@@ -172,9 +175,9 @@ export function EnterpriseSettingsPanel({
       </section>
       {areas.security || areas.auditLog
         ? <EnterpriseDataLossPrevention {...shared} policy={snapshot.dlp} readOnly={!areas.security} /> : null}
-      {areas.auditLog ? <EnterpriseAuditExports {...shared} setNotice={setNotice} onOpenAuditLog={onOpenAuditLog} /> : null}
-      {areas.contentSearch ? <EnterpriseDiscovery {...shared} setNotice={setNotice} organizationId={organizationId} /> : null}
-      {areas.legalHolds ? <EnterpriseLegalHolds {...shared} organizationId={organizationId} /> : null}
+      {areas.auditLog ? <EnterpriseAuditExports {...shared} onOpenAuditLog={onOpenAuditLog} /> : null}
+      {areas.contentSearch ? <EnterpriseDiscovery {...shared} evidence={evidence} organizationId={organizationId} /> : null}
+      {areas.legalHolds ? <EnterpriseLegalHolds {...shared} evidence={areas.contentSearch ? evidence : null} organizationId={organizationId} /> : null}
       {areas.adminTokens ? adminPanel : null}
     </>
   );

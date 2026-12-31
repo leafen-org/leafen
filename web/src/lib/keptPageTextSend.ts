@@ -5,7 +5,7 @@ import { pageNotYetMade } from "./pagesNotYetMade";
 import { isServerUnreachable } from "./serverReach";
 import { listYgoRecoveryLocalEdits, listYgoRecoveryUnsentPages, noteYgoRecoveryServerHas } from "./ygoRecoveryLog";
 import { serverAway } from "./serverAnswers";
-import { serverWasRestored } from "./dataEpoch";
+import { learnedDataEpoch, serverWasRestored } from "./dataEpoch";
 import { withPageClosedEverywhere } from "./pageTextOpenLock";
 import { serverLacks } from "./serverTextLacks";
 import { DLP_REFUSED_CLOSE_CODE } from "./dlpHeldText";
@@ -81,7 +81,8 @@ const wait = (ms: number) => new Promise<void>((resolve) => { window.setTimeout(
 // Copies this tab couldn't send, by where they stood: the server didn't take
 // them (a page in the trash or turned read-only, told of as it is found so,
 // pageGoneNotice.ts; one locked, which the page lets go and says once opened)
-// or refused to be asked (a page gone for the person, told of alike). They
+// or refused to be asked (a page gone for the person, told of alike), or
+// that hold something this device can't open, the rest of it sent. They
 // aren't tried again from here until written to.
 const notTaken = new Map<string, number>();
 
@@ -166,6 +167,8 @@ async function sendTurn(session: Session): Promise<"done" | "more" | "away" | "u
   const userId = session.user.id;
   let asked = 0;
   let kept = false;
+  // Its rooms name the history the copies are from.
+  await learnedDataEpoch(userId);
   for (const page of await listYgoRecoveryUnsentPages(userId)) {
     const key = JSON.stringify([userId, page.pageId]);
     if (notTaken.get(key) === page.through) continue;
@@ -182,38 +185,44 @@ async function sendTurn(session: Session): Promise<"done" | "more" | "away" | "u
       sendOnceChangesWent(session, page.pageId);
       continue;
     }
-    let through = page.through;
+    // Where the copy stands, and whether some of it can't be opened here: what can goes, and the rest stays as it is.
+    let stands = page.through, unopened = false;
     try {
       let sent = undefined as boolean | null | undefined;
       const ran = await withPageClosedEverywhere(userId, page.pageId, async () => {
         const [copy] = await listYgoRecoveryLocalEdits(userId, { unsent: true, pageId: page.pageId });
-        if (!copy || copy.updates.length === 0 || notTaken.get(key) === copy.through) return;
-        through = copy.through;
+        if (!copy || copy.updates.length === 0) return;
+        stands = Math.max(page.through, copy.through);
+        unopened = copy.through < stands;
+        if (notTaken.get(key) === stands) return;
         asked += 1;
         sent = await sendPage(session, page.pageId, copy.updates, copy.through);
       });
       if (ran === false) kept = true;
       // In the trash meanwhile, or theirs to read alone now: it takes none of the text, and no wait changes that.
-      if ((sent === false || sent === null) && !serverAway() && await pageTakesNoEdits(session, page.pageId)) {
-        notTaken.set(key, through);
-        await tellPageTextGone(session, page.pageId, true);
+      // Nor in a workspace moved to another server, which hadn't it as it went.
+      const closed = (sent === false || sent === null) && !serverAway() && await pageTakesNoEdits(session, page.pageId);
+      if (closed) {
+        notTaken.set(key, stands);
+        await tellPageTextGone(session, page.pageId, closed);
         continue;
       }
       if (sent === null) return "away";
       if (sent) {
-        notTaken.delete(key);
+        if (unopened) notTaken.set(key, stands);
+        else notTaken.delete(key);
         pageTextTaken(userId, page.pageId);
       }
-      else if (sent === false) notTaken.set(key, through);
+      else if (sent === false) notTaken.set(key, stands);
       // Open in a tab while it takes no edits, the page says what it let go itself (refusedTextLetGo.ts).
       if (page.refusedBlocks && (ran === true ? sent !== false : ran === "open" && !await pageTakesNoEdits(session, page.pageId))) {
         await tellRefusedBlocks(session, page.pageId, page.refusedBlocks);
       }
     } catch (error) {
       if (isServerUnreachable(error)) return "away";
-      notTaken.set(key, through);
+      notTaken.set(key, stands);
       // Gone, or closed to the person: what they wrote is told of, to copy.
-      if (pageGoneAnswer(error)) await tellPageTextGone(session, page.pageId).catch(() => undefined);
+      if (pageGoneAnswer(error)) await tellPageTextGone(session, page.pageId, page.movedAway && "moved", page.movedAway?.title).catch(() => undefined);
     }
   }
   return kept ? "kept" : "done";

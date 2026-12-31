@@ -36,8 +36,7 @@ const NO_ROWS: ReadonlySet<string> = new Set();
 /**
  * The links the rows shown (`of` them) name in their own Blocked by
  * (`predecessorPropertyId`), as this device has them: drawn until a read
- * gives the server's, with no ID of their own, so no ✕ takes one away
- * meanwhile (timelineDependencyEdits).
+ * gives the server's, with no ID of their own (timelineDependencyEdits).
  */
 function linksNamedHere(rows: readonly GraphRow[], predecessorPropertyId: string, shown: ReadonlySet<string>, of: (rowId: string) => boolean = () => true) {
   return rows.filter((row) => shown.has(row.id) && of(row.id)).flatMap((row) => {
@@ -124,7 +123,7 @@ export function NativeTimelineViewMount({
     adapter: cellAdapter, readOnly, contextIdentity, currentUserId, dataSource, dataSources, filterGraph,
     pageId, properties, requestGeneration: generation.current.value, rows, workspaceId,
   });
-  const dependency = timelineDependencySettings(view, properties);
+  const dependency = timelineDependencySettings(view, dataSource, properties);
   // An inline timeline shows its first rows, 50 unless its view says, and as many more at each "더 불러오기", a row made
   // here at once; a database's own page shows every row. A grouped one, inline or on its own page, each group's
   // first rows and its own "더 불러오기", a row made here at once (TimelineView's useListGroupLoads).
@@ -251,11 +250,12 @@ export function NativeTimelineViewMount({
       // the row they go after, and after it where the view keeps its own order, in the same step.
       pasteRows: cellAdapter?.pasteRows && !readOnly ? async (changed, made, context) => {
         const now = currentSnapshot.current, parentId = now.rows.find((row) => row.id === made.after)?.subitemParentId ?? null;
-        const ids = await cellAdapter.pasteRows!(dataSource, changed, { parentId, afterRowId: made.after, seeds: made.seeds, rows: made.rows }, () => isCurrent(context),
-          subitems ? { parentPropertyId: subitems.parentPropertyId, childrenPropertyId: subitems.childrenPropertyId } : undefined);
-        if (ids.length) widen((current) => ({ count: current.count, made: new Set([...current.made, ...ids]) }));
-        if (ids.length && viewKeepsOwnRowOrder(now.view.config)) void adapter?.updateView({ ...now.view, config: { ...now.view.config, rowOrder: viewRowOrderPlacing(now.view.config,
-          rowsInViewOrder(now.rows, now.view.config).map(({ id }) => id), ids, { id: made.after, side: "after" }) } }, () => isCurrent(context)).catch(() => undefined);
+        await cellAdapter.pasteRows!(dataSource, changed, { parentId, afterRowId: made.after, seeds: made.seeds, rows: made.rows }, () => isCurrent(context),
+          subitems ? { parentPropertyId: subitems.parentPropertyId, childrenPropertyId: subitems.childrenPropertyId } : undefined, (ids) => {
+            widen((current) => ({ count: current.count, made: new Set([...current.made, ...ids]) }));
+            if (viewKeepsOwnRowOrder(now.view.config)) void adapter?.updateView({ ...now.view, config: { ...now.view.config, rowOrder: viewRowOrderPlacing(now.view.config,
+              rowsInViewOrder(now.rows, now.view.config).map(({ id }) => id), ids, { id: made.after, side: "after" }) } }, () => isCurrent(context)).catch(() => undefined);
+          });
       } : undefined,
       discardRow: cellAdapter?.discardRow && !readOnly ? (rowId) => void cellAdapter.discardRow!(rowId) : undefined,
       createDatePropertyAndSelect: (name, context) => adapter?.createDatePropertyAndSelect(dataSource, view, name, () => isCurrent(context)) ?? Promise.resolve(),
@@ -267,10 +267,10 @@ export function NativeTimelineViewMount({
         const now = currentSnapshot.current, byId = rowsById(now.rows);
         return moveShownRows(cellAdapter, now.view, shownIds.flatMap((id) => byId[id] ?? []), rowIds, target, () => isCurrent(context), movedRowsValues(now.properties, values), withDates);
       } : undefined,
-      createDependency: (successor, predecessor, expectedRevision, context,
-        id) => adapter?.createDependency(dataSource, successor, predecessor, expectedRevision, () => isCurrent(context), id) ??
-          Promise.resolve(false),
-      deleteDependency: (edgeIds, expectedRevision, context) => adapter?.deleteDependency(dataSource, edgeIds, expectedRevision, () => isCurrent(context)) ?? Promise.resolve(false),
+      createDependency: (successor, predecessor, expectedRevision, context, id) => adapter?.createDependency(dataSource, successor, predecessor, expectedRevision,
+        () => isCurrent(context), id, currentSnapshot.current.dependencyPropertyId) ?? Promise.resolve(false),
+      deleteDependency: (edgeIds, expectedRevision, context, successorRowId, predecessorRowId) => adapter?.deleteDependency(dataSource, edgeIds, expectedRevision,
+        () => isCurrent(context), { successorRowId, predecessorRowId, propertyId: currentSnapshot.current.dependencyPropertyId ?? "" }) ?? Promise.resolve(false),
       async loadMoreDependencies(cursor, visibleRowIds, context) {
         // A row made here that the server hasn't made yet is not asked about — the server knows no such row and
         // refused the whole read, every line gone till the bars changed again — and the links its own Blocked by

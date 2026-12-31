@@ -1,0 +1,121 @@
+/* A link to a comment: a card in a bordered box — its writer's face, name and
+   when, what it says, and its page under them — and a mention of it in a line
+   (CommentLinkCard.tsx). The box is a bookmark's (EditorBookmarkBlocks). */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px;
+  overflow: hidden;
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  background: var(--bg-app);
+  color: var(--text-default);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: start;
+  text-decoration: none;
+}
+.card[href]:hover {
+  background: var(--bg-hover);
+}
+.head,
+.page {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.face,
+.mentionFace {
+  flex: none;
+  border-radius: 50%;
+}
+.author {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.time {
+  flex: none;
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+/* A long comment shows its first lines; the rest is where the card leads. */
+.words {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.page {
+  gap: 6px;
+  font-size: 12px;
+}
+.pageTitle {
+  overflow: hidden;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The page's icon with the arrow a link's carries (EditorPageLinks). */
+.pageIcon {
+  display: inline-flex;
+  position: relative;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--icon-secondary);
+}
+.pageIcon::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 40%;
+  inset-inline-start: 40%;
+  width: 80%;
+  height: 80%;
+  background: var(--mention-arrow) center / contain no-repeat;
+  pointer-events: none;
+}
+
+/* In a line, as a page's mention stands in it; the doubled class outranks a
+   mention's chip there (EditorInlineMarks). */
+.mention.mention[data-mention] {
+  display: inline;
+  padding: 0;
+  border-radius: 1px;
+  background: none;
+  color: inherit;
+  line-height: inherit;
+  opacity: 1;
+  white-space: normal;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 100ms ease-in, box-shadow 100ms ease-in;
+}
+.mention.mention[data-mention]:hover {
+  background: var(--mention-hover);
+  box-shadow: 0 0 0 3px var(--mention-hover);
+}
+/* In the middle of the letters, in a heading too. */
+.mentionFace {
+  position: relative;
+  top: -0.1em;
+  margin-inline-end: 0.3em;
+}
+.mentionWords {
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 0.05em;
+  text-decoration-color: var(--mention-underline);
+  text-underline-offset: 0.1em;
+}
+.mention.mention .mentionPage[data-mention][data-page-id] {
+  color: var(--text-secondary);
+  font-weight: inherit;
+  text-decoration: none;
+}

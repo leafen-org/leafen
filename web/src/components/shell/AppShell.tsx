@@ -15,14 +15,11 @@ import { deviceValue, storeDeviceValue } from "@/lib/browserStorage";
 import { notePageFramePress, takePageFramePress } from "@/lib/pageTitleFocus";
 import { markAppInteractiveForOfflineWarm } from "@/lib/appInteractive";
 import { ROUTE_CHANGE_EVENT, usePathname } from "@/lib/router";
-import {
-  SIDE_ROW_PEEK_LAYOUT_EVENT,
-  sideRowPeekLayoutFromEvent,
-} from "@/lib/sideRowPeekLayout";
 import styles from "./AppShell.module.css";
 import "./cornerCardPlace.css";
 import { useInboxDock } from "@/components/updates/inboxDock";
 import { inlineSign } from "@/lib/readingDirection";
+import { followPress } from "../../../../shared-web/src/followPress";
 import { appleTouchDevice } from "@/lib/iosViewport";
 import { holdPhoneWindow } from "@/lib/phoneWindowHold";
 import { followScreenKind, narrowScreen, touchScreen } from "@/lib/screenKind";
@@ -31,7 +28,7 @@ import { usePhoneDrawerShut } from "./usePhoneDrawerShut";
 import { useSidebarToggleKeys } from "./useSidebarToggleKeys";
 import { keyCameLast } from "@/lib/lastPress";
 import { giveFocusBack } from "@/lib/focusGiveBack";
-import { usePeekRoom } from "./usePeekRoom";
+import { peekRoomGiven, usePeekRoom, useSidePeekBeside } from "./usePeekRoom";
 import { useSidePeekFoldsSidebar } from "./sidePeekSidebarFold";
 import { RouteLabel } from "./RouteLabel";
 import { createSidebarRoomStore, SidebarShellProvider } from "./sidebarLayout";
@@ -113,8 +110,7 @@ export function AppShell({
   // show it (AppShell.module.css); a narrow desktop window gives it room beside
   // the page instead.
   const [touchPhone, setTouchPhone] = useState(false);
-  const [sideRowPeek, setSideRowPeek] = useState<{ open: boolean; width?: number }>({ open: false });
-  const sideRowPeekOpen = sideRowPeek.open;
+  const sideRowPeek = useSidePeekBeside(), sideRowPeekOpen = sideRowPeek.open;
   const [chromeHidden, setChromeHidden] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
   // How tall the band came out, which the page moves down by: a phone's takes
@@ -180,15 +176,6 @@ export function AppShell({
     };
   }, []);
 
-  useLayoutEffect(() => {
-    function onSideRowPeekLayout(event: Event) {
-      const { open, width } = sideRowPeekLayoutFromEvent(event);
-      setSideRowPeek((current) => current.open === open && current.width === width ? current : { open, width });
-    }
-    window.addEventListener(SIDE_ROW_PEEK_LAYOUT_EVENT, onSideRowPeekLayout);
-    return () => window.removeEventListener(SIDE_ROW_PEEK_LAYOUT_EVENT, onSideRowPeekLayout);
-  }, []);
-
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
       // The sidebar's width is this browser's, for whoever uses it.
@@ -222,19 +209,17 @@ export function AppShell({
       setSidebarWidth(nextWidth);
     }
 
-    function onPointerUp() {
+    function end() {
       document.body.style.cursor = previousCursor;
       document.body.style.userSelect = previousUserSelect;
       setSidebarResizing(false);
-      storeDeviceValue(SIDEBAR_WIDTH_KEY, String(nextWidth));
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("pointercancel", onPointerUp);
     }
 
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", onPointerUp);
-    window.addEventListener("pointercancel", onPointerUp);
+    followPress({
+      moved: onPointerMove,
+      released: () => { end(); storeDeviceValue(SIDEBAR_WIDTH_KEY, String(nextWidth)); },
+      givenUp: () => { end(); setSidebarWidth(startWidth); },
+    });
   }
 
   function nudgeSidebarWidth(delta: number) {
@@ -353,18 +338,15 @@ export function AppShell({
     }px`,
   } as CSSProperties;
 
-  // The page gives the side peek its room (AppShell.module.css) on itself: a
+  // The page gives the side peek its room (pageArea.module.css) on itself: a
   // variable set on the shell worked out every style in the app again, some
   // 120ms for a page holding a 120-row table, each time a peek opened or
   // closed. It gives it with the peek's motion, a large
   // page once the peek is in (usePeekRoom). A pinned inbox lies beside the
   // sidebar, and the page starts after it.
   const peekRoom = usePeekRoom(mainRef, sideRowPeek, isMobile && touchPhone);
-  const roomForPeek = peekRoom.open && peekRoom.width && !(isMobile && touchPhone);
-  const pageStyle: CSSProperties | undefined = roomForPeek || inboxDocked ? {
-    marginInlineStart: inboxDocked ? `${inboxDock.width}px` : undefined,
-    marginInlineEnd: roomForPeek ? `min(${peekRoom.width}px, 100vw)` : undefined,
-  } : undefined;
+  const peekGiven = peekRoomGiven(peekRoom, isMobile && touchPhone);
+  const pageStyle: CSSProperties | undefined = inboxDocked ? { marginInlineStart: `${inboxDock.width}px`, ...peekGiven.style } : peekGiven.style;
 
   return (
     <SidebarShellProvider value={sidebarLayout}>
@@ -373,7 +355,6 @@ export function AppShell({
       data-phone={isMobile && touchPhone ? "true" : undefined}
       data-mobile-sidebar-layout={mobileSidebarLayout}
       data-apple-touch={appleTouch ? "true" : undefined}
-      data-side-row-peek-open={peekRoom.open ? "true" : undefined}
       data-inbox-docked={inboxDocked ? "true" : undefined}
       data-chrome-hidden={chromeHidden ? "true" : undefined}
     >
@@ -432,6 +413,7 @@ export function AppShell({
         id="app-main-content"
         className={`${styles.main} nscroll`}
         data-app-main="true"
+        data-side-row-peek-open={peekGiven.mark}
         data-app-notice={notice ? "true" : undefined}
         aria-hidden={drawerOpen ? true : undefined}
         style={pageStyle}

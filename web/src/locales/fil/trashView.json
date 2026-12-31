@@ -18,11 +18,12 @@
     "legalHoldError": "Pinoprotektahan ng aktibong legal hold ang page na ito, kaya hindi ito puwedeng i-delete. Puwede itong i-delete kapag na-release na ang hold.",
     "legalHoldErrorDatabase": "Pinoprotektahan ng aktibong legal hold ang database na ito, kaya hindi ito puwedeng i-delete. Puwede itong i-delete kapag na-release na ang hold.",
     "deletePage": "I-delete nang tuluyan ang page na ito?",
+    "deletePageDetail": "Itatabi ang page nang 30 araw, pagkatapos ay mawawala na ito at hindi na maibabalik. Hanggang doon, gumagamit pa rin ng storage ang mga file nito. Maaari mo itong i-restore o i-delete agad sa Mga setting → Seguridad → Pagpapanatili ng data.",
     "restoreToPrivate": "I-restore ang page na ito?",
     "restoreToPrivateDetail": "Na-delete ang parent nito, kaya mapupunta ang page na ito sa iyong mga pribadong page at mawawala ang dati nitong mga pahintulot."
   },
   "toast": {
-    "deletedForever": "Na-delete nang tuluyan",
+    "deletedForever": "Na-delete nang tuluyan. Itatabi ang page nang 30 araw, pagkatapos ay mawawala na ito at hindi na maibabalik.",
     "couldntDelete": "Hindi na-delete ang page",
     "couldntRestore": "Hindi na-restore ang page",
     "deletingAlready": "Dine-delete na nang tuluyan ang page na ito. Aalis ito sa Basurahan kapag natapos na.",
@@ -71,5 +72,6 @@
     "removeChoice": "Alisin ang {{name}}"
   },
   "deleteForeverNotAllowed": "Kailangan ng pahintulot na wala sa iyo para i-delete nang tuluyan ang page na ito.",
-  "restoreNotAllowed": "Para ma-restore ang page na ito, kailangan ng access sa pag-edit. Hilingin sa taong makakapag-edit nito na i-restore ito."
+  "restoreNotAllowed": "Para ma-restore ang page na ito, kailangan ng access sa pag-edit. Hilingin sa taong makakapag-edit nito na i-restore ito.",
+  "restorePlaceNotAllowed": "Kailangan ng access sa pag-edit sa teamspace ng page na ito para ma-restore ito. Hilingin sa taong nakakapag-edit ng teamspace na i-restore ito."
 }

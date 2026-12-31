@@ -74,7 +74,7 @@ func placeEditedParents(before, after pageHeldPlace, keepLastEdit bool) []string
 // change's transaction; `before` is the page's place read before it.
 func notePlaceEditedParents(app core.App, actorID, pageID string, before pageHeldPlace, keepLastEdit bool) error {
 	for _, parentID := range placeEditedParents(before, pageHeldPlaceOf(app, pageID), keepLastEdit) {
-		if err := notePageContentEdited(context.Background(), app, parentID, actorID); err != nil {
+		if err := notePageEditedBeside(context.Background(), app, parentID, actorID); err != nil {
 			return err
 		}
 	}

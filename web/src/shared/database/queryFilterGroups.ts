@@ -1,4 +1,5 @@
 import { filterAwaitsValue, filterMatches } from "./queryFilterPolicy";
+import { withoutRulesNotThere } from "./queryGoneOptions";
 import type {
   QueryAdapters,
   QueryFilter,
@@ -109,9 +110,10 @@ function advancedRulesAsRead(group: QueryFilterGroup, byId: Map<string, QueryPro
 }
 
 export function effectiveFilterGroup(
-  config: QueryViewConfig | undefined,
+  written: QueryViewConfig | undefined,
   byId?: Map<string, QueryProperty>,
 ): QueryFilterGroup | undefined {
+  const config = written && byId ? withoutRulesNotThere(written, byId.values()) : written;
   const groups: QueryFilterGroup[] = [];
   const terms: Array<QueryFilter | QueryFilterGroup> = [];
   const storedFilterGroup = filterGroupHasTerms(config?.filterGroup)

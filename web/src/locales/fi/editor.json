@@ -1,7 +1,8 @@
 {
   "couldntCreateDatabase": "Ei voitu luoda tietokantaa",
+  "copyRefused": "Mitään ei kopioitu: valittuja lohkoja on liikaa tai ne ovat liian syvällä sisäkkäin. Kopioi ne osissa.",
   "pasteRefused": "Leikepöydän sisältö on liian suuri, liian syvälle sisäkkäin tai ei tuettu. Mitään ei liitetty. Kopioi pienempi osa ja yritä uudelleen.",
-  "pasteOnDatabasePage": "Tähän voi liittää vain tästä tietokannasta kopioituja kohteita. Jos haluat liittää jotain muuta, avaa sivu ja liitä se sinne.",
+  "pasteOnDatabasePage": "Tätä ei voi liittää tähän. Avaa sivu ja liitä se sivun sisään.",
   "pasteTooLarge": "Mitään ei liitetty: yhteen liittämiseen mahtuu enintään {{lines}} riviä. Liitä osissa tai tuo tiedostona.",
   "pasteLimits": "Katso rajat",
   "starter": {

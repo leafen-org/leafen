@@ -15,7 +15,7 @@
   "columns": {
     "name": "頁面名稱",
     "creator": "建立者",
-    "source": "來源",
+    "source": "位置",
     "edited": "上次編輯",
     "visited": "上次造訪時間",
     "created": "建立時間",

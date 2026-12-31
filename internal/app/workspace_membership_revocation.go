@@ -135,6 +135,13 @@ func revokeWorkspaceMembershipInTransaction(
 	if _, err := passWorkspaceFromLeavingOwner(txApp, actorID, workspaceID, userID); err != nil {
 		return admission, err
 	}
+	// Their groups' seats go with the membership (a trigger's). Taken out of
+	// the workspace says it of its teamspaces too; made a guest doesn't.
+	if way == workspaceLeftDemoted {
+		if err := noteTakenOutWithGroups(txApp, workspaceID, "", actorID, nil, []string{userID}, time.Now().UnixMilli()); err != nil {
+			return admission, err
+		}
+	}
 	result, err := txApp.DB().NewQuery(`
 		DELETE FROM {{leafen_workspace_memberships}}
 		WHERE [[workspace_id]]={:workspaceId} AND [[user_id]]={:userId} AND [[role]]={:role}

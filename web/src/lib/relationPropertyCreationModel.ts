@@ -201,6 +201,7 @@ export function createRelationPropertyCommand({
   contextIdentity,
   databaseId,
   existingProperty,
+  icon,
   limitOne = false,
   mutationId,
   name,
@@ -214,6 +215,8 @@ export function createRelationPropertyCommand({
   contextIdentity: string;
   databaseId: string;
   existingProperty?: ExistingRelationProperty;
+  /** The icon picked for a new one with its name. */
+  icon?: string;
   /** "제한": the relation holds one page (limit 1) or any number. */
   limitOne?: boolean;
   mutationId: string;
@@ -235,6 +238,7 @@ export function createRelationPropertyCommand({
   const config = existingProperty?.config;
   // A property made a relation keeps what is its own whatever its type.
   const propertyConfig: Record<string, unknown> = {
+    ...(icon ? { icon } : {}),
     ...propertyOwnSettings(config),
     relationDatabaseId: targetId,
     ...(limitOne ? { limit: 1 } : {}),

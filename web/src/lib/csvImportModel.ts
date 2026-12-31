@@ -8,9 +8,9 @@
 import { distinctPropertyName } from "@/contentGraph";
 import { bareNameOnTheWeb } from "@/components/editor/autoLinkRule";
 import type { DayOrder } from "./dayOrder";
-import { asciiDigitsText } from "./typedDigits";
-import { csvAmountsColumn, readCSVAmount } from "./csvAmounts";
-import { csvNumberText } from "./csvNumbers";
+import { csvAmountsColumn } from "./csvAmounts";
+import { csvNumberReading, readCSVNumber, type CSVNumberReading } from "./csvNumbers";
+import type { NumberMarks } from "./decimalMark";
 import { csvOptionColumnType, csvOptionSampleText } from "./csvOptionColumns";
 
 import { readCSVExportDateStart } from "./csvExportDates";
@@ -154,14 +154,6 @@ function dayKey(year: number, month: number, day: number) {
   return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
-/** A cell's number, as the server reads it: an optional sign, digits (of any script or full-width, asciiDigitsText) and a point, its commas left out. */
-export function readCSVNumber(value: string): number | null {
-  const normalized = asciiDigitsText(value).trim().replaceAll(",", "");
-  if (!NUMBER.test(normalized)) return null;
-  const parsed = Number(normalized);
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
 /** A cell's checkbox, as the server reads it; null for a word it doesn't take. */
 export function readCSVCheckbox(value: string): boolean | null {
   const word = value.trim().toLowerCase();
@@ -190,30 +182,8 @@ export function readCSVDate(value: string): string | null {
   return ISO_TIME.test(raw) && !Number.isNaN(Date.parse(raw)) ? raw.slice(0, 10) : null;
 }
 
-/** A currency as an export writes one, its sign or code before it ("₩19,500", "-US$12.50", "SGD 1,234.50", "₿-1,234.567"). */
-const CURRENCY_NUMBER = /^([+-]?)(?:[A-Z]{0,3}\p{Sc}|[A-Z]{3}[ \u00a0])\s*([+-]?)(\d.*)$/u;
-
-/**
- * A cell's number as an import keeps it, in its importer's decimal mark
- * (csvNumbers.ts): a currency's number as the server reads it
- * (workspace_import_csv_values.go), a percent its number ("12%" is 12).
- */
-export function readCSVImportNumber(value: string, decimalComma = false): number | null {
-  // Digits of any script first, so a currency of full-width digits ("₩１９，５００") reads as the server's does.
-  let text = asciiDigitsText(value).trim();
-  // An amount as a ZIP's currency column writes one, in English; one who writes a decimal comma reads its point as theirs.
-  const amount = decimalComma ? null : readCSVAmount(text);
-  if (amount) return amount.number;
-  const currency = CURRENCY_NUMBER.exec(text);
-  if (currency) {
-    if (currency[1] && currency[2]) return null;
-    text = `${currency[1]}${currency[2]}${currency[3]}`;
-  }
-  const number = csvNumberText(text.replace(/%$/u, ""), decimalComma);
-  if (number === null || !NUMBER.test(number)) return null;
-  const parsed = Number(number);
-  return Number.isFinite(parsed) ? parsed : null;
-}
+/** A cell's number as an import keeps it, read as its column's are (csvNumbers.ts), a percent its number ("12%" is 12). */
+export const readCSVImportNumber = readCSVNumber;
 
 /** A 24-hour time to the minute ("T09:30"), "" for none, null for one that can't be. */
 function csvClock(hour?: string, minute?: string) {
@@ -408,12 +378,13 @@ export function defaultCSVNewDatabaseChoices(
 
 /**
  * A column of the table an import makes, as the preview shows it: its
- * property's type, the CSV column that fills it, if any (-1), and for a date
- * its format and how its days of two numbers read (csvPreviewDayOrders).
+ * property's type, the CSV column that fills it, if any (-1), and as its
+ * cells read (csvPreviewReadings) how a number's marks do, and a date's days
+ * of two numbers, with its format.
  */
 export type CSVPreviewColumn = {
   key: string; name: string; type: string; source: number; title?: boolean;
-  dateFormat?: string; dayOrder?: CSVColumnDayOrder;
+  dateFormat?: string; dayOrder?: CSVColumnDayOrder; numbers?: CSVNumberReading;
 };
 
 /** The columns of a new database as the preview shows them: its title first, the rest in the CSV's order. */
@@ -425,10 +396,16 @@ export function csvNewPreviewColumns(headers: readonly string[], choices: readon
   return [...columns.filter((column) => column.title), ...columns.filter((column) => !column.title)];
 }
 
-/** The preview's columns with each date column's day order, read from the rows the import takes. */
-export function csvPreviewDayOrders(columns: readonly CSVPreviewColumn[], rows: readonly (readonly string[])[], screenDayFirst: boolean): CSVPreviewColumn[] {
-  return columns.map((column) => column.type !== "date" || column.source < 0 ? column : {
-    ...column, dayOrder: csvColumnDayOrder(rows.map((row) => row[column.source] ?? ""), column.dateFormat, screenDayFirst),
+/** How the importer's screen writes a day and a number, for the columns whose cells leave either open. */
+export type CSVImporterForms = { dayFirst: boolean; marks: NumberMarks };
+
+/** The preview's columns with each date column's day order and each number column's decimal mark, read from the rows the import takes. */
+export function csvPreviewReadings(columns: readonly CSVPreviewColumn[], rows: readonly (readonly string[])[], forms: CSVImporterForms): CSVPreviewColumn[] {
+  return columns.map((column) => {
+    if (column.source < 0) return column;
+    const cells = () => rows.map((row) => row[column.source] ?? "");
+    if (column.type === "number") return { ...column, numbers: csvNumberReading(cells(), forms.marks) };
+    return column.type === "date" ? { ...column, dayOrder: csvColumnDayOrder(cells(), column.dateFormat, forms.dayFirst) } : column;
   });
 }
 

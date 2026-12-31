@@ -173,8 +173,11 @@ func createSCIMToken(
 		if err != nil {
 			return err
 		}
-		return recordConnectionAudit(txApp, access.ConnectionID, access.PrincipalID,
-			"organization.scim.token.created", "scim_token", id, nil)
+		if err := recordConnectionAudit(txApp, access.ConnectionID, access.PrincipalID,
+			"organization.scim.token.created", "scim_token", id, nil); err != nil {
+			return err
+		}
+		return leafen.DirectoryKeyGoesOutside(txApp, access.ConnectionID, label)
 	})
 	if err != nil {
 		return leafen.SCIMTokenCreationResponse{}, err

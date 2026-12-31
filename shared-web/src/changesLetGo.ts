@@ -14,10 +14,12 @@ const LET_GO = "leafen:v2:changes-let-go";
 /**
  * The stores on this device that keep what a server doesn't have yet: the
  * pages' changes, what is typed in a field, the pages' text, the changes from
- * before there was the first of these, what the services write (writtenHere.ts)
- * and the files changed offline (keptByServices.ts).
+ * before there was the first of these, the files put in the pages (web
+ * filesToSendStore.ts), what the services write (writtenHere.ts), the files
+ * changed offline (keptByServices.ts) and what installed apps' screens haven't
+ * sent (appDataKept.ts).
  */
-export const changeStores = ["changes", "typed", "text", "older", "written", "offline"] as const;
+export const changeStores = ["changes", "typed", "text", "older", "files", "written", "offline", "apps"] as const;
 export type ChangeStore = (typeof changeStores)[number];
 /** What an account let go of in a store: all it had there up to that moment (ms); `scope` tells the servers one page of the Leafen app's works with apart (serverOrigin.ts serverScopedName). */
 export type LetGo = { user: string; store: ChangeStore; upTo: number; scope: string };

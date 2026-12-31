@@ -58,6 +58,8 @@ export type WikiDatabaseViews = {
   onRenameHome: (name: string) => void;
   /** The wiki's database, showing its active view. */
   database: ReactNode;
+  /** Home's "검색" opens the views with the shown one's search open, as a visitor's does: the app's search window is its people's. */
+  searchInViews?: boolean;
 };
 
 /**
@@ -147,6 +149,9 @@ export function WikiDatabaseView({
     setTip("views");
     return true;
   };
+  // Its search asked on Home, until Home shows again.
+  const [searching, setSearching] = useState(false);
+  useEffect(() => { if (home) setSearching(false); }, [home]);
   // A view's action or a new view chosen on Home runs once the views show.
   const request = useRef<WikiViewsRequest | null>(null);
   // Home's own name shows wherever Home is named, its place among the views in their lists.
@@ -158,9 +163,9 @@ export function WikiDatabaseView({
   }), []);
   const views: WikiViews = useMemo(() => ({ homeLabel, homeIndex, chooseHome: () => { onChooseHome(); replaceRoute(addressNaming(WIKI_HOME_VIEW_ID)); },
     reorder: wiki.onReorder, renameHome: () => setRenaming(true), onTrigger,
-    takeRequest: () => { const taken = request.current; request.current = null; return taken; } }),
+    takeRequest: () => { const taken = request.current; request.current = null; return taken; }, searching }),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [homeIndex, homeLabel, onChooseHome, tip, wiki.onReorder]);
+  [homeIndex, homeLabel, onChooseHome, searching, tip, wiki.onReorder]);
 
   return (
     <div ref={wrapRef} className={styles.wiki} data-wiki-database-view>
@@ -170,7 +175,11 @@ export function WikiDatabaseView({
         readOnly={wiki.readOnly} onReorder={wiki.onReorder} onRenameHome={() => setRenaming(true)} onTrigger={onTrigger}
         onSelectView={chooseView}
         onRequest={(asked) => { request.current = asked; chooseView(wiki.activeViewId); }} />
-      <button type="button" className={styles.viewSearch} data-wiki-search onClick={() => requestSearch({ inPages: [root.id] })}>
+      <button type="button" className={styles.viewSearch} data-wiki-search onClick={() => {
+        if (!wiki.searchInViews) { requestSearch({ inPages: [root.id] }); return; }
+        setSearching(true);
+        chooseView(wiki.activeViewId);
+      }}>
         <Search size="small" aria-hidden="true" />{t("search")}
       </button>
       </div> : null}

@@ -11,17 +11,15 @@ import (
 // (web lib/newRowStart.ts); the icon is the database's, given here.
 const databaseMeetingRowIcon = "calendar:gray"
 
-// prepareDatabaseRowsMade finds the rows a write makes in databases that
-// give their new rows something: a Sprints database's, which also start as a
-// future sprint (prepareDatabaseSprintRows), and a meeting notes database's,
-// which get the calendar. A form's answer is not a meeting made by hand.
-func prepareDatabaseRowsMade(app core.App, pageID string, operations []graphOperation, formResponse bool) ([]string, []string, error) {
-	sprints, err := prepareDatabaseSprintRows(app, pageID, operations)
-	if err != nil || formResponse {
-		return sprints, nil, err
+// prepareDatabaseRowsMade readies the rows a write makes in databases that
+// say how they start — a Sprints database's (prepareDatabaseSprintRows) —
+// and lists those of a meeting notes database, which get the calendar. A
+// form's answer is not a meeting made by hand.
+func prepareDatabaseRowsMade(app core.App, pageID string, operations []graphOperation, formResponse bool) ([]string, error) {
+	if err := prepareDatabaseSprintRows(app, pageID, operations); err != nil || formResponse {
+		return nil, err
 	}
-	meetings, err := prepareDatabaseMeetingRows(app, pageID, operations)
-	return sprints, meetings, err
+	return prepareDatabaseMeetingRows(app, pageID, operations)
 }
 
 // prepareDatabaseMeetingRows finds the rows a write makes in a meeting notes
@@ -59,14 +57,10 @@ func prepareDatabaseMeetingRows(app core.App, pageID string, operations []graphO
 	return made, nil
 }
 
-// giveDatabaseRowsMadeIcons gives the rows made in a Sprints database the
-// runner and those made in a meeting notes database the calendar, each
-// unless it came with an icon of its own.
-func giveDatabaseRowsMadeIcons(app core.App, sprints, meetings []string) error {
-	if err := giveDatabaseSprintRowsIcon(app, sprints); err != nil {
-		return err
-	}
-	for _, rowID := range meetings {
+// giveDatabaseMeetingRowsIcon gives the rows made in a meeting notes database
+// the calendar, unless they came with an icon of their own.
+func giveDatabaseMeetingRowsIcon(app core.App, rowIDs []string) error {
+	for _, rowID := range rowIDs {
 		if _, err := app.DB().NewQuery(`
 			UPDATE {{leafen_pages}} SET [[icon]] = {:icon}, [[icon_type]] = {:iconType}
 			WHERE [[id]] = {:id} AND [[data_source_id]] != '' AND [[icon]] = ''

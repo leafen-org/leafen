@@ -246,5 +246,6 @@ func (p *pocketBaseYgoPersistence) readContentGraphChanges(event *core.RequestEv
 	if err != nil {
 		return writeGraphError(event, err, "change-catchup", errorCodeGraphChangeFailed, "Couldn't load the content changes.")
 	}
+	noteRequestGiven(event, user.Id, "page", pageID)
 	return event.JSON(http.StatusOK, response)
 }

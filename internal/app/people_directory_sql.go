@@ -8,7 +8,7 @@ package app
 // and so does its database's rows (bringPeopleDatabase).
 func peopleDirectorySQL(shown string) string {
 	return workspaceGuestSharesSQL + `
-		SELECT [[person]].[[user_id]], [[person]].[[display_name]], [[person]].[[avatar]], COALESCE([[person]].[[kept_email]], [[user]].[[email]]) AS [[email]],
+		SELECT [[person]].[[user_id]], [[person]].[[display_name]], [[person]].[[avatar]], COALESCE([[person]].[[kept_email]], ` + accountEmailSQL("user") + `) AS [[email]],
 			COALESCE([[profile]].[[about]], '') AS [[about]],
 			CASE WHEN [[person]].[[suspended]] != 0 THEN 'deactivated'
 				WHEN [[person]].[[guest]] = 1 THEN 'guest'

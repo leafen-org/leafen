@@ -107,7 +107,7 @@ func dataSourceInOtherWorkspace(app core.App, principalID, dataSourceID, here st
 		return "", ""
 	}
 	// dropped read: words of a refusal only; unread, the general one is told
-	if err := app.DB().NewQuery(`SELECT [[page_id]] FROM {{leafen_data_sources}} WHERE [[id]] = {:id}`).
+	if err := app.DB().NewQuery(`SELECT ` + dataSourceReadPageSQL + ` FROM {{leafen_data_sources}} WHERE [[id]] = {:id}`).
 		Bind(dbx.Params{"id": dataSourceID}).Row(&pageID); err != nil || pageID == "" {
 		return "", ""
 	}

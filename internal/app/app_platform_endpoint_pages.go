@@ -93,7 +93,7 @@ func appEndpointServePage(event *core.RequestEvent, install storedAppInstall, en
 // document and whether the browser takes it compressed.
 func appEndpointPageHeaders(event *core.RequestEvent, name string) (bool, bool) {
 	header := event.Response.Header()
-	html := outbound.PageHeaders(header, name, appEndpointPageFolders(event.Request)...)
+	html := outbound.PageHeaders(header, name, false, appEndpointPageFolders(event.Request)...)
 	if header.Get("Cache-Control") == "private, no-store" {
 		header.Set("Cache-Control", "no-cache")
 	}

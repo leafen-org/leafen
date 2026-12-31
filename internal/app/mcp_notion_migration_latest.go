@@ -99,7 +99,7 @@ func readMCPNotionMigrationStatus(
 		if err != nil {
 			continue
 		}
-		wire, err := notionMigrationWire(other)
+		wire, err := notionMigrationWire(app, other)
 		if err != nil {
 			continue
 		}

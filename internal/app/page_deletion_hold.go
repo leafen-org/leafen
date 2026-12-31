@@ -109,6 +109,17 @@ func pageDeletionHoldFence(fence string) bool {
 	return strings.HasPrefix(fence, pageDeletionHoldFencePrefix)
 }
 
+// openTo refuses a page already in its 30 days to anyone but the workspace's
+// owner, who sees it among the deleted pages, and the person whose deletion
+// put it there, whose request sent again is answered as the first.
+func (hold storedPageDeletionHold) openTo(app core.App, subject pageAccessSubject) error {
+	if hold.ActorID == subject.actorID() {
+		return nil
+	}
+	_, err := subject.authorizeWorkspace(app, hold.WorkspaceID, permissionWorkspaceOwner)
+	return err
+}
+
 func loadPageDeletionHold(app core.App, pageID string) (storedPageDeletionHold, error) {
 	hold := storedPageDeletionHold{}
 	err := app.DB().NewQuery(`
@@ -128,7 +139,7 @@ func holdPageForPermanentDeletion(
 	err := app.RunInTransaction(func(txApp core.App) error {
 		existing, err := loadPageDeletionHold(txApp, pageID)
 		if err == nil {
-			if _, err := subject.authorizeWorkspace(txApp, existing.WorkspaceID, permissionWorkspaceOwner); err != nil {
+			if err := existing.openTo(txApp, subject); err != nil {
 				return err
 			}
 			hold, duplicate = existing, true
@@ -193,6 +204,9 @@ func holdPageForPermanentDeletion(
 		if err := savePageKeepingLastEdit(txApp, authorization.Page); err != nil {
 			return err
 		}
+		if err := checkPeopleGuests(txApp, hold.WorkspaceID); err != nil {
+			return err
+		}
 		return auditPageDeletionHold(txApp, hold.WorkspaceID, actorID, pageDeletionAuditHeld, pageID)
 	})
 	return hold, duplicate, err
@@ -217,11 +231,13 @@ func endPageDeletionHold(app core.App, workspaceID, pageID string) error {
 	`).Bind(dbx.Params{"pageId": pageID}).Execute(); err != nil {
 		return err
 	}
-	_, err := app.DB().NewQuery(`
+	if _, err := app.DB().NewQuery(`
 		UPDATE {{leafen_pages}} SET [[deletion_job_id]] = ''
 		WHERE [[workspace]] = {:workspaceId} AND ` + partialIndexKey(`[[deletion_job_id]]`, `={:fence}`) + `
-	`).Bind(dbx.Params{"workspaceId": workspaceID, "fence": pageDeletionFence(pageID)}).Execute()
-	return err
+	`).Bind(dbx.Params{"workspaceId": workspaceID, "fence": pageDeletionFence(pageID)}).Execute(); err != nil {
+		return err
+	}
+	return checkPeopleGuests(app, workspaceID)
 }
 
 // heldRowTrashEvent says whether a hold keeps a trashed row and the rows that

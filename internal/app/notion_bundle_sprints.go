@@ -63,7 +63,9 @@ func (mover *notionBundleMover) sprints() error {
 			return err
 		}
 		if !brought {
-			mover.leave("sprints", task.Title)
+			if err := mover.leaveTable(notionBundleLeftSprints, source.Native, task.Title, 1, ""); err != nil {
+				return err
+			}
 			continue
 		}
 		if here, _, err = loadDatabaseSprints(names.app, source.Native); err != nil {
@@ -313,6 +315,11 @@ func (mover *notionBundleMover) sprintView(stagedID string, kept map[string]bool
 	if err != nil || config == nil {
 		return err
 	}
+	order, err := names.rowOrder(stored.DataSourceID, stored.Config)
+	if err != nil {
+		return err
+	}
+	setNotionBundleViewOrder(config, order)
 	encoded, err := json.Marshal(config)
 	if err != nil {
 		return err

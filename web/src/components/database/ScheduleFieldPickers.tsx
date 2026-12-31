@@ -37,7 +37,10 @@ function ScheduleTimeField({ label, value, onChange }: { label: string; value: s
   );
 }
 
-/** A day picked on the app's calendar, for any form; one with a clear choice can be left empty. */
+/**
+ * A day picked on the app's calendar, for any form: days before `min` are
+ * faint and take no press, and one with a clear choice can be left empty.
+ */
 export function AppDateField({ label, value, min, emptyLabel, clearLabel, disabled, onChange }: {
   label: string;
   value: string;
@@ -57,6 +60,7 @@ export function AppDateField({ label, value, min, emptyLabel, clearLabel, disabl
   const earliest = min ? readCivilDate(min) : null;
   // The day the keys move, from the chosen one or the earliest allowed.
   const [focused, setFocused] = useState<CalendarDate | null>(null);
+  const start = day && !(earliest && day.compare(earliest) < 0) ? day : earliest;
   const shown = day
     ? new Intl.DateTimeFormat(activeDateLocale(), { dateStyle: "long", timeZone: "UTC" })
       .format(new Date(Date.UTC(day.year, day.month - 1, day.day)))
@@ -65,22 +69,18 @@ export function AppDateField({ label, value, min, emptyLabel, clearLabel, disabl
     <>
       <button ref={trigger} type="button" className={styles.scheduleDateButton} aria-label={`${label}: ${shown}`}
         aria-haspopup="dialog" aria-expanded={open} data-schedule-date data-empty={day ? undefined : "true"} disabled={disabled}
-        onClick={() => { setFocused(day ?? earliest); setOpen((current) => !current); }}>
+        onClick={() => { setFocused(start); setOpen((current) => !current); }}>
         {shown}
       </button>
       {open ? (
         <CellMenuPortal triggerRef={trigger} onClose={() => setOpen(false)} ariaLabel={label} className={editorStyles.choiceMenu}
           backdropClassName={cellStyles.menuBackdrop} width={260}>
-          <NativeDateCalendar value={day} focusedValue={focused ?? day ?? earliest ?? undefined} onFocusChange={setFocused}
-            weekStart={weekStart} label={label} autoFocus
+          <NativeDateCalendar value={day} focusedValue={focused ?? start ?? undefined} onFocusChange={setFocused}
+            min={earliest ?? undefined} weekStart={weekStart} label={label} autoFocus
             previousLabel={t("prevMonth")} nextLabel={t("nextMonth")}
             classes={{ head: editorStyles.calendarHead, weekdays: cellStyles.dateWeekdays, grid: cellStyles.dateGrid }}
             isSelected={(candidate) => Boolean(day && candidate.compare(day) === 0)}
-            onPick={(picked) => {
-              if (earliest && picked.compare(earliest) < 0) return;
-              onChange(picked.toString());
-              setOpen(false);
-            }} />
+            onPick={(picked) => { onChange(picked.toString()); setOpen(false); }} />
           {clearLabel !== undefined && day ? (
             <button type="button" className={styles.scheduleDateClear} data-schedule-date-clear
               onClick={() => { onChange(""); setOpen(false); }}>

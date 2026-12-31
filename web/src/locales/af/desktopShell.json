@@ -126,6 +126,7 @@
   },
   "page": {
     "leaveAsk": "Is jy seker jy wil hierdie bladsy verlaat?",
+    "leaveUnsaved": "Veranderinge wat jy gemaak het, word dalk nie gestoor nie.",
     "leave": "Verlaat bladsy",
     "stay": "Bly op bladsy",
     "useCamera": "Laat {{site}} toe om jou kamera te gebruik?",

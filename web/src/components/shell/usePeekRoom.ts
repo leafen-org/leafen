@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { afterNextPaint } from "@/lib/afterPress";
 import { SIDE_PEEK_CLOSE_EASING, SIDE_PEEK_CLOSE_MS, SIDE_PEEK_OPEN_EASING, SIDE_PEEK_OPEN_MS, SIDE_PEEK_SWITCH_MS, lessMotion, takePeekSwitch } from "@/lib/sidePeekMotion";
+import { SIDE_ROW_PEEK_LAYOUT_EVENT, sideRowPeekLayoutFromEvent } from "@/lib/sideRowPeekLayout";
 import { tellPageBarUnderPeek } from "./pageBarUnderPeek";
 import { tellPeekRoomMotion } from "./peekRoomMotion";
 import { holdsMoreElementsThan } from "@/lib/elementCount";
@@ -45,13 +46,35 @@ export function takesPeekRoom(part: Element) {
   };
 }
 
+/** The side peek beside the page now, as it tells its place (sideRowPeekLayout.ts). */
+export function useSidePeekBeside(): PeekPlace {
+  const [peek, setPeek] = useState<PeekPlace>({ open: false });
+  useLayoutEffect(() => {
+    function onSideRowPeekLayout(event: Event) {
+      const { open, width } = sideRowPeekLayoutFromEvent(event);
+      setPeek((current) => current.open === open && current.width === width ? current : { open, width });
+    }
+    window.addEventListener(SIDE_ROW_PEEK_LAYOUT_EVENT, onSideRowPeekLayout);
+    return () => window.removeEventListener(SIDE_ROW_PEEK_LAYOUT_EVENT, onSideRowPeekLayout);
+  }, []);
+  return peek;
+}
+
+/** What a page area giving a side peek its room carries (pageArea.module.css): its mark, and the peek's own width once known. */
+export function peekRoomGiven(room: PeekPlace, phone: boolean) {
+  const open = room.open && !phone;
+  const style: CSSProperties | undefined = open && room.width ? { marginInlineEnd: `min(${room.width}px, 100vw)` } : undefined;
+  return { mark: open ? "true" as const : undefined, style };
+}
+
 function roomOf(peek: PeekPlace) {
   return peek.open ? `${Math.min(peek.width ?? 564, window.innerWidth)}px` : "0px";
 }
 
 /**
- * The room the page gives the side peek beside it (AppShell): the peek's
- * place, or the place the page still keeps while a large page waits.
+ * The room the page area (AppShell's, PublicPageArea's) gives the side peek
+ * beside it: the peek's place, or the place the page still keeps while a
+ * large page waits.
  *
  * A page gives that room as the peek slides in and takes it back as it
  * slides out or opens whole, in the same frames quicker as the peek turns to the
@@ -154,7 +177,7 @@ export function usePeekRoom(mainRef: RefObject<HTMLElement | null>, peek: PeekPl
     going.finished.then(letGo, letGo);
     return () => { live = false; };
   }, [mainRef, phone, room.open]);
-  // The page's bar lies under the peek with the room given, as the shell says (data-side-row-peek-open).
+  // The page's bar lies under the peek with the room given, as the page area says (data-side-row-peek-open).
   useLayoutEffect(() => tellPageBarUnderPeek(room.open && !phone), [phone, room.open]);
   useEffect(() => () => {
     waiting.current?.();

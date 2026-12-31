@@ -124,6 +124,9 @@ type guestsPart struct {
 	// ByAddress says the version takes guests who come by the app's address,
 	// with no room to begin in (guest_visits.go).
 	ByAddress bool `json:"byAddress,omitzero"`
+	// Embed says its screen can be used on another website's page, in as much
+	// room as that leaves it, for the administrator to name some (embed_sites.go).
+	Embed bool `json:"embed,omitzero"`
 	// Places are the places in the app that are theirs too (guest_places.go).
 	Places []string `json:"places,omitempty"`
 	// Actions are what they may do beside being in its rooms, and Files what
@@ -143,6 +146,8 @@ func (manifest Manifest) checkGuests() error {
 		return errors.New("guests come to the app's rooms (realtime) or to run its actions (guests.actions), and the manifest has neither")
 	case manifest.Realtime == nil && guests.MaxPerRoom != 0:
 		return errors.New("guests takes maxPerRoom with realtime rooms alone")
+	case guests.Embed && !guests.ByAddress:
+		return errors.New("guests.embed is for who comes by the app's address, on another website's page: guests.byAddress lets them")
 	}
 	return guests.checkPlaces()
 }
@@ -344,7 +349,7 @@ func (service *Service) visitBy(ctx context.Context, app *installed, hash string
 // is spent, so a page loaded again and again takes no place of anyone's.
 func (service *Service) resumeGuestSession(response http.ResponseWriter, request *http.Request) {
 	if app, held := service.app(request.PathValue("slug")); held {
-		if visit, ok := service.guestSession(request, app); ok {
+		if visit, ok := service.guestSession(request, app); ok && visit.site == "" {
 			service.answerGuest(response, request, app, request.Header.Get(guestHeader), visit)
 			return
 		}
@@ -367,8 +372,8 @@ func (service *Service) guestSession(request *http.Request, app *installed) (gue
 // (guest), false for one that doesn't stand now.
 func (service *Service) visitKept(ctx context.Context, app *installed, column, value string) (guestVisit, bool) {
 	visit, expires := guestVisit{}, ""
-	err := service.db.QueryRowContext(ctx, `SELECT link_id, room, guest, expires_at FROM guest_sessions WHERE `+column+` = ? AND app_id = ?`,
-		value, app.manifest.ID).Scan(&visit.link, &visit.room, &visit.guest, &expires)
+	err := service.db.QueryRowContext(ctx, `SELECT link_id, room, guest, expires_at, site FROM guest_sessions WHERE `+column+` = ? AND app_id = ?`,
+		value, app.manifest.ID).Scan(&visit.link, &visit.room, &visit.guest, &expires, &visit.site)
 	visit.ends, _ = time.Parse(time.RFC3339, expires)
 	if err != nil || !visit.ends.After(appNow()) {
 		return guestVisit{}, false
@@ -378,7 +383,7 @@ func (service *Service) visitKept(ctx context.Context, app *installed, column, v
 		visit.open = link.open
 		return visit, stands
 	}
-	return visit, service.visitStands(ctx, app, visit.link)
+	return visit, service.visitStands(ctx, app, visit.link) && service.siteStands(ctx, app, visit.site)
 }
 
 // visitStands says whether visits by a link, one of the app's own by its name
@@ -419,7 +424,7 @@ func (service *Service) languageOf(request *http.Request) string {
 
 // dropGuests forgets an app's guests as it is removed.
 func dropGuests(ctx context.Context, tx *sql.Tx, appID string) error {
-	for _, table := range []string{"guest_policy", "guest_links", "guest_sessions", "guest_asks", "rooms_standing"} {
+	for _, table := range []string{"guest_policy", "guest_links", "guest_sessions", "guest_asks", "rooms_standing", "embed_sites"} {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM `+table+` WHERE app_id = ?`, appID); err != nil {
 			return err
 		}

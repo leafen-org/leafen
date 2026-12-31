@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { inlineSign, inlineStartKey } from "@/lib/readingDirection";
+import { followPress } from "../../../../shared-web/src/followPress";
 import {
   clampRowPeekWidth, ROW_PEEK_FALLBACK_WIDTH, rowPeekMaxWidth, rowPeekMinWidth, storedRowPeekWidth, storeRowPeekWidth,
 } from "./sidePeekWidth";
@@ -28,19 +29,16 @@ export function useSidePeekResize(mode: "side" | "center" | "full") {
       sideWidthRef.current = next;
       setSideWidth(next);
     }
+    const before = sideWidthRef.current;
     function stop() {
       setResizingSide(false);
       resizeStartRef.current = null;
-      storeRowPeekWidth(sideWidthRef.current);
     }
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", stop, { once: true });
-    window.addEventListener("pointercancel", stop, { once: true });
-    return () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", stop);
-      window.removeEventListener("pointercancel", stop);
-    };
+    return followPress({
+      moved: move,
+      released: () => { stop(); storeRowPeekWidth(sideWidthRef.current); },
+      givenUp: () => { stop(); setSideWidth(before); },
+    });
   }, [resizingSide]);
 
   function commitSideWidth(next: number) {

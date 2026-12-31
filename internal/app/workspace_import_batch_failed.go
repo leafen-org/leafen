@@ -16,16 +16,18 @@ import (
 
 var workspaceImportBatchFailedText = map[string]map[string]string{
 	accountLanguageKo: {
-		"failed":              "가져오지 못한 문서 %d개:",
-		errorCodePageInTrash:  "가져올 곳의 페이지가 휴지통에 있어 가져오지 않았습니다.",
-		errorCodePageNotFound: "가져올 곳의 페이지가 영구 삭제되어 가져오지 않았습니다.",
-		"other":               "가져오는 중 문제가 생겨 가져오지 않았습니다(%s).",
+		"failed":                         "가져오지 못한 문서 %d개:",
+		errorCodePageInTrash:             "가져올 곳의 페이지가 휴지통에 있어 가져오지 않았습니다.",
+		errorCodePageNotFound:            "가져올 곳의 페이지가 영구 삭제되어 가져오지 않았습니다.",
+		errorCodeWorkspaceImportFileGone: "서버에 올린 파일이 남아 있지 않아 가져오지 못했습니다. 서버를 옮기거나 백업에서 되돌린 뒤에는 이런 일이 있을 수 있습니다. 다시 가져오세요.",
+		"other":                          "가져오는 중 문제가 생겨 가져오지 않았습니다(%s).",
 	},
 	accountLanguageEn: {
-		"failed":              "Documents that didn’t come in: %d.",
-		errorCodePageInTrash:  "The page this goes into is in Trash, so it wasn’t imported.",
-		errorCodePageNotFound: "The page this goes into was deleted for good, so it wasn’t imported.",
-		"other":               "Something stopped it from being imported (%s).",
+		"failed":                         "Documents that didn’t come in: %d.",
+		errorCodePageInTrash:             "The page this goes into is in Trash, so it wasn’t imported.",
+		errorCodePageNotFound:            "The page this goes into was deleted for good, so it wasn’t imported.",
+		errorCodeWorkspaceImportFileGone: "The file sent to the server isn’t there any more, so it wasn’t imported. This can happen after the server moved or was restored from a backup. Import it again.",
+		"other":                          "Something stopped it from being imported (%s).",
 	},
 }
 

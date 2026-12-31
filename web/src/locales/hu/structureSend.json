@@ -12,5 +12,7 @@
   "sendFailed": "Nem sikerült elküldeni. Próbáld újra.",
   "cantSee": "Nem nyitható meg",
   "willShare": "A küldéssel megosztod vele: {{name}}",
+  "willLetComment": "Elküldés után {{name}} megjegyzést írhat hozzá",
+  "willLetEdit": "Elküldés után {{name}} szerkesztheti",
   "cantShare": "{{name}} nem tudja megnyitni ezt, és csak teljes hozzáféréssel rendelkező személy oszthatja meg. Kérj meg valakit, akinek teljes hozzáférése van, hogy ossza meg."
 }

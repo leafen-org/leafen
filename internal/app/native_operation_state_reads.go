@@ -32,9 +32,14 @@ func init() {
 			"POST /admin/apps/catalogs/{catalogId}/apps/{appId}/fetch, then POST /admin/apps/installs.",
 		"POST /admin/server-version/update":      "Read it back in GET /admin/server-version (update: state, version), or with the MCP tool leafen_server_version — after a restart, the version it runs.",
 		"PUT /admin/backups/replication":         backupsRead + " (replication: enabled, state, lastSyncAt).",
-		"PUT /admin/backups/protection/password": backupsRead + " (protection: password, code, opened).",
-		"PUT /admin/backups/standby/auto":        backupsRead + " (standby.autoTakeover), or with the MCP tool leafen_standby.",
-		"PUT /admin/backups/standby/join":        backupsRead + " (standby: role, peerOrigin), or with the MCP tool leafen_standby.",
+		"PUT /admin/backups/protection/password": backupsRead + " (protection: password, code, opened). A password there was stops opening the backups, so changing one asks its person first and setting the first one doesn't; a backup place that doesn't take the new one leaves it as it was.",
+		"POST /admin/backups/protection/code": "Send whenKept true: the code answered opens nothing yet, and the one there was goes on opening the backups, " +
+			"until POST /admin/backups/protection/code/keep says it is kept. Without it the new code opens them at once, beside the ones there were.",
+		"POST /admin/backups/protection/code/keep": "Send codeReceipt as POST /admin/backups/protection/code answered it, once the code is kept somewhere other than this server: " +
+			"only then does it open the backups, and the one before stops. A backup place that doesn't take it leaves the one before as it was. " +
+			backupsRead + " (protection: code, codeMadeAt).",
+		"PUT /admin/backups/standby/auto": backupsRead + " (standby.autoTakeover), or with the MCP tool leafen_standby.",
+		"PUT /admin/backups/standby/join": backupsRead + " (standby: role, peerOrigin), or with the MCP tool leafen_standby.",
 		"PUT /organizations/{organizationId}/storage-policy": "Read it back in GET /organizations: each organization's storageLimitBytes " +
 			"(null for none) and policyVersion, which expectedPolicyVersion here names.",
 	} {

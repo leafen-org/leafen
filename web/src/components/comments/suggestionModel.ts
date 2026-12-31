@@ -1,4 +1,5 @@
 import { i18next } from "@/i18n";
+import { lineWithClosedMentions } from "@/lib/closedMentions";
 import type { NativeComment } from "@/lib/commentService";
 
 export type SuggestionKind = "insert" | "delete" | "replace" | "format";
@@ -11,7 +12,9 @@ export type SuggestionState = "accepted" | "rejected" | "withdrawn";
  * from text suggested there ("" for none) and the blocks' text block by
  * block (none for a thread kept before the server wrote them), whether its
  * block is one "/" picked on a suggested line, how many blocks it suggests
- * away (a removal's, its lines their words), and once it is settled, how. */
+ * away or takes words from (a removal's, its lines their words), by line the
+ * kind of one without words of its own ("" for a line of text), and once it
+ * is settled, how. */
 export type SuggestionFacts = {
   kind: SuggestionKind;
   text: string;
@@ -22,31 +25,41 @@ export type SuggestionFacts = {
   lines: readonly string[] | null;
   picked: boolean;
   removes: number;
+  types: readonly string[];
   state: SuggestionState | null;
 };
 
 // Formatting a suggestion turns on, each with its own summary.
 const SUMMARIZED_MARKS = new Set(["bold", "italic", "underline", "strikethrough", "code"]);
 
-/** A thread root's suggestion, when the thread holds one. */
+/**
+ * A thread root's suggestion, when the thread holds one: its words as their
+ * reader reads them, a mention closed to them "사용 권한 없음"
+ * (page_suggestion_words_kept.go).
+ */
 export function suggestionFacts(comment: Pick<NativeComment, "body" | "parentId">): SuggestionFacts | null {
   if (comment.parentId) return null;
   const suggestion = (comment.body as { suggestion?: unknown } | null | undefined)?.suggestion;
   if (!suggestion || typeof suggestion !== "object") return null;
-  const { kind, text, replaced, marks, blocks, head, lines, picked, removed, state } = suggestion as Record<string, unknown>;
+  const { kind, text, replaced, marks, blocks, head, lines, picked, removed, struck, types, state } = suggestion as Record<string, unknown>;
   if (kind !== "insert" && kind !== "delete" && kind !== "replace" && kind !== "format") return null;
   return {
     kind,
-    text: typeof text === "string" ? text : "",
-    replaced: typeof replaced === "string" ? replaced : "",
+    text: factWords(text),
+    replaced: factWords(replaced),
     marks: marks && typeof marks === "object" ? marks as Record<string, boolean | string> : {},
     blocks: typeof blocks === "number" && Number.isSafeInteger(blocks) && blocks > 0 ? blocks : 0,
-    head: typeof head === "string" ? head : "",
-    lines: Array.isArray(lines) && lines.every((line) => typeof line === "string") ? lines as string[] : null,
+    head: factWords(head),
+    lines: Array.isArray(lines) && lines.every((line) => typeof line === "string") ? lines.map(factWords) : null,
     picked: picked === true,
-    removes: Array.isArray(removed) ? removed.length : 0,
+    removes: [removed, struck].reduce((total: number, blocks) => total + (Array.isArray(blocks) ? blocks.length : 0), 0),
+    types: Array.isArray(types) ? types.map((type) => typeof type === "string" ? type : "") : [],
     state: state === "accepted" || state === "rejected" || state === "withdrawn" ? state : null,
   };
+}
+
+function factWords(words: unknown) {
+  return typeof words === "string" ? lineWithClosedMentions(words) : "";
 }
 
 /** A suggestion's summary: what it does, to which text. */
@@ -75,15 +88,29 @@ const OPENING_QUOTE = /[\p{Pi}\p{Ps}"']$/u;
  * (MarginDiscussions, SuggestionSummary).
  */
 export function suggestionSummaryParts(facts: SuggestionFacts): SuggestionSummaryPart[] {
-  return summaryEntries(facts).map(({ key, text, kind = facts.kind }) => {
-    if (text === undefined) return { label: i18next.t(key), quote: "", kind, open: "", words: "", close: "" };
+  return summaryEntries(facts).map(({ key, text, type, kind = facts.kind }) => {
+    if (text === undefined) return { label: i18next.t(key, type ? { type } : {}), quote: "", kind, open: "", words: "", close: "" };
     const [before = "", after = ""] = i18next.t(key, { text: QUOTED }).split(QUOTED);
     const open = OPENING_QUOTE.exec(before)?.[0] ?? "";
     return { label: before.slice(0, before.length - open.length), quote: open + text + after, kind, open, words: text, close: after };
   });
 }
 
-function summaryEntries(facts: SuggestionFacts): { key: string; text?: string; kind?: SuggestionKind }[] {
+// Kinds the "/" menu names by another, or by several.
+const TYPE_NAMES: Readonly<Record<string, string>> = {
+  table: "blocks:defs.simple_table.label", link_preview: "blocks:defs.bookmark.label",
+  inline_database: "blockItem:database.label", child_database: "blockItem:database.label",
+};
+
+/** What a removal's card says of a block without words: its kind ("삭제: 표"), or that it is a block (as suggestedAwayBlockName of suggestion_thread_words.go). */
+function removedTypeEntry(type: string) {
+  const name = i18next.t(TYPE_NAMES[type] ?? `blocks:defs.${type}.label`, { defaultValue: "" });
+  return name ? { key: "commentsPanel:suggestion.deleteType", type: name } : { key: "commentsPanel:suggestion.deleteBlock" };
+}
+
+type SummaryEntry = { key: string; text?: string; type?: string; kind?: SuggestionKind };
+
+function summaryEntries(facts: SuggestionFacts): SummaryEntry[] {
   const text = facts.text;
   // A replacement reads its old words as a deletion's, then its new words as
   // an addition's.
@@ -98,9 +125,11 @@ function summaryEntries(facts: SuggestionFacts): { key: string; text?: string; k
       { key: "commentsPanel:suggestion.replaceNew", text, kind: "insert" },
     ];
   }
-  // Blocks suggested away read each one's words, none for an empty line.
+  // Blocks suggested away read each one's words, or its kind, and none for
+  // an empty line.
   if (facts.removes > 0) {
-    return (facts.lines ?? [text]).filter(Boolean).map((line) => ({ key: "commentsPanel:suggestion.delete", text: line }));
+    return (facts.lines ?? [text]).flatMap<SummaryEntry>((line, index) => line ? [{ key: "commentsPanel:suggestion.delete", text: line }]
+      : facts.types[index] ? [removedTypeEntry(facts.types[index])] : []);
   }
   // New blocks read: the line
   // break they start with — none when they go on from text suggested at the

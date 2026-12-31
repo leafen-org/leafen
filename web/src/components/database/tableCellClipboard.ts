@@ -1,5 +1,5 @@
 import type { GraphProperty, GraphRow, GraphRowValue } from "@/contentGraph";
-import { readCSVCheckbox, readCSVNumber, type CSVColumnDayOrder } from "@/lib/csvImportModel";
+import { readCSVCheckbox, type CSVColumnDayOrder } from "@/lib/csvImportModel";
 import { directoryInvitees, directoryPeople, personName } from "@/lib/peopleDirectory";
 import type { DbProperty, FileAttachment, Page } from "@/lib/types";
 import { absolutePageUrl } from "@/lib/navigation";
@@ -17,6 +17,7 @@ import { rollupShownFunction } from "./rollupPolicy";
 import { rollupFormatProperty, rollupNumberText } from "./rollupNumberDisplay";
 import { valueAsRead } from "./valueAsRead";
 import { copiedDateForProperty, formatDateForProperty, instantOnViewerClock } from "./dateUtils";
+import { parsePastedNumber } from "./numberFormat";
 import { pastedDateColumnOrder, pastedDateValue } from "./tablePasteDates";
 import { namedIn, nameKey, namedThings, type NamedThings } from "./pastedNames";
 import type { PastedNames } from "./pasteNamesAsked";
@@ -245,7 +246,7 @@ export function tableCellFromText(property: GraphProperty, text: string, pages: 
   if (!typed) return value(null);
   switch (property.type) {
     case "number":
-      return value(readCSVNumber(typed));
+      return value(parsePastedNumber(typed, property));
     case "checkbox":
       return value(readCSVCheckbox(typed) ?? false);
     case "select":

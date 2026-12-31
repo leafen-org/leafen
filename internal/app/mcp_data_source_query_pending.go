@@ -15,14 +15,17 @@ import (
 // one, so an agent reading no results can tell it is going on.
 func mcpRowsQueryPendingAction(app core.App, turn databaseQueryTurn) (string, error) {
 	job := turn.Job
+	params := dbx.Params{"owner": job.ContentOwnerID, "pageId": job.PageID, "dataSourceId": job.DataSourceID}
+	pages, err := databasePartPagesSQL(app, params, "pageId")
+	if err != nil {
+		return "", err
+	}
 	var total int
 	if err := app.DB().NewQuery(`
 		SELECT COUNT(*) FROM {{leafen_database_rows}}
-		WHERE [[owner]] = {:owner} AND [[page_id]] = {:pageId} AND [[data_source_id]] = {:dataSourceId}
+		WHERE [[owner]] = {:owner} AND [[page_id]] IN (` + pages + `) AND [[data_source_id]] = {:dataSourceId}
 			AND ` + databaseRowNotTrashedSQL("[[id]]") + `
-	`).Bind(dbx.Params{
-		"owner": job.ContentOwnerID, "pageId": job.PageID, "dataSourceId": job.DataSourceID,
-	}).Row(&total); err != nil {
+	`).Bind(params).Row(&total); err != nil {
 		return "", err
 	}
 	working := ""

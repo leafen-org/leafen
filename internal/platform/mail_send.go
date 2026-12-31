@@ -49,7 +49,7 @@ func (service *Service) startMails(server *delivery.Server) {
 	if service.mails.outbox != nil {
 		return
 	}
-	service.mails.outbox = server.MailOutbox(delivery.MailQueue{Store: openFile{service}, Table: mailOutbox, Operation: "platform-mail",
+	service.mails.outbox = server.MailOutbox(delivery.MailQueue{Store: openFile{service}, Table: mailOutbox, Data: Name, Operation: "platform-mail",
 		Letter: service.mailLetter, Also: func(ctx context.Context, wall time.Time) (int64, error) {
 			now := appNow()
 			return service.lookAtMails(ctx, wall, now), service.tidyMails(ctx, now)
@@ -107,7 +107,7 @@ func (service *Service) mail(ctx context.Context, run performance, asked mailAsk
 	outbox := service.mails.outbox
 	service.mails.mu.Unlock()
 	if outbox == nil {
-		return mailSent{}, saysNo(reasonNotSet, "this server sends no mail")
+		return mailSent{}, saysNo(reasonNotSet, "this server sends no mail").by(causeMailOff)
 	}
 	key, err := service.mailKey(ctx)
 	if err != nil {
@@ -125,31 +125,23 @@ func (service *Service) mail(ctx context.Context, run performance, asked mailAsk
 			return sent, err
 		}
 	}
-	address, tag := asked.To.Email, asked.To.Language
+	address, digest, left, err := service.mailGoes(ctx, app, key, asked.To)
+	if err != nil || left != "" {
+		return mailSent{Left: left}, err
+	}
+	tag := asked.To.Language
 	if asked.To.Person != "" {
-		reached, err := service.reaches(ctx, app, asked.To.Person)
-		if err != nil {
-			return mailSent{}, err
-		}
-		if !reached {
-			return mailSent{Left: mailNotGiven}, nil
-		}
-		if address, err = service.mailAddress(ctx, asked.To.Person); err != nil {
-			return mailSent{}, err
-		}
-		if address == "" {
-			return mailSent{Left: mailNone}, nil
-		}
 		tag = service.language(ctx, asked.To.Person)
 	}
 	if tag == "" {
 		tag = "en"
 	}
-	digest := addressKey(key, address)
-	if stopped, err := service.mailStopped(ctx, app.manifest.ID, digest); err != nil {
-		return mailSent{}, err
-	} else if stopped {
-		return mailSent{Left: mailNone}, nil
+	if asked.To.Person == "" {
+		if to, read := sentToText(address); read {
+			if err := service.broughtShut(ctx, app.manifest.ID, to); err != nil {
+				return mailSent{}, err
+			}
+		}
 	}
 	texts, err := service.mailTexts(ctx, app, asked)
 	if err != nil {
@@ -163,7 +155,7 @@ func (service *Service) mail(ctx context.Context, run performance, asked mailAsk
 	if run.kind() == runOfPerson {
 		person = run.person.UserID
 	}
-	if err := service.mayLeave(ctx, person, account.Leaving{Texts: []string{kept.Subject, kept.Text, partOf(kept.ICS).Title, partOf(kept.ICS).Place}}); err != nil {
+	if err := service.mayLeave(ctx, person, account.Leaving{Texts: []string{kept.Subject, kept.Text, partOf(kept.ICS).Title, partOf(kept.ICS).Place, partOf(kept.ICS).Text}}); err != nil {
 		return mailSent{}, err
 	}
 	if kept.Files, err = service.mailFilesStand(ctx, run, appfiles.MailTo{UserID: asked.To.Person, Address: asked.To.Email}, asked.Files); err != nil {

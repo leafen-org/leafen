@@ -1,9 +1,7 @@
 package app
 
 import (
-	"database/sql"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"slices"
 	"sort"
@@ -97,6 +95,12 @@ func (reasons notionImportViewReasons) dropped() []notionMigrationVerifyDropped 
 	return dropped
 }
 
+// same is whether two views' conversions set the same part aside for one
+// reason.
+func (part notionMigrationVerifyDropped) same(other notionMigrationVerifyDropped) bool {
+	return part.Setting == other.Setting && part.Notion == other.Notion && part.Why == other.Why
+}
+
 // notionTerms is a part of a view's filter the conversion pointed at the
 // imported properties, said again by the Notion properties it names.
 func (converter *notionImportViewConverter) notionTerms(part any) any {
@@ -186,7 +190,7 @@ func (v *notionMigrationVerifier) viewsDropped() error {
 		return err
 	}
 	byView, placed := map[string][]notionMigrationVerifyDropped{}, map[string][]bool{}
-	names := map[string]map[string]string{}
+	names := map[string]notionViewDroppedNames{}
 	for _, view := range kept {
 		dropped := []notionMigrationVerifyDropped{}
 		if json.Unmarshal([]byte(view.State), &dropped) == nil {
@@ -195,7 +199,8 @@ func (v *notionMigrationVerifier) viewsDropped() error {
 				return err
 			}
 			for index := range dropped {
-				sayNotionViewDropped(&dropped[index], v.language, known)
+				sayNotionViewDropped(&dropped[index], v.language, known.names)
+				dropped[index].Properties = known.speaksOf(dropped[index])
 			}
 			byView[view.ViewID], placed[view.ViewID] = dropped, make([]bool, len(dropped))
 		}
@@ -244,41 +249,6 @@ func sayNotionViewDropped(dropped *notionMigrationVerifyDropped, language string
 	if said, named := notionViewDroppedWords(language, dropped.Setting, part, names); named || dropped.Say == "" {
 		dropped.Say = said
 	}
-}
-
-// droppedPropertyNames are the names a staged view's data source gives its
-// properties, by their Notion IDs, read once for each data source (known).
-func (v *notionMigrationVerifier) droppedPropertyNames(viewSourceID string, known map[string]map[string]string) (map[string]string, error) {
-	key := ""
-	if err := v.app.DB().NewQuery(`
-		SELECT COALESCE(NULLIF(json_extract([[text]], '$.dataSourceKey'), ''), [[parent_source_id]]) FROM {{leafen_notion_import_sources}}
-		WHERE [[job_id]]={:jobId} AND [[source_id]]={:sourceId} AND [[kind]]='view'
-	`).Bind(dbx.Params{"jobId": v.jobID, "sourceId": viewSourceID}).Row(&key); errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	} else if err != nil {
-		return nil, err
-	}
-	if names, read := known[key]; read {
-		return names, nil
-	}
-	staged := []struct {
-		SourceID string `db:"source_id"`
-		Title    string `db:"title"`
-	}{}
-	if err := v.app.DB().NewQuery(`
-		SELECT [[source_id]], [[title]] FROM {{leafen_notion_import_sources}}
-		WHERE [[job_id]]={:jobId} AND [[kind]] IN ('property','issue') AND [[parent_source_id]]={:key} AND instr([[source_id]], ':property:')>0
-	`).Bind(dbx.Params{"jobId": v.jobID, "key": key}).All(&staged); err != nil {
-		return nil, err
-	}
-	names := map[string]string{}
-	for _, property := range staged {
-		_, notionID, _ := strings.Cut(property.SourceID, ":property:")
-		notionID, _, _ = strings.Cut(notionID, "#")
-		names[notionImportPropertyKey(notionID)] = property.Title
-	}
-	known[key] = names
-	return names, nil
 }
 
 // notionMigrationVerifyDroppedSettings are the Notion settings each setting

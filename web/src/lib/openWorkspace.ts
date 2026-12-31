@@ -15,6 +15,8 @@ const WORKSPACE_CREATE_EVENT = "leafen:request-workspace-create";
 
 /** What the new workspace starts from, as the window's choices name it. */
 export type WorkspaceCreateStart = "leafen";
+/** What the window is asked for: a new workspace, one started from something, or one to join. */
+export type WorkspaceAsk = WorkspaceCreateStart | "join";
 
 // The Leafen file a workspace is asked for with: held from the press, bound
 // to the workspace the window then makes from it, and taken by that
@@ -28,6 +30,12 @@ export function requestWorkspaceCreate() {
   window.dispatchEvent(new Event(WORKSPACE_CREATE_EVENT));
 }
 
+/** Opens it for one to join, which comes before making one there. */
+export function requestWorkspaceJoin() {
+  heldFile = null;
+  window.dispatchEvent(new CustomEvent<WorkspaceAsk>(WORKSPACE_CREATE_EVENT, { detail: "join" }));
+}
+
 /**
  * Opens it with what it starts from already chosen: a Leafen file, from
  * the import screen of a workspace that has pages (a Leafen file goes only
@@ -35,7 +43,7 @@ export function requestWorkspaceCreate() {
  */
 export function requestWorkspaceCreateFrom(start: WorkspaceCreateStart, file: File | null = null) {
   heldFile = file ? { file, workspaceId: null } : null;
-  window.dispatchEvent(new CustomEvent<WorkspaceCreateStart>(WORKSPACE_CREATE_EVENT, { detail: start }));
+  window.dispatchEvent(new CustomEvent<WorkspaceAsk>(WORKSPACE_CREATE_EVENT, { detail: start }));
 }
 
 /** The workspace the window made takes the file held, made from a Leafen file; null, from anything else. */
@@ -56,8 +64,8 @@ export function takeHeldWorkspaceFile(workspaceId: string): File | null {
   return file;
 }
 
-export function onWorkspaceCreateRequest(open: (start?: WorkspaceCreateStart) => void) {
-  const heard = (event: Event) => open(event instanceof CustomEvent && event.detail === "leafen" ? "leafen" : undefined);
+export function onWorkspaceCreateRequest(open: (ask?: WorkspaceAsk) => void) {
+  const heard = (event: Event) => open(event instanceof CustomEvent && (event.detail === "leafen" || event.detail === "join") ? event.detail : undefined);
   window.addEventListener(WORKSPACE_CREATE_EVENT, heard);
   return () => window.removeEventListener(WORKSPACE_CREATE_EVENT, heard);
 }

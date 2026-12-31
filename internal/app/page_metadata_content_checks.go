@@ -24,6 +24,12 @@ func checkPageMetadataContent(app core.App, authorization pageAuthorization, pag
 			return err
 		}
 	}
+	// Back from the trash, it is read again by whoever elsewhere reads it.
+	if len(changed) > 0 || page.GetBool("in_trash") && !input.InTrash {
+		if err := refuseWritingToReaders(app, authorization.Workspace.WorkspaceID, page.Id); err != nil {
+			return err
+		}
+	}
 	giver := fileGiver{PrincipalID: authorization.Workspace.PrincipalID, WorkspaceID: authorization.Workspace.WorkspaceID, PageID: page.Id}
 	return checkGivenLookFiles(app, giver,
 		givenImageIcon("icon", input.Icon, input.IconType, page.GetString("icon"), page.GetString("icon_type")),

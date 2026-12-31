@@ -7,11 +7,13 @@ import { followAcrossTabs, tellTabs } from "../../lib/followAcrossTabs";
 import { activeDateLocale } from "../../lib/i18n";
 import { productErrorMessage } from "../../lib/productErrorPresentation";
 import type { Session } from "../../types";
-import { announceScheduledBackupSaved } from "./BackupFailureNotice";
+import { announceScheduledBackupSaved } from "./backupStanding";
 import { replicaServiceNamer } from "./ReplicaLacks";
+import { ChangesLeftBehind } from "./ChangesLeftBehind";
 import { replicationFailureText } from "./scheduledBackupFailure";
 import styles from "./AdministratorSettingsPage.module.css";
 import { SettingSwitch } from "./AdministratorSettingRows";
+import { sureToKeepApart } from "./keepApart";
 import dataStyles from "./AdministratorDataManagement.module.css";
 import { formatFileSize } from "../database/files";
 
@@ -77,6 +79,10 @@ export function ReplicationSetting({ session, schedule, onSchedule, onOpenRestor
     }
   }
 
+  async function keepApart() {
+    if (await sureToKeepApart(t)) await run(() => api.keepServerApart(session));
+  }
+
   if (replication.state === "moved") {
     const left = schedule.standby.leftFiles ?? 0;
     return (
@@ -86,9 +92,10 @@ export function ReplicationSetting({ session, schedule, onSchedule, onOpenRestor
         </p>
         {left > 0 ? <p className={styles.settingNote} role="status" data-replication-sending-left>
           {t("replication.sendingLeft", { count: left, size: formatFileSize(schedule.standby.leftBytes ?? 0) })}</p> : null}
+        <ChangesLeftBehind left={schedule.standby.changesLeft} on="old" />
         <div className={styles.toggleRow}>
           <button type="button" className={styles.secondaryButton} disabled={busy}
-            onClick={() => void run(() => api.keepServerApart(session))} data-replication-apart>
+            onClick={() => void keepApart()} data-replication-apart>
             {t("replication.keepApart")}
           </button>
         </div>

@@ -3,11 +3,20 @@
     "label": "Sahifadan topish"
   },
   "input": {
-    "placeholder": "Topish yoki almashtirish…"
+    "placeholder": "Topish yoki almashtirish…",
+    "replacement": "Nimaga almashtirish…"
   },
   "actions": {
     "previous": "Oldingi moslik",
     "next": "Keyingi moslik",
+    "replace": "Almashtirish",
+    "replaceOne": "Almashtirish",
+    "replaceAll": "Hammasini almashtirish",
     "close": "Qidiruvni yopish"
-  }
+  },
+  "replaced_one": "{{count}} ta moslik almashtirildi.",
+  "replaced_other": "{{count}} ta moslik almashtirildi.",
+  "replacedLeft_one": "Bu yerda almashtirib bo‘lmaydigan, masalan, sarlavhadagi yoki ma’lumotlar bazasidagi {{count}} ta moslik o‘z holicha qoladi.",
+  "replacedLeft_other": "Bu yerda almashtirib bo‘lmaydigan, masalan, sarlavhadagi yoki ma’lumotlar bazasidagi {{count}} ta moslik o‘z holicha qoladi.",
+  "replaceNone": "Bu yerda hech narsani almashtirib bo‘lmaydi."
 }

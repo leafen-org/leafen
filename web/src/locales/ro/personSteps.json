@@ -11,6 +11,7 @@
   "codeTitle": "Păstrează acest cod de recuperare",
   "codeLoading": "Se creează codul de recuperare…",
   "codeKept": "Am salvat acest cod în altă parte decât pe acest server",
+  "codeRemade": "Între timp, codul de recuperare a fost schimbat în altă parte, așa că a fost creat unul nou. Aruncă-l pe cel pe care l-ai văzut înainte și păstrează-l pe cel afișat acum.",
   "show": "Arată-l",
   "showNote": "Se afișează doar pentru tine, doar de data aceasta. Agentul tău nu îl vede niciodată.",
   "ended": "Acest pas s-a încheiat. Cere agentului tău să îl pregătească din nou.",

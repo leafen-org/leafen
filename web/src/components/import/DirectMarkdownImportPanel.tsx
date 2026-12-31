@@ -45,7 +45,7 @@ type DirectMarkdownImportPanelProps = {
   /** A Leafen archive goes to the Leafen archive import, wherever it was dropped. */
   onLeafenArchive?: (file: File) => void;
   /** The settings' "둘러보기": files are dropped or chosen by kind, beside these other places to import from; its CSV card opens the CSV window. */
-  browse: { sources: ReactNode; tools?: ReactNode; onCSV(): void };
+  browse: { sources: ReactNode; tools?: ReactNode; onTool?: (tool: string, file: File) => void; onCSV(): void; onBroughtIn?(): void };
   /** A batch of files began, its job's ID: it goes on under "N개 진행 중" too. */
   onStarted?: (jobId: string) => void;
   session: Session;
@@ -216,7 +216,7 @@ export function DirectMarkdownImportPanel({
   return (
     <section className={styles.panel} data-import-file-panel="browse">
       {batchFiles ? null : <ImportBatchCards session={session} workspaceId={workspaceId} />}
-      <ImportBrowse disabled={busy} onFiles={chooseFiles} sources={browse.sources} tools={browse.tools} onCSV={browse.onCSV}
+      <ImportBrowse disabled={busy} onFiles={chooseFiles} sources={browse.sources} tools={browse.tools} onTool={browse.onTool} onCSV={browse.onCSV} onBroughtIn={browse.onBroughtIn}
         afterDrop={batchEnded ? null : batch}
         session={session} workspaceId={workspaceId} initialPlace={destination ? { pageId: destination.pageId, title: destination.title } : null} initialFormat={destination?.format}
         onKindFiles={(files, place) => {

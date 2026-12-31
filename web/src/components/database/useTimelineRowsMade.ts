@@ -29,12 +29,12 @@ type Run = <Result>(requestKey: string, perform: (context: TimelineViewOperation
  * its title typed another. What every new row starts with:
  * the values the view's filters ask for and, made in a group, that group's.
  */
-export function useTimelineRowsMade({ operations, run, readOnly, offersNewRows, snapshot, properties, view, startProperty, endProperty, groupProperty,
+export function useTimelineRowsMade({ operations, run, readOnly, addsRows, snapshot, properties, view, startProperty, endProperty, groupProperty,
   anchor, columnStep, columnsPerDay, hourly, newRowMade, setNewRowId, setNewTableRowId, groups, table, lines, choose }: {
   operations: TimelineViewOperations;
   run: Run;
   readOnly: boolean;
-  offersNewRows: boolean;
+  addsRows: boolean;
   snapshot: Pick<TimelineViewSnapshot, "contextPageId" | "currentUserId" | "queryBounds" | "view" | "properties" | "workspaceId" | "dependencyPropertyId">;
   properties: DbProperty[];
   view: DbView;
@@ -79,7 +79,7 @@ export function useTimelineRowsMade({ operations, run, readOnly, offersNewRows, 
   };
   const createAt = (first: number | null, duration: number, groupKey?: string, after?: string) => {
     // By a rollup, or from the table (`first` null), "+ 새로 만들기" makes a page of no date.
-    if (readOnly || !startProperty) return;
+    if (!addsRows || !startProperty) return;
     const shown = timelineShownRowIds(lines);
     const start = timelineColumnStart(anchor, first ?? 0, columnStep), end = timelineColumnStart(anchor, (first ?? 0) + duration, columnStep);
     const value = first === null ? "" : hourly ? `${dateTimeValue(start)}/${dateTimeValue(end)}` : duration ? `${dateKey(start)}/${dateKey(end)}` : dateKey(start);
@@ -87,8 +87,9 @@ export function useTimelineRowsMade({ operations, run, readOnly, offersNewRows, 
     // One the view would leave out — in a template's body, by a view kept to "this page" — opens at its title instead
     // (newViewRow.ts).
     // So does every one on a touch screen, as a view's "+ 새 페이지" there (newRowOpensItsPage), the letter typed next
-    // going into its title.
-    if (newRowOpensItsPage() || !newRowSeedsShow(value ? { ...given, properties: { ...given.properties, [startProperty.id]: to ? { start: from, end: to } : { start: from } } } : given, snapshot)) {
+    // going into its title, and one made by someone the timeline is read only to.
+    const dated = value ? { ...given, properties: { ...given.properties, [startProperty.id]: to ? { start: from, end: to } : { start: from } } } : given;
+    if (readOnly || newRowOpensItsPage() || !newRowSeedsShow(dated, snapshot)) {
       const made: { row: GraphRow | null; context?: TimelineViewOperationContext } = { row: null };
       void makeRowThatOpens((opened) => run("row:create", async (context) => { made.context = context; made.row = await operations.createDatedRow(value, given, context, opened, after, shown); }).then(() => made.row),
         (rowId) => { if (made.context) operations.openRow(rowId, made.context); });
@@ -105,7 +106,7 @@ export function useTimelineRowsMade({ operations, run, readOnly, offersNewRows, 
   };
 
   // On the canvas a sub-item is a bar where pressed, as long as a new row's; in the table it has no date yet.
-  const createSubitem = !readOnly && offersNewRows && operations.createSubitem ? (parentId: string, first?: number) => {
+  const createSubitem = !readOnly && addsRows && operations.createSubitem ? (parentId: string, first?: number) => {
     const values: Record<string, unknown> = {};
     if (first !== undefined && startProperty) {
       const start = timelineColumnStart(anchor, first, columnStep), end = timelineColumnStart(anchor, first + 4 * columnsPerDay, columnStep);
@@ -124,7 +125,7 @@ export function useTimelineRowsMade({ operations, run, readOnly, offersNewRows, 
   // A table row's "+": a row of no date under it (over it, `above`), its title open as it shows — not
   // while a sorted view asks whether its sort goes, nor once answered (sortedViewDrop.ts). Pressed on a
   // row's line under one of its groups, the row takes that group's value (viewGroupLines.ts).
-  const addBeside = !readOnly && offersNewRows && startProperty && operations.createRowBeside ? (line: string, above: boolean) => {
+  const addBeside = !readOnly && addsRows && startProperty && operations.createRowBeside ? (line: string, above: boolean) => {
     const rowId = lineRowId(line), lanes = [...table].sort((a, b) => a.lane - b.lane), at = lanes.findIndex((item) => (item.line ?? item.row.id) === line);
     const given = seeds(lineGroup(line) ?? groups.find((group) => group.rowIds.includes(rowId))?.key);
     const under = above ? rowId : lanes[at + 1]?.row.id;
@@ -142,7 +143,7 @@ export function useTimelineRowsMade({ operations, run, readOnly, offersNewRows, 
 
   // A paste's rows its table fills and its lines past the table's part: rows of no date after the part's last line, in its group with
   // its value, each with its line's values, in the lines' order, one step of ⌘Z with the values pasted (tablePasteWrite.ts pastedRowsMade).
-  const pasteRows = !readOnly && offersNewRows && operations.pasteRows ? (changed: readonly GraphRow[], lines: readonly GraphRow["values"][], after: string) => {
+  const pasteRows = !readOnly && addsRows && operations.pasteRows ? (changed: readonly GraphRow[], lines: readonly GraphRow["values"][], after: string) => {
     const given = seeds(lineGroup(after) ?? groups.find((group) => group.rowIds.includes(lineRowId(after)))?.key);
     void run(`row:paste:${lineRowId(after)}`, (context) => operations.pasteRows!(changed, { after: lineRowId(after), seeds: given.properties, rows: lines }, context), undefined, true);
   } : undefined;

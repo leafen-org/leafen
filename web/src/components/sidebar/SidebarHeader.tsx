@@ -11,7 +11,6 @@ import type { PendingSignOutPrompt } from "@/lib/productSignOut";
 import type { Session, Workspace } from "@/types";
 import { AddServerAccountDialog } from "./AddServerAccountDialog";
 import { beginAddingAccount } from "@/lib/serverAccounts";
-import { signOutHere } from "@/lib/remoteSignOut";
 import { SidebarPendingSignOut } from "./SidebarPendingSignOut";
 import { SidebarProfileGroups } from "./SidebarProfileGroups";
 import { useWorkspaceUnread } from "./useWorkspaceUnread";
@@ -81,8 +80,7 @@ export function SidebarHeader({
     packaged: boolean;
     open: (profileId: string, workspaceId?: string, at?: string, create?: boolean) => void;
     signOut: (profileId: string) => void;
-    signOutOthers: () => Promise<void>;
-    /** A page a server serves: the other accounts' servers in turn, then here. */
+    /** Every account on this device, on this server and the others. */
     signOutEverywhere: () => void;
   };
   /** A guest has no members to count in the menu's head. */
@@ -191,7 +189,7 @@ export function SidebarHeader({
   // With more than one account signed in, the foot logs out of
   // them all: the app comes back to this device (its own profile has no
   // sign-in to end), a page a server serves visits each other server and
-  // then signs out here.
+  // then signs out here (lib/deviceAccounts.ts).
   const signOutRows = (
     <>
       {profiles.others.some((profile) => !profile.local && profile.email) ? (
@@ -205,13 +203,7 @@ export function SidebarHeader({
             role="menuitem"
             onClick={() => {
               closeWorkspaceMenu(false);
-              if (!profiles.packaged) {
-                profiles.signOutEverywhere();
-                return;
-              }
-              void profiles.signOutOthers().then(() => {
-                if (!profiles.active.local) signOutHere();
-              });
+              profiles.signOutEverywhere();
             }}
           >
             <span>{t("logOutAll")}</span>

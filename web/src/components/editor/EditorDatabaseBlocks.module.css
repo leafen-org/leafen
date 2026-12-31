@@ -97,6 +97,12 @@
 .inlineDatabase[data-contained="true"]:not(:global(:is([data-database-page="true"], [data-phone="true"], [data-row-page="true"])) *) {
   width: calc(100% + clamp(0px, 708px - 100%, 12px));
 }
+/* Under another block it is held out as far however wide that is, its views
+   ending where the block does. */
+.blockGroup[data-block-type="inline_database"]:not([data-depth="0"]) > .blockRow
+  .inlineDatabase[data-contained="true"]:not(:global(:is([data-database-page="true"], [data-phone="true"])) *) {
+  width: calc(100% + 12px);
+}
 /* Its toolbar and its views end 8px short of its frame, where a table's rows
    go on to (--database-view-end, which the views' body keeps at its end), in
    a page's text: a feed's posts and "+ 새 페이지", a list's rows,
@@ -114,18 +120,18 @@
    of where its view does (at 1440px, one and two blocks in: a table on
    517.5–1201.5 and 547.5–1195.5 under a head ending at 1165.5 and 1159.5,
    its toolbar 8px further in, its title cut that much sooner), a column's
-   as a list's and a callout's; right in a toggle 12px short, as in the page's
-   own text (its toolbar's last button 20 from the block's end, 44 in the others). */
-.blockGroup[data-block-type="toggle"] {
-  --nested-database-head-end: 12px;
-}
-.blockGroup[data-block-type="toggle"] .blockGroup:not([data-block-type="toggle"], [data-block-type="inline_database"]) {
-  --nested-database-head-end: initial;
-}
+   and a synced block's as a list's and a callout's. With toggles alone over
+   it, headings' too, 12px short, as in the page's own text (its toolbar's
+   last button 20 from the block's end, 44 in the others). */
 .blockGroup[data-block-type="inline_database"]:not([data-depth="0"]) > .blockRow
   .inlineDatabase[data-contained="true"]:not(:global(:is([data-database-page="true"], [data-phone="true"])) *)
   :global([data-database-chrome]) {
-  margin-inline-end: var(--nested-database-head-end, 36px);
+  margin-inline-end: 12px;
+}
+.blockGroup:not([data-block-type^="toggle"], [data-block-type="inline_database"]) .blockGroup[data-block-type="inline_database"] > .blockRow
+  .inlineDatabase[data-contained="true"]:not(:global(:is([data-database-page="true"], [data-phone="true"])) *)
+  :global([data-database-chrome]) {
+  margin-inline-end: 36px;
 }
 .inlineDatabaseHeader {
   position: relative;
@@ -160,32 +166,20 @@
   margin-top: 4px;
 }
 
+/* It starts where the text does wherever that text stands — a page, a peek
+   at its side or its middle, a home's widget — and is laid by nothing but
+   what follows. */
 @media (min-width: 900px) {
-  .inlineDatabase[data-contained="true"] {
-    width: min(calc(100% + 240px), calc(100vw - 56px));
-    margin-inline-start: -48px;
-  }
   /* A full-width page's text holds its database out 12px further, as a
      narrow column's does (a gallery's cards and its toolbar ending 8px
      short of a 366–1169 text block); a table wider
      than that goes across the page (usePageWideTable). */
   :global([data-full-width="true"]) .inlineDatabase[data-contained="true"] {
     width: calc(100% + 12px);
-    margin-inline-start: 0;
   }
-  /* A database block's own, found up from it: a ":has()" on the page for a
-     database block ran through the whole page again at each row a database
-     put in or took out (2026-11-13, 12 ms a row in a table of 30 rows by 40
-     properties). */
-  :global([data-page-search-root][data-full-width="false"]) :global([data-block-type="inline_database"])
-    .inlineDatabase[data-contained="true"] {
-    /* The text column's own edge once it is under 708px (above). */
-    width: calc(100% + clamp(0px, 708px - 100%, 12px));
-    margin-inline-start: 0;
-  }
-  .column .inlineDatabase[data-contained="true"] {
+  /* In a column it is as wide as its block, but in a page of the usual width, where it keeps that 12. */
+  .column:not(:global([data-page-search-root][data-full-width="false"]) *) .inlineDatabase[data-contained="true"] {
     width: 100%;
-    margin-inline-start: 0;
   }
   /* A database's own page holds its block to the page's own room however
      narrow (PageView), not out by a text column's 12, its toolbar ending 104
@@ -195,15 +189,6 @@
   :global([data-page-search-root][data-database-page="true"]) :global([data-block-type="inline_database"])
     .inlineDatabase[data-contained="true"] {
     width: 100%;
-    margin-inline-start: 0;
-  }
-  /* Opened alone in a side peek it stands in the peek's column under its
-     head, its tabs under its icon, as on its own page (icon and tabs at one
-     edge, the name 8px after the icon); a full-page database's peek holds it
-     so under its title (title, tabs and table from 804 at 1440). */
-  :global(:is([data-inline-database-peek], [data-database-peek])) .inlineDatabase[data-contained="true"] {
-    width: calc(100% + clamp(0px, 708px - 100%, 12px));
-    margin-inline-start: 0;
   }
 }
 /* The title's words at every width (at 1313 and 375px alike): 24px/600 on a

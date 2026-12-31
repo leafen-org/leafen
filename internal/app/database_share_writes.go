@@ -24,26 +24,36 @@ import (
 
 // authorizeGraphWriter authorizes a change of a page's content: the page's
 // writers, or, for a change within databases of it shared with the writer
-// to edit, the first such database's decision.
+// to edit, the first such database's decision; or, for one that only adds
+// items, a database whose share lets the writer make pages in it
+// (authorizeGraphPageMaking).
 func authorizeGraphWriter(app core.App, principalID, pageID string, input graphMutationInput) (pageAuthorization, error) {
 	authorization, err := authorizePageBody(app, principalID, pageID, permissionWorkspaceWrite)
 	if !isPermissionDenied(err) || pageAccessHeld(err) != "" || isGuestMFARequired(err) {
 		return authorization, err
 	}
 	editable, structural, sharedErr := databasesEditedAlone(app, principalID, pageID)
-	if sharedErr != nil || len(editable) == 0 {
-		return pageAuthorization{}, cmp.Or(sharedErr, err)
+	if sharedErr != nil {
+		return pageAuthorization{}, sharedErr
 	}
-	within, scopeErr := graphMutationWithinDatabases(app, pageID, editable, structural, input)
-	if scopeErr != nil || !within {
-		return pageAuthorization{}, cmp.Or(scopeErr, err)
+	if within, scopeErr := graphMutationWithinDatabases(app, pageID, editable, structural, input); scopeErr != nil {
+		return pageAuthorization{}, scopeErr
+	} else if within {
+		return authorizeInlineDatabase(app, principalID, pageID, editable[0], pageAccessRoleEdit)
 	}
-	return authorizeInlineDatabase(app, principalID, pageID, editable[0], pageAccessRoleEdit)
+	return authorizeGraphPageMaking(app, principalID, pageID, input, err)
+}
+
+// graphMutationOfOperationsAlone reports whether a change of a page is of
+// operations and nothing of the page itself: not its title, words or kind.
+func graphMutationOfOperationsAlone(input graphMutationInput) bool {
+	return input.PageTitle == nil && len(input.TextUpdates) == 0 && input.Words == "" && input.Typing == "" &&
+		input.PageKind == nil && input.ReplacesPage == nil && len(input.InTurn) == 0 && len(input.Operations) > 0
 }
 
 // databasesEditableAlone are the databases of a page the writer edits by
-// their own shares, in order: those where the database's decision gives them
-// at least edit.
+// their own shares, or by the page's content edit, in order: those where the
+// database's decision gives them at least edit.
 func databasesEditableAlone(app core.App, principalID, pageID string) ([]string, error) {
 	editable, _, err := databasesEditedAlone(app, principalID, pageID)
 	return editable, err
@@ -51,7 +61,7 @@ func databasesEditableAlone(app core.App, principalID, pageID string) ([]string,
 
 // databasesEditedAlone is databasesEditableAlone with those of them whose
 // structure — views, properties, name — the writer edits too: all but the
-// ones a content edit share gives (ContentOnly).
+// ones content edit gives (ContentOnly).
 func databasesEditedAlone(app core.App, principalID, pageID string) ([]string, []string, error) {
 	page, err := findRecordRemembered(app, pagesCollection, pageID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -63,6 +73,20 @@ func databasesEditedAlone(app core.App, principalID, pageID string) ([]string, [
 	shared, err := databasesSharedOnPage(app, page.GetString("workspace"), pageID, principalID)
 	if err != nil {
 		return nil, nil, err
+	}
+	onPage, err := pageRoleDespiteHold(app, principalID, pageID)
+	if err != nil {
+		return nil, nil, err
+	}
+	// The page's own content edit is of every database standing on it.
+	if onPage == pageAccessRoleContentEdit {
+		standing, err := databasesStandingOnPage(app, pageID)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, containerID := range standing {
+			shared[containerID] = max(shared[containerID], pageAccessRoleEdit)
+		}
 	}
 	editable, structural := []string{}, []string{}
 	for containerID, role := range shared {
@@ -95,8 +119,7 @@ func databasesEditedAlone(app core.App, principalID, pageID string) ([]string, [
 // view and timeline link one of those whose structure is the writer's too
 // (structural).
 func graphMutationWithinDatabases(app core.App, pageID string, containers, structural []string, input graphMutationInput) (bool, error) {
-	if len(containers) == 0 || input.PageTitle != nil || len(input.TextUpdates) > 0 || input.Words != "" || input.Typing != "" ||
-		input.PageKind != nil || input.ReplacesPage != nil || len(input.InTurn) > 0 || len(input.Operations) == 0 {
+	if len(containers) == 0 || !graphMutationOfOperationsAlone(input) {
 		return false, nil
 	}
 	sources, _, err := databasesSourcesAndViews(app, pageID, containers)
@@ -127,16 +150,36 @@ func graphMutationWithinDatabases(app core.App, pageID string, containers, struc
 		}
 		return sourceID == "" && exists || sources[sourceID], nil
 	}
-	// A new view stands in the database it names or, naming none, in its
-	// source's own; one deleted comes back so (⌘Z). A database may open on it.
+	// A view of theirs shows an own source of one of the databases, or one the
+	// database it names links already: a new one, one deleted that comes back
+	// (⌘Z) and one turned to another source alike. Any other source is another
+	// database's, whose views it would join or whose link the page would take.
+	linked, err := databasesLinkedSources(app, pageID, structural)
+	if err != nil {
+		return false, err
+	}
+	shown := func(sourceID, containerID string) bool {
+		if containerID == "" {
+			return shapedSources[sourceID]
+		}
+		return slices.Contains(structural, containerID) && (shapedSources[sourceID] || linked[containerID][sourceID])
+	}
+	// Whether a view of theirs stays where it stands or goes where it may.
+	stands := func(view *graphDatabaseView) (bool, error) {
+		if shown(view.DataSourceID, view.ContainerID) {
+			return true, nil
+		}
+		stored, exists, err := storedViewPlace(app, view.ID)
+		return exists && stored.DataSourceID == view.DataSourceID && stored.ContainerID == view.ContainerID, err
+	}
+	// A database may open on a view the change makes in it.
 	opens := shapedViews
 	for _, operation := range input.Operations {
 		view := operation.View
-		if operation.Kind != graphOperationKindUpsertView || view == nil || shapedViews[view.ID] || !shapedSources[view.DataSourceID] ||
-			view.ContainerID != "" && !slices.Contains(structural, view.ContainerID) {
+		if operation.Kind != graphOperationKindUpsertView || view == nil || shapedViews[view.ID] || !shown(view.DataSourceID, view.ContainerID) {
 			continue
 		}
-		if _, exists, err := storedIn("leafen_database_views", view.ID); err != nil {
+		if _, exists, err := storedViewPlace(app, view.ID); err != nil {
 			return false, err
 		} else if !exists {
 			opens = maps.Clone(opens)
@@ -165,9 +208,15 @@ func graphMutationWithinDatabases(app core.App, pageID string, containers, struc
 		case graphOperationKindUpsertDataSource:
 			ok = operation.DataSource != nil && shapedSources[operation.DataSource.ID]
 		case graphOperationKindUpsertView:
-			ok = operation.View != nil && opens[operation.View.ID]
+			if operation.View != nil && opens[operation.View.ID] {
+				ok, err = stands(operation.View)
+			}
 		case graphOperationKindUpdateView:
-			ok = operation.ViewUpdate != nil && shapedViews[operation.ViewUpdate.View.ID] && shapedViews[operation.ViewUpdate.Base.ID]
+			// What an update leaves as its base had it stays as it is stored.
+			if update := operation.ViewUpdate; update != nil && shapedViews[update.View.ID] && shapedViews[update.Base.ID] {
+				ok = update.View.DataSourceID == update.Base.DataSourceID && update.View.ContainerID == update.Base.ContainerID ||
+					shown(update.View.DataSourceID, update.View.ContainerID)
+			}
 		case graphOperationKindDeleteView:
 			ok = operation.ViewDeletion != nil && shapedViews[operation.ViewDeletion.ID]
 		case graphOperationKindConfigureDependency:
@@ -218,12 +267,80 @@ func databasesSourcesAndViews(app core.App, pageID string, containers []string) 
 	return setOf(sourceList), setOf(viewList), nil
 }
 
+// databasesLinkedSources are the sources other databases own that each of the
+// given databases of a page links.
+func databasesLinkedSources(app core.App, pageID string, containers []string) (map[string]map[string]bool, error) {
+	linked := map[string]map[string]bool{}
+	for _, containerID := range containers {
+		sources := []string{}
+		if err := app.DB().NewQuery(`SELECT [[member]].[[data_source_id]] FROM {{leafen_database_container_sources}} [[member]]
+			JOIN {{leafen_database_containers}} [[container]] ON [[container]].[[id]] = [[member]].[[container_id]] AND [[container]].[[page_id]] = {:pageId}
+			WHERE [[member]].[[container_id]] = {:containerId} AND [[member]].[[source_container_id]] != ''`).
+			Bind(dbx.Params{"containerId": containerID, "pageId": pageID}).Column(&sources); err != nil {
+			return nil, err
+		}
+		linked[containerID] = setOf(sources)
+	}
+	return linked, nil
+}
+
+// storedViewPlace is where a view stands: the source it shows and, where
+// that is one a database links, the database holding it.
+func storedViewPlace(app core.App, viewID string) (graphDatabaseView, bool, error) {
+	found := []struct {
+		DataSourceID string `db:"data_source_id"`
+		ContainerID  string `db:"container_id"`
+	}{}
+	err := app.DB().NewQuery(`SELECT [[data_source_id]], [[container_id]] FROM {{leafen_database_views}} WHERE [[id]] = {:id} LIMIT 1`).
+		Bind(dbx.Params{"id": viewID}).All(&found)
+	if err != nil || len(found) == 0 {
+		return graphDatabaseView{}, false, err
+	}
+	return graphDatabaseView{ID: viewID, DataSourceID: found[0].DataSourceID, ContainerID: found[0].ContainerID}, true, nil
+}
+
 func setOf(values []string) map[string]bool {
 	set := make(map[string]bool, len(values))
 	for _, value := range values {
 		set[value] = true
 	}
 	return set
+}
+
+// What a database of a page takes from someone the page's content isn't open
+// to: every change, its rows and their values alone, or new pages of theirs.
+const (
+	databaseOpenEdit       = "edit"
+	databaseOpenContent    = "content"
+	databaseOpenMakesPages = "make_pages"
+)
+
+// databasesOpenToReader says, of the databases of a page given, what each
+// takes from someone the page's content isn't open to — by its own shares,
+// or by the page's content edit; one that only reads for them isn't said.
+func databasesOpenToReader(app core.App, principalID, pageID string, containerIDs []string) (map[string]string, error) {
+	theirs := map[string]string{}
+	editable, structural, err := databasesEditedAlone(app, principalID, pageID)
+	if isPermissionDenied(err) {
+		return theirs, nil
+	} else if err != nil {
+		return nil, err
+	}
+	// One shared to edit its content alone is said so: its rows take edits, its structure doesn't.
+	edited, shaped := setOf(editable), setOf(structural)
+	for _, id := range containerIDs {
+		if shaped[id] {
+			theirs[id] = databaseOpenEdit
+		} else if edited[id] {
+			theirs[id] = databaseOpenContent
+		} else if _, err := authorizePageMaking(app, principalID, pageID, id); err == nil {
+			// One whose share lets its readers make pages takes new items of theirs.
+			theirs[id] = databaseOpenMakesPages
+		} else if !isPermissionDenied(err) {
+			return nil, err
+		}
+	}
+	return theirs, nil
 }
 
 // graphReaderEditsDatabases tells a reader whether the page's content would take
@@ -242,25 +359,33 @@ func graphReaderEditsDatabases(app core.App, principalID, pageID string, only []
 	if trashed, err := pageInTrashPath(app, pageID); err != nil || trashed {
 		return false, err
 	}
-	editable, structural, err := databasesEditedAlone(app, principalID, pageID)
-	if isPermissionDenied(err) {
-		return false, nil
-	} else if err != nil {
+	containerIDs := []string{}
+	for _, item := range items {
+		if id, _ := item.Value["id"].(string); item.Kind == graphReadKindDatabaseContainer && id != "" {
+			containerIDs = append(containerIDs, id)
+		}
+	}
+	theirs, err := databasesOpenToReader(app, principalID, pageID, append(containerIDs, only...))
+	if err != nil {
 		return false, err
 	}
-	// One shared to edit its content alone is marked so: its rows take edits, its structure doesn't.
-	marked, shaped := setOf(editable), setOf(structural)
 	for _, item := range items {
-		if id, _ := item.Value["id"].(string); item.Kind == graphReadKindDatabaseContainer && marked[id] {
+		id, _ := item.Value["id"].(string)
+		if item.Kind != graphReadKindDatabaseContainer {
+			continue
+		}
+		switch theirs[id] {
+		case databaseOpenEdit:
 			item.Value["editableAlone"] = true
-			if !shaped[id] {
-				item.Value["editableContentOnly"] = true
-			}
+		case databaseOpenContent:
+			item.Value["editableAlone"], item.Value["editableContentOnly"] = true, true
+		case databaseOpenMakesPages:
+			item.Value["makesPages"] = true
 		}
 	}
 	// A page read for its databases alone is its reader's to edit where each is theirs whole.
 	for _, containerID := range only {
-		if !shaped[containerID] {
+		if theirs[containerID] != databaseOpenEdit {
 			return false, nil
 		}
 	}

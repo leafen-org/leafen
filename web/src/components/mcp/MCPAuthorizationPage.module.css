@@ -126,13 +126,19 @@
   color: var(--c-notice-yellow-icon);
 }
 
+/* A question with its choices: 8px from its title to what is under it, and
+   18px, as after a note, to the next question's title or what follows. */
 .workspaceSet {
   display: grid;
   gap: 8px;
   min-width: 0;
-  margin: 0;
+  margin: 0 0 18px;
   padding: 0;
   border: 0;
+}
+
+.workspaceSet > .permissionNote {
+  margin-block-end: 0;
 }
 
 .workspaceSet legend {
@@ -154,7 +160,9 @@
   cursor: pointer;
 }
 
-.workspace:hover {
+/* The one chosen of a question that takes one keeps the ground the pointer gives. */
+.workspace:hover,
+.workspace[data-chosen] {
   background: var(--bg-hover);
 }
 

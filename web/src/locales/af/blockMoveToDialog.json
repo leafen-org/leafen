@@ -17,5 +17,12 @@
   "toast": {
     "locked": "Bladsy is vergrendel",
     "moveFailed": "Kon nie die blok skuif nie"
+  },
+  "underWay": {
+    "moving": "Skuif tans blokke",
+    "copying": "Dupliseer tans blokke",
+    "moved": "Blokke is geskuif",
+    "copied": "Blokke is gedupliseer",
+    "dismiss": "Maak toe"
   }
 }

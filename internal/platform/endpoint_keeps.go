@@ -15,6 +15,7 @@ import (
 	"io"
 	"net/http"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -35,8 +36,13 @@ import (
 //
 // What is kept is the endpoint's, by its address, and ends with its opening:
 // each opening has a name of its own (endpointOpening), which the page comes
-// with and asks for as it goes on, and what was kept in another goes. Shut,
-// the app paused or removed, it is told "shut", and all of it goes.
+// with and asks for as it goes on, and what was kept in another goes. Shut, or
+// the app paused by an administrator, a page of that opening is told "aside":
+// nothing of it is drawn or handed out, with the line down after that neither,
+// and it waits there for the endpoint to open again (endpoint_aside.go). Of one
+// shut for long, or the app removed, it is told "shut", and all of it goes; an
+// app the server stopped by itself was shut by no one, and is waited for as one
+// that fails is.
 //
 // The page around has Leafen's origin, so it runs that one script, named by
 // its digest, and the frame goes nowhere (frame-src): what speaks to the
@@ -48,7 +54,12 @@ const (
 	keepsHeader      = "Leafen-Keeps"
 	keepsStampHeader = "Leafen-Keeps-Stamp"
 	keepsShut        = "shut"
+	keepsAside       = "aside"
 )
+
+// keepsStands is where an endpoint that keeps things says how it stands, by its
+// app and its key: all the page around may ask of Leafen besides the endpoint.
+const keepsStands = ownPrefix + "keeps/stands/"
 
 var (
 	//go:embed keeps/store.js
@@ -57,10 +68,12 @@ var (
 	keepsPageScript string
 	//go:embed keeps/worker.js
 	keepsWorkerScript string
+	//go:embed keeps/pointer.js
+	keepsPointerScript string
 )
 
 // endpointOpening names the opening of an app's public endpoint, "" for one
-// that is shut, with the short address it has: opened anew it is another.
+// that is shut, with the short address it has.
 func (service *Service) endpointOpening(request *http.Request, app *installed, key string) (opening, short string, err error) {
 	openedAt := ""
 	err = service.db.QueryRowContext(request.Context(), `SELECT opened_at, short FROM endpoint_open WHERE app_id = ? AND endpoint = ?`,
@@ -74,25 +87,42 @@ func (service *Service) endpointOpening(request *http.Request, app *installed, k
 	if service.rootNameHeld(short) {
 		short = ""
 	}
-	sum := sha256.Sum256([]byte(app.manifest.ID + "\n" + key + "\n" + openedAt))
-	return hex.EncodeToString(sum[:8]), short, nil
+	return openingName(app.manifest.ID, key, openedAt), short, nil
+}
+
+// openingName names an endpoint's opening by when it was: opened anew it is another.
+func openingName(appID, key, openedAt string) string {
+	sum := sha256.Sum256([]byte(appID + "\n" + key + "\n" + openedAt))
+	return hex.EncodeToString(sum[:8])
 }
 
 // sayKeeps answers a page that keeps things how its endpoint stands, at an
 // address of Leafen's: at the endpoint's own, one that is shut asks for an app
-// password first. It runs nothing of the app's.
+// password first. The page names the opening it is of (?was=), without which it
+// is told only whether the endpoint is open. It runs nothing of the app's.
 func (service *Service) sayKeeps(response http.ResponseWriter, request *http.Request) {
 	outbound.SealAnswer(response.Header())
 	response.Header().Set("Cache-Control", "no-store")
 	stands := keepsShut
-	if app, held := service.app(request.PathValue("slug")); held && app.runs() && app.manifest.publicEndpoint(request.PathValue("key")) {
-		opening, _, err := service.endpointOpening(request, app, request.PathValue("key"))
-		if err != nil {
+	key := request.PathValue("key")
+	if app, held := service.app(request.PathValue("slug")); held && app.manifest.publicEndpoint(key) {
+		opening, _, err := service.endpointOpening(request, app, key)
+		aside := false
+		if err == nil {
+			aside, err = service.putAside(request.Context(), app, key, opening, request.URL.Query().Get("was"))
+		}
+		switch {
+		case err != nil:
 			response.WriteHeader(http.StatusInternalServerError)
 			return
-		}
-		if opening != "" {
+		case opening != "" && app.paused == pausedForRefusals:
+			// Of one still open alone: one shut meanwhile is shut, and of one never opened nobody hears that its app is stopped, or here.
+			response.WriteHeader(http.StatusServiceUnavailable)
+			return
+		case opening != "" && app.runs():
 			stands = opening
+		case aside:
+			stands = keepsAside
 		}
 	}
 	response.Header().Set(keepsHeader, stands)
@@ -127,7 +157,7 @@ func (service *Service) serveKept(response http.ResponseWriter, request *http.Re
 	if err != nil || opening == "" {
 		return false, err
 	}
-	told, err := json.Marshal(map[string]string{"opening": opening, "digest": app.digest, "short": short})
+	told, err := json.Marshal(map[string]string{"opening": opening, "digest": app.digest, "version": app.manifest.Version, "short": short})
 	if err != nil {
 		return false, err
 	}
@@ -157,7 +187,8 @@ func (service *Service) serveKept(response http.ResponseWriter, request *http.Re
 	}
 	header := response.Header()
 	outbound.SealAnswer(header)
-	header.Set("Content-Security-Policy", policyAround(made.scripts, service.pageFolders(request)))
+	folders, stands := service.pageFolders(request, EndpointsPrefix), service.pageFolders(request, keepsStands)
+	header.Set("Content-Security-Policy", policyAround(made.scripts, service.framesOutside(request.Context(), endpoint), folders, stands))
 	header.Set("Cache-Control", "no-cache")
 	header.Set(keepsHeader, opening)
 	header.Set(keepsStampHeader, opening+app.digest)
@@ -281,6 +312,25 @@ func (held *pagesMade) put(made pageMade) {
 	}
 }
 
+// The ground of the page around, seen while the endpoint's page isn't drawn yet,
+// each time it opens anew: the browser's white flashed on a television in a dark
+// shop. It is the color the page says the screen around it has (its theme-color),
+// or dark. Once it is there the frame has its white behind it again (page.js),
+// for a page that draws no ground of its own.
+const groundUnread = "#111"
+
+// writtenColor is what a page's theme-color may look like to be written in a style.
+var writtenColor = regexp.MustCompile(`^[a-zA-Z0-9#(),.%/ +-]{1,64}$`)
+
+// colorAround is the declaration of a page's own color after the dark one, which
+// stands where a browser can't read it; "" for none.
+func colorAround(color string) string {
+	if color = strings.TrimSpace(color); !writtenColor.MatchString(color) {
+		return ""
+	}
+	return ";background-color:" + color
+}
+
 // pageAround is Leafen's page around an endpoint's.
 func pageAround(whole outbound.PageInOne, told string) []byte {
 	page := bytes.Buffer{}
@@ -301,17 +351,20 @@ func pageAround(whole outbound.PageInOne, told string) []byte {
 	if whole.Icon != "" {
 		write(`<link rel="icon" href="`, html.EscapeString(whole.Icon), `">`)
 	}
-	write(`<style>html,body{margin:0;block-size:100%;overflow:hidden}iframe{display:block;border:0;inline-size:100%;block-size:100%}</style>`,
-		`<script>`, keepsStoreScript, keepsPageScript, `</script></head><body><iframe id="page" title="`, html.EscapeString(whole.Title),
+	// Named for a screen reader alone: a title comes up as a tip under a pointer left on the page.
+	// The color stands last: one whose bracket isn't closed takes in all that is written after it.
+	write(`<style>html,body{margin:0;block-size:100%;overflow:hidden}iframe{display:block;border:0;inline-size:100%;block-size:100%}`,
+		`html{background-color:`, groundUnread, colorAround(whole.Color), `}</style>`,
+		`<script>`, keepsStoreScript, keepsPageScript, `</script></head><body><iframe id="page" aria-label="`, html.EscapeString(whole.Title),
 		`" sandbox="allow-scripts allow-forms allow-popups allow-modals allow-downloads"`,
 		` allow="autoplay *; fullscreen *; picture-in-picture *; screen-wake-lock *" allowfullscreen srcdoc="`,
-		html.EscapeString(string(outbound.PageWithShim(whole.Page))), `"></iframe></body></html>`)
+		html.EscapeString(string(outbound.PageWithShim(whole.Page, keepsPointerScript))), `"></iframe></body></html>`)
 	return page.Bytes()
 }
 
 // scriptsAround name the scripts written in the two pages, Leafen's own and the import map.
 func scriptsAround(whole outbound.PageInOne) string {
-	scripts := scriptDigest(keepsStoreScript+keepsPageScript) + " " + scriptDigest(outbound.StorageShim)
+	scripts := scriptDigest(keepsStoreScript+keepsPageScript) + " " + scriptDigest(outbound.StorageShim) + " " + scriptDigest(keepsPointerScript)
 	if whole.ImportMap != "" {
 		scripts += " " + scriptDigest(whole.ImportMap)
 	}
@@ -321,9 +374,16 @@ func scriptsAround(whole outbound.PageInOne) string {
 // policyAround is the policy of the page around and, as a page written in
 // another has that one's, of the endpoint's page in it: its scripts are those
 // written here by their digests, the package's in data: addresses, and the
-// endpoint's own files.
-func policyAround(scripts string, folders []string) string {
-	own := "'self'"
+// endpoint's own files. stands is where the page around asks how the endpoint
+// stands. The app's page may ask there too, and hears the same of one open,
+// shut or paused: how it stands is in a header no page of another origin reads.
+// websites has the app's page hold other websites (endpoint_frames.go); the page
+// around then keeps the app's frame where it is by itself (keeps/page.js).
+func policyAround(scripts string, websites bool, folders, stands []string) string {
+	own, frames := "'self'", "'none'"
+	if websites {
+		frames = "https:"
+	}
 	if len(folders) > 0 {
 		own = strings.Join(folders, " ")
 	}
@@ -334,9 +394,9 @@ func policyAround(scripts string, folders []string) string {
 		"img-src data: blob: " + own,
 		"font-src data: " + own,
 		"media-src data: blob: " + own,
-		"connect-src blob: " + own,
+		strings.Join(append([]string{"connect-src blob:", own}, stands...), " "),
 		"worker-src 'self' blob:",
-		"frame-src 'none'",
+		"frame-src " + frames,
 		"object-src 'none'",
 		"base-uri 'none'",
 		"form-action 'none'",

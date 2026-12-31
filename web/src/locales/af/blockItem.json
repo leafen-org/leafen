@@ -29,6 +29,10 @@
   "uploadingFile": "Laai tans {{fileName}} op",
   "uploadPreparing": "Word voorberei",
   "uploadUploading": "Laai tans op",
+  "uploadWhenConnected": "Word opgelaai sodra jy weer aanlyn is",
+  "uploadLostIfClosed": "Word opgelaai sodra jy weer aanlyn is. As jy hierdie bladsy of venster voor dan sluit, gaan die lêer verlore.",
+  "showsWhenConnected": "Word gewys sodra jy weer aanlyn is",
+  "opensWhenConnected": "Gaan oop sodra jy weer aanlyn is",
   "viewDataSource": "Bekyk databron",
   "block": {
     "aria": "{{type}}-blok",
@@ -390,13 +394,48 @@
     "editedPages_one": "{{count}} bladsy is gewysig.",
     "editedPages_other": "{{count}} bladsye is gewysig.",
     "ran": "Die knoppie se outomatisering is uitgevoer.",
+    "leftReadOnly_one": "{{count}} bladsy wat jy nie kan wysig nie, is gelaat soos dit is.",
+    "leftReadOnly_other": "{{count}} bladsye wat jy nie kan wysig nie, is gelaat soos hulle is.",
+    "leftGuest_one": "Gaste kan nie bladsye argiveer nie, so {{count}} bladsy is gelaat soos dit is.",
+    "leftGuest_other": "Gaste kan nie bladsye argiveer nie, so {{count}} bladsye is gelaat soos hulle is.",
     "open": "Maak oop",
     "failed": "Kon nie die knoppie uitvoer nie.",
     "refused": "Hierdie knoppie het 'n aksie wat nie uitgevoer kan word nie. Kontroleer die knoppie se instellings.",
+    "rulesAgain": "Hierdie knoppie is nie uitgevoer nie: die tipe van ’n eienskap wat in die knoppie se filter gebruik word, het verander. Kies die filter weer in Wysig knoppie.",
     "targetMissing": "'n Databasis of bladsy waarna hierdie knoppie se aksie verwys, is nie hier nie. Kies dit weer in die knoppie se instellings.",
+    "notAllowedPage": "Jy het nie toestemming om hierdie knoppie uit te voer nie. Vra die persoon wat hierdie bladsy gedeel het vir wysigtoegang daartoe.",
+    "notAllowedDatabase": "Jy het nie toestemming om hierdie knoppie uit te voer nie. Vra die persoon wat die bladsy gedeel het vir wysigtoegang tot “{{name}}”.",
+    "notAllowedUntitled": "Jy het nie toestemming om hierdie knoppie uit te voer nie. Vra die persoon wat die bladsy gedeel het vir wysigtoegang tot die databasis wat die knoppie gebruik.",
+    "notAllowedMissing": "Hierdie knoppie kan nie uitgevoer word nie: ’n databasis of bladsy wat dit gebruik, is nie daar nie, of jy kan dit nie oopmaak nie. Laat iemand weet wat hierdie bladsy wysig.",
+    "notAllowedTrash": "’n Knoppie op ’n bladsy in die asblik kan nie uitgevoer word nie. Herstel eers die bladsy.",
+    "notAllowedApp": "Jy is nie een van die mense wat die inprop mag gebruik wat hierdie knoppie uitvoer nie. Vra ’n administrateur.",
+    "notAllowedAction": "Die inprop-aksie wat hierdie knoppie uitvoer, kan nie nou vanaf ’n knoppie uitgevoer word nie. Laat iemand weet wat hierdie bladsy wysig.",
+    "notAllowedPages": "Niks het verander nie: jy kan nie een van die bladsye wysig wat hierdie knoppie wysig nie. Vra die persoon wat hulle gedeel het vir wysigtoegang.",
     "propertyClosed": "Hierdie knoppie gebruik ’n eienskap wat jy nie kan sien of verander nie, so dit is nie uitgevoer nie. Vra iemand met volle toegang tot die databasis om die eienskap vir jou oop te stel.",
     "icon": "Knoppie-ikoon",
-    "undoFailed": "Die ingevoegde blokke het verander, so die invoeging kon nie ongedaan gemaak word nie."
+    "undoRefused": "Wat die knoppie gedoen het, kan nie ongedaan gemaak word nie: ’n blok wat dit bygevoeg het, het sedertdien verander, of jy mag een van die bladsye nie nou verander nie.",
+    "undoUnreached": "Kon nie ongedaan maak wat die knoppie gedoen het nie. Probeer oor ’n oomblik weer.",
+    "redoRefused": "Wat die knoppie gedoen het, kan nie herhaal word nie: jy mag een van die bladsye nie nou verander nie.",
+    "redoUnreached": "Kon nie herhaal wat die knoppie gedoen het nie. Probeer oor ’n oomblik weer.",
+    "unsent": {
+      "atStep": "Stap {{steps}}: {{why}}",
+      "mailOff": "Hierdie bediener stuur nog nie e-pos nie, so daar is geen e-pos gestuur nie. ’n Administrateur stel dit op in Bedieneradministrasie → E-posaflewering.",
+      "mailSettings": "Maak e-posinstellings oop",
+      "mailFailed": "Die e-posbediener het nie geantwoord of die e-pos aangeneem nie, so dit is nie gestuur nie.",
+      "mailOften": "’n Knoppie wat gaste druk, stuur hoogstens 10 e-posse per minuut, so hierdie een is nie gestuur nie. Druk dit oor ’n minuut weer.",
+      "mailUncertain": "Die verbinding is verbreek terwyl die e-pos gestuur is, so dit is dalk gestuur en dalk nie. Dit word nie weer gestuur nie.",
+      "webhookOff": "Hierdie werkruimte se instellings laat nie webhook-aksies in outomatiserings toe nie, so geen webhook is gestuur nie.",
+      "webhookAddress": "Die webhook se adres kan nie gevind word nie, so dit is nie gestuur nie.",
+      "webhookUnreachable": "Kon nie aan die webhook se adres koppel nie.",
+      "webhookTimeout": "Die webhook se adres het nie betyds geantwoord nie.",
+      "webhookRefused": "Die webhook se adres het dit nie aangeneem nie (het {{status}} geantwoord).",
+      "webhookFailed": "Die webhook kon nie gestuur word nie.",
+      "slackOff": "Die Slack-verbinding wat hierdie stap gebruik, is nie op hierdie bediener nie, so die boodskap is nie gestuur nie.",
+      "slackFailed": "Slack het die boodskap nie aangeneem nie.",
+      "outsideOff": "Hierdie bediener se buiteverbindings is af, so niks is gestuur nie. ’n Administrateur kan dit aanskakel in Bedieneradministrasie → Toegang van buite.",
+      "failed": "Dit kon nie gestuur word nie.",
+      "retrying": "Leafen hou ’n rukkie lank aan om dit te probeer stuur."
+    }
   },
   "database": {
     "fullPagePlacement": "volbladsy",
@@ -409,6 +448,7 @@
     "duplicating": "Dupliseer tans…",
     "duplicateFailed": "Kon nie die blokke dupliseer nie",
     "cutPutBack": "Wat nie geplak kon word nie, is terug waar dit uitgeknip is",
+    "pagesLeftLinks": "Bladsye wat nie gekopieer kon word nie, bly as skakels na die oorspronklike bladsye",
     "cutInTrash": "Wat nie geplak kon word nie, is in die Asblik. Jy kan dit van daar af herstel",
     "turnFailed": "Kon nie die databasis omskakel nie",
     "copying": "Laai tans…"
@@ -547,6 +587,7 @@
     "namedEmbed": "{{name}}-inbedding",
     "options": "Opsies vir geplakte skakel",
     "pasteAs": "Plak as",
+    "preview": "Voorskou",
     "url": "URL"
   },
   "pastedBlocks": {
@@ -644,6 +685,8 @@
     "loading": "HTML word gelaai…",
     "off": "Hierdie organisasie het gebruiker-HTML afgeskakel.",
     "failed": "Kon nie die HTML laai nie",
+    "stopped": "’n Skrip in hierdie lêer het met ’n fout gestop.",
+    "stoppedSaying": "’n Skrip in hierdie lêer het met ’n fout gestop: {{error}}",
     "more": "Meer",
     "phoneTitle": "HTML",
     "phoneChoose": "Kies 'n lêer"
@@ -662,6 +705,7 @@
   },
   "blockEmpty": {
     "missing": "“{{name}}” het nie saam met die invoer ingekom nie — voeg dit hier by",
+    "coming": "Laai tans “{{name}}” op",
     "upload": "Laai op",
     "link": "Skakel",
     "chooseFile": "Kies 'n lêer",
@@ -721,5 +765,11 @@
       "codepen": "Gebruik 'n skakel na 'n openbare CodePen",
       "replit": "Gebruik 'n skakel na 'n Replit-projek"
     }
+  },
+  "innerBlocks": {
+    "openInside_one": "Maak {{count}} blok daarin oop",
+    "openInside_other": "Maak {{count}} blokke daarin oop",
+    "inside": "Blokke daarin",
+    "openCopy": "Maak die gesinkroniseerde blok se inhoud oop"
   }
 }

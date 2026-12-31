@@ -67,6 +67,12 @@ func validatePageDuplicationFileJob(
 	if err != nil || job.Status != durableJobStatusQueued || job.Phase != phase {
 		return job, errors.Join(errPageDuplicationConflict, err)
 	}
+	// Taking away what a failed copy brought asks no more than that of its
+	// pages (advancePageDuplication): what closed to its maker ended the copy,
+	// and asked for here would keep the copy from ever ending.
+	if phase == pageDuplicationPhaseCleaning {
+		return job, nil
+	}
 	if err := authorizePageDuplicationTarget(
 		app, job.ActorID, job,
 	); err != nil {

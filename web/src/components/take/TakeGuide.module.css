@@ -1,0 +1,84 @@
+/* How to take what is shared (TakeGuide): one column, on its own page and in a window over a published page. */
+.guide {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  color: var(--text-default);
+  font-size: 14px;
+  line-height: 20px;
+}
+.guide:lang(ko) { word-break: keep-all; overflow-wrap: anywhere; }
+.guide p, .guide dl, .guide dd { margin: 0; }
+.kicker { color: var(--text-secondary); font-weight: 500; }
+.guide h1 { margin: 4px 0 6px; font-size: 24px; font-weight: 700; line-height: 32px; overflow-wrap: anywhere; }
+.words { margin-block-end: 6px !important; font-size: 16px; line-height: 24px; white-space: pre-line; }
+.quiet { color: var(--text-secondary); font-size: 13px; line-height: 19px; }
+
+.holds { display: grid; gap: 6px; padding: 12px 14px; border-radius: 8px; background: var(--bg-hover); }
+.holds > div { display: grid; grid-template-columns: minmax(96px, 30%) minmax(0, 1fr); gap: 8px; }
+.holds dt { color: var(--text-secondary); }
+
+.address { display: flex; flex-direction: column; gap: 6px; }
+.address > label:first-child { font-weight: 500; }
+.addressRow { display: flex; gap: 8px; }
+.addressRow > input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  outline: none;
+  background: var(--name-field-bg);
+  box-shadow: var(--name-field-ring);
+  color: var(--text-default);
+  font: inherit;
+}
+.addressRow > input:focus { box-shadow: var(--name-field-ring-focus); }
+.open {
+  flex: none;
+  min-width: 72px;
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent-blue-ground);
+  color: var(--accent-blue-text);
+  font: inherit;
+  font-weight: 500;
+}
+.open:hover { background: var(--accent-blue-hover); }
+.why { color: var(--danger); font-size: 13px; }
+.keep { display: inline-flex; align-items: center; align-self: flex-start; gap: 8px; color: var(--text-secondary); font-size: 13px; }
+.keep > input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent-blue-ground); }
+
+.others { display: flex; flex-wrap: wrap; gap: 8px; }
+.other {
+  display: inline-flex;
+  flex: 1 1 160px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--button-outline);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-default);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+}
+.guide > .other { flex: none; }
+.other:hover { background: var(--bg-hover); }
+.other:disabled { opacity: 0.5; cursor: default; }
+.none { color: var(--text-secondary); font-size: 13px; }
+.none a { color: var(--text-default); text-decoration: underline; text-underline-offset: 2px; }
+
+@media (max-width: 480px) {
+  .holds > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .addressRow > input, .open { height: 44px; font-size: 16px; }
+  .other { min-height: 44px; }
+}

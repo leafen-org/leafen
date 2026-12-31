@@ -1,0 +1,54 @@
+/* A property's settings in two parts: its name, type and the type's own
+   settings, and under a line its last rows — the table's wrap and status
+   display, duplicate, delete and the guide's row. In a page layout card's
+   window they lie in one run, 8 on either side of the line. */
+.scroll {
+  display: contents;
+}
+
+/* The 6 between the screen's parts is in the line's own 8. */
+.foot.foot {
+  margin-top: -6px;
+}
+
+/* From a row page's property menu and in the view settings panel the part
+   over the line scrolls alone, side to side of the window, and the line and
+   the last rows stay at its foot however many options there are. It fades
+   34px at each end it runs on past (lib/edgeFade.ts), its last row ending 7
+   over the line, or 8 where it is a row of the screen's own. In a window too short for both it keeps three rows, the
+   whole scrolling as before. */
+.scroll[data-edge-fade] {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 84px;
+  margin: -8px -8px 0;
+  padding: 8px 8px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.scroll[data-edge-fade] > * {
+  flex: none;
+}
+.scroll[data-edge-fade]:has(+ .foot) {
+  padding-bottom: 7px;
+}
+.scroll[data-edge-fade] + .foot {
+  flex: none;
+}
+.scroll[data-edge-fade] + .foot > [role="separator"]:first-child {
+  margin-top: 0;
+}
+
+/* Each box from the window down to it gives up the height it cannot have,
+   each named by its own mark (DatabaseSourcePropertiesScroll.module.css). */
+[data-panel-body]:has(.scroll[data-edge-fade]) {
+  display: flex;
+  flex-direction: column;
+}
+[data-panel-body] > [data-panel-content]:has(.scroll[data-edge-fade]),
+[data-view-settings-screen]:has(.scroll[data-edge-fade]),
+[data-property-edit]:has(> .scroll[data-edge-fade]) {
+  min-height: 0;
+}
